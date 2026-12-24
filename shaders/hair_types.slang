@@ -3,10 +3,11 @@
 // ausgelenkt sind, die Führungen. Alle anderen folgen den drei nächsten.
 #pragma once
 #include "common.slang"
+#include "groom_spots.slang"
 #include "math.slang"
 #include "noise.slang"
 
-/// Werte aus materials.toml, Gegenstück: `GroomDesc` in crates/skald-render/src/res/groom.rs
+/// Werte aus materials.toml, Gegenstück: `GroomDesc` in crates/skald-render/src/res/groom
 struct Groom {
     float3 comb;
     float lift;
@@ -29,6 +30,8 @@ struct Groom {
     float weight;
     float wind;
     uint mask; // Farbkanal der Ecken ab 1, 0 = keiner
+    float4 spots[4]; // Kugeln im Modell, in denen sie wachsen, siehe groom_spots.slang
+    float4 soft;
 };
 /// Wo ein Haar wächst. Entsteht einmal, siehe hair_seed.slang
 struct Strand {
@@ -82,6 +85,8 @@ struct Hair {
     float3 mid; // Kugel um die Figur samt Haaren
     float reach;
     float focal; // Bildpunkte je Meter in einem Meter
+    uint room; // so viele werden höchstens gezeichnet, auch wenn mehr zu sehen wären
+    uint pad;
 };
 struct HairPush {
     Frame* f;

@@ -50,6 +50,7 @@ void hair_seed(uint3 id: SV_DispatchThreadID) {
         + unpack_u8(h->verts[t.v.z].color) * t.w.z;
     float4 pick = float4(h->g.mask == 1, h->g.mask == 2, h->g.mask == 3, h->g.mask == 4);
     float grows = h->g.mask == 0 ? 1 : saturate(dot(color, pick));
+    grows *= spots_at(h->g.spots, h->g.soft, t.p);
     s.shares = uint(grows * 255 + .5) << 16 | uint(saturate(color.r) * 255 + .5) << 24 | 255;
     h->strands[i] = s;
     if (i < h->guides) h->spots[i] = float4(t.p, asfloat(pack_n(n)));

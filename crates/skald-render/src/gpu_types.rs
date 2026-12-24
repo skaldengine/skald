@@ -53,11 +53,12 @@ gpu! { pub struct PaintGpu {
     flip: [f32; 3], metal: f32, rough: f32, coat_rough: f32, flakes: f32, flake_size: f32, peel: f32,
 } }
 gpu! {
-/// Gegenstück zu `GroomDesc`, siehe `res/groom.rs`
+/// Gegenstück zu `GroomDesc`, siehe `res/groom`
 pub struct GroomGpu {
     comb: [f32; 3], lift: f32, root: [f32; 3], length: f32, tip: [f32; 3], vary: f32,
     width: f32, taper: f32, bend: f32, fall: f32, curl: f32, turns: f32, clump: f32, clump_size: f32,
     frizz: f32, under: f32, stiff: f32, damp: f32, weight: f32, wind: f32, mask: u32,
+    spots: [[f32; 4]; 4], soft: [f32; 4],
 } }
 gpu! { pub struct TermGpu { by: u32, from: f32, scale: f32, size: f32 } }
 gpu! {

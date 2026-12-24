@@ -1,9 +1,6 @@
 //! Was von einem Netz immer auf der Karte liegt, in einem Buffer: Grobes, der Baum darüber, die Materialtabelle. Bei
 //! Figuren alles.
-use super::{
-    GpuMesh,
-    turf::{Turf, ball},
-};
+use super::{GpuMesh, turf::Turf};
 use crate::gpu_types::MeshGpu;
 use skald_asset::Model;
 use skald_gpu::Buffer;
@@ -77,7 +74,6 @@ impl Packed {
         let far = m.info.rt_far as usize * 3;
         // Ohne ein fernes Netz ist alles das nahe
         let near = if far > 0 { far / 3 } else { f.rt_materials.len() };
-        let slots = if figure { i.materials.len() } else { 0 };
         GpuMesh {
             name: name.into(),
             key: KEYS.fetch_add(1, Ordering::Relaxed),
@@ -103,7 +99,6 @@ impl Packed {
             blows: false,
             flesh: false,
             turf: Turf::new(f, near),
-            balls: (0..slots as u32).map(|s| ball(f, near, s)).collect(),
             linked: false,
             edition: 0,
             reach: Arc::new(m.reach.clone()),

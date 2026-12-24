@@ -40,6 +40,7 @@ void hair_grow(uint3 id: SV_DispatchThreadID) {
     if (!shadow && dot(t.at - pc.f->cam, t.at - pc.f->cam) < sq(.05)) return;
     uint slot;
     InterlockedAdd(h->args[0], 1, slot);
+    if (slot >= h->room) return;
     float3 n = rest_normal(h, t), shape[POINTS];
     float wet = soaked_at(h, t.at.y);
     lie(g, me, t.p, n, unpack_n(s.pull) * s.far, lerp(g.clump, 1, wet * .8), h->ball, h->segs, shape);
@@ -86,6 +87,7 @@ void hair_grow(uint3 id: SV_DispatchThreadID) {
 [shader("compute")] [numthreads(1, 1, 1)]
 void hair_args(uint3 id: SV_GroupID) {
     Hair* h = pc.all + id.x;
+    h->args[0] = min(h->args[0], h->room);
     uint n = (h->args[0] + per_group(h->segs) - 1) / per_group(h->segs);
     h->args[1] = min(n, ACROSS);
     h->args[2] = (n + ACROSS - 1) / ACROSS;

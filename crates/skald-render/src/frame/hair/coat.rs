@@ -26,6 +26,10 @@ pub struct Coat {
     /// Flächen der Dreiecke, bis die Haare gepflanzt sind
     pub sums: Vec<f32>,
     pub tris: u32,
+    /// Kugel, über die langes Haar fällt
+    pub ball: [f32; 4],
+    /// Zeigt sie in eine Richtung (1) oder rundum (0)?
+    pub open: f32,
     pub grown: u32,
     pub guides: u32,
     /// So viele kennen schon ihre Führungen und dürfen gezeichnet werden
@@ -50,12 +54,15 @@ pub struct Growth {
 pub struct Wardrobe {
     coats: Vec<Coat>,
     seats: BTreeMap<(u32, u32), Seat>,
+    /// Wo Maske und Kugeln gar nichts übrig lassen
+    bald: Vec<((u64, u32), GroomDesc)>,
 }
 
 impl Wardrobe {
     pub fn clear(&mut self) {
         self.coats.clear();
         self.seats.clear();
+        self.bald.clear();
     }
     /// Aufräumen, was lange niemand sah
     pub fn tidy(&mut self, turn: u64) {
@@ -72,8 +79,12 @@ impl Wardrobe {
             self.coats[k].used = turn;
             return Ok(Some(k));
         }
-        let lot = m.turf.lot(slot);
+        if self.bald.iter().any(|b| b.0 == key && b.1 == *g) {
+            return Ok(None);
+        }
+        let lot = m.turf.lot(slot, g);
         if lot.area <= 0.0 {
+            self.bald.push((key, g.clone()));
             return Ok(None);
         }
         let (grown, more) = plan::grown(g, lot.area);
@@ -85,6 +96,8 @@ impl Wardrobe {
             strands: gpu.gpu_buffer("hair strands", grown as u64 * STRAND)?,
             spots: gpu.gpu_buffer("hair guides", guides as u64 * 16)?,
             tris: lot.sums.len() as u32,
+            ball: lot.ball,
+            open: lot.open,
             sums: lot.sums,
             grown,
             guides,

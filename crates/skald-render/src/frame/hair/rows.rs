@@ -15,6 +15,7 @@ pub fn give(r: &mut HairGpu, s: &Share) {
     let there = r.count.min(s.count);
     r.wider = s.wider * (s.count as f32 / there.max(1) as f32).clamp(1.0, 4.0);
     (r.count, r.segs) = (there, s.segs);
+    r.room = Share { count: there, ..*s }.room();
 }
 /// Die nächsten Flächen noch einmal von der Sonne aus: weniger Haare, die zusammen genauso viel Licht schlucken
 pub fn shadows(rows: &mut Vec<HairGpu>, shares: &[(Share, f32)], most: u32) {
@@ -23,6 +24,7 @@ pub fn shadows(rows: &mut Vec<HairGpu>, shares: &[(Share, f32)], most: u32) {
     for (k, r) in suns.iter_mut().enumerate() {
         // Haare, die im Bild gerade ausgeblendet werden, werfen auch keinen Schatten mehr
         r.count = r.count.min(most);
+        r.room = r.count;
         r.wider = (r.grown as f32 / r.count as f32).min(r.grown as f32 / most as f32 * 2.0).max(1.0);
         (r.segs, r.sun) = (plan::SEGS / 2, k as u32);
     }
@@ -39,7 +41,7 @@ mod tests {
     }
     #[test]
     fn the_sun_sees_fewer_hairs_that_swallow_as_much() {
-        let share = |count| (Share { count, segs: 4, wider: 1.0 }, 1.0);
+        let share = |count| (Share { count, segs: 4, wider: 1.0, seen: 1.0 }, 1.0);
         let mut rows = vec![row(100_000, 50_000), row(50_000, 0), row(20_000, 20_000)];
         shadows(&mut rows, &[share(50_000), share(0), share(20_000)], 10_000);
         assert_eq!(rows.len(), 5);
@@ -52,11 +54,11 @@ mod tests {
     #[test]
     fn a_coat_that_still_grows_shows_wider_hairs() {
         let mut r = row(100_000, 15_000);
-        give(&mut r, &Share { count: 30_000, segs: 4, wider: 1.5 });
+        give(&mut r, &Share { count: 30_000, segs: 4, wider: 1.5, seen: 1.0 });
         assert_eq!((r.count, r.wider, r.segs), (15_000, 3.0, 4));
         let mut r = row(100_000, 100_000);
-        give(&mut r, &Share { count: 30_000, segs: 4, wider: 1.5 });
-        assert_eq!((r.count, r.wider), (30_000, 1.5));
+        give(&mut r, &Share { count: 30_000, segs: 4, wider: 1.5, seen: 1.0 });
+        assert_eq!((r.count, r.wider, r.room), (30_000, 1.5, 30_000));
     }
     #[test]
     fn motion_takes_more_steps_when_frames_are_slow() {

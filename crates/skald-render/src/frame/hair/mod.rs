@@ -13,6 +13,7 @@ use anyhow::Result;
 use coat::Wardrobe;
 use glam::Vec3;
 use gpu::{ARGS, BEAD, HairGpu, HairPush, NONE};
+use plan::Share;
 use rows::{give, shadows, steps};
 use shade::{Shade, TILES};
 use skald_gpu::{Attach, Buffer, Cmd, Gpu, Image, ImageDesc, Pipe, PipeDesc, Pipelines, vk};
@@ -164,7 +165,10 @@ impl Hair {
             let c = self.kept.coat(k);
             let (wide, long) = (c.gpu.width * n.scale, c.gpu.length * n.scale);
             let there = 1.0 - i.dissolve.abs();
-            shares.push((plan::wants(grown, wide, long, n.px, there, c.gpu.curl > 0.0), wide * n.px));
+            let size = 2.0 * (m.radius * n.scale + long) * eye.focal / n.dist.max(0.25);
+            let seen = plan::in_view(eye.res.to_array(), size, c.open);
+            let share = plan::wants(grown, wide, long, n.px, there, c.gpu.curl > 0.0);
+            shares.push((Share { seen, ..share }, wide * n.px));
             let (pos, _) = i.spot(eye.pos).unwrap_or_default();
             let up = if i.body.is_empty() { m.center.y * n.scale } else { 0.0 };
             rows.push(HairGpu {
@@ -178,7 +182,7 @@ impl Hair {
                 beads: 0,
                 args: 0,
                 g: c.gpu,
-                ball: m.balls.get(n.slot as usize).copied().unwrap_or_default(),
+                ball: c.ball,
                 tris,
                 grown,
                 guides,
@@ -195,6 +199,8 @@ impl Hair {
                 mid: (pos + Vec3::Y * up).to_array(),
                 reach: m.radius * n.scale * 1.15 + long,
                 focal: eye.focal,
+                room: 0,
+                pad: 0,
             });
         }
         if rows.is_empty() {

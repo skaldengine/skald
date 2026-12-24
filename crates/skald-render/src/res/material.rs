@@ -120,7 +120,7 @@ impl Resources {
             stack_n: 0,
             relief: relief(d),
             pane: d.pane.clamp(0.0, 1.0),
-            glass: clear(name, d)?,
+            glass: d.groom.as_ref().map_or_else(|| clear(name, d), |g| Ok(groom::spots(g)))?,
             paint: match (&lack, cloth, &d.groom) {
                 (Some(p), ..) => paint::row(name, p)?,
                 (None, Some(c), _) => fabric::row(name, c, d.bare())?,

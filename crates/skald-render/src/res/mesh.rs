@@ -50,9 +50,8 @@ pub struct GpuMesh {
     pub blows: bool,
     /// Hat Haut, in der Licht wandert
     pub flesh: bool,
-    /// Nur Figuren: Worauf Haare wachsen können, und je Material die Kugel, die sich an seine Fläche schmiegt
+    /// Nur Figuren: Worauf Haare wachsen können
     pub turf: Turf,
-    pub balls: Vec<[f32; 4]>,
     /// Materialtabelle steht im Buffer. Sonst schreibt sie [`Resources::commit`]
     pub linked: bool,
     /// Stand der Materialnummern darin
@@ -116,7 +115,6 @@ impl GpuMesh {
             clear: Default::default(),
             flesh: false,
             turf: Default::default(),
-            balls: vec![],
             linked: true,
             edition: 0,
             reach: Default::default(),

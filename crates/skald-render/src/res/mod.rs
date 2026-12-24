@@ -31,7 +31,7 @@ pub use fabric::{FabricDesc, Weave};
 pub use face::{Face, FaceLook};
 pub(crate) use glass::SOLID;
 pub use glass::{GlassDesc, VeilDesc};
-pub use groom::{Channel, GroomDesc};
+pub use groom::{Channel, GroomDesc, SpotDesc};
 pub use mesh::{GpuMesh, Names};
 pub(crate) use once::Once;
 pub use paint::PaintDesc;

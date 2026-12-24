@@ -2,6 +2,7 @@
 // gezeichnet werden, ist sie selbst das Fell: gleiche Farbe, gleiches Licht, Strähnen als Muster.
 #pragma once
 #include "face.slang"
+#include "groom_spots.slang"
 #include "material_pixel.slang"
 #include "math.slang"
 #include "noise.slang"
@@ -9,13 +10,23 @@
 /// Zwischen so vielen Bildpunkten Länge kommen die Haare. Gegenstück: `SHOWS` in frame/hair/plan.rs
 float groom_shows(Frame* f, float long_px) { return smoothstep(2, 6, long_px) * f->hair; }
 
+/// Die Kugeln stehen in der Zeile, die sonst Glas beschreibt: Was Haare hat, ist keines
+float grows_at(Glass g, float3 p) {
+    float4 spots[4];
+    spots[0] = float4(g.haze_color, g.haze);
+    spots[1] = float4(g.ior, g.rough, g.dispersion, g.thick);
+    spots[2] = float4(g.dirt, g.scratches, g.flaws, g.flaw_size);
+    spots[3] = float4(g.wavy, g.scale, g.opacity, g.rim);
+    return spots_at(spots, float4(g.rim_power, g.soft, g.edge, g.distort), p);
+}
 /// Ist der Bildpunkt Fell? way: dann die Richtung der Haare. Die Zeile von Lack trägt hier Werte aus `groom`, siehe
-/// crates/skald-render/src/res/groom.rs
+/// crates/skald-render/src/res/groom
 bool groom_of(inout Work w, VOut v, inout float3 way) {
     if ((w.m.flags & M_GROOM) == 0) return false;
     Paint g = w.m.paint;
     uint mask = uint(g.flake_size + .5);
     float grows = mask == 0 ? 1 : saturate(dot(v.color, float4(mask == 1, mask == 2, mask == 3, mask == 4)));
+    grows *= grows_at(w.m.glass, v.local);
     // Wie groß die Figur ist, verrät der Zuwachs je Bildpunkt in der Welt und im Modell
     float size = length(v.dwx) / max(length(v.dlx), 1e-9);
     float focal = length(float3(w.f->vp_clean[1].xyz)) * w.f->res.y * .5;

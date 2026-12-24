@@ -10,6 +10,9 @@ float3 varied_hair(float a, float k) {
     float b = frac(a * 7.31);
     return (1 + (a - .5) * .8 * k) * lerp(float3(1), float3(1.10, 1, .88), (b - .5) * 2 * max(k - .2, 0));
 }
+float3 tone_of(Layer l, float2 uv) {
+    return T2[NonUniformResourceIndex(l.base)].SampleLevel(S_REPEAT, uv * l.tile, 2).rgb * l.tint.rgb;
+}
 float3 way_back(Bead b) {
     return float3(f16tof32(b.was_xy & 0xffff), f16tof32(b.was_xy >> 16), f16tof32(b.was_z & 0xffff));
 }
@@ -46,12 +49,12 @@ void hair_resolve(uint3 id: SV_DispatchThreadID) {
     // Farbe der Haut an der Wurzel. Ohne UV am Modell die mittlere: Um die ist es bei Haaren nie schade
     float3 base = m->mean;
     if ((m->flags & M_BODY) == 0) base /= max(float3(m->paint.rough, m->paint.coat_rough, m->paint.flakes), 1e-3);
-    if ((m->flags & M_UV_A) != 0) {
-        float2 tex = h->verts[q.v.x].uv * q.w.x + h->verts[q.v.y].uv * q.w.y + h->verts[q.v.z].uv * q.w.z;
-        base = T2[NonUniformResourceIndex(m->a.base)].SampleLevel(S_REPEAT, tex * m->a.tile, 2).rgb * m->a.tint.rgb;
-    }
+    float2 tex = h->verts[q.v.x].uv * q.w.x + h->verts[q.v.y].uv * q.w.y + h->verts[q.v.z].uv * q.w.z;
     float4 color = unpack_u8(h->verts[q.v.x].color) * q.w.x + unpack_u8(h->verts[q.v.y].color) * q.w.y
         + unpack_u8(h->verts[q.v.z].color) * q.w.z;
+    if ((m->flags & M_UV_A) != 0) base = tone_of(m->a, tex);
+    // Zweite Farbe des Fells: dunkle Beine, helle Schnauze
+    if ((m->flags & (M_LAYER_B | M_UV_B)) == (M_LAYER_B | M_UV_B)) base = lerp(base, tone_of(m->b, tex), color.a);
     base *= lerp(float3(1), i->tint.rgb, i->tint.a) * varied_hair(i->variation, m->vary) * lerp(.82, 1.18, color.b);
     base *= lerp(g.root, g.tip, smoothstep(0, 1, along)) * lerp(.78, 1.22, me.c) * (me.under ? .7 : 1);
     float wet = soaked_at(h, world.y);

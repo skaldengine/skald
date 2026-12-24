@@ -1,5 +1,10 @@
 //! `groom` eines Materials: Haare und Fell, die auf seiner Fläche wachsen. Gezeichnet werden sie in `frame/hair`, wie
 //! sie liegen, rechnet `shaders/hair_shape.slang` aus.
+mod spots;
+
+pub use spots::SpotDesc;
+pub(in crate::res) use spots::spots;
+
 use super::{GpuMesh, Resources};
 use crate::{
     Instance,
@@ -56,6 +61,7 @@ pub struct GroomDesc {
     pub weight: f32,
     pub wind: f32,
     pub mask: Channel,
+    pub spots: Vec<SpotDesc>,
 }
 impl Default for GroomDesc {
     fn default() -> Self {
@@ -82,6 +88,7 @@ impl Default for GroomDesc {
             weight: 1.0,
             wind: 1.0,
             mask: Channel::None,
+            spots: vec![],
         }
     }
 }
@@ -126,6 +133,7 @@ impl GroomDesc {
             self.comb.iter().any(|c| c.abs() > 1e-4),
             "Material '{name}': groom.comb is a direction, it cannot be zero"
         );
+        self.check_spots(name)?;
         Ok(())
     }
     /// Faktor für die Farbe von Fell im Mittel: Von der Wurzel ist wenig zu sehen
@@ -134,6 +142,7 @@ impl GroomDesc {
     }
     /// Für die Shader der Haare. `more`: um so viel dicker, weil weniger wachsen als bestellt
     pub(crate) fn gpu(&self, more: f32) -> GroomGpu {
+        let (spots, soft) = self.balls();
         GroomGpu {
             comb: self.comb,
             lift: self.lift,
@@ -156,6 +165,8 @@ impl GroomDesc {
             weight: self.weight,
             wind: self.wind,
             mask: self.mask as u32,
+            spots,
+            soft,
         }
     }
 }

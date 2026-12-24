@@ -41,11 +41,13 @@ pub struct HairGpu {
     pub mid: [f32; 3],
     pub reach: f32,
     pub focal: f32,
+    pub room: u32,
+    pub pad: u32,
 }
 impl HairGpu {
-    /// Punkte aller seiner Haare
+    /// Punkte aller Haare, die er zeichnen darf
     pub fn beads(&self) -> u64 {
-        self.count as u64 * (self.segs as u64 + 1)
+        self.room as u64 * (self.segs as u64 + 1)
     }
 }
 
