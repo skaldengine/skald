@@ -134,6 +134,11 @@ net.on("closed", function(why)
     end
 end)
 
+-- The code of a room is in the waiting room. This says why there is none
+net.on("room", function(code, why)
+    if game and not code then board.note(`Nobody can join over the internet: {why}`, 10) end
+end)
+
 -- Sounds of the match
 display.look.sounds.hit = "hit"
 on("hurt", function(ev)

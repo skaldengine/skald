@@ -14,6 +14,7 @@ end
 
 -- What others type to join, nil if this is not a host. `net.invite()` has a key in addition, for people elsewhere
 function T.address()
+    if net.room then return net.room end -- in a room everybody may pass on the code
     if not net.online or not net.server then return nil end
     local at = string.match(net.invite(), "^[^#]+") or ""
     return if string.sub(at, -#PORT) == PORT then string.sub(at, 1, -#PORT - 1) else at
@@ -24,10 +25,21 @@ local function trouble(why)
     menu.ask({ title = "That did not work", text = line, choices = { { "OK" } } })
 end
 
-local function host()
-    local ok, why = pcall(net.host, { name = "TITLE" })
+local function open(room)
+    local ok, why = pcall(net.host, { name = "TITLE", room = room })
     if not ok then return trouble(why) end
     from.play()
+end
+-- A room needs a relay, `relay` in net.toml. Without one there is nothing to ask
+local function host()
+    if not net.relay then return open(false) end
+    menu.ask({
+        title = "Where are the others?", text = "Over the internet they join with a code. The waiting room shows it.",
+        choices = {
+            { "In this network", function() open(false) end },
+            { "Elsewhere", function() open(true) end },
+        },
+    })
 end
 
 -- Once we are in, the server's scene begins here and the script with it. If not, `closed` in scripts/start.luau
@@ -39,7 +51,8 @@ local function connect(address)
 end
 local function enter()
     menu.enter({
-        title = "Address of the host", text = "It is in the pause menu of the host", value = store.address or "",
+        title = "Code or address of the host", text = "It is in the waiting room and in the pause menu of the host",
+        value = store.address or "",
         done = function(address)
             store.address = address
             connect(address)
@@ -48,7 +61,7 @@ local function enter()
 end
 -- Games in this network. The list grows while one looks at it
 local function join()
-    local list = { { value = "", label = "Type an address …" } }
+    local list = { { value = "", label = "Type a code or an address …" } }
     local ok, why = pcall(net.find, function(games)
         while #list > 1 do
             table.remove(list)

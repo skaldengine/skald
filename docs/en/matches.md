@@ -256,7 +256,7 @@ online.new({ "depot", "depot_flag" }, {
 })
 ```
 
-Before the first match and after each one everybody stands at their place, sees who is there, votes for what comes next and says when they are ready. `menu_ok` (or an action `ready` of the game) is ready, `menu_left` and `menu_right` vote.
+Before the first match and after each one everybody stands at their place, sees who is there, votes for what comes next and says when they are ready. `menu_ok` (or an action `ready` of the game) is ready, `menu_left` and `menu_right` vote. In a [room](networking.md#rooms) its code is shown too, so that anybody can pass it on.
 
 | `lobby` | Default | |
 |---|---|---|

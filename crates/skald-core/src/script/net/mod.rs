@@ -148,6 +148,10 @@ impl UserData for NetU {
         });
         // Code des Raums, mit dem andere hierher finden
         f.add_field_method_get("room", |lua, _| net(lua, |n| Ok(n.room_code())));
+        // Vermittler aus `net.toml`: Nur mit ihm hat ein Menü Räume anzubieten
+        f.add_field_method_get("relay", |lua, _| {
+            net(lua, |n| Ok(Some(n.rules.desc.relay.trim().to_string()).filter(|r| !r.is_empty())))
+        });
         f.add_field_method_get("hearer", |lua, _| {
             let who = net(lua, |n| Ok(n.mates.hearer.and_then(|k| seat(n, k))))?;
             someone(lua, who)

@@ -27,11 +27,11 @@ skald play
 
 1. Both need the same files. Copy the folder `mygame` to the other computer, or build the game with `skald build` and copy that. Whoever has other files is shown as *another version* and cannot come in.
 2. One chooses *Host a game* and is in the [waiting room](matches.md#a-waiting-room). Windows asks once whether Skald may be reached from the network: allow it for private networks. The pause menu shows the address, for example `192.168.1.20`.
-3. The other one chooses *Join a game*. The match of the first one is in the list. If it is not, *Type an address* always works. When everybody has pressed Enter, or A on a gamepad, the match begins.
+3. The other one chooses *Join a game*. The match of the first one is in the list. If it is not, *Type a code or an address* always works. When everybody has pressed Enter, or A on a gamepad, the match begins.
 
 **Without a menu**, for example from a terminal on both sides: `skald play --host`, and `skald play --join 192.168.1.20`.
 
-**Over the internet** most routers let nobody in who was not asked. With a small [relay](#rooms) somewhere that everybody reaches, players meet in a room: `skald play --host --room --relay relay.example.org` prints a code, and `skald play --join K7M2-PX9Q-R4TB --relay relay.example.org` finds it. Without a relay the host has to forward the UDP port 7461 in the router, or `skald host` runs on a rented computer.
+**Over the internet** most routers let nobody in who was not asked. With a small [relay](#rooms) somewhere that everybody reaches, players meet in a room. Write `relay = "relay.example.org"` into `net.toml` of both copies: *Host a game* then asks where the others are, the waiting room shows a code, and the others type it at *Join a game*. Without a menu: `skald play --host --room --relay relay.example.org` prints a code, and `skald play --join K7M2-PX9Q-R4TB --relay relay.example.org` finds it. Without a relay the host has to forward the UDP port 7461 in the router, or `skald host` runs on a rented computer.
 
 **At one screen** choose *Split screen* and press D-pad right on every gamepad that wants to play. Somebody with keys and mouse is always the first.
 
@@ -257,6 +257,7 @@ An empty `[voice]` is enough. See [Talking](#talking). Not with `rollback`.
 | `net.pardon()` | Server: let everybody in again who was banned |
 | `net.talk(on)` | While on, the others hear this player, see [Talking](#talking) |
 | `net.can_talk` | This player has allowed a microphone |
+| `net.relay` | The relay that `net.toml` names, `nil` without one. For a menu: only with a relay there are rooms to offer |
 | `net.room` | The code of the [room](#rooms) this game is in, `nil` without one |
 | `net.recording` | The microphone of this player records right now |
 | `net.voice_to(who)` | Server: changes `to` of `[voice]`, for example everybody in the lobby and only the team in the match |

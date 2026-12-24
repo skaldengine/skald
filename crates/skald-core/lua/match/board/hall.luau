@@ -67,7 +67,10 @@ return function(B, tools)
             then (if n < l.least then `{n} of {l.least} players are here` else "Waiting until most are ready")
             else `{ready} of {n} ready. The match begins in {tools.clock(s.clock)}`
         text(cx, 124, line, 21, if l.runs then L.good else L.dim, 0.5)
-        local y = maps(l, p, 176)
+        -- Den Vorraum gibt es nur mit skald/net
+        local room = require("skald/net").room
+        if room then text(cx, 153, `Others join with the code {room}`, 18, L.ink, 0.5) end
+        local y = maps(l, p, if room then 188 else 176)
         -- Je Mannschaft eine Spalte, ohne Mannschaften so viele wie nötig
         local rows = {}
         if #g.cfg.teams > 0 then
