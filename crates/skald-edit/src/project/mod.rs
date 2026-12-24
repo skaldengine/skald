@@ -7,6 +7,7 @@ mod edit;
 mod file;
 mod gather;
 mod history;
+mod index;
 mod link;
 mod merge;
 mod parts;
@@ -21,7 +22,7 @@ pub use carry::Spot;
 pub use disk::{Conflict, Refresh, Saved, write};
 pub use divide::{LONG, Split};
 pub use history::Changes;
-pub use query::Info;
+pub use query::{Info, Sort};
 pub use review::{Foreign, KeyChange};
 
 use crate::{ThingId, text::Block};
@@ -46,6 +47,7 @@ pub struct Project {
     /// Stand, aus dem die laufende Welt entstand
     shown: link::Shown,
     conflicts: Vec<Conflict>,
+    index: index::Index,
 }
 
 impl Project {
@@ -60,6 +62,7 @@ impl Project {
             revision: 0,
             shown: Default::default(),
             conflicts: vec![],
+            index: Default::default(),
         }
     }
     pub fn game(&self) -> &Path {
@@ -145,10 +148,6 @@ impl Project {
             .collect();
         v.sort();
         v
-    }
-    /// Datei und Stelle eines Dings
-    fn at(&self, id: ThingId) -> Option<(&str, usize)> {
-        self.files.iter().find_map(|(n, f)| Some((n.as_str(), f.position(id)?)))
     }
     fn block(&self, id: ThingId) -> Option<&Arc<Block>> {
         let (f, i) = self.at(id)?;

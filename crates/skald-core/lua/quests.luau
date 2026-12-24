@@ -82,7 +82,7 @@ local function close(id, how)
     if Q.followed == id then
         Q.follow(nil)
         for other, q in state do
-            if q.state == "active" then Q.follow(other) end
+            if q.state == "active" and list[other] then Q.follow(other) end
         end
     end
     emit("quest", { id = id, text = Q.title(id), state = how })
@@ -102,6 +102,8 @@ function Q.finish_step(id, s)
     put()
     if d.run then logic.run(d.run, where(id, s)) end
     emit("quest_step", { id = id, step = s, text = Q.text(id, s), state = "done" })
+    -- Was der Schritt auslöst, kann die Aufgabe schon beendet haben
+    if Q.state(id) ~= "active" then return true end
     if d.optional then return true end
     -- Weiter, sobald alles Nötige dieser Gruppe erledigt ist
     local n = nil

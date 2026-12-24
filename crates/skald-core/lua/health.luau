@@ -39,6 +39,7 @@ function H.hurt(e, amount, o)
     if not e or not e.alive then return 0 end
     local s = P.of(e, "switch")
     if s then s:shot(o.by) end
+    if not e.alive then return 0 end
     local pos, dir = o.pos or middle(e), o.dir or v3()
     -- Kämpfer haben eigene Regeln: ausweichen, Haltung, Treffergefühl
     local fighter = who.combat and who.combat.of(e)
@@ -68,6 +69,7 @@ function H.hurt(e, amount, o)
     return hit.amount
 end
 function H.kill(e, by, kind)
+    if not e or not e.alive then return end
     local h = H.of(e)
     if h and h.dead then return end
     if h then

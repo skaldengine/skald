@@ -84,7 +84,7 @@ function B.count(n, o)
     local more = if o.text then ui:measure(o.text, 17) + 10 else 0
     local w = icon + 10 + ui:measure(t, size) + more
     local x, y = place(o, w, size, "top right")
-    local key = "board.count" .. (o.key or o.icon or o.text or o.at or "")
+    local key = "board.count" .. (o.key or o.icon or o.text or o.at or "") .. (o.view or "")
     if last[key] ~= n then
         if last[key] then M.forget(key) end
         last[key] = n
@@ -102,7 +102,7 @@ function B.hearts(n, most, o)
     local x, y = place(o, most * (size + 6), size, "top left")
     for i = 1, most do
         local k = clamp(n - i + 1, 0, 1)
-        local full = M.spring(`board.heart{o.key or ""}{i}`, k, 12)
+        local full = M.spring(`board.heart{o.key or ""}{o.view or ""}.{i}`, k, 12)
         local px = x + (i - 1) * (size + 6)
         ui:icon("heart", px, y, size, { 0, 0, 0, 0.45 }, 0.6)
         local s = size * (0.55 + 0.45 * full)

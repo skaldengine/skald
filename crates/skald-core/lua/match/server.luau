@@ -220,12 +220,12 @@ end
 
 -- Schüsse, Treffer, Tod, Wiederkehr -----------------------------------------
 on("fire", function(ev)
-    if not active() or not net.online then return end
+    if not active() or not net.online or not ev.s.e.alive then return end
     veil.shot(ev.s, ev.weapon)
     tell(net.player(ev.s.e), ev.s.e, "match_fire", ev.s.arms.at, ev.n % 65536, ev.ahead, ev.spread)
 end)
 on("hurt", function(ev)
-    if not active() or not net.online or not ev.s then return end
+    if not active() or not net.online or not ev.s or not ev.s.e.alive then return end
     local by, him = ev.by and net.player(ev.by.e) or nil, net.player(ev.s.e)
     for _, p in if by == him then { him } else { by or false, him or false } do
         if p and not p.bot and p ~= net.me then
@@ -237,7 +237,7 @@ on("hurt", function(ev)
     end
 end)
 on("match:kill", function(ev)
-    if not active() or not net.online then return end
+    if not active() or not net.online or not ev.p.e.alive then return end
     local helped = {}
     for _, q in ev.assists do
         table.insert(helped, q.key)
@@ -254,7 +254,7 @@ on("match:spawn", function(ev)
     if not active() then return end
     local q = ev.p
     -- Beim Eintreten gibt es die Figur drüben noch nicht, dann genügen die Felder
-    if not q.net then return end
+    if not q.net or not q.e.alive then return end
     q.e.net.down = false
     veil.back(q)
     if net.online then net.send("match_up", q.e, q.s.s.yaw % 360, q.worn or "", q.s.s.shield) end
@@ -262,10 +262,11 @@ end)
 on("ability", function(ev)
     if not active() or not net.online then return end
     local s = shooter.of(ev.u.e)
-    if not s then return end
+    if not s or not s.e.alive then return end
     local a = shooter.ability.load(ev.name)
     if ev.phase == "start" then
         local k = ev.u.casting
+        if not k then return end
         veil.trick(s, a)
         tell(net.player(s.e), s.e, "match_trick", ev.name, k.dir, k.pos or s.e.pos, k.target, true)
     elseif a.hold > 0 and ev.phase ~= "cast" then
@@ -273,7 +274,8 @@ on("ability", function(ev)
     end
 end)
 on("buff", function(ev)
-    if not active() or not net.online or ev.by == ev.u.e.id or not shooter.of(ev.u.e) then return end
+    if not active() or not net.online or not ev.u.e.alive then return end
+    if ev.by == ev.u.e.id or not shooter.of(ev.u.e) then return end
     tell(nil, ev.u.e, "match_buff", ev.name, ev.secs or 0, ev.on)
 end)
 

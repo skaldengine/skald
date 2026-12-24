@@ -42,13 +42,13 @@ pub(super) fn base64(s: &str) -> Result<Vec<u8>> {
     Ok(o)
 }
 
-/// %20 und Verwandte
-pub(super) fn unescape(u: &str) -> Result<String> {
+/// %20 und Verwandte. Was danach kein UTF-8 ist, schrieb ein altes Programm in Latin-1
+pub(super) fn unescape(u: &str) -> String {
     let (b, mut o, mut i) = (u.as_bytes(), vec![], 0);
     while i < b.len() {
         let hex = (b[i] == b'%').then(|| u.get(i + 1..i + 3).and_then(|h| u8::from_str_radix(h, 16).ok())).flatten();
         o.push(hex.unwrap_or(b[i]));
         i += if hex.is_some() { 3 } else { 1 };
     }
-    Ok(String::from_utf8(o)?)
+    String::from_utf8(o).unwrap_or_else(|e| e.as_bytes().iter().map(|b| *b as char).collect())
 }

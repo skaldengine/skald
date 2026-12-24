@@ -102,6 +102,7 @@ function wait_for(f, max) return coroutine.yield("cond", f, max) end
 
 -- Wert über Zeit ändern: tween(0.5, function(k) world.fade = k end)
 function tween(s, f)
+    if s <= 0 then f(1) end
     local t = 0
     while t < s do
         t = math.min(t + coroutine.yield("time", 0), s)
@@ -110,6 +111,7 @@ function tween(s, f)
 end
 
 function tween_real(s, f)
+    if s <= 0 then f(1) end
     local t = 0
     while t < s do
         t = math.min(t + coroutine.yield("real", 0), s)
@@ -129,6 +131,7 @@ local function add(list, f, order)
     end
     table.insert(list, i, e)
     return function()
+        e.over = true
         local k = table.find(list, e)
         if k then table.remove(list, k) end
     end
@@ -139,13 +142,14 @@ function on_draw(f, order) return add(draws, f, order) end
 
 function _paint()
     for _, e in table.clone(draws) do
-        e.f()
+        if not e.over then e.f() end
     end
 end
 
 function _advance(dt, real)
     for _, e in table.clone(ticks) do
-        e.f(dt, real)
+        -- Ein anderer kann es gerade eben beendet haben
+        if not e.over then e.f(dt, real) end
     end
     local list = running
     running, current = {}, list
@@ -187,17 +191,19 @@ local listeners = {}
 
 function on(kind, f)
     listeners[kind] = listeners[kind] or {}
-    table.insert(listeners[kind], f)
+    local e = { f = f }
+    table.insert(listeners[kind], e)
     return function()
+        e.over = true
         local l = listeners[kind]
-        local i = table.find(l, f)
+        local i = table.find(l, e)
         if i then table.remove(l, i) end
     end
 end
 
 function _dispatch(kind, e)
-    for _, f in table.clone(listeners[kind] or {}) do
-        f(e)
+    for _, l in table.clone(listeners[kind] or {}) do
+        if not l.over then l.f(e) end
     end
 end
 

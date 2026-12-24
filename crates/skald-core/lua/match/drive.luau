@@ -112,6 +112,7 @@ local function first(e, s, input, dt, p)
     else
         step()
     end
+    if not e.alive then return end
     local out = D.look(s, c, yaw, pitch)
     put(f, out)
     if not net.server then
@@ -131,6 +132,7 @@ net.move(function(e, input, dt, p)
         chain = false
         first(e, s, input, dt, p)
     end
+    if not e.alive then return end
     f.duck, f.push, f.leapt = st.duck, st.push, st.leapt or false
 end)
 function D.clear()

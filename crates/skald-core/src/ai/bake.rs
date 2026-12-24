@@ -3,7 +3,7 @@
 use crate::{assets::Height, phys::Rock, world::Grove};
 use glam::{Vec2, Vec3, Vec3Swizzles};
 use skald_nav::{Body, Key, Mark, Raster, Shape, Site, Tile};
-use skald_render::WaterSet;
+use skald_render::{WaterDesc, WaterSet};
 use std::{collections::BTreeMap, sync::Arc};
 
 /// Früher gebaute Kacheln nach ihrem Inhalt
@@ -75,7 +75,14 @@ impl Quarry {
     /// Das Wasser einer Landschaft liegt nur um die Kamera, das Netz braucht es überall
     fn wet(&self, x: f32, z: f32) -> Option<f32> {
         let land = self.grove.as_ref().and_then(|g| g.country.land.water(Vec2::new(x, z)));
-        land.or_else(|| self.water.at(x, z).map(|w| w.y))
+        // Die Karte kennt es auch, mit etwas breiterem Ufer und nur bei der Kamera: Davon darf keine Kachel abhängen
+        let own = |w: &&WaterDesc| self.grove.is_some() && w.land;
+        let scene = || {
+            let level = self.water.at(x, z)?.y;
+            let who = self.water.who_at(Vec3::new(x, 0.0, z));
+            self.water.list.get(who).filter(|w| !own(w)).map(|_| level)
+        };
+        land.or_else(scene)
     }
     fn key(&self, b: &Body, at: (i32, i32), shapes: &[Shape], marks: &[Mark], (low, high): (Vec3, Vec3)) -> u128 {
         let mut k = Key::new(b, &self.raster, at);

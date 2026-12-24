@@ -23,15 +23,17 @@ impl Doc {
     /// Bild hinter einer Textur
     pub fn image(&self, texture: usize) -> Result<RgbaImage> {
         let t = self.at("textures", texture)?;
-        // Das gewöhnliche Bild zuerst: Es hat am wenigsten verloren
-        let other = |k: &str| index(&t["extensions"][k]["source"]);
-        let i = index(&t["source"])
-            .or_else(|| ["EXT_texture_webp", "MSFT_texture_dds", "KHR_texture_basisu"].into_iter().find_map(other))
-            .with_context(|| format!("texture {texture} names no picture"))?;
+        let i = Self::behind(t).with_context(|| format!("texture {texture} names no picture"))?;
         match self.at("images", i)?["mix"].as_array() {
             Some(m) => self.mixed(m),
             None => self.plain(i),
         }
+    }
+    /// Nummer des Bilds hinter einer Textur. Das gewöhnliche zuerst: Es hat am wenigsten verloren
+    pub(super) fn behind(t: &Value) -> Option<usize> {
+        let other = |k: &str| index(&t["extensions"][k]["source"]);
+        let packed = || ["EXT_texture_webp", "MSFT_texture_dds", "KHR_texture_basisu"].into_iter().find_map(other);
+        index(&t["source"]).or_else(packed)
     }
     fn plain(&self, i: usize) -> Result<RgbaImage> {
         let x = self.at("images", i)?;

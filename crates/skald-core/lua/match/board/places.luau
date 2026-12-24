@@ -15,7 +15,7 @@ return function(B, tools)
         return w / 2 + k * (w / 2 - 80), clamp(if ahead then y else B.h * 0.39, 130, B.h - 180), false
     end
     function B.marks(g, p)
-        if not g.mode.marks or g.s.phase == "warmup" then return end
+        if not g.mode.marks or not g:opened() or g.s.phase == "warmup" then return end
         local cam = B.cam
         for _, m in g.mode.marks(g, p) do
             if m.mine then continue end

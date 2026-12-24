@@ -19,7 +19,7 @@ All `.toml` and `.luau` files of the game folder come along, subfolders included
 | `base.skp`, `scene-….skp`, … | [Pack files](#pack-files) with everything else |
 | `skald.pack` | A small text file: which game to start and which pack files belong to it |
 
-The folder can be copied anywhere. The program reads only its own folder and writes nothing into it, except a report that somebody asks for. The saved games (`saves/`), the driver's pipeline cache and notes about [crashes](graphics-cards.md#after-a-crash) are in `%APPDATA%/<game>/`, on Linux in `~/.local/share/<game>/`.
+The folder can be copied anywhere. The program reads only its own folder and writes nothing into it, except a report that somebody asks for. The saved games (`saves/`), the driver's pipeline cache, notes about [crashes](graphics-cards.md#after-a-crash) and pieces of [navigation meshes](ai.md) that this processor rounds differently (`cache/`) are in `%APPDATA%/<game>/`, on Linux in `~/.local/share/<game>/`.
 
 A game that people [play together](networking.md) can be its own server: `"My Game.exe" --server --scene arena` needs no window and no graphics card. `--join`, `--host` and the other arguments are listed with `--help`. An argument it does not know ends the program with a sentence that names those it does.
 

@@ -118,7 +118,7 @@ pub const EDIT: &[Action] = &[
     })
     .when(some),
     edit("edit.isolate", "Show only the selection", "Shift+H", icons::EYEGLASSES, |cx| {
-        let keep = cx.ed.select.things();
+        let keep: std::collections::HashSet<ThingId> = cx.ed.select.things().into_iter().collect();
         let all = cx.ed.docs.list();
         let rest = all.iter().filter(|i| matches!(i.kind, Kind::Thing(_)) && !keep.contains(&i.id)).map(|i| i.id);
         // Noch einmal gedrückt: alles wieder da
@@ -142,7 +142,7 @@ fn flip(s: &mut std::collections::HashSet<ThingId>, t: ThingId, on: bool) {
     };
 }
 fn is(p: &Project, t: ThingId, k: ThingKind) -> bool {
-    p.info(t).is_some_and(|i| i.kind == Kind::Thing(k))
+    p.sort(t).is_some_and(|i| i.kind == Kind::Thing(k))
 }
 
 impl Editor {
@@ -159,6 +159,9 @@ impl Editor {
     pub fn save(&mut self) {
         match self.docs.p.save() {
             Ok(s) => {
+                if !s.blocked.is_empty() {
+                    self.show.push("history".into());
+                }
                 for c in &s.blocked {
                     let t = format!("{} was changed here and on disk. Decide in the history panel", c.file);
                     self.toasts.add(Tone::Bad, t);
@@ -167,12 +170,24 @@ impl Editor {
                     self.toasts.add(Tone::Good, format!("Saved {}", s.files.join(", ")));
                     log::info!("Saved {}", s.files.join(", "));
                 }
-                self.docs.keep_now();
             }
             Err(e) => {
                 log::error!("{e:#}");
-                self.toasts.add(Tone::Bad, format!("{e:#}"));
+                self.toasts.add(Tone::Bad, format!("{e:#}. What is not saved is still open here"));
             }
+        }
+        let r = self.docs.keep_now();
+        self.kept(r);
+    }
+    /// Einmal je Bild: das Ungespeicherte neben die Dateien sichern, wenn es Zeit ist
+    pub fn back_up(&mut self) {
+        let r = self.docs.keep(self.prefs.autosave);
+        self.kept(r);
+    }
+    fn kept(&mut self, r: Result<()>) {
+        if let Err(e) = r {
+            log::warn!("{e:#}");
+            self.toasts.add(Tone::Bad, format!("{e:#}"));
         }
     }
 }

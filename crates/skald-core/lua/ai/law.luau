@@ -146,6 +146,8 @@ end
 
 -- Wer jemanden angreift, der ihm nichts tat, begeht einen Überfall. Für einen Begleiter steht der gerade, dem er folgt
 local function assault(victim, by)
+    -- Ein anderer kann ihn für denselben Treffer schon entfernt haben
+    if not victim.alive then return end
     local me, mate = mind.of(victim), by and mind.of(by)
     if mate and mate.company and mate.lead and mate.lead.alive then by = mate.lead end
     if not me or not me.o.law or not victim.alive then return end

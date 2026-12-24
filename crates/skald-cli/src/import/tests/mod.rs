@@ -12,6 +12,7 @@ mod moving;
 mod other;
 mod ready;
 mod scene;
+mod stopped;
 mod whole;
 
 use super::{

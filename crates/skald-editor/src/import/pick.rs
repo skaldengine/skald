@@ -64,7 +64,9 @@ impl Pick {
             hit = if p.is_dir() { Some(Hit::Go(p)) } else { p.is_file().then_some(Hit::Take(p)) };
         }
         ui.add_space(4.0);
-        ScrollArea::vertical().max_height(320.0).auto_shrink(false).show(ui, |ui| {
+        // Die Knöpfe darunter müssen auch in einem niedrigen Fenster zu sehen sein
+        let high = (ui.ctx().content_rect().height() - 230.0).clamp(120.0, 320.0);
+        ScrollArea::vertical().max_height(high).auto_shrink(false).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 1.0;
             let up = self.dir.parent().map(Path::to_path_buf);
             if let Some(up) = up.filter(|_| row(ui, icons::ARROW_UP, "..", theme::WEAK)) {

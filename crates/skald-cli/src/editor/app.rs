@@ -4,7 +4,7 @@ use super::{
     desk::Desk,
     front::{Front, nowhere},
     input::Pad,
-    windows::Pane,
+    windows::{Pane, screen},
 };
 use crate::boot;
 use anyhow::Result;
@@ -59,7 +59,11 @@ impl App {
     fn begin(&mut self, el: &ActiveEventLoop) -> Result<()> {
         let Some(f) = &mut self.front else { return Ok(()) };
         if self.panes.is_empty() {
-            self.panes.push(Pane::open(el, &f.gpu, &f.page.ctx, &f.page.place, "Skald")?);
+            // Mit 150 % Skalierung braucht dieselbe Seite mehr Bildpunkte
+            let k = screen(el, None).map_or(1.0, |m| m.scale_factor());
+            let mut place = f.page.place.clone();
+            place.size = place.size.map(|s| (s as f64 * k) as u32);
+            self.panes.push(Pane::open(el, &f.gpu, &f.page.ctx, &place, "Skald")?);
         }
         let (p, now) = (&mut self.panes[0], Instant::now());
         if p.due <= now {
@@ -158,6 +162,8 @@ impl App {
             p.win.set_title(&title(d));
         }
         if d.quit {
+            // Auch wenn es niemand gefragt hat, etwa auf einen Befehl von außen
+            let _ = d.shell.ed.docs.keep(0.0);
             d.shell.store(true);
             if let Some(p) = d.next.take() {
                 let words = [("--mute", self.o.mute), ("--validate", self.validate)];
@@ -232,6 +238,8 @@ impl ApplicationHandler for App {
     }
     fn about_to_wait(&mut self, el: &ActiveEventLoop) {
         if let Err(e) = self.round(el) {
+            // Etwa die Grafikkarte ist weg: Was offen ist, bietet der nächste Start wieder an
+            self.desk.iter_mut().for_each(|d| drop(d.shell.ed.docs.keep(0.0)));
             self.result = Err(e);
             el.exit();
         }

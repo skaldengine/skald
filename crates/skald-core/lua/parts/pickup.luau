@@ -63,7 +63,7 @@ function Pickup:tick(dt)
     e.pos = (self.fly or self.home) + float
     if o.spin ~= 0 then e.yaw = self.yaw + self.t * o.spin end
     if not who.touches(p.e, self.fly or self.home, o.reach) or p.dead then return end
-    if not give(self, p.e) then return end
+    if not give(self, p.e) or not e.alive then return end
     show(self)
     self.taken, self.off, e.visible = true, o.back, false
     if e.power > 0 then self.power, e.power = e.power, 0 end

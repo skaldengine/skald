@@ -6,8 +6,8 @@ use super::{
 use crate::{beside, editor::Cx, theme::icons};
 use egui::Color32;
 use serde::{Deserialize, Serialize};
-use skald_edit::{Info, Item, Kind, ThingKind};
-use std::collections::{BTreeMap, BTreeSet};
+use skald_edit::{Info, Item, Kind, ThingId, ThingKind};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 #[derive(Clone, Copy, PartialEq, Eq, Default, Debug, Serialize, Deserialize)]
 pub enum Sort {
@@ -41,6 +41,9 @@ pub struct Node {
 /// Ordner für die Teildateien der Szene, anfangs zu
 const FILES: &str = "Files";
 
+/// Stand des Textes, Suche, Ordnung, Klicks, Szene und, wenn danach gefragt ist, der der Auswahl
+type Key = (u64, String, Sort, usize, String, u64);
+
 #[derive(Default)]
 pub struct Model {
     pub nodes: Vec<Node>,
@@ -49,11 +52,16 @@ pub struct Model {
     /// Zugeklappte Ordner. Anders als Dinge mit Zeilen stehen Ordner anfangs offen
     pub shut: BTreeSet<String>,
     pub sort: Sort,
-    key: Option<(u64, String, Sort, usize, String, u64)>,
+    key: Option<Key>,
     touched: usize,
     /// Alles, auch Zugeklapptes: Weg des Ordners und Ding
     all: Vec<(String, Item)>,
+    /// Alle Ordner der Szene, auch die in zugeklappten
+    folders: BTreeSet<String>,
 }
+/// Ab so vielen Zeilen wartet der Baum, bis die Maus loslässt
+const LARGE: usize = 2000;
+
 #[derive(Default)]
 struct Folder {
     sub: BTreeMap<String, Folder>,
@@ -80,15 +88,21 @@ impl Model {
         if self.key.as_ref() == Some(&key) {
             return;
         }
+        // Beim Ziehen ändert jedes Bild den Text, aber kaum je eine Zeile hier
+        let same = |k: &Key| (&k.1, k.2, k.3, &k.4, k.5) == (&key.1, key.2, key.3, &key.4, key.5);
+        if cx.ed.docs.p.is_open() && self.nodes.len() > LARGE && self.key.as_ref().is_some_and(same) {
+            return;
+        }
         self.key = Some(key);
         let list = cx.ed.docs.list();
+        let chosen: HashSet<ThingId> = cx.ed.select.items().iter().map(|i| i.thing).collect();
         let mut root = Folder::default();
         self.all.clear();
         for (k, i) in list.iter().enumerate() {
             let seen = Seen {
                 info: i,
                 values: cx.ed.docs.p.values(i.id),
-                selected: cx.ed.select.items().iter().any(|x| x.thing == i.id),
+                selected: chosen.contains(&i.id),
                 hidden: cx.ed.select.hidden.contains(&i.id),
                 locked: cx.ed.select.locked.contains(&i.id),
                 agent: cx.ed.review.has(i.id),
@@ -103,6 +117,7 @@ impl Model {
                 self.all.push((path, i.id.into()));
             }
         }
+        self.folders = folders(&self.all, self.sort);
         self.nodes.clear();
         self.walk(cx, &list, &root, "", 0);
     }
@@ -168,26 +183,13 @@ impl Model {
     fn unfolded(&self, path: &str) -> bool {
         if late(path) { self.open.contains(path) } else { !self.shut.contains(path) }
     }
-    /// Alle Ordner der Szene, auch die in zugeklappten
-    fn folders(&self) -> BTreeSet<String> {
-        let mut all = BTreeSet::new();
-        for (path, _) in &self.all {
-            let mut at = String::new();
-            for p in split(path, self.sort) {
-                at = if at.is_empty() { p.into() } else { format!("{at}/{p}") };
-                all.insert(at.clone());
-            }
-        }
-        all
-    }
     pub fn all_shut(&self) -> bool {
-        let all = self.folders();
-        !all.is_empty() && all.iter().all(|f| !self.unfolded(f))
+        !self.folders.is_empty() && self.folders.iter().all(|f| !self.unfolded(f))
     }
     /// Alle Ordner zu (und die Zeilen in ihnen), oder alle auf
     pub fn fold_all(&mut self, shut: bool) {
         self.open.clear();
-        let (closed, others): (BTreeSet<_>, BTreeSet<_>) = self.folders().into_iter().partition(|f| late(f));
+        let (closed, others): (BTreeSet<_>, BTreeSet<_>) = self.folders.iter().cloned().partition(|f| late(f));
         self.shut = if shut { others } else { BTreeSet::new() };
         if !shut {
             self.open = closed;
@@ -246,6 +248,23 @@ impl Model {
         self.refresh(cx);
         self.position(i)
     }
+}
+fn folders(things: &[(String, Item)], sort: Sort) -> BTreeSet<String> {
+    let mut all = BTreeSet::new();
+    let mut last = "";
+    for (path, _) in things {
+        // Nachbarn liegen meist im selben Ordner
+        if path == last {
+            continue;
+        }
+        last = path;
+        let mut at = String::new();
+        for p in split(path, sort) {
+            at = if at.is_empty() { p.into() } else { format!("{at}/{p}") };
+            all.insert(at.clone());
+        }
+    }
+    all
 }
 /// Anfangs zu
 fn late(path: &str) -> bool {

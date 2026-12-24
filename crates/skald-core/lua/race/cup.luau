@@ -15,6 +15,8 @@ return function(o)
     function c.add(results)
         local s = read()
         for i, r in results do
+            -- Wen ein Skript nach dem Rennen entfernt hat, der hat keinen Namen mehr
+            if not r.car.alive then continue end
             local who = r.car.name
             s.table[who] = (s.table[who] or 0) + (c.points[i] or 0)
         end

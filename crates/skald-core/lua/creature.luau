@@ -59,6 +59,7 @@ function M.at(w, s)
 end
 
 function M.fly(e, o)
+    if not o.keys or #o.keys < 2 then error("creature.fly needs `keys` with at least two places", 2) end
     local w = {
         e = e,
         wave = o.wave or 1.4,

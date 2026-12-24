@@ -9,6 +9,10 @@ return function(G, M)
         g.s.phase, g.s.clock = phase, secs
         emit("match:phase", { phase = phase, was = was, round = g.s.round })
     end
+    local function open(g)
+        if g.mode.begin then g.mode.begin(g) end
+        g.s.opened = true
+    end
     local function new_round(g)
         local s, c = g.s, g.cfg
         s.round += 1
@@ -19,13 +23,15 @@ return function(G, M)
         end
         g.deaths = {}
         ride.reset()
-        if g.mode.begin then g.mode.begin(g) end
+        open(g)
         go(g, "freeze", c.freeze)
         for _, p in g.players do
             g:revive(p)
             p.s.held = c.freeze > 0
         end
     end
+    -- Nach einem Wechsel der Partie gibt es ihre Zonen und Fahnen erst mit dem nächsten `begin`
+    function G:opened() return self.mode.begin == nil or self.s.opened == true end
     -- In den Vorraum: alle stehen an ihrem Platz und warten, siehe `lobby`
     function G:gather()
         self.s.honours = nil
@@ -46,6 +52,7 @@ return function(G, M)
     end
     -- Auch nach dem Ende einer Partie: fängt mit denselben Leuten von vorn an
     function G:begin()
+        self:prune()
         local s = self.s
         s.round, s.winner, s.why, s.swapped, s.pings, s.lobby = 0, nil, nil, false, {}, nil
         for side in s.score do
@@ -56,7 +63,7 @@ return function(G, M)
         end
         if self.cfg.warmup > 0 then
             -- Auch beim Aufwärmen gibt es schon Zonen und Fahnen, nur zählen sie nicht
-            if self.mode.begin then self.mode.begin(self) end
+            open(self)
             go(self, "warmup", self.cfg.warmup)
             for _, p in self.players do
                 self:revive(p)
@@ -100,7 +107,7 @@ return function(G, M)
     end
     local function live(g, dt)
         local s, c = g.s, g.cfg
-        if g.mode.tick then g.mode.tick(g, dt) end
+        if g.mode.tick and g:opened() then g.mode.tick(g, dt) end
         if s.phase ~= "live" then return end
         if c.score > 0 then
             for _, side in g:sides() do
@@ -214,7 +221,7 @@ return function(G, M)
                 if near and not p.s.carries then return { pos = x.pos, radius = 2.5, why = "asked to go there" } end
             end
         end
-        if g.mode.goal then
+        if g.mode.goal and g:opened() then
             local r = g.mode.goal(g, p)
             if r then return r end
         end
@@ -261,7 +268,7 @@ return function(G, M)
                 for _, q in g.players do
                     if ev.by and q.e == ev.by.e then by = q end
                 end
-                g:kill(p, by, { weapon = "", dist = by and dist(by.e.pos, p.e.pos) or 0 })
+                g:kill(p, by, { weapon = "", dist = by and by.e.alive and p.e.alive and dist(by.e.pos, p.e.pos) or 0 })
             end
         end
     end)

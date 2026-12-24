@@ -44,6 +44,8 @@ local function worth(a, i, d)
 end
 local function choose(b, d)
     local a = b.s.arms
+    -- Wer nur Fähigkeiten hat, hat nichts zu wählen
+    if #a.list == 0 then return nil end
     if a.reload > 0 and a.mags[a.at] > 0 then return nil end
     local pick, score = a.at, worth(a, a.at, d) * (if a.mags[a.at] > 0 then 0.55 else 1)
     for i in a.list do

@@ -147,9 +147,9 @@ mod tests {
         assert_eq!((back.up.as_deref(), back.file_scene.as_deref()), (Some("z"), Some("roof")));
         assert!(back.file.ends_with("a.fbx") && of("chair.glb").unwrap().is_none());
         // Neue Angaben kommen dazu oder ersetzen die alten
-        let more = Opts { file: "chair".into(), scale: 2.0, split: true, ..opts() };
+        let more = Opts { file: "chair".into(), scale: Some(2.0), split: true, ..opts() };
         let back = again(&at, &more).unwrap().unwrap();
-        assert_eq!((back.scale, back.turn, back.calm, back.split), (2.0, Some(-90.0), true, true));
+        assert_eq!((back.scale, back.turn, back.calm, back.split), (Some(2.0), Some(-90.0), true, true));
         assert!(of("table").map(|_| ()).unwrap_err().to_string().contains("Known: chair"));
         std::fs::remove_dir_all(at).unwrap();
     }

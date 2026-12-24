@@ -42,7 +42,8 @@ function H.make(g)
         local best, most = nil, 0
         for _, p in all do
             local n = h[3](p, of(p), g)
-            if n >= h[2] and (n > most or n == most and (got[p.key] or 0) < (got[best.key] or 0)) then
+            if n < h[2] then continue end
+            if not best or n > most or n == most and (got[p.key] or 0) < (got[best.key] or 0) then
                 best, most = p, n
             end
         end

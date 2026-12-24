@@ -124,7 +124,7 @@ fn scatter(cx: &mut Cx) -> Result<ThingId> {
 }
 /// Die zuletzt gewählten Dinge, das letzte zuerst. Wer noch keinen Namen hat, bekommt einen
 fn named(cx: &mut Cx, most: usize) -> Result<Vec<(Item, String)>> {
-    let of = |i: &&Item| i.row.is_none() && cx.ed.docs.p.info(i.thing).is_some_and(|x| x.key == "entity");
+    let of = |i: &&Item| i.row.is_none() && cx.ed.docs.p.sort(i.thing).is_some_and(|x| x.key == "entity");
     let items: Vec<Item> = cx.ed.select.items().iter().rev().filter(of).take(most).copied().collect();
     items.into_iter().map(|i| Ok((i, cx.ed.docs.p.part_name(i.thing)?))).collect()
 }

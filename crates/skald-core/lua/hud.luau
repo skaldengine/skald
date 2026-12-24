@@ -20,7 +20,12 @@ local function targets()
         local color = if t.optional then { 0.75, 0.78, 0.8, 1 } else GOLD
         table.insert(out, { pos = t.pos, icon = "mark", color = color, quest = true })
     end
-    for _, m in marks do
+    for name, m in marks do
+        -- Sein Ding ist fort, also auch der Zeiger darauf
+        if type(m.pos) == "userdata" and not m.pos.alive then
+            marks[name] = nil
+            continue
+        end
         local pos = if type(m.pos) == "userdata" then m.pos.pos else m.pos
         local color = m.color or { 0.9, 0.9, 0.9, 1 }
         table.insert(out, { pos = pos, icon = m.icon or "dot", color = color, name = m.name, far = m.far })

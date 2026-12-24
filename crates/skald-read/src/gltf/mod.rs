@@ -1,6 +1,7 @@
 //! Kleiner Leser für glTF 2.0 (`.gltf` und `.glb`): JSON, Puffer, Zahlenfelder, Bilder und die Knoten der Szene.
 //! Was daraus im Spiel wird, entscheidet `skald import`.
 mod accessor;
+mod beside;
 mod build;
 mod cameras;
 mod container;
@@ -23,7 +24,7 @@ mod squeeze;
 mod tests;
 use anyhow::{Context, Result, bail, ensure};
 pub use cameras::Camera;
-use container::{base64, chunks, unescape};
+use container::{base64, chunks};
 use image::RgbaImage;
 pub(crate) use join::Taken;
 pub use lamps::{Lamp, Shape};
@@ -31,7 +32,7 @@ pub(crate) use mix::Channel;
 pub use nodes::{Node, local, place};
 use serde_json::Value;
 use std::collections::BTreeSet;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 pub struct Doc {
@@ -82,9 +83,13 @@ pub fn float(v: &Value, or: f32) -> f32 {
 impl Doc {
     pub fn open(path: &Path) -> Result<Self> {
         let b = crate::load(path)?;
-        Self::parse(&b, path.parent().unwrap_or(Path::new("."))).with_context(|| path.display().to_string())
+        let dir = path.parent().unwrap_or(Path::new("."));
+        let mut d = Self::parse(&b, dir).with_context(|| path.display().to_string())?;
+        d.leave_missing();
+        Ok(d)
     }
     pub fn parse(b: &[u8], dir: &Path) -> Result<Self> {
+        let b = b.strip_prefix(b"\xef\xbb\xbf").unwrap_or(b);
         let (json, mut bin) = if b.starts_with(b"glTF") { chunks(b)? } else { (b, None) };
         let j: Value = serde_json::from_slice(json).context("neither .glb nor .gltf (the JSON cannot be read)")?;
         ensure!(j["asset"]["version"].as_str().is_some_and(|v| v.starts_with("2.")), "only glTF 2.0 is supported");
@@ -154,12 +159,6 @@ impl Doc {
         if let Some(d) = u.strip_prefix("data:") {
             return base64(d.split_once(";base64,").context("embedded data is not base64")?.1);
         }
-        ensure!(!u.contains("://"), "'{u}' is a web address. Save the file next to the model");
-        let u = unescape(u)?;
-        // Ein ganzer Pfad zeigt auf den Rechner, auf dem die Datei entstand, oder gar ins Netz
-        let whole = |c: Component| matches!(c, Component::Prefix(_) | Component::RootDir);
-        ensure!(!Path::new(&u).components().any(whole), "'{u}' is a full path. Export again with relative paths");
-        let p = dir.join(u);
-        crate::load(&p)
+        crate::load(&beside::find(dir, u)?)
     }
 }

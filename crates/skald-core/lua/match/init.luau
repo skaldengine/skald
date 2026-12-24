@@ -72,7 +72,7 @@ function G:change(what)
     if not same then error(`match: {self.cfg.name} and {c.name} need the same teams to follow each other`, 0) end
     require("skald/match/thing").clear(self)
     self.cfg, self.mode = c, modes[c.mode]
-    self.s.mode, self.s.plays = {}, c.name
+    self.s.mode, self.s.opened, self.s.plays = {}, nil, c.name
     for _, p in self.players do
         p.s.carries, p.s.busy = nil, false
         if not c.loadouts[p.loadout] then
@@ -229,11 +229,12 @@ end
 
 -- Leben und Tod ------------------------------------------------------------
 function G:revive(p)
+    if not p.e.alive then return end
     if p.fresh then self:dress(p, p.loadout) end
     local at = spawns.pick(self, p)
     p.s:respawn(at.pos, at.yaw)
     p.s.s.shield = if self.s.phase == "freeze" then 0 else self.cfg.shield
-    p.alive, p.back = true, 0
+    p.alive, p.back, p.s.busy, p.s.held = true, 0, false, table.find({ "freeze", "lobby" }, self.s.phase) ~= nil
     emit("match:spawn", { p = p })
 end
 local function counts(g) return g.s.phase == "live" end
@@ -249,7 +250,7 @@ function G:kill(p, by, ev)
     p.alive, p.back = false, self.cfg.respawn
     if self.cfg.respawn < 0 and self.s.phase ~= "warmup" then p.back = math.huge end
     if self.s.phase == "warmup" then p.back = 2 end
-    table.insert(self.deaths, { pos = p.e.pos, t = time.now, team = p.team })
+    if p.e.alive then table.insert(self.deaths, { pos = p.e.pos, t = time.now, team = p.team }) end
     if #self.deaths > 12 then table.remove(self.deaths, 1) end
     local helped = {}
     for _, a in ev.assists or {} do
