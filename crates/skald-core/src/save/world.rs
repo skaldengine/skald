@@ -100,6 +100,11 @@ impl World {
         keys.extend(made.iter().map(|(k, e, _)| (e.id, &k[..])));
         // Am Träger zählt nur die Lage zu ihm. Er kann auch aus der Szene oder einer anderen Zone sein
         let on = |e: &Entity, m: &mut Map<String, Value>| {
+            if let Some(on) = e.char.as_ref().and_then(|c| c.mount).filter(|m| m.chair.is_none() && m.rate > 0.0)
+                && let Some(by) = keys.get(&on.on).copied().or_else(|| Some(&self.base(on.on)?.1.1[..]))
+            {
+                m.insert("rides".into(), json!(by));
+            }
             if let Some(a) = &e.attach
                 && let Some(by) = keys.get(&a.parent).copied().or_else(|| Some(&self.base(a.parent)?.1.1[..]))
             {

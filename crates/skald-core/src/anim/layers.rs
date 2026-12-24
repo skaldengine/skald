@@ -86,6 +86,10 @@ impl Animator {
             self.moved = l.clip.sample(t).1;
         }
     }
+    /// Wie stark Animationen die Haltung führen, 0..1
+    pub fn acting(&self) -> f32 {
+        self.layers.iter().fold(0.0, |a, l| a.max(smooth(l.w)))
+    }
     /// Tempo der aktuellen Animation, ohne eine 1
     pub fn speed(&self) -> f32 {
         self.layers.last().filter(|l| !l.out).map_or(1.0, |l| l.speed)

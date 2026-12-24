@@ -1,4 +1,6 @@
 //! Wer auf einem Tier oder in einem Ding sitzt, und wie er dorthin kommt.
+use super::Char;
+use crate::anim::{Reins, SeatDesc};
 use glam::Vec3;
 
 /// Aufsteigen, reiten, absteigen
@@ -18,6 +20,24 @@ pub struct Mount {
     pub place: Option<Vec3>,
     /// Sitzt in einem Ding, etwa einem Auto, statt auf einem Tier
     pub chair: Option<Chair>,
+    pub reins: Reins,
+}
+impl Char {
+    /// Knochen des Sattels und wo er daran liegt: aus `[beast.seat]`, bei freien Körpern aus `[seat]`
+    pub fn saddle(&self) -> Option<(usize, &SeatDesc)> {
+        let rig = &self.anim.rig;
+        if let Some(p) = &rig.beast {
+            return p.seat.as_ref().map(|(b, d)| (*b, d));
+        }
+        let d = self.desc.seat.as_ref()?;
+        Some((rig.bone(&d.bone)?, d))
+    }
+    /// Wohin der Leib an seinem Sattel zeigt, Grad. Ein freier Körper hat keine Blickrichtung, er folgt seiner Linie
+    pub fn course(&self) -> f32 {
+        let Some((b, _)) = self.saddle().filter(|_| self.anim.rig.free.is_some()) else { return self.yaw };
+        let d = self.anim.global[b].0 * Vec3::NEG_Z;
+        (-d.x).atan2(-d.z).to_degrees()
+    }
 }
 /// Ein Sitz, in den Achsen des Dings
 #[derive(Clone, Copy, Debug)]

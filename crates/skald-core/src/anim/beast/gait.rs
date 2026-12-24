@@ -62,10 +62,25 @@ pub struct Beat {
     pub bound: f32,
     /// Läuft es überhaupt?
     pub goes: bool,
+    /// Links- statt Rechtskanter: Das innere Vorderbein greift zuletzt und am weitesten voraus
+    pub left: bool,
+    /// So lange dreht es sich schon gegen seine Hand, Sekunden
+    wrong: f32,
 }
 impl Default for Beat {
     fn default() -> Self {
-        Self { pace: Pace::Walk, phase: 0.0, cycle: 1.0, duty: 0.64, off: vec![], run: 0.0, bound: 0.0, goes: false }
+        Self {
+            pace: Pace::Walk,
+            phase: 0.0,
+            cycle: 1.0,
+            duty: 0.64,
+            off: vec![],
+            run: 0.0,
+            bound: 0.0,
+            goes: false,
+            left: false,
+            wrong: 0.0,
+        }
     }
 }
 fn wrap1(x: f32) -> f32 {
@@ -73,17 +88,32 @@ fn wrap1(x: f32) -> f32 {
 }
 
 impl Beat {
-    /// `speed`: m/s des schnellsten Fußes bei Größe 1, also mit Drehung auf der Stelle. `size`: Größe der Figur
-    pub fn step(&mut self, p: &Plan, speed: f32, size: f32, dt: f32) {
+    /// Auf welcher Hand es galoppiert: auf der, zu der es sich dreht. Aus dem Trab springt es gleich richtig an, im
+    /// Galopp wechselt es erst, wenn der Bogen bleibt. `spin`: Grad je Sekunde, links positiv
+    fn hand(&mut self, spin: f32, dt: f32) {
+        let fits = (spin > 0.0) == self.left;
+        self.wrong = if fits || spin.abs() < 14.0 { 0.0 } else { self.wrong + dt };
+        let fast = matches!(self.pace, Pace::Canter | Pace::Gallop);
+        if !fits && (self.wrong > 0.4 || !fast && spin.abs() > 5.0) {
+            (self.left, self.wrong) = (!self.left, 0.0);
+        }
+    }
+    /// `speed`: m/s des schnellsten Fußes bei Größe 1, also mit Drehung auf der Stelle. `spin`: Drehung, Grad je
+    /// Sekunde. `size`: Größe der Figur
+    pub fn step(&mut self, p: &Plan, speed: f32, spin: f32, size: f32, dt: f32) {
         // Kleine Tiere derselben Bauart takten schneller: Zeit geht mit der Wurzel der Größe
         let slow = size.max(0.05).sqrt();
         let v = speed / slow;
         self.goes = if self.goes { v > 0.10 * p.h.sqrt() } else { v > 0.16 * p.h.sqrt() };
         self.pace = self.choose(p, v);
+        self.hand(spin, dt);
         let many = p.legs.len() != 4;
         let t = if many { swarm(p, v / (9.81 * p.h).sqrt()) } else { None };
         let (want, duty) = t.unwrap_or_else(|| {
-            let t = table(p.kind, self.pace);
+            let mut t = table(p.kind, self.pace);
+            if self.left && matches!(self.pace, Pace::Canter | Pace::Gallop) {
+                t.at = [t.at[1], t.at[0], t.at[3], t.at[2]];
+            }
             // Innerhalb einer Gangart: je schneller, desto kürzer am Boden
             let q = v / p.paces[1];
             (t.at.to_vec(), if self.pace == Pace::Walk { t.duty + 0.06 * (1.0 - (q * 3.0).min(1.0)) } else { t.duty })

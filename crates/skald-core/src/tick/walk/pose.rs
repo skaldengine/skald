@@ -156,7 +156,8 @@ impl Around<'_> {
             go: Go { want: c.wish(), accel: c.grip(), face: c.heading.take(), up: real.y },
             narrow: c.travel.as_ref().map_or(0.0, |t| t.narrow),
             hold: lean.map(|l| l.0).or(c.marks.hands),
-            afloat: lean.map_or(0.0, |l| l.1),
+            afloat: if st.float { 1.0 } else { lean.map_or(0.0, |l| l.1) },
+            flies: st.fly,
             coarse: far.coarse,
             bare: self.bare,
             ..Default::default()

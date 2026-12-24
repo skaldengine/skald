@@ -91,6 +91,12 @@ impl World {
     /// Umfallen, sterben, geworfen werden
     pub fn fall(&mut self, id: u32, d: &FallDesc) -> Result<()> {
         let Some((i, plan)) = self.figure(id)? else { return Ok(()) };
+        // Vom Tier fällt sie mit dessen Schwung, den haben ihre Glieder schon
+        if self.unseat(id, Vec3::ZERO)
+            && let Some(c) = &mut self.entities[i].char
+        {
+            c.want = Vec3::ZERO;
+        }
         let down = self.entities[i].char.as_ref().and_then(|c| c.doll.as_ref()).is_some_and(|x| x.fate == Fate::Down);
         if !down {
             self.stand_limbs(i, plan.clone(), Fate::Down, &vec![true; plan.parts.len()]);
@@ -130,6 +136,11 @@ impl World {
         }
         if !down {
             events.push(Event::Stir(Stir::Fall { who: id }));
+            // Mit einem Tier stürzt, wer darauf sitzt, und steht wieder auf
+            if let Some(r) = self.rider(id) {
+                let d = FallDesc { vel: Some(Vec3::Y * 1.2), rise: Some(0.8), ..Default::default() };
+                return self.fall(r, &d);
+            }
         }
         Ok(())
     }

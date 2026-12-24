@@ -2,12 +2,14 @@
 //! federt den Tritt des Tiers ab, trabt leicht und beugt sich im Galopp vor. Auf- und Absteigen ist derselbe Weg.
 use super::{
     animator::{Animator, Frame},
+    beast::Tact,
+    bounce::{Bounce, Reins},
     hold::Hold,
     layers::Blend,
-    math::{damp, mix, smooth, spring},
+    math::{mix, smooth, spring},
     pose::Pose,
     skin::skin_bone,
-    wheel::{Hands, Rim},
+    wheel::Rim,
 };
 use crate::scene::quat_deg;
 use glam::{Quat, Vec3};
@@ -27,26 +29,15 @@ pub struct Ride {
     pub side: f32,
     /// Wo er vorher stand oder nachher steht: vom Reitersitz aus in Figurachsen, dazu die Drehung in Grad
     pub stand: (Vec3, f32),
-    /// Trab, Galopp 0..1 und die Stelle im Takt
-    pub trot: f32,
-    pub gallop: f32,
-    pub phase: f32,
+    /// Was das Tier unter ihm tut
+    pub tact: Tact,
+    pub reins: Reins,
     /// Ein Stuhl statt eines Sattels: Füße so weit nach vorn, Hände am Lenkrad oder an der Waffe
     pub chair: Option<(f32, Option<Vec3>)>,
     /// Das Lenkrad vor ihm, wenn er dort die Hände haben soll
     pub wheel: Option<Rim>,
     /// Auf diesem Platz gibt es nichts zu lenken: Die Hände liegen auf den Schenkeln
     pub lap: bool,
-}
-/// Nachfedern: Höhe über dem Sattel und ihr Tempo, dazu geglättet Trab und Galopp
-#[derive(Clone, Copy, Debug, Default)]
-pub(super) struct Bounce {
-    y: f32,
-    v: f32,
-    ready: bool,
-    trot: f32,
-    gallop: f32,
-    hands: Hands,
 }
 
 /// Weg zwischen zwei Werten einer Liste (k, Wert)
@@ -75,36 +66,45 @@ impl Animator {
         if !b.ready || f.dt <= 0.0 || (b.y - r.at.y).abs() > 0.4 * u {
             *b = Bounce { y: r.at.y, v: 0.0, ready: true, ..*b };
         }
-        b.trot += (r.trot - b.trot) * damp(4.0, f.dt);
-        b.gallop += (r.gallop - b.gallop) * damp(3.0, f.dt);
+        b.feel(&r.tact, f.i.vel.with_y(0.0).length(), f.dt);
         let (trot, gallop) = (b.trot, b.gallop);
+        let (up, arc, leap, swim, fly) = (b.leap * (r.tact.rise * 0.4).clamp(0.0, 1.0), b.arc, b.leap, b.swim, b.fly);
         let mut off = b.y - r.at.y;
         spring(&mut off, &mut b.v, 15.0, f.dt);
         // In den Sattel hinein geht es nicht, darüber nur ein Stück
         off = off.clamp(-0.012 * u, 0.10 * u);
         b.y = r.at.y + off;
         // Leichttraben: jeden zweiten Schlag aus dem Sattel. Im Galopp steht er in den Bügeln.
-        let beat = r.phase * TAU;
-        let post = 0.085 * (0.5 - 0.5 * beat.cos()) * trot + 0.075 * gallop;
+        let beat = r.tact.phase * TAU;
+        // Über einem Hindernis geht er mit und gibt die Zügel nach
+        let post = 0.085 * (0.5 - 0.5 * beat.cos()) * trot + 0.075 * gallop + 0.10 * up;
         let rock = (beat + 0.6).sin() * (2.0 + 3.0 * gallop) * (gallop.max(trot * 0.4));
         let rise = Vec3::new(0.0, 0.105 + post, -0.05 * gallop) * sat;
         let sit = (tilt * (rise * u) + Vec3::Y * off * sat) / u;
         // Auf einem Stuhl lehnt er sich an und kippt mit ihm
         let chair = r.chair.is_some();
-        let fold = if chair { -13.0 } else { 9.0 + 7.0 * trot + 22.0 * gallop };
-        let t = if chair { tilt } else { tilt.slerp(Quat::IDENTITY, 0.45) };
+        let fold = if chair { -13.0 } else { b.fold(r.tact.rise) };
+        // Im Flug liegt er mit in der Kurve, am Boden bleibt er aufrechter als das Tier
+        let t = if chair { tilt } else { tilt.slerp(Quat::IDENTITY, mix(0.45, 0.12, fly)) };
+        // In den Bogen hinein sitzen und blicken
+        let (inside, gaze) = if chair { (0.0, 0.0) } else { (arc * 0.9, arc * 2.2) };
         let mut p = Pose {
             hips: sit,
-            hips_r: t * quat_deg([0.0, -fold * 0.5 + rock, 0.0]),
-            spine: quat_deg([0.0, -fold * 0.3 - rock * 0.5, 0.0]),
-            chest: quat_deg([0.0, -fold * 0.2 - rock * 0.3, 0.0]),
-            head: quat_deg([0.0, fold * 0.75, 0.0]),
-            // Zügel: Hände tief vor dem Bauch, sie gehen mit dem Hals mit
-            hand: [-1.0, 1.0].map(|s| Vec3::new(0.09 * s, -0.40 + 0.04 * gallop, -0.33 - 0.09 * gallop)),
+            hips_r: t * quat_deg([0.0, -fold * 0.5 + rock, inside]),
+            spine: quat_deg([gaze * 0.2, -fold * 0.3 - rock * 0.5, 0.0]),
+            chest: quat_deg([gaze * 0.3, -fold * 0.2 - rock * 0.3, 0.0]),
+            head: quat_deg([gaze * 0.5, fold * 0.75, 0.0]),
+            // Zügel: Hände tief vor dem Bauch, sie gehen mit dem Hals mit. Im Bogen nimmt die innere an
+            hand: [-1.0, 1.0].map(|s| {
+                let give = 0.09 * gallop + 0.13 * leap + 0.05 * swim + (s * arc * 0.012).clamp(-0.08, 0.08);
+                Vec3::new(0.09 * s, -0.40 + 0.04 * gallop + 0.05 * leap + 0.06 * swim, -0.33 - give)
+            }),
             blade: [Vec3::new(0.75, 0.55, -0.3).normalize(), Vec3::new(-0.75, 0.55, -0.3).normalize()],
             elbow: [14.0; 2],
             grip: [0.95; 2],
-            foot: [-1.0, 1.0].map(|s| tilt * Vec3::new(r.stirrup[0] * s, -low, -0.04 * u) / u),
+            // Schwimmt das Tier, zieht er die Beine nach hinten hoch
+            foot: [-1.0, 1.0]
+                .map(|s| tilt * Vec3::new(r.stirrup[0] * s, -low * (1.0 - 0.16 * swim), (-0.04 + 0.16 * swim) * u) / u),
             foot_yaw: [9.0, -9.0],
             knee: [26.0; 2],
             exact: 1.0,
@@ -147,6 +147,11 @@ impl Animator {
         if act * sat > 0.0 {
             // Eine Animation führt den Oberkörper: er beugt sich trotzdem mit
             out.spine *= quat_deg([0.0, -fold * 0.25 * act * sat, 0.0]);
+            if r.reins == Reins::Left && !chair {
+                // Die linke Hand lenkt weiter
+                (out.hand[0], out.blade[0], out.elbow[0]) = (p.hand[0], p.blade[0], p.elbow[0]);
+                (out.grip[0], out.two) = (p.grip[0], 0.0);
+            }
         }
         // Von der Sitzfläche zurück auf den Standort unter den Bügeln und auf die Hüfthöhe in Ruhe
         let floor = low / u;

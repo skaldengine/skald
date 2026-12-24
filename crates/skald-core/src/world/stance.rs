@@ -13,6 +13,10 @@ pub struct Stance {
     pub sliding: bool,
     /// Stand sie im letzten Bild? Anders als `grounded` ändert das kein Skript.
     pub stood: bool,
+    /// Ein Tier, das im Wasser liegt, statt auf dem Grund zu stehen
+    pub float: bool,
+    /// Sie fliegt: Ihre Geschwindigkeit gilt auch senkrecht, und nichts zieht sie hinab
+    pub fly: bool,
     /// Schwung in m/s, den sie nicht selbst macht: abrutschen, von einer Plattform abspringen
     pub push: Vec3,
     /// Geschwindigkeit der Plattform unter ihr
@@ -35,6 +39,8 @@ impl Default for Stance {
             normal: Vec3::Y,
             sliding: false,
             stood: true,
+            float: false,
+            fly: false,
             push: Vec3::ZERO,
             ride: Vec3::ZERO,
             rope: Vec3::ZERO,
@@ -72,6 +78,10 @@ impl Char {
     /// Höchste Stufe in Metern bei Größe `scale`
     pub fn step(&self, scale: f32) -> f32 {
         (self.desc.step.min(self.desc.height * 0.4) * scale).max(0.0)
+    }
+    /// So tief hängen die Füße eines schwimmenden Tiers unter dem Wasserspiegel. `None`: schwimmt nicht
+    pub fn draft(&self, scale: f32) -> Option<f32> {
+        self.anim.rig.beast.as_ref().filter(|p| p.swim > 0.0).map(|p| p.swim * scale)
     }
     pub fn build(&self, id: u32, scale: f32) -> Build {
         Build {

@@ -93,6 +93,11 @@ impl World {
         .with_context(|| format!("{f}: model '{}'", d.model))?;
         ensure!(d.body.is_none() || d.spring.is_empty(), "{f}: [spring] does not work with `body`, use `hair` instead");
         rig.spring(&d.spring).with_context(|| f.clone())?;
+        if let Some(s) = &d.seat {
+            ensure!(d.body.is_some(), "{f}: [seat] belongs to a character with `body`. An animal has [beast.seat]");
+            ensure!(rig.bone(&s.bone).is_some(), "{f}: [seat] names bone '{}', which does not exist", s.bone);
+            ensure!(s.reins.is_none(), "{f}: reins work only in [beast.seat]");
+        }
         let sheets = rig.cloths();
         if let Some(n) = d.cloth.keys().find(|n| !sheets.contains(n)) {
             bail!("{f}: there are no bones {n}_0_0, {n}_0_1 … for [cloth.{n}]. Available: {sheets:?}");

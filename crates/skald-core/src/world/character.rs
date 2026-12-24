@@ -1,7 +1,7 @@
 //! Figuren: ihre Datei in `characters/`, ihr Zustand in der Welt. Geladen werden sie in `kind.rs`.
 use super::{HitDesc, Mount, Stance, Tie, Tied, World};
 use crate::{
-    anim::{Animator, BeastDesc, Clip, ClipSet, LifeDesc, RagdollDesc},
+    anim::{Animator, BeastDesc, Clip, ClipSet, LifeDesc, RagdollDesc, SeatDesc},
     face::Face,
     traverse::{Marks, Travel},
 };
@@ -33,6 +33,8 @@ pub struct CharDesc {
     pub hair: Vec<String>,
     /// Tier mit Beinen: läuft in Gangarten, `anims` enthält dann Haltungen für Tiere
     pub beast: Option<BeastDesc>,
+    /// Sattel auf einem Körper mit `body`, etwa einem Drachen. Tiere mit Beinen haben ihn in `[beast.seat]`
+    pub seat: Option<SeatDesc>,
     #[serde(default = "one")]
     pub scale: f32,
     pub radius: f32,

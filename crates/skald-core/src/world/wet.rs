@@ -106,10 +106,14 @@ impl World {
         self.drops.append(&mut out.drops);
         self.pools.pushes.append(&mut out.pushes);
         for (entity, pos, speed, size) in out.splashes {
-            self.events.push(Event::Splash { entity, pos, speed, size });
-            self.drops.push([pos.x, pos.z, (size * 1.2).clamp(0.1, 2.5), -0.02 * speed.min(8.0)]);
-            self.puff(&spout(pos, speed, size), (40.0 * speed * size).min(260.0) as u32);
+            self.plunge(entity, pos, speed, size);
         }
+    }
+    /// Etwas ist mit `speed` m/s ins Wasser gefallen
+    pub(crate) fn plunge(&mut self, entity: u32, pos: Vec3, speed: f32, size: f32) {
+        self.events.push(Event::Splash { entity, pos, speed, size });
+        self.drops.push([pos.x, pos.z, (size * 1.2).clamp(0.1, 2.5), -0.02 * speed.min(8.0)]);
+        self.puff(&spout(pos, speed, size), (40.0 * speed * size).min(260.0) as u32);
     }
     /// Bewegtes Wasser für das Bild, von `eye` aus gesehen
     pub(super) fn tide(&self, eye: Vec3) -> Option<Tide> {

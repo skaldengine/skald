@@ -23,7 +23,10 @@ impl Beast {
         self.turn_look(f, t, if self.fresh { t.mid } else { global[head].1 });
         self.nod(f, p);
         let calm = 1.0 - pose.loose;
-        let lift = (mix(p.carry[0], p.carry[1], self.beat.run) + self.bob) * calm;
+        // Schwimmend streckt es den Kopf über das Wasser
+        let high = if p.kind == Kind::Horse { 5.0 } else { 24.0 };
+        self.crane += (if self.swims { high } else { 0.0 } - self.crane) * damp(4.0, f.dt);
+        let lift = (mix(p.carry[0], p.carry[1], self.beat.run) + self.bob + self.crane) * calm;
         let look = self.look * calm;
         let bend = t.bend * 0.9;
         let count = p.neck.len().max(1) as f32;

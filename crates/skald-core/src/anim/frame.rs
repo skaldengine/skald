@@ -2,6 +2,16 @@
 use super::{animator::Input, rig::Rig, tread::Probe};
 use glam::{Quat, Vec3};
 
+/// Eine Bewegung der Füße, für Schritte, Spuren und Geräusche.
+#[derive(Clone, Copy, Debug)]
+pub struct Footfall {
+    pub pos: Vec3,
+    pub yaw: f32,
+    pub right: bool,
+    pub force: f32,
+    /// Ding, auf dem er steht, 0 = Gelände
+    pub on: u32,
+}
 /// Höhe und Normale des Bodens an einer Stelle
 pub(super) type Ground<'a> = &'a dyn Fn(f32, f32) -> (f32, Vec3);
 pub(super) struct Frame<'a> {
