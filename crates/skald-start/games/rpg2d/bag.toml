@@ -1,0 +1,6 @@
+# What one carries, and what a new game begins with: skald docs inventory
+money = "coin"
+slots = ["hand", "body"]
+[items]
+coin = 3
+potion = 1

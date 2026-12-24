@@ -1,7 +1,8 @@
 -- Wer ein Spieler ist. skald/player trägt hier ein, Bauteile und Anzeigen fragen. Ohne skald/player ist es das Ding
 -- mit dem Namen "hero".
 -- Ein Eintrag: e (Figur), input (Geräte), pane (Nummer des Bildes), sowie was skald/player sonst noch hineinschreibt
-local W = { list = {} }
+-- movers: Figur → wer sie in einer 2D-Szene bewegt (skald/topdown), mit `dir`, wohin sie schaut
+local W = { list = {}, movers = setmetatable({}, { __mode = "k" }) }
 local lone, found, now = nil, {}, -1
 
 local function look()

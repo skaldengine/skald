@@ -1,0 +1,7 @@
+normal = "desk_n"
+glow = "desk_g"
+cell = [40, 36]
+foot = [20, 33]
+[clip.idle]
+frames = "0-3"
+speed = 8

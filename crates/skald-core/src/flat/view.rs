@@ -2,13 +2,14 @@
 use super::{
     Eye2, Plane, chain,
     light::{glims, mass, walls},
+    mirror::{Mirror, mirrors},
     paint::paint,
-    tiles, water,
+    shock, tiles, water,
 };
 use crate::world::{DRAWN, Entity, World};
 use glam::Vec2;
 use skald_render::*;
-use skald_scene::flat2d::{CanvasDesc, LookDesc, Sort};
+use skald_scene::flat2d::{CanvasDesc, Sort};
 use std::{collections::HashMap, sync::Arc};
 
 /// Sammelt Bilder mit ihrem Platz in der Reihenfolge
@@ -23,6 +24,7 @@ pub(super) struct Easel<'a> {
     effects: Vec<String>,
     values: Vec<[f32; 4]>,
     list: Vec<(u32, f32, u32, Brush, SpriteGpu, u32)>,
+    mirrors: Vec<Mirror>,
     /// Wer gerade gezeichnet wird
     pub who: u32,
 }
@@ -34,7 +36,19 @@ impl Easel<'_> {
         })
     }
     /// Bild an seiner Stelle. `order` zählt in der Ebene, `y` der Fußpunkt in der Welt
-    pub fn put(&mut self, layer: usize, order: f32, y: f32, brush: Brush, mut s: SpriteGpu) {
+    pub fn put(&mut self, layer: usize, order: f32, y: f32, brush: Brush, s: SpriteGpu) {
+        self.hang(layer, order, y, brush, s);
+        for i in 0..self.mirrors.len() {
+            let m = self.mirrors[i];
+            // Am Fußpunkt spiegelt sich nur, was steht. Kacheln haben keinen gemeinsamen
+            if m.from == layer && (m.at.is_some() || self.who != 0) {
+                let to = [self.at[m.from], self.at[m.to]];
+                let grid = self.fit.pixel.then_some(self.fit.texels);
+                self.hang(m.to, order, y, brush, m.turned(s, y, to, grid));
+            }
+        }
+    }
+    fn hang(&mut self, layer: usize, order: f32, y: f32, brush: Brush, mut s: SpriteGpu) {
         s.layer = layer as u32;
         let reach = Vec2::from(s.ax).abs() + Vec2::from(s.ay).abs() + 0.5 + s.sway.abs();
         let off = Vec2::from(s.pos).abs() - self.half - reach;
@@ -84,6 +98,7 @@ pub(super) const BLANK: SpriteGpu = SpriteGpu {
     flash: 0,
     outline: 0,
     outline_width: 0.0,
+    gloss: 0.0,
 };
 
 impl World {
@@ -111,6 +126,7 @@ impl World {
             effects: vec![],
             values: vec![],
             list: vec![],
+            mirrors: mirrors(&p.desc.layers),
             who: 0,
         };
         for m in &p.stage.maps {
@@ -158,7 +174,7 @@ impl World {
             light_steps: c.light_steps,
             soak: c.soak,
             bounce: c.bounce,
-            look: look(&c.look),
+            look: shock::look(p, main),
         });
         water::show(p, &e.at, &mut v);
         Some(v)
@@ -192,24 +208,11 @@ fn layers(p: &Plane) -> Vec<LayerGpu> {
         tint: if l.visible { l.tint } else { [0.0; 4] },
         haze: l.haze,
         blur: l.blur,
-        ground: if l.parallax.both() == [1.0; 2] { 1.0 } else { 0.0 },
-        pad: 0.0,
+        // Ein Spiegelbild beleuchtet nichts noch einmal
+        ground: if l.parallax.both() == [1.0; 2] && l.mirror.is_empty() { 1.0 } else { 0.0 },
+        ripple: l.ripple,
     };
     p.desc.layers.iter().map(one).collect()
-}
-fn look(l: &LookDesc) -> FlatLook {
-    FlatLook {
-        shadows: l.shadows,
-        exposure: l.exposure,
-        lights: l.lights,
-        contrast: l.contrast,
-        saturation: l.saturation,
-        bloom: l.bloom,
-        bloom_from: l.bloom_from,
-        vignette: l.vignette,
-        grain: l.grain,
-        fringe: l.fringe,
-    }
 }
 
 impl World {

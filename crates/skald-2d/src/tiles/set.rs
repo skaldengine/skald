@@ -16,6 +16,8 @@ pub struct SetDesc {
     pub normal: String,
     pub glow: String,
     pub relief: Option<Relief>,
+    /// Glanz wie bei Bildern, 0 bis 1
+    pub gloss: f32,
     /// Größe eines Bildes in Punkten: eine Kantenlänge oder Breite und Höhe
     #[serde(deserialize_with = "size")]
     pub size: [u32; 2],
@@ -123,6 +125,7 @@ pub struct TileSet {
     pub grid: Grid,
     pub offset: [i32; 2],
     pub texels: Option<f32>,
+    pub gloss: f32,
     pub files: Vec<String>,
 }
 
@@ -179,7 +182,7 @@ impl TileSet {
             }
         }
         let (atlas, size, offset, texels) = (glue(p.out, d.size), d.size, d.offset, d.texels);
-        Ok(Self { name: name.into(), atlas, tiles, size, grid, offset, texels, files: vec![] })
+        Ok(Self { name: name.into(), atlas, tiles, size, grid, offset, texels, gloss: d.gloss, files: vec![] })
     }
     pub fn find(&self, name: &str) -> Option<u16> {
         self.tiles.iter().position(|t| t.name == name).map(|i| i as u16)
@@ -217,6 +220,18 @@ mod tests {
         let rock = &s.tiles[s.find("rock").unwrap() as usize];
         assert_eq!([rock.cell(0, 0, 255, 0.0), rock.cell(1, 5, 255, 0.0)], [49, 50]);
         assert_eq!(rock.cell(0, 0, 0, 0.0), 2);
+    }
+    #[test]
+    fn without_edges_the_filling_is_everywhere() {
+        let d: SetDesc = toml::from_str(
+            "size = 8\n[tile.sea]\nkey = '~'\nat = [0, 0]\nfill = { at = [0, 0], size = [2, 1] }\nframes = 2\n\
+             step = [2, 0]\nspeed = 1\n",
+        )
+        .unwrap();
+        let s = TileSet::build("a", &d, [Some(Paper::new(32, 8)), None, None]).unwrap();
+        let sea = &s.tiles[0];
+        assert_eq!([sea.cell(0, 0, 0, 0.0), sea.cell(1, 0, 0, 0.0)], [1, 2]);
+        assert_eq!(sea.cell(0, 0, 0, 1.5), 4);
     }
     #[test]
     fn mistakes_name_the_tile() {

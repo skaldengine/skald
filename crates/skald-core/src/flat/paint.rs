@@ -78,6 +78,7 @@ pub(super) fn paint(e: &mut Easel, t: &Entity, s: &Sprite) {
         flash: packed(s.flash),
         outline: d.outline.map_or(0, packed),
         outline_width: d.outline_width,
+        gloss: sheet.gloss,
         flags: values << 8,
         ..BLANK
     };

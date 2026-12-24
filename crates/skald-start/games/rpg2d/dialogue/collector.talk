@@ -1,0 +1,75 @@
+// The tax collector of a kingdom that is gone
+== meet
+Collector: Next.
+@ wait 0.8
+Collector: Ah. There is a next. Forgive me, it has been a while. Name of the village?
+Hero: Tallow. You have our light.
+Collector: The Crown has your light. I carry it. Two hundred and twelve years of lamp tax, and I wrote a letter for every one of them.
+* Nobody ever got a letter.
+    Collector: Nobody ever came to collect them. They are on the shelf. In order.
+* It's dark up there.
+    Collector: It was dark down here as well. I managed. I had my work.
+Collector: Do you wish to pay, or do you wish to object?
+Hero: I object.
+Collector: Splendid. There is a procedure.
+@ event fight
+-> end
+
+== again
+Collector: Ah. An appeal.
+@ event fight
+-> end
+
+== beaten
+Collector: Objection... sustained.
+@ wait 0.6
+Collector: Two hundred years, and somebody finally fills in the last page. One thing, before I stamp it. The king. Will he be cross with me?
+* The king is dead. | There is no king any more. There's no kingdom. It has been over for a very long time.
+    -> dead
+* {count("coin") >= 12} Pay twelve coins. | Twelve coins. That is all of it, for all of us.
+    -> pay
+* He'd be proud of you. | He would be proud of you. Nobody kept better books.
+    Collector: ...
+    Collector: Would be. You said would be.
+    -> dead
+
+== dead
+@ wait 1.0
+Collector: And nobody told us.
+@ wait 0.8
+Collector: Then whom have I been writing to?
+Hero: Tallow has no books at all. Nobody knows who owes whom a chicken. It's terrible.
+Collector: No books. At all?
+~ collector.hired = true
+Collector: Take your light. I shall need a table, a chair, and a window. I would like very much to have a window.
+-> over
+
+== pay
+~ take("coin", 12)
+~ collector.paid = true
+Collector: Twelve. The rate was twelve. In all those years nobody has ever simply...
+@ wait 0.6
+Collector: Paid. In full. #sound:boom
+Collector: Here is your receipt, and here is your light. Do mind the step on the stairs, it was reported in my third year.
+-> over
+
+== over
+~ collector.beaten = true
+~ give("light")
+-> end
+
+== packing
+Collector: Do go ahead. I have two hundred and twelve years to pack, and I should like to do it alphabetically.
+-> end
+
+== desk
+if collector.hired: -> village
+Collector: Office hours are over. For the first time. I don't quite know where to put my hands.
+-> end
+
+== village
+random:
+    - Collector: Marrit owes Odo a chicken. Odo owes Pim an apology. The goose owes everybody.
+    - Collector: I have a window now. Things go past it. I write them down.
+    - Collector: The light is quite bright, from up here. I had only ever read about it.
+-> end

@@ -1,0 +1,102 @@
+# What people have built. What has the tag "house" or "lamp" lights up with the great lamp: scripts/lights.luau
+[[entity]]
+name = "beacon"
+sprite = { image = "beacon", clip = "dark", glow = 1.5 }
+pos = [22, 16]
+body = { size = [2.0, 0.9] }
+[entity.light]
+pos = [0, 0.3, 3.0]
+color = [1.0, 0.74, 0.38]
+power = 0
+range = 17
+radius = 0.5
+flicker = 0.05
+
+[[entity]]
+tags = ["house"]
+sprite = { image = "house_red", clip = "dark", glow = 1.4 }
+pos = [9.5, 19]
+body = { size = [6.2, 2.4], shadow = true }
+light = { pos = [0, 0.4, 1.2], color = [1.0, 0.70, 0.36], power = 0, range = 6, shadow = false }
+[[entity]]
+tags = ["house"]
+sprite = { image = "house_blue", clip = "dark", glow = 1.4 }
+pos = [35, 19.4]
+body = { size = [6.2, 2.4], shadow = true }
+light = { pos = [0, 0.4, 1.2], color = [1.0, 0.70, 0.36], power = 0, range = 6, shadow = false }
+[[entity]]
+tags = ["house"]
+sprite = { image = "house_straw", clip = "dark", glow = 1.4 }
+pos = [34, 10.2]
+body = { size = [6.2, 2.4], shadow = true }
+light = { pos = [0, 0.4, 1.2], color = [1.0, 0.62, 0.30], power = 0, range = 6, shadow = false }
+
+# Lanterns. Columns: x y
+[[place]]
+tags = ["lamp"]
+sprite = { image = "lamp", clip = "dark", glow = 1.4 }
+body = { size = [0.4, 0.3] }
+light = { pos = [0, 1.6, 1.3], color = [1.0, 0.70, 0.34], power = 0, range = 6, radius = 0.25, flicker = 0.08 }
+rows = '''
+19.6  23
+24.4  21.4
+12.4  16.2
+29.6  17.6
+29.3  10.8
+18.6  5
+'''
+
+[[entity]]
+name = "gate"
+sprite = { image = "gate", order = 0.5 }
+pos = [22, 26.9]
+[[entity]]
+name = "well"
+sprite = "well"
+pos = [17.6, 12.9]
+body = { size = [2.0, 0.9], shadow = true }
+parts.use = { text = "Listen", offset = [0, 1.6, 0] }
+[[entity]]
+name = "receipt"
+sprite = "sign"
+pos = [24.2, 15.2]
+body = { size = [0.5, 0.3] }
+parts.use = { text = "Read", offset = [0, 1.5, 0] }
+[[entity]]
+name = "road"
+sprite = "sign"
+pos = [24.2, 2.6]
+body = { size = [0.5, 0.3] }
+parts.use = { text = "Read", offset = [0, 1.5, 0] }
+
+[[entity]]
+sprite = "anvil"
+pos = [30, 9.9]
+body = { size = [1.2, 0.5] }
+[[place]]
+sprite = "barrel"
+body = { size = [0.9, 0.5] }
+rows = '''
+37.7  9.6
+38.6  9.2
+13.3  18.4
+'''
+[[place]]
+sprite = "crate"
+body = { size = [1.1, 0.6] }
+rows = '''
+30.4  7.4
+38.7  18.9
+5.6   18.2
+'''
+
+# The edge of the world
+[[entity]]
+pos = [-0.5, -1]
+body = { size = [1, 34] }
+[[entity]]
+pos = [44.5, -1]
+body = { size = [1, 34] }
+[[entity]]
+pos = [22, -1]
+body = { size = [46, 1.2] }

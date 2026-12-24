@@ -123,5 +123,6 @@ fn air(a: &AirDesc, at: Vec2) -> WindGpu {
         size: a.size,
         lit: a.lit,
         kind: a.kind as u32,
+        sheets: a.sheets,
     }
 }

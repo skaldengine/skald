@@ -82,8 +82,10 @@ function do_op.choose(t, op)
         local s = view.current()
         if not s or s.a ~= t.last or s.kind == "close" then view.show("over", t.last, t.with, nil, 14) end
     end
-    subtitles.clear()
+    local display = D.display or subtitles
+    if display.ask then display.ask(true) else display.clear() end
     local i = choices.ask(list, op.timer, t)
+    if display.ask then display.ask(false) end
     t.choosing = nil
     if t.stopped then return end
     if not i then

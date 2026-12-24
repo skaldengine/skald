@@ -164,6 +164,12 @@ pub struct LayerDesc {
     #[serde(deserialize_with = "crate::de::color")]
     pub tint: [f32; 4],
     pub visible: bool,
+    /// Zeigt statt eigener Bilder das Spiegelbild dieser Ebene, unter allem, was dort steht
+    pub mirror: String,
+    /// Höhe des Spiegels in der Welt. Ohne Angabe spiegelt sich jedes Ding an seinem Fußpunkt, für den Blick von oben
+    pub mirror_at: Option<f32>,
+    /// So weit schwankt das Spiegelbild, in Metern
+    pub ripple: f32,
 }
 #[derive(Clone, Copy, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(untagged)]
@@ -192,6 +198,9 @@ impl Default for LayerDesc {
             blur: 0.0,
             tint: [1.0; 4],
             visible: true,
+            mirror: String::new(),
+            mirror_at: None,
+            ripple: 0.06,
         }
     }
 }
@@ -207,6 +216,12 @@ impl LayerDesc {
             list.insert(at, LayerDesc::default());
         }
         ensure!(list.len() <= 64, "there are {} layers, 64 are allowed", list.len());
+        for l in list.iter().filter(|l| !l.mirror.is_empty()) {
+            let of = list.iter().find(|o| o.name == l.mirror);
+            let at = || format!("[[layer]] '{}' mirrors '{}'", l.name, l.mirror);
+            ensure!(of.is_some(), "{}, but there is no such layer", at());
+            ensure!(of.is_some_and(|o| o.mirror.is_empty()), "{}, which is a mirror itself", at());
+        }
         Ok(list)
     }
 }
@@ -220,6 +235,13 @@ mod tests {
         let v = LayerDesc::complete(vec![l("sky", 0.1), l("front", 1.4)]).unwrap();
         assert_eq!(v.iter().map(|l| l.name.as_str()).collect::<Vec<_>>(), ["sky", "main", "front"]);
         assert!(LayerDesc::complete(vec![l("a", 1.0), l("a", 1.0)]).is_err());
+    }
+    #[test]
+    fn a_mirror_needs_a_layer_that_is_none() {
+        let l = |n: &str, of: &str| LayerDesc { name: n.into(), mirror: of.into(), ..Default::default() };
+        assert!(LayerDesc::complete(vec![l("lake", "main")]).is_ok());
+        assert!(LayerDesc::complete(vec![l("lake", "sea")]).is_err());
+        assert!(LayerDesc::complete(vec![l("lake", "main"), l("ice", "lake")]).is_err());
     }
     #[test]
     fn gradients_have_four_stops() {

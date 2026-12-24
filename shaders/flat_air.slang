@@ -9,7 +9,7 @@ struct Air {
     /// Nur zwischen diesen Höhen
     float low, high;
     float size, lit;
-    uint kind;
+    uint kind, sheets;
 };
 struct Push {
     Flat* f;
@@ -34,6 +34,17 @@ float fog(float2 p, float t) {
     float a = value2(q - w) * .55 + value2(q * 2.1 - w * 1.4 + 7) * .28 + value2(q * 4.3 - w * 2 + 3) * .17;
     float b = value2(q * .6 - w * .5 + 31);
     return smoothstep(.32, .85, a * .7 + b * .5);
+}
+/// Mehrere Lagen: Die hinteren ziehen langsamer am Bild vorbei als das Spiel, die vorderen schneller und größer
+float fogs(float2 p, float t) {
+    uint n = max(pc.air->sheets, 1);
+    float clear = 1;
+    for (uint i = 0; i < n; i++) {
+        float k = n > 1 ? float(i) / (n - 1) - .5 : 0, s = pc.air->size * (1 + k * .6);
+        float2 q = p + pc.air->at * k * .5 + i * float2(37.3, 11.9);
+        clear *= 1 - fog(q / s, t / s * (1 + k * .5)) * pc.air->amount / sqrt(float(n));
+    }
+    return 1 - clear;
 }
 /// Zufall je Fach und Lage
 float4 dice(float2 c, float k) {
@@ -102,7 +113,7 @@ float4 fs(V v): SV_Target {
     if (pc.f->pixel) p = (floor(p * pc.f->texels) + .5) / pc.f->texels;
     float o = 0, s = a->size;
     bool shines = a->kind == 4;
-    if (a->kind == 0) o = fog(p / s, t / s) * a->amount;
+    if (a->kind == 0) o = fogs(p, t);
     else if (a->kind == 1) o = rain(p, t);
     else if (a->kind == 2) o = max(max(dots(p, t, .8 * s, .045 * s, 1.1, .16, 0),
                                  dots(p, t, .55 * s, .03 * s, .8, .18, 1) * .8),

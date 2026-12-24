@@ -23,6 +23,9 @@ pub struct CastDesc {
     pub gestures: Vec<String>,
     /// Zeichen pro Sekunde ohne Sprachaufnahme
     pub pace: Option<f32>,
+    /// Bild aus `ui/` und Tonhöhe der Buchstaben, für `skald/dialogue/box`
+    pub picture: Option<String>,
+    pub pitch: Option<f32>,
 }
 
 /// Ort einer Aufgabe: Name eines Dings, eine Stelle oder mehrere davon

@@ -1,0 +1,10 @@
+# What the smith sells. The prices are the values in items.toml: skald docs inventory
+title = "Odo's forge"
+text = "\"If it cuts, it's a sword. If it doesn't, it's a bargain.\""
+picture = "odo"
+buys = 0
+[[stock]]
+item = "potion"
+[[stock]]
+item = "coat"
+count = 1

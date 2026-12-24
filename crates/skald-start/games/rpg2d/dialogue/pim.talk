@@ -1,0 +1,40 @@
+// The child at the pond
+== start
+if goose.home: -> home
+if goose.found: -> look
+if quest("goose") == "active": -> waiting
+-> meet
+
+== meet
+Pim: Have you seen a goose? This big. White. Angry.
+Hero: Whose goose is it?
+Pim: Nobody's. He's called Bishop. He saw the tall man take the light, and he went after him to bite him.
+* The goose went into the hill alone?
+    Pim: He told us all to stay here. With his neck.
+* That is a brave goose.
+    Pim: He's not brave. He just hates everyone, and it was the tall man's turn.
+Pim: I would go myself, but I'm not allowed past Bram. Bram is afraid of the goose too.
+~ begin("goose")
+-> end
+
+== waiting
+random:
+    - Pim: If he hisses, that means he likes you. If he doesn't hiss, run.
+    - Pim: I've kept his place at the pond. A duck wanted it. I said no.
+    - Pim: He comes if you're honest with him.
+-> end
+
+== look
+Pim: BISHOP!
+-> end
+
+== cheer
+Pim: IT'S ON! EVERYBODY! IT'S ON! I CAN SEE MY FEET!
+-> end
+
+== home
+random:
+    - Pim: He bit me! He's completely fine!
+    - Pim: He's telling the ducks about it. They don't believe the part with the hat.
+    - Pim: When I grow up I want to be like him, but with hands.
+-> end

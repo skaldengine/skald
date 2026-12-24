@@ -1,0 +1,23 @@
+normal = "collector_n"
+glow = "collector_g"
+cell = [64, 72]
+foot = [32, 67]
+[clip.idle]
+frames = "0-5"
+speed = 6
+[clip.throw]
+frames = "6-10"
+speed = 9
+once = true
+[clip.slam]
+frames = "11-18"
+speed = 9
+once = true
+[clip.hurt]
+frames = "19-20"
+speed = 9
+once = true
+[clip.kneel]
+frames = "21-23"
+speed = 5
+once = true

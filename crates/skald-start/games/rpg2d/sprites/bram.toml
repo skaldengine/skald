@@ -1,0 +1,25 @@
+normal = "bram_n"
+glow = "bram_g"
+cell = [40, 40]
+foot = [20, 31]
+[clip.idle_down]
+frames = "0-5"
+speed = 4
+[clip.run_down]
+frames = "6-13"
+speed = 12
+events = { 2 = "step", 6 = "step" }
+[clip.idle_side]
+frames = "14-19"
+speed = 4
+[clip.run_side]
+frames = "20-27"
+speed = 12
+events = { 2 = "step", 6 = "step" }
+[clip.idle_up]
+frames = "28-33"
+speed = 4
+[clip.run_up]
+frames = "34-41"
+speed = 12
+events = { 2 = "step", 6 = "step" }

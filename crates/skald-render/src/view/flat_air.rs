@@ -42,4 +42,6 @@ pub struct WindGpu {
     pub lit: f32,
     /// 0 Nebel, 1 Regen, 2 Schnee, 3 Staub, 4 Sporen, 5 Laub
     pub kind: u32,
+    /// Lagen hintereinander
+    pub sheets: u32,
 }

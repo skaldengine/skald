@@ -17,6 +17,8 @@ pub struct SheetDesc {
     pub glow: String,
     /// Normalen aus dem Bild selbst rechnen, wenn es keine gemalten gibt
     pub relief: Option<Relief>,
+    /// Glanz, 0 matt bis 1 wie poliert. Die Deckkraft des Normalenbilds sagt, wo es glänzt
+    pub gloss: f32,
     /// Größe eines Bildes im Bogen in Punkten, ohne Angabe das ganze
     pub cell: Option<[u32; 2]>,
     /// Der Punkt im Bild, der am Ort des Dings steht, von oben links gezählt. Ohne Angabe unten in der Mitte
@@ -52,6 +54,7 @@ pub struct Sheet {
     pub size: [f32; 2],
     pub foot: [f32; 2],
     pub texels: Option<f32>,
+    pub gloss: f32,
     pub nine: Option<[u32; 4]>,
     pub puppet: Option<Puppet>,
     /// Alle gelesenen Dateien
@@ -208,6 +211,7 @@ impl Sheet {
             size,
             foot: foot.unwrap_or([size[0] * 0.5, size[1]]),
             texels: d.texels,
+            gloss: d.gloss,
             nine: d.nine,
             puppet,
             files: vec![],

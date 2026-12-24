@@ -107,7 +107,8 @@ function D.stop()
     if not t then return end
     t.stopped = true
     voice.stop()
-    subtitles.clear()
+    local display = D.display or subtitles
+    display.clear()
     choices.cancel()
     finish(t)
 end

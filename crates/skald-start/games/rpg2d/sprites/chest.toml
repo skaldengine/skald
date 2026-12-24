@@ -1,0 +1,7 @@
+normal = "chest_n"
+cell = [28, 28]
+foot = [14, 25]
+[clip.shut]
+frames = "0"
+[clip.open]
+frames = "1"

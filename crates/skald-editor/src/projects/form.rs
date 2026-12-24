@@ -236,6 +236,7 @@ fn icon(kind: &str) -> &'static str {
         "puzzle" => icons::PUZZLE_PIECE,
         "racing" => icons::FLAG_CHECKERED,
         "rhythm" => icons::MUSIC_NOTES,
+        "rpg2d" => icons::SWORD,
         "story" => icons::CHAT_CIRCLE_TEXT,
         "strategy" => icons::STRATEGY,
         "survival" => icons::CAMPFIRE,

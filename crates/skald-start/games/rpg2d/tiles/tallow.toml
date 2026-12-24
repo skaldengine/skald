@@ -1,0 +1,59 @@
+# Meadow with its shore, path, cobbles, rock and water. Painted by scripts/flat_art
+normal = "tallow_n"
+size = 16
+
+[tile.grass]                # where it ends one sees its bank, and below it whatever layer is there
+key = ","
+at = [4, 0]
+auto = "blob"
+fill = { at = [0, 0], size = [4, 4] }
+
+[tile.path]
+key = ":"
+at = [6, 0]
+auto = "blob"
+fill = { at = [8, 0], size = [4, 4] }
+[[tile.path.deco]]
+near = "?#?/###/?#?"
+at = [[12, 0], [13, 0], [14, 0], [15, 0]]
+chance = 0.3
+
+[tile.cobble]
+key = "o"
+at = [4, 3]
+auto = "blob"
+fill = { at = [12, 1], size = [4, 4] }
+
+# A face of rock, three tiles high. Each row is a tile of its own, so that they always fit
+[tile.rock_top]
+key = "T"
+fill = { at = [0, 4], size = [4, 1] }
+at = [0, 4]
+solid = true
+[tile.rock]
+key = "M"
+fill = { at = [0, 5], size = [4, 1] }
+at = [0, 5]
+solid = true
+[tile.rock_foot]
+key = "B"
+fill = { at = [0, 6], size = [4, 1] }
+at = [0, 6]
+solid = true
+
+[tile.water]
+key = "~"
+at = [0, 7]
+fill = { at = [0, 7], size = [4, 4] }
+frames = 4
+speed = 3
+step = [4, 0]
+solid = true
+shadow = false
+[tile.shallow]              # the same below the edge of the meadow, where one may walk
+key = "-"
+at = [0, 7]
+fill = { at = [0, 7], size = [4, 4] }
+frames = 4
+speed = 3
+step = [4, 0]

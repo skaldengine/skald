@@ -1,0 +1,8 @@
+normal = "house_straw_n"
+glow = "house_straw_g"
+cell = [112, 112]
+foot = [56, 108]
+[clip.dark]
+frames = "0"
+[clip.lit]
+frames = "1"

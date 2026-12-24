@@ -140,7 +140,7 @@ impl Tile {
         let pick = |v: &[u32], salt| v[(luck(x, y, salt) * v.len() as f32) as usize % v.len()];
         let mut c = if let Some((_, list)) = self.rules.iter().find(|r| fits(r.0, mask)) {
             pick(list, 3)
-        } else if let (Some((f, n)), true) = (&self.fill, mask == self.full) {
+        } else if let (Some((f, n)), true) = (&self.fill, mask == self.full || self.auto == Auto::None) {
             let [w, h] = f.size;
             if f.mix {
                 n + (luck(x, y, 5) * (w * h) as f32) as u32 % (w * h)

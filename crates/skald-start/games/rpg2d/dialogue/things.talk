@@ -1,0 +1,24 @@
+// Signs and other things that can be read
+== receipt
+: "RECEIPT. One (1) light. Property of the Crown until further notice. Keep this paper. You will need it. You will not."
+-> end
+
+== notice
+: "WELCOME. Please have ready: your name, your debts, the names of your debts."
+-> end
+
+== well
+random:
+    - : Something down there says "hello" back, half a moment too late.
+    - : You drop a pebble. It takes its time.
+-> end
+
+== road
+: "TALLOW. Pop. 31. No soliciting." Someone has added a goose, and under it: "He counts too."
+Hero: I'm not leaving before there is light.
+-> end
+
+== grate
+: The door has a wheel, twelve bolts and a small sign: "Closed. Also when open."
+Hero: There must be a key.
+-> end

@@ -1,0 +1,30 @@
+# Marble, carpet and walls of the vault. Painted by scripts/flat_art of the repository of Skald
+normal = "vault_n"
+size = 16
+gloss = 0.7                 # the opacity of the normal map says where: marble shines, carpet does not
+
+[tile.floor]
+key = "_"
+at = [0, 0]
+fill = { at = [0, 0], size = [4, 4] }
+
+[tile.rug]
+key = "r"
+at = [4, 0]
+auto = "blob"
+
+[tile.wall]                 # seen from above
+key = "#"
+at = [6, 0]
+auto = "blob"
+solid = true
+[tile.face]                 # its front, two tiles high
+key = "H"
+at = [4, 3]
+fill = { at = [4, 3], size = [4, 1] }
+solid = true
+[tile.foot]
+key = "h"
+at = [4, 4]
+fill = { at = [4, 4], size = [4, 1] }
+solid = true

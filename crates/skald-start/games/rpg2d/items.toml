@@ -1,0 +1,53 @@
+# Everything one can carry: skald docs quests
+[coin]
+name = "Coins"
+text = "The king on them has been dead for two centuries. They are still good for soup."
+icon = "coin"
+kind = "purse"
+stack = 999
+[potion]
+name = "Red bottle"
+text = "Odo calls it medicine. It tastes of cherries and iron, and it gives back two hearts."
+picture = "potion"
+kind = "supplies"
+stack = 5
+use = "heal(2)"
+used = true
+value = 5
+[coat]
+name = "Quilted coat"
+text = "Marrit's late husband wore it to every flood. Two more hearts while you wear it."
+icon = "armour"
+kind = "gear"
+slot = "body"
+stats = { hearts = 2 }
+value = 15
+rare = "fine"
+[sword]
+name = "Odo's best"
+text = "He forged it for the reeve's wedding and never found the courage to give it away. Every blow counts twice."
+icon = "sword"
+kind = "gear"
+slot = "hand"
+stats = { power = 1 }
+value = 40
+rare = "rare"
+[key]
+name = "Key of the vault"
+text = "A tag hangs from it: PROPERTY OF THE CROWN. RETURN IF FOUND. Nobody did."
+picture = "key"
+kind = "finds"
+key = true
+[spoon]
+name = "Silver spoon"
+text = "Taken for arrears. An O is scratched into the handle."
+picture = "spoon"
+kind = "finds"
+stack = 6
+key = true
+[light]
+name = "The light of Tallow"
+text = "It weighs nothing, and your hands shake as if it did."
+picture = "light"
+kind = "finds"
+key = true

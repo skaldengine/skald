@@ -15,15 +15,17 @@ struct Sprite {
     uint color, normal, glow, layer, flags;
     float glow_power, lit, dissolve, sway, seed;
     uint flash, outline;
-    float outline_width;
+    float outline_width, gloss;
 };
-static const uint S_REPEAT = 1, S_PLAIN = 2, S_DOT = 4, S_ADD = 8, NONE = 0xffffffff;
+static const uint S_REPEAT = 1, S_PLAIN = 2, S_DOT = 4, S_ADD = 8, S_MIRROR = 16, NONE = 0xffffffff;
 
 struct Layer {
     float4 tint;
     float haze, blur;
     /// 1: zieht mit dem Spiel mit und leuchtet in ihm
-    float ground, pad;
+    float ground;
+    /// So weit schwanken Spiegelbilder, in Metern
+    float ripple;
 };
 struct Glim {
     float3 pos;

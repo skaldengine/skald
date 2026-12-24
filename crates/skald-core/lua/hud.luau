@@ -186,6 +186,8 @@ on("item", function(e)
     -- Beim Händler und an der Truhe sieht man es selbst
     if e.change > 0 and not U.busy() then
         local B = require("skald/bag")
+        -- Geld kommt ständig, das zeigt das Spiel selbst
+        if e.id == B.rules.money then return end
         H.toast("item", B.name(e.id) .. (if e.change > 1 then ` ×{e.change}` else ""))
     end
 end)
@@ -198,7 +200,7 @@ on_draw(function()
     local D = require("skald/dialogue")
     local busy = D.active or story.active or story.bars > 0.05 or U.busy() or H.hidden
     local a = M.spring("hud", if busy then 0 else 1, 9, 0) * H.alpha * world.fade
-    toasts(if story.active or U.busy() then 0 else 1)
+    toasts(if not H.show.toasts or story.active or U.busy() then 0 else 1)
     if a > 0.01 then
         local list = if H.show.compass or H.show.markers then targets() else {}
         panes.each(function(v)

@@ -1,0 +1,9 @@
+normal = "shelf_n"
+cell = [40, 48]
+foot = [20, 45]
+[clip.a]
+frames = "0"
+[clip.b]
+frames = "1"
+[clip.c]
+frames = "2"

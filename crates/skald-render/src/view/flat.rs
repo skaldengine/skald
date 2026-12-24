@@ -32,6 +32,8 @@ pub struct SpriteGpu {
     pub flash: u32,
     pub outline: u32,
     pub outline_width: f32,
+    /// Glanz, 0 = matt
+    pub gloss: f32,
 }
 /// Das Bild wiederholt sich in seiner Zelle
 pub const S_REPEAT: u32 = 1;
@@ -41,6 +43,8 @@ pub const S_PLAIN: u32 = 2;
 pub const S_DOT: u32 = 4;
 /// Licht: verdeckt nichts
 pub const S_ADD: u32 = 8;
+/// Spiegelbild: schwankt wie Wasser
+pub const S_MIRROR: u32 = 16;
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, Debug)]
@@ -51,7 +55,8 @@ pub struct LayerGpu {
     pub blur: f32,
     /// 1: Ebene des Spiels, was hier leuchtet, beleuchtet auch
     pub ground: f32,
-    pub pad: f32,
+    /// Spiegelbilder schwanken so weit, in Metern
+    pub ripple: f32,
 }
 
 /// Lampe in der Ebene
@@ -109,7 +114,21 @@ pub struct FlatLook {
     pub vignette: f32,
     pub grain: f32,
     pub fringe: f32,
+    pub heat: f32,
+    pub mosaic: f32,
+    pub scan: f32,
+    pub bend: f32,
+    pub flash: [f32; 4],
+    /// Um diese Stelle ab der Bildmitte in Metern schließt sich die Blende
+    pub iris_at: [f32; 2],
+    pub iris: f32,
+    /// So viele von `shocks` gelten
+    pub shock_count: u32,
+    /// Druckwellen: Ort ab der Bildmitte und Halbmesser in Metern, Stärke
+    pub shocks: [[f32; 4]; SHOCKS],
 }
+/// So viele Druckwellen laufen höchstens zugleich
+pub const SHOCKS: usize = 4;
 
 #[derive(Clone, Debug)]
 pub struct FlatView {

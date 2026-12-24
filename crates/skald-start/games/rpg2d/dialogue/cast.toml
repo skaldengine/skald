@@ -1,0 +1,43 @@
+# Who speaks. The name of an entry is the name in the .talk files: skald docs dialogue
+[Marrit]
+name = "Marrit"
+entity = "marrit"
+picture = "marrit"
+pitch = 1.1
+color = [0.93, 0.62, 0.70, 1]
+[Odo]
+name = "Odo"
+entity = "odo"
+picture = "odo"
+pitch = 0.75
+color = [0.90, 0.68, 0.48, 1]
+[Pim]
+name = "Pim"
+entity = "pim"
+picture = "pim"
+pitch = 1.6
+color = [0.98, 0.82, 0.45, 1]
+[Bram]
+name = "Bram"
+entity = "bram"
+picture = "bram"
+pitch = 0.95
+color = [0.95, 0.52, 0.45, 1]
+[Collector]
+name = "The Collector"
+entity = "collector"
+picture = "collector"
+pitch = 0.6
+color = [0.60, 0.92, 1.0, 1]
+[Bishop]
+name = "Bishop"
+entity = "goose"
+picture = "goose"
+pitch = 1.9
+color = [0.92, 0.95, 1.0, 1]
+[Hero]
+name = "You"
+entity = "hero"
+picture = "hero"
+player = true
+color = [0.98, 0.76, 0.45, 1]

@@ -1,0 +1,40 @@
+normal = "hero_n"
+glow = "hero_g"
+cell = [40, 40]
+foot = [20, 31]
+[clip.idle_down]
+frames = "0-5"
+speed = 4
+[clip.run_down]
+frames = "6-13"
+speed = 12
+events = { 2 = "step", 6 = "step" }
+[clip.idle_side]
+frames = "14-19"
+speed = 4
+[clip.run_side]
+frames = "20-27"
+speed = 12
+events = { 2 = "step", 6 = "step" }
+[clip.idle_up]
+frames = "28-33"
+speed = 4
+[clip.run_up]
+frames = "34-41"
+speed = 12
+events = { 2 = "step", 6 = "step" }
+[clip.slash_down]
+frames = "42-45"
+speed = 18
+once = true
+[clip.slash_side]
+frames = "46-49"
+speed = 18
+once = true
+[clip.slash_up]
+frames = "50-53"
+speed = 18
+once = true
+[clip.roll]
+frames = "54-59"
+speed = 22

@@ -34,6 +34,8 @@ pub struct AirDesc {
     pub lit: f32,
     /// Nur zwischen diesen Höhen: unten, oben. Nebel wird zu beiden hin dünner
     pub between: Option<[f32; 2]>,
+    /// Nebel: so viele Lagen hintereinander. Die vorderen ziehen schneller am Bild vorbei
+    pub sheets: u32,
 }
 impl Default for AirDesc {
     fn default() -> Self {
@@ -47,6 +49,7 @@ impl Default for AirDesc {
             wind: [0.3, 0.0],
             lit: 1.0,
             between: None,
+            sheets: 1,
         }
     }
 }
@@ -54,6 +57,8 @@ impl AirDesc {
     pub fn check(&self) -> Result<()> {
         ensure!((0.0..=1.0).contains(&self.amount), "air.amount goes from 0 to 1");
         ensure!(self.size > 0.0, "air.size has to be larger than 0");
+        ensure!((1..=4).contains(&self.sheets), "air.sheets goes from 1 to 4");
+        ensure!(self.sheets == 1 || self.kind == AirKind::Fog, "air.sheets is only for kind = \"fog\"");
         ensure!(self.between.is_none_or(|b| b[1] > b[0]), "air.between is [bottom, top], top has to be larger");
         Ok(())
     }

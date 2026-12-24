@@ -94,6 +94,8 @@ player = true                       # speaks the answers
 | `anim` | `{}` | Word in brackets and its animation |
 | `gestures` | `[]` | Animations, some lines get one of these |
 | `pace` | – | Letters per second without a recording |
+| `picture` | – | Portrait from `ui/` for the [talk window](#a-talk-window) |
+| `pitch` | 1 | Of its sound for the letters |
 
 ## Camera
 
@@ -153,6 +155,34 @@ subtitles.show({ who = "Ketil", text = "Mind the wall.", secs = 3 })
 On a split screen every player sees the line in the own picture. `view = 2` in `show` keeps it to the second one.
 
 `subtitles.set({ on, size, background, names })` changes the player's own options. Whether subtitles appear, how large they are, the box behind them and the name of the speaker belong to the player: [`access.subtitles`](settings.md#options-a-game-gets-for-free) and the options after it.
+
+## A talk window
+
+Instead of subtitles, a window as in role-playing games: a portrait, the name, and the text letter by letter. One line in the script of the scene is enough:
+
+```lua
+local box = require("skald/dialogue/box")
+box.options.sound = "click"      -- a short sound for the letters, "" = none
+```
+
+```toml
+[Marrit]                         # dialogue/cast.toml
+name = "Marrit"
+picture = "marrit"               # ui/marrit.png
+pitch = 1.2
+```
+
+A key first shows the rest of a line that is still being written, then goes on. While answers are offered, they stand above the window and the question stays in it. What is said in passing (`bark`, `banter`) remains a subtitle.
+
+| Key of `box.options` | Default | |
+|---|---|---|
+| `w`, `bottom` | 1180, 48 | Width, distance from the lower edge |
+| `rows` | 3 | So many lines it has at least, longer texts make it higher |
+| `portrait` | 180 | Size of the picture |
+| `pace` | 46 | Letters per second |
+| `sound`, `volume` | `""`, 0.25 | With a [recording](#voices) the letters are silent |
+
+Colours and border are `[box.talk]` in `ui.toml`, the letters `[style.talk]`. The player's option for subtitles does not hide it. Lines now wait for a key, `dialogue.options.auto = true` lets them go on by themselves. Replace `box.build(line)` with a function that returns [ui blocks](ui.md) for a window of your own.
 
 ## Voices
 

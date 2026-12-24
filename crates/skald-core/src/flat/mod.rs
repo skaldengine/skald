@@ -9,9 +9,11 @@ mod chain;
 mod keep;
 mod light;
 mod meet;
+mod mirror;
 mod paint;
 mod puppet;
 mod shelf;
+mod shock;
 mod sparks;
 mod sprite;
 mod stage;
@@ -23,6 +25,7 @@ pub use bodies::{Body2, angle};
 pub use cam::Eye2;
 pub use keep::Kept;
 pub use shelf::{Drawn, Laid, Shelf};
+pub use shock::Shock;
 pub use sprite::Sprite;
 pub(crate) use stage::Guest;
 pub use stage::{Placed, Stage};
@@ -48,6 +51,8 @@ pub struct Plane {
     /// Lose Körper und Gelenke
     pub space: Space,
     pub pools: Vec<Pool>,
+    /// Druckwellen im Bild, nur zum Ansehen
+    pub shocks: Vec<Shock>,
 }
 impl Plane {
     pub fn new(a: &Assets, d: &FlatDesc) -> Self {
@@ -59,6 +64,7 @@ impl Plane {
             stage: Stage::default(),
             space: Space::new(d.canvas.gravity),
             pools: d.pools.iter().map(Pool::new).collect(),
+            shocks: vec![],
         }
     }
     /// Kamera eines Bildes, ab 0
@@ -150,6 +156,7 @@ impl World {
         self.follow();
         self.play_sprites();
         self.move_eye();
+        self.step_shocks();
     }
     /// Alle Bilder, die diese Szene nennt, jetzt lesen: Beim ersten Auftritt ruckelt sonst das Spiel
     pub(crate) fn fetch_sprites(&self) -> Result<()> {

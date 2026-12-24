@@ -1,0 +1,100 @@
+# Tallow, the village whose light is gone. The maps are in start/ground.toml, plants in start/growth.toml, houses and
+# lanterns in start/things.toml. All about 2D scenes: skald docs 2d
+[canvas]
+style = "pixel"             # every point of a picture is a square of the same size
+height = 11.25              # metres from the lower to the upper edge of the screen
+texels = 16                 # points of a picture per metre
+gravity = 0                 # seen from above nothing falls
+at = [22, 6]
+bounds = [0, 0, 44, 32]
+ambient = [0.17, 0.20, 0.38]   # scripts/lights.luau makes it warmer once the lamp burns
+air = 0.07
+soak = 0.8
+[canvas.follow]
+who = "hero"
+offset = [0, 0.8]
+dead = [1.4, 1.0]
+ahead = 1.0
+[canvas.sun]                # the moon, from the left
+dir = [0.7, -0.7]
+front = 0.5
+color = [0.50, 0.66, 1.0]
+power = 0.42
+shadow = false              # it comes from above, nothing in the plane is in its way
+fog = 0
+[canvas.look]
+bloom = 0.7
+bloom_from = 0.75
+vignette = 0.4
+contrast = 1.05
+saturation = 1.08
+
+# From back to front. The pond shows what stands beside it upside down
+[[layer]]
+name = "water"
+[[layer]]
+name = "mirrored"
+mirror = "main"
+tint = [0.60, 0.75, 0.95, 0.55]
+[[layer]]
+name = "floor"
+[[layer]]
+name = "main"
+sort = "y"                  # what stands lower on the screen is in front
+
+[[air]]
+kind = "fog"
+color = [0.42, 0.52, 0.78]
+amount = 0.22
+wind = [0.35, 0.05]
+sheets = 3
+[[air]]
+kind = "spores"             # fireflies. They come when it is light again
+color = [1.0, 0.82, 0.35]
+amount = 0
+size = 1.2
+wind = [0.15, 0.08]
+
+[[entity]]
+name = "hero"
+sprite = "hero"
+pos = [22, 3]
+body = { kind = "mover", size = [0.6, 0.45], corner = 0.3 }
+[entity.light]
+pos = [0, 0.8, 1.2]
+color = [0.70, 0.82, 1.0]
+power = 0.45
+range = 4.5
+shadow = false
+
+# Whom one can talk to. The words are in dialogue/, who says them in dialogue/cast.toml
+[[entity]]
+name = "marrit"
+sprite = "marrit"
+pos = [20.3, 14.2]
+body = { size = [0.7, 0.45] }
+parts.use = { text = "Talk", reach = 2.1, offset = [0, 1.9, 0] }
+[[entity]]
+name = "odo"
+sprite = "odo"
+pos = [31.4, 8.9]
+body = { size = [0.8, 0.45] }
+parts.use = { text = "Talk", reach = 2.1, offset = [0, 1.9, 0] }
+[[entity]]
+name = "pim"
+sprite = "pim"
+pos = [16.6, 7.3]
+body = { size = [0.5, 0.4] }
+parts.use = { text = "Talk", reach = 2.1, offset = [0, 1.5, 0] }
+[[entity]]
+name = "bram"
+sprite = "bram"
+pos = [24.8, 25.6]
+body = { size = [0.7, 0.45] }
+parts.use = { text = "Talk", reach = 2.1, offset = [0, 1.9, 0] }
+[[entity]]
+name = "goose"
+sprite = "goose"
+pos = [17.8, 6.4]
+visible = false             # not here yet: scripts/goose.luau
+body = { kind = "mover", size = [0.4, 0.35] }

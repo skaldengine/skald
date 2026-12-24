@@ -1,0 +1,7 @@
+normal = "blot_n"
+glow = "blot_g"
+cell = [16, 16]
+foot = [8, 8]
+[clip.idle]
+frames = "0-3"
+speed = 12

@@ -2,6 +2,7 @@
 --   local hero = require("skald/topdown").new(world:find("hero"), { speed = 5 })
 --   function tick(dt) hero:step(dt) end
 -- Bilder heißen nach der Blickrichtung: run_down, run_up, run_side. Ohne diese genügt run.
+local players = require("skald/who")
 local topdown = {}
 
 topdown.defaults = {
@@ -30,7 +31,7 @@ function topdown.new(who, set)
         if all[k] == nil then error(`skald/topdown: '{k}' does not exist, see skald docs 2d`, 2) end
         all[k] = v
     end
-    return setmetatable({
+    local hero = setmetatable({
         who = who,
         set = all,
         state = "idle", -- idle, run, roll
@@ -39,6 +40,8 @@ function topdown.new(who, set)
         safe = false, -- gerade nicht zu treffen
         listeners = {},
     }, Hero)
+    players.movers[who] = hero
+    return hero
 end
 
 -- Es gibt: roll

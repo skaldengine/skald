@@ -1,0 +1,62 @@
+# The King's vault under the hill. The rooms are in vault/rooms.toml, what stands in them in vault/things.toml, who
+# works there in vault/staff.toml
+[canvas]
+style = "pixel"
+height = 11.25
+texels = 16
+gravity = 0
+at = [21, 6]
+bounds = [1, 0, 45, 57]
+back = [0.020, 0.022, 0.050]
+ambient = [0.17, 0.18, 0.30]
+air = 0.10
+soak = 0.7
+[canvas.follow]
+who = "hero"
+offset = [0, 0.8]
+dead = [1.4, 1.0]
+ahead = 1.0
+[canvas.look]
+bloom = 0.8
+bloom_from = 0.75
+vignette = 0.45
+contrast = 1.06
+
+# From back to front. The marble is polished: what stands on it shows in it, but not in the carpet, which lies higher
+[[layer]]
+name = "floor"
+[[layer]]
+name = "mirrored"
+mirror = "main"
+ripple = 0
+blur = 0.03
+tint = [0.70, 0.76, 0.95, 0.26]
+[[layer]]
+name = "walls"
+[[layer]]
+name = "main"
+sort = "y"
+
+[[air]]
+kind = "dust"
+color = [0.9, 0.8, 0.6]
+amount = 0.35
+wind = [0.05, 0.03]
+
+[[entity]]
+name = "hero"
+sprite = "hero"
+pos = [20.5, 7.2]
+body = { kind = "mover", size = [0.6, 0.45], corner = 0.3 }
+[entity.light]
+pos = [0, 0.8, 1.2]
+color = [0.72, 0.82, 1.0]
+power = 0.6
+range = 5.5
+shadow = false
+
+[[entity]]
+name = "goose"
+sprite = "goose"
+pos = [40.6, 13.6]
+body = { kind = "mover", size = [0.4, 0.35] }

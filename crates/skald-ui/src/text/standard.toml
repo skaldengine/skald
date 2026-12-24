@@ -28,6 +28,10 @@ spacing = 0.6
 color = [0.95, 0.96, 0.98, 1]
 shadow = 1
 line = 1.65
+[style.talk]
+size = 23
+spacing = 0.4
+line = 1.75
 [style.choice]
 size = 22
 spacing = 0.4
@@ -71,6 +75,11 @@ fill = [0.03, 0.032, 0.038, 0.86]
 line = [0.85, 0.72, 0.48, 0.28]
 edge = 1
 radius = 3
+[box.talk]
+fill = [0.03, 0.035, 0.075, 0.93]
+line = [0.95, 0.78, 0.46, 0.5]
+edge = 2
+radius = 10
 [box.page]
 fill = [0.022, 0.024, 0.03, 0.93]
 line = [0.85, 0.72, 0.48, 0.28]

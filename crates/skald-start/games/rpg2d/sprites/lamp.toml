@@ -1,0 +1,8 @@
+normal = "lamp_n"
+glow = "lamp_g"
+cell = [20, 44]
+foot = [10, 42]
+[clip.dark]
+frames = "0"
+[clip.lit]
+frames = "1"

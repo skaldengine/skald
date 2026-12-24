@@ -1,0 +1,6 @@
+# Scripts find it by its tag, its name says in loot.toml what is in it
+[[entity]]
+name = "chest"
+tags = ["chest"]
+sprite = { image = "chest", clip = "shut" }
+body = { size = [1.3, 0.5], shadow = true }

@@ -1,0 +1,46 @@
+// The guard at the hill door. He teaches how to fight
+== start
+if lamp.lit: -> after
+if seen("meet"): -> again
+if quest("light") == "none": -> early
+-> meet
+
+== early
+Bram: Nobody passes. Well, nobody tried. Talk to Marrit, she's by the big lamp. The big dark thing.
+-> end
+
+== meet
+Bram: Nobody passed me last night.
+Hero: He was seven feet tall and carried the light.
+Bram: He had papers.
+-> ask
+
+== ask
+* You let him in because he had papers?
+    Bram: They were very good papers. There was a seal, with a little castle on it.
+    -> ask
+* What's down there?
+    Bram: Clerks. They throw ink, but if you strike it in the air it flies back, and they hate that. #time:4
+    Bram: And don't trust the strongboxes. Some of them are strongboxes.
+    -> ask
++ How do I stay alive? | How do I stay alive down there?
+    Bram: Strike with <key:attack>, roll with <key:dodge>. While you roll nothing touches you, not even the wave when the big one drops his book.
+    Bram: And <key:drink> if you have a red bottle. Drink before you need it. That's all of it, that's the whole training.
+    -> ask
++ I'm going in.
+    Bram: Then I never saw you. I'm good at that.
+    -> end
+
+== again
+random:
+    - Bram: Still nobody passed. Apart from you. And him. And the goose.
+    - Bram: If you find a form in triplicate, that one's mine.
+    - Bram: I hear them stamping things at night.
+-> end
+
+== after
+if collector.hired:
+    Bram: He has corrected my papers. He says I may guard the door from the inside, where it's warm.
+else:
+    Bram: Nobody passed me with a light in their hands. I'm putting that in the report.
+-> end

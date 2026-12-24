@@ -1,0 +1,34 @@
+normal = "goose_n"
+glow = "goose_g"
+cell = [28, 28]
+foot = [13, 25]
+[clip.idle_down]
+frames = "0-3"
+speed = 3
+[clip.run_down]
+frames = "4-9"
+speed = 12
+[clip.honk_down]
+frames = "10-14"
+speed = 11
+once = true
+[clip.idle_side]
+frames = "15-18"
+speed = 3
+[clip.run_side]
+frames = "19-24"
+speed = 12
+[clip.honk_side]
+frames = "25-29"
+speed = 11
+once = true
+[clip.idle_up]
+frames = "30-33"
+speed = 3
+[clip.run_up]
+frames = "34-39"
+speed = 12
+[clip.honk_up]
+frames = "40-44"
+speed = 11
+once = true

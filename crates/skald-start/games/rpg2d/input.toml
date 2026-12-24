@@ -1,0 +1,27 @@
+# Keys. Built-in actions change here, new ones are added: skald docs settings
+only = ["skip"]              # built-in actions this game has. Those below, walking, pause and the menus come in addition
+[[action]]
+name = "attack"
+keys = ["Space", "KeyJ", "MouseLeft"]
+pad = ["West", "RightTrigger"]
+[[action]]
+name = "dodge"
+label = "Roll"
+keys = ["ShiftLeft", "KeyK"]
+pad = ["East", "RightTrigger2"]
+[[action]]
+name = "use"
+keys = ["KeyE", "Enter"]
+pad = ["South"]
+[[action]]
+name = "drink"
+label = "Drink a red bottle"
+group = "combat"
+keys = ["KeyQ", "KeyR"]
+pad = ["North"]
+[[action]]
+name = "journal"
+label = "Bag and quests"
+group = "world"
+keys = ["Tab", "KeyI"]
+pad = ["Select"]
