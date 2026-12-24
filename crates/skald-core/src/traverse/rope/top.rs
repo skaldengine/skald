@@ -1,5 +1,5 @@
 //! Von oben ans Seil: rückwärts über die Kante, dann hängt sie daran.
-use super::{APART, Swing};
+use super::{APART, Swing, room};
 use crate::traverse::{
     ctx::{Ctx, Me, level, yaw_of},
     ledge::Lip,
@@ -34,6 +34,9 @@ impl Swing {
         })?;
         // Hände knapp unter der Kante, die Füße stehen darunter an der Wand
         let at = (c.p[0].y - l.p.y + 0.12 * s).clamp(0.5 * s, (c.len - 0.3).max(0.5 * s));
+        if !room(c, at, me) {
+            return None;
+        }
         let hand = c.at(at);
         let mut end = Self::new(id, at, hand, me, false);
         end.face = -l.n;

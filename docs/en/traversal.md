@@ -182,7 +182,7 @@ rope = {}
 | `climb` | true | |
 | `radius` | 0.018 | For lying on rock |
 
-The rope hangs, swings in the wind, lies on edges and carries whoever holds on to it. With `fast` held, the stick swings in its direction. Jump leaves the rope with the speed it has. A character next to a wall puts its feet against it and walks down. Ropes are calculated within 80 m of the camera and rest when nothing touches them. Further away, and on a server without graphics, a rope that somebody let go of still swings out.
+The rope hangs, swings in the wind, lies on edges and carries whoever holds on to it. With `fast` held, the stick swings in its direction. Jump leaves the rope with the speed it has. Several people can hang on one rope: each needs about 1.7 m of it, nobody climbs through anybody else, and whoever hangs further down pulls the others along. A free place on it has to be within reach, so wait until the one before has climbed up a little. A character next to a wall puts its feet against it and walks down. Ropes are calculated within 80 m of the camera and rest when nothing touches them. Further away, and on a server without graphics, a rope that somebody let go of still swings out.
 
 **Grappling hook:** give entities the tag `grapple` and the module a rope: `traverse.new(hero, { rope = "line" })`. The model has to be at least as long as the reach of the hook. List it under `preload`. From your own code, `e:grapple(rope)` does the same with any rope whose start is within its length.
 

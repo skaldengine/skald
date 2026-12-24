@@ -1,5 +1,5 @@
-//! Seile: eine Kette aus Punkten, die schwingt, auf Dingen aufliegt und eine Figur trägt. Wo jemand hängt, ist das
-//! Seil darüber gespannt, darunter baumelt der Rest.
+//! Seile: eine Kette aus Punkten, die schwingt, auf Dingen aufliegt und Figuren trägt. Wo jemand hängt, ist das
+//! Seil darüber gespannt, von einem zum nächsten auch, unter dem letzten baumelt der Rest.
 use crate::phys::Touch;
 use glam::{Quat, Vec3};
 use skald_scene::RopeDesc;
@@ -7,6 +7,7 @@ use skald_scene::RopeDesc;
 /// Wer daran hängt: Hände bei `s` Metern vom Anfang, Füße etwas tiefer
 #[derive(Clone, Copy, Debug)]
 pub struct Load {
+    pub who: u32,
     pub s: f32,
     pub hand: Vec3,
     /// Klemmt das Seil zwischen den Füßen
@@ -29,8 +30,8 @@ pub struct Cord {
     held: bool,
     /// Hing jemand daran, seit es zuletzt stillstand?
     used: bool,
-    /// In diesem Bild schon bewegt
-    pub fresh: bool,
+    /// Alle, die gerade daran hängen
+    pub on: Vec<Load>,
 }
 impl Cord {
     pub fn new(desc: RopeDesc, at: Vec3, model: f32) -> Self {
@@ -38,7 +39,7 @@ impl Cord {
         let n = ((len / NODE).ceil() as usize).clamp(4, 80) + 1;
         let d = desc.end.map_or(Vec3::NEG_Y * len, |e| e - at);
         let p = (0..n).map(|k| at + d * k as f32 / (n - 1) as f32).collect();
-        Self { desc, len, p, v: vec![Vec3::ZERO; n], still: 0.0, held: false, used: false, fresh: false }
+        Self { desc, len, p, v: vec![Vec3::ZERO; n], still: 0.0, held: false, used: false, on: vec![] }
     }
     /// Seitliche Richtung an jedem Punkt, ohne dass sich das Seil um sich selbst verdreht
     pub fn sides(&self) -> Vec<Vec3> {
@@ -78,25 +79,44 @@ impl Cord {
         }
         best
     }
+    /// Wer hier hängt, hängt jetzt so
+    pub fn hang(&mut self, l: Load) {
+        match self.on.iter_mut().find(|o| o.who == l.who) {
+            Some(o) => *o = l,
+            None => self.on.push(l),
+        }
+    }
+    /// Die Nächsten über und unter `who`, der bei `s` hängt
+    pub fn beside(&self, who: u32, s: f32) -> [Option<Load>; 2] {
+        let mut out: [Option<Load>; 2] = [None; 2];
+        for l in self.on.iter().filter(|l| l.who != who && l.throw.is_none()) {
+            let under = (l.s, l.who) > (s, who);
+            let o = &mut out[usize::from(under)];
+            if o.is_none_or(|o| if under { l.s < o.s } else { l.s > o.s }) {
+                *o = Some(*l);
+            }
+        }
+        out
+    }
     pub fn asleep(&self) -> bool {
         self.still > 1.5
     }
     /// Ein Bild. `at`: wo der Anfang fest ist
-    pub fn step(&mut self, at: Vec3, load: Option<Load>, wind: Vec3, dt: f32, feel: &Touch) {
-        let moved = self.p[0].distance(at) > 1e-4;
-        if load.is_some() || moved || self.held {
+    pub fn step(&mut self, at: Vec3, wind: Vec3, dt: f32, feel: &Touch) {
+        let (moved, load) = (self.p[0].distance(at) > 1e-4, !self.on.is_empty());
+        if load || moved || self.held {
             self.still = 0.0;
         }
-        self.held = load.is_some();
+        self.held = load;
         self.used = (self.used || self.held) && !self.asleep();
         if self.asleep() || dt <= 0.0 {
             return;
         }
-        if let Some(l) = load.filter(|l| l.throw.is_some()) {
+        if let Some(l) = self.on.iter().find(|l| l.throw.is_some()).copied() {
             return self.fly(at, l);
         }
         let (n, seg, h) = (self.p.len(), self.seg(), dt / PARTS as f32);
-        let fixed = self.pins(at, load.as_ref());
+        let fixed = self.pins(at);
         // Punkte, die gehalten werden, wandern in Stücken an ihren neuen Ort
         let from = self.p.clone();
         let old = self.p.clone();
@@ -149,7 +169,7 @@ impl Cord {
     /// Ein Bild weit weg von jedem Blick. Nur wer losgelassen wurde, schwingt noch aus, sonst zieht es mit seinem Anfang um
     pub fn far(&mut self, at: Vec3, dt: f32, feel: &Touch) {
         if self.used {
-            return self.step(at, None, Vec3::ZERO, dt, feel);
+            return self.step(at, Vec3::ZERO, dt, feel);
         }
         let by = at - self.p[0];
         if by != Vec3::ZERO && self.desc.end.is_none() {
@@ -158,24 +178,26 @@ impl Cord {
         }
     }
     /// Welche Punkte nicht frei sind und wohin sie gehören
-    fn pins(&self, at: Vec3, load: Option<&Load>) -> Vec<Option<Vec3>> {
+    fn pins(&self, at: Vec3) -> Vec<Option<Vec3>> {
         let (n, seg) = (self.p.len(), self.seg());
         let mut out = vec![None; n];
         out[0] = Some(at);
         if let Some(e) = self.desc.end {
             out[n - 1] = Some(e);
         }
-        let Some(l) = load else { return out };
-        let long = l.hand.distance(l.foot.unwrap_or(l.hand));
+        // Von Halt zu Halt ist es gespannt
+        let mut on = self.on.clone();
+        on.sort_by(|a, b| a.s.total_cmp(&b.s).then(a.who.cmp(&b.who)));
+        let mut knots = vec![(0.0, at)];
+        for (k, l) in on.iter().enumerate() {
+            knots.push((l.s, l.hand));
+            let low = l.foot.map(|f| (l.s + l.hand.distance(f), f));
+            knots.extend(low.filter(|f| on.get(k + 1).is_none_or(|n| n.s > f.0)));
+        }
         for (i, o) in out.iter_mut().enumerate().skip(1) {
             let s = i as f32 * seg;
-            if s <= l.s {
-                *o = Some(at.lerp(l.hand, s / l.s.max(1e-3)));
-            } else if let Some(f) = l.foot.filter(|_| s <= l.s + long) {
-                *o = Some(l.hand.lerp(f, (s - l.s) / long.max(1e-3)));
-            } else {
-                break;
-            }
+            let Some(w) = knots.windows(2).find(|w| s <= w[1].0) else { break };
+            *o = Some(w[0].1.lerp(w[1].1, (s - w[0].0) / (w[1].0 - w[0].0).max(1e-3)));
         }
         // Der letzte gehaltene Punkt liegt selten genau auf einem Knoten, der nächste hängt an ihm
         out
@@ -202,6 +224,7 @@ impl Cord {
     pub fn shift(&mut self, by: Vec3) {
         self.p.iter_mut().for_each(|p| *p += by);
         self.desc.end = self.desc.end.map(|e| e + by);
+        self.on.clear();
     }
 }
 
@@ -219,21 +242,44 @@ mod tests {
         let long = |c: &Cord| c.p.windows(2).map(|w| w[0].distance(w[1])).sum::<f32>();
         let mut far = 0.0f32;
         for _ in 0..240 {
-            c.step(at, None, Vec3::ZERO, 1.0 / 60.0, &feel);
+            c.step(at, Vec3::ZERO, 1.0 / 60.0, &feel);
             assert!(long(&c) < 5.12, "{}", long(&c));
             far = far.max(c.p.last().unwrap().x);
         }
         assert!(far > 1.0);
-        let load = Load { s: 3.0, hand: Vec3::new(1.0, 5.2, 0.0), foot: None, throw: None };
+        let load = Load { who: 1, s: 3.0, hand: Vec3::new(1.0, 5.2, 0.0), foot: None, throw: None };
+        c.hang(load);
         for _ in 0..60 {
-            c.step(at, Some(load), Vec3::ZERO, 1.0 / 60.0, &feel);
+            c.step(at, Vec3::ZERO, 1.0 / 60.0, &feel);
         }
         assert!(c.at(3.0).distance(load.hand) < 0.12 && c.at(1.5).distance(at.lerp(load.hand, 0.5)) < 0.01);
         assert!((c.nearest(load.hand).1 - 3.0).abs() < 0.15);
+        c.on.clear();
         for _ in 0..5000 {
-            c.step(at, None, Vec3::ZERO, 1.0 / 60.0, &feel);
+            c.step(at, Vec3::ZERO, 1.0 / 60.0, &feel);
         }
         assert!(c.asleep() && c.p.last().unwrap().distance(Vec3::Y * 3.0) < 0.05);
+    }
+    #[test]
+    fn a_rope_is_straight_from_one_climber_to_the_next() {
+        let p = Phys::default();
+        let feel = Touch { phys: &p, height: None, own: 0 };
+        let at = Vec3::Y * 9.0;
+        let mut c = Cord::new(RopeDesc { length: 8.0, ..Default::default() }, at, 0.0);
+        let (a, b) = (Vec3::new(1.2, 7.4, 0.0), Vec3::new(1.2, 5.4, 0.0));
+        // Der untere kam zuerst
+        c.hang(Load { who: 2, s: 4.0, hand: b, foot: None, throw: None });
+        c.hang(Load { who: 1, s: 2.0, hand: a, foot: Some(a - Vec3::Y * 1.36), throw: None });
+        for _ in 0..30 {
+            c.step(at, Vec3::ZERO, 1.0 / 60.0, &feel);
+        }
+        assert!(c.at(2.0).distance(a) < 0.12 && c.at(4.0).distance(b) < 0.12, "{:?}", c.p);
+        assert!(c.at(1.0).distance(at.lerp(a, 0.5)) < 0.01 && c.at(3.0).distance(a.lerp(b, 0.5)) < 0.01);
+        let who = |b: [Option<Load>; 2]| b.map(|l| l.map(|l| l.who));
+        assert_eq!(who(c.beside(1, 2.0)), [None, Some(2)]);
+        assert_eq!(who(c.beside(2, 4.0)), [Some(1), None]);
+        // Gleich hoch: nie beide über oder beide unter dem anderen
+        assert_eq!(who(c.beside(1, 4.0)), [None, Some(2)]);
     }
     #[test]
     fn a_rope_nobody_sees_swings_out_and_follows_its_beginning() {
@@ -241,8 +287,9 @@ mod tests {
         let feel = Touch { phys: &p, height: None, own: 0 };
         let (at, dt) = (Vec3::Y * 8.0, 1.0 / 60.0);
         let mut c = Cord::new(RopeDesc { length: 5.0, ..Default::default() }, at, 0.0);
-        let load = Load { s: 4.0, hand: Vec3::new(3.0, 5.4, 0.0), foot: None, throw: None };
-        c.step(at, Some(load), Vec3::ZERO, dt, &feel);
+        c.hang(Load { who: 1, s: 4.0, hand: Vec3::new(3.0, 5.4, 0.0), foot: None, throw: None });
+        c.step(at, Vec3::ZERO, dt, &feel);
+        c.on.clear();
         assert!(c.p.last().unwrap().x > 0.1);
         for _ in 0..5000 {
             c.far(at, dt, &feel);

@@ -128,6 +128,10 @@ impl Travel {
     pub fn afloat(&self) -> bool {
         matches!(self.mode, Mode::Swim(_))
     }
+    /// Das Seil, an dem sie hängt
+    pub fn rope(&self) -> Option<u32> {
+        if let Mode::Rope(r) = &self.mode { Some(r.id) } else { None }
+    }
     /// Loslassen, aus welcher Lage auch immer. `false`: Sie ging schon auf eigenen Füßen
     pub fn release(&mut self) -> bool {
         let on = self.attached();
@@ -216,7 +220,7 @@ impl Travel {
             Mode::Rope(r) => {
                 f.clip = r.clip();
                 let (b, go) = r.run(me, &mut self.limbs, &ask, cx);
-                f.pull = r.load();
+                f.pull = r.load(me.id);
                 (Some((b, 40.0)), go)
             }
             Mode::Swim(s) => {

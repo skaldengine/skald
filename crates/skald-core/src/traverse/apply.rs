@@ -76,7 +76,7 @@ impl World {
         let f = t.run(&mut me, &cx);
         let after = me.clone();
         if let Some((id, load)) = f.pull {
-            self.haul(id, load, wind);
+            self.haul(id, load);
         }
         let on = t.attached();
         let c = self.entities[i].char.as_mut().unwrap();
@@ -174,16 +174,17 @@ impl World {
         let c = self.entities[i].char.as_mut().unwrap();
         (c.marks.last, c.marks.report) = (last, report);
     }
-    /// Ein Seil, an dem jemand hängt, zieht sofort mit, sonst rutschten die Hände darauf
-    fn haul(&mut self, id: u32, load: super::cord::Load, wind: Vec3) {
-        let Some(k) = self.index(id) else { return };
-        let Some(mut c) = self.entities[k].rope.take() else { return };
-        let feel = Touch { phys: &self.phys, height: self.height.as_deref(), own: id };
-        c.step(self.entities[k].pos, Some(load), wind, self.dt, &feel);
-        c.fresh = true;
-        self.entities[k].rope = Some(c);
+    /// Ein Seil zieht erst mit, wenn alle, die daran hängen, an ihrem neuen Ort sind
+    fn haul(&mut self, id: u32, load: super::cord::Load) {
+        if let Some(c) = self.get_mut(id).and_then(|e| e.rope.as_mut()) {
+            c.hang(load);
+        }
     }
-    /// Freie Seile schwingen aus, danach folgen die Modelle ihren Punkten
+    /// Hängt diese Figur noch an diesem Seil?
+    fn hangs_on(&self, who: u32, rope: u32) -> bool {
+        self.get(who).and_then(|e| e.char.as_ref()?.travel.as_ref()?.rope()) == Some(rope)
+    }
+    /// Seile folgen denen, die an ihnen hängen, freie schwingen aus. Danach folgen die Modelle ihren Punkten
     pub(crate) fn move_ropes(&mut self, wind: Vec3) {
         let mut from = 0;
         while let Some(k) = self.entities.next(from, CLIMB) {
@@ -192,12 +193,12 @@ impl World {
             let e = &self.entities[k];
             let (at, id) = (e.pos, e.id);
             let feel = Touch { phys: &self.phys, height: self.height.as_deref(), own: id };
-            let near = at.distance(self.eye(at)) < 80.0;
-            match std::mem::take(&mut c.fresh) {
-                true => {}
-                false if near => c.step(at, None, wind, self.dt, &feel),
+            c.on.retain(|l| self.hangs_on(l.who, id));
+            if !c.on.is_empty() || at.distance(self.eye(at)) < 80.0 {
+                c.step(at, wind, self.dt, &feel);
+            } else {
                 // Auch der Server ohne Bild muss wissen, wo ein Seil hängt
-                false => c.far(at, self.dt, &feel),
+                c.far(at, self.dt, &feel);
             }
             self.entities[k].rope = Some(c);
         }
