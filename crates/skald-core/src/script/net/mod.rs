@@ -180,17 +180,19 @@ impl UserData for NetU {
         m.add_method("knows", |lua, _, n: String| net(lua, |net| message(net, &n).map(drop)));
         m.add_method("send", |lua, _, (n, args): (String, MultiValue)| send(lua, &n, None, None, args));
         m.add_method("send_as", |lua, _, (p, n, args): (PlayerU, String, MultiValue)| {
-            if !net(lua, |n| Ok(n.is_local(p.seat)))? {
+            if !net(lua, |n| Ok(n.is_local(p.seat) && p.stays(n)))? {
                 return bad("net.send_as: this player does not sit at this computer, see net.persons");
             }
             send(lua, &n, Some(p.seat), None, args)
         });
         // An einen oder an eine Liste: Eingepackt wird auch dann nur einmal
         m.add_method("send_to", |lua, _, (p, n, args): (Value, String, MultiValue)| {
-            let to = match &p {
-                Value::Table(t) => t.sequence_values::<PlayerU>().map(|p| p.map(|p| p.seat)).collect::<R<_>>()?,
-                p => vec![PlayerU::from_lua(p.clone(), lua)?.seat],
+            let all = match &p {
+                Value::Table(t) => t.sequence_values::<PlayerU>().collect::<R<Vec<_>>>()?,
+                p => vec![PlayerU::from_lua(p.clone(), lua)?],
             };
+            // Wer ging, hört nichts mehr. Auf seinem Platz sitzt vielleicht schon jemand anders
+            let to = net(lua, |n| Ok(all.iter().filter(|p| p.stays(n)).map(|p| p.seat).collect()))?;
             send(lua, &n, None, Some(to), args)
         });
         m.add_method("send_near", |lua, _, (at, r, n, args): (V3, f32, String, MultiValue)| {
@@ -212,7 +214,10 @@ impl UserData for NetU {
         });
         m.add_method("rewind", |lua, _, (p, f): (PlayerU, Function)| {
             let then = net(lua, |n| {
-                let own = n.players.get(p.seat).and_then(|p| p.as_ref()?.figure);
+                if !p.stays(n) {
+                    return Ok(None);
+                }
+                let own = n.players[p.seat].as_ref().and_then(|p| p.figure);
                 let Some(t) = n.sees(p.seat) else { return Ok(None) };
                 let Some(s) = n.role.serve() else { return Ok(None) };
                 with(lua, |w| Some(s.past.go(w, t, own)))
@@ -242,7 +247,8 @@ impl UserData for NetU {
             let t = lua.create_table()?;
             let all = net(lua, |n| {
                 Ok(match p {
-                    Some(p) => n.stats_of(p.seat),
+                    Some(p) if p.stays(n) => n.stats_of(p.seat),
+                    Some(_) => vec![],
                     None => n.stats(),
                 })
             })?;
@@ -260,10 +266,11 @@ impl UserData for NetU {
         });
         m.add_method("kick", |lua, _, (p, why, ban): (PlayerU, Option<String>, Option<f64>)| {
             net(lua, |n| match n.leads() {
-                true => {
+                true if p.stays(n) => {
                     n.kick(p.seat, why.as_deref().unwrap_or("by the host"), ban.unwrap_or(0.0));
                     Ok(())
                 }
+                true => Ok(()),
                 false => bad("net.kick: only the server can remove a player"),
             })
         });

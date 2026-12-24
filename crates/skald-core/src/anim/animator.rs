@@ -12,6 +12,7 @@ use super::{
     life::Life,
     math::damp,
     motion::{Aim, Go, Motion, Warp},
+    own::Player,
     rig::Rig,
     saddle::{Bounce, Ride},
     settle::{FOOT, Settle},
@@ -108,6 +109,8 @@ pub struct Animator {
     pub warp: Option<Warp>,
     /// Nur für Figuren mit Knochenbewegungen
     pub motion: Option<Box<Motion>>,
+    /// Aufnahmen für Skelette, die keine Menschen sind
+    pub(super) own: Player,
     /// Sekunden, in denen nach einer Landung noch der Gang die Beine führt
     pub(super) lands: f32,
     /// Wohin Ellenbogen und Knie zuletzt knickten, in Figurachsen
@@ -172,6 +175,7 @@ impl Animator {
             stand: None,
             warp: None,
             motion: None,
+            own: Player::default(),
             lands: 0.0,
             bent: [None; 4],
             push: [Vec3::ZERO; 4],
@@ -217,14 +221,8 @@ impl Animator {
     pub fn bone_pos(&self, n: &str) -> Option<Vec3> {
         self.rig.bone(n).map(|b| self.global[b].1)
     }
-    /// Pose berechnen. `ground(x, z)` liefert Höhe und Normale des Bodens, `probe` auch feste Körper darauf.
-    pub fn solve(&mut self, i: &Input, dt: f32, ground: &dyn Fn(f32, f32) -> (f32, Vec3), probe: Option<Probe>) {
-        self.falls.clear();
-        self.past.clone_from(&self.global);
-        // Im Sattel führt das Tier den Leib, nicht die Aufnahme
-        if self.motion.is_some() && self.saddle.is_none() {
-            return self.solve_bones(i, dt, ground, probe);
-        }
+    /// Ein Bild aus Schlüsseln und Gang, siehe `solve`
+    pub(super) fn solve_keyed(&mut self, i: &Input, dt: f32, ground: Ground, probe: Option<Probe>) {
         let rig = self.rig.clone();
         let mut own = None;
         if let Some(h) = self.steer(rig.unit() * i.scale, dt).filter(|_| i.hold.is_none()) {

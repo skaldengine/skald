@@ -13,20 +13,26 @@ save.checkpoint("Bridge")    -- the same for save.retry()
 In a save are:
 
 - `store`, and with it [facts, quests and belongings](quests.md)
-- every entity of the scene whose position, rotation, scale, visibility, glow, light, fire, tint, dirt, `dissolve`, [shader values](shaders.md#from-a-script), model, collider (also one from [`e:loosen`](physics.md) or changed with `e:nature`) or attachment differs from the scene file, those that are cracked or broken, and those that are gone. Of a broken thing the parts that still stand and large pieces come back, small rubble does not. In a 2D scene also its picture, the clip it shows, whether it is flipped, and what a script turned, reached for or swapped on a [figure of parts](2d.md#figures-of-parts-and-bones)
-- tiles of a [map](2d.md#tiles) that a script has changed
+- every entity of the scene whose position, rotation, scale, visibility, name, glow, light with all its values, [channels](lights.md), fire, tint, dirt, snow, `dissolve`, [paint](materials.md), `climb`, [shader values](shaders.md#from-a-script), model, [effect](effects.md) (over or stopped, or with another rate, color or values), collider (also one from [`e:loosen`](physics.md) or changed with `e:nature`) or attachment differs from the scene file, those that are cracked or broken, and those that are gone. Of a broken thing the parts that still stand and large pieces come back, small rubble does not. In a 2D scene also its picture with order, outline and the other values of `sprite`, the clip it shows, whether it is flipped, its `gravity`, and what a script turned, reached for or swapped on a [figure of parts](2d.md#figures-of-parts-and-bones)
+- [joints, ropes and vehicles](physics.md) of the scene: which joints are torn, cut or removed, where the links of a rope are, and the motor, length and strength a script gave a joint. Joints from `world:joint` belong to your script
+- the line of a boat from `e:moor`
+- [cars](cars.md): tyres with wear and punctures, fuel, damage, scratches, dirt, lost parts, lights, and laps with their times. Like everything that moves, a car stands still after loading. Its driver, and a race of `skald/race`, belong to your script
+- in a 2D scene: tiles of a [map](2d.md#tiles) that a script has changed, what it changed with `canvas:set`, `canvas:layer` and `canvas:air`, and which links of the scene it cut
 - entities from `world:spawn` with `save = true`
 - [doors of the navigation mesh](ai.md#navdoor): how far they are open, whether they are locked or held open
 - [minds](ai.md#saves) of `skald/ai`: mood, what they know about whom, health, simple values in `me.data`
 - felled trees of a [landscape](land.md); ways lead through where they stood
 - the [simulation](simulation.md#saving), if the scene has one
-- values of `world.env` that a script has changed, the time of day and other values of `[sky]`, the power of `[fire]`, the weather with wetness, puddles and snow, the camera, the music
+- values of `world.env` that a script has changed, the time of day and other values of `[sky]`, the power of `[fire]`, the weather with wetness, puddles and snow, the [mood](scripting.md), gravity, the camera
+- the level, swell and springs of a [pool](scripting.md) that a script has changed, and what it changed on a [volume](physics.md) of the scene. The computed water of a `sim` begins as the scene says
 - the conversation that is running, up to the line
+- the music: the track of `play_music`, or the piece of [`music:play`](sound.md) with the part and intensity a script gave it. It begins again after `start()`, unless `start()` has chosen another one
 - a small picture without the interface
 
-Not in a save: running coroutines, local variables, and what a character is doing at that moment: its clip, a jump, a [ladder or rope](traversal.md) it climbs. It is put where it was and begins from there: whoever hung on a ladder falls. `world.restored` is true in `start()` after loading. Do not build up things a second time then:
+Not in a save: running coroutines, local variables, other loops, effects from `fx:play`, marks from `fx:decal` and those a hit leaves, tears and pins of [cloth](physics.md), [snapshots](sound.md) and values of `audio:set`, and what a character is doing at that moment: its clip, a jump, a [ladder or rope](traversal.md) it climbs. It is put where it was and begins from there: whoever hung on a ladder falls. A figure that lay dead without a mind of `skald/ai` stands again: keep that in `store` or remove it. Whoever stands in a volume enters it again, so `enter` fires once more. `world.restored` is true in `start()` after loading. Do not build up things a second time then:
 
 ```lua
+-- loops that start() does not name fade out within a second
 function start()
     if store.lit then audio:loop("fire", "fire", 0.8) end    -- sounds of the present state
     if world.restored then return end
@@ -71,7 +77,7 @@ remember = "none"    # "zones": zones keep what happened in them. "all": scenes 
 | `autos` | 3 | Automatic saves that take turns |
 | `remember` | `"none"` | `"none"`, `"zones"`: zones keep what happened in them, `"all"`: scenes too |
 
-With `remember`, a zone that is unloaded and comes back looks the way it was left. `"all"` does the same for a scene the game returns to.
+With `remember`, a zone that is unloaded and comes back looks the way it was left, and its [parts](building-blocks.md) go on where they were. `"all"` does the same for a scene the game returns to.
 
 ## Files
 
@@ -79,7 +85,7 @@ Saves are in the folder of the player, `<slot>.save` with a head, a checksum and
 
 ## A new version of the game
 
-New facts, quests and entities need nothing: they start with their first value. If the meaning of something in `store` changes, raise `version` and lift old saves in `scripts/migrate.luau`:
+New facts, quests and entities need nothing: they start with their first value. Items, quests and skills that no longer exist are left out. If the meaning of something in `store` changes, raise `version` and lift old saves in `scripts/migrate.luau`:
 
 ```lua
 return {

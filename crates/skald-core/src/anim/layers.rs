@@ -43,7 +43,7 @@ impl Animator {
             clip,
             t: start,
             speed,
-            w: if fade <= 0.0 || self.motion.is_some() { 1.0 } else { 0.0 },
+            w: if fade <= 0.0 || self.whole() { 1.0 } else { 0.0 },
             fade: fade.max(0.01),
             out: false,
             hold,
@@ -61,7 +61,7 @@ impl Animator {
         self.reset();
     }
     pub fn stop(&mut self, fade: f32) {
-        if let Some(m) = &mut self.motion {
+        if let Some(m) = self.motion.as_mut().filter(|m| !m.hangs()) {
             // Mit Knochen wird nicht überblendet: Die neue Bewegung gilt sofort, der Unterschied klingt aus
             m.cut(fade);
             self.layers.clear();
@@ -111,6 +111,7 @@ impl Animator {
         self.time += dt;
         let mut root = Vec3::ZERO;
         let n = self.layers.len();
+        let (human, unit) = (self.rig.human(), self.rig.unit());
         for (i, l) in self.layers.iter_mut().enumerate() {
             let old = l.t;
             l.t += dt * l.speed;
@@ -133,7 +134,8 @@ impl Animator {
             }
             if let Some(b) = &l.clip.bones {
                 let s = l.clip.travel(old, l.t);
-                root = s.pos;
+                // Bei einem Menschen gilt die Aufnahme für seine Größe, bei allen anderen in Metern
+                root = if human { s.pos } else { self.own.way(&l.clip, s.pos) / unit };
                 self.turned += if b.turn { s.yaw } else { 0.0 };
             } else {
                 let m = l.clip.sample(l.t).1;
@@ -144,7 +146,7 @@ impl Animator {
                 self.finished = Some(l.clip.name.clone());
                 l.out = true;
                 l.fade = 0.22;
-                if let Some(m) = &mut self.motion {
+                if let Some(m) = self.motion.as_mut().filter(|m| !m.hangs()) {
                     m.cut(l.fade);
                     l.w = 0.0;
                 }

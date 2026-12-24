@@ -63,6 +63,8 @@ pub struct BeastDesc {
     pub trot: Option<f32>,
     pub canter: Option<f32>,
     pub gallop: Option<f32>,
+    /// Aufgenommene Gangarten: Namen aus `anims/`. Ohne Angabe die, die walk, trot, canter, run oder gallop heißen
+    pub gaits: Option<Vec<String>>,
     /// Wie weit sich der Rücken im Galopp krümmt, 1 = üblich für die Bauart
     pub flex: f32,
     /// Hals beim Stehen und beim Rennen anheben, Grad
@@ -87,6 +89,7 @@ impl Default for BeastDesc {
             trot: None,
             canter: None,
             gallop: None,
+            gaits: None,
             flex: 1.0,
             carry: [0.0; 2],
             tail_lift: 0.0,

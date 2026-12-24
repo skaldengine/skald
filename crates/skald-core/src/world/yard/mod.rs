@@ -101,28 +101,43 @@ pub enum Stir {
     },
 }
 
+/// Unter diesem Namen findet ein Spielstand eine Zeile der Szene wieder, ohne eigenen nach dem, was sie verbindet
+fn called(kind: &str, name: &str, ends: &[&str]) -> String {
+    if name.is_empty() { format!("{kind} {}", ends.join("-")) } else { format!("{kind} {name}") }
+}
 impl World {
     /// Gelenke, Seile und Räume der Szene oder einer ihrer Zonen anlegen. Gibt neue Dinge und Räume zurück.
     pub(super) fn furnish_yard(&mut self, zone: Option<usize>) -> Result<Vec<u32>> {
         let of = zone.map_or(&self.scene, |k| &self.zones[k].scene);
-        let file = format!("scenes/{}.toml", zone.map_or(&self.scene_name, |k| &self.zones[k].desc.scene));
+        let place = zone.map_or(&self.scene_name, |k| &self.zones[k].desc.scene).clone();
+        let file = format!("scenes/{place}.toml");
         let (ropes, joints, volumes) = (of.rope.clone(), of.joint.clone(), of.volume.clone());
         let (cloths, of_carts) = (of.cloth.clone(), of.vehicle.clone());
+        self.memory.lines.remove(&place);
+        self.memory.spaces.remove(&place);
         let mut new = vec![];
         for d in &ropes {
-            new.extend(self.rope(d).with_context(|| format!("{file}, rope '{}'", d.name))?);
+            let from = self.phys.last_joint() + 1;
+            let links = self.rope(d).with_context(|| format!("{file}, rope '{}'", d.name))?;
+            new.extend(&links);
+            self.know_line(&place, called("rope", &d.name, &[&d.a, &d.b]), from..self.phys.last_joint() + 1, links);
         }
         for d in &joints {
-            self.join(d).with_context(|| format!("{file}, joint '{}'", d.name))?;
+            let id = self.join(d).with_context(|| format!("{file}, joint '{}'", d.name))?;
+            self.know_line(&place, called("joint", &d.name, &[&d.a, &d.b]), id..id + 1, vec![]);
         }
         for d in of_carts {
-            let name = d.name.clone();
+            let (name, key) = (d.name.clone(), called("vehicle", &d.name, &[&d.body]));
             self.vehicle(d).with_context(|| format!("{file}, vehicle '{name}'"))?;
             // Gehen mit ihrer Zone
-            new.extend(self.yard.carts.last().into_iter().flat_map(|c| c.wheels.clone()));
+            let wheels = self.yard.carts.last().map_or(vec![], |c| c.wheels.clone());
+            new.extend(&wheels);
+            self.know_line(&place, key, 0..0, wheels);
         }
-        for d in volumes {
-            new.push(self.volume(d)?);
+        for (n, d) in volumes.into_iter().enumerate() {
+            let id = self.volume(d)?;
+            self.know_volume(&place, n, id);
+            new.push(id);
         }
         for d in &cloths {
             new.push(self.hang(d).with_context(|| format!("{file}, cloth '{}'", d.name))?);

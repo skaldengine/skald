@@ -105,6 +105,14 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     f.add_field_method_get("going", |lua, t| with(lua, |w| w.ai.walk.list.get(&t.0).map(|m| m.phase.name())));
     // Unter diesem Namen findet ein Spielstand sie wieder, nil = er kennt sie nicht
     f.add_field_method_get("key", |lua, t| with(lua, |w| w.key_of(t.0)));
+    // Szene oder Zone, in deren Datei sie steht, und wo dort. Auch was ein Skript mit save = true hinstellte
+    f.add_field_method_get("_place", |lua, t| with(lua, |w| w.place_of(t.0).map(String::from)));
+    f.add_field_method_get("_began", |lua, t| {
+        with(lua, |w| {
+            let made = || w.get(t.0)?.saved.as_ref().map(|s| s.1.stand());
+            w.began(t.0).or_else(made).map(|b| V3(b.0))
+        })
+    });
     // Meter bis zur nächsten Kamera oder, auf einem Server, bis zur nächsten Figur eines Spielers
     f.add_field_method_get("watched", |lua, t| {
         with(lua, |w| w.get(t.0).map_or(f32::INFINITY, |e| w.onlooker(e.pos).distance(e.pos)))

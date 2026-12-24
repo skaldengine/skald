@@ -1,5 +1,5 @@
 //! Fertige Shader zum Mitnehmen: kleine Dateien, fest eingebaut. `skald recipe hologram` druckt eine, `--save` legt sie
-//! ins Spiel. Sie gehören nicht zum Labor: Dort müsste jede seiner Szenen sie mitübersetzen.
+//! ins Spiel. Sie gehören zu keinem Spiel im Repository: Dort müsste jede Szene sie mitübersetzen.
 use anyhow::{Context, Result, ensure};
 use skald_core::files::Workspace;
 
@@ -55,7 +55,7 @@ fn show((n, t): &(&str, &str)) -> String {
 pub fn save(root: &Workspace, game: &str, name: &str) -> Result<String> {
     let t = SHADERS.iter().find(|s| s.0 == name);
     let t = t.with_context(|| format!("Only shaders can be saved. There is no shader '{name}': {}", names()))?.1;
-    let to = root.game(game).join("shaders").join(format!("{name}.slang"));
+    let to = root.game(game).join(format!("shaders/{name}.slang"));
     ensure!(!to.exists(), "{} exists already. Rename or delete it first.", to.display());
     std::fs::create_dir_all(to.parent().unwrap_or(&to))?;
     std::fs::write(&to, t).with_context(|| format!("{} cannot be written", to.display()))?;

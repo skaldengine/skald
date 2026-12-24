@@ -23,6 +23,9 @@ const ASIDE: [f32; 3] = [3.0, 3.0, 26.0];
 /// So weit senkt sich der Kopf dann zum Boden, wenn sie auf der Seite liegt, Grad
 const LAID: f32 = 20.0;
 
+/// So weit nach vorne zeigt der obere Arm im Sturz zur Seite mindestens, als Teil seiner Länge: vor dem Bauch vorbei
+const PAST: f32 = 0.7;
+
 /// So weit ist der Kopf in der Schutzhaltung auf die Brust gezogen, Grad
 pub(super) const NOD: f32 = 22.0;
 
@@ -129,6 +132,9 @@ impl DollPlan {
             let turn = t.time * 8.0 + k as f32 * std::f32::consts::PI;
             let row = out_side * 0.75 + (cq * FWD * turn.sin() + up * turn.cos()) * 0.55;
             let dir = row.normalize().lerp(dir, share).normalize_or(dir);
+            // Der kürzeste Weg der oberen Hand führt durch den eigenen Leib: Der Arm stieße ihn mit aller Kraft hoch
+            let own = cq.inverse() * dir;
+            let dir = cq * own.with_z(own.z.min(-PAST * far)).normalize_or(own);
             // Wohin die Schulter nicht kommt, dorthin darf der Muskel nicht ziehen: Er dreht sonst den Rumpf
             let (mid, limit) = (cq * upper.socket.parent * Vec3::X, &upper.socket.limit);
             let most = (limit[1][1].min(limit[2][1]) - 0.08).max(0.2);
@@ -136,8 +142,9 @@ impl DollPlan {
             let len = (goal - from).length().clamp(full * 0.45, full * mix(REACH, SPREAD, back));
             let len = full * 0.85 + (len - full * 0.85) * share;
             let to = from + dir * len;
-            // Der Ellbogen weicht nach außen und hinten aus. Wo außen oder hinten der Boden ist, nicht dorthin
-            let pole = (out_side * (0.8 * (1.0 - near)) - cq * FWD * 0.6 + up * 0.1).lerp(-(cq * FWD), back);
+            // Der Ellbogen weicht nach außen und hinten aus, nur nicht zum Boden, und der obere nicht in den Bauch
+            let pole =
+                (out_side * (0.8 * (1.0 - near)) - cq * FWD * (0.6 - 1.2 * far) + up * 0.1).lerp(-(cq * FWD), back);
             let pole = pole.reject_from_normalized(dir).normalize_or(up);
             let x = ((l0 * l0 - l1 * l1 + len * len) / (2.0 * len)).clamp(-l0, l0);
             let a = dir * x + pole * (l0 * l0 - x * x).max(0.0).sqrt();
@@ -152,8 +159,9 @@ impl DollPlan {
             let palm = Quat::from_rotation_arc((q1 * d1).normalize(), (way + b * 0.5).normalize_or(b));
             let palm = Quat::IDENTITY.slerp(palm, share * 0.8);
             let turns = [cq.inverse() * q0, q0.inverse() * q1, q1.inverse() * palm * q1];
-            // Die Arme fangen das Gewicht und spannen sich mehr an als alles andere. Nach hinten geben sie eher nach
-            let effort = 1.0 + (0.7 - 0.3 * back) * calm;
+            // Die Arme fangen das Gewicht und spannen sich mehr an als alles andere. Nach hinten geben sie eher nach, und
+            // der obere trägt erst einmal nichts
+            let effort = 1.0 + (0.7 - 0.3 * back) * calm * (1.0 - far);
             let hold = |(part, to)| Brace { part, to, share: calm, firm: calm, effort };
             out.extend(arm.iter().copied().zip(turns).map(hold));
         }
@@ -246,6 +254,20 @@ mod tests {
                 assert!(p.y < chest.y - under && p.y > -0.05, "{way}: hand at {p}, chest at {chest}");
                 assert!((p - chest).dot(way) > -0.05, "{way}: hand at {p}, chest at {chest}");
             }
+        }
+    }
+    #[test]
+    fn the_upper_arm_goes_around_the_belly_not_through_it() {
+        for (lean, height) in [(0.3, -0.05), (0.6, -0.2), (0.8, -0.5), (1.1, -0.5)] {
+            let tilt = Quat::from_axis_angle(Vec3::NEG_Z, lean);
+            let ([[shoulder, elbow, hand], _], chest, _) = joints(tilt, Vec3::new(1.5, -1.5, 0.0), height, 0.0);
+            // Mitte des Rumpfs von der Hüfte bis zum Hals. Bauch und Arm sind zusammen gut 15 cm dick
+            let (low, long) = (chest - tilt * Vec3::Y * 0.3, tilt * Vec3::Y * 0.5);
+            let off = |p: Vec3| p.distance(low + long * ((p - low).dot(long) / long.length_squared()).clamp(0.0, 1.0));
+            let arm = (0..=8).map(|k| k as f32 / 8.0);
+            let near = arm.flat_map(|t| [(shoulder + elbow) * 0.5 + (elbow - shoulder) * 0.5 * t, elbow.lerp(hand, t)]);
+            let near = near.map(off).fold(f32::MAX, f32::min);
+            assert!(near > 0.17, "{lean}: the arm is {near} m from the middle of the trunk");
         }
     }
     #[test]

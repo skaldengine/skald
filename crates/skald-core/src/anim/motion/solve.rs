@@ -30,23 +30,7 @@ impl Animator {
         let Some(mut m) = self.motion.take() else { return };
         let rig = self.rig.clone();
         let u = rig.unit() * i.scale;
-        let busy = self.layers.iter().any(|l| l.clip.bones.as_ref().map_or(!l.clip.upper, |b| b.mask.legs()));
-        let place = Spot { pos: i.pos, yaw: i.yaw.to_radians() };
-        let face = i.go.face.map_or(0.0, |f| super::mixer::wrap_rad((f - i.yaw).to_radians()));
-        let d = Drive {
-            dt,
-            vel: i.vel,
-            want: i.go.want,
-            accel: i.go.accel / u,
-            face,
-            grounded: !i.airborne,
-            up: i.go.up / u,
-            aim: self.aims,
-            brisk: self.life.brisk(),
-            ..Drive::default()
-        };
-        m.drive(place, d, u, busy, self.fresh);
-        self.tell(&mut m);
+        self.impel(&mut m, i, u, dt);
         let key = self.alike(&m, i, u, ground);
         if key.is_some_and(|k| self.mimic(&k, &mut m, i, u)) {
             self.motion = Some(m);
@@ -117,6 +101,26 @@ impl Animator {
             self.write_skin(f.i.scale);
         }
         self.motion = Some(m);
+    }
+    /// Grundbewegung ein Bild weiter
+    pub(super) fn impel(&mut self, m: &mut Motion, i: &Input, u: f32, dt: f32) {
+        let busy = self.layers.iter().any(|l| l.clip.bones.as_ref().map_or(!l.clip.upper, |b| b.mask.legs()));
+        let place = Spot { pos: i.pos, yaw: i.yaw.to_radians() };
+        let face = i.go.face.map_or(0.0, |f| super::mixer::wrap_rad((f - i.yaw).to_radians()));
+        let d = Drive {
+            dt,
+            vel: i.vel,
+            want: i.go.want,
+            accel: i.go.accel / u,
+            face,
+            grounded: !i.airborne,
+            up: i.go.up / u,
+            aim: self.aims,
+            brisk: self.life.brisk(),
+            ..Drive::default()
+        };
+        m.drive(place, d, u, busy, self.fresh);
+        self.tell(m);
     }
     /// Marken der Grundbewegung melden, wie die der Animationen
     fn tell(&mut self, m: &mut Motion) {
@@ -254,6 +258,9 @@ impl Animator {
     }
     /// Aufnahme als Grundhaltung, `false`: mit Schlüsseln geht es wie immer. Einen Zustandsautomaten ersetzt sie nicht.
     pub fn rest_on(&mut self, c: &Clip, fade: f32) -> bool {
+        if !self.rig.human() {
+            return false;
+        }
         let bones = c.bones.as_ref().filter(|_| c.keys.is_empty());
         if self.motion.as_ref().is_some_and(|m| m.base.is_some() && !m.plain) {
             return bones.is_some();
