@@ -108,6 +108,9 @@ In a text, `<gold>word</gold>` or `<gold>word</>` changes the style, `<icon:star
 |---|---|
 | `ui:label(x, y, text, o)` | `style`, `size`, `max` (width, breaks lines), `align` 0 to 1, `alpha`, `shown`, `color`, `even` (lines of similar length). Returns width and height |
 | `ui:size(text, o)` | Width, height, lines, letters |
+| `ui:rows(text, o)` | A list: how many letters stand in each line |
+| `ui:style(name)`, `ui:has_style(name)` | `font`, `size`, `line`, `spacing` and `color` of a style; is there one of this name? |
+| `ui.language`, `ui.rtl` | The language of the texts, such as `"de"`, and whether it runs from right to left. Rows and lists turn around by themselves, what you draw by hand does not |
 | `ui:image(name, x, y, w, h, o)` | From `ui/*.png` or `.jpg`. `color`, `radius`, `slice`, `uv = { u, v, u2, v2 }` |
 | `ui:picture(name)` | Its width and height |
 | `ui:icon(name, x, y, size, color, shadow)` | |

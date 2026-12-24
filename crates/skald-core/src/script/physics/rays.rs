@@ -14,6 +14,8 @@ use crate::{
 use glam::Vec3;
 use mlua::{FromLua, Lua, Table, Value};
 
+/// Wer unendlich weit schaut und nichts trifft, bekommt einen Ort in dieser Entfernung: Unendlich mal 0 ist keine Zahl
+const END: f32 = 1e5;
 /// Mehr auf einmal ist ein Versehen
 const MOST: usize = 100_000;
 
@@ -67,7 +69,7 @@ pub(super) fn rays(lua: &Lua, (from, to, max, o): (Value, Vec<V3>, Option<f32>, 
     for (k, (h, b)) in hits.iter().zip(&all).enumerate() {
         let (d, p, up) = match h {
             Some(h) => (h.dist, h.pos, h.normal),
-            None => (b.max, b.from + b.dir * b.max, Vec3::ZERO),
+            None => (b.max, b.from + b.dir * b.max.min(END), Vec3::ZERO),
         };
         (dist.raw_push(d)?, pos.raw_push(V3(p))?, normal.raw_push(V3(up))?);
         match h {

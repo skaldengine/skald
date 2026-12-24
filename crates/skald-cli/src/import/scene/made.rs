@@ -8,6 +8,7 @@ use crate::import::{
     Job,
     convert::{Cut, Import},
     looks::free,
+    lost::Lost,
     prefab::{body, keys},
     roles::label,
     solid::{Solid, fit},
@@ -32,6 +33,8 @@ pub struct Made {
     pub figures: BTreeSet<String>,
     pub materials: BTreeMap<String, String>,
     pub notes: BTreeSet<String>,
+    /// Was sich nicht lesen lässt
+    pub lost: Lost,
     /// Irgendein Material, für unsichtbare Körper
     look: Option<String>,
     /// Was sich bewegt, mit seinem Text. Wie, steht erst am Ende fest
@@ -58,7 +61,13 @@ impl Made {
             false => Cut::At(g.node, file.base.inverse() * g.form * file.base),
         };
         if let Some(look) = self.look.clone().filter(|_| g.solid) {
-            let m = file.bare(cut, &look)?;
+            let m = match file.bare(cut, &look) {
+                Ok(m) => m,
+                Err(e) => {
+                    self.lost.add(&own, &e);
+                    return Ok(());
+                }
+            };
             let body = Some(fit(&m, |_| false)).filter(|b| fits(b, &g.rows)).unwrap_or(Solid::MESH);
             let model = body == Solid::MESH;
             if model {
@@ -68,7 +77,13 @@ impl Made {
             self.put(j, file, g, &Kind { name: &own, model, visible: false, keys: String::new(), body }, &g.rows);
             return Ok(());
         }
-        let mut i = file.convert(cut)?;
+        let mut i = match file.convert(cut) {
+            Ok(i) => i,
+            Err(e) => {
+                self.lost.add(&own, &e);
+                return Ok(());
+            }
+        };
         let mut rows = g.rows.clone();
         if g.posed {
             rows[0].pos = center(&mut i.mesh).0;

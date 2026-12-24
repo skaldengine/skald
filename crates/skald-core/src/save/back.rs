@@ -57,7 +57,7 @@ impl World {
         }
         let on = self.get(id).and_then(|e| e.body.as_ref()).is_some_and(|b| b.on);
         if let Some(b) = m.get("body") {
-            self.embody(id, b);
+            self.regain_body(id, b);
         }
         let known = |k: &str| {
             let mut all = self.memory.base.values().flatten();

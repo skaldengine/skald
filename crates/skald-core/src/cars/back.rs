@@ -66,6 +66,11 @@ impl Driver {
     pub fn new(mood: Mood, seed: u64) -> Self {
         Self { pilot: Pilot::new(mood, seed), pace: Default::default(), basis: [-1.0, 0.0, 0.0, 0.0], back: (0.0, 0) }
     }
+    /// Ein neues Rennen
+    pub fn afresh(&mut self) {
+        self.pilot.afresh();
+        self.back = (0.0, 0);
+    }
     /// Er muss bei `s` zurück auf die Straße. Steckt er immer wieder an derselben Stelle, steht dort etwas im Weg, und
     /// er kommt dahinter zurück: so viele Meter weiter
     pub(super) fn again(&mut self, r: &Road, s: f32) -> f32 {

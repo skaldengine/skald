@@ -6,6 +6,8 @@ macro_rules! pages { ($($n:literal),*) => { &[$(($n, include_str!(concat!("../..
 /// Die englische Anleitung aus `docs/en`, fest eingebaut
 pub const DOCS: &[(&str, &str)] = pages!(
     "getting-started",
+    "first-3d-game",
+    "first-online-game",
     "kinds-of-games",
     "building-blocks",
     "packages",
@@ -73,6 +75,10 @@ const ALIAS: &[(&str, &str)] = &[
     ("particles", "effects"),
     ("fx", "effects"),
     ("start", "getting-started"),
+    ("first-game", "getting-started"),
+    ("first-action-game", "first-3d-game"),
+    ("first-2d-game", "2d"),
+    ("first-multiplayer-game", "first-online-game"),
     ("kinds", "kinds-of-games"),
     ("blocks", "building-blocks"),
     ("parts", "building-blocks"),
@@ -117,10 +123,10 @@ const ALIAS: &[(&str, &str)] = &[
 fn topics() -> String {
     let list: String = DOCS
         .iter()
-        .map(|(n, t)| format!("  {n:<16} {}\n", t.lines().next().unwrap_or("").trim_start_matches("# ")))
+        .map(|(n, t)| format!("  {n:<17} {}\n", t.lines().next().unwrap_or("").trim_start_matches("# ")))
         .collect();
     format!(
-        "Topics for 'skald docs <topic>':\n{list}  {:<16} All live commands with their arguments\n\
+        "Topics for 'skald docs <topic>':\n{list}  {:<17} All live commands with their arguments\n\
          Any other word is searched for in all of them.\n",
         "commands"
     )

@@ -14,13 +14,14 @@ cd glow
 skald dev
 ```
 
-A cube turns in the window. Leave it open: everything below shows up in it as soon as you save a file.
+A cube turns in the window. Leave it open: everything below shows up in it as soon as you save a file. The first line of every example says where it belongs.
 
 ### 2. The shader
 
 Make the folder `shaders/` in the game, and in it the file `pulse.slang`:
 
 ```c
+// shaders/pulse.slang
 void surface(inout Surface s, Point p, Values v) {
     float wave = sin(p.local.y * 40);
     float lit = smoothstep(.8, 1, wave);
@@ -37,6 +38,7 @@ void surface(inout Surface s, Point p, Values v) {
 In `materials.toml`, one line more for the cube:
 
 ```toml
+# materials.toml, instead of the section [cube]
 [cube]
 a = { set = "paint", size = 1.0, tint = [1.35, 0.45, 0.10] }
 b = { set = "steel", size = 0.6 }
@@ -52,14 +54,16 @@ Save. The first shader of a game takes longer than all later ones, because the e
 `p.time` counts seconds. Move the wave with it:
 
 ```c
+// shaders/pulse.slang, change this line
     float wave = sin(p.local.y * 40 - p.time * 3);
 ```
 
 ### 5. Values instead of numbers
 
-Numbers you want to play with belong into `struct Values`, above the function:
+Numbers you want to play with belong into `struct Values`, above the function. This is the whole file again:
 
 ```c
+// shaders/pulse.slang
 struct Values {
     float3 light = float3(6, 1.5, .2); // colour of the bands
     float bands = 6; // per metre
@@ -86,9 +90,10 @@ Now they can be set from everywhere, and none of it compiles anything:
 
 ### 6. Play with it
 
-In `scripts/start.luau`, in `function tick(dt)`:
+In the script of the scene:
 
 ```lua
+-- scripts/start.luau, directly below function tick(dt)
     cube:shade{ light = v3(1, 3, 8) * (1 + math.sin(time.now * 4)) }
 ```
 
@@ -99,6 +104,7 @@ The light turns blue and breathes. `cube` is the thing that the script has found
 A second function in the same file. Where it says `true`, there is nothing:
 
 ```c
+// shaders/pulse.slang, add at the end
 bool hole(Point p, Values v) {
     return noise(p.local * 5) < .4;
 }

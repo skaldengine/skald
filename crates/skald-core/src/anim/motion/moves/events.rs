@@ -40,7 +40,9 @@ pub fn passed(
 ) {
     // Über das Ende einer Runde hinweg sind es zwei Stücke
     let (a, b) = (p.clip.from + p.from, p.clip.from + p.to);
-    let hit = |t: f32| if a <= b { t > a && t <= b } else { t > a || t <= b };
+    // Was genau am Anfang steht, gehört zum ersten Bild, das von dort weiterläuft
+    let first = |t: f32| p.from == 0.0 && t == a && a < b;
+    let hit = |t: f32| if a <= b { (t > a || first(t)) && t <= b } else { t > a || (t <= b && p.to > 0.0) };
     out.extend(p.clip.take.marks.iter().filter(|m| hit(m.t)).map(|m| m.name.clone()));
     for c in cues.iter().filter(|c| c.fits(&p.clip.take.name)) {
         let yes = match c.at {
@@ -50,5 +52,41 @@ pub fn passed(
         if yes {
             out.push(c.name.clone());
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::anim::motion::BoneClip;
+    use skald_asset::motion::{BonePose, RawTake, Skeleton, Spot, Take};
+    use std::sync::Arc;
+    #[test]
+    fn events_at_both_ends_come_once() {
+        let s = Skeleton::human();
+        let r = RawTake {
+            name: "a".into(),
+            rate: 30.0,
+            poses: vec![BonePose::rest(&s); 4],
+            way: vec![Spot::default(); 4],
+            down: vec![[true; 2]; 4],
+            ..Default::default()
+        };
+        let clip = BoneClip::new(Arc::new(Take::pack(&r, &s, 0.001).unwrap()), Arc::new(s));
+        let cue = |name: &str, t| {
+            Cue::new(&EventDesc { motion: "x/a".into(), name: name.into(), t: Some(t), foot: None }).unwrap()
+        };
+        let cues = [cue("start", 0.0), cue("end", clip.len())];
+        let mut out = vec![];
+        for (from, to) in [(0.0, 0.0), (0.0, 0.05), (0.05, clip.len()), (clip.len(), clip.len())] {
+            passed(&Playing { clip: &clip, from, to }, &cues, None, None, &mut out);
+        }
+        assert_eq!(out, ["start", "end"]);
+        // In einer Runde, die genau am Anfang ankommt, auch nur einmal
+        out.clear();
+        for (from, to) in [(0.05, 0.0), (0.0, 0.05), (0.09, 0.01)] {
+            passed(&Playing { clip: &clip, from, to }, &cues[..1], None, None, &mut out);
+        }
+        assert_eq!(out, ["start", "start"]);
     }
 }

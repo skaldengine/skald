@@ -250,7 +250,7 @@ Further fields of entities with a `character`:
 | `grounded` | Stands on something. Read only |
 | `ground` | The entity it stands on, nil on terrain and in the air. Read only |
 | `sliding` | Slides down something too steep to stand on. Read only |
-| `solid` | Collide with walls and others |
+| `solid` | Collide with walls and others. Without it a character goes through both, and only the terrain carries it. In a game without terrain (`height = "none"`) whatever has a collider still does |
 | `hurtable` | Can be hit |
 | `frozen` | Stop all movement and animation |
 | `root_scale` | Scales the distance clips travel |

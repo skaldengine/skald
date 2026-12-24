@@ -22,7 +22,10 @@ table.sort(NAMES)
 pointer.key = "select"
 local game
 
--- A whole attempt is kept in `store`, so it is in every saved game
+-- A whole attempt: number of the fight, health, cards, turns so far. `keep()` puts it into `store` after every change,
+-- so it is in every saved game. Reading from `store` gives a copy: `store.run.number += 1` would change nothing
+local attempt
+local function keep() store.run = attempt end
 local function fresh()
     local cards = {}
     for _, name in NAMES do
@@ -60,7 +63,8 @@ local function rewards()
 end
 
 function start()
-    store.run = store.run or fresh()
+    attempt = store.run or fresh()
+    keep()
     pointer.show(true)
     pointer.frame = false
     audio:loop("wind", "wind", 0.2, 2)
@@ -69,8 +73,8 @@ function start()
             secs = 1.8,
             next = "mine",
             start = function()
-                fight.begin(store.run)
-                local small = `Fight {store.run.number} of {#FOES.foe}. Your wounds stay`
+                fight.begin(attempt)
+                local small = `Fight {attempt.number} of {#FOES.foe}. Your wounds stay`
                 board.banner(fight.foe.name, 1.8, { small = small })
             end,
         },
@@ -110,15 +114,17 @@ function start()
             next = "choose",
             start = function(g)
                 local h = health.of(fight.hero.e)
-                store.run.turns += fight.turn
-                store.run.hp = h.hp
-                if h.dead or store.run.number == #FOES.foe then
+                attempt.turns += fight.turn
+                attempt.hp = h.hp
+                keep()
+                if h.dead or attempt.number == #FOES.foe then
                     g:go("over", not h.dead)
                     return
                 end
                 audio:play("win", { vol = 0.6 })
-                store.run.hp = math.min(h.hp + FOES.hero.rest, h.max)
-                store.run.number += 1
+                attempt.hp = math.min(h.hp + FOES.hero.rest, h.max)
+                attempt.number += 1
+                keep()
             end,
         },
         choose = {
@@ -126,7 +132,8 @@ function start()
             tick = function(g, dt)
                 local card = face.prize:tick(face.offer, dt)
                 if card then
-                    table.insert(store.run.cards, card.what)
+                    table.insert(attempt.cards, card.what)
+                    keep()
                     audio:play("point")
                 elseif not (input:pressed("end_turn") or pointer.click and face.on_button()) then
                     return
@@ -137,7 +144,7 @@ function start()
             draw = function()
                 local mid = ui.width / 2
                 ui:text(mid, 250, "One more card for your deck", { size = 44, align = 0.5 })
-                ui:text(mid, 300, `You rest: {store.run.hp} of {FOES.hero.hp} health`, { size = 22, align = 0.5 })
+                ui:text(mid, 300, `You rest: {attempt.hp} of {FOES.hero.hp} health`, { size = 22, align = 0.5 })
                 face.prize:draw(face.offer)
                 face.button("No card")
             end,
@@ -145,14 +152,15 @@ function start()
         over = {
             start = function(g, won)
                 g.won = won
-                g.record = won and score.best("turns", store.run.turns, "low")
-                g.turns = store.run.turns
+                g.record = won and score.best("turns", attempt.turns, "low")
+                g.turns = attempt.turns
                 audio:play(if won then "win" else "lose")
                 board.banner(if won then "The way is free" else "Beaten", 2.4)
             end,
             tick = function(g)
                 if g.t < 2.6 or not (pointer.click or input:pressed("use")) then return end
-                store.run = fresh()
+                attempt = fresh()
+                keep()
                 g:go("ready")
             end,
             draw = function(g)
@@ -161,7 +169,7 @@ function start()
                     board.list({
                         { "Turns", g.turns, mark = g.record },
                         { "Fewest", score.record("turns") },
-                        { "Cards", #store.run.cards },
+                        { "Cards", #attempt.cards },
                     }, { title = "The way is free" })
                 end
                 board.press("use", "Play again")
@@ -174,5 +182,5 @@ function tick()
 end
 function draw()
     if game.name ~= "choose" and game.name ~= "over" then face.sides(game.name == "mine") end
-    board.count(`{store.run.number} / {#FOES.foe}`, { at = "top right", icon = "flag", key = "fight", size = 26 })
+    board.count(`{attempt.number} / {#FOES.foe}`, { at = "top right", icon = "flag", key = "fight", size = 26 })
 end

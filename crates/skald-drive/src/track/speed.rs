@@ -114,10 +114,10 @@ pub fn pace(l: &Line, c: &Skill, level: f32, grip: &dyn Fn(usize) -> f32) -> Pac
             if need < 1e-5 { top } else { (G * (mu + b).max(0.05) / need).sqrt().min(top) }
         })
         .collect();
-    // Über Kuppen nicht abheben
+    // Über Kuppen nicht abheben, und wer vorsichtig fährt, bleibt weiter davon weg
     (0..n).for_each(|i| {
         if l.up[i] < -1e-4 {
-            v[i] = v[i].min((G * 0.85 / -l.up[i]).sqrt());
+            v[i] = v[i].min((G * 0.85 * level.min(1.0) / -l.up[i]).sqrt());
         }
     });
     let hold = |i: usize, v: f32, mu: f32| {

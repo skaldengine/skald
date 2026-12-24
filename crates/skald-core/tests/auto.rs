@@ -166,3 +166,43 @@ fn a_car_put_back_into_another_one_drives_out_of_it() {
     let pushed = get(&mut g, "return pushed()");
     assert!(pushed < 0.3, "{pushed}");
 }
+
+/// Mitten im Rennen von vorn: Wer die Fahrer angestellt hat, stellt sie neu an, und niemand bringt etwas mit
+#[test]
+fn a_race_begins_again_while_it_runs() {
+    let script = r#"
+        race = require("skald/race")
+        cars = {}
+        for i = 1, 3 do cars[i] = world:spawn({ name = "c" .. i, car = "gt" }) end
+        cars[3].car.driver = { level = 0.3 }
+        function begin(level)
+            race.start({
+                cars = { cars[3], cars[1], cars[2] }, players = { cars[1], cars[2] }, rivals = 1, last = false,
+                laps = 9, level = level, grid = 0.2, countdown = 0.3,
+            })
+        end
+        function start() begin(0.4) end
+        function order()
+            local t = {}
+            for _, p in race.order() do table.insert(t, p.car.name) end
+            return table.concat(t, " ")
+        end
+        function level(i) return string.format("%.1f", cars[i].car.driver.level) end
+    "#;
+    let a = game("neu", &[("scenes/s.toml", SCENE), ("scripts/s.luau", script), ("tracks/ring.toml", RING)]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    run(&mut g, &a, 3);
+    assert_eq!(g.eval("return race.state, order()").unwrap(), "grid c3 c1 c2 rival 1");
+    run(&mut g, &a, 60 * 8);
+    assert_eq!(g.eval("return race.state, cars[3].car.total > 10").unwrap(), "racing true");
+    // Der Spieler hat noch den Fahrer, der ihn nach dem Ziel ausrollen ließ
+    g.eval("cars[1].car.driver = { level = 0.2 } begin(0.9)").unwrap();
+    let ask = "return race.state, order(), cars[1].car.driver == nil, level(3), race.clock, cars[3].car.held";
+    assert_eq!(g.eval(ask).unwrap(), "grid c3 c1 c2 rival 1 true 0.3 0 true");
+    run(&mut g, &a, 60 * 8);
+    assert_eq!(g.eval("return race.state, #race.players, cars[3].car.total > 10").unwrap(), "racing 2 true");
+    // Verschwindet ein Auto, wartet niemand darauf
+    g.eval("cars[2]:remove()").unwrap();
+    run(&mut g, &a, 3);
+    assert_eq!(g.eval("return race.state, #race.players").unwrap(), "racing 1");
+}
