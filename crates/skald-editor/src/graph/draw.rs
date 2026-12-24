@@ -3,7 +3,9 @@ use super::{Edge, Graph, HEAD, Mood, ROW, Screen};
 use crate::theme::{self, widgets};
 use egui::{Align2, Color32, FontId, Pos2, Rect, Shape, Stroke, StrokeKind, Ui, epaint::CubicBezierShape, pos2, vec2};
 
-pub fn all(ui: &Ui, g: &Graph, s: Screen, pick: Option<usize>, over: Option<usize>, mood: impl Fn(usize) -> Mood) {
+type One = Option<usize>;
+/// `lit`: Linie, die leuchtet
+pub fn all(ui: &Ui, g: &Graph, s: Screen, pick: One, over: One, lit: One, mood: impl Fn(usize) -> Mood) {
     let p = ui.painter_at(s.area);
     p.rect_filled(s.area, 0.0, theme::WELL);
     dots(&p, s);
@@ -13,6 +15,9 @@ pub fn all(ui: &Ui, g: &Graph, s: Screen, pick: Option<usize>, over: Option<usiz
         for e in g.edges.iter().filter(|e| near(e) == first) {
             line(&p, g, s, e, if first { theme::ACCENT } else { theme::FAINT });
         }
+    }
+    if let Some(e) = lit.and_then(|i| g.edges.get(i)) {
+        line(&p, g, s, e, theme::GOOD);
     }
     for i in 0..g.nodes.len() {
         let r = s.rect(g.rect(i));

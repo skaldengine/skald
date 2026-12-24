@@ -139,6 +139,15 @@ impl When {
     pub fn holds(&self, f: &Facts) -> bool {
         self.any.iter().any(|a| a.iter().all(|t| t.holds(f)))
     }
+    /// Was noch nicht stimmt, in dem Teil zwischen `or`, dem am wenigsten fehlt. Leer, wenn sie gilt
+    pub fn missing(&self, f: &Facts) -> Vec<&str> {
+        let parts = self.any.iter().zip(self.text.split(" or "));
+        let short = parts.map(|(all, text)| {
+            let terms = all.iter().zip(text.split(" and "));
+            terms.filter(|(t, _)| !t.holds(f)).map(|(_, text)| text.trim()).collect::<Vec<_>>()
+        });
+        short.min_by_key(Vec::len).unwrap_or_default()
+    }
     /// Alle Zahlen, auf die sie schaut
     pub fn slots(&self) -> impl Iterator<Item = Slot> {
         self.any.iter().flatten().map(|t| t.slot)
@@ -186,6 +195,9 @@ mod tests {
         assert!(is("done or fear > 1") && is("done and brave or grounded") && !is("done or brave"));
         let e = |s: &str| format!("{:#}", When::parse(s, &own).unwrap_err());
         assert!(e("sped > 1").contains("speed") && e("speed > fast").contains("not a number"));
+        let w = When::parse("done and grounded or speed > 3 and fear = 2 and time > 5", &own).unwrap();
+        assert_eq!(w.missing(&f), ["done"]);
+        assert!(When::parse("done or grounded", &own).unwrap().missing(&f).is_empty());
         assert_eq!(Slot::parse("fear", &own).unwrap().name(&own), "fear");
     }
 }

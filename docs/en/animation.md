@@ -75,6 +75,18 @@ Every marker arrives in the script as an `anim` event. Four names have a meaning
 | `frei` | The next action may begin |
 | `drehen_aus` | Stop turning towards the target |
 
+Every other name is yours. The editor offers `step` for a foot that comes down and `sound` for a noise, a script decides what they do:
+
+```lua
+on("anim", function(ev)
+    if ev.name == "sound" then
+        audio:play("cloth", { pos = ev.who.pos })
+    end
+end)
+```
+
+Feet that touch the ground while somebody walks need no marker, they send the event [`step`](scripting.md#events) by themselves. In the [editor](editor.md#markers-and-hits), markers are dragged on a time line.
+
 ## Playing clips
 
 ```lua

@@ -25,8 +25,7 @@ pub fn bar(ui: &mut Ui, cx: &mut Cx, all: &[Clip], c: &Clip) {
     let on = cx.ed.clips.other.is_some();
     let tip = "Compare with another clip of this file";
     if widgets::tool(ui, all.len() > 1, on, icon(icons::SCALES), tip, 26.0).clicked() {
-        let next = all.iter().find(|x| x.name != c.name).map(|x| x.name.clone());
-        cx.ed.clips.other = next.filter(|_| !on).map(|name| Other { name, ..Default::default() });
+        toggle(&mut cx.ed.clips, all, c);
     }
     let Some(o) = &mut cx.ed.clips.other else { return };
     ComboBox::from_id_salt("other").width(110.0).selected_text(&o.name).icon(widgets::caret).show_ui(ui, |ui| {
@@ -42,6 +41,11 @@ pub fn bar(ui: &mut Ui, cx: &mut Cx, all: &[Clip], c: &Clip) {
     if widgets::tool(ui, true, o.beside, icon(icons::COLUMNS), tip, 26.0).clicked() {
         o.beside ^= true;
     }
+}
+/// Der Vergleich beginnt mit der ersten anderen der Datei
+pub fn toggle(k: &mut super::Clips, all: &[Clip], c: &Clip) {
+    let next = all.iter().find(|x| x.name != c.name).filter(|_| k.other.is_none());
+    k.other = next.map(|x| Other { name: x.name.clone(), ..Default::default() });
 }
 /// Zeit in der zweiten zu einer Zeit in der ersten. Sie bleibt am Ende stehen
 pub fn match_time(share: bool, t: f32, (a, b): (f32, f32)) -> f32 {
@@ -84,7 +88,7 @@ pub fn show(g: &Painter, cx: &mut Cx, l: &Lens, p: &Puppet, all: &[Clip], c: &Cl
 /// Name, Abstand und beide Stellen, das Größte zuerst
 type Gap = (&'static str, f32, (Vec3, Vec3));
 fn apart(p: &Puppet, a: &Figure, b: &Figure) -> Vec<Gap> {
-    const PARTS: [(&str, &str); 6] = [
+    const PARTS: &[(&str, &str)] = &[
         ("Hips", "hips"),
         ("Head", "head"),
         ("Right hand", "hand_r"),

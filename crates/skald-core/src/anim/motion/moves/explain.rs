@@ -17,6 +17,7 @@ impl Moves {
         let mut j = json!({ "state": self.states[e.to].name, "when": e.when.text, "fade": two(e.fade) });
         if let Some(f) = f {
             j["now"] = self.numbers(e.when.slots(), f);
+            j["missing"] = json!(e.when.missing(f));
         }
         j
     }

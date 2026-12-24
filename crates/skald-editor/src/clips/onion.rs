@@ -26,6 +26,12 @@ impl Default for Over {
         Self { ghosts: 0, trails: false, grips: true }
     }
 }
+impl Over {
+    /// Eine Haltung mehr auf jeder Seite, nach der dritten keine mehr
+    pub fn more(&mut self) {
+        self.ghosts = (self.ghosts + 1) % 4;
+    }
+}
 /// Augenblicke der Umrisse: Zeit, danach statt davor, der wievielte. Eine Aufnahme hat keine Haltungen, dort sind es
 /// gleiche Abstände
 pub fn times(c: &Clip, secs: f32, now: f32, n: usize) -> Vec<(f32, bool, usize)> {
