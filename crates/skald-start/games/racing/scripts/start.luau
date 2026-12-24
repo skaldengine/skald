@@ -8,8 +8,11 @@ local score = require("skald/score")
 local menu = require("skald/menu") -- pause, settings, title: skald docs settings
 local CREDIT = "Made with Skald" -- shown in the pause menu. We are glad if you keep it, but you may delete it
 
-local LAPS, RIVALS, LEVEL = 3, 4, 0.72 -- level: 1 uses all the grip there is
+local LAPS, RIVALS = 3, 4
 local NAMES = { "Ada", "Bruno", "Cleo", "Dario" }
+-- How well each of them drives: one to chase and one to beat. level: 1 uses all the grip there is.
+-- pace: no faster than this many metres a second, without it as fast as the kart goes
+local SKILLS = { { level = 0.6 }, { level = 0.4 }, { level = 0.25, pace = 17.5 }, { level = 0.1, pace = 16 } }
 local COLORS = { "paint_blue", "paint_yellow", "paint_green", "paint_violet" }
 
 local player = world:find("player")
@@ -29,7 +32,6 @@ function start()
         laps = LAPS,
         rivals = RIVALS,
         names = NAMES,
-        level = LEVEL,
         paints = paints,
         on_finish = function()
             over, since = true, 0
@@ -41,6 +43,12 @@ function start()
             emit("finished", { place = place })
         end,
     })
+    for i = 1, RIVALS do
+        local rival, skill = world:find(NAMES[i] or "rival " .. i), SKILLS[(i - 1) % #SKILLS + 1]
+        local driver = rival.car.driver
+        driver.level, driver.pace = skill.level, skill.pace
+        rival.car.driver = driver
+    end
     audio:loop("wind", "wind", 0.2, 2)
     local best = score.record("lap") -- stays saved
     local small = `{LAPS} laps, {RIVALS} rivals`

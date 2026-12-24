@@ -55,6 +55,8 @@ pub struct BodyDesc {
     pub step: f32,
     /// Läufer: so stark schieben sie einander auseinander, 0 = gar nicht
     pub apart: f32,
+    /// Läufer: mit dieser Kraft schiebt er lose Körper vor sich her, in Newton. 0 = sie halten ihn auf wie eine Wand
+    pub push: f32,
     /// Auslöser: nur Dinge mit diesem Merkmal, leer = alle Läufer
     pub only: String,
 }
@@ -77,6 +79,7 @@ impl Default for BodyDesc {
             corner: 0.2,
             step: 0.0,
             apart: 0.0,
+            push: 200.0,
             only: String::new(),
         }
     }
@@ -86,6 +89,7 @@ impl BodyDesc {
         ensure!(self.size.iter().all(|s| *s > 0.0), "body.size has to be larger than 0");
         ensure!(!self.one_way || self.kind == BodyKind::Solid, "body.one_way only works with kind = \"solid\"");
         ensure!(self.only.is_empty() || self.kind == BodyKind::Trigger, "body.only only works with kind = \"trigger\"");
+        ensure!(self.push >= 0.0, "body.push is a force in newtons and cannot be below 0");
         ensure!(self.kind != BodyKind::Mover || self.shape == BodyShape::Box, "a mover is always a box, remove shape");
         Ok(())
     }
@@ -110,7 +114,7 @@ impl BodyDesc {
 }
 
 /// `[[link]]`: hält zwei Dinge zusammen, oder eins an einer Stelle der Welt
-#[derive(Clone, Deserialize, Serialize, Debug)]
+#[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct JointDesc {
     pub kind: JointKind,

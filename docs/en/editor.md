@@ -32,7 +32,7 @@ Press F2, type `stone` and Enter. Scripts find the thing by this name.
 
 ### 3. Write a script
 
-*File* › *Open the script of the scene* opens `scripts/start.luau` in your text editor. Add this line above `function tick(dt)`:
+*File* › *Open the script of the scene* opens `scripts/start.luau` in the panel *Scripts* below the picture. Add this line above `function tick(dt)`:
 
 ```lua
 local stone = world:find("stone")
@@ -44,15 +44,13 @@ and this one as the first line inside that function, directly below `function ti
     stone.yaw = time.now * 40 -- degrees: one turn takes nine seconds
 ```
 
-Save the file in the text editor. [Scripting](scripting.md) lists everything a script can do, [building blocks](building-blocks.md) what is ready to use.
-
-The script opens in Visual Studio Code if it is installed, otherwise in the program your system uses for such files. Windows may ask once which one that is, any text editor will do. The row *Text editor* in *Edit* › *Settings and shortcuts* takes another one.
+[Scripting](scripting.md) lists everything a script can do, [building blocks](building-blocks.md) what is ready to use, and [Scripts](#scripts) below what the panel can do and how to work in your own text editor instead.
 
 ### 4. Play
 
-Ctrl+S in the editor saves the scene, F5 plays it. Click into the picture and walk to the stone with W A S D: it turns, and you bump into it. Shift+F1 gives the mouse back, Shift+F5 stops, and everything stands where it stood before.
+Ctrl+S saves the scene and the script, F5 plays it. Click into the picture and walk to the stone with W A S D: it turns, and you bump into it. Shift+F1 gives the mouse back, Shift+F5 stops, and everything stands where it stood before.
 
-If the script has a mistake, the picture says so, and the panel *Console* at the bottom has the message. A click on it opens the line.
+If the script has a mistake, the picture says so, and the panel *Console* at the bottom has the message. A click on either opens the script at that line.
 
 ### 5. Build the game
 
@@ -72,7 +70,9 @@ While you work, the menu *File* has *New project*, *Open project*, *Recent proje
 
 | | |
 |---|---|
-| Title, version, start scene | the keys of [`game.toml`](scene-format.md#gametoml). *New scene* begins with a camera and a lamp, *Copy the open scene* takes its files and its script along, also what is not saved yet. *Script of the open scene* opens it in your text editor |
+| Title, version, speed | the keys of [`game.toml`](scene-format.md#gametoml): the pictures per second the engine aims for, and whether every scene is loaded at the start or only the one it needs |
+| Scenes | all of them, and the one the game begins with. A click opens one, its menu makes it the first, renames, copies or deletes it, see [Names](#names). *New scene* begins with a camera and a lamp |
+| Kind of game | what follows from the files: flat or not, for one computer or for several. Below are the parts a game can have, such as several players, a story or options of its own. A click opens a part the game has, and for the others the page of the manual that adds it. The kind chosen under *New project* is only a beginning, every part works in every game |
 | Icon | a square PNG or JPG of at least 256×256 pixels next to `game.toml`, see [name, version and icon](shipping.md#name-version-and-icon) |
 | Window | whether the game begins in a window or on the whole screen, and how large. Both go to `[defaults]` in [`settings.toml`](settings.md#a-games-own-options-settingstoml), players can change them in the menu |
 | Finished game | *Build the game* runs [`skald build`](shipping.md) beside the editor, shows how far it is, and a button opens the folder with the result. If something is wrong with the game, the reason stands there |
@@ -117,7 +117,7 @@ F1 explains whatever is selected, in the manual inside the editor. The question 
 
 Ctrl+P searches commands, things of the scene, models, materials, sounds, settings, files and the manual at once. Tab stays with one of these. Escape closes it, as it closes every menu.
 
-The panel *Find* (Ctrl+Shift+F) looks through the lines of all scenes, prefabs, scripts, dialogues, tables and shaders of the game, also those not saved yet. A click selects the thing the line belongs to, in another scene after opening that one, or opens the panel for this kind of file. Shaders open in [their panel](#shaders). A text in quotes finds only what has exactly this name, `"altar"` also finds `'altar'` in a script but not `altar_2`. *Find where its name is used* in the menu of a thing and *Find it in all files* in that of the library do this for you: look there before you rename or delete something.
+The panel *Find* (Ctrl+Shift+F) looks through the lines of all scenes, prefabs, scripts, dialogues, tables and shaders of the game, also those not saved yet. A click selects the thing the line belongs to, in another scene after opening that one, or opens the panel for this kind of file. Scripts open in the panel [*Scripts*](#scripts) at the line, shaders in [*Shaders*](#shaders). A text in quotes finds only what has exactly this name, `"altar"` also finds `'altar'` in a script but not `altar_2`. *Find where its name is used* in the menu of a thing and *Find it in all files* in that of the library do this for you.
 
 The menu above the picture switches between the finished picture, lighting only, base colour, normals, roughness, occlusion, distance and clusters.
 
@@ -135,7 +135,39 @@ Drop a model (`.glb`, `.gltf`, `.vrm`, `.fbx`, `.obj`), a motion (`.bvh`, `.vrma
 
 The tabs above the picture are the open scenes. The plus opens another one, *File* › *New scene* (Ctrl+N) makes one with a camera, a lamp and its script. Ctrl+Tab switches, Ctrl+W or the middle mouse button closes. Every scene keeps its camera, its selection and what is not saved yet. An orange dot marks unsaved ones, Ctrl+S saves them all. Undo is one history for all of them, because scenes share prefabs and materials.
 
-To rename or delete a scene, save, then do it in your file manager: it is `scenes/<name>.toml`, the folder `scenes/<name>/` if there is one, and `scripts/<name>.luau`. Before that, look for the name in quotes with Ctrl+Shift+F, `"cave"`. It finds every door, script and test that leads there, and `start` in `game.toml`. Afterwards `skald check` opens every scene once.
+A right click on a tab renames, copies or deletes the scene.
+
+## Names
+
+Scenes, scripts, materials and prefabs are used by their name: a door names the scene behind it, a wall its material, a script another one. *Rename*, *Make a copy* and *Delete* change the files and everything that names them in one step:
+
+| What | Where |
+|---|---|
+| scene | right click on its tab or in the panel *Project*, or the menu *File*. Its folder `scenes/<name>/` and its script go along |
+| script | right click in the panel *Scripts* |
+| material, prefab | right click in the library, for those of the game |
+
+A window asks for the new name and lists every place that names the old one, with file and line. Places where the name certainly means this thing are ticked. In a script the same word can mean something else: look at the line beside it, and tick what shall change. A name with a folder moves the file, `ui/hud` makes `scripts/hud.luau` into `scripts/ui/hud.luau`.
+
+*Delete* asks what stands in for the thing where it is named. Without a replacement the places stay as they are, and the console and `skald check` report them.
+
+The files are written at once, so the game on the disk is never half renamed. Ctrl+Z takes all of it back, deleted files too, and writes again.
+
+Three things to know:
+
+- A material that a model of the game carries in itself keeps its name, because the name stands in the model. Make a copy with the new name, or rename it where the model was made and import it again.
+- Saves of players name the scene they were made in. Once a game is out, keep the names of its scenes, an older [save](saving.md) does not find a renamed one.
+- A name that a script puts together, `"wall_" .. n`, cannot be found. Afterwards `skald check` opens every scene once.
+
+## Scripts
+
+The panel *Scripts* shows the scripts of the game: those of scenes, shared ones for `require`, [building blocks](building-blocks.md) in `scripts/parts/` and test players in `bots/`. It is meant for reading and for small changes: line numbers, colours, search in the text, a new line begins where the last one did. *Create* › *New script …* asks for a name and begins with something that runs, `parts/lamp` with a building block.
+
+A mistake in writing is marked in red a moment after you stop typing. What the game reports while it plays is marked too, until you change the text. Everything that names a line of a script leads here: the console, the message in the picture, *Find*, a failed test. Undo is the one of the editor, so a change in a script and one in the scene come back in order.
+
+What is not saved yet has a dot. The script of the open scene plays as you see it here. What it fetches with `require` or `data()` is read from the disk, so save first, a message at the start of playing says which ones are meant. A running game takes over a saved script at once.
+
+For longer work the arrow at the top right opens the file in your own text editor: Visual Studio Code if it is installed, otherwise the program your system uses for such files. The row *Text editor* in *Edit* › *Settings and shortcuts* takes another one. Both can be open, what is saved there appears here.
 
 ## Building by hand
 
@@ -358,7 +390,7 @@ A game that saves does so in a folder of its own while you play here, `cache/edi
 
 The panels work while playing. What you change, add or delete is in the running game at once, except rows of a `[[place]]` and scatter, which follow after stopping. After stopping, a bar below asks whether to keep these changes. It goes away when you change something else, then they are kept.
 
-Scripts, shaders and textures reload as in `skald dev`: save the file in your text editor, and the running game has it. *File* › *Open the script of the scene* opens the one that belongs to the scene, Ctrl+P and a part of its name any other.
+Scripts, shaders and textures reload as in `skald dev`: save the file, here or in your text editor, and the running game has it. *File* › *Open the script of the scene* opens the one that belongs to the scene, Ctrl+P and a part of its name any other.
 
 ## Saving
 
@@ -476,6 +508,7 @@ Add `pub mod census;` to `lib.rs` and `&crate::census::PANEL` to `PANELS`. Its c
 | `cx.ed.library` | everything the game has. `names(kind)`, `has(kind, name)`, `thumbs.get(ctx, entry)` |
 | `cx.ed.ask(Ask::…)` | jobs for after the interface: open a scene, play, rebuild |
 | `cx.ed.run("edit.undo")` | run a command |
+| `crate::code::go(cx, "scripts/a.luau:12")` | from a message to the place it names: script, thing of the open scene, or the panel for this file |
 | `cx.ed.toasts`, `cx.ed.prefs`, `cx.ed.keys`, `cx.ed.play` | short messages, preferences, shortcuts, state of playing |
 | `cx.live` | the running engine, `None` while the game loads: `a` files, `r` renderer, `game.world` |
 

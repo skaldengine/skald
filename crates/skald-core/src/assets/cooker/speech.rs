@@ -59,8 +59,8 @@ impl Cooker {
     }
     /// Kennung des Stands, `None` im fertigen Spiel
     pub fn lips_key(&self, t: &Take) -> Option<String> {
-        // Im Cache liegt nur Fertiges
-        if t.sound.starts_with(&self.cooked) {
+        // Im Cache liegt nur Fertiges, in einem Spiel mit losen Dateien auch neben den Texten
+        if files::finished() || t.sound.starts_with(&self.cooked) {
             return None;
         }
         let text = match &t.line {
