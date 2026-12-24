@@ -42,7 +42,7 @@ pub struct Motion {
     bend: f32,
     lean: f32,
     /// Beschleunigung nach vorne
-    pull: f32,
+    pub pull: f32,
     /// So viel tiefer stehen Vor- und Hinterhand, weil sonst ein Bein zu kurz wäre
     low: [f32; 2],
     hurt: Vec3,
