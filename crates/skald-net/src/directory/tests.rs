@@ -61,6 +61,7 @@ fn games_are_listed_found_and_joined() {
                 watch: false,
                 known: vec![],
                 heir: None,
+                room: None,
             };
             let g: &mut Guest = guest.get_or_insert_with(|| Guest::new(wish, now));
             g.pump(&mut gw, now);
