@@ -53,6 +53,16 @@ fn cook(f: &(impl Fn(&str) -> PathBuf + Sync)) -> Result<[Texture; 3]> {
     let normal = pack(vectors, Format::Bc5, [0.5, 0.5, 1.0, 0.0]);
     Ok([color, normal, pack(orms, Format::Bc7, mean)])
 }
+/// Ein Satz aus schon fertigen Bildern: Farbe mit Höhe, dazu Verdeckung, Rauheit, Metall und Maske. Seine Fläche ist glatt
+pub(crate) fn pack_set(color: Plane, orm: Plane) -> [Texture; 3] {
+    let (w, h, means) = (color.w, color.h, [color.mean(), orm.mean()]);
+    let flat = Plane { w, h, px: vec![[0.5, 0.5, 0.0, 0.0]; w * h] };
+    [
+        pack(color.chain(), Format::Bc7Srgb, means[0]),
+        pack(flat.chain(), Format::Bc5, [0.5, 0.5, 1.0, 0.0]),
+        pack(orm.chain(), Format::Bc7, means[1]),
+    ]
+}
 /// Gibt es nicht zu jedem Satz
 const EXTRA: [&str; 2] = ["alpha", "mask"];
 
