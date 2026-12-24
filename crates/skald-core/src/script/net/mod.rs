@@ -3,6 +3,7 @@
 mod frame;
 mod heap;
 mod lasting;
+mod lift;
 mod lobby;
 mod persons;
 mod player;

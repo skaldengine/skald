@@ -215,7 +215,7 @@ fn load(dir: &Path, limit: u64) -> Result<(BTreeMap<Who, Person>, u64)> {
         let Some(s) = good else { continue };
         most = most.max(s.head.count);
         match serde_json::from_value(serde_json::Value::Object(s.store)) {
-            Ok(person) => drop(all.insert(who, person)),
+            Ok(p) => drop(all.insert(who, Person { version: s.head.version, ..p })),
             Err(e) => log::warn!("{}: {e}, this player starts anew", p.display()),
         }
     }

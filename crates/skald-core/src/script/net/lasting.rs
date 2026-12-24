@@ -4,15 +4,17 @@ use super::{
     super::{
         Game, R, Script,
         access::{Shared, V3, with},
-        error::{bad, clean},
+        error::{bad, clean, err},
         game::{SEED, build, run},
     },
-    NetU, SharedNet, net,
+    NetU, SharedNet,
+    lift::{lift, lift_alone},
+    net,
     player::PlayerU,
 };
 use crate::{
     assets::Assets,
-    net::{Halt, Lasting, Net, Spot},
+    net::{Halt, HostOpts, Lasting, Net, Spot},
     save::Remember,
     world::World,
 };
@@ -98,6 +100,26 @@ pub(super) fn remember(lua: &Lua, n: &SharedNet, serial: u32, spot: Option<Spot>
 pub(super) fn forget(lua: &Lua, serial: u32) -> R<()> {
     purses(lua)?.raw_set(serial, Value::Nil)
 }
+/// Aus dem laufenden Spiel wird ein Server. `world`: Er führt diese Welt weiter
+pub(super) fn host(lua: &Lua, o: HostOpts, world: Option<&str>) -> R<()> {
+    if let Some(name) = world {
+        // Solange etwas anzuheben ist, gehört sie noch niemandem: Geht es schief, bleibt auf der Platte alles, wie es war
+        let mut l = net(lua, |n| n.open_world(name).map(|_| n.lasting.take()).map_err(err))?;
+        l.iter_mut().try_for_each(|l| lift(lua, l))?;
+        net(lua, |n| {
+            n.lasting = l;
+            Ok(())
+        })?;
+    }
+    net(lua, |n| {
+        if let Err(e) = n.host(o) {
+            // Sonst hielte dieses Programm eine Welt offen, in der niemand ist
+            n.lasting.take_if(|_| world.is_some());
+            return Err(err(e));
+        }
+        with(lua, |w| n.begin_world(w))
+    })
+}
 pub(super) fn fields<F: UserDataFields<NetU>>(f: &mut F) {
     f.add_field_method_get("world", |lua, _| {
         net(lua, |n| {
@@ -148,6 +170,7 @@ impl Game {
     /// Eine Welt, die bleibt, aus ihrem Ordner. Gibt es sie noch nicht, beginnt sie, und zwar in `scene`
     pub fn lasting(a: &Assets, scene: Option<&str>, dir: &Path) -> Result<Self> {
         let mut l = Lasting::open(dir, (a.info.save.version, a.info.version.clone()))?;
+        lift_alone(a, &mut l)?;
         let new = || (scene.unwrap_or(&a.info.start).to_string(), Map::new());
         let (scene, store) = l.begin.take().unwrap_or_else(new);
         let mut w = build(a, &scene, SEED)?;
@@ -157,6 +180,10 @@ impl Game {
         let g = Self::running(a, running, scene, store, SEED);
         g.net.as_ref().context("a world that stays needs a net.toml in the game: skald docs networking")?;
         Ok(g)
+    }
+    /// Andere dürfen beitreten. `world`: Die Welt bleibt, unter diesem Namen bei den Spielständen
+    pub fn host(&self, o: HostOpts, world: Option<&str>) -> Result<()> {
+        host(&self.script.lua, o, world).map_err(clean)
     }
     /// Zum letzten Mal sichern und auflegen. Zurück kommt es erst, wenn alles auf der Platte ist
     pub fn close_world(&mut self, halt: Halt) -> Result<()> {
