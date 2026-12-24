@@ -694,6 +694,7 @@ If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that g
 | `rough` | 1 | Multiplies the roughness |
 | `metal` | 1 | Multiplies the metalness of the texture. Stone, wood and cloth have none, so 1 does not turn them into metal: use a metal texture or `set = ""` |
 | `bump` | 1 | Strength of the normal map |
+| `bump_far` | 0 | Distance in metres at which `bump` has faded out completely; it begins to fade at a quarter of that. 0 = never. Snow and sand shape themselves in the mesh from afar: ripples of a texture on a distant slope look like combed streaks |
 | `depth` | 0 | Visible depth in metres: joints and pits shift against the top as you pass (parallax). The outline stays flat. On terrain, with `uv` and without, not on figures without `uv`. Brick 0.02, rubble 0.05. Fades out between 5 and 14 m. Without `uv` the [larger pass](materials.md#layers) runs. |
 | `relief` | 0 | Height in metres by which the surface stands out of the mesh, taken from `<set>_height.png`: real geometry near the camera, with real outlines. At most 0.5. Not for figures, for `cutout` or together with `grain`. Needs smooth normals: at hard edges and texture seams the surface stays where it is. Replaces `depth` where it is visible. |
 | `uv` | false | Use the UVs of the mesh |

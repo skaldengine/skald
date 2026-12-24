@@ -169,6 +169,7 @@ impl Resources {
                 pom: l.depth,
                 hex: hex(d, l),
                 relief: l.relief.clamp(0.0, 0.5),
+                bump_far: l.bump_far.max(0.0),
             },
             s,
         ))

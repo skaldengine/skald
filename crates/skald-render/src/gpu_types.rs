@@ -30,7 +30,7 @@ gpu! { pub struct InstanceGpu {
 } }
 gpu! { pub struct LayerGpu {
     base: u32, norm: u32, orm: u32, tile: f32, tint: [f32; 4],
-    rough: f32, metal: f32, bump: f32, pom: f32, hex: f32, relief: f32,
+    rough: f32, metal: f32, bump: f32, pom: f32, hex: f32, relief: f32, bump_far: f32,
 } }
 gpu! { pub struct MaterialGpu {
     a: LayerGpu, b: LayerGpu, c: LayerGpu, emissive: [f32; 3], flags: u32, mean: [f32; 3], mean_rough: f32,

@@ -14,6 +14,7 @@ struct Layer {
     float pom;
     float hex; // Muster ohne Wiederholung: -1 aus, 0 nur versetzt, 1 auch gedreht
     float relief; // so weit steht die Fläche heraus, in Metern
+    float bump_far; // ab hier ist `bump` verschwunden, in Metern, 0 = nie
 };
 struct Material {
     Layer a, b;

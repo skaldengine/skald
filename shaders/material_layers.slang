@@ -6,6 +6,8 @@
 #include "material_pixel.slang"
 #include "noise.slang"
 
+/// Abstand des Bildpunkts vom Auge, setzt shade(). Strahlen lassen ihn auf 0
+static float AWAY = 0;
 /// Texturen einer Lage lesen. dx, dy: Zuwachs je Bildpunkt
 Surf fetch(Layer l, float2 uv, float2 dx, float2 dy) {
     Surf s;
@@ -14,6 +16,7 @@ Surf fetch(Layer l, float2 uv, float2 dx, float2 dy) {
     float4 o = T2[NonUniformResourceIndex(l.orm)].SampleGrad(S_ANISO, uv, dx, dy);
     s.base = b.rgb * l.tint.rgb;
     s.height = b.a;
+    if (l.bump_far > 0) e *= smoothstep(l.bump_far, l.bump_far * .25, AWAY);
     s.n = float3(e * l.bump, sqrt(saturate(1 - dot(e, e))));
     s.ao = o.r;
     s.rough = o.g * l.rough;
