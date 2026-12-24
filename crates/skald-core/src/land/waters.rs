@@ -88,23 +88,23 @@ impl Waters {
         !self.lakes.is_empty() || !self.rivers.is_empty() || self.sea.is_some()
     }
     /// Fluss oder See an dieser Stelle, wie das Land sie kennt: auch weit weg von jeder Kamera. Von mehreren der, der
-    /// zur Höhe von `p` gehört, dazu sein Name. Das Meer fehlt, es reicht in der Welt überallhin
-    pub fn at(&self, land: &Land, p: Vec3) -> Option<(Surface, &str)> {
+    /// zur Höhe von `p` gehört, dazu seine Stelle in [`Self::every`]. Das Meer fehlt, es reicht in der Welt überallhin
+    pub fn at(&self, land: &Land, p: Vec3) -> Option<(Surface, usize)> {
         let at = p.xz();
         let still = |y: f32, flow: Vec3| Surface { y, depth: f32::MAX, flow, normal: Vec3::Y };
         let lake = land.lake_at(at).and_then(|l| {
-            let d = land.lakes.iter().zip(&self.lakes).find(|k| std::ptr::eq(k.0, l))?.1;
-            Some((still(l.level, Vec3::ZERO), d.name.as_str()))
+            let k = land.lakes.iter().position(|k| std::ptr::eq(k, l))?;
+            Some((still(l.level, Vec3::ZERO), k))
         });
         let lines = land.lines.iter().filter(|l| l.river.is_some());
-        let rivers = lines.zip(&self.rivers).filter_map(|(l, (d, _))| {
+        let rivers = lines.zip(&self.rivers).enumerate().filter_map(|(k, (l, (d, _)))| {
             let n = l.way.within(at, l.widest * 0.5)?;
             let s = l.way.at(n.s);
             let dir = s.dir.xz().normalize_or_zero() * d.flow;
             let wet = n.away <= s.width * 0.5 && s.grade > -FALL;
-            wet.then(|| (still(s.pos.y, Vec3::new(dir.x, 0.0, dir.y)), d.name.as_str()))
+            wet.then(|| (still(s.pos.y, Vec3::new(dir.x, 0.0, dir.y)), self.lakes.len() + k))
         });
-        let far = |w: &(Surface, &str)| apart(w.0.y, p.y);
+        let far = |w: &(Surface, usize)| apart(w.0.y, p.y);
         lake.into_iter().chain(rivers).min_by(|a, b| far(a).total_cmp(&far(b)))
     }
     /// Alles Wasser um diese Stellen, jedes nur einmal: Beim geteilten Bildschirm sind es mehrere Kameras
@@ -162,12 +162,13 @@ mod tests {
         let land = Land::new(d, &Sources { read: &|_| anyhow::bail!("none"), keep: None }).unwrap();
         let w = Waters::new(&land).unwrap();
         let level = land.lakes[0].level;
-        let (s, name) = w.at(&land, Vec3::new(250.0, level, 0.0)).unwrap();
-        assert!(name == "tarn" && s.y == level && s.flow == Vec3::ZERO);
+        let name = |k: usize| w.every().nth(k).unwrap().name.as_str();
+        let (s, k) = w.at(&land, Vec3::new(250.0, level, 0.0)).unwrap();
+        assert!(name(k) == "tarn" && s.y == level && s.flow == Vec3::ZERO);
         let brook = land.line("brook").unwrap();
         let calm = brook.way.points().find(|p| p.grade.abs() < 0.3 && land.lake_at(p.pos.xz()).is_none()).unwrap();
-        let (s, name) = w.at(&land, calm.pos).unwrap();
-        assert!(name == "brook" && (s.y - calm.pos.y).abs() < 0.3, "{s:?} {calm:?}");
+        let (s, k) = w.at(&land, calm.pos).unwrap();
+        assert!(name(k) == "brook" && (s.y - calm.pos.y).abs() < 0.3, "{s:?} {calm:?}");
         assert!((s.flow.length() - 2.0).abs() < 1e-3 && s.flow.dot(calm.dir) > 1.0, "{s:?} {calm:?}");
     }
 }
