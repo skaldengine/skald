@@ -139,6 +139,7 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | `world.arrival` | After a seamless change what the last scene passed on, otherwise nil |
 | `world:track()` | The [race track](racing.md) of the scene or nil: `{ name, title, length, goal, closed, sectors, slots, corners }`. `goal` is the distance from start to finish, on a stage it is shorter than the road |
 | `world:track_at(s, across)` | A place on it, `s` metres from the start and `across` metres from the middle (right is positive): `pos, yaw, half`, where `half` is half the width of the road there |
+| `world:traffic()` | The [traffic](traffic.md#in-scripts) of the scene or nil: its cars, junctions and lights, and the way from one place to another |
 | `world:zone(name)` | Is this [zone](scene-format.md#zone-parts-of-a-large-world) complete? |
 | `world:quit()` | End the game |
 | `world:random(a, b)` | Same as `rand` |

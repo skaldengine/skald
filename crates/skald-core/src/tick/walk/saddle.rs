@@ -122,8 +122,11 @@ impl World {
             let (look, dt) = (self.look_at(i), self.dt);
             let seat = self.get(m.on).and_then(|h| {
                 if let Some(s) = m.chair {
-                    let (q, vel) = (h.rot * Quat::from_rotation_y(s.yaw.to_radians()), self.phys.velocity(m.on));
-                    let at = h.pos + h.rot * (s.at * h.scale.x);
+                    // Auf einem Motorrad verlagert er sein Gewicht
+                    let (off, lean) = self.car(m.on).map_or((Vec3::ZERO, Quat::IDENTITY), |v| v.car.saddle());
+                    let q = h.rot * lean * Quat::from_rotation_y(s.yaw.to_radians());
+                    let vel = self.phys.velocity(m.on);
+                    let at = h.pos + h.rot * ((s.at + off) * h.scale.x);
                     let vel = vel.map_or(Vec3::ZERO, |v| v.0);
                     return Some((q, at, [0.13, s.legs[1]], h.pos, course(h.rot), vel, (0.0, 0.0, 0.0)));
                 }

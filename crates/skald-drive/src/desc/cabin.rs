@@ -19,6 +19,9 @@ pub struct CabinDesc {
     pub clear: bool,
     /// Stoß in m/s, bei dem alle Scheiben bersten, 0 = nie. Das Modell muss in `breakables.toml` stehen
     pub glass_holds: f32,
+    /// Modell der Kurbel mit den Pedalen, Achse entlang x durch den Ursprung, und wo sie sitzt. Sie dreht nur, wer tritt
+    pub crank: String,
+    pub crank_at: Vec3,
 }
 /// Ein Scheibenwischer auf `cabin.glass`
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]

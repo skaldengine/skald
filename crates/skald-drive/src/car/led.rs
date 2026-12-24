@@ -25,9 +25,18 @@ impl Car {
         let lock = self.desc.steering.lock.to_radians();
         let steer = if speed.abs() > 1.0 { (-turning * base / speed).atan().clamp(-lock, lock) } else { 0.0 };
         self.s.steer += (steer - self.s.steer) * ease;
+        if let Some(l) = self.desc.lean {
+            let side = (self.slant() / (l.most.to_radians() * 0.8)).clamp(-1.0, 1.0);
+            self.s.body.x += (side - self.s.body.x) * ease;
+        }
         for i in 0..4 {
             let r = self.desc.axle(i).radius;
             let steer = if i < 2 { self.s.steer } else { 0.0 };
+            // Eine Kette lenkt nicht, sie läuft außen schneller
+            let (steer, speed) = match self.desc.belts {
+                Some(_) => (0.0, speed + turning * self.fixed.hub[i].x),
+                None => (steer, speed),
+            };
             let w = &mut self.s.wheels[i];
             (w.spin, w.steer, w.travel, w.rate) = (speed / r, steer, 0.0, 0.0);
             w.turn = (w.turn + w.spin * dt) % std::f32::consts::TAU;

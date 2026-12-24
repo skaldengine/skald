@@ -152,6 +152,7 @@ impl Assets {
         models.extend(crate::sim::sim_models(&d, self)?);
         let mut used: BTreeSet<String> = d.descs().flat_map(|e| e.paint.values().cloned()).collect();
         used.extend(d.fleet.values().flat_map(|c| c.desc.paint.values().cloned()));
+        used.extend(d.traffic.iter().flat_map(|t| t.car.iter().flat_map(|c| c.paint.values().flatten().cloned())));
         used.extend(crate::sim::sim_materials(&d, self, mats)?);
         used.extend(d.decal.iter().map(|d| d.material.clone()));
         let chars = self.characters()?;

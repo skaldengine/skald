@@ -1,0 +1,12 @@
+# A bicycle, built by art/labor/fahrzeug/verkehr.py
+preset = "bicycle"
+title = "Tourer"
+model = "fahrzeug_fahrrad"
+paint = { fahrzeug_lack = "fahrzeug_lack_gruen" }
+[front]
+wheel = "fahrzeug_fahrrad_rad"
+[rear]
+wheel = "fahrzeug_fahrrad_rad"
+[cabin]
+crank = "fahrzeug_fahrrad_kurbel"
+crank_at = [0, 0.28, 0.10]

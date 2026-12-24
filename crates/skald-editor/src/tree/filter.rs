@@ -27,6 +27,7 @@ pub const KINDS: &[(&str, &str)] = &[
     ("vehicle", "Vehicles"),
     ("land", "The land"),
     ("track", "The track"),
+    ("traffic", "Traffic"),
     ("layer", "Layers"),
     ("spline", "Roads, paths and lines"),
     ("region", "Regions"),

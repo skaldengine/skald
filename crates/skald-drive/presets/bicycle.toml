@@ -1,0 +1,85 @@
+# Fahrrad mit sieben Gängen samt Fahrer. Statt eines Motors treten Beine: Moment an der Kurbel, Drehzahl ist die
+# Trittfrequenz. Je Achse zwei halbe Räder wie beim Motorrad
+preset = "bicycle"
+title = "Bicycle"
+mass = 87
+balance = 0.44
+centre = 0.98
+size = [1.74, 0.56, 1.72]
+clearance = 0.26
+wheelbase = 1.02
+inertia = [14, 4.5, 10]
+eyes = [0.0, 1.60, -0.10]
+[lean]
+most = 40
+quick = 130
+rider = 0.86
+reach = 0.05
+throws = 3.5
+[front]
+track = 0.03
+radius = 0.340
+width = 0.035
+wheel_mass = 0.7
+tyre = "bicycle"
+spring = 28
+damping = [0.5, 0.7]
+bar = 0
+travel = [0.03, 0.02]
+camber = 0.0
+toe = 0.0
+gain = 0.0
+roll_centre = 0.0
+anti = 0.0
+[rear]
+track = 0.03
+radius = 0.340
+width = 0.035
+wheel_mass = 0.8
+tyre = "bicycle"
+spring = 34
+damping = [0.5, 0.7]
+bar = 0
+travel = [0.025, 0.02]
+camber = 0.0
+toe = 0.0
+gain = 0.0
+roll_centre = 0.0
+anti = 0.4
+[steering]
+lock = 45
+ackermann = 0.0
+caster = 18
+turns = 0.25
+[engine]
+torque = [[0, 95], [60, 78], [90, 60], [110, 44], [135, 5]]
+idle = 0
+limit = 135
+inertia = 0.05
+drag = 0
+electric = true
+sound = "none"
+loud = 0
+rough = 0
+[gearbox]
+gears = [1.00, 0.80, 0.64, 0.52, 0.42, 0.35, 0.29]
+final = 1.0
+reverse = 1.5
+shift = 0.12
+kind = "dual"
+efficiency = 0.96
+[drive]
+layout = "rear"
+split = 0.0
+front = { preload = 20 }
+rear = { power = 1.0, coast = 1.0, preload = 100 }
+[brakes]
+torque = 230
+balance = 0.62
+hand = 60
+abs = false
+[aero]
+drag = 0.36
+front = 0.0
+rear = 0.0
+draft = 0.3

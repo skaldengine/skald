@@ -43,7 +43,7 @@ Files that are missing in both places are named by `skald check`.
 
 A scene with ground of its own, a cave for instance, names it the same way: `height = "cave.hgt"`. `""` means flat ground at height 0, `"none"` no ground at all.
 
-A race track is named the same way: `track = "ring"` lays `tracks/ring.toml` into the scene, and `assist = "simulation"`, `"sport"` or `"arcade"` says how much the [cars](cars.md#help-for-the-driver) help their driver. See [Racing](racing.md).
+A race track is named the same way: `track = "ring"` lays `tracks/ring.toml` into the scene, and `assist = "simulation"`, `"sport"` or `"arcade"` says how much the [cars](cars.md#help-for-the-driver) help their driver. See [Racing](racing.md). `[traffic]` lets cars drive along the roads of a scene, see [Traffic](traffic.md).
 
 Instead of a height map a scene can stand on a whole landscape from `lands/`: `land = "valley"`, above the first table. It brings its ground, roads, rivers, lakes and plants, see [Landscapes](land.md). A scene has either `land` or `height`. Everything with `ground = true` stands on it. A scene that is used as a [zone](#zone-parts-of-a-large-world) cannot have a land.
 

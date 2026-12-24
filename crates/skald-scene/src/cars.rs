@@ -50,15 +50,17 @@ impl Make {
     pub fn exists(a: &Folder, name: &str) -> bool {
         PRESETS.iter().any(|p| p.0 == name) || a.has(&format!("cars/{name}.toml"))
     }
-    /// Lenkrad, Mensch am Steuer, Scheiben, Bremslicht, Scheinwerfer, Rückfahrlicht
-    pub fn cabin(d: &CarDesc) -> [&String; 6] {
-        [&d.cabin.wheel, &d.cabin.driver, &d.cabin.glass, &d.lamps.brake, &d.lamps.front, &d.lamps.reverse]
+    /// Lenkrad, Mensch am Steuer, Scheiben, Kurbel, Bremslicht, Scheinwerfer, Rückfahrlicht
+    pub fn cabin(d: &CarDesc) -> [&String; 7] {
+        let (c, l) = (&d.cabin, &d.lamps);
+        [&c.wheel, &c.driver, &c.glass, &c.crank, &l.brake, &l.front, &l.reverse]
     }
     pub fn models(&self) -> impl Iterator<Item = &String> {
         let d = &self.desc;
         let own = [&d.model, &d.front.wheel, &d.front.caliper, &d.rear.wheel, &d.rear.caliper];
         let more = d.part.iter().map(|p| &p.model).chain(d.wiper.iter().map(|w| &w.model));
-        let all = own.into_iter().chain(Self::cabin(d)).chain(more);
+        let belts = d.belts.iter().flat_map(|b| [&b.roller, &b.link, &b.front.model, &b.rear.model]);
+        let all = own.into_iter().chain(Self::cabin(d)).chain(more).chain(belts);
         all.filter(|m| !m.is_empty())
     }
 }
@@ -89,6 +91,7 @@ impl SceneDesc {
     /// Baupläne aller Autos dieser Szene lesen
     pub(crate) fn gather_cars(&mut self, a: &Folder) -> Result<()> {
         let mut names: BTreeSet<String> = self.descs().filter_map(|e| e.car.clone()).collect();
+        names.extend(self.traffic.iter().flat_map(|t| &t.car).map(|c| c.car.clone()));
         // Vorgemerkte, die nur das Skript hinstellt. Ein Modell gleichen Namens geht einer Vorlage vor
         let early = self.preload.iter().chain(&a.info.preload);
         let model = |n: &str| ["skraw", "glb"].iter().any(|x| a.has(&format!("models/{n}.{x}")));

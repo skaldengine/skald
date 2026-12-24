@@ -56,6 +56,16 @@ fn run(
         look(c);
     }
 }
+/// Nicht jedes fährt `kmh`
+fn pace(name: &str, kmh: f32) -> f32 {
+    let most = match name {
+        "kart" | "truck" => 90.0,
+        "tank" => 55.0,
+        "bicycle" => 40.0,
+        _ => f32::MAX,
+    };
+    kmh.min(most)
+}
 fn all() -> impl Iterator<Item = &'static str> {
     PRESETS.iter().map(|p| p.0)
 }
@@ -82,7 +92,7 @@ fn over_kerbs_without_a_somersault() {
     // Rippen von 4,5 cm unter den rechten Rädern
     let ribs = Hills(|x, z| if x > 0.3 { 0.045 * (0.5 + 0.5 * (z * 12.6).sin()) } else { 0.0 });
     for name in all() {
-        let speed = if name == "kart" || name == "truck" { 90.0 } else { 160.0 };
+        let speed = pace(name, 160.0);
         let mut c = car(name, 0.0, speed);
         let mut worst = 1.0f32;
         run(
@@ -103,7 +113,7 @@ fn lands_on_its_wheels() {
     // Schanze: 1,2 m auf 14 m, dann nichts
     let jump = Hills(|_, z| if (-54.0..-40.0).contains(&z) { (-40.0 - z) / 14.0 * 1.2 } else { 0.0 });
     for name in all() {
-        let mut c = car(name, 0.0, 85.0);
+        let mut c = car(name, 0.0, pace(name, 85.0));
         let (mut air, mut nose, mut tilt) = (0.0f32, [0.0f32; 2], 0.0f32);
         let look = |c: &Car| {
             air = air.max(c.s.air);

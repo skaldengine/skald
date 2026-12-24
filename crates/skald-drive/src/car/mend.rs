@@ -14,7 +14,7 @@ fn sum(w: &Wheel) -> f32 {
 }
 fn sound(s: &State) -> bool {
     let body = s.rot.length_squared() + s.engine + s.boost + s.shift + s.since + s.hold + s.push + s.steer;
-    let rest = s.traction + s.air + s.fuel + s.lean + s.wheels.iter().map(sum).sum::<f32>();
+    let rest = s.traction + s.air + s.fuel + s.lean + s.body.element_sum() + s.wheels.iter().map(sum).sum::<f32>();
     let slow = |v: Vec3| v.abs().max_element() < WILD;
     // Der Vergleich mit NaN ist immer falsch, `max_element` übergeht es aber
     s.pos.is_finite() && (body + rest).is_finite() && s.vel.is_finite() && s.spin.is_finite() && slow(s.vel + s.spin)

@@ -1,10 +1,10 @@
 # Cars
 
-A car is a text file. `cars/gt.toml` holds masses, springs, tyres, engine, gearbox, brakes and wings in the units of a data sheet, and the car then drives the way such a car drives: weight shifts under braking, tyres slide when they are asked for too much, get hot and wear, the turbo comes late, a kerb kicks. Tracks, opponents and races have a page of their own: [Racing](racing.md).
+A car is a text file. `cars/gt.toml` holds masses, springs, tyres, engine, gearbox, brakes and wings in the units of a data sheet, and the car then drives the way such a car drives: weight shifts under braking, tyres slide when they are asked for too much, get hot and wear, the turbo comes late, a kerb kicks. Tracks, opponents and races have a page of their own: [Racing](racing.md). So do cars that fill the roads of an open world: [Traffic](traffic.md).
 
 ```toml
 # cars/kestrel.toml
-preset = "gt"                # start from hatchback, muscle, gt, rally, kart, truck or bike
+preset = "gt"                # start from hatchback, muscle, gt, rally, kart, truck, bike, bicycle or tank
 title = "Kestrel R"
 model = "kestrel"            # the body, wheels are models of their own
 mass = 1435
@@ -182,7 +182,7 @@ The origin of a car is on the ground, in the middle between the axles. Forward i
 | `radius`, `width`, `wheel_mass` | Of one wheel: m, m, kg |
 | `wheel` | Model, its axle lies along x and its outside faces +x. It is turned for the other side |
 | `caliper` | Model that steers and springs but does not turn |
-| `tyre` | `road`, `sport`, `semi`, `slick`, `rain`, `gravel`, `offroad`, `kart`, `truck`, `bike`, or one of the game's [own](#tyres) |
+| `tyre` | `road`, `sport`, `semi`, `slick`, `rain`, `gravel`, `offroad`, `kart`, `truck`, `bike`, `bicycle`, `belt`, or one of the game's [own](#tyres) |
 | `spring` | N/mm at the wheel |
 | `damping` | `[pressing in, letting out]`, 1 = critical. Fast bumps are damped less, as in a real damper |
 | `bar` | Anti-roll bar, N/mm at the wheel. More at the front makes the car push, more at the rear makes it turn |
@@ -194,7 +194,17 @@ The origin of a car is on the ground, in the middle between the axles. Forward i
 
 ### `[lean]`
 
-A motorcycle: `most` (48) degrees it leans at most, a little later the pegs touch down, and `quick` (150), how many degrees per second the rider throws it over. Start from `preset = "bike"`. In a jump the rider brings both wheels down together. With the steering help, and for drivers of the computer, they also turn the bars into a slide instead of being thrown off.
+Motorcycles and bicycles lean into a bend. Start from `preset = "bike"` or `preset = "bicycle"`.
+
+| Key | Meaning |
+|---|---|
+| `most` | 48. Degrees it leans at most. A little later the pegs touch down |
+| `quick` | 150. How many degrees per second the rider throws it over |
+| `rider` | 0. Share of the rider in `mass`. 0.3 on the motorcycle, 0.86 on the bicycle |
+| `reach` | 0. How far the rider moves to the inside of a bend, m. With their weight there, the machine needs less lean for the same bend |
+| `throws` | 0 = never. Speed of a crash in m/s from which it falls over and [throws the rider off](#thrown-off) |
+
+In a jump the rider brings both wheels down together. With the steering help, and for drivers of the computer, they also turn the bars into a slide instead of being thrown off.
 
 ```toml
 # cars/hornet.toml
@@ -206,7 +216,54 @@ wheel = "hornet_front"        # one wheel per axle, in the middle
 wheel = "hornet_rear"
 ```
 
-It is computed with two half wheels per axle, close together, so `spring`, `wheel_mass` and the `spring` of the tyre are those of one half. `steer` is the lean the rider wants, the handlebar follows the lean the machine really has. The rider keeps the balance with a limited force: who leans farther than the tyres hold, or gets hit, falls and slides on. `car.fallen` tells it, `car:reset()` on a track or `car:place` picks it up; drivers do so by themselves. With `help` from 0.5 it leans only as far as the tyres hold, and the wheels stay on the ground when you brake or accelerate; with 1 it does not fall. No model comes with the engine, and the rider does not come off.
+It is computed with two half wheels per axle, close together, so `spring`, `wheel_mass` and the `spring` of the tyre are those of one half. `steer` is the lean the rider wants, the handlebar follows the lean the machine really has. The rider keeps the balance with a limited force: who leans farther than the tyres hold, or gets hit, falls and slides on. `car.fallen` tells it, `car:reset()` on a track or `car:place(car.pos)` picks it up; drivers do so by themselves. With `help` from 0.5 it leans only as far as the tyres hold, and the wheels stay on the ground when you brake or accelerate; with 1 it does not fall. No model comes with the engine, but `skald recipe fahrzeug_zwei` shows a motorcycle, a bicycle and a bulldozer with everything that belongs to them.
+
+The rider is not a statue. They hang off to the inside of a bend, push back when they brake, crouch at high speed, and stand up over bumps, in a jump and to push off on a bicycle. That moves the model `cabin.driver`, and in the same way a character that [sits](#getting-in) on the machine. `car.rider` tells how far, from −1 to 1: `x` to the right, `y` up from the saddle, `z` back.
+
+The bicycle has legs instead of an engine: `electric = true`, no `drag` so that it rolls freely, a `torque` that ends at the fastest pedalling, and `sound = "none"`. Its rpm are those of the pedals, and `cabin.crank` turns with them.
+
+### Thrown off
+
+When the machine falls over, `on("thrown", …)` reports `e.who` (the machine), `e.by` (the character on it, or nil), `e.speed` (m/s before the crash) and `e.pos`. With `throws` above 0, a character that sat on it with `e:sit` flies on at the speed it had, falls, and gets up again. Getting back on is up to the script:
+
+```lua
+on("thrown", function(e)
+    if not e.by then return end
+    go(function()
+        wait(4)                                    -- it falls and gets up
+        e.who.car:place(e.who.car.pos)             -- stands the machine up
+        e.by:sit(e.who, SEAT)                      -- the same seat as at the start
+    end)
+end)
+```
+
+### `[belts]`
+
+Belts instead of wheels, for a tank, a digger, a snow groomer. Start from `preset = "tank"`. Both belts turn at their own speed: it steers with the difference, turns on the spot with `steer` alone, and scrubs across the ground as it does. A belt bridges ditches shorter than itself and climbs steps up to about `clearance`.
+
+```toml
+# cars/digger.toml
+preset = "tank"
+model = "digger"
+[belts]
+roller = "digger_roller"      # one road wheel
+link = "digger_link"          # one link
+links = 72
+front = { at = [-2.65, 0.80], radius = 0.33, model = "digger_idler" }
+rear = { at = [2.60, 0.76], radius = 0.31, model = "digger_sprocket" }
+```
+
+| Key | Meaning |
+|---|---|
+| `turn` | Degrees per second it turns on the spot. The faster it drives, the less it turns, so that it does not slide |
+| `force` | kN the steering puts into each belt at most. Too little, and a heavy one only turns while it drives |
+| `rollers`, `roller` | Road wheels on each side, 2–20, and the model of one: the axle along x, the outside towards +x |
+| `links`, `link` | Links in one belt, 8–160, and the model of one: it lies flat along z, its tread down, with the origin in the tread. Every link is a thing of its own, so use few and long ones for a vehicle that appears often |
+| `front`, `rear` | The wheels at the ends: `at = [z, height]` of the axle from the origin of the car, `radius`, `model` |
+
+Each of the four wheels of the [car](#carsnametoml) is one half of a belt here. `wheelbase` is therefore half of the length on the ground: the belt lies from −`wheelbase` to +`wheelbase`. `track`, `radius` and `width` are those of the road wheels and the belt, `spring` and `wheel_mass` belong to one half. The tyre `belt` holds well on loose ground and rolls heavily; belts sink in less than wheels. `drive.layout` stays `all`. `car.belts` is `{ left, right }`, the speed of both belts in m/s.
+
+Drivers and `car:course` steer it like any other car. A tank does not crush other cars: it pushes them.
 
 ### `[steering]`
 
@@ -222,7 +279,7 @@ It is computed with two half wheels per axle, close together, so `spring`, `whee
 | `drag` | Nm of the engine brake at the limit |
 | `turbo` | `{ share = 0.45, from = 2500, lag = 0.4 }`: this share of the torque needs pressure, which builds up from this speed within this many seconds |
 | `electric` | true = no idle, no gears needed, torque from standstill |
-| `sound` | `i3`, `i4`, `i5`, `i6`, `f4`, `f6`, `v6`, `v8`, `v8flat`, `v10`, `v12`, `diesel`, `kart`, `electric` |
+| `sound` | `i3`, `i4`, `i5`, `i6`, `f4`, `f6`, `v6`, `v8`, `v8flat`, `v10`, `v12`, `diesel`, `kart`, `electric`, `none` |
 | `loud`, `rough` | 0–1: exhaust and character |
 
 ### `[gearbox]`
@@ -249,6 +306,7 @@ Models that belong to the car but are not part of its body. All are optional and
 |---|---|
 | `cabin.wheel`, `cabin.at`, `cabin.tilt` | Steering wheel, which turns: its middle is the origin of the model and the side towards the driver faces +z. Place in the car and degrees it leans forward |
 | `cabin.driver` | Who sits in it. Not drawn from the cockpit camera, nor with `car.manned = false` |
+| `cabin.crank`, `cabin.crank_at` | Model of the crank with its pedals, the axle along x through the origin, and its place. It turns while the car is driven, so it is for a bicycle |
 | `cabin.glass` | The windows: single sheets of [thin glass](transparency.md#which-kind-for-what), so that one sees the inside. Not drawn from the cockpit camera |
 | `cabin.clear` | false. true = drawn from the cockpit camera too, with drops, dirt and reflections. Only for windows of real glass; it costs what [a windscreen](transparency.md#cost) costs |
 | `cabin.glass_holds` | 0 = never. Speed of a crash in m/s at which all windows burst. Their model must be in [`breakables.toml`](physics.md#panes), best with `pattern = "crumbs"`. The event `part` then has the name `glass`, `car:repair()` puts new ones in |
@@ -369,6 +427,8 @@ nil if the thing is not a car. Inputs stay until they are changed.
 | `draft` | 0–1: slipstream of a car in front |
 | `ghost` | true = other cars and it pass through each other, and drivers take no notice of it. After `car:reset()` that is so for 2.5 s, and longer while it still stands inside another car. Can be set |
 | `lean`, `fallen` | Degrees it leans to the right; does a [motorcycle](#lean) lie on its side? |
+| `rider` | How the rider has [moved](#lean), as a vector |
+| `belts` | m/s of the left and the right [belt](#belts), nil on wheels |
 | `damage` | 0–1 |
 | `scratches` | Front, rear, left, right, each 0–1: paint that crashes and walls have scraped off. Can be set |
 | `dirt` | 0–1, comes from loose ground and wet roads. Can be set, `car.dirt = 0` washes it |

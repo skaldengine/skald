@@ -1,5 +1,6 @@
 //! `cars/<name>.toml`: ein Auto in den Einheiten eines Datenblatts. Was fehlt, kommt aus einer Vorlage.
 mod axle;
+mod belts;
 mod cabin;
 mod drive;
 mod engine;
@@ -8,6 +9,7 @@ mod preset;
 mod tyre;
 
 pub use axle::{AxleDesc, SteerDesc};
+pub use belts::{BeltsDesc, EndDesc};
 pub use cabin::{CabinDesc, LampDesc, WiperDesc};
 pub use drive::{AeroDesc, BrakeDesc, DriveDesc, Layout, LockDesc};
 pub use engine::{EngineDesc, GearDesc, SOUNDS, Shift, TurboDesc};
@@ -103,6 +105,9 @@ pub struct CarDesc {
     /// Nur für Motorräder und Roller
     #[serde(default)]
     pub lean: Option<LeanDesc>,
+    /// Nur für Kettenfahrzeuge
+    #[serde(default)]
+    pub belts: Option<BeltsDesc>,
     pub front: AxleDesc,
     pub rear: AxleDesc,
     pub steering: SteerDesc,
@@ -175,6 +180,8 @@ impl CarDesc {
         ensure!(self.inertia.is_none_or(|i| i.min_element() > 0.0), "inertia needs three numbers above 0");
         ensure!(self.centre > 0.0 && self.centre < self.size[2], "centre has to be between the ground and the roof");
         self.lean.map_or(Ok(()), |l| l.check())?;
+        self.belts.as_ref().map_or(Ok(()), |b| b.check(self.wheelbase))?;
+        ensure!(self.lean.is_none() || self.belts.is_none(), "a car has either [lean] or [belts], not both");
         self.front.check("front")?;
         self.rear.check("rear")?;
         self.steering.check()?;

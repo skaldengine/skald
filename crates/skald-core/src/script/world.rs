@@ -149,6 +149,7 @@ fn places<M: UserDataMethods<WorldU>>(m: &mut M) {
     super::water::places(m);
     super::shoot::methods(m);
     m.add_method("track", |lua, _, ()| super::car::track(lua));
+    m.add_method("traffic", |lua, _, ()| super::traffic::traffic(lua));
     m.add_method("track_at", |lua, _, (s, t): (f32, Option<f32>)| super::car::track_at(lua, s, t.unwrap_or(0.0)));
     super::car::tape(m);
     super::land::places(m);

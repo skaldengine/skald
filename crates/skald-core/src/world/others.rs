@@ -63,7 +63,7 @@ impl Others {
         let of_zone = || w.zones.iter().any(|z| z.things().iter().any(|t| t.0 == id));
         self.server.as_ref().is_some_and(|k| id < k.first || k.made.contains(&id) || of_zone())
     }
-    pub(super) fn follows(&self) -> bool {
+    pub(crate) fn follows(&self) -> bool {
         self.server.is_some()
     }
     /// Der Server hat dieses Ding erzeugt

@@ -28,15 +28,18 @@ fn corners(d: &CarDesc) -> Vec<V> {
     let (l, w) = (l * 0.5, w * 0.5);
     let low = d.clearance + 0.1;
     let belt = low + (h - low) * 0.55;
+    // Ketten steigen an beiden Enden auf, was höher liegt als der Bauch
+    let nose = d.belts.as_ref().map_or(low + 0.12, |b| b.front.at[1].min(b.rear.at[1]).min(belt * 0.9).max(low + 0.12));
+    let foot = if d.belts.is_some() { d.wheelbase / l.max(0.1) } else { 0.86 };
     let mut out = vec![];
     for x in [-1.0, 1.0] {
         for (px, y, z) in [
-            (0.88, low, -l * 0.86),
-            (0.88, low, l * 0.86),
-            (0.98, low + 0.12, -l * 0.72),
-            (0.98, low + 0.12, l * 0.78),
-            (0.72, low + 0.12, -l),
-            (0.76, low + 0.12, l),
+            (0.88, low, -l * foot),
+            (0.88, low, l * foot),
+            (0.98, nose, -l * 0.72),
+            (0.98, nose, l * 0.78),
+            (0.72, nose, -l),
+            (0.76, nose, l),
             (1.0, belt, -l * 0.7),
             (1.0, belt, l * 0.76),
             (0.76, belt * 0.96, -l * 0.98),

@@ -1,0 +1,58 @@
+# Woods, single trees and meadows beside the roads of lands/fahrzeug_land.toml
+[[plant]]
+name = "pine"
+models = ["ki_kiefer0", "ki_kiefer1", "ki_kiefer3"]
+spacing = 7.5
+share = 0.85
+where = { noise = [230, 0.42], slope = [0, 38], away = { road = 9 } }
+scale = [1.2, 3.0]
+sink = 0.12
+align = 0.03
+collide = 0.35
+crown = 2.1
+far = 2400
+tint = [1.02, 0.94, 0.72]
+tint_to = [1.42, 1.16, 0.62]
+vary = 0.5
+[[plant]]
+name = "broadleaf"
+models = ["geometrie_island_tree_01", "geometrie_island_tree_02"]
+spacing = 24
+share = 0.4
+clump = 0.7
+where = { slope = [0, 26], away = { road = 7 } }
+shy = { pine = 2.4 }
+scale = [1.6, 3.0]
+sink = 0.1
+align = 0.03
+collide = 0.4
+crown = 2.1
+far = 2400
+tint_to = [1.35, 1.12, 0.62]
+vary = 0.5
+[[plant]]
+name = "shrub"
+models = ["geometrie_shrub_01_a", "geometrie_shrub_04_0"]
+spacing = 5
+share = 0.3
+clump = 0.85
+where = { away = { road = 3 } }
+shy = { pine = 1, broadleaf = 1.4 }
+scale = [1.2, 2.8]
+far = 240
+[[grass]]
+models = ["gelaende_grass_a", "gelaende_grass_b", "gelaende_grass_c"]
+per_m2 = 1.15
+ground = ["meadow"]
+scale = [0.75, 1.35]
+tint = [0.88, 0.94, 0.80]
+detail = 0.8
+far = 60
+[[grass]]
+models = ["gelaende_turf"]
+per_m2 = 0.8
+ground = ["wood"]
+patches = [5, 0.75]
+scale = [0.6, 1.3]
+tint = [0.66, 0.72, 0.55]
+far = 50

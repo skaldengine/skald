@@ -71,11 +71,16 @@ impl Car {
                 v(0.0, high, z + l * 0.1),
             ];
         }
+        // Über dem Anstieg der Ketten liegt der Bug höher
+        let [nose, tail] = match &d.belts {
+            Some(b) => [&b.front, &b.rear].map(|e| (e.at[1] - d.centre).max(low)),
+            None => [low + 0.06, low + 0.08],
+        };
         [
-            v(-w * 0.8, low + 0.06, front),
-            v(w * 0.8, low + 0.06, front),
-            v(-w * 0.8, low + 0.08, rear),
-            v(w * 0.8, low + 0.08, rear),
+            v(-w * 0.8, nose, front),
+            v(w * 0.8, nose, front),
+            v(-w * 0.8, tail, rear),
+            v(w * 0.8, tail, rear),
             v(-w * 0.9, low, z),
             v(w * 0.9, low, z),
             v(-w * 0.9, belt, front),

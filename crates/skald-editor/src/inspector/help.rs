@@ -15,6 +15,7 @@ const PAGES: &[(&str, &str)] = &[
     (include_str!("../../../../docs/en/physics.md"), "physics"),
     (include_str!("../../../../docs/en/shaders.md"), ""),
     (include_str!("../../../../docs/en/planes.md"), "plane"),
+    (include_str!("../../../../docs/en/traffic.md"), "traffic"),
 ];
 /// Überschriften ohne Schlüssel darin
 const NAMED: &[(&str, &str)] =
@@ -120,6 +121,8 @@ mod tests {
         has("compute", "rate", "Steps per second");
         has("screen", "at", "before upscaling");
         has("screen", "strength", "costs nothing");
+        has("traffic", "density", "kilometre");
+        has("traffic", "lamps.post", "Model");
         has("cloth", "settle", "already been hanging");
     }
 }

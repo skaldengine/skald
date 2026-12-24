@@ -59,6 +59,10 @@ fn notes(d: &CarDesc, v: &Value) -> Vec<String> {
     }
     if d.model.is_empty() {
         out.push("it has no 'model', so nobody sees it: name one, or give the [[entity]] a model".into());
+    } else if let Some(b) = &d.belts {
+        if b.roller.is_empty() || b.link.is_empty() {
+            out.push("it has no belts to see: name a model as 'roller' and one as 'link' under [belts]".into());
+        }
     } else if d.front.wheel.is_empty() || d.rear.wheel.is_empty() {
         out.push("it has no wheels to see: name a model as 'wheel' under [front] and [rear]".into());
     }

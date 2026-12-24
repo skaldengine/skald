@@ -2,6 +2,7 @@
 //! Ansehen, Klang und Spuren. Eine Szene ohne Autos und ohne Strecke hat keine Garage und zahlt nichts.
 mod ahead;
 mod back;
+mod belts;
 mod cabin;
 mod crash;
 mod floor;
@@ -16,6 +17,8 @@ mod ruts;
 mod scars;
 mod soil;
 mod spawn;
+mod spill;
+mod streets;
 mod tape;
 mod tick;
 mod wipers;
@@ -27,6 +30,7 @@ pub use parts::Part;
 pub use scars::Scars;
 pub use skald_scene::cars::{Assist, Make, model_of};
 pub(crate) use soil::snow;
+pub use streets::Streets;
 
 use crate::world::World;
 use glam::Vec3;
@@ -53,6 +57,8 @@ pub struct Garage {
     beds: soil::Beds,
     /// Mitschnitt für die Wiederholung, nur wenn ein Skript einen will
     tape: Option<Box<tape::Tape>>,
+    /// Verkehr, nur in Szenen mit `[traffic]`
+    pub streets: Option<Box<Streets>>,
     seed: u64,
 }
 #[derive(Clone)]
@@ -68,6 +74,7 @@ pub struct Vehicle {
     pub calipers: [u32; 4],
     pub parts: Vec<Part>,
     pub cabin: cabin::Cabin,
+    pub belts: belts::Belts,
     /// Reifen, die gerade darauf sind, vorn und hinten
     pub tyres: [String; 2],
     /// 0 bis 1
@@ -82,6 +89,8 @@ pub struct Vehicle {
     pub draft: f32,
     /// Zeit, in der es nach einem Zurücksetzen durch andere hindurchfährt
     pub ghost: f32,
+    /// Ein Zweirad liegt, und das ist schon gemeldet
+    lies: bool,
     /// So steht es gerade in der Physik
     through: bool,
     /// Vor dem Schritt der Engine: Ort, Drehung und Tempo, das sie bekommen hat
@@ -113,6 +122,7 @@ impl Vehicle {
     /// Alle Dinge, die am Auto hängen
     pub fn things(&self) -> impl Iterator<Item = u32> {
         let fixed = self.wheels.into_iter().chain(self.calipers).chain(self.cabin.things());
+        let fixed = fixed.chain(self.belts.things());
         fixed.chain(self.parts.iter().map(|p| p.thing)).filter(|t| *t > 0)
     }
 }

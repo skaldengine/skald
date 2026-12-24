@@ -180,6 +180,7 @@ fn kind_name(i: &Info) -> &'static str {
             "camera" => "Camera at the start",
             "fire" => "The fire of the scene",
             "physics" => "Rules for loose bodies",
+            "traffic" => "Cars on the roads",
             "compute" => "Step with a memory, from a shader of the game",
             "screen" => "Step over the whole picture, from a shader of the game",
             _ => "Table",

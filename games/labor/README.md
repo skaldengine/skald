@@ -15,4 +15,6 @@ Some topics use models and scans that other scripts make. They are kept in a sto
 
 The pictures of the 2D scenes (`flach_…`) come from `python scripts/flat_art/cave.py games/labor`, those of the figure on bones from `python scripts/flat_art/knight.py games/labor`.
 
+The vans, lorries, bicycles and traffic lights of `fahrzeug_verkehr` and `fahrzeug_zwei` come from `python art/labor/fahrzeug/verkehr.py`, in half a minute and with numpy alone.
+
 The light lab makes its own hall, lamps and projector pictures: run `dinge.py`, `halle.py` and `bilder.py` in `art/labor/licht/`.
