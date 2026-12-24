@@ -94,16 +94,17 @@ float land_ground(inout Work w, VOut v, LandLook* l, float part[8], float moist)
         if (i > 0 && x < .03) break;
         Material* m = w.f->materials + l->ids[k[i]];
         float4 g = l->ground[k[i]];
+        sum += x;
+        // In der Mitte des Übergangs am stärksten, an seinen Enden gar nicht
+        float q = x / sum;
+        if (i == 1) q = saturate(q + torn * q * (1 - q));
+        if (i > 0 && !peeks(w.s.height, q, 1 / g.x)) continue;
         Surf s = land_layer(m->a, w, p, g.z > 0);
         if (g.z > 0) land_rock(s, p, w.n, foot_of(w.wx, w.wy));
 #ifdef OWN
         float3 glow = own_ground(w, v.world, l->ids[k[i]], s);
 #endif
         float turf = far_turf(s, w, l, k[i]);
-        sum += x;
-        // In der Mitte des Übergangs am stärksten, an seinen Enden gar nicht
-        float q = x / sum;
-        if (i == 1) q = saturate(q + torn * q * (1 - q));
         float t = i == 0 ? 1 : height_blend(w.s.height, s.height, q, 1 / g.x);
         if (i == 0)
             w.s = s;

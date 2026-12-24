@@ -66,6 +66,11 @@ void stand(inout Work w, inout VOut v, bool soil) {
     Foot foot = {};
     float near = 0, cover = soil ? 1 : touch(w, v, foot);
     if (cover <= .004) return;
+    if (!soil && !peeks(w.s.height, cover, 5)) {
+        // Der Boden reicht nicht herauf, nur der Schatten vor seinem Rand, siehe touch_end()
+        w.s.ao *= 1 - .45 * smoothstep(.12, .5, cover);
+        return;
+    }
     Own own = {};
     float4 color = v.color;
     if (soil)
@@ -85,6 +90,7 @@ GOut shade(VOut v) {
     Frame* f = pc.f;
     Work w;
     w.f = f;
+    spare(f);
     v.place = v.world - f->origin;
     w.i = f->instances + v.ids.x;
     w.m = f->materials[v.ids.y];

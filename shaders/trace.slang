@@ -226,8 +226,9 @@ float3 shade(Frame* f, Hit h, float3 d, inout uint s, float own = 1, bool sharp 
     }
     if (a + b > 0 && !shadowed(f, o, ld, .0005, far, 1)) c = e / PI * through(f, o, ld, far);
 #else
-    if (nl > 0 && !shadowed(f, o, f->sun_dir, .0005, 200, 1))
-        c += f->sun_color * cloud_shade(f, h.pos) * nl / PI * through(f, o, f->sun_dir, 200);
+    float clear = nl > 0 ? cloud_shade(f, h.pos) : 0;
+    if (nl > 0 && sunny(f, clear) && !shadowed(f, o, f->sun_dir, .0005, 200, 1))
+        c += f->sun_color * clear * nl / PI * through(f, o, f->sun_dir, 200);
     float fresh;
     c += lamp_at(f, h.pos, h.n, o, h.channels, f->hit_shadows, s, fresh);
 #endif

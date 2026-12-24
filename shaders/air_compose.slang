@@ -15,6 +15,8 @@ float4 far_air(Frame* f, float2 uv, float t) {
 }
 /// Wolken an diesem Bildpunkt, ohne über Bergkanten zu mischen. far: mittlere Entfernung in Metern
 float4 clouds_here(Frame* f, float2 uv, float t, out float far) {
+    far = t;
+    if (before_clouds(f, t)) return float4(0, 0, 0, 1);
     uint w, h;
     T2[f->air->clouds].GetDimensions(w, h);
     float2 p = uv * float2(w, h) - .5, b = floor(p), r = p - b;

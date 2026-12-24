@@ -51,5 +51,5 @@ static const uint WIPER = 0xffffffff; // Decal.material: ein Scheibenwischer, si
 // Bilder oder NONE: Farbe der Sonne hinter Glas, Abstand der vordersten Glasfläche; Aufkleber;
 // wie viel ein Bildpunkt vom Glas statt vom Dahinter zeigt, gilt mit glass_depth;
 // Welten für Strahlen: nur Durchsichtiges, nur Aufkleber
-#define CLEAR_FRAME uint glass_n, glass_tint, glass_depth, decals_n; Decal* decals; uint glass_mask, pad_g; \
+#define CLEAR_FRAME uint glass_n, glass_tint, glass_depth, decals_n; Decal* decals; uint glass_mask, tests_b; \
     uint64_t clear_world, decal_world;

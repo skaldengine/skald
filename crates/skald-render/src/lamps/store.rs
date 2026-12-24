@@ -88,7 +88,9 @@ impl Store {
         shown.sort_by(|a, b| b.0.total_cmp(&a.0));
         let mut seen: Vec<u32> = shown.iter().take(MAX_SHOWN).map(|s| s.1).collect();
         let shown_n = seen.len() as u32;
+        let mut balls: Vec<[f32; 4]> = seen.iter().map(|s| table[*s as usize].ball()).collect();
         seen.push(0);
+        balls.push([0.0; 4]);
         let head = LampsGpu {
             // Die Ecke rastet auf ganze Zellen ein, sonst wanderte das Gitter mit der Kamera
             level: SIZES.map(|s| {
@@ -103,7 +105,8 @@ impl Store {
             shown_n,
             channels,
             first: first.unwrap_or(0),
-            pad: [0; 3],
+            pad: 0,
+            balls: cmd.data(&balls),
         };
         self.now = Placed { lights: cmd.data(&table), lamps: cmd.data(&[head]), count, shown: shown_n };
         self.old = table;

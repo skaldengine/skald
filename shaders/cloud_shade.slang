@@ -20,3 +20,12 @@ float cloud_shade(Frame* f, float3 p) {
     float h = saturate((p.y - a->cloud_low) / (a->cloud_high - a->cloud_low)) * 4;
     return dot(s, saturate(1 - abs(h - float4(0, 1, 2, 3)))) + saturate(h - 3);
 }
+/// Lohnt ein Strahl zur Sonne? through: Anteil durch die Wolken. Unter einem halben Hundertstel sieht das niemand
+bool sunny(Frame* f, float through) {
+    return !saves(f, T_LIGHT_DARK) || (through > .004 && any(f->sun_color > 0));
+}
+/// Ist diese Stelle näher, als eine Wolke sein kann? way: Meter von der Kamera. Eine Nebelbank kann überall liegen
+bool before_clouds(Frame* f, float way) {
+    Air* a = f->air;
+    return saves(f, T_CLOUD_NEAR) && a->bank <= 0 && way < (a->cloud_low - f->cam.y) * .98;
+}

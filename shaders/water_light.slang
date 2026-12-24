@@ -22,14 +22,15 @@ float sun_on_water(Frame* f, Spot s, float3 o, float fall, float2 bl) {
     float rr = sqrt(bl.x) * f->sun_radius * .5;
     float3 sd = normalize(f->sun_dir + tt * rr * cos(6.2832 * bl.y) + bb * rr * sin(6.2832 * bl.y));
     float3 quer = float3(-s.flow.y, 0, s.flow.x) / max(length(s.flow), .1);
-    float sun = 0;
+    float sun = 0, clear = cloud_shade(f, s.p);
+    if (!sunny(f, clear)) return 0;
     uint sn = fall > .05 ? uint4(1, 2, 4, 4)[f->water - 1] : 1;
     for (uint i = 0; i < sn; i++) {
         float2 bs = frac(blue2(f, uint2(s.px), 12) + float2(i * .5 + .25, i * .25)) - .5;
         float3 versatz = (quer * bs.x * 1.3 + float3(0, bs.y * 2.2, 0)) * fall;
         sun += shadowed(f, o + versatz, sd, .01, 300, 1) ? 0 : 1. / sn;
     }
-    return sun * cloud_shade(f, s.p);
+    return sun * clear;
 }
 
 /// Was unter der Oberfläche zu sehen ist

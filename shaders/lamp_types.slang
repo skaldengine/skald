@@ -60,5 +60,6 @@ struct Lamps {
     uint shown_n;
     uint channels; // 1 = manche Lampe meint nicht alles
     uint first; // Platz der hellsten Lampe
-    uint pad[3];
+    uint pad;
+    float4* balls; // Kugel um jede sichtbare Fläche, in der Reihenfolge von shown
 };

@@ -4,12 +4,13 @@ mod lake;
 mod ocean;
 mod rings;
 mod river;
+mod sight;
 mod surface;
 mod swash;
 mod tiles;
 mod waves;
 
-use super::{Ctx, fog::Fog, glass::Glass};
+use super::{Ctx, WATER_UNSEEN, fog::Fog, glass::Glass};
 use crate::{View, WaterSet, gpu_types::FrameGpu};
 use anyhow::Result;
 use bed::Bed;
@@ -183,13 +184,22 @@ impl Water {
         let (Some(lake), Some(wt)) = (&mut self.lake, &x.t.water) else { return };
         let moving = self.moving.as_ref().filter(|s| s.tide != 0);
         let base = WaterPush { f: x.f, w: lake.list.addr, h0: lake.h0.addr, ..Zeroable::zeroed() };
-        cmd.scope("waves", |cmd| self.waves.record(cmd, x, lake, &base));
+        let cam = x.v.cam.pos;
+        // Die Kamera im Wasser oder knapp darüber sieht es immer, bewegtes Wasser prüft seine Kacheln selbst
+        let near = || lake.set.at(cam.x, cam.z).is_some_and(|l| cam.y < l.y + 0.5);
+        let seen = !x.saves(WATER_UNSEEN) || moving.is_some() || near() || lake.sight.iter().any(|s| s.seen(x.eye));
+        if seen {
+            cmd.scope("waves", |cmd| self.waves.record(cmd, x, lake, &base));
+        }
         cmd.scope("river", |cmd| {
             let win = lake.follow(x.v);
             self.river.record(cmd, x, lake, &win, moving);
             self.rings.record(cmd, x, lake, &win, &base);
         });
-        cmd.scope("water", |cmd| self.surface.record(cmd, x, lake, wt, fog, glass, moving, &base));
+        cmd.scope("water", |cmd| match seen {
+            true => self.surface.record(cmd, x, lake, wt, fog, glass, moving, &base),
+            false => self.surface.clear(cmd, wt),
+        });
     }
 
     /// Tropfen und Schwaden, wo Wasser aufschlägt. Läuft mitten im Zeichnen der Partikel.

@@ -22,6 +22,7 @@ struct Push {
     uint2* visible; // Liste der gezeichneten Cluster, für die Lichtkanäle
     uint depth, normal, material, albedo, vis, prev_hdr, prev_depth, out_diff, out_spec, out_sun, quality;
     uint plain; // 1 = ohne Wiederverwendung, für Vergleichsbilder
+    uint motion, hist_sun; // Bewegung, geglättete Sonne des letzten Bildes mit ihrer Streuung
 };
 [[vk::push_constant]] Push pc;
 
@@ -69,6 +70,8 @@ bool lit_at(Frame* f, uint2 px, out Lit s) {
 float sun_ray(Frame* f, Lit s, uint2 px) {
     if (dot(s.n, f->sun_dir) <= 0 && (s.mt.z <= 0 || is_kind(s.mt.w, K_PAINT) || is_fabric(s.mt.w)))
         return 0;
+    float through = cloud_shade(f, s.p);
+    if (!sunny(f, through)) return 0;
     float2 u = blue2(f, px, 0);
     float3 t, b;
     basis(f->sun_dir, t, b);
@@ -83,7 +86,7 @@ float sun_ray(Frame* f, Lit s, uint2 px) {
     float3 d = normalize(f->sun_dir + t * r * cos(k) + b * r * sin(k));
     if (shadowed(f, so, d, .0005, far, 1)) return 0;
     if (!pane && !is_kind(s.mt.w, K_FUR) && touched(f, pc.depth, s.p, s.ng, d, far, u.x)) return 0;
-    return cloud_shade(f, s.p);
+    return through;
 }
 /// Trübe Scheibe: ausgelost von der anderen Seite beleuchten. Liefert, wie viel das Licht dort zählt
 float pane_side(inout Lit s, inout uint r) {

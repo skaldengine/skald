@@ -20,15 +20,19 @@ Layer snow_layer(uint base, uint norm, uint orm, float tile) {
 }
 /// `schroff`: Felsrippen, an denen nichts liegen bleibt
 void snow_cover(inout Work w, VOut v, float schroff) {
+    bool never = (w.m.flags & M_NO_SNOW) != 0;
+    if (SPARE_DRY && never) return;
     float cover = w.i->snow * w.m.snow_scale;
     Air* a = w.f->air;
+    // Das Rauschen der Schneegrenze reicht 114 m weit: Tiefer unten zählt nur, was das Ding selbst trägt
+    bool low = SPARE_DRY && v.place.y + 114 <= a->snow_line;
     if ((a->on & AIR_WEATHER) != 0) {
         // Unter Dächern bleibt es frei, oberhalb der Schneegrenze liegt immer etwas, im Wind stärker verweht
-        float grenze = v.place.y + (fbm3(v.place * .006, 4) - .5) * 260 - a->snow_line;
         if (cover > 0) cover *= open_sky(w.f, v.world + w.n * .1);
+        float grenze = low ? 0 : v.place.y + (fbm3(v.place * .006, 4) - .5) * 260 - a->snow_line;
         cover = max(cover, smoothstep(0, 140, grenze) * min(w.m.snow_scale, 1));
     }
-    if (cover > 0 && (w.m.flags & M_NO_SNOW) == 0) {
+    if (cover > 0 && !never) {
         float3 sp = w.i->skinned != nullptr ? v.local : v.place;
         float2 p = sp.xz;
         float foot = w.i->skinned != nullptr ? foot_of(w.lx, w.ly) : foot_of(w.wx, w.wy);
@@ -37,7 +41,10 @@ void snow_cover(inout Work w, VOut v, float schroff) {
         float k = smoothstep(1.02 - cover * .85, 1.22 - cover * .85, up);
         // Grün ab 5/255: Schnee erzwungen. Darunter 0–4/255: unter einem Dach, dort bleibt es schneefrei
         k = v.color.g < .0177 ? k * saturate(1 - v.color.g * 63.75) : max(k, v.color.g);
-        if (k > .003) {
+        // Ganz verdeckt nimmt er nur noch das Glitzern mit
+        if (k > .003 && !peeks(w.s.height, k, 3)) {
+            w.sparkle = 0;
+        } else if (k > .003) {
             Layer sl = snow_layer(w.f->snow_base, w.f->snow_norm, w.f->snow_orm, .9);
             Surf q = fetch(sl, p * sl.tile, w.wx.xz * sl.tile, w.wy.xz * sl.tile);
             q.n = normalize(w.n + float3(q.n.x, 0, q.n.y) * .7);

@@ -5,6 +5,15 @@
 /// Ob dieser Durchgang Lack, `fabric` und weitere Lagen kennt. Fest je Einstieg (geometry_resolve.slang): Allein dass
 /// der Code dasteht, kostete 0,2 ms, auch wo ihn kein Material braucht
 static bool RICH = false;
+/// Was an diesem Bildpunkt gespart wird, setzt spare(). Nicht jeder Aufrufer der Schritte rechnet ein ganzes Material
+static bool SPARE_HIDDEN = false; // T_MATERIALS_HIDDEN
+static bool SPARE_SIDE = false; // T_MATERIALS_SIDE
+static bool SPARE_DRY = false; // T_MATERIALS_DRY
+void spare(Frame* f) {
+    SPARE_HIDDEN = saves(f, T_MATERIALS_HIDDEN);
+    SPARE_SIDE = saves(f, T_MATERIALS_SIDE);
+    SPARE_DRY = saves(f, T_MATERIALS_DRY);
+}
 /// Alles, was ein Material über seinen Pixel wissen muss
 struct VOut {
     float2 pixel;

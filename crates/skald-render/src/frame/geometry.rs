@@ -1,6 +1,6 @@
 //! Sichtbare Dreiecke finden und zeichnen, in zwei Durchgängen mit Verdeckungsprüfung. Danach je Pixel sein Material.
 use super::{
-    Ctx,
+    Ctx, GEOMETRY_ORDER,
     pipes::solid,
     portraits::{Far, Pipes},
     pyramid::Pyramid,
@@ -63,6 +63,8 @@ pub struct Geometry {
     nodes: Pipe,
     late: Pipe,
     clusters: Pipe,
+    /// Ausgeschnittenes von vorn nach hinten: Anfang jedes Fachs, dann der Platz jedes Clusters
+    order: [Pipe; 2],
     again: Pipe,
     gather: Pipe,
     geo: Pipe,
@@ -108,6 +110,7 @@ impl Geometry {
             nodes: pl.compute(file, "cull_nodes"),
             late: pl.compute(file, "cull_late"),
             clusters: pl.compute(file, "cull_clusters"),
+            order: ["order_begin", "order_place"].map(|e| pl.compute(file, e)),
             again: pl.compute(file, "cull_again"),
             gather: pl.compute(file, "gather"),
             geo: pl.add(solid("geometry", file, vec![("ms", S::MESH_EXT), ("fs", S::FRAGMENT)], vis.clone())),
@@ -225,6 +228,11 @@ impl Geometry {
             indirect(cmd, self.clusters, &base, Q_CLUSTERS);
             cmd.barrier();
             indirect(cmd, self.dice, &base, Q_DICE);
+            if x.saves(GEOMETRY_ORDER) {
+                cmd.dispatch(pl.get(self.order[0]), &base, [1, 1, 1]);
+                cmd.barrier();
+                indirect(cmd, self.order[1], &base, Q_ORDER);
+            }
             cmd.barrier();
         });
         cmd.scope("geometry", |cmd| self.draw(cmd, x, &base, j, false));

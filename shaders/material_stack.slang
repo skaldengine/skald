@@ -61,13 +61,16 @@ void stack(inout Work w, VOut v) {
         if (k <= .004) continue;
         Layer a = o.a;
         Surf q;
-        if ((o.flags & 1) != 0) {
+        bool out_ = peeks(w.s.height, k, o.sharp);
+        if (!out_)
+            q = w.s; // nur ihr Schatten fällt noch hierher
+        else if ((o.flags & 1) != 0) {
             q = fetch(a, v.uv * a.tile, w.ux * a.tile, w.uy * a.tile);
             q.n = normalize(w.t * q.n.x + w.b * q.n.y + w.n * q.n.z);
         } else
             q = project(a, 0, v, w);
         float edge = o.lip * smoothstep(0, .5, k);
-        k = height_blend(w.s.height, q.height, k, o.sharp);
+        k = out_ ? height_blend(w.s.height, q.height, k, o.sharp) : 0;
         // Die Lage ist dick: Was dicht an ihrem Rand darunter liegt, hat Schatten
         edge *= (1 - k) * o.amount;
         w.s.ao *= 1 - .55 * edge;

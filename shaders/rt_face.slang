@@ -93,11 +93,13 @@ FaceRays face_rays(Frame* f, uint2 px, float3 p, float3 n, float4 mt, bool hair,
     float3 ds = normalize(f->sun_dir + t * r * cos(k) + b * r * sin(k));
     // Unter einem berechneten Himmel werfen auch ferne Berge Schatten
     float far = (f->air->on & AIR_SKY) != 0 ? 7000 : 300;
-    if (hair || dot(n, f->sun_dir) > 0)
+    float through = cloud_shade(f, p);
+    if (!sunny(f, through)) o.sun = 0;
+    else if (hair || dot(n, f->sun_dir) > 0)
         o.sun = blocked(f, hair ? p + ds * lift : at, ds, far, s) ? 0 : 1;
     else if (mt.z > .1)
         o.sun = behind(f, p, n, ds, far, s).r * mt.z;
-    o.sun *= cloud_shade(f, p);
+    o.sun *= through;
     if (choose(f, p, n, hair ? WRAP_HAIR : WRAP_SKIN, blue2(f, px, 1), s, dir, tmax, e)
         && !blocked(f, hair ? p + dir * lift : at, dir, tmax, s))
         o.lit = e;

@@ -38,7 +38,7 @@ frame/portraits/bake.rs BakePush portrait_bake.slang Push
 frame/portraits/mod.rs PortraitGpu portrait_types.slang Portrait
 frame/plan.rs StripGpu plan_types.slang Strip
 frame/plan.rs PlanGpu plan_types.slang Plan
-frame/tracks.rs TrailPush trail.slang Push
+frame/tracks/mod.rs TrailPush trail.slang Push
 frame/bend.rs Push own_bend.slang Push
 frame/compute.rs Push own_cells_step.slang Push
 frame/compute/specks.rs Push own_specks_step.slang Push

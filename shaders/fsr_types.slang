@@ -46,6 +46,12 @@ float3 to_rgb(float3 c) { return float3(c.x + c.y - c.z, c.x + c.z, c.x - c.y - 
 float3 press(float3 c) { return c / (max(max(0, c.r), max(c.g, c.b)) + 1); }
 float3 unpress(float3 c) { return c / max(FP16_MIN, 1 - max(c.r, max(c.g, c.b))); }
 
+/// Eine Kachel von 8 x 8 Punkten und ein Rand von einem ringsum. `at`: Punkt in der Kachel
+static const uint RIM = 10;
+uint rim_at(int2 at) { return uint(at.y + 1) * RIM + uint(at.x + 1); }
+/// Stelle im Bild, die zu einem Platz darin gehört
+int2 rim_px(uint2 tile, uint k) { return int2(tile * 8) + int2(k % RIM, k / RIM) - 1; }
+
 /// Vier Nachbarn einer Stelle mit ihren Anteilen
 struct Four {
     int2 base;

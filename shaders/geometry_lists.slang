@@ -12,6 +12,9 @@ struct Queue {
 };
 struct Lists {
     Queue q[40];
+    // Ausgeschnittene Cluster je Entfernung: wie viele, und wo in der Liste sie beginnen, siehe geometry_order.slang
+    uint bins[64];
+    uint starts[64];
 };
 static const uint Q_NODES = 0; // je Stufe des Baums eine, ab 8 für den zweiten Durchgang
 static const uint Q_CLUSTERS = 16; // zu prüfende Cluster, 17 im zweiten Durchgang
@@ -31,6 +34,7 @@ static const uint Q_DICE = 32; // Cluster mit Relief, die feiner zerlegt werden,
 static const uint Q_PATCH = 34; // Teile ihrer Dreiecke zum Zeichnen, 35 im zweiten Durchgang
 static const uint Q_LEAVING = 36; // Cluster, die sich gerade auflösen, nur gezählt
 static const uint Q_PORTRAIT = 37; // ferne Bäume als Bilder, 38 im zweiten Durchgang
+static const uint Q_ORDER = 39; // ausgeschnittene Cluster, die noch nach Entfernung sortiert werden
 /// Gruppen nebeneinander, danach beginnt die nächste Zeile
 static const uint WIDE = 256;
 

@@ -160,8 +160,8 @@ impl Renderer {
         };
         self.passes.world.make_room(&self.gpu, &self.res, &skins, rays)?;
         drop(timing);
-        let shift = self.passes.tracks.follow(eye.pos, self.trail_fresh);
-        let cached = self.quality.gi && self.quality.cache;
+        let (off, cached) = (self.off(), self.quality.gi && self.quality.cache);
+        self.passes.tracks.map.follow(v, eye.pos, (self.trail_fresh, self.last.passed(v)), off);
         self.passes.indirect.prepare(&self.gpu, cached, (v, eye.pos - self.origin), self.n)?;
         self.passes.water.follow(cmd, v, cur)?;
         self.passes.plan.follow(&self.gpu, cmd, &self.res, v.plan.as_ref())?;
@@ -188,9 +188,9 @@ impl Renderer {
         self.portraits.record(cmd, &self.pipelines, &self.passes.geometry.far, &self.res, &data)?;
         let (t, crowd) = (self.t.as_ref().unwrap(), self.quality.particles);
         let skin = self.passes.skin.tex(t, has.flesh);
-        let (f, expo) = (cmd.data(&[data]), self.passes.post.develop.expo.addr);
-        let (pl, last) = (&self.pipelines, &self.last);
-        let x = Ctx { v, t, pl, f, cur, old, eye: &eye, last, reset, expo, crowd, skin, looks: own.looks };
+        let (tests, f, expo) = (data.off(), cmd.data(&[data]), self.passes.post.develop.expo.addr);
+        let (pl, last, looks) = (&self.pipelines, &self.last, own.looks);
+        let x = Ctx { v, t, pl, f, cur, old, eye: &eye, last, reset, expo, crowd, skin, tests, looks };
         let p = &mut *self.passes;
         let fx = self.effects.as_mut().context("there are no particles without the 3D side")?;
         p.weather.fine = self.quality.weather;
@@ -200,10 +200,10 @@ impl Renderer {
         p.geometry.soil = if own.land || sticky { 2 } else { !v.decals.is_empty() as usize };
         p.compute.record(cmd, &x, now, self.measuring)?;
         cmd.scope("tracks+sky", |cmd| {
-            p.tracks.record(cmd, &x, shift);
+            p.tracks.record(cmd, &x);
             p.weather.before(cmd, &x);
             p.sky.record(cmd, &x);
-            cmd.sampled(&[&p.sky.img, p.tracks.now(cur)]);
+            cmd.sampled(&[&p.sky.img, &p.tracks.img]);
             p.weather.ambient(cmd, &x);
         });
         self.trail_fresh = false;
@@ -219,10 +219,9 @@ impl Renderer {
         let roofs = p.weather.needs_roof(v, things);
         let first = roofs || v.env.contact.is_some();
         if first {
-            let scene = Scene { things, table: inst };
             world(cmd);
             if roofs {
-                p.weather.shelter(cmd, &x, &self.res, &scene);
+                p.weather.shelter(cmd, &x, &self.res, &Scene { things, table: inst });
             }
             cmd.scope("contact", |cmd| p.contact.record(cmd, &x));
         }

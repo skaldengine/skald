@@ -124,7 +124,25 @@ static const uint T_FOAM = 4; // Wasser ohne Schaum
 static const uint T_SPREAD = 8; // Sonne und Spiegelbild auf Wasser ohne Streuung
 static const uint T_JUMP = 16; // Blätter und Halme wachsen nicht, sie verdoppeln sich auf einmal
 static const uint T_SHINE = 64; // Glanz ohne Rücksicht darauf, wie gekrümmt die Fläche im Bildpunkt ist
-// Was am Glas gespart wird, mit `skald perf savings` einzeln gemessen
+// Was gespart wird, mit `skald perf savings` einzeln gemessen, siehe saves()
+static const uint T_DENOISE_GROUP = 1u << 10; // die Kachel liest ihre Umgebung einmal gemeinsam
+static const uint T_DENOISE_PAST = 1u << 11; // ein gefilterter Blick ins letzte Bild statt vier einzelner
+static const uint T_DENOISE_SUN = 1u << 12; // Streuung der Sonne aus vier gefilterten Blicken statt neun
+static const uint T_UPSCALE_GROUP = 1u << 13; // die Kachel liest das kleine Bild einmal gemeinsam
+static const uint T_LIGHT_DARK = 1u << 8; // kein Strahl zur Sonne, wo nachts oder unter dichten Wolken nichts ankommt
+static const uint T_LIGHT_SURE = 1u << 9; // wo Sonne oder Schatten ruhig liegt, fragt je Bild nur jeder zweite Punkt
+static const uint T_FOG_REST = 1u << 14; // jede zweite Zelle setzt ein Bild lang mit Strahlen aus, wo ihr Verlauf taugt
+static const uint T_CLOUD_NEAR = 1u << 16; // vor nahem Boden sucht niemand nach Wolken
+static const uint T_COMPOSITE_LAMPS = 1u << 19; // erst die Kugel um eine leuchtende Lampe prüfen, dann ihre Form
+static const uint T_WATER_UNSEEN = 1u << 17; // ohne Wasser im Blick weder Wellen noch Oberfläche (CPU)
+// Ab Bit 32 steht das Bit in der zweiten Zahl, Frame.tests_b
+static const uint2 T_TRACKS_MARKS = uint2(0, 1u << 0); // Spuren nur dort rechnen, wo sich etwas ändert (CPU)
+static const uint2 T_MATERIALS_HIDDEN = uint2(0, 1u << 1); // eine Lage, die ganz unter der anderen liegt, liest niemand
+static const uint2 T_MATERIALS_SIDE = uint2(0, 1u << 2); // die zweite Seite einer Projektion nur, wo man sie sieht
+static const uint2 T_MATERIALS_DRY = uint2(0, 1u << 3); // kein Rauschen für Schnee und Nässe, wo keine hinkommt
+static const uint2 T_GEOMETRY_LEAF = uint2(0, 1u << 4); // den Rand eines Blatts ohne Umweg über Ding und Cluster
+static const uint2 T_GEOMETRY_ORDER = uint2(0, 1u << 5); // Blätter von vorn nach hinten, siehe geometry_order.slang
+// Was am Glas gespart wird
 static const uint T_GLASS_HALF = 1u << 20; // jeden zweiten Punkt verfolgen, die anderen fragen ihre Nachbarn
 static const uint T_GLASS_PACK = 1u << 21; // Punkte mit Glas rücken in der Kachel zusammen
 static const uint T_GLASS_GRID = 1u << 22; // wo laut CPU kein Glas sein kann, sucht kein Strahl
@@ -171,8 +189,8 @@ struct Frame {
     uint fires_n;
     float see_through;
     float2 trail_center;
-    float trail_size;
-    float trail_depth;
+    float trail_size; // 0 = noch keine Spuren
+    uint trail_at; // Ecke der Karte in ihrem Bild: x, y << 16
     float near;
     float lod_px;
     float wind;
@@ -255,3 +273,6 @@ struct Frame {
 };
 /// Meter je Bildpunkt in einem Meter Abstand, zwischen Render- und Ausgabeauflösung
 float pixel_size(Frame* f) { return 1 / (f->lod_px * f->lod); }
+/// Wird an dieser Stelle gespart? Eines der Bits über Frame, ausgeschaltet von `skald perf savings`
+bool saves(Frame* f, uint what) { return (f->tests & what) == 0; }
+bool saves(Frame* f, uint2 what) { return (f->tests_b & what.y) == 0; }

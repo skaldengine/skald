@@ -44,12 +44,13 @@ void grow(Frame* f, inout Surf s, float3 p, float3 n, float3 dx, float3 dy, floa
     float big = fbm_seen(p * .55 + 3, 3, foot * .55), mid = fbm_seen(p * 5.5 + 9, 3, foot * 5.5);
     float k = (big - .52) * 3.4 + (1 - ao) * 1.0 + (1 - s.ao) * .6 + (s.n.y - .1) * .55 + (mid - .5) * 1.5
         + (amount - .5) * 1.5 - .15;
-    if (k > .02) {
+    // Einzelne Triebe laufen über den Rand hinaus. Von weitem sieht man sie nicht mehr, dort wäre ein scharfer Rand nur
+    // eine Kante um einen Klumpen
+    float sharp = lerp(7, 2, smoothstep(.015, .06, foot));
+    if (k > .02 && peeks(s.height, saturate(k), sharp)) {
         Surf q = moss_at(f, p, n, dx, dy, dist, mid);
         q.base *= lerp(float3(1), float3(1.5, .85, .8), braun * smoothstep(.55, .75, vnoise(p * 1.7 + 31)));
-        // Einzelne Triebe laufen über den Rand hinaus. Von weitem sieht man sie nicht mehr, dort wäre ein scharfer Rand
-        // nur eine Kante um einen Klumpen
-        k = height_blend(s.height, q.height, saturate(k), lerp(7, 2, smoothstep(.015, .06, foot))) * seen;
+        k = height_blend(s.height, q.height, saturate(k), sharp) * seen;
         s.base = lerp(s.base, q.base, k * .96);
         s.rough = lerp(s.rough, q.rough, k);
         s.metal *= 1 - k;

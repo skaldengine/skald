@@ -84,7 +84,7 @@ void snowed_ground(inout Work w, VOut v, float open) {
     float k = saturate(tiefe * 26 + weh * 1.3 * smoothstep(.10, .02, tiefe) - (w.s.height - .4) * .9 - .12);
     float2 tr = trail(w.f, v.world.xz);
     k *= 1 - saturate(tr.x * 14 - tiefe * 40);
-    if (k <= .003) return;
+    if (k <= .003 || !peeks(w.s.height, k, 3.5)) return;
     float2 p = v.place.xz;
     Layer sl = snow_layer(w.f->snow_base, w.f->snow_norm, w.f->snow_orm, .8);
     Surf q = fetch(sl, p * sl.tile, w.wx.xz * sl.tile, w.wy.xz * sl.tile);
@@ -119,14 +119,23 @@ void weathered(inout Work w, VOut v) {
     autumn_leaves(w, v);
     bool terrain = (w.m.flags & M_TERRAIN) != 0;
     if (a->wet <= .004 && rained(w.i) <= .004 && a->pool <= .01 && !(terrain && a->snow_depth > .0008)) return;
-    float px = foot_of(w.wx, w.wy);
-    float3 q = v.place * 3.1;
-    float3 rand = float3(vnoise_seen(q, px * 3.1), vnoise_seen(q + 9, px * 3.1), vnoise_seen(q + 21, px * 3.1)) - .5;
-    float open = open_sky(f, v.world + w.n * .04 + rand * .45);
-    if (terrain) snowed_ground(w, v, open);
     bool figur = w.i->skinned != nullptr;
-    float nass = figur ? rained(w.i) : a->wet * open * facing_rain(a, w.n);
+    float px = foot_of(w.wx, w.wy), hit = figur ? 0 : a->wet * facing_rain(a, w.n), open = 1;
+    // Ob etwas darüber liegt, ändert nur dort etwas, wo Regen hinkommt, Schnee oder eine Pfütze liegen kann
+    if (!SPARE_DRY || terrain || hit > 0 || (!figur && a->pool > .01 && w.n.y >= .90)) {
+        float3 q = v.place * 3.1, rand;
+        rand.x = vnoise_seen(q, px * 3.1) - .5;
+        rand.y = vnoise_seen(q + 9, px * 3.1) - .5;
+        rand.z = vnoise_seen(q + 21, px * 3.1) - .5;
+        open = open_sky(f, v.world + w.n * .04 + rand * .45);
+    }
+    if (terrain) snowed_ground(w, v, open);
+    float nass = figur ? rained(w.i) : hit * open;
     // Fleckig trocknen: Was tief liegt, bleibt länger nass
+    if (SPARE_DRY && nass <= 0 && w.s.height >= .5) {
+        if (!figur) puddle(w, v, open);
+        return;
+    }
     float fleck = vnoise_seen(v.place * 1.9, px * 1.9) * .6 + vnoise_seen(v.place * 7, px * 7) * .4;
     nass = saturate(nass * 1.55 - (1 - nass) * (fleck * .8 + (w.s.height - .5) * .5)) * (w.sss > .3 ? .35 : 1);
     if (nass > .01) {

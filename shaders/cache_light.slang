@@ -13,9 +13,9 @@ float3 direct_at(Frame* f, float3 p, float3 n, float lift, uint channels, inout 
         float3 t, b;
         basis(f->sun_dir, t, b);
         float r = sqrt(rnd(s)) * f->sun_radius, a = 2 * PI * rnd(s);
-        float far = (f->air->on & AIR_SKY) != 0 ? 7000 : 300;
-        if (!shadowed(f, o, normalize(f->sun_dir + t * r * cos(a) + b * r * sin(a)), .0005, far, 1))
-            c += f->sun_color * cloud_shade(f, p) * nl / PI * through(f, o, f->sun_dir, far);
+        float far = (f->air->on & AIR_SKY) != 0 ? 7000 : 300, clear = cloud_shade(f, p);
+        if (sunny(f, clear) && !shadowed(f, o, normalize(f->sun_dir + t * r * cos(a) + b * r * sin(a)), .0005, far, 1))
+            c += f->sun_color * clear * nl / PI * through(f, o, f->sun_dir, far);
     }
     c += lamp_at(f, p, n, o, channels, 1, s, fresh);
     return c;

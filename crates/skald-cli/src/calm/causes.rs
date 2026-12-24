@@ -3,7 +3,7 @@ use crate::engine::Engine;
 use anyhow::{Result, ensure};
 use skald_render::{
     Method, Quality, Rays, T_FAR, T_FOAM, T_FRESH, T_JUMP, T_LEAVES, T_LIFT, T_SHINE, T_SPREAD, T_WIND, Upscaling,
-    all_savings,
+    all_savings, savings_of,
 };
 
 pub struct Cause {
@@ -20,7 +20,7 @@ const fn only(name: &'static str, text: &'static str, off: fn(&mut Engine, f32))
 const fn both(name: &'static str, text: &'static str, off: fn(&mut Engine, f32)) -> Cause {
     Cause { name, text, both: true, off }
 }
-pub const CAUSES: [Cause; 21] = [
+pub const CAUSES: [Cause; 22] = [
     only("shapes", "models as fine as in the reference", |e, lod| e.r.quality.lod = lod),
     only("leaves", "the edge of leaves stands still", |e, _| e.r.tests |= T_LEAVES),
     only("fade", "levels of detail change at once instead of fading", |e, _| e.r.quality.fade = 0.0),
@@ -29,7 +29,8 @@ pub const CAUSES: [Cause; 21] = [
     only("lift", "rays from distant characters start right at their surface", |e, _| e.r.tests |= T_LIFT),
     only("shine", "small curved surfaces stay as glossy as from nearby", |e, _| e.r.tests |= T_SHINE),
     only("kept", "nothing stays on the card, the world for rays is built anew", |e, _| e.r.tests |= T_FRESH),
-    only("glass", "every pixel of glass is traced in full", |e, _| e.r.tests |= all_savings()),
+    only("glass", "every pixel of glass is traced in full", |e, _| e.r.tests |= savings_of("glass")),
+    only("savings", "none of the shortcuts of 'perf savings'", |e, _| e.r.tests |= all_savings()),
     only("noise", "four rays per pixel instead of one", |e, _| e.r.quality.samples = 4),
     only("resolution", "drawn at full resolution", |e, _| e.r.quality.scale = 1.0),
     only("upscaler", "FSR instead of Skald's own upscaler", |e, _| e.r.upscaling.name = Method::Fsr.id().into()),
@@ -61,7 +62,7 @@ pub fn pick(names: &[String]) -> Result<Vec<&'static Cause>> {
 }
 
 /// Einstellungen des Renderers, die eine Messung ändert
-pub struct Before(Quality, Upscaling, u32, u32);
+pub struct Before(Quality, Upscaling, u32, u64);
 impl Before {
     pub fn of(e: &Engine) -> Self {
         Self(e.r.quality, e.r.upscaling.clone(), e.r.reference, e.r.tests)

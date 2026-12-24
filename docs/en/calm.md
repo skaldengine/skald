@@ -47,6 +47,7 @@ Pictures go to `cache/calm`: `<path>.png` is the last frame, `<path>_ref.png` ho
 | `shine` | Surfaces that curve within a pixel stay as glossy as from nearby: scales, rivets and edges sparkle in the distance. The share should be negative |
 | `kept` | The graphics card keeps nothing from the frame before: every thing is sent again and the world for rays is built anew instead of being adapted. The share should be close to zero |
 | `glass` | Every pixel of glass is traced in full, without its [shortcuts](transparency.md#shortcuts) |
+| `savings` | None of the [shortcuts](performance.md#shortcuts) of the renderer, those of glass included |
 | `noise` | Four rays per pixel instead of one: shadows, indirect light and reflections, and glass without its shortcuts |
 | `resolution` | Drawn at full resolution |
 | `upscaler` | FSR instead of Skald's own |

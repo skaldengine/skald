@@ -1,5 +1,5 @@
 //! Gedächtnis für Abdrücke von Füßen, Rädern und Losem: Die Karte der Spuren reicht nur um die Kamera, siehe
-//! `frame/tracks.rs`. Wer später wieder vorbeikommt, findet sie hier, so weit sie sich inzwischen gefüllt haben.
+//! `frame/tracks/map.rs`. Wer später wieder vorbeikommt, findet sie hier, so weit sie sich inzwischen gefüllt haben.
 mod pack;
 
 use crate::Stamp;

@@ -24,7 +24,7 @@ struct Push {
     f: u64,
     pools: [u64; 2],
     visible: u64,
-    v: [u32; 12],
+    v: [u32; 14],
 }
 
 impl Lighting {
@@ -66,6 +66,7 @@ impl Lighting {
             &t.normal[old],
             last_hdr,
             was,
+            &t.hist[old][2],
         ];
         // `now` lebt nur in diesem Bild, `last` trägt die Wahl ins nächste
         let [now, last] = [t.pool[0].addr, t.pool[1].addr];
@@ -73,7 +74,7 @@ impl Lighting {
         cmd.anew(&t.noisy.each_ref()).sampled(&g).storage(&t.noisy.each_ref());
         if self.lamps.now.count > 0 {
             cmd.scope("lamps", |cmd| {
-                let mut v = [0; 12];
+                let mut v = [0; 14];
                 v[..9].copy_from_slice(&[
                     t.depth[cur].tex,
                     t.normal[cur].tex,
@@ -104,6 +105,8 @@ impl Lighting {
                 t.noisy[2].rw[0],
                 q.gi as u32,
                 plain,
+                t.motion.tex,
+                t.hist[old][2].tex,
             ];
             let p = Push { f: x.f, pools: [now, last], visible, v };
             let pipe = match glass.marks() {
