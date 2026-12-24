@@ -4,7 +4,7 @@ mod bake;
 mod balance;
 mod bench;
 mod books;
-mod run;
+pub mod run;
 mod table;
 
 use crate::client;
@@ -34,7 +34,7 @@ pub enum Cmd {
     },
     /// Ask the running dev mode what is stuck and what would help, or one thing why it does what it does
     Why { id: Option<String> },
-    /// Write the streets, buildings and zones of the running town as [[start.…]] tables
+    /// Write the streets, buildings and zones of the running town, or the parts of the factory, as [[start.…]] tables
     Plan { file: String },
     /// Turn a character into still poses that thousands of people can wear
     Bake(bake::Opts),

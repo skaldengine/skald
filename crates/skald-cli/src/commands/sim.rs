@@ -13,8 +13,8 @@ pub const SIM: Command = Command::new(
     "sim",
     "Ask the simulation of the running scene. do = state (time, counts, last numbers), ask (of = \"mean(people, \
      mood)\", or a kind with when = \"food < 0.2\" for a list), why (without of: what is stuck and what would help; of \
-     = id of a person, building or cart: why it does what it does), plan (of = file, writes streets, buildings and \
-     zones as [[start.…]]), speed (of = 0, 1, 10, …).",
+     = id of a person, building, cart or part of a factory: why it does what it does), plan (of = file, writes what \
+     is built as [[start.…]]), speed (of = 0, 1, 10, …).",
     &[
         must("do", Text, "state, ask, why, plan or speed"),
         may("of", Text, "Question, kind, id, file or speed"),
@@ -42,8 +42,7 @@ fn sim(_: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
         }
         "plan" => {
             let file = need("which file to write")?;
-            let t = l.sim.town.as_ref().context("this simulation has no town")?;
-            let text = t.plan(&l.sim.stage);
+            let text = crate::tools::sim::run::plan(&l.sim)?;
             std::fs::write(file, &text).with_context(|| format!("cannot write {file}"))?;
             Ok(json!({"file": file, "lines": text.lines().count()}))
         }
@@ -61,7 +60,7 @@ fn state(l: &Living) -> Value {
         "simulation": l.name, "day": c.day(), "hour": c.hour(), "speed": c.speed, "paused": c.paused,
         "behind": c.behind, "count": n, "numbers": last,
         "last_step_ms": {"rules": ms(p.rules), "layers": ms(p.layers), "goals": ms(p.goals), "ways": ms(p.walk),
-            "town": ms(p.town)},
+            "town": ms(p.town), "factory": ms(p.factory)},
     })
 }
 fn ask(l: &mut Living, of: &str, a: &Args) -> Result<Value> {
@@ -84,6 +83,7 @@ fn why(l: &Living, id: &str) -> Result<Value> {
     let row = s.tables.get(t).and_then(|t| t.at(i));
     ensure!(row.is_some(), "sim why: nothing has the id {id} any more");
     let row = row.unwrap();
-    let text = l.sim.town.as_ref().map(|w| w.explain(s, t, row)).filter(|t| !t.is_empty());
+    let factory = || l.sim.factory.as_ref().map(|f| f.explain(s, t, row));
+    let text = l.sim.town.as_ref().map(|w| w.explain(s, t, row)).or_else(factory).filter(|t| !t.is_empty());
     Ok(json!({"id": code(t, i), "why": text, "is": person(&l.sim, t, row)}))
 }

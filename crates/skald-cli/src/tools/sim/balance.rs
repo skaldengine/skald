@@ -70,8 +70,21 @@ fn tried(t: &str) -> Result<Try> {
     Ok(Try { key: k, values: values.into_iter().map(|v| v.trim().to_string()).collect() })
 }
 fn usual(d: &SimDesc) -> Vec<String> {
-    let town = if d.has_town() { vec!["people", "mood", "idle", "purse"] } else { vec![] };
-    town.into_iter().map(String::from).chain(d.kind.keys().cloned()).take(8).collect()
+    let first = if d.has_town() {
+        vec!["people", "mood", "idle", "purse"]
+    } else if d.has_factory() {
+        vec!["busy", "power"]
+    } else {
+        vec![]
+    };
+    // Eine Fabrik misst sich an dem, was sie verkauft. Verkauft sie nichts, an allem, was sie macht
+    let sold = |g: &&String| d.part.values().any(|p| p.sells.contains_key(*g));
+    let made = |g: &&String| d.recipe.values().any(|r| r.makes.contains_key(*g));
+    let any = d.goods.keys().any(|g| sold(&g));
+    let goods = d.goods.keys().filter(|g| d.has_factory() && if any { sold(g) } else { made(g) });
+    let money = d.start.money.filter(|_| d.has_factory()).map(|_| "money".to_string());
+    let first = first.into_iter().map(String::from).chain(money);
+    first.chain(d.kind.keys().cloned()).chain(goods.map(|g| format!("rate.{g}"))).take(8).collect()
 }
 fn as_table(all: &[Outcome], show: &[String], o: &Opts, days: f32) -> String {
     let mut head: Vec<String> = all.first().map_or(vec![], |a| a.set.iter().map(|s| s.0.clone()).collect());

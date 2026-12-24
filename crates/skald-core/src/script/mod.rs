@@ -50,6 +50,7 @@ mod sim;
 mod sim_ask;
 mod sim_build;
 mod sim_bulk;
+mod sim_factory;
 mod sim_net;
 mod sim_plan;
 mod sound;

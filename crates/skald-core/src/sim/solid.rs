@@ -8,8 +8,9 @@ use crate::{
 };
 use glam::{Quat, Vec3};
 use skald_sim::{
-    Sim,
+    Factory, Sim,
     desc::Solid,
+    factory::col as part,
     table::{HEADING, X, Z},
     town::{Works, col::*},
 };
@@ -36,6 +37,9 @@ pub(super) struct Solids {
 impl Solids {
     /// Nach jeder Änderung der Stadt. Kostet nichts, solange sich nichts ändert
     pub fn fit(&mut self, s: &Sim, b: &Bridges, w: &mut World) {
+        if let Some(f) = &s.factory {
+            return self.machines(s, f, w);
+        }
         let Some(t) = &s.town else { return };
         let now = Some((t.roads.version, t.changed));
         if self.seen == now || (w.scene.nav.is_none() && w.entities.of(CHAR).next().is_none()) {
@@ -68,6 +72,34 @@ impl Solids {
                 let d = block(half.to_array(), Vec3::ZERO);
                 let body = self.put(w, &d, "", mid, turn);
                 self.decks.extend(body);
+            }
+        }
+    }
+    /// Maschinen und Lager einer Fabrik als Quader. Über Bänder, Rohre und Schienen steigt jeder hinweg
+    fn machines(&mut self, s: &Sim, f: &Factory, w: &mut World) {
+        let now = Some((0, f.changed));
+        if self.seen == now || (w.scene.nav.is_none() && w.entities.of(CHAR).next().is_none()) {
+            return;
+        }
+        self.seen = now;
+        let t = &s.stage.tables[part::MACHINES];
+        let old: Vec<u32> = self.houses.keys().copied().filter(|k| t.at(skald_sim::Id(*k)).is_none()).collect();
+        for k in old {
+            w.phys.remove(self.houses.remove(&k).unwrap());
+        }
+        for r in t.each() {
+            let (id, p) = (t.id(r).0, &f.list.parts[t.u(part::KIND)[r] as usize]);
+            let high = w.models.get(&p.desc.model).map_or(0.0, |m| m.max.y);
+            if self.houses.contains_key(&id) || high < LOW {
+                continue;
+            }
+            let half = Vec3::new(p.size[0] as f32, 0.0, p.size[1] as f32) * 0.5 * f.grid.g.cell;
+            let (x, z, up) = (t.f(X)[r], t.f(Z)[r], (high + DEEP) * 0.5);
+            let d = block([half.x, up, half.z], Vec3::Y * (high - DEEP) * 0.5);
+            let at = Vec3::new(x, w.ground(x, z), z);
+            let turn = Quat::from_rotation_y(t.f(HEADING)[r].to_radians());
+            if let Some(body) = self.put(w, &d, &p.desc.model, at, turn) {
+                self.houses.insert(id, body);
             }
         }
     }
@@ -123,7 +155,8 @@ impl Living {
     }
     /// Kennung des Hauses, zu dem dieser Körper gehört
     pub fn house_of(&self, body: u32) -> Option<u64> {
-        Some(code(HOUSES, skald_sim::Id(self.solid.house(body)?)))
+        let table = if self.sim.factory.is_some() { part::MACHINES } else { HOUSES };
+        Some(code(table, skald_sim::Id(self.solid.house(body)?)))
     }
     pub(super) fn settle(&mut self, w: &mut World) {
         self.solid.fit(&self.sim, &self.bridges, w);

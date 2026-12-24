@@ -32,7 +32,7 @@ pub use list::{List, Part, Recipe};
 pub use place::{Fit, Trial};
 pub use power::Power;
 pub use way::Spot;
-pub use ways::Ways;
+pub use ways::{LEFT, RIGHT, Ways};
 pub use why::Rate;
 pub use yard::Yard;
 

@@ -5,6 +5,7 @@ use super::{
     error::err,
     sim::{SimU, living},
     sim_build::{flat, list, named, town},
+    sim_factory,
 };
 use crate::sim::{Ghost, Living};
 use mlua::{LuaSerdeExt, Table, UserDataMethods, Value};
@@ -24,13 +25,20 @@ pub(super) fn methods<M: UserDataMethods<SimU>>(m: &mut M) {
         living(lua, |l, _| {
             (l.ghosts, l.ghost_lines) = (vec![], vec![]);
             let Some((kind, p)) = kind.zip(p) else { return Ok(()) };
-            let k = town(l, |t, _| named(t.list.works.iter().map(|w| &w.name), &kind, "building"))?;
+            let k = match sim_factory::plant(l, |f, _| sim_factory::kind(f, &kind))? {
+                Some(k) => k,
+                None => town(l, |t, _| named(t.list.works.iter().map(|w| &w.name), &kind, "building"))?,
+            };
             l.ghosts.push(Ghost { kind: k, at: flat(p), yaw: yaw.unwrap_or(0.0), ok: ok.unwrap_or(true) });
             Ok(())
         })
     });
     m.add_method("copy", |lua, _, points: Vec<V3>| {
-        let p = living(lua, |l, _| town(l, |t, s| Ok(t.copy(s, &list(points)))))?;
+        let area = list(points);
+        let p = living(lua, |l, _| match sim_factory::plant(l, |f, s| Ok(f.copy(s, &area)))? {
+            Some(p) => Ok(p),
+            None => town(l, |t, s| Ok(t.copy(s, &area))),
+        })?;
         lua.to_value(&p)
     });
     m.add_method("paste", |lua, _, (piece, p, yaw, o): (Value, V3, Option<f32>, Option<Table>)| {
@@ -40,6 +48,9 @@ pub(super) fn methods<M: UserDataMethods<SimU>>(m: &mut M) {
         let (only, show) = (on("try")?, on("show")?);
         let piece: Piece = lua.from_value(piece)?;
         let (at, yaw) = (flat(p), yaw.unwrap_or(0.0));
+        if living(lua, |l, _| Ok(l.sim.factory.is_some()))? {
+            return sim_factory::paste(lua, piece, (at, yaw), (only, show));
+        }
         let (t, why, done, goods) = living(lua, |l, w| {
             let (t, goods) = town(l, |t, s| {
                 t.fresh(s);
