@@ -70,8 +70,10 @@ impl Pilot {
                 let left = gap - safe;
                 // Von weit her so, dass die Bremse reicht
                 let ends = o.v + if left < 0.0 { left * 1.6 } else { (left * 0.9).min((left * 14.0).sqrt()) };
-                // An einem, der steht, tastet er sich langsam vorbei, solange noch Platz zum Lenken ist
-                let creep = if o.v.abs() < STILL && best.is_some() && gap > 1.0 { CREEP } else { 0.0 };
+                // An einem, der steht, tastet er sich langsam vorbei, solange noch Platz zum Lenken ist, und so, dass er
+                // einen Meter davor noch halten kann
+                let creep = if o.v.abs() < STILL && best.is_some() { (gap - 1.0).max(0.0) * 4.0 } else { 0.0 };
+                let creep = creep.sqrt().min(CREEP);
                 most = most.min(ends.max(creep));
             }
         }
@@ -89,6 +91,14 @@ impl Pilot {
     pub(super) fn jammed(&self, r: &Road, s: f32, long: f32, most: f32, near: &[Other]) -> bool {
         let close = |o: &Other| (0.0..long + o.half.x + 5.0).contains(&r.gap(s, o.s));
         most < CREEP + 0.1 && near.iter().any(|o| o.v.abs() < STILL && close(o))
+    }
+    /// Abstand zum nächsten, der vor ihm oder neben ihm steht und ihm im Weg ist
+    pub(super) fn standing(&self, r: &Road, s: f32, t: f32, long: f32, half: f32, near: &[Other]) -> Option<f32> {
+        near.iter()
+            .filter(|o| o.v.abs() < STILL && (o.t - t).abs() < half + o.half.y + 1.0)
+            .map(|o| r.gap(s, o.s) - long - o.half.x)
+            .filter(|d| (-2.0 * long - 1.0..long * 5.0).contains(d))
+            .min_by(f32::total_cmp)
     }
     /// Wer von hinten kommt: Dem Überrunder macht er Platz, gegen jeden anderen macht er vor der Kurve innen zu.
     /// Einmal, dann bleibt er dort, bis die Kurve da ist

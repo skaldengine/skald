@@ -67,6 +67,9 @@ pub struct Pilot {
     /// Er macht innen zu: Seite und wie viele Sekunden schon
     #[serde(default)]
     guard: (f32, f32),
+    /// Er fährt eng um einen herum, der im Weg steht
+    #[serde(default)]
+    round: bool,
     /// So schnell will er hier gerade sein, m/s
     #[serde(default)]
     pub want: f32,
@@ -78,12 +81,14 @@ impl Pilot {
         let hand = (dice >> 44) as f32 / (1u64 << 20) as f32 * std::f32::consts::TAU;
         let (aside, slip, left) = (0.0, Slip::None, 0.0);
         let (stuck, back, lost) = (0.0, 0.0, 0.0);
-        Self { mood, dice, aside, slip, left, stuck, back, lost, stop: None, hand, guard: (0.0, 0.0), want: 0.0 }
+        let (stop, guard, round, want) = (None, (0.0, 0.0), false, 0.0);
+        Self { mood, dice, aside, slip, left, stuck, back, lost, stop, hand, guard, round, want }
     }
     /// Wieder auf der Aufstellung: Wo er eben noch hinwollte, zählt nicht mehr, auch nicht der Halt an der Box
     pub fn afresh(&mut self) {
         (self.aside, self.slip, self.left, self.stop) = (0.0, Slip::None, 0.0, None);
         (self.stuck, self.back, self.lost, self.guard) = (0.0, 0.0, 0.0, (0.0, 0.0));
+        self.round = false;
     }
     /// Kleine Eigenheiten je Stelle der Strecke, −1 bis 1, jede Runde dieselben
     fn habit(&self, s: f32, over: f32) -> f32 {
@@ -126,15 +131,13 @@ impl Pilot {
         let line = l.read(&l.t, me.s) + self.mood.line;
         self.guard.1 += dt;
         let (want, most) = self.traffic(r, me.s, me.t, along, line, room, half, car.desc.size[0] * 0.5, near, pace, l);
+        let stands = self.standing(r, me.s, me.t, car.desc.size[0] * 0.5, half, near);
+        self.round &= stands.is_some();
         let wide = if self.slip == Slip::Wide { -1.4 * l.read(&l.k, me.s + v).signum() } else { 0.0 };
         let own = self.habit(me.s, 47.0) * 0.7 * self.rough();
         let goal = (want + wide + own).clamp(-room - 0.5, room + 0.5) - line;
         let rate = (0.6 + v.max(0.0) * 0.055).min(3.2) * (0.8 + 0.5 * self.mood.brave).max(0.0) * dt;
         self.aside += (goal - self.aside).clamp(-rate, rate);
-        // Beim Zurücksetzen merkt er sich, wo er steht: Von dort sucht er danach den kürzeren Weg vorbei
-        if self.back > 0.0 {
-            self.aside = me.t - line;
-        }
 
         // Auf dem Weg zur Box gilt deren Gasse statt der Linie
         let pit = self.halt(r, me.s, v);
@@ -153,14 +156,16 @@ impl Pilot {
         let off = me.t - here;
         let ds = 3.0 + v * 0.08;
         let lean = (way(r.wrap(me.s + ds)) - here) / ds;
-        let course = if flat.length() > 2.0 {
+        // Rückwärts zeigt die Bewegung nach hinten, da zählt die Nase
+        let course = if flat.length() > 2.0 && v > -0.5 {
             flat
         } else {
             let f = car.forward();
             Vec2::new(f.x, f.z)
         };
         let turn = c.t.perp_dot(course).atan2(c.t.dot(course)) - lean.atan();
-        let w = if bike { 1.3f32 } else { 2.4 }.min(quick * 0.22);
+        let calm = if bike { 1.3f32 } else { 2.4 }.min(quick * 0.22);
+        let w = if self.round { quick * 0.7 } else { calm };
         // Der Wechsel zur Gasse und zum Stand ist selbst eine Kurve
         let swing = pit.map_or(0.0, |(p, stop)| {
             let by = |s: f32| {
@@ -195,7 +200,7 @@ impl Pilot {
         // Weiter außen als die Linie, oder bald: Nur langsamer kommt er wieder nach innen
         let out = ((off + turn * v * 0.7) * -k.signum()).max(0.0) * crate::smooth(0.002, 0.008, k.abs());
         target *= 1.0 - (out * 0.045).min(0.25);
-        target = target.min(self.mood.pace.unwrap_or(f32::MAX));
+        target = target.min(self.mood.pace.unwrap_or(f32::MAX)).min(if self.round { 4.0 } else { f32::MAX });
         // Hinter einem, der steht, wartet er nicht ewig: Dann zählt es als festgefahren
         let long = car.desc.size[0] * 0.5;
         let out = r.run_out(me.s, long);
@@ -227,7 +232,7 @@ impl Pilot {
         }
         self.blunder(&mut p, v, k);
         let behind = near.iter().any(|o| (-2.0 * long - 2.5..0.0).contains(&r.gap(me.s, o.s)));
-        self.free(&mut p, car, target.max(hopes), behind, dt);
+        self.free(&mut p, car, target.max(hopes), stands, behind, dt);
         p
     }
 }
