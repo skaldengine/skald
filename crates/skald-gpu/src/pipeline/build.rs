@@ -35,6 +35,7 @@ impl Pipelines {
                 mods.push(dev.create_shader_module(&vk::ShaderModuleCreateInfo::default().code(&code), None)?);
                 names.push(std::ffi::CString::new(*e)?);
             }
+            log::debug!("building {} [{}]", d.file, d.name);
             let stages: Vec<_> = d
                 .entries
                 .iter()

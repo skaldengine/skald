@@ -53,7 +53,7 @@ void hair_grow(uint3 id: SV_DispatchThreadID) {
     // Das Strahlennetz ist gröber als die gezeichnete Haut: Die Wurzel sitzt etwas tiefer
     float sink = min(.0015, len * .1);
     float3 now = t.at - up * sink, was = t.was - up * sink, first = now, before = was;
-    Bead* o = h->beads + slot * (segs + 1);
+    Bead* o = nth(h->beads, slot * (segs + 1));
     [loop]
     for (uint k = 0; k <= segs; k++) {
         if (k > 0) {
@@ -63,7 +63,7 @@ void hair_grow(uint3 id: SV_DispatchThreadID) {
             float3 bend = 0, bent = 0;
             [loop]
             for (uint q = 0; q < 3; q++) {
-                Bend* b = h->bends + who[q] * POINTS + a;
+                Bend* b = nth(h->bends, who[q] * POINTS + a);
                 bend += lerp(b[0].now, b[1].now, f) * share[q];
                 bent += lerp(b[0].old, b[1].old, f) * share[q];
             }

@@ -10,13 +10,15 @@ static LAST: Mutex<VecDeque<String>> = Mutex::new(VecDeque::new());
 struct Log(Instant);
 impl log::Log for Log {
     fn enabled(&self, m: &Metadata) -> bool {
-        m.level() <= Level::Info
+        m.level() <= log::max_level()
     }
     fn log(&self, r: &Record) {
         if self.enabled(r.metadata()) && r.target().starts_with("skald") {
             let mark = if r.level() < Level::Info { "! " } else { "" };
             #[cfg(feature = "dev")]
-            skald_editor::log::post(r.level().into(), r.args().to_string());
+            if r.level() <= Level::Info {
+                skald_editor::log::post(r.level().into(), r.args().to_string());
+            }
             let line = format!("[{:6.2}] {mark}{}", self.0.elapsed().as_secs_f32(), r.args());
             eprintln!("{line}");
             if let Ok(mut l) = LAST.lock() {
@@ -29,9 +31,11 @@ impl log::Log for Log {
     }
     fn flush(&self) {}
 }
+/// Mit `SKALD_LOG=debug` kommt mehr: Stürzt ein Treiber ab, nennt die letzte Zeile, woran er gerade arbeitete
 pub fn start() {
     log::set_boxed_logger(Box::new(Log(Instant::now()))).ok();
-    log::set_max_level(LevelFilter::Info);
+    let more = std::env::var("SKALD_LOG").is_ok_and(|v| v.trim() == "debug");
+    log::set_max_level(if more { LevelFilter::Debug } else { LevelFilter::Info });
 }
 /// Die letzten Meldungen. Wartet nicht: Der Absturz kann mitten in einer Meldung geschehen sein
 pub fn last() -> String {

@@ -15,7 +15,7 @@ void hair_comb(uint3 id: SV_DispatchThreadID) {
     Hair* h = pc.all + pc.n;
     uint i = id.x;
     if (i >= h->guides) return;
-    Bend* mine = h->bends + i * POINTS;
+    Bend* mine = nth(h->bends, i * POINTS);
     Strand s = h->strands[i];
     Plot t = plot_of(h, s);
     Groom g = h->g;

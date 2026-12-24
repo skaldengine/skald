@@ -53,6 +53,8 @@ skald variants feature.async_compute true,false          # both side by side
 
 In PowerShell: `$env:SKALD_WITHOUT = "async_loading"`. What was not set up at the start cannot be switched on later.
 
+`SKALD_LOG=debug` prints more, among other things the name of every shader before the driver gets it. If a driver crashes the program without a word, the last line says at which one.
+
 `ray_pipeline` is finished but off, because it is slower on the only card it could be measured on: on an Arc A750, the pass `light (rt)` takes 34 to 86 % longer with it in all pictures of the gorge and the cave. The shading code is the same for both. On other cards it may be faster, which a [report](#a-report-from-somebody-elses-computer) measures.
 
 ## Work beside drawing

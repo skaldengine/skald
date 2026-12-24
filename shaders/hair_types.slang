@@ -107,6 +107,10 @@ struct HairPush {
 };
 [[vk::push_constant]] HairPush pc;
 
+/// Wie p + i. Der Treiber von Intel (Arc, 101.9150) stürzt beim Übersetzen ab, wenn ein Shader so in ein Feld von
+/// Strukturen mit 24 oder 36 Byte zeigt und danach in mehreren Zweigen dorthin schreibt. Selbst gerechnet geht es
+T* nth<T>(T* p, uint i) { return (T*)(uint64_t(p) + uint64_t(i) * sizeof(T)); }
+
 static const uint ACROSS = 256; // Gruppen von Mesh-Shadern nebeneinander
 /// Haare je Gruppe, sodass Ecken und Dreiecke hineinpassen
 uint per_group(uint segs) { return segs >= SEGS ? 3 : segs >= SEGS / 2 ? 6 : 10; }
