@@ -1,5 +1,8 @@
-//! Bereich „Project“: Titel, erste Szene, Symbol und Fenster des Spiels, und das fertige Spiel. Die Werte stehen in
+//! Bereich „Project“: Titel, Szenen, Teile, Symbol und Fenster des Spiels, und das fertige Spiel. Die Werte stehen in
 //! `game.toml` und unter `[defaults]` in `settings.toml`, alles andere darin zeigt der Bereich „Files“.
+mod kind;
+mod scenes;
+
 use super::build;
 use crate::{
     action::Action,
@@ -27,7 +30,7 @@ pub const PANEL: PanelInfo = PanelInfo {
     id: "project",
     title: "Project",
     icon: icons::BRIEFCASE,
-    help: "Title, first scene, icon and window of the game, and the finished game for players",
+    help: "Title, scenes, parts, icon and window of the game, and the finished game for players",
     home: Home::Hidden,
     // Sie stehen in `commands::LISTS`, damit das Beenden im Menü das Letzte bleibt
     actions: &[],
@@ -57,6 +60,7 @@ const SIZES: [&str; 8] = ["auto", "960x540", "1280x720", "1280x800", "1600x900",
 struct Settings {
     read: Option<Instant>,
     scenes: Vec<String>,
+    made: kind::Made,
     /// Bilder neben der `game.toml` mit ihrer Größe
     pictures: Vec<(String, [u32; 2])>,
 }
@@ -75,7 +79,11 @@ impl Panel for Settings {
                 ("version", "Version", "", Hint::Auto, json!(""), "As players see it, for example 1.0.2"),
             ];
             rows("", own).iter().for_each(|f| form::row(ui, cx, &[root.into()], f));
-            self.start(ui, cx, root);
+            speed(ui, cx, root);
+            head(ui, "Scenes");
+            scenes::ui(ui, cx, &self.scenes);
+            head(ui, "Kind of game");
+            self.made.ui(ui, cx);
             head(ui, "Icon");
             self.icon(ui, cx);
             head(ui, "Window");
@@ -103,30 +111,9 @@ impl Settings {
         }
         self.scenes = names(&dir.join("scenes"), &["toml"]);
         self.scenes.iter_mut().for_each(|s| s.truncate(s.len() - ".toml".len()));
+        self.made = kind::Made::look(cx);
         let all = names(&dir, &["png", "jpg", "jpeg"]).into_iter();
         self.pictures = all.filter_map(|n| edges(&dir.join(&n)).map(|z| (n, z))).collect();
-    }
-    fn start(&self, ui: &mut Ui, cx: &mut Cx, root: ThingId) {
-        let now = cx.ed.docs.p.get(root, "start").and_then(|v| v.as_str().map(String::from)).unwrap_or_default();
-        let all: Vec<&str> = self.scenes.iter().map(String::as_str).collect();
-        if let Some(s) = choice(ui, "Start scene", "The game begins here", &all, &now) {
-            cx.ed.edit("Start scene", |p| p.set(root, "start", json!(s)));
-        }
-        if !self.scenes.contains(&now) {
-            note(ui, theme::BAD, &format!("There is no scene '{now}', the game cannot begin"));
-        }
-        ui.add_space(3.0);
-        ui.horizontal_wrapped(|ui| {
-            for (id, icon, text) in [
-                ("file.scene", icons::FILE_PLUS, "New scene"),
-                ("scene.copy", icons::COPY_SIMPLE, "Copy the open scene"),
-                ("scene.script", icons::FILE_CODE, "Script of the open scene"),
-            ] {
-                if ui.button(format!("{icon}  {text}")).clicked() {
-                    cx.ed.run(id);
-                }
-            }
-        });
     }
     fn icon(&self, ui: &mut Ui, cx: &mut Cx) {
         let p = &cx.ed.docs.p;
@@ -166,6 +153,26 @@ impl Settings {
                 }
             }
         }
+    }
+}
+/// Bilder in der Sekunde, und was beim Start geladen wird
+fn speed(ui: &mut Ui, cx: &mut Cx, root: ThingId) {
+    let p = &cx.ed.docs.p;
+    let fps = p.get(root, "fps").and_then(|v| v.as_u64()).unwrap_or(60).to_string();
+    let load = p.get(root, "load").and_then(|v| v.as_str().map(String::from)).unwrap_or("all".into());
+    let mut all = vec!["30", "60", "90", "120", "144"];
+    if !all.contains(&fps.as_str()) {
+        all.push(&fps);
+    }
+    let help = "What the engine aims for, the automatic resolution follows it";
+    let n = choice(ui, "Pictures per second", help, &all, &fps).and_then(|s| s.parse::<u32>().ok());
+    if let Some(n) = n {
+        cx.ed.edit("Pictures per second", |p| p.set(root, "fps", json!(n)));
+    }
+    let help =
+        "all: every scene at the start, changes are immediate. scene: only what the scene needs, for large games";
+    if let Some(l) = choice(ui, "Load", help, &["all", "scene"], &load) {
+        cx.ed.edit("Loading", |p| p.set(root, "load", json!(l)));
     }
 }
 /// Gilt, bis der Spieler es im Menü ändert
