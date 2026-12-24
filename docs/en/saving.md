@@ -28,7 +28,7 @@ In a save are:
 - the music: the track of `play_music`, or the piece of [`music:play`](sound.md) with the part and intensity a script gave it. It begins again after `start()`, unless `start()` has chosen another one
 - a small picture without the interface
 
-Not in a save: running coroutines, local variables, other loops, [snapshots](sound.md) and values of `audio:set`, and what a character is doing at that moment: its clip, a jump, a [ladder or rope](traversal.md) it climbs. It is put where it was and begins from there: whoever hung on a ladder falls. `world.restored` is true in `start()` after loading. Do not build up things a second time then:
+Not in a save: running coroutines, local variables, other loops, [snapshots](sound.md) and values of `audio:set`, and what a character is doing at that moment: its clip, a jump, a [ladder or rope](traversal.md) it climbs. It is put where it was and begins from there: whoever hung on a ladder falls. A figure that lay dead without a mind of `skald/ai` stands again: keep that in `store` or remove it. Whoever stands in a volume enters it again, so `enter` fires once more. `world.restored` is true in `start()` after loading. Do not build up things a second time then:
 
 ```lua
 -- loops that start() does not name fade out within a second
@@ -84,7 +84,7 @@ Saves are in the folder of the player, `<slot>.save` with a head, a checksum and
 
 ## A new version of the game
 
-New facts, quests and entities need nothing: they start with their first value. If the meaning of something in `store` changes, raise `version` and lift old saves in `scripts/migrate.luau`:
+New facts, quests and entities need nothing: they start with their first value. Items, quests and skills that no longer exist are left out. If the meaning of something in `store` changes, raise `version` and lift old saves in `scripts/migrate.luau`:
 
 ```lua
 return {
