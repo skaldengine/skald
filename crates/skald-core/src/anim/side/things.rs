@@ -16,6 +16,10 @@ pub struct Loose {
     pub sheath: Option<usize>,
     /// Und der, der ihre Schlaufen trägt
     pub sling: Option<usize>,
+    /// Die Scheide bleibt auf der Waffe, wie sie dort lag, als es begann
+    pub on_weapon: bool,
+    /// Ihre Lage gegen die Waffe
+    kept: Option<(Quat, Vec3)>,
     shown: Things,
     /// Sekunden seit dem letzten Wechsel
     since: f32,
@@ -36,6 +40,20 @@ impl Loose {
             }
             self.shown.known[k] = was + (goal[k] - was) * near;
         }
+    }
+    /// Die Scheide liegt gerade so und soll womöglich dort bleiben. Lässt die Waffe sie wieder los, gleitet sie von da aus
+    /// weiter wie nach einem Wechsel der Aufnahme
+    fn keep(&mut self, now: (Quat, Vec3), weapon: (Quat, Vec3), hold: (Quat, Vec3), u: f32) -> (Quat, Vec3) {
+        if !self.on_weapon {
+            self.kept = None;
+            return now;
+        }
+        let back = |a: (Quat, Vec3), b: (Quat, Vec3)| (a.0.inverse() * b.0, a.0.inverse() * (b.1 - a.1));
+        let k = *self.kept.get_or_insert_with(|| back(weapon, now));
+        let to = ((weapon.0 * k.0).normalize(), weapon.1 + weapon.0 * k.1);
+        let (q, p) = back(hold, to);
+        (self.shown.at[1], self.shown.known[1], self.since) = ((p / u, q), 1.0, 0.0);
+        to
     }
     /// Lage des Dings `k`, wenn es an `hold` hängt, und wie sehr das gilt
     fn place(&self, k: usize, hold: (Quat, Vec3), u: f32) -> Option<((Quat, Vec3), f32)> {
@@ -65,11 +83,17 @@ impl Animator {
         }
         let trunk = self.rig.spine[H::CHEST];
         let chest = self.global[trunk];
-        let Some(((q, mut p), mut w)) = self.side.things.place(1, chest, f.u) else { return };
-        if sling {
-            w *= held(p.distance(chest.1 + chest.0 * f.off(sheath, trunk)) / f.u);
-            p += q * f.off(b, sheath);
+        if sheath == b {
+            let led = self.side.things.place(1, chest, f.u);
+            let ((q, p), w) = led.unwrap_or((self.global[b], 0.0));
+            let (r, at) = self.global[b];
+            let (_, wq, wp) = self.weapon[1].to_scale_rotation_translation();
+            self.global[b] = self.side.things.keep((r.slerp(q, w), at.lerp(p, w)), (wq, wp), chest, f.u);
+            return;
         }
+        let Some(((q, mut p), mut w)) = self.side.things.place(1, chest, f.u) else { return };
+        w *= held(p.distance(chest.1 + chest.0 * f.off(sheath, trunk)) / f.u);
+        p += q * f.off(b, sheath);
         let (r, at) = self.global[b];
         self.global[b] = (r.slerp(q, w), at.lerp(p, w));
     }
@@ -82,6 +106,24 @@ mod tests {
     fn loops_stay_behind_when_a_hand_takes_the_sheath() {
         assert_eq!([0.0, 0.02, 0.18, 0.6].map(held), [1.0, 1.0, 0.0, 0.0]);
         assert!(held(0.08) > held(0.12));
+    }
+    #[test]
+    fn a_kept_sheath_goes_with_the_weapon_and_glides_home() {
+        let pose = |a: f32, x: f32| (Quat::from_rotation_z(a), Vec3::new(x, 1.0, 0.0));
+        let (mut l, chest) = (Loose::default(), pose(0.2, 0.0));
+        let same = |a: (Quat, Vec3), b: (Quat, Vec3)| a.0.angle_between(b.0) < 2e-3 && a.1.distance(b.1) < 1e-4;
+        let now = pose(1.0, 0.5);
+        assert!(same(l.keep(now, pose(1.0, 0.4), chest, 0.9), now));
+        l.on_weapon = true;
+        assert!(same(l.keep(now, pose(1.0, 0.4), chest, 0.9), now));
+        // Danach zählt nur noch die Waffe
+        let to = l.keep(pose(0.0, 0.0), pose(1.5, 0.8), chest, 0.9);
+        assert!((to.0.angle_between(pose(1.5, 0.0).0) < 2e-3) && (to.1.distance(pose(0.0, 0.8).1) - 0.1).abs() < 1e-4);
+        l.on_weapon = false;
+        let (from, w) = l.place(1, chest, 0.9).unwrap();
+        assert!(same(from, to) && w == 1.0);
+        (0..30).for_each(|_| l.step(&Things::default(), false, false, 1.0 / 60.0));
+        assert!(l.place(1, chest, 0.9).is_none());
     }
     #[test]
     fn a_change_glides_and_a_fast_weapon_does_not_lag() {
