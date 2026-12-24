@@ -19,7 +19,7 @@ fn kin(a: &ColliderDesc, b: &ColliderDesc) -> bool {
 }
 impl World {
     /// Dem Ding den Festkörper aus dem Spielstand geben. Ist es ein anderer, bleibt er vorerst ausgeschaltet
-    pub(super) fn embody(&mut self, id: u32, v: &Value) {
+    pub(super) fn regain_body(&mut self, id: u32, v: &Value) {
         let Ok(Made { desc, mass }) = Made::deserialize(v) else { return };
         let Some(e) = self.get(id).filter(|e| e.body2.is_none() && mass >= 0.0) else { return };
         if e.body.as_ref().is_some_and(|b| b.mass == mass && kin(&b.desc, &desc)) {
