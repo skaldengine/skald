@@ -131,6 +131,10 @@ impl Pilot {
         let goal = (want + wide + own).clamp(-room - 0.5, room + 0.5) - line;
         let rate = (0.6 + v.max(0.0) * 0.055).min(3.2) * (0.8 + 0.5 * self.mood.brave).max(0.0) * dt;
         self.aside += (goal - self.aside).clamp(-rate, rate);
+        // Beim Zurücksetzen merkt er sich, wo er steht: Von dort sucht er danach den kürzeren Weg vorbei
+        if self.back > 0.0 {
+            self.aside = me.t - line;
+        }
 
         // Auf dem Weg zur Box gilt deren Gasse statt der Linie
         let pit = self.halt(r, me.s, v);

@@ -54,11 +54,12 @@ impl Car {
         }
         let now = self.slant().clamp(-1.2, 1.2);
         let k = bend + (G * now.tan() / (v * v).max(1.0) - bend) * smooth(3.0, 9.0, v);
-        // Dreht es schon so schnell, wie es zu diesem Bogen gehört? Sonst etwas mehr oder weniger
+        // Dreht es schon so schnell, wie es zu diesem Bogen gehört? Sonst etwas mehr oder weniger. Je schneller, desto
+        // mehr davon braucht der Schräglauf des Vorderreifens
         let turns = if v > 3.0 { -self.s.spin.y / v } else { k };
         let l = self.desc.wheelbase;
         let lock = self.desc.steering.lock.to_radians();
-        let want = (l * (k + (k - turns) * 0.5) * now.cos()).atan();
+        let want = (l * (k + (k - turns) * (0.5 + 0.03 * v * v / (G * l))) * now.cos()).atan();
         // Rutscht ein Rad, dreht sich der Lenker dorthin, wohin es wirklich geht. Sonst stellt es sich quer und wirft ab
         let sure = if self.pedals.pilot { 1.0 } else { self.help.steer };
         let want = (want - self.adrift(all) * sure * smooth(5.0, 10.0, v)).clamp(-lock, lock);
