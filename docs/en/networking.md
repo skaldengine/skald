@@ -344,7 +344,8 @@ end)
 - `net.again` is true while old input is walked again, and `input.n` is the number of an input, the same both times. With them a script can note what it worked out the first time and take that instead of computing it again.
 - `input` is the same as the [global one](scripting.md#cam-input-time), but belongs to that player.
 - The figure may be a [car](cars.md): set `throttle`, `brake`, `steer` and `handbrake` of `e.car`, or let [`drive.pedals`](racing.md#with-a-server) do it. Both sides then drive it once for every input, along walls and barriers too. A contact with another car, a loose thing or a tree is decided by the server, and the picture glides over the difference. For races wheel to wheel take `rollback` and [`skald/race/online`](racing.md#over-the-network).
-- Climbing, riding and loose bodies are not computed ahead. The client shows them as the server sends them. [`skald/traverse`](traversal.md#several-players) takes the input of a player.
+- The figure may be an animal with its rider in the saddle. It answers at once, and everybody sees who sits on it. [Riding](riding.md#with-several-players) shows how.
+- Climbing and loose bodies are not computed ahead. The client shows them as the server sends them. [`skald/traverse`](traversal.md#several-players) takes the input of a player.
 - A client that claims more time than has passed is held back by the server.
 
 ### Moving the own figure in 2D

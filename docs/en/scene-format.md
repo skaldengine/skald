@@ -691,7 +691,7 @@ The sets `snow_fresh` and `snow_packed` are always loaded because the engine use
 
 `[hit]` says how a person reacts to [`e:hit`](physics.md#hits).
 
-`[beast]` makes it an animal that walks on two, four or more legs, `[beast.seat]` lets somebody ride it. All keys: [Animals](beasts.md).
+`[beast]` makes it an animal that walks on two, four or more legs, `[beast.wings]` lets it fly, `[beast.seat]` lets somebody ride it. All keys: [Animals](beasts.md).
 
 `[weapon]`
 
@@ -737,6 +737,15 @@ loop = true
 Without a line the creature stays where its position is, and a clip that is not a loop takes it along. With a line the spine follows the line, and the recording moves everything else.
 
 `e:body(points)` sets the line and `e:turn(bone, …)` moves single bones such as the jaw. The module [`skald/creature`](scripting.md#skaldcreature) does both for you along a flight path. An example with fins is `himmel_flug` in the game `labor`, `skald recipe creature.fly` finds it.
+
+`[seat]` lets somebody ride on it, with [`skald/mount`](riding.md#flying):
+
+```toml
+[seat]
+bone = "spine_03"           # a bone of the chain, behind the head
+at = [0, 0.9, 0]            # where the rider sits, from that bone, in metres at scale 1
+stirrup = [0.36, 0.72]      # distance of the feet to the side, depth below the seat
+```
 
 ## `pictures.toml`
 

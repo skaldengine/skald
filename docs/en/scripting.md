@@ -71,7 +71,7 @@ end)
 
 [Physics](physics.md#in-scripts) adds `touch`, `enter`, `leave`, `break`, `crack`, `rip`, `snap`, `bump`, `fall`, `rest`, `rise` and `drop`.
 
-The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `skipped`, `quest` and `quest_done`.
+The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `skipped`, `quest`, `quest_done` and [`ride`](riding.md#functions).
 
 ## Maths and helpers
 
@@ -288,9 +288,9 @@ Further fields of entities with a `character`:
 | `e:turn(bone, yaw, pitch, roll)` | Rotate a bone of a creature |
 | `e:traverse(…)`, `e:steer{…}`, `e:moving()`, `e:release()`, `e:grapple(rope)`, `e:grips()` | [Climbing, ropes and swimming](traversal.md#without-the-module) |
 | `e:body(points, ups)` | Lay a creature's spine along these points, neck first |
-| `e:mount(animal, seconds)`, `e:dismount(seconds, side)` | [Ride](beasts.md#riding) an animal with a saddle. Fields `mounted`, `seated`, `rider` |
+| `e:mount(animal, seconds)`, `e:dismount(seconds, side)` | [Ride](beasts.md#riding) an animal with a saddle. Fields `mounted`, `seated`, `rider`, `saddle`. Also `e:reins(hands)` and `e:unseat(push)` |
 | `e:sit(thing, o)`, `e:sit_aim(dir)` | [Sit](cars.md#getting-in) in a car or anything else that moves |
-| `e:feet()` | Feet of an [animal](beasts.md#in-scripts). Fields `pace`, `stride` |
+| `e:feet()` | Feet of an [animal](beasts.md#in-scripts). Fields `pace`, `stride`, `lead`, `swimming`, `flying` |
 
 `e:go_to`, `e:halt`, `e:senses`, `e:knows` and the rest of what a character does by itself are in [Characters that think](ai.md).
 
@@ -583,6 +583,8 @@ function tick(dt) creature.update(dt) end
 
 The returned object has a writable `t`, the time on the path. `creature.at(w, s)` gives the point at path length `s`, `creature.drop(e)` ends the flight.
 
-## `skald/beast`, `skald/pack`
+For a creature that goes where a player or a script decides, there is no path in advance. `creature.trail(e, { length, wave, beat, bank, legs, jaw, pos, yaw })` lays it out straight behind its head, and `creature.pull(w, head)` moves the head to a point, every frame. The body follows on the way the head took.
 
-Steering and riding animals, and packs that hunt together. See [Animals](beasts.md#in-scripts).
+## `skald/beast`, `skald/pack`, `skald/mount`
+
+Steering animals, and packs that hunt together: see [Animals](beasts.md#in-scripts). Riding on the ground, in the water and in the air: see [Riding](riding.md).

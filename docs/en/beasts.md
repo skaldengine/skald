@@ -79,6 +79,7 @@ If a guess is wrong, name the bones:
 | `neck`, `head`, `jaw` | found | `neck` is a list from the shoulders up |
 | `ears`, `tail` | found | Lists |
 | `legs` | found | `[{ girdle = "scapula_l", bones = ["humerus_l", "radius_l", "carpus_l", "paw_l"] }, …]`. The last bone is the foot. |
+| `swim` | 1.32 for a horse, 1.2 for a dog or cat, otherwise 0 | How deep it stands before it swims, in hip heights. 0 = it cannot, and walks on the bottom |
 | `trot`, `canter`, `gallop` | from the leg length | Speeds in m/s from which these gaits begin |
 | `gaits` | those called `walk`, `trot`, `canter`, `run` or `gallop` | [Recorded](#an-animal-from-an-asset-pack) clips to walk and run with. `[]` = the engine always computes the gait |
 | `flex` | 1 | How far the back curls in a gallop |
@@ -98,9 +99,39 @@ If a guess is wrong, name the bones:
 | `canter` | `canter` | Three beats |
 | `gallop` | `gallop` | Four beats and a leap. Dogs and cats gather and stretch their backs. |
 
+In canter and gallop one foreleg reaches further than the other. In a curve that is the inner one, and the animal changes in the leap when it turns the other way. `e.lead` says which it is.
+
 The defaults follow the Froude number, the ratio of speed to leg length at which real animals change gait. A wolf with legs of 0.65 m trots from about 1.8 m/s and gallops from 5.8 m/s. With six or eight legs, two groups of legs take turns. Turning on the spot steps from foot to foot.
 
 Between solid colliders each foot feels for a level place close to where it wants to go, stays outside of walls and lifts over what lies in its way. The body sinks until every standing leg reaches the ground. Beyond 45 m from the camera, feet use the plane under the character. On terrain alone all of this costs a few microseconds per animal.
+
+### Water
+
+A horse, dog or cat that gets into deep water swims: only the head and the line of the back stay above it, and the legs paddle. You still set `e.vel` and nothing else, about 1.5 to 2 m/s look right. Where the bank rises, it feels the ground again and walks out. `e.swimming` is true meanwhile, and `e.swims` says whether it can at all. The current of a river carries it along.
+
+### Wings
+
+```toml
+[beast.wings]
+left = ["wing_l_0", "wing_l_1", "wing_l_2"]     # from the shoulder outwards
+right = ["wing_r_0", "wing_r_1", "wing_r_2"]
+```
+
+| Key of `[beast.wings]` | Default | Meaning |
+|---|---|---|
+| `left`, `right` | required | Bones of each wing. In the model they are spread out to the sides |
+| `beat` | from the span | Beats per second. Large wings beat slowly |
+| `fold` | `[72, -146, 152]` | How far each bone folds on the ground against the one before, in degrees: > 0 to the back |
+
+With `e.flying = true` the animal flies: from then on `e.vel` counts upwards too, nothing pulls it down, and the legs are tucked up. The wings beat as hard as climbing and hovering need, glide in fast and falling flight, and brake before the landing. When it comes down on the ground or on water, `e.flying` ends by itself. On the ground the wings lie folded at its sides.
+
+```lua
+eagle.vel = dir_of(eagle.yaw) * 9
+eagle.flying = true
+eagle.vel = dir_of(eagle.yaw) * 12 + UP * 3      -- climbs
+```
+
+[`skald/mount`](riding.md#flying) flies such an animal with a rider.
 
 ## Clips
 
@@ -137,7 +168,11 @@ Keys that a line leaves out keep their last value. `loop`, `base`, `ease` and `e
 
 | | |
 |---|---|
-| `e.pace` | `"stand"`, `"walk"`, `"amble"`, `"trot"`, `"canter"`, `"gallop"` or `"air"`. nil for other characters |
+| `e.pace` | `"stand"`, `"walk"`, `"amble"`, `"trot"`, `"canter"`, `"gallop"`, `"air"`, `"swim"` or `"fly"`. nil for other characters |
+| `e.lead` | `"left"` or `"right"`: the foreleg that leads in canter and gallop |
+| `e.swims`, `e.swimming` | It [can swim](#water), it swims now |
+| `e.winged`, `e.flying` | It has [wings](#wings), it flies. `flying` can be set |
+| `e.saddle` | Position of its saddle in the world, nil without one |
 | `e.stride` | Position in the beat, 0…1 |
 | `e:feet()` | List of `{ pos, down }`: tip of each foot and whether it stands |
 | `step` event | One per footfall, with `force`. Play hoofbeats here. |
@@ -152,7 +187,7 @@ Steering for animals, which cannot walk sideways. `s` is a table of your own wit
 | `beast.steer(s, to, speed, { turn, others, stop }, dt)` | Run to a point, around walls and past `others` (a list of such tables). `turn` = degrees per second (150), `stop` = distance at which it halts (0.5). Returns the distance. |
 | `beast.halt(s, dt)` | Slow down and stand |
 | `beast.face(s, pos, dt)` | Standing, turn towards a point once the neck cannot reach any further |
-| `beast.ride(s, x, y, sprint, { walk, trot, gallop, turn, cam }, dt)` | Ride relative to the camera, with `input.x`, `input.y`. `cam` = that of the rider on a [split screen](building-blocks.md#skaldplayers), otherwise the first |
+| `beast.ride(s, x, y, sprint, { walk, trot, gallop, turn, cam }, dt)` | The simplest way to ride. With weight, jumps, water and flight: [`skald/mount`](riding.md). Relative to the camera, with `input.x`, `input.y`. `cam` = that of the rider on a [split screen](building-blocks.md#skaldplayers), otherwise the first |
 
 ### `skald/pack`
 
@@ -190,13 +225,21 @@ function tick(dt) pack.update(dt) end
 
 ## Riding
 
+This is what the engine does with a rider. The module [`skald/mount`](riding.md) makes a mount of it: steering with weight, jumping, swimming, flying, fighting, falling, coming when called.
+
 ```toml
 [beast.seat]
-bone = "back"               # the saddle moves with this bone
-at = [0, 0.165, -0.05]      # where the rider sits, from that bone, in metres
-stirrup = [0.36, 0.72]      # stirrups: distance to the side, depth below the seat. This is the default
-reins = ["rein_l", "rein_r"] # bones at the ends of the reins, optional
+bone = "back"
+at = [0, 0.165, -0.05]
+reins = ["rein_l", "rein_r"]
 ```
+
+| Key of `[beast.seat]` | Default | Meaning |
+|---|---|---|
+| `bone` | required | The saddle moves with this bone |
+| `at` | required | Where the rider sits, from that bone, in metres at scale 1 |
+| `stirrup` | `[0.36, 0.72]` | Stirrups: distance to the side, depth below the seat |
+| `reins` | – | Two bones at the ends of the reins, left and right. The hands take them along |
 
 | | |
 |---|---|
@@ -204,8 +247,12 @@ reins = ["rein_l", "rein_r"] # bones at the ends of the reins, optional
 | `e:dismount(seconds, side)` | Default 1.3 s, `"left"` or `"right"`. Ends with `clip = "dismount"`. |
 | `e.mounted`, `horse.rider` | The animal under a rider and the rider on an animal, or nil |
 | `e.seated` | 0 = on the ground, 1 = firmly in the saddle |
+| `e:reins(hands)` | Which hands of the rider stay on the reins while a clip moves the upper body: `"left"`, `"both"` or `"none"` |
+| `e:unseat(push)` | Off at once, with the speed of the animal and `push` in m/s on top. The rider lands on their feet if they can. To let them fall, use [`e:fall`](physics.md#ragdolls) |
 
-The rider absorbs the movement of the back, rises to the trot, leans forward in a gallop and holds the reins, which follow the hands. Clips of the rider move the upper body only, so a sword stroke works from the saddle. Steer the animal, not the rider. While mounted, the rider does not collide.
+The rider absorbs the movement of the back, rises to the trot, leans forward in a gallop, back on the way downhill and into every curve, and holds the reins, which follow the hands. The feet stay in the stirrups. Clips of the rider move the upper body only, so a sword stroke works from the saddle. Steer the animal, not the rider. While mounted, the rider does not collide.
+
+A rider who falls, leaves the saddle. An animal that falls takes its rider with it. A [hit](physics.md#hits) throws them off when the character file says `unseat`. [Free-body creatures](scene-format.md#free-body-creatures) carry somebody too, with `[seat]` in place of `[beast.seat]`.
 
 ## Fur
 
