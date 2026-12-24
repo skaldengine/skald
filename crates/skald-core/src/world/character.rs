@@ -148,6 +148,8 @@ pub struct WeaponDesc {
     /// Knochen der Figur, der die Scheide ist. Aufnahmen können ihn führen
     #[serde(default)]
     pub sheath: Option<String>,
+    /// Knochen der Schlaufen, in denen sie hängt
+    pub sling: Option<String>,
     /// Schneide: Anfang und Ende entlang x, Radius
     pub blade: [f32; 3],
 }

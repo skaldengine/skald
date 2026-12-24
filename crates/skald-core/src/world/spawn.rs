@@ -246,8 +246,9 @@ impl Char {
         anim.breath.deep = desc.breath;
         anim.life.desc = desc.life;
         anim.wear_own(own);
-        let sheath = desc.weapon.as_ref().and_then(|w| w.sheath.as_deref());
-        anim.side.things.sheath = sheath.map(bone).transpose()?;
+        let hung = desc.weapon.as_ref().map_or([None; 2], |w| [w.sheath.as_deref(), w.sling.as_deref()]);
+        anim.side.things.sheath = hung[0].map(bone).transpose()?;
+        anim.side.things.sling = hung[1].map(bone).transpose()?;
         if let Some(m) = &moves {
             anim.set_source(Some(m.start()), 0.0);
             anim.motion().shape(m.body);

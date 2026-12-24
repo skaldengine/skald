@@ -129,7 +129,7 @@ impl Animator {
                 let (q, t) = self.global[p];
                 (q, t + q * f.off(b, p))
             };
-            self.sheathe(b, f.u);
+            self.sheathe(b, f);
             if let Some(h) = help.next_if(|h| h.bone == b) {
                 self.global[b].0 = h.turn(self.global[b].0, &self.global, &self.side.fists).normalize();
             }

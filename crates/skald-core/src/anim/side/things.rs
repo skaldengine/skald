@@ -1,5 +1,9 @@
 //! Waffe und Scheide, wie eine Aufnahme sie führt. Ohne sie liegt die Waffe fest in der Hand und die Scheide am Körper.
-use crate::anim::{animator::Animator, math::damp};
+use crate::anim::{
+    animator::Animator,
+    frame::Frame,
+    math::{damp, smooth},
+};
 use glam::{Mat4, Quat, Vec3};
 use skald_asset::motion::{Human as H, Things};
 
@@ -10,6 +14,8 @@ const CHANGE: f32 = 0.15;
 pub struct Loose {
     /// Knochen der Figur, der die Scheide ist
     pub sheath: Option<usize>,
+    /// Und der, der ihre Schlaufen trägt
+    pub sling: Option<usize>,
     shown: Things,
     /// Sekunden seit dem letzten Wechsel
     since: f32,
@@ -38,6 +44,10 @@ impl Loose {
         (w > 1e-3).then(|| (((hold.0 * q).normalize(), hold.1 + hold.0 * (p * u)), w))
     }
 }
+/// Wie sehr die Schlaufen der Scheide folgen, deren Mund so viele Meter neben seinem Platz ist
+fn held(gap: f32) -> f32 {
+    1.0 - smooth(((gap - 0.02) / 0.16).clamp(0.0, 1.0))
+}
 impl Animator {
     /// Waffe in der rechten Hand so legen, wie die Aufnahme sie zeigt
     pub(in crate::anim) fn turn_weapon(&mut self, u: f32) {
@@ -46,13 +56,20 @@ impl Animator {
         let (_, r, at) = self.weapon[1].to_scale_rotation_translation();
         self.weapon[1] = Mat4::from_rotation_translation(r.slerp(q, w), at.lerp(p, w));
     }
-    /// Der Knochen `b` hängt starr an seinem Elternteil, außer er ist die Scheide und die Aufnahme führt sie
-    pub(super) fn sheathe(&mut self, b: usize, u: f32) {
-        if self.side.things.sheath != Some(b) {
+    /// Der Knochen `b` hängt starr an seinem Elternteil, außer er ist die Scheide und die Aufnahme führt sie. Ihre
+    /// Schlaufen gehen mit, bis eine Hand sie herausnimmt
+    pub(super) fn sheathe(&mut self, b: usize, f: &Frame) {
+        let (Some(sheath), sling) = (self.side.things.sheath, self.side.things.sling == Some(b)) else { return };
+        if sheath != b && !sling {
             return;
         }
-        let chest = self.global[self.rig.spine[H::CHEST]];
-        let Some(((q, p), w)) = self.side.things.place(1, chest, u) else { return };
+        let trunk = self.rig.spine[H::CHEST];
+        let chest = self.global[trunk];
+        let Some(((q, mut p), mut w)) = self.side.things.place(1, chest, f.u) else { return };
+        if sling {
+            w *= held(p.distance(chest.1 + chest.0 * f.off(sheath, trunk)) / f.u);
+            p += q * f.off(b, sheath);
+        }
         let (r, at) = self.global[b];
         self.global[b] = (r.slerp(q, w), at.lerp(p, w));
     }
@@ -61,6 +78,11 @@ impl Animator {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn loops_stay_behind_when_a_hand_takes_the_sheath() {
+        assert_eq!([0.0, 0.02, 0.18, 0.6].map(held), [1.0, 1.0, 0.0, 0.0]);
+        assert!(held(0.08) > held(0.12));
+    }
     #[test]
     fn a_change_glides_and_a_fast_weapon_does_not_lag() {
         let of = |a: f32| Things::new([Some((Vec3::ZERO, Quat::from_rotation_x(a))), None]);
