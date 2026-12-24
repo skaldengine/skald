@@ -29,7 +29,7 @@ void hair_grow(uint3 id: SV_DispatchThreadID) {
     if (i >= h->count) return;
     Strand s = h->strands[i];
     Groom g = h->g;
-    Self me = self_of(g, i, float(s.shares >> 16 & 255) / 255);
+    Trait me = self_of(g, i, float(s.shares >> 16 & 255) / 255);
     if (me.length < g.length * .04) return;
     Plot t = plot_of(h, s);
     float len = me.length * h->scale;

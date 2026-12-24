@@ -42,7 +42,7 @@ void hair_resolve(uint3 id: SV_DispatchThreadID) {
 
     Groom g = h->g;
     Strand s = h->strands[a.strand];
-    Self me = self_of(g, a.strand, float(s.shares >> 16 & 255) / 255);
+    Trait me = self_of(g, a.strand, float(s.shares >> 16 & 255) / 255);
     Plot q = plot_of(h, s);
     Instance* i = f->instances + h->thing;
     Material* m = f->materials + h->material;

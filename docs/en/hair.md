@@ -102,13 +102,15 @@ Close to the camera, hairs that are behind the body or beside the picture leave 
 
 The player chooses with [`graphics.hair`](settings.md), otherwise the preset does. Each quality has a fixed budget of hairs per picture for all figures together, so a crowd does not cost more than its nearest members:
 
-| `graphics.hair` | Hairs drawn at most | Hairs for the shadow | |
+| `graphics.hair` | Hairs drawn at most | Hairs for the shadow | Time at most |
 |---|---|---|---|
 | `off` | 0 | 0 | The surface alone, as from afar |
-| `low` | 16,000 | 0 | |
-| `medium` | 45,000 | 5,000 for each of four coats | |
-| `high` | 100,000 | 10,000 each | |
-| `ultra` | 220,000 | 20,000 each | |
+| `low` | 16,000 | 0 | 0.6 ms |
+| `medium` | 45,000 | 5,000 for each of four coats | 1.0 ms |
+| `high` | 100,000 | 10,000 each | 1.8 ms |
+| `ultra` | 220,000 | 20,000 each | 3.5 ms |
+
+The time is a limit, not a promise of what it costs: while the game runs in a window, the engine measures the passes for hair and draws fewer and wider ones as long as they take longer, down to a fifth. So a slow graphics card gets a coarser coat instead of a slower game. Pictures and recordings always get the full number.
 
 `skald perf` lists the passes `hair` and `hair shadow`. A game without `groom` pays nothing, not even memory for the pictures. A coat takes up to 12 MB of graphics memory, shared by all figures with the same model and material, and is planted when it comes into view for the first time. While you play that takes a few frames, in which it gets denser.
 

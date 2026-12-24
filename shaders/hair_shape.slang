@@ -4,14 +4,14 @@
 #include "hair_types.slang"
 
 /// Was ein Haar von den anderen unterscheidet
-struct Self {
+struct Trait {
     float a, b, c; // Zufall
     float length; // in Metern, im Modell
     bool under; // Unterwolle
 };
-Self self_of(Groom g, uint n, float mask) {
+Trait self_of(Groom g, uint n, float mask) {
     uint r = pcg(n * 2 + 1);
-    Self s;
+    Trait s;
     s.a = rnd(r);
     s.b = rnd(r);
     s.c = rnd(r);
@@ -20,8 +20,8 @@ Self self_of(Groom g, uint n, float mask) {
     return s;
 }
 /// Die Führungen sind alle ganz lang: Kürzere folgen ihrem Anfang
-Self guide_self(Groom g, float mask) {
-    Self s;
+Trait guide_self(Groom g, float mask) {
+    Trait s;
     s.a = .5;
     s.b = .5;
     s.c = .5;
@@ -32,7 +32,7 @@ Self guide_self(Groom g, float mask) {
 
 /// Punkte 0 bis segs, von der Wurzel aus gemessen. p, n: Wurzel und Normale im Modell. pull: Weg zur Mitte der Strähne.
 /// clump: wie fest die zusammenhält. ball: Kugel, über die langes Haar fällt
-void lie(Groom g, Self s, float3 p, float3 n, float3 pull, float clump, float4 ball, uint segs,
+void lie(Groom g, Trait s, float3 p, float3 n, float3 pull, float clump, float4 ball, uint segs,
     out float3 at[POINTS]) {
     // Abseits der Haut, was der Strich hineindrücken würde
     float3 way = normalize(g.comb), lay = way - n * dot(way, n);

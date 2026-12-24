@@ -19,7 +19,7 @@ void hair_comb(uint3 id: SV_DispatchThreadID) {
     Strand s = h->strands[i];
     Plot t = plot_of(h, s);
     Groom g = h->g;
-    Self me = guide_self(g, float(s.shares >> 16 & 255) / 255);
+    Trait me = guide_self(g, float(s.shares >> 16 & 255) / 255);
     float3 n = rest_normal(h, t), up = turned(t.rest, t.now, n);
     // Locken und Strähnen hat jedes Haar für sich, eine Führung zeigt nur, wohin alle pendeln
     g.curl = 0;

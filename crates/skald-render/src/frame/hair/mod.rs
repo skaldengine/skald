@@ -3,6 +3,7 @@
 //! als schmale Bänder in die Bilder für das Licht gezeichnet (hair_draw.slang, hair_resolve.slang).
 mod coat;
 mod gpu;
+mod limit;
 mod plan;
 mod rows;
 mod shade;
@@ -13,6 +14,7 @@ use anyhow::Result;
 use coat::Wardrobe;
 use glam::Vec3;
 use gpu::{ARGS, BEAD, HairGpu, HairPush, NONE};
+use limit::Limit;
 use plan::Share;
 use rows::{give, shadows, steps};
 use shade::{Shade, TILES};
@@ -62,6 +64,7 @@ pub struct Hair {
     /// Zählt Bilder dieser Kamera
     turn: u64,
     quality: Level,
+    limit: Limit,
     beads: Option<Buffer>,
     args: Option<Arc<Buffer>>,
     /// Je Bildpunkt sein Haar
@@ -87,6 +90,7 @@ impl Hair {
             near: vec![],
             turn: 0,
             quality: Level::Off,
+            limit: Default::default(),
             beads: None,
             args: None,
             ids: None,
@@ -164,10 +168,9 @@ impl Hair {
             bind.extend(todo.bind.map(|b| (row, b)));
             let c = self.kept.coat(k);
             let (wide, long) = (c.gpu.width * n.scale, c.gpu.length * n.scale);
-            let there = 1.0 - i.dissolve.abs();
             let size = 2.0 * (m.radius * n.scale + long) * eye.focal / n.dist.max(0.25);
             let seen = plan::in_view(eye.res.to_array(), size, c.open);
-            let share = plan::wants(grown, wide, long, n.px, there, c.gpu.curl > 0.0);
+            let share = plan::wants(grown, wide, long, n.px, 1.0 - i.dissolve.abs(), c.gpu.curl > 0.0);
             shares.push((Share { seen, ..share }, wide * n.px));
             let (pos, _) = i.spot(eye.pos).unwrap_or_default();
             let up = if i.body.is_empty() { m.center.y * n.scale } else { 0.0 };
@@ -206,7 +209,8 @@ impl Hair {
         if rows.is_empty() {
             return Ok(0.0);
         }
-        plan::fit(&mut shares, plan::most(self.quality));
+        let grows = !seed.is_empty() || !bind.is_empty();
+        plan::fit(&mut shares, self.limit.most(gpu, self.quality, live, grows));
         for (r, (s, _)) in rows.iter_mut().zip(&shares) {
             give(r, s);
         }
@@ -241,8 +245,7 @@ impl Hair {
     pub fn record(&mut self, cmd: &mut Cmd, gpu: &Gpu, x: &Ctx) -> Result<()> {
         let (Some(job), t) = (&self.job, x.t) else { return Ok(()) };
         if self.ids.as_ref().is_none_or(|i| [i.w(), i.h()] != t.res) {
-            let d = ImageDesc::d2("hair", vk::Format::R32_UINT, t.res[0], t.res[1]);
-            self.ids = Some(gpu.image(&d.color())?);
+            self.ids = Some(gpu.image(&ImageDesc::d2("hair", vk::Format::R32_UINT, t.res[0], t.res[1]).color())?);
         }
         let (Some(ids), Some(args)) = (&self.ids, &job.args) else { return Ok(()) };
         let push = HairPush::new(x, job.all, ids.tex, self.shade.tex());
