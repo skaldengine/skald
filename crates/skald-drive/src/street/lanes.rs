@@ -22,7 +22,7 @@ fn middle(road: &Path, closed: bool, a: f32, b: f32) -> Vec<(Vec3, Vec3)> {
     (0..=n).map(at).collect()
 }
 /// Stücke einer Straße zwischen den Kreuzungen: von, bis, und an welcher sie anfangen und enden
-fn pieces(l: &Lay, len: f32, cuts: &mut Vec<(f32, f32, u32)>) -> Vec<(f32, f32, u32, u32)> {
+fn pieces(l: &Lay, len: f32, cuts: &mut [(f32, f32, u32)]) -> Vec<(f32, f32, u32, u32)> {
     cuts.sort_by(|a, b| a.0.total_cmp(&b.0));
     let Some((first, last)) = cuts.first().zip(cuts.last()).map(|(a, b)| (*a, *b)) else {
         return vec![(0.0, len, NONE, NONE)];
