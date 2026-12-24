@@ -1,6 +1,6 @@
 # Known limitations
 
-Skald 0.0.1 is the first public version. Formats, script functions and commands can still change without notice.
+Skald 0.2.0 is an early version. Formats, script functions and commands can still change without notice.
 
 ## Hardware
 

@@ -62,7 +62,8 @@ impl PlayerU {
     fn read<T: Default>(&self, lua: &Lua, f: impl FnOnce(&Player) -> T) -> R<T> {
         net(lua, |n| Ok(n.known(self.seat, self.serial).map(f).unwrap_or_default()))
     }
-    fn stays(&self, n: &crate::net::Net) -> bool {
+    /// Sitzt er noch auf seinem Platz, und nicht schon der Nächste?
+    pub fn stays(&self, n: &crate::net::Net) -> bool {
         n.players[self.seat].as_ref().is_some_and(|q| q.serial == self.serial)
     }
 }
@@ -191,7 +192,8 @@ impl UserData for InputOf {
         m.add_method("consume", |lua, i, n: String| {
             let b = Self::bit(lua, &n)?;
             net(lua, |n| {
-                n.players[i.0.seat].iter_mut().for_each(|p| p.consume(b));
+                let stays = i.0.stays(n);
+                n.players[i.0.seat].iter_mut().filter(|_| stays).for_each(|p| p.consume(b));
                 Ok(())
             })
         });

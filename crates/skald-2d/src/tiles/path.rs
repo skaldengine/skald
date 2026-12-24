@@ -86,10 +86,12 @@ impl Board<'_> {
                         }
                     }
                 }
-                for dy in -3..=up {
+                // Weiter, als die Karte reicht, sieht niemand nach
+                for dy in -3..=up.min(self.h - 1 - y) {
                     // Höher heißt kürzer
                     let reach = far - dy.max(0) * far / (up * 2).max(1);
-                    for dx in (-reach..=reach).filter(|d| d.abs() > 1 || (dy > 0 && *d != 0) || dy > 1) {
+                    let across = -reach.min(x)..=reach.min(self.w - 1 - x);
+                    for dx in across.filter(|d| d.abs() > 1 || (dy > 0 && *d != 0) || dy > 1) {
                         let to = (x + dx, y + dy);
                         let top = y + dy.max(0) + i32::from(dy < up);
                         if self.inside(to.0, to.1) && self.stands(to.0, to.1) && self.arc((x, y), to, top) {
@@ -246,5 +248,8 @@ mod tests {
         let m = map("........\n........\n..##....\n........\n########");
         assert!(way(&[&m], side, Vec2::new(0.5, 1.0), Vec2::new(2.5, 3.0)).is_some());
         assert!(way(&[&m], side, Vec2::new(2.5, 3.0), Vec2::new(7.5, 1.0)).is_some());
+        // Wer beliebig weit springt, braucht dafür nicht beliebig lange
+        let side = Walk::Side { up: 10_000, far: 10_000 };
+        assert!(way(&[&m], side, Vec2::new(0.5, 1.0), Vec2::new(2.5, 3.0)).is_some());
     }
 }

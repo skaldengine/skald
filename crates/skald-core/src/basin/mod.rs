@@ -5,6 +5,7 @@ mod basin;
 mod bed;
 mod flow;
 mod grid;
+mod keep;
 mod sea;
 mod show;
 mod spring;
@@ -14,13 +15,14 @@ mod tests;
 
 pub use basin::{Basin, Push};
 pub use grid::{DRY, Grid, Surface};
+pub use keep::Stand;
 pub use spring::Spring;
 pub use stand::Kept;
 
 use crate::{assets::Height, phys::Phys};
 use glam::{Vec2, Vec3};
 use skald_render::{Swell, WaterDesc, WaterSet};
-use std::sync::Arc;
+use std::{collections::BTreeMap, sync::Arc};
 
 /// Was sich an einem Gewässer der Szene ändert
 pub struct Pool {
@@ -48,6 +50,8 @@ pub struct Pools {
     /// Hier hat sich etwas Festes bewegt, abgetastet wird es ein Bild später
     touched: Vec<(Vec3, Vec3)>,
     pub pushes: Vec<Push>,
+    /// Stand aus einem Spielstand für Gewässer, die es noch nicht gibt
+    past: BTreeMap<String, Stand>,
 }
 
 impl Pool {
@@ -136,6 +140,8 @@ impl Pools {
                     new.copy = same.is_some();
                     if let Some(o) = same.or_else(|| old.iter().chain(&self.list).find(|o| o.follows(d))) {
                         new.resume(o);
+                    } else if let Some(s) = self.past.remove(&d.name) {
+                        new.put_stand(&s);
                     }
                     new
                 }

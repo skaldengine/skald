@@ -22,7 +22,9 @@ local PAINTS = {
     },
     { fahrzeug_paint = "fahrzeug_paint_black", fahrzeug_number = "fahrzeug_number_93" },
 }
-store.lab = { hands = false, passed = 0 }
+-- `store.still = true` from outside, for pictures: the camera of the lab and what it writes on the screen stay away
+store.still = nil
+local hands = false -- somebody drives
 
 local function touched()
     return math.abs(input.x) + math.abs(input.y) > 0.2 or input:down("throttle") or input:down("brake")
@@ -69,19 +71,19 @@ function tick(dt)
         s:look(dt)
     end
     if #seats > 0 then return end
-    if not store.lab.hands and touched() then
-        store.lab.hands = true
+    if not hands and touched() then
+        hands = true
         car.driver = nil
     end
-    if store.lab.hands then
+    if hands then
         drive.input(car, dt)
     else
         shown += dt
     end
-    if not store.lab.still then drive.camera(car, dt) end
+    if not store.still then drive.camera(car, dt) end
 end
 on_draw(function()
-    if store.lab.still then return end
+    if store.still then return end
     for _, s in seats do
         race.hud({ player = s.e, pane = s.pane })
         s:hud()
@@ -89,7 +91,4 @@ on_draw(function()
     if #seats > 0 then return end
     race.hud()
     drive.hud(car)
-end)
-on("crash", function(e)
-    if e.who == player then store.lab.hit = e.speed end
 end)

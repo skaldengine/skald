@@ -2,6 +2,7 @@
 use super::{
     Audio,
     item::{Item, Owner, Place},
+    voice,
 };
 use glam::Vec3;
 
@@ -40,11 +41,18 @@ impl Audio {
             }
         }
     }
-    /// Schnitt: Hinter jeder Nummer steckt jetzt ein anderes Ding
-    pub(super) fn cut(&mut self) {
+    /// Schnitt: Hinter jeder Nummer steckt jetzt ein anderes Ding. Nach dem Laden gilt auch von Musik, Mischpult und
+    /// Werten nichts mehr
+    pub(super) fn cut(&mut self, loaded: bool) {
         self.leave_scene();
         self.let_scripts_go();
         self.items.iter_mut().filter(|i| matches!(i.place, Place::On(..))).for_each(Item::fall_off);
+        if loaded {
+            self.stop(&Owner::Voice, voice::CUT);
+            self.values.clear();
+            self.blend.rest(&self.book);
+            self.music.rest(&mut self.board, 0.5);
+        }
     }
 }
 impl Item {
@@ -70,12 +78,15 @@ mod tests {
     }
     #[test]
     fn loops_the_next_scene_does_not_name_fade_out() {
+        let bed = toml::from_str("[[sound.ambience]]\nsound = \"synth:wind\"\n").unwrap();
+        let mut wood = World::new(&Assets::bare(), "wood", bed, 1).unwrap();
         let mut w = World::new(&Assets::bare(), "bare", SceneDesc::default(), 1).unwrap();
-        w.input.dt = 0.1;
+        (wood.input.dt, w.input.dt) = (0.1, 0.1);
         let mut a = Audio::tape(&[]).unwrap();
-        w.audio.extend(["old", "both"].map(|k| hum(k, Ring::default())));
-        a.update(&mut w);
-        w.audio.extend([AudioCmd::Cut, hum("both", Ring::default())]);
+        wood.audio.extend(["old", "both"].map(|k| hum(k, Ring::default())));
+        a.update(&mut wood);
+        assert_eq!(a.items.len(), 3);
+        w.audio.extend([AudioCmd::Cut { loaded: false }, hum("both", Ring::default())]);
         for _ in 0..40 {
             a.update(&mut w);
         }
