@@ -161,6 +161,8 @@ The same `special` with an evenly grey picture serves as the line of moisture on
 
 ### Hair
 
+A scalp, a beard or stubble can also [grow from the material](hair.md), without anything in the model. For cards and strands that belong to it:
+
 `special = "hair"` for cards and strands: light runs along the hair in two shifted bands, one of them coloured, and shines through from behind. `v` has to run along the hair. The shape comes from `<set>_alpha.png` with `cutout = true`. Colour comes from the picture and `tint`. The blue vertex colour varies strands.
 
 ### Teeth

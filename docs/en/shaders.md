@@ -524,4 +524,4 @@ What follows from it:
 - **Particles and ribbons** are not seen by rays, with a shader as little as without. In [2D scenes](2d.md) they keep the look of the engine.
 - **Veils**: mirrors and bounced light see what your shader draws. Shadows take the `opacity` from `materials.toml`, and beams in fog do not see it.
 - **`screen`** and **`cell`** are computed without neighbours on the screen: `ddx`, `fwidth` and the like do not exist there. Use `p.texel` and `c.size`.
-- Not together with `glass`, `fur` or a `special` for skin, eyes, teeth, hair, roads and paint. `skald check` says why and what to use instead. Not `relief` together with `move` or `hole`.
+- Not together with `glass`, `fur`, `groom` or a `special` for skin, eyes, teeth, hair, roads and paint. `skald check` says why and what to use instead. Not `relief` together with `move` or `hole`.

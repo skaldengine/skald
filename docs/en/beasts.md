@@ -165,7 +165,9 @@ The rider absorbs the movement of the back, rises to the trot, leans forward in 
 
 ## Fur
 
-Fur is made of real strands: thin ribbons in the model that grow from the skin, move with the bones and sway in the wind. A [material](scene-format.md#materials) with `fur = true` shades them as hair, with one highlight in the colour of the light, a second one shifted towards the root in the colour of the hair, and light that shines through from behind. Far away the strands merge into fewer and wider ones, so a pack in the distance costs little.
+The shortest way to a coat is a table `groom` in its material: single hairs grow on the skin of any figure, without strands in the model. See [Hair and fur](hair.md). What follows is for strands that belong to the model. Both go together, `groom` as underwool below long strands.
+
+Such fur is made of real strands: thin ribbons in the model that grow from the skin, move with the bones and sway in the wind. A [material](scene-format.md#materials) with `fur = true` shades them as hair, with one highlight in the colour of the light, a second one shifted towards the root in the colour of the hair, and light that shines through from behind. Far away the strands merge into fewer and wider ones, so a pack in the distance costs little.
 
 - Give every strand its own loose ribbon with u running from root to tip. The shader reads the direction of the hair from the UVs.
 - Vertex colours: red = light that reaches this point between the hairs, blue = variation of the tint, alpha = how far the wind moves it (1 = 10 cm at the tip).

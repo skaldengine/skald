@@ -55,7 +55,7 @@ The ground on a stone is the same ground as beside it: same texture, same place 
 What takes part:
 
 - **Ground** is every mesh whose material is `special = "terrain"`, also in caves. If several lie on top of each other, the one at the height of the camera counts.
-- **Things** are all models that are not characters, plants, cloth, or made of a material that glows, has `sss`, `cutout`, `fur`, `paint`, a `special` other than `mountain`, or `snow = 0`. The material key `contact` overrides that: 0 = never, 1 = fully, also in between.
+- **Things** are all models that are not characters, plants, cloth, or made of a material that glows, has `sss`, `cutout`, `fur`, `groom`, `paint`, a `special` other than `mountain`, or `snow = 0`. The material key `contact` overrides that: 0 = never, 1 = fully, also in between.
 
 The ground is measured with rays into two maps around the camera, 64 m wide with 12.5 cm per cell and 256 m wide with 50 cm. A thing that moves takes about a second to leave its mark in them. Reflections show things without contact.
 
