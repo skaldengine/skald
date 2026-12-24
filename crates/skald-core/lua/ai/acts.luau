@@ -32,7 +32,7 @@ return function(Mind, count)
         local till = time.now + (max or 60)
         while time.now < till do
             -- Wer es nicht eilig hat oder weit weg ist, sieht nur ab und zu nach: In einem Dorf gehen Hunderte
-            wait(if self.level == "calm" and (self.easy or self.slow > 1) then 0.1 else 0)
+            wait(if self.slow > 1 or self.level == "calm" and self.easy then 0.1 else 0)
             local g = e.going
             if g == "there" then return true end
             if g == nil or g == "blocked" or g == "stuck" then return false end

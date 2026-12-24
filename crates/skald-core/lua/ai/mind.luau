@@ -201,7 +201,15 @@ function Mind:update(dt)
     if foe and not foe.who.alive then
         foe, self.foe, self.vanished = nil, nil, time.now
     end
-    if self.f then self.f:update(dt, foe and foe.who) end
+    local f = self.f
+    if f then
+        -- Wer nur dasteht und unverletzt ist, braucht das nicht: Es läuft in jedem Bild für jeden
+        if f.act or f.invuln > 0 or f.poise ~= f.max_poise or f.shown ~= f.hp then
+            f:update(dt, foe and foe.who)
+        else
+            f.t += dt
+        end
+    end
     if not self.woken then
         -- Beim ersten Mal, wenn alle schon da sind: Sinne einschalten, an einen Spielstand anknüpfen
         self.woken, self.key = true, self.e.key
