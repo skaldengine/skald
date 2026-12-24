@@ -16,6 +16,7 @@ mod material;
 mod merge;
 mod morphs;
 mod motion;
+mod owner;
 mod part;
 mod pose;
 mod prefab;
@@ -103,6 +104,9 @@ pub struct Opts {
     /// Motions: find a part that repeats without a seam
     #[arg(long = "loop")]
     round: bool,
+    /// Replace what is in the game under the same name, even if it came from another file
+    #[arg(long)]
+    replace: bool,
     /// Motions: origin and licence, is written into the library
     #[arg(long)]
     credit: Option<String>,
@@ -136,6 +140,7 @@ struct Job<'a> {
     o: &'a Opts,
     /// Der Auftrag, zu dem dieser gehört, etwa die Szene einer Figur. Unter dessen Namen steht er in `imports.toml`
     of: Option<&'a Job<'a>>,
+    owners: owner::Owners,
 }
 impl Job<'_> {
     fn whole(&self) -> &Job<'_> {
@@ -172,10 +177,13 @@ fn one(root: &Workspace, dir: &Path, name: &str, o: &Opts, pack: Option<&str>) -
         return motion::bring(dir, name, &into(), Some(&doc));
     }
     merge::check(dir)?;
-    let j = Job { dir: dir.into(), name: name.into(), doc, o, of: None };
-    match &o.scene {
+    let owners = owner::Owners::read(dir, name, o)?;
+    let j = Job { dir: dir.into(), name: name.into(), doc, o, of: None, owners };
+    let done = match &o.scene {
         Some(scene) => scene::run(&j, scene),
         None if o.split => split::run(&j),
-        None => single::run(&j),
-    }
+        // Lieber jetzt als nach den Bildern
+        None => j.owners.check(name, o).and_then(|_| single::run(&j)),
+    };
+    done.and(j.owners.note(dir, name))
 }
