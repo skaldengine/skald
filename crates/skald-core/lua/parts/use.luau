@@ -24,7 +24,8 @@ local function best(p)
     local e, ahead = p.e, sight(p)
     local top, score = nil, math.huge
     for _, u in P.all("use") do
-        local d = u:at() - e.pos
+        -- Im flachen Bild steht ein Ding auf seiner Stelle, `offset` rückt dort nur das Zeichen
+        local d = (if canvas.active then u.e.pos else u:at()) - e.pos
         d = if canvas.active then v2(d.x, d.y) else d
         local far = vector.magnitude(if canvas.active then d else flat(d))
         if far > u.o.reach or not canvas.active and math.abs(d.y) > 2.2 then continue end

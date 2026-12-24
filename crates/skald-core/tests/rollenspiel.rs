@@ -10,7 +10,8 @@ const SCENE: &str = "[canvas]\ngravity = 0
 [[entity]]\nname = \"wren\"\nsprite = \"person\"\npos = [0, 1.4]\nparts.use = { text = \"Talk\" }
 [[entity]]\nname = \"chest\"\nsprite = \"person\"\npos = [0, -1.2]\nparts.use = { text = \"Open\" }\n";
 const PERSON: &str = "image = \"doll\"\ncell = [4, 4]\n[clip.idle]\nframes = \"0\"\n";
-const CAST: &str = "[Wren]\nname = \"Wren\"\nentity = \"wren\"\npitch = 1.4\n[Hero]\nplayer = true\nentity = \"hero\"\n";
+const CAST: &str =
+    "[Wren]\nname = \"Wren\"\nentity = \"wren\"\npitch = 1.4\n[Hero]\nplayer = true\nentity = \"hero\"\n";
 const TALK: &str = "== start\nWren: The lamp went out, and nobody saw who took it.\n+ I will look.\n    -> end\n";
 
 fn play(name: &str, script: &str) -> (Game, skald_core::assets::Assets) {
@@ -47,7 +48,7 @@ fn a_line_waits_until_it_is_written_and_read() {
     assert_eq!(is(&mut g, "D.active and #D.choices() == 0"), "true");
     g.eval("D.next()").unwrap();
     run(&mut g, &a, 4);
-    assert_eq!(is(&mut g, "D.choices()[1]"), "\"I will look.\"");
+    assert_eq!(is(&mut g, "D.choices()[1]"), "I will look.");
     g.eval("D.choose(1)").unwrap();
     run(&mut g, &a, 30);
     assert_eq!(is(&mut g, "over, D.active"), "true false");
@@ -56,21 +57,21 @@ fn a_line_waits_until_it_is_written_and_read() {
 #[test]
 fn whom_the_hero_looks_at_offers_itself() {
     let s = "local hero = require('skald/topdown').new(world:find('hero'))
-        parts = require('skald/parts')
-        used = {}
+        used, way = {}, v2(0, 0)
         on('used', function(e) table.insert(used, e.who.name) end)
-        way = v2(0, 0)
-        function tick(dt) hero:step(dt, { x = way.x, y = way.y }) end
-        function press() input = setmetatable({}, { __index = input }) end";
+        function tick(dt) hero:step(dt, { x = way.x, y = way.y }) end";
     let (mut g, a) = play("rolle_benutzen", s);
-    run(&mut g, &a, 2);
-    // Wer nach unten schaut, meint die Truhe, obwohl beide nah sind
-    let near = |g: &mut Game| g.eval("return parts.of('chest', 'use').near, parts.of('wren', 'use').near").unwrap();
-    assert_eq!(near(&mut g), "true false");
+    let mut press = |g: &mut Game| {
+        run(g, &a, 2);
+        let mut i = hilfe::frame();
+        i.set("use");
+        g.tick(&a, i, [1920, 1080]).unwrap();
+        g.eval("return #used, used[#used]").unwrap()
+    };
+    // Wer nach unten schaut, meint die Truhe
+    assert_eq!(press(&mut g), "1 chest");
     g.eval("way = v2(0, 1)").unwrap();
-    run(&mut g, &a, 3);
-    assert_eq!(near(&mut g), "false true");
+    assert_eq!(press(&mut g), "2 wren");
     g.eval("way = v2(0, 0) require('skald/who').of(world:find('hero')).still = true").unwrap();
-    run(&mut g, &a, 2);
-    assert_eq!(near(&mut g), "false false");
+    assert_eq!(press(&mut g), "2 wren");
 }
