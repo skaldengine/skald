@@ -1,5 +1,6 @@
 //! Straßen und Höfe auf den Boden malen: ein Gitter mit dem Abstand zum nächsten Rand. Wer baut oder abreißt, ändert
-//! nur die Umgebung davon.
+//! nur die Umgebung davon. Für eine Fabrik siehe `factory/soil.rs`.
+use super::factory::Veins;
 use glam::Vec2;
 use skald_render::{Plan, Strip};
 use skald_sim::{Sim, table::X, table::Z, town::col::HOUSES};
@@ -14,18 +15,20 @@ use std::{
 /// Größere Gitter bekommen gröbere Punkte
 const MOST: f32 = 4.2e6;
 /// So weit über den Rand hinaus stehen Abstände im Gitter
-const OVER: f32 = 2.5;
+pub(super) const OVER: f32 = 2.5;
 
-type Rect = (Vec2, Vec2);
+pub(super) type Rect = (Vec2, Vec2);
 /// Was gemalt ist: woran man es wiedererkennt und wo es liegt
-type Done = (u64, Rect);
+pub(super) type Done = (u64, Rect);
 
 pub(super) struct Paint {
     pub plan: Plan,
     /// Straßen und Höfe nach Nummer
     roads: HashMap<u32, Done>,
-    yards: HashMap<u32, Done>,
-    seen: Option<(u32, u32)>,
+    pub(super) yards: HashMap<u32, Done>,
+    pub(super) seen: Option<(u32, u32)>,
+    /// Schichten einer Fabrik, die man auf dem Boden sieht
+    pub(super) veins: Veins,
     /// Hofmaterial je Hausart plus eins, 0 = keiner, und wie weit der Hof über das Haus hinausreicht
     of_kind: Vec<(u32, f32)>,
     /// So viele Streifen gehören Höfen, danach kommen die Straßen
@@ -34,7 +37,9 @@ pub(super) struct Paint {
 impl Paint {
     pub fn new(s: &Sim) -> Option<Self> {
         static NEXT: AtomicU64 = AtomicU64::new(1);
-        let t = s.town.as_ref()?;
+        if s.town.is_none() && s.factory.is_none() {
+            return None;
+        }
         let g = s.stage.ground;
         let size = Vec2::new(g.w as f32, g.h as f32) * g.cell;
         let per_m = if size.x * size.y > MOST { (MOST / (size.x * size.y)).sqrt().max(0.25) } else { 1.0 };
@@ -44,13 +49,10 @@ impl Paint {
         let mut strips = vec![Strip { look: None, half_width: 0.0, rut: 0.0, color: 0 }];
         // Für jedes Material ein Hof
         strips.extend((0..looks.len() as u32).map(|k| Strip { look: Some(k), half_width: 0.0, rut: 0.0, color: 0 }));
+        let works = s.town.iter().flat_map(|t| &t.list.works);
         Some(Self {
-            of_kind: t
-                .list
-                .works
-                .iter()
-                .map(|w| (find(&w.desc.yard).map_or(0, |k| k + 1), w.desc.yard_width))
-                .collect(),
+            of_kind: works.map(|w| (find(&w.desc.yard).map_or(0, |k| k + 1), w.desc.yard_width)).collect(),
+            veins: Veins::new(s, &looks),
             first: strips.len() as u32,
             plan: Plan {
                 id: NEXT.fetch_add(1, Ordering::Relaxed),
@@ -70,7 +72,7 @@ impl Paint {
     }
     /// Nachziehen, was sich geändert hat. Zurück kommen die neu gemalten Rechtecke
     pub fn fit(&mut self, s: &Sim) -> Vec<Rect> {
-        let Some(t) = &s.town else { return vec![] };
+        let Some(t) = &s.town else { return self.fit_plant(s) };
         if self.seen == Some((t.roads.version, t.changed)) {
             return vec![];
         }
@@ -166,35 +168,35 @@ impl Paint {
     }
 }
 /// Rechtecke von allem, was neu oder weg ist
-fn changes(old: &HashMap<u32, Done>, new: &HashMap<u32, Done>) -> Vec<Rect> {
+pub(super) fn changes(old: &HashMap<u32, Done>, new: &HashMap<u32, Done>) -> Vec<Rect> {
     let gone = old.iter().filter(|(k, d)| new.get(k).is_none_or(|n| n.0 != d.0));
     let come = new.iter().filter(|(k, d)| old.get(k).is_none_or(|o| o.0 != d.0));
     let mut v: Vec<Rect> = gone.chain(come).map(|(_, d)| d.1).collect();
     v.sort_by(|a, b| a.0.x.total_cmp(&b.0.x).then(a.0.y.total_cmp(&b.0.y)));
     v
 }
-fn meets(a: Rect, b: Rect) -> bool {
+pub(super) fn meets(a: Rect, b: Rect) -> bool {
     a.0.cmple(b.1).all() && b.0.cmple(a.1).all()
 }
-fn cut(a: Rect, b: Rect) -> Rect {
+pub(super) fn cut(a: Rect, b: Rect) -> Rect {
     (a.0.max(b.0), a.1.min(b.1))
 }
-struct Canvas<'a> {
-    grid: &'a mut Vec<u32>,
-    from: Vec2,
-    per_m: f32,
-    w: u32,
-    h: u32,
+pub(super) struct Canvas<'a> {
+    pub grid: &'a mut Vec<u32>,
+    pub from: Vec2,
+    pub per_m: f32,
+    pub w: u32,
+    pub h: u32,
 }
 impl Canvas<'_> {
     /// Erster und letzter Punkt in diesem Rechteck
-    fn points(&self, r: Rect) -> Option<([u32; 2], [u32; 2])> {
+    pub fn points(&self, r: Rect) -> Option<([u32; 2], [u32; 2])> {
         let (a, b) = (((r.0 - self.from) * self.per_m).ceil(), ((r.1 - self.from) * self.per_m).floor());
         let last = Vec2::new(self.w as f32 - 1.0, self.h as f32 - 1.0);
         let (a, b) = (a.max(Vec2::ZERO), b.min(last));
         a.cmple(b).all().then_some(([a.x as u32, a.y as u32], [b.x as u32, b.y as u32]))
     }
-    fn each(&mut self, r: Rect, mut f: impl FnMut(Vec2, &mut u32)) {
+    pub fn each(&mut self, r: Rect, mut f: impl FnMut(Vec2, &mut u32)) {
         let Some((a, b)) = self.points(r) else { return };
         for y in a[1]..=b[1] {
             let row = (y * self.w) as usize;

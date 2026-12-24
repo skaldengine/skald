@@ -52,6 +52,13 @@ impl Living {
         for (model, pos, yaw) in self.plant.closest() {
             out.things.push(Sight { model, pos, rot: Quat::from_rotation_y(yaw.to_radians()), paints: &[] });
         }
+        if self.sim.factory.is_some() {
+            // Erz liegt überall, wo gebaut wird
+            for e in eyes {
+                let d = (e.y - w.ground(e.x, e.z)).max(1.0);
+                out.ground.extend(self.paint.iter().flat_map(|p| &p.plan.looks).map(|m| (&m[..], d)));
+            }
+        }
         let Some(t) = &self.sim.town else { return };
         let h = &tables[HOUSES];
         let (x, z) = (h.f(X), h.f(Z));
