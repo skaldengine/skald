@@ -16,7 +16,12 @@ use skald_sound::mixer::Grid;
 
 pub(super) fn register(lua: &Lua) -> R<()> {
     lua.globals().set("audio", AudioU)?;
-    lua.globals().set("music", MusicU)
+    lua.globals().set("music", MusicU)?;
+    // Ein Klang als Musik, mit weicher Überblendung. Ohne Namen blendet sie aus
+    let play = lua.create_function(|lua, (name, vol, fade): (Option<String>, Option<f32>, Option<f32>)| {
+        with(lua, |w| w.play_song(name, vol.unwrap_or(0.7), fade.unwrap_or(2.5)))
+    })?;
+    lua.globals().set("play_music", play)
 }
 /// Angaben zu einem Klang. `on` ist ein Ding, der Rest sind Zahlen und Vektoren
 fn ring(lua: &Lua, o: Option<Table>) -> R<Ring> {
@@ -91,9 +96,7 @@ impl UserData for AudioU {
             })
         });
         m.add_method("voice_stop", |lua, _, ()| tell(lua, AudioCmd::VoiceStop));
-        m.add_method("stop_all", |lua, _, fade: Option<f32>| {
-            tell(lua, AudioCmd::StopAll { fade: fade.unwrap_or(1.0) })
-        });
+        m.add_method("stop_all", |lua, _, fade: Option<f32>| with(lua, |w| w.stop_sound(fade.unwrap_or(1.0))));
         m.add_method("portal", |lua, _, (name, open): (String, f32)| {
             let done = with(lua, |w| {
                 w.renew_portals();
@@ -164,7 +167,7 @@ struct Change {
     fade: Option<f32>,
 }
 fn tune(lua: &Lua, t: Tune) -> R<()> {
-    tell(lua, AudioCmd::Music(t))
+    with(lua, |w| w.play_tune(t))
 }
 struct MusicU;
 impl UserData for MusicU {
