@@ -140,11 +140,12 @@ fn texture(ui: &Ui, p: &Preview, asset: &Asset) -> Option<TextureId> {
         return Some(PREVIEW);
     }
     let s = p.still.as_ref().filter(|s| s.want.asset == *asset)?;
-    let key = Arc::as_ptr(&s.image) as usize;
     let id = Id::unique("still preview");
-    let old = ui.data(|d| d.get_temp::<(usize, TextureHandle)>(id)).filter(|o| o.0 == key);
+    // Mit dem Bild selbst: Allein an seiner Adresse läge später vielleicht schon ein anderes
+    let old = ui.data(|d| d.get_temp::<(Arc<ColorImage>, TextureHandle)>(id));
+    let old = old.filter(|o| Arc::ptr_eq(&o.0, &s.image));
     let (_, t) = old.unwrap_or_else(|| {
-        let t = (key, ui.ctx().load_texture("preview", s.image.clone(), TextureOptions::LINEAR));
+        let t = (s.image.clone(), ui.ctx().load_texture("preview", s.image.clone(), TextureOptions::LINEAR));
         ui.data_mut(|d| d.insert_temp(id, t.clone()));
         t
     });
