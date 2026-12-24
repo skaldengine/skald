@@ -53,6 +53,31 @@ fn rubble_lies_where_it_lay_after_loading() {
     assert_eq!(y.num("log.collapse"), 0.0);
 }
 #[test]
+fn somebody_heavy_runs_through_a_wall_and_others_do_not() {
+    let wall = "[[entity]]\nname = \"wall\"\nmodel = \"wall\"\npos = [0, 0, -3]\n\
+                collider = { shape = \"box\", size = [2, 1, 0.15], offset = [0, 1, 0] }\n";
+    for (who, breaks) in [("mensch", 1.0), ("ramme", 0.0)] {
+        let held = format!("[[entity]]\nname = \"held\"\ncharacter = \"{who}\"\n{wall}");
+        let mut y = Yard::new(&format!("run_{who}"), &held);
+        y.eval("held.vel = v3(0, 0, -6)");
+        y.run(1.5);
+        let whole = y.num("world:find('wall').broken and 0 or 1");
+        assert_eq!(whole, breaks, "{who} ran into the wall");
+    }
+}
+#[test]
+fn an_attack_breaks_what_it_meets_only_with_smash() {
+    let jar = "[[entity]]\nname = \"jar\"\nmodel = \"jar\"\npos = [0.65, 0.8, -2]\n\
+               collider = { shape = \"box\", size = [0.15, 0.2, 0.15], offset = [0, 0.2, 0] }\n";
+    for (who, whole) in [("mensch", 1.0), ("faust", 0.0)] {
+        let held = format!("[[entity]]\nname = \"held\"\ncharacter = \"{who}\"\n{jar}");
+        let mut y = Yard::new(&format!("blow_{who}"), &held);
+        y.eval("held:attack{ bone = 'hand_r', radius = 0.4 } held.vel = v3(0, 0, -3)");
+        y.run(1.2);
+        assert_eq!(y.num("world:find('jar').broken and 0 or 1"), whole, "{who}");
+    }
+}
+#[test]
 fn the_same_blow_brings_a_bridge_down_the_same_way() {
     let run = |name: &str| {
         let mut y = Yard::new(name, BRIDGE);

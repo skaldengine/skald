@@ -77,6 +77,9 @@ pub struct CharDesc {
     /// Wie sie auf Treffer reagiert
     #[serde(default)]
     pub hit: HitDesc,
+    /// Was sie zerbricht, mit einem Angriff und im Rennen
+    #[serde(default)]
+    pub smash: crate::tick::SmashDesc,
     /// Wie sie fällt und wieder aufsteht
     #[serde(default)]
     pub ragdoll: RagdollDesc,

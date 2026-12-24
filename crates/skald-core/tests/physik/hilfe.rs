@@ -105,6 +105,8 @@ impl Yard {
              collider = {{ shape = \"box\", size = [40, 1, 40], material = \"earth\" }}\n"
         );
         let who = "model = \"mensch\"\nanims = \"a\"\nidle = \"steht\"\nradius = 0.3\nheight = 1.8\naccel = 60\n";
+        let ram = format!("{who}weight = 900\n[smash]\nrun = 1\n");
+        let fist = format!("{who}[smash]\nblow = 400\n");
         let game = format!(
             "title = \"t\"\nstart = \"{name}\"\npreload = [\"wall\", \"jar\", \"tower\", \"sack\", \"bridge\"]"
         );
@@ -119,6 +121,8 @@ impl Yard {
             ),
             ("games/t/fabrics.toml", "[sack]\nsolid = true\nspacing = 0.1\ndensity = 90\nfirm = 15\n"),
             ("games/t/characters/mensch.toml", who),
+            ("games/t/characters/ramme.toml", &ram[..]),
+            ("games/t/characters/faust.toml", &fist[..]),
             ("games/t/anims/a.toml", "[steht]\nloop = true\nkey = [{ t = 0, hips = [0, -0.02, 0] }, { t = 2 }]\n"),
             (&scene_file[..], &scene),
             (

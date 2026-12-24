@@ -1,11 +1,13 @@
 //! Ein Bild Spielzeit: Bewegung, Animation, Physik, Treffer, Teilchen.
 mod attach;
 mod attack;
+mod blow;
 mod fly;
 mod matter;
 mod traces;
 mod walk;
 
+pub use blow::SmashDesc;
 pub use walk::Led;
 
 use crate::{
