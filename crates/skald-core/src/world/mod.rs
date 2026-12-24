@@ -296,7 +296,4 @@ impl World {
     pub fn shake(&mut self, a: f32) {
         self.shake = (self.shake + a).min(1.4);
     }
-    pub fn pressed(&self, bit: Bits) -> bool {
-        self.input.down & bit != 0 && self.last_down & bit == 0
-    }
 }

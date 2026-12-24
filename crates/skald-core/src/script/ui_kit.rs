@@ -228,7 +228,7 @@ fn shapes<M: UserDataMethods<UiU>>(m: &mut M) {
 fn picture(w: &World, n: &str) -> R<std::sync::Arc<skald_render::Sheet>> {
     let have = || w.ui.kit.pictures.keys().map(String::as_str).collect::<Vec<_>>().join(", ");
     if let Some(name) = n.strip_prefix("chart:") {
-        return w.charts.get(name).map_or_else(|| bad(format!("nothing has drawn the map '{name}' yet")), Ok);
+        return w.charts.get(name).cloned().map_or_else(|| bad(format!("nothing has drawn the map '{name}' yet")), Ok);
     }
     if let Some(slot) = n.strip_prefix("save:") {
         return w.saves.picture(slot).map_or_else(|| bad(format!("the save '{slot}' has no picture")), Ok);

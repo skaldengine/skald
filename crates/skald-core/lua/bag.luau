@@ -38,7 +38,8 @@ function B.of(name, rules)
     if packs[name] then return packs[name] end
     -- Ein Mitspieler hat dieselben Regeln wie man selbst, seine Tasche heißt "p:Name"
     local player = string.sub(name, 1, 2) == "p:"
-    rules = rules or (if player then B.rules else B.rules.box[name]) or { weight = 0, places = 0, items = {} }
+    rules = rules or (if player then B.rules else B.rules.box[name]) or {}
+    rules = { weight = rules.weight or 0, places = rules.places or 0, items = rules.items or {} }
     local p = make(name, rules, whose.get("bag", name))
     p.free = not player
     return p

@@ -125,6 +125,11 @@ function G.start()
     end
     act.send = function(name, a, b, n)
         if net.server then
+            -- Der Gastgeber schließt nur seine Seite
+            if name == "close" then
+                seat(net.me).open = nil
+                return
+            end
             local ok, why = act.run(name, a, b, n)
             if ok == false then emit("refused", { act = name, why = why or "", text = act.why(why) }) end
             return

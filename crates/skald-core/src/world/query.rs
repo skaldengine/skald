@@ -6,6 +6,9 @@ use serde_json::{Value, json};
 use skald_render::Shape;
 
 impl World {
+    pub fn pressed(&self, bit: Bits) -> bool {
+        self.input.down & bit != 0 && self.last_down & bit == 0
+    }
     /// Nummern der Dinge in dieser Entfernung, das nächste zuerst. Ohne `what` Figuren und lose Körper
     pub fn near(&self, p: Vec3, far: f32, what: Option<&str>) -> Vec<u32> {
         let mut all: Vec<(f32, u32)> = vec![];
