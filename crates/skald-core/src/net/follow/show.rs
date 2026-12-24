@@ -1,7 +1,7 @@
 //! Der Spiegel wird zur Welt: Dinge bewegen, anziehen, Werte und Nachrichten melden.
 use super::super::{
     Deed, FINE, Net,
-    cells::{F, Playing, Seen, is_solid},
+    cells::{F, Playing, Seat, Seen, is_solid},
     rules::{From, Make},
 };
 use super::{Held, draw::draw};
@@ -62,6 +62,7 @@ impl Net {
             if matches!(sort.make, Make::Picture | Make::Puppet) {
                 draw(w, ent, &s, f.shown / FINE, own);
             }
+            let rides = sort.make == Make::Figure && Seat::put(s.seat(nets), w, ent);
             let Some(e) = w.get_mut(ent) else { continue };
             dress(e, &s);
             match on {
@@ -89,7 +90,7 @@ impl Net {
                     c.marks.lean = lean;
                 }
             }
-            if let Some((p, v)) = at.filter(|_| !own && on.is_none()) {
+            if let Some((p, v)) = at.filter(|_| !own && !rides && on.is_none()) {
                 if let Some(c) = &mut e.char {
                     let yaw = yaw.unwrap_or(c.yaw);
                     c.slip *= ease;
