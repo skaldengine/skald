@@ -2,6 +2,7 @@
 use super::{Char, Entity, World};
 use crate::phys::{Bore, ray_capsule};
 use glam::Vec3;
+use std::collections::BTreeSet;
 
 /// Was ein Schuss darf
 #[derive(Clone, Debug)]

@@ -116,7 +116,10 @@ impl Yard {
         for (f, t) in files {
             let p = root.join(f);
             std::fs::create_dir_all(p.parent().unwrap()).unwrap();
-            std::fs::write(p, t).unwrap();
+            // Ein anderer Test liest vielleicht gerade: Gleiches nicht noch einmal schreiben
+            if std::fs::read(&p).ok().as_deref() != Some(t.as_bytes()) {
+                std::fs::write(&p, t).unwrap();
+            }
         }
         if first {
             models(&root.join("games/t/models"));

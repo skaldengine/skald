@@ -105,7 +105,10 @@ impl Lauf {
         for (f, t) in files {
             let p = root.join(f);
             std::fs::create_dir_all(p.parent().unwrap()).unwrap();
-            std::fs::write(p, t).unwrap();
+            // Ein anderer Test liest vielleicht gerade: Gleiches nicht noch einmal schreiben
+            if std::fs::read(&p).ok().as_deref() != Some(t.as_bytes()) {
+                std::fs::write(&p, t).unwrap();
+            }
         }
         let mut a = Assets::open(&skald_core::files::Workspace::flat(root), "t").unwrap();
         let mut m = MeshInfo::default();
