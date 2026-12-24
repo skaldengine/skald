@@ -207,6 +207,25 @@ fn a_shader_over_the_picture_is_compiled_on_its_own() {
     assert!(all(r#"[{"shader": "ink"}, {"shader": "ink"}]"#).is_err());
 }
 #[test]
+fn a_game_can_light_its_scenes_itself() {
+    let s = Shelf::read(vec![
+        file("drawn", "float3 light(Lit l, Values v) { return l.color * l.around; }\n"),
+        file("lamp", "float3 light(float2 at) { return 1; }\n"),
+    ]);
+    assert_eq!(s.shaders.len(), 1);
+    let o = s.own().unwrap();
+    // Eine zweite Fassung daneben: Ohne so eine Zeile in der Szene läuft die der Engine
+    assert!(o.twins.is_empty());
+    assert!(o.made["own_composite.slang"].starts_with("#define OWN_LIGHT\n#include \"composite.slang\""));
+    assert!(o.made["own_game.slang"].contains("case 1: return own::s_drawn::light(p"));
+    assert!(o.made["own_check.slang"].contains("own_light_of"));
+    let d: Vec<ScreenDesc> = serde_json::from_str(r#"[{"shader": "drawn", "at": "light"}]"#).unwrap();
+    ScreenDesc::check_all(&d).unwrap();
+    s.fits(d[0].at.hook(), "drawn", &Shade::new()).unwrap();
+    let e = s.fits(ScreenAt::After.hook(), "drawn", &Shade::new()).unwrap_err();
+    assert!(e.to_string().contains("float3 screen"));
+}
+#[test]
 fn a_broken_shader_steps_aside_until_it_is_right() {
     let broken = "struct Values {\n double a;\n};\nvoid surface(inout Surface s, Point p, Values v) {}\n";
     let all = |pulse: &str| Shelf::read(vec![file("frost", FROST), file("pulse", pulse)]);

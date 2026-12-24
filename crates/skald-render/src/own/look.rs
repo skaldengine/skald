@@ -1,7 +1,7 @@
 //! Shader des Spiels an etwas, das kein Material hat: Teilchen und leuchtende Bänder.
 use super::{
     Does, Grids, Shade, Shelf,
-    parse::{CELL, PARTICLE, RIBBON, SCREEN, SPECK, WATER},
+    parse::{CELL, LIGHT, PARTICLE, RIBBON, SCREEN, SPECK, WATER},
 };
 use crate::{View, res::Resources};
 use anyhow::{Result, ensure};
@@ -23,6 +23,8 @@ pub enum Hook {
     Speck,
     /// Ein Schritt über das ganze Bild
     Screen,
+    /// Beleuchtet alles Feste im Bild
+    Light,
     /// Ein Gewässer der Szene
     Water,
 }
@@ -34,6 +36,7 @@ impl Hook {
             Self::Cell => CELL,
             Self::Speck => SPECK,
             Self::Screen => SCREEN,
+            Self::Light => LIGHT,
             Self::Water => WATER,
         }
     }
@@ -44,6 +47,7 @@ impl Hook {
             Self::Cell => d.cell,
             Self::Speck => d.speck,
             Self::Screen => d.screen,
+            Self::Light => d.light,
             Self::Water => d.water,
         }
     }
@@ -69,14 +73,13 @@ impl Resources {
     /// fehlt, hat die Nummer 0, dann gilt das Aussehen der Engine. Rückgabe: die erste Zeile
     pub(super) fn own_looks<'a>(
         &self,
-        hook: Hook,
-        all: impl ExactSizeIterator<Item = (&'a String, &'a Shade)>,
+        all: impl ExactSizeIterator<Item = (Hook, &'a String, &'a Shade)>,
         grids: &Grids,
         out: &mut Vec<[f32; 4]>,
     ) -> u32 {
         let base = out.len();
         out.resize(base + all.len(), [0.0; 4]);
-        for (k, (shader, values)) in all.enumerate() {
+        for (k, (hook, shader, values)) in all.enumerate() {
             let Some((nr, s)) = self.own.shelf.find(shader).filter(|s| hook.has(s.1.does)) else { continue };
             let first = self.own_rows(nr, [Some(values), None, None], (grids, 0), out) as f32;
             out[base + k] = [nr as f32, first, first, s.does.particle as u8 as f32];

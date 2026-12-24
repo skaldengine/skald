@@ -61,6 +61,8 @@ pub struct Does {
     /// Teilchen aus dem Speicher eines Schritts
     pub speck: bool,
     pub screen: bool,
+    /// Beleuchtet das ganze Bild
+    pub light: bool,
     /// Ein Aufkleber
     pub decal: bool,
     pub water: bool,
@@ -77,6 +79,7 @@ impl Does {
             || self.cell
             || self.speck
             || self.screen
+            || self.light
             || self.decal
             || self.water
     }
@@ -87,6 +90,7 @@ pub(super) const RIBBON: &str = "float4 ribbon(Ribbon r, Values v)";
 pub(super) const CELL: &str = "float4 cell(Cell c, Values v)";
 pub(super) const SPECK: &str = "void speck(inout Speck s, Values v)";
 pub(super) const SCREEN: &str = "float3 screen(Pixel p, Values v)";
+pub(super) const LIGHT: &str = "float3 light(Lit l, Values v)";
 pub(super) const DECAL: &str = "void decal(inout Surface s, Point p, Values v)";
 pub(super) const WATER: &str = "void water(inout Water w, Point p, Values v)";
 
@@ -181,6 +185,7 @@ pub(super) fn read(text: &str) -> Result<Head> {
             ("float4", "ribbon", "Ribbon") => (&mut d.ribbon, RIBBON),
             ("float4", "cell", "Cell") => (&mut d.cell, CELL),
             ("float3", "screen", "Pixel") => (&mut d.screen, SCREEN),
+            ("float3", "light", "Lit") => (&mut d.light, LIGHT),
             ("void", "decal", "inout" | "Surface") => (&mut d.decal, DECAL),
             ("void", "water", "inout") if next(4) == "Water" => (&mut d.water, WATER),
             ("void", "speck", "inout") if next(4) == "Speck" => (&mut d.speck, SPECK),

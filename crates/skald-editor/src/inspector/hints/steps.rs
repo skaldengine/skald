@@ -11,7 +11,7 @@ pub const STEPS: &[(&str, &str, &str, Hint)] = &[
     ("compute", "specks", "Particles", Step(16.0, "")),
     ("screen", "shader", "Step", Shader),
     ("screen", "strength", "Step", Range(0.0, 1.0, "")),
-    ("screen", "at", "Step", Choice(&["after", "before", "solid"])),
+    ("screen", "at", "Step", Choice(&["after", "before", "solid", "light"])),
     ("screen", "name", "Step", Auto),
     ("screen", "values", "Step", Values),
 ];

@@ -111,6 +111,8 @@ impl ComputeDesc {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ScreenAt {
+    /// An der Stelle der Beleuchtung der Engine, mit der Funktion `light`
+    Light,
     /// Auf allem Festen, vor Wasser, Glas und Teilchen: Die liegen dann unverändert darüber
     Solid,
     /// Vor dem Hochrechnen, im Licht der Szene: Was hell ist, strahlt danach über
@@ -118,6 +120,12 @@ pub enum ScreenAt {
     /// Zuletzt, in fertigen Farben und voller Größe
     #[default]
     After,
+}
+impl ScreenAt {
+    /// Welche Funktion dort gefragt ist
+    pub fn hook(self) -> Hook {
+        if self == Self::Light { Hook::Light } else { Hook::Screen }
+    }
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -144,14 +152,15 @@ impl ScreenDesc {
     pub fn check_all(all: &[Self]) -> Result<()> {
         for (k, d) in all.iter().enumerate() {
             let key = d.key();
-            ensure!(!d.shader.is_empty(), "'{key}' needs a shader with a function `screen`");
+            let wants = if d.at == ScreenAt::Light { "light" } else { "screen" };
+            ensure!(!d.shader.is_empty(), "'{key}' needs a shader with a function `{wants}`");
             ensure!((0.0..=1.0).contains(&d.strength), "'{key}': strength is 0 to 1");
             ensure!(all[..k].iter().all(|o| o.key() != key), "two of them are called '{key}', give each a name");
         }
         Ok(())
     }
 }
-/// Einer davon in diesem Bild
+/// Einer davon in diesem Bild. In der Liste stehen die mit [`ScreenAt::Light`] vorn
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ScreenView {
     pub look: OwnLook,

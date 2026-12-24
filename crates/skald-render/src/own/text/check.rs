@@ -21,6 +21,11 @@ pub(super) fn check(any: impl Fn(fn(Does) -> bool) -> bool) -> String {
                  m += k.pos + k.trail + k.color.rgb * k.size * k.soft;\n";
     let speck = if any(|d| d.speck) { speck } else { "" };
     let cell = if any(|d| d.cell) { cell } else { "" };
+    let light = "    own::Lit l;\n    l.color = l.normal = l.sun = l.sun_dir = l.around = l.mirror = p.world;\n    \
+                 l.glow = l.usual = l.world = l.view = l.eye = p.world;\n    l.rough = l.metal = l.ao = l.lit = .5;\n    \
+                 l.distance = l.white = l.time = 1;\n    l.uv = p.world.xy;\n    l.id = int2(id.xy);\n    \
+                 m += own_light_of(pc.f, id.x, id.y, l);\n";
+    let light = if any(|d| d.light) { light } else { "" };
     let screen = if any(|d| d.screen) { screen } else { "" };
     let water = "    own::Water w = {};\n    own_water_of(pc.f, id.x, id.y, w, p);\n    \
                  m += w.color + w.normal + w.glow + w.foam_color * w.foam * w.mirror * w.clear;\n";
@@ -32,7 +37,7 @@ pub(super) fn check(any: impl Fn(fn(Does) -> bool) -> bool) -> String {
          own::Surface s = {{}};\n    own_surface_of(pc.f, id.x, id.y, s, p);\n    \
          own_decal_of(pc.f, id.x, id.y, s, p);\n    \
          float3 m = own_move_of(pc.f, id.x, id.y, p) + s.color + s.normal + s.glow;\n    \
-         bool h = own_hole_of(pc.f, id.x, id.y, p);\n{cell}{speck}{screen}{water}    \
+         bool h = own_hole_of(pc.f, id.x, id.y, p);\n{cell}{speck}{screen}{light}{water}    \
          RW[0][id.xy] = float4(m, s.rough + s.metal + s.ao + s.opacity + (h ? 1 : 0));\n}}\n{}",
         if any(|d| d.particle || d.ribbon) { drawn } else { "" }
     )

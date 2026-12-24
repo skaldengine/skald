@@ -13,8 +13,9 @@ A game can bring its own shaders. They are small text files in [Slang](https://s
 | [Something that remembers](#memory): waves, heat, tracks, growth | `cell` | `[[compute]]` of a scene |
 | [Swarms that the graphics card moves](#particles-that-a-step-moves): fireflies, sparks, snow | `cell` and `speck` | `[[compute]]` with `specks` |
 | [The whole picture](#the-whole-picture): ink lines, night vision, a wound | `screen` | `[[screen]]` of a scene |
+| [The light itself](#light-of-your-own): a drawn film, a pen drawing | `light` | `[[screen]]` with `at = "light"` |
 
-One file may hold several of them. [Values](#values), `Image` and the helpers are the same everywhere. `skald recipe shader` prints a scene with all of them: ice that melts, a rock that breathes, a pool with waves, a column of light, a stone that burns away, a circle of light on the ground, and the picture as ink. `skald recipe` also lists [small shaders ready to take along](first-shader.md#ready-to-take-along): hologram, shield, portal, dissolving, comic and others.
+One file may hold several of them. [Values](#values), `Image` and the helpers are the same everywhere. `skald recipe shader` prints a scene with all of them: ice that melts, a rock that breathes, a pool with waves, a column of light, a stone that burns away, a circle of light on the ground, and the picture as ink. `skald recipe` also lists [small shaders ready to take along](first-shader.md#ready-to-take-along): hologram, shield, portal, dissolving, comic, toon and others.
 
 This page is about 3D. For sprites see [2D effects](2d.md#effects).
 
@@ -551,9 +552,9 @@ if world:screen("ink") > 0 then … end            -- how strong it is right now
 
 | Key of `[[screen]]` | Default | Meaning |
 |---|---|---|
-| `shader` | required | A shader with `float3 screen(Pixel p, Values v)` |
+| `shader` | required | A shader with `float3 screen(Pixel p, Values v)`, with `at = "light"` one with `float3 light(Lit l, Values v)` |
 | `name` | that of the shader | How scripts call it |
-| `at` | `"after"` | [Where in the picture](#where-it-runs) it runs: `"after"` last, in the colours of the screen, `"before"` before upscaling, in the light of the scene, `"solid"` before water, glass and particles |
+| `at` | `"after"` | [Where in the picture](#where-it-runs) it runs: `"after"` last, in the colours of the screen, `"before"` before upscaling, in the light of the scene, `"solid"` before water, glass and particles, `"light"` [instead of the engine's light](#light-of-your-own) |
 | `strength` | 1 | How much of the picture it replaces. At 0 it does not run and costs nothing |
 | `values` | | For `struct Values` |
 
@@ -603,7 +604,56 @@ for _, e in world:all("guard") do e.mark = if alarm then 3 else 0 end
 
 `skald recipe outline --save` draws a line around everything with a mark, in one of three colours. A scene can set `mark` as well, and what hangs on an entity, like a sword, takes its mark.
 
-In the [editor](editor.md), **Create** › **Shaders of the game** adds either of them to the scene. The inspector shows the shaders that fit and a field for each value, there as well as for materials.
+In the [editor](editor.md), **Create** › **Shaders of the game** adds any of them to the scene. The inspector shows the shaders that fit and a field for each value, there as well as for materials.
+
+## Light of your own
+
+A step over the picture sees colours that are already lit. For a look with a light of its own, bands instead of gradients, coloured shadows, strokes of a pen, that is too late. `light` is asked at the place where the engine puts material and light together, for every pixel that shows something solid, with both still apart. `shaders/drawn.slang`:
+
+```c
+struct Values {
+    float3 shade = float3(.5, .55, .8); // colour of the shadows
+}
+
+float3 light(Lit l, Values v) {
+    // The sun is either there or not
+    float sun = step(.5, l.lit * saturate(dot(l.normal, l.sun_dir) * 3));
+    return l.color * (l.sun * sun + l.around * lerp(v.shade, float3(1), sun)) + l.glow;
+}
+```
+
+`scenes/yard.toml`:
+
+```toml
+[[screen]]
+shader = "drawn"
+at = "light"
+```
+
+`world:screen("drawn", 0.5, 2)`, `strength`, `values` and saved games work as for any other `[[screen]]`: at half its strength, the picture is half drawn. The scene stays a scene in every other way. Lamps, sun, shadows, bounced light and reflections are computed as always, and only what becomes of them is yours.
+
+| Field of `l` | Meaning |
+|---|---|
+| `color`, `rough`, `metal` | Of the material, without light |
+| `normal` | In the world, with the relief of the texture |
+| `sun`, `sun_dir` | Light of the sun or the moon, without shadow, and the direction to it |
+| `lit` | How much of it arrives, 0 in the shadow, 1 in the sun |
+| `around` | All other light that arrives: lamps, sky, and what the surroundings throw back |
+| `mirror` | The reflection, as strong as this material shows it |
+| `glow` | What shines by itself |
+| `usual` | What the engine makes of it. `return l.usual;` changes nothing. With several of these steps, the next one gets the result of the one before |
+| `ao` | 0–1, how open the place is. `around` and `mirror` already contain it |
+| `world`, `eye`, `distance` | The place in the world, that of the camera, and the metres between them |
+| `view` | Direction to the eye |
+| `uv`, `id` | Place in the picture, 0 to 1 from the upper left, and as the number of the pixel |
+| `white` | How bright white is. It follows the exposure |
+| `time` | Seconds |
+
+A plain surface is `l.color * (l.sun * l.lit * saturate(dot(l.normal, l.sun_dir)) + l.around) + l.mirror + l.glow`, start from there. Lamps are in `around` and have no direction any more, so bands of lamp light come from its brightness, compared to `l.white`.
+
+Fog and fire come afterwards and lie on top. Sky, water, glass, particles and what a mirror shows keep the light of the engine: a shader with [`water`](#water), [`particle`](#particles) or a [`veil`](#shields-ghosts-and-light) brings them to the same look, and a `[[screen]]` with `at = "before"` covers all of it at once. A scene without such a step runs the engine's own light, with nothing added.
+
+`skald recipe toon --save` is a drawn film with bands, highlights and a rim, `skald recipe hatch --save` a pen drawing with strokes that lie on the surfaces. For large pixels take `skald recipe retro`, it works on the finished picture.
 
 ## Mistakes
 
@@ -626,5 +676,5 @@ What follows from it:
 - **`hole`**: seen by the picture, the sun, lamps, reflections and bounced light. Rain, contact with the ground and particles that hit something take the surface as closed.
 - **Particles and ribbons** are not seen by rays, with a shader as little as without. In [2D scenes](2d.md) they keep the look of the engine.
 - **Veils**: mirrors and bounced light see what your shader draws. Shadows take the `opacity` from `materials.toml`, and beams in fog do not see it.
-- **`screen`** and **`cell`** are computed without neighbours on the screen: `ddx`, `fwidth` and the like do not exist there. Use `p.texel` and `c.size`.
+- **`screen`**, **`light`** and **`cell`** are computed without neighbours on the screen: `ddx`, `fwidth` and the like do not exist there. Use `p.texel`, `l.distance` and `c.size`.
 - Not together with `glass`, `fur` or a `special` for skin, eyes, teeth, hair, roads and paint. `skald check` says why and what to use instead. Not `relief` together with `move` or `hole`.

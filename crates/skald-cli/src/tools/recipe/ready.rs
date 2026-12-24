@@ -9,6 +9,7 @@ const SHADERS: &[(&str, &str)] = files!(
     "comic",
     "dissolve",
     "fireflies",
+    "hatch",
     "heat",
     "hologram",
     "lava",
@@ -19,6 +20,7 @@ const SHADERS: &[(&str, &str)] = files!(
     "rune",
     "shield",
     "snowcap",
+    "toon",
     "toon_water",
     "underwater",
     "waves",
@@ -104,7 +106,7 @@ mod tests {
                 if k == "screen" {
                     let s: Vec<ScreenDesc> = v.try_into().unwrap();
                     ScreenDesc::check_all(&s).unwrap();
-                    s.iter().for_each(|s| shelf.fits(Hook::Screen, &s.shader, &s.values).unwrap());
+                    s.iter().for_each(|s| shelf.fits(s.at.hook(), &s.shader, &s.values).unwrap());
                 } else if k == "compute" {
                     let s: Vec<ComputeDesc> = v.try_into().unwrap();
                     ComputeDesc::check_all(&s).unwrap();

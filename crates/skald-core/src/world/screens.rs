@@ -3,7 +3,7 @@ use super::World;
 use crate::scene::SceneDesc;
 use anyhow::{Context, Result, anyhow, ensure};
 use serde_json::{Map, Value, json};
-use skald_render::{Hook, OwnLook, ScreenDesc, ScreenView, Shade, Shelf};
+use skald_render::{OwnLook, ScreenAt, ScreenDesc, ScreenView, Shade, Shelf};
 
 struct Screen {
     desc: ScreenDesc,
@@ -33,18 +33,21 @@ impl Screens {
     }
     pub(super) fn fit(&self, shelf: &Shelf) -> Result<()> {
         self.0.iter().map(|s| &s.desc).try_for_each(|d| {
-            shelf.fits(Hook::Screen, &d.shader, &d.values).with_context(|| format!("[[screen]] '{}'", d.key()))
+            shelf.fits(d.at.hook(), &d.shader, &d.values).with_context(|| format!("[[screen]] '{}'", d.key()))
         })
     }
     /// Alles, was gerade zu sehen ist
     pub(super) fn view(&self, time: f32) -> Vec<ScreenView> {
         let seen = self.0.iter().map(|s| (s, s.now(time))).filter(|s| s.1 > 0.0);
-        seen.map(|(s, strength)| ScreenView {
-            look: OwnLook { shader: s.desc.shader.clone(), values: s.desc.values.clone() },
-            strength,
-            at: s.desc.at,
-        })
-        .collect()
+        let mut all: Vec<_> = seen
+            .map(|(s, strength)| ScreenView {
+                look: OwnLook { shader: s.desc.shader.clone(), values: s.desc.values.clone() },
+                strength,
+                at: s.desc.at,
+            })
+            .collect();
+        all.sort_by_key(|s| s.at != ScreenAt::Light);
+        all
     }
 }
 
@@ -80,7 +83,7 @@ impl World {
     pub fn set_screen(&mut self, name: &str, new: Shade) -> Result<()> {
         let k = self.screen_at(name)?;
         let s = &mut self.screens.0[k].desc;
-        self.shades.shelf.fits(Hook::Screen, &s.shader, &new)?;
+        self.shades.shelf.fits(s.at.hook(), &s.shader, &new)?;
         if new.is_empty() {
             s.values = self.scene.screen.get(k).map(|d| d.values.clone()).unwrap_or_default();
         }
@@ -117,10 +120,17 @@ mod tests {
     #[test]
     fn a_screen_fades_by_the_clock_and_costs_nothing_when_it_is_gone() {
         let mut s = Screens(vec![Screen::new(&ScreenDesc { shader: "night".into(), ..Default::default() })]);
-        assert_eq!((s.view(5.0)[0].strength, s.view(5.0)[0].at), (1.0, skald_render::ScreenAt::After));
+        assert_eq!((s.view(5.0)[0].strength, s.view(5.0)[0].at), (1.0, ScreenAt::After));
         let one = &mut s.0[0];
         (one.to, one.at, one.secs) = (0.0, 10.0, 2.0);
         assert_eq!(s.view(11.0)[0].strength, 0.5);
         assert!(s.view(12.0).is_empty());
+    }
+    #[test]
+    fn light_comes_first_the_rest_keeps_its_order() {
+        let one = |shader: &str, at| Screen::new(&ScreenDesc { shader: shader.into(), at, ..Default::default() });
+        let s = Screens(vec![one("b", ScreenAt::After), one("c", ScreenAt::Solid), one("a", ScreenAt::Light)]);
+        let all: Vec<_> = s.view(0.0).into_iter().map(|s| s.look.shader).collect();
+        assert_eq!(all, ["a", "b", "c"]);
     }
 }

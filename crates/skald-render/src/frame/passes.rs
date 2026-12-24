@@ -95,6 +95,7 @@ impl Passes {
         }
         if !v.screens.is_empty() {
             self.screens.want(pl)?;
+            self.composite.want_own(pl, v)?;
         }
         Ok(())
     }

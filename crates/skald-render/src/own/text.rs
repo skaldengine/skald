@@ -86,6 +86,10 @@ pub(super) fn make(shelf: &Shelf, own: &mut Own) -> Result<()> {
                     screen_step(id.xy); }\n";
         own.made.insert("own_screens.slang".into(), twin("own_screen_step.slang") + step);
     }
+    if any(|d| d.light) {
+        let of = "#define OWN_LIGHT\n#include \"composite.slang\"\n";
+        own.made.insert("own_composite.slang".into(), format!("{of}#include \"{GAME}\"\n"));
+    }
     own.made.insert(CHECK.into(), check(any));
     Ok(())
 }
