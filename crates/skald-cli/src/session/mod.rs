@@ -238,6 +238,9 @@ impl Session {
     pub fn store(&mut self, now: bool) {
         if now {
             self.e.a.saves.finish();
+            if let Err(e) = self.e.game.script.settle() {
+                log::warn!("store: {e:#}");
+            }
         }
         let Some(p) = &self.save else { return };
         let mut w = self.e.game.world.borrow_mut();

@@ -107,7 +107,7 @@ local past = nil
 local keeps, keeps_zones = _saves.keeps()
 local function kept()
     if past then return past end
-    past = (world.restored or keeps) and store._parts and store._parts[world.scene] or {}
+    past = (world.restored or keeps or keeps_zones) and store._parts and store._parts[world.scene] or {}
     for n, on in past["[[signal]]"] or {} do
         if signals[n] == nil then signals[n] = on end
     end
@@ -122,6 +122,7 @@ end
 local function note(p, all)
     local h, state = p.home, if p.state then p:state() else nil
     local s = { who = p._who, part = p.name, state = state, home = { h.x, h.y, h.z }, yaw = p.yaw }
+    if p._zone ~= world.scene then s.zone = p._zone end
     all[p.key .. " " .. p.name] = s
 end
 local function recall(p, name)
@@ -160,7 +161,8 @@ local function begin()
     begun = true
     on_tick(step, -50)
     on_draw(paint)
-    local function save()
+    -- `leaving`: Die Szene geht, und es bleibt nur, was nach den Regeln des Spiels bleibt, manchmal nur ihre Zonen
+    local function save(leaving)
         -- Auch von Zonen, die gerade fort sind
         local all = table.clone(kept())
         for e, list in by do
@@ -168,14 +170,17 @@ local function begin()
                 if e.alive then note(p, all) end
             end
         end
-        if next(signals) then all["[[signal]]"] = signals end
+        for k, s in if leaving then table.clone(all) else {} do
+            if not (if s.zone then keeps_zones else keeps) then all[k] = nil end
+        end
+        if next(signals) and (keeps or not leaving) then all["[[signal]]"] = signals end
         local saved = store._parts or {}
         saved[world.scene] = all
         store._parts = saved
     end
-    on("saving", save)
+    on("saving", function() save(false) end)
     on("_leaving", function()
-        if keeps then save() end
+        if keeps or keeps_zones then save(true) end
     end)
     on("zone", function(ev)
         if ev.here or not keeps_zones then return end

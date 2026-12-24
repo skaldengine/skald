@@ -1,0 +1,101 @@
+# A cage in the evening, under floodlights. The figures and the ball stand here, the pitch and everything around it in
+# scenes/start/. scripts/start.luau moves them. All keys: skald docs scene-format
+[env]
+sun_angle = 246             # compass direction in degrees
+sun_height = 7
+sun_color = [1.0, 0.52, 0.30]
+sun_strength = 1.6
+sun_size = 1.6
+moon = false
+sky = 0.55
+clouds = 0.5
+aurora = 0.0
+zenith = [0.030, 0.060, 0.170]
+horizon = [0.260, 0.170, 0.190]
+fog = 0.003
+fog_height = 16
+fog_far = 60
+dust = 0.5
+exposure = 1.25
+contrast = 1.1
+saturation = 1.12
+vignette = 0.3
+wind = 0.3
+snowfall = 0.0
+snow_cover = 0.0
+
+[camera]                    # on the side, scripts/show.luau moves it
+pos = [0, 12.6, 21.5]
+target = [0, 0, 2.6]
+fov = 33
+
+[sound]
+space = true
+
+# ---------------- The ball: the first one is where the server says, the second one is what one sees
+[[entity]]
+name = "ball"
+pos = [0, 0.11, 0]
+[[entity]]
+name = "ball_shown"
+model = "ball"
+glow = 1
+pos = [0, 0.11, 0]
+
+# ---------------- Blue plays to the right, red to the left. 0 is the keeper
+[[entity]]
+name = "blue_0"
+character = "player"
+pos = [-16.7, 0, 0]
+rot = [-90, 0, 0]
+tags = ["man"]
+paint = { shirt = "keeper_blue", shorts = "shorts_blue", socks = "keeper_blue" }
+[[entity]]
+name = "blue_1"
+character = "player"
+pos = [-9, 0, 0]
+rot = [-90, 0, 0]
+tags = ["man"]
+paint = { shirt = "shirt_blue", shorts = "shorts_blue", socks = "shirt_blue" }
+[[entity]]
+name = "blue_2"
+character = "player"
+pos = [-3, 0, -5.5]
+rot = [-90, 0, 0]
+tags = ["man"]
+paint = { shirt = "shirt_blue", shorts = "shorts_blue", socks = "shirt_blue" }
+[[entity]]
+name = "blue_3"
+character = "player"
+pos = [-3, 0, 5.5]
+rot = [-90, 0, 0]
+tags = ["man"]
+paint = { shirt = "shirt_blue", shorts = "shorts_blue", socks = "shirt_blue" }
+[[entity]]
+name = "red_0"
+character = "player"
+pos = [16.7, 0, 0]
+rot = [90, 0, 0]
+tags = ["man"]
+paint = { shirt = "keeper_red", shorts = "shorts_red", socks = "keeper_red" }
+[[entity]]
+name = "red_1"
+character = "player"
+pos = [9, 0, 0]
+rot = [90, 0, 0]
+tags = ["man"]
+paint = { shirt = "shirt_red", shorts = "shorts_red", socks = "shirt_red" }
+[[entity]]
+name = "red_2"
+character = "player"
+pos = [3, 0, 5.5]
+rot = [90, 0, 0]
+tags = ["man"]
+paint = { shirt = "shirt_red", shorts = "shorts_red", socks = "shirt_red" }
+[[entity]]
+name = "red_3"
+character = "player"
+pos = [3, 0, -5.5]
+rot = [90, 0, 0]
+tags = ["man"]
+paint = { shirt = "shirt_red", shorts = "shorts_red", socks = "shirt_red" }

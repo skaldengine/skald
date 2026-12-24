@@ -71,7 +71,12 @@ impl UserData for CanvasU {
         f.add_field_method_get("at", |lua, c| attempt(lua, |w| eye(w, c.0, |e| V3(e.at.extend(0.0)))));
         f.add_field_method_set("at", |lua, c, v: V3| turn(lua, c.0, |e| e.at = v.0.truncate()));
         f.add_field_method_get("zoom", |lua, c| attempt(lua, |w| eye(w, c.0, |e| e.zoom)));
-        f.add_field_method_set("zoom", |lua, c, v: f32| turn(lua, c.0, |e| e.zoom = v.clamp(0.05, 20.0)));
+        f.add_field_method_set("zoom", |lua, c, v: f32| {
+            if v.is_nan() {
+                return bad("canvas.zoom: this is not a number, something was divided by zero");
+            }
+            turn(lua, c.0, |e| e.zoom = v.clamp(0.05, 20.0))
+        });
         f.add_field_method_get("gravity", |lua, _| attempt(lua, |w| Ok(plane(w)?.desc.canvas.gravity)));
         // Wem die Kamera folgt: Ding, mehrere, Name oder nil
         f.add_field_method_set("follow", |lua, c, v: Value| {

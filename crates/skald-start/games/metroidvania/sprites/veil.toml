@@ -1,0 +1,5 @@
+glow = "veil_g"
+cell = [16, 48]
+[clip.idle]
+frames = "0-5"
+speed = 9

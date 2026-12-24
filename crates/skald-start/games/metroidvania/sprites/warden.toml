@@ -1,0 +1,25 @@
+normal = "warden_n"
+glow = "warden_g"
+cell = [80, 72]
+foot = [39, 71]
+[clip.idle]
+frames = "0-3"
+speed = 4
+[clip.walk]
+frames = "4-9"
+speed = 7
+[clip.raise]
+frames = "10-11"
+speed = 5
+once = true
+[clip.slam]
+frames = "12-13"
+speed = 6
+once = true
+[clip.jump]
+frames = "14"
+[clip.tired]
+frames = "15-16"
+speed = 3
+[clip.fallen]
+frames = "17"

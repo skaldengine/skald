@@ -1,0 +1,58 @@
+# Four masts. The lamps of the model glow, the light itself comes from the spots below them.
+[[place]]
+model = "floodlight"
+glow = 1
+rows = """
+-13 0 -17 0
+13 0 -17 0
+-13 0 27 180
+13 0 27 180
+"""
+[[light]]
+kind = "spot"
+pos = [-13, 8.7, -16.4]
+target = [-5.2, 0, -2]
+inner = 34
+outer = 58
+kelvin = 5200
+power = 1500
+radius = 0.3
+range = 70
+gap = 0.5
+fog = 0.5
+[[light]]
+kind = "spot"
+pos = [13, 8.7, -16.4]
+target = [5.2, 0, -2]
+inner = 34
+outer = 58
+kelvin = 5200
+power = 1500
+radius = 0.3
+range = 70
+gap = 0.5
+fog = 0.5
+[[light]]
+kind = "spot"
+pos = [-13, 8.7, 26.4]
+target = [-5.2, 0, 3]
+inner = 34
+outer = 58
+kelvin = 5200
+power = 2300
+radius = 0.3
+range = 70
+gap = 0.5
+fog = 0.5
+[[light]]
+kind = "spot"
+pos = [13, 8.7, 26.4]
+target = [5.2, 0, 3]
+inner = 34
+outer = 58
+kelvin = 5200
+power = 2300
+radius = 0.3
+range = 70
+gap = 0.5
+fog = 0.5

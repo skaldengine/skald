@@ -67,7 +67,7 @@ fn value(a: &Arg, v: &str) -> Result<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::commands::find;
+    use crate::commands::{Args, find};
     #[test]
     fn arguments() {
         let w = |s: &str| s.split(' ').map(String::from).collect::<Vec<_>>();
@@ -79,6 +79,9 @@ mod tests {
             (m["key"].as_str(), m["values"].as_str(), m["cols"].as_f64()),
             (Some("env.fog"), Some("0.1,0.2"), Some(2.0))
         );
+        // Zahlen kommen als Kommazahlen an, auch ganze
+        let m = args(find("perf").unwrap(), &w("hitches 3")).unwrap();
+        assert_eq!((Args(&m).text("what"), Args(&m).num("nr")), (Some("hitches"), Some(3.0)));
         assert!(args(c, &w("--nosuchoption 1")).is_err());
     }
 }

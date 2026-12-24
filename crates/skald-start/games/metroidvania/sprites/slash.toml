@@ -1,0 +1,7 @@
+glow = "slash_g"
+cell = [44, 52]
+foot = [13, 26]
+[clip.idle]
+frames = "0-3"
+speed = 24
+once = true

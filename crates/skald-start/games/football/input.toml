@@ -1,0 +1,38 @@
+# Keys. Built-in actions change here, new ones are added: skald docs settings
+# Built-in actions this game has. Those below, walking, pause and the menus come in addition
+only = []
+# `keys2` belongs to a second person at the same keyboard: arrows, Enter and the right Shift
+[[action]]
+name = "up"
+keys2 = ["ArrowUp"]
+[[action]]
+name = "down"
+keys2 = ["ArrowDown"]
+[[action]]
+name = "left"
+keys2 = ["ArrowLeft"]
+[[action]]
+name = "right"
+keys2 = ["ArrowRight"]
+[[action]]
+name = "pass"               # without the ball: take over the man who is nearest to it
+label = { en = "Pass, other man", de = "Passen, anderer Spieler" }
+keys = ["Space"]
+keys2 = ["Enter"]
+pad = ["South"]
+[[action]]
+name = "shoot"              # without the ball: slide into whoever has it
+label = { en = "Shoot, tackle", de = "Schießen, grätschen" }
+keys = ["KeyF", "MouseLeft"]
+keys2 = ["ShiftRight"]
+pad = ["West", "East"]
+[[action]]
+name = "sprint"
+keys = ["ShiftLeft"]
+keys2 = ["ControlRight"]
+pad = ["RightTrigger2", "RightTrigger"]
+[[action]]
+name = "join"               # another person at this screen comes in, or goes again
+label = { en = "Join at this screen", de = "An diesem Bildschirm mitspielen" }
+keys2 = ["KeyP"]
+pad = ["Select"]

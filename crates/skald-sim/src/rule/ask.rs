@@ -52,13 +52,18 @@ impl Ask {
     /// Aus einem Text wie `mean(people, mood, age < 16)`
     pub fn read(s: &Stage, text: &str) -> Result<Self> {
         let e = "write it like count(people, food < 0.2) or mean(people, mood)";
-        let Ex::Call(how, args) = parse(text)?.ex else { bail!("{e}") };
+        let n = parse(text)?;
+        let Ex::Call(how, args) = n.ex else { bail!("{e}") };
         let Some(Ex::Name(kind)) = args.first().map(|a| &a.ex) else { bail!("{e}") };
         // Die Teile zwischen den Kommas der äußeren Klammer, damit Fehler auf den Text zeigen
-        let inner = &text[text.find('(').context(e)? + 1..text.rfind(')').context(e)?];
+        let inner = text[n.at..].split_once('(').context(e)?.1;
         let (mut deep, mut parts) = (0, vec![String::new()]);
         for ch in inner.chars() {
             deep += (ch == '(') as i32 - (ch == ')') as i32;
+            // Dahinter kann noch die Klammer um alles zugehen
+            if deep < 0 {
+                break;
+            }
             if ch == ',' && deep == 0 { parts.push(String::new()) } else { parts.last_mut().unwrap().push(ch) }
         }
         let part = |i: usize| parts.get(i).map(|p| p.trim());

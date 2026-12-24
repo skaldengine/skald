@@ -38,7 +38,7 @@ fn card(instance: &ash::Instance, phys: vk::PhysicalDevice) -> Result<CardInfo> 
     unsafe { instance.get_physical_device_properties2(phys, &mut p2) };
     let p = p2.properties;
     let text = |s: Result<&std::ffi::CStr, _>| s.map(|s: &std::ffi::CStr| s.to_string_lossy().to_string());
-    let have = unsafe { instance.enumerate_device_extension_properties(phys)? };
+    let have = unsafe { instance.enumerate_device_extension_properties(phys) }.unwrap_or_default();
     let mut extensions: Vec<_> = have.iter().filter_map(|e| text(e.extension_name_as_c_str()).ok()).collect();
     extensions.sort();
     let new = p.api_version >= vk::API_VERSION_1_3;

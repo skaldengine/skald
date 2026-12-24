@@ -1,0 +1,22 @@
+# Keys. Built-in actions change here, new ones are added: skald docs settings
+[[action]]
+name = "jump"
+keys = ["Space"]             # not W: up is where a stroke goes
+pad = ["South"]
+[[action]]
+name = "attack"
+keys = ["KeyJ", "MouseLeft"]
+pad = ["West", "RightTrigger"]
+[[action]]
+name = "dodge"
+keys = ["ShiftLeft", "KeyK"]
+pad = ["East", "RightTrigger2"]
+[[action]]
+name = "use"
+keys = ["KeyE", "Enter"]
+pad = ["North"]
+[[action]]
+name = "chart"
+label = "Map"
+keys = ["Tab", "KeyM"]
+pad = ["Select"]

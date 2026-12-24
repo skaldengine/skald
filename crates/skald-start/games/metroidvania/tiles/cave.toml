@@ -1,0 +1,53 @@
+# Cave with moss. The picture was made with code, see scripts/flat_art in the repository of Skald.
+normal = "cave_n"
+size = 16
+
+[tile.rock]
+key = "#"
+at = [0, 0]
+auto = "blob" # corners and edges from 2 x 3 tiles
+fill = { at = [2, 0], size = [4, 4] }
+joins = ["up", "down"]
+solid = true
+[[tile.rock.deco]]
+near = "?.?/###/???"
+at = [[5, 4], [6, 4], [7, 4], [8, 4], [9, 4], [10, 4]]
+offset = [0, 1]
+chance = 0.7
+sway = 0.05
+
+[tile.up]
+key = "/"
+at = [0, 3]
+joins = ["rock"]
+solid = "/"
+
+[tile.down]
+key = "\\"
+at = [1, 3]
+joins = ["rock"]
+solid = "\\"
+
+[tile.plank]
+key = "="
+at = [3, 4]
+solid = true
+one_way = true
+[[tile.plank.rule]]
+near = "???/.##/???"
+at = [[2, 4]]
+[[tile.plank.rule]]
+near = "???/##./???"
+at = [[4, 4]]
+
+[tile.wall]
+key = "%"
+at = [10, 0]
+auto = "blob" # broken stones at its end
+fill = { at = [6, 0], size = [4, 4] }
+
+[tile.spikes]
+key = "^"
+at = [0, 4]
+or = [[1, 4]]
+tags = ["spikes"]

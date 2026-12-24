@@ -201,6 +201,7 @@ impl Game {
             Some(s) => s,
             None => {
                 self.script.leaving()?;
+                self.script.settle()?;
                 let mut old = self.world.borrow_mut();
                 old.leave();
                 // Kopiert: Beginnt die neue Szene nicht, steht noch die alte da, und ihr Spielstand kommt auf die Platte
