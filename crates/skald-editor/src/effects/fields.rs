@@ -16,7 +16,7 @@ type Line = (&'static str, &'static str, &'static str, Hint);
 
 pub const LOOKS: &[&str] = &[
     "smoke", "glow", "spark", "chunk", "flame", "drop", "leaf", "mote", "flash", "star", "shard", "paper", "bubble",
-    "haze", "shock",
+    "ring", "shell", "coin", "arc", "rune", "crack", "stain", "vortex", "zap", "haze", "shock",
 ];
 const TOP: &[Line] = &[
     ("range", "Seen from this far away", "The whole effect", Log(5.0, 1000.0, " m")),
@@ -36,6 +36,7 @@ const EMITTER: &[Line] = &[
     ("ground", "Takes the colour of the ground", "Look", Range(0.0, 1.0, "")),
     ("lit", "Takes light", "Look", Maybe(&Range(0.0, 2.0, ""), "1")),
     ("stretch", "Drawn out along its way", "Look", Maybe(&Step(0.0005, " s"), "0.02")),
+    ("sweep", "Arc of a slash", "Look", Range(-360.0, 360.0, "°")),
     ("soft", "Soft where it meets things", "Look", Range(0.0, 2.0, " m")),
     ("rate", "Per second", "How many", Log(0.0, 2000.0, "")),
     ("burst", "At once at the start", "How many", Step(0.5, "")),
@@ -121,6 +122,7 @@ const PUSH: &[Line] = &[
     ("radius", "How far it comes", "Shock wave", Log(0.2, 60.0, " m")),
     ("power", "Speed of the air", "Shock wave", Range(0.0, 60.0, " m/s")),
     ("life", "Calm after", "Shock wave", Range(0.05, 3.0, " s")),
+    ("delay", "Starts after", "Shock wave", Step(0.01, " s")),
 ];
 const LIGHT: &[Line] = &[
     ("at", "Place", "Light", Step(0.01, " m")),
@@ -129,6 +131,7 @@ const LIGHT: &[Line] = &[
     ("range", "Range", "Light", Range(0.5, 80.0, " m")),
     ("flicker", "Flickers", "Light", Range(0.0, 1.0, "")),
     ("life", "Out after (0 = never)", "Light", Step(0.005, " s")),
+    ("delay", "Starts after", "Light", Step(0.01, " s")),
     ("fog", "Brightens fog", "Light", Range(0.0, 2.0, "")),
 ];
 const SOUND: &[Line] = &[

@@ -27,7 +27,7 @@ impl EmitterDesc {
     /// Leuchtet es selbst, oder braucht es Licht?
     pub fn is_lit(&self) -> f32 {
         use LookName::*;
-        let own = matches!(self.look, Glow | Spark | Flame | Flash | Star | Haze | Shock);
+        let own = !matches!(self.look, Smoke | Chunk | Drop | Leaf | Mote | Shard | Paper | Bubble | Coin | Stain);
         self.lit.unwrap_or(if own { 0.0 } else { 1.0 })
     }
     /// Was sie tut, solange der Rauch ihres Effekts gerechnet wird
@@ -99,6 +99,15 @@ impl EmitterDesc {
                 LookName::Shard => r::LOOK_SHARD,
                 LookName::Paper => r::LOOK_PAPER,
                 LookName::Bubble => r::LOOK_BUBBLE,
+                LookName::Ring => r::LOOK_RING,
+                LookName::Shell => r::LOOK_SHELL,
+                LookName::Coin => r::LOOK_COIN,
+                LookName::Arc => r::LOOK_ARC,
+                LookName::Rune => r::LOOK_RUNE,
+                LookName::Crack => r::LOOK_CRACK,
+                LookName::Stain => r::LOOK_STAIN,
+                LookName::Vortex => r::LOOK_VORTEX,
+                LookName::Zap => r::LOOK_ZAP,
                 LookName::Haze => r::LOOK_HAZE,
                 LookName::Shock => r::LOOK_SHOCK,
             },
@@ -128,7 +137,7 @@ impl EmitterDesc {
             trail_width: self.trail_width,
             // Trägt `fx/looks.rs` ein
             own: 0,
-            pad: 0,
+            sweep: self.sweep.to_radians(),
         }
     }
     /// Stoß am Nullpunkt mit dem, was in der Datei steht. Die Farbe steckt schon in der Art

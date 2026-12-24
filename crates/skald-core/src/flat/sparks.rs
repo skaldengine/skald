@@ -4,7 +4,7 @@
 use super::view::Easel;
 use crate::world::World;
 use glam::{Vec2, Vec3};
-use skald_render::{Brush, LOOK_HAZE, SparkBurst, SparkKind, SparkView};
+use skald_render::{Brush, LOOK_ARC, SparkBurst, SparkKind, SparkView};
 use std::collections::HashMap;
 
 /// Mehr zeigt ein Bild nicht
@@ -19,7 +19,7 @@ impl World {
         let mut v = SparkView { layer: layer as u32, ..Default::default() };
         let (share, at) = (1.0 - self.desk.fewer[1], e.at[layer].extend(0.0));
         let mut known: HashMap<u32, u32> = HashMap::new();
-        for (b, k, age) in self.fx.flying().filter(|f| f.1.look < LOOK_HAZE) {
+        for (b, k, age) in self.fx.flying().filter(|f| f.1.look < LOOK_ARC) {
             let n = ((b.count as f32 * share).ceil() as u32).min(MOST - v.count);
             if n == 0 {
                 continue;

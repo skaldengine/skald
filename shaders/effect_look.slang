@@ -12,7 +12,7 @@ struct Look {
     [[vk::location(2)]] nointerpolation float4 color: COLOR;
     [[vk::location(3)]] nointerpolation float4 k: KIND; // Aussehen, Zufall, Anteil des Lebens, Weichheit
     [[vk::location(4)]] nointerpolation float3 sun: SUN;
-    [[vk::location(5)]] nointerpolation float3 key_dir: KEY; // Richtung zur Sonne auf dem Viereck, z zum Auge
+    [[vk::location(5)]] nointerpolation float3 key_dir: KEY; // zur Sonne, z zum Auge, oder für `on_ground`
     [[vk::location(6)]] nointerpolation float3 lamp: LAMP;
     [[vk::location(7)]] nointerpolation float3 lamp_dir: LAMPDIR;
     [[vk::location(8)]] nointerpolation float3 sky: SKY;

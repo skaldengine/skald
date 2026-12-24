@@ -20,9 +20,19 @@ pub const LOOK_STAR: u32 = 9;
 pub const LOOK_SHARD: u32 = 10;
 pub const LOOK_PAPER: u32 = 11;
 pub const LOOK_BUBBLE: u32 = 12;
+pub const LOOK_RING: u32 = 13;
+pub const LOOK_SHELL: u32 = 14;
+pub const LOOK_COIN: u32 = 15;
+/// Ab hier fehlt es in 2D-Szenen: Es liegt in einer Ebene im Raum oder haftet am Boden
+pub const LOOK_ARC: u32 = 16;
+pub const LOOK_RUNE: u32 = 17;
+pub const LOOK_CRACK: u32 = 18;
+pub const LOOK_STAIN: u32 = 19;
+pub const LOOK_VORTEX: u32 = 20;
+pub const LOOK_ZAP: u32 = 21;
 /// Diese beiden verbiegen nur, was hinter ihnen liegt
-pub const LOOK_HAZE: u32 = 13;
-pub const LOOK_SHOCK: u32 = 14;
+pub const LOOK_HAZE: u32 = 22;
+pub const LOOK_SHOCK: u32 = 23;
 /// So viele Farben kann eine Art zur Auswahl haben
 pub const PALETTE: usize = 6;
 
@@ -86,7 +96,8 @@ pub struct EffectKind {
     pub trail_width: f32,
     /// Platz in [`EffectsView::looks`] ab 1, 0 = keiner
     pub own: u32,
-    pub pad: u32,
+    /// So weit reicht der Bogen eines Hiebs, in rad, negativ von links nach rechts
+    pub sweep: f32,
 }
 
 fn both(p: u32) -> [f32; 2] {
