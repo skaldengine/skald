@@ -1,41 +1,9 @@
-//! Fertige Shader zum Mitnehmen: kleine Dateien, fest eingebaut. `skald recipe hologram` druckt eine, `--save` legt sie
-//! ins Spiel. Sie gehören nicht zum Labor: Dort müsste jede seiner Szenen sie mitübersetzen.
+//! Fertige Shader zum Mitnehmen aus `skald-start`: `skald recipe hologram` druckt einen, `--save` legt ihn ins Spiel. Sie
+//! gehören nicht zum Labor: Dort müsste jede seiner Szenen sie mitübersetzen.
 use anyhow::{Context, Result, ensure};
 use skald_core::files::Workspace;
+use skald_start::shaders::{READY as SHADERS, about, head};
 
-macro_rules! files { ($($n:literal),*) => { &[$(($n, include_str!(concat!("shaders/", $n, ".slang")))),*] } }
-/// Name → Quelltext. Der Kopf jeder Datei sagt, was sie macht und wie man sie benutzt
-const SHADERS: &[(&str, &str)] = files!(
-    "bricks",
-    "comic",
-    "dissolve",
-    "fireflies",
-    "hatch",
-    "heat",
-    "hologram",
-    "lava",
-    "life",
-    "outline",
-    "portal",
-    "retro",
-    "rune",
-    "shield",
-    "snowcap",
-    "toon",
-    "toon_water",
-    "underwater",
-    "waves",
-    "xray"
-);
-
-/// Erste Zeile ohne Zeichen für den Kommentar
-fn about(t: &str) -> &str {
-    t.lines().next().unwrap_or_default().trim_start_matches('/').trim()
-}
-/// Kommentar am Anfang
-fn head(t: &str) -> impl Iterator<Item = &str> {
-    t.lines().take_while(|l| l.starts_with("//"))
-}
 pub fn names() -> String {
     SHADERS.iter().map(|s| s.0).collect::<Vec<_>>().join(", ")
 }
@@ -74,9 +42,10 @@ pub fn save(root: &Workspace, game: &str, name: &str) -> Result<String> {
 mod tests {
     use super::*;
     use skald_render::{ComputeDesc, Hook, MaterialDesc, ScreenDesc, ShaderFile, Shelf, WaterDesc};
+    use skald_start::shaders::tables;
 
     fn shelf() -> Shelf {
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/tools/recipe/shaders");
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../skald-start/shaders");
         let file = |n: &str| ShaderFile {
             name: n.into(),
             path: dir.join(format!("{n}.slang")),
@@ -84,18 +53,6 @@ mod tests {
             text: None,
         };
         Shelf::load(&SHADERS.iter().map(|s| file(s.0)).collect::<Vec<_>>())
-    }
-    /// Eingerückte Zeilen im Kopf, die mit einer Tabelle beginnen
-    fn tables(t: &str) -> Vec<String> {
-        let mut out = vec![String::new()];
-        for l in head(t) {
-            match l.strip_prefix("//     ") {
-                Some(l) => *out.last_mut().unwrap() += &format!("{l}\n"),
-                None => out.push(String::new()),
-            }
-        }
-        out.retain(|b| b.starts_with('['));
-        out
     }
     #[test]
     fn their_heads_show_lines_that_work() {
