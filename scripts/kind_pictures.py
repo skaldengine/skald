@@ -17,6 +17,7 @@ SIZE = (480, 270)
 AT = {
     "arena": 27.9,
     "football": 9,
+    "factory": 14,
     "racing": 4,
     "rhythm": 4.5,
     "platformer2d": 6,

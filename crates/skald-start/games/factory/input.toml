@@ -1,0 +1,71 @@
+# Keys. Built-in actions change here, new ones are added: skald docs settings
+# Built-in actions this game has. Those below, walking, pause and the menus come in addition
+only = []
+[[group]]
+name = "works"
+label = { en = "Factory", de = "Fabrik" }
+[[action]]
+name = "select"
+label = { en = "Build, select", de = "Bauen, auswählen" }
+group = "works"
+keys = ["MouseLeft"]
+pad = ["South"]
+[[action]]
+name = "stop"
+label = { en = "Put the tool away", de = "Werkzeug weglegen" }
+group = "works"
+keys = ["MouseRight"]
+pad = ["East"]
+[[action]]
+name = "drag"
+label = { en = "Turn the view", de = "Ansicht drehen" }
+group = "works"
+keys = ["MouseMiddle"]
+[[action]]
+name = "turn_left"
+label = { en = "Turn left", de = "Nach links drehen" }
+group = "works"
+keys = ["KeyQ"]
+pad = ["LeftTrigger"]
+[[action]]
+name = "turn_right"
+label = { en = "Turn right", de = "Nach rechts drehen" }
+group = "works"
+keys = ["KeyE"]
+pad = ["RightTrigger"]
+[[action]]
+name = "closer"                           # the wheel of the mouse does it too
+label = { en = "Closer", de = "Näher heran" }
+group = "works"
+keys = ["PageUp"]
+pad = ["RightTrigger2"]
+[[action]]
+name = "farther"
+label = { en = "Farther away", de = "Weiter weg" }
+group = "works"
+keys = ["PageDown"]
+pad = ["LeftTrigger2"]
+[[action]]
+name = "fast"
+label = { en = "Move faster", de = "Schneller bewegen" }
+group = "works"
+keys = ["ShiftLeft"]
+pad = ["LeftThumb"]
+[[action]]
+name = "turn"
+label = { en = "Turn the part", de = "Teil drehen" }
+group = "works"
+keys = ["KeyR"]
+pad = ["West"]
+[[action]]
+name = "hold"
+label = { en = "Stop the clock", de = "Uhr anhalten" }
+group = "works"
+keys = ["Space"]
+pad = ["Select"]
+[[action]]
+name = "use"                              # play again
+label = { en = "Play again", de = "Noch einmal" }
+group = "works"
+keys = ["Enter"]
+pad = ["North"]

@@ -31,6 +31,18 @@ pub fn plain() -> RawMesh {
         });
     })
 }
+/// Dieselbe Ebene für ein Material mit special = "terrain", auf das Straßen gemalt werden. Dort ist Grün die Lage b
+pub fn pasture() -> RawMesh {
+    mesh(|m| {
+        grid(m, "ground", 240, 240, false, |u, v| {
+            let p = V((u - 0.5) * 240.0, 0.0, (0.5 - v) * 240.0);
+            let big = fbm(p.x * 0.055 + 3.0, p.z * 0.055, 4, 12);
+            let fine = fbm(p.x * 0.45, p.z * 0.45 + 9.0, 4, 13);
+            let mask = st(0.12, 0.5, big + 0.45 * fine);
+            vert(p.with_y(0.008 * fine - 0.006 * mask), Vec3::Y, [0.94 + 0.06 * fine, 0.8 * mask, 0.0, 0.0])
+        });
+    })
+}
 /// Dieselbe Ebene als Lichtung: um die Mitte und auf Wegen, die von dort ausgehen, ist das Gras zertreten
 pub fn clearing() -> RawMesh {
     /// Wohin die Wege führen (x, z) und wie breit der Platz am Ende ist

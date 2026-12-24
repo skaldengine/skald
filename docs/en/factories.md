@@ -4,6 +4,8 @@ Belts, arms, machines, stores, power, pipes, rails and wagons on a grid. A facto
 
 A simulation has either `[building]` tables and is a [town](simulation.md#town), or `[part]` tables and is a factory. Time, ground, layers, your own [kinds and rules](simulation.md#kinds), saving and playing together are the same for both.
 
+`skald new mygame --kind factory` makes a small finished game of it, with models, tools and a goal. This page builds one from nothing.
+
 ## The first factory
 
 Ore and coal come out of the ground, a furnace makes iron, a press makes gears, a shop sells them. Write this into `sims/works.toml`:

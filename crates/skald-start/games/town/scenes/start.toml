@@ -32,8 +32,8 @@ target = [0, 0, 0]
 fov = 42
 
 [[entity]]
-name = "plain"
-model = "plain"
+name = "pasture"
+model = "pasture"
 
 # ---------------- Woods and meadow make room where the town builds, and come back when it leaves
 [[scatter]]

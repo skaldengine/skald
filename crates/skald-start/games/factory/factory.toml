@@ -1,0 +1,86 @@
+# What the player can build, and what the game is about. The parts themselves stand in sims/works.toml
+goal = 100                  # so many boards have to be sold
+good = "board"
+
+[[tool]]
+what = "belt"
+name = "Belt"
+tip = "Press, draw, let go: goods run from the first point to the last"
+[[tool]]
+what = "arm"
+name = "Arm"
+tip = "Takes from what is behind it and puts it down in front"
+[[tool]]
+what = "pole"
+name = "Pole"
+tip = "Brings power to everything around it. Draw a line of them"
+[[tool]]
+what = "digger"
+name = "Digger"
+tip = "Stands on ore or coal and digs it out"
+[[tool]]
+what = "furnace"
+name = "Furnace"
+tip = "Melts ore into sheets"
+[[tool]]
+what = "fitter"
+name = "Fitter"
+tip = "Makes gears, coils or boards. Click it to choose"
+[[tool]]
+what = "splitter"
+name = "Splitter"
+tip = "Shares goods out ahead, left and right"
+[[tool]]
+what = "tunnel"
+name = "Tunnel"
+tip = "One where goods go in, one where they come out: under everything in between"
+[[tool]]
+what = "panel"
+name = "Panel"
+tip = "Power for nothing, by day"
+[[tool]]
+what = "boiler"
+name = "Boiler"
+tip = "Burns coal from a belt and water from a pipe"
+[[tool]]
+what = "pump"
+name = "Pump"
+tip = "Water out of the ground"
+[[tool]]
+what = "pipe"
+name = "Pipe"
+tip = "Brings the water from the pump to the boiler"
+[[tool]]
+what = "dock"
+name = "Dock"
+tip = "Everything that arrives here is sold"
+[[tool]]
+what = "copy"
+name = "Copy"
+tip = "Draw a frame around a line of machines, then click where it goes once more"
+[[tool]]
+what = "demolish"
+name = "Remove"
+tip = "Click a part or draw a frame. The whole price comes back"
+
+# ---------------- The second row, behind the button Rails
+[[tool]]
+rails = true
+what = "rail"
+name = "Rail"
+tip = "Leads one way. Lay it in a circle"
+[[tool]]
+rails = true
+what = "load"
+name = "Loading stop"
+tip = "A belt fills it, the rail runs past its front"
+[[tool]]
+rails = true
+what = "unload"
+name = "Unloading stop"
+tip = "Wagons empty themselves here, a belt leads away"
+[[tool]]
+rails = true
+what = "wagon"
+name = "Wagon"
+tip = "Put it on a rail. It looks for work by itself"

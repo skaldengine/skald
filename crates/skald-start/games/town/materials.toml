@@ -1,5 +1,6 @@
 # Surfaces. `skald dev` shows every change at once. All keys: skald docs scene-format
 [ground]
+special = "terrain"                      # only onto such a ground streets and yards are painted
 a = { set = "grass", size = 2.4, tint = [1.0, 1.0, 0.72] }
 b = { set = "earth", size = 2.0, tint = [1.05, 1.0, 0.80] }
 # The town paints these onto the ground: `look` of a street, `yard` of a building

@@ -1,0 +1,67 @@
+# Surfaces. `skald dev` shows every change at once. All keys: skald docs scene-format
+[ground]
+special = "terrain"                      # only onto such a ground veins of ore are painted
+a = { set = "grass", size = 2.4, tint = [1.0, 0.95, 0.70] }
+b = { set = "earth", size = 2.0, tint = [1.05, 1.0, 0.80] }
+
+# ---------------- Machines
+[steel]
+a = { set = "steel", size = 0.8, tint = [0.62, 0.64, 0.66] }
+b = { set = "steel", size = 0.8, tint = [0.42, 0.40, 0.38] }
+[paint]
+a = { set = "paint", size = 1.0, tint = [0.16, 0.36, 0.40] }
+b = { set = "paint", size = 1.0, tint = [0.12, 0.27, 0.30] }
+vary = 0.5
+[yellow]
+a = { set = "paint", size = 1.0, tint = [1.05, 0.62, 0.08] }
+[seam]
+a = { set = "steel", size = 0.6, tint = [0.10, 0.10, 0.11], rough = 1.2 }
+[rubber]
+a = { set = "concrete", size = 0.6, tint = [0.10, 0.10, 0.11], rough = 0.95, bump = 0.5 }
+[pipe]
+a = { set = "paint", size = 0.8, tint = [0.62, 0.30, 0.16] }
+[brick]
+a = { set = "stone", size = 0.7, tint = [0.95, 0.42, 0.26], bump = 1.3 }
+b = { set = "stone", size = 0.7, tint = [0.70, 0.30, 0.20], bump = 1.3 }
+[concrete]
+a = { set = "concrete", size = 1.6, tint = [1.0, 0.98, 0.92] }
+[timber]
+grain = true
+a = { set = "wood", size = 0.5, tint = [0.42, 0.31, 0.22], rough = 0.95 }
+[gravel]
+a = { set = "rock", size = 0.5, tint = [0.80, 0.76, 0.70], bump = 1.6 }
+[lit]                                     # glows only while the machine works
+a = { set = "concrete", size = 1.0, tint = [0.10, 0.08, 0.06], rough = 0.4, bump = 0.1 }
+emissive = [9.0, 3.4, 0.7]
+[lamp]
+a = { set = "concrete", size = 1.0, tint = [0.7, 0.2, 0.1], rough = 0.3, bump = 0.1 }
+emissive = [2.4, 0.5, 0.15]
+[cell]
+a = { set = "steel", size = 0.7, tint = [0.05, 0.09, 0.22], rough = 0.5 }
+
+# ---------------- Goods
+[iron]
+a = { set = "metal", size = 0.4, tint = [0.75, 0.78, 0.82] }
+[copper]
+a = { set = "metal", size = 0.4, tint = [1.0, 0.46, 0.24] }
+[board]
+a = { set = "paint", size = 0.4, tint = [0.06, 0.42, 0.18] }
+# What lies open on the ground: `look` of a layer in sims/works.toml. The lumps on the belts wear the same
+[iron_ore]
+a = { set = "rock", size = 1.1, tint = [0.50, 0.60, 0.80], bump = 1.5 }
+[copper_ore]
+a = { set = "rock", size = 1.1, tint = [1.15, 0.58, 0.32], bump = 1.5 }
+[coal]
+a = { set = "rock", size = 1.1, tint = [0.11, 0.11, 0.13], rough = 0.8, bump = 1.5 }
+
+# ---------------- Around it
+[needles]
+a = { set = "moss", size = 0.6, tint = [0.7, 0.95, 0.7], rough = 0.8 }
+sss = 0.25
+[bark]
+a = { set = "rock", size = 0.8, tint = [0.62, 0.46, 0.34], bump = 1.4 }
+[grass_blade]
+a = { set = "moss", size = 0.5, tint = [1.6, 1.5, 1.1], rough = 0.75 }
+sss = 0.35
+[blossom]
+a = { set = "cloth", size = 0.2, tint = [1.9, 1.1, 1.5] }

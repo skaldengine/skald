@@ -2,7 +2,7 @@
 title = "Town"
 about = "people who live by themselves: give them homes, farms, bread and streets, and a hamlet becomes a town"
 models = [
-    "plain", "tree0", "tree1", "meadow0", "meadow1", "cottage0", "cottage1", "cottage2", "farm", "mill", "sails",
+    "pasture", "tree0", "tree1", "meadow0", "meadow1", "cottage0", "cottage1", "cottage2", "farm", "mill", "sails",
     "bakery", "woodyard", "market", "tavern", "tollhouse", "oxcart", "oxcart_full",
     "folk_blue", "folk_blue_0", "folk_blue_1", "folk_blue_2", "folk_blue_3", "folk_blue_4", "folk_blue_5",
     "folk_red", "folk_red_0", "folk_red_1", "folk_red_2", "folk_red_3", "folk_red_4", "folk_red_5",

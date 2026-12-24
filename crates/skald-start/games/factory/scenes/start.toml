@@ -1,0 +1,71 @@
+# A clearing with ore in the ground. The factory on it is the simulation sims/works.toml, this file only holds what is
+# around it. All keys: skald docs scene-format
+sim = "works"
+
+[env]
+fog = 0.0015
+fog_height = 30
+fog_far = 120
+exposure = 1.0
+contrast = 1.12
+saturation = 1.05
+vignette = 0.22
+wind = 0.7
+snowfall = 0.0
+snow_cover = 0.0
+
+[sky]
+time = 9.2
+day = 172
+latitude = 46
+haze = 0.7
+altitude = 400
+[weather]
+state = "fair"
+cloud_base = 900
+cloud_top = 2200
+
+[camera]
+pos = [0, 30, 40]
+target = [0, 0, 0]
+fov = 42
+
+[[entity]]
+name = "pasture"
+model = "pasture"
+
+# ---------------- Woods and meadow make room where something is built, and nothing grows on ore
+[[scatter]]
+models = ["tree0", "tree1", "tree0"]
+count = 800
+seed = 5
+radius = [66, 150]
+scale = [0.8, 1.5]
+sink = 0.1
+align = 0
+tilt = 3
+spacing = 3.8
+clump = 0.6
+wind = true
+[[scatter]]
+models = ["tree1", "tree0"]
+count = 26
+seed = 9
+radius = [30, 66]
+scale = [0.6, 1.0]
+sink = 0.1
+align = 0
+tilt = 3
+spacing = 6
+clump = 0.8
+wind = true
+[[scatter]]
+models = ["meadow0", "meadow1"]
+count = 3600
+seed = 3
+radius = [2, 90]
+scale = [0.7, 1.4]
+spacing = 1.0
+clump = 0.6
+wind = true
+rt = false
