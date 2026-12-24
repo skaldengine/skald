@@ -15,7 +15,7 @@ mod tests;
 
 pub use basin::{Basin, Push};
 pub use grid::{DRY, Grid, Surface};
-pub use keep::Stand;
+pub use keep::Level;
 pub use spring::Spring;
 pub use stand::Kept;
 
@@ -51,7 +51,7 @@ pub struct Pools {
     touched: Vec<(Vec3, Vec3)>,
     pub pushes: Vec<Push>,
     /// Stand aus einem Spielstand für Gewässer, die es noch nicht gibt
-    past: BTreeMap<String, Stand>,
+    past: BTreeMap<String, Level>,
 }
 
 impl Pool {
@@ -140,8 +140,13 @@ impl Pools {
                     new.copy = same.is_some();
                     if let Some(o) = same.or_else(|| old.iter().chain(&self.list).find(|o| o.follows(d))) {
                         new.resume(o);
-                    } else if let Some(s) = self.past.remove(&d.name) {
-                        new.put_stand(&s);
+                        if new.basin.is_some()
+                            && let Some(l) = self.past.remove(&d.name)
+                        {
+                            new.put_rates(&l);
+                        }
+                    } else if let Some(l) = self.past.remove(&d.name) {
+                        new.put_level(&l);
                     }
                     new
                 }
