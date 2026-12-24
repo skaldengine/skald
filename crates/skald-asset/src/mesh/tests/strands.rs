@@ -28,3 +28,18 @@ fn hair_leaves_the_skin_its_triangles() {
     assert!(near.contains(&2), "rays do not see the hair");
     assert!(near.len() < 100_000, "{} triangles are too many to move every frame", near.len());
 }
+
+/// Rechnete ein Viertel der Dreiecke zu ungenau, darf eine Figur mehr davon nehmen
+#[test]
+fn a_figure_with_few_triangles_is_close_enough_for_its_rays() {
+    let mut m = bumpy(150);
+    // Falten von 4 cm, für die ein Viertel nicht reicht
+    for v in &mut m.vertices {
+        v.pos[1] += 0.04 * (v.pos[0] * 9.0).sin() * (v.pos[2] * 7.0).cos();
+    }
+    m.skin = vec![Skin { joints: [0; 4], weights: [255, 0, 0, 0] }; m.vertices.len()];
+    let total = m.tri_material.len();
+    let m = m.cook(&[], &[]).unwrap();
+    let near = m.info.rt_far as usize;
+    assert!(near > total / 4 && near <= 60_000, "{near} of {total} triangles, off by {} m", m.info.rt_error);
+}
