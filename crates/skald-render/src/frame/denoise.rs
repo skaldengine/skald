@@ -1,6 +1,6 @@
 //! Entrauschen: erst über die Zeit sammeln, dann in vier immer weiteren Runden glätten.
 use super::{
-    Ctx,
+    Ctx, DENOISE_GROUP,
     pipes::{Ids, ids},
 };
 use skald_gpu::{Cmd, Image, Pipe, Pipelines};
@@ -8,11 +8,17 @@ use skald_gpu::{Cmd, Image, Pipe, Pipelines};
 pub struct Denoise {
     temporal: Pipe,
     atrous: Pipe,
+    /// Dasselbe für die erste Runde: Die Kachel liest ihre Umgebung gemeinsam
+    near: Pipe,
 }
 impl Denoise {
     pub fn new(pl: &mut Pipelines) -> Self {
         let file = "denoise.slang";
-        Self { temporal: pl.compute(file, "temporal"), atrous: pl.compute(file, "atrous") }
+        Self {
+            temporal: pl.compute(file, "temporal"),
+            atrous: pl.compute(file, "atrous"),
+            near: pl.compute("denoise_near.slang", "atrous_near"),
+        }
     }
     /// Das Ergebnis liegt in `work[1]`. `rounds`: wie oft geglättet wird, 2 bis 4. `was`: Tiefe des letzten
     /// Bildes, siehe `Cards::behind`
@@ -35,7 +41,8 @@ impl Denoise {
             for (a, b, s) in order.iter().copied() {
                 cmd.sampled(&a.each_ref()).storage(&b.each_ref());
                 let q = numbers(x, [a, a, b], [&t.len[cur], &t.len[old], was], s);
-                cmd.dispatch_px(x.pl.get(self.atrous), &q, w, h);
+                let pipe = if s == 1 && x.saves(DENOISE_GROUP) { self.near } else { self.atrous };
+                cmd.dispatch_px(x.pl.get(pipe), &q, w, h);
             }
         });
     }
