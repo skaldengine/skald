@@ -31,8 +31,38 @@ impl FromLua for V3 {
         Vector::from_lua(v, lua).map(|v| V3(Vec3::new(v.x(), v.y(), v.z())))
     }
 }
+/// Eine Farbe `{ r, g, b, a }`. Anzeigen nennen davon Hunderte je Bild, deshalb ohne die Liste, die mlua dafür anlegt
+#[derive(Clone, Copy)]
+pub(super) struct Ink(pub [f32; 4]);
+impl FromLua for Ink {
+    fn from_lua(v: Value, lua: &Lua) -> R<Self> {
+        if let Value::Table(t) = &v
+            && t.raw_len() == 4
+            && let (Ok(r), Ok(g), Ok(b), Ok(a)) = (t.raw_get(1), t.raw_get(2), t.raw_get(3), t.raw_get(4))
+        {
+            return Ok(Self([r, g, b, a]));
+        }
+        // Was nicht passt, erklärt der gewöhnliche Weg
+        FromLua::from_lua(v, lua).map(Self)
+    }
+}
 impl IntoLua for V3 {
     fn into_lua(self, lua: &Lua) -> R<Value> {
         Vector::new(self.0.x, self.0.y, self.0.z).into_lua(lua)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_color_reads_like_a_list_of_four_numbers() {
+        let lua = Lua::new();
+        for t in ["{ 1, 0.5, 0, 1 }", "{ 1, 2, 3 }", "{ 1, 2, 3, 4, 5 }", "{ 1, '2', 3, 4 }", "{ 1, 2, 'x', 4 }", "7"] {
+            let v: Value = lua.load(format!("return {t}")).eval().unwrap();
+            let (new, old) = (Ink::from_lua(v.clone(), &lua), <[f32; 4]>::from_lua(v, &lua));
+            assert_eq!(new.map(|i| i.0).map_err(|e| e.to_string()), old.map_err(|e| e.to_string()), "{t}");
+        }
     }
 }

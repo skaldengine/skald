@@ -1,13 +1,13 @@
 //! `ui`: Texte, Flächen und Ringe auf dem Bildschirm. Einheiten sind Pixel bei 1080 Zeilen.
 use super::{
     R,
-    access::{V3, attempt, table_or, with},
+    access::{Ink, V3, attempt, table_or, with},
     camera::view_number,
     ui_kit,
 };
 use crate::ui::Text;
 use glam::Vec3;
-use mlua::{Lua, Table, UserData, UserDataFields, UserDataMethods};
+use mlua::{BorrowedStr, Lua, Table, UserData, UserDataFields, UserDataMethods};
 use serde::Deserialize;
 
 type Color = [f32; 4];
@@ -92,34 +92,31 @@ impl UserData for UiU {
     }
 }
 fn texts<M: UserDataMethods<UiU>>(m: &mut M) {
-    m.add_method("text", |lua, _, (x, y, s, o): (f32, f32, String, Option<Table>)| {
+    m.add_method("text", |lua, _, (x, y, s, o): (f32, f32, BorrowedStr, Option<Table>)| {
         let o: TextOpts = table_or(lua, o)?;
         with(lua, |w| w.ui.text(x, y, &s, o.text()))
     });
-    m.add_method("measure", |lua, _, (s, size, sp): (String, f32, Option<f32>)| {
+    m.add_method("measure", |lua, _, (s, size, sp): (BorrowedStr, f32, Option<f32>)| {
         ui_kit::measure(lua, &s, size, sp.unwrap_or(0.0))
     });
-    m.add_method("wrap", |lua, _, (s, size, max): (String, f32, f32)| ui_kit::wrap(lua, &s, size, max));
+    m.add_method("wrap", |lua, _, (s, size, max): (BorrowedStr, f32, f32)| ui_kit::wrap(lua, &s, size, max));
 }
 fn shapes<M: UserDataMethods<UiU>>(m: &mut M) {
     m.add_method(
         "rect",
-        |lua, _, (x, y, wide, high, c, r, soft): (f32, f32, f32, f32, Color, Option<f32>, Option<f32>)| {
-            with(lua, |w| w.ui.rect(x, y, wide, high, c, r.unwrap_or(0.0), soft.unwrap_or(0.0)))
+        |lua, _, (x, y, wide, high, c, r, soft): (f32, f32, f32, f32, Ink, Option<f32>, Option<f32>)| {
+            with(lua, |w| w.ui.rect(x, y, wide, high, c.0, r.unwrap_or(0.0), soft.unwrap_or(0.0)))
         },
     );
-    m.add_method(
-        "gradient",
-        |lua, _, (x, y, wide, high, a, b, down): (f32, f32, f32, f32, Color, Color, Option<bool>)| {
-            with(lua, |w| w.ui.gradient(x, y, wide, high, a, b, down.unwrap_or(true)))
-        },
-    );
-    m.add_method("frame", |lua, _, (x, y, wide, high, th, c, r): (f32, f32, f32, f32, f32, Color, Option<f32>)| {
-        with(lua, |w| w.ui.frame([x, y, wide, high], th, c, r.unwrap_or(0.0)))
+    m.add_method("gradient", |lua, _, (x, y, wide, high, a, b, down): (f32, f32, f32, f32, Ink, Ink, Option<bool>)| {
+        with(lua, |w| w.ui.gradient(x, y, wide, high, a.0, b.0, down.unwrap_or(true)))
+    });
+    m.add_method("frame", |lua, _, (x, y, wide, high, th, c, r): (f32, f32, f32, f32, f32, Ink, Option<f32>)| {
+        with(lua, |w| w.ui.frame([x, y, wide, high], th, c.0, r.unwrap_or(0.0)))
     });
     // Das Spiel hinter einem Menü verschwimmen lassen, 0 bis 1
     m.add_method("backdrop", |lua, _, k: f32| with(lua, |w| w.desk.backdrop = k.clamp(0.0, 1.0)));
-    m.add_method("ring", |lua, _, (x, y, r, th, fill, c): (f32, f32, f32, f32, f32, Color)| {
-        with(lua, |w| w.ui.ring(x, y, r, th, fill, c))
+    m.add_method("ring", |lua, _, (x, y, r, th, fill, c): (f32, f32, f32, f32, f32, Ink)| {
+        with(lua, |w| w.ui.ring(x, y, r, th, fill, c.0))
     });
 }

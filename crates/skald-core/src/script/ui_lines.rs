@@ -1,10 +1,9 @@
 //! `ui:lines`: viele Striche mit einem Aufruf, für Karten, Tachos und Kurven. Das Skript misst die Punkte einmal aus,
 //! danach kostet ein Bild nur noch das Zeichnen.
 use super::{
-    access::{V3, table_or, with},
+    access::{Ink, V3, table_or, with},
     ui::UiU,
 };
-use crate::text::Color;
 use mlua::{Table, UserDataMethods};
 use serde::Deserialize;
 
@@ -35,10 +34,12 @@ fn strokes(n: usize, o: &Way) -> impl Iterator<Item = (usize, usize)> + use<> {
     (o.first.max(1) - 1..whole.min(o.last)).map(move |i| (i * step, (i * step + 1) % n))
 }
 pub(super) fn methods<M: UserDataMethods<UiU>>(m: &mut M) {
-    m.add_method("lines", |lua, _, (list, thick, color, o): (Vec<V3>, f32, Color, Option<Table>)| {
+    m.add_method("lines", |lua, _, (list, thick, color, o): (Vec<V3>, f32, Ink, Option<Table>)| {
         let o: Way = table_or(lua, o)?;
         let at = |i: usize| [o.x + list[i].0.x * o.scale, o.y + list[i].0.y * o.scale];
-        with(lua, |w| strokes(list.len(), &o).for_each(|(a, b)| w.ui.stroke(at(a), at(b), thick, color, color, o.soft)))
+        with(lua, |w| {
+            strokes(list.len(), &o).for_each(|(a, b)| w.ui.stroke(at(a), at(b), thick, color.0, color.0, o.soft))
+        })
     });
 }
 
