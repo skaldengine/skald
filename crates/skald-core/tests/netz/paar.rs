@@ -104,7 +104,7 @@ fn at_home_everybody_has_a_place_of_their_own() {
     hilfe::run(&mut g, &a, 3);
     assert_eq!(g.eval("return #net.players, #world:all('player'), #net.persons").unwrap(), "1 1 1");
 }
-/// Auf dem Platz dessen, der ging, sitzt der Nächste. Wer den Alten meint, trifft nicht ihn
+/// Auf dem Platz dessen, der ging, sitzt der NÃ¤chste. Wer den Alten meint, trifft nicht ihn
 #[test]
 fn who_left_is_not_the_next_one_in_this_seat() {
     let a = world("netz_paar_platz", NET);
