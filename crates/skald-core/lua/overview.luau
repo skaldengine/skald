@@ -28,6 +28,8 @@ local V = {
     orders = true, -- rechte Taste schickt Ausgewählte
     area = nil, -- { x0, z0, x1, z1 }
 }
+-- Diese gehen nicht auf Befehl
+local STAY = { "people", "buildings", "carts", "belts", "arms", "machines", "links", "wagons" }
 -- Wo die Kamera hin will und wo sie ist
 local want, now = { pos = v3(0, 0, 0), dist = 120, yaw = 0 }, { pos = v3(0, 0, 0), dist = 120, yaw = 0 }
 local box, last, press, areas, shown = nil, nil, nil, {}, {}
@@ -205,7 +207,7 @@ local function choose()
         local movers = {}
         for _, id in V.picked do
             local kind = sim:kind(id)
-            if kind and not table.find({ "people", "buildings", "carts" }, kind) then table.insert(movers, id) end
+            if kind and not table.find(STAY, kind) then table.insert(movers, id) end
         end
         if #movers > 0 then
             sim:send(movers, V.at)
