@@ -56,7 +56,7 @@ pub use float::{Wake, Water};
 pub use ground::{Footing, Ground};
 pub use hits::Contact;
 pub use hull::{BoatDesc, Helm};
-pub use joint::{Drive, End};
+pub use joint::{Drive, End, Setting};
 pub use keep::Kept;
 pub use layer::{HEFT, Rules, Tag};
 pub use limb::{LimbDesc, LimbId, Motion, TieId};

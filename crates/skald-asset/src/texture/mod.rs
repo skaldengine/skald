@@ -14,7 +14,7 @@ pub use cube::parse_cube;
 pub use lamp::{LAMP_VERSION, cook_lamp};
 pub use plane::Plane;
 use serde::{Deserialize, Serialize};
-pub use set::cook_set;
+pub use set::{cook_set, cook_set_to, set_size};
 pub use sky::cook_sky;
 use std::path::Path;
 

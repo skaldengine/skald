@@ -11,7 +11,9 @@ local PAINTS = {
         fahrzeug_number = "fahrzeug_number_31",
     },
 }
-store.lab = { hands = false }
+-- `store.still = true` from outside, for pictures: the camera of the lab and what it writes on the screen stay away
+store.still = nil
+local hands = false -- somebody drives
 
 local function touched()
     return math.abs(input.x) + math.abs(input.y) > 0.2 or input:down("throttle") or input:down("brake")
@@ -22,15 +24,15 @@ race.start(usual)
 drive.view = "chase"
 
 function tick(dt)
-    if not store.lab.hands and touched() then
-        store.lab.hands = true
+    if not hands and touched() then
+        hands = true
         car.driver = nil
     end
-    if store.lab.hands then drive.input(car, dt) end
-    if not store.lab.still then drive.camera(car, dt) end
+    if hands then drive.input(car, dt) end
+    if not store.still then drive.camera(car, dt) end
 end
 on_draw(function()
-    if store.lab.still then return end
+    if store.still then return end
     race.hud()
     drive.hud(car)
 end)
