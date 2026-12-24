@@ -38,7 +38,7 @@ pub use boat::BoatDesc;
 pub use camera::CamDesc;
 pub use climb::{LadderDesc, RopeDesc};
 pub use curve::{Curve, Named};
-pub use cutscene::{CutAnim, CutDesc, CutFace, CutLine, CutSound, FlyKey, Point, ShotDesc, TrackDesc};
+pub use cutscene::{CutAnim, CutDesc, CutFace, CutLine, CutSound, Ease, FlyKey, Focus, Point, ShotDesc, TrackDesc};
 pub use decal::DecalDesc;
 pub use effect::{EffectAt, EffectRef};
 pub use entity::{ColliderDesc, EntityDesc, MUD, Scale, quat_deg};
