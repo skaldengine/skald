@@ -9,12 +9,13 @@ use serde_json::{Value, json};
 
 pub const AI: Command = Command::new(
     "ai",
-    "What characters know, want and do. list: everybody in one line. who <name>: options with scores and reasons, \
-     history. show mesh,paths,senses,places,cover: draw into the picture, show off: stop. mesh: size and cost of the \
+    "What characters know, want and do. list: everybody in one line. why <name>: the answer in a few sentences. who \
+     <name>: options with scores and reasons, history. squads: who does what for whom. load: decisions and searches in \
+     the last second. show mesh,paths,senses,places,cover: draw into the picture, show off: stop. mesh: size and cost of the \
      navigation mesh.",
     &[
-        may("what", Text, "list, who, show or mesh. Default: list"),
-        may("name", Text, "who: name of the entity. show: what to draw"),
+        may("what", Text, "list, why, who, squads, load, show or mesh. Default: list"),
+        may("name", Text, "why, who: name of the entity. show: what to draw"),
     ],
     ai,
 );
@@ -23,19 +24,21 @@ fn ai(_: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
     let name = a.text("name").unwrap_or("");
     match a.text("what").unwrap_or("list") {
         "list" => Ok(json!({ "minds": s.e.game.script.json("return require('skald/ai').all()")? })),
-        "who" => {
-            let r = s.e.game.script.json(&format!("return require('skald/ai').who({name:?})"))?;
+        x @ ("who" | "why") => {
+            let r = s.e.game.script.json(&format!("return require('skald/ai').{x}({name:?})"))?;
             if r.is_null() {
-                bail!("ai who: '{name}' has no mind. `skald ai list` names everybody who has one");
+                bail!("ai {x}: '{name}' has no mind. `skald ai list` names everybody who has one");
             }
-            Ok(r)
+            Ok(if x == "why" { json!({ "name": name, "why": r }) } else { r })
         }
+        "squads" => Ok(json!({ "squads": s.e.game.script.json("return require('skald/ai').squads()")? })),
+        "load" => s.e.game.script.json("return require('skald/ai').load()"),
         "show" => {
             s.e.game.script.eval(&format!("nav:show({name:?})"))?;
             Ok(json!({ "showing": name }))
         }
         "mesh" => mesh(s),
-        x => bail!("ai: '{x}' is unknown. Allowed: list, who, show, mesh"),
+        x => bail!("ai: '{x}' is unknown. Allowed: list, why, who, squads, load, show, mesh"),
     }
 }
 /// Zahlen zum Netz der Szene

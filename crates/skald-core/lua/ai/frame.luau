@@ -88,7 +88,7 @@ function M.blades(o)
     press.want = function(me)
         local d = parts.foe_dist(me)
         local s, why = want(me)
-        if d < ring[2] and not squad.ask(me, me.foe.who, "melee", 3 - d) then return 0, "waits for a turn" end
+        if d < ring[2] and not squad.ask(me, me.foe.who, "melee", 3 - d) then return 0, squad.why(me) end
         if d < ring[2] and s > 0 then return 0.8, "has the turn" end
         return s, why
     end

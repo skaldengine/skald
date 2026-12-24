@@ -136,7 +136,7 @@ local function patterns(speed)
         if not me.f:ready() then return 0, "is not on its feet" end
         if time.now < (me.rest or 0) then return 0, "leaves an opening" end
         if #b.can == 0 then return 0, string.format("no pattern for %.1f m", far_from(me)) end
-        if not squad.ask(me, me.foe.who, "melee", 2) then return 0, "waits for a turn" end
+        if not squad.ask(me, me.foe.who, "melee", 2) then return 0, squad.why(me) end
         return 0.9, string.format("%d possible at %.1f m", #b.can, far_from(me))
     end
     function self.run(me)

@@ -42,7 +42,7 @@ function M.run_away(o)
         end,
         run = function(me)
             while me.foe do
-                local list = nav:seek({
+                local list = me:seek({
                     at = me.e.pos,
                     radius = 24,
                     step = 3.5,
@@ -110,7 +110,7 @@ function M.surround(o)
                     local speed = if fast then o.speed or 3.2 else o.walk or 1.6
                     me.e:go_to(p, { speed = speed, near = 0.4, face = foe })
                 end
-                wait(rand(0.4, 0.8))
+                wait(rand(0.4, 0.8) * me.slow)
             end
         end,
         exit = function(me)

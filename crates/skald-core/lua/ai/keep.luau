@@ -100,7 +100,8 @@ table.insert(mind.begun, function(me)
         me.f.hp, me.f.shown = s.hp, s.hp
     end
     if s.gone then
-        me.gone = true
+        -- Dass er fiel, wissen die anderen schon
+        me.gone, me.missed = true, true
         if me.f then
             me.f.hp, me.f.state, me.f.free = 0, "tot", false
         end

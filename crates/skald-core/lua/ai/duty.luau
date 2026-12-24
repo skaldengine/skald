@@ -1,6 +1,7 @@
 -- Möglichkeiten ohne Kampf: Runde, Posten, Nachsehen, Suchen, Fliehen, Tageslauf
 local spots = require("skald/ai/spots")
 local tactics = require("skald/ai/tactics")
+local hunt = require("skald/ai/squad/hunt")
 local M = {}
 
 -- Runde gehen: route = { v3, … }, an jedem Punkt kurz stehen
@@ -104,7 +105,7 @@ function M.investigate(o)
     }
 end
 
--- Verloren: letzte Stelle, dann dort, wohin er lief, dann Verstecke ringsum
+-- Verloren: jeder in einen anderen Bereich um die letzte Stelle, siehe `skald/ai/squad/hunt`
 function M.search(o)
     o = o or {}
     return {
@@ -114,47 +115,36 @@ function M.search(o)
             return 0.65, string.format("lost %s", me.foe and me.foe.who.name or "the trail")
         end,
         run = function(me)
-            local e, f = me.e, me.foe
-            if not f then
-                me:scan(3)
-                return
-            end
-            local at, way = f.pos, f.vel
-            local first = true
-            e:look(nil)
-            me:reach(at, { speed = o.speed or 3.2, near = 1 }, 25)
-            me:scan(rand(1, 2))
-            local seen = { at }
+            me.e:look(nil)
+            -- Zur ersten Stelle eilt er, danach geht er langsam und schaut
+            local speed = o.speed or 3.2
             while true do
-                -- Hinter was könnte er stecken? Wo man vom letzten Ort aus nicht hinsieht, in seiner Richtung zuerst
-                local apart = table.clone(seen)
-                if me.squad then
-                    for _, p in me.squad:places(me) do
-                        table.insert(apart, p)
-                    end
+                local h = hunt.of(me)
+                if not h then
+                    me:scan(3)
+                    return
                 end
-                -- Im Trupp hat jeder seine Richtung
-                local ahead = if me.sector then dir_of(me.sector) * (if first then 7 else 11) else way * 1.5
-                first = false
-                local list = nav:seek({
-                    at = at + ahead,
-                    radius = 14,
-                    step = 2.4,
-                    from = e.pos,
-                    cover = { e.pos, 0.6 },
-                    apart = { apart, 7, 1.2 },
-                    path = 0.5,
-                    count = 3,
-                })
-                local p = list[1] and list[math.random(1, #list)].pos or at
-                table.insert(seen, p)
-                if #seen > 8 then table.remove(seen, 1) end
-                me:reach(p, { speed = o.walk or 2, near = 0.8 }, 20)
-                me:scan(rand(1.2, 2.6))
+                local a = hunt.next(me, h)
+                if a then
+                    hunt.walk(me, h, a, hunt.place(me, a), speed)
+                    if not a.done then
+                        me.e:halt()
+                        me:scan(rand(1.2, 2.6))
+                    end
+                    hunt.finish(me, a)
+                    speed = o.walk or 2
+                else
+                    hunt.grow(h)
+                    me:scan(rand(0.8, 1.6))
+                end
                 wait(0)
             end
         end,
-        exit = function(me) me.e:look(nil) end,
+        exit = function(me)
+            hunt.drop(me)
+            me.hunt, me.hunting = nil, nil
+            me.e:look(nil)
+        end,
     }
 end
 
@@ -176,7 +166,7 @@ function M.flee(o)
                 local safe = o.safe and spots.find(me, o.safe)
                 local to = safe and safe.pos
                 if not to then
-                    local list = nav:seek({
+                    local list = me:seek({
                         at = me.e.pos,
                         radius = 22,
                         step = 3,

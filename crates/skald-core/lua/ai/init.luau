@@ -25,6 +25,9 @@ local M = {
     of = mind.of,
     who = report.who,
     all = report.all,
+    why = report.why,
+    squads = report.squads,
+    load = report.load,
     list = mind.list,
     make = minds.make,
     squad = squad.get,
@@ -88,6 +91,8 @@ local function blame(e, by)
     local me = mind.of(e)
     -- Die eigenen Leute und der, dem er folgt, meinten es nicht so
     if not me or not by or not by.alive or by == me.lead or by.team ~= "" and by.team == me.team then return end
+    -- Wer getroffen wird, wartet nicht länger auf die Flanke
+    if me.squad then me.squad.wait = nil end
     e:tell(by, by.pos, 1)
 end
 on("damage", function(ev) blame(ev.f.e, ev.by and ev.by.e) end)

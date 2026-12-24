@@ -50,7 +50,7 @@ local KEYS = {
     mind = {},
 }
 local CLIPS = { calm = S, combat = S, hurt = S, death = S, talk = S }
-local TACTICS = { flankers = N, morale = N, regroup = N, rally = A }
+local TACTICS = { flankers = N, morale = N, regroup = N, rally = A, advance = N, together = Y }
 
 function M.kinds()
     local l = {}
