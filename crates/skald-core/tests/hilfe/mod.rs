@@ -1,5 +1,6 @@
 //! Kleine Spiele aus Textdateien, für die Tests nebenan. Nicht jeder braucht alles davon.
 #![allow(dead_code)]
+pub mod pferd;
 pub mod puppe;
 
 use skald_asset::{Bone, MeshInfo};

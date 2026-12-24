@@ -3,6 +3,7 @@
 -- local w = creature.fly(wesen, { keys = { { 0, v3(…) }, { 4, v3(…) }, … }, wave = 1.6, length = 46 })
 -- keys: { Sekunde, Ort des Kopfes }. Vor dem ersten Schlüssel wird gerade verlängert. w.t ist die Zeit auf der Bahn
 -- (frei setzbar), w.s der Weg des Kopfes in Metern: M.at(w, w.s - 60) liegt sechzig Meter hinter ihm.
+-- Ohne feste Bahn: local w = creature.trail(wesen, { length = 46 }), dann in jedem Bild creature.pull(w, kopf)
 local M = { list = {} }
 
 local function curve(keys)
@@ -58,24 +59,62 @@ function M.at(w, s)
     return lerp(w.P[i], w.P[i + 1], (s - w.S[i]) / math.max(w.S[i + 1] - w.S[i], 1e-4))
 end
 
-function M.fly(e, o)
-    if not o.keys or #o.keys < 2 then error("creature.fly needs `keys` with at least two places", 2) end
-    local w = {
+local function body(e, o)
+    e.solid = false
+    return {
         e = e,
         wave = o.wave or 1.4,
         length = o.length or 45,
         turns = o.turns or 2.2,
-        t = o.t or o.keys[1][1],
         legs = o.legs or {},
         jaw = o.jaw,
         bank = o.bank or 1,
         beat = o.beat or 1,
     }
+end
+function M.fly(e, o)
+    if not o.keys or #o.keys < 2 then error("creature.fly needs `keys` with at least two places", 2) end
+    local w = body(e, o)
+    w.t = o.t or o.keys[1][1]
     w.P, w.S, w.T = curve(o.keys)
-    e.solid = false
     table.insert(M.list, w)
     M.place(w)
     return w
+end
+
+-- Es liegt gerade hinter seinem Kopf und folgt ihm von da an überallhin. o: wie oben, dazu pos und yaw
+function M.trail(e, o)
+    o = o or {}
+    local w = body(e, o)
+    local head, back = o.pos or e.pos, dir_of(o.yaw or e.yaw) * -1
+    w.P, w.S = {}, {}
+    local far = w.length * 1.3
+    for i = 0, 24 do
+        table.insert(w.P, head + back * far * (1 - i / 24))
+        table.insert(w.S, far * i / 24)
+    end
+    table.insert(M.list, w)
+    M.place(w)
+    return w
+end
+-- Der Kopf ist jetzt hier
+function M.pull(w, head)
+    local P, S = w.P, w.S
+    local n = #P
+    local last = vector.magnitude(head - P[n])
+    if last < 1e-4 then return end
+    -- Der letzte Punkt wandert mit, bis er weit genug vom vorletzten liegt
+    if S[n] - S[n - 1] < 0.8 then
+        P[n], S[n] = head, S[n - 1] + math.max(vector.magnitude(head - P[n - 1]), 1e-3)
+    else
+        table.insert(P, head)
+        table.insert(S, S[n] + last)
+    end
+    -- Was weit hinter dem Schwanz liegt, braucht niemand mehr
+    while #P > 8 and S[#S] - S[2] > w.length * 1.4 do
+        table.remove(P, 1)
+        table.remove(S, 1)
+    end
 end
 
 function M.drop(e)
@@ -88,8 +127,11 @@ function M.drop(e)
 end
 
 function M.place(w)
-    local i = find(w.T, w.t)
-    local head = lerp(w.S[i], w.S[i + 1], clamp((w.t - w.T[i]) / math.max(w.T[i + 1] - w.T[i], 1e-4), 0, 1))
+    local head = w.S[#w.S]
+    if w.T then
+        local i = find(w.T, w.t)
+        head = lerp(w.S[i], w.S[i + 1], clamp((w.t - w.T[i]) / math.max(w.T[i + 1] - w.T[i], 1e-4), 0, 1))
+    end
     w.s = head
     local n = 56
     local step = w.length * 1.12 / n
@@ -126,7 +168,7 @@ function M.update(dt)
             table.remove(M.list, i)
             continue
         end
-        w.t += dt
+        if w.t then w.t += dt end
         M.place(w)
     end
 end

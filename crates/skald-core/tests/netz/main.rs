@@ -16,6 +16,7 @@ mod mensch;
 mod paar;
 mod raum;
 mod rennen;
+mod sattel;
 mod stadt;
 mod stimme;
 mod wagen;
