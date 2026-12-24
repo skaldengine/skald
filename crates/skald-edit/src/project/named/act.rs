@@ -169,6 +169,14 @@ impl Project {
         self.files.get_mut(to).context("not open")?.blocks = blocks;
         Ok(())
     }
+    /// Eine einzelne Datei löschen, z. B. einen Shader. Wer sie noch nennt, meldet danach einen Fehler
+    pub fn remove_file(&mut self, file: &str) -> Result<()> {
+        self.edit(&format!("Delete {file}"), |p| {
+            p.open(file)?;
+            p.empty(file);
+            Ok(())
+        })
+    }
     /// Von einer Datei nichts übrig lassen. Von der Platte verschwindet sie beim Speichern
     fn empty(&mut self, file: &str) -> Vec<Arc<Block>> {
         self.touch(file);
