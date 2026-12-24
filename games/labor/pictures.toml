@@ -804,6 +804,12 @@ at = 14
 eval = "share(2)"
 ui = true
 limit = 6
+[[picture]]
+name = "fahrzeug_workshop"
+scene = "fahrzeug_werkstatt"
+at = 9
+ui = true
+limit = 6
 # Minds from text files: the yard before the fight, and in the middle of it
 [[picture]]
 name = "koepfe_yard"
