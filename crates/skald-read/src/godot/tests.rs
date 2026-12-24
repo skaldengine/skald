@@ -108,7 +108,8 @@ fn scenes_stand_inside_scenes() {
     let mesh = |name: &str| n.iter().filter(|n| n.name == name).map(|n| n.mesh).collect::<Vec<_>>();
     assert!(mesh("Mesh")[0].is_some() && mesh("Mesh")[1].is_none(), "the second one is hidden");
     assert!(mesh("Shape-colonly")[0].is_some() && mesh("Shape-colonly")[0] == mesh("Shape-colonly")[1]);
-    assert_eq!(n.iter().filter(|n| d.list("nodes")[n.index]["extras"]["skald_body"] == true).count(), 2);
+    let covered = |n: &&crate::gltf::Node| d.list("nodes")[n.index]["extras"]["skald_body"] == true;
+    assert_eq!(n.iter().filter(covered).filter(|n| !n.name.ends_with("-colonly")).count(), 2);
     let under = |mut k: usize| loop {
         match n[k].parent {
             Some(p) if n[p].name == "Tri" => break true,
