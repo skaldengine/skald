@@ -25,6 +25,12 @@ struct Hosting {
     public: bool,
     /// Nicht einmal im eigenen Netz zu finden
     hidden: bool,
+    /// Einen Raum mit einem Code öffnen
+    room: bool,
+    /// Vermittler dafür, sonst der aus `net.toml`
+    relay: Option<String>,
+    /// `false`: Die anderen erfahren die eigene Adresse nicht
+    direct: Option<bool>,
     /// Name des Spielers hier
     player: String,
 }
@@ -47,6 +53,9 @@ struct Joining {
     watch: bool,
     /// Weitermachen, wenn der Server geht. Ohne Angabe: ja, wenn das Spiel es vorsieht
     take_over: Option<bool>,
+    /// Wie beim Öffnen
+    relay: Option<String>,
+    direct: Option<bool>,
 }
 pub(super) fn methods<M: UserDataMethods<NetU>>(m: &mut M) {
     m.add_method("host", |lua, _, t: Option<Table>| {
@@ -60,6 +69,9 @@ pub(super) fn methods<M: UserDataMethods<NetU>>(m: &mut M) {
             player: Some(h.player),
             open: !h.hidden,
             public: h.public,
+            room: h.room,
+            relay: h.relay,
+            direct: h.direct,
             ..Default::default()
         };
         net(lua, |n| if n.replaying { Ok(()) } else { n.host(o).map_err(err) })
@@ -68,7 +80,8 @@ pub(super) fn methods<M: UserDataMethods<NetU>>(m: &mut M) {
         let j: Joining = table_or(lua, t)?;
         let declines = j.take_over == Some(false);
         let (name, watch) = (j.player, j.watch);
-        let o = JoinOpts { name, password: j.password, token: j.token, watch, declines, line: None };
+        let (relay, direct) = (j.relay, j.direct);
+        let o = JoinOpts { name, password: j.password, token: j.token, watch, declines, relay, direct, line: None };
         net(lua, |n| if n.replaying { Ok(()) } else { n.join(&to, o).map_err(err) })
     });
     m.add_method("describe", |lua, _, t: Option<Table>| {

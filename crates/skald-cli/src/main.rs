@@ -73,7 +73,9 @@ fn main() {
         place::hint(&e);
         crash::failed(&e);
         #[cfg(not(feature = "dev"))]
-        alert::show("The game could not start", &format!("{e:#}"));
+        if !packaged::serves() {
+            alert::show("The game could not start", &format!("{e:#}"));
+        }
         #[cfg(feature = "dev")]
         if std::env::args().any(|a| a == editor::ALONE) {
             alert::show("Skald could not start", &format!("{e:#}"));

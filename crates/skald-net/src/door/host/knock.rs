@@ -13,7 +13,8 @@ use crate::{
     bits::{Reader, Writer},
     conn::{CONTROL, Conn},
     line::{Line, SEC, Time},
-    secret::{begin, same, seal},
+    relay::is_inside,
+    secret::{begin, mix, same, seal},
 };
 use std::net::SocketAddr;
 
@@ -79,7 +80,10 @@ impl Host {
         seal(&self.cookies, b"cookie", &[from.to_string().as_bytes(), &nonce.to_le_bytes(), &turn.to_le_bytes()])
     }
     fn accept(&mut self, k: &Knock, from: SocketAddr, line: &mut dyn Line, now: Time) -> Option<()> {
-        let mut n = begin(&k.game.to_le_bytes(), &self.rules.password, Some(&self.rules.pair)).ok()?;
+        // Wer durch den Raum kommt, muss auch dessen Code kennen
+        let room = self.inside.filter(|_| is_inside(from));
+        let psk = room.map_or(self.rules.password, |r| mix(&self.rules.password, &r));
+        let mut n = begin(&k.game.to_le_bytes(), &psk, Some(&self.rules.pair)).ok()?;
         let mut b = [0; 512];
         n.read_message(&k.noise, &mut b).ok()?;
         let len = n.write_message(&[], &mut b).ok()?;

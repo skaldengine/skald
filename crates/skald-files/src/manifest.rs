@@ -17,6 +17,9 @@ pub struct Manifest {
     /// Der Bau ist noch nicht fertig oder wurde abgebrochen
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub building: bool,
+    /// Ein Server aus `skald build --server`: Bilder und Klänge fehlen, das Programm öffnet nie ein Fenster
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub server: bool,
     /// Pakete in der Reihenfolge, in der sie gelten. Leer: lose Dateien
     pub packs: Vec<PackId>,
     /// Was der Bau sonst noch in den Ordner gelegt hat. Nur das darf der nächste löschen

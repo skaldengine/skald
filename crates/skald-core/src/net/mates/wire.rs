@@ -76,6 +76,7 @@ impl Net {
             None if self.is_simulated() => bail!("this simulated game has no line for one more"),
             None => Box::new(Udp::open(0, to.to.ip().is_loopback()).context("no UDP port can be opened")?),
         };
+        let line = f.line.beside(line);
         // `known` wäre der Platz des ersten
         let wish = Wish { name: m.name.clone(), token: m.token.clone(), known: vec![], ..to.clone() };
         let door = Guest::new(wish, self.now);

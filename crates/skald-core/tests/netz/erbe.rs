@@ -11,14 +11,14 @@ net.on("takeover", function() table.insert(log, "takeover") end)
 net.on("watch", function(p) table.insert(log, "watch " .. p.name) end)
 net.on("unwatch", function(p) table.insert(log, "unwatch " .. p.name) end)
 "#;
-fn world(name: &str) -> Assets {
+pub fn world(name: &str) -> Assets {
     let (net, script) = (format!("hand_over = true\nwatchers = 2\n{NET}"), format!("{SCRIPT}{MORE}"));
     let files =
         [("net.toml", &net[..]), ("scenes/s.toml", SCENE), ("scripts/s.luau", &script[..]), ("bots/kreis.luau", BOT)];
     world_of(name, &files)
 }
 /// Wer entscheidet unter denen, die noch verbunden sind?
-fn leader(p: &mut Party, among: &[usize]) -> usize {
+pub fn leader(p: &mut Party, among: &[usize]) -> usize {
     let on: Vec<_> = among.iter().map(|k| (*k, say(&mut p.guests[*k], "return net.online, net.server"))).collect();
     assert!(on.iter().all(|o| o.1.starts_with("true")), "{on:?}");
     let all: Vec<_> = on.iter().filter(|o| o.1 == "true true").collect();
@@ -26,7 +26,7 @@ fn leader(p: &mut Party, among: &[usize]) -> usize {
     all[0].0
 }
 /// Alle sehen dasselbe Spiel wie vorher, und keine Figur ist neu entstanden
-fn same(p: &mut Party, who: &[usize], score: u32) {
+pub fn same(p: &mut Party, who: &[usize], score: u32) {
     for k in who {
         let g = &mut p.guests[*k];
         assert_eq!(say(g, "return #world:all('player'), balls(), net.state.score"), format!("3 3 {score}"));
@@ -35,7 +35,10 @@ fn same(p: &mut Party, who: &[usize], score: u32) {
     }
 }
 fn begin(a: &Assets) -> Party {
-    let mut p = Party::new(a, &opts(3, 0.02, 60, true)).unwrap();
+    begin_with(a, &opts(3, 0.02, 60, true))
+}
+pub fn begin_with(a: &Assets, o: &PartyOpts) -> Party {
+    let mut p = Party::new(a, o).unwrap();
     run(&mut p, a, 2.0);
     for _ in 0..2 {
         say(&mut p.guests[0], "net.send('throw', v3(0, 0.3, -1))");

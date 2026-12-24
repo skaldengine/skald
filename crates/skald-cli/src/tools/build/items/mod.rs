@@ -1,4 +1,6 @@
 //! Alle Dateien, die ein fertiges Spiel braucht: woher sie kommen und wie sie dort heißen.
+mod server;
+
 use anyhow::Result;
 use skald_asset::apart;
 use skald_core::files::Workspace;
@@ -40,7 +42,10 @@ impl Items {
         i.motions(game, a);
         i.fonts(a);
         i.speech(game, a)?;
-        Ok(i.0.into_iter().map(|(path, from)| Item { path, from }).collect())
+        Ok(i.list())
+    }
+    fn list(self) -> Vec<Item> {
+        self.0.into_iter().map(|(path, from)| Item { path, from }).collect()
     }
     fn add(&mut self, from: PathBuf, to: String) {
         self.0.insert(to, from);
@@ -76,14 +81,18 @@ impl Items {
         self.all(own(r.pipelines.files()?), "cache/shaders");
         Ok(())
     }
+    /// Bruchstücke, Dicken und Stoff, die neben einem Modell liegen
+    fn beside(&mut self, a: &Assets, model: &str) {
+        for (f, to) in a.cook.beside_mesh(model) {
+            self.add(f, format!("cache/cooked/{to}"));
+        }
+    }
     /// Aufbereitete Modelle, Himmel und Texturen
     fn art(&mut self, a: &Assets, need: &Needs) -> Result<()> {
         let ck = &a.cook;
         for m in &need.models {
             self.add(ck.mesh_files(m).1, mesh(m));
-            for (f, to) in ck.beside_mesh(m) {
-                self.add(f, format!("cache/cooked/{to}"));
-            }
+            self.beside(a, m);
         }
         for s in a.skies()? {
             self.add(ck.sky_files(&s).1, sky(&s));

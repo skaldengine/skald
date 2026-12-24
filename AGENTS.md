@@ -44,6 +44,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | ask why it moves like that | `skald anim explain hero`, `skald anim slide hero` |
 | see and change the story | `skald story`, `skald eval "facts.gate.open = true"`, `skald save load slot1` |
 | try the game with several players | `skald net sim --players 4 --loss 5 --delay 80`, `skald net stats`, `skald docs networking` |
+| let others in over the internet without setting up a router | `skald net relay`, `skald host --room --relay ADDRESS` |
 | translate | `skald text export`, `skald text check` |
 | let a town or a swarm run without graphics, try values | `skald sim run --days 10`, `skald sim balance --try KEY=a,b,c` |
 | find what goes wrong when people play | `skald playtest --runs 10`, then open `cache/playtest/<game>/report.html` |
@@ -55,7 +56,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | draw something the engine cannot | a shader of the game in `shaders/`: `skald docs first-shader`, `skald docs shaders`, ready ones with `skald recipe hologram --save` |
 | drive a car, lay out a race track | `skald car test gt`, `skald track show ring`, `skald track check ring` |
 | open the editor, or click through it without hands | `skald edit`, `skald edit --script steps.json --shot out.png` |
-| build the finished game | `skald build`, then `skald pack check dist/<title>` |
+| build the finished game | `skald build`, a server alone with `skald build --server`, then `skald pack check dist/<title>` |
 | look something up | `skald docs topics`, `skald docs scene-format`, `skald docs fog density` |
 | render a film | `skald film --to 10 -o cache/film.mp4` |
 | take a picture without dev mode | `skald shot --scene winterwacht --cam 0,2,6 --target 0,1,0 -o out.png` |

@@ -70,11 +70,19 @@ impl Assets {
         let miss = self.lacks(models)?;
         if miss.is_empty() { Ok(()) } else { bail!(self.missing(&miss)) }
     }
+    /// Dasselbe für Läufe ohne Bild: Dort fehlen nur Modelle, denn an ihnen stößt man sich. Texturen sieht niemand, und
+    /// in einem Server aus `skald build --server` gibt es keine
+    pub fn ready_unseen(&self, models: &BTreeSet<String>) -> Result<()> {
+        let miss = self.no_models(models);
+        if miss.is_empty() { Ok(()) } else { bail!(self.missing(&miss)) }
+    }
+    fn no_models(&self, models: &BTreeSet<String>) -> Vec<String> {
+        models.iter().filter(|m| !self.cook.has_mesh(m)).map(|m| format!("model '{m}'")).collect()
+    }
     /// Alles, was davon fehlt, jedes für sich: `model 'x'`, `texture set 'y' (material 'z')`
     pub fn lacks(&self, models: &BTreeSet<String>) -> Result<Vec<String>> {
         let mats = self.materials()?;
-        let mut miss: Vec<String> =
-            models.iter().filter(|m| !self.cook.has_mesh(m)).map(|m| format!("model '{m}'")).collect();
+        let mut miss = self.no_models(models);
         // Im fertigen Spiel fehlt mit Absicht, was keine Szene braucht, siehe [`Self::shipped_sets`]
         let all = !(files::finished() && self.info.load == Load::Scene);
         let used = mats.iter().filter(|_| all);

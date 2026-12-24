@@ -1,10 +1,11 @@
 //! Name, Fassung und Symbol des Spiels in sein Programm schreiben. Windows hat dafür Funktionen, übersetzt wird nichts.
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use skald_core::assets::GameInfo;
 use std::path::{Path, PathBuf};
 
-/// Kopie des Programms `exe` in `dir`, die sich als das Spiel ausgibt. `icon`: Inhalt einer .ico-Datei
-pub fn brand(exe: &Path, dir: &Path, game: &GameInfo, icon: Option<&[u8]>) -> Result<PathBuf> {
+/// Kopie des Programms `exe` in `dir`, die sich als das Spiel ausgibt. `icon`: Inhalt einer .ico-Datei. `console`: Sie
+/// gehört an eine Konsole, so wie ein Server
+pub fn brand(exe: &Path, dir: &Path, game: &GameInfo, icon: Option<&[u8]>, console: bool) -> Result<PathBuf> {
     if !cfg!(windows) {
         return Ok(exe.into());
     }
@@ -13,7 +14,10 @@ pub fn brand(exe: &Path, dir: &Path, game: &GameInfo, icon: Option<&[u8]>) -> Re
     let mut all = vec![(VERSION, 1, properties(&game.title, &game.version))];
     all.extend(icon.map(pictures).into_iter().flatten());
     // Virenwächter halten ein frisches Programm gern noch einen Augenblick fest
-    let new = std::fs::read(exe).with_context(|| format!("could not read {}", exe.display()))?;
+    let mut new = std::fs::read(exe).with_context(|| format!("could not read {}", exe.display()))?;
+    if console {
+        for_console(&mut new)?;
+    }
     for wait in [100, 500, 2000] {
         if std::fs::write(&to, &new).is_ok() && write(&to, &all).is_ok() {
             return Ok(to);
@@ -23,6 +27,21 @@ pub fn brand(exe: &Path, dir: &Path, game: &GameInfo, icon: Option<&[u8]>) -> Re
     let r = std::fs::write(&to, &new).and_then(|_| write(&to, &all));
     r.with_context(|| format!("The name and icon could not be written into {}", to.display()))?;
     Ok(to)
+}
+
+/// Im Kopf eines Programms steht, ob Windows ihm eine Konsole gibt. Ohne sie liefe ein doppelt angeklickter Server
+/// unsichtbar, und niemand läse seinen Raumcode
+fn for_console(exe: &mut [u8]) -> Result<()> {
+    const CONSOLE: u16 = 3;
+    let at = exe.get(0x3C..0x40).map_or(0, |b| u32::from_le_bytes([b[0], b[1], b[2], b[3]])) as usize;
+    ensure!(
+        exe.get(at..at + 4) == Some(&b"PE\0\0"[..]),
+        "The player is not a program for Windows. Unpack Skald again."
+    );
+    // Hinter der Kennung 20 Bytes, dann das Feld im zweiten Kopf
+    let field = exe.get_mut(at + 24 + 68..at + 24 + 70).context("the player is damaged, unpack Skald again")?;
+    field.copy_from_slice(&CONSOLE.to_le_bytes());
+    Ok(())
 }
 
 const ICON: u16 = 3;
@@ -114,6 +133,16 @@ fn write(_: &Path, _: &[Resource]) -> std::io::Result<()> {
     Ok(())
 }
 
+#[test]
+fn a_server_gets_a_console() {
+    let mut b = vec![0; 256];
+    (b[0x3C], b[64 + 92]) = (64, 2);
+    assert!(for_console(&mut b).is_err());
+    b[64..68].copy_from_slice(b"PE\0\0");
+    for_console(&mut b).unwrap();
+    assert_eq!(b[64 + 92..][..2], [3, 0]);
+    assert!(for_console(&mut b[..100]).is_err() && for_console(&mut []).is_err());
+}
 #[cfg(windows)]
 #[test]
 fn a_program_with_a_new_name_still_starts() {
@@ -121,7 +150,7 @@ fn a_program_with_a_new_name_still_starts() {
     let ico = [&[0, 0, 1, 0, 1, 0, 16, 16, 0, 0, 1, 0, 32, 0, 9, 0, 0, 0, 22, 0, 0, 0][..], b"a picture"].concat();
     let own = std::env::current_exe().unwrap();
     let game: GameInfo = toml::from_str("title = 'Die Höhle'\nstart = 'a'\nversion = '1.4.2-beta'").unwrap();
-    let new = brand(&own, &dir, &game, Some(&ico)).unwrap();
+    let new = brand(&own, &dir, &game, Some(&ico), true).unwrap();
     let b = std::fs::read(&new).unwrap();
     let wide = |t: &str| t.encode_utf16().flat_map(u16::to_le_bytes).collect::<Vec<u8>>();
     for part in [&wide("Die Höhle"), &wide("1.4.2-beta"), &[4, 0, 1, 0, 0, 0, 2, 0][..], b"a picture"] {
@@ -130,6 +159,6 @@ fn a_program_with_a_new_name_still_starts() {
     assert_eq!(["", "v2", "0.70000.1", "Alpha 3"].map(numbers), [[0; 4], [2, 0, 0, 0], [0, 0, 1, 0], [0; 4]]);
     assert!(std::process::Command::new(&new).arg("--list").output().unwrap().status.success());
     // Derselbe Stand gibt dieselbe Datei, sonst wäre jedes Update größer als nötig
-    assert_eq!(b, std::fs::read(brand(&own, &dir, &game, Some(&ico)).unwrap()).unwrap());
+    assert_eq!(b, std::fs::read(brand(&own, &dir, &game, Some(&ico), true).unwrap()).unwrap());
     std::fs::remove_dir_all(dir).unwrap();
 }

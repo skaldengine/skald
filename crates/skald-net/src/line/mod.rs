@@ -8,6 +8,7 @@ pub use dice::Dice;
 pub use sim::{Air, Quality, Wire};
 pub use udp::Udp;
 
+use crate::relay::Bridge;
 use std::net::SocketAddr;
 
 /// Zeit in Mikrosekunden seit irgendeinem Anfang
@@ -25,6 +26,16 @@ pub trait Line {
     fn recv(&mut self, buf: &mut [u8]) -> Option<(usize, SocketAddr)>;
     /// Eigener Anschluss, falls es einen echten gibt
     fn port(&self) -> Option<u16> {
+        None
+    }
+    /// Einmal je Bild, für Wege, die von sich aus etwas zu tun haben
+    fn tend(&mut self, _now: Time) {}
+    /// Ein zweiter Anschluss dieses Rechners, der dorthin führt, wohin auch dieser führt
+    fn beside(&self, line: Box<dyn Line>) -> Box<dyn Line> {
+        line
+    }
+    /// Der Raum bei einem Vermittler, durch den dieser Weg führt
+    fn room(&mut self) -> Option<&mut Bridge> {
         None
     }
 }

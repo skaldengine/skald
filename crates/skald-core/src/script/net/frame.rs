@@ -133,6 +133,7 @@ impl Script {
                 if here { Ok(()) } else { forget(lua, serial) }
             }
             Deed::Takeover => f.call("takeover"),
+            Deed::Room(code, why) => f.call(("room", code, why)),
             Deed::Closed(why) => f.call(("closed", why)),
             Deed::Denied(n, why) => f.call(("denied", n + 1, why)),
             Deed::State { field, new, old } => {

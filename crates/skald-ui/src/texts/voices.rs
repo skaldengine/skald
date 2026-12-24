@@ -37,12 +37,23 @@ fn word(b: &[u8], at: usize) -> Option<u32> {
 }
 /// Sekunden, aus den Köpfen gelesen
 fn length(b: &[u8]) -> Option<f32> {
+    let (n, rate) = measured(b)?;
+    Some(n as f32 / rate as f32)
+}
+/// Eine Aufnahme, in der nichts mehr zu hören ist: ein paar Bytes, die genauso lang dauern. Für Server, dort zählt nur,
+/// wie lange eine Zeile steht. `None`: Diese Datei liest auch sonst niemand
+pub fn silent(b: &[u8]) -> Option<Vec<u8>> {
+    let (n, rate) = measured(b)?;
+    Some([&b"\x01vorbis"[..], &[0; 5], &rate.to_le_bytes(), b"OggS", &[0; 2], &n.to_le_bytes()].concat())
+}
+/// Wie viele Einheiten, und wie viele davon in eine Sekunde gehen
+fn measured(b: &[u8]) -> Option<(u64, u32)> {
     if b.starts_with(b"RIFF") {
         let (mut at, mut rate) = (12, 0);
         while let (Some(id), Some(n)) = (b.get(at..at + 4), word(b, at + 4)) {
             match id {
                 b"fmt " => rate = word(b, at + 16)?,
-                b"data" => return (rate > 0).then(|| (n as usize).min(b.len() - at - 8) as f32 / rate as f32),
+                b"data" => return (rate > 0).then(|| ((n as usize).min(b.len() - at - 8) as u64, rate)),
                 _ => {}
             }
             at += 8 + n as usize + (n % 2) as usize;
@@ -54,7 +65,7 @@ fn length(b: &[u8]) -> Option<f32> {
     let rate = word(b, head + 12)?;
     let last = b.windows(4).rposition(|w| w == b"OggS")?;
     let n = u64::from_le_bytes(b.get(last + 6..last + 14)?.try_into().ok()?);
-    (rate > 0).then(|| n as f32 / rate as f32)
+    (rate > 0).then_some((n, rate))
 }
 
 #[cfg(test)]
@@ -70,5 +81,8 @@ mod tests {
         b.extend(vec![0; 8000]);
         assert_eq!(length(&b), Some(0.5));
         assert_eq!(length(b"RIFFx"), None);
+        let s = silent(&b).unwrap();
+        assert!(s.len() < 40 && length(&s) == Some(0.5) && silent(&s).as_ref() == Some(&s));
+        assert_eq!(silent(b"RIFFx"), None);
     }
 }
