@@ -114,7 +114,11 @@ fn building_and_taking_back() {
     let near = |r: &usize| Vec2::new(h.f(X)[*r], h.f(Z)[*r]).distance(at) < 1.0;
     let id = h.each().find(near).map(|r| h.id(r)).expect("the market is gone");
     t.demolish(stage, id).unwrap();
-    (0..2).for_each(|_| assert!(t.undo(stage).unwrap()));
+    // Auch mit leerer Kasse: Bezahlt war es ja schon
+    let had = std::mem::take(&mut t.books.money);
+    assert!(t.undo(stage).unwrap());
+    t.books.money += had;
+    assert!(t.undo(stage).unwrap());
     assert_eq!(stage.tables[HOUSES].count(), houses);
     assert!(t.redo(stage).unwrap() && stage.tables[HOUSES].count() == houses + 1);
     // Mitten durch die Stadt: Alle finden trotzdem weiter
@@ -172,6 +176,42 @@ fn a_granary_lasts_through_a_bad_week() {
     println!("{most} {}", s.town.as_ref().unwrap().explain(&s.stage, HOUSES, h));
     assert!(most > 15.0 && gave, "{most}");
     books(&s);
+}
+/// Was am Anfang dasteht, hat niemand bezahlt, auch nicht mit Waren und auf besonderem Boden
+#[test]
+fn the_first_houses_cost_nothing() {
+    let hut = "\n[building.hut]\nsize = [6, 6]\non = \"smoke < 1\"\ncost = { money = 1e9, wood = 5 }\n\
+               [[start.building]]\nkind = \"hut\"\npos = [-60, 20]\n";
+    let d = SimDesc::read(&[("hamlet.toml".into(), text() + hut)], &[]).unwrap();
+    let s = Sim::new(d, &Flat, 6).unwrap();
+    let name = |h: usize| &s.town.as_ref().unwrap().works(&s.stage, h).name[..];
+    assert_eq!(s.stage.tables[HOUSES].each().filter(|h| name(*h) == "hut").count(), 1);
+}
+/// Wen eine Regel fortnimmt, der fehlt danach auch zu Hause und bei der Arbeit, und das Geld stimmt noch
+#[test]
+fn what_a_rule_takes_is_gone_everywhere() {
+    let rule = |what: &str| SimDesc::read(&[("hamlet.toml".into(), text() + what)], &[]).unwrap();
+    let old = "\n[[rule]]\nfor = \"people\"\nwhen = \"age > 60\"\nremove = true\nevent = \"taken\"\n\
+               [[rule]]\nfor = \"buildings\"\nwhen = \"kind == brewery\"\nremove = true\n";
+    let mut s = Sim::new(rule(old), &Flat, 3).unwrap();
+    let before = s.stage.tables[PEOPLE].count();
+    s.step();
+    let (t, p, h) = (s.town.as_ref().unwrap(), &s.stage.tables[PEOPLE], &s.stage.tables[HOUSES]);
+    assert!(p.count() < before && p.count() > 100, "{before} people, then {}", p.count());
+    assert!(h.each().all(|r| t.works(&s.stage, r).name != "brewery"));
+    for r in h.each() {
+        let all = &t.residents[r];
+        assert!(all.iter().all(|o| p.is_live(*o as usize) && p.u(HOME)[*o as usize] == h.id(r).0));
+        assert_eq!(h.u(RESIDENTS)[r] as usize, all.len());
+    }
+    assert!(s.events.iter().any(|e| e.name == "taken") && s.events.iter().any(|e| e.name == "died"));
+    books(&s);
+    days(&mut s, 0.5);
+    books(&s);
+    for (what, part) in [("carts\"\nremove = true", "cart"), ("people\"\nspawn = { kind = \"carts\" }", "spawn")] {
+        let e = Sim::new(rule(&format!("\n[[rule]]\nfor = \"{what}\n")), &Flat, 3).err().expect(what);
+        assert!(format!("{e:#}").contains(part), "{e:#}");
+    }
 }
 /// Ohne Mühlen kein Brot: Der Satz geht der Kette nach bis zu dem, was fehlt
 #[test]

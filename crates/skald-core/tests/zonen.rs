@@ -103,3 +103,23 @@ fn names_are_unique_in_the_whole_world() {
     let e = Game::new(&game("zonennamen", &files), "s", Default::default()).err().unwrap();
     assert!(format!("{e:#}").contains("the name 'haus' is already used in scenes/dorf.toml"), "{e:#}");
 }
+#[test]
+fn parts_of_a_zone_go_on_when_only_zones_are_remembered() {
+    let info = "title = \"t\"\nstart = \"s\"\n[save]\nremember = \"zones\"\n";
+    let door = "[[entity]]\nmodel = \"wurm\"\npos = [4, 1, 0]\nparts.door = { move = [0, 3, 0], secs = 0.1 }\n";
+    let scene = format!("[[zone]]\nscene = \"hof\"\npos = [0, 0, -40]\nsize = [20, 20]\nnear = 60\n{door}");
+    let script = "parts = require('skald/parts')\nfunction doors()\n    local out = {}\n\
+                  for _, d in parts.all('door') do\n        local at = math.round(d.e.pos.y * 100)\n\
+                  table.insert(out, `{math.round(d.home.z)} {d.on} {at} {d.home.y}`)\n    end\n\
+                  table.sort(out)\n    return table.concat(out, ', ')\nend";
+    let files =
+        [("game.toml", info), ("scenes/s.toml", &scene[..]), ("scenes/hof.toml", door), ("scripts/s.luau", script)];
+    let a = game("stand_teile_zone", &files);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    g.eval("for _, d in parts.all('door') do d.on = true end").unwrap();
+    run(&mut g, &a, 30);
+    assert_eq!(g.eval("return doors()").unwrap(), "-40 true 400 1, 0 true 400 1");
+    g.eval("world:load('s')").unwrap();
+    run(&mut g, &a, 30);
+    assert_eq!(g.eval("return doors()").unwrap(), "-40 true 400 1, 0 false 100 1", "after coming back");
+}
