@@ -11,6 +11,7 @@ mod ground;
 mod guns;
 mod hall;
 mod kart;
+mod lanes;
 mod meadow;
 pub mod mesh;
 mod parts;
@@ -23,6 +24,7 @@ pub mod stones;
 mod town;
 mod trades;
 pub mod tree;
+mod works;
 mod yard;
 
 use anyhow::{Context, Result};
@@ -114,6 +116,17 @@ const ALL: &[(&str, Make)] = &[
     ("pitch", pitch::pitch), ("goalposts", pitch::goalposts), ("ball", pitch::ball), ("hoarding", pitch::hoarding),
     ("fence", pitch::fence), ("stand", pitch::stand), ("floodlight", pitch::floodlight),
     ("footballer", puppet::footballer),
+    // Fabrik
+    ("belt", lanes::belt), ("belt_curve", lanes::belt_curve), ("splitter", lanes::splitter),
+    ("tunnel", lanes::tunnel), ("grabber_base", lanes::grabber_base), ("grabber", lanes::grabber),
+    ("railway", lanes::railway), ("railway_curve", lanes::railway_curve), ("wagon", lanes::wagon),
+    ("conduit", lanes::conduit), ("conduit_arm", lanes::conduit_arm), ("pylon", lanes::pylon), ("cord", lanes::cord),
+    ("ore_iron", lanes::ore_iron), ("ore_copper", lanes::ore_copper), ("ore_coal", lanes::ore_coal),
+    ("sheet_iron", lanes::sheet_iron), ("sheet_copper", lanes::sheet_copper), ("cog", lanes::cog),
+    ("coil", lanes::coil), ("chip", lanes::chip),
+    ("digger", works::digger), ("furnace", works::furnace), ("fitter", works::fitter), ("boiler", works::boiler),
+    ("pump", works::pump), ("dock", works::dock), ("mains", works::mains), ("panel", works::panel),
+    ("stop_load", works::stop_load), ("stop_unload", works::stop_unload),
 ];
 
 pub fn find(name: &str) -> Option<Make> {

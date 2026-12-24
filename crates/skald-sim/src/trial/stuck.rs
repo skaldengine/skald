@@ -1,5 +1,5 @@
-//! Woran hakt es? Eine Stadt und eine Fabrik sagen es selbst. Ohne sie zählt, welche Art verschwindet oder an ihre Grenze stößt, und
-//! welche Regel das meiste davon tat.
+//! Woran hakt es? Eine Stadt und eine Fabrik sagen es selbst. Ohne sie zählt, welche Art verschwindet
+//! oder an ihre Grenze stößt, und welche Regel das meiste davon tat.
 use super::tip;
 use crate::{Sim, sim::Kind};
 

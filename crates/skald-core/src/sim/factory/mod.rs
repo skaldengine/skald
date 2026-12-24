@@ -3,8 +3,10 @@
 mod bits;
 mod moving;
 mod pick;
+mod soil;
 mod tone;
 
+pub(super) use soil::Veins;
 pub(super) use tone::SHOWS;
 
 use super::{

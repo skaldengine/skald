@@ -56,7 +56,8 @@ impl FactoryHead {
         let old: Vec<Option<usize>> = l.goods.iter().map(|g| self.goods.iter().position(|o| o == g)).collect();
         // Ob in dieser Fabrik gerechnet wird, sagt die Datei von heute
         let money = f.books.money.and(self.books.money).or(f.books.money);
-        f.books = Books { money, ..self.books.sorted(&old) };
+        f.books = self.books.sorted(&old);
+        f.books.money = money;
         if self.goods != l.goods {
             rename(s, &now.goods);
         }

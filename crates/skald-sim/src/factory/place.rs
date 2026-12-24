@@ -125,7 +125,17 @@ impl Factory {
             let all: Vec<&str> = p.digs.iter().map(|d| &self.list.goods[d.0][..]).collect();
             return Some(format!("there is no {} in the ground here", all.join(" or ")));
         }
+        if p.recipes.len() > 1 && !p.digs.is_empty() {
+            f.recipe = self.richest(s, p, &soil);
+        }
         if p.is == PartIs::Pipe { self.mixes(s, p, f) } else { None }
+    }
+    /// Rezept plus eins für das, wovon hier am meisten im Boden liegt
+    fn richest(&self, s: &Stage, p: &Part, soil: &[u32]) -> u32 {
+        let much = |d: &(usize, usize)| soil.iter().map(|c| s.tables[CELLS].f(d.1)[*c as usize]).sum::<f32>();
+        let best = p.digs.iter().max_by(|a, b| much(a).total_cmp(&much(b)));
+        let makes = |c: &&usize| best.is_some_and(|d| self.list.recipes[**c].makes.iter().any(|m| m.0 == d.0));
+        p.recipes.iter().find(makes).map_or(0, |c| *c as u32 + 1)
     }
     /// Verbindet dieses Rohr zwei, in denen Verschiedenes ist?
     fn mixes(&self, s: &Stage, p: &Part, f: &Fit) -> Option<String> {

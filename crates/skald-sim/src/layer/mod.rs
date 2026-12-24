@@ -19,6 +19,8 @@ pub struct LayerDesc {
     pub wind: f32,
     pub every: f32,
     pub colors: Vec<[f32; 3]>,
+    /// Material, das in einer Fabrik auf dem Boden liegt, wo es davon etwas gibt
+    pub look: String,
 }
 impl Default for LayerDesc {
     fn default() -> Self {
@@ -32,6 +34,7 @@ impl Default for LayerDesc {
             wind: 0.0,
             every: 1.0,
             colors: vec![],
+            look: String::new(),
         }
     }
 }
