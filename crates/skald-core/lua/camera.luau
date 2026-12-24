@@ -23,7 +23,7 @@ end
 -- e: Figur, lock: anvisiertes Ding oder nil
 function C.follow(e, lock, dt)
     -- Ein Gespräch oder eine Zwischenszene hat die Kamera
-    if C.held then return end
+    if C.held or not e.alive then return end
     C.yaw = C.yaw - input.look_x
     C.pitch = clamp(C.pitch + input.look_y, C.low, C.high)
     -- `smooth_pos` federt Treppenstufen ab
@@ -109,8 +109,12 @@ function C.shot(s)
     local l0 = s.look
     local l1 = s.look_to or s.look
     local f0, f1 = s.fov or cam.fov, s.fov_to or s.fov or cam.fov
+    local last = {} -- wo ein Ding zuletzt war, falls es während der Fahrt verschwindet
     local at = function(l)
-        return if type(l) == "function" then l() elseif type(l) == "userdata" then l.pos + UP * 1.5 * l.scale else l
+        if type(l) == "function" then return l() end
+        if type(l) ~= "userdata" then return l end
+        if l.alive then last[l] = l.pos + UP * 1.5 * l.scale end
+        return last[l] or cam.target
     end
     if s.clear then
         p0, p1 = open_view(p0, p1, at(l0))

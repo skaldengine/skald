@@ -96,7 +96,7 @@ function M.circle(o)
         end,
         run = function(me)
             local e = me.e
-            while me.foe do
+            while me.foe and me.foe.who.alive do
                 local foe = me.foe.who
                 e:look(foe)
                 local list = nav:seek({

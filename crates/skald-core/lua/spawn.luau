@@ -61,6 +61,7 @@ function S.best(team, o)
         if team and team ~= "" and p.o.team ~= "" and p.o.team ~= team then continue end
         local near = 1000
         for _, e in away do
+            if not e.alive then continue end
             near = math.min(near, dist(e.pos, p.e.pos))
         end
         near += rand() * 2 -- unter gleich guten wechselt es
@@ -103,6 +104,11 @@ function S.wave(opts)
     local w = setmetatable({ left = o.count, alive = 0, done = false, list = {}, n = 0 }, Wave)
     local points = if type(o.at) == "string" then world:all(o.at) else { o.at or v3() }
     if #points == 0 then error(`spawn.wave: nothing in this scene has the tag '{o.at}'`, 2) end
+    -- Verschwindet ein solcher Ort, zählt, wo er zuletzt war
+    local spots = {}
+    for i, p in points do
+        spots[i] = if type(p) == "vector" then p else p.pos
+    end
     go(function()
         while w.left > 0 do
             -- Nicht mehr als `together` zugleich
@@ -110,8 +116,9 @@ function S.wave(opts)
                 wait(0)
             end
             if w.left == 0 then break end
-            local at = points[math.random(#points)]
-            at = if type(at) == "vector" then at else at.pos
+            local k = math.random(#points)
+            if type(points[k]) ~= "vector" and points[k].alive then spots[k] = points[k].pos end
+            local at = spots[k]
             if o.radius > 0 then
                 at += dir_of(rand(0, 360)) * o.radius * math.sqrt(rand())
                 if o.ground then at = v3(at.x, world:ground(at.x, at.z, at.y + 1), at.z) end
@@ -129,7 +136,7 @@ function S.wave(opts)
                 table.insert(w.list, e)
                 w.alive = #w.list
             end
-            w.left -= 1
+            w.left = math.max(w.left - 1, 0) -- `what` kann die Welle selbst beenden
             if o.every > 0 then wait(o.every) end
         end
     end)
@@ -144,7 +151,7 @@ end
 on_tick(function()
     if not S.floor then return end
     for _, p in who.all() do
-        if p.e.pos.y < S.floor and not p.dead then health.kill(p.e, nil, "fall") end
+        if p.e.alive and p.e.pos.y < S.floor and not p.dead then health.kill(p.e, nil, "fall") end
     end
 end, -55)
 

@@ -29,7 +29,7 @@ impl Nav {
     pub(crate) fn tend(&mut self, w: &mut World, now: bool) {
         self.notice(w);
         if let Some(sky) = &mut self.sky {
-            sky.tend(w, now);
+            sky.tend(w, now, self.grove.as_ref());
         }
         self.renew_covers(w, if now { usize::MAX } else { 1 });
         if let Some(j) = &mut self.job {
@@ -136,6 +136,13 @@ impl Nav {
         for t in (x[0]..=x[1]).flat_map(|x| (z[0]..=z[1]).map(move |z| (x, z))) {
             self.dirty.insert(t, 0);
         }
+    }
+    /// Hier wuchs etwas Festes oder wächst wieder: Das ändert Wege am Boden und in der Luft
+    pub(crate) fn regrow(&mut self, low: Vec3, high: Vec3) {
+        if let Some(sky) = &mut self.sky {
+            sky.touch(low, high);
+        }
+        self.stain(low, high);
     }
     /// Wartet noch etwas?
     pub fn busy(&self) -> bool {

@@ -246,6 +246,8 @@ function Mind:update(dt)
     self.next = time.now + (self.o.every or 0.25) * (if self.e.watched > FAR then 3 else 1)
     self:look_around()
     if self.each then self.each() end
+    -- Wer die Stimmung hört, darf ihn entlassen oder entfernen
+    if M.by[self.e.id] ~= self or not self.e.alive then return end
     self.scores = {}
     self:choose(self.options, 1)
 end

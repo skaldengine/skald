@@ -26,6 +26,8 @@ function Squad:add(me)
     if me.squad == self then return end
     if me.squad then me.squad:leave(me) end
     me.squad = self
+    -- Von den Alten steht keiner mehr: Die Neuen fangen ohne deren Verluste an
+    if not self:lead() then self.had, self.broken, self.plan = 0, nil, nil end
     self.had += 1
     table.insert(self.list, me)
 end
@@ -92,7 +94,7 @@ function Squad:formation(form, o)
             i += 1
             local k, side = math.floor(i / 2), if i % 2 == 0 then -1 else 1
             local right, back
-            if type(form) == "table" then
+            if type(form) == "table" and form[i - 1] then
                 right, back = form[i - 1][1], form[i - 1][2]
             elseif form == "line" then
                 right, back = side * k * gap, 0.01

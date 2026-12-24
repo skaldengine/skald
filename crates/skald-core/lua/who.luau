@@ -5,9 +5,16 @@ local W = { list = {} }
 local lone, found, now = nil, {}, -1
 
 local function look()
-    if now == time.now then return end
+    if now == time.now then
+        -- Wer in diesem Bild verschwand, zählt ab sofort nicht mehr
+        local same = true
+        for _, p in found do
+            same = same and p.e.alive
+        end
+        if same then return end
+    end
     now = time.now
-    table.clear(found)
+    found = {} -- neu, denn jemand kann gerade durch die alte gehen
     for _, p in W.list do
         if p.e.alive then table.insert(found, p) end
     end

@@ -135,6 +135,8 @@ Drop a model (`.glb`, `.gltf`, `.vrm`, `.fbx`, `.obj`), a motion (`.bvh`, `.vrma
 
 The tabs above the picture are the open scenes. The plus opens another one, *File* › *New scene* (Ctrl+N) makes one with a camera, a lamp and its script. Ctrl+Tab switches, Ctrl+W or the middle mouse button closes. Every scene keeps its camera, its selection and what is not saved yet. An orange dot marks unsaved ones, Ctrl+S saves them all. Undo is one history for all of them, because scenes share prefabs and materials.
 
+To rename or delete a scene, save, then do it in your file manager: it is `scenes/<name>.toml`, the folder `scenes/<name>/` if there is one, and `scripts/<name>.luau`. Before that, look for the name in quotes with Ctrl+Shift+F, `"cave"`. It finds every door, script and test that leads there, and `start` in `game.toml`. Afterwards `skald check` opens every scene once.
+
 ## Building by hand
 
 **Several things at once**: the inspector changes everything selected. Where they differ, a slider shows a stroke for each and the range, and dragging keeps the differences. If the selection has things of several kinds, the row at the top chooses one kind, or *All* for what they have in common, such as their place. Every field of a number can reckon, for one thing or for many:
@@ -330,13 +332,17 @@ You sit with the first player. The row above the picture shows everybody with th
 
 Every player calculates a whole game, so four players and the server cost five times the time of one on the processor. The graphics card draws only the one you see. *Play from the camera* always plays alone.
 
-The panels work while playing. What you change, add or delete is in the running game at once, except rows of a `[[place]]` and scatter, which follow after stopping. After stopping, a bar below asks whether to keep these changes.
+The panels work while playing. What you change, add or delete is in the running game at once, except rows of a `[[place]]` and scatter, which follow after stopping. After stopping, a bar below asks whether to keep these changes. It goes away when you change something else, then they are kept.
 
 Scripts, shaders and textures reload as in `skald dev`: save the file in your text editor, and the running game has it. *File* › *Open the script of the scene* opens the one that belongs to the scene, Ctrl+P and a part of its name any other.
 
 ## Saving
 
-Ctrl+S writes the files. Until then, the game in the editor uses the unsaved texts. Every 20 seconds they are also written to `cache/editor/<game>/unsaved.json`. If the editor crashes, it offers them at the next start.
+Ctrl+S writes the files. Until then, the game in the editor uses the unsaved texts. Every 20 seconds they are also written to `cache/editor/<game>/unsaved.json`. If the editor crashes, it offers them at the next start: *Bring back* is one step you can undo, *Ask next time* (also Escape) keeps the backup.
+
+If a file cannot be written, because it is write-protected or the disk is full, the message names it. All other files are saved, and what is not saved stays open, with its orange dot. If the backup fails too, the editor says so and tries again.
+
+If a text editor or an agent changes a file that has unsaved changes here, both come together. Only where both sides changed the same value, the panel *History* asks whose counts, and the file is saved after that.
 
 `cache/editor/` also holds the arrangement of the windows (`layout.json`), preferences (`prefs.toml`), your shortcuts (`keys.toml`), previews and the cameras of each scene. Nothing of it belongs into the repository.
 

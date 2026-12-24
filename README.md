@@ -137,7 +137,7 @@ skald import chair.glb    # bring in your own models: glTF, FBX, OBJ
 skald build               # make the finished game
 ```
 
-[Getting started](docs/en/getting-started.md) goes on from here. Coming from [Unity](docs/en/from-unity.md) or [Unreal](docs/en/from-unreal.md)? These pages say what is called what, and what is missing.
+[Getting started](docs/en/getting-started.md) goes on from here. Coming from [Unity](docs/en/from-unity.md), [Unreal](docs/en/from-unreal.md) or [Godot](docs/en/from-godot.md)? These pages say what is called what, and what is missing.
 
 ## Made for coding agents too
 

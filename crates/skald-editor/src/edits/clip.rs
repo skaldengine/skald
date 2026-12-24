@@ -2,6 +2,7 @@
 use super::count;
 use crate::{editor::Editor, inside, toast::Tone};
 use skald_edit::{Item, ThingId};
+use std::collections::HashSet;
 
 /// In die Zwischenablage kommt lesbarer Text, wie er auch in der Datei steht
 pub fn copy(ed: &mut Editor) {
@@ -24,13 +25,14 @@ pub fn paste(ed: &mut Editor) {
     let new = ed.edit("Paste", |p| {
         let mut at = after;
         let mut new = vec![];
+        let mut names: HashSet<String> = p.list(&file).into_iter().map(|i| i.name).collect();
         for t in &parts {
             let id = p.insert(&file, at, t)?;
             p.carry(id, &to)?;
             if let Some(n) = p.info(id).map(|i| i.name).filter(|n| !n.is_empty()) {
-                let used = p.things(&file).iter().filter(|t| p.info(**t).is_some_and(|i| i.name == n)).count();
-                if used > 1 {
+                if !names.insert(n.clone()) {
                     let free = p.free_name(&file, &n);
+                    names.insert(free.clone());
                     p.set(id, "name", free.into())?;
                 }
             }

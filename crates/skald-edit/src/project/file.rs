@@ -38,13 +38,16 @@ impl File {
     }
     pub fn dirty(&self) -> bool {
         match &self.disk {
-            Some(d) => !same(&d.blocks, &self.blocks) && *d.text != self.text(),
+            // Verglichen wird nur, was zwischen gleichen Stücken liegt: Danach wird in jedem Bild gefragt
+            Some(d) => {
+                let (a, b) = (&d.blocks[..], &self.blocks[..]);
+                let at = a.iter().zip(b).take_while(|(a, b)| Arc::ptr_eq(a, b)).count();
+                let (a, b) = (&a[at..], &b[at..]);
+                let end = a.iter().rev().zip(b.iter().rev()).take_while(|(a, b)| Arc::ptr_eq(a, b)).count();
+                text(&a[..a.len() - end]) != text(&b[..b.len() - end])
+            }
             None => true,
         }
-    }
-    /// Zeile, in der das Stück `i` beginnt, ab 0
-    pub fn first_line(&self, i: usize) -> usize {
-        self.blocks[..i].iter().map(|b| b.lines()).sum()
     }
     /// Es gibt sie nicht mehr, nur auf der Platte vielleicht noch
     pub fn is_gone(&self) -> bool {
@@ -64,7 +67,7 @@ impl Disk {
         Ok(Self { blocks, text, crlf })
     }
 }
-pub fn text(b: &Blocks) -> String {
+pub fn text(b: &[Arc<Block>]) -> String {
     let mut t = String::new();
     b.iter().for_each(|b| b.push_text(&mut t));
     t

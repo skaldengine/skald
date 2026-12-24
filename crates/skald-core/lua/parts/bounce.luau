@@ -14,7 +14,7 @@ function Bounce:tick(dt)
         if o.sound ~= "" then audio:play(o.sound, { pos = self.home }) end
         emit("bounced", { who = e, by = t })
     end
-    if self.k > 0 then
+    if self.k > 0 and e.alive then
         -- Erst zusammengedrückt, dann schwingt sie aus
         self.k = math.max(self.k - dt * 1.6, 0)
         e.pos = self.home + UP * 0.12 * math.sin(self.k * 22) * self.k

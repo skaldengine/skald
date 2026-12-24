@@ -72,6 +72,8 @@ function W.step(s, c, dt, old)
         if (st.air or 0) > 0.25 and not old then emit("land", { s = s, secs = st.air }) end
         st.air = 0
     end
+    -- Wer den Sprung oder die Landung hört, darf die Figur entfernen
+    if not e.alive then return end
     e.vel = v + st.push
     local k = math.exp(-(if e.grounded then 7 else 1.5) * dt)
     st.push = if vector.magnitude(st.push) < 0.05 then v3() else st.push * k

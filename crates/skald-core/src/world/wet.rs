@@ -32,10 +32,7 @@ impl<'a> Level<'a> {
         if !self.common && !s.is_far(at) && set.spans(at) {
             return map;
         }
-        let land = s.country.waters.at(&s.country.land, p).map(|(mut w, name)| {
-            w.y += pools.lift(name);
-            (w, name)
-        });
+        let land = s.country.waters.at(&s.country.land, p).map(|(w, k)| (pools.over(k, at, w), pools.land_name(k)));
         match (map, land) {
             (Some(a), Some(b)) => Some(if apart(b.0.y, p.y) < apart(a.0.y, p.y) { b } else { a }),
             (a, b) => a.or(b),
@@ -69,7 +66,12 @@ impl World {
         self.wet(Vec3::new(x, g, z)).map_or(0.0, |w| (w.y - g).max(0.0))
     }
     pub(super) fn begin_water(&mut self) {
+        self.settle_pools();
         self.pools.begin(&self.water, &mut self.phys, self.height.as_deref());
+    }
+    /// Die Gewässer der Landschaft, auf der man steht
+    pub(super) fn settle_pools(&mut self) {
+        self.pools.settle(self.scape.iter().flat_map(|s| s.country.waters.every()));
     }
     /// Einmal je Bild: Wasser fließen lassen, dann alles, was schwimmt
     pub(crate) fn tend_water_level(&mut self) {
@@ -83,7 +85,7 @@ impl World {
         let mut out = Wake::default();
         {
             let Self { phys, pools, water, height, scape, base, .. } = self;
-            let moving = pools.any();
+            let moving = pools.moving();
             let level = Level { pools, set: water, scape: scape.as_deref(), common: base.is_some() };
             phys.float(
                 self.dt,

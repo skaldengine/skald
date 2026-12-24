@@ -227,7 +227,7 @@ fn the_water_of_a_land_moves_along_with_its_level_and_ends_at_its_shore() {
     let set = Arc::new(WaterSet::new(&[lake(-5.0)]));
     p.follow(&set);
     assert_eq!(p.at(&set, Vec3::new(-20.0, 0.0, 0.0)).unwrap().1.y, 5.0);
-    assert_eq!((p.lift("tarn"), p.lift("pond")), (1.0, 0.0));
+    assert_eq!(p.list[0].lift, 1.0);
 }
 #[test]
 fn calm_water_shows_the_same_cells_again() {

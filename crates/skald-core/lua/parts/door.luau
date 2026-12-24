@@ -35,6 +35,7 @@ function Door:touch(by)
     self:toggle()
 end
 function Door:place()
+    if not self.e.alive then return end
     local k = smooth(self.k)
     local d, r = self.o.move * k, math.rad(self.yaw)
     local c, s = math.cos(r), math.sin(r)

@@ -4,7 +4,8 @@ local S = { played = store._played or 0, holds = 0, every = 0, notice = 0 }
 -- Spielzeit beim letzten Speichern. Sie gilt über Szenen hinweg, sonst speicherte jede neue Szene sofort
 S.last = store._saved_at or S.played
 local rules = _saves.rules()
-local wait_for_auto = nil
+-- Was auf eine ruhige Stelle wartet: von selbst, und der Rückkehrpunkt. Einer verdrängt den anderen nicht
+local waiting = {}
 
 local function put(slot, o)
     emit("saving", { slot = slot })
@@ -23,9 +24,9 @@ end
 function S.write(slot, o) put(slot, o or {}) end
 
 -- Automatisch, reihum auf mehreren Plätzen. Wartet, bis keine Zwischenszene und kein Gespräch mehr läuft
-function S.auto(name) wait_for_auto = { name = name } end
+function S.auto(name) waiting.auto = { name = name } end
 -- Ab hier geht es nach einer Niederlage weiter: save.retry()
-function S.checkpoint(name) wait_for_auto = { name = name, slot = "checkpoint" } end
+function S.checkpoint(name) waiting.point = { name = name, slot = "checkpoint" } end
 function S.retry()
     if S.exists("checkpoint") then S.load("checkpoint") else world:load(world.scene) end
 end
@@ -64,23 +65,25 @@ function S.load(slot)
 end
 S.slots, S.version = rules.slots, rules.version
 
+local wiped = nil
+local function wipe(names)
+    for _, n in names do
+        store[n] = nil
+    end
+end
 -- Neues Spiel: vergisst Fakten, Aufgaben, Tasche, Wissen und Gespräche, was in Szenen und Zonen geschah, dazu, was das
 -- Spiel selbst nennt, und lädt die Szene. Spielstände bleiben. save.fresh("village", { "door", "met" })
 function S.fresh(scene, more)
-    local own = {
-        "facts", "quests", "bag", "codex", "skills", "_follow", "_talks", "_talk", "_played", "_saved_at", "_minds",
-    }
-    for _, n in own do
-        store[n] = nil
+    -- Nur, was die Bausteine selbst ablegen: Was das Spiel nach diesem Aufruf in store schreibt, soll bleiben
+    wiped = { "quests", "bag", "codex", "skills", "_follow", "_talks", "_talk", "_played" }
+    for _, n in { "_saved_at", "_minds", "_parts", "_wanted" } do
+        table.insert(wiped, n)
     end
-    for _, n in { "_parts", "_wanted" } do
-        store[n] = nil
-    end
-    for _, n in more or {} do
-        store[n] = nil
-    end
+    wipe(wiped)
+    wipe({ "facts", "quest" })
+    wipe(more or {})
     _saves.forget()
-    S.played = 0
+    S.played, waiting = 0, {}
     world:load(scene or world.scene)
 end
 
@@ -98,12 +101,14 @@ local function next_auto()
     return best
 end
 on_tick(function(_, real)
+    -- Bis die neue Szene da ist, legen Aufgaben und Tasche der alten ihren Stand noch einmal ab
+    if wiped then return wipe(wiped) end
     if time.scale > 0 then S.played += real end
     S.notice = math.max(S.notice - real, 0)
-    if S.every > 0 and S.played - S.last > S.every then S.auto() end
-    if wait_for_auto and S.holds == 0 and world.fade > 0.5 then
-        local a = wait_for_auto
-        wait_for_auto = nil
+    if S.every > 0 and S.played - S.last > S.every and not waiting.auto then S.auto() end
+    local a = waiting.point or waiting.auto
+    if a and S.holds == 0 and world.fade > 0.5 then
+        waiting[if a.slot then "point" else "auto"] = nil
         S.notice = 2.4
         put(a.slot or next_auto(), { name = a.name, auto = true })
     end

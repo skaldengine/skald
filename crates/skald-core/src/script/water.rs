@@ -48,7 +48,7 @@ impl UserData for PoolU {
         f.add_field_method_get("name", |_, p| Ok(p.0.clone()));
         f.add_field_method_get("level", |lua, p| change(lua, p, |p| Ok(p.level())));
         // Kubikmeter in einem gerechneten Wasser
-        f.add_field_method_get("volume", |lua, p| change(lua, p, |p| Ok(p.basin.as_ref().map(|b| b.g.volume()))));
+        f.add_field_method_get("volume", |lua, p| with(lua, |w| w.pools.basin(&p.0).map(|b| b.g.volume())));
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         // Spiegel in so vielen Sekunden auf diese Höhe bringen
@@ -72,10 +72,18 @@ impl UserData for PoolU {
         });
         // Zulauf oder Abfluss, Kubikmeter je Sekunde
         m.add_method("spring", |lua, p, (n, rate): (String, f32)| {
-            change(lua, p, |p| {
-                let all = p.basin.as_mut().map(|b| &mut b.springs);
+            attempt(lua, |w| {
+                let known = pool(w, &p.0)?.is_computed();
+                let Some(b) = w.pools.basin(&p.0) else {
+                    let name = &p.0;
+                    return bad(if known {
+                        format!("the water '{name}' is only computed around the camera, and that is too far away")
+                    } else {
+                        format!("the water '{name}' has no springs, because it has no sim = {{ … }}")
+                    });
+                };
                 let mut hit = false;
-                for s in all.into_iter().flatten().filter(|s| s.name == n) {
+                for s in b.springs.iter_mut().filter(|s| s.name == n) {
                     (s.rate, hit) = (rate, true);
                 }
                 if hit { Ok(()) } else { bad(format!("this water has no spring called '{n}'")) }

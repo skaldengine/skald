@@ -88,6 +88,7 @@ impl World {
         for t in old.iter().flat_map(|s| s.trunks.values()).flat_map(|c| c.bodies()) {
             self.phys.remove(t);
         }
+        self.settle_pools();
         self.recall_plants();
         self.tend_trunks(true);
     }
@@ -133,7 +134,7 @@ impl World {
         }
         // Wo sie stand, führt jetzt ein Weg
         if let Some(n) = &mut self.ai.nav {
-            n.stain(p.pos - 2.0, p.pos + 2.0);
+            n.regrow(p.pos - 2.0, p.pos + 2.0);
         }
         true
     }
@@ -161,7 +162,7 @@ impl World {
             if let Some(n) = &mut self.ai.nav
                 && let Some(p) = s.country.flora.plant(&s.country.land, id)
             {
-                n.stain(p.pos - 2.0, p.pos + 2.0);
+                n.regrow(p.pos - 2.0, p.pos + 2.0);
             }
         }
     }

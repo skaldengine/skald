@@ -57,9 +57,9 @@ impl Change {
 
 /// Weg zum Ort und was sich sonst noch ändern lässt
 fn spot(p: &Project, i: Item) -> Option<(&'static str, Can)> {
-    let info = p.info(i.thing)?;
+    let sort = p.sort(i.thing)?;
     let can = |turn, scale| Can { turn, scale };
-    Some(match info.kind {
+    Some(match sort.kind {
         Kind::Thing(ThingKind::Entity | ThingKind::Prefab) => ("pos", can(true, true)),
         Kind::Thing(ThingKind::Place) if i.row.is_some() => ("pos", can(true, true)),
         Kind::Thing(ThingKind::Cloth | ThingKind::Volume | ThingKind::Decal) => ("pos", can(true, true)),
@@ -69,7 +69,7 @@ fn spot(p: &Project, i: Item) -> Option<(&'static str, Can)> {
         Kind::Thing(ThingKind::Mist | ThingKind::Indoor) => ("pos", can(false, true)),
         Kind::Thing(ThingKind::Water) if p.get(i, "path").is_none() => ("pos", can(false, true)),
         Kind::Thing(ThingKind::Scatter) => ("center", can(false, true)),
-        Kind::Table if info.key == "fire" => ("pos", can(false, false)),
+        Kind::Table if sort.key == "fire" => ("pos", can(false, false)),
         _ => return None,
     })
 }
@@ -105,7 +105,7 @@ pub fn get(p: &Project, i: Item) -> Option<Pose> {
     let (at, can) = spot(p, i)?;
     let flat = at == "pos" && is_flat(p, i);
     let mut pos = vec3(&p.value(i, at)?).map(|v| if flat { Vec3::new(v.x, v.z, 0.0) } else { v })?;
-    let kind = p.info(i.thing)?.kind;
+    let kind = p.sort(i.thing)?.kind;
     if at == "from" {
         pos = pos.lerp(vec3(&p.value(i, "to")?)?, 0.5);
     }
@@ -144,7 +144,7 @@ pub fn round(v: Vec3, n: f32) -> Value {
 /// Ding im Text um `by` bewegen, `from` war seine Lage davor. `ground(x, z)`: Höhe des Bodens in der Welt
 pub fn apply(p: &mut Project, i: Item, from: &Pose, by: &Change, ground: &dyn Fn(f32, f32) -> f32) -> Result<()> {
     let Some((at, can)) = spot(p, i) else { return Ok(()) };
-    let kind = p.info(i.thing).map(|x| x.kind);
+    let kind = p.sort(i.thing).map(|x| x.kind);
     if at == "from" {
         let ends = ["from", "to"].map(|k| (k, p.value(i, k).as_ref().and_then(vec3).unwrap_or_default()));
         return ends.into_iter().try_for_each(|(k, v)| p.set(i, k, round(by.point(v), 1000.0)));

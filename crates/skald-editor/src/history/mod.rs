@@ -108,28 +108,44 @@ fn row(ui: &mut Ui, text: &str, foreign: bool, [i, at, n]: [usize; 3], picture: 
 /// Beide haben dasselbe geändert: Der Benutzer entscheidet
 fn conflicts(ui: &mut Ui, cx: &mut Cx) {
     let all = cx.ed.docs.p.conflicts().to_vec();
-    let mut settle = None;
-    for c in all {
+    let mut settle = vec![];
+    if all.len() > 1 {
+        ui.horizontal(|ui| {
+            ui.add_space(8.0);
+            ui.label(theme::strong(format!("{} conflicts", all.len())));
+            for (text, theirs) in [("Keep all mine", false), ("Take all theirs", true)] {
+                if ui.button(text).clicked() {
+                    settle = all.iter().map(|c| (c.thing, theirs)).collect();
+                }
+            }
+        });
+    }
+    // Mehr passen nicht über den Verlauf. Die übrigen rücken nach
+    for c in all.iter().take(4) {
         let f = Frame::new().fill(theme::BAD.gamma_multiply(0.10)).inner_margin(Margin::same(9)).corner_radius(6);
         f.outer_margin(Margin::same(6)).stroke(Stroke::new(1.0, theme::BAD.gamma_multiply(0.5))).show(ui, |ui| {
             ui.set_width(ui.available_width());
             let name = cx.ed.docs.name(c.thing.into());
             ui.label(theme::strong(format!("{}  {name} was changed on both sides", icons::WARNING)));
-            let what = if c.theirs.is_none() { "deleted there, changed here".into() } else { c.keys.join(", ") };
+            let what = match (&c.theirs, c.keys.is_empty()) {
+                (None, _) => "deleted there, changed here".into(),
+                (_, true) => "changed there, deleted here".into(),
+                _ => c.keys.join(", "),
+            };
             ui.label(RichText::new(format!("{}: {what}", c.file)).size(11.5).color(theme::WEAK));
             ui.horizontal(|ui| {
                 if ui.button("Keep mine").clicked() {
-                    settle = Some((c.thing, false));
+                    settle.push((c.thing, false));
                 }
                 if ui.button("Take theirs").clicked() {
-                    settle = Some((c.thing, true));
+                    settle.push((c.thing, true));
                 }
             });
         });
     }
-    if let Some((t, theirs)) = settle
-        && let Err(e) = cx.ed.docs.p.settle(t, theirs)
-    {
-        cx.ed.toasts.add(Tone::Bad, format!("{e:#}"));
+    for (t, theirs) in settle {
+        if let Err(e) = cx.ed.docs.p.settle(t, theirs) {
+            cx.ed.toasts.add(Tone::Bad, format!("{e:#}"));
+        }
     }
 }

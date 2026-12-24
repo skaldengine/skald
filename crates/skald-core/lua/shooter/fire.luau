@@ -87,7 +87,9 @@ function F.blast(pos, b, by, weapon)
         if not t:dead() then table.insert(who, t.e) end
     end
     blast.at(pos, b, who, function(e, k, dir, d)
+        -- Ein Treffer davor kann ihn entfernt haben
         local t = shooter.of(e)
+        if not t then return end
         local n = b.damage * k
         if t == by then n *= b.own or 0.5 end
         t:hurt(n, { by = by, pos = e.pos + v3(0, 1, 0), dir = dir, dist = d, weapon = weapon, armour = 0.5 })

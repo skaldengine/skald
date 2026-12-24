@@ -29,6 +29,7 @@ local function curve(p, ring)
 end
 
 function M.walk(e, o)
+    if not o.punkte or #o.punkte == 0 then error("crowd.walk needs `punkte` with at least one point", 2) end
     local pts, marks = curve(o.punkte, o.ring)
     local w = {
         e = e,
