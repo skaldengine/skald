@@ -58,3 +58,20 @@ fn a_prefab_from_a_script_brings_its_ropes_and_rooms() {
     let at = lamps(&g);
     assert!(at.len() == 2 && (at[0].y - 2.0).abs() < 0.1 && at[1].y < 1.0, "{at:?}");
 }
+#[test]
+fn a_zone_takes_along_what_its_things_point_at() {
+    let hof = "[[entity]]\nname = \"lamp\"\nlight = { kind = \"spot\", target = [1, 0, 0] }\n\
+               [[entity]]\nname = \"vine\"\ncharacter = \"vine\"\npos = [0, 3, 0]\nrope = { length = 2 }\n\
+               [[entity]]\nname = \"bridge\"\npos = [5, 3, 0]\ncharacter = \"vine\"\nrope = { end = [8, 3, 0] }\n";
+    let zone = "[camera]\npos = [0, 2, 0]\n[[zone]]\nscene = \"hof\"\npos = [0, 0, -40]\nsize = [20, 20]\nnear = 60\n";
+    let vine = "model = \"wurm\"\nbody = \"spine\"\nidle = \"ruhe\"\nradius = 0.3\nheight = 1\n";
+    let (_, g) = begin("wege_zone", zone, &[("scenes/hof.toml", hof), ("characters/vine.toml", vine)]);
+    let w = g.world.borrow();
+    let of = |n: &str| w.get(w.find(n).unwrap()).unwrap();
+    assert_eq!(of("lamp").light.as_ref().unwrap().target, Some(glam::Vec3::new(1.0, 0.0, -40.0)));
+    let near = |p: glam::Vec3, x: f32, y: f32| assert!(p.distance(glam::Vec3::new(x, y, -40.0)) < 0.5, "{p}");
+    let (vine, bridge) = (of("vine").rope.as_ref().unwrap(), of("bridge").rope.as_ref().unwrap());
+    near(vine.p[0], 0.0, 3.0);
+    near(*bridge.p.last().unwrap(), 8.0, 3.0);
+    near(bridge.desc.end.unwrap(), 8.0, 3.0);
+}

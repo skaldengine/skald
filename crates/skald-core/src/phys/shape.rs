@@ -63,6 +63,13 @@ impl Faces {
     pub(super) fn tri(&self) -> Option<&TriMesh> {
         self.tri.as_deref()
     }
+    /// Was hier fehlt, aus einer anderen Welt: Dort war vielleicht nur die Hülle gefragt und hier nur die Dreiecke
+    pub(crate) fn fill(&mut self, other: Self) {
+        self.tri = self.tri.take().or(other.tri);
+        if self.hull.is_empty() {
+            self.hull = other.hull;
+        }
+    }
 }
 
 impl Phys {

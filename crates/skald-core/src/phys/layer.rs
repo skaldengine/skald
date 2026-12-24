@@ -97,7 +97,7 @@ impl Rules {
         self.kinds.get(k as usize).map_or("", |s| s)
     }
     /// Gruppen eines Körpers, der von Haus aus zu `base` gehört
-    fn groups(&self, layer: &str, base: Group) -> Result<InteractionGroups> {
+    pub(super) fn groups(&self, layer: &str, base: Group) -> Result<InteractionGroups> {
         if layer.is_empty() {
             return Ok(group(base, Group::ALL));
         }
@@ -139,11 +139,15 @@ impl Phys {
         id: u32,
         base: Group,
     ) -> Result<ColliderBuilder> {
+        let groups = self.rules.groups(&d.layer, base)?;
+        Ok(self.coat(b, d, id, base).collision_groups(groups))
+    }
+    /// Dasselbe ohne die Schicht
+    pub(super) fn coat(&mut self, b: ColliderBuilder, d: &ColliderDesc, id: u32, base: Group) -> ColliderBuilder {
         let kind = self.rules.kind(&d.material);
-        Ok(b.user_data(Tag::new(id, 0, kind).pack())
+        b.user_data(Tag::new(id, 0, kind).pack())
             .friction(d.friction.unwrap_or(0.8))
             .restitution(d.bounce.unwrap_or(if base == FIXED { 0.0 } else { 0.18 }))
-            .collision_groups(self.rules.groups(&d.layer, base)?))
     }
 }
 
