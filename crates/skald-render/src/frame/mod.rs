@@ -172,7 +172,7 @@ impl Renderer {
         };
         self.passes.world.make_room(&self.gpu, &self.res, &skins, rays)?;
         drop(timing);
-        let shift = self.passes.tracks.follow(eye.pos, self.trail_fresh);
+        self.passes.tracks.map.follow(v, eye.pos, self.trail_fresh, self.off());
         let cached = self.quality.gi && self.quality.cache;
         self.passes.indirect.prepare(&self.gpu, cached, (v, eye.pos - self.origin), self.n)?;
         self.passes.water.follow(cmd, v, cur)?;
@@ -209,10 +209,10 @@ impl Renderer {
         p.geometry.soil = if own.land || sticky { 2 } else { !v.decals.is_empty() as usize };
         p.compute.record(cmd, &x);
         cmd.scope("tracks+sky", |cmd| {
-            p.tracks.record(cmd, &x, shift);
+            p.tracks.record(cmd, &x);
             p.weather.before(cmd, &x);
             p.sky.record(cmd, &x);
-            cmd.sampled(&[&p.sky.img, p.tracks.now(cur)]);
+            cmd.sampled(&[&p.sky.img, &p.tracks.img]);
             p.weather.ambient(cmd, &x);
         });
         self.trail_fresh = false;

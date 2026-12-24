@@ -21,6 +21,12 @@ pub const T_SHINE: u64 = 64;
 pub const T_FRESH: u64 = 128;
 
 impl crate::Renderer {
+    /// Was in diesem Bild ausgeschaltet ist
+    pub(super) fn off(&self) -> u64 {
+        // Wer für jeden Bildpunkt mehrere Strahlen bezahlt, will nicht am Glas sparen. Vergleichsbilder auch nicht
+        let full = self.quality.samples > 1 || self.quality.reference || self.reference == 2;
+        self.tests | if full { all_savings() } else { 0 }
+    }
     /// Mit [`T_FRESH`] vergisst jedes Bild, was die Karte schon hat
     pub(super) fn start_afresh(&mut self) {
         if self.tests & T_FRESH != 0 {
@@ -42,7 +48,8 @@ const fn saving(bit: u32, name: &'static str, text: &'static str) -> Saving {
 }
 pub const DENOISE_GROUP: u64 = 1 << 10;
 pub const WATER_UNSEEN: u64 = 1 << 17;
-pub const SAVINGS: [Saving; 21] = [
+pub const TRACKS_MARKS: u64 = 1 << 32;
+pub const SAVINGS: [Saving; 22] = [
     saving(
         DENOISE_GROUP.trailing_zeros(),
         "denoise_group",
@@ -57,6 +64,11 @@ pub const SAVINGS: [Saving; 21] = [
     saving(16, "cloud_near", "no look for clouds in front of what is nearer than any cloud can be"),
     saving(19, "composite_lamps", "a look checks the ball around a glowing lamp before its shape"),
     saving(WATER_UNSEEN.trailing_zeros(), "water_unseen", "no waves and no surface while no water lies in the view"),
+    saving(
+        TRACKS_MARKS.trailing_zeros(),
+        "tracks_marks",
+        "the map of tracks is worked on only where a mark falls or snow fills one",
+    ),
     saving(20, "glass_half", "every second pixel of glass asks its neighbours where they agree"),
     saving(21, "glass_pack", "pixels with glass move together before the card works on them"),
     saving(22, "glass_grid", "no ray searches for glass where the processor knows there is none"),

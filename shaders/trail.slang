@@ -1,5 +1,6 @@
-// Spuren im Schnee: Abdrücke einstempeln, langsam wieder zuschneien lassen.
-#include "common.slang"
+// Spuren im Schnee: Abdrücke einstempeln, langsam wieder zuschneien lassen. Nur in den Kacheln, in denen sich etwas
+// ändert, siehe crates/skald-render/src/frame/tracks.rs.
+#include "ground_maps.slang"
 #include "math.slang"
 #include "noise.slang"
 
@@ -11,28 +12,36 @@ struct Stamp {
     float depth;
     float pack;
 };
+struct Tile {
+    uint nr; // zeilenweise gezählt
+    float heal; // so viel schneit hier zu, in Metern
+};
 
 struct Push {
     Stamp* s;
+    Tile* tiles;
     uint count;
-    uint src;
-    uint dst;
-    uint n;
+    uint img;
+    int2 at; // dort in der Karte liegt ihre Ecke
+    int2 way; // Zellen, die die Kamera seit dem letzten Bild ging
     float2 center;
-    float2 shift;
     float size;
-    float heal;
+    uint pad;
 };
 [[vk::push_constant]] Push pc;
+static const uint TILE = 32;
 
+/// x zählt durch alle Kacheln, je TILE Zellen
 [shader("compute")] [numthreads(8, 8, 1)]
 void trails(uint3 id: SV_DispatchThreadID) {
-    if (any(id.xy >= pc.n)) return;
-    // Die Karte rückt immer um ganze Zellen: So verwischt nichts, auch wenn sie es in jedem Bild tut
-    int2 at = int2(id.xy) + int2(round(pc.shift * pc.n));
-    float2 v = all(at >= 0) && all(at < int(pc.n)) ? T2[pc.src].Load(int3(at, 0)).xy : float2(0);
-    v = max(v - float2(pc.heal, pc.heal * .5), 0);
-    float2 p = pc.center + ((float2(id.xy) + .5) / pc.n - .5) * pc.size;
+    Tile t = pc.tiles[id.x / TILE];
+    uint row = TRAIL_N / TILE;
+    int2 px = int2(uint2(t.nr % row, t.nr / row) * TILE + uint2(id.x % TILE, id.y));
+    // Von der Ecke aus gezählt. Was eben erst in die Karte kam, ist noch leer
+    int2 cell = (px - pc.at) & int(TRAIL_N - 1), old = cell + pc.way;
+    float2 v = all(old >= 0) && all(old < int(TRAIL_N)) ? RW[pc.img][uint2(px)].xy : float2(0);
+    v = max(v - float2(t.heal, t.heal * .5), 0);
+    float2 p = pc.center + ((float2(cell) + .5) / float(TRAIL_N) - .5) * pc.size;
     for (uint k = 0; k < pc.count; k++) {
         Stamp s = pc.s[k];
         float2 d = p - s.pos;
@@ -47,5 +56,5 @@ void trails(uint3 id: SV_DispatchThreadID) {
         if (v.x < s.depth * .3) v.x = min(v.x, max(rim, -1));
         v.y = max(v.y, max(in_ * s.pack, smoothstep(1.7, 1.2, r) * .35 * s.pack));
     }
-    RW[pc.dst][id.xy] = float4(v, 0, 0);
+    RW[pc.img][uint2(px)] = float4(v, 0, 0);
 }

@@ -136,6 +136,7 @@ static const uint T_CLOUD_NEAR = 1u << 16; // vor nahem Boden sucht niemand nach
 static const uint T_COMPOSITE_LAMPS = 1u << 19; // erst die Kugel um eine leuchtende Lampe prüfen, dann ihre Form
 static const uint T_WATER_UNSEEN = 1u << 17; // ohne Wasser im Blick weder Wellen noch Oberfläche (CPU)
 // Ab Bit 32 steht das Bit in der zweiten Zahl, Frame.tests_b
+static const uint2 T_TRACKS_MARKS = uint2(0, 1u << 0); // Spuren nur dort rechnen, wo sich etwas ändert (CPU)
 // Was am Glas gespart wird
 static const uint T_GLASS_HALF = 1u << 20; // jeden zweiten Punkt verfolgen, die anderen fragen ihre Nachbarn
 static const uint T_GLASS_PACK = 1u << 21; // Punkte mit Glas rücken in der Kachel zusammen
@@ -183,8 +184,8 @@ struct Frame {
     uint fires_n;
     float see_through;
     float2 trail_center;
-    float trail_size;
-    float trail_depth;
+    float trail_size; // 0 = noch keine Spuren
+    uint trail_at; // Ecke der Karte in ihrem Bild: x, y << 16
     float near;
     float lod_px;
     float wind;

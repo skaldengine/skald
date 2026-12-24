@@ -1,5 +1,5 @@
 //! Die Rahmendaten: alles, was die Shader über dieses Bild wissen. Gegenstück: `Frame` in shaders/common.slang
-use super::{T_WIND, all_savings, eye::Eye, tracks};
+use super::{T_WIND, eye::Eye, tracks};
 use crate::{Env, MistGpu, Quality, Renderer, Tread, View, gpu_types::FrameGpu};
 use bytemuck::Zeroable;
 use glam::Vec3;
@@ -30,9 +30,7 @@ impl Renderer {
         d.reset = reset;
         d.origin = self.origin.into();
         d.reference = self.reference;
-        // Wer für jeden Bildpunkt mehrere Strahlen bezahlt, will nicht am Glas sparen. Vergleichsbilder auch nicht
-        let full = self.quality.samples > 1 || self.quality.reference || self.reference == 2;
-        let off = self.tests | if full { all_savings() } else { 0 };
+        let off = self.off();
         (d.tests, d.tests_b) = (off as u32, (off >> 32) as u32);
         if self.tests & T_WIND != 0 {
             d.wind = 0.0;
@@ -65,10 +63,9 @@ impl Renderer {
         (d.lights, d.lamps, d.light_count) = (l.lights, l.lamps, l.count);
         d.sky_tex = p.sky.img.tex;
         d.fog_tex = p.fog.sum().tex;
-        d.trail_tex = p.tracks.now((self.n & 1) as usize).tex;
-        d.trail_center = p.tracks.center.into();
-        d.trail_size = tracks::SIZE;
-        d.trail_depth = 1.0;
+        let map = &p.tracks.map;
+        (d.trail_tex, d.trail_at, d.trail_center) = (p.tracks.img.tex, map.corner(), map.center.into());
+        d.trail_size = if map.blank { 0.0 } else { tracks::SIZE };
         p.rubber.fill(d, v);
         d.plan = p.plan.now;
         p.water.fill(d, cmd, v, (self.n & 1) as usize);

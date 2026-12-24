@@ -96,7 +96,7 @@ gpu! { pub struct FrameGpu {
     sky_zenith: [f32; 3], sky_intensity: f32,
     sky_horizon: [f32; 3], aurora: f32,
     fires: u64, fires_n: u32, see_through: f32,
-    trail_center: [f32; 2], trail_size: f32, trail_depth: f32,
+    trail_center: [f32; 2], trail_size: f32, trail_at: u32,
     near: f32, lod_px: f32, wind: f32, mip_bias: f32,
     light_count: u32, instance_count: u32, blue_noise: u32, trail_tex: u32,
     snow_base: u32, snow_norm: u32, snow_orm: u32, sky_tex: u32,

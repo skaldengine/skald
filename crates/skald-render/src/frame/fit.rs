@@ -25,7 +25,7 @@ impl Passes {
     }
     /// Spuren im Schnee und der Vergleich der Lampen ziehen mit um, siehe [`Renderer::shift`]
     pub fn shift(&mut self, by: Vec3) {
-        self.tracks.center += Vec2::new(by.x, by.z);
+        self.tracks.map.center += Vec2::new(by.x, by.z);
         self.water.shift(Vec2::new(by.x, by.z));
         self.glass.shift();
         self.weather.shift(Vec2::new(by.x, by.z));
