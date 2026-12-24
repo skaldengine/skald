@@ -200,6 +200,31 @@ The poses between the holds are ordinary [clips](animation.md) that come with th
 
 `tr_vault`, `tr_mantle`, `tr_leap`, `tr_jump`, `tr_fall`, `tr_land`, `tr_hang` (feet on the wall), `tr_dangle` (feet free), `tr_climb` (also ladders), `tr_rope`, `tr_swing`, `tr_throw`, `tr_breast` (swimming), `tr_tread` (treading water), `tr_crawl` (fast), `tr_float` (under water), `tr_balance`, `tr_slide`, `tr_squeeze`.
 
+### Recordings for climbing
+
+Without anything else one pose serves every wall. With [recordings](motion.md) in the file of the character, each wall gets the one that fits it: by how high it goes, how far and how much the character turns.
+
+```toml
+# characters/hero.toml
+[act.mantle]
+clips = ["climb_1m", "climb_2m", "climb_from_hang"]
+[act.vault]
+clips = ["vault_*"]
+```
+
+| Name | When |
+|---|---|
+| `mantle` | Up onto something. Also for the next two, if they are not there |
+| `step_up`, `climb_up` | A low step, and up from a ledge on which it hangs |
+| `vault` | Over something, in one go |
+| `leap`, `reach_up`, `catch` | From hold to hold, up to the next one, and out of the air to an edge |
+| `let_down`, `drop_to` | Down over an edge, and to a hold further down |
+| `climb_on`, `rope_on` | Onto a ladder or a rope |
+
+A wall in a game is never as high as the one in the studio. So hands and feet are still on the holds of this wall, the body goes the way that was found for it, and the recording gives the rest: the trunk, the head, the elbows and knees, and the limbs that hold nothing. It keeps time with the climb. When the body pulls itself up, the recording does too, even if that takes twice as long there. The climb takes up to half as long again if the recording is slower, jumps up to 15 %. If nothing comes close, the built-in pose stays.
+
+The recording should begin in front of the wall and end on top of it, with the hips rising on the way. A `tr_…` clip can be a recording as well. What repeats, hanging, going along a ledge or up a ladder, has one clip each and does not choose.
+
 ## Without the module
 
 | Method | |

@@ -1,5 +1,5 @@
 //! Animationen abspielen: Grundhaltung, darüber Ebenen, die ein- und ausblenden, dazu Ereignisse und Weg.
-use super::{animator::Animator, clip::Clip, math::smooth, pose::Pose};
+use super::{animator::Animator, clip::Clip, math::smooth, motion::reached, pose::Pose};
 use crate::scene::quat_deg;
 use glam::Vec3;
 use std::sync::Arc;
@@ -181,9 +181,18 @@ impl Animator {
             }
         }
         let (mut act, mut full) = (0.0f32, 0.0f32);
-        for l in self.layers.iter().filter(|l| l.clip.bones.is_none()) {
+        // Wer sich festhält, macht auch aus einer Aufnahme eine Haltung mit Zielen
+        let hangs = self.motion.as_ref().is_some_and(|m| m.hangs());
+        for l in self.layers.iter().filter(|l| l.clip.bones.is_none() || hangs) {
             let w = smooth(l.w);
-            let p = l.clip.sample(l.t).0;
+            let p = match l.clip.bones.as_ref().filter(|_| l.clip.recorded()) {
+                Some(b) => {
+                    let mut p = Default::default();
+                    b.sample(l.t, &mut p);
+                    reached(&b.skel, &p)
+                }
+                None => l.clip.sample(l.t).0,
+            };
             pose = pose.lerp2(&p, if l.clip.upper { 0.0 } else { w }, w);
             act = act.max(w);
             if !l.clip.upper {

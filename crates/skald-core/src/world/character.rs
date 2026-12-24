@@ -1,7 +1,10 @@
 //! Figuren: ihre Datei in `characters/`, ihr Zustand in der Welt. Geladen werden sie in `kind.rs`.
+mod act;
+pub use act::{Chosen, Task};
+
 use super::{HitDesc, Mount, Stance, Tie, Tied, World};
 use crate::{
-    anim::{Animator, BeastDesc, Clip, ClipSet, LifeDesc, RagdollDesc},
+    anim::{ActDesc, Acts, Animator, BeastDesc, Clip, ClipSet, LifeDesc, RagdollDesc},
     face::Face,
     traverse::{Marks, Travel},
 };
@@ -80,6 +83,9 @@ pub struct CharDesc {
     /// Was sie zerbricht, mit einem Angriff und im Rennen
     #[serde(default)]
     pub smash: crate::tick::SmashDesc,
+    /// Was sie auf mehrere Arten kann, und mit welchen Animationen: `[act.dodge]`
+    #[serde(default)]
+    pub act: BTreeMap<String, ActDesc>,
     /// Wie sie fällt und wieder aufsteht
     #[serde(default)]
     pub ragdoll: RagdollDesc,
@@ -164,6 +170,8 @@ pub struct Char {
     pub name: String,
     pub desc: Arc<CharDesc>,
     pub clips: Arc<ClipSet>,
+    pub acts: Arc<Acts>,
+    pub last_act: Option<Chosen>,
     pub anim: Animator,
     /// Gewünschte Geschwindigkeit
     pub want: Vec3,

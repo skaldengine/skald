@@ -1,7 +1,7 @@
 //! Figuren aus ihren Dateien laden: Animationen, Skelett, aufgenommene Bewegungen, Gesicht.
 use super::{CharDesc, World};
 use crate::{
-    anim::{Clip, ClipSet, DollPlan, Own, Rig, motion::Moves, parse_beast},
+    anim::{Acts, Clip, ClipSet, DollPlan, Own, Rig, motion::Moves, parse_beast},
     assets::Assets,
     face::{Controls, FaceDesc, FaceKind},
 };
@@ -14,6 +14,7 @@ use std::sync::Arc;
 pub(super) struct Kind {
     pub desc: Arc<CharDesc>,
     pub clips: Arc<ClipSet>,
+    pub acts: Arc<Acts>,
     pub rig: Arc<Rig>,
     /// Bauplan zum Umfallen
     pub doll: Arc<DollPlan>,
@@ -82,7 +83,7 @@ impl World {
         let f = format!("characters/{n}.toml");
         let d: CharDesc = a.toml(&f)?;
         ensure!((0.0..=89.0).contains(&d.slope), "{f}: slope is an angle from 0 to 89 degrees");
-        let clips = d.clips(a, &f)?;
+        let mut clips = d.clips(a, &f)?;
         let m = self.models.get(&d.model).with_context(|| format!("{f}: model '{}' is not loaded", d.model))?;
         ensure!(d.body.is_none() || d.beast.is_none(), "{f}: a character has either body or [beast], not both");
         let mut rig = match (&d.body, &d.beast) {
@@ -99,6 +100,7 @@ impl World {
         }
         let girth = a.girth(&d.model, &rig)?;
         let doll = Arc::new(DollPlan::new(&rig, &d.ragdoll, &girth).with_context(|| f.clone())?);
+        let acts = Acts::load(&d.act, &mut clips, rig.human()).with_context(|| f.clone())?;
         let gaits = d.beast.as_ref().and_then(|b| b.gaits.as_deref());
         let own = if rig.human() { None } else { Own::new(&rig, &clips, &d.idle, gaits).with_context(|| f.clone())? };
         ensure!(
@@ -107,7 +109,8 @@ impl World {
         );
         let moves = d.moves.as_ref().map(|m| Moves::load(a, m, &clips).with_context(|| f.clone())).transpose()?;
         let (face, moves) = (d.face(a, m)?, moves.map(Arc::new));
-        let kind = Kind { desc: Arc::new(d), clips: Arc::new(clips), rig: Arc::new(rig), moves, own, face, doll };
+        let (clips, acts) = (Arc::new(clips), Arc::new(acts));
+        let kind = Kind { desc: Arc::new(d), clips, acts, rig: Arc::new(rig), moves, own, face, doll };
         self.chars.insert(n.into(), kind);
         Ok(())
     }
@@ -130,7 +133,7 @@ impl World {
             if let Some(c) = &mut e.char
                 && let Some(k) = self.chars.get(&c.name)
             {
-                c.clips = k.clips.clone();
+                (c.clips, c.acts) = (k.clips.clone(), k.acts.clone());
                 c.anim.base = k.clips.0[&k.desc.idle].clone();
                 c.desc = k.desc.clone();
                 if c.anim.rig.names == k.rig.names {

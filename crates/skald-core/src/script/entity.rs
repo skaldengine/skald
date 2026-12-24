@@ -182,6 +182,7 @@ impl UserData for Ent {
         physics::methods(m);
         mind::methods(m);
         super::motion::methods(m);
+        super::act::methods(m);
         super::strain::methods(m);
         traverse::methods(m);
         beast::methods(m);

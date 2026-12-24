@@ -4,11 +4,14 @@ use super::{
     round::Round,
     when::{Facts, Names, Slot},
 };
-use crate::anim::motion::{BoneClip, Drive, Libs, Playing, PoseSource, Report, SoleState};
+use crate::anim::motion::{
+    BoneClip, Drive, Libs, Playing, PoseSource, Report, SoleState,
+    matching::{Row, apart, body},
+};
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
 use serde::Deserialize;
-use skald_asset::motion::{BonePose, Spot};
+use skald_asset::motion::{BonePose, Human as H, Spot};
 use std::sync::Arc;
 
 #[derive(Clone, Deserialize, Debug)]
@@ -112,15 +115,32 @@ pub struct Blend {
     w: Vec<f32>,
     phase: f32,
     was: f32,
+    /// Haltung, aus der sie kommt, bis zum ersten Bild
+    from: Option<Row>,
 }
 impl Blend {
     pub fn new(space: Arc<Space>) -> Self {
         let w = vec![0.0; space.points.len()];
-        Self { space, x: vec![], w, phase: 0.0, was: 0.0 }
+        Self { space, x: vec![], w, phase: 0.0, was: 0.0, from: None }
     }
     /// Der Punkt, der am meisten zählt
     fn lead(&self) -> usize {
         (0..self.w.len()).max_by(|a, b| self.w[*a].total_cmp(&self.w[*b])).unwrap_or(0)
+    }
+    /// Stelle im Schritt, an der die Füße am ehesten sind, wo sie bei `r` waren
+    fn join(&self, r: &Row) -> f32 {
+        const PARTS: usize = 24;
+        const DT: f32 = 1.0 / 30.0;
+        let p = &self.space.points[self.lead()];
+        let (mut a, mut b) = (BonePose::default(), BonePose::default());
+        let mut far = |k: usize| {
+            let t = p.time(k as f32 / PARTS as f32);
+            p.clip.sample(t, &mut a);
+            p.clip.sample(t + DT, &mut b);
+            apart(r, &body(&p.clip.skel, &a, &b, p.clip.travel(t, t + DT), DT))
+        };
+        let best = (0..PARTS).map(|k| (k, far(k))).min_by(|a, b| a.1.total_cmp(&b.1));
+        best.map_or(0.0, |b| b.0 as f32 / PARTS as f32)
     }
     pub fn aim(&mut self, f: &Facts) {
         let k = 1.0 - (-self.space.follow * f.drive.dt).exp();
@@ -140,6 +160,9 @@ impl PoseSource for Blend {
         let mut w = std::mem::take(&mut self.w);
         self.space.weights(&self.x, &mut w);
         self.w = w;
+        if let Some(r) = self.from.take() {
+            self.phase = self.join(&r);
+        }
         let all = || self.space.points.iter().zip(&self.w).filter(|p| *p.1 > 0.0);
         let len: f32 = all().map(|(p, w)| p.clip.len() * w).sum();
         // Tempo der Schritte an das der Figur angleichen
@@ -185,6 +208,11 @@ impl PoseSource for Blend {
     fn set_phase(&mut self, p: f32) {
         self.phase = p.rem_euclid(1.0);
     }
+    fn pick_up(&mut self, a: &BonePose, b: &BonePose, way: Spot, dt: f32) {
+        let s = &self.space.points[0].clip.skel;
+        let human = s.len() == H::COUNT && a.rot.len() == s.len() && dt > 1e-5;
+        self.from = human.then(|| body(s, a, b, way, dt));
+    }
     fn playing(&self) -> Option<Playing<'_>> {
         let p = &self.space.points[self.lead()];
         let at = |phase: f32| p.time(phase).rem_euclid(p.clip.len().max(1e-3));
@@ -214,7 +242,37 @@ impl PoseSource for Blend {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use glam::Quat;
     use skald_asset::motion::{RawTake, Skeleton, Take};
+    #[test]
+    fn it_joins_in_where_the_feet_are() {
+        let s = Skeleton::human();
+        let pose = |k: usize| {
+            let mut p = BonePose::rest(&s);
+            for (side, sign) in [(0, 1.0), (1, -1.0)] {
+                p.rot[H::LEG[side]] =
+                    Quat::from_rotation_x(sign * 0.5 * (k as f32 / 30.0 * std::f32::consts::TAU).sin());
+            }
+            p
+        };
+        let r = RawTake {
+            rate: 30.0,
+            looped: true,
+            poses: (0..31).map(pose).collect(),
+            way: vec![Spot::default(); 31],
+            down: vec![[true; 2]; 31],
+            ..Default::default()
+        };
+        let c = BoneClip::new(Arc::new(Take::pack(&r, &s, 0.001).unwrap()), Arc::new(s.clone()));
+        let p = Point { steps: Round::of(&c), clip: c, at: vec![0.0] };
+        let mut b = Blend::new(Arc::new(Space::new(vec![Slot::Ahead], vec![p], 8.0)));
+        b.w = vec![1.0];
+        for k in [3, 12, 20, 27] {
+            b.pick_up(&pose(k), &pose(k + 1), Spot::default(), 1.0 / 30.0);
+            let (is, want) = (b.join(&b.from.unwrap()), k as f32 / 30.0);
+            assert!((is - want).abs() < 0.09, "{is} instead of {want}");
+        }
+    }
     #[test]
     fn weights_meet_their_points() {
         let s = Skeleton::human();

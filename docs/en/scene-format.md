@@ -693,6 +693,8 @@ The sets `snow_fresh` and `snow_packed` are always loaded because the engine use
 
 `[hit]` says how a person reacts to [`e:hit`](physics.md#hits).
 
+`[act.<name>]` lists the clips from which [`e:act`](motion.md#which-recording-fits) chooses, with the keys `clips`, `mirror`, `swing` and `fade`.
+
 `[beast]` makes it an animal that walks on two, four or more legs, `[beast.seat]` lets somebody ride it. All keys: [Animals](beasts.md).
 
 `[weapon]`

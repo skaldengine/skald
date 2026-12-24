@@ -265,6 +265,7 @@ Further fields of entities with a `character`:
 | Method | Effect |
 |---|---|
 | `e:play(clip, { fade, speed, start, hold })` | Play a clip, returns its duration. Defaults 0.14, 1, 0, false. `hold` keeps the last pose. `to`, `yaw`, `from`, `until`, `most` and `within` make it [arrive exactly](motion.md#arriving-exactly) somewhere. |
+| `e:act(name, { way, to, yaw, push, at, … })` | Do something, such as `"dodge"`, with the clip that [fits best](motion.md#which-recording-fits). Returns its duration and its name. `e:acts(…)` lists all of them with their cost, `e:can(name)` says whether there are any |
 | `e:stop(fade)` | Back to the resting pose, default 0.2 s |
 | `e:base(clip)` | Change the resting pose |
 | `e:enter(state)`, `e:param(name, value)` | Control the [`moves`](moves.md) of a character with recorded motion |
@@ -481,6 +482,7 @@ end
 |---|---|
 | `f:attack{ … }` | Start an attack, see below |
 | `f:action(state, clip, { speed, fade, hold, turn, invuln })` | Any other action. `invuln = { from, to }` makes the fighter untouchable in that window. |
+| `f:choose(state, what, { way, to, yaw, push, at, … })` | The same, but the engine [finds the clip](motion.md#which-recording-fits): `f:choose("dodge", "dodge", { way = dir * 2.5, invuln = { 0.05, 0.35 } })` |
 | `f:update(dt, target)` | Call every frame. Turns towards `target` while the action allows it. |
 | `f:ready()` | May something new begin? |
 | `f:heal(n)`, `f:dead()`, `f:reset()` | |
@@ -490,6 +492,7 @@ Fields: `hp`, `max_hp`, `shown` (follows `hp` slowly, for health bars), `poise`,
 | Attack key | Default | |
 |---|---|---|
 | `clip` | required | |
+| `act` | – | Instead of `clip`: `"slash"` takes the [fitting one](motion.md#which-recording-fits) of all slashes. With `to`, `yaw` and `most` it gets there by the marker `an` |
 | `damage` | required | |
 | `poise` | = damage | Poise it takes. At 0 the target staggers. |
 | `speed`, `fade` | 1, 0.12 | |

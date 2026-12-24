@@ -237,6 +237,19 @@ end)
 | `fall` | 2.6 | Whoever falls gets up by themselves only with `rise` in `[ragdoll]` |
 | `head`, `arms`, `legs` | 1.5, 0.6, 1.2 | How much more or less a hit counts there |
 
+With recordings of people being hit, name them in the same file, and each hit plays the one that goes where the blow pushes, [found by the engine](motion.md#which-recording-fits):
+
+```toml
+[act.flinch]
+clips = ["hit_light_*"]
+mirror = true              # a blow from the left is one from the right with sides swapped
+[act.stagger]
+clips = ["hit_heavy_*"]
+mirror = true
+```
+
+`[act.knee]` works the same way. A recorded flinch only plays while no other clip runs, so nobody is stopped in the middle of an attack by a pebble. The calculated flinch comes on top, weaker, which makes two hits with the same recording look different. Without these entries, or if no recording goes in the direction of the blow, everything is calculated.
+
 Riders, drivers and climbers only flinch, and so do animals unless it makes them stagger or fall. `e:strike` remains the call for a limb that should hang loose for a moment.
 
 ## Things that break

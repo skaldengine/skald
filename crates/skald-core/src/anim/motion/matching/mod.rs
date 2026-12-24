@@ -8,6 +8,7 @@ mod table;
 #[cfg(test)]
 mod tests;
 
+pub use features::{Row, apart, body};
 pub use follow::Follow;
 pub use table::{MatchDesc, Table};
 

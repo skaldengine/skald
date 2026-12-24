@@ -48,7 +48,7 @@ impl Char {
         let Some(t) = &mut self.travel else { return };
         if self.anim.current().is_some_and(|a| a.0 == t.clip) {
             self.anim.stop(0.22);
-            t.clip = "";
+            t.clip.clear();
         }
         if t.release() {
             self.marks.lean = None;
@@ -212,19 +212,24 @@ impl Travel {
     }
     /// Animation dieses Zustands als Ebene über der Grundhaltung
     fn pose(&mut self, c: &mut Char, f: &Frame) {
-        if f.clip != self.clip {
-            if !f.clip.is_empty()
-                && let Some(clip) = clips::find(&self.clips, f.clip)
-            {
+        let name = f.take.as_ref().map_or(f.clip, |t| &t.0.name);
+        if name != self.clip {
+            let new = f.take.as_ref().map(|t| t.0.clone()).or_else(|| clips::find(&self.clips, f.clip));
+            if let Some(clip) = new {
                 c.anim.play(clip, 0.16, f.pace, 0.0, true);
             } else if c.anim.current().is_some_and(|a| a.0 == self.clip) {
                 c.anim.stop(0.22);
             }
-            self.clip = f.clip;
+            self.clip = name.into();
         } else if c.anim.current().is_some_and(|a| a.0 == self.clip) {
             let k = damp(6.0, 1.0 / 60.0);
             let v = c.anim.speed();
             c.anim.set_speed(v + (f.pace - v) * k);
+        }
+        if let Some((_, t)) = f.take.as_ref().filter(|_| c.anim.current().is_some_and(|a| a.0 == self.clip)) {
+            // Die Aufnahme geht mit dem Weg, nicht nach der Uhr
+            c.anim.set_speed(f.pace);
+            c.anim.seek(*t);
         }
     }
 }

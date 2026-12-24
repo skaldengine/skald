@@ -5,6 +5,7 @@ use super::{
     ctx::{Ctx, Me, dir_of, stand, wrap},
     ledge::Lip,
     limb::{Limbs, moved},
+    pick::Take,
     rope::Swing,
     rungs::Rungs,
 };
@@ -64,6 +65,10 @@ pub struct Way {
     pub next: Option<(f32, Rock)>,
     /// Boden, unter den kein Fuß gerät
     pub floor: f32,
+    /// Größe der Figur, die ihn geht
+    pub size: f32,
+    /// Statt der eingebauten Haltungen
+    pub take: Option<Take>,
 }
 impl Way {
     pub fn new(name: &'static str, clip: &'static str, me: &Me, face: f32, then: Then) -> Self {
@@ -81,6 +86,8 @@ impl Way {
             rock: None,
             next: None,
             floor: if me.grounded { me.pos.y } else { f32::MIN },
+            size: me.s,
+            take: None,
         }
     }
     /// Nach `dt` weiteren Sekunden hier sein
@@ -100,6 +107,12 @@ impl Way {
     pub fn drop(mut self, t: f32, limb: usize, time: f32) -> Self {
         self.reaches.push(Reach { t, limb, to: None, time, hop: 0.0, done: false });
         self
+    }
+    /// `k`-mal so lange brauchen
+    pub fn stretch(&mut self, k: f32) {
+        self.stops.iter_mut().for_each(|s| s.t *= k);
+        self.reaches.iter_mut().for_each(|r| (r.t, r.time) = (r.t * k, r.time * k));
+        self.next.iter_mut().for_each(|n| n.0 *= k);
     }
     pub fn len(&self) -> f32 {
         self.stops.last().unwrap().t

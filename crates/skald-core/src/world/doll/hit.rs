@@ -2,8 +2,8 @@
 //! kostet Schritte, ein Schlag gegen das Bein zwingt auf ein Knie, und was zu stark ist, wirft um.
 use super::{FallDesc, Fate};
 use crate::{
-    anim::{Area, kneel},
-    world::World,
+    anim::{Area, FITS, kneel},
+    world::{Task, World},
 };
 use anyhow::{Context, Result};
 use glam::Vec3;
@@ -103,12 +103,13 @@ impl World {
             return Ok(Reaction::Fall);
         }
         let (d, area) = (c.desc.hit, if c.anim.rig.human() { c.anim.struck(at) } else { Area::Chest });
-        let speed = impulse.length() / (c.desc.weight * weight).max(1e-3);
+        let mass = (c.desc.weight * weight).max(1e-3);
+        let speed = impulse.length() / mass;
         let hangs = c.travel.as_ref().is_some_and(|t| t.attached());
         let stand = match () {
             _ if c.mount.is_some() || hangs => Footing::Held,
             _ if !c.grounded => Footing::Air,
-            _ if c.anim.kneels() => Footing::Knee,
+            _ if c.kneels() => Footing::Knee,
             _ => Footing::Feet,
         };
         let r = d.reaction(area, speed, stand);
@@ -116,18 +117,40 @@ impl World {
             self.fall(id, &FallDesc { impulse: Some(impulse), at: Some(at), ..Default::default() })?;
             return Ok(r);
         }
-        let jerk = impulse.normalize_or_zero() * d.jerk(speed);
+        // Aufgenommene Treffer unterbrechen keine Aktion, solange sie nur zucken lassen
+        let could = match r {
+            Reaction::Flinch => c.anim.running().is_none(),
+            Reaction::Stagger | Reaction::Knee => true,
+            _ => false,
+        } && !hangs
+            && c.mount.is_none()
+            && c.acts.has(r.name());
+        // Gibt es keine in diese Richtung, ist die gerechnete Reaktion besser als eine falsche
+        let task = Task { push: Some(impulse / mass), at: Some(at), ..Task::default() };
+        let shown = could && self.acts(id, r.name(), &task)?.1.first().is_some_and(|p| p.cost < FITS);
+        let c = self.get_mut(id).and_then(|e| e.char.as_mut()).context("the character is gone")?;
+        // Den Hauptteil zeigt dann die Aufnahme, der Rest macht jeden Treffer anders
+        let jerk = impulse.normalize_or_zero() * d.jerk(speed) * if shown { 0.4 } else { 1.0 };
         if r != Reaction::None && jerk != Vec3::ZERO {
             c.anim.flinch_at(jerk, at);
         }
-        if let (Reaction::Knee, Area::Leg(k)) = (r, area) {
+        if let (Reaction::Knee, Area::Leg(k), false) = (r, area, shown) {
             let clip = c.clips.0.get(area.knee()).cloned().unwrap_or_else(|| kneel(k));
             c.attack = None;
             c.anim.play(clip, 0.12, 1.0, 0.0, false);
         }
         // Wer ab einer Schwelle in `[ragdoll]` umfällt, tut es auch hier
+        let before = (c.vel, c.reel);
         if r == Reaction::Stagger && self.stagger(id, impulse, at) {
             return Ok(Reaction::Fall);
+        }
+        if shown {
+            if let Some(c) = self.get_mut(id).and_then(|e| e.char.as_mut()).filter(|_| r != Reaction::Flinch) {
+                // Den Weg macht die Aufnahme, nicht noch einmal der Stoß
+                (c.vel, c.reel) = before;
+                c.attack = None;
+            }
+            self.act(id, r.name(), &task)?;
         }
         Ok(r)
     }
