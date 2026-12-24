@@ -43,7 +43,7 @@ ui = true
 name = "story_journal"
 scene = "story"
 at = 3
-eval = """require("skald/quests").start("beacon")
+eval = """require("skald/quests").begin("beacon")
 language:set("ar")
 require("skald/journal").open("quests")"""
 ui = true

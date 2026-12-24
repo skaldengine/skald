@@ -18,7 +18,15 @@ pub fn compare(root: &Workspace, game: &str, accept: bool, only: Option<&str>, v
     let gold = e.a.game.join("pictures");
     let mut good = true;
     for p in p.iter().filter(|p| only.is_none_or(|o| o == p.name)) {
-        let (img, eye) = p.shoot(&mut e)?;
+        // Ein Bild, das nicht zustande kommt, hält die anderen nicht auf
+        let (img, eye) = match p.shoot(&mut e) {
+            Ok(x) => x,
+            Err(x) => {
+                println!("FAILED  {:<16} there is no picture: {x:#}", p.name);
+                good = false;
+                continue;
+            }
+        };
         let ms = measure(&mut e, &eye, 20)?.total;
         // Die Prüfschicht bremst, ihre Zeiten sagen nichts
         let slow = !validate && p.max_ms > 0.0 && ms > p.max_ms;
