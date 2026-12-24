@@ -8,15 +8,15 @@ use std::f32::consts::TAU;
 const V: fn(f32, f32, f32) -> Vec3 = Vec3::new;
 
 /// Ein Stück, das irgendwo liegt: Ort darauf längs und quer, je -1 bis 1, und zwei Zufallszahlen
-struct Bit {
-    u: f32,
-    v: f32,
-    id: f32,
-    more: f32,
+pub(super) struct Bit {
+    pub u: f32,
+    pub v: f32,
+    pub id: f32,
+    pub more: f32,
 }
 /// Halme und Blätter: `n` mal `n` Stücke auf der Kachel. `half`: halbe Länge und Breite in Kachelkanten durch `n`,
 /// höchstens 1. `aim`: Richtung und wie weit sie streut, in Umdrehungen
-fn strewn(t: Tile, p: Vec2, n: i32, s: u32, half: Vec2, aim: (f32, f32), mut f: impl FnMut(Bit)) {
+pub(super) fn strewn(t: Tile, p: Vec2, n: i32, s: u32, half: Vec2, aim: (f32, f32), mut f: impl FnMut(Bit)) {
     let q = p * n as f32;
     let (cx, cy) = (q.x.floor() as i32, q.y.floor() as i32);
     let s = t.0.wrapping_mul(131).wrapping_add(s * 17);
@@ -33,7 +33,7 @@ fn strewn(t: Tile, p: Vec2, n: i32, s: u32, half: Vec2, aim: (f32, f32), mut f: 
     }
 }
 /// Krume: Klumpen in drei Größen, dazwischen Feines. Höhe 0 bis 1 und Zufall des Klumpens
-fn crumbs(t: Tile, p: Vec2, n: i32, s: u32) -> (f32, f32) {
+pub(super) fn crumbs(t: Tile, p: Vec2, n: i32, s: u32) -> (f32, f32) {
     let q = t.warp(p, n / 2, 0.25 / n as f32, s);
     let (mut h, mut id) = (0.16 + 0.10 * t.fbm(p, [n * 5; 2], 3, 0.6, s + 1), 0.5);
     for (k, (f, keep, top)) in [(n * 4, 0.25, 0.42), (n * 2, 0.45, 0.68), (n, 0.62, 1.0)].into_iter().enumerate() {
@@ -49,7 +49,7 @@ fn crumbs(t: Tile, p: Vec2, n: i32, s: u32) -> (f32, f32) {
     (h, id)
 }
 /// Farbe der Krume: oben trocken und hell, unten feucht und dunkel
-fn loam(t: Tile, p: Vec2, tone: Vec3, h: f32, id: f32) -> Vec3 {
+pub(super) fn loam(t: Tile, p: Vec2, tone: Vec3, h: f32, id: f32) -> Vec3 {
     let (fine, big) = (t.fbm(p, [120; 2], 3, 0.6, 71), t.fbm(p, [3; 2], 4, 0.55, 72));
     tone * (0.42 + 0.85 * h) * (0.86 + 0.28 * id) * (1.0 + 0.22 * fine + 0.22 * big)
 }

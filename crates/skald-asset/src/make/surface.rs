@@ -38,8 +38,8 @@ impl Surface {
             .collect();
         Self { n, size, depth, px }
     }
-    /// Weichzeichnen über den Rand hinweg
-    fn blur(&self, a: &[f32], r: f32) -> Vec<f32> {
+    /// Weichzeichnen über den Rand hinweg. r: halbe Weite in Punkten eines Bildes mit 2048 Punkten Kante
+    pub fn blur(&self, a: &[f32], r: f32) -> Vec<f32> {
         let (n, w) = (self.n, ((r * self.n as f32 / 2048.0).round() as usize).clamp(1, self.n / 4));
         let rows = |a: &[f32]| -> Vec<f32> {
             // Zeilen mitteln und dabei Zeilen und Spalten vertauschen: zweimal ergibt beide Richtungen

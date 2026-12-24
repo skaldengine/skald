@@ -47,6 +47,22 @@ pub fn herringbone(p: Vec2, n: i32, long: i32, size: f32) -> Piece {
     let stand = if k < long { 0 } else { 4096 };
     Piece { id: (wrap(id.0) + stand, wrap(id.1)), at, edge: far.min_element() }
 }
+/// Eine Reihe ungleich breiter Stücke, `n` je Kachel. `row` (von 0 an, je Kachel gleich) würfelt ihre Fugen. Liefert
+/// Nummer, Stelle im Stück 0..1 und dessen Breite, 1 = die mittlere
+pub fn uneven(x: f32, n: i32, row: i32, s: u32) -> (i32, f32, f32) {
+    let cut = |i: i32| i as f32 + 0.6 * (rnd(i.rem_euclid(n), row, 7500 + s) - 0.5);
+    let x = x * n as f32;
+    let i = x.floor() as i32;
+    let i = if x < cut(i) {
+        i - 1
+    } else if x >= cut(i + 1) {
+        i + 1
+    } else {
+        i
+    };
+    let (a, b) = (cut(i), cut(i + 1));
+    (i.rem_euclid(n), (x - a) / (b - a), b - a)
+}
 /// Sechsecke, `n` Spalten und passend viele Reihen. Liefert auch, wie weit die Kachel in y gedehnt ist
 pub fn hexagons(p: Vec2, n: [i32; 2], size: f32) -> Piece {
     let q = p * Vec2::new(n[0] as f32, n[1] as f32);
@@ -68,6 +84,19 @@ pub fn hexagons(p: Vec2, n: [i32; 2], size: f32) -> Piece {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn uneven_pieces_fill_the_row() {
+        for k in 0..2000 {
+            let x = k as f32 / 2000.0;
+            let (id, at, wide) = uneven(x, 7, 3, 1);
+            assert!(
+                (0..7).contains(&id) && (0.0..=1.0).contains(&at) && (0.39..1.61).contains(&wide),
+                "{id} {at} {wide}"
+            );
+            let far = uneven(x + 1.0, 7, 3, 1);
+            assert!(far.0 == id && (far.1 - at).abs() < 1e-3, "{x} does not tile");
+        }
+    }
     /// Jedes Stück hat dieselbe Fläche, also gibt es keine Lücken und keine halben Stäbe
     #[test]
     fn pieces_have_equal_size() {

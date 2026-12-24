@@ -74,7 +74,7 @@ pub fn cobbles(l: &Look) -> Surface {
         Texel::new(mix(sand, c, on), h, 0.90 - on * (0.18 + 0.30 * l.wear * top))
     })
 }
-fn glaze(t: Tile, p: Vec2, tone: Vec3, own: f32, on: f32, l: &Look) -> Texel {
+pub(super) fn glaze(t: Tile, p: Vec2, tone: Vec3, own: f32, on: f32, l: &Look) -> Texel {
     let fine = t.fbm(p, [120; 2], 3, 0.6, 61);
     let craze = st(0.02, 0.004, {
         let (a, b, _) = t.cells(t.warp(p, 20, 0.004, 62), 60, 63);
