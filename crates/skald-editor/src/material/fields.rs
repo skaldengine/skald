@@ -107,6 +107,7 @@ const LAYER: &[(&str, &str, Hint)] = &[
     ("rough", "Roughness", Range(0.0, 3.0, "×")),
     ("metal", "Metal", Range(0.0, 1.0, "×")),
     ("bump", "Relief", Range(0.0, 3.0, "×")),
+    ("bump_far", "Relief ends at", Log(1.0, 1000.0, " m")),
     ("depth", "Visible depth", Range(0.0, 0.2, " m")),
     ("relief", "Stands out as real geometry", Range(0.0, 0.5, " m")),
     ("detail", "Fine structure and blotches", Range(0.0, 2.0, "")),
