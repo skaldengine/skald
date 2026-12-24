@@ -10,12 +10,16 @@ local minds = require("skald/ai/minds")
 local report = require("skald/ai/report")
 local village = require("skald/ai/village")
 local law = require("skald/ai/law")
+local memory = require("skald/ai/memory")
+local talk = require("skald/ai/memory/talk")
+local remote = require("skald/ai/remote")
 local react = require("skald/ai/boss/react")
 local orders = require("skald/ai/companion/orders")
 local down = require("skald/ai/companion/down")
 local combat = require("skald/combat")
 local health = require("skald/health")
 require("skald/ai/looks")
+require("skald/ai/memory/watch")
 -- Zuletzt, damit beim Anknüpfen an einen Spielstand alles andere steht
 require("skald/ai/keep")
 
@@ -25,6 +29,10 @@ local M = {
     of = mind.of,
     who = report.who,
     all = report.all,
+    why = report.why,
+    squads = report.squads,
+    load = report.load,
+    opinions = report.opinions,
     list = mind.list,
     make = minds.make,
     squad = squad.get,
@@ -42,10 +50,21 @@ local M = {
     heal = down.heal,
     crime = law.crime,
     pardon = law.pardon,
+    fine = law.fine,
+    settle = law.settle,
+    deed = memory.deed,
+    standing = memory.standing,
+    arrange = remote.arrange_all,
+    skip_to = remote.skip_to,
     spots = spots,
     shot = shot,
     parts = parts,
 }
+-- Was hält dieser von ihm? −1 bis 1. Beide als Figur
+function M.opinion(e, who)
+    local me = mind.of(e)
+    return if me then memory.opinion(me, who) else 0
+end
 for _, name in minds.kinds() do
     if name ~= "mind" then M[name] = kinds[name] end
 end
@@ -79,6 +98,8 @@ function M.update(dt)
     tactics.update()
     village.update()
     law.update()
+    talk.update()
+    remote.update()
     mind.update(dt)
     shot.update(dt)
 end
@@ -88,6 +109,8 @@ local function blame(e, by)
     local me = mind.of(e)
     -- Die eigenen Leute und der, dem er folgt, meinten es nicht so
     if not me or not by or not by.alive or by == me.lead or by.team ~= "" and by.team == me.team then return end
+    -- Wer getroffen wird, wartet nicht länger auf die Flanke
+    if me.squad then me.squad.wait = nil end
     e:tell(by, by.pos, 1)
 end
 on("damage", function(ev) blame(ev.f.e, ev.by and ev.by.e) end)

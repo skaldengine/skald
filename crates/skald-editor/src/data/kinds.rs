@@ -57,6 +57,7 @@ pub const KINDS: &[Kind] = &[
         ..GAME
     },
     Kind { at: "items.toml", page: "quests", parts: &[part("[*]", "quests#items.toml")], ..GAME },
+    Kind { at: "people.toml", page: "residents", parts: &[part("[deed.*]", "residents#deed.<name>")], ..GAME },
     Kind { at: "skills.toml", page: "quests", parts: &[part("[*]", "quests#skills.toml")], ..GAME },
     Kind {
         at: "playtest.toml",
@@ -109,6 +110,7 @@ pub const KINDS: &[Kind] = &[
             part("[tell]", "bosses#tell"),
             part("[down]", "companions#down"),
             part("[data]", ""),
+            part("[ties]", ""),
             part("[bow]", ""),
             part("[lines]", ""),
             part("[[attacks]]", ""),

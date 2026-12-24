@@ -151,7 +151,8 @@ impl Walk {
         let Some(k) = area.map(|a| (a - DOOR) as usize) else { return };
         let gap = flat(nav.doors[k].at - p).length();
         if gap < 1.9 {
-            nav.knock(k, p);
+            let key = m.order.costs.contains_key(&nav.doors[k].desc.name);
+            nav.knock(k, p, key);
             if nav.doors[k].open < 0.55 && gap < nav.doors[k].desc.depth + 0.7 {
                 *want = Vec2::ZERO;
             }

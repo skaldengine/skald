@@ -3,7 +3,7 @@
 local P = require("skald/parts")
 local parts = require("skald/ai/parts")
 local spots = require("skald/ai/spots")
-local trade = require("skald/ai/trade")
+local plan = require("skald/ai/spots/plan")
 local B = {}
 
 local need, may = P.need, P.may
@@ -84,6 +84,7 @@ B.all = {
     tend = {
         keys = {
             stall = may("string"), open = may("list"), greet = may("number"), lines = may("table"), yaw = may("number"),
+            refuses = may("number"),
         },
         pairs = { "open" },
         make = parts.tend,
@@ -104,6 +105,7 @@ B.all = {
         },
         make = parts.fetch_help,
     },
+    report = { keys = { speed = may("number") }, make = parts.report },
     fall_back = { keys = { speed = may("number") }, make = parts.fall_back },
     stalk = { keys = { speed = may("number") }, make = parts.stalk },
     run_away = {
@@ -191,17 +193,7 @@ function B.bow(b, where)
         if b[k] then pair(b[k], `{where}.{k}`) end
     end
 end
--- Tageslauf: [[6, "work"], [19, "sit"], [22, "sleep", "bed_3"]]
-function B.plan(list, where)
-    for _, p in list do
-        local fits = type(p) == "table" and type(p[1]) == "number" and type(p[2]) == "string"
-        if not fits or p[3] ~= nil and type(p[3]) ~= "string" then
-            local how = '[[6, "work"], [19, "sit"]], with a name for a place of its own: [22, "sleep", "bed_3"]'
-            error(`{where} has to be a list of hours and kinds of spots: {how}`, 0)
-        end
-    end
-    if #list == 0 then error(`{where} is empty`, 0) end
-end
+B.plan = plan.check
 
 -- Prüfen, ohne etwas zu bauen. Rückgabe: der Baustein und seine Angaben
 function B.read(raw, where)
@@ -246,7 +238,7 @@ local function why_not(me, o)
         if o.near and d > o.near then return string.format("%.0f m is too far", d) end
         if o.beyond and d < o.beyond then return string.format("%.0f m is too close", d) end
     end
-    if o.hours and not trade.open_now(o.hours) then return "not at this hour" end
+    if o.hours and not spots.between(o.hours) then return "not at this hour" end
     for _, n in o.needs or {} do
         if not P.on(n, me.e) then return n .. " is off" end
     end

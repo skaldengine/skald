@@ -18,6 +18,7 @@ const PAGES: &[(&str, &str)] = &[
     ("bosses", include_str!("../../../../docs/en/bosses.md")),
     ("companions", include_str!("../../../../docs/en/companions.md")),
     ("villages", include_str!("../../../../docs/en/villages.md")),
+    ("residents", include_str!("../../../../docs/en/residents.md")),
     ("cutscenes", include_str!("../../../../docs/en/cutscenes.md")),
     ("playtest", include_str!("../../../../docs/en/playtest.md")),
     ("quests", include_str!("../../../../docs/en/quests.md")),
@@ -215,11 +216,15 @@ mod tests {
         assert_eq!(word("sound#master", "output").choice.len(), 4);
         assert!(word("sound#sound.<name>", "files").help.contains("Without it: the file of the same name."));
         assert_eq!(word("ai#tactics", "flankers").default, json!(1));
+        assert_eq!(word("ai#tactics", "together").default, json!(false));
         assert_eq!(word("ai#minds/<name>.toml", "like").choice.len(), 10);
         assert_eq!(word("bosses#tell", "least").default, json!(0.45));
         assert!(word("bosses#pattern", "moves").need && word("bosses#phase", "patterns").texts);
         assert_eq!(word("bosses#react", "to").choice.len(), 4);
         assert_eq!(word("companions#down", "share").default, json!(0.4));
+        assert_eq!(word("residents#deed.<name>", "fades").default, json!(4));
+        assert_eq!(word("residents#deed.<name>", "worth").default, json!(-0.3));
+        assert_eq!(word("ai#minds/<name>.toml", "far").default, json!(0));
         assert_eq!(word("faces#life", "blink").default, json!(4.2));
     }
     #[test]

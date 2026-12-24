@@ -1,11 +1,12 @@
--- Trupps: Einer sieht etwas, alle erfahren es. Und nicht alle greifen zugleich an: Wer zuschlagen will, braucht eine
--- Marke. Von jeder Art gibt es je Ziel nur wenige.
+-- Trupps: Einer sieht etwas, alle erfahren es. Jeder weiß, wohin die anderen wollen, und was sie einander zurufen,
+-- hört auch das Spiel. Wer zuschlagen darf, steht in `squad/turns`, wer was tut, in `squad/roles`.
 local mind = require("skald/ai/mind")
--- gap: Sekunden zwischen den Schlägen zweier Angreifer gegen denselben, damit man beiden ausweichen kann
-local M = {
-    all = {}, limit = { melee = 2, ranged = 2, charge = 1 }, gap = { melee = 0.6, ranged = 0.5 }, asks = {}, held = {},
-    last = {},
-}
+local turns = require("skald/ai/squad/turns")
+-- order: die Namen aller Trupps der Reihe nach, sonst verliefe jeder Lauf anders
+local M = { all = {}, order = {} }
+for k, v in turns do
+    M[k] = v
+end
 local Squad = {}
 Squad.__index = Squad
 
@@ -13,12 +14,20 @@ Squad.__index = Squad
 function M.get(name, o)
     local s = M.all[name]
     if not s then
-        s = setmetatable({ name = name, list = {}, called = 0, o = {}, had = 0 }, Squad)
+        -- Nicht alle Trupps planen im selben Bild
+        local first = time.now + #M.order % 8 * 0.06
+        s = setmetatable({
+            name = name, list = {}, called = 0, o = {}, had = 0, said = {}, hunt = {}, next = first, state = "calm",
+        }, Squad)
         M.all[name] = s
+        table.insert(M.order, name)
+        table.sort(M.order)
     end
     for k, v in o or {} do
         s.o[k] = v
     end
+    -- Wer nachrücken soll, braucht Deckung. Jetzt nachsehen, wo welche ist, und nicht mitten im Kampf
+    if o and (o.advance or 0) > 0 and nav.ready then nav:cover() end
     return s
 end
 
@@ -27,7 +36,9 @@ function Squad:add(me)
     if me.squad then me.squad:leave(me) end
     me.squad = self
     -- Von den Alten steht keiner mehr: Die Neuen fangen ohne deren Verluste an
-    if not self:lead() then self.had, self.broken, self.plan = 0, nil, nil end
+    if not self:lead() then
+        self.had, self.broken, self.plan, self.wait, self.hunt = 0, nil, nil, nil, {}
+    end
     self.had += 1
     table.insert(self.list, me)
 end
@@ -37,7 +48,8 @@ function Squad:leave(me)
     if i then table.remove(self.list, i) end
     -- Wer fiel, zählt weiter als Verlust, wer geht, nicht
     if not me.gone then self.had -= 1 end
-    me.squad, me.role, me.side, me.sector = nil, nil, nil, nil
+    if me.area then me.area.by = nil end
+    me.squad, me.role, me.side, me.task, me.area = nil, nil, nil, nil, nil
     M.free(me)
 end
 
@@ -57,11 +69,12 @@ function Squad:others(me)
     return out
 end
 
--- Orte aller anderen, für nav:seek { apart = … }
+-- Orte aller anderen, für nav:seek { apart = … }. Wer unterwegs ist, zählt dort, wo er hinwill: So laufen nicht zwei
+-- hinter dieselbe Kiste
 function Squad:places(me)
     local out = {}
     for _, o in self:others(me) do
-        table.insert(out, o.e.pos)
+        table.insert(out, o.taken or o.e.pos)
     end
     return out
 end
@@ -81,6 +94,24 @@ function Squad:call(me, foe, radius)
             end
         end
     end)
+end
+
+-- Was man dabei ruft. Ein Spiel hängt Stimmen oder Untertitel daran: on("ai:say", …)
+-- o: { to = wem, pos = wo, quiet = so viele Sekunden ruft es danach niemand im Trupp noch einmal }
+-- Rückgabe: ob er es rief
+function M.say(me, what, o)
+    o = o or {}
+    local s = me.squad
+    if o.quiet and s then
+        if time.now - (s.said[what] or -math.huge) < o.quiet then return false end
+        s.said[what] = time.now
+    end
+    me:note("say", what, if o.to then "to " .. o.to.e.name else "")
+    emit("ai:say", {
+        me = me, who = me.e, what = what, to = o.to and o.to.e, pos = o.pos, foe = me.foe and me.foe.who,
+        squad = s and s.name,
+    })
+    return true
 end
 
 -- Reihe und Glied: Alle folgen dem ersten. form: "column", "line", "wedge" oder eigene Plätze { {rechts, dahinter} … }
@@ -104,94 +135,6 @@ function Squad:formation(form, o)
                 right, back = (o.wide or 0) * side, if o.wide then k * gap else (i - 1) * gap
             end
             m.e:go_to({ lead.e, right = right, back = back }, { speed = o.speed or 2.4, near = 0.3 })
-        end
-    end
-end
-
--- Marken ---------------------------------------------------------------------
--- Um eine bitten. true, sobald und solange er sie hat. `prio`: höher kommt eher dran
-function M.ask(me, foe, kind, prio)
-    local h = M.held[foe.id]
-    local mine = h and h[me]
-    if mine and mine.kind == kind then
-        mine.till = time.now + 1.2
-        return true
-    end
-    M.asks[foe.id] = M.asks[foe.id] or {}
-    local old = M.asks[foe.id][me]
-    M.asks[foe.id][me] = { kind = kind, prio = prio or 0, first = old and old.first or time.now, t = time.now }
-    return false
-end
-
--- Er ist mitten im Schlag: Die Marke bleibt seine, bis er sie mit `free` zurückgibt, auch wenn es länger dauert
-function M.hold(me)
-    for _, h in M.held do
-        if h[me] then h[me].till = math.huge end
-    end
-end
--- Dieser Angriff zählt. Wer danach kommt, wartet `gap`
-function M.struck(me, foe, kind) M.last[`{foe.id} {kind}`] = { by = me, t = time.now } end
--- Warten, bis der Schlag eines anderen lange genug her ist. Läuft in einem Ablauf
-function M.space(me, foe, kind)
-    local key = `{foe.id} {kind}`
-    local function due()
-        local l = M.last[key]
-        return not l or l.by == me or time.now - l.t >= (M.gap[kind] or 0)
-    end
-    if not due() then wait_for(due, 3) end
-    M.struck(me, foe, kind)
-end
-
-function M.free(me)
-    me.token = nil
-    for _, h in M.held do
-        h[me] = nil
-    end
-    for _, a in M.asks do
-        a[me] = nil
-    end
-end
-
--- Freie Marken an die geben, die am besten stehen und am längsten warten
-function M.update()
-    for key, l in M.last do
-        if time.now - l.t > 5 then M.last[key] = nil end
-    end
-    for id, asks in M.asks do
-        local held = M.held[id] or {}
-        M.held[id] = held
-        local n = {}
-        for me, h in held do
-            if h.till < time.now or not me.e.alive or me.gone then
-                held[me] = nil
-                me.token = nil
-            else
-                n[h.kind] = (n[h.kind] or 0) + 1
-            end
-        end
-        local list = {}
-        for me, a in asks do
-            if time.now - a.t > 0.6 or not me.e.alive or me.gone then
-                asks[me] = nil
-            else
-                table.insert(list, { me = me, a = a, p = a.prio + (time.now - a.first) * 0.25 })
-            end
-        end
-        table.sort(list, function(a, b)
-            if a.p ~= b.p then return a.p > b.p end
-            return a.me.e.id < b.me.e.id
-        end)
-        for _, r in list do
-            local k = r.a.kind
-            if (n[k] or 0) < (M.limit[k] or 1) then
-                n[k] = (n[k] or 0) + 1
-                held[r.me] = { kind = k, till = time.now + 1.2 }
-                r.me.token = k
-                asks[r.me] = nil
-            end
-        end
-        if next(held) == nil and next(asks) == nil then
-            M.asks[id], M.held[id] = nil, nil
         end
     end
 end

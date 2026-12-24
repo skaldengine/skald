@@ -64,6 +64,13 @@ impl UserData for NavU {
             };
             all.into_iter().map(table).collect::<R<Vec<Table>>>()
         });
+        // Womit die Uhr der Szene anfängt: { hour, day }, siehe `skald/ai/spots/clock`
+        f.add_field_method_get("clock", |lua, _| {
+            let (hour, day) = with(lua, |w| w.scene.nav.as_ref().map_or((None, 0.0), |n| (n.hour, n.day)))?;
+            let t = lua.create_table()?;
+            (t.set("hour", hour)?, t.set("day", day)?);
+            Ok(t)
+        });
         f.add_field_method_get("busy", |lua, _| with(lua, |w| w.ai.nav.as_ref().is_some_and(|n| n.busy())));
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
@@ -195,6 +202,19 @@ fn doors<M: UserDataMethods<NavU>>(m: &mut M) {
             t.set("entity", handle(lua, id)?)?;
         }
         Ok(t)
+    });
+    // Alle, die nach der Uhr auf und zu sind: { name, hours }
+    m.add_method("timed_doors", |lua, _, ()| {
+        let all = with(lua, |w| {
+            let doors = w.scene.nav.iter().flat_map(|n| &n.door);
+            doors.filter_map(|d| Some((d.name.clone(), d.hours?))).collect::<Vec<_>>()
+        })?;
+        let table = |(name, hours): (String, [f32; 2])| -> R<Table> {
+            let t = lua.create_table()?;
+            (t.set("name", name)?, t.set("hours", hours)?);
+            Ok(t)
+        };
+        all.into_iter().map(table).collect::<R<Vec<Table>>>()
     });
     m.add_method("open", |lua, _, (name, from): (String, Option<V3>)| {
         attempt(lua, |w| {

@@ -20,6 +20,11 @@ local HOME = {
     knows = "skald/codex",
     skill = "skald/skills",
     points = "skald/skills",
+    opinion = "skald/ai/memory/words",
+    standing = "skald/ai/memory/words",
+    wanted = "skald/ai/memory/words",
+    fine_of = "skald/ai/memory/words",
+    settle = "skald/ai/memory/words",
 }
 
 function L.add(name, f) extra[name] = f end

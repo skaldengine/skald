@@ -84,7 +84,7 @@ The scene needs a [`[nav]`](ai.md#nav-in-the-scene-file) table. All keys of [`mi
 | `leash` | none | Metres from `home`. If it or its enemy is further away, it goes home |
 | `resets` | false | At home it is healed, and the first phase begins again |
 
-Two bosses, or a boss with helpers, share turns like any [squad](ai.md#squads-and-turns): never more than `ai.limit.melee` strike at once.
+Two bosses, or a boss with helpers, share turns like any [squad](squads.md#turns): never more than `ai.limit.melee` strike at once.
 
 ## Attacks
 

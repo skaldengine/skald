@@ -1,0 +1,4 @@
+# What the people of the lab think of a deed. The built-in ones stand in docs/en/residents.md
+[deed.theft]
+worth = -0.5
+fine = 30

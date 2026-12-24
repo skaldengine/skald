@@ -7,6 +7,7 @@ local spots = require("skald/ai/spots")
 local boss = require("skald/ai/boss/check")
 local orders = require("skald/ai/companion/orders")
 local down = require("skald/ai/companion/down")
+local deeds = require("skald/ai/memory/deeds")
 local who = require("skald/who")
 local M = {}
 
@@ -16,7 +17,7 @@ local N, S, L, T, Y, A = may("number"), may("string"), may("list"), may("table")
 local EVERY = {
     like = S, team = S, friends = L, squad = S, hp = N, poise = N, poise_regen = N, senses = T, search = N,
     lose = N, every = N, data = T, home = A, tactics = T, drop = L, help = S, clips = T,
-    law = N, ["do"] = L,
+    law = N, reports = Y, ties = T, remembers = N, far = N, keys = L, ["do"] = L,
 }
 local MELEE = {
     route = L, post = A, yaw = N, walk = N, wait = N, attacks = L, speed = N, stalk = N, combo = N, rest = L, ring = L,
@@ -38,6 +39,7 @@ local KEYS = {
     villager = PEOPLE,
     trader = {
         plan = L, safe = S, shy = Y, speed = N, call = N, stall = S, open = L, greet = N, lines = T, yaw = N,
+        refuses = N,
     },
     boss = {
         route = L, post = A, yaw = N, walk = N, wait = N, attacks = L, speed = N, stalk = N, rest = L, ring = L,
@@ -50,7 +52,7 @@ local KEYS = {
     mind = {},
 }
 local CLIPS = { calm = S, combat = S, hurt = S, death = S, talk = S }
-local TACTICS = { flankers = N, morale = N, regroup = N, rally = A }
+local TACTICS = { flankers = N, morale = N, regroup = N, rally = A, advance = N, together = Y }
 
 function M.kinds()
     local l = {}
@@ -107,6 +109,11 @@ local function check(kind, raw, where)
         if o[k] then blocks.pair(o[k], `{where}.{k}`) end
     end
     if o.tactics then P.options({ keys = TACTICS }, o.tactics, where .. ".tactics") end
+    for name, like in o.ties or {} do
+        if type(like) ~= "number" or like < -1 or like > 1 then
+            error(`{where}.ties.{name} has to be a number from -1 (hates) to 1 (likes)`, 0)
+        end
+    end
     if o.clips then
         local c = P.options({ keys = CLIPS }, o.clips, where .. ".clips")
         if c.combat and not c.calm then error(`{where}.clips needs 'calm' as well, for after the fight`, 0) end
@@ -159,6 +166,7 @@ function M.read(name)
         for _, n in all do
             read(n, {})
         end
+        deeds.all()
     end
     if table.find(all, name) then return read(name, {}) end
     if KEYS[name] then return name, {} end

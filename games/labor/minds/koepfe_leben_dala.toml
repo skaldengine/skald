@@ -1,0 +1,17 @@
+# Sells from the cart from eight to six. Whoever steals gets nothing until it is paid
+like = "trader"
+team = "village"
+friends = ["player"]
+law = 60
+reports = true
+far = 45
+open = [8, 18]
+greet = 3.5
+refuses = -0.2
+safe = "eat"
+call = 25
+plan = [[0, "sleep", "house_east"], [18, "talk", "tavern"], [22, "sleep", "house_east"]]
+[lines]
+greet = ["Fresh bread!"]
+bye = ["Come back soon."]
+refuse = ["Not for thieves."]

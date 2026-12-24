@@ -116,6 +116,7 @@ function M.civilian(e, o)
     local me = frame.base(e, o, "civilian", MILD, list)
     -- Nicht alle gehen zur selben Minute los, aber jeder jeden Tag zu seiner
     me.plan, me.late = plan, (e.id * 37 % 101 / 100 - 0.5) * (o.spread or 0)
+    me.walks, me.greets = 1.3, o.lines ~= nil and o.lines.greet ~= nil
     return me
 end
 
@@ -129,11 +130,14 @@ function M.villager(e, o)
 end
 
 -- Händler: steht zu den Öffnungszeiten am Stand, begrüßt, wer kommt, und ruft um Hilfe, wenn es gefährlich wird
--- o: { stall = "trade", open = {8, 19}, greet = 3.5, lines = {…}, plan (nach Ladenschluss), safe, call = 30 }
+-- o: { stall = "trade", open = {8, 19}, greet = 3.5, lines = {…}, refuses = -0.5, plan (nach Ladenschluss), safe,
+-- call = 30 }
 function M.trader(e, o)
     local flee = parts.flee({ safe = o.safe, shy = o.shy, speed = o.speed, call = o.call or 30 })
     local free = if o.plan then parts.routine(o.plan) else parts.post(nil, o.yaw)
-    return frame.base(e, o, "trader", MILD, { free, parts.tend(o), flee })
+    local me = frame.base(e, o, "trader", MILD, { free, parts.tend(o), flee })
+    me.plan, me.stall = o.plan, { spot = o.stall or "trade", open = o.open }
+    return me
 end
 
 -- Aus dem Nichts: nur was in `options` und `fight` steht

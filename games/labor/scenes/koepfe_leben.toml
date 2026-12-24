@@ -1,0 +1,231 @@
+# Residents with a day of their own: Ada works at the anvil with a tool in her hand, Dala opens her cart at eight, at
+# night all of them vanish into their houses. Somebody takes a loaf, Ada runs for the watch, Dala refuses to sell until
+# it is paid. Then the camera leaves for the evening, and finds everybody where that hour would have brought them.
+height = "ki.hgt"
+preload = ["ki_leute", "ki_schwert", "ki_blau", "ki_gruen", "ki_braun", "ki_pelz"]
+
+[env]
+sun_angle = 292
+sun_height = 34
+sun_strength = 7.0
+sun_color = [1.0, 0.80, 0.60]
+sky = 0.95
+clouds = 0.4
+aurora = 0.0
+zenith = [0.075, 0.150, 0.330]
+horizon = [0.46, 0.43, 0.44]
+fog = 0.003
+fog_height = 10
+exposure = 1.05
+contrast = 1.1
+vignette = 0.3
+wind = 0.6
+
+[camera]
+pos = [0, 13, 20]
+target = [0, 0.2, -1]
+fov = 56
+
+[nav]
+area = [-16, -14, 16, 14]
+hour = 7.6
+day = 600                   # an hour lasts 25 seconds
+# ---------------- Where they work
+[[nav.spot]]
+name = "anvil"
+kind = "work"
+pos = [11.2, 0, 9]
+yaw = -90
+clip = "arbeiten"
+tool = "ki_schwert"         # the blade she works on
+only = ["ada"]
+stay = [40, 80]
+[[nav.spot]]
+name = "well"
+kind = "work"
+pos = [0, 0, 0]
+ring = 1.6
+places = 3
+clip = "arbeiten"
+stay = [40, 80]
+[[nav.spot]]
+name = "barrels"
+kind = "work"
+pos = [-7, 0, -4]
+ring = 1.2
+places = 3
+clip = "arbeiten"
+stay = [40, 80]
+[[nav.spot]]
+name = "stall"
+kind = "trade"
+pos = [5, 0, -7.5]
+yaw = 180
+# ---------------- Where they eat and talk
+[[nav.spot]]
+name = "fire1"
+kind = "eat"
+pos = [-6.5, 0, 3]
+ring = 1.75
+places = 3
+clip = "sitzen"
+stay = [35, 45]
+[[nav.spot]]
+name = "fire2"
+kind = "eat"
+pos = [6.5, 0, 3]
+ring = 1.75
+places = 3
+clip = "sitzen"
+stay = [35, 45]
+[[nav.spot]]
+name = "tavern"
+kind = "talk"
+pos = [-4, 0, -10.5]
+ring = 1.2
+places = 6
+clip = "reden"
+open = [17, 23]
+# ---------------- Where they sleep: before the front door, whoever uses it is gone until morning
+[[nav.spot]]
+name = "house_west"
+kind = "sleep"
+pos = [-8.5, 0, 9.5]
+yaw = 90
+places = 4
+inside = true
+[[nav.spot]]
+name = "house_east"
+kind = "sleep"
+pos = [10.1, 0, 0.5]
+yaw = -90
+inside = true
+only = ["koepfe_leben_dala"]
+[[nav.spot]]
+name = "bell"
+kind = "alarm"
+pos = [0, 0, 9]
+
+# ---------------- Ground and houses
+[[entity]]
+name = "ground"
+model = "ki_boden"
+[[entity]]
+name = "mountains"
+model = "mountains"
+rt = false
+[[prefab]]
+prefab = "koepfe_dach"
+rows = """
+-4 0 -10.5
+12 0 9
+"""
+[[entity]]
+name = "home_west"
+model = "ki_haus0"
+pos = [-12, 0.12, 9.5]
+rot = [90, 0, 0]
+collider = { shape = "box", size = [3.9, 1.6, 2.85], offset = [0, 1.4, 0] }
+[[entity]]
+name = "home_east"
+model = "ki_haus1"
+pos = [13.2, 0.12, 0.5]
+rot = [-90, 0, 0]
+collider = { shape = "box", size = [2.5, 1.6, 2.4], offset = [0, 1.4, 0] }
+
+# ---------------- What they work with
+[[entity]]
+name = "fountain"
+model = "ki_brunnen"
+pos = [0, 0, 0]
+collider = { shape = "cylinder", size = [1.0, 0.45], offset = [0, 0.45, 0] }
+[[entity]]
+name = "cart"
+model = "ki_karren"
+pos = [5, 0, -6.2]
+collider = { shape = "box", size = [1, 0.62, 0.7], offset = [0, 0.62, 0] }
+[[place]]
+model = "ki_kiste"
+collider = { offset = [0, 0.31, 0], shape = "box", size = [0.42, 0.31, 0.3] }
+rows = """
+12.1 0 9 80
+12.9 0 10.2 15
+ 6.8 0 -7 20
+"""
+[[place]]
+model = "ki_fass"
+collider = { offset = [0, 0.46, 0], shape = "cylinder", size = [0.34, 0.46] }
+rows = """
+-7.3 0 -4.2
+-6.6 0 -4.0 40
+-7.1 0 -3.6 80
+"""
+[[place]]
+model = "ki_campfire"
+glow = 1.0
+fire = { pos = [0, 0.05, 0], scale = 0.8, power = 10 }
+collider = { shape = "cylinder", size = [0.6, 0.2], offset = [0, 0.2, 0] }
+rows = """
+-6.5 0 3
+ 6.5 0 3
+"""
+[[place]]
+model = "ki_sitzstamm"
+rows = """
+-6.5 0 1
+-8.23 0 4 120
+-4.77 0 4 240
+ 6.5 0 1
+ 4.77 0 4 120
+ 8.23 0 4 240
+"""
+[[entity]]
+name = "loaf"               # right beside Ada, and the tag says to whom it belongs
+model = "ki_buendel"
+pos = [9.7, 0.1, 7.9]
+scale = 0.6
+tags = ["village"]
+parts.pickup = { spin = 0, float = 0, reach = 0.6 }
+
+# ---------------- The people. `far` puts them where they would be at this hour, so it does not matter where they stand
+[[entity]]
+name = "ada"
+character = "ki_leute"
+pos = [9, 0, 6]
+paint = { ki_w_cloak = "ki_braun", ki_w_scarf = "ki_braun" }
+parts.mind = { is = "koepfe_leben_ada" }
+[[entity]]
+name = "bo"
+character = "ki_leute"
+pos = [2, 0, 4]
+paint = { ki_w_cloak = "ki_gruen", ki_w_scarf = "ki_gruen" }
+parts.mind = { is = "koepfe_leben" }
+[[entity]]
+name = "cy"
+character = "ki_leute"
+pos = [-3, 0, 5]
+paint = { ki_w_cloak = "ki_pelz", ki_w_scarf = "ki_pelz" }
+parts.mind = { is = "koepfe_leben" }
+[[entity]]
+name = "eli"
+character = "ki_leute"
+pos = [-3, 0, -3]
+paint = { ki_w_cloak = "ki_gruen", ki_w_scarf = "ki_braun" }
+parts.mind = { is = "koepfe_leben" }
+[[entity]]
+name = "dala"
+character = "ki_leute"
+pos = [8, 0, -3]
+paint = { ki_w_cloak = "ki_blau", ki_w_scarf = "ki_pelz" }
+parts.mind = { is = "koepfe_leben_dala" }
+[[entity]]
+name = "ragna"              # the watch, too far away and turned away from the anvil
+character = "ki_schwert"
+pos = [-11, 0, -8]
+paint = { ki_w_cloak = "ki_blau", ki_w_scarf = "ki_blau", ki_w_fur = "ki_pelz" }
+parts.mind = { is = "koepfe_dorf_wache", post = [-11, 0, -8], yaw = 0 }
+[[entity]]
+name = "hero"
+character = "ki_held"
+pos = [1, 0, 7]
+parts.health = { hp = 2000 }

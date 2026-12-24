@@ -28,6 +28,7 @@ end
 -- help, clips }
 function M.base(e, o, kind, senses, options)
     if o.help then table.insert(options, parts.fetch_help({ at = o.help })) end
+    if o.reports then table.insert(options, parts.report()) end
     M.change(options, o.options, o.drop)
     -- Wer sonst nicht kämpft, tut es, wenn er etwas dafür bekommt
     local fights = false
@@ -49,11 +50,16 @@ function M.base(e, o, kind, senses, options)
         lose = o.lose,
         every = o.every,
         law = o.law,
+        reports = o.reports,
+        ties = o.ties,
+        remembers = o.remembers,
+        far = if o.far and o.far > 0 then o.far else nil,
     })
     for _, t in o.friends or {} do
         nav:friends(me.team, t)
     end
     me.kind, me.route, me.clips, me.lines = kind, o.route, o.clips, o.lines
+    me.keys = if o.keys and #o.keys > 0 then o.keys else nil
     if o.hp then
         -- Wer schon einer war, fängt neu an
         local old = combat.of(e)
@@ -88,7 +94,7 @@ function M.blades(o)
     press.want = function(me)
         local d = parts.foe_dist(me)
         local s, why = want(me)
-        if d < ring[2] and not squad.ask(me, me.foe.who, "melee", 3 - d) then return 0, "waits for a turn" end
+        if d < ring[2] and not squad.ask(me, me.foe.who, "melee", 3 - d) then return 0, squad.why(me) end
         if d < ring[2] and s > 0 then return 0.8, "has the turn" end
         return s, why
     end

@@ -5,15 +5,24 @@ local M = { list = {}, by = {}, begun = {}, left = {} }
 local Mind = {}
 Mind.__index = Mind
 
--- So weit weg von jedem Zuschauer genügt es, seltener nachzudenken
-local FAR = 60
+-- Weiter als FAR von jedem Zuschauer denkt jeder seltener nach. Solange nichts los ist, wird es schon ab NEAR_BY
+-- allmählich weniger, höchstens CALM mal so selten
+local FAR, NEAR_BY, CALM = 60, 30, 6
 -- So viel besser muss eine andere sein, damit jemand mitten in etwas aufhört
 local STICKY = 0.08
 local HISTORY = 16
--- So viele sieht er sich an, wenn er sich für einen Gegner entscheidet
-local NEAR = 12
 -- So lange nach dem Verschwinden eines Gegners kann ein Ablauf noch mit ihm rechnen
 local GONE = 6
+
+-- Wie viel gerade gedacht wird: in dieser Sekunde, und in der letzten ganzen. Für `skald ai load`
+local second = { at = 0, thinks = 0, seeks = 0, waits = 0 }
+M.load = second
+local function count(what)
+    if time.now - second.at >= 1 then
+        M.load, second = second, { at = time.now, thinks = 0, seeks = 0, waits = 0 }
+    end
+    second[what] += 1
+end
 
 -- o: { team, senses = {…}, options = {…}, search = 20, every = 0.25, data = {} }
 function M.new(e, o)
@@ -33,6 +42,8 @@ function M.new(e, o)
         cool = {},
         log = {},
         scores = {},
+        turn = 0,
+        slow = 1,
         path = {},
         foe = nil,
         -- Nicht alle im selben Bild
@@ -79,55 +90,6 @@ function Mind:set_level(l, why)
     emit("ai:level", { me = self, who = self.e, level = l, was = was, foe = self.foe and self.foe.who })
 end
 
--- Der wichtigste Gegner von diesen. Tote vergisst er
-local function pick(self, all)
-    local best, here = nil, self.e.pos
-    for _, k in all do
-        if k.who.alive and not (M.dead and M.dead(k.who)) then
-            -- `judge(me, k)`: wie sehr ihn dieser etwas angeht, nil = gar nicht. Vergessen wird er deshalb nicht
-            local extra = if self.judge then self.judge(self, k) else 0
-            if not extra then continue end
-            local d = dist(k.pos, here)
-            local s = (if k.level == "spotted" then 2 else k.aware) + (if k.seen then 0.5 else 0) - d * 0.02 + extra
-            -- Beim alten Gegner bleiben, wenn der neue nicht klar wichtiger ist
-            if self.foe and self.foe.who == k.who then s += 0.25 end
-            if not best or s > best.s then best = { s = s, k = k } end
-        else
-            if not k.who.alive then self.vanished = time.now end
-            self.e:forget(k.who)
-        end
-    end
-    return best and best.k
-end
-
--- Ruhig, misstrauisch, suchend oder im Kampf? Das folgt allein aus dem, was er weiß.
-function Mind:look_around()
-    -- In einer Schlacht kennt er Hunderte. Die besten genügen, dazu der bisherige Gegner
-    local all = self.e:known(NEAR)
-    local many = #all == NEAR
-    if many and self.foe then table.insert(all, self.e:knows(self.foe.who)) end
-    self.foe = pick(self, all)
-    if many and not self.foe then self.foe = pick(self, self.e:known()) end
-    local f = self.foe
-    if f and f.level == "spotted" then
-        if f.since < (self.o.lose or 3.5) then
-            self:set_level("combat", f.how)
-        else
-            self:set_level("searching", string.format("lost for %.1f s", f.since))
-        end
-    elseif self.level == "combat" or self.level == "searching" then
-        if self.level == "combat" then
-            self:set_level("searching", "lost")
-        elseif self:mood() > (self.o.search or 20) then
-            self:set_level("calm", "gave up")
-        end
-    elseif f and f.level == "suspicious" then
-        self:set_level("suspicious", f.how)
-    elseif self.level == "suspicious" and self:mood() > 3 then
-        self:set_level("calm", "nothing there")
-    end
-end
-
 function Mind:note(kind, name, why, score)
     table.insert(self.log, { t = time.now, kind = kind, name = name, why = why, score = score })
     if #self.log > HISTORY then table.remove(self.log, 1) end
@@ -144,7 +106,13 @@ function Mind:rate(list, depth)
             s, r = o.want(self)
             s = s or 0
         end
-        self.scores[depth .. o.name] = { name = o.name, depth = depth, score = s, why = r or "", at = o.at }
+        -- Derselbe Eintrag wie beim letzten Mal, sonst entstünden bei Hunderten in jeder Sekunde Tausende
+        local e = self.scores[o]
+        if not e then
+            e = { name = o.name, depth = depth }
+            self.scores[o] = e
+        end
+        e.score, e.why, e.at, e.turn = s, r or "", o.at, self.turn
         local has = s + (if self.path[depth] and self.path[depth].o == o then STICKY else 0)
         if s > 0 and has > top then
             best, top, why = o, has, r or ""
@@ -157,6 +125,8 @@ local function finish(me, depth)
     for k = #me.path, depth, -1 do
         local p = me.path[k]
         me.path[k] = nil
+        -- Wo er hinwollte, ist wieder frei
+        me.taken = nil
         stop(p.run)
         if p.o.cooldown then me.cool[p.o] = time.now + p.o.cooldown end
         if p.o.exit then p.o.exit(me) end
@@ -219,12 +189,27 @@ function Mind:dead()
     return self.life ~= nil and self.life.dead == true
 end
 
+-- So viel seltener als sonst denkt er gerade nach
+local function pace(me)
+    local d = me.e.watched
+    if me.level == "calm" then return clamp(1 + (d - NEAR_BY) / 15, 1, CALM) end
+    return if d > FAR then 3 else 1
+end
+
 function Mind:update(dt)
     local foe = self.foe
     if foe and not foe.who.alive then
         foe, self.foe, self.vanished = nil, nil, time.now
     end
-    if self.f then self.f:update(dt, foe and foe.who) end
+    local f = self.f
+    if f then
+        -- Wer nur dasteht und unverletzt ist, braucht das nicht: Es läuft in jedem Bild für jeden
+        if f.act or f.invuln > 0 or f.poise ~= f.max_poise or f.shown ~= f.hp then
+            f:update(dt, foe and foe.who)
+        else
+            f.t += dt
+        end
+    end
     if not self.woken then
         -- Beim ersten Mal, wenn alle schon da sind: Sinne einschalten, an einen Spielstand anknüpfen
         self.woken, self.key = true, self.e.key
@@ -243,12 +228,15 @@ function Mind:update(dt)
         return
     end
     if self.asleep or time.now < self.next then return end
-    self.next = time.now + (self.o.every or 0.25) * (if self.e.watched > FAR then 3 else 1)
+    count("thinks")
+    self.slow = pace(self)
+    self.pause = (self.o.every or 0.25) * self.slow
+    self.next = time.now + self.pause
     self:look_around()
     if self.each then self.each() end
     -- Wer die Stimmung hört, darf ihn entlassen oder entfernen
     if M.by[self.e.id] ~= self or not self.e.alive then return end
-    self.scores = {}
+    self.turn += 1
     self:choose(self.options, 1)
 end
 
@@ -275,5 +263,14 @@ on_tick(function()
     end
 end, -100)
 
-require("skald/ai/acts")(Mind)
+-- Wer fast nie nachdenkt, soll trotzdem gleich merken, dass jemand kommt
+for _, name in { "suspicious", "spotted" } do
+    on(name, function(ev)
+        local me = M.by[ev.who.id]
+        if me and me.slow > 1 then me.next = time.now end
+    end)
+end
+
+require("skald/ai/mood")(Mind, M)
+require("skald/ai/acts")(Mind, count)
 return M
