@@ -63,6 +63,8 @@ void object(inout Work w, VOut v) {
 /// Der Boden: entweder ist der Bildpunkt selbst einer, oder er liegt auf dem Fuß eines Dings. Nur ein Aufruf, damit der
 /// Shader klein bleibt
 void stand(inout Work w, inout VOut v, bool soil) {
+    if (!STUCK && !soil) return;
+    soil = soil || !STUCK;
     Foot foot = {};
     float near = 0, cover = soil ? 1 : touch(w, v, foot);
     if (cover <= .004) return;
@@ -142,7 +144,7 @@ GOut shade(VOut v) {
 #ifdef OWN
     if (soil) own_shade(w, v);
 #endif
-    if (f->decals_n != 0 || (w.i->flags >> 16 & 31) != 0) decals(w, v);
+    if (STUCK && (f->decals_n != 0 || (w.i->flags >> 16 & 31) != 0)) decals(w, v);
     if (w.i->wet.x >= 1) wet_body(w, v);
     if (f->water_map != NONE) wet_shore(w, v);
     wet_falls(w, v);

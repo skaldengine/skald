@@ -72,24 +72,23 @@ pub struct Geometry {
     geo_cut: Pipe,
     dice: Pipe,
     geo_patch: Pipe,
-    resolve: Pipe,
+    /// Alles andere: je Schalter `rich` und `marked` ein eigener
+    resolve: [[Pipe; 2]; 2],
     /// Boden einer Landschaft: nackt und mit Aufklebern. Gebaut werden sie erst, wenn ein Spiel sie braucht
     land: [Pipe; 2],
     /// Derselbe mit Shadern des Spiels, wenn es welche mitbringt
     land_own: Option<Pipe>,
     /// Welcher davon in diesem Bild dran ist, 2 ist der mit Shadern des Spiels
     pub soil: usize,
-    resolve_rich: Pipe,
     /// Dinge mit einem Shader des Spiels. Gibt es nur, wenn es einen mitbringt
     own: Option<Pipe>,
-    /// So ein Ding steht in diesem Bild
-    pub mine: bool,
+    pub mine: bool, // so ein Ding steht in diesem Bild
     /// Für Aufkleber mit einem Shader des Spiels, statt `resolve`
     stuck: Option<Pipe>,
-    /// So ein Aufkleber klebt in diesem Bild
-    pub sticky: bool,
+    pub sticky: bool, // so ein Aufkleber klebt in diesem Bild
     /// Ein Material hat Lack oder weitere Lagen
     pub rich: bool,
+    pub marked: bool, // es gibt Aufkleber oder einen Übergang zum Boden
     /// Ferne Bäume als Bilder
     pub far: Pipes,
     pyramid: Pyramid,
@@ -128,12 +127,13 @@ impl Geometry {
                 vec![("ms_patch", S::MESH_EXT), ("fs_patch", S::FRAGMENT)],
                 vis,
             )),
-            resolve: pl.compute(file, "resolve"),
+            resolve: [["resolve", "resolve_marked"], ["resolve_rich", "resolve_rich_marked"]]
+                .map(|r| r.map(|e| pl.compute(file, e))),
             land: ["resolve_land", "resolve_land_stuck"].map(|e| pl.later(PipeDesc::compute("land.slang", e))),
             land_own: land_own(pl),
             soil: 0,
-            resolve_rich: pl.compute(file, "resolve_rich"),
             rich: false,
+            marked: false,
             own: own(pl),
             mine: false,
             stuck: stuck(pl),
@@ -260,7 +260,7 @@ impl Geometry {
         cmd.scope("materials", |cmd| {
             cmd.sampled(&[&t.vis]).storage(&[&t.albedo, &t.normal[x.cur], &t.material, &t.motion, &t.emissive]);
             let made = |p: &Pipe| pl.get(*p) != vk::Pipeline::null();
-            let pipe = if self.rich { self.resolve_rich } else { self.resolve };
+            let pipe = self.resolve[self.rich as usize][self.marked as usize];
             let pipe = self.stuck.filter(|p| self.sticky && made(p)).unwrap_or(pipe);
             cmd.dispatch_px(pl.get(pipe), &base, t.res[0], t.res[1]);
             if x.v.land.is_some() {

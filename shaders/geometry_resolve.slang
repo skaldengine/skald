@@ -8,12 +8,27 @@
 [shader("compute")] [numthreads(8, 8, 1)]
 void resolve(uint3 id: SV_DispatchThreadID) {
     RICH = false;
+    STUCK = false;
     pixel(id);
 }
 /// Dasselbe für Szenen, in denen ein Material Lack, `fabric` oder weitere Lagen hat
 [shader("compute")] [numthreads(8, 8, 1)]
 void resolve_rich(uint3 id: SV_DispatchThreadID) {
     RICH = true;
+    STUCK = false;
+    pixel(id);
+}
+/// Beide noch einmal, solange Aufkleber oder der Übergang zum Boden im Bild sein können
+[shader("compute")] [numthreads(8, 8, 1)]
+void resolve_marked(uint3 id: SV_DispatchThreadID) {
+    RICH = false;
+    STUCK = true;
+    pixel(id);
+}
+[shader("compute")] [numthreads(8, 8, 1)]
+void resolve_rich_marked(uint3 id: SV_DispatchThreadID) {
+    RICH = true;
+    STUCK = true;
     pixel(id);
 }
 /// Dreht sich die Normale innerhalb eines Bildpunkts, spiegelt er in viele Richtungen zugleich: Er ist rauer. Sonst
