@@ -164,7 +164,8 @@ fn first(j: &Job, file: &Source, b: &Body, title: &str, made: &mut Made) -> Resu
     let own = free(own_name(&j.name, title, made.taken.len()), &mut made.taken);
     let animal = src.rig.beast.is_some();
     let o = Opts { no_motions: o.no_motions || animal, ..o.clone() };
-    let one = Job { dir: j.dir.clone(), name: own.clone(), doc: part(top), o: &o, of: Some(j) };
+    let one =
+        Job { dir: j.dir.clone(), name: own.clone(), doc: part(top), o: &o, of: Some(j), owners: Default::default() };
     let turn = about(&Source::new(&one.doc, &own, &o)?.base);
     let mut new = single::bring(&one)?;
     if animal && !j.o.no_motions && !one.doc.list("animations").is_empty() {
