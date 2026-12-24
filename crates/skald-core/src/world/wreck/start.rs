@@ -5,7 +5,7 @@ use crate::{
     world::{Entity, World},
 };
 use glam::Vec3;
-use skald_asset::shatter::Shards;
+use skald_asset::shatter::{Shard, Shards};
 use std::{collections::BTreeMap, sync::Arc};
 
 /// Fällt nichts Schwereres an: kg je m³ gelten für volle Größe, ein kleineres Ding wiegt weniger
@@ -38,7 +38,7 @@ impl World {
         let kind = kind.unwrap_or_else(|| stuff_name(shards.kind).into());
         let layer = e.body.as_ref().map(|b| b.desc.layer.clone()).unwrap_or_default();
         // Ein loses Ding wiegt so viel, wie in der Szene steht
-        let real: f32 = shards.pieces.iter().map(|p| p.volume).sum::<f32>() * shards.density * volume(e.scale);
+        let real: f32 = (0..shards.pieces.len()).map(|k| shards.weight(k)).sum::<f32>() * volume(e.scale);
         let share = e.body.as_ref().filter(|b| b.mass > 0.0).map_or(1.0, |b| b.mass / real.max(1e-4));
         let (at, scale) = ((e.pos, e.rot), e.scale);
         e.attach = None;
@@ -50,11 +50,15 @@ impl World {
         let kind = self.phys.rules.kind(&kind);
         let chips: Vec<_> = (0u32..)
             .zip(&shards.pieces)
-            .map(|(k, p)| (k, p.mid * scale, (p.volume * shards.density * volume(scale) * share).max(0.002)))
+            .map(|(k, p)| (k, p.mid * scale, (shards.weight(k as usize) * volume(scale) * share).max(0.002)))
             .collect();
+        // Balken in einer Mauer klingen nach Holz, was auch immer das Ding ist
+        let more: Vec<u16> = shards.grades.iter().map(|g| self.phys.rules.kind(stuff_name(g.kind))).collect();
+        let of = |p: &Shard| if p.grade == 0 { kind } else { more[p.grade as usize - 1] };
+        let kinds: Vec<u16> = if more.is_empty() { vec![] } else { shards.pieces.iter().map(of).collect() };
         let shells = self.wrecks.shells[&self.entities[i].model].clone();
-        let new =
-            NewClump { id, at, vel, spin, fixed: !loose, chips: &chips, shells: &shells, scale, kind, layer: &layer };
+        let (fixed, chips, shells, layer, kinds) = (!loose, &chips[..], &shells, &layer[..], &kinds[..]);
+        let new = NewClump { id, at, vel, spin, fixed, chips, shells, scale, kind, layer, kinds };
         let (body, own) = self.phys.add_clump(&new);
         let mids: Vec<_> = own.iter().copied().zip(chips.iter().map(|c| c.1)).collect();
         self.phys.hang(hung, body, &mids);
@@ -79,11 +83,14 @@ impl World {
             born: self.time,
             wait: f32::MAX,
             dead: false,
+            laid: false,
         };
         let model = self.entities[i].model.clone();
         let lift = vec![0.0; chips.len()];
         let (clumps, creaked) = (vec![lump], f32::MIN);
-        let w = Wreck { shards, model, scale, chips, bonds, clumps, kind, busy: 0, slick: 0.0, lift, creaked };
+        let (truss, fall) = Default::default();
+        let (busy, slick) = (0, 0.0);
+        let w = Wreck { shards, model, scale, chips, bonds, clumps, kind, busy, slick, lift, creaked, truss, fall };
         self.wrecks.list.insert(id, w);
         true
     }

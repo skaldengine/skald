@@ -141,7 +141,7 @@ Angles are **degrees** in the files and in scripts, not radians. `yaw = 90` look
 Know this before you begin:
 
 - **Platforms.** Windows, and in 3D only on a graphics card with ray tracing and mesh shaders. There is nothing like the Compatibility renderer for old computers. No phones, no web, no Mac, no consoles, no VR. Linux compiles but is untested. If your game has to run in a browser or on a phone, stay with Godot.
-- **An editor for everything.** The [editor](editor.md) has panels for scenes, landscapes, materials, effects, animations and cutscenes. Scripts and user interfaces are written in the text editor of your choice, shaders too: there is no visual one. `@tool` scripts do not exist.
+- **An editor for everything.** The [editor](editor.md) has panels for scenes, landscapes, materials, effects, animations and cutscenes. Small changes to scripts are made in [its panel for them](editor.md#scripts), without completion or breakpoints. For more, and for user interfaces and shaders, take the text editor of your choice: there is no visual one. `@tool` scripts do not exist.
 - **C# and GDExtension.** Rules are Luau. What is too slow for it belongs into the engine, in Rust.
 - **The Asset Library.** Models and sounds come from anywhere glTF, FBX and WAV come from, [packages](packages.md) are folders you copy. There is no list of them to browse.
 - **CSG.** The [blocks of the editor](editor.md#building-by-hand) are there for a first rough version of a place, walls with a door or a window among them. Shapes that cut something out of each other do not exist: model them, or export them from Godot as glTF.

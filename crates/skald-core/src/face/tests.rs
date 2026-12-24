@@ -49,6 +49,20 @@ fn expressions_fade_mix_and_end() {
 }
 
 #[test]
+fn an_expression_steps_back_while_the_figure_speaks() {
+    let own = format!("{STILL}\n[expressions.grin]\nshape = {{ browDown = 1 }}\ntalk = 0.25");
+    let (mut f, secs) = (face(&own), 2.0);
+    f.express("grin", 1.0, 0.1).unwrap();
+    run(&mut f, 1.0, None, |_| {});
+    let alone = f.get("browDown").unwrap();
+    let (x, _) = speak("Halt den Mund.", Lang::De, &Voice::default());
+    f.talk = Some(Talk::new("a", Arc::new(lips(&x, 32_000.0, None)), 1.0));
+    let mut least = f32::MAX;
+    run(&mut f, secs, None, |f| least = least.min(f.get("browDown").unwrap()));
+    assert!(alone > 0.95 && (least - 0.25).abs() < 0.05, "{alone} {least}");
+}
+
+#[test]
 fn eyes_aim_at_the_target_and_converge() {
     let mut f = face(STILL);
     let far = |f: &Face, to: Vec3| {

@@ -4,7 +4,8 @@ use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 
 const TEXT: &str = include_str!("../../presets/tyres.toml");
-pub const TYRES: [&str; 10] = ["road", "sport", "semi", "slick", "rain", "gravel", "offroad", "kart", "truck", "bike"];
+pub const TYRES: [&str; 12] =
+    ["road", "sport", "semi", "slick", "rain", "gravel", "offroad", "kart", "truck", "bike", "bicycle", "belt"];
 
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]

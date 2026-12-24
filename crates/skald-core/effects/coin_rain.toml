@@ -1,0 +1,81 @@
+# A treasure bursts open: gold coins jump up, ring on the ground, roll out and blink, 90 of them
+# y points up, or out of the chest. `coin_rain` with `scale = 0.6` for a small find
+range = 90
+[[emitter]]
+name = "coins"
+look = "coin"
+burst = 90
+area = [0.15, 0.05, 0.15]
+vel = [0, 4.6, 0]
+spread = 1.5
+life = [4, 7]
+size = [0.013, 0.018]
+color = [1.05, 0.72, 0.24, 1]
+palette = [[1, 1, 1], [1.05, 1, 0.9], [0.92, 0.88, 0.8]]
+fade = [0, 0.06]
+gravity = 9.8
+drag = 0.12
+spin = 1100
+hit = "bounce"
+bounce = 0.42
+[[emitter]]
+name = "late"
+look = "coin"
+delay = 0.18
+rate = 70
+duration = 0.8
+area = [0.12, 0.05, 0.12]
+vel = [0, 4, 0]
+spread = 1.2
+life = [4, 6.5]
+size = [0.012, 0.017]
+color = [1.05, 0.72, 0.24, 1]
+fade = [0, 0.06]
+gravity = 9.8
+drag = 0.12
+spin = 1100
+hit = "bounce"
+bounce = 0.42
+[[emitter]]
+name = "glint"
+look = "star"
+delay = 0.1
+rate = 26
+duration = 1.8
+shape = "ball"
+area = [0.9, 0.5, 0.9]
+at = [0, 0.5, 0]
+life = [0.15, 0.4]
+size = [0.05, 0.11]
+color = [13, 9, 3, 1]
+fade = [0.2, 0.6]
+[[emitter]]
+name = "dust"
+look = "glow"
+burst = 36
+vel = [0, 2.6, 0]
+spread = 1.5
+life = [0.4, 1.1]
+size = [0.002, 0.005]
+color = [13, 8.5, 2.6, 1]
+colors = [[0, 1.6, 1.5, 1.4, 1], [0.4, 1, 1, 1, 1], [1, 0.35, 0.35, 0.5, 1]]
+fade = [0, 0.6]
+gravity = 1.5
+drag = 1.8
+[[emitter]]
+name = "ring"
+look = "ring"
+burst = 1
+life = [0.35, 0.35]
+size = [1.1, 1.1]
+grow = [[0, 0.12], [0.25, 0.6], [1, 1]]
+color = [13, 9, 3, 1]
+fade = [0, 1]
+always = true
+[light]
+color = [1.0, 0.69, 0.31]
+power = 14
+range = 6
+flicker = 0
+life = 0.6
+at = [0, 0.4, 0]

@@ -70,7 +70,7 @@ impl Job<'_> {
         if !own.file.is_empty() && own.file != record::way(&self.dir, &whole.o.file) {
             let (name, was) = (&whole.name, own.whence());
             notes.insert(format!(
-                "'{name}' came from {was} until now. Its files in prefabs/, characters/ and anims/ stay as they are, \
+                "'{name}' came from {was} until now. Its files in characters/ and anims/ stay as they are, \
                  delete them to get new ones"
             ));
         }

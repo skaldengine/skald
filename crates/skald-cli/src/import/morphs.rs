@@ -36,9 +36,8 @@ pub fn add(p: &Part, f: &Fields, out: &mut Shape) -> Result<()> {
     let first = m.morphs.of.iter().filter(|s| **s != STILL).max().map_or(0, |s| s + 1);
     m.morphs.of.resize(m.vertices.len() - p.source.len(), STILL);
     m.morphs.of.extend(p.source.iter().map(|s| s + first));
-    let names = &p.mesh["extras"]["targetNames"];
     for (k, t) in targets.iter().enumerate() {
-        let name = names[k].as_str().map_or_else(|| format!("morph{k}"), String::from);
+        let name = name(p.mesh, k);
         let (pos, normal) = moves(p, f, t).with_context(|| format!("morph target '{name}'"))?;
         let i = m.morphs.targets.iter().position(|t| t.name == name).unwrap_or_else(|| {
             m.morphs.targets.push(RawMorph { name, ..Default::default() });
@@ -54,6 +53,11 @@ pub fn add(p: &Part, f: &Fields, out: &mut Shape) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// Name eines Formziels, in Skald derselbe wie in der Datei
+pub fn name(mesh: &Value, k: usize) -> String {
+    mesh["extras"]["targetNames"][k].as_str().map_or_else(|| format!("morph{k}"), String::from)
 }
 
 /// Verschiebung und Änderung der Normale aller Ecken der Datei

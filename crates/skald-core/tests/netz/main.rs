@@ -1,5 +1,6 @@
 //! Ein Server und mehrere Mitspieler an einer gerechneten schlechten Leitung.
 mod bild;
+mod bleibt;
 mod boese;
 mod erbe;
 mod fern;
@@ -9,12 +10,15 @@ mod gemerkt;
 #[path = "../hilfe/mod.rs"]
 mod hilfe;
 mod immer;
+mod klettern;
 mod leitung;
 #[allow(dead_code)]
 #[path = "../laufen/hilfe.rs"]
 mod mensch;
 mod paar;
+mod raum;
 mod rennen;
+mod sattel;
 mod stadt;
 mod stimme;
 mod wagen;
@@ -151,6 +155,8 @@ fn opts(players: usize, loss: f64, delay: u64, bot: bool) -> PartyOpts {
         quality: Quality { loss, delay: delay * MS, jitter: delay * MS / 10, ..Default::default() },
         seed: 5,
         bot: bot.then(|| "kreis".into()),
+        relay: false,
+        world: None,
     }
 }
 fn run(p: &mut Party, a: &Assets, secs: f32) {

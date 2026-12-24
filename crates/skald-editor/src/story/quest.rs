@@ -93,7 +93,7 @@ fn ways(all: &[Part], nodes: &[Node]) -> Vec<Edge> {
             let next = text(v, "next");
             if next.is_empty() {
                 let maybe = yes(v, "optional");
-                out.extend(g[1].iter().map(|&to| Edge { from, to, row: None, maybe }));
+                out.extend(g[1].iter().map(|&to| Edge { from, to, row: None, into: None, maybe }));
                 continue;
             }
             // Eine Kennung, oder ein Ausdruck, in dem Kennungen als Text stehen
@@ -103,7 +103,7 @@ fn ways(all: &[Part], nodes: &[Node]) -> Vec<Edge> {
             };
             for (to, n) in nodes.iter().enumerate().skip(1) {
                 if hit(n.key.trim_start_matches('*')) {
-                    out.push(Edge { from, to, row: None, maybe: !plain });
+                    out.push(Edge { from, to, row: None, into: None, maybe: !plain });
                 }
             }
         }

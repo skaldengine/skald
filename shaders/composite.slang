@@ -13,6 +13,9 @@
 #include "mask.slang"
 #include "sky.slang"
 #include "view.slang"
+#ifdef OWN_LIGHT
+#include "own_light_step.slang"
+#endif
 
 /// Himmel hinter allem, mit Sonnen- oder Mondscheibe
 float3 backdrop(Frame* f, float3 d) {
@@ -59,6 +62,9 @@ void composite(uint3 id: SV_DispatchThreadID) {
             c = fabric(f, s, e);
         else
             c = (s.special > .01 && s.special < .08 ? flesh(f, s, px) : surface(f, s)) + e;
+#ifdef OWN_LIGHT
+        c = own_lit(f, s, e, c, px, t);
+#endif
     }
     float vz = z <= 0 ? f->fog_far : f->near / z;
     Light l;

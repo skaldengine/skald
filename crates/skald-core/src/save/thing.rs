@@ -76,6 +76,7 @@ pub struct Thing {
     dissolve: f32,
     tint: [f32; 4],
     dirt: f32,
+    mark: u8,
     shade: Option<Arc<Shade>>,
     light: Option<f32>,
     fire: Option<f32>,
@@ -125,6 +126,7 @@ impl Thing {
             dissolve: e.dissolve,
             tint: e.tint,
             dirt: e.dirt,
+            mark: e.mark,
             shade: e.shade.clone(),
             light: e.light.as_ref().map(|l| l.strength()),
             fire: e.fire.map(|f| f.power),
@@ -155,6 +157,10 @@ impl Thing {
     /// Was seit `base` anders ist
     pub fn since(&self, base: &Self) -> Map<String, Value> {
         let mut m = Map::new();
+        // Das meiste steht noch da wie am Anfang
+        if self == base {
+            return m;
+        }
         let mut put = |k: &str, new: bool, v: Value| {
             if new {
                 m.insert(k.into(), v);
@@ -177,6 +183,7 @@ impl Thing {
         put("dissolve", apart(self.dissolve, base.dissolve), round(self.dissolve));
         put("tint", self.tint.iter().zip(base.tint).any(|(a, b)| apart(*a, b)), list(&self.tint));
         put("dirt", apart(self.dirt, base.dirt), round(self.dirt));
+        put("mark", self.mark != base.mark, json!(self.mark));
         put("shade", self.shade != base.shade, json!(self.shade.as_deref()));
         put("light", apart_some(self.light, base.light), round(self.light.unwrap_or(0.0)));
         put("fire", apart_some(self.fire, base.fire), round(self.fire.unwrap_or(0.0)));
@@ -230,6 +237,7 @@ pub fn put_on(e: &mut Entity, m: &Map<String, Value>) {
     }
     e.glow = num("glow").unwrap_or(e.glow);
     e.dirt = num("dirt").unwrap_or(e.dirt);
+    e.mark = num("mark").map_or(e.mark, |v| v as u8);
     e.dissolve = num("dissolve").unwrap_or(e.dissolve);
     if let Some(p) = num("light") {
         e.light.get_or_insert_with(Default::default).power = Some(p);

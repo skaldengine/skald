@@ -7,7 +7,7 @@ local TOOLS = {
     { "house", "House" }, { "workshop", "Workshop" }, { "bakery", "Bakery" }, { "market", "Market" },
     { "tavern", "Tavern" }, { "farm", "Farm" }, { "mill", "Mill" }, { "road:lane", "Lane" },
     { "road:street", "Street" }, { "zone:town", "Zone: town" }, { "zone:land", "Zone: land" },
-    { "demolish", "Pull down" },
+    { "copy", "Copy" }, { "pick", "Same again" }, { "demolish", "Pull down" },
 }
 local MAPS = {
     { "mood", "Mood" }, { "traffic", "Traffic" }, { "work", "Work" }, { "smoke", "Smoke" }, { "zones", "Zones" },
@@ -128,6 +128,7 @@ local function tools()
         local w = ui:measure(t[2], 17, 0) + 24
         local now = build.tool
         if now and build.what then now = if now == "house" then build.what else `{now}:{build.what}` end
+        if now == "paste" then now = "copy" end
         if view.button(x, y, w, 34, t[2], { size = 17, on = now == t[1] }) then
             build.use(if now == t[1] then nil else t[1])
         end

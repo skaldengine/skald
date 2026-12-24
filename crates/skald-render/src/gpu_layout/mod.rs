@@ -13,6 +13,7 @@ gpu_types.rs PagesGpu mesh_types.slang Pages
 gpu_types.rs InstanceGpu common.slang Instance
 gpu_types.rs MaterialGpu material_types.slang Material
 gpu_types.rs TermGpu material_stack.slang Term
+gpu_types.rs GroomGpu hair_types.slang Groom
 gpu_types.rs UiItem ui_shapes.slang Item
 gpu_types.rs UiFrame ui_shapes.slang UiFrame
 gpu_types.rs FrameGpu common.slang Frame
@@ -33,11 +34,14 @@ frame/cards.rs Save bare.slang Save
 frame/pyramid.rs HzbPush hzb.slang HzbPush
 frame/contact.rs Push contact_trace.slang Push
 frame/lighting.rs Push rt_parts.slang Push
+frame/portraits/bake.rs BakePush portrait_bake.slang Push
+frame/portraits/mod.rs PortraitGpu portrait_types.slang Portrait
 frame/plan.rs StripGpu plan_types.slang Strip
 frame/plan.rs PlanGpu plan_types.slang Plan
 frame/tracks.rs TrailPush trail.slang Push
 frame/bend.rs Push own_bend.slang Push
 frame/compute.rs Push own_cells_step.slang Push
+frame/compute/specks.rs Push own_specks_step.slang Push
 frame/screens.rs Push own_screen_step.slang Push
 frame/ui.rs UiPush ui_shapes.slang Push
 frame/volumes.rs Vol effect_volume.slang Vol
@@ -53,15 +57,22 @@ frame/figures/mod.rs SkinPush skin.slang SkinPush
 frame/figures/mod.rs Fur skin.slang Fur
 frame/figures/mod.rs DrapePush cloth.slang DrapePush
 frame/figures/mod.rs MorphPush morph.slang MorphPush
+frame/flow/mod.rs Push flow_types.slang Push
+frame/flow/slot.rs GridGpu flow_grid.slang FlowGrid
 frame/flat/mod.rs FlatGpu flat_types.slang Flat
 frame/flat/light.rs LightPush flat_light.slang Push
 frame/flat/finish.rs FinishPush flat_post.slang Push
 frame/glass/mod.rs Set glass_types.slang Set
+frame/hair/gpu.rs HairGpu hair_types.slang Hair
+frame/hair/gpu.rs HairPush hair_types.slang HairPush
 frame/indirect/data.rs RoomGpu indirect_types.slang Room
 frame/indirect/data.rs IndirectGpu indirect_types.slang Indirect
 frame/post/mod.rs PostPush post_types.slang Push
 frame/upscale/fsr.rs Push fsr_types.slang Push
 frame/water/mod.rs WaterPush water_types.slang Push
+frame/water/ocean.rs OceanGpu water_ocean.slang Ocean
+frame/water/ocean.rs TrailGpu water_ocean.slang OceanTrail
+frame/water/ocean.rs Push water_ocean_step.slang Step
 frame/water/river.rs RiverPush river_types.slang Push
 frame/water/swash.rs LiveGpu water_live.slang Live
 frame/water/swash.rs TideGpu water_live.slang Tide
@@ -76,12 +87,15 @@ res/face.rs FaceGpu face.slang Face
 view/air.rs AirGpu air_types.slang Air
 view/cards.rs CardGpu cards.slang Card
 view/contact.rs ContactGpu contact_types.slang Contact
+view/effects.rs EffectGust flow_grid.slang FlowGust
+view/flow.rs FlowSource flow_grid.slang FlowSource
 view/flat.rs SpriteGpu flat_types.slang Sprite
 view/flat.rs GlimGpu flat_types.slang Glim
 view/flat_spark.rs SparkBurst flat_spark.slang Burst
 view/plan.rs PlanLine plan_types.slang PlanLine
 water/course.rs WVert water_types.slang WVert
 water/live.rs Hull water_live.slang Hull
+water/sea/wind.rs Bin water_ocean.slang OceanBin
 water/mod.rs WaterGpu water_types.slang Water
 ";
 /// Mehr Bytes für Push-Konstanten sagt Vulkan nicht zu

@@ -42,8 +42,15 @@ impl Ground {
         let n = |v: f32| ((v / cell).ceil() as usize).clamp(1, 4096);
         Self { from, cell, w: n(size.x), h: n(size.y) }
     }
+    /// So viele Zellen hat keiner mehr
+    pub(crate) const MOST: usize = 4096 * 4096;
     pub fn cells(&self) -> usize {
         self.w * self.h
+    }
+    /// Zelle von hier, die unter der Zelle `c` eines anderen Bodens liegt
+    pub(crate) fn under(&self, other: &Self, c: usize) -> Option<usize> {
+        let p = other.mid(c);
+        if self == other { Some(c) } else { self.inside(p).then(|| self.at(p.x, p.y)) }
     }
     pub fn to(&self) -> Vec2 {
         self.from + Vec2::new(self.w as f32, self.h as f32) * self.cell
@@ -75,7 +82,7 @@ impl Ground {
             let p = self.mid(i);
             let y = |dx: f32, dz: f32| land.height(p.x + dx, p.y + dz);
             let (mid, sx, sz) = (y(0.0, 0.0), y(e, 0.0) - y(-e, 0.0), y(0.0, e) - y(0.0, -e));
-            let slope = (Vec2::new(sx, sz).length() / self.cell).atan().to_degrees();
+            let slope = crate::exact::atan2(Vec2::new(sx, sz).length(), self.cell).to_degrees();
             let deep = land.water(p.x, p.y).map_or(0.0, |w| (w - mid).max(0.0));
             [mid, slope, deep, (slope <= steep && deep < 0.6) as u32 as f32]
         };

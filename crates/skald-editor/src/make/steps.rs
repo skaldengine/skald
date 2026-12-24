@@ -12,6 +12,9 @@ pub const ACTIONS: &[Action] = &[
     new("make.screen", "Step over the whole picture", MENU, icons::FRAME_CORNERS, |cx| {
         run(cx, "Create a step over the picture", |cx| step(cx, "screen", Hook::Screen))
     }),
+    new("make.light", "Light of your own, for a drawn look", MENU, icons::SUN, |cx| {
+        run(cx, "Create a light of the game", |cx| step(cx, "screen", Hook::Light))
+    }),
     new("make.compute", "Step with a memory, for waves, tracks and growth", MENU, icons::GRID_FOUR, |cx| {
         run(cx, "Create a step with a memory", |cx| step(cx, "compute", Hook::Cell))
     }),
@@ -25,7 +28,11 @@ fn step(cx: &mut Cx, key: &str, hook: Hook) -> Result<ThingId> {
     ensure!(
         !all.is_empty(),
         "No shader of the game has a function `{key}`. Write one into shaders/ first, see `skald docs shaders`",
-        key = if hook == Hook::Cell { "cell" } else { "screen" }
+        key = match hook {
+            Hook::Cell => "cell",
+            Hook::Light => "light",
+            _ => "screen",
+        }
     );
     let list = cx.ed.docs.list();
     let own = || list.iter().filter(|i| i.key == key && i.file.starts_with("scenes/"));
@@ -35,13 +42,30 @@ fn step(cx: &mut Cx, key: &str, hook: Hook) -> Result<ThingId> {
     let (used, names) = (of("shader"), of("name"));
     let shader = all.iter().find(|s| !used.contains(*s)).unwrap_or(&all[0]).clone();
     // Shader lesen einen Speicher unter seinem Namen, Skripte einen zweiten Schritt mit demselben Shader
-    let more = (2..).map(|n| format!("{shader}{n}"));
+    let first = called(&shader, key);
+    let more = (2..).map(|n| format!("{first}{n}"));
     let taken = |n: &String| names.contains(n) || key == "screen" && used.contains(n);
-    let name = std::iter::once(shader.clone()).chain(more).find(|n| !taken(n)).unwrap_or_default();
+    let name = std::iter::once(first.to_string()).chain(more).find(|n| !taken(n)).unwrap_or_default();
     let mut v = json!({ "shader": shader });
     if key == "compute" || name != shader {
         v["name"] = name.into();
     }
+    if hook == Hook::Light {
+        v["at"] = "light".into();
+    }
     let file = cx.ed.docs.main();
     Ok(beside::add(&mut cx.ed.docs.p, &[file], key, v)?.thing)
+}
+/// Name eines neuen Schritts. Ein Speicher heißt wie die Datei: In allen ihren Fassungen steht dasselbe `Grid ripples;`,
+/// und `ripples:wide` könnte dort niemand schreiben
+fn called<'a>(shader: &'a str, key: &str) -> &'a str {
+    if key == "compute" { shader.split(':').next().unwrap_or(shader) } else { shader }
+}
+
+#[test]
+fn a_memory_has_a_name_that_shaders_can_write() {
+    let name = called("ripples:wide", "compute");
+    let d = skald_render::ComputeDesc { name: name.into(), shader: "ripples:wide".into(), ..Default::default() };
+    skald_render::ComputeDesc::check_all(&[d]).unwrap();
+    assert_eq!((name, called("ripples:wide", "screen")), ("ripples", "ripples:wide"));
 }

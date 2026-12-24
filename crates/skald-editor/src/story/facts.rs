@@ -214,7 +214,7 @@ fn uses(ui: &mut Ui, cx: &mut Cx, name: &str) {
         for (file, line, text) in all.iter() {
             let t = format!("{file}:{line}   {}", text.chars().take(60).collect::<String>());
             if ui.button(RichText::new(t).size(12.0)).clicked() {
-                cx.ed.open_file(&format!("{file}:{line}"));
+                crate::code::go(cx, &format!("{file}:{line}"));
                 ui.close();
             }
         }

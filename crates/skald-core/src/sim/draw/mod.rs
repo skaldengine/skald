@@ -81,6 +81,7 @@ impl Living {
                 self.kind(w, &Pose::new(l, mesh), k.table, part, out);
             }
         }
+        self.plant_instances(w, mesh, part, out);
         let Some(t) = &self.sim.town else { return };
         self.bridges.draw(mesh, out);
         self.houses(w, t, mesh, out);
@@ -192,16 +193,18 @@ impl Living {
         let q = Quat::from_rotation_y(yaw.to_radians());
         Mat4::from_rotation_translation(q, Vec3::new(p.x, w.ground(p.x, p.y), p.y))
     }
-    /// Das Haus, das man gerade setzen will
+    /// Die Häuser, die man gerade setzen will
     fn preview(&self, w: &World, t: &Town, mesh: Mesh, out: &mut Vec<Instance>) {
-        let Some(g) = &self.ghost else { return };
-        let all = ids(&t.list.works[g.kind].desc.looks, mesh);
-        let Some(m) = all.first() else { return };
-        let mut i = Instance::new(*m, self.house_at(w, g.at, g.yaw));
-        i.tint = if g.ok { [0.35, 0.9, 0.4, 0.7] } else { [1.0, 0.25, 0.15, 0.8] };
-        i.dissolve = 0.35;
-        i.rt = false;
-        out.push(i);
+        for g in &self.ghosts {
+            // Nach einem Neuladen kann es diese Art nicht mehr geben
+            let looks = t.list.works.get(g.kind).map_or(&[][..], |w| &w.desc.looks);
+            let Some(m) = looks.iter().find_map(|n| mesh.get(n)) else { continue };
+            let mut i = Instance::new(*m, self.house_at(w, g.at, g.yaw));
+            i.tint = if g.ok { [0.35, 0.9, 0.4, 0.7] } else { [1.0, 0.25, 0.15, 0.8] };
+            i.dissolve = 0.35;
+            i.rt = false;
+            out.push(i);
+        }
     }
     fn wagons(&self, w: &World, t: &Town, mesh: Mesh, part: f32, out: &mut Vec<Instance>) {
         let Some(l) = &self.looks.cart else { return };
@@ -237,7 +240,7 @@ pub(super) fn turn(d: Vec2) -> f32 {
     (-d.x).atan2(-d.y).to_degrees()
 }
 /// Karren folgen der Steigung des Weges
-fn tilt(w: &World, m: Mat4, p: Vec2, d: Vec2) -> Mat4 {
+pub(super) fn tilt(w: &World, m: Mat4, p: Vec2, d: Vec2) -> Mat4 {
     let (a, b) = (p + d * 1.2, p - d * 1.2);
     let up = ((w.ground(a.x, a.y) - w.ground(b.x, b.y)) / 2.4).atan();
     m * Mat4::from_rotation_x(up)

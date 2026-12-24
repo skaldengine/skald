@@ -32,7 +32,7 @@ Press F2, type `stone` and Enter. Scripts find the thing by this name.
 
 ### 3. Write a script
 
-*File* › *Open the script of the scene* opens `scripts/start.luau` in your text editor. Add this line above `function tick(dt)`:
+*File* › *Open the script of the scene* opens `scripts/start.luau` in the panel *Scripts* below the picture. Add this line above `function tick(dt)`:
 
 ```lua
 local stone = world:find("stone")
@@ -44,15 +44,13 @@ and this one as the first line inside that function, directly below `function ti
     stone.yaw = time.now * 40 -- degrees: one turn takes nine seconds
 ```
 
-Save the file in the text editor. [Scripting](scripting.md) lists everything a script can do, [building blocks](building-blocks.md) what is ready to use.
-
-The script opens in Visual Studio Code if it is installed, otherwise in the program your system uses for such files. Windows may ask once which one that is, any text editor will do. The row *Text editor* in *Edit* › *Settings and shortcuts* takes another one.
+[Scripting](scripting.md) lists everything a script can do, [building blocks](building-blocks.md) what is ready to use, and [Scripts](#scripts) below what the panel can do and how to work in your own text editor instead.
 
 ### 4. Play
 
-Ctrl+S in the editor saves the scene, F5 plays it. Click into the picture and walk to the stone with W A S D: it turns, and you bump into it. Shift+F1 gives the mouse back, Shift+F5 stops, and everything stands where it stood before.
+Ctrl+S saves the scene and the script, F5 plays it. Click into the picture and walk to the stone with W A S D: it turns, and you bump into it. Shift+F1 gives the mouse back, Shift+F5 stops, and everything stands where it stood before.
 
-If the script has a mistake, the picture says so, and the panel *Console* at the bottom has the message. A click on it opens the line.
+If the script has a mistake, the picture says so, and the panel *Console* at the bottom has the message. A click on either opens the script at that line.
 
 ### 5. Build the game
 
@@ -72,7 +70,9 @@ While you work, the menu *File* has *New project*, *Open project*, *Recent proje
 
 | | |
 |---|---|
-| Title, version, start scene | the keys of [`game.toml`](scene-format.md#gametoml). *New scene* begins with a camera and a lamp, *Copy the open scene* takes its files and its script along, also what is not saved yet. *Script of the open scene* opens it in your text editor |
+| Title, version, speed | the keys of [`game.toml`](scene-format.md#gametoml): the pictures per second the engine aims for, and whether every scene is loaded at the start or only the one it needs |
+| Scenes | all of them, and the one the game begins with. A click opens one, its menu makes it the first, renames, copies or deletes it, see [Names](#names). *New scene* begins with a camera and a lamp |
+| Kind of game | what follows from the files: flat or not, for one computer or for several. Below are the parts a game can have, such as several players, a story or options of its own. A click opens a part the game has, and for the others the page of the manual that adds it. The kind chosen under *New project* is only a beginning, every part works in every game |
 | Icon | a square PNG or JPG of at least 256×256 pixels next to `game.toml`, see [name, version and icon](shipping.md#name-version-and-icon) |
 | Window | whether the game begins in a window or on the whole screen, and how large. Both go to `[defaults]` in [`settings.toml`](settings.md#a-games-own-options-settingstoml), players can change them in the menu |
 | Finished game | *Build the game* runs [`skald build`](shipping.md) beside the editor, shows how far it is, and a button opens the folder with the result. If something is wrong with the game, the reason stands there |
@@ -117,7 +117,7 @@ F1 explains whatever is selected, in the manual inside the editor. The question 
 
 Ctrl+P searches commands, things of the scene, models, materials, sounds, settings, files and the manual at once. Tab stays with one of these. Escape closes it, as it closes every menu.
 
-The panel *Find* (Ctrl+Shift+F) looks through the lines of all scenes, prefabs, scripts, dialogues, tables and shaders of the game, also those not saved yet. A click selects the thing the line belongs to, in another scene after opening that one, or opens the panel for this kind of file. Scripts open in your text editor at the line. A text in quotes finds only what has exactly this name, `"altar"` also finds `'altar'` in a script but not `altar_2`. *Find where its name is used* in the menu of a thing and *Find it in all files* in that of the library do this for you: look there before you rename or delete something.
+The panel *Find* (Ctrl+Shift+F) looks through the lines of all scenes, prefabs, scripts, dialogues, tables and shaders of the game, also those not saved yet. A click selects the thing the line belongs to, in another scene after opening that one, or opens the panel for this kind of file. Scripts open in the panel [*Scripts*](#scripts) at the line, shaders in [*Shaders*](#shaders). A text in quotes finds only what has exactly this name, `"altar"` also finds `'altar'` in a script but not `altar_2`. *Find where its name is used* in the menu of a thing and *Find it in all files* in that of the library do this for you.
 
 The menu above the picture switches between the finished picture, lighting only, base colour, normals, roughness, occlusion, distance and clusters.
 
@@ -125,9 +125,11 @@ The menu *Create* makes what is no model: lights, fire, mist, wind, triggers, ro
 
 Ropes, cloth, wheels and volumes follow every change while you edit. During play, wind and other volumes and the values of vehicles can be changed too, the rest counts from the next start.
 
-Drag a model, prefab, character or effect from the library into the picture: it already stands there while you drag, on the surface under the mouse. Hold Shift to align it with the slope. A material goes onto the thing under the mouse.
+Drag a model, prefab, character, effect or, in a [2D scene](#2d-scenes), a sprite from the library into the picture: it already stands there while you drag, on the surface under the mouse. Hold Shift to align it with the slope. A material goes onto the thing under the mouse.
 
-Drop a model (`.glb`, `.gltf`, `.vrm`, `.fbx`, `.obj`), a motion (`.bvh`, `.vrma`) or a whole folder from the file manager into the window, or choose it with *File, Import models …* (Ctrl+Shift+I). There you can also give the options of [`skald import`](cli.md#skald-import-file), such as `--scale 0.01`. The model appears in the library, what was taken and what not stands in the console. Import a changed file again in the same way: your own changes to its materials [stay](importing.md#importing-again).
+Drop a model (`.glb`, `.gltf`, `.vrm`, `.fbx`, `.usdz`, `.usd`, `.obj`), a motion (`.bvh`, `.vrma`) or a whole folder from the file manager into the window, or choose it with *File, Import models …* (Ctrl+Shift+I). There you can also give the options of [`skald import`](cli.md#skald-import-file), such as `--scale 0.01`. The model appears in the library, what was taken and what not stands in the console. Import a changed file again in the same way: your own changes to its materials [stay](importing.md#importing-again).
+
+*Create, New model from stock …* makes a barrel, a fence, a hut or a tree without a file from elsewhere: choose the kind, how old it is and how large. The model appears in the library with its prefab. It is the same as [`skald model new`](models.md).
 
 *Show what looks like it* in the menu of a picture, or `like:pine` in the search field, orders the library by appearance: colour, brightness and outline of the pictures. What has no picture yet stands at the end.
 
@@ -135,7 +137,39 @@ Drop a model (`.glb`, `.gltf`, `.vrm`, `.fbx`, `.obj`), a motion (`.bvh`, `.vrma
 
 The tabs above the picture are the open scenes. The plus opens another one, *File* › *New scene* (Ctrl+N) makes one with a camera, a lamp and its script. Ctrl+Tab switches, Ctrl+W or the middle mouse button closes. Every scene keeps its camera, its selection and what is not saved yet. An orange dot marks unsaved ones, Ctrl+S saves them all. Undo is one history for all of them, because scenes share prefabs and materials.
 
-To rename or delete a scene, save, then do it in your file manager: it is `scenes/<name>.toml`, the folder `scenes/<name>/` if there is one, and `scripts/<name>.luau`. Before that, look for the name in quotes with Ctrl+Shift+F, `"cave"`. It finds every door, script and test that leads there, and `start` in `game.toml`. Afterwards `skald check` opens every scene once.
+A right click on a tab renames, copies or deletes the scene.
+
+## Names
+
+Scenes, scripts, materials and prefabs are used by their name: a door names the scene behind it, a wall its material, a script another one. *Rename*, *Make a copy* and *Delete* change the files and everything that names them in one step:
+
+| What | Where |
+|---|---|
+| scene | right click on its tab or in the panel *Project*, or the menu *File*. Its folder `scenes/<name>/` and its script go along |
+| script | right click in the panel *Scripts* |
+| material, prefab | right click in the library, for those of the game |
+
+A window asks for the new name and lists every place that names the old one, with file and line. Places where the name certainly means this thing are ticked. In a script the same word can mean something else: look at the line beside it, and tick what shall change. A name with a folder moves the file, `ui/hud` makes `scripts/hud.luau` into `scripts/ui/hud.luau`.
+
+*Delete* asks what stands in for the thing where it is named. Without a replacement the places stay as they are, and the console and `skald check` report them.
+
+The files are written at once, so the game on the disk is never half renamed. Ctrl+Z takes all of it back, deleted files too, and writes again.
+
+Three things to know:
+
+- A material that a model of the game carries in itself keeps its name, because the name stands in the model. Make a copy with the new name, or rename it where the model was made and import it again.
+- Saves of players name the scene they were made in. Once a game is out, keep the names of its scenes, an older [save](saving.md) does not find a renamed one.
+- A name that a script puts together, `"wall_" .. n`, cannot be found. Afterwards `skald check` opens every scene once.
+
+## Scripts
+
+The panel *Scripts* shows the scripts of the game: those of scenes, shared ones for `require`, [building blocks](building-blocks.md) in `scripts/parts/` and test players in `bots/`. It is meant for reading and for small changes: line numbers, colours, search in the text, a new line begins where the last one did. *Create* › *New script …* asks for a name and begins with something that runs, `parts/lamp` with a building block.
+
+A mistake in writing is marked in red a moment after you stop typing. What the game reports while it plays is marked too, until you change the text. Everything that names a line of a script leads here: the console, the message in the picture, *Find*, a failed test. Undo is the one of the editor, so a change in a script and one in the scene come back in order.
+
+What is not saved yet has a dot. The script of the open scene plays as you see it here. What it fetches with `require` or `data()` is read from the disk, so save first, a message at the start of playing says which ones are meant. A running game takes over a saved script at once.
+
+For longer work the arrow at the top right opens the file in your own text editor: Visual Studio Code if it is installed, otherwise the program your system uses for such files. The row *Text editor* in *Edit* › *Settings and shortcuts* takes another one. Both can be open, what is saved there appears here.
 
 ## Building by hand
 
@@ -238,6 +272,66 @@ Base layer, second layer and fine structure are closed groups. The plus next to 
 
 The line under the preview says how many things of the scene use the material and selects them. *Create → New material* and the copy button make a new one.
 
+## Shaders
+
+The panel *Shaders* is a workbench for [shaders of your own](shaders.md): on the left all of the game and its packages, in the middle the text, on the right a picture and the values. The plus (*Create → New shader …*) begins with a template for a surface, a decal, water, particles, the whole picture or the light, each draws something at once. Below them are the [finished ones to take along](first-shader.md#ready-to-take-along).
+
+While you write, the shader is compiled in the background as soon as you pause. If it is fine, the scene and the picture show it, saved or not. If not, everything keeps the last working state, the line turns red, and a click on the message leads there. Messages in the console lead there too. Undo works as everywhere, one step for each time you write.
+
+**The picture** shows a surface on a ball, a cube, the ground or the thing you select in the scene, with its own textures. A decal lies on the ground, water has something in it, a step over the picture or a light gets a small scene, particles fly. The mouse turns it. The clock stops when the mouse has been away for a few seconds, so that the graphics card can rest.
+
+**The values** are those of `struct Values`. A comment such as `// how wet it is, 0 to 1` gives a value its limits, *colour* in it makes a colour field. They are for trying out first: the arrow goes back, the disk writes them into the shader as its defaults. *Try it out* above the picture is a choice: take a material, a water or a step that uses the shader, and you change its values instead.
+
+**Use it** takes the values along:
+
+| | |
+|---|---|
+| *On the selected things* | Each of their materials gets a variant with the shader and keeps its textures. Other things with the same material stay as they are |
+| *As a new material*, *On the material …* | In `materials.toml`. What the shader needs, such as `veil`, `decal` or `reach`, is filled in |
+| *On the selected water*, *At … of the effect …* | `shader` and `values` at the `[[water]]` or at a source of the open effect |
+| *Over the picture*, *As the light*, *Let it compute* | A `[[screen]]` or `[[compute]]` of the scene |
+| *Copy the line for a script* | For [trails and bolts](shaders.md#ribbons) |
+
+What the head of a shader shows as an example is where the filled in keys come from: indented lines such as `//     [ice]` and `//     veil = { opacity = 0.5 }`. Shaders of a package can be read here but not changed. Shaders for [2D](2d.md#effects) have no picture here, a 2D scene shows them once they are saved. A right click in the list deletes one of the game, undo brings it back.
+
+### Nodes
+
+*Create → New shader with nodes …* begins a surface that is drawn as boxes with lines instead of typed. Drag from a box onto a line of another one to connect them, click a box to change its numbers on the right, *Add a node* makes more. Every change writes the text of the shader anew, so the picture, the values and everything else on this page work as they do for typed ones. *Text* shows it. When the nodes are not enough, the page with lines beside *Add a node* throws them away and leaves you the text to write on.
+
+| Node | Gives | From |
+|---|---|---|
+| `value`, `color` | A line of `struct Values`: materials, scenes and scripts can set it | `value`, `note`, for a number the limits `from` and `to` |
+| `texture` | `color`, `height`, `rough` of a texture set that the material names | `size` in metres |
+| `time` | Seconds | `speed` |
+| `place` | `local`, `world`, `height`, `up`, `distance`, `random` | |
+| `noise`, `clouds` | Patches, 0 to 1 | `at`, `scale` per metre |
+| `cells` | `middle`, `edge`: distances in a pattern of stones | `at`, `scale` |
+| `stripes` | 0 to 1 and back | `at`, `scale` |
+| `rim` | 1 at the edge of the thing, also called Fresnel | `power` |
+| `mix` | A colour between two | `a`, `b`, `by` |
+| `math` | One number or colour out of two | `a`, `b`, `op`: `add`, `subtract`, `multiply`, `divide`, `smaller`, `larger`, `power` |
+| `range` | 0 up to `from`, 1 beyond `to` | `x`, `from`, `to` |
+| `surface` | What is drawn, there is exactly one | `color`, `rough`, `metal`, `glow`, `opacity`, `hole`, `push` |
+
+What `surface` does not name stays as the material says. A colour that goes into a number becomes its brightness, a number that goes into a colour becomes a grey. Decals, water, particles and steps over the picture have no nodes, write those as text.
+
+The nodes are in `shaders/<name>.nodes.toml`, where they stand in the picture follows from their lines:
+
+```toml
+[[node]]
+name = "surface"
+kind = "surface"
+color = "wood.color"   # result of another node
+rough = 0.6            # or a number, or three for a colour
+
+[[node]]
+name = "wood"
+kind = "texture"
+size = 2
+```
+
+The engine only reads `shaders/<name>.slang` beside it, and only the editor writes that one. Whoever changes the nodes in a text editor opens the panel afterwards and takes *Write it now*. The same goes for changes in the text: the next change to a node replaces them.
+
 ## Effects
 
 The panel *Effects* shows one [effect](effects.md) while it runs. Choose it above, or right click it in the library or in a field and take *Change it*. Under the preview are pause, start again, slow motion, and a button that sets it off in the scene where the camera looks. What ends on its own starts again after a moment. The mouse turns the picture, the wheel moves closer.
@@ -245,6 +339,8 @@ The panel *Effects* shows one [effect](effects.md) while it runs. Choose it abov
 Below are the parts of the effect: sources of particles, smoke computed in advance, shock wave, light, sound. A click shows the fields of a part, the eye leaves only this one in the preview. *Add* begins with smoke, dust, embers, sparks, flames, drops, leaves and more that look right at once. Size and colour over the life are curves and gradients to drag.
 
 An effect of the engine can be looked at, *Change it for this game* writes it to `effects/` of the game, where it takes the place of the original. Things of the scene that have the effect show every change at once, so do their copies.
+
+The library holds everything that `skald effect list` names, such as slashes, hits and spells. Choose one, press *Change it for this game*, and it is a file of your own. In another color or size it comes from [`skald effect new`](effects.md#make-your-own-from-one).
 
 Drag an effect from the library into the picture to place it, with Shift it points away from the surface. Effects run in the picture while you edit. *Moving wind, water and effects* in the menu of the eye stops them. A new file in `volumes/` is read when the game is opened again.
 
@@ -260,11 +356,39 @@ Clips that show a piece of a recording have a bar instead of diamonds. Set where
 
 The character changes while you drag. The scene in the picture uses the new clip as well.
 
+*shown by* chooses the character. The list has every character of the game; choosing one with another file opens that file. Drag the picture to look from another side, the wheel goes closer.
+
+The buttons below the picture play the clip, go on by one picture or from pose to pose, and slow it down to a tenth. The arrows in a circle repeat it, the list beside them plays all clips of the file one after the other. Drag in the ruler of the time line to go through a clip by hand.
+
+### Posing by hand
+
+Clips made of poses have handles on the character: filled circles move a hand, a foot or the hips, rings turn the hips, belly, chest and head, a square at the tip of the weapon says where it points, small rings lift the elbows, turn the feet and move the knees outwards. Right is orange, left is blue. Drag with Shift to move something towards you and away, or to turn it around the line of sight. The change goes into the pose at the cursor. If there is none, a new one appears there. One drag is one step for undo.
+
+Recordings and creatures without arms and legs have no handles.
+
+| Button | Shows |
+|---|---|
+| Hand | The handles |
+| Ghost | Outlines of the poses before (blue) and after (orange). Another click shows more of them, up to three on each side |
+| Way | The ways of hands, feet and the tip of the weapon, with a dot at every pose, and in red the area the blade sweeps while it hits |
+| Scales | Compares with another clip of the file: its outline in violet, and how far hands, feet, hips, head and weapon are apart. The arrow compares the same share of both clips instead of the same second, the columns put it beside the first as a second character |
+| Sword | Weapon and body instead of the pose, see below |
+
+The same buttons are commands, *Animation: …* in the command search.
+
+### Markers and hits
+
+A right click into the row *Markers* offers the usual names and the ones this file already uses. From `an` to `aus` a red bar shows how long the blade hits. Drag the bar to move both together, drag one of its diamonds to begin or end it at another moment.
+
+The sword button shows what the character holds and where it can be hit, both from `characters/<name>.toml`. Drag the weapon in the hand, turn it with the ring, and set with the two red squares where its edge begins and ends. The blue square says where the left hand grips. The green tubes are the parts that can be hit; the square on each one makes it thicker or thinner. On the right are the same values as numbers, and the bones each part lies between. See [characters](scene-format.md#characters).
+
 ## Movement
 
 The panel *Movement* shows how a character gets around, a file from `moves/`, as boxes with arrows. A box is a state, an arrow is a way out of it with its condition. Click a box to choose its recordings, click an arrow to change when it is taken. Conditions are checked while you type.
 
 A state that mixes recordings by speed and direction shows them as points on a field. Drag a point to say for which speed a recording is meant. While the game runs, the state of the character is lit and a dot on the field shows its present speed.
+
+While the game runs, the right side also says why: what brought the character into this state, how long ago, which recording it plays and what would have been the next best, which clips and layers lie on top, and every way out with its condition. What a condition still lacks is red. Point at one to see the numbers it looks at. The way the character came is green in the graph. *Where it was before* keeps the last changes, which helps when a state only flashes by. The crosshair above the graph keeps the state of the character selected. It shows the selected character, or the first one that uses this file. `skald anim explain` gives the [same answer](moves.md#why-does-it-do-that) on the command line.
 
 ## Sound
 
@@ -308,15 +432,56 @@ The numbers come from the editor with its interface around the picture. The fini
 
 ## 2D scenes
 
-A [2D scene](2d.md) is shown straight from the front, with a grid of 1 m and 10 m over the picture. The right or middle mouse button moves the view, the wheel zooms. Click a picture to select it: a line shows its edge, a green one its body, a circle the reach of its lamp. Moving, rotating, scaling, snapping, copying and the inspector work as in 3D, and prefabs can be dragged in from the library. Pictures, bodies, layers, tiles, water and air follow every change at once.
+A [2D scene](2d.md) is shown straight from the front, with a grid of 1 m and 10 m over the picture. The right or middle mouse button moves the view, the wheel zooms. Click a picture to select it: a line shows its edge, a green one its body, a circle the reach of its lamp. Moving, rotating, scaling, snapping, copying and the inspector work as in 3D, and prefabs and [sprites](2d.md) can be dragged in from the library: *Sprites* there are the pictures and figures in `sprites/`, and *Show it in motion* in the menu of one opens it in the panel [Sprites](#sprites). Pictures, bodies, layers, tiles, water and air follow every change at once.
 
-**Tiles** (T): choose a tile on the left of the picture and drag. Shift erases, Ctrl + click takes the tile below the mouse, Escape takes a stroke back. The three buttons paint tile by tile, a rectangle, or everything that is connected. Signs that stand for a [prefab](2d.md#tiles) are in the same list. Painting beyond the edge makes the map larger to every side. What is written are the `rows` of the `[[map]]`, the way you would type them. The plus makes a new map, on the layer of the present one. A map with a `file` is changed in that file.
+What is selected has squares to drag, all of them with the tool Select, and those that no other handle covers with the other tools:
 
-Below the tiles are the layers, the front one first: the eye sets `visible`, the arrows change the order, a click selects one and paints on its first map, the plus adds one in front, behind or beside the game.
+| Selected | Drag |
+|---|---|
+| a thing with a `body` | each side of its box, with Alt both sides at once. A round body has one square for its size |
+| a lamp, or a thing with a `light` | its `range`. A spot also has the direction it shines in, or the `target` it shines at. A light on a thing also has its place there |
+| `[[pool]]` | the four edges and corners of the water |
+| `[canvas]` | the middle of the picture, and the edges and corners of `bounds` |
+| `[[map]]` | its lower left corner |
+| `[[link]]` | the points where it holds on, and where it hangs |
 
-**Pictures and figures**: the panel *Files* opens `sprites/<name>.toml` with fields for the sheet, its clips and, for a [figure of parts](2d.md#figures-of-parts-and-bones), every bone, part, reach and motion. Where another bone or motion is wanted, you choose from those of the file. A motion has a line for each bone under *Turn*, *Move* and *Grow*, the turns as curves whose points you drag. The slider above them holds the figures of the scene at that second, the button beside it plays the motion over and over. Changes are in the picture at once, before you save.
+The squares snap to the grid when snapping is on, a direction to every 5°, Ctrl switches that. The value stands beside the mouse. Escape takes the drag back.
 
-`tiles/<name>.toml` opens the same way: the grid of the set, and for every tile its sign, its place in the picture, whether it is solid or a slope, how its edges are chosen, and its rules and decorations. A new tile gets a sign that no other one has. The maps of the scene follow every change, also before you save.
+*Show → Solid tiles and bodies* (Alt+B) draws what is solid, exactly as the physics knows it: full tiles and slopes as green areas, floors that carry only from above as a line with arrows, bodies as blue boxes.
+
+**Tiles** (T): choose a tile on the left of the picture and drag. Shift erases, Ctrl + click takes the tile below the mouse, Escape takes a stroke back. The four buttons paint with a brush, a straight line, a rectangle, or everything that is connected. The number beside them is the width of the brush, Ctrl + wheel changes it in the picture. Before you press the button you see what would come: the new tiles and the [edges of their neighbours](2d.md#tiles), as the game would choose them.
+
+Ctrl + drag takes a piece of the map instead of one tile: a house, a stretch of bridge. All four buttons then paint with it, and it repeats where the stroke is larger. Empty places in it leave alone what is there. A click on its size above the tiles goes back to single tiles.
+
+Signs that stand for a [prefab](2d.md#tiles) are in the same list. Painting beyond the edge makes the map larger to every side. What is written are the `rows` of the `[[map]]`, the way you would type them. The plus makes a new map, on the layer of the present one. A map with a `file` is changed in that file.
+
+Below the tiles are the layers, the front one first: the eye sets `visible`, the arrows change the order, a click selects one and paints on its first map, the plus adds one in front, behind or beside the game, and the trash can deletes one that nothing is on.
+
+**Pictures and figures**: the panel *Files* opens `sprites/<name>.toml` with fields for the sheet, its clips and, for a [figure of parts](2d.md#figures-of-parts-and-bones), every bone, part, reach and motion. Where another bone or motion is wanted, you choose from those of the file. A motion has a line for each bone under *Turn*, *Move* and *Grow*, the turns as curves whose points you drag. The slider above them holds the figures of the scene at that second, the button beside it plays the motion over and over. Changes are in the picture at once, before you save. The panel [Sprites](#sprites) shows the same file in motion.
+
+### Tile sets
+
+The panel *Tile set* shows `tiles/<name>.toml` in its picture. It opens from the menu *Window*, or with *Open in Tile set* above a tile in the panel *Files*. A picture in `tiles/` that has no text yet stands in the list of sets as *New from the picture*.
+
+- **In the middle** the picture with its grid. A click selects the tile that uses this place, another click the next one that uses it. Frames show what belongs to the selected tile: its block of edges, more pictures by chance (*or*), frames of a moving tile, its inside (*fill*), places of its rules and decorations. A double click on a free place makes a new tile there. The right mouse button moves the selected tile, its inside or one more picture to the place below the mouse.
+- **Solid parts** lie over the picture in blue, floors that carry only from above in green.
+- **On the right** the tile large, with buttons for its form. The two handles set how high the floor is on the left and on the right side, in whole points of the picture, with Alt also between them. While *Click others* is on, every click on another tile gives it the same form.
+- **Try it** is a small piece of map that is saved nowhere. Click or drag in it to add and remove tiles, and see whether edges, corners, insides and decorations fit.
+- **Below** all fields of the tile with their explanations, and with no tile selected those of the whole set.
+
+The maps of the scene follow every change, also before you save. A new tile gets a sign that no other one has.
+
+### Sprites
+
+The panel *Sprites* plays what is in `sprites/<name>.toml`, also when no scene uses it. It opens from the menu *Window*, or with *Open in Sprites* above a clip, a bone or a motion in the panel *Files*. A picture that has no text yet stands in the list as *New from the picture*: set `cell` to the size of one picture, then the sheet falls into its pictures.
+
+- **In the middle** the figure plays the way it does in the game. The buttons below hold it, play it slower and jump to any moment. A clip with `once` starts again after a short rest. Names of events appear in the corner when they happen.
+- **On the left** all clips or motions with their length, for a figure also its bones, each with the parts and bones that hang on it. The plus above adds a new one.
+- **On the right** all fields of what is selected, with *The whole sheet* those above all tables.
+
+**Clips from pictures.** The ring is the `foot`, the point that stands at the place of the thing: drag it, in whole points of the picture, with Alt also between them. Below the figure are the pictures of the clip, each as wide as it is long to see. Drag one to another place, click it to change how long it is seen or to give it an event, and use the right mouse button to repeat it, to take it out, or to let the clip run back again. Shift while changing the time sets all pictures. Below that is the whole sheet with the numbers that `frames` counts: a click adds a picture behind the selected one. The ghost above lets the picture before shine through. Clips that are tags of an [Aseprite file](2d.md#aseprite) are shown but changed in Aseprite, only events and what comes next can be added here.
+
+**Figures of parts.** Click a bone or its name to select it. While the motion is held, the ring at its end turns it: this writes a key at that second into `turn` of the motion, in whole degrees, with Alt finer. A bone that did not move before also gets a key at 0, where it still stands as in the drawing. Bones that a `[reach.x]` leads to a goal follow their goal and have no ring of their own. The time line has a row for the events and one for everything a bone does. Drag a key to move it in time, double click a row for a new one, delete with the right mouse button. A motion with `over` is shown on the standing figure, without the motion it lies over in the game.
 
 ## Play
 
@@ -336,7 +501,7 @@ A game that saves does so in a folder of its own while you play here, `cache/edi
 
 The panels work while playing. What you change, add or delete is in the running game at once. Some things follow after stopping: rows of a `[[place]]`, scatter, ropes, cloth, joints, zones, the land, `[weather]` and `[sound]`. What a script changed about light, time of day or fire stays until you change the same table yourself. If the game is in another scene at the moment, your changes are there when it comes back. After stopping, a bar below asks whether to keep these changes. It goes away when you change something else, then they are kept.
 
-Scripts, shaders and textures reload as in `skald dev`: save the file in your text editor, and the running game has it. *File* › *Open the script of the scene* opens the one that belongs to the scene, Ctrl+P and a part of its name any other.
+Scripts, shaders and textures reload as in `skald dev`: save the file, here or in your text editor, and the running game has it. *File* › *Open the script of the scene* opens the one that belongs to the scene, Ctrl+P and a part of its name any other.
 
 ## Saving
 
@@ -454,6 +619,7 @@ Add `pub mod census;` to `lib.rs` and `&crate::census::PANEL` to `PANELS`. Its c
 | `cx.ed.library` | everything the game has. `names(kind)`, `has(kind, name)`, `thumbs.get(ctx, entry)` |
 | `cx.ed.ask(Ask::…)` | jobs for after the interface: open a scene, play, rebuild |
 | `cx.ed.run("edit.undo")` | run a command |
+| `crate::code::go(cx, "scripts/a.luau:12")` | from a message to the place it names: script, thing of the open scene, or the panel for this file |
 | `cx.ed.toasts`, `cx.ed.prefs`, `cx.ed.keys`, `cx.ed.play` | short messages, preferences, shortcuts, state of playing |
 | `cx.live` | the running engine, `None` while the game loads: `a` files, `r` renderer, `game.world` |
 
@@ -469,6 +635,8 @@ The panel *Files* needs no code for a new folder of a game. For good names and d
 * `preview::ui(ui, cx, &asset, rect)` shows a model, material, prefab or character in full graphics, the mouse turns it. It follows unsaved changes.
 * `Asset` is what hangs at the mouse while dragging from the library: `resp.dnd_set_drag_payload(asset)`, `DragAndDrop::payload::<Asset>(ctx)`.
 * `theme` has all colours, `theme::icons` all symbols, `theme::widgets` search fields, sections, tool buttons and the look of an empty panel. Panels do not invent colours of their own.
+* `preview::trial(ui, cx, kind, trial, key, rect)` does the same for something that is written nowhere: `Trial` holds the text of a small scene, of its materials and of an effect.
+* `code::Sheet` is the text field for Luau and Slang with line numbers, colours, search and errors at their lines.
 * `prompt::Prompt` asks for a word, `question::Question` for a decision.
 * `Panel::state` and `restore` keep what belongs to the arrangement of the windows, `Panel::bar` draws buttons next to the tabs.
 

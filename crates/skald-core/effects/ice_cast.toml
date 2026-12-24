@@ -1,0 +1,97 @@
+# Cold is gathered: crystals circle the hand, breath freezes, then the lance leaves
+# Wind-up of 0.5 s in the hand, with `follow`. The projectile starts after 0.5 s, y points along its way
+range = 120
+[[emitter]]
+name = "gather"
+look = "spark"
+rate = 130
+duration = 0.48
+shape = "ball"
+area = [0.7, 0.7, 0.7]
+spread = 0.3
+life = [0.25, 0.5]
+size = [0.002, 0.0045]
+color = [6, 13, 22, 1]
+colors = [[0, 0.5, 0.5, 0.6, 1], [1, 1.5, 1.4, 1.2, 1]]
+fade = [0.3, 0.1]
+drag = 1.2
+follow = 0.8
+pull = 18
+orbit = 10
+sink = true
+trail = 0.08
+trail_width = 0.7
+[[emitter]]
+name = "crystals"
+look = "shard"
+rate = 40
+duration = 0.48
+shape = "ring"
+area = [0.3, 0.12, 0.3]
+life = [0.3, 0.5]
+size = [0.006, 0.016]
+color = [0.75, 0.9, 1.1, 0.9]
+fade = [0.3, 0.3]
+drag = 1
+spin = 500
+follow = 0.9
+pull = 5
+orbit = 9
+[[emitter]]
+name = "breath"
+rate = 24
+duration = 0.5
+vel = [0, -0.35, 0]
+life = [0.5, 1.1]
+size = [0.05, 0.11]
+grow = [[0, 1], [1, 2.6]]
+color = [0.6, 0.8, 1, 0.1]
+fade = [0.12, 0.95]
+lit = 0.8
+drag = 1.6
+swirl = 0.7
+swirl_size = 0.6
+spin = 60
+follow = 0.4
+[[emitter]]
+name = "flash"
+look = "flash"
+delay = 0.5
+burst = 1
+life = [0.06, 0.09]
+size = [0.34, 0.46]
+color = [6, 13, 22, 1]
+fade = [0, 0.9]
+stretch = 0
+always = true
+[[emitter]]
+name = "release"
+look = "ring"
+delay = 0.5
+burst = 1
+life = [0.28, 0.28]
+size = [0.8, 0.8]
+grow = [[0, 0.12], [0.25, 0.6], [1, 1]]
+color = [6, 13, 22, 1]
+fade = [0, 1]
+always = true
+[[emitter]]
+name = "forward"
+look = "spark"
+delay = 0.5
+burst = 34
+vel = [0, 6, 0]
+spread = 1.6
+life = [0.12, 0.4]
+size = [0.002, 0.0045]
+color = [6, 13, 22, 1]
+colors = [[0, 1.6, 1.5, 1.4, 1], [0.4, 1, 1, 1, 1], [1, 0.35, 0.35, 0.5, 1]]
+fade = [0, 0.5]
+drag = 3.5
+[light]
+color = [0.27, 0.59, 1.0]
+power = 20
+range = 7
+flicker = 0
+life = 0.25
+delay = 0.5

@@ -1,5 +1,5 @@
 //! Merkmale eines Augenblicks: wo die Füße sind, wie schnell sie und die Hüfte sich bewegen, und wohin es weitergeht.
-use super::{AHEAD, BODY, WIDTH};
+use super::{AHEAD, BODY, HIPS, WIDTH};
 use crate::anim::motion::{BoneClip, ball};
 use glam::Vec3;
 use skald_asset::motion::{BonePose, Skeleton, Spot};
@@ -26,6 +26,11 @@ fn write_body(now: [Vec3; 3], x: [Vec3; 3], y: [Vec3; 3], way: Spot, dt: f32) ->
 pub fn body(s: &Skeleton, a: &BonePose, b: &BonePose, way: Spot, dt: f32) -> Row {
     let at = |p: &BonePose| [ball(s, p, 0), ball(s, p, 1), p.root];
     write_body(at(b), at(a), at(b), way, dt)
+}
+/// Wie verschieden zwei Haltungen aussehen: Füße und ihr Tempo, dazu das der Hüfte. 1 fällt beim Wechsel deutlich auf
+pub fn apart(a: &Row, b: &Row) -> f32 {
+    let part = |r: std::ops::Range<usize>, size: f32| r.map(|k| ((a[k] - b[k]) / size).powi(2)).sum::<f32>();
+    0.35 * part(0..6, 0.3) + 0.25 * part(6..HIPS, 3.0) + 0.5 * part(HIPS..BODY, 2.0)
 }
 /// Alle Augenblicke einer Aufnahme
 pub fn rows(c: &BoneClip) -> Vec<Row> {

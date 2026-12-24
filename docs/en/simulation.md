@@ -698,6 +698,7 @@ paints = [                 # clothes: swaps materials of the model, everybody we
 | `sim.money` | Of the town. Can be written |
 | `sim.on`, `sim.speeds`, `sim.goods`, `sim.needs`, `sim.buildings`, `sim.roads`, `sim.zones`, `sim.overlay` | What there is |
 | `sim.param.<name>` | |
+| `sim.loaded`, `sim.lost` | How much of the simulation of the server has arrived, 0 to 1 and always 1 where it is not followed. What a [save](#saving) from an older version of the game lost |
 | `sim:count(kind, when)`, `sim:sum(kind, formula, when)`, `sim:mean(…)`, `sim:most(…)`, `sim:least(…)` | `sim:mean("people", "mood", "age < 16")` |
 | `sim:ask(text)` | The same as text: `"count(people, food < 0.2)"`, also `sum`, `mean`, `most`, `least`, `share` |
 | `sim:find(kind, when, n)` | At most `n` ids (100) |
@@ -729,12 +730,29 @@ paints = [                 # clothes: swaps materials of the model, everybody we
 | `sim:zone(kind, points)`, `sim:zone(nil, points)` | Mark or clear an area |
 | `sim:demolish(id)`, `sim:demolish_road(pos)` | |
 | `sim:about(kind)` | `cost, homes, workers, size, tags, upkeep, recipes, sells, keeps, room` |
-| `sim:nearest_road(pos, r)` | `{ pos, dir, dist }` or nil |
+| `sim:nearest_road(pos, r)` | `{ pos, dir, dist, kind }` or nil |
 | `sim:ignite(id)` | Sets a building on fire |
-| `sim:ghost(kind, pos, yaw, ok)`, `sim:ghost()` | A see-through preview, green or red |
+| `sim:ghost(kind, pos, yaw, ok)`, `sim:ghost()` | A see-through preview, green or red. Without values it disappears, also that of `sim:paste` |
+| `sim:copy(points)` | Everything in this area: `{ buildings, roads, zones }`, see [below](#copying) |
+| `sim:paste(copy, pos, yaw, { try, show })` | `{ ok, why, cost, goods, upkeep, fits, all, built }`. `try = true` only asks, `show = true` draws the preview |
 | `sim:draw{ { line = {…}, width, color }, { pos, radius, color } }` | Lines and rings on the ground, until the next call |
 | `sim:undo()`, `sim:redo()` | The last 200 building steps. Money comes back too. `false` if there is nothing left, `false` and the reason if something stands in the way |
 | `sim:show(overlay)` | See below |
+
+#### Copying
+
+A quarter that works can be built a second time:
+
+```lua
+local quarter = sim:copy({ v3(-40, 0, -40), v3(40, 0, -40), v3(40, 0, 40), v3(-40, 0, 40) })
+local t = sim:paste(quarter, v3(200, 0, 0), 90, { try = true, show = true })   -- turned by 90 degrees
+if t.ok then sim:paste(quarter, v3(200, 0, 0), 90) end
+```
+
+- A copy holds the buildings whose middle is in the area, zones, and streets, which end at its edge. It is a plain table with the same keys as [`[[start.…]]`](#town), relative to the middle of the area. It can be changed, kept in `store`, written into a file and pasted into another town that knows the same names.
+- What stands in the way or finds no street is left out, the rest is built. `fits` of `all` streets and buildings have a place, `cost`, `goods` and `upkeep` (money per day) are those of what fits. If the town cannot pay for this, nothing is built and `why` says what is missing.
+- Pasting is one step for `sim:undo()`.
+- At most 1,000 buildings, streets and zones at once. Turn by 90 degrees if there are zones in it, they lie on a grid.
 
 ### Camera, tools and charts
 
@@ -767,6 +785,8 @@ end
 | `skald/builder` | Building with preview, price and reason |
 |---|---|
 | `use("house")`, `use("road:lane")`, `use("zone:homes")`, `use("zone:none")`, `use("demolish")`, `use(nil)` | Tool in the hand |
+| `use("copy")`, `use("paste")`, `piece` | Draw a frame and paste what is in it, as often as you like. `paste` begins with what was copied last, which is in `piece` |
+| `use("pick")` | A click on a building or street takes the same kind into the hand |
 | `undo()`, `redo()`, `say(text)`, `tick(dt)`, `draw()` | |
 | `curve`, `again` | Streets through a middle point (off); keep the tool after building (on) |
 | `keys` | `turn` and `stop`: turn the building, put the tool away. Without a change `heal` and `heavy` |
@@ -797,15 +817,26 @@ smoke = "mean(cells, smoke)"
 
 ## Saving
 
-A [save](saving.md) contains the whole simulation. Columns are stored one after the other and compressed: 20,000 people with a town around them take two megabytes and about 16 milliseconds. New fields in a newer version of the game start with their first value, and fields that no longer exist are forgotten.
+A [save](saving.md) contains the whole simulation. Columns are stored one after the other and compressed: 20,000 people with a town around them take two megabytes and about 16 milliseconds. What was built and can be taken back with `sim:undo` is part of it.
+
+A save from an older version of the game is taken over as far as possible. Everything is found again by its name, so kinds, goods, zones, streets and fields may be added or change their order:
+
+- New fields start with their first value, and fields that no longer exist are forgotten.
+- Buildings, zones, goods and kinds that no longer exist are missing afterwards. Whoever lived or worked in such a building looks for another one. A street whose kind is gone becomes one of the first kind, and without any `[road.…]` the town goes on without streets.
+- With another `area` or `cell` in `[ground]`, layers and zones are taken over where the old ground was.
+- If something in the list of building steps no longer exists, the list starts empty.
+
+`sim.lost` is a list of sentences about what was lost, empty if nothing was. The game can show them: `for _, what in sim.lost do print(what) end`. They are also in the log. To try it before players do, keep a state with `skald sim run --days 30 --save old.sim`, and after a change to the rules run `skald sim run --from old.sim`: it says what is lost and how the town goes on.
+
+A save that cannot be read at all, because it is damaged or from a newer version of the game, does not stop the scene. The simulation starts anew, the log says why, and the old state stays in the save under `store._sim_kept`, by the name of the scene.
 
 ## Several players
 
-In a game with a [`net.toml`](networking.md) the server computes the simulation, and all others watch it. Whoever joins gets the town piece by piece, what is near first. From then on only changes are sent, near ones more often. Between two messages everybody walks on by themselves, so a street full of people costs little. If the host leaves and the game [goes on](networking.md#when-the-host-leaves), the town goes on with it. A town of their own that a player had saved in this scene stays in their save while they visit somebody else's. Only whoever plays on after the host has left saves the joint town in its place.
+In a game with a [`net.toml`](networking.md) the server computes the simulation, and all others watch it (or [calculate along](#everybody-calculates)). Whoever joins gets the town piece by piece, what is near first. From then on only changes are sent, near ones more often. Between two messages everybody walks on by themselves, so a street full of people costs little. If the host leaves and the game [goes on](networking.md#when-the-host-leaves), the town goes on with it. A town of their own that a player had saved in this scene stays in their save while they visit somebody else's. Only whoever plays on after the host has left saves the joint town in its place.
 
-Scripts and the [builder](#camera-tools-and-charts) stay as they are. On a client these become requests to the server: `sim:build`, `sim:demolish`, `sim:road`, `sim:demolish_road`, `sim:zone`, `sim:undo`, `sim:redo`, `sim:send`, `sim:halt`, `sim.speed` and `sim.paused`. The result is seen a moment later:
+Scripts and the [builder](#camera-tools-and-charts) stay as they are. On a client these become requests to the server: `sim:build`, `sim:demolish`, `sim:road`, `sim:demolish_road`, `sim:zone`, `sim:paste`, `sim:undo`, `sim:redo`, `sim:send`, `sim:halt`, `sim.speed` and `sim.paused`. The result is seen a moment later:
 
-- `sim:build` gives neither an id nor a reason if the request is on its way, `sim:road` says `built = true`, `sim:undo` says `true`.
+- `sim:build` gives neither an id nor a reason if the request is on its way, `sim:road` and `sim:paste` say `built = true`, `sim:undo` says `true`.
 - What the client itself can see is wrong, such as a place that is taken, is said at once. If the server says no, the client gets `on("refused", f)` with `what` (one of the words of `ask` below) and `why`.
 - Requests leave ten times a second. Whoever drags a group along with the pointer and calls `sim:send` in every frame only asks for the last place. A group may have any size up to 65,000.
 - A place that is not a number, because the script divided by zero, is not sent and ends in `on("refused", f)` as well.
@@ -819,7 +850,8 @@ Everything else that changes something, such as `sim:set`, `sim:spawn`, `sim:pai
 on = true        # false: every program runs a simulation of its own
 budget = 48      # most kB per second to each client
 near = 150       # metres. Twice as far away, changes come less often
-ask = ["build", "demolish", "road", "zone", "undo", "speed", "send"]   # requests the server grants to clients
+ask = ["build", "demolish", "road", "zone", "paste", "undo", "speed", "send"]   # requests the server grants to clients
+way = "changes"  # or "together": every program calculates, see below
 ```
 
 `ask = []` lets clients only watch. To decide case by case, the script of the server sets a function. Without one, everything in `ask` is granted:
@@ -831,9 +863,29 @@ sim.allow = function(player, what, args)
 end
 ```
 
-Names in a request are checked before the function is called: an `args.kind` is always a building, road or zone of this simulation, and only when a zone is taken away is it `nil`. `args` holds what was asked for: `kind`, `at = { x, z }` and `yaw` for `build`, `id` or `at` for `demolish`, `kind` and `points` for `road`, `kind` and `area` for `zone`, `ids` and `to` for `send`, a number or `true` / `false` for `speed`. Whoever only watches the game can change nothing.
+Names in a request are checked before the function is called: an `args.kind` is always a building, road or zone of this simulation, and only when a zone is taken away is it `nil`. `args` holds what was asked for: `kind`, `at = { x, z }` and `yaw` for `build`, `id` or `at` for `demolish`, `kind` and `points` for `road`, `kind` and `area` for `zone`, `piece`, `at` and `yaw` for `paste`, `ids` and `to` for `send`, a number or `true` / `false` for `speed`. Whoever only watches the game can change nothing.
 
 `near` is measured from the figure of the player, or from the camera if they have none. A server sends all of this in addition to the `budget` in `net.toml`, but not more than half of what the line carries. Only until a new player has seen everything once, it may be up to four times as much.
+
+### Everybody calculates
+
+With `way = "together"` the server sends no changes but the commands: who built what after which step. Every program calculates all steps itself, and the same commands give the same town everywhere. On the line this costs almost nothing, however many people live there, and everybody sees every value exactly. In return every program needs the computing time of the server and its memory.
+
+| | `"changes"` | `"together"` |
+|---|---|---|
+| Line | Grows with what happens near the player | About a kilobyte per second, plus the commands |
+| Computing time of a client | Little | As much as the server |
+| Joining | What is near is there first | The whole simulation has to arrive first, then the client catches up. `sim.loaded` goes from 0 to 1 |
+| Suits | Clients that are slower than the server, short visits | Large towns and herds, slow lines, long games |
+
+Scripts are the same for both. The server may change anything at any time, with `sim:set`, `sim:write`, `sim:paint`, `sim.param` and all others: these are commands as well and are sent along. `sim:write` costs four bytes per row each time, so on a large table do not call it in every frame. The wind of the world counts for the simulation only when it changes noticeably.
+
+- **Is it still the same?** Every 64 steps the server sends a checksum of every column. If a client has something else, it writes to the log which column it was and loads the simulation again. After the third time in a short while it only watches from then on, as with `"changes"`.
+- **Joining late.** A new client gets a save of the running simulation and all commands since. It calculates up to 8 ms per frame until it has caught up. If the server is at a high speed and the client falls further and further behind for 15 seconds, it only watches from then on.
+- **Other files.** Client and server need the same version of the engine and the same file in `sims/`. Otherwise the client only watches.
+- **Leaving.** If the host leaves, everybody already has the whole town. The next host goes on from there.
+
+A script that only one client runs must not change the simulation, and it cannot: there the calls are requests or do nothing, as described above.
 
 ## Commands
 
@@ -841,7 +893,7 @@ Without a name they take the simulation of the start scene, or the only one. `--
 
 | | |
 |---|---|
-| `skald sim run [NAME] --years 10` | Run without graphics and print a table. `--show people,price.*` picks the columns, `--rows 40`, `--csv FILE`, `--json`, `--books` checks money and goods, `--save FILE`, `--plan FILE` writes the town at the end as `[[start.…]]` tables |
+| `skald sim run [NAME] --years 10` | Run without graphics and print a table. `--show people,price.*` picks the columns, `--rows 40`, `--csv FILE`, `--json`, `--books` checks money and goods, `--save FILE` keeps the state at the end and `--from FILE` goes on from there, `--plan FILE` writes the town at the end as `[[start.…]]` tables |
 | `skald sim balance [NAME] --try KEY=a,b,c` | Runs every combination on all cores and says for each when the economy tips over and what went first. `--seeds 3`, `--goal "people > 500"`, `--show`, `--json` |
 | `skald sim bench [NAME] --people 100000` | Time per step and system |
 | `skald sim rules [NAME]` | Every rule with what it costs and how many rows it touched |

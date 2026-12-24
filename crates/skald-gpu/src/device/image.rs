@@ -1,10 +1,10 @@
 //! Bilder: Beschreibung, Speicher, Sichten und ihr Platz im Descriptor-Set.
-use super::{Bin, Garbage, Gpu, Use};
+use super::{Bin, Garbage, Gpu, Use, turns::Held};
 use anyhow::{Context, Result};
 use ash::vk;
 use gpu_allocator::{
     MemoryLocation,
-    vulkan::{Allocation, AllocationCreateDesc, AllocationScheme},
+    vulkan::{AllocationCreateDesc, AllocationScheme},
 };
 use std::sync::atomic::AtomicU32;
 
@@ -64,7 +64,7 @@ pub struct Image {
     /// Indizes in das bindless Storage-Array, einer pro Mip.
     pub rw: Vec<u32>,
     pub(crate) state: AtomicU32,
-    pub(crate) alloc: Option<Allocation>,
+    pub(crate) alloc: Option<Held>,
     pub(crate) bin: Bin,
 }
 /// Wie bei Buffern. Bilder eines Fensters haben keinen eigenen Speicher und gehen mit ihm
@@ -86,15 +86,37 @@ impl Image {
     }
 }
 
+/// Speicherbilder kennen kein sRGB: geschrieben wird durch eine lineare Sicht, gelesen wie gewohnt
+fn stored(d: &ImageDesc) -> vk::Format {
+    if d.usage.contains(vk::ImageUsageFlags::STORAGE) && d.format == vk::Format::R8G8B8A8_SRGB {
+        vk::Format::R8G8B8A8_UNORM
+    } else {
+        d.format
+    }
+}
+
 impl Gpu {
     pub fn image(&self, d: &ImageDesc) -> Result<Image> {
-        // Speicherbilder kennen kein sRGB: geschrieben wird durch eine lineare Sicht, gelesen wie gewohnt
-        let store = if d.usage.contains(vk::ImageUsageFlags::STORAGE) && d.format == vk::Format::R8G8B8A8_SRGB {
-            vk::Format::R8G8B8A8_UNORM
-        } else {
-            d.format
-        };
-        let (raw, alloc) = self.image_memory(d, store != d.format)?;
+        let raw = self.bare_image(d)?;
+        unsafe {
+            let alloc = self
+                .allocate(&AllocationCreateDesc {
+                    name: d.name,
+                    requirements: self.dev.get_image_memory_requirements(raw),
+                    location: MemoryLocation::GpuOnly,
+                    linear: false,
+                    allocation_scheme: AllocationScheme::GpuAllocatorManaged,
+                })
+                .inspect_err(|_| self.dev.destroy_image(raw, None))
+                .with_context(|| format!("Image '{}' {:?} does not fit into memory", d.name, d.size))?;
+            self.dev.bind_image_memory(raw, alloc.memory(), alloc.offset())?;
+            self.dressed(d, raw, Held::Own(alloc))
+        }
+    }
+
+    /// Sichten und Plätze im Descriptor-Set für ein Bild, das seinen Speicher schon hat
+    pub(super) fn dressed(&self, d: &ImageDesc, raw: vk::Image, alloc: Held) -> Result<Image> {
+        let store = stored(d);
         let aspect = if d.usage.contains(vk::ImageUsageFlags::DEPTH_STENCIL_ATTACHMENT) {
             vk::ImageAspectFlags::DEPTH
         } else {
@@ -145,9 +167,10 @@ impl Gpu {
         })
     }
 
-    /// Bild samt Speicher anlegen. `two`: Es bekommt Sichten in zwei Formaten.
-    fn image_memory(&self, d: &ImageDesc, two: bool) -> Result<(vk::Image, Allocation)> {
-        let flags = if two {
+    /// Bild noch ohne Speicher
+    pub(super) fn bare_image(&self, d: &ImageDesc) -> Result<vk::Image> {
+        // Bekommt es Sichten in zwei Formaten?
+        let flags = if stored(d) != d.format {
             vk::ImageCreateFlags::MUTABLE_FORMAT | vk::ImageCreateFlags::EXTENDED_USAGE
         } else {
             Default::default()
@@ -169,23 +192,7 @@ impl Gpu {
         if both.len() > 1 {
             ci = ci.sharing_mode(vk::SharingMode::CONCURRENT).queue_family_indices(&both);
         }
-        unsafe {
-            let raw = self.dev.create_image(&ci, None)?;
-            let alloc = self
-                .alloc
-                .lock()
-                .allocate(&AllocationCreateDesc {
-                    name: d.name,
-                    requirements: self.dev.get_image_memory_requirements(raw),
-                    location: MemoryLocation::GpuOnly,
-                    linear: false,
-                    allocation_scheme: AllocationScheme::GpuAllocatorManaged,
-                })
-                .inspect_err(|_| self.dev.destroy_image(raw, None))
-                .with_context(|| format!("Image '{}' {:?} does not fit into memory", d.name, d.size))?;
-            self.dev.bind_image_memory(raw, alloc.memory(), alloc.offset())?;
-            Ok((raw, alloc))
-        }
+        Ok(unsafe { self.dev.create_image(&ci, None)? })
     }
 
     fn image_view(

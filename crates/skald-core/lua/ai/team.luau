@@ -32,7 +32,7 @@ function M.flank(o)
                     tries += 1
                     if tries > 2 then
                         -- Da ist kein Weg herum: Dann eben von hier
-                        me.role = "press"
+                        me.role, me.task = "press", "finds no way around"
                         return
                     end
                 end
@@ -54,6 +54,7 @@ function M.fall_back(o)
         want = function(me)
             local s = me.squad
             if not s or not s.broken or time.now > s.broken then return 0 end
+            if me.role == "cover" then return 0, "shoots while the others fall back" end
             return 0.96, "the squad falls back"
         end,
         run = function(me)
@@ -61,6 +62,8 @@ function M.fall_back(o)
             local lead = s:lead()
             local to = s.o.rally or (lead and lead.home) or me.home
             me:reach(to, { speed = o.speed or 4.6, near = rand(1, 2.5) }, 15)
+            -- Ab hier muss ihn niemand mehr decken, und er selbst auch niemanden
+            me.back = s.broken
             while me.foe and s.broken do
                 me:turn_to(me.foe.pos, 220)
                 wait(0.4)

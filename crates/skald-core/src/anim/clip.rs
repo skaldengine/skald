@@ -1,5 +1,5 @@
 //! Eine Animation: Haltungen auf einer Zeitleiste, dazu Ereignisse. Gelesen wird sie in `clip_file`.
-use super::{beast::BeastPose, math::smooth, motion::BoneClip, pose::Pose};
+use super::{acts::Shape, beast::BeastPose, math::smooth, motion::BoneClip, pose::Pose};
 use anyhow::Result;
 use glam::Vec3;
 use serde::Deserialize;
@@ -56,6 +56,8 @@ pub struct Clip {
     pub bones: Option<BoneClip>,
     /// Dieselbe Animation als Knochen, beim ersten Mal ausgerechnet
     pub(super) baked: OnceLock<BoneClip>,
+    /// Was sie mit dem Körper macht, beim ersten Mal ausgerechnet
+    pub(super) shape: OnceLock<Arc<Shape>>,
     /// Als Gangart eines Tiers: m/s bei Größe 1. `None`: Das verraten die Füße
     pub speed: Option<f32>,
     /// Tiere: Haltung zu jedem Schlüssel, bei Menschen leer
@@ -71,6 +73,10 @@ impl Clip {
         }
         let b = super::motion::bake(self)?;
         Ok(self.baked.get_or_init(|| b).clone())
+    }
+    /// Allein eine Aufnahme, ohne Schlüssel
+    pub fn recorded(&self) -> bool {
+        self.keys.is_empty() && self.bones.is_some()
     }
     /// Zwischen welchen Schlüsseln die Zeit `t` liegt, und wie weit
     fn between(&self, t: f32) -> (usize, usize, f32) {
@@ -118,6 +124,7 @@ impl Clip {
             events: vec![],
             bones: None,
             baked: OnceLock::new(),
+            shape: OnceLock::new(),
             speed: None,
             beast: vec![],
         }

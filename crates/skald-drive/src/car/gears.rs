@@ -18,8 +18,9 @@ pub(super) fn points(d: &CarDesc) -> Vec<f32> {
             }
             let drop = g.gears[k + 1] / g.gears[k];
             let mut r = d.engine.limit * 0.5;
+            let step = (d.engine.limit * 0.02).min(25.0);
             while r < top && along(&d.engine.torque, r) > along(&d.engine.torque, r * drop) * drop {
-                r += 25.0;
+                r += step;
             }
             r.min(top) * RPM
         })
@@ -119,7 +120,9 @@ impl Car {
     /// Moment des Motors in Nm, dazu das bei Vollgas und im Schub. `foot`: Gas nach der Schlupfregelung
     pub(super) fn torque(&mut self, foot: f32, h: f32) -> [f32; 3] {
         let e = &self.desc.engine;
-        let (idle, limit) = (e.idle * RPM, e.limit * RPM);
+        // Die Lenkung eines Kettenfahrzeugs braucht im Stand Leistung
+        let busy = if self.pivots() { 1.0 + 0.8 * self.pedals.steer.abs() } else { 1.0 };
+        let (idle, limit) = (e.idle * RPM * busy, e.limit * RPM);
         let w = self.s.engine;
         let mut gas = foot;
         if e.electric {
@@ -162,7 +165,7 @@ impl Car {
     pub(super) fn clutch(&self, foot: f32) -> f32 {
         let (e, g) = (&self.desc.engine, &self.desc.gearbox);
         let most = self.fixed.peak * 1.9;
-        if self.s.gear == 0 {
+        if self.s.gear == 0 || self.pivots() {
             return 0.0;
         }
         if e.electric {

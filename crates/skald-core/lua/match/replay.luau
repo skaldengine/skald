@@ -9,6 +9,7 @@ local net = require("skald/net")
 local aims = require("skald/match/aims")
 local keys = require("skald/shooter/keys")
 local watch = require("skald/match/watch")
+local veil = require("skald/match/veil")
 -- `view`: "eyes", "shoulder" oder "off" für alle, sonst entscheidet jeder in den Einstellungen
 local R = { keep = 10, secs = 4.2, wait = 1.3, on = true, final = true, view = nil }
 local g_now
@@ -38,7 +39,7 @@ end
 local function others(g, p)
     local out = {}
     for _, q in g.players do
-        if q ~= p and q.alive and q.e.alive and (p.team == "" or q.team == p.team) then table.insert(out, q) end
+        if q.e.alive and veil.may(g, p, q) then table.insert(out, q) end
     end
     return out
 end

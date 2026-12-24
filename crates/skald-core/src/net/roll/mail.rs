@@ -14,6 +14,7 @@ use skald_net::{
     conn::TALK,
     door::{Guest, Host, News, Phase},
     line::{Line, MS, Time},
+    relay::Bridge,
 };
 
 /// Öfter fängt niemand wegen eines Unterschieds dieselbe Runde von vorn an
@@ -48,6 +49,9 @@ impl Round {
     }
     pub fn port(&self) -> Option<u16> {
         self.line.as_ref()?.port()
+    }
+    pub fn room(&mut self) -> Option<&mut Bridge> {
+        self.line.as_mut()?.room()
     }
     /// Neuester Stand, an dem sich nichts mehr ändert: Schritt und Summe
     fn settled(&self) -> Option<(u32, u64)> {

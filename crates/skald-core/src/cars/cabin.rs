@@ -15,6 +15,9 @@ pub struct Cabin {
     wheel: u32,
     driver: u32,
     pub(super) glass: u32,
+    crank: u32,
+    /// So weit ist die Kurbel gedreht, Bogenmaß
+    pub crank_turn: f32,
     brake: u32,
     front: u32,
     reverse: u32,
@@ -93,11 +96,12 @@ impl Cabin {
         [self.brake, self.front, self.reverse, self.glass]
     }
     pub(super) fn new(d: &CarDesc, mut spawn: impl FnMut(&str) -> Result<u32>) -> Result<Self> {
-        let [wheel, driver, glass, brake, front, reverse] = Make::cabin(d);
+        let [wheel, driver, glass, crank, brake, front, reverse] = Make::cabin(d);
         Ok(Self {
             wheel: spawn(wheel)?,
             driver: spawn(driver)?,
             glass: spawn(glass)?,
+            crank: spawn(crank)?,
             brake: spawn(brake)?,
             front: spawn(front)?,
             reverse: spawn(reverse)?,
@@ -109,7 +113,7 @@ impl Cabin {
         })
     }
     pub fn things(&self) -> impl Iterator<Item = u32> {
-        let fixed = [self.wheel, self.driver, self.glass, self.brake, self.front, self.reverse];
+        let fixed = [self.wheel, self.driver, self.glass, self.crank, self.brake, self.front, self.reverse];
         fixed.into_iter().chain(self.wipers.blades.iter().copied())
     }
     /// Wischer an die Scheibe setzen, einmal, wenn beide am Auto sind
@@ -168,13 +172,19 @@ impl Cabin {
         self.warm += (on - self.warm) * 0.45;
         let turn = turned(d, car);
         let [calm, full] = d.lamps.glow;
+        // Rollt es nur, stehen die Pedale still
+        if car.pedals.throttle > 0.02 && car.s.gear > 0 {
+            self.crank_turn = (self.crank_turn + car.s.engine * w.dt) % std::f32::consts::TAU;
+        }
+        let (aside, twist) = car.saddle();
         let ring = rot * Quat::from_rotation_x(-d.cabin.tilt.to_radians()) * Quat::from_rotation_z(-turn);
         let hidden = self.veil(w, d.cabin.clear);
         let lights = if self.broken.front { 0.0 } else { self.lights };
         let [stop, back] = if self.broken.rear { [0.0; 2] } else { [self.warm * full, self.lights * calm] };
         let all = [
             (self.wheel, d.cabin.at, ring, seen, None),
-            (self.driver, Vec3::ZERO, rot, seen && !hidden && !self.empty, None),
+            (self.driver, aside, rot * twist, seen && !hidden && !self.empty, None),
+            (self.crank, d.cabin.crank_at, rot * Quat::from_rotation_x(-self.crank_turn), seen, None),
             (self.glass, Vec3::ZERO, rot, seen && !self.broken.swept && (d.cabin.clear || !hidden), None),
             (self.brake, Vec3::ZERO, rot, seen, Some(stop + (1.0 - self.warm) * back)),
             (self.front, Vec3::ZERO, rot, seen, Some(lights)),

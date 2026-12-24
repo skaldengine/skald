@@ -1,9 +1,10 @@
 //! Die Seite, die nur zusieht: zieht ihre Tabellen nach dem, was kommt, und lässt die Uhr ein wenig später laufen als
 //! dort. So steht der nächste Weg schon da, wenn jemand die Kreuzung erreicht.
 use super::{
-    BEHIND, DAMAGED, Head, LARGEST, Start, Wish,
+    BEHIND, DAMAGED, Head, LARGEST, Start,
     glide::Glides,
-    part::{Of, Part, W_EDGE, W_SINCE, parts},
+    part::{Part, W_EDGE, W_SINCE, parts},
+    row::{Row, read},
     shape,
 };
 use crate::{
@@ -38,8 +39,6 @@ pub struct Guest {
     glides: Vec<(usize, Glides)>,
     /// So viele Werte der Zeitreihen gab es, ehe er kam
     cut: usize,
-    /// Bitten, die noch zum Server müssen
-    pub asks: Vec<Wish>,
     /// Abgelehnte: worum es ging und warum nicht
     pub refused: Vec<(String, String)>,
 }
@@ -47,15 +46,8 @@ struct Later {
     due: u32,
     vals: Vec<u32>,
 }
-/// Eine Zeile, wie sie ankommt
-struct Row {
-    row: usize,
-    /// Belegung und ob es sie gibt, nur in den vorderen Teilen
-    own: Option<u32>,
-    vals: Vec<u32>,
-}
 impl Guest {
-    /// Ein Paket. Nach einem Fehler hilft nur noch [`Wish::Again`]
+    /// Ein Paket. Nach einem Fehler hilft nur noch [`super::Wish::Again`]
     pub fn hear(&mut self, s: &mut Sim, b: &[u8]) -> Result<Heard> {
         let mut body = Body::open(b, LARGEST)?;
         let n = u32::from_le_bytes(body.text(4)?.try_into()?) as usize;
@@ -77,7 +69,6 @@ impl Guest {
         let moves = s.kinds.iter().filter(|k| k.mover.is_some());
         *self = Self {
             glides: moves.map(|k| (k.table, Glides::default())).collect(),
-            asks: std::mem::take(&mut self.asks),
             parts: parts(s),
             started: true,
             ..Self::default()
@@ -90,6 +81,9 @@ impl Guest {
         s.series = Series::default();
         if let Some(t) = &mut s.town {
             t.blank(&mut s.stage, &s.clock);
+        }
+        if let Some(f) = &mut s.factory {
+            f.spoil();
         }
         Ok(())
     }
@@ -113,6 +107,10 @@ impl Guest {
         if let Some(t) = head.town {
             t.take(s)?;
         }
+        if let (Some(b), Some(f)) = (head.factory, &mut s.factory) {
+            ensure!(b.fits(f.list.goods.len()), DAMAGED);
+            f.books = b;
+        }
         let known = s.stage.tables.len();
         s.events.extend(head.events.into_iter().filter(|e| e.table < known));
         self.refused.extend(head.refused);
@@ -125,6 +123,9 @@ impl Guest {
                 other |= self.put(s, k as usize, &p, r, head.tick);
             }
             new |= other;
+            if let (true, Some(_), Some(f)) = (other, p.table(), &mut s.factory) {
+                f.spoil();
+            }
             if let (Some(HOUSES), Some(t)) = (p.table(), &mut s.town) {
                 if other {
                     t.relist(&mut s.stage, &s.clock);
@@ -249,6 +250,9 @@ impl Guest {
                 (0..n).for_each(|k| t.glance(&mut s.stage, &s.clock, Some((now - k) as usize % TURNS)));
             }
         }
+        if let Some(f) = &mut s.factory {
+            f.fresh(&mut s.stage);
+        }
         n
     }
     /// Der Server ist weg: Ab jetzt rechnet diese Seite, mit dem, was sie weiß
@@ -262,28 +266,15 @@ impl Guest {
             t.go_on_alone(&mut s.stage, &s.clock);
             t.glance(&mut s.stage, &s.clock, None);
         }
+        if let Some(f) = &mut s.factory {
+            f.spoil();
+            f.fresh(&mut s.stage);
+        }
     }
 }
 /// Schritte je Sekunde beim Server
 fn pace(s: &Sim) -> f64 {
     if s.clock.paused { 0.0 } else { s.clock.speed as f64 / s.stage.tick as f64 }
-}
-/// Die Zeilen eines Teils. Keine liegt außerhalb
-fn read(s: &Sim, p: &Part, n: usize, body: &mut Body) -> Result<Vec<Row>> {
-    let steps = body.column(n)?;
-    let own = if p.is_first() { body.column(n)? } else { vec![] };
-    let cols = (0..p.len()).map(|_| body.column(n)).collect::<Result<Vec<_>>>()?;
-    let most = match p.of {
-        Of::Rows { table, first: true } => s.stage.tables[table].most.min(crate::table::MOST),
-        _ => p.rows(s),
-    };
-    let mut row = 0_usize;
-    let one = |i: usize| {
-        row = row.saturating_add(steps[i] as usize);
-        ensure!(row < most, DAMAGED);
-        Ok(Row { row, own: own.get(i).copied(), vals: cols.iter().map(|c| c[i]).collect() })
-    };
-    (0..n).map(one).collect()
 }
 /// Schreiben und in den Listen der Stadt umhängen
 fn set(s: &mut Sim, p: &Part, row: usize, vals: &[u32]) {

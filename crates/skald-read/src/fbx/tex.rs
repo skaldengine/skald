@@ -91,7 +91,7 @@ pub fn link(texture: usize, t: &Texture, uvs: &[String]) -> Value {
 }
 /// Wo das Bild liegt: am genannten Ort unter dem Modell, sonst unter seinem Namen in den üblichen Ordnern, sonst mit
 /// anderer Endung
-fn find(dir: &Path, stem: &str, named: &str, short: &str) -> Option<PathBuf> {
+pub fn find(dir: &Path, stem: &str, named: &str, short: &str) -> Option<PathBuf> {
     // Ganze Pfade zeigen auf einen anderen Rechner oder ins Netz, und mit `..` käme die Datei überallhin
     if let Some(p) = inside(dir, named).filter(|p| p.is_file()) {
         return Some(p);

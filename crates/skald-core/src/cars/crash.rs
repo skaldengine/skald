@@ -91,6 +91,9 @@ impl Garage {
                 continue;
             }
             v.since_crash = 0.0;
+            if v.make.desc.lean.is_some_and(|l| l.throws > 0.0 && hard >= l.throws) && self.help < 1.0 {
+                v.car.s.down = true;
+            }
             v.bang = (hard / 6.0).min(1.0).max(v.bang);
             v.damage = (v.damage + ((hard - 1.5).max(0.0) / 22.0).powf(1.3)).min(1.0);
             v.scars.hit(side, ((hard - 0.4) * 0.09).clamp(0.02, 0.8));

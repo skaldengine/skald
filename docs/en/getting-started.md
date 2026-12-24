@@ -189,7 +189,7 @@ Every command works on the game you are in. From outside, name its folder: `skal
 skald import chair.glb
 ```
 
-This reads a glTF 2.0, FBX or OBJ file (`.glb`, `.gltf`, `.fbx`, `.obj`) and writes everything the game needs:
+This reads a glTF 2.0, FBX, USD or OBJ file (`.glb`, `.gltf`, `.fbx`, `.usdz`, `.obj`) and writes everything the game needs:
 
 | Written | |
 |---|---|

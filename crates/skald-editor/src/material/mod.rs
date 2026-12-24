@@ -60,7 +60,7 @@ impl crate::Editor {
     }
 }
 /// Tabelle dieses Materials. Es darf in jeder der Dateien stehen
-fn find(p: &mut Project, name: &str) -> Option<ThingId> {
+pub(crate) fn find(p: &mut Project, name: &str) -> Option<ThingId> {
     let _ = p.open("materials.toml");
     let more = p.open_folder("materials").unwrap_or_default();
     std::iter::once("materials.toml").chain(more.iter().map(|f| f.as_str())).find_map(|f| p.table(f, name))

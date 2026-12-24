@@ -14,10 +14,11 @@ impl World {
         let Self { phys, entities, .. } = self;
         phys.pull_pegs(LEAP, |e| end_in(entities, e));
         phys.pull_flesh(|e| end_in(entities, e));
+        self.ram();
         // Ein schlaffes Glied braucht seinen Körper auch dort, wo sonst nichts lose ist
         let lame = |e: &Entity| e.char.as_ref().is_some_and(|c| !c.slack.is_empty());
         if self.phys.lively() || self.entities.of(CHAR).any(lame) {
-            self.press();
+            self.brace();
             self.pull_dolls();
             self.pull_yard();
             self.rest_far();
@@ -38,7 +39,7 @@ impl World {
         self.phys.rest_far(far, off, self.wrecks.bodies());
     }
     /// Figuren gegen lose Teile: wegstoßen, schieben, belasten, getroffen werden
-    fn press(&mut self) {
+    fn brace(&mut self) {
         let dt = self.dt.max(1e-3);
         let Self { phys, entities, events, .. } = self;
         let (mut keep, mut fell) = (BTreeSet::new(), vec![]);

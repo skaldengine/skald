@@ -5,7 +5,7 @@ mod plan;
 mod slot;
 mod steer;
 
-use super::Nav;
+use super::{Nav, far::Trek};
 use crate::world::{CHAR, World};
 use glam::{Vec2, Vec3};
 use hop::Flight;
@@ -73,6 +73,11 @@ pub struct Mover {
     /// Ziel, für das der Weg gilt, und Fassung des Netzes
     aim: Vec3,
     version: u32,
+    grown: u32,
+    /// Der Weg führt nur zu einem Zwischenziel: Bis ans Ziel reicht das Netz noch nicht
+    part: bool,
+    /// Weiter Weg durch eine Landschaft, nur grob
+    trek: Option<Trek>,
     /// Bild, seit dem er auf einen neuen Weg wartet
     asks: Option<u32>,
     planned: u32,
@@ -146,6 +151,9 @@ impl Walk {
             corners: vec![],
             aim: Vec3::splat(f32::MAX),
             version: 0,
+            grown: 0,
+            part: false,
+            trek: None,
             asks: Some(0),
             planned: 0,
             hop: None,
@@ -167,7 +175,7 @@ impl Walk {
         {
             c.want = Vec3::ZERO;
             if m.hop.is_some() {
-                c.solid = true;
+                (c.solid, c.sinks) = (true, false);
             }
         }
     }

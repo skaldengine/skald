@@ -107,6 +107,7 @@ impl World {
             tags: vec![],
             light: None,
             channels: 1,
+            mark: 0,
             scars: 0,
             fire: None,
             effect: None,
@@ -146,7 +147,7 @@ impl World {
         l.check(&format!("light of '{at}'"), !d.model.is_empty() && d.character.is_none(), &self.pictures)
     }
     /// Gibt es die Materialien, die `paint` tauscht, und die Werte aus `shade`?
-    pub(super) fn check_paint(&self, d: &EntityDesc) -> Result<()> {
+    pub(crate) fn check_paint(&self, d: &EntityDesc) -> Result<()> {
         let of_char = d.character.as_ref().and_then(|c| self.chars.get(c)).map(|k| &k.desc.model);
         let model = of_char.filter(|_| d.model.is_empty()).unwrap_or(&d.model);
         let Some(m) = self.models.get(model) else { return Ok(()) };
@@ -227,14 +228,14 @@ impl Entity {
         (self.light, self.fire) = (d.light.clone(), d.fire);
         self.effect = d.effect.as_ref().map(|e| e.at());
         self.plane = d.plane.as_ref().map(|p| Box::new(Flight::new(Arc::new(p.clone()))));
-        self.channels = bits(&d.channels);
+        (self.channels, self.mark) = (bits(&d.channels), d.mark);
         self.origin = d.origin.clone();
         (self.climb, self.ladder) = (d.climb, d.ladder.clone());
     }
 }
 impl Char {
     /// Figur in Grundhaltung. `n` ist der Name ihrer Datei.
-    fn new(n: &str, Kind { desc, clips, rig, moves, own, face, .. }: Kind, yaw: f32) -> Result<Self> {
+    fn new(n: &str, Kind { desc, clips, acts, rig, moves, own, face, .. }: Kind, yaw: f32) -> Result<Self> {
         let bone = |b: &str| rig.bone(b).with_context(|| format!("characters/{n}.toml: there is no bone '{b}'"));
         let hurt = desc.hurt.iter().map(|s| Ok((bone(&s.0)?, bone(&s.1)?, s.2))).collect::<Result<_>>()?;
         let mut anim = Animator::new(rig.clone(), clips.0[&desc.idle].clone());
@@ -254,6 +255,8 @@ impl Char {
         Ok(Self {
             name: n.into(),
             clips,
+            acts,
+            last_act: None,
             anim,
             want: Vec3::ZERO,
             vel: Vec3::ZERO,
@@ -269,6 +272,7 @@ impl Char {
             mount: None,
             attack: None,
             solid: true,
+            sinks: false,
             hurtable: true,
             stance: Stance::default(),
             frozen: false,

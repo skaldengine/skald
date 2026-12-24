@@ -3,7 +3,7 @@
 use super::{Goal, Mover, Phase, Walk};
 use crate::{ai::Nav, world::World};
 use glam::Vec3;
-use skald_nav::Danger;
+use skald_nav::{Danger, Field, Mesh, Path};
 use std::collections::BTreeMap;
 
 /// So viele Vielecke werden je Bild höchstens geöffnet
@@ -12,7 +12,20 @@ const BUDGET: usize = 3000;
 const MANY: usize = 5;
 /// Nach so vielen Bildern sieht jeder nach, ob es inzwischen besser geht
 const AGAIN: u32 = 300;
+/// So oft wird ein Zwischenziel gesucht, das näher liegt, wenn man zum ersten nicht kommt
+const SHORTER: u32 = 3;
 
+impl Mover {
+    /// Kacheln kamen oder gingen. Das geht nur den an, dessen Weg dort entlangführte oder noch nicht am Ziel endet
+    fn outgrown(&mut self, mesh: &Mesh) -> bool {
+        if self.grown == mesh.grown {
+            return false;
+        }
+        self.grown = mesh.grown;
+        let Some(p) = self.path.as_ref().filter(|p| p.whole) else { return true };
+        p.legs[self.leg.min(p.legs.len())..].iter().any(|l| !mesh.has(l.poly))
+    }
+}
 impl Walk {
     /// Ort, zu dem jemand gerade will
     pub(super) fn target(&self, m: &Mover, w: &World) -> Option<Vec3> {
@@ -35,7 +48,8 @@ impl Walk {
             }
             let far = w.get(*id).map_or(0.0, |e| e.pos.distance(*goal));
             let moved = m.aim.distance(*goal) > (far * 0.12).max(0.35);
-            let stale = m.version != nav.nets[m.net].mesh.version;
+            let mesh = &nav.nets[m.net].mesh;
+            let stale = m.outgrown(mesh) || m.version != mesh.version;
             let old = m.phase == Phase::Going && frame - m.planned > AGAIN + id % 60;
             if m.asks.is_none() && (moved || old || stale && m.phase != Phase::There) {
                 m.asks = Some(frame);
@@ -61,22 +75,35 @@ impl Walk {
     fn route(&mut self, m: &mut Mover, id: u32, nav: &mut Nav, w: &World, frame: u32) -> usize {
         let (Some(e), Some(goal)) = (w.get(id), self.target(m, w)) else { return 0 };
         (m.asks, m.planned, m.aim) = (None, frame, goal);
-        m.version = nav.nets[m.net].mesh.version;
-        let from = m.spot.filter(|s| nav.nets[m.net].mesh.valid(*s) && s.at.distance(e.pos) < 1.0);
+        let mesh = &nav.nets[m.net].mesh;
+        (m.version, m.grown, m.part) = (mesh.version, mesh.grown, false);
+        let from = m.spot.filter(|s| mesh.valid(*s) && s.at.distance(e.pos) < 1.0);
         let from = from.or_else(|| nav.spot(m.net, e.pos));
-        let (Some(a), Some(b)) = (from, nav.spot(m.net, goal)) else {
-            (m.path, m.phase) = (None, Phase::Blocked);
-            return 1;
+        let mut to = nav.spot(m.net, goal);
+        let mut plan = 0;
+        if let Some(a) = from.filter(|a| nav.travels() && to.is_none_or(|b| !mesh.joined(*a, b))) {
+            let f = nav.filter(&m.order.costs);
+            if let Some(s) = nav.toward(w, m.net, (a, goal), &f, (&mut m.trek, 0)) {
+                (to, m.part) = (Some(s), true);
+            }
+            // Eine Zelle des groben Plans ist schneller nachgesehen als ein Vieleck
+            plan = m.trek.as_mut().map_or(0, |t| std::mem::take(&mut t.cost)) / 4;
+        }
+        let (Some(a), Some(b)) = (from, to) else {
+            // Vielleicht liegt das Netz dort nur noch nicht
+            (m.path, m.phase) = (None, if nav.grows() { Phase::Waiting } else { Phase::Blocked });
+            return 1 + plan;
         };
-        let shared = self.fields.get(&(m.net, b.poly)).filter(|f| f.1.version == m.version && m.order.costs.is_empty());
+        let fresh = |f: &Field| f.version == mesh.version && f.grown == mesh.grown;
+        let shared = self.fields.get(&(m.net, b.poly)).filter(|f| fresh(&f.1) && m.order.costs.is_empty());
         if let Some((_, f)) = shared
             && f.distance(a).is_some()
         {
             let mut p = f.path(a);
-            p.end = b.at;
+            (p.end, p.whole) = (b.at, p.whole && !m.part);
             (m.path, m.leg) = (Some(p), 0);
             m.phase = Phase::Going;
-            return 4;
+            return 4 + plan;
         }
         let mut scratch = std::mem::take(&mut nav.scratch);
         let mut danger: Vec<Danger> = self.dangers.iter().map(|d| d.0).collect();
@@ -87,14 +114,41 @@ impl Walk {
         }
         let mut f = nav.filter(&m.order.costs);
         f.danger = &danger;
-        m.path = nav.nets[m.net].mesh.path(&mut scratch, a, b, &f);
-        let cost = scratch.visited;
+        m.path = mesh.path(&mut scratch, a, b, &f);
+        let mut cost = scratch.visited;
+        // Dazwischen liegt vielleicht ein Fluss, zu tief für ihn: Über die nächste Brücke, und sei es Stück für Stück
+        let whole = |p: &Option<Path>| p.as_ref().is_none_or(|p| p.whole);
+        if nav.travels() && !whole(&m.path) {
+            for k in u32::from(m.part)..=SHORTER {
+                if cost > BUDGET {
+                    break;
+                }
+                let Some(s) = nav.toward(w, m.net, (a, goal), &f, (&mut m.trek, k)) else { continue };
+                let p = mesh.path(&mut scratch, a, s, &f);
+                cost += scratch.visited;
+                if whole(&p) {
+                    (m.path, m.part) = (p, true);
+                    break;
+                }
+            }
+            plan += m.trek.as_mut().map_or(0, |t| std::mem::take(&mut t.cost)) / 4;
+        }
+        // Auch ein Zwischenziel kann unerreichbar sein. Wer schon so nah steht, wie es geht, bleibt dort
+        let mut stuck = false;
+        if let Some(p) = m.path.as_mut().filter(|_| m.part) {
+            stuck = !p.whole && p.end.distance(a.at) < 1.0;
+            p.whole = false;
+        }
         nav.scratch = scratch;
         (m.leg, m.spot) = (0, Some(a));
         if m.phase != Phase::There || a.at.distance(b.at) > m.order.near + 0.4 {
-            m.phase = if m.path.is_some() { Phase::Going } else { Phase::Blocked };
+            m.phase = match &m.path {
+                Some(_) if !stuck => Phase::Going,
+                Some(_) if nav.grows() => Phase::Waiting,
+                _ => Phase::Blocked,
+            };
         }
-        cost.max(1)
+        cost.max(1) + plan
     }
     /// Viele wollen an denselben Ort: einmal für alle suchen
     fn crowd_fields(&mut self, nav: &mut Nav, w: &World, queue: &[(u32, u32)], frame: u32, left: &mut usize) {
@@ -114,7 +168,8 @@ impl Walk {
         }
         for (k, (_, s)) in count.into_iter().filter(|c| c.1.0 >= MANY) {
             // Nach einem Umbau des Netzes gilt das alte Feld für niemanden mehr
-            if self.fields.get(&k).is_some_and(|f| f.1.version == nav.nets[k.0].mesh.version) {
+            let mesh = &nav.nets[k.0].mesh;
+            if self.fields.get(&k).is_some_and(|f| f.1.version == mesh.version && f.1.grown == mesh.grown) {
                 continue;
             }
             let mut scratch = std::mem::take(&mut nav.scratch);

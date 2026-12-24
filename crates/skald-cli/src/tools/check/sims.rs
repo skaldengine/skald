@@ -18,6 +18,9 @@ fn one(a: &Assets, name: &str) -> Result<()> {
     if let Some(p) = &mut d.people {
         p.start = p.start.min(50);
     }
+    // Auf ebenem Boden gibt es weder Wasser noch Erz: Wer eines braucht, steht hier nicht
+    let part = &d.part;
+    d.start.part.retain(|p| part.get(&p.kind).is_none_or(|p| !p.wet && p.digs.is_empty()));
     Sim::new(d, &Flat, 1)?.step();
     let found = sim::models(a, name)?;
     for m in SimDesc::read(&sim::files(a, name)?, &[])?.models() {

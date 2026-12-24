@@ -41,8 +41,10 @@ enum Cmd {
         #[arg(long, default_value = skald_start::DEFAULT)]
         kind: String,
     },
-    /// Bring a model (.glb, .gltf, .vrm, .fbx, .obj) with materials, textures and skeleton into a game, or motions (also .bvh)
+    /// Bring a model (.glb, .gltf, .vrm, .fbx, .usdz, .obj) with materials, textures and skeleton into a game, or motions (also .bvh)
     Import(import::Opts),
+    /// Write the add-on for Blender: every save there brings the model into the game
+    Blender(tools::blender::Opts),
     /// List recorded motions, or draw them as a sheet
     Motions(tools::motions::Opts),
     /// List cars, measure them on a test field, compare them. No graphics card needed
@@ -51,6 +53,9 @@ enum Cmd {
     /// Show a race track as a map, check it, lay the terrain against it
     #[command(subcommand)]
     Track(tools::track::Cmd),
+    /// Say how a model would break: parts, materials, weight, what hangs in the air, what falls when a support goes.
+    /// Without a name: everything in breakables.toml
+    Break(tools::breaks::Opts),
     /// Play the game as players see it
     Play(Win),
     /// Develop: every saved file appears in the running game at once
@@ -146,6 +151,13 @@ enum Cmd {
     /// Surfaces in stock, made from rules: brick, asphalt, rust, leather, … Write one into the game as a material
     #[command(subcommand)]
     Material(tools::material::Cmd),
+    /// Effects in stock: slashes, hits, spells, explosions, … Write one into the game in another color or size
+    #[command(subcommand)]
+    Effect(tools::effect::Cmd),
+    /// Models in stock, made from rules: crate, fence, arch, tree, hut, … Write one into the game with a body to
+    /// collide with, its lights and its materials
+    #[command(subcommand)]
+    Model(tools::model::Cmd),
     /// Run a server without graphics and sound. Others join with 'skald play --join ADDRESS'
     Host(net::HostOpts),
     /// Playing together: try a bad line, look for games, make tickets
@@ -179,8 +191,14 @@ pub fn run() -> Result<()> {
     if let Cmd::Pack(p) = &c.cmd {
         return tools::pack::run(p);
     }
+    if let Cmd::Blender(o) = &c.cmd {
+        return tools::blender::run(o);
+    }
     if let Cmd::Directory(o) = &c.cmd {
         return net::directory(o);
+    }
+    if let Cmd::Net(net::Cmd::Relay(o)) = &c.cmd {
+        return net::relay(o);
     }
     let (home, at) = (boot::home()?, std::env::current_dir()?);
     if let Cmd::New { name, kind } = &c.cmd {

@@ -73,6 +73,8 @@ pub struct NewClump<'a> {
     pub kind: u16,
     /// Schicht der Szene, in der das Ding ist
     pub layer: &'a str,
+    /// Stoff jedes Stücks, leer: alle sind `kind`
+    pub kinds: &'a [u16],
 }
 
 fn groups(mass: f32, fixed: bool) -> InteractionGroups {
@@ -100,6 +102,7 @@ impl Phys {
         let set = groups(all, n.fixed);
         let set = self.rules.groups(n.layer, FIXED).map_or(set, |g| stay(g, set));
         let own = n.chips.iter().map(|(k, mid, mass)| {
+            let kind = n.kinds.get(*k as usize).copied().unwrap_or(n.kind);
             let (shape, props) = n.shells.at(*k, n.scale, *mass);
             // Mit `mass` rechnete rapier die Trägheit jeder Hülle bei jedem Riss neu aus ihren Dreiecken
             let c = ColliderBuilder::new(shape);
@@ -107,7 +110,7 @@ impl Phys {
                 .mass_properties(props)
                 .friction(RUB)
                 .restitution(0.06)
-                .user_data(Tag::new(n.id, k + 1, n.kind).pack())
+                .user_data(Tag::new(n.id, k + 1, kind).pack())
                 .active_events(ActiveEvents::COLLISION_EVENTS)
                 .active_hooks(ActiveHooks::MODIFY_SOLVER_CONTACTS)
                 .collision_groups(set)
@@ -224,7 +227,14 @@ mod tests {
     use super::*;
     fn brick(mid: Vec3, half: Vec3) -> Shard {
         let hull = (0..8).map(|k| half * Vec3::new(sign(k), sign(k >> 1), sign(k >> 2))).collect();
-        Shard { mid, volume: (half * 2.0).element_product(), hull, low: mid.y - half.y, radius: half.length() }
+        Shard {
+            mid,
+            volume: (half * 2.0).element_product(),
+            hull,
+            low: mid.y - half.y,
+            radius: half.length(),
+            grade: 0,
+        }
     }
     fn sign(k: i32) -> f32 {
         if k & 1 == 0 { -1.0 } else { 1.0 }
@@ -252,6 +262,7 @@ mod tests {
             scale: Vec3::ONE,
             kind: 0,
             layer: "",
+            kinds: &[],
         };
         let (body, own) = p.add_clump(&new);
         p.step(1.0 / 60.0, |_, _, _| {});

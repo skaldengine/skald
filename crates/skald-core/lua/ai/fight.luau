@@ -49,7 +49,7 @@ function M.strike(attacks, o)
             -- Wer drängen soll oder schon in der Flanke steht, kommt eher dran
             if me.role == "press" or me.role == "flank" then prio += 1.5 end
             if o.prio then prio += o.prio(me) end
-            if not squad.ask(me, me.foe.who, "melee", prio) then return 0, "waits for a turn" end
+            if not squad.ask(me, me.foe.who, "melee", prio) then return 0, squad.why(me) end
             return 0.9, string.format("has the turn, %.1f m", d)
         end,
         run = function(me)
@@ -99,7 +99,7 @@ function M.circle(o)
             while me.foe and me.foe.who.alive do
                 local foe = me.foe.who
                 e:look(foe)
-                local list = nav:seek({
+                local list = me:seek({
                     at = foe.pos,
                     radius = to + 0.5,
                     step = 1.3,
@@ -112,8 +112,12 @@ function M.circle(o)
                     count = 3,
                 })
                 local p = list[1] and list[math.random(1, #list)]
-                if p then e:go_to(p.pos, { speed = o.speed or 1.5, near = 0.3, face = foe }) end
-                wait(rand(1.1, 2.4))
+                -- Wer auf seine Suche warten musste, hat ihn vielleicht inzwischen verloren
+                if p and foe.alive then
+                    me.taken = p.pos
+                    e:go_to(p.pos, { speed = o.speed or 1.5, near = 0.3, face = foe })
+                end
+                wait(rand(1.1, 2.4) * me.slow)
             end
         end,
         exit = function(me)
@@ -138,7 +142,7 @@ function M.retreat(o)
             local foe = me.foe.who
             -- Immer ein Stück weiter weg als jetzt, sonst bliebe er stehen, wenn er gerade weit genug weg ist
             local far = math.max(8, foe_dist(me) + 4)
-            local list = nav:seek({
+            local list = me:seek({
                 at = me.e.pos,
                 radius = 14,
                 step = 2,

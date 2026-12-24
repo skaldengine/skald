@@ -21,15 +21,20 @@ Skald 0.2.0 is an early version. Formats, script functions and commands can stil
 - Models of characters have to fit into graphics memory as a whole. Everything else is streamed in pages, textures by size.
 - Worlds reach about 4 km from the origin, [landscapes](land.md) 8 km.
 - In a landscape, water is drawn within 500 m of the camera. Further away the ground is painted like water. Things and characters swim there all the same, with the same level and swell, but without [`sim`](scene-format.md#water-that-rises-and-runs).
+- Only the ground of a [landscape](land.md#digging) can be dug, not a height map. Water does not flow into a hole, puddles stay where the hollows of the land were, and a thing without `mass` or `falls` keeps its height when the ground below it goes.
+- Tracks in snow and mud are drawn within 24 m of the camera and come back with it. Every program of a [network game](networking.md) remembers those it saw itself, so who joins later finds none.
+- A navigation mesh that [travels](ai.md#a-mesh-that-travels) only knows what is around cameras, players and characters. Whoever walks further follows a rough plan of the landscape, in steps of 32 m: a gap or a ford narrower than that may be missed, and walls, houses and dug ground are not in it. Without a landscape they go in the direction of the goal.
 - A zone that leaves forgets what happened in it, unless the game asks for more with [`remember`](saving.md) or the script writes it into `store`.
 - Characters [walk on fixed colliders](scene-format.md#what-characters-walk-on) and on loose bodies [from 25 kg on](physics.md), but not on each other. Ladders, ledges, ropes and water need the module [`skald/traverse`](traversal.md).
 - A [simulation](simulation.md) draws what is in view up to the limit above. People in it walk on streets and in straight lines beside them, they do not use the navigation mesh, and entities do not collide with them.
+- [Traffic](traffic.md) keeps its lane between two junctions and drives round what stands there, but does not overtake a slower car. Drivers see cars and characters, not crates, fallen trees or walls on the road. A saved game does not remember them.
 - At most 32,768 entities with a model at once. The farthest ones are left out, `skald perf` warns about it. Copies from [`[[scatter]]`](scene-format.md#scatter-many-copies) without `collide` do not count.
 - [`relief`](scene-format.md#materials) is not visible to rays: it casts no shadow of its own and does not appear in reflections. Characters stand on the mesh below it.
 - [Glass and veils](transparency.md) are traced by rays: no more than 4,096 things with them at once, and only 16 surfaces along one look. Glass in reflections of rough surfaces only colours what is behind it, without bending it. Ghosts and glass do not throw patterns of light from more than 16 bodies near the camera, and copies from [`[[scatter]]`](scene-format.md#scatter-many-copies) without `collide` throw none.
 - [Decals](transparency.md#decal) do not lie on water, plants of `[[scatter]]` keep theirs only as long as they do not sway.
 - Water with [`sim`](scene-format.md#water-that-rises-and-runs) is one surface per place: a breaking wave gets steep and foams, but does not roll over and enclose air. Loose bodies are carried by it but do not dam it up, fixed colliders do. At most 1024 cells per edge.
-- Only the computed water next to the camera gets foam that stays, wet shores and spray, within 48 m.
+- Waves of a [`sea`](scene-format.md#a-sea-made-by-the-wind) lose height in shallow water, but do not bend towards the shore and do not roll over. Behind an island they are as high as in front of it. Ground further than 500 m from the camera does not calm them in the picture, although boats there feel it.
+- Only water next to the camera gets foam that stays on the shore, wet shores and spray, within 48 m.
 - The current of rivers with a `path` is computed for rivers within about 20 m of the view, further away it follows the path.
 - [Clouds](weather.md) can be flown through, but nothing stirs them: a plane leaves no hole and no trail in them. They do not show up in ray traced reflections one by one: mirrors see them as part of the sky.
 - There is one weather around the camera. [Regions of a landscape](land.md#regions) can have their own, which begins when the camera enters: standing in the sun you do not see the rain in the next valley. Only the front that passes when the weather changes is seen from afar.
@@ -49,13 +54,16 @@ Skald 0.2.0 is an early version. Formats, script functions and commands can stil
 ## Game code
 
 - In a [split screen](building-blocks.md#skaldplayers) the echo of the room, `world.weather`, the wind that moves cloth and the grip of roads follow the first picture, and there is no frame generation. Every picture costs about what a whole one of its size costs.
-- [Playing together](networking.md) has only been tried on one computer, over simulated bad lines and between programs on it. Nobody has played it over the internet yet.
+- [Playing together](networking.md) has only been tried on one computer, over simulated bad lines and between programs on it. Nobody has played it over the internet yet, neither directly nor through a [relay](networking.md#rooms).
+- A [world that stays](worlds.md) runs in one program and shows one scene at a time. It was tried with simulated players only, never with 60 real ones.
+- A [relay](networking.md#rooms) is needed for a room, and nobody runs one for you. Relays and all connections use IPv4. Where both routers give every connection a new port, everything stays on the relay, which makes the way longer.
 - On a server, [simulated water](scene-format.md#water-that-rises-and-runs) of a [landscape](land.md) lies only around its own camera, not around players far away from it. With `rollback` a lake of a landscape with `sim` is flat for whatever swims in it.
-- A game with a server computes walking figures and [cars](cars.md) ahead. Climbing, riding, carts, boats and loose bodies answer after one round trip.
+- A game with a server computes walking, [climbing and swimming](traversal.md#with-a-server) figures, [mounts](riding.md#with-several-players) and [cars](cars.md) ahead. Carts, boats and loose bodies answer after one round trip.
+- A [building](physics.md#buildings) does not feel the weight of characters and cars, and wind and earthquakes do not load it. What it can carry is worked out for the building at rest, so nothing sways before it breaks.
 - That a figure falls is not shared. Rubble that knocks somebody over (`knock` in [`[ragdoll]`](physics.md#ragdolls)) can do so on one computer and miss on another, because every program lets its own rubble fly. Where it matters, leave `knock` out, let the server decide, share a field such as `down` and call `e:fall` where it changes. With `rollback` everybody sees the same.
 - With `rollback` every program is one player: two people at one computer in a [split screen](building-blocks.md#skaldplayers) can only join a [server](networking.md#two-people-at-one-computer) together. A [simulation](simulation.md#several-players) is not shared with it either.
 - Bots of [matches](matches.md) drive a [vehicle](weapons.md#vehicles) to places and never chase anybody with one. They do not give way to each other: where two meet on a road for one, both stop, and the one who loses patience gets out.
-- If the player who hosts leaves, the game ends for the others, unless the game sets [`hand_over`](networking.md#when-the-host-leaves). With `model = "rollback"` nobody takes over.
+- If the player who hosts leaves, the game ends for the others, unless the game sets [`hand_over`](networking.md#when-the-host-leaves). With `model = "rollback"` nobody takes over, not even in a room.
 - [Talking](networking.md#talking) has no echo cancellation and no noise suppression: with loudspeakers instead of headphones the others hear themselves. It does not exist with `model = "rollback"`.
 - The settings menu speaks English and German. Other languages need [translated words](settings.md#skaldmenu).
 - Camera obstruction tests do not include characters.
@@ -68,7 +76,8 @@ Skald 0.2.0 is an early version. Formats, script functions and commands can stil
 
 ## Assets
 
-- `skald import` reads models as glTF 2.0, VRM, FBX and OBJ, and scenes of [Godot](importing.md#from-a-godot-project) and [Unity](importing.md#from-a-unity-project), no `.blend`, `.usd` or other project files. Transparency that varies from place to place becomes even. Animations of objects without a skeleton only arrive with a [whole scene](importing.md#things-that-move). [What becomes of a file](importing.md#what-becomes-of-it) has the full list.
+- `skald import` reads models as glTF 2.0, VRM, FBX, [USD](importing.md#usd) and OBJ, and scenes of [Godot](importing.md#from-a-godot-project) and [Unity](importing.md#from-a-unity-project), no `.blend` or other project files. Transparency that varies from place to place becomes even. Animations of objects without a skeleton only arrive with a [whole scene](importing.md#things-that-move). [What becomes of a file](importing.md#what-becomes-of-it) has the full list.
 - Characters need a human skeleton, or legs that reach the ground for an [animal](beasts.md). Everything else is a rigid model or a bone chain.
-- [Animals](beasts.md) walk, but do not climb or swim, unless a [recording](beasts.md#an-animal-from-an-asset-pack) shows it. Recorded gaits do not place their feet on steps and stones. Flying creatures are bone chains [moved by a script](scripting.md#skaldcreature) or models that a script moves, there is no ready behaviour for birds that take off and land.
-- Rays do not see single hairs: fur casts the shadow of the skin below, and mirrors show the skin.
+- [Animals](beasts.md) walk, swim and fly, but do not climb, unless a [recording](beasts.md#an-animal-from-an-asset-pack) shows it. Recorded gaits do not place their feet on steps and stones. Flying creatures are bone chains [moved by a script](scripting.md#skaldcreature) or animals with [wings](beasts.md#wings). There is no ready behaviour for birds that take off and land by themselves.
+- [Riders](riding.md) show clips with key poses, no recordings. Strokes from the saddle are not computed ahead with a server.
+- Rays do not see single hairs, neither those of the model nor [grown ones](hair.md#limits): fur casts the shadow of the skin below, and mirrors show the skin.

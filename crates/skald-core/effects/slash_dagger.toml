@@ -1,0 +1,42 @@
+# A knife: short, narrow, gone after a fifth of a second. Made for three in a row
+# y stands on the plane of the cut, -z is its middle
+range = 120
+[[emitter]]
+name = "edge"
+look = "arc"
+burst = 1
+life = [0.19, 0.19]
+size = [0.95, 0.95]
+grow = [[0, 0.96], [1, 1.05]]
+sweep = 120
+color = [8, 9.5, 11, 1]
+fade = [0, 0.7]
+follow = 0.5
+always = true
+[[emitter]]
+name = "glints"
+look = "spark"
+delay = 0.03
+burst = 8
+area = [0.45, 0.02, 0.12]
+at = [0, 0, -0.8]
+vel = [-4, 0, -1.5]
+spread = 0.6
+life = [0.08, 0.22]
+size = [0.001, 0.0022]
+color = [9, 10, 12, 1]
+colors = [[0, 1.6, 1.5, 1.4, 1], [0.4, 1, 1, 1, 1], [1, 0.35, 0.35, 0.5, 1]]
+fade = [0, 0.4]
+drag = 5
+[[emitter]]
+name = "air"
+look = "haze"
+delay = 0.02
+burst = 1
+at = [0, 0, -0.7]
+vel = [-2, 0, 0]
+life = [0.12, 0.2]
+size = [0.25, 0.35]
+color = [1, 1, 1, 0.4]
+fade = [0.1, 0.8]
+drag = 5

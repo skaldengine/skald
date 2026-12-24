@@ -1,0 +1,57 @@
+# A spear of light in flight: a star with a long clean ribbon, feathers of gold drift down behind it
+# Goes on until `fx:stop`. Move it with `follow` or `fx:move`: the trail follows from its way
+range = 160
+[[emitter]]
+name = "core"
+look = "glow"
+rate = 60
+life = [0.06, 0.1]
+size = [0.08, 0.1]
+color = [24, 18, 9, 1]
+fade = [0.2, 0.5]
+stretch = 0
+follow = 1
+always = true
+[[emitter]]
+name = "star"
+look = "star"
+rate = 24
+life = [0.08, 0.14]
+size = [0.28, 0.5]
+color = [12, 9, 4.5, 0.9]
+fade = [0.3, 0.5]
+follow = 1
+always = true
+[[emitter]]
+name = "ribbon"
+look = "glow"
+rate = 9
+life = [0.4, 0.6]
+size = [0.03, 0.045]
+color = [14, 10, 4, 0.9]
+fade = [0.1, 0.3]
+stretch = 0
+follow = 1
+trail = 0.32
+trail_width = 0.9
+always = true
+[[emitter]]
+name = "feathers"
+look = "glow"
+per_metre = 6
+area = [0.06, 0.06, 0.06]
+spread = 0.35
+life = [0.5, 1.4]
+size = [0.002, 0.006]
+color = [20, 14, 6, 1]
+colors = [[0, 1.6, 1.5, 1.4, 1], [0.4, 1, 1, 1, 1], [1, 0.35, 0.35, 0.5, 1]]
+fade = [0.05, 0.6]
+gravity = 0.5
+drag = 1.6
+swirl = 1
+swirl_size = 0.5
+[light]
+color = [1.0, 0.7, 0.3]
+power = 30
+range = 10
+flicker = 0.25

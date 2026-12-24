@@ -110,7 +110,7 @@ mod tests {
     use super::*;
     use egui::{Rect, vec2};
     fn way(from: usize, to: usize) -> Edge {
-        Edge { from, to, row: None, maybe: false }
+        Edge { from, to, row: None, into: None, maybe: false }
     }
     #[test]
     fn nothing_overlaps_and_all_goes_right() {

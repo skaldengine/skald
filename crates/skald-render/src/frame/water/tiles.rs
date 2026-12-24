@@ -9,8 +9,8 @@ const LEAST: f32 = 2.0;
 const RANGE: f32 = 2.4;
 /// Vierecke je Kante
 pub const QUADS: u32 = 16;
-/// Mehr Kacheln zeichnet kein Gewässer
-const MOST: usize = 1200;
+/// Mehr Kacheln zeichnet kein Gewässer. Bei 40 km Kante sind es ringsum knapp 1200
+const MOST: usize = 1600;
 
 /// Ecke x und z, Kante und Höhe der Kamera über dem Wasser. `lo`, `hi`: Rechteck des Gewässers
 pub fn tiles(eye: Vec3, level: f32, lo: Vec2, hi: Vec2) -> Vec<[f32; 4]> {
@@ -44,14 +44,15 @@ fn split(at: Vec2, size: f32, eye: Vec2, h: f32, area: (Vec2, Vec2), out: &mut V
     }
 }
 
-/// Nur Kacheln behalten, die im Blickkegel liegen können. `wide`: Tangens des Winkels bis in die Bildecke
-pub fn seen(list: &mut Vec<[f32; 4]>, cam: &Camera, level: f32, wide: f32) {
+/// Nur Kacheln behalten, die im Blickkegel liegen können. `wide`: Tangens des Winkels bis in die Bildecke.
+/// `high`: Höhe der Wellen des offenen Meeres
+pub fn seen(list: &mut Vec<[f32; 4]>, cam: &Camera, level: f32, wide: f32, high: f32) {
     let ahead = (cam.target - cam.pos).normalize_or(Vec3::NEG_Z);
     let cone = wide.atan();
     list.retain(|t| {
         let mid = Vec3::new(t[0] + t[2] * 0.5, level, t[1] + t[2] * 0.5) - cam.pos;
         // Halbe Diagonale und Platz für hohe Wellen
-        let (far, r) = (mid.length(), t[2] * 0.75 + 8.0);
+        let (far, r) = (mid.length(), t[2] * 0.75 + 8.0 + high);
         far <= r || mid.dot(ahead) / far >= (cone + (r / far).asin()).min(3.1).cos()
     });
 }
@@ -80,7 +81,7 @@ mod tests {
         }
         let cam = Camera { pos: Vec3::new(10.0, 3.0, 20.0), target: Vec3::new(10.0, 3.0, 0.0), ..Default::default() };
         let mut few = t.clone();
-        seen(&mut few, &cam, 0.0, 1.2);
+        seen(&mut few, &cam, 0.0, 1.2, 0.0);
         assert!(few.len() < t.len() / 2, "{}", few.len());
         // Was genau vor der Kamera liegt, bleibt
         assert!(few.iter().any(|t| t[0] <= 10.0 && t[0] + t[2] > 10.0 && t[1] <= -900.0 && t[1] + t[2] > -900.0));

@@ -90,6 +90,16 @@ pub fn manual(p: &skald_edit::Project, i: &Info) -> Vec<Field> {
     let known = kinds::of(&i.file).part(&i.key).is_some_and(|p| !words::table(p.at).is_empty());
     if known { fields::fields(p, i, "") } else { vec![] }
 }
+/// Felder der Tabelle `at` im Stück `i`, für Bereiche, die sie neben einem Bild zeigen: `rock` in `[tile.rock]`
+pub fn below(p: &skald_edit::Project, i: &Info, at: &str) -> Vec<Field> {
+    fields::fields(p, i, at)
+}
+pub use edit::put;
+pub use figure::begin as new_piece;
+pub use list::quoted;
+pub(crate) use shelf::row;
+pub use tiles::begin as new_tile;
+
 pub use fields::strip;
 pub use tiles::all as tile_sets;
 

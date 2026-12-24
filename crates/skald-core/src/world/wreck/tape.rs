@@ -56,6 +56,7 @@ impl Wreck {
                 born: 0.0,
                 wait: f32::MAX,
                 dead: l.is_none(),
+                laid: false,
             }
         };
         let clumps: Vec<Lump> = lies.enumerate().map(lump).collect();
@@ -68,8 +69,9 @@ impl Wreck {
         let chips = parts.iter().map(chip).collect();
         let (shards, model) = (shards.clone(), model.to_string());
         let bonds = open.iter().map(|o| Bind { of: o.0, hurt: hurt_of(o.1) }).collect();
-        let (lift, creaked) = (vec![], 0.0);
-        Self { shards, model, scale, chips, bonds, clumps, kind: 0, busy: 0, slick: 0.0, lift, creaked }
+        let (lift, creaked, kind, busy, slick) = (vec![], 0.0, 0, 0, 0.0);
+        let (truss, fall) = Default::default();
+        Self { shards, model, scale, chips, bonds, clumps, kind, busy, slick, lift, creaked, truss, fall }
     }
     /// Klumpen, die gerade unterwegs sind
     pub fn moving(&self) -> impl Iterator<Item = Block> {

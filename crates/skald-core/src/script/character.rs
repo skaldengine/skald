@@ -106,12 +106,27 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
         }
     }
     field(f, "gravity", |e| weight(e).map(|g| *g), |e, v: f32| weight(e).map(|g| *g = v));
+    // Fliegen: `vel` gilt auch senkrecht. Endet von selbst, wenn sie im Sinken den Boden oder das Wasser erreicht
+    value(
+        f,
+        "flying",
+        |c| c.stance.fly,
+        |c, v| {
+            if v && !c.stance.fly {
+                c.vel.y = c.vy;
+            } else if !v && c.stance.fly {
+                (c.vy, c.vel.y, c.want.y) = (c.vel.y, 0.0, 0.0);
+            }
+            c.stance.fly = v;
+        },
+    );
     value(f, "accel", |c| c.accel, |c, v| c.accel = v.max(0.0));
     // Umriss beim Ducken: Anteil der Höhe
     value(f, "low", |c| c.low, |c, v| c.low = v.clamp(0.2, 1.0));
     info(f, "height", |e| char(e).map_or(0.0, |c| c.desc.height * e.map_or(1.0, |e| e.scale.y)));
     info(f, "radius", |e| char(e).map_or(0.0, |c| c.desc.radius * e.map_or(1.0, |e| e.scale.x)));
     value(f, "solid", |c| c.solid, |c, v| c.solid = v);
+    value(f, "sinks", |c| c.sinks, |c, v| c.sinks = v);
     value(f, "hurtable", |c| c.hurtable, |c, v| c.hurtable = v);
     value(f, "frozen", |c| c.frozen, |c, v| c.frozen = v);
     value(f, "root_scale", |c| c.root_scale, |c, v| c.root_scale = v);

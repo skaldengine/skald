@@ -1,5 +1,11 @@
 //! Sichtbare Dreiecke finden und zeichnen, in zwei Durchgängen mit Verdeckungsprüfung. Danach je Pixel sein Material.
-use super::{Ctx, pipes::solid, pyramid::Pyramid, sieve::*};
+use super::{
+    Ctx,
+    pipes::solid,
+    portraits::{Far, Pipes},
+    pyramid::Pyramid,
+    sieve::*,
+};
 use crate::fields::FieldSet;
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
@@ -28,6 +34,8 @@ pub struct Task {
     /// Tiefster Baum aller Netze
     pub depth: u32,
     pub fields: FieldSet,
+    /// Bilder ferner Bäume
+    pub far: Far,
 }
 
 fn own(pl: &mut Pipelines) -> Option<Pipe> {
@@ -79,6 +87,8 @@ pub struct Geometry {
     pub sticky: bool,
     /// Ein Material hat Lack oder weitere Lagen
     pub rich: bool,
+    /// Ferne Bäume als Bilder
+    pub far: Pipes,
     pyramid: Pyramid,
     pub sieve: Sieve,
 }
@@ -124,6 +134,7 @@ impl Geometry {
             mine: false,
             stuck: stuck(pl),
             sticky: false,
+            far: Pipes::new(pl),
             pyramid: Pyramid::new(pl),
             sieve: Sieve::new(gpu)?,
         })
@@ -137,6 +148,13 @@ impl Geometry {
         }
         let all = [Some(self.land[0]), Some(self.land[1]).filter(|_| stuck), self.land_own.filter(|_| own)];
         pl.wake(all.into_iter().flatten())
+    }
+
+    /// Was sonst erst gebaut wird, wenn es zu sehen ist: Aufkleber mit einem Shader des Spiels, und mit `land` alle
+    /// Böden von Landschaften
+    pub fn sleepers(&self, land: bool) -> impl Iterator<Item = Pipe> + use<> {
+        let ground = [Some(self.land[0]), Some(self.land[1]), self.land_own].into_iter().filter(move |_| land);
+        ground.chain([self.stuck]).flatten()
     }
 
     /// Das Spiel hat inzwischen eigene Shader bekommen
@@ -171,7 +189,7 @@ impl Geometry {
         let (pl, t, hz, s) = (x.pl, x.t, &x.t.hzb, &self.sieve);
         let base = GeoPush {
             f: x.f,
-            w: cmd.data(&[s.gpu(x, n, j.fields.at, j.rows)]),
+            w: cmd.data(&[s.gpu(x, n, j.fields.at, j.rows, &j.far)]),
             phase: 0,
             level: 0,
             vis: t.vis.tex,
@@ -209,7 +227,7 @@ impl Geometry {
             indirect(cmd, self.dice, &base, Q_DICE);
             cmd.barrier();
         });
-        cmd.scope("geometry", |cmd| self.draw(cmd, x, &base, false));
+        cmd.scope("geometry", |cmd| self.draw(cmd, x, &base, j, false));
         cmd.scope("recheck", |cmd| {
             let second = GeoPush { phase: 1, ..base };
             self.pyramid.record(cmd, x);
@@ -229,7 +247,7 @@ impl Geometry {
             cmd.barrier();
             indirect(cmd, self.dice, &second, Q_DICE + 1);
             cmd.barrier();
-            self.draw(cmd, x, &base, true);
+            self.draw(cmd, x, &base, j, true);
             self.pyramid.record(cmd, x);
             indirect(cmd, self.gather, &base, Q_PAGES);
             cmd.copy_buffer(&s.lists, 0, s.stats(n), 0, s.lists.size);
@@ -246,6 +264,9 @@ impl Geometry {
                 let p = p.filter(made).unwrap_or(self.land[0]);
                 cmd.dispatch_px(pl.get(p), &base, t.res[0], t.res[1]);
             }
+            if j.far.at != 0 {
+                cmd.dispatch_px(pl.get(self.far.resolve), &base, t.res[0], t.res[1]);
+            }
             if let Some(p) = self.own.filter(|_| self.mine) {
                 cmd.dispatch_px(pl.get(p), &base, t.res[0], t.res[1]);
             }
@@ -253,7 +274,7 @@ impl Geometry {
     }
 
     /// Erst Dichtes, dann Ausgeschnittenes. `again`: zweiter Durchgang mit dem, was die Prüfung nachreicht
-    fn draw(&self, cmd: &Cmd, x: &Ctx, base: &GeoPush, again: bool) {
+    fn draw(&self, cmd: &Cmd, x: &Ctx, base: &GeoPush, j: &Task, again: bool) {
         let clear = (!again).then_some([0.0; 4]);
         let push = |phase| GeoPush { phase, ..*base };
         let depth = Attach { img: &x.t.depth[x.cur], clear };
@@ -265,6 +286,10 @@ impl Geometry {
             c.mesh_tasks_indirect(l, (Q_CUT + again as u64) * QUEUE);
             c.bind(x.pl.get(self.geo_patch), &push(again as u32));
             c.mesh_tasks_indirect(l, (Q_PATCH + again as u64) * QUEUE);
+            if j.far.at != 0 {
+                c.bind(x.pl.get(self.far.draw), &push(again as u32));
+                c.mesh_tasks_indirect(l, (Q_PORTRAIT + again as u64) * QUEUE);
+            }
         });
     }
 }

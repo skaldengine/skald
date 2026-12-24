@@ -6,6 +6,7 @@ mod cook;
 mod foliage;
 mod hierarchy;
 mod morph;
+mod outline;
 mod pack;
 mod paged;
 mod part_of;

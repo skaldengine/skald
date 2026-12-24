@@ -188,7 +188,7 @@ impl Pilot {
         let fast = ((local.x - spin * front) / quick).atan() + best * 0.5 * part / (1.0 - 0.5 * part.abs());
         let mix = crate::smooth(4.0, 12.0, v);
         let angle = slow + (fast - slow) * mix;
-        let steer = if bike { car.ask(bend) } else { (angle / lock).clamp(-1.0, 1.0) };
+        let steer = if !car.on_wheels() { car.ask(bend) } else { (angle / lock).clamp(-1.0, 1.0) };
 
         // Tempo
         let near_v = l.read(&pace.v, r.wrap(me.s + v * 0.06));

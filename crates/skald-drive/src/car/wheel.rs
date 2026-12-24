@@ -1,7 +1,7 @@
 //! Ein Rad: Feder, Dämpfer, Anschläge, Stabilisator und die Kraft des Reifens.
 use super::Car;
 use crate::{
-    G,
+    G, belt,
     probe::{Contact, Rim, contact},
     surface::{Ground, Surfaces},
     tyre::Patch,
@@ -80,7 +80,11 @@ impl Car {
         let (width, free) = (self.desc.axle(i).width, self.free(i));
         let mut r = Roll { hub, axis, fwd, side: axis, radius: free, ..Default::default() };
         let rim = Rim { hub, up, fwd, axis, radius: free, width };
-        let Some(mut c) = contact(g, all, &rim) else {
+        let under = match &self.desc.belts {
+            Some(d) => belt::contact(g, &rim, &d.shape(i < 2, self.desc.wheelbase)),
+            None => contact(g, all, &rim),
+        };
+        let Some(mut c) = under else {
             self.s.wheels[i].bend *= (-h * 30.0f32).exp();
             return r;
         };
@@ -127,7 +131,9 @@ impl Car {
         r.grab = f.stiff / tyre.relax.x * r.store + soft * r.radius;
         (r.most, r.rho, r.align, r.touch) = (f.most, f.rho, f.align, Some(c));
         let deep = (c.spot.wet - 1.0).clamp(0.0, 3.0) * 0.0009 * v;
-        r.drag = tyre.desc.roll * (1.0 + (v / 70.0).powi(2)) + surface.drag + deep + 0.045 * w.flat;
+        // Eine Kette verteilt ihr Gewicht und sinkt kaum ein
+        let sinks = if self.desc.belts.is_some() { 0.35 } else { 1.0 };
+        r.drag = tyre.desc.roll * (1.0 + (v / 70.0).powi(2)) + surface.drag * sinks + deep + 0.045 * w.flat;
         self.s.wheels[i].bend = bend;
         r
     }

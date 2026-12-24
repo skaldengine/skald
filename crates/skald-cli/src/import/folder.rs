@@ -1,28 +1,23 @@
 //! Ein ganzer Ordner auf einmal: jede Datei darin unter ihrem eigenen Namen. Eine kaputte hält die anderen nicht auf,
 //! und am Ende steht, was mitkam und was nicht.
-use super::{Opts, one, record};
+use super::{Opts, one, record, safe};
 use crate::names::{name_ok, slug};
-use anyhow::{Result, anyhow, ensure};
+use anyhow::{Result, ensure};
 use skald_core::files::Workspace;
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap, HashSet},
-    panic::{AssertUnwindSafe, catch_unwind},
     path::{Path, PathBuf},
 };
 
 /// Tiefer sucht niemand seine Modelle
 const DEEP: usize = 16;
 /// Dateien mit Modellen darin, die nur ihr eigenes Programm lesen kann. Nur sie werden als ausgelassen genannt
-const FOREIGN: [&str; 19] = [
+const FOREIGN: [&str; 15] = [
     "blend",
     "max",
     "ma",
     "mb",
     "c4d",
-    "usd",
-    "usda",
-    "usdc",
-    "usdz",
     "dae",
     "3ds",
     "stl",
@@ -50,7 +45,7 @@ fn end(p: &Path) -> String {
     p.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default()
 }
 /// Alle Dateien unter `dir`, Wege von dort aus. Verstecktes und Verknüpfungen bleiben draußen
-fn walk(dir: &Path, sub: &Path, deep: usize, out: &mut Vec<PathBuf>) {
+pub fn walk(dir: &Path, sub: &Path, deep: usize, out: &mut Vec<PathBuf>) {
     for e in std::fs::read_dir(dir.join(sub)).into_iter().flatten().flatten() {
         let (at, hidden) = (sub.join(e.file_name()), e.file_name().to_string_lossy().starts_with('.'));
         match e.file_type() {
@@ -134,12 +129,13 @@ fn sort(mut all: Vec<PathBuf>, front: Option<&str>, old: &HashMap<PathBuf, Strin
     f
 }
 
-pub fn run(root: &Workspace, dir: &Path, o: &Opts) -> Result<()> {
+/// `only`: nur diese Dateien, Wege im Ordner. Wie sie heißen, hängt trotzdem an allen
+pub fn run(root: &Workspace, dir: &Path, o: &Opts, only: Option<&BTreeSet<PathBuf>>) -> Result<()> {
     let mut all = vec![];
     walk(&o.file, Path::new(""), 0, &mut all);
     // Nur Bewegungen: --name nennt die Bibliothek und steht nicht vor jeder einzelnen
     let old = before(dir, &o.file, &all)?;
-    let f = sort(all, o.name.as_deref().filter(|_| !o.motions), &old);
+    let mut f = sort(all, o.name.as_deref().filter(|_| !o.motions), &old);
     let foreign = f.foreign.iter().map(|(e, n)| format!("{n} × .{e}")).collect::<Vec<_>>().join(", ");
     ensure!(
         !f.files.is_empty(),
@@ -148,6 +144,13 @@ pub fn run(root: &Workspace, dir: &Path, o: &Opts) -> Result<()> {
         skald_read::endings(),
         if foreign.is_empty() { String::new() } else { format!(", but not {foreign}. Export those as .glb") }
     );
+    if let Some(only) = only {
+        f.files.retain(|(p, _)| only.contains(p));
+        (f.twins, f.scenes) = (vec![], vec![]);
+        if f.files.is_empty() {
+            return Ok(());
+        }
+    }
     // Lauter einzelne Bewegungen gehören zusammen
     let whole = std::path::absolute(&o.file)?;
     let pack = Some(slug(&whole.file_name().unwrap_or_default().to_string_lossy())).filter(|p| !p.is_empty());
@@ -157,9 +160,7 @@ pub fn run(root: &Workspace, dir: &Path, o: &Opts) -> Result<()> {
         let shown = file.to_string_lossy().replace('\\', "/");
         println!("[{}/{}] {shown}", i + 1, f.files.len());
         let own = Opts { file: o.file.join(file), name: Some(name.clone()), ..o.clone() };
-        // Auch ein Absturz beim Lesen gilt nur für diese Datei
-        let done = catch_unwind(AssertUnwindSafe(|| one(root, dir, name, &own, Some(&pack))));
-        if let Err(e) = done.unwrap_or_else(|_| Err(anyhow!("reading it broke off, the file is probably damaged"))) {
+        if let Err(e) = safe(|| one(root, dir, name, &own, Some(&pack))) {
             println!("  Failed: {e:#}");
             failed.push(shown);
         }
@@ -175,7 +176,7 @@ pub fn run(root: &Workspace, dir: &Path, o: &Opts) -> Result<()> {
             first.display()
         );
     }
-    if !foreign.is_empty() {
+    if !foreign.is_empty() && only.is_none() {
         println!("  Not read: {foreign}. Only their own programs can open them, export .glb there");
     }
     // Zwischen Bewegungen liegt oft eine Figur ohne welche, das ist kein Fehler

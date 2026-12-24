@@ -230,6 +230,8 @@ fn icon(kind: &str) -> &'static str {
     match kind {
         "cards" => icons::CARDS,
         "arena" | "firstperson" => icons::CROSSHAIR,
+        "football" => icons::SOCCER_BALL,
+        "metroidvania" => icons::MAP_TRIFOLD,
         "platformer" | "platformer2d" => icons::STAIRS,
         "puzzle" => icons::PUZZLE_PIECE,
         "racing" => icons::FLAG_CHECKERED,

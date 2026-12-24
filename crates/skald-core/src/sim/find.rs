@@ -19,6 +19,7 @@ impl Living {
                 );
             }
         }
+        self.parts_seen(w, only, &mut out);
         let Some(town) = &self.sim.town else { return out };
         if only.is_none_or(|o| o == PEOPLE) {
             let p = &s.tables[PEOPLE];
@@ -37,6 +38,13 @@ impl Living {
     /// Das Vorderste auf diesem Strahl. `only`: nur aus dieser Tabelle
     pub fn pick(&self, w: &World, from: Vec3, dir: Vec3, only: Option<usize>) -> Option<u64> {
         let dir = dir.normalize_or(-Vec3::Y);
+        if let Some(id) = self.pick_part(w, from, dir, only) {
+            return Some(id);
+        }
+        // Teile einer Fabrik sind damit schon gefragt
+        if self.sim.factory.is_some() && only.is_some_and(|o| o <= skald_sim::factory::col::WAGONS) {
+            return None;
+        }
         let mut best: Option<(f32, u64)> = None;
         for (id, p, h) in self.seen(w, only) {
             // Aufrechte Kapsel, von weitem etwas größer, damit man sie trifft

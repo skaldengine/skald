@@ -7,7 +7,8 @@ use crate::{
 };
 use glam::Vec2;
 use skald_drive::Surfaces;
-use std::collections::HashMap;
+use skald_land::Dug;
+use std::{collections::HashMap, sync::Arc};
 
 /// Kante eines Felds in Metern
 const CELL: f32 = 0.5;
@@ -31,8 +32,9 @@ pub struct Bed {
 #[derive(Default)]
 pub struct Beds {
     known: HashMap<(i32, i32), Bed>,
-    /// Von welchem Land sie sind
+    /// Von welchem Land sie sind, und was darin gegraben war
     of: usize,
+    dug: Option<Arc<Dug>>,
 }
 /// Womit aus Namen Beläge werden
 #[derive(Clone, Copy)]
@@ -43,18 +45,19 @@ pub struct Names<'a> {
     pub soil: u8,
 }
 impl Beds {
-    pub fn at(&mut self, c: &Country, n: &Names, p: Vec2) -> Bed {
+    pub fn at(&mut self, c: &Country, dug: Option<&Arc<Dug>>, n: &Names, p: Vec2) -> Bed {
         let of = std::ptr::from_ref(c) as usize;
-        if self.of != of || self.known.len() >= MOST {
+        let same = self.of == of && self.dug.as_ref().map(Arc::as_ptr) == dug.map(Arc::as_ptr);
+        if !same || self.known.len() >= MOST {
             self.known.clear();
-            self.of = of;
+            (self.of, self.dug) = (of, dug.cloned());
         }
         let key = ((p.x / CELL).floor() as i32, (p.y / CELL).floor() as i32);
         let mid = Vec2::new(key.0 as f32 + 0.5, key.1 as f32 + 0.5) * CELL;
-        *self.known.entry(key).or_insert_with(|| look(c, n, mid))
+        *self.known.entry(key).or_insert_with(|| look(c, dug.map(|d| &**d), n, mid))
     }
 }
-fn look(c: &Country, n: &Names, p: Vec2) -> Bed {
+fn look(c: &Country, dug: Option<&Dug>, n: &Names, p: Vec2) -> Bed {
     for l in c.land.lines.iter().rev().filter(|l| !l.desc.surface.is_empty()) {
         let Some(near) = l.way.within(p, l.widest * 0.5) else { continue };
         let half = l.way.at(near.s).width * 0.5;
@@ -64,7 +67,7 @@ fn look(c: &Country, n: &Names, p: Vec2) -> Bed {
             return Bed { surface, grip: 1.0, soft: 0.0, even: near.away < half - 0.6 };
         }
     }
-    let Some(i) = c.land.ground_at(p) else {
+    let Some(i) = c.land.ground_on(p, dug) else {
         return Bed { surface: n.soil, grip: 1.0, soft: 0.0, even: false };
     };
     let g = &c.land.desc.ground[i];

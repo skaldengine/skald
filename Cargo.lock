@@ -3475,6 +3475,7 @@ dependencies = [
  "skald-matter",
  "skald-net",
  "skald-packages",
+ "skald-props",
  "skald-read",
  "skald-render",
  "skald-sim",
@@ -3569,6 +3570,7 @@ dependencies = [
  "skald-files",
  "skald-gpu",
  "skald-land",
+ "skald-props",
  "skald-read",
  "skald-render",
  "skald-start",
@@ -3662,6 +3664,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "skald-props"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "glam 0.30.10",
+ "skald-asset",
+ "skald-start",
+]
+
+[[package]]
 name = "skald-read"
 version = "0.2.0"
 dependencies = [
@@ -3712,6 +3724,7 @@ dependencies = [
  "skald-2d",
  "skald-drive",
  "skald-files",
+ "skald-land",
  "skald-nav",
  "skald-render",
  "skald-ui",

@@ -5,9 +5,9 @@ use super::{
         access::table_or,
         error::{bad, err},
     },
-    NetU, net,
+    NetU, lasting, net,
 };
-use crate::net::{HostOpts, JoinOpts, Net, News};
+use crate::net::{Halt, HostOpts, JoinOpts, Net, News};
 use mlua::{Lua, Table, UserDataMethods};
 use serde::Deserialize;
 use skald_net::secret::spell;
@@ -25,8 +25,16 @@ struct Hosting {
     public: bool,
     /// Nicht einmal im eigenen Netz zu finden
     hidden: bool,
+    /// Einen Raum mit einem Code öffnen
+    room: bool,
+    /// Vermittler dafür, sonst der aus `net.toml`
+    relay: Option<String>,
+    /// `false`: Die anderen erfahren die eigene Adresse nicht
+    direct: Option<bool>,
     /// Name des Spielers hier
     player: String,
+    /// Die Welt bleibt, unter diesem Namen
+    world: Option<String>,
 }
 /// Was sich daran im Spiel noch ändern lässt
 #[derive(Default, Deserialize)]
@@ -47,6 +55,9 @@ struct Joining {
     watch: bool,
     /// Weitermachen, wenn der Server geht. Ohne Angabe: ja, wenn das Spiel es vorsieht
     take_over: Option<bool>,
+    /// Wie beim Öffnen
+    relay: Option<String>,
+    direct: Option<bool>,
 }
 pub(super) fn methods<M: UserDataMethods<NetU>>(m: &mut M) {
     m.add_method("host", |lua, _, t: Option<Table>| {
@@ -60,15 +71,19 @@ pub(super) fn methods<M: UserDataMethods<NetU>>(m: &mut M) {
             player: Some(h.player),
             open: !h.hidden,
             public: h.public,
+            room: h.room,
+            relay: h.relay,
+            direct: h.direct,
             ..Default::default()
         };
-        net(lua, |n| if n.replaying { Ok(()) } else { n.host(o).map_err(err) })
+        if net(lua, |n| Ok(n.replaying))? { Ok(()) } else { lasting::host(lua, o, h.world.as_deref()) }
     });
     m.add_method("join", |lua, _, (to, t): (String, Option<Table>)| {
         let j: Joining = table_or(lua, t)?;
         let declines = j.take_over == Some(false);
         let (name, watch) = (j.player, j.watch);
-        let o = JoinOpts { name, password: j.password, token: j.token, watch, declines, line: None };
+        let (relay, direct) = (j.relay, j.direct);
+        let o = JoinOpts { name, password: j.password, token: j.token, watch, declines, relay, direct, line: None };
         net(lua, |n| if n.replaying { Ok(()) } else { n.join(&to, o).map_err(err) })
     });
     m.add_method("describe", |lua, _, t: Option<Table>| {
@@ -78,7 +93,10 @@ pub(super) fn methods<M: UserDataMethods<NetU>>(m: &mut M) {
     });
     m.add_method("leave", |lua, _, ()| {
         net(lua, |n| {
-            if !n.replaying {
+            if n.lasting.is_some() {
+                // Erst am Ende dieses Schrittes, dann ist alles gesichert
+                n.halt = Some(Halt::Stop);
+            } else if !n.replaying {
                 n.leave();
             }
             Ok(())

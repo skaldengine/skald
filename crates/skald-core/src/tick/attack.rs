@@ -62,7 +62,7 @@ impl World {
             let c = e.char.as_ref().unwrap();
             let Some(a) = &c.attack else { continue };
             let seg = a.edge(e, c);
-            let last = a.last.unwrap_or(seg);
+            let (last, fresh) = (a.last.unwrap_or(seg), a.last.is_none());
             let far = Vec3::splat(a.radius.abs() + 1e-3);
             let lo = last.0.min(last.1).min(seg.0).min(seg.1) - far;
             let hi = last.0.max(last.1).max(seg.0).max(seg.1) + far;
@@ -76,6 +76,9 @@ impl World {
             for (t, pos, dir) in hits {
                 a.done.push(t);
                 self.events.push(Event::Hit { entity: id, target: t, key, pos, dir });
+            }
+            if !fresh {
+                self.blow(i, last, seg);
             }
         }
     }

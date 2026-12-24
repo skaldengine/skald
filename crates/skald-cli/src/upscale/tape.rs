@@ -42,7 +42,10 @@ pub fn replay(
     e.replace(g)?;
     e.r.restart();
     for (k, i) in tape.frames[from..].iter().enumerate() {
-        e.tick(i.clone())?;
+        let mut i = i.clone();
+        // Ein Skript soll in jedem Durchlauf dasselbe erfahren. Was die Karte in diesem antwortet, zählt deshalb nicht
+        i.cells.get_or_insert_with(Default::default);
+        e.tick(i)?;
         e.game.world.borrow_mut().cut |= k == 0;
         f(e, k as isize - LEAD as isize)?;
     }

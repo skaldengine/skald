@@ -3,9 +3,11 @@
 //! und bleiben stehen, Umhänge folgen der Bewegung.
 //!
 //! Achsen einer Figur: vorne = -z, rechts = +x, oben = +y. Winkel in Grad als [drehen, neigen, rollen].
+mod acts;
 mod animator;
 mod arms;
 mod beast;
+mod bounce;
 mod breath;
 mod clip;
 mod clip_file;
@@ -36,8 +38,12 @@ mod torso;
 mod tread;
 mod wheel;
 
+#[cfg(test)]
+pub(crate) use acts::tests::climber;
+pub use acts::{ActDesc, Acts, FITS, Pick, Push, Stance, Want, beat, beat_at, choose};
 pub use animator::{Animator, Footfall, Input, Line};
-pub use beast::{BeastDesc, Plan, SeatDesc, parse as parse_beast};
+pub use beast::{BeastDesc, Plan, SeatDesc, Tact, parse as parse_beast};
+pub use bounce::Reins;
 pub use clip::{Clip, ClipSet, EventDesc};
 pub use clip_file::{ClipDesc, KeyDesc};
 pub use doll::{Brace, DollPlan, Form, Part, RagdollDesc, Socket, Tumble, get_up};

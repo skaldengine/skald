@@ -56,6 +56,8 @@ pub struct Motion {
     pub(super) keyed: bool,
     /// Sie hängt, klettert oder schwimmt: Die Schlüssel führen sie allein
     pub(super) hung: bool,
+    /// Im letzten Bild führte eine Aktion die Beine
+    acted: bool,
     pub(super) body: Body,
     pub(super) two: Off,
     /// Ballen stehender Füße im letzten Bild, und wie schnell sie gerade rutschen, m/s
@@ -91,6 +93,7 @@ impl Motion {
             spare: BonePose::default(),
             keyed: false,
             hung: false,
+            acted: false,
             body: Body::new(),
             two: Off::default(),
             stood: [None; 2],
@@ -218,6 +221,7 @@ impl Motion {
     pub(super) fn drive(&mut self, to: Spot, mut d: Drive, u: f32, busy: bool, fresh: bool) {
         let jump = fresh || self.sim.pos.distance(to.pos) > 1.2 * u;
         let was = std::mem::replace(&mut self.sim, to);
+        let ended = std::mem::replace(&mut self.acted, busy) && !busy;
         if jump {
             self.drift = Spot::default();
         }
@@ -233,6 +237,14 @@ impl Motion {
         d.drift = Spot { pos: see * self.drift.pos / u, yaw: self.drift.yaw };
         d.slope = self.body.slope;
         d.brisk = d.brisk * self.body.desc.stride.clamp(0.0, 1.0) + self.body.brisk();
+        if ended
+            && !jump
+            && let Some([a, b]) = self.inertia.recent(d.dt)
+        {
+            // Die Aktion ist vorbei: Der Gang setzt bei der Haltung ein, in der sie den Körper lässt
+            let way = Spot { pos: see * (to.pos - was.pos) / u, yaw: wrap_rad(to.yaw - was.yaw) };
+            base.pick_up(&a, &b, way, d.dt);
+        }
         let mut way = base.step(&d);
         self.body.step(&d, way, jump);
         way.pos *= self.body.stride;

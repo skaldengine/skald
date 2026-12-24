@@ -48,6 +48,7 @@ impl Surface {
         base: &WaterPush,
     ) {
         let (t, hdr, [wd, wf, wn, wu, dry]) = (x.t, &x.t.hdr[x.cur], wt);
+        cmd.anew(&wt.each_ref());
         let base = WaterPush { s: cmd.data(&[images(x, lake, wt, fog, moving)]), ..*base };
         cmd.sampled(&[&t.depth[x.cur]]);
         let zero = Some([0.0; 4]);
@@ -84,7 +85,9 @@ impl Surface {
         let (cam, level, [w, h]) = (&x.v.cam, d.pos.y + l.lift, x.t.res);
         let mut list = tiles::tiles(cam.pos, level, mid - half, mid + half);
         let wide = (cam.fov * 0.5).to_radians().tan() * (w as f32 / h as f32).hypot(1.0);
-        tiles::seen(&mut list, cam, level, wide);
+        // So weit können die höchsten Wellen über und unter den Spiegel reichen
+        let high = x.v.tide.as_ref().and_then(|t| t.sea.as_ref()).filter(|_| l.sea).map_or(0.0, |s| s.start.height);
+        tiles::seen(&mut list, cam, level, wide, high * 1.2);
         if !list.is_empty() {
             cmd.bind(x.pl.get(self.sea), &WaterPush { id: k as u32, h0: cmd.data(&list), ..*base });
             cmd.draw(QUADS * QUADS * 6, list.len() as u32);

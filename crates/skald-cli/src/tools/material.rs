@@ -90,7 +90,7 @@ fn list(word: Option<&str>) -> Result<Value> {
 }
 
 /// Datei des Spiels, in der das Material schon steht
-fn known(dir: &Path, name: &str) -> Result<Option<PathBuf>> {
+pub(super) fn known(dir: &Path, name: &str) -> Result<Option<PathBuf>> {
     let more = std::fs::read_dir(dir.join("materials")).into_iter().flatten().flatten().map(|f| f.path());
     for f in std::iter::once(dir.join("materials.toml")).chain(more) {
         if f.extension().is_none_or(|e| e != "toml") || !f.exists() {
@@ -111,7 +111,7 @@ fn create(dir: &Path, name: &str, p: &Preset, l: &Look) -> Result<Value> {
         bail!("--px must be 256, 512, 1024, 2048 or 4096, it is {}", l.px);
     }
     let old = known(dir, name)?;
-    let s = (p.make)(l);
+    let s = p.surface(l);
     s.save(&dir.join("textures"), name)?;
     let layer = format!("a = {{ set = \"{name}\", size = {:?}{} }}", s.size, p.layer);
     let table = format!("# {}\n[{name}]\n{layer}\n{}\n", p.about, p.extra);
@@ -145,7 +145,7 @@ fn draw(names: &[String], l: &Look, out: &Path) -> Result<Value> {
     let (w, h) = (cols * cell, all.len().div_ceil(cols) * cell);
     let mut px = vec![20u8; w * h * 3];
     for (i, p) in all.iter().enumerate() {
-        for (k, c) in sheet(&(p.make)(l), EACH).iter().enumerate() {
+        for (k, c) in sheet(&p.surface(l), EACH).iter().enumerate() {
             let (x, y) = (i % cols * cell + k % EACH, i / cols * cell + k / EACH);
             px[(y * w + x) * 3..][..3].copy_from_slice(c);
         }

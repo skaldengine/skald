@@ -1,4 +1,5 @@
-//! Modelle der Startspiele: hier steht die Liste, gebaut wird in den Dateien daneben.
+//! Modelle der Startspiele: hier steht die Liste, gebaut wird in den Dateien daneben. `mesh`, `stones` und `tree` nimmt
+//! auch der Vorrat an Modellen (`skald-props`).
 mod arms;
 mod beasts;
 mod board;
@@ -11,16 +12,17 @@ mod guns;
 mod hall;
 mod kart;
 mod meadow;
-mod mesh;
+pub mod mesh;
 mod parts;
+mod pitch;
 mod puppet;
 mod sky;
 mod solid;
 mod stage;
-mod stones;
+pub mod stones;
 mod town;
 mod trades;
-mod tree;
+pub mod tree;
 mod yard;
 
 use anyhow::{Context, Result};
@@ -108,6 +110,10 @@ const ALL: &[(&str, Make)] = &[
     // Strecke
     ("kart", kart::kart), ("kart_front", kart::kart_front), ("kart_rear", kart::kart_rear), ("gantry", kart::gantry),
     ("cone", kart::cone),
+    // Bolzplatz
+    ("pitch", pitch::pitch), ("goalposts", pitch::goalposts), ("ball", pitch::ball), ("hoarding", pitch::hoarding),
+    ("fence", pitch::fence), ("stand", pitch::stand), ("floodlight", pitch::floodlight),
+    ("footballer", puppet::footballer),
 ];
 
 pub fn find(name: &str) -> Option<Make> {

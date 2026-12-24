@@ -1,0 +1,204 @@
+# Surfaces without a download: 24 kinds out of `skald material list`, and two long walls to look for the tile that
+# repeats. `skald material new wall --like clinker --wear 0.6` writes one into your game.
+# scripts/stoffe_lager.luau: the camera walks along, E lets it rain, F turns to the long walls.
+[env]
+fog = 0.0008
+fog_far = 80
+exposure = 1.0
+contrast = 1.10
+vignette = 0.2
+snow_cover = 0
+snowfall = 0
+
+[env.contact]
+
+[sky]
+time = 9.6
+day = 172
+latitude = 48
+north = 200
+
+[weather]
+state = "fair"
+pace = 6
+
+[camera]
+pos = [-3.4, 1.7, 5.4]
+target = [-2.6, 1.2, 0]
+fov = 48
+
+[[entity]]
+name = "ground"
+model = "stoffe_platz"
+paint = { stoffe_platz = "stoffe_estrich" }
+[[entity]]
+name = "hall"
+model = "stoffe_halle"
+paint = { stoffe_beton = "stoffe_platten" }
+collider = { shape = "mesh" }
+[[entity]]
+name = "tubes"
+model = "stoffe_licht"
+glow = 2
+
+# Two walls of twelve metres: eight tiles of brick and four of plaster side by side, and nobody should count them
+[[entity]]
+name = "long_brick"
+model = "stoffe_muster_lang"
+paint = { stoffe_muster = "stoffe_brick" }
+pos = [-6.3, 0, 11]
+collider = { shape = "mesh" }
+[[entity]]
+name = "long_plaster"
+model = "stoffe_muster_lang"
+paint = { stoffe_muster = "stoffe_plaster_cracked" }
+pos = [6.3, 0, 11]
+collider = { shape = "mesh" }
+
+# Walls, below and above
+[[entity]]
+name = "clinker"
+model = "stoffe_muster"
+paint = { stoffe_muster = "stoffe_clinker" }
+pos = [-5.95, 0, 0]
+tags = ["sample"]
+[[entity]]
+name = "concrete_stained"
+model = "stoffe_muster"
+paint = { stoffe_muster = "stoffe_concrete_stained" }
+pos = [-4.25, 0, 0]
+tags = ["sample"]
+[[entity]]
+name = "sandstone"
+model = "stoffe_muster"
+paint = { stoffe_muster = "stoffe_sandstone" }
+pos = [-2.55, 0, 0]
+tags = ["sample"]
+[[entity]]
+name = "clapboard"
+model = "stoffe_muster"
+paint = { stoffe_muster = "stoffe_clapboard" }
+pos = [-0.85, 0, 0]
+tags = ["sample"]
+[[entity]]
+name = "wood_painted"
+model = "stoffe_muster"
+paint = { stoffe_muster = "stoffe_wood_painted" }
+pos = [0.85, 0, 0]
+tags = ["sample"]
+[[entity]]
+name = "metal_worn"
+model = "stoffe_muster"
+paint = { stoffe_muster = "stoffe_metal_worn" }
+pos = [2.55, 0, 0]
+tags = ["sample"]
+[[entity]]
+name = "enamel"
+model = "stoffe_muster"
+paint = { stoffe_muster = "stoffe_enamel" }
+pos = [4.25, 0, 0]
+tags = ["sample"]
+[[entity]]
+name = "tiles_metro"
+model = "stoffe_muster"
+paint = { stoffe_muster = "stoffe_tiles_metro" }
+pos = [5.95, 0, 0]
+tags = ["sample"]
+[[entity]]
+name = "roof_plain"
+model = "stoffe_muster"
+paint = { stoffe_muster = "stoffe_roof_plain" }
+pos = [-5.95, 1.5, 0]
+tags = ["sample"]
+[[entity]]
+name = "shakes"
+model = "stoffe_muster"
+paint = { stoffe_muster = "stoffe_shakes" }
+pos = [-4.25, 1.5, 0]
+tags = ["sample"]
+[[entity]]
+name = "plaster_cracked"
+model = "stoffe_muster"
+paint = { stoffe_muster = "stoffe_plaster_cracked" }
+pos = [-2.55, 1.5, 0]
+tags = ["sample"]
+[[entity]]
+name = "adobe"
+model = "stoffe_muster"
+paint = { stoffe_muster = "stoffe_adobe" }
+pos = [-0.85, 1.5, 0]
+tags = ["sample"]
+[[entity]]
+name = "basalt"
+model = "stoffe_muster"
+paint = { stoffe_muster = "stoffe_basalt" }
+pos = [0.85, 1.5, 0]
+tags = ["sample"]
+[[entity]]
+name = "rust_flaking"
+model = "stoffe_muster"
+paint = { stoffe_muster = "stoffe_rust_flaking" }
+pos = [2.55, 1.5, 0]
+tags = ["sample"]
+[[entity]]
+name = "silver_tarnished"
+model = "stoffe_muster"
+paint = { stoffe_muster = "stoffe_silver_tarnished" }
+pos = [4.25, 1.5, 0]
+tags = ["sample"]
+[[entity]]
+name = "brocade"
+model = "stoffe_muster"
+paint = { stoffe_muster = "stoffe_brocade" }
+pos = [5.95, 1.5, 0]
+tags = ["sample"]
+
+# Grounds and floors
+[[entity]]
+name = "flagstones"
+model = "stoffe_muster_boden"
+paint = { stoffe_muster = "stoffe_flagstones" }
+pos = [-5.95, 0, 1.1]
+tags = ["sample"]
+[[entity]]
+name = "pebbles"
+model = "stoffe_muster_boden"
+paint = { stoffe_muster = "stoffe_pebbles" }
+pos = [-4.25, 0, 1.1]
+tags = ["sample"]
+[[entity]]
+name = "forest_floor"
+model = "stoffe_muster_boden"
+paint = { stoffe_muster = "stoffe_forest_floor" }
+pos = [-2.55, 0, 1.1]
+tags = ["sample"]
+[[entity]]
+name = "lawn"
+model = "stoffe_muster_boden"
+paint = { stoffe_muster = "stoffe_lawn" }
+pos = [-0.85, 0, 1.1]
+tags = ["sample"]
+[[entity]]
+name = "terracotta"
+model = "stoffe_muster_boden"
+paint = { stoffe_muster = "stoffe_terracotta" }
+pos = [0.85, 0, 1.1]
+tags = ["sample"]
+[[entity]]
+name = "tiles_pattern"
+model = "stoffe_muster_boden"
+paint = { stoffe_muster = "stoffe_tiles_pattern" }
+pos = [2.55, 0, 1.1]
+tags = ["sample"]
+[[entity]]
+name = "floorboards"
+model = "stoffe_muster_boden"
+paint = { stoffe_muster = "stoffe_floorboards" }
+pos = [4.25, 0, 1.1]
+tags = ["sample"]
+[[entity]]
+name = "magma"
+model = "stoffe_muster_boden"
+paint = { stoffe_muster = "stoffe_magma" }
+pos = [5.95, 0, 1.1]
+tags = ["sample"]

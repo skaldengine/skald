@@ -4,7 +4,7 @@ use anyhow::Result;
 use glam::Vec3;
 use skald_core::ui::Text;
 use skald_gpu::Swapchain;
-use skald_render::{Camera, I_HELD, I_UNSEEN, Overlay, View};
+use skald_render::{Camera, FLOWS, I_HELD, I_UNSEEN, Overlay, View};
 use skald_work::part;
 use std::time::Duration;
 
@@ -64,6 +64,7 @@ impl Engine {
         {
             let desk = &mut self.game.world.borrow_mut().desk;
             (desk.fewer, desk.crowd) = ([1.0 - q.plants, 1.0 - q.particles], q.crowd);
+            desk.flows = q.smoke.of(FLOWS);
         }
         self.game.world.borrow_mut().reel_in();
         let w = self.game.world.borrow();
@@ -108,8 +109,12 @@ impl Engine {
         }
         drop(w);
         let more = if eye.free() { vec![] } else { self.other_views(&v) };
-        self.game.world.borrow_mut().reel_out();
-        let n = self.backlog.len().min(64);
+        {
+            let mut w = self.game.world.borrow_mut();
+            w.reel_out();
+            w.await_zones(self.stock.short);
+        }
+        let n = self.backlog.len().min(512);
         v.stamps.extend(self.backlog.drain(..n));
         let mut views = vec![v];
         views.extend(more);

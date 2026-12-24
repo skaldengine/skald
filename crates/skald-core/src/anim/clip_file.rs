@@ -139,6 +139,7 @@ impl ClipDesc {
             events,
             bones: Some(b),
             baked: Default::default(),
+            shape: Default::default(),
             speed: None,
             beast: vec![],
         })
@@ -173,6 +174,7 @@ impl ClipDesc {
             events,
             bones: None,
             baked: Default::default(),
+            shape: Default::default(),
             speed: None,
             beast: vec![],
         };

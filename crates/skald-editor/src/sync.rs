@@ -1,4 +1,5 @@
 //! Text und laufende Welt zusammenhalten: Jede Änderung ist sofort im Bild, ohne dass die Welt neu entsteht.
+mod late;
 mod outside;
 mod playing;
 
@@ -41,6 +42,8 @@ pub struct Sync {
     heavy: Duration,
     /// Der Text der Strecke ist neuer als ihr Modell
     road: bool,
+    /// Eine Figur hat eine andere Datei als in der Welt
+    cast: bool,
     /// Köpfe neuer Modelle, die gerade geladen werden
     fetch: Option<JoinHandle<Result<Infos>>>,
     /// Änderungen, die auf diese Köpfe warten
@@ -69,7 +72,7 @@ impl Editor {
         self.sync.seen = self.docs.p.revision();
         self.sync.hidden.clear();
         self.remap(w);
-        self.docs.p.take_changes();
+        self.forget_changes();
         self.select.tidy(&self.docs.p);
     }
     /// Diese Welt entstand aus den Dateien auf der Platte. Was davon hier schon anders ist, holt [`Self::sync`] nach
@@ -93,7 +96,7 @@ impl Editor {
             self.disk_changed();
         }
         self.library.pump(Some(live.a));
-        let mut changed = self.hide(live) | std::mem::take(&mut self.sync.posed);
+        let mut changed = self.hide(live) | std::mem::take(&mut self.sync.posed) | self.prove_shaders(live);
         if let Some(j) = self.sync.fetch.take_if(|j| j.is_finished()) {
             match j.join().unwrap_or_else(|_| anyhow::bail!("Reading the model crashed")) {
                 Ok(m) => live.a.models.extend(m),
@@ -101,14 +104,7 @@ impl Editor {
             }
         }
         let r = self.docs.p.revision();
-        if self.sync.road && !self.docs.p.is_open() && !self.play.on() {
-            self.sync.road = false;
-            // Leer: Es gibt keine, oder sie liegt auf der Straße eines Landes und hat kein eigenes Modell
-            let road = live.game.world.borrow().scene.road.clone();
-            if !road.is_empty() {
-                self.ask(Ask::Cook(road));
-            }
-        }
+        self.after_drag(live);
         if r == self.sync.seen || self.sync.fetch.is_some() {
             return changed;
         }
@@ -156,19 +152,19 @@ impl Editor {
                 self.sync.drawn.extend(news.files.iter().filter(|f| f.starts_with("sprites/")).cloned());
             }
         }
-        if news.files.iter().any(|f| f.starts_with("materials")) {
+        self.heed_shaders(&news);
+        // Ein Material kann den Shader nennen, der gerade erst entsteht
+        if news.files.iter().any(|f| f.starts_with("materials")) && !self.shaders.proof.holds() {
             self.ask(Ask::Materials);
         }
         if news.files.iter().any(|f| !f.starts_with("scenes/")) {
             self.library.again();
         }
-        if news.files.iter().any(|f| f.starts_with("characters/")) {
-            self.ask(Ask::Rebuild);
-        }
         self.select.tidy(&self.docs.p);
         (self.sync.last, self.sync.cost) = (Some(Instant::now()), t.elapsed());
         let in_dir = |d: &str| news.files.iter().any(|f| f.starts_with(d));
         self.sync.road |= in_dir("tracks/");
+        self.sync.cast |= in_dir("characters/");
         if in_dir("tracks/") || in_dir("lands/") {
             self.sync.heavy = self.sync.cost;
         }

@@ -94,10 +94,26 @@ An import can be repeated at any time. It replaces model and motions, and leaves
 |---|---|
 | Mixamo | [As above](#five-minutes-a-figure-from-mixamo-walks-in-your-game): the figure with skin, the motions without |
 | Unreal mannequin | Export the skeletal mesh and the animations as glTF or FBX from the Content Browser. Bones for tools, such as `ik_hand_gun`, come along and do nothing |
-| VRoid and other VRM figures | Import the `.vrm` as it is. The file says which bone is which, and which ones swing |
+| VRoid and other VRM figures | Import the `.vrm` as it is, see [below](#vrm-figures) |
 | Blender, Maya, Character Creator, Daz | Export glTF or FBX with the skeleton. In a T-pose or A-pose, standing upright |
 
 The figure may be of any height and in any unit. If it comes out too large or too small, use [`--scale`](cli.md#skald-import-file).
+
+## VRM figures
+
+A `.vrm`, for example from VRoid Studio, says more about itself than other files. `skald import mia.vrm` makes a complete figure of it, from version 0 and version 1:
+
+| In the file | In the game |
+|---|---|
+| Which bone is which | The skeleton, however the bones are called |
+| Expressions: joy, anger, sorrow, those of the author | `faces/mia.toml`, for `e:express("happy")`. The import prints the names |
+| Blinking, sounds, gaze | [`[shapes]`](faces.md#shapes-with-other-names) and `[eyes]` in the same file: it blinks by itself, looks at things and moves its lips when it [speaks](faces.md#speech) |
+| Hair, skirt and other bones that swing | `[spring]` in `characters/mia.toml`, with the stiffness, damping, gravity and size of the file. They go around the body by themselves, so its colliders are not needed |
+| Author and licence | Printed, and in the first line of `characters/mia.toml`. Look at them before you publish the game |
+
+`joy`, `sorrow` and `fun` of version 0 are called `happy`, `sad` and `relaxed`. A figure from VRoid Studio also has single shapes for brows and mouth, and with them it can do all the [built-in expressions](faces.md#expressions). For others the import mixes `stern`, `afraid`, `pain` and similar ones from what is there. Both are a start: open `faces/mia.toml` and change what you do not like. From then on the import leaves the file alone.
+
+Drawn shading and outlines (MToon) do not come along, the figure is lit like everything else.
 
 ## Bones are recognised by name
 
@@ -144,6 +160,8 @@ Everything else is rigid and moves with the bone it hangs on.
 
 ## Hair, pouches and tails
 
+Short and shoulder-length hair can [grow from the material](hair.md) and needs neither bones nor cards. This is for hair that belongs to the model, and for everything else that dangles.
+
 Bones that hang loosely swing if the character file says so:
 
 ```toml
@@ -159,7 +177,7 @@ air = 0
 limit = 30
 ```
 
-For a new figure the import writes these sections, for bones whose names speak of hair, braids, ribbons, straps, pouches, skirts, tails and ears, and for all that a VRM file lets swing. [All keys](scene-format.md#characters) are listed with the characters. The bones go around the body and fly in the wind. `x_hair*` stands for all bones that begin like this, and what hangs on them swings along.
+For a new figure the import writes these sections, for bones whose names speak of hair, braids, ribbons, straps, pouches, skirts, tails and ears, and for all that a [VRM file](#vrm-figures) lets swing. [All keys](scene-format.md#characters) are listed with the characters. The bones go around the body and fly in the wind. `x_hair*` stands for all bones that begin like this, and what hangs on them swings along.
 
 | It | Change |
 |---|---|

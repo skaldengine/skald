@@ -6,6 +6,7 @@ mod bed;
 mod flow;
 mod grid;
 mod keep;
+mod open;
 mod sea;
 mod show;
 mod spring;
@@ -16,6 +17,7 @@ mod tests;
 pub use basin::{Basin, Push};
 pub use grid::{DRY, Grid, Surface};
 pub use keep::Level;
+pub use open::{Open, Wake};
 pub use spring::Spring;
 pub use stand::Kept;
 
@@ -47,6 +49,13 @@ pub struct Pools {
     /// Uhr der Wellen
     clock: f32,
     set: Option<Arc<WaterSet>>,
+    /// Seegang aus dem Wind, wenn ein Gewässer ihn will
+    pub sea: Option<Box<Open>>,
+    /// Wind ohne Böen und der Grund, siehe `feel`
+    air: Option<Vec2>,
+    ground: Option<Arc<Height>>,
+    /// Boden einer Szene ohne Höhenkarte
+    plane: Arc<Height>,
     /// Hier hat sich etwas Festes bewegt, abgetastet wird es ein Bild später
     touched: Vec<(Vec3, Vec3)>,
     pub pushes: Vec<Push>,
@@ -100,7 +109,7 @@ impl Pool {
             && self.desc.shore.as_ref().is_none_or(|s| s.at(p) < s.margin())
     }
     /// Spiegel eines Sees oder Meeres an dieser Stelle, wenn hier nichts gerechnet wird
-    fn plain(&self, p: Vec2) -> Surface {
+    fn plain(&self, p: Vec2, sea: Option<&Open>, ground: Option<&Height>) -> Surface {
         let (mut y, mut flow, mut normal) = (self.level(), Vec3::ZERO, Vec3::Y);
         if let Some(s) = &self.swell {
             let (h, v) = s.at(p);
@@ -109,10 +118,11 @@ impl Pool {
             normal = Vec3::new(-dx, e, -dz).normalize();
             (y, flow) = (y + h, v);
         }
-        Surface { y, depth: f32::MAX, flow, normal }
+        let s = Surface { y, depth: f32::MAX, flow, normal };
+        sea.filter(|_| self.is_sea()).map_or(s, |o| o.lift(ground, p, s))
     }
     fn moves(&self) -> bool {
-        self.lift != 0.0 || self.goal != 0.0 || self.swell.is_some() || self.basin.is_some()
+        self.lift != 0.0 || self.goal != 0.0 || self.swell.is_some() || self.basin.is_some() || self.is_sea()
     }
 }
 
@@ -154,6 +164,7 @@ impl Pools {
             self.list.push(pool);
         }
         self.set = Some(set.clone());
+        self.find_sea();
     }
     /// Alle neuen Becken abtasten, vor dem ersten Bild einer Szene
     pub fn begin(&mut self, set: &Arc<WaterSet>, phys: &mut Phys, height: Option<&Height>) {
@@ -177,6 +188,7 @@ impl Pools {
         let late = std::mem::replace(&mut self.touched, std::mem::take(&mut phys.touched));
         let pushes = std::mem::take(&mut self.pushes);
         self.rise(dt, time);
+        let sea = self.sea.as_ref().map(|o| &o.sea);
         for p in &mut self.list {
             let level = p.level();
             let Some(b) = &mut p.basin else { continue };
@@ -189,7 +201,8 @@ impl Pools {
                     b.push(q);
                 }
             }
-            b.step(dt, level, p.swell.as_ref(), Vec2::new(eye.x, eye.z));
+            let sea = sea.filter(|_| p.desc.sea.is_some());
+            b.step(dt, level, p.swell.as_ref(), sea, Vec2::new(eye.x, eye.z));
         }
     }
     /// Oberfläche, die zu diesem Ort gehört: die nächste darüber, sonst die nächste darunter. Dazu die Nummer des
@@ -213,7 +226,7 @@ impl Pools {
                     b.surface(at).into_iter().for_each(|s| offer(k, s));
                 }
             } else if q.covers(at) && q.desc.bottom.is_none_or(|y| p.y > y) && q.desc.top.is_none_or(|y| p.y < y) {
-                offer(k, q.plain(at));
+                offer(k, q.plain(at, self.sea.as_deref(), self.ground.as_deref()));
             }
         }
         if let Some((k, v)) = set.river(at).filter(|r| counts(&set.list[r.0])) {

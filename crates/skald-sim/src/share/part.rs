@@ -2,6 +2,7 @@
 //! Straßen. Jeder Teil weiß, wie genau und wie dringend er ist.
 use crate::{
     Sim,
+    factory::col as part,
     table::{AGE, Data, HEADING, OWN, Type, X, Z},
     town::col::*,
 };
@@ -106,6 +107,15 @@ pub(super) fn parts(s: &Sim) -> Vec<Part> {
         way.extend(same(&[OWNER, TASK, SELLER, BUYER, GOOD]));
         way.extend([(AMOUNT, As::Rough), (UNTIL, As::Same)]);
         all.push(Part { way: true, ..rows(CARTS, true, way, 3.0, 1, 1) });
+    }
+    if s.factory.is_some() {
+        for t in part::BELTS..=part::WAGONS {
+            let first = [part::KIND, X, Z, HEADING, part::CELL, part::TURN, part::ONLY];
+            // Was sich bewegt, muss zusammen ankommen
+            let hot = part::seen(t);
+            all.push(rows(t, true, same(&[&first[..], hot].concat()), 6.0, 1, 0));
+            all.push(rows(t, false, rest(t, OWN, &[&first[..], hot].concat()), 0.3, 4, 1));
+        }
     }
     for k in &s.kinds {
         let (place, own) = match k.mover {
@@ -247,6 +257,9 @@ impl Part {
 }
 /// Was von draußen kommt, darf auf nichts zeigen, das es nicht gibt: Damit wird später gerechnet
 fn fits(s: &Sim, table: usize, c: usize, v: u32) -> u32 {
+    if let Some(f) = s.factory.as_ref().filter(|_| table <= part::WAGONS) {
+        return f.sound(&s.stage, table, c, v);
+    }
     let most = match (&s.stage.tables[table].cols[c].kind, &s.town) {
         (Type::Choice(w), _) => w.len().saturating_sub(1),
         (_, Some(t)) => {

@@ -3,7 +3,7 @@ use super::{Script, SharedNet, access::Shared, code, next::Next, roll::Rolled};
 use crate::{
     assets::Assets,
     input::{Input, Replay},
-    net::{Net, Rules},
+    net::{Lasting, Net, Rules},
     settings::Saved,
     world::{Goto, World},
 };
@@ -13,7 +13,7 @@ use skald_work::part;
 use std::{cell::RefCell, rc::Rc, sync::Arc};
 
 /// Zufall eines neuen Spiels
-const SEED: u64 = 7;
+pub(super) const SEED: u64 = 7;
 
 /// Letzter Szenenwechsel. Von dort beginnt ein Neuaufbau.
 pub(super) struct Mark {
@@ -55,11 +55,14 @@ impl Game {
     fn begin(a: &Assets, mut w: World, store: Map<String, Value>, seed: u64) -> Result<Self> {
         let scene = w.scene_name.clone();
         w.store = store.clone();
-        let (world, script, net) = run(a, w, None)?;
+        Ok(Self::running(a, run(a, w, None, None)?, scene, store, seed))
+    }
+    pub(super) fn running(a: &Assets, r: Running, scene: String, store: Map<String, Value>, seed: u64) -> Self {
+        let (world, script, net) = r;
+        net.iter().for_each(|n| n.borrow_mut().set_seed(seed));
         let replay = Replay { seed, scene: scene.clone(), store: store.clone(), ..fresh(a) };
         let mark = Mark { frame: 0, scene, store, settings: replay.settings.clone() };
-        net.iter().for_each(|n| n.borrow_mut().set_seed(seed));
-        Ok(Self { world, script, mark, replay, bot: None, next: None, net, rolled: Default::default(), changes: 0 })
+        Self { world, script, mark, replay, bot: None, next: None, net, rolled: Default::default(), changes: 0 }
     }
     /// Eine Szene mit einem mitgelieferten Baustein statt ihres Skripts und eigenem Zufall, für `skald balance`
     pub fn drill(a: &Assets, scene: &str, module: &str, store: Map<String, Value>, seed: u64) -> Result<Self> {
@@ -114,7 +117,10 @@ impl Game {
     }
     /// Ein Bild weiter. `out` ist die Bildgröße für die Oberfläche.
     pub fn tick(&mut self, a: &Assets, input: Input, out: [u32; 2]) -> Result<()> {
-        let input = self.script.bot_input(input.dt, &self.replay.actions)?.unwrap_or(input);
+        let cells = input.cells.clone();
+        let mut input = self.script.bot_input(input.dt, &self.replay.actions)?.unwrap_or(input);
+        // Was die Karte geantwortet hat, erfährt das Spiel auch, wenn ein Bot spielt
+        input.cells = cells;
         self.replay.frames.push(input.clone());
         if self.net.as_ref().is_some_and(|n| n.borrow().awake && n.borrow().rules.roll()) {
             return self.roll(a, input, out);
@@ -153,6 +159,7 @@ impl Game {
         if let Some(n) = &net {
             part!("network");
             n.borrow_mut().after(&mut self.world.borrow_mut());
+            self.keep_world(n)?;
             if let Some(g) = self.follow(a)? {
                 return self.enter(a, g);
             }
@@ -201,10 +208,12 @@ impl Game {
         }
         .with_context(|| format!("scene '{}'", g.scene))?;
         let loaded = g.store.is_some();
+        self.net.iter().for_each(|n| self.script.net_remember(n));
         let store = match g.store {
             Some(s) => s,
             None => {
                 self.script.leaving()?;
+                self.script.settle()?;
                 let mut old = self.world.borrow_mut();
                 old.leave();
                 // Kopiert: Beginnt die neue Szene nicht, steht noch die alte da, und ihr Spielstand kommt auf die Platte
@@ -228,7 +237,7 @@ impl Game {
         }
         self.net.iter().for_each(|n| n.borrow_mut().set_seed(self.replay.seed));
         self.rolled = Default::default();
-        let (world, script, _) = run(a, w, self.net.clone()).with_context(|| format!("scene '{}'", g.scene))?;
+        let (world, script, _) = run(a, w, self.net.clone(), None).with_context(|| format!("scene '{}'", g.scene))?;
         let old = std::mem::replace(&mut self.world, world);
         self.script = script;
         self.changes += 1;
@@ -251,14 +260,14 @@ fn load(a: &Assets, r: &Replay) -> Result<Running> {
     let mut w = build(a, &r.scene, r.seed)?;
     w.store = r.store.clone();
     w.desk.settings.saved = r.settings.clone();
-    run(a, w, None)
+    run(a, w, None, None)
 }
 pub(super) fn build(a: &Assets, scene: &str, seed: u64) -> Result<World> {
     World::new(a, scene, a.scene(scene)?, seed)
 }
-type Running = (Shared, Script, Option<SharedNet>);
-/// Das Skript der Szene beginnen. `net`: Verbindung aus der vorigen Szene
-fn run(a: &Assets, w: World, net: Option<SharedNet>) -> Result<Running> {
+pub(super) type Running = (Shared, Script, Option<SharedNet>);
+/// Das Skript der Szene beginnen. `net`: Verbindung aus der vorigen Szene, `l`: diese Welt bleibt
+pub(super) fn run(a: &Assets, w: World, net: Option<SharedNet>, l: Option<Lasting>) -> Result<Running> {
     let file = w.scene.script.clone().unwrap_or_else(|| format!("scripts/{}.luau", w.scene_name));
     let mut w = w;
     w.speak(None)?;
@@ -267,7 +276,14 @@ fn run(a: &Assets, w: World, net: Option<SharedNet>) -> Result<Running> {
             n.borrow_mut().enter(&mut w);
             Some(n)
         }
-        None => Rules::load(a)?.map(|r| Rc::new(RefCell::new(Net::new(Arc::new(r), &a.game, &mut w)))),
+        None => match Rules::load(a)? {
+            Some(r) => {
+                let mut n = Net::new(Arc::new(r), &a.game, &mut w);
+                l.map_or(Ok(()), |l| n.adopt_world(l))?;
+                Some(Rc::new(RefCell::new(n)))
+            }
+            None => None,
+        },
     };
     // Erst jetzt: Was der Spielstand fortnimmt und hinstellt, erfahren auch die Mitspieler
     w.restore()?;

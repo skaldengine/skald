@@ -2,7 +2,7 @@
 -- b: der Bogen, { clip, at, damage, poise, speed, range = {8, 30}, every = {2, 3.5}, spread, height, scale }
 local squad = require("skald/ai/squad")
 local shot = require("skald/ai/shot")
-local team = require("skald/ai/team")
+local moves = require("skald/ai/squad/moves")
 local M = {}
 
 local EYE = v3(0, 1.5, 0)
@@ -60,7 +60,7 @@ function M.shoot(b, o)
             local d = far_from(me)
             if not me.foe.seen or d > wide or d < near * 0.5 then return 0, "no clear shot" end
             if time.now < (me.rest or 0) or not me.f:ready() then return 0, "nocks an arrow" end
-            if not squad.ask(me, me.foe.who, "ranged", 1 - d * 0.02) then return 0, "waits for a turn" end
+            if not squad.ask(me, me.foe.who, "ranged", 1 - d * 0.02) then return 0, squad.why(me) end
             return 0.9, string.format("clear shot, %.0f m", d)
         end,
         run = function(me)
@@ -73,54 +73,59 @@ function M.shoot(b, o)
     }
 end
 
--- Dorthin, wo man ihn sieht und er weit genug weg ist. Mit der Aufgabe "flank" auf die andere Seite
+-- Dorthin, wo man ihn sieht und er weit genug weg ist. Mit der Aufgabe "flank" auf die andere Seite, mit "advance" zur
+-- nächsten Deckung weiter vorn, siehe `skald/ai/squad/moves`
 function M.take_position(b, o)
     o = o or {}
     local near, wide = reach_of(b)
     local speed = o.speed or 3.8
-    -- Einmal je Plan des Trupps die Seite wechseln
-    local function turn_due(me)
-        local s = me.squad
-        return me.role == "flank" and me.side and s and me.moved ~= s.turn and math.abs(team.angle(me)) < 45
-    end
     return {
         name = "take position",
         want = function(me)
             local d = far_from(me)
             if o.stay then return 0, "keeps the post" end
-            if d < near then return 0.8, "too close" end
-            if turn_due(me) then return 0.92, "moves while the others shoot" end
+            -- Wer einmal losgelaufen ist, kommt auch an
+            local due = me.moving or moves.due(me)
+            if d < near and not due then return 0.8, "too close" end
+            if due then
+                return 0.92, if due == "flank" then "moves while the others shoot" else "moves up under cover"
+            end
             if not me.foe.seen then return 0.7, "cannot see the target" end
             if d > wide then return 0.7, "too far" end
             return 0.2, "good place"
         end,
         run = function(me)
             local foe = me.foe
-            local at, radius = me.e.pos, 18
-            if turn_due(me) then
-                me.moved = me.squad.turn
-                local d = clamp(far_from(me), near + 2, wide * 0.7)
-                at, radius = foe.pos + dir_of(me.front + me.side * 70) * d, 9
-            end
-            local list = nav:seek({
+            local at, radius, low, high = me.e.pos, 18, near + 2, wide * 0.7
+            local kind, to = moves.due(me), nil
+            if kind then at, radius, low, high = moves.start(me, kind, near, wide) end
+            if kind == "advance" then to = moves.cover(me, at, low) end
+            local list = if to then {} else me:seek({
                 at = at,
                 radius = radius,
                 step = 2.2,
                 from = me.e.pos,
-                range = { foe.pos, near + 2, wide * 0.7, 1.2 },
+                range = { foe.pos, low, high, 1.2 },
                 sight = { foe.pos, 1.4 },
                 above = { foe.pos, 0.5 },
                 apart = { mates(me), 4, 0.6 },
                 path = 0.6,
                 count = 2,
             })
-            if list[1] then
-                me:reach(list[1].pos, { speed = speed, near = 0.4 }, 6)
-            else
+            to = to or list[1] and list[1].pos
+            -- Wer nachrückt, bleibt lieber stehen, als für nichts durchs Freie zu laufen
+            if kind == "advance" and to and not moves.closer(me, to) then to = nil end
+            local there = false
+            if to then
+                me.taken = to
+                there = me:reach(to, { speed = speed, near = 0.4 }, 6)
+            elseif kind ~= "advance" then
                 me:reach(foe.pos, { speed = speed, near = near + 2 }, 3)
             end
+            if kind == "advance" then moves.done(me, there) end
             wait(0.2)
         end,
+        exit = function(me) me.moving = nil end,
     }
 end
 
@@ -142,7 +147,7 @@ end
 -- ist es derselbe, wenn er sich ducken kann
 local function hideout(me, near, wide, o)
     local foe = me.foe.pos
-    local list = nav:seek({
+    local list = me:seek({
         at = me.e.pos,
         radius = if o.stay then 5 else 16,
         step = 1.5,
@@ -184,6 +189,7 @@ function M.use_cover(b, o)
         want = function(me)
             local d = far_from(me)
             if me.aims then return 0.99, "shoots" end
+            if not o.stay and (me.moving or moves.due(me)) then return 0, "leaves the cover, it is its turn to move" end
             if d < near * 0.7 then return 0, "too close" end
             if d > wide * 1.1 then return 0, "too far" end
             if time.now < (me.bare or 0) then return 0, "there is no cover" end
@@ -191,6 +197,7 @@ function M.use_cover(b, o)
         end,
         run = function(me)
             local c = hideout(me, near, wide, o)
+            me.taken = c and c.hide
             if not c or not me:reach(c.hide, { speed = speed, near = 0.25 }, 8) then
                 give_up(me)
                 return

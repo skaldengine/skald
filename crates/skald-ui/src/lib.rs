@@ -14,7 +14,7 @@ pub mod ui;
 mod unsaved;
 pub mod words;
 
-pub use build_info::{BuildInfo, MaxSize, Split};
+pub use build_info::{BuildInfo, Edge, MaxSize, Split};
 pub use folder::Folder;
 pub use game_info::{GameInfo, Load};
 pub use save_info::{Remember, SaveInfo};

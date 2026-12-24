@@ -40,6 +40,8 @@ impl Together {
             quality: w.quality(),
             seed: w.seed,
             bot,
+            relay: false,
+            world: None,
         };
         know(s, &o.scene)?;
         let mut party = Party::new(&s.e.a, &o)?;

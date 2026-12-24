@@ -1,4 +1,5 @@
 //! Eine Simulation als Text: `sims/<name>.toml` und alles in `sims/<name>/`. Jede Datei darf jede Tabelle enthalten.
+mod factory;
 mod house;
 mod kind;
 mod people;
@@ -7,11 +8,12 @@ mod start;
 mod street;
 mod trade;
 
+pub use factory::{FactoryDesc, PartDesc, PartIs};
 pub use house::{BuildingDesc, Cost, Emit, Solid};
 pub use kind::{FieldDesc, KindDesc, LookDesc};
 pub use people::{NeedDesc, PeopleDesc, PlanDesc, SicknessDesc};
-pub use share::ShareDesc;
-pub use start::{StartBuilding, StartDesc, StartRoad, StartTown, StartZone};
+pub use share::{ShareDesc, ShareWay};
+pub use start::{StartBuilding, StartDesc, StartPart, StartRoad, StartTown, StartZone};
 pub use street::{RoadDesc, SupplyDesc, ZoneDesc};
 pub use trade::{CartDesc, FireDesc, GoodsDesc, RecipeDesc, TradeDesc};
 
@@ -84,6 +86,8 @@ pub struct SimDesc {
     pub zone: BTreeMap<String, ZoneDesc>,
     pub fire: Option<FireDesc>,
     pub share: Option<ShareDesc>,
+    pub factory: Option<FactoryDesc>,
+    pub part: BTreeMap<String, PartDesc>,
     pub start: StartDesc,
 }
 impl SimDesc {
@@ -128,6 +132,8 @@ impl SimDesc {
         one(&mut self.trade, o.trade, "trade")?;
         one(&mut self.fire, o.fire, "fire")?;
         one(&mut self.share, o.share, "share")?;
+        one(&mut self.factory, o.factory, "factory")?;
+        map(&mut self.part, o.part, "part")?;
         map(&mut self.param, o.param, "param")?;
         map(&mut self.layer, o.layer, "layer")?;
         map(&mut self.kind, o.kind, "kind")?;
@@ -154,8 +160,9 @@ impl SimDesc {
         let g = self.ground();
         ensure!(g.cell > 0.0, "[ground]: cell has to be larger than 0");
         for n in self.kind.keys() {
-            let taken = ["cells", "people", "buildings", "carts"].contains(&&n[..]);
-            ensure!(!taken, "[kind.{n}]: this name belongs to the engine");
+            let own = ["cells", "people", "buildings", "carts"].contains(&&n[..]);
+            let parts = self.has_factory() && crate::factory::NAMES.contains(&&n[..]);
+            ensure!(!own && !parts, "[kind.{n}]: this name belongs to the engine");
         }
         for (n, l) in &self.layer {
             ensure!(l.min <= l.max, "[layer.{n}]: min = {} is larger than max = {}, swap them", l.min, l.max);
@@ -163,6 +170,7 @@ impl SimDesc {
         for (n, r) in &self.recipe {
             self.goods_exist(r.from.keys().chain(r.makes.keys()), &format!("[recipe.{n}]"))?;
             ensure!(r.hours > 0.0, "[recipe.{n}]: hours has to be larger than 0");
+            ensure!(r.seconds.is_none_or(|s| s > 0.0), "[recipe.{n}]: seconds has to be larger than 0");
         }
         for (n, b) in &self.building {
             let goods = b.sells.iter().chain(&b.keeps).chain(b.cost.goods()).chain(b.stores.keys());
@@ -205,6 +213,7 @@ impl SimDesc {
                 ensure!(self.building.contains_key(b), "[zone.{n}]: there is no [building.{b}]");
             }
         }
+        self.check_factory()?;
         self.share.iter().try_for_each(ShareDesc::check)?;
         self.start.check(self)
     }
@@ -227,7 +236,9 @@ impl SimDesc {
         self.ground.clone().unwrap_or_default()
     }
     pub fn share(&self) -> ShareDesc {
-        self.share.clone().unwrap_or_default()
+        // Auf Bändern bewegt sich immer alles: Dort ist Mitrechnen viel billiger als Zuhören
+        let way = if self.has_factory() { ShareWay::Together } else { ShareWay::Changes };
+        self.share.clone().unwrap_or(ShareDesc { way, ..ShareDesc::default() })
     }
     /// Rechnet im Netz nur der Server?
     pub fn is_shared(&self) -> bool {
@@ -253,7 +264,8 @@ impl SimDesc {
     pub fn models(&self) -> Vec<String> {
         let looks = self.look.values().flat_map(|l| [&l.model, &l.walk, &l.idle, &l.load]).cloned();
         let decks = self.road.values().flat_map(|r| [r.deck.clone(), r.pier.clone()]);
-        let all = looks.chain(decks).chain(self.building.values().flat_map(|b| b.looks.iter().cloned()));
+        let parts = self.part.values().flat_map(|p| p.models()).chain(self.goods.values().map(|g| &g.model)).cloned();
+        let all = looks.chain(decks).chain(parts).chain(self.building.values().flat_map(|b| b.looks.iter().cloned()));
         let mut v: Vec<String> = all.filter(|m| !m.is_empty()).collect();
         v.sort();
         v.dedup();

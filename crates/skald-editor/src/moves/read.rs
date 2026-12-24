@@ -100,7 +100,7 @@ pub fn graph(m: &Machine) -> Graph {
         let row = |(i, w): (usize, &Value)| {
             let (to, when) = (w["state"].as_str().unwrap_or_default(), w["when"].as_str().unwrap_or_default());
             let known = find(to);
-            edges.extend(known.map(|to| Edge { from, to, row: Some(first + i), maybe: false }));
+            edges.extend(known.map(|to| Edge { from, to, row: Some(first + i), into: None, maybe: false }));
             let ink = if known.is_some() { theme::CODE } else { theme::BAD };
             let end = if known.is_some() { String::new() } else { format!("  (there is no {to})") };
             Row { icon: icons::ARROW_BEND_DOWN_RIGHT, text: format!("{when}{end}"), ink }

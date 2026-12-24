@@ -31,7 +31,7 @@ pub const FIGURE: Kind = Kind {
         part("[reach.*]", "2d#reach.x"),
         part("[motion.*]", "2d#motion.x"),
     ],
-    own: None,
+    own: Some("sprites"),
 };
 
 /// Eine Stelle an der Figur oder im Bild, in Punkten

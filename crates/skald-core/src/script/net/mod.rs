@@ -2,9 +2,12 @@
 //! in einem Bild seine Funktionen an der Reihe sind.
 mod frame;
 mod heap;
+mod lasting;
+mod lift;
 mod lobby;
 mod persons;
 mod player;
+mod sight;
 mod sim;
 mod value;
 mod voice;
@@ -145,6 +148,12 @@ impl UserData for NetU {
             let all: Vec<_> = net(lua, |n| Ok(n.locals().into_iter().filter_map(|l| seat(n, l.0)).collect()))?;
             all.into_iter().map(|(k, s)| who(lua, k, s)).collect::<R<Vec<_>>>()
         });
+        // Code des Raums, mit dem andere hierher finden
+        f.add_field_method_get("room", |lua, _| net(lua, |n| Ok(n.room_code())));
+        // Vermittler aus `net.toml`: Nur mit ihm hat ein Menü Räume anzubieten
+        f.add_field_method_get("relay", |lua, _| {
+            net(lua, |n| Ok(Some(n.rules.desc.relay.trim().to_string()).filter(|r| !r.is_empty())))
+        });
         f.add_field_method_get("hearer", |lua, _| {
             let who = net(lua, |n| Ok(n.mates.hearer.and_then(|k| seat(n, k))))?;
             someone(lua, who)
@@ -160,6 +169,7 @@ impl UserData for NetU {
         });
         f.add_field_method_get("state", |_, _| Ok(StateU));
         voice::fields(f);
+        lasting::fields(f);
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         m.add_method("hook", |lua, _, (hear, walk): (Function, Function)| {
@@ -211,24 +221,6 @@ impl UserData for NetU {
             let p = net(lua, |n| Ok(n.player_of(e.0).and_then(|k| seat(n, k))))?;
             someone(lua, p)
         });
-        // Wem etwas verborgen ist, der erfährt eine Weile trotzdem, wo es ist: dieser Spieler, oder alle in der Nähe
-        m.add_method("reveal", |lua, _, (e, secs, whom): (Ent, f64, Value)| {
-            let (who, near) = match &whom {
-                Value::Nil => (None, f32::INFINITY),
-                Value::Integer(m) => (None, *m as f32),
-                Value::Number(m) => (None, *m as f32),
-                Value::UserData(u) if u.is::<PlayerU>() => (Some(*u.borrow::<PlayerU>()?), f32::INFINITY),
-                v => return bad(format!("net.reveal: expected metres or a player, got {}", v.type_name())),
-            };
-            net(lua, |n| match who {
-                Some(p) if !p.stays(n) => Ok(()),
-                _ => with(lua, |w| n.reveal(w, e.0, secs, who.map(|p| p.seat), near)),
-            })
-        });
-        m.add_method("known_to", |lua, _, e: Ent| {
-            let all: Vec<_> = net(lua, |n| Ok(n.known_to(e.0).into_iter().filter_map(|k| seat(n, k)).collect()))?;
-            all.into_iter().map(|(k, s)| who(lua, k, s)).collect::<R<Vec<_>>>()
-        });
         m.add_method("rewind", |lua, _, (p, f): (PlayerU, Function)| {
             let then = net(lua, |n| {
                 if !p.stays(n) {
@@ -260,9 +252,17 @@ impl UserData for NetU {
             }
             Ok(Some(t))
         });
-        m.add_method("stats", |lua, _, ()| {
+        m.add_method("stats", |lua, _, p: Option<PlayerU>| {
             let t = lua.create_table()?;
-            for (k, v) in net(lua, |n| Ok(n.stats()))? {
+            let all = net(lua, |n| {
+                Ok(match p {
+                    // Wer ging, von dem gibt es nichts mehr zu sagen
+                    Some(p) if !p.stays(n) => vec![],
+                    Some(p) => n.stats_of(p.seat),
+                    None => n.stats(),
+                })
+            })?;
+            for (k, v) in all {
                 t.set(k, v)?;
             }
             Ok(t)
@@ -290,8 +290,10 @@ impl UserData for NetU {
                 Ok(())
             })
         });
+        lasting::methods(m);
         lobby::methods(m);
         persons::methods(m);
+        sight::methods(m);
         voice::methods(m);
     }
 }

@@ -1,6 +1,6 @@
 # Villages
 
-People who live somewhere: they work, eat and sleep at their hours, stop for a chat when they meet, go under a roof when it rains, keep away from fights and remember a thief. A villager is a mind from a text file, like every other [character that thinks](ai.md#behaviour-as-a-text-file).
+People who live somewhere: they work, eat and sleep at their hours, stop for a chat when they meet, go under a roof when it rains, keep away from fights and remember a thief. A villager is a mind from a text file, like every other [character that thinks](ai.md#behaviour-as-a-text-file). Plans for certain days, shops, reputation, and what happens far from the player are in [Residents](residents.md).
 
 ```toml
 # minds/farmer.toml
@@ -32,7 +32,7 @@ pos = [0, 0, 3]
 parts.mind = { is = "farmer", set = { plan = [[6, "work"], [21, "sleep", "bed_ada"]] } }
 ```
 
-`ai.spots.day = 1200` in the script of the scene makes a day last 20 minutes, see [Spots and routines](ai.md#spots-and-routines). From a script a villager is `ai.villager(e, { … })` with the same keys. The game `labor` has a village of thirty: `skald --game labor play --scene koepfe_dorf`.
+`day = 1200` under `[nav]` makes a day last 20 minutes, and with `[sky]` they live by the sun, see [The clock](residents.md#the-clock). From a script a villager is `ai.villager(e, { … })` with the same keys. The game `labor` has a village of thirty: `skald --game labor play --scene koepfe_dorf`.
 
 ## Keys
 
@@ -40,7 +40,7 @@ Beside those of [every mind](ai.md#mindsnametoml). `"civilian"` knows the same k
 
 | Key | Default | Meaning |
 |---|---|---|
-| `plan` | talk all day | Hours and kinds of [spots](ai.md#navzone-navlink-navspot-navair). A third value is the name of a place of its own: `[22, "sleep", "bed_3"]`. There it stays until something else is due. Whoever is at a spot of the kind `sleep` stays until then in any case |
+| `plan` | talk all day | Hours and kinds of [spots](ai.md#navzone-navlink-navspot-navair). A third value is the name of a place of its own: `[22, "sleep", "bed_3"]`. [More](residents.md#the-plan-of-a-day): days, weather, chance. There it stays until something else is due. Whoever is at a spot of the kind `sleep` stays until then in any case |
 | `spread` | 0.6 | Hours over which the people begin an entry of the plan. Each one is early or late by the same time every day |
 | `social` | 0.3 | How often two who pass each other stop and talk, 0 to 1. The one who likes it less decides |
 | `shelter` | `"shelter"` | Kind of spot to go to in bad weather. `""`: does not mind the weather |
@@ -78,12 +78,12 @@ Everything else says a script:
 
 ```lua
 ai.crime(hero, { what = "trespass", pos = gate.pos, of = "village" })   -- how many saw it
-ai.pardon(hero)                                                         -- paid the fine
+ai.pardon(hero)                                                         -- let go
 ```
 
 Somebody has to see it, within 25 m and in front of them or right beside them, and has to live long enough to shout. From then on the culprit is an enemy of everybody but its own team: a guard attacks, a villager runs. That ends `law` seconds after the last witness lost sight of it, with `ai.pardon`, or with its death. What a [companion](companions.md) does counts for the one it follows. With the pardon everybody lets go of each other, companions included. Give guards `law` and `friends = ["player"]` too, or they will not mind what happens.
 
-`of` is the team it concerns, and without it everybody who sees it. Who is wanted, and for how long, is part of a [save](saving.md). In a network game this happens on the server, like all thinking, and `ai.crime` on a client returns 0.
+`of` is the team it concerns, and without it everybody who sees it. Everybody who saw it or heard the shout [remembers](residents.md#what-people-remember) it for days. Who is wanted, and for how long, is part of a [save](saving.md). In a network game this happens on the server, like all thinking, and `ai.crime` on a client returns 0.
 
 ## Events
 

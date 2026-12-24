@@ -11,6 +11,7 @@ mod edit;
 mod effects;
 mod entity;
 mod event;
+mod fires;
 mod flesh;
 mod glide;
 mod instances;
@@ -22,6 +23,7 @@ mod mire;
 mod mood;
 mod mount;
 mod others;
+mod outlook;
 mod pair;
 mod panes;
 mod place;
@@ -51,23 +53,25 @@ mod yard;
 mod zone;
 
 pub use calls::{Call, Calls};
-pub use character::{Attack, Char, CharDesc, Look, WeaponDesc};
+pub use character::{Attack, Char, CharDesc, Chosen, Look, Task, WeaponDesc};
 pub use cost::FigureCost;
 pub use decals::Thrown;
 pub use doll::{Doll, FallDesc, Fate, HitDesc, Reaction};
 pub use drape::Cloths;
-pub use edit::{Follow, Followed};
+pub use edit::{Figure, Follow, Followed, Puppet};
 pub use entity::{Attach, AttachTo, Body, Entity};
 pub use event::{AudioCmd, Event, Ring, Tune};
+pub use fires::{Blaze, Fires};
 pub use glide::{Moment, Shown};
 pub use keep::{Base, Kept};
 pub use lens::Held;
 pub use mood::{Moods, merge};
 pub use mount::{Chair, Mount, Wheel};
 pub use others::Others;
+pub(crate) use outlook::{Stood, stood};
 pub use pair::{PairHow, Pairs};
 pub use panes::{Layout, MOST, Panes};
-pub(crate) use scape::{Grove, is_plant};
+pub(crate) use scape::{Grove, PART, is_plant};
 pub use scape::{Scape, region};
 pub use screens::Screens;
 pub use seam::{Goto, Moved, Seam};
@@ -78,10 +82,10 @@ pub use stance::Stance;
 pub use steps::Steps;
 pub use things::{BOAT, CHAR, CLIMB, DRAWN, FLAT, HANGS, HELD, LOOSE, NAMED, PLANE, SHINES, STUCK, Things};
 pub use tie::{Tie, Tied};
-pub use wreck::{Broken, Lie, Smash, Wreck, Wrecks};
+pub use wreck::{Broken, Lie, Prop, Smash, Verdict, Wreck, Wrecks, judge};
 pub(crate) use wreck::{hurt_of, levels};
 pub use yard::{Blast, Cart, Impacts, Stir, Yard, end_in};
-pub use zone::Zone;
+pub use zone::{Zone, ZoneCount};
 
 use crate::{
     acoustics::Acoustics,
@@ -92,7 +96,7 @@ use crate::{
     flat::Shelf,
     fx::Fx,
     input::{Bits, Input},
-    phys::{Ground, Phys},
+    phys::Phys,
     scene::{Rng, SceneDesc},
     settings::Desk,
     ui::Ui,
@@ -156,10 +160,12 @@ pub struct World {
     /// Bewuchs je `[[scatter]]`: erste Nummer und die nach der letzten, und das Feld, wenn es keine Dinge sind
     pub grown: Vec<(u32, u32, Option<u64>)>,
     flood: Option<zone::Flood>,
+    /// Fernsichten der Zonen und wie schnell die Kamera ist
+    horizon: zone::Horizon,
     /// Wo die Kamera war, als zuletzt nach den Zonen gesehen wurde
-    eye: glam::Vec3,
+    eye: Vec3,
     /// Eine Aufnahme zeigt die Welt von hier statt von der Kamera des Spiels
-    pub seen_from: Option<glam::Vec3>,
+    pub seen_from: Option<Vec3>,
     /// Störungen des Wassers: x, z, Radius, Stärke
     pub drops: Vec<[f32; 4]>,
     pub events: Vec<Event>,
@@ -226,6 +232,8 @@ pub struct World {
     decal_materials: BTreeSet<String>,
     /// Klares Glas: Man sieht hindurch
     clear_materials: BTreeSet<String>,
+    /// Was brennt, und woraus es sein muss
+    pub fires: Fires,
     /// Bilder für Lampen, die es gibt
     pub pictures: BTreeSet<String>,
     chars: HashMap<String, Kind>,
@@ -245,19 +253,6 @@ pub struct World {
 }
 
 impl World {
-    pub fn ground(&self, x: f32, z: f32) -> f32 {
-        let road = self.garage.as_ref().and_then(|_| self.on_road(x, z, 1e4));
-        road.unwrap_or_else(|| self.height.as_ref().map_or(0.0, |h| h.at(x, z)))
-    }
-    /// Was in Höhe `y` oder darunter trägt: Gelände oder ein fester Körper
-    pub fn below(&self, x: f32, z: f32, y: f32) -> Ground {
-        self.phys.footing(self.height.as_deref(), 0).top(x, z, y + 0.01, 1e4)
-    }
-    /// Stelle auf einem festen Körper bis 3 m unter `p`, `None` über dem Gelände
-    pub fn deck(&self, p: Vec3) -> Option<Vec3> {
-        let g = self.phys.footing(self.height.as_deref(), 0).top(p.x, p.z, p.y + 0.3, 3.3);
-        (g.entity != 0).then_some(Vec3::new(p.x, g.y, p.z))
-    }
     /// Uhr für alles, was über einen nahtlosen Szenenwechsel hinweg gleichmäßig weiterläuft
     pub fn clock(&self) -> f32 {
         self.time + self.lead

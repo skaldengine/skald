@@ -1,5 +1,7 @@
-//! Eine andere Hand hat Dateien geändert: ein Texteditor, ein Agent, ein zweites Programm.
+//! Eine andere Hand hat Dateien geändert: ein Texteditor, ein Agent, ein zweites Programm. Und was für die Shader des
+//! Spiels noch zu tun ist.
 use crate::{editor::Editor, toast::Tone};
+use skald_edit::Changes;
 use std::{
     mem::take,
     time::{Duration, Instant},
@@ -9,6 +11,21 @@ use std::{
 pub(super) const GLOW: Duration = Duration::from_secs(6);
 
 impl Editor {
+    /// Eine Welt aus dem Text von eben zeigt alles davon. Nur Shader müssen noch durch den Übersetzer
+    pub(super) fn forget_changes(&mut self) {
+        let c = self.docs.p.take_changes();
+        self.heed_shaders(&c);
+    }
+    pub(super) fn heed_shaders(&mut self, c: &Changes) {
+        if c.files.iter().any(|f| f.starts_with("shaders/")) {
+            self.shaders.proof.touch();
+        }
+    }
+    /// Die Engine benutzt jetzt die neuen Shader. Was an ihnen hing, passt erst jetzt zur Welt
+    pub fn shaders_renewed(&mut self) {
+        self.shaders.proof.turn += 1;
+        (self.sync.seen, self.sync.last) = (u64::MAX, None);
+    }
     /// Der Dateiwächter hat etwas gemeldet: Fremdes übernehmen, markieren und davon erzählen
     pub fn disk_changed(&mut self) {
         self.library.again();

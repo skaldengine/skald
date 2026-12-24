@@ -21,7 +21,7 @@ impl Denoise {
         let [w, h] = t.res;
         cmd.scope("denoise", |cmd| {
             cmd.sampled(&t.noisy.each_ref()).sampled(&t.hist[old].each_ref()).sampled(&[&t.len[old], was]);
-            cmd.storage(&t.work[0].each_ref()).storage(&[&t.len[cur]]);
+            cmd.anew(&t.work[0].each_ref()).storage(&t.work[0].each_ref()).storage(&[&t.len[cur]]);
             let q = numbers(x, [&t.noisy, &t.hist[old], &t.work[0]], [&t.len[old], &t.len[cur], was], 0);
             cmd.dispatch_px(x.pl.get(self.temporal), &q, w, h);
             cmd.sampled(&[&t.len[cur]]);

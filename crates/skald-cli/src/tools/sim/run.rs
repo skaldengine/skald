@@ -5,7 +5,10 @@ use clap::Args;
 use serde::Deserialize;
 use serde_json::{Map, json};
 use skald_core::files::Workspace;
-use skald_sim::trial::{stuck, tip};
+use skald_sim::{
+    Sim,
+    trial::{stuck, tip},
+};
 use std::{fmt::Write, path::PathBuf, time::Instant};
 
 #[derive(Args, Deserialize, Default)]
@@ -32,16 +35,23 @@ pub struct Opts {
     /// Check that no money and no goods appear or vanish
     #[arg(long)]
     books: bool,
+    /// Go on from a file that --save wrote, also with an older version of the game. Says what was lost
+    #[arg(long)]
+    from: Option<PathBuf>,
     /// Keep the state at the end in this file
     #[arg(long)]
     save: Option<PathBuf>,
-    /// Write the streets, buildings and zones at the end as [[start.…]] tables
+    /// Write what is built at the end, the streets, buildings and zones or the parts, as [[start.…]] tables
     #[arg(long)]
     plan: Option<PathBuf>,
 }
 pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<String> {
     let r = o.world.open(root, game)?;
-    let mut s = r.sim()?;
+    let mut s = match &o.from {
+        Some(p) => r.resume(p)?,
+        None => r.sim()?,
+    };
+    let lost = std::mem::take(&mut s.lost);
     let n = o.time.steps(&s.desc, 5.0);
     let t = Instant::now();
     let mut seen = std::collections::BTreeMap::<(String, String), u64>::new();
@@ -62,8 +72,7 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<String> {
         write(p, &s.save()?)?;
     }
     if let Some(p) = &o.plan {
-        let t = s.town.as_ref().context("this simulation has no town")?;
-        write(p, t.plan(&s.stage).as_bytes())?;
+        write(p, plan(&s)?.as_bytes())?;
     }
     let tipped = tip(&s);
     if o.json {
@@ -72,7 +81,7 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<String> {
         let v = json!({
             "stuck": stuck(&s),
             "simulation": r.name, "days": s.clock.day(), "hours_per_value": s.series.hours(), "series": all,
-            "events": events, "ms_per_tick": secs * 1000.0 / n as f32, "tip": tipped.map(|t| words(&t)),
+            "lost": lost, "events": events, "ms_per_tick": secs * 1000.0 / n as f32, "tip": tipped.map(|t| words(&t)),
         });
         return Ok(format!("{v}\n"));
     }
@@ -84,6 +93,9 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<String> {
         secs * 1000.0 / n as f32,
         s.stage.tick
     );
+    for what in &lost {
+        let _ = writeln!(out, "The save loses {what}");
+    }
     if !seen.is_empty() {
         let all: Vec<_> = seen.iter().map(|((k, n), c)| format!("{k} {n} {c}")).collect();
         let _ = writeln!(out, "Events: {}", all.join(", "));
@@ -91,6 +103,10 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<String> {
     if let Some(t) = &s.town {
         let all: Vec<_> = t.kinds(&s.stage).iter().map(|(n, k)| format!("{n} {k}")).collect();
         let _ = writeln!(out, "Buildings: {}", all.join(", "));
+    }
+    if let Some(f) = &s.factory {
+        let all: Vec<_> = f.kinds(&s.stage).iter().map(|(n, k)| format!("{n} {k}")).collect();
+        let _ = writeln!(out, "Parts: {}\n\n{}", all.join(", "), table::goods(&s));
     }
     if let Some(t) = tipped {
         let _ = writeln!(out, "{}", words(&t));
@@ -100,6 +116,12 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<String> {
         out += &books::books(&s)?;
     }
     Ok(out)
+}
+/// Was gebaut ist, wieder als Text
+pub fn plan(s: &Sim) -> Result<String> {
+    let town = s.town.as_ref().map(|t| t.plan(&s.stage));
+    let factory = || s.factory.as_ref().map(|f| f.plan(&s.stage));
+    town.or_else(factory).context("this simulation has neither a town nor a factory")
 }
 /// Was kippte und was davor geschah, in einem Satz
 pub fn words(t: &skald_sim::trial::Tip) -> String {

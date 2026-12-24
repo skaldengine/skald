@@ -60,10 +60,10 @@ impl Layer {
             if d.spread > 0.0 || d.wind > 0.0 {
                 self.carry(g, v, dt, wind * d.wind);
             }
-            let (keep, top) = ((-d.fade * dt).exp(), d.max.max(1e-6));
+            let (keep, top) = (crate::exact::exp(-d.fade * dt), d.max.max(1e-6));
             // Ein Hauch von selbst, sonst wächst aus nichts nie wieder etwas
             let seed = top * 1e-4;
-            let push = (d.grow * dt).exp();
+            let push = crate::exact::exp(d.grow * dt);
             chunks(v, 8192, 4, |_, v| {
                 for x in v {
                     if d.grow > 0.0 {

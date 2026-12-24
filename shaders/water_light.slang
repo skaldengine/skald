@@ -106,10 +106,11 @@ float3 body(Frame* f, Spot s, Dress w, Below b, Foam m, float3 sun) {
     return c;
 }
 
-/// Spiegelbild. back: Blick von unten gegen die Oberfläche
-float3 mirror(Frame* f, Spot s, float3 o, float3 n, float waves, bool back, inout uint r, float2 bl) {
+/// Spiegelbild. rough: Neigung unsichtbarer Wellen des Meeres im Quadrat. back: Blick von unten gegen die Oberfläche
+float3 mirror(Frame* f, Spot s, float3 o, float3 n, float waves, float rough, bool back, inout uint r, float2 bl) {
     // Unaufgelöste Wellen verbreitern das Spiegelbild
     float a = .02 + .09 * smoothstep(10, 160, s.dist) * waves;
+    a = max(a, min(sqrt(rough) * 2.4, .4));
     float3 q = reflect(s.d, normalize(n + (bl.y - .5) * float3(a, 0, 0) + (bl.x - .5) * float3(0, 0, a)));
     if (!back && q.y < .01 && s.steep < .4) q = normalize(float3(q.x, .01 + abs(q.y) * .2, q.z));
     Hit h;

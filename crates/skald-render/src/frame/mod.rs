@@ -5,6 +5,7 @@ mod cards;
 mod composite;
 mod compute;
 mod contact;
+mod ctx;
 mod data;
 mod decals;
 mod denoise;
@@ -16,10 +17,12 @@ mod eye;
 mod figures;
 mod fit;
 pub(crate) mod flat;
+mod flow;
 mod fog;
 mod framegen;
 mod geometry;
 mod glass;
+mod hair;
 mod indirect;
 mod instances;
 mod kept;
@@ -33,6 +36,7 @@ mod particles;
 mod passes;
 mod pipes;
 mod plan;
+mod portraits;
 mod post;
 mod pyramid;
 mod rays;
@@ -61,6 +65,7 @@ pub(crate) use instances::{Lists, see};
 pub(crate) use levels::{Levels, Turn};
 pub(crate) use mirror::Mirror;
 pub use passes::Passes;
+pub(crate) use portraits::Portraits;
 pub(crate) use rays::{Found, Look, One, Rays, See, mark};
 pub use sieve::Counts;
 pub use snap::SNAP;
@@ -68,37 +73,14 @@ pub use targets::{Inner, Targets, Want};
 pub use trial::*;
 pub use upscale::{Libraries, Method};
 
-use crate::{MAX_INST, Renderer, View};
+use crate::{MAX_INST, Renderer, ScreenAt, View};
 use anyhow::{Context, Result};
+use ctx::Ctx;
 use eye::Eye;
 use geometry::Task;
 use instances::Scene;
-use skald_gpu::{Cmd, Pipelines};
+use skald_gpu::Cmd;
 use skald_work::part;
-
-/// Was jeder Schritt sehen darf
-pub struct Ctx<'a> {
-    v: &'a View,
-    t: &'a Targets,
-    pl: &'a Pipelines,
-    /// Adresse der Rahmendaten, siehe `data.rs`
-    f: u64,
-    /// Welche Hälfte der Bilderpaare zu diesem und welche zum letzten Bild gehört
-    cur: usize,
-    old: usize,
-    eye: &'a Eye,
-    last: &'a Last,
-    /// 1: Dieses Bild schließt an keines an, 2: nur die Verläufe in Renderauflösung beginnen neu
-    reset: u32,
-    /// Adresse der gemessenen Belichtung
-    expo: u64,
-    /// Anteil von allem, was in Massen fliegt
-    crowd: f32,
-    /// Bild mit dem Licht in der Haut, siehe `skin.rs`
-    skin: u32,
-    /// Erste Zeile der Shader des Spiels an Teilchen, Bändern, in Rechenschritten und über dem Bild
-    looks: [u32; 5],
-}
 
 impl Renderer {
     pub(crate) fn record(&mut self, cmd: &mut Cmd, v: &View) -> Result<()> {
@@ -119,28 +101,30 @@ impl Renderer {
         self.res.stream(cmd, now, self.levels.turn)?;
         self.fields.prepare(&mut self.res, v, now, !self.live)?;
         self.res.sync(cmd);
-        if v.land.is_some() {
+        // Wer einen eigenen Boden hat, bekommt ihn gleich beim ersten Bild und nicht erst mitten im Spiel
+        if v.land.is_some() || self.res.own.grounds() {
             let (stuck, own) = (self.res.has_decals(), self.res.own.grounds() || self.res.own.stickers());
             self.passes.geometry.want_land(&mut self.pipelines, stuck, own)?;
         }
         let (solid, sticky) = (self.res.own.any(), self.res.own.stickers());
         self.passes.want_own(&mut self.pipelines, v, solid, sticky)?;
         self.start_afresh();
+        self.far_trees(v, &eye, now)?;
         let t = self.t.as_ref().context("there are no render targets")?;
         let (cur, old) = ((self.n & 1) as usize, 1 - (self.n & 1) as usize);
         self.stats = self.passes.geometry.sieve.counts(now);
         self.contrast = self.passes.post.develop.contrast(self.n);
+        let cells = self.passes.compute.answers(now);
+        if !cells.is_empty() {
+            *self.cells.lock().unwrap_or_else(|e| e.into_inner()) = cells;
+        }
         if self.n == 0 || reset == 1 {
             (self.last.vp, self.last.cam) = (eye.vp_clean, eye.pos);
         }
         let timing = skald_work::enter("table");
         let things = &v.instances[..v.instances.len().min(MAX_INST as usize)];
-        let skins = {
-            part!("figures");
-            let skins = figures::place(&mut self.res, things, &eye, self.levels.turn, self.n)?;
-            figures::faces(cmd, &mut self.res, &skins, self.n);
-            skins
-        };
+        let hairy = self.passes.hair.begin(&mut self.pipelines, &self.res, things, &eye, self.quality.hair)?;
+        let skins = figures::place(cmd, &mut self.res, things, (&eye, self.levels.turn), &hairy, self.n)?;
         let rich = self.res.is_rich(things, v);
         let grids = self.passes.compute.plan(&self.gpu, v)?;
         let own = self.own.build(&self.res, v, things, &grids, self.n);
@@ -162,7 +146,8 @@ impl Renderer {
         self.passes.decals.record(cmd, &self.res, &v.decals)?;
         let (fields, table, rows) = {
             part!("fields");
-            let fields = self.fields.list(cmd, &self.res, v)?;
+            let sheet = |mesh| self.portraits.index(&self.res, mesh);
+            let fields = self.fields.list(cmd, &self.res, v, &sheet)?;
             let copies = (fields.at != 0).then_some(self.stats.copies);
             copies.map(|_| self.passes.geometry.sieve.allow_fields(&self.gpu)).transpose()?;
             let (table, rows) = self.fields.lay(&self.gpu, cmd, inst, rays, copies, now)?;
@@ -177,8 +162,7 @@ impl Renderer {
         self.passes.plan.follow(&self.gpu, cmd, &self.res, v.plan.as_ref())?;
         let still = reset == 0 && eye.vp_clean == self.last.vp;
         self.passes.reference.prepare(&self.gpu, t.res, self.quality.reference, still)?;
-        let lamps = &mut self.passes.lighting.lamps;
-        lamps.place(cmd, &v.lights, &self.res, &self.pictures, eye.pos, self.n);
+        self.passes.lighting.lamps.place(cmd, &v.lights, &self.res, &self.pictures, eye.pos, self.n);
         self.passes.rubber.tend(&self.gpu, cmd, v)?;
         let mut data = self.data(cmd, v, &eye, table, reset);
         let seen = match rays.clear.is_empty() {
@@ -192,8 +176,11 @@ impl Renderer {
         data.grids = self.passes.compute.addr();
         data.lifts = (self.tests & T_LIFT == 0 && skins.values().any(|s| s.seen && s.lift > 0.0)) as u32;
         data.thin = has.thin as u32;
+        data.hair = self.passes.hair.plan(&self.gpu, cmd, &self.res, (v, things, &skins), &eye, self.live)?;
         self.passes.glass.begin(&mut data, self.t.as_ref().and_then(|t| t.glass.as_ref()), seen, cur, stuck);
 
+        let far = self.portraits.far(cmd, self.fields.near.sight());
+        self.portraits.record(cmd, &self.pipelines, &self.passes.geometry.far, &self.res, &data)?;
         let (t, crowd) = (self.t.as_ref().unwrap(), self.quality.particles);
         let skin = self.passes.skin.tex(t, has.flesh);
         let (f, expo) = (cmd.data(&[data]), self.passes.post.develop.expo.addr);
@@ -206,7 +193,7 @@ impl Renderer {
         p.geometry.mine = own.shown() || fields.own;
         p.geometry.sticky = sticky;
         p.geometry.soil = if own.land || sticky { 2 } else { !v.decals.is_empty() as usize };
-        p.compute.record(cmd, &x);
+        p.compute.record(cmd, &x, now)?;
         cmd.scope("tracks+sky", |cmd| {
             p.tracks.record(cmd, &x, shift);
             p.weather.before(cmd, &x);
@@ -245,14 +232,16 @@ impl Renderer {
         figures::settle(&mut self.res, &skins, v.part.is_some_and(|p| p.more));
 
         let depth = self.res.meshes.iter().map(|m| m.depth).max().unwrap_or(1);
-        let task = Task { things: things.len() as u32, rows, depth, fields };
+        let task = Task { things: things.len() as u32, rows, depth, fields, far };
         p.geometry.record(cmd, &x, &task, now);
         cmd.join()?;
+        p.hair.record(cmd, &self.gpu, &x)?;
         let was = p.cards.behind(&x);
         p.lighting.record(cmd, &x, &self.quality, p.geometry.visible(), &p.glass, was);
         if !p.reference.record(cmd, &x) {
             p.denoise.record(cmd, &x, self.quality.denoise, was);
         }
+        p.hair.shade(cmd, &x);
         p.skin.record(cmd, &x);
         p.glass.tint(cmd, &x);
         // Braucht das Lichtgitter und die Tiefe dieses Bildes: Er lässt aus, was hinter dem Gezeichneten liegt
@@ -261,24 +250,26 @@ impl Renderer {
         p.composite.record(cmd, &x, &p.fog, &p.sky);
         // Vor Glas, Wasser und Teilchen: Sie alle fragen die Tiefe, was vor ihnen steht
         p.cards.record(cmd, &x, &p.fog, now)?;
+        p.screens.record(cmd, &x, ScreenAt::Solid, p.geometry.visible())?;
         p.glass.prepare(cmd, &x, &p.fog);
-        fx.record(cmd, &x, &p.water, &self.res.meshes)?;
+        fx.record(cmd, &x, &p.water, (&self.res.meshes, self.quality.smoke, self.live))?;
         p.volumes.record(cmd, &x, &self.res.volumes)?;
         p.weather.stars(cmd, &x);
         p.water.record(cmd, &x, &p.fog, &p.glass);
         // Vor dem Glas, was dahinter fliegt und flimmert: Dann liegt es auch im Bild, durch das man sieht
-        p.particles.behind(cmd, &x, (&p.water, &p.fog, &p.glass, &p.weather), (&p.volumes, &*fx));
+        let smoke = (&p.volumes, &*fx, &p.compute);
+        p.particles.behind(cmd, &x, (&p.water, &p.fog, &p.glass, &p.weather), smoke);
         p.haze.record(cmd, &x, &*fx, &p.glass, true)?;
         p.glass.record(cmd, &x, &p.fog, p.water.is_wet());
-        p.particles.record(cmd, &x, (&p.water, &p.fog, &p.glass, &p.weather), (&p.volumes, &*fx));
+        p.particles.record(cmd, &x, (&p.water, &p.fog, &p.glass, &p.weather), smoke);
         p.motes.record(cmd, &x, &p.fog);
         p.haze.record(cmd, &x, &*fx, &p.glass, false)?;
-        p.screens.record(cmd, &x, false)?;
+        p.screens.record(cmd, &x, ScreenAt::Before, p.geometry.visible())?;
         p.upscale.record(cmd, &x, Method::of(&self.upscaling.name));
         let rest = cmd.scope("post", |cmd| {
             let taste = &post::Taste { q: &self.quality, l: &self.look, hdr: self.hdr, n: self.n };
             let rest = p.post.record(cmd, &x, taste, &self.luts);
-            p.screens.record(cmd, &x, true)?;
+            p.screens.record(cmd, &x, ScreenAt::After, p.geometry.visible())?;
             p.snap.record(cmd, &x.t.full.ldr, self.n)?;
             anyhow::Ok(rest)
         })?;

@@ -66,7 +66,7 @@ impl Walk {
         if f.t < 0.0 {
             (f.t, f.from) = (0.0, e.pos);
             f.secs = f.secs();
-            c.solid = false;
+            (c.solid, c.sinks) = (false, true);
             let name = f.jump.kind.name().to_string();
             told = Some(Event::Note { kind: "hop", who: id, by: 0, pos: f.jump.to, name, value: f.secs });
         }
@@ -83,7 +83,7 @@ impl Walk {
         e.pos = to;
         c.stance.last = to;
         if k >= 1.0 {
-            c.solid = true;
+            (c.solid, c.sinks) = (true, false);
             let next = f.leg + 1;
             m.vel = flat(c.vel).clamp_length_max(m.order.speed);
             (m.leg, m.hop, m.phase) = (next, None, Phase::Going);

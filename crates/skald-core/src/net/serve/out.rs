@@ -10,6 +10,7 @@ use skald_net::{
     bits::Writer,
     share::{Eye, Value},
 };
+use std::time::Instant;
 
 /// Sein Platz beim Server: bis zu welcher Eingabe gerechnet ist und wo seine Figur danach steht
 fn mine(done: u32, figure: Option<u32>, w: &World, stage: &Stage) -> Vec<u8> {
@@ -35,9 +36,11 @@ impl Net {
         // Wer neben jemandem sitzt, sieht durch dessen Leitung
         let beside: Vec<_> = (0..s.seats.len()).filter_map(|k| Some((s.seats[k].with?, k, eyes[k]))).collect();
         s.past.keep(w, &self.stage, self.rules.desc.rewind);
+        let began = Instant::now();
         if !seers.is_empty() {
             s.veil.look(w, &self.stage, &seers);
         }
+        let looked = Instant::now();
         let ping = secs - s.pinged > 1.0;
         if secs + 1e-4 >= s.due {
             s.due = (s.due + send).max(secs - send * 0.5);
@@ -111,6 +114,9 @@ impl Net {
             }
         }
         s.door.flush(&mut *s.line, now);
+        s.cost.steps += 1;
+        s.cost.sight += (looked - began).as_secs_f64();
+        s.cost.send += looked.elapsed().as_secs_f64();
         if ping {
             self.choose_heir();
             self.tell_pings();

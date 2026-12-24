@@ -23,7 +23,34 @@ skald material new shed_wall --like corrugated --wear 0.9 --seed 4   # try again
 | `--seed` | 1 | Another number gives another piece of the same material |
 | `--px` | 1024 | Edge of the pictures in pixels, 256 to 4096 |
 
-There are bricks, stone, concrete, plaster, roofs, roads, floors, wood, metals, [cloth](#fabric), leather, ground, [fields](#fields-and-soil), ice, lava, carbon fibre, rubber, machine panels and more. Boards, bark and ribbed sheets run up the wall, on floors along z, and along v where the material uses the UVs.
+| Kind | Names |
+|---|---|
+| Masonry | `brick`, `brick_painted`, `clinker`, `ashlar`, `rubble`, `cinder_block` |
+| Concrete and plaster | `concrete`, `concrete_boards`, `concrete_panels`, `concrete_stained`, `plaster`, `plaster_old`, `plaster_cracked`, `roughcast`, `adobe`, `clapboard` |
+| Natural stone | `sandstone`, `basalt`, `granite`, `marble`, `travertine` |
+| Roofs | `roof_tiles`, `roof_plain`, `slate`, `shakes`, `thatch`, `roof_felt` |
+| Roads and floors | `asphalt`, `asphalt_cracked`, `paving`, `cobbles`, `flagstones`, `terrazzo` |
+| Tiles | `tiles`, `tiles_hex`, `tiles_metro`, `tiles_checker`, `tiles_pattern`, `terracotta`, `mosaic` |
+| Wood | `parquet`, `floorboards`, `planks`, `plywood`, `osb`, `veneer`, `wood_painted`, `wood_charred`, `bark` |
+| Metal | `steel_brushed`, `steel_rusty`, `rust_flaking`, `metal_painted`, `metal_worn`, `enamel`, `corrugated`, `tread_plate`, `galvanized`, `copper`, `brass`, `silver_tarnished`, `gold_hammered`, `cast_iron` |
+| [Cloth](#fabric) and leather | `linen`, `canvas`, `denim`, `corduroy`, `knit`, `wool`, `tweed`, `tartan`, `burlap`, `felt`, `velvet`, `silk`, `brocade`, `carpet`, `leather`, `leather_old` |
+| For [models](models.md) with a shape of their own | `timber`, `stone_hewn`, `rock_face`, `log_end`: no joints, no boards |
+| Ground | `sand`, `gravel`, `pebbles`, `mud`, `mud_cracked`, `salt`, `earth`, `lawn`, `moss`, `forest_floor`, `leaves` |
+| [Fields](#fields-and-soil) | `furrows`, `grain`, `sprouts`, `stubble`, `straw` |
+| Cold and hot | `snow`, `ice`, `glacier`, `lava`, `magma` |
+| Made in factories | `carbon`, `rubber`, `plastic`, `scifi_panels`, `circuit`, `hazard`, `foam` |
+
+Boards, bark, reed and ribbed sheets run up the wall, on floors along z, and along v where the material uses the UVs. The top of a roof surface is the ridge.
+
+Nothing in stock is evenly clean. On top of its own rule every surface gets what it has been through, always in three sizes: patches about as wide as a door, blotches as wide as a hand, and grain. `--wear` decides how much:
+
+- **Colour** drifts between warm and cool, light and dark, and the gloss with it, also on new things.
+- **Dirt** settles where the relief is deep, makes it matt and fills it up a little. Walls and roofs get streaks from top to bottom.
+- **Edges** that stand out are rubbed: lighter and smoother.
+
+`--wear 0` leaves only the drift of colour. Broad patches are mostly evened out over the tile, so that no dark corner comes back every two metres and gives the repetition away. On long walls three things help further: `hex` for surfaces without joints ([below](#patterns-that-do-not-repeat)), a second `--seed` of the same surface, on every other wall or as a further [layer](#layers) where `noise` asks for it, and the keys `moss` and `wear` of the material, which follow the place and not the tile.
+
+24 of them side by side and two walls of twelve metres to look for the tile: `skald recipe stoffe_lager`.
 
 ## Contact with the ground
 
@@ -55,7 +82,7 @@ The ground on a stone is the same ground as beside it: same texture, same place 
 What takes part:
 
 - **Ground** is every mesh whose material is `special = "terrain"`, also in caves. If several lie on top of each other, the one at the height of the camera counts.
-- **Things** are all models that are not characters, plants, cloth, or made of a material that glows, has `sss`, `cutout`, `fur`, `paint`, a `special` other than `mountain`, or `snow = 0`. The material key `contact` overrides that: 0 = never, 1 = fully, also in between.
+- **Things** are all models that are not characters, plants, cloth, or made of a material that glows, has `sss`, `cutout`, `fur`, `groom`, `paint`, a `special` other than `mountain`, or `snow = 0`. The material key `contact` overrides that: 0 = never, 1 = fully, also in between.
 
 The ground is measured with rays into two maps around the camera, 64 m wide with 12.5 cm per cell and 256 m wide with 50 cm. A thing that moves takes about a second to leave its mark in them. Reflections show things without contact.
 
@@ -67,7 +94,7 @@ A texture of two metres repeats fifty times on a hundred metres, and the eye fin
 |---|---|---|
 | `hex` | 1 on terrain and on the grounds of a [land](land.md#ground), otherwise −1 | 1 = turned and shifted, 0 = only shifted, for patterns with a direction such as sand ripples, −1 = off. For masonry and tiles always −1: a hexagon would cut through the stones. |
 
-It works on terrain and on every layer without `uv`. Away from terrain it is off until you ask for it, because a layer there is projected from two sides and broken up by `detail` anyway. Long rock faces, plaster and concrete are worth it, and `skald material new` writes it for stock without joints or rows, such as `concrete`, `plaster`, `sand` and `gravel`. It needs no further texture reads there. `relief` follows the same pattern.
+It works on terrain and on every layer without `uv`. Away from terrain it is off until you ask for it, because a layer there is projected from two sides and broken up by `detail` anyway. Long rock faces, plaster and concrete are worth it, and `skald material new` writes it for stock without joints, rows or long cracks, such as `concrete`, `plaster`, `sand`, `gravel` and `basalt`. It needs no further texture reads there. `relief` follows the same pattern.
 
 Things made from the same model differ through the material key `vary`, 0–1, default 0.2: some lighter, some darker, above 0.2 also warmer and cooler. The random number belongs to the entity and stays the same in every run.
 
@@ -206,7 +233,67 @@ fabric = { fuzz = 0.7, soft = 0.8 }
 
 `fabric` includes `cloth`: it never wears, gets moss and dirt from the ground only if the material asks for it with `moss` and `contact`, and `folds`, the crumpled wrinkles of worn clothes, is off unless you set it. Threads and folds stick to the model at rest and move along with a figure. Rain lays the fuzz flat, and layers, snow, blood and mud on top hide it. It does not go together with `paint` or a `special`. Folds are shading and do not change the outline.
 
-In stock there are `linen`, `denim`, `knit`, `wool`, `tweed`, `burlap`, `felt`, `velvet`, `silk` and `carpet`, each with a fitting table.
+In stock there are `linen`, `canvas`, `denim`, `corduroy`, `knit`, `wool`, `tweed`, `tartan`, `burlap`, `felt`, `velvet`, `silk`, `brocade` and `carpet`, each with a fitting table. `--color` of `tartan` dyes the ground between the stripes, that of `brocade` the cloth, and its ornament then takes a lighter tone of the same colour instead of gold.
+
+## Fire
+
+A material with a table `burns` catches fire, and whatever is made of it passes the fire on. An empty table is enough for wood:
+
+```toml
+[planks]
+a = { set = "planks", size = 1.2 }
+burns = {}
+
+[hay]
+a = { set = "straw", size = 0.8 }
+burns = { after = 0.6, seconds = 14, spread = 0.7, heat = 1.4, away = true }
+
+[curtain]
+fabric = { color = [0.3, 0.05, 0.05] }
+burns = { after = 0.8, seconds = 9, spread = 0.5, heat = 0.7, away = true }
+```
+
+```lua
+world:find("barrel"):ignite()                       -- a torch, a match, a spell
+on("burnt", function(ev) print(ev.who.name, "has burnt down") end)
+```
+
+The fire starts at one place and runs over the thing from there, faster upwards and with the wind. Its flames heat what stands close by: above them far, beside them less, below them hardly, and nothing behind a wall. What was hot long enough burns too. So a row of crates burns down one after the other, and a gap or a stone wall stops it. In the end the flames get small and go out. What is left is black, falls apart if it can [break](physics.md#things-that-break), or is gone with `away`.
+
+| Key of `burns` | Default | Meaning |
+|---|---|---|
+| `after` | 4 | Seconds beside a flame until it catches fire. No two things take exactly the same time |
+| `seconds` | 60 | How long one spot burns. A long beam lit at one end burns longer, because the fire first has to get to the other |
+| `spread` | 0.12 | How fast the fire runs over it, m/s |
+| `heat` | 1 | Height of the flames and how much they heat, 1 = wood |
+| `char` | 0.9 | How black it gets, 0 to 1 |
+| `away` | false | Burns away completely, like paper, hay and curtains: it dissolves, becomes invisible and loses its collider |
+| `effect` | `"burning"` | [Effect](effects.md) on it. With `shape = "surface"` its particles come only from where it burns |
+
+The whole scene: `skald recipe brand`.
+
+If several materials of a model burn, the one with the smallest `after` counts for the whole thing.
+
+Fires start with `e:ignite()`, `world:heat()`, an effect with [`ignites`](effects.md#write-one) such as an explosion or burning oil, and where [lightning](weather.md) strikes the ground. The `fire` of an entity, a torch on the wall for example, never lights anything by itself, or no tavern would last the evening. Where one should, call `world:heat(torch.pos, 0.4, dt)` while it is held against something.
+
+Rain puts out what stands in the open, a drizzle does not. What the rain has soaked takes up to five times as long to catch fire. Whatever sinks goes out.
+
+| In scripts | |
+|---|---|
+| `e:ignite(pos)` | Sets a thing on fire at the place nearest to `pos`, without it at its foot. Works with any model, also with a character and with a material without `burns`, which then burns like wood. Returns false if it cannot burn: burnt already, or under water |
+| `e:extinguish()` | Puts it out |
+| `e.burning`, `e.burnt` | Height of its flames and how much of it is burnt, 0 to 1. `e.burnt = 0` makes it new again |
+| `world:heat(pos, radius, seconds)` | Heats everything around like so many seconds in a flame, less towards the edge. Default 4 |
+| `world:heat_at(pos)` | How hot it is there, 1 = in the flames of wood. For damage: `if world:heat_at(hero.pos + v3(0, 1, 0)) > 0.5 then …` |
+| `world:quench(pos, radius, amount)` | A bucket of water: takes this much of the flames, 1 = all of them in the middle. Returns how many things went out |
+| `on("ignite", f)`, `on("doused", f)`, `on("burnt", f)` | `who`, `by`, `pos`, `value`, see [events](scripting.md#events) |
+
+- Only entities burn, those of `[[place]]` too. Grass and trees from `[[scatter]]` and landscapes do not, and neither do 2D scenes. Characters and what they carry never catch fire by themselves.
+- A thing burns as one box. Build a house that should burn bit by bit out of parts. Of a thing larger than 15 m only the part around its origin catches fire from others.
+- At most 256 things burn at once, the next ones wait until one goes out.
+- The colour of the thing changes through its `tint`. While it burns, a script cannot set that.
+- A saved game knows what burns and what is burnt, and what a seamless change of scene carries along burns on. With [several players](networking.md) every program computes its own fire: tell the others what was lit. With `rollback` all see the same one.
+- Without anything hot it costs nothing, however many materials have `burns`.
 
 ## Fields and soil
 

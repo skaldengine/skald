@@ -48,6 +48,8 @@ pub enum Ask {
     Stock,
     /// Geänderte Materialien benutzen
     Materials,
+    /// Geänderte Shader des Spiels benutzen, sie sind schon geprüft
+    Shaders,
     /// Dieses Modell aus seinem geänderten Text nebenher neu aufbereiten
     Cook(String),
     Play(crate::play::Start),
@@ -98,6 +100,7 @@ pub struct Editor {
     pub prompt: Option<Prompt>,
     pub import: crate::import::Import,
     pub question: Option<Question>,
+    pub naming: crate::naming::Naming,
     /// Feld, dessen Änderung noch nicht abgeschlossen ist, siehe [`Self::step`]
     pub editing: Option<egui::Id>,
     pub prefs: Prefs,
@@ -120,9 +123,14 @@ pub struct Editor {
     pub story: crate::story::Story,
     /// Offene Textdatei im Bereich „Files“
     pub data: crate::data::Data,
+    /// Offenes Skript
+    pub code: crate::code::Code,
     pub material: crate::material::Open,
+    pub shaders: crate::shaders::Shaders,
     pub effects: crate::effects::Open,
     pub clips: crate::clips::Clips,
+    /// Bilder und Bereiche für 2D
+    pub flat: crate::flat2d::Flat,
     pub bots: crate::bots::Bots,
     pub sound: crate::sound::Sound,
     pub player: crate::player::Player,
@@ -172,9 +180,12 @@ impl Editor {
             sequence: Default::default(),
             story: Default::default(),
             data: Default::default(),
+            code: Default::default(),
             material: Default::default(),
+            shaders: Default::default(),
             effects: Default::default(),
             clips: Default::default(),
+            flat: Default::default(),
             bots: Default::default(),
             sound: Default::default(),
             player: Default::default(),
@@ -203,6 +214,7 @@ impl Editor {
             prompt: None,
             import: Default::default(),
             question: None,
+            naming: Default::default(),
             editing: None,
             root,
         }

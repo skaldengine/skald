@@ -2,9 +2,9 @@
 use super::{
     super::seat::home,
     super::{
-        Pass,
+        Pass, Who,
         greet::{ACCEPT, COOKIE, Knock, No, REFUSE, VERSION, head, read_knock},
-        tidy,
+        house, tidy,
     },
     Host, News, PENDING, Pending,
     seats::seat,
@@ -13,7 +13,8 @@ use crate::{
     bits::{Reader, Writer},
     conn::{CONTROL, Conn},
     line::{Line, SEC, Time},
-    secret::{begin, same, seal},
+    relay::is_inside,
+    secret::{begin, mix, random, same, seal},
 };
 use std::net::SocketAddr;
 
@@ -79,10 +80,14 @@ impl Host {
         seal(&self.cookies, b"cookie", &[from.to_string().as_bytes(), &nonce.to_le_bytes(), &turn.to_le_bytes()])
     }
     fn accept(&mut self, k: &Knock, from: SocketAddr, line: &mut dyn Line, now: Time) -> Option<()> {
-        let mut n = begin(&k.game.to_le_bytes(), &self.rules.password, Some(&self.rules.pair)).ok()?;
+        // Wer durch den Raum kommt, muss auch dessen Code kennen
+        let room = self.inside.filter(|_| is_inside(from));
+        let psk = room.map_or(self.rules.password, |r| mix(&self.rules.password, &r));
+        let mut n = begin(&k.game.to_le_bytes(), &psk, Some(&self.rules.pair)).ok()?;
         let mut b = [0; 512];
         n.read_message(&k.noise, &mut b).ok()?;
-        let len = n.write_message(&[], &mut b).ok()?;
+        // Ob er wissen will, wer da kommt
+        let len = n.write_message(&[self.folk.is_some() as u8], &mut b).ok()?;
         let mut w = head(ACCEPT, k.nonce);
         w.blob(&b[..len]);
         let reply = w.done();
@@ -93,7 +98,7 @@ impl Host {
     }
     /// Der Erste Satz: wer er ist und was er weiß
     pub(super) fn enter(&mut self, mut p: Pending, m: &[u8], now: Time) {
-        let answer = (|| -> Result<(usize, bool), String> {
+        let answer = (|| -> Result<(usize, bool, Option<Who>), String> {
             let odd = |_| "the greeting is damaged".to_string();
             let mut r = Reader::new(m);
             let version = r.long().map_err(odd)?;
@@ -101,15 +106,26 @@ impl Host {
             let token = r.text(600).map_err(odd)?;
             let back: Vec<u8> = r.blob(16).map_err(odd)?;
             let watch = r.bit().map_err(odd)?;
+            let own: Vec<u8> = r.blob(32).map_err(odd)?;
             if version != self.rules.version && self.rules.version != 0 {
                 return Err("the files of the game differ: both sides need the same version".into());
             }
+            let ip = home(p.from.ip());
+            let public = &self.rules.pair.public;
+            let house = (!ip.is_loopback() && !is_inside(p.from)).then(|| house(ip, &self.rules.pair.private));
+            let who = self.folk.as_ref().map(|f| f.admit(&own, house, public)).transpose()?;
             if let Ok(b) = <[u8; 16]>::try_from(back)
                 && let Some(k) = self.seats.iter().position(|s| s.as_ref().is_some_and(|s| same(&s.secret, &b)))
             {
-                return Ok((k, true));
+                return Ok((k, true, who));
             }
-            let ip = home(p.from.ip());
+            // Derselbe Mensch an einem anderen Rechner: Er bekommt seinen Platz, das Geheimnis von früher gilt nicht mehr
+            if who.is_some()
+                && let Some(k) = self.seats.iter().position(|s| s.as_ref().is_some_and(|s| s.who == who && !s.local))
+            {
+                self.seats[k].iter_mut().for_each(|s| s.secret = random());
+                return Ok((k, true, who));
+            }
             let each = self.rules.per_address;
             if each > 0
                 && !ip.is_loopback()
@@ -126,9 +142,9 @@ impl Host {
             self.used.extend(pass.iter().map(|p| (p.once, p.until)));
             let (name, note) = pass.map_or((name, String::new()), |p| (tidy(&p.name), p.note));
             self.seats[k] = Some(seat(name, note, None, false));
-            Ok((k, false))
+            Ok((k, false, who))
         })();
-        let (k, again) = match answer {
+        let (k, again, who) = match answer {
             Ok(a) => a,
             Err(why) => {
                 p.conn.close(&why);
@@ -138,9 +154,13 @@ impl Host {
             }
         };
         let Some(s) = &mut self.seats[k] else { return };
-        if let Some((old, _)) = s.line.take() {
+        if let Some((old, mut c)) = s.line.take() {
             self.at.remove(&old);
+            // Er sucht nicht weiter, sonst nähmen sich beide den Platz abwechselnd weg
+            c.close("you joined this game from somewhere else");
+            self.leaving.push((old, c));
         }
+        s.who = who;
         let mut w = Writer::new();
         w.put(k as u32, 8);
         w.bytes(&s.secret);

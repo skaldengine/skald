@@ -8,7 +8,7 @@ use super::{
 use crate::boot;
 use anyhow::{Result, bail};
 use skald_core::{
-    assets::{Assets, Needs},
+    assets::{Assets, Far, Needs},
     files::Workspace,
     world::World,
 };
@@ -45,7 +45,7 @@ impl Engine {
             part!("renderer");
             let (mut r, mut pipes) = Renderer::bare(gpu, boot::shaders(root))?;
             match ahead.side() {
-                Some((own, flat)) => r.begin(&mut pipes, own, flat, ahead.lenient)?,
+                Some(side) => r.begin(&mut pipes, &side, ahead.lenient)?,
                 None => return ahead.found().and_then(|_| bail!("the first scene could not be read")),
             }
             (r, pipes)
@@ -87,10 +87,15 @@ impl Engine {
         limit: Duration,
         busy: &dyn Fn() -> bool,
     ) -> Result<(Assets, World, Stock, Needs)> {
+        let lenient = ahead.lenient;
         let Found { mut a, models, base, skies, world } = {
             part!("files");
             ahead.found()?
         };
+        if lenient {
+            // Beim Entwickeln wartet nur das erste Laden auf Fernsichten
+            a.far = Far::Later;
+        }
         let mut stock = Stock::new(gpu, &a)?;
         stock.hurry(limit);
         stock.enter(base.clone(), Needs::default());
@@ -112,6 +117,7 @@ impl Engine {
         let (mut need, next) = world.zone_needs();
         need.add(&base);
         stock.enter(need, next);
+        r.res.learn(stock.learn(&a))?;
         let gaze = Gaze::new(&world.cam, size[1], r.quality.textures);
         part!("textures");
         stock.load_sets(r, &world, &gaze, limit, busy)?;

@@ -27,7 +27,8 @@ impl Editor {
         }
         self.remap(w);
         (self.sync.seen, self.sync.last) = (self.docs.p.revision(), None);
-        self.docs.p.take_changes();
+        self.forget_changes();
+        self.warn_unsaved_scripts();
         let files = take(&mut self.sync.late).files;
         self.sync.late = Changes { files, ..Default::default() };
     }

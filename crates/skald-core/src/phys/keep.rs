@@ -1,5 +1,5 @@
 //! Den Stand aller Körper festhalten und zurückholen, damit ein Spiel ein paar Schritte zurückspulen kann.
-use super::{Contact, Moved, Phys, cart::Cart, flesh::Flesh, hull::Hull, joint};
+use super::{Contact, Moved, Phys, cart::Cart, flesh::Flesh, heap::Heap, hull::Hull, joint};
 use crate::apace::{CROWD, Later, both};
 use glam::Vec3;
 use rapier3d::prelude::*;
@@ -26,6 +26,7 @@ pub struct Kept {
     others: usize,
     carts: Vec<Cart>,
     ruins: BTreeMap<u32, RigidBodyHandle>,
+    heaps: BTreeMap<(u32, u32), Heap>,
     flesh: BTreeMap<u32, Flesh>,
     shaken: Vec<(Vec3, Vec3)>,
     heard: Vec<Contact>,
@@ -127,6 +128,7 @@ impl Phys {
             others: self.others,
             carts: self.carts.clone(),
             ruins: self.ruins.clone(),
+            heaps: self.heaps.clone(),
             flesh: self.flesh.clone(),
             shaken: self.shaken.clone(),
             heard: self.heard.clone(),
@@ -151,7 +153,8 @@ impl Phys {
         (self.bodies, self.fixed, self.soil, self.hulls) = (k.bodies, k.fixed, k.soil, k.hulls);
         (self.adrift, self.joints, self.apart, self.carts) = (k.adrift, k.ties, k.apart, k.carts);
         (self.men, self.limbs, self.others) = (k.men, k.limbs, k.others);
-        (self.ruins, self.flesh, self.heard) = (k.ruins, k.flesh, k.heard);
+        (self.ruins, self.heaps) = (k.ruins, k.heaps);
+        (self.flesh, self.heard) = (k.flesh, k.heard);
         (self.moved, self.rolled, self.span) = (k.moved, k.rolled, k.span);
         (self.rules.gravity, self.shaken) = (k.gravity, k.shaken);
         self.dozing.clear();

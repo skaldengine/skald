@@ -37,6 +37,7 @@ struct Push {
 [[vk::push_constant]] Push pc;
 
 static const uint L_CHUNK = 2, L_LEAF = 6, L_STAR = 9, L_SHARD = 10, L_PAPER = 11, L_BUBBLE = 12;
+static const uint L_RING = 13, L_SHELL = 14, L_COIN = 15;
 static const uint HIT_SLIDE = 1, HIT_BOUNCE = 2, HIT_LAND = 3, HIT_DIE = 4;
 
 /// Halbe Zahl aus den unteren 16 Bit. `f16tof32` verlangt eine Karte, die mit halben Zahlen rechnet, und 2D läuft auch
@@ -185,11 +186,12 @@ V vs(uint vi: SV_VertexID) {
     float speed = length(v.xy), tall = r;
     if (k->stretch > 0 && speed > 1e-3) {
         ax = v.xy / speed * max(r, speed * k->stretch * .5);
-    } else if (k->spin != 0 || k->look == L_LEAF || k->look == L_PAPER || k->look == L_CHUNK || k->look == L_SHARD) {
+    } else if (k->spin != 0 || k->look == L_LEAF || k->look == L_PAPER || k->look == L_CHUNK || k->look == L_SHARD
+        || k->look == L_COIN) {
         float q = turn + t * k->spin * (turn > PI ? 1 : -1);
         ax = float2(cos(q), sin(q)) * r;
         // Dünnes wendet sich im Fallen
-        if (k->look == L_LEAF || k->look == L_PAPER) tall *= max(abs(cos(turn * 3 + t * 4)), .2);
+        if (k->look == L_LEAF || k->look == L_PAPER || k->look == L_COIN) tall *= max(abs(cos(turn * 3 + t * 4)), .2);
     }
     float2 ay = float2(-ax.y, ax.x) / max(length(ax), 1e-6) * tall;
     p.xy += ax * o.q.x + ay * o.q.y;
@@ -210,7 +212,9 @@ float cover(uint look, float2 q) {
     else if (look == L_STAR) {
         float2 ray = saturate(1 - b.yx * 7) * saturate(1 - b);
         a = saturate(max(ray.x, ray.y) + sq(saturate(1 - r * 2)));
-    } else if (look == L_BUBBLE) {
+    } else if (look == L_RING) a = saturate(1 - abs(r - .87) * 11);
+    else if (look == L_COIN) a = saturate((.95 - r) * 12);
+    else if (look == L_BUBBLE || look == L_SHELL) {
         a = smoothstep(.5, .85, r) * saturate((1 - r) * 8) + sq(saturate(1 - length(q - .35) * 5));
     } else {
         a = saturate(1 - r);

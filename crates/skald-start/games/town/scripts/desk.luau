@@ -16,6 +16,7 @@ end
 local function tip(what, name)
     if what:find("road") then return "Click from point to point. The other button ends it" end
     if what == "demolish" then return "Buildings and streets. Nothing is paid back" end
+    if what == "copy" then return "Draw a frame around buildings,\nthen click where they go once more" end
     local a = sim:about(what)
     local t = `{name}, {a.cost.money}`
     if a.homes > 0 then t ..= `\nhome for {a.homes}` end
@@ -94,7 +95,8 @@ local function tools()
         local cost = known[t.what].cost
         -- What is in the hand: "house" and "farm", "road" and "lane", or "demolish"
         local mine = build.tool ~= nil
-            and (build.tool == t.what or build.what == t.what or `{build.tool}:{build.what}` == t.what)
+            and (build.tool == t.what or build.what == t.what or `{build.tool}:{build.what}` == t.what
+                or build.tool == "paste" and t.what == "copy")
         local o = { size = 18, sub = known[t.what].price, on = mine, off = cost and cost > sim.money }
         o.tip = known[t.what].tip
         local w = view.wide(t.name, o)

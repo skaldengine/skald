@@ -50,6 +50,7 @@ end)
 | `say` | `who, sound, text, secs` | A character begins to speak, see [Faces](faces.md#speech) |
 | `hit` | `who, target, key, pos, dir` | A blade touches a character. `key` is what `attack` returned. |
 | `step` | `who, pos, force, on` | A foot touches the ground. `on` is the entity under it, nil for terrain: wood sounds different from snow. |
+| `ignite`, `doused`, `burnt` | `who, by, pos, value` | A thing [catches fire](materials.md#fire) (`by` = the thing that lit it, nil for anything else), goes out before its time, or has burnt down. `value` = how much of it is burnt, 0–1 |
 | `splash` | `who, pos, speed, size` | A body falls into the water. `speed` in m/s, `size` = its radius in metres |
 | `lightning` | `pos, distance, ground` | [Lightning](weather.md#in-scripts) flashes, `ground` = it struck the ground |
 | `thunder` | `pos, distance, volume` | Its thunder arrives |
@@ -69,9 +70,9 @@ end)
 | `tape` | `name, data` | A [recording](matches.md#tape) comes past a note |
 | `draw` | | After the game's own `draw()`, for modules that draw on top |
 
-[Physics](physics.md#in-scripts) adds `touch`, `enter`, `leave`, `break`, `crack`, `rip`, `snap`, `bump`, `fall`, `rest`, `rise` and `drop`.
+[Physics](physics.md#in-scripts) adds `touch`, `enter`, `leave`, `break`, `collapse`, `crack`, `rip`, `snap`, `bump`, `fall`, `rest`, `rise` and `drop`.
 
-The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `skipped`, `quest` and `quest_done`.
+The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `skipped`, `quest`, `quest_done` and [`ride`](riding.md#functions).
 
 ## Maths and helpers
 
@@ -127,6 +128,7 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | `world:spawn{ … }` | Create an entity. Takes the same keys as [`[[entity]]`](scene-format.md#entity-a-thing). With `prefab = "camp"` it places a [prefab](scene-format.md#prefab-a-group-of-things-as-one) and returns an entity that carries everything fixed in it: move or remove it, and the rest follows. Characters and loose bodies are free. Ropes, joints, vehicles, volumes and cloths come along: what is tied to the world in the file of the prefab is tied to that entity. `[[decal]]` only shows where a scene places the prefab. Its keys are `prefab`, `name`, `pos`, `rot`, `scale` and `ground`. |
 | `world:ground(x, z, y)` | Terrain height. With `y`, the height of whatever carries at `y` or below: a bridge if the point is above it, the terrain under the bridge otherwise. |
 | `world:spline(name)`, `world:ground_kind(x, z)`, `world:region(pos)`, `world:plants(pos, radius)`, `world:cut_plant(id)` | Roads, ground and plants of a [landscape](land.md#in-scripts) |
+| `world:dig(pos, radius, depth, options)`, `world:dug(pos)` | [Dig](land.md#digging) into the ground of a landscape or pile it up |
 | `world:water(x, z, y)` | `{ y, depth, flow, normal, name }`: water level, depth in metres, current as a vector, direction of the surface and name of the water. With `y` the water that counts at that height, if several lie above each other. nil where there is no water |
 | `world:pool(name)` | A `[[water]]` of the scene, or a river, a lake or the `sea` of its [landscape](land.md), however far away. See [Water](#water) |
 | `world:ledge(from, dir, { low, high, reach })` | The first edge in this direction, see [traversal](traversal.md#without-the-module) |
@@ -138,6 +140,7 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | `world.arrival` | After a seamless change what the last scene passed on, otherwise nil |
 | `world:track()` | The [race track](racing.md) of the scene or nil: `{ name, title, length, goal, closed, sectors, slots, corners }`. `goal` is the distance from start to finish, on a stage it is shorter than the road |
 | `world:track_at(s, across)` | A place on it, `s` metres from the start and `across` metres from the middle (right is positive): `pos, yaw, half`, where `half` is half the width of the road there |
+| `world:traffic()` | The [traffic](traffic.md#in-scripts) of the scene or nil: its cars, junctions and lights, and the way from one place to another |
 | `world:zone(name)` | Is this [zone](scene-format.md#zone-parts-of-a-large-world) complete? |
 | `world:quit()` | End the game |
 | `world:random(a, b)` | Same as `rand` |
@@ -159,6 +162,8 @@ boat:sail(1, 0.3)                   -- ahead, slightly to starboard
 | `pool.volume` | m³ of water in the computed area, nil without `sim`. In a landscape also nil while the camera is not near |
 | `pool:tide(y, seconds)` | Raise or lower the level in so many seconds. With `sim` and `edge = "sea"` the tide comes in from outside |
 | `pool:swell(k, seconds)` | Make the swell stronger or calmer: 1 = as in the scene, 0 = flat |
+| `pool:sea(wind, seconds, dir)` | For water with [`sea`](scene-format.md#a-sea-made-by-the-wind): in so many seconds it is as high as this wind in m/s makes it. `dir` as in the scene. `pool:sea()` returns to the wind of the scene |
+| `pool.sea_height` | From trough to crest in metres, mean of the higher waves of that sea, otherwise nil |
 | `pool:spring(name, rate)` | Open or close a spring or drain, m³/s |
 | `pool:shade{ … }` | Values for its [shader](shaders.md#water). `pool:shade{}` returns to those of the scene |
 | `e:sail(power, rudder)` | Drive a boat: −1…1 astern and ahead, −1…1 port and starboard. Stays until the next call |
@@ -206,7 +211,9 @@ Read and write:
 | `dissolve` | 0 = solid, 1 = gone. The surface breaks up in patches. Below 0 it is evenly see-through instead, -0.6 = 60 %, for ghosts, and its shadow gets paler with it. |
 | `power` | Power of the entity's light |
 | `channels` | [Light channels](lights.md#channels) it listens to, a list of numbers |
+| `mark` | 0–255: a number that a [shader over the whole picture](shaders.md#what-is-seen-there) can read, for outlines |
 | `wet` | 0 = dry, 1 = soaked. Characters get wet in [rain](weather.md#what-gets-wet-and-white) and up to the waterline in water, and dry again. |
+| `burnt` | How much of it is [burnt](materials.md#fire), 0–1. Setting it to 0 makes it new again. Belongs to the saved game. |
 | `climb` | As in the scene file: true, false or nil |
 | `fire`, `fire_tint` | Power of its fire, and its tint as a vector |
 
@@ -214,7 +221,7 @@ Read and write:
 
 `e.net.<field>` are the values an entity [shares with other players](networking.md#thingname-shared-entities).
 
-Read only: `id`, `alive`, `tags`, `forward`, `right`, `up`, and `smooth_pos`: like `pos`, but it glides over stairs instead of jumping from step to step. Use it for cameras.
+Read only: `id`, `alive`, `tags`, `forward`, `right`, `up`, `burning` (height of its flames, 0–1, 0 = no fire), and `smooth_pos`: like `pos`, but it glides over stairs instead of jumping from step to step. Use it for cameras.
 
 | Method | Effect |
 |---|---|
@@ -222,10 +229,12 @@ Read only: `id`, `alive`, `tags`, `forward`, `right`, `up`, and `smooth_pos`: li
 | `e:rotate(yaw, pitch, roll)` | Set the rotation |
 | `e:teleport(pos, yaw)` | Move without a trace of motion; characters stop and settle, and let go of what they hang on |
 | `e:push(velocity, spin)` | Add to the velocity of a loose body |
+| `e:ignite(pos)`, `e:extinguish()` | Set it on [fire](materials.md#fire), at this place or at its foot, and put it out. `ignite` returns whether it burns now |
 | `e:collider(on)` | Switch the collider off or on again. It comes back where the entity is now. A boat only loses its deck and goes on floating. |
 | `e:paint{ material = "other", … }` | Exchange materials of this one entity, `e:paint{}` gives the old ones back |
 | `e:shade{ melt = 0.5 }`, `world:shade("ice", { melt = 0.5 })` | Values for a [shader of the game](shaders.md#from-a-script), for this thing or for a material everywhere. An empty table gives those of `materials.toml` back, without one it only returns what is set |
 | `world:compute("ripples", { hit = v3(0, 0, 1) })` | Values for a [`[[compute]]`](shaders.md#memory) of the scene. An empty table gives those of the scene back |
+| `world:cell("ripples", x, y)` | The four numbers in a [cell](shaders.md#reading-cells-from-a-script) of a `[[compute]]`, as they were a few frames ago. `nil` until the graphics card has answered |
 | `world:screen("ink", 1, 2)` | Fade a [`[[screen]]`](shaders.md#the-whole-picture) of the scene to this strength in so many seconds. With a table instead of the number: its values. Returns the present strength |
 | `e:attach(other, where, offset, rot)` | Hang the entity on another one |
 | `e:attach_like(body, like, own)` | Hang it on `body` the way `like` hangs on `own`: for a copy of something made of parts, such as a ghost car |
@@ -249,7 +258,8 @@ Further fields of entities with a `character`:
 | `grounded` | Stands on something. Read only |
 | `ground` | The entity it stands on, nil on terrain and in the air. Read only |
 | `sliding` | Slides down something too steep to stand on. Read only |
-| `solid` | Collide with walls and others. Without it a character goes through both, and only the terrain carries it. In a game without terrain (`height = "none"`) whatever has a collider still does |
+| `solid` | Collide with walls and others. Without it a character goes through both, but what lies under its feet still carries it: whoever falls dead on a bridge stays there. It does not climb onto anything that way |
+| `sinks` | Without `solid`: only the terrain carries it, everything else it falls through. For a leap through rocks or somebody who vanishes into the floor. False |
 | `hurtable` | Can be hit |
 | `frozen` | Stop all movement and animation |
 | `root_scale` | Scales the distance clips travel |
@@ -265,6 +275,7 @@ Further fields of entities with a `character`:
 | Method | Effect |
 |---|---|
 | `e:play(clip, { fade, speed, start, hold })` | Play a clip, returns its duration. Defaults 0.14, 1, 0, false. `hold` keeps the last pose. `to`, `yaw`, `from`, `until`, `most` and `within` make it [arrive exactly](motion.md#arriving-exactly) somewhere. |
+| `e:act(name, { way, to, yaw, push, at, … })` | Do something, such as `"dodge"`, with the clip that [fits best](motion.md#which-recording-fits). Returns its duration and its name. `e:acts(…)` lists all of them with their cost, `e:can(name)` says whether there are any |
 | `e:stop(fade)` | Back to the resting pose, default 0.2 s |
 | `e:base(clip)` | Change the resting pose |
 | `e:enter(state)`, `e:param(name, value)` | Control the [`moves`](moves.md) of a character with recorded motion |
@@ -289,9 +300,9 @@ Further fields of entities with a `character`:
 | `e:turn(bone, yaw, pitch, roll)` | Rotate a bone of a creature |
 | `e:traverse(…)`, `e:steer{…}`, `e:moving()`, `e:release()`, `e:grapple(rope)`, `e:grips()` | [Climbing, ropes and swimming](traversal.md#without-the-module) |
 | `e:body(points, ups)` | Lay a creature's spine along these points, neck first |
-| `e:mount(animal, seconds)`, `e:dismount(seconds, side)` | [Ride](beasts.md#riding) an animal with a saddle. Fields `mounted`, `seated`, `rider` |
+| `e:mount(animal, seconds)`, `e:dismount(seconds, side)` | [Ride](beasts.md#riding) an animal with a saddle. Fields `mounted`, `seated`, `rider`, `saddle`. Also `e:reins(hands)` and `e:unseat(push)` |
 | `e:sit(thing, o)`, `e:sit_aim(dir)` | [Sit](cars.md#getting-in) in a car or anything else that moves |
-| `e:feet()` | Feet of an [animal](beasts.md#in-scripts). Fields `pace`, `stride` |
+| `e:feet()` | Feet of an [animal](beasts.md#in-scripts). Fields `pace`, `stride`, `lead`, `swimming`, `flying` |
 
 `e:go_to`, `e:halt`, `e:senses`, `e:knows` and the rest of what a character does by itself are in [Characters that think](ai.md).
 
@@ -413,7 +424,22 @@ For anything that lasts, collides or has a course of colors write an [effect](ef
 
 ## `store`
 
-`store.name = value` keeps anything JSON can express across scenes, deaths and restarts of the program. Assigning nil deletes the entry. Change nested tables by assigning them again, since only assignments to `store` itself are saved.
+`store.name = value` keeps numbers, texts, true, false and tables of them across scenes, deaths and restarts of the program. Assigning nil deletes the entry.
+
+```lua
+store.run = store.run or { number = 1, cards = {} }
+store.run.number += 1                       -- kept
+table.insert(store.run.cards, "cut")        -- kept
+local run = store.run
+run.number += 1                             -- kept too, also seconds later
+```
+
+What you read from `store` belongs to the saved game, and so does every table inside it. What you assign is copied: after `store.run = mine` a change of `mine` is not kept, so go on with `local run = store.run`.
+
+- The keys of a table are 1, 2, 3 … without a gap, or names. For levels with numbers write `store.best["level " .. n]`.
+- A vector, an entity or a function inside a table cannot be kept as it is. The log says once which one it was. Write a place as `{ p.x, p.y, p.z }` and an entity as its name.
+- Names that begin with `_` or `ghost/`, and `store.facts`, belong to the engine. What you read there is a copy. Set facts with [`facts`](quests.md#facts).
+- Changes arrive at the end of the picture, at the latest when the game is saved or the scene changes. A table with thousands of entries that a script holds on to without reading it from `store` again can take a second.
 
 ## `skald/camera`
 
@@ -466,6 +492,7 @@ end
 |---|---|
 | `f:attack{ … }` | Start an attack, see below |
 | `f:action(state, clip, { speed, fade, hold, turn, invuln })` | Any other action. `invuln = { from, to }` makes the fighter untouchable in that window. |
+| `f:choose(state, what, { way, to, yaw, push, at, … })` | The same, but the engine [finds the clip](motion.md#which-recording-fits): `f:choose("dodge", "dodge", { way = dir * 2.5, invuln = { 0.05, 0.35 } })` |
 | `f:update(dt, target)` | Call every frame. Turns towards `target` while the action allows it. |
 | `f:ready()` | May something new begin? |
 | `f:heal(n)`, `f:dead()`, `f:reset()` | |
@@ -475,6 +502,7 @@ Fields: `hp`, `max_hp`, `shown` (follows `hp` slowly, for health bars), `poise`,
 | Attack key | Default | |
 |---|---|---|
 | `clip` | required | |
+| `act` | – | Instead of `clip`: `"slash"` takes the [fitting one](motion.md#which-recording-fits) of all slashes. With `to`, `yaw` and `most` it gets there by the marker `an` |
 | `damage` | required | |
 | `poise` | = damage | Poise it takes. At 0 the target staggers. |
 | `speed`, `fade` | 1, 0.12 | |
@@ -584,6 +612,8 @@ function tick(dt) creature.update(dt) end
 
 The returned object has a writable `t`, the time on the path. `creature.at(w, s)` gives the point at path length `s`, `creature.drop(e)` ends the flight.
 
-## `skald/beast`, `skald/pack`
+For a creature that goes where a player or a script decides, there is no path in advance. `creature.trail(e, { length, wave, beat, bank, legs, jaw, pos, yaw })` lays it out straight behind its head, and `creature.pull(w, head)` moves the head to a point, every frame. The body follows on the way the head took.
 
-Steering and riding animals, and packs that hunt together. See [Animals](beasts.md#in-scripts).
+## `skald/beast`, `skald/pack`, `skald/mount`
+
+Steering animals, and packs that hunt together: see [Animals](beasts.md#in-scripts). Riding on the ground, in the water and in the air: see [Riding](riding.md).

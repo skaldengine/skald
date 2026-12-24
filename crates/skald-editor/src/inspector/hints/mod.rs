@@ -6,9 +6,12 @@ mod flat;
 mod physics;
 mod race;
 mod steps;
+mod traffic;
 
 use crate::asset::AssetKind;
-use {decal::DECAL, effect::EFFECT, env::ENV, flat::FLAT, physics::PHYSICS, race::RACE, steps::STEPS};
+use {
+    decal::DECAL, effect::EFFECT, env::ENV, flat::FLAT, physics::PHYSICS, race::RACE, steps::STEPS, traffic::TRAFFIC,
+};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Hint {
@@ -89,6 +92,7 @@ pub const HINTS: &[(&str, &str, &str, Hint)] = &[
     ("entity", "rt", "Look", Auto),
     ("entity", "far", "Look", Step(1.0, " m")),
     ("entity", "channels", "Look", Channels),
+    ("entity", "mark", "Look", Step(1.0, "")),
     ("entity", "collider.shape", "Collider", Choice(&["box", "sphere", "capsule", "cylinder", "hull", "mesh", "none"])),
     ("entity", "collider.size", "Collider", Step(0.01, " m")),
     ("entity", "collider.offset", "Collider", Step(0.01, " m")),
@@ -116,6 +120,7 @@ pub const HINTS: &[(&str, &str, &str, Hint)] = &[
     ("entity", "boat.accel", "Boat", Range(0.0, 10.0, " m/s²")),
     ("entity", "boat.turn", "Boat", Range(0.0, 180.0, "°/s")),
     ("entity", "boat.skim", "Boat", Range(0.0, 1.0, "")),
+    ("entity", "boat.wind", "Boat", Range(0.0, 5.0, "")),
     ("entity", "plane.speed", "Plane", Range(5.0, 300.0, " m/s")),
     ("entity", "plane.stall", "Plane", Range(2.0, 100.0, " m/s")),
     ("entity", "plane.accel", "Plane", Range(0.0, 20.0, " m/s²")),
@@ -211,6 +216,11 @@ pub const HINTS: &[(&str, &str, &str, Hint)] = &[
     ("water", "swell.length", "", Range(5.0, 200.0, " m")),
     ("water", "swell.dir", "", Range(0.0, 360.0, "°")),
     ("water", "swell.spread", "", Range(0.0, 1.0, "")),
+    ("water", "sea.wind", "", Range(0.0, 32.0, " m/s")),
+    ("water", "sea.dir", "", Range(0.0, 360.0, "°")),
+    ("water", "sea.fetch", "", Range(1.0, 1000.0, " km")),
+    ("water", "sea.delay", "", Range(0.0, 600.0, " s")),
+    ("water", "sea.sharp", "", Range(0.0, 1.0, "")),
     ("scatter", "models", "What", Assets(AssetKind::Model)),
     ("scatter", "count", "What", Step(1.0, "")),
     ("scatter", "seed", "What", Step(0.1, "")),
@@ -269,6 +279,7 @@ pub fn find(kind: &str, path: &str) -> Option<(usize, &'static str, Hint)> {
             .chain(RACE)
             .chain(FLAT)
             .chain(STEPS)
+            .chain(TRAFFIC)
             .enumerate();
         all.find(|(_, h)| h.0 == k && h.1 == p).map(|(i, h)| (i, h.2, h.3))
     };

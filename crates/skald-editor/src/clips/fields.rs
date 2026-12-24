@@ -74,7 +74,8 @@ pub fn pose(c: &Clip, nr: usize) -> Vec<Field> {
 }
 pub fn event(nr: usize) -> Vec<Field> {
     let names = "The script gets it as an anim event. an: the blade does damage from here. aus: and stops here. \
-                 frei: the next action may begin. drehen_aus: stops turning towards the target";
+                 frei: the next action may begin. drehen_aus: stops turning towards the target. step and sound: \
+                 usual names for a foot that comes down and for a noise, the script plays them";
     let v: Vec<Row> = vec![
         ("t", "At", "", Step(0.005, " s"), json!(0), "Seconds from the start"),
         ("name", "Name", "", Auto, json!(""), names),

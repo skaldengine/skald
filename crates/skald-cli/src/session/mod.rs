@@ -12,7 +12,7 @@ pub use warnings::{slow_lines, warnings};
 use crate::engine::{Engine, Eye};
 use anyhow::Result;
 use meter::Meter;
-use skald_core::{input::Input, settings::Saved};
+use skald_core::{input::Input, net::Halt, settings::Saved};
 use skald_gpu::Swapchain;
 use skald_render::Overlay;
 use skald_work::{Clock, Recent, part};
@@ -237,7 +237,13 @@ impl Session {
     /// Spielstand auf die Platte schreiben, höchstens einmal pro Sekunde.
     pub fn store(&mut self, now: bool) {
         if now {
+            if let Err(e) = self.e.game.close_world(Halt::Stop) {
+                log::error!("{e:#}");
+            }
             self.e.a.saves.finish();
+            if let Err(e) = self.e.game.script.settle() {
+                log::warn!("store: {e:#}");
+            }
         }
         let Some(p) = &self.save else { return };
         let mut w = self.e.game.world.borrow_mut();

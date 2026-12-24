@@ -1,0 +1,108 @@
+# A squad that acts together, minds/koepfe_trupp.toml and koepfe_trupp_bogen.toml: archers move up from cover to cover,
+# blades wait until one is at the side, all search in different places, and half of the archers covers the retreat.
+# Nobody plays. What they call to each other stands above their heads.
+height = "ki.hgt"
+preload = ["ki_pfeil", "ki_bogen", "ki_schwert"]
+
+[env]
+sun_angle = 292
+sun_height = 26
+sun_strength = 7.0
+sun_color = [1.0, 0.74, 0.50]
+sky = 0.9
+clouds = 0.4
+aurora = 0.0
+zenith = [0.075, 0.150, 0.330]
+horizon = [0.46, 0.43, 0.44]
+fog = 0.003
+fog_height = 10
+exposure = 1.05
+contrast = 1.1
+vignette = 0.3
+wind = 0.7
+
+[camera]
+pos = [-12, 8, 15]
+target = [0.5, 0.4, 0]
+fov = 54
+
+[nav]
+area = [-16, -14, 16, 14]
+
+[[entity]]
+name = "ground"
+model = "ki_boden"
+[[entity]]
+name = "mountains"
+model = "mountains"
+rt = false
+# ---------------- Things to hide behind, on the way from the archers to the one they want
+[[place]]
+name = "stones"
+model = "menhir0"
+ground = true
+collider = { shape = "box", size = [0.5, 1.25, 0.3], offset = [0, 1.25, 0] }
+rows = """
+-6.5 0 -5.5  12
+ 5.5 0 -6.5 -15
+-5.0 0  0.5 -10
+ 7.0 0  1.5  20
+ 0.5 0 -4.5   5
+ 11  0 -4.0  60
+"""
+[[place]]
+name = "carts"
+model = "ki_karren"
+ground = true
+collider = { shape = "box", size = [1, 0.62, 0.7], offset = [0, 0.62, 0] }
+rows = """
+ 2.5 0 -1.0  10
+-9.5 0 -1.5 -20
+"""
+
+# ---------------- One against six
+[[entity]]
+name = "stranger"
+character = "ki_held"
+pos = [0, 0, 10]
+paint = { ki_w_cloak = "ki_blau", ki_w_scarf = "ki_blau", ki_w_fur = "ki_pelz" }
+parts.health = { hp = 100000, team = "strangers" }
+[[entity]]
+name = "blade1"
+character = "ki_schwert"
+pos = [-3, 0, -10]
+rot = [180, 0, 0]
+parts.mind = { is = "koepfe_trupp", yaw = 180 }
+[[entity]]
+name = "blade2"
+character = "ki_schwert"
+pos = [0, 0, -9]
+rot = [180, 0, 0]
+parts.mind = { is = "koepfe_trupp", yaw = 180 }
+[[entity]]
+name = "blade3"
+character = "ki_schwert"
+pos = [3, 0, -10]
+rot = [180, 0, 0]
+parts.mind = { is = "koepfe_trupp", yaw = 180 }
+[[entity]]
+name = "bow1"
+character = "ki_bogen"
+pos = [-6, 0, -12]
+rot = [180, 0, 0]
+paint = { ki_w_cloak = "ki_gruen", ki_w_scarf = "ki_gruen", ki_w_fur = "ki_pelz" }
+parts.mind = { is = "koepfe_trupp_bogen", yaw = 180 }
+[[entity]]
+name = "bow2"
+character = "ki_bogen"
+pos = [1, 0, -12.5]
+rot = [180, 0, 0]
+paint = { ki_w_cloak = "ki_gruen", ki_w_scarf = "ki_gruen", ki_w_fur = "ki_pelz" }
+parts.mind = { is = "koepfe_trupp_bogen", yaw = 180 }
+[[entity]]
+name = "bow3"
+character = "ki_bogen"
+pos = [7, 0, -12]
+rot = [180, 0, 0]
+paint = { ki_w_cloak = "ki_gruen", ki_w_scarf = "ki_gruen", ki_w_fur = "ki_pelz" }
+parts.mind = { is = "koepfe_trupp_bogen", yaw = 180 }

@@ -1,6 +1,8 @@
 //! Das Netz aus Kacheln: Nachbarn über Kachelgrenzen verbinden, Orte finden.
 use crate::{
-    Raster, flat, onto, side,
+    Raster, flat,
+    lay::Lay,
+    onto, side,
     tile::{GATE, Jump, Poly, SHUT, Tile},
 };
 use glam::Vec3;
@@ -9,7 +11,7 @@ use std::sync::Arc;
 /// Vieleck im ganzen Netz: Kachel und Nummer darin
 pub type Ref = u32;
 pub const NONE: Ref = u32::MAX;
-const BITS: u32 = 12;
+pub(crate) const BITS: u32 = 12;
 
 pub(crate) fn join(slot: usize, poly: u16) -> Ref {
     (slot as u32) << BITS | poly as u32
@@ -49,9 +51,7 @@ pub(crate) struct Slot {
 }
 pub struct Mesh {
     pub raster: Raster,
-    /// Ecke des Rechtecks aus Kacheln und seine Kanten
-    pub corner: (i32, i32),
-    pub size: (i32, i32),
+    pub(crate) lay: Lay,
     pub(crate) slots: Vec<Slot>,
     /// Sprünge aus der Szene
     given: Vec<Jump>,
@@ -59,26 +59,21 @@ pub struct Mesh {
     pub isles: u32,
     /// Zusammenhang der Inseln, siehe `coarse`
     pub(crate) parts: Vec<u32>,
-    /// Zählt mit jeder Änderung hoch
+    /// Zählt hoch, wenn sich etwas ändert, das schon da war
     pub version: u32,
+    /// Zählt hoch, wenn in einem Netz ohne feste Fläche nur Kacheln dazukamen oder gingen. Alle anderen Nummern bleiben
+    pub grown: u32,
 }
 
 impl Mesh {
     pub fn new(raster: Raster, corner: (i32, i32), size: (i32, i32)) -> Self {
         let slots = (0..size.0 * size.1).map(|_| Slot::default()).collect();
         let (given, parts) = (vec![], vec![]);
-        Self { raster, corner, size, slots, given, polys: 0, isles: 0, parts, version: 0 }
-    }
-    pub fn slot(&self, t: (i32, i32)) -> Option<usize> {
-        let (x, z) = (t.0 - self.corner.0, t.1 - self.corner.1);
-        (x >= 0 && z >= 0 && x < self.size.0 && z < self.size.1).then(|| (z * self.size.0 + x) as usize)
+        let lay = Lay::Fixed { corner, size };
+        Self { raster, lay, slots, given, polys: 0, isles: 0, parts, version: 0, grown: 0 }
     }
     fn at(&self, p: Vec3) -> (i32, i32) {
         (self.raster.tile(p.x), self.raster.tile(p.z))
-    }
-    pub fn tile_of(&self, slot: usize) -> (i32, i32) {
-        let s = slot as i32;
-        (self.corner.0 + s % self.size.0, self.corner.1 + s / self.size.0)
     }
     pub fn tile(&self, slot: usize) -> Option<&Arc<Tile>> {
         self.slots[slot].tile.as_ref()
@@ -89,29 +84,41 @@ impl Mesh {
     pub fn give(&mut self, jumps: Vec<Jump>) {
         self.given = jumps;
         self.rejoin((0..self.slots.len()).collect());
+        self.version += 1;
     }
     /// Fertige Kacheln einsetzen. Alles außerhalb des Rechtecks fällt weg.
     pub fn set(&mut self, tiles: Vec<Arc<Tile>>) {
-        let mut near = vec![];
+        let mut at = vec![];
+        let mut new = self.frame().is_none();
         for t in tiles {
-            let Some(s) = self.slot(t.at) else { continue };
-            let at = t.at;
-            near.extend((-1..=1).flat_map(|x| (-1..=1).map(move |z| (at.0 + x, at.1 + z))));
+            let Some(s) = self.seat(t.at) else { continue };
+            at.push(t.at);
+            new &= self.slots[s].tile.is_none();
             self.slots[s].tile = Some(t);
         }
+        self.rejoin(self.beside(&at));
+        if new {
+            self.grown += 1;
+        } else {
+            self.version += 1;
+        }
+    }
+    /// Plätze dieser Kacheln, ihrer Nachbarn und derer, aus denen ein Sprung der Szene zu ihnen führt
+    pub(crate) fn beside(&self, tiles: &[(i32, i32)]) -> Vec<usize> {
+        let around = |at: (i32, i32)| (-1..=1).flat_map(move |x| (-1..=1).map(move |z| (at.0 + x, at.1 + z)));
+        let mut near: Vec<_> = tiles.iter().flat_map(|t| around(*t)).collect();
         // Ein Sprung der Szene kommt vielleicht von weit her: Sein Ziel hat jetzt andere Nummern
         for j in &self.given {
             if near.contains(&self.at(j.to)) {
-                let at = self.at(j.from);
-                near.extend((-1..=1).flat_map(|x| (-1..=1).map(move |z| (at.0 + x, at.1 + z))));
+                near.extend(around(self.at(j.from)));
             }
         }
         let mut list: Vec<usize> = near.into_iter().filter_map(|t| self.slot(t)).collect();
         list.sort_unstable();
         list.dedup();
-        self.rejoin(list);
+        list
     }
-    fn rejoin(&mut self, list: Vec<usize>) {
+    pub(crate) fn rejoin(&mut self, list: Vec<usize>) {
         for s in &list {
             self.slots[*s].gates = self.gates(*s);
         }
@@ -127,7 +134,6 @@ impl Mesh {
             }
         }
         self.parts = self.connect();
-        self.version += 1;
     }
     /// Übergänge in die vier Nachbarkacheln: Kanten auf derselben Linie, die sich überdecken
     fn gates(&self, slot: usize) -> Vec<Gate> {
@@ -179,6 +185,10 @@ impl Mesh {
         let (s, p) = split(r);
         let t = self.slots.get(s)?.tile.as_deref()?;
         Some((t, t.polys.get(p)?))
+    }
+    /// Gibt es dieses Vieleck noch?
+    pub fn has(&self, r: Ref) -> bool {
+        self.get(r).is_some()
     }
     pub fn area(&self, r: Ref) -> u8 {
         self.get(r).map_or(0, |(_, p)| p.area)

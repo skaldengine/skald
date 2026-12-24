@@ -1,5 +1,5 @@
 //! Autos und Straße hinstellen.
-use super::{Garage, Vehicle, cabin::Cabin, model_of, noise::Noise, parts::Part};
+use super::{Garage, Vehicle, belts::Belts, cabin::Cabin, model_of, noise::Noise, parts::Part};
 use crate::{assets::Assets, scene::EntityDesc, world::World};
 use anyhow::{Context, Result, ensure};
 use glam::{Quat, Vec3};
@@ -13,7 +13,7 @@ use std::sync::Arc;
 impl World {
     /// Vor dem ersten Ding: Beläge und Straße
     pub(crate) fn open_garage(&mut self, a: &Assets) -> Result<()> {
-        if self.scene.track.is_none() && self.scene.fleet.is_empty() {
+        if self.scene.track.is_none() && self.scene.fleet.is_empty() && self.scene.traffic.is_none() {
             return Ok(());
         }
         let surfaces = Arc::new(a.surfaces_of_cars()?);
@@ -31,6 +31,7 @@ impl World {
             known: Default::default(),
             beds: Default::default(),
             tape: None,
+            streets: None,
             seed: self.rng.0,
         };
         // Eine Straße des Landes steht schon da
@@ -59,7 +60,7 @@ impl World {
             }
         }
         self.garage = Some(Box::new(g));
-        Ok(())
+        self.open_streets()
     }
     /// Aus einem Ding ein Auto machen
     pub(crate) fn motorize(&mut self, id: u32, d: &EntityDesc) -> Result<()> {
@@ -108,6 +109,7 @@ impl World {
             calipers[i] = extra(&ends[i / 2].caliper)?;
         }
         let cabin = Cabin::new(&make.desc, &mut extra)?;
+        let belts = Belts::new(&make.desc, &mut extra)?;
         let mut parts = vec![];
         for p in &make.desc.part {
             parts.push(Part::new(p, extra(&p.model)?));
@@ -129,6 +131,7 @@ impl World {
             calipers,
             parts,
             cabin,
+            belts,
             tyres,
             damage: 0.0,
             scars: Default::default(),
@@ -137,6 +140,7 @@ impl World {
             ahead: None,
             draft: 0.0,
             ghost: 0.0,
+            lies: false,
             through: false,
             sent: (pos, rot, Vec3::ZERO, Vec3::ZERO),
             since_crash: 1.0,

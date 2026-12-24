@@ -4,8 +4,10 @@ use super::{
     flat,
     looks::{self, Look},
     scan::Entry,
+    sprites,
 };
 use crate::asset::{Asset, AssetKind};
+use anyhow::Context as _;
 use egui::{ColorImage, Context, Id, TextureHandle, TextureOptions};
 use std::{
     collections::{BTreeMap, HashMap, HashSet},
@@ -220,6 +222,7 @@ fn work(dir: &Path, j: Job) -> Option<Answer> {
                 AssetKind::Texture => flat::texture(&e.file),
                 AssetKind::Sky => flat::sky(&e.file),
                 AssetKind::Sound => flat::sound(&e.file),
+                AssetKind::Sprite => sprite(&e),
                 AssetKind::Prefab if let Some(made) = flat::prefab(&e.file) => made,
                 _ => return Some(Answer::Image(e, Ok(None))),
             };
@@ -230,6 +233,12 @@ fn work(dir: &Path, j: Job) -> Option<Answer> {
             Some(Answer::Image(e, r.map(Some)))
         }
     }
+}
+/// Der Ordner des Spiels liegt so weit oben, wie der Name Ordner hat, und über `sprites/`
+fn sprite(e: &Entry) -> anyhow::Result<ColorImage> {
+    let up = e.asset.name.matches('/').count() + 2;
+    let game = e.file.ancestors().nth(up).context("this file is not in sprites/")?;
+    sprites::picture(game, &e.asset.name)
 }
 /// Früher gezeichnet und noch gültig
 fn old(dir: &Path, e: &Entry) -> Option<ColorImage> {

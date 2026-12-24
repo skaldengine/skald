@@ -3,7 +3,7 @@ use super::{
     EntityDesc, Lift, Origin, PlaceDesc, Scale, SceneDesc,
     file::{Changes, File, things},
     physics::Move,
-    spot::Spot,
+    prefab_spot::Spot,
 };
 use anyhow::{Context, Result, ensure};
 use glam::{Vec2, Vec3, Vec3Swizzles};

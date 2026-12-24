@@ -60,6 +60,10 @@ pub const ACTIONS: &[Action] = &[
         .gap(),
     view("view.icons", "Icons of lights, sounds and zones", "Alt+I", |cx| cx.ed.look.show.icons ^= true)
         .toggle(|cx| cx.ed.look.show.icons),
+    view("view.solid", "Solid tiles and bodies", "Alt+B", |cx| cx.ed.look.show.solid ^= true)
+        .icon(icons::WALL)
+        .when(|cx| cx.ed.look.flat)
+        .toggle(|cx| cx.ed.look.show.solid),
     view("view.realtime", "Move wind, water and effects while editing", "", |cx| cx.ed.prefs.realtime ^= true)
         .toggle(|cx| cx.ed.prefs.realtime),
     keep("view.keep1", "Remember camera 1", "Ctrl+1", |cx| mark(cx, 0)),

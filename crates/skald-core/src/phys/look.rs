@@ -3,7 +3,10 @@ use super::{Hit, Phys, Tag, g, layer::*, pose, shape, v};
 use crate::scene::ColliderDesc;
 use anyhow::{Context, Result};
 use glam::{Quat, Vec3};
-use rapier3d::{parry::query::ShapeCastOptions, prelude::*};
+use rapier3d::{
+    parry::{query::ShapeCastOptions, shape::Ball},
+    prelude::*,
+};
 
 /// Was zählt: feste und lose Körper, Glieder, Splitter, ohne ein bestimmtes Ding
 #[derive(Clone, Copy, Debug)]
@@ -67,5 +70,21 @@ impl Phys {
             let c = &self.w.colliders[c];
             Hit { entity: c.user_data as u32, pos: g(h.witness1), normal: g(h.normal1), dist: h.time_of_impact }
         }))
+    }
+    /// Eine Kugel von `from` um `way` bewegt: Was trifft sie zuerst von dem, was `able` ist?
+    pub(crate) fn strike(&self, from: Vec3, way: Vec3, r: f32, able: impl Fn(u32) -> bool) -> Option<Hit> {
+        let far = way.length();
+        if !from.is_finite() || !(1e-4..100.0).contains(&far) {
+            return None;
+        }
+        let some = |_: ColliderHandle, c: &Collider| able(c.user_data as u32);
+        let w = self.w.query_pipeline_with_filter(
+            QueryFilter::default().groups(Sight::default().groups()).exclude_sensors().predicate(&some),
+        );
+        let o = ShapeCastOptions { max_time_of_impact: far, stop_at_penetration: true, ..Default::default() };
+        w.cast_shape(&pose(from, Quat::IDENTITY), v(way / far), &Ball::new(r), o).map(|(c, h)| {
+            let (entity, dist) = (self.w.colliders[c].user_data as u32, h.time_of_impact);
+            Hit { entity, pos: g(h.witness1), normal: g(h.normal1), dist }
+        })
     }
 }

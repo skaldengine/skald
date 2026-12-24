@@ -1,6 +1,7 @@
 // Relief eines Bildpunkts Wasser: Wellenfelder, Ringe und der Stau vor Steinen ergeben zusammen die Neigung.
 #pragma once
 #include "noise.slang"
+#include "water_open.slang"
 #include "water_rain.slang"
 #include "water_spot.slang"
 
@@ -9,6 +10,11 @@ struct Relief {
     float2 slope;
     float ring; // Steilheit der Wellenringe
     float crest; // brechende Kämme der Dünung
+    // Nur auf dem offenen Meer, siehe OpenSea
+    float rough;
+    float lift;
+    float2 wash;
+    float far;
 };
 
 /// Neigung der Wellenringe
@@ -54,15 +60,32 @@ Wave open_waves(Spot s, float amount) {
     a.fold = lerp(a.fold, min(a.fold, b.fold), k);
     return a;
 }
-Relief relief_live(Spot s, float waves) {
+Relief relief_live(Spot s, float waves, float rain) {
     Live* l = pc.s->tide->list + (uint(s.id + .5) - 1);
     Relief r = {};
-    r.wave = open_waves(s, waves * (1 + min(s.speed, 4) * .35) * smoothstep(0, .35, s.thick));
-    float2 g = s.fine ? level_slope(s.p.xz) : float2(0);
+    float amount = waves * (1 + min(s.speed, 4) * .35) * smoothstep(0, .35, s.thick);
+    bool wide = l->ocean != nullptr && s.sea >= 1;
+    if (!wide) r.wave = open_waves(s, amount);
+    float2 g = s.fine && !wide ? level_slope(s.p.xz) : float2(0);
     if (s.sea > 0 && l->trains_n > 0) {
         float3 w = swell_slope(l, s.rest, s.pxm);
         g = lerp(g, w.xy, s.sea);
         r.crest = smoothstep(.55, .22, w.z + (vnoise(float3(s.rest * .6, pc.f->time * .4)) - .5) * .25) * s.sea;
+    }
+    if (s.sea > 0 && l->ocean != nullptr) {
+        OpenSea q = open_sea(l, s, rain);
+        float gust = .7 + .6 * vnoise(float3(s.p.xz * .05 - l->ocean->wind * pc.f->time * .12, pc.f->time * .05));
+        // Ohne Grund dahinter ist es tief, wie flach man auch darüber schaut
+        float room = s.bed_z > 0 ? smoothstep(0, .35, s.thick) : 1;
+        Wave w = ocean_fine(l->ocean, s.rest, s.pxm, waves * l->ocean->ripple * gust * room);
+        r.wave.slope = lerp(r.wave.slope, w.slope, s.sea);
+        r.wave.lap = lerp(r.wave.lap, w.lap, s.sea);
+        r.wave.fold = lerp(r.wave.fold, w.fold, s.sea);
+        g = lerp(g, q.slope, s.sea);
+        r.rough = q.rough * s.sea;
+        r.lift = q.lift * s.sea;
+        r.wash = q.wash * s.sea;
+        r.far = q.far * s.sea;
     }
     float2 rings = ring_slope(s.p.xz);
     r.ring = length(rings);
@@ -71,16 +94,14 @@ Relief relief_live(Spot s, float waves) {
 }
 Relief relief_at(Spot s, float waves, float rain) {
     if (s.live) {
-        Relief q = relief_live(s, waves);
+        Relief q = relief_live(s, waves, rain);
         q.slope += rain_slope(s.p.xz, pc.f->time, rain, s.pxm);
         return q;
     }
     float amount = waves * (1 + min(s.speed, 4) * .45) * smoothstep(0, .25, s.thick + s.steep);
-    Relief r;
+    Relief r = {};
     r.wave = flow_waves(s.p.xz, s.flow, s.pxm, amount);
     r.slope = r.wave.slope;
-    r.ring = 0;
-    r.crest = 0;
     if (pc.s->ripple != NONE) {
         float2 g = ring_slope(s.p.xz);
         r.slope += g;

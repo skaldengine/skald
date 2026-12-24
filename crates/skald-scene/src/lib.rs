@@ -26,6 +26,7 @@ mod physics;
 mod place;
 mod plane;
 mod prefab;
+mod prefab_spot;
 mod random;
 mod scatter;
 mod sound;
@@ -51,7 +52,7 @@ pub use light::FireDesc;
 pub use load::HEAD;
 pub use mist::{MistDesc, MistShape};
 pub use mood::MoodDesc;
-pub use nav::{AgentDesc, AirSpace, DoorDesc, HopDesc, NavDesc, PatchDesc, SpotDesc};
+pub use nav::{AgentDesc, AirSpace, DoorDesc, HopDesc, NavDesc, PatchDesc};
 pub use origin::{Origin, ThingKind};
 pub use physics::{ChainDesc, ClothDesc, JointDesc, PhysicsDesc, PinDesc, VehicleDesc, VolumeDesc, WheelDesc};
 pub use place::{COLUMNS, Column, FLAT as FLAT_COLUMNS, PlaceDesc, Row};
@@ -62,12 +63,14 @@ pub use scatter::{Placed, ScatterDesc};
 /// Beschreibungen der 2D-Seite
 pub use skald_2d as flat2d;
 pub use sound::{AmbienceDesc, DetailDesc, EmitterDesc, PortalDesc, SceneSound, When};
+pub use spot::SpotDesc;
 pub use surface::Surface;
-pub use zone::ZoneDesc;
+pub use zone::{AUTO, ZoneDesc};
 
 use crate::cars::{Assist, Make};
 use crate::weather::{SkyDesc, WeatherDesc};
 use glam::Vec2;
+pub use skald_drive::street::TrafficDesc;
 use skald_render::{ComputeDesc, Env, ScreenDesc, WaterDesc};
 use std::{collections::BTreeMap, sync::Arc};
 
@@ -133,6 +136,8 @@ pub struct SceneDesc {
     pub road: String,
     /// Hilfen für den Fahrer
     pub assist: Option<Assist>,
+    /// Verkehr auf den Straßen, siehe docs/en/traffic.md
+    pub traffic: Option<TrafficDesc>,
     /// Baupläne aller Autos, die hier stehen oder vorgemerkt sind
     pub fleet: BTreeMap<String, Arc<Make>>,
     /// Alle benutzten und vorgemerkten Prefabs, in ihren eigenen Koordinaten
@@ -151,13 +156,16 @@ struct Lift {
 impl SceneDesc {
     pub fn models(&self) -> impl Iterator<Item = &String> {
         let own = self.entity.iter().map(|e| &e.model).chain(self.place.iter().flat_map(|p| &p.models));
-        let all = own.chain(self.scatter.iter().flat_map(|s| &s.models)).chain(self.zone.iter().map(|z| &z.stand_in));
+        let all = own
+            .chain(self.scatter.iter().flat_map(|s| &s.models))
+            .chain(self.zone.iter().filter(|z| !z.is_auto()).map(|z| &z.stand_in));
         let kept: Vec<&String> = self.prefabs.values().flat_map(|p| p.models()).collect();
         let yard = self.rope.iter().map(|r| &r.model).chain(self.cloth.iter().map(|c| &c.model));
         let wheels = self.vehicle.iter().flat_map(|v| &v.wheel).map(|w| &w.model);
         let cars = self.fleet.values().flat_map(|c| c.models());
         let all = all.chain(&self.grown).chain(yard).chain(wheels).chain(kept);
-        all.chain(cars).chain([&self.road]).filter(|m| !m.is_empty())
+        let street = self.traffic.iter().flat_map(|t| t.models());
+        all.chain(cars).chain(street).chain([&self.road]).filter(|m| !m.is_empty())
     }
     /// Beschreibungen aller Dinge, auch der nur vorgemerkten: was ihnen gemeinsam ist, nicht wo sie stehen
     pub fn descs(&self) -> impl Iterator<Item = &EntityDesc> {

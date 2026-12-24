@@ -1,7 +1,7 @@
 //! Was die Werte bedeuten: für den Renderer, den Ton und die Eingabe.
 use super::Settings;
 use glam::Vec2;
-use skald_render::{Hdr, Look, Quality, Rays, Upscaling, Vision};
+use skald_render::{Hdr, Level, Look, Quality, Rays, Upscaling, Vision};
 
 /// Lautstärken, 0 bis 1
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -54,6 +54,8 @@ impl Settings {
             reflection_rough: r.reflection_rough,
             fog: from("graphics.fog").fog,
             water: from("graphics.water").water,
+            smoke: if self.get("graphics.smoke").on() { from("graphics.smoke").smoke } else { Level::Off },
+            hair: if self.get("graphics.hair").on() { from("graphics.hair").hair } else { Level::Off },
             weather: from("graphics.weather").weather,
             lod: from("graphics.geometry").lod,
             textures: from("graphics.textures").textures,

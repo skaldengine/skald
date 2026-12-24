@@ -2,11 +2,13 @@
 //! Fläche, Farbe und Umriss bleiben dadurch gleich, die Zahl der Dreiecke sinkt.
 mod blade;
 mod card;
+mod coarse;
 mod merge;
 #[cfg(test)]
 mod tests;
 use super::{Cluster, GROW_BLADES, GROW_CARDS, GROW_NOT, MAX_T, MAX_V, Mesh};
 use blade::Blade;
+pub(super) use coarse::fewer;
 use glam::Vec3;
 use merge::Merger;
 use rayon::prelude::*;

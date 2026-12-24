@@ -41,6 +41,7 @@ struct LiveGpu {
     area: [f32; 4],
     lo: [f32; 2],
     hi: [f32; 2],
+    ocean: u64,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -138,7 +139,8 @@ impl Swash {
         all
     }
     /// Fenster vor die Kamera schieben und beschreiben, was sich bewegt. Kommt vor allem anderen im Bild.
-    pub fn follow(&mut self, cmd: &Cmd, v: &View, bed: &Bed, t: &Tide, cur: usize) -> Result<()> {
+    /// `ocean`: Adresse des offenen Meeres, 0 = keins
+    pub fn follow(&mut self, cmd: &Cmd, v: &View, bed: &Bed, t: &Tide, ocean: u64, cur: usize) -> Result<()> {
         let look = (v.cam.target - v.cam.pos).normalize_or(Vec3::NEG_Z);
         let ahead = v.cam.pos + look * SIZE * 0.3;
         let to = Vec2::new(ahead.x, ahead.z) - SIZE * 0.5 - self.slip;
@@ -157,7 +159,7 @@ impl Swash {
         (self.corner, self.main) = (corner, main);
         self.cells.resize_with(list.len(), Kept::default);
         let all = list.iter().zip(&mut self.cells);
-        let live: Vec<_> = all.map(|((d, l), kept)| pack(cmd, d, l, kept)).collect::<Result<_>>()?;
+        let live: Vec<_> = all.map(|((d, l), kept)| pack(cmd, d, l, ocean, kept)).collect::<Result<_>>()?;
         let hulls = if t.hulls.is_empty() { vec![Hull::zeroed()] } else { t.hulls.clone() };
         self.tide = cmd.data(&[TideGpu {
             list: cmd.data(&live),
@@ -187,7 +189,7 @@ fn main(list: &[(&crate::WaterDesc, &Live)], eye: Vec3) -> Option<usize> {
     let moving = list.iter().enumerate().filter(|w| w.1.1.moves());
     moving.min_by(|a, b| far(a.1).total_cmp(&far(b.1))).map(|w| w.0)
 }
-fn pack(cmd: &Cmd, d: &crate::WaterDesc, l: &Live, kept: &mut Kept<Cell>) -> Result<LiveGpu> {
+fn pack(cmd: &Cmd, d: &crate::WaterDesc, l: &Live, ocean: u64, kept: &mut Kept<Cell>) -> Result<LiveGpu> {
     let (mid, half) = (Vec2::new(d.pos.x, d.pos.z), Vec2::from(d.size) * 0.5);
     let mut g = LiveGpu {
         trains: if l.trains.is_empty() { 0 } else { cmd.data(&l.trains) },
@@ -199,6 +201,7 @@ fn pack(cmd: &Cmd, d: &crate::WaterDesc, l: &Live, kept: &mut Kept<Cell>) -> Res
         area: l.area,
         lo: (mid - half).into(),
         hi: (mid + half).into(),
+        ocean: if l.sea { ocean } else { 0 },
         ..Zeroable::zeroed()
     };
     if let Some(c) = &l.cells {

@@ -1,4 +1,4 @@
-//! Woran hakt es? Eine Stadt sagt es selbst. Ohne sie zählt, welche Art verschwindet oder an ihre Grenze stößt, und
+//! Woran hakt es? Eine Stadt und eine Fabrik sagen es selbst. Ohne sie zählt, welche Art verschwindet oder an ihre Grenze stößt, und
 //! welche Regel das meiste davon tat.
 use super::tip;
 use crate::{Sim, sim::Kind};
@@ -6,7 +6,8 @@ use crate::{Sim, sim::Kind};
 /// Ein Satz: Engpass, Ursache, Vorschlag. `None` = nichts fällt auf
 pub fn stuck(s: &Sim) -> Option<String> {
     let town = s.town.as_ref().and_then(|t| t.stuck(&s.stage)).map(|w| w.to_string());
-    town.or_else(|| fading(s)).or_else(|| full(s))
+    let factory = || s.factory.as_ref().and_then(|f| f.stuck(&s.stage)).map(|w| w.to_string());
+    town.or_else(factory).or_else(|| fading(s)).or_else(|| full(s))
 }
 fn name<'a>(s: &'a Sim, k: &Kind) -> &'a str {
     &s.stage.tables[k.table].name

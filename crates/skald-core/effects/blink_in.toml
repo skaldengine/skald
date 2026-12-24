@@ -1,0 +1,115 @@
+# Somebody arrives: a point tears open, light shoots up, dust is pushed aside. Show the figure after 0.1 s
+# At the feet, y points up
+range = 150
+[[emitter]]
+name = "line"
+look = "spark"
+burst = 3
+at = [0, 0.9, 0]
+vel = [0, 0.9, 0]
+life = [0.2, 0.3]
+size = [0.1, 0.24]
+grow = [[0, 0.05], [0.35, 1], [1, 0.1]]
+color = [9, 6, 20, 1]
+fade = [0, 0.5]
+drag = 0
+stretch = 1
+always = true
+[[emitter]]
+name = "flash"
+look = "flash"
+delay = 0.08
+burst = 1
+at = [0, 0.9, 0]
+life = [0.06, 0.1]
+size = [0.7, 0.95]
+color = [13, 8, 26, 1]
+fade = [0, 0.9]
+stretch = 0
+always = true
+[[emitter]]
+name = "sparks"
+look = "spark"
+delay = 0.09
+burst = 80
+area = [0.2, 0.8, 0.2]
+at = [0, 0.9, 0]
+spread = 1
+outward = 5
+life = [0.15, 0.6]
+size = [0.002, 0.0045]
+color = [13, 4, 24, 1]
+colors = [[0, 1.6, 1.5, 1.4, 1], [0.4, 1, 1, 1, 1], [1, 0.35, 0.35, 0.5, 1]]
+fade = [0, 0.4]
+drag = 3.4
+[[emitter]]
+name = "bolts"
+look = "zap"
+delay = 0.08
+burst = 8
+area = [0.3, 0.7, 0.3]
+at = [0, 0.9, 0]
+life = [0.06, 0.16]
+size = [0.25, 0.6]
+color = [11, 7, 28, 1]
+fade = [0, 0.5]
+stretch = 0
+[[emitter]]
+name = "dust"
+delay = 0.09
+burst = 10
+shape = "ring"
+area = [0.3, 0.03, 0.3]
+at = [0, 0.08, 0]
+vel = [0, 0.2, 0]
+outward = 3.2
+life = [0.7, 1.8]
+size = [0.1, 0.22]
+grow = [[0, 1], [0.2, 2.2], [1, 4.5]]
+color = [0.44, 0.4, 0.36, 0.16]
+fade = [0.03, 1]
+drag = 3.2
+wind = 0.7
+swirl = 0.4
+swirl_size = 0.8
+spin = 50
+hit = "slide"
+ground = 0.6
+[[emitter]]
+name = "ring"
+look = "ring"
+delay = 0.08
+burst = 1
+at = [0, 0.06, 0]
+life = [0.36, 0.36]
+size = [1.7, 1.7]
+grow = [[0, 0.12], [0.25, 0.6], [1, 1]]
+color = [13, 4, 24, 1]
+fade = [0, 1]
+always = true
+[[emitter]]
+name = "shock"
+look = "shock"
+delay = 0.08
+burst = 1
+at = [0, 0.9, 0]
+life = [0.3, 0.3]
+size = [3, 3]
+grow = [[0, 0.1], [0.3, 0.55], [1, 1]]
+color = [1, 1, 1, 0.9]
+fade = [0, 1]
+always = true
+[push]
+at = [0, 0.4, 0]
+radius = 3
+power = 7
+life = 0.35
+delay = 0.08
+[light]
+color = [0.54, 0.17, 1.0]
+power = 46
+range = 11
+flicker = 0
+life = 0.35
+at = [0, 1, 0]
+delay = 0.07

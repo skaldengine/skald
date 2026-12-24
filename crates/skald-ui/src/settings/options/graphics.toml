@@ -141,6 +141,15 @@ default = "high"
 gpu = 1
 
 [[option]]
+key = "graphics.smoke"
+label = { en = "Flowing smoke", de = "Strömender Rauch" }
+help = { en = "Fire and smoke nearby roll around obstacles and through doors. Off uses simple particles everywhere.", de = "Feuer und Rauch in der Nähe ziehen um Hindernisse und durch Türen. Aus: überall einfache Partikel." }
+values = ["off", "low", "medium", "high", "ultra"]
+presets = ["low", "medium", "high", "ultra", "ultra"]
+default = "high"
+gpu = 2
+
+[[option]]
 key = "graphics.plants"
 label = { en = "Vegetation", de = "Pflanzendichte" }
 help = { en = "Amount of grass, ferns and small stones away from the camera.", de = "Menge an Gras, Farn und kleinen Steinen abseits der Kamera." }
@@ -148,6 +157,15 @@ values = ["low", "medium", "high"]
 presets = ["low", "medium", "high", "high", "high"]
 default = "high"
 gpu = 1
+
+[[option]]
+key = "graphics.hair"
+label = { en = "Hair and fur", de = "Haare und Fell" }
+help = { en = "How many single hairs are drawn, and whether they cast shadows on each other. Off leaves only the skin below in the colour of the fur.", de = "Wie viele einzelne Haare gezeichnet werden und ob sie aufeinander Schatten werfen. Aus lässt nur die Haut darunter in der Farbe des Fells." }
+values = ["off", "low", "medium", "high", "ultra"]
+presets = ["low", "medium", "high", "ultra", "ultra"]
+default = "high"
+gpu = 2
 
 [[option]]
 key = "graphics.effects"

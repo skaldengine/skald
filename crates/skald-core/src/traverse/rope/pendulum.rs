@@ -1,5 +1,5 @@
 //! Das Pendel: ein Gewicht am straffen Seil, vor einer Wand hält es Abstand mit den Beinen.
-use super::Swing;
+use super::{Load, Swing};
 use crate::traverse::{
     Ask,
     ctx::{Ctx, Me, damp, level},
@@ -25,13 +25,21 @@ impl Swing {
         self.front = hit.as_ref().map_or(self.front, |h| h.pos);
         self.wall = hit.filter(|_| calm).map(|h| h.normal);
     }
-    /// Pendel mit straffem Seil
-    pub(super) fn fall(&mut self, anchor: Vec3, ask: &Ask, s: f32, dt: f32) {
+    /// Pendel mit straffem Seil. `tie`: wo es über ihr gehalten wird und wie viele Meter vom Anfang, `under`: wer noch
+    /// darunter hängt
+    pub(super) fn fall(&mut self, tie: (Vec3, f32), under: Option<Load>, ask: &Ask, s: f32, dt: f32) {
         const PARTS: usize = 4;
         let h = dt / PARTS as f32;
         let way = ask.way();
+        let long = (self.s - tie.1).max(0.1 * s);
         for _ in 0..PARTS {
             let mut a = Vec3::NEG_Y * GRAVITY;
+            // Hängt der andere mit seinem ganzen Gewicht am Seil, zieht er sie mit
+            if let Some(l) = under {
+                let d = l.hand - self.hand;
+                let taut = d.length() > (l.s - self.s) * 0.97;
+                a += d.normalize_or(Vec3::NEG_Y) * GRAVITY * f32::from(taut);
+            }
             if let Some(n) = self.wall {
                 // Die Beine drücken sich ab und gehen seitwärts
                 let n = level(n).normalize_or(-self.face);
@@ -44,13 +52,19 @@ impl Swing {
                 let beat = if self.v.dot(d) > -0.25 * s { 1.0 } else { 0.25 };
                 a += way * PUMP * s * beat;
             }
-            self.v = (self.v + a * h) * (-if self.swings { 0.10 } else { 1.1 } * h).exp();
+            // Zu zweit kommt keiner je so frei in Schwung
+            let calm = match (self.swings, under.is_some() || tie.1 > 0.0) {
+                (false, _) => 1.1,
+                (true, false) => 0.10,
+                (true, true) => 0.35,
+            };
+            self.v = (self.v + a * h) * (-calm * h).exp();
             self.hand += self.v * h;
-            let d = self.hand - anchor;
+            let d = self.hand - tie.0;
             let len = d.length();
-            if len > self.s {
+            if len > long {
                 let n = d / len;
-                self.hand = anchor + n * self.s;
+                self.hand = tie.0 + n * long;
                 self.v -= n * self.v.dot(n).max(0.0);
             }
         }

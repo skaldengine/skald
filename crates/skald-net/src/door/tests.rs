@@ -1,3 +1,4 @@
+mod folk;
 mod gate;
 mod moves;
 
@@ -41,6 +42,8 @@ fn wish(name: &str) -> Wish {
         watch: false,
         known: vec![],
         heir: None,
+        own: None,
+        room: None,
     }
 }
 struct Stage {

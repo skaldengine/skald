@@ -65,10 +65,10 @@ impl Blend {
 }
 impl Audio {
     pub(super) fn run_blend(&mut self, w: &World, dt: f32) {
-        let deep = self.values.get("depth").copied().unwrap_or(0.0);
-        let (slow, wet) = (w.time_scale < 0.6 && w.time_scale > 0.0, deep > 0.0);
+        let slow = w.time_scale < 0.6 && w.time_scale > 0.0;
         self.blend.want(&self.book, "slow", slow as u8 as f32, None);
-        self.blend.want(&self.book, "water", wet as u8 as f32, None);
+        // Taucht nur einer von zweien, klingt es zur Hälfte wie unter Wasser
+        self.blend.want(&self.book, "water", self.values.under(), None);
         for a in self.blend.on.values_mut() {
             let step = a.rate * dt;
             a.now += (a.goal - a.now).clamp(-step, step);

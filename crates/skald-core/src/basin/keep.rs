@@ -1,6 +1,7 @@
 //! Gewässer im Spielstand: Stand des Spiegels, Dünung und Zuläufe, soweit ein Skript sie geändert hat.
 use super::{Pool, Pools, stand::Stand};
 use serde::{Deserialize, Serialize};
+use skald_render::SeaKept;
 use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -10,6 +11,9 @@ pub struct Level {
     /// Zuläufe mit einer anderen Menge als in der Szene
     #[serde(default)]
     springs: BTreeMap<String, f32>,
+    /// Sturm, den ein Skript über das offene Meer gerufen hat
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    sea: Option<SeaKept>,
 }
 impl Pool {
     fn new_rates(&self) -> impl Iterator<Item = (String, f32)> {
@@ -42,8 +46,9 @@ impl Pools {
                 false => here.into_iter().flat_map(Pool::new_rates).collect(),
             };
             let stand = p.stand();
-            if !stand.is_first() || !springs.is_empty() {
-                all.insert(p.name().into(), Level { stand, springs });
+            let sea = self.sea.as_ref().filter(|_| p.is_sea()).map(|o| o.sea.keep()).filter(SeaKept::is_called);
+            if !stand.is_first() || !springs.is_empty() || sea.is_some() {
+                all.insert(p.name().into(), Level { stand, springs, sea });
             }
         }
         all
@@ -53,6 +58,9 @@ impl Pools {
         self.past.clear();
         for (name, l) in all {
             let mut known = false;
+            if let (Some(k), Some(o)) = (&l.sea, &mut self.sea) {
+                o.sea.go_back(k);
+            }
             for p in self.own_mut().filter(|p| p.name() == name) {
                 p.put(&l.stand);
                 known = true;

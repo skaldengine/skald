@@ -307,11 +307,12 @@ skald look --at hero --debug 8      # skeleton, feet and paths as a picture
     "instead": [{ "motion": "hero/run", "at": 0.2, "total": 5.7 }] },
   "layers": [{ "name": "wounded", "weight": 0.4, "because": { "pain": 0.4 } }],
   "body": { "drift_cm": 6.2, "lean": 3.5, "fade_left": 0.12, "feet": ["stands", "swings"] },
-  "waiting": [{ "state": "guard", "when": "armed", "now": { "armed": 0 } }]
+  "act": { "asked": "dodge", "clip": "dodge_left", "cost": 0.4, "instead": { "clip": "roll", "cost": 2.2 } },
+  "waiting": [{ "state": "guard", "when": "armed", "now": { "armed": 0 }, "missing": ["armed"] }]
 }
 ```
 
-`cost` is what motion matching compares: smaller fits better. `instead` lists the best recordings that were not taken. `waiting` lists every way out and the numbers it looks at.
+`cost` is what motion matching compares: smaller fits better. `instead` lists the best recordings that were not taken. `waiting` lists every way out, the numbers it looks at and what its condition still lacks (`missing`). The [editor](editor.md#movement) shows the same beside the graph while the game runs.
 
 In the running game, [debug view 8](motion.md#looking-at-motions) draws the skeleton, a green ring under every standing foot, the path the character wants in yellow and the path of the recording in magenta.
 

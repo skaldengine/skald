@@ -21,7 +21,7 @@ Animation clips, recorded motion and cutscenes have their own pages: [Animation]
 | `height` | string | `"terrain.hgt"` | [Height map](architecture.md#height-map), used by every scene that does not name its own. `""` means flat ground at height 0, `"none"` no ground at all: only colliders carry, everything else falls. |
 | `languages` | list of strings | `["en"]` | Languages of the game, the one it is written in first. See [Texts](texts.md). |
 | `[save]` | table | | `version`, `slots`, `autos` and `remember`, see [Saving](saving.md#slots) |
-| `[build]` | table | | `split` and `max_size`: how `skald build` spreads the finished game over files, see [Shipping a game](shipping.md#ways-to-split) |
+| `[build]` | table | | How `skald build` makes the finished game: `split` and `max_size` spread it over [files](shipping.md#ways-to-split), `textures` and `leave_out` make it [smaller](shipping.md#a-smaller-game), `icon` is its [picture](shipping.md#name-version-and-icon) |
 
 ## Where files are found
 
@@ -43,7 +43,7 @@ Files that are missing in both places are named by `skald check`.
 
 A scene with ground of its own, a cave for instance, names it the same way: `height = "cave.hgt"`. `""` means flat ground at height 0, `"none"` no ground at all.
 
-A race track is named the same way: `track = "ring"` lays `tracks/ring.toml` into the scene, and `assist = "simulation"`, `"sport"` or `"arcade"` says how much the [cars](cars.md#help-for-the-driver) help their driver. See [Racing](racing.md).
+A race track is named the same way: `track = "ring"` lays `tracks/ring.toml` into the scene, and `assist = "simulation"`, `"sport"` or `"arcade"` says how much the [cars](cars.md#help-for-the-driver) help their driver. See [Racing](racing.md). `[traffic]` lets cars drive along the roads of a scene, see [Traffic](traffic.md).
 
 Instead of a height map a scene can stand on a whole landscape from `lands/`: `land = "valley"`, above the first table. It brings its ground, roads, rivers, lakes and plants, see [Landscapes](land.md). A scene has either `land` or `height`. Everything with `ground = true` stands on it. A scene that is used as a [zone](#zone-parts-of-a-large-world) cannot have a land.
 
@@ -122,7 +122,7 @@ The view at the start. After that the camera belongs to the script.
 
 ### `[[compute]]`
 
-A shader of the game that computes a grid of cells again and again, for waves, heat, tracks or growth, see [Memory](shaders.md#memory).
+A shader of the game that computes a grid of cells again and again, for waves, heat, tracks, growth or a swarm of particles, see [Memory](shaders.md#memory).
 
 ### `[[screen]]`
 
@@ -166,6 +166,7 @@ An entity needs at least one of `model`, `character`, `car`, `collider`, `light`
 | `tags` | `[]` | Groups for `world:all(tag)` |
 | `light` | – | A [lamp](lights.md) attached to the entity, `pos` relative to it |
 | `channels` | `[1]` | [Light channels](lights.md#channels) it listens to |
+| `mark` | 0 | 0–255: a number for a [shader over the whole picture](shaders.md#what-is-seen-there), for outlines or the colours of a team |
 | `fire` | – | A fire attached to the entity, `pos` relative to it |
 | `effect` | – | Particles attached to the entity: `"torch"` or `{ name = "torch", pos = [0, 1.7, 0], scale = 1 }`, see [Effects](effects.md) |
 | `climb` | – | true: characters with [traversal](traversal.md) climb freely on it. false: they never hold on to it |
@@ -310,7 +311,7 @@ size = [46, 37]
 |---|---|---|
 | `name` | `""` | |
 | `path` | `[]` | River. Make it wider than the bed, the terrain cuts out the shore. Steep stretches turn into rapids and waterfalls by themselves. |
-| `pos`, `size` | – | Lake: centre of the surface and full lengths in x and z. Used when there is no `path`. |
+| `pos`, `size` | – | Lake: centre of the surface and full lengths in x and z. Used when there is no `path`. With `sea`, `size` may be missing: the water then reaches the horizon. |
 | `flow` | 1.0 | Speed in m/s, faster where it is steep |
 | `waves` | 0.4 | 0 = mirror, 0.4 = pond, 1 = wind on a lake, 2 = storm |
 | `clear` | 4.0 | How far one can see into the water, in metres |
@@ -320,6 +321,7 @@ size = [46, 37]
 | `rain` | 0 | Rings of raindrops, 1 = cloudburst. Rain from the [weather](weather.md) makes rings by itself wherever no roof is above. |
 | `sim` | – | The water level is computed, see [below](#water-that-rises-and-runs) |
 | `swell` | – | Long waves, see [below](#swell-and-the-open-sea) |
+| `sea` | – | Waves up to the horizon, made by the wind, see [below](#a-sea-made-by-the-wind) |
 | `fill`, `springs` | `[]` | Only with `sim`, see below |
 | `volume` | 0 | For a river: m³/s it takes from computed water at its first point and pours into computed water at its last |
 | `top`, `bottom` | – | The water only exists between these heights. For waters above each other and under roofs. Things above `top` or below `bottom` are not in it. |
@@ -388,6 +390,42 @@ sim = { cell = 0.5, size = [140, 130], center = [0, 10] }
 
 The swell never repeats and moves boats exactly as it looks. Where `sim` covers the shore, the waves become steeper in shallow water, break, run up the beach and flow back, and throw spray where they hit a rock. `waves` stays responsible for the small waves on top. A storm needs both: `waves = 2` and a swell of 3 m or more.
 
+`swell` is a wave train of your choice, always the same. For a sea that grows with the wind and foams, take `sea`.
+
+#### A sea made by the wind
+
+```toml
+height = "none"                # deep everywhere. Or a height map that lies below the water
+
+[weather]
+state = "windy"
+
+[[water]]
+name = "sea"
+waves = 1
+sea = {}
+```
+
+The wind of the [weather](weather.md) makes the waves, from hundreds of metres in length down to a few centimetres. 3 m/s make ripples and waves of a hand's breadth, 9 m/s almost 2 m with white crests, 20 m/s a storm of 6 m with foam all over. When the weather changes, the sea follows slowly. Without weather the `wind` of `[env]` counts, or the one written here:
+
+| Key of `sea` | Default | Meaning |
+|---|---|---|
+| `wind` | from the weather | Wind in m/s that makes the waves |
+| `dir` | from the weather | Where it blows to, in degrees like `sun_angle`: 0 = +x, 90 = +z |
+| `fetch` | 200 | Kilometres of open water the wind has crossed: 5 = a bay with short, low waves, 200 = open sea |
+| `delay` | 60 | Seconds until the sea has mostly followed a new wind |
+| `sharp` | 0.85 | 0 = round hills, 1 = crests as pointed as they can be |
+
+Boats, swimmers and loose bodies ride on exactly the waves you see: picture and game take them from the same list and the same clock. So does every player of a [network game](networking.md), as long as all of them have the same wind. Region weather begins with the camera, so write `wind` and `dir` where the sea has to be equal for everyone.
+
+- Whitecaps appear where crests break, drift with the water and dissolve into lace. In more than 9 m/s the wind tears spray off them.
+- Over shallow ground the waves lose height, break and foam, push water up the beach and leave it wet. For waves that also turn into bores and flow around rocks, put a [`sim`](#water-that-rises-and-runs) with `edge = "sea"` over the shore: the waves of the sea run into it.
+- Boats leave a wake that lies on the sea for half a minute: churned water in the middle and the wedge of waves behind it.
+- Low sun shines through the crests when you look against it.
+- `waves` scales the fine ripples, `foam` the foam, `swell` adds a swell from a storm far away. [`pool:sea`](scripting.md#water) calls a storm from a script.
+
+A scene has one sea state. Several waters may have `sea`, they all show the first one. Beyond the edge of a height map it is deep. The ground counts within 500 m of the camera, further out the sea is drawn as if it were deep. The cost does not depend on how far you see, see [performance](performance.md). `skald recipe meer` is a boat in rising wind, `skald recipe meer_strand` a beach.
+
 #### Boats and things that float
 
 A loose body (`mass`) floats by the shape of its collider: a flat box lies flat, a heavy one lies deeper, and one with more mass than the water it pushes aside sinks. Current and waves take it along.
@@ -404,6 +442,7 @@ A loose body (`mass`) floats by the shape of its collider: a flat box lies flat,
 | `speed`, `accel` | 3.5, 1.2 | Top speed in m/s and acceleration in m/s² |
 | `turn` | 40 | Degrees per second at full speed |
 | `skim` | 0 | 0 = pushes through the water, 1 = a speedboat: with speed it lifts itself out, meets less drag and leans into bends. Without it a fast boat never gets near its `speed` |
+| `wind` | 1 | How much the wind drives it, 0 = not at all, more for one with high walls or a cabin. From about 2 m/s on, so a breeze leaves it where it is and a storm carries off whatever is not [tied up](scripting.md#water) |
 
 The `collider` of a boat is its deck, not its hull: a flat box or a `mesh` where people stand.
 
@@ -516,7 +555,7 @@ scale = [0.9, 1.1]
 
 ### `[nav]`: ways for characters
 
-Gives the scene a navigation mesh, so that characters find their way with `e:go_to`. An empty table is enough. Sizes, doors, costs, ladders and places to sit are in [Characters that think](ai.md#nav-in-the-scene-file).
+Gives the scene a navigation mesh, so that characters find their way with `e:go_to`. An empty table is enough, in a large landscape take [`around`](ai.md#a-mesh-that-travels). Sizes, doors, costs, ladders and places to sit are in [Characters that think](ai.md#nav-in-the-scene-file).
 
 ### `[[accept]]`: a finding that is meant to be
 
@@ -591,7 +630,10 @@ snow = 0.0
 | `cutout` | false | The alpha of the colour texture cuts out the shape, and light shines through: leaves, grass, ferns. `skald import` sets it. |
 | `cloth` | false | Soft sheen at grazing angles |
 | `fabric` | – | Values of [fabric](materials.md#fabric): threads, fuzz, hanging folds. Includes `cloth`, needs no textures |
+| `burns` | – | Values of [fire](materials.md#fire): it catches fire, passes it on and turns black. `burns = {}` = like wood |
 | `fur` | false | Hair: highlights along the strands, light from behind, wind. See [Fur](beasts.md#fur). |
+| `groom` | – | Lets single hairs grow on the skin of figures: coat, head, beard, stubble. See [Hair and fur](hair.md) |
+| `skin` | – | Pores, fine lines, uneven blood and sweat, with `special = "skin"`. See [Skin](faces.md#skin) |
 | `grain` | false | Wood grain runs along each beam. Needs a direction in the UVs, which `art/maserung.py` computes. |
 | `wear` | automatic | 0–1: dirt in corners, water streaks, rubbed edges, stains |
 | `folds` | automatic | Wrinkles in cloth, 0 = none |
@@ -604,7 +646,7 @@ snow = 0.0
 | `special` | `""` | `terrain`, `mountain`, `road`, `runes`, `gem`, `ember`, `skin`, `eye`, `hair`, `teeth` or `paint` |
 | `shader`, `values`, `reach` | | A [shader of the game](shaders.md), its values, and how far it may move points |
 
-If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that glow, use UVs or have `sss`, `pane` or a `shader`. Cloth, `fabric`, `cutout`, `fur`, `paint` and materials with a `special` never wear, whatever `wear` says. If `folds` is not set, it is 1 for `cloth = true` without `fabric` and 0 otherwise.
+If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that glow, use UVs or have `sss`, `pane` or a `shader`. Cloth, `fabric`, `cutout`, `fur`, `groom`, `paint` and materials with a `special` never wear, whatever `wear` says. If `folds` is not set, it is 1 for `cloth = true` without `fabric` and 0 otherwise.
 
 | `special` | Effect |
 |---|---|
@@ -659,7 +701,7 @@ The sets `snow_fresh` and `snow_packed` are always loaded because the engine use
 | `step` | 0.35 | Highest step it walks up, in metres at scale 1. At most 40 % of `height`. See [What characters walk on](#what-characters-walk-on) |
 | `slope` | 50 | Steepest ground it can stand on, in degrees (0 to 89). Steeper faces are walls, and it slides down on them. |
 | `print` | `[0.15, 0.062, 0.05]` | Footprint in snow: length, width, depth. `[0, 0, 0]` means no footprints, for firm ground. |
-| `hurt` | `[]` | Hittable capsules: `[["hips", "chest", 0.20], …]`, two bones and a radius |
+| `hurt` | `[]` | Hittable capsules: `[["hips", "chest", 0.20], …]`, two bones and a radius. A name behind it is what a script gets as the part that was hit; without one, the second bone decides |
 | `body` | – | Name of a bone chain. Makes the character a free-body creature, see below. |
 | `hair` | `[]` | Bone chains that trail behind a creature or an animal by themselves |
 | `breath` | 1 | How deeply it gasps after running, and bends over when it then stands still. 0 = does not breathe: machines, statues, the dead. `e.effort` reads and sets how much it is out of breath |
@@ -689,9 +731,13 @@ The sets `snow_fresh` and `snow_packed` are always loaded because the engine use
 | `worn` | 1 | How much of [`e:strain`](scripting.md#characters) and of being out of breath one sees |
 | `uneven` | 1 | On rough ground: feet higher, eyes down, arms out, shorter steps |
 
+`[smash]` with `blow` and `run` lets it [break things](physics.md#characters-that-break-things) with its attacks and its weight.
+
 `[hit]` says how a person reacts to [`e:hit`](physics.md#hits).
 
-`[beast]` makes it an animal that walks on two, four or more legs, `[beast.seat]` lets somebody ride it. All keys: [Animals](beasts.md).
+`[act.<name>]` lists the clips from which [`e:act`](motion.md#which-recording-fits) chooses, with the keys `clips`, `mirror`, `swing` and `fade`.
+
+`[beast]` makes it an animal that walks on two, four or more legs, `[beast.wings]` lets it fly, `[beast.seat]` lets somebody ride it. All keys: [Animals](beasts.md).
 
 `[weapon]`
 
@@ -737,6 +783,15 @@ loop = true
 Without a line the creature stays where its position is, and a clip that is not a loop takes it along. With a line the spine follows the line, and the recording moves everything else.
 
 `e:body(points)` sets the line and `e:turn(bone, …)` moves single bones such as the jaw. The module [`skald/creature`](scripting.md#skaldcreature) does both for you along a flight path. An example with fins is `himmel_flug` in the game `labor`, `skald recipe creature.fly` finds it.
+
+`[seat]` lets somebody ride on it, with [`skald/mount`](riding.md#flying):
+
+```toml
+[seat]
+bone = "spine_03"           # a bone of the chain, behind the head
+at = [0, 0.9, 0]            # where the rider sits, from that bone, in metres at scale 1
+stirrup = [0.36, 0.72]      # distance of the feet to the side, depth below the seat
+```
 
 ## `pictures.toml`
 

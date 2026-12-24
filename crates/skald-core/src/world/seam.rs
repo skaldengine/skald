@@ -53,6 +53,7 @@ impl World {
         }
         self.tie(old, &ids);
         ids.iter().for_each(|i| self.arrived(old, *i));
+        ids.iter().for_each(|i| self.fires.inherit(&mut old.fires, i.0, i.1));
         (self.cam, self.cut, self.fade) = (old.cam, false, old.fade);
         self.cam.pos += s.shift;
         self.cam.target += s.shift;
@@ -186,7 +187,7 @@ impl Entity {
         (self.light, self.fire, self.paint) = (a.light.clone(), a.fire, a.paint.clone());
         // Wischer meldet das neue Skript selbst wieder an
         self.decals = Arc::new(a.decals.iter().filter(|d| d.wipe.is_none()).cloned().collect());
-        (self.channels, self.shade, self.unseen) = (a.channels, a.shade.clone(), a.unseen);
+        (self.channels, self.mark, self.shade, self.unseen) = (a.channels, a.mark, a.shade.clone(), a.unseen);
     }
     fn place(&mut self, a: &Entity, shift: Vec3) {
         (self.pos, self.rot, self.scale) = (a.pos + shift, a.rot, a.scale);

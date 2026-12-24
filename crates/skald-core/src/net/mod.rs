@@ -5,9 +5,12 @@
 mod address;
 mod alone;
 mod cells;
+mod deed;
 mod follow;
 mod heir;
+mod lasting;
 mod letters;
+mod lobby;
 mod mates;
 mod memory;
 mod moment;
@@ -17,6 +20,7 @@ mod party;
 mod past;
 mod players;
 mod roll;
+mod room;
 mod rules;
 mod serve;
 mod stage;
@@ -25,8 +29,11 @@ mod voice;
 mod walk;
 
 pub use address::version;
+pub use deed::Deed;
+pub use lasting::{Begin, Halt, Lasting, Person, Rank, Spot, Trial};
+pub use lobby::{Lobby, News};
 pub use mates::{Hands, Lines, PersonOpts};
-pub use open::{HostOpts, JoinOpts, Lobby, News};
+pub use open::{HostOpts, JoinOpts};
 pub use party::{Member, Party, PartyOpts, Turn};
 pub use past::{Past, Shot, Stand, ray};
 pub use players::Player;
@@ -41,7 +48,7 @@ use follow::Follow;
 use mates::Mates;
 use memory::Memory;
 use serve::Serve;
-use skald_net::{line::Time, share::Value};
+use skald_net::line::Time;
 use std::{
     collections::{HashSet, VecDeque},
     path::{Path, PathBuf},
@@ -49,40 +56,6 @@ use std::{
     time::Instant,
 };
 
-/// Was das Skript erfahren soll. Plätze zählen ab 0
-#[derive(Clone, Debug)]
-pub enum Deed {
-    Join(usize),
-    /// Platz, Grund, Nummer des Spielers
-    Leave(usize, String, u32),
-    Lost(usize),
-    Back(usize),
-    Player(usize, bool, u32),
-    State {
-        field: usize,
-        new: Value,
-        old: Value,
-    },
-    Field {
-        ent: u32,
-        field: usize,
-        new: Value,
-        old: Value,
-    },
-    /// `from`: Platz des Absenders, `None` = vom Server
-    Say {
-        message: usize,
-        from: Option<usize>,
-        /// Für wen von denen vor diesem Bildschirm
-        to: Option<usize>,
-        args: Vec<Value>,
-    },
-    Closed(String),
-    /// Der Soundsovielte vor diesem Bildschirm hat keinen Platz im Spiel, und warum
-    Denied(usize, String),
-    /// Der Server ging, und jetzt entscheidet dieses Programm
-    Takeover,
-}
 pub enum Role {
     Alone,
     Serve(Box<Serve>),
@@ -155,6 +128,13 @@ pub struct Net {
     pieces: Vec<voice::Piece>,
     /// Ein Schritt, den es schon gab, wird noch einmal gerechnet
     pub replaying: bool,
+    /// Die Welt bleibt, auch wenn dieses Programm endet
+    pub lasting: Option<Box<Lasting>>,
+    /// Fassung der Spielstände und des Spiels
+    edition: (u32, String),
+    /// Der Server soll aufhören, und ob ein Befehl das verlangen darf
+    pub halt: Option<Halt>,
+    pub can_halt: bool,
 }
 impl Net {
     /// Für eine Welt, deren Skript noch nicht lief. Der Spieler hier ist allein auf seinem eigenen Server
@@ -187,6 +167,10 @@ impl Net {
             speak_to: rules.desc.voice.unwrap_or_default().to,
             pieces: vec![],
             replaying: false,
+            lasting: None,
+            edition: (w.save_info.version, w.game_version.clone()),
+            halt: None,
+            can_halt: false,
             rules,
         };
         if n.rules.roll() {
@@ -216,6 +200,7 @@ impl Net {
     }
     /// Die nächste Szene steht, ihr Skript beginnt gleich
     pub fn enter(&mut self, w: &mut World) {
+        self.keep_all(w);
         if self.rules.roll() {
             return self.enter_round(w);
         }

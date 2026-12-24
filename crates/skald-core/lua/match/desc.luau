@@ -1,18 +1,21 @@
 -- Partien lesen: `matches/<name>.toml` mit Vorgaben, geprüft.
 local fill = require("skald/arms/desc").fill
+local items = require("skald/match/items")
 local D = {}
 
 local HEAD = {
     title = "", mode = "deathmatch", size = 4, score = -1, time = 300, rounds = 1, swap = 0, warmup = 10, freeze = 3,
     pause = 6, ending = -1,
     respawn = 4, shield = 2, overtime = true, death_cam = true, attack = "", zone_mode = "all", turn = 60,
-    take = 2.5, recall = 18, ground = false, hidden = true,
-    loadouts = {}, teams = {}, spawn = {}, zone = {}, flag = {}, site = {},
+    take = 2.5, recall = 18, ground = false, hidden = true, see = 0,
+    loadouts = {}, teams = {}, spawn = {}, zone = {}, flag = {}, site = {}, ring = {},
+    items = {}, loot = {},
 }
 local PARTS = {
     player = { character = "", stats = {} },
     bounds = { area = {}, seconds = 8, damage = 30 },
     hear = { shot = 4, step = 18, ability = 60, ride = 70 },
+    bag = items.BAG,
     bomb = { plant = 3, defuse = 5, fuse = 40, radius = 18, damage = 400, model = "" },
 }
 local TEAM = { name = "", title = "", color = { 1, 1, 1 }, character = "", paint = {} }
@@ -21,9 +24,10 @@ local PLACE = {
     zone = { name = "A", pos = { 0, 0, 0 }, size = { 6, 3, 6 } },
     flag = { team = "", pos = { 0, 0, 0 }, model = "", paint = {} },
     site = { name = "A", pos = { 0, 0, 0 }, size = { 5, 3, 5 } },
+    loot = items.PLACE,
 }
 -- Ohne Angabe: so viele Punkte gewinnen
-D.score = { deathmatch = 30, elimination = 0, zone = 100, flag = 3, bomb = 0 }
+D.score = { deathmatch = 30, elimination = 0, zone = 100, flag = 3, bomb = 0, survivor = 0 }
 
 -- `like`: alles von einer anderen Partie, was hier nicht selbst steht
 local function whole(name, raw, bad)
@@ -71,6 +75,12 @@ function D.make(name, raw, bad)
         end
     end
     require("skald/match/bounds").check(c, at, bad, PLACE)
+    local ring = require("skald/match/ring")
+    for i, x in c.ring do
+        c.ring[i] = fill(x, ring.KEYS, `{at}: [[ring]] {i}`, bad)
+    end
+    ring.check(c, at, bad)
+    items.check(c, at, bad)
     if not modes[c.mode] or type(modes[c.mode]) ~= "table" then
         local all = {}
         for n, m in modes do
@@ -83,6 +93,10 @@ function D.make(name, raw, bad)
     if c.score < 0 then c.score = D.score[c.mode] or 0 end
     local need = modes[c.mode].needs
     if need and #c[need] == 0 then bad(`{at}: mode = "{c.mode}" needs at least one [[{need}]]`) end
+    if c.see ~= 0 and c.see < 5 then
+        bad(`{at}: see = {c.see}: at least 5 m, or 0 for as far as the view reaches`)
+        c.see = 0
+    end
     if modes[c.mode].once then c.respawn = -1 end
     if c.mode == "bomb" and c.attack == "" and c.teams[1] then c.attack = c.teams[1].name end
     if #c.spawn == 0 then bad(`{at}: needs at least one [[spawn]]`) end

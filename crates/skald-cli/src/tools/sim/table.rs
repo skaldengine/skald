@@ -10,8 +10,10 @@ pub fn columns(s: &Sim, show: &[String]) -> Result<Vec<String>> {
         let first = ["people", "mood", "idle", "beds", "money", "purse", "wage", "sick"];
         let own = s.kinds.iter().map(|k| s.stage.tables[k.table].name.clone()).chain(s.desc.series.keys().cloned());
         let town = first.iter().filter(|n| s.town.is_some() && s.series.get(n).is_some()).map(|n| n.to_string());
-        let price = all.iter().filter(|n| n.starts_with("price.")).map(|n| n.to_string());
-        return Ok(town.chain(own).chain(price).take(14).collect());
+        let made = ["busy", "power", "money"].map(String::from).into_iter();
+        let made = made.filter(|n| s.factory.is_some() && s.series.get(n).is_some());
+        let price = all.iter().filter(|n| n.starts_with("price.") || n.starts_with("rate.")).map(|n| n.to_string());
+        return Ok(town.chain(made).chain(own).chain(price).take(14).collect());
     }
     let mut v = vec![];
     for n in show {
@@ -59,6 +61,17 @@ pub fn grid(lines: &[Vec<String>]) -> String {
         out.push('\n');
     }
     out
+}
+/// Je Ware einer Fabrik, Stück in der Minute: was entsteht, was verschwindet, was ginge, was gebraucht würde
+pub fn goods(s: &Sim) -> String {
+    let Some(f) = &s.factory else { return String::new() };
+    let mut rows = vec![["per minute", "made", "used", "could be", "needed", "sold so far"].map(String::from).to_vec()];
+    for (g, n) in f.list.goods.iter().enumerate() {
+        let r = f.rate(&s.stage, g);
+        let v = [r.made, r.used, r.could, r.needs, f.books.sold[g] as f32];
+        rows.push(std::iter::once(n.clone()).chain(v.map(number)).collect());
+    }
+    grid(&rows)
 }
 pub fn csv(s: &Sim, cols: &[String]) -> String {
     let mut t = format!("day,{}\n", cols.join(","));

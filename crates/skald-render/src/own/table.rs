@@ -52,8 +52,8 @@ fn at<T>(p: &Option<Arc<T>>) -> usize {
 fn worn<'a>(res: &'a Resources, i: &'a Instance) -> impl Iterator<Item = &'a String> {
     res.worn(&res.meshes[i.mesh as usize].material_names, i.paint.as_deref())
 }
-fn of(l: &OwnLook) -> (&String, &Shade) {
-    (&l.shader, &l.values)
+fn of(hook: Hook, l: &OwnLook) -> (Hook, &String, &Shade) {
+    (hook, &l.shader, &l.values)
 }
 /// Schalter eines Dings mit solchen Materialien
 pub(crate) fn flags(o: Owned) -> u32 {
@@ -193,12 +193,16 @@ impl Table {
         }
         let rows = &mut out.data;
         out.looks = [
-            res.own_looks(Hook::Particle, v.effects.looks.iter().map(of), grids, rows),
-            res.own_looks(Hook::Ribbon, v.bands.iter().map(of), grids, rows),
-            res.own_looks(Hook::Cell, v.compute.iter().map(|d| (&d.shader, &d.values)), grids, rows),
-            res.own_looks(Hook::Screen, v.screens.iter().map(|s| of(&s.look)), grids, rows),
+            res.own_looks(v.effects.looks.iter().map(|l| of(Hook::Particle, l)), grids, rows),
+            res.own_looks(v.bands.iter().map(|l| of(Hook::Ribbon, l)), grids, rows),
+            res.own_looks(v.compute.iter().map(|d| (Hook::Cell, &d.shader, &d.values)), grids, rows),
+            res.own_looks(v.screens.iter().map(|s| of(s.at.hook(), &s.look)), grids, rows),
             res.own_waters(v, grids, rows),
         ];
+        // Schritte über das Bild bekommen ihre Stärke auf einem anderen Weg, die Beleuchtung hier
+        for (k, s) in v.screens.iter().enumerate() {
+            rows[out.looks[3] as usize + k][3] = s.strength;
+        }
         out
     }
 }

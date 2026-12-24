@@ -187,7 +187,7 @@ impl App {
             // Auch wenn es niemand gefragt hat, etwa auf einen Befehl von außen
             let _ = d.shell.ed.docs.keep(0.0);
             d.shell.store(true);
-            d.game.iter().for_each(|s| s.e.a.saves.finish());
+            d.game.iter_mut().for_each(|s| s.store(true));
             if let Some(p) = d.next.take() {
                 let words = [("--mute", self.o.mute), ("--validate", self.validate)];
                 again::start(p, &words.iter().filter(|w| w.1).map(|w| w.0).collect::<Vec<_>>())?;

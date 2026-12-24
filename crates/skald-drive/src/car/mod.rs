@@ -1,5 +1,6 @@
 //! Ein fahrendes Auto: sein Zustand und ein Schritt. Es rechnet seinen Körper selbst und erfährt von außen nur, wenn es
 //! irgendwo angestoßen ist (`bump`).
+mod belts;
 mod body;
 mod drive;
 mod gears;
@@ -9,6 +10,7 @@ mod led;
 mod mend;
 mod out;
 mod pose;
+mod rider;
 mod shot;
 mod step;
 mod stock;
@@ -108,6 +110,9 @@ pub struct State {
     pub lean: f32,
     #[serde(default)]
     pub down: bool,
+    /// Und wie der Fahrer sich verlagert hat, siehe [`Car::rider`]
+    #[serde(default)]
+    pub body: Vec3,
 }
 
 /// Feste Werte, aus der Beschreibung gerechnet
@@ -215,6 +220,7 @@ impl Car {
             fuel: desc.tank,
             lean: 0.0,
             down: false,
+            body: Vec3::ZERO,
         };
         let help = Help::level(0.5);
         Self {

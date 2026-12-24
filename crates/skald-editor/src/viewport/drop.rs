@@ -14,7 +14,7 @@ use crate::{
 use anyhow::Result;
 use egui::{Align2, DragAndDrop, FontId, Pos2, Response, Stroke, Ui};
 use glam::{Quat, Vec3};
-use skald_edit::{Item, ThingId, ThingKind, json};
+use skald_edit::{Item, ThingId, ThingKind, Value, json};
 use std::collections::HashSet;
 
 #[derive(Default)]
@@ -52,6 +52,12 @@ impl Drop {
         if !asset.kind.stands() {
             if done {
                 cx.ed.toasts.add(Tone::Info, format!("{} cannot stand in the scene by themselves", asset.kind.title()));
+            }
+            return true;
+        }
+        if let Err(t) = fits(cx, &asset) {
+            if done {
+                cx.ed.toasts.add(Tone::Info, t);
             }
             return true;
         }
@@ -111,9 +117,10 @@ impl Drop {
         let Some((a, id)) = self.ghost.take() else { return };
         self.shown = false;
         let turn = Quat::from_rotation_arc(Vec3::Y, self.up);
+        let at = spot(cx, self.at);
         let p = &mut cx.ed.docs.p;
         let mut set = || -> Result<()> {
-            p.set(id, "pos", crate::pose::round(self.at, 1000.0))?;
+            p.set(id, "pos", at.clone())?;
             if matches!(a.kind, AssetKind::Model | AssetKind::Effect) && self.up.y < 0.9999 {
                 p.set(id, "rot", crate::pose::round(crate::pose::degrees(turn, Vec3::ZERO), 100.0))?;
             }
@@ -153,10 +160,14 @@ pub(super) fn facing(cx: &Cx) -> Option<surface::Hit> {
 }
 /// Dorthin stellen, wohin die Kamera blickt
 pub fn place(cx: &mut Cx, a: &Asset) {
-    let at = ahead(cx);
+    if let Err(t) = fits(cx, a) {
+        cx.ed.toasts.add(Tone::Info, t);
+        return;
+    }
+    let at = spot(cx, ahead(cx));
     cx.ed.docs.p.begin(&format!("Place {}", a.name));
     let r = create(cx, a).and_then(|id| {
-        cx.ed.docs.p.set(id, "pos", crate::pose::round(at, 1000.0))?;
+        cx.ed.docs.p.set(id, "pos", at)?;
         Ok(id)
     });
     match r {
@@ -170,17 +181,31 @@ pub fn place(cx: &mut Cx, a: &Asset) {
         }
     }
 }
+/// Ein Bild steht nur in 2D. Sonst kommt zurück, warum es hier nicht geht
+fn fits(cx: &Cx, a: &Asset) -> Result<(), String> {
+    if a.kind == AssetKind::Sprite && !cx.ed.look.flat {
+        return Err("Sprites stand in 2D scenes, those with a [canvas]. This scene is 3D".into());
+    }
+    Ok(())
+}
+/// Wie es im Text steht: in 2D zwei Zahlen
+fn spot(cx: &Cx, at: Vec3) -> Value {
+    let v = crate::pose::round(at, 1000.0);
+    if cx.ed.look.flat { json!([v[0], v[1]]) } else { v }
+}
 /// Neues Ding am Nullpunkt
 fn create(cx: &mut Cx, a: &Asset) -> Result<ThingId> {
+    let pos = spot(cx, Vec3::ZERO);
     let docs = &mut cx.ed.docs;
     let (file, after) = docs.target(cx.ed.select.primary());
     let (kind, key) = match a.kind {
         AssetKind::Prefab => (ThingKind::Prefab, "prefab"),
         AssetKind::Character => (ThingKind::Entity, "character"),
         AssetKind::Effect => (ThingKind::Entity, "effect"),
+        AssetKind::Sprite => (ThingKind::Entity, "sprite"),
         _ => (ThingKind::Entity, "model"),
     };
-    let mut v = json!({"pos": [0, 0, 0]});
+    let mut v = json!({ "pos": pos });
     // Als Tabelle, damit seine Felder gleich im Inspektor stehen
     v[key] = if a.kind == AssetKind::Effect { json!({ "name": a.name }) } else { a.name.as_str().into() };
     if a.kind == AssetKind::Character {

@@ -6,6 +6,7 @@ use crate::{
     theme::{self, icons},
 };
 use egui::{Align2, Button, DragAndDrop, FontId, Popup, RichText, ScrollArea, Sense, Stroke, Ui, vec2};
+use skald_core::scene::AUTO;
 use skald_edit::{Item, Value, json};
 
 /// Ein Name mit Knopf. Rückgabe: ein anderer Name
@@ -63,6 +64,18 @@ pub fn one(ui: &mut Ui, cx: &mut Cx, k: AssetKind, now: &str, same: bool) -> Opt
     }
     Popup::menu(&resp).width(280.0).show(|ui| out = list(ui, cx, k, now));
     out
+}
+/// Was für eine Zone aus der Ferne dasteht: von der Engine gemacht oder ein eigenes Modell
+pub fn stand_in(ui: &mut Ui, cx: &mut Cx, k: AssetKind, now: &str, same: bool) -> Option<String> {
+    let mut auto = same && now == AUTO;
+    let field = |ui: &mut Ui| {
+        let tip = "The engine shows the zone from afar as one coarse mesh with a texture of its own";
+        if ui.checkbox(&mut auto, "made from the zone").on_hover_text(tip).changed() {
+            return Some(if auto { AUTO.into() } else { String::new() });
+        }
+        if auto { None } else { one(ui, cx, k, now, same) }
+    };
+    ui.vertical(field).inner
 }
 /// Suchbare Liste. Rückgabe: Name, leer heißt keiner
 fn list(ui: &mut Ui, cx: &mut Cx, k: AssetKind, now: &str) -> Option<String> {

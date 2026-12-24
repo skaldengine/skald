@@ -10,10 +10,12 @@ mod set;
 mod sky;
 use anyhow::Result;
 use compress::pack;
+pub use compress::thin_volume;
 pub use cube::parse_cube;
 pub use lamp::{LAMP_VERSION, cook_lamp};
 pub use plane::Plane;
 use serde::{Deserialize, Serialize};
+pub(crate) use set::pack_set;
 pub use set::{cook_set, cook_set_to, set_size};
 pub use sky::cook_sky;
 use std::path::Path;
@@ -47,6 +49,19 @@ pub struct Texture {
     pub mean: [f32; 4],
     #[serde(skip)]
     pub data: Vec<u8>,
+}
+
+impl Texture {
+    /// Ohne die feinste Stufe, also halb so breit und ein Viertel so groß. Gibt es nur eine, bleibt sie
+    pub fn halved(mut self) -> Self {
+        let Some(cut) = self.offsets.get(1).copied() else { return self };
+        self.data.drain(..cut as usize);
+        self.offsets.remove(0);
+        self.offsets.iter_mut().for_each(|o| *o -= cut);
+        let [w, h, d] = self.size;
+        self.size = [(w / 2).max(1), (h / 2).max(1), d];
+        self
+    }
 }
 
 /// Einzelbild ohne Materialbezug, z. B. Schmutz- oder Schriftkarten.

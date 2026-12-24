@@ -7,11 +7,11 @@ use crate::{
 use skald_work::gather;
 
 pub(crate) fn ahead(yaw: f32) -> Vec2 {
-    let (s, c) = yaw.to_radians().sin_cos();
+    let (s, c) = crate::exact::sin_cos(yaw.to_radians());
     Vec2::new(-s, -c)
 }
 pub(crate) fn yaw(d: Vec2) -> f32 {
-    (-d.x).atan2(-d.y).to_degrees()
+    crate::exact::atan2(-d.x, -d.y).to_degrees()
 }
 impl Town {
     /// Wo ein Haus an der Straße liegt
@@ -199,7 +199,7 @@ impl Town {
             let t = (1.0 - k / far.max(3.0)).clamp(0.0, 1.0);
             // Über einen Platz geht jeder in einem anderen Bogen, sonst liefen alle hintereinander her
             let arc = ((luck >> 20 & 255) as f32 / 255.0 - 0.5) * (far - 5.0).max(0.0) * 0.6;
-            let q = p + over * t + over.perp().normalize_or_zero() * arc * (t * std::f32::consts::PI).sin();
+            let q = p + over * t + over.perp().normalize_or_zero() * arc * crate::exact::sin(t * std::f32::consts::PI);
             (q, (d + (q - p) * 0.4 * back).normalize_or(d))
         };
         if let (0, Some(h)) = (l.next, to) {

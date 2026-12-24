@@ -121,3 +121,30 @@ loose = 0.85
 spring = 95
 roll = 0.014
 round = 1.0
+# Schmal, hart aufgepumpt, rund wie der eines Motorrads
+[bicycle]
+grip = 0.98
+peak = [6.5, 0.10]
+slide = 0.76
+stiff = 1.9
+load = 0.05
+heat = [30, 120]
+wear = 0.1
+wet = 0.72
+loose = 0.8
+spring = 55
+roll = 0.005
+round = 1.0
+# Eine Kette: Stollen im Boden, auf Asphalt nur Gummipolster. Rollt schwer und trägt überall
+[belt]
+grip = 0.78
+peak = [12.0, 0.14]
+slide = 0.93
+stiff = 1.5
+load = 0.02
+heat = [30, 400]
+wear = 0.0
+wet = 0.85
+loose = 1.35
+spring = 2600
+roll = 0.028

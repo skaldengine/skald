@@ -1,4 +1,4 @@
-//! Ein Spiel öffnen, einem beitreten, Spiele in der Nähe finden.
+//! Ein Spiel öffnen, einem beitreten.
 use super::{
     Deed, Follow, Net, Player, Role, Serve, Watch,
     address::{address, version},
@@ -8,13 +8,12 @@ use super::{
 };
 use anyhow::{Context, Result, bail};
 use skald_net::{
-    directory::{self, Listing},
+    directory::Listing,
     door::{Guest, Host, Info, Rules as House, Wish, number, password},
-    lan::Finder,
     line::{Line, Udp},
+    relay::{Bridge, HOST},
     secret::{Key, Pair, spell},
 };
-use std::net::{SocketAddr, ToSocketAddrs};
 
 pub struct HostOpts {
     pub name: String,
@@ -35,6 +34,12 @@ pub struct HostOpts {
     pub open: bool,
     /// Ins Verzeichnis eintragen
     pub public: bool,
+    /// Einen Raum bei einem Vermittler öffnen, für alle, die keine Adresse erreicht
+    pub room: bool,
+    /// Bei welchem, `None`: der aus `net.toml`
+    pub relay: Option<String>,
+    /// Dürfen die anderen dort die eigene Adresse erfahren und es ohne ihn versuchen? `None`: wie in `net.toml`
+    pub direct: Option<bool>,
 }
 impl Default for HostOpts {
     fn default() -> Self {
@@ -50,6 +55,9 @@ impl Default for HostOpts {
             line: None,
             open: true,
             public: false,
+            room: false,
+            relay: None,
+            direct: None,
         }
     }
 }
@@ -62,30 +70,14 @@ pub struct JoinOpts {
     pub watch: bool,
     /// Nicht weitermachen, wenn der Server geht
     pub declines: bool,
+    /// Wie in [`HostOpts`]
+    pub relay: Option<String>,
+    pub direct: Option<bool>,
     pub line: Option<Box<dyn Line>>,
 }
 /// Tests und Prüfungen sprechen nur mit diesem Computer
-fn local_only() -> bool {
+pub(super) fn local_only() -> bool {
     std::env::var("SKALD_NET").is_ok_and(|v| v == "local")
-}
-/// Was sich an einem offenen Spiel ändern lässt, `None`: bleibt
-#[derive(Default)]
-pub struct News {
-    pub name: Option<String>,
-    pub tags: Option<String>,
-    /// Suchenden antworten
-    pub open: Option<bool>,
-    /// Im Verzeichnis stehen
-    pub public: Option<bool>,
-}
-/// Spiele, die gerade zu finden sind
-#[derive(Default)]
-pub struct Lobby {
-    pub finder: Option<Finder>,
-    /// Die Liste hat sich geändert
-    pub news: bool,
-    /// Was dieses Spiel über sich sagen würde, wenn es zu finden wäre
-    pub(super) shut: Option<Info>,
 }
 impl Net {
     /// Aus dem laufenden Spiel wird ein Server
@@ -96,6 +88,7 @@ impl Net {
         if self.version == 0 {
             self.version = version(&self.dir, &self.rules.desc.version);
         }
+        let relay = if o.room { Some(self.relay_for(o.relay, o.local)?) } else { None };
         let line: Box<dyn Line> = match o.line {
             Some(l) => l,
             None => {
@@ -107,7 +100,14 @@ impl Net {
                 Box::new(u.with_context(|| format!("UDP port {port} cannot be opened, another program uses it"))?)
             }
         };
-        let pair = Pair::new();
+        let direct = o.direct.unwrap_or(self.rules.desc.direct);
+        let line: Box<dyn Line> = match (relay, self.lasting.as_ref().and_then(|l| l.room)) {
+            (Some(at), Some(code)) => Box::new(Bridge::open_as(line, at, code, direct)),
+            (Some(at), None) => Box::new(Bridge::open(line, at, direct)),
+            (None, _) => line,
+        };
+        // Sie behält ihren Schlüssel
+        let pair = self.lasting.as_ref().map_or_else(Pair::new, |l| l.pair.clone());
         let name = if o.name.is_empty() { self.game.clone() } else { o.name };
         let most = self.rules.desc.players;
         // Wer hier schon spielt, behält seinen Platz
@@ -162,6 +162,7 @@ impl Net {
         }
         self.role = Role::Serve(Box::new(Serve::new(door, line)));
         self.awake = true;
+        self.greet_all();
         Ok(())
     }
     /// Gibt es eine Verbindung, auch eine, die erst entsteht?
@@ -183,10 +184,22 @@ impl Net {
         if self.version == 0 {
             self.version = version(&self.dir, &self.rules.desc.version);
         }
-        let (to, key) = address(to)?;
+        let room = self.room_of(to, o.relay)?;
+        let (to, key) = if room.is_some() { (HOST, None) } else { address(to)? };
+        // Der erste Rechner, mit dem dieser hier spricht
+        let first = room.map_or(to, |r| r.1);
         let line: Box<dyn Line> = match o.line {
             Some(l) => l,
-            None => Box::new(Udp::open(0, to.ip().is_loopback()).context("no UDP port can be opened")?),
+            None => Box::new(Udp::open(0, first.ip().is_loopback()).context("no UDP port can be opened")?),
+        };
+        let direct = o.direct.unwrap_or(self.rules.desc.direct);
+        let (line, inside): (Box<dyn Line>, _) = match room {
+            Some((code, at)) => {
+                let b = Bridge::enter(line, at, code, direct);
+                let key = b.key();
+                (Box::new(b), Some(key))
+            }
+            None => (line, None),
         };
         let name = if o.name.is_empty() { self.name() } else { o.name };
         let wish = Wish {
@@ -199,10 +212,12 @@ impl Net {
             token: o.token,
             rate: 64_000.0,
             grace: grace(self.rules.desc.grace),
-            meet: self.directory(),
+            meet: self.directory().filter(|_| inside.is_none()),
             watch: o.watch,
             known: self.memory.all(),
             heir: None,
+            own: Some(self.memory.own()),
+            room: inside,
         };
         let door = Guest::new(wish, self.now);
         if let Role::Roll(r) = &mut self.role {
@@ -216,8 +231,13 @@ impl Net {
         self.awake = true;
         Ok(())
     }
-    /// Text für einen Freund: Adresse und Schlüssel dieses Spiels
+    /// Text für einen Freund: der Code des Raums, sonst Adresse und Schlüssel dieses Spiels
     pub fn invite(&mut self) -> Option<String> {
+        if self.door().is_some()
+            && let Some(code) = self.room_code()
+        {
+            return Some(code);
+        }
         let (port, key) = match &mut self.role {
             Role::Serve(s) => (s.line.port(), s.door.rules.pair.public),
             Role::Roll(r) => (r.port(), r.host()?.rules.pair.public),
@@ -226,69 +246,12 @@ impl Net {
         let at = Udp::own_ip().map_or("127.0.0.1".to_string(), |i| i.to_string());
         Some(format!("{at}:{}#{}", port.unwrap_or(super::PORT), spell(&key)))
     }
-    /// Nach Spielen im eigenen Netz suchen, `false` hört auf
-    pub fn find(&mut self, on: bool) -> Result<()> {
-        self.lobby.finder = match on {
-            true => Some(Finder::new(number(&self.game), local_only())?),
-            false => None,
-        };
-        let d = self.directory();
-        self.lobby.finder.iter_mut().for_each(|f| f.directory = d);
-        Ok(())
-    }
-    /// Dieses Spiel in einem anderen Verzeichnis eintragen als dem aus `net.toml`
-    pub fn list_at(&mut self, at: SocketAddr) {
-        if let Some(d) = self.door() {
-            d.listing = Some(Listing::new(at));
-        }
-    }
     /// Die Tür dieses Spiels, wenn es Gäste hereinlässt
     pub(super) fn door(&mut self) -> Option<&mut Host> {
         match &mut self.role {
             Role::Serve(s) => Some(&mut s.door),
             Role::Roll(r) => r.host(),
             _ => None,
-        }
-    }
-    pub(super) fn about(&self, name: String, locked: bool, key: Key) -> Info {
-        let (scene, most) = (self.scene.clone(), self.rules.desc.players as u8);
-        Info { name, scene, players: 0, most, locked, key, version: self.version, tags: String::new() }
-    }
-    /// Was andere beim Suchen über dieses Spiel erfahren, auch während es läuft. `None`: wie bisher
-    pub fn describe(&mut self, n: News) -> Result<()> {
-        let News { name, tags, open, public } = n;
-        let mut shut = self.lobby.shut.take();
-        let (was, list) = (shut.is_none(), self.directory());
-        let Some(d) = self.door() else { bail!("net.describe: this game is not hosting, call net.host() first") };
-        if let Some(mut i) = d.info.take().or(shut.take()) {
-            name.into_iter().for_each(|n| i.name = n);
-            tags.into_iter().for_each(|t| i.tags = t);
-            if open.unwrap_or(was) { d.info = Some(i) } else { shut = Some(i) }
-        }
-        match public {
-            Some(true) if d.listing.is_none() => d.listing = list.map(Listing::new),
-            Some(false) => d.listing = None,
-            _ => {}
-        }
-        self.lobby.shut = shut;
-        Ok(())
-    }
-    /// Wer ausgesperrt war, darf wieder herein
-    pub fn pardon(&mut self) {
-        self.door().into_iter().for_each(Host::pardon);
-    }
-    /// Adresse des Verzeichnisses aus `net.toml`
-    fn directory(&self) -> Option<SocketAddr> {
-        let d = self.rules.desc.directory.trim();
-        if d.is_empty() || local_only() {
-            return None;
-        }
-        let full = if d.contains(':') { d.to_string() } else { format!("{d}:{}", directory::PORT) };
-        full.to_socket_addrs().ok()?.find(SocketAddr::is_ipv4)
-    }
-    pub(super) fn look(&mut self) {
-        if let Some(f) = &mut self.lobby.finder {
-            self.lobby.news |= f.pump(self.now);
         }
     }
     /// Ist die Leitung gerechnet, gibt es keine Uhr

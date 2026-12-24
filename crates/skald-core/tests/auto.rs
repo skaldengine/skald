@@ -187,6 +187,23 @@ fn a_car_is_in_the_save_with_all_that_happened_to_it() {
     assert_eq!(g.eval(state).unwrap(), was);
 }
 
+/// Ein umgefallenes Motorrad liegt nach dem Laden noch da, und niemand stürzt dabei noch einmal
+#[test]
+fn a_fallen_motorcycle_still_lies_there_after_loading() {
+    let bike = "\n[[entity]]\nname = \"bike\"\ncar = \"bike\"\npos = [3, 0.6, 0]\nrot = [0, 0, 85]";
+    let scene = format!("{SCENE}{bike}");
+    let script = "falls = 0 on('thrown', function() falls += 1 end)";
+    let a = game("liegt", &[("scenes/s.toml", &scene), ("scripts/s.luau", script), ("tracks/ring.toml", RING)]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    run(&mut g, &a, 120);
+    let state = "local c = world:find('bike').car; return c.fallen, math.abs(c.lean) > 45, falls";
+    assert_eq!(g.eval(state).unwrap(), "true true 1");
+    let store = g.world.borrow_mut().kept(true);
+    let mut g = Game::new(&a, "s", store).unwrap();
+    run(&mut g, &a, 30);
+    assert_eq!(g.eval(state).unwrap(), "true true 0");
+}
+
 /// Mitten im Rennen von vorn: Wer die Fahrer angestellt hat, stellt sie neu an, und niemand bringt etwas mit
 #[test]
 fn a_race_begins_again_while_it_runs() {

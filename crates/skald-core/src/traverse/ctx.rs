@@ -90,11 +90,13 @@ pub struct Ctx<'a> {
     pub s: f32,
     /// Alles ist gerade erst ertastet: Was in diesem Bild umzog, ist schon berücksichtigt
     pub new: bool,
+    /// Umzug eines Dings, seit sie sich das letzte Mal bewegte, wenn das länger her ist als ein Bild
+    pub owed: Option<Moved>,
 }
 impl<'a> Ctx<'a> {
     pub fn new(w: &'a World, me: &Me) -> Self {
         let feel = Touch { phys: &w.phys, height: w.height.as_deref(), own: me.id };
-        Self { w, feel, dt: w.dt.max(1e-4), s: me.s, new: false }
+        Self { w, feel, dt: w.dt.max(1e-4), s: me.s, new: false, owed: None }
     }
     /// Was die Szene zum Klettern an diesem Ding sagt
     pub fn climb(&self, id: u32) -> Option<bool> {
@@ -110,7 +112,10 @@ impl<'a> Ctx<'a> {
     }
     /// Ist dieses Ding umgezogen? Was an ihm klebt, zieht mit
     pub fn carry(&self, id: u32) -> Option<Moved> {
-        if id == 0 || self.new { None } else { self.w.phys.moved_of(id) }
+        if id == 0 || self.new {
+            return None;
+        }
+        self.owed.filter(|o| o.id == id).or_else(|| self.w.phys.moved_of(id))
     }
     /// Tempo, mit dem es die Stelle `p` mitnimmt
     pub fn ride(&self, id: u32, p: Vec3) -> Vec3 {

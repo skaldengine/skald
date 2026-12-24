@@ -1,5 +1,6 @@
 //! Welche Kacheln gerade im Bild sind. Fehlende kommen neben dem Spiel, bis dahin bleibt die gröbere stehen.
 use super::{
+    dug::Soil,
     hands::{Done, Hands},
     look::LandLook,
     plants::{Plants, Shown},
@@ -36,7 +37,7 @@ const LOOK: u64 = 4;
 /// Kürzer ist kein Bild: Das Spiel steht
 const STILL: f32 = 2e-4;
 
-struct Tile {
+pub(super) struct Tile {
     mesh: u32,
     slot: usize,
     y: [f32; 2],
@@ -46,16 +47,17 @@ struct Tile {
 pub struct LandStream {
     pub land: Arc<Land>,
     pub look: Arc<LandLook>,
-    tree: Tree,
-    hands: Hands,
+    pub(super) tree: Tree,
+    pub(super) hands: Hands,
     slots: Arc<Slots>,
     rocks: Rocks,
-    plants: Option<Plants>,
-    have: HashMap<Key, Tile>,
+    pub(super) plants: Option<Plants>,
+    pub(super) have: HashMap<Key, Tile>,
+    pub(super) soil: Soil,
     known: Known,
     /// Je Kamera
     sights: Vec<Sight>,
-    want: Vec<Key>,
+    pub(super) want: Vec<Key>,
     /// Wo die Kameras gleich sind
     soon: Vec<Vec3>,
     /// Wann das letzte Bild war: Steht das Spiel, wächst trotzdem fertig, was noch wächst
@@ -86,6 +88,7 @@ impl LandStream {
             rocks,
             plants,
             have: HashMap::new(),
+            soil: Soil::default(),
             known: Known::new(),
             sights: vec![],
             want: vec![],
@@ -103,7 +106,7 @@ impl LandStream {
     }
     /// Kacheln und Stücke mit Pflanzen, die für diese Blicke noch fehlen
     pub fn missing(&self) -> usize {
-        self.want.len() + self.plants.as_ref().map_or(0, Plants::missing)
+        self.want.len() + self.soil.stale.len() + self.plants.as_ref().map_or(0, Plants::missing)
     }
     /// Kacheln auf der Karte, davon im Bild, Pflanzen im Umkreis, und Bytes ohne die Netze für Strahlen
     pub fn count(&self) -> (usize, usize, usize, u64) {
@@ -118,10 +121,10 @@ impl LandStream {
         let grown = self.plants.as_mut().is_none_or(|p| p.arrive(res, eyes, limit));
         loop {
             self.select(eyes);
-            if self.want.is_empty() {
+            if self.want.is_empty() && self.soil.stale.is_empty() {
                 return Ok(grown);
             }
-            self.hands.wish(&self.want);
+            self.hands.wish(&self.first());
             let Some(rest) = limit.checked_sub(t.elapsed()) else { return Ok(false) };
             if let Some(d) = self.hands.take(rest.min(Duration::from_millis(200))) {
                 self.put(res, d?);
@@ -188,9 +191,9 @@ impl LandStream {
             self.soon.extend(self.sights.iter().filter_map(|s| s.ahead.point()));
         }
         if self.soon.is_empty() {
-            return self.hands.wish(&self.want);
+            return self.hands.wish(&self.first());
         }
-        let mut all = self.want.clone();
+        let mut all = self.first();
         let mut known: HashSet<Key> = all.iter().copied().collect();
         let mut there = Sight::default();
         for p in &self.soon {
@@ -201,6 +204,7 @@ impl LandStream {
     }
     fn put(&mut self, res: &mut Resources, all: Vec<Done>) {
         for d in all {
+            self.soil.came(&d, self.tree.cell);
             let mesh = res.put_bare(d.mesh);
             self.known.insert(d.key, d.y);
             let t = Tile { mesh, slot: d.slot, y: d.y, seen: 0 };
@@ -222,6 +226,7 @@ impl LandStream {
             // Fehlt eines von vier Geschwistern, wird keines mehr gezeichnet: das ist hier schon seit Langem so
             let t = self.have.remove(&k).unwrap();
             self.known.remove(&k);
+            self.soil.stale.remove(&k);
             res.drop_bare(t.mesh);
             self.slots.give(t.slot, n);
         }

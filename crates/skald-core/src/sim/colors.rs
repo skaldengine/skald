@@ -17,7 +17,7 @@ impl Living {
     pub(crate) fn ground_plan(&self) -> Option<Plan> {
         let mut p = match &self.paint {
             Some(p) => p.plan.clone(),
-            None if self.colors.is_none() && self.lines.is_empty() => return None,
+            None if self.has_nothing_drawn() => return None,
             // Ohne Stadt ist nichts gemalt. Farben und Linien brauchen trotzdem einen Plan, auf dem sie liegen
             None => {
                 Plan { per_m: 1.0, w: 2, h: 2, grid: Arc::new(vec![Plan::point(99.0, 0); 4]), ..Default::default() }
@@ -27,6 +27,11 @@ impl Living {
         p.lines = self.lines.clone();
         self.outlines(&mut p.lines);
         Some(p)
+    }
+    /// Ohne Stadt und ohne Striche braucht der Boden keinen Plan
+    fn has_nothing_drawn(&self) -> bool {
+        let hand = self.sim.factory.is_some() && !(self.ghosts.is_empty() && self.marked.is_empty());
+        self.colors.is_none() && self.lines.is_empty() && self.ghost_lines.is_empty() && !hand
     }
     /// Farbkarte neu, höchstens viermal je Sekunde
     pub(super) fn recolor(&mut self, now: f32) {
@@ -85,6 +90,8 @@ impl Living {
     }
     /// Ausgewählte Häuser und das geplante
     fn outlines(&self, out: &mut Vec<PlanLine>) {
+        out.extend_from_slice(&self.ghost_lines);
+        self.part_outlines(out);
         let Some(t) = &self.sim.town else { return };
         let mut frame = |c: [Vec2; 4], color: u32| {
             out.extend((0..4).map(|k| PlanLine { a: c[k].into(), b: c[(k + 1) % 4].into(), width: 0.05, color }));
@@ -96,8 +103,10 @@ impl Living {
                 frame(t.plan_of(&self.sim.stage, r).corners(), rgba([1.0, 0.82, 0.35], 1.0));
             }
         }
-        if let Some(g) = &self.ghost {
-            let p = skald_sim::town::Plan::new(g.at, t.list.works[g.kind].size(), g.yaw);
+        // Viele zugleich zeigen ihre Farbe selbst, und jeder Strich kostet an jedem Bildpunkt
+        if let [g] = &self.ghosts[..] {
+            let size = t.list.works.get(g.kind).map_or(Vec2::ZERO, |w| w.size());
+            let p = skald_sim::town::Plan::new(g.at, size, g.yaw);
             frame(p.corners(), if g.ok { rgba([0.4, 1.0, 0.5], 1.0) } else { rgba([1.0, 0.3, 0.2], 1.0) });
         }
     }

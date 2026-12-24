@@ -1,27 +1,18 @@
 -- Partie über die Leitung, die Seite, die entscheidet: Leute kommen und gehen, Testspieler füllen auf, und was
 -- geschieht, wird den anderen gesagt. Ohne Verbindung läuft dasselbe, nur hört niemand zu.
 local net = require("skald/net")
-local shooter = require("skald/shooter")
 local match = require("skald/match")
 local drive = require("skald/match/drive")
 local wire = require("skald/match/wire")
 local veil = require("skald/match/veil")
 local crew = require("skald/match/crew")
+local loot = require("skald/match/loot")
+local gear = require("skald/match/gear")
 local S = {}
 local game, opts
 local told, sent, since, queue = {}, {}, 0, {}
 
 local function active() return game ~= nil and net.server end
-local function owner(p) return p and p.net or nil end
--- Allen Menschen an einer Leitung, die wissen, wo `e` ist, außer `not_him`
-local function tell(not_him, e, name, ...)
-    if not net.online then return end
-    local to = {}
-    for _, p in net.known_to(e) do
-        if not p.bot and p ~= net.me and p ~= not_him then table.insert(to, p) end
-    end
-    if #to > 0 then net.send_to(to, name, e, ...) end
-end
 
 -- Leute --------------------------------------------------------------------
 local function enter(p)
@@ -58,7 +49,7 @@ local function of(p)
     return nil
 end
 -- So viele Testspieler, dass jede Mannschaft voll ist. Kommt ein Mensch, geht einer
-local wait = 0
+local wait, short_of = 0, nil
 local function people(dt)
     wait -= dt
     if wait > 0 then return end
@@ -80,12 +71,20 @@ local function people(dt)
         net.kick(over.net)
     elseif short then
         for _ = #game.players + 1, game.cfg.size * math.max(teams, 1) do
-            if not net.add_bot(match.names[(game.count + #net.players) % #match.names + 1]) then break end
+            if not net.add_bot(match.names[(game.count + #net.players) % #match.names + 1]) then
+                -- Sonst spielten hier vier gegen vier, wo acht gegen acht steht, und niemand wüsste, warum
+                if short_of ~= game.cfg.name then
+                    short_of = game.cfg.name
+                    print(`match: {game.cfg.name} wants {game.cfg.size * math.max(teams, 1)} players, but `
+                        .. `net.toml has room for {#net.players}. Raise players there`)
+                end
+                break
+            end
         end
     end
 end
 function S.start(g, o)
-    game, opts, told, sent, since, queue, wait = g, o, {}, {}, 9, {}, 0
+    game, opts, told, sent, since, queue, wait, short_of = g, o, {}, {}, 9, {}, 0, nil
     veil.start(g)
     crew.start()
     for _, p in net.players do
@@ -113,7 +112,8 @@ function S.fields(q)
     local new = {
         team = q.team, kit = q.worn or "", down = s:dead(), held = s.held or false, health = math.ceil(s.f.hp),
         armour = math.ceil(s.s.armour), kills = q.kills, deaths = q.deaths, assists = q.assists, points = q.points,
-        damage = math.floor(q.damage), rating = q.rating or 0, gain = q.gain or 0,
+        damage = math.floor(q.damage), rating = q.rating or 0, gain = q.gain or 0, busy = s.busy or false,
+        arms = if loot.on(game) then gear.text(s) else "",
     }
     if q.bot then
         new.duck = s.s.duck
@@ -157,6 +157,10 @@ local function state(now)
             text[team] = wire.pack(s)
             -- Eine Uhr, die nur läuft, ist nichts Neues
             s.clock = 0
+            if s.ring then
+                s.ring = table.clone(s.ring)
+                s.ring.left = 0
+            end
             for _, x in s.pings do
                 x.left, x.age = 0, 0
             end
@@ -172,6 +176,17 @@ local function state(now)
     end
     for _, p in net.watchers do
         post(p, `w{p.id}`, ALL)
+    end
+end
+-- Jedem sein Rucksack, wenn sich darin etwas änderte. Was andere tragen, erfährt niemand
+local function bags()
+    for _, q in if loot.on(game) then game.players else {} do
+        if q.bot or not q.bag or not q.net or q.net == net.me then continue end
+        local text, plain = loot.pack(q)
+        if q.bag.told ~= plain then
+            q.bag.told = plain
+            net.send_to(q.net, "match_bag", text)
+        end
     end
 end
 -- Nach jedem Schritt: Felder immer, der Stand fünfmal je Sekunde, Ereignisse nach dem Stand
@@ -192,6 +207,7 @@ function S.flush(dt)
         local full = since > 5 or S.beat > 1 or #queue > 0
         if full then S.beat = 0 end
         state(full)
+        bags()
         since = 0
     end
     for _, x in queue do
@@ -205,7 +221,7 @@ function S.flush(dt)
     end
     queue = {}
 end
-for _, name in { "phase", "win", "zone", "flag", "bomb", "score", "ping" } do
+for _, name in { "phase", "win", "zone", "flag", "bomb", "score", "ping", "ring", "place" } do
     on(`match:{name}`, function(ev)
         if not active() or not net.online then return end
         local out = table.clone(ev)
@@ -218,66 +234,7 @@ for _, name in { "phase", "win", "zone", "flag", "bomb", "score", "ping" } do
     end)
 end
 
--- Schüsse, Treffer, Tod, Wiederkehr -----------------------------------------
-on("fire", function(ev)
-    if not active() or not net.online or not ev.s.e.alive then return end
-    veil.shot(ev.s, ev.weapon)
-    tell(net.player(ev.s.e), ev.s.e, "match_fire", ev.s.arms.at, ev.n % 65536, ev.ahead, ev.spread)
-end)
-on("hurt", function(ev)
-    if not active() or not net.online or not ev.s or not ev.s.e.alive then return end
-    local by, him = ev.by and net.player(ev.by.e) or nil, net.player(ev.s.e)
-    for _, p in if by == him then { him } else { by or false, him or false } do
-        if p and not p.bot and p ~= net.me then
-            net.send_to(
-                p, "match_hurt", ev.s.e, by, math.ceil(ev.s.f.hp), ev.amount, ev.armour, ev.zone or "", ev.pos,
-                vector.normalize(ev.dir), ev.weapon or ""
-            )
-        end
-    end
-end)
-on("match:kill", function(ev)
-    if not active() or not net.online or not ev.p.e.alive then return end
-    local helped = {}
-    for _, q in ev.assists do
-        table.insert(helped, q.key)
-    end
-    local back = if ev.p.back == math.huge then 600 else ev.p.back
-    ev.p.e.net.down = true
-    veil.down(ev.p, ev.by)
-    net.send(
-        "match_down", ev.p.e, owner(ev.by), ev.weapon or "", ev.zone or "", ev.dist or 0, ev.dir or UP,
-        table.concat(helped, ","), back
-    )
-end)
-on("match:spawn", function(ev)
-    if not active() then return end
-    local q = ev.p
-    -- Beim Eintreten gibt es die Figur drüben noch nicht, dann genügen die Felder
-    if not q.net or not q.e.alive then return end
-    q.e.net.down = false
-    veil.back(q)
-    if net.online then net.send("match_up", q.e, q.s.s.yaw % 360, q.worn or "", q.s.s.shield) end
-end)
-on("ability", function(ev)
-    if not active() or not net.online then return end
-    local s = shooter.of(ev.u.e)
-    if not s or not s.e.alive then return end
-    local a = shooter.ability.load(ev.name)
-    if ev.phase == "start" then
-        local k = ev.u.casting
-        if not k then return end
-        veil.trick(s, a)
-        tell(net.player(s.e), s.e, "match_trick", ev.name, k.dir, k.pos or s.e.pos, k.target, true)
-    elseif a.hold > 0 and ev.phase ~= "cast" then
-        tell(net.player(s.e), s.e, "match_trick", ev.name, UP, s.e.pos, nil, false)
-    end
-end)
-on("buff", function(ev)
-    if not active() or not net.online or not ev.u.e.alive then return end
-    if ev.by == ev.u.e.id or not shooter.of(ev.u.e) then return end
-    tell(nil, ev.u.e, "match_buff", ev.name, ev.secs or 0, ev.on)
-end)
+require("skald/match/hits")(active)
 
 -- Was Mitspieler wollen ------------------------------------------------------
 net.on("match_view", function(p, third, left) drive.views[p.id] = { third = third, left = left } end)
@@ -293,6 +250,14 @@ end)
 net.on("match_kit", function(p, name)
     local q = active() and of(p)
     if q then game:equip(q, name) end
+end)
+net.on("match_use", function(p, name)
+    local q = active() and of(p)
+    if q then loot.use(game, q, name) end
+end)
+net.on("match_toss", function(p, name, n)
+    local q = active() and of(p)
+    if q then loot.toss(game, q, name, n) end
 end)
 
 return S

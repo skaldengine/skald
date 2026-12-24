@@ -21,7 +21,7 @@ pub const TILES: Kind = Kind {
     icon: icons::GRID_FOUR,
     page: "2d",
     parts: &[part("", "2d#tiles/<name>.toml"), part("[tile.*]", "2d#tile.x")],
-    own: None,
+    own: Some("tileset"),
 };
 
 const GRIDS: Hint = Choice(&["square", "iso", "stagger", "hex", "hex_flat"]);

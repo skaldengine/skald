@@ -4,10 +4,14 @@ mod brand;
 mod dist;
 mod icon;
 mod items;
+pub mod kinds;
 mod patch;
 mod program;
+mod shapes;
 mod sound;
 mod split;
+mod texts;
+mod trim;
 
 use super::check;
 use crate::boot;
@@ -17,8 +21,8 @@ use items::Items;
 use patch::Old;
 use skald_core::files::Workspace;
 use skald_core::{
-    assets::{Assets, MaxSize, Split},
-    files::{Item, MANIFEST, Manifest, Writer, seal},
+    assets::{Assets, Edge, MaxSize, Split},
+    files::{self, Item, MANIFEST, Manifest, Writer, seal},
     scene::SceneDesc,
 };
 use std::{
@@ -40,30 +44,39 @@ pub struct Opts {
     /// Cut pack files into parts of at most this size, for example 1900MB, or none
     #[arg(long, value_name = "SIZE")]
     max_size: Option<MaxSize>,
+    /// Longest edge of the textures in the finished game, for example 2048, or 0 to leave them alone
+    #[arg(long, value_name = "PIXELS")]
+    textures: Option<Edge>,
     /// Write only what changed since this finished game, as patch<n>.skp to copy into its folder
     #[arg(long, value_name = "FOLDER", conflicts_with = "split")]
     patch: Option<PathBuf>,
+    /// Build only a server without picture and sound, much smaller and without a graphics card, into dist/<title> Server
+    #[arg(long, conflicts_with = "patch")]
+    server: bool,
 }
 
 pub fn build(root: &Workspace, game: &str, o: Opts) -> Result<()> {
     let t = Instant::now();
+    ensure!(
+        !o.server || files::exists(root.game(game).join("net.toml")),
+        "'{game}' has no net.toml, so a server has nothing to do. See: skald docs networking"
+    );
     let old = o.patch.as_deref().map(Old::open).transpose()?;
     let err = check(root, game, true)?;
     ensure!(err.is_empty(), "Fix these errors first:\n{}", err.join("\n"));
     println!("Checked ({:.0} s).", t.elapsed().as_secs_f32());
-    let a = Assets::open(root, game)?;
+    let mut a = Assets::open(root, game)?;
+    leave_out(&mut a)?;
     let own = &a.info.build.icon;
     let icon = if own.is_empty() { None } else { Some(icon::make(&a.game, own)?) };
     let exe = program::program(&root.home)?;
-    let exe = brand::brand(&exe, &root.join("cache/player"), &a.info, icon.as_deref())?;
-    let mut r = boot::renderer(&boot::gpu(None, false, root)?, root)?;
-    for s in a.list("scenes", "toml") {
-        r.ready_for(a.shaders(), SceneDesc::head(&a, &s)?.is_flat(), false)?;
-    }
-    let items = Items::collect(root, game, &a, &mut r)?;
+    let exe = brand::brand(&exe, &root.join("cache/player"), &a.info, icon.as_deref(), o.server)?;
+    // Gekürzte Dateien eines Servers, bis sie im Paket sind
+    let bare = root.join("cache/server").join(game.trim_start_matches("../"));
+    let items = if o.server { Items::for_server(game, &a, &bare)? } else { seen(root, game, &a, o.textures)? };
     println!("{} files ready ({:.0} s). Writing …", items.len(), t.elapsed().as_secs_f32());
 
-    let title = file_name(&a.info.title).unwrap_or(game.into());
+    let title = file_name(&a.info.title).unwrap_or(game.into()) + if o.server { " Server" } else { "" };
     let name = old.as_ref().map_or(title.clone(), |p| format!("{title} patch{}", p.next));
     let dist = o.out.unwrap_or_else(|| root.join("dist").join(name));
     let program = format!("{title}{}", std::env::consts::EXE_SUFFIX);
@@ -81,12 +94,41 @@ pub fn build(root: &Workspace, game: &str, o: Opts) -> Result<()> {
         println!("{new} files changed, {gone} removed, program {}", if prog { "changed" } else { "unchanged" });
     } else {
         clear(&dist, &program)?;
-        let m = Manifest { game: game.into(), files: vec![program.clone()], ..Default::default() };
-        let way = o.split.unwrap_or(a.info.build.split);
+        let m = Manifest { game: game.into(), server: o.server, files: vec![program.clone()], ..Default::default() };
+        // Einen Server lädt niemand stückweise herunter
+        let way = o.split.unwrap_or(if o.server { Split::None } else { a.info.build.split });
         write(&dist, &exe, &program, m, way, limit, split::split(&a, way, items)?)?;
+    }
+    if o.server {
+        std::fs::remove_dir_all(&bare).ok();
     }
     report(&dist, t);
     Ok(())
+}
+/// Szenen vergessen, die laut `game.toml` nicht mitkommen sollen
+fn leave_out(a: &mut Assets) -> Result<()> {
+    let (all, out) = (a.list("scenes", "toml"), a.info.build.leave_out.clone());
+    for s in &out {
+        ensure!(all.contains(s), "game.toml, [build] leave_out: there is no scene '{s}'. Scenes: {}", all.join(", "));
+        ensure!(
+            *s != a.info.start,
+            "game.toml, [build] leave_out: the game starts with '{s}', so it has to come along"
+        );
+    }
+    a.left_out = out;
+    Ok(())
+}
+/// Alles für ein Spiel mit Bild. Seine Shader und Texturen entstehen auf der Grafikkarte dieses Rechners
+fn seen(root: &Workspace, game: &str, a: &Assets, top: Option<Edge>) -> Result<Vec<Item>> {
+    let mut r = boot::renderer(&boot::gpu(None, false, root)?, root)?;
+    for s in a.list("scenes", "toml") {
+        r.ready_for(a.shaders(), SceneDesc::head(a, &s)?.is_flat(), false)?;
+    }
+    let mut items = Items::collect(root, game, a, &mut r)?;
+    // Auch ein Spiel neben `games/` bekommt seinen Platz darin
+    let small = root.join("cache/player/textures").join(game.trim_start_matches("../"));
+    trim::trim(&mut items, &small, top.unwrap_or(a.info.build.textures))?;
+    Ok(items)
 }
 /// `m` nennt das Spiel und sein Programm, die Pakete kommen hier dazu
 fn write(

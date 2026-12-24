@@ -1,0 +1,6 @@
+# What `skald new --kind football` makes besides the files in this folder. It is not copied into the game.
+title = "Football"
+about = "three against three and two keepers in a cage: alone, up to four people at one screen, or over the network"
+models = ["plain", "pitch", "goalposts", "ball", "hoarding", "fence", "stand", "floodlight", "footballer", "mark"]
+textures = ["grass", "earth", "steel", "paint", "wood", "cloth", "concrete"]
+sounds = ["ball", "post", "whistle", "crowd", "cheer", "hit", "slide", "win", "lose"]

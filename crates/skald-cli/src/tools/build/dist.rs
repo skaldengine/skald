@@ -1,4 +1,5 @@
 //! Der Ordner des fertigen Spiels: alten Stand entfernen, neuen vorstellen.
+use super::kinds;
 use anyhow::{Context, Result, ensure};
 use skald_core::files::{MANIFEST, Manifest, is_pack, list, own_pack, walk};
 use std::{
@@ -70,6 +71,11 @@ pub fn report(dist: &Path, t: Instant) {
     );
     for (b, p) in v.iter().rev().take(6) {
         println!("  {:6} MB  {}", b / 1_000_000, p.strip_prefix(dist).unwrap_or(p).display());
+    }
+    let all = kinds::inside(v.iter().map(|x| x.1.as_path()).filter(|p| is_pack(p)));
+    if !all.is_empty() {
+        let one = |k: &kinds::Kind| format!("{} {:.1} MB", k.name, k.stored as f64 / 1e6);
+        println!("Inside: {}", all.iter().map(one).collect::<Vec<_>>().join(", "));
     }
 }
 

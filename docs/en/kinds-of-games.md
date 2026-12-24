@@ -16,6 +16,7 @@ skald play
 | `arena` | A walled yard for two teams of three, three guns, three kinds of match. At once with bots, over the network by *Host* and *Join* in its menu, or up to four people at one screen | [`skald/match`](matches.md), [weapons](weapons.md), [`net.toml`](networking.md) |
 | `platformer` | Islands in the air, coins, springs, moving platforms, checkpoints | `skald/player` side, parts |
 | `platformer2d` | A glowing forest in painted flat pictures: run, jump, swim, dash, collect lights | [`canvas`](2d.md), `skald/platformer` |
+| `metroidvania` | One connected cave in pixels: strike in four directions, find three relics that open new ways, rest at statues, a map that draws itself, a guardian before the way out | [`canvas`](2d.md), `skald/platformer`, [saving](saving.md) |
 | `topdown` | A yard at night, enemies in five waves, a gun, barrels that explode | `skald/player` top, `skald/health`, `spawn.wave` |
 | `topdown2d` | A meadow at dusk in pixels, seen from above: slimes to fight, crystals to bring home | [`canvas`](2d.md), `skald/topdown` |
 | `racing` | Karts on a small course, three laps against four drivers, best times | [first car and track](cars.md#your-first-car-on-your-own-track), [cars](cars.md), [racing](racing.md) |
@@ -24,12 +25,13 @@ skald play
 | `wildlife` | A meadow where hundreds of hares and their foxes live by themselves, and grass, hares and foxes rise and fall in waves: let it rain, bring in animals, keep both kinds alive | [simulation](simulation.md) with rules only, `skald/overview`, `skald/charts` |
 | `survival` | A fire in the woods: fell trees, break rocks, pick mushrooms, build palisades, gates and stakes on squares, and hold out for three nights | `skald/player` top, `skald/grid`, `spawn.wave`, [`[sky]`](weather.md), [`[nav]`](ai.md) |
 | `tactics` | Three figures against many on squares, turn by turn, without luck: ways, reach, sight, healing, a step back | `skald/grid`, `skald/phase`, `skald/pointer` |
+| `football` | Three against three and two keepers in a cage under floodlights, a match of three minutes: alone, up to four people at one screen in one picture, or six over the network, together or against each other | [`net.toml`](networking.md) and [`net.person`](networking.md#two-people-at-one-computer), a ball in plain numbers |
 | `cards` | A deck of cards against four foes, one after the other: energy, guard, poison, a new card after every fight | `skald/deck`, `skald/hand`, `skald/phase` |
 | `rhythm` | Four keys, four lanes, two songs written in a text file: every key hit in time is a note of the melody | `skald/beat`, `skald/phase` |
 | `puzzle` | Stones, mirrors and beams of light on squares, with undo and six levels | `skald/grid` |
 | `empty` | Ground, sky, one cube. The beginning of [a 2D game of your own](2d.md#your-first-2d-game) too | |
 
-Without `--kind` it is `thirdperson`. For anything that people play with each other over a network start with `arena`: [two of you in five minutes](networking.md#two-of-you-in-five-minutes).
+Without `--kind` it is `thirdperson`. For anything that people play with each other over a network start with `arena`, or with `football`, where all rules stand in the scripts of the game: [two of you in five minutes](networking.md#two-of-you-in-five-minutes).
 
 All of them run at once, without downloads: models, textures and sounds are generated into the game folder as ordinary files. All of them can be played with the keyboard and with a gamepad, show their keys on the screen for the first seconds, and have a pause menu with a new start and the settings. `README.md` in the new game lists the keys and says what to change first. All of them pass `skald check`, and a bot plays each of them to its end in `skald test`.
 
@@ -45,7 +47,7 @@ Kinds are starting points, not modes. The engine does not know which one you too
 
 Begin with the kind whose camera and control fit, and take blocks from the others.
 
-Several people at one screen are [`skald/players`](building-blocks.md#skaldplayers), several computers are [`net.toml`](networking.md). `arena` has both.
+Several people at one screen are [`skald/players`](building-blocks.md#skaldplayers), several computers are [`net.toml`](networking.md). `arena` has both. `football` too, but everybody at one screen looks at the same picture.
 
 ## Is it any good?
 

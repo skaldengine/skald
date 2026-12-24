@@ -7,17 +7,20 @@ mod faces;
 mod grasp;
 mod held;
 mod needs;
+mod outlook;
+mod shipped;
 mod speech;
 mod tables;
 mod upload;
 mod volumes;
 
-pub use cooker::{Cooker, ShardNames, Take, shard_name, voice_name};
+pub use cooker::{Cooker, OutlookInfo, ShardNames, Take, is_outlook, shard_name, voice_name};
 pub use faces::Surface;
 pub use grasp::Grasps;
 pub use needs::Needs;
+pub use outlook::Far;
 pub use skald_scene::Height;
-pub use skald_ui::{BuildInfo, Folder, GameInfo, Load, MaxSize, Split, Unsaved};
+pub use skald_ui::{BuildInfo, Edge, Folder, GameInfo, Load, MaxSize, Split, Unsaved};
 pub use speech::Speech;
 pub use upload::Skies;
 
@@ -73,6 +76,9 @@ pub struct Assets {
     pub shelf: Arc<Shelf>,
     /// Länder, die schon gerechnet sind
     pub(crate) lands: Lands,
+    /// Bekommen Zonen ihre Fernsicht?
+    pub far: Far,
+    outlook: outlook::Outlooks,
 }
 
 impl Deref for Assets {
@@ -119,6 +125,8 @@ impl Assets {
             libs,
             speech: Default::default(),
             lands: Default::default(),
+            far: Far::Never,
+            outlook: Default::default(),
         };
         a.desk.settings = Settings::new(&a)?;
         a.refresh_words()?;
@@ -166,6 +174,8 @@ impl Assets {
             speech: Default::default(),
             faces: Default::default(),
             lands: Default::default(),
+            far: Far::Never,
+            outlook: Default::default(),
         }
     }
     /// Eigene Höhenkarte einer Szene

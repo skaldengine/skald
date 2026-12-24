@@ -1,7 +1,8 @@
 //! Der Bewuchs einer Landschaft als Feld für die Shader, für jede Kamera mit ihren eigenen Grenzen.
 use super::{
     BLOCK, Soil, Sort,
-    store::{FieldGpu, KindGpu, bare, widest},
+    kinds::{bare, widest},
+    store::{FieldGpu, KindGpu},
 };
 use crate::{I_WIND, View, res::Resources};
 use anyhow::Result;
@@ -29,7 +30,7 @@ impl Growth {
         let mut known = self.sorts.iter().filter_map(|s| res.mesh_ids.get(&s.model));
         known.any(|i| res.meshes[*i as usize].clear.kinds != 0)
     }
-    fn kind(&self, res: &Resources, s: &Sort) -> KindGpu {
+    fn kind(&self, res: &Resources, s: &Sort, sheet: &dyn Fn(u32) -> u32) -> KindGpu {
         let k = bare(res, &s.model);
         // Dünne Blätter verschwinden in groben Stufen, und große Lappen statt Laub sieht man weit
         let cards = k.mesh != u32::MAX && res.meshes[k.mesh as usize].info.cards;
@@ -39,18 +40,25 @@ impl Growth {
             far: s.far,
             limit: self.limit[!s.grass as usize],
             amount: if s.grass { self.amount } else { -1.0 },
+            sheet: if s.wind && !s.grass && k.mesh != u32::MAX { sheet(k.mesh) } else { u32::MAX },
             ..k
         }
     }
-    /// Das Feld für die Shader
-    pub(super) fn field(&self, cmd: &Cmd, res: &Resources, v: &View) -> Result<Option<FieldGpu>> {
+    /// Das Feld für die Shader. `sheet`: Bogen mit den Bildern eines Netzes
+    pub(super) fn field(
+        &self,
+        cmd: &Cmd,
+        res: &Resources,
+        v: &View,
+        sheet: &dyn Fn(u32) -> u32,
+    ) -> Result<Option<FieldGpu>> {
         let mut soil = self.soil();
         if soil.top == 0 {
             return Ok(None);
         }
         soil.follow(cmd, &res.gpu)?;
         let Some(card) = &soil.card else { return Ok(None) };
-        let kinds: Vec<KindGpu> = self.sorts.iter().map(|s| self.kind(res, s)).collect();
+        let kinds: Vec<KindGpu> = self.sorts.iter().map(|s| self.kind(res, s, sheet)).collect();
         Ok(Some(FieldGpu {
             seeds: card.seeds.addr,
             blocks: card.balls.addr,

@@ -156,7 +156,7 @@ One entry of `wheel`:
 | `pos`, `rot`, `name` | `[0, 0, 0]`, `[0, 0, 0]`, `""` | Middle, turn in degrees, name for scripts and events |
 | `only` | `[]` | Only things with one of these tags count |
 | `gravity` | – | Instead of the gravity of the scene |
-| `wind` | `[0, 0, 0]` | m/s |
+| `wind` | `[0, 0, 0]` | m/s, on top of the wind of the scene. It pushes loose things, cloth, boats, planes, columns of smoke and the models that [effects](effects.md) throw |
 | `pull` | 0 | Towards the centre, m/s², negative = away |
 | `swirl` | 0 | Around the upright axis, m/s |
 | `drag` | 0 | Slows everything down, per second |
@@ -235,9 +235,23 @@ end)
 | `stagger` | 0.5 | |
 | `knee` | 1.1 | Legs only |
 | `fall` | 2.6 | Whoever falls gets up by themselves only with `rise` in `[ragdoll]` |
+| `unseat` | 0 | Falls out of the saddle. 3 is a good value for a lance |
 | `head`, `arms`, `legs` | 1.5, 0.6, 1.2 | How much more or less a hit counts there |
 
-Riders, drivers and climbers only flinch, and so do animals unless it makes them stagger or fall. `e:strike` remains the call for a limb that should hang loose for a moment.
+With recordings of people being hit, name them in the same file, and each hit plays the one that goes where the blow pushes, [found by the engine](motion.md#which-recording-fits):
+
+```toml
+[act.flinch]
+clips = ["hit_light_*"]
+mirror = true              # a blow from the left is one from the right with sides swapped
+[act.stagger]
+clips = ["hit_heavy_*"]
+mirror = true
+```
+
+`[act.knee]` works the same way. A recorded flinch only plays while no other clip runs, so nobody is stopped in the middle of an attack by a pebble. The calculated flinch comes on top, weaker, which makes two hits with the same recording look different. Without these entries, or if no recording goes in the direction of the blow, everything is calculated.
+
+Drivers and climbers only flinch, riders too unless `unseat` is set, and so do animals unless it makes them stagger or fall. `e:strike` remains the call for a limb that should hang loose for a moment.
 
 ## Things that break
 
@@ -337,7 +351,27 @@ inside = "rubble"       # material of the broken faces
 | `seed` | 0 | Another pattern |
 | `sheet` | 0 | For a [pane of glass](#panes) or anything else without a back: thickness of its pieces in metres, 0.002 to 0.2 |
 | `framed` | false | Only with `sheet`: pieces at the border of the pane stay in the frame |
+| `building` | false | Knows its load and comes down when it loses a support, see [Buildings](#buildings) |
+| `margin` | 2 | Only with `building`: every bond holds at least so many times what it carries while all is whole, 1.05 to 50 |
 | `pattern` | by kind | Only with `sheet`: `star` (long splinters around a point, window glass), `crumbs` (equal small pieces, toughened glass) or `cells` (large and small mixed) |
+
+A model of several materials, such as a house of brick with beams and window glass, breaks as each part of it would. `of` names materials of the model. A separate part of the mesh belongs to the one it shows most of. It needs `parts = true`.
+
+```toml
+[house]
+kind = "stone"                 # everything that is not named below
+parts = true
+pieces = 400
+inside = "rubble"
+[house.of.oak]                 # beams: "oak" is a material of the model
+kind = "wood"
+inside = "splinters"
+[house.of.pane]
+kind = "glass"
+inside = "glass_edge"
+```
+
+`kind`, `inside`, `strength`, `density`, `grain` and `rough` are possible there. What is missing is as in `[house]`. Two materials hold on to each other as well as the weaker one would.
 
 Every kind breaks in its own way:
 
@@ -349,7 +383,7 @@ Every kind breaks in its own way:
 | `glass` | Flat shards that fall to crumbs when they hit the ground. A crack is only a hairline |
 | `metal` | Bends off in few pieces and takes a lot |
 
-A shard only turns to crumbs if `[[break]]` in [`impacts.toml`](#sounds-and-dust) has particles for its kind, otherwise it would vanish in plain sight. Rubble stays for `debris_time` seconds of the scene, then it sinks in and dissolves. Pieces of more than 160 kg stay.
+A shard only turns to crumbs if `[[break]]` in [`impacts.toml`](#sounds-and-dust) has particles for its kind, otherwise it would vanish in plain sight. Rubble stays for `debris_time` seconds of the scene, then it sinks in and dissolves. Pieces of more than 160 kg stay, and so does all rubble of a [building](#buildings).
 
 Without `sheet` the mesh should be closed. Texture coordinates of inner faces are in metres. `breaks = false` on an entity protects it.
 
@@ -369,6 +403,54 @@ falls = 180             # stands fixed, and falls as 180 kg when nothing carries
 It stands as long as the ground or something fixed touches its underside on more than one side of its middle, so a beam with one post left tips over. What only touches it from the side or from above does not hold it, and neither does anything loose. If it falls, whatever stood on it falls next. A thing that can break and is already damaged loses only the part that has nothing below it.
 
 The engine looks again only where something fixed came, went, moved or broke, and once at the start: what hangs in the air then falls at once. `shape = "mesh"` cannot fall, use `hull` or a simple shape. In a network game every program works it out for itself from what broke; an entity that is [shared](networking.md#thingname-shared-entities) follows the server.
+
+### Buildings
+
+A house, a tower or a footbridge from one ordinary model:
+
+```toml
+[footbridge]
+kind = "wood"
+parts = true            # beams and boards of the model stay whole where possible
+pieces = 200
+building = true
+margin = 1.6            # near its limit already. 5 = built for eternity
+```
+
+Without `building` what is left of a wall is judged roughly, which is enough for walls, statues and crates. With it the engine works out what every bond carries: weight, and the leverage of everything that sticks out. First it does so for the whole building, and every bond then holds at least `margin` times that, so no building falls down because of how it was modelled. After damage it does so again with what still stands. A balcony that hung on two beams breaks off at the wall when one is gone. A tower that lost one side of its foot leans on the rest, cracks there and falls to that side.
+
+What it carries counts as well: loose bodies that lie on it, and things with [`falls`](#what-loses-its-support) that stand on it, with all that stands on those. Give the furniture, the roof tiles or the bell a mass or `falls`, and they are part of the load. Characters and cars do not count.
+
+When much of it comes down at once:
+
+- the pieces slide past each other for a moment instead of jamming,
+- pieces that land on what still stands hit it like any other blow, and their weight stays on it. So one floor takes the next one along,
+- scripts hear `collapse`, and [`[[collapse]]`](#sounds-and-dust) in `impacts.toml` has a sound for it and dust for every heavy piece that lands.
+
+Rubble of a building stays where it lies. `debris_time` does not count for it, only when a scene has more than `debris` loose pieces the oldest small ones go. It falls asleep and then costs next to nothing. Pieces of 25 kg and more that lie still for 1.5 seconds become part of the [navigation mesh](ai.md): ways lead around them or over them. They come back in a [save](saving.md) where they lay.
+
+Everything that breaks things breaks buildings: what is thrown, [`world:blast`](#in-scripts), `e:smash`, the guns of `skald/shooter`, [cars](cars.md) and [characters](#characters-that-break-things).
+
+The work is limited to a fixed amount per frame for all buildings together, so a large house takes a few frames longer to notice and does not make the picture stutter. A building that nobody touched costs nothing. 100 to 400 pieces are a good size. For a street, let every house be an entity of its own.
+
+`skald break house` tells before the game does what an ordinary model is good for: which parts it has, what they are made of, which hang in the air, and what falls if a support goes. With `--write` it writes the entry for `breakables.toml`. See [Command line](cli.md#skald-break). `skald recipe einsturz` and `skald --game labor play --scene einsturz` show a house and a footbridge, and an ogre who runs through them.
+
+### Characters that break things
+
+With `[smash]` in `characters/<name>.toml` a figure breaks what is breakable, without a line of script:
+
+```toml
+[smash]
+blow = 900              # Ns that an attack puts into whatever it meets
+run = 0.5               # share of its momentum that goes into what it runs into
+```
+
+| Key | Default | |
+|---|---|---|
+| `blow` | 0 | From `e:attack` to `e:attack_end` the blade, or the bone, hits every breakable thing it meets once, with this push in Ns |
+| `run` | 0 | Share of weight times speed that hits what stands in its way. What gives way does not hold it up |
+
+Both are for a figure of scale 1 and grow with its size like its weight. A strong man has a `blow` of about 150: jars and thin boards. An ogre of 900 kg that runs at 6 m/s with `run = 1` puts 5400 Ns into a wall and goes through it. `run` needs at least 1 m/s straight at the thing; walking along a wall does nothing.
 
 ### Panes
 
@@ -461,7 +543,7 @@ Things of the scene, fragments and falling characters press into it. Characters 
 
 ## Mud and snow
 
-On a [ground of a landscape](land.md#ground) with `soft`, loose things sink in: as deep as `soft` says at 400 kg per m², a light crate less, a block of stone up to 1.4 times as much, thin things never more than a quarter of their thickness. Snow lies on top of that and carries nothing, but it holds things up as well. Whatever slides or rolls there slows down, the more the deeper it lies, and crates, barrels, rubble and people who fell press tracks within 24 m of a camera, at most 12 new ones per frame. On firm ground all of this costs nothing.
+On a [ground of a landscape](land.md#ground) with `soft`, loose things sink in: as deep as `soft` says at 400 kg per m², a light crate less, a block of stone up to 1.4 times as much, thin things never more than a quarter of their thickness. Snow lies on top of that and carries nothing, but it holds things up as well. Whatever slides or rolls there slows down, the more the deeper it lies, and crates, barrels, rubble and people who fell press tracks within 80 m of a camera, at most 12 new ones per frame. On firm ground all of this costs nothing.
 
 ## Sounds and dust
 
@@ -478,6 +560,9 @@ kind = "wood"           # material of the collider, or kind from breakables.toml
 sound = "crack"
 heavy_sound = "splinter"
 heavy = 0.2             # from this many m² of broken surface on
+[[collapse]]            # a building comes down
+sound = "rumble"
+fx = [{ kind = "staub", count = 10, spread = 2.5, size = 0.4, grow = 5, life = 6, drag = 2, color = [0.6, 0.6, 0.6, 0.2] }]
 ```
 
 | Key | `[[impact]]` | `[[break]]` | |
@@ -493,6 +578,15 @@ heavy = 0.2             # from this many m² of broken surface on
 | `range` | 35 | 60 | How far one hears it, m |
 | `fx` | `[]` | `[]` | `kind` is any effect from [the library](effects.md), the other keys are those of `fx:burst` |
 
+`[[collapse]]` belongs to [buildings](#buildings):
+
+| Key | Default | |
+|---|---|---|
+| `kind` | any | As in `[[break]]`. Without it for every building that has no rule of its own |
+| `mass` | 500 | From so many kg on that come down together it is heard. It is as loud as it gets at eight times as much |
+| `sound`, `vol`, `pitch`, `range` | –, 1, `[0.92, 1.08]`, 250 | |
+| `fx` | `[]` | Where a heavy piece lands. All of it at a push of twice `mass` in Ns, less for lighter ones |
+
 ## In scripts
 
 | | |
@@ -503,8 +597,8 @@ heavy = 0.2             # from this many m² of broken surface on
 | `world:volume{ … }`, `world:volume(name)` | Fields `on`, `pos`, `wind`, and only for writing `gravity` (nil = that of the scene), `pull`, `swirl`. `v:inside()`, `v:remove()`. |
 | `world:vehicle{ … }`, `world:vehicle(name)` | Fields `drive` (−1 to 1), `steer` (−1 left to 1), `brake` (0 to 1). Read only: `speed` (m/s forward), `body`, `alive` |
 | `world:cloth{ … }` | The cloth as an entity. `c:pin{ … }`, `c:unpin(name)` (without a name all of it), `c:slash(a, b, radius)` cuts it. `c:soft{ firm, air }` for [solid ones](#soft-all-the-way-through). |
-| `world:blast{ pos, radius, power, lift, cover, soft, figures }` | Pressure wave. `radius` 5 m. `power` 600 is in Ns per m²: 200 topples crates, 2000 takes a wall apart. `lift` 0.35 is how much it throws upwards. Walls protect characters unless `cover = false`. `soft = true` breaks nothing. `figures = false` leaves characters alone. |
-| `world:gravity(v)`, `world:wind(pos)` | Read or change gravity, read the wind |
+| `world:blast{ pos, radius, power, lift, cover, soft, figures, crater }` | Pressure wave. `radius` 5 m. `power` 600 is in Ns per m²: 200 topples crates, 2000 takes a wall apart. `lift` 0.35 is how much it throws upwards. Walls protect characters unless `cover = false`. `soft = true` breaks nothing. `figures = false` leaves characters alone. `crater = 1.2` leaves a hole of this depth in the ground of a [landscape](land.md#digging), flatter the higher above it. |
+| `world:gravity(v)`, `world:wind(pos)` | Read or change gravity, read the wind: that of the scene or its [weather](weather.md) with its gusts, and that of all volumes at this place |
 | `world:overlap{ shape, size, pos, rot }` | Entities a shape touches, without a shape a sphere of 0.5 m. `size` and `rot` are those of a collider. Also `fixed` and `loose` (true), `limbs` (false) and `ignore`, an entity. |
 | `world:sweep{ shape, size, pos, dir, max }` | The first thing a moving shape hits, like `world:ray`. `dir` and `max` are needed, the rest is as in `world:overlap`. |
 | `e.speed`, `e.spin` | Of a loose body, m/s and rad/s. Writing sets it. |
@@ -526,6 +620,7 @@ heavy = 0.2             # from this many m² of broken surface on
 | `touch` | `a, b, a_material, b_material, pos, normal, speed, impulse` |
 | `enter`, `leave` | `name, who` |
 | `break` | `who, pos, area, left`: m² torn, and the share from 0 to 1 that still stands |
+| `collapse` | `who, pos, mass, left`: much of a [building](#buildings) comes down, kg and the share that still stands. Once per collapse |
 | `crack` | `who, pos, area`: it is damaged and still holds |
 | `rip` | `who, pos` |
 | `snap` | `name, id, pos`: a joint has torn |

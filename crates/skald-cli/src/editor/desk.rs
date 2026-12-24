@@ -227,17 +227,8 @@ impl Desk {
             Ask::Scene(s) => self.open(&s),
             Ask::Rebuild => self.rebuild(),
             Ask::Stock => self.supply(|e| e.restock()),
-            Ask::Materials => {
-                let mut now = None;
-                self.supply(|e| {
-                    let m = e.a.materials()?;
-                    e.use_materials(&m)?;
-                    now = Some(m);
-                    Ok(())
-                });
-                // Der Dev-Modus setzt seinen Stand ein, wenn eine Textur neu ist: Es muss derselbe sein
-                self.dev.mats = now.unwrap_or(std::mem::take(&mut self.dev.mats));
-            }
+            Ask::Materials => self.renew_materials(),
+            Ask::Shaders => self.renew_shaders(),
             Ask::Cook(m) => {
                 let s = self.game.as_ref();
                 if s.is_some_and(|s| !self.dev.cook(s, &m)) {

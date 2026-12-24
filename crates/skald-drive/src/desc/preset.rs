@@ -1,7 +1,7 @@
 //! Vorlagen: fertige Autos, von denen eine Datei nur abweicht.
 use anyhow::{Result, bail};
 
-pub const PRESETS: [(&str, &str); 7] = [
+pub const PRESETS: [(&str, &str); 9] = [
     ("hatchback", include_str!("../../presets/hatchback.toml")),
     ("muscle", include_str!("../../presets/muscle.toml")),
     ("gt", include_str!("../../presets/gt.toml")),
@@ -9,6 +9,8 @@ pub const PRESETS: [(&str, &str); 7] = [
     ("kart", include_str!("../../presets/kart.toml")),
     ("truck", include_str!("../../presets/truck.toml")),
     ("bike", include_str!("../../presets/bike.toml")),
+    ("bicycle", include_str!("../../presets/bicycle.toml")),
+    ("tank", include_str!("../../presets/tank.toml")),
 ];
 
 pub fn table(name: &str) -> Result<toml::Table> {

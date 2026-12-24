@@ -52,6 +52,14 @@ pub struct GlassGpu {
 gpu! { pub struct PaintGpu {
     flip: [f32; 3], metal: f32, rough: f32, coat_rough: f32, flakes: f32, flake_size: f32, peel: f32,
 } }
+gpu! {
+/// Gegenstück zu `GroomDesc`, siehe `res/groom`
+pub struct GroomGpu {
+    comb: [f32; 3], lift: f32, root: [f32; 3], length: f32, tip: [f32; 3], vary: f32,
+    width: f32, taper: f32, bend: f32, fall: f32, curl: f32, turns: f32, clump: f32, clump_size: f32,
+    frizz: f32, under: f32, stiff: f32, damp: f32, weight: f32, wind: f32, mask: u32,
+    spots: [[f32; 4]; 4], soft: [f32; 4],
+} }
 gpu! { pub struct TermGpu { by: u32, from: f32, scale: f32, size: f32 } }
 gpu! {
 /// Eine Lage aus `res/stack.rs`. Liegt in einer Zeile der Materialtabelle und muss hineinpassen
@@ -125,7 +133,7 @@ gpu! { pub struct FrameGpu {
     tests: u32, lod: f32,
     own: u64, grids: u64,
     level_a: [f32; 3], level_mix: f32, level_b: [f32; 3], level_min: f32, level_px: [f32; 2], level_time: [f32; 2],
-    lifts: u32, thin: u32,
+    lifts: u32, thin: u32, hair: f32, pad_h: u32,
 } }
 gpu! { pub struct DecalGpu {
     m: [[f32; 4]; 3], uv: [f32; 4], tint: [f32; 3], material: u32,

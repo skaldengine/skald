@@ -5,6 +5,7 @@ mod change;
 mod motion;
 mod read;
 mod state;
+mod why;
 
 use crate::{
     action::Action,
@@ -15,7 +16,7 @@ use crate::{
     },
     panel::{Home, Panel, PanelInfo},
     prompt::Prompt,
-    theme::{self, icons, widgets},
+    theme::{self, icon, icons, widgets},
 };
 use egui::{Align, Layout, RichText, ScrollArea, Ui, UiBuilder};
 use read::Machine;
@@ -29,7 +30,7 @@ pub const PANEL: PanelInfo = PanelInfo {
     help: "How a character gets around: states, what they play, when they change, and which one is active",
     home: Home::Bottom,
     actions: ACTIONS,
-    make: || Box::new(Moves),
+    make: || Box::new(Moves::default()),
 };
 const ACTIONS: &[Action] = &[
     Action::new("moves.new", "New movement graph …", "", |cx| {
@@ -107,8 +108,10 @@ struct Now {
     take: String,
     /// Tempo zur Seite und nach vorn
     at: [f32; 2],
+    /// Neue Auskunft, wenn die letzte alt ist
+    why: Option<Value>,
 }
-fn now(cx: &Cx, m: &Machine) -> Option<Now> {
+fn now(cx: &Cx, m: &Machine, log: &why::Log, t: f64) -> Option<Now> {
     let l = cx.live.as_ref().filter(|_| cx.ed.play.on())?;
     let w = l.game.world.borrow();
     let chosen: Vec<u32> = cx.ed.select.items().iter().flat_map(|i| cx.ed.docs.map.ids(*i)).collect();
@@ -117,12 +120,18 @@ fn now(cx: &Cx, m: &Machine) -> Option<Now> {
         let r = c.anim.motion.as_ref()?.base.as_ref()?.report();
         m.states.iter().any(|s| s.name == r.state).then_some(())?;
         let back = e.rot.inverse() * c.vel;
-        Some(Now { who: e.name.clone(), state: r.state, take: r.take, at: [back.x, -back.z] })
+        let why = log.stale(&e.name, &r.state, t).then(|| c.anim.explain());
+        Some(Now { who: e.name.clone(), state: r.state, take: r.take, at: [back.x, -back.z], why })
     };
     chosen.iter().filter_map(|id| w.get(*id)).find_map(of).or_else(|| w.entities.iter().find_map(of))
 }
 
-struct Moves;
+#[derive(Default)]
+struct Moves {
+    log: why::Log,
+    /// Der Zustand der laufenden Figur bleibt gewählt
+    follow: bool,
+}
 impl Panel for Moves {
     fn margin(&self) -> i8 {
         0
@@ -149,6 +158,10 @@ impl Panel for Moves {
                     cx.ed.run("moves.state");
                 }
                 fit = widgets::mini(ui, icons::CORNERS_OUT, "Show everything").clicked();
+                let tip = "Keep the state of the running character selected";
+                if widgets::tool(ui, true, self.follow, icon(icons::CROSSHAIR), tip, 26.0).clicked() {
+                    self.follow ^= true;
+                }
             }
         });
         ui.add_space(2.0);
@@ -159,7 +172,19 @@ impl Panel for Moves {
             return widgets::empty(ui, icons::PERSON_SIMPLE_RUN, "No movement graph is open", more);
         }
         let m = read::read(&cx.ed.docs.p, &file);
-        let live = now(cx, &m);
+        let t = ui.input(|i| i.time);
+        let mut live = now(cx, &m, &self.log, t);
+        match &mut live {
+            Some(n) => {
+                if let Some(w) = n.why.take() {
+                    self.log.take(&n.who, w, t);
+                }
+                if self.follow {
+                    cx.ed.moves.pick = Some(n.state.clone());
+                }
+            }
+            None => self.log = why::Log::default(),
+        }
         let r = cx.ed.docs.p.revision();
         let g = cx.ed.moves.graph(r, || read::graph(&m));
         let pick = cx.ed.moves.pick.as_deref().and_then(|k| g.find(k));
@@ -172,7 +197,10 @@ impl Panel for Moves {
             _ => Mood::Plain,
         };
         let view = &mut cx.ed.moves.view;
+        view.lit = self.log.edge(&g);
         let did = ui.scope_builder(UiBuilder::new().max_rect(left), |ui| graph::show(ui, &g, view, pick, mood)).inner;
+        // Wer selbst etwas wählt, will es auch behalten
+        self.follow &= did.click.is_none() && !did.away;
         if let Some((i, _)) = did.click {
             cx.ed.moves.pick = Some(g.nodes[i].key.clone());
         } else if did.away {
@@ -197,24 +225,34 @@ impl Panel for Moves {
                     }
                 });
             });
-            ScrollArea::vertical().auto_shrink(false).id_salt(&key).show(ui, |ui| match one {
-                Some(s) => state::one(ui, cx, &file, &m, s, live.as_ref().filter(|n| n.state == s.name).map(|n| n.at)),
-                None => {
-                    state::whole(ui, cx, &file, &m, key.as_deref());
-                    if m.any.is_empty() && ui.button("Add a way from every state").clicked() {
-                        let to = json!([{ "state": m.start, "when": "done" }]);
-                        cx.ed.edit("Add a way from every state", |p| p.set(p.root(&file).unwrap(), "to", to));
-                        cx.ed.moves.pick = Some(read::ANY.into());
+            ScrollArea::vertical().auto_shrink(false).id_salt(&key).show(ui, |ui| {
+                if live.is_some()
+                    && let Some(s) = why::show(ui, &self.log)
+                {
+                    (cx.ed.moves.pick, self.follow) = (Some(s), false);
+                }
+                match one {
+                    Some(s) => {
+                        state::one(ui, cx, &file, &m, s, live.as_ref().filter(|n| n.state == s.name).map(|n| n.at))
                     }
-                    ui.add_space(8.0);
-                    let id = ui.scope_id().with("new number");
-                    let mut t: String = ui.data(|d| d.get_temp(id)).unwrap_or_default();
-                    let r = ui.add(egui::TextEdit::singleline(&mut t).hint_text("Name of a new number, then Enter"));
-                    if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
-                        param(cx, &file, t.trim());
-                        t.clear();
+                    None => {
+                        state::whole(ui, cx, &file, &m, key.as_deref());
+                        if m.any.is_empty() && ui.button("Add a way from every state").clicked() {
+                            let to = json!([{ "state": m.start, "when": "done" }]);
+                            cx.ed.edit("Add a way from every state", |p| p.set(p.root(&file).unwrap(), "to", to));
+                            cx.ed.moves.pick = Some(read::ANY.into());
+                        }
+                        ui.add_space(8.0);
+                        let id = ui.scope_id().with("new number");
+                        let mut t: String = ui.data(|d| d.get_temp(id)).unwrap_or_default();
+                        let r =
+                            ui.add(egui::TextEdit::singleline(&mut t).hint_text("Name of a new number, then Enter"));
+                        if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
+                            param(cx, &file, t.trim());
+                            t.clear();
+                        }
+                        ui.data_mut(|d| d.insert_temp(id, t));
                     }
-                    ui.data_mut(|d| d.insert_temp(id, t));
                 }
             });
         });

@@ -1,11 +1,13 @@
 //! Ein Bild Spielzeit: Bewegung, Animation, Physik, Treffer, Teilchen.
 mod attach;
 mod attack;
+mod blow;
 mod fly;
 mod matter;
 mod traces;
 mod walk;
 
+pub use blow::SmashDesc;
 pub use walk::Led;
 
 use crate::{
@@ -29,6 +31,7 @@ impl World {
             self.seat_last = std::array::from_fn(|k| s[k].down);
         }
         self.input = i;
+        self.steps.hear(&self.input.cells);
         self.desk.seized = false;
         self.muted = 0;
         let real = dt.clamp(0.0, 0.05);
@@ -82,6 +85,7 @@ impl World {
         self.named("hits", |w| w.attacks(&chars));
         self.named("cloth", Self::drape);
         self.named("sprites", Self::play_sprites);
+        self.named("fire", Self::tend_fires);
         self.named("particles", Self::move_fx);
         self.named("decals", Self::tend_decals);
         self.sketch();
@@ -158,6 +162,7 @@ impl World {
     }
     /// Was schon leuchtet und was neu entsteht, einen Schritt weiter. Geflogen wird auf der Karte
     pub(crate) fn step_fx(&mut self) {
+        self.tend_flows();
         self.fx.step(&self.effects, self.dt);
         if !self.fx.muted {
             self.fly_pieces();

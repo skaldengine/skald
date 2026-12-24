@@ -20,14 +20,20 @@ pub struct ZoneDesc {
     /// So nah muss die Kamera dem Rand kommen, in Metern
     #[serde(default = "near")]
     pub near: f32,
-    /// Grobes Modell, das aus der Ferne für sie dasteht
+    /// Grobes Modell, das aus der Ferne für sie dasteht. `auto`: Die Engine macht es aus der Zone
     #[serde(default)]
     pub stand_in: String,
 }
 fn near() -> f32 {
     150.0
 }
+/// Als `stand_in`: eine Fernsicht, die die Engine selbst macht
+pub const AUTO: &str = "auto";
+
 impl ZoneDesc {
+    pub fn is_auto(&self) -> bool {
+        self.stand_in == AUTO
+    }
     /// Abstand zum Rand in der Ebene, 0 = darin
     pub fn distance(&self, p: Vec3) -> f32 {
         let d = (Vec2::new(p.x - self.pos.x, p.z - self.pos.z).abs() - Vec2::from(self.size) * 0.5).max(Vec2::ZERO);
@@ -54,6 +60,11 @@ impl SceneDesc {
             ensure!(
                 z.size[0] > 0.0 && z.size[1] > 0.0 && z.near >= 0.0,
                 "{}: size needs two positive lengths, near must not be negative",
+                here()
+            );
+            ensure!(
+                !(z.is_auto() && self.is_flat()),
+                "{}: stand_in = \"auto\" works only in 3D, leave it out in a scene with [canvas]",
                 here()
             );
             let d = Self::read(a, &z.scene).with_context(here)?;

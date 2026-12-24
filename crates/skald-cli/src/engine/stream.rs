@@ -21,18 +21,26 @@ impl Engine {
         }
         let w = self.game.world.borrow();
         let (zones, coming) = (w.zone_key(), self.game.upcoming().and(self.game.preparing()));
-        if zones == self.key.0 && coming == self.key.1.as_deref() {
+        let far = self.game.upcoming().is_some() as u8 + self.game.upcoming_zones().is_some() as u8;
+        if (zones, far, coming) == (self.key.0, self.key.1, self.key.2.as_deref()) {
             return;
         }
-        self.key = (zones, coming.map(String::from));
+        self.key = (zones, far, coming.map(String::from));
         skald_gpu::mark("entering or leaving", "a zone", Instant::now(), 0);
         let (mut need, mut next) = w.zone_needs();
         need.add(&self.base);
         if let (Some(n), Some(name)) = (self.game.upcoming(), self.game.preparing()) {
             next.add(n);
+            self.game.upcoming_zones().into_iter().for_each(|n| next.add(n));
             self.ahead = Some((name.into(), n.clone()));
         }
         self.stock.enter(need, next);
+        let new = self.stock.learn(&self.a);
+        if !new.is_empty()
+            && let Err(e) = self.r.res.learn(new)
+        {
+            log::warn!("The zones have no far view: {e:#}");
+        }
         // Die Kamera ist zu etwas gesprungen, das noch nicht da ist: lieber kurz warten als Löcher zeigen
         if self.gentle && w.cut && self.stock.lacks(&self.r) {
             self.waiting = Some(Instant::now());

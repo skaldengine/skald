@@ -91,9 +91,19 @@ impl Detail {
         for (n, _, _, _) in SNOW.into_iter().chain([MOSS]) {
             d.id(n);
         }
+        d.seen = vec![0.0; d.sets.len()];
+        d.learn(mats);
+        d
+    }
+    /// Weitere Materialien
+    pub fn learn(&mut self, mats: &[(String, MaterialDesc)]) {
+        if mats.is_empty() {
+            return;
+        }
+        let d = self;
         for (n, m) in mats {
             let one = |l: &LayerDesc, d: &mut Self| Use { set: d.id(&l.set), metres: l.size, uv: l.uv };
-            let mut uses: Vec<_> = m.every_layer().map(|l| one(l, &mut d)).collect();
+            let mut uses: Vec<_> = m.every_layer().map(|l| one(l, d)).collect();
             // Wie groß ein eigener Shader seine Bilder auflegt, weiß nur er: ein Meter ist üblich
             let own: Vec<_> = m.every_set().filter(|s| m.every_layer().all(|l| l.set != **s)).cloned().collect();
             uses.extend(own.iter().map(|s| Use { set: d.id(s), metres: 1.0, uv: false }));
@@ -101,7 +111,9 @@ impl Detail {
             d.list.push(Look { uses, moss: m.moss > 0.0 || m.special == "terrain" });
         }
         d.seen = vec![0.0; d.sets.len()];
-        d
+        // Netze merken sich, welche es noch nicht gab
+        d.links.clear();
+        d.at = 0;
     }
     /// Kommt dieser Satz an einem Ding vor? Sonst gehört er zu Teilchen oder zu einem Schritt über das ganze Bild
     pub fn knows(&self, n: &str) -> bool {

@@ -69,6 +69,7 @@ impl UserData for WorldU {
         places(m);
         super::shade::world(m);
         physics::world(m);
+        super::fire::world(m);
         // Stimmung aus moods/, überblenden in Sekunden. Ohne Namen zurück zu der der Szene
         m.add_method("mood", |lua, _, (n, secs): (Option<String>, Option<f32>)| {
             attempt(lua, |w| w.set_mood(n.as_deref().unwrap_or(""), secs.unwrap_or(0.0)).map_err(err))
@@ -149,10 +150,12 @@ fn places<M: UserDataMethods<WorldU>>(m: &mut M) {
     super::water::places(m);
     super::shoot::methods(m);
     m.add_method("track", |lua, _, ()| super::car::track(lua));
+    m.add_method("traffic", |lua, _, ()| super::traffic::traffic(lua));
     m.add_method("track_at", |lua, _, (s, t): (f32, Option<f32>)| super::car::track_at(lua, s, t.unwrap_or(0.0)));
     super::car::tape(m);
     super::land::places(m);
     super::land::fell(m);
+    super::dig::soil(m);
     m.add_method("ledge", |lua, _, a: (V3, V3, Option<Table>)| traverse::ledge(lua, a));
     m.add_method("ripple", |lua, _, (at, size, power): (V3, Option<f32>, Option<f32>)| {
         with(lua, |w| w.drops.push([at.0.x, at.0.z, size.unwrap_or(0.3), -0.05 * power.unwrap_or(1.0)]))

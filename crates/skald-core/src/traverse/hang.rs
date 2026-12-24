@@ -25,7 +25,7 @@ pub struct Hang {
     pub lip: Lip,
     pub braced: bool,
     /// Tempo zur Seite
-    v: f32,
+    pub(super) v: f32,
     face: Vec3,
     /// Kante, an der jede Hand gerade ist
     pub side: [Lip; 2],

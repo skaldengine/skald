@@ -1,5 +1,5 @@
 -- What the matches of the lab leave behind and sound like: bullet holes, blood, and what only the own player hears.
--- For scenes pvp and pvp_dorf.
+-- For scenes pvp, pvp_beute and pvp_dorf.
 local match = require("skald/match")
 
 -- What is left of a bullet in a wall. Any other surface takes `any`

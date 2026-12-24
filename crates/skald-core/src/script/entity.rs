@@ -123,11 +123,13 @@ impl UserData for Ent {
         value(f, "yaw", yaw, set_yaw);
         value(f, "power", power, |e, v| e.light.get_or_insert_with(LightDesc::default).power = Some(v));
         value(f, "channels", channels, |e, v| e.channels = bits(&v));
+        value(f, "mark", |e| e.mark as f32, |e, v: f32| e.mark = v.clamp(0.0, 255.0) as u8);
         value(f, "fire", fire, |e, v| e.fire.get_or_insert_with(Default::default).power = v);
         value(f, "fire_tint", tint, |e, v| e.fire.get_or_insert_with(Default::default).tint = v.0.into());
         flat_thing::fields(f);
         character::fields(f);
         physics::fields(f);
+        super::fire::fields(f);
         mind::fields(f);
         super::motion::fields(f);
         beast::fields(f);
@@ -180,8 +182,10 @@ impl UserData for Ent {
         flat_puppet::methods(m);
         character::methods(m);
         physics::methods(m);
+        super::fire::methods(m);
         mind::methods(m);
         super::motion::methods(m);
+        super::act::methods(m);
         super::strain::methods(m);
         traverse::methods(m);
         beast::methods(m);

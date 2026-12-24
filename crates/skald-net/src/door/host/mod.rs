@@ -3,6 +3,7 @@ mod knock;
 mod seats;
 
 use super::{
+    folk::Folk,
     greet::{ASK, Info, KNOCK, read_ask, tell},
     seat::{Bans, Gate, Seat},
 };
@@ -89,6 +90,10 @@ pub struct Host {
     /// Leute, die gleich hierher umziehen: Ihnen wird gewinkt, damit der eigene Router ihre Pakete durchlässt
     pub expected: Vec<SocketAddr>,
     waved: Time,
+    /// Aus dem Code des Raums, durch den man auch hereinkommt
+    pub(super) inside: Option<Key>,
+    /// Wen er wiedererkennt und wer draußen bleibt. Ohne kennt er niemanden
+    pub folk: Option<Folk>,
 }
 /// Nachrichten eines Mitspielers sind kurz
 const LETTER: usize = 16 << 10;
@@ -116,10 +121,14 @@ impl Host {
             listing: None,
             expected: vec![],
             waved: 0,
+            inside: None,
+            folk: None,
         }
     }
     /// Alles lesen, was da ist
     pub fn pump(&mut self, line: &mut dyn Line, now: Time) {
+        line.tend(now);
+        self.inside = line.room().map(|r| r.key());
         let mut buf = [0; 2048];
         for _ in 0..8192 {
             let Some((n, from)) = line.recv(&mut buf) else { break };

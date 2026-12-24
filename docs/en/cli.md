@@ -25,11 +25,11 @@ From outside, `--game` takes the path: `skald --game path/to/mygame check`. If t
 
 ### `skald new NAME`
 
-Creates the folder `NAME` where you are, or `games/NAME` in a [workspace](#which-game): a small game that can be played at once, with scenes, scripts, a bot and reference views. `--kind` says which one: `story`, `thirdperson` (default), `firstperson`, `arena`, `platformer`, `platformer2d`, `topdown`, `topdown2d`, `racing`, `strategy`, `town`, `wildlife`, `survival`, `tactics`, `cards`, `rhythm`, `puzzle` or `empty`, see [Which kind of game](kinds-of-games.md). All models, textures and sounds are generated into the folder, so nothing has to be downloaded. The name may contain a–z, digits, `_` and `-`. A folder that exists is not touched. At the end it prints the next commands, with the full path of the program if its folder is not on your `PATH`. `README.md` in the new game lists the keys, `AGENTS.md` has the most important commands for a coding agent, `.gitignore` leaves out what Skald makes.
+Creates the folder `NAME` where you are, or `games/NAME` in a [workspace](#which-game): a small game that can be played at once, with scenes, scripts, a bot and reference views. `--kind` says which one: `story`, `thirdperson` (default), `firstperson`, `arena`, `platformer`, `platformer2d`, `metroidvania`, `topdown`, `topdown2d`, `racing`, `strategy`, `town`, `wildlife`, `survival`, `tactics`, `football`, `cards`, `rhythm`, `puzzle` or `empty`, see [Which kind of game](kinds-of-games.md). All models, textures and sounds are generated into the folder, so nothing has to be downloaded. The name may contain a–z, digits, `_` and `-`. A folder that exists is not touched. At the end it prints the next commands, with the full path of the program if its folder is not on your `PATH`. `README.md` in the new game lists the keys, `AGENTS.md` has the most important commands for a coding agent, `.gitignore` leaves out what Skald makes.
 
 ### `skald import FILE`
 
-Brings a model, a figure or a motion of another program into the game chosen with `--game`: glTF 2.0 (`.glb`, `.gltf`), VRM (`.vrm`, `.vrma`), FBX (`.fbx`), OBJ (`.obj`), `.bvh` and scenes of [Godot](importing.md#from-a-godot-project) (`.tscn`) and [Unity](importing.md#from-a-unity-project) (`.unity`, `.prefab`). `FILE` may also be a [folder](importing.md#a-whole-folder) with many of them, or the name of an [earlier import](importing.md#importing-again) to repeat it. [Models from other programs](importing.md) says what becomes of meshes, skeletons, materials and lamps.
+Brings a model, a figure or a motion of another program into the game chosen with `--game`: glTF 2.0 (`.glb`, `.gltf`), VRM (`.vrm`, `.vrma`), FBX (`.fbx`), USD (`.usdz`, `.usd`, `.usdc`, `.usda`), OBJ (`.obj`), `.bvh` and scenes of [Godot](importing.md#from-a-godot-project) (`.tscn`) and [Unity](importing.md#from-a-unity-project) (`.unity`, `.prefab`). `FILE` may also be a [folder](importing.md#a-whole-folder) with many of them, or the name of an [earlier import](importing.md#importing-again) to repeat it. [Models from other programs](importing.md) says what becomes of meshes, skeletons, materials and lamps.
 
 | Option | Default | |
 |---|---|---|
@@ -44,14 +44,19 @@ Brings a model, a figure or a motion of another program into the game chosen wit
 | `--masks` | off | The vertex colours are [Skald masks](architecture.md#skraw-source-mesh), not a colour |
 | `--calm` | off | Cut-out parts do not sway in the wind |
 | `--no-motions` | off | Only the model, not its animations |
+| `--watch` | off | Stay, and import again [whenever the file is saved](importing.md#on-every-save). Without `FILE` for everything that was ever imported |
 | `--replace` | off | Take the place of [something from another file](importing.md#importing-again) that has the same name |
 | `--motions` | off | Only the animations, not the model |
 
 It writes `models/<name>.skraw`, the texture sets, sections in `materials.toml`, and for things that do not move [`prefabs/<name>.toml`](importing.md#ready-to-be-placed) with a collider. With `--scene` it writes `scenes/NAME.toml` and `scenes/NAME/<name>.toml` instead, and `clips/<name>.toml` if something moves. A second import replaces the model, the textures and the motions. In `materials.toml` it changes only what has changed in the file and keeps [what you have set yourself](importing.md#importing-again). To get a fresh section, delete it and import again.
 
-**Skeletons.** A human skeleton is recognised by its bone names: Mixamo, Unreal, Rigify, Auto-Rig Pro, Biped, Daz, Character Creator, Synty and similar, also skeletons named after joints (`Knee` instead of `Shin`). A `.vrm` file says itself which bone is which. If bones are not recognised, the import lists them: assign them in a TOML file, `fore_l = "MyElbowL"`, and pass it with `--bones FILE`. Feet that hang on the root for the controls of another program are put back on the shins. The skeleton is renamed to the [names Skald uses](scene-format.md#humanoid-skeleton), the feet are put on the ground, and `characters/<name>.toml` and `anims/<name>.toml` are created if they do not exist. The engine then animates it with its own clips. A skeleton with four or more feet on the ground, or two and a tail, is taken for an [animal](beasts.md). It is turned to the front, keeps its bone names and gets the same two files, with a clip for [each of its animations](beasts.md#an-animal-from-an-asset-pack). Check the printed roles. [Characters of your own](own-characters.md) goes through it step by step. Any other skeleton only works as a [bone chain](scene-format.md#free-body-creatures). At most 256 bones.
+**Skeletons.** A human skeleton is recognised by its bone names: Mixamo, Unreal, Rigify, Auto-Rig Pro, Biped, Daz, Character Creator, Synty and similar, also skeletons named after joints (`Knee` instead of `Shin`). A `.vrm` file says itself which bone is which, and also brings [its face](own-characters.md#vrm-figures) as `faces/<name>.toml`. If bones are not recognised, the import lists them: assign them in a TOML file, `fore_l = "MyElbowL"`, and pass it with `--bones FILE`. Feet that hang on the root for the controls of another program are put back on the shins. The skeleton is renamed to the [names Skald uses](scene-format.md#humanoid-skeleton), the feet are put on the ground, and `characters/<name>.toml` and `anims/<name>.toml` are created if they do not exist. The engine then animates it with its own clips. A skeleton with four or more feet on the ground, or two and a tail, is taken for an [animal](beasts.md). It is turned to the front, keeps its bone names and gets the same two files, with a clip for [each of its animations](beasts.md#an-animal-from-an-asset-pack). Check the printed roles. [Characters of your own](own-characters.md) goes through it step by step. Any other skeleton only works as a [bone chain](scene-format.md#free-body-creatures). At most 256 bones.
 
 **Motions.** A file with a skeleton and animations brings both. `--motions`, a `.bvh` or `.vrma` file or a `.toml` recipe bring in only recorded animation, a folder with `--motions` those of all its files. The options `--library`, `--range`, `--loop`, `--bones` and `--credit` and the recipes are described under [Recorded motion](motion.md#import).
+
+### `skald blender`
+
+Writes the [add-on for Blender](importing.md#from-blender), `skald-blender.zip` or the file named with `-o`. Every save in Blender then brings the model into the game.
 
 ### `skald motions [NAME…]`
 
@@ -70,9 +75,11 @@ Play as players see it. No reloading, no developer keys except the overlay.
 | `--mute` | off | No sound |
 | `--set KEY=VALUE` | | Start with this [setting](settings.md), for example `graphics.upscaler=fsr`. May be repeated. The saved settings are then neither read nor written |
 | `--bot NAME` | | Let a bot from `bots/` play. Its scene is used unless `--scene` names another. |
-| `--join ADDRESS` | | Join the game of somebody else: an address, `address:port` or an invitation. See [Playing together](networking.md) |
+| `--join ADDRESS` | | Join the game of somebody else: an address, `address:port`, an invitation or the code of a [room](networking.md#rooms). See [Playing together](networking.md) |
 | `--host` | off | Let others join this game. `--port` chooses the UDP port, `--local` lets in only programs on this computer |
+| `--room`, `--relay ADDRESS`, `--relay-only` | | With `--host`: open a [room](networking.md#rooms) that others join with a code. `--relay` names the relay, also for a code after `--join`. With `--relay-only` nobody in the room learns the address of this computer |
 | `--name TEXT`, `--password TEXT` | | Name of the player, password of the game to join or to host |
+| `--world NAME` | | With `--host`: keep the world and everybody in it under this name, and go on in it next time. See [A world that stays](worlds.md) |
 | `--watch`, `--token TEXT`, `--no-take-over` | | With `--join`: only watch, a ticket from `skald net token`, and do not become the server when the [host leaves](networking.md#when-the-host-leaves) |
 | `--bench SECONDS` | | Measure that long, print the result as JSON, then quit: frame rate, 1 % and 0.1 % low, processor time per part, memory, time until the first picture, CPU and GPU time, render scale, time from input to picture, and the slowest frames with what they spent their time on. Use it with `--no-vsync`. |
 
@@ -113,11 +120,11 @@ Renders one picture, or a sheet of several, without a window and without a runni
 
 ### `skald host`
 
-A server without a window, graphics and sound. It prints one line of JSON per event and reads commands from its input. [Playing together](networking.md#commands) lists the options.
+A server without a window, graphics and sound. It prints one line of JSON per event and reads commands from its input. [Playing together](networking.md#commands) lists the options. With `--world FOLDER` its [world stays](worlds.md).
 
-### `skald net sim|find|token`, `skald directory`
+### `skald net sim|find|token|relay`, `skald directory`
 
-Try the game with several players over a bad line in one process, look for open games, make tickets for players, and keep a list of open games. See [Playing together](networking.md#commands).
+Try the game with several players over a bad line in one process, look for open games, make tickets for players, run a [relay](networking.md#rooms) for rooms, and keep a list of open games. See [Playing together](networking.md#commands).
 
 ### `skald edit`
 
@@ -171,6 +178,14 @@ skald film --from 10 --to 20 -o cache/flight.mp4
 
 Surfaces made from rules: brick, asphalt, rust, leather and more. `skald material new wall --like brick` writes textures and a material into the game, `list` names what there is, `sheet` draws them side by side. See [Surfaces in stock](materials.md#surfaces-in-stock).
 
+### `skald effect list|new`
+
+Effects in stock: slashes, blows, spells, shields, explosions, fire, water and more. `skald effect list slash` finds them and says how many particles live at once and for how long, `skald effect new cold_cut --like slash_sword --color 0.1,0.3,1` writes one into the game in another color. `--size`, `--power`, `--seed`, `--sound` and `--replace` are explained in [Make your own from one](effects.md#make-your-own-from-one).
+
+### `skald model list|new`
+
+Models made from rules: barrel, fence, bridge, hut, tree and 65 more, with colliders and materials. `skald model new box --like crate --wear 0.7 --size 1.2,0.8,0.8` writes the model, a prefab and what it is made of into the game, `list` names what there is. See [Models in stock](models.md).
+
 ### `skald listen [file]`
 
 Computes the sound of a scene without loudspeakers and without a graphics card, or looks at one sound file. Writes a WAV file, a picture of its waves and frequencies, and prints [numbers](sound.md#hearing-by-looking). The same input always gives the same samples.
@@ -211,6 +226,20 @@ Compares fixed views with stored pictures. See [Comparing pictures](testing.md#c
 ### `skald car`
 
 `skald car list` names the cars of the game and the presets. `skald car test NAME [--chart out.png]` drives one over a test field in about a second: acceleration, top speed, braking distance, cornering, roll and balance. `notes` in the answer says what limits it and what is missing. `skald car compare A B …` puts several side by side. See [Cars](cars.md#measuring-a-car).
+
+### `skald break`
+
+`skald break` lists everything in `breakables.toml`. `skald break house` says how the model `house` would [break](physics.md#things-that-break), without a graphics card. If it has no entry yet, one is guessed from its size, its separate parts and the names of its materials (`old_brick` is stone, `oak_beam` is wood), and shown as `entry`. `--write` puts it at the end of `breakables.toml`, `--pieces 300` tries another number.
+
+| In the answer | |
+|---|---|
+| `parts`, `pieces`, `bonds`, `materials`, `kg` | What it consists of, and its weight by kind |
+| `hang_in_the_air` | Pieces that touch nothing that stands. They drop at the first blow |
+| `most_loaded` | The places that carry the most while all is whole. `load` 1 is all that the material holds |
+| `supports` | Everything that stands on the ground, in nine fields of the ground plan. `falls` is the share of the rest that comes down when that support is gone. The game adds the momentum of what falls, so there it is rather more |
+| `notes` | What is wrong or odd, and what to do about it |
+
+For [buildings](physics.md#buildings) this shows before the first blow whether they are too weak, too strong or full of holes.
 
 ### `skald track`
 
@@ -276,7 +305,9 @@ Runs `check`, builds the engine without its dev tools and puts the finished game
 | `--out DIR` | `dist/<title>` | Output folder |
 | `--split WAY` | `[build]` in `game.toml`, else `scenes` | `none`, `scenes`, `kinds`, `single` or `loose`, see [Ways to split](shipping.md#ways-to-split) |
 | `--max-size SIZE` | `[build]` in `game.toml`, else `none` | No pack file gets larger, for example `1900MB` |
+| `--textures PIXELS` | `[build]` in `game.toml`, else 0 | Longest edge of the textures in the finished game, 0 leaves them alone, see [A smaller game](shipping.md#a-smaller-game) |
 | `--patch DIR` | – | Write only what changed since the finished game in this folder, see [Updates](shipping.md#updates) |
+| `--server` | off | Only a [server](shipping.md#a-server-by-itself) without picture and sound, into `dist/<title> Server` |
 
 The finished executable starts in full screen, or as the player has set it. It knows only these arguments and refuses all others with a message and exit code 1:
 
@@ -289,8 +320,10 @@ The finished executable starts in full screen, or as the player has set it. It k
 | `--out FILE`, `--pictures N` | With `--report`: another file, and how many pictures (10) |
 | `--join ADDRESS`, `--host` | [Play together](networking.md) |
 | `--watch` | With `--join`: only watch |
-| `--server`, `--scene NAME`, `--keep FILE` | Only a server, without a picture: its scene, and the file for what it remembers |
+| `--server`, `--scene NAME`, `--players NUMBER`, `--keep FILE` | Only a server, without a picture: its scene, how many may play, and the file for what it remembers |
+| `--world NAME` | A [world that stays](worlds.md): with `--server` a folder, with `--host` a name among the saved games |
 | `--name TEXT`, `--password TEXT`, `--port NUMBER`, `--local` | For `--join`, `--host` and `--server` |
+| `--room`, `--relay ADDRESS`, `--relay-only` | A [room](networking.md#rooms) for `--host` and `--server`, or the relay of the code after `--join` |
 | `--help` | Show this list |
 
 ### `skald pack`
@@ -406,7 +439,7 @@ Keys for `set` and `variants`:
 | `<entity>.shade.<value>` | The same for one thing: `block.shade.melt` |
 | `canvas.<key>`, `layer.<name>.<key>` | In [2D scenes](2d.md#canvas): `canvas.look.bloom`, `canvas.ambient`, `layer.far.haze` |
 | `<entity>.<value>` | `pos`, `yaw`, `scale`, `tint`, `glow`, `snow`, `visible`, `dissolve` |
-| `quality.<value>` | `scale`, `gi`, `lod`, `fade`, `sharpen`, `weather`, only for trying out. The player's [quality](settings.md#quality) is `skald settings graphics.preset low`. |
+| `quality.<value>` | `scale`, `gi`, `lod`, `fade`, `sharpen`, `weather`, `masses_ms`, only for trying out ([all of them](performance.md)). The player's [quality](settings.md#quality) is `skald settings graphics.preset low`. |
 | `time.scale` | |
 | `feature.<name>` | An [optional feature](graphics-cards.md#optional-features) of the graphics card, `true` or `false` |
 

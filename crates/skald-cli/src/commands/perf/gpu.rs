@@ -26,6 +26,7 @@ pub fn gpu(d: &mut Dev, s: &mut Session, a: &Args, frames: u32) -> Result<Value>
             "pages": [g.used, g.pages, g.room], "missing": g.missing, "coarser": r2(g.rough),
             "ray_parts": g.ray_parts, "ray_mb": g.ray_bytes >> 20, "lists_full": r2(s.e.r.stats.load),
             "fading": s.e.r.stats.leaving,
+            "tree_pictures": s.e.r.stats.cards,
         },
         "lights": { "on": on, "visible": visible },
         "warnings": warnings(s, sum),

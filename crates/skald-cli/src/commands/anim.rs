@@ -29,7 +29,15 @@ fn anim(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
     let name = a.text("name").unwrap_or("");
     match a.text("what").unwrap_or("list") {
         "list" => Ok(list(s)),
-        "explain" => of(s, name, |e| Ok(e.char.as_ref().unwrap().anim.explain())),
+        "explain" => of(s, name, |e| {
+            let c = e.char.as_ref().unwrap();
+            let mut j = c.anim.explain();
+            if let Some(a) = &c.last_act {
+                let next = a.next.as_ref().map(|n| json!({ "clip": n.0, "cost": r2(n.1) }));
+                j["act"] = json!({ "asked": a.what, "clip": a.clip, "cost": r2(a.cost), "instead": next });
+            }
+            Ok(j)
+        }),
         "graph" => of(s, name, |e| {
             let g = e.char.as_ref().unwrap().anim.graph();
             g.with_context(|| format!("anim graph: '{name}' has no `moves = \"…\"` in its file in characters/"))

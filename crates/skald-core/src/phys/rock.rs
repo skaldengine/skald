@@ -99,6 +99,7 @@ impl Phys {
         let mut all: Vec<Rock> = self.fixed.keys().filter_map(|id| self.rock(*id)).collect();
         all.sort_unstable_by_key(|r| r.id);
         all.extend(self.ruin_rocks());
+        all.extend(self.heap_rocks());
         all
     }
     pub fn rock(&self, id: u32) -> Option<Rock> {

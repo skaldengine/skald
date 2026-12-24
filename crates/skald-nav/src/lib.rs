@@ -3,8 +3,10 @@
 mod air;
 mod build;
 mod crowd;
+mod far;
 mod find;
 mod key;
+mod lay;
 mod mesh;
 mod spot;
 mod store;
@@ -13,6 +15,7 @@ mod tile;
 pub use air::{Air, AirDesc, Chunk};
 pub use build::{Mark, Shape, Site, build, rim};
 pub use crowd::{Grid, Jam, Mate, Ways, avoid};
+pub use far::{Far, LEAST, Stretch};
 pub use find::{Corner, Danger, Field, Filter, Leg, Path, Scratch, Via, Wall};
 pub use key::Key;
 pub use mesh::{Mesh, NONE, Ref, Spot, split};

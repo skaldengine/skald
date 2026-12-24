@@ -99,7 +99,7 @@ The words it knows: mountains, hills, plain, peak, plateau, valley, canyon, clif
 | `grid` | automatic | Distance of the points on which erosion, rivers and lakes are computed: `size` / 2048, at least 1. Smaller is finer and slower, down to 0.5 and `size` / 4096. |
 | `cell` | 0.25 | Finest distance of two points of the ground, next to the camera, 0.1 to 4 |
 | `sea` | – | Water surface at this height, up to the horizon |
-| `sea_water` | – | [Water keys](scene-format.md#water-rivers-lakes-waterfalls) of the sea, such as `{ waves = 1, clear = 6 }` |
+| `sea_water` | – | [Water keys](scene-format.md#water-rivers-lakes-waterfalls) of the sea, such as `{ waves = 1, clear = 6 }`. `{ sea = {} }` lets the wind [make its waves](scene-format.md#a-sea-made-by-the-wind) |
 | `horizon` | 12000 | How far the ground is drawn, from the camera |
 | `[[layer]]` | | Shape, one after the other |
 | `[[spline]]` | | Roads, paths, fences, walls, cables |
@@ -361,8 +361,38 @@ Up to eight kinds. The first lies everywhere, each later one covers those before
 | `heal` | 0 | How fast they close again, in metres per minute. Falling snow does it as well. |
 | `wet` | 0 | Shine of standing water in hollows |
 | `grip` | 1 | For [cars](cars.md): factor on the grip of the surface that belongs to the `name` |
+| `dig` | 30 | How deep one can [dig](#digging) here, in metres. 0: not at all, for rock |
+| `under` | itself | `name` of the ground that comes to light where somebody digs: `"earth"` under a meadow |
 
-Feet, wheels and everything that lies loose on the ground press tracks into what is `soft`. Loose things sink in by their weight per area, a crate less than a block of stone, and roll and slide badly there, see [Physics](physics.md#mud-and-snow). Cars roll on the ground, the roads and the bridges as they are, and trees and rocks with `collide` stop them. For races on a road of the land see [Racing](racing.md#on-the-road-of-a-landscape).
+Feet, wheels and everything that lies loose on the ground press tracks into what is `soft`. They stay: whoever comes back an hour later finds the path that was walked, filled as far as `heal` and the snow since then have filled it, and a [saved game](saving.md) keeps them. The engine remembers about 65,000 prints and forgets first where nobody has been for the longest time. Loose things sink in by their weight per area, a crate less than a block of stone, and roll and slide badly there, see [Physics](physics.md#mud-and-snow). Cars roll on the ground, the roads and the bridges as they are, and trees and rocks with `collide` stop them. For races on a road of the land see [Racing](racing.md#on-the-road-of-a-landscape), for cars that drive on all of them [Traffic](traffic.md).
+
+## Digging
+
+A script changes the ground while the game runs: it digs, piles up, levels and leaves craters.
+
+```lua
+world:dig(pos, 1.2, 0.5)                              -- a hollow, 1.2 m around pos, 0.5 m deep in the middle
+world:dig(pos, 1.2, -0.5)                             -- the same as a heap
+world:dig(pos, 3, 2, { flat = 0.8 })                  -- a pit with steep walls and a flat bottom
+world:dig(pos, 4, 1.5, { rim = 0.3 })                 -- a crater with a wall around it
+world:dig(pos, 5, 3, { flat = 0.8, level = pos.y })   -- a flat place at this height, at most 3 m up or down
+world:blast({ pos = pos, power = 1500, crater = 1.2 }) -- an explosion that leaves one
+local up = world:dug(pos)                             -- metres the ground lies higher than it was, below 0: lower
+```
+
+`world:dig` returns how many cubic metres are missing now, less than 0 for a heap. That is what a player can carry away and pile up elsewhere. Only x and z of `pos` count.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `flat` | 0 | Share of the radius that is equally deep. 0 is a bowl, 0.8 a pit with walls |
+| `rim` | 0 | Height of the wall around it as a share of the depth. It reaches 1.75 times as far as `radius` |
+| `level` | – | Height that is dug and filled up to. `depth` is then the most that changes |
+
+Everything follows at once: feet, wheels, loose things and rays, the picture a moment later. Ways of the [navigation mesh](ai.md) lead around a pit and over a heap. Grass goes, plants without a hold as well, and up to eight trees at the edge fall away from the hole. Steps, tyres and `world:ground_kind` meet the ground named in `under`. A [saved game](saving.md) keeps it all, and with [several players](networking.md) the server decides: a client that calls `world:dig` changes nothing and only learns how much it would be.
+
+In a large landscape give the scene a navigation mesh that [travels](ai.md#a-mesh-that-travels), then ways exist wherever somebody is.
+
+What stays as it is: roads, paths and fences with a strip beside them, the mouths of caves and the metre of rock above them, rocks and arches of a [volume](#volumes), and the height maps of [zones](scene-format.md#zone-parts-of-a-large-world). A river or lake does not run into a hole beside it. A hole that reaches below its level inside its bed is under water at once. The ground is changed in steps of 25 cm, so nothing smaller than half a metre comes out well, up to 30 m up or down, and about a square kilometre of a land in all. A hole costs memory of 3 kB per 8 × 8 m and nothing per frame. `skald recipe graben` is a scene to try it in.
 
 ## Volumes
 
@@ -482,7 +512,21 @@ A wood looks like one when its edge is soft: give it a second row with the same 
 | `detail` | 1 | As for plants |
 | `tint` | `[1, 1, 1]` | |
 
-Grass ends 75 m from the camera at the latest and gets thinner towards that. Do not plant single blades: a model that is a patch of about a metre with more than 200 loose blades keeps its shape from afar, because blades then join into wider ones instead of disappearing. `per_m2` between 1 and 2 is dense with such patches.
+Grass ends 75 m from the camera at the latest and gets thinner towards that. Where it is missing, the ground takes on its colour, as densely as it stands there, so a meadow goes on to the horizon. The colour is the mean of the materials of its `models` times `tint`. Do not plant single blades: a model that is a patch of about a metre with more than 200 loose blades keeps its shape from afar, because blades then join into wider ones instead of disappearing. `per_m2` between 1 and 2 is dense with such patches.
+
+### Distant trees
+
+A wood reaches to the horizon because a distant tree is no longer a mesh. While the game runs, the engine photographs every kind of tree once from 64 directions above the ground: colour, shape, depth and how much light passes its leaves. As soon as a tree is about 72 pixels tall it stands there as one of these pictures. It is still lit by the sun and the sky of the moment, it has depth, so trees reach into each other and into the ground, and it takes on the colour, snow and wind of the tree it stands for. Nothing has to be prepared, and there is nothing to set:
+
+- **Which ones.** Plants with `wind = true` in a biome or in a [`[[scatter]]`](scene-format.md#scatter-many-copies) without `collide`, with a radius of at least 1.5 m, without glass and without a [shader of the game](shaders.md). At most 16 kinds at a time, the largest first. Each takes 5.5 MB.
+- **The change.** Between about 85 and 72 pixels both stand there, scattered into each other, and the temporal filter makes a soft change of it. Between two directions it is the same.
+- **At first.** Four pictures are taken per frame, so a new kind is ready after 16 frames. Until then its meshes stay.
+- **Shadows.** Rays hit the coarse meshes they use for all plants. Beyond the distance where these end, a tree darkens its own lower part, so a wood is not suddenly bright inside.
+- **The limit.** If all plants together take longer than [`quality.masses_ms`](performance.md), trees become pictures earlier, up to 200 pixels tall. If that is not enough, fewer plants stand at once.
+
+`skald perf` counts them under `tree_pictures`. `skald calm --without pictures` shows what they do to the calm of the picture.
+
+### Where it grows
 
 `[[biome]]` in the land file says where it grows:
 
@@ -529,6 +573,7 @@ On a [split screen](building-blocks.md#skaldplayers) every picture has the weath
 | `world:region(pos)` | Names of the regions there |
 | `world:plants(pos, radius)` | `{ { id, name, pos, scale }, … }` |
 | `world:cut_plant(id)`, `world:fell_plant(id, push)` | Take away, or let fall over |
+| `world:dig(pos, radius, depth, { flat, rim, level })`, `world:dug(pos)` | Change the ground, and by how much it was changed, see [Digging](#digging) |
 
 ## Tools
 

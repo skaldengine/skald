@@ -21,7 +21,7 @@ A shooter for two teams made with the engine Skald. Start it with `skald play` i
 
 ## With other people
 
-One of you chooses *Host a game*, the others *Join a game*. All need the same files of the game. Before the match everybody presses Enter (A on a gamepad) in the waiting room, and the arrow keys vote for the next match. At one screen choose *Split screen*, then everybody with a gamepad presses D-pad right. More about both: `skald docs networking`.
+One of you chooses *Host a game*, the others *Join a game*. All need the same files of the game. Before the match everybody presses Enter (A on a gamepad) in the waiting room, and the arrow keys vote for the next match. In the same network the match is in the list. For friends elsewhere run `skald net relay` on a computer that everybody reaches and write its address into `net.toml` (`relay = "…"`). *Host a game* then also opens a room, and the others type its code. At one screen choose *Split screen*, then everybody with a gamepad presses D-pad right. More about both: `skald docs networking`.
 
 ## What to change first
 

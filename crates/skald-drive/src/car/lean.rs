@@ -13,7 +13,8 @@ impl Car {
     /// So weit darf er es gerade legen: bis zu den Rasten, mit Hilfe nur so weit, wie die Reifen halten
     fn deepest(&self) -> f32 {
         let Some(l) = &self.desc.lean else { return 0.0 };
-        let most = l.most.to_radians();
+        // Was sein Gewicht hilft, kommt zur Schräglage der Maschine dazu
+        let most = l.most.to_radians() + self.full_hang();
         let hold = (self.grip.iter().sum::<f32>() / (self.desc.mass * G)).clamp(0.15, 2.0);
         // Wer bremst, hat weniger für die Kurve übrig
         let safe = (hold * 0.9 * (1.0 - 0.4 * self.pedals.brake)).atan().min(most);
@@ -27,6 +28,9 @@ impl Car {
     }
     /// Stellung der Lenkung, mit der es diesen Bogen fährt. `bend`: 1/m, rechts positiv
     pub fn ask(&self, bend: f32) -> f32 {
+        if self.desc.belts.is_some() {
+            return self.ask_belts(bend);
+        }
         if self.desc.lean.is_none() {
             return ((self.desc.wheelbase * bend).atan() / self.desc.steering.lock.to_radians()).clamp(-1.0, 1.0);
         }
@@ -43,7 +47,8 @@ impl Car {
         };
         over(0) + over(1)
     }
-    /// Lenkung eines Motorrads: `s.lean` ist die Neigung, die der Fahrer will, der Lenker folgt der wirklichen
+    /// Lenkung eines Motorrads: `s.lean` ist die Neigung von Maschine und Fahrer zusammen, die er will, der Lenker folgt
+    /// der wirklichen
     pub(super) fn lean_in(&mut self, all: &Surfaces, h: f32) {
         let Some(l) = self.desc.lean else { return };
         let v = self.speed().max(0.0);
@@ -52,14 +57,17 @@ impl Car {
             let quick = l.quick.to_radians() * h;
             self.s.lean += ((v * v * bend / G).atan() - self.s.lean).clamp(-quick, quick);
         }
-        let now = self.slant().clamp(-1.2, 1.2);
+        self.shift_weight(h);
+        let slant = self.slant();
+        let now = (slant + self.hang()).clamp(-1.2, 1.2);
         let k = bend + (G * now.tan() / (v * v).max(1.0) - bend) * smooth(3.0, 9.0, v);
         // Dreht es schon so schnell, wie es zu diesem Bogen gehört? Sonst etwas mehr oder weniger. Je schneller, desto
         // mehr davon braucht der Schräglauf des Vorderreifens
         let turns = if v > 3.0 { -self.s.spin.y / v } else { k };
         let l = self.desc.wheelbase;
         let lock = self.desc.steering.lock.to_radians();
-        let want = (l * (k + (k - turns) * (0.5 + 0.03 * v * v / (G * l))) * now.cos()).atan();
+        let stray = (k - turns) * (0.5 + 0.03 * v * v / (G * l));
+        let want = (l * (k + stray) * slant.clamp(-1.2, 1.2).cos()).atan();
         // Rutscht ein Rad, dreht sich der Lenker dorthin, wohin es wirklich geht. Sonst stellt es sich quer und wirft ab
         let sure = if self.pedals.pilot { 1.0 } else { self.help.steer };
         let want = (want - self.adrift(all) * sure * smooth(5.0, 10.0, v)).clamp(-lock, lock);
@@ -85,7 +93,8 @@ impl Car {
         let on = rolls.iter().any(|r| r.touch.is_some());
         let quick = l.quick.to_radians();
         // In der Luft bleibt nur, was der Körper hergibt
-        let (want, share) = if on { (self.s.lean, 1.0) } else { (self.s.lean * 0.5, 0.25) };
+        let goal = self.s.lean - self.hang();
+        let (want, share) = if on { (goal, 1.0) } else { (goal * 0.5, 0.25) };
         let rate = ((want - now) * 5.0).clamp(-quick, quick);
         let inertia = self.fixed.inertia.z + if on { d.mass * d.centre * d.centre } else { 0.0 };
         let most = d.mass
@@ -95,7 +104,9 @@ impl Car {
             * share;
         let push = inertia * 10.0 * (rate - self.s.spin.dot(ahead));
         p.t += ahead * push.clamp(-most, most);
-        if !on {
+        if on {
+            self.weigh(p, ahead);
+        } else {
             self.level(p, b);
         }
     }
@@ -166,7 +177,7 @@ mod tests {
         let (lean, v) = (c.slant(), c.speed());
         assert!((0.3..0.85).contains(&lean), "{}", lean.to_degrees());
         // Im Gleichgewicht gehört zu jeder Schräglage ein Bogen
-        let should = crate::G * lean.tan() / v;
+        let should = crate::G * (lean + c.hang()).tan() / v;
         assert!((-c.s.spin.y / should - 1.0).abs() < 0.2, "{} instead of {should}", -c.s.spin.y);
         let left = ride(0.5, "asphalt", 80.0, 2.5, Pedals { steer: -0.6, throttle: 0.25, ..Default::default() });
         assert!((left.slant() + lean).abs() < 0.05);

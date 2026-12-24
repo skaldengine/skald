@@ -47,7 +47,7 @@ pub fn graph(all: &[(String, String)]) -> Graph {
             out.push(Node { title: to.clone(), key: to, icon, tail, rows: vec![] });
             out.len() - 1
         });
-        let e = Edge { from, to, row, maybe: false };
+        let e = Edge { from, to, row, into: None, maybe: false };
         if !edges.contains(&e) {
             edges.push(e);
         }

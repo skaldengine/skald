@@ -1,15 +1,14 @@
 -- Miteinander in einem Dorf: unterwegs stehen bleiben und reden, vor dem Wetter unter ein Dach, von einem Kampf weg.
 -- Gebaut für Hunderte: Wer wen trifft, sucht einmal in der Sekunde einer für alle, das Wetter liest einer für alle.
 local mind = require("skald/ai/mind")
+local memory = require("skald/ai/memory")
 local spots = require("skald/ai/spots")
-local M = { parts = {}, wet = 0 }
+local M = { parts = {} }
 
 -- So nah müssen sie aneinander vorbeikommen
 local MEET, WIDE = 3, 65536
 -- Weiter weg von jeder Kamera sieht niemand, dass sie nicht reden
 local SEEN = 60
--- Ab so viel Regen gehen sie hinein, und erst darunter wieder hinaus
-local WET, DRY = 0.25, 0.1
 
 -- Reden ----------------------------------------------------------------------
 local talkers, next_meeting = {}, 0
@@ -64,8 +63,13 @@ local function speak(me, you, c)
     if news and you.data.news ~= news then
         you.data.news, c.topic = news, news
     end
-    local lines = me.lines and me.lines.talk
-    local line = if type(lines) == "table" and #lines > 0 then lines[math.random(1, #lines)] else nil
+    -- Und was der andere über jemanden noch nicht weiß
+    local told = memory.gossip(me, you)
+    if told then
+        c.topic = told.what
+        emit("ai:gossip", { me = me, who = me.e, to = you.e, about = told.who, what = told.what, name = told.name })
+    end
+    local line = memory.line(me, you.e, me.lines, "talk")
     if me.clips and me.clips.talk then me.e:play(me.clips.talk, { fade = 0.3, hold = true }) end
     emit("ai:talk", { me = me, who = me.e, to = you.e, line = line, topic = c.topic })
 end
@@ -119,18 +123,6 @@ function M.parts.chat(o)
 end
 
 -- Wetter ---------------------------------------------------------------------
-local next_look, weather = 0, true
-local function look_up()
-    if not weather or time.now < next_look then return end
-    next_look = time.now + 1
-    local w
-    -- Ohne [weather] in der Szene gibt es keins, dann fragt auch niemand mehr
-    weather, w = pcall(function()
-        local now = world.weather
-        return math.max(now.rain, now.snow * 0.7, now.hail * 2, now.sand)
-    end)
-    if weather then M.wet = if w > WET then 1 elseif w < DRY then 0 else M.wet end
-end
 -- o: { shelter = "shelter", speed = 2.8 }. Lieber dorthin, wo sie ohnehin hinwollen, wenn da ein Dach ist
 function M.parts.take_shelter(o)
     o = o or {}
@@ -139,7 +131,7 @@ function M.parts.take_shelter(o)
     local function find(me)
         local kind, own
         if me.plan then
-            kind, own = spots.now(me.plan, me.late)
+            kind, own = spots.now(me.plan, me)
         end
         return own and spots.find(me, own, 500, spots.roofed)
             or kind and spots.find(me, kind, 120, spots.roofed)
@@ -149,8 +141,7 @@ function M.parts.take_shelter(o)
     return {
         name = "take shelter",
         want = function(me)
-            look_up()
-            if M.wet == 0 then return 0, "the weather is fine" end
+            if spots.weather() == 0 then return 0, "the weather is fine" end
             if me.at_spot and not me.sheltered and spots.roofed(me.at_spot) then return 0, "has a roof already" end
             if time.now < (me.roofless or 0) then return 0, "there is no free roof" end
             return 0.5, "goes in from the weather"
@@ -158,11 +149,11 @@ function M.parts.take_shelter(o)
         enter = function(me) me.sheltered = true end,
         run = function(me)
             local s = find(me)
-            local kind = me.plan and spots.now(me.plan, me.late)
+            local kind = me.plan and spots.now(me.plan, me)
             -- Wird etwas anderes dran, geht er nur hinaus, wenn auch dafür irgendwo ein Dach ist
             local function keep()
-                if M.wet == 0 or not me.plan then return M.wet > 0 end
-                local now, own = spots.now(me.plan, me.late)
+                if spots.wet == 0 or not me.plan then return spots.wet > 0 end
+                local now, own = spots.now(me.plan, me)
                 if now == kind then return true end
                 kind = now
                 local new = own and spots.find(me, own, 500, spots.roofed) or spots.find(me, now, 120, spots.roofed)
@@ -215,6 +206,7 @@ function M.parts.keep_away(o)
     return {
         name = "keep away",
         want = function(me)
+            if me.hidden then return 0, "is inside" end
             if #troubles == 0 or not nearest(me.e.pos, far) then return 0, "all is quiet" end
             return 0.7, "keeps away from a fight"
         end,

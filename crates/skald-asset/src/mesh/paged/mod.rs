@@ -8,6 +8,7 @@ mod seams;
 mod surface;
 mod table;
 mod tree;
+mod unseen;
 
 pub use blob::{Blob, FINEST, GROW_BLADES, GROW_CARDS, GROW_NOT, HERE, PageCluster, cluster_size};
 pub use quant::{Corner, Grid, uv_range};

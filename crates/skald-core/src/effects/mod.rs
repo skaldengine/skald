@@ -4,11 +4,13 @@ mod around;
 mod desc;
 mod kind;
 mod library;
+mod load;
 #[cfg(test)]
 mod tests;
 
-pub use around::{GlowDesc, LampsDesc, NoiseDesc, PushDesc, VolumeDesc};
-pub use desc::{EffectDesc, EmitterDesc, Hit, InWater, LookName, Shape, When};
+pub use around::{FlowDesc, GlowDesc, LampsDesc, NoiseDesc, PushDesc, VolumeDesc};
+pub use desc::{EffectDesc, EmitterDesc, Hit, InFlow, InWater, LookName, Shape, When};
+pub use load::Load;
 
 use crate::assets::Assets;
 use anyhow::{Context, Result, ensure};
@@ -103,9 +105,15 @@ impl Library {
     fn check_one(&self, d: &EffectDesc) -> Result<()> {
         let some = !d.emitter.is_empty() || !d.volume.is_empty() || d.light.is_some() || d.push.is_some();
         ensure!(some, "an effect needs at least one [[emitter]], a [[volume]], a [push] or a [light]");
+        ensure!((0.0..=50.0).contains(&d.ignites), "ignites is a distance in metres, from 0 to 50");
+        if let Some(f) = &d.flow {
+            f.check().context("[flow]")?;
+        }
         if let Some(p) = &d.push {
             ensure!(p.radius > 0.0 && p.life > 0.0, "[push]: radius and life have to be above 0");
         }
+        let late = [d.push.as_ref().map_or(0.0, |p| p.delay), d.light.as_ref().map_or(0.0, |l| l.delay)];
+        ensure!(late.iter().all(|v| *v >= 0.0), "delay counts seconds from the start and must not be negative");
         for v in &d.volume {
             ensure!(!v.file.is_empty(), "a [[volume]] needs file, the name of a file in volumes/ without .vol");
             ensure!(
@@ -130,6 +138,14 @@ impl Library {
             ensure!(
                 e.shader.is_empty() || !bends,
                 "{at}: a shader draws the particle, that does not go together with a model or the look haze or shock"
+            );
+            ensure!(
+                !e.look.lies() || e.hit == Hit::None,
+                "{at}: this look lies in the plane of its source and cannot hit anything, leave out `hit`"
+            );
+            ensure!(
+                (10.0..=360.0).contains(&e.sweep.abs()),
+                "{at}: sweep goes from 10 to 360 degrees, or from -10 to -360"
             );
             let few = e.light.as_ref().is_none_or(|l| (1..=16).contains(&l.count) && l.range > 0.0);
             ensure!(few, "{at}: light needs a count from 1 to 16 and a range above 0");

@@ -1,5 +1,5 @@
 //! Räume: wer hineingeht, und was darin auf lose Dinge wirkt.
-use super::{Stir, join::end_in};
+use super::{Stir, Yard, join::end_in};
 use crate::{
     phys::End,
     scene::VolumeDesc,
@@ -18,6 +18,12 @@ pub struct Volume {
     pub on: Option<(u32, Vec3, Quat)>,
 }
 
+impl Yard {
+    /// Zur Luft `base`, die überall weht, kommt an dieser Stelle die der Räume
+    pub(in crate::world) fn air(&self, base: Vec3, p: Vec3) -> Vec3 {
+        self.volumes.iter().filter(|v| v.desc.on).fold(base, |w, v| w + v.desc.air(p))
+    }
+}
 impl World {
     pub fn volume(&mut self, desc: VolumeDesc) -> Result<u32> {
         desc.check()?;
@@ -25,10 +31,9 @@ impl World {
         self.yard.volumes.push(Volume { id, desc, inside: BTreeSet::new(), on: None });
         Ok(id)
     }
-    /// Wind an einer Stelle: der der Szene und der aller Räume
+    /// Wind an einer Stelle: der der Szene oder ihres Wetters und der aller Räume
     pub fn wind_at(&self, p: Vec3) -> Vec3 {
-        let base = Vec3::new(1.6, 0.0, 0.7) * self.scene.env.wind;
-        self.yard.volumes.iter().filter(|v| v.desc.on).fold(base, |w, v| w + v.desc.air(p))
+        self.yard.air(self.wind(), p)
     }
     /// Räume eines Prefabs dorthin, wo es jetzt steht
     pub(super) fn carry_volumes(&mut self) {
@@ -93,5 +98,21 @@ impl World {
             v.inside = now;
         }
         self.events.extend(news.into_iter().map(|(name, who, here)| Event::Stir(Stir::Volume { name, who, here })));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{assets::Assets, scene::SceneDesc};
+    #[test]
+    fn the_weather_and_a_fan_blow_together() {
+        let mut s = SceneDesc::default();
+        s.weather = Some(toml::from_str("state = \"storm\"").unwrap());
+        let mut w = World::new(&Assets::bare(), "bare", s, 1).unwrap();
+        let storm = w.wind_at(Vec3::ZERO);
+        assert!(storm.length() > 8.0 && storm == w.wind(), "{storm}");
+        w.volume(toml::from_str("size = [1, 1, 1]\nwind = [0, 5, 0]").unwrap()).unwrap();
+        assert!(w.wind_at(Vec3::ZERO).y > 4.9 && w.wind_at(Vec3::X * 9.0) == storm);
     }
 }

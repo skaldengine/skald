@@ -6,7 +6,7 @@ use super::{
     error::{clean, err},
     files::{self, Read},
     net::SharedNet,
-    parts,
+    parts, store,
     watch::Watch,
 };
 use crate::{assets::Assets, scene::SceneDesc};
@@ -64,6 +64,7 @@ impl Script {
         let watch = Watch::new(&lua);
         let call = watch.call();
         code::chunk(&lua, "skald/prelude.luau", PRELUDE).exec()?;
+        store::wake(&lua)?;
         files.borrow_mut().push(a.packs.path(file));
         // Schon beim Lesen des Skripts soll parts.of(…) etwas finden
         parts::wire(&lua, None)?;
@@ -117,6 +118,7 @@ impl Script {
     fn run(&self, code: &str) -> R<String> {
         let _call = self.watch.call();
         let v: MultiValue = self.lua.load(code).set_name("=eval").eval()?;
+        store::settle(&self.lua)?;
         let show: Function = self.lua.globals().get("_show")?;
         Ok(v.into_iter().map(|v| show.call::<String>(v)).collect::<R<Vec<_>>>()?.join(" "))
     }
@@ -125,10 +127,9 @@ impl Script {
 pub fn compile(p: &Path) -> Result<()> {
     let n = p.file_name().unwrap_or_default().to_string_lossy();
     let dir = p.parent().and_then(|d| d.file_name()).unwrap_or_default().to_string_lossy();
-    Lua::new()
-        .load(crate::files::read_to_string(p)?)
-        .set_name(format!("={dir}/{n}"))
-        .into_function()
-        .map(drop)
-        .map_err(clean)
+    syntax(&format!("{dir}/{n}"), &crate::files::read_to_string(p)?)
+}
+/// Dasselbe für einen Text, der noch nicht gespeichert ist. `name` steht in der Meldung vor der Zeile
+pub fn syntax(name: &str, text: &str) -> Result<()> {
+    Lua::new().load(text).set_name(format!("={name}")).into_function().map(drop).map_err(clean)
 }

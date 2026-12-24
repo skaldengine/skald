@@ -1,4 +1,5 @@
 //! `[nav]`: das Netz, auf dem Figuren ihre Wege suchen. Fehlt die Tabelle, gibt es keins und es kostet nichts.
+use crate::spot::{SpotDesc, clock};
 use anyhow::{Result, ensure};
 use glam::{Vec2, Vec3};
 use serde::{Deserialize, Serialize};
@@ -8,6 +9,8 @@ use serde::{Deserialize, Serialize};
 pub struct NavDesc {
     /// Rechteck [x, z, x, z] in Metern. Leer: um alles Feste herum
     pub area: Vec<f32>,
+    /// Das Netz wandert mit: So viele Meter reicht es um Kameras und Spieler. 0 = es liegt auf einer festen Fläche
+    pub around: f32,
     /// Rand um alles Feste, wenn `area` fehlt
     pub margin: f32,
     /// Kante einer Zelle in Metern, bestimmt die Genauigkeit
@@ -23,11 +26,15 @@ pub struct NavDesc {
     pub air: Option<AirSpace>,
     /// So viel zählt Sonne oder Mond, wenn jemand gesehen wird
     pub sun: f32,
+    /// Uhrzeit am Anfang und Länge eines Tages in Sekunden für alle, die nach der Uhr leben. Fehlt beides, gilt `[sky]`
+    pub hour: Option<f32>,
+    pub day: f32,
 }
 impl Default for NavDesc {
     fn default() -> Self {
         Self {
             area: vec![],
+            around: 0.0,
             margin: 8.0,
             cell: 0.16,
             agent: vec![],
@@ -38,6 +45,8 @@ impl Default for NavDesc {
             spot: vec![],
             air: None,
             sun: 1.0,
+            hour: None,
+            day: 0.0,
         }
     }
 }
@@ -101,6 +110,9 @@ pub struct DoorDesc {
     pub time: f32,
     #[serde(default = "close")]
     pub close: f32,
+    /// Aufgeschlossen nur von dieser Stunde bis zu jener. Wer den Schlüssel hat, kommt immer hindurch
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hours: Option<[f32; 2]>,
 }
 fn half() -> f32 {
     0.6
@@ -153,37 +165,6 @@ pub struct HopDesc {
 fn yes() -> bool {
     true
 }
-/// `[[nav.spot]]`: Ort, an dem jemand etwas tun kann: sitzen, arbeiten, reden, Wache stehen
-#[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
-#[serde(deny_unknown_fields)]
-pub struct SpotDesc {
-    #[serde(default)]
-    pub name: String,
-    /// Wofür er gut ist, z. B. "sit"
-    pub kind: String,
-    pub pos: Vec3,
-    #[serde(default)]
-    pub yaw: f32,
-    /// Animation, solange er benutzt wird
-    #[serde(default)]
-    pub clip: String,
-    /// So viele Leute zugleich, im Kreis um den Ort im Abstand `ring`
-    #[serde(default = "one")]
-    pub places: u32,
-    #[serde(default)]
-    pub ring: f32,
-    /// Sekunden, die jemand bleibt: von, bis
-    #[serde(default = "stay")]
-    pub stay: [f32; 2],
-    #[serde(default)]
-    pub tags: Vec<String>,
-}
-fn one() -> u32 {
-    1
-}
-fn stay() -> [f32; 2] {
-    [6.0, 16.0]
-}
 /// `[nav.air]`: Luftraum für alles, was fliegt
 #[derive(Clone, Copy, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -202,6 +183,14 @@ impl NavDesc {
     pub(super) fn check(&self, name: &str) -> Result<()> {
         let at = format!("scenes/{name}.toml, [nav]");
         ensure!(self.area.is_empty() || self.area.len() == 4, "{at}: area needs four numbers [x, z, x, z]");
+        ensure!(
+            self.around == 0.0 || (32.0..=400.0).contains(&self.around),
+            "{at}: around is a distance from 32 to 400 metres, or 0 for a mesh that stays where it is"
+        );
+        ensure!(
+            self.around == 0.0 || self.area.is_empty(),
+            "{at}: area is a fixed mesh, around one that travels. Take out one of the two"
+        );
         ensure!((0.05..=1.0).contains(&self.cell), "{at}: cell is a length from 0.05 to 1 metre");
         ensure!(self.agent.len() <= 4, "{at}: at most four [[nav.agent]], every one builds its own mesh");
         for a in &self.agent {
@@ -214,6 +203,12 @@ impl NavDesc {
             let good = p.points.len() >= 3 || (p.points.is_empty() && p.size.x > 0.0 && p.size.z > 0.0);
             ensure!(good, "{at}: zone '{}' needs at least three points or a pos and size", p.name);
         }
+        ensure!(self.hour.is_none_or(|h| (0.0..24.0).contains(&h)), "{at}: hour is a time of day from 0 to 24");
+        ensure!(self.day >= 0.0, "{at}: day is the length of a day in seconds, 0 or more");
+        for d in &self.door {
+            ensure!(d.hours.is_none_or(clock), "{at}: hours of the door '{}' are two times from 0 to 24", d.name);
+        }
+        self.spot.iter().try_for_each(|s| s.check(&at))?;
         for h in &self.link {
             ensure!(["ladder", "jump"].contains(&&h.kind[..]), "{at}: a link is a \"ladder\" or a \"jump\"");
         }

@@ -6,7 +6,7 @@ use super::{
         entity::{Ent, handle},
         error::bad,
     },
-    net,
+    lasting, net,
 };
 use crate::{input::Bits, net::Player};
 use mlua::{FromLua, Lua, Table, UserData, UserDataFields, UserDataMethods, Value};
@@ -56,6 +56,7 @@ pub(super) fn data(lua: &Lua) -> R<Table> {
 pub(super) fn forget(lua: &Lua, serial: u32) -> R<()> {
     let k = known(lua)?;
     k.people.raw_set(serial, Value::Nil)?;
+    lasting::forget(lua, serial)?;
     k.data.raw_set(serial, Value::Nil)
 }
 impl PlayerU {
@@ -118,6 +119,13 @@ impl UserData for PlayerU {
                 Ok(())
             })
         });
+        // Was er hier darf: "player", "helper" oder "host"
+        f.add_field_method_get("rank", |lua, p| p.read(lua, |p| p.rank.name()));
+        // Nur in einer Welt, die bleibt: woran sie ihn wiedererkennt, wo er zuletzt war, was von ihm bleibt
+        f.add_field_method_get("key", |lua, p| p.read(lua, crate::net::Net::key_of));
+        f.add_field_method_get("last", |lua, p| lasting::last(lua, p));
+        f.add_field_method_get("kept", |lua, p| lasting::kept(lua, p));
+        f.add_field_method_set("kept", |lua, p, t: Table| lasting::set_kept(lua, p, t));
         f.add_field_method_get("input", |_, p| Ok(InputOf(*p)));
         f.add_field_method_get("figure", |lua, p| {
             let Some(e) = p.read(lua, |p| p.figure)? else { return Ok(Value::Nil) };

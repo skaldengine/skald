@@ -59,6 +59,13 @@ pub enum Stir {
         area: f32,
         left: f32,
     },
+    /// Von einem Bauwerk hat sich viel auf einmal gelöst: Ort, kg und Anteil, der noch steht
+    Collapse {
+        who: u32,
+        pos: Vec3,
+        mass: f32,
+        left: f32,
+    },
     /// Etwas hat Risse bekommen und hält noch
     Crack {
         who: u32,

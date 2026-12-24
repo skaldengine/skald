@@ -240,7 +240,7 @@ fn details(ui: &mut Ui, cx: &mut Cx, b: &Bot) {
             cx.ed.ask(Ask::Play(Start::Scene));
         }
         if ui.button(format!("{}  Open the script", icons::CODE)).clicked() {
-            cx.ed.open_file(&format!("bots/{}.luau", b.name));
+            crate::code::go(cx, &format!("bots/{}.luau", b.name));
         }
     });
     let Some(v) = cx.ed.bots.done.as_ref().and_then(|d| d.get(&b.name)).cloned() else { return };

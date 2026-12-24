@@ -14,7 +14,7 @@ use anyhow::{Context, Result, bail};
 use skald_net::{
     bits::{Reader, Writer},
     conn::TALK,
-    door::{Guest, LEFT, News, Phase, Wish},
+    door::{Guest, LEFT, News, Phase, Wish, own_of},
     line::{Line, MS, Time, Udp},
     share::{Value, write_presses},
 };
@@ -76,8 +76,11 @@ impl Net {
             None if self.is_simulated() => bail!("this simulated game has no line for one more"),
             None => Box::new(Udp::open(0, to.to.ip().is_loopback()).context("no UDP port can be opened")?),
         };
+        let line = f.line.beside(line);
+        // Auch er hat etwas Eigenes, woran ihn der Server erkennt
+        let own = to.own.map(|k| own_of(&k, n));
         // `known` wäre der Platz des ersten
-        let wish = Wish { name: m.name.clone(), token: m.token.clone(), known: vec![], ..to.clone() };
+        let wish = Wish { name: m.name.clone(), token: m.token.clone(), known: vec![], own, ..to.clone() };
         let door = Guest::new(wish, self.now);
         Ok(Wire { door, line, own: Own::default(), next: None, here: None, sent: 0 })
     }

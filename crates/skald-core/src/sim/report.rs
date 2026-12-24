@@ -1,7 +1,7 @@
 //! Eine Zeile einer Tabelle als lesbare Werte, und die Farben der Übersichten.
 use super::{Living, code};
 use serde_json::{Map, Value, json};
-use skald_sim::{Id, Sim, Table, table::Type, town::col::*};
+use skald_sim::{Id, Sim, Table, factory::col as part, table::Type, town::col::*};
 
 /// Alle Felder eines Dings mit Namen. Bezüge werden zu Kennungen
 pub fn person(s: &Sim, table: usize, row: usize) -> Map<String, Value> {
@@ -24,8 +24,16 @@ pub fn field(s: &Sim, t: &Table, c: usize, row: usize) -> Value {
             None => Value::Null,
         },
         Type::Choice(w) => json!(w.get(t.u(c)[row] as usize)),
-        Type::Whole => json!(t.u(c)[row]),
+        Type::Whole => match s.factory.as_ref().filter(|_| is_good(s, t, c)) {
+            Some(f) => json!((t.u(c)[row] as usize).checked_sub(1).and_then(|g| f.list.goods.get(g))),
+            None => json!(t.u(c)[row]),
+        },
     }
+}
+/// Steht hier in einer Fabrik die Nummer einer Ware? Gelesen wird ihr Name
+fn is_good(s: &Sim, t: &Table, c: usize) -> bool {
+    let parts = &s.stage.tables[part::BELTS..=part::WAGONS];
+    parts.iter().any(|p| p.name == t.name) && ["only", "hand", "missing", "good"].contains(&&t.cols[c].name[..])
 }
 /// Rot über Gelb nach Grün
 pub(super) fn ramp(v: f32) -> [f32; 3] {

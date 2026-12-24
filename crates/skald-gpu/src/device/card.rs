@@ -107,7 +107,7 @@ impl Card {
             name: self.name.clone(),
             vendor: self.props.vendor_id,
             driver: drv.driver_info_as_c_str()?.to_string_lossy().to_string(),
-            vram: self.vram,
+            vram: less(self.vram, std::env::var("SKALD_VRAM").ok().as_deref()),
             scratch_align: asp.min_acceleration_structure_scratch_offset_alignment.max(1) as u64,
             timestamp_ns: self.props.limits.timestamp_period as f64,
             ray_handle: [
@@ -133,6 +133,10 @@ pub(super) fn solid(
     features::lacks(instance, phys, true).iter().map(|s| s.to_string()).collect()
 }
 
+/// `SKALD_VRAM=6000`: so tun, als hätte die Karte nur so viele MB, um kleine Karten auf einer großen zu prüfen
+fn less(vram: u64, only: Option<&str>) -> u64 {
+    only.and_then(|v| v.trim().parse::<u64>().ok()).map_or(vram, |mb| vram.min(mb.max(1024) << 20))
+}
 /// Rechnet eine echte Karte, kann sie 3D, ist sie eine eigene, und wie viel Speicher hat sie?
 type Rank = (bool, bool, u8, u64);
 /// Laptops haben zwei Karten, und unter Linux bietet sich auch der Prozessor als eine an, mit dem ganzen Arbeitsspeicher

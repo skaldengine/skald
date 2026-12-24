@@ -8,6 +8,7 @@ radius = 0.36
 height = 1.65
 weight = 520
 accel = 7
+slope = 57                  # comes out of a lake with a steep bank
 print = [0.13, 0.12, 0.0]
 hurt = [["pelvis", "withers", 0.30], ["withers", "head", 0.18], ["scapula_l", "hoof_l", 0.09], ["scapula_r", "hoof_r", 0.09]]
 hair = ["mane0", "mane1", "mane2", "mane3", "mane4", "forelock"]

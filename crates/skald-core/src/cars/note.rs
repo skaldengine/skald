@@ -29,7 +29,7 @@ impl Vehicle {
         let whole = self.parts.iter().all(|p| p.hold == Hold::Fast) && self.cabin.broken == Broken::default();
         let stock = self.tyres[0] == d.front.tyre && self.tyres[1] == d.rear.tyre && s.fuel == d.tank;
         let clean = self.damage == 0.0 && self.scars == Scars::default() && self.cabin.lights == 0.0;
-        !worn && whole && stock && clean && self.lap == Lap::default()
+        !worn && !s.down && whole && stock && clean && self.lap == Lap::default()
     }
     fn recall(&mut self, id: u32, n: Note, w: &mut World) {
         for (a, name) in n.tyres.into_iter().enumerate().filter(|t| !t.1.is_empty()) {
@@ -45,10 +45,13 @@ impl Vehicle {
             }
         }
         let was = (self.car.origin(), self.car.s.rot);
+        let down = n.state.down;
         (self.car.s, self.lap, self.damage, self.scars) = (n.state, n.lap, n.damage, n.scars);
         self.car.mend();
         let (pos, rot) = w.get(id).map_or(was, |e| (e.pos, e.rot));
         self.car.place(pos, rot, 0.0);
+        // Ein Motorrad, das lag, liegt weiter, und niemand fällt noch einmal herunter
+        (self.car.s.down, self.lies) = (down, down);
         self.lap.moved();
         for (p, (hold, at)) in self.parts.iter_mut().zip(n.parts) {
             p.hold = hold;

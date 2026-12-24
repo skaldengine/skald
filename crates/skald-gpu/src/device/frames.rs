@@ -10,7 +10,8 @@ use std::{
 };
 
 pub const FRAMES: usize = 2;
-const RING: u64 = 32 << 20;
+/// Daten eines Bildes. Braucht eines mehr, etwa mit vielen Kameras, behält es weitere Stücke
+const RING: u64 = 16 << 20;
 const MAX_QUERIES: u32 = 256;
 /// So viel früher als nötig ist ein Bild abgeschickt, damit der Karte nie die Arbeit ausgeht
 pub const SPARE: Duration = Duration::from_micros(1500);

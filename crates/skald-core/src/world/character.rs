@@ -1,7 +1,10 @@
 //! Figuren: ihre Datei in `characters/`, ihr Zustand in der Welt. Geladen werden sie in `kind.rs`.
+mod act;
+pub use act::{Chosen, Task};
+
 use super::{HitDesc, Mount, Stance, Tie, Tied, World};
 use crate::{
-    anim::{Animator, BeastDesc, Clip, ClipSet, LifeDesc, RagdollDesc},
+    anim::{ActDesc, Acts, Animator, BeastDesc, Clip, ClipSet, LifeDesc, RagdollDesc, SeatDesc},
     face::Face,
     traverse::{Marks, Travel},
 };
@@ -33,6 +36,8 @@ pub struct CharDesc {
     pub hair: Vec<String>,
     /// Tier mit Beinen: läuft in Gangarten, `anims` enthält dann Haltungen für Tiere
     pub beast: Option<BeastDesc>,
+    /// Sattel auf einem Körper mit `body`, etwa einem Drachen. Tiere mit Beinen haben ihn in `[beast.seat]`
+    pub seat: Option<SeatDesc>,
     #[serde(default = "one")]
     pub scale: f32,
     pub radius: f32,
@@ -77,6 +82,12 @@ pub struct CharDesc {
     /// Wie sie auf Treffer reagiert
     #[serde(default)]
     pub hit: HitDesc,
+    /// Was sie zerbricht, mit einem Angriff und im Rennen
+    #[serde(default)]
+    pub smash: crate::tick::SmashDesc,
+    /// Was sie auf mehrere Arten kann, und mit welchen Animationen: `[act.dodge]`
+    #[serde(default)]
+    pub act: BTreeMap<String, ActDesc>,
     /// Wie sie fällt und wieder aufsteht
     #[serde(default)]
     pub ragdoll: RagdollDesc,
@@ -161,6 +172,8 @@ pub struct Char {
     pub name: String,
     pub desc: Arc<CharDesc>,
     pub clips: Arc<ClipSet>,
+    pub acts: Arc<Acts>,
+    pub last_act: Option<Chosen>,
     pub anim: Animator,
     /// Gewünschte Geschwindigkeit
     pub want: Vec3,
@@ -186,7 +199,10 @@ pub struct Char {
     pub pair: u32,
     pub root_scale: f32,
     pub attack: Option<Attack>,
+    /// Stößt an Wände und an andere
     pub solid: bool,
+    /// Nur ohne `solid`: Auch was unter ihren Füßen liegt, trägt sie nicht, nur das Gelände
+    pub sinks: bool,
     pub hurtable: bool,
     pub frozen: bool,
     pub hurt: Vec<(usize, usize, f32)>,

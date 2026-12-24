@@ -45,6 +45,22 @@ pub struct SeatDesc {
 fn stirrup() -> [f32; 2] {
     [0.36, 0.72]
 }
+/// Flügel: Das Tier kann fliegen, sobald ein Skript `e.flying = true` setzt
+#[derive(Clone, Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct WingsDesc {
+    /// Knochen von der Schulter nach außen
+    pub left: Vec<String>,
+    pub right: Vec<String>,
+    /// Schläge je Sekunde. Ohne Angabe folgen sie aus der Länge: große Flügel schlagen langsam
+    pub beat: Option<f32>,
+    /// So weit klappt jeder Knochen am Boden nach hinten (+) oder vorn (−), Grad gegen den davor
+    #[serde(default = "fold")]
+    pub fold: Vec<f32>,
+}
+fn fold() -> Vec<f32> {
+    vec![72.0, -146.0, 152.0]
+}
 
 #[derive(Clone, Debug, Deserialize)]
 #[serde(default, deny_unknown_fields)]
@@ -74,6 +90,10 @@ pub struct BeastDesc {
     /// Halbe Länge des Leibs für Zusammenstöße, Meter bei Größe 1. 0 = aus dem Skelett
     pub long: f32,
     pub seat: Option<SeatDesc>,
+    /// So tief liegt es im Wasser, von den Hufen zum Spiegel in Hüfthöhen. 0 = es schwimmt nicht, sondern geht auf dem
+    /// Grund. Ohne Angabe schwimmen Pferde, Hunde und Katzen
+    pub swim: Option<f32>,
+    pub wings: Option<WingsDesc>,
 }
 impl Default for BeastDesc {
     fn default() -> Self {
@@ -95,6 +115,8 @@ impl Default for BeastDesc {
             tail_lift: 0.0,
             long: 0.0,
             seat: None,
+            swim: None,
+            wings: None,
         }
     }
 }
@@ -103,6 +125,15 @@ impl BeastDesc {
         let at: Vec<f32> = [self.trot, self.canter, self.gallop].into_iter().flatten().collect();
         if at.iter().any(|v| *v <= 0.0) || at.windows(2).any(|w| w[0] >= w[1]) {
             bail!("[beast]: trot, canter and gallop are speeds in m/s, each higher than the one before");
+        }
+        if self.swim.is_some_and(|v| !(0.0..=4.0).contains(&v)) {
+            bail!("[beast]: swim is how deep it lies in the water in hip heights, from 0 (it cannot swim) to 4");
+        }
+        if self.wings.as_ref().is_some_and(|w| w.left.is_empty() || w.left.len() != w.right.len()) {
+            bail!("[beast.wings]: left and right need the same number of bones, from the shoulder to the tip");
+        }
+        if self.wings.as_ref().and_then(|w| w.beat).is_some_and(|b| b <= 0.0) {
+            bail!("[beast.wings]: beat is the number of strokes per second and has to be above 0");
         }
         Ok(())
     }

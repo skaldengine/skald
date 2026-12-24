@@ -14,6 +14,20 @@ pub fn solid(name: &'static str, file: &'static str, entries: Entries, colors: V
     graphics(name, file, entries, colors, Blend::Off, Some(D32))
 }
 
+/// Von Mesh-Shadern gezeichnet. `sum`: ohne Tiefe, alles zählt zusammen
+pub fn meshed(
+    name: &'static str,
+    file: &'static str,
+    [mesh, pixel]: [&'static str; 2],
+    color: vk::Format,
+    sum: bool,
+) -> PipeDesc {
+    use vk::ShaderStageFlags as S;
+    let entries = vec![(mesh, S::MESH_EXT), (pixel, S::FRAGMENT)];
+    let (blend, depth) = if sum { (Blend::Add, None) } else { (Blend::Off, Some(D32)) };
+    graphics(name, file, entries, vec![color], blend, depth)
+}
+
 /// Durchscheinendes ohne Tiefe, `entries`: Ecken und Pixel
 pub fn overlay(name: &'static str, file: &'static str, entries: [&'static str; 2], color: vk::Format) -> PipeDesc {
     use vk::ShaderStageFlags as S;
@@ -53,15 +67,15 @@ fn graphics(
     }
 }
 
-/// Rahmenadresse plus bis zu 26 Nummern: passt für fast alle Rechenschritte.
+/// Rahmenadresse plus bis zu 28 Nummern: passt für fast alle Rechenschritte.
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 pub struct Ids {
     f: u64,
-    v: [u32; 26],
+    v: [u32; 28],
 }
 pub fn ids(f: u64, v: &[u32]) -> Ids {
-    let mut a = [0; 26];
+    let mut a = [0; 28];
     a[..v.len()].copy_from_slice(v);
     Ids { f, v: a }
 }

@@ -48,7 +48,7 @@ dialogue.play("camp/ask")     -- in go(): starts at a node and waits for the end
 | `@timer 6 -> node` | Before answers: six seconds to choose, then `node` |
 | `// text` | A comment |
 
-Indentation (spaces) shows what belongs to an answer or an `if`. Conditions are Luau expressions. They see all [facts](quests.md#facts), and `has`, `count`, `quest`, `step`, `done`, `seen("node")`, `visits("node")`, `knows`, `skill`. Your own come from `require("skald/logic").add("name", f)`.
+Indentation (spaces) shows what belongs to an answer or an `if`. Conditions are Luau expressions. They see all [facts](quests.md#facts), and `has`, `count`, `quest`, `step`, `done`, `seen("node")`, `visits("node")`, `knows`, `skill`, and for what people think of the player `opinion("ada")`, `standing("village")`, `wanted()` and `fine_of("village")`, see [Likes and dislikes](residents.md#likes-and-dislikes). Your own come from `require("skald/logic").add("name", f)`.
 
 `{name}` puts a fact into the text, `{n, plural, one {# bundle} other {# bundles}}` chooses by number, see [Texts](texts.md#numbers-and-forms). `<b>`, `<gold>`, `<icon:star>` and `<key:use>` work as [everywhere](ui.md#text).
 

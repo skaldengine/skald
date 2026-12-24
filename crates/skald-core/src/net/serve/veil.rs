@@ -21,6 +21,9 @@ const AHEAD: f32 = 0.3;
 const FAR_AHEAD: f32 = 0.6;
 /// Näher ist jeder zu bemerken, Meter
 const NEAR: f32 = 3.0;
+/// Weiter weg genügt jedes zweite Mal: Dort kommt niemand schnell um eine Ecke, und auf einer großen Karte sind es die
+/// meisten
+const REMOTE: f32 = 80.0;
 /// So weit beugt sich jemand um eine Ecke, und so weit steht eine Kamera höchstens weg
 const LEAN: f32 = 0.7;
 const CAMERA: f32 = 6.0;
@@ -46,6 +49,8 @@ struct Mark {
     owner: Option<usize>,
     team: Option<Value>,
     at: Body,
+    /// Weiter weg erfährt es ohnehin niemand, Meter
+    range: f32,
 }
 #[derive(Clone, Copy)]
 struct Body {
@@ -74,6 +79,10 @@ pub struct Veil {
     last: Vec<(f64, u32)>,
     /// Wer als Letzter an der Reihe war
     turn: usize,
+    /// Weiter sieht in diesem Spiel niemand, Meter. Gesetzt vom Skript, etwa weil dort der Nebel dicht ist
+    pub far: Option<f32>,
+    /// Strahlen seit Beginn, je Platz
+    pub rays: Vec<u64>,
 }
 /// Dieselbe Mannschaft weiß voneinander. Wer in keiner ist, hat keine Freunde
 fn friends(a: Option<&Value>, b: Option<&Value>) -> bool {
@@ -96,14 +105,17 @@ impl Veil {
     /// Reihum sehen sich alle um, so viele, wie in einen Schritt passen
     pub fn look(&mut self, w: &World, stage: &Stage, seers: &[Seer]) {
         self.until.retain(|id, _| stage.live.contains_key(id));
+        let far = self.far.unwrap_or(f32::INFINITY);
         let mark = |(id, l): (&u32, &Live)| {
-            Some(Mark { id: *id, owner: l.owner, team: stage.team(*id).cloned(), at: Body::of(w.get(*id)?) })
+            let range = stage.rules.sight(l.sort).min(far);
+            Some(Mark { id: *id, owner: l.owner, team: stage.team(*id).cloned(), at: Body::of(w.get(*id)?), range })
         };
         let all: Vec<Mark> = stage.live.iter().filter(|l| stage.can_hide(l.1)).filter_map(mark).collect();
         if all.is_empty() {
             return;
         }
         self.last.resize(64, (f64::MIN, 0));
+        self.rays.resize(64, 0);
         let mut rays = 0;
         for _ in 0..seers.len() {
             if rays >= MOST {
@@ -117,7 +129,9 @@ impl Veil {
             }
             *last = (stage.secs, last.1.wrapping_add(1));
             let n = last.1;
-            rays += self.one(w, stage, s, &all, n);
+            let used = self.one(w, stage, s, &all, n);
+            self.rays[s.seat] += used as u64;
+            rays += used;
         }
     }
     fn one(&mut self, w: &World, stage: &Stage, s: &Seer, all: &[Mark], n: u32) -> usize {
@@ -133,12 +147,19 @@ impl Veil {
                 continue;
             }
             let way = m.at.up(0.55) - head;
+            let away = way.length();
+            // Wer eben noch zu sehen war, geht erst etwas weiter draußen verloren
+            let known = if self.shows(m.id, s.seat) > now { 1.1 } else { 1.0 };
+            let every = if away > REMOTE { 2 } else { 1 };
+            if away > m.range * known || n.wrapping_add(m.id) % every != 0 {
+                continue;
+            }
             let side = way.cross(Vec3::Y).normalize_or(Vec3::X);
             let mut clear = |from: Vec3, to: Vec3| {
                 rays += 1;
                 is_clear(w, from, to)
             };
-            let open = if way.length() < NEAR {
+            let open = if away < NEAR {
                 true
             } else if clear(head, m.at.up(0.95)) {
                 // Von Auge zu Auge gilt es in beide Richtungen
@@ -146,7 +167,7 @@ impl Veil {
                 true
             } else {
                 let edge = side * (m.at.wide + 0.25);
-                let second = match n % 4 {
+                let second = match n / every % 4 {
                     2 => beyond(w, head, head - side * LEAN),
                     3 => beyond(w, head, head + side * LEAN),
                     k => *eye.get_or_insert_with(|| beyond(w, head, soon(s, &me, head, ahead, k == 0))),

@@ -16,6 +16,8 @@ pub struct TexSet {
     pub full: u32,
     /// Platz auf der Karte
     pub bytes: u64,
+    /// Rauheit, Metall und Verdeckung sind nur halb so breit wie die Farbe, weil der Speicher knapp ist
+    pub slim: bool,
 }
 /// Ein Textursatz, den ein Hintergrund-Thread fertig auf die Karte gebracht hat
 pub struct SetImages {
@@ -41,6 +43,7 @@ impl TexSet {
             px: t[0].size[0].max(t[0].size[1]),
             full,
             bytes: t.iter().map(|t| t.data.len() as u64).sum(),
+            slim: t[2].size[0] < t[0].size[0],
         }
     }
 }

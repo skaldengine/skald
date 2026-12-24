@@ -39,13 +39,13 @@ fn a_camera_without_a_place_leaves_the_room_as_it_is() {
     let mut w = world(room(Vec3::new(8.0, 5.0, 10.0), false));
     let mut a = acoustics(SceneSound::default());
     a.step(&w);
-    let (at, old) = (w.cam.pos, a.room);
+    let (at, old) = (w.cam.pos, a.here.room);
     w.cam.pos = Vec3::NAN;
     a.step(&w);
-    assert_eq!(a.room.path, old.path);
+    assert_eq!(a.here.room.path, old.path);
     w.cam.pos = at;
     a.step(&w);
-    assert!(a.room.path.is_finite() && a.room.sides.iter().all(|s| s.is_finite()));
+    assert!(a.here.room.path.is_finite() && a.here.room.sides.iter().all(|s| s.is_finite()));
 }
 #[test]
 fn the_same_model_of_another_material_is_another_wall() {
@@ -75,10 +75,24 @@ fn a_box_rings_as_long_as_eyring_says() {
     // 0,161 V / (-S ln(1-α) + 4mV)
     let (v, f) = (s.x * s.y * s.z, 2.0 * (s.x * s.y + s.y * s.z + s.x * s.z));
     let want = 0.161 * v / (-f * (1.0f32 - 0.05).ln() + AIR[1] * v);
-    println!("{:?}, expected {want} s, path {}", a.room, 4.0 * v / f);
-    assert!((a.room.decay[1] / want - 1.0).abs() < 0.12);
-    assert!((a.room.path / (4.0 * v / f) - 1.0).abs() < 0.12);
-    assert!(a.room.open < 0.01 && a.room.level > 0.3);
+    println!("{:?}, expected {want} s, path {}", a.here.room, 4.0 * v / f);
+    assert!((a.here.room.decay[1] / want - 1.0).abs() < 0.12);
+    assert!((a.here.room.path / (4.0 * v / f) - 1.0).abs() < 0.12);
+    assert!(a.here.room.open < 0.01 && a.here.room.level > 0.3);
+}
+#[test]
+fn a_second_player_has_a_room_of_their_own() {
+    let mut w = world(room(Vec3::new(8.0, 5.0, 10.0), false));
+    w.split(2, crate::world::Layout::Auto, 0.0);
+    w.cam.pos = Vec3::new(0.7, 0.2, -1.0);
+    w.cam_of(1).unwrap().pos = Vec3::new(60.0, 0.0, 0.0);
+    let mut a = acoustics(SceneSound::default());
+    (0..30).for_each(|_| a.step(&w));
+    assert!(a.near(0).room.open < 0.01 && a.near(1).room.open > 0.6, "{:?} {:?}", a.near(0).room, a.near(1).room);
+    assert!(a.freest() == 1 && a.share(0) == 1.0 && a.share(1) < 0.2, "{}", a.share(1));
+    w.split(1, crate::world::Layout::Auto, 0.0);
+    a.step(&w);
+    assert!(a.more.is_empty() && a.freest() == 0 && a.share(0) == 1.0);
 }
 #[test]
 fn open_air_has_no_reverb() {
@@ -88,7 +102,7 @@ fn open_air_has_no_reverb() {
     let w = world(p);
     let mut a = acoustics(SceneSound { walls: "grass".into(), ..Default::default() });
     a.step(&w);
-    assert!(a.room.open > 0.8 && a.room.level < 0.06, "{:?}", a.room);
+    assert!(a.here.room.open > 0.8 && a.here.room.level < 0.06, "{:?}", a.here.room);
 }
 #[test]
 fn sound_comes_through_the_door() {
@@ -128,7 +142,7 @@ fn a_cliff_answers_after_the_right_time() {
     let w = world(p);
     let mut a = acoustics(SceneSound::default());
     (0..40).for_each(|_| a.step(&w));
-    let t = a.echoes(&w, Vec3::new(1.0, 0.0, 0.0), &|d| 1.0 / d.max(1.0));
+    let t = a.echoes(&w, None, Vec3::new(1.0, 0.0, 0.0), &|d| 1.0 / d.max(1.0));
     let secs = t[0].delay / skald_sound::RATE as f32;
     println!("{t:?}");
     // Hin und zurück 120 m, der direkte Schall braucht 1 m

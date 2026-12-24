@@ -107,7 +107,7 @@ impl UserData for AudioU {
             if done == Some(0) { bad(format!("there is no [[sound.portal]] called '{name}'")) } else { Ok(()) }
         });
         m.add_method("space", |lua, _, ()| {
-            let r = with(lua, |w| w.acoustics.as_ref().map(|a| (a.room, a.walls())))?;
+            let r = with(lua, |w| w.acoustics.as_ref().map(|a| (a.here.room, a.walls())))?;
             let Some((r, walls)) = r else { return Ok(Value::Nil) };
             let t = lua.create_table()?;
             t.set("decay", r.decay.to_vec())?;

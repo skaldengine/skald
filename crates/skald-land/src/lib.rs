@@ -3,6 +3,7 @@
 //!
 //! [`Land`] ist der Anfang. [`desc`]: was in den Dateien steht. [`Way`]: Linien, auf denen man fahren kann.
 pub mod desc;
+pub mod dig;
 mod field;
 pub mod flora;
 mod image;
@@ -18,6 +19,7 @@ mod volume;
 mod way;
 
 pub use desc::{LandDesc, SplineDesc};
+pub use dig::{Dig, Dug};
 pub use field::Field;
 pub use flora::{Flora, Plant};
 pub use land::{Carpet, Keep, Land, Paint, Sources, Use, lean};

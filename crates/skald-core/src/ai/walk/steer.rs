@@ -112,7 +112,12 @@ impl Walk {
             return m.vel;
         }
         if last && !path.whole && d < 0.35 {
-            m.phase = Phase::Blocked;
+            // Ein Zwischenziel ist nicht das Ende: gleich nachsehen, wie weit das Netz inzwischen reicht
+            if m.part {
+                m.asks = m.asks.or(Some(0));
+            } else {
+                m.phase = Phase::Blocked;
+            }
             return rest(m.vel);
         }
         self.along(m, p, (d, last), dt)
@@ -151,7 +156,8 @@ impl Walk {
         let Some(k) = area.map(|a| (a - DOOR) as usize) else { return };
         let gap = flat(nav.doors[k].at - p).length();
         if gap < 1.9 {
-            nav.knock(k, p);
+            let key = m.order.costs.contains_key(&nav.doors[k].desc.name);
+            nav.knock(k, p, key);
             if nav.doors[k].open < 0.55 && gap < nav.doors[k].desc.depth + 0.7 {
                 *want = Vec2::ZERO;
             }

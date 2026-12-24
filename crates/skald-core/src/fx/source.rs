@@ -1,10 +1,18 @@
 //! Laufende Effekte: wo sie sind, was sie in diesem Schritt ausstoßen und wie sie leuchten.
-use super::{Fx, ribbon::Glow};
-use crate::effects::{EffectDesc, EmitterDesc, Library, Shape};
+use super::{Fx, flow::beside, ribbon::Glow};
+use crate::effects::{EffectDesc, EmitterDesc, FlowDesc, Library, Shape};
 use glam::{Quat, Vec3};
 use skald_render::{EffectGust, Shade, VolumeView};
 use std::sync::Arc;
 
+/// Teil eines Dings, auf dem es gerade brennt: Mitte in dessen Richtungen und Umkreis, in Metern
+#[derive(Clone, Copy)]
+pub struct Patch {
+    pub at: Vec3,
+    pub reach: f32,
+    /// Höhe der Flammen, 0 bis 1
+    pub power: f32,
+}
 #[derive(Clone)]
 pub struct Source {
     pub id: u32,
@@ -29,15 +37,21 @@ pub struct Source {
     pub hidden: bool,
     /// Werte für die Shader des Spiels an seinen Teilchen, sie gehen vor denen aus der Datei
     pub values: Shade,
+    /// Mitte und halbe Kanten des Dings, dem sie folgt, in dessen Richtungen. Nur wenn es ringsum brennen soll
+    pub body: Option<(Vec3, Vec3)>,
+    /// Nur hier auf dem Ding. Der Ort der Quelle ist dann die Mitte davon
+    pub patch: Option<Patch>,
     /// Ort im letzten Schritt: Dazwischen verteilen sich die Teilchen, sonst entstünden Klumpen
     last: Vec3,
-    age: f32,
+    pub(super) age: f32,
     acc: Vec<f32>,
     /// Warum nichts kommt, steht schon im Protokoll
     warned: bool,
 }
 /// Wer in einem Schritt weiter kommt, ist nicht geflogen, sondern woanders hingestellt. Meter
 const LEAP: f32 = 30.0;
+/// `EffectBatch::shape`: ein Teil der Oberfläche
+const SPOT: u32 = 4;
 
 impl Source {
     pub fn new(id: u32, effect: Arc<EffectDesc>, pos: Vec3) -> Self {
@@ -58,6 +72,8 @@ impl Source {
             vel: Vec3::ZERO,
             hidden: false,
             values: Shade::new(),
+            body: None,
+            patch: None,
             last: Vec3::NAN,
             age: 0.0,
             warned: false,
@@ -72,26 +88,35 @@ impl Source {
         let real = self.pos.is_finite() && self.rot.is_finite();
         self.rate > 0.0 && self.scale > 0.0 && !self.hidden && real
     }
+    /// Brennt sie gerade so, dass die Karte es strömen lassen kann?
+    pub(super) fn flow(&self) -> Option<&FlowDesc> {
+        let f = self.effect.flow.as_ref().filter(|_| self.on())?;
+        let runs = self.age >= f.delay && (f.seconds <= 0.0 || self.age < f.delay + f.seconds);
+        runs.then_some(f)
+    }
     /// Kommt da noch etwas?
     fn lasts(&self) -> bool {
         let more = |e: &EmitterDesc| {
             self.age <= e.delay
                 || (e.rate > 0.0 || e.per_metre > 0.0) && (e.duration <= 0.0 || self.age < e.delay + e.duration)
         };
-        let glow = self.effect.light.as_ref().is_some_and(|l| l.life > 0.0 && self.age < l.life);
+        let glow = self.effect.light.as_ref().is_some_and(|l| l.life > 0.0 && self.age < l.delay + l.life);
         // Ein Licht ohne Ende hält eine Quelle nur wach, wenn sie sonst nichts hat
         let lamp = self.effect.emitter.is_empty()
             && self.effect.volume.is_empty()
             && self.effect.push.is_none()
+            && self.effect.flow.as_ref().is_none_or(|f| f.seconds <= 0.0)
             && self.effect.light.as_ref().is_none_or(|l| l.life <= 0.0);
         let burns = self.effect.volume.iter().any(|v| v.loops || self.age < v.delay + v.seconds);
-        let blows = self.effect.push.as_ref().is_some_and(|p| self.age < p.life);
-        glow || burns || blows || lamp || self.effect.emitter.iter().any(more)
+        let flows = self.effect.flow.as_ref().is_some_and(|f| self.age < f.delay + f.seconds);
+        let blows = self.effect.push.as_ref().is_some_and(|p| self.age < p.delay + p.life);
+        glow || burns || flows || blows || lamp || self.effect.emitter.iter().any(more)
     }
     /// `air`: Luft an einem Ort, in m/s
-    fn volumes(&self, air: &dyn Fn(Vec3) -> Vec3) -> impl Iterator<Item = VolumeView> {
+    /// `share`: So viel davon ist noch zu sehen, der Rest strömt
+    fn volumes(&self, share: f32, air: &dyn Fn(Vec3) -> Vec3) -> impl Iterator<Item = VolumeView> {
         let (x, k) = (self.rot * Vec3::X, self.scale);
-        self.effect.volume.iter().filter(|_| self.on()).filter_map(move |v| {
+        self.effect.volume.iter().filter(move |_| self.on() && share > 0.01).filter_map(move |v| {
             let (pos, height) = (self.pos + self.rot * v.at * k, v.height * k);
             let part = v.part(self.age + if v.loops { self.id as f32 * 0.37 } else { 0.0 })?;
             // Je höher es ist, desto schneller steigt es, und desto weniger neigt es sich. Eine Explosion treibt erst ab
@@ -106,32 +131,37 @@ impl Source {
                 yaw: (-x.z).atan2(x.x),
                 part,
                 loops: v.loops,
-                heat: v.heat * if v.loops { self.rate.min(1.5) } else { 1.0 },
-                density: v.density * self.tint[3],
+                heat: v.heat * share * if v.loops { self.rate.min(1.5) } else { 1.0 },
+                density: v.density * share * self.tint[3],
                 color: v.color,
                 tint: std::array::from_fn(|i| v.tint[i] * self.tint[i]),
             })
         })
     }
     fn gust(&self) -> Option<EffectGust> {
-        let p = self.effect.push.as_ref().filter(|p| self.on() && self.age < p.life)?;
+        let p = self.effect.push.as_ref().filter(|_| self.on())?;
+        let age = self.age - p.delay;
+        if !(0.0..p.life).contains(&age) {
+            return None;
+        }
         // Vorn wird sie immer langsamer, dahinter legt sich die Luft
-        let (t, radius) = (1.0 - self.age / p.life, p.radius * self.scale);
+        let (t, radius) = (1.0 - age / p.life, p.radius * self.scale);
         Some(EffectGust {
             pos: (self.pos + self.rot * p.at * self.scale).into(),
             radius,
             power: p.power * self.scale.sqrt() * t * t,
             front: radius * (1.0 - t * t),
-            age: self.age,
+            age,
             pad: 0,
         })
     }
     fn glow(&self) -> Option<(Glow, f32, u32)> {
-        let l = self.effect.light.as_ref().filter(|_| self.on())?;
-        let (t, k) = (self.age, self.id as f32 * 1.7);
+        let l = self.effect.light.as_ref().filter(|l| self.on() && self.age >= l.delay)?;
+        let (t, k) = (self.age - l.delay, self.id as f32 * 1.7);
         let wave = (t * 11.0 + k).sin() * 0.6 + (t * 23.0 + k * 2.0).sin() * 0.4;
         let left = if l.life > 0.0 { (1.0 - t / l.life).max(0.0).powi(2) } else { 1.0 };
-        let power = l.power * (1.0 + l.flicker * wave).max(0.0) * left * self.rate.min(1.5) * self.light;
+        let strong = self.patch.map_or(self.rate.min(1.5), |p| p.power);
+        let power = l.power * (1.0 + l.flicker * wave).max(0.0) * left * strong * self.light;
         let color = std::array::from_fn(|i| l.color[i] * self.tint[i]);
         let pos = self.pos + self.rot * l.at * self.scale;
         (power > 0.0).then_some(((pos, color, power * self.scale, l.range), l.fog, self.id))
@@ -166,12 +196,16 @@ impl Fx {
         if !s.on() {
             return;
         }
+        let over = self.flows.over(s.id);
         for (k, e) in effect.emitter.iter().enumerate() {
+            let from = s.pos + s.rot * e.at * s.scale;
+            let lot = if over.is_some() { self.rng.f() } else { 0.0 };
+            let (part, up) = beside(e.beside_flow(), over, from.y, lot);
             let first = s.age > e.delay && (old <= e.delay || old == 0.0);
             let runs = s.age > e.delay && (e.duration <= 0.0 || old < e.delay + e.duration);
-            let mut n = if first { e.burst } else { 0 };
+            let mut n = if first { (e.burst as f32 * part).round() as u32 } else { 0 };
             if runs {
-                let more = (e.rate * dt + e.per_metre * way.min(20.0) / s.scale.max(0.05)) * s.rate;
+                let more = (e.rate * dt + e.per_metre * way.min(20.0) / s.scale.max(0.05)) * s.rate * part;
                 // Mehr passt nicht auf die Karte
                 s.acc[k] += if more.is_finite() { more.min(1e5) } else { 0.0 };
                 n = n.saturating_add(s.acc[k] as u32);
@@ -185,7 +219,7 @@ impl Fx {
             let Some(late) = late else { continue };
             let worn = (!s.values.is_empty() && !e.shader.is_empty()).then(|| e.shaded(&s.values));
             let (e, who) = worn.as_ref().map_or((e, None), |o| (o, Some((s.id, k))));
-            let (from, k) = (s.pos + s.rot * e.at * s.scale, s.scale);
+            let (from, k) = (from + Vec3::Y * up, s.scale);
             let home = if e.is_tied() { self.stock.home(s.id, (s.pos, s.rot, s.scale), e.life[1]) } else { 0 };
             let r = self.release(l, e, effect.range, (n, late, who), |b| {
                 (b.home, b.thing) = (home, if e.shape == Shape::Surface { s.follow.unwrap_or(0) } else { 0 });
@@ -198,6 +232,10 @@ impl Fx {
                 b.outward *= k.sqrt();
                 b.size = b.size.map(|v| v * k);
                 b.tint = s.tint;
+                if let Some(p) = s.patch.filter(|_| b.thing > 0) {
+                    // Oberfläche nur in diesem Umkreis, siehe `born` in effect_step.slang
+                    (b.shape, b.pos, b.area) = (SPOT, s.pos.into(), [p.reach; 3]);
+                }
             });
             if let Err(e) = r
                 && !std::mem::replace(&mut s.warned, true)
@@ -206,16 +244,21 @@ impl Fx {
             }
         }
     }
-    pub fn volumes(&self, cam: Vec3, wind: Vec3) -> Vec<VolumeView> {
+    /// `wind`: Luft an einem Ort, noch ohne die Druckwellen
+    pub fn volumes(&self, cam: Vec3, wind: &dyn Fn(Vec3) -> Vec3) -> Vec<VolumeView> {
         let near = |s: &&Source| s.pos.distance(cam) < s.effect.range.max(1.0) + s.scale;
-        let gusts: Vec<_> = self.sources.iter().filter_map(|s| Some((s.id, s.gust()?))).collect();
+        let gusts = self.own_gusts();
         let mut all = vec![];
         for s in self.sources.iter().filter(near) {
             // Die eigene Druckwelle steckt schon in der Rechnung
-            let air = |p: Vec3| wind + gusts.iter().filter(|g| g.0 != s.id).map(|g| g.1.at(p)).sum::<Vec3>();
-            all.extend(s.volumes(&air));
+            let air = |p: Vec3| wind(p) + gusts.iter().filter(|g| g.0 != s.id).map(|g| g.1.at(p)).sum::<Vec3>();
+            all.extend(s.volumes(self.flows.over(s.id).map_or(1.0, |o| 1.0 - o.0), &air));
         }
         all
+    }
+    /// Druckwellen mit der Quelle, aus der sie kommen
+    pub(super) fn own_gusts(&self) -> Vec<(u32, EffectGust)> {
+        self.sources.iter().filter_map(|s| Some((s.id, s.gust()?))).collect()
     }
     /// Druckwellen, die gerade laufen
     pub fn gusts(&self) -> impl Iterator<Item = EffectGust> {

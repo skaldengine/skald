@@ -1,6 +1,7 @@
 //! Bewuchs eines Landes im Bild: Stücke kommen neben dem Spiel, kleine Pflanzen nur nahe der Kamera, große weit weg.
 //! Sie liegen auf der Karte, und die sucht heraus, was zu sehen ist, siehe `fields/meadow.rs`.
 mod cell;
+mod dug;
 mod edge;
 mod sow;
 mod way;
@@ -14,7 +15,7 @@ use crate::{
 use anyhow::Result;
 use cell::Cell;
 use glam::{Vec2, Vec3, Vec3Swizzles};
-use skald_land::{Flora, Land};
+use skald_land::{Dug, Flora, Land};
 use skald_work::gather;
 use sow::{Sower, Sown};
 use std::{
@@ -26,7 +27,7 @@ use std::{
 /// Kante eines Stücks und bis zu welcher Sichtweite seine Arten reichen. Das erste ist das Gras
 const RINGS: [(f32, f32); 5] = [(16.0, 0.0), (32.0, 100.0), (64.0, 320.0), (128.0, 1000.0), (256.0, f32::MAX)];
 /// Weiter als so wächst kein Gras: Jedes sichtbare Stück ist eine Zeile in der Tabelle der Dinge
-const GRASS: f32 = 75.0;
+pub(super) const GRASS: f32 = 75.0;
 /// Stücke, die fertig sind, nimmt ein Bild nur, bis so viele Pflanzen dazugekommen sind. Der Rest wartet auf das nächste
 const PORTION: usize = 6000;
 /// So viele Bilder bleibt ein Stück, das zu weit weg ist: das zweite, sobald mehr als [`FULL`] Blöcke belegt sind
@@ -61,6 +62,8 @@ impl Key {
 pub struct Shown<'a> {
     /// Anteil der kleinen Pflanzen, 0 bis 1
     pub amount: f32,
+    /// Anteil von allem, was zugleich stehen darf: So bleibt es unter der Grenze der Zeit, siehe `frame/portraits`
+    pub share: f32,
     /// Gefällte und gepflückte
     pub cut: &'a Arc<HashSet<u64>>,
 }
@@ -78,13 +81,16 @@ pub struct Plants {
     limit: Vec<[f32; 3]>,
     /// Wohin die Grenzen wandern, und wo jede Kamera stand, als das feststand
     goal: Vec<([f32; 3], Vec3)>,
-    /// Anteil des Grases beim letzten Bild
+    /// Anteil des Grases beim letzten Bild, und [`Shown::share`]
     amount: f32,
+    share: f32,
     /// Gefällte, und in welchem Stück sie wo standen
     cut: Arc<HashSet<u64>>,
     gaps: HashMap<Key, Vec<Vec3>>,
     /// Straßen und Häuser, auf denen nichts wächst
     plan: Option<Plan>,
+    /// Was im Spiel gegraben ist: Dort wächst kein Gras
+    dug: Option<Arc<Dug>>,
     want: Vec<Key>,
     /// Was zwischen zwei Bildern fertig wird, wächst heran, statt dazustehen
     pub late: bool,
@@ -122,9 +128,11 @@ impl Plants {
             limit: vec![],
             goal: vec![],
             amount: 1.0,
+            share: 1.0,
             cut: Arc::default(),
             gaps: HashMap::new(),
             plan: None,
+            dug: None,
             want: vec![],
             late: false,
             n: 0,
@@ -191,7 +199,7 @@ impl Plants {
         let cell = Cell::new(k, &v, &self.sorts, self.n);
         let mut soil = self.soil.lock().unwrap();
         soil.put(k.number(), v.seeds, v.rt, late);
-        if self.plan.is_some() || self.gaps.contains_key(&k) {
+        if self.plan.is_some() || self.dug.is_some() || self.gaps.contains_key(&k) {
             self.weed(&mut soil, k);
         }
         self.have.insert(k, cell);
@@ -243,7 +251,7 @@ impl Plants {
             self.fell(s.cut);
         }
         if turn || self.limit.len() != eyes.len() || (self.amount - s.amount).abs() > 0.001 {
-            self.amount = s.amount;
+            (self.amount, self.share) = (s.amount, s.share);
             self.thin(eyes);
         }
         self.ease();

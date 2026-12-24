@@ -98,7 +98,7 @@ For longer sequences, write a [bot](testing.md#bots). It can check the result an
 | Is anything in the scene wrong? | `skald inspect` |
 | Where is everything? | `skald query`, `skald query boss` |
 | What does this script see? | `skald eval "return store.gewonnen"` |
-| Why does this guard do that? | `skald ai who guard`, `skald ai show paths,senses` |
+| Why does this guard do that? | `skald ai why guard`, `skald ai show paths,senses` |
 | Why does he move like that? | `skald anim explain hero`, `skald anim slide hero` |
 | What costs time? | `skald perf` |
 | Is it the texture or the light? | `skald look --at boss --debug 1`, then `--debug 4` |

@@ -83,10 +83,13 @@ impl Desk {
         }
         let inside = |p: &PathBuf, d: &str| self.dev.within(p).is_some_and(|r| r.starts_with(d));
         let own = |p: &PathBuf| {
-            ["scenes", "prefabs", "materials", "materials.toml", "cutscenes", "lands", "tracks", "effects"]
+            ["scenes", "prefabs", "materials", "materials.toml", "cutscenes", "lands", "tracks", "effects", "shaders"]
                 .into_iter()
                 .any(|d| inside(p, d))
         };
+        if files.iter().any(|p| inside(p, "shaders")) {
+            self.shell.ed.shaders.proof.touch();
+        }
         if let Some(s) = self.game.as_ref().filter(|_| files.iter().any(|p| inside(p, "effects")))
             && let Err(e) = s.e.game.world.borrow_mut().know_effects(&s.e.a)
         {

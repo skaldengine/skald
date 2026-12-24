@@ -1,6 +1,6 @@
 //! Zeitachse einer Animation: oben die Uhr, Haltungen als Rauten, darunter je Körperteil, wo er sich ändert, und Marker.
 use super::{
-    Clips, Pick,
+    Clips, Pick, compare, marks,
     read::{Clip, time},
     round,
 };
@@ -8,24 +8,39 @@ use crate::{
     editor::Cx,
     theme::{self, icons},
 };
-use egui::{Align2, Color32, FontId, Rect, Sense, Shape, Stroke, Ui, pos2, vec2};
+use egui::{Align2, Color32, FontId, Painter, Rect, Sense, Shape, Stroke, Ui, pos2, vec2};
 use serde_json::json;
 
 const LEFT: f32 = 108.0;
 const HEAD: f32 = 20.0;
 const ROW: f32 = 19.0;
 
+/// Zeit und Ort auf der Achse
+pub struct Scale {
+    left: f32,
+    width: f32,
+    /// Sekunden über die ganze Breite
+    span: f32,
+}
+impl Scale {
+    pub fn x(&self, t: f32) -> f32 {
+        self.left + t / self.span * self.width
+    }
+    pub fn t(&self, x: f32) -> f32 {
+        ((x - self.left) / self.width * self.span).clamp(0.0, self.span)
+    }
+}
 pub fn height(c: &Clip) -> f32 {
     HEAD + ROW * (2.0 + if c.motion().is_some() { 0.0 } else { c.parts().len() as f32 })
 }
 /// `secs`: Dauer der Animation
-pub fn ui(ui: &mut Ui, cx: &mut Cx, c: &Clip, secs: f32) {
+pub fn ui(ui: &mut Ui, cx: &mut Cx, others: &[Clip], c: &Clip, secs: f32) {
     let all = ui.available_rect_before_wrap();
     let area = all.with_min_x(all.left() + LEFT).shrink2(vec2(10.0, 0.0));
     // Etwas Luft hinter dem Ende, dorthin lassen sich neue Haltungen setzen
     let span = (secs * 1.12).max(0.3);
-    let x = |t: f32| area.left() + t / span * area.width();
-    let t_of = |x: f32| ((x - area.left()) / area.width() * span).clamp(0.0, span);
+    let scale = Scale { left: area.left(), width: area.width().max(1.0), span };
+    let (x, t_of) = (|t: f32| scale.x(t), |x: f32| scale.t(x));
     let g = ui.painter_at(all);
     let small = FontId::proportional(10.5);
     g.rect_filled(all.with_min_x(all.left() + LEFT), 0.0, theme::WELL);
@@ -62,7 +77,10 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, c: &Clip, secs: f32) {
         {
             add(cx, c, list, snap(ui, t_of(m.x)));
         }
-        if i == 1 || c.motion().is_none() {
+        if i == 1 {
+            marks::offer(ui, cx, &back, (c, others), &scale);
+            back.on_hover_text_at_pointer("Double click adds one here, right click offers the usual names");
+        } else if c.motion().is_none() {
             back.on_hover_text_at_pointer("Double click adds one here");
         }
     }
@@ -84,6 +102,8 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, c: &Clip, secs: f32) {
             }
         }
     }
+    marks::bars(ui, cx, (c, others), &scale, row(1).with_min_x(area.left() - 8.0));
+    ghosts(&g, cx, others, &scale, secs, [row(0), row(1)]);
     for (list, i, y) in [("key", c.keys(), 0), ("event", c.events(), 1)] {
         let y = row(y).center().y;
         for (nr, v) in i.iter().enumerate() {
@@ -96,7 +116,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, c: &Clip, secs: f32) {
             let ink = match (on, list) {
                 (true, _) => theme::BRIGHT,
                 (_, "key") => theme::ACCENT,
-                _ => theme::CODE,
+                _ => marks::ink(v["name"].as_str().unwrap_or_default()),
             };
             let four = vec![q - vec2(s, 0.0), q - vec2(0.0, s), q + vec2(s, 0.0), q + vec2(0.0, s)];
             g.add(Shape::convex_polygon(four, ink, Stroke::new(1.0, theme::WELL)));
@@ -118,8 +138,20 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, c: &Clip, secs: f32) {
     let three = vec![tip, tip - vec2(5.0, 8.0), tip + vec2(5.0, -8.0)];
     g.add(Shape::convex_polygon(three, theme::ACCENT, Stroke::NONE));
 }
+/// Haltungen und Marker der Animation, mit der verglichen wird, blass am unteren Rand der Zeilen
+fn ghosts(g: &Painter, cx: &Cx, all: &[Clip], s: &Scale, secs: f32, rows: [Rect; 2]) {
+    let Some((o, long, _)) = compare::other(cx, all, (secs, 0.0)) else { return };
+    let share = cx.ed.clips.other.as_ref().is_some_and(|o| o.share);
+    for (list, r) in [o.keys(), o.events()].into_iter().zip(rows) {
+        for t in list.iter().map(time) {
+            let t = if share { t / long.max(1e-3) * secs } else { t };
+            let x = s.x(t);
+            g.vline(x, r.bottom() - 6.0..=r.bottom() - 1.0, Stroke::new(2.0, compare::INK));
+        }
+    }
+}
 /// Auf Hundertstel, mit Alt frei
-fn snap(ui: &Ui, t: f32) -> f32 {
+pub fn snap(ui: &Ui, t: f32) -> f32 {
     if ui.input(|i| i.modifiers.alt) { t } else { (t * 100.0).round() / 100.0 }
 }
 /// Ein Schlüssel bleibt zwischen seinen Nachbarn, der erste bleibt bei 0

@@ -16,6 +16,10 @@ pub(super) fn run(cmd: Cmd, root: &Workspace, game: &str, validate: bool) -> Res
             println!("{}", client::pretty(&tools::track::run(root, game, &o)?));
             Ok(())
         }
+        Cmd::Break(o) => {
+            println!("{}", client::pretty(&tools::breaks::run(root, game, &o)?));
+            Ok(())
+        }
         Cmd::Play(w) => open(root, game, validate, w, false),
         Cmd::Dev { win, headless: false } => open(root, game, validate, win, true),
         Cmd::Dev { win, .. } => {
@@ -71,6 +75,14 @@ pub(super) fn run(cmd: Cmd, root: &Workspace, game: &str, validate: bool) -> Res
             println!("{}", client::pretty(&tools::material::run(root, game, &o)?));
             Ok(())
         }
+        Cmd::Effect(o) => {
+            println!("{}", client::pretty(&tools::effect::run(root, game, &o)?));
+            Ok(())
+        }
+        Cmd::Model(o) => {
+            println!("{}", client::pretty(&tools::model::run(root, game, &o)?));
+            Ok(())
+        }
         Cmd::Build(o) => tools::build(root, game, o),
         Cmd::Text(t) => tools::text::run(root, game, &t),
         Cmd::Host(o) => net::host(root, game, &o),
@@ -81,7 +93,7 @@ pub(super) fn run(cmd: Cmd, root: &Workspace, game: &str, validate: bool) -> Res
             print!("{}", tools::recipe::save(root, game, &topic.unwrap_or_default())?);
             Ok(())
         }
-        Cmd::Example | Cmd::Shaders { .. } | Cmd::Package(_) => Ok(()),
+        Cmd::Example | Cmd::Shaders { .. } | Cmd::Package(_) | Cmd::Blender(_) => Ok(()),
         Cmd::Voice(o) => tools::voice(root, game, &o),
         Cmd::Lips { name } => tools::lips(root, game, &name),
         Cmd::Mcp => mcp::serve(root, game),

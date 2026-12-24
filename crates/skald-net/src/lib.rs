@@ -6,6 +6,7 @@ pub mod directory;
 pub mod door;
 pub mod lan;
 pub mod line;
+pub mod relay;
 pub mod roll;
 pub mod secret;
 pub mod share;

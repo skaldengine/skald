@@ -8,6 +8,7 @@ mod guest;
 mod host;
 mod news;
 mod part;
+mod row;
 mod wish;
 
 pub use guest::{Guest, Heard};
@@ -21,7 +22,7 @@ use serde::{Deserialize, Serialize};
 /// Sekunden zwischen zwei Paketen
 pub const EVERY: f32 = 0.2;
 /// So weit läuft die Uhr eines Gastes nach: ein Paket und was es unterwegs schwankt
-const BEHIND: f32 = EVERY + 0.15;
+pub(crate) const BEHIND: f32 = EVERY + 0.15;
 /// Mehr packt ein Paket nie aus
 const LARGEST: usize = 64 << 20;
 const DAMAGED: &str = "a message about the simulation is damaged";
@@ -37,6 +38,8 @@ struct Head {
     start: Option<Start>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     town: Option<TownNews>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    factory: Option<crate::factory::Books>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     params: Option<Vec<f32>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]

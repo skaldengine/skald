@@ -1,11 +1,13 @@
 [[ground]]
 name = "meadow"
 material = { set = "himmel_wiese", size = 3, tint = [0.42, 0.62, 0.42] }
+under = "earth"                # what comes to light where somebody digs, see scenes/graben.toml
 
 [[ground]]
 name = "wood"                  # leaves and needles under the trees
 material = { set = "geometrie_forest_leaves_02", size = 2.5, tint = [0.27, 0.40, 0.60] }
 where = { cover = [0.52, 1], slope = [0, 42], fade = 0.35 }
+under = "earth"
 
 [[ground]]
 name = "earth"

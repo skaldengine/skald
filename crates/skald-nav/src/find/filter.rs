@@ -19,6 +19,8 @@ pub struct Filter<'a> {
     pub shut: &'a [bool],
     /// Türen, die es nicht mehr gibt: Auch abgeschlossen halten sie niemanden mehr auf
     pub gone: &'a [bool],
+    /// Türen, durch die sie trotzdem kommt, ein Bit für jede. Gesetzt mit `key`
+    pub keys: [u64; 3],
     pub danger: &'a [Danger],
     /// Zusätzliche Meter je Art von Sprung, negativ = kann sie nicht
     pub jump: [f32; 5],
@@ -27,16 +29,27 @@ impl Default for Filter<'_> {
     fn default() -> Self {
         let mut cost = [1.0; DOOR as usize];
         (cost[WATER as usize], cost[DEEP as usize]) = (3.0, 0.0);
-        Self { cost, door: 1.5, shut: &[], gone: &[], danger: &[], jump: [2.0, 3.0, 2.5, 4.0, 2.0] }
+        let jump = [2.0, 3.0, 2.5, 4.0, 2.0];
+        Self { cost, door: 1.5, shut: &[], gone: &[], keys: [0; 3], danger: &[], jump }
     }
 }
 impl Filter<'_> {
+    /// Sie hat den Schlüssel zu dieser Tür
+    pub fn key(&mut self, door: usize) {
+        if let Some(b) = self.keys.get_mut(door / 64) {
+            *b |= 1 << (door % 64);
+        }
+    }
+    fn has_key(&self, door: usize) -> bool {
+        self.keys.get(door / 64).is_some_and(|b| b >> (door % 64) & 1 == 1)
+    }
     /// Kosten je Meter, `None`: kein Durchgang
     pub fn per_metre(&self, area: u8) -> Option<f32> {
         let c = match area {
             a if a >= DOOR => {
-                let is = |all: &[bool]| all.get((a - DOOR) as usize).copied().unwrap_or(false);
-                if is(self.shut) && !is(self.gone) { 0.0 } else { self.door }
+                let k = (a - DOOR) as usize;
+                let is = |all: &[bool]| all.get(k).copied().unwrap_or(false);
+                if is(self.shut) && !is(self.gone) && !self.has_key(k) { 0.0 } else { self.door }
             }
             a => self.cost[a as usize],
         };

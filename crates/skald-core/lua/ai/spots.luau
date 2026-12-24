@@ -1,6 +1,11 @@
 -- Orte, an denen man etwas tun kann: sitzen, arbeiten, reden, Wache stehen. Sie stehen als [[nav.spot]] in der Szene.
--- Wer einen benutzt, belegt einen Platz daran, bis er geht.
-local M = { list = nil, hour = 12, day = 0 }
+-- Wer einen benutzt, belegt einen Platz daran, bis er geht. Die Uhr, nach der alle leben, ist dieselbe Tabelle.
+local M = require("skald/ai/spots/clock")
+local plan = require("skald/ai/spots/plan")
+local body = require("skald/ai/spots/body")
+local doors = require("skald/ai/spots/doors")
+M.list = nil
+M.now = plan.now
 
 local function load()
     if not M.list then
@@ -14,12 +19,14 @@ local function load()
     return M.list
 end
 
--- s = { kind, pos, yaw, clip, places, ring, stay = {von, bis}, tags, use = function(me, spot) }
+-- s = { kind, pos, yaw, clip, begin, finish, tool, bone, places, ring, stay = {von, bis}, open = {von, bis},
+-- only = {…}, inside, tags, use = function(me, spot) }
 function M.add(s)
     M.list = M.list or {}
     s.places, s.ring = s.places or 1, s.ring or 0
     s.stay = s.stay or { 6, 16 }
     s.used = {}
+    if s.inside then s.roof = true end
     table.insert(M.list, s)
     return s
 end
@@ -38,13 +45,22 @@ local function free(s, me)
     end
     return nil
 end
+M.vacant = free
+
+-- Hat er offen, und darf dieser hierher?
+function M.allowed(me, s)
+    if s.open and not M.between(s.open) then return false end
+    local o = s.only
+    if not o or #o == 0 then return true end
+    return table.find(o, me.e.name) ~= nil or table.find(o, me.kind) ~= nil or table.find(o, me.team) ~= nil
+end
 
 -- Nächster freier Ort dieser Art, nil = jeder Art. Der zuletzt benutzte kommt hinten dran. good(s): Taugt er?
 function M.find(me, kind, far, good)
     local best, score
     for _, s in load() do
         local fits = kind == nil or s.kind == kind or s.name == kind
-        if fits and free(s, me) and (not good or good(s)) then
+        if fits and free(s, me) and M.allowed(me, s) and (not good or good(s)) then
             local d = dist(s.pos, me.e.pos)
             if s == me.last_spot then d += 25 end
             -- Zu zweit redet es sich besser
@@ -68,6 +84,9 @@ function M.named(name)
     end
     return nil
 end
+-- Für einen Spielstand: der wievielte ist es, und welcher ist der wievielte?
+function M.number(s) return table.find(load(), s) end
+function M.at(n) return load()[n] end
 
 -- Steht ein Dach darüber? Dächer laufen nicht weg, aber manches kommt erst mit seiner Zone
 function M.roofed(s)
@@ -77,6 +96,12 @@ function M.roofed(s)
     return s.roof
 end
 
+-- Platz k belegen. Was er vorher hatte, ist wieder frei
+function M.claim(me, s, k)
+    M.leave(me)
+    s.used[k] = me
+    me.claim = { s = s, k = k }
+end
 function M.leave(me)
     local c = me.claim
     if c then
@@ -85,7 +110,9 @@ function M.leave(me)
     end
     local s = me.at_spot
     if s then
-        me.at_spot = nil
+        me.at_spot, me.till = nil, nil
+        body.drop(me)
+        if not me.asleep then body.show(me) end
         emit("ai:spot", { me = me, who = me.e, spot = s, on = false })
         if me.e.alive and not me.gone then
             me.e:stop(0.4)
@@ -94,17 +121,44 @@ function M.leave(me)
     end
 end
 
+-- Bleiben, bis es Zeit ist zu gehen
+local function stay(me, s, o, till)
+    till = till or time.now + rand(o.stay and o.stay[1] or s.stay[1], o.stay and o.stay[2] or s.stay[2])
+    me.till = till
+    while not s.open or M.between(s.open) do
+        if o.keep then
+            if not o.keep() then break end
+        elseif time.now >= till then
+            break
+        end
+        -- Beim Reden den ansehen, der gegenüber steht
+        if s.places > 1 and not s.inside then
+            local other
+            for _, u in s.used do
+                if u ~= me and u.at_spot == s then other = u end
+            end
+            me.e:look(other and other.e)
+        end
+        wait(1)
+    end
+end
+
 -- Hingehen, hinsetzen, bleiben. Läuft in einem Ablauf. true, wenn alles klappte. o.use: was er dort tut. o.keep: So
 -- lange das true ergibt, bleibt er, statt so lange, wie der Ort es sagt
 function M.use(me, s, o)
     o = o or {}
-    local k = free(s, me)
+    -- Als niemand hinsah, war er schon auf dem Weg dorthin oder dort: `skald/ai/remote`
+    local back = me.resume
+    me.resume = nil
+    if back and back.s ~= s then back = nil end
+    local k = back and back.k or free(s, me)
     if not k then return false end
-    M.leave(me)
-    s.used[k] = me
-    me.claim = { s = s, k = k }
+    M.claim(me, s, k)
     local pos, yaw = M.seat(s, k)
-    if not me:reach(pos, { speed = o.speed or 1.3, yaw = yaw, near = 0.12, hold = true }, 90) then
+    local there = back ~= nil and back.there == true and dist(flat(me.e.pos), flat(pos)) < 1.5
+    if there then
+        me.e.yaw = yaw
+    elseif not me:reach(pos, { speed = o.speed or 1.3, yaw = yaw, near = 0.12, hold = true }, o.max or 90) then
         me.last_spot = s
         M.leave(me)
         return false
@@ -116,47 +170,18 @@ function M.use(me, s, o)
         if math.abs(wrap(yaw - me.e.yaw)) < 6 then break end
         wait(0)
     end
-    if s.clip and s.clip ~= "" then me.e:play(s.clip, { fade = 0.5, hold = true }) end
+    body.begin(me, s, there)
     local use = o.use or s.use
-    if use then
-        use(me, s)
-    else
-        local stay = rand(o.stay and o.stay[1] or s.stay[1], o.stay and o.stay[2] or s.stay[2])
-        local till = time.now + stay
-        while true do
-            if o.keep then
-                if not o.keep() then break end
-            elseif time.now >= till then
-                break
-            end
-            -- Beim Reden den ansehen, der gegenüber steht
-            if s.places > 1 then
-                local other
-                for _, u in s.used do
-                    if u ~= me and u.at_spot == s then other = u end
-                end
-                me.e:look(other and other.e)
-            end
-            wait(1)
-        end
-    end
+    if use then use(me, s) else stay(me, s, o, there and back.till) end
+    body.finish(me, s)
     M.leave(me)
     return true
 end
 
--- Tageslauf: plan = { { 6, "work" }, { 12, "talk" }, { 21, "sleep", "bed_3" } }. Welche Art von Ort gilt jetzt, welcher
--- Ort gehört ihm allein? late: So viele Stunden später fängt dieser an
-function M.now(plan, late)
-    local best, hour = plan[#plan], (M.hour - (late or 0)) % 24
-    for _, p in plan do
-        if p[1] <= hour then best = p end
-    end
-    return best[2], best[3]
-end
-
--- Uhr weiterdrehen: `day` ist die Länge eines Tages in Sekunden, 0 = die Zeit steht oder ein Skript stellt sie
+-- Einmal je Bild: die Uhr, und was nach ihr auf und zu geht
 function M.update(dt)
-    if M.day > 0 then M.hour = (M.hour + dt * 24 / M.day) % 24 end
+    M.tick(dt)
+    doors.update()
 end
 
 return M

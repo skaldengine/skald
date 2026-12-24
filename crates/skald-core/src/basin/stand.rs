@@ -3,7 +3,7 @@
 use super::{Pool, Pools, Surface};
 use glam::Vec2;
 use serde::{Deserialize, Serialize};
-use skald_render::WaterDesc;
+use skald_render::{SeaKept, WaterDesc};
 
 /// Stand eines Gewässers, sein Ziel und wie schnell er dorthin steigt, dasselbe für die Dünung
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -24,6 +24,7 @@ impl Stand {
 pub struct Kept {
     all: Vec<Stand>,
     clock: f32,
+    sea: Option<SeaKept>,
 }
 impl Pool {
     pub(super) fn stand(&self) -> Stand {
@@ -74,6 +75,7 @@ impl Pools {
         }
         let land = &self.land;
         self.list.iter_mut().for_each(|p| p.copy = land.iter().any(|o| o.follows(&p.desc)));
+        self.find_sea();
         self.tell();
     }
     /// Jedes Gewässer einmal, wo immer die Kamera ist
@@ -105,7 +107,9 @@ impl Pools {
     /// flach: Das gibt es nur um die Kamera
     pub fn over(&self, k: usize, p: Vec2, w: Surface) -> Surface {
         match self.land.get(k) {
-            Some(q) if q.swell.is_some() && q.desc.path.is_empty() && !q.is_computed() => q.plain(p),
+            Some(q) if (q.swell.is_some() || q.is_sea()) && q.desc.path.is_empty() && !q.is_computed() => {
+                q.plain(p, self.sea.as_deref(), self.ground.as_deref())
+            }
             Some(q) => Surface { y: w.y + q.lift, ..w },
             None => w,
         }
@@ -113,12 +117,15 @@ impl Pools {
     /// Ein Bild weiter
     pub(super) fn rise(&mut self, dt: f32, time: f32) {
         self.own_mut().for_each(|p| p.rise(dt));
+        let air = self.air.unwrap_or_default();
+        self.sea.iter_mut().for_each(|o| o.sea.blow(air, dt));
         self.clock = time;
         self.tell();
     }
     /// Was um die Kamera liegt, steht so wie dasselbe Gewässer in der Landschaft
     pub(super) fn tell(&mut self) {
         let time = self.clock;
+        self.sea.iter_mut().for_each(|o| o.sea.at_time(time));
         self.land.iter_mut().for_each(|p| p.at_time(time));
         for p in &mut self.list {
             if p.copy
@@ -130,11 +137,15 @@ impl Pools {
         }
     }
     pub fn keep(&self) -> Kept {
-        Kept { all: self.own().map(Pool::stand).collect(), clock: self.clock }
+        let sea = self.sea.as_ref().map(|o| o.sea.keep());
+        Kept { all: self.own().map(Pool::stand).collect(), clock: self.clock, sea }
     }
     pub fn go_back(&mut self, k: &Kept) {
         self.own_mut().zip(&k.all).for_each(|(p, s)| p.put(s));
         self.clock = k.clock;
+        if let (Some(o), Some(k)) = (&mut self.sea, &k.sea) {
+            o.sea.go_back(k);
+        }
         self.tell();
     }
 }

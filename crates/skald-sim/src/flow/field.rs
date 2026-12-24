@@ -50,7 +50,7 @@ impl Field {
             }
             let d = self.dirs[z as usize * g.w + x as usize];
             if d != STAY {
-                sum += Vec2::from_angle(d as f32 * (std::f32::consts::TAU / 254.0)) * k;
+                sum += crate::exact::dir(d as f32 * (std::f32::consts::TAU / 254.0)) * k;
             }
         }
         sum.normalize_or_zero()
@@ -135,7 +135,7 @@ fn dir_of(g: &Ground, far: &[f32], c: usize) -> u8 {
     if v == Vec2::ZERO {
         return STAY;
     }
-    let turn = v.to_angle() / std::f32::consts::TAU;
+    let turn = crate::exact::atan2(v.y, v.x) / std::f32::consts::TAU;
     ((turn.rem_euclid(1.0) * 254.0).round() as i32 % 254) as u8
 }
 

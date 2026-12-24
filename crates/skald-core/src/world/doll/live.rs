@@ -255,6 +255,7 @@ impl World {
             go: Default::default(),
             hold: None,
             afloat: 0.0,
+            flies: false,
             narrow: 0.0,
             bare,
             coarse,

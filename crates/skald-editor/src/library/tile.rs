@@ -157,6 +157,11 @@ fn menu(ui: &mut Ui, cx: &mut Cx, e: &Entry) {
             cx.ed.open_effect(&e.asset.name);
         }
     }
+    // Ein Bild ohne Text daneben hat noch keine Bewegungen
+    let moves = k == AssetKind::Sprite && e.file.extension().is_some_and(|x| x == "toml");
+    if moves && row(ui, true, icons::SLIDERS_HORIZONTAL, "Show it in motion") {
+        cx.ed.open_figure(&format!("sprites/{}.toml", e.asset.name), "", "");
+    }
     if k == AssetKind::Prefab && row(ui, !cx.ed.play.on(), icons::SIGN_IN, "Open a copy in the scene") {
         crate::inside::find(cx, &e.asset);
     }
@@ -173,6 +178,11 @@ fn menu(ui: &mut Ui, cx: &mut Cx, e: &Entry) {
     }
     if row(ui, true, icons::COPY, "Copy the name") {
         ui.ctx().copy_text(e.asset.name.clone());
+    }
+    if let Some(what) = crate::naming::of(&e.asset).filter(|_| e.own) {
+        ui.separator();
+        crate::naming::menu(ui, cx, what, &e.asset.name);
+        ui.separator();
     }
     let text = e.file.extension().is_some_and(|x| x == "toml") && (e.own || k != AssetKind::Effect);
     if text && row(ui, true, icons::FILE_TEXT, "Open the text") {
@@ -200,6 +210,7 @@ pub fn uses(cx: &mut Cx, a: &Asset) -> Vec<Item> {
         AssetKind::Model => is(&v["model"]) || v["models"].as_array().is_some_and(|m| m.iter().any(is)),
         AssetKind::Prefab => is(&v["prefab"]),
         AssetKind::Character => is(&v["character"]),
+        AssetKind::Sprite => is(&v["sprite"]) || is(&v["sprite"]["image"]),
         AssetKind::Effect => is(&v["effect"]) || is(&v["effect"]["name"]),
         AssetKind::Material if is(&v["material"]) => true,
         AssetKind::Material => {

@@ -63,7 +63,7 @@ function B:halt()
     self.flug, self.dash, self.wirbelt = nil, nil, nil
     self.drehrate = 0
     self.e.root_scale = 1
-    self.e.visible, self.e.hurtable, self.e.solid = true, true, true
+    self.e.visible, self.e.hurtable, self.e.solid, self.e.sinks = true, true, true, false
     if self.waffe and not self.ohne then self.waffe.visible = true end
     if self.hat then
         self.hat = false

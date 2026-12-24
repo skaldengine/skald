@@ -8,6 +8,7 @@ edition.workspace = true
 skald-2d.workspace = true
 skald-drive.workspace = true
 skald-files.workspace = true
+skald-land.workspace = true
 skald-nav.workspace = true
 skald-render.workspace = true
 skald-ui.workspace = true

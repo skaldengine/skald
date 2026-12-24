@@ -63,12 +63,13 @@ A whole game around it, with a title, guns, a yard and bots, is one command: `sk
 | `take`, `zone_mode`, `turn` | 2.5, `"all"`, 60 | Mode `zone`: seconds one alone needs to take a zone, which zones count, seconds until the next one with `"turn"` |
 | `recall` | 18 | Mode `flag`: seconds until a dropped flag is back home by itself |
 | `attack` | first team | Mode `bomb`: who plants |
+| `see` | 0 | Metres. Further away than this nobody sees anybody, and over a line they are not sent either, even in the open. For maps with fog or many players. 0: as far as the view reaches |
 | `hidden` | true | Over a line nobody is sent enemies they can neither see nor hear, see [What a player knows](#what-a-player-knows) |
 | `ground` | false | true: heights of `pos` in this file count from the ground of the [landscape](land.md) |
 
 `[player]`: `character` is the figure of everybody, `stats` what every [shooter](weapons.md) starts with, for example `{ hp = 100, armour = 25 }`. A team can have its own `character`, and `paint`: other materials for the same figure, `paint = { jacket = "jacket_teal" }`. `[bomb]`: `plant`, `defuse`, `fuse` in seconds, `radius`, `damage`, `model`.
 
-`[[spawn]]`: `team` (empty = everybody), `pos`, `yaw`, `radius`, `zone`. A place with the name of a zone belongs to whoever holds that zone, as long as nobody contests it: on a large map people return near the front instead of walking all the way again. Each team needs places without `zone` too. Nobody arrives where an enemy looks: each place is rated by the distance to enemies, whether they see it, where somebody has just died, and how far the own team is away. `match.explain()` shows the last ratings.
+`[[spawn]]`: `team` (empty = everybody), `pos`, `yaw`, `radius`, `zone`. With a `radius` above 8 m it is a field in which everybody gets the place farthest from the others. A place with the name of a zone belongs to whoever holds that zone, as long as nobody contests it: on a large map people return near the front instead of walking all the way again. Each team needs places without `zone` too. Nobody arrives where an enemy looks: each place is rated by the distance to enemies, whether they see it, where somebody has just died, and how far the own team is away. `match.explain()` shows the last ratings.
 
 ### Places check themselves
 
@@ -93,11 +94,113 @@ Walls are not needed where a map ends. Whoever leaves `area`, on foot or in a ve
 
 `game.cfg.bounds` holds the values, `player.out` the seconds somebody has left, nil inside. The part of the [screen](#on-the-screen) is `board.bounds`. All places in the file have to be inside, `skald check` says which are not.
 
+### A circle that shrinks
+
+```toml
+[bounds]
+area = [-424, 124, -232, 366]     # the first circle goes around it
+
+[[ring]]
+wait = 60                         # seconds until it closes
+close = 40                        # seconds it takes for that
+radius = 70                       # of the circle it closes to, in metres
+damage = 2                        # per second for everybody outside, past armour
+[[ring]]
+wait = 45
+close = 30
+radius = 25
+damage = 6
+```
+
+It brings people together on a large map and ends every round: with `radius = 0` in the last line nobody stays inside for long. Every [mode](#modes) can have it. The rows follow each other, each circle lies somewhere inside the one before it, never beyond `area` and never where nobody can walk. Without a row after it a circle stays as it is, with the `damage` of the last row. It begins anew with every round and stands still until the round is live.
+
+The screen shows a small round map with this circle and the next one, how long it stays, the wall near by, and an arrow to the next circle when it is time to go. Bots set off early enough, look for nothing outside, and shoot on the way. Where people come back, they come back inside. The event `match:ring` has `what = "closes"` or `"closed"` and the number `i`. `require("skald/match/ring").now(game.s.ring)` returns middle and radius, `.past(game, pos)` the metres outside or nil. `board.look.ring` = `{ wall, next, near, size }`: colours, from how many metres the wall can be seen, half the width of the map (0 = none).
+
+### Loot
+
+Things that lie around and are picked up on the way: guns, ammunition, bandages, armour, a larger backpack. Every mode can have them. Without `[items]` nothing of this exists and nothing of it costs anything.
+
+```toml
+# matches/last.toml
+loadouts.bare = { weapons = ["knife"] }       # what everybody comes with
+
+[items.smg]                       # a gun: model, title and value come from weapons/smg.toml
+kind = "weapon"
+with = 1                          # packs of its ammunition beside it
+odds = 3
+[items.rounds]
+title = "Rounds"
+kind = "ammo"
+fits = ["smg", "pistol"]
+model = "ammo_box"
+n = 32                            # so many lie there
+stack = 96                        # so many go into one place of the bag
+[items.bandage]
+title = "Bandage"
+kind = "heal"
+model = "first_aid"
+amount = 25
+most = 75
+secs = 2.5
+
+[[loot]]
+pos = [0, 0, 0]
+radius = 20
+n = 12                            # things in this circle
+of = ["smg", "rounds"]            # only these. Without it: everything, by its odds
+```
+
+| `[items.<name>]` | Default | |
+|---|---|---|
+| `kind` | `"ammo"` | `"weapon"`, `"ammo"`, `"heal"`, `"armour"`, or `"room"`: a larger backpack |
+| `title`, `icon` | name, none | On the screen |
+| `model`, `scale`, `rot`, `up`, `glow` | | What lies there. `up` lifts it, in metres. A weapon lies on its side with the model from its `[hold]`. List the match under `preload` of the scene, `preload = ["matches/*", "weapons/*"]` |
+| `odds` | 1 | How often it is drawn, compared with the others |
+| `n`, `stack` | by kind | Pieces in one find, pieces in one place of the bag: ammo 30 and 60, heal 1 and 3, armour 1 and 2 |
+| `fits` | | `ammo`: for which weapons |
+| `amount`, `most`, `secs` | by kind, 0, 3 | `heal` and `armour`: points it gives, up to how many (0 = to the full), how long it takes. `room`: places it adds, 4 |
+| `weapon`, `with` | name, 0 | `weapon`: file in `weapons/` if the item has another name, packs of ammunition beside it |
+| `worth` | damage per second | Bots change a gun for one that is worth a quarter more |
+
+`[[loot]]` has `pos`, `radius`, `n` and `of`. Everything is laid out anew with every round. With a mesh ([`[nav]`](ai.md#nav-in-the-scene-file)) things lie only where somebody can walk; a `radius` above 8 m searches the ground of each place by itself, so that it can cover a whole hillside. `game:point(p)` marks a thing on the ground for the team as `"item"`. The event `match:loot` has `p, item, n, what`: `"taken"` or `"dropped"`.
+
+#### A backpack
+
+```toml
+[bag]
+room = 6                          # places
+places = 2                        # guns besides those of the loadout
+armour = 100                      # the most armour somebody can have
+start = { bandage = 1 }           # what everybody comes with
+```
+
+Whoever walks over something takes what they can use and carry. A gun they have no place for, or ammunition for a gun they do not have, takes the key `use`: the gun in the hand, if it was a found one, then lies there instead, with what is left in its magazine. Ammunition in the bag is the reserve of the guns it fits. A weapon that no item `fits` keeps its own reserve. Whoever falls or leaves drops everything, and comes back with what the loadout says.
+
+Keys are actions in the [`input.toml`](settings.md#keys-inputtoml) of the game. A game that leaves them out has no keys for it:
+
+| Action | |
+|---|---|
+| `item_1` to `item_9` | Use the first, second, … thing that heals or gives armour, always in the same order: `heal` before `armour`, each by name. The screen shows them above the health. Shooting stops it. While the bag is open the keys put down what stands in that row |
+| `bag` | Opens and closes the backpack |
+
+From a script `game:use("bandage")` and `game:toss("rounds", 32)` do the same, for everybody and over a line, where the server checks them. `p.bag` = `{ items, extra, found, using }` is what `p` carries, on a client only the own one: nobody is told what others have in their bags. The event `match:item` tells the program that decides when somebody `"begins"` or has `"used"` something. `require("skald/match/loot").put(game, { name = "rounds", n = 32 }, pos)` lays something down, for example from a chest. On the screen it is `board.bag`, colours and distances are in `board.look.loot`.
+
+Bots fetch what they lack, a gun first, change it for a better one, and heal when nobody is around.
+
 ### Large maps
 
 A match on a [landscape](land.md) is a match file with `ground = true` and a scene with `land` and [`[nav]`](ai.md#nav-in-the-scene-file). Give `area` there: bots stay inside it, and only this part gets a mesh. People are held by [`[bounds]`](#the-edge-of-the-map). `cell = 0.2` is enough outdoors. On slopes a zone needs height, 6 m instead of 3; its floor is the ground in its middle.
 
 Several zones, `[[spawn]]` with `zone` near each of them and a [vehicle](weapons.md#vehicles) per team keep the walks short. Bots drive them where the scene has a [mesh for cars](weapons.md#vehicles). `games/labor/scenes/pvp_dorf.toml` in the repository of the engine is an example with sixteen players, three zones and two cars.
+
+`size` times the number of teams has to fit into `players` of `net.toml`, bots included, alone too: bots sit on the same places as people. If it does not, the match says so and is played with fewer.
+
+With 32 people and more these are the costs, and what they depend on:
+
+- Lines of sight cost at most 700 rays per step for all together. `see` keeps them for those who are near enough. If the scene has fog at 250 m, write `see = 250`.
+- Each player gets at most `budget` kB per second, near people first, see [Many players](networking.md#many-players).
+- Bots think eight times a second, half as often when there are more than sixteen and they have seen nobody for a while. They cost more than people, whose thinking happens elsewhere. `skald perf` shows what they take.
+- `skald net sim --players 32 --scene <scene>` runs the match with 32 clients in one process and prints the slowest step of the server, and what of it was sight and sending.
 
 ## Modes
 
@@ -105,11 +208,29 @@ Several zones, `[[spawn]]` with `zone` near each of them and a [vehicle](weapons
 |---|---|---|
 | `deathmatch` | Most kills | |
 | `elimination` | The team that is left | `respawn = -1`, set by itself |
+| `survivor` | Whoever is left at the very end, alone or as a squad. Everybody gets a place | `teams = []` or as many `teams` as there are squads. See [Last one standing](#last-one-standing) |
 | `zone` | Points for every second a zone is held by one team alone | `[[zone]]`. `zone_mode = "all"` counts every zone, `"turn"` moves on after `turn = 60` seconds. Several people take a zone faster, and nobody takes it while both teams stand in it. With several zones some bots stay and guard, the others move on. |
 | `flag` | Carries the flag of the others home | `[[flag]]` with `team`, `pos`, `model`, `paint` |
 | `bomb` | Attackers plant and guard it, defenders prevent or defuse it | `[[site]]`, `attack = "amber"`, `[bomb]` with `plant = 3`, `defuse = 5`, `fuse = 40` |
 
 The `model` of a flag or of the charge stands or lies where it is, and hangs on the back of whoever carries it. `paint` of a flag swaps its materials like that of a team. `preload = ["matches/*"]` in the scene loads all of them.
+
+### Last one standing
+
+```toml
+# matches/last.toml
+mode = "survivor"
+teams = []                        # everybody alone. For squads: four or more teams, size = 3
+size = 32
+time = 0                          # the circle ends the round
+freeze = 8
+```
+
+Nobody comes back within the round. Whoever falls learns the place they made, `7 of 32`, and then watches the others, a squad its own people first and everybody else once none of them stands. The screen counts who is left instead of points, the table lists the places. Those who join later wait for the next round. Together with [`[[ring]]`](#a-circle-that-shrinks) a round has an end without a clock, and with [loot](#loot) everybody begins with next to nothing. `games/labor/matches/dorf_letzte.toml` in the repository of the engine has all three, for 32 people in a village.
+
+The state is `game.s.mode` = `{ standing, of, place }`, `place[side]` is 0 as long as that side stands. The event `match:place` has `team` (without teams the `key` of the player), `place` and `of`.
+
+### A mode of your own
 
 A mode is a table of functions, all of them optional. Yours can stand in a script: `match.modes.race = { … }`.
 
@@ -149,6 +270,8 @@ Everything about the state of a match is plain values in `game.s`, for the netwo
 | `match:phase` | `phase, was, round` |
 | `match:kill` | `p, by, assists, weapon, zone, dist` |
 | `match:bounds` | `p, out`: somebody has left the area, or is back and has all the time again |
+| `match:loot`, `match:item` | See [Loot](#loot) and [A backpack](#a-backpack) |
+| `match:ring`, `match:place` | See [A circle that shrinks](#a-circle-that-shrinks) and [Last one standing](#last-one-standing) |
 | `match:score` | `team, p, points, why` |
 | `match:win` | `team, why, over` |
 | `match:ping` | `p, pos, kind` |
@@ -181,9 +304,10 @@ function draw() game:draw() end
 | `lobby` | `true`, or the options of the [waiting room](#a-waiting-room) before and between the matches |
 | `balance` | `true`: [teams even out](#who-plays-where). `"rating"`: before each match also by rating. `false`: never |
 | `watch` | `true`: the person at this screen only [looks on](#watching-a-match) |
+| `fair` | `true`, or limits of your own: the server reports [who stands out](#who-stands-out) |
 | `device` | What the first person plays with while the [screen is split](#a-split-screen), `"keys"` |
 
-`online.new({ "depot", "depot_flag" })` plays several matches in turn, with the same people. `online.next()` goes on at once, alone and on the server. Whoever joins plays what the server plays, whatever their own script says; the match file has to be in their game too.
+`online.new({ "depot", "depot_flag" })` plays several matches in turn, with the same people. `online.next()` goes on at once, alone and on the server. Another `online.new` ends the match before it, for one with other teams. Whoever joins plays what the server plays, whatever their own script says; the match file has to be in their game too.
 
 `game.me` is `nil` until the own figure exists, then `match:me` `{ p }` comes. Events like `match:kill`, `match:zone`, `hurt`, `fire` come on every machine, so sounds and signs work without a change. `game:ping`, `game:point` and `game:equip` ask the server. A script that gives points or damage of its own does so only where `net.server` is true.
 
@@ -205,7 +329,7 @@ online.new({ "depot", "depot_flag" }, {
 })
 ```
 
-Before the first match and after each one everybody stands at their place, sees who is there, votes for what comes next and says when they are ready. `menu_ok` (or an action `ready` of the game) is ready, `menu_left` and `menu_right` vote.
+Before the first match and after each one everybody stands at their place, sees who is there, votes for what comes next and says when they are ready. `menu_ok` (or an action `ready` of the game) is ready, `menu_left` and `menu_right` vote. In a [room](networking.md#rooms) its code is shown too, so that anybody can pass it on.
 
 | `lobby` | Default | |
 |---|---|---|
@@ -241,6 +365,25 @@ Whoever falls is seen by all for a moment, and sees who it was. In demolition th
 Where an enemy cannot be seen on a client, `e.net.hidden` is true, and `e.pos` is where they were last seen. A display of your own that shows enemies has to look at it.
 
 Try it without other people: `skald net sim --players 4 --loss 5 --delay 80 --scene arena`, or in a [bot](testing.md) with `-- net: players=4 loss=5 delay=80`.
+
+### Who stands out
+
+A changed program cannot walk further, shoot more often or see through walls, because the server [computes everything itself](networking.md#safety). It can still aim better than a person. With `online.new("depot", { fair = true })` the server counts and reports it, it never throws anybody out: a very good player looks the same for a while, and that decision needs a person.
+
+```lua
+local fair = require("skald/match/fair")
+on("match:suspect", function(ev) print(ev.p.name, ev.why, ev.text) end)
+for _, x in fair.report() do print(x.name, x.shots, x.hits, x.heads, x.kills, x.snaps, x.denied) end
+```
+
+| `why` | Limits and their default | Stands out |
+|---|---|---|
+| `hits` | `shots = 80`, `hits = 0.75` | At least 75 % of 80 or more shots hit somebody |
+| `heads` | `marks = 30`, `heads = 0.6` | At least 60 % of 30 or more hits are in the head |
+| `snaps` | `kills = 6`, `snaps = 0.5`, `turn = 50` | At least half of 6 or more kills come within 0.12 s of a turn by 50° |
+| `clock` | `denied = 240` | So many inputs within a minute asked for more time than had passed. Not reported if it happens to half of the people at once, then the server itself is too slow |
+
+Each reason comes once for each player, as the event and as a line in the log of the server. Shotguns, blades, abilities and everything thrown do not count, bots are left out, and after 400 shots what was before counts half. Snipers who wait for one sure shot and matches against easy bots reach the share of hits honestly: `fair = { hits = 0.9 }` raises a limit. Somebody with several reasons at once is worth [watching](#watching-a-match) for a while.
 
 ### A split screen
 
@@ -323,7 +466,7 @@ Whoever is out of the round, and whoever came only to look on, has the same came
 
 `use` changes the view, `fire` goes to the next player and `aim` to the one before (`attack` and `heavy` if the game does not have these). Whoever falls stays in the picture for a moment, then comes the next one.
 
-Somebody who is out follows their own team, without teams anybody. All four views are theirs only where a free camera gives nothing away: alone, without teams, and as a guest of a match with `hidden`, because a guest is sent only what the own people know. The others have the first two.
+Somebody who is out follows their own team, without teams anybody. If nobody of their team stands and nobody comes back, they may follow everybody too. All four views are theirs only where a free camera gives nothing away: alone, without teams, and as a guest of a match with `hidden`, because a guest is sent only what the own people know. The others have the first two.
 
 To come only to look on, a game needs places for it, `watchers = 4` in `net.toml`:
 
@@ -360,7 +503,7 @@ At the end of a match everybody who took part gains or loses rating, after the m
 | `ranks.who = function(p) … end` | How a person is recognised, their name by default. `nil` for people who do not count |
 | Event `match:ranked` | `{ changes = { { p, name, rating, gain }, … }, board }`, where the match is decided |
 
-Who leaves during a match has lost it, and whoever stays behind without an opponent has won against those who left. The list lives in `store.ranks` of whoever decides: alone and as the host on the own computer, on a server in the file of [`skald host --keep`](networking.md#commands). On a public server a name proves nothing. Hand out [tokens](networking.md#hosting-and-finding-games): the name then comes from the token, and nobody can play as somebody else.
+Who leaves during a match has lost it, and whoever stays behind without an opponent has won against those who left. The list lives in `store.ranks` of whoever decides: alone and as the host on the own computer, on a server in the file of [`skald host --keep`](networking.md#commands). On a public server a name proves nothing. Hand out [tokens](networking.md#hosting-and-finding-games): the name then comes from the token, and nobody can play as somebody else. A server with a [world that stays](worlds.md) knows people by `p.key` instead.
 
 ## `tape`
 

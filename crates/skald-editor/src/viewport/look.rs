@@ -68,11 +68,13 @@ pub struct Show {
     pub grid: bool,
     pub icons: bool,
     pub outline: bool,
+    /// Was in einer 2D-Szene fest ist
+    pub solid: bool,
     pub times: bool,
 }
 impl Default for Show {
     fn default() -> Self {
-        Self { grid: true, icons: true, outline: true, times: false }
+        Self { grid: true, icons: true, outline: true, solid: false, times: false }
     }
 }
 
@@ -163,6 +165,18 @@ impl Look {
         self.marks = self.all.marks.get(scene).copied().unwrap_or_default();
         self.goal = None;
         self.own_view();
+    }
+    /// Die Szene heißt jetzt anders, ihre Kameras bleiben
+    pub(crate) fn renamed(&mut self, from: &str, to: &str) {
+        if let Some(c) = self.all.cams.remove(from) {
+            self.all.cams.insert(to.into(), c);
+        }
+        if let Some(m) = self.all.marks.remove(from) {
+            self.all.marks.insert(to.into(), m);
+        }
+        if self.scene == from {
+            self.scene = to.into();
+        }
     }
     fn keep(&mut self) {
         if !self.scene.is_empty() {

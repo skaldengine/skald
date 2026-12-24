@@ -16,6 +16,7 @@ pub(super) fn write(f: &Input, acts: &Actions) -> String {
     for (k, p) in f.pull.iter().enumerate().filter(|p| *p.1 != 0.0) {
         s += &format!(" pull{k}={p}");
     }
+    s += &super::cells::write(&f.cells);
     for (_, a) in acts.list.iter().enumerate().filter(|(k, _)| f.down >> k & 1 != 0) {
         s += &format!(" {}", a.name);
     }
@@ -30,6 +31,7 @@ pub(super) fn read(line: &str, acts: &Actions, at: &str) -> Result<(usize, Input
     let f = |i: usize| num(w.get(i).copied());
     let mut a = Input { dt: f(1)?, mv: Vec2::new(f(2)?, f(3)?), look: Vec2::new(f(4)?, f(5)?), ..Default::default() };
     a.seats = super::seat::read(seats, acts, at)?;
+    let mut cells = vec![];
     for x in &w[6..] {
         match x.split_once('=') {
             None if *x == "pad" => a.pad = true,
@@ -38,6 +40,9 @@ pub(super) fn read(line: &str, acts: &Actions, at: &str) -> Result<(usize, Input
                 let (x, y) = v.split_once(';').unwrap_or((v, ""));
                 a.at = Some(Vec2::new(num(Some(x))?, num(Some(y))?));
             }
+            Some((k, v)) if k.starts_with(super::cells::MARK) => {
+                cells.push(super::cells::read(&k[super::cells::MARK.len()..], v, at)?);
+            }
             Some(("wheel", v)) => a.wheel = num(Some(v))?,
             Some((k, v)) => match k.strip_prefix("pull").and_then(|k| a.pull.get_mut(k.parse::<usize>().ok()?)) {
                 Some(p) => *p = num(Some(v))?,
@@ -45,5 +50,6 @@ pub(super) fn read(line: &str, acts: &Actions, at: &str) -> Result<(usize, Input
             },
         }
     }
+    a.cells = (!cells.is_empty()).then(|| cells.into());
     Ok((f(0)? as usize, a))
 }

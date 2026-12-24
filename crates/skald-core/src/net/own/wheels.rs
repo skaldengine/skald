@@ -69,6 +69,7 @@ impl Pin {
         for v in [s.boost, s.shift, s.since, s.hold, s.push, s.steer, 1.0 - s.traction, s.air, s.fuel, s.lean] {
             some(w, v);
         }
+        s.body.to_array().iter().for_each(|v| some(w, *v));
         w.signed(s.gear);
         w.signed(s.next);
         for b in [s.cut, s.down, self.held, self.auto, self.cap < FREE] {
@@ -91,6 +92,7 @@ impl Pin {
         let engine = r.rough()?;
         let (boost, shift, since, hold, push) = (any(r)?, any(r)?, any(r)?, any(r)?, any(r)?);
         let (steer, traction, air, fuel, lean) = (any(r)?, 1.0 - any(r)?, any(r)?, any(r)?, any(r)?);
+        let body = Vec3::new(any(r)?, any(r)?, any(r)?);
         let (gear, next) = (r.signed()?, r.signed()?);
         let (cut, down, held, auto, capped) = (r.bit()?, r.bit()?, r.bit()?, r.bit()?, r.bit()?);
         let cap = if capped { r.rough()? } else { f32::MAX };
@@ -115,6 +117,7 @@ impl Pin {
             fuel,
             lean,
             down,
+            body,
         };
         Ok(Self { s, held, auto, cap, draft: any(r)?, damage: any(r)? })
     }

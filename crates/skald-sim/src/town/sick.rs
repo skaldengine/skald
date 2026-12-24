@@ -34,7 +34,8 @@ impl Town {
                 let h = same[0];
                 let healer = sick.2.is_some_and(|t| self.tagged[t].rows.binary_search(&(h as u32)).is_ok());
                 // Wer sich auskennt, steckt sich seltener an
-                let safe = (1.0 - d.catch * if healer { 0.2 } else { 1.0 }).clamp(0.0, 1.0).powi(same.len() as i32);
+                let safe = (1.0 - d.catch * if healer { 0.2 } else { 1.0 }).clamp(0.0, 1.0);
+                let safe = crate::exact::powi(safe, same.len() as u32);
                 for r in self.inside[h].clone() {
                     let t = &s.tables[PEOPLE];
                     let well = t.u(SICK)[r as usize] == 0 && t.u(IMMUNE)[r as usize] <= now;

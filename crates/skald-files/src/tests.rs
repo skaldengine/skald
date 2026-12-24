@@ -155,6 +155,25 @@ fn same_input_same_bytes() {
     [d, e].iter().for_each(|d| std::fs::remove_dir_all(d).unwrap());
 }
 #[test]
+fn the_same_content_is_stored_once() {
+    let d = folder("twice");
+    let (a, b) = (noise(3 * BLOCK + 9, 6), text(BLOCK));
+    let ids = write(&d, "base", None, &[("a", &a), ("b", &b), ("c", &a), ("d", b""), ("e", b"")]);
+    let size = std::fs::metadata(d.join(&ids[0].file)).unwrap().len();
+    assert!(size < a.len() as u64 + 8000, "{size}");
+    let p = load(&d, ids).unwrap();
+    assert!(p.read("a").unwrap() == a && p.read("c").unwrap() == a && p.read("b").unwrap() == b);
+    assert!(p.read("e").unwrap().is_empty());
+    // Mit einer Grenze zeigt kein Eintrag in eine andere Datei
+    let ids =
+        write(&d, "cut", Some(900 << 10), &[("a", &a), ("x", &noise(2 * BLOCK, 9)), ("c", &a), ("b", &b), ("f", &b)]);
+    assert!(ids.len() >= 2, "{ids:?}");
+    ids.iter().for_each(|i| assert!(std::fs::metadata(d.join(&i.file)).unwrap().len() <= 900 << 10));
+    let p = load(&d, ids).unwrap();
+    assert!(["a", "c"].iter().all(|n| p.read(n).unwrap() == a) && ["b", "f"].iter().all(|n| p.read(n).unwrap() == b));
+    std::fs::remove_dir_all(d).unwrap();
+}
+#[test]
 fn pack_inside_the_program() {
     let d = folder("single");
     let exe = d.join("spiel.exe");

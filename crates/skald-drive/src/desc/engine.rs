@@ -2,8 +2,10 @@
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
 
-pub const SOUNDS: [&str; 14] =
-    ["i3", "i4", "i5", "i6", "f4", "f6", "v6", "v8", "v8flat", "v10", "v12", "diesel", "kart", "electric"];
+pub const SOUNDS: [&str; 15] =
+    ["i3", "i4", "i5", "i6", "f4", "f6", "v6", "v8", "v8flat", "v10", "v12", "diesel", "kart", "electric", "none"];
+/// So schnell dreht keine Maschine, aber Beine, U/min
+const LEGS: f32 = 250.0;
 
 #[derive(Clone, Copy, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -61,6 +63,10 @@ impl EngineDesc {
         );
         Ok(())
     }
+    /// Wird es getreten statt von einer Maschine bewegt?
+    pub fn muscle(&self) -> bool {
+        self.electric && self.limit <= LEGS
+    }
     /// Größtes Moment
     pub fn peak(&self) -> f32 {
         self.torque.iter().fold(0.0, |m, t| m.max(t[1]))
@@ -68,8 +74,9 @@ impl EngineDesc {
     /// Größte Leistung in W und ihre Drehzahl
     pub fn power(&self) -> (f32, f32) {
         let at = |rpm: f32| crate::along(&self.torque, rpm) * rpm * std::f32::consts::TAU / 60.0;
-        let n = (self.limit / 50.0) as usize;
-        (0..=n).map(|k| k as f32 * 50.0).fold((0.0, 0.0), |m, r| if at(r) > m.0 { (at(r), r) } else { m })
+        let step = (self.limit / 40.0).min(50.0);
+        let n = (self.limit / step) as usize;
+        (0..=n).map(|k| k as f32 * step).fold((0.0, 0.0), |m, r| if at(r) > m.0 { (at(r), r) } else { m })
     }
 }
 #[derive(Clone, Copy, Deserialize, Serialize, Debug, PartialEq, Eq)]

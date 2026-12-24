@@ -23,7 +23,7 @@ fn decode(path: &Path) -> Result<image::DynamicImage> {
 
 impl Plane {
     /// Breite und Höhe, ohne das Bild zu lesen
-    pub(super) fn size(path: &Path) -> Result<[usize; 2]> {
+    pub(crate) fn size(path: &Path) -> Result<[usize; 2]> {
         let (w, h) = open(path)?.into_dimensions().with_context(|| format!("{} cannot be read", path.display()))?;
         Ok([w as usize, h as usize])
     }
@@ -75,7 +75,7 @@ impl Plane {
         Self { w, h, px }
     }
     /// Alle Mip-Stufen, das Bild selbst zuerst
-    pub(super) fn chain(self) -> Vec<Self> {
+    pub(crate) fn chain(self) -> Vec<Self> {
         self.chain_to(u32::MAX)
     }
     /// Nur die Stufen, die höchstens `top` Punkte breit und hoch sind. Die größeren liegen nie zugleich im Speicher

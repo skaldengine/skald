@@ -36,6 +36,18 @@ pub struct Link {
     /// Speak only with programs on this computer
     #[arg(long)]
     pub local: bool,
+    /// With --host: open a room at the relay, others join with its code instead of an address
+    #[arg(long, requires = "host")]
+    pub room: bool,
+    /// Relay for the room to open or to join, default is the one in net.toml
+    #[arg(long, value_name = "ADDRESS")]
+    pub relay: Option<String>,
+    /// In a room: tell nobody the address of this computer, everything goes through the relay
+    #[arg(long)]
+    pub relay_only: bool,
+    /// With --host: keep the world and everybody in it under this name, and go on in it next time
+    #[arg(long, value_name = "NAME", requires = "host")]
+    pub world: Option<String>,
 }
 impl Link {
     /// Gleich nach dem Laden, vor dem ersten Bild
@@ -44,7 +56,6 @@ impl Link {
             return Ok(());
         }
         let n = g.net.as_ref().context("--host and --join need a net.toml in the game: skald docs networking")?;
-        let mut n = n.borrow_mut();
         if let Some(to) = &self.join {
             let o = JoinOpts {
                 name: self.name.clone(),
@@ -52,21 +63,27 @@ impl Link {
                 token: self.token.clone(),
                 watch: self.watch,
                 declines: self.no_take_over,
+                relay: self.relay.clone(),
+                direct: self.relay_only.then_some(false),
                 line: None,
             };
-            n.join(to, o)?;
+            n.borrow_mut().join(to, o)?;
             log::info!("Joining {to} …");
             return Ok(());
         }
         let base = HostOpts::default();
-        n.host(HostOpts {
+        let o = HostOpts {
             password: self.password.clone(),
             port: self.port,
             local: self.local || base.local,
             player: Some(self.name.clone()),
+            room: self.room,
+            relay: self.relay.clone(),
+            direct: self.relay_only.then_some(false),
             ..base
-        })?;
-        log::info!("Open for others. Invitation: {}", invitation(&mut n, self.local));
+        };
+        g.host(o, self.world.as_deref())?;
+        log::info!("Open for others. Invitation: {}", invitation(&mut n.borrow_mut(), self.local));
         Ok(())
     }
 }
@@ -74,7 +91,7 @@ impl Link {
 pub fn invitation(n: &mut Net, local: bool) -> String {
     let t = n.invite().unwrap_or_default();
     match t.split_once(':') {
-        Some((_, rest)) if local => format!("127.0.0.1:{rest}"),
+        Some((_, rest)) if local && !t.contains('@') => format!("127.0.0.1:{rest}"),
         _ => t,
     }
 }

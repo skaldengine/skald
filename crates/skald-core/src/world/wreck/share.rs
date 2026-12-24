@@ -1,8 +1,8 @@
 //! Ein Bruch für andere: Es zählt nur, welche Bindungen gerissen sind, welche klaffen und was noch am Boden hält. Wie
 //! die Stücke dann fliegen, rechnet jeder selbst.
-use super::{NONE, Smash, crack::Tear, debris::KEEP, gape::OPEN, hurt_of, levels};
+use super::{NONE, Smash, Tear, debris::KEEP, gape::OPEN, hurt_of, levels, weaker};
 use crate::world::World;
-use glam::Vec3;
+use glam::{Quat, Vec3};
 use serde::{Deserialize, Serialize};
 
 /// Zustand eines zerbrochenen Dings
@@ -17,10 +17,14 @@ pub struct Broken {
     pub bare: Vec<u32>,
     /// Nichts davon steht mehr
     pub fallen: bool,
+    /// Nur im Spielstand: lose Klumpen in Ruhe, jeder mit seinem ersten Stück und wo er liegt. Nach Stück geordnet
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub lies: Vec<(u32, Vec3, Quat)>,
 }
 impl Broken {
     /// Das Ding gibt es nicht mehr
-    pub const GONE: Self = Self { torn: Vec::new(), open: Vec::new(), bare: Vec::new(), fallen: true };
+    pub const GONE: Self =
+        Self { torn: Vec::new(), open: Vec::new(), bare: Vec::new(), fallen: true, lies: Vec::new() };
     /// Nicht einmal ein Riss
     pub fn is_whole(&self) -> bool {
         self.torn.is_empty() && self.open.is_empty()
@@ -46,7 +50,27 @@ impl World {
         let foot = |k: usize| w.shards.pieces[k].low <= w.shards.anchor;
         let lost = (0..w.chips.len()).filter(|k| !fallen && !w.chips[*k].anchor && foot(*k));
         let bare = lost.map(|k| k as u32).collect();
-        Some(Broken { torn, open, bare, fallen })
+        Some(Broken { torn, open, bare, fallen, lies: vec![] })
+    }
+    /// Wo die Trümmer eines Dings liegen, die ein Spielstand sich merkt: die eines Bauwerks und schwere. Was noch rollt
+    /// oder schon verschwindet, gehört nicht dazu
+    pub(crate) fn rubble(&self, id: u32) -> Vec<(u32, Vec3, Quat)> {
+        let Some(w) = self.wrecks.list.get(&id) else { return vec![] };
+        let mut kg = vec![0.0; w.clumps.len()];
+        let mut first = vec![None; w.clumps.len()];
+        for (k, c) in w.chips.iter().enumerate().filter(|c| c.1.lump != NONE) {
+            kg[c.lump as usize] += c.mass;
+            first[c.lump as usize].get_or_insert(k as u32);
+        }
+        let fine = |x: f32, n: f32| (x * n).round() / n;
+        let lie = |(k, l): (usize, &super::Lump)| {
+            let calm = !l.fixed && !l.dead && l.fade == 0.0 && l.calm > 0.2;
+            let q = Quat::from_array(l.at.1.to_array().map(|x| fine(x, 1e4)));
+            (calm && (w.is_building() || kg[k] >= KEEP)).then_some((first[k]?, (l.at.0 * 1e3).round() / 1e3, q))
+        };
+        let mut all: Vec<_> = w.clumps.iter().enumerate().filter_map(lie).collect();
+        all.sort_unstable_by_key(|l| l.0);
+        all
     }
     /// Hier dasselbe brechen lassen. `hit`: Ort und Stoß des Schlags. `late`: Es geschah vor langer Zeit, zu sehen ist
     /// nur noch, was steht
@@ -68,7 +92,7 @@ impl World {
         let w = self.wrecks.list.get_mut(&id).unwrap();
         let (mut tears, mut open) = (vec![], vec![]);
         for mut x in std::mem::take(&mut w.bonds) {
-            let tear = Tear { at: w.bond_at(&x), area: w.area(x.of) };
+            let tear = w.tear(&x);
             if b.tore(x.of) {
                 tears.push(tear);
                 continue;
@@ -95,7 +119,7 @@ impl World {
         }
         self.part(id);
         if late {
-            return self.sweep(id);
+            return self.sweep(id, &b.lies);
         }
         match hit {
             Some((at, impulse)) if impulse != Vec3::ZERO => {
@@ -123,7 +147,7 @@ impl World {
             let Some(x) = s.bonds.get(k) else { continue };
             new[k] = hurt_of(*level);
             if old.get(k).is_none_or(|h| *h <= OPEN) {
-                open.push(Tear { at: at.transform_point3(x.at), area: x.area * size });
+                open.push(Tear { at: at.transform_point3(x.at), area: x.area * size, kind: weaker(&s, x).kind });
             }
         }
         self.wrecks.dents.insert(id, new);
@@ -131,10 +155,21 @@ impl World {
             self.tell_crack(id, &open);
         }
     }
-    /// Kleine lose Klumpen sofort wegräumen
-    fn sweep(&mut self, id: u32) {
+    /// Lose Klumpen dorthin legen, wo sie schon lagen, und andere kleine sofort wegräumen
+    fn sweep(&mut self, id: u32, lies: &[(u32, Vec3, Quat)]) {
         let Some(w) = self.wrecks.list.get_mut(&id) else { return };
+        w.fall = Default::default();
+        let mut first = vec![None; w.clumps.len()];
+        for (k, c) in w.chips.iter().enumerate().filter(|c| c.1.lump != NONE) {
+            first[c.lump as usize].get_or_insert(k as u32);
+        }
         for (k, l) in w.clumps.iter_mut().enumerate().filter(|(_, l)| !l.fixed && !l.dead) {
+            let old = first[k].and_then(|f| lies.binary_search_by_key(&f, |l| l.0).ok()).map(|i| lies[i]);
+            if let Some((_, p, q)) = old.filter(|l| l.1.is_finite() && l.2.length_squared() > 0.5) {
+                (l.at, l.prev) = ((p, q.normalize()), (p, q.normalize()));
+                self.phys.put_clump(l.body, l.at);
+                continue;
+            }
             let mine = |c: &&mut super::Chip| c.lump == k as u32;
             if w.chips.iter().filter(|c| c.lump == k as u32).map(|c| c.mass).sum::<f32>() < KEEP {
                 l.dead = true;

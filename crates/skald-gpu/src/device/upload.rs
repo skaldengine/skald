@@ -1,9 +1,8 @@
 //! Daten beim Laden auf die Karte bringen: Einmal-Befehle, auf die der Aufrufer wartet.
-use super::{Buffer, Gpu, Image, Use};
+use super::{Buffer, Gpu, Image, Use, gpu_location_transit};
 use crate::cmd::transition;
 use anyhow::Result;
 use ash::vk;
-use gpu_allocator::MemoryLocation;
 
 impl Gpu {
     /// GPU-Buffer mit Startinhalt.
@@ -13,7 +12,7 @@ impl Gpu {
         if bytes.is_empty() {
             return Ok(b);
         }
-        let mut s = self.buffer("staging", bytes.len() as u64, MemoryLocation::CpuToGpu)?;
+        let mut s = self.buffer("staging", bytes.len() as u64, gpu_location_transit())?;
         s.mapped()[..bytes.len()].copy_from_slice(bytes);
         self.immediate(|d, c| unsafe {
             d.cmd_copy_buffer(
@@ -23,13 +22,13 @@ impl Gpu {
                 &[vk::BufferCopy { src_offset: 0, dst_offset: 0, size: bytes.len() as u64 }],
             )
         })?;
-        self.destroy_buffer(s);
+        self.free_buffer(s);
         Ok(b)
     }
 
     /// Bild mit fertigen Mip-Daten füllen (auch BC-komprimiert). `regions`: (Mip, Offset in `data`).
     pub fn fill_image(&self, img: &Image, data: &[u8], offsets: &[u64]) -> Result<()> {
-        let mut s = self.buffer("staging", data.len() as u64, MemoryLocation::CpuToGpu)?;
+        let mut s = self.buffer("staging", data.len() as u64, gpu_location_transit())?;
         s.mapped()[..data.len()].copy_from_slice(data);
         let regions: Vec<_> = offsets
             .iter()
@@ -55,7 +54,7 @@ impl Gpu {
             d.cmd_copy_buffer_to_image(c, s.raw, img.raw, vk::ImageLayout::TRANSFER_DST_OPTIMAL, &regions);
             transition(d, c, img, Use::Sampled);
         })?;
-        self.destroy_buffer(s);
+        self.free_buffer(s);
         Ok(())
     }
 
