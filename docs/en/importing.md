@@ -16,18 +16,21 @@ skald import chair
 |---|---|
 | `.glb`, `.gltf` | glTF 2.0: models, figures, materials, lamps, animations. The best choice if you have one |
 | `.fbx` | The same from Mixamo, Maya, 3ds Max, Blender and shops, any version since FBX 6, see [FBX](#fbx) |
+| `.usdz`, `.usd`, `.usdc`, `.usda` | The same from Blender, Maya, Houdini, Omniverse and scanning apps on a phone, see [USD](#usd) |
 | `.obj` | Meshes and materials (`.mtl`), nothing that moves, see [OBJ](#obj) |
-| `.vrm`, `.vrma` | Figures and motions as VRM, which say themselves which bone is which |
+| `.vrm`, `.vrma` | Figures and motions as VRM. A figure brings its [expressions, blinking and swinging hair](own-characters.md#vrm-figures) |
 | `.tscn` | A scene of [Godot](#from-a-godot-project) with everything it points to |
 | `.unity`, `.prefab` | A scene or prefab of [Unity](#from-a-unity-project), the same way |
 | `.bvh` | [Recorded motion](motion.md#import) |
 | A folder | [Everything in it](#a-whole-folder) at once |
 
+In Blender, an [add-on](#from-blender) does all of this on every save.
+
 Compressed glTF files are fine: `EXT_meshopt_compression` (gltfpack) and `KHR_draco_mesh_compression` are unpacked. The game stores its meshes compressed in its own way, so nothing is gained by it either.
 
 Pictures may be PNG, JPEG, WebP, TGA, BMP, KTX2 (with or without Basis Universal) or DDS (BC1 to BC5, BC7 and uncompressed), inside the model or next to it. They all become PNG in `textures/`. Pictures packed for the graphics card have already lost detail, so take PNG if you can choose. Pictures with light values (BC6H, EXR), cube maps and Photoshop files are refused, and the message says what to save instead.
 
-`.blend`, `.max`, `.ma` and `.usd` files belong to their programs. Export a `.glb` there.
+`.blend`, `.max` and `.ma` files belong to their programs. Export a `.glb` there, and let [`--watch`](#on-every-save) bring it into the game.
 
 Metres stay metres. glTF looks along +z and Skald along −z, so everything is turned by 180°. For a human or animal skeleton the engine sees from left and right, or from the head, which way it faces.
 
@@ -52,7 +55,7 @@ pos = [2, 0, 1]
 | Orientation | A human who lies along z is stood up. For other things say `--up z` if they arrive on their side |
 | Origin | It stays where the file has it, and the lines to copy say how high the model has to stand. With `--split` it is the middle of the foot of each object |
 
-The line *Prepared* says what was done. The prefab is yours: another import does not touch it, so delete it if you want a new one.
+The line *Prepared* says what was done. The prefab follows the file: when you import a changed model again, its collider and lamps change with it. As soon as you change something in the prefab, it is yours and stays as it is. Delete it if you want a new one.
 
 ## A whole scene
 
@@ -182,6 +185,27 @@ FBX does not say how bright a lamp is in a unit anybody shares. Lamps from Blend
 
 For **Mixamo**, download the figure once with skin and the other animations without. `skald import hero.fbx` makes the character, `skald import walk.fbx --library hero` adds each further motion.
 
+## USD
+
+USD comes as text (`.usda`), binary (`.usdc`), either of them (`.usd`) and as an archive with its pictures (`.usdz`). All of them are read, without any other program. The file says its unit and which axis is up, and the import follows it. If it does not say the unit, USD means centimetres. The import tells you, and `--scale 100` makes metres of them.
+
+| In the file | What happens |
+|---|---|
+| References, payloads, layers, inherits | Put together into one scene, as long as the files lie next to the first one or below it |
+| Variants | The chosen one. Choose another in the program the file is from |
+| Polygons, holes, `GeomSubset` | Cut into triangles, one part per material |
+| `PointInstancer` | Every copy stands where it belongs. Best imported with `--scene` |
+| `Cube`, `Sphere`, `Cylinder`, `Cone`, `Capsule`, `Plane` | Meshes of this size |
+| `UsdPreviewSurface` | Colour, roughness, metalness, normals, occlusion, opacity, emission, clear coat, with the place of the picture on the surface |
+| MaterialX, MDL and other materials | Left out. Most programs write a preview surface as well, which is taken. If there is none, the material arrives grey |
+| Skeletons, weights, blend shapes | A figure with bones and shapes, as from any other file |
+| Movements of bones and objects | One motion, a USD file has only one timeline. Movements of shapes are left out |
+| Lamps and cameras | As with other files. The sky (`DomeLight`) is left out |
+| Curves, points, volumes, subdivision | Left out, or taken as the coarse mesh |
+| Invisible things, `guide` and `proxy` | Left out |
+
+Pictures are looked for as with [FBX](#fbx). Of a picture in tiles (`<UDIM>`) only the first tile is taken. How bright a lamp is differs from program to program: lamps from Blender arrive as in Blender, others need a look at `power` in the prefab.
+
 ## OBJ
 
 The materials come from the `.mtl` file the model names, or from one with the same name as the model. If it is missing, everything arrives in grey and the import says so. Roughness, metalness, clear coat, sheen, opacity, emission and bump pictures of newer files (`Pr`, `Pm`, `Pc`, `Ps`, `d`, `Ke`, `map_Bump`, `norm`) are taken. Colours behind the vertices (`v x y z r g b`) are vertex colours.
@@ -193,11 +217,11 @@ OBJ knows no unit and no axes. The import assumes metres, or centimetres if the 
 `skald import FOLDER` takes every model and every motion in the folder and the folders below it.
 
 - Each file becomes a model with the name of the file. If two are called the same, the one further up keeps the name and the other gets its folder in front: `b_chair`. A name that something from another folder has already is not taken from it. When you import the folder again, every file keeps the name it has. `--name pack` puts `pack_` in front of all.
-- If the same thing lies there in several formats, the best one is taken: `.glb`, `.gltf`, `.vrm`, `.fbx`, `.obj`, in this order.
+- If the same thing lies there in several formats, the best one is taken: `.glb`, `.gltf`, `.vrm`, `.fbx`, `.usdz`, `.usd`, `.usdc`, `.usda`, `.obj`, in this order. A USD scene of many files is imported by its main file, not as a folder: every part would become a model of its own.
 - Files that only contain animations go into one library, named after the folder or with `--library`. A library belongs to one skeleton, so the motions of another animal get one of their own, such as `pack_wolf`, and the import says so. To give an animal its clips, import its files with `--library` and the name of its character. With `--motions` no file brings its model, only its motions, and files without any are skipped.
 - All other options apply to every file. With `--split` each object of each file is a model.
 - Scenes of Godot and Unity in the folder are only mentioned. Import each [by itself](#from-a-godot-project), it brings its models along.
-- A damaged file does not stop the others. At the end the import says how many arrived, which failed and why, and which files only their own program can read (`.blend`, `.max`, `.usd` and others). If any failed, it exits with 1.
+- A damaged file does not stop the others. At the end the import says how many arrived, which failed and why, and which files only their own program can read (`.blend`, `.max` and others). If any failed, it exits with 1.
 
 ## Importing again
 
@@ -207,7 +231,8 @@ Changed the model? Import it again, with the same command or just by its name: `
 |---|---|
 | Models, motions, pictures in `textures/` | Replaced by what the file has now |
 | Materials | Only what changed in the file changes in `materials.toml`. A value you have set yourself stays, together with your comments and the keys you added. The import names what it kept |
-| `characters/`, `anims/`, `prefabs/` | Stay as they are. Delete a file to get a new one |
+| `prefabs/` | Written again as long as nobody has changed them |
+| `characters/`, `anims/` | Stay as they are. Delete a file to get a new one |
 | With `--scene`: the things in `scenes/<scene>/`, `clips/`, `cutscenes/` | Written again as long as nobody has changed them. The light in `scenes/<scene>.toml` and the script stay |
 
 Only the file a model came from replaces it. If another file would get the same name, the import stops before it writes that model and says whose it is: a second `chair.glb` from another folder, or a `chair_leg.glb` when `skald import chair.glb --split` has made a `chair_leg` already. Give it a name of its own with `--name`, or let it take the place with `--replace`. The same model in another format next to the old file counts as the same, and so does a file that has moved and is no longer where it was.
@@ -215,6 +240,38 @@ Only the file a model came from replaces it. If another file would get the same 
 To forget your changes to a material, delete its section and import again. Sections the import did not write stay untouched, so do materials from games made before Skald remembered its imports.
 
 Where everything came from is written in `imports.toml` in the folder of the game. Keep it in your version control, it is not part of the finished game. Do not edit pictures in `textures/` that come from a model. Give your own version another name and put that into the material.
+
+## On every save
+
+```sh
+skald import chair.glb --watch     # this file, a folder works as well
+skald import --watch               # everything that is in imports.toml
+```
+
+The command stays, and what you save is imported again with the options of the last time. A running `skald dev` or `skald edit` shows the new model at once: the form, its materials, its pictures and the collider of its prefab. In a folder, files that are added come along too. If a file is damaged or only half written, the message says so, and the next save tries again. Ctrl+C ends it.
+
+For a `.gltf` its `.bin` is watched too, for an `.obj` its `.mtl`. Pictures next to the model are not: save the model after you have painted. Without a file name, sources on another drive and motions without a model are left out, name those.
+
+### From Blender
+
+`skald blender` writes an add-on for Blender 4.2 and later. Drag `skald-blender.zip` into the window of Blender, press N in the 3D view and open the tab *Skald*. *Bring into the game* does it once, *On every save* whenever you press Ctrl+S. Blender goes on working meanwhile, and the panel says what the import had to remark.
+
+| In the panel | |
+|---|---|
+| Game | The folder with `game.toml`. If the `.blend` file lies anywhere in the game, for example in `art/`, it is found by itself |
+| Bring: one model | Everything visible becomes one model, the world origin of Blender is its origin |
+| Each collection | Every collection at the top becomes a model with its name. Good for a kit of walls and floors in one file |
+| Each object | As `--split`: every object is a model that stands on its own origin |
+| A scene | As `--scene`: everything at its place, with lamps, sun, cameras and [what moves](#things-that-move) |
+| Options | Anything else [`skald import`](cli.md#skald-import-file) knows, such as `--calm` |
+
+The add-on exports a `.glb` into `art/blender/` of the game and calls `skald import` with it. The folder `art` is not part of the finished game. Keep the files in your version control, then everybody can import again without Blender.
+
+- Forward is −y in Blender, as for its own figures. It becomes −z in the game.
+- Modifiers are applied, except on files with shape keys, where Blender cannot do that. The panel says when it matters.
+- Hidden objects stay at home. Name a simple body `UCX_…` if the thing should [collide](#ready-to-be-placed) with it, and leave it visible.
+- Only materials that glTF knows arrive: the *Principled BSDF* with values or pictures. Bake what comes out of other nodes.
+- With the add-on you do not need `--watch` for the same files.
 
 ## Damaged and very large files
 
@@ -231,13 +288,13 @@ A file from the internet cannot be trusted, so every length, number and referenc
 | Distance from the origin | 1000 km. Beyond it the unit is wrong, use `--scale` |
 | Length of a motion | One hour |
 
-Paths in a file are not trusted either. Pictures, buffers and `.mtl` files are only read below the folder of the model. If a path leads elsewhere, like `../../wood.png` or `C:\work\wood.png`, only its last part counts, and a file of this name next to the model is taken. The one exception is pictures of [FBX](#fbx) and OBJ files, which are also looked for by name one folder up. Scenes of Godot and Unity read nothing outside their project. A model with a picture that is missing or damaged arrives without it, and the import says which one it is. With `--scene` and `--split` the same goes for a single object that cannot be read.
+Paths in a file are not trusted either. Pictures, buffers and `.mtl` files are only read below the folder of the model. If a path leads elsewhere, like `../../wood.png` or `C:\work\wood.png`, only its last part counts, and a file of this name next to the model is taken. The one exception is pictures of [FBX](#fbx), [USD](#usd) and OBJ files, which are also looked for by name one folder up. Scenes of Godot and Unity read nothing outside their project. A model with a picture that is missing or damaged arrives without it, and the import says which one it is. With `--scene` and `--split` the same goes for a single object that cannot be read.
 
 ## Materials
 
 Each material becomes a section in `materials.toml` and, if it has pictures, a set in `textures/`. If your game already uses the name for something that did not come from this file, the new material gets a number, such as `wood_2`, and yours stays as it is.
 
-The names are those of glTF. Values from FBX and OBJ files take the same way.
+The names are those of glTF. Values from FBX, USD and OBJ files take the same way.
 
 | glTF | Skald |
 |---|---|

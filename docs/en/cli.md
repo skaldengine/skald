@@ -29,7 +29,7 @@ Creates the folder `NAME` where you are, or `games/NAME` in a [workspace](#which
 
 ### `skald import FILE`
 
-Brings a model, a figure or a motion of another program into the game chosen with `--game`: glTF 2.0 (`.glb`, `.gltf`), VRM (`.vrm`, `.vrma`), FBX (`.fbx`), OBJ (`.obj`), `.bvh` and scenes of [Godot](importing.md#from-a-godot-project) (`.tscn`) and [Unity](importing.md#from-a-unity-project) (`.unity`, `.prefab`). `FILE` may also be a [folder](importing.md#a-whole-folder) with many of them, or the name of an [earlier import](importing.md#importing-again) to repeat it. [Models from other programs](importing.md) says what becomes of meshes, skeletons, materials and lamps.
+Brings a model, a figure or a motion of another program into the game chosen with `--game`: glTF 2.0 (`.glb`, `.gltf`), VRM (`.vrm`, `.vrma`), FBX (`.fbx`), USD (`.usdz`, `.usd`, `.usdc`, `.usda`), OBJ (`.obj`), `.bvh` and scenes of [Godot](importing.md#from-a-godot-project) (`.tscn`) and [Unity](importing.md#from-a-unity-project) (`.unity`, `.prefab`). `FILE` may also be a [folder](importing.md#a-whole-folder) with many of them, or the name of an [earlier import](importing.md#importing-again) to repeat it. [Models from other programs](importing.md) says what becomes of meshes, skeletons, materials and lamps.
 
 | Option | Default | |
 |---|---|---|
@@ -44,14 +44,19 @@ Brings a model, a figure or a motion of another program into the game chosen wit
 | `--masks` | off | The vertex colours are [Skald masks](architecture.md#skraw-source-mesh), not a colour |
 | `--calm` | off | Cut-out parts do not sway in the wind |
 | `--no-motions` | off | Only the model, not its animations |
+| `--watch` | off | Stay, and import again [whenever the file is saved](importing.md#on-every-save). Without `FILE` for everything that was ever imported |
 | `--replace` | off | Take the place of [something from another file](importing.md#importing-again) that has the same name |
 | `--motions` | off | Only the animations, not the model |
 
 It writes `models/<name>.skraw`, the texture sets, sections in `materials.toml`, and for things that do not move [`prefabs/<name>.toml`](importing.md#ready-to-be-placed) with a collider. With `--scene` it writes `scenes/NAME.toml` and `scenes/NAME/<name>.toml` instead, and `clips/<name>.toml` if something moves. A second import replaces the model, the textures and the motions. In `materials.toml` it changes only what has changed in the file and keeps [what you have set yourself](importing.md#importing-again). To get a fresh section, delete it and import again.
 
-**Skeletons.** A human skeleton is recognised by its bone names: Mixamo, Unreal, Rigify, Auto-Rig Pro, Biped, Daz, Character Creator, Synty and similar, also skeletons named after joints (`Knee` instead of `Shin`). A `.vrm` file says itself which bone is which. If bones are not recognised, the import lists them: assign them in a TOML file, `fore_l = "MyElbowL"`, and pass it with `--bones FILE`. Feet that hang on the root for the controls of another program are put back on the shins. The skeleton is renamed to the [names Skald uses](scene-format.md#humanoid-skeleton), the feet are put on the ground, and `characters/<name>.toml` and `anims/<name>.toml` are created if they do not exist. The engine then animates it with its own clips. A skeleton with four or more feet on the ground, or two and a tail, is taken for an [animal](beasts.md). It is turned to the front, keeps its bone names and gets the same two files, with a clip for [each of its animations](beasts.md#an-animal-from-an-asset-pack). Check the printed roles. [Characters of your own](own-characters.md) goes through it step by step. Any other skeleton only works as a [bone chain](scene-format.md#free-body-creatures). At most 256 bones.
+**Skeletons.** A human skeleton is recognised by its bone names: Mixamo, Unreal, Rigify, Auto-Rig Pro, Biped, Daz, Character Creator, Synty and similar, also skeletons named after joints (`Knee` instead of `Shin`). A `.vrm` file says itself which bone is which, and also brings [its face](own-characters.md#vrm-figures) as `faces/<name>.toml`. If bones are not recognised, the import lists them: assign them in a TOML file, `fore_l = "MyElbowL"`, and pass it with `--bones FILE`. Feet that hang on the root for the controls of another program are put back on the shins. The skeleton is renamed to the [names Skald uses](scene-format.md#humanoid-skeleton), the feet are put on the ground, and `characters/<name>.toml` and `anims/<name>.toml` are created if they do not exist. The engine then animates it with its own clips. A skeleton with four or more feet on the ground, or two and a tail, is taken for an [animal](beasts.md). It is turned to the front, keeps its bone names and gets the same two files, with a clip for [each of its animations](beasts.md#an-animal-from-an-asset-pack). Check the printed roles. [Characters of your own](own-characters.md) goes through it step by step. Any other skeleton only works as a [bone chain](scene-format.md#free-body-creatures). At most 256 bones.
 
 **Motions.** A file with a skeleton and animations brings both. `--motions`, a `.bvh` or `.vrma` file or a `.toml` recipe bring in only recorded animation, a folder with `--motions` those of all its files. The options `--library`, `--range`, `--loop`, `--bones` and `--credit` and the recipes are described under [Recorded motion](motion.md#import).
+
+### `skald blender`
+
+Writes the [add-on for Blender](importing.md#from-blender), `skald-blender.zip` or the file named with `-o`. Every save in Blender then brings the model into the game.
 
 ### `skald motions [NAME…]`
 

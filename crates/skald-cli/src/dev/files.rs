@@ -133,7 +133,7 @@ impl Files {
                 ("anims" | "moves" | "faces", "toml") => Some(Kind::Anims),
                 ("speech", "wav" | "ogg" | "txt") => Some(Kind::Sound),
                 ("tracks", "toml") => Some(Kind::Art(Art::Model(model_of(&stem)))),
-                ("pictures", _) => None,
+                ("pictures" | "imports.toml", _) => None,
                 ("sims", "toml") => Some(Kind::Sim),
                 (_, "toml" | "luau" | "talk" | "cube") | ("ui" | "fonts" | "sprites" | "tiles" | "maps", _) => {
                     Some(Kind::World)

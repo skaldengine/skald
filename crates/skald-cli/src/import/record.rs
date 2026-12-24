@@ -86,7 +86,7 @@ fn place(dir: &Path, file: &Path) -> String {
     }
     let at = file.parent().unwrap_or(&file).to_string_lossy();
     let at = if cfg!(windows) { at.to_lowercase() } else { at.into_owned() };
-    super::scene::sum(&at)[..8].to_string()
+    super::ours::sum(&at)[..8].to_string()
 }
 /// Von `dir` nach `file`, mit `/`
 pub fn way(dir: &Path, file: &Path) -> String {
@@ -110,9 +110,13 @@ pub fn again(dir: &Path, o: &Opts) -> Result<Option<Opts>> {
     if o.file.exists() || !name_ok(&name) {
         return Ok(None);
     }
+    repeat(dir, &name, o).map(Some)
+}
+/// Den Import `name` noch einmal, mit den Angaben von damals und denen aus `o`
+pub fn repeat(dir: &Path, name: &str, o: &Opts) -> Result<Opts> {
     let all = load(dir)?;
     let known = || all.keys().map(String::as_str).collect::<Vec<_>>().join(", ");
-    let r = all.get(&*name).with_context(|| match all.is_empty() {
+    let r = all.get(name).with_context(|| match all.is_empty() {
         true => format!("There is no file '{name}'"),
         false => format!("There is no file '{name}' and nothing was imported under this name. Known: {}", known()),
     })?;
@@ -134,7 +138,7 @@ pub fn again(dir: &Path, o: &Opts) -> Result<Option<Opts>> {
         (all.motions, all.no_motions) = (true, false);
     }
     all.replace = o.replace;
-    Ok(Some(all))
+    Ok(all)
 }
 impl Opts {
     /// Angaben, die nicht der Vorgabe entsprechen, ohne Datei und Namen

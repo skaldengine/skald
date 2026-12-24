@@ -11,12 +11,13 @@ mod godot;
 pub mod picture;
 mod project;
 mod unity;
+mod usd;
 
 use anyhow::{Context, Result, bail, ensure};
 use std::path::Path;
 
 /// Endungen der Modelle, die [`open`] liest. Kommt ein Ding in mehreren davon, ist die erste die beste
-pub const MODELS: [&str; 5] = ["glb", "gltf", "vrm", "fbx", "obj"];
+pub const MODELS: [&str; 9] = ["glb", "gltf", "vrm", "fbx", "usdz", "usd", "usdc", "usda", "obj"];
 /// Endungen von Dateien, in denen nur Bewegungen stehen. `.vrma` ist ein glTF, `.bvh` liest `skald import` selbst
 pub const MOTIONS: [&str; 2] = ["bvh", "vrma"];
 
@@ -42,6 +43,7 @@ fn open_model(path: &Path) -> Result<gltf::Doc> {
         "glb" | "gltf" | "vrm" | "vrma" => gltf::Doc::open(path),
         "fbx" => fbx::open(path),
         "obj" => fbx::obj::open(path),
+        "usdz" | "usd" | "usdc" | "usda" => usd::open(path),
         "" => bail!("{} is not a file with an ending. Models end in {}", path.display(), endings()),
         e => bail!(
             "{}: .{e} files cannot be read. Export the model as .glb from the program it was made in. \

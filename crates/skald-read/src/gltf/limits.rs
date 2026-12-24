@@ -2,7 +2,7 @@
 //! bilden. Was darüber liegt, ist kein Modell, und es fliegt hier heraus, bevor jemand Speicher dafür holt.
 use super::{Doc, index};
 use anyhow::{Result, ensure};
-use serde_json::Value;
+use serde_json::{Value, json};
 
 /// Liste der Datei, größte Zahl der Einträge und wie sie in der Meldung heißt
 const MOST: [(&str, usize, &str); 8] = [
@@ -61,11 +61,30 @@ impl Doc {
             }
         }
         for m in self.j["meshes"].as_array_mut().into_iter().flatten() {
+            lift(m);
             let names = m.get_mut("extras").and_then(|e| e.get_mut("targetNames")).and_then(Value::as_array_mut);
             names.into_iter().flatten().for_each(|n| clean(Some(n)));
         }
         let lamps = self.j.pointer_mut("/extensions/KHR_lights_punctual/lights").and_then(Value::as_array_mut);
         lamps.into_iter().flatten().for_each(|l| clean(l.get_mut("name")));
+    }
+}
+/// Ältere Programme, vor allem für VRM 0, schreiben die Namen der Formziele zum Netzteil statt zum Netz
+fn lift(m: &mut Value) {
+    if m["extras"]["targetNames"].is_array() {
+        return;
+    }
+    let found = m["primitives"].as_array().into_iter().flatten().find_map(|p| {
+        let own = &p["extras"]["targetNames"];
+        if own.is_array() {
+            return Some(own.clone());
+        }
+        let each: Vec<Value> = p["targets"].as_array()?.iter().map(|t| t["extra"]["name"].clone()).collect();
+        each.iter().any(Value::is_string).then_some(Value::Array(each))
+    });
+    let (Some(names), Some(m)) = (found, m.as_object_mut()) else { return };
+    if let Some(x) = m.entry("extras").or_insert_with(|| json!({})).as_object_mut() {
+        x.insert("targetNames".into(), names);
     }
 }
 fn clean(v: Option<&mut Value>) {

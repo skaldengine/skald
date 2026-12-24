@@ -13,7 +13,7 @@ local secs = monk:say("intro_1", { text = "They say the mountain sleeps." })
 `skald import` keeps the morph targets of a file. A thing without a skeleton gets one with two bones and a character file, so that its shapes can move as well. The engine controls them by name:
 
 - **ARKit names**, the 52 of Apple's face tracking: `jawOpen`, `mouthSmileLeft`, `browInnerUp` … `mouthSmile_L` is understood as well. Most character tools can export them.
-- **Everything else in the model** keeps its own name and can be used like any other shape. `tongueUp` and `tongueOut` are used for speech if they exist.
+- **Everything else in the model** keeps its own name and can be used like any other shape. `tongueUp` and `tongueOut` are used for speech if they exist. If a model calls its closed eyes `Shut`, tell the engine with [`[shapes]`](#shapes-with-other-names), so that it blinks.
 
 Not every shape has to exist. What the model lacks is left out. A model can have several hundred targets: only those that move cost time.
 
@@ -64,6 +64,7 @@ gaze = [14, 5]
 | `gaze` | `[0, 0]` | Look past the target: right, up, in degrees |
 | `flush` | 0 | Redder up to 1, paler down to −1 |
 | `pupil`, `blink`, `restless` | – | Factors: 1.5 = one and a half times as wide, as rarely, as restless |
+| `talk` | 1 | How much of the shapes stays while the character speaks. Lower it if a grin and the lips together tear the mouth open. |
 
 `[life]`
 
@@ -84,6 +85,19 @@ gaze = [14, 5]
 | `lids` | 1 | How far the lids follow the eyes |
 
 `[speech]` has `strength`, `stress` (brows and head on stressed syllables) and one table of shapes for each movement of the mouth: `jaw`, `wide`, `round`, `press` (m, b, p), `bite` (f, v), `show`, `tip` and `out` (tongue). `[folds]` says which shapes fold the skin, see [below](#skin).
+
+### Shapes with other names
+
+The built-in expressions, the blinking and the lips use ARKit names. `[shapes]` says what they move in a model that has its own:
+
+```toml
+[shapes]
+eyeBlink = { Shut = 1 }                   # one shape for both eyes
+jawOpen = { Mouth_A = 0.9, Teeth_A = 0.9 }
+mouthPucker = { Mouth_U = 1 }
+```
+
+On the left is the ARKit name, on the right are morph targets of the model and how far they go. A name without a side moves its shape by one half for each side. For a VRM figure [the import writes all this](own-characters.md#vrm-figures).
 
 ## Speech
 

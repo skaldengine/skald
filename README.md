@@ -126,7 +126,7 @@ skald play
 ```powershell
 skald dev                 # every saved file appears in the running game
 skald edit                # or work in the editor
-skald import chair.glb    # bring in your own models: glTF, FBX, OBJ
+skald import chair.glb    # bring in your own models: glTF, FBX, USD, OBJ
 skald build               # make the finished game
 ```
 

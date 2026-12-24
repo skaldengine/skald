@@ -1,6 +1,6 @@
 //! Die Regler eines Gesichts: 52 Namen nach ARKit, eigene Formen des Netzes und FACS-Einheiten als Kürzel dafür.
 use anyhow::{Result, bail};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 /// Reihenfolge von ARKit, `L`/`R` am Ende sind ausgeschrieben
 const ARKIT: &str = "eyeBlinkLeft eyeLookDownLeft eyeLookInLeft eyeLookOutLeft eyeLookUpLeft eyeSquintLeft \
@@ -51,6 +51,8 @@ pub struct Controls {
     index: HashMap<String, usize>,
     /// Je Formziel: sein Regler und einer für beide Seiten gemeinsam
     targets: Vec<(usize, Option<usize>)>,
+    /// Formziele, die anders heißen als der Regler, der sie bewegt: Formziel, Regler, wie stark
+    links: Vec<(usize, usize, f32)>,
 }
 
 /// `browDown_L` und `browDownLeft` meinen dasselbe
@@ -69,14 +71,32 @@ impl Controls {
         ARKIT.split_whitespace().for_each(|n| {
             c.add(n);
         });
-        for t in targets {
-            let n = plain(t);
-            let own = c.add(&n);
-            // Netze dürfen auch halbieren, was ARKit nur im Ganzen kennt
-            let both = n.strip_suffix("Left").or(n.strip_suffix("Right")).and_then(|n| c.index.get(n).copied());
+        let all: Vec<String> = targets.map(plain).collect();
+        let known: HashSet<&str> = all.iter().map(String::as_str).collect();
+        for n in &all {
+            let own = c.add(n);
+            // Netze dürfen auch halbieren, was ARKit nur im Ganzen kennt. Haben sie auch das Ganze, bewegte es sich doppelt
+            let whole = n.strip_suffix("Left").or(n.strip_suffix("Right")).filter(|w| !known.contains(w));
+            let both = whole.and_then(|w| c.index.get(w).copied());
             c.targets.push((own, both));
         }
         c
+    }
+    /// `[shapes]`: `name` bewegt Formziele, die anders heißen. Ohne Seite trägt jede Seite die Hälfte bei
+    pub fn link(&mut self, name: &str, to: &BTreeMap<String, f32>) -> Result<()> {
+        let Some(from) = self.pair(&plain(name)) else {
+            bail!(
+                "the face has no shape '{name}' that could move others. Use an ARKit name such as eyeBlink or jawOpen"
+            )
+        };
+        for (n, w) in to {
+            let own = self.at(&plain(n));
+            let Some(k) = self.targets.iter().position(|t| Some(t.0) == own) else {
+                bail!("{name}: the model has no morph target '{n}'")
+            };
+            self.links.extend(from.map(|i| (k, i, w * 0.5)));
+        }
+        Ok(())
     }
     fn add(&mut self, n: &str) -> usize {
         if let Some(i) = self.index.get(n) {
@@ -141,9 +161,10 @@ impl Controls {
     }
     /// Stärke jedes Formziels aus den Reglern
     pub fn morphs(&self, v: &[f32], out: &mut Vec<f32>) {
-        let one = |(own, both): &(usize, Option<usize>)| (v[*own] + both.map_or(0.0, |b| v[b])).clamp(-1.0, 1.0);
         out.clear();
-        out.extend(self.targets.iter().map(one));
+        out.extend(self.targets.iter().map(|(own, both)| v[*own] + both.map_or(0.0, |b| v[b])));
+        self.links.iter().for_each(|(k, i, w)| out[*k] += v[*i] * w);
+        out.iter_mut().for_each(|o| *o = o.clamp(-1.0, 1.0));
     }
 }
 
@@ -165,5 +186,20 @@ mod tests {
         c.morphs(&v, &mut m);
         assert_eq!(m, [0.5, 0.5, 0.0, 0.0]);
         assert_eq!(ARKIT.split_whitespace().count(), 52);
+    }
+    #[test]
+    fn a_model_with_names_of_its_own() {
+        let mut c = Controls::new(["Shut", "Shut_L", "Shut_R", "Ah"].into_iter());
+        c.link("eyeBlink", &[("Shut".to_string(), 1.0)].into()).unwrap();
+        c.link("jawOpen", &[("Ah".to_string(), 0.5)].into()).unwrap();
+        let (mut v, mut m) = (vec![0.0; c.len()], vec![]);
+        for n in ["eyeBlinkLeft", "eyeBlinkRight", "jawOpen"] {
+            v[c.at(n).unwrap()] = 1.0;
+        }
+        c.morphs(&v, &mut m);
+        assert_eq!(m, [1.0, 0.0, 0.0, 0.5], "the halves rest while the whole moves");
+        let to = [("Oh".to_string(), 1.0)].into();
+        assert!(c.link("jawOpen", &to).unwrap_err().to_string().contains("'Oh'"));
+        assert!(c.link("snout", &to).unwrap_err().to_string().contains("no shape 'snout'"));
     }
 }

@@ -4,7 +4,7 @@
 //! Danach weiß niemand mehr, woher die Datei kam. Was der Import aus Modellen macht, steht nur einmal da.
 mod look;
 mod mesh;
-mod mix;
+pub(crate) mod mix;
 mod moves;
 mod nodes;
 pub mod obj;
@@ -12,7 +12,7 @@ mod shapes;
 mod skin;
 #[cfg(test)]
 mod tests;
-mod tex;
+pub(crate) mod tex;
 
 use crate::gltf::Doc;
 use anyhow::{Context, Result, anyhow};

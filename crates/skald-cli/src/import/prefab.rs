@@ -52,8 +52,7 @@ pub fn write(j: &Job, file: &mut Source, i: &mut Import) -> Result<f32> {
             .insert("The sun of the file is left out. The scene has its own: sun_angle and sun_height in [env]".into());
     }
     all += &lamps::text(file, &mut i.notes)?;
-    let head = format!("# {name}, ready to be placed. Yours to change: an import does not touch it again\n");
-    j.keep("Prefab    ", "prefabs", name, &(head + &all))?;
+    j.save_prefab(name, &all)?;
     Ok(if lo.y < -0.02 { -lo.y } else { 0.0 })
 }
 /// Der Hinweis darunter

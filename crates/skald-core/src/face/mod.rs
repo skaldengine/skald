@@ -189,8 +189,8 @@ impl Face {
     pub fn step(&mut self, s: &See) {
         let (kind, dt) = (self.kind.clone(), s.dt);
         let mut sum = Sum::default();
-        self.mix_moods(&kind, dt, &mut sum);
         let said = self.talk.as_mut().map(|t| t.step(dt)).unwrap_or_default();
+        self.mix_moods(&kind, dt, said.on, &mut sum);
         if self.talk.as_ref().is_some_and(Talk::over) {
             self.talk = None;
         }
@@ -214,7 +214,7 @@ impl Face {
         self.tone(&sum, dt);
     }
     /// Ausdrücke weiterblenden und auf die Regler legen
-    fn mix_moods(&mut self, kind: &FaceKind, dt: f32, sum: &mut Sum) {
+    fn mix_moods(&mut self, kind: &FaceKind, dt: f32, talk: f32, sum: &mut Sum) {
         self.v.fill(0.0);
         for m in &mut self.moods {
             let d = m.goal - m.now;
@@ -223,7 +223,8 @@ impl Face {
             m.seen += (m.now - m.seen) * near(16.0, dt);
             let w = m.seen;
             let e = &kind.expressions[&m.name];
-            e.shape.iter().for_each(|(i, k)| self.v[*i] += k * w);
+            let left = 1.0 - talk * (1.0 - e.desc.talk.unwrap_or(1.0));
+            e.shape.iter().for_each(|(i, k)| self.v[*i] += k * w * left);
             sum.add(&e.desc, w);
         }
         self.moods.retain(|m| m.goal != 0.0 || m.seen.abs() > 1e-4);

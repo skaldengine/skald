@@ -85,7 +85,7 @@ pub(super) fn run(cmd: Cmd, root: &Workspace, game: &str, validate: bool) -> Res
             print!("{}", tools::recipe::save(root, game, &topic.unwrap_or_default())?);
             Ok(())
         }
-        Cmd::Example | Cmd::Shaders { .. } | Cmd::Package(_) => Ok(()),
+        Cmd::Example | Cmd::Shaders { .. } | Cmd::Package(_) | Cmd::Blender(_) => Ok(()),
         Cmd::Voice(o) => tools::voice(root, game, &o),
         Cmd::Lips { name } => tools::lips(root, game, &name),
         Cmd::Mcp => mcp::serve(root, game),
