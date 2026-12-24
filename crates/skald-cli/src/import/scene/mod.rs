@@ -15,7 +15,7 @@ use super::{
     source::{Source, sentence},
     split::own_name,
 };
-use anyhow::{Result, ensure};
+use anyhow::Result;
 use glam::{Quat, Vec3};
 use group::{Moved, Row, collect};
 use made::Made;
@@ -38,7 +38,8 @@ pub fn run(j: &Job, scene: &str) -> Result<()> {
     for g in &groups {
         made.add(j, &mut file, g)?;
     }
-    ensure!(made.models > 0, "The file contains no objects");
+    made.lost.check(made.models > 0)?;
+    notes.extend(made.lost.notes());
     notes.append(&mut made.notes);
     j.add_materials(&Vec::from_iter(std::mem::take(&mut made.materials)), &mut notes)?;
     let mut lamps = String::new();
