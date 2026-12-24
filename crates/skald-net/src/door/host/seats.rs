@@ -1,11 +1,12 @@
 //! Die Plätze des Servers: vergeben, freihalten, nachsehen.
 use super::{
-    super::{seat::Seat, tidy},
+    super::{Who, house, seat::Seat, tidy},
     Host, News,
 };
 use crate::{
     conn::Conn,
     line::Time,
+    relay::is_inside,
     secret::{random, same},
 };
 use std::net::SocketAddr;
@@ -45,6 +46,16 @@ impl Host {
     pub fn holder(&self, secret: &[u8; 16]) -> Option<usize> {
         self.seats.iter().position(|s| s.as_ref().is_some_and(|s| !s.local && same(&s.secret, secret)))
     }
+    /// Wer auf diesem Platz sitzt, wenn der Server Leute wiedererkennt
+    pub fn who(&self, k: usize) -> Option<Who> {
+        self.seats.get(k)?.as_ref()?.who
+    }
+    /// Nummer des Anschlusses, von dem er kam. Der eigene Rechner und Leute aus einem Raum haben keine
+    pub fn house(&self, k: usize) -> Option<Who> {
+        let ip = self.seats.get(k)?.as_ref()?.home.filter(|ip| !ip.is_loopback())?;
+        let room = self.seats[k].as_ref()?.line.as_ref().is_some_and(|l| is_inside(l.0));
+        (!room).then(|| house(ip, &self.rules.pair.private))
+    }
     /// Ein freier Platz für einen Menschen, notfalls der letzte eines Testspielers
     pub(super) fn room(&mut self, watch: bool) -> Option<usize> {
         if watch {
@@ -74,5 +85,5 @@ impl Host {
 }
 pub(super) fn seat(name: String, note: String, line: Option<(SocketAddr, Conn)>, local: bool) -> Seat {
     let secret = random();
-    Seat { name, note, secret, line, local, home: None, bot: false, gone: 0, strikes: 0.0, flood: (0, 0) }
+    Seat { name, note, secret, line, local, who: None, home: None, bot: false, gone: 0, strikes: 0.0, flood: (0, 0) }
 }

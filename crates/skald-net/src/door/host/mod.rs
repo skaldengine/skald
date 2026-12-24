@@ -3,6 +3,7 @@ mod knock;
 mod seats;
 
 use super::{
+    folk::Folk,
     greet::{ASK, Info, KNOCK, read_ask, tell},
     seat::{Bans, Gate, Seat},
 };
@@ -91,6 +92,8 @@ pub struct Host {
     waved: Time,
     /// Aus dem Code des Raums, durch den man auch hereinkommt
     pub(super) inside: Option<Key>,
+    /// Wen er wiedererkennt und wer draußen bleibt. Ohne kennt er niemanden
+    pub folk: Option<Folk>,
 }
 /// Nachrichten eines Mitspielers sind kurz
 const LETTER: usize = 16 << 10;
@@ -117,6 +120,7 @@ impl Host {
             expected: vec![],
             waved: 0,
             inside: None,
+            folk: None,
         }
     }
     /// Alles lesen, was da ist
