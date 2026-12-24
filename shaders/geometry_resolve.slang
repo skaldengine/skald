@@ -44,6 +44,13 @@ float blunt(Frame* f, float rough, float3 x, float3 y) {
 bool theirs(Instance* i, Cluster c) {
     return ((pc.f->materials[i->materials[c.counts >> 16]].flags & M_RICH) != 0) != RICH;
 }
+/// Rechnet das resolve_own? Ein Ding trägt oft nur an einer Stelle einen Shader des Spiels, und dessen
+/// Durchgang ist für jeden Bildpunkt teuer. Wo Ecken verschoben sind, macht er das ganze Ding
+bool owned(Instance* i, Cluster c) {
+    return (i->flags & I_OWN) != 0
+        && (!saves(pc.f, T_MATERIALS_OWN) || (i->flags & I_MOVED) != 0
+            || (pc.f->materials[i->materials[c.counts >> 16]].flags & M_OWN) != 0);
+}
 /// GeoPush.phase: Beide Durchgänge laufen, und jeder lässt aus, was der andere rechnet
 static const uint SPLIT = 2;
 /// Material einmal je Pixel: Das Dreieck steht im Bild, seine Ecken werden hier noch einmal ausgerechnet
@@ -76,10 +83,8 @@ void pixel(uint3 id) {
     bool raised = at >= pc.w->max_clusters;
     c.x = thing_of(c);
     Instance* i = f->instances + c.x;
-#ifdef OWN
-    if ((i->flags & (I_LAND | I_OWN)) != I_OWN) return; // eine Landschaft macht own_land
-#else
-    if ((i->flags & (I_LAND | I_OWN)) != 0) return; // machen resolve_land und resolve_own
+#ifndef OWN
+    if ((i->flags & I_LAND) != 0) return; // macht resolve_land
 #endif
     Mesh* m = f->meshes + i->mesh;
     Slab sl;
@@ -93,6 +98,9 @@ void pixel(uint3 id) {
     if (raised) {
         Shard p = open_patch(f, pc.w->visible[at]);
         sl = p.s;
+#ifndef OWN
+        if (owned(i, sl.c)) return;
+#endif
         if (split && theirs(i, sl.c)) return;
         [loop]
         for (uint n0 = 0; n0 < 3; n0++) {
@@ -103,6 +111,9 @@ void pixel(uint3 id) {
         }
     } else {
         sl = slab_drawn(f, m, pc.w->visible[at]);
+#ifndef OWN
+        if (owned(i, sl.c)) return;
+#endif
         if (split && theirs(i, sl.c)) return;
         k = slab_tri(m, sl, n - 1 & 127);
         [loop]

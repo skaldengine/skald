@@ -1,7 +1,7 @@
 //! Sichtbare Dreiecke finden und zeichnen, in zwei Durchgängen mit Verdeckungsprüfung. Danach je Pixel sein Material.
 use super::{
     Ctx, GEOMETRY_ORDER,
-    pipes::solid,
+    pipes::{land_own, own, solid, stuck},
     portraits::{Far, Pipes},
     pyramid::Pyramid,
     sieve::*,
@@ -38,21 +38,6 @@ pub struct Task {
     pub far: Far,
 }
 
-fn own(pl: &mut Pipelines) -> Option<Pipe> {
-    let file = "own_resolve.slang";
-    pl.own().made.contains_key(file).then(|| pl.compute(file, "resolve_own"))
-}
-/// Alles, was keinen Shader des Spiels hat, während ein Aufkleber mit so einem daran klebt
-fn stuck(pl: &mut Pipelines) -> Option<Pipe> {
-    later(pl, "own_stuck.slang", "resolve_stuck")
-}
-fn land_own(pl: &mut Pipelines) -> Option<Pipe> {
-    later(pl, "own_land.slang", "resolve_land_own")
-}
-fn later(pl: &mut Pipelines, file: &'static str, entry: &'static str) -> Option<Pipe> {
-    pl.own().made.contains_key(file).then(|| pl.later(PipeDesc::compute(file, entry)))
-}
-
 pub struct Geometry {
     reset: Pipe,
     things: Pipe,
@@ -81,8 +66,9 @@ pub struct Geometry {
     /// Welcher davon in diesem Bild dran ist, 2 ist der mit Shadern des Spiels
     pub soil: usize,
     /// Dinge mit einem Shader des Spiels. Gibt es nur, wenn es einen mitbringt
-    own: Option<Pipe>,
-    pub mine: bool, // so ein Ding steht in diesem Bild
+    own: Option<[Pipe; 3]>,
+    pub own_large: bool, // davon die große Fassung
+    pub mine: bool,      // so ein Ding steht in diesem Bild
     /// Für Aufkleber mit einem Shader des Spiels, statt `resolve`
     stuck: Option<Pipe>,
     pub sticky: bool, // so ein Aufkleber klebt in diesem Bild
@@ -131,6 +117,7 @@ impl Geometry {
             rich: false,
             marked: false,
             own: own(pl),
+            own_large: false,
             mine: false,
             stuck: stuck(pl),
             sticky: false,
@@ -154,18 +141,18 @@ impl Geometry {
     /// Böden von Landschaften
     pub fn sleepers(&self, land: bool) -> impl Iterator<Item = Pipe> + use<> {
         let ground = [Some(self.land[0]), Some(self.land[1]), self.land_own].into_iter().filter(move |_| land);
-        ground.chain([self.stuck]).flatten()
+        ground.chain([self.stuck, self.own.map(|o| o[2])]).flatten()
     }
 
-    /// Das Spiel hat inzwischen eigene Shader bekommen
-    pub fn want_own(&mut self, pl: &mut Pipelines) -> Result<()> {
+    /// Das Spiel hat inzwischen eigene Shader bekommen. `large`: Es braucht die große Fassung
+    pub fn want_own(&mut self, pl: &mut Pipelines, large: bool) -> Result<()> {
         if self.own.is_none() {
             self.own = own(pl);
             if self.own.is_some() {
                 pl.refresh()?;
             }
         }
-        Ok(())
+        pl.wake(self.own.filter(|_| large).map(|o| o[2]).into_iter())
     }
 
     /// Das Spiel hat Aufkleber mit eigenem Shader
@@ -257,6 +244,11 @@ impl Geometry {
             cmd.sampled(&[&t.vis]).storage(&[&t.albedo, &t.normal[x.cur], &t.material, &t.motion, &t.emissive]);
             let made = |p: &Pipe| pl.get(*p) != vk::Pipeline::null();
             let stuck = self.stuck.filter(|p| self.sticky && made(p));
+            let own = self.own.filter(|_| self.mine);
+            if let Some([list, ..]) = own {
+                cmd.barrier();
+                cmd.dispatch_px(pl.get(list), &base, t.res[0], t.res[1]);
+            }
             // Der größere Durchgang rechnet nur, was ihn braucht, und der kleinere lässt es aus (SPLIT)
             let both = self.rich && stuck.is_none();
             for r in 0..=both as usize {
@@ -272,8 +264,9 @@ impl Geometry {
             if j.far.at != 0 {
                 cmd.dispatch_px(pl.get(self.far.resolve), &base, t.res[0], t.res[1]);
             }
-            if let Some(p) = self.own.filter(|_| self.mine) {
-                cmd.dispatch_px(pl.get(p), &base, t.res[0], t.res[1]);
+            if let Some(p) = own {
+                cmd.barrier();
+                indirect(cmd, p[1 + (self.own_large && made(&p[2])) as usize], &base, Q_OWN);
             }
         });
     }

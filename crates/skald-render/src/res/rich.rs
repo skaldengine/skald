@@ -15,10 +15,17 @@ pub(super) struct Rich {
     at: Option<(u32, u64)>,
     meshes: Vec<bool>,
 }
-const LARGE: u32 = flags::PAINT | flags::PLAIN | flags::FABRIC | flags::GROOM;
+const LARGE: u32 = flags::PAINT | flags::FABRIC | flags::GROOM;
 /// Glas zeichnet ein eigener Durchgang, und was ein Shader des Spiels ausrechnet, ebenso
 pub(super) fn needs(m: &MaterialGpu) -> bool {
-    m.flags & (flags::GLASS | OWN) == 0 && (m.stack_n > 0 || m.flags & LARGE != 0 || deep(m) || pored(m))
+    m.flags & (flags::GLASS | OWN) == 0 && (m.flags & flags::PLAIN != 0 || large(m))
+}
+/// Auch der Durchgang mit den Shadern des Spiels hat eine kleine Fassung. Ohne Lagen kommt sie aus
+pub(super) fn needs_own(m: &MaterialGpu) -> bool {
+    m.flags & (flags::GLASS | OWN) == OWN && large(m)
+}
+fn large(m: &MaterialGpu) -> bool {
+    m.stack_n > 0 || m.flags & LARGE != 0 || deep(m) || pored(m)
 }
 /// Dasselbe für den Shader
 pub(super) fn mark(m: &mut MaterialGpu) {
@@ -78,6 +85,9 @@ mod tests {
     fn smooth_glass_does_not_need_the_larger_pass() {
         let of = |flags, stack_n| needs(&MaterialGpu { flags, stack_n, ..MaterialGpu::zeroed() });
         assert!(!of(0, 0) && !of(flags::GLASS | flags::PLAIN, 0));
+        assert!(!of(OWN | flags::PAINT, 0));
+        let own = |flags| needs_own(&MaterialGpu { flags, ..MaterialGpu::zeroed() });
+        assert!(own(OWN | flags::PAINT) && !own(OWN | flags::PLAIN) && !own(flags::PAINT));
         assert!(of(flags::PAINT, 0) && of(flags::FABRIC, 0) && of(flags::GROOM, 0) && of(0, 1));
     }
     #[test]

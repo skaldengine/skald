@@ -28,7 +28,12 @@
 
 /// Gegenstände, Figuren und Berge: alle Schritte in ihrer Reihenfolge
 void object(inout Work w, VOut v) {
-    if (RICH && (w.m.flags & M_PLAIN) != 0)
+#ifdef OWN
+    const bool bare = true; // ohne Lage ist mit einem Shader des Spiels der Normalfall
+#else
+    const bool bare = RICH;
+#endif
+    if (bare && (w.m.flags & M_PLAIN) != 0)
         plain_base(w);
     else
         object_base(w, v);

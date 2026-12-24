@@ -105,9 +105,14 @@ fn things(own: &mut Own, twin: impl Fn(&str) -> String, moves: bool, cut: bool) 
         own.made.insert(format!("own_{f}"), twin(f));
         own.twins.insert(f.into(), format!("own_{f}"));
     }
-    let resolve = "[shader(\"compute\")] [numthreads(8, 8, 1)]\nvoid resolve_own(uint3 id: SV_DispatchThreadID) {\n    \
-                   RICH = true;\n    pixel(id);\n}\n";
-    own.made.insert("own_resolve.slang".into(), twin("geometry.slang") + resolve);
+    // Eine kleine und eine große Fassung wie bei `resolve`
+    let resolve = [("resolve_own", false), ("resolve_own_large", true)].map(|(name, on)| {
+        format!(
+            "[shader(\"compute\")] [numthreads(64, 1, 1)]\nvoid {name}(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {{\n    \
+             RICH = {on};\n    STUCK = {on};\n    own_pixel(g, t);\n}}\n"
+        )
+    });
+    own.made.insert("own_resolve.slang".into(), twin("geometry.slang") + &resolve.concat());
     let land = "[shader(\"compute\")] [numthreads(8, 8, 1)]\nvoid resolve_land_own(uint3 id: SV_DispatchThreadID) \
                 {\n    STUCK = true;\n    land_pixel(id);\n}\n";
     own.made.insert("own_land.slang".into(), twin("land.slang") + land);

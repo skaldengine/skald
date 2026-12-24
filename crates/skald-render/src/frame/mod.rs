@@ -108,8 +108,7 @@ impl Renderer {
                 (self.res.has_decals() || v.plan.is_some(), self.res.own.grounds() || self.res.own.stickers());
             self.passes.geometry.want_land(&mut self.pipelines, stuck, own)?;
         }
-        let (solid, sticky) = (self.res.own.any(), self.res.own.stickers());
-        self.passes.want_own(&mut self.pipelines, v, solid, sticky)?;
+        self.passes.want_own(&mut self.pipelines, v, &self.res)?;
         self.start_afresh();
         self.far_trees(v, &eye, now)?;
         let t = self.t.as_ref().context("there are no render targets")?;
@@ -167,6 +166,9 @@ impl Renderer {
         self.passes.plan.follow(&self.gpu, cmd, &self.res, v.plan.as_ref())?;
         let still = reset == 0 && eye.vp_clean == self.last.vp;
         self.passes.reference.prepare(&self.gpu, t.res, self.quality.reference, still)?;
+        if own.shown() || fields.own {
+            self.passes.geometry.sieve.allow_own(&self.gpu, t.res)?;
+        }
         self.passes.lighting.lamps.place(cmd, &v.lights, &self.res, &self.pictures, eye.pos, self.n);
         self.passes.rubber.tend(&self.gpu, cmd, v)?;
         let mut data = self.data(cmd, v, &eye, table, reset);
@@ -197,6 +199,7 @@ impl Renderer {
         p.geometry.rich = rich;
         p.geometry.marked = stuck || v.env.contact.is_some();
         p.geometry.mine = own.shown() || fields.own;
+        p.geometry.own_large = self.res.own_rich || p.geometry.marked;
         p.geometry.sticky = sticky;
         p.geometry.soil = if own.land || sticky { 2 } else { (!v.decals.is_empty() || v.plan.is_some()) as usize };
         p.compute.record(cmd, &x, now, self.measuring)?;

@@ -36,6 +36,7 @@ pub struct SieveGpu {
     portraits: u64,
     far_px: f32,
     lit: f32,
+    own_px: u64,
 }
 
 pub const Q_NODES: u64 = 0;
@@ -57,7 +58,8 @@ pub const Q_PATCH: u64 = 34;
 const Q_LEAVING: u64 = 36;
 pub const Q_PORTRAIT: u64 = 37;
 pub const Q_ORDER: u64 = 39;
-const QUEUES: u64 = 40;
+pub const Q_OWN: u64 = 40;
+const QUEUES: u64 = 41;
 /// Hinter den Schlangen: 64 Fächer für die Entfernung, je eine Anzahl und ein Anfang
 const BINS: u64 = 64 * 8;
 /// Bytes eines Zählers mit seinem indirekten Befehl
@@ -101,6 +103,8 @@ pub struct Sieve {
     late_things: Buffer,
     /// Erst, wenn es Felder gibt: Blöcke und verdeckte Kopien
     fields: Option<[Buffer; 2]>,
+    /// Erst, wenn das Spiel eigene Shader hat: Bildpunkte, die sie ausrechnen
+    own_px: Option<Buffer>,
     /// Zähler und angeforderte Seiten jedes Bildes, zum Zurücklesen
     stats: [Buffer; FRAMES],
     answers: [Buffer; FRAMES],
@@ -119,6 +123,7 @@ impl Sieve {
             late_nodes: list("late nodes", NODES)?,
             late_things: gpu.gpu_buffer("late things", NODES as u64 * 4)?,
             fields: None,
+            own_px: None,
             stats: [(); FRAMES].map(|_| back(QUEUES * QUEUE + BINS)),
             answers: [(); FRAMES].map(|_| back(ANSWERS as u64 * 8)),
         })
@@ -161,6 +166,13 @@ impl Sieve {
         }
         Ok(())
     }
+    pub fn allow_own(&mut self, gpu: &Gpu, [w, h]: [u32; 2]) -> Result<()> {
+        let need = w as u64 * h as u64 * 4;
+        if self.own_px.as_ref().is_none_or(|b| b.size < need) {
+            self.own_px = Some(gpu.gpu_buffer("own pixels", need)?);
+        }
+        Ok(())
+    }
     /// `fields`: Adresse der Felder dieses Bildes, `rows`: erste freie Zeile der Instanztabelle und wie viele
     pub fn gpu(&self, x: &Ctx, n: u64, fields: u64, rows: [u32; 2], far: &Far) -> SieveGpu {
         let hz = &x.t.hzb;
@@ -194,6 +206,7 @@ impl Sieve {
             portraits: far.at,
             far_px: far.px,
             lit: far.lit,
+            own_px: self.own_px.as_ref().map_or(0, |b| b.addr),
         }
     }
 }

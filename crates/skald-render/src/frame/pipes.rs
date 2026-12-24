@@ -1,6 +1,6 @@
 //! Kurze Schreibweisen für die Schritte: Zeichen-Pipelines und die Nummernliste für Rechenschritte.
 use bytemuck::{Pod, Zeroable};
-use skald_gpu::{Blend, Kind, PipeDesc, vk};
+use skald_gpu::{Blend, Kind, Pipe, PipeDesc, Pipelines, vk};
 
 pub const F16: vk::Format = vk::Format::R16G16B16A16_SFLOAT;
 /// Wo das Hochskalieren dem alten Bild wenig glauben soll
@@ -78,4 +78,21 @@ pub fn ids(f: u64, v: &[u32]) -> Ids {
     let mut a = [0; 28];
     a[..v.len()].copy_from_slice(v);
     Ids { f, v: a }
+}
+
+/// Dinge mit einem Shader des Spiels: ihre Bildpunkte suchen, dann ausrechnen. Die große Fassung kann auch Lack, `fabric`,
+/// weitere Lagen, Aufkleber und den Übergang zum Boden
+pub(super) fn own(pl: &mut Pipelines) -> Option<[Pipe; 3]> {
+    let large = later(pl, "own_resolve.slang", "resolve_own_large")?;
+    Some([pl.compute("geometry.slang", "own_gather"), pl.compute("own_resolve.slang", "resolve_own"), large])
+}
+/// Alles, was keinen Shader des Spiels hat, während ein Aufkleber mit so einem daran klebt
+pub(super) fn stuck(pl: &mut Pipelines) -> Option<Pipe> {
+    later(pl, "own_stuck.slang", "resolve_stuck")
+}
+pub(super) fn land_own(pl: &mut Pipelines) -> Option<Pipe> {
+    later(pl, "own_land.slang", "resolve_land_own")
+}
+fn later(pl: &mut Pipelines, file: &'static str, entry: &'static str) -> Option<Pipe> {
+    pl.own().made.contains_key(file).then(|| pl.later(PipeDesc::compute(file, entry)))
 }

@@ -75,7 +75,7 @@ static const uint I_HOLES = 16; // alles daran kann Löcher bekommen
 static const uint I_LAND = 1u << 24; // Kachel einer Landschaft, siehe land_types.slang
 static const uint I_LAMP = 32; // ist selbst eine Lampe: Sein Leuchten zählt schon als direktes Licht
 static const uint I_UNSEEN = 1u << 25; // nur für Strahlen da
-static const uint I_OWN = 1u << 27; // hat Material mit einem Shader des Spiels, das macht resolve_own
+static const uint I_OWN = 1u << 27; // hat Material mit einem Shader des Spiels, siehe `owned` in geometry_resolve.slang
 static const uint I_MOVED = 1u << 28; // der verschiebt Ecken
 
 /// Feuer als Volumen: ein Kasten in der Welt, darin eine Aufnahme aus count Bildern
@@ -149,6 +149,7 @@ static const uint2 T_MATERIALS_HIDDEN = uint2(0, 1u << 1); // eine Lage, die gan
 static const uint2 T_MATERIALS_SIDE = uint2(0, 1u << 2); // die zweite Seite einer Projektion nur, wo man sie sieht
 static const uint2 T_MATERIALS_DRY = uint2(0, 1u << 3); // kein Rauschen für Schnee und Nässe, wo keine hinkommt
 static const uint2 T_GEOMETRY_LEAF = uint2(0, 1u << 4); // den Rand eines Blatts ohne Umweg über Ding und Cluster
+static const uint2 T_MATERIALS_OWN = uint2(0, 1u << 6); // vom Ding mit eigenem Shader rechnet er nur seine Stellen
 static const uint2 T_GEOMETRY_ORDER = uint2(0, 1u << 5); // Blätter von vorn nach hinten, siehe geometry_order.slang
 // Was am Glas gespart wird
 static const uint T_GLASS_HALF = 1u << 20; // jeden zweiten Punkt verfolgen, die anderen fragen ihre Nachbarn
