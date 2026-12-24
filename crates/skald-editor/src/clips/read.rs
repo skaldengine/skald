@@ -82,6 +82,18 @@ impl Clip {
         let own = self.keys().iter().take(nr).rev().map(|k| &k[key]).find(|v| !v.is_null());
         own.or(self.start.get(key)).cloned().unwrap_or_else(|| self.neutral(key))
     }
+    /// Haltung, die genau hier steht
+    pub fn at(&self, t: f32) -> Option<usize> {
+        self.keys().iter().position(|k| (time(k) - t).abs() < 0.004)
+    }
+    /// Was zur Zeit `t` für `key` gilt
+    pub fn value(&self, t: f32, key: &str) -> Value {
+        let (nr, v) = match self.at(t) {
+            Some(nr) => (nr, self.keys()[nr].clone()),
+            None => self.between(t),
+        };
+        v.get(key).cloned().unwrap_or_else(|| self.before(nr, key))
+    }
     /// Neuer Schlüssel bei `t`, der die Bewegung lässt, wie sie ist. Rückgabe: Nummer und Werte
     pub fn between(&self, t: f32) -> (usize, Value) {
         let keys = self.keys();
@@ -150,6 +162,9 @@ mod tests {
         assert_eq!((nr, &v), (1, &json!({ "t": 0.25, "hand_r": [0.25, 0, 0], "elbow_r": 10 })));
         assert_eq!(c.between(3.0), (3, json!({ "t": 3 })));
         assert_eq!((c.before(2, "hand_r"), c.secs(None)), (json!([1, 0, 0]), 2.0));
+        assert_eq!((c.at(1.001), c.at(0.5)), (Some(1), None));
+        assert_eq!((c.value(1.0, "elbow_r"), c.value(0.5, "hand_r")), (json!(40), json!([0.5, 0, 0])));
+        assert_eq!((c.value(2.0, "hand_r"), c.value(0.0, "two")), (json!([1, 0, 0]), json!(0)));
     }
     #[test]
     fn every_pose_key_belongs_to_a_part() {

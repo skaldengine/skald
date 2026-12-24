@@ -42,6 +42,10 @@ impl Lens {
         let axis = if roll { self.ahead * by.x } else { self.up * by.x + self.right * by.y };
         Quat::from_scaled_axis(axis * 0.5f32.to_radians())
     }
+    /// Nach rechts im Bild
+    pub fn across(&self) -> Vec3 {
+        self.right
+    }
     /// Zeigt eine Richtung im Bild eher nach rechts?
     pub fn rightwards(&self, d: Vec3) -> bool {
         d.dot(self.right) >= 0.0
