@@ -10,7 +10,7 @@ fn add(v: &mut List, name: &str, parent: &str, at: [f32; 3]) {
     let p = v.iter().position(|b| b.0 == parent).map_or(-1, |p| p as i32);
     v.push((name.into(), p, at.into()));
 }
-fn bones(v: &List) -> Vec<Bone> {
+pub fn bones(v: &List) -> Vec<Bone> {
     let at = |p: i32| if p >= 0 { v[p as usize].2 } else { Vec3::ZERO };
     v.iter().map(|(n, p, x)| Bone { name: n.clone(), parent: *p, pos: *x - at(*p), rot: Quat::IDENTITY }).collect()
 }
