@@ -134,11 +134,12 @@ impl Files {
                 ("speech", "wav" | "ogg" | "txt") => Some(Kind::Sound),
                 ("tracks", "toml") => Some(Kind::Art(Art::Model(model_of(&stem)))),
                 ("pictures" | "imports.toml", _) => None,
+                // Knoten gehören zum Text daneben, die Welt kennt sie nicht
+                ("shaders", "slang" | "toml") => Some(Kind::Shader),
                 ("sims", "toml") => Some(Kind::Sim),
                 (_, "toml" | "luau" | "talk" | "cube") | ("ui" | "fonts" | "sprites" | "tiles" | "maps", _) => {
                     Some(Kind::World)
                 }
-                ("shaders", "slang") => Some(Kind::Shader),
                 _ => self.raw(p, ext, stem),
             };
         }

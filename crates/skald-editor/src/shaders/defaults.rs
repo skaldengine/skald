@@ -68,7 +68,7 @@ fn literal(v: &OwnValue, new: &Value) -> Option<String> {
     }
 }
 /// `0.5` und `3`, nie `0.30000001`
-fn short(v: f64) -> String {
+pub(super) fn short(v: f64) -> String {
     let t = format!("{v:.4}");
     let t = t.trim_end_matches('0').trim_end_matches('.');
     if t == "-0" { "0".into() } else { t.into() }

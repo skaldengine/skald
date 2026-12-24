@@ -1,4 +1,5 @@
 //! Ein neuer Shader: eine Vorlage je Zweck, die schon etwas zeigt, oder ein fertiger zum Mitnehmen.
+use super::nodes;
 use crate::{
     action::Action,
     editor::Cx,
@@ -9,13 +10,20 @@ use crate::{
 use egui::{RichText, ScrollArea, Ui};
 use skald_start::shaders::{READY, about};
 
-pub const ACTIONS: &[Action] = &[Action::new("shader.new", "New shader …", "", |cx| ask(cx, ("", BLANK[0].2)))
-    .icon(icons::GRAPHICS_CARD)
-    .menu("Create")];
+pub const ACTIONS: &[Action] = &[
+    Action::new("shader.new", "New shader …", "", |cx| ask(cx, ("", BLANK[0].2)))
+        .icon(icons::GRAPHICS_CARD)
+        .menu("Create"),
+    Action::new("shader.nodes", "New shader with nodes …", "", |cx| ask(cx, ("", NODES)))
+        .icon(icons::TREE_STRUCTURE)
+        .menu("Create"),
+];
 
 /// Bisheriger Name und Text, womit der nächste beginnt
 pub type Start = (&'static str, &'static str);
 
+/// Steht für den Anfang aus Knoten, als Text gibt es ihn erst danach
+const NODES: &str = "nodes";
 /// Name, Zeichen und Text. NAME ist sein Name
 const BLANK: [(&str, &str, &str); 6] = [
     ("Surface of a thing", icons::PALETTE, include_str!("blank/surface.slang")),
@@ -35,6 +43,11 @@ pub fn menu(ui: &mut Ui, cx: &mut Cx) {
                 ask(cx, ("", text));
                 ui.close();
             }
+        }
+        let b = ui.button(format!("{}   Surface, drawn with nodes", icons::TREE_STRUCTURE));
+        if b.on_hover_text("Connect boxes, the text comes from them").clicked() {
+            ask(cx, ("", NODES));
+            ui.close();
         }
         ui.separator();
         ui.label(RichText::new("Ready to take along").size(11.5).color(theme::FAINT));
@@ -66,8 +79,12 @@ fn make(cx: &mut Cx, name: &str) {
         return;
     }
     let (old, text) = cx.ed.shaders.start;
+    let from_nodes = text == NODES;
     let text = renamed(if text.is_empty() { BLANK[0].2 } else { text }, old, &name);
     let done = cx.ed.edit(&format!("New shader {name}"), |p| {
+        if from_nodes {
+            return nodes::create(p, &name);
+        }
         p.create(&file)?;
         p.set_text(&file, &text)
     });

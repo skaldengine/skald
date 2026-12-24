@@ -290,7 +290,45 @@ While you write, the shader is compiled in the background as soon as you pause. 
 | *Over the picture*, *As the light*, *Let it compute* | A `[[screen]]` or `[[compute]]` of the scene |
 | *Copy the line for a script* | For [trails and bolts](shaders.md#ribbons) |
 
-What the head of a shader shows as an example is where the filled in keys come from: indented lines such as `//     [ice]` and `//     veil = { opacity = 0.5 }`. Shaders of a package can be read here but not changed. Shaders for [2D](2d.md#effects) have no picture here, a 2D scene shows them once they are saved.
+What the head of a shader shows as an example is where the filled in keys come from: indented lines such as `//     [ice]` and `//     veil = { opacity = 0.5 }`. Shaders of a package can be read here but not changed. Shaders for [2D](2d.md#effects) have no picture here, a 2D scene shows them once they are saved. A right click in the list deletes one of the game, undo brings it back.
+
+### Nodes
+
+*Create → New shader with nodes …* begins a surface that is drawn as boxes with lines instead of typed. Drag from a box onto a line of another one to connect them, click a box to change its numbers on the right, *Add a node* makes more. Every change writes the text of the shader anew, so the picture, the values and everything else on this page work as they do for typed ones. *Text* shows it. When the nodes are not enough, the page with lines beside *Add a node* throws them away and leaves you the text to write on.
+
+| Node | Gives | From |
+|---|---|---|
+| `value`, `color` | A line of `struct Values`: materials, scenes and scripts can set it | `value`, `note`, for a number the limits `from` and `to` |
+| `texture` | `color`, `height`, `rough` of a texture set that the material names | `size` in metres |
+| `time` | Seconds | `speed` |
+| `place` | `local`, `world`, `height`, `up`, `distance`, `random` | |
+| `noise`, `clouds` | Patches, 0 to 1 | `at`, `scale` per metre |
+| `cells` | `middle`, `edge`: distances in a pattern of stones | `at`, `scale` |
+| `stripes` | 0 to 1 and back | `at`, `scale` |
+| `rim` | 1 at the edge of the thing, also called Fresnel | `power` |
+| `mix` | A colour between two | `a`, `b`, `by` |
+| `math` | One number or colour out of two | `a`, `b`, `op`: `add`, `subtract`, `multiply`, `divide`, `smaller`, `larger`, `power` |
+| `range` | 0 up to `from`, 1 beyond `to` | `x`, `from`, `to` |
+| `surface` | What is drawn, there is exactly one | `color`, `rough`, `metal`, `glow`, `opacity`, `hole`, `push` |
+
+What `surface` does not name stays as the material says. A colour that goes into a number becomes its brightness, a number that goes into a colour becomes a grey. Decals, water, particles and steps over the picture have no nodes, write those as text.
+
+The nodes are in `shaders/<name>.nodes.toml`, where they stand in the picture follows from their lines:
+
+```toml
+[[node]]
+name = "surface"
+kind = "surface"
+color = "wood.color"   # result of another node
+rough = 0.6            # or a number, or three for a colour
+
+[[node]]
+name = "wood"
+kind = "texture"
+size = 2
+```
+
+The engine only reads `shaders/<name>.slang` beside it, and only the editor writes that one. Whoever changes the nodes in a text editor opens the panel afterwards and takes *Write it now*. The same goes for changes in the text: the next change to a node replaces them.
 
 ## Effects
 

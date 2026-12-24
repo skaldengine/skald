@@ -1,5 +1,5 @@
 //! Fertige Shader zum Mitnehmen aus `skald-start`: `skald recipe hologram` druckt einen, `--save` legt ihn ins Spiel. Sie
-//! gehören nicht zum Labor: Dort müsste jede seiner Szenen sie mitübersetzen.
+//! gehören zu keinem Spiel im Repository: Dort müsste jede Szene sie mitübersetzen.
 use anyhow::{Context, Result, ensure};
 use skald_core::files::Workspace;
 use skald_start::shaders::{READY as SHADERS, about, head};

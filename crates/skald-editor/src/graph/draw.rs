@@ -41,18 +41,26 @@ fn dots(p: &egui::Painter, s: Screen) {
         }
     }
 }
-/// Von der rechten Seite einer Zeile an den Kopf des Ziels
+/// Von der rechten Seite einer Zeile an den Kopf des Ziels, oder an eine seiner Zeilen
 fn line(p: &egui::Painter, g: &Graph, s: Screen, e: &Edge, ink: Color32) {
     let (a, b) = (g.rect(e.from), g.rect(e.to));
-    let y = e.row.map_or(a.top() + HEAD / 2.0, |r| a.top() + HEAD + 3.0 + (r as f32 + 0.5) * ROW);
-    let (from, to) = (s.at(pos2(a.right(), y)), s.at(pos2(b.left(), b.top() + HEAD / 2.0)));
+    let y = |of: Rect, row: Option<usize>| {
+        row.map_or(of.top() + HEAD / 2.0, |r| of.top() + HEAD + 3.0 + (r as f32 + 0.5) * ROW)
+    };
+    let (from, to) = (s.at(pos2(a.right(), y(a, e.row))), s.at(pos2(b.left(), y(b, e.into))));
+    curve(p, s, (from, to), ink, e.maybe);
+    if e.row.is_some() {
+        p.circle_filled(from, 2.6 * s.zoom.max(0.6), ink);
+    }
+}
+pub fn curve(p: &egui::Painter, s: Screen, (from, to): (Pos2, Pos2), ink: Color32, maybe: bool) {
     let far = ((to.x - from.x).abs() * 0.5).clamp(30.0 * s.zoom, 160.0 * s.zoom);
     // Ein Weg zurück geht in einem Bogen unter oder über den Kästen her
     let bow = if to.x < from.x { (from.x - to.x) * 0.25 * if to.y > from.y { -1.0 } else { 1.0 } } else { 0.0 };
     let points = [from, from + vec2(far, bow), to + vec2(-far, bow), to];
     let stroke = Stroke::new((1.6 * s.zoom).clamp(1.0, 2.2), ink);
     let curve = CubicBezierShape::from_points_stroke(points, false, Color32::TRANSPARENT, stroke);
-    if e.maybe {
+    if maybe {
         let path: Vec<Pos2> = (0..=40).map(|k| curve.sample(k as f32 / 40.0)).collect();
         p.extend(Shape::dashed_line(&path, stroke, 5.0, 4.0));
     } else {
@@ -61,9 +69,6 @@ fn line(p: &egui::Painter, g: &Graph, s: Screen, e: &Edge, ink: Color32) {
     let w = 5.0 * s.zoom.max(0.6);
     let tip = vec![to, to + vec2(-w * 1.6, -w), to + vec2(-w * 1.6, w)];
     p.add(Shape::convex_polygon(tip, ink, Stroke::NONE));
-    if e.row.is_some() {
-        p.circle_filled(from, 2.6 * s.zoom.max(0.6), ink);
-    }
 }
 #[allow(clippy::too_many_arguments)]
 fn node(ui: &Ui, p: &egui::Painter, g: &Graph, s: Screen, i: usize, r: Rect, on: [bool; 2], mood: Mood) {
