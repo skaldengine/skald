@@ -13,6 +13,7 @@ impl World {
     /// Noch einmal beim Verlassen: Bis dahin schreiben Zonen und Bausteine weiter auf
     pub(super) fn forget_past(&mut self) {
         PAST.iter().for_each(|k| drop(self.store.remove(*k)));
+        self.memory.told = false;
         self.store_dirty = true;
     }
 }

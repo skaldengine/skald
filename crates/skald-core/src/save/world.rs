@@ -6,6 +6,7 @@ use super::{
     flat::{LINKS, MAPS},
     line::{JOINTS, Line},
     room::{Space, VOLUMES},
+    shot::Noted,
     thing::{Thing, hold},
     tune::Tunes,
 };
@@ -38,6 +39,9 @@ pub struct Memory {
     pub fresh: bool,
     /// Stimmung, Himmel, Feuer und Wetter, wie die Szenendatei sie nennt
     scene: Value,
+    /// Szenen und Zonen, deren Aufgeschriebenes sich geändert hat, seit jemand den Spielstand sah, und ob überhaupt
+    pub(super) touched: BTreeSet<String>,
+    pub(super) told: bool,
 }
 impl Memory {
     pub fn new(remember: Remember) -> Self {
@@ -87,13 +91,13 @@ impl World {
         }
     }
     /// Unterschiede einer Szene oder Zone aufschreiben
-    fn note(&self, place: &str) -> Map<String, Value> {
-        let Some(base) = self.memory.base.get(place) else { return Map::new() };
+    pub(super) fn note(&self, place: &str) -> Noted {
+        let Some(base) = self.memory.base.get(place) else { return Noted::default() };
         // Was ein Skript hinstellte, gehört zur Szene und heißt der Reihe nach
         let own = place == self.scene_name;
-        let made: Vec<(String, &Entity, &(EntityDesc, Thing))> = {
+        let made: Vec<(String, &Entity, &Arc<(EntityDesc, Thing)>)> = {
             let all = own.then(|| self.entities.iter()).into_iter().flatten();
-            let all = all.filter_map(|e| Some((e, &**e.saved.as_ref()?)));
+            let all = all.filter_map(|e| Some((e, e.saved.as_ref()?)));
             all.enumerate().map(|(n, (e, s))| (format!("+{}", n + 1), e, s)).collect()
         };
         let mut keys: HashMap<u32, &str> = base.iter().map(|(id, k, _)| (*id, &k[..])).collect();
@@ -107,7 +111,7 @@ impl World {
                 m.insert("held".into(), hold(a, by));
             }
         };
-        let mut out = Map::new();
+        let Noted { mut out, made: mut new } = Noted::default();
         for (id, k, was) in base {
             let Some(e) = self.get(*id) else {
                 out.insert(k.clone(), json!({"gone": true}));
@@ -130,8 +134,7 @@ impl World {
             self.note_effect(e.id, &mut m);
             self.note_car(e.id, &mut m);
             self.note_moor(e.id, &mut m);
-            m.insert("new".into(), serde_json::to_value(&s.0).unwrap_or_default());
-            out.insert(k.clone(), Value::Object(m));
+            new.push((k.clone(), m, (*s).clone()));
         }
         out.extend(self.note_lines(place).map(|l| (JOINTS.into(), l)));
         out.extend(self.note_volumes(place).map(|v| (VOLUMES.into(), v)));
@@ -139,19 +142,21 @@ impl World {
             out.extend(self.note_maps().map(|m| (MAPS.into(), m)));
             out.extend(self.note_links().map(|l| (LINKS.into(), l)));
         }
-        out
+        Noted { out, made: new }
     }
     fn write_down(&mut self, place: &str) {
-        for (what, m) in [("_world", self.note(place)), ("_doors", self.doors_of(place))] {
+        for (what, m) in [("_world", self.note(place).done()), ("_doors", self.doors_of(place))] {
             if m.is_empty() {
                 self.strike_out(what, place);
             } else if let Some(all) = self.store.entry(what).or_insert_with(|| json!({})).as_object_mut() {
                 all.insert(place.into(), Value::Object(m));
             }
         }
+        self.memory.touched.insert(place.into());
         self.store_dirty = true;
     }
     fn forget(&mut self, place: &str) {
+        self.memory.touched.insert(place.into());
         ["_world", "_doors"].into_iter().for_each(|what| self.strike_out(what, place));
     }
     fn strike_out(&mut self, what: &str, place: &str) {
@@ -183,11 +188,14 @@ impl World {
         let named = || self.get(id).filter(|e| !e.name.is_empty()).map(|e| e.name.clone());
         self.base(id).map(|b| b.1.1.clone()).or_else(named)
     }
+    pub(super) fn here_now(&self) -> Value {
+        self.here(&self.memory.scene)
+    }
     /// Alles aufschreiben, um genau hier weiterzuspielen
     pub fn capture(&mut self) {
         let places: Vec<String> = self.memory.base.keys().cloned().collect();
         places.iter().for_each(|p| self.write_down(p));
-        let here = self.here(&self.memory.scene);
+        let here = self.here_now();
         self.store.insert("_here".into(), here);
         self.keep_sim();
         self.store_dirty = true;
