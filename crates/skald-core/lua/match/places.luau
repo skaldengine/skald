@@ -3,7 +3,7 @@
 local P = {}
 local SIZE = { zone = { 6, 3, 6 }, site = { 5, 3, 5 } }
 
-local LISTS = { "spawn", "zone", "flag", "site" }
+local LISTS = { "spawn", "zone", "flag", "site", "loot" }
 -- Eigene Plätze: Dann gehört die Partie auf eine andere Karte, auch wenn sie sonst auf einer von hier beruht
 local function elsewhere(raw) return raw.spawn ~= nil or raw.ground ~= nil end
 
@@ -47,8 +47,10 @@ function P.all()
             if ground == nil then ground = base.ground end
             for i, x in from[list] do
                 local p = x.pos or { 0, 0, 0 }
+                -- Weit verstreute Beute sucht sich selbst Stellen, zu denen man kommt
+                local wide = list == "loot" and (x.radius or 0) > 8
                 table.insert(out, {
-                    file = `matches/{name}.toml`, list = list, nr = i, radius = x.radius or 0,
+                    file = `matches/{name}.toml`, list = list, nr = i, radius = if wide then 0 else x.radius or 0,
                     size = x.size or SIZE[list] or { 0, 0, 0 }, ground = ground or false,
                     pos = { p[1], p[2] + (if ground then world:ground(p[1], p[3]) else 0), p[3] },
                 })

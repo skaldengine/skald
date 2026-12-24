@@ -9,6 +9,14 @@ local lobby = require("skald/match/lobby")
 local watch = require("skald/match/watch")
 require("skald/match/honours")
 local O = {}
+-- Eine Partie räumen, bevor an ihrer Stelle eine andere beginnt, auch eine mit anderen Mannschaften
+local function close(g)
+    for _, p in table.clone(g.players) do
+        g:leave(p)
+    end
+    require("skald/match/loot").clear(g)
+    require("skald/match/thing").clear(g)
+end
 local KNOWN = {
     team = true, loadout = true, name = true, level = true, view = true, fov = true, bots = true, replay = true,
     make = true, device = true, ranks = true, balance = true, lobby = true, watch = true,
@@ -22,6 +30,10 @@ function O.new(what, o)
     o = table.clone(o or {})
     for k in o do
         if not KNOWN[k] then error(`online.new: unknown option '{k}'`, 0) end
+    end
+    if O.game then
+        close(O.game)
+        O.game = nil
     end
     local list = if type(what) == "table" and #what > 0 then what else { what }
     O.list, O.at = list, 1

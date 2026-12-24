@@ -50,7 +50,7 @@ function R.past(g, pos)
 end
 
 -- Eine Stelle, zu der man von den Ankunftsorten aus kommt, nil = dort ist keine
-local function stand(g, pos)
+function R.stand(g, pos)
     if not nav.ready then return pos end
     local home = g.cfg.spawn[1].pos
     for _, y in { world:ground(pos.x, pos.z), home.y } do
@@ -59,6 +59,7 @@ local function stand(g, pos)
     end
     return nil
 end
+local stand = R.stand
 -- Der nächste liegt ganz in dem davor, seine Mitte nie im Berg oder jenseits des Rands
 local function next_mid(g, from, r0, r1)
     for _ = 1, 16 do

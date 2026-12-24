@@ -27,7 +27,8 @@ return function(g, beat, dt, p)
     local c = { x = 0, y = 0 }
     local foe, d = target(g, p)
     local want, up = s.s.yaw, 0
-    local wish = g.mode.goal and g.mode.goal(g, p)
+    -- Where the mode has no place to go to: loot, the circle, or the others
+    local wish = if g.mode.goal then g.mode.goal(g, p) else require("skald/match").goal({ s = s })
     -- With the charge or a flag there is no time for a fight, only while waiting at home
     if foe and not (s.carries and wish and not wish.hold) then
         want = yaw_to(s:eye(), foe)
