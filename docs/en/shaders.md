@@ -270,7 +270,7 @@ world:pool("swamp"):shade{ height = 0.6 }   -- pool:shade{} returns to the scene
 
 `p.uv` and `p.local` are metres across the world, `p.normal` is the surface without waves. In a [landscape](land.md#rivers-and-lakes) the two keys go into the table `water` of a lake or river, or into `sea_water`. `skald recipe lava` and `skald recipe toon_water` are ready to take along.
 
-Your waves bend light, reflections and the view of the ground, but they do not lift the surface: boats, swimmers and the light at the bottom follow `waves`, `swell` and `sim` of the scene. When the camera dives, the water around it has `color` and `clear` of the scene, so write similar ones there. `glow` does not light what is beside it, put a [light](lights.md) there. Other waters pay nothing for it, and a game without such a shader has no trace of it.
+Your waves bend light, reflections and the view of the ground, but they do not lift the surface: boats, swimmers and the light at the bottom follow `waves`, `swell`, `sea` and `sim` of the scene. When the camera dives, the water around it has `color` and `clear` of the scene, so write similar ones there. `glow` does not light what is beside it, put a [light](lights.md) there. Other waters pay nothing for it, and a game without such a shader has no trace of it.
 
 ## Particles
 
