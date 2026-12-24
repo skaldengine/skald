@@ -18,7 +18,16 @@ use std::sync::Arc;
 pub(super) const ONCE: f32 = 30.0;
 const LOOP: f32 = 20.0;
 /// Tiefer spielt der Mischer nichts ab. Ein Klang ohne Tempo käme nie zu seinem Ende
-const SLOWEST: f32 = 0.05;
+pub(super) const SLOWEST: f32 = 0.05;
+/// Größe der Quelle nach ihrer Regel. Ohne jede wäre sie an ihrem Ort unendlich laut
+pub(super) fn span(size: Option<f32>) -> Option<f32> {
+    size.map(|s| s.max(0.01))
+}
+/// Hörweite nach der Regel, wenn der Auftrag keine nennt
+pub(super) fn reach(owner: &Owner, r: &SoundRule, size: Option<f32>) -> f32 {
+    let old = if *owner == Owner::Nobody { ONCE } else { LOOP };
+    r.range.unwrap_or(size.map_or(old, |s| (s * 60.0).clamp(20.0, 600.0))).max(0.1)
+}
 
 pub(super) fn senseless(name: &str) -> String {
     format!("Sound '{name}' is left out: its volume, place or another value is not a number")
@@ -170,10 +179,8 @@ impl Audio {
             self.tell(format!("Sound '{name}': {e:#}"));
             0
         });
-        // Ohne jede Größe wäre er an seinem Ort unendlich laut
-        let size = how.size.or(rule.size).map(|s| s.max(0.01));
-        let old = if owner == Owner::Nobody { ONCE } else { LOOP };
-        let range = how.range.or(rule.range).unwrap_or(size.map_or(old, |s| (s * 60.0).clamp(20.0, 600.0)));
+        let size = span(how.size.or(rule.size));
+        let range = how.range.map_or_else(|| reach(&owner, &rule, size), |r| r.max(0.1));
         let mut any = |by: f32| 1.0 + by * (self.rng.f() * 2.0 - 1.0);
         let pitch = how.pitch.unwrap_or(1.0) * rule.pitch * any(rule.vary_pitch);
         let loud = gain(rule.volume + (any(1.0) - 1.0) * rule.vary);
@@ -188,7 +195,7 @@ impl Audio {
             pitch: pitch.max(SLOWEST),
             values: how.values.unwrap_or(rule.values),
             size,
-            range: range.max(0.1),
+            range,
             least: how.least.unwrap_or(0.0),
             sky: false,
             priority: how.priority.unwrap_or(rule.priority),

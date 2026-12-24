@@ -1,6 +1,7 @@
 //! Ein Klang, der gerade läuft, hörbar oder nicht.
 use super::{
     book::{Book, SoundRule},
+    play::{SLOWEST, reach, span},
     shape::Shape,
 };
 use crate::acoustics::{Heard, Route};
@@ -126,15 +127,75 @@ impl Item {
             self.rate = (goal - self.level).abs() / secs.max(0.005);
         }
     }
-    /// Neue Regeln aus einer geänderten `sound.toml`
+    /// Neue Regeln aus einer geänderten `sound.toml`. Was der Auftrag selbst nennt und der Zufall bleiben, wie sie sind
     pub fn adopt(&mut self, b: &Book) {
-        if let Some(r) = b.sound.get(&self.name) {
-            self.rule = Arc::new(r.clone());
-        }
         self.bus = b.desk.bus(&self.bus_name).unwrap_or(0);
+        let mut new = b.sound.get(&self.name).cloned().unwrap_or_default();
+        if matches!(self.owner, Owner::Caller(_)) {
+            new.doppler = 0.0;
+        }
+        if new == *self.rule {
+            return;
+        }
+        let old = std::mem::replace(&mut self.rule, Arc::new(new.clone()));
+        let far = self.range == reach(&self.owner, &old, self.size);
+        if self.size == span(old.size) {
+            self.size = span(new.size);
+        }
+        if far {
+            self.range = reach(&self.owner, &new, self.size);
+        }
+        if self.priority == old.priority {
+            self.priority = new.priority;
+        }
+        if self.values == old.values {
+            self.values = new.values;
+        }
+        self.gain = match self.gain {
+            0.0 => skald_sound::gain(new.volume),
+            g => g * skald_sound::gain(new.volume - old.volume),
+        };
+        self.pitch = (self.pitch * new.pitch / old.pitch).max(SLOWEST);
     }
     /// Lautstärke ohne die Entfernung
     pub fn own(&self) -> f32 {
         self.gain * self.level * self.followed[0]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::{
+        assets::Assets,
+        audio::{
+            Audio,
+            book::{Book, SoundRule},
+        },
+        scene::SceneDesc,
+        world::{AudioCmd, Ring, World},
+    };
+    use std::sync::Arc;
+    #[test]
+    fn a_loop_that_runs_follows_the_changed_file() {
+        let mut w = World::new(&Assets::bare(), "bare", SceneDesc::default(), 1).unwrap();
+        w.input.dt = 0.02;
+        let mut a = Audio::tape(&[]).unwrap();
+        let book = |print: u64, r: SoundRule| {
+            let r = SoundRule { files: vec!["synth:wind".into()], ..r };
+            Arc::new(Book { sound: [("hum".to_string(), r)].into(), print, ..Default::default() })
+        };
+        w.book = book(1, SoundRule { range: Some(30.0), ..Default::default() });
+        for (key, range) in [("a", None), ("b", Some(7.0))] {
+            let how = Ring { pos: Some(glam::Vec3::X), range, ..Default::default() };
+            w.audio.push(AudioCmd::Loop { key: key.into(), name: "hum".into(), vol: 1.0, fade: 0.0, how });
+        }
+        a.update(&mut w);
+        let of = |a: &Audio| a.items.iter().map(|i| (i.range, i.gain, i.priority)).collect::<Vec<_>>();
+        assert_eq!(of(&a), [(30.0, 1.0, 50.0), (7.0, 1.0, 50.0)]);
+        w.book = book(2, SoundRule { range: Some(80.0), volume: -20.0, priority: 90.0, ..Default::default() });
+        a.update(&mut w);
+        let now = of(&a);
+        assert_eq!(now.iter().map(|x| x.0).collect::<Vec<_>>(), [80.0, 7.0], "what the script says itself stays");
+        assert!(now.iter().all(|x| (x.1 - 0.1).abs() < 1e-3 && x.2 == 90.0), "{now:?}");
     }
 }
