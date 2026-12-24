@@ -26,6 +26,10 @@ function S.start(o, laps)
     plan, at, sight, since, lead = {}, 1, DICE.sight, 0, 0
     if not o then return end
     if o == true then o = {} end
+    -- Ohne [weather] in der Szene gleich sagen, was fehlt, nicht erst mitten im Rennen
+    if not pcall(function() return world.weather.state end) then
+        error("race.start: weather needs a [weather] table in the scene, for example with state = 'fair'", 3)
+    end
     if #o == 0 then
         plan, sight = dice(o, laps)
     else

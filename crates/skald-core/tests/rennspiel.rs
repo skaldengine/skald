@@ -128,7 +128,8 @@ fn rain_comes_in_the_lap_it_was_planned_for() {
         })
         on("race_weather", function(x) came = came or e.car.total / world:track().length end)
     "#;
-    let a = game("regen", &[("scenes/s.toml", SCENE), ("scripts/s.luau", script), ("tracks/ring.toml", RING)]);
+    let scene = format!("{SCENE}\n[weather]\nstate = \"fair\"");
+    let a = game("regen", &[("scenes/s.toml", &scene), ("scripts/s.luau", script), ("tracks/ring.toml", RING)]);
     let mut g = Game::new(&a, "s", Default::default()).unwrap();
     run(&mut g, &a, 60 * 2);
     assert_eq!(g.eval("return race.sky.next().state, came").unwrap(), "rain nil");

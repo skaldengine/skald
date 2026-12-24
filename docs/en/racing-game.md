@@ -199,7 +199,7 @@ race.start({ laps = 8, weather = { { at = 3.5, state = "rain", fade = 40 }, { at
 race.start({ laps = 8, weather = { chance = 0.5 } })
 ```
 
-`at` counts laps of the leader, `state` is one of the [weather](weather.md), `fade` the seconds it takes (45). With a `chance` the engine rolls the dice: `wet` (`"rain"`), `dry` (`"fair"`), `back` 0.6 = how likely it clears up again. `sight` 2 is how many laps ahead the forecast sees. `race.sky.next()` returns `{ state, laps }` or nil, and `race.hud` shows it. `on("race_weather", …)` reports `e.state` and `e.seconds`.
+The scene needs a `[weather]` table. `at` counts laps of the leader, `state` is one of the [weather](weather.md), `fade` the seconds it takes (45). With a `chance` the engine rolls the dice: `wet` (`"rain"`), `dry` (`"fair"`), `back` 0.6 = how likely it clears up again. `sight` 2 is how many laps ahead the forecast sees. `race.sky.next()` returns `{ state, laps }` or nil, and `race.hud` shows it. `on("race_weather", …)` reports `e.state` and `e.seconds`.
 
 After the rain the line everybody drives on dries first. There it has more grip and less spray, and it shows on the road. Drivers reckon with it. `world:track_wet()` returns two numbers: how wet the line is, and how wet the road is beside it. This is not saved, and it does not happen on the road of a [landscape](racing.md#on-the-road-of-a-landscape) nor in games over the network, where the whole road dries evenly.
 
