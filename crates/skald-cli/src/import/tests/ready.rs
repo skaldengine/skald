@@ -44,5 +44,22 @@ fn a_model_brings_its_collider_and_its_size() {
     let m = skald_asset::RawMesh::load(&game.join("models/crate.skraw")).unwrap();
     assert!(m.tri_material.len() == 12 && m.vertices.iter().all(|v| v.pos[0].abs() < 0.501), "only the finest version");
     assert!(game.join("models/crate_solid.skraw").exists());
+
+    // Aus dem Würfel wird eine flache Platte: Ihr Körper folgt, bis jemand die Datei ändert
+    let flat = |h: f32| {
+        let mut m = "o Box\n".to_string();
+        cube(&mut m, 0, [0.0; 3], 50.0);
+        let m = m.lines().map(|l| match l.strip_prefix("v ").map(|v| v.split(' ').collect::<Vec<_>>()) {
+            Some(v) => format!("v {} {} {}\n", v[0], v[1].parse::<f32>().unwrap() * h, v[2]),
+            None => format!("{l}\n"),
+        });
+        std::fs::write(root.join("box.obj"), m.collect::<String>()).unwrap();
+        of("box")[0].collider.clone().unwrap().size[1]
+    };
+    assert!((flat(0.5) - 0.25).abs() < 1e-3);
+    let file = game.join("prefabs/box.toml");
+    let text = std::fs::read_to_string(&file).unwrap();
+    std::fs::write(&file, text + "\n# mine\n").unwrap();
+    assert!((flat(1.0) - 0.25).abs() < 1e-3, "a prefab that somebody has changed stays");
     std::fs::remove_dir_all(&*root).ok();
 }

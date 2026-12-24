@@ -52,7 +52,7 @@ pos = [2, 0, 1]
 | Orientation | A human who lies along z is stood up. For other things say `--up z` if they arrive on their side |
 | Origin | It stays where the file has it, and the lines to copy say how high the model has to stand. With `--split` it is the middle of the foot of each object |
 
-The line *Prepared* says what was done. The prefab is yours: another import does not touch it, so delete it if you want a new one.
+The line *Prepared* says what was done. The prefab follows the file: when you import a changed model again, its collider and lamps change with it. As soon as you change something in the prefab, it is yours and stays as it is. Delete it if you want a new one.
 
 ## A whole scene
 
@@ -207,7 +207,8 @@ Changed the model? Import it again, with the same command or just by its name: `
 |---|---|
 | Models, motions, pictures in `textures/` | Replaced by what the file has now |
 | Materials | Only what changed in the file changes in `materials.toml`. A value you have set yourself stays, together with your comments and the keys you added. The import names what it kept |
-| `characters/`, `anims/`, `prefabs/` | Stay as they are. Delete a file to get a new one |
+| `prefabs/` | Written again as long as nobody has changed them |
+| `characters/`, `anims/` | Stay as they are. Delete a file to get a new one |
 | With `--scene`: the things in `scenes/<scene>/`, `clips/`, `cutscenes/` | Written again as long as nobody has changed them. The light in `scenes/<scene>.toml` and the script stay |
 
 Only the file a model came from replaces it. If another file would get the same name, the import stops before it writes that model and says whose it is: a second `chair.glb` from another folder, or a `chair_leg.glb` when `skald import chair.glb --split` has made a `chair_leg` already. Give it a name of its own with `--name`, or let it take the place with `--replace`. The same model in another format next to the old file counts as the same, and so does a file that has moved and is no longer where it was.

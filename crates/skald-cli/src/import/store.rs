@@ -1,5 +1,5 @@
 //! Ergebnisse ins Spiel schreiben: Texturen und Modelle. Materialien schreibt `merge.rs`.
-use super::{Job, convert::Import, textures::write_set};
+use super::{Job, convert::Import, ours, textures::write_set};
 use anyhow::Result;
 use glam::Vec3;
 use skald_asset::RawMesh;
@@ -26,6 +26,12 @@ impl Job<'_> {
             println!("  {what} {dir}/{name}.toml");
         }
         Ok(())
+    }
+    /// `prefabs/<name>.toml`. Mit dem Modell ändern sich sein Festkörper und seine Lampen, es sei denn, jemand hat sie
+    /// von Hand anders gemacht
+    pub fn save_prefab(&self, name: &str, text: &str) -> Result<()> {
+        let own = format!("prefabs/{name}.toml");
+        ours::write(&self.dir, &own, "Prefab    ", &format!("# {name}, ready to be placed\n{text}")).map(drop)
     }
     pub fn save_model(&self, m: &RawMesh, name: &str) -> Result<()> {
         self.own(name)?;

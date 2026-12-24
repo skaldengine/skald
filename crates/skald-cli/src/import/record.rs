@@ -86,7 +86,7 @@ fn place(dir: &Path, file: &Path) -> String {
     }
     let at = file.parent().unwrap_or(&file).to_string_lossy();
     let at = if cfg!(windows) { at.to_lowercase() } else { at.into_owned() };
-    super::scene::sum(&at)[..8].to_string()
+    super::ours::sum(&at)[..8].to_string()
 }
 /// Von `dir` nach `file`, mit `/`
 pub fn way(dir: &Path, file: &Path) -> String {

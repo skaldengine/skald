@@ -50,8 +50,7 @@ pub fn run(j: &Job) -> Result<()> {
             s.y,
             s.z
         );
-        let head = format!("# {own}, ready to be placed. Yours to change: an import does not touch it again\n");
-        j.keep("Prefab    ", "prefabs", &own, &(head + &text(&own, &i, &solid)))?;
+        j.save_prefab(&own, &text(&own, &i, &solid))?;
         materials.extend(i.materials);
         names.push(own);
         notes.append(&mut i.notes);
