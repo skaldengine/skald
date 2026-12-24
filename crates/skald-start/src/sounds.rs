@@ -10,7 +10,7 @@ mod pitch;
 
 const RATE: f32 = 48_000.0;
 type Make = fn() -> Vec<f32>;
-const ALL: [(&str, Make); 31] = [
+const ALL: [(&str, Make); 32] = [
     ("coin", coin),
     ("jump", jump),
     ("land", land),
@@ -42,6 +42,7 @@ const ALL: [(&str, Make); 31] = [
     ("whistle", pitch::whistle),
     ("crowd", pitch::crowd),
     ("cheer", pitch::cheer),
+    ("honk", honk),
 ];
 pub fn find(name: &str) -> Option<Make> {
     ALL.iter().find(|a| a.0 == name).map(|a| a.1)
@@ -203,6 +204,16 @@ fn build() -> Vec<f32> {
         };
         let dust = l.run(noise(i, 10), 1400.0) * (-t * 8.0).exp() * 0.35;
         0.6 * (knock(0.0, 210.0) + knock(0.13, 245.0) + knock(0.25, 180.0)) + dust
+    })
+}
+/// Eine Gans: zwei Silben, die zweite tiefer und länger
+fn honk() -> Vec<f32> {
+    let (mut a, mut l) = (Tone(0.0), Low(0.0));
+    make(0.42, |t, i| {
+        let (s, hz, long) = if t < 0.15 { (t, 430.0, 0.14) } else { (t - 0.15, 350.0, 0.27) };
+        let on = (s * 90.0).min(1.0) * ((long - s) * 40.0).clamp(0.0, 1.0);
+        let x = a.run(hz * (1.0 - 0.5 * s));
+        0.5 * on * l.run((x * 4.0).tanh() + 0.5 * x * x + 0.15 * noise(i, 13), 2600.0)
     })
 }
 /// Schleife ohne hörbare Naht: Anfang und Ende laufen ineinander
