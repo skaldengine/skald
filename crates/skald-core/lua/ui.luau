@@ -51,6 +51,8 @@ local function themed(name, n)
     return n
 end
 U.themed = themed
+-- Ecke eines Kastens auf dem Schirm: U.corner("top right", w, h, abstand)
+U.corner = L.anchor
 function U.panel(n)
     n.kind = n.kind or "column"
     return themed("panel", n)

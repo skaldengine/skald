@@ -37,16 +37,21 @@ function A.ask(name, a, b, n)
     return ok, why
 end
 
+local PAGES = {
+    box = function() return require("skald/bag/chest") end,
+    shop = function() return require("skald/shop/page") end,
+    craft = function() return require("skald/craft/page") end,
+}
 -- Etwas öffnet sich vor dieser Figur: "box", "shop" oder "craft". Ein leerer Name schließt es wieder
 function A.page(kind, id)
-    local pages = { box = "skald/bag/chest", shop = "skald/shop/page", craft = "skald/craft/page" }
     if kind == "" then
-        for _, m in pages do
-            require(m).close()
+        for _, page in PAGES do
+            page().close()
         end
         return
     end
-    require(pages[kind] or error(`skald/act cannot open a '{kind}'`, 2)).open(id)
+    local page = PAGES[kind] or error(`skald/act cannot open a '{kind}'`, 2)
+    page().open(id)
 end
 function A.open(kind, id, _e, _pos) A.page(kind, id) end
 -- Die Seite ist zu

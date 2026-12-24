@@ -6,7 +6,7 @@ local act = require("skald/act")
 local craft = require("skald/craft")
 local C = U.color
 local X = {}
-local HIGH = 560
+local HIGH = 600
 -- Woran gerade gearbeitet wird: { id, n, done, secs }
 local work = nil
 

@@ -33,6 +33,7 @@ local function state(s)
     if K then out.skills = K.state(false, s.key) end
     if C then out.recipes = C.state(false, s.key) end
     out.level = require("skald/level").state(false, s.key)
+    if G.status and s.p.figure and s.p.figure.alive then out.status = G.status.pack(s.p.figure) end
     local o = s.open
     if o and o.kind == "box" then out.box = { id = o.id, items = bag.of(o.id).items } end
     if o and o.kind == "shop" then out.shop = { id = o.id, state = require("skald/shop").now(o.id) } end
@@ -87,6 +88,7 @@ local function take(text)
     end
     if s.recipes then require("skald/craft").set("", s.recipes) end
     if s.level then V.take(s.level) end
+    if s.status then require("skald/status").take(s.status) end
     if s.box then bag.of(s.box.id):set(s.box.items, {}) end
     if s.shop then require("skald/shop").set(s.shop.id, s.shop.state) end
 end
@@ -144,8 +146,11 @@ function G.start()
         dirty = true
     end)
     net.on("leave", function(p) seats[p.id] = nil end)
-    for _, name in { "item", "bag", "worn", "xp", "skill", "skill_points", "recipe", "traded" } do
-        on(name, function() dirty = true end)
+    for _, name in { "item", "bag", "worn", "xp", "skill", "skill_points", "recipe", "traded", "buff" } do
+        on(name, function(e)
+            dirty = true
+            if name == "buff" then G.status = require("skald/status") end
+        end)
     end
     on_tick(function(_, real)
         clock += real

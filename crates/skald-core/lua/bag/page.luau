@@ -6,7 +6,7 @@ local bag = require("skald/bag")
 local act = require("skald/act")
 local C = U.color
 local G = { filter = "all" }
-local HIGH = 560
+local HIGH = 600
 
 -- Ausrüstung: ein Fach je Platz, daneben Platz und Name
 local function worn()
@@ -59,7 +59,7 @@ function G.body(page)
     end
     if at then bag.fresh[at] = nil end
     local slots = #bag.slots() > 0
-    local quick = #_story("item") > 0 and G.quick
+    local quick = bag.quick
     local shelf = P.shelf(list, if slots then 6 else 8, if filters then 5 else 6, function(e)
         local d = bag.item(e.id)
         return {

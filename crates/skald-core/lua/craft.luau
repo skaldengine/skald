@@ -1,5 +1,5 @@
 -- Herstellen nach recipes.toml: craft.make("torch"), craft.list("forge"). Rezepte ohne `at` gehen überall.
--- Geheime Rezepte zeigt erst craft.learn("torch"), gemerkt in store.recipes. Seite dazu: skald/craft/page.
+-- Geheime Rezepte zeigt erst craft.learn("torch"), gemerkt in store._recipes. Seite dazu: skald/craft/page.
 local logic = require("skald/logic")
 local whose = require("skald/whose")
 local bag = require("skald/bag")
@@ -16,7 +16,7 @@ local function recipe(id)
     return known[id]
 end
 C.recipe = recipe
-local learnt, set = whose.each("recipes", function(saved) return saved or {} end)
+local learnt, set = whose.each("_recipes", function(saved) return saved or {} end)
 C.state, C.set = learnt, set
 -- An welcher Werkstatt der Spieler gerade steht, nil = an keiner. skald/goods und die Seite setzen es
 C.at = {}

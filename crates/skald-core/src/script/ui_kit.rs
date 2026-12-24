@@ -185,6 +185,7 @@ fn text<M: UserDataMethods<UiU>>(m: &mut M) {
         (t.set("color", lua.to_value_with(&color, plain)?)?, t.set("box", lua.to_value_with(&boxes, plain)?)?);
         Ok(t)
     });
+    m.add_method("has_icon", |lua, _, n: String| with(lua, |w| w.ui.kit.desc.icon.contains_key(&n)));
     m.add_method("has_style", |lua, _, n: String| with(lua, |w| w.ui.kit.style(&n).is_ok()));
 }
 fn shapes<M: UserDataMethods<UiU>>(m: &mut M) {
