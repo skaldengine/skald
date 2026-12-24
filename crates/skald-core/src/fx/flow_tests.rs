@@ -65,6 +65,19 @@ fn neighbours_share_a_box_and_the_nearest_come_first() {
     assert!(flows(&fx).iter().any(|f| (f.foot.x - 16.0).abs() < 0.1));
 }
 #[test]
+fn two_torches_that_part_get_a_box_each() {
+    let mut fx = world(2, vec![fire(1, 0.0, 0.0), fire(2, 1.0, 0.0)]);
+    run(&mut fx, 2.0);
+    assert_eq!(flows(&fx).len(), 1);
+    for _ in 0..120 {
+        fx.sources[1].pos.x += 0.1;
+        run(&mut fx, 1.5 * DT);
+    }
+    let f = flows(&fx);
+    assert_eq!(f.iter().map(|f| f.sources.len()).collect::<Vec<_>>(), [1, 1]);
+    assert!(f.iter().all(|f| f.wide < 9.0) && f[0].foot.x.abs() < 1e-3 && (f[1].foot.x - 13.0).abs() < 1e-2);
+}
+#[test]
 fn an_explosion_does_not_blow_away_its_own_smoke() {
     let mut boom = fire(1, 0.0, 0.3);
     let mut d = (*boom.effect).clone();
