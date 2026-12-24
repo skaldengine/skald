@@ -8,6 +8,7 @@ local game
 function start()
     game = online.new("depot_letzte", {
         name = store.name or "You", loadout = "bare", level = store.level or "normal", view = store.view or "first",
+        fair = true,
     })
 end
 function tick(dt)

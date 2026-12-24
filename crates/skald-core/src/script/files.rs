@@ -146,6 +146,7 @@ pub const STD: &[(&str, &str)] = &[
     ("skald/match/board/hall", include_str!("../../lua/match/board/hall.luau")),
     ("skald/match/bounds", include_str!("../../lua/match/bounds.luau")),
     ("skald/match/ring", include_str!("../../lua/match/ring.luau")),
+    ("skald/match/fair", include_str!("../../lua/match/fair.luau")),
     ("skald/match/survivor", include_str!("../../lua/match/survivor.luau")),
     ("skald/match/board/ring", include_str!("../../lua/match/board/ring.luau")),
     ("skald/match/items", include_str!("../../lua/match/items.luau")),

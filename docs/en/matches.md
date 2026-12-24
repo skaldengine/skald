@@ -304,6 +304,7 @@ function draw() game:draw() end
 | `lobby` | `true`, or the options of the [waiting room](#a-waiting-room) before and between the matches |
 | `balance` | `true`: [teams even out](#who-plays-where). `"rating"`: before each match also by rating. `false`: never |
 | `watch` | `true`: the person at this screen only [looks on](#watching-a-match) |
+| `fair` | `true`, or limits of your own: the server reports [who stands out](#who-stands-out) |
 | `device` | What the first person plays with while the [screen is split](#a-split-screen), `"keys"` |
 
 `online.new({ "depot", "depot_flag" })` plays several matches in turn, with the same people. `online.next()` goes on at once, alone and on the server. Another `online.new` ends the match before it, for one with other teams. Whoever joins plays what the server plays, whatever their own script says; the match file has to be in their game too.
@@ -364,6 +365,25 @@ Whoever falls is seen by all for a moment, and sees who it was. In demolition th
 Where an enemy cannot be seen on a client, `e.net.hidden` is true, and `e.pos` is where they were last seen. A display of your own that shows enemies has to look at it.
 
 Try it without other people: `skald net sim --players 4 --loss 5 --delay 80 --scene arena`, or in a [bot](testing.md) with `-- net: players=4 loss=5 delay=80`.
+
+### Who stands out
+
+A changed program cannot walk further, shoot more often or see through walls, because the server [computes everything itself](networking.md#safety). It can still aim better than a person. With `online.new("depot", { fair = true })` the server counts and reports it, it never throws anybody out: a very good player looks the same for a while, and that decision needs a person.
+
+```lua
+local fair = require("skald/match/fair")
+on("match:suspect", function(ev) print(ev.p.name, ev.why, ev.text) end)
+for _, x in fair.report() do print(x.name, x.shots, x.hits, x.heads, x.kills, x.snaps, x.denied) end
+```
+
+| `why` | Limits and their default | Stands out |
+|---|---|---|
+| `hits` | `shots = 80`, `hits = 0.75` | At least 75 % of 80 or more shots hit somebody |
+| `heads` | `marks = 30`, `heads = 0.6` | At least 60 % of 30 or more hits are in the head |
+| `snaps` | `kills = 6`, `snaps = 0.5`, `turn = 50` | At least half of 6 or more kills come within 0.12 s of a turn by 50° |
+| `clock` | `denied = 240` | So many inputs within a minute asked for more time than had passed. Not reported if it happens to half of the people at once, then the server itself is too slow |
+
+Each reason comes once for each player, as the event and as a line in the log of the server. Shotguns, blades, abilities and everything thrown do not count, bots are left out, and after 400 shots what was before counts half. Snipers who wait for one sure shot and matches against easy bots reach the share of hits honestly: `fair = { hits = 0.9 }` raises a limit. Somebody with several reasons at once is worth [watching](#watching-a-match) for a while.
 
 ### A split screen
 

@@ -20,12 +20,13 @@ end
 local KNOWN = {
     team = true, loadout = true, name = true, level = true, view = true, fov = true, bots = true, replay = true,
     make = true, device = true, ranks = true, balance = true, lobby = true, watch = true,
+    fair = true,
 }
 -- Wer vor diesem Bildschirm sitzt, solange es mehrere sind: { p, input }
 local seats = {}
 
 -- what: eine Partie oder mehrere, die sich abwechseln
--- o: { team, loadout, name, level, view, fov, bots, replay, make, device, ranks, balance, lobby, watch }, alles
+-- o: { team, loadout, name, level, view, fov, bots, replay, make, device, ranks, balance, lobby, watch, fair }, alles
 function O.new(what, o)
     o = table.clone(o or {})
     for k in o do
@@ -47,6 +48,9 @@ function O.new(what, o)
     require("skald/match/crew").balance(o.balance)
     g.turns = list
     shooter.decides = net.server
+    if O.fair then O.fair.stop() end
+    O.fair = if o.fair and net.server then require("skald/match/fair") else nil
+    if O.fair then O.fair.start(g, if type(o.fair) == "table" then o.fair else nil) end
     -- Sobald es die eigene Figur gibt
     function o.mine(q)
         shooter.play(q.s, { view = o.view, fov = o.fov })
@@ -154,6 +158,7 @@ function O.update(dt)
         g:prune()
         shooter.update(dt)
         g:update(dt)
+        if O.fair then O.fair.step(g, dt) end
         if g.s.phase == "over" and g.s.clock <= 0 then
             if O.opts.lobby then lobby.open(O.at % #O.list + 1) else O.next() end
         end
