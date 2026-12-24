@@ -78,14 +78,27 @@ impl crate::Editor {
             "macos" => "open",
             _ => "xdg-open",
         };
-        let path = p.to_string_lossy();
-        if start(sys, vec![path.to_string()]).is_none() {
+        let path = native(&p.to_string_lossy());
+        if start(sys, vec![path.clone()]).is_none() {
             self.toasts.add(crate::toast::Tone::Bad, format!("No program opens {path}"));
         }
     }
+}
+/// Der Explorer hält `/` für den Anfang einer Angabe und zeigt dann die Dokumente statt der Datei
+fn native(path: &str) -> String {
+    if cfg!(windows) { path.replace('/', "\\") } else { path.into() }
 }
 /// Unter Windows heißen viele Programme in Wahrheit `.cmd`
 fn start(program: &str, args: Vec<String>) -> Option<()> {
     let names = if cfg!(windows) { vec![format!("{program}.cmd"), program.into()] } else { vec![program.to_string()] };
     names.iter().find_map(|n| Command::new(n).args(&args).spawn().ok()).map(drop)
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn the_explorer_gets_a_path_it_understands() {
+        let p = super::native("C:\\Müller\\my game\\scripts/start.luau");
+        assert_eq!(p.contains('/'), !cfg!(windows), "{p}");
+    }
 }

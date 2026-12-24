@@ -17,6 +17,7 @@ mod windows;
 
 pub use again::{ALONE, double_clicked, start};
 
+use crate::{alert, boot, crash};
 use anyhow::Result;
 use skald_core::files::Workspace;
 use std::path::{Path, PathBuf};
@@ -70,9 +71,27 @@ fn run(home: &Path, project: Option<Project>, validate: bool, o: Opts) -> Result
     if o.script.is_some() || o.shot.is_some() {
         return headless::run(home, project, validate, &o);
     }
+    // Vor allem anderen angelegt, also zuletzt abgebaut: Dann sind die Fenster schon zu
+    let root = project.as_ref().map_or_else(|| front::nowhere(home), |p| p.0.clone());
+    let notes = boot::notes_dir(&root).join("crash");
+    crash::watch(&notes);
+    let _fell = Fell(o.alone.then_some(notes));
     let ev = EventLoop::new()?;
     ev.set_control_flow(ControlFlow::Poll);
     let mut app = app::App::new(home, project, validate, o);
     ev.run_app(&mut app)?;
     app.result
+}
+/// Ohne Konsole wäre ein Absturz nur ein Fenster, das verschwindet
+struct Fell(Option<PathBuf>);
+impl Drop for Fell {
+    fn drop(&mut self) {
+        if let Some(d) = self.0.as_ref().filter(|_| std::thread::panicking()) {
+            let text = format!(
+                "The editor crashed. What was not saved is offered at the next start. The report is in {}",
+                d.display()
+            );
+            alert::show("Skald crashed", &text);
+        }
+    }
 }

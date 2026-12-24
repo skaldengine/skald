@@ -5,7 +5,7 @@ use super::{
     folder::{self, Goal, Pick},
 };
 use crate::theme::{self, icons, strong};
-use anyhow::Result;
+use anyhow::{Context, Result};
 use egui::{Button, Key, Margin, ProgressBar, Response, RichText, ScrollArea, TextEdit, Ui, vec2};
 use skald_start::{DEFAULT, KINDS, NewGame, name_ok, progress, slug};
 use std::{
@@ -174,7 +174,9 @@ impl Form {
         let k = &KINDS[self.kind];
         let (at, name) = (PathBuf::from(self.at.trim()), self.name.clone());
         let work = move || -> Result<PathBuf> {
-            std::fs::create_dir_all(&at)?;
+            std::fs::create_dir_all(&at).with_context(|| {
+                format!("the folder {} cannot be created. Choose one you may write into", at.display())
+            })?;
             let new = NewGame::at(&at, &name)?;
             new.create(k)?;
             Ok(new.dir)

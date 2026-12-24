@@ -11,6 +11,7 @@ use crate::{
     editor::{Ask, Cx, Editor},
     question::shade,
     theme::{self, icons, strong},
+    toast::Tone,
 };
 use egui::{Align, Align2, Button, Context, Frame, Id, Key, Layout, Margin, Order, RichText, Stroke, Ui, vec2};
 use skald_files::is_game;
@@ -32,6 +33,8 @@ pub struct Menu {
     list: Option<(Instant, Vec<(PathBuf, String)>)>,
     /// Danach geht es weiter, wenn die Frage nach dem Speichern beantwortet ist
     pub going: Option<Ask>,
+    /// Beenden, sobald das neue Projekt fertig ist
+    leaving: bool,
 }
 impl Menu {
     /// Steht gerade eines der Fenster offen?
@@ -85,7 +88,12 @@ pub fn recent(ui: &mut Ui, cx: &mut Cx) {
 pub fn ui(ctx: &Context, cx: &mut Cx) {
     super::build::step(ctx, cx);
     if let Some(p) = folder::ui(ctx, &mut cx.ed.projects.pick) {
-        cx.ed.leave_for(Ask::Project(Some(p)));
+        // Der neue Prozess fände dieses noch offen
+        if p == cx.ed.root.game(&cx.ed.game) {
+            cx.ed.toasts.add(Tone::Info, "This project is open already");
+        } else {
+            cx.ed.leave_for(Ask::Project(Some(p)));
+        }
     }
     let Some(mut f) = cx.ed.projects.form.take() else { return };
     if f.picking() {
@@ -115,6 +123,13 @@ pub fn ui(ctx: &Context, cx: &mut Cx) {
             made = f.ui(ui);
         });
     });
+    if !f.busy()
+        && std::mem::take(&mut cx.ed.projects.leaving)
+        && let Some(dir) = &made
+    {
+        cx.ed.projects.shelf.remember(dir);
+        return cx.ed.leave_for(Ask::Quit);
+    }
     match made {
         Some(dir) => cx.ed.leave_for(Ask::Project(Some(dir))),
         None if close => {}
@@ -122,8 +137,12 @@ pub fn ui(ctx: &Context, cx: &mut Cx) {
     }
 }
 impl Editor {
-    /// Beenden
+    /// Beenden. Entsteht gerade ein Projekt, dann erst danach: Sonst bliebe ein halber Ordner liegen
     pub fn leave(&mut self) {
+        if self.projects.form.as_ref().is_some_and(Form::busy) {
+            self.projects.leaving = true;
+            return;
+        }
         self.leave_for(Ask::Quit);
     }
 }
