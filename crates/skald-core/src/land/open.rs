@@ -21,12 +21,53 @@ struct GroundShader {
     shader: Option<String>,
     values: Shade,
 }
+/// So viel Speicher dürfen die Raster von Ländern belegen, auf denen gerade niemand ist: Wer zurückkommt, ist gleich da
+const IDLE: usize = 256 << 20;
+
+/// Ein fertiges Land
+struct Kept {
+    /// Kennung dessen, woraus es entstand
+    key: u64,
+    /// Wann zuletzt jemand danach fragte
+    last: u64,
+    land: Arc<Country>,
+}
 #[derive(Default)]
 pub struct Table {
-    /// Fertige mit der Kennung dessen, woraus sie entstanden
-    done: HashMap<String, (u64, Arc<Country>)>,
+    done: HashMap<String, Kept>,
     /// Daran rechnet gerade jemand
     busy: HashSet<u64>,
+    /// Zählt die Fragen
+    turn: u64,
+}
+impl Table {
+    /// Ein fertiges Land, wenn es noch das richtige ist
+    fn find(&mut self, name: &str, key: u64) -> Option<Arc<Country>> {
+        self.turn += 1;
+        let k = self.done.get_mut(name).filter(|k| k.key == key)?;
+        k.last = self.turn;
+        Some(k.land.clone())
+    }
+    /// Ein neues Land aufnehmen. Zurück kommen alle, die dafür gehen: aus der Hand legen erst ohne das Schloss
+    fn keep(&mut self, name: &str, key: u64, land: Arc<Country>) -> Vec<Kept> {
+        self.turn += 1;
+        let old = self.done.insert(name.into(), Kept { key, last: self.turn, land });
+        let idle = self.done.iter().filter(|(_, k)| Arc::strong_count(&k.land) == 1);
+        let idle = idle.map(|(n, k)| (k.last, k.land.land.bytes(), n.clone())).collect();
+        let gone: Vec<Kept> = surplus(idle, IDLE).iter().filter_map(|n| self.done.remove(n)).collect();
+        old.into_iter().chain(gone).collect()
+    }
+}
+/// Wer gehen muss, damit der Rest in `room` passt: Wonach zuletzt jemand fragte, bleibt zuerst
+fn surplus(mut idle: Vec<(u64, usize, String)>, room: usize) -> Vec<String> {
+    idle.sort_by_key(|i| std::cmp::Reverse(i.0));
+    let mut sum = 0;
+    let over = |i: &(u64, usize, String)| {
+        let fits = sum + i.1 <= room;
+        sum += if fits { i.1 } else { 0 };
+        !fits
+    };
+    idle.into_iter().filter(over).map(|i| i.2).collect()
 }
 /// Länder, die schon jemand gerechnet hat, für alle Kopien der Dateien dieselben
 pub type Lands = Arc<(Mutex<Table>, Condvar)>;
@@ -72,8 +113,8 @@ impl Assets {
         let _busy = {
             let mut t = self.lands.0.lock().unwrap_or_else(PoisonError::into_inner);
             loop {
-                if let Some((_, c)) = t.done.get(name).filter(|l| l.0 == key) {
-                    return Ok(c.clone());
+                if let Some(c) = t.find(name, key) {
+                    return Ok(c);
                 }
                 // Welt und Bedarf einer Szene fragen zugleich: Der Zweite wartet, statt dasselbe zu rechnen. Ein Faden
                 // von rayon darf das nicht, vielleicht braucht ihn der Erste
@@ -86,8 +127,9 @@ impl Assets {
         // Ohne das Schloss zu halten: Wer rechnet, benutzt alle Kerne
         let c = Arc::new(self.make_land(name, d).with_context(|| format!("lands/{name}.toml"))?);
         let mut t = self.lands.0.lock().unwrap_or_else(PoisonError::into_inner);
-        t.done.insert(name.into(), (key, c.clone()));
+        let gone = t.keep(name, key, c.clone());
         drop(t);
+        drop(gone);
         Ok(c)
     }
     /// Modelle, die auf einem Land wachsen und an seinen Straßen stehen. Dafür rechnet niemand: Es steht in den Dateien.
@@ -119,12 +161,13 @@ impl Assets {
         let t = Instant::now();
         let dir = self.game.join("lands");
         let read = |f: &str| files::read(dir.join(f)).with_context(|| format!("lands/{f}"));
-        let shelf = Shelf::new(&self.cook);
+        let all = self.list("lands", "toml");
+        let shelf = Shelf::new(&self.cook, all.len());
         let mut land = Land::new(d, &Sources { read: &read, keep: Some(&shelf) })?;
         let flora = Flora::new(&land, |b| self.text(&format!("biomes/{b}.toml")))?;
         land.plant(&flora);
         let shells: Vec<Shell> = land.volumes.iter().map(|v| land.shell(v)).collect();
-        let parts = model::write(&self.cook, name, &land, &shells)?;
+        let parts = model::write(&self.cook, name, &all, &land, &shells)?;
         log::info!("Land {name}: {} m, {} models, {:.2} s", land.desc.size, parts.len(), t.elapsed().as_secs_f32());
         let waters = Waters::new(&land)?;
         Ok(Country::new(name, land, flora, parts, shells, waters))
@@ -152,5 +195,19 @@ impl Assets {
             }
         }
         Ok(out)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn a_land_nobody_is_on_leaves_when_there_are_too_many() {
+        let all = |sizes: &[usize]| -> Vec<(u64, usize, String)> {
+            sizes.iter().enumerate().map(|(k, s)| (k as u64, *s, format!("land {k}"))).collect()
+        };
+        assert!(surplus(all(&[10, 20, 30]), 60).is_empty(), "they fit");
+        assert_eq!(surplus(all(&[10, 20, 30]), 50), ["land 0"], "the one from longest ago");
+        assert_eq!(surplus(all(&[10, 20, 90]), 50), ["land 2"], "one too large to keep does not cost the others");
     }
 }

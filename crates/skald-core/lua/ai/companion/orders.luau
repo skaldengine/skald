@@ -147,7 +147,7 @@ function O.order(whom, what, x)
     if what == "go" and kind ~= "vector" and kind ~= "userdata" then
         error('ai.order(…, "go", place) needs a place or a thing', 2)
     end
-    if not world.decides then return 0 end
+    if not world.decides or kind == "userdata" and not x.alive then return 0 end
     if type(whom) == "string" then
         local s = squad.all[whom]
         whom = if s then table.clone(s.list) else world:find(whom)
@@ -158,7 +158,7 @@ function O.order(whom, what, x)
         if me and me.company and me.e.alive and not me.gone then table.insert(list, me) end
     end
     for k, me in list do
-        give(me, what, x, k, #list)
+        if me.e.alive then give(me, what, x, k, #list) end
     end
     return #list
 end

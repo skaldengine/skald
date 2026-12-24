@@ -177,8 +177,15 @@ function Player:tick(dt)
 end
 function Player:remove()
     if self.off then self.off() end
-    if self.view.owner == self then self.view:stop() end
     who.drop(self)
+    if self.view.owner ~= self then return end
+    -- Teilen sich mehrere ein Bild, führt es der nächste weiter
+    local heir = nil
+    for _, p in who.list do
+        if p.view == self.view then heir = heir or p end
+    end
+    self.view.owner = heir
+    if not heir then self.view:stop() end
 end
 
 return M

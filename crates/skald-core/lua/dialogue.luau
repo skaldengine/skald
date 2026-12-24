@@ -19,9 +19,11 @@ end
 
 -- Beginn und Ende ---------------------------------------------------------------
 local function finish(t)
-    -- Abgebrochen ist es schon zu Ende, wenn sein Ablauf im nächsten Bild davon erfährt
+    -- Abgebrochen kommt der Ablauf selbst noch einmal hier vorbei
     if t.over then return end
+    t.over = true
     if D.now == t then
+        hold = 0
         D.now = nil
         D.active = false
         stage.fast = false
@@ -34,7 +36,6 @@ local function finish(t)
             voice.feel(e, {})
         end
     end
-    t.over = true
     emit("talk_end", { talk = t.file })
 end
 local function run(t)
@@ -42,8 +43,17 @@ local function run(t)
     while not t.stopped do
         count += 1
         local before = time.now
-        if not step(t) then break end
-        if count > 10000 then error(`dialogue/{t.file}.talk runs in circles without a line`, 0) end
+        -- Geht ein Schritt schief, darf das Spiel nicht mit fester Kamera und ohne Tasten stehen bleiben
+        local ok, more = pcall(step, t)
+        if not ok then
+            finish(t)
+            error(more, 0)
+        end
+        if not more then break end
+        if count > 10000 then
+            finish(t)
+            error(`dialogue/{t.file}.talk runs in circles without a line`, 0)
+        end
         if time.now ~= before then count = 0 end
     end
     finish(t)
@@ -109,19 +119,27 @@ function D.next() if D.now then D.now.next = true end end
 -- D.bark("guard/greet"): kurze Zeile ohne Kamera, fällt weg, solange ein Gespräch läuft.
 -- D.banter("road/talk"): Unterhaltung unterwegs, hält bei einem Gespräch an und geht danach weiter
 local banter = nil
-local function aside(file, o)
+local function aside(file, o, paused)
     local name, node = string.match(file, "^(.-)/([^/]+)$")
     name, node = name or file, node or "start"
     local talk = D.talk_of(name)
     local t = { file = name, talk = talk, pc = D.node_of(talk, node), stack = {}, cast = {}, cuts = 0, quiet = true }
-    t.o, t.camera = o or {}, false
+    t.o, t.camera, t.paused = o or {}, false, paused
+    if paused ~= nil then banter = t end
     go(function()
         while not t.stopped do
-            while t.paused do
+            while t.paused and not t.stopped do
                 wait_real(0.2)
             end
+            if t.stopped then break end
             local at = t.pc
-            if not step(t) then break end
+            local ok, more = pcall(step, t)
+            if not ok then
+                t.over = true
+                if banter == t then banter = nil end
+                error(more, 0)
+            end
+            if not more then break end
             -- Unterbrochen: die Zeile kommt noch einmal
             if t.again then
                 t.pc, t.again = at, false
@@ -137,10 +155,11 @@ function D.bark(file, o)
     return aside(file, o)
 end
 function D.banter(file, o)
-    if banter then banter.stopped = true end
-    banter = aside(file, o)
-    banter.paused = D.active
-    return banter
+    if banter then
+        banter.stopped = true
+        if not D.active then voice.stop() end
+    end
+    return aside(file, o, D.active)
 end
 function D.pause_banter(on)
     if not banter or banter.paused == on then return end

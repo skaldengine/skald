@@ -13,9 +13,11 @@ impl World {
     pub fn stagger(&mut self, id: u32, impulse: Vec3, at: Vec3) -> bool {
         let Some(e) = self.get_mut(id) else { return false };
         let weight = e.scale.x.powi(3);
-        let Some(c) = e.char.as_mut().filter(|c| !c.frozen && c.mount.is_none() && c.travel.is_none()) else {
+        let Some(c) = e.char.as_mut().filter(|c| !c.frozen && c.mount.is_none()) else { return false };
+        // Wer hängt, klettert oder schwimmt, hat keine Füße zum Taumeln. Zu Fuß geht es ihm wie allen
+        if c.travel.as_ref().is_some_and(|t| t.attached()) {
             return false;
-        };
+        }
         if c.doll.as_ref().is_some_and(|d| d.fate != Fate::Struck) {
             return false;
         }

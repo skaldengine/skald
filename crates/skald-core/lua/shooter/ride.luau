@@ -145,8 +145,12 @@ end
 function R.leave(s, secs)
     local r, q = s.ride, R.seat(s)
     if not r or s.leaving and secs ~= 0 then return end
-    -- Mit dem Fahrzeug ist auch der Sitz weg
-    if not r.e.alive then return vacate(s) end
+    -- Das Fahrzeug ist fort: Es bleibt nur, aufzustehen
+    if not r.e.alive then
+        if s.e.alive then s.e:dismount(0) end
+        emit("ride", { s = s, ride = r, seat = s.place, on = false })
+        return vacate(s)
+    end
     local side, to = way(r, q)
     s.stood, s.hop, s.leaving = to + UP * s.eye_height, r.car.vel, true
     if s.e.alive then s.e:dismount(secs or 0.7, side) end
@@ -209,11 +213,9 @@ function R.step(s, c, dt)
 end
 -- Nach allen Schützen
 function R.update(dt)
+    R.clean()
     for _, r in table.clone(R.list) do
-        if not r.e.alive then
-            R.remove(r)
-            continue
-        end
+        if not r.e.alive then continue end
         for _, s in table.clone(r.seats) do
             if s.leaving then
                 if not s.e.mounted then vacate(s) end

@@ -26,6 +26,8 @@ return function(G, M)
             p.s.held = c.freeze > 0
         end
     end
+    -- Nach einem Wechsel der Partie gibt es ihre Zonen und Fahnen erst mit dem nächsten `begin`
+    function G:opened() return self.mode.begin == nil or next(self.s.mode) ~= nil end
     -- In den Vorraum: alle stehen an ihrem Platz und warten, siehe `lobby`
     function G:gather()
         self.s.honours = nil
@@ -46,6 +48,7 @@ return function(G, M)
     end
     -- Auch nach dem Ende einer Partie: fängt mit denselben Leuten von vorn an
     function G:begin()
+        self:prune()
         local s = self.s
         s.round, s.winner, s.why, s.swapped, s.pings, s.lobby = 0, nil, nil, false, {}, nil
         for side in s.score do
@@ -100,7 +103,7 @@ return function(G, M)
     end
     local function live(g, dt)
         local s, c = g.s, g.cfg
-        if g.mode.tick then g.mode.tick(g, dt) end
+        if g.mode.tick and g:opened() then g.mode.tick(g, dt) end
         if s.phase ~= "live" then return end
         if c.score > 0 then
             for _, side in g:sides() do
@@ -214,7 +217,7 @@ return function(G, M)
                 if near and not p.s.carries then return { pos = x.pos, radius = 2.5, why = "asked to go there" } end
             end
         end
-        if g.mode.goal then
+        if g.mode.goal and g:opened() then
             local r = g.mode.goal(g, p)
             if r then return r end
         end
@@ -261,7 +264,7 @@ return function(G, M)
                 for _, q in g.players do
                     if ev.by and q.e == ev.by.e then by = q end
                 end
-                g:kill(p, by, { weapon = "", dist = by and dist(by.e.pos, p.e.pos) or 0 })
+                g:kill(p, by, { weapon = "", dist = by and by.e.alive and p.e.alive and dist(by.e.pos, p.e.pos) or 0 })
             end
         end
     end)

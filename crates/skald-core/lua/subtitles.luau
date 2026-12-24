@@ -73,13 +73,15 @@ local function split(l)
         all += math.max(n, 1)
     end
     l.parts, l.lang, l.scale, l.max = {}, language.now, size(), o.max
+    -- Wartet sie auf eine Taste, wandern ihre Teile in Lesezeit, und der letzte bleibt stehen
+    local whole = if l.secs == math.huge then S.time(l.text) else l.secs
     local t = 0
     for i = 1, #rows, max do
         local n = 0
         for k = i, math.min(i + max - 1, #rows) do
             n += math.max(rows[k], 1)
         end
-        local secs = l.secs * n / all
+        local secs = whole * n / all
         table.insert(l.parts, { first = i, count = math.min(max, #rows - i + 1), from = t, to = t + secs })
         t += secs
     end
@@ -88,6 +90,7 @@ local function draw(l)
     local o = look()
     if not l.parts or l.lang ~= language.now or l.scale ~= size() or l.max ~= o.max then split(l) end
     local part = l.parts[#l.parts]
+    if not part then return end
     for _, p in l.parts do
         if l.t < p.to then
             part = p

@@ -76,12 +76,14 @@ function F:reset()
     self.e:attack_end()
 end
 
-function F:dead() return self.hp <= 0 end
+-- Auch wer aus der Szene verschwand, kämpft nicht mehr
+function F:dead() return self.hp <= 0 or not self.e.alive end
 -- Darf jetzt etwas Neues beginnen?
 function F:ready() return self.free and not self:dead() and self.state ~= "taumeln" end
 function F:heal(n) self.hp = math.min(self.max_hp, self.hp + n) end
 
 function F:update(dt, target)
+    if not self.e.alive then return end
     self.t += dt
     self.invuln = math.max(0, self.invuln - dt)
     if self.t > 1.5 or self.free then self.poise = math.min(self.max_poise, self.poise + self.poise_regen * dt) end
@@ -99,7 +101,7 @@ end
 
 on("anim", function(ev)
     local f = M.of(ev.who)
-    if not f then return end
+    if not f or not f.e.alive then return end
     if ev.name == "an" and f.act and f.act.damage then
         local key = f.e:attack({ radius = f.act.radius, bone = f.act.bone })
         f.hits[key] = f.act

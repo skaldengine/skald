@@ -1,6 +1,6 @@
 -- Rennen: Aufstellung, Ampel, Plätze, Ergebnis und Meisterschaft. Runden und Zeiten zählt das Programm selbst.
 local R = {
-    state = "none", laps = 3, clock = 0, lights = 0, count = 0,
+    state = "none", laps = 3, clock = 0, lights = 0,
     ghost = require("skald/race/ghost"), pit = require("skald/race/pit"),
     replay = require("skald/race/replay"),
 }
@@ -40,9 +40,18 @@ local function read(o)
 end
 
 -- Das vorige Rennen aufräumen, auch wenn es noch läuft
-local function clear()
+local function clear(o)
+    -- Das Auto von jemandem, der ging, bleibt, wenn das neue Rennen es wieder nennt
+    local named = {}
+    for _, list in { o.cars or {}, o.players or {}, { o.player or "player" } } do
+        for _, x in list do
+            local e = if type(x) == "string" then world:find(x) else x
+            if e then named[e] = true end
+        end
+    end
     for _, e in extra do
-        if e.alive then e:remove() end
+        if not e.alive then continue end
+        if named[e] then e.car.driver = nil else e:remove() end
     end
     for e, mood in moods do
         if e.alive and e.car.driver then e.car.driver = mood end
@@ -61,14 +70,14 @@ function R.start(o)
     read(o)
     R.replay.stop()
     local track = assert(world:track(), "race.start needs a track: set track in the scene")
-    clear()
-    R.count += 1
+    clear(o)
     R.laps, R.clock, R.lights, R.options = o.laps or 3, 0, 0, o
     for _, x in o.cars or o.players or { "player" } do
         table.insert(cars, thing(x))
     end
     -- Gegner dazu: dieselben Autos reihum, oder die aus `makes`
-    local makes = o.makes or { cars[1].car.make }
+    assert(#cars > 0 or o.makes and #o.makes > 0, "race.start: `cars` is empty, and there are no `makes` for rivals")
+    local makes = if o.makes and #o.makes > 0 then o.makes else { cars[1].car.make }
     for i = 1, o.rivals or 0 do
         local paint = o.paints and o.paints[(i - 1) % #o.paints + 1]
         local make = makes[(i - 1) % #makes + 1]
@@ -153,6 +162,7 @@ end
 on("lap", function(e)
     -- Auch wer nach dem letzten Menschen ankommt, bekommt noch seine Zeit
     if R.state ~= "racing" and R.state ~= "finished" or not table.find(cars, e.who) or done[e.who] then return end
+    if not e.who.alive then return end
     local c = e.who.car
     -- Wer nach dem Sieger ins Ziel kommt, ist fertig, egal in welcher Runde
     local first = next(done) ~= nil

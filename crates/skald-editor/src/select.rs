@@ -1,6 +1,6 @@
 //! Was ausgewählt, unter der Maus, versteckt oder gesperrt ist. Alle Bereiche zeigen dieselbe Auswahl.
-use skald_edit::{Item, Project, ThingId};
-use std::collections::HashSet;
+use skald_edit::{Item, Project, RowId, ThingId};
+use std::collections::{HashMap, HashSet};
 
 #[derive(Default)]
 pub struct Selection {
@@ -80,8 +80,14 @@ impl Selection {
     }
     /// Vergessen, was es nicht mehr gibt
     pub fn tidy(&mut self, p: &Project) {
-        if self.items.iter().any(|i| !p.exists(*i)) {
-            let rest: Vec<Item> = self.items.iter().copied().filter(|i| p.exists(*i)).collect();
+        // Zeilen je `[[place]]` nur einmal lesen: Es können Tausende sein, und alle gewählt
+        let mut rows: HashMap<ThingId, HashSet<RowId>> = HashMap::new();
+        let mut there = |i: &Item| match i.row {
+            None => p.exists(*i),
+            Some(r) => rows.entry(i.thing).or_insert_with(|| p.rows(i.thing).into_iter().collect()).contains(&r),
+        };
+        let rest: Vec<Item> = self.items.iter().copied().filter(|i| there(i)).collect();
+        if rest.len() < self.items.len() {
             self.set(rest);
         }
         self.hover = self.hover.filter(|i| p.exists(*i));

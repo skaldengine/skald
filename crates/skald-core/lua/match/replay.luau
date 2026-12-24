@@ -22,6 +22,7 @@ end
 -- Einschalten: die letzten Sekunden behalten
 function R.start(g, o)
     o = o or {}
+    if reel then R.stop() end
     g.eyes, g_now = R, g
     reel, last, ending = nil, nil, nil
     for _, p in g.locals do
@@ -91,6 +92,7 @@ local function stop()
     end
     reel = nil
 end
+R.stop = stop
 local function show_film()
     local d, ago = reel.d, tape.time
     local over = ago == nil

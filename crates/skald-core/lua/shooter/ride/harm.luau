@@ -56,6 +56,7 @@ return function(R, shooter)
         r.hp, r.wreck, r.idle, r.tipped, r.by, r.last = r.d.hp, 0, 0, 0, nil, nil
     end
     function R.reset()
+        R.clean()
         if not shooter.decides then return end
         for _, r in R.list do
             if r.e.alive then R.home(r) end
@@ -71,6 +72,7 @@ return function(R, shooter)
         end
         for _, s in inside do
             R.leave(s, 0)
+            if not s.e.alive then continue end
             s:hurt(1e4, { by = by, weapon = with, armour = 1, pos = s.e.pos + UP, dir = UP })
         end
         require("skald/shooter/fire").blast(pos, d.blast, by, d.title)
@@ -81,7 +83,7 @@ return function(R, shooter)
             table.insert(shooter.later, function() R.hurt(r, n, by, weapon) end)
             return
         end
-        if r.wreck > 0 or n <= 0 then return end
+        if not r.e.alive or r.wreck > 0 or n <= 0 then return end
         if not shooter.decides then
             -- Der Treffer ist zu sehen, bevor der Server davon weiß
             if by then emit("ride_hurt", { ride = r, by = by, amount = n, weapon = weapon }) end
@@ -97,7 +99,7 @@ return function(R, shooter)
             r.by, r.with = nil, nil
         end
         emit("ride_hurt", { ride = r, by = by, amount = n, weapon = weapon })
-        if r.hp <= 0 then wreck(r) end
+        if r.hp <= 0 and r.e.alive then wreck(r) end
     end
     -- Eine Kugel mit `n` Schaden trifft das Blech. Gibt zurück, wen sie dahinter noch erreicht
     function R.struck(r, s, h, dir, n, weapon)
@@ -129,7 +131,7 @@ return function(R, shooter)
     on("bump", function(ev)
         local r = shooter.decides and R.of(ev.by)
         local t = r and shooter.of(ev.who)
-        if not t or t:dead() or time.now - (r.ran[t] or -9) < 0.6 then return end
+        if not t or not r.e.alive or t:dead() or time.now - (r.ran[t] or -9) < 0.6 then return end
         local v = vector.dot(r.car.vel, ev.dir)
         if v < r.d.ram.from then return end
         r.ran[t] = time.now

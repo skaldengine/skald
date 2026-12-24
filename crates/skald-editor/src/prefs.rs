@@ -62,8 +62,8 @@ impl Default for Prefs {
 }
 impl Prefs {
     pub fn load(file: PathBuf) -> Self {
-        let text = std::fs::read_to_string(&file).unwrap_or_default();
-        Self { file, stored: text.clone(), ..toml::from_str(&text).unwrap_or_default() }
+        let (own, stored): (Self, String) = crate::files::read_toml(&file);
+        Self { file, stored, ..own }
     }
     /// Nur wenn sich etwas geändert hat
     pub fn save(&mut self) {

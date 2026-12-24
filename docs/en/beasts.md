@@ -108,7 +108,7 @@ Steering for animals, which cannot walk sideways. `s` is a table of your own wit
 | `beast.steer(s, to, speed, { turn, others, stop }, dt)` | Run to a point, around walls and past `others` (a list of such tables). `turn` = degrees per second (150), `stop` = distance at which it halts (0.5). Returns the distance. |
 | `beast.halt(s, dt)` | Slow down and stand |
 | `beast.face(s, pos, dt)` | Standing, turn towards a point once the neck cannot reach any further |
-| `beast.ride(s, x, y, sprint, { walk, trot, gallop, turn }, dt)` | Ride relative to the camera, with `input.x`, `input.y` |
+| `beast.ride(s, x, y, sprint, { walk, trot, gallop, turn, cam }, dt)` | Ride relative to the camera, with `input.x`, `input.y`. `cam` = that of the rider on a [split screen](building-blocks.md#skaldplayers), otherwise the first |
 
 ### `skald/pack`
 

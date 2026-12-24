@@ -10,10 +10,12 @@ local function best(name)
     if kept[name] == nil then kept[name] = store[key(name)] or false end
     return kept[name]
 end
--- Jede Runde mitschreiben, nur für Autos, die jemand beobachtet
+-- Jede Runde mitschreiben, nur für Autos, die jemand beobachtet. `t` ist die laufende Runde
 local function note(car, t)
     local lap = car.lap
-    if not t or t.lap ~= lap then t = { lap = lap, list = {}, next = 0 } end
+    if not t or t.lap ~= lap then
+        t = { lap = lap, list = {}, next = 0 }
+    end
     local now = car.lap_time
     if lap > 0 and now >= t.next then
         local p, q = car.pos, car.turn
@@ -25,7 +27,7 @@ end
 -- Die beste Runde dieses Autos unter `name` behalten
 function G.save(name, who)
     name = name or "best"
-    -- Zwei Leute können dieselbe beste Runde jagen, jeder schreibt seine eigene mit
+    -- Zwei Fahrer dürfen unter demselben Namen schreiben, jeder seine Runde
     local t = nil
     on_tick(function()
         local e = who or world:find("player")

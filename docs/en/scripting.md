@@ -128,7 +128,7 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | `world:ground(x, z, y)` | Terrain height. With `y`, the height of whatever carries at `y` or below: a bridge if the point is above it, the terrain under the bridge otherwise. |
 | `world:spline(name)`, `world:ground_kind(x, z)`, `world:region(pos)`, `world:plants(pos, radius)`, `world:cut_plant(id)` | Roads, ground and plants of a [landscape](land.md#in-scripts) |
 | `world:water(x, z, y)` | `{ y, depth, flow, normal, name }`: water level, depth in metres, current as a vector, direction of the surface and name of the water. With `y` the water that counts at that height, if several lie above each other. nil where there is no water |
-| `world:pool(name)` | A `[[water]]` of the scene, see [Water](#water) |
+| `world:pool(name)` | A `[[water]]` of the scene, or a river, a lake or the `sea` of its [landscape](land.md), however far away. See [Water](#water) |
 | `world:ledge(from, dir, { low, high, reach })` | The first edge in this direction, see [traversal](traversal.md#without-the-module) |
 | `world:ripple(pos, size, power)` | Ring of waves on the water, `size` = radius of the impact in metres (0.3), `power` = 1 for a thrown stone. Characters, footsteps and bodies make their own |
 | `world:rays(from, dirs, max, options)` | Many rays in one call, computed on several cores: feelers of a swarm, a radar, cover behind a hundred points. `from` is one point or as many as there are directions. With `points = true` the list holds points instead of directions, and each ray ends at its point. `radius` makes them spheres. The other options are those of `world:ray`. Returns columns: `dist[i]` (`max` if nothing was hit), `pos[i]`, `normal[i]` (zero if nothing was hit), `entity[i]` (only where there is one), and `free`, the number of rays that hit nothing. |
@@ -156,7 +156,7 @@ boat:sail(1, 0.3)                   -- ahead, slightly to starboard
 |---|---|
 | `pool.name` | |
 | `pool.level` | Current height of the calm surface. With `sim`, the height at the edges of the sea or the level of the scene file |
-| `pool.volume` | m³ of water in the computed area, nil without `sim` |
+| `pool.volume` | m³ of water in the computed area, nil without `sim`. In a landscape also nil while the camera is not near |
 | `pool:tide(y, seconds)` | Raise or lower the level in so many seconds. With `sim` and `edge = "sea"` the tide comes in from outside |
 | `pool:swell(k, seconds)` | Make the swell stronger or calmer: 1 = as in the scene, 0 = flat |
 | `pool:spring(name, rate)` | Open or close a spring or drain, m³/s |

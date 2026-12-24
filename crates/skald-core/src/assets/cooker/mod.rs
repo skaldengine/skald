@@ -38,6 +38,9 @@ pub struct Cooker {
     pub cooked: PathBuf,
     /// Aufbereitetes aus dem Ordner des Spiels. Getrennt, weil zwei Spiele gleiche Namen benutzen dürfen
     own: PathBuf,
+    /// Was auch ein fertiges Spiel noch rechnen kann, Länder und Wegenetze. Es schreibt nichts neben sein Programm,
+    /// sondern zum Benutzer
+    kept: PathBuf,
     marked: Arc<Mutex<mesh::Marked>>,
     packs: Packages,
     /// Texte aus dem Editor, die noch nicht gespeichert sind
@@ -54,13 +57,16 @@ impl Cooker {
     /// `folder` ist der Ordner des Spiels.
     pub(super) fn new(root: &Workspace, game: &str, folder: &Folder) -> Self {
         let cooked = root.join("cache/cooked");
+        // Auch ein Spiel neben `games/` bekommt seinen Platz darin
+        let own = cooked.join(game.trim_start_matches("../"));
+        let user = || files::personal::user_dir(game).unwrap_or_else(|| std::env::temp_dir().join(game));
         Self {
             game: folder.game.clone(),
             art: root.join("cache/art"),
             basic: root.engine("assets"),
             made: root.join("cache/basis"),
-            // Auch ein Spiel neben `games/` bekommt seinen Platz darin
-            own: cooked.join(game.trim_start_matches("../")),
+            kept: if files::finished() { user().join("cache") } else { own.clone() },
+            own,
             cooked,
             marked: Default::default(),
             packs: folder.packs.clone(),
@@ -120,13 +126,13 @@ impl Cooker {
         let out = self.target(&base);
         (base.parent().unwrap().into(), [0, 1, 2].map(|i| out.join(format!("{name}.{i}.skt"))))
     }
-    /// Wo das Netz der Wege einer Szene liegt: beim Entwickeln, im fertigen Spiel
+    /// Wo das Netz der Wege einer Szene liegt: was dieser Rechner gebaut hat, was das fertige Spiel mitbringt
     pub fn nav_files(&self, scene: &str) -> [PathBuf; 2] {
-        [&self.own, &self.cooked].map(|d| d.join(format!("nav_{scene}.nav")))
+        [&self.kept, &self.cooked].map(|d| d.join(format!("nav_{scene}.nav")))
     }
-    /// Wo fertig gerechnete Länder liegen: beim Entwickeln, im fertigen Spiel
+    /// Wo fertig gerechnete Länder liegen, ebenso
     pub fn land_dirs(&self) -> [PathBuf; 2] {
-        [self.own.clone(), self.cooked.clone()]
+        [self.kept.clone(), self.cooked.clone()]
     }
     pub fn has_mesh(&self, name: &str) -> bool {
         let (a, b) = self.mesh_files(name);

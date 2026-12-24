@@ -69,6 +69,7 @@ fn remove(w: &mut World, m: &mut WorldMap, t: ThingId) {
         m.part.remove(&id);
     }
     m.of.retain(|i, _| i.thing != t);
+    m.rows.remove(&t);
 }
 fn add(w: &mut World, m: &mut WorldMap, t: ThingId, all: &[&EntityDesc]) -> Result<()> {
     for d in all {

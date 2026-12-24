@@ -64,6 +64,14 @@ fn go(cx: &mut Cx) {
     cx.ed.ask(then);
 }
 impl Editor {
+    /// Was noch nicht gespeichert ist, so kurz, dass die Knöpfe darunter immer zu sehen sind
+    pub fn unsaved_text(&self) -> String {
+        const SHOWN: usize = 6;
+        let all = self.docs.p.unsaved_files();
+        let more = all.len().saturating_sub(SHOWN);
+        let list = all.iter().take(SHOWN).map(String::as_str).collect::<Vec<_>>().join(", ");
+        format!("Not saved yet: {list}{}", if more > 0 { format!(" and {more} more") } else { String::new() })
+    }
     /// Dieses Projekt verlassen, danach kommt `then`. Ungespeichertes geht nur auf ausdrücklichen Wunsch verloren
     pub fn leave_for(&mut self, then: Ask) {
         if !self.docs.p.is_dirty() {
@@ -71,9 +79,11 @@ impl Editor {
         }
         let title = if then == Ask::Quit { "Save before quitting?" } else { "Save before this project closes?" };
         self.projects.going = Some(then);
+        // Mit Alt+F4 mitten im Spiel: Die Maus gehört jetzt der Frage
+        self.play.captured = false;
         self.question = Some(Question {
             title: title.into(),
-            text: format!("Not saved yet: {}", self.docs.p.unsaved_files().join(", ")),
+            text: self.unsaved_text(),
             answers: vec![
                 ("Save", |cx| {
                     cx.ed.save();
@@ -91,7 +101,11 @@ impl Editor {
     }
     /// Beim Start: Der Editor ist beim letzten Mal mit Ungespeichertem abgestürzt
     pub fn offer_lost(&mut self) {
-        if !self.docs.lost() {
+        self.docs.set_aside();
+        self.ask_lost();
+    }
+    fn ask_lost(&mut self) {
+        if self.docs.rescued().is_none() {
             return;
         }
         self.question = Some(Question {
@@ -101,10 +115,21 @@ impl Editor {
                     .into(),
             answers: vec![
                 ("Bring back", |cx| match cx.ed.docs.recover() {
-                    Ok(f) => cx.ed.toasts.add(Tone::Good, format!("Brought back {}", f.join(", "))),
-                    Err(e) => cx.ed.toasts.add(Tone::Bad, format!("{e:#}")),
+                    Ok(f) => {
+                        cx.ed.toasts.add(Tone::Good, format!("Brought back {}", f.join(", ")));
+                        cx.ed.ask_lost();
+                    }
+                    Err(e) => {
+                        log::error!("{e:#}");
+                        cx.ed.toasts.add(Tone::Bad, format!("{e:#}. The backup stays for the next start"));
+                    }
                 }),
-                ("Forget it", |cx| cx.ed.docs.forget_lost()),
+                ("Forget it", |cx| {
+                    cx.ed.docs.forget_lost();
+                    cx.ed.ask_lost();
+                }),
+                // Auch für Escape: Wer nur wegdrückt, verliert nichts
+                ("Ask next time", |_| {}),
             ],
         });
     }

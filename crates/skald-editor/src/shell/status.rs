@@ -55,18 +55,25 @@ fn state(cx: &Cx) -> (String, Color32) {
 }
 fn numbers(ui: &mut Ui, cx: &Cx) {
     let s = &cx.ed.stats;
-    if cx.live.is_none() {
+    // In einem schmalen Fenster geht der Hinweis links vor
+    let room = ui.available_width();
+    if cx.live.is_none() || room < 150.0 {
         return;
     }
     let [used, all] = s.memory;
-    ui.label(text(format!("{used} of {all} MB"), theme::FAINT)).on_hover_text("Graphics memory");
+    if room > 360.0 {
+        ui.label(text(format!("{used} of {all} MB"), theme::FAINT)).on_hover_text("Graphics memory");
+    }
     let gpu = if s.gpu_ms > 0.0 { format!("GPU {:.1} ms", s.gpu_ms) } else { "GPU –".into() };
     ui.label(text(gpu, theme::WEAK)).on_hover_ui(|ui| {
         for (n, t) in &s.scopes {
             ui.label(text(format!("{t:>6.2} ms   {n}"), theme::TEXT));
         }
     });
-    ui.label(text(format!("CPU {:.1} ms", s.cpu_ms), theme::WEAK)).on_hover_text("World and drawing on the processor");
-    ui.label(text(format!("Interface {:.1} ms", s.ui_ms), theme::FAINT));
+    if room > 360.0 {
+        let cpu = text(format!("CPU {:.1} ms", s.cpu_ms), theme::WEAK);
+        ui.label(cpu).on_hover_text("World and drawing on the processor");
+        ui.label(text(format!("Interface {:.1} ms", s.ui_ms), theme::FAINT));
+    }
     ui.label(text(format!("{:.0} fps", s.fps), theme::WEAK));
 }

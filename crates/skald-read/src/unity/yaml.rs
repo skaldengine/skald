@@ -29,8 +29,9 @@ pub fn things(s: &str) -> Result<Vec<Thing>> {
         let id = w.next().and_then(|c| c.strip_prefix('&')).and_then(|c| c.parse().ok());
         let (Some(class), Some(id)) = (class, id) else { continue };
         let j = parse(body).with_context(|| format!("object {id}"))?;
+        // Steht dort etwas anderes als Angaben mit Namen, ist die Datei kaputt, und das Ding hat keine
         let j = match j {
-            Value::Object(o) => o.into_iter().next().map_or(Value::Null, |o| o.1),
+            Value::Object(o) => o.into_iter().next().map(|o| o.1).filter(Value::is_object).unwrap_or_default(),
             _ => Value::Null,
         };
         out.push(Thing { class, id, hollow: w.next() == Some("stripped"), j });
@@ -282,5 +283,8 @@ mod tests {
         assert!(parse(&format!("a: {}1", "[".repeat(500))).is_err());
         assert!(parse(&(0..500).map(|k| format!("{}a:\n", " ".repeat(k))).collect::<String>()).is_err());
         assert!(things("").unwrap().is_empty() && parse("").unwrap().is_null());
+        // Wer hier später etwas einträgt, darf nicht an einem Text scheitern
+        let t = things("%YAML\n--- !u!4 &5\nTransform: broken\n--- !u!4 &6\nTransform:\n- 1\n").unwrap();
+        assert!(t.len() == 2 && t.iter().all(|t| t.j.is_null()));
     }
 }

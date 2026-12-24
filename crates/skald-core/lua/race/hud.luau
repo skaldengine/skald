@@ -6,7 +6,7 @@ local GREEN, RED, GOLD = { 0.4, 0.95, 0.5, 1 }, { 1, 0.26, 0.18, 1 }, { 1, 0.78,
 local BLUE, SHADE, ROAD = { 0.25, 0.62, 1, 0.95 }, { 0, 0, 0, 0.45 }, { 1, 1, 1, 0.85 }
 local map, splits = nil, {}
 -- Die Reihenfolge braucht jedes Bild eines geteilten Bildschirms, gerechnet wird sie einmal
-local listed = { at = -1, count = 0, list = {} }
+local listed = { at = -1, list = {} }
 
 function H.time(t)
     if not t then return "–:––.–––" end
@@ -43,15 +43,20 @@ local function draw_map(race, list, who, x, y, size)
         ui:ring(put.x + p.x * k, put.y + p.z * k, r, r, 1, tint)
     end
 end
+-- In der Pause steht die Uhr, ein Auto kann trotzdem verschwinden
+local function fresh()
+    if listed.at ~= time.now then return false end
+    for _, p in listed.list do
+        if not p.car.alive then return false end
+    end
+    return true
+end
 function H.draw(race, o, wide, high)
     o = o or {}
     wide = wide or ui.width
     local e = o.player or race.player
     if not (e and e.alive) then return end
-    -- Aus dem Pausenmenü beginnt ein Rennen neu, während die Uhr steht
-    if listed.at ~= time.now or listed.count ~= race.count then
-        listed = { at = time.now, count = race.count, list = race.order() }
-    end
+    if not fresh() then listed = { at = time.now, list = race.order() } end
     local c, list = e.car, listed.list
     local mid, split = wide / 2, splits[e]
     local place = 0

@@ -5,7 +5,7 @@ use super::{
 };
 use crate::theme::icons;
 use egui::Ui;
-use skald_edit::{Info, Item, Project, Value};
+use skald_edit::{Info, Item, Project, Sort, Value};
 use std::mem::discriminant;
 
 /// Was dieselben Felder hat
@@ -31,21 +31,19 @@ fn key(i: &Info) -> String {
 }
 /// Nach Art, die des zuletzt gewählten Dings kommt zum Schluss
 pub fn groups(p: &Project, items: &[Item]) -> Vec<Group> {
-    let mut out: Vec<Group> = vec![];
+    let mut out: Vec<(Sort, Vec<Item>)> = vec![];
     for i in items {
-        let Some(info) = p.info(i.thing) else { continue };
-        let k = key(&info);
-        match out.iter().position(|g| key(&g.info) == k) {
-            Some(n) => {
-                let mut g = out.remove(n);
-                g.info = info;
-                g.items.push(*i);
-                out.push(g);
-            }
-            None => out.push(Group { info, items: vec![*i] }),
-        }
+        let Some(mut k) = p.sort(i.thing) else { continue };
+        k.file = k.file.split('/').next().unwrap_or("");
+        // Meist gehört es zum selben wie das davor
+        let mut g = match out.iter().rposition(|g| g.0 == k) {
+            Some(n) => out.remove(n),
+            None => (k, vec![]),
+        };
+        g.1.push(*i);
+        out.push(g);
     }
-    out
+    out.into_iter().filter_map(|(_, items)| Some(Group { info: p.info(items.last()?.thing)?, items })).collect()
 }
 impl Kinds {
     /// Eine Zeile zum Umschalten. Rückgabe: welche davon, `None`: alle

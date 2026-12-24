@@ -142,6 +142,8 @@ return function()
         P.fov = o.fov or P.fov
         s.command = P.command
         P.dip, P.dipping = 0, 0
+        -- Nichts von der Figur davor
+        P.was, P.risen, P.dist, P.course = false, nil, nil, nil
         P.show(o.view or "first")
     end
     -- Der Spieler gibt die Figur ab, etwa an eine Aufzeichnung oder beim Zuschauen
