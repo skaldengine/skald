@@ -164,7 +164,7 @@ What stretches between two places is a ribbon and not made of particles:
 | `fx:tracer{ … }` | A shot on its way. `from`, `to`, `speed` 300 m/s, `len` 3 m, `width` 0.012 m, `color` `{ 9, 5.2, 2, 1 }`, always four numbers |
 | `fx:bolt{ … }` | Lightning. `from`, `to`, `width` 0.06 m, `life` 0.25 s, `jag` 0.6 m to the sides, `light` 1, `color` `{ 6, 9, 14, 1 }` |
 | `fx:ring{ … }` | A wave on the ground. `pos`, radius `from` 0.5 `to` 8 m, `width` 0.8 m, `life` 0.5 s, `color`. With `from` equal to `to` it is a warning circle that lights nothing |
-| `fx:trail{ … }` | Behind the weapon of `who`, until `fx:stop(id)`. `life` 0.25 s, `from` 0.3 of the blade, `color` |
+| `fx:trail{ … }` | Behind the weapon of `who`, until `fx:stop(id)`. `life` 0.25 s, `from` 0.3 of the blade, `color`. It rises like hot air, `rise` 0.25 m until it is gone, and shines on its surroundings, `light` 1: both 0 for a plain cut through the air |
 
 All four take `shader` and `values`, see [Ribbons](shaders.md#ribbons). Marks in snow are `fx:stamp`, stains are `fx:decal`: both are listed under [Scripting](scripting.md).
 

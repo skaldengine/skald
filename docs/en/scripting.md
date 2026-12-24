@@ -576,7 +576,7 @@ fx:stamp{ pos = p, dir = d, len = 0.5, width = 0.1, depth = 0.1, pack = 1 }
 | `fx:emitter(desc, follow)` | A lasting source with `rate` particles per second, returns an id |
 | `fx:rate(id, n)`, `fx:color(id, c)`, `fx:shade(id, values)`, `fx:move(id, pos)`, `fx:stop(id)`, `fx:count()` | See [Effects](effects.md) |
 | `fx:tracer{ from, to }` | A shot that is seen as a streak on its way. `speed`, `width`, `color` and `len` (metres) can be set. Close to the camera it stays two pixels thin, its tail fades. |
-| `fx:trail{ who, color, life, from }` | A glowing trail behind the weapon of `who` until `fx:stop(id)`. `life` is how long it lingers, `from` how much of the blade near the hand stays dark, 0 to 1. |
+| `fx:trail{ who, color, life, from }` | A glowing trail behind the weapon of `who` until `fx:stop(id)`. `life` is how long it lingers, `from` how much of the blade near the hand stays dark, 0 to 1, `rise` how far it drifts up (0.25 m), `light` how much it lights around it (1). |
 | `fx:bolt{ from, to, color, width, life, jag, light }` | A branching lightning bolt that lights its surroundings, `light = 0` turns that off |
 | `fx:ring{ pos, from, to, width, life, color }` | A shock wave that runs along the ground from radius `from` to `to`. If both are equal it is a warning circle that fills up during `life`. |
 | … `shader`, `values` | On `fx:tracer`, `fx:trail`, `fx:bolt` and `fx:ring`: a [shader of the game](shaders.md#ribbons) draws it |
