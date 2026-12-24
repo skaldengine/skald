@@ -19,12 +19,17 @@ const RANGE: &str = r#"
     end
     local foe = man("foe")
     local function shoot(p, weapon, n, hits, heads)
+        -- Treffer und Köpfe gleichmäßig verteilt, sonst fiele schon der Anfang auf
+        local function step(i, part, of) return math.floor(i * part / of) end
         for i = 1, n do
+            local hit = step(i, hits, n) > step(i - 1, hits, n)
+            local k = step(i, hits, n)
+            local head = hit and step(k, heads, hits) > step(k - 1, heads, hits)
             p.s.arms.shots += 1
             emit("fire", { s = p.s, weapon = weapon })
             -- Ein Schuss durch zwei hindurch
-            for _ = 1, if i <= hits then 2 else 0 do
-                emit("hurt", { s = foe.s, by = p.s, weapon = weapon, zone = if i <= heads then "head" else nil })
+            for _ = 1, if hit then 2 else 0 do
+                emit("hurt", { s = foe.s, by = p.s, weapon = weapon, zone = if head then "head" else nil })
             end
         end
     end

@@ -150,7 +150,10 @@ impl Party {
         };
         match phase {
             Some(Phase::Over(why)) => bail!("player {}: {why}", k + 1),
-            None => bail!("player {} was not let in", k + 1),
+            None => match &n.ended {
+                Some(why) => bail!("player {}: {why}", k + 1),
+                None => bail!("player {} was not let in", k + 1),
+            },
             Some(p) => Ok(matches!(p, Phase::In(_))),
         }
     }
