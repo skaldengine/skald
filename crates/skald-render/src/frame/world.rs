@@ -83,9 +83,8 @@ impl Side {
             true => way((self.card.old(), all), &parts, meshes != self.meshes, self.refits, exact),
             false => Way::Build,
         };
-        if !parts.is_empty() || !self.card.is_there() {
-            self.card.send(cmd, list, all, &parts);
-        }
+        // Auch ohne Stücke: Fiel nur hinten etwas weg, ist die Liste jetzt kürzer
+        self.card.send(cmd, list, all, &parts);
         self.meshes = meshes;
         way
     }
@@ -187,5 +186,6 @@ mod tests {
         new[4] = at(0.0, 2);
         assert_eq!(way((&old, &new), &[4..5, 9..10], false, 0, false), Way::Build, "another mesh");
         assert_eq!(way((&old[..19], &new), &[4..5, 19..20], false, 0, false), Way::Build, "one more");
+        assert_eq!(way((&old, &old[..19]), &[], false, 0, false), Way::Build, "the last one is gone");
     }
 }

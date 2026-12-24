@@ -118,6 +118,7 @@ mod tests {
         // Kürzer und wieder länger: Was wegfiel, zählt als neu
         assert!(m.news(&new[..1500]).is_empty());
         m.keep(&new[..1500], &[]);
+        assert_eq!(m.old().len(), 1500);
         let parts = m.news(&new);
         assert_eq!(parts, [1500..2000]);
         m.keep(&new, &parts);
