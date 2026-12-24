@@ -21,7 +21,8 @@ void surface(inout Surface s, Point p, Values v) {
     float px = p.pixel() / v.size;
     float large = abs(noise(q * float3(1, 1.9, 1)) - .5), fine = abs(noise(q * 3.7 + 9) - .5);
     float wide = lerp(.01, .06, v.many) * (.4 + noise(q * 2 + 3));
-    float a = smoothstep(wide * 2.5 + px, 0, large), b = smoothstep(wide + px * 2, 0, fine) * smoothstep(.3, .05, large);
+    float a = smoothstep(wide * 2.5 + px, 0, large);
+    float b = smoothstep(wide + px * 2, 0, fine) * smoothstep(.3, .05, large);
     float cloud = fbm(q * 2 + 5, 4);
     float3 c = v.color * (.82 + .3 * cloud);
     c = lerp(c, v.vein, saturate(a * .7 + b * .5) * (.45 + .55 * cloud));

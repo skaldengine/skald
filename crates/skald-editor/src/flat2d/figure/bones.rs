@@ -128,14 +128,7 @@ fn bone(g: &Painter, [a, b]: [Pos2; 2], ink: Color32, own: bool) {
     g.circle_filled(a, 2.5, ink);
 }
 /// Griff am Ende des gewählten Knochens
-fn turn(
-    ui: &Ui,
-    cx: &mut Cx,
-    doc: &Doc,
-    p: &Puppet,
-    i: usize,
-    (v, g, places): (&Screen, &Painter, &[Place]),
-) {
+fn turn(ui: &Ui, cx: &mut Cx, doc: &Doc, p: &Puppet, i: usize, (v, g, places): (&Screen, &Painter, &[Place])) {
     let figs = &cx.ed.flat.figs;
     let (name, clip, at) = (&p.bones[i].name, figs.run.play.clip, figs.run.time());
     let own = doc.find(Sort::Motion, &figs.clip).zip(doc.desc.motion.get(&figs.clip));

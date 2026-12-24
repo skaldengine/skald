@@ -29,7 +29,8 @@ void surface(inout Surface s, Point p, Values v) {
     float a1 = abs(noise(b * 1.4) - .5), a2 = abs(noise(b * 2.7 + 13) - .5);
     float young = saturate(front * 5), px = p.pixel() / size;
     float wide = .028 * young;
-    float line_of = max(smoothstep(wide + px, wide * .4, a1), smoothstep(wide * .8 + px, wide * .3, a2) * step(.12, front));
+    float thin = smoothstep(wide * .8 + px, wide * .3, a2) * step(.12, front);
+    float line_of = max(smoothstep(wide + px, wide * .4, a1), thin);
 
     // Leaves sit close to them, each a cell with a tip
     float2 c = cells(q * 9);

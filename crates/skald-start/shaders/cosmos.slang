@@ -1,4 +1,4 @@
-// Cosmos: the thing is a window into a sky full of stars and coloured clouds, wherever you stand. For a cloak or a gate.
+// Cosmos: the thing is a window into a sky full of stars and coloured clouds, wherever you stand. For a cloak, a gate.
 //
 // materials.toml:
 //     [cloak]

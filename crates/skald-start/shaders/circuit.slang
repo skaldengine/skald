@@ -1,4 +1,4 @@
-// Circuit: paths of light run over plates of dark metal, pulses travel along them. For a machine, a ship, a tomb of old ones.
+// Circuit: paths of light run over plates of dark metal, pulses travel along them. For a machine, a ship, an old tomb.
 //
 // materials.toml:
 //     [core]
@@ -37,7 +37,8 @@ void surface(inout Surface s, Point p, Values v) {
     float dot_at = smoothstep(.17 + px, .17 - px, length(frac(q) - .5)) * step(.93, random(float3(id, 3)));
     drawn = max(drawn, dot_at);
 
-    float wave = noise(float3(id * .23, p.time * v.speed * .35)) * 3 + dot(id, float2(.13, .21)) - p.time * v.speed * .4;
+    float t = p.time * v.speed;
+    float wave = noise(float3(id * .23, t * .35)) * 3 + dot(id, float2(.13, .21)) - t * .4;
     float pulse = pow(frac(wave), 6) * 3 + .25;
     float far = saturate(px * 3);
     float light = lerp((drawn + around) * pulse, v.width * 1.2, far) * v.power;
