@@ -114,10 +114,10 @@ impl Pace {
     }
     /// Ein Bild weiter. `fixed`: Nach so vielen Bildern soll der beste Augenblick da sein, sonst gilt die Uhr
     pub fn pass(&mut self, w: &mut World, want: &Want, fixed: Option<u32>) {
-        if want.asset.kind != AssetKind::Effect {
-            return w.breathe(0.0);
-        }
         let real = self.last.replace(Instant::now()).map_or(1.0 / 60.0, |t| t.elapsed().as_secs_f32().min(0.05));
+        if want.asset.kind != AssetKind::Effect {
+            return w.breathe(if want.runs() { real * want.run.speed } else { 0.0 });
+        }
         let dt = fixed.map_or(real * want.run.speed, |n| self.moment / n as f32);
         self.age += dt;
         w.breathe(dt);

@@ -15,6 +15,10 @@ struct Push {
     float hzb_level; // Stufe, deren Punkte so groß sind wie eine Nebelzelle
     uint out_mask;
     uint skin; // gestreutes Licht auf Haut, NONE = keines
+    // Nur für own_light_step.slang: erste Zeile der Beleuchtungen des Spiels, gemessene Belichtung, wie viele es sind
+    uint style;
+    float* expo;
+    uint styles;
 };
 [[vk::push_constant]] Push pc;
 

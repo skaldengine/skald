@@ -1,6 +1,7 @@
-//! Schritte des Spiels über das ganze Bild, `[[screen]]` in der Szene: vor dem Hochrechnen im Licht der Szene, oder
-//! danach in fertigen Farben. Wer nicht zu sehen ist, steht nicht in der Liste und kostet nichts.
+//! Schritte des Spiels über das ganze Bild, `[[screen]]` in der Szene: auf allem Festen, vor dem Hochrechnen im Licht der
+//! Szene, oder danach in fertigen Farben. Wer nicht zu sehen ist, steht nicht in der Liste und kostet nichts.
 use super::Ctx;
+use crate::{Instance, MAX_INST, ScreenAt};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
 use skald_gpu::{Cmd, Image, ImageDesc, Pipe, Pipelines};
@@ -11,13 +12,25 @@ use skald_gpu::{Cmd, Image, ImageDesc, Pipe, Pipelines};
 struct Push {
     f: u64,
     expo: u64,
+    visible: u64,
+    things: u64,
     image: u32,
     dest: u32,
     depth: u32,
     normals: u32,
+    motion: u32,
+    albedo: u32,
+    material: u32,
+    vis: u32,
     size: [u32; 2],
     row: u32,
     strength: f32,
+    count: u32,
+    pad: u32,
+}
+/// Was ein Schritt über ein Ding wissen kann: seine Nummer in der Welt, darüber die Marke, die das Spiel ihm gibt
+fn known(i: &Instance) -> u32 {
+    i.id & 0xff_ffff | (i.mark as u32) << 24
 }
 pub struct Screens {
     pipe: Option<Pipe>,
@@ -42,13 +55,15 @@ impl Screens {
         }
         Ok(())
     }
-    /// `after`: das Bild ist entwickelt und hat seine volle Größe
-    pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, after: bool) -> Result<()> {
+    /// `visible`: Liste der Cluster, auf die das Bild der Dreiecke zeigt. [`ScreenAt::After`]: das Bild ist entwickelt
+    /// und hat seine volle Größe
+    pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, at: ScreenAt, visible: u64) -> Result<()> {
         let Some(pipe) = self.pipe else { return Ok(()) };
-        let mine = || x.v.screens.iter().enumerate().filter(|s| s.1.after == after);
+        let mine = || x.v.screens.iter().enumerate().filter(|s| s.1.at == at);
         if mine().next().is_none() {
             return Ok(());
         }
+        let after = at == ScreenAt::After;
         let img = if after { &x.t.full.ldr } else { &x.t.hdr[x.cur] };
         let [w, h] = [img.w(), img.h()];
         let was = &mut self.was[after as usize];
@@ -57,20 +72,31 @@ impl Screens {
         }
         let Some(was) = was.as_ref() else { return Ok(()) };
         cmd.scope("screen shaders of the game", |cmd| {
-            let (depth, normals) = (&x.t.depth[x.cur], &x.t.normal[x.cur]);
+            let (depth, normals, t) = (&x.t.depth[x.cur], &x.t.normal[x.cur], x.t);
+            let things: Vec<u32> = x.v.instances.iter().take(MAX_INST as usize).map(known).collect();
+            let list = if things.is_empty() { 0 } else { cmd.data(&things) };
+            cmd.sampled(&[&t.motion, &t.albedo, &t.material, &t.vis]);
             for (k, s) in mine() {
                 cmd.blit(img, was);
                 cmd.sampled(&[was, depth, normals]).storage(&[img]);
                 let push = Push {
                     f: x.f,
                     expo: if after { 0 } else { x.expo },
+                    visible,
+                    things: list,
                     image: was.tex,
                     dest: img.rw[0],
                     depth: depth.tex,
                     normals: normals.tex,
+                    motion: t.motion.tex,
+                    albedo: t.albedo.tex,
+                    material: t.material.tex,
+                    vis: t.vis.tex,
                     size: [w, h],
                     row: x.looks[3] + k as u32,
                     strength: s.strength,
+                    count: things.len() as u32,
+                    pad: 0,
                 };
                 cmd.dispatch_px(x.pl.get(pipe), &push, w, h);
             }

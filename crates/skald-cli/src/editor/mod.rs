@@ -9,6 +9,7 @@ mod input;
 mod play;
 mod rewind;
 mod script;
+mod shades;
 mod snap;
 mod sound;
 mod studio;

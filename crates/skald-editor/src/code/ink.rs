@@ -1,4 +1,5 @@
-//! Farben im Text eines Skripts.
+//! Farben im Text eines Skripts oder Shaders.
+use super::slang;
 use crate::theme;
 use egui::{Color32, FontId, TextFormat, Ui, text::LayoutJob};
 use std::sync::Arc;
@@ -11,6 +12,8 @@ const WORDS: [&str; 22] = [
 /// Gefärbt wird nur, wenn sich der Text geändert hat
 #[derive(Default)]
 pub struct Ink {
+    /// Es ist ein Shader
+    pub slang: bool,
     of: String,
     job: LayoutJob,
 }
@@ -20,7 +23,8 @@ impl Ink {
             self.of = text.into();
             self.job = LayoutJob::default();
             let form = |c| TextFormat::simple(FontId::monospace(12.5), c);
-            pieces(text, &mut |t, c| self.job.append(t, 0.0, form(c)));
+            let mut put = |t: &str, c| self.job.append(t, 0.0, form(c));
+            if self.slang { slang::pieces(text, &mut put) } else { pieces(text, &mut put) }
         }
         self.job.wrap.max_width = width;
         let job = self.job.clone();

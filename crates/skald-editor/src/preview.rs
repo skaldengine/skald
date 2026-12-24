@@ -19,7 +19,7 @@ pub struct Want {
     pub pose: Option<Pose>,
     /// Dieselbe Figur noch einmal daneben, so viele Meter weiter rechts
     pub beside: Option<(Pose, f32)>,
-    /// Nur für Effekte
+    /// Für Effekte und Shader, die sich bewegen
     pub run: Run,
     /// Grad, und Abstand im Verhältnis zum üblichen
     pub yaw: f32,
@@ -27,11 +27,32 @@ pub struct Want {
     pub zoom: f32,
     /// Kante in Pixeln, das Bild ist quadratisch
     pub size: u32,
+    /// Statt etwas aus der Bibliothek
+    pub trial: Option<Arc<Trial>>,
 }
+/// Text für die Bühne des Studios, der sonst nirgends steht, z. B. ein Shader mit Werten zum Ausprobieren
+#[derive(Clone, PartialEq, Debug, Default)]
+pub struct Trial {
+    /// `[[entity]]` und alles andere, was in einer Szene stehen darf
+    pub scene: String,
+    /// Tabellen wie in `materials.toml`
+    pub materials: String,
+    /// Der Effekt namens [`TRIAL`], leer: keiner
+    pub effect: String,
+    /// Zeit vergeht
+    pub alive: bool,
+}
+/// So heißen Material und Effekt eines [`Trial`]
+pub const TRIAL: &str = "editor_trial";
+/// Modelle des Studios. Ihr Material heißt wie sie
+pub const BALL: &str = "editor_studio_ball";
+pub const CUBE: &str = "editor_studio_cube";
+pub const GROUND: &str = "editor_studio_ground";
 impl Want {
     /// Hier vergeht Zeit: Das Bild wird nie fertig
     pub fn runs(&self) -> bool {
-        self.asset.kind == AssetKind::Effect && self.run.speed > 0.0
+        let alive = self.asset.kind == AssetKind::Effect || self.trial.as_ref().is_some_and(|t| t.alive);
+        alive && self.run.speed > 0.0
     }
 }
 /// Wie ein Effekt abläuft
@@ -96,13 +117,24 @@ const SHOWN: f64 = 8.0;
 pub fn ui(ui: &mut Ui, cx: &mut Cx, asset: &Asset, rect: Rect) {
     let mut run = Run::default();
     if asset.kind == AssetKind::Effect {
-        let id = ui.scope_id().with(("since", &asset.name));
-        let now = ui.input(|i| i.time);
-        let since = ui.data(|d| d.get_temp(id)).filter(|_| !ui.rect_contains_pointer(rect)).unwrap_or(now);
-        ui.data_mut(|d| d.insert_temp(id, since));
-        run.speed = if now - since < SHOWN { 1.0 } else { 0.0 };
+        run.speed = tired(ui, &asset.name, rect);
     }
     show(ui, cx, plain(asset, run), rect);
+}
+/// Etwas, das es nur im Text von `t` gibt. `kind`: Material oder Effekt. `key`: Ein anderer beginnt wieder zu laufen
+pub fn trial(ui: &mut Ui, cx: &mut Cx, kind: AssetKind, t: Trial, (key, paused): (&str, bool), rect: Rect) {
+    let speed = if paused { 0.0 } else { tired(ui, key, rect) };
+    let asset = Asset { kind, name: TRIAL.into() };
+    let run = Run { speed, ..Default::default() };
+    show(ui, cx, Want { trial: Some(Arc::new(t)), ..plain(&asset, run) }, rect);
+}
+/// 1, und 0, wenn lange niemand die Maus darauf hatte
+fn tired(ui: &Ui, key: &str, rect: Rect) -> f32 {
+    let id = ui.scope_id().with(("since", key));
+    let now = ui.input(|i| i.time);
+    let since = ui.data(|d| d.get_temp(id)).filter(|_| !ui.rect_contains_pointer(rect)).unwrap_or(now);
+    ui.data_mut(|d| d.insert_temp(id, since));
+    if now - since < SHOWN { 1.0 } else { 0.0 }
 }
 /// Eine Figur in einer Haltung, vielleicht mit einer zweiten daneben. Rückgabe: wo sie zu sehen ist, sobald sie es ist
 pub fn posed(
@@ -121,7 +153,8 @@ pub fn posed(
 }
 /// Blickwinkel und Größe setzt erst [`show`] ein
 fn plain(asset: &Asset, run: Run) -> Want {
-    Want { asset: asset.clone(), pose: None, beside: None, run, yaw: 0.0, pitch: 0.0, zoom: 1.0, size: 0 }
+    let asset = asset.clone();
+    Want { asset, pose: None, beside: None, run, yaw: 0.0, pitch: 0.0, zoom: 1.0, size: 0, trial: None }
 }
 /// Ein Effekt, dessen Ablauf der Aufrufer bestimmt
 pub fn running(ui: &mut Ui, cx: &mut Cx, asset: &Asset, run: Run, rect: Rect) {

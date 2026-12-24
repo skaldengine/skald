@@ -1,6 +1,6 @@
 //! Shader eines Spiels übersetzen, bevor sie gelten, und kaputte beiseitelegen: Beim Start von `skald dev` und des Editors
 //! läuft das Spiel ohne sie, und an ihrer Stelle zeichnet die Engine, bis jemand die Datei behebt.
-use super::{EFFECT, OwnShader, Shade, Shelf, given::names, is_effect};
+use super::{EFFECT, OwnShader, Shade, ShaderFile, Shelf, given::names, is_effect};
 use anyhow::{Context, Result, anyhow, ensure};
 use skald_gpu::{OWN, ShaderPaths};
 use std::sync::Arc;
@@ -13,6 +13,16 @@ impl Shelf {
     pub fn prove(&self, paths: &ShaderPaths) -> Result<()> {
         self.sound()?;
         self.compile(paths)
+    }
+    /// Lesen und übersetzen, Kaputtes liegt danach beiseite. Dauert, solange der Übersetzer braucht: gehört auf einen Thread
+    pub fn examined(files: &[ShaderFile], paths: &ShaderPaths) -> Self {
+        let mut s = Self::load(files);
+        s.sift(paths);
+        s
+    }
+    /// Was beiseiteliegt, mit seiner Meldung. Fassungen heißen wie in [`OwnShader::name`]
+    pub fn faults(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.faults.iter().map(|(n, why)| (n.as_str(), why.as_str()))
     }
     /// Ist jede Datei lesbar und keine beiseitegelegt?
     pub fn sound(&self) -> Result<()> {
@@ -35,7 +45,9 @@ impl Shelf {
     }
     /// Gibt es ihn, nur taugt er gerade nicht? Wer ihn nennt, hat keinen Fehler gemacht
     pub fn is_broken(&self, name: &str) -> bool {
-        self.faults.contains_key(name)
+        // Eine Datei, die niemand lesen kann, hat auch keine Fassungen mehr
+        let whole = || name.split_once(':').is_some_and(|n| self.faults.contains_key(n.0) && self.find(name).is_none());
+        self.faults.contains_key(name) || whole()
     }
     /// Textursätze, die dieser Shader mit diesen Werten braucht. Ist er kaputt, zählen alle Namen
     pub fn sets<'a>(&'a self, name: &str, s: &'a Shade) -> Vec<&'a String> {
@@ -67,8 +79,9 @@ impl Shelf {
         }
         for s in self.shaders.clone() {
             let name = s.name.clone();
+            let part = s.parts().1.map_or_else(String::new, |v| format!("\n(in the variant '{v}')"));
             if let Err(e) = alone(self, vec![s]).compile_solid(paths) {
-                self.set_aside(&name, format!("{e:#}"));
+                self.set_aside(&name, format!("{e:#}{part}"));
             }
         }
         // Jeder für sich taugt, nur zusammen geht es nicht: Dann ist nicht zu sagen, an wem es liegt

@@ -53,15 +53,15 @@ fn graphics(
     }
 }
 
-/// Rahmenadresse plus bis zu 26 Nummern: passt für fast alle Rechenschritte.
+/// Rahmenadresse plus bis zu 28 Nummern: passt für fast alle Rechenschritte.
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 pub struct Ids {
     f: u64,
-    v: [u32; 26],
+    v: [u32; 28],
 }
 pub fn ids(f: u64, v: &[u32]) -> Ids {
-    let mut a = [0; 26];
+    let mut a = [0; 28];
     a[..v.len()].copy_from_slice(v);
     Ids { f, v: a }
 }

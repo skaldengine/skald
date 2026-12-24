@@ -15,7 +15,7 @@ pub mod pick;
 mod points;
 pub mod ramp;
 pub mod schema;
-mod shade;
+pub(crate) mod shade;
 pub mod slide;
 mod solid;
 mod strict;

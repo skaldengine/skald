@@ -78,6 +78,8 @@ pub struct View {
     pub bands: Vec<crate::OwnLook>,
     /// Schritte des Spiels mit eigenem Speicher
     pub compute: Arc<Vec<crate::ComputeDesc>>,
+    /// Zellen daraus, die ein Skript wissen will: welcher Schritt und die Nummer darin
+    pub asked: Vec<[u32; 2]>,
     /// Und die über das ganze Bild, die gerade zu sehen sind
     pub screens: Vec<crate::ScreenView>,
     pub stamps: Vec<Stamp>,

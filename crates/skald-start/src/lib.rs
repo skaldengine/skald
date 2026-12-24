@@ -8,6 +8,7 @@ pub mod models;
 mod names;
 mod place;
 pub mod progress;
+pub mod shaders;
 mod skin;
 pub mod sounds;
 mod terrain;

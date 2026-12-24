@@ -1,0 +1,13 @@
+[
+  { "settle": 120 },
+  { "run": "shader.new" }, { "wait": 10 }, { "see": "New shader" },
+  { "type": "old_ice" }, { "key": "Enter" }, { "settle": 240 },
+  { "see": "shaders/old_ice.slang" }, { "see": "Use it" }, { "miss": "In a moment" },
+  { "shot": "cache/editor/test/shader_new.png" },
+  { "click": "Use it" }, { "wait": 5 }, { "click": "As a new material" }, { "settle": 240 },
+  { "shot": "cache/editor/test/shader_material.png" },
+  { "panel": "shaders" }, { "click": "void surface" }, { "key": "Ctrl+A" },
+  { "type": "void surface(inout Surface s, Point p, Values v) { s.color = nothing; }" }, { "wait": 240 },
+  { "see": "line 1:" }, { "shot": "cache/editor/test/shader_wrong.png" },
+  { "key": "Ctrl+Z" }, { "wait": 240 }, { "miss": "line 1:" }
+]

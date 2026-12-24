@@ -110,7 +110,10 @@ impl Game {
     }
     /// Ein Bild weiter. `out` ist die Bildgröße für die Oberfläche.
     pub fn tick(&mut self, a: &Assets, input: Input, out: [u32; 2]) -> Result<()> {
-        let input = self.script.bot_input(input.dt, &self.replay.actions)?.unwrap_or(input);
+        let cells = input.cells.clone();
+        let mut input = self.script.bot_input(input.dt, &self.replay.actions)?.unwrap_or(input);
+        // Was die Karte geantwortet hat, erfährt das Spiel auch, wenn ein Bot spielt
+        input.cells = cells;
         self.replay.frames.push(input.clone());
         if self.net.as_ref().is_some_and(|n| n.borrow().awake && n.borrow().rules.roll()) {
             return self.roll(a, input, out);

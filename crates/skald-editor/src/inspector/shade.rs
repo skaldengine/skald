@@ -1,5 +1,5 @@
 //! Shader des Spiels: welcher es ist, und seine Werte aus `struct Values`, jeder mit dem Feld, das zu ihm passt.
-use super::{form::Change, hints::Hint, schema::Field, value};
+use super::{form::Change, hints::Hint, schema::Field, strict, value};
 use crate::{asset::AssetKind, editor::Cx, theme};
 use egui::{RichText, Ui};
 use skald_edit::{Item, Value, json};
@@ -13,7 +13,10 @@ fn step(cx: &Cx, items: &[Item]) -> Option<Hook> {
     let i = items.first().and_then(|i| cx.ed.docs.p.info(i.thing))?;
     match (i.file.split('/').next()?, i.key.as_str()) {
         ("scenes", "compute") => Some(Hook::Cell),
-        ("scenes", "screen") => Some(Hook::Screen),
+        ("scenes", "screen") => {
+            let light = cx.ed.docs.p.get(items[0], "at").is_some_and(|v| v == "light");
+            Some(if light { Hook::Light } else { Hook::Screen })
+        }
         ("scenes" | "prefabs", "water") => Some(Hook::Water),
         ("effects", "emitter") => Some(Hook::Particle),
         _ => None,
@@ -82,8 +85,8 @@ pub fn of_thing(ui: &mut Ui, cx: &mut Cx, items: &[Item], v: &Value, sparks: boo
     }
     rows(ui, cx, items, v, &all)
 }
-/// Je Wert sein Name und darunter das Feld. Ein Klick auf den Namen gibt die Vorgabe zurück
-fn rows(ui: &mut Ui, cx: &mut Cx, items: &[Item], v: &Value, all: &[(OwnValue, Given)]) -> Option<Change> {
+/// Je Wert sein Name und darunter das Feld. Ein Klick auf den Namen gibt die Vorgabe zurück. `items` darf leer sein
+pub fn rows(ui: &mut Ui, cx: &mut Cx, items: &[Item], v: &Value, all: &[(OwnValue, Given)]) -> Option<Change> {
     let mut now = v.as_object().cloned().unwrap_or_default();
     let mut changed = false;
     ui.vertical(|ui| {
@@ -110,7 +113,8 @@ fn rows(ui: &mut Ui, cx: &mut Cx, items: &[Item], v: &Value, all: &[(OwnValue, G
                 help: "",
                 hint: hint(o),
             };
-            let new = match ui.push_id(&o.name, |ui| value::ui(ui, cx, items, &f, &[shown])).inner {
+            let new = ui.push_id(&o.name, |ui| value::ui(ui, cx, items, &f, &[shown])).inner;
+            let new = match new.map(|c| if o.kind == OwnKind::Int { strict::whole(c, i32::MIN) } else { c }) {
                 Some(Change::All(v)) => v,
                 Some(Change::Each(v)) if !v.is_empty() => v[0].clone(),
                 _ => continue,
@@ -122,13 +126,13 @@ fn rows(ui: &mut Ui, cx: &mut Cx, items: &[Item], v: &Value, all: &[(OwnValue, G
     changed.then_some(Change::All(Value::Object(now)))
 }
 fn hint(o: &OwnValue) -> Hint {
-    let said = format!("{} {}", o.name, o.note).to_lowercase();
-    let color = ["color", "colour", "tint"].iter().any(|w| said.contains(w));
-    match o.kind {
-        OwnKind::Image => Hint::Asset(AssetKind::Texture),
-        OwnKind::Float(3) if color => Hint::Color,
-        OwnKind::Float(4) if color => Hint::Tint,
-        OwnKind::Int => Hint::Step(0.05, ""),
+    match (o.kind, o.range()) {
+        (OwnKind::Image, _) => Hint::Asset(AssetKind::Texture),
+        (OwnKind::Float(3), _) if o.is_color() => Hint::Color,
+        (OwnKind::Float(4), _) if o.is_color() => Hint::Tint,
+        // Grenzen nennt der Kommentar: `// 0 to 1`
+        (_, Some([a, b])) => Hint::Range(a, b, ""),
+        (OwnKind::Int, None) => Hint::Step(0.05, ""),
         _ => Hint::Step(0.01, ""),
     }
 }
@@ -144,5 +148,6 @@ mod tests {
         assert_eq!(v("rim", OwnKind::Float(3), "Colour of the edge"), Hint::Color);
         assert_eq!(v("wind", OwnKind::Float(3), "Where it blows to"), Hint::Step(0.01, ""));
         assert_eq!(v("cracks", OwnKind::Image, ""), Hint::Asset(AssetKind::Texture));
+        assert_eq!(v("melt", OwnKind::Float(1), "How far, 0 to 2"), Hint::Range(0.0, 2.0, ""));
     }
 }

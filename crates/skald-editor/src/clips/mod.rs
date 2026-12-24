@@ -247,7 +247,7 @@ fn stage(ui: &mut Ui, cx: &mut Cx, c: &Clip, secs: f32) {
     }
     let asset = Asset { kind: AssetKind::Character, name: who };
     let t = cx.ed.clips.time.min(secs);
-    preview::posed(ui, cx, &asset, Some(preview::Pose { clip: c.name.clone(), t }), r);
+    preview::posed(ui, cx, &asset, preview::Pose { clip: c.name.clone(), t }, None, r);
     let text = format!("{:.2} / {secs:.2} s", cx.ed.clips.time.min(secs));
     let font = egui::FontId::proportional(11.5);
     ui.painter().text(r.left_bottom() + vec2(4.0, -4.0), egui::Align2::LEFT_BOTTOM, text, font, theme::WEAK);

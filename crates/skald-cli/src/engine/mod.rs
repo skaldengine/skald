@@ -47,6 +47,8 @@ pub fn idle() -> Input {
 
 pub struct Engine {
     pub a: Assets,
+    /// Zellen, nach denen ein Skript gefragt hat. Der Renderer legt sie hier ab
+    cells: skald_render::CellAnswers,
     /// Zeichnet manchmal nebenher, siehe `aside.rs`. Wer ihn anfasst, wartet darauf
     pub r: Lent<Renderer>,
     pub aside: Aside,
@@ -104,6 +106,7 @@ impl Engine {
         let scene = game.world.borrow().scene_name.clone();
         Self {
             a,
+            cells: r.cells.clone(),
             r: Lent::new(r),
             aside: Aside::default(),
             gpu,
@@ -135,15 +138,24 @@ impl Engine {
         Self::new(gpu, l, size, Default::default())
     }
 
-    pub fn tick(&mut self, i: Input) -> Result<()> {
+    pub fn tick(&mut self, mut i: Input) -> Result<()> {
         if self.waiting.is_some() {
             self.wait(Duration::from_millis(12))?;
             if self.waiting.is_some() {
                 return Ok(());
             }
         }
+        // Aus einer Aufzeichnung kommen sie mit
+        if i.cells.is_none() {
+            i.cells = self.heard();
+        }
         self.game.tick(&self.a, i, self.size)?;
         self.ticked()
+    }
+    /// Was die Karte über die Zellen sagt, nach denen das Spiel gefragt hat, soweit es neu ist
+    fn heard(&self) -> skald_core::input::Cells {
+        let all = std::mem::take(&mut *self.cells.lock().unwrap_or_else(|e| e.into_inner()));
+        if all.is_empty() { None } else { self.game.world.borrow().steps.news(all) }
     }
     /// Das Spiel ist einen Schritt weiter: neue Szene, Einstellungen und Klänge übernehmen
     pub fn ticked(&mut self) -> Result<()> {
@@ -196,6 +208,14 @@ impl Engine {
         let need = self.a.needs(Some(&self.scene))?;
         self.renew_needs(need);
         Ok(())
+    }
+    /// Geänderte Shader des Spiels einsetzen. Taugen sie nichts, bleiben die alten
+    #[cfg(feature = "dev")]
+    pub fn renew_shaders(&mut self) -> Result<()> {
+        let flat = self.game.world.borrow().is_flat();
+        self.r.ready_for(self.a.shaders(), flat, false)?;
+        self.r.pipelines.refresh()?;
+        self.game.world.borrow_mut().know_shaders(&self.a)
     }
     /// Was die Landschaft auf der Karte belegt
     pub fn land_count(&self) -> Option<serde_json::Value> {

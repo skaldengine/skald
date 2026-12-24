@@ -117,7 +117,7 @@ F1 explains whatever is selected, in the manual inside the editor. The question 
 
 Ctrl+P searches commands, things of the scene, models, materials, sounds, settings, files and the manual at once. Tab stays with one of these. Escape closes it, as it closes every menu.
 
-The panel *Find* (Ctrl+Shift+F) looks through the lines of all scenes, prefabs, scripts, dialogues, tables and shaders of the game, also those not saved yet. A click selects the thing the line belongs to, in another scene after opening that one, or opens the panel for this kind of file. Scripts open in the panel [*Scripts*](#scripts) at the line, shaders in your text editor. A text in quotes finds only what has exactly this name, `"altar"` also finds `'altar'` in a script but not `altar_2`. *Find where its name is used* in the menu of a thing and *Find it in all files* in that of the library do this for you.
+The panel *Find* (Ctrl+Shift+F) looks through the lines of all scenes, prefabs, scripts, dialogues, tables and shaders of the game, also those not saved yet. A click selects the thing the line belongs to, in another scene after opening that one, or opens the panel for this kind of file. Scripts open in the panel [*Scripts*](#scripts) at the line, shaders in [*Shaders*](#shaders). A text in quotes finds only what has exactly this name, `"altar"` also finds `'altar'` in a script but not `altar_2`. *Find where its name is used* in the menu of a thing and *Find it in all files* in that of the library do this for you.
 
 The menu above the picture switches between the finished picture, lighting only, base colour, normals, roughness, occlusion, distance and clusters.
 
@@ -269,6 +269,28 @@ The panel *Material* shows one [material](scene-format.md#materials) on a sphere
 Base layer, second layer and fine structure are closed groups. The plus next to a missing one adds it. Below them, *Layers on top* holds up to eight [further layers](materials.md#layers), the topmost first. Each has a texture and up to four conditions: `Height above the ground 0.9 m → 0.1 m` puts moss on the foot of a wall. The arrows change their order.
 
 The line under the preview says how many things of the scene use the material and selects them. *Create → New material* and the copy button make a new one.
+
+## Shaders
+
+The panel *Shaders* is a workbench for [shaders of your own](shaders.md): on the left all of the game and its packages, in the middle the text, on the right a picture and the values. The plus (*Create → New shader …*) begins with a template for a surface, a decal, water, particles, the whole picture or the light, each draws something at once. Below them are the [finished ones to take along](first-shader.md#ready-to-take-along).
+
+While you write, the shader is compiled in the background as soon as you pause. If it is fine, the scene and the picture show it, saved or not. If not, everything keeps the last working state, the line turns red, and a click on the message leads there. Messages in the console lead there too. Undo works as everywhere, one step for each time you write.
+
+**The picture** shows a surface on a ball, a cube, the ground or the thing you select in the scene, with its own textures. A decal lies on the ground, water has something in it, a step over the picture or a light gets a small scene, particles fly. The mouse turns it. The clock stops when the mouse has been away for a few seconds, so that the graphics card can rest.
+
+**The values** are those of `struct Values`. A comment such as `// how wet it is, 0 to 1` gives a value its limits, *colour* in it makes a colour field. They are for trying out first: the arrow goes back, the disk writes them into the shader as its defaults. *Try it out* above the picture is a choice: take a material, a water or a step that uses the shader, and you change its values instead.
+
+**Use it** takes the values along:
+
+| | |
+|---|---|
+| *On the selected things* | Each of their materials gets a variant with the shader and keeps its textures. Other things with the same material stay as they are |
+| *As a new material*, *On the material …* | In `materials.toml`. What the shader needs, such as `veil`, `decal` or `reach`, is filled in |
+| *On the selected water*, *At … of the effect …* | `shader` and `values` at the `[[water]]` or at a source of the open effect |
+| *Over the picture*, *As the light*, *Let it compute* | A `[[screen]]` or `[[compute]]` of the scene |
+| *Copy the line for a script* | For [trails and bolts](shaders.md#ribbons) |
+
+What the head of a shader shows as an example is where the filled in keys come from: indented lines such as `//     [ice]` and `//     veil = { opacity = 0.5 }`. Shaders of a package can be read here but not changed. Shaders for [2D](2d.md#effects) have no picture here, a 2D scene shows them once they are saved.
 
 ## Effects
 
@@ -502,6 +524,8 @@ The panel *Files* needs no code for a new folder of a game. For good names and d
 * `preview::ui(ui, cx, &asset, rect)` shows a model, material, prefab or character in full graphics, the mouse turns it. It follows unsaved changes.
 * `Asset` is what hangs at the mouse while dragging from the library: `resp.dnd_set_drag_payload(asset)`, `DragAndDrop::payload::<Asset>(ctx)`.
 * `theme` has all colours, `theme::icons` all symbols, `theme::widgets` search fields, sections, tool buttons and the look of an empty panel. Panels do not invent colours of their own.
+* `preview::trial(ui, cx, kind, trial, key, rect)` does the same for something that is written nowhere: `Trial` holds the text of a small scene, of its materials and of an effect.
+* `code::Sheet` is the text field for Luau and Slang with line numbers, colours, search and errors at their lines.
 * `prompt::Prompt` asks for a word, `question::Question` for a decision.
 * `Panel::state` and `restore` keep what belongs to the arrangement of the windows, `Panel::bar` draws buttons next to the tabs.
 

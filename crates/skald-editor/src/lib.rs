@@ -51,6 +51,7 @@ mod scenes;
 pub mod select;
 pub mod sequence;
 pub mod settings;
+pub mod shaders;
 pub mod shell;
 pub mod sound;
 pub mod start;

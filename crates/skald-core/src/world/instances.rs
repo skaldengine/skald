@@ -168,7 +168,9 @@ impl World {
         }
         let who = e.attach.as_ref().and_then(|a| self.get(a.parent)).unwrap_or(e);
         i.wet = [(who.soak[0] * 255.0).floor() + who.wet.min(0.999), who.pos.y + who.soak[1]];
-        // Was an jemandem hängt, wird mit ihm dreckig
+        // Was an jemandem hängt, ist mit ihm gemeint
+        i.mark = if e.mark > 0 { e.mark } else { who.mark };
+        // und wird mit ihm dreckig
         let d = if e.dirt > 0.0 { e } else { who };
         i.dirt = [d.dirt_color[0], d.dirt_color[1], d.dirt_color[2], d.dirt];
         (i.paint, i.shade) = (e.paint.clone(), e.shade.clone());

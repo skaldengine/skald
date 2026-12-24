@@ -31,6 +31,7 @@ impl World {
             self.seat_last = std::array::from_fn(|k| s[k].down);
         }
         self.input = i;
+        self.steps.hear(&self.input.cells);
         self.desk.seized = false;
         self.muted = 0;
         let real = dt.clamp(0.0, 0.05);

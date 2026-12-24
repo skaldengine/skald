@@ -1,7 +1,10 @@
 //! Schritte des Spiels mit eigenem Speicher, `[[compute]]`: Beschreibung aus der Szene, Werte auch aus Skripten.
+mod asked;
+
 use super::World;
 use crate::scene::SceneDesc;
 use anyhow::{Context, Result, anyhow};
+use asked::Question;
 use serde_json::{Value, json};
 use skald_render::{ComputeDesc, Hook, Shade, Shelf};
 use std::sync::Arc;
@@ -9,15 +12,15 @@ use std::sync::Arc;
 #[derive(Default)]
 pub struct Steps {
     pub compute: Arc<Vec<ComputeDesc>>,
+    /// Zellen, die Skripte lesen wollen
+    asked: Vec<Question>,
 }
 impl Steps {
     pub(super) fn new(s: &SceneDesc) -> Self {
-        Self { compute: Arc::new(s.compute.clone()) }
+        Self { compute: Arc::new(s.compute.clone()), asked: vec![] }
     }
     pub(super) fn fit(&self, shelf: &Shelf) -> Result<()> {
-        self.compute.iter().try_for_each(|d| {
-            shelf.fits(Hook::Cell, &d.shader, &d.values).with_context(|| format!("[[compute]] '{}'", d.name))
-        })
+        self.compute.iter().try_for_each(|d| d.fits(shelf).with_context(|| format!("[[compute]] '{}'", d.name)))
     }
 }
 

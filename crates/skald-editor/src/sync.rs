@@ -1,11 +1,11 @@
 //! Text und laufende Welt zusammenhalten: Jede Änderung ist sofort im Bild, ohne dass die Welt neu entsteht.
 mod late;
+mod outside;
 mod playing;
 
 use crate::{
     beside,
     editor::{Ask, Editor, Live},
-    toast::Tone,
 };
 use anyhow::Result;
 use skald_core::{
@@ -68,7 +68,7 @@ impl Editor {
         self.sync.seen = self.docs.p.revision();
         self.sync.hidden.clear();
         self.remap(w);
-        self.docs.p.take_changes();
+        self.forget_changes();
         self.select.tidy(&self.docs.p);
     }
     /// Diese Welt entstand aus den Dateien auf der Platte. Was davon hier schon anders ist, holt [`Self::sync`] nach
@@ -87,7 +87,7 @@ impl Editor {
         }
         self.remap(w);
         (self.sync.seen, self.sync.last) = (self.docs.p.revision(), None);
-        self.docs.p.take_changes();
+        self.forget_changes();
         self.warn_unsaved_scripts();
     }
     /// Nach dem Spielen steht wieder die alte Welt da. Sie holt nach, was sich im Text inzwischen getan hat
@@ -104,7 +104,7 @@ impl Editor {
             self.disk_changed();
         }
         self.library.pump(Some(live.a));
-        let mut changed = self.hide(live) | std::mem::take(&mut self.sync.posed);
+        let mut changed = self.hide(live) | std::mem::take(&mut self.sync.posed) | self.prove_shaders(live);
         if let Some(j) = self.sync.fetch.take_if(|j| j.is_finished()) {
             match j.join().unwrap_or_else(|_| anyhow::bail!("Reading the model crashed")) {
                 Ok(m) => live.a.models.extend(m),
@@ -160,7 +160,9 @@ impl Editor {
                 self.sync.drawn.extend(news.files.iter().filter(|f| f.starts_with("sprites/")).cloned());
             }
         }
-        if news.files.iter().any(|f| f.starts_with("materials")) {
+        self.heed_shaders(&news);
+        // Ein Material kann den Shader nennen, der gerade erst entsteht
+        if news.files.iter().any(|f| f.starts_with("materials")) && !self.shaders.proof.holds() {
             self.ask(Ask::Materials);
         }
         if news.files.iter().any(|f| !f.starts_with("scenes/")) {
@@ -249,43 +251,6 @@ impl Editor {
         }
         self.sync.hidden.clone_from(want);
         true
-    }
-    /// Der Dateiwächter hat etwas gemeldet: Fremdes übernehmen, markieren und davon erzählen
-    pub fn disk_changed(&mut self) {
-        self.library.again();
-        self.sync.outside = self.docs.p.is_open();
-        if self.sync.outside {
-            return;
-        }
-        // Was hier noch nicht im Bild ist, bleibt vorgemerkt
-        self.sync.late = std::mem::take(&mut self.sync.late).then(self.docs.p.take_changes());
-        let r = match self.docs.p.refresh() {
-            Ok(r) => r,
-            Err(e) => return log::error!("{e:#}"),
-        };
-        let c = self.docs.p.take_changes();
-        for t in c.added.iter().chain(&c.changed) {
-            self.sync.foreign.insert(*t, Instant::now());
-        }
-        if !c.is_empty() {
-            let new = self.docs.p.last_foreign();
-            self.review.add(new);
-        }
-        for (f, e) in &r.errors {
-            log::error!("{f}: {e}");
-            self.problem = Some(e.clone());
-        }
-        if !r.files.is_empty() && !c.is_empty() {
-            let n = [(c.added.len(), "added"), (c.changed.len(), "changed"), (c.removed.len(), "removed")];
-            let parts: Vec<String> = n.iter().filter(|n| n.0 > 0).map(|(n, t)| format!("{n} {t}")).collect();
-            let text = format!("{}: {}", r.files.join(", "), parts.join(", "));
-            log::info!("Changed from outside: {text}");
-            self.toasts.add(Tone::Agent, text);
-        }
-        for k in &r.conflicts {
-            let what = if k.keys.is_empty() { "something the other deleted".into() } else { k.keys.join(", ") };
-            self.toasts.add(Tone::Bad, format!("{}: both sides changed {what}", k.file));
-        }
     }
 }
 fn models(s: &SceneDesc) -> BTreeSet<String> {

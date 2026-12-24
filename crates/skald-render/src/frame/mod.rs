@@ -4,6 +4,7 @@ mod cards;
 mod composite;
 mod compute;
 mod contact;
+mod ctx;
 mod data;
 mod decals;
 mod denoise;
@@ -65,37 +66,14 @@ pub use targets::{Inner, Targets, Want};
 pub use trial::*;
 pub use upscale::{Libraries, Method};
 
-use crate::{MAX_INST, Renderer, View, land::LandGpu};
+use crate::{MAX_INST, Renderer, ScreenAt, View, land::LandGpu};
 use anyhow::{Context, Result};
+use ctx::Ctx;
 use eye::Eye;
 use geometry::Task;
 use instances::Scene;
-use skald_gpu::{Cmd, Pipelines};
+use skald_gpu::Cmd;
 use skald_work::part;
-
-/// Was jeder Schritt sehen darf
-pub struct Ctx<'a> {
-    v: &'a View,
-    t: &'a Targets,
-    pl: &'a Pipelines,
-    /// Adresse der Rahmendaten, siehe `data.rs`
-    f: u64,
-    /// Welche Hälfte der Bilderpaare zu diesem und welche zum letzten Bild gehört
-    cur: usize,
-    old: usize,
-    eye: &'a Eye,
-    last: &'a Last,
-    /// 1: Dieses Bild schließt an keines an, 2: nur die Verläufe in Renderauflösung beginnen neu
-    reset: u32,
-    /// Adresse der gemessenen Belichtung
-    expo: u64,
-    /// Anteil von allem, was in Massen fliegt
-    crowd: f32,
-    /// Bild mit dem Licht in der Haut, siehe `skin.rs`
-    skin: u32,
-    /// Erste Zeile der Shader des Spiels an Teilchen, Bändern, in Rechenschritten und über dem Bild
-    looks: [u32; 5],
-}
 
 impl Renderer {
     pub(crate) fn record(&mut self, cmd: &mut Cmd, v: &View) -> Result<()> {
@@ -116,7 +94,8 @@ impl Renderer {
         self.res.stream(cmd, now, self.levels.turn)?;
         self.fields.prepare(&mut self.res, v, now, !self.live)?;
         self.res.sync(cmd);
-        if v.land.is_some() {
+        // Wer einen eigenen Boden hat, bekommt ihn gleich beim ersten Bild und nicht erst mitten im Spiel
+        if v.land.is_some() || self.res.own.grounds() {
             let (stuck, own) = (self.res.has_decals(), self.res.own.grounds() || self.res.own.stickers());
             self.passes.geometry.want_land(&mut self.pipelines, stuck, own)?;
         }
@@ -126,6 +105,10 @@ impl Renderer {
         let (cur, old) = ((self.n & 1) as usize, 1 - (self.n & 1) as usize);
         self.stats = self.passes.geometry.sieve.counts(now);
         self.contrast = self.passes.post.develop.contrast(self.n);
+        let cells = self.passes.compute.answers(now);
+        if !cells.is_empty() {
+            *self.cells.lock().unwrap_or_else(|e| e.into_inner()) = cells;
+        }
         if self.n == 0 || reset == 1 {
             (self.last.vp, self.last.cam) = (eye.vp_clean, eye.pos);
         }
@@ -206,7 +189,7 @@ impl Renderer {
         p.geometry.mine = own.shown() || fields.own;
         p.geometry.sticky = sticky;
         p.geometry.soil = if own.land || sticky { 2 } else { !v.decals.is_empty() as usize };
-        p.compute.record(cmd, &x);
+        p.compute.record(cmd, &x, now)?;
         cmd.scope("tracks+sky", |cmd| {
             p.tracks.record(cmd, &x, shift);
             p.weather.before(cmd, &x);
@@ -261,24 +244,26 @@ impl Renderer {
         p.composite.record(cmd, &x, &p.fog, &p.sky);
         // Vor Glas, Wasser und Teilchen: Sie alle fragen die Tiefe, was vor ihnen steht
         p.cards.record(cmd, &x, &p.fog, now)?;
+        p.screens.record(cmd, &x, ScreenAt::Solid, p.geometry.visible())?;
         p.glass.prepare(cmd, &x, &p.fog);
         fx.record(cmd, &x, &p.water, &self.res.meshes)?;
         p.volumes.record(cmd, &x, &self.res.volumes)?;
         p.weather.stars(cmd, &x);
         p.water.record(cmd, &x, &p.fog, &p.glass);
         // Vor dem Glas, was dahinter fliegt und flimmert: Dann liegt es auch im Bild, durch das man sieht
-        p.particles.behind(cmd, &x, (&p.water, &p.fog, &p.glass, &p.weather), (&p.volumes, &*fx));
+        let smoke = (&p.volumes, &*fx, &p.compute);
+        p.particles.behind(cmd, &x, (&p.water, &p.fog, &p.glass, &p.weather), smoke);
         p.haze.record(cmd, &x, &*fx, &p.glass, true)?;
         p.glass.record(cmd, &x, &p.fog, p.water.is_wet());
-        p.particles.record(cmd, &x, (&p.water, &p.fog, &p.glass, &p.weather), (&p.volumes, &*fx));
+        p.particles.record(cmd, &x, (&p.water, &p.fog, &p.glass, &p.weather), smoke);
         p.motes.record(cmd, &x, &p.fog);
         p.haze.record(cmd, &x, &*fx, &p.glass, false)?;
-        p.screens.record(cmd, &x, false)?;
+        p.screens.record(cmd, &x, ScreenAt::Before, p.geometry.visible())?;
         p.upscale.record(cmd, &x, Method::of(&self.upscaling.name));
         let rest = cmd.scope("post", |cmd| {
             let taste = &post::Taste { q: &self.quality, l: &self.look, hdr: self.hdr, n: self.n };
             let rest = p.post.record(cmd, &x, taste, &self.luts);
-            p.screens.record(cmd, &x, true)?;
+            p.screens.record(cmd, &x, ScreenAt::After, p.geometry.visible())?;
             p.snap.record(cmd, &x.t.full.ldr, self.n)?;
             anyhow::Ok(rest)
         })?;
