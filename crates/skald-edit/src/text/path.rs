@@ -9,7 +9,11 @@ impl Path {
         let (mut parts, mut part, mut quote, mut quoted) = (vec![], String::new(), None, false);
         for c in text.chars() {
             match (quote, c) {
-                (None, '"' | '\'') => (quote, quoted) = (Some(c), true),
+                (None, '"' | '\'') => {
+                    // Leerzeichen vor dem Anführungszeichen gehören nicht zum Namen
+                    part.truncate(part.trim_end().len());
+                    (quote, quoted) = (Some(c), true);
+                }
                 (Some(q), c) if q == c => quote = None,
                 (None, '.') => {
                     ensure!(quoted || !part.trim().is_empty(), "'{text}' is not a key");
@@ -47,6 +51,7 @@ mod tests {
     fn quotes_hold_dots() {
         assert_eq!(Path::parse("set.\"a/b.c\".glow").unwrap().0, ["set", "a/b.c", "glow"]);
         assert_eq!(Path::parse(" a . b ").unwrap().0, ["a", "b"]);
+        assert_eq!(Path::parse("a . \"b c\" ").unwrap().0, ["a", "b c"]);
         assert!(Path::parse("a..b").is_err() && Path::parse("").is_err() && Path::parse("\"a").is_err());
     }
 }

@@ -38,7 +38,7 @@ const RANGE: &str = r#"
 
 fn holds(name: &str, code: &str) {
     let s = format!("{RANGE}\n{code}");
-    let a = game(name, &[("scenes/s.toml", ""), ("scripts/s.luau", &s)]);
+    let a = game(name, &[("scenes/s.toml", ""), ("scripts/s.luau", &s), ("net.toml", "")]);
     Game::new(&a, "s", Default::default()).unwrap();
 }
 

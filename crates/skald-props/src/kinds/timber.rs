@@ -71,6 +71,12 @@ pub fn bridge(k: &mut Kit) {
         ];
         k.rod("timber", &path, c.rough(0.008));
     }
+    // Liegen die Stämme nicht selbst auf, dann auf einer Schwelle an jedem Ende
+    let gap = y - thick - 2.0 * (y * 0.4).clamp(0.09, 0.19);
+    for s in [-1.0, 1.0].into_iter().filter(|_| gap > 0.01) {
+        let high = gap * 0.5 + 0.01;
+        k.bar("timber", V(0.0, high, s * (h.z - 0.2)), V(h.x - 0.04, high, 0.12), c);
+    }
     deck(k, h.x, h.z, y, thick);
     for s in [-1.0, 1.0] {
         rail(k, s * (h.x - 0.08), h.z, y, rail_high - 0.03);

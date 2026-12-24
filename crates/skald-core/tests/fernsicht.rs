@@ -76,6 +76,7 @@ fn world(name: &str, far: Far) -> (Assets, Game) {
     let mut a = game(name, &files);
     house().save(&a.game.join("models/haus.skraw")).unwrap();
     a.far = far;
+    a.load_infos(&["haus".to_string()].into()).unwrap();
     let g = begin(&a);
     (a, g)
 }

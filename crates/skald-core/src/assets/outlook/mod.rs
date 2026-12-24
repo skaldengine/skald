@@ -264,7 +264,7 @@ mod tests {
             stand_in: "auto".into(),
         };
         // Links eben auf 0, rechts eben auf 8, dazwischen ein Hang
-        let y = |i: usize| ((i % 101) as f32 - 45.0).clamp(0.0, 8.0);
+        let y = |i: usize| ((i / 101) as f32 - 45.0).clamp(0.0, 8.0);
         let land = Height::new(101, -200.0, 4.0, (0..101 * 101).map(y).collect());
         let of = |x, y| under(&z(x, y), Some(&land));
         assert_eq!(of(-150.0, 0.0), of(-100.0, 0.0));

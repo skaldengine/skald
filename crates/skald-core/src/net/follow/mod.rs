@@ -198,6 +198,7 @@ impl Net {
         }
         if let Phase::Over(why) = f.door.phase.clone() {
             self.memory.hold(None);
+            self.ended = Some(why.clone());
             self.deeds.push(Deed::Closed(why));
             self.alone();
         }

@@ -207,19 +207,24 @@ impl Party {
     }
     /// Ist jemand hinausgefallen? Sein Grund
     pub fn lost(&self) -> Option<String> {
-        self.guests.iter().enumerate().find_map(|(k, g)| match &g.game.net.as_ref()?.borrow().role {
+        let gone = |k: usize, why: Option<&String>| match why {
+            Some(why) => format!("player {}: {why}", k + 1),
+            None => format!("player {} is no longer connected", k + 1),
+        };
+        let nets = self.guests.iter().enumerate().filter_map(|(k, g)| Some((k, g.game.net.as_ref()?.borrow())));
+        nets.into_iter().find_map(|(k, n)| match &n.role {
             Role::Follow(f) => match &f.door.phase {
-                Phase::Over(why) => Some(format!("player {}: {why}", k + 1)),
+                Phase::Over(why) => Some(gone(k, Some(why))),
                 _ => None,
             },
             Role::Roll(r) => match r.guest().map(|g| &g.phase) {
-                Some(Phase::Over(why)) => Some(format!("player {}: {why}", k + 1)),
+                Some(Phase::Over(why)) => Some(gone(k, Some(why))),
                 Some(_) => None,
-                None => Some(format!("player {} is no longer connected", k + 1)),
+                None => Some(gone(k, None)),
             },
             // Er macht für den Server weiter
             Role::Serve(_) => None,
-            Role::Alone => Some(format!("player {} is no longer connected", k + 1)),
+            Role::Alone => Some(gone(k, n.ended.as_ref())),
         })
     }
 }

@@ -187,5 +187,5 @@ fn other_rules_cannot_calculate_along() {
     book.look(&mut a);
     assert!(book.is_empty());
     let w = Wish::Build { kind: "castle".into(), at: [0.0, 0.0], yaw: 0.0 };
-    assert!(a.grant(&w).unwrap_err().to_string().contains("castle"));
+    assert!(a.grant(&w).unwrap_err().to_string().contains("no town"));
 }

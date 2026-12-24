@@ -235,7 +235,8 @@ impl Travel {
             _ => Then::Rope(on, n.one()),
         };
         let mut w = Way::new(name, clip, me, face, then).to(left.clamp(0.03, 5.0), end, 0.0);
-        w.floor = f32::MIN;
+        // Führt er über etwas, das sich bewegt, fährt er weiter mit
+        (w.floor, w.on) = (f32::MIN, on);
         Mode::Way(Box::new(w))
     }
 }

@@ -208,7 +208,7 @@ mod tests {
     fn a_shallow_shore_calms_the_sea() {
         let (mut p, set) = sea(12.0);
         // Der Grund steigt nach Osten an und kommt bei x = 60 aus dem Wasser
-        let hill = Height::new(65, -128.0, 4.0, (0..65 * 65).map(|k| ((k % 65) as f32 * 4.0 - 188.0) * 0.2).collect());
+        let hill = Height::new(65, -128.0, 4.0, (0..65 * 65).map(|k| ((k / 65) as f32 * 4.0 - 188.0) * 0.2).collect());
         p.feel(Vec2::ZERO, &Some(Arc::new(hill)));
         let (mut near, mut far) = (0.0f32, 0.0f32);
         for k in 0..60 {

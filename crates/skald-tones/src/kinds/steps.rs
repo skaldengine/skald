@@ -53,6 +53,9 @@ pub const LEAVES: Ground =
     Ground { thump: [84.0, 0.025, 0.35], grit: [64.0, 2000.0, 9000.0, 8.0, 0.9], hiss: [4800.0, 0.05, 0.3], ..DRY };
 pub const CARPET: Ground = Ground { thump: [92.0, 0.026, 0.9], hiss: [850.0, 0.018, 0.35], ..DRY };
 
+/// Länger klingt kein Boden nach, auch ein Gitterrost nicht: Der Fuß steht ja darauf
+const LONG: f32 = 0.5;
+
 /// Ein Fuß kommt auf: `secs` lang drückt er, erst dann liegt er ruhig
 fn foot(k: &mut Kit, g: &Ground, secs: f32, power: f32) -> Buf {
     let mut o = k.still(secs);
@@ -64,7 +67,12 @@ fn foot(k: &mut Kit, g: &Ground, secs: f32, power: f32) -> Buf {
     }
     if let Some((what, tone, ring, loud)) = g.body {
         let tone = k.near(tone, 0.1);
-        o.lay(0.001, loud, k.strike(what, power, tone, ring, 0.25 + 0.5 * k.hard));
+        o.lay(
+            0.001,
+            loud,
+            k.strike(what, power, tone, ring, 0.25 + 0.5 * k.hard)
+                .env(|t| 1.0 - (t / LONG - 0.5).clamp(0.0, 0.5) * 2.0),
+        );
     }
     let [n, lo, hi, ms, loud] = g.grit;
     if loud > 0.0 {

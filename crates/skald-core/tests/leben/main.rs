@@ -89,11 +89,11 @@ name = "gate"
 pos = [0, 1, 4]
 collider = { shape = "box", size = [0.6, 1, 0.1] }
 [[entity]]
-pos = [-10.3, 1, 4]
-collider = { shape = "box", size = [9.7, 1, 0.1] }
+pos = [-60.6, 1, 4]
+collider = { shape = "box", size = [60, 1, 0.1] }
 [[entity]]
-pos = [10.3, 1, 4]
-collider = { shape = "box", size = [9.7, 1, 0.1] }
+pos = [60.6, 1, 4]
+collider = { shape = "box", size = [60, 1, 0.1] }
 "#;
     let (a, mut g) = world("leben_tuer", &scene);
     let g = &mut g;
@@ -192,13 +192,13 @@ fn a_witness_runs_for_help_and_nobody_knows_until_then() {
 fn far_from_the_camera_life_goes_on_and_nobody_jumps() {
     let (a, mut g) = world("leben_fern", SCENE);
     let g = &mut g;
-    g.eval("camera.pos = v3(0, 2, 10) put('ada', 'far', v3(6, 0, 10))").unwrap();
+    g.eval("cam.pos = v3(0, 2, 10) put('ada', 'far', v3(6, 0, 10))").unwrap();
     // Am Anfang ist sie dort, wo sie um zehn wäre
     run(g, &a, 5);
     assert_eq!(text(g, "near('ada', -12, 0)"), "true", "{}", text(g, "world:find('ada').pos"));
     run(g, &a, 60);
     assert_eq!(text(g, "of('ada').at_spot.name"), "field");
-    g.eval("camera.pos = v3(0, 2, 200)").unwrap();
+    g.eval("cam.pos = v3(0, 2, 200)").unwrap();
     run(g, &a, 90);
     assert_eq!(text(g, "of('ada').trip ~= nil and not world:find('ada').visible"), "true");
     assert_eq!(text(g, "ai.load().only_computed"), "1");
@@ -206,7 +206,7 @@ fn far_from_the_camera_life_goes_on_and_nobody_jumps() {
     g.eval("ai.spots.set(20)").unwrap();
     run(g, &a, 420);
     assert_eq!(text(g, "of('ada').trip.there or near('ada', -12, 0, 3) or near('ada', 12, 10, 3)"), "false");
-    g.eval("was = world:find('ada').pos camera.pos = v3(0, 2, 10)").unwrap();
+    g.eval("was = world:find('ada').pos cam.pos = v3(0, 2, 10)").unwrap();
     run(g, &a, 40);
     assert_eq!(text(g, "of('ada').trip == nil and world:find('ada').visible"), "true");
     // Aufgewacht ist sie dort, wo sie war, und geht weiter
@@ -215,12 +215,12 @@ fn far_from_the_camera_life_goes_on_and_nobody_jumps() {
     run(g, &a, 1200);
     assert_eq!(text(g, "of('ada').at_spot.name .. ' ' .. tostring(world:find('ada').visible)"), "home false");
     // Jemand stellt die Uhr vor, während niemand zusieht
-    g.eval("camera.pos = v3(0, 2, 200)").unwrap();
+    g.eval("cam.pos = v3(0, 2, 200)").unwrap();
     run(g, &a, 90);
     g.eval("ai.spots.hour = 9").unwrap();
     run(g, &a, 90);
     assert_eq!(text(g, "of('ada').trip.there and near('ada', -12, 0)"), "true");
-    g.eval("camera.pos = v3(0, 2, 10)").unwrap();
+    g.eval("cam.pos = v3(0, 2, 10)").unwrap();
     run(g, &a, 60);
     assert_eq!(text(g, "of('ada').at_spot.name .. ' ' .. tostring(world:find('ada').visible)"), "field true");
 }

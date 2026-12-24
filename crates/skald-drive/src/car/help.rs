@@ -3,6 +3,9 @@ use super::{Car, Pedals};
 use crate::{smooth, surface::Surface};
 use serde::{Deserialize, Serialize};
 
+/// So schnell schiebt jemand sein Zweirad rückwärts, m/s
+const FEET: f32 = 1.4;
+
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Help {
     pub abs: f32,
@@ -36,6 +39,12 @@ impl Car {
         let still = self.auto && !self.pivots() && t < 0.02 && self.s.vel.length() < 0.6 && self.s.air == 0.0;
         // Der Begrenzer der Boxengasse nimmt das Gas weg
         let t = t.min(((self.cap - self.speed()) * 0.7).clamp(0.0, 1.0));
+        // Auf zwei Rädern geht es rückwärts nur mit den Füßen
+        let t = if self.desc.lean.is_some() && self.s.gear < 0 {
+            t.min(((FEET + self.speed()) * 1.5).clamp(0.0, 1.0))
+        } else {
+            t
+        };
         let (t, b) = match &self.desc.lean {
             None => (t, b),
             // Wer liegt, gibt kein Gas mehr

@@ -68,13 +68,13 @@ fn it_goes_on_from_the_last_answer_and_in_small_bites() {
     let mut bites = Frame::new(&n, &l, None);
     while !bites.work(3) {}
     assert_eq!(whole.stress(17), bites.stress(17));
-    let rounds = whole.rounds();
     let again = Frame::new(&n, &l, Some(&whole.moves()));
     assert!(again.done(), "the same question needs no work");
     // Ein Stück fehlt: Von der alten Antwort aus ist es nicht weiter als von vorn
     let less: Vec<Link> = l.iter().filter(|l| l.a != 2 && l.b != 2).copied().collect();
-    let mut near = Frame::new(&n, &less, Some(&again.moves()));
-    assert!(near.work(MOST) && near.rounds() <= rounds + 20, "{} rounds after {rounds}", near.rounds());
+    let (mut near, mut fresh) = (Frame::new(&n, &less, Some(&again.moves())), Frame::new(&n, &less, None));
+    assert!(near.work(MOST) && fresh.work(MOST));
+    assert!(near.rounds() <= fresh.rounds() + 5, "{} rounds, {} from the start", near.rounds(), fresh.rounds());
 }
 #[test]
 fn what_hangs_on_nothing_is_left_alone() {

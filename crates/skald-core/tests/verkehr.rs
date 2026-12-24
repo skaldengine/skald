@@ -91,10 +91,10 @@ fn a_parked_car_is_passed_and_not_hit() {
         traffic:clear(l.pos, 25)
         parked = world:spawn({ name = "parked", car = "gt", pos = l.pos + v3(0, 0.05, 0), rot = { l.yaw, 0, 0 } })
         parked.car.held = true
-        start, most = l.pos, 0
+        from, most = l.pos, 0
         function tick()
             for _, e in traffic.cars do
-                local d = e.pos - start
+                local d = e.pos - from
                 if e.car.forward.x > 0.9 and math.abs(d.z) < 6 and d.x > 8 and d.x < 30 then most += 1 end
             end
         end
@@ -102,7 +102,7 @@ fn a_parked_car_is_passed_and_not_hit() {
     let (a, mut g) = world("parken", script);
     run(&mut g, &a, 60 * 60);
     assert_eq!(get(&mut g, "return parked.car.damage"), 0.0);
-    assert!(get(&mut g, "return vector.magnitude(parked.pos - start)") < 0.3);
+    assert!(get(&mut g, "return vector.magnitude(parked.pos - from)") < 0.3);
     assert_eq!(get(&mut g, "return worst()"), 0.0);
     assert!(get(&mut g, "return most") > 0.0, "nobody got past it");
 }

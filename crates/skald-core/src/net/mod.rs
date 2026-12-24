@@ -103,6 +103,8 @@ pub struct Net {
     /// Womit er spielt, und wer noch vor diesem Bildschirm sitzt
     pub mates: Mates,
     pub role: Role,
+    /// Warum die letzte Verbindung endete
+    pub(super) ended: Option<String>,
     pub deeds: Vec<Deed>,
     /// Mikrosekunden
     pub now: Time,
@@ -150,6 +152,7 @@ impl Net {
             me: Some(0),
             mates: Mates::default(),
             role: Role::Alone,
+            ended: None,
             deeds: vec![Deed::Join(0)],
             now: 0,
             watch: Watch::Real(Instant::now()),

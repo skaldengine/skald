@@ -78,7 +78,7 @@ fn a_restart_costs_nobody_anything() {
 }
 #[test]
 fn a_crash_costs_at_most_what_came_after_the_last_save() {
-    let (a, o, mut p) = begin("netz_absturz", 2, false);
+    let (a, o, mut p) = begin("netz_bleibt_absturz", 2, false);
     say(&mut p.host, "store.chest = 3; who('Player 2').kept.gold = 7");
     run(&mut p, &a, 2.5);
     // Das steht noch nirgends

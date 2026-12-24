@@ -200,7 +200,7 @@ mod tests {
     fn everything_is_back_after_the_picture() {
         let mut w = World::new(&Assets::bare(), "bare", SceneDesc::default(), 7).unwrap();
         let id = w.add("lamp", "");
-        let light = w.get(id).unwrap().light.is_some();
+        let (light, snow) = (w.get(id).unwrap().light.is_some(), w.get(id).unwrap().snow);
         let mut s = Stage::default();
         s.set(&mut w, true, &[(0.0, vec![at(id, 3.0)])]);
         let e = w.get(id).unwrap();
@@ -210,7 +210,7 @@ mod tests {
         s.set(&mut w, false, &[(0.0, vec![at(id, 5.0)])]);
         s.strike(&mut w);
         let e = w.get(id).unwrap();
-        assert_eq!((e.pos.x, e.scale.x, e.visible, e.snow), (0.0, 1.0, true, 0.0));
+        assert_eq!((e.pos.x, e.scale.x, e.visible, e.snow), (0.0, 1.0, true, snow));
         assert_eq!(e.light.is_some(), light);
     }
     #[test]

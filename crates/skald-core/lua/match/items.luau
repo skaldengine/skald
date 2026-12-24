@@ -92,7 +92,7 @@ function I.check(c, at, bad)
 end
 
 -- Gibt es in dieser Partie Beute?
-function I.on(c) return next(c.items) ~= nil end
+function I.on(c) return c ~= nil and c.items ~= nil and next(c.items) ~= nil end
 -- Munition für eine Waffe, in fester Reihenfolge
 function I.ammo(c, name)
     c.feeds = c.feeds or {}

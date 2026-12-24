@@ -87,8 +87,10 @@ mod tests {
         assert!(old.origin().distance(new.origin()) < 1e-4);
         [&mut new, &mut old].into_iter().for_each(|c| run(c, 1.0, 3.0));
         assert!((new.speed() - old.speed()).abs() < 0.01, "{} {}", new.speed(), old.speed());
+        // Am Anfang begrenzen die Reifen, und mit mehr Last vorn sogar früher. Danach zählt die Kraft
         let mut stock = stock();
-        run(&mut stock, 1.0, 3.0);
+        run(&mut stock, 1.0, 9.0);
+        run(&mut new, 1.0, 6.0);
         assert!(new.speed() > stock.speed() + 0.5, "{} {}", new.speed(), stock.speed());
     }
     #[test]
