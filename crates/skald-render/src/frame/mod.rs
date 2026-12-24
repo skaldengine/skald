@@ -15,6 +15,7 @@ mod editor;
 mod effects;
 mod eye;
 mod figures;
+mod fires;
 mod fit;
 pub(crate) mod flat;
 mod flow;

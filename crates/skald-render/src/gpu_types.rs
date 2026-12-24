@@ -90,6 +90,13 @@ pub struct UiFrame {
     m: [[f32; 3]; 3], alpha: f32, hide: f32, pad: f32, clip: [f32; 4],
 } }
 
+gpu! {
+/// Eine Flamme: Kasten `lo`, `size` in der Welt, darin die Aufnahme ab Textur `first`
+#[derive(Default)]
+pub struct FireGpu {
+    lo: [f32; 3], heat: f32, size: [f32; 3], taper: f32, tint: [f32; 3], scale: f32,
+    first: u32, count: u32, gas: u32, pace: f32, rise: f32, pad: [f32; 3],
+} }
 gpu! { pub struct FrameGpu {
     instances: u64, meshes: u64, materials: u64, lights: u64,
     vp: [f32; 16], vp_clean: [f32; 16], vp_prev: [f32; 16], inv_vp: [f32; 16], inv_vp_prev: [f32; 16], view: [f32; 16],
@@ -133,7 +140,8 @@ gpu! { pub struct FrameGpu {
     tests: u32, lod: f32,
     own: u64, grids: u64,
     level_a: [f32; 3], level_mix: f32, level_b: [f32; 3], level_min: f32, level_px: [f32; 2], level_time: [f32; 2],
-    lifts: u32, thin: u32, hair: f32, pad_h: u32,
+    lifts: u32, thin: u32, hair: f32, sun_disc: f32,
+    fog_own: f32, pad_f: [f32; 3],
 } }
 gpu! { pub struct DecalGpu {
     m: [[f32; 4]; 3], uv: [f32; 4], tint: [f32; 3], material: u32,

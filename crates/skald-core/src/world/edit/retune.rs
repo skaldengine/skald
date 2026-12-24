@@ -18,7 +18,7 @@ impl World {
             self.scene.sky.clone_from(&new.sky);
         }
         if hash(&new.fire) != hash(&old.fire) {
-            self.scene.fire = new.fire;
+            self.scene.fire = new.fire.clone();
         }
         self.scene.light.clone_from(&new.light);
         self.scene.mist.clone_from(&new.mist);

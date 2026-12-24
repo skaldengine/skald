@@ -90,8 +90,7 @@ pub struct View {
     pub ui: Vec<UiItem>,
     pub frames: Vec<UiFrame>,
     pub sheets: Vec<Arc<Sheet>>,
-    /// Ort und Größe, dann Farbe und Hitze
-    pub fires: Vec<[f32; 8]>,
+    pub fires: Vec<FireView>,
     pub mists: Vec<MistGpu>,
     /// Innenräume, siehe [`Room`]
     pub rooms: Vec<Room>,

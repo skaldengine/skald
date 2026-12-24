@@ -225,7 +225,7 @@ impl Entity {
         self.shade = (!d.shade.is_empty()).then(|| Arc::new(d.shade.clone()));
         self.tags = d.tags.clone();
         (self.breaks, self.falls) = (d.breaks, d.falls);
-        (self.light, self.fire) = (d.light.clone(), d.fire);
+        (self.light, self.fire) = (d.light.clone(), d.fire.clone());
         self.effect = d.effect.as_ref().map(|e| e.at());
         self.plane = d.plane.as_ref().map(|p| Box::new(Flight::new(Arc::new(p.clone()))));
         (self.channels, self.mark) = (bits(&d.channels), d.mark);

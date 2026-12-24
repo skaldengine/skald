@@ -78,8 +78,9 @@ Every value can also be read and written at runtime as `world.env.<key>` or `ska
 | `sun_strength` | 1.5 | 0 turns it off |
 | `sun_size` | 1.2 | Apparent diameter in degrees. Larger gives softer shadows. |
 | `moon` | true | Draw a moon instead of a sun disc |
+| `sun_disc` | 1 | Brightness of that disc in the sky. 0 = none, for a `sky_image` whose sun is already painted. The light stays. |
 | `zenith` | `[0.030, 0.060, 0.135]` | Sky colour overhead |
-| `horizon` | `[0.16, 0.24, 0.36]` | Sky colour at the horizon, also tints the fog |
+| `horizon` | `[0.16, 0.24, 0.36]` | Sky colour at the horizon, also tints the fog unless it has a `fog_color` of its own |
 | `sky` | 1.0 | Brightness of the sky and its light |
 | `sky_image` | `""` | Photographed sky, `skies/<name>.hdr` (equirectangular Radiance HDR). It replaces the calculated sky and also supplies the ambient light. The sun still comes from `sun_angle` and `sun_height`, so turn the picture until its sun stands there. |
 | `sky_turn` | 0 | Turns the sky picture around the vertical axis, in degrees |
@@ -88,6 +89,7 @@ Every value can also be read and written at runtime as `world.env.<key>` or `ska
 | `aurora` | 1.0 | Strength of the northern lights, 0 = none. A bright `zenith`, as by day, hides them |
 | `fog` | 0.010 | Density |
 | `fog_height` | 5.0 | Height in metres over which fog thins out, at least 0.1 |
+| `fog_color`, `fog_own` | `[0.16, 0.24, 0.36]`, 0 | A colour for the fog that does not depend on the sky, and how much it counts: 0 = the fog takes its colour from the sky and what it lights, 1 = only from `fog_color`. Sun and lamps shine into it either way. |
 | `fog_far` | 70 | Reach of the fog volume with visible shafts of light, in metres, at least 5. Farther away the fog is calculated without shadows and without lamps. |
 | `snowfall` | 0.5 | Falling snow. Also sets how fast tracks fill up. |
 | `dust` | 0 | Motes in the air that light up where light falls, 1 = many |
@@ -290,9 +292,29 @@ A burning volume with its own light. A scene can have one `[fire]`. For more, gi
 | Key | Default | Meaning |
 |---|---|---|
 | `pos` | `[0, 0, 0]` | |
-| `scale` | 1 | |
-| `power` | 14 | Light output, 0 = off |
+| `scale` | 1 | Size of the flame. At 1 it is about a metre high. |
+| `wide`, `tall` | 1, 1 | Stretch it in breadth and height, on top of `scale` |
+| `taper` | 0 | Shape: 1 = it runs into a point at the top |
+| `volume` | `""` | A recorded flame of your own, `volumes/<name>.vol`, see [below](#a-flame-of-your-own) |
 | `tint` | `[1, 1, 1]` | White means natural flame colours. Anything else gives ghost fire in that colour. |
+| `bright` | by `power` | Brightness of the flame itself. Without it a flame below `power = 6` burns dimmer. With it a bright flame can throw little light. |
+| `power` | 14 | Light output, 0 = off, flame and all |
+| `color` | by `tint` | Colour of the light |
+| `light_at` | 0.42 | Height of the light above `pos`, times `scale` and `tall` |
+| `range` | 24 | The light ends here, in metres |
+| `fog` | 1 | How much the light shows in fog, 0 = not at all |
+
+#### A flame of your own
+
+The flame of the engine is a column. A fire that licks around logs, a wide bed of coals or a jet needs a recording of its own: a sequence of volumes from a fluid simulation, saved as `volumes/<name>.vol`. The file starts with `SKVL`, the length of a JSON text as a 32 bit number and that text, then the frames one after the other, plain or packed with zstd:
+
+```json
+{"size": [64, 120, 60], "frames": 64, "min": [-0.2, 0, -0.2], "max": [0.2, 0.77, 0.2], "fps": 30, "rise": 1.7, "kind": "gas"}
+```
+
+`size` counts the points in x, y and z, x runs fastest. `min` and `max` are the box in metres, measured from `pos`. `fps` is 24 if missing. `rise` is the mean speed of the hot parts in m/s: between two frames they move on instead of fading over, which keeps thin tongues sharp. The last frame has to lead into the first.
+
+Every point has two bytes. With `kind = "smoke"`, the default, they are heat and soot. With `kind = "gas"` they are the square root of the unburnt gas and the heat. Such a flame glows only in the thin skin where gas meets air: seen from the side it is bright, seen from the front it is transparent, as real flames are. It suits fires near the camera. The example above takes 28 MB of graphics memory, one byte per point.
 
 ### `[[water]]`: rivers, lakes, waterfalls
 

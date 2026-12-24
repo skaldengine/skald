@@ -15,6 +15,8 @@ pub struct Env {
     /// Scheinbare Größe in Grad: größer = weichere Schatten
     pub sun_size: f32,
     pub moon: bool,
+    /// Helligkeit der Scheibe am Himmel. 0 = keine, etwa weil ein Himmelsbild sie schon zeigt
+    pub sun_disc: f32,
     /// Fotografierter Himmel aus `skies/<name>.hdr`, leer = berechneter Himmel. Er liefert auch das Umgebungslicht
     pub sky_image: String,
     /// Himmelsbild um die Hochachse drehen, in Grad
@@ -28,6 +30,9 @@ pub struct Env {
     pub aurora: f32,
     pub fog: f32,
     pub fog_height: f32,
+    /// Eigene Farbe des Nebels, und wie sehr sie gilt: 0 = er nimmt die des Himmels an
+    pub fog_color: [f32; 3],
+    pub fog_own: f32,
     /// So weit reicht der Volumennebel mit Lichtstrahlen, in Metern
     pub fog_far: f32,
     /// Staub, der im Licht tanzt. 0 = saubere Luft, 1 = viel
@@ -58,6 +63,7 @@ impl Default for Env {
             sun_strength: 1.5,
             sun_size: 1.2,
             moon: true,
+            sun_disc: 1.0,
             sky_image: String::new(),
             sky_turn: 0.0,
             zenith: [0.030, 0.060, 0.135],
@@ -68,6 +74,8 @@ impl Default for Env {
             aurora: 1.0,
             fog: 0.010,
             fog_height: 5.0,
+            fog_color: [0.16, 0.24, 0.36],
+            fog_own: 0.0,
             fog_far: 70.0,
             dust: 0.0,
             snowfall: 0.5,

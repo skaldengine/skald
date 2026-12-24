@@ -209,10 +209,10 @@ fn channels(e: &Entity) -> Vec<u8> {
     (1..=8).filter(|k| e.channels >> (k - 1) & 1 == 1).collect()
 }
 fn fire(e: &Entity) -> f32 {
-    e.fire.map_or(0.0, |f| f.power)
+    e.fire.as_ref().map_or(0.0, |f| f.power)
 }
 fn tint(e: &Entity) -> V3 {
-    V3(e.fire.map_or(Vec3::ONE, |f| f.tint.into()))
+    V3(e.fire.as_ref().map_or(Vec3::ONE, |f| f.tint.into()))
 }
 fn yaw(e: &Entity) -> f32 {
     e.char.as_ref().map_or_else(|| e.rot.to_euler(EulerRot::YXZ).0.to_degrees(), |c| c.yaw)

@@ -12,6 +12,7 @@ impl Renderer {
         d.instance_count = v.instances.len().min(crate::MAX_INST as usize) as u32;
         d.pages = cmd.data(&[self.res.stream.gpu()]);
         lists(&mut d, cmd, v, eye.pos);
+        self.fires(&mut d, cmd, v, eye.pos);
         eye.fill(&mut d, &self.last);
         self.levels.fill(&mut d);
         self.sizes(&mut d);
@@ -57,7 +58,7 @@ impl Renderer {
         [d.packed_base, d.packed_norm, d.packed_orm] = pick("snow_packed");
         [d.moss_base, d.moss_norm, d.moss_orm] = pick("moss");
         d.blue_noise = self.blue_noise;
-        (d.fire_first, d.fire_count) = self.fire_tex;
+        (d.fire_first, d.fire_count) = self.fire_tex.map_or((0, 0), |t| (t.first, t.frames));
         let p = &self.passes;
         let l = p.lighting.lamps.now;
         (d.lights, d.lamps, d.light_count) = (l.lights, l.lamps, l.count);
@@ -73,18 +74,8 @@ impl Renderer {
     }
 }
 
-/// Feuer, Schwaden und Tritte. Leere Listen bekommen einen Platzhalter, damit ihre Adresse gilt.
+/// Schwaden und Tritte. Leere Listen bekommen einen Platzhalter, damit ihre Adresse gilt.
 fn lists(d: &mut FrameGpu, cmd: &Cmd, v: &View, cam: Vec3) {
-    // Fernes zuerst, damit sich Flammen richtig überdecken
-    let mut fires = v.fires.clone();
-    fires.retain(|f| f[3] > 0.0 && f[7] > 0.0);
-    let far = |f: &[f32; 8]| Vec3::from_slice(&f[..3]).distance_squared(cam);
-    fires.sort_by(|a, b| far(b).total_cmp(&far(a)));
-    d.fires_n = fires.len() as u32;
-    if fires.is_empty() {
-        fires.push([0.0; 8]);
-    }
-    d.fires = cmd.data(&fires);
     let mut mists = v.mists.clone();
     mists.truncate(32);
     d.mists_n = mists.len() as u32;
@@ -122,7 +113,8 @@ fn sky(d: &mut FrameGpu, e: &Env, photo: Option<(u32, [f32; 3])>) {
     d.sky_img = photo.map_or(u32::MAX, |p| p.0);
     d.sky_turn = e.sky_turn / 360.0;
     d.cloud = e.clouds;
-    d.fog_color = e.horizon;
+    (d.fog_color, d.fog_own) = (e.fog_color, e.fog_own.clamp(0.0, 1.0));
+    d.sun_disc = e.sun_disc.max(0.0);
     d.fog_density = e.fog;
     // Bei 0 stünde im Nebel 0 durch 0
     d.fog_height = e.fog_height.max(0.1);

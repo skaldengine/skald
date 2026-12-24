@@ -184,7 +184,7 @@ impl Entity {
         (self.wet, self.soak, self.dirt, self.dirt_color) = (a.wet, a.soak, a.dirt, a.dirt_color);
         (self.snow, self.glow, self.tint, self.variation) = (a.snow, a.glow, a.tint, a.variation);
         (self.dissolve, self.visible, self.wind, self.rt, self.far) = (a.dissolve, a.visible, a.wind, a.rt, a.far);
-        (self.light, self.fire, self.paint) = (a.light.clone(), a.fire, a.paint.clone());
+        (self.light, self.fire, self.paint) = (a.light.clone(), a.fire.clone(), a.paint.clone());
         // Wischer meldet das neue Skript selbst wieder an
         self.decals = Arc::new(a.decals.iter().filter(|d| d.wipe.is_none()).cloned().collect());
         (self.channels, self.mark, self.shade, self.unseen) = (a.channels, a.mark, a.shade.clone(), a.unseen);

@@ -83,7 +83,7 @@ impl Was {
             dirt: (e.dirt, e.dirt_color),
             dissolve: e.dissolve,
             light: e.light.clone(),
-            fire: e.fire,
+            fire: e.fire.clone(),
             attach: e.attach.clone(),
             look: e.char.as_ref().map_or(Look::None, |c| c.look.clone()),
         }
