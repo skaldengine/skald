@@ -233,6 +233,10 @@ impl Studio {
         let Some((want, entry, j)) = self.build.take_if(|b| b.2.is_finished()) else { return Ok(()) };
         let Room::Open(e) = &mut self.room else { return Ok(()) };
         let name = want.asset.name.clone();
+        // Eine angefangene Kachel, der die Live-Vorschau dazwischenkommt, ginge sonst verloren
+        if let Some(left) = self.now.take().and_then(|n| n.entry) {
+            ed.library.thumbs.again(left);
+        }
         self.now = Some(Now { want, entry, size: Size::default(), left: SETTLE, pace: Default::default() });
         let (a, world, size) = j.join().unwrap_or_else(|_| anyhow::bail!("{name} crashed"))?;
         let n = self.now.as_mut().unwrap();

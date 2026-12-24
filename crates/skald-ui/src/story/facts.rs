@@ -139,7 +139,7 @@ mod tests {
     fn a_range_the_wrong_way_round_is_refused() {
         let t = "trust = { value = 0, min = 3, max = -3 }";
         let e = Facts::new(toml::from_str(t).unwrap()).unwrap_err().to_string();
-        assert!(e.contains("min = 3 is larger than max = -3"), "{e}");
+        assert!(e.contains("'min' has to be a number that is not above 'max'"), "{e}");
     }
     #[test]
     fn only_changes_are_kept_and_checked() {

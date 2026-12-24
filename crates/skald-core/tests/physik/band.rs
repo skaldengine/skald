@@ -96,6 +96,7 @@ fn some_can_be_left_out_of_the_tape() {
     let mut y = Yard::new("tape_hide", two);
     y.eval(
         "tape:keep(12)\n\
+         other = world:find('other')\n\
          gun = world:spawn({ model = 'jar', pos = { 0, 0, 0 } })\n\
          gun:attach(other, 'hand_r')\n\
          aims, shooter = require('skald/match/aims'), require('skald/shooter')\n\
