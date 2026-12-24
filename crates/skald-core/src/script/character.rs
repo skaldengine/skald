@@ -185,6 +185,9 @@ fn body<M: UserDataMethods<Ent>>(m: &mut M) {
             Value::UserData(u) => Look::Entity(u.borrow::<Ent>()?.0),
             v => Look::At(V3::from_lua(v.clone(), lua)?.0),
         };
+        if with(lua, |w| w.is_flat() || w.get(t.0).is_some_and(|e| e.sprite.is_some()))? {
+            return attempt(lua, |w| flat_thing::look(w, t.0, l));
+        }
         edit(lua, t, |c| {
             c.look = l;
             Ok(())

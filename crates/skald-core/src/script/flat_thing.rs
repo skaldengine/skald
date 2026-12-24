@@ -8,7 +8,7 @@ use super::{
 };
 use crate::{
     flat::{Body2, Sprite},
-    world::{Entity, World},
+    world::{Entity, Look, World},
 };
 use glam::{EulerRot, Quat, Vec3};
 use mlua::{FromLua, IntoLua, Lua, UserDataFields, UserDataMethods, Value};
@@ -129,4 +129,44 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
 pub(super) fn play(w: &mut World, id: u32, clip: &str, speed: Option<f32>, again: bool) -> Option<R<f32>> {
     let s = w.get_mut(id)?.sprite.as_deref_mut()?;
     Some(s.go(clip, speed, again).map_err(err))
+}
+/// `e:look` bei einem Bild: Es dreht sich zur Seite, und wer Bilder für vier Richtungen hat (`idle_down`, `idle_side`,
+/// `idle_up`), nimmt das passende. Ohne Ziel bleibt es, wie es steht, und ein Bild in einer räumlichen Szene immer
+pub(super) fn look(w: &mut World, id: u32, at: Look) -> R<()> {
+    let to = match at {
+        Look::None => return Ok(()),
+        Look::Entity(o) => match w.get(o) {
+            Some(o) => o.pos,
+            None => return Ok(()),
+        },
+        Look::At(p) => p,
+    };
+    if !w.is_flat() {
+        return Ok(());
+    }
+    let Some(e) = w.get_mut(id) else { return Ok(()) };
+    let way = to - e.pos;
+    let Some(s) = e.sprite.as_deref_mut() else { return Ok(()) };
+    let four = s.clip().rsplit_once('_').filter(|(_, side)| ["down", "side", "up"].contains(side));
+    let mut aside = true;
+    if let Some((what, _)) = four {
+        aside = way.x.abs() >= way.y.abs();
+        let clip = format!(
+            "{what}_{}",
+            if aside {
+                "side"
+            } else if way.y > 0.0 {
+                "up"
+            } else {
+                "down"
+            }
+        );
+        if s.drawn.sheet.clip(&clip).is_some() {
+            s.go(&clip, None, false).map_err(err)?;
+        }
+    }
+    if !aside || way.x.abs() > 0.05 {
+        s.desc.flip = aside && way.x < 0.0;
+    }
+    Ok(())
 }
