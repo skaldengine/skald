@@ -85,13 +85,14 @@ impl Stock {
     }
     pub fn set_materials(&mut self, m: &[(String, MaterialDesc)], shelf: &Shelf) {
         self.detail = Detail::new(m, shelf);
-        self.detail.learn(&self.more);
+        self.detail.learn(&self.more, shelf);
     }
     /// Materialien neuer Fernsichten: Auch der Renderer muss sie kennen, bevor ihr Netz eintrifft
     pub fn learn(&mut self, a: &Assets) -> Vec<(String, MaterialDesc)> {
         let all: BTreeSet<_> = self.need.models.union(&self.next.models).filter(|n| is_outlook(n)).collect();
         let new = a.outlook_materials(all.into_iter().filter(|n| self.more.iter().all(|m| m.0 != **n)));
-        self.detail.learn(&new);
+        // Sie nennen keinen Shader
+        self.detail.learn(&new, &Shelf::default());
         self.more.extend(new.iter().cloned());
         new
     }

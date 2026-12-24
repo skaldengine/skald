@@ -7,7 +7,7 @@ mod moods;
 #[cfg(test)]
 mod tests;
 
-pub use face::{Face, face};
+pub use face::face;
 pub use loose::soft;
 pub use meta::{Terms, terms};
 

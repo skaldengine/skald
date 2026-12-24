@@ -93,11 +93,11 @@ impl Detail {
             d.id(n);
         }
         d.seen = vec![0.0; d.sets.len()];
-        d.learn(mats);
+        d.learn(mats, shelf);
         d
     }
     /// Weitere Materialien
-    pub fn learn(&mut self, mats: &[(String, MaterialDesc)]) {
+    pub fn learn(&mut self, mats: &[(String, MaterialDesc)], shelf: &Shelf) {
         if mats.is_empty() {
             return;
         }

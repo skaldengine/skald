@@ -134,6 +134,21 @@ Small shaders that games often need. `skald recipe` lists them, `skald recipe ho
 | `outline` | A line around the things a script marks | The whole picture |
 | `underwater` | Red goes first, light dances on the ground | The whole picture |
 | `heat` | Flickering air above a fire or an engine | The whole picture |
+| `glow` | What is bright shines beyond its edge, as wide as you like | The whole picture |
+| `halo` | A wide, soft line of light around the things a script marks | The whole picture |
+| `afterimage` | Marked things leave fading copies behind | The whole picture |
+| `scan` | A ring of light runs over the ground and shows shapes behind it | The whole picture |
+| `water_light` | The dancing net of light below waves, on every surface | The whole picture |
+| `rain_glass` | Drops run down the lens | The whole picture |
+| `tilt_shift` | Sharp in a strip, soft above and below, like a toy | The whole picture |
+| `speed_lines` | Strokes from the edge towards a place | The whole picture |
+| `wound` | Blood from the edges, the less life, the more | The whole picture |
+| `glitch` | The picture tears into blocks for moments | The whole picture |
+| `crt` | An old television with a round glass | The whole picture |
+| `old_film` | Brown, scratched, trembling | The whole picture |
+| `oil` | Strokes of a brush instead of details | The whole picture |
+| `night_vision` | Green and grainy, lights the way itself | The whole picture |
+| `thermal` | Warm things glow, all else is blue | The whole picture |
 | `life` | Cells that live and die, the Game of Life | A material and a `[[compute]]` |
 | `waves` | Rings run out where something falls in | A material and a `[[compute]]` |
 | `fireflies` | Thousands of lights that follow a place and flee | A `[[compute]]` |
@@ -141,6 +156,20 @@ Small shaders that games often need. `skald recipe` lists them, `skald recipe ho
 | `dissolve` | Burns away with a glowing edge | A material |
 | `snowcap` | Snow, moss or ash on all that faces up | A material |
 | `xray` | Walls open in front of the hero | A material |
+| `triplanar` | Two textures without UVs, one on the sides, one on top | A material |
+| `marble` | Veins through the whole stone | A material |
+| `ice` | Cracks at several depths | A material |
+| `gem` | Facets that break the light, sparks | A material |
+| `pearl` | Colours that wander when you walk past | A material |
+| `scales` | The skin of a snake or a dragon | A material |
+| `velvet` | Bright at the edge, stroked by a hand | A material |
+| `circuit` | Paths of light over dark metal | A material |
+| `cosmos` | A window into a sky full of stars | A material |
+| `rooms` | Rooms behind the windows of a flat wall | A material |
+| `vines` | Climb over a thing while you watch | A material |
+| `flag` | Cloth in the wind, held at one side | A material |
+| `jelly` | Wobbles after a push | A material |
+| `prototype` | Squares of one metre, for a level without textures | A material |
 | `hologram` | Rising lines, a bright rim, flicker | A material with `veil` |
 | `shield` | Invisible until it is hit, then a wave | A material with `veil` |
 | `portal` | A whirl in a glowing ring | A material with `veil` |

@@ -195,7 +195,7 @@ fn means(what: Named, name: &str, along: bool, file: &str, w: &Word) -> Option<(
     if !w.key && along && w.text == script_of(name) {
         return Some((true, Form::Script));
     }
-    if let Some(short) = part(what, name).filter(|s| *s == w.text) {
+    if part(what, name).is_some_and(|s| s == w.text) {
         let named = if w.key { own == "parts" } else { parts_call(last) };
         return named.then_some((true, Form::Part));
     }

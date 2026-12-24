@@ -45,10 +45,6 @@ pub struct Pick {
 fn sq(x: f32) -> f32 {
     x * x
 }
-/// Richtung am Boden, 0 = nach vorn, positiv nach links
-pub(super) fn heading(v: Vec3) -> f32 {
-    (-v.x).atan2(-v.z)
-}
 /// Unterschied zweier Wege: Richtung zählt mehr als Länge, denn die lässt sich dehnen
 fn ways(want: Vec3, have: Vec3) -> f32 {
     let (a, b) = (want.with_y(0.0), have.with_y(0.0));

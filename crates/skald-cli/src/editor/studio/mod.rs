@@ -10,7 +10,7 @@ use crate::engine::{Engine, Eye};
 use anyhow::Result;
 use renew::{ball, dress, wish};
 use skald_core::files::Workspace;
-use skald_core::{assets::Assets, scene::SceneDesc, script::Game, world::World};
+use skald_core::{assets::Assets, script::Game, world::World};
 use skald_editor::{
     Editor,
     asset::{Asset, AssetKind},
@@ -21,7 +21,6 @@ use skald_editor::{
 use skald_gpu::{Gpu, Image};
 use stage::{FOV, SCENE, Size};
 use std::{
-    collections::BTreeSet,
     sync::Arc,
     thread::JoinHandle,
     time::{Duration, Instant},

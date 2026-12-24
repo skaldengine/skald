@@ -92,7 +92,7 @@ pub fn ui(ui: &Ui, cx: &mut Cx, doc: &Doc, d: &Drawn, art: &Art, (v, r, g): (&Sc
         }
     }
     if let Some(i) = own {
-        turn(ui, cx, doc, s, p, i, (v, g, &places));
+        turn(ui, cx, doc, p, i, (v, g, &places));
     }
 }
 /// Ecken eines Teils, von links oben im Uhrzeigersinn. `shown`: das Teil, dessen Bild dort zu sehen ist
@@ -132,7 +132,6 @@ fn turn(
     ui: &Ui,
     cx: &mut Cx,
     doc: &Doc,
-    s: &Sheet,
     p: &Puppet,
     i: usize,
     (v, g, places): (&Screen, &Painter, &[Place]),
