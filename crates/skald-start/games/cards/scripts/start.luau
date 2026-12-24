@@ -63,7 +63,9 @@ local function rewards()
 end
 
 function start()
-    attempt = store.run or fresh()
+    attempt = store.run
+    -- Whoever leaves the game beaten begins a new attempt: `store` outlives the program, and with it the 0 health
+    if not attempt or attempt.hp <= 0 then attempt = fresh() end
     keep()
     pointer.show(true)
     pointer.frame = false
