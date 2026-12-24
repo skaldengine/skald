@@ -164,6 +164,13 @@ impl SceneDesc {
         let kept: Vec<&EntityDesc> = self.prefabs.values().flat_map(|p| p.descs()).collect();
         self.entity.iter().chain(self.place.iter().map(|p| &p.base)).chain(kept)
     }
+    /// Materialien, die Dinge, Stoffe und Aufkleber selbst nennen, auch in den nur vorgemerkten Prefabs
+    pub fn paints(&self) -> impl Iterator<Item = &String> {
+        let kept: Vec<&ClothDesc> = self.prefabs.values().flat_map(|p| &p.cloth).collect();
+        let cloth = self.cloth.iter().chain(kept).flat_map(|c| c.paint.values());
+        let own = self.descs().flat_map(|e| e.paint.values());
+        own.chain(cloth).chain(self.decal.iter().map(|d| &d.material))
+    }
     /// Modelle, deren Dreiecke selbst fest sind
     pub fn walls(&self) -> impl Iterator<Item = &String> {
         self.solids("mesh")

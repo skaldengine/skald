@@ -2,7 +2,7 @@
 //! Spielstand. Es soll überall dasselbe können.
 mod hilfe;
 
-use hilfe::{game, run};
+use hilfe::{game, puppe, run};
 use skald_core::{assets::Assets, script::Game};
 
 fn begin(name: &str, scene: &str, more: &[(&str, &str)]) -> (Assets, Game) {
@@ -90,4 +90,31 @@ fn an_edit_while_playing_leaves_alone_what_a_script_set() {
     new.env.fog = 0.02;
     w.retune(&old, &new).unwrap();
     assert_eq!(w.scene.env.fog, 0.02);
+}
+#[test]
+fn a_prefab_in_a_map_brings_its_rows() {
+    let coins = "[[place]]\nsprite = \"doll\"\nrows = \"\"\"\n0 0\n2 0\n\"\"\"\n";
+    let files = [
+        ("scenes/s.toml", "[canvas]\n[[map]]\ntiles = \"doll\"\nrows = \"#o\"\nthings = { o = \"coins\" }\n"),
+        ("tiles/doll.toml", "size = 4\n[tile.rock]\nkey = \"#\"\nsolid = true\n"),
+        ("prefabs/coins.toml", coins),
+        ("scripts/s.luau", ""),
+    ];
+    let a = game("wege_karte", &files);
+    puppe::doll(&a);
+    std::fs::copy(a.game.join("sprites/doll.png"), a.game.join("tiles/doll.png")).unwrap();
+    let g = Game::new(&a, "s", Default::default()).unwrap();
+    let at: Vec<f32> = g.world.borrow().entities.iter().map(|e| e.pos.x).collect();
+    assert!(at.len() == 2 && (at[1] - at[0] - 2.0).abs() < 1e-3, "{at:?}");
+}
+#[test]
+fn a_scene_loads_the_pictures_of_its_cloth() {
+    let flag = "[[cloth]]\nmodel = \"wurm\"\npaint = { cloth = \"silk\" }\n";
+    let silk = "[silk]\na = { set = \"silk\" }\n";
+    let more = [("scenes/s.toml", flag), ("scripts/s.luau", ""), ("materials.toml", silk)];
+    let a = game("wege_stoff", &more);
+    assert!(a.needs_of("s").unwrap().sets.contains("silk"));
+    let more = [("scenes/s.toml", "preload = [\"mast\"]\n"), ("scripts/s.luau", ""), ("materials.toml", silk)];
+    let a = game("wege_stoff", &[&more[..], &[("prefabs/mast.toml", flag)]].concat());
+    assert!(a.needs_of("s").unwrap().sets.contains("silk"));
 }

@@ -23,7 +23,7 @@ impl World {
         s.settle(|x, z| h.map_or(0.0, |h| h.at(x, z)))
     }
     /// Eins je Zeile. Farben und Festkörper teilen sie sich.
-    pub(super) fn place(&mut self, p: &PlaceDesc) -> Result<()> {
+    pub(crate) fn place(&mut self, p: &PlaceDesc) -> Result<()> {
         for m in p.models.iter().filter(|m| !m.is_empty()) {
             ensure!(self.models.contains_key(m), "Model '{m}' is not loaded. Is there a file models/{m}.skraw?");
             let (model, paint, shade) = (m.clone(), p.base.paint.clone(), p.base.shade.clone());

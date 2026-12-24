@@ -246,7 +246,5 @@ impl Editor {
 }
 /// Modelle, Figuren und Materialien, die der Renderer für diese Szene braucht
 fn models(s: &SceneDesc) -> BTreeSet<String> {
-    let mats = s.descs().flat_map(|e| e.paint.values().chain(&e.character));
-    let mats = mats.chain(s.cloth.iter().flat_map(|c| c.paint.values())).chain(s.decal.iter().map(|d| &d.material));
-    s.models().chain(mats).cloned().collect()
+    s.models().chain(s.paints()).chain(s.descs().filter_map(|e| e.character.as_ref())).cloned().collect()
 }
