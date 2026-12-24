@@ -19,13 +19,13 @@
 
 /// Himmel hinter allem, mit Sonnen- oder Mondscheibe
 float3 backdrop(Frame* f, float3 d) {
-    if ((f->air->on & AIR_SKY) != 0) return (sky_air(f, d) + sky_behind(f, d)) * f->sky_intensity;
-    float3 c = sky_full(f, d, true);
+    if ((f->air->on & AIR_SKY) != 0) return (sky_air(f, d) + sky_behind(f, d)) * f->sky_intensity * f->sky_look;
+    float3 c = sky_full(f, d, true) * f->sky_look;
     float s = dot(d, f->sun_dir);
-    if (s > .9994) {
+    if (s > .9994 && f->sun_disc > 0) {
         float r = saturate((s - .9994) / .0006);
         float cr = f->moon != 0 ? lerp(.22, 1, smoothstep(.34, .60, fbm3(d * 70, 5))) : 1;
-        c += f->sun_color * smoothstep(0, .10, r) * cr * (f->moon != 0 ? .85 : 14);
+        c += f->sun_color * smoothstep(0, .10, r) * cr * (f->moon != 0 ? .85 : 14) * f->sun_disc;
     }
     return c;
 }
@@ -88,18 +88,18 @@ void composite(uint3 id: SV_DispatchThreadID) {
     fog_beyond(f, d, f->fog_far, reach, c);
     float2 j = blue2(f, id.xy, 6);
     float3 plain = c;
-    if (f->fire_count > 0)
-        for (uint k = 0; k < f->fires_n; k++) fire(f, k, f->cam, d, t, j.x, c);
+    for (uint k = 0; k < f->fires_n; k++) fire(f, k, f->cam, d, t, j.x, c);
     // Die Strahlen durch das Feuer beginnen in jedem Bild anderswo. Zählte hier fast nur das neue Bild, bliebe das als
     // Körnung stehen
     RW[pc.out_mask][px] = float4(min(changed(plain, c), .35), 0, 0, 0);
     float4 fg = T3[pc.fog].SampleLevel(
         S_LINEAR, float3(uv + (j - .5) / float2(pc.fog_size.xy) * .8, z_slice(vz) - .5 / pc.fog_size.z), 0);
-    c = c * fg.a + fg.rgb;
+    c = lerp(c, c * fg.a + fg.rgb, z <= 0 && !lamp ? f->fog_sky : 1);
     // Jenseits des Volumens: Luftperspektive
     float far = max(min(t, 900) - f->fog_far, 0);
     float k = z <= 0 && !lamp || (f->air->on & AIR_SKY) != 0 ? 0 : 1 - exp(-far * f->fog_density * .30);
-    c = lerp(c, sky_base(f, normalize(float3(d.x, max(d.y, .02), d.z))) * .8, k);
+    float3 air = sky_base(f, normalize(float3(d.x, max(d.y, .02), d.z))) * .8 * f->sky_look;
+    c = lerp(c, lerp(air, f->fog_color, f->fog_own), k);
     if (f->debug > 0 && (f->debug < 8 || f->debug > 10)) c = inspect(f, px, z, d, t);
     RW[pc.out_hdr][px] = float4(select(isfinite(c), max(c, 0), float3(0)), lamp ? 0 : 1);
 }

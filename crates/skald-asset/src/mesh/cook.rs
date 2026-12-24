@@ -56,6 +56,7 @@ impl RawMesh {
         let floor = if loose.is_empty() { 14_000 } else { 2_000 };
         // Glattes Haarkleid auf geschlossener Haut bleibt für Strahlen sichtbar, nur einzelne Haare nicht
         let hair: Vec<u32> = loose.iter().map(|l| l.1).filter(|m| fur.contains(&self.materials[*m as usize])).collect();
+        let strands: Vec<u32> = loose.iter().map(|l| l.1).collect();
         out.cut = self.materials.iter().map(|m| cut.contains(m)).collect();
         out.airy = (0..self.materials.len() as u32).map(|m| hair.contains(&m)).collect();
         out.leafy = !loose.is_empty() || out.cut.contains(&true);
@@ -77,7 +78,7 @@ impl RawMesh {
         if !out.skin.is_empty() {
             let total = self.tri_material.iter().filter(|m| !hair.contains(m)).count();
             let cards = out.cut.clone();
-            (rt_error, rt_far) = add_ray_meshes(&mut out, bounds.radius, total, floor, &hair, &cards);
+            (rt_error, rt_far) = add_ray_meshes(&mut out, bounds.radius, total, floor, &hair, &cards, &strands);
             need = sort_by_need(&mut out, rt_far as usize, !hair.is_empty());
         }
         out.info = MeshInfo {

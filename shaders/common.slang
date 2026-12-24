@@ -78,12 +78,20 @@ static const uint I_UNSEEN = 1u << 25; // nur für Strahlen da
 static const uint I_OWN = 1u << 27; // hat Material mit einem Shader des Spiels, das macht resolve_own
 static const uint I_MOVED = 1u << 28; // der verschiebt Ecken
 
-/// Feuer als Volumen: Farbe wird mit der Flammenfarbe gemischt, heat = 0 ist aus
+/// Feuer als Volumen: ein Kasten in der Welt, darin eine Aufnahme aus count Bildern
 struct Fire {
-    float3 pos;
-    float scale;
-    float3 tint;
+    float3 lo;
     float heat;
+    float3 size;
+    float taper; // 1 = läuft oben spitz zu
+    float3 tint; // [1, 1, 1] = echte Flamme
+    float scale;
+    uint first;
+    uint count;
+    uint gas; // 1 = Gas und Hitze, 0 = Hitze und Ruß
+    float pace; // Bilder je Sekunde
+    float rise; // so weit steigt das Heiße in einem Bild, in Teilen der Höhe
+    float3 pad;
 };
 /// Was Pflanzen beiseite drückt (gust = 0) oder mit seinem Luftzug zaust (gust > 0)
 struct Tread {
@@ -269,7 +277,11 @@ struct Frame {
     uint lifts; // 1 = eine sichtbare Figur hat Instance.lift
     uint thin; // 1 = ein Ding scheint gleichmäßig durch (Instance.dissolve < 0), siehe slips()
     float hair; // 1 = aus Materialien mit `groom` wachsen in diesem Bild Haare, siehe material_groom.slang
-    uint pad_h;
+    float sun_disc; // Helligkeit der Scheibe von Sonne oder Mond am Himmel
+    float fog_own; // so sehr hat der Nebel seine eigene Farbe, sonst die des Himmels
+    float sky_look; // so hell sieht man den Himmel und den Dunst davor, gemessen an seinem Licht
+    float fog_sky; // so sehr liegt der Nebel auch vor dem Himmel
+    float pad_f;
 };
 /// Meter je Bildpunkt in einem Meter Abstand, zwischen Render- und Ausgabeauflösung
 float pixel_size(Frame* f) { return 1 / (f->lod_px * f->lod); }

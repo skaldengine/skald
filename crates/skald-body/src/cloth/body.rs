@@ -8,10 +8,12 @@ pub struct Cone {
     pub b: Vec3,
     pub ra: f32,
     pub rb: f32,
+    /// Hängt außen am Stoff, wie ein Arm neben dem Rock: Er drückt ihn zur Mitte und trägt ihn nie auf sich
+    pub outside: bool,
 }
 impl Cone {
     pub fn new(a: Vec3, b: Vec3, ra: f32, rb: f32) -> Self {
-        Self { a, b, ra, rb }
+        Self { a, b, ra, rb, outside: false }
     }
     /// Anteil entlang der Achse, der `p` am nächsten liegt
     fn along(&self, p: Vec3) -> f32 {
@@ -46,6 +48,7 @@ pub(super) struct Part {
     /// Verschiebung beider Enden seit dem letzten Teilschritt
     ma: Vec3A,
     md: Vec3A,
+    outside: bool,
 }
 impl Part {
     /// Zwischen `x` und `y` am Anteil `to`, davor am Anteil `from`
@@ -55,13 +58,27 @@ impl Part {
         let (d, ma) = (b - a, a - at(x.a, y.a, from));
         let (ra, rb) = (x.ra + (y.ra - x.ra) * to + thick, x.rb + (y.rb - x.rb) * to + thick);
         let md = b - at(x.b, y.b, from) - ma;
-        Self { a, d, e: d / d.length_squared().max(1e-9), ra, dr: rb - ra, ma, md }
+        Self { a, d, e: d / d.length_squared().max(1e-9), ra, dr: rb - ra, ma, md, outside: y.outside }
     }
     /// Liegt `p` darin?
     pub fn reaches(&self, p: Vec3A) -> bool {
         let t = (p - self.a).dot(self.e).clamp(0.0, 1.0);
         let r = self.ra + self.dr * t;
         (p - self.a - self.d * t).length_squared() < r * r
+    }
+    /// Für Teile, die außen hängen: der Weg für `p` auf die Seite, auf der die Mitte `mid` des Stoffs liegt
+    pub fn inward(&self, p: Vec3A, mid: Vec3A) -> Option<Vec3A> {
+        let t = (p - self.a).dot(self.e).clamp(0.0, 1.0);
+        let (c, r) = (self.a + self.d * t, self.ra + self.dr * t);
+        let (d, to) = (p - c, mid - c);
+        let to = Vec3A::new(to.x, 0.0, to.z).normalize_or_zero();
+        let k = d.dot(to);
+        let wide = d - to * k;
+        let half = (r * r - wide.length_squared()).max(0.0).sqrt();
+        (self.outside && d.length_squared() < r * r).then(|| to * (half - k))
+    }
+    pub fn is_outside(&self) -> bool {
+        self.outside
     }
     /// Wie weit `p` in der Haut steckt, wohin es hinausgeht, und wie sich die Haut dort gerade bewegt hat
     pub fn inside(&self, p: Vec3A) -> Option<(f32, Vec3A, Vec3A)> {

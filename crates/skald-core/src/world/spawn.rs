@@ -101,6 +101,7 @@ impl World {
             visible: true,
             wind: false,
             rt: true,
+            rt_detail: 1.0,
             unseen: false,
             held: None,
             far: 0.0,
@@ -221,11 +222,12 @@ impl Entity {
         (self.pos, self.rot, self.scale) = (d.pos, d.quat(), d.scale.vec());
         (self.snow, self.glow, self.tint) = (d.snow, d.glow, d.tint);
         (self.dirt, self.dirt_color) = (d.dirt, d.dirt_color);
-        (self.visible, self.wind, self.rt, self.far) = (d.visible, d.wind, d.rt, d.far);
+        (self.visible, self.wind, self.far) = (d.visible, d.wind, d.far);
+        (self.rt, self.rt_detail) = (d.rt, d.rt_detail);
         self.shade = (!d.shade.is_empty()).then(|| Arc::new(d.shade.clone()));
         self.tags = d.tags.clone();
         (self.breaks, self.falls) = (d.breaks, d.falls);
-        (self.light, self.fire) = (d.light.clone(), d.fire);
+        (self.light, self.fire) = (d.light.clone(), d.fire.clone());
         self.effect = d.effect.as_ref().map(|e| e.at());
         self.plane = d.plane.as_ref().map(|p| Box::new(Flight::new(Arc::new(p.clone()))));
         (self.channels, self.mark) = (bits(&d.channels), d.mark);
@@ -244,6 +246,9 @@ impl Char {
         anim.breath.deep = desc.breath;
         anim.life.desc = desc.life;
         anim.wear_own(own);
+        let hung = desc.weapon.as_ref().map_or([None; 2], |w| [w.sheath.as_deref(), w.sling.as_deref()]);
+        anim.side.things.sheath = hung[0].map(bone).transpose()?;
+        anim.side.things.sling = hung[1].map(bone).transpose()?;
         if let Some(m) = &moves {
             anim.set_source(Some(m.start()), 0.0);
             anim.motion().shape(m.body);

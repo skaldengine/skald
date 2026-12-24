@@ -3,6 +3,7 @@
 use super::{Helper, LOOSE, Way, twist::above};
 use crate::anim::rig::Rig;
 use glam::Vec3;
+use skald_asset::motion::{Digit, digit};
 
 /// Krümmung der drei Glieder in einer Faust, Grad
 const FIST: [f32; 3] = [72.0, 92.0, 58.0];
@@ -31,22 +32,7 @@ pub(super) fn shut(r: f32) -> f32 {
     let c = if part < 0.22 { (part + 0.05) / 0.27 * LOOSE } else { LOOSE + (part - 0.22) / 0.78 * (1.0 - LOOSE) };
     c.clamp(0.0, 1.0)
 }
-/// Finger in der Reihenfolge der Hand, der Daumen ist 0
-fn finger(name: &str) -> Option<usize> {
-    const NOT: [&str; 7] = ["string", "spring", "weapon", "attach", "nub", "_end", "ik_"];
-    if NOT.iter().any(|w| name.contains(w)) {
-        return None;
-    }
-    let words = [("thumb", 0), ("index", 1), ("mid", 2), ("ring", 3), ("pink", 4), ("little", 4)];
-    if let Some(w) = words.iter().find(|w| name.contains(w.0)) {
-        // Mittelhandknochen bleiben, wo sie sind. Beim Daumen ist er das erste Glied
-        return (w.1 == 0 || !name.contains("meta")).then_some(w.1);
-    }
-    // Biped zählt: Finger0 ist der Daumen, Finger01 sein zweites Glied
-    let n = name.split_once("finger")?.1.chars().next()?.to_digit(10)?;
-    (n < 5).then_some(n as usize)
-}
-struct Digit {
+struct Bone {
     bone: usize,
     finger: usize,
     joint: usize,
@@ -66,14 +52,16 @@ pub(super) fn find(r: &Rig) -> Vec<Helper> {
 }
 fn of_hand(r: &Rig, k: usize) -> Vec<Helper> {
     let hand = r.arm[k].c;
-    let all: Vec<(usize, usize)> = r
+    let named: Vec<(usize, Digit)> = r
         .loose
         .iter()
         .filter(|b| above(r, **b).any(|p| p == hand))
-        .filter_map(|b| Some((*b, finger(&r.names[*b])?)))
+        .filter_map(|b| Some((*b, digit(&r.names[*b])?)))
         .collect();
+    let all: Vec<(usize, usize)> =
+        named.iter().filter(|n| matches!(n.1, Digit::Joint(_))).map(|n| (n.0, n.1.finger())).collect();
     let same = |b: usize, f: usize| all.contains(&(b, f));
-    let digits: Vec<Digit> = all
+    let digits: Vec<Bone> = all
         .iter()
         .map(|&(bone, finger)| {
             let next = all.iter().find(|n| n.1 == finger && above(r, n.0).next() == Some(bone));
@@ -84,7 +72,7 @@ fn of_hand(r: &Rig, k: usize) -> Vec<Helper> {
             let before = if joint == 0 { HALF[0] * u } else { r.bind[bone].distance(r.bind[up]) * 0.5 };
             // Hinter dem letzten Glied kommt nichts mehr, es ist etwas kürzer als das davor
             let own = if next.is_some() { dir.length() * 0.5 } else { before * 0.8 };
-            Digit { bone, finger, joint, dir: dir.normalize_or(Vec3::NEG_Y), size: [before, own, FLESH * u] }
+            Bone { bone, finger, joint, dir: dir.normalize_or(Vec3::NEG_Y), size: [before, own, FLESH * u] }
         })
         .collect();
     // Handfläche: quer zu den Fingern, vom Zeigefinger zum kleinen
@@ -105,18 +93,33 @@ fn of_hand(r: &Rig, k: usize) -> Vec<Helper> {
         _ => (Vec3::Z, Vec3::Z.cross(wrist) * side),
     };
     let palm = palm.normalize_or(Vec3::NEG_Y);
-    digits
-        .iter()
-        .filter(|d| d.joint < 3)
-        .map(|d| {
-            let thumb = d.finger == 0;
-            // Der Daumen legt sich vor die Handfläche, die anderen rollen sich ein, der kleine am weitesten
-            let to = if thumb { across * 0.75 + palm * 0.65 } else { palm };
-            let much = if thumb { 1.0 } else { 0.94 + 0.04 * d.finger as f32 };
-            let axis = d.dir.cross(to).normalize_or(Vec3::Z * side);
-            Helper { bone: d.bone, way: Way::Finger { hand: k, axis, joint: d.joint, much, thumb, size: d.size } }
-        })
-        .collect()
+    // Der Daumen legt sich vor die Handfläche, die anderen rollen sich ein, der kleine am weitesten
+    let way = |finger: usize, dir: Vec3| {
+        let thumb = finger == 0;
+        let to = if thumb { across * 0.75 + palm * 0.65 } else { palm };
+        let much = if thumb { 1.0 } else { 0.94 + 0.04 * finger as f32 };
+        (dir.cross(to).normalize_or(Vec3::Z * side), much)
+    };
+    let mut out = vec![];
+    for d in digits.iter().filter(|d| d.joint < 3) {
+        let (axis, much) = way(d.finger, d.dir);
+        // Fehlt der Mittelhandknochen, nimmt das erste Glied dessen Drehung mit
+        let whole = !named.contains(&(r.parent[d.bone] as usize, Digit::Palm(d.finger)));
+        let way = Way::Finger { hand: k, axis, joint: d.joint, much, finger: d.finger, size: d.size, whole };
+        out.push(Helper { bone: d.bone, way });
+    }
+    for &(bone, what) in &named {
+        let root = digits.iter().find(|d| d.finger == what.finger() && d.joint == 0);
+        out.extend(match (what, root) {
+            (Digit::Palm(finger), _) => Some(Helper { bone, way: Way::Palm { hand: k, finger } }),
+            (Digit::Knuckle(finger), Some(d)) => {
+                let (axis, much) = way(finger, d.dir);
+                Some(Helper { bone, way: Way::Knuckle { hand: k, finger, axis, much } })
+            }
+            _ => None,
+        });
+    }
+    out
 }
 
 #[cfg(test)]

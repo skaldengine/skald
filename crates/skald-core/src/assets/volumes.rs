@@ -19,6 +19,25 @@ struct VolHead {
     /// Kasten in Metern
     min: [f32; 3],
     max: [f32; 3],
+    /// Bilder je Sekunde
+    #[serde(default = "film")]
+    fps: f32,
+    /// So schnell steigt das Heiße im Mittel, in m/s: Damit wandert es zwischen zwei Bildern weiter
+    #[serde(default)]
+    rise: f32,
+    /// `smoke`: Hitze und Ruß. `gas`: brennbares Gas (Wurzel davon) und Hitze
+    #[serde(default)]
+    kind: VolKind,
+}
+#[derive(Deserialize, Default, PartialEq)]
+#[serde(rename_all = "lowercase")]
+enum VolKind {
+    #[default]
+    Smoke,
+    Gas,
+}
+fn film() -> f32 {
+    24.0
 }
 impl VolHead {
     /// Größe eines der Volumen: je Punkt Hitze und Ruß
@@ -45,8 +64,32 @@ fn frames(r: &mut Renderer, name: &str, b: &[u8]) -> Result<VolumeTex> {
     let len = h.bytes();
     let all = (0..h.frames as usize).map(|i| thin_volume(h.size, &b[i * len..(i + 1) * len]));
     let first = r.res.sequence(name, all)?;
-    let wide = (h.max[0] - h.min[0]) / (h.max[1] - h.min[1]);
-    Ok(VolumeTex { first, frames: h.frames, wide })
+    let size = std::array::from_fn(|i| h.max[i] - h.min[i]);
+    Ok(VolumeTex {
+        first,
+        frames: h.frames,
+        wide: size[0] / size[1],
+        lo: h.min,
+        size,
+        pace: h.fps.max(0.1),
+        rise: h.rise,
+        gas: h.kind == VolKind::Gas,
+    })
+}
+
+/// Jedes `fire.volume` in einer Datei, wie tief es auch steht
+fn flames(t: &toml::Table, out: &mut BTreeSet<String>) {
+    for (k, v) in t {
+        let all = match v {
+            toml::Value::Array(a) => a.iter().collect(),
+            _ => vec![v],
+        };
+        for t in all.into_iter().filter_map(|v| v.as_table()) {
+            let name = t.get("volume").and_then(|n| n.as_str()).filter(|n| k == "fire" && !n.is_empty());
+            out.extend(name.map(String::from));
+            flames(t, out);
+        }
+    }
 }
 
 impl Assets {
@@ -55,7 +98,7 @@ impl Assets {
         match files::read(&p) {
             Ok(b) => {
                 let v = frames(r, "fire", &b).with_context(|| format!("{}, unpack Skald again", p.display()))?;
-                r.fire_tex = (v.first, v.frames);
+                r.fire_tex = Some(v);
             }
             // Ein fertiges Spiel ohne Feuer hat die Datei mit Absicht nicht
             Err(_) if self.burns() => {
@@ -65,7 +108,7 @@ impl Assets {
         }
         Ok(())
     }
-    /// Volumen, die ein Effekt des Spiels nennt. Einmal geladen bleiben sie
+    /// Volumen, die ein Effekt oder ein Feuer des Spiels nennt. Einmal geladen bleiben sie
     pub(super) fn upload_volumes(&self, r: &mut Renderer) -> Result<()> {
         for n in self.volumes()? {
             if r.res.volumes.contains_key(&n) {
@@ -77,14 +120,21 @@ impl Assets {
                     let v = frames(r, &n, &b).with_context(|| file)?;
                     r.res.volumes.insert(n, v);
                 }
-                Err(_) => log::warn!("{file} is missing, the effect that names it stays without its smoke"),
+                Err(_) => log::warn!("{file} is missing, what names it stays without its smoke or flame"),
             }
         }
         Ok(())
     }
-    /// Namen aller Volumen aus `effects/`
+    /// Namen aller Volumen aus `effects/` und die der Feuer in Szenen und Bausteinen
     pub fn volumes(&self) -> Result<BTreeSet<String>> {
-        Ok(self.effects()?.into_iter().flat_map(|d| d.volume).map(|v| v.file).collect())
+        let mut out: BTreeSet<_> = self.effects()?.into_iter().flat_map(|d| d.volume).map(|v| v.file).collect();
+        for p in files::walk(&self.game).into_iter().filter(|p| Workspace::is_source(&self.game, p)) {
+            let text = if p.extension().is_some_and(|x| x == "toml") { files::read_to_string(&p)? } else { continue };
+            if text.contains("fire") && text.contains("volume") {
+                flames(&toml::from_str(&text).unwrap_or_default(), &mut out);
+            }
+        }
+        Ok(out)
     }
     /// Modelle, die Effekte des Spiels werfen
     pub(super) fn thrown_models(&self) -> Result<BTreeSet<String>> {
@@ -162,6 +212,14 @@ mod tests {
         let n = 8 + u32::from_le_bytes(b[4..8].try_into().unwrap()) as usize;
         let raw = [&b[..n], &all[..]].concat();
         assert_eq!(read(&raw).unwrap().1, all);
+        assert!(h.fps == 24.0 && h.kind == VolKind::Smoke);
         assert!(read(&raw[..raw.len() - 9]).is_err() && read(&b[..60]).is_err() && read(b"RIFF....").is_err());
+    }
+    #[test]
+    fn fires_name_their_own_volumes() {
+        let t = "[fire]\nvolume = \"camp\"\n[[entity]]\nname = \"a\"\nfire = { volume = \"torch\" }\n[[volume]]\nfile = \"x\"";
+        let mut out = BTreeSet::new();
+        flames(&toml::from_str(t).unwrap(), &mut out);
+        assert_eq!(out.into_iter().collect::<Vec<_>>(), ["camp", "torch"]);
     }
 }

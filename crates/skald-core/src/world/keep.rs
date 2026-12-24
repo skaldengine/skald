@@ -177,7 +177,7 @@ impl World {
             rooted: self.scape.as_ref().map(|s| s.keep()),
             dug: self.dug().cloned(),
             water: self.pools.keep(),
-            scene: (self.scene.env.clone(), self.scene.sky.clone(), self.scene.fire),
+            scene: (self.scene.env.clone(), self.scene.sky.clone(), self.scene.fire.clone()),
             flat: self.flat.as_ref().map(|p| p.keep()),
         }
     }

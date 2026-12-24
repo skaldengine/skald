@@ -236,7 +236,7 @@ skald anim slide hero                          # do the feet slide?
 
 Most skeletons have more bones than the 23 that motions are made of. For these the engine finds out by itself what they are for:
 
-- **Single fingers.** They close together with the hand. A thing in the hand closes them: how thick it is there is measured on its model, and each joint bends until it lies on it. `fist` under [`[weapon]`](scene-format.md#characters) sets it by hand, and `e:fingers("hand_r", 0.8)` does it from a script.
+- **Single fingers.** A [recording that has them](motion.md#fingers) moves each one. Otherwise they close together with the hand. A thing in the hand closes them: how thick it is there is measured on its model, and each joint bends until it lies on it. `fist` under [`[weapon]`](scene-format.md#characters) sets it by hand, and `e:fingers("hand_r", 0.8)` does it from a script.
 - **Twist bones** in arms and legs. They share the twist of hand and foot, so that the forearm does not look like a candy wrapper.
 - **More vertebrae.** They bend with those above and below them.
 - **Eyes.** They become `eye_l` and `eye_r`, which [faces](faces.md) turn.

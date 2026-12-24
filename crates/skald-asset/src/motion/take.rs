@@ -1,5 +1,5 @@
 //! Eine Aufnahme: Haltungen in festem Takt, der Weg am Boden, wann welcher Fuß steht, und Marken.
-use super::{BonePose, Skeleton, bits};
+use super::{BonePose, Hands, SLOTS, Skeleton, Things, bits};
 use anyhow::{Result, ensure};
 use glam::{Quat, Vec3};
 use serde::{Deserialize, Serialize};
@@ -65,8 +65,17 @@ pub struct Take {
     /// Zahl der Zeitpunkte
     pub frames: usize,
     pub(super) bones: usize,
+    /// Hinter den Knochen stehen einzelne Finger
+    #[serde(default)]
+    pub(super) fingers: bool,
+    /// Führt sie die Waffe, die Scheide?
+    #[serde(default)]
+    pub(super) things: [bool; 2],
     #[serde(skip)]
     pub(super) way: Vec<[f32; 3]>,
+    /// Lage der Dinge je Zeitpunkt, leer ohne sie
+    #[serde(skip)]
+    pub(super) places: Vec<[f32; 14]>,
     #[serde(skip)]
     pub(super) down: Vec<u8>,
     /// Anfang jedes Blocks in `data`
@@ -76,6 +85,11 @@ pub struct Take {
     pub(super) data: Vec<u8>,
 }
 
+/// Alle Drehungen einer Haltung hintereinander
+fn all(p: &BonePose, fingers: bool) -> Vec<Quat> {
+    let more = if fingers { &p.hands.rot[..] } else { &[] };
+    p.rot.iter().chain(more).copied().collect()
+}
 impl Take {
     /// `most`: größter erlaubter Fehler je Knochen in Metern, gemessen am äußersten Punkt, der an ihm hängt
     pub fn pack(r: &RawTake, s: &Skeleton, most: f32) -> Result<Self> {
@@ -84,12 +98,17 @@ impl Take {
         ensure!(r.way.len() == n && r.down.len() == n, "'{}': incomplete tracks", r.name);
         let good = |p: &BonePose| p.rot.len() == s.len() && p.root.is_finite() && p.rot.iter().all(|q| q.is_finite());
         ensure!(r.poses.iter().all(good), "'{}' contains invalid numbers", r.name);
-        let lever = s.lever();
+        let fingers = r.poses.iter().all(|p| p.hands.rot.len() == SLOTS);
+        let things = [0, 1].map(|k| r.poses.iter().all(|p| p.things.known[k] >= 1.0));
+        let mut lever = s.lever();
+        if fingers {
+            lever.extend(Hands::lever());
+        }
         let (mut blocks, mut data) = (vec![], vec![]);
         for a in (0..n - 1).step_by(bits::BLOCK) {
             let p = &r.poses[a..(a + bits::BLOCK + 1).min(n)];
             let root: Vec<Vec3> = p.iter().map(|p| p.root).collect();
-            let rot: Vec<Vec<Quat>> = p.iter().map(|p| p.rot.clone()).collect();
+            let rot: Vec<Vec<Quat>> = p.iter().map(|p| all(p, fingers)).collect();
             blocks.push(data.len() as u32);
             data.extend(bits::pack(&root, &rot, &lever, most));
         }
@@ -103,6 +122,9 @@ impl Take {
             source: r.source.clone(),
             frames: n,
             bones: s.len(),
+            fingers,
+            things,
+            places: if things == [false; 2] { vec![] } else { r.poses.iter().map(|p| p.things.save()).collect() },
             way: r.way.iter().map(|w| [w.pos.x, w.pos.z, w.yaw]).collect(),
             down: r.down.iter().map(|d| d[0] as u8 | (d[1] as u8) << 1).collect(),
             blocks,
@@ -138,13 +160,18 @@ impl Take {
     }
     /// Gepackte Größe in Bytes
     pub fn bytes(&self) -> usize {
-        self.data.len() + self.blocks.len() * 4 + self.way.len() * 12 + self.down.len()
+        self.data.len() + self.blocks.len() * 4 + self.way.len() * 12 + self.places.len() * 56 + self.down.len()
+    }
+    /// Spuren von Drehungen in jedem Block
+    pub(super) fn lanes(&self) -> usize {
+        self.bones + if self.fingers { SLOTS } else { 0 }
     }
     /// Prüfsumme des Inhalts, für alles, was aus der Aufnahme gerechnet und aufgehoben wird
     pub fn stamp(&self) -> u64 {
         let way = self.way.iter().flatten().flat_map(|x| x.to_le_bytes());
         let all = self.data.iter().chain(&self.down).copied().chain(way);
-        all.fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3))
+        let places = self.places.iter().flatten().flat_map(|x| x.to_le_bytes());
+        all.chain(places).fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3))
     }
     /// Zeitpunkt und Anteil zum nächsten. Im Kreis geht es von vorne weiter.
     #[inline]
@@ -165,8 +192,17 @@ impl Take {
         let i = i.min(self.frames - 1);
         let k = (i / bits::BLOCK).min(self.blocks.len() - 1);
         let n = (self.frames - k * bits::BLOCK).min(bits::BLOCK + 1);
-        out.rot.resize(self.bones, Quat::IDENTITY);
+        out.rot.resize(self.lanes(), Quat::IDENTITY);
         bits::unpack(&self.data[self.blocks[k] as usize..], i - k * bits::BLOCK, n, u, &mut out.root, &mut out.rot);
+        out.hands.rot.clear();
+        out.hands.known = [if self.fingers { 1.0 } else { 0.0 }; 2];
+        out.hands.rot.extend(out.rot.drain(self.bones..));
+        out.things = Things::default();
+        if let Some(a) = self.places.get(i) {
+            out.things = Things::load(a, self.things);
+            let b = self.places.get(i + 1).filter(|_| u > 0.0).map(|b| Things::load(b, self.things));
+            b.iter().for_each(|b| out.things.blend(b, [u; 2]));
+        }
     }
     /// Stelle am Boden im Zeitpunkt `i`
     #[inline]

@@ -76,6 +76,12 @@ pub fn close(p: &mut [BonePose]) {
             *q = (*q * t).normalize();
         }
     }
+    // Finger springen nicht, sie gleiten im letzten Stück zur ersten Haltung hin
+    let n = (last / 5).max(1);
+    for i in 0..n {
+        p[last - i].hands.blend(&first.hands, [1.0 - i as f32 / n as f32; 2]);
+        p[last - i].things.blend(&first.things, [1.0 - i as f32 / n as f32; 2]);
+    }
     let a = p[0].clone();
     p[last] = a;
 }

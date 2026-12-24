@@ -178,13 +178,13 @@ Transparent things never enter the visibility buffer. They are in a ray tracing 
 
 ### Visibility buffer
 
-Geometry writes no colours, only which triangle covers which pixel. The `materials` pass then computes every material once per visible pixel, no matter how many surfaces lie behind each other, and it does not pay for the partly covered pixel groups at the edges of tiny triangles. It fetches the three vertices, derives position, texture coordinates and their exact change from pixel to pixel, and evaluates the layers of the material.
+Geometry writes no colours, only which triangle covers which pixel. The `materials` pass then computes every material once per visible pixel, no matter how many surfaces lie behind each other, and it does not pay for the partly covered pixel groups at the edges of tiny triangles. It fetches the three vertices, derives position, texture coordinates and their exact change from pixel to pixel, and evaluates the layers of the material. The pass exists in four versions, because code costs time even where it does not run: with and without what only some materials have (paint, `fabric`, stacked layers), and with and without decals and contact with the ground. Every frame takes the smallest that fits. If some materials in it need the large version, both run, and each leaves out the pixels of the other.
 
 Solid clusters need no fragment work at all. Only clusters with holes, such as leaves cut out by a texture or a wall that fades in front of the camera, are drawn by a second pipeline that can discard pixels.
 
 ### Characters
 
-Skinning uses dual quaternions with four weights per vertex and up to 256 joints. A compute shader writes the deformed vertices, and the G-buffer pass and the ray tracing structures read the same result. A distant character deforms only the vertices its current level of detail needs. Up to six characters within about 11 m use their detailed ray tracing mesh, the rest a coarse one that is updated less often the further away they are.
+Skinning uses dual quaternions with four weights per vertex and up to 256 joints. A compute shader writes the deformed vertices, and the G-buffer pass and the ray tracing structures read the same result. A distant character deforms only the vertices its current level of detail needs. Up to six characters within about 11 m use their detailed ray tracing mesh, the rest a coarse one that is updated less often the further away they are. Rays leave a character by as much as its ray tracing mesh may be off, by at most 5 mm up close, so that no part of it lies in its own shadow. When a character has loose hair and together they would be too much for rays, the hair gets at most half as many triangles of its own, so that skin and clothes keep all of theirs.
 
 ## Light
 

@@ -14,6 +14,7 @@ struct Layer {
     float pom;
     float hex; // Muster ohne Wiederholung: -1 aus, 0 nur versetzt, 1 auch gedreht
     float relief; // so weit steht die Fläche heraus, in Metern
+    float bump_far; // ab hier ist `bump` verschwunden, in Metern, 0 = nie
 };
 struct Material {
     Layer a, b;
@@ -55,6 +56,7 @@ static const uint M_CUT = 4096; // Blatt: Deckkraft statt Höhe im Alphakanal, L
 static const uint M_EVERGREEN = 8192; // färbt sich im Herbst nicht
 static const uint M_OWN = 1u << 30; // Shader des Spiels
 static const uint M_PIERCED = 1u << 29; // der macht Löcher
+static const uint M_RICH = 1u << 16; // das rechnet nur der größere Durchgang, siehe SPLIT
 static const uint M_GROOM = 1u << 15; // Haare wachsen darauf, siehe material_groom.slang
 static const uint M_FUR = 1u << 19; // Haare: Emission trägt dann die Richtung der Strähne
 static const float LEAF = .45; // Kennung im vierten Materialkanal

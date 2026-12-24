@@ -10,6 +10,7 @@ struct Fabric {
     float drape; // lange Falten nach unten
     float thread; // Dicke eines Fadens in Metern
     uint weave; // 0 = keine, 1 Leinwand, 2 Köper, 3 Atlas, 4 Maschen
+    bool neutral; // farbiges Licht macht ihn nur heller
 };
 static const uint M_FABRIC = 1u << 27;
 
@@ -20,6 +21,8 @@ void thread_frame(float3 n, out float3 x, out float3 y) {
     x = normalize(x);
     y = cross(n, x);
 }
+/// Im Kanal der Streuung: kein Atlas, sondern Stoff, der die Farbe des Lichts nicht annimmt
+static const float NEUTRAL = 1;
 /// Richtung der Fäden aus dem Kanal der Streuung, siehe satin_way()
 float3 thread_dir(float3 n, float way) {
     float3 x, y;
@@ -37,5 +40,6 @@ Fabric fabric_of(Paint p) {
     c.drape = p.coat_rough;
     c.thread = p.flakes;
     c.weave = uint(p.flake_size + .5);
+    c.neutral = p.peel > .5;
     return c;
 }

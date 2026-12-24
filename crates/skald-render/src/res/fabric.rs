@@ -34,10 +34,21 @@ pub struct FabricDesc {
     pub weave: Option<Weave>,
     /// Dicke eines Fadens in Metern
     pub thread: f32,
+    /// Farbiges Licht färbt ihn nicht, es macht ihn nur heller
+    pub neutral: bool,
 }
 impl Default for FabricDesc {
     fn default() -> Self {
-        Self { color: [1.0; 3], sheen: None, fuzz: 0.5, soft: 0.6, drape: 0.4, weave: None, thread: 0.0015 }
+        Self {
+            color: [1.0; 3],
+            sheen: None,
+            fuzz: 0.5,
+            soft: 0.6,
+            drape: 0.4,
+            weave: None,
+            thread: 0.0015,
+            neutral: false,
+        }
     }
 }
 
@@ -52,6 +63,10 @@ pub(super) fn row(name: &str, c: &FabricDesc, bare: bool) -> Result<PaintGpu> {
         "Material '{name}': fabric.thread is in metres and must be between 0.0001 and 0.1, it is {}",
         c.thread
     );
+    ensure!(
+        !(c.neutral && c.weave == Some(Weave::Satin)),
+        "Material '{name}': fabric.neutral is for matt cloth, it does not go together with weave = \"satin\""
+    );
     let weave = c.weave.unwrap_or(if bare { Weave::Plain } else { Weave::None });
     Ok(PaintGpu {
         flip: c.sheen.unwrap_or([-1.0; 3]),
@@ -60,7 +75,7 @@ pub(super) fn row(name: &str, c: &FabricDesc, bare: bool) -> Result<PaintGpu> {
         coat_rough: c.drape,
         flakes: c.thread,
         flake_size: weave as u32 as f32,
-        peel: 0.0,
+        peel: c.neutral as u32 as f32,
     })
 }
 
@@ -79,5 +94,12 @@ mod tests {
         let e = row("coat", &FabricDesc { thread: 2.0, ..Default::default() }, true).unwrap_err().to_string();
         assert!(e.contains("coat") && e.contains("fabric.thread"));
         assert!(row("coat", &FabricDesc { fuzz: 1.5, ..Default::default() }, true).is_err());
+    }
+    #[test]
+    fn neutral_cloth_is_marked_and_never_satin() {
+        let c = FabricDesc { neutral: true, ..Default::default() };
+        assert_eq!((row("x", &c, true).unwrap().peel, row("x", &Default::default(), true).unwrap().peel), (1.0, 0.0));
+        let e = row("robe", &FabricDesc { weave: Some(Weave::Satin), ..c }, true).unwrap_err().to_string();
+        assert!(e.contains("robe") && e.contains("fabric.neutral"));
     }
 }

@@ -47,6 +47,7 @@ impl Resources {
             self.edition += 1;
         }
         // Hinter den Materialien stehen ihre Lagen, dort bedeuten die Schalter etwas anderes
+        out[..descs.len()].iter_mut().for_each(rich::mark);
         self.rich = out[..descs.len()].iter().any(rich::needs);
         self.grooms = descs.iter().filter(|d| d.1.groom.is_some()).count();
         self.own.set(own);
@@ -64,6 +65,7 @@ impl Resources {
             if d.every_layer().any(|l| l.set == set) {
                 let (at, n) = (self.materials[i].stack, self.materials[i].stack_n);
                 self.materials[i] = MaterialGpu { stack: at, stack_n: n, ..self.material(name, d)? };
+                rich::mark(&mut self.materials[i]);
                 for (k, l) in d.layers.iter().enumerate() {
                     self.materials[at as usize + k] = stack::row(l, self.layer(name, d, &l.a)?.0);
                 }
@@ -169,6 +171,7 @@ impl Resources {
                 pom: l.depth,
                 hex: hex(d, l),
                 relief: l.relief.clamp(0.0, 0.5),
+                bump_far: l.bump_far.max(0.0),
             },
             s,
         ))

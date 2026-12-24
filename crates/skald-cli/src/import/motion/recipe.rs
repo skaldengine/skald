@@ -41,9 +41,15 @@ pub struct SourceDesc {
     #[serde(rename = "ref")]
     pub stand: Option<f32>,
     pub ref_file: Option<PathBuf>,
+    /// Die Datei ist für genau diesen Körper gemacht: Ihre Ruhelage gilt, nichts wird aus der Bewegung geschätzt
+    #[serde(default)]
+    pub exact: bool,
     /// Skald-Knochen → Name in der Datei, wo die Erkennung nicht reicht
     #[serde(default)]
     pub bones: BTreeMap<String, String>,
+    /// Knochen der Datei, die ein Ding sind: `weapon`, `sheath`
+    #[serde(default)]
+    pub things: BTreeMap<String, String>,
     /// Woher und unter welcher Lizenz, steht in der fertigen Datei
     pub credit: String,
 }

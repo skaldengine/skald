@@ -50,7 +50,8 @@ pub struct Renderer {
     pub blue_noise: u32,
     pub font: u32,
     /// Erste Textur-Nummer und Anzahl der Feuer-Volumen
-    pub fire_tex: (u32, u32),
+    /// Die Flamme der Engine
+    pub fire_tex: Option<crate::VolumeTex>,
     _noise: Image,
     pub(crate) last: Last,
     /// Große Listen des letzten Bildes, siehe [`Lists`]
@@ -117,7 +118,7 @@ impl Renderer {
             _noise: noise::cube(gpu)?,
             blue_noise: 0,
             font: 0,
-            fire_tex: (0, 0),
+            fire_tex: None,
             last: Last::default(),
             lists: Lists::default(),
             own: Default::default(),

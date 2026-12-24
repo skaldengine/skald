@@ -14,10 +14,12 @@ void ground_base(inout Work w, float2 p, float2 px, float2 py, float3 vt) {
 }
 /// Kein Schnee ist überall gleich: alter und frischer Schnee, vom Wind geriffelter Harsch, vereiste Stellen
 void ground_weather(inout Work w, float2 p, bool schnee) {
+    if (w.m.wear <= 0) return;
     float alt = fbm3(float3(p * .045, 1), 3), fl = fbm3(float3(p * .19, 5), 4);
-    w.s.base *= lerp(schnee ? float3(.74, .80, .90) : float3(.86, .80, .72),
+    float3 fleck = lerp(schnee ? float3(.74, .80, .90) : float3(.86, .80, .72),
         schnee ? float3(1.03, 1.01, .98) : float3(1.08, 1.05, .96), smoothstep(.30, .62, alt * .6 + fl * .4));
-    float harsch = !schnee ? 0 : smoothstep(.50, .60, fbm3(float3(p * .13 + 7, 2), 4) + (fl - .5) * .25);
+    w.s.base *= lerp(float3(1), fleck, w.m.wear);
+    float harsch = !schnee ? 0 : smoothstep(.50, .60, fbm3(float3(p * .13 + 7, 2), 4) + (fl - .5) * .25) * w.m.wear;
     if (harsch > .01) {
         float2 wd = float2(.93, .37);
         float ph = dot(p, wd) * 21 + fbm3(float3(p * 1.3, 4), 3) * 13, sharp = sin(ph + .7 * sin(ph));
@@ -27,7 +29,8 @@ void ground_weather(inout Work w, float2 p, bool schnee) {
         w.s.rough = lerp(w.s.rough, .46, harsch * .6);
         w.sparkle *= 1 - harsch * .6;
     }
-    float eis = !schnee ? 0 : smoothstep(.605, .66, fbm3(float3(p * .33 + 23, 3), 4)) * smoothstep(.80, .93, w.n.y);
+    float eis = !schnee ? 0 : smoothstep(.605, .66, fbm3(float3(p * .33 + 23, 3), 4));
+    eis *= smoothstep(.80, .93, w.n.y) * w.m.wear;
     if (eis > .01) {
         float g = eis * smoothstep(.65, .35, w.s.height);
         w.s.base = lerp(w.s.base, float3(.50, .63, .74), g * .75);
@@ -138,4 +141,6 @@ void ground(inout Work w, VOut v) {
     if (steep > .01) ground_rock(w, v, schnee, steep);
     w.s.ao *= v.color.r;
     ground_colors(w, v);
+    w.s.base *= lerp(1, .9, tr.y);
+    w.s.ao *= pit_open(w.f, v.world.xz, tr.x);
 }

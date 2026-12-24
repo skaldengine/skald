@@ -57,6 +57,7 @@ const FABRIC: &[(&str, &str, Hint)] = &[
     ("drape", "Long folds that hang down", Range(0.0, 1.0, "")),
     ("weave", "Threads", Choice(&["none", "plain", "twill", "satin", "knit"])),
     ("thread", "Thickness of a thread", Log(0.0002, 0.05, " m")),
+    ("neutral", "Coloured light does not colour it", Auto),
 ];
 const BURNS: &[(&str, &str, Hint)] = &[
     ("after", "Catches fire after", Log(0.1, 120.0, " s")),
@@ -106,6 +107,7 @@ const LAYER: &[(&str, &str, Hint)] = &[
     ("rough", "Roughness", Range(0.0, 3.0, "×")),
     ("metal", "Metal", Range(0.0, 1.0, "×")),
     ("bump", "Relief", Range(0.0, 3.0, "×")),
+    ("bump_far", "Relief ends at", Log(1.0, 1000.0, " m")),
     ("depth", "Visible depth", Range(0.0, 0.2, " m")),
     ("relief", "Stands out as real geometry", Range(0.0, 0.5, " m")),
     ("detail", "Fine structure and blotches", Range(0.0, 2.0, "")),

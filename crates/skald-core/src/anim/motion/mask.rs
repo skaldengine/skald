@@ -55,6 +55,8 @@ impl Mask {
             a.blend(b, w, m);
             return;
         }
+        a.hands.blend(&b.hands, H::FINGERS.map(|i| self.0[i] * w));
+        a.things.blend(&b.things, [H::HAND[1], H::CHEST].map(|i| self.0[i] * w));
         let mut ga = [Quat::IDENTITY; H::COUNT];
         let mut gb = ga;
         let mut now = ga;

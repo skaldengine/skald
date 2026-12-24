@@ -127,8 +127,8 @@ float satin_way(Work w, VOut v) {
     float way = atan2(dot(t, y), dot(t, x)) / PI;
     return (1 + 253 * frac(way + 1)) / 255;
 }
-/// Zum Schluss: Die Emission trägt den Flaum, die Kennung, wie weich er ist, die Streuung den Lauf der Fäden oder 0.
-/// Alles drei liest composite_fabric.slang
+/// Zum Schluss: Die Emission trägt den Flaum, die Kennung, wie weich er ist, die Streuung den Lauf der Fäden, NEUTRAL
+/// oder 0. Alles drei liest composite_fabric.slang
 void fabric_done(inout Work w, VOut v) {
     // Was etwas anderes verdeckt, nass ist oder leuchtet, ist kein trockener Stoff mehr
     if ((w.m.flags & M_FABRIC) == 0 || w.special != 1 || any(w.emissive > .001)) return;
@@ -141,5 +141,5 @@ void fabric_done(inout Work w, VOut v) {
     // Nasser Flaum liegt an
     w.emissive = sheen * c.fuzz * smoothstep(.15, .40, w.s.rough);
     w.special = lerp(K_FABRIC, K_FABRIC_SOFT, c.soft) * 4;
-    w.sss = c.weave == 3 ? satin_way(w, v) : 0;
+    w.sss = c.weave == 3 ? satin_way(w, v) : c.neutral ? NEUTRAL : 0;
 }

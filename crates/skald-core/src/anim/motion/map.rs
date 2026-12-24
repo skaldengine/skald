@@ -60,6 +60,16 @@ impl RigMap {
             *q = up.inverse() * *q * t[i];
         }
     }
+    /// Dasselbe für die Finger der Hand `k`
+    pub(super) fn fit_hand(&self, k: usize, fingers: &mut [Quat]) {
+        let Some(t) = self.turn.as_ref().map(|t| t[H::HAND[k]]) else { return };
+        fingers.iter_mut().for_each(|q| *q = t.inverse() * *q * t);
+    }
+    /// Dasselbe für ein Ding in der rechten Hand
+    pub(super) fn fit_thing(&self, (p, q): (Vec3, Quat)) -> (Vec3, Quat) {
+        let t = self.turn.as_ref().map_or(Quat::IDENTITY, |t| t[H::HAND[1]].inverse());
+        (t * p, t * q)
+    }
     /// Haltung aus den Knochen in der Welt ablesen
     pub(in super::super) fn read(&self, f: &Frame, global: &[(Quat, Vec3)], out: &mut BonePose) {
         out.rot.resize(self.skel.len(), Quat::IDENTITY);

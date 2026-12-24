@@ -15,6 +15,8 @@ pub struct LayerDesc {
     pub rough: f32,
     pub metal: f32,
     pub bump: f32,
+    /// Ab diesem Abstand in Metern ist `bump` verschwunden, 0 = nie
+    pub bump_far: f32,
     /// Sichtbare Tiefe in Metern (nur bei UV und Boden)
     pub depth: f32,
     /// So weit steht die Fläche heraus, in Metern: echte Geometrie nahe der Kamera
@@ -37,6 +39,7 @@ impl Default for LayerDesc {
             bump: 1.0,
             depth: 0.0,
             relief: 0.0,
+            bump_far: 0.0,
             uv: false,
             detail: 1.0,
             hex: None,
@@ -188,5 +191,16 @@ impl MaterialDesc {
     pub fn every_set<'a>(&'a self, shelf: &'a Shelf) -> impl Iterator<Item = &'a String> {
         let own = self.shader.as_deref().map_or(vec![], |s| shelf.sets(s, &self.values));
         self.every_layer().map(|l| &l.set).chain(own)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn relief_fades_with_distance_only_when_asked() {
+        let of = |t: &str| serde_json::from_str::<LayerDesc>(t).unwrap();
+        assert_eq!(of(r#"{"bump": 2}"#).bump_far, 0.0);
+        assert_eq!(of(r#"{"bump_far": 45}"#).bump_far, 45.0);
     }
 }

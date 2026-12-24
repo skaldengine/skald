@@ -164,9 +164,11 @@ Every value can also be read and written at runtime as `world.env.<key>` or `ska
 | `sun_strength` | 1.5 | 0 turns it off |
 | `sun_size` | 1.2 | Apparent diameter in degrees. Larger gives softer shadows. |
 | `moon` | true | Draw a moon instead of a sun disc |
+| `sun_disc` | 1 | Brightness of that disc in the sky. 0 = none, for a `sky_image` whose sun is already painted. The light stays. |
 | `zenith` | `[0.030, 0.060, 0.135]` | Sky colour overhead |
-| `horizon` | `[0.16, 0.24, 0.36]` | Sky colour at the horizon, also tints the fog |
+| `horizon` | `[0.16, 0.24, 0.36]` | Sky colour at the horizon, also tints the fog unless it has a `fog_color` of its own |
 | `sky` | 1.0 | Brightness of the sky and its light |
+| `sky_look` | 1.0 | How bright the sky and the haze in front of it look, compared to the light they give. `sky = 2` with `sky_look = 0.5` lights the ground twice as much under the same sky: a dark evening sky over bright snow, as painters like it. |
 | `sky_image` | `""` | Photographed sky, `skies/<name>.hdr` (equirectangular Radiance HDR). It replaces the calculated sky and also supplies the ambient light. The sun still comes from `sun_angle` and `sun_height`, so turn the picture until its sun stands there. |
 | `sky_turn` | 0 | Turns the sky picture around the vertical axis, in degrees |
 | `indoor` | 0 | 1 = the whole scene lies inside: light of the sky arrives only where a ray really finds the sky. Without it caves and rooms look milky. In a zone it applies to the area of the zone. For a house or a cave in an open scene use [`[[indoor]]`](#indoor-houses-and-caves). |
@@ -174,6 +176,8 @@ Every value can also be read and written at runtime as `world.env.<key>` or `ska
 | `aurora` | 1.0 | Strength of the northern lights, 0 = none. A bright `zenith`, as by day, hides them |
 | `fog` | 0.010 | Density |
 | `fog_height` | 5.0 | Height in metres over which fog thins out, at least 0.1 |
+| `fog_color`, `fog_own` | `[0.16, 0.24, 0.36]`, 0 | A colour for the fog that does not depend on the sky, and how much it counts: 0 = the fog takes its colour from the sky and what it lights, 1 = only from `fog_color`. Sun and lamps shine into it either way. |
+| `fog_sky` | 1 | How much the fog also lies in front of the sky. 0 for a `sky_image` that shows its haze already, or for a clear sky above misty ground. |
 | `fog_far` | 70 | Reach of the fog volume with visible shafts of light, in metres, at least 5. Farther away the fog is calculated without shadows and without lamps. |
 | `snowfall` | 0.5 | Falling snow. Also sets how fast tracks fill up. |
 | `dust` | 0 | Motes in the air that light up where light falls, 1 = many |
@@ -249,6 +253,7 @@ An entity needs at least one of `model`, `character`, `car`, `collider`, `light`
 | `visible` | true | |
 | `wind` | false | Bend with the wind, for plants. They also give way to the feet of characters and to the downwash of flying creatures. The alpha of the vertex colours says how far a point moves: 1 = about a metre, a blade of grass wants 0.1 at the tip and 0 at the root. |
 | `rt` | true | Visible to rays: casts shadows and appears in reflections. Turn it off for small things nobody would miss there. |
+| `rt_detail` | 1 | 0.01–1: how fine the mesh is that its shadows, bounced light and reflections are made with. 1 = as fine as the distance needs, 0.05 = off by up to twenty times as much: 5 cm from close up, 15 cm at 7 m. Trees with modelled needles cost rays the most and move in the wind anyway, 0.05 to 0.1 is enough for them. Not for walls, which would let light through at their edges. Glass ignores it |
 | `far` | 0 | Not drawn beyond this distance in metres, 0 = always drawn. It shrinks before it disappears: over the last fifth of the way with `rt = false`, otherwise over the last sixteenth. Characters and cloth fade over the last tenth, with their shadow and with what they carry |
 | `collider` | – | See below |
 | `mass` | 0 | Above 0 the entity becomes a loose body of that many kilograms, see [Physics](physics.md) |
@@ -401,9 +406,29 @@ A burning volume with its own light. A scene can have one `[fire]`. For more, gi
 | Key | Default | Meaning |
 |---|---|---|
 | `pos` | `[0, 0, 0]` | |
-| `scale` | 1 | |
-| `power` | 14 | Light output, 0 = off |
+| `scale` | 1 | Size of the flame. At 1 it is about a metre high. |
+| `wide`, `tall` | 1, 1 | Stretch it in breadth and height, on top of `scale` |
+| `taper` | 0 | Shape: 1 = it runs into a point at the top |
+| `volume` | `""` | A recorded flame of your own, `volumes/<name>.vol`, see [below](#a-flame-of-your-own) |
 | `tint` | `[1, 1, 1]` | White means natural flame colours. Anything else gives ghost fire in that colour. |
+| `bright` | by `power` | Brightness of the flame itself. Without it a flame below `power = 6` burns dimmer. With it a bright flame can throw little light. |
+| `power` | 14 | Light output, 0 = off, flame and all |
+| `color` | by `tint` | Colour of the light |
+| `light_at` | 0.42 | Height of the light above `pos`, times `scale` and `tall` |
+| `range` | 24 | The light ends here, in metres |
+| `fog` | 1 | How much the light shows in fog, 0 = not at all |
+
+#### A flame of your own
+
+The flame of the engine is a column. A fire that licks around logs, a wide bed of coals or a jet needs a recording of its own: a sequence of volumes from a fluid simulation, saved as `volumes/<name>.vol`. The file starts with `SKVL`, the length of a JSON text as a 32 bit number and that text, then the frames one after the other, plain or packed with zstd:
+
+```json
+{"size": [64, 120, 60], "frames": 64, "min": [-0.2, 0, -0.2], "max": [0.2, 0.77, 0.2], "fps": 30, "rise": 1.7, "kind": "gas"}
+```
+
+`size` counts the points in x, y and z, x runs fastest. `min` and `max` are the box in metres, measured from `pos`. `fps` is 24 if missing. `rise` is the mean speed of the hot parts in m/s: between two frames they move on instead of fading over, which keeps thin tongues sharp. The last frame has to lead into the first.
+
+Every point has two bytes. With `kind = "smoke"`, the default, they are heat and soot. With `kind = "gas"` they are the square root of the unburnt gas and the heat. Such a flame glows only in the thin skin where gas meets air: seen from the side it is bright, seen from the front it is transparent, as real flames are. It suits fires near the camera. The example above takes 28 MB of graphics memory, one byte per point.
 
 ### `[[water]]`: rivers, lakes, waterfalls
 
@@ -748,7 +773,7 @@ snow = 0.0
 | `groom` | – | Lets single hairs grow on the skin of figures: coat, head, beard, stubble. See [Hair and fur](hair.md) |
 | `skin` | – | Pores, fine lines, uneven blood and sweat, with `special = "skin"`. See [Skin](faces.md#skin) |
 | `grain` | false | Wood grain runs along each beam. Needs a direction in the UVs, which `art/maserung.py` computes. |
-| `wear` | automatic | 0–1: dirt in corners, water streaks, rubbed edges, stains |
+| `wear` | automatic | 0–1: dirt in corners, water streaks, rubbed edges, stains. On `terrain`, where it is 1 if not set: patches of old snow, ridges of hard crust and glazed ice, or old and fresh earth. 0 = everywhere the same |
 | `folds` | automatic | Wrinkles in cloth, 0 = none |
 | `moss` | 0 | 0–1: moss in joints and on ledges, and lichen on open stone. On terrain it grows on the rock. Its texture comes with the engine. Visible up to about 160 m. |
 | `layers` | – | Up to eight further layers with conditions, see [Surfaces with history](materials.md#layers) |
@@ -759,7 +784,7 @@ snow = 0.0
 | `special` | `""` | `terrain`, `mountain`, `road`, `runes`, `gem`, `ember`, `skin`, `eye`, `hair`, `teeth` or `paint` |
 | `shader`, `values`, `reach` | | A [shader of the game](shaders.md), its values, and how far it may move points |
 
-If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that glow, use UVs or have `sss`, `pane` or a `shader`. Cloth, `fabric`, `cutout`, `fur`, `groom`, `paint` and materials with a `special` never wear, whatever `wear` says. If `folds` is not set, it is 1 for `cloth = true` without `fabric` and 0 otherwise.
+If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that glow, use UVs or have `sss`, `pane` or a `shader`. Cloth, `fabric`, `cutout`, `fur`, `groom`, `paint` and materials with a `special` other than `terrain` never wear, whatever `wear` says. If `folds` is not set, it is 1 for `cloth = true` without `fabric` and 0 otherwise.
 
 | `special` | Effect |
 |---|---|
@@ -782,6 +807,7 @@ If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that g
 | `rough` | 1 | Multiplies the roughness |
 | `metal` | 1 | Multiplies the metalness of the texture. Stone, wood and cloth have none, so 1 does not turn them into metal: use a metal texture or `set = ""` |
 | `bump` | 1 | Strength of the normal map |
+| `bump_far` | 0 | Distance in metres at which `bump` has faded out completely; it begins to fade at a quarter of that. 0 = never. Snow and sand shape themselves in the mesh from afar: ripples of a texture on a distant slope look like combed streaks |
 | `depth` | 0 | Visible depth in metres: joints and pits shift against the top as you pass (parallax). The outline stays flat. On terrain, with `uv` and without, not on figures without `uv`. Brick 0.02, rubble 0.05. Fades out between 5 and 14 m. Without `uv` the [larger pass](materials.md#layers) runs. |
 | `relief` | 0 | Height in metres by which the surface stands out of the mesh, taken from `<set>_height.png`: real geometry near the camera, with real outlines. At most 0.5. Not for figures, for `cutout` or together with `grain`. Needs smooth normals: at hard edges and texture seams the surface stays where it is. Replaces `depth` where it is visible. |
 | `uv` | false | Use the UVs of the mesh |
@@ -821,7 +847,7 @@ height = 1.8
 | `gap` | 0.15 | Distance that lunges keep to the opponent |
 | `step` | 0.35 | Highest step it walks up, in metres at scale 1. At most 40 % of `height`. See [What characters walk on](#what-characters-walk-on) |
 | `slope` | 50 | Steepest ground it can stand on, in degrees (0 to 89). Steeper faces are walls, and it slides down on them. |
-| `print` | `[0.15, 0.062, 0.05]` | Footprint in snow: length, width, depth. `[0, 0, 0]` means no footprints, for firm ground. |
+| `print` | `[0.15, 0.062, 0.05]` | Footprint in snow: length, width, depth. `[0, 0, 0]` means no footprints, for firm ground. A print shades itself: its walls keep off sky and low sun. |
 | `hurt` | `[]` | Hittable capsules: `[["hips", "chest", 0.20], …]`, two bones and a radius. A name behind it is what a script gets as the part that was hit; without one, the second bone decides |
 | `body` | – | Name of a bone chain. Makes the character a free-body creature, see below. |
 | `hair` | `[]` | Bone chains that trail behind a creature or an animal by themselves |
@@ -868,6 +894,8 @@ height = 1.8
 | `offset`, `rot`, `scale` | 0, 0, 1 | Position in the hand |
 | `second` | 0.115 | Where the left hand grips when a pose sets `two = 1`: metres along the weapon behind the right hand |
 | `fist` | measured | How far the fingers close around the grip: 0.35 = loose, 1 = a fist. Without it they lie around the grip of the model, however thick it is. Only for hands with single finger bones |
+| `sheath` | – | Bone of the figure that is the scabbard. [Recordings](motion.md#a-weapon-that-moves-in-the-hand) can move it |
+| `sling` | – | Bone of the loops the scabbard hangs in. They follow it while it is on the body and stay behind when a hand takes it |
 | `blade` | required | `[from, to, radius]`: the part that hits, along the weapon, in metres |
 
 The weapon becomes its own entity called `<entity name>_waffe`.

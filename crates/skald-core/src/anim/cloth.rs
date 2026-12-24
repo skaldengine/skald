@@ -23,6 +23,8 @@ pub(super) struct Drape {
 }
 /// Körperteile, an denen Stoff anliegt
 const PARTS: usize = 10;
+/// Ab hier sind es die Arme
+const ARMS: usize = 6;
 
 impl Sheet {
     /// Zuschnitt aus der Ruhelage der Knochen, unten mit einer Reihe mehr
@@ -110,6 +112,8 @@ impl Animator {
             let at = self.global[s.parent];
             let mut body = parts;
             body.iter_mut().zip(&s.slim).for_each(|(b, k)| (b.ra, b.rb) = (b.ra * k, b.rb * k));
+            // Arme hängen neben einem Rock, nie darunter
+            body[ARMS..].iter_mut().for_each(|b| b.outside = s.closed);
             let e = Env {
                 dt: f.dt,
                 at,

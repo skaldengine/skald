@@ -3,11 +3,8 @@ use super::World;
 use super::things::SHINES;
 use crate::scene::{FireDesc, Kind, LightDesc};
 use glam::{Mat4, Quat, Vec3};
-use skald_render::Lamp;
+use skald_render::{FireView, Lamp};
 use std::collections::HashMap;
-
-/// Ort und Größe, dann Farbe und Hitze, wie `View::fires` es erwartet
-type FireGpu = [f32; 8];
 
 /// Woran der Renderer eine Lampe wiedererkennt: Art und eigene Zahl
 const SCENE: u64 = 1 << 60;
@@ -17,12 +14,19 @@ const EFFECT: u64 = 4 << 60;
 
 impl World {
     /// `mesh`: Nummern der Netze, für Lampen aus leuchtenden Modellen
-    pub(crate) fn lights(&self, mesh: &HashMap<String, u32>) -> (Vec<Lamp>, Vec<FireGpu>) {
+    pub(crate) fn lights(&self, mesh: &HashMap<String, u32>) -> (Vec<Lamp>, Vec<FireView>) {
         let (mut lights, mut fires) = (vec![], vec![]);
         for (f, k, id) in self.fires() {
             lights.push(glow(&f, self.clock() + k * 1.7, id));
-            let heat = (f.power / 6.0).min(1.0);
-            fires.push([f.pos.x, f.pos.y, f.pos.z, f.scale, f.tint[0], f.tint[1], f.tint[2], heat]);
+            fires.push(FireView {
+                pos: f.pos,
+                scale: f.scale,
+                heat: f.heat(),
+                stretch: [f.wide.max(0.01), f.tall.max(0.01)],
+                taper: f.taper.clamp(0.0, 1.0),
+                tint: f.tint,
+                volume: f.volume,
+            });
         }
         let t = self.clock();
         for l in self.places().flat_map(|s| &s.light).filter(|l| l.strength() > 0.0) {
@@ -49,10 +53,15 @@ impl World {
     /// Brennende Feuer in der Welt, jedes mit einer Zahl, damit nicht alle im Takt flackern
     fn fires(&self) -> impl Iterator<Item = (FireDesc, f32, u64)> {
         let carried = self.entities.of(SHINES).filter(|e| e.visible).filter_map(|e| {
-            let f = e.fire?;
+            let f = e.fire.clone()?;
             Some((FireDesc { pos: e.pos + e.rot * f.pos, ..f }, e.id as f32, THING | 1 << 40 | e.id as u64))
         });
-        let all = self.places().filter_map(|s| s.fire).map(|f| (f, 0.0, FIRE | place(f.pos))).chain(carried);
+        let all = self
+            .places()
+            .filter_map(|s| s.fire.clone())
+            .map(|f| (0.0, FIRE | place(f.pos), f))
+            .map(|(k, id, f)| (f, k, id))
+            .chain(carried);
         all.filter(|(f, ..)| f.power > 0.0 && f.scale > 0.0)
     }
 }
@@ -102,13 +111,13 @@ fn side(dir: Vec3, rot: Quat, roll: f32) -> Vec3 {
 fn glow(f: &FireDesc, t: f32, id: u64) -> Lamp {
     let fl = 0.86 + 0.09 * (t * 11.3).sin() * (t * 7.1).cos() + 0.05 * (t * 23.7 + (t * 3.1).sin() * 2.0).sin();
     let w = Vec3::new((t * 5.3).sin() * 0.03, (t * 6.7).sin() * 0.04, (t * 4.9).cos() * 0.03);
-    let color = if f.tint == [1.0; 3] { [1.0, 0.42, 0.12] } else { f.tint };
     Lamp {
         id,
-        pos: f.pos + Vec3::new(0.0, 0.42, 0.0) * f.scale + w,
-        color: Vec3::from(color) * f.power * fl,
-        radius: 0.20 * f.scale,
-        range: 24.0,
+        pos: f.pos + Vec3::new(0.0, f.light_at, 0.0) * f.scale * f.tall + w,
+        color: Vec3::from(f.light()) * f.power * fl,
+        radius: 0.20 * f.scale * f.wide,
+        range: f.range,
+        fog: f.fog.max(0.0),
         ..Default::default()
     }
 }

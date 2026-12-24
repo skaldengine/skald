@@ -114,6 +114,7 @@ const NAMES: &[(&str, &str)] = &[
     ("roll", "Turn around its axis"),
     ("rot", "Rotation"),
     ("rt", "Shadows and reflections"),
+    ("rt_detail", "Detail of shadows"),
     ("save", "Kept in saved games"),
     ("set", "Changed inside"),
     ("sky", "Sky brightness"),

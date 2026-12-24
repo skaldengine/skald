@@ -15,6 +15,7 @@ mod editor;
 mod effects;
 mod eye;
 mod figures;
+mod fires;
 mod fit;
 pub(crate) mod flat;
 mod flow;
@@ -194,6 +195,7 @@ impl Renderer {
         let fx = self.effects.as_mut().context("there are no particles without the 3D side")?;
         p.weather.fine = self.quality.weather;
         p.geometry.rich = rich;
+        p.geometry.marked = stuck || v.env.contact.is_some();
         p.geometry.mine = own.shown() || fields.own;
         p.geometry.sticky = sticky;
         p.geometry.soil = if own.land || sticky { 2 } else { (!v.decals.is_empty() || v.plan.is_some()) as usize };

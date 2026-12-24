@@ -65,7 +65,7 @@ impl Found {
         let m = &l.meshes[o.mesh as usize];
         let from = self.used.len();
         let (used, wants) = (&mut self.used, &mut self.wants);
-        let rough = l.rough * if o.see.flags & I_GLASS != 0 { FINE } else { 1.0 };
+        let rough = l.rough * if o.see.flags & I_GLASS != 0 { FINE } else { o.see.rough };
         choose(m, &o.x, o.scale, l.eye, rough, &mut |p| used.push((o.mesh, p)), &mut |p, w| {
             wants.push((o.mesh, p, w));
         });
@@ -140,7 +140,7 @@ mod tests {
     use bytemuck::Zeroable;
     #[test]
     fn more_parts_know_how_far_behind_their_thing_they_are() {
-        let see = See { flags: 0, rt: true, casts: true, far: false, thin: false };
+        let see = See { flags: 0, rt: true, casts: true, far: false, rough: 1.0, thin: false };
         let mut f = Found::default();
         // Ding in Zeile 2 mit zwei weiteren Teilen
         f.own.put(&Mat4::IDENTITY, 2, 1, 7, &see);

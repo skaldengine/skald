@@ -72,24 +72,23 @@ pub struct Geometry {
     geo_cut: Pipe,
     dice: Pipe,
     geo_patch: Pipe,
-    resolve: Pipe,
+    /// Alles andere: je Schalter `rich` und `marked` ein eigener
+    resolve: [[Pipe; 2]; 2],
     /// Boden einer Landschaft: nackt und mit Aufklebern. Gebaut werden sie erst, wenn ein Spiel sie braucht
     land: [Pipe; 2],
     /// Derselbe mit Shadern des Spiels, wenn es welche mitbringt
     land_own: Option<Pipe>,
     /// Welcher davon in diesem Bild dran ist, 2 ist der mit Shadern des Spiels
     pub soil: usize,
-    resolve_rich: Pipe,
     /// Dinge mit einem Shader des Spiels. Gibt es nur, wenn es einen mitbringt
     own: Option<Pipe>,
-    /// So ein Ding steht in diesem Bild
-    pub mine: bool,
+    pub mine: bool, // so ein Ding steht in diesem Bild
     /// Für Aufkleber mit einem Shader des Spiels, statt `resolve`
     stuck: Option<Pipe>,
-    /// So ein Aufkleber klebt in diesem Bild
-    pub sticky: bool,
+    pub sticky: bool, // so ein Aufkleber klebt in diesem Bild
     /// Ein Material hat Lack oder weitere Lagen
     pub rich: bool,
+    pub marked: bool, // es gibt Aufkleber oder einen Übergang zum Boden
     /// Ferne Bäume als Bilder
     pub far: Pipes,
     pyramid: Pyramid,
@@ -99,7 +98,13 @@ impl Geometry {
     pub fn new(gpu: &Gpu, pl: &mut Pipelines) -> Result<Self> {
         use vk::ShaderStageFlags as S;
         let file = "geometry.slang";
-        let vis = vec![vk::Format::R32_UINT];
+        let mut raster = |name, mesh, pixel| {
+            let vis = vec![vk::Format::R32_UINT];
+            pl.add(solid(name, file, vec![(mesh, S::MESH_EXT), (pixel, S::FRAGMENT)], vis))
+        };
+        let geo = raster("geometry", "ms", "fs");
+        let geo_cut = raster("geometry cut", "ms_cut", "fs_cut");
+        let geo_patch = raster("geometry relief", "ms_patch", "fs_patch");
         Ok(Self {
             reset: pl.compute(file, "reset"),
             things: pl.compute(file, "cull_things"),
@@ -114,26 +119,17 @@ impl Geometry {
             order: ["order_begin", "order_place"].map(|e| pl.compute(file, e)),
             again: pl.compute(file, "cull_again"),
             gather: pl.compute(file, "gather"),
-            geo: pl.add(solid("geometry", file, vec![("ms", S::MESH_EXT), ("fs", S::FRAGMENT)], vis.clone())),
-            geo_cut: pl.add(solid(
-                "geometry cut",
-                file,
-                vec![("ms_cut", S::MESH_EXT), ("fs_cut", S::FRAGMENT)],
-                vis.clone(),
-            )),
+            geo,
+            geo_cut,
             dice: pl.compute(file, "dice"),
-            geo_patch: pl.add(solid(
-                "geometry relief",
-                file,
-                vec![("ms_patch", S::MESH_EXT), ("fs_patch", S::FRAGMENT)],
-                vis,
-            )),
-            resolve: pl.compute(file, "resolve"),
+            geo_patch,
+            resolve: [["resolve", "resolve_marked"], ["resolve_rich", "resolve_rich_marked"]]
+                .map(|r| r.map(|e| pl.compute(file, e))),
             land: ["resolve_land", "resolve_land_stuck"].map(|e| pl.later(PipeDesc::compute("land.slang", e))),
             land_own: land_own(pl),
             soil: 0,
-            resolve_rich: pl.compute(file, "resolve_rich"),
             rich: false,
+            marked: false,
             own: own(pl),
             mine: false,
             stuck: stuck(pl),
@@ -260,9 +256,13 @@ impl Geometry {
         cmd.scope("materials", |cmd| {
             cmd.sampled(&[&t.vis]).storage(&[&t.albedo, &t.normal[x.cur], &t.material, &t.motion, &t.emissive]);
             let made = |p: &Pipe| pl.get(*p) != vk::Pipeline::null();
-            let pipe = if self.rich { self.resolve_rich } else { self.resolve };
-            let pipe = self.stuck.filter(|p| self.sticky && made(p)).unwrap_or(pipe);
-            cmd.dispatch_px(pl.get(pipe), &base, t.res[0], t.res[1]);
+            let stuck = self.stuck.filter(|p| self.sticky && made(p));
+            // Der größere Durchgang rechnet nur, was ihn braucht, und der kleinere lässt es aus (SPLIT)
+            let both = self.rich && stuck.is_none();
+            for r in 0..=both as usize {
+                let pipe = stuck.unwrap_or(self.resolve[r][self.marked as usize]);
+                cmd.dispatch_px(pl.get(pipe), &GeoPush { phase: 2 * both as u32, ..base }, t.res[0], t.res[1]);
+            }
             if x.v.land.is_some() {
                 let p = if self.soil == 2 { self.land_own } else { self.land.get(self.soil).copied() };
                 // Noch nicht gebaut: dann eben nackt

@@ -87,7 +87,12 @@ mod tests {
             Vec3::new(0.0, if p < 0.5 { 0.08 } else { 0.08 + 0.1 * (2.0 * PI * (p - 0.5)).sin() }, step * z)
         };
         let by = Vec3::NEG_Z * way * t;
-        Placed { rot: [Quat::IDENTITY; H::COUNT], root: Vec3::Y + by, ankle: [foot(t) + by, foot(t + 0.5) + by] }
+        Placed {
+            rot: [Quat::IDENTITY; H::COUNT],
+            root: Vec3::Y + by,
+            ankle: [foot(t) + by, foot(t + 0.5) + by],
+            ..Default::default()
+        }
     }
     #[test]
     fn a_treadmill_is_seen() {

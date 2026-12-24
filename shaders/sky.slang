@@ -35,7 +35,7 @@ float3 sky_full(Frame* f, float3 d, bool stars) {
         float s = saturate(dot(d, f->sun_dir));
         // Das Foto schneidet die Sonne ab: Scheibe und Hof kommen aus ihrer wahren Helligkeit dazu
         if (stars && f->moon < .5)
-            c += f->sun_color
+            c += f->sun_color * f->sun_disc
                 * (6 * smoothstep(.99994, .99998, s) + .50 * pow(s, 6000) + .11 * pow(s, 700) + .030 * pow(s, 60));
         return c;
     }

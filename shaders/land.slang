@@ -99,8 +99,6 @@ void tracks(inout Work w, VOut v) {
     w.sparkle *= 1 - tr.y * .8;
 }
 /// Kleben in diesem Bild Aufkleber, oder malt eine Simulation auf den Boden?
-/// Fest je Einstieg, sonst zahlte auch, wer keine hat
-static bool STUCK = false;
 
 [shader("compute")] [numthreads(8, 8, 1)]
 void resolve_land(uint3 id: SV_DispatchThreadID) {
@@ -137,6 +135,7 @@ void land_pixel(uint3 id) {
     w.geo = dot(v.geo, w.view) < 0 ? -v.geo : v.geo;
     w.bias = exp2(f->mip_bias);
     float2 dice = blue2(f, id.xy, 5);
+    AWAY = w.dist;
     DITHER = dice.x;
     LEAN = dice.y;
     w.wx = v.dwx * w.bias;

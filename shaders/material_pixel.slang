@@ -5,6 +5,9 @@
 /// Ob dieser Durchgang Lack, `fabric` und weitere Lagen kennt. Fest je Einstieg (geometry_resolve.slang): Allein dass
 /// der Code dasteht, kostete 0,2 ms, auch wo ihn kein Material braucht
 static bool RICH = false;
+/// Ob er Aufkleber und den Übergang zum Boden (`[env.contact]`) kennt. Auch fest je Einstieg: Beide
+/// zusammen kosteten 1,2 ms, auch wo es keines davon gab. Wer nichts sagt, kennt sie
+static bool STUCK = true;
 /// Was an diesem Bildpunkt gespart wird, setzt spare(). Nicht jeder Aufrufer der Schritte rechnet ein ganzes Material
 static bool SPARE_HIDDEN = false; // T_MATERIALS_HIDDEN
 static bool SPARE_SIDE = false; // T_MATERIALS_SIDE

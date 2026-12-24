@@ -135,7 +135,11 @@ fn take(s: &Source, used: &[usize], skel: &Skeleton) -> RawTake {
                 p => (turn[p as usize].inverse() * turn[k]).normalize(),
             };
             let down: Vec3 = carrier.windows(2).map(|w| turn[w[0]] * skel.offset[w[1]]).sum();
-            BonePose { root: back() * f[used[main]].1 - down, rot: (0..used.len()).map(local).collect() }
+            BonePose {
+                root: back() * f[used[main]].1 - down,
+                rot: (0..used.len()).map(local).collect(),
+                ..Default::default()
+            }
         })
         .collect();
     let n = poses.len();

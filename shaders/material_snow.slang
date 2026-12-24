@@ -16,6 +16,7 @@ Layer snow_layer(uint base, uint norm, uint orm, float tile) {
     l.bump = 1;
     l.pom = 0;
     l.hex = -1;
+    l.bump_far = 0;
     return l;
 }
 /// `schroff`: Felsrippen, an denen nichts liegen bleibt

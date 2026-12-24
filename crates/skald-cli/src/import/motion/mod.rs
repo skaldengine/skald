@@ -3,6 +3,7 @@ mod animal;
 mod bones;
 mod bvh;
 mod creature;
+mod fingers;
 mod fit;
 mod gltf;
 mod graph;
@@ -22,7 +23,7 @@ use super::{Opts, curve};
 use anyhow::{Context, Result, ensure};
 pub use names::titles;
 use recipe::SourceDesc;
-use skald_asset::motion::{Library, Skeleton, Take};
+use skald_asset::motion::{Library, Skeleton, THINGS, Take};
 use skald_core::files::Workspace;
 use skald_read::gltf::Doc;
 use source::Source;
@@ -55,7 +56,11 @@ impl Loaded {
             (None, Some(t)) => (still(&source, t), format!("frame at {t} s")),
             _ => stand::find(&source, &b)?,
         };
-        Ok(Self { fit: fit::Fit::new(&source, b, &pose)?, source, stand })
+        let mut fit = fit::Fit::new(&source, b, &pose, d.exact)?;
+        let unknown = d.things.keys().find(|k| !THINGS.contains(&k.as_str()));
+        ensure!(unknown.is_none(), "things: '{}' is unknown. Allowed: {}", unknown.unwrap(), THINGS.join(", "));
+        fit.carry(&source, THINGS.map(|n| d.things.get(n).map(String::as_str)))?;
+        Ok(Self { fit, source, stand })
     }
 }
 fn still(s: &Source, t: f32) -> Vec<source::Place> {

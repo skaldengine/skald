@@ -39,6 +39,8 @@ pub struct TakeDesc {
     pub heading: Option<f32>,
     #[serde(default)]
     pub face: Face,
+    /// Knochen der Datei, der sagt, wo die Figur steht und wohin sie schaut, wie in Spielanimationen mit eigenem Weg
+    pub root: Option<String>,
     /// Die Figur bleibt auf der Stelle
     #[serde(default)]
     pub still: bool,
@@ -88,11 +90,12 @@ pub fn build(s: &Source, fit: &Fit, d: &TakeDesc, credit: &str) -> Result<RawTak
     let pre = (a.min(EDGE) * d.rate).floor() as usize;
     let post = ((s.len() - b).min(EDGE) * d.rate).floor() as usize;
     let n = ((b - a) * d.rate).round() as usize + 1;
+    let root = d.root.as_deref().map(|n| s.find(n)).transpose()?;
     let mut f = vec![];
     let mut placed: Vec<Placed> = (0..pre + n + post)
         .map(|i| {
             s.at(a + (i as f32 - pre as f32) / d.rate, &mut f);
-            fit.place(&f)
+            Placed { spot: root.map(|r| fit.spot(s, &f, r)), ..fit.place(&f) }
         })
         .collect();
     let go = belt(&placed, d.rate);
@@ -109,7 +112,9 @@ pub fn build(s: &Source, fit: &Fit, d: &TakeDesc, credit: &str) -> Result<RawTak
     let d = &d;
     // Weg nur über den Ausschnitt, wenn er stillsteht oder seine Enden zählen
     let own = d.still || d.face != Face::Body;
-    let w = if own {
+    let w = if root.is_some() && !d.still {
+        spots(&placed)
+    } else if own {
         let w = way(&placed[inner.clone()], d.rate, d.face, d.still, d.soft);
         let at = |i: usize| w[i.saturating_sub(pre).min(n - 1)];
         (0..placed.len()).map(at).collect()
@@ -150,6 +155,17 @@ pub fn build(s: &Source, fit: &Fit, d: &TakeDesc, credit: &str) -> Result<RawTak
         mirror(&mut t, &fit.skel.mirror());
     }
     Ok(t)
+}
+/// Der Weg eines eigenen Knochens, die Richtung ohne Sprünge
+fn spots(p: &[Placed]) -> Vec<Spot> {
+    let mut last = 0.0;
+    p.iter()
+        .filter_map(|p| p.spot)
+        .map(|s| {
+            last += wrap(s.yaw - last);
+            Spot { yaw: last, ..s }
+        })
+        .collect()
 }
 /// Der tiefere Fuß steht auf einem Laufband. Sein mittleres Tempo, rückwärts genommen, ist das der Figur
 fn belt(p: &[Placed], rate: f32) -> Vec3 {

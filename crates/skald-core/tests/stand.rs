@@ -70,7 +70,7 @@ fn the_sky_the_fire_and_the_weather_stay() {
     let w = g.world.borrow();
     let sky = w.scene.sky.as_ref().unwrap();
     assert!((9.9..10.2).contains(&sky.time) && sky.speed == 60.0, "{}", sky.time);
-    assert_eq!((w.weather.name.as_str(), w.scene.fire.unwrap().power, w.scene.env.fog), ("storm", 0.0, 0.02));
+    assert_eq!((w.weather.name.as_str(), w.scene.fire.as_ref().unwrap().power, w.scene.env.fog), ("storm", 0.0, 0.02));
 }
 #[test]
 fn a_flat_scene_keeps_its_bodies_and_its_camera() {

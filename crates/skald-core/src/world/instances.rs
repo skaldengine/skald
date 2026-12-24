@@ -157,7 +157,8 @@ impl World {
             None if e.snow < 0.0 => self.scene.env.snow_cover,
             None => e.snow,
         };
-        (i.glow, i.tint, i.variation, i.dissolve, i.rt) = (e.glow, e.tint, e.variation, e.dissolve, e.rt);
+        (i.glow, i.tint, i.variation, i.dissolve) = (e.glow, e.tint, e.variation, e.dissolve);
+        (i.rt, i.rt_detail) = (e.rt, e.rt_detail);
         i.id = e.id;
         if e.unseen {
             i.flags |= I_UNSEEN;

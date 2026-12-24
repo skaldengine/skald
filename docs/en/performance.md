@@ -70,11 +70,11 @@ Look at `budget_ms` first, then at the pass at the top of the list. `fps_possibl
 |---|---|---|---|
 | `select` | Choosing clusters | Very many instances or clusters | Fewer, larger models. Lower `count` in `[[scatter]]`. |
 | `geometry` | Drawing geometry | Leaves, needles or grass close to the camera, many layers behind each other, `relief` that fills the screen | Coarser model, fewer thin parts, `relief` only where it can be seen from the side |
-| `materials` | Evaluating materials, once per pixel | Depends mostly on resolution | Fewer layers per material |
+| `materials` | Evaluating materials, once per pixel | Depends mostly on resolution | Fewer layers per material. A second version of the pass without [decals](materials.md) and [contact with the ground](materials.md#contact-with-the-ground) runs while a scene has neither, about 1.2 ms cheaper at 1080p on an Arc A750 |
 | `recheck` | Second visibility pass | Fast camera, many things becoming visible | |
 | `lamps` | Choosing a lamp for every pixel | Many lamps that reach the same place | Smaller `range` |
 | `light cache`, `light field` | Remembered indirect light | Nearly constant | `quality.cache` to compare |
-| `light (rt)` | Tracing rays | Dense foliage | `rt = false` on small plants, in `[[scatter]]` and `[[entity]]` |
+| `light (rt)` | Tracing rays | Dense foliage | `rt = false` on small plants, in `[[scatter]]` and `[[entity]]`. [`rt_detail`](scene-format.md#entity-a-thing) of 0.05 to 0.1 on trees |
 | `denoise` | Denoising | Depends only on resolution | `quality.scale` to compare |
 | `characters`, `world (rt)` | Skinning, ray tracing structures | Many characters at once | Fewer characters near the camera |
 | `fog` | Volumetric fog | Constant, less when walls are near | |

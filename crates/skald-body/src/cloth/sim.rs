@@ -16,6 +16,8 @@ const SPARE: f32 = 0.04;
 
 /// Nur was tiefer hängt als so weit über dem Boden unter dem Knochen, kann ihn berühren. Meter bei 1,80 m
 const LOW: f32 = 0.6;
+/// So weit schiebt ein Arm den Rock in einem Teilschritt höchstens unter sich, Meter bei 1,80 m
+const PRESS: f32 = 0.012;
 /// Windschatten: So viel der Luft hinter und neben einem Körper läuft mit ihm mit
 const WAKE: f32 = 0.32;
 /// Bis zu dieser Genauigkeit spüren nur die Punkte selbst den Körper, nicht auch die Fäden und Flächen dazwischen
@@ -189,6 +191,12 @@ impl Cloth {
             while left != 0 {
                 let k = left.trailing_zeros() as usize;
                 left &= left - 1;
+                if self.now[k].is_outside() {
+                    let Some(by) = self.now[k].inward(p, e.at.1.into()) else { continue };
+                    push(&mut self.p, f, by.clamp_length_max(PRESS * e.unit));
+                    p = middle(&self.p, f);
+                    continue;
+                }
                 let Some((deep, n, skin)) = self.now[k].inside(p) else { continue };
                 let slip = p - middle(&self.was, f) - skin;
                 let slip = slip - n * slip.dot(n);

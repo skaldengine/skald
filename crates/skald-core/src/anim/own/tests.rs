@@ -31,6 +31,7 @@ fn clip(s: &Arc<Skeleton>, name: &str, secs: f32, looped: bool, way: f32, turn: 
     let pose = |i: usize| BonePose {
         root: s.offset[0],
         rot: s.names.iter().map(|n| back() * turn(at(i), n) * back().inverse()).collect(),
+        ..Default::default()
     };
     let raw = RawTake {
         name: name.into(),

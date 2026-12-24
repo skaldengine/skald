@@ -19,7 +19,10 @@ float3 fabric(Frame* f, Pixel s, float3 sheen) {
     // Was der Flaum fängt, kommt unten nicht mehr an
     float rim = pow(saturate(1 - nv), lerp(5, 3.5, soft)); // nv kann gerundet knapp über 1 liegen
     // Atlas: Was in den Faden dringt und wieder herauskommt, trägt seine Farbe. Dafür streut er weniger
-    bool satin = s.sss > 0;
+    // Schwarze Wolle wird am Feuer nicht braun und unter blauem Himmel nicht blau, nur heller
+    bool neutral = s.sss > .998, satin = s.sss > 0 && !neutral;
+    float3 light = f->sun_color;
+    if (neutral) s.diff = lum(s.diff), s.spec = lum(s.spec), light = lum(light);
     float3 below = (1 - sheen * rim * .6) * (satin ? .8 : 1);
     float3 c = s.albedo * s.diff * lerp(float3(s.ao), float3(1), s.albedo * .45 * (1 - s.ao)) * below;
     c += sheen * s.diff * rim * lerp(s.ao, 1, .3);
@@ -29,7 +32,7 @@ float3 fabric(Frame* f, Pixel s, float3 sheen) {
     float so = saturate(pow(nv + s.ao, exp2(-16 * s.rough - 1)) - 1 + s.ao);
     c += s.spec * env_brdf(f0, s.rough, nv) * so * gloss;
     if (nl <= 0) return c;
-    float3 sun = f->sun_color * s.sun * saturate(nl * 1.35 + 2.1 * s.ao * s.ao - 1);
+    float3 sun = light * s.sun * saturate(nl * 1.35 + 2.1 * s.ao * s.ao - 1);
     // Flacher als Lambert, im Mittel über alle Richtungen gleich hell
     float e = 1 - .45 * soft;
     c += s.albedo * (1 - s.metal) * sun * pow(nl, e) * (e + 1) * .5 / PI * below;

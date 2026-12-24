@@ -239,7 +239,7 @@ A condition is `{ by, from, to, size }`. Where the value is `from` the layer is 
 | `wet`, `snow` | [Weather](weather.md): how wet the scene or the character is, how much snow lies |
 | `seed` | Random number of the entity, 0–1: `from = 0.6, to = 0.7` gives the layer to every third thing |
 
-All materials without a [shader of their own](shaders.md) run through the same shader. Changing, adding or removing a layer compiles nothing and shows at once in dev mode. A layer costs time only on the pixels it covers. As long as something in the scene wears a material with paint, `fabric`, layers, or `depth` without `uv`, a larger version of the shader runs, which took 0.2 ms longer in Klamm (1920×1080, Arc A750). Scenes without them keep the smaller one, whatever else the game contains. Reflections and bounced light see `a` and `b` only.
+All materials without a [shader of their own](shaders.md) run through the same shader. Changing, adding or removing a layer compiles nothing and shows at once in dev mode. A layer costs time only on the pixels it covers. As long as something in the scene wears a material with paint, `fabric`, layers, or `depth` without `uv`, a larger version of the shader runs as well, but only for the pixels that show such a material; the smaller one draws the rest. One character in `fabric` in front of a wide landscape therefore no longer makes the landscape dearer: 1.9 ms less than when the larger version drew everything (1920×1080, Arc A750). Scenes without such materials run the smaller one alone, whatever else the game contains. Reflections and bounced light see `a` and `b` only.
 
 `skald set` and `skald variants` reach every key of the material itself, such as `material.wall.a.size` or `material.wall.moss`, but not those of a layer in the list. Edit the file for that, it takes effect as fast.
 
@@ -350,6 +350,7 @@ fabric = { fuzz = 0.7, soft = 0.8 }
 | `drape` | 0.4 | 0–1: long folds from top to bottom, on everything that hangs. Shoulders and table tops stay smooth. For clothes whose folds are modelled 0 to 0.2 |
 | `weave` | automatic | Threads close up: `none`, `plain`, `twill` as in jeans, `satin` with long threads whose gloss lies in bands across them, `knit`. Automatic: `plain` without a layer `a`, otherwise `none`, because the texture brings its own |
 | `thread` | 0.0015 | Thickness of a thread in metres. Where threads get smaller than about two pixels they turn into a fine grain of uneven yarn, so cloth never looks smooth from afar |
+| `neutral` | false | Coloured light makes it brighter, but does not colour it. Black cloth stays black beside a fire instead of turning rust brown, and grey under a blue sky. Not together with `satin` |
 
 `fabric` includes `cloth`: it never wears, gets moss and dirt from the ground only if the material asks for it with `moss` and `contact`, and `folds`, the crumpled wrinkles of worn clothes, is off unless you set it. Threads and folds stick to the model at rest and move along with a figure. Rain lays the fuzz flat, and layers, snow, blood and mud on top hide it. It does not go together with `paint` or a `special`. Folds are shading and do not change the outline.
 

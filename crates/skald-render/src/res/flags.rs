@@ -13,6 +13,8 @@ pub(super) const GROOM: u32 = 1 << 15;
 pub(super) const SECOND: u32 = 4;
 /// Die Lagen `a` und `b` nehmen die UV des Modells
 pub(super) const UV_A: u32 = 1;
+/// Das rechnet nur der größere Durchgang, siehe `rich.rs`
+pub(super) const RICH: u32 = 1 << 16;
 pub(super) const UV_B: u32 = 2;
 pub(super) const TERRAIN: u32 = 16;
 
@@ -142,12 +144,26 @@ pub(super) fn contact(d: &MaterialDesc) -> f32 {
 }
 
 pub(super) fn wear(d: &MaterialDesc) -> f32 {
-    if d.shader.is_some() {
+    if d.special == "terrain" {
+        // Harsch, Eis und alte Stellen im Boden, siehe ground_weather
+        d.wear.unwrap_or(1.0).clamp(0.0, 1.0)
+    } else if d.shader.is_some() {
         // Wer die Fläche selbst ausrechnet, will keinen Schmutz, den er nicht bestellt hat
         d.wear.unwrap_or(0.0)
     } else if d.special.is_empty() && d.paint.is_none() && !d.woven() && !d.cutout && !d.fur && d.groom.is_none() {
         d.wear.unwrap_or(if d.emissive == [0.0; 3] && !d.a.uv && d.sss == 0.0 && d.pane == 0.0 { 0.6 } else { 0.0 })
     } else {
         0.0
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn only_terrain_ages_unless_told_otherwise() {
+        let of = |special: &str, w| wear(&MaterialDesc { special: special.into(), wear: w, ..Default::default() });
+        assert_eq!([of("terrain", None), of("terrain", Some(0.0)), of("skin", Some(1.0))], [1.0, 0.0, 0.0]);
+        assert_eq!([of("", None), of("", Some(0.2))], [0.6, 0.2]);
     }
 }

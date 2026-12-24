@@ -69,7 +69,7 @@ fn a_foreign_skeleton_moves_the_same() {
     let b = bones::find(&s, &BTreeMap::new()).unwrap();
     let (st, how) = stand::find(&s, &b).unwrap();
     assert_eq!(how, "rest pose");
-    let fit = Fit::new(&s, b, &st).unwrap();
+    let fit = Fit::new(&s, b, &st, false).unwrap();
     assert!((fit.size - 0.5).abs() < 1e-3, "{}", fit.size);
     let t = build(&s, &fit, &TakeDesc::named("walk"), "").unwrap();
     assert!((speed(&t) - 1.4).abs() < 0.05, "{}", speed(&t));
@@ -109,7 +109,7 @@ fn a_library_of_another_skeleton_stays() {
 fn a_loop_closes() {
     let s = walker();
     let b = bones::find(&s, &BTreeMap::new()).unwrap();
-    let fit = Fit::new(&s, b, &s.rest).unwrap();
+    let fit = Fit::new(&s, b, &s.rest, false).unwrap();
     let d: TakeDesc = toml::from_str("name = \"w\"\nloop = true\nlap = [0.7, 1.4]\nheading = 0\nspeed = 2.0").unwrap();
     let t = build(&s, &fit, &d, "").unwrap();
     assert!((speed(&t) - 2.0).abs() < 1e-3);
@@ -118,4 +118,46 @@ fn a_loop_closes() {
     let end = t.way.last().unwrap();
     assert!(end.pos.x.abs() < 1e-3 && end.yaw.abs() < 1e-3, "{end:?}");
     assert!((t.poses.len() as i32 - 31).abs() <= 1, "{}", t.poses.len());
+}
+/// Eine Datei genau dieser Figur: Ein eigener Knochen trägt sie im Kreis, und ein Finger krümmt sich
+#[test]
+fn an_exact_file_with_its_own_way() {
+    let s = Skeleton::human();
+    let mut rest = vec![];
+    s.places(&BonePose::rest(&s), &mut rest);
+    let hand = H::HAND[1];
+    let frame = |t: f32| {
+        let mut p = BonePose::rest(&s);
+        p.rot[H::SHIN[0]] = Quat::from_rotation_x(-0.4 * t);
+        let mut v = vec![];
+        s.places(&p, &mut v);
+        let (turn, at) = (Quat::from_rotation_y(4.0 * t), Vec3::new(t, 0.0, -2.0 * t));
+        v.push((Quat::from_rotation_x(t) * v[hand].0, v[hand].1));
+        let mut all: Vec<_> = v.iter().map(|g| (turn * g.0, at + turn * g.1)).collect();
+        all.push((turn, at));
+        all
+    };
+    let source = Source {
+        names: s.names.iter().map(String::as_str).chain(["Index1_r", "way"]).map(String::from).collect(),
+        parent: s.parent.iter().copied().chain([hand as i32, -1]).collect(),
+        rate: 30.0,
+        rest: frame(0.0),
+        frames: (0..31).map(|i| frame(i as f32 / 30.0)).collect(),
+    };
+    let own = s.names.iter().map(|n| (n.clone(), n.clone())).collect();
+    let b = bones::find(&source, &own).unwrap();
+    let mut fit = Fit::new(&source, b, &source.rest, true).unwrap();
+    // Der Finger hängt an der Hand und dreht sich dort: So führt eine Aufnahme auch eine Waffe
+    fit.carry(&source, [Some("Index1_r"), Some("head")]).unwrap();
+    let d: TakeDesc = toml::from_str("name = \"x\"\nroot = \"way\"").unwrap();
+    let t = build(&source, &fit, &d, "").unwrap();
+    let (last, way) = (t.poses.last().unwrap(), t.way.last().unwrap());
+    // Der Anfang liegt im Nullpunkt, die Drehung zählt über eine halbe hinaus
+    assert!(way.pos.distance(Vec3::new(1.0, 0.0, -2.0)) < 0.01 && (way.yaw - 4.0).abs() < 1e-3, "{way:?}");
+    assert!(last.root.distance(s.offset[0]) < 1e-3, "{}", last.root);
+    assert!(last.rot[H::SHIN[0]].angle_between(Quat::from_rotation_x(-0.4)) < 1e-3);
+    assert!(last.hands.rot[skald_asset::motion::slot(1, 1, 1)].angle_between(Quat::from_rotation_x(1.0)) < 1e-3);
+    let ((p, q), (r, t)) = (last.things.at[0], last.things.at[1]);
+    assert!(p.length() < 1e-4 && q.angle_between(Quat::from_rotation_x(1.0)) < 1e-3, "{p} {q}");
+    assert!(r.distance(rest[H::HEAD].1 - rest[H::CHEST].1) < 1e-3 && t.angle_between(Quat::IDENTITY) < 1e-3);
 }

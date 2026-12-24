@@ -31,6 +31,7 @@ struct Lit {
     float3 p, v, n, ng;
     float3 nd; // Normale für gestreutes Licht: beim Auge die der Iris
     float3 o; // Startpunkt der Strahlen
+    float sunk; // So tief liegt der Grund hier in einem Abdruck, den die Strahlen nicht kennen
     float lift; // Figuren: so weit muss er mindestens weg sein
     float dist;
     float4 mt; // Rauheit, Metall, Streuung, Sonderform
@@ -58,12 +59,17 @@ bool lit_at(Frame* f, uint2 px, out Lit s) {
     // Startpunkt anheben: das Raytracing-Netz ist gröber als das gezeichnete, und Spuren im Schnee kennt es nicht
     // Ferne Figuren: Ihr Netz ist noch gröber und steht in einer etwas älteren Haltung. Ohne mehr Abstand träfe jeder
     // zweite Strahl sie selbst, und sie wären voller dunkler Punkte
-    if (f->lifts != 0) {
+    float sunk = trail(f, s.p.xz).x;
+    bool ground = s.ng.y > .3;
+    if (f->lifts != 0 || sunk > 0 && !ground) {
         uint n = TU[pc.vis].Load(int3(px, 0));
         if (n > 0) s.lift = f->instances[thing_at(pc.visible, n)].lift;
+        // Auch die steile Wand eines Abdrucks liegt unter dem Netz der Strahlen, die eines Steins daneben nicht
+        if (n > 0 && !ground) ground = (f->instances[thing_at(pc.visible, n)].flags & I_TERRAIN) != 0;
     }
     s.o = s.p + s.ng * max(lift_at(f, s.dist) + (is_kind(s.mt.w, K_FUR) ? .0065 : 0), s.lift);
-    if (s.ng.y > .3) s.o.y += trail(f, s.p.xz).x * 1.05;
+    s.sunk = ground ? sunk : 0;
+    s.o.y += s.sunk * 1.05;
     return true;
 }
 /// Sonne oder Mond, 1 = frei
@@ -84,7 +90,7 @@ float sun_ray(Frame* f, Lit s, uint2 px) {
     // Unter einem berechneten Himmel werfen auch ferne Berge Schatten
     float far = (f->air->on & AIR_SKY) != 0 ? 7000 : 300;
     float3 d = normalize(f->sun_dir + t * r * cos(k) + b * r * sin(k));
-    if (shadowed(f, so, d, .0005, far, 1)) return 0;
+    if (pit_wall(f, s.p.xz, s.sunk, d) || shadowed(f, so, d, .0005, far, 1)) return 0;
     if (!pane && !is_kind(s.mt.w, K_FUR) && touched(f, pc.depth, s.p, s.ng, d, far, u.x)) return 0;
     return through;
 }
