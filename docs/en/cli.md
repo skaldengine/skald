@@ -447,6 +447,7 @@ The answer is `{"ok": …}` or `{"error": "…"}`.
 | `cache/playtest/<game>/` | Report, recordings and pictures of the last `skald playtest` |
 | `cache/hitches/`, `cache/crash/` | Frames that took [too long](performance.md#stutters), and [crashes](graphics-cards.md#after-a-crash) |
 | `cache/saves/<game>/` | Saved games of the dev mode |
+| `cache/editor/<game>/saves/` | Saved games from playing in the editor |
 | `cache/calm/`, `cache/upscale/`, `cache/land/` | Pictures of `skald calm`, `skald upscale` and `skald land` |
 | `cache/texts/` | Tables from `skald text export --csv` |
 | `cache/recipes/` | Pictures and cost of the examples |
