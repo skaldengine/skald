@@ -92,6 +92,7 @@ end
 
 function draw()
     local look = { size = 22, align = 0.5, color = { 0.98, 0.92, 0.8, 0.9 }, shadow = 0.8 }
-    ui:text(ui.width * 0.5, 1010, "<key:attack> throw    <key:heavy> blow up a pier    <key:use> the ogre runs", look)
+    local keys = "<key:attack> throw    <key:heavy> blow up a pier    <key:use> the ogre runs"
+    ui:label(ui.width * 0.5, 1010, keys, { style = "button", align = 0.5, shadow = 1 })
     if time.now - since < 6 then ui:text(ui.width * 0.5, 110, told, look) end
 end
