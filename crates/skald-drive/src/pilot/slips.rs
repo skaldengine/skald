@@ -51,12 +51,20 @@ impl Pilot {
             _ => (),
         }
     }
-    /// Festgefahren: ein Stück zurück und noch einmal
-    pub(super) fn free(&mut self, p: &mut Pedals, car: &Car, target: f32, behind: bool, dt: f32) {
-        let v = car.speed();
+    /// Festgefahren: ein Stück zurück und noch einmal. `other`: Abstand zu einem, der vor ihm steht
+    pub(super) fn free(&mut self, p: &mut Pedals, car: &Car, target: f32, other: Option<f32>, behind: bool, dt: f32) {
+        let (v, long) = (car.speed(), car.desc.size[0]);
         if self.back > 0.0 {
             self.back -= dt;
-            *p = Pedals { brake: 0.8, steer: -p.steer, pilot: true, ..Default::default() };
+            let (mut steer, mut brake) = (-p.steer, 0.8);
+            if self.round {
+                // Gerade zurück, bis der Bogen um den anderen herum passt, und nicht in den nächsten hinein
+                (steer, brake) = (0.0, if v < -2.5 { 0.0 } else { brake });
+                if behind || other.is_none_or(|d| d > long * 1.5) {
+                    self.back = 0.0;
+                }
+            }
+            *p = Pedals { brake, steer, pilot: true, ..Default::default() };
             return;
         }
         let stands = v.abs() < 1.2 && target > 3.0;
@@ -73,7 +81,8 @@ impl Pilot {
             self.lost
         };
         if self.stuck > 2.2 && (!behind || self.stuck > 6.0) {
-            (self.stuck, self.back) = (0.0, 1.8);
+            self.round = !behind && other.is_some_and(|d| d < long);
+            (self.stuck, self.back) = (0.0, if self.round { 5.0 } else { 1.8 });
         }
     }
 }

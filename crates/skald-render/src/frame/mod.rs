@@ -1,5 +1,6 @@
 //! Ein Bild von Anfang bis Ende: welche Schritte in welcher Reihenfolge laufen. Jeder Schritt hat seine eigene Datei.
 mod bend;
+mod beside;
 mod cards;
 mod composite;
 mod compute;
@@ -26,6 +27,7 @@ mod later;
 mod levels;
 mod lighting;
 mod mips;
+mod mirror;
 mod motes;
 mod particles;
 mod passes;
@@ -57,6 +59,7 @@ pub use fit::Wish;
 pub use indirect::RoomGpu;
 pub(crate) use instances::{Lists, see};
 pub(crate) use levels::{Levels, Turn};
+pub(crate) use mirror::Mirror;
 pub use passes::Passes;
 pub(crate) use rays::{Found, Look, One, Rays, See, mark};
 pub use sieve::Counts;
@@ -65,7 +68,7 @@ pub use targets::{Inner, Targets, Want};
 pub use trial::*;
 pub use upscale::{Libraries, Method};
 
-use crate::{MAX_INST, Renderer, View, land::LandGpu};
+use crate::{MAX_INST, Renderer, View};
 use anyhow::{Context, Result};
 use eye::Eye;
 use geometry::Task;
@@ -122,6 +125,7 @@ impl Renderer {
         }
         let (solid, sticky) = (self.res.own.any(), self.res.own.stickers());
         self.passes.want_own(&mut self.pipelines, v, solid, sticky)?;
+        self.start_afresh();
         let t = self.t.as_ref().context("there are no render targets")?;
         let (cur, old) = ((self.n & 1) as usize, 1 - (self.n & 1) as usize);
         self.stats = self.passes.geometry.sieve.counts(now);
@@ -143,15 +147,13 @@ impl Renderer {
         let mut lists = std::mem::take(&mut self.lists);
         let has = {
             part!("rows");
-            let land = v.land.as_ref().map_or(0, |l| cmd.data(&[LandGpu::new(l, &self.res)]));
-            instances::table(&mut lists.table, cmd, &self.res, &v.cam, things, &skins, (land, &own))
+            instances::table(&mut lists, cmd, &self.res, v, things, &skins, &own)?
         };
         {
             part!("rays");
             rays::things(&mut self.res, &eye, things, &skins, &mut lists, now);
         }
         let (inst, rays) = (&lists.table, &mut lists.rays);
-        self.passes.world.make_room(&self.gpu, &self.res, &skins)?;
         self.passes.bend.choose(&self.gpu, &self.res, &eye, rays, now)?;
         {
             part!("copies");
@@ -161,14 +163,12 @@ impl Renderer {
         let (fields, table, rows) = {
             part!("fields");
             let fields = self.fields.list(cmd, &self.res, v)?;
-            if fields.at == 0 {
-                (fields, cmd.data(inst), [inst.len() as u32, 0])
-            } else {
-                self.passes.geometry.sieve.allow_fields(&self.gpu)?;
-                let (table, rows) = self.fields.lay(&self.gpu, cmd, inst, rays, self.stats.copies, now)?;
-                (fields, table, rows)
-            }
+            let copies = (fields.at != 0).then_some(self.stats.copies);
+            copies.map(|_| self.passes.geometry.sieve.allow_fields(&self.gpu)).transpose()?;
+            let (table, rows) = self.fields.lay(&self.gpu, cmd, inst, rays, copies, now)?;
+            (fields, table, rows)
         };
+        self.passes.world.make_room(&self.gpu, &self.res, &skins, rays)?;
         drop(timing);
         let shift = self.passes.tracks.follow(eye.pos, self.trail_fresh);
         let cached = self.quality.gi && self.quality.cache;
@@ -220,7 +220,7 @@ impl Renderer {
         let mut world = |cmd: &mut Cmd| {
             cmd.scope("world (rt)", |cmd| {
                 p.bend.record(cmd, &x, now);
-                p.world.record(cmd, &self.res, &skins, rays, self.n);
+                p.world.record(cmd, &self.res, &skins, rays, self.n, !self.live);
             });
         };
         // Was über und unter den Dingen liegt, messen Strahlen: Will der Boden das wissen, kommt die Welt zuerst

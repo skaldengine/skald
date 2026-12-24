@@ -58,12 +58,18 @@ impl World {
     }
     /// Boden oder Wasserspiegel, was höher liegt
     pub fn surface(&self, x: f32, z: f32) -> f32 {
-        self.ground(x, z) + self.depth(x, z)
+        let g = self.ground(x, z);
+        g + self.over(x, g, z)
     }
     /// Wassertiefe über dem Boden, 0 = trocken
     pub fn depth(&self, x: f32, z: f32) -> f32 {
-        let g = self.ground(x, z);
-        self.wet(Vec3::new(x, g, z)).map_or(0.0, |w| (w.y - g).max(0.0))
+        self.over(x, self.ground(x, z), z)
+    }
+    /// Dasselbe, wenn die Höhe `g` des Bodens schon bekannt ist: Auf einer Landschaft kostet sie mehr als alles andere
+    fn over(&self, x: f32, g: f32, z: f32) -> f32 {
+        let Some((s, _)) = self.level().at(Vec3::new(x, g, z)) else { return 0.0 };
+        // Manche Gewässer kennen ihre Tiefe selbst und liegen trocken, wo sie null ist
+        if s.depth > 0.0 { (s.y - g).max(0.0) } else { 0.0 }
     }
     pub(super) fn begin_water(&mut self) {
         self.settle_pools();

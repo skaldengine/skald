@@ -35,6 +35,15 @@ local function fresh()
     end
     return { number = 1, hp = FOES.hero.hp, cards = cards, turns = 0 }
 end
+-- `store` outlives the program. Whoever left beaten begins anew, and so does an attempt with a card or a foe that has
+-- been taken out of the files since
+local function fits(a)
+    if not a or a.hp <= 0 or not FOES.foe[a.number] then return false end
+    for _, name in a.cards do
+        if not CARDS[name] then return false end
+    end
+    return true
+end
 
 -- Something that takes a moment, nobody can do anything meanwhile. Then the phase `follows`, if there is one
 local function run(f, follows)
@@ -63,7 +72,8 @@ local function rewards()
 end
 
 function start()
-    attempt = store.run or fresh()
+    attempt = store.run
+    if not fits(attempt) then attempt = fresh() end
     keep()
     pointer.show(true)
     pointer.frame = false

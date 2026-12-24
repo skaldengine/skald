@@ -12,7 +12,7 @@ use crate::{
     table::{Column, Table, Type},
     town::{Town, col},
 };
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result, bail, ensure};
 use glam::Vec2;
 
 impl Sim {
@@ -53,6 +53,9 @@ impl Sim {
             params: desc.param.iter().map(|(n, v)| (n.clone(), *v)).collect(),
             goals: desc.goal.keys().cloned().collect(),
             inits: vec![Init::default(); count],
+            // Ohne Stadt leer, dann fangen die eigenen Arten gleich hinter den Zellen an
+            kept: CELLS + 1..first,
+            leaving: vec![],
             now: clock.now(),
             tick: time.tick,
             seed,
@@ -83,7 +86,21 @@ impl Sim {
             s.found()?;
         }
         for (i, r) in s.desc.rule.iter().enumerate() {
-            s.rules.push(Rule::new(&s.stage, r, i)?);
+            let r = Rule::new(&s.stage, r, i)?;
+            if s.desc.has_town() {
+                ensure!(
+                    r.takes() != Some(col::CARTS),
+                    "[[rule]] '{}': a cart goes with its building. remove takes your own kinds, people and buildings",
+                    r.name
+                );
+                ensure!(
+                    !matches!(r.bears(), Some(col::HOUSES | col::CARTS)),
+                    "[[rule]] '{}': buildings come from a [zone] or sim:build and bring their carts. spawn makes your \
+                     own kinds",
+                    r.name
+                );
+            }
+            s.rules.push(r);
         }
         for l in &mut s.layers {
             let name = &s.stage.tables[CELLS].cols[l.col].name;

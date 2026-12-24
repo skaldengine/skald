@@ -2,6 +2,7 @@
 use super::Cmd;
 use crate::{Buffer, Image, Use};
 use ash::vk;
+use std::ops::Range;
 
 impl Cmd {
     /// Quelle für Kopierbefehle aus dem Frame-Speicher.
@@ -19,6 +20,30 @@ impl Cmd {
                 &[vk::BufferCopy { src_offset: src.at, dst_offset: offset, size }],
             )
         };
+    }
+    /// Nur diese Stücke von `d` an ihre Plätze in `dst`: Sie reisen dicht gepackt und kommen mit einem Befehl an
+    pub fn upload_parts<T: bytemuck::NoUninit>(&self, dst: &Buffer, d: &[T], parts: &[Range<usize>]) {
+        let one = size_of::<T>() as u64;
+        let (mut from, mut all) = (vk::Buffer::null(), Vec::with_capacity(parts.len()));
+        for p in parts.iter().filter(|p| !p.is_empty()) {
+            let src = self.put(&d[p.clone()]);
+            // Der Speicher des Bildes besteht aus mehreren, wenn einer nicht reicht
+            if src.raw != from {
+                self.copy_all(from, dst, &all);
+                (from, all) = (src.raw, vec![]);
+            }
+            all.push(vk::BufferCopy {
+                src_offset: src.at,
+                dst_offset: p.start as u64 * one,
+                size: p.len() as u64 * one,
+            });
+        }
+        self.copy_all(from, dst, &all);
+    }
+    fn copy_all(&self, from: vk::Buffer, dst: &Buffer, all: &[vk::BufferCopy]) {
+        if !all.is_empty() {
+            unsafe { self.gpu.dev.cmd_copy_buffer(self.raw(), from, dst.raw, all) };
+        }
     }
     /// Unkomprimiertes Bild aus dem Frame-Speicher füllen.
     pub fn fill_image(&self, dst: &Image, d: &[u8]) {

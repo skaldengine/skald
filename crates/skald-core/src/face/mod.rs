@@ -133,6 +133,7 @@ impl Face {
             "the face has no expression '{name}'. Available: {:?}",
             self.kind.expressions.keys().collect::<Vec<_>>()
         );
+        ensure!(strength.is_finite(), "the strength of the expression '{name}' is not a number");
         let fade = fade.max(1.0 / 60.0);
         match self.moods.iter_mut().find(|m| m.name == name) {
             Some(m) => (m.goal, m.rate) = (strength, (strength - m.now).abs() / fade),

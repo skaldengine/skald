@@ -124,6 +124,10 @@ impl Studio {
         }
         self.build.is_some() || self.now.as_ref().is_some_and(|n| n.left > 0) || ed.library.thumbs.waiting() > 0
     }
+    /// Läuft ein Effekt oder eine Bewegung in der Vorschau? Das endet nie von selbst, und Kacheln warten so lange
+    pub fn plays(&self) -> bool {
+        self.build.is_none() && self.now.as_ref().is_some_and(|n| n.entry.is_none() && n.want.runs())
+    }
     /// Zeigt die Bühne auch die neue Fassung dieses Effekts?
     fn fits(&self, a: &Assets, w: &Want) -> bool {
         let Room::Open(e) = &self.room else { return true };
@@ -229,6 +233,10 @@ impl Studio {
         let Some((want, entry, j)) = self.build.take_if(|b| b.2.is_finished()) else { return Ok(()) };
         let Room::Open(e) = &mut self.room else { return Ok(()) };
         let name = want.asset.name.clone();
+        // Eine angefangene Kachel, der die Live-Vorschau dazwischenkommt, ginge sonst verloren
+        if let Some(left) = self.now.take().and_then(|n| n.entry) {
+            ed.library.thumbs.again(left);
+        }
         self.now = Some(Now { want, entry, size: Size::default(), left: SETTLE, pace: Default::default() });
         let (a, world, size) = j.join().unwrap_or_else(|_| anyhow::bail!("{name} crashed"))?;
         let n = self.now.as_mut().unwrap();

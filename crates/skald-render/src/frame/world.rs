@@ -1,12 +1,21 @@
-//! Die Raytracing-Welt: Netze der Figuren nachführen, dann alle Dinge neu eintragen.
+//! Die Raytracing-Welt: Netze der Figuren nachführen, dann alle Dinge eintragen. Steht alles still, bleibt sie, wie sie
+//! ist, bewegt sich wenig, wird sie nur angepasst.
 use super::{
+    Mirror,
     figures::Skins,
     rays::{MAX_CLEAR, MAX_RAYS, Rays},
 };
 use crate::res::Resources;
 use anyhow::Result;
-use skald_gpu::{Accel, Buffer, Cmd, Gpu};
-use std::sync::Arc;
+use skald_gpu::{Accel, Buffer, Cmd, Gpu, TlasInstance};
+use std::{ops::Range, sync::Arc};
+
+/// So oft nacheinander wird eine Welt höchstens angepasst: Mit jedem Mal liegen ihre Kästen etwas schlechter
+const REFITS: u32 = 16;
+/// Und nur, solange sich höchstens einer von so vielen Einträgen bewegt hat
+const FEW: usize = 8;
+/// So viele Einträge fasst die Liste auf der Karte mindestens
+const LEAST: usize = 256;
 
 /// Das Netz der Figur `s` für die Strahlen, fein oder grob
 fn mesh(res: &Resources, s: u32, near: bool) -> &Accel {
@@ -15,51 +24,126 @@ fn mesh(res: &Resources, s: u32, near: bool) -> &Accel {
     found.as_ref().unwrap()
 }
 
-pub struct World {
-    tlas: Arc<Accel>,
-    /// Nur das Durchsichtige: So kostet die Frage, was das Licht unterwegs einfärbt, fast nichts
-    clear: Accel,
-    clear_scratch: Buffer,
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Way {
+    Stay,
+    Refit,
+    Build,
+}
+/// Was hat sich gegenüber `old` getan? `parts`: Stücke von `new`, die anders sind. `meshes`: Seither entstand oder änderte
+/// sich ein Netz. `refits`: So oft wurde seit dem letzten Bau angepasst. `exact`: Das Bild darf nicht davon abhängen, was
+/// vorher war
+fn way(
+    (old, new): (&[TlasInstance], &[TlasInstance]),
+    parts: &[Range<usize>],
+    meshes: bool,
+    refits: u32,
+    exact: bool,
+) -> Way {
+    if old.len() == new.len() && parts.is_empty() && !meshes && !(exact && refits > 0) {
+        return Way::Stay;
+    }
+    let few = || parts.iter().map(|p| p.len()).sum::<usize>() * FEW <= new.len();
+    let same = || parts.iter().flat_map(|p| p.clone()).all(|k| old[k].is_same(&new[k]));
+    if exact || refits >= REFITS || old.len() != new.len() || !few() || !same() { Way::Build } else { Way::Refit }
+}
+
+/// Eine Welt mit der Liste, aus der sie entsteht
+struct Side {
+    accel: Arc<Accel>,
     scratch: Buffer,
+    list: Option<Buffer>,
+    card: Mirror<TlasInstance>,
+    /// Stand der Welt und aller Netze, als sie zuletzt dran war
+    turns: u64,
+    meshes: u64,
+    refits: u32,
+}
+impl Side {
+    fn new(gpu: &Gpu, name: &str, accel: Arc<Accel>) -> Result<Self> {
+        let scratch = gpu.gpu_buffer(name, accel.scratch + 256)?;
+        let card = Mirror::default();
+        Ok(Self { accel, scratch, list: None, card, turns: 0, meshes: 0, refits: 0 })
+    }
+    fn make_room(&mut self, gpu: &Gpu, len: usize) -> Result<()> {
+        let need = (len.next_power_of_two().max(LEAST) * size_of::<TlasInstance>()) as u64;
+        if self.list.as_ref().is_none_or(|b| b.size < need) {
+            self.list = Some(gpu.gpu_buffer("ray world list", need)?);
+            self.card.forget();
+        }
+        Ok(())
+    }
+    /// Geänderte Einträge hinauf. Rückgabe: was danach mit der Welt zu tun ist
+    fn send(&mut self, cmd: &Cmd, all: &[TlasInstance], exact: bool) -> Way {
+        let Some(list) = &self.list else { return Way::Stay };
+        let (parts, meshes) = (self.card.news(all), cmd.gpu.meshes_built());
+        // Ein anderes Bild trug inzwischen seine Dinge ein, oder das letzte ging nie ab
+        let mine = self.card.is_there() && self.accel.turns() == self.turns;
+        let way = match mine {
+            true => way((self.card.old(), all), &parts, meshes != self.meshes, self.refits, exact),
+            false => Way::Build,
+        };
+        // Auch ohne Stücke: Fiel nur hinten etwas weg, ist die Liste jetzt kürzer
+        self.card.send(cmd, list, all, &parts);
+        self.meshes = meshes;
+        way
+    }
+    fn build(&mut self, cmd: &Cmd, way: Way) {
+        let Some(list) = self.list.as_ref().filter(|_| way != Way::Stay) else { return };
+        let refit = way == Way::Refit;
+        cmd.build_tlas_from(&self.accel, &self.scratch, (list.addr, self.card.old().len() as u32), refit);
+        self.refits = if refit { self.refits + 1 } else { 0 };
+        self.turns = self.accel.turns();
+    }
+}
+
+pub struct World {
+    all: Side,
+    /// Nur das Durchsichtige: So kostet die Frage, was das Licht unterwegs einfärbt, fast nichts
+    clear: Side,
     blas_scratch: Buffer,
 }
 
 impl World {
     pub fn new(gpu: &Gpu) -> Result<Self> {
-        let tlas = gpu.world(MAX_RAYS as u32)?;
-        let clear = gpu.tlas(MAX_CLEAR as u32)?;
         Ok(Self {
-            clear_scratch: gpu.gpu_buffer("glass scratch", clear.scratch + 256)?,
-            clear,
-            scratch: gpu.gpu_buffer("tlas scratch", tlas.scratch + 256)?,
+            all: Side::new(gpu, "tlas scratch", gpu.world(MAX_RAYS as u32)?)?,
+            clear: Side::new(gpu, "glass scratch", Arc::new(gpu.moving_tlas(MAX_CLEAR as u32)?))?,
             blas_scratch: gpu.gpu_buffer("blas scratch", 64 << 20)?,
-            tlas,
         })
     }
 
     /// Adresse der Welt des Durchsichtigen
     pub fn clear(&self) -> u64 {
-        self.clear.addr
+        self.clear.accel.addr
+    }
+    /// Beim nächsten Mal entsteht alles neu
+    pub fn forget(&mut self) {
+        self.all.card.forget();
+        self.clear.card.forget();
     }
 
-    /// Zwischenspeicher so groß, wie ihn das größte Netz dieses Bildes braucht. Fast immer reicht der erste
-    pub fn make_room(&mut self, gpu: &Gpu, res: &Resources, skins: &Skins) -> Result<()> {
+    /// Platz für alle Einträge, und Zwischenspeicher so groß, wie ihn das größte Netz dieses Bildes braucht. Fast immer
+    /// reicht der erste
+    pub fn make_room(&mut self, gpu: &Gpu, res: &Resources, skins: &Skins, all: &Rays) -> Result<()> {
         let most = skins.iter().filter(|(_, p)| p.build).map(|(&s, p)| mesh(res, s, p.near).scratch).max();
         let need = most.unwrap_or(0) + 256;
         if self.blas_scratch.size < need {
             self.blas_scratch = gpu.gpu_buffer("blas scratch", need)?;
         }
-        Ok(())
+        self.all.make_room(gpu, all.all.len())?;
+        self.clear.make_room(gpu, all.clear.len())
     }
 
-    /// `all`: Einträge aller Dinge, siehe `rays.rs`. `n`: Nummer des Bildes
-    pub fn record(&self, cmd: &Cmd, res: &Resources, skins: &Skins, all: &Rays, n: u64) {
+    /// `all`: Einträge aller Dinge, siehe `rays.rs`. `n`: Nummer des Bildes. `exact`: Es steht für sich allein
+    pub fn record(&mut self, cmd: &Cmd, res: &Resources, skins: &Skins, all: &Rays, n: u64, exact: bool) {
         self.figures(cmd, res, skins, n);
         cmd.barrier();
-        cmd.build_tlas(&self.tlas, &self.scratch, &all.all);
-        if !all.clear.is_empty() {
-            cmd.build_tlas(&self.clear, &self.clear_scratch, &all.clear);
-        }
+        let first = self.all.send(cmd, &all.all, exact);
+        let second = if all.clear.is_empty() { Way::Stay } else { self.clear.send(cmd, &all.clear, exact) };
+        cmd.barrier();
+        self.all.build(cmd, first);
+        self.clear.build(cmd, second);
         cmd.barrier();
     }
 
@@ -75,5 +159,33 @@ impl World {
             })
             .collect();
         cmd.build_dynamic(&all, &self.blas_scratch);
+    }
+}
+
+#[cfg(test)]
+#[allow(clippy::single_range_in_vec_init)]
+mod tests {
+    use super::*;
+    fn at(x: f32, blas: u64) -> TlasInstance {
+        let mut m = [0.0; 12];
+        m[3] = x;
+        TlasInstance::new(m, 7, 1, blas, false)
+    }
+    #[test]
+    fn a_world_is_only_touched_when_something_changed() {
+        let old = vec![at(0.0, 1); 20];
+        let mut new = old.clone();
+        assert_eq!(way((&old, &new), &[], false, 3, false), Way::Stay);
+        assert_eq!(way((&old, &new), &[], true, 3, false), Way::Refit, "a character moved inside its mesh");
+        assert_eq!(way((&old, &new), &[], true, REFITS, false), Way::Build);
+        assert_eq!(way((&old, &new), &[], false, 3, true), Way::Build, "a picture that stands alone");
+        assert_eq!(way((&old, &new), &[], false, 0, true), Way::Stay);
+        new[4] = at(2.0, 1);
+        assert_eq!(way((&old, &new), &[4..5, 9..10], false, 0, false), Way::Refit);
+        assert_eq!(way((&old, &new), &[4..9], false, 0, false), Way::Build, "too many");
+        new[4] = at(0.0, 2);
+        assert_eq!(way((&old, &new), &[4..5, 9..10], false, 0, false), Way::Build, "another mesh");
+        assert_eq!(way((&old[..19], &new), &[4..5, 19..20], false, 0, false), Way::Build, "one more");
+        assert_eq!(way((&old, &old[..19]), &[], false, 0, false), Way::Build, "the last one is gone");
     }
 }

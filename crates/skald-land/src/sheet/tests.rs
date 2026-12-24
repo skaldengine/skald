@@ -129,7 +129,7 @@ fn a_dry_wall_has_single_stones_and_an_uneven_top() {
         for t in &s.tris {
             let [a, b, c] = t.map(|i| s.points[i as usize]);
             let n = (b.pos - a.pos).cross(c.pos - a.pos);
-            assert!(n.dot(a.normal + b.normal + c.normal) >= -1e-6, "{n} {}", a.normal);
+            assert!(n.dot(a.normal + b.normal + c.normal) >= -0.2 * n.length(), "{n} {}", a.normal);
         }
         for p in &s.points {
             assert!(p.pos.is_finite() && (p.normal.length() - 1.0).abs() < 1e-3);

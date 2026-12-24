@@ -9,6 +9,7 @@ mod marks;
 pub mod measure;
 mod picture;
 mod prefs;
+mod ripen;
 mod slots;
 mod stock;
 mod stream;
@@ -196,6 +197,10 @@ impl Engine {
         let need = self.a.needs(Some(&self.scene))?;
         self.renew_needs(need);
         Ok(())
+    }
+    /// Werden gerade noch Texturen oder Modelle nachgeladen?
+    pub fn arriving(&self) -> bool {
+        self.stock.arriving()
     }
     /// Was die Landschaft auf der Karte belegt
     pub fn land_count(&self) -> Option<serde_json::Value> {

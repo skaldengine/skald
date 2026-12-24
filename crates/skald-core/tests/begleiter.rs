@@ -100,6 +100,16 @@ fn number(g: &mut Game, code: &str) -> f32 {
 }
 
 #[test]
+fn a_turn_that_is_no_number_is_said_and_not_walked() {
+    let (a, mut g) = road("begleiter_drehung");
+    for o in ["turn = 0 / 0", "turn = -90", "yaw = 0 / 0"] {
+        let r = g.eval(&format!("world:find('raider'):go_to(v3(4, 0, -9), {{ {o} }})"));
+        assert!(r.is_err(), "{o}");
+    }
+    g.eval("world:find('raider'):go_to(v3(4, 0, -9), { turn = 0 })").unwrap();
+    run(&mut g, &a, 30);
+}
+#[test]
 fn it_comes_along_waits_and_comes_again() {
     let (a, mut g) = road("begleiter");
     let g = &mut g;

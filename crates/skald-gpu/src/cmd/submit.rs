@@ -31,6 +31,7 @@ impl Gpu {
             sides: 0,
             joined: 0,
             on_side: false,
+            sent: Default::default(),
         })
     }
 
@@ -39,6 +40,7 @@ impl Gpu {
     pub fn submit(&self, mut cmd: Cmd, present: Option<(&Swapchain, &[Shot])>) -> Result<bool> {
         // Das Bild ist erst fertig, wenn auch alles nebenher fertig ist
         cmd.join()?;
+        cmd.to_cpu();
         cmd.cut(false)?;
         let value = self.submitted.fetch_add(1, Ordering::Relaxed) + 1;
         {
@@ -78,6 +80,7 @@ impl Gpu {
             let queue = self.side.as_ref().filter(|_| s.side).map_or(self.queue, |o| o.queue);
             self.told(unsafe { self.dev.queue_submit2(queue, &[info], vk::Fence::null()) })?;
         }
+        cmd.sent.store(true, Ordering::Relaxed);
         self.frame.fetch_add(1, Ordering::Relaxed);
         let stale = match present {
             Some((sc, shots)) => match &sc.pacer {
@@ -104,7 +107,7 @@ impl Gpu {
         match unsafe { sc.loader.queue_present(self.queue, &info) } {
             Ok(stale) => Ok(stale),
             Err(vk::Result::ERROR_OUT_OF_DATE_KHR | vk::Result::SUBOPTIMAL_KHR) => Ok(true),
-            Err(e) => Err(e.into()),
+            Err(e) => self.told(Err(e)),
         }
     }
     /// Blockiert, bis alles bisher Abgeschickte fertig ist.

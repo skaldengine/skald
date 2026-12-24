@@ -179,21 +179,21 @@ impl Stage {
         self.frames(10)?;
         let open = |d: &Desk| {
             let l = &d.shell.ed.library;
-            d.drawing || d.busy > 1 || l.round == 0 || l.busy() || l.thumbs.missing()
+            let previews = !d.studio.plays() && (d.drawing || l.thumbs.missing());
+            let all = [(previews, "previews"), (d.busy > 1, "the picture"), (l.round == 0 || l.busy(), "the library")];
+            all.into_iter().find(|x| x.0).map(|x| x.1)
         };
         // Ein neues Projekt öffnet sich, sobald es angelegt ist, dann geht es mit ihm weiter
         loop {
             let busy = match (&self.front, &self.desk) {
                 (Some(f), _) => {
                     std::thread::sleep(Duration::from_millis(5));
-                    f.page.busy()
+                    f.page.busy().then_some("the project")
                 }
-                (_, d) => d.as_ref().is_some_and(open),
+                (_, d) => d.as_ref().and_then(open),
             };
-            if !busy {
-                break;
-            }
-            ensure!(Instant::now() < end, "after {most} seconds the editor still has something to load");
+            let Some(what) = busy else { break };
+            ensure!(Instant::now() < end, "after {most} seconds the editor still waits for {what}");
             self.frames(1)?;
         }
         self.frames(5)

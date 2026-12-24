@@ -16,6 +16,7 @@ mod survey;
 mod trail;
 mod upload;
 mod usage;
+mod words;
 
 pub use buffer::{Buffer, gpu_location_readback, gpu_location_upload};
 pub use card::Limits;
@@ -30,6 +31,7 @@ pub(crate) use side::Side;
 pub use survey::{CardInfo, cards};
 pub use usage::Use;
 pub(crate) use usage::{building, shaders};
+pub use words::missing_words;
 
 use anyhow::Result;
 use ash::{ext, khr, vk};
@@ -94,6 +96,8 @@ pub struct Gpu {
     pub(crate) trail: Option<trail::Trail>,
     /// Siehe [`Self::world`]
     pub(crate) world: Mutex<Option<Arc<crate::Accel>>>,
+    /// Siehe [`Self::meshes_built`]
+    pub(crate) meshes_built: AtomicU64,
 }
 
 impl Gpu {
@@ -129,6 +133,7 @@ impl Gpu {
         let mut gpu = Self {
             timeline: timeline(&dev)?,
             world: Mutex::new(None),
+            meshes_built: AtomicU64::new(0),
             imm_pool: Mutex::new(immediate_pool(&dev, card.family)?),
             mesh: ext::mesh_shader::Device::new(&instance, &dev),
             accel: khr::acceleration_structure::Device::new(&instance, &dev),
