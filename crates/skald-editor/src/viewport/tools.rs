@@ -36,6 +36,9 @@ impl Tools {
         if cx.ed.look.flat && cx.ed.look.show.grid {
             super::flat::grid(&g, &p);
         }
+        if cx.ed.look.flat && cx.ed.look.show.solid {
+            super::flat::firm(&g, cx);
+        }
         if cx.ed.look.show.outline {
             shapes::draw(&g, cx, &p);
             self.dots.ways.draw(&g, &p);

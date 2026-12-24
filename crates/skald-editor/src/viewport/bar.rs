@@ -130,6 +130,9 @@ fn show(ui: &mut Ui, cx: &mut Cx) {
         ui.checkbox(&mut s.grid, "Grid");
         ui.checkbox(&mut s.icons, "Icons of lights, sounds and zones");
         ui.checkbox(&mut s.outline, "Outline of the selection");
+        if cx.ed.look.flat {
+            ui.checkbox(&mut s.solid, "Solid tiles and bodies");
+        }
         ui.checkbox(&mut s.times, "Times of the graphics card");
         ui.checkbox(&mut cx.ed.prefs.realtime, "Moving wind, water and effects");
     });

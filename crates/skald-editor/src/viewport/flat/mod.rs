@@ -1,4 +1,6 @@
 //! 2D-Szenen im Bildbereich: gerade von vorn, mit Rahmen um die Auswahl und einem Raster über dem Bild.
+mod solid;
+
 use super::{Cam, Proj, shapes::Wire};
 use crate::{editor::Cx, theme};
 use egui::Stroke;
@@ -32,14 +34,26 @@ pub fn body(line: &Wire, e: &Entity) {
         line.path([a, Vec2::new(b.x, a.y), b, Vec2::new(a.x, b.y), a].map(|p| p.extend(0.0)));
     }
 }
-/// Jeder Meter eine feine, alle zehn eine kräftige Linie. Was zu eng würde, fällt weg
-pub fn grid(g: &egui::Painter, p: &Proj) {
-    let per = 1.0 / p.metre(Vec3::ZERO);
+/// Linke untere und rechte obere Ecke dessen, was zu sehen ist
+fn seen(p: &Proj) -> (Vec2, Vec2) {
     let far = |q: egui::Pos2| {
         let (o, d) = p.ray(q);
         (o - d * (o.z / d.z)).truncate()
     };
-    let (lo, hi) = (far(p.rect.left_bottom()), far(p.rect.right_top()));
+    (far(p.rect.left_bottom()), far(p.rect.right_top()))
+}
+/// Alles, woran man stößt oder worauf man steht
+pub fn firm(g: &egui::Painter, cx: &Cx) {
+    let p = cx.ed.look.world();
+    let (lo, hi) = seen(&p);
+    if let Some(l) = &cx.live {
+        solid::draw(g, &p, &l.game.world.borrow(), lo, hi);
+    }
+}
+/// Jeder Meter eine feine, alle zehn eine kräftige Linie. Was zu eng würde, fällt weg
+pub fn grid(g: &egui::Painter, p: &Proj) {
+    let per = 1.0 / p.metre(Vec3::ZERO);
+    let (lo, hi) = seen(p);
     for (step, strong) in [(1.0, 0.10), (10.0, 0.22)] {
         if per * step < 9.0 {
             continue;

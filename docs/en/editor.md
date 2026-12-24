@@ -310,6 +310,8 @@ The numbers come from the editor with its interface around the picture. The fini
 
 A [2D scene](2d.md) is shown straight from the front, with a grid of 1 m and 10 m over the picture. The right or middle mouse button moves the view, the wheel zooms. Click a picture to select it: a line shows its edge, a green one its body, a circle the reach of its lamp. Moving, rotating, scaling, snapping, copying and the inspector work as in 3D, and prefabs can be dragged in from the library. Pictures, bodies, layers, tiles, water and air follow every change at once.
 
+*Show → Solid tiles and bodies* (Alt+B) draws what is solid, exactly as the physics knows it: full tiles and slopes as green areas, floors that carry only from above as a line with arrows, bodies as blue boxes.
+
 **Tiles** (T): choose a tile on the left of the picture and drag. Shift erases, Ctrl + click takes the tile below the mouse, Escape takes a stroke back. The four buttons paint with a brush, a straight line, a rectangle, or everything that is connected. The number beside them is the width of the brush, Ctrl + wheel changes it in the picture. Before you press the button you see what would come: the new tiles and the [edges of their neighbours](2d.md#tiles), as the game would choose them.
 
 Ctrl + drag takes a piece of the map instead of one tile: a house, a stretch of bridge. All four buttons then paint with it, and it repeats where the stroke is larger. Empty places in it leave alone what is there. A click on its size above the tiles goes back to single tiles.
