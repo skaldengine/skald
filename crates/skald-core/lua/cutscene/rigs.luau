@@ -9,7 +9,8 @@ local function two(r, name, or_else)
     if type(v) == "table" then return v[1], v[2] end
     return v, v
 end
--- Glatte Kurve durch Punkte in gleichmäßigem Tempo (Catmull-Rom, nach Länge abgetastet)
+-- Glatte Kurve durch Punkte in gleichmäßigem Tempo (Catmull-Rom, nach Länge abgetastet). Dazu ihre Länge und wie weit
+-- es bis zu jedem der Punkte ist
 function R.path(points)
     local p = {}
     for _, v in points do
@@ -20,7 +21,7 @@ function R.path(points)
         local a, b, c, d = p[math.max(i - 1, 1)], p[i], p[math.min(i + 1, n)], p[math.min(i + 2, n)]
         return (b * 2 + (c - a) * t + (a * 2 - b * 5 + c * 4 - d) * (t * t) + (b * 3 - a - c * 3 + d) * (t * t * t)) / 2
     end
-    local steps, long, last = { { 0, 1, 0 } }, 0, p[1]
+    local steps, long, last, marks = { { 0, 1, 0 } }, 0, p[1], { 0 }
     for i = 1, n - 1 do
         for k = 1, 16 do
             local q = at(i, k / 16)
@@ -28,6 +29,7 @@ function R.path(points)
             last = q
             table.insert(steps, { long, i, k / 16 })
         end
+        table.insert(marks, long)
     end
     return function(k)
         local want = clamp(k, 0, 1) * long
@@ -39,7 +41,7 @@ function R.path(points)
         local a, b = steps[lo], steps[hi]
         local f = if b[1] > a[1] then (want - a[1]) / (b[1] - a[1]) else 0
         return at(b[2], (if b[2] == a[2] then a[3] else 0) * (1 - f) + b[3] * f)
-    end, long
+    end, long, marks
 end
 
 local kinds = {}

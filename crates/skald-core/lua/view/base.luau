@@ -1,4 +1,6 @@
 -- Was alle Ansichten gemeinsam haben: Angaben, Ziel, Hindernisse, Rückstoß, weiche Übergänge.
+local camera = require("skald/camera")
+local moves = require("skald/camera/moves")
 local B = {}
 B.__index = B
 
@@ -76,6 +78,11 @@ function B:ease(p, side, up, dt)
     return self.soft
 end
 function B:look(input, dt)
+    -- Eine Zwischenszene ist vorbei und sagt, wohin es danach geht
+    if camera.turn and self.cam == cam then
+        local yaw, pitch = camera.turned(self.target)
+        self.yaw, self.pitch = yaw or self.yaw, clamp(pitch or self.pitch, self.o.low, self.o.high)
+    end
     if not input then return end
     self.yaw -= input.look_x
     self.pitch = clamp(self.pitch + input.look_y, self.o.low, self.o.high)
@@ -108,26 +115,36 @@ function B:blend(secs)
     local c = self.cam
     if c then self.from = { pos = c.pos, target = c.target, fov = c.fov, roll = c.roll, t = 0, s = secs or 0.8 } end
 end
+-- Was ein Gespräch oder eine Zwischenszene mit der Kamera des Spiels vorhat. true: Sie gehört noch ihnen
+function B:yield()
+    if self.cam ~= cam then return false end
+    if camera.held then return true end
+    if camera.from then self.from, camera.from = camera.from, nil end
+    if camera.fresh then self.fresh, camera.fresh = true, false end
+    -- Wer den Blick nicht dreht, braucht auch keinen neuen
+    camera.turn = nil
+    return false
+end
 -- Kamera setzen
 function B:put(pos, target, fov, roll, dt)
     local k = math.exp(-9 * dt)
     self.kick_up *= k
     self.kick_side *= k
     local c = self.cam
-    if not c then return end
+    if not c or self:yield() then return end
+    local p = { pos = pos, target = target, fov = fov, roll = roll }
     if self.from then
-        local f = self.from
-        f.t += dt
-        local q = smooth(f.t / f.s)
-        pos, target = f.pos + (pos - f.pos) * q, f.target + (target - f.target) * q
-        fov, roll = lerp(f.fov, fov, q), lerp(f.roll, roll, q)
-        if q >= 1 then self.from = nil end
+        local over
+        p, over = moves.back(self.from, p, dt)
+        if over then self.from = nil end
     end
     if self.fresh then
         self.fresh = false
         c:cut()
     end
-    c.pos, c.target, c.fov, c.roll = pos, target, fov, roll
+    c.pos, c.target, c.fov, c.roll = p.pos, p.target, p.fov, p.roll
+    if p.aperture then c.aperture = p.aperture end
+    if p.sway then c.sway = p.sway end
 end
 -- Diese Ansicht wird nicht mehr gebraucht
 function B:stop() end
