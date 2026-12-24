@@ -25,10 +25,10 @@ use std::{
 #[derive(Default)]
 pub struct Memory {
     /// Szene oder Zone → Dinge mit Nummer, Schlüssel und Anfang
-    pub(super) base: BTreeMap<String, Vec<(u32, String, Thing)>>,
+    pub(crate) base: BTreeMap<String, Vec<(u32, String, Thing)>>,
     /// Szene oder Zone → ihre Gelenke, Seile und Wagen
-    pub(super) lines: BTreeMap<String, Vec<Line>>,
-    pub(super) spaces: BTreeMap<String, Vec<Space>>,
+    pub(crate) lines: BTreeMap<String, Vec<Line>>,
+    pub(crate) spaces: BTreeMap<String, Vec<Space>>,
     /// Geladener Spielstand: die Kamera und was sonst nur für diesen Augenblick galt
     pub restored: Option<Value>,
     pub remember: Remember,
