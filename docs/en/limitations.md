@@ -20,6 +20,9 @@ Skald 0.2.0 is an early version. Formats, script functions and commands can stil
 - Models of characters have to fit into graphics memory as a whole. Everything else is streamed in pages, textures by size.
 - Worlds reach about 4 km from the origin, [landscapes](land.md) 8 km.
 - In a landscape, water is drawn within 500 m of the camera. Further away the ground is painted like water. Things and characters swim there all the same, with the same level and swell, but without [`sim`](scene-format.md#water-that-rises-and-runs).
+- Only the ground of a [landscape](land.md#digging) can be dug, not a height map. Water does not flow into a hole, puddles stay where the hollows of the land were, and a thing without `mass` or `falls` keeps its height when the ground below it goes.
+- Tracks in snow and mud are drawn within 24 m of the camera and come back with it. Every program of a [network game](networking.md) remembers those it saw itself, so who joins later finds none.
+- A navigation mesh that [travels](ai.md#a-mesh-that-travels) only knows what is around cameras, players and characters. Whoever walks further follows a rough plan of the landscape, in steps of 32 m: a gap or a ford narrower than that may be missed, and walls, houses and dug ground are not in it. Without a landscape they go in the direction of the goal.
 - A zone that leaves forgets what happened in it, unless the game asks for more with [`remember`](saving.md) or the script writes it into `store`.
 - Characters [walk on fixed colliders](scene-format.md#what-characters-walk-on) and on loose bodies [from 25 kg on](physics.md), but not on each other. Ladders, ledges, ropes and water need the module [`skald/traverse`](traversal.md).
 - A [simulation](simulation.md) draws what is in view up to the limit above. People in it walk on streets and in straight lines beside them, they do not use the navigation mesh, and entities do not collide with them.

@@ -44,17 +44,19 @@ pub fn places(a: &Assets, g: &Game, scene: &str) -> Result<Vec<String>> {
     let Some(nav) = &w.ai.nav else { return Ok(vec![]) };
     // Ohne Partie hat jeder Ort seine eigenen Leute, die nirgendwo sonst hin müssen
     let doubts = nav.doubt(&all, !rows.is_empty());
-    let own = (1..=spots.len()).map(|nr| Row {
+    let own = spots.iter().zip(1..).map(|(s, nr)| Row {
         file: format!("scenes/{scene}.toml"),
         list: "nav.spot".into(),
         nr,
-        pos: [0.0; 3],
+        pos: s.pos.into(),
         size: [0.0; 3],
         radius: 0.0,
         ground: false,
     });
     rows.extend(own);
-    let bad = rows.iter().zip(doubts).filter_map(|(r, d)| d.map(|d| (r, d)));
+    // Ein Netz, das mitwandert, kennt nur die Orte, bei denen gerade jemand ist
+    let known = rows.iter().zip(doubts).filter(|(r, _)| !nav.unknown(r.pos.into()));
+    let bad = known.filter_map(|(r, d)| d.map(|d| (r, d)));
     let told = bad.map(|(r, d)| {
         let line = a.text(&r.file).ok().and_then(|t| line(&t, &r.list, r.nr));
         let line = line.map_or(String::new(), |l| format!(":{l}"));

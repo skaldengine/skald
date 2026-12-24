@@ -71,6 +71,7 @@ impl Net {
             Letter::Gone(ids) => self.lost.extend(ids),
             Letter::Hurt(h) if f.hurts.len() + f.scars.len() < MOST => f.hurts.push(h),
             Letter::Felled(ids) => f.felled.extend(ids),
+            Letter::Soil(s) if f.soil.len() < MOST => f.soil.push(s),
             Letter::Sim(b) if f.sims.len() < SIMS => f.sims.push(b),
             Letter::Say { message, at, args } => f.hold(at, now, Some(f.seat), message, args),
             Letter::Heir(h) => f.name_heir(h),
@@ -78,7 +79,12 @@ impl Net {
                 f.door.peers = all.iter().map(|p| p.at).collect();
                 f.peers = all;
             }
-            Letter::Will(_) | Letter::Able(_) | Letter::Hurt(_) | Letter::With(_) | Letter::Sim(_) => {}
+            Letter::Will(_)
+            | Letter::Able(_)
+            | Letter::Hurt(_)
+            | Letter::With(_)
+            | Letter::Sim(_)
+            | Letter::Soil(_) => {}
             Letter::Kind(..) | Letter::Ready { .. } | Letter::Round { .. } | Letter::Facts { .. } => {}
         }
     }

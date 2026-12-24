@@ -99,7 +99,9 @@ function F.blast(pos, b, by, weapon)
     end)
     ride.blast(pos, b, by, weapon)
     local power = if (b.power or -1) < 0 then b.damage * 6 else b.power
-    if power > 0 then world:blast({ pos = pos, radius = b.radius, power = power, figures = false }) end
+    if power > 0 then
+        world:blast({ pos = pos, radius = b.radius, power = power, figures = false, crater = b.crater })
+    end
     emit("blast", { pos = pos, by = by, weapon = weapon, radius = b.radius })
 end
 local function throw(s, w, ev, from)

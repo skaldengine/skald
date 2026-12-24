@@ -461,7 +461,7 @@ Things of the scene, fragments and falling characters press into it. Characters 
 
 ## Mud and snow
 
-On a [ground of a landscape](land.md#ground) with `soft`, loose things sink in: as deep as `soft` says at 400 kg per m², a light crate less, a block of stone up to 1.4 times as much, thin things never more than a quarter of their thickness. Snow lies on top of that and carries nothing, but it holds things up as well. Whatever slides or rolls there slows down, the more the deeper it lies, and crates, barrels, rubble and people who fell press tracks within 24 m of a camera, at most 12 new ones per frame. On firm ground all of this costs nothing.
+On a [ground of a landscape](land.md#ground) with `soft`, loose things sink in: as deep as `soft` says at 400 kg per m², a light crate less, a block of stone up to 1.4 times as much, thin things never more than a quarter of their thickness. Snow lies on top of that and carries nothing, but it holds things up as well. Whatever slides or rolls there slows down, the more the deeper it lies, and crates, barrels, rubble and people who fell press tracks within 80 m of a camera, at most 12 new ones per frame. On firm ground all of this costs nothing.
 
 ## Sounds and dust
 
@@ -503,7 +503,7 @@ heavy = 0.2             # from this many m² of broken surface on
 | `world:volume{ … }`, `world:volume(name)` | Fields `on`, `pos`, `wind`, and only for writing `gravity` (nil = that of the scene), `pull`, `swirl`. `v:inside()`, `v:remove()`. |
 | `world:vehicle{ … }`, `world:vehicle(name)` | Fields `drive` (−1 to 1), `steer` (−1 left to 1), `brake` (0 to 1). Read only: `speed` (m/s forward), `body`, `alive` |
 | `world:cloth{ … }` | The cloth as an entity. `c:pin{ … }`, `c:unpin(name)` (without a name all of it), `c:slash(a, b, radius)` cuts it. `c:soft{ firm, air }` for [solid ones](#soft-all-the-way-through). |
-| `world:blast{ pos, radius, power, lift, cover, soft, figures }` | Pressure wave. `radius` 5 m. `power` 600 is in Ns per m²: 200 topples crates, 2000 takes a wall apart. `lift` 0.35 is how much it throws upwards. Walls protect characters unless `cover = false`. `soft = true` breaks nothing. `figures = false` leaves characters alone. |
+| `world:blast{ pos, radius, power, lift, cover, soft, figures, crater }` | Pressure wave. `radius` 5 m. `power` 600 is in Ns per m²: 200 topples crates, 2000 takes a wall apart. `lift` 0.35 is how much it throws upwards. Walls protect characters unless `cover = false`. `soft = true` breaks nothing. `figures = false` leaves characters alone. `crater = 1.2` leaves a hole of this depth in the ground of a [landscape](land.md#digging), flatter the higher above it. |
 | `world:gravity(v)`, `world:wind(pos)` | Read or change gravity, read the wind |
 | `world:overlap{ shape, size, pos, rot }` | Entities a shape touches, without a shape a sphere of 0.5 m. `size` and `rot` are those of a collider. Also `fixed` and `loose` (true), `limbs` (false) and `ignore`, an entity. |
 | `world:sweep{ shape, size, pos, dir, max }` | The first thing a moving shape hits, like `world:ray`. `dir` and `max` are needed, the rest is as in `world:overlap`. |

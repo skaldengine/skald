@@ -516,7 +516,7 @@ scale = [0.9, 1.1]
 
 ### `[nav]`: ways for characters
 
-Gives the scene a navigation mesh, so that characters find their way with `e:go_to`. An empty table is enough. Sizes, doors, costs, ladders and places to sit are in [Characters that think](ai.md#nav-in-the-scene-file).
+Gives the scene a navigation mesh, so that characters find their way with `e:go_to`. An empty table is enough, in a large landscape take [`around`](ai.md#a-mesh-that-travels). Sizes, doors, costs, ladders and places to sit are in [Characters that think](ai.md#nav-in-the-scene-file).
 
 ### `[[accept]]`: a finding that is meant to be
 

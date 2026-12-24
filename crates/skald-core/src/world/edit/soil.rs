@@ -20,7 +20,8 @@ impl World {
             return Ok(());
         }
         self.height = match new {
-            Some(c) => Some(Arc::new(Height::of_land(c))),
+            // Gegraben bleibt gegraben
+            Some(c) => Some(Arc::new(Height::of_land(c).with_dug(self.dug().cloned()))),
             None => a.height.clone(),
         };
         self.phys.renew_soil();

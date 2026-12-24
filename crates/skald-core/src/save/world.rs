@@ -190,17 +190,22 @@ impl World {
         let here = self.here(&self.memory.scene);
         self.store.insert("_here".into(), here);
         self.keep_sim();
+        self.keep_ground();
         self.store_dirty = true;
     }
     /// Spielstand dieses Augenblicks, wie ihn eine Datei hätte. `all`: auch, was in der Szene geschah
     pub fn kept(&mut self, all: bool) -> Map<String, Value> {
-        if !all {
-            return self.store.clone();
+        if all {
+            self.capture();
+        } else {
+            self.keep_ground();
         }
-        self.capture();
         let s = self.store.clone();
-        self.store.remove("_here");
-        self.forget_sim();
+        self.forget_ground();
+        if all {
+            self.store.remove("_here");
+            self.forget_sim();
+        }
         s
     }
     /// Die Szene wird verlassen: behalten oder vergessen, was in ihr geschah
@@ -213,8 +218,10 @@ impl World {
         if self.keeps_scene() {
             self.write_down(&here);
             self.keep_sim();
+            self.keep_ground();
         } else {
             self.forget_plants();
+            self.forget_ground();
             self.forget(&here);
             self.forget_sim();
         }
@@ -234,6 +241,7 @@ impl World {
     /// Vor dem Skript: Welt so herrichten, wie der Spielstand sie beschreibt
     pub(crate) fn restore(&mut self) -> Result<()> {
         self.recall_plants();
+        self.recall_ground()?;
         let places: Vec<String> = self.memory.base.keys().cloned().collect();
         for p in &places {
             self.restore_place(p);

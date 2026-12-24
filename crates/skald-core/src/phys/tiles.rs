@@ -1,7 +1,7 @@
 //! Das Gelände als Kollisionsfläche für lose Teile: Kacheln, die unter ihnen entstehen, egal wie groß die Welt ist.
 use super::{Phys, Tag, V, g, layer::*, sane};
 use crate::assets::Height;
-use glam::Vec3;
+use glam::{Vec2, Vec3};
 use rapier3d::{
     parry::{
         shape::{HeightField, HeightFieldCellStatus},
@@ -18,6 +18,8 @@ const CELLS: usize = 32;
 const KEEP: usize = 64;
 /// Weiter voraus liegt kein Boden bereit, auch nicht unter einem Geschoss
 const FAST: f32 = 90.0;
+/// So weit ragt etwas Großes über seine Mitte hinaus
+const AROUND: f32 = 3.0;
 
 fn tile(x: f32) -> i32 {
     (x / SIZE).floor() as i32
@@ -29,6 +31,22 @@ impl Phys {
         for k in std::mem::take(&mut self.soil).into_values() {
             self.w.remove_collider(k);
         }
+    }
+    /// Nur in diesem Rechteck hat es sich geändert. Wer dort schläft, liegt vielleicht gleich in der Luft
+    pub fn renew_soil_in(&mut self, lo: Vec2, hi: Vec2) {
+        let (a, b) = ((tile(lo.x), tile(lo.y)), (tile(hi.x), tile(hi.y)));
+        let near = |k: &&(i32, i32)| k.0 >= a.0 && k.0 <= b.0 && k.1 >= a.1 && k.1 <= b.1;
+        for k in self.soil.keys().filter(near).copied().collect::<Vec<_>>() {
+            self.w.remove_collider(self.soil.remove(&k).unwrap());
+        }
+        let (lo, hi) = (lo - AROUND, hi + AROUND);
+        let there = |b: &RigidBody| {
+            let p = g(b.translation());
+            b.is_dynamic() && b.is_sleeping() && p.x >= lo.x && p.z >= lo.y && p.x <= hi.x && p.z <= hi.y
+        };
+        let asleep: Vec<RigidBodyHandle> = self.w.bodies.iter().filter(|b| there(b.1)).map(|b| b.0).collect();
+        asleep.into_iter().for_each(|h| self.w.bodies[h].wake_up(true));
+        self.mark(0, Vec3::new(lo.x, -1e5, lo.y), Vec3::new(hi.x, 1e5, hi.y));
     }
     /// Kacheln unter allen losen Teilen und dort, wo sie in den nächsten Bildern sein werden.
     pub fn tiles(&mut self, h: &Height, dt: f32) {
@@ -141,6 +159,22 @@ mod tests {
         p.remove(5);
         let y = drop(&mut p, &high, at.with_y(0.0), 90);
         assert!((y.y - high.at(y.x, y.z) - 0.2).abs() < 0.05, "{y}");
+    }
+    #[test]
+    fn who_sleeps_on_ground_that_goes_falls() {
+        let (mut p, high) = (Phys::default(), hill());
+        let low = high.moved(Vec3::NEG_Y * 2.0);
+        let at = drop(&mut p, &high, Vec3::ZERO, 400);
+        let count = p.soil.len();
+        p.renew_soil_in(Vec2::splat(200.0), Vec2::splat(210.0));
+        assert_eq!(p.soil.len(), count, "far away nothing changes");
+        p.renew_soil_in(Vec2::new(at.x, at.z) - 1.0, Vec2::new(at.x, at.z) + 1.0);
+        let mut y = at;
+        for _ in 0..90 {
+            p.tiles(&low, 1.0 / 60.0);
+            p.step(1.0 / 60.0, |_, q, _| y = q);
+        }
+        assert!(y.y < at.y - 1.5, "{at} {y}");
     }
     #[test]
     fn unused_tiles_disappear() {

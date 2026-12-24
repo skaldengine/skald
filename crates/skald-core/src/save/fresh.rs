@@ -2,7 +2,9 @@
 use crate::world::World;
 
 /// Was die Engine und ihre Bausteine über Szenen aufschreiben. Zu einem neuen Spiel gehört nichts davon
-const PAST: [&str; 9] = ["_world", "_doors", "_felled", "_sim", "_sim_kept", "_here", "_parts", "_minds", "_wanted"];
+const PAST: [&str; 11] = [
+    "_world", "_doors", "_felled", "_dug", "_tracks", "_sim", "_sim_kept", "_here", "_parts", "_minds", "_wanted",
+];
 
 impl World {
     /// Gleich beginnt es: nichts von dem, was in irgendeiner Szene oder Zone geschah, gilt noch

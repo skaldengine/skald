@@ -9,12 +9,14 @@ mod fresh;
 mod here;
 mod line;
 mod look;
+mod plain;
 mod room;
 mod slots;
 mod thing;
 mod tune;
 mod world;
 
+pub(crate) use plain::{bytes, text};
 pub use skald_ui::{Remember, SaveInfo};
 pub use slots::{Head, Saves};
 pub use thing::Thing;

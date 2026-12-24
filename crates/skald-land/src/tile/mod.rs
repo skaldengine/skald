@@ -7,6 +7,7 @@ pub use topology::{SKIRT, Topology, bunches, rim, topology};
 pub use tree::{Known, Pick, Tree};
 
 use crate::{
+    dig::{Dug, uncover},
     land::{Land, Use},
     mask::Facts,
     noise::smooth,
@@ -119,17 +120,25 @@ const BASE: f32 = 2.0;
 impl Land {
     /// Eine Kachel ausrechnen. Dauert einige Millisekunden, immer mit demselben Ergebnis
     pub fn tile(&self, key: Key, top: bool) -> Tile {
+        self.tile_dug(key, top, None)
+    }
+    /// Dieselbe Kachel, nachdem jemand gegraben hat
+    pub fn tile_dug(&self, key: Key, top: bool, dug: Option<&Dug>) -> Tile {
         let (cell, lo) = (key.cell(self.desc.cell), key.lo(self.desc.cell));
-        let fine = Patch::new(lo, cell, QUADS, 1, |p| self.height(p, cell, Use::Draw));
         let wide = cell * 2.0;
+        let edge = key.edge(self.desc.cell);
+        let dug = dug.filter(|d| d.meets(lo - wide * 1.5, lo + edge + wide * 1.5));
+        let by = |p: Vec2, cell: f32| dug.map_or(0.0, |d| d.over(p, cell)[0]);
+        let fine = Patch::new(lo, cell, QUADS, 1, |p| self.height(p, cell, Use::Draw) + by(p, cell));
         // Die gröbste Stufe hat nichts über sich
-        let coarse = (!top).then(|| Patch::new(lo, wide, QUADS / 2, 1, |p| self.height(p, wide, Use::Draw)));
+        let coarse =
+            (!top).then(|| Patch::new(lo, wide, QUADS / 2, 1, |p| self.height(p, wide, Use::Draw) + by(p, wide)));
         let base = (cell < BASE).then(|| {
             let from = (lo / BASE).floor() * BASE;
-            let quads = ((lo.x + key.edge(self.desc.cell) - from.x) / BASE).ceil() as usize;
+            let quads = ((lo.x + edge - from.x) / BASE).ceil() as usize;
             Patch::new(from, BASE, quads.max(1), 1, |p| self.height(p, BASE, Use::Walk))
         });
-        let set = self.setting();
+        let (set, under) = (self.setting(), self.unders());
         let mut t =
             Tile { key, v: Vec::with_capacity(SIDE * SIDE), lo: f32::MAX, hi: f32::MIN, error: 0.0, holes: vec![] };
         for j in 0..SIDE {
@@ -138,13 +147,19 @@ impl Land {
                 let y = fine.v[(j + 1) * fine.n + i + 1];
                 let g = fine.slope(i + 1, j + 1);
                 let (cy, cn) = coarse.as_ref().map_or((y, normal(g)), |c| c.between(i, j));
-                let facts = set.facts_on(p, y, base.as_ref().map_or(g, |b| b.slope_at(p)));
+                // Der Boden richtet sich nach dem Land, wie es war: Eine Grube im Wald ist kein Fels, nur weil sie steil ist
+                let [up, bare] = dug.map_or([0.0; 2], |d| d.over(p, cell));
+                let facts = set.facts_on(p, y - up, base.as_ref().map_or(g, |b| b.slope_at(p)));
+                let mut paint = self.paint(p, &facts, cell);
+                if bare > 0.0 {
+                    uncover(&mut paint, &under, bare);
+                }
                 let c = Corner {
                     y,
                     coarse: cy,
                     normal: normal(g),
                     coarse_normal: cn,
-                    ground: pack(&self.paint(p, &facts, cell)),
+                    ground: pack(&paint),
                     light: facts.light,
                     moist: facts.moist,
                     canopy: self.canopy(p),

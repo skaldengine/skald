@@ -9,7 +9,9 @@ pub struct Field {
     pub from: Spot,
     /// Vieleck → Kosten bis dorthin, Eintrittsort, voriges Vieleck, Übergang
     steps: BTreeMap<Ref, (f32, Vec3, Ref, Via)>,
+    /// Wie das Netz stand, siehe `Mesh`
     pub version: u32,
+    pub grown: u32,
 }
 impl Mesh {
     /// Von `from` aus alles, was höchstens `far` entfernt ist
@@ -20,7 +22,7 @@ impl Mesh {
             self.search(s, from, f, &Order { goal: None, far, most: 20_000, narrow: false });
             steps.extend(s.reached().map(|n| (n.poly, (n.cost, n.at, n.from, n.via))));
         }
-        Field { from, steps, version: self.version }
+        Field { from, steps, version: self.version, grown: self.grown }
     }
 }
 impl Field {

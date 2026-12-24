@@ -76,7 +76,7 @@ impl Floor<'_> {
     /// Was auf dem Boden liegt: der Belag des Landes, darüber Schnee
     fn cover(&self, b: &mut Spot, p: Vec3, road: bool) {
         if let Some(c) = self.land.filter(|_| !road) {
-            let bed = self.beds.borrow_mut().at(c, &self.names, p.xz());
+            let bed = self.beds.borrow_mut().at(c, self.height.and_then(|h| h.dug()), &self.names, p.xz());
             (b.surface, b.grip, b.even) = (bed.surface, bed.grip, bed.even);
         }
         let snow = self.snow[!road as usize];

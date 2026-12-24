@@ -122,7 +122,7 @@ secs = 2.1
 | `radius` | 0.05 | |
 | `fuse` | 0 | Seconds until it goes off, 0 = on impact |
 | `bounce` | 0 | Share of the speed that is left after a bounce |
-| `blast` | – | `{ radius = 4, damage = 90, edge = 0.2, push = 6 }`. Walls protect. `edge` is the share at the rim. `own = 0.5` is the share the shooter takes. `power` is the pressure on things as in `world:blast`, 6 × `damage` if missing, 0 leaves them alone. |
+| `blast` | – | `{ radius = 4, damage = 90, edge = 0.2, push = 6 }`. Walls protect. `edge` is the share at the rim. `own = 0.5` is the share the shooter takes. `power` is the pressure on things as in `world:blast`, 6 × `damage` if missing, 0 leaves them alone. `crater = 0.8` digs a hole of this depth into the ground of a [landscape](land.md#digging). |
 | `effect` | – | An [ability](abilities.md#effects) effect where it goes off |
 
 | `[blade]`, for `kind = "blade"` | Default | |

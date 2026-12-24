@@ -69,6 +69,7 @@ fn mesh(s: &Session) -> Result<Value> {
         .collect();
     Ok(json!({
         "nets": nets,
+        "around": n.desc.around,
         "built_ms": n.built.0,
         "tiles_from_cache": n.built.1,
         "updating": n.busy(),

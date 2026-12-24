@@ -67,7 +67,7 @@ pub use mount::{Chair, Mount, Wheel};
 pub use others::Others;
 pub use pair::{PairHow, Pairs};
 pub use panes::{Layout, MOST, Panes};
-pub(crate) use scape::{Grove, is_plant};
+pub(crate) use scape::{Grove, PART, is_plant};
 pub use scape::{Scape, region};
 pub use screens::Screens;
 pub use seam::{Goto, Moved, Seam};

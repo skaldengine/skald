@@ -361,8 +361,38 @@ Up to eight kinds. The first lies everywhere, each later one covers those before
 | `heal` | 0 | How fast they close again, in metres per minute. Falling snow does it as well. |
 | `wet` | 0 | Shine of standing water in hollows |
 | `grip` | 1 | For [cars](cars.md): factor on the grip of the surface that belongs to the `name` |
+| `dig` | 30 | How deep one can [dig](#digging) here, in metres. 0: not at all, for rock |
+| `under` | itself | `name` of the ground that comes to light where somebody digs: `"earth"` under a meadow |
 
-Feet, wheels and everything that lies loose on the ground press tracks into what is `soft`. Loose things sink in by their weight per area, a crate less than a block of stone, and roll and slide badly there, see [Physics](physics.md#mud-and-snow). Cars roll on the ground, the roads and the bridges as they are, and trees and rocks with `collide` stop them. For races on a road of the land see [Racing](racing.md#on-the-road-of-a-landscape).
+Feet, wheels and everything that lies loose on the ground press tracks into what is `soft`. They stay: whoever comes back an hour later finds the path that was walked, filled as far as `heal` and the snow since then have filled it, and a [saved game](saving.md) keeps them. The engine remembers about 65,000 prints and forgets first where nobody has been for the longest time. Loose things sink in by their weight per area, a crate less than a block of stone, and roll and slide badly there, see [Physics](physics.md#mud-and-snow). Cars roll on the ground, the roads and the bridges as they are, and trees and rocks with `collide` stop them. For races on a road of the land see [Racing](racing.md#on-the-road-of-a-landscape).
+
+## Digging
+
+A script changes the ground while the game runs: it digs, piles up, levels and leaves craters.
+
+```lua
+world:dig(pos, 1.2, 0.5)                              -- a hollow, 1.2 m around pos, 0.5 m deep in the middle
+world:dig(pos, 1.2, -0.5)                             -- the same as a heap
+world:dig(pos, 3, 2, { flat = 0.8 })                  -- a pit with steep walls and a flat bottom
+world:dig(pos, 4, 1.5, { rim = 0.3 })                 -- a crater with a wall around it
+world:dig(pos, 5, 3, { flat = 0.8, level = pos.y })   -- a flat place at this height, at most 3 m up or down
+world:blast({ pos = pos, power = 1500, crater = 1.2 }) -- an explosion that leaves one
+local up = world:dug(pos)                             -- metres the ground lies higher than it was, below 0: lower
+```
+
+`world:dig` returns how many cubic metres are missing now, less than 0 for a heap. That is what a player can carry away and pile up elsewhere. Only x and z of `pos` count.
+
+| Option | Default | Meaning |
+|---|---|---|
+| `flat` | 0 | Share of the radius that is equally deep. 0 is a bowl, 0.8 a pit with walls |
+| `rim` | 0 | Height of the wall around it as a share of the depth. It reaches 1.75 times as far as `radius` |
+| `level` | – | Height that is dug and filled up to. `depth` is then the most that changes |
+
+Everything follows at once: feet, wheels, loose things and rays, the picture a moment later. Ways of the [navigation mesh](ai.md) lead around a pit and over a heap. Grass goes, plants without a hold as well, and up to eight trees at the edge fall away from the hole. Steps, tyres and `world:ground_kind` meet the ground named in `under`. A [saved game](saving.md) keeps it all, and with [several players](networking.md) the server decides: a client that calls `world:dig` changes nothing and only learns how much it would be.
+
+In a large landscape give the scene a navigation mesh that [travels](ai.md#a-mesh-that-travels), then ways exist wherever somebody is.
+
+What stays as it is: roads, paths and fences with a strip beside them, the mouths of caves and the metre of rock above them, rocks and arches of a [volume](#volumes), and the height maps of [zones](scene-format.md#zone-parts-of-a-large-world). A river or lake does not run into a hole beside it. A hole that reaches below its level inside its bed is under water at once. The ground is changed in steps of 25 cm, so nothing smaller than half a metre comes out well, up to 30 m up or down, and about a square kilometre of a land in all. A hole costs memory of 3 kB per 8 × 8 m and nothing per frame. `skald recipe graben` is a scene to try it in.
 
 ## Volumes
 
@@ -529,6 +559,7 @@ On a [split screen](building-blocks.md#skaldplayers) every picture has the weath
 | `world:region(pos)` | Names of the regions there |
 | `world:plants(pos, radius)` | `{ { id, name, pos, scale }, … }` |
 | `world:cut_plant(id)`, `world:fell_plant(id, push)` | Take away, or let fall over |
+| `world:dig(pos, radius, depth, { flat, rim, level })`, `world:dug(pos)` | Change the ground, and by how much it was changed, see [Digging](#digging) |
 
 ## Tools
 

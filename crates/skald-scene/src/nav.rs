@@ -9,6 +9,8 @@ use serde::{Deserialize, Serialize};
 pub struct NavDesc {
     /// Rechteck [x, z, x, z] in Metern. Leer: um alles Feste herum
     pub area: Vec<f32>,
+    /// Das Netz wandert mit: So viele Meter reicht es um Kameras und Spieler. 0 = es liegt auf einer festen Fläche
+    pub around: f32,
     /// Rand um alles Feste, wenn `area` fehlt
     pub margin: f32,
     /// Kante einer Zelle in Metern, bestimmt die Genauigkeit
@@ -32,6 +34,7 @@ impl Default for NavDesc {
     fn default() -> Self {
         Self {
             area: vec![],
+            around: 0.0,
             margin: 8.0,
             cell: 0.16,
             agent: vec![],
@@ -180,6 +183,14 @@ impl NavDesc {
     pub(super) fn check(&self, name: &str) -> Result<()> {
         let at = format!("scenes/{name}.toml, [nav]");
         ensure!(self.area.is_empty() || self.area.len() == 4, "{at}: area needs four numbers [x, z, x, z]");
+        ensure!(
+            self.around == 0.0 || (32.0..=400.0).contains(&self.around),
+            "{at}: around is a distance from 32 to 400 metres, or 0 for a mesh that stays where it is"
+        );
+        ensure!(
+            self.around == 0.0 || self.area.is_empty(),
+            "{at}: area is a fixed mesh, around one that travels. Take out one of the two"
+        );
         ensure!((0.05..=1.0).contains(&self.cell), "{at}: cell is a length from 0.05 to 1 metre");
         ensure!(self.agent.len() <= 4, "{at}: at most four [[nav.agent]], every one builds its own mesh");
         for a in &self.agent {

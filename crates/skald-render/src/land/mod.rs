@@ -2,6 +2,7 @@
 //! rechnet `shaders/land.slang` je Bildpunkt aus. Ohne Land läuft nichts davon.
 mod ahead;
 mod crew;
+mod dug;
 mod hands;
 mod look;
 mod pack;

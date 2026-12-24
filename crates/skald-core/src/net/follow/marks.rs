@@ -1,7 +1,7 @@
-//! Zerbrochenes und Gefälltes, wie der Server es meldet. Was in einer Zone liegt, die hier fehlt, wartet auf sie.
+//! Zerbrochenes, Gefälltes und Gegrabenes, wie der Server es meldet. Was in einer Zone liegt, die hier fehlt, wartet auf sie.
 use super::super::{
     Net,
-    letters::Hurt,
+    letters::{Hurt, Soil},
     stage::{Name, zone_of},
 };
 use crate::world::{Broken, World};
@@ -11,6 +11,16 @@ impl Net {
         let Some(f) = self.role.follow() else { return };
         for id in std::mem::take(&mut f.felled) {
             w.fell(id);
+        }
+        for s in std::mem::take(&mut f.soil) {
+            match s {
+                Soil::Dig(d) => w.dig_like(d),
+                Soil::Part(b) => {
+                    if let Err(e) = w.lay_dug([&b[..]].into_iter()) {
+                        log::warn!("the server sent dug ground that cannot be read, so the ground differs here: {e:#}");
+                    }
+                }
+            }
         }
         if f.hurts.is_empty() {
             return;

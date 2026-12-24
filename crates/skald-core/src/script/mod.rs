@@ -9,6 +9,7 @@ mod character;
 mod code;
 mod cover;
 mod decals;
+mod dig;
 mod effects;
 mod entity;
 mod env;

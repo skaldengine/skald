@@ -1,10 +1,12 @@
 //! Eine Landschaft im Spiel: Wasser um die Kamera, Gegenden mit ihrem Wetter, Stämme um die Figuren, was gefällt ist.
+mod dig;
 mod fall;
 mod grove;
 pub mod region;
 mod room;
 mod trunks;
 
+pub(crate) use dig::PART;
 pub(crate) use grove::Grove;
 pub(crate) use trunks::{Rooted, is_plant};
 
@@ -37,10 +39,12 @@ pub struct Scape {
     pub felled: Arc<HashSet<u64>>,
     /// Pflanzen, an deren Stelle etwas aus der Szene steht, und je Haus dieselben
     built: Arc<HashSet<u64>>,
+    /// Pflanzen, denen jemand den Boden unter den Wurzeln genommen oder sie zugeschüttet hat
+    torn: Arc<HashSet<u64>>,
     lots: Vec<Lot>,
     /// Diese haben noch keinen Platz
     wait: Vec<House>,
-    /// Beide zusammen: Diese gibt es hier nicht
+    /// Alle zusammen: Diese gibt es hier nicht
     pub gone: Arc<HashSet<u64>>,
     /// Feste Stämme um die Figuren
     trunks: BTreeMap<(i32, i32), Cell>,
@@ -69,6 +73,7 @@ impl Scape {
             centers: vec![],
             felled: Arc::default(),
             built: Arc::default(),
+            torn: Arc::default(),
             lots: vec![],
             wait: vec![],
             gone: Arc::default(),
@@ -89,6 +94,8 @@ impl World {
             self.phys.remove(t);
         }
         self.settle_pools();
+        let torn = self.scape.as_ref().map(|s| Scape::torn_by(&s.country, self.dug())).unwrap_or_default();
+        self.scape.iter_mut().for_each(|s| s.torn = torn.clone());
         self.recall_plants();
         self.tend_trunks(true);
     }

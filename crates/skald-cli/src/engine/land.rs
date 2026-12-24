@@ -71,6 +71,7 @@ impl Ground {
     /// Alles Sichtbare in die Ansichten desselben Augenblicks stellen
     pub fn show(&mut self, r: &mut Renderer, w: &World, views: &mut [View], gentle: bool) -> Result<()> {
         skald_work::part!("land");
+        self.stream.dig(w.dug());
         let limit = match (gentle, self.fresh, views.iter().any(|v| v.cut)) {
             (false, ..) => Duration::MAX,
             (_, true, _) => FIRST,
@@ -88,7 +89,7 @@ impl Ground {
         let none = Arc::default();
         let shown = LandShown { amount: r.quality.plants, cut: w.scape.as_ref().map_or(&none, |s| &s.gone) };
         self.stream.frame(&mut r.res, views, &shown)?;
-        views.iter_mut().for_each(|v| v.trail_heal += self.country.heal(v.cam.target));
+        views.iter_mut().for_each(|v| v.trail_heal += self.country.heal(v.cam.target, w.dug().map(|d| &**d)));
         Ok(())
     }
     /// Kacheln auf der Karte, davon im Bild, Pflanzen, Megabyte, was noch fehlt

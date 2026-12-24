@@ -10,7 +10,7 @@ pub use open::Lands;
 pub use waters::{REACH, Waters};
 
 use glam::{Vec2, Vec3, Vec3Swizzles};
-use skald_land::{Carpet, Flora, Land, Shell, Use};
+use skald_land::{Carpet, Dug, Flora, Land, Shell, Use};
 use skald_scene::Soil;
 use std::sync::Arc;
 
@@ -96,13 +96,13 @@ impl Country {
         self.hollow && self.gap(Vec3::new(p.x, self.at(p), p.y))
     }
     /// So tief sinkt man hier ein, in Metern
-    pub fn soft(&self, p: Vec3) -> f32 {
-        let kind = self.kind(p);
+    pub fn soft(&self, p: Vec3, dug: Option<&Dug>) -> f32 {
+        let kind = self.land.kind_on(p.xz(), dug);
         self.land.desc.ground.iter().find(|g| g.name == kind).map_or(0.0, |g| g.soft)
     }
     /// So schnell füllen sich Spuren hier wieder, in Metern je Sekunde
-    pub fn heal(&self, p: Vec3) -> f32 {
-        let kind = self.kind(p);
+    pub fn heal(&self, p: Vec3, dug: Option<&Dug>) -> f32 {
+        let kind = self.land.kind_on(p.xz(), dug);
         self.land.desc.ground.iter().find(|g| g.name == kind).map_or(0.0, |g| g.heal / 60.0)
     }
     /// Boden an dieser Stelle, wie ihn das Land nennt

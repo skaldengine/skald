@@ -183,6 +183,12 @@ impl World {
         let near = |a: Vec3, b: &Vec3| if b.distance_squared(p) < a.distance_squared(p) { *b } else { a };
         self.panes.guests.iter().fold(self.eye_near(p), near)
     }
+    /// Alle Zuschauer: Kameras, wenn sie jemandem etwas zeigen, und wer über das Netz mitspielt
+    pub(crate) fn onlookers(&self) -> impl Iterator<Item = Vec3> + '_ {
+        let on = !self.blind || self.seen;
+        let own = self.cameras().filter(move |_| on).map(|c| c.pos);
+        own.chain(self.panes.guests.iter().copied())
+    }
     /// Die Ohren der anderen Spieler: Ort und Drehung aus ihrer Sicht in die des ersten
     pub(crate) fn other_ears(&self) -> impl Iterator<Item = (Vec3, Mat3)> + '_ {
         let head = |c: &Camera| {

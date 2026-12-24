@@ -6,6 +6,7 @@ mod gpu_layout;
 mod gpu_types;
 mod lamps;
 mod land;
+mod marks;
 mod overlay;
 mod own;
 mod probe;
@@ -27,6 +28,7 @@ pub use frame::{
 pub use gpu_types::{MistGpu, RibbonVert, Stamp, Tread, UiFrame, UiItem, rows};
 pub use lamps::{Glow, Lamp, MAX_LAMPS, Pictures, Shape};
 pub use land::{GroundLook, LandLook, LandStream, Shown as LandShown};
+pub use marks::Marks;
 pub use overlay::Overlay;
 pub use own::{
     ComputeDesc, Does, Given, Hook, Kind as OwnKind, OwnLook, OwnShader, OwnValue, ScreenAt, ScreenDesc, ScreenView,

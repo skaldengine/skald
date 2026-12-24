@@ -18,6 +18,7 @@ impl World {
         let (mut ribbons, bands) = self.fx.ribbons(cam.pos, &|x, z| self.surface(x, z));
         self.ai_lines(&mut ribbons);
         let (env, air) = self.air();
+        let snowfall = env.snowfall;
         let instances = {
             part!("things");
             self.instances(mesh, slot)
@@ -55,6 +56,7 @@ impl World {
             ribbons,
             bands,
             stamps: self.stamps.clone(),
+            marks: Some(self.marks(snowfall)),
             decals: self.decals.all.clone(),
             ui: self.ui.items.clone(),
             water: self.water.clone(),

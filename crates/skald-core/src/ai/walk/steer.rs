@@ -112,7 +112,12 @@ impl Walk {
             return m.vel;
         }
         if last && !path.whole && d < 0.35 {
-            m.phase = Phase::Blocked;
+            // Ein Zwischenziel ist nicht das Ende: gleich nachsehen, wie weit das Netz inzwischen reicht
+            if m.part {
+                m.asks = m.asks.or(Some(0));
+            } else {
+                m.phase = Phase::Blocked;
+            }
             return rest(m.vel);
         }
         self.along(m, p, (d, last), dt)

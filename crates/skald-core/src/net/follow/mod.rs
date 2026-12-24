@@ -12,7 +12,7 @@ pub use stand::weigh;
 
 use super::{
     Deed, FINE, Net, Player, Role,
-    letters::{Hurt, Letter, Peer, SAY, SORT, VOICE, mark},
+    letters::{Hurt, Letter, Peer, SAY, SORT, Soil, VOICE, mark},
     mates::inputs,
     moment::moment,
     own::Own,
@@ -58,6 +58,7 @@ pub struct Follow {
     /// Gemeldet und noch nicht in der Welt
     hurts: Vec<Hurt>,
     felled: Vec<u64>,
+    soil: Vec<Soil>,
     /// Pakete über die Simulation der Szene, der Reihe nach
     sims: Vec<Vec<u8>>,
     /// Wann er zuletzt um etwas darin bat
@@ -99,6 +100,7 @@ impl Follow {
             patience: 0,
             hurts: vec![],
             felled: vec![],
+            soil: vec![],
             sims: vec![],
             wished: 0,
             scars: BTreeMap::new(),
@@ -124,6 +126,7 @@ impl Follow {
         self.patience = 0;
         self.hurts.clear();
         self.felled.clear();
+        self.soil.clear();
         self.sims.clear();
         self.scars.clear();
         self.held.clear();

@@ -11,7 +11,7 @@ use glam::Vec3;
 use skald_asset::{MeshInfo, Vertex};
 use skald_gpu::{BlasGeo, Buffer, Gpu, Loader};
 use skald_land::{
-    Land,
+    Dug, Land,
     tile::{Key, QUADS, Tile, Topology},
 };
 use std::{
@@ -33,9 +33,14 @@ pub struct Done {
     pub slot: usize,
     /// Tiefste und höchste Stelle
     pub y: [f32; 2],
+    /// Nach welcher Änderung des Bodens sie gerechnet ist, siehe [`Hands::dig`]
+    pub turn: u64,
 }
 #[derive(Default)]
 struct Desk {
+    /// Was im Spiel gegraben ist, und die wievielte Änderung das war
+    dug: Option<Arc<Dug>>,
+    turn: u64,
     open: VecDeque<Key>,
     /// Begonnen und noch nicht abgeholt
     busy: HashSet<Key>,
@@ -43,8 +48,8 @@ struct Desk {
     stop: bool,
 }
 type Shared = Arc<(Mutex<Desk>, Condvar)>;
-/// Fertig gerechnet: Kachel, ihre Bytes, und Dreiecke, wenn sie eigene braucht
-type Made = (Tile, Vec<u8>, Option<(Topology, Tris)>);
+/// Fertig gerechnet: Kachel, ihre Bytes, Dreiecke, wenn sie eigene braucht, und [`Done::turn`]
+type Made = (Tile, Vec<u8>, Option<(Topology, Tris)>, u64);
 
 pub struct Hands {
     desk: Shared,
@@ -76,6 +81,11 @@ impl Hands {
         let mut d = self.desk.0.lock().unwrap();
         d.open = want.iter().filter(|k| !d.busy.contains(k)).copied().collect();
         self.desk.1.notify_all();
+    }
+    /// Ab jetzt sieht der Boden so aus. Was schon begonnen ist, kommt noch nach dem alten
+    pub fn dig(&self, dug: Option<Arc<Dug>>, turn: u64) {
+        let mut d = self.desk.0.lock().unwrap();
+        (d.dug, d.turn) = (dug, turn);
     }
     pub fn calm(&self, on: bool) {
         self.desk.0.lock().unwrap().calm = on;
@@ -110,7 +120,7 @@ impl Drop for Hands {
 fn compute(desk: &Shared, land: &Land, slots: &Slots, give: &SyncSender<Made>, top: u8) {
     humble();
     loop {
-        let key = {
+        let (key, dug, turn) = {
             let mut d = desk.0.lock().unwrap();
             loop {
                 if d.stop {
@@ -118,18 +128,18 @@ fn compute(desk: &Shared, land: &Land, slots: &Slots, give: &SyncSender<Made>, t
                 }
                 if let Some(k) = d.open.pop_front() {
                     d.busy.insert(k);
-                    break k;
+                    break (k, d.dug.clone(), d.turn);
                 }
                 d = desk.1.wait(d).unwrap();
             }
         };
-        let t = land.tile(key, key.level >= top);
+        let t = land.tile_dug(key, key.level >= top, dug.as_deref());
         let own = pack::own(&t).map(|o| {
             let tris = pack::tris(&o, true);
             (o, tris)
         });
         let data = pack::tile(&t, land.desc.cell, own.as_ref().map_or(&slots.topo, |o| &o.0));
-        if give.send((t, data, own)).is_err() {
+        if give.send((t, data, own, turn)).is_err() {
             return;
         }
     }
@@ -191,7 +201,7 @@ fn ready(l: &mut Loader, slots: &Slots, all: &[Made], cell: f32) -> Result<Vec<D
         .zip(all.iter().zip(&places))
         .map(|((mut mesh, b), (t, s))| {
             mesh.blas = Some(b);
-            Done { key: t.0.key, mesh, slot: s.nr, y: [t.0.lo, t.0.hi] }
+            Done { key: t.0.key, mesh, slot: s.nr, y: [t.0.lo, t.0.hi], turn: t.3 }
         })
         .collect())
 }
