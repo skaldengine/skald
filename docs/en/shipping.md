@@ -29,6 +29,14 @@ For a rented computer there is a [smaller package](#a-server-by-itself).
 
 If a pack file is missing, damaged or comes from another build, the game says so and names the file.
 
+## The first start on another computer
+
+A shader reaches the player half finished: `skald build` translates it into SPIR-V, which every card understands, and the driver of the card makes its own program from that. No other computer can do this step in advance, because the result fits only one card and one version of its driver. It costs up to several seconds for the largest shaders, so it must not happen while somebody plays.
+
+Therefore a finished game does all of it behind the progress bar of its first start: for 3D and for 2D, if it has scenes of both kinds, for landscapes, if any scene has one, and for [its own shaders](shaders.md). Nothing has to be set for that. The result is kept in `pipelines.bin` in the folder of the player, and the next start reads it. Every few seconds what is finished so far is written there: who closes the game during the first start does not begin again. After an update of the driver, or of the game if its shaders changed, the driver does its part once more.
+
+To see what a player sees at the first start, delete `pipelines.bin` in `%APPDATA%/<game>/` and start the finished game. Drivers keep a store of their own as well. To empty that too, use the settings of the driver or the *DirectX Shader Cache* entry of the Windows disk cleanup, depending on the card.
+
 ## A server by itself
 
 ```sh
@@ -51,14 +59,6 @@ A server computes the whole world, so everything one bumps into, walks on or wai
 - Everything is in one `base.skp`. `--split` chooses another [way](#ways-to-split), the one in `game.toml` counts only for the game.
 - `--patch` does not work for it: copy the new folder over the old one while the server is not running.
 - For a server with Linux, run `skald build --server` on Linux. It needs `libasound2` and `libudev1`, although it plays nothing.
-
-## The first start on another computer
-
-A shader reaches the player half finished: `skald build` translates it into SPIR-V, which every card understands, and the driver of the card makes its own program from that. No other computer can do this step in advance, because the result fits only one card and one version of its driver. It costs up to several seconds for the largest shaders, so it must not happen while somebody plays.
-
-Therefore a finished game does all of it behind the progress bar of its first start: for 3D and for 2D, if it has scenes of both kinds, for landscapes, if any scene has one, and for [its own shaders](shaders.md). Nothing has to be set for that. The result is kept in `pipelines.bin` in the folder of the player, and the next start reads it. Every few seconds what is finished so far is written there: who closes the game during the first start does not begin again. After an update of the driver, or of the game if its shaders changed, the driver does its part once more.
-
-To see what a player sees at the first start, delete `pipelines.bin` in `%APPDATA%/<game>/` and start the finished game. Drivers keep a store of their own as well. To empty that too, use the settings of the driver or the *DirectX Shader Cache* entry of the Windows disk cleanup, depending on the card.
 
 ## Linux
 

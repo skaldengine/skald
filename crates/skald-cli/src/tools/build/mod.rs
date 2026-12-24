@@ -73,11 +73,7 @@ pub fn build(root: &Workspace, game: &str, o: Opts) -> Result<()> {
     let exe = brand::brand(&exe, &root.join("cache/player"), &a.info, icon.as_deref(), o.server)?;
     // Gekürzte Dateien eines Servers, bis sie im Paket sind
     let bare = root.join("cache/server").join(game.trim_start_matches("../"));
-    let items = if o.server {
-        Items::for_server(game, &a, &bare)?
-    } else {
-        seen(root, game, &a, o.textures.unwrap_or(a.info.build.textures))?
-    };
+    let items = if o.server { Items::for_server(game, &a, &bare)? } else { seen(root, game, &a, o.textures)? };
     println!("{} files ready ({:.0} s). Writing …", items.len(), t.elapsed().as_secs_f32());
 
     let title = file_name(&a.info.title).unwrap_or(game.into()) + if o.server { " Server" } else { "" };
@@ -109,19 +105,6 @@ pub fn build(root: &Workspace, game: &str, o: Opts) -> Result<()> {
     report(&dist, t);
     Ok(())
 }
-/// Alles für ein Spiel mit Bild. Seine Shader und Texturen entstehen auf der Grafikkarte dieses Rechners.
-/// `top`: längste Kante seiner Texturen
-fn seen(root: &Workspace, game: &str, a: &Assets, top: Edge) -> Result<Vec<Item>> {
-    let mut r = boot::renderer(&boot::gpu(None, false, root)?, root)?;
-    for s in a.list("scenes", "toml") {
-        r.ready_for(a.shaders(), SceneDesc::head(a, &s)?.is_flat(), false)?;
-    }
-    let mut items = Items::collect(root, game, a, &mut r)?;
-    // Auch ein Spiel neben `games/` bekommt seinen Platz darin
-    let small = root.join("cache/player/textures").join(game.trim_start_matches("../"));
-    trim::trim(&mut items, &small, top)?;
-    Ok(items)
-}
 /// Szenen vergessen, die laut `game.toml` nicht mitkommen sollen
 fn leave_out(a: &mut Assets) -> Result<()> {
     let (all, out) = (a.list("scenes", "toml"), a.info.build.leave_out.clone());
@@ -134,6 +117,18 @@ fn leave_out(a: &mut Assets) -> Result<()> {
     }
     a.left_out = out;
     Ok(())
+}
+/// Alles für ein Spiel mit Bild. Seine Shader und Texturen entstehen auf der Grafikkarte dieses Rechners
+fn seen(root: &Workspace, game: &str, a: &Assets, top: Option<Edge>) -> Result<Vec<Item>> {
+    let mut r = boot::renderer(&boot::gpu(None, false, root)?, root)?;
+    for s in a.list("scenes", "toml") {
+        r.ready_for(a.shaders(), SceneDesc::head(a, &s)?.is_flat(), false)?;
+    }
+    let mut items = Items::collect(root, game, a, &mut r)?;
+    // Auch ein Spiel neben `games/` bekommt seinen Platz darin
+    let small = root.join("cache/player/textures").join(game.trim_start_matches("../"));
+    trim::trim(&mut items, &small, top.unwrap_or(a.info.build.textures))?;
+    Ok(items)
 }
 /// `m` nennt das Spiel und sein Programm, die Pakete kommen hier dazu
 fn write(

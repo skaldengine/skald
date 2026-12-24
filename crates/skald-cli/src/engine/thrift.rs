@@ -65,12 +65,19 @@ impl Stock {
         if (used as f32) < total as f32 * ROOMY {
             return;
         }
+        // Wer nichts findet, sucht erst wieder, wenn etwas dazukam: Sonst ginge er jedes Bild alles durch
+        let have = [r.res.sets.len(), r.res.mesh_ids.len()];
+        if self.clean == Some(have) {
+            return;
+        }
         let set = |n: &&String| !self.need.sets.contains(*n) && !self.next.sets.contains(*n);
         let model = |n: &&String| !self.need.models.contains(*n) && !self.next.models.contains(*n);
         if let Some(n) = r.res.sets.keys().find(set).cloned() {
             r.res.drop_set(&n);
         } else if let Some(n) = r.res.mesh_ids.keys().find(model).cloned() {
             r.res.drop_mesh(&n);
+        } else {
+            self.clean = Some(have);
         }
     }
 }
