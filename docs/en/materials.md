@@ -34,6 +34,7 @@ skald material new shed_wall --like corrugated --wear 0.9 --seed 4   # try again
 | Wood | `parquet`, `floorboards`, `planks`, `plywood`, `osb`, `veneer`, `wood_painted`, `wood_charred`, `bark` |
 | Metal | `steel_brushed`, `steel_rusty`, `rust_flaking`, `metal_painted`, `metal_worn`, `enamel`, `corrugated`, `tread_plate`, `galvanized`, `copper`, `brass`, `silver_tarnished`, `gold_hammered`, `cast_iron` |
 | [Cloth](#fabric) and leather | `linen`, `canvas`, `denim`, `corduroy`, `knit`, `wool`, `tweed`, `tartan`, `burlap`, `felt`, `velvet`, `silk`, `brocade`, `carpet`, `leather`, `leather_old` |
+| For [models](models.md) with a shape of their own | `timber`, `stone_hewn`, `rock_face`, `log_end`: no joints, no boards |
 | Ground | `sand`, `gravel`, `pebbles`, `mud`, `mud_cracked`, `salt`, `earth`, `lawn`, `moss`, `forest_floor`, `leaves` |
 | [Fields](#fields-and-soil) | `furrows`, `grain`, `sprouts`, `stubble`, `straw` |
 | Cold and hot | `snow`, `ice`, `glacier`, `lava`, `magma` |
