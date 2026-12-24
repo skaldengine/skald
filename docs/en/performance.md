@@ -104,7 +104,7 @@ The renderer leaves out work where nobody should notice it. `cinematic` quality 
 | `denoise_group` | A tile of 8 × 8 pixels reads its surroundings once and shares them | Nothing |
 | `denoise_past` | The light of the last frame comes from one filtered look where all four neighbours belong to the same surface | Nothing but rounding |
 | `denoise_sun` | How much sunlight varies nearby comes from four filtered looks instead of nine | Nothing but rounding |
-| `upscale_group` | A tile of 8 × 8 pixels reads the small picture once. Only for the engine's own upscaler | Nothing |
+| `upscale_group` | A tile of 8 × 8 pixels reads the small picture once. For the engine's own upscaler and for FSR | Nothing |
 | `fog_rest` | Every second cell of the fog sends no rays for a frame where its past is good | Slightly more noise in the fog, and it follows changing light a little later |
 | `cloud_near` | No look for clouds in front of ground that is nearer than any cloud can be | Nothing |
 | `composite_lamps` | A look checks the ball around a glowing lamp before its exact shape | Nothing |

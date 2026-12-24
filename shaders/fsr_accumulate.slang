@@ -40,15 +40,29 @@ float4 history(float2 uv) {
     return clamp(r, lo, hi);
 }
 
+/// Kleines Bild rings um eine Kachel, von ihren 64 Punkten gemeinsam gelesen. Größer wird die Umgebung nie: acht
+/// Punkte, einer für das Runden und je einer ringsum
+static const uint WIDE = 11;
+groupshared float3 DOTS[WIDE * WIDE];
+/// Ohne Ausreißer nach unten und so hell, wie das fertige Bild sein wird
+float3 dot_at(int2 q) { return max(COLOR.Load(int3(clamp_px(q, int2(render())), 0)).rgb, 0) * exposure(); }
+/// Punkt im kleinen Bild unter einem Punkt der Ausgabe
+int2 under(uint2 px) { return int2(floor((float2(px) + .5) * (render() / output()))); }
+/// Was die Kachel gelesen hat: ihre linke obere Ecke und wie viel. Breite 0 = jeder liest selbst
+struct Pool {
+    int2 first;
+    uint2 size;
+};
+
 /// Neue Proben um den Zielpunkt, dazu Mitte und Streuung der Nachbarschaft
 struct Fresh {
     float3 c;
     float w;
     float3 mid, dev;
 };
-Fresh fresh(int2 px, bool start, float bias) {
+Fresh fresh(int2 px, bool start, float bias, Pool p) {
     float2 down = render() / output(), goal = (float2(px) + .5) * down;
-    int2 at = int2(floor(goal));
+    int2 at = under(uint2(px));
     float2 rest = float2(at) + .5 - jit() - goal;
     Fresh r = {};
     float3 lo = 1e30, hi = -1e30, sum = 0, sum2 = 0;
@@ -56,7 +70,10 @@ Fresh fresh(int2 px, bool start, float bias) {
     for (int y = -1; y <= 1; y++)
         for (int x = -1; x <= 1; x++) {
             int2 o = int2(x, y), q = at + o;
-            float3 c = max(COLOR.Load(int3(clamp_px(q, int2(render())), 0)).rgb, 0) * exposure();
+            uint2 k = min(uint2(q - p.first), p.size - 1);
+            float3 c;
+            if (p.size.x > 0) c = DOTS[k.y * p.size.x + k.x];
+            else c = dot_at(q);
             c = to_ycc(start ? press(c) : c);
             float on = on_screen(q, int2(render())) ? 1 : 0;
             float d2 = dot(rest + float2(o), rest + float2(o));
@@ -84,8 +101,16 @@ Fresh fresh(int2 px, bool start, float bias) {
 }
 
 [shader("compute")] [numthreads(8, 8, 1)]
-void fsr_accumulate(uint3 id: SV_DispatchThreadID) {
+void fsr_accumulate(uint3 id: SV_DispatchThreadID, uint3 tile: SV_GroupID, uint index: SV_GroupIndex) {
     int2 px = int2(id.xy);
+    Pool pool = {};
+    if (saves(pc.f, T_UPSCALE_GROUP)) {
+        pool.first = under(tile.xy * 8) - 1;
+        pool.size = min(uint2(floor(7 * render() / output())) + 4, uint2(WIDE));
+        for (uint k = index; k < pool.size.x * pool.size.y; k += 64)
+            DOTS[k] = dot_at(pool.first + int2(k % pool.size.x, k / pool.size.x));
+    }
+    GroupMemoryBarrierWithGroupSync();
     if (any(px >= int2(output()))) return;
     float2 uv = (float2(px) + .5) / output(), lr = uv + jit() / render();
     float2 mv = MOTION.Load(int3(int2(uv * render()), 0)).xy;
@@ -107,7 +132,7 @@ void fsr_accumulate(uint3 id: SV_DispatchThreadID) {
     float kmax = min(1.99, output().x / render().x), kmin = max(1, (1 + kmax) * .3);
     float bias = lerp(kmin, kmax, min(min(1 - m.y * .5, 1 - m.z), saturate(w * 5)));
     bool start = m.w == 0;
-    Fresh n = fresh(px, start, bias);
+    Fresh n = fresh(px, start, bias, pool);
     if (start) w = 0;
 
     // Verlauf auf die Farben der Nachbarschaft begrenzen, außer er ist nur ein Flimmern oder eine dünne Linie
