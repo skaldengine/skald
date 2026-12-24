@@ -4,6 +4,7 @@ use skald_net::{
     door::stamp,
     secret::{random, spell},
 };
+use skald_server::key;
 use std::{path::PathBuf, time::SystemTime};
 
 #[derive(clap::Args)]
