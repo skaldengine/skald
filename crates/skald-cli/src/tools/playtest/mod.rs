@@ -29,6 +29,7 @@ use run::{Order, Run};
 use serde_json::{Value, json};
 use skald_core::assets::Assets;
 use skald_core::files::Workspace;
+use skald_core::scene::SceneDesc;
 use std::{collections::BTreeSet, path::Path, time::Instant};
 
 /// So viele Läufe wissen voneinander nichts. Fest, damit die Zahl der Threads nichts am Ergebnis ändert
@@ -72,7 +73,7 @@ impl Opts {
         }
         let one =
             |(k, v): (&String, &Value)| [format!("--{k}"), v.as_str().map_or_else(|| v.to_string(), String::from)];
-        let line = std::iter::once("playtest".to_string()).chain(v.iter().flat_map(one));
+        let line = std::iter::once("playtest".to_string()).chain(v.iter().filter(|a| !a.1.is_null()).flat_map(one));
         Ok(<Line as clap::Parser>::try_parse_from(line)?.opts)
     }
 }
@@ -102,12 +103,17 @@ pub fn playtest(root: &Workspace, game: &str, o: &Opts) -> Result<Value> {
     let begun = Instant::now();
     ensure!(o.runs > 0, "--runs must be at least 1");
     let mut a = Assets::open(root, game)?;
+    let scene = o.scene.clone().unwrap_or_else(|| a.info.start.clone());
+    ensure!(
+        !SceneDesc::head(&a, &scene)?.is_flat(),
+        "The players of the playtest walk on 3D ground, and '{scene}' is a 2D scene. Test it with a bot instead, \
+         see skald docs testing"
+    );
     let m = a.all_models()?;
     a.ready(&m)?;
     a.load_infos(&m)?;
     let (plan, styles) = (Plan::load(&a)?, style::pick(&o.styles)?);
     let vars = variants(o, &plan)?;
-    let scene = o.scene.clone().unwrap_or_else(|| a.info.start.clone());
     let dir = root.join("cache/playtest").join(game);
     let old = std::fs::read_to_string(dir.join("report.json")).ok().and_then(|t| serde_json::from_str(&t).ok());
     tidy(&dir)?;

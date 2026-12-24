@@ -103,10 +103,16 @@ impl Aims {
         let detour = next.is_none() || r.f() < st.curious * 0.10;
         let extra = if detour { self.person(w, s, plan).or_else(|| self.place(w, s, cover, r, way)) } else { None };
         self.now = extra.or(next);
-        if let Some(a) = &self.now {
-            let k = self.known.entry(a.name.clone()).or_insert_with(|| Known { begun: s.t, ..Default::default() });
-            (k.at, k.scene) = (a.at, s.scene.clone());
+        self.begin(s);
+    }
+    /// Er macht sich auf den Weg. Ziele des Spiels stehen schon in `known`, seit das erste Mal nach ihnen gefragt wurde
+    pub fn begin(&mut self, s: &Sight) {
+        let Some(a) = &self.now else { return };
+        let k = self.known.entry(a.name.clone()).or_default();
+        if k.begun == 0.0 {
+            k.begun = s.t;
         }
+        (k.at, k.scene) = (a.at, s.scene.clone());
     }
     /// Ziele des Spiels, das erste offene dieser Szene
     fn goal(&mut self, sc: &Script, s: &Sight, plan: &Plan, st: &Style) -> Option<Aim> {

@@ -127,6 +127,8 @@ impl Town {
                 let id = if built != back {
                     self.fresh(s);
                     let f = self.placed(s, kind, at, yaw);
+                    // Was abgerissen wurde, kommt umsonst wieder
+                    let f = if built { f } else { f.free() };
                     ensure!(f.ok(), "{}", f.why);
                     if built {
                         self.bill(s, kind, 1.0);
