@@ -124,7 +124,8 @@ static const uint T_FOAM = 4; // Wasser ohne Schaum
 static const uint T_SPREAD = 8; // Sonne und Spiegelbild auf Wasser ohne Streuung
 static const uint T_JUMP = 16; // Blätter und Halme wachsen nicht, sie verdoppeln sich auf einmal
 static const uint T_SHINE = 64; // Glanz ohne Rücksicht darauf, wie gekrümmt die Fläche im Bildpunkt ist
-// Was am Glas gespart wird, mit `skald perf savings` einzeln gemessen
+// Was gespart wird, mit `skald perf savings` einzeln gemessen, siehe saves()
+// Was am Glas gespart wird
 static const uint T_GLASS_HALF = 1u << 20; // jeden zweiten Punkt verfolgen, die anderen fragen ihre Nachbarn
 static const uint T_GLASS_PACK = 1u << 21; // Punkte mit Glas rücken in der Kachel zusammen
 static const uint T_GLASS_GRID = 1u << 22; // wo laut CPU kein Glas sein kann, sucht kein Strahl
@@ -253,3 +254,5 @@ struct Frame {
 };
 /// Meter je Bildpunkt in einem Meter Abstand, zwischen Render- und Ausgabeauflösung
 float pixel_size(Frame* f) { return 1 / (f->lod_px * f->lod); }
+/// Wird an dieser Stelle gespart? Eines der Bits über Frame, ausgeschaltet von `skald perf savings`
+bool saves(Frame* f, uint what) { return (f->tests & what) == 0; }

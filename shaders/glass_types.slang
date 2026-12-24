@@ -42,8 +42,5 @@ struct Push {
 };
 [[vk::push_constant]] Push pc;
 
-/// Wird an dieser Stelle gespart? T_GLASS_… in common.slang
-bool saves(Frame* f, uint what) { return (f->tests & what) == 0; }
-
 /// Blick nach vorn
 float3 ahead(Frame* f) { return -float3(f->view[2].xyz); }

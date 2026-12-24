@@ -54,7 +54,17 @@ pub const SAVINGS: [Saving; 11] = [
 ];
 /// Alle zusammen: Damit entsteht jedes Vergleichsbild
 pub fn all_savings() -> u32 {
-    SAVINGS.iter().fold(0, |all, s| all | s.bit)
+    savings_of("")
+}
+/// Alle, deren Name so beginnt
+pub fn savings_of(start: &str) -> u32 {
+    SAVINGS.iter().filter(|s| s.name.starts_with(start)).fold(0, |all, s| all | s.bit)
+}
+impl super::Ctx<'_> {
+    /// Spart dieses Bild hier? Wie `saves()` in common.slang, für das, was die CPU entscheidet
+    pub(super) fn saves(&self, what: u32) -> bool {
+        self.tests & what == 0
+    }
 }
 
 #[cfg(test)]
@@ -69,6 +79,7 @@ mod tests {
             assert!(text.contains(&line), "{line}");
         }
         assert_eq!(all_savings().count_ones() as usize, SAVINGS.len());
+        assert_eq!(savings_of("glass").count_ones(), 11);
         assert_eq!(all_savings() & (T_LEAVES | T_WIND | T_FOAM | T_SPREAD | T_JUMP | T_LIFT | T_SHINE | T_FRESH), 0);
     }
 }

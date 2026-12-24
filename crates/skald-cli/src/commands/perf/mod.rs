@@ -25,6 +25,7 @@ pub const PERF: Command = Command::new(
         may("nr", Num, "Number of the hitch"),
         may("frames", Num, "Frames to measure. Default 90 for the GPU, 240 for the processor"),
         may("without", List, "GPU time without these shortcuts, names from 'perf savings', or all"),
+        may("of", Text, "savings: only those whose names start like this, for example glass or denoise"),
         may("memory", Bool, "List the largest allocations of graphics memory"),
         may("scene", Text, "history: only scenes with this in their name"),
         may("write", Bool, "budget: write limits for this scene, half more than measured now"),
