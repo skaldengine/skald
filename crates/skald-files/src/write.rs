@@ -5,6 +5,7 @@ use anyhow::{Context, Result};
 use rayon::prelude::*;
 use std::{
     borrow::Cow,
+    collections::HashMap,
     fs::File,
     io::{BufWriter, Seek, SeekFrom, Write},
     path::{Path, PathBuf},
@@ -15,8 +16,10 @@ use twox_hash::XxHash3_128;
 const PAYS: f64 = 0.95;
 /// Erst an so vielen Blöcken probieren, ob es sich lohnt
 const PROBE: usize = 8;
-/// Darüber wird es kaum noch kleiner, nur langsamer
-const LEVEL: i32 = 9;
+/// Zum Probieren reicht es schnell
+const TRY: i32 = 3;
+/// Höher geht es kaum. Das kostet nur beim Bauen Zeit, das Auspacken ist gleich schnell
+const LEVEL: i32 = 19;
 
 /// Was in ein Paket soll
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -40,6 +43,8 @@ struct Part {
     entries: Vec<Entry>,
     /// So lang wird das Verzeichnis höchstens
     index: u64,
+    /// Dateien, die hier ganz liegen: Fingerabdruck und Größe → Nummer des Eintrags
+    whole: HashMap<(String, u64), usize>,
 }
 impl Part {
     fn new(path: PathBuf, file: File, base: u64) -> Result<Self> {
@@ -49,7 +54,7 @@ impl Part {
         out.write_all(MAGIC)?;
         out.write_all(&[0; HEAD as usize - MAGIC.len()])?;
         out.flush()?;
-        Ok(Self { path, out, base, pos: HEAD, entries: vec![], index: 64 })
+        Ok(Self { path, out, base, pos: HEAD, entries: vec![], index: 64, whole: HashMap::new() })
     }
     /// Größe der Datei, wenn noch so viel dazukommt
     fn with(&self, data: u64, index: u64) -> u64 {
@@ -103,8 +108,11 @@ impl Writer {
         Ok(())
     }
     pub fn add(&mut self, path: &str, data: &[u8]) -> Result<()> {
-        let blocks = pack(data);
         let new = Entry { path: path.into(), size: data.len() as u64, hash: hash(data), ..Default::default() };
+        if self.again(&new) {
+            return Ok(());
+        }
+        let blocks = pack(data);
         let head = serde_json::to_vec(&new)?.len() as u64 + 60;
         let (all, room) = (blocks.iter().map(|b| b.0.len() as u64).sum::<u64>(), head + blocks.len() as u64 * 32);
         // Ganz in die nächste Datei, wenn er dort hineinpasst, sonst gestückelt
@@ -128,7 +136,24 @@ impl Writer {
             p.index += 32;
             p.entries.last_mut().unwrap().blocks.push((b.len() as u32, *sum));
         }
+        let p = self.part.as_mut().unwrap();
+        if p.entries.last().is_some_and(|e| e.at == 0 && e.blocks.len() == blocks.len()) {
+            p.whole.insert((new.hash, new.size), p.entries.len() - 1);
+        }
         Ok(())
+    }
+    /// Liegt derselbe Inhalt schon in dieser Paketdatei, zeigt der neue Name auf seine Blöcke
+    fn again(&mut self, new: &Entry) -> bool {
+        let Some(p) = &mut self.part else { return false };
+        let Some(e) = p.whole.get(&(new.hash.clone(), new.size)).map(|i| &p.entries[*i]) else { return false };
+        let e = Entry { path: new.path.clone(), ..e.clone() };
+        let index = e.path.len() as u64 * 2 + 140 + e.blocks.len() as u64 * 32;
+        if p.with(0, index) > self.limit {
+            return false;
+        }
+        p.index += index;
+        p.entries.push(e);
+        true
     }
     fn begin(&mut self, e: &Entry, at: u64) {
         let p = self.part.as_mut().unwrap();
@@ -155,14 +180,15 @@ impl Writer {
 /// In Blöcke teilen und packen, wo es lohnt. Jeder mit seiner Prüfsumme
 fn pack(data: &[u8]) -> Vec<(Cow<'_, [u8]>, u64)> {
     let raw: Vec<&[u8]> = data.chunks(BLOCK).collect();
-    let small = |b: &&[u8]| zstd::bulk::compress(b, LEVEL).ok().filter(|z| z.len() < b.len());
+    let small = |b: &&[u8], level| zstd::bulk::compress(b, level).ok().filter(|z| z.len() < b.len());
     let len = |z: &Option<Vec<u8>>, b: &&[u8]| z.as_ref().map_or(b.len(), Vec::len) as f64;
     let probe: Vec<_> = raw.iter().step_by(raw.len().div_ceil(PROBE).max(1)).collect();
     let (is, was) = probe
         .par_iter()
-        .map(|b| (len(&small(b), b), b.len() as f64))
+        .map(|b| (len(&small(b, TRY), b), b.len() as f64))
         .reduce(|| (0.0, 0.0), |a, b| (a.0 + b.0, a.1 + b.1));
-    let z: Vec<_> = if is > was * PAYS { vec![None; raw.len()] } else { raw.par_iter().map(small).collect() };
+    let z: Vec<_> =
+        if is > was * PAYS { vec![None; raw.len()] } else { raw.par_iter().map(|b| small(b, LEVEL)).collect() };
     let pays = z.iter().zip(&raw).map(|(z, b)| len(z, b)).sum::<f64>() <= data.len() as f64 * PAYS;
     z.into_par_iter()
         .zip(raw)
