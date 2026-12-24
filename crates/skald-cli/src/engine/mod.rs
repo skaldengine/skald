@@ -209,6 +209,14 @@ impl Engine {
         self.renew_needs(need);
         Ok(())
     }
+    /// Geänderte Shader des Spiels einsetzen. Taugen sie nichts, bleiben die alten
+    #[cfg(feature = "dev")]
+    pub fn renew_shaders(&mut self) -> Result<()> {
+        let flat = self.game.world.borrow().is_flat();
+        self.r.ready_for(self.a.shaders(), flat, false)?;
+        self.r.pipelines.refresh()?;
+        self.game.world.borrow_mut().know_shaders(&self.a)
+    }
     /// Was die Landschaft auf der Karte belegt
     pub fn land_count(&self) -> Option<serde_json::Value> {
         self.land.as_ref().map(|l| l.count())

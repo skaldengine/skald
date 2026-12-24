@@ -21,8 +21,9 @@ pub struct Shades {
 }
 impl Shades {
     pub(super) fn load(a: &Assets, mats: &[(String, MaterialDesc)]) -> Self {
-        let of = mats.iter().filter_map(|(n, d)| Some((n.clone(), (d.shader.clone()?, d.values.clone())))).collect();
-        Self { shelf: Shelf::load(&a.shaders()), of, ..Default::default() }
+        let mut s = Self { shelf: Shelf::load(&a.shaders()), ..Default::default() };
+        s.wear(mats);
+        s
     }
     /// Andere Shader oder Materialien, dieselben Werte aus Skripten
     pub(super) fn renew(&mut self, a: &Assets, mats: &[(String, MaterialDesc)]) -> Result<()> {
@@ -30,6 +31,11 @@ impl Shades {
         new.shelf.newly(&self.shelf)?;
         (self.shelf, self.of) = (new.shelf, new.of);
         Ok(())
+    }
+    /// Nur andere Materialien
+    fn wear(&mut self, mats: &[(String, MaterialDesc)]) {
+        let of = mats.iter().filter_map(|(n, d)| Some((n.clone(), (d.shader.clone()?, d.values.clone()))));
+        self.of = of.collect();
     }
     /// Kennt einer dieser Shader jeden dieser Werte?
     pub(super) fn known<'a>(&self, shaders: impl Iterator<Item = &'a String>, new: &Shade) -> Result<()> {
@@ -75,6 +81,10 @@ impl World {
     pub fn know_shaders(&mut self, a: &Assets) -> Result<()> {
         self.shades.renew(a, &a.materials()?)?;
         self.check_effects()
+    }
+    /// Nur die Materialien sind andere: Eines hat im Editor einen Shader oder neue Werte bekommen
+    pub fn know_materials(&mut self, mats: &[(String, MaterialDesc)]) {
+        self.shades.wear(mats);
     }
     /// Passen die Effekte des Spiels und die Schritte dieser Szene zu seinen Shadern?
     pub(super) fn check_effects(&self) -> Result<()> {

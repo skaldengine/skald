@@ -49,12 +49,7 @@ impl Dev {
     }
     fn install_kind(&mut self, s: &mut Session, k: &Kind, o: &mut Outcome) {
         match k {
-            Kind::Shader => {
-                let flat = s.e.game.world.borrow().is_flat();
-                let new =
-                    s.e.r.ready_for(s.e.a.shaders(), flat, false).and_then(|_| s.e.r.pipelines.refresh().map(drop));
-                o.check(new.and_then(|_| s.e.game.world.borrow_mut().know_shaders(&s.e.a)));
-            }
+            Kind::Shader => o.check(s.e.renew_shaders()),
             Kind::Materials => {
                 let new = self.materials(s);
                 o.check(new.and_then(|_| s.e.game.world.borrow_mut().know_shaders(&s.e.a)));
