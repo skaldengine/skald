@@ -14,7 +14,7 @@ use std::path::{Path, PathBuf};
 
 impl Items {
     /// `bare`: Ordner für die gekürzten Dateien. Er muss bleiben, bis alles geschrieben ist
-    pub fn for_server(game: &str, a: &Assets, bare: &Path) -> Result<Vec<Item>> {
+    pub fn for_server(game: &str, a: &mut Assets, bare: &Path) -> Result<Vec<Item>> {
         let need = a.needs(None)?;
         cook_models(a, &need)?;
         let mut i = Self::default();

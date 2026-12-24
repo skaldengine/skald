@@ -74,8 +74,6 @@ jobs:
     needs: server
     runs-on: ubuntu-22.04
     timeout-minutes: 90
-    # Mit Bild ist Linux noch nicht erprobt: Dieses Paket ist zum Ausprobieren und hält nichts auf
-    continue-on-error: true
     steps:
       - uses: actions/checkout@v7
       - name: Rust und Pakete

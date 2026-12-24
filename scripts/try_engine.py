@@ -123,6 +123,8 @@ def main():
             go("shot", "-o", "cache/probe.png")
             (work / "probe/cache/steps.json").write_text(json.dumps(EDITOR), "utf8")
             go("edit", "--script", "cache/steps.json", "--shot", "cache/editor.png")
+            # Mit Figuren und einem Wegenetz, das beim Bauen entsteht
+            go("build", at=work / "arena")
             go("build")
             (dist,) = (work / "probe/dist").iterdir()
             go("pack", "check", dist)

@@ -24,7 +24,7 @@ pub struct Items(BTreeMap<String, PathBuf>);
 
 impl Items {
     /// Alles aufbereiten, was noch nicht im Cache liegt, und auflisten, was das Spiel wirklich benutzt.
-    pub fn collect(root: &Workspace, game: &str, a: &Assets, r: &mut Renderer) -> Result<Vec<Item>> {
+    pub fn collect(root: &Workspace, game: &str, a: &mut Assets, r: &mut Renderer) -> Result<Vec<Item>> {
         let mut need = a.needs(None)?;
         cook_models(a, &need)?;
         // Erst die fertigen Modelle sagen, welche Materialien sie tragen
@@ -205,7 +205,7 @@ pub fn source(n: &str) -> String {
 }
 
 /// Aufbereiten, was im Cache fehlt oder veraltet ist, auch wenn der Dev-Modus noch nie lief
-fn cook_models(a: &Assets, need: &Needs) -> Result<()> {
+fn cook_models(a: &mut Assets, need: &Needs) -> Result<()> {
     // Immer nur wenige zugleich im Speicher
     for c in need.models.iter().collect::<Vec<_>>().chunks(6) {
         apart(c, |m| match a.cook.mesh_info(m)?.bones.is_empty() {
@@ -213,7 +213,8 @@ fn cook_models(a: &Assets, need: &Needs) -> Result<()> {
             false => a.cook.girth(m).map(drop),
         })?;
     }
-    Ok(())
+    // Wegenetze entstehen in einer Welt, und deren Figuren brauchen die Maße ihrer Modelle
+    a.load_infos(&need.models)
 }
 /// Dasselbe für Texturen, Bilder der Lampen und Himmel
 fn cook_art(a: &Assets, need: &Needs) -> Result<()> {

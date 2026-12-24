@@ -89,7 +89,7 @@ pub fn build(root: &Workspace, game: &str, o: Opts) -> Result<()> {
     // Gekürzte Dateien eines Servers, bis sie im Paket sind
     let bare = root.join("cache/server").join(game.trim_start_matches("../"));
     let served = o.server.is_some();
-    let items = if served { Items::for_server(game, &a, &bare)? } else { seen(root, game, &a, o.textures)? };
+    let items = if served { Items::for_server(game, &mut a, &bare)? } else { seen(root, game, &mut a, o.textures)? };
     println!("{} files ready ({:.0} s). Writing …", items.len(), t.elapsed().as_secs_f32());
 
     let title = file_name(&a.info.title).unwrap_or(game.into()) + if o.server.is_some() { " Server" } else { "" };
@@ -158,7 +158,7 @@ fn beside(dist: &Path, m: &mut Manifest, all: Vec<(String, String)>) -> Result<(
     Ok(())
 }
 /// Alles für ein Spiel mit Bild. Seine Shader und Texturen entstehen auf der Grafikkarte dieses Rechners
-fn seen(root: &Workspace, game: &str, a: &Assets, top: Option<Edge>) -> Result<Vec<Item>> {
+fn seen(root: &Workspace, game: &str, a: &mut Assets, top: Option<Edge>) -> Result<Vec<Item>> {
     let mut r = boot::renderer(&boot::gpu(None, false, root)?, root)?;
     for s in a.list("scenes", "toml") {
         r.ready_for(a.shaders(), SceneDesc::head(a, &s)?.is_flat(), false)?;
