@@ -42,7 +42,7 @@ impl<'a> Mover<'a> {
         let slope = if free { 80.0 } else { c.desc.slope };
         Self {
             phys,
-            foot: if c.solid { foot } else { foot.terrain_only() },
+            foot: if c.solid { foot } else { foot.passing() },
             build: Build { foot: step + 0.02, ..b },
             full: b,
             step,
@@ -106,7 +106,7 @@ impl<'a> Mover<'a> {
         if g.y <= p.y {
             let g = if grounded { self.span(to, g) } else { g };
             let y = if grounded && g.y >= p.y - self.snap { g.y } else { p.y };
-            let climbs = self.full.foot < self.build.foot && self.foot.near;
+            let climbs = self.solid && self.full.foot < self.build.foot && self.foot.near;
             let tight = climbs && !self.phys.fits(&self.full, at(y)) && self.phys.fits(&self.full, p);
             return if tight { Err(back) } else { Ok(at(y)) };
         }
@@ -122,7 +122,7 @@ impl<'a> Mover<'a> {
             return Err(if n.length() > 0.2 { n.normalize() } else { back });
         }
         // Unter eine niedrige Decke steigt niemand
-        let low = self.foot.near && g.y - p.y > 0.01 && !self.phys.fits(&self.full, at(g.y));
+        let low = self.solid && self.foot.near && g.y - p.y > 0.01 && !self.phys.fits(&self.full, at(g.y));
         if low && self.phys.fits(&self.full, p) {
             return Err(back);
         }
@@ -167,7 +167,7 @@ impl<'a> Mover<'a> {
         let st = &mut c.stance;
         c.vy -= c.gravity * dt;
         let mut up = c.vy * dt;
-        if c.vy > 0.0 && self.foot.near {
+        if c.vy > 0.0 && self.solid && self.foot.near {
             let room = self.phys.headroom(&self.build, p, up);
             if room < up {
                 (up, c.vy) = (room, 0.0);
@@ -183,7 +183,8 @@ impl<'a> Mover<'a> {
                 st.push += level(st.ride);
                 c.vy += st.ride.y.max(0.0);
             }
-            if self.foot.near
+            if self.solid
+                && self.foot.near
                 && up < 0.0
                 && let Some((d, n)) = self.phys.edge(&self.build, p, -up)
             {

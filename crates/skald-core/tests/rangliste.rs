@@ -25,6 +25,43 @@ fn stronger_opponents_bring_more() {
 }
 
 #[test]
+fn leaving_a_duel_does_not_save_the_rating() {
+    let s = r#"
+        local match, ranks = require("skald/match"), require("skald/match/ranks")
+        local function man(name) return { key = name, name = name, team = "", kills = 1, deaths = 1, assists = 0 } end
+        ada, bo = man("Ada"), man("Bo")
+        g = { players = { ada, bo }, s = {
+            ran = 0, phase = "live", wins = { Ada = 0, Bo = 0 }, score = { Ada = 1, Bo = 5 },
+        } }
+        function g:sides()
+            local out = {}
+            for _, p in self.players do
+                table.insert(out, p.key)
+            end
+            return out
+        end
+        function g:side(p) return p.key end
+        match.now = g
+        ranks.start(g)
+        function leave()
+            g.s.ran = 100
+            table.remove(g.players, 2)
+            g.s.wins.Bo, g.s.score.Bo = nil, nil
+            emit("match:leave", { p = bo })
+        end
+        function finish() emit("match:win", { team = "Ada", over = true }) end
+    "#;
+    let a = game("rang_duell", &[("scenes/s.toml", ""), ("scripts/s.luau", s)]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    for code in ["leave()", "finish()"] {
+        g.eval(code).unwrap();
+        run(&mut g, &a, 3);
+    }
+    let code = "local r = require('skald/match/ranks'); return r.of('Ada').rating > 1000 and r.of('Bo').rating < 1000";
+    assert_eq!(g.eval(code).unwrap(), "true");
+}
+
+#[test]
 fn matches_count_and_leaving_loses() {
     let s = r#"
         local match, ranks = require("skald/match"), require("skald/match/ranks")
