@@ -10,6 +10,7 @@ pub mod assets;
 pub mod audio;
 pub mod basin;
 pub mod cars;
+pub mod chart;
 pub mod effects;
 pub mod face;
 pub mod flat;

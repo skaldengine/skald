@@ -176,6 +176,15 @@ fn text<M: UserDataMethods<UiU>>(m: &mut M) {
         t.set("color", lua.to_value(&s.color)?)?;
         Ok(t)
     });
+    // Farben und Kästen aus ui.toml, für die Bausteine von `skald/ui`
+    m.add_method("theme", |lua, _, ()| {
+        let (color, boxes) = with(lua, |w| (w.ui.kit.desc.color.clone(), w.ui.kit.desc.boxes.clone()))?;
+        // Ohne Kennzeichen für Listen, sonst ließen sie sich nicht abwandeln
+        let plain = mlua::serde::SerializeOptions::new().set_array_metatable(false);
+        let t = lua.create_table()?;
+        (t.set("color", lua.to_value_with(&color, plain)?)?, t.set("box", lua.to_value_with(&boxes, plain)?)?);
+        Ok(t)
+    });
     m.add_method("has_style", |lua, _, n: String| with(lua, |w| w.ui.kit.style(&n).is_ok()));
 }
 fn shapes<M: UserDataMethods<UiU>>(m: &mut M) {
@@ -214,9 +223,12 @@ fn shapes<M: UserDataMethods<UiU>>(m: &mut M) {
         })
     });
 }
-/// Bild aus ui/ oder mit "save:platz" das eines Spielstands
+/// Bild aus ui/, mit "save:platz" das eines Spielstands, mit "chart:name" eine Karte aus [`crate::chart`]
 fn picture(w: &World, n: &str) -> R<std::sync::Arc<skald_render::Sheet>> {
     let have = || w.ui.kit.pictures.keys().map(String::as_str).collect::<Vec<_>>().join(", ");
+    if let Some(name) = n.strip_prefix("chart:") {
+        return w.charts.get(name).map_or_else(|| bad(format!("nothing has drawn the map '{name}' yet")), Ok);
+    }
     if let Some(slot) = n.strip_prefix("save:") {
         return w.saves.picture(slot).map_or_else(|| bad(format!("the save '{slot}' has no picture")), Ok);
     }
