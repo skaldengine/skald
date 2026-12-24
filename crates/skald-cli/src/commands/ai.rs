@@ -10,9 +10,9 @@ use serde_json::{Value, json};
 pub const AI: Command = Command::new(
     "ai",
     "What characters know, want and do. list: everybody in one line. why <name>: the answer in a few sentences. who \
-     <name>: options with scores and reasons, history. squads: who does what for whom. load: decisions and searches in \
-     the last second. show mesh,paths,senses,places,cover: draw into the picture, show off: stop. mesh: size and cost of the \
-     navigation mesh.",
+     <name>: options with scores and reasons, history. squads: who does what for whom. load: decisions and searches \
+     in the last second. show mesh,paths,senses,places,cover: draw into the picture, show off: stop. mesh: size and \
+     cost of the navigation mesh.",
     &[
         may("what", Text, "list, why, who, squads, load, show or mesh. Default: list"),
         may("name", Text, "why, who: name of the entity. show: what to draw"),

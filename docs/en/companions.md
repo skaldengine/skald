@@ -94,7 +94,7 @@ ai.order("runa", "passive")
 | `"attack"`, character | This one before all others, however far away, until it falls or has been lost for 8 seconds. Then the last order holds again |
 | `"guard"`, `"defend"`, `"passive"` | Another `stance` |
 
-`ai.order` returns how many heard it, and takes the name of a [squad](ai.md#squads-and-turns) as well. Orders and stances are part of a [save](saving.md). A companion that is down keeps them for later. In a network game minds think on the server: a player's order goes there as a [message](networking.md#messagename-remote-calls), and `ai.order` on a client does nothing and returns 0.
+`ai.order` returns how many heard it, and takes the name of a [squad](squads.md) as well. Orders and stances are part of a [save](saving.md). A companion that is down keeps them for later. In a network game minds think on the server: a player's order goes there as a [message](networking.md#messagename-remote-calls), and `ai.order` on a client does nothing and returns 0.
 
 ## Healing
 

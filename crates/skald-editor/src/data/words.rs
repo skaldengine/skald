@@ -215,6 +215,7 @@ mod tests {
         assert_eq!(word("sound#master", "output").choice.len(), 4);
         assert!(word("sound#sound.<name>", "files").help.contains("Without it: the file of the same name."));
         assert_eq!(word("ai#tactics", "flankers").default, json!(1));
+        assert_eq!(word("ai#tactics", "together").default, json!(false));
         assert_eq!(word("ai#minds/<name>.toml", "like").choice.len(), 10);
         assert_eq!(word("bosses#tell", "least").default, json!(0.45));
         assert!(word("bosses#pattern", "moves").need && word("bosses#phase", "patterns").texts);

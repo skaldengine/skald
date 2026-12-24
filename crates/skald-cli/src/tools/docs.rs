@@ -26,6 +26,7 @@ pub const DOCS: &[(&str, &str)] = pages!(
     "effects",
     "physics",
     "ai",
+    "squads",
     "weapons",
     "abilities",
     "matches",
