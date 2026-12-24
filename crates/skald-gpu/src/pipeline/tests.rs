@@ -67,6 +67,14 @@ fn a_finished_game_has_every_shader_and_needs_no_compiler() {
     made.sort();
     let ship = here.ship(&all).unwrap();
     assert_eq!(ship, made);
+    // Zuerst kommt, was am längsten dauert, und Fehlendes vor allem anderen
+    let hash = |f: &str| (f.to_string(), here.source_hash(f).unwrap());
+    let hash: HashMap<_, _> = ["own_a.slang", "a.slang"].map(hash).into();
+    let slow = here.spv("own_a.slang", "first", hash["own_a.slang"]);
+    fs::write(&slow, CODE.repeat(3)).unwrap();
+    assert!(here.weight(&all[0], &hash) > here.weight(&all[1], &hash));
+    fs::write(&slow, CODE).unwrap();
+    assert!(here.weight(&PipeDesc::compute("a.slang", "third"), &hash) > 1 << 30);
     // An einem anderen Ort, nur mit dem, was eingepackt wurde
     let there = paths(&root.join("player"));
     fs::create_dir_all(&there.spirv).unwrap();
