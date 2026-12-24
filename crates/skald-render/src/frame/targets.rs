@@ -171,7 +171,9 @@ impl Inner {
     /// Passt es zu dem, was gebraucht wird? Mehr schadet nicht
     pub fn fits(&self, w: Want) -> bool {
         let some = (self.water.is_some() || !w.wet) && (self.glass.is_some() || !w.glass);
-        self.res == w.res && some && self.fsr.is_some() == w.fsr
+        // Eine andere Ausgabe kann dieselbe Renderauflösung ergeben, weil die gerundet ist
+        let same = self.res == w.res && self.late.dof.size[..2] == w.out;
+        same && some && self.fsr.is_some() == w.fsr
     }
 
     pub fn free(self, g: &Gpu) {
