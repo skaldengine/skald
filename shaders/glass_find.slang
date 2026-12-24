@@ -21,6 +21,17 @@ bool span(Frame* f, int2 px, float2 uv, float3 d, out float lo, out float hi) {
     return true;
 }
 
+/// Kann in diesen 8 × 8 Punkten laut CPU etwas stehen? Gegenstück: grid in frame/glass/scan.rs
+bool maybe(Frame* f, uint2 tile) {
+    if (!saves(f, T_GLASS_GRID)) return true;
+    uint2 a = min(uint2(float2(tile * 8) * 64 * f->res_inv), uint2(63));
+    uint2 b = min(uint2(float2(tile * 8 + 7) * 64 * f->res_inv), uint2(63));
+    for (uint y = a.y; y <= b.y; y++)
+        for (uint x = a.x; x <= b.x; x++)
+            if ((pc.s->grid[y * 2 + (x >> 5)] >> (x & 31) & 1) != 0) return true;
+    return false;
+}
+
 groupshared uint found;
 
 [shader("compute")] [numthreads(8, 8, 1)]
@@ -31,7 +42,7 @@ void find(uint3 id: SV_DispatchThreadID, uint3 g: SV_GroupID, uint k: SV_GroupIn
     int2 px = int2(id.xy);
     if (all(float2(px) < f->res)) {
         float near = 0;
-        if (all(id.xy >= pc.lo) && all(id.xy < pc.hi)) {
+        if (all(id.xy >= pc.lo) && all(id.xy < pc.hi) && maybe(f, g.xy)) {
             float2 uv = (float2(px) + .5) * f->res_inv;
             float3 d = ray_dir(f, uv);
             float lo, hi;

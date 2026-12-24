@@ -71,10 +71,9 @@ impl Decals {
     }
 }
 
-/// Aufkleber, die an einem Ding haften: Adresse und Anzahl
-pub fn on_thing(cmd: &Cmd, res: &Resources, all: &[Decal]) -> (u64, u32) {
-    let list: Vec<_> = all[all.len().saturating_sub(MAX_ON_THING)..].iter().filter_map(|d| gpu(res, d)).collect();
-    if list.is_empty() { (0, 0) } else { (cmd.data(&list), list.len() as u32) }
+/// Aufkleber, die an einem Ding haften
+pub fn on_thing(res: &Resources, all: &[Decal]) -> Vec<DecalGpu> {
+    all[all.len().saturating_sub(MAX_ON_THING)..].iter().filter_map(|d| gpu(res, d)).collect()
 }
 
 /// Ein Wischer in der Tabelle der Aufkleber: Er ist nie zu sehen, nur der Regen fragt nach ihm (glass_rain.slang)

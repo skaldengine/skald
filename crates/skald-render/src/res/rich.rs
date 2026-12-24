@@ -1,7 +1,7 @@
 //! Welcher Durchgang rechnet die Materialien? Lack, `fabric` und weitere Lagen kennt nur der größere, siehe
 //! `shaders/geometry_resolve.slang`. Allein dass ihr Code dasteht, kostet Zeit. Deshalb läuft er nur, solange etwas in
 //! der Szene ihn braucht, nicht schon, weil es irgendwo im Spiel ein Auto gibt.
-use super::{Once, Resources, flags, own::OWN};
+use super::{Once, Resources, flags, looks, own::OWN};
 use crate::{
     Instance, View,
     gpu_types::{LayerGpu, MaterialGpu},
@@ -55,7 +55,7 @@ impl Resources {
         };
         let far = v.crowd.as_ref().filter(|c| !c.is_empty()).map_or(&[][..], |c| c.dresses());
         far.iter().any(|d| self.mesh_ids.get(&d.model).is_some_and(|i| one(*i, &d.paint)))
-            || things.iter().any(|i| one(i.mesh, &i.paint))
+            || looks(things).iter().any(|i| one(i.mesh, &i.paint))
     }
     fn wants(&self, name: &str) -> bool {
         self.material_ids.get(name).is_some_and(|i| needs(&self.materials[*i as usize]))

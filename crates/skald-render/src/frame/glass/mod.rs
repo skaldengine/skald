@@ -72,6 +72,7 @@ struct Set {
     glow_out: u32,
     glow_old: u32,
     tiles: u64,
+    grid: u64,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -101,6 +102,8 @@ pub struct Glass {
     lasting: bool,
     /// Irgendwo kleben Aufkleber
     stuck: bool,
+    /// `Seen::grid` dieses Bildes auf der Karte
+    grid: u64,
 }
 impl Glass {
     pub fn new(pl: &mut Pipelines) -> Self {
@@ -113,6 +116,7 @@ impl Glass {
             seen: Seen::default(),
             lasting: false,
             stuck: false,
+            grid: 0,
         }
     }
     pub fn shift(&mut self) {
@@ -121,7 +125,7 @@ impl Glass {
 
     /// Vor allem anderen: Was steht wo?
     pub fn begin(&mut self, d: &mut FrameGpu, im: Option<&Images>, seen: Seen, cur: usize, stuck: bool) {
-        self.stuck = stuck;
+        (self.stuck, self.grid) = (stuck, 0);
         // Auch eine neue Renderauflösung bringt leere Bilder mit
         self.lasting &= d.reset == 0;
         self.seen = seen;
@@ -169,6 +173,7 @@ impl Glass {
     /// Lichtbündel auf dem fertigen Bild, dann die vordersten Flächen für die Partikel
     pub fn prepare(&mut self, cmd: &mut Cmd, x: &Ctx, fog: &Fog) {
         let Some(im) = x.t.glass.as_ref().filter(|_| self.seen.n > 0) else { return };
+        self.grid = cmd.data(&self.seen.grid);
         let p = Push { f: x.f, s: cmd.data(&[self.set(x, im, None, Some(fog))]), ..Zeroable::zeroed() };
         self.beams.record(cmd, x, &self.seen.casters, &p);
         if self.seen.lo.is_some() {
@@ -253,6 +258,7 @@ impl Glass {
             glow_out: im.glow[cur].rw[0],
             glow_old: im.glow[old].tex,
             tiles: im.tiles.addr,
+            grid: self.grid,
         }
     }
 }

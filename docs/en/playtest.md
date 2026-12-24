@@ -35,6 +35,8 @@ A player reacts to an attack only after 0.2 to 0.5 seconds, turns the camera no 
 
 It finds its way with the same step the characters use, so stairs, ledges, narrow gaps and moved obstacles count as they do in the game. It does not climb, swim or ride on purpose.
 
+The players walk on 3D ground. For a [2D scene](2d.md) write a [bot](testing.md#bots).
+
 ## What it reports
 
 | Finding | Weight | |

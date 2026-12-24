@@ -28,6 +28,8 @@ use std::{
 const PER_FRAME: usize = 64;
 /// So viele Bilder bleibt ein Strahlenteil, das niemand mehr braucht
 const LINGER: u64 = 240;
+/// Danach sieht jedes Bild nur in jedem so vielten Netz
+const TURNS: usize = 8;
 
 /// Wie es um den Vorrat steht, für `skald perf`
 #[derive(Clone, Copy, Default, Debug)]
@@ -64,6 +66,8 @@ pub struct Stream {
     want: BTreeMap<u32, f32>,
     want_rays: BTreeMap<(u32, u32), f32>,
     ray_bytes: u64,
+    /// Strahlenteile auf der Karte, je Achtel der Netze
+    counted: [usize; TURNS],
     ray_most: u64,
     open: usize,
     /// Felder in Arbeit und fertige
@@ -98,6 +102,7 @@ impl Stream {
             want: BTreeMap::new(),
             want_rays: BTreeMap::new(),
             ray_bytes: 0,
+            counted: [0; TURNS],
             ray_most: vram / 9,
             open: 0,
             sown: vec![],

@@ -84,7 +84,7 @@ impl Rays {
 
 /// Einträge der Raytracing-Welt für alle Dinge. In `lists` steht ihre Tabelle
 pub fn things(res: &mut Resources, eye: &Eye, things: &[Instance], skins: &Skins, lists: &mut Lists, n: u64) {
-    let Lists { table, rays: out, found } = lists;
+    let Lists { table, rays: out, found, .. } = lists;
     out.clear();
     found.resize_with(things.len().div_ceil(GRAIN), Found::default);
     let (look, skinned) = (Look::new(res, eye.pos), &res.skinned[..]);

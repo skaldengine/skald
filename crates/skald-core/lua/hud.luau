@@ -80,7 +80,10 @@ local function markers(v, list, a)
     local cx, cy = v.x + v.w / 2, v.y + v.h / 2
     local rx, ry = v.w / 2 - 90, 400 * v.h / 1080
     for i, t in list do
-        local far = vector.magnitude(t.pos - v.cam.pos)
+        -- In einem flachen Bild zählt der Weg darin, und solange das Ziel zu sehen ist, sagt niemand, wie weit es ist
+        local eye = v.cam.pos
+        if canvas.active then eye = v3(eye.x, eye.y, t.pos.z) end
+        local far = vector.magnitude(t.pos - eye)
         if far < 3.2 or t.far and far > t.far then continue end
         local up = t.pos + UP * 2.15
         local x, y, _, ahead = ui:project(up, v.n)
@@ -193,7 +196,7 @@ on_draw(function()
         local list = if H.show.compass or H.show.markers then targets() else {}
         panes.each(function(v)
             if H.show.markers then markers(v, list, a) end
-            if H.show.compass then compass(v, list, a) end
+            if H.show.compass and not canvas.active then compass(v, list, a) end
         end)
         if H.show.objective then objective(a) end
     end

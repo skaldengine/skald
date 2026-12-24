@@ -79,6 +79,10 @@ impl Desk {
             if !s.e.arrive(Duration::from_millis(8))? {
                 self.busy = self.busy.max(40);
             }
+            // Texturen hängt nur ein neues Bild ein. Danach braucht es noch einige, bis Licht und Kanten ruhig sind
+            if s.e.arriving() {
+                self.busy = self.busy.max(20);
+            }
             let c = ed.look.view();
             {
                 let mut w = s.e.game.world.borrow_mut();

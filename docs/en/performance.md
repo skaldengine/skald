@@ -82,6 +82,14 @@ Look at `budget_ms` first, then at the pass at the top of the list. `fps_possibl
 | `glass find`, `glass`, `glass light` | Finding, tracing and lighting of [glass and veils](transparency.md#cost), patterns of light. Missing when nothing transparent is in view | Glass that fills the screen, many layers, cut stones close up | Lower `bounces`, `thin` for panes |
 | `tracks+sky`, `particles`, `composite`, `upscale`, `post`, `frame generation` | Snow tracks and sky, particles, composition, upscaling, post-processing, computed frames | Small and mostly constant | |
 
+```sh
+skald perf savings                      # what each shortcut of the renderer is worth here
+skald perf --without glass_half,glass_rest
+skald look --without all                # the picture without any of them
+```
+
+The renderer leaves out work where nobody should notice it, so far for [glass](transparency.md#shortcuts). `savings` switches these shortcuts off one at a time and measures again. `ms` is the time of the passes in question without the shortcut, `saves_ms` how much longer that takes. The numbers do not add up: two shortcuts can save the same ray. What is smaller than the difference between `ms` and `ms_again` is chance. If `saves_ms` is negative on your card, the shortcut costs more than it saves there.
+
 `skald change` reports GPU time and memory before and after every edit. It warns when a change costs more than 12 percent and more than 0.4 ms.
 
 ## Processor
@@ -174,11 +182,13 @@ A texture set at 4096 × 4096 takes about 64 MB of graphics memory, at 2048 × 2
 
 ## Start
 
-Shaders, the files of the game, the world of the first scene, models and textures load at the same time on several cores. Textures come coarse first, and before the first picture those that are seen from close up get finer for at most 0.8 s. The rest sharpens while the game runs. The log of `skald play` says where the time went (the numbers here only show the format):
+Shaders, the files of the game, the world of the first scene, models and textures load at the same time on several cores. Textures come coarse first, and before the first picture those that are seen from close up get finer for at most 0.15 s. The rest sharpens while the game runs. The log of `skald play` says where the time went (the numbers here only show the format):
 
 ```
 Loaded after 2.4 s (files 0.2, shaders 0.3, basics 0.4, models 0.7, world 0.1, textures 0.6), …
 ```
+
+The first start of a game also converts its pictures into the format of the graphics card, which takes most of the time for large ones. In a window, only the levels up to 512 × 512 are converted before the first picture. The full pictures follow while the game runs: first those that are seen from close up, then all others, on half of the cores and behind the game. Close the game earlier and the next start continues with what is missing. Measure frame times from the second start on. Everything without a window (`skald dev --headless`, `shot`, `compare`, `test`, `build`) converts all of it first, so that pictures are always the same.
 
 `shaders` is long only the first time after an update of the driver or the engine. A long `world` usually means `[[scatter]]` on models with many triangles or a missing file of [ways](ai.md). Models, textures and sounds that `skald build` has packed need no conversion.
 

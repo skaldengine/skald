@@ -51,7 +51,7 @@ pub struct Renderer {
     pub fire_tex: (u32, u32),
     _noise: Image,
     pub(crate) last: Last,
-    /// Große Listen des letzten Bildes, nur ihr Speicher zählt
+    /// Große Listen des letzten Bildes, siehe [`Lists`]
     pub(crate) lists: Lists,
     /// Werte für Shader des Spiels, jetzt und im letzten Bild
     pub(crate) own: crate::own::Table,

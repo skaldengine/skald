@@ -64,6 +64,10 @@ fn go(lua: &Lua, t: &Ent, (to, o): (Value, Option<Table>)) -> R<()> {
         _ => o,
     };
     let o: GoOpts = table_or(lua, plain)?;
+    // Beides begrenzt die Drehung in einem Bild
+    if o.turn.is_nan() || o.turn < 0.0 || o.yaw.is_some_and(f32::is_nan) {
+        return bad("e:go_to: turn is in degrees per second, 0 or more, and yaw in degrees");
+    }
     attempt(lua, |w| {
         if w.get(t.0).is_none() {
             return Ok(());

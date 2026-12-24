@@ -9,7 +9,8 @@ pub fn smooth(k: f32) -> f32 {
 /// Natürlicher kubischer Spline durch `y` zu den Zeiten `t`, davor und danach steht er still
 pub fn spline(t: &[f32], y: &[f32], x: f32) -> f32 {
     let n = t.len();
-    if n < 2 {
+    // Zeiten, die nicht steigen, nennt die Leiste als Fehler. Dazwischen gibt es nichts zu rechnen
+    if n < 2 || t.windows(2).any(|w| w[0] >= w[1]) {
         return y.first().copied().unwrap_or(0.0);
     }
     let (mut m, mut c, mut d) = (vec![0.0; n], vec![0.0; n], vec![0.0; n]);
@@ -68,6 +69,11 @@ mod tests {
         assert_eq!(spline(&t, &y, 9.0), 5.0);
         assert_eq!(spline(&[1.0], &[7.0], 0.0), 7.0);
         assert_eq!(spline(&[0.0, 2.0], &[0.0, 4.0], 0.5), 1.0);
+    }
+    #[test]
+    fn times_that_do_not_ascend_are_no_crash() {
+        assert_eq!(spline(&[4.0, 0.0], &[7.0, 1.0], 2.0), 7.0);
+        assert_eq!(spline(&[0.0, 1.0, 1.0], &[7.0, 1.0, 3.0], 1.0), 7.0);
     }
     #[test]
     fn a_track_starts_from_what_was() {

@@ -66,6 +66,7 @@ fn a_flat_scene_goes_back_and_does_the_same_again() {
         g.world.borrow_mut().go_back(&kept);
         assert_eq!(all(&g), before);
         assert_eq!(g.eval("return canvas.gravity, canvas.zoom").unwrap(), "30 1");
+        assert!(g.eval("canvas.zoom = 0 / 0").is_err(), "a zoom that is no number");
         assert!(once(&mut g) == first, "it goes on differently");
     }
 }
@@ -194,6 +195,45 @@ fn a_map_shows_the_tiles_of_the_editor() {
     // Falscher Text: Die Karte bleibt, wie sie war
     assert_eq!(change("size = \"big\""), (false, "moss".into()));
     assert_eq!(change(text), (true, "rock".into()));
+}
+/// Ein Gespräch zwischen zwei Bildern: Sie wenden sich einander zu, die Kamera bleibt beim Spiel
+#[test]
+fn people_talk_in_a_flat_scene() {
+    let scene = "[canvas]\ngravity = 0
+        [[entity]]\nname = \"hero\"\nsprite = \"person\"\npos = [4, 1]
+        [[entity]]\nname = \"wren\"\nsprite = \"person\"\npos = [2, 1]\n";
+    let person = "image = \"doll\"\ncell = [4, 4]
+        [clip.idle_down]\nframes = \"0\"\n[clip.idle_side]\nframes = \"1\"\n[clip.idle_up]\nframes = \"1\"\n";
+    let script = "local d = require('skald/dialogue')
+        function start() d.start('wren') end
+        function tick() if #d.choices() > 0 then d.choose(1) end end
+        on('talk_end', function() over = true end)";
+    let a = game(
+        "ebene_reden",
+        &[
+            ("scenes/s.toml", scene),
+            ("scripts/s.luau", script),
+            ("sprites/person.toml", person),
+            (
+                "dialogue/cast.toml",
+                "[Wren]\nname = \"Wren\"\nentity = \"wren\"\n[Hero]\nplayer = true\nentity = \"hero\"\n",
+            ),
+            (
+                "dialogue/wren.talk",
+                "== start\nWren (sad): Good evening. #time:0.4\n* Good evening. #time:0.4\n    -> end\n",
+            ),
+        ],
+    );
+    puppe::doll(&a);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    let eye = g.eval("return canvas.at").unwrap();
+    run(&mut g, &a, 120);
+    let looks = |g: &mut Game, n: &str| g.eval(&format!("local e = world:find('{n}') return e.clip, e.flip")).unwrap();
+    assert_eq!(g.eval("return over, canvas.at").unwrap(), format!("true {eye}"));
+    assert_eq!(looks(&mut g, "hero"), "\"idle_side\" true");
+    assert_eq!(looks(&mut g, "wren"), "\"idle_side\" false");
+    g.eval("world:find('wren'):look(v2(2.5, 9))").unwrap();
+    assert_eq!(looks(&mut g, "wren"), "\"idle_up\" false");
 }
 #[test]
 fn a_figure_stands_in_a_scene_of_three_dimensions() {
