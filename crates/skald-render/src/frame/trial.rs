@@ -1,5 +1,5 @@
-//! Bits von `Renderer::tests`: einzelne Ursachen von Unruhe, die `skald calm --without …` abschaltet. Gegenstück:
-//! shaders/common.slang
+//! Bits von `Renderer::tests`: einzelne Ursachen von Unruhe, die `skald calm --without …` abschaltet, und einzelne
+//! Ersparnisse, die `skald perf savings` misst. Gegenstück: shaders/common.slang
 
 /// Ränder von Blättern stehen still
 pub const T_LEAVES: u32 = 1;
@@ -26,5 +26,49 @@ impl crate::Renderer {
             self.fields.forget();
             self.passes.world.forget();
         }
+    }
+}
+
+/// Eine Ersparnis, die sich zum Messen abschalten lässt
+pub struct Saving {
+    /// Was vor dem ersten Unterstrich steht, beginnt auch die Namen ihrer Abschnitte in `skald perf`
+    pub name: &'static str,
+    pub text: &'static str,
+    pub bit: u32,
+}
+const fn saving(bit: u32, name: &'static str, text: &'static str) -> Saving {
+    Saving { name, text, bit: 1 << bit }
+}
+pub const SAVINGS: [Saving; 11] = [
+    saving(20, "glass_half", "every second pixel of glass asks its neighbours where they agree"),
+    saving(21, "glass_pack", "pixels with glass move together before the card works on them"),
+    saving(22, "glass_grid", "no ray searches for glass where the processor knows there is none"),
+    saving(23, "glass_first", "the first surface is found again on a short stretch"),
+    saving(24, "glass_screen", "a look that has left the last body ends in the depth image instead of a ray"),
+    saving(25, "glass_rough", "blurred looks end in the blurred picture without any ray"),
+    saving(26, "glass_weight", "a look ends where hardly any light is left, and cracks get coarser there"),
+    saving(27, "glass_detail", "scratches, fingerprints and decals only on the frontmost surface"),
+    saving(28, "glass_colours", "dispersion splits the colours at the exit instead of three looks"),
+    saving(29, "glass_rest", "calm light in murky glass is asked every fourth frame, not every second"),
+    saving(30, "glass_mirror", "weak mirror images leave out glass between the surface and what is close"),
+];
+/// Alle zusammen: Damit entsteht jedes Vergleichsbild
+pub fn all_savings() -> u32 {
+    SAVINGS.iter().fold(0, |all, s| all | s.bit)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    /// Die Zahlen stehen auch im Shader
+    #[test]
+    fn savings_match_the_shader() {
+        let text = include_str!("../../../../shaders/common.slang");
+        for s in &SAVINGS {
+            let line = format!("T_{} = 1u << {};", s.name.to_uppercase(), s.bit.trailing_zeros());
+            assert!(text.contains(&line), "{line}");
+        }
+        assert_eq!(all_savings().count_ones() as usize, SAVINGS.len());
+        assert_eq!(all_savings() & (T_LEAVES | T_WIND | T_FOAM | T_SPREAD | T_JUMP | T_LIFT | T_SHINE | T_FRESH), 0);
     }
 }

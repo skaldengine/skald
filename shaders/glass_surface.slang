@@ -69,8 +69,8 @@ struct Side {
     float3 lp, prev; // Ort im Modell und im letzten Bild
     float seed;
 };
-/// px: Größe eines Bildpunkts an der Stelle in Metern
-Side face_at(Frame* f, Next h, float3 o, float3 d, float px) {
+/// px: Größe eines Bildpunkts an der Stelle in Metern. fine: mit Kratzern, Abdrücken und Aufklebern der Welt
+Side face_at(Frame* f, Next h, float3 o, float3 d, float px, bool fine = true) {
     Side s;
     Pane a = pane_at(f, h.id, h.prim, h.bc);
     Instance* i = a.i;
@@ -103,8 +103,8 @@ Side face_at(Frame* f, Next h, float3 o, float3 d, float px) {
         b += .45 * (float3(vnoise(q * 2.7 + 9), vnoise(q * 2.7 + 41), vnoise(q * 2.7 + 73)) - .5);
         n += b * s.g.wavy;
     }
-    s.dirt = px < .02 ? grime(s.g, a.lp, a.n, px) : float2(s.g.dirt * .25);
-    if (px < .0015) n += scratch(s.g, a.lp) * smoothstep(.0015, .0003, px);
+    s.dirt = fine && px < .02 ? grime(s.g, a.lp, a.n, px) : float2(s.g.dirt * .25);
+    if (fine && px < .0015) n += scratch(s.g, a.lp) * smoothstep(.0015, .0003, px);
     Layer l = a.m->a;
     // So viele Bildpunkte ist die Textur breit. Bei eigenen Koordinaten sagt das Dreieck, wie viele Meter das sind
     float2 u1 = a.u1, u2 = a.u2;
@@ -147,7 +147,7 @@ Side face_at(Frame* f, Next h, float3 o, float3 d, float px) {
     float over = dot(s.n, d);
     if (over > -.02) s.n = normalize(s.n - d * (over + .02));
     s.emissive = a.m->emissive * i->glow * s.col;
-    if (f->decals_n != 0 || (i->flags >> 16 & 31) != 0) {
+    if (fine && f->decals_n != 0 || (i->flags >> 16 & 31) != 0) {
         // Aufkleber auf Glas: Wo er deckt, ist es zu
         Flat k = { s.lead_col, 0, s.rough, 0, 0 };
         decals_flat(f, i, s.p, s.front ? a.n : -a.n, a.lp, a.n, px, k);

@@ -1,5 +1,5 @@
 //! Die Rahmendaten: alles, was die Shader über dieses Bild wissen. Gegenstück: `Frame` in shaders/common.slang
-use super::{T_WIND, eye::Eye, tracks};
+use super::{T_WIND, all_savings, eye::Eye, tracks};
 use crate::{Env, MistGpu, Quality, Renderer, Tread, View, gpu_types::FrameGpu};
 use bytemuck::Zeroable;
 use glam::Vec3;
@@ -31,6 +31,10 @@ impl Renderer {
         d.origin = self.origin.into();
         d.reference = self.reference;
         d.tests = self.tests;
+        // Wer für jeden Bildpunkt mehrere Strahlen bezahlt, will nicht am Glas sparen. Vergleichsbilder auch nicht
+        if self.quality.samples > 1 || self.quality.reference || self.reference == 2 {
+            d.tests |= all_savings();
+        }
         if self.tests & T_WIND != 0 {
             d.wind = 0.0;
         }
