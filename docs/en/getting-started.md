@@ -2,7 +2,7 @@
 
 Skald is a game engine for 3D and 2D games of every kind. A game is a folder of text files, written by hand, by a coding agent or in the [editor](editor.md), and one program, `skald`, runs it, checks it, photographs it and packages it.
 
-This page takes you from nothing to a changed game of your own. You need none of the [demo games](demos.md) for it.
+This page takes you from the download to a changed and finished game of your own, in about twenty minutes. You need neither Rust nor one of the [demo games](demos.md) for it, and it does not matter if you have never used a game engine.
 
 ## Requirements
 
@@ -18,60 +18,166 @@ Some names in the file formats and the scripting API are German. This documentat
 
 ## Get Skald
 
-There is no finished download of the engine yet: the [release 0.0.1](https://github.com/vibec-studios/skald/releases/tag/v0.0.1) holds demo games. [Build Skald from its sources](#build-from-source), once, with four commands. Then add `target/release` to your `PATH`, or call the program there with its full path.
+The engine is one folder. Unpack [skald-0.2.0-windows-x86_64.zip](https://github.com/vibec-studios/skald/releases/download/v0.2.0/skald-0.2.0-windows-x86_64.zip) anywhere and leave its files together. It contains everything, also the shader compiler and the program for finished games.
 
-`skald doctor` says whether your computer can do what the engine needs.
+In Windows: right click on the ZIP, *Extract All …*. In the new folder is a folder `skald-0.2.0-windows-x86_64`. Move it to a place where it can stay and give it a short name. This page takes `C:\Skald`, so that the program is `C:\Skald\skald.exe`. Do not start it from inside the ZIP.
+
+The program is not signed. Windows may therefore warn at the first start: choose "More info", then "Run anyway".
+
+On Linux, and for work on the engine itself, [build Skald from its sources](#build-from-source).
+
+### With the mouse or with commands
+
+There are two ways to work, and you can change between them at any time, because both write the same files:
+
+- **The editor.** A double click on `skald.exe` opens it. [Your first game, step by step](editor.md#your-first-game-step-by-step) goes from there to a finished game without a single command.
+- **Commands and a text editor.** The rest of this page shows this way. Any text editor will do, also Notepad.
+
+### Commands in the terminal
+
+A terminal is a window in which you type commands. In the Explorer, open the folder you want to work in, click into the address bar, type `powershell` and press Enter. `cmd` works too. The commands of this documentation are the same in both.
+
+To write only `skald` instead of the whole path, add the folder of the engine to your `PATH`, once:
+
+1. In the Start menu type `environment` and open *Edit environment variables for your account*.
+2. In the upper list choose *Path*, then *Edit*, *New*, and type `C:\Skald`. Close both windows with *OK*.
+3. Open a new terminal. Those that are open already do not know it yet.
+
+Then ask whether your computer can do what the engine needs:
+
+```sh
+skald doctor
+```
+
+Without the `PATH`, write the full path wherever this documentation says `skald`: `C:\Skald\skald.exe doctor`. If there is a space in it, it needs quotes, and in PowerShell an `&` in front of them:
+
+| | |
+|---|---|
+| PowerShell | `& "C:\My Programs\Skald\skald.exe" doctor` |
+| cmd | `"C:\My Programs\Skald\skald.exe" doctor` |
 
 ## Your first game
 
-In any folder where you keep your games:
+### 1. Create it
+
+Make a folder for your games outside of the folder of the engine, for example `Games` in your documents, open a terminal there and type:
 
 ```sh
 skald new mygame
 cd mygame
+```
+
+`skald new` creates the folder `mygame`, `cd` goes into it. The name may contain the letters a–z, digits, `_` and `-`. An existing folder is never overwritten.
+
+The same with the mouse: double click `skald.exe`, choose *Third person* under *New project*, press *Create project*. If you did it that way, close the editor and open a terminal in the folder of the game. It is `Skald\mygame` in your documents, unless you chose another one.
+
+You get a meadow between mountains with trees, a gate and a stone circle, a character that walks, runs and jumps, a crystal that reacts when touched, and a place to climb. The models, textures and the height map are generated into the folder as ordinary files, about 30 MB. Replace them one by one. This is the kind `thirdperson`. [Which kind of game](kinds-of-games.md) shows the others: `--kind platformer`, `firstperson`, `topdown`, `strategy`, `puzzle`, `story` and more.
+
+### 2. Play it
+
+```sh
 skald play
 ```
 
-`skald new` creates the folder `mygame`. [Which kind of game](kinds-of-games.md) shows the kinds to choose from: `--kind platformer`, `firstperson`, `topdown`, `strategy`, `puzzle`, `story` and others. Without `--kind` it is `thirdperson`: a meadow between mountains with trees, a gate and a stone circle, a character that walks, runs and jumps, a crystal that reacts when touched, and a place to climb: stairs, a bridge, rocks and a slab that floats up and down. The models, textures and the height map are generated into the folder as ordinary files, about 30 MB. Replace them one by one. The name may contain the letters a–z, digits, `_` and `-`. An existing folder is never overwritten.
+Walk with W A S D, look around with the mouse, touch the crystal with E. Esc opens the menu, *Quit* is in there.
 
-Every command works on the game you are in. From outside, name its folder: `skald --game path/to/mygame play`. [Which game](cli.md#which-game) explains this, and how several games share a folder.
+The first start takes longer, because it cooks every asset the game uses. The result is kept in `cache/`, so later starts only load. `cache/` can be deleted at any time and does not belong into version control. The `.gitignore` of the new game leaves it out.
 
-For a game in 2D begin with `--kind platformer2d` or `topdown2d`, or [from nothing with your own pictures](2d.md#your-first-2d-game).
-
-The same works without a command line: a double click on `skald.exe`, or `skald edit` outside of a game, opens the [window with your projects](editor.md#projects). *New project* there creates the same games. [Your first game, step by step](editor.md#your-first-game-step-by-step) goes on from there to a finished game.
-
-The new game passes `skald check` and `skald test`. `README.md` in the new folder lists the keys and says what to change first. Good places to start are `scenes/start.toml` (what stands where, light, weather) and `scripts/start.luau` (what happens). `AGENTS.md` tells a coding agent how to work on it.
-
-The first start cooks every asset the game uses. The result is kept in `cache/`, so later starts only load. `cache/` can be deleted at any time and does not belong into version control. The `.gitignore` of the new game leaves it out.
-
-## Change something
+### 3. Change something
 
 Start dev mode in the folder of the game and leave it running:
 
 ```sh
-skald dev              # with a window
-skald dev --headless   # without one, driven by commands
+skald dev
 ```
 
-In a second terminal, in the same folder, take a picture:
+It is the same game, but it reads every file again as soon as you save it. Open `scenes/start.toml` in your text editor. This file says what stands where, and how light and weather are. Find the line `fog = 0.0022`, change it to
+
+```toml
+fog = 0.02
+```
+
+and save. The mist rises in the running game, which stays at the moment it was in. Make it `0.0022` again when you have seen it.
+
+If the file has a mistake, the last working version keeps running and the message names the file and the line. Fix it and save again, there is no need to restart.
+
+### 4. Look at it with commands
+
+This step is for [coding agents](agents.md) and for whoever likes to compare. Skip it if you are in a hurry. Open a second terminal in the same folder, while dev mode runs in the first:
 
 ```sh
 skald look --at crystal --side front
 ```
 
-`crystal` is the name of a thing in `scenes/start.toml`. The image is written to `cache/dev/look.png`, and the view is remembered for later comparisons.
-
-Now open `scenes/start.toml`, change `fog = 0.0022` to `fog = 0.02` and save. The game reloads and returns to the moment it was in. Then ask what happened:
+`crystal` is the name of a thing in `scenes/start.toml`. The picture is written to `cache/dev/look.png`, and the view is remembered. Now change the fog once more, save, and ask what happened:
 
 ```sh
 skald change
 ```
 
-The answer contains a before/after/difference image, the share of pixels that changed, errors with file and line, and the GPU time before and after. If the file has a mistake, the last working version keeps running until you fix it.
+The answer contains a picture of before, after and the difference, the share of pixels that changed, errors with file and line, and the GPU time before and after. [Working with an agent](agents.md) describes this loop in full.
 
-[Working with an agent](agents.md) describes this loop in full. Whoever prefers a mouse opens the [editor](editor.md) with `skald edit`: it writes the same files.
+Without a window, dev mode is `skald dev --headless`. Only one dev mode runs per game, and the editor counts as one.
 
-For every feature of the engine there is an example: `skald recipe` lists them, `skald recipe water` prints one. If a surface should look like nothing the engine has, write [your first shader](first-shader.md): it takes five minutes.
+### 5. Your first script
+
+A scene says what is there, a script what happens. First the thing: add this at the end of `scenes/start.toml` and save.
+
+```toml
+[[entity]]
+name = "stone"              # scripts find it by this name
+model = "menhir0"           # models/menhir0.skraw
+pos = [-2, 0, 18]           # metres: right, up, back
+ground = true               # up counts from the ground
+collider = { shape = "box", size = [0.5, 1.25, 0.3], offset = [0, 1.25, 0] }
+```
+
+A standing stone appears to the left of the path. Now open `scripts/start.luau`. Add this line above `function tick(dt)`:
+
+```lua
+local stone = world:find("stone")
+```
+
+and these as the first lines inside that function, directly below `function tick(dt)`:
+
+```lua
+    -- Turns slowly, and fast when the hero is near
+    local close = dist(hero.pos, stone.pos) < 3
+    stone.yaw += (if close then 200 else 20) * dt
+```
+
+Save and walk to the stone. The engine calls `tick` in every frame, and `dt` is the time since the last one in seconds, so these are 200 and 20 degrees per second on every computer. [Scripting](scripting.md) lists everything a script can do, [building blocks](building-blocks.md) what is ready to use: doors, coins, health, waves of enemies.
+
+### 6. Finish it
+
+Close the dev mode and let Skald look for mistakes:
+
+```sh
+skald check
+skald test
+```
+
+`check` reads every file and runs every scene for three seconds. `test` lets the test players in `bots/` play: in this game one touches the crystal and one climbs. Then make the finished game:
+
+```sh
+skald build
+```
+
+It is now in `dist/Mygame`. Start `Mygame.exe` in there with a double click. This folder is what you give to others: they need neither Skald nor anything else. The name comes from `title` in `game.toml`. [Shipping a game](shipping.md) explains how to give it an icon, split it, send updates and check it.
+
+### Where to go from here
+
+Each of these builds a whole small game from the first file to the finished program:
+
+| | |
+|---|---|
+| [Your first action game](first-3d-game.md) | 3D: a place of your own, a blow, a dodge, enemies in waves, winning and losing |
+| [Your first 2D game](2d.md#your-first-2d-game) | A platformer with your own pictures: a map, a figure, an enemy, coins |
+| [Your first multiplayer game](first-online-game.md) | Up to eight people over the network |
+
+`README.md` in every new game lists its keys and says what to change first. `AGENTS.md` tells a coding agent how to work on it. For every feature of the engine there is an example: `skald recipe` lists them, `skald recipe water` prints one. If a surface should look like nothing the engine has, write [your first shader](first-shader.md): it takes five minutes.
+
+Every command works on the game you are in. From outside, name its folder: `skald --game path/to/mygame play`. [Which game](cli.md#which-game) explains this, and how several games share a folder. `skald docs` prints this documentation in the terminal, `skald docs fog` searches it.
 
 ## Bring your own models
 
@@ -175,7 +281,7 @@ The finished game is a program with a few large files next to it. [Shipping a ga
 
 ## Build from source
 
-Skald is written in Rust. You need this once to get the program, and again only when you change the engine itself.
+Skald is written in Rust. You need this only to change the engine itself, or to run it on Linux.
 
 | | |
 |---|---|
