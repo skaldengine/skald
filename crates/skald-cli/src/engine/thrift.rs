@@ -7,6 +7,13 @@ use std::time::Duration;
 const ROOMY: f32 = 0.6;
 /// So lange bleibt eine feinere Textur, als nötig wäre
 const KEEP: Duration = Duration::from_secs(6);
+/// Als Erstes spart, was man kaum sieht: Rauheit, Metall und Verdeckung einer Textur ab dieser Breite kommen eine Stufe
+/// gröber. Farbe und Normalen bleiben scharf
+pub(super) const SLIM: u32 = 1024;
+/// So viel belegt ein Satz dann noch: zwei ganze Bilder von dreien und ein Viertel des dritten
+const SLIMMED: f64 = 0.75;
+/// Erst wenn alles so locker passt, werden sie wieder fein. Sonst ginge es an der Grenze hin und her
+const LOOSE: f64 = 0.92;
 
 /// Um so viel kleiner wird der Anteil am Speicher, wenn er schon so oft nicht reichte: Was die Karte meldet, stimmt dann
 /// nicht mit dem überein, was sie hergibt
@@ -14,23 +21,30 @@ fn modest(refused: u64) -> f32 {
     0.92f32.powi(refused.min(6) as i32)
 }
 
+/// Platz eines Satzes auf der Karte, wenn er mit so vielen Punkten da liegt
+fn cost(s: &TexSet, px: u32, slim: bool) -> f64 {
+    let px = px.min(s.full);
+    let fat = s.bytes as f64 / if s.slim { SLIMMED } else { 1.0 };
+    fat * (px as f64 / s.px.max(1) as f64).powi(2) * if slim && px >= SLIM { SLIMMED } else { 1.0 }
+}
+
 impl Stock {
-    /// Um wie viel gröber alles werden muss, damit es in den Speicher passt
-    pub(super) fn saving(&self, r: &Renderer) -> f32 {
+    /// Was zu sparen ist, damit alles in den Speicher passt: erst nur die Bilder aus [`SLIM`], dann um wie viel alles
+    /// gröber wird
+    pub(super) fn saving(&self, r: &Renderer) -> (bool, f32) {
         let (used, total) = r.gpu.memory();
         let have: u64 = r.res.sets.values().map(|s| s.bytes).sum();
         let share = self.share * modest(self.refused);
         let room = (total as f64 * share as f64 - used.saturating_sub(have) as f64).max(256e6);
-        let cost = |s: &TexSet, px: u32| s.bytes as f64 * (px.min(s.full) as f64 / s.px.max(1) as f64).powi(2);
+        let sum = |k: f32, slim: bool| r.res.sets.iter().map(|(n, s)| cost(s, self.wish(n, k), slim)).sum::<f64>();
+        if sum(1.0, false) <= room * if self.slim { LOOSE } else { 1.0 } {
+            return (false, 1.0);
+        }
         let mut k = 1.0f32;
-        while k > 0.05 {
-            let sum: f64 = r.res.sets.iter().map(|(n, s)| cost(s, self.wish(n, k))).sum();
-            if sum <= room {
-                break;
-            }
+        while k > 0.05 && sum(k, true) > room {
             k *= 0.8;
         }
-        k
+        (true, k)
     }
     /// Texturen, die schon länger viel feiner sind als nötig
     pub(super) fn coarser(&self, r: &Renderer) -> Vec<Job> {
@@ -38,7 +52,8 @@ impl Stock {
         let all = r.res.sets.iter().filter_map(|(n, s)| Some((n, s, self.want.get(n)?)));
         all.filter(|(n, s, w)| {
             let px = self.goal(n);
-            s.px > px * if tight { 1 } else { 2 } && (tight || w.since.elapsed() > KEEP)
+            let fat = self.slim && !s.slim && s.px >= SLIM && s.px >= px;
+            fat || s.px > px * if tight { 1 } else { 2 } && (tight || w.since.elapsed() > KEEP)
         })
         .map(|(n, _, _)| Job::Set(n.clone(), self.goal(n)))
         .collect()
@@ -63,6 +78,15 @@ impl Stock {
 mod tests {
     use super::*;
 
+    #[test]
+    fn a_slim_set_is_counted_like_the_whole_one() {
+        let fat = TexSet { px: 2048, full: 4096, bytes: 48, ..Default::default() };
+        let slim = TexSet { bytes: 36, slim: true, ..fat };
+        for s in [fat, slim] {
+            let all = [(4096, false), (8192, true), (2048, true), (512, true)].map(|(px, thin)| cost(&s, px, thin));
+            assert_eq!(all, [192.0, 144.0, 36.0, 3.0]);
+        }
+    }
     #[test]
     fn every_refusal_leaves_a_little_less_to_the_textures() {
         assert_eq!(modest(0), 1.0);

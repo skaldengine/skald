@@ -50,6 +50,19 @@ pub struct Texture {
     pub data: Vec<u8>,
 }
 
+impl Texture {
+    /// Ohne die feinste Stufe, also halb so breit und ein Viertel so groß. Gibt es nur eine, bleibt sie
+    pub fn halved(mut self) -> Self {
+        let Some(cut) = self.offsets.get(1).copied() else { return self };
+        self.data.drain(..cut as usize);
+        self.offsets.remove(0);
+        self.offsets.iter_mut().for_each(|o| *o -= cut);
+        let [w, h, d] = self.size;
+        self.size = [(w / 2).max(1), (h / 2).max(1), d];
+        self
+    }
+}
+
 /// Einzelbild ohne Materialbezug, z. B. Schmutz- oder Schriftkarten.
 pub fn cook_single(path: &Path, f: Format) -> Result<Texture> {
     let p = Plane::load(path, f == Format::Bc7Srgb)?;

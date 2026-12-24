@@ -40,6 +40,8 @@ pub struct Stock {
     pub(super) want: HashMap<String, Want>,
     /// Kleiner als 1, wenn der Speicher nicht für alles Gewünschte reicht
     pub(super) thrift: f32,
+    /// Schon vorher werden Rauheit, Metall und Verdeckung gröber, siehe [`super::thrift`]
+    pub(super) slim: bool,
     /// Absagen der Karte, die schon bedacht sind. Jede lässt den Texturen etwas weniger
     pub(super) refused: u64,
     /// Anteil des Grafikspeichers, den das Spiel nutzt
@@ -56,6 +58,7 @@ impl Stock {
             next: Needs::default(),
             want: HashMap::new(),
             thrift: 1.0,
+            slim: false,
             refused: 0,
             share: 0.84,
         })
@@ -221,7 +224,12 @@ impl Stock {
             a.px = px;
         }
         self.refused = r.gpu.refusals();
-        self.thrift = self.saving(r);
+        let slim = self.slim;
+        (self.slim, self.thrift) = self.saving(r);
+        if slim != self.slim {
+            self.supply.slim(self.slim);
+            log::debug!("Roughness, metal and occlusion at {} size", if slim { "full" } else { "half" });
+        }
         true
     }
     pub(super) fn goal(&self, n: &str) -> u32 {
@@ -247,8 +255,8 @@ impl Stock {
             .sets
             .iter()
             .filter_map(|n| Some((n, r.res.sets.get(n)?, self.goal(n))))
-            .filter(|(_, s, px)| s.px < *px.min(&s.full))
-            .map(|(n, s, px)| (px as f32 / s.px as f32, Job::Set(n.clone(), px)))
+            .filter(|(_, s, px)| s.px < *px.min(&s.full) || s.slim && !self.slim)
+            .map(|(n, s, px)| (px as f32 / s.px as f32, Job::Set(n.clone(), px.max(s.px))))
             .collect();
         v.sort_by(|a, b| b.0.total_cmp(&a.0));
         v.into_iter().map(|x| x.1).collect()

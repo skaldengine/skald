@@ -151,7 +151,7 @@ A texture set at 4096 × 4096 takes about 64 MB of graphics memory, at 2048 × 2
 
 A card with 6 GB, or one that other programs fill, gets the same picture with less detail. This happens in stages, each before the next is needed:
 
-1. Textures become coarser until the game stays within its share (`graphics.texture_memory`). What no scene needs has gone before.
+1. What no scene needs goes. Then roughness, metal and occlusion of large textures get half as wide, which saves a quarter of the memory of all textures and is hard to see. If that is not enough, textures become coarser until the game stays within its share (`graphics.texture_memory`).
 2. Pages of geometry and ray tracing meshes stop growing while less than 4 percent of the memory that Windows allows is free. Fine parts that were not used for a moment go, and the allowed error rises a little.
 3. If the card still refuses, that one buffer or picture goes to main memory. The game gets slower instead of ending, says so in the log, and leaves less to textures from then on.
 

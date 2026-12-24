@@ -154,6 +154,8 @@ mod tests {
         t.save(&p).unwrap();
         let all = Texture::load(&p).unwrap();
         assert_eq!((all.size, &all.offsets, &all.data), (t.size, &t.offsets, &t.data));
+        let (half, same) = (t.clone().halved(), Texture::part(&p, 1).unwrap());
+        assert_eq!((half.size, half.offsets, half.data), (same.size, same.offsets, same.data));
         let part = Texture::part(&p, 2).unwrap();
         assert_eq!((part.size, part.offsets, &part.data[..]), ([2, 2, 1], vec![0, 16], &t.data[80..]));
         let (part, full) = Texture::fit(&p, 4).unwrap();
