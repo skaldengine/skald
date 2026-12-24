@@ -51,7 +51,7 @@ pos = [6, 0, 9]             # before the front door
 inside = true
 ```
 
-The scene `koepfe_leben` of the lab shows it, `skald recipe koepfe_leben` prints it.
+The scene `koepfe_leben` of the lab shows all of it but the doors, `skald recipe koepfe_leben` prints it.
 
 ## The clock
 
