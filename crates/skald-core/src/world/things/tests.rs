@@ -127,3 +127,22 @@ fn a_world_in_the_editor_comes_to_rest() {
     w.breathe(0.1);
     assert_eq!(w.entities.next_touched(0), None, "nothing moves, so nothing is looked at");
 }
+#[test]
+fn a_kind_is_found_wherever_it_stands() {
+    // Vor, in und hinter den Blöcken, die der Prozessor am Stück prüft
+    for n in [1, 31, 32, 33, 64, 70] {
+        for at in [0, n / 2, n - 1] {
+            let mut w = world(0);
+            for _ in 0..n {
+                w.add("", "");
+            }
+            w.entities.begin();
+            w.entities.begin();
+            w.entities[at].name = "it".into();
+            assert_eq!(w.entities.places(NAMED).collect::<Vec<_>>(), [at], "{at} of {n}");
+            for from in 0..=n {
+                assert_eq!(w.entities.next(from, NAMED), (from <= at).then_some(at));
+            }
+        }
+    }
+}

@@ -41,8 +41,9 @@ const NOW: What = 1 << 13;
 const BEFORE: What = 1 << 14;
 /// Angefasst seit Beginn der Runde, siehe `keep.rs`
 const ROUND: What = 1 << 15;
-/// So viele Marken prüft der Prozessor auf einmal
-const STRIDE: usize = 16;
+/// So viele Marken prüft der Prozessor auf einmal. Als feste Größe, sonst geht er sie einzeln durch: Jedes Bild fragt
+/// Dutzende Male nach einer Art, und jede Frage läuft über alle Dinge
+const STRIDE: usize = 32;
 
 /// Sagt diese Marke, dass ihr Ding in der Runde schon angefasst wurde?
 pub(super) fn touched(m: What) -> bool {
@@ -129,7 +130,9 @@ impl Things {
     #[inline]
     fn scan(&self, from: usize, marks: What) -> Option<usize> {
         let rest = self.mark.get(from..)?;
-        let block = rest.chunks(STRIDE).position(|c| c.iter().fold(0, |a, m| a | m) & marks != 0)? * STRIDE;
+        let blocks = rest.as_chunks::<STRIDE>().0;
+        let hit = blocks.iter().position(|c| c.iter().fold(0, |a, m| a | m) & marks != 0);
+        let block = hit.unwrap_or(blocks.len()) * STRIDE;
         rest[block..].iter().position(|m| m & marks != 0).map(|i| from + block + i)
     }
     /// Das nächste dieser Art ab `from`. Für Schleifen, die dabei die Welt ändern:
