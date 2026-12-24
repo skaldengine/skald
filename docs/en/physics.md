@@ -235,9 +235,10 @@ end)
 | `stagger` | 0.5 | |
 | `knee` | 1.1 | Legs only |
 | `fall` | 2.6 | Whoever falls gets up by themselves only with `rise` in `[ragdoll]` |
+| `unseat` | 0 | Falls out of the saddle. 3 is a good value for a lance |
 | `head`, `arms`, `legs` | 1.5, 0.6, 1.2 | How much more or less a hit counts there |
 
-Riders, drivers and climbers only flinch, and so do animals unless it makes them stagger or fall. `e:strike` remains the call for a limb that should hang loose for a moment.
+Drivers and climbers only flinch, riders too unless `unseat` is set, and so do animals unless it makes them stagger or fall. `e:strike` remains the call for a limb that should hang loose for a moment.
 
 ## Things that break
 
