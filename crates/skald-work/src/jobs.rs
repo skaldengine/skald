@@ -80,6 +80,10 @@ pub fn hands() -> usize {
 pub fn serial(on: bool) {
     ALONE.set(on);
 }
+/// Rechnet dieser Thread gerade alles selbst, weil neben ihm andere dasselbe tun?
+pub fn is_serial() -> bool {
+    ALONE.get()
+}
 /// `f(k)` für alle `k` unter `len`, je `grain` am Stück. Kehrt zurück, wenn alles gerechnet ist
 pub fn each(len: usize, grain: usize, f: impl Fn(usize) + Sync) {
     let grain = grain.max(1);

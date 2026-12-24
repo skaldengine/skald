@@ -2,7 +2,10 @@
 //! steht das Bild, sobald ein anderes Programm einen davon braucht. Drei genügen auch für Tausende Körper.
 use super::Phys;
 use rayon::{ThreadPool, ThreadPoolBuilder};
-use std::sync::{Arc, OnceLock};
+use std::{
+    cell::OnceCell,
+    sync::{Arc, OnceLock},
+};
 
 /// Ab so vielen wachen Körpern lohnen sich mehrere Kerne. Tausend kosten einen Kern 1 ms
 const CROWD: usize = 500;
@@ -20,7 +23,7 @@ fn pool(threads: usize) -> Pool {
     let name = |k| format!("physik {k}");
     ThreadPoolBuilder::new().num_threads(threads).thread_name(name).build().map(Arc::new).ok()
 }
-/// Einer für wenige, einer für viele Körper. Alle Welten teilen sie sich.
+/// Einer für wenige, einer für viele Körper. Alle Welten eines Spiels teilen sie sich.
 fn pools() -> &'static [Pool; 2] {
     static POOLS: OnceLock<[Pool; 2]> = OnceLock::new();
     POOLS.get_or_init(|| {
@@ -29,9 +32,13 @@ fn pools() -> &'static [Pool; 2] {
     })
 }
 
-/// Für eine Welt mit einem einzigen Körper
+/// Ein einzelner Kern: für eine Welt mit wenigen Körpern oder einem einzigen. Laufen viele Spiele nebeneinander, wie bei
+/// `skald test`, hat jedes seinen eigenen, sonst stünden alle vor demselben an. Das Ergebnis ist dasselbe
 pub(super) fn alone() -> Pool {
-    pools()[0].clone()
+    thread_local! {
+        static OWN: OnceCell<Pool> = const { OnceCell::new() };
+    }
+    if skald_work::is_serial() { OWN.with(|o| o.get_or_init(|| pool(1)).clone()) } else { pools()[0].clone() }
 }
 /// Merkt, wenn sich die Kerne gegenseitig aufhalten, weil der Rechner anderes zu tun hat: Dann ist einer allein bis zu
 /// hundertmal schneller. Das hängt von der Uhr ab, das Ergebnis der Rechnung aber nicht von der Zahl der Kerne
@@ -81,7 +88,8 @@ impl Phys {
     pub(super) fn share_out(&mut self) -> usize {
         let awake = self.w.islands.active_bodies().count();
         if self.threads == 0 {
-            self.w.set_thread_pool(pools()[self.pace.many(awake) as usize].clone());
+            let many = self.pace.many(awake) && !skald_work::is_serial();
+            self.w.set_thread_pool(if many { pools()[1].clone() } else { alone() });
         } else if self.w.num_threads() != Some(self.threads) {
             self.w.set_thread_pool(pool(self.threads));
         }
@@ -100,6 +108,19 @@ mod tests {
             m
         };
         (0..n).filter(|_| step(p)).count()
+    }
+    #[test]
+    fn games_side_by_side_have_a_core_each() {
+        let same = |a: Pool, b: Pool| Arc::ptr_eq(&a.unwrap(), &b.unwrap());
+        assert!(same(alone(), alone()));
+        let shared = alone();
+        std::thread::spawn(move || {
+            assert!(same(alone(), shared.clone()));
+            skald_work::serial(true);
+            assert!(same(alone(), alone()) && !same(alone(), shared));
+        })
+        .join()
+        .unwrap();
     }
     #[test]
     fn cores_that_hinder_each_other_are_left_out() {

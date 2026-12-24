@@ -20,7 +20,7 @@ pub use budget::{Limits, Measured, Over, Table};
 pub use clock::Clock;
 pub use gather::{chunks, chunks3, gather};
 pub use history::{Entry, History};
-pub use jobs::{each, each_with, hands, join, serial};
+pub use jobs::{each, each_with, hands, is_serial, join, serial};
 pub use lent::Lent;
 pub use memory::{Ram, free, ram};
 pub use names::name;
