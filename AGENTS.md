@@ -54,6 +54,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | bring in a model, a folder of them or a whole scene | `skald --game mygame import chair.glb`, `skald import downloads/pack`, `skald import village.glb --scene winter` |
 | draw something the engine cannot | a shader of the game in `shaders/`: `skald docs first-shader`, `skald docs shaders`, ready ones with `skald recipe hologram --save` |
 | drive a car, lay out a race track | `skald car test gt`, `skald track show ring`, `skald track check ring` |
+| let a house come down | `skald break house`, `skald recipe einsturz`, `skald docs buildings` |
 | open the editor, or click through it without hands | `skald edit`, `skald edit --script steps.json --shot out.png` |
 | build the finished game | `skald build`, then `skald pack check dist/<title>` |
 | look something up | `skald docs topics`, `skald docs scene-format`, `skald docs fog density` |

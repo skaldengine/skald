@@ -54,6 +54,13 @@ fx = [
     { kind = "staub", count = 4, spread = 1.8, vel = [0, 0.4, 0], size = 0.17, grow = 7, life = 3.2, drag = 2.0, color = [0.56, 0.50, 0.42, 0.13], wind = 0.7 },
     { kind = "brocken", count = 12, spread = 3.2, vel = [0, 1.6, 0], size = 0.022, life = 1.8, gravity = 9.8, drag = 0.1, color = [0.50, 0.46, 0.40, 1] },
 ]
+[[collapse]]                 # a building comes down: skald docs buildings
+sound = "physik_einsturz"
+mass = 900
+range = 260
+fx = [
+    { kind = "staub", count = 9, spread = 2.6, vel = [0, 0.7, 0], size = 0.34, grow = 6, life = 6.5, drag = 1.9, color = [0.56, 0.50, 0.42, 0.16], wind = 0.7 },
+]
 [[break]]
 kind = "wood"
 sound = "physik_bruch_holz"

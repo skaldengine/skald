@@ -1,0 +1,13 @@
+# Walks through walls: [smash] says how much of its weight and its blows goes into what stands in the way
+model = "wanderer"
+anims = "wanderer"
+idle = "stand"
+scale = 1.7
+radius = 0.32
+height = 1.8
+weight = 210                # at scale 1. It grows with the cube of the scale: 1030 kg
+accel = 9
+print = [0, 0, 0]
+[smash]
+run = 1.0
+blow = 260                  # grows the same way: 1280 Ns

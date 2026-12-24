@@ -5,6 +5,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from geraet import *
+from haus import haus, steg
 from kram import *
 from mauern import *
 from tuecher import *
@@ -51,6 +52,8 @@ ALLE = {
     "schild": schild,
     "sack": strohsack,
     "leder": lederball,
+    "haus": haus,
+    "steg": steg,
 }
 
 if __name__ == "__main__":

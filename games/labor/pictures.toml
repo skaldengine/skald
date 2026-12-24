@@ -866,3 +866,10 @@ at = 20
 name = "koepfe_dorf_rain"
 scene = "koepfe_dorf"
 at = 85
+[[picture]]
+name = "einsturz_whole"
+scene = "einsturz"
+at = 2
+cam = [7.5, 3.4, 11.0]
+target = [-0.4, 2.4, -3.0]
+fov = 50

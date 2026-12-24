@@ -419,7 +419,7 @@ Everything that breaks things breaks buildings: what is thrown, [`world:blast`](
 
 The work is limited to a fixed amount per frame for all buildings together, so a large house takes a few frames longer to notice and does not make the picture stutter. A building that nobody touched costs nothing. 100 to 400 pieces are a good size. For a street, let every house be an entity of its own.
 
-`skald break house` tells before the game does what an ordinary model is good for: which parts it has, what they are made of, which hang in the air, and what falls if a support goes. With `--write` it writes the entry for `breakables.toml`. See [Command line](cli.md#skald-break).
+`skald break house` tells before the game does what an ordinary model is good for: which parts it has, what they are made of, which hang in the air, and what falls if a support goes. With `--write` it writes the entry for `breakables.toml`. See [Command line](cli.md#skald-break). `skald recipe einsturz` and `skald --game labor play --scene einsturz` show a house and a footbridge, and an ogre who runs through them.
 
 ### Characters that break things
 

@@ -8,7 +8,10 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 /// Teile von Wörtern, an denen man einen Stoff erkennt. Der erste Treffer gilt: „Dachziegel“ sind Ton, kein Stein
 const NAMES: [(Stuff, &[&str]); 5] = [
     (Stuff::Glass, &["glass", "window", "glas", "fenster", "crystal"]),
-    (Stuff::Clay, &["clay", "ceramic", "terracotta", "tile", "shingle", "pottery", "porcelain", "ziegel"]),
+    (
+        Stuff::Clay,
+        &["clay", "adobe", "ceramic", "terracotta", "tile", "shingle", "pottery", "porcelain", "ziegel", "lehm"],
+    ),
     (
         Stuff::Wood,
         &["wood", "oak", "pine", "beam", "plank", "timber", "board", "log", "bark", "door", "holz", "balken", "brett"],
