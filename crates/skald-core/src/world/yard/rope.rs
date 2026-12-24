@@ -45,7 +45,7 @@ impl World {
         }
         // Lange Ketten dehnen sich unter Last. Ein Seil vom Anfang zum Ende hält dagegen
         let mut whole = 0;
-        if !d.loose && b != End::default() {
+        if !d.loose && b != End::default() && a != b {
             whole = self.join(&JointDesc {
                 kind: "rope".into(),
                 a: d.b.clone(),

@@ -58,15 +58,16 @@ pub struct Engine {
     pub audio: Option<Audio>,
     /// Spuren im Schnee aus Schritten, die nicht gezeichnet wurden
     pub backlog: Vec<Stamp>,
-    /// Szene, für die gerade alles auf der Karte liegt
+    /// Szene, für die gerade alles auf der Karte liegt, und nach dem wievielten Wechsel des Spiels
     scene: String,
+    changes: u32,
     pub stock: Stock,
     /// Was die Szene ohne ihre Zonen braucht
     base: Needs,
     /// Was die angekündigte Szene braucht, damit der Wechsel nicht rechnen muss
     ahead: Option<(String, Needs)>,
-    /// Stand der Zonen und der Ankündigung, für den `stock` gerade sorgt
-    key: (u64, bool),
+    /// Stand der Zonen und die angekündigte Szene, für die `stock` gerade sorgt
+    key: (u64, Option<String>),
     /// Das Wasser, das der Renderer zuletzt gemeldet bekam
     flood: Option<Arc<skald_render::WaterSet>>,
     /// Seitdem wartet das Spiel auf seine neue Szene
@@ -102,7 +103,7 @@ impl Engine {
         Ok(Self::with(gpu, a, r, game, stock, base, size))
     }
     fn with(gpu: Arc<Gpu>, a: Assets, r: Renderer, game: Game, stock: Stock, base: Needs, size: [u32; 2]) -> Self {
-        let scene = game.world.borrow().scene_name.clone();
+        let (scene, changes) = (game.world.borrow().scene_name.clone(), game.changes);
         Self {
             a,
             r: Lent::new(r),
@@ -114,6 +115,7 @@ impl Engine {
             audio: None,
             backlog: vec![],
             scene,
+            changes,
             stock,
             base,
             ahead: None,

@@ -22,16 +22,17 @@ pub struct Sign {
 #[derive(Default)]
 pub struct Signs {
     pub all: Vec<Sign>,
-    seen: Option<u64>,
+    seen: Option<(u64, u64)>,
 }
 const HALF: f32 = 13.0;
 /// Was zu einem Land gehört
 const SOIL: Color32 = Color32::from_rgb(196, 178, 132);
 
 impl Signs {
-    /// Nach jeder Änderung am Text neu sammeln
+    /// Nach jeder Änderung am Text neu sammeln, und noch einmal, wenn sie in der Welt ankommt: Der Boden kann jetzt
+    /// anderswo liegen
     pub fn refresh(&mut self, cx: &mut Cx) {
-        let r = cx.ed.docs.stamp();
+        let r = cx.ed.stand();
         if self.seen == Some(r) || cx.live.is_none() {
             return;
         }

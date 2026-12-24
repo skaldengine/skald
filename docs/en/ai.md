@@ -105,7 +105,7 @@ A fixed entity that opens for characters on their way and closes behind them.
 | `swing` | 95 | Degrees. It swings away from whoever comes. 0: a script moves it, see the event `door` |
 | `time`, `close` | 0.6, 2.5 | Seconds until it is open, and until it closes again |
 | `depth` | 0.6 | How far the ground before and behind it counts as doorway |
-| `locked` | false | No way leads through until a script calls `nav:lock(name, false)` |
+| `locked` | false | No way leads through until a script calls `nav:lock(name, false)`, or until the door is smashed or removed |
 
 ### `[[nav.zone]]`, `[[nav.link]]`, `[[nav.spot]]`, `[nav.air]`
 
@@ -178,7 +178,7 @@ Play the animation for jumps and ladders in `on("hop", …)`: `ev.name` is `"jum
 | `nav:next(a, b)` | The next place to head for on the way from a to b, for things that move themselves. `skald/beast` and `skald/pack` use it, so packs run around walls in every scene with a mesh. |
 | `nav:reach(a, b)` | Is there any way? Fast |
 | `nav:spot(p)` | Nearest place on the mesh, or nil |
-| `nav:walk(a, b)` | Straight ahead from a to b: where it ends, and whether something was in the way |
+| `nav:walk(a, b)` | Straight ahead from a to b: where it ends, and whether something was in the way: a wall, an edge, a locked door, deep water |
 | `nav:random(p, radius)` | A random place that can be reached from p |
 | `nav:danger(p, radius, cost, secs)` | Everybody avoids this circle for a while. Defaults 5 and 4 s |
 | `nav:door(name)` | `{ open, locked, pos, entity }` |

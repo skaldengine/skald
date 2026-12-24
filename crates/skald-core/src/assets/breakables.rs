@@ -2,7 +2,7 @@
 //! Modell braucht, braucht auch seine Bruchstücke.
 use super::{
     Assets,
-    cooker::{fabrics, shard_name},
+    cooker::{fabrics, shard_name, whole},
 };
 use crate::files;
 use anyhow::{Context, Result, ensure};
@@ -48,6 +48,21 @@ impl Assets {
         let here = |n: &String| self.models.contains_key(&shard_name(n, 0));
         let all = self.breakables()?.into_iter().filter(|(n, _)| here(n));
         all.map(|(n, d)| self.cook.shards(&n, &d).map(|s| (n, Arc::new(s)))).collect()
+    }
+    /// Nach [`Self::needs`]: Sind Bruchstücke seit dem Laden neu entstanden, heißen sie wie die alten. Deren Maße gelten
+    /// nicht mehr. Rückgabe: ihre Namen, auch auf der Karte liegen noch die alten
+    pub fn recut(&mut self) -> Vec<String> {
+        let old: Vec<String> =
+            self.pieces.iter().filter(|(n, from)| self.cook.cut_from(n) != **from).map(|(n, _)| n.clone()).collect();
+        old.iter().for_each(|n| drop(self.pieces.remove(n)));
+        let own = |m: &String| whole(m).is_some_and(|w| old.iter().any(|n| n == w));
+        let gone: Vec<String> = self.models.keys().filter(|m| own(m)).cloned().collect();
+        gone.iter().for_each(|m| drop(self.models.remove(m)));
+        gone
+    }
+    /// Modelle, die Stoff sind
+    pub fn fabric_names(&self) -> Result<BTreeSet<String>> {
+        Ok(fabrics(&self.game)?.into_keys().collect())
     }
     /// Gewebe aller geladenen Modelle, die Stoff haben
     pub fn fabrics_loaded(&self) -> Result<BTreeMap<String, Arc<Weave>>> {

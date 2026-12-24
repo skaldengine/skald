@@ -32,7 +32,7 @@ impl Bot {
     }
 }
 pub fn all(cx: &mut Cx) -> Vec<Bot> {
-    let r = cx.ed.docs.p.revision();
+    let r = cx.ed.stand();
     if let Some((_, b)) = cx.ed.bots.list.as_ref().filter(|l| l.0 == r) {
         return b.clone();
     }

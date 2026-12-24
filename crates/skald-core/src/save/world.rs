@@ -79,6 +79,12 @@ impl World {
     /// Seile
     pub(crate) fn watch(&mut self, place: &str, mut born: Vec<(u32, String)>) {
         born.extend(self.line_things(place));
+        // Auch wer hier `save = true` schreibt, steht in der Datei. Als Erzeugtes gäbe es ihn nach dem Laden zweimal
+        for (id, _) in &born {
+            if self.get(*id).is_some_and(|e| e.saved.is_some()) {
+                self.get_mut(*id).unwrap().saved = None;
+            }
+        }
         let of = |(id, key): (u32, String)| self.get(id).map(|e| (id, key, Thing::of(e)));
         let list: Vec<_> = born.into_iter().filter_map(of).collect();
         self.memory.base.insert(place.into(), list);
@@ -86,16 +92,16 @@ impl World {
             self.memory.scene = self.setting();
         }
     }
+    /// Was ein Skript hinstellte und in den Spielstand soll. Es gehört zur Szene und heißt der Reihe nach
+    pub(super) fn made(&self) -> impl Iterator<Item = (String, &Entity, &(EntityDesc, Thing))> {
+        let all = self.entities.iter().filter_map(|e| Some((e, &**e.saved.as_ref()?)));
+        all.enumerate().map(|(n, (e, s))| (format!("+{}", n + 1), e, s))
+    }
     /// Unterschiede einer Szene oder Zone aufschreiben
     fn note(&self, place: &str) -> Map<String, Value> {
         let Some(base) = self.memory.base.get(place) else { return Map::new() };
-        // Was ein Skript hinstellte, gehört zur Szene und heißt der Reihe nach
         let own = place == self.scene_name;
-        let made: Vec<(String, &Entity, &(EntityDesc, Thing))> = {
-            let all = own.then(|| self.entities.iter()).into_iter().flatten();
-            let all = all.filter_map(|e| Some((e, &**e.saved.as_ref()?)));
-            all.enumerate().map(|(n, (e, s))| (format!("+{}", n + 1), e, s)).collect()
-        };
+        let made: Vec<_> = if own { self.made().collect() } else { vec![] };
         let mut keys: HashMap<u32, &str> = base.iter().map(|(id, k, _)| (*id, &k[..])).collect();
         keys.extend(made.iter().map(|(k, e, _)| (e.id, &k[..])));
         // Am Träger zählt nur die Lage zu ihm. Er kann auch aus der Szene oder einer anderen Zone sein
@@ -159,7 +165,7 @@ impl World {
             all.remove(place);
         }
     }
-    fn base(&self, id: u32) -> Option<(&str, &(u32, String, Thing))> {
+    pub(super) fn base(&self, id: u32) -> Option<(&str, &(u32, String, Thing))> {
         self.memory.base.iter().find_map(|(p, l)| Some((&p[..], l.iter().find(|b| b.0 == id)?)))
     }
     /// Szene oder Zone, in deren Datei dieses Ding steht
@@ -168,11 +174,18 @@ impl World {
     }
     /// Bleibt in dieser Szene, was geschah, wenn man sie verlässt?
     pub(crate) fn keeps_scene(&self) -> bool {
-        !self.memory.fresh && self.scene.remember.unwrap_or(self.memory.remember == Remember::All)
+        !self.memory.fresh
+            && !self.others.follows()
+            && self.scene.remember.unwrap_or(self.memory.remember == Remember::All)
     }
     /// Und in ihren Zonen?
     pub(crate) fn keeps_zones(&self) -> bool {
-        !self.memory.fresh && self.memory.remember != Remember::None
+        !self.memory.fresh && !self.others.follows() && self.memory.remember != Remember::None
+    }
+    /// Dinge aus den Dateien der Szene und ihrer Zonen, die es nicht mehr gibt
+    pub(crate) fn missing(&self) -> Vec<u32> {
+        let all = self.memory.base.values().flatten().map(|b| b.0);
+        all.filter(|id| self.get(*id).is_none()).collect()
     }
     /// Lage, in der es dort steht
     pub(crate) fn began(&self, id: u32) -> Option<(Vec3, Quat)> {
@@ -209,6 +222,10 @@ impl World {
         if self.memory.fresh {
             return self.forget_past();
         }
+        // Was in der Welt eines Servers geschah, gehört nicht in den eigenen Spielstand
+        if self.others.follows() {
+            return;
+        }
         let here = self.scene_name.clone();
         if self.keeps_scene() {
             self.write_down(&here);
@@ -224,7 +241,7 @@ impl World {
     pub(crate) fn leave_zone(&mut self, zone: &str) {
         if self.keeps_zones() {
             self.write_down(zone);
-        } else {
+        } else if !self.others.follows() {
             self.forget(zone);
         }
         self.memory.base.remove(zone);
@@ -233,6 +250,10 @@ impl World {
     }
     /// Vor dem Skript: Welt so herrichten, wie der Spielstand sie beschreibt
     pub(crate) fn restore(&mut self) -> Result<()> {
+        // Was in der Welt eines Servers geschah, erzählt er. Der eigene Spielstand weiß nur von einer anderen
+        if self.others.follows() {
+            return Ok(());
+        }
         self.recall_plants();
         let places: Vec<String> = self.memory.base.keys().cloned().collect();
         for p in &places {

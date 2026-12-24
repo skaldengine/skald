@@ -89,7 +89,7 @@ fn source(cx: &Cx, name: &str) -> Option<String> {
         .or_else(|| built_in_texts().iter().find(|t| t.0 == name).map(|t| t.1.to_string()))
 }
 fn check(cx: &mut Cx) {
-    let (r, name) = (cx.ed.docs.p.revision(), cx.ed.effects.name.clone());
+    let (r, name) = (cx.ed.docs.stamp(), cx.ed.effects.name.clone());
     if name.is_empty() || cx.ed.effects.seen == Some(r) {
         return;
     }

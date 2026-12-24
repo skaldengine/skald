@@ -1,10 +1,10 @@
 //! Text und laufende Welt zusammenhalten: Jede Änderung ist sofort im Bild, ohne dass die Welt neu entsteht.
+mod outside;
 mod playing;
 
 use crate::{
     beside,
     editor::{Ask, Editor, Live},
-    toast::Tone,
 };
 use anyhow::Result;
 use skald_core::{
@@ -15,7 +15,9 @@ use skald_core::{
 };
 use skald_edit::{Changes, Item, ThingId};
 use std::{
+    cell::RefCell,
     collections::{BTreeSet, HashMap, HashSet},
+    rc::Weak,
     sync::Arc,
     thread::JoinHandle,
     time::{Duration, Instant},
@@ -47,6 +49,10 @@ pub struct Sync {
     tiles: BTreeSet<String>,
     /// Bilder in 2D, die sich beim Spielen geändert haben: Die bearbeitete Welt zeigt sie noch wie vorher
     drawn: BTreeSet<String>,
+    /// Welt des laufenden Spiels, deren Dinge die Karte kennt
+    shown: Weak<RefCell<World>>,
+    /// Text, den das laufende Spiel zuletzt bekam
+    text: Option<Box<SceneDesc>>,
     hidden: HashSet<ThingId>,
     /// Etwas steht nur zum Ansehen anders da als eben noch
     pub posed: bool,
@@ -55,8 +61,6 @@ pub struct Sync {
     /// Von jemand anderem geändert: so lange leuchtet es noch
     pub foreign: HashMap<ThingId, Instant>,
 }
-/// So lange bleibt eine fremde Änderung markiert
-pub const GLOW: Duration = Duration::from_secs(6);
 
 impl Editor {
     /// Eine frisch gebaute Welt übernehmen
@@ -76,26 +80,15 @@ impl Editor {
             (self.sync.seen, self.sync.last) = (u64::MAX, None);
         }
     }
-    /// Beim Spielen zeigen dieselben Nummern auf andere Dinge
-    pub fn enter_play(&mut self, w: &World) {
-        if self.docs.inside.is_some() {
-            self.docs.set_inside(None);
-            self.select.clear();
-        }
-        self.remap(w);
-        (self.sync.seen, self.sync.last) = (self.docs.p.revision(), None);
-        self.docs.p.take_changes();
-    }
-    /// Nach dem Spielen steht wieder die alte Welt da. Sie holt nach, was sich im Text inzwischen getan hat
-    pub fn back_to_edit(&mut self, w: &World) {
-        self.remap(w);
-        (self.sync.seen, self.sync.last) = (u64::MAX, None);
-        self.sync.late.files.append(&mut self.sync.drawn);
-        self.sync.hidden.clear();
+    /// Gilt noch, was jemand aus [`Live::a`] oder der Welt gelesen und sich gemerkt hat? Der Text allein ist schon neu,
+    /// bevor er dort ankommt
+    pub(crate) fn stand(&self) -> (u64, u64) {
+        (self.docs.stamp(), self.sync.seen)
     }
     /// Einmal je Bild. Rückgabe: Das Bild muss neu gezeichnet werden
     pub fn sync(&mut self, live: &mut Live) -> bool {
-        self.sync.foreign.retain(|_, t| t.elapsed() < GLOW);
+        self.sync.foreign.retain(|_, t| t.elapsed() < outside::GLOW);
+        self.follow_play(live);
         if self.sync.outside && !self.docs.p.is_open() {
             self.disk_changed();
         }
@@ -255,45 +248,8 @@ impl Editor {
         self.sync.hidden.clone_from(want);
         true
     }
-    /// Der Dateiwächter hat etwas gemeldet: Fremdes übernehmen, markieren und davon erzählen
-    pub fn disk_changed(&mut self) {
-        self.library.again();
-        self.sync.outside = self.docs.p.is_open();
-        if self.sync.outside {
-            return;
-        }
-        // Was hier noch nicht im Bild ist, bleibt vorgemerkt
-        self.sync.late = std::mem::take(&mut self.sync.late).then(self.docs.p.take_changes());
-        let r = match self.docs.p.refresh() {
-            Ok(r) => r,
-            Err(e) => return log::error!("{e:#}"),
-        };
-        let c = self.docs.p.take_changes();
-        for t in c.added.iter().chain(&c.changed) {
-            self.sync.foreign.insert(*t, Instant::now());
-        }
-        if !c.is_empty() {
-            let new = self.docs.p.last_foreign();
-            self.review.add(new);
-        }
-        for (f, e) in &r.errors {
-            log::error!("{f}: {e}");
-            self.problem = Some(e.clone());
-        }
-        if !r.files.is_empty() && !c.is_empty() {
-            let n = [(c.added.len(), "added"), (c.changed.len(), "changed"), (c.removed.len(), "removed")];
-            let parts: Vec<String> = n.iter().filter(|n| n.0 > 0).map(|(n, t)| format!("{n} {t}")).collect();
-            let text = format!("{}: {}", r.files.join(", "), parts.join(", "));
-            log::info!("Changed from outside: {text}");
-            self.toasts.add(Tone::Agent, text);
-        }
-        for k in &r.conflicts {
-            let what = if k.keys.is_empty() { "something the other deleted".into() } else { k.keys.join(", ") };
-            self.toasts.add(Tone::Bad, format!("{}: both sides changed {what}", k.file));
-        }
-    }
 }
+/// Modelle, Figuren und Materialien, die der Renderer für diese Szene braucht
 fn models(s: &SceneDesc) -> BTreeSet<String> {
-    let mats = s.entity.iter().flat_map(|e| e.paint.values()).chain(s.decal.iter().map(|d| &d.material));
-    s.models().chain(mats).cloned().collect()
+    s.models().chain(s.paints()).chain(s.descs().filter_map(|e| e.character.as_ref())).cloned().collect()
 }

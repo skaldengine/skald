@@ -39,7 +39,7 @@ fn bones() -> Vec<skald_asset::Bone> {
     };
     all.iter().map(bone).collect()
 }
-fn block(min: Vec3, max: Vec3) -> RawMesh {
+pub fn block(min: Vec3, max: Vec3) -> RawMesh {
     let mut m = RawMesh { materials: vec!["stone".into()], ..Default::default() };
     for k in 0..6 {
         let (a, s) = (k / 2, if k % 2 == 0 { 1.0 } else { -1.0 });
@@ -70,6 +70,8 @@ fn models(dir: &std::path::Path) {
     man.bones = bones();
     man.skin = vec![skald_asset::Skin { joints: [0; 4], weights: [255, 0, 0, 0] }; man.vertices.len()];
     man.save(&dir.join("mensch.skraw")).unwrap();
+    // Derselbe Leib noch einmal, ohne Eintrag in fabrics.toml
+    man.save(&dir.join("mensch_kahl.skraw")).unwrap();
 }
 /// Alle Höfe liegen in einem Ordner: Bruchstücke und Gewebe werden nur einmal aufbereitet, das dauert am längsten
 static FIRST: std::sync::Mutex<bool> = std::sync::Mutex::new(true);
@@ -88,7 +90,9 @@ impl Yard {
              collider = {{ shape = \"box\", size = [40, 1, 40], material = \"earth\" }}\n"
         );
         let who = "model = \"mensch\"\nanims = \"a\"\nidle = \"steht\"\nradius = 0.3\nheight = 1.8\naccel = 60\n";
-        let game = format!("title = \"t\"\nstart = \"{name}\"\npreload = [\"wall\", \"jar\", \"tower\", \"sack\"]");
+        let game = format!(
+            "title = \"t\"\nstart = \"{name}\"\npreload = [\"wall\", \"jar\", \"tower\", \"sack\", \"mensch_kahl\"]"
+        );
         let [scene_file, script] = [format!("games/t/scenes/{name}.toml"), format!("games/t/scripts/{name}.luau")];
         let files = [
             ("games/t/game.toml", &game[..]),

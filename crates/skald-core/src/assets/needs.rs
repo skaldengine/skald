@@ -150,10 +150,9 @@ impl Assets {
         let d = self.scene(scene)?;
         let mut models: BTreeSet<String> = d.models().cloned().collect();
         models.extend(crate::sim::sim_models(&d, self)?);
-        let mut used: BTreeSet<String> = d.descs().flat_map(|e| e.paint.values().cloned()).collect();
+        let mut used: BTreeSet<String> = d.paints().cloned().collect();
         used.extend(d.fleet.values().flat_map(|c| c.desc.paint.values().cloned()));
         used.extend(crate::sim::sim_materials(&d, self, mats)?);
-        used.extend(d.decal.iter().map(|d| d.material.clone()));
         let chars = self.characters()?;
         let more = self.unfold(d.preload.iter().chain(&self.info.preload))?;
         for n in d.descs().filter_map(|e| e.character.as_ref()).chain(&more) {

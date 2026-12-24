@@ -140,7 +140,7 @@ impl World {
     }
     /// Gefälltes gehört in den Spielstand
     fn note_plants(&mut self) {
-        let Some(s) = &self.scape else { return };
+        let Some(s) = self.scape.as_ref().filter(|_| !self.others.follows()) else { return };
         let mut ids: Vec<u64> = s.felled.iter().copied().collect();
         ids.sort_unstable();
         let all = self.store.entry("_felled").or_insert_with(|| json!({}));

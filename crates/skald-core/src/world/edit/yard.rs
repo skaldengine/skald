@@ -152,7 +152,7 @@ impl World {
         self.remove_all(ids);
     }
     /// Mitten im Spiel: Kräfte in Räumen und die Werte von Wagen gelten sofort. Was ein Skript aufgestellt hat, bleibt
-    pub fn retune_yard(&mut self, s: &SceneDesc) {
+    pub(super) fn retune_yard(&mut self, s: &SceneDesc) {
         for d in &s.volume {
             let same = |v: &&mut Volume| !d.name.is_empty() && v.desc.name == d.name;
             if let Some(v) = self.yard.volumes.iter_mut().find(same)

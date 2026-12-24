@@ -31,6 +31,8 @@ pub struct Nav {
     pub doors: Vec<Door>,
     /// Abgeschlossene Türen, in derselben Reihenfolge
     pub shut: Vec<bool>,
+    /// Eingeschlagene und entfernte Türen, ebenso
+    pub(super) gone: Vec<bool>,
     /// Kosten je Meter der Flächen aus `[[nav.zone]]`
     pub costs: Vec<f32>,
     pub(super) marks: Arc<Vec<Mark>>,
@@ -100,6 +102,7 @@ impl Nav {
             nets,
             doors: vec![],
             shut: vec![],
+            gone: vec![],
             costs: d.zone.iter().map(|p| p.cost).collect(),
             marks: Arc::new(marks.collect()),
             store: Default::default(),
@@ -203,7 +206,7 @@ impl Nav {
     }
     /// Kosten aus der Szene. `costs`: andere für diese Figur, nach Namen
     pub fn filter<'a>(&'a self, costs: &BTreeMap<String, f32>) -> Filter<'a> {
-        let mut f = Filter { shut: &self.shut, ..Default::default() };
+        let mut f = Filter { shut: &self.shut, gone: &self.gone, ..Default::default() };
         self.costs.iter().enumerate().for_each(|(i, c)| f.cost[OWN as usize + i] = *c);
         for (n, c) in costs {
             match &n[..] {

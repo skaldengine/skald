@@ -97,7 +97,7 @@ impl Rules {
         self.kinds.get(k as usize).map_or("", |s| s)
     }
     /// Gruppen eines Körpers, der von Haus aus zu `base` gehört
-    fn groups(&self, layer: &str, base: Group) -> Result<InteractionGroups> {
+    pub(super) fn groups(&self, layer: &str, base: Group) -> Result<InteractionGroups> {
         if layer.is_empty() {
             return Ok(group(base, Group::ALL));
         }
@@ -109,6 +109,12 @@ impl Rules {
 }
 pub(super) fn group(own: Group, with: Group) -> InteractionGroups {
     InteractionGroups::new(own, with, InteractionTestMode::And)
+}
+/// Neue Gruppen für einen Körper, der in seiner Schicht der Szene bleibt: Wer durch ein Ding ging, stößt auch an dessen
+/// Bruchstücke nicht
+pub(super) fn stay(old: InteractionGroups, new: InteractionGroups) -> InteractionGroups {
+    let own = Group::from_bits_retain(old.memberships.bits() >> 16 << 16);
+    if own.is_empty() { new } else { group(new.memberships | own, old.filter & new.filter) }
 }
 
 /// Was an einem Körper steht: Nummer des Dings, Nummer des Teils darin, Stoff
@@ -139,17 +145,26 @@ impl Phys {
         id: u32,
         base: Group,
     ) -> Result<ColliderBuilder> {
+        let groups = self.rules.groups(&d.layer, base)?;
+        Ok(self.coat(b, d, id, base).collision_groups(groups))
+    }
+    /// Dasselbe ohne die Schicht
+    pub(super) fn coat(&mut self, b: ColliderBuilder, d: &ColliderDesc, id: u32, base: Group) -> ColliderBuilder {
         let kind = self.rules.kind(&d.material);
-        Ok(b.user_data(Tag::new(id, 0, kind).pack())
+        b.user_data(Tag::new(id, 0, kind).pack())
             .friction(d.friction.unwrap_or(0.8))
             .restitution(d.bounce.unwrap_or(if base == FIXED { 0.0 } else { 0.18 }))
-            .collision_groups(self.rules.groups(&d.layer, base)?))
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use super::{
+        super::{NewClump, Shells},
+        *,
+    };
+    use glam::{Quat, Vec3};
+    use skald_asset::shatter::{Shard, Shards};
     #[test]
     fn tags_survive_packing() {
         let t = Tag::new(4_000_000_000, 77, 9);
@@ -165,5 +180,26 @@ mod tests {
         let g = r.groups("ghost", LIGHT).unwrap();
         assert!(!g.test(group(HEAVY, Group::ALL)) && g.test(group(FIXED, Group::ALL)) && g.test(g));
         assert!(r.groups("fog", LIGHT).is_err());
+    }
+    #[test]
+    fn what_breaks_off_stays_in_the_layer_of_its_thing() {
+        let layers = [("ghost".to_string(), vec!["fixed".to_string()])].into_iter().collect();
+        let mut p = Phys::new(Rules::new(&PhysicsDesc { layers, ..Default::default() }).unwrap());
+        let hull: Vec<_> = (0..8).map(|k| Vec3::new((k & 1) as f32, (k >> 1 & 1) as f32, (k >> 2) as f32)).collect();
+        let s = Shards { pieces: vec![Shard { hull, volume: 1.0, ..Default::default() }; 2], ..Default::default() };
+        let (shells, chips) = (Shells::new(&s), [(0, Vec3::ZERO, 90.0), (1, Vec3::X, 90.0)]);
+        let (at, scale) = ((Vec3::ZERO, Quat::IDENTITY), Vec3::ONE);
+        let mut stops = |id: u32, layer: &str| {
+            let (vel, spin) = (Vec3::ZERO, Vec3::ZERO);
+            let new =
+                NewClump { id, at, vel, spin, fixed: true, chips: &chips, shells: &shells, scale, kind: 0, layer };
+            let (h, own) = p.add_clump(&new);
+            p.split_clump(h, &own[1..], id);
+            // Fühler einer Figur: am Rest, der steht, und am Stück, das fällt
+            let feel = |c: &ColliderHandle| p.w.colliders[*c].collision_groups().test(group(FEEL, Group::ALL));
+            [feel(&own[0]), feel(&own[1])]
+        };
+        assert_eq!(stops(5, ""), [true; 2]);
+        assert_eq!(stops(6, "ghost"), [false; 2], "a figure that walks through the whole thing bumps into its rubble");
     }
 }

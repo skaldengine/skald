@@ -255,12 +255,16 @@ impl Phys {
             self.recount();
         }
         gone.into_iter().for_each(|r| self.part_rope(r));
-        if self.joints.pegs.is_empty() {
-            return;
+        if !self.joints.pegs.is_empty() {
+            let used: std::collections::BTreeSet<End> = self.joints.list.values().flat_map(|l| [l.a, l.b]).collect();
+            self.drop_pegs(|e| !used.contains(e));
         }
-        let used: std::collections::BTreeSet<End> = self.joints.list.values().flat_map(|l| [l.a, l.b]).collect();
-        for e in self.joints.pegs.keys().filter(|e| !used.contains(e)).copied().collect::<Vec<_>>() {
-            self.w.remove_body(self.joints.pegs.remove(&e).unwrap());
+    }
+    /// Mitgeführte Enden, die es nicht mehr gibt. Was an ihnen hing, fällt
+    pub fn drop_pegs(&mut self, gone: impl Fn(&End) -> bool) {
+        let ends: Vec<End> = self.joints.pegs.keys().filter(|e| gone(e)).copied().collect();
+        for h in ends.iter().filter_map(|e| self.joints.pegs.remove(e)).collect::<Vec<_>>() {
+            self.w.remove_body(h);
         }
     }
     /// Mitgeführte Enden dorthin ziehen, wo ihr Ding jetzt ist. `at` kennt Dinge und Knochen. Was so weit springt wie

@@ -1,11 +1,12 @@
 //! Räume: wer hineingeht, und was darin auf lose Dinge wirkt.
-use super::Stir;
+use super::{Stir, join::end_in};
 use crate::{
+    phys::End,
     scene::VolumeDesc,
     world::{CHAR, Event, LOOSE, World},
 };
 use anyhow::Result;
-use glam::Vec3;
+use glam::{Quat, Vec3};
 use std::collections::BTreeSet;
 
 #[derive(Clone)]
@@ -13,19 +14,34 @@ pub struct Volume {
     pub id: u32,
     pub desc: VolumeDesc,
     pub inside: BTreeSet<u32>,
+    /// Ding, mit dem er umzieht und geht, und wo es war, als er zuletzt mitzog
+    pub on: Option<(u32, Vec3, Quat)>,
 }
 
 impl World {
     pub fn volume(&mut self, desc: VolumeDesc) -> Result<u32> {
         desc.check()?;
         let id = self.new_id();
-        self.yard.volumes.push(Volume { id, desc, inside: BTreeSet::new() });
+        self.yard.volumes.push(Volume { id, desc, inside: BTreeSet::new(), on: None });
         Ok(id)
     }
     /// Wind an einer Stelle: der der Szene und der aller Räume
     pub fn wind_at(&self, p: Vec3) -> Vec3 {
         let base = Vec3::new(1.6, 0.0, 0.7) * self.scene.env.wind;
         self.yard.volumes.iter().filter(|v| v.desc.on).fold(base, |w, v| w + v.desc.air(p))
+    }
+    /// Räume eines Prefabs dorthin, wo es jetzt steht
+    pub(super) fn carry_volumes(&mut self) {
+        let Self { yard, entities, .. } = self;
+        for v in &mut yard.volumes {
+            if let Some((id, p, q)) = &mut v.on
+                && let Some(now) = end_in(entities, End { id: *id, bone: None })
+                && now != (*p, *q)
+            {
+                v.desc.carry((*p, *q), now);
+                (*p, *q) = now;
+            }
+        }
     }
     /// Kräfte der Räume auf lose Körper
     pub(super) fn draw_volumes(&mut self) {

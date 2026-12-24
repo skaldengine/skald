@@ -58,7 +58,7 @@ pub struct Together {
     /// Diesen Platz zeigen
     pub look: Option<usize>,
     /// Stand des Textes, für den die Zahl gilt: Mitspieler laut net.toml, 0 ohne die Datei
-    most: Option<(u64, usize)>,
+    most: Option<((u64, u64), usize)>,
 }
 
 /// Höchstens so viele spielen im Editor mit: Jeder rechnet ein ganzes Spiel
@@ -66,7 +66,7 @@ const MOST: usize = 8;
 
 /// Mitspieler, die dieses Spiel erlaubt
 fn most(cx: &mut Cx) -> usize {
-    let r = cx.ed.docs.p.revision();
+    let r = cx.ed.stand();
     if let Some((_, n)) = cx.ed.together.most.filter(|m| m.0 == r) {
         return n;
     }

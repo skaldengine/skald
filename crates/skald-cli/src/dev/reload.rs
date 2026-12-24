@@ -28,25 +28,35 @@ impl Dev {
     }
     pub(super) fn reload(&mut self, s: &mut Session) -> Result<()> {
         let Some(files) = self.files.settled() else { return Ok(()) };
+        if self.light {
+            // Auch was erst aufbereitet wird oder was gerade keine Szene braucht: Die Bibliothek zeigt es trotzdem
+            self.changed.extend(files.iter().filter(|p| self.files.kind(p).is_some()).cloned());
+        }
         let mut kinds: BTreeSet<Kind> = files.iter().filter_map(|p| self.files.kind(p)).collect();
         self.prepare(s, &mut kinds);
         let cooked = self.kitchen.take();
         if kinds.is_empty() && cooked.is_empty() {
             return Ok(());
         }
-        if self.light {
-            self.changed.extend(files.iter().filter(|p| self.files.kind(p).is_some()).cloned());
-        }
         let names = self.names(&files, &kinds, &cooked);
         self.apply(s, kinds, cooked, names)
     }
     /// Modelle und Texturen aus `kinds` nehmen und aufbereiten lassen.
     fn prepare(&mut self, s: &mut Session, kinds: &mut BTreeSet<Kind>) {
+        if kinds.contains(&Kind::Fabrics) {
+            let cloths = Self::cloths(s);
+            if !cloths.is_empty() {
+                // Die Welt wartet darauf: Am Netz von vorher hinge ein Tuch an den falschen Ecken
+                kinds.remove(&Kind::Fabrics);
+                kinds.extend(cloths.into_iter().map(|n| Kind::Art(Art::Model(n))));
+            }
+        }
         for k in kinds.clone() {
             let Kind::Art(art) = &k else { continue };
             kinds.remove(&k);
             let used = match art {
-                Art::Model(n) => s.e.r.res.mesh_ids.contains_key(n),
+                // Die Maße aller Modelle sind seit dem Start bekannt, auch die aus anderen Szenen
+                Art::Model(n) => s.e.r.res.mesh_ids.contains_key(n) || s.e.a.models.contains_key(n),
                 Art::Set(n) => s.e.r.res.sets.contains_key(n),
             };
             if used {
@@ -57,6 +67,13 @@ impl Dev {
                 kinds.insert(Kind::World);
             }
         }
+    }
+    /// Bekannte Modelle, die Stoff sind oder es bis eben waren. Einen Fehler in der Datei meldet erst die Welt
+    fn cloths(s: &Session) -> BTreeSet<String> {
+        let Ok(mut all) = s.e.a.fabric_names() else { return Default::default() };
+        all.extend(s.e.game.world.borrow().cloths.kinds.keys().cloned());
+        all.retain(|n| s.e.a.models.contains_key(n));
+        all
     }
     /// Ein Modell aus dem Text neu aufbereiten, den der Editor zeigt. `false`: Es ist noch anderes in Arbeit
     pub fn cook(&mut self, s: &Session, model: &str) -> bool {

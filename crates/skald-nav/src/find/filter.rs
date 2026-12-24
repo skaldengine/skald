@@ -17,6 +17,8 @@ pub struct Filter<'a> {
     pub door: f32,
     /// Türen, durch die sie nicht kommt
     pub shut: &'a [bool],
+    /// Türen, die es nicht mehr gibt: Auch abgeschlossen halten sie niemanden mehr auf
+    pub gone: &'a [bool],
     pub danger: &'a [Danger],
     /// Zusätzliche Meter je Art von Sprung, negativ = kann sie nicht
     pub jump: [f32; 5],
@@ -25,7 +27,7 @@ impl Default for Filter<'_> {
     fn default() -> Self {
         let mut cost = [1.0; DOOR as usize];
         (cost[WATER as usize], cost[DEEP as usize]) = (3.0, 0.0);
-        Self { cost, door: 1.5, shut: &[], danger: &[], jump: [2.0, 3.0, 2.5, 4.0, 2.0] }
+        Self { cost, door: 1.5, shut: &[], gone: &[], danger: &[], jump: [2.0, 3.0, 2.5, 4.0, 2.0] }
     }
 }
 impl Filter<'_> {
@@ -33,11 +35,8 @@ impl Filter<'_> {
     pub fn per_metre(&self, area: u8) -> Option<f32> {
         let c = match area {
             a if a >= DOOR => {
-                if self.shut.get((a - DOOR) as usize).copied().unwrap_or(false) {
-                    0.0
-                } else {
-                    self.door
-                }
+                let is = |all: &[bool]| all.get((a - DOOR) as usize).copied().unwrap_or(false);
+                if is(self.shut) && !is(self.gone) { 0.0 } else { self.door }
             }
             a => self.cost[a as usize],
         };

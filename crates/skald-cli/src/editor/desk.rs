@@ -40,6 +40,8 @@ pub struct Desk {
     pub(super) parked: Option<Game>,
     /// Mehrere spielen zusammen, dann liegt dort die bearbeitete Welt
     pub(super) together: Option<Together>,
+    /// Beim Spielen wurde etwas anders, dem die bearbeitete Welt nicht selbst folgt: Sie entsteht danach neu
+    pub(super) missed: bool,
     pub(super) steps: u32,
     pub(super) rewind: Rewind,
     pub(super) studio: Studio,
@@ -90,6 +92,7 @@ impl Desk {
             dev,
             parked: None,
             together: None,
+            missed: false,
             steps: 0,
             rewind: Rewind::default(),
             studio: Studio::default(),
@@ -154,7 +157,7 @@ impl Desk {
         {
             self.shell.ed.toasts.add(Tone::Bad, b);
         }
-        if !self.dev.changed.is_empty() {
+        if !self.dev.changed.is_empty() || self.dev.remade {
             self.changed();
         }
         let Some(s) = &mut self.game else { return Ok(()) };
@@ -167,34 +170,6 @@ impl Desk {
             self.drawing = self.studio.step(&self.gpu, &self.root, &s.e.a, &mut self.shell.ed, most);
         }
         Ok(())
-    }
-    /// Dateien sind anders. Was in `own` steht, führt der Editor selbst nach, auch Bilder in 2D, deren Text bei ihm offen
-    /// ist. Für alles andere entsteht die Welt neu
-    fn changed(&mut self) {
-        let files = std::mem::take(&mut self.dev.changed);
-        self.shell.ed.disk_changed();
-        let inside = |p: &PathBuf, d: &str| self.dev.within(p).is_some_and(|r| r.starts_with(d));
-        let own = |p: &PathBuf| {
-            ["scenes", "prefabs", "materials", "materials.toml", "cutscenes", "lands", "tracks", "effects"]
-                .into_iter()
-                .any(|d| inside(p, d))
-        };
-        if let Some(s) = self.game.as_ref().filter(|_| files.iter().any(|p| inside(p, "effects")))
-            && let Err(e) = s.e.game.world.borrow_mut().know_effects(&s.e.a)
-        {
-            log::error!("{e:#}");
-        }
-        let (docs, play) = (&self.shell.ed.docs.p, self.shell.ed.play.on());
-        let picture = |p: &PathBuf| {
-            let rel = p.strip_prefix(docs.game()).ok().map(|r| r.to_string_lossy().replace('\\', "/"));
-            rel.is_some_and(|r| {
-                (r.starts_with("sprites/") || !play && r.starts_with("tiles/")) && docs.root(&r).is_some()
-            })
-        };
-        if self.dev.still && !files.iter().all(|p| own(p) || picture(p)) {
-            self.rebuild();
-        }
-        self.busy = 60;
     }
     fn begin(&mut self, mut e: Engine) {
         e.gently();

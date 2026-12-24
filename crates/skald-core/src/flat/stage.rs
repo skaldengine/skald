@@ -131,6 +131,12 @@ impl World {
             for e in &s.entity {
                 born(self.spawn(e).with_context(put)?, e);
             }
+            for p in &s.place {
+                let first = self.entities.len();
+                self.place(p).with_context(put)?;
+                let all = self.entities.iter().skip(first).zip(&p.rows);
+                all.for_each(|(e, r)| born(e.id, &p.single(r)));
+            }
             for l in &s.light {
                 let light = Some(skald_scene::LightDesc { pos: glam::Vec3::ZERO, ..l.clone() });
                 let e = EntityDesc { pos: l.pos, light, ..Default::default() };

@@ -103,6 +103,7 @@ impl Stage {
         w.others.everywhere = s.rules.roll();
         w.follow_server(!lead);
         if lead {
+            s.gone = zones::missing(w, s.first);
             s.track_scene(w);
         }
         s

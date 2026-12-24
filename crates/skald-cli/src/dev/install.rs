@@ -70,18 +70,25 @@ impl Dev {
             // Wird die Welt ohnehin neu gebaut, ist die Simulation schon dabei
             Kind::Sim if o.world => {}
             Kind::Sim => o.check(self.sim(s)),
+            Kind::Fabrics => (o.world, self.remade) = (true, true),
             Kind::World | Kind::Art(_) => o.world = true,
         }
     }
     fn install_art(&mut self, s: &mut Session, cooked: Vec<Cooked>, o: &mut Outcome) {
         let mut skinned = false;
+        // Die Straße führt der Editor selbst nach
+        let road = s.e.game.world.borrow().scene.road.clone();
         for c in cooked {
             match c {
                 // Gehört zu einer anderen Szene, die gerade nicht geladen ist
                 Cooked::Set(n, Ok(_)) if s.e.r.res.partial && !s.e.r.res.sets.contains_key(&n) => {}
                 Cooked::Model(n, Ok(m)) if s.e.r.res.partial && !s.e.r.res.mesh_ids.contains_key(&n) => {
+                    self.remade |= n != road;
                     s.e.a.models.insert(n, Arc::new(m.info));
                     o.world = true;
+                }
+                Cooked::Model(n, Err(e)) if s.e.r.res.partial && !s.e.r.res.mesh_ids.contains_key(&n) && n != road => {
+                    log::warn!("{e:#}");
                 }
                 Cooked::Set(n, r) => {
                     o.check(r.and_then(|t| s.e.r.res.set(&n, &t)).and_then(|_| s.e.r.res.set_materials(&self.mats)))
@@ -93,6 +100,7 @@ impl Dev {
                         s.e.r.res.mesh(&n, *m)?;
                         Ok(())
                     });
+                    self.remade |= new.is_ok() && n != road;
                     o.world |= new.is_ok();
                     o.check(new);
                 }

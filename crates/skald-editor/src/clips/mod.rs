@@ -62,7 +62,7 @@ pub struct Clips {
     pub who: String,
     find: String,
     /// Stand des Textes und Figuren, die diese Datei benutzen
-    cast: Option<(u64, String, Vec<String>)>,
+    cast: Option<((u64, u64), String, Vec<String>)>,
     beast: bool,
 }
 /// Drei Stellen hinter dem Komma
@@ -176,7 +176,7 @@ fn head(ui: &mut Ui, cx: &mut Cx) {
             cx.ed.clips.playing = !cx.ed.clips.playing;
         }
         ui.separator();
-        let r = cx.ed.docs.p.revision();
+        let r = cx.ed.stand();
         if cx.ed.clips.cast.as_ref().is_none_or(|c| (c.0, &c.1) != (r, &now)) && cx.live.is_some() {
             let who = cast(cx, &now);
             let l = cx.live.as_ref();

@@ -10,7 +10,7 @@ use skald_asset::{
 use std::{path::PathBuf, time::Instant};
 
 /// Name des ganzen Modells zu dem eines Bruchstücks
-pub(super) fn whole(name: &str) -> Option<&str> {
+pub(in crate::assets) fn whole(name: &str) -> Option<&str> {
     name.split_once('#').map(|n| n.0)
 }
 /// Name eines Bruchstücks
@@ -65,6 +65,10 @@ impl Cooker {
             t.elapsed().as_secs_f32()
         );
         Ok(info)
+    }
+    /// Woraus die Bruchstücke von `name` entstanden, die gerade auf der Platte liegen. Leer im fertigen Spiel
+    pub fn cut_from(&self, name: &str) -> String {
+        std::fs::read_to_string(self.beside(name, "shards.key")).unwrap_or_default()
     }
     pub(super) fn shard(&self, name: &str) -> Result<Model> {
         Model::open(&self.mesh_files(name).1).with_context(|| format!("piece '{name}'"))

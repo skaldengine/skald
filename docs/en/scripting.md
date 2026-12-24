@@ -124,7 +124,7 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | `world:find(name)` | Entity or nil |
 | `world:all(what)` | List of entities with this tag or this model. Without argument: all of them |
 | `world:copies(model, pos, radius)` | How many scattered copies of a model there are, optionally only around a place. Counts `[[scatter]]` without `collide`, whose copies are not entities |
-| `world:spawn{ … }` | Create an entity. Takes the same keys as [`[[entity]]`](scene-format.md#entity-a-thing). With `prefab = "camp"` it places a [prefab](scene-format.md#prefab-a-group-of-things-as-one) and returns an entity that carries everything fixed in it: move or remove it, and the rest follows. Characters and loose bodies are free. Its keys are `prefab`, `name`, `pos`, `rot`, `scale` and `ground`. |
+| `world:spawn{ … }` | Create an entity. Takes the same keys as [`[[entity]]`](scene-format.md#entity-a-thing). With `prefab = "camp"` it places a [prefab](scene-format.md#prefab-a-group-of-things-as-one) and returns an entity that carries everything fixed in it: move or remove it, and the rest follows. Characters and loose bodies are free. Ropes, joints, vehicles, volumes and cloths come along: what is tied to the world in the file of the prefab is tied to that entity. `[[decal]]` only shows where a scene places the prefab. Its keys are `prefab`, `name`, `pos`, `rot`, `scale` and `ground`. |
 | `world:ground(x, z, y)` | Terrain height. With `y`, the height of whatever carries at `y` or below: a bridge if the point is above it, the terrain under the bridge otherwise. |
 | `world:spline(name)`, `world:ground_kind(x, z)`, `world:region(pos)`, `world:plants(pos, radius)`, `world:cut_plant(id)` | Roads, ground and plants of a [landscape](land.md#in-scripts) |
 | `world:water(x, z, y)` | `{ y, depth, flow, normal, name }`: water level, depth in metres, current as a vector, direction of the surface and name of the water. With `y` the water that counts at that height, if several lie above each other. nil where there is no water |
@@ -186,7 +186,8 @@ world:load("cave", {
 ```
 
 - Both scenes contain the same piece of tunnel, long enough that neither end is in view. `shift` leads from one to the other. In x and z it has to be a multiple of 0.25 m, so that textures continue.
-- Each name in `carry` exists in both scenes and is the same character. What it holds comes along by itself.
+- Each name in `carry` exists in both scenes and is the same character. What it holds comes along by itself, with its effect, its collider and whatever hangs on that. Somebody who rides stays on the animal if `carry` names both.
+- With [`remember = "all"`](saving.md#slots) it stands where it came through, not where it was when it last left that scene.
 - Camera, fade, shaking, particles and sound carry on. Loops that the new scene does not name within a second fade out.
 - `env` changes at once. Give both scenes the same light and fog at the seam and move on from there with the script.
 - `world.arrival` is known when the script is read. In `start()`, leave position, camera and `world.fade` alone if it is set, but set the values of `skald/camera` such as `dist` as usual.

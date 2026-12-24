@@ -33,7 +33,8 @@ enum Answer {
     Look(Asset, Look),
 }
 enum State {
-    Asked,
+    /// Nach dieser Fassung ist gefragt
+    Asked(u64),
     Ready(Arc<ColorImage>, u64),
     Failed,
 }
@@ -72,7 +73,7 @@ impl Thumbs {
             }
             Some(_) => None,
             None => {
-                self.have.insert(e.asset.clone(), State::Asked);
+                self.have.insert(e.asset.clone(), State::Asked(e.stamp));
                 self.send(Job::Find(e.clone()));
                 None
             }
@@ -94,11 +95,17 @@ impl Thumbs {
         });
         let _ = to.send(j);
     }
+    /// Wartet noch jemand genau darauf? Änderte sich die Quelle inzwischen, zeigt das Bild, was es nicht mehr gibt
+    fn wants(&self, e: &Entry) -> bool {
+        matches!(self.have.get(&e.asset), Some(State::Asked(s)) if *s == e.stamp)
+    }
     pub(super) fn pump(&mut self) {
         let news: Vec<Answer> = self.line.iter().flat_map(|l| l.1.try_iter()).collect();
         for a in news {
             match a {
-                Answer::Look(a, l) => self.learn(a, l),
+                Answer::Look(a, l) if matches!(self.looks.get(&a), Some(None)) => self.learn(a, l),
+                Answer::Look(..) => {}
+                Answer::Image(e, _) if !self.wants(&e) => {}
                 Answer::Image(e, Ok(Some(img))) => self.ready(e.asset, img),
                 Answer::Image(e, Ok(None)) => self.wanted.push(e),
                 Answer::Image(e, Err(t)) => {
@@ -131,6 +138,9 @@ impl Thumbs {
     /// Nächster Auftrag für das Studio. Was gerade niemand mehr sieht, wird erst wieder gefragt, wenn es auftaucht
     pub fn next(&mut self) -> Option<Entry> {
         while let Some(e) = self.wanted.pop() {
+            if !self.wants(&e) {
+                continue;
+            }
             if self.seen.contains(&e.asset) {
                 return Some(e);
             }
@@ -147,7 +157,7 @@ impl Thumbs {
     }
     /// Fehlt noch ein Bild, nach dem jemand gefragt hat?
     pub fn missing(&self) -> bool {
-        self.have.values().any(|s| matches!(s, State::Asked))
+        self.have.values().any(|s| matches!(s, State::Asked(_)))
     }
     /// Nach jedem Bild
     pub fn forget_seen(&mut self) {
@@ -155,6 +165,9 @@ impl Thumbs {
     }
     /// Das Studio ist fertig. `px`: RGBA, quadratisch
     pub fn finish(&mut self, e: Entry, px: Result<(usize, Vec<u8>), String>) {
+        if !self.wants(&e) {
+            return;
+        }
         match px {
             Ok((n, px)) => {
                 let img = Arc::new(ColorImage::from_rgba_unmultiplied([n, n], &px));
@@ -232,4 +245,26 @@ fn keep(dir: &Path, e: &Entry, i: &ColorImage) -> anyhow::Result<()> {
     let px: Vec<u8> = i.pixels().iter().flat_map(|c| c.to_srgba_unmultiplied()).collect();
     image::save_buffer(&p, &px, w, h, image::ColorType::Rgba8)?;
     crate::files::write(&p.with_extension("key"), key(e).as_bytes())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn a_picture_of_what_is_gone_is_not_shown() {
+        let asset = Asset { kind: AssetKind::Material, name: "gold".into() };
+        let entry = |stamp| Entry { asset: asset.clone(), file: PathBuf::new(), bytes: 0, stamp, own: true };
+        let all = |stamp| BTreeMap::from([(asset.kind, BTreeMap::from([(asset.name.clone(), entry(stamp))]))]);
+        let mut t = Thumbs::default();
+        t.have.insert(asset.clone(), State::Asked(1));
+        t.seen.insert(asset.clone());
+        // Während das Studio daran zeichnet, ändert jemand das Material
+        t.outdated(&all(1), &all(2));
+        t.finish(entry(1), Ok((1, vec![255; 4])));
+        assert!(t.have.is_empty(), "the next look asks for the new one");
+        t.have.insert(asset.clone(), State::Asked(2));
+        t.wanted.extend([entry(2), entry(1)]);
+        assert_eq!(t.next().unwrap().stamp, 2);
+        assert!(t.next().is_none());
+    }
 }

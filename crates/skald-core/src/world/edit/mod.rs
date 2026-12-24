@@ -4,6 +4,7 @@ mod flat;
 mod follow;
 mod plan;
 mod redo;
+mod retune;
 mod scatter;
 mod soil;
 mod street;

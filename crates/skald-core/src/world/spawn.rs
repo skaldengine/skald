@@ -33,11 +33,7 @@ impl World {
             self.check_paint(d)?;
             self.entities[i].paint = (!d.paint.is_empty()).then(|| Arc::new(d.paint.clone()));
         }
-        let at = if d.name.is_empty() { &d.model } else { &d.name };
-        channels(&d.channels, at)?;
-        if let Some(l) = &d.light {
-            l.check(&format!("light of '{at}'"), !d.model.is_empty() && d.character.is_none(), &self.pictures)?;
-        }
+        self.check_light(d)?;
         check_plane(d)?;
         self.entities[i].describe(d);
         self.dress2(id, d)?;
@@ -141,6 +137,13 @@ impl World {
         self.check_paint(&EntityDesc { model: e.model.clone(), paint: paint.clone(), ..Default::default() })?;
         self.get_mut(id).unwrap().paint = (!paint.is_empty()).then(|| Arc::new(paint));
         Ok(())
+    }
+    /// Kann dieses Ding so leuchten und beleuchtet werden?
+    pub(super) fn check_light(&self, d: &EntityDesc) -> Result<()> {
+        let at = if d.name.is_empty() { &d.model } else { &d.name };
+        channels(&d.channels, at)?;
+        let Some(l) = &d.light else { return Ok(()) };
+        l.check(&format!("light of '{at}'"), !d.model.is_empty() && d.character.is_none(), &self.pictures)
     }
     /// Gibt es die Materialien, die `paint` tauscht, und die Werte aus `shade`?
     pub(super) fn check_paint(&self, d: &EntityDesc) -> Result<()> {

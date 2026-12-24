@@ -1,5 +1,5 @@
 //! `[[place]]`: viele gleiche Dinge, eins je Zeile. Die Tabelle sagt, was sie gemeinsam haben, die Zeilen, wo sie stehen.
-use super::{EntityDesc, Origin};
+use super::{EntityDesc, Origin, Scale};
 use anyhow::{Result, anyhow, bail, ensure};
 use glam::Vec3;
 use std::sync::Arc;
@@ -169,6 +169,12 @@ impl PlaceDesc {
         self.models.push(model.into());
         Ok(self.models.len() as u16 - 1)
     }
+    /// Diese Zeile als einzelnes Ding, so wie ein `[[entity]]` es beschriebe
+    pub fn single(&self, r: &Row) -> EntityDesc {
+        let (pos, rot, scale) = (r.pos, r.rot, Scale::Each(r.scale.to_array()));
+        let model = self.models[r.model as usize].clone();
+        EntityDesc { model, pos, rot, scale, snow: r.snow, glow: r.glow, ..self.base.clone() }
+    }
     /// Zeile einer Datei zu einem Ding
     pub fn origin(&self) -> Option<&Arc<Origin>> {
         self.base.origin.as_ref()
@@ -189,6 +195,8 @@ mod tests {
         assert_eq!((p.rows[0].pos, p.rows[0].scale, p.rows[0].snow), (Vec3::new(1.0, 2.0, 3.0), Vec3::ONE, 0.3));
         let r = p.rows[1];
         assert_eq!((r.rot, r.scale, r.variation, r.line), ([90.0, 0.0, 0.0], Vec3::splat(2.0), 0.25, 13));
+        let one = p.single(&r);
+        assert_eq!((&one.model[..], one.pos, one.scale.vec(), one.snow), ("rock", r.pos, r.scale, 0.3));
     }
     #[test]
     fn pictures_stand_in_a_plane() {

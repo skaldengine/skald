@@ -33,6 +33,8 @@ pub struct Game {
     pub net: Option<SharedNet>,
     /// Nur im Modell `rollback`: was es zum Zurückspulen braucht
     pub(super) rolled: Box<Rolled>,
+    /// So oft wechselte die Szene, auch in dieselbe von vorn: Am Namen allein sieht das niemand
+    pub changes: u32,
 }
 impl Game {
     pub fn new(a: &Assets, scene: &str, store: Map<String, Value>) -> Result<Self> {
@@ -57,7 +59,7 @@ impl Game {
         let replay = Replay { seed, scene: scene.clone(), store: store.clone(), ..fresh(a) };
         let mark = Mark { frame: 0, scene, store, settings: replay.settings.clone() };
         net.iter().for_each(|n| n.borrow_mut().set_seed(seed));
-        Ok(Self { world, script, mark, replay, bot: None, next: None, net, rolled: Default::default() })
+        Ok(Self { world, script, mark, replay, bot: None, next: None, net, rolled: Default::default(), changes: 0 })
     }
     /// Eine Szene mit einem mitgelieferten Baustein statt ihres Skripts und eigenem Zufall, für `skald balance`
     pub fn drill(a: &Assets, scene: &str, module: &str, store: Map<String, Value>, seed: u64) -> Result<Self> {
@@ -72,14 +74,16 @@ impl Game {
         let script = Script::silent(a, &world)?;
         let replay = Replay { seed: SEED, scene: scene.clone(), ..Default::default() };
         let mark = Mark { frame: 0, scene, store: Map::new(), settings: Default::default() };
-        Ok(Self { world, script, mark, replay, bot: None, next: None, net: None, rolled: Default::default() })
+        let rolled = Default::default();
+        Ok(Self { world, script, mark, replay, bot: None, next: None, net: None, rolled, changes: 0 })
     }
     /// Beginnen, wie es die Aufzeichnung vorgibt. Ihre Bilder kommen aus `run`.
     pub(super) fn start(a: &Assets, r: Replay) -> Result<Self> {
         let (world, script, net) = load(a, &r)?;
         let mark = Mark { frame: 0, scene: r.scene.clone(), store: r.store.clone(), settings: r.settings.clone() };
         net.iter().for_each(|n| n.borrow_mut().set_seed(r.seed));
-        Ok(Self { world, script, mark, replay: r, bot: None, next: None, net, rolled: Default::default() })
+        let rolled = Default::default();
+        Ok(Self { world, script, mark, replay: r, bot: None, next: None, net, rolled, changes: 0 })
     }
     /// Eine Aufzeichnung, die beim letzten Szenenwechsel beginnt, noch ohne Bilder, und das Bild, ab dem sie gilt
     pub fn recording(&self) -> (Replay, usize) {
@@ -227,6 +231,7 @@ impl Game {
         let (world, script, _) = run(a, w, self.net.clone()).with_context(|| format!("scene '{}'", g.scene))?;
         let old = std::mem::replace(&mut self.world, world);
         self.script = script;
+        self.changes += 1;
         discard(old);
         self.script.set_bot(a, self.bot.as_deref())
     }
@@ -257,7 +262,6 @@ fn run(a: &Assets, w: World, net: Option<SharedNet>) -> Result<Running> {
     let file = w.scene.script.clone().unwrap_or_else(|| format!("scripts/{}.luau", w.scene_name));
     let mut w = w;
     w.speak(None)?;
-    w.restore()?;
     let net = match net {
         Some(n) => {
             n.borrow_mut().enter(&mut w);
@@ -265,6 +269,8 @@ fn run(a: &Assets, w: World, net: Option<SharedNet>) -> Result<Running> {
         }
         None => Rules::load(a)?.map(|r| Rc::new(RefCell::new(Net::new(Arc::new(r), &a.game, &mut w)))),
     };
+    // Erst jetzt: Was der Spielstand fortnimmt und hinstellt, erfahren auch die Mitspieler
+    w.restore()?;
     let w = Rc::new(RefCell::new(w));
     let s = Script::new(a, &w, net.as_ref(), &file);
     code::forget();

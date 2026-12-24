@@ -16,6 +16,7 @@ use skald_editor::{
 };
 use skald_gpu::Swapchain;
 use skald_render::Overlay;
+use std::{mem::take, path::PathBuf};
 
 impl Desk {
     /// Fehler gehören in die Konsole und als Hinweis ins Bild, der alte Stand bleibt
@@ -27,6 +28,8 @@ impl Desk {
         r.is_ok()
     }
     pub(super) fn open(&mut self, scene: &str) {
+        // Die bisherige muss nur nachholen, was sie versäumt hat, wenn sie stehen bleibt
+        let missed = take(&mut self.missed);
         self.stop();
         let Some(s) = &mut self.game else { return };
         let old = self.shell.ed.docs.scene.clone();
@@ -40,6 +43,9 @@ impl Desk {
             {
                 log::error!("{e:#}");
             }
+            if missed {
+                self.rebuild();
+            }
             return;
         }
         let ed = &mut self.shell.ed;
@@ -48,6 +54,7 @@ impl Desk {
         let _ = skald_editor::files::write(&ed.dir().join("scene.txt"), scene.as_bytes());
     }
     pub(super) fn rebuild(&mut self) {
+        self.missed = self.shell.ed.play.on();
         if self.together.is_some() {
             if let Some(s) = &self.game {
                 self.shell.ed.docs.p.publish(&s.e.a);
@@ -66,6 +73,42 @@ impl Desk {
             }
         }
     }
+    /// Dateien sind anders. Was in `own` steht, führt der Editor selbst nach, auch Bilder in 2D, deren Text bei ihm offen
+    /// ist. Für alles andere entsteht die Welt neu, beim Spielen erst danach: Das laufende Spiel baut der Dev-Modus
+    pub(super) fn changed(&mut self) {
+        let (files, remade) = (take(&mut self.dev.changed), take(&mut self.dev.remade));
+        self.shell.ed.disk_changed();
+        if files.iter().any(|p| self.dev.is_art(p) || self.dev.is_shader(p)) {
+            self.studio.outdated();
+        }
+        let inside = |p: &PathBuf, d: &str| self.dev.within(p).is_some_and(|r| r.starts_with(d));
+        let own = |p: &PathBuf| {
+            ["scenes", "prefabs", "materials", "materials.toml", "cutscenes", "lands", "tracks", "effects"]
+                .into_iter()
+                .any(|d| inside(p, d))
+        };
+        if let Some(s) = self.game.as_ref().filter(|_| files.iter().any(|p| inside(p, "effects")))
+            && let Err(e) = s.e.game.world.borrow_mut().know_effects(&s.e.a)
+        {
+            log::error!("{e:#}");
+        }
+        let (docs, play) = (&self.shell.ed.docs.p, self.shell.ed.play.on());
+        let picture = |p: &PathBuf| {
+            let rel = p.strip_prefix(docs.game()).ok().map(|r| r.to_string_lossy().replace('\\', "/"));
+            rel.is_some_and(|r| {
+                (r.starts_with("sprites/") || !play && r.starts_with("tiles/")) && docs.root(&r).is_some()
+            })
+        };
+        // Ein Modell kommt erst mit seinen neuen Maßen, eine Textur nur auf die Karte
+        let mut other = files.iter().filter(|p| !own(p) && !self.dev.is_art(p) && !picture(p)).peekable();
+        if self.dev.still && (remade || other.peek().is_some()) {
+            self.rebuild();
+        } else if remade || other.any(|p| !p.extension().is_some_and(|x| x == "luau" || x == "talk")) {
+            // In der bearbeiteten Welt läuft kein Skript, und niemand spricht
+            self.missed = true;
+        }
+        self.busy = 60;
+    }
     /// Nachladen, was der geänderte Text braucht
     pub(super) fn supply(&mut self, f: impl FnOnce(&mut Engine) -> Result<()>) {
         if let Some(s) = &mut self.game {
@@ -78,6 +121,7 @@ impl Desk {
         let idle = self.parked.is_none() && self.together.is_none();
         let Some(s) = self.game.as_mut().filter(|_| idle) else { return };
         self.shell.ed.docs.p.publish(&s.e.a);
+        self.shell.ed.before_play(&s.e.game.world.borrow());
         // Von der Kamera aus spielt man allein
         let wish = (from == Start::Scene)
             .then(|| together::wish(&mut Cx { ed: &mut self.shell.ed, live: Some(live(s)) }))
@@ -88,6 +132,7 @@ impl Desk {
         let r = if let Some(w) = wish {
             own.and_then(|_| self.round(w))
         } else {
+            let own = own.and_then(|_| know(s, &scene));
             own.and_then(|_| Game::new(&s.e.a, &scene, Default::default())).and_then(|mut g| {
                 if from == Start::Camera {
                     hero_to(&mut g, &cam)?;
@@ -146,6 +191,9 @@ impl Desk {
         (self.steps, self.rewind) = (0, Rewind::default());
         let p = &mut self.shell.ed.play;
         (p.mode, p.captured, p.again, p.error, p.time) = (Mode::Edit, false, false, None, 0.0);
+        if take(&mut self.missed) {
+            self.rebuild();
+        }
     }
 }
 impl Desk {
@@ -160,8 +208,14 @@ impl Desk {
     }
 }
 fn still(s: &mut Session, scene: &str) -> Result<()> {
+    know(s, scene)?;
     let w = Game::world(&s.e.a, scene)?;
     s.e.replace(Game::still(&s.e.a, w)?)
+}
+/// Was seit dem Start in die Szene kam, kennt das Spiel nur in Teilen, etwa ein Modell ohne seine Bruchstücke
+pub(super) fn know(s: &mut Session, scene: &str) -> Result<()> {
+    let need = s.e.a.needs(Some(scene))?;
+    s.e.know(&need.models)
 }
 /// Die Spielfigur dorthin, wo die Kamera steht: auf den Boden darunter. Als Luau, damit die Aufzeichnung davon weiß
 fn hero_to(g: &mut Game, c: &Cam) -> Result<()> {

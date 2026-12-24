@@ -3,13 +3,33 @@ use super::{Room, SETTLE, Studio, air, stage};
 use anyhow::Result;
 use skald_core::assets::Assets;
 use skald_editor::{
+    Editor,
     asset::{Asset, AssetKind},
     library::SIZE,
     preview::Want,
 };
+use skald_gpu::Gpu;
 use stage::Size;
 
 impl Studio {
+    /// Ein Modell, eine Textur oder ein Shader ist anders. Davon hat das Studio eigene, die sonst niemand auswechselt
+    pub fn outdated(&mut self) {
+        self.old = true;
+    }
+    /// Veraltet: schließen. Will noch jemand etwas sehen, geht es gleich mit dem Neuen wieder auf
+    pub(super) fn leave(&mut self, gpu: &Gpu, ed: &mut Editor) {
+        if !self.old || matches!(self.room, Room::Opening(_)) {
+            return;
+        }
+        self.old = false;
+        let left = [self.now.take().and_then(|n| n.entry), self.build.take().and_then(|b| b.1)];
+        left.into_iter().flatten().for_each(|e| ed.library.thumbs.again(e));
+        if matches!(self.room, Room::Open(_)) {
+            gpu.wait_idle();
+        }
+        (self.room, self.broken) = (Room::Closed, None);
+        (ed.preview.shown, ed.preview.still) = (None, None);
+    }
     /// Nur die Materialien sind andere
     pub(super) fn repaint(&mut self, a: &Assets) -> Result<()> {
         let (Room::Open(e), Some(n)) = (&mut self.room, &mut self.now) else { return Ok(()) };

@@ -57,6 +57,22 @@ fn what_hangs_on_a_wall_falls_with_it() {
     assert!(h < 0.9, "{left} of the wall stands, the lamp is still at {h}");
 }
 #[test]
+fn a_lamp_falls_when_its_beam_is_taken_away() {
+    let crane = "[[entity]]\nname = \"beam\"\npos = [0, 4, 0]\ncollider = { shape = \"box\", size = [0.5, 0.1, 0.1] }\n\
+                 [[entity]]\nname = \"lamp\"\npos = [0, 2, 0]\nmass = 5\ncollider = { shape = \"box\", \
+                 size = [0.1, 0.1, 0.1] }\n[[joint]]\nname = \"line\"\nkind = \"rope\"\na = \"lamp\"\nb = \"beam\"\n\
+                 to = [0, 0, 0]\n";
+    let mut y = Yard::new("beam", crane);
+    y.run(1.0);
+    let h = y.num("world:find('lamp').pos.y");
+    assert!((h - 2.0).abs() < 0.1, "the lamp hangs at {h}");
+    y.eval("world:find('beam'):remove()");
+    y.run(2.0);
+    let h = y.num("world:find('lamp').pos.y");
+    assert!(h < 0.3, "the lamp still hangs at {h}, but nothing holds it");
+    assert_eq!(y.eval("return world:joint('line') == nil"), "true");
+}
+#[test]
 fn a_gate_that_swung_open_still_hangs_after_loading() {
     let gate = "[[entity]]\nname = \"gate\"\npos = [0, 1, 0]\nmass = 20\ncollider = { shape = \"box\", \
                 size = [0.5, 0.5, 0.05] }\n[[joint]]\nname = \"hinge\"\nkind = \"hinge\"\na = \"gate\"\n\

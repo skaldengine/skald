@@ -22,7 +22,7 @@ use crate::{
 };
 use anyhow::{Context, Result};
 use cook::Kitchen;
-use files::Files;
+use files::{Files, Kind};
 use serde_json::{Value, json};
 use server::Request;
 use skald_core::files::Workspace;
@@ -49,6 +49,8 @@ pub struct Dev {
     pub still: bool,
     /// Geänderte Dateien, für den Editor
     pub changed: Vec<PathBuf>,
+    /// Ein Modell ist fertig aufbereitet, die Welt des Editors hat noch seine alten Maße
+    pub remade: bool,
     /// Oberflächen der Modelle für `describe` und `inspect`
     pub shelf: Shelf,
     id: u64,
@@ -80,6 +82,7 @@ impl Dev {
             light: false,
             still: false,
             changed: vec![],
+            remade: false,
             shelf: Shelf::default(),
             id: 0,
             files: Files::watch(root, game)?,
@@ -94,6 +97,13 @@ impl Dev {
     /// Weg dieser Datei im Spiel oder in einem seiner Pakete
     pub fn within<'a>(&self, p: &'a Path) -> Option<&'a Path> {
         self.files.within(p)
+    }
+    /// Geht es um ein Modell oder eine Textur? Ins Spiel kommt so etwas erst, wenn es aufbereitet ist
+    pub fn is_art(&self, p: &Path) -> bool {
+        matches!(self.files.kind(p), Some(Kind::Art(_) | Kind::Fabrics))
+    }
+    pub fn is_shader(&self, p: &Path) -> bool {
+        self.files.kind(p) == Some(Kind::Shader)
     }
 
     /// Einmal je Bild: Dateien und Befehle abarbeiten. Rückgabe: beenden.

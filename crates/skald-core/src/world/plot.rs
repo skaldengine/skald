@@ -74,7 +74,7 @@ impl Plot {
     /// Die nächsten `n` Dinge hinstellen. `true`, wenn alle stehen.
     pub fn settle(&mut self, w: &mut World, n: usize) -> Result<bool> {
         for (k, m) in self.meshes.drain() {
-            w.phys.meshes.entry(k).or_insert(m);
+            w.phys.meshes.entry(k).or_default().fill(m);
         }
         for _ in 0..n {
             let Some((e, solid)) = self.things.pop_front() else { break };
@@ -91,6 +91,9 @@ impl Plot {
         if let Some(c) = &mut e.char {
             c.shift(self.by);
         }
+        // Orte in der Welt, an denen nichts hängt
+        e.light.iter_mut().filter_map(|l| l.target.as_mut()).for_each(|t| *t += self.by);
+        e.rope.iter_mut().for_each(|r| r.shift(self.by));
         if let Some(a) = &mut e.attach {
             a.parent = self.ids.get(&a.parent).copied().unwrap_or(0);
         }
@@ -101,7 +104,7 @@ impl Plot {
             b.at.0 += self.by;
             b.rode.0 += self.by;
             match solid {
-                Some(s) => w.phys.put_solid(id, s, self.by),
+                Some(s) => w.phys.put_solid(id, s, &b.desc, self.by),
                 None if b.on && b.mass > 0.0 => w.phys.dynamic(id, &b.desc, &e.model, e.pos, e.rot, e.scale, b.mass)?,
                 None => {}
             }
@@ -154,9 +157,10 @@ impl World {
                 p.space.remove(*id);
             }
         }
+        self.phys.drop_pegs(|e| gone.contains(&e.id));
         self.panes.unseen.retain(|u| !gone.contains(&u.0));
         self.yard.carts.retain(|c| !gone.contains(&c.id));
-        self.yard.volumes.retain(|v| !gone.contains(&v.id));
+        self.yard.volumes.retain(|v| !gone.contains(&v.id) && v.on.is_none_or(|on| !gone.contains(&on.0)));
         self.fx.sources.retain(|e| e.follow.is_none_or(|f| !gone.contains(&f)) && !gone.contains(&e.id));
         if let [id] = all[..] {
             if let Some(i) = self.index(id) {
