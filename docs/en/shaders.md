@@ -71,7 +71,7 @@ Write at least one of them. Names and order of the parameters are fixed.
 
 ### Values
 
-Every line of `struct Values` is one value: `float`, `float2`, `float3`, `float4`, `int`, `bool`, `Image` or [`Grid`](#memory), at most 32, with a default in plain numbers. The comment behind it is shown in the editor. An `Image` is the name of a [texture set](scene-format.md#materials):
+Every line of `struct Values` is one value: `float`, `float2`, `float3`, `float4`, `int`, `bool`, `Image` or [`Grid`](#memory), at most 32, with a default in plain numbers. The comment behind it is shown in the editor. Limits in it, as in `// how wet it is, 0 to 1`, become those of the slider, and a `float3` whose name or comment says *colour* gets a colour field. Scripts and files may go beyond. An `Image` is the name of a [texture set](scene-format.md#materials):
 
 ```c
 struct Values {
@@ -648,7 +648,7 @@ for _, e in world:all("guard") do e.mark = if alarm then 3 else 0 end
 
 `skald recipe outline --save` draws a line around everything with a mark, in one of three colours. A scene can set `mark` as well, and what hangs on an entity, like a sword, takes its mark.
 
-In the [editor](editor.md), **Create** › **Shaders of the game** adds any of them to the scene. The inspector shows the shaders that fit and a field for each value, there as well as for materials.
+In the [editor](editor.md), **Create** › **Shaders of the game** adds any of them to the scene. The inspector shows the shaders that fit and a field for each value, there as well as for materials. The panel [*Shaders*](editor.md#shaders) is for writing them: the text with its errors, a picture on a ball or on a thing of the scene, and buttons to use it.
 
 ## Light of your own
 

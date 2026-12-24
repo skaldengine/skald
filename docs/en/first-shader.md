@@ -84,7 +84,7 @@ Now they can be set from everywhere, and none of it compiles anything:
 | For the material | `values = { bands = 12 }` below `shader = "pulse"` |
 | Trying it out | `skald set material.cube.values.bands 12` |
 | Comparing | `skald variants material.cube.values.bands 3,6,12` |
-| In the editor | `skald edit`, click the cube: a field for each value, with the comment beside it |
+| In the editor | `skald edit`, click the cube: a field for each value, with the comment beside it. The panel [*Shaders*](editor.md#shaders) shows the text, a picture and the values side by side |
 | For one thing | `shade = { bands = 12 }` in its `[[entity]]` |
 | From a script | `cube:shade{ bands = 12 }` |
 
@@ -123,7 +123,7 @@ skald check             # compiles all shaders, compares all values
 
 ## Ready to take along
 
-Small shaders that games often need. `skald recipe` lists them, `skald recipe hologram` prints one, and with `--save` it goes into `shaders/` of your game. The first lines of each file say how to use it.
+Small shaders that games often need. `skald recipe` lists them, `skald recipe hologram` prints one, and with `--save` it goes into `shaders/` of your game. In the editor they are behind the plus of the panel [*Shaders*](editor.md#shaders). The first lines of each file say how to use it.
 
 | | What it is | Goes on |
 |---|---|---|
