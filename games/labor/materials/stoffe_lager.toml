@@ -2,8 +2,7 @@
 # stand in art/labor/stoffe/lager.py. Keys: skald docs materials
 # What the sample walls wear until `paint` gives them one of the others
 [stoffe_muster]
-color = [0.5, 0.5, 0.5]
-rough = 0.8
+a = { tint = [0.5, 0.5, 0.5], rough = 0.8 }
 # Hard burnt bricks from red to blue-black, some glassy
 [stoffe_clinker]
 a = { set = "stoffe_clinker", size = 1.44 }

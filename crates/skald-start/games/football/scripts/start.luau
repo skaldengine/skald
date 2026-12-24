@@ -30,7 +30,7 @@ local function home(trouble) title.open({ play = begin, trouble = trouble }) end
 function start()
     input:cursor(false)
     input:apart(true) -- two devices never move the same man
-    -- A guest whom the server has sent here, or `skald host`, which does not ask what to play
+    -- A guest whom the server has sent here
     if net.online then return begin(false) end
     referee.warm_up()
     home(store.trouble)
@@ -82,6 +82,8 @@ function tick(dt)
         real.pos = ball.pos
     end
     show.tick(dt)
+    -- `skald host` opens the door after the scene has begun, and does not ask what to play
+    if not playing and net.online and net.server then return begin(false) end
     if not playing or menu.is_open() then return end
     local why = people.tick()
     if why then board.note(why, 3) end
