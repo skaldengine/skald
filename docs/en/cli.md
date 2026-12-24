@@ -186,6 +186,10 @@ Effects in stock: slashes, blows, spells, shields, explosions, fire, water and m
 
 Models made from rules: barrel, fence, bridge, hut, tree and 65 more, with colliders and materials. `skald model new box --like crate --wear 0.7 --size 1.2,0.8,0.8` writes the model, a prefab and what it is made of into the game, `list` names what there is. See [Models in stock](models.md).
 
+### `skald sound list|new`
+
+Sounds and music made from rules: steps, blows, shots, doors, weather, animals, pieces with layers for calm and fight. `skald sound new door --like door_close` writes the files and their rules into the game, `list` names what there is. See [Sounds and music in stock](making-sounds.md). `skald sound` without these words asks the running dev mode [what can be heard](sound.md#hearing-by-looking).
+
 ### `skald listen [file]`
 
 Computes the sound of a scene without loudspeakers and without a graphics card, or looks at one sound file. Writes a WAV file, a picture of its waves and frequencies, and prints [numbers](sound.md#hearing-by-looking). The same input always gives the same samples.

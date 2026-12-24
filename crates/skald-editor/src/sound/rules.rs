@@ -21,7 +21,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx) {
     }
     all.extend(ruled.iter().cloned());
     if all.is_empty() {
-        let t = "Put WAV, Opus, OGG, FLAC or MP3 files into sounds/. Or play a computed one, like synth:wind";
+        let t = "The plus above makes some from stock. Or put WAV, Opus, OGG, FLAC or MP3 files into sounds/";
         return widgets::empty(ui, icons::SPEAKER_HIGH, "This game has no sounds yet", t);
     }
     let hit: Vec<_> = all.iter().filter(|n| fuzzy::score(&cx.ed.sound.find, n).is_some()).collect();

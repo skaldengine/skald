@@ -396,6 +396,8 @@ While the game runs, the right side also says why: what brought the character in
 
 *Sounds* lists the files in `sounds/`. The triangle plays one. *Set rules* says how loud it is, how much it varies and how far it carries.
 
+*New sound from stock …* in this list and in the menu *Create* makes a step, a shot, a door, rain or a piece of music without a file from elsewhere. *Make it* writes the files and plays the sound. Change a value and press it again until it fits. It is the same as [`skald sound new`](making-sounds.md).
+
 *In this scene* holds the [sources, ambiences and openings](sound.md#sound-in-a-scene) of the scene. A new source starts where the camera looks, a double click on a source takes the camera there. If nothing is chosen, the right side shows the room: echo, reverberation, what the ground sounds like.
 
 ## Keys and options

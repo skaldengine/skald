@@ -7,3 +7,5 @@ models = [
 ]
 textures = ["concrete", "steel", "paint", "wood", "cloth"]
 sounds = ["repeater", "scatter", "longshot", "reload", "click", "hit", "hurt", "point", "win", "lose", "wind"]
+# Blows and blasts of the modules skald/combat and skald/shooter, from the stock of skald sound list
+stock = { hieb = "swing", blast = "explosion_small" }

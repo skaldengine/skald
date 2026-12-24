@@ -88,6 +88,7 @@ impl Shell {
                 crate::prompt::ui(ui.ctx(), &mut cx);
                 crate::naming::ui(ui.ctx(), &mut cx);
                 crate::import::step(ui.ctx(), &mut cx);
+                crate::sound::stock::step(ui.ctx(), &mut cx);
                 crate::projects::menu::ui(ui.ctx(), &mut cx);
                 crate::question::ui(ui.ctx(), &mut cx);
                 cx.ed.toasts.ui(ui.ctx());
@@ -192,7 +193,11 @@ impl Cx<'_> {
         // Menü oder Frage offen: Escape schließt sie, bevor es die Auswahl aufhebt
         let menu = egui::Popup::is_any_open(ctx);
         let named = self.ed.prompt.is_some() || self.ed.naming.window.is_some();
-        let asking = self.ed.palette.is_some() || named || self.ed.import.open() || self.ed.projects.open();
+        let asking = self.ed.palette.is_some()
+            || named
+            || self.ed.import.open()
+            || self.ed.sound.stock.open()
+            || self.ed.projects.open();
         let typing = ctx.egui_wants_keyboard_input() || self.ed.look.flying || asking;
         if let Some(t) = self.ed.copied.take() {
             ctx.copy_text(t);

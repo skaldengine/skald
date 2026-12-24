@@ -1,7 +1,7 @@
 //! Die Arten von Spielen. Jede ist ein Ordner in `games/`: seine Dateien sind die Texte des neuen Spiels, seine
 //! `kind.toml` sagt, was dazu gerechnet wird. `build.rs` sammelt die Ordner ein, eine Liste gibt es nicht.
 use serde::Deserialize;
-use std::sync::LazyLock;
+use std::{collections::BTreeMap, sync::LazyLock};
 
 /// Eine Art von Spiel
 #[derive(Deserialize)]
@@ -28,6 +28,9 @@ pub struct Kind {
     pub textures: Vec<String>,
     #[serde(default)]
     pub sounds: Vec<String>,
+    /// Klänge vom Lager (`skald-tones`): Name im Spiel und Art
+    #[serde(default)]
+    pub stock: BTreeMap<String, String>,
     /// Alles andere, was gerechnet wird: Dateien aus `src/art/`
     #[serde(default)]
     pub art: Vec<String>,

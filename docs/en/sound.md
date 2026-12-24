@@ -3,6 +3,7 @@
 Skald has its own sound engine. It works out reverberation, echoes and obstacles from the colliders of the scene, mixes for loudspeakers and headphones, computes wind, fire, water and impacts, and follows the game with its music. A game that uses none of it plays its files and pays for nothing else.
 
 - Put `wind.wav` into `sounds/` and `audio:play("wind")` plays it. That is all a small game needs.
+- [`skald sound new`](making-sounds.md) makes the files for you: steps, blows, shots, doors, weather, music.
 - [`[sound]` in a scene](#sound-in-a-scene) says what a place sounds like.
 - [`sound.toml`](#soundtoml) holds the mixer and the rules for single sounds.
 - [`music/<name>.toml`](#music) describes music that changes with the game.
@@ -17,7 +18,7 @@ All levels are in decibels: 0 = as recorded, −6 = half the amplitude, −20 = 
 - Files with `name_1`, `name_2` and so on are versions of `name`. A new one is drawn each time, never the same twice in a row.
 - Up to 6 seconds stay unpacked in memory. Longer files are unpacked while they play, on a thread of their own.
 - `skald build` turns WAV and FLAC into Opus, about a tenth of the size. Keep WAV while you work.
-- A missing sound is a warning, not an error. `skald check` finds missing ones.
+- A missing sound is a warning, not an error. `skald check` finds missing ones, and [`skald sound new`](making-sounds.md) fills the gap.
 
 ### Computed sounds
 

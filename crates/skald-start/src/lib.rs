@@ -92,6 +92,7 @@ pub fn assets(dir: &Path, kind: &Kind) -> Result<()> {
     a?;
     b?;
     sounds::write(&dir.join("sounds"), &kind.sounds)?;
+    sounds::stock(&dir.join("sounds"), &kind.stock)?;
     art::write(dir, &kind.art)
 }
 
@@ -110,6 +111,8 @@ mod tests {
             assert!(k.models.iter().all(|m| models::find(m).is_some()), "{}: models", k.name);
             assert!(k.textures.iter().all(|m| textures::find(m).is_some()), "{}: textures", k.name);
             assert!(k.sounds.iter().all(|m| sounds::find(m).is_some()), "{}: sounds", k.name);
+            assert!(k.stock.values().all(|m| skald_tones::find(m).is_some()), "{}: stock", k.name);
+            assert!(k.stock.keys().all(|n| !k.sounds.contains(n)), "{}: a sound is made twice", k.name);
             assert!(k.art.iter().all(|m| art::find(m).is_some()), "{}: art", k.name);
             assert!(k.files.iter().any(|x| x.0 == "game.toml"), "{}: game.toml is missing", k.name);
             assert!(k.files.iter().any(|x| x.0.starts_with("bots/")), "{}: no bot", k.name);

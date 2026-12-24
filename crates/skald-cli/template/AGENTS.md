@@ -34,6 +34,7 @@ Commands for the running dev mode answer with JSON, all commands exit with 1 on 
 | find what costs time | `skald perf` |
 | get a surface or a model | `skald material list`, `skald material new wall --like brick`, `skald model list`, `skald model new box --like crate`, `skald import chair.glb` |
 | get an effect: slashes, hits, spells, explosions | `skald effect list`, `skald effect new cold_cut --like slash_sword --color 0.1,0.3,1` |
+| get a sound or music | `skald sound list`, `skald sound new step --like steps`, `skald sound new theme --like calm` |
 | take a picture without dev mode | `skald shot --cam 0,2,6 --target 0,1,0 -o out.png` |
 | build the finished game | `skald build`, then `skald pack check "dist/<title>"` |
 

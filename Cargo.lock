@@ -3494,6 +3494,7 @@ dependencies = [
  "skald-sim",
  "skald-sound",
  "skald-start",
+ "skald-tones",
  "skald-work",
  "toml",
  "winit",
@@ -3588,6 +3589,7 @@ dependencies = [
  "skald-read",
  "skald-render",
  "skald-start",
+ "skald-tones",
  "toml",
  "winit",
 ]
@@ -3801,7 +3803,17 @@ dependencies = [
  "serde",
  "skald-asset",
  "skald-files",
+ "skald-tones",
  "toml",
+]
+
+[[package]]
+name = "skald-tones"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "rayon",
+ "skald-sound",
 ]
 
 [[package]]
