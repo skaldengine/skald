@@ -27,7 +27,7 @@ Next next(Frame* f, float3 o, float3 d, float tmin, float tmax, bool solid) {
     y.Origin = o;
     y.Direction = d;
     y.TMin = tmin;
-    y.TMax = tmax;
+    y.TMax = max(tmax, tmin);
     if (solid)
         q.TraceRayInline(TLAS[0], RAY_FLAG_NONE, 129, y);
     else

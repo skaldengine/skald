@@ -1,5 +1,5 @@
 //! Die beste eingebaute Grafikkarte finden und ihre Eckdaten lesen.
-use super::features;
+use super::{features, words::missing_words};
 use anyhow::{Context, Result, bail};
 use ash::{ext, khr, vk};
 use std::ffi::{CStr, CString};
@@ -45,26 +45,33 @@ pub(super) struct Card {
     props: vk::PhysicalDeviceProperties,
 }
 impl Card {
-    /// Beste Karte wählen: eine, die 3D kann, wenn es sie gibt
+    /// Beste Karte wählen: eine, die 3D kann, wenn es sie gibt. Eine, die sich nicht befragen lässt, hält die anderen
+    /// nicht auf
     pub fn best(instance: &ash::Instance) -> Result<Self> {
-        let mut best: Option<((bool, bool, u64), Self)> = None;
+        let mut best: Option<(Rank, Self)> = None;
         let mut missing = vec![];
         for phys in unsafe { instance.enumerate_physical_devices()? } {
             let props = unsafe { instance.get_physical_device_properties(phys) };
-            let have = unsafe { instance.enumerate_device_extension_properties(phys)? };
-            let name = props.device_name_as_c_str()?.to_string_lossy().to_string();
+            let name = props.device_name_as_c_str().map_or("A card".into(), |n| n.to_string_lossy().to_string());
+            let have = match unsafe { instance.enumerate_device_extension_properties(phys) } {
+                Ok(h) => h,
+                Err(e) => {
+                    missing.push(format!("{name} does not answer: {e}."));
+                    continue;
+                }
+            };
             if props.api_version < vk::API_VERSION_1_3 {
-                missing.push(format!("{name}: lacks Vulkan 1.3"));
+                missing.push(format!("{name} lacks Vulkan 1.3, a newer driver may bring it."));
                 continue;
             }
             let lacks = features::lacks(instance, phys, false);
             if !lacks.is_empty() {
-                missing.push(format!("{name}: lacks {lacks:?}"));
+                missing.push(format!("{name} lacks {}.", missing_words(&lacks)));
                 continue;
             }
             let lacks = solid(instance, phys, &have);
             let vram = vram(instance, phys);
-            let score = (lacks.is_empty(), props.device_type == vk::PhysicalDeviceType::DISCRETE_GPU, vram);
+            let score = rank(props.device_type, lacks.is_empty(), vram);
             if best.as_ref().is_none_or(|(s, _)| *s < score) {
                 let exts = have.iter().filter_map(|h| Some(h.extension_name_as_c_str().ok()?.to_owned())).collect();
                 best = Some((score, Self { phys, family: 0, side: None, exts, lacks, name, vram, props }));
@@ -73,7 +80,8 @@ impl Card {
         let Some((_, card)) = best else {
             bail!(
                 "No suitable graphics card found. 3D games need Vulkan 1.3 with mesh shaders and ray queries \
-                 (RTX 20, RX 6000, Arc A or newer), 2D games Vulkan 1.3 (GTX 900, RX 400 or newer). {missing:?}"
+                 (RTX 20, RX 6000, Arc A or newer), 2D games Vulkan 1.3 (GTX 900, RX 400 or newer). {}",
+                if missing.is_empty() { "No driver offers a card.".into() } else { missing.join(" ") }
             )
         };
         Ok(Self { family: family(instance, card.phys)?, side: side(instance, card.phys), ..card })
@@ -119,6 +127,20 @@ pub(super) fn solid(
         return lacks;
     }
     features::lacks(instance, phys, true).iter().map(|s| s.to_string()).collect()
+}
+
+/// Rechnet eine echte Karte, kann sie 3D, ist sie eine eigene, und wie viel Speicher hat sie?
+type Rank = (bool, bool, u8, u64);
+/// Laptops haben zwei Karten, und unter Linux bietet sich auch der Prozessor als eine an, mit dem ganzen Arbeitsspeicher
+/// als Grafikspeicher. Er kommt nur dran, wenn es sonst nichts gibt
+fn rank(kind: vk::PhysicalDeviceType, solid: bool, vram: u64) -> Rank {
+    use vk::PhysicalDeviceType as T;
+    let own = match kind {
+        T::DISCRETE_GPU => 2,
+        T::INTEGRATED_GPU => 1,
+        _ => 0,
+    };
+    (kind != T::CPU, solid, own, vram)
 }
 
 /// Größter eigener Speicher der Karte in Bytes
