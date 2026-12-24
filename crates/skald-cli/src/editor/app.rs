@@ -33,6 +33,8 @@ pub struct App {
     /// Solange kein Projekt offen ist
     front: Option<Front>,
     desk: Option<Desk>,
+    /// Schließen, sobald das neue Projekt fertig ist
+    leaving: bool,
     pad: Pad,
     last: Instant,
     pub result: Result<()>,
@@ -40,19 +42,33 @@ pub struct App {
 impl App {
     pub fn new(home: &Path, project: Option<Project>, validate: bool, o: Opts) -> Self {
         let (home, pad, last) = (home.into(), Pad::default(), Instant::now());
-        Self { home, project, validate, o, panes: vec![], front: None, desk: None, pad, last, result: Ok(()) }
+        let (panes, front, desk) = (vec![], None, None);
+        Self { home, project, validate, o, panes, front, desk, leaving: false, pad, last, result: Ok(()) }
     }
     fn open(&mut self, el: &ActiveEventLoop) -> Result<()> {
         let root = self.project.as_ref().map_or_else(|| nowhere(&self.home), |p| p.0.clone());
         let gpu = boot::gpu(Some(el.display_handle()?.as_raw()), self.validate, &root)?;
         log::info!("{} ({})", gpu.limits.name, gpu.limits.driver);
-        match &self.project {
-            Some((root, game)) => {
-                self.desk = Some(Desk::new(gpu, root, game, &self.o, false)?);
-                Shelf::default().remember(&root.game(game));
+        let mut problem = None;
+        if let Some((root, game)) = &self.project {
+            match Desk::new(gpu.clone(), root, game, &self.o, false) {
+                Ok(d) => {
+                    Shelf::default().remember(&root.game(game));
+                    self.desk = Some(d);
+                    return Ok(());
+                }
+                // Wer von einem anderen Projekt kommt, sieht keine Konsole und will ein anderes aussuchen können
+                Err(e) if self.o.alone => {
+                    log::error!("{e:#}");
+                    problem = Some(format!("{game} could not be opened: {e:#}"));
+                }
+                Err(e) => return Err(e),
             }
-            None => self.front = Some(Front::new(gpu, &self.home, Shelf::default())?),
         }
+        self.project = None;
+        let mut f = Front::new(gpu, &self.home, Shelf::default())?;
+        f.page.problem = problem;
+        self.front = Some(f);
         Ok(())
     }
     /// Das Startfenster, bis ein Projekt ausgesucht ist
@@ -79,7 +95,13 @@ impl App {
             }
         }
         el.set_control_flow(ControlFlow::WaitUntil(p.due));
-        let Some(dir) = f.page.chosen() else { return Ok(()) };
+        let dir = f.page.chosen();
+        if self.leaving && (dir.is_some() || !f.page.creating()) {
+            dir.iter().for_each(|d| Shelf::default().remember(d));
+            el.exit();
+            return Ok(());
+        }
+        let Some(dir) = dir else { return Ok(()) };
         let (root, game) = Workspace::of(&self.home, &dir);
         match Desk::new(f.gpu.clone(), &root, &game, &self.o, false) {
             Ok(d) => {
@@ -197,7 +219,12 @@ impl ApplicationHandler for App {
         let Some(i) = self.panes.iter().position(|p| p.win.id() == id) else { return };
         let Some(d) = &mut self.desk else {
             if matches!(e, WindowEvent::CloseRequested) {
-                return el.exit();
+                // Mitten im Anlegen bliebe ein halber Ordner liegen
+                self.leaving = self.front.as_ref().is_some_and(|f| f.page.creating());
+                if !self.leaving {
+                    el.exit();
+                }
+                return;
             }
             let p = &mut self.panes[i];
             if p.state.on_window_event(&p.win, &e).repaint {

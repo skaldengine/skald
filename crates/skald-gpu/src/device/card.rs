@@ -71,9 +71,14 @@ impl Card {
             }
         }
         let Some((_, card)) = best else {
+            let here = if missing.is_empty() {
+                "Vulkan finds no card at all here: install or update the graphics driver".into()
+            } else {
+                format!("Here: {}", missing.join("; "))
+            };
             bail!(
                 "No suitable graphics card found. 3D games need Vulkan 1.3 with mesh shaders and ray queries \
-                 (RTX 20, RX 6000, Arc A or newer), 2D games Vulkan 1.3 (GTX 900, RX 400 or newer). {missing:?}"
+                 (RTX 20, RX 6000, Arc A or newer), 2D games Vulkan 1.3 (GTX 900, RX 400 or newer). {here}"
             )
         };
         Ok(Self { family: family(instance, card.phys)?, side: side(instance, card.phys), ..card })

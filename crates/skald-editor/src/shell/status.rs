@@ -46,6 +46,7 @@ fn waiting(ui: &mut Ui, cx: &mut Cx) {
 fn state(cx: &Cx) -> (String, Color32) {
     let p = &cx.ed.play;
     match p.mode {
+        _ if cx.live.is_none() && p.error.is_some() => ("The game could not be loaded".into(), theme::BAD),
         _ if cx.live.is_none() => ("Loading …".into(), theme::ACCENT),
         Mode::Edit => (cx.ed.look.hint(), theme::WEAK),
         Mode::Running if p.captured => (format!("Playing  {:.1} s     Shift+F1 frees the mouse", p.time), theme::GOOD),
