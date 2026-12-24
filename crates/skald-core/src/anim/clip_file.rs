@@ -117,10 +117,7 @@ impl ClipDesc {
     fn cut(self, name: &str, libs: &Libs, motion: &str) -> Result<Clip> {
         ensure!(self.key.is_empty() && self.base.is_none(), "has a motion, so it cannot have keys or a base");
         let mut b = libs.clip(motion)?;
-        let whole = self.from.is_none() && self.to.is_none();
-        let end = b.take.len();
-        (b.from, b.to) = (self.from.unwrap_or(0.0), self.to.unwrap_or(end).min(end));
-        ensure!(b.from >= 0.0 && b.to > b.from, "from and to must lie within 0 and {end} s");
+        let whole = part(&mut b, self.from, self.to)?;
         b.mask = Mask::named(self.mask.as_deref().unwrap_or(if self.upper { "upper" } else { "full" }))?;
         b.mirror = self.mirror.then(|| Arc::new(b.skel.mirror()));
         (b.two, b.plant) = (self.two.unwrap_or(0.0), self.plant.unwrap_or(true));
@@ -130,11 +127,8 @@ impl ClipDesc {
             b.sample(0.0, &mut p);
             b.base = Some(Arc::new(p));
         }
-        let own = b.take.marks.iter().filter(|m| m.t >= b.from && m.t <= b.to);
-        let own = own.map(|m| EventDesc { t: m.t - b.from, name: m.name.clone(), value: 0.0 });
-        let events: Vec<EventDesc> = self.event.into_iter().chain(own).collect();
         let looped = self.r#loop || (b.take.looped && whole);
-        let events = sorted(events, b.len())?;
+        let events = events(&b, self.event)?;
         let upper = !b.mask.legs();
         Ok(Clip {
             name: name.into(),
@@ -145,6 +139,7 @@ impl ClipDesc {
             events,
             bones: Some(b),
             baked: Default::default(),
+            speed: None,
             beast: vec![],
         })
     }
@@ -178,6 +173,7 @@ impl ClipDesc {
             events,
             bones: None,
             baked: Default::default(),
+            speed: None,
             beast: vec![],
         };
         if let Some(mask) = mask {
@@ -189,7 +185,20 @@ impl ClipDesc {
     }
 }
 
-fn sorted(mut events: Vec<EventDesc>, len: f32) -> Result<Vec<EventDesc>> {
+/// Nur ein Stück einer Aufnahme nehmen. Gibt zurück, ob es die ganze ist
+pub(super) fn part(b: &mut BoneClip, from: Option<f32>, to: Option<f32>) -> Result<bool> {
+    let end = b.take.len();
+    (b.from, b.to) = (from.unwrap_or(0.0), to.unwrap_or(end).min(end));
+    ensure!(b.from >= 0.0 && b.to > b.from, "from and to must lie within 0 and {end} s");
+    Ok(from.is_none() && to.is_none())
+}
+/// Ereignisse aus der Datei und Marken der Aufnahme
+pub(super) fn events(b: &BoneClip, own: Vec<EventDesc>) -> Result<Vec<EventDesc>> {
+    let marks = b.take.marks.iter().filter(|m| m.t >= b.from && m.t <= b.to);
+    let marks = marks.map(|m| EventDesc { t: m.t - b.from, name: m.name.clone(), value: 0.0 });
+    sorted(own.into_iter().chain(marks).collect(), b.len())
+}
+pub(super) fn sorted(mut events: Vec<EventDesc>, len: f32) -> Result<Vec<EventDesc>> {
     events.sort_by(|a, b| a.t.total_cmp(&b.t));
     if let Some(e) = events.iter().find(|e| e.t > len) {
         bail!("event '{}' is at {} s, but the animation ends at {len} s", e.name, e.t);

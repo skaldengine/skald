@@ -9,6 +9,10 @@ return function(G, M)
         g.s.phase, g.s.clock = phase, secs
         emit("match:phase", { phase = phase, was = was, round = g.s.round })
     end
+    local function open(g)
+        if g.mode.begin then g.mode.begin(g) end
+        g.s.opened = true
+    end
     local function new_round(g)
         local s, c = g.s, g.cfg
         s.round += 1
@@ -19,7 +23,7 @@ return function(G, M)
         end
         g.deaths = {}
         ride.reset()
-        if g.mode.begin then g.mode.begin(g) end
+        open(g)
         go(g, "freeze", c.freeze)
         for _, p in g.players do
             g:revive(p)
@@ -27,7 +31,7 @@ return function(G, M)
         end
     end
     -- Nach einem Wechsel der Partie gibt es ihre Zonen und Fahnen erst mit dem nächsten `begin`
-    function G:opened() return self.mode.begin == nil or next(self.s.mode) ~= nil end
+    function G:opened() return self.mode.begin == nil or self.s.opened == true end
     -- In den Vorraum: alle stehen an ihrem Platz und warten, siehe `lobby`
     function G:gather()
         self.s.honours = nil
@@ -59,7 +63,7 @@ return function(G, M)
         end
         if self.cfg.warmup > 0 then
             -- Auch beim Aufwärmen gibt es schon Zonen und Fahnen, nur zählen sie nicht
-            if self.mode.begin then self.mode.begin(self) end
+            open(self)
             go(self, "warmup", self.cfg.warmup)
             for _, p in self.players do
                 self:revive(p)

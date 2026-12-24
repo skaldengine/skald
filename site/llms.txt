@@ -1,6 +1,6 @@
 # Skald
 
-> Skald is a from-scratch all-in-one 3D game engine (Rust, Vulkan, Slang, Luau). The public version 0.0.1 is made for story-driven action games and has no graphical editor. An editor, weather and water are finished for the next version; racing, networking, PvP and simulation are being built. A game is a folder of text files, and one program, `skald`, runs, photographs, tests and packages it. A coding agent can work on a game entirely through files and commands. `skald new mygame --kind platformer` (or firstperson, topdown, strategy, puzzle, story, …) begins a game of that kind.
+> Skald is a from-scratch all-in-one game engine for 3D and 2D (Rust, Vulkan, Slang, Luau). Version 0.2.0 has a graphical editor and makes games of many kinds in 3D and 2D: story and action, racing, shooters, simulations, survival, platformers. It is an early alpha. A game is a folder of text files, and one program, `skald`, runs, photographs, tests and packages it. A coding agent can work on a game entirely through files and commands. `skald new mygame --kind platformer` (or firstperson, topdown, strategy, puzzle, story, …) begins a game of that kind.
 
 Tested only on an Intel Arc A750 under Windows 11. Requires Vulkan 1.3 with mesh shaders and ray queries. Program output and documentation are English.
 

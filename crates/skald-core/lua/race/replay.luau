@@ -22,6 +22,12 @@ function X.record(list, keep)
     cars, writing, X.moments = table.clone(list), true, {}
     lead, look = {}, 0
 end
+-- Das nächste Rennen will keine. Was ein Spiel selbst mit `world:record_cars` schreibt, geht weiter
+function X.forget()
+    if not writing then return end
+    world:record_cars(0)
+    cars, writing, X.moments, lead = {}, false, {}, {}
+end
 -- Augenblicke, die man noch einmal sehen will
 local function moment(kind, who, with)
     local last = X.moments[#X.moments]

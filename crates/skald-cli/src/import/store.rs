@@ -28,6 +28,7 @@ impl Job<'_> {
         Ok(())
     }
     pub fn save_model(&self, m: &RawMesh, name: &str) -> Result<()> {
+        self.own(name)?;
         m.save(&self.dir.join("models").join(format!("{name}.skraw")))
     }
 }

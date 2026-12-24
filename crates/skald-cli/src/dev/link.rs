@@ -16,6 +16,9 @@ pub(super) fn info(root: &Path) -> PathBuf {
 pub fn connect(root: &Path) -> Option<(TcpStream, String)> {
     let j: Value = serde_json::from_slice(&std::fs::read(info(root)).ok()?).ok()?;
     let port = j["port"].as_u64()? as u16;
+    if j["pid"].as_u64().is_some_and(|p| !super::lock::alive(p as u32)) {
+        return None;
+    }
     let s = TcpStream::connect_timeout(&([127, 0, 0, 1], port).into(), Duration::from_millis(400)).ok()?;
     Some((s, j["token"].as_str()?.to_string()))
 }

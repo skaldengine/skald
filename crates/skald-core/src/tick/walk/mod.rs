@@ -50,6 +50,8 @@ impl World {
             if c.anim.rig.free.is_some() {
                 part!("long bodies");
                 glide(e, self.dt, wind);
+                self.told(i);
+                self.ended(i);
             } else {
                 jobs.extend(self.move_char(i, &others, look, wind));
             }
@@ -140,11 +142,15 @@ impl World {
         let root = c.anim.advance(dt) * c.anim.rig.unit() * s * c.root_scale;
         let root = c.anim.guide(root, e.pos, &mut c.yaw, c.anim.rig.unit() * s * c.root_scale, dt);
         self.told(i);
+        self.ended(i);
+        root
+    }
+    /// Melden, dass eine Animation zu Ende ist
+    fn ended(&mut self, i: usize) {
         let e = &mut self.entities[i];
         if let Some(clip) = e.char.as_mut().and_then(|c| c.anim.finished.take()) {
             self.events.push(Event::Done { entity: e.id, clip });
         }
-        root
     }
     /// Marken der Animationen melden
     fn told(&mut self, i: usize) {
@@ -171,7 +177,7 @@ impl World {
         let (low, high) =
             (c.step(s) * 1.4 + wide * 0.8 - (c.vy * dt).min(0.0), c.desc.height * s + (c.vy * dt).max(0.0));
         let mut foot = phys.footing(height.as_deref(), id);
-        if c.solid {
+        if c.solid || foot.void() {
             foot = foot.within(old - Vec3::new(wide, low, wide), old + Vec3::new(wide, high, wide));
         }
         let m = Mover::new(phys, foot, c.build(id, s), c, s);
@@ -221,7 +227,11 @@ impl World {
 fn glide(e: &mut Entity, dt: f32, wind: Vec3) {
     let c = e.char.as_mut().unwrap();
     let first = c.anim.is_fresh();
-    c.anim.advance(dt);
+    // Ohne Linie geht er den Weg seiner Aufnahme
+    let root = c.anim.advance(if c.frozen && !first { 0.0 } else { dt }) * e.scale.x * c.root_scale;
+    if c.anim.line.at.is_empty() && root != Vec3::ZERO {
+        e.pos += Quat::from_rotation_y(c.yaw.to_radians()) * root;
+    }
     if let Some(p) = c.anim.line.at.first() {
         let v = (*p - e.pos) / dt.max(1e-4);
         c.vel = if first { Vec3::ZERO } else { v };

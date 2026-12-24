@@ -34,7 +34,7 @@ pub(super) const END: f32 = 1e5;
 /// Boden: in Schritten entlanggehen, dann verfeinern
 pub(super) fn hit_ground(from: Vec3, d: Vec3, limit: f32, h: &Height) -> Option<Hit> {
     // Ohne Richtung käme der Strahl nie von der Stelle, und bei großer Reichweite endete die Suche nicht
-    if d == Vec3::ZERO {
+    if d == Vec3::ZERO || !from.is_finite() || !d.is_finite() {
         return None;
     }
     let below = |t: f32| {
@@ -45,10 +45,6 @@ pub(super) fn hit_ground(from: Vec3, d: Vec3, limit: f32, h: &Height) -> Option<
     };
     // Über einem Land geht es in Schritten nach dem Abstand zum Boden, sonst dauert ein Blick zum Horizont zu lange
     let leap = if h.is_land() { 0.35 } else { 0.0 };
-    // Ohne Richtung käme er nie an
-    if d == Vec3::ZERO || !from.is_finite() || !d.is_finite() {
-        return None;
-    }
     let limit = limit.min(END);
     let mut over = 0.0;
     let (mut a, mut t) = (0.0, 0.0f32);

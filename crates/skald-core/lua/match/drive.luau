@@ -104,8 +104,10 @@ local function first(e, s, input, dt, p)
     if net.server and p ~= net.me and (c.fire or c.ability or a.left > 0 or s.s.strike > 0) then
         local todo = {}
         shooter.later = todo
-        net.rewind(p, step)
+        -- Auch nach einem Fehler: Sonst sammelte sich jeder weitere Treffer hier und geschähe nie
+        local ok, why = pcall(net.rewind, p, step)
         shooter.later = nil
+        if not ok then error(why, 0) end
         for _, g in todo do
             g()
         end

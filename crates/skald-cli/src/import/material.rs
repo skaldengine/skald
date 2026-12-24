@@ -101,9 +101,10 @@ pub fn material(doc: &Doc, src: &Value, name: &str, i: &mut Import) -> Result<(V
     Ok((tint, t))
 }
 fn glow(doc: &Doc, glow: Vec3, tex: Option<Pick>, t: &mut String, i: &mut Import) -> Result<()> {
-    let c = tex.map(|p| anyhow::Ok(shine(&doc.image(p.tex)?))).transpose()?.map_or(Vec3::ONE, |(c, _)| c);
+    let img = tex.and_then(|p| doc.image(p.tex).ok());
+    let c = img.as_ref().map_or(Vec3::ONE, |i| shine(i).0);
     writeln!(t, "emissive = {}", list(&(glow * c).to_array()))?;
-    if tex.is_some() {
+    if img.is_some() {
         *t += "glow_mask = 1\n";
     }
     i.glows = true;

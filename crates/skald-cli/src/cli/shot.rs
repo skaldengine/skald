@@ -30,7 +30,7 @@ pub struct Shot {
     /// Seconds of game time before the picture
     #[arg(long, default_value_t = 0.0)]
     at: f32,
-    /// Debug view 1 to 10, as in look
+    /// Debug view 1 to 13, as in look
     #[arg(long, default_value_t = 0)]
     debug: u32,
     /// Internal resolution relative to the output

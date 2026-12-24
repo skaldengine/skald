@@ -17,7 +17,7 @@ use skald_net::{
     relay::Bridge,
 };
 
-/// Öfter fängt niemand wegen eines Unterschieds von vorn an
+/// Öfter fängt niemand wegen eines Unterschieds dieselbe Runde von vorn an
 const TRIES: u32 = 3;
 
 impl Round {
@@ -213,8 +213,8 @@ impl Net {
     /// Der Gastgeber rechnet anders: sagen, was verschieden ist, und die Runde noch einmal von vorn rechnen
     fn desync(&mut self, step: u32, theirs: &[facts::Fact], w: &World) {
         let Some(r) = self.role.roll() else { return };
-        r.desyncs += 1;
-        let (tries, mine) = (r.desyncs, r.sums.get(&step).cloned().unwrap_or_default());
+        (r.desyncs, r.tries) = (r.desyncs + 1, r.tries + 1);
+        let (tries, mine) = (r.tries, r.sums.get(&step).cloned().unwrap_or_default());
         let what = self.differs(w, &mine, theirs);
         log::warn!("net: this game and the host differ at step {step}: {what}");
         let now = self.now;
