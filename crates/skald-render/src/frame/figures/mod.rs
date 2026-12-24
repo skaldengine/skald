@@ -90,7 +90,7 @@ impl Figures {
     pub fn record(&self, cmd: &Cmd, x: &Ctx, res: &Resources, skins: &Skins) {
         self.faces(cmd, x, res, skins);
         let pool = res.pool.as_ref().map_or(0, |b| b.addr);
-        let (dt, wind) = (x.v.dt.max(1e-4), x.v.env.wind);
+        let (dt, wind) = (x.last.passed(x.v), x.v.env.wind);
         // Dieselbe Richtung wie bei Pflanzen und Schnee
         let fur = Fur { wind: [0.9 * wind, 0.0, 0.4 * wind], now: x.v.time, before: x.v.time - dt, dt };
         let mut blows = 0;

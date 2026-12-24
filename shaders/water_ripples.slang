@@ -35,6 +35,10 @@ void ripples(uint3 id: SV_DispatchThreadID) {
         return;
     }
     float2 v = height_at(c);
+    if (pc.f->dt < 2e-4) { // Dieser Augenblick war schon zu sehen, siehe `Last::passed`
+        RW[pc.dst][id.xy] = float4(v, 0, 0);
+        return;
+    }
     float s = neighbour(p, c, int2(1, 0), v.x) + neighbour(p, c, int2(-1, 0), v.x) + neighbour(p, c, int2(0, 1), v.x)
         + neighbour(p, c, int2(0, -1), v.x);
     float h = (v.x * 2 - v.y + (s - 4 * v.x) * .24) * .986;
