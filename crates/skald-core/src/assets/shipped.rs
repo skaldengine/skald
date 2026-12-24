@@ -1,8 +1,5 @@
 //! Welche Texturen ein fertiges Spiel mitnimmt.
-use super::{
-    Assets, Load, Needs,
-    needs::{base_sets, layers},
-};
+use super::{Assets, Load, Needs, needs::base_sets};
 use crate::files::{self, Workspace};
 use anyhow::Result;
 use std::{collections::BTreeSet, path::Path};
@@ -24,9 +21,10 @@ impl Assets {
         let said = self.said();
         let mut sets = base_sets(&mats, self.is_flat_game());
         sets.extend(self.shader_sets(None)?);
+        let shelf = self.shelf_for(&mats);
         for (n, m) in &mats {
             if used.contains(n) || said.iter().any(|t| t.contains(n.as_str())) {
-                sets.extend(layers(m).cloned());
+                sets.extend(m.every_set(&shelf).cloned());
             }
         }
         for s in self.list("scenes", "toml") {

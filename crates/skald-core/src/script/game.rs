@@ -1,17 +1,16 @@
 //! Ein laufendes Spiel: Welt, Skript und Aufzeichnung, Bild für Bild.
 pub(super) use super::boot::{Running, build, load, run};
-use super::{Script, SharedNet, access::Shared, code, next::Next, roll::Rolled};
+use super::{Script, SharedNet, access::Shared, next::Next, roll::Rolled};
 use crate::{
     assets::Assets,
     input::{Input, Replay},
-    net::{Lasting, Net, Rules},
     settings::Saved,
     world::{Goto, World},
 };
 use anyhow::{Context, Result};
 use serde_json::{Map, Value};
 use skald_work::part;
-use std::{cell::RefCell, rc::Rc, sync::Arc};
+use std::{cell::RefCell, rc::Rc};
 
 /// Zufall eines neuen Spiels
 pub(super) const SEED: u64 = 7;

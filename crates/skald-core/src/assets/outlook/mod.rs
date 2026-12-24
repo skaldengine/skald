@@ -229,7 +229,8 @@ impl Assets {
     pub fn outlook_needs(&self, name: &str) -> Result<Needs> {
         let used = self.cook.mesh_info(name)?.materials;
         let all = if used.len() > 1 { self.materials()? } else { vec![] };
-        let kept = all.iter().filter(|m| used.contains(&m.0)).flat_map(|(_, m)| m.every_set()).cloned();
+        let shelf = self.shelf_for(&all);
+        let kept = all.iter().filter(|m| used.contains(&m.0)).flat_map(|(_, m)| m.every_set(&shelf)).cloned();
         Ok(Needs { models: [name.to_string()].into(), sets: kept.chain([name.to_string()]).collect() })
     }
     /// Materialien aller Fernsichten unter diesen Modellen

@@ -3,9 +3,9 @@ mod act;
 mod shape;
 pub use act::{Chosen, Task};
 
-use super::{HitDesc, Mount, Stance, Tie, Tied, World};
+use super::{HitDesc, Mount, Stance, Tie, Tied};
 use crate::{
-    anim::{ActDesc, Acts, Animator, BeastDesc, Clip, ClipSet, LifeDesc, RagdollDesc, SeatDesc},
+    anim::{ActDesc, Acts, Animator, BeastDesc, ClipSet, LifeDesc, RagdollDesc, SeatDesc},
     face::Face,
     traverse::{Marks, Travel},
 };
