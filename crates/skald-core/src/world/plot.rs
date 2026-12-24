@@ -154,6 +154,7 @@ impl World {
                 p.space.remove(*id);
             }
         }
+        self.phys.drop_pegs(|e| gone.contains(&e.id));
         self.panes.unseen.retain(|u| !gone.contains(&u.0));
         self.yard.carts.retain(|c| !gone.contains(&c.id));
         self.yard.volumes.retain(|v| !gone.contains(&v.id));
