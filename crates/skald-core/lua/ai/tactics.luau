@@ -80,7 +80,12 @@ local function plan(s)
     elseif #fighters > 0 then
         s.state = "fight"
         share(fighters, seekers)
-        s.hunt[roles.fight(s, fighters).who.id] = nil
+        local foe = roles.fight(s, fighters)
+        for _, m in seekers do
+            roles.give(m, nil, nil, "searches while the others still fight")
+        end
+        -- Schützen in Deckung kämpfen weiter, auch wenn ihn keiner sieht. Wer da schon sucht, behält seinen Bereich
+        if foe.seen then s.hunt[foe.who.id] = nil end
     elseif #seekers > 0 then
         s.state = "search"
         table.sort(seekers, by_id)

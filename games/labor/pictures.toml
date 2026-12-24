@@ -866,3 +866,8 @@ at = 20
 name = "koepfe_dorf_rain"
 scene = "koepfe_dorf"
 at = 85
+[[picture]]
+name = "koepfe_trupp"
+scene = "koepfe_trupp"
+at = 9
+ui = true

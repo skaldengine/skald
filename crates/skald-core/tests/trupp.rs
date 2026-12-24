@@ -187,6 +187,32 @@ fn everybody_searches_somewhere_else() {
     assert!(g.eval(done).unwrap().parse::<u32>().unwrap() >= 4, "{doing}");
 }
 
+/// Ein Schütze glaubt den Gegner länger zu kennen als die anderen. Ihre Suche fängt deshalb nicht immer wieder von vorn an
+#[test]
+fn a_search_goes_on_while_somebody_still_fights() {
+    let (a, mut g) = field("trupp_teils");
+    let g = &mut g;
+    g.eval("hero.e:profile({ team = 'b', visible = 0, noise = 0 }) hero.e:teleport(v3(30, 0, 30))").unwrap();
+    g.eval("for i = 1, 2 do blade('m' .. i, v3(i * 2 - 4, 0, 6)) end bow('b1', v3(0, 0, 14))").unwrap();
+    g.eval(
+        "all.b1.o.lose, hunts, both = 60, {}, 0
+        watch = function()
+            for _, me in all do
+                if me.hunting then hunts[me.hunting] = true end
+            end
+            local x, y = all.m1.area, all.m2.area
+            if all.b1.level == 'combat' and x and y and x ~= y then both += 1 end
+        end
+        for _, me in all do me.e:tell(hero.e, v3(0, 0, -6), 1) end",
+    )
+    .unwrap();
+    run(g, &a, 600);
+    let doing = text(g, "table.concat(ai.why('m1'), ' ')");
+    assert!(number(g, "both") > 60.0, "{doing}");
+    let count = "local n = 0 for _ in hunts do n += 1 end return n";
+    assert_eq!(g.eval(count).unwrap(), "1", "{doing}");
+}
+
 #[test]
 fn shooters_cover_each_other_when_they_fall_back() {
     let (a, mut g) = field("trupp_weicht");
