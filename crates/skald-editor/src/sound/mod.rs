@@ -2,6 +2,7 @@
 mod mixer;
 mod place;
 mod rules;
+pub mod stock;
 
 use crate::{
     action::Action,
@@ -24,12 +25,15 @@ pub const PANEL: PanelInfo = PanelInfo {
     actions: ACTIONS,
     make: || Box::new(Panels),
 };
-const ACTIONS: &[Action] = &[Action::new("sound.bus", "New mixer channel …", "", |cx| {
-    let hint = "Sounds are sent to it with bus = \"name\". It runs into effects, you can change that";
-    cx.ed.prompt = Some(Prompt::new("New mixer channel", hint, "", mixer::create));
-})
-.icon(icons::FADERS)
-.menu("Create")];
+const ACTIONS: &[Action] = &[
+    Action::new("sound.bus", "New mixer channel …", "", |cx| {
+        let hint = "Sounds are sent to it with bus = \"name\". It runs into effects, you can change that";
+        cx.ed.prompt = Some(Prompt::new("New mixer channel", hint, "", mixer::create));
+    })
+    .icon(icons::FADERS)
+    .menu("Create"),
+    Action::new("sound.new", "New sound from stock …", "", stock::show).icon(icons::SPEAKER_HIGH).menu("Create"),
+];
 /// Hierhin kommt, was noch in keiner Datei steht
 const FILE: &str = "sound.toml";
 
@@ -53,6 +57,8 @@ pub struct Sound {
     /// Was gerade zu hören ist, siehe `skald sound`. Kommt nur, solange der Bereich zu sehen ist
     pub now: Option<Value>,
     seen: Option<std::time::Instant>,
+    /// Klänge vom Lager
+    pub stock: stock::Desk,
 }
 impl Sound {
     pub fn wants(&self) -> bool {
@@ -133,6 +139,9 @@ impl Panel for Panels {
                 }
                 Tab::Sounds => {
                     ui.allocate_ui(vec2(220.0, 24.0), |ui| widgets::search(ui, &mut cx.ed.sound.find, "Search"));
+                    if widgets::mini(ui, icons::PLUS, "New sound from stock").clicked() {
+                        cx.ed.run("sound.new");
+                    }
                 }
                 Tab::Scene => place::bar(ui, cx),
             }
