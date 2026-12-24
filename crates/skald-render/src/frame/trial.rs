@@ -40,7 +40,7 @@ const fn saving(bit: u32, name: &'static str, text: &'static str) -> Saving {
     Saving { name, text, bit: 1 << bit }
 }
 pub const DENOISE_GROUP: u32 = 1 << 10;
-pub const SAVINGS: [Saving; 15] = [
+pub const SAVINGS: [Saving; 16] = [
     saving(
         DENOISE_GROUP.trailing_zeros(),
         "denoise_group",
@@ -49,6 +49,7 @@ pub const SAVINGS: [Saving; 15] = [
     saving(11, "denoise_past", "the past of a pixel comes from one filtered look where all four neighbours fit"),
     saving(12, "denoise_sun", "how much sunlight varies nearby comes from four filtered looks instead of nine"),
     saving(13, "upscale_group", "a tile of 8 x 8 pixels reads the small picture once and shares it"),
+    saving(8, "light_dark", "no ray looks for the sun at night or under a closed cover of clouds"),
     saving(20, "glass_half", "every second pixel of glass asks its neighbours where they agree"),
     saving(21, "glass_pack", "pixels with glass move together before the card works on them"),
     saving(22, "glass_grid", "no ray searches for glass where the processor knows there is none"),

@@ -103,8 +103,8 @@ void fog_light(uint3 id: SV_DispatchThreadID) {
     float3 p = f->cam + d * (dz / max(dot(d, fw), .1));
     float4 den = max(fog_at(f, p), 2e-5);
     float3 c = 0;
-    float3 vis = blocked(p, f->sun_dir, (f->air->on & AIR_SKY) != 0 ? 4000 : 120) ? 0 : 1;
-    if (vis.x > 0) vis = cloud_shade(f, p);
+    float3 vis = cloud_shade(f, p);
+    if (!sunny(f, vis.x) || blocked(p, f->sun_dir, (f->air->on & AIR_SKY) != 0 ? 4000 : 120)) vis = 0;
     if (vis.x > 0 && f->glass_n > 0) vis *= way(f, p, f->sun_dir, 120, 64, 7).t;
     c += f->sun_color * vis * (hg(dot(d, f->sun_dir), .65) * .8 + .02);
     c += ambient_fog(f, p);
