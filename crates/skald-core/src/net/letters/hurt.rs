@@ -14,12 +14,7 @@ pub struct Hurt {
 }
 impl Hurt {
     pub(super) fn write(&self, w: &mut Writer) {
-        let (net, n) = match self.name {
-            Name::Net(n) => (true, n as u32),
-            Name::Scene(n) => (false, n),
-        };
-        w.bit(net);
-        w.small(n);
+        self.name.write(w);
         w.blob(&self.how.torn);
         w.small(self.how.open.len() as u32);
         let mut next = 0;
@@ -41,8 +36,7 @@ impl Hurt {
         hit.for_each(|v| w.float(v));
     }
     pub(super) fn read(r: &mut Reader) -> Got<Self> {
-        let (net, n) = (r.bit()?, r.small()?);
-        let name = if net { Name::Net(n as u16) } else { Name::Scene(n) };
+        let name = Name::read(r)?;
         let torn = r.blob(1 << 14)?;
         let open = rising(r, |r, k| Ok((k, r.get(4)? as u8)))?;
         let bare = rising(r, |_, k| Ok(k))?;

@@ -149,7 +149,7 @@ An entity that is in the scene file exists on both sides, and only what changes 
 
 What [breaks](physics.md#things-that-break) and which plants of a [landscape](land.md) are felled is decided by the server, for everything that every program has: the scene, its zones and shared entities. A client that calls `smash`, `crumble` or `mend` only pushes pieces that already lie loose. Cracks open for everybody and close when something is mended. Who joins later sees the same holes, cracks and gaps. How single pieces fly is computed on each client, so loose debris lies a little differently everywhere: do not let a game depend on it. Things that a script spawned and that are not shared break on each client by themselves. Marks on walls (decals), particles and sounds are local: a script that makes them for everybody sends a message.
 
-Characters bring their animation along. Velocity, walking, jumping, the clip that `e:play` started and its time, the base pose and the look target are shared, and hands and feet are computed on each client. So is the lean of a body that swims, dives or climbs. Where exactly its hands hold on is not sent, they follow the animation.
+Characters bring their animation along. Velocity, walking, jumping, the clip that `e:play` started and its time, the base pose and the look target are shared, and hands and feet are computed on each client. So is the lean of a body that swims, dives or climbs. Where exactly its hands hold on is not sent, they follow the animation. A rope swings with everybody who hangs on it.
 
 Everything else a script changes on an entity stays on the program that did it: `e:paint`, `e:shade`, another `e.model`, faces and speech, wet or dirty skin, effects. Share the reason as a field and let every program draw the consequence. `field` also comes for entities that appear later, so somebody who joins late sees the same:
 
@@ -342,7 +342,8 @@ end)
 - `net.again` is true while old input is walked again, and `input.n` is the number of an input, the same both times. With them a script can note what it worked out the first time and take that instead of computing it again.
 - `input` is the same as the [global one](scripting.md#cam-input-time), but belongs to that player.
 - The figure may be a [car](cars.md): set `throttle`, `brake`, `steer` and `handbrake` of `e.car`, or let [`drive.pedals`](racing.md#with-a-server) do it. Both sides then drive it once for every input, along walls and barriers too. A contact with another car, a loose thing or a tree is decided by the server, and the picture glides over the difference. For races wheel to wheel take `rollback` and [`skald/race/online`](racing.md#over-the-network).
-- Climbing, riding and loose bodies are not computed ahead. The client shows them as the server sends them. [`skald/traverse`](traversal.md#several-players) takes the input of a player.
+- Climbing, swimming and ropes are computed ahead when the function steers them, with [`skald/traverse`](traversal.md#with-a-server) or `e:steer`. Traversal that is switched on only on the server is shown as the server sends it.
+- Riding and loose bodies are not computed ahead. The client shows them as the server sends them.
 - A client that claims more time than has passed is held back by the server.
 
 ### Moving the own figure in 2D

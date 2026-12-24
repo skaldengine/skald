@@ -17,9 +17,12 @@ mod mode;
 mod plan;
 #[cfg(test)]
 mod probe;
+mod pull;
 mod rope;
+mod run;
 mod rungs;
 mod scale;
+mod seed;
 mod squeeze;
 mod swim;
 #[cfg(test)]
@@ -36,9 +39,13 @@ pub use cord::Cord;
 pub use ctx::{Ctx, Me};
 pub use ledge::Lip;
 pub use mode::{Go, Mode};
+pub(crate) use seed::Seed;
 pub use skald_scene::{LadderDesc, RopeDesc};
 
-use crate::anim::{ClipSet, Hold};
+use crate::{
+    anim::{ClipSet, Hold},
+    phys::Moved,
+};
 use glam::{Quat, Vec3};
 use limb::Limbs;
 use std::sync::Arc;
@@ -80,6 +87,16 @@ pub struct Travel {
     held: f32,
     /// Im letzten Bild kam ein neuer Zustand, seine Haltung ist erst in diesem zu sehen
     fresh: bool,
+    /// Geht je Eingabe ihres Spielers, nicht einmal je Bild: Ein Skript lenkt sie in `net.move`
+    pub(crate) strides: bool,
+    /// Für die Eingabe, die gerade an der Reihe ist, ist schon gesagt, was sie will
+    pub(crate) heard: bool,
+    /// Lage des Leibs nach dem letzten Schritt
+    body: Quat,
+    /// Umzug des Dings, an dem sie hängt, seit ihrer letzten Eingabe
+    pub(crate) owed: Option<Moved>,
+    /// So oft sprang sie schon ab oder zum nächsten Halt
+    pub leaps: u32,
 }
 /// Was `run` für dieses Bild will
 pub struct Frame {
@@ -119,6 +136,11 @@ impl Travel {
             free: [false; 9],
             held: 0.0,
             fresh: false,
+            strides: false,
+            heard: false,
+            body: Quat::IDENTITY,
+            owed: None,
+            leaps: 0,
         }
     }
     pub fn attached(&self) -> bool {
@@ -162,133 +184,7 @@ impl Travel {
         self.tell(self.mode.name(), 0.0, 0.0);
     }
     fn tell(&mut self, what: &'static str, value: f32, speed: f32) {
+        self.leaps += u32::from(matches!(what, "leap" | "jump"));
         self.told.push(Told { what, value, speed });
-    }
-    /// Ein Bild. `me` geht hinein und kommt am neuen Ort heraus
-    fn run(&mut self, me: &mut Me, cx: &Ctx) -> Frame {
-        self.cool -= cx.dt;
-        self.held += cx.dt;
-        self.limbs.run(cx);
-        let walked = !self.attached();
-        if walked {
-            self.held = 0.0;
-        }
-        let f = self.step(me, cx);
-        if walked && self.attached() {
-            // Vom Boden weg: der neue Zustand bewegt sie schon in diesem Bild
-            return Frame { cut: true, ..self.step(me, &Ctx { new: true, ..*cx }) };
-        }
-        f
-    }
-    fn step(&mut self, me: &mut Me, cx: &Ctx) -> Frame {
-        let ask = self.ask;
-        let was = self.mode.name();
-        let mut f = Frame {
-            hold: None,
-            clip: "",
-            pace: 1.0,
-            afloat: 0.0,
-            placed: false,
-            launch: None,
-            pull: None,
-            cut: std::mem::take(&mut self.fresh),
-        };
-        let before = me.vel;
-        let (body, mut go) = match &mut self.mode {
-            Mode::Foot => (None, self.on_foot(me, cx, &mut f)),
-            Mode::Way(w) => {
-                f.clip = w.clip;
-                f.pace = clips::find(&self.clips, w.clip).map_or(1.0, |c| c.len / w.len());
-                let (b, then) = w.run(me, &mut self.limbs, cx);
-                (Some((b, 25.0)), then.map(|t| t.go(me, cx)))
-            }
-            Mode::Hang(h) => {
-                let (b, go) = h.run(me, &mut self.limbs, &ask, cx);
-                f.clip = if h.braced { "tr_hang" } else { "tr_dangle" };
-                (Some((b, 38.0)), go)
-            }
-            Mode::Wall(w) => {
-                f.clip = "tr_climb";
-                let (b, go) = w.run(me, &mut self.limbs, &ask, cx);
-                (Some((b, 25.0)), go)
-            }
-            Mode::Ladder(r) => {
-                f.clip = "tr_climb";
-                let (b, go) = r.run(me, &mut self.limbs, &ask, cx);
-                (Some((b, 10.0)), go)
-            }
-            Mode::Rope(r) => {
-                f.clip = r.clip();
-                let (b, go) = r.run(me, &mut self.limbs, &ask, cx);
-                f.pull = r.load(me.id);
-                (Some((b, 40.0)), go)
-            }
-            Mode::Swim(s) => {
-                let (b, go) = s.run(me, &ask, cx);
-                (f.clip, f.pace) = s.look();
-                f.afloat = clips::afloat(f.clip);
-                if self.limbs.0.iter().any(|l| l.goal().w > 0.0) {
-                    self.limbs.free(0.2);
-                }
-                (Some((b, 62.0)), go)
-            }
-            Mode::Squeeze(q) => {
-                (f.clip, f.placed) = ("tr_squeeze", true);
-                self.out = q.dir();
-                (None, q.run(me, &mut self.limbs, &ask, cx))
-            }
-        };
-        f.hold = match body {
-            Some((b, point)) => {
-                let (rock, floor) = (self.mode.rock().near(me, cx), self.mode.floor());
-                Some(Hold { rock, floor, ..self.limbs.hold(b, point) })
-            }
-            None if self.attached() => {
-                let rock = self.mode.rock().near(me, cx);
-                Some(Hold { walks: true, rock, ..self.limbs.hold(Quat::IDENTITY, 0.0) })
-            }
-            None => None,
-        };
-        if let Some(Go::Jump(v) | Go::Fall(v)) = &mut go {
-            *v += self.mode.ride(me.pos, cx);
-        }
-        if let Some(b) = f.hold.filter(|h| !h.walks) {
-            self.out = b.body * Vec3::Z;
-        }
-        if let Some(go) = go {
-            f.launch = self.follow(go);
-            (f.hold, f.placed) = (f.hold.filter(|_| self.attached()), f.placed && self.attached());
-        }
-        let now = self.mode.name();
-        if now != was {
-            (self.fresh, f.cut) = (self.attached(), f.cut || !self.attached());
-            self.tell(now, 0.0, before.length());
-        }
-        f
-    }
-    /// Neuen Zustand annehmen. Gibt die Geschwindigkeit zurück, wenn sie jetzt frei ist.
-    fn follow(&mut self, go: Go) -> Option<Vec3> {
-        let (mode, out) = match go {
-            Go::Walk(v) => (Mode::Foot, Some(v)),
-            Go::Fall(v) | Go::Jump(v) => {
-                (self.flight, self.cool) = (Some(ctx::level(v)), 0.32);
-                (Mode::Foot, Some(v + Vec3::Y * 1e-3))
-            }
-            Go::Way(w) => (Mode::Way(w), None),
-            Go::Hang(l) => (Mode::Hang(hang::Hang::new(l)), None),
-            Go::Wall(w) => (Mode::Wall(w), None),
-            Go::Ladder(r) => (Mode::Ladder(r), None),
-            Go::Rope(r) => (Mode::Rope(r), None),
-            Go::Swim(s) => (Mode::Swim(s), None),
-            Go::Squeeze(q) => (Mode::Squeeze(q), None),
-        };
-        self.mode = mode;
-        self.push = 0.0;
-        if self.attached() {
-            (self.flight, self.top) = (None, None);
-        } else {
-            self.bare();
-        }
-        out
     }
 }

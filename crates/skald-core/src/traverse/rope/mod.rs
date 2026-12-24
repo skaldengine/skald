@@ -27,9 +27,9 @@ const APART: f32 = 0.22;
 pub struct Swing {
     pub id: u32,
     /// Meter vom Anfang des Seils bis zu den Händen
-    s: f32,
-    hand: Vec3,
-    v: Vec3,
+    pub(super) s: f32,
+    pub(super) hand: Vec3,
+    pub(super) v: Vec3,
     face: Vec3,
     /// Schwingt oder klettert der Stick?
     swings: bool,
@@ -40,12 +40,12 @@ pub struct Swing {
     /// Stehen die Füße an der Wand?
     treads: bool,
     /// Griffe der Hände, Meter vom Anfang
-    at: [f32; 2],
+    pub(super) at: [f32; 2],
     pub t: f32,
     /// Haken fliegt noch: Sekunden seit dem Wurf und seine Flugzeit
-    throw: Option<(f32, f32)>,
+    pub(super) throw: Option<(f32, f32)>,
     /// So viel wird noch eingeholt oder nachgelassen
-    reel: f32,
+    pub(super) reel: f32,
     /// Tempo am Seil hinab
     pace: f32,
     up: Vec3,

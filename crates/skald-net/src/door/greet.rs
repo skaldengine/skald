@@ -16,7 +16,7 @@ pub const TELL: u8 = 0x15;
 pub const WAVE: u8 = 0x16;
 const MAGIC: [u8; 4] = *b"SKLD";
 /// Fassung dieser Pakete und aller danach
-pub const VERSION: u8 = 5;
+pub const VERSION: u8 = 6;
 /// Eine Frage ist nie kürzer als ihre Antwort
 const PADDED: usize = 600;
 
