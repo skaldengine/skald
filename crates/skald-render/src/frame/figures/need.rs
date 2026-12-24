@@ -55,13 +55,18 @@ fn wants(res: &Resources, things: &[Instance], eye: &Eye, n: u64) -> Vec<Want> {
         things.iter().filter_map(|i| Some((i.skinned?, i.spot(cam)?, i.lod_bias, !i.body.is_empty()))).collect();
     who.sort_by(|a, b| a.1.0.distance_squared(cam).total_cmp(&b.1.0.distance_squared(cam)));
     let mut all = vec![];
+    let mut new = 0;
     for (s, (pos, scale), bias, free) in who {
         let k = &res.skinned[s as usize];
         let m = &res.meshes[k.mesh as usize];
         let size = (m.radius + m.center.length()) * scale * 1.3;
         let d = pos.distance(cam);
         let seen = eye.frustum[..4].iter().all(|p| Vec3::from_slice(p).dot(pos) + p[3] > -size);
-        let near = d < 11.0 * scale.max(0.6) && fine < 6;
+        // Das genaue Netz einer Figur entsteht, wenn sie das erste Mal nahe ist. Kommen mehrere zugleich, eines je Bild,
+        // sonst stockt es. Wer gerade erst auftaucht, hat noch keines, das so lange reichte
+        let have = k.near.is_some() || k.fresh || new == 0;
+        let near = d < 11.0 * scale.max(0.6) && fine < 6 && have;
+        new += (near && k.near.is_none()) as usize;
         fine += near as usize;
         // Kleinster Fehler, der von hier aus noch erlaubt ist: geometry.slang benutzt genau denselben Wert
         // Kein `clamp`: Liegt eine Figur ganz unter ihrem Ursprung, ist die obere Grenze negativ
