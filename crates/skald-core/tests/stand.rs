@@ -105,3 +105,20 @@ fn parts_go_on_where_they_were_when_their_scene_comes_back() {
     assert_eq!(g.eval(state).unwrap(), was, "after loading");
     assert_eq!(g.eval("return parts.on('alarm')").unwrap(), "true");
 }
+#[test]
+fn a_lamp_and_other_looks_stay() {
+    let scene = "[[entity]]\nname = \"lamp\"\nlight = { power = 5 }\nfire = {}\n[[entity]]\nname = \"rock\"\n";
+    let a = game("stand_aussehen", &[("scenes/s.toml", scene), ("scripts/s.luau", "")]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    let change = "local l, r = world:find('lamp'), world:find('rock'); l:light{ kind = 'spot', outer = 20, range = 9 }; \
+                  l.power = 8; l.fire_tint = v3(0.5, 1, 0.25); r.channels = { 2 }; r.climb = false; r.snow = 0.5; \
+                  r:light{ range = 4 }; r.name = 'stone'";
+    g.eval(change).unwrap();
+    run(&mut g, &a, 2);
+    let state = "local l, r = world:find('lamp'), world:find('stone'); local d = l:light(); return d.kind, d.outer, \
+                 d.range, l.power, l.fire_tint.x, r.channels[1], r.climb, r.snow, r:light().range";
+    let was = g.eval(state).unwrap();
+    assert_eq!(was, "spot 20 9 8 0.5 2 false 0.5 4");
+    let mut g = again(&g, &a);
+    assert_eq!(g.eval(state).unwrap(), was);
+}
