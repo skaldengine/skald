@@ -22,7 +22,7 @@ pub use carry::Spot;
 pub use disk::{Conflict, Refresh, Saved, write};
 pub use divide::{LONG, Split};
 pub use history::Changes;
-pub use query::Info;
+pub use query::{Info, Sort};
 pub use review::{Foreign, KeyChange};
 
 use crate::{ThingId, text::Block};

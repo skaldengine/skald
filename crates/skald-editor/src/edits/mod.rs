@@ -142,7 +142,7 @@ fn flip(s: &mut std::collections::HashSet<ThingId>, t: ThingId, on: bool) {
     };
 }
 fn is(p: &Project, t: ThingId, k: ThingKind) -> bool {
-    p.info(t).is_some_and(|i| i.kind == Kind::Thing(k))
+    p.sort(t).is_some_and(|i| i.kind == Kind::Thing(k))
 }
 
 impl Editor {
