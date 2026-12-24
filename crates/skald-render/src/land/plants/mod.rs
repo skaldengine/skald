@@ -26,7 +26,7 @@ use std::{
 /// Kante eines Stücks und bis zu welcher Sichtweite seine Arten reichen. Das erste ist das Gras
 const RINGS: [(f32, f32); 5] = [(16.0, 0.0), (32.0, 100.0), (64.0, 320.0), (128.0, 1000.0), (256.0, f32::MAX)];
 /// Weiter als so wächst kein Gras: Jedes sichtbare Stück ist eine Zeile in der Tabelle der Dinge
-const GRASS: f32 = 75.0;
+pub(super) const GRASS: f32 = 75.0;
 /// Stücke, die fertig sind, nimmt ein Bild nur, bis so viele Pflanzen dazugekommen sind. Der Rest wartet auf das nächste
 const PORTION: usize = 6000;
 /// So viele Bilder bleibt ein Stück, das zu weit weg ist: das zweite, sobald mehr als [`FULL`] Blöcke belegt sind

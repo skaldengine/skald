@@ -482,7 +482,7 @@ A wood looks like one when its edge is soft: give it a second row with the same 
 | `detail` | 1 | As for plants |
 | `tint` | `[1, 1, 1]` | |
 
-Grass ends 75 m from the camera at the latest and gets thinner towards that. Do not plant single blades: a model that is a patch of about a metre with more than 200 loose blades keeps its shape from afar, because blades then join into wider ones instead of disappearing. `per_m2` between 1 and 2 is dense with such patches.
+Grass ends 75 m from the camera at the latest and gets thinner towards that. Where it is missing, the ground takes on its colour, as densely as it stands there, so a meadow goes on to the horizon. The colour is the mean of the materials of its `models` times `tint`. Do not plant single blades: a model that is a patch of about a metre with more than 200 loose blades keeps its shape from afar, because blades then join into wider ones instead of disappearing. `per_m2` between 1 and 2 is dense with such patches.
 
 `[[biome]]` in the land file says where it grows:
 

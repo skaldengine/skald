@@ -27,7 +27,7 @@ pub use frame::{
 };
 pub use gpu_types::{MistGpu, RibbonVert, Stamp, Tread, UiFrame, UiItem, rows};
 pub use lamps::{Glow, Lamp, MAX_LAMPS, Pictures, Shape};
-pub use land::{GroundLook, LandLook, LandStream, Shown as LandShown};
+pub use land::{GroundLook, LandLook, LandStream, Shown as LandShown, TurfLook};
 pub use overlay::Overlay;
 pub use own::{
     ComputeDesc, Does, Given, Hook, Kind as OwnKind, OwnLook, OwnShader, OwnValue, ScreenAt, ScreenDesc, ScreenView,
