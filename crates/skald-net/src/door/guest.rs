@@ -10,7 +10,7 @@ use crate::{
     conn::{CONTROL, Conn, DATA, MOST, SILENCE},
     directory::Meeting,
     line::{Line, MS, SEC, Time},
-    secret::{Key, begin, random},
+    secret::{Key, begin, mix, random},
 };
 use std::net::SocketAddr;
 
@@ -37,6 +37,8 @@ pub struct Wish {
     pub known: Vec<(Key, [u8; 16])>,
     /// Wer weitermacht, wenn der Server verschwindet: Adresse und Schlüssel
     pub heir: Option<(SocketAddr, Key)>,
+    /// Aus dem Code des Raums, durch den der Weg führt
+    pub room: Option<Key>,
 }
 #[derive(Clone, Debug, PartialEq)]
 pub enum Phase {
@@ -106,17 +108,26 @@ impl Guest {
         (self.next, self.tries, self.conn, self.called) = (0, 0, None, false);
         self.phase = Phase::Knocking;
         let mut b = [0; 256];
-        self.noise = begin(&self.wish.game.to_le_bytes(), &self.wish.password, None).ok();
+        let psk = self.wish.room.map_or(self.wish.password, |r| mix(&self.wish.password, &r));
+        self.noise = begin(&self.wish.game.to_le_bytes(), &psk, None).ok();
         let n = self.noise.as_mut().and_then(|h| h.write_message(&[], &mut b).ok()).unwrap_or(0);
         self.first = b[..n].to_vec();
     }
     pub fn pump(&mut self, line: &mut dyn Line, now: Time) {
+        line.tend(now);
         let mut buf = [0; 2048];
         for _ in 0..4096 {
             let Some((n, from)) = line.recv(&mut buf) else { break };
             self.take(&buf[..n], from, now);
         }
         self.tend(now);
+        if self.seat.is_none()
+            && let Some(r) = line.room()
+            && let Some(why) = r.fault().filter(|_| r.is_refused() || matches!(self.phase, Phase::Over(_)))
+            && self.conn.is_none()
+        {
+            self.phase = Phase::Over(why.into());
+        }
     }
     pub fn take(&mut self, data: &[u8], from: SocketAddr, now: Time) {
         if Some(from) == self.wish.meet {
