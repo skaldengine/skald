@@ -97,7 +97,7 @@ impl Phys {
         q = if q.w < 0.0 { -q } else { q };
         let most = force * dt / b.mass().max(0.1);
         let (now, want) = (g(b.linvel()), (away / dt * 0.35).clamp_length_max(12.0));
-        b.set_linvel(v(now + (want - now).clamp_length_max(most) - g(self.w.gravity) * dt), true);
+        b.set_linvel(v(now + (want - now).clamp_length_max(most) - self.rules.gravity * dt), true);
         b.set_angvel(v((q.to_scaled_axis() / dt * 0.3).clamp_length_max(14.0)), true);
         away.length()
     }
