@@ -111,8 +111,16 @@ fn follow(cx: &mut Cx, what: Named, from: &str, to: &str) {
         Named::Scene => {
             cx.ed.tabs.renamed(from, to);
             cx.ed.look.renamed(from, to);
+            follow(cx, Named::Script, from, to);
             if cx.ed.docs.scene == from {
                 show(cx, to);
+            }
+        }
+        // Ein Skript kann auch bleiben, wenn seine Szene geht
+        Named::Script => {
+            let file = |n: &str| format!("scripts/{n}.luau");
+            if !cx.ed.docs.p.has(&file(from)) {
+                cx.ed.code.renamed(&file(from), &file(to));
             }
         }
         Named::Material if cx.ed.material.name == from => cx.ed.material.name = to.into(),

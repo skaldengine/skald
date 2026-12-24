@@ -91,6 +91,7 @@ pub fn manual(p: &skald_edit::Project, i: &Info) -> Vec<Field> {
     if known { fields::fields(p, i, "") } else { vec![] }
 }
 pub use fields::strip;
+pub(crate) use shelf::row;
 pub use tiles::all as tile_sets;
 
 struct Files;

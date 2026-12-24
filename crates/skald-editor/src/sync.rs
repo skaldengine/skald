@@ -85,6 +85,7 @@ impl Editor {
         self.remap(w);
         (self.sync.seen, self.sync.last) = (self.docs.p.revision(), None);
         self.docs.p.take_changes();
+        self.warn_unsaved_scripts();
     }
     /// Nach dem Spielen steht wieder die alte Welt da. Sie holt nach, was sich im Text inzwischen getan hat
     pub fn back_to_edit(&mut self, w: &World) {

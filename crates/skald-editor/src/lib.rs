@@ -6,6 +6,7 @@ pub mod asset;
 pub mod beside;
 pub mod bots;
 pub mod clips;
+pub mod code;
 mod commands;
 pub mod console;
 pub mod data;

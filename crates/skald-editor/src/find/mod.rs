@@ -256,18 +256,16 @@ fn go(cx: &mut Cx, h: &Hit) -> Option<(String, String, u32)> {
         cx.ed.ask(Ask::Scene(s.into()));
         return Some((s.into(), h.file.clone(), h.line));
     }
-    if !cx.ed.show_file(&h.file) {
-        cx.ed.open_file(&format!("{}:{}", h.file, h.line));
-    }
+    crate::code::go(cx, &format!("{}:{}", h.file, h.line));
     None
 }
 /// `scenes/harbour/boats.toml` gehört zu `harbour`
-fn scene(file: &str) -> Option<&str> {
+pub(crate) fn scene(file: &str) -> Option<&str> {
     let f = file.strip_prefix("scenes/")?;
     f.split_once('/').map(|x| x.0).or_else(|| f.strip_suffix(".toml"))
 }
 /// Das Ding auswählen, in dessen Text diese Zeile steht, bei vielen in Zeilen genau das eine
-fn pick(cx: &mut Cx, file: &str, line: u32) {
+pub(crate) fn pick(cx: &mut Cx, file: &str, line: u32) {
     let p = &cx.ed.docs.p;
     let Some(i) = p.list(file).into_iter().rfind(|i| i.line <= line) else { return };
     let row = p.rows(i.id).into_iter().map(|r| Item::row(i.id, r)).find(|r| p.line(*r) == Some(line));

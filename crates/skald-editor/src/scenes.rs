@@ -13,7 +13,7 @@ use std::path::PathBuf;
 pub const ACTIONS: &[Action] = &[
     Action::new("scene.script", "Open the script of the scene", "", |cx| {
         let at = format!("scripts/{}.luau", cx.ed.docs.scene);
-        cx.ed.open_file(&at);
+        crate::code::go(cx, &at);
     })
     .icon(icons::FILE_CODE)
     .menu("File")
