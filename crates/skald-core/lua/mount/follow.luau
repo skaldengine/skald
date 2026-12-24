@@ -39,6 +39,11 @@ local function appear(h, to)
     return false
 end
 
+-- Auslaufen und stehen
+local function halt(h, dt)
+    h.s.e = h.e
+    beast.halt(h.s, dt)
+end
 -- Laufen, wohin es soll. Gibt die Entfernung zurück
 local function run(h, to, speed, stop, dt)
     local s, e = h.s, h.e
@@ -83,7 +88,7 @@ local function come(h, dt)
     -- Beim Folgen erst loslaufen, wenn der Abstand wirklich größer wird
     h.goes = far > stop + (if h.goes then 0.3 else 2)
     if not h.goes then
-        beast.halt(h.s, dt)
+        halt(h, dt)
         if calls and h.s.speed < 0.5 then arrive(h) end
         return
     end
@@ -100,14 +105,14 @@ local function roam(h, dt)
         end
         return
     end
-    beast.halt(h.s, dt)
+    halt(h, dt)
     if h.idle <= 0 and h.e.clip ~= "graze" then
         local p = h.home + dir_of(rand(0, 360)) * rand(2, h.o.roam)
         h.spot, h.best, h.lost = p, math.huge, 0
     end
 end
 local function stay(h, dt)
-    beast.halt(h.s, dt)
+    halt(h, dt)
     h.idle -= dt
     if h.idle > 0 or h.s.speed > 0 then return end
     local list = h.o.idles

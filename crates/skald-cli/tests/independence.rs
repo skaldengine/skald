@@ -20,7 +20,9 @@ fn walk(d: &Path, v: &mut Vec<PathBuf>) {
 }
 /// Zeilen, die in dieser Datei zum Programm gehören: alles vor den Tests an ihrem Ende
 fn code(t: &str) -> impl Iterator<Item = (usize, &str)> {
-    t.split("#[cfg(test)]\nmod ").next().unwrap_or(t).lines().enumerate()
+    let tests = ["#[cfg(test)]\nmod ", "#[cfg(test)]\npub mod "];
+    let end = tests.iter().filter_map(|m| t.find(m)).min().unwrap_or(t.len());
+    t[..end].lines().enumerate()
 }
 /// Ein ganzes Wort, `klamm_wand` zählt, `Klammer` nicht
 fn has(line: &str, word: &str) -> bool {
@@ -44,7 +46,11 @@ fn no_demo_is_named_in_the_engine() {
         let maker = ["workspace.rs", "place/new.rs", "boot.rs"].iter().any(|m| at.ends_with(m));
         for (i, l) in code(&t) {
             let demo = DEMOS.iter().find(|d| has(l, d)).map(|d| format!("names the demo '{d}'"));
-            let path = PATHS.iter().find(|p| !maker && l.contains(*p)).map(|p| format!("builds a path itself: {p}"));
+            // Der Ordner eines Spiels ist nicht der der Engine
+            let path = PATHS
+                .iter()
+                .find(|p| !maker && l.contains(*p) && !l.contains(&format!("game(){p}")[..]))
+                .map(|p| format!("builds a path itself: {p}"));
             // Im fertigen Spiel ist die Ordnung fest, und die Vorlagen liegen in ihrer eigenen Kiste
             let own = ["tools/build/", "crates/skald-start/", "upscale/dll.rs"].iter().any(|o| at.contains(o));
             let path = path.filter(|_| !own);

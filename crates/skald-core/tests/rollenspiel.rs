@@ -6,7 +6,7 @@ use hilfe::{game, puppe, run};
 use skald_core::script::Game;
 
 const SCENE: &str = "[canvas]\ngravity = 0
-[[entity]]\nname = \"hero\"\nsprite = \"person\"\npos = [0, 0]
+[[entity]]\nname = \"hero\"\nsprite = \"person\"\npos = [0, 0]\nbody = { kind = \"mover\", size = [0.6, 0.4] }
 [[entity]]\nname = \"wren\"\nsprite = \"person\"\npos = [0, 1.4]\nparts.use = { text = \"Talk\" }
 [[entity]]\nname = \"chest\"\nsprite = \"person\"\npos = [0, -1.2]\nparts.use = { text = \"Open\" }\n";
 const PERSON: &str = "image = \"doll\"\ncell = [4, 4]\n[clip.idle]\nframes = \"0\"\n";
