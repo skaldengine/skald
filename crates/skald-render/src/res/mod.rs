@@ -34,7 +34,7 @@ pub(crate) use once::Once;
 pub use paint::PaintDesc;
 pub use sheet::Sheet;
 pub use skald_asset::{Reach, Spot};
-pub use skinned::{POOL, Skinned};
+pub use skinned::Skinned;
 pub use stack::{By, MOST_LAYERS, StackDesc, TermDesc};
 pub use stream::StreamStats;
 pub(crate) use stream::rays;
