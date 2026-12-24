@@ -3,6 +3,10 @@
 //! ab: auf dem Thread des Ausgabegeräts oder, für Filme und Prüfungen, genau dann, wenn jemand den Ton abholt.
 mod board;
 pub mod clip;
+#[cfg(feature = "device")]
+mod device;
+#[cfg(not(feature = "device"))]
+#[path = "device/none.rs"]
 mod device;
 pub mod dsp;
 pub mod look;

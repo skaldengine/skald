@@ -17,7 +17,8 @@ skald-files.workspace = true
 skald-gpu.workspace = true
 skald-asset.workspace = true
 skald-render.workspace = true
-skald-sound.workspace = true
+skald-sound = { workspace = true, features = ["device"] }
+skald-server.workspace = true
 skald-core.workspace = true
 skald-drive.workspace = true
 skald-land.workspace = true

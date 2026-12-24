@@ -1,10 +1,10 @@
 //! `skald net find`: offene Spiele im eigenen Netz und im Verzeichnis.
-use crate::link::place;
 use anyhow::{Context, Result};
 use serde_json::json;
 use skald_core::files::Workspace;
 use skald_core::net::Rules;
 use skald_net::{door::number, lan::Finder, secret::spell};
+use skald_server::place;
 use std::{
     net::SocketAddr,
     time::{Duration, Instant},

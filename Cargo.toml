@@ -26,7 +26,9 @@ skald-sim = { path = "crates/skald-sim" }
 skald-net = { path = "crates/skald-net" }
 skald-work = { path = "crates/skald-work" }
 skald-editor = { path = "crates/skald-editor" }
-skald-sound = { path = "crates/skald-sound" }
+# Ein Gerät öffnet nur, wer ein Fenster hat (skald-cli). Ein Server kommt ohne aus
+skald-sound = { path = "crates/skald-sound", default-features = false }
+skald-server = { path = "crates/skald-server" }
 skald-edit = { path = "crates/skald-edit" }
 skald-matter = { path = "crates/skald-matter" }
 skald-read = { path = "crates/skald-read" }

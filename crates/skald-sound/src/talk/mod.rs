@@ -2,6 +2,10 @@
 //! Wie die Stücke von hier nach dort kommen, ist Sache des Spiels. Nummern sagen, was fehlt.
 mod coder;
 mod far;
+#[cfg(feature = "device")]
+mod mic;
+#[cfg(not(feature = "device"))]
+#[path = "no_mic.rs"]
 mod mic;
 
 pub use coder::{Packer, Unpacker};

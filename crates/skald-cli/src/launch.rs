@@ -1,5 +1,6 @@
 //! Womit ein ausgeliefertes Spiel gestartet werden darf: seine wenigen Angaben und ihre Hilfe.
 use crate::link::Link;
+use skald_server::Opts;
 use std::path::PathBuf;
 
 const ARGS: [(&str, &str); 22] = [
@@ -35,9 +36,6 @@ const NEEDS: [(&str, &str); 6] = [
     ("--keep", "--server"),
     ("--players", "--server"),
 ];
-/// Was es bei einem Spiel nicht gibt, das nur aus einem Server besteht
-const SEEN: [&str; 10] =
-    ["--window", "--mute", "--hitches", "--report", "--out", "--pictures", "--join", "--watch", "--host", "--server"];
 
 #[derive(Default, Debug, PartialEq)]
 pub struct Launch {
@@ -53,6 +51,26 @@ pub struct Launch {
     pub world: Option<String>,
     pub players: Option<usize>,
     pub link: Link,
+}
+impl Launch {
+    /// Was `--server` davon wissen muss
+    pub fn serve(self) -> Opts {
+        let l = self.link;
+        Opts {
+            scene: self.scene,
+            port: l.port,
+            players: self.players,
+            name: l.name,
+            password: l.password,
+            room: l.room,
+            relay: l.relay,
+            relay_only: l.relay_only,
+            local: l.local,
+            keep: self.keep,
+            world: self.world.map(Into::into),
+            ..Default::default()
+        }
+    }
 }
 /// `None`: nur die Hilfe zeigen. Der Fehler ist ein fertiger Satz.
 pub fn parse(words: impl Iterator<Item = String>) -> Result<Option<Launch>, String> {
@@ -122,10 +140,9 @@ pub fn parse(words: impl Iterator<Item = String>) -> Result<Option<Launch>, Stri
     }
     Ok(Some(l))
 }
-/// `name`: Programmdatei, so wie man sie aufruft. `server`: Sie kann nichts anderes sein
-pub fn help(name: &str, server: bool) -> String {
-    let fits = |a: &str| !server || a.split(' ').next().is_none_or(|w| !SEEN.contains(&w));
-    let list: String = ARGS.iter().filter(|a| fits(a.0)).map(|(a, t)| format!("  {a:<17}{t}\n")).collect();
+/// `name`: Programmdatei, so wie man sie aufruft
+pub fn help(name: &str) -> String {
+    let list: String = ARGS.iter().map(|(a, t)| format!("  {a:<17}{t}\n")).collect();
     format!("Usage: {name} [options]\n\n{list}")
 }
 
@@ -153,7 +170,9 @@ mod tests {
     #[test]
     fn a_server_is_only_there_for_others() {
         let l = start("--server --players 12 --keep s.json").unwrap().unwrap();
-        assert_eq!((l.players, l.keep), (Some(12), Some("s.json".into())));
+        assert_eq!((l.players, l.keep.clone()), (Some(12), Some("s.json".into())));
+        let o = l.serve();
+        assert_eq!((o.players, o.keep), (Some(12), Some("s.json".into())));
         for s in ["--server --join 10.0.0.2", "--host --server", "--server --players 0", "--host --players 3"] {
             assert!(start(s).is_err(), "{s}");
         }
@@ -196,10 +215,7 @@ mod tests {
     }
     #[test]
     fn help_names_every_argument() {
-        let h = help("Game.exe", false);
+        let h = help("Game.exe");
         assert!(ARGS.iter().all(|(a, t)| h.contains(a) && h.contains(t)));
-        let h = help("Server.exe", true);
-        assert!(h.contains("--room ") && h.contains("--players ") && !h.contains("  --window"));
-        assert!(SEEN.iter().all(|s| ARGS.iter().any(|(a, _)| a.split(' ').next() == Some(*s))));
     }
 }

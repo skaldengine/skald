@@ -3,13 +3,13 @@ mod talk;
 
 pub use talk::key;
 
-use super::signal;
-use crate::link::{Link, invitation, place};
-use anyhow::{Context, Result};
+use crate::{invitation, place, signal};
+use anyhow::{Context, Result, ensure};
+use serde::Deserialize;
 use serde_json::json;
 use skald_core::{
     assets::Assets,
-    files::Workspace,
+    files::{self, Workspace},
     input::Input,
     net::{Halt, HostOpts, Net},
     script::Game,
@@ -24,80 +24,29 @@ use std::{
 };
 use talk::{console, keep, kept, people, room, say, stats};
 
-#[derive(clap::Args)]
+/// Wie der Server laufen soll. Dieselben Namen stehen auf der Kommandozeile und in der Datei von `--settings`
+#[derive(Clone, Debug, Default, Deserialize, PartialEq)]
+#[serde(default, deny_unknown_fields)]
 pub struct Opts {
-    /// Scene, default is the start scene of the game. A world from --world goes on where it was
-    #[arg(long)]
-    scene: Option<String>,
-    /// UDP port, default is the one in net.toml
-    #[arg(long)]
-    port: Option<u16>,
-    /// Most players, default is the number in net.toml
-    #[arg(long)]
-    players: Option<usize>,
-    /// Name in the lists of open games
-    #[arg(long, default_value = "")]
-    name: String,
-    /// Text about the game for those who look for one, up to 128 bytes
-    #[arg(long, value_name = "TEXT", default_value = "")]
-    tags: String,
-    #[arg(long, default_value = "")]
-    password: String,
-    /// File with a key: only players with a ticket from 'skald net token' may join
-    #[arg(long, value_name = "FILE")]
-    tokens: Option<PathBuf>,
-    /// List the game in this directory, default is the one in net.toml
-    #[arg(long, value_name = "ADDRESS")]
-    directory: Option<String>,
-    /// Open a room at the relay: others join with its code, and no router has to let anybody in
-    #[arg(long)]
-    room: bool,
-    /// Relay for the room, default is the one in net.toml
-    #[arg(long, value_name = "ADDRESS", requires = "room")]
-    relay: Option<String>,
-    /// Tell nobody in the room the address of this computer, everything goes through the relay
-    #[arg(long, requires = "room")]
-    relay_only: bool,
-    /// Only for programs on this computer
-    #[arg(long)]
-    local: bool,
-    /// Keep 'store' of the scripts in this file, so that it is still there after a restart
-    #[arg(long, value_name = "FILE")]
-    keep: Option<PathBuf>,
-    /// Keep the whole world and everybody who was ever in it in this folder: 'skald docs worlds'
-    #[arg(long, value_name = "FOLDER", conflicts_with = "keep")]
-    world: Option<PathBuf>,
-    /// Stop after this many seconds
-    #[arg(long)]
-    seconds: Option<f32>,
-}
-impl Opts {
-    /// Für ein ausgeliefertes Spiel
-    #[allow(dead_code)]
-    pub fn of(l: Link, scene: Option<String>, players: Option<usize>) -> Self {
-        Self {
-            scene,
-            port: l.port,
-            players,
-            name: l.name,
-            tags: String::new(),
-            password: l.password,
-            tokens: None,
-            directory: None,
-            room: l.room,
-            relay: l.relay,
-            relay_only: l.relay_only,
-            local: l.local,
-            keep: None,
-            world: None,
-            seconds: None,
-        }
-    }
-    /// Was er behält: `store` in einer Datei oder die ganze Welt in einem Ordner
-    #[allow(dead_code)]
-    pub fn keeps(self, keep: Option<PathBuf>, world: Option<PathBuf>) -> Self {
-        Self { keep, world, ..self }
-    }
+    pub scene: Option<String>,
+    pub port: Option<u16>,
+    pub players: Option<usize>,
+    /// Name in den Listen offener Spiele
+    pub name: String,
+    pub tags: String,
+    pub password: String,
+    /// Datei mit dem Schlüssel für Eintrittskarten
+    pub tokens: Option<PathBuf>,
+    pub directory: Option<String>,
+    pub room: bool,
+    pub relay: Option<String>,
+    pub relay_only: bool,
+    pub local: bool,
+    /// Datei für `store`
+    pub keep: Option<PathBuf>,
+    /// Ordner für die ganze Welt
+    pub world: Option<PathBuf>,
+    pub seconds: Option<f32>,
 }
 /// Läuft, bis jemand ihn beendet. Bei einem Neustart liest er die Dateien des Spiels noch einmal
 pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {
@@ -112,6 +61,20 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {
     signal::done();
     end
 }
+/// Ein Spiel ohne Grafikkarte
+pub fn open(root: &Workspace, game: &str) -> Result<Assets> {
+    let mut a = Assets::open(root, game)?;
+    ensure!(
+        files::exists(a.game.join("net.toml")),
+        "'{game}' has no net.toml, so there is nothing to play together. See: skald docs networking"
+    );
+    let m = a.all_models()?;
+    a.ready_unseen(&m)?;
+    a.load_infos(&m)?;
+    // Jeder Lauf für sich, nicht mit den Spielständen von jemandem
+    a.saves = Default::default();
+    Ok(a)
+}
 struct Server<'a> {
     o: &'a Opts,
     a: Assets,
@@ -122,7 +85,7 @@ struct Server<'a> {
 }
 impl<'a> Server<'a> {
     fn open(root: &Workspace, game: &str, o: &'a Opts) -> Result<Self> {
-        let a = super::open(root, game)?;
+        let a = open(root, game)?;
         let g = match &o.world {
             Some(d) => Game::lasting(&a, o.scene.as_deref(), d)?,
             None => {

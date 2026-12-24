@@ -1,0 +1,19 @@
+# {title}: docker compose up -d
+services:
+  server:
+    build: .
+    # The server sees the true addresses of the players, which bans and limits need. Linux only.
+    # Elsewhere take this line away and use:  ports: ["{port}:{port}/udp"]
+    network_mode: host
+    restart: unless-stopped
+    # Time to save the world
+    stop_grace_period: 1m
+    # For commands: docker compose attach server, then /who. Leave with Ctrl+P Ctrl+Q
+    stdin_open: true
+    tty: true
+    volumes:
+      - world:/world
+    # All options: docker compose run --rm server --help
+    command: ["--name", "{title}"]
+volumes:
+  world:

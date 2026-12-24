@@ -147,12 +147,12 @@ enum Cmd {
     #[command(subcommand)]
     Material(tools::material::Cmd),
     /// Run a server without graphics and sound. Others join with 'skald play --join ADDRESS'
-    Host(net::HostOpts),
+    Host(net::Host),
     /// Playing together: try a bad line, look for games, make tickets
     #[command(subcommand)]
     Net(net::Cmd),
     /// Keep a list of open games, for games whose net.toml names this computer as its directory
-    Directory(net::DirectoryOpts),
+    Directory(net::Directory),
     /// Compile all shaders of the engine, no graphics card needed. For scripts/pack_engine.py
     #[command(hide = true)]
     Shaders {

@@ -4,6 +4,10 @@ version.workspace = true
 license.workspace = true
 repository.workspace = true
 edition.workspace = true
+[features]
+# Lautsprecher und Mikrofon dieses Rechners. Ohne das rechnet der Mischer nur, und Linux braucht kein ALSA
+default = ["device"]
+device = ["dep:cpal"]
 [dependencies]
 anyhow.workspace = true
 glam.workspace = true
@@ -11,7 +15,7 @@ log.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 image.workspace = true
-cpal.workspace = true
+cpal = { workspace = true, optional = true }
 symphonia.workspace = true
 unsafe-libopus.workspace = true
 ogg.workspace = true
