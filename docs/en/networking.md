@@ -11,6 +11,8 @@ There are two models. Scripts look the same in both.
 | `server` | One program decides, the others send their input. Your own figure answers at once and is corrected if the server disagrees, everything else is shown a moment late but smooth. | Up to 64 players, large worlds, competitive games |
 | `rollback` | Everyone computes everything. Missing input is guessed, and if a guess was wrong the last moments are computed again. | 2 to 8 players: fighting, racing, co-op |
 
+[Your first multiplayer game](first-online-game.md) builds a small one file by file. The next section takes one that is finished.
+
 ## Two of you in five minutes
 
 ```sh
