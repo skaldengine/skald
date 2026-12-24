@@ -1,10 +1,13 @@
 // Licht mit weniger oder mehr als einem Strahl je Bildpunkt. In jeder Gruppe von 8 × 8 Punkten bekommen nur manche
 // einen Strahl, jedes Bild andere, die übrigen fragen ihre Nachbarn. Die Arbeit liegt dicht am Anfang der Gruppe:
 // So rechnen auf der Karte keine leeren Bahnen mit.
+// MANY: mehrere Proben je Strahl. Eine eigene Fassung, denn schon die Schleife um einen Strahl macht ihn auf einer
+// Arc A750 zwei- bis dreimal so teuer, auch wenn sie nur einmal läuft.
 #ifndef WITH_CLEAR
 #define NO_CLEAR
 #endif
 #include "rt_parts.slang"
+#include "rt_sure.slang"
 
 groupshared float4 G_AT[64]; // Normale, Abstand. a < 0: Himmel
 groupshared float4 G_SUN[64]; // Sonne. a: 1 = eigener Strahl
@@ -57,28 +60,42 @@ void lighting_sparse(uint3 id: SV_DispatchThreadID, uint3 group: SV_GroupID, uin
 
     uint r = seed_of(id.xy, f->number, 0);
     uint3 every = f->rays.xyz;
+#ifdef MANY
     uint n = f->rays.w;
+#endif
     if (k < 64 / every.x) {
         uint2 q = slot(k, every.x, f->number);
-        if (all(float2(base + q) < f->res) && lit_at(f, base + q, g))
-            G_SUN[q.y * 8 + q.x] = float4(sun_ray(f, g, base + q), 0, 0, 1);
+        if (all(float2(base + q) < f->res) && lit_at(f, base + q, g)) {
+            float sun;
+            // Nur mit einem Strahl je Bildpunkt: Sonst fielen beide Muster aufeinander
+            if (every.x > 1 || !sun_sure(f, g, base + q, sun)) sun = sun_ray(f, g, base + q);
+            G_SUN[q.y * 8 + q.x] = float4(sun, 0, 0, 1);
+        }
     }
     if (every.y > 0 && k < 64 / every.y) {
         uint2 q = slot(k, every.y, f->number), px = base + q;
         if (all(float2(px) < f->res) && lit_at(f, px, g)) {
+#ifdef MANY
             float3 c = 0;
             for (uint i = 0; i < n; i++) c += indirect_ray(f, g, blue2(f, px + i * 29, 2), f->reach.x, r).rgb;
             G_IND[q.y * 8 + q.x] = float4(c / n, 1);
+#else
+            G_IND[q.y * 8 + q.x] = float4(indirect_ray(f, g, blue2(f, px, 2), f->reach.x, r).rgb, 1);
+#endif
         }
     }
     if (every.z > 0 && k < 64 / every.z) {
         uint2 q = slot(k, every.z, f->number + 1), px = base + q;
         if (all(float2(px) < f->res) && lit_at(f, px, g) && mirrors(f, g)) {
+#ifdef MANY
             float3 c = 0;
             // Glatte Spiegel brauchen keine zweite Probe
             uint m = g.mt.x < .1 ? 1 : n;
             for (uint i = 0; i < m; i++) c += mirror_ray(f, g, blue2(f, px + i * 29, 3), f->reach.y, r);
             G_REF[q.y * 8 + q.x] = float4(c / m, 1);
+#else
+            G_REF[q.y * 8 + q.x] = float4(mirror_ray(f, g, blue2(f, px, 3), f->reach.y, r), 1);
+#endif
         }
     }
     GroupMemoryBarrierWithGroupSync();
