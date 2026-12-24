@@ -25,7 +25,8 @@ bool groom_of(inout Work w, VOut v, inout float3 way) {
     if ((w.m.flags & M_GROOM) == 0) return false;
     Paint g = w.m.paint;
     uint mask = uint(g.flake_size + .5);
-    float grows = mask == 0 ? 1 : saturate(dot(v.color, float4(mask == 1, mask == 2, mask == 3, mask == 4)));
+    float4 pick = select(mask == uint4(1, 2, 3, 4), float4(1), float4(0));
+    float grows = mask == 0 ? 1 : saturate(dot(v.color, pick));
     grows *= grows_at(w.m.glass, v.local);
     // Wie groß die Figur ist, verrät der Zuwachs je Bildpunkt in der Welt und im Modell
     float size = length(v.dwx) / max(length(v.dlx), 1e-9);

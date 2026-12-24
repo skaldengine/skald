@@ -48,7 +48,7 @@ void hair_seed(uint3 id: SV_DispatchThreadID) {
     s.pull = pack_n(s.far > 1e-7 ? pull / s.far : n);
     float4 color = unpack_u8(h->verts[t.v.x].color) * t.w.x + unpack_u8(h->verts[t.v.y].color) * t.w.y
         + unpack_u8(h->verts[t.v.z].color) * t.w.z;
-    float4 pick = float4(h->g.mask == 1, h->g.mask == 2, h->g.mask == 3, h->g.mask == 4);
+    float4 pick = select(h->g.mask == uint4(1, 2, 3, 4), float4(1), float4(0));
     float grows = h->g.mask == 0 ? 1 : saturate(dot(color, pick));
     grows *= spots_at(h->g.spots, h->g.soft, t.p);
     s.shares = uint(grows * 255 + .5) << 16 | uint(saturate(color.r) * 255 + .5) << 24 | 255;
