@@ -52,7 +52,7 @@ pub struct Log {
     open: Option<Vec<Step>>,
 }
 impl Log {
-    pub(super) fn add(&mut self, st: Step) {
+    pub(crate) fn add(&mut self, st: Step) {
         if let Some(all) = &mut self.open {
             return all.push(st);
         }
