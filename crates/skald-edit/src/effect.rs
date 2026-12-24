@@ -267,7 +267,8 @@ mod tests {
             let new = restyle(t, &r).unwrap_or_else(|e| panic!("{n}: {e:#}"));
             assert_eq!(new, restyle(t, &r).unwrap(), "{n}: the same number gives the same effect");
             assert_eq!(read(&new).emitter.len(), read(t).emitter.len());
-            assert_eq!(&restyle(t, &Restyle::default()).unwrap(), t, "{n}");
+            // Auf Windows kann Git die Dateien mit \r\n auschecken, geschrieben wird immer \n
+            assert_eq!(restyle(t, &Restyle::default()).unwrap(), t.replace("\r\n", "\n"), "{n}");
         }
     }
     #[test]
