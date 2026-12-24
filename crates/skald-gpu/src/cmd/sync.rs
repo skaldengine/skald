@@ -136,6 +136,18 @@ impl Cmd {
         self.due.borrow_mut().memory = Some(b);
         self
     }
+    /// Alles Geschriebene auch für die CPU sichtbar machen: Zähler und Messungen liest sie, sobald das Bild fertig ist
+    pub(super) fn to_cpu(&self) {
+        use vk::{AccessFlags2 as A, PipelineStageFlags2 as S};
+        let mut d = self.due.borrow_mut();
+        let b = d.memory.unwrap_or_default();
+        d.memory = Some(
+            b.src_stage_mask(b.src_stage_mask | S::ALL_COMMANDS)
+                .src_access_mask(b.src_access_mask | A::MEMORY_WRITE)
+                .dst_stage_mask(b.dst_stage_mask | S::HOST)
+                .dst_access_mask(b.dst_access_mask | A::HOST_READ),
+        );
+    }
     /// Was an Barrieren aussteht, in den Befehlspuffer schreiben: vor jeder Arbeit und an seinem Ende
     pub(super) fn settle(&self) {
         let mut d = self.due.borrow_mut();

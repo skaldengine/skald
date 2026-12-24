@@ -228,6 +228,7 @@ fn mood_gravity_water_and_volumes_stay() {
                  world:volume('trap') == nil";
     let was = g.eval(state).unwrap();
     assert_eq!(was, "red -2 3 1 true");
+    assert!(g.eval("world:pool('lake'):tide(0 / 0, 1)").is_err(), "a height that is no number");
     let mut g = again(&g, &a);
     run(&mut g, &a, 2);
     assert_eq!(g.eval(state).unwrap(), was);

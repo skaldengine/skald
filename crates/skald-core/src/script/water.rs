@@ -55,6 +55,9 @@ impl UserData for PoolU {
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         // Spiegel in so vielen Sekunden auf diese Höhe bringen
         m.add_method("tide", |lua, p, (y, seconds): (f32, Option<f32>)| {
+            if !y.is_finite() {
+                return bad("pool:tide: the height is not a number");
+            }
             change(lua, p, |p| {
                 p.tide(y, seconds.unwrap_or(0.0));
                 Ok(())
@@ -62,6 +65,9 @@ impl UserData for PoolU {
         });
         // Dünung verstärken oder beruhigen: 1 = wie in der Szene
         m.add_method("swell", |lua, p, (k, seconds): (f32, Option<f32>)| {
+            if !k.is_finite() {
+                return bad("pool:swell: the strength is not a number");
+            }
             change(lua, p, |p| if p.rouse(k, seconds.unwrap_or(0.0)) { Ok(()) } else { bad("this water has no swell") })
         });
         // Offenes Meer: In so vielen Sekunden weht es so. Ohne Wind wieder wie in der Szene
