@@ -1,6 +1,7 @@
 use super::*;
 use crate::{net::stage::Name, world::Broken};
-use glam::Vec3;
+use glam::{Vec2, Vec3};
+use skald_land::Dig;
 #[test]
 fn letters_arrive_and_nonsense_does_not_hurt() {
     let r = Rules::parse("[message.a]\nargs = [\"text 9\", \"0..9\", \"vector\", \"entity\", \"player\"]").unwrap();
@@ -33,6 +34,9 @@ fn letters_arrive_and_nonsense_does_not_hurt() {
             late: true,
         }),
         Letter::Felled(vec![1, u64::MAX]),
+        Letter::Soil(Soil::Part(vec![9; 300])),
+        Letter::Soil(Soil::Dig(Dig { rim: 0.3, ..Dig::new(Vec2::new(-3.1, 700.2), 4.0, 1.3) })),
+        Letter::Soil(Soil::Dig(Dig { level: Some(-2.7), ..Dig::new(Vec2::ZERO, 0.4, 0.2) })),
         Letter::Sim(vec![0, 255, 7]),
         Letter::Able([3; 32]),
         Letter::Heir(None),

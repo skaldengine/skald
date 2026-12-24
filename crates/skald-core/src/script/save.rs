@@ -65,6 +65,7 @@ fn write(lua: &Lua, (slot, o): (String, Option<Table>)) -> R<()> {
         // Nur für den Spielstand, nicht für die laufende Szene
         w.store.remove("_here");
         w.forget_sim();
+        w.forget_dug();
         if o.picture {
             w.snap = Some(slot);
         }

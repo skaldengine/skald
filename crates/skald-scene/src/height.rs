@@ -1,8 +1,13 @@
 //! Höhenkarte des Geländes: laden und an jeder Stelle Höhe und Neigung abfragen. Mehrere Karten liegen als Kacheln
 //! nebeneinander, siehe `[[zone]]`.
+mod dug;
+
+pub use dug::Changed;
+
 use anyhow::{Result, ensure};
 use glam::{Vec2, Vec3};
 use skald_files as files;
+use skald_land::Dug;
 use std::{any::Any, path::Path, sync::Arc};
 
 /// So weit unten liegt der Boden, den es nicht gibt
@@ -27,6 +32,8 @@ pub struct Height {
     tiles: Vec<Arc<Tile>>,
     /// Landschaft und wohin ihr Nullpunkt verschoben ist
     land: Option<(Arc<dyn Soil>, Vec3)>,
+    /// Was im Land gegraben wurde
+    dug: Option<Arc<Dug>>,
 }
 /// Eine Karte, `n` × `n` Werte im Abstand `step` ab der Ecke (`x`, `z`)
 pub struct Tile {
@@ -43,10 +50,10 @@ impl Height {
     }
     /// Quadrat ab der Ecke (`min`, `min`), zeilenweise entlang z
     pub fn new(n: usize, min: f32, step: f32, y: Vec<f32>) -> Self {
-        Self { tiles: vec![Arc::new(Tile { n, x: min, z: min, step, lift: 0.0, y: Arc::new(y) })], land: None }
+        Self { tiles: vec![Arc::new(Tile { n, x: min, z: min, step, lift: 0.0, y: Arc::new(y) })], ..Self::default() }
     }
     pub fn of_land(c: Arc<dyn Soil>) -> Self {
-        Self { tiles: vec![], land: Some((c, Vec3::ZERO)) }
+        Self { land: Some((c, Vec3::ZERO)), ..Self::default() }
     }
     /// Das Land unter allem, wenn es eines dieser Art gibt
     pub fn soil<T: Soil>(&self) -> Option<Arc<T>> {
@@ -59,7 +66,7 @@ impl Height {
     }
     /// Eben auf Höhe 0: `height = ""`
     pub fn flat() -> &'static Self {
-        static FLAT: Height = Height { tiles: Vec::new(), land: None };
+        static FLAT: Height = Height { tiles: Vec::new(), land: None, dug: None };
         &FLAT
     }
     /// Gar kein Boden: `height = "none"`. Was fällt, fällt.
@@ -92,19 +99,20 @@ impl Height {
     pub fn moved(&self, by: Vec3) -> Self {
         let tile = |t: &Arc<Tile>| Tile { x: t.x + by.x, z: t.z + by.z, lift: t.lift + by.y, y: t.y.clone(), ..**t };
         let land = self.land.as_ref().map(|(c, at)| (c.clone(), *at + by));
-        Self { tiles: self.tiles.iter().map(|t| Arc::new(tile(t))).collect(), land }
+        Self { tiles: self.tiles.iter().map(|t| Arc::new(tile(t))).collect(), land, dug: self.dug.clone() }
     }
     /// Beide zusammen, die Kacheln von `other` liegen oben
     pub fn with(&self, other: &Self) -> Self {
         Self {
             tiles: self.tiles.iter().chain(&other.tiles).cloned().collect(),
             land: self.land.clone().or(other.land.clone()),
+            dug: if self.is_land() { self.dug.clone() } else { other.dug.clone() },
         }
     }
     /// Ohne die Kacheln von `other`
     pub fn without(&self, other: &Self) -> Self {
         let kept = self.tiles.iter().filter(|t| !other.tiles.iter().any(|o| Arc::ptr_eq(t, o)));
-        Self { tiles: kept.cloned().collect(), land: self.land.clone() }
+        Self { tiles: kept.cloned().collect(), land: self.land.clone(), dug: self.dug.clone() }
     }
     /// Rechtecke, in denen der Boden von `other` anders liegt, `None` = womöglich überall
     pub fn changes(&self, other: &Self) -> Option<Vec<(Vec2, Vec2)>> {
@@ -122,7 +130,7 @@ impl Height {
             let own = a.tiles.iter().filter(|t| !b.tiles.iter().any(|o| Arc::ptr_eq(t, o)));
             own.map(|t| t.area()).collect()
         };
-        (land && rim).then(|| [new(self, other), new(other, self)].concat())
+        (land && rim).then(|| [new(self, other), new(other, self), self.redug(other)].concat())
     }
     /// Ecke, Kante in Metern und Zahl der Werte je Kante der ersten Kachel
     pub fn area(&self) -> (Vec2, f32, usize) {
@@ -151,14 +159,20 @@ impl Height {
     pub fn at(&self, x: f32, z: f32) -> f32 {
         match self.source(x, z) {
             Source::Tile(t) => t.at(x, z),
-            Source::Land(c, o) => c.at(Vec2::new(x - o.x, z - o.z)) + o.y,
+            Source::Land(c, o) => {
+                let p = Vec2::new(x - o.x, z - o.z);
+                c.at(p) + self.up(p) + o.y
+            }
             Source::Nothing => 0.0,
         }
     }
     /// Wie `at`, bei einem Land nur auf einen Meter genau und dafür auch aus der Ferne schnell
     pub fn wide(&self, x: f32, z: f32) -> f32 {
         match self.source(x, z) {
-            Source::Land(c, o) => c.wide(Vec2::new(x - o.x, z - o.z)) + o.y,
+            Source::Land(c, o) => {
+                let p = Vec2::new(x - o.x, z - o.z);
+                c.wide(p) + self.up(p) + o.y
+            }
             _ => self.at(x, z),
         }
     }
@@ -166,7 +180,10 @@ impl Height {
     pub fn normal(&self, x: f32, z: f32) -> Vec3 {
         let e = match self.source(x, z) {
             Source::Tile(t) => t.step,
-            Source::Land(c, o) => return c.normal(Vec2::new(x - o.x, z - o.z)),
+            Source::Land(c, o) => {
+                let p = Vec2::new(x - o.x, z - o.z);
+                return self.tilt(p, c.normal(p));
+            }
             Source::Nothing => 1.0,
         };
         Vec3::new(self.at(x - e, z) - self.at(x + e, z), 2.0 * e, self.at(x, z - e) - self.at(x, z + e)).normalize()

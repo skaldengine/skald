@@ -46,12 +46,12 @@ impl House {
     }
 }
 impl Scape {
-    /// Was nicht mehr da ist: gefällt, oder ein Haus steht an seiner Stelle
+    /// Was nicht mehr da ist: gefällt, ein Haus steht an seiner Stelle, oder der Boden ist fort
     pub(super) fn count_gone(&mut self) {
-        self.gone = if self.built.is_empty() {
+        self.gone = if self.built.is_empty() && self.torn.is_empty() {
             self.felled.clone()
         } else {
-            Arc::new(self.felled.union(&self.built).copied().collect())
+            Arc::new([&self.felled, &self.built, &self.torn].into_iter().flat_map(|s| s.iter()).copied().collect())
         };
     }
 }

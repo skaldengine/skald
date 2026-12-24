@@ -54,7 +54,7 @@ impl Garage {
                 let deep = if white[road as usize ^ 1] >= 1.0 {
                     if w.scene.weather.is_some() { (w.weather.snow_depth * 0.8).min(0.12) } else { 0.06 }
                 } else if let Some(c) = land.as_ref().filter(|_| !road) {
-                    self.beds.at(c, &names, p).soft * 0.6
+                    self.beds.at(c, w.dug(), &names, p).soft * 0.6
                 } else {
                     0.0
                 };

@@ -3,6 +3,7 @@
 use super::{Calls, World, zone::JUMP};
 use crate::scene::{EntityDesc, ZoneDesc};
 use glam::Vec3;
+use skald_land::Dig;
 use std::collections::{BTreeMap, HashSet};
 
 /// Kameras stehen hinter ihren Figuren. So viel früher kommt eine Zone, von der hier nur die Figur bekannt ist
@@ -22,6 +23,8 @@ pub struct Others {
     /// Zerbrochenes, Angeschlagenes oder Geflicktes, dazu Ort und Stoß des letzten Schlags
     pub breaks: BTreeMap<u32, Option<(Vec3, Vec3)>>,
     pub plants: Vec<u64>,
+    /// Was seitdem gegraben wurde, der Reihe nach
+    pub digs: Vec<Dig>,
     /// Was gerade gesagt wird
     pub calls: Calls,
     /// Nummern davor stehen in der Szene
@@ -80,6 +83,9 @@ impl Others {
     }
     pub(super) fn felled(&mut self, plant: u64) {
         self.plants.extend(self.tell.then_some(plant));
+    }
+    pub(super) fn dug(&mut self, d: Dig) {
+        self.digs.extend(self.tell.then_some(d));
     }
     pub(super) fn distance(&self, z: &ZoneDesc) -> f32 {
         if self.everywhere {

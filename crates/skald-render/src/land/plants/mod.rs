@@ -1,6 +1,7 @@
 //! Bewuchs eines Landes im Bild: Stücke kommen neben dem Spiel, kleine Pflanzen nur nahe der Kamera, große weit weg.
 //! Sie liegen auf der Karte, und die sucht heraus, was zu sehen ist, siehe `fields/meadow.rs`.
 mod cell;
+mod dug;
 mod edge;
 mod sow;
 mod way;
@@ -14,7 +15,7 @@ use crate::{
 use anyhow::Result;
 use cell::Cell;
 use glam::{Vec2, Vec3, Vec3Swizzles};
-use skald_land::{Flora, Land};
+use skald_land::{Dug, Flora, Land};
 use skald_work::gather;
 use sow::{Sower, Sown};
 use std::{
@@ -85,6 +86,8 @@ pub struct Plants {
     gaps: HashMap<Key, Vec<Vec3>>,
     /// Straßen und Häuser, auf denen nichts wächst
     plan: Option<Plan>,
+    /// Was im Spiel gegraben ist: Dort wächst kein Gras
+    dug: Option<Arc<Dug>>,
     want: Vec<Key>,
     /// Was zwischen zwei Bildern fertig wird, wächst heran, statt dazustehen
     pub late: bool,
@@ -125,6 +128,7 @@ impl Plants {
             cut: Arc::default(),
             gaps: HashMap::new(),
             plan: None,
+            dug: None,
             want: vec![],
             late: false,
             n: 0,
@@ -191,7 +195,7 @@ impl Plants {
         let cell = Cell::new(k, &v, &self.sorts, self.n);
         let mut soil = self.soil.lock().unwrap();
         soil.put(k.number(), v.seeds, v.rt, late);
-        if self.plan.is_some() || self.gaps.contains_key(&k) {
+        if self.plan.is_some() || self.dug.is_some() || self.gaps.contains_key(&k) {
             self.weed(&mut soil, k);
         }
         self.have.insert(k, cell);

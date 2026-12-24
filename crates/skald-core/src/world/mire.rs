@@ -7,8 +7,9 @@ use crate::{
     phys::{Give, Press},
 };
 use glam::{Vec2, Vec3, Vec3Swizzles};
+use skald_land::Dug;
 use skald_render::Stamp;
-use std::collections::HashMap;
+use std::{collections::HashMap, sync::Arc};
 
 /// Kante eines gemerkten Felds in Metern, und wie viele gemerkt bleiben
 const CELL: f32 = 0.5;
@@ -25,12 +26,20 @@ const GAP: f32 = 2.0;
 pub struct Mire {
     /// Wie tief Felder nachgeben. Was herauskommt, hängt nie davon ab, was gerade gemerkt ist
     known: HashMap<(i32, i32), f32>,
-    /// Von welchem Land sie sind
+    /// Von welchem Land sie sind, und was darin gegraben war
     of: usize,
+    dug: Option<Arc<Dug>>,
     /// Wo jemand zuletzt seinen Abdruck ließ, solange er den Boden berührt
     last: HashMap<u32, Vec2>,
 }
 impl Mire {
+    /// Vor dem ersten [`Self::soft`] eines Bildes
+    fn dig(&mut self, dug: Option<&Arc<Dug>>) {
+        if self.dug.as_ref().map(Arc::as_ptr) != dug.map(Arc::as_ptr) {
+            self.dug = dug.cloned();
+            self.known.clear();
+        }
+    }
     fn soft(&mut self, c: &Country, p: Vec2) -> f32 {
         let of = std::ptr::from_ref(c) as usize;
         if self.of != of || self.known.len() >= KNOWN {
@@ -39,7 +48,8 @@ impl Mire {
         }
         let key = ((p.x / CELL).floor() as i32, (p.y / CELL).floor() as i32);
         let mid = Vec2::new(key.0 as f32 + 0.5, key.1 as f32 + 0.5) * CELL;
-        *self.known.entry(key).or_insert_with(|| c.soft(Vec3::new(mid.x, 0.0, mid.y)))
+        let dug = self.dug.as_deref();
+        *self.known.entry(key).or_insert_with(|| c.soft(Vec3::new(mid.x, 0.0, mid.y), dug))
     }
 }
 impl World {
@@ -57,7 +67,8 @@ impl World {
             Some(_) => (self.weather.snow_depth * 0.8).min(0.12),
             None => 0.06,
         };
-        let Self { phys, mire, dt, .. } = self;
+        let Self { phys, mire, dt, height, .. } = self;
+        mire.dig(height.as_ref().and_then(|h| h.dug()));
         let give = |p: Vec3| Give { soil: land.as_ref().map_or(0.0, |c| mire.soft(c, p.xz())), snow };
         let on = phys.mire(*dt, give);
         // Beim Nachrechnen eines Netzspiels sind die Spuren schon da, und ohne Bild sieht sie niemand

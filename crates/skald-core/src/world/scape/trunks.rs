@@ -54,6 +54,7 @@ impl Cell {
 pub struct Rooted {
     trunks: BTreeMap<(i32, i32), Cell>,
     felled: Arc<HashSet<u64>>,
+    torn: Arc<HashSet<u64>>,
     fallen: Vec<(u32, f32)>,
     next: u32,
     tick: u32,
@@ -66,6 +67,7 @@ impl Scape {
         Rooted {
             trunks: self.trunks.clone(),
             felled: self.felled.clone(),
+            torn: self.torn.clone(),
             fallen: self.fallen.clone(),
             next: self.next,
             tick: self.tick,
@@ -77,12 +79,15 @@ impl Scape {
     pub fn go_back(&mut self, k: &Rooted) -> Vec<Vec3> {
         let k = k.clone();
         let mut spots = vec![];
-        if !Arc::ptr_eq(&self.felled, &k.felled) {
+        for (now, then) in [(&self.felled, &k.felled), (&self.torn, &k.torn)] {
+            if Arc::ptr_eq(now, then) {
+                continue;
+            }
             let (land, flora) = (&self.country.land, &self.country.flora);
-            let ids = self.felled.symmetric_difference(&k.felled);
+            let ids = now.symmetric_difference(then);
             spots.extend(ids.filter_map(|id| flora.plant(land, *id)).map(|p| p.pos));
         }
-        (self.trunks, self.felled, self.fallen) = (k.trunks, k.felled, k.fallen);
+        (self.trunks, self.felled, self.torn, self.fallen) = (k.trunks, k.felled, k.torn, k.fallen);
         (self.next, self.tick) = (k.next, k.tick);
         (self.places, self.region_tick) = (k.places, k.region_tick);
         self.count_gone();

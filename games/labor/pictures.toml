@@ -657,6 +657,14 @@ target = [-200, 15.6, 238]
 fov = 60
 limit = 6
 
+# A pit with a crate in it, the heap beside it, a flat place and a crater, dug into a meadow while playing
+[[picture]]
+name = "graben_all"
+scene = "graben"
+at = 3
+eval = "store.quiet=true world.sky.speed=0 show()"
+limit = 6
+
 # Simulation: the town from above, a street at noon, the same from the hill in the evening
 [[picture]]
 name = "simulation_town"

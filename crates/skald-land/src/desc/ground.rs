@@ -32,6 +32,15 @@ pub struct GroundDesc {
     pub wet: f32,
     #[serde(default = "one")]
     pub grip: f32,
+    /// So tief kommt man hier beim Graben, in Metern
+    #[serde(default = "deep")]
+    pub dig: f32,
+    /// Name des Bodens, der dann zum Vorschein kommt
+    #[serde(default)]
+    pub under: String,
+}
+fn deep() -> f32 {
+    crate::dig::MOST
 }
 fn blend() -> f32 {
     0.35

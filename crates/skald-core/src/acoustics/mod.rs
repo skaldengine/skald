@@ -143,7 +143,7 @@ impl World {
                     return all.find([&l.desc.surface[..]]);
                 }
             }
-            let g = &land.desc.ground[land.ground_at(p)?];
+            let g = &land.desc.ground[land.ground_on(p, self.dug().map(|d| &**d))?];
             let set = g.material.get("set").and_then(|s| s.as_str()).unwrap_or_default();
             let at = all.find([&g.name[..], set])?;
             // „wood“ als Boden ist der Wald und nicht die Diele

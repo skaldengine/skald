@@ -4,8 +4,9 @@ use crate::{
     phys::Sight,
     world::{CHAR, Event, World},
 };
-use glam::Vec3;
+use glam::{Vec3, Vec3Swizzles};
 use serde::Deserialize;
+use skald_land::Dig;
 
 #[derive(Clone, Deserialize, Debug)]
 #[serde(default, deny_unknown_fields)]
@@ -22,10 +23,24 @@ pub struct Blast {
     pub soft: bool,
     /// Auch Figuren stoßen. Wer sie selbst bewegt, will das nicht
     pub figures: bool,
+    /// So tief wird der Krater, wenn es am Boden eines Landes knallt, in Metern
+    pub crater: f32,
 }
+/// Halbmesser eines Kraters und Höhe seines Walls im Verhältnis zur Tiefe
+const WIDTH: f32 = 2.2;
+const RIM: f32 = 0.25;
 impl Default for Blast {
     fn default() -> Self {
-        Self { pos: Vec3::ZERO, radius: 5.0, power: 600.0, lift: 0.35, cover: true, soft: false, figures: true }
+        Self {
+            pos: Vec3::ZERO,
+            radius: 5.0,
+            power: 600.0,
+            lift: 0.35,
+            cover: true,
+            soft: false,
+            figures: true,
+            crater: 0.0,
+        }
     }
 }
 impl Blast {
@@ -39,6 +54,8 @@ impl Blast {
 
 impl World {
     pub fn blast(&mut self, b: &Blast) {
+        // Vor der Welle: Bäume am Rand verlieren erst den Halt, dann wirft sie sie um
+        self.crater(b);
         if !b.soft {
             self.blast_wrecks(b);
         }
@@ -65,5 +82,19 @@ impl World {
             }
         }
         self.events.extend(hit.into_iter().map(Event::Stir));
+    }
+    /// Je höher über dem Boden, desto flacher. Weit darüber oder darunter bleibt er ganz
+    fn crater(&mut self, b: &Blast) {
+        if b.crater <= 0.0 || self.scape.is_none() {
+            return;
+        }
+        let radius = (b.crater * WIDTH).clamp(0.3, 40.0);
+        let near = 1.0 - (b.pos.y - self.ground(b.pos.x, b.pos.z)).abs() / radius;
+        if near > 0.0 {
+            let d = Dig { rim: RIM, ..Dig::new(b.pos.xz(), radius, b.crater * near) };
+            if let Err(e) = self.dig(d) {
+                log::warn!("this explosion leaves no crater: {e:#}");
+            }
+        }
     }
 }

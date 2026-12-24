@@ -113,6 +113,15 @@ impl LandDesc {
         for l in &self.layer {
             self.ground_or_none(&l.ground).with_context(|| format!("[[layer]] '{}'", l.name))?;
         }
+        for g in &self.ground {
+            self.ground_or_none(&g.under).with_context(|| format!("[[ground]] '{}', under", g.name))?;
+            let most = crate::dig::MOST;
+            ensure!(
+                (0.0..=most).contains(&g.dig),
+                "[[ground]] '{}': dig has to be between 0 and {most} metres",
+                g.name
+            );
+        }
         ensure!(
             self.ground.len() <= MOST_GROUNDS,
             "{} grounds, at most {MOST_GROUNDS} are possible",

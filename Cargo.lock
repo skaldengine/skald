@@ -3712,6 +3712,7 @@ dependencies = [
  "skald-2d",
  "skald-drive",
  "skald-files",
+ "skald-land",
  "skald-nav",
  "skald-render",
  "skald-ui",

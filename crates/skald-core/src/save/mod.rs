@@ -5,10 +5,12 @@ mod body;
 mod broken;
 mod fresh;
 mod here;
+mod plain;
 mod slots;
 mod thing;
 mod world;
 
+pub(crate) use plain::{bytes, text};
 pub use skald_ui::{Remember, SaveInfo};
 pub use slots::{Head, Saves};
 pub use thing::Thing;

@@ -38,8 +38,7 @@ pub(super) fn places<M: UserDataMethods<WorldU>>(m: &mut M) {
         }
     });
     m.add_method("ground_kind", |lua, _, (x, z): (f32, f32)| {
-        let c = attempt(lua, |w| country(w))?;
-        Ok(c.land.kind_at(Vec2::new(x, z)).to_string())
+        attempt(lua, |w| Ok(country(w)?.land.kind_on(Vec2::new(x, z), w.dug().map(|d| &**d)).to_string()))
     });
     m.add_method("region", |lua, _, at: V3| {
         attempt(lua, |w| {

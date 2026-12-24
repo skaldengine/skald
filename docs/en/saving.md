@@ -19,6 +19,7 @@ In a save are:
 - [doors of the navigation mesh](ai.md#navdoor): how far they are open, whether they are locked or held open
 - [minds](ai.md#saves) of `skald/ai`: mood, what they know about whom, health, simple values in `me.data`
 - felled trees of a [landscape](land.md); ways lead through where they stood
+- where its ground was [dug](land.md#digging) or piled up. Leaving the scene and coming back keeps that as well
 - the [simulation](simulation.md#saving), if the scene has one
 - values of `world.env` that a script has changed, the time of day and other values of `[sky]`, the power of `[fire]`, the weather with wetness, puddles and snow, the camera, the music
 - the conversation that is running, up to the line

@@ -40,7 +40,7 @@ local PARTS = {
     },
     flash = { size = 1, light = 1, smoke = 1, shells = 1, shell = "casing", shell_at = 0, tracer = 1, model = "" },
 }
-local BLAST = { radius = 4, damage = 90, edge = 0.2, push = 6, own = 0.5, power = -1 }
+local BLAST = { radius = 4, damage = 90, edge = 0.2, push = 6, own = 0.5, power = -1, crater = 0 }
 local CHOICE = {
     kind = { "ray", "shot", "blade", "none" },
     mode = { "auto", "single", "burst" },

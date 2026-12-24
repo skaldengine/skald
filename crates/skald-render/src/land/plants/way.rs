@@ -5,7 +5,7 @@ use glam::Vec2;
 
 impl Key {
     /// Liegt etwas von diesem Stück in dem Rechteck?
-    fn meets(self, lo: Vec2, hi: Vec2) -> bool {
+    pub(super) fn meets(self, lo: Vec2, hi: Vec2) -> bool {
         // An einer Wand zählt auch, was von nebenan hineinragt
         let (a, b) = (self.lo() - 2.0, self.lo() + RINGS[self.ring as usize].0 + 2.0);
         b.cmpge(lo).all() && a.cmple(hi).all()
@@ -35,7 +35,7 @@ impl Plants {
         soil.weed(k.number(), |s| {
             let reach = self.sorts[s.kind as usize].reach;
             let free = || self.plan.as_ref().is_none_or(|t| t.free(Vec2::new(s.pos[0], s.pos[2]), reach));
-            gaps.iter().all(|g| g.distance_squared(s.pos.into()) > 1e-3) && free()
+            gaps.iter().all(|g| g.distance_squared(s.pos.into()) > 1e-3) && free() && (k.ring > 0 || self.whole(s.pos))
         });
     }
 }

@@ -107,6 +107,7 @@ pub struct Kept {
     garage: Option<cars::Kept>,
     reel: Option<crate::reel::Mark>,
     rooted: Option<Rooted>,
+    dug: Option<std::sync::Arc<skald_land::Dug>>,
     water: basin::Kept,
     /// Was Skripte und die Uhr an der Szene ändern
     scene: (Env, Option<SkyDesc>, Option<FireDesc>),
@@ -163,6 +164,7 @@ impl World {
             garage: self.garage.as_ref().map(|g| g.keep()),
             reel: self.reel.as_ref().and_then(|r| r.mark()),
             rooted: self.scape.as_ref().map(|s| s.keep()),
+            dug: self.dug().cloned(),
             water: self.pools.keep(),
             scene: (self.scene.env.clone(), self.scene.sky.clone(), self.scene.fire),
             flat: self.flat.as_ref().map(|p| p.keep()),
@@ -239,6 +241,7 @@ impl World {
                 spots.into_iter().for_each(|p| n.regrow(p - 2.0, p + 2.0));
             }
         }
+        self.dug_again(&k.dug);
         self.pools.go_back(&k.water);
         (self.scene.env, self.scene.sky, self.scene.fire) = k.scene.clone();
         if let (Some(p), Some(k)) = (&mut self.flat, &k.flat) {

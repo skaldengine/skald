@@ -67,7 +67,7 @@ impl World {
         if self.scene.env.snow_cover > 0.3 || self.weather.snow_depth > 0.02 {
             return Some(print);
         }
-        let deep = print.min(s.country.soft(p));
+        let deep = print.min(s.country.soft(p, self.dug().map(|d| &**d)));
         (deep > 0.002).then_some(deep)
     }
     fn splash(&mut self, at: Vec3, force: f32, s: f32, real: Vec3) {
