@@ -174,6 +174,11 @@ fn menu(ui: &mut Ui, cx: &mut Cx, e: &Entry) {
     if row(ui, true, icons::COPY, "Copy the name") {
         ui.ctx().copy_text(e.asset.name.clone());
     }
+    if let Some(what) = crate::naming::of(&e.asset).filter(|_| e.own) {
+        ui.separator();
+        crate::naming::menu(ui, cx, what, &e.asset.name);
+        ui.separator();
+    }
     let text = e.file.extension().is_some_and(|x| x == "toml") && (e.own || k != AssetKind::Effect);
     if text && row(ui, true, icons::FILE_TEXT, "Open the text") {
         let line = if k == AssetKind::Material { line_of(&e.file, &e.asset.name) } else { 1 };

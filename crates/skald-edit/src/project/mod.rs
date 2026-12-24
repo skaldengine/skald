@@ -10,6 +10,7 @@ mod history;
 mod index;
 mod link;
 mod merge;
+mod named;
 mod parts;
 mod prefab;
 mod query;
@@ -22,6 +23,7 @@ pub use carry::Spot;
 pub use disk::{Conflict, Refresh, Saved, write};
 pub use divide::{LONG, Split};
 pub use history::Changes;
+pub use named::{Named, Use, Uses};
 pub use query::{Info, Sort};
 pub use review::{Foreign, KeyChange};
 
@@ -83,7 +85,14 @@ impl Project {
     /// Eine einzelne Datei öffnen: `materials.toml`, `characters/held.toml`, `prefabs/house.toml`, …
     pub fn open(&mut self, file: &str) -> Result<()> {
         if let Some(f) = self.files.get(file) {
-            ensure!(!f.is_gone(), "{file} is deleted, the next save removes it");
+            if !f.is_gone() {
+                return Ok(());
+            }
+            let back = f.disk.is_none() && !self.is_open() && self.game.join(file).exists();
+            ensure!(back, "{file} is deleted, the next save removes it");
+            // Hier gelöscht, und danach hat sie jemand neu angelegt
+            self.refresh()?;
+            ensure!(self.files.get(file).is_some_and(|f| !f.is_gone()), "{file} cannot be read");
             return Ok(());
         }
         let text = std::fs::read_to_string(self.game.join(file))
@@ -139,12 +148,13 @@ impl Project {
         let all = self.files.values().flat_map(|f| f.blocks.iter()).filter(|b| b.list && b.key == "prefab");
         all.filter_map(|b| Some(format!("prefabs/{}.toml", b.values().get("prefab")?.as_str()?))).collect()
     }
-    /// Alle `.toml` unter einem Ordner, in der Reihenfolge der Engine
+    /// Alle `.toml` unter einem Ordner, in der Reihenfolge der Engine, ohne die, die beim Speichern verschwinden
     fn below(&self, dir: &str) -> Vec<String> {
         let all = skald_core::files::walk(self.game.join(dir)).into_iter();
         let mut v: Vec<String> = all
             .filter(|p| p.extension().is_some_and(|x| x == "toml"))
             .filter_map(|p| Some(p.strip_prefix(&self.game).ok()?.to_str()?.replace('\\', "/")))
+            .filter(|f: &String| self.files.get(f).is_none_or(|f| !f.is_gone()))
             .collect();
         v.sort();
         v

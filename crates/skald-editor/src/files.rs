@@ -50,7 +50,11 @@ impl crate::Editor {
             self.open_effect(n);
             return true;
         }
-        self.open_story(file) || self.open_moves(file) || self.open_clips(file) || self.open_data(file)
+        self.open_story(file)
+            || self.open_moves(file)
+            || self.open_clips(file)
+            || self.open_script(file, None)
+            || self.open_data(file)
     }
     /// Eine Textdatei des Spiels in dem Programm öffnen, das der Benutzer dafür nimmt. `at`: `scenes/a.toml:12`
     pub fn open_file(&mut self, at: &str) {

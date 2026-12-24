@@ -192,8 +192,7 @@ impl Editor {
     }
 }
 fn back(cx: &mut Cx, forward: bool) {
-    let p = &mut cx.ed.docs.p;
-    let r = if forward { p.redo() } else { p.undo() };
+    let r = crate::naming::turn(cx, forward, 1);
     let verb = if forward { "Redone" } else { "Undone" };
     match r {
         Some(n) => cx.ed.toasts.add(Tone::Info, format!("{verb}: {n}")),

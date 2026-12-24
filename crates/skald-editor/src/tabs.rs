@@ -7,7 +7,7 @@ use crate::{
     theme::{self, icons},
 };
 use egui::{Align2, FontId, Sense, Stroke, Ui, vec2};
-use skald_edit::Item;
+use skald_edit::{Item, Named};
 use std::collections::HashMap;
 
 #[derive(Default)]
@@ -54,6 +54,16 @@ fn close(cx: &mut Cx, name: &str) {
     }
     cx.ed.store_tabs();
 }
+impl Tabs {
+    /// Dieselbe Szene unter anderem Namen, an ihrem Platz und mit ihrer Auswahl
+    pub(crate) fn renamed(&mut self, from: &str, to: &str) {
+        self.open.retain(|s| s != to);
+        self.open.iter_mut().chain([&mut self.now]).filter(|s| s.as_str() == from).for_each(|s| *s = to.into());
+        if let Some(k) = self.kept.remove(from) {
+            self.kept.insert(to.into(), k);
+        }
+    }
+}
 impl Editor {
     /// Einmal je Bild: Hat jemand die Szene gewechselt?
     pub fn watch_tabs(&mut self) {
@@ -84,7 +94,7 @@ impl Editor {
         }
         self.store_tabs();
     }
-    fn store_tabs(&self) {
+    pub(crate) fn store_tabs(&self) {
         if self.tabs.apart {
             return;
         }
@@ -135,5 +145,24 @@ fn chip(ui: &mut Ui, cx: &mut Cx, name: &str, dirty: bool) {
     } else if resp.clicked() && !on {
         cx.ed.ask(Ask::Scene(name.into()));
     }
+    resp.context_menu(|ui| {
+        ui.set_min_width(180.0);
+        crate::naming::menu(ui, cx, Named::Scene, name);
+    });
     resp.on_hover_text(tip);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn a_renamed_scene_keeps_its_place_and_its_selection() {
+        let mut t = Tabs { open: vec!["a".into(), "b".into(), "c".into()], now: "b".into(), ..Default::default() };
+        t.kept.insert("a".into(), vec![]);
+        t.renamed("a", "mill");
+        t.renamed("b", "barn");
+        assert_eq!(t.open, ["mill", "barn", "c"]);
+        assert_eq!(t.now, "barn");
+        assert!(t.kept.contains_key("mill") && !t.kept.contains_key("a"));
+    }
 }

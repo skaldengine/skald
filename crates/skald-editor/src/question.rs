@@ -17,8 +17,11 @@ pub struct Question {
 
 /// Dahinter ist erst einmal nichts zu klicken. Das Fenster davor braucht [`Order::Tooltip`]
 pub fn shade(ctx: &Context, name: &str) {
+    shade_at(ctx, name, Order::Foreground);
+}
+pub fn shade_at(ctx: &Context, name: &str, order: Order) {
     let all = ctx.content_rect();
-    egui::Area::new(Id::unique(name)).order(Order::Foreground).fixed_pos(all.min).show(ctx, |ui| {
+    egui::Area::new(Id::unique(name)).order(order).fixed_pos(all.min).show(ctx, |ui| {
         ui.allocate_rect(all, egui::Sense::click_and_drag());
         ui.painter().rect_filled(all, 0.0, theme::shade(120));
     });

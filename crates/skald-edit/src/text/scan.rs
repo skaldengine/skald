@@ -4,7 +4,7 @@ use crate::ThingId;
 use anyhow::{Result, anyhow};
 
 /// Eine Zeile außerhalb von Texten und Listen
-pub(super) enum Row<'t> {
+pub enum Row<'t> {
     Blank,
     Comment,
     /// `[a.b]` oder `[[a.b]]`
@@ -66,7 +66,7 @@ pub fn pieces(text: &str, mut next: impl FnMut() -> ThingId) -> Result<Vec<Block
     Ok(marks.iter().zip(ends).enumerate().map(make).collect())
 }
 /// Art der Zeile ab `at` und wo die nächste beginnt. Ein Wert reicht bis zu seinem Ende, auch über viele Zeilen.
-pub(super) fn line(text: &str, at: usize) -> (Row<'_>, usize) {
+pub fn line(text: &str, at: usize) -> (Row<'_>, usize) {
     let all = &text[at..];
     let end = all.find('\n').map_or(text.len(), |n| at + n + 1);
     let l = text[at..end].trim();

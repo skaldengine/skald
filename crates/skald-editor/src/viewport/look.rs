@@ -164,6 +164,18 @@ impl Look {
         self.goal = None;
         self.own_view();
     }
+    /// Die Szene heißt jetzt anders, ihre Kameras bleiben
+    pub(crate) fn renamed(&mut self, from: &str, to: &str) {
+        if let Some(c) = self.all.cams.remove(from) {
+            self.all.cams.insert(to.into(), c);
+        }
+        if let Some(m) = self.all.marks.remove(from) {
+            self.all.marks.insert(to.into(), m);
+        }
+        if self.scene == from {
+            self.scene = to.into();
+        }
+    }
     fn keep(&mut self) {
         if !self.scene.is_empty() {
             self.all.cams.insert(self.scene.clone(), self.cam);

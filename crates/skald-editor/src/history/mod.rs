@@ -51,8 +51,7 @@ impl Panel for History {
             }
         });
         if let Some(to) = go {
-            (to..at).for_each(|_| drop(cx.ed.docs.p.undo()));
-            (at..to).for_each(|_| drop(cx.ed.docs.p.redo()));
+            crate::naming::turn(cx, to > at, to.abs_diff(at));
         }
     }
 }

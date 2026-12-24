@@ -67,7 +67,7 @@ impl Panel for Console {
             });
         });
         if let Some(at) = open {
-            cx.ed.open_file(&at);
+            crate::code::go(cx, &at);
         }
     }
 }

@@ -71,7 +71,7 @@ pub use entity::Ent;
 pub use files::all_std;
 pub use game::Game;
 pub use net::SharedNet;
-pub use vm::{Script, compile};
+pub use vm::{Script, compile, syntax};
 pub use watch::Hot;
 pub use weather::readings;
 

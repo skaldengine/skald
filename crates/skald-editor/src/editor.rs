@@ -98,6 +98,7 @@ pub struct Editor {
     pub prompt: Option<Prompt>,
     pub import: crate::import::Import,
     pub question: Option<Question>,
+    pub naming: crate::naming::Naming,
     /// Feld, dessen Änderung noch nicht abgeschlossen ist, siehe [`Self::step`]
     pub editing: Option<egui::Id>,
     pub prefs: Prefs,
@@ -120,6 +121,8 @@ pub struct Editor {
     pub story: crate::story::Story,
     /// Offene Textdatei im Bereich „Files“
     pub data: crate::data::Data,
+    /// Offenes Skript
+    pub code: crate::code::Code,
     pub material: crate::material::Open,
     pub effects: crate::effects::Open,
     pub clips: crate::clips::Clips,
@@ -172,6 +175,7 @@ impl Editor {
             sequence: Default::default(),
             story: Default::default(),
             data: Default::default(),
+            code: Default::default(),
             material: Default::default(),
             effects: Default::default(),
             clips: Default::default(),
@@ -203,6 +207,7 @@ impl Editor {
             prompt: None,
             import: Default::default(),
             question: None,
+            naming: Default::default(),
             editing: None,
             root,
         }
