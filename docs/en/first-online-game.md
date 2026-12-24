@@ -6,7 +6,7 @@ You need `skald` in your terminal, see [Get Skald](getting-started.md#get-skald)
 
 Would you rather begin with a finished game for several people, a shooter for two teams with a menu, bots and split screen? [Two of you in five minutes](networking.md#two-of-you-in-five-minutes) starts it. This page builds one from the ground up instead, so that you see how little is behind it.
 
-Every file is shown whole. Where a file exists already, replace what is in it.
+The first line of every block says which file it is. Every file is shown whole: where it exists already, replace what is in it.
 
 ## How it works
 

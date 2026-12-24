@@ -91,13 +91,14 @@ Start dev mode in the folder of the game and leave it running:
 skald dev
 ```
 
-It is the same game, but it reads every file again as soon as you save it. Open `scenes/start.toml` in your text editor. This file says what stands where, and how light and weather are. Find the line `fog = 0.0022`, change it to
+It is the same game, but it reads every file again as soon as you save it. Open `scenes/start.toml` in your text editor. This file says what stands where, and how light and weather are. Find the line `fog = 0.0022` and give it another number. The first line of every example says where it belongs, you need not copy it:
 
 ```toml
+# scenes/start.toml, change this line
 fog = 0.02
 ```
 
-and save. The mist rises in the running game, which stays at the moment it was in. Make it `0.0022` again when you have seen it.
+Save. The mist rises in the running game, which stays at the moment it was in. Make it `0.0022` again when you have seen it.
 
 If the file has a mistake, the last working version keeps running and the message names the file and the line. Fix it and save again, there is no need to restart.
 
@@ -121,9 +122,10 @@ Without a window, dev mode is `skald dev --headless`. Only one dev mode runs per
 
 ### 5. Your first script
 
-A scene says what is there, a script what happens. First the thing: add this at the end of `scenes/start.toml` and save.
+A scene says what is there, a script says what happens. First the thing: add this at the end of `scenes/start.toml` and save.
 
 ```toml
+# scenes/start.toml, add at the end
 [[entity]]
 name = "stone"              # scripts find it by this name
 model = "menhir0"           # models/menhir0.skraw
@@ -135,12 +137,14 @@ collider = { shape = "box", size = [0.5, 1.25, 0.3], offset = [0, 1.25, 0] }
 A standing stone appears to the left of the path. Now open `scripts/start.luau`. Add this line above `function tick(dt)`:
 
 ```lua
+-- scripts/start.luau, above function tick(dt)
 local stone = world:find("stone")
 ```
 
 and these as the first lines inside that function, directly below `function tick(dt)`:
 
 ```lua
+-- scripts/start.luau, directly below function tick(dt)
     -- Turns slowly, and fast when the hero is near
     local close = dist(hero.pos, stone.pos) < 3
     stone.yaw += (if close then 200 else 20) * dt
