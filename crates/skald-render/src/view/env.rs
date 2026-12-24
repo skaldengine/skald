@@ -24,6 +24,8 @@ pub struct Env {
     pub zenith: [f32; 3],
     pub horizon: [f32; 3],
     pub sky: f32,
+    /// So hell sieht man den Himmel und den Dunst davor, gemessen an dem Licht, das er gibt
+    pub sky_look: f32,
     /// 0 = im Freien, 1 = drinnen: Himmelslicht kommt nur noch dorthin, wo ein Strahl den Himmel findet
     pub indoor: f32,
     pub clouds: f32,
@@ -33,6 +35,8 @@ pub struct Env {
     /// Eigene Farbe des Nebels, und wie sehr sie gilt: 0 = er nimmt die des Himmels an
     pub fog_color: [f32; 3],
     pub fog_own: f32,
+    /// 0 = der Himmel bleibt frei von Nebel, etwa weil ein Himmelsbild seinen Dunst schon zeigt
+    pub fog_sky: f32,
     /// So weit reicht der Volumennebel mit Lichtstrahlen, in Metern
     pub fog_far: f32,
     /// Staub, der im Licht tanzt. 0 = saubere Luft, 1 = viel
@@ -69,6 +73,7 @@ impl Default for Env {
             zenith: [0.030, 0.060, 0.135],
             horizon: [0.16, 0.24, 0.36],
             sky: 1.0,
+            sky_look: 1.0,
             indoor: 0.0,
             clouds: 0.45,
             aurora: 1.0,
@@ -76,6 +81,7 @@ impl Default for Env {
             fog_height: 5.0,
             fog_color: [0.16, 0.24, 0.36],
             fog_own: 0.0,
+            fog_sky: 1.0,
             fog_far: 70.0,
             dust: 0.0,
             snowfall: 0.5,

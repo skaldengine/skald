@@ -230,6 +230,7 @@ fabric = { fuzz = 0.7, soft = 0.8 }
 | `drape` | 0.4 | 0–1: long folds from top to bottom, on everything that hangs. Shoulders and table tops stay smooth. For clothes whose folds are modelled 0 to 0.2 |
 | `weave` | automatic | Threads close up: `none`, `plain`, `twill` as in jeans, `satin` with long threads whose gloss lies in bands across them, `knit`. Automatic: `plain` without a layer `a`, otherwise `none`, because the texture brings its own |
 | `thread` | 0.0015 | Thickness of a thread in metres. Where threads get smaller than about two pixels they turn into a fine grain of uneven yarn, so cloth never looks smooth from afar |
+| `neutral` | false | Coloured light makes it brighter, but does not colour it. Black cloth stays black beside a fire instead of turning rust brown, and grey under a blue sky. Not together with `satin` |
 
 `fabric` includes `cloth`: it never wears, gets moss and dirt from the ground only if the material asks for it with `moss` and `contact`, and `folds`, the crumpled wrinkles of worn clothes, is off unless you set it. Threads and folds stick to the model at rest and move along with a figure. Rain lays the fuzz flat, and layers, snow, blood and mud on top hide it. It does not go together with `paint` or a `special`. Folds are shading and do not change the outline.
 

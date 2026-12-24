@@ -30,7 +30,7 @@ float3 ambient_fog(Frame* f, float3 p) {
     Glow w;
     float3 own = f->fog_own > 0 ? f->fog_color * f->fog_own * (1 - indoor_at(f, p)) : 0;
     if (f->fog_own >= 1) return own;
-    if (f->indirect->on != 0 && glow_at(f, p, 0, w)) return w.mean * .30 * (1 - f->fog_own) + own;
-    return (f->ambient * .5 / PI + f->sky_horizon * f->sky_intensity * .12) * (1 - indoor_at(f, p)) * (1 - f->fog_own)
-        + own;
+    if (f->indirect->on != 0 && glow_at(f, p, 0, w)) return w.mean * .30 * f->sky_look * (1 - f->fog_own) + own;
+    float3 sky = (f->ambient * .5 / PI + f->sky_horizon * f->sky_intensity * .12) * f->sky_look;
+    return sky * (1 - indoor_at(f, p)) * (1 - f->fog_own) + own;
 }

@@ -19,8 +19,8 @@
 
 /// Himmel hinter allem, mit Sonnen- oder Mondscheibe
 float3 backdrop(Frame* f, float3 d) {
-    if ((f->air->on & AIR_SKY) != 0) return (sky_air(f, d) + sky_behind(f, d)) * f->sky_intensity;
-    float3 c = sky_full(f, d, true);
+    if ((f->air->on & AIR_SKY) != 0) return (sky_air(f, d) + sky_behind(f, d)) * f->sky_intensity * f->sky_look;
+    float3 c = sky_full(f, d, true) * f->sky_look;
     float s = dot(d, f->sun_dir);
     if (s > .9994 && f->sun_disc > 0) {
         float r = saturate((s - .9994) / .0006);
@@ -94,11 +94,11 @@ void composite(uint3 id: SV_DispatchThreadID) {
     RW[pc.out_mask][px] = float4(min(changed(plain, c), .35), 0, 0, 0);
     float4 fg = T3[pc.fog].SampleLevel(
         S_LINEAR, float3(uv + (j - .5) / float2(pc.fog_size.xy) * .8, z_slice(vz) - .5 / pc.fog_size.z), 0);
-    c = c * fg.a + fg.rgb;
+    c = lerp(c, c * fg.a + fg.rgb, z <= 0 && !lamp ? f->fog_sky : 1);
     // Jenseits des Volumens: Luftperspektive
     float far = max(min(t, 900) - f->fog_far, 0);
     float k = z <= 0 && !lamp || (f->air->on & AIR_SKY) != 0 ? 0 : 1 - exp(-far * f->fog_density * .30);
-    float3 air = sky_base(f, normalize(float3(d.x, max(d.y, .02), d.z))) * .8;
+    float3 air = sky_base(f, normalize(float3(d.x, max(d.y, .02), d.z))) * .8 * f->sky_look;
     c = lerp(c, lerp(air, f->fog_color, f->fog_own), k);
     if (f->debug > 0 && (f->debug < 8 || f->debug > 10)) c = inspect(f, px, z, d, t);
     RW[pc.out_hdr][px] = float4(select(isfinite(c), max(c, 0), float3(0)), lamp ? 0 : 1);

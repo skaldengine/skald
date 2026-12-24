@@ -57,6 +57,7 @@ const FABRIC: &[(&str, &str, Hint)] = &[
     ("drape", "Long folds that hang down", Range(0.0, 1.0, "")),
     ("weave", "Threads", Choice(&["none", "plain", "twill", "satin", "knit"])),
     ("thread", "Thickness of a thread", Log(0.0002, 0.05, " m")),
+    ("neutral", "Coloured light does not colour it", Auto),
 ];
 const BURNS: &[(&str, &str, Hint)] = &[
     ("after", "Catches fire after", Log(0.1, 120.0, " s")),

@@ -279,7 +279,9 @@ struct Frame {
     float hair; // 1 = aus Materialien mit `groom` wachsen in diesem Bild Haare, siehe material_groom.slang
     float sun_disc; // Helligkeit der Scheibe von Sonne oder Mond am Himmel
     float fog_own; // so sehr hat der Nebel seine eigene Farbe, sonst die des Himmels
-    float3 pad_f;
+    float sky_look; // so hell sieht man den Himmel und den Dunst davor, gemessen an seinem Licht
+    float fog_sky; // so sehr liegt der Nebel auch vor dem Himmel
+    float pad_f;
 };
 /// Meter je Bildpunkt in einem Meter Abstand, zwischen Render- und Ausgabeauflösung
 float pixel_size(Frame* f) { return 1 / (f->lod_px * f->lod); }
