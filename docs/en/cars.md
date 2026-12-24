@@ -194,7 +194,7 @@ The origin of a car is on the ground, in the middle between the axles. Forward i
 
 ### `[lean]`
 
-A motorcycle: `most` (48) degrees it leans at most, a little later the pegs touch down, and `quick` (150), how many degrees per second the rider throws it over. Start from `preset = "bike"`. In a jump the rider brings both wheels down together. With the steering help, and for drivers of the computer, they also turn the bars into a slide instead of being thrown off.
+A motorcycle: `most` (48) degrees it leans at most, a little later the pegs touch down, and `quick` (150), how many degrees per second the rider throws it over. Start from `preset = "bike"`. In a jump the rider brings both wheels down together. With the steering help, and for drivers of the computer, they turn the bars as far as the front tyre needs for the bend, also while accelerating, and into a slide instead of being thrown off.
 
 ```toml
 # cars/hornet.toml

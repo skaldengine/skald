@@ -32,16 +32,26 @@ impl Car {
         }
         (bend / self.tightest().max(1e-4)).clamp(-1.0, 1.0)
     }
-    /// So weit rutschen die Reifen quer über ihren besten Schräglauf hinaus, im Bogenmaß, nach außen in einer
-    /// Rechtskurve positiv
-    fn adrift(&self, all: &Surfaces) -> f32 {
-        let over = |a: usize| {
-            let (t, w) = (&self.tyres[a], &self.s.wheels);
-            let best = t.best(all.get(self.out.wheels[a * 2].surface)).y;
-            let slip = (w[a * 2].bend.y + w[a * 2 + 1].bend.y) * 0.5 / t.relax.y;
-            (slip.abs() - best * 0.9).max(0.0).atan() * slip.signum()
-        };
-        over(0) + over(1)
+    /// Winkel des Vorderrads zur Fahrtrichtung auf dem Boden, mit dem es genau die Querkraft bringt, die zur Schräglage
+    /// `now` gehört. Er geht von dort aus, wohin sich das Vorderrad wirklich bewegt: Beim Beschleunigen ist es leicht
+    /// und braucht mehr Winkel, beim Bremsen weniger, und wenn das Heck kommt, lenkt es von selbst dagegen
+    fn hold_on(&self, now: f32, all: &Surfaces) -> f32 {
+        let d = &self.desc;
+        let nose = self.forward().with_y(0.0).normalize_or(Vec3::NEG_Z);
+        // Dort, wo das Rad steht: Oben am Schwerpunkt käme das Hineinlegen dazu
+        let foot = self.s.rot * Vec3::new(0.0, -d.centre, self.fixed.hub[0].z);
+        let v = self.s.vel + self.s.spin.cross(foot);
+        let course = (v.dot(nose.cross(Vec3::Y)) / v.dot(nose).max(3.0)).atan();
+        let (front, sum) = (self.grip[0] + self.grip[1], self.grip.iter().sum::<f32>());
+        if self.s.air > 0.0 || sum <= 1.0 {
+            return course;
+        }
+        // Eine leere Gabel im Schlagloch ist kein Grund, den Lenker herumzureißen
+        let need = d.mass * G * now.tan() * d.balance / front.max(sum * d.balance * 0.5);
+        let need = need.clamp(-1.0, 1.0);
+        let best = self.tyres[0].best(all.get(self.out.wheels[0].surface)).y;
+        // Umkehrung des Verlaufs der Haftung über den Schräglauf
+        course + (best * need * (0.53 + 0.47 * need.powi(4))).atan()
     }
     /// Lenkung eines Motorrads: `s.lean` ist die Neigung, die der Fahrer will, der Lenker folgt der wirklichen
     pub(super) fn lean_in(&mut self, all: &Surfaces, h: f32) {
@@ -58,10 +68,13 @@ impl Car {
         let turns = if v > 3.0 { -self.s.spin.y / v } else { k };
         let l = self.desc.wheelbase;
         let lock = self.desc.steering.lock.to_radians();
-        let want = (l * (k + (k - turns) * 0.5) * now.cos()).atan();
-        // Rutscht ein Rad, dreht sich der Lenker dorthin, wohin es wirklich geht. Sonst stellt es sich quer und wirft ab
+        let more = l * (k - turns) * 0.5;
+        let still = (l * k + more).atan();
+        // In Fahrt zählt die Kraft am Rad: Nur mit dem Einschlag allein trüge es beim Gasgeben weit nach außen, und wenn
+        // ein Rad rutscht, stellte es sich quer und würfe ab
         let sure = if self.pedals.pilot { 1.0 } else { self.help.steer };
-        let want = (want - self.adrift(all) * sure * smooth(5.0, 10.0, v)).clamp(-lock, lock);
+        let ground = still + (self.hold_on(now, all) + more - still) * sure * smooth(4.0, 10.0, v);
+        let want = (ground.clamp(-1.2, 1.2).tan() * now.cos()).atan().clamp(-lock, lock);
         let most = 6.0 * h;
         self.s.steer += (want - self.s.steer).clamp(-most, most);
         for i in 0..4 {
