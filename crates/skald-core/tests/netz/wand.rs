@@ -43,7 +43,10 @@ function known(k)
 end
 "#;
 fn world(name: &str) -> Assets {
-    world_of(name, &[("net.toml", NET), ("scenes/s.toml", SCENE), ("scripts/s.luau", SCRIPT)])
+    world_like(name, NET)
+}
+fn world_like(name: &str, net: &str) -> Assets {
+    world_of(name, &[("net.toml", net), ("scenes/s.toml", SCENE), ("scripts/s.luau", SCRIPT)])
 }
 #[test]
 fn nobody_behind_a_wall_is_sent() {
@@ -104,4 +107,27 @@ fn two_at_one_computer_share_what_they_see() {
     say(&mut p.guests[0], "net.person_leaves(2)");
     run(&mut p, &a, 2.5);
     assert!(say(&mut p.guests[0], "return what(2)").starts_with("true"));
+}
+/// Freie Sicht, aber weiter weg als nötig: Der Server sucht dort nicht einmal nach ihm
+#[test]
+fn nobody_is_shown_further_than_people_can_see() {
+    let a = world_like("netz_wand_weit", &NET.replace("sight = true", "sight = 30"));
+    let mut p = Party::new(&a, &opts(3, 0.0, 40, false)).unwrap();
+    run(&mut p, &a, 0.5);
+    say(&mut p.host, "him(2).pos = v3(-8, 0, 23)");
+    run(&mut p, &a, 1.5);
+    assert_eq!(say(&mut p.guests[0], "return what(2)"), "false blue 70 true -8");
+    assert_eq!(say(&mut p.host, "return net.knows(net.players[1], him(2))"), "true");
+    say(&mut p.host, "him(2).pos = v3(-8, 0, 48)");
+    run(&mut p, &a, 2.0);
+    assert!(say(&mut p.guests[0], "return what(2)").starts_with("true"));
+    let rays = say(&mut p.host, "return net.stats(net.players[1]).rays_per_step").parse::<f32>().unwrap();
+    assert!(rays > 0.0);
+    // Das Skript darf es enger machen
+    say(&mut p.host, "him(2).pos = v3(-8, 0, 23); net.see(12)");
+    run(&mut p, &a, 1.5);
+    assert_eq!(say(&mut p.host, "return net.knows(net.players[1], him(2))"), "false");
+    say(&mut p.host, "net.see()");
+    run(&mut p, &a, 1.5);
+    assert_eq!(say(&mut p.guests[0], "return what(2)"), "false blue 70 true -8");
 }

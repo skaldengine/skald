@@ -186,7 +186,10 @@ pub struct Char {
     pub pair: u32,
     pub root_scale: f32,
     pub attack: Option<Attack>,
+    /// Stößt an Wände und an andere
     pub solid: bool,
+    /// Nur ohne `solid`: Auch was unter ihren Füßen liegt, trägt sie nicht, nur das Gelände
+    pub sinks: bool,
     pub hurtable: bool,
     pub frozen: bool,
     pub hurt: Vec<(usize, usize, f32)>,

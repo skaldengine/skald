@@ -32,6 +32,9 @@ impl Net {
                 all.extend([("clients", on as f64), ("sent_kb", sum[0] / 1e3), ("got_kb", sum[1] / 1e3)]);
                 all.extend([("loss", sum[2] / on.max(1) as f64), ("things", self.stage.live.len() as f64)]);
                 all.push(("refused", s.refused as f64));
+                let steps = s.cost.steps.max(1) as f64;
+                all.extend([("sight_ms", s.cost.sight / steps * 1e3), ("send_ms", s.cost.send / steps * 1e3)]);
+                all.push(("rays_per_step", s.veil.rays.iter().sum::<u64>() as f64 / steps));
             }
             Role::Follow(f) => {
                 let (fixes, off, delay) = (f.own.fixes, f.own.off, f.clock.delay);
@@ -58,6 +61,27 @@ impl Net {
         }
         all.push(("seconds", secs));
         all
+    }
+    /// Auf dem Server, was ihn der auf diesem Platz kostet und was er von ihm abweisen musste. Leer für alle, die an
+    /// keiner Leitung sitzen
+    pub fn stats_of(&mut self, k: usize) -> Vec<(&'static str, f64)> {
+        let Role::Serve(s) = &mut self.role else { return vec![] };
+        let (Some(c), Some(seat)) = (s.door.conn(k), s.seats.get(k)) else { return vec![] };
+        let steps = s.cost.steps.max(1) as f64;
+        vec![
+            ("ping", c.rtt() as f64 / 1e3),
+            ("loss", c.pace.loss),
+            ("sent_kb", c.tally.sent_bytes as f64 / 1e3),
+            ("got_kb", c.tally.got_bytes as f64 / 1e3),
+            // Wie weit er gewöhnlich zurück ist, ms
+            ("lag", seat.lag.unwrap_or(0.0) * 1e3),
+            ("rays_per_step", s.veil.rays.get(k).copied().unwrap_or(0) as f64 / steps),
+            // Dinge, für die beim letzten Mal kein Platz war
+            ("waiting", seat.view.as_ref().map_or(0, |v| v.starved) as f64),
+            // Eingaben, für die keine Zeit vergangen war, und Nachrichten, die zu schnell kamen
+            ("denied", seat.queue.denied as f64),
+            ("refused", seat.refused as f64),
+        ]
     }
     /// Die gemeinsamen Werte in einer Zeile, für Meldungen
     pub fn shared(&self) -> String {

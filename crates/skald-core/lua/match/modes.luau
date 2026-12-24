@@ -186,4 +186,5 @@ end
 
 require("skald/match/flag")(modes)
 require("skald/match/bomb")(modes)
+require("skald/match/survivor")(modes)
 return modes

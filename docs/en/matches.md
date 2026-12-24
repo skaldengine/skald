@@ -63,6 +63,7 @@ A whole game around it, with a title, guns, a yard and bots, is one command: `sk
 | `take`, `zone_mode`, `turn` | 2.5, `"all"`, 60 | Mode `zone`: seconds one alone needs to take a zone, which zones count, seconds until the next one with `"turn"` |
 | `recall` | 18 | Mode `flag`: seconds until a dropped flag is back home by itself |
 | `attack` | first team | Mode `bomb`: who plants |
+| `see` | 0 | Metres. Further away than this nobody sees anybody, and over a line they are not sent either, even in the open. For maps with fog or many players. 0: as far as the view reaches |
 | `hidden` | true | Over a line nobody is sent enemies they can neither see nor hear, see [What a player knows](#what-a-player-knows) |
 | `ground` | false | true: heights of `pos` in this file count from the ground of the [landscape](land.md) |
 
@@ -93,11 +94,42 @@ Walls are not needed where a map ends. Whoever leaves `area`, on foot or in a ve
 
 `game.cfg.bounds` holds the values, `player.out` the seconds somebody has left, nil inside. The part of the [screen](#on-the-screen) is `board.bounds`. All places in the file have to be inside, `skald check` says which are not.
 
+### A circle that shrinks
+
+```toml
+[bounds]
+area = [-424, 124, -232, 366]     # the first circle goes around it
+
+[[ring]]
+wait = 60                         # seconds until it closes
+close = 40                        # seconds it takes for that
+radius = 70                       # of the circle it closes to, in metres
+damage = 2                        # per second for everybody outside, past armour
+[[ring]]
+wait = 45
+close = 30
+radius = 25
+damage = 6
+```
+
+It brings people together on a large map and ends every round: with `radius = 0` in the last line nobody stays inside for long. Every [mode](#modes) can have it. The rows follow each other, each circle lies somewhere inside the one before it, never beyond `area` and never where nobody can walk. Without a row after it a circle stays as it is, with the `damage` of the last row. It begins anew with every round and stands still until the round is live.
+
+The screen shows a small round map with this circle and the next one, how long it stays, the wall near by, and an arrow to the next circle when it is time to go. Bots set off early enough, look for nothing outside, and shoot on the way. Where people come back, they come back inside. The event `match:ring` has `what = "closes"` or `"closed"` and the number `i`. `require("skald/match/ring").now(game.s.ring)` returns middle and radius, `.past(game, pos)` the metres outside or nil. `board.look.ring` = `{ wall, next, near, size }`: colours, from how many metres the wall can be seen, half the width of the map (0 = none).
+
 ### Large maps
 
 A match on a [landscape](land.md) is a match file with `ground = true` and a scene with `land` and [`[nav]`](ai.md#nav-in-the-scene-file). Give `area` there: bots stay inside it, and only this part gets a mesh. People are held by [`[bounds]`](#the-edge-of-the-map). `cell = 0.2` is enough outdoors. On slopes a zone needs height, 6 m instead of 3; its floor is the ground in its middle.
 
 Several zones, `[[spawn]]` with `zone` near each of them and a [vehicle](weapons.md#vehicles) per team keep the walks short. Bots drive them where the scene has a [mesh for cars](weapons.md#vehicles). `games/labor/scenes/pvp_dorf.toml` in the repository of the engine is an example with sixteen players, three zones and two cars.
+
+`size` times the number of teams has to fit into `players` of `net.toml`, bots included, alone too: bots sit on the same places as people. If it does not, the match says so and is played with fewer.
+
+With 32 people and more these are the costs, and what they depend on:
+
+- Lines of sight cost at most 700 rays per step for all together. `see` keeps them for those who are near enough. If the scene has fog at 250 m, write `see = 250`.
+- Each player gets at most `budget` kB per second, near people first, see [Many players](networking.md#many-players).
+- Bots think eight times a second, half as often when there are more than sixteen and they have seen nobody for a while. They cost more than people, whose thinking happens elsewhere. `skald perf` shows what they take.
+- `skald net sim --players 32 --scene <scene>` runs the match with 32 clients in one process and prints the slowest step of the server, and what of it was sight and sending.
 
 ## Modes
 
@@ -105,11 +137,29 @@ Several zones, `[[spawn]]` with `zone` near each of them and a [vehicle](weapons
 |---|---|---|
 | `deathmatch` | Most kills | |
 | `elimination` | The team that is left | `respawn = -1`, set by itself |
+| `survivor` | Whoever is left at the very end, alone or as a squad. Everybody gets a place | `teams = []` or as many `teams` as there are squads. See [Last one standing](#last-one-standing) |
 | `zone` | Points for every second a zone is held by one team alone | `[[zone]]`. `zone_mode = "all"` counts every zone, `"turn"` moves on after `turn = 60` seconds. Several people take a zone faster, and nobody takes it while both teams stand in it. With several zones some bots stay and guard, the others move on. |
 | `flag` | Carries the flag of the others home | `[[flag]]` with `team`, `pos`, `model`, `paint` |
 | `bomb` | Attackers plant and guard it, defenders prevent or defuse it | `[[site]]`, `attack = "amber"`, `[bomb]` with `plant = 3`, `defuse = 5`, `fuse = 40` |
 
 The `model` of a flag or of the charge stands or lies where it is, and hangs on the back of whoever carries it. `paint` of a flag swaps its materials like that of a team. `preload = ["matches/*"]` in the scene loads all of them.
+
+### Last one standing
+
+```toml
+# matches/last.toml
+mode = "survivor"
+teams = []                        # everybody alone. For squads: four or more teams, size = 3
+size = 32
+time = 0                          # the circle ends the round
+freeze = 8
+```
+
+Nobody comes back within the round. Whoever falls learns the place they made, `7 of 32`, and then watches the others, a squad its own people first and everybody else once none of them stands. The screen counts who is left instead of points, the table lists the places. Those who join later wait for the next round. Together with [`[[ring]]`](#a-circle-that-shrinks) a round has an end without a clock.
+
+The state is `game.s.mode` = `{ standing, of, place }`, `place[side]` is 0 as long as that side stands. The event `match:place` has `team` (without teams the `key` of the player), `place` and `of`.
+
+### A mode of your own
 
 A mode is a table of functions, all of them optional. Yours can stand in a script: `match.modes.race = { … }`.
 
@@ -149,6 +199,7 @@ Everything about the state of a match is plain values in `game.s`, for the netwo
 | `match:phase` | `phase, was, round` |
 | `match:kill` | `p, by, assists, weapon, zone, dist` |
 | `match:bounds` | `p, out`: somebody has left the area, or is back and has all the time again |
+| `match:ring`, `match:place` | See [A circle that shrinks](#a-circle-that-shrinks) and [Last one standing](#last-one-standing) |
 | `match:score` | `team, p, points, why` |
 | `match:win` | `team, why, over` |
 | `match:ping` | `p, pos, kind` |
@@ -323,7 +374,7 @@ Whoever is out of the round, and whoever came only to look on, has the same came
 
 `use` changes the view, `fire` goes to the next player and `aim` to the one before (`attack` and `heavy` if the game does not have these). Whoever falls stays in the picture for a moment, then comes the next one.
 
-Somebody who is out follows their own team, without teams anybody. All four views are theirs only where a free camera gives nothing away: alone, without teams, and as a guest of a match with `hidden`, because a guest is sent only what the own people know. The others have the first two.
+Somebody who is out follows their own team, without teams anybody. If nobody of their team stands and nobody comes back, they may follow everybody too. All four views are theirs only where a free camera gives nothing away: alone, without teams, and as a guest of a match with `hidden`, because a guest is sent only what the own people know. The others have the first two.
 
 To come only to look on, a game needs places for it, `watchers = 4` in `net.toml`:
 

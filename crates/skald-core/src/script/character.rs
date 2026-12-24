@@ -112,6 +112,7 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     info(f, "height", |e| char(e).map_or(0.0, |c| c.desc.height * e.map_or(1.0, |e| e.scale.y)));
     info(f, "radius", |e| char(e).map_or(0.0, |c| c.desc.radius * e.map_or(1.0, |e| e.scale.x)));
     value(f, "solid", |c| c.solid, |c, v| c.solid = v);
+    value(f, "sinks", |c| c.sinks, |c, v| c.sinks = v);
     value(f, "hurtable", |c| c.hurtable, |c, v| c.hurtable = v);
     value(f, "frozen", |c| c.frozen, |c, v| c.frozen = v);
     value(f, "root_scale", |c| c.root_scale, |c, v| c.root_scale = v);

@@ -48,11 +48,6 @@ impl Footing<'_> {
         self.near = q.intersect_aabb_conservative(Aabb::new(v(lo), v(hi))).next().is_some();
         self
     }
-    /// Boden für Figuren, die durch Körper hindurchgehen: das Gelände. In einer Welt ohne Gelände tragen Körper auch sie,
-    /// sonst fielen Tote und Unsichtbare für immer
-    pub fn passing(self) -> Self {
-        if self.void() { self } else { self.terrain_only() }
-    }
     /// Gibt es gar kein Gelände? `height = "none"`
     pub fn void(&self) -> bool {
         self.height.is_some_and(|h| h.is_none())

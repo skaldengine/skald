@@ -11,6 +11,11 @@ impl Party {
         let secs = (self.now - SEC) as f64 / SEC as f64;
         let round = |v: f64| (v * 1000.0).round() / 1000.0;
         let mut players = vec![];
+        // Was der Server über jeden sagt. Bei `rollback` und nach seinem Ende nichts
+        let of = |k: usize| -> BTreeMap<_, _> {
+            let n = self.host.game.net.as_ref();
+            n.map(|n| n.borrow_mut().stats_of(k).into_iter().collect()).unwrap_or_default()
+        };
         for (k, g) in self.guests.iter().enumerate() {
             let Some(n) = &g.game.net else { continue };
             let s: BTreeMap<_, _> = n.borrow_mut().stats().into_iter().collect();
@@ -30,6 +35,8 @@ impl Party {
                 }));
                 continue;
             }
+            let there = of(k);
+            let there = |k: &str| there.get(k).copied().unwrap_or(0.0);
             players.push(json!({
                 "player": k + 1,
                 "frames_per_second": SEC / g.frame,
@@ -39,13 +46,18 @@ impl Party {
                 "sent_kb_per_s": round(get("sent_kb") / secs),
                 "corrections": get("corrections"),
                 "corrected_m": round(get("corrected_m")),
+                "rays_per_step": round(there("rays_per_step")),
+                "refused_inputs": there("denied"),
+                "refused_messages": there("refused"),
                 "bot": g.word,
                 "others_off_m": { "mean": round(g.off.0 / g.off.1.max(1) as f64), "worst": round(g.off.2 as f64) },
             }));
         }
         let mut kinds: BTreeMap<String, [u64; 2]> = BTreeMap::new();
+        let mut parts = BTreeMap::new();
         if let Some(n) = &self.host.game.net {
             let mut n = n.borrow_mut();
+            parts.extend(n.stats().into_iter().filter(|s| ["sight_ms", "send_ms"].contains(&s.0)));
             let mut names: Vec<_> = n.rules.plans.iter().map(|p| p.name.clone()).collect();
             names.push("overhead".into());
             for v in n.role.serve().iter().flat_map(|s| &s.seats).filter_map(|s| s.view.as_ref()) {
@@ -76,6 +88,8 @@ impl Party {
             "server_step_ms": {
                 "mean": round(self.work.1 / self.work.2.max(1) as f64 * 1000.0),
                 "slowest": round(self.work.0 * 1000.0),
+                "of_it_sight": round(parts.get("sight_ms").copied().unwrap_or(0.0)),
+                "of_it_send": round(parts.get("send_ms").copied().unwrap_or(0.0)),
             },
         })
     }
