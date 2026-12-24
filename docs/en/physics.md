@@ -339,6 +339,24 @@ inside = "rubble"       # material of the broken faces
 | `framed` | false | Only with `sheet`: pieces at the border of the pane stay in the frame |
 | `pattern` | by kind | Only with `sheet`: `star` (long splinters around a point, window glass), `crumbs` (equal small pieces, toughened glass) or `cells` (large and small mixed) |
 
+A model of several materials, such as a house of brick with beams and window glass, breaks as each part of it would. `of` names materials of the model. A separate part of the mesh belongs to the one it shows most of. It needs `parts = true`.
+
+```toml
+[house]
+kind = "stone"                 # everything that is not named below
+parts = true
+pieces = 400
+inside = "rubble"
+[house.of.oak]                 # beams: "oak" is a material of the model
+kind = "wood"
+inside = "splinters"
+[house.of.pane]
+kind = "glass"
+inside = "glass_edge"
+```
+
+`kind`, `inside`, `strength`, `density`, `grain` and `rough` are possible there. What is missing is as in `[house]`. Two materials hold on to each other as well as the weaker one would.
+
 Every kind breaks in its own way:
 
 | `kind` | |

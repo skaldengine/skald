@@ -1,12 +1,12 @@
 //! Schläge und Druckwellen: Welche Bindungen reißen, und was danach noch zusammenhängt.
 use super::{
-    Grip, Lump, NONE, fibre,
+    Grip, Lump, NONE,
     gape::{OPEN, wider},
-    grip,
+    grip, holds, weaker,
 };
 use crate::{phys::Contact, world::World};
 use glam::{Quat, Vec3};
-use skald_asset::shatter::Bond;
+use skald_asset::shatter::{Bond, Stuff};
 use std::collections::VecDeque;
 
 /// Ein Schlag auf ein zerbrechliches Ding
@@ -37,6 +37,7 @@ impl Smash {
 pub(super) struct Tear {
     pub at: Vec3,
     pub area: f32,
+    pub kind: Stuff,
 }
 /// Ein Schlag, der nicht reicht, hinterlässt diesen Anteil als Schaden
 const LASTING: f32 = 0.5;
@@ -48,11 +49,12 @@ const BUSY: u32 = 150;
 /// Entlang der Fasern läuft ein Riss in Holz so viel weiter
 const RUN: f32 = 2.6;
 
-/// Schaden an einer Bindung `b`, 1 = sie reißt. Weit weg vom Schlag spürt sie nichts. `turn`: Drehung des Dings
-fn harm(s: &Smash, reach: f32, (at, area): (Vec3, f32), b: &Bond, turn: Quat, g: &Grip) -> f32 {
+/// Schaden an einer Bindung `b`, 1 = sie reißt. Weit weg vom Schlag spürt sie nichts. `turn`: Drehung des Dings,
+/// `tough`: was sie aushält
+fn harm(s: &Smash, reach: f32, (at, area): (Vec3, f32), b: &Bond, turn: Quat, (g, tough): (&Grip, f32)) -> f32 {
     let (way, grain) = (at - s.at, turn * b.grain);
     let d = (way - grain * way.dot(grain) * (1.0 - 1.0 / RUN)).length() / reach;
-    s.bite() * (-d * d).exp() / (area.max(g.least).max(1e-6) * g.tough * fibre(b))
+    s.bite() * (-d * d).exp() / (area.max(g.least).max(1e-6) * tough)
 }
 
 impl World {
@@ -77,7 +79,8 @@ impl World {
             let e = self.get(id).unwrap();
             let (at, turn, size) = (e.xform(), e.rot, (e.scale.x * e.scale.y * e.scale.z).powf(2.0 / 3.0));
             let spot = |b: &Bond| (at.transform_point3(b.at), b.area * size);
-            let new: Vec<f32> = shards.bonds.iter().map(|b| harm(s, reach, spot(b), b, turn, &g)).collect();
+            let one = |b: &Bond| harm(s, reach, spot(b), b, turn, (&g, holds(&shards, b).0));
+            let new: Vec<f32> = shards.bonds.iter().map(one).collect();
             // Ganz schwache Stöße ermüden nichts, sonst zerfiele alles, was lange rollt
             if !self.wrecks.dents.contains_key(&id) && !new.iter().any(|h| *h > 0.15) {
                 return 0.0;
@@ -91,7 +94,7 @@ impl World {
                 wide |= wider(was, *old);
                 if was <= OPEN && *old > OPEN {
                     let (at, area) = spot(b);
-                    open.push(Tear { at, area });
+                    open.push(Tear { at, area, kind: weaker(&shards, b).kind });
                 }
             }
             if !torn || !self.take_apart(id) {
@@ -109,8 +112,8 @@ impl World {
         // So schlägt eine Kugel ein Loch, statt die ganze Mauer zu lockern
         let mut hit: Vec<(f32, usize)> = vec![];
         for (k, b) in w.bonds.iter().enumerate() {
-            let spot = (w.bond_at(b), w.area(b.of));
-            hit.push((b.hurt + harm(s, reach, spot, &w.shards.bonds[b.of as usize], w.turn(b), &g), k));
+            let (spot, of) = ((w.bond_at(b), w.area(b.of)), &shards.bonds[b.of as usize]);
+            hit.push((b.hurt + harm(s, reach, spot, of, w.turn(b), (&g, holds(&shards, of).0)), k));
         }
         let away: Vec<f32> = (0..w.chips.len()).map(|k| w.spot(k).distance_squared(s.at)).collect();
         let far = |k: usize| {
@@ -121,17 +124,16 @@ impl World {
         let (mut tears, mut open, mut left, mut wide) = (vec![], vec![], j * SPENT, false);
         for (h, k) in hit {
             let b = w.bonds[k];
-            let (at, area) = (w.bond_at(&b), w.area(b.of));
-            let cost = area * g.tough * fibre(&w.shards.bonds[b.of as usize]) * (1.0 - b.hurt);
+            let cost = w.area(b.of) * holds(&shards, &shards.bonds[b.of as usize]).0 * (1.0 - b.hurt);
             if h >= 1.0 && (tears.is_empty() || cost <= left) {
                 left -= cost;
-                tears.push(Tear { at, area });
+                tears.push(w.tear(&b));
                 w.bonds[k].hurt = f32::MAX;
             } else if h - b.hurt > 0.15 {
                 w.bonds[k].hurt += ((h - b.hurt) * LASTING).min(0.9 - b.hurt.min(0.9));
                 wide |= wider(b.hurt, w.bonds[k].hurt);
                 if b.hurt <= OPEN && w.bonds[k].hurt > OPEN {
-                    open.push(Tear { at, area });
+                    open.push(w.tear(&b));
                 }
             }
         }

@@ -79,8 +79,8 @@ mod tests {
         p.listen();
         let chips: Vec<_> = (0u32..).zip(&s.pieces).map(|(k, x)| (k, x.mid, 100.0)).collect();
         let (at, vel, spin) = ((Vec3::ZERO, Quat::IDENTITY), Vec3::ZERO, Vec3::ZERO);
-        let new =
-            NewClump { id: 5, at, vel, spin, fixed: true, chips: &chips, shells: &shells, scale: Vec3::ONE, kind: 0 };
+        let (chips, shells, scale) = (&chips[..], &shells, Vec3::ONE);
+        let new = NewClump { id: 5, at, vel, spin, fixed: true, chips, shells, scale, kind: 0, kinds: &[] };
         let (h, own) = p.add_clump(&new);
         assert_eq!((p.rocks().len(), p.take_touched().len()), (3, 1));
         p.touched.clear();

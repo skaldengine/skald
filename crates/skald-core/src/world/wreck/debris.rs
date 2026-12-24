@@ -1,5 +1,5 @@
 //! Trümmer nach dem Bruch: Lage ablesen, liegen lassen, aufräumen. Dazu Klang und Staub.
-use super::{Lump, NONE, Wrecks, crack::Tear, stuff_name};
+use super::{Lump, NONE, Tear, Wrecks, stuff_name};
 use crate::{
     fx::FxDesc,
     phys::{Contact, RUB},
@@ -49,9 +49,9 @@ impl World {
     /// Skripten, Lautsprechern und Teilchen sagen, was gebrochen ist
     pub(super) fn tell_break(&mut self, id: u32, tears: &[Tear]) {
         let Some(w) = self.wrecks.list.get(&id) else { return };
-        let (kind, left) = (stuff_name(w.shards.kind), w.standing());
+        let (kind, left) = (w.shards.kind, w.standing());
         let own = self.phys.rules.kind_name(w.kind).to_string();
-        let (pos, area) = self.sound_break(kind, &own, tears, 1.0);
+        let (pos, area) = self.sound_tears(kind, &own, tears, 1.0);
         self.events.push(Event::Stir(Stir::Break { who: id, pos, area, left }));
     }
     /// Es knackt und rieselt: Hier ist etwas gerissen, das noch hält
@@ -64,7 +64,7 @@ impl World {
             Some(w) => self.phys.rules.kind_name(w.kind).to_string(),
             None => self.get(id).and_then(|e| e.body.as_ref()).map(|b| b.desc.material.clone()).unwrap_or_default(),
         };
-        let (pos, area) = self.sound_break(stuff_name(kind), &own, tears, FAINT);
+        let (pos, area) = self.sound_tears(kind, &own, tears, FAINT);
         self.events.push(Event::Stir(Stir::Crack { who: id, pos, area }));
     }
     /// Eine lose Scherbe schlägt auf und zerfällt zu Krümeln, statt liegen zu bleiben. `true`: Es gibt sie nicht mehr
@@ -73,7 +73,8 @@ impl World {
         let (Some(w), Some(k)) = (wrecks.list.get_mut(&t.a.id), (t.a.part as usize).checked_sub(1)) else {
             return false;
         };
-        let (fast, heavy) = crisp(w.shards.kind);
+        let stuff = w.shards.grade(k).kind;
+        let (fast, heavy) = crisp(stuff);
         // Manche halten mehr aus als andere
         if t.speed < fast * (0.7 + 0.8 * (k as f32 * 0.618).fract()) {
             return false;
@@ -81,7 +82,8 @@ impl World {
         let Some(c) = w.chips.get_mut(k).filter(|c| c.mass < heavy) else { return false };
         let one = |l: &&mut Lump| !l.fixed && !l.dead && l.fade == 0.0 && l.count == 1;
         let Some(l) = w.clumps.get_mut(c.lump as usize).filter(one) else { return false };
-        let (kind, own) = (stuff_name(w.shards.kind), phys.rules.kind_name(w.kind).to_string());
+        let kind = stuff_name(stuff);
+        let own = if stuff == w.shards.kind { phys.rules.kind_name(w.kind).to_string() } else { String::new() };
         // Ohne Krümel verschwände sie einfach vor aller Augen
         if !yard.impacts.breaks.iter().any(|b| (b.kind == own || b.kind == kind) && !b.fx.is_empty()) {
             return false;
@@ -89,7 +91,7 @@ impl World {
         (l.dead, c.lump) = (true, NONE);
         phys.drop_clump(l.body);
         let area = (w.shards.pieces[k].volume * w.scale.x * w.scale.y * w.scale.z).powf(2.0 / 3.0);
-        self.sound_break(kind, &own, &[Tear { at: t.pos, area }], 0.6);
+        self.sound_break(kind, &own, &[Tear { at: t.pos, area, kind: stuff }], 0.6);
         true
     }
     /// Nach dem Rechenschritt: neue Lagen, Ruhe, Verschwinden
@@ -140,6 +142,22 @@ impl World {
                 wrecks.list.get_mut(id).unwrap().clumps[*k].fade = 0.01;
             }
         }
+    }
+    /// Dasselbe für jeden Stoff, der dabei riss. `base`: der des ganzen Dings, nur er klingt wie `own`
+    fn sound_tears(&mut self, base: Stuff, own: &str, tears: &[Tear], loud: f32) -> (Vec3, f32) {
+        let mut kinds: Vec<Stuff> = tears.iter().map(|t| t.kind).collect();
+        kinds.sort_unstable();
+        kinds.dedup();
+        if kinds.len() < 2 {
+            let kind = kinds.first().copied().unwrap_or(base);
+            return self.sound_break(stuff_name(kind), if kind == base { own } else { "" }, tears, loud);
+        }
+        for k in kinds {
+            let some: Vec<Tear> = tears.iter().filter(|t| t.kind == k).copied().collect();
+            self.sound_break(stuff_name(k), if k == base { own } else { "" }, &some, loud);
+        }
+        let area = tears.iter().map(|t| t.area).sum::<f32>();
+        (tears.iter().map(|t| t.at * t.area).sum::<Vec3>() / area.max(1e-9), area)
     }
     /// Bruch hören und sehen: Staub quillt aus den Rissen, nicht aus der Mitte des Dings. Gibt deren Mitte und Fläche
     fn sound_break(&mut self, stuff: &str, own: &str, tears: &[Tear], loud: f32) -> (Vec3, f32) {

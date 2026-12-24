@@ -1,6 +1,6 @@
 //! Ein Bruch für andere: Es zählt nur, welche Bindungen gerissen sind, welche klaffen und was noch am Boden hält. Wie
 //! die Stücke dann fliegen, rechnet jeder selbst.
-use super::{NONE, Smash, crack::Tear, debris::KEEP, gape::OPEN, hurt_of, levels};
+use super::{NONE, Smash, Tear, debris::KEEP, gape::OPEN, hurt_of, levels, weaker};
 use crate::world::World;
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
@@ -68,7 +68,7 @@ impl World {
         let w = self.wrecks.list.get_mut(&id).unwrap();
         let (mut tears, mut open) = (vec![], vec![]);
         for mut x in std::mem::take(&mut w.bonds) {
-            let tear = Tear { at: w.bond_at(&x), area: w.area(x.of) };
+            let tear = w.tear(&x);
             if b.tore(x.of) {
                 tears.push(tear);
                 continue;
@@ -123,7 +123,7 @@ impl World {
             let Some(x) = s.bonds.get(k) else { continue };
             new[k] = hurt_of(*level);
             if old.get(k).is_none_or(|h| *h <= OPEN) {
-                open.push(Tear { at: at.transform_point3(x.at), area: x.area * size });
+                open.push(Tear { at: at.transform_point3(x.at), area: x.area * size, kind: weaker(&s, x).kind });
             }
         }
         self.wrecks.dents.insert(id, new);

@@ -1,9 +1,10 @@
 //! `breakables.toml`: woraus ein Modell besteht und wie es bricht.
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 
 /// Vorgaben je Stoff. Alles davon darf ein Modell anders haben
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Stuff {
     #[default]
@@ -69,6 +70,32 @@ pub struct BreakDesc {
     pub framed: bool,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pattern: Option<Pattern>,
+    /// Lose Teile, die vor allem aus diesem Material sind, haben einen eigenen Stoff: Balken in einer Steinmauer
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub of: BTreeMap<String, PartDesc>,
+    /// Ein Bauwerk: Es kennt seine Last. Fehlt eine Stütze, bricht, was sie trug
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub building: bool,
+    /// Ein Bauwerk hält so viel mehr aus, als es heil trägt
+    #[serde(default = "margin", skip_serializing_if = "usual")]
+    pub margin: f32,
+}
+/// `[haus.of.balken]`: Was fehlt, ist wie beim ganzen Modell, `density` wie beim Stoff üblich
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
+#[serde(default, deny_unknown_fields)]
+pub struct PartDesc {
+    pub kind: Option<Stuff>,
+    pub inside: Option<String>,
+    pub strength: Option<f32>,
+    pub density: f32,
+    pub grain: Option<[f32; 3]>,
+    pub rough: Option<f32>,
+}
+fn margin() -> f32 {
+    2.0
+}
+fn usual(x: &f32) -> bool {
+    *x == margin()
 }
 fn zero(x: &f32) -> bool {
     *x == 0.0
@@ -84,6 +111,15 @@ fn gap() -> f32 {
 }
 fn ground() -> f32 {
     0.06
+}
+
+/// Stoff eines Stücks
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Grade {
+    pub kind: Stuff,
+    pub strength: f32,
+    /// kg/m³
+    pub density: f32,
 }
 
 /// Wie ein Stoff bricht
@@ -120,12 +156,35 @@ impl BreakDesc {
         let glass = self.sheet > 0.0 && self.kind == Stuff::Glass;
         self.pattern.unwrap_or(if glass { Pattern::Star } else { Pattern::Cells })
     }
+    /// Beschreibung für ein loses Teil, das vor allem aus diesem Material ist
+    pub(super) fn part(&self, material: &str) -> Self {
+        let mut d = Self { of: BTreeMap::new(), ..self.clone() };
+        let Some(p) = self.of.get(material) else { return d };
+        d.kind = p.kind.unwrap_or(d.kind);
+        d.density = if p.density > 0.0 || p.kind.is_some() { p.density } else { d.density };
+        d.strength = p.strength.unwrap_or(d.strength);
+        d.rough = p.rough.unwrap_or(d.rough);
+        d.grain = p.grain.or(d.grain);
+        d.inside = p.inside.clone().unwrap_or(d.inside);
+        d
+    }
+    /// Stoff, Festigkeit und Gewicht, wie das Spiel sie braucht
+    pub(super) fn grade(&self) -> Grade {
+        let density = if self.density > 0.0 { self.density } else { self.kind.density() };
+        Grade { kind: self.kind, strength: self.strength, density }
+    }
     pub fn check(&self, name: &str) -> Result<()> {
         ensure!((2..=600).contains(&self.pieces), "{name}: pieces must be between 2 and 600");
         ensure!(self.rough >= 0.0 && self.gap >= 0.0, "{name}: rough and gap must not be negative");
         ensure!(self.strength > 0.0 && self.density >= 0.0, "{name}: strength must be above 0, density not below");
         let thin = self.sheet == 0.0 || (0.002..=0.2).contains(&self.sheet);
         ensure!(thin, "{name}: sheet is a thickness in metres, 0.002 to 0.2, or 0 for a closed model");
+        ensure!((1.05..=50.0).contains(&self.margin), "{name}: margin must be between 1.05 and 50, 2 is usual");
+        ensure!(self.of.is_empty() || self.parts, "{name}: 'of' is about separate parts of the mesh, add parts = true");
+        for (m, p) in &self.of {
+            let fine = p.strength.is_none_or(|s| s > 0.0) && p.density >= 0.0 && p.rough.is_none_or(|r| r >= 0.0);
+            ensure!(fine, "{name}.of.{m}: strength must be above 0, density and rough not below");
+        }
         ensure!(
             self.sheet > 0.0 || !self.framed && self.pattern.is_none(),
             "{name}: framed and pattern are for panes, give the thickness of the pane with sheet = 0.005"

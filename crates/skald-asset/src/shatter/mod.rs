@@ -11,7 +11,7 @@ mod solid;
 #[cfg(test)]
 mod tests;
 
-pub use desc::{BreakDesc, Pattern, Stuff};
+pub use desc::{BreakDesc, Grade, PartDesc, Pattern, Stuff};
 
 use crate::{RawMesh, Vertex, mesh::loose_parts};
 use anyhow::{Result, bail};
@@ -33,6 +33,12 @@ pub struct Shard {
     pub hull: Vec<Vec3>,
     pub low: f32,
     pub radius: f32,
+    /// Stoff: 0 = der des ganzen Modells, sonst der wievielte aus `Shards::grades`
+    #[serde(default, skip_serializing_if = "base")]
+    pub grade: u16,
+}
+fn base(g: &u16) -> bool {
+    *g == 0
 }
 /// Zwei Stücke, die aneinander halten
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize)]
@@ -60,6 +66,23 @@ pub struct Shards {
     pub anchor: f32,
     pub pieces: Vec<Shard>,
     pub bonds: Vec<Bond>,
+    /// Andere Stoffe im selben Modell
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub grades: Vec<Grade>,
+    /// Bauwerk: So viel mehr hält es aus, als es heil trägt. 0 = keines
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub margin: Option<f32>,
+}
+impl Shards {
+    /// Stoff eines Stücks
+    pub fn grade(&self, piece: usize) -> Grade {
+        let own = self.pieces.get(piece).and_then(|p| self.grades.get((p.grade as usize).wrapping_sub(1)));
+        own.copied().unwrap_or(Grade { kind: self.kind, strength: self.strength, density: self.density })
+    }
+    /// kg eines Stücks in voller Größe
+    pub fn weight(&self, piece: usize) -> f32 {
+        self.pieces[piece].volume * self.grade(piece).density
+    }
 }
 
 /// Ein Stück, bevor es ein Netz wird
@@ -71,6 +94,8 @@ struct Piece {
     grain: Vec3,
     mid: DVec3,
     volume: f64,
+    /// Der wievielte Stoff, wie in `Shard`
+    grade: u16,
 }
 
 pub(crate) struct Dice(u64);
@@ -136,17 +161,25 @@ impl RawMesh {
         };
         let from = thick.as_ref().unwrap_or(self);
         let mut materials = from.materials.clone();
-        let inside = match materials.iter().position(|m| d.inside.is_empty() || *m == d.inside) {
-            Some(i) => i,
+        if let Some(m) = d.of.keys().find(|m| !self.materials.contains(m)) {
+            bail!("'of.{m}': the model has no such material. It has: {}", self.materials.join(", "));
+        }
+        let mut inside = |d: &BreakDesc| match materials.iter().position(|m| d.inside.is_empty() || *m == d.inside) {
+            Some(i) => i as u32,
             None => {
                 materials.push(d.inside.clone());
-                materials.len() - 1
+                materials.len() as u32 - 1
             }
-        } as u32;
+        };
+        // Der Stoff des Modells zuerst, dann die eigenen seiner Teile
+        let descs: Vec<BreakDesc> = std::iter::once(d.part("")).chain(d.of.keys().map(|m| d.part(m))).collect();
+        let inner: Vec<u32> = descs.iter().map(&mut inside).collect();
         let lumps = from.lumps(d);
+        let grades: Vec<u16> = lumps.iter().map(|s| from.mostly(s, d)).collect();
         let share = cells::share(&lumps, d.pieces);
-        let mut pieces: Vec<Piece> =
-            lumps.into_par_iter().zip(share).enumerate().flat_map(|(k, (s, n))| cells::cells(s, n, k, d)).collect();
+        let mut pieces: Vec<Piece> = (lumps.into_par_iter().zip(share).zip(grades).enumerate())
+            .flat_map(|(k, ((s, n), g))| cells::cells(s, n, k, &descs[g as usize], g))
+            .collect();
         // Krümel, die beim Schneiden abfallen, sind keine eigenen Stücke wert
         let all: f64 = pieces.iter().map(|p| p.volume).sum();
         pieces.retain(|p| p.volume > all * 1e-4);
@@ -157,6 +190,7 @@ impl RawMesh {
         let done: Vec<(RawMesh, Shard)> = pieces
             .par_iter()
             .map(|p| {
+                let inside = inner[p.grade as usize];
                 let seen = sheet.map(|t| t.seen(&p.s, inside));
                 let mut m = to_mesh(seen.as_ref().unwrap_or(&p.s), &materials, inside);
                 let mid = p.mid.as_vec3();
@@ -165,13 +199,26 @@ impl RawMesh {
                 let held = d.framed && sheet.is_some_and(|t| t.at_rim(&p.s));
                 // Tiefer geht es nicht: So hält das Stück, gleich wo es sitzt
                 let low = if held { f32::MIN } else { bounds(&p.s).0.y as f32 };
-                let s = Shard { mid, volume: p.volume as f32, hull: hull(&m.vertices), low, radius };
+                let s = Shard { mid, volume: p.volume as f32, hull: hull(&m.vertices), low, radius, grade: p.grade };
                 (m, s)
             })
             .collect();
         let (meshes, pieces) = done.into_iter().unzip();
-        let density = if d.density > 0.0 { d.density } else { d.kind.density() };
-        Ok((meshes, Shards { kind: d.kind, strength: d.strength, density, anchor: d.anchor, pieces, bonds }))
+        let Grade { kind, strength, density } = d.grade();
+        let grades = descs[1..].iter().map(|d| d.grade()).collect();
+        let margin = d.building.then_some(d.margin);
+        Ok((meshes, Shards { kind, strength, density, anchor: d.anchor, pieces, bonds, grades, margin }))
+    }
+    /// Welchen Stoff ein loses Teil hat: den des Materials mit der größten Fläche
+    fn mostly(&self, s: &Solid, d: &BreakDesc) -> u16 {
+        if d.of.is_empty() {
+            return 0;
+        }
+        let mut area = vec![0.0; self.materials.len()];
+        s.iter().for_each(|t| area[t.mat as usize] += t.area());
+        let most = (0..area.len()).max_by(|a, b| area[*a].total_cmp(&area[*b]).then(b.cmp(a)));
+        let k = most.and_then(|m| d.of.keys().position(|n| *n == self.materials[m]));
+        k.map_or(0, |k| k as u16 + 1)
     }
     /// Lose Teile des Netzes, kleine hängen am nächsten großen. Ohne `parts` ist alles ein Teil
     fn lumps(&self, d: &BreakDesc) -> Vec<Solid> {

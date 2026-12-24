@@ -1,11 +1,9 @@
 //! Last: Was noch steht, trägt sein Gewicht über die verbliebenen Bindungen zum Boden. Wird eine davon überlastet,
 //! gibt sie nach einer Weile nach. So stürzt ein Bogen ein, dem ein Stein fehlt.
 use super::{
-    Chip, Wreck,
-    crack::Tear,
-    fibre,
+    Chip, Tear, Wreck,
     gape::{OPEN, wider},
-    grip,
+    holds,
 };
 use crate::world::World;
 use glam::Vec3;
@@ -22,7 +20,6 @@ impl Wreck {
     fn bear(&mut self, gravity: Vec3) -> Vec<(usize, f32)> {
         let g = gravity.length();
         let down = gravity.normalize_or(Vec3::NEG_Y);
-        let limit = grip(&self.shards).pull;
         let stands = |k: u32| {
             let c = &self.chips[k as usize];
             self.lump(c).is_some_and(|l| l.fixed)
@@ -64,7 +61,7 @@ impl Wreck {
             let area = self.area(self.bonds[i].of);
             // Fließt die Last nach unten, drückt sie auf die Bindung, sonst zieht oder schert sie
             let press = (flow * steep / flow.abs().max(1e-6)).max(0.0);
-            let limit = limit * fibre(&self.shards.bonds[self.bonds[i].of as usize]);
+            let limit = holds(&self.shards, &self.shards.bonds[self.bonds[i].of as usize]).1;
             let hold = limit * (1.0 + (PRESS - 1.0) * press) * area * (1.0 - 0.6 * self.bonds[i].hurt);
             let over = flow.abs() / hold.max(1e-3);
             if over > 1.0 {
@@ -116,7 +113,7 @@ impl World {
                 }
                 w.busy = w.busy.max(30);
             }
-            let tear = |i: &usize| Tear { at: w.bond_at(&w.bonds[*i]), area: w.area(w.bonds[*i].of) };
+            let tear = |i: &usize| w.tear(&w.bonds[*i]);
             let tears: Vec<Tear> = torn.iter().map(tear).collect();
             let open: Vec<Tear> = open.iter().map(tear).collect();
             // Es knackt, bevor es fällt

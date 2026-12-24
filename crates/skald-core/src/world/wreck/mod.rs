@@ -10,6 +10,7 @@ mod start;
 mod tape;
 
 pub use crack::Smash;
+use crack::Tear;
 pub(crate) use gape::{hurt_of, levels};
 pub use share::Broken;
 pub use tape::{Block, Lie};
@@ -17,7 +18,7 @@ pub use tape::{Block, Lie};
 use crate::{assets::ShardNames, phys::Shells};
 use glam::{Mat4, Quat, Vec3};
 use rapier3d::prelude::{ColliderHandle, RigidBodyHandle};
-use skald_asset::shatter::{Bond, Shards, Stuff};
+use skald_asset::shatter::{Bond, Grade, Shards, Stuff};
 use skald_render::Instance;
 use std::{
     collections::{BTreeMap, HashMap},
@@ -91,12 +92,8 @@ struct Lump {
     dead: bool,
 }
 
-/// Was eine Bindung aushält
+/// Wie Schläge in einem Ding ankommen
 struct Grip {
-    /// Ns je m² Fläche
-    tough: f32,
-    /// Zug und Scherung unter Last, Pa. Druck hält zwölfmal so viel
-    pull: f32,
     /// So weit reicht ein Schlag, m, und wie sehr er mit dem Stoß wächst
     reach: f32,
     /// Kleinere Flächen halten so viel wie diese, m²: Ein Zipfel, der zwei Stücke gerade noch berührt, bräche sonst
@@ -104,15 +101,31 @@ struct Grip {
     least: f32,
 }
 fn grip(s: &Shards) -> Grip {
-    let (tough, pull, reach) = match s.kind {
-        Stuff::Stone => (2600.0, 26e3, 0.24),
-        Stuff::Wood => (7500.0, 260e3, 0.3),
-        Stuff::Clay => (1300.0, 90e3, 0.7),
-        Stuff::Glass => (500.0, 70e3, 1.1),
-        Stuff::Metal => (45000.0, 4e6, 0.2),
-    };
+    let reach = [0.24, 0.3, 0.7, 1.1, 0.2][s.kind as usize];
     let mean = s.bonds.iter().map(|b| b.area).sum::<f32>() / s.bonds.len().max(1) as f32;
-    Grip { tough: tough * s.strength, pull: pull * s.strength, reach, least: mean * 0.4 }
+    Grip { reach, least: mean * 0.4 }
+}
+/// Ns je m² Fläche, die ein Schlag braucht, und was Zug und Scherung unter Last aushalten, Pa. Druck hält zwölfmal so
+/// viel
+fn firm(g: &Grade) -> (f32, f32) {
+    let (tough, pull) = match g.kind {
+        Stuff::Stone => (2600.0, 26e3),
+        Stuff::Wood => (7500.0, 260e3),
+        Stuff::Clay => (1300.0, 90e3),
+        Stuff::Glass => (500.0, 70e3),
+        Stuff::Metal => (45000.0, 4e6),
+    };
+    (tough * g.strength, pull * g.strength)
+}
+/// Zwei Stoffe halten so gut aneinander wie der schwächere
+fn weaker(s: &Shards, b: &Bond) -> Grade {
+    let (x, y) = (s.grade(b.a as usize), s.grade(b.b as usize));
+    if firm(&y).0 < firm(&x).0 { y } else { x }
+}
+/// Festigkeit einer Bindung gegen Schläge und gegen Last, siehe `firm`
+fn holds(s: &Shards, b: &Bond) -> (f32, f32) {
+    let ((tough, pull), k) = (firm(&weaker(s, b)), fibre(b));
+    (tough * k, pull * k)
 }
 /// Holz reißt zwischen den Fasern leicht und quer zu ihnen kaum: Vielfaches der Festigkeit an dieser Bindung
 fn fibre(b: &Bond) -> f32 {
@@ -146,6 +159,11 @@ impl Wreck {
         let b = &self.shards.bonds[b.of as usize];
         let l = self.lump(&self.chips[b.a as usize]);
         l.map_or(Vec3::ZERO, |l| l.at.0 + l.at.1 * (b.at * self.scale))
+    }
+    /// Diese Bindung, falls sie reißt oder aufgeht
+    fn tear(&self, b: &Bind) -> Tear {
+        let of = &self.shards.bonds[b.of as usize];
+        Tear { at: self.bond_at(b), area: self.area(b.of), kind: weaker(&self.shards, of).kind }
     }
     /// Drehung des Klumpens, in dem eine Bindung steckt
     fn turn(&self, b: &Bind) -> Quat {
