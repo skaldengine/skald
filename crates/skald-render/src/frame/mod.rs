@@ -125,6 +125,7 @@ impl Renderer {
         }
         let (solid, sticky) = (self.res.own.any(), self.res.own.stickers());
         self.passes.want_own(&mut self.pipelines, v, solid, sticky)?;
+        self.start_afresh();
         let t = self.t.as_ref().context("there are no render targets")?;
         let (cur, old) = ((self.n & 1) as usize, 1 - (self.n & 1) as usize);
         self.stats = self.passes.geometry.sieve.counts(now);
@@ -143,7 +144,6 @@ impl Renderer {
         let rich = self.res.is_rich(things, v);
         let grids = self.passes.compute.plan(&self.gpu, v)?;
         let own = self.own.build(&self.res, v, things, &grids, self.n);
-        self.start_afresh();
         let mut lists = std::mem::take(&mut self.lists);
         let has = {
             part!("rows");
