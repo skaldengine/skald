@@ -1,6 +1,6 @@
 # Cars
 
-A car is a text file. `cars/gt.toml` holds masses, springs, tyres, engine, gearbox, brakes and wings in the units of a data sheet, and the car then drives the way such a car drives: weight shifts under braking, tyres slide when they are asked for too much, get hot and wear, the turbo comes late, a kerb kicks. Tracks, opponents and races have a page of their own: [Racing](racing.md).
+A car is a text file. `cars/gt.toml` holds masses, springs, tyres, engine, gearbox, brakes and wings in the units of a data sheet, and the car then drives the way such a car drives: weight shifts under braking, tyres slide when they are asked for too much, get hot and wear, the turbo comes late, a kerb kicks. Tracks, opponents and races have a page of their own: [Racing](racing.md). So do cars that fill the roads of an open world: [Traffic](traffic.md).
 
 ```toml
 # cars/kestrel.toml

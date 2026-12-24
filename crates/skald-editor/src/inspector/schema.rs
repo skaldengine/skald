@@ -38,7 +38,7 @@ pub fn row(at: &str, r: Row) -> Field {
 }
 
 /// Tabellen einer Szene mit Feldern aus den Typen der Engine
-const TABLES: [&str; 5] = ["env", "camera", "fire", "compute", "screen"];
+const TABLES: [&str; 6] = ["env", "camera", "fire", "compute", "screen", "traffic"];
 
 /// `kind` ist die Art, `key` der Name der Tabelle: `entity`, `env`
 pub fn fields(kind: Kind, key: &str) -> &'static [Field] {

@@ -1,4 +1,5 @@
-//! Tabellen in einer Liste, die zu einem Ding gehören: Räder eines Wagens, Nadeln eines Tuchs. Jede ist ein Klappfeld.
+//! Tabellen in einer Liste, die zu einem Ding gehören: Räder eines Wagens, Nadeln eines Tuchs, Straßen des Verkehrs.
+//! Jede ist ein Klappfeld.
 use super::{
     form,
     hints::Hint::{self, *},
@@ -25,6 +26,27 @@ fn rows(kind: &str) -> Vec<Row> {
             ("steer", "Steers", "", Auto, json!(false), ""),
             ("drive", "Is driven", "", Auto, json!(true), "Off: it only rolls"),
             ("turn", "Model turned by", "", Range(-180.0, 180.0, "°"), json!(0), "180 for the other side"),
+        ],
+        "traffic_car" => vec![
+            ("car", "Car", "", Auto, json!(""), "A file in cars/ or a preset"),
+            ("share", "Share", "", Range(0.0, 10.0, ""), json!(1), "How often it comes, against the others"),
+            ("far", "Model far away", "", Asset(AssetKind::Model), json!(""), "The whole car in one piece"),
+        ],
+        "traffic_road" => vec![
+            ("name", "Name", "", Auto, json!(""), "A road of the land, or a new one with points"),
+            ("width", "Width", "", Range(2.0, 30.0, " m"), Value::Null, "That of the land, otherwise 7 m"),
+            ("speed", "Speed", "", Range(5.0, 200.0, " km/h"), Value::Null, "Otherwise that of the traffic"),
+            ("lanes", "Lanes", "", Whole(&Range(1.0, 4.0, ""), 1), Value::Null, "In each direction"),
+            ("one_way", "One way", "", Auto, json!(false), "From the first point to the last"),
+            ("priority", "Priority", "", Whole(&Step(0.05, ""), -99), json!(0), "Higher goes first"),
+            ("off", "Closed", "", Auto, json!(false), "Nobody drives here"),
+        ],
+        "junction" => vec![
+            ("at", "Place", "", Step(0.1, " m"), json!([0, 0]), "x and z, the nearest junction counts"),
+            ("name", "Name", "", Auto, json!(""), "For scripts"),
+            ("rule", "Rule", "", Choice(&["priority", "right", "stop", "lights"]), json!("priority"), ""),
+            ("green", "Green for", "", Range(3.0, 60.0, " s"), json!(14), ""),
+            ("yellow", "Yellow for", "", Range(1.0, 6.0, " s"), json!(3), ""),
         ],
         _ => vec![
             (
@@ -58,6 +80,9 @@ fn fresh(kind: &str, all: &[Value]) -> Value {
             }
             v
         }
+        ("traffic_car", _) => json!({ "car": "hatchback" }),
+        ("traffic_road", _) => json!({ "name": "main" }),
+        ("junction", _) => json!({ "at": [0, 0] }),
         _ => json!({ "edge": "top" }),
     }
 }
@@ -70,6 +95,10 @@ fn title(kind: &str, i: usize, v: &Value) -> String {
             let side = if n(0) < 0.0 { "left" } else { "right" };
             format!("Wheel {}, {} {side}", i + 1, if n(2) < 0.0 { "front" } else { "back" })
         }
+        "traffic_car" => t("car"),
+        "traffic_road" | "junction" if !t("name").is_empty() => t("name"),
+        "traffic_road" => format!("Road {}", i + 1),
+        "junction" => format!("Junction {}", i + 1),
         _ => match (t("name"), t("edge")) {
             (n, _) if !n.is_empty() => n,
             (_, e) if !e.is_empty() => format!("Edge: {e}"),
@@ -96,7 +125,13 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, i: Item, f: &Field, kind: &'static str) {
             }
         });
     }
-    let (name, more) = if kind == "wheel" { ("wheel", "Another wheel") } else { ("fastening", "Another fastening") };
+    let (name, more) = match kind {
+        "wheel" => ("wheel", "Another wheel"),
+        "traffic_car" => ("kind of car", "Another kind of car"),
+        "traffic_road" => ("road", "Another road"),
+        "junction" => ("junction", "Another junction"),
+        _ => ("fastening", "Another fastening"),
+    };
     if ui.button(RichText::new(format!("{}  {more}", icons::PLUS)).size(12.0).color(theme::WEAK)).clicked() {
         cx.ed.edit(&format!("Add a {name}"), |p| p.insert_table(i.thing, &f.path, all.len(), fresh(kind, &all)));
     }

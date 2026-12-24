@@ -362,7 +362,7 @@ Up to eight kinds. The first lies everywhere, each later one covers those before
 | `wet` | 0 | Shine of standing water in hollows |
 | `grip` | 1 | For [cars](cars.md): factor on the grip of the surface that belongs to the `name` |
 
-Feet, wheels and everything that lies loose on the ground press tracks into what is `soft`. Loose things sink in by their weight per area, a crate less than a block of stone, and roll and slide badly there, see [Physics](physics.md#mud-and-snow). Cars roll on the ground, the roads and the bridges as they are, and trees and rocks with `collide` stop them. For races on a road of the land see [Racing](racing.md#on-the-road-of-a-landscape).
+Feet, wheels and everything that lies loose on the ground press tracks into what is `soft`. Loose things sink in by their weight per area, a crate less than a block of stone, and roll and slide badly there, see [Physics](physics.md#mud-and-snow). Cars roll on the ground, the roads and the bridges as they are, and trees and rocks with `collide` stop them. For races on a road of the land see [Racing](racing.md#on-the-road-of-a-landscape), for cars that drive on all of them [Traffic](traffic.md).
 
 ## Volumes
 

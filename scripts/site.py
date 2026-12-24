@@ -25,7 +25,7 @@ NAV = [
         "bosses", "companions", "villages",
     ]),
     ("Competitive games", ["weapons", "abilities", "matches"]),
-    ("Drive", ["cars", "racing", "planes"]),
+    ("Drive", ["cars", "racing", "traffic", "planes"]),
     ("Tell a story", ["dialogue", "quests", "texts", "ui", "saving"]),
     ("Play together", ["networking"]),
     ("Understand", ["architecture", "performance", "upscaling", "calm", "graphics-cards", "limitations"]),

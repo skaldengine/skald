@@ -15,7 +15,7 @@ pub fn of_kind(kind: &str) -> &'static str {
         "rope" => LINE_SEGMENTS,
         "cloth" => FLAG_BANNER,
         "volume" => WIND,
-        "vehicle" => CAR,
+        "vehicle" | "traffic" => CAR,
         "scatter" => TREE,
         "place" => STACK,
         "prefab" => PACKAGE,

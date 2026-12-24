@@ -6,9 +6,12 @@ mod flat;
 mod physics;
 mod race;
 mod steps;
+mod traffic;
 
 use crate::asset::AssetKind;
-use {decal::DECAL, effect::EFFECT, env::ENV, flat::FLAT, physics::PHYSICS, race::RACE, steps::STEPS};
+use {
+    decal::DECAL, effect::EFFECT, env::ENV, flat::FLAT, physics::PHYSICS, race::RACE, steps::STEPS, traffic::TRAFFIC,
+};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Hint {
@@ -269,6 +272,7 @@ pub fn find(kind: &str, path: &str) -> Option<(usize, &'static str, Hint)> {
             .chain(RACE)
             .chain(FLAT)
             .chain(STEPS)
+            .chain(TRAFFIC)
             .enumerate();
         all.find(|(_, h)| h.0 == k && h.1 == p).map(|(i, h)| (i, h.2, h.3))
     };

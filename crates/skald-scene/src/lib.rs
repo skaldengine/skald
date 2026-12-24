@@ -67,7 +67,7 @@ pub use zone::ZoneDesc;
 use crate::cars::{Assist, Make};
 use crate::weather::{SkyDesc, WeatherDesc};
 use glam::Vec2;
-use skald_drive::street::TrafficDesc;
+pub use skald_drive::street::TrafficDesc;
 use skald_render::{ComputeDesc, Env, ScreenDesc, WaterDesc};
 use std::{collections::BTreeMap, sync::Arc};
 
