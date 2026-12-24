@@ -127,7 +127,7 @@ Keys of `race.start`:
 
 A driver whose car lies on its roof or cannot get free is put back on the road. For the player that is `car:reset()`, on the action `reset` in `drive.input`.
 
-Fields of a car on a track: `along` (m from the start), `across` (m from the middle, right is positive), `lap`, `sector`, `lap_time`, `best`, `last`, `total` (metres driven since the start of the race), `wrong_way`, `off_track`. `car:grid(n)` puts it on a slot of the grid, `car.held = true` keeps it there. `car:reset()` puts it back on the road.
+Fields of a car on a track: `along` (m from the start), `across` (m from the middle, right is positive; nil out in the fields, more than about 30 m beside the road, where `along` stays what it was when the car left), `lap`, `sector`, `lap_time`, `best`, `last`, `total` (metres driven since the start of the race), `wrong_way`, `off_track`. `car:grid(n)` puts it on a slot of the grid, `car.held = true` keeps it there. `car:reset()` puts it back on the road.
 
 `on("lap", …)`: `e.who`, `e.lap`, `e.time`, `e.best`. `on("sector", …)`: `e.who`, `e.sector`, `e.time`, `e.gap`. Laps count only if every sector was passed in order.
 
