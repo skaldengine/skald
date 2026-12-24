@@ -138,6 +138,11 @@ void live(inout Part p, FxKind* k, float dt, float now, bool scan, uint i) {
     float3 air = pc.wind * k->wind;
     if (k->swirl > 0) air += swirl(k, p.pos, now);
     if (k->wind > 0 && pc.f->treads_n + pc.world->gusts_n > 0) air += stirred(p.pos, p.age) * min(k->wind, 1);
+    if (k->wind > 0 && pc.world->flows_n > 0) {
+        float inside;
+        float3 v = flow_air(pc.world->flows, pc.world->flows_n, p.pos, inside);
+        air = lerp(air, v, inside * saturate(k->wind * 1.5));
+    }
     p.vel.y -= k->gravity * dt;
     if (home_of(p) > 0) drawn_in(p, k, pc.world->homes + home_of(p), dt);
     p.vel = lerp(air, p.vel, exp(-k->drag * dt));

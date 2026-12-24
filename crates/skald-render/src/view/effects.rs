@@ -1,6 +1,6 @@
 //! Teilchen, wie das Spiel sie bestellt: Arten, Stöße und Uhrzeit. Bewegt werden sie auf der Karte, siehe
 //! `frame/effects`. Gegenstück der Speicherlayouts: shaders/effect_types.slang
-use crate::OwnLook;
+use crate::{FlowView, OwnLook};
 use bytemuck::{Pod, Zeroable};
 use glam::{Quat, Vec3};
 
@@ -205,4 +205,6 @@ pub struct EffectsView {
     /// Der erste Platz ist leer. Ohne solche Quellen fehlt auch er
     pub homes: Vec<EffectHome>,
     pub gusts: Vec<EffectGust>,
+    /// Strömende Feuer und Rauch, die nächsten zuerst
+    pub flows: Vec<FlowView>,
 }

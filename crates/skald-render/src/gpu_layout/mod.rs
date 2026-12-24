@@ -53,6 +53,8 @@ frame/figures/mod.rs SkinPush skin.slang SkinPush
 frame/figures/mod.rs Fur skin.slang Fur
 frame/figures/mod.rs DrapePush cloth.slang DrapePush
 frame/figures/mod.rs MorphPush morph.slang MorphPush
+frame/flow/mod.rs Push flow_types.slang Push
+frame/flow/slot.rs GridGpu flow_grid.slang FlowGrid
 frame/flat/mod.rs FlatGpu flat_types.slang Flat
 frame/flat/light.rs LightPush flat_light.slang Push
 frame/flat/finish.rs FinishPush flat_post.slang Push
@@ -76,6 +78,8 @@ res/face.rs FaceGpu face.slang Face
 view/air.rs AirGpu air_types.slang Air
 view/cards.rs CardGpu cards.slang Card
 view/contact.rs ContactGpu contact_types.slang Contact
+view/effects.rs EffectGust flow_grid.slang FlowGust
+view/flow.rs FlowSource flow_grid.slang FlowSource
 view/flat.rs SpriteGpu flat_types.slang Sprite
 view/flat.rs GlimGpu flat_types.slang Glim
 view/flat_spark.rs SparkBurst flat_spark.slang Burst

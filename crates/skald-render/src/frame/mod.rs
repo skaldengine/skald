@@ -15,6 +15,7 @@ mod eye;
 mod figures;
 mod fit;
 pub(crate) mod flat;
+mod flow;
 mod fog;
 mod framegen;
 mod geometry;
@@ -177,8 +178,7 @@ impl Renderer {
         self.passes.plan.follow(&self.gpu, cmd, &self.res, v.plan.as_ref())?;
         let still = reset == 0 && eye.vp_clean == self.last.vp;
         self.passes.reference.prepare(&self.gpu, t.res, self.quality.reference, still)?;
-        let lamps = &mut self.passes.lighting.lamps;
-        lamps.place(cmd, &v.lights, &self.res, &self.pictures, eye.pos, self.n);
+        self.passes.lighting.lamps.place(cmd, &v.lights, &self.res, &self.pictures, eye.pos, self.n);
         self.passes.rubber.tend(&self.gpu, cmd, v)?;
         let mut data = self.data(cmd, v, &eye, table, reset);
         let seen = match rays.clear.is_empty() {
@@ -262,7 +262,7 @@ impl Renderer {
         // Vor Glas, Wasser und Teilchen: Sie alle fragen die Tiefe, was vor ihnen steht
         p.cards.record(cmd, &x, &p.fog, now)?;
         p.glass.prepare(cmd, &x, &p.fog);
-        fx.record(cmd, &x, &p.water, &self.res.meshes)?;
+        fx.record(cmd, &x, &p.water, (&self.res.meshes, self.quality.smoke, self.live))?;
         p.volumes.record(cmd, &x, &self.res.volumes)?;
         p.weather.stars(cmd, &x);
         p.water.record(cmd, &x, &p.fog, &p.glass);

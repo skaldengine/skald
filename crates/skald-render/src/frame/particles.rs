@@ -50,6 +50,7 @@ impl Particles {
     }
     fn sorted(&self, cmd: &mut Cmd, x: &Ctx, air: Air, smoke: (&Volumes, &Effects), pane: u32) {
         let (water, fog, _, weather) = air;
+        smoke.1.flow.view(cmd, x, pane);
         let spray = |c: &Cmd| {
             water.draw_spray(c, x, pane);
             weather.draw_fall(c, x, pane);
