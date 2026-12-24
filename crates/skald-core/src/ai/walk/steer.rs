@@ -53,7 +53,7 @@ impl Walk {
         let turn = to.map_or(0.0, |t| {
             let d = wrap(t - yaw);
             // Kleine Winkel sanfter, sonst zappelt der Kopf
-            let rate = m.order.turn * (d.abs() / 25.0).clamp(0.12, 1.0) * dt;
+            let rate = (m.order.turn * (d.abs() / 25.0).clamp(0.12, 1.0) * dt).max(0.0);
             d.clamp(-rate, rate)
         });
         let ahead = if face.is_some() { 1.0 } else { stride(wrap(yaw_of(v) - yaw - turn), v.length()) };

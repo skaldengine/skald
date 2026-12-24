@@ -21,7 +21,12 @@ pub use math::N;
 pub use program::Program;
 pub use run::{Env, Now, Regs, Rows, slope};
 
-use crate::{flow::Flow, ground::Ground, spots::Spots, table::Table};
+use crate::{
+    flow::Flow,
+    ground::Ground,
+    spots::Spots,
+    table::{Id, Table},
+};
 use program::{Reg, Val};
 use skald_work::{chunks, gather};
 
@@ -40,6 +45,10 @@ pub struct Stage {
     pub goals: Vec<String>,
     /// Erste Werte je Tabelle
     pub inits: Vec<Init>,
+    /// Tabellen der Stadt: An ihren Zeilen hängt mehr, darum nimmt sie nur die Stadt fort
+    pub kept: std::ops::Range<usize>,
+    /// Wen Regeln dort in diesem Schritt fortnehmen
+    pub leaving: Vec<(usize, Id)>,
     pub now: Now,
     /// Sekunden je Schritt
     pub tick: f32,
@@ -71,6 +80,14 @@ impl Stage {
     }
     pub fn look_around(&mut self, p: &Program) {
         p.near.iter().for_each(|(t, r)| self.spot(*t, r.clamp(1.0, 64.0)));
+    }
+    fn take(&mut self, table: usize, row: usize) {
+        if self.kept.contains(&table) {
+            let id = self.tables[table].id(row);
+            self.leaving.push((table, id));
+        } else {
+            self.tables[table].remove(row);
+        }
     }
 }
 

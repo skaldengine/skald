@@ -83,6 +83,28 @@ fn merge(d: &BeastDesc, t: &Tree) -> Result<Found> {
     Ok(f)
 }
 
+/// Tempo der Gangarten: was in der Datei steht, sonst das übliche. Läge das nicht dazwischen, etwa bei einem Tier, das
+/// erst spät trabt, rückt es im selben Verhältnis nach
+fn ascending(own: [Option<f32>; 3], base: [f32; 3]) -> [f32; 3] {
+    let mut v = [0, 1, 2].map(|k| own[k].unwrap_or(base[k]));
+    if let [Some(a), None, Some(b)] = own
+        && !(a < v[1] && v[1] < b)
+    {
+        v[1] = (a * b).sqrt();
+    }
+    for k in [1, 0] {
+        if own[k].is_none() && v[k] >= v[k + 1] {
+            v[k] = v[k + 1] * base[k] / base[k + 1];
+        }
+    }
+    for k in [1, 2] {
+        if own[k].is_none() && v[k] <= v[k - 1] {
+            v[k] = v[k - 1] * base[k] / base[k - 1];
+        }
+    }
+    v
+}
+
 impl Leg {
     fn new(l: &FoundLeg, t: &Tree) -> Result<Self> {
         ensure!(
@@ -152,8 +174,7 @@ impl Plan {
             Kind::Cat => [0.75, 1.5, 2.2],
             _ => [0.70, 1.50, 2.30],
         };
-        let paces = [d.trot, d.canter, d.gallop];
-        let paces = [0, 1, 2].map(|k| paces[k].unwrap_or(base[k] * u));
+        let paces = ascending([d.trot, d.canter, d.gallop], base.map(|b| b * u));
         let named = |n: &String| {
             let b = t.names.iter().position(|x| x == n);
             b.with_context(|| format!("[beast.seat] names bone '{n}', which does not exist"))
@@ -213,5 +234,23 @@ impl Plan {
     /// −1 = an der hintersten Reihe, 1 = an der vordersten
     pub fn place(&self, z: f32) -> f32 {
         1.0 - 2.0 * (z - self.ends[0]) / self.span().max(1e-3)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::ascending;
+    #[test]
+    fn paces_that_are_missing_follow_those_that_are_given() {
+        let base = [2.0, 4.0, 6.0];
+        assert_eq!(ascending([None; 3], base), base);
+        assert_eq!(ascending([Some(3.0), None, None], base), [3.0, 4.0, 6.0]);
+        for own in
+            [[Some(8.0), None, None], [None, None, Some(1.5)], [None, Some(9.0), None], [Some(5.0), None, Some(8.0)]]
+        {
+            let v = ascending(own, base);
+            assert!(0.0 < v[0] && v[0] < v[1] && v[1] < v[2], "{own:?} {v:?}");
+            assert!((0..3).all(|k| own[k].is_none_or(|o| o == v[k])), "{own:?} {v:?}");
+        }
     }
 }

@@ -20,13 +20,11 @@ impl Town {
         }
         for (i, b) in d.building.iter().enumerate() {
             let kind = self.list.works.iter().position(|w| w.name == b.kind).unwrap_or(0);
-            let mut f = match b.yaw {
+            let f = match b.yaw {
                 Some(yaw) => self.placed(s, kind, b.pos.into(), yaw),
                 None => self.moved(s, kind, b.pos.into(), 0.0),
             };
-            if f.why.starts_with("costs") || f.why.starts_with("needs ") && self.list.works[kind].on.is_none() {
-                f.why.clear();
-            }
+            let f = f.free();
             anyhow::ensure!(f.ok(), "[[start.building]] number {}, '{}': {}", i + 1, b.kind, f.why);
             self.put_up(s, &f);
         }
