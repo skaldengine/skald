@@ -7,6 +7,7 @@ pub mod desc;
 pub mod measure;
 pub mod pilot;
 pub mod probe;
+pub mod street;
 pub mod surface;
 pub mod track;
 pub mod tyre;
