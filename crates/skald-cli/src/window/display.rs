@@ -1,4 +1,5 @@
 //! Fenster nach den Einstellungen: Modus, Bildschirm, Auflösung, Bildschirmtakt, HDR.
+use raw_window_handle::{HasWindowHandle, RawWindowHandle};
 use skald_core::settings::{Desk, Machine, Pick, Settings};
 use skald_gpu::{Swapchain, Sync};
 use skald_render::Renderer;
@@ -28,7 +29,7 @@ impl Display {
         }
         let m = find(w, &want.monitor);
         match (&want.mode[..], m) {
-            ("exclusive", Some(m)) => {
+            ("exclusive", Some(m)) if can_switch(w) => {
                 let size = want.size.unwrap_or_else(|| m.size().into());
                 // Die schnellste Betriebsart in dieser Größe
                 let all = m.video_modes().filter(|v| <[u32; 2]>::from(v.size()) == size);
@@ -63,6 +64,10 @@ impl Display {
             _ => window,
         }
     }
+}
+/// Unter Wayland stellt kein Programm den Bildschirm um, dort bleibt nur randlos
+fn can_switch(w: &Window) -> bool {
+    !matches!(w.window_handle().map(|h| h.as_raw()), Ok(RawWindowHandle::Wayland(_)))
 }
 /// Name eines Bildschirms in den Einstellungen
 fn name(m: &MonitorHandle) -> String {

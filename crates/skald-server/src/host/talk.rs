@@ -1,13 +1,14 @@
 //! Was ein Server ohne Bild auf seine Ausgabe schreibt und von seiner Eingabe liest, und die Datei von `--keep`.
 use anyhow::{Context, Result, ensure};
 use serde_json::{Map, Value, json};
-use skald_core::{net::Net, script::Game};
+use skald_core::{files, net::Net, script::Game};
 use skald_net::secret::unspell_key;
 use std::{
     collections::BTreeMap,
     io::{BufRead, ErrorKind},
     path::Path,
     sync::mpsc::{Receiver, channel},
+    time::Duration,
 };
 
 pub(super) fn say(v: Value) {
@@ -17,9 +18,22 @@ pub(super) fn say(v: Value) {
 pub(super) fn console() -> Receiver<String> {
     let (tx, rx) = channel();
     let read = move || {
-        for l in std::io::stdin().lock().lines().map_while(Result::ok) {
-            if tx.send(l).is_err() {
-                break;
+        let (mut from, mut b) = (std::io::stdin().lock(), vec![]);
+        loop {
+            match from.read_until(b'\n', &mut b) {
+                Ok(0) => return,
+                Ok(_) => {}
+                // Die Eingabe eines Dienstes kann eine sein, die nicht wartet
+                Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::Interrupted) => {
+                    std::thread::sleep(Duration::from_millis(100));
+                    continue;
+                }
+                Err(_) => return,
+            }
+            let line = String::from_utf8_lossy(&b).trim_end().to_string();
+            b.clear();
+            if tx.send(line).is_err() {
+                return;
             }
         }
     };
@@ -45,7 +59,7 @@ pub(super) fn keep(g: &Game, p: Option<&Path>) -> Result<()> {
     let tmp = p.with_extension("tmp");
     let all = serde_json::to_vec_pretty(&w.store)?;
     std::fs::write(&tmp, all)
-        .and_then(|_| skald_files::replace(&tmp, p))
+        .and_then(|_| files::replace(&tmp, p))
         .with_context(|| format!("{} cannot be written", p.display()))?;
     w.store_dirty = false;
     Ok(())

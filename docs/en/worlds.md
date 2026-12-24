@@ -92,7 +92,7 @@ People who were away for a long time are lifted from the version they were last 
 | `server.key` | Who the server is. Keep it to yourself. With another key invitations that you sent are void, and the server recognises nobody |
 | `world.lock` | Only one program at a time can use the folder |
 
-- **Backup**: stop the server and copy the whole folder.
+- **Backup**: stop the server and copy the whole folder. On Linux `backup.sh` of a [finished server](your-own-server.md#back-it-up) does it while the server runs.
 - **A new world with the same people**: delete `world.save` and `world.bak`.
 - **Somebody begins anew**: stop the server and delete their file in `players/`. The command `people` shows how its name begins.
 - **To another computer**: take the folder along. In a [room](networking.md#rooms) even the code stays the same.
@@ -156,23 +156,9 @@ The server checks who asks, so it does no harm if the script of a player tries i
 
 ## Around the clock
 
-A finished server is made with [`skald build --server`](shipping.md#a-server-by-itself). On a rented computer with Linux it can be a service, which starts with the computer and comes back after a crash:
+A finished server is made with [`skald build --server linux`](shipping.md#a-server-by-itself). It comes with a script that turns it into a service on a rented computer. The service starts with the computer and comes back after a crash. [A server of your own](your-own-server.md) shows it step by step, with the firewall, updates and backups.
 
-```ini
-[Unit]
-Description=My game
-After=network-online.target
-
-[Service]
-ExecStart="/srv/mygame/My Game Server" --world /srv/mygame/world --name "My village"
-User=mygame
-Restart=on-failure
-
-[Install]
-WantedBy=multi-user.target
-```
-
-A new version of the game: `systemctl stop mygame`, copy the new server over the old one, `systemctl start mygame`. The players need the new version too, because the engine compares the files. A server that is stopped says goodbye, so everybody has to join again.
+The script saves the world and replaces the server when there is a new version of the game. The players need the new version too, because the engine compares the files. A server that is stopped says goodbye, so everybody has to join again.
 
 After the command `restart` nobody has to: they see the world stand still for a moment and play on. After a crash it is the same with a few seconds more, if the server is back within `grace` seconds (60, see [`net.toml`](networking.md#nettoml)). Where they stood and what they own is as in the last save.
 

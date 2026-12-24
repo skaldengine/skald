@@ -446,7 +446,10 @@ net.invite()                       -- text to send to a friend: address and key 
 
 ```sh
 skald directory --port 7460
+skald directory --web 8080 --only "mill=The Quiet Mill"      # only this game, and also as a page for browsers
 ```
+
+On a rented computer it runs without Skald, as part of the [server program](your-own-server.md#a-list-of-open-games).
 
 It knows the open games and nothing about people. What it says is not encrypted, but it answers only senders that have proved their address. It also introduces both sides to each other, so that a player behind an ordinary home router can host without setting up anything. Routers that give every connection a new port are an exception. There a [room](#rooms) helps, or the host has to forward the port.
 
@@ -484,10 +487,11 @@ The game begins over the relay without waiting. In the background both sides the
 
 For a direct way two players have to learn each other's internet address. With `direct = false` in `net.toml`, `net.host({ room = true, direct = false })`, `net.join(code, { direct = false })` or `--relay-only` nobody learns the address of that player except the relay.
 
-**Running a relay.** Nobody runs one for you, and Skald knows none by itself. Every computer with an address of its own will do, such as the smallest rented one:
+**Running a relay.** Nobody runs one for you, and Skald knows none by itself. Every computer with an address of its own will do, such as the [smallest rented one](your-own-server.md#a-relay):
 
 ```sh
-skald net relay --port 7459
+skald net relay --port 7459                    # with Skald
+./skald-server-linux-x86_64 relay              # without it, see A server of your own
 ```
 
 It needs no game, no graphics card and no database, and only this one UDP port. One relay serves any number of games. `--rooms` (1000), `--room-rate` (1500 kB per second for one room) and `--rate` (12,000 kB per second in total) keep the bill small. Every ten seconds it prints how many rooms and connections there are, but neither addresses nor codes. If it is started again, running games find their way back by themselves.
@@ -546,7 +550,7 @@ A server sends each player only what changed, and at most `budget` kB per second
 |---|---|
 | `skald host` | Server without graphics: no pictures, no sound, no cloth, and `draw` is not called. `--scene`, `--port`, `--players`, `--name`, `--tags`, `--password`, `--tokens`, `--directory`, `--room`, `--relay`, `--relay-only`, `--keep`, `--world`, `--local` (only this computer) |
 | `skald play --join <address>`, `--host` | Also with `skald dev`. `--name` sets the name of the player, `--watch` only watches. `--host --room` opens a [room](#rooms), `--join` also takes its code, `--relay` names the relay |
-| `skald directory` | The list of open games |
+| `skald directory` | The list of open games: `--port`, `--web PORT` (also a page for browsers), `--only NAME=TITLE` (only this game), `--title` (headline of the page), `--local` |
 | `skald net relay` | A [relay](#rooms) for rooms: `--port`, `--rooms`, `--room-rate`, `--rate`, `--local` |
 | `skald net sim` | Server and clients in one process over a simulated line, faster than real time: `--players`, `--loss` (%), `--delay` (ms there and back), `--jitter` (ms), `--reorder` (%), `--duplicate` (%), `--limit` (kB/s), `--watchers`, `--host-leaves` (seconds), `--relay` (everything goes through a relay), `--bot`, `--seconds`, `--scene` |
 | `skald net stats` | The connections of the running dev mode |
@@ -557,7 +561,7 @@ A server sends each player only what changed, and at most `budget` kB per second
 
 A server forgets its [`store`](scripting.md#store) when it ends. With `--keep standings.json` it reads it from this file at the start and writes it there within a second of every change. Give every server a file of its own. With `--world FOLDER` it keeps everything instead: the [world](worlds.md), and what each player owns.
 
-A finished game from `skald build` knows `--join <address>`, `--watch`, `--host`, `--server` (no window), `--scene`, `--players`, `--name`, `--password`, `--port`, `--room`, `--relay`, `--relay-only`, `--keep`, `--world` and `--local`. For a rented computer `skald build --server` makes a [much smaller package](shipping.md#a-server-by-itself) that is only a server.
+A finished game from `skald build` knows `--join <address>`, `--watch`, `--host`, `--server` (no window), `--scene`, `--players`, `--name`, `--password`, `--port`, `--room`, `--relay`, `--relay-only`, `--keep`, `--world` and `--local`. For a rented computer `skald build --server` makes a [much smaller package](shipping.md#a-server-by-itself) that is only a server, `skald build --server linux` also from Windows. [A server of your own](your-own-server.md) goes from there to a service that runs day and night.
 
 In the dev mode a changed file starts the scene again for everybody, the connections stay. Changes in `net.toml` only count after `net.leave()` and `skald restart`. `skald rewind` works only without a connection.
 

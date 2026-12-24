@@ -1,10 +1,10 @@
 //! `skald net token`: Eintrittskarten ausstellen, wie es sonst der eigene Anmeldeserver täte.
-use super::host::key;
 use anyhow::{Context, Result, ensure};
 use skald_net::{
     door::stamp,
     secret::{random, spell},
 };
+use skald_server::key;
 use std::{path::PathBuf, time::SystemTime};
 
 #[derive(clap::Args)]

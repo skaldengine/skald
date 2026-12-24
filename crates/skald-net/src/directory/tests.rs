@@ -98,6 +98,20 @@ fn strangers_cannot_fill_or_use_it() {
     let (n, bytes) = air.count();
     assert!(bytes < n.max(1) * 60, "{bytes} bytes in {n} answers");
 }
+#[test]
+fn a_list_for_one_game_takes_no_other() {
+    let air = Air::new(3, Quality::default());
+    let (mut d, mut w) = (Directory { only: vec![7], ..Default::default() }, air.wire(at(1)));
+    for game in [7, 8] {
+        let from = at(game as u8);
+        let q = question(ENTER, 5, &d.cookie(from, 0), |w| {
+            w.long(game);
+            Info::default().write(w);
+        });
+        d.take(&q, from, &mut w, 0).unwrap();
+    }
+    assert_eq!(d.games().map(|g| (g.0, g.1)).collect::<Vec<_>>(), [(at(7), 7)]);
+}
 /// Wer nur die Adresse des Verzeichnisses fälscht, kann einen Server zu nichts bewegen
 #[test]
 fn a_false_directory_is_not_heard() {

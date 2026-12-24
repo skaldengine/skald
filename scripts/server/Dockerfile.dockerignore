@@ -1,0 +1,6 @@
+# The rest of the folder has many gigabytes and is not needed
+*
+!Cargo.toml
+!Cargo.lock
+!crates
+!.cargo

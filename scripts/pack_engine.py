@@ -1,15 +1,17 @@
 """Packs the engine for people who build games with it: python scripts/pack_engine.py [OUT]
 
-The folder holds the program, shaders with their compiled form, the shader compiler, the program for finished games,
-recipes and licences. It needs neither this repository nor Rust, and nothing of a demo game is in it.
+The folder holds the program, shaders with their compiled form, the shader compiler, the programs for finished games
+and servers, recipes and licences. It needs neither this repository nor Rust, and nothing of a demo game is in it.
 Without a graphics card, so it also runs in CI.
 
 OUT         default dist/engine
---zip       also write OUT/skald-<version>-<system>.zip
---no-build  take the two programs of the last run from target/spiel/engine
+--zip       also write OUT/skald-<version>-<system>.zip, on Linux a .tar.gz
+--servers=FOLDER  add the skald-server-<system> of other systems from there, see .github/workflows/linux.yml. With
+            them, 'skald build --server linux' works on Windows without a download
+--no-build  take the programs of the last run from target/spiel/engine
 --draft     for a test: programs of the working profile, quickly built. Folders of this computer are in them"""
 
-import os, platform, re, shutil, subprocess, sys, tomllib, zipfile
+import gzip, os, platform, re, shutil, subprocess, sys, tarfile, tomllib, zipfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -23,14 +25,20 @@ DRAFT = "--draft" in sys.argv
 PROFILE, TARGET = ("release", ROOT / "target") if DRAFT else ("dist", ROOT / "target/spiel")
 READY = TARGET / "engine"
 VERSION = tomllib.loads((ROOT / "Cargo.toml").read_text("utf8"))["workspace"]["package"]["version"]
-NAME = f"skald-{VERSION}-{platform.system().lower()}-{platform.machine().lower().replace('amd64', 'x86_64')}"
+ARCH = {"amd64": "x86_64", "arm64": "aarch64"}.get(platform.machine().lower(), platform.machine().lower())
+SYSTEM = f"{platform.system().lower()}-{ARCH}"
+NAME = f"skald-{VERSION}-{SYSTEM}"
+# As in crates/skald-cli/src/tools/build/system.rs
+SERVER = f"skald-server-{SYSTEM}{EXE}"
+SERVERS = [Path(a.split("=", 1)[1]) for a in sys.argv[1:] if a.startswith("--servers=")]
 # The whole compiler for Slang has 200 MB. These files are what it needs to write SPIR-V
 SLANG = ["slangc.exe", "slang-compiler.dll", "slang-glslang.dll"]
 SLANG_LINUX = ["bin/slangc", "lib/libslang-compiler.so*", "lib/libslang-glslang*.so*"]
-LINUX = "" if EXE else """On Linux nobody has run it with a graphics card yet. It needs libvulkan.so.1, libasound.so.2
-and libudev.so.1, on Debian and Ubuntu the packages libvulkan1, libasound2 and libudev1. If a program is not allowed to
+LINUX = "" if EXE else """On Linux nobody has run it with a graphics card yet. It needs a system from 2022 or later,
+such as Ubuntu 22.04 or Debian 12, with libvulkan.so.1, libasound.so.2 and libudev.so.1. On Debian and Ubuntu those are
+the packages libvulkan1, libasound2 (libasound2t64 since Ubuntu 24.04) and libudev1. If a program is not allowed to
 start, then:
-chmod +x skald player/skald-player tools/slang/bin/slangc
+chmod +x skald player/skald-* tools/slang/bin/slangc
 
 """
 MOUSE = """Double click skald.exe to make a game in the editor, without commands. The program is not signed: if Windows
@@ -66,10 +74,14 @@ def build():
     remap = [f"--remap-path-prefix={Path.home()}=~", f"--remap-path-prefix={ROOT}=skald"]
     env = os.environ | ({} if DRAFT else {"CARGO_ENCODED_RUSTFLAGS": "\x1f".join(remap)})
     READY.mkdir(parents=True, exist_ok=True)
-    for name, features in (("skald", []), ("skald-player", ["--no-default-features"])):
-        call = ["cargo", "build", "--locked", "--profile", PROFILE, "-p", "skald-cli", "--target-dir", str(TARGET)]
-        subprocess.run(call + features, cwd=ROOT, env=env, check=True)
-        shutil.copy2(TARGET / PROFILE / f"skald{EXE}", READY / (name + EXE))
+    for made, crate, name in (
+        ("skald", ["skald-cli"], f"skald{EXE}"),
+        ("skald", ["skald-cli", "--no-default-features"], f"skald-player{EXE}"),
+        ("skald-server", ["skald-server"], SERVER),
+    ):
+        call = ["cargo", "build", "--locked", "--profile", PROFILE, "--target-dir", str(TARGET), "-p", *crate]
+        subprocess.run(call, cwd=ROOT, env=env, check=True)
+        shutil.copy2(TARGET / PROFILE / (made + EXE), READY / name)
     (READY / "COMMIT.txt").write_text(commit(), "utf8")
 
 
@@ -127,7 +139,33 @@ def personal(folder):
             for m in [find.search(f.read_bytes())] if m]  # fmt: skip
 
 
+def servers(to):
+    """The one of this system, and those that others built. A stale one would only be noticed by who uses it"""
+    put(READY / SERVER, to / "player" / SERVER)
+    mark = f"skald-server version {VERSION} for skald".encode()
+    for f in [f for d in SERVERS for f in sorted(d.rglob("skald-server-*")) if f.is_file() and f.name != SERVER]:
+        if mark not in f.read_bytes():
+            sys.exit(f"{f} does not belong to Skald {VERSION}. Leave --servers away, or build it again.")
+        put(f, to / "player" / f.name)
+
+
+def tarball(folder):
+    """Keeps which files are programs, and the links between the libraries of slangc"""
+    def plain(i):
+        i.mtime, i.uid, i.gid, i.uname, i.gname = 1767225600, 0, 0, "", ""
+        i.mode = 0o755 if i.isdir() or i.mode & 0o100 else 0o644
+        return i
+
+    p = OUT / f"{NAME}.tar.gz"
+    # Fixed dates and order: the same files give the same archive
+    with p.open("wb") as raw, gzip.GzipFile("", "wb", 9, raw, 1767225600) as z, tarfile.open(fileobj=z, mode="w") as t:
+        t.add(folder, NAME, filter=plain)
+    print(f"{p}: {p.stat().st_size / 1e6:.0f} MB")
+
+
 def archive(folder):
+    if not EXE:
+        return tarball(folder)
     p = OUT / f"{NAME}.zip"
     with zipfile.ZipFile(p, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for f in sorted(f for f in folder.rglob("*") if f.is_file()):
@@ -147,6 +185,7 @@ def main():
     shutil.rmtree(new, ignore_errors=True)
     put(READY / f"skald{EXE}", new / f"skald{EXE}")
     put(READY / f"skald-player{EXE}", new / f"player/skald-player{EXE}")
+    servers(new)
     for f in tracked("shaders"):
         put(f, new / "shaders" / f.name)
     for f in ("font.json", "font.png", "blue.png", "fire.vol"):

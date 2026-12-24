@@ -85,7 +85,7 @@ pub(super) fn run(cmd: Cmd, root: &Workspace, game: &str, validate: bool) -> Res
         }
         Cmd::Build(o) => tools::build(root, game, o),
         Cmd::Text(t) => tools::text::run(root, game, &t),
-        Cmd::Host(o) => net::host(root, game, &o),
+        Cmd::Host(o) => net::host(root, game, o),
         Cmd::Net(c) => net::run(root, game, c),
         // Kamen oben schon dran
         Cmd::New { .. } | Cmd::Edit(_) | Cmd::Live(_) | Cmd::Docs { .. } | Cmd::Pack(_) | Cmd::Directory(_) => Ok(()),

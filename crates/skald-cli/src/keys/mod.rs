@@ -3,7 +3,7 @@ mod names;
 mod pads;
 mod seats;
 
-pub use names::keyboard_names;
+pub use names::{keyboard_names, learn};
 
 use glam::Vec2;
 use pads::Pads;

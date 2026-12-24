@@ -1,0 +1,23 @@
+# How the server runs. Remove the "# " in front of a line to use it, then:
+#   sudo systemctl restart {slug}
+# The same words with "--" in front work on the command line: ./server --help
+
+# Shown in the lists of open games
+# name = "My village"
+# tags = "peaceful, German and English"
+
+# Only who knows it may join
+# password = "something long"
+
+# Most people at a time. The game has a limit of its own
+# players = 16
+
+# UDP port. Open the same one in the firewall
+# port = {port}
+
+# List of open games, if the game itself names none
+# directory = "games.example.org"
+
+# Others join with a code instead of an address, through a relay
+# room = true
+# relay = "relay.example.org"

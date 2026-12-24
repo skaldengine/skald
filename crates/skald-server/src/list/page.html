@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<style>
+  :root { color-scheme: light dark; --line: #8884; --soft: #8889; --good: #2f9e62; }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; padding: 2rem 1rem 4rem; max-width: 60rem; font: 16px/1.5 system-ui, sans-serif; }
+  h1 { margin: 0 0 1rem; font-size: 1.6rem; line-height: 1.2; }
+  form { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; margin-bottom: 1rem; }
+  input[type=search] { flex: 1 1 14rem; padding: .5rem .75rem; font: inherit; border: 1px solid var(--line);
+    border-radius: .4rem; background: none; color: inherit; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: grid; grid-template-columns: 1fr auto auto; gap: .25rem 1.25rem; align-items: center;
+    padding: .8rem 0; border-top: 1px solid var(--line); }
+  li strong { overflow-wrap: anywhere; }
+  li small { display: block; color: var(--soft); overflow-wrap: anywhere; }
+  .count { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  button { padding: .45rem .9rem; font: inherit; border: 1px solid var(--line); border-radius: .4rem;
+    background: none; color: inherit; cursor: pointer; min-width: 9.5rem; }
+  button:hover { border-color: currentColor; }
+  button.done { color: var(--good); border-color: var(--good); }
+  p { color: var(--soft); }
+  @media (max-width: 36rem) { li { grid-template-columns: 1fr auto; } button { grid-column: 1 / -1; } }
+</style>
+<h1>{title}</h1>
+<form onsubmit="return false">
+  <input type="search" id="find" placeholder="Name, map, words" aria-label="Search">
+  <label><input type="checkbox" id="room"> with room</label>
+  <label><input type="checkbox" id="open"> without password</label>
+</form>
+<ul id="list"></ul>
+<p id="said" role="status">Loading …</p>
+<p>To join, copy an address and paste it into the game where it asks for one, or start the game with
+  <code>--join ADDRESS</code>.</p>
+<noscript><p>This page needs JavaScript. The same list is in <a href="games.json">games.json</a>.</p></noscript>
+<script>
+  const $ = id => document.getElementById(id)
+  let games = []
+
+  // Texts come from strangers: they only ever become text, never HTML
+  function make(kind, text, name) {
+    const e = document.createElement(kind)
+    if (text) e.textContent = text
+    if (name) e.className = name
+    return e
+  }
+  async function copy(button, address) {
+    try {
+      await navigator.clipboard.writeText(address)
+      button.textContent = "Copied"
+      button.classList.add("done")
+      setTimeout(() => { button.textContent = "Copy address"; button.classList.remove("done") }, 1500)
+    } catch {
+      // Without https a page may not use the clipboard
+      prompt("The address:", address)
+    }
+  }
+  function row(g) {
+    const li = make("li"), what = make("div"), button = make("button", "Copy address")
+    what.append(make("strong", g.name || "Without a name"))
+    const more = [g.title, g.scene, g.tags, g.password ? "password" : ""].filter(Boolean).join(" · ")
+    if (more) what.append(make("small", more))
+    button.type = "button"
+    button.onclick = () => copy(button, g.address)
+    li.append(what, make("span", `${g.players} / ${g.most}`, "count"), button)
+    return li
+  }
+  function draw() {
+    const words = $("find").value.toLowerCase().split(/\s+/).filter(Boolean)
+    const fits = g => {
+      const all = [g.name, g.title, g.scene, g.tags].join(" ").toLowerCase()
+      return words.every(w => all.includes(w)) && !($("room").checked && g.players >= g.most)
+        && !($("open").checked && g.password)
+    }
+    const shown = games.filter(fits).sort((a, b) => b.players - a.players || a.name.localeCompare(b.name))
+    // Somebody may be about to press a button: only draw anew when something is different
+    const now = JSON.stringify(shown)
+    if (now !== $("list").dataset.now) {
+      $("list").dataset.now = now
+      $("list").replaceChildren(...shown.map(row))
+    }
+    const people = games.reduce((n, g) => n + g.players, 0)
+    $("said").textContent = !games.length ? "Nobody has a game open right now."
+      : !shown.length ? "None of the open games fits." : `${games.length} open, ${people} playing`
+  }
+  async function load() {
+    try {
+      const r = await fetch("games.json", { cache: "no-store" })
+      games = (await r.json()).games
+      draw()
+    } catch {
+      $("said").textContent = "The list does not answer right now, it is asked again."
+    }
+    setTimeout(load, 5000)
+  }
+  for (const id of ["find", "room", "open"]) $(id).addEventListener("input", draw)
+  load()
+</script>
+</html>

@@ -1,0 +1,44 @@
+# {title}, a service that starts with the computer and comes back after a crash.
+# Options belong into /etc/{slug}.toml, not here: install.sh replaces this file with every update.
+[Unit]
+Description={title}
+Wants=network-online.target
+After=network-online.target {slug}.socket
+Requires={slug}.socket
+
+[Service]
+ExecStart=/opt/{slug}/server --settings /etc/{slug}.toml --world /var/lib/{slug}/world
+User={slug}
+StateDirectory={slug}
+StateDirectoryMode=0750
+WorkingDirectory=/var/lib/{slug}
+# What is written into /run/{slug}.in arrives at the server as if somebody had typed it
+StandardInput=socket
+StandardOutput=journal
+StandardError=journal
+# A stop saves the world first
+KillSignal=SIGTERM
+TimeoutStopSec=60
+Restart=on-failure
+RestartSec=3
+LimitNOFILE=8192
+
+# The server needs its own folder, its port and nothing else of this computer.
+# Not MemoryDenyWriteExecute: scripts are translated into machine code while the server runs
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+RestrictNamespaces=true
+LockPersonality=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+CapabilityBoundingSet=
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

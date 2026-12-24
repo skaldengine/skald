@@ -11,7 +11,6 @@ mod hitch;
 mod keys;
 mod link;
 mod logger;
-mod net;
 mod perf;
 mod session;
 mod views;
@@ -37,6 +36,8 @@ mod import;
 mod mcp;
 #[cfg(feature = "dev")]
 mod names;
+#[cfg(feature = "dev")]
+mod net;
 #[cfg(feature = "dev")]
 mod new;
 #[cfg(feature = "dev")]

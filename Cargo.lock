@@ -3490,6 +3490,7 @@ dependencies = [
  "skald-props",
  "skald-read",
  "skald-render",
+ "skald-server",
  "skald-sim",
  "skald-sound",
  "skald-start",
@@ -3742,6 +3743,19 @@ dependencies = [
  "skald-nav",
  "skald-render",
  "skald-ui",
+ "toml",
+]
+
+[[package]]
+name = "skald-server"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "log",
+ "serde",
+ "serde_json",
+ "skald-core",
+ "skald-net",
  "toml",
 ]
 

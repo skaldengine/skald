@@ -1,0 +1,11 @@
+# The way to speak to {title}: echo /who | sudo tee /run/{slug}.in
+[Unit]
+Description=Commands for {title}
+
+[Socket]
+ListenFIFO=/run/{slug}.in
+SocketMode=0600
+RemoveOnStop=true
+
+[Install]
+WantedBy=sockets.target

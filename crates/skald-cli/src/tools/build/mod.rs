@@ -10,6 +10,7 @@ mod program;
 mod shapes;
 mod sound;
 mod split;
+mod system;
 mod texts;
 mod trim;
 
@@ -23,12 +24,15 @@ use skald_core::files::Workspace;
 use skald_core::{
     assets::{Assets, Edge, MaxSize, Split},
     files::{self, Item, MANIFEST, Manifest, Writer, seal},
+    net::{PORT, Rules},
     scene::SceneDesc,
 };
+use skald_server::kit;
 use std::{
     path::{Path, PathBuf},
     time::Instant,
 };
+use system::System;
 
 /// Größer darf ein Programm unter Windows nicht sein
 const EXE_LIMIT: u64 = 4_000_000_000;
@@ -50,17 +54,23 @@ pub struct Opts {
     /// Write only what changed since this finished game, as patch<n>.skp to copy into its folder
     #[arg(long, value_name = "FOLDER", conflicts_with = "split")]
     patch: Option<PathBuf>,
-    /// Build only a server without picture and sound, much smaller and without a graphics card, into dist/<title> Server
-    #[arg(long, conflicts_with = "patch")]
-    server: bool,
+    /// Build only a server without picture and sound, much smaller and without a graphics card. SYSTEM: linux, linux-arm,
+    /// windows or here, which is the default. Goes to dist/<title> Server, for Linux with all that a rented server needs
+    #[arg(long, value_name = "SYSTEM", num_args = 0..=1, default_missing_value = "here", conflicts_with = "patch")]
+    server: Option<System>,
+    /// With --server: this program instead of the one that comes with Skald, for example one you compiled yourself
+    #[arg(long, value_name = "FILE", requires = "server")]
+    program: Option<PathBuf>,
 }
 
 pub fn build(root: &Workspace, game: &str, o: Opts) -> Result<()> {
     let t = Instant::now();
     ensure!(
-        !o.server || files::exists(root.game(game).join("net.toml")),
+        o.server.is_none() || files::exists(root.game(game).join("net.toml")),
         "'{game}' has no net.toml, so a server has nothing to do. See: skald docs networking"
     );
+    // Fehlt das Programm, soll das niemand erst nach der Prüfung erfahren
+    let served = o.server.map(|on| program::server(&root.home, on, o.program.as_deref())).transpose()?;
     let old = o.patch.as_deref().map(Old::open).transpose()?;
     let err = check(root, game, true)?;
     ensure!(err.is_empty(), "Fix these errors first:\n{}", err.join("\n"));
@@ -69,17 +79,27 @@ pub fn build(root: &Workspace, game: &str, o: Opts) -> Result<()> {
     leave_out(&mut a)?;
     let own = &a.info.build.icon;
     let icon = if own.is_empty() { None } else { Some(icon::make(&a.game, own)?) };
-    let exe = program::program(&root.home)?;
-    let exe = brand::brand(&exe, &root.join("cache/player"), &a.info, icon.as_deref(), o.server)?;
+    // Name und Symbol schreibt nur Windows, und nur in ein Programm für Windows
+    let on = o.server.unwrap_or(System::HERE);
+    let exe = served.map_or_else(|| program::player(&root.home), Ok)?;
+    let exe = match on.os {
+        "windows" => brand::brand(&exe, &root.join("cache/player"), &a.info, icon.as_deref())?,
+        _ => exe,
+    };
     // Gekürzte Dateien eines Servers, bis sie im Paket sind
     let bare = root.join("cache/server").join(game.trim_start_matches("../"));
-    let items = if o.server { Items::for_server(game, &a, &bare)? } else { seen(root, game, &a, o.textures)? };
+    let served = o.server.is_some();
+    let items = if served { Items::for_server(game, &a, &bare)? } else { seen(root, game, &a, o.textures)? };
     println!("{} files ready ({:.0} s). Writing …", items.len(), t.elapsed().as_secs_f32());
 
-    let title = file_name(&a.info.title).unwrap_or(game.into()) + if o.server { " Server" } else { "" };
+    let title = file_name(&a.info.title).unwrap_or(game.into()) + if o.server.is_some() { " Server" } else { "" };
     let name = old.as_ref().map_or(title.clone(), |p| format!("{title} patch{}", p.next));
-    let dist = o.out.unwrap_or_else(|| root.join("dist").join(name));
-    let program = format!("{title}{}", std::env::consts::EXE_SUFFIX);
+    // Server für zwei Systeme liegen nebeneinander
+    let other = if on == System::HERE { String::new() } else { format!(" {}", on.short()) };
+    let dist = o.out.unwrap_or_else(|| root.join("dist").join(name + &other));
+    // Auf einem gemieteten Server tippt man den Namen in ein Terminal
+    let bare_name = o.server.is_some() && on.os == "linux";
+    let program = if bare_name { kit::PROGRAM.into() } else { title + on.ending() };
     let limit = o.max_size.unwrap_or(a.info.build.max_size).0;
     if let (Some(old), Some(dir)) = (old, &o.patch) {
         ensure!(!same(dir, &dist), "The patch needs a folder of its own, choose another one with --out");
@@ -89,17 +109,23 @@ pub fn build(root: &Workspace, game: &str, o: Opts) -> Result<()> {
         // Mit gleichem Inhalt braucht es das Programm nicht noch einmal
         let prog = std::fs::read(&exe)? != std::fs::read(dir.join(&program)).unwrap_or_default();
         if prog {
-            copy(&exe, &dist.join(&program))?;
+            copy_program(&exe, &dist.join(&program))?;
         }
         println!("{new} files changed, {gone} removed, program {}", if prog { "changed" } else { "unchanged" });
     } else {
         clear(&dist, &program)?;
-        let m = Manifest { game: game.into(), server: o.server, files: vec![program.clone()], ..Default::default() };
+        let server = o.server.is_some();
+        let mut m = Manifest { game: game.into(), server, files: vec![program.clone()], ..Default::default() };
         // Einen Server lädt niemand stückweise herunter
-        let way = o.split.unwrap_or(if o.server { Split::None } else { a.info.build.split });
+        let way = o.split.unwrap_or(if server { Split::None } else { a.info.build.split });
+        // Wer alles in einer Datei will, will auch nichts daneben
+        if bare_name && way != Split::Single {
+            let port = Rules::load(&a)?.map_or(PORT, |r| r.desc.port);
+            beside(&dist, &mut m, kit::files(&a.info.title, port))?;
+        }
         write(&dist, &exe, &program, m, way, limit, split::split(&a, way, items)?)?;
     }
-    if o.server {
+    if o.server.is_some() {
         std::fs::remove_dir_all(&bare).ok();
     }
     report(&dist, t);
@@ -116,6 +142,19 @@ fn leave_out(a: &mut Assets) -> Result<()> {
         );
     }
     a.left_out = out;
+    Ok(())
+}
+/// Was ein Server für Linux neben seinem Programm braucht: Name und Inhalt
+fn beside(dist: &Path, m: &mut Manifest, all: Vec<(String, String)>) -> Result<()> {
+    m.files.extend(all.iter().map(|f| f.0.clone()));
+    folder(dist)?;
+    // Bricht der Bau jetzt ab, weiß der nächste, was er löschen darf
+    Manifest { building: true, ..m.clone() }.write(dist)?;
+    for (name, text) in all {
+        let to = dist.join(name);
+        folder(to.parent().unwrap_or(dist))?;
+        std::fs::write(&to, text).with_context(|| format!("could not write {}", to.display()))?;
+    }
     Ok(())
 }
 /// Alles für ein Spiel mit Bild. Seine Shader und Texturen entstehen auf der Grafikkarte dieses Rechners
@@ -145,7 +184,7 @@ fn write(
     // Erst am Ende gilt der Ordner als fertig
     Manifest { building: true, ..m.clone() }.write(dist)?;
     if way == Split::Single {
-        copy(exe, &to)?;
+        copy_program(exe, &to)?;
         let base = std::fs::metadata(&to)?.len();
         let mut w = Writer::append(&to)?;
         fill(&mut w, &groups[0].1)?;
@@ -161,7 +200,7 @@ fn write(
         }
         return Ok(());
     }
-    copy(exe, &to)?;
+    copy_program(exe, &to)?;
     for (name, items) in &groups {
         if way == Split::Loose {
             items.iter().try_for_each(|i| copy(&i.from, &dist.join(&i.path)))?;
@@ -189,6 +228,13 @@ fn folder(dist: &Path) -> Result<()> {
 fn copy(from: &Path, to: &Path) -> Result<()> {
     std::fs::create_dir_all(to.parent().unwrap())?;
     std::fs::copy(from, to).with_context(|| format!("could not copy {} to {}", from.display(), to.display()))?;
+    Ok(())
+}
+/// Was von einer Webseite kommt, darf unter Linux nicht starten, bis man es erlaubt
+fn copy_program(from: &Path, to: &Path) -> Result<()> {
+    copy(from, to)?;
+    #[cfg(unix)]
+    std::fs::set_permissions(to, std::os::unix::fs::PermissionsExt::from_mode(0o755))?;
     Ok(())
 }
 fn same(a: &Path, b: &Path) -> bool {

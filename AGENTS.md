@@ -46,6 +46,8 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | try the game with several players | `skald net sim --players 4 --loss 5 --delay 80`, `skald net stats`, `skald docs networking` |
 | keep the world of a server and everybody in it | `skald host --world FOLDER`, `skald docs worlds` |
 | let others in over the internet without setting up a router | `skald net relay`, `skald host --room --relay ADDRESS` |
+| put a server onto a rented computer | `skald build --server linux`, `skald docs your-own-server` |
+| show open games to players and browsers | `skald directory --web 8080`, `net.find` |
 | translate | `skald text export`, `skald text check` |
 | let a town or a swarm run without graphics, try values | `skald sim run --days 10`, `skald sim balance --try KEY=a,b,c` |
 | find what goes wrong when people play | `skald playtest --runs 10`, then open `cache/playtest/<game>/report.html` |
@@ -101,6 +103,7 @@ Use `skald compare --accept` only after looking at the pictures in `cache/compar
 | `crates/skald-edit/` | Editing scene and other TOML files without losing comments. `src/lib.rs` explains it |
 | `crates/skald-editor/` | The editor: panels, viewport, inspector. `docs/en/editor.md` explains how to add a panel |
 | `crates/skald-net/`, `crates/skald-core/src/net/` | Connections, snapshots, rollback; what is shared, prediction. `net.toml` of a game, module `skald/net` |
+| `crates/skald-server/` | `skald host`, relay, list of open games, also as a program without window, sound and gamepad. Keep it that way: no `winit`, `cpal`, `gilrs` below it. `service/` is what a finished server for Linux brings along |
 | `crates/skald-files/` | Reading files, loose or from the packs of a finished game. Never use `std::fs` for something a game reads. `workspace.rs`: where the engine is and where the user works, never build such a path yourself |
 | `crates/skald-cli/src/commands/` | All live commands, one file each, listed in `mod.rs` |
 | `crates/skald-props/`, `crates/skald-matter/` | Models and surfaces from rules, without the engine: `skald model`, `skald material`. A new kind is a function in `src/kinds/` and a line in `src/stock.rs`. `docs/en/models.md` |
