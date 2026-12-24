@@ -38,7 +38,8 @@ pub struct LampsGpu {
     pub shown_n: u32,
     pub channels: u32,
     pub first: u32,
-    pub pad: [u32; 3],
+    pub pad: u32,
+    pub balls: u64,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, Debug)]
@@ -104,6 +105,11 @@ impl LightGpu {
         let turned = Vec3::from(self.dir).distance(o.dir.into()) * 12.0;
         self.fresh = (bright * 1.5 + moved + turned).min(1.0);
     }
+    /// Kugel, in der ihre leuchtende Fläche ganz liegt: Mitte und Halbmesser
+    pub fn ball(&self) -> [f32; 4] {
+        let [x, y, z] = self.pos;
+        [x, y, z, (self.size[0].hypot(self.size[1]) + self.radius) * 1.001 + 0.001]
+    }
     /// Zur Lampe aus Teilen eines Netzes machen. `shine`: Leuchtdichte, `patches`: Adresse der Stücke, `scale`: Größe des Dings
     pub fn mesh(&mut self, g: &Glow, shine: [f32; 3], patches: u64, scale: f32) {
         let area = g.area * scale * scale;
@@ -130,6 +136,23 @@ mod tests {
         assert!(fresh(Lamp { color: l.color * 1.1, ..l.clone() }) > 0.05);
         assert!(fresh(Lamp { dir: Vec3::X, ..l.clone() }) == 1.0);
         assert!(old.cone < old.inner && old.flags & BARE == 0);
+    }
+    /// Was außerhalb der Kugel liegt, wird nie gefragt: Kein Eckpunkt der Fläche darf fehlen
+    #[test]
+    fn the_ball_holds_the_whole_lamp() {
+        for shape in [Shape::Point, Shape::Spot, Shape::Rect, Shape::Disc, Shape::Tube] {
+            let l = Lamp { shape, size: [2.0, 0.6], radius: 0.1, pos: Vec3::new(3.0, 1.0, -2.0), ..Default::default() };
+            let g = LightGpu::new(&l, None);
+            let far = match shape {
+                Shape::Rect => Vec3::new(1.0, 0.3, 0.0).length(),
+                Shape::Disc => 1.0,
+                Shape::Tube => 1.1,
+                _ => 0.1,
+            };
+            let ball = g.ball();
+            assert_eq!(Vec3::from_slice(&ball), l.pos);
+            assert!(ball[3] >= far && ball[3] < far * 1.5 + 0.01, "{far} {}", ball[3]);
+        }
     }
     #[test]
     fn layout_matches_the_shader() {
