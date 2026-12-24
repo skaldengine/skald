@@ -15,6 +15,7 @@ In a save are:
 - `store`, and with it [facts, quests and belongings](quests.md)
 - every entity of the scene whose position, rotation, scale, visibility, name, glow, light with all its values, [channels](lights.md), fire, tint, dirt, snow, `dissolve`, [paint](materials.md), `climb`, [shader values](shaders.md#from-a-script), model, collider (also one from [`e:loosen`](physics.md) or changed with `e:nature`) or attachment differs from the scene file, those that are cracked or broken, and those that are gone. Of a broken thing the parts that still stand and large pieces come back, small rubble does not. In a 2D scene also its picture, the clip it shows, whether it is flipped, and what a script turned, reached for or swapped on a [figure of parts](2d.md#figures-of-parts-and-bones)
 - [joints, ropes and vehicles](physics.md) of the scene: which joints are torn, cut or removed, where the links of a rope are, and the motor, length and strength a script gave a joint. Joints from `world:join` belong to your script
+- [cars](cars.md): tyres with wear and punctures, fuel, damage, scratches, dirt, lost parts, lights, and laps with their times. Like everything that moves, a car stands still after loading. Its driver, and a race of `skald/race`, belong to your script
 - tiles of a [map](2d.md#tiles) that a script has changed
 - entities from `world:spawn` with `save = true`
 - [doors of the navigation mesh](ai.md): how far they are open, whether they are locked or held open

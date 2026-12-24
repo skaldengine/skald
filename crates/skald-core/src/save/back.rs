@@ -103,5 +103,6 @@ impl World {
             log::warn!("save: {e:#}");
         }
         self.break_again(id, m);
+        self.drive_again(id, m);
     }
 }
