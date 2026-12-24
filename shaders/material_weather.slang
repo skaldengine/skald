@@ -22,11 +22,13 @@ float facing_rain(Air* a, float3 n) { return smoothstep(-.45, .20, n.y - dot(n.x
 /// Wasser füllt Poren: dunkler, satter, glatter (nach Lagarde)
 void soak(inout Work w, float nass) {
     float poren = saturate((w.s.rough - .38) / .42) * (1 - w.s.metal);
-    float3 satt = w.s.base * lerp(float3(1), w.s.base / max(lum(w.s.base), .02), .22);
-    w.s.base = lerp(w.s.base, satt * lerp(.86, .44, poren), nass);
+    // Stoff, Moos und Laub saugen: Zwischen den Fasern steht kein glatter Film, sie werden dunkel und satt statt blank
+    float faser = smoothstep(.70, .90, w.s.rough) * (1 - w.s.metal);
+    float3 satt = w.s.base * lerp(float3(1), w.s.base / max(lum(w.s.base), .02), lerp(.22, .34, faser));
+    w.s.base = lerp(w.s.base, satt * lerp(lerp(.86, .44, poren), .66, faser), nass);
     // Ferne Hänge haben Unebenheiten, die hier niemand mehr rechnet: Sie glänzen matt
     float fern = smoothstep(40, 400, w.dist);
-    w.s.rough = lerp(w.s.rough, min(w.s.rough, max(w.s.rough * lerp(.46, .80, fern), lerp(.09, .5, fern))), nass * .92);
+    w.s.rough = lerp(w.s.rough, min(w.s.rough, max(w.s.rough * lerp(lerp(.46, .84, faser), .84, fern), lerp(.09, .5, fern))), nass * .92);
     w.sparkle *= 1 - nass;
 }
 /// Rinnsale an Wänden und Felsen, sie folgen dem Relief der Textur
