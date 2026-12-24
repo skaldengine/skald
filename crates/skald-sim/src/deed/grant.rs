@@ -9,6 +9,10 @@ impl Sim {
     /// Gibt es, wovon die Bitte spricht? Erst dann wird ein Skript gefragt: Es darf sich auf seine Namen verlassen
     pub fn knows(&self, w: &Wish) -> Result<()> {
         w.check()?;
+        if let Some(f) = &self.factory {
+            return f.knows(w);
+        }
+        ensure!(!matches!(w, Wish::Tune { .. }), "this simulation has no factory");
         let town = self.town.as_ref();
         let list = || town.context("this simulation has no town");
         let found = match w {
@@ -44,7 +48,7 @@ impl Sim {
             _ => {}
         }
         let none = match &w {
-            Wish::DemolishRoad { .. } => "there is no street here",
+            Wish::DemolishRoad { .. } => "there is nothing here",
             Wish::Undo => "there is nothing to undo",
             Wish::Redo => "there is nothing to redo",
             _ => "nothing happened",
@@ -76,6 +80,11 @@ impl Sim {
             _ => {}
         }
         let s = &mut self.stage;
+        if let Some(f) = &mut self.factory {
+            let done = f.grant(s, w);
+            self.events.append(&mut f.events);
+            return done;
+        }
         let Some(t) = &mut self.town else { bail!("this simulation has no town") };
         let line = |all: &[[f32; 2]]| all.iter().map(|p| Vec2::from(*p)).collect::<Vec<Vec2>>();
         let yes = |yes: bool| if yes { Done::Yes } else { Done::No };

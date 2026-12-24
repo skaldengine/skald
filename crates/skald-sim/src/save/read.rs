@@ -7,7 +7,6 @@ use crate::{
     rule::CELLS,
     series::Series,
     table::{Column, Data, Type},
-    town::col,
 };
 use anyhow::{Result, ensure};
 use std::collections::BTreeMap;
@@ -59,6 +58,9 @@ impl Sim {
             let clock = s.clock.clone();
             h.enter(t, &mut s.stage, &clock, was, &mut s.lost);
         }
+        if let (Some(f), Some(h)) = (&mut s.factory, head.factory) {
+            h.enter(f, &mut s.stage, &mut s.lost);
+        }
         Ok(s)
     }
     fn read_table(&mut self, sheet: &Sheet, was: Option<Ground>, body: &mut Body) -> Result<()> {
@@ -106,10 +108,13 @@ impl Sim {
             if rows.is_empty() {
                 continue;
             }
-            if sheet.name == "buildings" && field == t.cols[col::KIND].name {
-                // Eine Art Haus, die es nicht mehr gibt
+            let what = if sheet.name == "buildings" { "building" } else { "part" };
+            let owns = sheet.name == "buildings" || crate::factory::NAMES.contains(&&sheet.name[..]);
+            if owns && field == "kind" {
+                // Eine Art Haus oder Teil, die es nicht mehr gibt
                 rows.iter().for_each(|r| t.remove(*r));
-                self.lost.push(format!("{} buildings '{word}': there is no [building.{word}] any more", rows.len()));
+                let n = rows.len();
+                self.lost.push(format!("{n} {} '{word}': there is no [{what}.{word}] any more", sheet.name));
             } else {
                 let n = rows.len();
                 self.lost.push(format!("'{word}' as {field} of {n} {}: this word is gone", sheet.name));

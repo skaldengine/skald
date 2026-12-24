@@ -12,7 +12,7 @@ enum Link {
     Ends(Cause),
 }
 /// `a, b and c`
-pub(super) fn listed(v: &[String]) -> String {
+pub(crate) fn listed(v: &[String]) -> String {
     match v {
         [all @ .., last] if !all.is_empty() => format!("{} and {last}", all.join(", ")),
         _ => v.join(""),

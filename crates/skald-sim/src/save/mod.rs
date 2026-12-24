@@ -1,5 +1,6 @@
 //! Spielstände: vorn, was es gibt, dahinter die Spalten. Ein neueres Spiel darf andere Felder und Häuser haben:
 //! Zugeordnet wird nach Namen, siehe `read.rs`.
+mod factory;
 pub(crate) mod pack;
 mod read;
 mod town;
@@ -10,6 +11,7 @@ use crate::{
     table::{Data, Type},
 };
 use anyhow::Result;
+use factory::FactoryHead;
 use pack::{Raw, pack};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -41,6 +43,8 @@ struct Head {
     orders: Vec<Option<([f32; 2], u32)>>,
     series: (u32, u32, usize, BTreeMap<String, Vec<f32>>),
     town: Option<TownHead>,
+    #[serde(default)]
+    factory: Option<FactoryHead>,
 }
 #[derive(Serialize, Deserialize)]
 struct Sheet {
@@ -93,6 +97,7 @@ impl Sim {
             series: (every, since, len, all.clone()),
             tables,
             town,
+            factory: self.factory.as_ref().map(FactoryHead::of),
         };
         let head = serde_json::to_vec(&head)?;
         let size = (head.len() as u32).to_le_bytes();

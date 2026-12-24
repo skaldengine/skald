@@ -57,12 +57,15 @@ pub(super) fn sums(s: &Sim) -> Vec<u32> {
             Data::U(v) => column(t, |r| v[r]),
         }));
     }
+    let text = |f: &dyn Fn(&mut Fold)| {
+        let mut to = Fold::default();
+        f(&mut to);
+        to.short()
+    };
+    if let Some(f) = &s.factory {
+        out.push(text(&|to| drop(serde_json::to_writer(to, &f.books))));
+    }
     if let Some(t) = &s.town {
-        let text = |f: &dyn Fn(&mut Fold)| {
-            let mut to = Fold::default();
-            f(&mut to);
-            to.short()
-        };
         out.push(text(&|f| drop(serde_json::to_writer(f, &t.books))));
         out.push(text(&|f| f.eat(&t.zones)));
         out.push(text(&|f| {

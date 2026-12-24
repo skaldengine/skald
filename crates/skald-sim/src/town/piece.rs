@@ -1,8 +1,9 @@
-//! Ein Stück Stadt zum Mitnehmen: Straßen, Zonen und Häuser um eine Mitte, mit denselben Angaben wie `[[start.…]]`.
+//! Ein Stück Stadt oder Fabrik zum Mitnehmen: Straßen, Zonen, Häuser und Teile um eine Mitte, mit denselben Angaben
+//! wie `[[start.…]]`.
 //! Es besteht nur aus Namen und Orten, darum passt es in Spielstände, auf die Leitung und in jede andere Stadt.
 use super::{plan::corners, travel::ahead, undo::inside, *};
 use crate::{
-    desc::{StartBuilding, StartRoad, StartZone},
+    desc::{StartBuilding, StartPart, StartRoad, StartZone},
     roads::Curve,
     table::HEADING,
 };
@@ -11,6 +12,8 @@ use serde::{Deserialize, Serialize};
 
 /// So viele Häuser, Straßen und Zonen zusammen fasst eines höchstens
 const MOST: usize = 1000;
+/// So viele Teile einer Fabrik. Ein Meter Band ist schon eines
+const PARTS: usize = 8000;
 /// So viele Punkte hat eine Straße oder Fläche höchstens
 const POINTS: usize = 256;
 /// Kürzere Reste einer Straße am Rand bleiben weg, Meter
@@ -22,10 +25,12 @@ pub struct Piece {
     pub roads: Vec<StartRoad>,
     pub zones: Vec<StartZone>,
     pub buildings: Vec<StartBuilding>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub parts: Vec<StartPart>,
 }
 impl Piece {
     pub fn len(&self) -> usize {
-        self.roads.len() + self.zones.len() + self.buildings.len()
+        self.roads.len() + self.zones.len() + self.buildings.len() + self.parts.len()
     }
     pub fn is_empty(&self) -> bool {
         self.len() == 0
@@ -34,12 +39,19 @@ impl Piece {
     pub fn is_real(&self) -> bool {
         let lines = self.roads.iter().map(|r| &r.points).chain(self.zones.iter().map(|z| &z.area));
         let one = |b: &StartBuilding| Vec2::from(b.pos).is_finite() && b.yaw.unwrap_or(0.0).is_finite();
-        lines.flatten().flatten().all(|v| v.is_finite()) && self.buildings.iter().all(one)
+        let part = |p: &StartPart| Vec2::from(p.pos).is_finite() && p.yaw.is_finite();
+        let all = self.buildings.iter().all(one) && self.parts.iter().all(part);
+        all && lines.flatten().flatten().all(|v| v.is_finite())
     }
     /// Skripte und Gäste schicken, was sie wollen
     pub fn check(&self) -> Result<()> {
         ensure!(self.is_real(), "this is no place: something was divided by zero");
-        ensure!(self.len() <= MOST, "too much at once: a copy takes at most {MOST} buildings, streets and zones");
+        let parts = self.parts.len();
+        ensure!(parts <= PARTS, "too much at once: a copy takes at most {PARTS} parts");
+        ensure!(
+            self.len() - parts <= MOST,
+            "too much at once: a copy takes at most {MOST} buildings, streets and zones"
+        );
         let roads = self.roads.iter().all(|r| (2..=POINTS).contains(&r.points.len()));
         let zones = self.zones.iter().all(|z| (3..=POINTS).contains(&z.area.len()));
         ensure!(roads && zones, "a street takes 2 to {POINTS} points, an area at least 3");
@@ -52,14 +64,16 @@ impl Piece {
         p.roads.iter_mut().flat_map(|r| &mut r.points).for_each(to);
         p.zones.iter_mut().flat_map(|z| &mut z.area).for_each(to);
         p.buildings.iter_mut().for_each(|b| to(&mut b.pos));
+        p.parts.iter_mut().for_each(|b| to(&mut b.pos));
         p
     }
     /// Um seine Mitte gedreht und mit ihr nach `at` gelegt
-    pub(super) fn turned(&self, at: Vec2, yaw: f32) -> Self {
+    pub(crate) fn turned(&self, at: Vec2, yaw: f32) -> Self {
         let f = ahead(yaw);
         let right = Vec2::new(-f.y, f.x);
         let mut p = self.map(|p| at + right * p.x - f * p.y);
         p.buildings.iter_mut().for_each(|b| b.yaw = Some((b.yaw.unwrap_or(0.0) + yaw).rem_euclid(360.0)));
+        p.parts.iter_mut().for_each(|b| b.yaw = (b.yaw + yaw).rem_euclid(360.0));
         p
     }
     /// In Stücken von etwa so vielen Bytes Text, Straßen zuerst: Häuser brauchen sie
@@ -82,15 +96,21 @@ impl Piece {
         for b in &self.buildings {
             add(80 + b.kind.len(), &|p| p.buildings.push(b.clone()));
         }
+        for b in &self.parts {
+            let bytes = 60 + b.kind.len() + b.recipe.len() + b.only.len();
+            add(bytes, &|p| p.parts.push(b.clone()));
+        }
         out
     }
     /// Noch eines dazu, mit derselben Mitte. `false`: Das würde zu viel
     pub(crate) fn join(&mut self, o: &Self) -> bool {
-        let fits = self.len() + o.len() <= MOST;
+        let parts = self.parts.len() + o.parts.len();
+        let fits = parts <= PARTS && self.len() + o.len() - parts <= MOST;
         if fits {
             self.roads.extend_from_slice(&o.roads);
             self.zones.extend_from_slice(&o.zones);
             self.buildings.extend_from_slice(&o.buildings);
+            self.parts.extend_from_slice(&o.parts);
         }
         fits
     }
@@ -156,7 +176,8 @@ mod tests {
     #[test]
     fn a_piece_turns_and_travels_in_parts() {
         let road = StartRoad { kind: "lane".into(), points: vec![[0.0, 0.0], [10.0, 0.0]] };
-        let p = Piece { roads: vec![road], zones: vec![], buildings: (0..40).map(|k| house(k as f32, 2.0)).collect() };
+        let buildings = (0..40).map(|k| house(k as f32, 2.0)).collect();
+        let p = Piece { roads: vec![road], buildings, ..Piece::default() };
         assert_eq!(p.turned(Vec2::ZERO, 0.0), p);
         // Ein Haus, das nach vorn schaut, schaut danach dorthin, wohin sich auch sein Ort gedreht hat
         let (t, f) = (p.turned(Vec2::new(5.0, 5.0), 90.0), ahead(90.0));

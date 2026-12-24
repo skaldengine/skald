@@ -2,6 +2,7 @@
 //! ergeben überall dasselbe, darum gibt es keinen anderen Weg hinein. Rechnen mehrere Programme dieselbe Stadt,
 //! schreibt [`Past`] sie mit.
 mod grant;
+mod parts;
 
 use crate::{Id, Sim, rule::CELLS, share::Wish, table::Data, together::Past, town::col::HOUSES};
 use anyhow::{Context, Result, bail, ensure};
@@ -155,6 +156,11 @@ impl Sim {
                 self.stage.params.get_mut(*k as usize).context(NONE)?.1 = f32::from_bits(*v);
             }
             Deed::Money(v) => {
+                if let Some(f) = &mut self.factory {
+                    // Eine Fabrik, in der nichts etwas kostet, fängt damit an zu rechnen
+                    f.books.money = Some(f64::from_bits(*v));
+                    return Ok(Done::Yes);
+                }
                 let b = &mut self.town.as_mut().context(NONE)?.books;
                 let more = f64::from_bits(*v) - b.money;
                 b.town("script", more);
@@ -173,6 +179,10 @@ impl Sim {
     fn level(&mut self) {
         if let Some(t) = &mut self.town {
             t.fresh(&mut self.stage);
+        }
+        if let Some(f) = &mut self.factory {
+            f.spoil();
+            f.fresh(&mut self.stage);
         }
         self.stage.spotted.fill(u32::MAX);
         self.aim_all();

@@ -52,6 +52,12 @@ pub enum Wish {
         at: [f32; 2],
         yaw: f32,
     },
+    /// Rezept und Ware einer Maschine, leer = keins. Was fehlt, bleibt
+    Tune {
+        id: u64,
+        recipe: Option<String>,
+        only: Option<String>,
+    },
     Undo,
     Redo,
     Speed(f32),
@@ -70,7 +76,7 @@ impl Wish {
     pub fn what(&self) -> &'static str {
         match self {
             Wish::Again | Wish::News => "",
-            Wish::Build { .. } => "build",
+            Wish::Build { .. } | Wish::Tune { .. } => "build",
             Wish::Demolish { .. } | Wish::DemolishRoad { .. } => "demolish",
             Wish::Road { .. } => "road",
             Wish::Zone { .. } => "zone",
@@ -150,6 +156,10 @@ impl Wish {
         if matches!(self, Wish::Road { .. } | Wish::Zone { .. }) {
             ensure!((2..=POINTS).contains(&self.spots().len()), "a street or area takes 2 to {POINTS} points");
         }
+        if let Wish::Tune { recipe, only, .. } = self {
+            let short = [recipe, only].into_iter().flatten().all(|n| n.len() < 200);
+            ensure!(short, "this name is too long");
+        }
         if let Wish::Paste { piece, .. } = self {
             piece.check()?;
         }
@@ -194,6 +204,7 @@ mod tests {
         let all = [
             Wish::Undo,
             Wish::Pause(true),
+            Wish::Tune { id: 3 << 32 | 9, recipe: None, only: Some("ore".into()) },
             Wish::Build { kind: "mill".into(), at: [1.0, -2.5], yaw: 90.0 },
             Wish::Send { ids: vec![4 << 32 | 77], to: [0.0, 3.0] },
         ];

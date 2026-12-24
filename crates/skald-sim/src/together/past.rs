@@ -61,6 +61,7 @@ pub(super) fn weight(d: &Deed) -> usize {
         Deed::Wish(Wish::Send { ids, .. } | Wish::Halt { ids }) => ids.len() * 12,
         Deed::Wish(Wish::Road { points, .. } | Wish::Zone { area: points, .. }) => points.len() * 20,
         Deed::Wish(Wish::Paste { piece, .. }) => piece.len() * 200,
+        Deed::Wish(Wish::Tune { recipe, only, .. }) => [recipe, only].into_iter().flatten().map(String::len).sum(),
         _ => 0,
     }
 }
