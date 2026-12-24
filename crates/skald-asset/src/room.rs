@@ -6,6 +6,7 @@
 use anyhow::Result;
 use rayon::{ThreadPool, ThreadPoolBuilder};
 use std::{
+    cell::Cell,
     panic::resume_unwind,
     sync::{
         Condvar, Mutex, MutexGuard, OnceLock, PoisonError,
@@ -38,13 +39,53 @@ fn room(bytes: u64) -> Room {
     *u += bytes;
     Room(bytes)
 }
+/// Dieser Thread lässt anderen den Vortritt: Rechnen alle Kerne nebenher, wartet sonst das Bild auf einen davon
+pub fn humble() {
+    #[cfg(windows)]
+    {
+        #[link(name = "kernel32")]
+        unsafe extern "system" {
+            fn GetCurrentThread() -> *mut std::ffi::c_void;
+            fn SetThreadPriority(thread: *mut std::ffi::c_void, priority: i32) -> i32;
+        }
+        // Eine Stufe unter normal
+        unsafe { SetThreadPriority(GetCurrentThread(), -1) };
+    }
+}
+thread_local! {
+    static QUIET: Cell<bool> = const { Cell::new(false) };
+}
+/// Was `f` auf diesem Thread mit [`with_room`] rechnet, nimmt mit `on` nur die halben Kerne und lässt dem Spiel den
+/// Vortritt
+pub fn quietly<T>(on: bool, f: impl FnOnce() -> T) -> T {
+    struct Back(bool);
+    impl Drop for Back {
+        fn drop(&mut self) {
+            QUIET.set(self.0);
+        }
+    }
+    let _back = Back(QUIET.replace(on));
+    f()
+}
+/// Threads zum Rechnen, einmal für alle Kerne und einmal für nebenher
+fn hands(quiet: bool) -> Option<&'static ThreadPool> {
+    static HANDS: [OnceLock<Option<ThreadPool>>; 2] = [const { OnceLock::new() }; 2];
+    let build = || {
+        let n = rayon::current_num_threads();
+        let b = ThreadPoolBuilder::new();
+        let b = if quiet {
+            b.num_threads(n.div_ceil(2)).thread_name(|i| format!("cook aside {i}")).start_handler(|_| humble())
+        } else {
+            b.num_threads(n).thread_name(|i| format!("cook {i}"))
+        };
+        b.build().ok()
+    };
+    HANDS[quiet as usize].get_or_init(build).as_ref()
+}
 /// Rechnen, sobald so viele Bytes frei sind. `f` darf rayon benutzen, aber nicht selbst wieder um Platz bitten
 pub fn with_room<T: Send>(bytes: u64, f: impl FnOnce() -> T + Send) -> T {
-    static HANDS: OnceLock<Option<ThreadPool>> = OnceLock::new();
-    let n = rayon::current_num_threads();
-    let build = || ThreadPoolBuilder::new().num_threads(n).thread_name(|i| format!("cook {i}")).build().ok();
     let _room = room(bytes);
-    let Some(hands) = HANDS.get_or_init(build) else { return f() };
+    let Some(hands) = hands(QUIET.get()) else { return f() };
     // Der Umweg über einen Thread, der nicht zu rayon gehört: Der Aufrufer schläft dann, statt sich Arbeit zu suchen
     scope(|s| s.spawn(|| hands.install(f)).join()).unwrap_or_else(|p| resume_unwind(p))
 }
@@ -110,6 +151,13 @@ mod tests {
             }
         });
         assert_eq!((now.load(SeqCst), most.load(SeqCst)), (0, LIMIT * 2));
+    }
+    #[test]
+    fn quiet_work_has_threads_of_its_own_and_ends_with_its_block() {
+        let name = || with_room(1, || std::thread::current().name().unwrap_or_default().to_string());
+        assert!(quietly(true, name).starts_with("cook aside "));
+        assert!(!name().contains("aside"));
+        assert!(!quietly(true, || quietly(false, name)).contains("aside"));
     }
     /// So bereitet das Spiel seine Modelle auf: viele zugleich, und jedes rechnet selbst wieder auf allen Kernen
     #[test]
