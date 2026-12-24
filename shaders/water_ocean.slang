@@ -24,7 +24,6 @@ struct Ocean {
     uint foam; // frischer und alter Schaum, Anteil der bedeckten Fläche
     uint wake; // Schaum und Neigung, NONE = es fährt niemand
     uint trails_n;
-    float speed; // m/s
     float2 edge; // Kanten der beiden Felder
     float2 corner; // des Ausschnitts, den `shelf` kennt
     float2 wind; // wohin er weht, Länge 1
@@ -34,7 +33,6 @@ struct Ocean {
     float ripple; // Stärke der feinen Wellen, die nur das Bild kennt
     float rough; // Neigung aller Wellen im Quadrat
     float limit; // ab dieser Stauchung bricht ein Kamm im zweiten Feld
-    float cover; // Anteil der Fläche unter Schaum
 };
 /// Stellen je Kante eines Felds
 static const uint OCEAN = 256;

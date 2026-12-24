@@ -423,7 +423,7 @@ Boats, swimmers and loose bodies ride on exactly the waves you see: picture and 
 - Low sun shines through the crests when you look against it.
 - `waves` scales the fine ripples, `foam` the foam, `swell` adds a swell from a storm far away. [`pool:sea`](scripting.md#water) calls a storm from a script.
 
-A scene has one sea state. Several waters may have `sea`, they all show the first one. The ground counts within 500 m of the camera, further out the sea is drawn as if it were deep. The cost does not depend on how far you see, see [performance](performance.md). `skald recipe meer` is a boat in rising wind, `skald recipe meer_strand` a beach.
+A scene has one sea state. Several waters may have `sea`, they all show the first one. Beyond the edge of a height map it is deep. The ground counts within 500 m of the camera, further out the sea is drawn as if it were deep. The cost does not depend on how far you see, see [performance](performance.md). `skald recipe meer` is a boat in rising wind, `skald recipe meer_strand` a beach.
 
 #### Boats and things that float
 

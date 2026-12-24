@@ -39,7 +39,11 @@ pub struct Open {
 }
 /// Wassertiefe bis zum Grund, an derselben Stelle so tief wie für die Karte
 fn deep(ground: Option<&Height>, level: f32, p: Vec2) -> f32 {
-    ground.map_or(DEEP, |h| level - sea_ground(p, |q| h.wide(q.x, q.y)))
+    ground.map_or(DEEP, |h| level - sea_ground(p, |q| bed(h, q)))
+}
+/// Grund an einer Stelle des Rasters, für Spiel und Karte derselbe
+fn bed(h: &Height, p: Vec2) -> f32 {
+    h.under_sea(p.x, p.y).max(-DEEP)
 }
 
 impl Open {
@@ -68,7 +72,7 @@ impl Open {
         if let Some(s) = old.filter(|s| s.corner == corner) {
             return s.clone();
         }
-        let new = SeaShelf::new(corner, old, |p| ground.wide(p.x, p.y).max(-DEEP));
+        let new = SeaShelf::new(corner, old, |p| bed(ground, p));
         *kept = Some((ground.clone(), new.clone()));
         new
     }
@@ -204,6 +208,9 @@ mod tests {
             (near, far) = (near.max(y(56.0)), far.max(y(-110.0)));
         }
         assert!(near < far * 0.4 && far > 0.5, "{near} {far}");
+        // Hinter dem Rand der Höhenkarte ist wieder offenes Meer, auch wo sie über dem Wasser endet
+        let beyond = (0..40).map(|k| p.at(&set, Vec3::new(200.0 + k as f32 * 9.0, 0.0, 10.0)).unwrap().1.y.abs());
+        assert!(beyond.fold(0.0, f32::max) > 0.4);
         let v = p.sea_view(Vec2::ZERO).unwrap();
         assert!(v.shelf.is_some() && v.wakes.is_empty());
     }

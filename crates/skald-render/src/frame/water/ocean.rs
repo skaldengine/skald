@@ -30,7 +30,6 @@ struct OceanGpu {
     foam: u32,
     wake: u32,
     trails_n: u32,
-    speed: f32,
     edge: [f32; 2],
     corner: [f32; 2],
     wind: [f32; 2],
@@ -40,7 +39,6 @@ struct OceanGpu {
     ripple: f32,
     rough: f32,
     limit: f32,
-    cover: f32,
 }
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
@@ -120,7 +118,6 @@ impl Ocean {
             foam: self.foam[cur].tex,
             wake: if trails.is_empty() { u32::MAX } else { self.wake.tex },
             trails_n: self.trails,
-            speed: s.wind.length(),
             edge: SEA_EDGE,
             corner: corner.into(),
             wind: s.wind.normalize_or(Vec2::X).into(),
@@ -130,7 +127,6 @@ impl Ocean {
             ripple: s.start.ripple,
             rough: s.start.rough,
             limit: s.start.limit * s.start.short.max(0.05),
-            cover: s.start.cover,
         }]);
         let bins = self.bins.at(cmd, &s.start.bins)?;
         self.step = Push { o, bins, turn: s.turn, sharp: s.sharp, dt, ..Zeroable::zeroed() };
