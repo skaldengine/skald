@@ -58,6 +58,8 @@ pub enum Letter {
         step: u32,
         all: Vec<Fact>,
     },
+    /// Vom Server: was sich an der Simulation der Szene änderte. Vom Gast: worum er sie bittet
+    Sim(Vec<u8>),
     Hurt(Hurt),
     /// Gefällte Pflanzen
     Felled(Vec<u64>),
@@ -69,6 +71,8 @@ pub enum Letter {
     Will(Vec<Peer>),
     /// Nur Platz und Ping, jede Sekunde
     Pings(Vec<(usize, u16)>),
+    /// Vom Gast: Er sitzt neben dem, der dieses Geheimnis hat, und braucht die Welt nicht selbst
+    With([u8; 16]),
     /// Nachricht eines Skripts. `at`: Augenblick, den der Absender sah, oder Schritt des Servers
     Say {
         message: usize,
@@ -93,6 +97,10 @@ impl Letter {
                 w.long(*session);
                 w.put(*epoch as u32, 8);
                 w.text(scene);
+            }
+            Letter::Sim(b) => {
+                w.put(0, 4);
+                w.blob(b);
             }
             Letter::Roster(all) => {
                 w.put(2, 4);
@@ -171,6 +179,10 @@ impl Letter {
                     w.small(*ping as u32);
                 }
             }
+            Letter::With(secret) => {
+                w.put(15, 4);
+                w.bytes(secret);
+            }
         }
         w.done()
     }
@@ -178,6 +190,7 @@ impl Letter {
         let mut r = Reader::new(b);
         let count = |r: &mut Reader, most: u32| r.small().and_then(|n| if n > most { Err(Bad("list")) } else { Ok(n) });
         Ok(match r.get(4)? {
+            0 => Letter::Sim(r.blob(4 << 20)?),
             1 => Letter::Begin { session: r.long()?, epoch: r.get(8)? as u8, scene: r.text(200)? },
             2 => {
                 let one = |r: &mut Reader| {
@@ -224,6 +237,7 @@ impl Letter {
                 let one = |_| Ok((r.get(6)? as usize, r.small()?.min(9999) as u16));
                 Letter::Pings((0..n).map(one).collect::<Got<_>>()?)
             }
+            15 => Letter::With(r.bytes(16)?.try_into().map_err(|_| Bad("secret"))?),
             _ => return Err(Bad("letter")),
         })
     }

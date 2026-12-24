@@ -18,7 +18,7 @@ function M.throw(o)
 end
 local function show(s, dt)
     local e = s.e
-    if not e then return end
+    if not e or not e.alive then return end
     e.pos = s.pos
     local v = vector.magnitude(s.vel)
     if v < 0.1 then return end

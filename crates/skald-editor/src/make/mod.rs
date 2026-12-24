@@ -94,6 +94,7 @@ fn run(cx: &mut Cx, label: &str, f: impl FnOnce(&mut Cx) -> Result<ThingId>) {
 }
 fn add(cx: &mut Cx, kind: ThingKind, name: &str, mut v: Value) -> Result<ThingId> {
     let docs = &mut cx.ed.docs;
+    ensure!(kind != ThingKind::Zone || docs.inside.is_none(), "A prefab cannot contain a zone. Leave it first");
     let (file, after) = docs.target(cx.ed.select.primary());
     if !name.is_empty() {
         v["name"] = docs.p.free_name(&file, name).into();
@@ -123,7 +124,7 @@ fn scatter(cx: &mut Cx) -> Result<ThingId> {
 }
 /// Die zuletzt gewählten Dinge, das letzte zuerst. Wer noch keinen Namen hat, bekommt einen
 fn named(cx: &mut Cx, most: usize) -> Result<Vec<(Item, String)>> {
-    let of = |i: &&Item| i.row.is_none() && cx.ed.docs.p.info(i.thing).is_some_and(|x| x.key == "entity");
+    let of = |i: &&Item| i.row.is_none() && cx.ed.docs.p.sort(i.thing).is_some_and(|x| x.key == "entity");
     let items: Vec<Item> = cx.ed.select.items().iter().rev().filter(of).take(most).copied().collect();
     items.into_iter().map(|i| Ok((i, cx.ed.docs.p.part_name(i.thing)?))).collect()
 }
@@ -142,7 +143,7 @@ fn rope(cx: &mut Cx) -> Result<ThingId> {
         [(_, b), (_, a)] => json!({ "a": a, "b": b, "slack": 1.1 }),
         _ => {
             let at = viewport::ahead(cx) + Vec3::Y * 2.0;
-            let side = cx.ed.look.cam.right() * 1.5;
+            let side = cx.ed.look.proj().cam.right() * 1.5;
             json!({ "from": round(at - side, 100.0), "to": round(at + side, 100.0), "slack": 1.1 })
         }
     };

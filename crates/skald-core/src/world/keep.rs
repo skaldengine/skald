@@ -2,7 +2,7 @@
 //! zurückkönnen. Teilchen, Klang und Oberfläche gehören nicht dazu, sie ändern nichts am Spiel. Gerechnetes Wasser,
 //! nachgeladene Zonen und das Netz der Wege bleiben, wie sie sind.
 use super::{
-    Entity, Sight, World, Yard,
+    CHAR, Entity, Sight, World, Yard,
     decals::Thrown,
     pair::Pair,
     scape::Rooted,
@@ -12,9 +12,9 @@ use super::{
 use crate::{
     ai,
     apace::{CROWD, Later, both},
-    cars, flat,
+    basin, cars, flat,
     fx::Source,
-    input::{Bits, Input},
+    input::{Bits, Input, SEATS},
     phys,
     scene::{FireDesc, Rng, weather::SkyDesc},
     soft::Cloth,
@@ -85,7 +85,7 @@ macro_rules! plain {
 plain! {
     time: f32, dt: f32, cam: Camera, sight: Option<Sight>, moods: Moods, cut: bool, shake: f32, fade: f32, rng: Rng,
     drops: Vec<[f32; 4]>, input: Input, last_down: Bits, muted: Bits, time_scale: f32, hitstop: f32, lead: f32,
-    store: Map<String, Value>, next: u32, weather: Weather,
+    store: Map<String, Value>, next: u32, weather: Weather, seat_last: [Bits; SEATS.len()],
 }
 pub struct Kept {
     /// Nummern von … bis …, die es gab
@@ -107,6 +107,7 @@ pub struct Kept {
     garage: Option<cars::Kept>,
     reel: Option<crate::reel::Mark>,
     rooted: Option<Rooted>,
+    water: basin::Kept,
     /// Was Skripte und die Uhr an der Szene ändern
     scene: (Env, Option<SkyDesc>, Option<FireDesc>),
     flat: Option<flat::Kept>,
@@ -128,6 +129,14 @@ impl World {
             Some(_) => p,
             None if self.blind && !self.seen => p + glam::Vec3::Y * 1e5,
             None => self.eye_near(p),
+        }
+    }
+    /// Hier ist man, wenn es für alle derselbe Ort sein muss: Wo die Kamera steht, ist in einer Runde bei jedem anders.
+    /// Dann gilt die Figur, die es am längsten gibt
+    pub(crate) fn common_eye(&self) -> glam::Vec3 {
+        match &self.base {
+            Some(_) => self.entities.of(CHAR).next().map_or(glam::Vec3::ZERO, |e| e.pos),
+            None => self.cam.pos,
         }
     }
     pub fn keep(&self) -> Kept {
@@ -154,6 +163,7 @@ impl World {
             garage: self.garage.as_ref().map(|g| g.keep()),
             reel: self.reel.as_ref().and_then(|r| r.mark()),
             rooted: self.scape.as_ref().map(|s| s.keep()),
+            water: self.pools.keep(),
             scene: (self.scene.env.clone(), self.scene.sky.clone(), self.scene.fire),
             flat: self.flat.as_ref().map(|p| p.keep()),
         }
@@ -224,8 +234,12 @@ impl World {
             g.go_back(k, &mut self.audio);
         }
         if let (Some(s), Some(k)) = (&mut self.scape, &k.rooted) {
-            s.go_back(k);
+            let spots = s.go_back(k);
+            if let Some(n) = &mut self.ai.nav {
+                spots.into_iter().for_each(|p| n.regrow(p - 2.0, p + 2.0));
+            }
         }
+        self.pools.go_back(&k.water);
         (self.scene.env, self.scene.sky, self.scene.fire) = k.scene.clone();
         if let (Some(p), Some(k)) = (&mut self.flat, &k.flat) {
             p.go_back(k);

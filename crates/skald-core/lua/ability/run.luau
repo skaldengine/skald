@@ -17,8 +17,9 @@ return function(M, by_id)
     function kinds.near(pos, r, height)
         local out = {}
         for _, e in M.bodies() do
+            if not M.alive(e) then continue end
             local d = e.pos.y - pos.y
-            if M.alive(e) and dist(e.pos, pos) < r + 0.3 and d > -(height or r) and d < (height or r) then
+            if dist(e.pos, pos) < r + 0.3 and d > -(height or r) and d < (height or r) then
                 table.insert(out, e)
             end
         end
@@ -33,10 +34,13 @@ return function(M, by_id)
     -- Eine Liste von Effekten ausführen. o: { pos, dir, on, from, power, name, at, all, hit }
     function M.run(list, u, o)
         for _, e in list do
+            -- Ein Effekt davor kann den Ausführenden oder das Ziel entfernt haben
             if o.at and e.at ~= o.at then continue end
             local by = u and u.e
             local function one(on, k)
-                local pos = o.pos or (on and on.pos) or by.pos
+                if on and not on.alive then on = nil end
+                local pos = o.pos or (on and on.pos) or (by and by.alive and by.pos)
+                if not pos then return end
                 kinds[e.kind]({
                     by = by, u = u, on = on, pos = pos, dir = o.dir, from = o.from, name = o.name, desc = e,
                     power = (o.power or 1) * e.power * (k or 1),
@@ -44,7 +48,8 @@ return function(M, by_id)
             end
             if e.area.radius then
                 local a = e.area
-                local at = o.pos or by.pos
+                local at = o.pos or (by and by.alive and by.pos)
+                if not at then continue end
                 if a.offset ~= 0 and o.dir then at += flat(o.dir) * a.offset end
                 local got = {}
                 for _, x in kinds.near(at, a.radius) do
@@ -77,6 +82,7 @@ return function(M, by_id)
     end
     kinds.mend = function(e, n, x) M.heal(e, n, x) end
     buffs.run = function(list, u, by, stacks)
+        if not u.e.alive then return end
         local who = by_id[by]
         M.run(list, who or u, { on = u.e, power = stacks, pos = u.e.pos })
     end

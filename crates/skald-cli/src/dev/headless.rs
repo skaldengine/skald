@@ -1,5 +1,5 @@
 //! Dev-Modus ohne Fenster: rechnet nur, wenn ein Befehl oder eine Datei kommt, und mit anderen verbunden ohne Pause.
-use super::Dev;
+use super::{By, Dev};
 use crate::{
     boot, crash,
     engine::{Ahead, Engine, Eye, idle},
@@ -21,12 +21,12 @@ pub fn headless(
     link: &Link,
 ) -> Result<()> {
     crash::watch(&boot::notes_dir(root).join("crash"));
-    let mut d = Dev::start(root, game)?;
+    let mut d = Dev::start(root, game, By::Dev)?;
     let gpu = boot::gpu(None, validate, root)?;
     log::info!("{} ({})", gpu.limits.name, gpu.limits.driver);
     let mut s = loop {
         let r = Ahead::new(root, game, scene, None)
-            .and_then(|a| Engine::load(&gpu, root, a, size, Duration::MAX))
+            .and_then(|a| Engine::load(&gpu, root, a.lenient(true), size, Duration::MAX))
             .inspect(|l| l.open_saves(&window::saves_dir(root, game, true)))
             .and_then(|l| Engine::new(gpu.clone(), l, size, Default::default()));
         match r {

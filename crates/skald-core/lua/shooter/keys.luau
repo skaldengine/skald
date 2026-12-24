@@ -24,6 +24,8 @@ local function action(k)
     end
     return found[k]
 end
+-- Name der Aktion, für `ui:key`
+function K.name(k) return action(k) or k end
 function K.down(i, k)
     local n = action(k)
     return n and i:down(n) or false

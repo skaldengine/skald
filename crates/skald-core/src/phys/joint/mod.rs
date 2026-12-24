@@ -253,15 +253,22 @@ impl Phys {
             self.recount();
         }
         gone.into_iter().for_each(|r| self.part_rope(r));
+        if self.joints.pegs.is_empty() {
+            return;
+        }
         let used: std::collections::BTreeSet<End> = self.joints.list.values().flat_map(|l| [l.a, l.b]).collect();
         for e in self.joints.pegs.keys().filter(|e| !used.contains(e)).copied().collect::<Vec<_>>() {
             self.w.remove_body(self.joints.pegs.remove(&e).unwrap());
         }
     }
-    /// Mitgeführte Enden dorthin ziehen, wo ihr Ding jetzt ist. `at` kennt Dinge und Knochen
-    pub fn pull_pegs(&mut self, at: impl Fn(End) -> Option<(Vec3, Quat)>) {
+    /// Mitgeführte Enden dorthin ziehen, wo ihr Ding jetzt ist. `at` kennt Dinge und Knochen. Was so weit springt wie
+    /// `leap` Meter, zieht um, statt mit diesem Schwung an allem zu reißen, was daran hängt
+    pub fn pull_pegs(&mut self, leap: f32, at: impl Fn(End) -> Option<(Vec3, Quat)>) {
         for (e, h) in &self.joints.pegs {
-            if let (Some((p, q)), Some(b)) = (at(*e), self.w.bodies.get_mut(*h)) {
+            let (Some((p, q)), Some(b)) = (at(*e), self.w.bodies.get_mut(*h)) else { continue };
+            if g(b.translation()).distance(p) >= leap {
+                b.set_position(pose(p, q), true);
+            } else {
                 b.set_next_kinematic_position(pose(p, q));
             }
         }

@@ -168,7 +168,7 @@ function J.pages.map()
                 local px, py = at(t.pos)
                 ui:icon("mark", px - 12, py - 12, 24, GOLD, 0.9)
             end
-            if m.who then
+            if m.who and m.who.alive then
                 local px, py = at(m.who.pos)
                 ui:push({ pivot = { px, py }, turn = -m.who.yaw })
                 ui:icon("arrow", px - 12, py - 12, 24, { 1, 1, 1, 1 }, 0.9)

@@ -1,0 +1,71 @@
+# Keys. Built-in actions change here, new ones are added: skald docs settings
+# Built-in actions this game has. Those below, walking, pause and the menus come in addition
+only = ["sprint"]
+[[action]]
+name = "sprint"
+pad = ["LeftThumb"]         # LT aims
+[[action]]
+name = "fire"
+label = { en = "Fire", de = "Schießen" }
+keys = ["MouseLeft"]
+pad = ["RightTrigger2"]
+[[action]]
+name = "aim"
+label = { en = "Aim", de = "Zielen" }
+keys = ["MouseRight"]
+pad = ["LeftTrigger2"]
+[[action]]
+name = "reload"
+label = { en = "Reload", de = "Nachladen" }
+keys = ["KeyR"]
+pad = ["West"]
+[[action]]
+name = "leap"
+label = { en = "Jump", de = "Springen" }
+keys = ["Space"]
+pad = ["South"]
+[[action]]
+name = "weapon_1"
+label = { en = "Repeater", de = "Schnellfeuer" }
+keys = ["Digit1"]
+[[action]]
+name = "weapon_2"
+label = { en = "Scatter", de = "Schrot" }
+keys = ["Digit2"]
+[[action]]
+name = "weapon_3"
+label = { en = "Longshot", de = "Fernrohr" }
+keys = ["Digit3"]
+[[action]]
+name = "weapon_next"
+label = { en = "Next weapon", de = "Nächste Waffe" }
+keys = ["WheelDown"]
+pad = ["North"]
+[[action]]
+name = "weapon_prev"
+label = { en = "Previous weapon", de = "Vorige Waffe" }
+keys = ["WheelUp"]
+[[action]]
+name = "ping"
+label = { en = "Show a place to the team", de = "Der Mannschaft etwas zeigen" }
+keys = ["MouseMiddle", "KeyX"]
+pad = ["DPadUp"]
+[[action]]
+name = "scores"
+label = { en = "Table of players", de = "Tabelle" }
+keys = ["Tab"]
+pad = ["Select"]
+[[action]]
+name = "view"
+label = { en = "First or third person", de = "Ich-Ansicht oder von hinten" }
+keys = ["KeyV"]
+pad = ["RightThumb"]
+[[action]]
+name = "use"
+label = { en = "Other view while looking on", de = "Andere Ansicht beim Zusehen" }
+keys = ["KeyE"]
+pad = ["DPadLeft"]
+[[action]]
+name = "join"                # a second, third, fourth person at this screen
+label = { en = "Join or leave at this screen", de = "An diesem Bildschirm mitspielen" }
+pad = ["DPadRight"]

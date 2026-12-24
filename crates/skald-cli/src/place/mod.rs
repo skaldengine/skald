@@ -1,8 +1,4 @@
 //! Um welches Spiel geht es, und wo wird gearbeitet? Entscheidet das einmal am Anfang jedes Befehls.
-mod new;
-
-pub use new::NewGame;
-
 use anyhow::{Context, Result, bail};
 use skald_core::files::{Workspace, children, games, is_game};
 use std::path::{Path, PathBuf};
@@ -87,6 +83,19 @@ fn list(all: &[PathBuf]) -> String {
         [first, ..] => {
             format!("Here are: {}. Go into the folder of one, or name it: skald --game {first} …", names.join(", "))
         }
+    }
+}
+/// Fast jeder Befehl legt etwas in `cache/` ab. Darf er das nicht, sagt das System nur, dass es nicht geht
+pub fn hint(e: &anyhow::Error) {
+    let denied = |e: &std::io::Error| {
+        use std::io::ErrorKind::*;
+        matches!(e.kind(), PermissionDenied | ReadOnlyFilesystem)
+    };
+    if e.chain().filter_map(|c| c.downcast_ref::<std::io::Error>()).any(denied) {
+        eprintln!(
+            "Skald keeps what it makes in the folder of the game, in cache/ and dist/. If you may not write there, move \
+             the game into a folder of your own. If you may, another program has the file open."
+        );
     }
 }
 /// Ausgaben unter `cache/` gehören in den Cache des Spiels, auch wenn der Befehl in einem anderen Ordner steht

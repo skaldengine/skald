@@ -1,16 +1,20 @@
 //! Kleiner Leser für glTF 2.0 (`.gltf` und `.glb`): JSON, Puffer, Zahlenfelder, Bilder und die Knoten der Szene.
 //! Was daraus im Spiel wird, entscheidet `skald import`.
 mod accessor;
+mod beside;
 mod build;
 mod cameras;
 mod container;
 mod draco;
 mod instances;
+mod join;
 mod lamps;
 #[cfg(test)]
 mod limit_tests;
 pub(crate) mod limits;
+mod mix;
 mod nodes;
+mod only;
 #[cfg(test)]
 mod pack_tests;
 #[cfg(test)]
@@ -20,22 +24,27 @@ mod squeeze;
 mod tests;
 use anyhow::{Context, Result, bail, ensure};
 pub use cameras::Camera;
-use container::{base64, chunks, unescape};
+use container::{base64, chunks};
 use image::RgbaImage;
+pub(crate) use join::Taken;
 pub use lamps::{Lamp, Shape};
-pub use nodes::{Node, place};
+pub(crate) use mix::Channel;
+pub use nodes::{Node, local, place};
 use serde_json::Value;
 use std::collections::BTreeSet;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 pub struct Doc {
     pub j: Value,
-    buffers: Vec<Vec<u8>>,
+    buffers: Vec<Arc<Vec<u8>>>,
     dir: PathBuf,
     /// Gewählte Szene, sonst gilt die Startszene
     scene: Option<usize>,
     /// Bilder, die beim Übersetzen aus einem anderen Format entstanden: `{"made": 0}` in `images`
-    pub(crate) made: Vec<RgbaImage>,
+    pub(crate) made: Vec<Arc<RgbaImage>>,
+    /// Ordner anderer Dateien, die hier aufgenommen sind: `{"folder": 0}` in `images`
+    folders: Vec<PathBuf>,
     /// Was dabei verloren ging, ein Satz je Sache
     pub notes: BTreeSet<String>,
 }
@@ -74,9 +83,13 @@ pub fn float(v: &Value, or: f32) -> f32 {
 impl Doc {
     pub fn open(path: &Path) -> Result<Self> {
         let b = crate::load(path)?;
-        Self::parse(&b, path.parent().unwrap_or(Path::new("."))).with_context(|| path.display().to_string())
+        let dir = path.parent().unwrap_or(Path::new("."));
+        let mut d = Self::parse(&b, dir).with_context(|| path.display().to_string())?;
+        d.leave_missing();
+        Ok(d)
     }
     pub fn parse(b: &[u8], dir: &Path) -> Result<Self> {
+        let b = b.strip_prefix(b"\xef\xbb\xbf").unwrap_or(b);
         let (json, mut bin) = if b.starts_with(b"glTF") { chunks(b)? } else { (b, None) };
         let j: Value = serde_json::from_slice(json).context("neither .glb nor .gltf (the JSON cannot be read)")?;
         ensure!(j["asset"]["version"].as_str().is_some_and(|v| v.starts_with("2.")), "only glTF 2.0 is supported");
@@ -96,11 +109,11 @@ impl Doc {
         for i in 0..d.list("buffers").len() {
             let x = &d.j["buffers"][i];
             let v = match x["uri"].as_str() {
-                Some(u) => d.uri(u)?,
+                Some(u) => d.uri(dir, u)?,
                 None if i == 0 && bin.is_some() => bin.take().unwrap_or_default().to_vec(),
                 // Ein leerer Puffer steht für das, was es nur gepackt gibt
                 None if squeeze::hollow(x) => {
-                    d.buffers.push(vec![]);
+                    d.buffers.push(Arc::default());
                     continue;
                 }
                 None => bail!("buffer {i} has no data"),
@@ -109,7 +122,7 @@ impl Doc {
             // Tausend Einträge dürfen dieselbe große Datei nennen
             all += v.len();
             ensure!(all <= crate::LARGEST as usize, "its data has more than 4 GB. Split the file");
-            d.buffers.push(v);
+            d.buffers.push(v.into());
         }
         d.guard()?;
         d.unsqueeze()?;
@@ -117,7 +130,7 @@ impl Doc {
         Ok(d)
     }
     fn new(j: Value, dir: &Path) -> Self {
-        Self { j, buffers: vec![], dir: dir.into(), scene: None, made: vec![], notes: BTreeSet::new() }
+        Self { j, buffers: vec![], dir: dir.into(), scene: None, made: vec![], folders: vec![], notes: BTreeSet::new() }
     }
     /// Namen aller Szenen. Namenlose heißen nach ihrer Nummer
     pub fn scenes(&self) -> Vec<String> {
@@ -142,38 +155,10 @@ impl Doc {
         self.list(k).get(i).with_context(|| format!("{k}[{i}] does not exist"))
     }
     /// Eingebettete Daten oder eine Datei neben dem Modell
-    fn uri(&self, u: &str) -> Result<Vec<u8>> {
+    fn uri(&self, dir: &Path, u: &str) -> Result<Vec<u8>> {
         if let Some(d) = u.strip_prefix("data:") {
             return base64(d.split_once(";base64,").context("embedded data is not base64")?.1);
         }
-        ensure!(!u.contains("://"), "'{u}' is a web address. Save the file next to the model");
-        let u = unescape(u)?;
-        // Ein ganzer Pfad zeigt auf den Rechner, auf dem die Datei entstand, oder gar ins Netz
-        let whole = |c: Component| matches!(c, Component::Prefix(_) | Component::RootDir);
-        ensure!(!Path::new(&u).components().any(whole), "'{u}' is a full path. Export again with relative paths");
-        let p = self.dir.join(u);
-        crate::load(&p)
-    }
-    /// Bild hinter einer Textur
-    pub fn image(&self, texture: usize) -> Result<RgbaImage> {
-        let t = self.at("textures", texture)?;
-        // Das gewöhnliche Bild zuerst: Es hat am wenigsten verloren
-        let other = |k: &str| index(&t["extensions"][k]["source"]);
-        let i = index(&t["source"])
-            .or_else(|| ["EXT_texture_webp", "MSFT_texture_dds", "KHR_texture_basisu"].into_iter().find_map(other))
-            .with_context(|| format!("texture {texture} names no picture"))?;
-        let x = self.at("images", i)?;
-        if let Some(k) = index(&x["made"]) {
-            return self.made.get(k).cloned().with_context(|| format!("picture {i} has no data"));
-        }
-        let b = match x["uri"].as_str() {
-            Some(u) => self.uri(u)?,
-            None => self.view(index(&x["bufferView"]).with_context(|| format!("image {i} has no data"))?)?.0.to_vec(),
-        };
-        let name = x["uri"].as_str().filter(|u| !u.starts_with("data:")).or(x["name"].as_str()).unwrap_or_default();
-        crate::picture::read(&b, name).with_context(|| match name {
-            "" => format!("picture {i} cannot be read"),
-            n => format!("the picture '{n}' cannot be read"),
-        })
+        crate::load(&beside::find(dir, u)?)
     }
 }

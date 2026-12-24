@@ -2,6 +2,7 @@
 #pragma once
 #include "cluster.slang"
 #include "common.slang"
+#include "noise.slang"
 #ifdef OWN
 #include "own_rays.slang"
 #endif
@@ -26,11 +27,22 @@ bool solid_at(Frame* f, uint id, uint prim, float2 bc) {
     return T2[NonUniformResourceIndex(mt->a.base)].SampleLevel(S_REPEAT, uv * mt->a.tile, level).a > .5;
 }
 
+/// Lässt ein Ding, das gleichmäßig durchscheint, diesen Strahl vorbei? So wird auch sein Schatten blasser. Ein Körper
+/// wird vorn und hinten getroffen, deshalb die Wurzel. Fast nie gibt es so ein Ding,
+/// dann liest hier auch niemand die Tabelle der Dinge
+bool slips(Frame* f, uint id, float2 bc) {
+    if (f->thin == 0) return false;
+    float gone = -f->instances[id].dissolve;
+    if (gone <= 0) return false;
+    uint s = pcg(asuint(bc.x) + pcg(asuint(bc.y) + f->number));
+    return rnd(s) < sqrt(gone);
+}
 /// Strahl zu Ende führen: Löcher zwischen Blättern zählen nicht als Treffer
 #define WALK(q, f) \
     while (q.Proceed()) { \
         if (q.CandidateType() == CANDIDATE_NON_OPAQUE_TRIANGLE \
-            && solid_at(f, q.CandidateInstanceID(), q.CandidatePrimitiveIndex(), q.CandidateTriangleBarycentrics())) \
+            && solid_at(f, q.CandidateInstanceID(), q.CandidatePrimitiveIndex(), q.CandidateTriangleBarycentrics()) \
+            && !slips(f, q.CandidateInstanceID(), q.CandidateTriangleBarycentrics())) \
             q.CommitNonOpaqueTriangleHit(); \
     }
 

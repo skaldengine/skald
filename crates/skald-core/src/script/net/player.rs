@@ -97,6 +97,17 @@ impl UserData for PlayerU {
                 false => bad("p.watching: only the server decides whom somebody watches"),
             })
         });
+        f.add_field_method_get("sees_all", |lua, p| p.read(lua, |p| p.sees_all));
+        f.add_field_method_set("sees_all", |lua, p, on: bool| {
+            net(lua, |n| match n.leads() {
+                true => {
+                    let stays = p.stays(n);
+                    n.players[p.seat].iter_mut().filter(|_| stays).for_each(|q| q.sees_all = on);
+                    Ok(())
+                }
+                false => bad("p.sees_all: only the server decides who knows everything"),
+            })
+        });
         f.add_field_method_get("voice", |lua, p| super::voice::level(lua, p));
         f.add_field_method_get("muted", |lua, p| p.read(lua, |p| p.muted));
         f.add_field_method_set("muted", |lua, p, on: bool| {

@@ -5,9 +5,81 @@
 ```sh
 skald edit                          # game and scene of last time
 skald edit --scene harbour
+skald edit --projects               # begin with the list of projects, also inside of a game
 ```
 
-It reads and writes the same text files as everybody else. Comments, order and spelling of the files stay as they are. An agent or a text editor may change the same scene at the same time: the change appears in the picture, glows violet for a moment and is a step in the history like any other. If both sides changed the same key of the same thing, the history panel asks which one to keep. Everything else is merged.
+It reads and writes the same text files as everybody else, see [Working beside others](#working-beside-others). New here? Follow the next section.
+
+## Your first game, step by step
+
+From a double click to a finished game, without a command line.
+
+### 1. Create a project
+
+On Windows, double click `skald.exe`. Elsewhere type `skald edit` in a folder that is not a game. The window with your projects opens, the first time at *New project*.
+
+Choose *Third person*, type a name of the letters a–z, digits, `_` and `-`, or leave `mygame`, and press *Create project*. Its models and textures are made now, then the editor opens it. The first start takes longer than later ones, because everything is prepared for your graphics card.
+
+The editor begins with its start page. Click the picture `start` under *Scenes*. If you would like to be shown around, click *First steps* instead, see [below](#first-steps).
+
+### 2. Put something there
+
+Hold the right mouse button over the picture and fly with W A S D to a free place in the meadow. In the panel *Library* at the bottom choose *Models* and drag `menhir0`, a standing stone, into the picture. It stays selected: W shows arrows to move it, E rings to turn it.
+
+A model is only a picture, figures walk through it. In the panel *Inspector* on the right press the plus at *Collider*: now a box that fits the model stops them.
+
+Press F2, type `stone` and Enter. Scripts find the thing by this name.
+
+### 3. Write a script
+
+*File* › *Open the script of the scene* opens `scripts/start.luau` in your text editor. Add this line above `function tick(dt)`:
+
+```lua
+local stone = world:find("stone")
+```
+
+and this one inside the function, above the last `end` of the file:
+
+```lua
+    stone.yaw = time.now * 40 -- degrees: one turn takes nine seconds
+```
+
+Save the file in the text editor. [Scripting](scripting.md) lists everything a script can do, [building blocks](building-blocks.md) what is ready to use.
+
+The script opens in Visual Studio Code if it is installed, otherwise in the program your system uses for such files. Windows may ask once which one that is, any text editor will do. The row *Text editor* in *Edit* › *Settings and shortcuts* takes another one.
+
+### 4. Play
+
+Ctrl+S in the editor saves the scene, F5 plays it. Click into the picture and walk to the stone with W A S D: it turns, and you bump into it. Shift+F1 gives the mouse back, Shift+F5 stops, and everything stands where it stood before.
+
+If the script has a mistake, the picture says so, and the panel *Console* at the bottom has the message. A click on it opens the line.
+
+### 5. Build the game
+
+*File* › *Build the game* checks everything and packs the game with its program into the folder `dist` of the project. *Open its folder* shows it. Start the program in there: this folder is what you give to others, they need nothing else. [Shipping a game](shipping.md) has the rest.
+
+## Projects
+
+Outside of a game `skald edit` opens a window with your projects. On Windows, a double click on `skald.exe` does the same, without a console.
+
+*New project* shows every [kind of game](kinds-of-games.md) with a picture and a sentence. Choose one, give it a name and a folder, and it is created and opens: the same game that `skald new` makes. New projects go to the folder `Skald` in your documents unless you choose another one. If a name cannot be used or the folder exists already, the window says so before anything is written.
+
+*Open project* looks for a folder with a `game.toml`. You can also drop such a folder into the window. *Recent* shows what you had open last, with a picture of the scene. The cross takes a project off the list and leaves its folder alone. Projects whose folder is gone are marked, and *Remove the missing ones* clears them away.
+
+While you work, the menu *File* has *New project*, *Open project*, *Recent projects* and *Close project*. The editor asks about changes that are not saved, then it starts again with the other project.
+
+*File* › *Project settings* opens the panel *Project* with what every game needs:
+
+| | |
+|---|---|
+| Title, version, start scene | the keys of [`game.toml`](scene-format.md#gametoml). *New scene* begins with a camera and a lamp, *Copy the open scene* takes its files and its script along, also what is not saved yet. *Script of the open scene* opens it in your text editor |
+| Icon | a square PNG or JPG of at least 256×256 pixels next to `game.toml`, see [name, version and icon](shipping.md#name-version-and-icon) |
+| Window | whether the game begins in a window or on the whole screen, and how large. Both go to `[defaults]` in [`settings.toml`](settings.md#a-games-own-options-settingstoml), players can change them in the menu |
+| Finished game | *Build the game* runs [`skald build`](shipping.md) beside the editor, shows how far it is, and a button opens the folder with the result. If something is wrong with the game, the reason stands there |
+
+## Working beside others
+
+The editor reads and writes the same text files as everybody else. Comments, order and spelling of the files stay as they are. An agent or a text editor may change the same scene at the same time: the change appears in the picture, glows violet for a moment and is a step in the history like any other. If both sides changed the same key of the same thing, the history panel asks which one to keep. Everything else is merged.
 
 The panel *Review* lists every thing others touched, key by key with the old and the new value. A click shows it in the picture, the check mark keeps it, the arrow takes it back, even if you have worked on since then: your own changes to the same thing stay. The status bar says how many are waiting, the outline shows them in violet.
 
@@ -30,7 +102,8 @@ F1 explains whatever is selected, in the manual inside the editor. The question 
 | remember a camera, return to it | Ctrl+1 to 4, 1 to 4 |
 | select | click, Ctrl + click adds, drag a frame for several |
 | select, move, rotate, scale | Q, W, E, R. X changes between world and local axes |
-| snap | G, or hold Ctrl for the opposite. Hold V while moving to snap corner to corner |
+| snap | G, or hold Ctrl for the opposite. Hold V while moving to snap corner to corner, also to the middle of an edge or of a side |
+| snap to neighbours | Shift+G: while moving along the axes of the world, sides and middles of things nearby attract, flush or side by side. With Alt the copy also joins its original. Ctrl lets go |
 | drag one point | things made of points show them as small squares: the ends of a rope, the pivot of a joint, wheels, fastenings of a cloth, the course of a river, the edges of a scatter, the target of a lamp or camera, the direction of a lamp or a [decal](transparency.md#decal), the points of a road, a river or a [race track](#landscapes-and-tracks). Shift moves up and down, V jumps to a corner. On a course, Alt + drag adds a point and a double click removes one |
 | slide along surfaces | drag the dot in the middle of the arrows. With Shift, the thing leans with the slope. Decals always lie flat on the surface, with Shift they keep their direction. Snapping stays on the surface, on walls too |
 | stick on blood, moss, cracks, signs | drag a material with `decal` from the library onto any surface, or **Create** › **Decal on the surface ahead**. The box shows what receives it, the arrow where it is thrown, the green line where the top of the picture is |
@@ -38,9 +111,13 @@ F1 explains whatever is selected, in the manual inside the editor. The question 
 | set down on the ground | End |
 | hide, lock, group | H, Ctrl+L, Ctrl+G |
 | show only the selection, show everything again | Shift+H, Ctrl+H |
+| open a prefab where it stands, leave it | P or a double click, Escape |
 | find anything | Ctrl+P |
+| find a text in all files | Ctrl+Shift+F |
 
 Ctrl+P searches commands, things of the scene, models, materials, sounds, settings, files and the manual at once. Tab stays with one of these. Escape closes it, as it closes every menu.
+
+The panel *Find* (Ctrl+Shift+F) looks through the lines of all scenes, prefabs, scripts, dialogues, tables and shaders of the game, also those not saved yet. A click selects the thing the line belongs to, in another scene after opening that one, or opens the panel for this kind of file. Scripts open in your text editor at the line. A text in quotes finds only what has exactly this name, `"altar"` also finds `'altar'` in a script but not `altar_2`. *Find where its name is used* in the menu of a thing and *Find it in all files* in that of the library do this for you: look there before you rename or delete something.
 
 The menu above the picture switches between the finished picture, lighting only, base colour, normals, roughness, occlusion, distance and clusters.
 
@@ -48,7 +125,7 @@ The menu *Create* makes what is no model: lights, fire, mist, wind, triggers, ro
 
 Ropes, cloth, wheels and volumes follow every change while you edit. During play, wind and other volumes and the values of vehicles can be changed too, the rest counts from the next start.
 
-Drag a model, prefab or character from the library into the picture: it already stands there while you drag, on the surface under the mouse. Hold Shift to align it with the slope. A material goes onto the thing under the mouse.
+Drag a model, prefab, character or effect from the library into the picture: it already stands there while you drag, on the surface under the mouse. Hold Shift to align it with the slope. A material goes onto the thing under the mouse.
 
 Drop a model (`.glb`, `.gltf`, `.vrm`, `.fbx`, `.obj`), a motion (`.bvh`, `.vrma`) or a whole folder from the file manager into the window, or choose it with *File, Import models …* (Ctrl+Shift+I). There you can also give the options of [`skald import`](cli.md#skald-import-file), such as `--scale 0.01`. The model appears in the library, what was taken and what not stands in the console. Import a changed file again in the same way: your own changes to its materials [stay](importing.md#importing-again).
 
@@ -56,9 +133,25 @@ Drop a model (`.glb`, `.gltf`, `.vrm`, `.fbx`, `.obj`), a motion (`.bvh`, `.vrma
 
 ## Several scenes
 
-The tabs above the picture are the open scenes. The plus opens another one, Ctrl+Tab switches, Ctrl+W or the middle mouse button closes. Every scene keeps its camera, its selection and what is not saved yet. An orange dot marks unsaved ones, Ctrl+S saves them all. Undo is one history for all of them, because scenes share prefabs and materials.
+The tabs above the picture are the open scenes. The plus opens another one, *File* › *New scene* (Ctrl+N) makes one with a camera, a lamp and its script. Ctrl+Tab switches, Ctrl+W or the middle mouse button closes. Every scene keeps its camera, its selection and what is not saved yet. An orange dot marks unsaved ones, Ctrl+S saves them all. Undo is one history for all of them, because scenes share prefabs and materials.
+
+To rename or delete a scene, save, then do it in your file manager: it is `scenes/<name>.toml`, the folder `scenes/<name>/` if there is one, and `scripts/<name>.luau`. Before that, look for the name in quotes with Ctrl+Shift+F, `"cave"`. It finds every door, script and test that leads there, and `start` in `game.toml`. Afterwards `skald check` opens every scene once.
 
 ## Building by hand
+
+**Several things at once**: the inspector changes everything selected. Where they differ, a slider shows a stroke for each and the range, and dragging keeps the differences. If the selection has things of several kinds, the row at the top chooses one kind, or *All* for what they have in common, such as their place. Every field of a number can reckon, for one thing or for many:
+
+| Type | |
+|---|---|
+| `2.5` | all get this value |
+| `*1.5`, `/2`, `+0.3`, `-=0.3` | each from its own value. `-0.3` alone is a negative number |
+| `(x + 1) / 2` | `x` is the old value |
+| `0.8..1.2` | each a random one from this range |
+| `0->10` | equal steps from the first to the last, in the order you selected them |
+
+A right click on the name of a field copies its value or everything set in that section, and pastes it into whatever is selected next, as far as it has these fields.
+
+**Solid things**: the plus at *Collider* in the inspector puts a box around the model. *Shape* changes it, and the size follows: `mesh` takes the triangles of the model, right for stairs, rocks and buildings, `hull` a simple shell around it for what lies loose. What moves by itself also needs a *Mass*, see [physics](physics.md#loose-bodies).
 
 **Arrange** (menu *Edit → Arrange*) lines several things up, gives them equal gaps, stacks them or turns each of them at random. It works with the real outline of the models, and the thing selected last stays where it is.
 
@@ -71,6 +164,8 @@ The tabs above the picture are the open scenes. The plus opens another one, Ctrl
 **Measure** (M): click points to see lengths, height differences and angles. Corners attract the mouse, Ctrl switches that off. With Shift the last line is also split into floor and height.
 
 **Prefabs** (menu *Edit → Make a prefab*) are groups that stand in several places. The inspector lists the parts of the selected copy. Click one, or click a second time in the picture. *Only this copy* writes the difference into this `[[prefab]]` as `set.<part>.<key>`, *All copies* changes the file of the prefab, and every copy in every scene follows. The arrow behind a changed value brings back what the prefab says. The eye leaves a part out of this copy. A part that is itself a prefab opens in the same way, as deep as they are nested.
+
+To build on the prefab itself, open it where it stands: P, a double click on a copy, or *Open a copy in the scene* in its menu in the library. The picture stays the whole scene, but the outline shows only the parts, and every tool works on them: move, copy, delete, drag in new ones, brush, blocks, lights, ropes. All of it goes into the file of the prefab, and every copy follows. Numbers and the grid count from the zero point of the prefab, along its axes. The line above the picture says how many copies change, and warns if this one says something else itself. Escape leads back out, one level at a time, as does a double click beside it. What you copy inside and paste outside, or the other way round, stays where it was in the world.
 
 ## Finding things in a long scene
 
@@ -143,6 +238,16 @@ Base layer, second layer and fine structure are closed groups. The plus next to 
 
 The line under the preview says how many things of the scene use the material and selects them. *Create → New material* and the copy button make a new one.
 
+## Effects
+
+The panel *Effects* shows one [effect](effects.md) while it runs. Choose it above, or right click it in the library or in a field and take *Change it*. Under the preview are pause, start again, slow motion, and a button that sets it off in the scene where the camera looks. What ends on its own starts again after a moment. The mouse turns the picture, the wheel moves closer.
+
+Below are the parts of the effect: sources of particles, smoke computed in advance, shock wave, light, sound. A click shows the fields of a part, the eye leaves only this one in the preview. *Add* begins with smoke, dust, embers, sparks, flames, drops, leaves and more that look right at once. Size and colour over the life are curves and gradients to drag.
+
+An effect of the engine can be looked at, *Change it for this game* writes it to `effects/` of the game, where it takes the place of the original. Things of the scene that have the effect show every change at once, so do their copies.
+
+Drag an effect from the library into the picture to place it, with Shift it points away from the surface. Effects run in the picture while you edit. *Moving wind, water and effects* in the menu of the eye stops them. A new file in `volumes/` is read when the game is opened again.
+
 ## Animation
 
 The panel *Animation* opens a file from `anims/`. On the left are its clips, in the middle the character that uses them, below it the time line, on the right the fields.
@@ -201,7 +306,7 @@ The panel *Profiler* measures while it is visible. The curve shows the last 600 
 
 The numbers come from the editor with its interface around the picture. The finished game is faster: `skald perf` and `skald play --bench` measure that.
 
-### 2D scenes
+## 2D scenes
 
 A [2D scene](2d.md) is shown straight from the front, with a grid of 1 m and 10 m over the picture. The right or middle mouse button moves the view, the wheel zooms. Click a picture to select it: a line shows its edge, a green one its body, a circle the reach of its lamp. Moving, rotating, scaling, snapping, copying and the inspector work as in 3D, and prefabs can be dragged in from the library. Pictures, bodies, layers, tiles, water and air follow every change at once.
 
@@ -210,6 +315,8 @@ A [2D scene](2d.md) is shown straight from the front, with a grid of 1 m and 10 
 Below the tiles are the layers, the front one first: the eye sets `visible`, the arrows change the order, a click selects one and paints on its first map, the plus adds one in front, behind or beside the game.
 
 **Pictures and figures**: the panel *Files* opens `sprites/<name>.toml` with fields for the sheet, its clips and, for a [figure of parts](2d.md#figures-of-parts-and-bones), every bone, part, reach and motion. Where another bone or motion is wanted, you choose from those of the file. A motion has a line for each bone under *Turn*, *Move* and *Grow*, the turns as curves whose points you drag. The slider above them holds the figures of the scene at that second, the button beside it plays the motion over and over. Changes are in the picture at once, before you save.
+
+`tiles/<name>.toml` opens the same way: the grid of the set, and for every tile its sign, its place in the picture, whether it is solid or a slope, how its edges are chosen, and its rules and decorations. A new tile gets a sign that no other one has. The maps of the scene follow every change, also before you save.
 
 ## Play
 
@@ -225,13 +332,19 @@ You sit with the first player. The row above the picture shows everybody with th
 
 Every player calculates a whole game, so four players and the server cost five times the time of one on the processor. The graphics card draws only the one you see. *Play from the camera* always plays alone.
 
-The panels work while playing. What you change, add or delete is in the running game at once, except rows of a `[[place]]` and scatter, which follow after stopping. After stopping, a bar below asks whether to keep these changes.
+A game that saves does so in a folder of its own while you play here, `cache/editor/<game>/saves`: neither the saves of `skald play` nor those of the finished game change, and they are still there tomorrow. *Play* › *Delete the saves from playing here* begins afresh. What you set in the options menu of the game counts until the editor closes.
 
-Scripts, shaders and textures reload as in `skald dev`.
+The panels work while playing. What you change, add or delete is in the running game at once, except rows of a `[[place]]` and scatter, which follow after stopping. After stopping, a bar below asks whether to keep these changes. It goes away when you change something else, then they are kept.
+
+Scripts, shaders and textures reload as in `skald dev`: save the file in your text editor, and the running game has it. *File* › *Open the script of the scene* opens the one that belongs to the scene, Ctrl+P and a part of its name any other.
 
 ## Saving
 
-Ctrl+S writes the files. Until then, the game in the editor uses the unsaved texts. Every 20 seconds they are also written to `cache/editor/<game>/unsaved.json`. If the editor crashes, it offers them at the next start.
+Ctrl+S writes the files. Until then, the game in the editor uses the unsaved texts. Every 20 seconds they are also written to `cache/editor/<game>/unsaved.json`. If the editor crashes, it offers them at the next start: *Bring back* is one step you can undo, *Ask next time* (also Escape) keeps the backup. A project can be open once at a time: a second editor says that it is open already, and in which process, and touches neither the files nor the backup.
+
+If a file cannot be written, because it is write-protected or the disk is full, the message names it. All other files are saved, and what is not saved stays open, with its orange dot. If the backup fails too, the editor says so and tries again.
+
+If a text editor or an agent changes a file that has unsaved changes here, both come together. Only where both sides changed the same value, the panel *History* asks whose counts, and the file is saved after that.
 
 `cache/editor/` also holds the arrangement of the windows (`layout.json`), preferences (`prefs.toml`), your shortcuts (`keys.toml`), previews and the cameras of each scene. Nothing of it belongs into the repository.
 
@@ -241,7 +354,7 @@ Drag a tab to dock its panel somewhere else. Right click a tab to open it in a w
 
 ## Without hands
 
-`skald edit --script steps.json` runs the editor without a window, performs the steps and exits with an error if one fails. `--shot out.png` saves a picture of the whole editor at the end. `--size 1920x1080` and `--scale 1.5` set the size and the scale of the interface.
+`skald edit --script steps.json` runs the editor without a window (with `--projects` it begins in the window with the projects; its list and the default folder are then empty ones of their own, deleted at the end), performs the steps and exits with an error if one fails. `--shot out.png` saves a picture of the whole editor at the end. `--size 1920x1080` and `--scale 1.5` set the size and the scale of the interface.
 
 ```json
 [
@@ -262,6 +375,7 @@ Drag a tab to dock its panel somewhere else. Right click a tab to open it in a w
 | `key`, `type` | `Ctrl+P`, text into the focused field |
 | `run` | id of a command, for example `edit.undo` |
 | `scene` | open this scene |
+| `project` | open the project in this folder, also from the window with the projects |
 | `panel` | id of a panel to bring to the front, for example `sound` |
 | `camera` | `pos`, `target` |
 | `wait` | frames, 60 per second |

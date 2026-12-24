@@ -118,9 +118,8 @@ fn export(root: &Workspace, a: &Assets, languages: &[String], csv: bool) -> Resu
         let entries = file::merge(&all, file::read(&path, &table(a, l)?)?);
         let done = entries.iter().filter(|e| e.used && !e.text.is_empty()).count();
         let to = if csv { root.join("cache/texts").join(format!("{l}.csv")) } else { path };
-        std::fs::create_dir_all(to.parent().unwrap_or(root))?;
         let body = if csv { csv::write(&entries) } else { file::write(l, &a.texts.source, &entries) };
-        std::fs::write(&to, body).with_context(|| to.display().to_string())?;
+        skald_edit::write(&to, &body)?;
         println!("{}: {done} of {} texts are translated", to.display(), all.len());
     }
     Ok(())
@@ -148,8 +147,7 @@ fn import(a: &Assets, from: &Path, language: Option<&str>) -> Result<()> {
             None => unknown.push(k),
         }
     }
-    std::fs::create_dir_all(path.parent().unwrap_or(&a.game))?;
-    std::fs::write(&path, file::write(l, &a.texts.source, &entries))?;
+    skald_edit::write(&path, &file::write(l, &a.texts.source, &entries))?;
     println!("{}: {changed} texts changed", path.display());
     for k in unknown {
         println!("  '{k}' is not a text of this game and was skipped");

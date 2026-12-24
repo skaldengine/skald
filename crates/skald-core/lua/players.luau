@@ -6,8 +6,8 @@
 local M = { list = {}, ready = false }
 local SEATS = { "keys", "pad1", "pad2", "pad3", "pad4", "keys2" }
 M.colors = { { 0.35, 0.72, 1, 1 }, { 1, 0.52, 0.36, 1 }, { 0.55, 0.9, 0.42, 1 }, { 0.98, 0.82, 0.32, 1 } }
-local o = nil
-local OPTIONS = { most = 4, least = 1, split = false, join = "use", make = false, gone = false, gap = 4 }
+local o, net = nil, nil
+local OPTIONS = { most = 4, least = 1, split = false, join = "use", net = false, make = false, gone = false, gap = 4 }
 
 -- Das Ding einer Person. In 2D heißt es who
 local function figure(p) return p.player.e or p.player.who end
@@ -19,6 +19,7 @@ local function share()
     local all = {}
     for i, p in M.list do
         p.n = i
+        if o.net then net.person(p.slot, { device = p.device, view = if o.split then i else 1 }) end
         if o.split then
             p.cam = cam:view(i)
             p.x, p.y, p.w, p.h = ui:view(i)
@@ -48,8 +49,8 @@ local function share()
         return
     end
     -- Ein gemeinsames Bild zeigt alle
-    if o.split or n == 0 or not M.list[1].player or M.list[1].player.place then return end
-    local first = M.list[1].player
+    local first = n > 0 and M.list[1].player
+    if o.split or not first or first.place or not first.view then return end
     if first.view.owner ~= first then first.view.owner = first end
     first.view.target = if #all > 1 then all else all[1]
     for i = 2, n do
@@ -63,10 +64,39 @@ local function taken(device)
     end
     return false
 end
+-- Über das Netz macht der Server die Figuren. Sobald eine da ist oder eine neue kommt, ist `make` an der Reihe
+local function dress()
+    for _, p in M.list do
+        p.who = net.person(p.slot)
+        local e = p.who and p.who.figure
+        if e == p.figure then continue end
+        if p.player and p.player.remove then p.player:remove() end
+        p.figure, p.player = e, nil
+        if e then p.player = o.make(p) end
+        share()
+    end
+end
+local function free_slot()
+    for n = 1, o.most do
+        local free = true
+        for _, p in M.list do
+            if p.slot == n then free = false end
+        end
+        if free then return n end
+    end
+    return nil
+end
 -- Jemanden aufnehmen, zum Beispiel für einen Test oder ein eigenes Menü
-function M.join(device)
+function M.join(device, slot)
     if #M.list >= o.most or taken(device) then return nil end
-    local p = { device = device, input = input:device(device), n = #M.list + 1 }
+    local p = { device = device, input = input:device(device), n = #M.list + 1, slot = slot or free_slot() }
+    if o.net then
+        local ok, why = pcall(net.person, p.slot, { device = device })
+        if not ok then
+            print(why)
+            return nil
+        end
+    end
     for _, c in M.colors do
         local free = true
         for _, q in M.list do
@@ -80,8 +110,12 @@ function M.join(device)
     p.color = p.color or M.colors[1]
     table.insert(M.list, p)
     share()
-    p.player = o.make(p)
-    share()
+    if o.net then
+        dress()
+    else
+        p.player = o.make(p)
+        share()
+    end
     emit("joined", p)
     return p
 end
@@ -95,9 +129,13 @@ end
 function M.leave(p)
     local i = table.find(M.list, p)
     if not i then return end
+    if o.net then
+        if p.slot == 1 then error("players.leave: the first player leaves with net.leave()", 2) end
+        net.person_leaves(p.slot)
+    end
     table.remove(M.list, i)
     if p.player and p.player.remove then p.player:remove() end
-    if o.gone then o.gone(p) elseif p.player then figure(p):remove() end
+    if o.gone then o.gone(p) elseif p.player and not o.net then figure(p):remove() end
     share()
     emit("gone", p)
 end
@@ -111,6 +149,19 @@ function M.start(opts)
     if not o.make then error("players.start needs make = function(p) … end, which returns a player", 2) end
     if o.most < 1 or o.most > 4 then error("players.start: most is 1 to 4", 2) end
     input:apart(true)
+    if o.net then
+        net = require("skald/net")
+        net.on("denied", function(n)
+            for _, p in table.clone(M.list) do
+                if p.slot == n then M.leave(p) end
+            end
+        end)
+        on_tick(dress, -71)
+        -- Wer in der vorigen Szene schon hier saß
+        for n, h in net.hands() do
+            if h.device then M.join(h.device, n) end
+        end
+    end
     on_tick(function()
         for _, d in SEATS do
             if #M.list >= o.most then return end

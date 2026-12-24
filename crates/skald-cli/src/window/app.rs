@@ -59,7 +59,7 @@ pub struct App {
 impl App {
     pub fn new(o: Opts) -> Result<Self> {
         #[cfg(feature = "dev")]
-        let dev = if o.dev { Some(crate::dev::Dev::start(&o.root, &o.game)?) } else { None };
+        let dev = if o.dev { Some(crate::dev::Dev::start(&o.root, &o.game, crate::dev::By::Dev)?) } else { None };
         let notes = boot::notes_dir(&o.root);
         Ok(Self {
             hitches: o.hitches.then(|| Recorder::new(notes.join("hitches"))),

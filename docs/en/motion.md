@@ -26,7 +26,7 @@ This writes `motions/<library>.skmo`, a packed file with any number of motions. 
 |---|---|---|
 | `--motions` | off | Only the animations of a glTF or FBX file, not its model. Without it a figure brings both. Always on for `.bvh` and `.vrma`. |
 | `--no-motions` | off | The opposite: only the model |
-| `--library NAME` | file name | Library to add to. A motion with the same name is replaced. |
+| `--library NAME` | file name | Library to add to. A motion with the same name is replaced. A library belongs to one skeleton: motions of another one go to `NAME_file`. |
 | `--range A,B` | everything | Only this part, in seconds |
 | `--loop` | off | Look for a part that repeats, and close the seam. Not needed for a motion that is one round from its first to its last frame |
 | `--bones FILE` | – | TOML file that assigns bones when the names are not recognised, for example `hips = "MyPelvis"` |

@@ -1,5 +1,8 @@
 -- Regieanweisungen in Gesprächen: „@ befehl angaben“. Eigene kommen mit stage.add("name", function(args) … end) dazu.
 local St = {}
+-- Das Gespräch, dessen Befehl gerade beginnt. Wer wartet, merkt es sich vorher
+local from = nil
+local function over(t) return t ~= nil and t.stopped end
 local list = {}
 
 function St.add(name, f) list[name] = f end
@@ -22,7 +25,7 @@ local function spot(v)
     return thing(v).pos
 end
 
-function St.run(op, talk)
+function St.run(op, talk, t)
     local f = list[op.name]
     if not f then
         local have = {}
@@ -33,16 +36,17 @@ function St.run(op, talk)
         local where = `dialogue/{talk.name}.talk, line {op.at}`
         error(`{where}: unknown command '@{op.name}'. Available: {table.concat(have, ", ")}`, 0)
     end
+    from = t
     local ok, e = xpcall(f, function(m) return m end, op.args)
     if not ok then error(`dialogue/{talk.name}.talk, line {op.at}: {e}`, 0) end
 end
 
 -- @wait 1.5
 St.add("wait", function(a)
-    local t, till = 0, number(a[1], 1)
+    local talk, t, till = from, 0, number(a[1], 1)
     repeat
         t += wait_real(0)
-    until t >= till or St.fast
+    until t >= till or St.fast or over(talk)
 end)
 -- @anim mara sit_down [hold]
 St.add("anim", function(a) thing(a[1]):play(a[2], { fade = 0.3, hold = a[3] == "hold" }) end)
@@ -64,21 +68,22 @@ St.add("event", function(a) emit(a[1], { args = a }) end)
 St.add("cutscene", function(a) require("skald/story").play(a[1]) end)
 -- @face mara hero
 St.add("face", function(a)
-    local e, to = thing(a[1]), spot(a[2])
+    local talk, e, to = from, thing(a[1]), spot(a[2])
     local t = 0
-    while t < 1.5 and math.abs(wrap(yaw_to(e.pos, to) - e.yaw)) > 2 do
+    while e.alive and not over(talk) and t < 1.5 and math.abs(wrap(yaw_to(e.pos, to) - e.yaw)) > 2 do
         local dt = wait_real(0)
         t += dt
-        turn(e, yaw_to(e.pos, to), 200, dt)
+        if e.alive then turn(e, yaw_to(e.pos, to), 200, dt) end
     end
 end)
 -- @walk mara fire [tempo] [abstand]: dorthin gehen, das Gespräch wartet
 St.add("walk", function(a)
-    local e, to = thing(a[1]), spot(a[2])
+    local talk, e, to = from, thing(a[1]), spot(a[2])
     local speed, near = number(a[3], 1.5), number(a[4], 0.9)
     local t, last = 0, e.pos
-    while dist(e.pos, to) > near and t < 12 do
+    while not over(talk) and dist(e.pos, to) > near and t < 12 do
         local dt = wait_real(0)
+        if not e.alive then return end
         t += dt
         turn(e, yaw_to(e.pos, to), 300, dt)
         e.vel = dir_of(e.yaw) * speed

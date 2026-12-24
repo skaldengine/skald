@@ -35,7 +35,8 @@ Next next(Frame* f, float3 o, float3 d, float tmin, float tmax, bool solid) {
     while (q.Proceed()) {
         if (q.CandidateType() != CANDIDATE_NON_OPAQUE_TRIANGLE) continue;
         uint id = q.CandidateInstanceID(), prim = q.CandidatePrimitiveIndex();
-        if (is_glass(f, id, prim) || solid_at(f, id, prim, q.CandidateTriangleBarycentrics()))
+        float2 bc = q.CandidateTriangleBarycentrics();
+        if (is_glass(f, id, prim) || solid_at(f, id, prim, bc) && !slips(f, id, bc))
             q.CommitNonOpaqueTriangleHit();
     }
     if (q.CommittedStatus() == COMMITTED_NOTHING) return r;
@@ -79,7 +80,7 @@ Side face_at(Frame* f, Next h, float3 o, float3 d, float px) {
     s.uv = a.uv;
     s.g = a.m->glass;
     s.mat = i->materials[ix.w];
-    s.keep = 1 - i->dissolve;
+    s.keep = saturate(1 - abs(i->dissolve)); // unter null: gleichmäßig durchscheinend, wie in fs_cut
     s.seed = i->variation;
     float3 w = float3(1 - h.bc.x - h.bc.y, h.bc), e1 = a.e1, e2 = a.e2;
     if (i->skinned != nullptr) {

@@ -48,7 +48,8 @@ fn write(p: &[[f64; 2]]) -> Change {
 fn moved(p: &mut [[f64; 2]], k: usize, to: [f64; 2]) {
     let lo = k.checked_sub(1).map_or(f64::MIN, |i| p[i][0]);
     let hi = p.get(k + 1).map_or(f64::MAX, |q| q[0]);
-    p[k] = [to[0].clamp(lo, hi), to[1]];
+    // Kein `clamp`: In einer Datei von Hand können die Nachbarn verkehrt herum stehen
+    p[k] = [to[0].max(lo).min(hi), to[1]];
 }
 
 /// `start`: womit eine leere Kurve anfängt

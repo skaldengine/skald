@@ -31,6 +31,8 @@ const MENU: &[&str] = &[
     "edit.group",
     "edit.prefab",
     "edit.unpack",
+    "prefab.open",
+    "find.name",
     "-",
     "edit.hide",
     "edit.isolate",
@@ -88,7 +90,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, n: &Node, k: usize) -> Option<Act> {
     );
     let mut side = false;
     if let Some(i) =
-        item.filter(|i| i.row.is_none() && cx.ed.docs.p.info(i.thing).is_some_and(|x| matches!(x.kind, Kind::Thing(_))))
+        item.filter(|i| i.row.is_none() && cx.ed.docs.p.sort(i.thing).is_some_and(|x| matches!(x.kind, Kind::Thing(_))))
     {
         side |= switch(ui, cx, i.thing, r, 0, resp.hovered());
         side |= switch(ui, cx, i.thing, r, 1, resp.hovered());
@@ -119,7 +121,7 @@ fn drag(ui: &Ui, cx: &Cx, n: &Node, resp: &egui::Response, r: Rect) -> Option<Ac
         && let Some(i) = n.item()
     {
         let all = if cx.ed.select.has(i) { cx.ed.select.things() } else { vec![i.thing] };
-        let whole = |t: &ThingId| cx.ed.docs.p.info(*t).is_some_and(|i| matches!(i.kind, Kind::Thing(_)));
+        let whole = |t: &ThingId| cx.ed.docs.p.sort(*t).is_some_and(|i| matches!(i.kind, Kind::Thing(_)));
         DragAndDrop::set_payload(ui.ctx(), Dragged(all.into_iter().filter(whole).collect()));
     }
     if resp.dragged()

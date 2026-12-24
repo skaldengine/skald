@@ -27,7 +27,7 @@ local function place(o, w, h, at)
         stamp = M.now
         table.clear(used)
     end
-    if o.x then return o.x, o.y end
+    if o.x and o.y then return o.x, o.y end
     at = o.at or at
     -- Ohne `view` gilt das ganze Bild, auch wenn es geteilt ist
     local pane = o.view or 0
@@ -44,8 +44,9 @@ local function place(o, w, h, at)
         then y + m + down
         elseif at:find("bottom") then y + high - m - h - down
         else y + (high - h) / 2 + down
-    return px, py
+    return o.x or px, o.y or py
 end
+B.place = place
 local function text(x, y, t, size, align, color, a)
     ui:text(x, y + size * 0.36, t, { size = size, align = align, color = fade(color, a or 1), shadow = 0.7 })
 end
@@ -83,7 +84,7 @@ function B.count(n, o)
     local more = if o.text then ui:measure(o.text, 17) + 10 else 0
     local w = icon + 10 + ui:measure(t, size) + more
     local x, y = place(o, w, size, "top right")
-    local key = "board.count" .. (o.key or o.icon or o.text or o.at or "")
+    local key = "board.count" .. (o.key or o.icon or o.text or o.at or "") .. (o.view or "")
     if last[key] ~= n then
         if last[key] then M.forget(key) end
         last[key] = n
@@ -101,7 +102,7 @@ function B.hearts(n, most, o)
     local x, y = place(o, most * (size + 6), size, "top left")
     for i = 1, most do
         local k = clamp(n - i + 1, 0, 1)
-        local full = M.spring(`board.heart{o.key or ""}{i}`, k, 12)
+        local full = M.spring(`board.heart{o.key or ""}{o.view or ""}.{i}`, k, 12)
         local px = x + (i - 1) * (size + 6)
         ui:icon("heart", px, y, size, { 0, 0, 0, 0.45 }, 0.6)
         local s = size * (0.55 + 0.45 * full)
@@ -162,6 +163,9 @@ function B.list(rows, o)
         text(x + w - 22, my, tostring(r[2] or ""), 21, 1, s.color)
     end
 end
+-- Was die Tasten tun, und die eine, auf die es gerade ankommt: skald/board/keys
+function B.keys(list, o) return require("skald/board/keys").row(list, o) end
+function B.press(what, t, o) require("skald/board/keys").press(what, t, o) end
 -- Große Schrift in der Mitte. Ohne `secs` 2 Sekunden
 function B.banner(t, secs, o)
     o = o or {}

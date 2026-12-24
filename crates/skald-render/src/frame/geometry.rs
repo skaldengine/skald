@@ -34,6 +34,15 @@ fn own(pl: &mut Pipelines) -> Option<Pipe> {
     let file = "own_resolve.slang";
     pl.own().made.contains_key(file).then(|| pl.compute(file, "resolve_own"))
 }
+/// Alles, was keinen Shader des Spiels hat, während ein Aufkleber mit so einem daran klebt
+fn stuck(pl: &mut Pipelines) -> Option<Pipe> {
+    let file = "own_stuck.slang";
+    pl.own().made.contains_key(file).then(|| pl.later(PipeDesc::compute(file, "resolve_stuck")))
+}
+fn land_own(pl: &mut Pipelines) -> Option<Pipe> {
+    let file = "own_land.slang";
+    pl.own().made.contains_key(file).then(|| pl.later(PipeDesc::compute(file, "resolve_land_own")))
+}
 
 pub struct Geometry {
     reset: Pipe,
@@ -53,13 +62,21 @@ pub struct Geometry {
     dice: Pipe,
     geo_patch: Pipe,
     resolve: Pipe,
-    /// Boden einer Landschaft. Gebaut wird er erst mit der ersten
-    land: Pipe,
+    /// Boden einer Landschaft: nackt und mit Aufklebern. Gebaut werden sie erst, wenn ein Spiel sie braucht
+    land: [Pipe; 2],
+    /// Derselbe mit Shadern des Spiels, wenn es welche mitbringt
+    land_own: Option<Pipe>,
+    /// Welcher davon in diesem Bild dran ist, 2 ist der mit Shadern des Spiels
+    pub soil: usize,
     resolve_rich: Pipe,
     /// Dinge mit einem Shader des Spiels. Gibt es nur, wenn es einen mitbringt
     own: Option<Pipe>,
     /// So ein Ding steht in diesem Bild
     pub mine: bool,
+    /// Für Aufkleber mit einem Shader des Spiels, statt `resolve`
+    stuck: Option<Pipe>,
+    /// So ein Aufkleber klebt in diesem Bild
+    pub sticky: bool,
     /// Ein Material hat Lack oder weitere Lagen
     pub rich: bool,
     pyramid: Pyramid,
@@ -98,19 +115,28 @@ impl Geometry {
                 vis,
             )),
             resolve: pl.compute(file, "resolve"),
-            land: pl.later(PipeDesc::compute("land.slang", "resolve_land")),
+            land: ["resolve_land", "resolve_land_stuck"].map(|e| pl.later(PipeDesc::compute("land.slang", e))),
+            land_own: land_own(pl),
+            soil: 0,
             resolve_rich: pl.compute(file, "resolve_rich"),
             rich: false,
             own: own(pl),
             mine: false,
+            stuck: stuck(pl),
+            sticky: false,
             pyramid: Pyramid::new(pl),
             sieve: Sieve::new(gpu)?,
         })
     }
 
-    /// Gleich kommt eine Landschaft ins Bild
-    pub fn want_land(&mut self, pl: &mut Pipelines) -> Result<()> {
-        pl.wake(self.land)
+    /// Gleich kommt eine Landschaft ins Bild. `stuck`: Dieses Spiel hat Aufkleber, `own`: ein Boden hat einen eigenen
+    /// Shader. Alles auf einmal, damit der erste Blutfleck nicht stockt
+    pub fn want_land(&mut self, pl: &mut Pipelines, stuck: bool, own: bool) -> Result<()> {
+        if own && self.land_own.is_none() {
+            self.land_own = land_own(pl);
+        }
+        let all = [Some(self.land[0]), Some(self.land[1]).filter(|_| stuck), self.land_own.filter(|_| own)];
+        pl.wake(all.into_iter().flatten())
     }
 
     /// Das Spiel hat inzwischen eigene Shader bekommen
@@ -122,6 +148,14 @@ impl Geometry {
             }
         }
         Ok(())
+    }
+
+    /// Das Spiel hat Aufkleber mit eigenem Shader
+    pub fn want_stuck(&mut self, pl: &mut Pipelines) -> Result<()> {
+        if self.stuck.is_none() {
+            self.stuck = stuck(pl);
+        }
+        pl.wake(self.stuck.into_iter())
     }
 
     /// Liste der Cluster, auf die das Bild der Dreiecke zeigt: Ding und Cluster, dahinter die Teile von Reliefs
@@ -202,10 +236,15 @@ impl Geometry {
         });
         cmd.scope("materials", |cmd| {
             cmd.sampled(&[&t.vis]).storage(&[&t.albedo, &t.normal[x.cur], &t.material, &t.motion, &t.emissive]);
+            let made = |p: &Pipe| pl.get(*p) != vk::Pipeline::null();
             let pipe = if self.rich { self.resolve_rich } else { self.resolve };
+            let pipe = self.stuck.filter(|p| self.sticky && made(p)).unwrap_or(pipe);
             cmd.dispatch_px(pl.get(pipe), &base, t.res[0], t.res[1]);
             if x.v.land.is_some() {
-                cmd.dispatch_px(pl.get(self.land), &base, t.res[0], t.res[1]);
+                let p = if self.soil == 2 { self.land_own } else { self.land.get(self.soil).copied() };
+                // Noch nicht gebaut: dann eben nackt
+                let p = p.filter(made).unwrap_or(self.land[0]);
+                cmd.dispatch_px(pl.get(p), &base, t.res[0], t.res[1]);
             }
             if let Some(p) = self.own.filter(|_| self.mine) {
                 cmd.dispatch_px(pl.get(p), &base, t.res[0], t.res[1]);

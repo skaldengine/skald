@@ -39,6 +39,8 @@ end
 function draw() game:draw() end
 ```
 
+A whole game around it, with a title, guns, a yard and bots, is one command: `skald new mygame --kind arena`. Everything in it is a short file to change, see [Two of you in five minutes](networking.md#two-of-you-in-five-minutes).
+
 ## A match file
 
 | Key | Default | Meaning |
@@ -52,6 +54,7 @@ function draw() game:draw() end
 | `rounds` | 1 | Rounds won that win the match |
 | `swap` | 0 | The teams change sides after so many rounds |
 | `warmup`, `freeze`, `pause` | 10, 3, 6 | Seconds before the match, before each round (nobody can move), after each round |
+| `ending` | as `pause` | Seconds after the last round, while the [honours](#on-the-screen) are on the screen |
 | `respawn` | 4 | Seconds until a fallen one is back, −1 = not in this round |
 | `shield` | 2 | Seconds nobody can hurt someone who has just come |
 | `loadouts` | `{}` | Sets to choose from: `loadouts.scout = { weapons = ["smg", "knife"], abilities = ["dash"] }` |
@@ -60,6 +63,7 @@ function draw() game:draw() end
 | `take`, `zone_mode`, `turn` | 2.5, `"all"`, 60 | Mode `zone`: seconds one alone needs to take a zone, which zones count, seconds until the next one with `"turn"` |
 | `recall` | 18 | Mode `flag`: seconds until a dropped flag is back home by itself |
 | `attack` | first team | Mode `bomb`: who plants |
+| `hidden` | true | Over a line nobody is sent enemies they can neither see nor hear, see [What a player knows](#what-a-player-knows) |
 | `ground` | false | true: heights of `pos` in this file count from the ground of the [landscape](land.md) |
 
 `[player]`: `character` is the figure of everybody, `stats` what every [shooter](weapons.md) starts with, for example `{ hp = 100, armour = 25 }`. A team can have its own `character`, and `paint`: other materials for the same figure, `paint = { jacket = "jacket_teal" }`. `[bomb]`: `plant`, `defuse`, `fuse` in seconds, `radius`, `damage`, `model`.
@@ -68,7 +72,7 @@ function draw() game:draw() end
 
 ### Places check themselves
 
-In a scene with [`[nav]`](ai.md#nav-in-the-scene-file) `skald check` tries every `[[spawn]]`, `[[zone]]`, `[[flag]]` and `[[site]]` of the matches its script plays, the ones that follow each other, those with `like` on one of them, and the `[[nav.spot]]` of the scene:
+In a scene with [`[nav]`](ai.md#nav-in-the-scene-file) `skald check` tries every `[[spawn]]`, `[[zone]]`, `[[flag]]` and `[[site]]` of the matches its script plays, the ones that follow each other, those with `like` on one of them that bring no `[[spawn]]` of their own (they belong to another map), and the `[[nav.spot]]` of the scene:
 
 ```
 matches/depot.toml:41: [[spawn]] 3: nobody can stand there: it lies in something solid, under the ground or where there is no ground. The nearest free place is pos = [6.35, 0, -2.1]
@@ -113,7 +117,8 @@ A mode is a table of functions, all of them optional. Yours can stand in a scrip
 |---|---|---|
 | `setup(game)`, `begin(game)` | once, before every round | Keep what belongs to the round in `game.s.mode` |
 | `tick(game, dt)` | every step of a round | |
-| `kill(game, p, by)`, `drop(game, p)` | somebody falls, the second one while nothing counts, as before the match | |
+| `kill(game, p, by, ev)`, `drop(game, p)` | somebody falls, the second one while nothing counts, as before the match | `ev`: weapon, distance and the rest of the event `down` |
+| `left(game, p)` | somebody leaves the match, only where it is decided | Take back what still belongs to them |
 | `time(game)` | time is up | The side that wins, nil for a tie, `false` if the round goes on |
 | `goal(game, p)` | a bot asks where to go | `{ pos, radius, why, urgent, hold, use }` or nil |
 | `show(game)` | every step where `tick` does not run: before the round, and for those who join online | What can be seen: models, `p.s.carries` |
@@ -173,6 +178,9 @@ function draw() game:draw() end
 | `view`, `fov`, `replay` | As in `shooter.play`. `replay = false` keeps no recording |
 | `make` | As in `match.new`. The figure needs the tag `match_player` |
 | `ranks` | `true`, or the options of [`ranks.start`](#a-ranking): matches count for a rating |
+| `lobby` | `true`, or the options of the [waiting room](#a-waiting-room) before and between the matches |
+| `balance` | `true`: [teams even out](#who-plays-where). `"rating"`: before each match also by rating. `false`: never |
+| `watch` | `true`: the person at this screen only [looks on](#watching-a-match) |
 | `device` | What the first person plays with while the [screen is split](#a-split-screen), `"keys"` |
 
 `online.new({ "depot", "depot_flag" })` plays several matches in turn, with the same people. `online.next()` goes on at once, alone and on the server. Whoever joins plays what the server plays, whatever their own script says; the match file has to be in their game too.
@@ -189,7 +197,48 @@ What happens where:
 
 [Vehicles](weapons.md#vehicles) need the tag `match_ride` in the scene. The server drives them, so the steering answers after one trip there and back, and each machine makes the vehicle with `ride.new` itself.
 
-Pings are sent only to the own team. Everybody knows where everybody stands, also behind walls, so a changed program can show it.
+### A waiting room
+
+```lua
+online.new({ "depot", "depot_flag" }, {
+    lobby = { least = 2, maps = { { scene = "village", match = "village" } } },
+})
+```
+
+Before the first match and after each one everybody stands at their place, sees who is there, votes for what comes next and says when they are ready. `menu_ok` (or an action `ready` of the game) is ready, `menu_left` and `menu_right` vote.
+
+| `lobby` | Default | |
+|---|---|---|
+| `least` | 1 | So many people have to be there. Bots do not count and are always ready |
+| `secs` | 20 | The match begins after so many seconds once more than half are ready |
+| `all` | 3 | … and after so many once everybody is |
+| `wait` | 90 | Nobody waits longer than this for the others. 0 = they do |
+| `maps` | `{}` | Matches in other scenes: `{ scene, match, title }`. The matches given to `online.new` are always on the list |
+
+Most votes win, a tie is decided by chance, without a vote the next match in the row comes. If a map in another scene wins, the server loads it and everybody follows. The script there calls `online.new` with its own row and its own `maps`, and the match that was chosen begins at once. Put the list into a module that both scripts use.
+
+`game.s.lobby` holds `ready`, `votes`, `maps`, `least` and `runs` on every machine. `game:ready(true)` and `game:vote(2)` do the same as the keys, for a menu of your own. `skald/match/board` draws it as the part `lobby`.
+
+### Who plays where
+
+People come to the team with the fewest people. When some leave and one team has two more than another, the fallen one who joined last changes sides after a few seconds, or, at the latest, somebody does before the next round. Nobody changes who carries something, and no team with a `character` of its own takes anybody from another. The event is `match:team` `{ p, was, team }`, and `game:switch(p, "teal")` does it by hand where `net.server` is true.
+
+Whoever is cut off keeps their place for [`grace`](networking.md) seconds, the table says so. Whoever leaves and joins the running match again under the same name gets team, equipment, kills and points back, then `match:back` `{ p }` comes.
+
+### What a player knows
+
+The server computes everything that counts: shots, ammunition, reload, spread, range, cooldowns, movement. A client sends only its input. It is also told only what its player could notice: enemies whom nobody sees and hears are not sent, so a changed program has nothing to show. Own people are always known. How far something gives away the place of whoever did it stands in the match file:
+
+| `[hear]` | Default | |
+|---|---|---|
+| `shot` | 4 | Times the `noise` of the [weapon](weapons.md), in metres: 160 m for one with 40, nothing for one with 0 |
+| `step` | 18 | Metres for steps, 1.4 times as far for somebody who runs. Whoever ducks or walks very slowly is silent |
+| `ability` | 60 | Metres for an ability on oneself. What flies or stays somewhere is told to everybody |
+| `ride` | 70 | Metres for a moving vehicle |
+
+Whoever falls is seen by all for a moment, and sees who it was. In demolition the defenders do not learn who carries the charge, where it is planned and where it lies until one of them sees it. After the end of a match nothing is secret. `hidden = false` at the top of the match file switches all of this off. Pings are sent only to the own team. How it works: [Nothing to find behind a wall](networking.md#nothing-to-find-behind-a-wall).
+
+Where an enemy cannot be seen on a client, `e.net.hidden` is true, and `e.pos` is where they were last seen. A display of your own that shows enemies has to look at it.
 
 Try it without other people: `skald net sim --players 4 --loss 5 --delay 80 --scene arena`, or in a [bot](testing.md) with `-- net: players=4 loss=5 delay=80`.
 
@@ -222,6 +271,25 @@ local sounds = require("skald/match/board").look.sounds
 sounds.hit, sounds.down = "ui_hit", "ui_kill"        -- also head, armour, broke
 ```
 
+After the last round the best three and up to five honours stand below the table: most takedowns, most damage, longest streak, longest shot and so on, at most two for one player. `game.s.honours` = `{ top = { key, … }, list = { { what, key, n }, … } }` has them on every machine. `require("skald/match/honours").list` takes your own, `{ "planted", 1, function(p) return p.planted or 0 end }` with the name, the least it takes and the value, and `board.honour(what, n)` returns the words for it. Give them time with `ending = 14` in the match file.
+
+### For everybody
+
+```toml
+# settings.toml
+use = ["access.aim_assist", "access.team_colours", "access.sounds"]
+```
+
+These three options work in every match and only wait to be listed, because a game decides what its menu offers.
+
+| Option | |
+|---|---|
+| `access.aim_assist` | For a gamepad: over an opponent the stick turns up to 55 % slower, and while somebody walks or turns the view follows the opponent by up to 45 % of their movement. It never aims by itself, does nothing for a mouse, and knows nobody whom the server hides. 50 % at first, 0 turns it off. `require("skald/shooter/assist")` has the numbers |
+| `access.team_colours` | Other colours for teams, signs and for good and bad: `"blue_orange"` for red-green weakness, `"red_cyan"` for blue-yellow weakness. Each team gets the one that is most like its own, so a red team becomes orange and not blue. Places where an enemy was seen get an exclamation mark in addition. The figures keep their `paint`: choose two that differ in brightness too. The names above the own team are there in any case |
+| `access.sounds` | Signs around the middle show where steps, shots and blasts come from, those of the own team pale: [Sounds to see](sound.md#sounds-to-see) |
+
+A script that draws in the colour of a team asks `game:color(side)`, which respects the choice.
+
 ## Spectators
 
 ```lua
@@ -238,9 +306,32 @@ It gives nothing away. Only the one who shot, the own team and the one who fell 
 | for a game | `require("skald/match/replay").view = "off"`, or `"eyes"` or `"shoulder"` to decide for everybody |
 | for each player | The option `display.death_cam` with `"eyes"`, `"shoulder"` and `"off"`. It appears in the menu if the game lists it under `use` in its [`settings.toml`](settings.md#what-the-game-has-to-do-itself) |
 
-If there is no way back into the round, the view then goes to the others: `attack` next, `heavy` previous, `use` changes between their eyes and behind them. `game:watch(p)` does the same from a script. `start(game, { film = false })` leaves out the replay.
+If there is no way back into the round, the view then goes to the others, see [Watching a match](#watching-a-match). `game:watch(p)` begins with somebody in particular. `start(game, { film = false })` leaves out the replay.
 
 When a match is over, everybody sees its last kill, as long as it happened within the last seconds and `pause` leaves time for it: 4 seconds or more. `require("skald/match/replay").final = false` turns that off. The recording shows the whole world of that moment in every picture, so on a split screen there is no replay of the own death.
+
+### Watching a match
+
+Whoever is out of the round, and whoever came only to look on, has the same camera:
+
+| View | |
+|---|---|
+| `eyes` | Through the eyes of a player, with their zoom, crosshair, health and magazine |
+| `shoulder` | From behind |
+| `free` | A camera that flies: walking, `leap` up, `crouch` down, `sprint` faster |
+| `top` | From above, it follows the player. Walking moves the picture, the wheel or `leap` and `crouch` change the height. Roofs dissolve |
+
+`use` changes the view, `fire` goes to the next player and `aim` to the one before (`attack` and `heavy` if the game does not have these). Whoever falls stays in the picture for a moment, then comes the next one.
+
+Somebody who is out follows their own team, without teams anybody. All four views are theirs only where a free camera gives nothing away: alone, without teams, and as a guest of a match with `hidden`, because a guest is sent only what the own people know. The others have the first two.
+
+To come only to look on, a game needs places for it, `watchers = 4` in `net.toml`:
+
+```sh
+skald play --join 192.168.1.20 --watch
+```
+
+They see both teams with their names, score, clock, kills, table, waiting room and honours. The server tells them everything, `hidden` or not, so on a serious server let in only people who do not talk to the players. `online.new(match, { watch = true })` lets bots play in front of you, alone or on the computer that hosts, and `online.watch(true)` and `online.watch(false)` change it during a match. `game.me` is nil then, and `game.viewer` = `{ who, way }`. `require("skald/match/watch")` has `ways`, `fov`, `speed` and `height` of the camera, `board.seen` the parts on the screen.
 
 ## A ranking
 
@@ -269,11 +360,11 @@ At the end of a match everybody who took part gains or loses rating, after the m
 | `ranks.who = function(p) … end` | How a person is recognised, their name by default. `nil` for people who do not count |
 | Event `match:ranked` | `{ changes = { { p, name, rating, gain }, … }, board }`, where the match is decided |
 
-Who leaves during a match has lost it. The list lives in `store.ranks` of whoever decides: alone and as the host on the own computer, on a server in the file of [`skald host --keep`](networking.md#commands). On a public server a name proves nothing. Hand out [tokens](networking.md#hosting-and-finding-games): the name then comes from the token, and nobody can play as somebody else.
+Who leaves during a match has lost it, and whoever stays behind without an opponent has won against those who left. The list lives in `store.ranks` of whoever decides: alone and as the host on the own computer, on a server in the file of [`skald host --keep`](networking.md#commands). On a public server a name proves nothing. Hand out [tokens](networking.md#hosting-and-finding-games): the name then comes from the token, and nobody can play as somebody else.
 
 ## `tape`
 
-The last seconds of everything that moves, kept as poses: figures, things, cars, the pieces of what broke, cloths and soft bodies. A wall that is rubble by now stands again until the moment it broke. It is not a second game: while an old scene is shown, the present one goes on. That makes it right for kill cams and for replays of a race.
+The last seconds of everything that moves, kept as poses: figures, things, cars, the pieces of what broke, cloths and soft bodies. A wall that is rubble by now stands again until the moment it broke, its cracks open when they opened, and what was taken away since then is back in its place. It is not a second game: while an old scene is shown, the present one goes on. That makes it right for kill cams and for replays of a race.
 
 ```lua
 tape:keep(12)                               -- seconds, from now on

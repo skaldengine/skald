@@ -56,9 +56,9 @@ Skald is written from scratch in Rust on top of Vulkan, with shaders in Slang an
 
 <div align="center"><sub>All of these were drawn by Skald, in its demo and test scenes.</sub></div>
 
-There are no modes to choose between. Every part works in every game, so a platformer can have dialogue and a story can have a car race. `skald new` starts you off with one of 11 small games that are playable at once:
+There are no modes to choose between. Every part works in every game, so a platformer can have dialogue and a story can have a car race. `skald new` starts you off with one of 18 small games that are playable at once:
 
-`thirdperson` · `firstperson` · `platformer` · `topdown` · `strategy` · `puzzle` · `racing` · `story` · `platformer2d` · `topdown2d` · `empty`
+`thirdperson` · `firstperson` · `arena` · `platformer` · `topdown` · `racing` · `strategy` · `town` · `wildlife` · `survival` · `tactics` · `story` · `cards` · `puzzle` · `rhythm` · `platformer2d` · `topdown2d` · `empty`
 
 ## What is in it
 
@@ -70,7 +70,7 @@ There are no modes to choose between. Every part works in every game, so a platf
 | **Characters** | [Animation](docs/en/animation.md) from a few key poses or from [motion capture](docs/en/motion.md), [movement graphs](docs/en/moves.md), [faces](docs/en/faces.md) that speak, [climbing and swimming](docs/en/traversal.md), [animals](docs/en/beasts.md) |
 | **Physics** | [Ragdolls, joints, ropes, cloth, breaking walls](docs/en/physics.md) and [cars](docs/en/cars.md) built from the numbers of a data sheet, [planes](docs/en/planes.md) and boats |
 | **AI** | [Path finding, eyes, ears, memory and decisions](docs/en/ai.md) |
-| **Gameplay** | [Sixteen small games to start from](docs/en/kinds-of-games.md), from platformer and cards to survival and a living town. [Building blocks](docs/en/building-blocks.md) for movement, cameras, health, waves, score, squares, decks of cards and music in time, [weapons](docs/en/weapons.md), [abilities](docs/en/abilities.md), [matches](docs/en/matches.md), [races](docs/en/racing.md) |
+| **Gameplay** | [Eighteen small games to start from](docs/en/kinds-of-games.md), from platformer and cards to survival and a living town. [Building blocks](docs/en/building-blocks.md) for movement, cameras, health, waves, score, squares, decks of cards and music in time, [weapons](docs/en/weapons.md), [abilities](docs/en/abilities.md), [matches](docs/en/matches.md), [races](docs/en/racing.md) |
 | **Stories** | [Dialogue](docs/en/dialogue.md), [quests](docs/en/quests.md), [cutscenes](docs/en/cutscenes.md), [saved games](docs/en/saving.md), [translation](docs/en/texts.md) |
 | **Many at once** | [Simulations](docs/en/simulation.md) with tens of thousands of people, animals or goods |
 | **Playing together** | [Networking](docs/en/networking.md) with prediction and rollback, split screen for up to four. So far only tried on one computer |
@@ -137,7 +137,7 @@ skald import chair.glb    # bring in your own models: glTF, FBX, OBJ
 skald build               # make the finished game
 ```
 
-[Getting started](docs/en/getting-started.md) goes on from here. Coming from [Unity](docs/en/from-unity.md) or [Unreal](docs/en/from-unreal.md)? These pages say what is called what, and what is missing.
+[Getting started](docs/en/getting-started.md) goes on from here. Coming from [Unity](docs/en/from-unity.md), [Unreal](docs/en/from-unreal.md) or [Godot](docs/en/from-godot.md)? These pages say what is called what, and what is missing.
 
 ## Made for coding agents too
 

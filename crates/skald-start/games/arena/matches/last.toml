@@ -1,0 +1,7 @@
+# The same yard without a way back: who falls looks on until the round is over
+like = "clash"              # everything that is not written here
+title = "Last ones standing"
+mode = "elimination"
+score = 0
+time = 120                  # per round
+rounds = 3                  # so many won rounds win the match

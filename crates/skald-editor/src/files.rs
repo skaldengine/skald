@@ -9,8 +9,20 @@ pub fn write(p: &Path, b: &[u8]) -> Result<()> {
         std::fs::create_dir_all(d)?;
     }
     let tmp = p.with_extension("tmp");
-    std::fs::write(&tmp, b).with_context(|| format!("{} cannot be written", tmp.display()))?;
-    std::fs::rename(&tmp, p).with_context(|| format!("{} cannot be written", p.display()))
+    let done = std::fs::write(&tmp, b).and_then(|_| skald_files::replace(&tmp, p));
+    done.inspect_err(|_| drop(std::fs::remove_file(&tmp))).with_context(|| format!("{} cannot be written", p.display()))
+}
+/// Einstellungen lesen, die auch von Hand geschrieben sein können. Ein Tippfehler darin darf sie nicht kosten: Gleich
+/// schreibt der Editor seinen Stand darüber, deshalb bleibt eine Kopie
+pub fn read_toml<T: DeserializeOwned + Default>(p: &Path) -> (T, String) {
+    let text = std::fs::read_to_string(p).unwrap_or_default();
+    let own = toml::from_str(&text).unwrap_or_else(|e| {
+        let kept = p.with_extension("broken.toml");
+        log::warn!("{} has an error and does not count, a copy is in {}: {e}", p.display(), kept.display());
+        let _ = std::fs::copy(p, kept);
+        T::default()
+    });
+    (own, text)
 }
 pub fn write_json(p: &Path, v: &impl Serialize) -> Result<()> {
     write(p, &serde_json::to_vec_pretty(v)?)
@@ -28,6 +40,18 @@ pub fn size_text(b: u64) -> String {
     }
 }
 impl crate::Editor {
+    /// Was der Editor selbst bearbeitet, öffnet er selbst. `false`: Dafür hat er keinen Bereich
+    pub fn show_file(&mut self, file: &str) -> bool {
+        if file.starts_with("cutscenes/") {
+            self.open_cut(file);
+            return true;
+        }
+        if let Some(n) = file.strip_prefix("effects/").and_then(|f| f.strip_suffix(".toml")) {
+            self.open_effect(n);
+            return true;
+        }
+        self.open_story(file) || self.open_moves(file) || self.open_clips(file) || self.open_data(file)
+    }
     /// Eine Textdatei des Spiels in dem Programm öffnen, das der Benutzer dafür nimmt. `at`: `scenes/a.toml:12`
     pub fn open_file(&mut self, at: &str) {
         let (file, line) = match at.rsplit_once(':').filter(|(_, n)| n.parse::<u32>().is_ok()) {
@@ -44,14 +68,19 @@ impl crate::Editor {
             self.prefs.opener.split_whitespace().map(|w| w.replace("{file}", &path).replace("{line}", line));
         let own = words.next().and_then(|p| start(&p, words.collect()));
         if own.is_none() {
-            let sys = match std::env::consts::OS {
-                "windows" => "explorer",
-                "macos" => "open",
-                _ => "xdg-open",
-            };
-            if start(sys, vec![path.to_string()]).is_none() {
-                self.toasts.add(crate::toast::Tone::Bad, format!("No program opens {path}"));
-            }
+            self.show_path(&p);
+        }
+    }
+    /// Eine Datei mit dem Programm des Systems öffnen, einen Ordner im Dateimanager zeigen
+    pub fn show_path(&mut self, p: &Path) {
+        let sys = match std::env::consts::OS {
+            "windows" => "explorer",
+            "macos" => "open",
+            _ => "xdg-open",
+        };
+        let path = p.to_string_lossy();
+        if start(sys, vec![path.to_string()]).is_none() {
+            self.toasts.add(crate::toast::Tone::Bad, format!("No program opens {path}"));
         }
     }
 }

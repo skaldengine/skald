@@ -13,12 +13,14 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx) {
     let f = Frame::new().fill(theme::GAP).inner_margin(Margin { left: 10, right: 8, top: 4, bottom: 4 });
     Panel::top("top").exact_size(38.0).show_separator_line(false).frame(f).show(ui, |ui| {
         let all = ui.max_rect();
+        let size = vec2(148.0 + together::WIDTH, 28.0);
+        let mut mid = Rect::from_center_size(all.center(), size);
         ui.horizontal_centered(|ui| {
             if theme::logo::show(ui, 24.0).on_hover_text("Start page").clicked() {
                 cx.ed.show.push("start".into());
             }
             ui.add_space(4.0);
-            ui.scope(|ui| {
+            let menus = ui.scope(|ui| {
                 let w = &mut ui.visuals_mut().widgets;
                 w.inactive.weak_bg_fill = Color32::TRANSPARENT;
                 w.inactive.bg_stroke = Stroke::NONE;
@@ -27,23 +29,28 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx) {
                 ui.spacing_mut().item_spacing.x = 1.0;
                 menu::bar(ui, cx);
             });
-            ui.with_layout(Layout::right_to_left(Align::Center), |ui| search(ui, cx));
+            // In einem schmalen Fenster rückt die Mitte neben die Menüs, und die Suche nimmt, was bleibt
+            let left = menus.response.rect.right() + 8.0;
+            mid = mid.translate(vec2((left - mid.left()).max(0.0), 0.0));
+            let room = (all.right() - mid.right() - 10.0).clamp(30.0, 220.0);
+            ui.with_layout(Layout::right_to_left(Align::Center), |ui| search(ui, cx, room));
         });
-        let mid = Rect::from_center_size(all.center(), vec2(148.0 + together::WIDTH, 28.0));
         ui.place(mid, |ui: &mut Ui| play(ui, cx));
     });
 }
-fn search(ui: &mut Ui, cx: &mut Cx) {
-    let (r, resp) = ui.allocate_exact_size(vec2(220.0, 26.0), Sense::click());
+fn search(ui: &mut Ui, cx: &mut Cx, wide: f32) {
+    let (r, resp) = ui.allocate_exact_size(vec2(wide, 26.0), Sense::click());
     let line = if resp.hovered() { theme::EDGE } else { theme::LINE };
     let p = ui.painter();
     p.rect(r, 5.0, theme::WELL, Stroke::new(1.0, line), egui::StrokeKind::Inside);
     let font = egui::FontId::proportional(12.0);
-    let text = format!("{}  Search everything", icons::MAGNIFYING_GLASS);
+    let text = format!("{}{}", icons::MAGNIFYING_GLASS, if wide > 150.0 { "  Search everything" } else { "" });
     p.text(r.left_center() + vec2(9.0, 0.0), Align2::LEFT_CENTER, text, font.clone(), theme::WEAK);
     let keys = action::find("palette").map(|a| cx.ed.keys.text(a)).unwrap_or_default();
-    p.text(r.right_center() - vec2(9.0, 0.0), Align2::RIGHT_CENTER, keys, font, theme::FAINT);
-    if resp.clicked() {
+    if wide > 200.0 {
+        p.text(r.right_center() - vec2(9.0, 0.0), Align2::RIGHT_CENTER, &keys, font, theme::FAINT);
+    }
+    if resp.on_hover_text(format!("Search everything  ({keys})")).clicked() {
         cx.ed.palette = Some(Default::default());
     }
 }

@@ -1,6 +1,36 @@
 # Effects
 
-Sparks, dust, smoke, spray, embers, leaves. An effect is a text file, the graphics card moves and lights every particle. A game starts with a library of 87 effects and can change each of them or add its own.
+Sparks, dust, smoke, spray, embers, leaves. An effect is a text file, the graphics card moves and lights every particle. A game starts with a library of 88 effects and can change each of them or add its own.
+
+## Your first effect
+
+Write `effects/sparks.toml` in the folder of your game:
+
+```toml
+[[emitter]]
+name = "sparks"
+look = "spark"
+burst = 40                    # all at once
+spread = 3                    # m/s in all directions
+vel = [0, 2, 0]
+life = [0.3, 0.8]
+size = [0.004, 0.008]
+color = [9, 4, 1, 1]          # above 1 it glows
+gravity = 9.8
+hit = "bounce"
+```
+
+Look at it. With `skald dev` running, this starts it one metre above the origin and photographs four moments:
+
+```sh
+skald strip 0.05,0.2,0.4,0.7 --code "fx:play('sparks', { pos = v3(0, 1, 0) })" --cam 0,1.5,4 --target 0,1,0
+```
+
+Change a number in the file and run the same command again. The file reloads by itself.
+
+A script starts it with `fx:play("sparks", { pos = p })`. With `rate = 30` instead of `burst = 40` it goes on and on. Then it belongs on a thing in the scene: `effect = "sparks"`.
+
+Often the [library](#the-library) already has what you need, or something close to begin with.
 
 ## Use one
 
@@ -38,15 +68,15 @@ fx:rate(id, 0)
 
 | Method | |
 |---|---|
-| `fx:play(name, { pos, rot, scale, rate, color, values, … })` | Start an effect, returns an id |
+| `fx:play(name, { pos, rot, scale, rate, light, color, values, … })` | Start an effect, returns an id. The keys are those of the table above |
 | … `follow = e` | It moves and turns with this entity, `pos` is relative to it |
 | … `normal = v` | Turns the effect so that its y points along `v`: away from a wall, along a barrel |
 | … `vel = v` | Speed of what it comes from, m/s, for `inherit`. With `follow` it is measured. |
 | … `on = e` | What it happens on: an entity, `true` for the terrain or the name of a [surface](sound.md). Picks a variant, see below. |
 | `fx:rate(id, n)` | Factor for its number of particles, 0 = pause |
-| `fx:color(id, { r, g, b, a })` | Factor for the color of new particles |
+| `fx:color(id, { r, g, b, a })` | Factor for the color of new particles. Always four numbers, as in `color` of `fx:play` |
 | `fx:shade(id, { … })` | Values for its [shaders](shaders.md#particles), `{}` goes back to the file |
-| `fx:move(id, pos)` | Move a source that follows nothing. Particles are spread along the way. |
+| `fx:move(id, pos)` | Move a source that follows nothing. Particles are spread along the way. More than 30 m in one step is a jump and leaves nothing in between. |
 | `fx:stop(id)` | End it. What already flies lives on. |
 | `fx:count()` | About how many particles are alive |
 
@@ -100,10 +130,10 @@ To change one, put a file of the same name into `effects/` of the game. It repla
 
 ## Write one
 
-`games/<name>/effects/<effect>.toml`. The file reloads while the game runs.
+`games/<name>/effects/<effect>.toml`. The file reloads while the game runs. The [editor](editor.md#effects) shows it running while you change it.
 
 ```toml
-range = 45                    # nothing starts farther from the camera, metres
+range = 45                    # nothing starts farther from the camera, metres. 60 if left out
 
 [[emitter]]
 name = "embers"
@@ -125,6 +155,10 @@ power = 4
 range = 6
 ```
 
+| Key | Default | |
+|---|---|---|
+| `range` | 60 | Nothing starts farther away from the camera than this, metres |
+
 | Key of `[[emitter]]` | Default | |
 |---|---|---|
 | `name` | – | For `skald set` and messages |
@@ -135,7 +169,7 @@ range = 6
 | `delay`, `duration` | 0 | Seconds until it starts, seconds it runs, 0 = on and on |
 | `model` | – | Throws this model instead of a drawn particle, see [below](#models-as-particles). `size` is then its scale |
 | `at`, `area`, `shape` | 0, 0, `"box"` | Center, half extents and form of the place where they start: `box`, `ball`, `ring`, or `surface`, see [below](#from-the-surface-of-a-thing) |
-| `vel`, `spread`, `outward` | 0 | Speed, random speed in all directions, speed away from the center, m/s |
+| `vel`, `spread`, `outward` | 0 | Speed, random speed in all directions, speed away from the center, m/s. If all start at one point, `outward` sends each its own way |
 | `inherit` | 0 | Part of the speed of the source that particles take along |
 | `life`, `size` | `[1, 2]`, `[0.05, 0.1]` | Seconds, half width in metres, each from–to |
 | `grow` | – | Size over the life: `[[0, 1], [1, 4]]` = four times as large at the end |
@@ -156,7 +190,7 @@ range = 6
 | `bounce` | 0.3 | Part of the speed that is left |
 | `water` | `"ignore"` | On `[[water]]`: `die`, or `float` and drift with the current |
 | `ground` | 0 | Part of the color taken from the ground below, 0…1 |
-| `child`, `child_on` | –, `"hit"` | An effect that starts where a particle hits something, or at its `"end"`. Only its bursts count. |
+| `child`, `child_on` | –, `"hit"` | An effect that starts where a particle hits something, or at its `"end"`. Only its bursts count, up to 24 particles for each emitter. |
 | `lit` | by look | How much light of the surroundings it takes, 0 = only its own color |
 | `stretch` | by look | Length along the way it flies, in seconds of flight |
 | `soft` | 0.25 | Smoke fades this many metres before it cuts into a surface |
@@ -169,7 +203,7 @@ range = 6
 | `seconds`, `loops`, `delay` | 2, false, 0 | Length of the sequence, or of one round when it loops |
 | `heat`, `density` | 1, 1 | Brightness of the fire, thickness of the smoke. 0 = none |
 | `wind` | 1 | How much the wind bends it. High columns rise faster and bend less |
-| `color`, `tint` | grey, white | Color of the smoke, color of the fire |
+| `color`, `tint` | `[0.2, 0.19, 0.18]`, white | Color of the smoke, color of the fire |
 
 | Key of `[push]` | Default | |
 |---|---|---|
@@ -178,11 +212,19 @@ range = 6
 
 | Key of `[light]` | Default | |
 |---|---|---|
-| `at`, `color`, `power`, `range`, `flicker` | | As in `light` of an entity |
-| `life` | 0 | Goes out after so many seconds, 0 = as long as the effect runs |
+| `at` | 0 | Where it is, relative to the source |
+| `color`, `power`, `range` | `[1, 0.45, 0.14]`, 10, 12 | Color, strength, and how far it reaches in metres |
+| `flicker` | 0.3 | How much it flickers, 0 = steady |
+| `life` | 0 | Goes out after so many seconds, 0 = as long as the effect runs. An effect that is only a light ends with it |
 | `fog` | 1 | How much it brightens fog. A flash that repeats many times a second wants little, or the whole room flickers |
 
-`[sound]` with `name`, `vol` and `range` plays one sound at the start.
+A `[sound]` plays once at the start:
+
+| Key of `[sound]` | Default | |
+|---|---|---|
+| `name` | required | A [sound](sound.md) of the game |
+| `vol` | 1 | Loudness |
+| `range` | 30 | How far it carries, metres |
 
 Rough numbers for good pictures: dust and smoke have an opacity of 0.05 to 0.3 and grow three to six times, embers are 2 to 8 millimetres in size and 5 to 15 bright, sparks live less than a second.
 
@@ -244,7 +286,7 @@ They need more than drawn particles, so there are 256 at most, the oldest go fir
 
 Particles are cheap and go anywhere. A large fire, a column of smoke or an explosion near the camera looks better as a volume: a sequence of frames that a fluid simulation computed in advance. The smoke casts a shadow on itself, takes sun and sky, and its fire lights it from inside. It leans with the wind, flutters when it loops, and makes way for whoever walks through it. Add the particles, which fly farther than the box, in the same effect. An example is `games/labor/effects/blast.toml`.
 
-`art/labor/effekte/volumen.py` lets Blender compute such a sequence and writes the file: `blender -b --python art/labor/effekte/volumen.py -- blaze`. A `.vol` file starts with `SKVL`, the length of a JSON text as 32 bit number and that text with `size`, `frames`, `min` and `max`, followed by two bytes per point, heat and soot, x first, then y, then z. All volumes that the `effects/` of the game name are loaded with it: 48 frames of 56 × 96 × 56 points take 27 MB of graphics memory. Eight are drawn at once, the nearest ones.
+`art/labor/effekte/volumen.py` lets Blender compute such a sequence and writes the file: `blender -b --python art/labor/effekte/volumen.py -- blaze`. A `.vol` file starts with `SKVL`, the length of a JSON text as 32 bit number and that text with `size`, `frames`, `min` and `max`, followed by two bytes per point, heat and soot, x first, then y, then z. These bytes may be packed with zstd. All volumes that the `effects/` of the game name are loaded with it: 48 frames of 56 × 96 × 56 points take 27 MB of graphics memory. Eight are drawn at once, the nearest ones.
 
 ## Try values
 
@@ -262,11 +304,14 @@ Smoke has a form: each puff knows from which side the light comes, light from be
 
 ## Limits
 
-- 262,144 particles at once, all of them on the graphics card: about 25 MB. Further ones do not start.
+- 262,144 particles at once, all of them on the graphics card: about 30 MB. Further ones do not start.
 - 4,096 trails at once. The newest take the place of the oldest.
+- 4,096 particles with a `child` can meet something in one picture. The children of further ones do not start.
+- 16 shock waves at once move particles, the nearest ones.
 - 1,024 sources at once with `follow`, `pull` or `orbit`, and 32 lamps from particles. Lamps fly the average way of their particles, not that of a certain one, and know the ground but no walls.
 - `fx:burst`, a `child` and 2D scenes know no source: `follow`, `pull` and `orbit` do nothing there. 2D has no trails, surfaces and models either.
 - The game cannot ask where a single particle is. What decides a fight does not hang on particles.
 - Particles hit solid things about every eighth frame anew. Very thin and very fast things can miss each other.
 - Leaves that a script or a wall moves away from under them stay in the air until the next measurement.
 - At most 2,048 different kinds at once. Do not give `fx:burst` a random `gravity` or `drag` for each call: `size`, `vel`, `life`, `color` and `count` may be random.
+- A burst whose place, speed or color is not a number is left out, with one warning in the log. `v3(0, 0, 0)` has no direction: dividing it by its length gives such numbers.

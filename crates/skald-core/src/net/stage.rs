@@ -35,10 +35,17 @@ pub struct Live {
     leap: u8,
     last: Vec3,
     rest: Rest,
+    /// Beim Mitspieler: Der Server sagt gerade nicht, wo es ist
+    pub veiled: bool,
     /// Im letzten Bild stand es dort, wo es vermutlich ist, weil der nächste Stand auf sich warten ließ
     pub guess: bool,
-    /// Was es wog, bevor es hier nur noch folgte
+    pub heft: Heft,
+}
+/// Was ein Ding beim Mitspieler wog, und ob es fallen konnte, bevor es hier nur noch folgte
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Heft {
     pub mass: f32,
+    pub falls: f32,
 }
 #[derive(Clone)]
 pub struct Stage {
@@ -58,6 +65,8 @@ pub struct Stage {
     first: u32,
     /// Bei einem Mitspieler: zu weit weg und deshalb unsichtbar, und wie es davor war
     hidden: BTreeMap<u32, bool>,
+    /// Dasselbe für das, was sie wogen. Sie stehen hier still, bis sie wiederkommen oder niemand mehr entscheidet
+    pub far: BTreeMap<u32, Heft>,
     /// Sekunden seit dem Beginn dieser Welt
     pub secs: f64,
     /// Zeitpunkt des letzten Stands
@@ -85,6 +94,7 @@ impl Stage {
             gone: vec![],
             first: w.first_free(),
             hidden: BTreeMap::new(),
+            far: BTreeMap::new(),
             secs: 0.0,
             taken: 0.0,
         };
@@ -114,13 +124,19 @@ impl Stage {
     pub fn enter(&mut self, ent: u32, net: u16, sort: usize, birth: Birth, last: Vec3) {
         let own = blank(&self.rules.plans[sort].fields[self.rules.sorts[sort].own..], &self.shelf.texts);
         let (rest, guess) = (Rest::default(), false);
-        let l = Live { sort, net, own, owner: None, figure: false, birth, leap: 0, last, rest, guess, mass: 0.0 };
+        let (owner, figure, veiled) = (None, false, false);
+        let l =
+            Live { sort, net, own, owner, figure, birth, leap: 0, last, rest, veiled, guess, heft: Heft::default() };
         self.hidden.remove(&ent);
         // Es kann bis eben anders geheißen haben
         if let Some(old) = self.live.insert(ent, l) {
             self.nets.remove(&old.net);
         }
         self.nets.insert(net, ent);
+    }
+    /// Kann es jemandem verborgen sein?
+    pub fn can_hide(&self, l: &Live) -> bool {
+        self.rules.plans[l.sort].veil.is_some()
     }
     pub fn forget(&mut self, ent: u32) -> Option<Live> {
         let l = self.live.remove(&ent)?;
@@ -191,6 +207,12 @@ impl Stage {
         let l = self.live.get(&ent)?;
         let own = self.rules.sorts[l.sort].own;
         self.rules.plans[l.sort].fields[own..].iter().position(|f| f.name == name)
+    }
+    /// Eigenes Feld einer Sorte: seine Stelle und der Wert, mit dem es beginnt
+    pub fn start(&self, sort: usize, name: &str) -> Option<(usize, Value)> {
+        let own = &self.rules.plans[sort].fields[self.rules.sorts[sort].own..];
+        let k = own.iter().position(|f| f.name == name)?;
+        Some((k, blank(&own[k..=k], &self.shelf.texts).pop()?))
     }
     pub fn field_name(&self, ent: u32, k: usize) -> &str {
         self.live.get(&ent).map_or("", |l| &self.rules.plans[l.sort].fields[self.rules.sorts[l.sort].own + k].name)

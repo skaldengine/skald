@@ -110,6 +110,10 @@ impl Script {
                 (t.set("name", name)?, t.set("count", count)?);
                 "sim"
             }
+            Event::Refused { what, why } => {
+                (t.set("what", what)?, t.set("why", why)?);
+                "refused"
+            }
             Event::Lightning { pos, distance, ground } => {
                 (t.set("pos", V3(pos))?, t.set("distance", distance)?, t.set("ground", ground)?);
                 "lightning"

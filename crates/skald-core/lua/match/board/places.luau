@@ -15,7 +15,7 @@ return function(B, tools)
         return w / 2 + k * (w / 2 - 80), clamp(if ahead then y else B.h * 0.39, 130, B.h - 180), false
     end
     function B.marks(g, p)
-        if not g.mode.marks or g.s.phase == "warmup" then return end
+        if not g.mode.marks or not g:opened() or g.s.phase == "warmup" then return end
         local cam = B.cam
         for _, m in g.mode.marks(g, p) do
             if m.mine then continue end
@@ -42,26 +42,37 @@ return function(B, tools)
     local PING = {
         go = { 0.55, 0.95, 0.60 }, danger = { 1, 0.6, 0.15 }, enemy = { 1, 0.26, 0.18 }, item = { 0.55, 0.78, 1 },
     }
+    local hues = require("skald/match/hues")
+    -- Wer Farben schlecht unterscheidet, bekommt andere und dazu ein Zeichen
+    local function ping(kind)
+        if hues.mode() == "game" then return PING[kind] or PING.go, nil end
+        if kind == "item" then return L.ink, nil end
+        if kind == "enemy" or kind == "danger" then return L.bad, "!" end
+        return L.good, nil
+    end
     function B.pings(g, p)
         local cam = B.cam
         for _, m in g.s.pings do
             if m.team ~= p.team then continue end
             local x, y = edge(m.pos + v3(0, 0.3, 0))
             local t = time.now - m.at
-            local c = PING[m.kind] or PING.go
+            local c, sign = ping(m.kind)
             local a = clamp(m.till - time.now, 0, 1)
             if t < 0.6 then ui:ring(x, y, 12 + t * 70, 3, 1, with(c, 1 - t / 0.6)) end
             diamond(x, y, 8, with(c, 0.95 * a), { 0, 0, 0, 0.5 * a })
+            if sign then text(x, y - 32, sign, 20, with(c, a), 0.5) end
             text(x, y + 16, `{math.floor(vector.magnitude(m.pos - cam.pos))} m`, 14, with(c, a), 0.5)
         end
-        -- Namen der eigenen Leute
+        -- Namen der eigenen Leute. Wer nicht mitspielt, liest alle
         for _, q in g.players do
-            if q ~= p and q.alive and p.team ~= "" and q.team == p.team then
+            local own = g.viewer or p.team ~= "" and q.team == p.team
+            if q ~= p and q.alive and q.e.alive and own then
                 local x, y, seen = B.project(q.e.smooth_pos + v3(0, 2.05, 0))
                 if seen then
                     local d = vector.magnitude(q.e.pos - cam.pos)
-                    local a = clamp(1.4 - d / 45, 0.3, 0.9)
-                    text(x, y - 18, q.name, 15, with(g:color(q.team), a), 0.5)
+                    -- Weit weg nur noch blass, bei vielen Leuten stünde sonst alles voll
+                    local a = clamp(1.4 - d / 45, if d < 90 then 0.3 else 0.12, 0.9)
+                    text(x, y - 18, q.name, 15, with(g:color(g:side(q)), a), 0.5)
                 end
             end
         end

@@ -14,6 +14,7 @@ local function loops(u, b, on)
     end
 end
 local function paint(u)
+    if not u.e.alive then return end
     local tint = nil
     for _, b in u.s.buffs do
         local d = sheet(b)
@@ -50,6 +51,7 @@ function B.add(u, name, o)
     emit("buff", { u = u, name = name, on = true, by = b.by, secs = secs })
     return b
 end
+-- Wer darauf hört, darf weitere wegnehmen: Danach kann an jeder Stelle nichts mehr stehen
 local function drop(u, i, over)
     local b = table.remove(u.s.buffs, i)
     loops(u, b, false)
@@ -59,17 +61,25 @@ local function drop(u, i, over)
 end
 function B.remove(u, name)
     for i = #u.s.buffs, 1, -1 do
-        if u.s.buffs[i].name == name then drop(u, i, false) end
+        local b = u.s.buffs[i]
+        if b and b.name == name then drop(u, i, false) end
     end
 end
 function B.cleanse(u, tag)
     for i = #u.s.buffs, 1, -1 do
-        if table.find(sheet(u.s.buffs[i]).tags, tag) then drop(u, i, false) end
+        local b = u.s.buffs[i]
+        if b and table.find(sheet(b).tags, tag) then drop(u, i, false) end
     end
 end
 function B.clear(u)
     for i = #u.s.buffs, 1, -1 do
-        drop(u, i, false)
+        if u.s.buffs[i] then drop(u, i, false) end
+    end
+end
+-- Klänge beenden, wenn die Figur geht
+function B.hush(u)
+    for _, b in u.s.buffs do
+        loops(u, b, false)
     end
 end
 function B.has(u, what)
@@ -96,7 +106,7 @@ function B.soften(u, amount, kind)
     end
     for i = #u.s.buffs, 1, -1 do
         local b = u.s.buffs[i]
-        if b.shield > 0 and amount > 0 then
+        if b and b.shield > 0 and amount > 0 then
             local k = math.min(b.shield, amount)
             b.shield -= k
             amount -= k

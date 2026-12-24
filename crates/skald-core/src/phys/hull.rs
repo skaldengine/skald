@@ -79,7 +79,8 @@ impl Hull {
         if cells.is_empty() {
             cells.push(g(own.translation));
         }
-        let half = Vec3::Y.dot(step) * 0.5;
+        // Eine Scheibe ohne Dicke taucht trotzdem nach und nach ein
+        let half = (step.y * 0.5).max(1e-3);
         Self {
             volume: volume / cells.len() as f32,
             half,
@@ -152,6 +153,21 @@ impl Phys {
         hull.boat = Some((d.clone(), Helm::default()));
         self.hulls.insert(id, hull);
         Ok(())
+    }
+    /// Hat ein Skript, das Netz oder ein Spielstand das Boot umgesetzt, kommt sein Rumpf mit
+    pub fn berth(&mut self, id: u32, p: Vec3, q: Quat) {
+        let Some(b) = self.bodies.get(&id).and_then(|h| self.w.bodies.get(*h)) else { return };
+        let r = b.rotation();
+        if g(b.translation()) != p || Quat::from_xyzw(r.x, r.y, r.z, r.w) != q {
+            self.put(id, p, q, false);
+        }
+    }
+    /// Nur das Deck eines Boots fortnehmen, es schwimmt und fährt weiter
+    pub fn strip_deck(&mut self, id: u32) {
+        self.apart.belts.remove(&id);
+        if let Some(h) = self.fixed.remove(&id) {
+            self.w.remove_collider(h);
+        }
     }
     /// Steuer eines Boots, `None` wenn das Ding keines ist
     pub fn helm(&mut self, id: u32) -> Option<&mut Helm> {

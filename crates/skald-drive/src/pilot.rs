@@ -67,6 +67,9 @@ pub struct Pilot {
     /// Er macht innen zu: Seite und wie viele Sekunden schon
     #[serde(default)]
     guard: (f32, f32),
+    /// So schnell will er hier gerade sein, m/s
+    #[serde(default)]
+    pub want: f32,
 }
 
 impl Pilot {
@@ -75,7 +78,12 @@ impl Pilot {
         let hand = (dice >> 44) as f32 / (1u64 << 20) as f32 * std::f32::consts::TAU;
         let (aside, slip, left) = (0.0, Slip::None, 0.0);
         let (stuck, back, lost) = (0.0, 0.0, 0.0);
-        Self { mood, dice, aside, slip, left, stuck, back, lost, stop: None, hand, guard: (0.0, 0.0) }
+        Self { mood, dice, aside, slip, left, stuck, back, lost, stop: None, hand, guard: (0.0, 0.0), want: 0.0 }
+    }
+    /// Wieder auf der Aufstellung: Wo er eben noch hinwollte, zählt nicht mehr, auch nicht der Halt an der Box
+    pub fn afresh(&mut self) {
+        (self.aside, self.slip, self.left, self.stop) = (0.0, Slip::None, 0.0, None);
+        (self.stuck, self.back, self.lost, self.guard) = (0.0, 0.0, 0.0, (0.0, 0.0));
     }
     /// Kleine Eigenheiten je Stelle der Strecke, −1 bis 1, jede Runde dieselben
     fn habit(&self, s: f32, over: f32) -> f32 {
@@ -94,6 +102,7 @@ impl Pilot {
     /// Pedale für diesen Schritt. `pace` gehört zu diesem Auto und dieser Linie
     pub fn drive(&mut self, car: &Car, r: &Road, l: &Line, pace: &Pace, near: &[Other], dt: f32) -> Pedals {
         let at = car.origin();
+        self.want = 0.0;
         let Some(me) = r.place(at) else {
             // Über das Ende einer Etappe hinausgerollt: Dort bleibt er
             if r.beyond(at) {
@@ -112,14 +121,15 @@ impl Pilot {
 
         // Wohin quer
         let half = car.desc.size[1] * 0.5;
-        let room = c.half - half - 0.25;
+        // Auf einem Weg, der schmaler ist als das Auto, bleibt nur die Mitte
+        let room = (c.half - half - 0.25).max(0.0);
         let line = l.read(&l.t, me.s) + self.mood.line;
         self.guard.1 += dt;
         let (want, most) = self.traffic(r, me.s, me.t, along, line, room, half, car.desc.size[0] * 0.5, near, pace, l);
         let wide = if self.slip == Slip::Wide { -1.4 * l.read(&l.k, me.s + v).signum() } else { 0.0 };
         let own = self.habit(me.s, 47.0) * 0.7 * self.rough();
         let goal = (want + wide + own).clamp(-room - 0.5, room + 0.5) - line;
-        let rate = (0.6 + v.max(0.0) * 0.055).min(3.2) * (0.8 + 0.5 * self.mood.brave) * dt;
+        let rate = (0.6 + v.max(0.0) * 0.055).min(3.2) * (0.8 + 0.5 * self.mood.brave).max(0.0) * dt;
         self.aside += (goal - self.aside).clamp(-rate, rate);
 
         // Auf dem Weg zur Box gilt deren Gasse statt der Linie
@@ -193,6 +203,7 @@ impl Pilot {
         if let Some((p, stop)) = &pit {
             target = target.min(p.most(p.along(r, me.s), stop.stand, !stop.go, 6.5));
         }
+        self.want = target;
         let lost = target - v;
         let hold = car.tyres[0].desc.grip * G * 0.9;
         let mut p = Pedals { steer, pilot: true, ..Default::default() };

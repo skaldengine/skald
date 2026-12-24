@@ -125,12 +125,12 @@ gpu! { pub struct FrameGpu {
     tests: u32, lod: f32,
     own: u64, grids: u64,
     level_a: [f32; 3], level_mix: f32, level_b: [f32; 3], level_min: f32, level_px: [f32; 2], level_time: [f32; 2],
-    lifts: u32, pad_l: u32,
+    lifts: u32, thin: u32,
 } }
 gpu! { pub struct DecalGpu {
     m: [[f32; 4]; 3], uv: [f32; 4], tint: [f32; 3], material: u32,
     alpha: f32, color: f32, normal: f32, rough: f32, metal: f32, wet: f32, glow: f32, angle: f32,
-    edge: f32, ragged: f32, born: f32, ends: f32, fade_in: f32, fade: f32, seed: f32, pad: u32,
+    edge: f32, ragged: f32, born: f32, ends: f32, fade_in: f32, fade: f32, seed: f32, own: u32,
 } }
 gpu! {
 /// Drückt Pflanzen beiseite oder zaust sie, `vel` in m/s
@@ -146,7 +146,7 @@ gpu! { pub struct WaterSetGpu {
     depth: u32, normal: u32, sun: u32, hdr_in: u32, hdr_out: u32, motion_out: u32, fog: u32,
     wdepth: u32, wflow: u32, wnormal: u32, wuv: u32, prev_hdr: u32, prev_depth: u32,
     wave_a: [u32; 3], wave_b: [u32; 3], ripple: u32, ripple_pos: [f32; 2], ripple_size: f32, under: f32,
-    river: u32, ground: u32, falls: u64, falls_n: u32, mask_out: u32, above: u32, pad: u32,
+    river: u32, ground: u32, falls: u64, falls_n: u32, mask_out: u32, above: u32, own: u32,
     tide: u64, lace: u32, eye_level: f32,
 } }
 

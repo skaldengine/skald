@@ -33,6 +33,7 @@ struct Out {
     lay: Vec<(usize, Vec3, Quat, Vec3, Mat4)>,
     look: Vec<(bool, bool)>,
     wrecks: BTreeMap<u32, Wreck>,
+    dents: BTreeMap<u32, Vec<f32>>,
     cloths: Hung,
     count: usize,
     next: u32,
@@ -94,6 +95,7 @@ impl World {
             }
             let ruins = r.ruins.at(p.at, &p.ruins);
             o.wrecks = std::mem::replace(&mut self.wrecks.list, ruins);
+            o.dents = std::mem::replace(&mut self.wrecks.dents, r.cracks.at(p.at));
             o.cloths = r.sheets.hang(p.at, &mut self.cloths.list);
             self.ghosts(&r, &mut p);
             std::mem::swap(&mut self.fx, &mut p.fx);
@@ -124,6 +126,9 @@ impl World {
             if let Some(w) = self.wrecks.list.remove(id) {
                 self.wrecks.list.insert(new, w);
             }
+            if let Some(d) = self.wrecks.dents.remove(id) {
+                self.wrecks.dents.insert(new, d);
+            }
             let e = self.get_mut(new).unwrap();
             (e.pos, e.rot, e.scale, e.glow, e.tint, e.rt) = (l.pos, l.rot, l.scale, t.glow, t.tint, false);
             e.prev = p.was.get(id).copied().unwrap_or_else(|| e.xform());
@@ -150,6 +155,7 @@ impl World {
                 (e.visible, e.unseen) = l;
             }
             p.ruins = std::mem::replace(&mut self.wrecks.list, o.wrecks);
+            self.wrecks.dents = o.dents;
             for (id, at, bones, torn) in o.cloths {
                 if let Some(c) = self.cloths.list.get_mut(&id) {
                     (c.p, c.bones, c.torn) = (at, bones, torn);

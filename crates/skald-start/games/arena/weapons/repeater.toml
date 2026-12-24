@@ -1,0 +1,40 @@
+# Fast and forgiving. All keys of a weapon: skald docs weapons
+title = "Repeater"
+slot = 1
+rate = 640                  # shots per minute
+damage = 17
+range = 90
+falloff = [[14, 1.0], [32, 0.6]]
+magazine = 30
+reserve = -1                # never ends
+[spread]
+hip = 2.2
+aim = 0.35
+shot = 0.25
+most = 2.4
+[recoil]                    # right and up in degrees, shot by shot
+pattern = [[0, 0.40], [0.05, 0.45], [-0.06, 0.42], [-0.16, 0.34], [-0.18, 0.28], [0.04, 0.24], [0.18, 0.22], [0.12, 0.22]]
+again = 5
+shake = 0.012
+[reload]
+secs = 1.9
+[aim]
+zoom = 1.3
+speed = 0.72
+[hold]                      # from outside. The barrel points to -z, metres in the axes of the model
+model = "repeater"
+grip = [0, -0.045, 0.045]
+left = [0, -0.012, -0.300]
+muzzle = [0, 0.040, -0.615]
+eject = [0.024, 0.045, -0.060]
+[view]                      # in first person, metres from the eye
+hands = ["hand_right", "hand_left"]
+pos = [0.100, -0.150, -0.280]
+aim = [0, -0.0955, -0.230]
+rot = [0.5, 1.5, 0]         # degrees, from the hip: points at the middle
+kick = [0, 0.004, 0.018]
+[sound]
+fire = "repeater"
+reload = "reload"
+empty = "click"
+equip = "click"

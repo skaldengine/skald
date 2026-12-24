@@ -1,6 +1,11 @@
 //! Was von Zerbrochenem noch steht. Für das Netz der Wege ist jedes Stück darin ein Fels wie jeder andere, und durch
 //! ein Loch in der Mauer führt ein Weg. Gerechnetes Wasser läuft dort hinaus.
-use super::{Phys, g, rock::Rock};
+use super::{
+    Phys, g, pose,
+    rock::Rock,
+    sane::{sound, sound_turn},
+};
+use glam::{Quat, Vec3};
 use rapier3d::prelude::*;
 
 impl Phys {
@@ -19,13 +24,31 @@ impl Phys {
         let Some(b) = self.w.bodies.get(h) else { return };
         let all = some.unwrap_or(b.colliders()).iter().filter_map(|c| self.w.colliders.get(*c));
         if let Some(b) = all.map(|c| c.compute_aabb()).reduce(|a, b| a.merged(&b)) {
-            let (low, high) = (g(b.mins), g(b.maxs));
-            self.touched.push((low, high));
-            self.shaken.push((low, high));
-            if let Some(list) = &mut self.stirred {
-                list.push((id, low, high));
-            }
+            self.mark(id, g(b.mins), g(b.maxs));
         }
+    }
+    /// Das Ding steht jetzt hier: Was von ihm noch steht, kommt mit. Lose Trümmer bleiben liegen
+    pub fn move_ruin(&mut self, id: u32, p: Vec3, q: Quat) {
+        let Some(h) = self.ruins.get(&id).copied() else { return };
+        let to = pose(p, q);
+        if self.w.bodies.get(h).is_none_or(|b| *b.position() == to) {
+            return;
+        }
+        if !sound("a new place of", id, &[p]) || !sound_turn(q) {
+            return;
+        }
+        self.tell_ruin(id, h, None);
+        let Some(b) = self.w.bodies.get_mut(h) else { return };
+        b.set_position(to, false);
+        for c in b.colliders().to_vec() {
+            let Some(x) = self.w.colliders.get_mut(c) else { continue };
+            let place = x.position_wrt_parent().copied().unwrap_or_default();
+            x.set_position(to * place);
+            // Figuren tasten noch in diesem Bild danach
+            let bounds = x.compute_aabb();
+            self.w.broad_phase.set_aabb(&self.w.integration_parameters, c, bounds);
+        }
+        self.tell_ruin(id, h, None);
     }
     /// Alle stehenden Stücke, nach Dingen geordnet
     pub(super) fn ruin_rocks(&self) -> impl Iterator<Item = Rock> {

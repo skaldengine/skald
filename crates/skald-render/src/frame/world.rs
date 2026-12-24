@@ -8,6 +8,13 @@ use anyhow::Result;
 use skald_gpu::{Accel, Buffer, Cmd, Gpu};
 use std::sync::Arc;
 
+/// Das Netz der Figur `s` für die Strahlen, fein oder grob
+fn mesh(res: &Resources, s: u32, near: bool) -> &Accel {
+    let k = &res.skinned[s as usize];
+    let found = if near { &k.near } else { &k.far };
+    found.as_ref().unwrap()
+}
+
 pub struct World {
     tlas: Arc<Accel>,
     /// Nur das Durchsichtige: So kostet die Frage, was das Licht unterwegs einfärbt, fast nichts
@@ -35,6 +42,16 @@ impl World {
         self.clear.addr
     }
 
+    /// Zwischenspeicher so groß, wie ihn das größte Netz dieses Bildes braucht. Fast immer reicht der erste
+    pub fn make_room(&mut self, gpu: &Gpu, res: &Resources, skins: &Skins) -> Result<()> {
+        let most = skins.iter().filter(|(_, p)| p.build).map(|(&s, p)| mesh(res, s, p.near).scratch).max();
+        let need = most.unwrap_or(0) + 256;
+        if self.blas_scratch.size < need {
+            self.blas_scratch = gpu.gpu_buffer("blas scratch", need)?;
+        }
+        Ok(())
+    }
+
     /// `all`: Einträge aller Dinge, siehe `rays.rs`. `n`: Nummer des Bildes
     pub fn record(&self, cmd: &Cmd, res: &Resources, skins: &Skins, all: &Rays, n: u64) {
         self.figures(cmd, res, skins, n);
@@ -53,9 +70,8 @@ impl World {
             .filter(|(_, p)| p.build)
             .map(|(&s, p)| {
                 let k = &res.skinned[s as usize];
-                let blas = if p.near { k.near.as_ref() } else { k.far.as_ref() }.unwrap();
                 let full = k.fresh || !k.built[p.near as usize] || (n as usize + s as usize * 3) % 8 == 0;
-                (blas, res.skin_geo(k.mesh, !p.near, p.at), full)
+                (mesh(res, s, p.near), res.skin_geo(k.mesh, !p.near, p.at), full)
             })
             .collect();
         cmd.build_dynamic(&all, &self.blas_scratch);

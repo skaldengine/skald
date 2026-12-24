@@ -114,10 +114,11 @@ impl World {
         let eye = self.seen_from.unwrap_or(self.cam.pos);
         let now = now || eye.distance(self.eye) > JUMP;
         self.eye = eye;
-        let mut wet = false;
+        let (mut wet, mut moved) = (false, false);
         for k in 0..self.zones.len() {
             let mut s = std::mem::take(&mut self.zones[k].state);
             let now = now || self.others.hurry(&self.zones[k].desc);
+            let first = std::mem::discriminant(&s);
             loop {
                 let before = std::mem::discriminant(&s);
                 s = self.tend(a, k, s, now, &mut wet)?;
@@ -125,7 +126,12 @@ impl World {
                     break;
                 }
             }
+            moved |= std::mem::discriminant(&s) != first && matches!(s, State::Here(_) | State::Away);
             self.zones[k].state = s;
+        }
+        if moved {
+            // Ihre Häuser verdrängen, was die Landschaft dort wachsen ließ
+            self.make_room(now);
         }
         let (more, first) = self.tend_scape();
         self.tend_water(wet || more, now || first)?;
@@ -156,9 +162,11 @@ impl World {
                 true => {
                     let name = self.zones[k].desc.scene.clone();
                     self.watch(&name, p.born());
-                    self.restore_place(&name)?;
-                    self.announce(k, true);
+                    // Gelenke zählen von der Stelle, an der die Szene ihre Dinge hinstellt, und brauchen auch die, die
+                    // es gleich nicht mehr gibt
                     let own = self.furnish_yard(Some(k))?;
+                    self.restore_place(&name);
+                    self.announce(k, true);
                     State::Here(own.into_iter().map(|id| (id, 0)).chain(p.ids()).collect())
                 }
             },
@@ -257,6 +265,27 @@ impl World {
         (here, coming)
     }
     pub fn zone_key(&self) -> u64 {
-        self.zones.iter().fold(1, |k, z| k * 4 + z.in_world() as u64 * 2 + z.need.get().is_some() as u64)
+        key_of(self.zones.iter().map(|z| (z.in_world(), z.need.get().is_some())))
+    }
+}
+/// Jede Zone zählt darin, egal wie viele es sind: Nur zwei Bit je Zone reichten für 32
+fn key_of(all: impl Iterator<Item = (bool, bool)>) -> u64 {
+    all.fold(1, |k: u64, (here, known)| (k ^ (here as u64 * 2 + known as u64)).wrapping_mul(0x100_0000_01b3))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn every_one_of_many_zones_counts() {
+        let away = [(false, false); 100];
+        let key = |all: &[(bool, bool)]| key_of(all.iter().copied());
+        for k in 0..away.len() {
+            for state in [(false, true), (true, true)] {
+                let mut all = away;
+                all[k] = state;
+                assert_ne!(key(&all), key(&away), "zone {k}");
+            }
+        }
     }
 }

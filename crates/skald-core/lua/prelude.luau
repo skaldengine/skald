@@ -63,6 +63,16 @@ local function resume(t, ...)
     t.kind, t.arg, t.arg2 = kind, arg, arg2
 end
 
+-- Trifft die Bedingung von `wait_for` zu? Wie oben darf ihr Scheitern nichts bedeuten, dann endet der Ablauf
+local function holds(t)
+    if not t.excuse then return t.arg() end
+    local ok, value = pcall(t.arg)
+    if ok then return value end
+    if not t.excuse(t) then error(value, 0) end
+    t.dead = true
+    return false
+end
+
 function go(f, ...)
     local t = { co = coroutine.create(f) }
     resume(t, ...)
@@ -92,6 +102,7 @@ function wait_for(f, max) return coroutine.yield("cond", f, max) end
 
 -- Wert über Zeit ändern: tween(0.5, function(k) world.fade = k end)
 function tween(s, f)
+    if s <= 0 then f(1) end
     local t = 0
     while t < s do
         t = math.min(t + coroutine.yield("time", 0), s)
@@ -100,6 +111,7 @@ function tween(s, f)
 end
 
 function tween_real(s, f)
+    if s <= 0 then f(1) end
     local t = 0
     while t < s do
         t = math.min(t + coroutine.yield("real", 0), s)
@@ -119,6 +131,7 @@ local function add(list, f, order)
     end
     table.insert(list, i, e)
     return function()
+        e.over = true
         local k = table.find(list, e)
         if k then table.remove(list, k) end
     end
@@ -129,17 +142,20 @@ function on_draw(f, order) return add(draws, f, order) end
 
 function _paint()
     for _, e in table.clone(draws) do
-        e.f()
+        if not e.over then e.f() end
     end
 end
 
 function _advance(dt, real)
     for _, e in table.clone(ticks) do
-        e.f(dt, real)
+        -- Ein anderer kann es gerade eben beendet haben
+        if not e.over then e.f(dt, real) end
     end
     local list = running
     running, current = {}, list
     for _, t in list do
+        -- Der Ablauf eines Dings (`who`) endet mit ihm
+        if t.who and not t.who.alive then t.dead = true end
         if not t.dead and not t.held then
             local go_on, value = false, dt
             if t.kind == "time" then
@@ -153,8 +169,8 @@ function _advance(dt, real)
                 if t.arg2 then
                     t.arg2 -= dt
                 end
-                value = t.arg()
-                go_on = value or (t.arg2 and t.arg2 <= 0)
+                value = holds(t)
+                go_on = not t.dead and (value or (t.arg2 and t.arg2 <= 0))
             end
             if go_on then resume(t, value) end
         end
@@ -175,17 +191,19 @@ local listeners = {}
 
 function on(kind, f)
     listeners[kind] = listeners[kind] or {}
-    table.insert(listeners[kind], f)
+    local e = { f = f }
+    table.insert(listeners[kind], e)
     return function()
+        e.over = true
         local l = listeners[kind]
-        local i = table.find(l, f)
+        local i = table.find(l, e)
         if i then table.remove(l, i) end
     end
 end
 
 function _dispatch(kind, e)
-    for _, f in table.clone(listeners[kind] or {}) do
-        f(e)
+    for _, l in table.clone(listeners[kind] or {}) do
+        if not l.over then l.f(e) end
     end
 end
 

@@ -39,11 +39,12 @@ local function free(s, me)
     return nil
 end
 
--- Nächster freier Ort dieser Art. Der zuletzt benutzte kommt hinten dran.
-function M.find(me, kind, far)
+-- Nächster freier Ort dieser Art, nil = jeder Art. Der zuletzt benutzte kommt hinten dran. good(s): Taugt er?
+function M.find(me, kind, far, good)
     local best, score
     for _, s in load() do
-        if (s.kind == kind or s.name == kind) and free(s, me) then
+        local fits = kind == nil or s.kind == kind or s.name == kind
+        if fits and free(s, me) and (not good or good(s)) then
             local d = dist(s.pos, me.e.pos)
             if s == me.last_spot then d += 25 end
             -- Zu zweit redet es sich besser
@@ -68,14 +69,24 @@ function M.named(name)
     return nil
 end
 
-function M.leave(me)
-    for _, s in load() do
-        for k, u in s.used do
-            if u == me then s.used[k] = nil end
-        end
+-- Steht ein Dach darüber? Dächer laufen nicht weg, aber manches kommt erst mit seiner Zone
+function M.roofed(s)
+    if not s.roof and time.now >= (s.looked or 0) then
+        s.roof, s.looked = not nav:sees(s.pos + UP * 1.9, s.pos + UP * 30), time.now + 30
     end
-    if me.at_spot then
+    return s.roof
+end
+
+function M.leave(me)
+    local c = me.claim
+    if c then
+        me.claim = nil
+        if c.s.used[c.k] == me then c.s.used[c.k] = nil end
+    end
+    local s = me.at_spot
+    if s then
         me.at_spot = nil
+        emit("ai:spot", { me = me, who = me.e, spot = s, on = false })
         if me.e.alive and not me.gone then
             me.e:stop(0.4)
             me.e:look(nil)
@@ -83,19 +94,24 @@ function M.leave(me)
     end
 end
 
--- Hingehen, hinsetzen, bleiben. Läuft in einem Ablauf. true, wenn alles klappte. o.use: was er dort tut
+-- Hingehen, hinsetzen, bleiben. Läuft in einem Ablauf. true, wenn alles klappte. o.use: was er dort tut. o.keep: So
+-- lange das true ergibt, bleibt er, statt so lange, wie der Ort es sagt
 function M.use(me, s, o)
     o = o or {}
     local k = free(s, me)
     if not k then return false end
     M.leave(me)
-    s.used[k], me.last_spot = me, s
+    s.used[k] = me
+    me.claim = { s = s, k = k }
     local pos, yaw = M.seat(s, k)
     if not me:reach(pos, { speed = o.speed or 1.3, yaw = yaw, near = 0.12, hold = true }, 90) then
+        me.last_spot = s
         M.leave(me)
         return false
     end
-    me.at_spot = s
+    -- Wer unterwegs aufgehalten wurde, geht danach weiter dorthin
+    me.at_spot, me.last_spot = s, s
+    emit("ai:spot", { me = me, who = me.e, spot = s, on = true })
     for _ = 1, 90 do
         if math.abs(wrap(yaw - me.e.yaw)) < 6 then break end
         wait(0)
@@ -106,8 +122,13 @@ function M.use(me, s, o)
         use(me, s)
     else
         local stay = rand(o.stay and o.stay[1] or s.stay[1], o.stay and o.stay[2] or s.stay[2])
-        local t = 0
-        while t < stay do
+        local till = time.now + stay
+        while true do
+            if o.keep then
+                if not o.keep() then break end
+            elseif time.now >= till then
+                break
+            end
             -- Beim Reden den ansehen, der gegenüber steht
             if s.places > 1 then
                 local other
@@ -116,20 +137,21 @@ function M.use(me, s, o)
                 end
                 me.e:look(other and other.e)
             end
-            t += math.max(wait(1), 1)
+            wait(1)
         end
     end
     M.leave(me)
     return true
 end
 
--- Tageslauf: plan = { { 6, "work" }, { 12, "talk" }, { 19, "sit" } }. Welcher Eintrag gilt jetzt?
-function M.now(plan)
-    local best = plan[#plan]
+-- Tageslauf: plan = { { 6, "work" }, { 12, "talk" }, { 21, "sleep", "bed_3" } }. Welche Art von Ort gilt jetzt, welcher
+-- Ort gehört ihm allein? late: So viele Stunden später fängt dieser an
+function M.now(plan, late)
+    local best, hour = plan[#plan], (M.hour - (late or 0)) % 24
     for _, p in plan do
-        if p[1] <= M.hour then best = p end
+        if p[1] <= hour then best = p end
     end
-    return best[2]
+    return best[2], best[3]
 end
 
 -- Uhr weiterdrehen: `day` ist die Länge eines Tages in Sekunden, 0 = die Zeit steht oder ein Skript stellt sie

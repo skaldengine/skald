@@ -1,5 +1,9 @@
 //! Schläge und Druckwellen: Welche Bindungen reißen, und was danach noch zusammenhängt.
-use super::{Grip, Lump, NONE, fibre, gape::OPEN, grip};
+use super::{
+    Grip, Lump, NONE, fibre,
+    gape::{OPEN, wider},
+    grip,
+};
 use crate::{phys::Contact, world::World};
 use glam::{Quat, Vec3};
 use skald_asset::shatter::Bond;
@@ -79,17 +83,21 @@ impl World {
                 return 0.0;
             }
             let old = self.wrecks.dents.entry(id).or_insert_with(|| vec![0.0; new.len()]);
-            let (mut torn, mut open) = (false, vec![]);
+            let (mut torn, mut open, mut wide) = (false, vec![], false);
             for ((b, h), old) in shards.bonds.iter().zip(new).zip(old) {
                 torn |= *old + h >= 1.0;
                 let was = *old;
                 *old += if *old + h < 1.0 && h > 0.15 { h * LASTING } else { 0.0 };
+                wide |= wider(was, *old);
                 if was <= OPEN && *old > OPEN {
                     let (at, area) = spot(b);
                     open.push(Tear { at, area });
                 }
             }
             if !torn || !self.take_apart(id) {
+                if wide {
+                    self.others.cracked(id);
+                }
                 if !open.is_empty() {
                     self.tell_crack(id, &open);
                 }
@@ -110,7 +118,7 @@ impl World {
             away[b.a as usize].min(away[b.b as usize])
         };
         hit.sort_by(|a, b| far(a.1).total_cmp(&far(b.1)).then(a.1.cmp(&b.1)));
-        let (mut tears, mut open, mut left) = (vec![], vec![], j * SPENT);
+        let (mut tears, mut open, mut left, mut wide) = (vec![], vec![], j * SPENT, false);
         for (h, k) in hit {
             let b = w.bonds[k];
             let (at, area) = (w.bond_at(&b), w.area(b.of));
@@ -121,6 +129,7 @@ impl World {
                 w.bonds[k].hurt = f32::MAX;
             } else if h - b.hurt > 0.15 {
                 w.bonds[k].hurt += ((h - b.hurt) * LASTING).min(0.9 - b.hurt.min(0.9));
+                wide |= wider(b.hurt, w.bonds[k].hurt);
                 if b.hurt <= OPEN && w.bonds[k].hurt > OPEN {
                     open.push(Tear { at, area });
                 }
@@ -138,6 +147,9 @@ impl World {
         let push: Vec<_> = w.chips.iter().map(push).collect();
         if tears.is_empty() {
             self.shove_chips(id, s, reach, &push);
+            if wide {
+                self.others.cracked(id);
+            }
             if !open.is_empty() {
                 self.tell_crack(id, &open);
             }

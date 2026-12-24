@@ -3,12 +3,13 @@ use super::{
     R,
     access::{V3, attempt, with},
     entity::Ent,
-    error::bad,
+    error::{bad, err},
+    shade::values,
     world::WorldU,
 };
 use crate::{basin::Pool, world::World};
 use glam::Vec3;
-use mlua::{Lua, UserData, UserDataFields, UserDataMethods};
+use mlua::{Lua, LuaSerdeExt, UserData, UserDataFields, UserDataMethods, Value};
 
 /// Ein Gewässer der Szene, gefunden über seinen Namen
 struct PoolU(String);
@@ -47,7 +48,7 @@ impl UserData for PoolU {
         f.add_field_method_get("name", |_, p| Ok(p.0.clone()));
         f.add_field_method_get("level", |lua, p| change(lua, p, |p| Ok(p.level())));
         // Kubikmeter in einem gerechneten Wasser
-        f.add_field_method_get("volume", |lua, p| change(lua, p, |p| Ok(p.basin.as_ref().map(|b| b.g.volume()))));
+        f.add_field_method_get("volume", |lua, p| with(lua, |w| w.pools.basin(&p.0).map(|b| b.g.volume())));
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         // Spiegel in so vielen Sekunden auf diese Höhe bringen
@@ -61,12 +62,28 @@ impl UserData for PoolU {
         m.add_method("swell", |lua, p, (k, seconds): (f32, Option<f32>)| {
             change(lua, p, |p| if p.rouse(k, seconds.unwrap_or(0.0)) { Ok(()) } else { bad("this water has no swell") })
         });
+        // Werte für seinen Shader. Ohne Tabelle: was Skripte gesetzt haben
+        m.add_method("shade", |lua, p, v: Option<Value>| {
+            if let Some(s) = values(lua, "pool:shade", v)? {
+                attempt(lua, |w| w.shade_water(&p.0, s).map_err(|e| err(e.context("pool:shade"))))?;
+            }
+            let now = with(lua, |w| w.shades.waters.get(&p.0).cloned())?;
+            now.map_or(Ok(Value::Nil), |s| lua.to_value(&s))
+        });
         // Zulauf oder Abfluss, Kubikmeter je Sekunde
         m.add_method("spring", |lua, p, (n, rate): (String, f32)| {
-            change(lua, p, |p| {
-                let all = p.basin.as_mut().map(|b| &mut b.springs);
+            attempt(lua, |w| {
+                let known = pool(w, &p.0)?.is_computed();
+                let Some(b) = w.pools.basin(&p.0) else {
+                    let name = &p.0;
+                    return bad(if known {
+                        format!("the water '{name}' is only computed around the camera, and that is too far away")
+                    } else {
+                        format!("the water '{name}' has no springs, because it has no sim = {{ … }}")
+                    });
+                };
                 let mut hit = false;
-                for s in all.into_iter().flatten().filter(|s| s.name == n) {
+                for s in b.springs.iter_mut().filter(|s| s.name == n) {
                     (s.rate, hit) = (rate, true);
                 }
                 if hit { Ok(()) } else { bad(format!("this water has no spring called '{n}'")) }

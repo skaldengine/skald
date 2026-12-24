@@ -1,6 +1,6 @@
 //! Festkörper der Dinge: ein- und ausschalten, mit ihrem Ding umziehen.
 use super::{Body, World};
-use crate::{assets::Height, scene::ColliderDesc};
+use crate::{assets::Height, phys::tell, scene::ColliderDesc};
 use anyhow::{Result, bail, ensure};
 use glam::Vec3;
 use std::sync::Arc;
@@ -30,7 +30,8 @@ impl World {
             if e.name.is_empty() { &e.model } else { &e.name }
         );
         match on {
-            false => self.phys.remove(id),
+            false if e.boat.is_some() => self.phys.strip_deck(id),
+            false => self.phys.clear(id),
             true if b.mass > 0.0 => self.phys.dynamic(id, &b.desc, &e.model, e.pos, e.rot, e.scale, b.mass)?,
             true => self.phys.fixed(id, &b.desc, &e.model, e.pos, e.rot, e.scale)?,
         }
@@ -79,10 +80,8 @@ impl World {
                 continue;
             }
             let e = &mut self.entities[i];
-            if let Some(b) = &mut e.body
-                && b.on
-                && b.mass <= 0.0
-            {
+            // Auch was zerbrach und keinen eigenen Körper mehr hat, nimmt auf dem Rest mit, der noch steht
+            if let Some(b) = e.body.as_mut().filter(|b| b.mass <= 0.0) {
                 self.phys.note(e.id, b.rode, at);
                 b.rode = at;
             }
@@ -111,18 +110,31 @@ impl World {
             }
         }
     }
-    pub(super) fn settle_body(&mut self, i: usize) {
+    pub(crate) fn settle_body(&mut self, i: usize) {
         let e = &self.entities[i];
         let at = (e.pos, e.rot, e.scale);
+        if e.boat.is_some() && at.0.is_finite() && at.1.is_finite() {
+            self.phys.berth(e.id, at.0, at.1);
+        }
+        self.phys.move_ruin(e.id, at.0, at.1);
         if e.body.as_ref().is_none_or(|b| !b.on || b.at == at) {
             return;
         }
         let e = &mut self.entities[i];
         if let Some(b) = &mut e.body {
+            // Ein Skript hat durch 0 geteilt: Das Ding bleibt, wo es zuletzt war
+            if !(at.0.is_finite() && at.1.is_finite() && at.2.is_finite()) {
+                (e.pos, e.rot, e.scale) = b.at;
+                let who = if e.name.is_empty() { &e.model } else { &e.name };
+                tell(&format!("'{who}' stays where it was, its new place, turn or size is not a number"));
+                return;
+            }
+            let same = b.at.2 == at.2;
             b.at = at;
             match b.mass > 0.0 {
                 // Nur ein Skript bewegt lose Körper von außen
                 true => self.phys.put(e.id, at.0, at.1, false),
+                false if same => self.phys.shift(e.id, &b.desc, at.0, at.1, at.2),
                 false => self.phys.place(e.id, &b.desc, &e.model, at.0, at.1, at.2),
             }
         }

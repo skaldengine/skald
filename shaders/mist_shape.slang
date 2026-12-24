@@ -31,6 +31,9 @@ float mist_body(Mist m, float3 q) {
 float mist_at(Frame* f, Mist m, float3 p, float3 o) {
     float k = mist_body(m, mist_local(m, p));
     if (k <= 0) return 0;
-    float w = fbm3(o * float3(.55, .42, .55) - float3(f->time * .25 * f->wind, f->time * m.rise, 0), 3);
+    // Ohne Wetter ziehen die Schwaden genau nach +x. Weg statt Wind mal Zeit: Böen dürfen sie nicht versetzen
+    float2 way = f->air->drift * .15625;
+    if ((f->air->on & AIR_WEATHER) == 0) way.y = 0;
+    float w = fbm3(o * float3(.55, .42, .55) - float3(way.x, f->time * m.rise, way.y), 3);
     return m.density * k * lerp(1, smoothstep(.22, .72, w) * 2, m.clumps);
 }

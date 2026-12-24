@@ -63,7 +63,11 @@ function M.new(e, o)
     p.keys = {}
     for k, n in with(M.keys, o.keys) do
         -- `dash` liegt ohne eigene Handlung auf dem Ausweichen
-        if pcall(input.down, input, n) then p.keys[k] = n elseif k == "dash" then p.keys[k] = "dodge" end
+        if pcall(input.down, input, n) then
+            p.keys[k] = n
+        elseif k == "dash" and pcall(input.down, input, "dodge") then
+            p.keys[k] = "dodge"
+        end
     end
     p:change(o.kind or "third", o.view)
     who.add(p)
@@ -173,8 +177,15 @@ function Player:tick(dt)
 end
 function Player:remove()
     if self.off then self.off() end
-    if self.view.owner == self then self.view:stop() end
     who.drop(self)
+    if self.view.owner ~= self then return end
+    -- Teilen sich mehrere ein Bild, führt es der nächste weiter
+    local heir = nil
+    for _, p in who.list do
+        if p.view == self.view then heir = heir or p end
+    end
+    self.view.owner = heir
+    if not heir then self.view:stop() end
 end
 
 return M

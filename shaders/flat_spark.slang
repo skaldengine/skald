@@ -153,11 +153,13 @@ V vs(uint vi: SV_VertexID) {
         float w = roll(s) * 2 * PI;
         place = float3(cos(w), sin(w), 0);
     }
+    float3 luck = place;
     place *= b->area;
     float3 v = b->vel * between(s, .72, 1.22);
     v += ball(s) * b->spread;
-    float far = length(place);
-    v += (far > 1e-6 ? place / far : 0) * b->outward * between(s, .5, 1.2);
+    // Beginnen alle an einem Punkt, zeigt ihr Zufall, wo außen ist
+    float3 away = length(place) > 1e-6 ? place : luck;
+    v += away / max(length(away), 1e-6) * b->outward * between(s, .5, 1.2);
     float life = between(s, b->life.x, b->life.y), big = roll(s), turn = roll(s) * 2 * PI, pick = roll(s);
     float t = b->age + back * b->span;
     if (t >= life) return o;
@@ -188,7 +190,7 @@ V vs(uint vi: SV_VertexID) {
     }
     float2 ay = float2(-ax.y, ax.x) / max(length(ax), 1e-6) * tall;
     p.xy += ax * o.q.x + ay * o.q.y;
-    o.pos = float4(p.xy / pc.f->half_size * float2(1, -1), 0, 1);
+    o.pos = float4((p.xy + pc.f->nudge) / pc.f->half_size * float2(1, -1), 0, 1);
     o.color = c;
     o.look = k->look;
     o.hot = k->hot;

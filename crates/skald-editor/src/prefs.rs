@@ -21,6 +21,8 @@ pub struct Prefs {
     pub snap_turn: f32,
     pub snap_scale: f32,
     pub snap: bool,
+    /// An den Seiten und Mitten der Nachbarn einrasten
+    pub snap_sides: bool,
     /// Zusammen spielen: wie viele, an welcher Leitung, und was die anderen tun, siehe [`crate::together`]
     pub players: usize,
     pub line: String,
@@ -47,6 +49,7 @@ impl Default for Prefs {
             snap_turn: 15.0,
             snap_scale: 0.1,
             snap: true,
+            snap_sides: false,
             players: 1,
             line: crate::together::LINES[1].1.into(),
             others: crate::together::STILL.into(),
@@ -59,8 +62,8 @@ impl Default for Prefs {
 }
 impl Prefs {
     pub fn load(file: PathBuf) -> Self {
-        let text = std::fs::read_to_string(&file).unwrap_or_default();
-        Self { file, stored: text.clone(), ..toml::from_str(&text).unwrap_or_default() }
+        let (own, stored): (Self, String) = crate::files::read_toml(&file);
+        Self { file, stored, ..own }
     }
     /// Nur wenn sich etwas geändert hat
     pub fn save(&mut self) {

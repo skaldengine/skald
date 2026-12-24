@@ -248,7 +248,8 @@ fn steer(b: &mut RigidBody, d: &BoatDesc, h: Helm, q: Quat, s: &Sum, (part, rise
     let side = right * (-rel.dot(right) * ease(1.8));
     let ahead = rel.dot(fore);
     let want = h.power.clamp(-0.5, 1.0) * d.speed;
-    let gas = if h.power == 0.0 { 0.0 } else { ((want - ahead) * 1.5).clamp(-d.accel, d.accel) * part.max(rise) * dt };
+    let most = d.accel.max(0.0);
+    let gas = if h.power == 0.0 { 0.0 } else { ((want - ahead) * 1.5).clamp(-most, most) * part.max(rise) * dt };
     b.set_linvel(v(v0 + side + fore * gas), true);
     // Das Ruder greift mit der Fahrt, beim Rudern auch auf der Stelle ein wenig
     let grip = (ahead.abs() / d.speed.max(0.1) + 0.25 * h.power.abs().min(1.0)).min(1.0) * ahead.signum();

@@ -31,8 +31,9 @@ pub fn find(name: &str) -> Option<Make> {
     ALL.iter().find(|a| a.0 == name).map(|a| a.1)
 }
 pub fn write(dir: &Path, names: &[impl AsRef<str> + Sync]) -> Result<()> {
-    names
-        .par_iter()
-        .map(AsRef::as_ref)
-        .try_for_each(|n| find(n).with_context(|| format!("there is no texture set '{n}'"))?().save(dir, n))
+    names.par_iter().map(AsRef::as_ref).try_for_each(|n| {
+        find(n).with_context(|| format!("there is no texture set '{n}'"))?().save(dir, n)?;
+        crate::progress::step();
+        Ok(())
+    })
 }

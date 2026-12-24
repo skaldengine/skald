@@ -21,6 +21,8 @@ topdown.clips = { idle = { "idle" }, run = { "run", "walk", "idle" }, roll = { "
 
 local Hero = {}
 Hero.__index = Hero
+-- Was zwischen zwei Schritten zählt, für net.keep
+Hero.kept = { "state", "dir", "way", "t", "safe" }
 
 function topdown.new(who, set)
     local all = table.clone(topdown.defaults)
@@ -55,7 +57,7 @@ end
 -- Für Schläge: So lange läuft er nicht, `clip` bleibt stehen
 function Hero:hold(secs, clip)
     self.t.busy = secs
-    if clip then self:play({ clip }, 1, true) end
+    if clip and self.who.alive then self:play({ clip }, 1, true) end
 end
 
 local function snap(v, ways)

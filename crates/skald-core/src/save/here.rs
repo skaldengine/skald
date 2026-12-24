@@ -1,6 +1,9 @@
 //! Was im Spielstand an keinem Ding hängt: Kamera, Stimmung, Himmel, Feuer und Wetter der Szene, und in 2D geänderte
 //! Kacheln. Auch davon steht nur da, was anders ist als am Anfang.
-use crate::{flat::Placed, world::World};
+use crate::{
+    flat::Placed,
+    world::{World, region},
+};
 use glam::Vec2;
 use serde::{Serialize, de::DeserializeOwned};
 use serde_json::{Map, Value, json};
@@ -26,7 +29,9 @@ impl World {
     /// Was Skripte und die Uhr an der Szene selbst ändern
     pub(super) fn setting(&self) -> Value {
         let (s, w) = (&self.scene, &self.weather);
-        let ground = json!({"state": w.name, "wet": w.wet, "puddles": w.puddles, "snow_depth": w.snow_depth});
+        let ground = json!({
+            "state": w.name, "wish": w.wish, "wet": w.wet, "puddles": w.puddles, "snow_depth": w.snow_depth,
+        });
         json!({"env": s.env, "sky": s.sky, "fire": s.fire, "weather": s.weather.as_ref().map(|_| ground)})
     }
     /// Die Szene in diesem Augenblick. `was`: wie sie anfing
@@ -47,6 +52,9 @@ impl World {
         }
         if !self.shades.all.is_empty() {
             out["shades"] = json!(*self.shades.all);
+        }
+        if !self.shades.waters.is_empty() {
+            out["waters"] = json!(*self.shades.waters);
         }
         if let Some(s) = self.note_steps() {
             out["steps"] = s;
@@ -71,6 +79,9 @@ impl World {
         if let Some(s) = h.get("shades").and_then(|s| serde_json::from_value(s.clone()).ok()) {
             self.shades.all = Arc::new(s);
         }
+        if let Some(s) = h.get("waters").and_then(|s| serde_json::from_value(s.clone()).ok()) {
+            self.shades.waters = Arc::new(s);
+        }
         if let Some(s) = h.get("steps") {
             self.put_steps(s);
         }
@@ -88,6 +99,11 @@ impl World {
             && let Err(e) = self.set_weather(n, 0.0)
         {
             log::warn!("the saved weather does not fit this version of the game: {e:#}");
+        }
+        // Das Wetter einer Gegend hat niemand gewählt. Nach ihr kommt, was vorher galt
+        let wish = w.get("wish").and_then(Value::as_str).map(String::from);
+        if wish.is_some() || self.weather.name.starts_with(&region::state("")) {
+            self.weather.wish = wish;
         }
         let num = |k: &str| w.get(k).and_then(Value::as_f64).map(|v| v as f32);
         self.weather.ground_all(|g| {

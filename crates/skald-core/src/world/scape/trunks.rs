@@ -1,6 +1,6 @@
 //! Stämme, gegen die man läuft und fährt: Körper gibt es nur um Figuren, Autos und lose Teile. Alles hängt allein davon
 //! ab, wo die sind, nie von der Uhr, damit jeder Lauf gleich verläuft.
-use super::Scape;
+use super::{Scape, region::Place};
 use crate::{
     scene::ColliderDesc,
     world::{CHAR, LOOSE, World},
@@ -57,6 +57,9 @@ pub struct Rooted {
     fallen: Vec<(u32, f32)>,
     next: u32,
     tick: u32,
+    /// In welchen Gegenden man ist und wann wieder nachgesehen wird
+    places: Vec<Place>,
+    region_tick: u32,
 }
 impl Scape {
     pub fn keep(&self) -> Rooted {
@@ -66,12 +69,24 @@ impl Scape {
             fallen: self.fallen.clone(),
             next: self.next,
             tick: self.tick,
+            places: self.places.clone(),
+            region_tick: self.region_tick,
         }
     }
-    pub fn go_back(&mut self, k: &Rooted) {
+    /// Zurück, und an welchen Stellen nun wieder eine Pflanze steht oder doch keine mehr
+    pub fn go_back(&mut self, k: &Rooted) -> Vec<Vec3> {
         let k = k.clone();
+        let mut spots = vec![];
+        if !Arc::ptr_eq(&self.felled, &k.felled) {
+            let (land, flora) = (&self.country.land, &self.country.flora);
+            let ids = self.felled.symmetric_difference(&k.felled);
+            spots.extend(ids.filter_map(|id| flora.plant(land, *id)).map(|p| p.pos));
+        }
         (self.trunks, self.felled, self.fallen) = (k.trunks, k.felled, k.fallen);
         (self.next, self.tick) = (k.next, k.tick);
+        (self.places, self.region_tick) = (k.places, k.region_tick);
+        self.count_gone();
+        spots
     }
     /// Pflanze, zu der dieser Körper gehört
     pub fn plant_of(&self, body: u32) -> Option<u64> {
@@ -90,6 +105,7 @@ impl World {
     /// Einmal je Bild. `all`: gleich alles hinstellen
     pub(crate) fn tend_trunks(&mut self, all: bool) {
         self.tend_fallen();
+        self.tend_room(all);
         let Some(mut s) = self.scape.take() else { return };
         if s.country.flora.kinds.iter().any(|k| k.desc.hard()) {
             self.trunks(&mut s, all);
@@ -109,7 +125,7 @@ impl World {
                 self.phys.remove(t.1);
             }
             if let Some(n) = self.ai.nav.as_mut().filter(|_| paths) {
-                n.stain(Vec3::new(lo.x, 0.0, lo.y), Vec3::new(hi.x, 0.0, hi.y));
+                n.regrow(Vec3::new(lo.x, -1e5, lo.y), Vec3::new(hi.x, 1e5, hi.y));
             }
         }
     }
@@ -131,7 +147,7 @@ impl World {
         let mut most = PORTION;
         for v in self.garage.iter().flat_map(|g| g.cars.values()) {
             let (at, way) = (v.car.s.pos.as_vec3().xz(), v.car.s.vel.xz() * AHEAD);
-            let n = (way.length() / EDGE).ceil();
+            let n = (way.length() / EDGE).ceil().min(16.0);
             (0..=n as u32).for_each(|k| near(at + way * (k as f32 / n.max(1.0))));
             most += PORTION;
         }
@@ -152,11 +168,11 @@ impl World {
         let lo = Vec2::new(c.0 as f32, c.1 as f32) * EDGE;
         let country = s.country.clone();
         let hard = |k: &skald_land::flora::Kind| k.desc.hard();
-        let felled = s.felled.clone();
+        let gone = s.gone.clone();
         let mut cell = Cell { list: vec![], seen: s.tick };
-        for p in country.flora.some(&country.land, lo, lo + EDGE, &hard, &felled) {
+        for p in country.flora.some(&country.land, lo, lo + EDGE, &hard, &gone) {
             let k = &country.flora.kinds[p.kind as usize].desc;
-            if !self.may_grow(p.pos.xz(), k.spacing * 0.25) {
+            if !self.may_grow(p.pos.xz(), k.berth()) {
                 continue;
             }
             let model = &k.models[p.model as usize];

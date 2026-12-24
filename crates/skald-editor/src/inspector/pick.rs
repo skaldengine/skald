@@ -24,6 +24,7 @@ pub fn one(ui: &mut Ui, cx: &mut Cx, k: AssetKind, now: &str, same: bool) -> Opt
     g.rect(r, 4.0, theme::WELL, line, egui::StrokeKind::Inside);
     let known = now.is_empty() || cx.ed.library.has(k, now)
         // Eben erst angelegt: Die Bibliothek liest gleich nach
+        || k == AssetKind::Effect && cx.ed.docs.p.files().any(|f| f == format!("effects/{now}.toml"))
         || k == AssetKind::Material && cx.ed.docs.p.table("materials.toml", now).is_some();
     let (text, ink) = match () {
         _ if !same => ("—", theme::WEAK),
@@ -47,6 +48,19 @@ pub fn one(ui: &mut Ui, cx: &mut Cx, k: AssetKind, now: &str, same: bool) -> Opt
     let mut out = None;
     let tip = if known { "Choose, or drop something here from the library" } else { "This does not exist" };
     let resp = resp.on_hover_text(tip);
+    if known && !now.is_empty() && matches!(k, AssetKind::Material | AssetKind::Effect) {
+        // Mit eigener Nummer, sonst ginge zugleich die Liste auf
+        Popup::context_menu(&resp).id(resp.id.with("change")).show(|ui| {
+            if ui.button(format!("{}   Change {now}", icons::SLIDERS_HORIZONTAL)).clicked() {
+                if k == AssetKind::Effect {
+                    cx.ed.open_effect(now)
+                } else {
+                    cx.ed.open_material(now)
+                }
+                ui.close();
+            }
+        });
+    }
     Popup::menu(&resp).width(280.0).show(|ui| out = list(ui, cx, k, now));
     out
 }

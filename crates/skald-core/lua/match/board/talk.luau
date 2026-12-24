@@ -65,9 +65,10 @@ return function(B, tools)
             local w = w1 + w2 + w3 + 48
             local x = B.w - L.edge - w
             local mine = f.p == p or f.from == p
-            plate(x, y, w, 30, with(if mine then { 0.25, 0.05, 0.03, 0.72 } else L.plate, a), 3)
+            plate(x, y, w, 30, with(if mine then { 0.25, 0.05, 0.03, 0.82 } else { 0.02, 0.025, 0.03, 0.72 }, a), 3)
             if f.by then text(x + 12, y + 7, f.by, 17, with(f.by_color, a)) end
-            text(x + w1 + 24, y + 7, f.what, 17, with(if f.head then { 1, 0.86, 0.45, 1 } else L.dim, a))
+            local what = if f.head then { 1, 0.86, 0.45, 1 } else with(L.ink, 0.8)
+            text(x + w1 + 24, y + 7, f.what, 17, with(what, a))
             text(x + w1 + w2 + 36, y + 7, f.who, 17, with(f.color, a))
             y += 35
         end
@@ -79,42 +80,46 @@ return function(B, tools)
         eliminated = "Nobody left standing",
         defused = "Charge defused", exploded = "Charge detonated",
     }
+    -- Eine Zeile auf dunklem Grund, damit sie auch vor hellem Himmel zu lesen ist. y ist die obere Kante der Schrift
+    function B.line(cx, y, t, size, color, a)
+        a = a or 1
+        local w = ui:size(t, { style = style(L.style), size = size })
+        plate(cx - w / 2 - 14, y - 7, w + 28, size + 14, { 0.02, 0.025, 0.03, 0.62 * a }, 3)
+        text(cx, y, t, size, with(color or L.ink, a), 0.5)
+    end
     function B.words(g, p)
         local s = g.s
         local cx, high = B.w / 2, B.h * 0.2
         local function big(a, b, col)
-            text(cx, high, a, 60, col or L.ink, 0.5, { shadow = 0.9 })
-            if b then text(cx, high + 70, b, 22, L.dim, 0.5) end
+            text(cx, high, a, 60, col or L.ink, 0.5, { shadow = 1 })
+            if b then B.line(cx, high + 76, b, 22) end
         end
         if s.phase == "warmup" then
-            text(cx, 96, `Warm-up. The match begins in {math.ceil(s.clock)}`, 20, L.dim, 0.5)
+            B.line(cx, 96, `Warm-up. The match begins in {math.ceil(s.clock)}`, 20)
         elseif s.phase == "freeze" then
             local how = if s.round > 1 or g.cfg.rounds > 1 then `Round {s.round}. {g.mode.hint}` else g.mode.hint
             big(`{math.max(1, math.ceil(s.clock))}`, how)
         elseif s.phase == "after" or s.phase == "over" then
             local mine = s.winner and s.winner == g:side(p)
             local team = s.winner and g:team(s.winner)
-            local who = team and team.title or ""
+            local who = team and team.title or "Somebody who left"
             for _, q in g.players do
                 if q.key == s.winner then who = q.name end
             end
             local head = if not s.winner then "Draw" elseif mine then "Victory" else "Defeat"
+            if s.phase == "over" and s.winner and g.viewer then head = `{who} wins` end
             if s.phase == "after" then head = if not s.winner then "Round drawn" else `{who} takes the round` end
             big(head, WHY[s.why] or s.why, if s.winner then g:color(s.winner) else L.ink)
-        elseif not p.alive and p.back < 60 and not (p.eyes and p.eyes.film) then
-            text(cx, B.h - 260, `Back in {math.max(1, math.ceil(p.back))}`, 24, L.ink, 0.5)
+        elseif not p.alive and p.player and p.back < 60 and not (p.eyes and p.eyes.film) then
+            B.line(cx, B.h - 260, `Back in {math.max(1, math.ceil(p.back))}`, 24)
         end
-        if s.overtime and s.phase == "live" then text(cx, 86, "Overtime. The next point wins", 20, L.bad, 0.5) end
+        if s.overtime and s.phase == "live" then B.line(cx, 90, "Overtime. The next point wins", 20, L.bad) end
         local n = B.mind(p).note
-        if n and time.now - n.t < 2.6 and s.phase == "live" then
+        if n and time.now - n.t < 2.6 and (s.phase == "live" or s.phase == "freeze") then
             local a = clamp(2.6 - (time.now - n.t), 0, 1) * clamp((time.now - n.t) / 0.15, 0, 1)
-            text(cx, 150, n.text, 28, with(n.color or L.ink, a), 0.5)
+            B.line(cx, 150, n.text, 28, n.color, a)
         end
-        local e = p.eyes
-        if e and e.label then
-            text(cx, B.h - 180, e.label, 26, L.ink, 0.5)
-            if e.sub then text(cx, B.h - 146, e.sub, 17, L.dim, 0.5) end
-        end
+        B.caption(p.eyes)
     end
 
     -- Tafel aller Spieler, solange `scores` gehalten wird und nach dem Ende
@@ -129,14 +134,20 @@ return function(B, tools)
             rated = rated or q.rating ~= nil
         end
         local w, row = if rated then 734 else 620, 34
+        -- Ohne Mannschaften bei vielen Leuten zwei Spalten, die Besten links
+        local wide = #g.cfg.teams == 0 and #g.players > 20
+        local rows = if wide then math.ceil(#g.players / 2) else math.huge
+        if wide then sides = { "", "" } end
         local all, most = w * #sides + 24 * (#sides - 1), 0
         for _, side in sides do
-            most = math.max(most, if side == "" then #g.players else g:size(side))
+            most = math.max(most, if side == "" then math.min(#g.players, rows) else g:size(side))
         end
-        -- Was nicht ins Bild passt, wird kleiner
-        local k = math.min(1, (B.w - 30) / all, (B.h - 150) / (most * row + 70))
+        -- Was nicht ins Bild passt, wird kleiner. Am Ende steht darunter die Ehrentafel
+        local room = B.hall_room(g)
+        local k = math.min(1, (B.w - 30) / all, (B.h - 150 - room) / (most * row + 70))
         local x0, y0 = -all / 2, 0
-        ui:push({ x = B.w / 2, y = math.max(120, math.min(B.h / 3, B.h - 30 - (most * row + 70) * k)), scale = k })
+        local top = math.max(120, math.min(B.h / 3, B.h - 30 - room - (most * row + 70) * k))
+        ui:push({ x = B.w / 2, y = top, scale = k })
         for i, side in sides do
             local x = x0 + (i - 1) * (w + 24)
             local list = {}
@@ -147,6 +158,7 @@ return function(B, tools)
                 if a.points + a.kills ~= b.points + b.kills then return a.points + a.kills > b.points + b.kills end
                 return a.n < b.n
             end)
+            if rows < math.huge then list = table.move(list, (i - 1) * rows + 1, math.min(i * rows, #list), 1, {}) end
             local col = if side ~= "" then g:color(side) else L.ink
             plate(x, y0, w, 58 + #list * row + 12, { 0.02, 0.025, 0.03, 0.74 }, 4)
             ui:box(x, y0, w, 3, { fill = with(col, 1), radius = 1 })
@@ -163,6 +175,11 @@ return function(B, tools)
                 if q == p then ui:box(x + 6, y, w - 12, row - 3, { fill = { 1, 1, 1, 0.09 }, radius = 2 }) end
                 local c = if q.alive then L.ink else with(L.ink, 0.45)
                 text(x + 18, y + 7, q.name, 18, c)
+                -- Seine Leitung ist weg, sein Platz wartet eine Weile auf ihn
+                if q.net and not (q.bot or q.machine) and not q.net.here then
+                    local w0 = ui:size(q.name, { style = style(L.style), size = 18 })
+                    text(x + 26 + w0, y + 11, "cut off", 13, L.bad)
+                end
                 for k, v in { q.kills, q.deaths, q.assists, math.floor(q.damage), q.points } do
                     text(x + cols[k][2], y + 7, `{v}`, 18, c, 1, { number = true })
                 end

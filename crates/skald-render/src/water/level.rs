@@ -60,7 +60,14 @@ impl WaterSet {
     pub fn who_at(&self, p: Vec3) -> usize {
         self.cell(Vec2::new(p.x, p.z)).map_or(0, |k| self.who[k] as usize)
     }
+    /// Liegt diese Stelle auf der Karte?
+    pub fn spans(&self, p: Vec2) -> bool {
+        self.index(p).is_some()
+    }
     fn cell(&self, p: Vec2) -> Option<usize> {
+        self.index(p).filter(|k| self.map[*k].y > DRY)
+    }
+    fn index(&self, p: Vec2) -> Option<usize> {
         if self.map.is_empty() {
             return None;
         }
@@ -68,7 +75,7 @@ impl WaterSet {
         if u.x < 0.0 || u.y < 0.0 || u.x >= self.n as f32 || u.y >= self.n as f32 {
             return None;
         }
-        Some(u.y as usize * self.n + u.x as usize).filter(|k| self.map[*k].y > DRY)
+        Some(u.y as usize * self.n + u.x as usize)
     }
 }
 

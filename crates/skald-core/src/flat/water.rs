@@ -1,6 +1,6 @@
 //! Wasser und Luft einer 2D-Szene: Wer eintaucht, schlägt Wellen, Loses schwimmt, und alles kommt ins Bild.
 use super::{Plane, view::Easel};
-use crate::world::{Event, World};
+use crate::world::{Event, FLAT, World};
 use glam::Vec2;
 use skald_render::{Brush, FlatView, PoolGpu, PoolView, WindGpu};
 use skald_scene::flat2d::{AirDesc, BodyKind, Pool};
@@ -21,14 +21,21 @@ impl World {
             return;
         }
         let g = p.desc.canvas.gravity;
-        for e in &mut self.entities {
-            let Some((lo, hi)) = e.box2() else { continue };
-            let Some(b) = e.body2.as_mut().filter(|b| b.on) else { continue };
-            if !matches!(b.desc.kind, BodyKind::Mover | BodyKind::Loose) {
+        let mut k = 0;
+        while let Some(i) = self.entities.next(k, FLAT) {
+            k = i + 1;
+            let e = &self.entities[i];
+            let (Some((lo, hi)), Some(b)) = (e.box2(), &e.body2) else { continue };
+            if !b.on || !matches!(b.desc.kind, BodyKind::Mover | BodyKind::Loose) {
                 continue;
             }
             let (at, wide, high) = ((lo.x + hi.x) * 0.5, hi.x - lo.x, (hi.y - lo.y).max(0.01));
             let hit = p.pool_at(Vec2::new(at, lo.y));
+            if hit.is_none() && b.wet == 0.0 {
+                continue;
+            }
+            let e = &mut self.entities[i];
+            let Some(b) = &mut e.body2 else { continue };
             let now = hit.map_or(0.0, |h| (h.1 / high).min(1.0));
             let was = std::mem::replace(&mut b.wet, now);
             let vel = b.mover.as_ref().map_or_else(|| p.space.vel(e.id), |m| m.vel);

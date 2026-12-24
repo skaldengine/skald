@@ -38,8 +38,22 @@ impl Phys {
             }
         }
     }
+    /// Ein Auto fährt durch andere Autos hindurch, solange `on` gilt. An alles andere stößt es weiter
+    pub fn car_through(&mut self, id: u32, on: bool) {
+        let Some(b) = self.bodies.get(&id).and_then(|h| self.w.bodies.get(*h)) else { return };
+        let g = if on { group(CAR, (Group::ALL ^ SOIL) ^ CAR) } else { car_group() };
+        for c in b.colliders().to_vec() {
+            if let Some(c) = self.w.colliders.get_mut(c) {
+                c.set_collision_groups(g);
+            }
+        }
+    }
     /// Stößt es auf diesem Weg an etwas Festes? Dann: wo und wie es danach dasteht
     pub fn car_trip(&self, id: u32, d: &CarDesc, t: &Trip, soft: &dyn Fn(u32) -> bool) -> Option<Stopped> {
+        // Ohne Zeit gibt es kein Tempo, und eine Teilung durch null hielte den ganzen Schritt an
+        if t.dt < 1e-5 {
+            return None;
+        }
         let body = self.w.bodies.get(*self.bodies.get(&id)?)?;
         let shape = self.w.colliders.get(*body.colliders().first()?)?.shared_shape().clone();
         let around = |(p, q): (Vec3, Quat)| shape.compute_aabb(&pose(p, q));

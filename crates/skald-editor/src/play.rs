@@ -3,6 +3,7 @@ use crate::{
     action::Action,
     editor::{Ask, Cx},
     theme::icons,
+    toast::Tone,
 };
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -33,6 +34,8 @@ pub struct Play {
     /// Schritte des Textes beim Start, und wie viele beim Spielen dazukamen: behalten oder verwerfen?
     pub steps: usize,
     pub fresh: usize,
+    /// Stand des Textes beim Anhalten, siehe [`skald_edit::Project::step_id`]. Wer danach weiterarbeitet, behält alles
+    pub last: u64,
     /// Zeitleiste: Stelle und Länge der Aufzeichnung in Sekunden
     pub at: f32,
     pub length: f32,
@@ -103,4 +106,13 @@ pub const ACTIONS: &[Action] = &[
         .icon(icons::STOP)
         .menu("Play")
         .when(|cx| cx.ed.play.on()),
+    Action::new("play.forget_saves", "Delete the saves from playing here", "", |cx| {
+        let Some(l) = &cx.live else { return };
+        let n = l.a.saves.list().iter().filter(|h| l.a.saves.delete(&h.slot)).count();
+        let text = format!("{n} saves deleted. Those of the finished game stay");
+        cx.ed.toasts.add(Tone::Good, text);
+    })
+    .icon(icons::TRASH)
+    .menu("Play")
+    .when(|cx| !cx.ed.play.on() && cx.live.as_ref().is_some_and(|l| !l.a.saves.list().is_empty())),
 ];

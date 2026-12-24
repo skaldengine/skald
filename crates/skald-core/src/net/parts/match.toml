@@ -4,6 +4,9 @@
 match = "tag:match_player"
 range = 0
 priority = 2
+# Enemies behind walls are not sent, only what the table shows of them
+sight = true
+open = ["team", "kit", "down", "kills", "deaths", "assists", "points", "damage", "rating", "gain"]
 
 [thing.match_player.fields]
 # Who it is and how they are
@@ -79,6 +82,20 @@ rate = 5
 from = "client"
 args = ["position", "text 12"]
 rate = 3
+# In the waiting room: ready or not, which match comes next
+[message.match_ready]
+from = "client"
+args = ["yes/no"]
+rate = 4
+[message.match_vote]
+from = "client"
+args = ["1..32"]
+rate = 6
+# Through whose eyes somebody who is down looks
+[message.match_watch]
+from = "client"
+args = ["player"]
+rate = 5
 [message.match_kit]
 from = "client"
 args = ["text 40"]

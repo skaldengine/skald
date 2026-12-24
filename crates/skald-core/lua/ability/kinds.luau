@@ -89,7 +89,7 @@ function K.blast(x)
     require("skald/shooter/impact").blast(x.pos, d)
     require("skald/arms/blast").at(x.pos, d, K.near(x.pos, d.radius), function(e, k, dir)
         K.hurt(e, d.damage * k * x.power * (if e == x.by then d.own else 1), x)
-        K.shove(e, (dir + v3(0, 0.35, 0)) * (d.push * k))
+        if e.alive then K.shove(e, (dir + v3(0, 0.35, 0)) * (d.push * k)) end
     end)
 end
 function K.dash(x)
@@ -130,7 +130,7 @@ function K.zone(x)
 end
 function K.spawn(x)
     local d = x.desc
-    local yaw = if x.dir then yaw_to(v3(), x.dir) else x.by.yaw
+    local yaw = if x.dir then yaw_to(v3(), x.dir) elseif x.by and x.by.alive then x.by.yaw else 0
     local at = { pos = x.pos + dir_of(yaw) * d.ahead, yaw = yaw }
     if d.prefab ~= "" then
         at.prefab = d.prefab

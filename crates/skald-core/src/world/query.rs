@@ -18,7 +18,7 @@ impl World {
         };
         match what {
             None => self.entities.of(CHAR | LOOSE).for_each(&mut add),
-            Some(_) => self.entities.iter().for_each(&mut add),
+            Some(t) => self.entities.called(t).for_each(&mut add),
         }
         all.sort_by(|a, b| a.0.total_cmp(&b.0));
         all.into_iter().map(|d| d.1).collect()

@@ -112,6 +112,13 @@ fn scan(a: &Assets) -> All {
             add(kind, &n, a.game.join(dir).join(format!("{n}.toml")), None);
         }
     }
+    for n in a.list("effects", "toml") {
+        add(AssetKind::Effect, &n, a.game.join("effects").join(format!("{n}.toml")), None);
+    }
+    // Was die Engine mitbringt, liegt in keiner Datei
+    for (n, text) in skald_core::effects::built_in_texts() {
+        add(AssetKind::Effect, *n, format!("effects/{n}.toml").into(), Some(hash(text)));
+    }
     for f in std::iter::once("materials.toml".to_string()).chain(a.below("materials", "toml")) {
         let Ok(t) = a.toml::<toml::Table>(&f) else { continue };
         for (n, v) in t.iter().filter(|(n, _)| !n.starts_with("editor_studio")) {

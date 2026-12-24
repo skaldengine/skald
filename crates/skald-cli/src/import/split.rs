@@ -3,6 +3,8 @@ use super::{
     Job,
     convert::{Cut, has_faces},
     looks::free,
+    lost::Lost,
+    merge::foreign,
     prefab::{body, text},
     slug,
     source::{Source, sentence},
@@ -18,6 +20,7 @@ const MOST: usize = 5000;
 
 pub fn run(j: &Job) -> Result<()> {
     let mut file = Source::new(&j.doc, &j.name, j.o)?;
+    file.looks.avoid(foreign(&j.dir, &j.name)?, &mut file.notes);
     let things: Vec<usize> =
         (0..file.nodes.len()).filter(|k| has_faces(&j.doc, &file.nodes[*k]) && file.roles[*k].seen()).collect();
     let count = things.len();
@@ -25,9 +28,16 @@ pub fn run(j: &Job) -> Result<()> {
     let (mut done, mut taken) = (BTreeSet::new(), BTreeSet::new());
     let (mut names, mut notes) = (vec![], BTreeSet::new());
     let mut materials: BTreeMap<String, String> = BTreeMap::new();
+    let mut lost = Lost::default();
     for k in things {
         let own = free(own_name(&j.name, &file.nodes[k].name, names.len()), &mut taken);
-        let mut i = file.convert(Cut::One(k))?;
+        let mut i = match file.convert(Cut::One(k)) {
+            Ok(i) => i,
+            Err(e) => {
+                lost.add(&own, &e);
+                continue;
+            }
+        };
         let (_, s) = center(&mut i.mesh);
         j.write_sets(&i, |s| done.contains(s))?;
         done.extend(i.sets.iter().map(|s| s.name.clone()));
@@ -46,7 +56,8 @@ pub fn run(j: &Job) -> Result<()> {
         names.push(own);
         notes.append(&mut i.notes);
     }
-    ensure!(!names.is_empty(), "The file contains no objects");
+    lost.check(!names.is_empty())?;
+    notes.extend(lost.notes());
     j.add_materials(&Vec::from_iter(materials), &mut notes)?;
     if !j.doc.lamps(&file.nodes).is_empty() {
         notes.insert("The lamps of the file are left out with --split".into());
@@ -73,5 +84,7 @@ pub fn center(m: &mut RawMesh) -> (Vec3, Vec3) {
     let (lo, hi) = bounds(m);
     let mid = Vec3::new((lo.x + hi.x) * 0.5, lo.y, (lo.z + hi.z) * 0.5);
     m.vertices.iter_mut().for_each(|v| v.pos = (Vec3::from(v.pos) - mid).into());
+    // Das Skelett kommt mit, alle anderen Knochen zählen von ihren Eltern aus
+    m.bones.iter_mut().filter(|b| b.parent < 0).for_each(|b| b.pos -= mid);
     (mid, hi - lo)
 }

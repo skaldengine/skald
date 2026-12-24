@@ -1,16 +1,16 @@
 //! Felder für mehrere Dinge zugleich. Jeder Zug an einem Regler ist ein Schritt für Rückgängig.
 //! Auch andere Bereiche dürfen das benutzen, z. B. die Umgebung.
-use super::{fits::fits, hints::Hint, names::PARTS, schema::Field, value};
+use super::{fits::fits, hints::Hint, many::once, names::PARTS, schema::Field, solid, value, values};
 use crate::{
     editor::{Cx, Editor},
     theme::{self, ROW, icons, widgets},
 };
 use anyhow::Result;
 use egui::{Context, Id, Rect, RichText, Sense, Ui, UiBuilder, vec2};
-use skald_edit::{Item, Project, ThingId, Value, schema::equal};
+use skald_edit::{Item, Project, Value, json, schema::equal};
 
 /// Breite der Namen links
-const LEFT: f32 = 0.38;
+pub const LEFT: f32 = 0.38;
 
 /// Alle Abschnitte dieser Felder
 pub fn show(ui: &mut Ui, cx: &mut Cx, items: &[Item], fields: &[Field], filter: &str) {
@@ -28,7 +28,11 @@ pub fn show(ui: &mut Ui, cx: &mut Cx, items: &[Item], fields: &[Field], filter: 
         let rare = |f: &&Field| f.hint != Hint::Rare || cx.ed.docs.p.get(items[0], &f.path).is_some();
         // Wer danach sucht, bekommt auch, was zur Form nicht passt
         let kind = cx.ed.docs.p.info(items[0].thing).map(|i| i.key.clone()).unwrap_or_default();
-        let apt = |f: &&Field| !filter.is_empty() || items.iter().any(|i| fits(&cx.ed.docs.p, *i, &kind, &f.path));
+        let apt = |f: &&Field| {
+            let (p, path) = (&cx.ed.docs.p, &f.path[..]);
+            let any = || items.iter().any(|i| fits(p, *i, &kind, path));
+            !filter.is_empty() || fits(p, items[0], &kind, path) || *once(ui.ctx(), p, items, ("fits", path), any)
+        };
         let own = fields.iter().filter(|x| x.section == f.section && hit(x)).filter(rare).filter(apt);
         let own: Vec<&Field> = own.collect();
         if own.is_empty() {
@@ -43,7 +47,11 @@ fn section(ui: &mut Ui, cx: &mut Cx, items: &[Item], own: &[&Field], lead: bool,
     // `light.power`: Den ganzen Abschnitt gibt es nur, wenn `light` dasteht
     let first = own[0];
     let table = first.part.as_deref();
-    let have = table.is_none_or(|t| items.iter().any(|i| cx.ed.docs.p.get(i.thing, t).is_some()));
+    let have = table.is_none_or(|t| {
+        let p = &cx.ed.docs.p;
+        let has = |i: &Item| p.get(i.thing, t).is_some();
+        has(&items[0]) || *once(ui.ctx(), p, items, ("part", t), || items.iter().any(has))
+    });
     if !have && !lead {
         return;
     }
@@ -58,17 +66,17 @@ fn section(ui: &mut Ui, cx: &mut Cx, items: &[Item], own: &[&Field], lead: bool,
         }
     });
     if let Some(t) = table.filter(|_| act > 0) {
-        let new = if t == "collider" {
-            serde_json::json!({"shape": "box", "size": [0.5, 0.5, 0.5]})
-        } else if ["b", "c"].contains(&t) {
+        let new = |i: &Item| match t {
+            "collider" => solid::fresh(cx, i.thing),
             // Zweite Lage eines Materials: erst dieselbe Textur, die gibt es sicher
-            serde_json::json!({ "set": cx.ed.docs.p.get(items[0].thing, "a.set").unwrap_or("rock".into()) })
-        } else {
-            serde_json::json!({})
+            "b" | "c" => json!({ "set": cx.ed.docs.p.get(i.thing, "a.set").unwrap_or("rock".into()) }),
+            _ => json!({}),
         };
+        let new: Vec<Value> = items.iter().map(new).collect();
         let label = format!("{} {t}", if act == 1 { "Add" } else { "Remove" });
         cx.ed.edit(&label, |p| {
-            each(p, items, |p, i| if act == 1 { p.set(i.thing, t, new.clone()) } else { p.unset(i.thing, t) })
+            let mut all = items.iter().zip(new);
+            all.try_for_each(|(i, v)| if act == 1 { p.set(i.thing, t, v) } else { p.unset(i.thing, t) })
         });
         widgets::open_section(ui, first.section, act == 1);
     }
@@ -85,13 +93,13 @@ fn section(ui: &mut Ui, cx: &mut Cx, items: &[Item], own: &[&Field], lead: bool,
 }
 fn icon(section: &str) -> &'static str {
     match section {
-        "Transform" | "Where" => icons::ARROWS_OUT_CARDINAL,
+        "Transform" | "Where" | "Where they start" => icons::ARROWS_OUT_CARDINAL,
         "Look" => icons::PALETTE,
         "Base layer" | "Second layer" | "Rock on slopes, fine structure" => icons::STACK,
         "Age and weather" => icons::LEAF,
         "Collider" => icons::SHIELD,
         "Script" | "Own shader" => icons::CODE,
-        "Light" => icons::LIGHTBULB,
+        "Light" | "Real lamps" => icons::LIGHTBULB,
         "Fire" => icons::FIRE,
         "Water" => icons::WAVES,
         "Mist" | "Air and weather" => icons::CLOUD_FOG,
@@ -116,7 +124,12 @@ fn icon(section: &str) -> &'static str {
         "Joint" | "Fastened at" => icons::LINK,
         "Links" | "Ends" => icons::LINE_SEGMENTS,
         "Cloth" => icons::FLAG_BANNER,
-        "Forces inside" => icons::WIND,
+        "Forces inside" | "Motion" => icons::WIND,
+        "How many" => icons::DOTS_NINE,
+        "Held by its source" => icons::MAGNET,
+        "Trail" => icons::SHOOTING_STAR,
+        "Life" => icons::HOURGLASS,
+        "Sound" => icons::SPEAKER_HIGH,
         "Vehicle" => icons::CAR,
         "Wheels" => icons::CIRCLE,
         _ => icons::SLIDERS_HORIZONTAL,
@@ -124,12 +137,17 @@ fn icon(section: &str) -> &'static str {
 }
 /// Eine Zeile: Name, Wert, zurück zur Vorgabe
 pub fn row(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field) {
+    let p = &cx.ed.docs.p;
     let value = |i: &Item| {
-        let v = cx.ed.docs.p.value(*i, &f.path).unwrap_or(f.default.clone());
+        let v = p.value(*i, &f.path).unwrap_or(f.default.clone());
         if v.is_null() { f.shown.clone() } else { v }
     };
-    let vals: Vec<Value> = items.iter().map(value).collect();
-    let own = items.iter().any(|i| cx.ed.docs.p.get(*i, &f.path).is_some());
+    let read = || {
+        let vals: Vec<Value> = items.iter().map(value).collect();
+        (vals, items.iter().any(|i| p.get(*i, &f.path).is_some()))
+    };
+    let seen = once(ui.ctx(), p, items, ("value", &f.path[..]), read);
+    let (vals, own) = (&seen.0, seen.1);
     let all = ui.available_width();
     let left = (all * LEFT).clamp(76.0, 190.0);
     ui.horizontal_top(|ui| {
@@ -139,23 +157,14 @@ pub fn row(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field) {
         let name = widgets::cut(ui, &f.title, 12.0, ink, left - 14.0);
         ui.painter().galley(r.left_center() + vec2(10.0, -name.size().y / 2.0), name, ink);
         let resp = resp.on_hover_ui(|ui| tip(ui, f));
-        resp.context_menu(|ui| {
-            if ui.add_enabled(own, egui::Button::new("Back to the default")).clicked() {
-                reset(cx, items, f);
-                ui.close();
-            }
-            if ui.button("Copy the key").clicked() {
-                ui.ctx().copy_text(f.path.clone());
-                ui.close();
-            }
-        });
+        resp.context_menu(|ui| values::menu(ui, cx, items, f, own));
         let w = all - left - 4.0 - 22.0;
         let top = r.right_top() + vec2(4.0, 0.0);
         let place = UiBuilder::new().max_rect(Rect::from_min_size(top, vec2(w, ROW)));
         ui.scope_builder(place, |ui| {
             ui.set_width(w);
             ui.push_id(&f.path, |ui| {
-                if let Some(c) = value::ui(ui, cx, items, f, &vals) {
+                if let Some(c) = value::ui(ui, cx, items, f, vals) {
                     change(ui.ctx(), cx.ed, items, f, c);
                 }
             });
@@ -189,7 +198,7 @@ pub fn short(v: &Value) -> String {
         v => n(v),
     }
 }
-fn reset(cx: &mut Cx, items: &[Item], f: &Field) {
+pub(super) fn reset(cx: &mut Cx, items: &[Item], f: &Field) {
     cx.ed.edit(&format!("Reset {}", f.title.to_lowercase()), |p| each(p, items, |p, i| p.unset(i, &f.path)));
 }
 
@@ -215,35 +224,19 @@ fn change(ctx: &Context, ed: &mut Editor, items: &[Item], f: &Field, c: Change) 
                 v = &Value::Null;
             }
             if !p.get(*i, &f.path).is_some_and(|o| equal(&o, v)) {
-                // Zeilen kennen nur ihre Spalten, alles andere gilt für das ganze [[place]]
-                let to = if i.row.is_some() && p.set(*i, &f.path, v.clone()).is_ok() { continue } else { i.thing };
-                p.set(to, &f.path, v.clone())?;
-                refit(p, to, &f.path)?;
+                put(p, *i, &f.path, v)?;
             }
         }
         Ok(())
     });
 }
-/// Eine Kugel hat eine Zahl als Größe, ein Kasten drei: Eine neue Form behält, was davon passt
-fn refit(p: &mut Project, i: ThingId, path: &str) -> Result<()> {
-    if path == "kind" {
-        return crate::data::strip(p, i);
-    }
-    let Some(at) = path.strip_suffix("shape") else { return Ok(()) };
-    let n = match p.get(i, path).as_ref().and_then(Value::as_str) {
-        Some("box") => 3,
-        Some("sphere") => 1,
-        Some("capsule" | "cylinder") => 2,
-        _ => return Ok(()),
-    };
-    let size = format!("{at}size");
-    let Some(Value::Array(mut old)) = p.get(i, &size) else { return Ok(()) };
-    if old.is_empty() || old.len() == n {
+/// Zeilen kennen nur ihre Spalten, alles andere gilt für das ganze [[place]]
+pub(super) fn put(p: &mut Project, i: Item, path: &str, v: &Value) -> Result<()> {
+    if i.row.is_some() && p.set(i, path, v.clone()).is_ok() {
         return Ok(());
     }
-    let last = old[old.len() - 1].clone();
-    old.resize(n, last);
-    p.set(i, &size, Value::Array(old))
+    p.set(i.thing, path, v.clone())?;
+    if path == "kind" { crate::data::strip(p, i.thing) } else { solid::refit(p, i.thing, path) }
 }
 fn each(p: &mut Project, items: &[Item], f: impl Fn(&mut Project, Item) -> Result<()>) -> Result<()> {
     items.iter().try_for_each(|i| f(p, *i))

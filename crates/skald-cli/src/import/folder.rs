@@ -1,18 +1,19 @@
 //! Ein ganzer Ordner auf einmal: jede Datei darin unter ihrem eigenen Namen. Eine kaputte hält die anderen nicht auf,
 //! und am Ende steht, was mitkam und was nicht.
 use super::{Opts, one, record};
-use crate::names::slug;
-use anyhow::{Result, ensure};
+use crate::names::{name_ok, slug};
+use anyhow::{Result, anyhow, ensure};
 use skald_core::files::Workspace;
 use std::{
     collections::{BTreeMap, BTreeSet, HashMap, HashSet},
+    panic::{AssertUnwindSafe, catch_unwind},
     path::{Path, PathBuf},
 };
 
 /// Tiefer sucht niemand seine Modelle
 const DEEP: usize = 16;
 /// Dateien mit Modellen darin, die nur ihr eigenes Programm lesen kann. Nur sie werden als ausgelassen genannt
-const FOREIGN: [&str; 20] = [
+const FOREIGN: [&str; 19] = [
     "blend",
     "max",
     "ma",
@@ -29,7 +30,6 @@ const FOREIGN: [&str; 20] = [
     "abc",
     "uasset",
     "umap",
-    "prefab",
     "unitypackage",
     "ztl",
     "x3d",
@@ -41,6 +41,8 @@ struct Found {
     files: Vec<(PathBuf, String)>,
     /// Dasselbe noch einmal in einem anderen Format
     twins: Vec<PathBuf>,
+    /// Szenen anderer Engines. Sie enthalten die Modelle neben ihnen, und jede will ihren eigenen Namen
+    scenes: Vec<PathBuf>,
     /// Endung → Anzahl
     foreign: BTreeMap<String, usize>,
 }
@@ -58,7 +60,8 @@ fn walk(dir: &Path, sub: &Path, deep: usize, out: &mut Vec<PathBuf>) {
         }
     }
 }
-/// Wie die Dateien beim letzten Mal hießen: Weg im Ordner → Name. Was sich nicht unterscheiden lässt, fehlt
+/// Wie die Dateien beim letzten Mal hießen: Weg im Ordner → Name. Was sich nicht unterscheiden lässt, fehlt. Dazu die
+/// Namen von Dingen aus anderen Ordnern, damit keine Datei hier sie nimmt. Bei ihnen steht der ganze Weg
 fn before(dir: &Path, folder: &Path, all: &[PathBuf]) -> Result<HashMap<PathBuf, String>> {
     let old = record::load(dir)?;
     let mut by: HashMap<String, Vec<&PathBuf>> = HashMap::new();
@@ -70,6 +73,12 @@ fn before(dir: &Path, folder: &Path, all: &[PathBuf]) -> Result<HashMap<PathBuf,
         let own = names.get(way.as_str()).map_or(&[][..], |n| n);
         if let ([p], [n]) = (&files[..], own) {
             out.insert(p.to_path_buf(), n.to_string());
+        }
+    }
+    // Gibt es die Datei nicht mehr, ist sie wohl umgezogen und liegt jetzt hier
+    for (n, r) in old.iter().filter(|(_, r)| !by.contains_key(&r.file) && dir.join(&r.file).exists()) {
+        for n in r.models.iter().chain([n]) {
+            out.insert(dir.join(&r.file).join(n), n.clone());
         }
     }
     Ok(out)
@@ -88,7 +97,9 @@ fn sort(mut all: Vec<PathBuf>, front: Option<&str>, old: &HashMap<PathBuf, Strin
         let e = end(&p);
         let motion = skald_read::MOTIONS.contains(&e.as_str());
         if rank(&p).is_none() && !motion {
-            if FOREIGN.contains(&e.as_str()) {
+            if skald_read::SCENES.contains(&e.as_str()) {
+                f.scenes.push(p);
+            } else if FOREIGN.contains(&e.as_str()) {
                 *f.foreign.entry(e).or_default() += 1;
             }
             continue;
@@ -99,7 +110,12 @@ fn sort(mut all: Vec<PathBuf>, front: Option<&str>, old: &HashMap<PathBuf, Strin
         }
         let part = |s: Option<&std::ffi::OsStr>| slug(&s.unwrap_or_default().to_string_lossy());
         let (own, above) = (part(p.file_stem()), part(p.parent().and_then(Path::file_name)));
-        let own = if own.is_empty() { "model".into() } else { own };
+        // `con.glb` hieße wie ein Gerät von Windows
+        let own = match own {
+            o if o.is_empty() => "model".into(),
+            o if !name_ok(&o) => format!("model_{o}"),
+            o => o,
+        };
         let with = |parts: &[&str]| parts.iter().filter(|p| !p.is_empty()).copied().collect::<Vec<_>>().join("_");
         let front = front.unwrap_or_default();
         // Gibt es den Namen schon, hilft der Ordner, und wenn der nicht reicht, eine Nummer
@@ -141,7 +157,9 @@ pub fn run(root: &Workspace, dir: &Path, o: &Opts) -> Result<()> {
         let shown = file.to_string_lossy().replace('\\', "/");
         println!("[{}/{}] {shown}", i + 1, f.files.len());
         let own = Opts { file: o.file.join(file), name: Some(name.clone()), ..o.clone() };
-        if let Err(e) = one(root, dir, name, &own, Some(&pack)) {
+        // Auch ein Absturz beim Lesen gilt nur für diese Datei
+        let done = catch_unwind(AssertUnwindSafe(|| one(root, dir, name, &own, Some(&pack))));
+        if let Err(e) = done.unwrap_or_else(|_| Err(anyhow!("reading it broke off, the file is probably damaged"))) {
             println!("  Failed: {e:#}");
             failed.push(shown);
         }
@@ -149,6 +167,13 @@ pub fn run(root: &Workspace, dir: &Path, o: &Opts) -> Result<()> {
     println!("\nImported {} of {} files from {}", f.files.len() - failed.len(), f.files.len(), o.file.display());
     for t in &f.twins {
         println!("  Skipped {}: the same thing is there in a better format", t.display());
+    }
+    if let [first, rest @ ..] = &f.scenes[..] {
+        let more = if rest.is_empty() { String::new() } else { format!(" and {} more scenes", rest.len()) };
+        println!(
+            "  Not taken: {}{more}. A scene comes by itself, with all its models: skald import FILE --scene NAME",
+            first.display()
+        );
     }
     if !foreign.is_empty() {
         println!("  Not read: {foreign}. Only their own programs can open them, export .glb there");
@@ -175,6 +200,9 @@ mod tests {
         let f = named(&["a/x.obj", "x.obj"], None);
         let names: Vec<&str> = f.files.iter().map(|f| f.1.as_str()).collect();
         assert_eq!(names, ["x", "a_x"], "the upper one comes first");
+        let f = named(&["con.glb", "日本.glb", "Größe 1.obj"], None);
+        let names: Vec<&str> = f.files.iter().map(|f| f.1.as_str()).collect();
+        assert_eq!(names, ["model_con", "groesse_1", "model"], "every name works as a file");
     }
     #[test]
     fn names_stay_when_a_file_joins() {
@@ -193,8 +221,23 @@ mod tests {
         std::fs::remove_dir_all(dir).unwrap();
     }
     #[test]
+    fn things_from_another_folder_keep_their_names() {
+        let dir = std::env::temp_dir().join(format!("skald_folder_two_{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("old")).unwrap();
+        std::fs::write(dir.join("old/x.obj"), "").unwrap();
+        let of = |f: &str| record::Record { file: f.into(), ..Default::default() };
+        let old = record::All::from([("x".to_string(), of("old/x.obj")), ("y".into(), of("gone/y.obj"))]);
+        record::save(&dir, &old).unwrap();
+        let all: Vec<PathBuf> = ["x.obj", "y.obj"].map(PathBuf::from).to_vec();
+        let old = before(&dir, &dir.join("pack"), &all).unwrap();
+        let names: Vec<String> = sort(all, None, &old).files.into_iter().map(|f| f.1).collect();
+        assert_eq!(names, ["x_2", "y"], "the file of y is gone, so it moved here");
+        std::fs::remove_dir_all(dir).unwrap();
+    }
+    #[test]
     fn the_best_format_wins() {
-        let f = named(&["x.obj", "x.FBX", "x.glb", "y.obj", "x.blend", "z.blend"], None);
+        let f = named(&["x.obj", "x.FBX", "x.glb", "y.obj", "x.blend", "z.blend", "level.tscn"], None);
+        assert_eq!(f.scenes, [PathBuf::from("level.tscn")]);
         let files: Vec<_> = f.files.iter().map(|f| f.0.to_string_lossy().into_owned()).collect();
         assert_eq!((files, f.twins.len()), (vec!["x.glb".to_string(), "y.obj".into()], 2));
         assert_eq!(f.foreign, BTreeMap::from([("blend".to_string(), 2)]));

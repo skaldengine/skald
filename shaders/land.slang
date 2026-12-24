@@ -1,5 +1,6 @@
 // Boden einer Landschaft, je Bildpunkt einmal: Dreieck suchen, die stärksten Böden mischen, Spuren, Ferne, Wetter.
 // Eigener Einstieg neben resolve(), damit Spiele ohne Landschaft nichts davon merken und kein Shader zu groß wird.
+#include "decals.slang"
 #include "geometry_corner.slang"
 #include "geometry_lists.slang"
 #include "land_far.slang"
@@ -96,8 +97,20 @@ void tracks(inout Work w, VOut v) {
     w.s.ao *= 1 - saturate(tr.x * 2.5) * .35;
     w.sparkle *= 1 - tr.y * .8;
 }
+/// Kleben in diesem Bild Aufkleber? Fest je Einstieg, sonst zahlte auch, wer keine hat
+static bool STUCK = false;
+
 [shader("compute")] [numthreads(8, 8, 1)]
 void resolve_land(uint3 id: SV_DispatchThreadID) {
+    STUCK = false;
+    land_pixel(id);
+}
+[shader("compute")] [numthreads(8, 8, 1)]
+void resolve_land_stuck(uint3 id: SV_DispatchThreadID) {
+    STUCK = true;
+    land_pixel(id);
+}
+void land_pixel(uint3 id) {
     if (any(id.xy >= pc.size)) return;
     uint n = TU[pc.vis].Load(int3(id.xy, 0));
     if (n == 0) return;
@@ -120,6 +133,9 @@ void resolve_land(uint3 id: SV_DispatchThreadID) {
     w.view /= w.dist;
     w.geo = dot(v.geo, w.view) < 0 ? -v.geo : v.geo;
     w.bias = exp2(f->mip_bias);
+    float2 dice = blue2(f, id.xy, 5);
+    DITHER = dice.x;
+    LEAN = dice.y;
     w.wx = v.dwx * w.bias;
     w.wy = v.dwy * w.bias;
     float wet = land_ground(w, v, l, s.w, s.moist);
@@ -128,6 +144,7 @@ void resolve_land(uint3 id: SV_DispatchThreadID) {
     far_wood(w, v, l, s.wood);
     far_water(w, l, s.water);
     w.s.ao *= lerp(.4, 1, s.light);
+    if (STUCK && f->decals_n != 0) decals(w, v);
     if (f->water_map != NONE) wet_shore(w, v);
     wet_falls(w, v);
     weathered(w, v);

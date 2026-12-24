@@ -135,7 +135,8 @@ impl World {
             }
             let e = &mut ents[i];
             (e.pos, e.rot) = (p, q);
-            if let Some(b) = &mut e.body {
+            // Das Deck eines Boots ist ein fester Körper, der seinem Rumpf erst noch nachziehen muss
+            if let Some(b) = e.body.as_mut().filter(|b| b.mass > 0.0) {
                 (b.at.0, b.at.1) = (p, q);
             }
         });

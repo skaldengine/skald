@@ -20,7 +20,8 @@ bool blocked(Frame* f, float3 o, float3 d, float tmax, inout uint s) {
         Instance* i = f->instances + id;
         uint m = i->materials[ray_tri(i, f->meshes + i->mesh, pr).w];
         if ((f->materials[m].flags & M_HAIR) != 0 && rnd(s) < .55) continue;
-        if (solid_at(f, id, pr, q.CandidateTriangleBarycentrics())) q.CommitNonOpaqueTriangleHit();
+        float2 bc = q.CandidateTriangleBarycentrics();
+        if (solid_at(f, id, pr, bc) && !slips(f, id, bc)) q.CommitNonOpaqueTriangleHit();
     }
     return q.CommittedStatus() != COMMITTED_NOTHING;
 }

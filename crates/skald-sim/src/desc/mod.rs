@@ -2,6 +2,7 @@
 mod house;
 mod kind;
 mod people;
+mod share;
 mod start;
 mod street;
 mod trade;
@@ -9,6 +10,7 @@ mod trade;
 pub use house::{BuildingDesc, Cost, Emit, Solid};
 pub use kind::{FieldDesc, KindDesc, LookDesc};
 pub use people::{NeedDesc, PeopleDesc, PlanDesc, SicknessDesc};
+pub use share::ShareDesc;
 pub use start::{StartBuilding, StartDesc, StartRoad, StartTown, StartZone};
 pub use street::{RoadDesc, SupplyDesc, ZoneDesc};
 pub use trade::{CartDesc, FireDesc, GoodsDesc, RecipeDesc, TradeDesc};
@@ -81,6 +83,7 @@ pub struct SimDesc {
     pub supply: BTreeMap<String, SupplyDesc>,
     pub zone: BTreeMap<String, ZoneDesc>,
     pub fire: Option<FireDesc>,
+    pub share: Option<ShareDesc>,
     pub start: StartDesc,
 }
 impl SimDesc {
@@ -124,6 +127,7 @@ impl SimDesc {
         one(&mut self.carts, o.carts, "carts")?;
         one(&mut self.trade, o.trade, "trade")?;
         one(&mut self.fire, o.fire, "fire")?;
+        one(&mut self.share, o.share, "share")?;
         map(&mut self.param, o.param, "param")?;
         map(&mut self.layer, o.layer, "layer")?;
         map(&mut self.kind, o.kind, "kind")?;
@@ -152,6 +156,9 @@ impl SimDesc {
         for n in self.kind.keys() {
             let taken = ["cells", "people", "buildings", "carts"].contains(&&n[..]);
             ensure!(!taken, "[kind.{n}]: this name belongs to the engine");
+        }
+        for (n, l) in &self.layer {
+            ensure!(l.min <= l.max, "[layer.{n}]: min = {} is larger than max = {}, swap them", l.min, l.max);
         }
         for (n, r) in &self.recipe {
             self.goods_exist(r.from.keys().chain(r.makes.keys()), &format!("[recipe.{n}]"))?;
@@ -198,6 +205,7 @@ impl SimDesc {
                 ensure!(self.building.contains_key(b), "[zone.{n}]: there is no [building.{b}]");
             }
         }
+        self.share.iter().try_for_each(ShareDesc::check)?;
         self.start.check(self)
     }
     fn goods_exist<'a>(&self, all: impl Iterator<Item = &'a String>, what: &str) -> Result<()> {
@@ -217,6 +225,13 @@ impl SimDesc {
     }
     pub fn ground(&self) -> GroundDesc {
         self.ground.clone().unwrap_or_default()
+    }
+    pub fn share(&self) -> ShareDesc {
+        self.share.clone().unwrap_or_default()
+    }
+    /// Rechnet im Netz nur der Server?
+    pub fn is_shared(&self) -> bool {
+        self.share.as_ref().is_none_or(|s| s.on)
     }
     /// Gibt es Menschen und Häuser?
     pub fn has_town(&self) -> bool {

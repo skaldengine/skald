@@ -71,6 +71,11 @@ impl Road {
         let surface = self.patches.iter().find(hit).map_or(self.surfaces[1], |p| p.surface);
         Cut { y: base - fall + from, surface, even: false }
     }
+    /// Liegt bei `s`, `t` nur das Bankett, und ist es weich?
+    pub fn soft_verge(&self, s: f32, t: f32) -> bool {
+        let hard = ["asphalt", "concrete", "cobbles", "metal", "wood"].contains(&self.desc.verge.as_str());
+        !hard && self.cut(&self.at(s), s, t).surface == self.surfaces[1]
+    }
     /// Höhe und Normale der Straße. Nichts, wo ihr eigener Boden aufhört
     pub fn surface(&self, p: Vec3) -> Option<(f32, Vec3, Cut, Place)> {
         self.surface_at(self.place(p)?)

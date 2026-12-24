@@ -12,16 +12,25 @@ local function norm(v)
 end
 -- Augenhöhe: der Kopf der Figur, sonst geschätzt
 local heads = {}
+local seen = {}
 function C.head(e, bone)
     if type(e) == "vector" then return e end
+    -- Wer fort ist, bleibt im Bild dort, wo er zuletzt war
+    if not e.alive then return seen[e.id] or cam.target end
     local b = heads[e] or bone or "head"
     if b then
         local ok, p = pcall(function() return e:bone(b) end)
-        if ok then return p + UP * 0.06 * e.scale end
+        if ok then
+            seen[e.id] = p + UP * 0.06 * e.scale
+            return seen[e.id]
+        end
         heads[e] = false
     end
-    return e.pos + UP * 1.6 * e.scale
+    seen[e.id] = e.pos + UP * 1.6 * e.scale
+    return seen[e.id]
 end
+-- Wer mitten im Gespräch verschwand, hat keinen Ort mehr
+local function gone(e) return type(e) ~= "vector" and not e.alive end
 -- Wackeln einer Schulterkamera: wenige langsame Schwingungen, deren Verhältnis nie aufgeht
 local function breath(t, k)
     return math.sin(t * 0.83 + k) * 0.5 + math.sin(t * 1.37 + k * 2.3) * 0.3 + math.sin(t * 2.71 + k * 4.1) * 0.12
@@ -132,6 +141,7 @@ function C.begin(a, b)
 end
 -- kind: over, medium, close, two, wide. blend: Sekunden weich hinüber statt Schnitt
 function C.show(kind, a, b, blend, secs)
+    if gone(a) or gone(b) then return end
     local ea, eb = C.head(a), C.head(b)
     local s, bad = choose(kind, ea, eb)
     if bad > 2.5 and kind ~= "medium" then
@@ -164,7 +174,7 @@ on_tick(function(_, real)
     s.t += real
     -- Langsam näher heran, solange die Einstellung steht
     local k = smooth(s.t / (s.secs * 1.6)) * s.push
-    local a = C.head(s.a)
+    local a = if gone(s.a) then s.ha + (s.drift or v3()) else C.head(s.a)
     -- Kopfbewegungen folgt sie träge
     s.drift = (s.drift or v3()) + ((a - s.ha) - (s.drift or v3())) * (1 - math.exp(-2.5 * real))
     local pos, target = s.pos + s.drift * 0.6, s.target + s.drift

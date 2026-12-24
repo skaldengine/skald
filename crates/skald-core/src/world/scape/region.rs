@@ -1,4 +1,5 @@
-//! Gegenden eines Landes: Stimmung, Wetter und Klang folgen der Kamera, Skripte erfahren, wo sie ist.
+//! Gegenden eines Landes: Stimmung, Wetter und Klang folgen der Kamera, Skripte erfahren, wo sie ist. Rechnen alle
+//! Mitspieler dasselbe Spiel, folgen Wetter und Skripte der ersten Figur, sonst wäre es bei jedem anders.
 use super::Scape;
 use crate::world::{AudioCmd, Event, Ring, World};
 use glam::{Vec3, Vec3Swizzles};
@@ -13,7 +14,7 @@ const OUT: f32 = 0.45;
 const FRONT: f32 = 25.0;
 
 /// Eine Kamera und die Gegenden um sie
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub struct Place {
     inside: HashSet<usize>,
     /// Diese bestimmt ihr Wetter
@@ -45,26 +46,34 @@ pub fn state(region: &str) -> String {
 }
 impl World {
     pub(crate) fn tend_regions(&mut self) {
+        // Jede Kamera für sich, in einer Runde für alle nur die erste Figur
+        let common = self.base.is_some().then(|| self.common_eye());
+        let count = if common.is_some() { 1 } else { self.panes.count() };
         let Some(s) = self.scape.as_mut().filter(|s| !s.country.land.desc.region.is_empty()) else { return };
         s.region_tick = s.region_tick.wrapping_add(1);
-        if s.region_tick % EVERY != 1 && s.places.len() == self.panes.count() {
+        if s.region_tick % EVERY != 1 && s.places.len() == count {
             return;
         }
         let country = s.country.clone();
         let all = &country.land.desc.region;
-        s.places.resize_with(self.panes.count(), Place::default);
+        s.places.resize_with(count, Place::default);
         // So viele kennen sich schon aus, und so viele haben schon ihr eigenes Wetter
         let (old, apart) = (s.places.iter().take_while(|p| p.known).count(), self.weather.apart());
-        // Was jede Kamera erfährt. Klänge hören alle zusammen, also so laut, wie es für die nächste ist
+        // Klänge hören alle vor diesem Bildschirm zusammen, also so laut, wie es für die nächste Kamera ist
+        let ears: Vec<Vec3> = once(self.cam.pos).chain(self.panes.more.iter().map(|m| m.0.pos)).collect();
         let mut loud = vec![0f32; all.len()];
+        for ear in &ears {
+            country.land.regions(ear.xz()).for_each(|(i, k)| loud[i] = loud[i].max(k));
+        }
+        // Was jede Kamera erfährt
+        let eyes = common.map_or(ears, |c| vec![c]);
         let mut turns: Vec<(usize, Option<usize>, bool)> = vec![];
-        for (view, eye) in once(self.cam.pos).chain(self.panes.more.iter().map(|m| m.0.pos)).enumerate() {
+        for (view, eye) in eyes.into_iter().enumerate() {
             let first = s.places[0].ruler;
             let p = &mut s.places[view];
             let mut share = vec![0f32; all.len()];
             country.land.regions(eye.xz()).for_each(|(i, k)| share[i] = k);
             for (i, r) in all.iter().enumerate() {
-                loud[i] = loud[i].max(share[i]);
                 let was = p.inside.contains(&i);
                 if share[i] > IN && !was || share[i] < OUT && was {
                     if was {
@@ -90,8 +99,10 @@ impl World {
             let (key, how) = (format!("region {i}"), Ring { outside: true, ..Ring::default() });
             self.audio.push(AudioCmd::Loop { key, name: r.sound.clone(), vol, fade: 0.8, how });
         }
-        let Some(d) = self.scene.weather.as_ref().filter(|_| !turns.is_empty()) else { return };
-        let plain = d.state.clone();
+        if turns.is_empty() {
+            return;
+        }
+        let Some(plain) = self.plain_weather() else { return };
         for (view, ruler, slow) in turns {
             // Ab jetzt unterscheiden sie sich: Jede behält das Wetter, das sie eben noch sah. Wer neu ist, beginnt mit dem
             // neuen der ersten

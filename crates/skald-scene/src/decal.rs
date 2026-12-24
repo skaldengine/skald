@@ -63,7 +63,8 @@ impl DecalDesc {
             alpha: self.alpha,
             tint: self.tint,
             glow: self.glow,
-            born: if self.fade_in > 0.0 { now } else { now - 1.0 },
+            // Ein wenig früher: Sonst fehlte er im ersten Bild. Shader des Spiels zählen ab hier sein Alter
+            born: if self.fade_in > 0.0 { now } else { now - 0.05 },
             ends: if self.life > 0.0 { now + self.life + self.fade } else { FOREVER },
             fade_in: self.fade_in,
             fade: self.fade,

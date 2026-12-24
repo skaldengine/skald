@@ -5,6 +5,8 @@ skald build
 skald pack check "dist/My Game"
 ```
 
+In the [editor](editor.md#projects), *File* › *Build the game* does the same.
+
 `skald build` runs `check`, takes the player, which is the engine without its dev tools, and puts everything the game uses into `dist/<title>/`. The folder `art/` of a game, for scripts and files its models are made from, stays out. That needs a graphics card, because the assets are cooked in the process. The player comes with the engine. Only who has [built Skald from its sources](getting-started.md#build-from-source) needs Cargo here: then the player is compiled too, so that it contains the changes to the engine. `skald pack check` then reads the finished folder completely, as a last test before it goes out.
 
 All `.toml` and `.luau` files of the game folder come along, subfolders included, except `bots/` and `pictures/`. `pictures.toml` is there so that players can write a [report](graphics-cards.md#a-report-from-somebody-elses-computer) with `--report`. Of the models, textures and skies only those that a scene, a character or `preload` names. Recordings in `speech/` come along with their finished lip movements.
@@ -17,9 +19,9 @@ All `.toml` and `.luau` files of the game folder come along, subfolders included
 | `base.skp`, `scene-….skp`, … | [Pack files](#pack-files) with everything else |
 | `skald.pack` | A small text file: which game to start and which pack files belong to it |
 
-The folder can be copied anywhere. The program reads only its own folder and writes nothing into it, except a report that somebody asks for. The saved games (`saves/`), the driver's pipeline cache and notes about [crashes](graphics-cards.md#after-a-crash) are in `%APPDATA%/<game>/`, on Linux in `~/.local/share/<game>/`.
+The folder can be copied anywhere. The program reads only its own folder and writes nothing into it, except a report that somebody asks for. The saved games (`saves/`), the driver's pipeline cache, notes about [crashes](graphics-cards.md#after-a-crash) and pieces of [navigation meshes](ai.md) that this processor rounds differently (`cache/`) are in `%APPDATA%/<game>/`, on Linux in `~/.local/share/<game>/`.
 
-A game that people [play together](networking.md) can be its own server: `"My Game.exe" --server --scene arena` needs no window and no graphics card. `--join`, `--host` and the other arguments are listed with `--help`.
+A game that people [play together](networking.md) can be its own server: `"My Game.exe" --server --scene arena` needs no window and no graphics card. `--join`, `--host` and the other arguments are listed with `--help`. An argument it does not know ends the program with a sentence that names those it does.
 
 [XeSS and DLSS](upscaling.md#xess-and-dlss) do not come along by themselves.
 

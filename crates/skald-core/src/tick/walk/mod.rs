@@ -118,6 +118,10 @@ impl World {
         }
         let e = &mut self.entities[i];
         let c = e.char.as_mut().unwrap();
+        // Angehalten an der Wand oder im Wasser: Auch die Schwerkraft wartet
+        if adt == 0.0 && c.travel.as_ref().is_some_and(|t| t.attached()) {
+            return None;
+        }
         let d = c.wish() - c.vel;
         c.reel = (c.reel - dt).max(0.0);
         c.vel += d.clamp_length_max(c.grip() * dt);
@@ -167,7 +171,7 @@ impl World {
         let (low, high) =
             (c.step(s) * 1.4 + wide * 0.8 - (c.vy * dt).min(0.0), c.desc.height * s + (c.vy * dt).max(0.0));
         let mut foot = phys.footing(height.as_deref(), id);
-        if c.solid {
+        if c.solid || foot.void() {
             foot = foot.within(old - Vec3::new(wide, low, wide), old + Vec3::new(wide, high, wide));
         }
         let m = Mover::new(phys, foot, c.build(id, s), c, s);

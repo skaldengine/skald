@@ -42,6 +42,13 @@ function R.remove(r)
     if i then table.remove(R.list, i) end
 end
 
+-- Vor allen Schützen: Fahrzeuge vergessen, die es nicht mehr gibt
+function R.clean()
+    for i = #R.list, 1, -1 do
+        if not R.list[i].e.alive then R.remove(R.list[i]) end
+    end
+end
+
 local function vec(t) return v3(t[1], t[2], t[3]) end
 -- Eine Stelle neben dem Fahrzeug, in seinen Achsen, aber auf der Höhe seines Bodens
 local function beside(r, x, z) return r.e.pos + flat(r.e.right) * x - flat(r.e.forward) * z end
@@ -104,7 +111,7 @@ local function vacate(s)
     if not r then return end
     if r.seats[s.place] == s then r.seats[s.place] = nil end
     s.ride, s.place, s.leaving, s.course = nil, nil, nil, nil
-    if s.look and s.look.gun then s.look.gun.visible = true end
+    if s.look and s.look.gun and s.look.gun.alive then s.look.gun.visible = true end
     if s.hop then s.s.push = flat(s.hop) * 0.5 end
     s.hop = nil
 end
@@ -138,9 +145,15 @@ end
 function R.leave(s, secs)
     local r, q = s.ride, R.seat(s)
     if not r or s.leaving and secs ~= 0 then return end
+    -- Das Fahrzeug ist fort: Es bleibt nur, aufzustehen
+    if not r.e.alive then
+        if s.e.alive then s.e:dismount(0) end
+        emit("ride", { s = s, ride = r, seat = s.place, on = false })
+        return vacate(s)
+    end
     local side, to = way(r, q)
     s.stood, s.hop, s.leaving = to + UP * s.eye_height, r.car.vel, true
-    s.e:dismount(secs or 0.7, side)
+    if s.e.alive then s.e:dismount(secs or 0.7, side) end
     if q.drives and shooter.decides then
         local car = r.car
         car.throttle, car.brake, car.steer, car.handbrake, car.held = 0, 0, 0, 0, true
@@ -169,6 +182,9 @@ function R.follow(s)
     local f = s.e.net
     local r, i = R.of(f.ride), f.seat
     if r and not s:dead() then
+        -- Wer dort noch sitzt, steigt gerade aus: Das kann ein paar Pakete später ankommen
+        local other = r.seats[i]
+        if other and other ~= s and not other.leaving then return end
         if s.ride ~= r or s.place ~= i or s.leaving then R.enter(s, r, i) end
     elseif s.ride and not s.leaving then
         R.leave(s, if s:dead() then 0 else nil)
@@ -197,11 +213,9 @@ function R.step(s, c, dt)
 end
 -- Nach allen Schützen
 function R.update(dt)
+    R.clean()
     for _, r in table.clone(R.list) do
-        if not r.e.alive then
-            R.remove(r)
-            continue
-        end
+        if not r.e.alive then continue end
         for _, s in table.clone(r.seats) do
             if s.leaving then
                 if not s.e.mounted then vacate(s) end

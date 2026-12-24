@@ -1,6 +1,8 @@
 -- Anzeige einer Partie. Jeder Teil ist eine Funktion und darf ersetzt werden, Farben und Größen stehen in `look`.
 local shooter = require("skald/shooter")
 local arms = require("skald/arms")
+local buffs = require("skald/ability/buffs")
+local hues = require("skald/match/hues")
 local B = {
     look = {
         ink = { 0.94, 0.95, 0.96, 1 }, dim = { 0.80, 0.83, 0.86, 0.62 }, plate = { 0.02, 0.025, 0.03, 0.42 },
@@ -11,8 +13,8 @@ local B = {
         -- Klänge dazu. Wo keiner steht, klingt `hit` höher oder tiefer
         sounds = { hit = "", head = "", armour = "", broke = "", down = "" },
     },
-    parts = { "marks", "pings", "sight", "life", "weapon", "tricks", "ride", "score", "kills", "wounds", "bounds",
-        "words", "table" },
+    parts = { "marks", "pings", "sight", "life", "weapon", "tricks", "ride", "watched", "score", "kills", "wounds",
+        "bounds", "words", "honours", "lobby", "table" },
     -- Was nur zu dem gehört, durch dessen Augen man sieht
     own = { "life", "weapon", "tricks", "ride", "sight", "wounds", "bounds" },
     feed = {},
@@ -150,10 +152,11 @@ function B.life(g, p)
         ui:box(bx, y - 30, bw * clamp(s.s.armour / s.armour, 0, 1), 6, { fill = L.armour, radius = 2 })
     end
     local ix = bx
-    for name, b in s.u.s.buffs do
-        local d = shooter.ability.load and b.title or name
-        text(ix, y - 60, `{d or name}`, 15, L.armour)
-        ix += ui:size(`{d or name}`, { style = style(L.style), size = 15 }) + 14
+    for _, b in s.u.s.buffs do
+        local title = buffs.sheet(b).title
+        if title == "" then title = b.name end
+        text(ix, y - 60, title, 15, L.armour)
+        ix += ui:size(title, { style = style(L.style), size = 15 }) + 14
     end
 end
 
@@ -246,11 +249,16 @@ require("skald/match/board/places")(B, tools)
 require("skald/match/board/talk")(B, tools)
 require("skald/match/board/ride")(B, tools)
 require("skald/match/board/bounds")(B)
+require("skald/match/board/hall")(B, tools)
+require("skald/match/board/watch")(B)
+require("skald/match/board/heard")
 
 local function one(g, p)
+    if not p.e.alive then return end
     if p.s.seat then p.s.seat.draw(B.w, B.h) end
     local away = p.eyes and p.eyes.busy
     for _, n in B.parts do
+        if g.s.phase == "lobby" and n ~= "lobby" and n ~= "table" then continue end
         if B.hides(p, n) then continue end
         if away and table.find(B.own, n) then continue end
         if not p.alive and (n == "ride" or n == "life" or n == "weapon" or n == "tricks") then continue end
@@ -259,6 +267,11 @@ local function one(g, p)
 end
 -- Jedem, der hier sitzt, seine Anzeige. Auf einem geteilten Bildschirm kleiner, damit in jedes Bild alles passt
 function B.draw(g)
+    hues.look(L)
+    if g.viewer then
+        B.cam, B.pane, B.x, B.y, B.k, B.w, B.h = cam, 1, 0, 0, 1, ui.width, 1080
+        return B.audience(g, g.viewer)
+    end
     for _, p in g.locals do
         local seat = p.s.seat
         B.cam, B.pane = if seat then seat.cam else cam, if seat then seat.pane else 1

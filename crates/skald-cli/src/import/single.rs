@@ -2,16 +2,35 @@
 use super::{
     Job,
     convert::{Cut, Import},
-    lamps, motion, prefab,
+    lamps,
+    merge::foreign,
+    motion, prefab,
     source::{Source, sentence},
     store::bounds,
 };
 use anyhow::Result;
 use glam::Vec3;
+use std::collections::BTreeSet;
 
+/// Was dabei herauskam
+pub struct Brought {
+    /// So kommt es in eine Szene
+    place: String,
+    pub notes: BTreeSet<String>,
+    done: Vec<String>,
+}
 pub fn run(j: &Job) -> Result<()> {
+    let b = bring(j)?;
+    println!("  Prepared   {}", sentence(&b.done));
+    b.notes.iter().for_each(|n| println!("  Note: {n}"));
+    println!("Done, the files are in {}. Add this to a scene:\n{}", j.dir.display(), b.place);
+    Ok(())
+}
+/// Modell, Materialien, Figur und Bewegungen schreiben
+pub fn bring(j: &Job) -> Result<Brought> {
     let name = &j.name;
     let mut file = Source::new(&j.doc, name, j.o)?;
+    file.looks.avoid(foreign(&j.dir, &j.whole().name)?, &mut file.notes);
     let mut i = file.convert(Cut::All)?;
     j.write_sets(&i, |_| false)?;
     j.add_materials(&i.materials, &mut i.notes)?;
@@ -43,10 +62,7 @@ pub fn run(j: &Job) -> Result<()> {
     }
     animations(j, &mut i);
     file.done.push("gets its levels of detail from Skald".into());
-    println!("  Prepared   {}", sentence(&file.done));
-    i.notes.iter().for_each(|n| println!("  Note: {n}"));
-    println!("Done, the files are in {}. Add this to a scene:\n{place}", j.dir.display());
-    Ok(())
+    Ok(Brought { place, notes: i.notes, done: file.done })
 }
 fn report(name: &str, i: &Import, s: Vec3) {
     let bones = if i.mesh.bones.is_empty() { String::new() } else { format!(", {} bones", i.mesh.bones.len()) };
@@ -70,8 +86,9 @@ fn animations(j: &Job, i: &mut Import) {
         return;
     }
     if i.mesh.bones.is_empty() || i.puppet {
-        i.notes
-            .insert("The animations move objects without a skeleton and are left out. Move them from a script".into());
+        i.notes.insert(
+            "The animations move objects without a skeleton and are left out. With --scene NAME they come along".into(),
+        );
     } else if let Err(e) = motion::bring(&j.dir, &j.name, j.o, Some(&j.doc)) {
         i.notes.insert(format!("The animations are left out: {e:#}"));
     }

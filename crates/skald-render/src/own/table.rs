@@ -34,9 +34,11 @@ type Key = (u32, usize, usize, usize);
 #[derive(Default)]
 pub(crate) struct Rows {
     pub data: Vec<[f32; 4]>,
-    /// Erste Zeile der Shader an Teilchen, an Bändern, in Rechenschritten und über dem Bild, siehe
+    /// Erste Zeile der Shader an Teilchen, an Bändern, in Rechenschritten, über dem Bild und auf Wasser, siehe
     /// [`Resources::own_looks`]
-    pub looks: [u32; 4],
+    pub looks: [u32; 5],
+    /// Die Landschaft im Bild hat einen Boden mit eigenem Shader
+    pub land: bool,
     lists: HashMap<Key, u32>,
     owned: HashMap<(u32, usize), Owned>,
     /// Werte im letzten Bild
@@ -79,7 +81,7 @@ impl Resources {
         if self.own.any() {
             for m in names.filter_map(|n| self.own.of(*self.material_ids.get(n)?)) {
                 o = Owned {
-                    any: o.any | !m.veil,
+                    any: o.any | !(m.veil || m.sticker),
                     veil: o.veil | m.veil,
                     reach: o.reach.max(m.reach),
                     holes: o.holes | m.holes,
@@ -128,7 +130,8 @@ impl Table {
     /// Zeilen für dieses Bild, das `n`-te. Leer, wenn nichts darin einen eigenen Shader hat
     pub fn build(&mut self, res: &Resources, v: &View, things: &[Instance], grids: &Grids, n: u64) -> Rows {
         let any = res.own.any();
-        let looks = !v.effects.looks.is_empty() || !v.bands.is_empty();
+        let wet = v.water.list.iter().any(|w| !w.shader.is_empty());
+        let looks = wet || !v.effects.looks.is_empty() || !v.bands.is_empty();
         if !any && !looks && v.compute.is_empty() && v.screens.is_empty() {
             return Rows::default();
         }
@@ -143,6 +146,8 @@ impl Table {
             self.before = Past { materials: v.shades.clone(), things: HashMap::new() };
         }
         let mut out = Rows { data: vec![[0.0; 4]; res.own.mats().len().max(1)], ..Default::default() };
+        let own = |g: &crate::GroundLook| res.material_ids.get(&g.material).is_some_and(|i| res.own.of(*i).is_some());
+        out.land = v.land.as_ref().is_some_and(|l| l.grounds.iter().any(own));
         for (id, name) in res.numbered() {
             let Some(m) = res.own.of(id) else { continue };
             let [now, then] = [&self.now, &self.before].map(|p| p.materials.get(name));
@@ -154,8 +159,15 @@ impl Table {
             };
             out.data[id as usize] = [m.nr as f32, first as f32, old as f32, m.reach];
         }
+        // Gleiche Dinge stehen meist hintereinander, das spart das Nachschlagen
+        let mut last: Option<((u32, usize), Owned)> = None;
         for i in things.iter().filter(|_| any) {
-            let owned = *out.owned.entry((i.mesh, at(&i.paint))).or_insert_with(|| res.owned(worn(res, i)));
+            let who = (i.mesh, at(&i.paint));
+            let owned = match last {
+                Some((w, o)) if w == who => o,
+                _ => *out.owned.entry(who).or_insert_with(|| res.owned(worn(res, i))),
+            };
+            last = Some((who, owned));
             let Some(s) = i.shade.as_ref().filter(|_| owned.any || owned.veil) else { continue };
             self.now.things.insert(i.id, s.clone());
             let past = self.before.things.get(&i.id).unwrap_or(s);
@@ -185,6 +197,7 @@ impl Table {
             res.own_looks(Hook::Ribbon, v.bands.iter().map(of), grids, rows),
             res.own_looks(Hook::Cell, v.compute.iter().map(|d| (&d.shader, &d.values)), grids, rows),
             res.own_looks(Hook::Screen, v.screens.iter().map(|s| of(&s.look)), grids, rows),
+            res.own_waters(v, grids, rows),
         ];
         out
     }

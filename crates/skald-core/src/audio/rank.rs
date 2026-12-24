@@ -30,7 +30,9 @@ impl Audio {
             }
             let step = i.rate * dt;
             i.level += (i.goal - i.level).clamp(-step, step);
-            if i.wait > 0.0 {
+            if std::mem::take(&mut i.fresh) {
+                // Sonst wäre ein kurzer Klick in einem langen Bild vorbei, bevor er beginnt
+            } else if i.wait > 0.0 {
                 i.wait -= dt;
             } else {
                 i.clock += dt * i.pitch;
@@ -39,13 +41,10 @@ impl Audio {
             if let Place::On(id, _) = i.place
                 && w.get(id).is_none()
             {
-                i.place = i.at.map_or(Place::Flat, Place::At);
-                if i.looped {
-                    i.leave(0.3);
-                }
+                i.fall_off();
             }
         }
-        let over = |i: &Item| (i.leaving && i.level <= 0.0) || (!i.looped && i.voice.is_none() && i.clock > i.length);
+        let over = |i: &Item| (i.leaving && i.level <= 0.0) || (!i.looped && i.voice.is_none() && i.clock > i.last());
         for i in self.items.iter().filter(|i| over(i)) {
             if let Some(v) = i.voice {
                 self.board.send(Msg::Stop(v, 0.02));
@@ -90,6 +89,10 @@ impl Audio {
         for (i, r) in self.items.iter_mut().zip(real) {
             if !r && let Some(v) = i.voice.take() {
                 self.board.send(Msg::Stop(v, 0.15));
+                // Sonst schlüge es ein zweites Mal, sobald er wieder an der Reihe ist
+                if i.is_struck() {
+                    i.length = 0.0;
+                }
             }
         }
     }
@@ -142,24 +145,31 @@ impl Audio {
     }
     fn start(&mut self, k: usize, p: Params, echo: bool) {
         let i = &mut self.items[k];
+        if i.leaving {
+            // Wer geht, fängt nicht mehr an
+            return;
+        }
         let feed = match &i.clip {
             Clip::Synth { kind, seed } => synth::make(kind, *seed, i.values).map(Feed::Synth),
             Clip::Live(seat) => self.talk.line(*seat).map(Feed::Live),
             Clip::File { name, version } => {
                 // Noch nicht geladen: im nächsten Bild wieder
                 let Some(s) = self.lib.get(name, *version, self.tape) else {
-                    // Kommt die Datei gleich, fehlt so nicht ihr Anfang
-                    if !i.looped && i.clock < 0.5 {
-                        i.clock = 0.0;
-                    }
-                    return;
+                    return i.hold();
                 };
                 i.length = s.secs();
                 if !i.looped && i.clock > i.length {
                     return;
                 }
                 let from = if i.looped { i.clock % i.length.max(0.01) } else { i.clock };
-                self.board.feed(&s, i.looped, if from < 0.05 { 0.0 } else { from }).ok()
+                match self.board.feed(&s, i.looped, if from < 0.05 { 0.0 } else { from }) {
+                    Ok(f) => Some(f),
+                    Err(e) => {
+                        let m = format!("Sound '{}' cannot be played: {e:#}", i.name);
+                        i.leave(0.0);
+                        return self.tell(m);
+                    }
+                }
             }
         };
         let Some(feed) = feed else {

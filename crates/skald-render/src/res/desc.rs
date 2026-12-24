@@ -101,6 +101,9 @@ pub struct MaterialDesc {
     pub values: Shade,
     /// So weit darf er Ecken höchstens verschieben, in Metern
     pub reach: f32,
+    /// Boden einer Landschaft, trägt die Engine ein: Ihn zeichnet ein eigener Schritt
+    #[serde(skip)]
+    pub ground: bool,
     /// Woraus Stoff besteht, schließt `cloth` ein
     pub fabric: Option<FabricDesc>,
 }
@@ -137,6 +140,7 @@ impl Default for MaterialDesc {
             shader: None,
             values: Default::default(),
             reach: 0.0,
+            ground: false,
             fabric: None,
         }
     }
@@ -153,7 +157,7 @@ impl MaterialDesc {
     /// Braucht keine Texturen, weil keine genannt sind
     pub fn bare(&self) -> bool {
         let own = self.glass.is_some() || self.veil.is_some() || self.fabric.is_some() || self.painted().is_some();
-        (own || self.shader.is_some()) && self.a == LayerDesc::default()
+        (own || self.shader.is_some() && self.decal.is_none()) && self.a == LayerDesc::default()
     }
     /// Alle Lagen, gleich wo sie stehen. Glattes Glas, glatter Lack und Stoff aus bloßen Fäden haben keine
     pub fn every_layer(&self) -> impl Iterator<Item = &LayerDesc> {

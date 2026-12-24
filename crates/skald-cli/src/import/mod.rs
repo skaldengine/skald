@@ -4,16 +4,19 @@ mod beast;
 mod clear;
 mod convert;
 mod corners;
+mod curve;
 mod fields;
 mod folder;
 mod human;
 mod lamps;
 mod limbs;
 mod looks;
+mod lost;
 mod material;
 mod merge;
 mod morphs;
 mod motion;
+mod owner;
 mod part;
 mod pose;
 mod prefab;
@@ -48,8 +51,8 @@ use std::{
 
 #[derive(clap::Args, Clone)]
 pub struct Opts {
-    /// File: .glb, .gltf, .vrm, .fbx or .obj, a motion as .bvh or .vrma, a recipe for motions as .toml, a folder with
-    /// any of them, or the name of an earlier import to repeat it
+    /// File: .glb, .gltf, .vrm, .fbx or .obj, a scene of Godot or Unity as .tscn, .unity or .prefab, a motion as .bvh or .vrma, a recipe for
+    /// motions as .toml, a folder with any models or motions, or the name of an earlier import to repeat it
     file: PathBuf,
     /// Name in the game, default is the file name. For a folder it goes in front of the name of each file
     #[arg(long)]
@@ -64,8 +67,8 @@ pub struct Opts {
     /// Turn around the vertical axis, in degrees. Default 180: forward is +z in glTF and FBX, and −z in Skald
     #[arg(long, allow_hyphen_values = true)]
     turn: Option<f32>,
-    /// Bring the whole file as a scene: every thing at its place, equal ones in one [[place]], with lamps, sun and
-    /// cameras. NAME is the scene in the game, a new one or one that is there
+    /// Bring the whole file as a scene: every thing at its place, equal ones in one [[place]], with lamps, sun,
+    /// cameras and everything that moves. NAME is the scene in the game, a new one or one that is there
     #[arg(long, value_name = "NAME", conflicts_with_all = ["split", "motions"])]
     scene: Option<String>,
     /// Which scene of the file, by name, if it has several. Default is the one the file opens with
@@ -101,6 +104,9 @@ pub struct Opts {
     /// Motions: find a part that repeats without a seam
     #[arg(long = "loop")]
     round: bool,
+    /// Replace what is in the game under the same name, even if it came from another file
+    #[arg(long)]
+    replace: bool,
     /// Motions: origin and licence, is written into the library
     #[arg(long)]
     credit: Option<String>,
@@ -132,6 +138,14 @@ struct Job<'a> {
     name: String,
     doc: Doc,
     o: &'a Opts,
+    /// Der Auftrag, zu dem dieser gehört, etwa die Szene einer Figur. Unter dessen Namen steht er in `imports.toml`
+    of: Option<&'a Job<'a>>,
+    owners: owner::Owners,
+}
+impl Job<'_> {
+    fn whole(&self) -> &Job<'_> {
+        self.of.unwrap_or(self)
+    }
 }
 
 pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {
@@ -163,10 +177,13 @@ fn one(root: &Workspace, dir: &Path, name: &str, o: &Opts, pack: Option<&str>) -
         return motion::bring(dir, name, &into(), Some(&doc));
     }
     merge::check(dir)?;
-    let j = Job { dir: dir.into(), name: name.into(), doc, o };
-    match &o.scene {
+    let owners = owner::Owners::read(dir, name, o)?;
+    let j = Job { dir: dir.into(), name: name.into(), doc, o, of: None, owners };
+    let done = match &o.scene {
         Some(scene) => scene::run(&j, scene),
         None if o.split => split::run(&j),
-        None => single::run(&j),
-    }
+        // Lieber jetzt als nach den Bildern
+        None => j.owners.check(name, o).and_then(|_| single::run(&j)),
+    };
+    done.and(j.owners.note(dir, name))
 }

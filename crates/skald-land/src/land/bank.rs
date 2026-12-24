@@ -39,7 +39,7 @@ impl Line {
         let (s, d) = (self.way.at(n.s), &self.desc);
         let half = s.width * 0.5;
         let y = s.pos.y - d.lift + lean(&s, d.crown(), n.side.clamp(-half, half));
-        let y = y - (n.away - half).clamp(0.0, d.shoulder()) * 0.04;
+        let y = y - (n.away - half).min(d.shoulder()).max(0.0) * 0.04;
         let over = (n.away - half - d.shoulder()).max(0.0);
         let mut new = slope(h, y, over, d.blend);
         if to == Use::Draw && !d.surface.is_empty() {

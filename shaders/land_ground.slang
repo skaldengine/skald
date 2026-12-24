@@ -3,6 +3,9 @@
 #pragma once
 #include "land_types.slang"
 #include "material_hex.slang"
+#ifdef OWN
+#include "own_material.slang"
+#endif
 
 /// Von oben gesehen, Normale danach in der Welt
 Surf land_flat(Layer l, Work w, float3 p, float tile) {
@@ -14,20 +17,28 @@ Surf land_flat(Layer l, Work w, float3 p, float tile) {
     s.height = lerp(s.height, .5, smoothstep(.93, .74, w.n.y));
     return s;
 }
+/// Zweites blaues Rauschen des Bildpunkts, setzt land_pixel(). DITHER wählt schon die Zelle der Textur
+static float LEAN = .5;
+/// Von oben, an steilen Stellen von der Seite: Eine Böschung zöge sonst alles zu Streifen. Dazwischen würfelt jeder
+/// Bildpunkt, statt beides zu lesen: Bis rund 35 Grad zeigen beide Wege dieselbe Textur an derselben Stelle
+Surf land_side(Layer l, Work w, float3 p, bool sides) {
+    if (sides || LEAN < smoothstep(.9, .78, w.n.y)) return biplanar(l, p, w.n, w.wx, w.wy, P_FREE);
+    return land_flat(l, w, p, l.tile);
+}
 /// Ein Boden. In der Ferne dieselbe Textur viel größer, sonst sieht man ihre Kacheln als Raster
 Surf land_layer(Layer l, Work w, float3 p, bool sides) {
     float far = smoothstep(45, 130, w.dist * l.tile * 2);
     Surf s = {};
     if (far < .99) {
-        s = sides ? biplanar(l, p, w.n, w.wx, w.wy, P_FREE) : land_flat(l, w, p, l.tile);
-        // Körner und Risse, wo man davorsteht
-        if (w.dist < 24) detail(s, l, p + 5, w.n, w.wx, w.wy, w.dist + 6, sides ? 1 : .5);
+        s = land_side(l, w, p, sides);
+        // Körner und Risse, wo man davorsteht. detail() endet bei 38 m, hier soll es schon bei 24 auslaufen
+        if (w.dist < 24) detail(s, l, p + 5, w.n, w.wx, w.wy, max(w.dist + 6, w.dist * 1.584), sides ? 1 : .5);
     }
     if (far > .01) {
         Layer q = l;
         q.tile *= .17;
         q.pom = 0;
-        Surf t = sides ? biplanar(q, p, w.n, w.wx, w.wy, P_FREE) : land_flat(q, w, p, q.tile);
+        Surf t = land_side(q, w, p, sides);
         if (far < .99)
             s = mix_surf(s, t, far);
         else
@@ -35,13 +46,13 @@ Surf land_layer(Layer l, Work w, float3 p, bool sides) {
     }
     return s;
 }
-/// Fels: Schichten, dunkle Wasserbahnen
-void land_rock(inout Surf s, float3 p, float3 n, float dist) {
+/// Fels: Schichten, dunkle Wasserbahnen. foot: Breite eines Bildpunkts in Metern. Ferne Wände flimmerten sonst
+void land_rock(inout Surf s, float3 p, float3 n, float foot) {
     float bend = fbm3(p * .011, 3) * 9;
-    float band = vnoise(float3(p.xz * .02, p.y * .31 + bend)) * .6
-        + vnoise(float3(p.xz * .05, p.y * 1.3 + bend * 3)) * .4;
+    float band = vnoise_seen(float3(p.xz * .02, p.y * .31 + bend), foot * .4) * .6
+        + vnoise_seen(float3(p.xz * .05, p.y * 1.3 + bend * 3), foot * 1.6) * .4;
     s.base *= lerp(.74, 1.24, band);
-    float run = smoothstep(.52, .70, fbm3(p * float3(.32, .03, .32), 3)) * smoothstep(.75, .5, n.y);
+    float run = smoothstep(.52, .70, fbm_seen(p * float3(.32, .03, .32), 3, foot * .32)) * smoothstep(.75, .5, n.y);
     s.base *= lerp(1, .58, run * .75);
     s.rough = lerp(s.rough, .55, run * .4);
 }
@@ -83,7 +94,10 @@ float land_ground(inout Work w, VOut v, LandLook* l, float part[8], float moist)
         Material* m = w.f->materials + l->ids[k[i]];
         float4 g = l->ground[k[i]];
         Surf s = land_layer(m->a, w, p, g.z > 0);
-        if (g.z > 0) land_rock(s, p, w.n, w.dist);
+        if (g.z > 0) land_rock(s, p, w.n, foot_of(w.wx, w.wy));
+#ifdef OWN
+        float3 glow = own_ground(w, v.world, l->ids[k[i]], s);
+#endif
         sum += x;
         // In der Mitte des Übergangs am stärksten, an seinen Enden gar nicht
         float q = x / sum;
@@ -95,6 +109,9 @@ float land_ground(inout Work w, VOut v, LandLook* l, float part[8], float moist)
             w.s = mix_surf(w.s, s, t);
         w.sparkle = lerp(w.sparkle, m->sparkle * s.mask, t);
         w.sss = lerp(w.sss, m->sss, t);
+#ifdef OWN
+        w.emissive = lerp(w.emissive, glow, t);
+#endif
         wet = lerp(wet, g.y, t);
     }
     // Große Flecken: nichts ist über hundert Meter gleich. Feuchtes ist dunkler und satter

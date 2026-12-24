@@ -110,6 +110,7 @@ impl Tile {
             None => None,
             Some(f) => {
                 let n = p.out.len() as u32;
+                ensure!(f.size[0] > 0 && f.size[1] > 0, "fill: size is at least [1, 1], columns and rows");
                 for i in 0..f.size[0] * f.size[1] {
                     p.whole(at([f.at[0] + i % f.size[0], f.at[1] + i / f.size[0]])).context("fill")?;
                 }

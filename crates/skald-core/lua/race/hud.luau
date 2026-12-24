@@ -43,20 +43,30 @@ local function draw_map(race, list, who, x, y, size)
         ui:ring(put.x + p.x * k, put.y + p.z * k, r, r, 1, tint)
     end
 end
+-- In der Pause steht die Uhr, ein Auto kann trotzdem verschwinden
+local function fresh()
+    if listed.at ~= time.now then return false end
+    for _, p in listed.list do
+        if not p.car.alive then return false end
+    end
+    return true
+end
 function H.draw(race, o, wide, high)
     o = o or {}
     wide = wide or ui.width
     local e = o.player or race.player
     if not (e and e.alive) then return end
-    if listed.at ~= time.now then listed = { at = time.now, list = race.order() } end
+    if not fresh() then listed = { at = time.now, list = race.order() } end
     local c, list = e.car, listed.list
     local mid, split = wide / 2, splits[e]
     local place = 0
     for i, p in list do
         if p.car == e then place = i end
     end
-    say(64, 128, tostring(place), { size = 96, color = WHITE, weight = 0.08 })
-    local digits = ui:size(tostring(place), { font = "race", size = 96 })
+    -- Wer mitten im Rennen dazukam und kein Auto daraus bekam, hat keinen Platz
+    local shown = if place > 0 then tostring(place) else "–"
+    say(64, 128, shown, { size = 96, color = WHITE, weight = 0.08 })
+    local digits = ui:size(shown, { font = "race", size = 96 })
     say(64 + digits + 12, 128, "/ " .. #list, { size = 34, color = DIM })
     say(64, 172, string.format("Lap %d / %d", clamp(c.lap, 1, race.laps), race.laps), { size = 26, color = WHITE })
     say(64, 206, H.time(if c.lap > 0 then c.lap_time else 0), { size = 26, color = WHITE })
@@ -77,7 +87,8 @@ function H.draw(race, o, wide, high)
             local own = p.car == e
             if own then ui:rect(56, y - 22, 262, 29, { 1, 1, 1, 0.14 }, 5) end
             say(66, y, tostring(i), { size = 19, color = if own then GOLD else DIM })
-            say(98, y, (p.car.name:gsub("<", "<<")), { size = 19, color = WHITE })
+            local name = o.names and o.names[p.car.name] or p.car.name
+            say(98, y, (name:gsub("<", "<<")), { size = 19, color = WHITE })
             local laps = p.behind // length
             local gap = if i == 1
                 then ""

@@ -2,6 +2,10 @@
 local logic = require("skald/logic")
 local K = {}
 local s = store.skills or { points = 0, level = {} }
+-- Ein Spielstand kann Fähigkeiten kennen, die es nicht mehr gibt
+for id in s.level do
+    if not _story("skill", id) then s.level[id] = nil end
+end
 local function put() store.skills = s end
 local function skill(id)
     return _story("skill", id)

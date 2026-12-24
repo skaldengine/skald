@@ -152,7 +152,15 @@ impl World {
         let (id, scale) = (e.id, e.scale.x);
         let c = e.char.as_mut().unwrap();
         let d = c.doll.as_mut().unwrap();
-        let sleeps = d.limbs.iter().filter_map(|h| phys.limb(*h)).all(|m| m.asleep);
+        let (mut any, mut sleeps) = (false, true);
+        for m in d.limbs.iter().filter_map(|h| phys.limb(*h)) {
+            any = true;
+            sleeps &= m.asleep;
+        }
+        if !any {
+            // Jemand hat ihr alle Glieder genommen, dann führt die Animation wieder
+            return self.end_doll(i);
+        }
         // Wer schläft, liegt schon richtig
         if !(sleeps && d.asleep) {
             let moves: Vec<_> = d.limbs.iter().filter_map(|h| phys.limb(*h)).collect();

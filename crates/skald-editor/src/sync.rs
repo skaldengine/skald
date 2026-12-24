@@ -3,7 +3,6 @@ mod playing;
 
 use crate::{
     beside,
-    docs::WorldMap,
     editor::{Ask, Editor, Live},
     toast::Tone,
 };
@@ -44,6 +43,10 @@ pub struct Sync {
     fetch: Option<JoinHandle<Result<Infos>>>,
     /// Änderungen, die auf diese Köpfe warten
     late: Changes,
+    /// Sätze Kacheln, deren neuen Text die Karten noch nicht zeigen
+    tiles: BTreeSet<String>,
+    /// Bilder in 2D, die sich beim Spielen geändert haben: Die bearbeitete Welt zeigt sie noch wie vorher
+    drawn: BTreeSet<String>,
     hidden: HashSet<ThingId>,
     /// Etwas steht nur zum Ansehen anders da als eben noch
     pub posed: bool,
@@ -61,20 +64,33 @@ impl Editor {
         self.sync.follow = Some(Follow::adopt(w));
         self.sync.seen = self.docs.p.revision();
         self.sync.hidden.clear();
-        self.docs.map = WorldMap::build(&self.docs.p, w);
+        self.remap(w);
         self.docs.p.take_changes();
         self.select.tidy(&self.docs.p);
     }
+    /// Diese Welt entstand aus den Dateien auf der Platte. Was davon hier schon anders ist, holt [`Self::sync`] nach
+    pub fn catch_up(&mut self) {
+        let files: BTreeSet<String> = self.docs.p.unsaved().into_keys().collect();
+        if !files.is_empty() {
+            self.sync.late.files.extend(files);
+            (self.sync.seen, self.sync.last) = (u64::MAX, None);
+        }
+    }
     /// Beim Spielen zeigen dieselben Nummern auf andere Dinge
     pub fn enter_play(&mut self, w: &World) {
-        self.docs.map = WorldMap::build(&self.docs.p, w);
+        if self.docs.inside.is_some() {
+            self.docs.set_inside(None);
+            self.select.clear();
+        }
+        self.remap(w);
         (self.sync.seen, self.sync.last) = (self.docs.p.revision(), None);
         self.docs.p.take_changes();
     }
     /// Nach dem Spielen steht wieder die alte Welt da. Sie holt nach, was sich im Text inzwischen getan hat
     pub fn back_to_edit(&mut self, w: &World) {
-        self.docs.map = WorldMap::build(&self.docs.p, w);
+        self.remap(w);
         (self.sync.seen, self.sync.last) = (u64::MAX, None);
+        self.sync.late.files.append(&mut self.sync.drawn);
         self.sync.hidden.clear();
     }
     /// Einmal je Bild. Rückgabe: Das Bild muss neu gezeichnet werden
@@ -83,7 +99,6 @@ impl Editor {
         if self.sync.outside && !self.docs.p.is_open() {
             self.disk_changed();
         }
-        self.docs.keep(self.prefs.autosave);
         self.library.pump(Some(live.a));
         let mut changed = self.hide(live) | std::mem::take(&mut self.sync.posed);
         if let Some(j) = self.sync.fetch.take_if(|j| j.is_finished()) {
@@ -114,6 +129,11 @@ impl Editor {
         let t = Instant::now();
         self.docs.p.publish(live.a);
         let news = std::mem::take(&mut self.sync.late).then(self.docs.p.take_changes());
+        // Vor den Dingen: Eines kann schon den neuen Effekt nennen. An einem Regler zählt jeder Zug
+        let burst =
+            news.files.iter().any(|f| f.starts_with("effects/")) || self.editing.is_some() && self.effects.held();
+        let burst = burst.then(|| live.game.world.borrow_mut().know_effects(live.a)).and_then(Result::err);
+        self.sync.tiles.extend(news.files.iter().filter(|f| f.starts_with("tiles/")).cloned());
         let done = if self.play.on() { self.change_play(live, &news) } else { self.follow_text(live) };
         match done {
             Ok(true) => (self.sync.seen, self.problem) = (r, None),
@@ -126,16 +146,22 @@ impl Editor {
                 self.problem = Some(format!("{e:#}"));
             }
         }
+        if let Some(e) = burst {
+            self.problem = Some(format!("{e:#}"));
+        }
         if news.files.iter().any(|f| f == "sound.toml" || f.starts_with("sound/") || f.starts_with("music/")) {
             match Book::load(live.a) {
                 Ok(b) => live.game.world.borrow_mut().book = Arc::new(b),
                 Err(e) => self.problem = Some(format!("{e:#}")),
             }
         }
-        if news.files.iter().any(|f| f.starts_with("sprites/"))
-            && let Err(e) = live.game.world.borrow_mut().redraw2(&news.files)
-        {
-            self.problem = Some(format!("{e:#}"));
+        if news.files.iter().any(|f| f.starts_with("sprites/")) {
+            if let Err(e) = live.game.world.borrow_mut().redraw2(&news.files) {
+                self.problem = Some(format!("{e:#}"));
+            }
+            if self.play.on() {
+                self.sync.drawn.extend(news.files.iter().filter(|f| f.starts_with("sprites/")).cloned());
+            }
         }
         if news.files.iter().any(|f| f.starts_with("materials")) {
             self.ask(Ask::Materials);
@@ -159,7 +185,13 @@ impl Editor {
     /// Rückgabe `false`: Es fehlt noch ein Modell, gleich noch einmal
     fn follow_text(&mut self, live: &mut Live) -> Result<bool> {
         let s = live.a.scene(&self.docs.scene)?;
-        let new: BTreeSet<String> = s.models().filter(|m| !live.a.models.contains_key(*m)).cloned().collect();
+        let mut new: BTreeSet<String> = s.models().filter(|m| !live.a.models.contains_key(*m)).cloned().collect();
+        let mut thrown: Vec<String> = live.game.world.borrow().effects.models().cloned().collect();
+        thrown.retain(|m| !live.a.models.contains_key(m) && live.a.cook.has_mesh(m));
+        if !thrown.is_empty() {
+            self.ask(Ask::Stock);
+        }
+        new.extend(thrown);
         if !new.is_empty() {
             self.fetch(live.a, new);
             return Ok(false);
@@ -172,15 +204,21 @@ impl Editor {
         }
         let mut w = live.game.world.borrow_mut();
         let had = models(&w.scene);
+        let tiles = std::mem::take(&mut self.sync.tiles);
+        let laid = w.retile(f, &tiles);
+        if laid.is_err() {
+            // Die Meldung bleibt stehen, bis der Text wieder stimmt
+            self.sync.tiles = tiles;
+        }
         let r = w.adapt(live.a, f, s);
-        self.docs.map = WorldMap::build(&self.docs.p, &w);
+        self.remap(&w);
         self.sync.hidden.clear();
         if models(&w.scene) != had {
             self.ask(Ask::Stock);
         }
         drop(w);
         self.hide(live);
-        r.map(|_| true)
+        laid.and(r).map(|_| true)
     }
     /// Wird gerade an einer Tabelle des Landes oder der Strecke gezogen?
     fn holds_beside(&self) -> bool {
@@ -250,7 +288,8 @@ impl Editor {
             self.toasts.add(Tone::Agent, text);
         }
         for k in &r.conflicts {
-            self.toasts.add(Tone::Bad, format!("{}: both sides changed {}", k.file, k.keys.join(", ")));
+            let what = if k.keys.is_empty() { "something the other deleted".into() } else { k.keys.join(", ") };
+            self.toasts.add(Tone::Bad, format!("{}: both sides changed {what}", k.file));
         }
     }
 }

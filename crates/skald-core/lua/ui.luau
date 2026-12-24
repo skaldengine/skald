@@ -202,6 +202,8 @@ end
 -- show(name, build, o): build() gibt den Baum. o: modal (nimmt dem Spiel alle Tasten), pause (hält die Zeit an),
 -- order, anchor, margin, x, y, w, dim (Abdunkeln dahinter), back (bei Zurück, sonst schließen), time (Blende)
 local layers = {}
+-- Wie viele Ebenen die Zeit anhalten, und wie schnell sie vor der ersten lief
+local pausing, was = 0, 1
 
 function U.show(name, build, o)
     local l = layers[name]
@@ -211,8 +213,10 @@ function U.show(name, build, o)
         layers[name] = l
     end
     l.build, l.o, l.leaving = build, o or {}, false
-    if l.o.pause and not l.before then
-        l.before = time.scale
+    if l.o.pause and not l.pauses then
+        if pausing == 0 then was = time.scale end
+        l.pauses = true
+        pausing += 1
         time.scale = 0
     end
     if l.o.modal then F.enter(name, l) end
@@ -222,9 +226,10 @@ function U.hide(name)
     local l = layers[name]
     if not l or l.leaving then return end
     l.leaving = true
-    if l.before then
-        time.scale = l.before
-        l.before = nil
+    if l.pauses then
+        l.pauses = false
+        pausing -= 1
+        if pausing == 0 then time.scale = was end
     end
     F.leave(name)
     if l.o.closed then l.o.closed() end

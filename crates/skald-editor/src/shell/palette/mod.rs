@@ -99,7 +99,7 @@ impl Palette {
     }
     /// Gesucht wird nur, wenn sich Frage oder Vorrat geändert haben
     fn refresh(&mut self, cx: &mut Cx) {
-        let stock = cx.ed.docs.p.revision() ^ cx.ed.library.round << 40;
+        let stock = cx.ed.docs.stamp() ^ cx.ed.library.round << 40;
         let now = Some((self.query.clone(), self.only, stock));
         if self.of == now {
             return;
@@ -140,7 +140,9 @@ impl Palette {
             ui.vertical_centered(|ui| ui.weak("Nothing found"));
             ui.add_space(8.0);
         }
-        ScrollArea::vertical().max_height(460.0).show(ui, |ui| {
+        // Auch in einem niedrigen Fenster endet die Liste vor dem Rand
+        let high = (ui.ctx().content_rect().height() - 210.0).clamp(120.0, 460.0);
+        ScrollArea::vertical().max_height(high).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
             let mut last = None;
             for (i, h) in self.hits.iter().enumerate() {
@@ -196,9 +198,7 @@ fn run(cx: &mut Cx, a: &Act) {
             ed.run("view.focus");
         }
         Act::Seek(panel, text) => ed.find_in(panel, text),
-        // Was der Editor selbst bearbeitet, öffnet er selbst
-        Act::File(f) if f.starts_with("cutscenes/") => ed.open_cut(f),
-        Act::File(f) if ed.open_story(f) || ed.open_moves(f) || ed.open_clips(f) || ed.open_data(f) => {}
+        Act::File(f) if ed.show_file(f) => {}
         Act::File(f) => ed.open_file(f),
         Act::Page(at) => ed.explain(at),
     }

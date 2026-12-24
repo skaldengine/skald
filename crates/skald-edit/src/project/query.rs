@@ -25,6 +25,13 @@ pub struct Info {
     /// Zeilen eines `[[place]]`
     pub rows: usize,
 }
+/// Art, Name der Tabelle und Datei: das Wenige von [`Info`], das man in jedem Bild für viele Dinge braucht
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Sort<'p> {
+    pub kind: Kind,
+    pub key: &'p str,
+    pub file: &'p str,
+}
 impl Serialize for Info {
     fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
         let mut v = crate::json!({
@@ -84,8 +91,13 @@ impl Project {
     }
     pub fn info(&self, id: ThingId) -> Option<Info> {
         let (file, i) = self.at(id)?;
-        let f = &self.files[file];
-        Some(info(file, &f.blocks[i], f.first_line(i)))
+        Some(info(file, &self.files[file].blocks[i], self.first_line(file, i)))
+    }
+    /// Kostet nichts, auch in einem offenen Vorgang und bei einem `[[place]]` mit tausenden Zeilen
+    pub fn sort(&self, id: ThingId) -> Option<Sort<'_>> {
+        let (file, i) = self.at(id)?;
+        let b = &self.files[file].blocks[i];
+        Some(Sort { kind: kind_in(file, b), key: &b.key, file })
     }
     /// Wie [`Self::info`] für alle Dinge einer Datei, viel schneller als einzeln
     pub fn list(&self, file: &str) -> Vec<Info> {
@@ -102,12 +114,12 @@ impl Project {
     pub fn line(&self, i: impl Into<Item>) -> Option<u32> {
         let i = i.into();
         let (file, at) = self.at(i.thing)?;
-        let (f, b) = (&self.files[file], self.block(i.thing)?);
+        let b = self.block(i.thing)?;
         let inside = match i.row {
             Some(r) => b.above_rows() + b.rows()?.index(r)?,
             None => b.above(),
         };
-        Some((f.first_line(at) + inside + 1) as u32)
+        Some((self.first_line(file, at) + inside + 1) as u32)
     }
     /// Ein Wert, wie er im Text steht, `None`: steht nicht da. Bei Zeilen: `pos`, `rot`, `scale` und jede Spalte
     pub fn get(&self, i: impl Into<Item>, path: &str) -> Option<Value> {

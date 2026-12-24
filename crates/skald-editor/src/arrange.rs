@@ -41,16 +41,16 @@ pub enum Edge {
     High,
 }
 
-/// Umriss eines Dings mit all seinen Teilen. Was kein Bild hat, ist ein Punkt
+/// Umriss in den Achsen, in denen gearbeitet wird: ein Ding mit all seinen Teilen. Was kein Bild hat, ist ein Punkt
 pub fn bounds(cx: &Cx, i: Item) -> Option<Bounds> {
     let l = cx.live.as_ref()?;
-    let w = l.game.world.borrow();
+    let (w, f) = (l.game.world.borrow(), &cx.ed.look.frame);
     let mut all = vec![];
     for e in cx.ed.docs.map.ids(i).iter().filter_map(|id| w.get(*id)) {
-        let x = e.xform();
+        let x = f.matrix().inverse() * e.xform();
         match l.a.surface(&e.model).ok().filter(|t| !t.is_empty() && e.char.is_none()) {
             Some(t) => all.extend(Bounds::of(t.iter().flatten().map(|p| x.transform_point3(*p)))),
-            None => all.push(Bounds { lo: e.pos, hi: e.pos }),
+            None => all.push(Bounds { lo: f.into_axes(e.pos), hi: f.into_axes(e.pos) }),
         }
     }
     drop(w);
@@ -110,11 +110,11 @@ pub fn change(cx: &mut Cx, label: &str, moves: Vec<(Item, pose::Change)>) {
         return cx.ed.toasts.add(Tone::Info, "Everything already stands like this".to_string());
     }
     let Some(l) = &cx.live else { return };
-    let w = l.game.world.borrow();
+    let (w, f) = (l.game.world.borrow(), cx.ed.look.frame);
     cx.ed.edit(&format!("{label}: {}", count(moves.len())), |p| {
         for (i, by) in &moves {
             if let Some(from) = pose::get(p, *i) {
-                pose::apply(p, *i, &from, by, &|x, z| w.ground(x, z))?;
+                pose::apply(p, *i, &from, by, &|x, z| f.rise(&w, x, z))?;
             }
         }
         Ok(())

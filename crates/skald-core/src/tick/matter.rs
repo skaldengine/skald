@@ -5,12 +5,14 @@ use std::collections::BTreeSet;
 
 /// So viele Aufpralle erfährt ein Skript höchstens je Bild
 const TOLD: usize = 32;
+/// Woran etwas hängt, das springt nicht weiter in einem Bild, m. Darüber wurde es versetzt
+const LEAP: f32 = 2.0;
 
 impl World {
     /// Vor dem Rechenschritt: alles, was von außen auf lose Körper wirkt
     pub(super) fn push_matter(&mut self) {
         let Self { phys, entities, .. } = self;
-        phys.pull_pegs(|e| end_in(entities, e));
+        phys.pull_pegs(LEAP, |e| end_in(entities, e));
         phys.pull_flesh(|e| end_in(entities, e));
         // Ein schlaffes Glied braucht seinen Körper auch dort, wo sonst nichts lose ist
         let lame = |e: &Entity| e.char.as_ref().is_some_and(|c| !c.slack.is_empty());

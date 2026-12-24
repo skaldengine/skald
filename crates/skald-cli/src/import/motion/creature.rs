@@ -1,5 +1,5 @@
 //! Animationen von Wesen, die keine Menschen sind: Ihr eigenes Skelett bleibt, nur die Bindung wird zur Ruhelage.
-use super::{Library, Take, gltf, names, source::Source};
+use super::{Library, Take, curve, gltf, names, shelf, source::Source};
 use anyhow::{Context, Result, ensure};
 use glam::{Quat, Vec3};
 use skald_asset::motion::{BonePose, RawTake, Skeleton, Spot};
@@ -28,28 +28,29 @@ pub fn run(dir: &Path, library: &str, d: &Doc, name: &str, credit: &str) -> Resu
     let used = joints(d);
     ensure!(!used.is_empty(), "the file has no skeleton");
     ensure!(used.len() <= 256, "{} bones are too many, the limit is 256", used.len());
-    let file = dir.join("motions").join(format!("{library}.skmo"));
-    let old = if file.exists() { Some(Library::load(&file)?) } else { None };
-    let mut lib: Option<Library> = None;
-    for (i, name) in names::titles(&gltf::names(d), name).into_iter().enumerate() {
+    let mut to: Option<(String, Library)> = None;
+    for (i, own) in names::titles(&curve::names(d), name).into_iter().enumerate() {
         let s = match gltf::read(d, i) {
             Ok(s) => s,
             Err(e) => {
-                println!("  Note: '{name}' was left out: {e:#}");
+                println!("  Note: '{own}' was left out: {e:#}");
                 continue;
             }
         };
         let skel = skeleton(&s, &used);
-        let raw = RawTake { name, source: credit.into(), ..take(&s, &used, &skel) };
+        let raw = RawTake { name: own, source: credit.into(), ..take(&s, &used, &skel) };
         let t = Take::pack(&raw, &skel, 0.0005)?;
         super::report(&t, 0.0);
-        if lib.is_none() {
+        if to.is_none() {
             // Liegen Bewegungen desselben Skeletts da, kommen die neuen dazu
-            lib = old.clone().filter(|l| l.skeleton.names == skel.names);
+            to = Some(shelf(dir, library, name, &skel)?);
         }
-        lib.get_or_insert_with(|| Library::new(skel)).add(t);
+        if let Some((_, lib)) = &mut to {
+            lib.add(t);
+        }
     }
-    super::save(dir, library, &lib.context("no motion could be read")?)
+    let (library, lib) = to.context("no motion could be read")?;
+    super::save(dir, &library, &lib)
 }
 /// glTF schaut nach +z, Skald nach −z
 fn back() -> Quat {
@@ -70,7 +71,9 @@ fn skeleton(s: &Source, used: &[usize]) -> Skeleton {
     for (k, i) in used.iter().enumerate() {
         let up = up(s, used, *i);
         let n = super::super::slug(&s.names[*i]);
-        out.names.push(if n.is_empty() || out.names.contains(&n) { format!("bone_{k}") } else { n });
+        let free = |n: &String| !n.is_empty() && !out.names.contains(n);
+        let n = Some(n).filter(free).or_else(|| (k..).map(|k| format!("bone_{k}")).find(free)).unwrap_or_default();
+        out.names.push(n);
         out.parent.push(up.map_or(-1, |u| u as i32));
         out.offset.push(back() * (s.rest[*i].1 - up.map_or(Vec3::ZERO, |u| s.rest[used[u]].1)));
     }

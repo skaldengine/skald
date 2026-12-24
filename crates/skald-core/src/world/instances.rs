@@ -16,6 +16,8 @@ struct Shown<'a> {
     mesh: u32,
     skinned: Option<u32>,
     size: f32,
+    /// So viel davon ist an seiner Grenze schon verblasst, 0 bis 1
+    faint: f32,
     model: Option<&'a MeshInfo>,
 }
 
@@ -25,14 +27,18 @@ impl World {
         let shown = gather(all.len(), CHUNK, |r, out| self.shown(&all[r], mesh, slot, out));
         // Zerbrochenes zeigt statt seines Netzes viele Stücke
         let split = |s: &Shown| self.wrecks.of(s.e).is_some() || self.wrecks.cracked(s.e).is_some();
-        let (broken, shown): (Vec<_>, Vec<_>) = shown.into_iter().partition(split);
-        // Die Liste von vorhin: Ihr Speicher ist schon da
+        let whole = self.wrecks.list.is_empty() && self.wrecks.dents.is_empty();
+        let (broken, shown): (Vec<_>, Vec<_>) =
+            if whole { (vec![], shown) } else { shown.into_iter().partition(split) };
         let gaze = self.any_held().then(|| self.gaze(self.panes.now));
+        // Dann schneit es wirklich, statt nach [env] zu liegen. Für alle Dinge gleich hoch, also einmal gerechnet
+        let white = self.scene.weather.is_some().then(|| self.weather_here().cover());
+        // Die Liste von vorhin: Ihr Speicher ist schon da
         let mut out = self.spare.take();
         out.resize_with(shown.len(), || Instance::new(0, Mat4::IDENTITY));
-        each_with(&mut out, CHUNK / 4, |k, i| *i = self.placed(&shown[k], gaze.as_ref()));
+        each_with(&mut out, CHUNK / 4, |k, i| *i = self.placed(&shown[k], gaze.as_ref(), white));
         for s in &broken {
-            let like = self.placed(s, gaze.as_ref());
+            let like = self.placed(s, gaze.as_ref(), white);
             if let Some(w) = self.wrecks.of(s.e) {
                 w.show(mesh, &like, &mut out);
             } else if let Some(hurt) = self.wrecks.cracked(s.e) {
@@ -64,23 +70,40 @@ impl World {
             let Some((m, model)) = known else { continue };
             let thin = self.thinned(e);
             // 1 = an der Grenze, ab der das Ding verschwindet
-            let gone = if e.far > 0.0 { e.pos.distance(self.cam.pos) / (e.far * thin.1) } else { 0.0 };
-            if gone >= 1.0 || thin.0 <= 0.0 || self.hidden(e) {
+            let away = |e: &Entity, k: f32| if e.far > 0.0 { e.pos.distance(self.cam.pos) / (e.far * k) } else { 0.0 };
+            let gone = away(e, thin.1);
+            // Was jemand trägt, geht mit ihm
+            let holder = e.attach.as_ref().and_then(|a| self.get(a.parent)).filter(|p| p.char.is_some());
+            let holder = holder.map_or(0.0, |p| away(p, 1.0));
+            if gone.max(holder) >= 1.0 || thin.0 <= 0.0 || self.hidden(e) {
                 continue;
             }
-            let skinned = slot.get(&e.id).copied().filter(|_| e.char.is_some() || self.cloths.list.contains_key(&e.id));
+            // Erst fragen, ob es sich verformt: Das tun die wenigsten, und Nachschlagen kostet bei allen
+            let bends = e.char.is_some() || self.cloths.list.contains_key(&e.id);
+            let skinned = if bends { slot.get(&e.id).copied() } else { None };
             if e.char.is_some() && skinned.is_none() {
                 continue;
             }
-            // Kurz vor der Grenze schrumpfen, sonst springt es ins Bild
-            let size = if gone > 0.8 && !e.rt { (1.0 - gone) * 5.0 } else { 1.0 };
-            out.push(Shown { e, mesh: m, skinned, size: size * thin.0, model });
+            // Kurz vor der Grenze schrumpfen, sonst springt es ins Bild. Was Schatten wirft, ist oft groß: Dort geht es
+            // schneller, sonst sähe man Häuser versinken
+            let size = ((1.0 - gone) * if e.rt { 16.0 } else { 5.0 }).min(1.0);
+            // Die Ecken von Figuren und Tüchern liegen schon in der Welt, kleiner werden können sie nicht: Sie verblassen
+            let there = |gone: f32| ((1.0 - gone) * 10.0).min(1.0);
+            let own = if skinned.is_some() { there(gone) * thin.0 } else { 1.0 };
+            let faint = 1.0 - own.min(there(holder));
+            out.push(Shown { e, mesh: m, skinned, size: size * thin.0, faint, model });
         }
     }
-    fn placed(&self, s: &Shown, gaze: Option<&Gaze>) -> Instance {
-        let mut i = self.instance(s.e, s.mesh, s.skinned);
-        if s.size != 1.0 {
-            i.xform *= Mat4::from_scale(Vec3::splat(s.size));
+    /// `white`: Schnee, den das Wetter auf alles legt
+    fn placed(&self, s: &Shown, gaze: Option<&Gaze>, white: Option<f32>) -> Instance {
+        let mut i = self.instance(s.e, s.mesh, s.skinned, white);
+        if s.size != 1.0 && s.skinned.is_none() {
+            let k = Mat4::from_scale(Vec3::splat(s.size));
+            (i.xform, i.prev) = (i.xform * k, i.prev * k);
+        }
+        // Ein Geist ist es schon ein wenig. Was in Flecken vergeht, bleibt dabei
+        if s.faint > 0.0 && i.dissolve <= 0.0 {
+            i.dissolve = (1.0 + i.dissolve) * (1.0 - s.faint) - 1.0;
         }
         if let (Some(h), Some(g)) = (&s.e.held, gaze) {
             (i.xform, i.rt) = (self.drawn(h, g), false);
@@ -122,14 +145,14 @@ impl World {
             || e.held.as_ref().is_some_and(|h| self.panes.now != h.view || self.veiled(h))
             || e.attach.as_ref().is_some_and(|a| self.get(a.parent).is_none_or(|p| !p.visible))
     }
-    fn instance(&self, e: &Entity, mesh: u32, skinned: Option<u32>) -> Instance {
+    fn instance(&self, e: &Entity, mesh: u32, skinned: Option<u32>, white: Option<f32>) -> Instance {
         // Die Ecken von Figuren liegen schon in Weltkoordinaten
         let mut i = Instance::new(mesh, if skinned.is_some() { Mat4::IDENTITY } else { e.xform() });
-        i.snow = if e.snow < 0.0 { self.scene.env.snow_cover } else { e.snow };
-        if self.scene.weather.is_some() {
-            // Dann schneit es wirklich, statt nach [env] zu liegen
-            i.snow = e.snow.max(self.weather_here().cover());
-        }
+        i.snow = match white {
+            Some(w) => e.snow.max(w),
+            None if e.snow < 0.0 => self.scene.env.snow_cover,
+            None => e.snow,
+        };
         (i.glow, i.tint, i.variation, i.dissolve, i.rt) = (e.glow, e.tint, e.variation, e.dissolve, e.rt);
         i.id = e.id;
         if e.unseen {

@@ -23,7 +23,7 @@ pub struct Tile {
     pub(crate) fields: u16,
     pub(crate) field: f32,
     pub(crate) base: f32,
-    pub(crate) start: Vec<u16>,
+    pub(crate) start: Vec<u32>,
     pub(crate) stands: Vec<(i16, u16)>,
 }
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -125,14 +125,15 @@ impl Tile {
         self.start = vec![0];
         for l in lists {
             self.stands.extend(l.iter().map(|(y, p)| (((y - self.base) / GRAIN).round() as i16, *p)));
-            self.start.push(self.stands.len() as u16);
+            self.start.push(self.stands.len() as u32);
         }
     }
     /// Speicher in Bytes
     pub fn bytes(&self) -> usize {
         self.verts.len() * 12
             + self.polys.len() * size_of::<Poly>()
-            + (self.ring.len() + self.near.len() + self.start.len()) * 2
+            + (self.ring.len() + self.near.len()) * 2
+            + self.start.len() * 4
             + self.jumps.len() * size_of::<Jump>()
             + self.stands.len() * 4
     }

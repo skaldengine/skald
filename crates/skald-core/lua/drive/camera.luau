@@ -99,9 +99,13 @@ local function tv(s, car, dt)
     local cam, now = s.cam, s.now
     local t = world:track()
     local p = car.pos
-    if not now.at or vector.magnitude(now.at - p) > 95 or (now.hold or 0) > 12 then
+    -- Zu weit weg ist sie erst, wenn das Auto vorbei ist: Bei hohem Tempo steht sie weiter als 95 m voraus
+    local far = now.at and vector.magnitude(now.at - p) or 0
+    local past = far > 95 and now.hold > 1 and vector.dot(car.vel, now.at - p) <= 0
+    local gone = past or far > (now.reach or 0) + 15
+    if not now.at or gone or (now.hold or 0) > 12 then
         local at
-        if t and car.along then
+        if t and car.across then
             local ahead = car.along + 45 + clamp(car.speed, 0, 80) * 0.9
             local _, _, half = world:track_at(ahead, 0)
             local side = if math.floor(ahead / 170) % 2 == 0 then 1 else -1
@@ -110,7 +114,7 @@ local function tv(s, car, dt)
             at = p + car.forward * (35 + math.max(car.speed, 0)) + car.right * 8
         end
         at = v3(at.x, math.max(world:ground(at.x, at.z), at.y - 1) + 1.7 + (math.floor(at.x) % 3) * 1.4, at.z)
-        now = { at = at, hold = 0, aim = p, fov = 30 }
+        now = { at = at, hold = 0, aim = p, fov = 30, reach = math.max(vector.magnitude(at - p), 95) }
         s.now = now
         cam:cut()
     end
@@ -131,8 +135,11 @@ function C.sit(s, e)
 end
 
 function C.step(s, car, dt)
-    local view = s.view
-    if s.now.view ~= view then C.cut(s) end
+    local view, now, p = s.view, s.now, car.pos
+    -- Auf die Aufstellung oder weit zurück gesetzt: Sie springt mit, statt sich dorthin zu drehen
+    local far = now.was and vector.magnitude(p - now.was) or 0
+    local jumps = not C.film and far > 8 + vector.magnitude(car.vel) * 2 * (time.now - (now.when or 0))
+    if now.view ~= view or jumps then C.cut(s) end
     local size = car.size
     if view == "bonnet" then
         mounted(s, car, v3(0, size.y * 0.86, -size.z * 0.13), 56, 0.3, dt)
@@ -147,7 +154,7 @@ function C.step(s, car, dt)
     else
         chase(s, car, C.set[view] or C.set.chase, dt)
     end
-    s.now.view = view
+    s.now.view, s.now.was, s.now.when = view, p, time.now
     C.sit(s, if view == "cockpit" then car.entity else nil)
     s.cam.see_through = 0
 end

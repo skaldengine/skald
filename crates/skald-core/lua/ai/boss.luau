@@ -58,6 +58,8 @@ local function pause(me, secs)
     local t = 0
     while t < secs and me.foe and me.foe.who.alive do
         t += wait(0)
+        -- In diesem Bild kann er ihn verloren haben
+        if not me.foe or not me.foe.who.alive then break end
         turn(me.e, yaw_to(me.e.pos, me.foe.who.pos), 160, time.dt)
     end
 end
@@ -77,7 +79,8 @@ local function perform(me, p, speed)
         if type(m) == "number" then
             pause(me, m * phase.pace)
         else
-            if not chase(me, m, p.chase, speed) then break end
+            -- Beim Nachsetzen kann er vergessen haben, um wen es ging
+            if not chase(me, m, p.chase, speed) or not me.foe then break end
             -- Beim Hindrehen kann er ihn aus den Augen verlieren
             local foe = me.foe.who
             me:turn_to(foe.pos, 420)

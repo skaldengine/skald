@@ -93,5 +93,5 @@ Without `walk` and `turn` the camera of the game stays in charge. `walk = [0, 0,
 If something restless is your own:
 
 - Thin geometry in the distance: give the model levels, or `far` if it does not matter there.
-- A pattern in a shader that is finer than a pixel: let it fade to its mean before that. See `w.dist` in `shaders/material_*.slang`.
+- A pattern in a shader that is finer than a pixel: let it fade to its mean before that. In a [shader of the game](shaders.md) `p.pixel()` is the width of a pixel in metres: `lerp(pattern, .5, saturate(p.pixel() * per_metre * 2))`. In the shaders of the engine `vnoise_seen` and `fbm_seen` do it by themselves.
 - A surface that moves by itself has to write where it was, see [Upscaling](upscaling.md#for-new-passes-and-shaders).

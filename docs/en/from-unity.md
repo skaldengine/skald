@@ -39,13 +39,14 @@ What is called what, how a day of work differs, and what is missing. For the eng
 | Input System | [`input.toml`](settings.md#keys-inputtoml), players can change their keys without your doing anything |
 | PlayerInputManager | [`skald/players`](building-blocks.md#skaldplayers) |
 | NavMeshAgent | `e:go_to(pos)`, see [Characters that think](ai.md). Nothing is baked by hand |
-| Material, Shader Graph | [`materials.toml`](materials.md): layers, wear, wetness, snow. There is no graph, but [shaders of your own](shaders.md) in Slang |
+| Material, Shader Graph | [`materials.toml`](materials.md): layers, wear, wetness, snow. There is no graph, but [shaders of your own](shaders.md) in Slang. [What is called what in a shader](first-shader.md#coming-from-another-engine) |
 | VFX Graph, particle shaders | [`effects/<name>.toml`](effects.md), with [a shader](shaders.md#particles) where its looks are not enough |
 | Compute shaders | [`[[compute]]`](shaders.md#memory): a grid that all shaders can read |
 | Full Screen Pass, custom post-processing | [`[[screen]]`](shaders.md#the-whole-picture) |
 | Lightmaps, probes, HDRP volumes | Nothing to set up: all light is traced. The look is [`[env]`](scene-format.md#env-light-weather-look) and [moods](picture.md#moods) |
 | LOD Group, occlusion culling | Nothing to set up |
-| Terrain | A model and a height map |
+| Sprites, Tilemap, Rigidbody2D, 2D lights | A scene with a [`[canvas]`](2d.md): sprites, `[[map]]`, `body`, `light`. One [from nothing](2d.md#your-first-2d-game) in twenty minutes |
+| Terrain, Terrain Layers, trees and detail | A [landscape](land.md) from a text file, a sentence or the brush of the [editor](editor.md), or a model with a height map |
 | uGUI, UI Toolkit | [`skald/ui`](ui.md) in scripts, [`skald/board`](building-blocks.md#skaldboard) for finished displays |
 | `PlayerPrefs` | `store` within a run, [`skald/save`](saving.md) for saved games |
 | ScriptableObject | A TOML file and `data(…)` |
@@ -106,12 +107,11 @@ Metres and seconds as in Unity. y is up. **Forward is −z**, not +z, and the sy
 Know this before you begin:
 
 - **Platforms.** Windows, on a graphics card with ray tracing and mesh shaders. No consoles, no phones, no web, no Mac. Linux compiles but is untested. VR does not exist. If your game has to run on weak computers, stay with Unity.
-- **2D.** No sprites, no tile maps, no 2D physics. A game seen from the side is made of 3D things.
 - **Shader graphs.** A material can have a [shader of its own](shaders.md) for its surface, for moving points and for holes, but it is written as text.
-- **The Asset Store.** Models and sounds come from anywhere glTF, FBX and WAV come from. An FBX file from a Unity project can be imported as it is, `.mat` and `.prefab` files cannot. A level exported as FBX or glTF arrives [as a scene](importing.md#a-whole-scene) with `--scene`. Ready-made game systems you write, or let write.
+- **The Asset Store.** Models and sounds come from anywhere glTF, FBX and WAV come from. A scene or prefab of a Unity project can be [imported as it is](importing.md#from-a-unity-project), with its models, materials, lamps and colliders, but without its scripts and shaders. Ready-made game systems you write, or let write.
 - **`.blend` and PSD.** Export a `.glb` and save a PNG. [What the import reads](importing.md#what-it-can-read).
 - **Physics.** Fixed colliders, loose bodies and water that carries them. Joints, ragdolls and vehicles are not on the level of PhysX.
 - **Years of answers in forums.** `skald docs <words>` searches this handbook, and there is not much more.
-- **Stability.** Version 0.0: names still change between versions.
+- **Stability.** Before version 1.0 names still change between versions.
 
 What you get for it: pictures with traced light without baking, games that can be played again exactly from a recording, a test player for every level, and a project that a coding agent can read, change and check from end to end.

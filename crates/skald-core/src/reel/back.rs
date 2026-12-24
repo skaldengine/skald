@@ -33,6 +33,8 @@ impl Reel {
             k.since <= t && !k.keys.is_empty()
         });
         self.ruins.undo(t);
+        self.cracks.undo(t);
+        self.hidden = None;
         self.sheets.undo(t);
         while self.notes.back().is_some_and(|n| n.t > t) {
             self.notes.pop_back();
@@ -44,5 +46,7 @@ impl Reel {
         };
         let p = self.show.get_or_insert_with(|| Play::new(m.at, 0.0, m.speed.clone(), m.hide.clone()));
         (p.at, p.end, p.run) = (m.at, m.end, m.run);
+        // Seitdem kann eine andere Vorführung begonnen haben
+        (p.speed, p.hide) = (m.speed.clone(), m.hide.clone());
     }
 }

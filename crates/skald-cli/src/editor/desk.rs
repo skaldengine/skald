@@ -2,7 +2,7 @@
 use super::{Opts, rewind::Rewind, snap::Snap, sound::Sound, studio::Studio, together::Together};
 use crate::{
     boot,
-    dev::Dev,
+    dev::{By, Dev},
     engine::{Ahead, Engine, Loaded},
     session::Session,
 };
@@ -13,6 +13,7 @@ use skald_editor::{
     Ask, Editor, Live, Shell,
     egui::{PlatformOutput, RawInput},
     paint::{Canvas, Painter},
+    toast::Tone,
     viewport::Cam,
 };
 use skald_gpu::{Gpu, LOAD, Swapchain};
@@ -50,6 +51,8 @@ pub struct Desk {
     pub busy: u32,
     pub(super) seen: Option<(Cam, [u32; 2], u32, u32)>,
     pub quit: bool,
+    /// Nach dem Beenden weiter mit diesem Projekt, `Some(None)`: mit dem Startfenster
+    pub next: Option<Option<PathBuf>>,
     pub(super) frames: (u32, Instant),
     /// Ende des letzten gezeichneten Bildes
     pub(super) last: Instant,
@@ -71,10 +74,11 @@ impl Desk {
             ed.tabs.apart = true;
         }
         ed.docs.open(&scene)?;
+        // Erst danach: Die Sicherung eines Editors, der noch läuft, ist keine verlorene Arbeit
+        let mut dev = Dev::start(root, game, By::Editor)?;
         if !fixed {
             ed.offer_lost();
         }
-        let mut dev = Dev::start(root, game)?;
         (dev.light, dev.still) = (true, true);
         let mut d = Self {
             painter: Painter::new(&gpu, boot::shaders(root))?,
@@ -95,6 +99,7 @@ impl Desk {
             busy: 60,
             seen: None,
             quit: false,
+            next: None,
             frames: (0, Instant::now()),
             last: Instant::now(),
             gpu,
@@ -105,10 +110,14 @@ impl Desk {
     fn load(&mut self) {
         let ed = &self.shell.ed;
         let (gpu, root, game, scene) = (self.gpu.clone(), self.root.clone(), ed.game.clone(), ed.docs.scene.clone());
+        // Wer im Editor probiert, spielt mit eigenen Spielständen. Ein Lauf aus einem Skript behält keine
+        let saves = (!ed.tabs.apart).then(|| ed.dir().join("saves"));
         LOAD.begin(0, 1);
         let work = move || {
-            let ahead = Ahead::new(&root, &game, Some(&scene), None)?;
-            Engine::load(&gpu, &root, ahead, SIZE, Duration::MAX)
+            let ahead = Ahead::new(&root, &game, Some(&scene), None)?.lenient(true);
+            let l = Engine::load(&gpu, &root, ahead, SIZE, Duration::MAX)?;
+            saves.iter().for_each(|d| l.open_saves(d));
+            Ok(l)
         };
         let job = std::thread::Builder::new().name("laden".into()).stack_size(8 << 20).spawn(work);
         self.job = Some(job.expect("Thread"));
@@ -135,6 +144,12 @@ impl Desk {
             return Ok(());
         };
         self.quit |= self.dev.pump(s)?;
+        // Beim Spielen meldet es play.rs
+        if !self.shell.ed.play.on()
+            && let Some(b) = s.banner.take()
+        {
+            self.shell.ed.toasts.add(Tone::Bad, b);
+        }
         if !self.dev.changed.is_empty() {
             self.changed();
         }
@@ -149,22 +164,30 @@ impl Desk {
         }
         Ok(())
     }
-    /// Dateien sind anders. Szenen, Prefabs, Materialien, Länder und Strecken führt der Editor selbst nach, Bilder in 2D,
-    /// wenn ihr Text bei ihm offen ist
+    /// Dateien sind anders. Was in `own` steht, führt der Editor selbst nach, auch Bilder in 2D, deren Text bei ihm offen
+    /// ist. Für alles andere entsteht die Welt neu
     fn changed(&mut self) {
         let files = std::mem::take(&mut self.dev.changed);
         self.shell.ed.disk_changed();
+        let inside = |p: &PathBuf, d: &str| self.dev.within(p).is_some_and(|r| r.starts_with(d));
         let own = |p: &PathBuf| {
-            let inside = |d: &str| p.components().any(|c| c.as_os_str() == d);
-            ["scenes", "prefabs", "materials", "cutscenes", "lands", "tracks"].into_iter().any(inside)
-                || p.ends_with("materials.toml")
+            ["scenes", "prefabs", "materials", "materials.toml", "cutscenes", "lands", "tracks", "effects"]
+                .into_iter()
+                .any(|d| inside(p, d))
         };
-        let docs = &self.shell.ed.docs.p;
-        let sprite = |p: &PathBuf| {
+        if let Some(s) = self.game.as_ref().filter(|_| files.iter().any(|p| inside(p, "effects")))
+            && let Err(e) = s.e.game.world.borrow_mut().know_effects(&s.e.a)
+        {
+            log::error!("{e:#}");
+        }
+        let (docs, play) = (&self.shell.ed.docs.p, self.shell.ed.play.on());
+        let picture = |p: &PathBuf| {
             let rel = p.strip_prefix(docs.game()).ok().map(|r| r.to_string_lossy().replace('\\', "/"));
-            rel.is_some_and(|r| r.starts_with("sprites/") && docs.root(&r).is_some())
+            rel.is_some_and(|r| {
+                (r.starts_with("sprites/") || !play && r.starts_with("tiles/")) && docs.root(&r).is_some()
+            })
         };
-        if self.dev.still && !files.iter().all(|p| own(p) || sprite(p)) {
+        if self.dev.still && !files.iter().all(|p| own(p) || picture(p)) {
             self.rebuild();
         }
         self.busy = 60;
@@ -174,6 +197,7 @@ impl Desk {
         let ed = &mut self.shell.ed;
         ed.docs.p.publish(&e.a);
         ed.enter_world(&e.game.world.borrow());
+        ed.catch_up();
         ed.look.enter(&ed.docs.scene, &e.game.world.borrow());
         let mut s = Session::new(e);
         (s.auto_scale, s.paused) = (false, true);
@@ -203,6 +227,7 @@ impl Desk {
         {
             self.busy = self.busy.max(40);
         }
+        self.shell.ed.back_up();
         self.shell.ed.stats.ui_ms = t.elapsed().as_secs_f32() * 1000.0;
         for a in self.shell.ed.asked() {
             self.answer(a);
@@ -218,6 +243,7 @@ impl Desk {
         self.busy = 60;
         match a {
             Ask::Quit => self.quit = true,
+            Ask::Project(p) => (self.next, self.quit) = (Some(p), true),
             Ask::NewWindow(id) => self.shell.detach(&id),
             Ask::Scene(s) => self.open(&s),
             Ask::Rebuild => self.rebuild(),

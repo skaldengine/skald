@@ -8,19 +8,21 @@ use skald_render::{Does, Given, Hook, OwnKind, OwnValue};
 fn note(ui: &mut Ui, t: &str) {
     ui.label(RichText::new(t).size(12.0).color(theme::FAINT));
 }
-/// `[[compute]]` oder `[[screen]]` einer Szene. Ein Material darf genauso heißen
+/// `[[compute]]`, `[[screen]]` oder `[[water]]` einer Szene, `[[emitter]]` eines Effekts. Ein Material darf genauso heißen
 fn step(cx: &Cx, items: &[Item]) -> Option<Hook> {
-    let i = items.first().and_then(|i| cx.ed.docs.p.info(i.thing)).filter(|i| i.file.starts_with("scenes/"))?;
-    match i.key.as_str() {
-        "compute" => Some(Hook::Cell),
-        "screen" => Some(Hook::Screen),
+    let i = items.first().and_then(|i| cx.ed.docs.p.info(i.thing))?;
+    match (i.file.split('/').next()?, i.key.as_str()) {
+        ("scenes", "compute") => Some(Hook::Cell),
+        ("scenes", "screen") => Some(Hook::Screen),
+        ("scenes" | "prefabs", "water") => Some(Hook::Water),
+        ("effects", "emitter") => Some(Hook::Particle),
         _ => None,
     }
 }
 /// Einer der Shader des Spiels, die hier passen, oder keiner
 pub fn name(ui: &mut Ui, cx: &mut Cx, items: &[Item], now: &str, same: bool) -> Option<Change> {
     let hook = step(cx, items);
-    let fits = |d: Does| hook.map_or(d.things(), |h| h.has(d));
+    let fits = |d: Does| hook.map_or(d.things() || d.decal, |h| h.has(d));
     let all: Vec<String> =
         cx.live.as_ref().map(|l| l.game.world.borrow().shaders(fits).cloned().collect()).unwrap_or_default();
     if all.is_empty() && now.is_empty() {

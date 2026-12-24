@@ -1,5 +1,5 @@
 //! Kräfte, die im Raum wirken: Wind, Sog, Druckwellen.
-use super::{Phys, g, v, wing::WINGS};
+use super::{Phys, g, sane::sound, v, wing::WINGS};
 use crate::world::Blast;
 use glam::Vec3;
 use rapier3d::prelude::*;
@@ -24,7 +24,7 @@ impl Phys {
             let area = || if b.user_data & WINGS == 0 { area(b, colliders) / b.mass().max(1e-3) } else { 0.0 };
             let dv = f(g(b.center_of_mass()), vel, &area);
             // Ein Hauch weckt nichts auf
-            if dv.length_squared() > 1e-7 && (!b.is_sleeping() || dv.length() > 0.02) {
+            if dv.is_finite() && dv.length_squared() > 1e-7 && (!b.is_sleeping() || dv.length() > 0.02) {
                 hit.push((h, vel + dv));
             }
         }
@@ -36,6 +36,9 @@ impl Phys {
     }
     /// Stoß in Ns auf ein loses Ding, ohne Punkt auf seinen Schwerpunkt
     pub fn kick(&mut self, id: u32, j: Vec3, at: Option<Vec3>) {
+        if !sound("a kick or force on", id, &[j, at.unwrap_or_default()]) {
+            return;
+        }
         if let Some(m) = self.flesh_mass(id) {
             // Ein Tritt trifft eine Stelle, ein Stoß ohne Ort das Ganze
             let near = |p: Vec3| at.map_or(1.0, |a| 3.0 * (-(p.distance_squared(a)) / 0.09).exp());

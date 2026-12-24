@@ -39,7 +39,11 @@ pub fn open_finished() -> Result<Workspace> {
     let m = Manifest::read(dir)?.context(
         "This program plays finished games of Skald, but there is none beside it. To make a game, start skald.",
     )?;
-    ensure!(!m.building, "The game in {} is incomplete, its build was interrupted.", dir.display());
+    ensure!(
+        !m.building,
+        "The game in {} is incomplete, its build was interrupted. Run 'skald build' again.",
+        dir.display()
+    );
     Packs::of(dir, &m)?.map(files::mount).transpose()?;
     files::finish();
     FINISHED.set(m).ok();
@@ -65,12 +69,7 @@ pub fn home() -> Result<PathBuf> {
     })
 }
 /// Ordner des Benutzers für dieses Spiel: Spielstand und fertige Pipelines
-pub fn user_dir(game: &str) -> Option<PathBuf> {
-    let usual = if cfg!(target_os = "macos") { "Library/Application Support" } else { ".local/share" };
-    let home = || std::env::home_dir().filter(|_| cfg!(unix)).map(|h| h.join(usual).into());
-    let d = std::env::var_os("APPDATA").or_else(|| std::env::var_os("XDG_DATA_HOME")).or_else(home)?;
-    Some(PathBuf::from(d).join(game))
-}
+pub use skald_core::files::personal::user_dir;
 
 /// Ordner für Absturzberichte und Ruckler: beim Entwickeln `cache/`, bei einem fertigen Spiel der des Benutzers
 pub fn notes_dir(root: &Path) -> PathBuf {

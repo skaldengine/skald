@@ -66,9 +66,10 @@ kinds.orbit = kinds.dolly
 function kinds.follow(r, at, thing)
     local o = r.offset or { 1.2, 0.3, 2.2 }
     local from
+    local ahead = v3(0, 0, -1)
     return function()
         local p = at()
-        local ahead = if thing then dir_of(thing.yaw) else v3(0, 0, -1)
+        if thing and thing.alive then ahead = dir_of(thing.yaw) end
         local want = p + vector.cross(ahead, UP) * o[1] + UP * o[2] - ahead * o[3]
         -- Der Wagen ist träge
         from = if from then from + (want - from) * (1 - math.exp(-3.5 * time.real_dt)) else want

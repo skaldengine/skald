@@ -69,6 +69,12 @@ function T.new(e, opts)
         line = nil,
         cast = 0,
     }, Body)
+    for id, old in all do
+        if not old.e.alive then
+            old:let_go()
+            all[id] = nil
+        end
+    end
     all[e.id] = b
     return b
 end
@@ -81,6 +87,10 @@ end
 on("traverse", function(ev)
     local b = all[ev.who.id]
     if not b then return end
+    if not ev.who.alive then
+        b:let_go()
+        return
+    end
     b.since = 0
     if ev.what == "land" then
         local hurt = T.fall_damage(ev.speed)
@@ -152,7 +162,9 @@ function Body:let_go()
     self.line = nil
     if not line then return end
     go(function()
-        tween(0.5, function(k) line.dissolve = k end)
+        tween(0.5, function(k)
+            if line.alive then line.dissolve = k end
+        end)
         line:remove()
     end)
 end
@@ -161,6 +173,10 @@ end
 -- `held` ersetzt einzelne Eingaben, etwa für Bots oder Zwischensequenzen, auch `rope`, die Seiltaste.
 function Body:control(dt, held)
     local e, input = self.e, self.input
+    if not e.alive then
+        self:let_go()
+        return true
+    end
     self.mode = e:moving()
     self.since += dt
     local m = self.mode
@@ -226,7 +242,7 @@ function Body:sight_of()
 end
 -- Verfolgerkamera, die sich dem anpasst, was der Körper gerade tut
 function Body:camera(lock, dt)
-    if not self.cam then return end
+    if not self.cam or not self.e.alive then return end
     local m, input = self.mode, self.input
     local sight = if self.cam ~= cam then self:sight_of() else nil
     local camera, o = sight or camera, if sight then sight.o else camera
@@ -251,7 +267,7 @@ end
 
 -- Kleine Anzeige neben der Figur: Ausdauer und Luft, sichtbar nur, wenn etwas fehlt
 function Body:draw()
-    if not self.cam then return end
+    if not self.cam or not self.e.alive then return end
     local right = vector.normalize(vector.cross(self.cam.target - self.cam.pos, UP))
     local x, y, seen = ui:project(self.e:bone("chest") + right * 0.55, self.pane)
     if not seen then return end
@@ -265,7 +281,7 @@ function Body:draw()
         ui:ring(x, y, 25, 4, 1, { 0, 0, 0, 0.3 })
         ui:ring(x, y, 25, 4, self.breath, { 0.55, 0.85, 1, 0.85 })
     end
-    if self.aim then
+    if self.aim and self.aim.alive then
         local a, b, there = ui:project(self.aim.pos, self.pane)
         if there then ui:ring(a, b, 13, 2, 1, { 1, 0.9, 0.65, 0.9 }) end
     end

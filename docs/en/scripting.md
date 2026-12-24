@@ -61,7 +61,12 @@ end)
 | `door` | `who, name, pos` | The [door](ai.md#navdoor) `who` begins to open or has closed, `name` is `"open"` or `"closed"` |
 | `suspicious`, `spotted`, `lost`, `calm`, `heard` | `who, by, pos` | [Senses](ai.md#senses) |
 | `sim` | `name, id, kind, pos, count` | Something happened in the [simulation](simulation.md#scripts) |
+| `refused` | `what, why` | With [several players](simulation.md#several-players): the server did not do what this one wanted to change in the simulation |
 | `setting` | `key` | The player changed an [option](settings.md) |
+| `language` | `now` | The [language](texts.md) of the texts has changed |
+| `menu` | `open` | A [menu](settings.md#skaldmenu) opened or everything is closed again |
+| `saving`, `saved` | `slot`, with `saved` also `auto` | Right before and after a [save](saving.md) |
+| `tape` | `name, data` | A [recording](matches.md#tape) comes past a note |
 | `draw` | | After the game's own `draw()`, for modules that draw on top |
 
 [Physics](physics.md#in-scripts) adds `touch`, `enter`, `leave`, `break`, `crack`, `rip`, `snap`, `bump`, `fall`, `rest`, `rise` and `drop`.
@@ -87,7 +92,7 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | `require(name)` | `scripts/<name>.luau` or a `skald/…` module |
 | `tr(key, values, text)` | Text in the present language, see [Texts](texts.md) |
 | `facts.name` | What is [true in the story](quests.md#facts) |
-| `on_tick(f, order)`, `on_draw(f, order)` | For modules: run `f` before the `tick` or with the `draw` of the scene script. Smaller `order` comes first. |
+| `on_tick(f, order)`, `on_draw(f, order)` | For modules: run `f` before the `tick` or with the `draw` of the scene script. Smaller `order` comes first. `f` of `on_tick` gets `dt` and the real time that passed. Both return a function that ends it. |
 | `folder(name)` | Names of all TOML files in a folder of the game, sorted: `folder("weapons")` |
 | `data(path)` | Read `<path>.toml` from the game folder as a table |
 
@@ -123,7 +128,7 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | `world:ground(x, z, y)` | Terrain height. With `y`, the height of whatever carries at `y` or below: a bridge if the point is above it, the terrain under the bridge otherwise. |
 | `world:spline(name)`, `world:ground_kind(x, z)`, `world:region(pos)`, `world:plants(pos, radius)`, `world:cut_plant(id)` | Roads, ground and plants of a [landscape](land.md#in-scripts) |
 | `world:water(x, z, y)` | `{ y, depth, flow, normal, name }`: water level, depth in metres, current as a vector, direction of the surface and name of the water. With `y` the water that counts at that height, if several lie above each other. nil where there is no water |
-| `world:pool(name)` | A `[[water]]` of the scene, see [Water](#water) |
+| `world:pool(name)` | A `[[water]]` of the scene, or a river, a lake or the `sea` of its [landscape](land.md), however far away. See [Water](#water) |
 | `world:ledge(from, dir, { low, high, reach })` | The first edge in this direction, see [traversal](traversal.md#without-the-module) |
 | `world:ripple(pos, size, power)` | Ring of waves on the water, `size` = radius of the impact in metres (0.3), `power` = 1 for a thrown stone. Characters, footsteps and bodies make their own |
 | `world:rays(from, dirs, max, options)` | Many rays in one call, computed on several cores: feelers of a swarm, a radar, cover behind a hundred points. `from` is one point or as many as there are directions. With `points = true` the list holds points instead of directions, and each ray ends at its point. `radius` makes them spheres. The other options are those of `world:ray`. Returns columns: `dist[i]` (`max` if nothing was hit), `pos[i]`, `normal[i]` (zero if nothing was hit), `entity[i]` (only where there is one), and `free`, the number of rays that hit nothing. |
@@ -151,10 +156,11 @@ boat:sail(1, 0.3)                   -- ahead, slightly to starboard
 |---|---|
 | `pool.name` | |
 | `pool.level` | Current height of the calm surface. With `sim`, the height at the edges of the sea or the level of the scene file |
-| `pool.volume` | m³ of water in the computed area, nil without `sim` |
+| `pool.volume` | m³ of water in the computed area, nil without `sim`. In a landscape also nil while the camera is not near |
 | `pool:tide(y, seconds)` | Raise or lower the level in so many seconds. With `sim` and `edge = "sea"` the tide comes in from outside |
 | `pool:swell(k, seconds)` | Make the swell stronger or calmer: 1 = as in the scene, 0 = flat |
 | `pool:spring(name, rate)` | Open or close a spring or drain, m³/s |
+| `pool:shade{ … }` | Values for its [shader](shaders.md#water). `pool:shade{}` returns to those of the scene |
 | `e:sail(power, rudder)` | Drive a boat: −1…1 astern and ahead, −1…1 port and starboard. Stays until the next call |
 | `e:fly{ throttle, pitch, roll, yaw, flaps }`, `e.flight` | Fly a [plane](planes.md#in-scripts) and read its instruments |
 | `e:moor(pos, slack)` | Tie a boat to a point with a rope of this slack in metres (0.5). `nil` casts off |
@@ -163,7 +169,7 @@ A model that no scene mentions has to be listed under `preload` in `game.toml` b
 
 ### Scene changes
 
-`world:load("cave")` is a cut: the new scene begins from its file, only `store` comes along. Call `world:prepare("cave")` some seconds earlier and there is no waiting.
+`world:load("cave")` is a cut: the new scene begins from its file, only `store` comes along. Loops of the old scene and its script fade out, unless the new one names them within a second. Call `world:prepare("cave")` some seconds earlier and there is no waiting.
 
 With a second argument the change is seamless. The player walks from one scene into the next and sees nothing of it:
 
@@ -196,7 +202,7 @@ Read and write:
 | `scale` | One number |
 | `glow`, `snow`, `tint` | As in the scene file. `tint` is a list of four numbers. |
 | `dirt`, `dirt_color` | How [dirty](materials.md#dirt) it is, 0–1, and with what. Belongs to the saved game. |
-| `dissolve` | 0 = solid, 1 = gone. The surface breaks up in patches. Below 0 it is evenly see-through instead, -0.6 = 60 %, for ghosts. |
+| `dissolve` | 0 = solid, 1 = gone. The surface breaks up in patches. Below 0 it is evenly see-through instead, -0.6 = 60 %, for ghosts, and its shadow gets paler with it. |
 | `power` | Power of the entity's light |
 | `channels` | [Light channels](lights.md#channels) it listens to, a list of numbers |
 | `wet` | 0 = dry, 1 = soaked. Characters get wet in [rain](weather.md#what-gets-wet-and-white) and up to the waterline in water, and dry again. |
@@ -213,9 +219,9 @@ Read only: `id`, `alive`, `tags`, `forward`, `right`, `up`, and `smooth_pos`: li
 |---|---|
 | `e:remove()` | |
 | `e:rotate(yaw, pitch, roll)` | Set the rotation |
-| `e:teleport(pos, yaw)` | Move without a trace of motion; characters stop and settle |
+| `e:teleport(pos, yaw)` | Move without a trace of motion; characters stop and settle, and let go of what they hang on |
 | `e:push(velocity, spin)` | Add to the velocity of a loose body |
-| `e:collider(on)` | Switch the collider off or on again. It comes back where the entity is now. |
+| `e:collider(on)` | Switch the collider off or on again. It comes back where the entity is now. A boat only loses its deck and goes on floating. |
 | `e:paint{ material = "other", … }` | Exchange materials of this one entity, `e:paint{}` gives the old ones back |
 | `e:shade{ melt = 0.5 }`, `world:shade("ice", { melt = 0.5 })` | Values for a [shader of the game](shaders.md#from-a-script), for this thing or for a material everywhere. An empty table gives those of `materials.toml` back, without one it only returns what is set |
 | `world:compute("ripples", { hit = v3(0, 0, 1) })` | Values for a [`[[compute]]`](shaders.md#memory) of the scene. An empty table gives those of the scene back |
@@ -242,12 +248,16 @@ Further fields of entities with a `character`:
 | `grounded` | Stands on something. Read only |
 | `ground` | The entity it stands on, nil on terrain and in the air. Read only |
 | `sliding` | Slides down something too steep to stand on. Read only |
-| `solid` | Collide with walls and others |
+| `solid` | Collide with walls and others. Without it a character goes through both, and only the terrain carries it. In a game without terrain (`height = "none"`) whatever has a collider still does |
 | `hurtable` | Can be hit |
 | `frozen` | Stop all movement and animation |
 | `root_scale` | Scales the distance clips travel |
 | `clip`, `clip_time` | Current clip and its time, read only |
 | `clip_speed` | Speed of the current clip, 1 if none is playing |
+| `gravity` | How hard it is pulled down, m/s², default 19 |
+| `accel` | How fast it reaches the velocity it wants, m/s², from its [file](scene-format.md#characters) |
+| `low` | Share of its height that collides, 0.2 to 1, for crouching |
+| `height`, `radius` | Its size in metres. Read only |
 | `heading` | Direction in degrees that the character is turning to. `turn()` sets it. |
 | `state`, `motion` | Current state of its [`moves`](moves.md) and the recording that plays, nil in a resting state. Read only |
 
@@ -271,6 +281,7 @@ Further fields of entities with a `character`:
 | `e:flinch(v, pos)` | Send a jolt through the body, on top of any clip. `v` is direction and strength, 2 = a shove, 8 = a heavy blow. With `pos` the part of the body that is there gives way in its own manner |
 | `e:strain{ tired, load, side, leg_l, … }` | How tired, laden and injured a person is, [visible](moves.md#weight-gaze-and-wounds) in bearing and gait. Only the values named change, `e:strain(false)` clears all. Returns all of them. |
 | `e:bone(name)` | Position of a bone |
+| `e:fits(low, at)` | Is there room for it at `at`, or where it stands, with this share of its height? Ask before it gets up |
 | `e:blade()` | Start and tip of the blade |
 | `e:attack{ radius, bone }` | From now on the blade hits, or a bone if given. Returns a number that comes back as `key` in the `hit` event. Each target is hit once. |
 | `e:attack_end()` | |
@@ -301,6 +312,7 @@ Exists in every script, does something in [2D scenes](2d.md): the view, layers, 
 | `cam:focus_on(who, secs)` | Keep an entity, `"entity"` or `"entity:bone"` in focus, `nil` = no longer |
 | `cam.sway`, `cam.squeeze` | Shake of a camera on the shoulder (0 to 1), anamorphic lens (1 = off, 1.6 = oval blur and streaks). `cam.squeeze` is the same as `cam.lens.squeeze`. |
 | `cam.see_through` | Fixed things closer than this distance dissolve in the middle of the image. 0 = off. |
+| `cam:split(n, …)`, `cam:view(n)`, `cam:hide(e, on)`, `cam.views` | [Split screen](building-blocks.md#skaldplayers): up to 4 pictures, the camera of one of them, what it does not show, and how many there are |
 | `cam:cut()` | A hard cut. Clears the image history. Call it after every jump. |
 | `cam:shake(strength)` | On a split screen every picture shakes, `cam:view(2):shake(…)` only one |
 | `input.x`, `input.y` | Movement, −1…1, forward is `y = 1` |
@@ -309,7 +321,8 @@ Exists in every script, does something in [2D scenes](2d.md): the view, layers, 
 | `input.pointer_x`, `input.pointer_y`, `input.wheel` | Mouse pointer in the units of [`ui`](#ui), `nil` while it is hidden, and wheel steps |
 | `input:cursor(on)` | Show the mouse pointer. The mouse then no longer turns the camera. |
 | `input:value(action)` | 0…1 for an action that is `analog`, otherwise 0 or 1 |
-| `input:rumble(strong, weak, secs)` | Vibration, 0…1 for both motors |
+| `input:rumble(strong, weak, secs)` | Vibration, 0…1 for both motors. Without `weak` both are equal, without `secs` it lasts 0.15 s, at most 5 |
+| `input:apart(on)`, `input:device(name)`, `input.connected`, `input.name`, `input.id` | [Several players](building-blocks.md#skaldplayers) at one computer |
 | `input:seize()` | For menus: nobody else sees input for the rest of this frame |
 | `input:pressed(action)` | Pressed in this frame |
 | `input:down(action)` | Held |
@@ -350,6 +363,7 @@ The screen is always 1080 units high and `ui.width` wide, whatever the resolutio
 | `ui:line(x, y, x2, y2, thickness, color)` | With round ends |
 | `ui:frame(x, y, w, h, thickness, color, radius)` | Outline, the thickness grows inwards |
 | `ui:backdrop(k)` | Blur the game behind the interface, 0…1 |
+| `ui:view(n)` | `x, y, w, h` of a picture of a [split screen](building-blocks.md#skaldplayers) |
 | `ui:project(pos, view)` | `x, y, visible, ahead` of a point in the world. On a split screen `visible` also means inside that picture, `ahead` only in front of the camera |
 | `ui:ray(x, y, view)` | The way back: start and direction of the view ray through a point of the screen, for `world:ray`. On a split screen it belongs to the picture that lies there, or to the one you name |
 
@@ -370,7 +384,7 @@ fx:stamp{ pos = p, dir = d, len = 0.5, width = 0.1, depth = 0.1, pack = 1 }
 | `fx:burst(desc)` | `count` particles at once |
 | `fx:emitter(desc, follow)` | A lasting source with `rate` particles per second, returns an id |
 | `fx:rate(id, n)`, `fx:color(id, c)`, `fx:shade(id, values)`, `fx:move(id, pos)`, `fx:stop(id)`, `fx:count()` | See [Effects](effects.md) |
-| `fx:tracer{ from, to }` | A shot that is seen as a streak on its way. `speed`, `width`, `color` and `len` (metres) can be set. |
+| `fx:tracer{ from, to }` | A shot that is seen as a streak on its way. `speed`, `width`, `color` and `len` (metres) can be set. Close to the camera it stays two pixels thin, its tail fades. |
 | `fx:trail{ who, color, life, from }` | A glowing trail behind the weapon of `who` until `fx:stop(id)`. `life` is how long it lingers, `from` how much of the blade near the hand stays dark, 0 to 1. |
 | `fx:bolt{ from, to, color, width, life, jag, light }` | A branching lightning bolt that lights its surroundings, `light = 0` turns that off |
 | `fx:ring{ pos, from, to, width, life, color }` | A shock wave that runs along the ground from radius `from` to `to`. If both are equal it is a warning circle that fills up during `life`. |
@@ -411,6 +425,7 @@ function tick(dt) camera.follow(hero, target, dt) end
 |---|---|
 | `follow(e, lock, dt)` | Third-person camera with collision. `lock` is an entity to keep in view, or nil. |
 | `take_over(s)` | Blend from the current view into following, default 1.2 s |
+| `held` | Set to true while something else moves the camera: `follow` then does nothing |
 | `shot{ … }` | A camera move between two points. Waits. |
 | `fly(keys, { cut, start })` | A flight through many points on a smooth curve. Waits. |
 | `yaw`, `pitch`, `dist`, `height`, `side`, `fov` | 0, 12, 4.2, 1.45, 0.35, 52 |
@@ -418,7 +433,7 @@ function tick(dt) camera.follow(hero, target, dt) end
 | `skip` | Set to true to end a running shot |
 | `time` | Current time of a flight |
 
-`shot` takes `from, to, look, look_to, fov, fov_to, time, cut, clear, linear, roll, aperture, focus`. `look` is a vector, an entity or a function. The keys mean the same as in [cutscene files](cutscenes.md).
+`shot` takes `from, to, look, look_to, fov, fov_to, time, cut, blend, clear, linear, roll, aperture, focus, pull`. `look` is a vector, an entity or a function. `time` is required. `blend` = seconds in which the game's own view turns into the shot, without a cut. `pull` = function that gets the time and returns the distance in focus. The keys mean the same as in [cutscene files](cutscenes.md).
 
 ## `skald/combat`
 
@@ -494,12 +509,13 @@ function draw() story.draw() end
 | `hook(name, f)` | Function for `event = "name"` in a shot |
 | `letterbox(on)` | Black bars |
 | `quest(id, text)` | Set the current task, also stored in `store.quest` |
-| `finish(id)` | |
+| `finish(id)` | It is done. Sends `quest_done` |
+| `silence()` | Take the present subtitle away |
 | `update(real_dt)`, `draw()` | Call both every frame |
 
 `story.active` is true during a cutscene, and `story.current` is the current task as `{ id, text, t }`. Drawing the task is up to you. For whole quests with steps, journal and markers see [Story](quests.md), for conversations [Dialogue](dialogue.md).
 
-`draw` follows what the player chose for [subtitles](settings.md#options-a-game-gets-for-free). `line_at(x, y, who, text, alpha, max_width, scale)` draws a line in the same way anywhere.
+`draw` draws the bars and the ring for skipping. Subtitles appear by themselves. They follow what the player chose for [subtitles](settings.md#options-a-game-gets-for-free). `line_at(x, y, who, text, alpha, max_width, scale)` draws a line in the same way anywhere.
 
 ## `skald/menu` and `settings`
 

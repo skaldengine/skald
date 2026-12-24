@@ -103,7 +103,7 @@ impl Sculpt {
         cx.ed.look.hint = Some(hint(set.mode).into());
         let hit = m.at.and_then(|at| {
             let (o, d) = p.ray(at);
-            surface::soil(&cx.live.as_ref()?.game.world.borrow(), o, d)
+            surface::soil(cx, o, d)
         });
         if m.at.is_some() && m.mods.command {
             // Mit Strg macht egui aus dem Rad einen Zoom

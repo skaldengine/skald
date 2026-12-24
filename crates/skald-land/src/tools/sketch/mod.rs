@@ -1,5 +1,6 @@
 //! Aus einem Satz eine Landdatei: "river from the north, village on the plateau, forest in the west". Kein Zauber,
 //! sondern Wörter, die für Schichten, Linien und Gegenden stehen. Das Ergebnis ist Text zum Weiterarbeiten.
+mod cover;
 mod words;
 mod write;
 
@@ -15,22 +16,28 @@ pub struct Sketch {
     pub notes: Vec<String>,
     /// Der Satz will einen Wald
     pub forest: bool,
+    /// Er will Schnee. Der gehört zum Wetter der Szene
+    pub snow: bool,
+    /// Mitte seines Dorfs
+    pub home: Option<Vec2>,
 }
 /// Was das Spiel schon hat
 pub struct Stock {
-    /// Texturen für Wiese, Erde, Fels
+    /// Texturen für Wiese, Erde, Fels. Leer: Das Spiel hat keine
     pub ground: [String; 3],
     /// Es gibt biomes/forest.toml
     pub forest: bool,
+    /// Es gibt biomes/meadow.toml
+    pub meadow: bool,
 }
 impl Default for Stock {
     fn default() -> Self {
-        Self { ground: ["grass", "earth", "rock"].map(Into::into), forest: false }
+        Self { ground: ["grass", "earth", "rock"].map(Into::into), forest: false, meadow: false }
     }
 }
 /// `size`: Kante in Metern
 pub fn sketch(sentence: &str, size: f32, seed: u32, stock: &Stock) -> Result<Sketch> {
-    let (things, notes) = read(sentence);
+    let (things, mut notes) = read(sentence);
     ensure!(
         !things.is_empty(),
         "no known word in this sentence. Known are: {}",
@@ -39,7 +46,16 @@ pub fn sketch(sentence: &str, size: f32, seed: u32, stock: &Stock) -> Result<Ske
     let text = write::write(sentence, &things, size, seed, stock);
     let d = LandDesc::parse(&[("sketch".into(), text.clone())])?;
     debug_assert!(d.layer.iter().any(|l| l.kind != LayerKind::Rough));
-    Ok(Sketch { text, notes, forest: things.iter().any(|t| t.what == What::Forest) })
+    let has = |w: What| things.iter().any(|t| t.what == w);
+    if has(What::Cave) {
+        notes.push(
+            "a cave needs a slope it can lead into, so only its region was written. Find one with `skald land map --show \
+             slope` and write a [[volume]] there, see \"Volumes\" in `skald docs land`"
+                .into(),
+        );
+    }
+    let home = write::home(&things, size);
+    Ok(Sketch { text, notes, forest: has(What::Forest), snow: has(What::Snow), home })
 }
 /// Himmelsrichtung als Stelle im Einheitsquadrat, z nach Süden
 fn compass(word: &str) -> Option<Vec2> {
@@ -93,6 +109,17 @@ mod tests {
         let high = |p| l.height(p, 1.0, crate::Use::Walk);
         assert!(high(v) > high(v + Vec2::new(-420.0, 0.0)) + 25.0, "no plateau\n{}", k.text);
         assert!(k.forest && k.text.contains("\n[[biome]]"));
+    }
+    #[test]
+    fn people_live_in_a_clearing_on_a_meadow() {
+        let stock = Stock { forest: true, meadow: true, ..Default::default() };
+        let k = sketch("village in the west, forest, rocks, snow, a cave", 1024.0, 1, &stock).unwrap();
+        let d = LandDesc::parse(&[("a".into(), k.text.clone())]).unwrap();
+        assert_eq!(d.biome.iter().map(|b| b.file.as_str()).collect::<Vec<_>>(), ["meadow", "forest"]);
+        assert!(d.layer.iter().any(|l| l.kind == LayerKind::Crags) && k.snow && k.notes.len() == 1, "{:?}", k.notes);
+        let l = Land::new(LandDesc { biome: vec![], ..d }, &Sources { read: &|_| anyhow::bail!("none"), keep: None });
+        let (l, home) = (l.unwrap(), k.home.unwrap());
+        assert_eq!((l.planted(home, "tree"), l.planted(home + Vec2::X * 200.0, "tree")), (0.0, 1.0));
     }
     #[test]
     fn lines_lead_somewhere() {

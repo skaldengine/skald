@@ -52,12 +52,32 @@ impl Looks {
         }
         l
     }
+    /// Gehört ein Name im Spiel schon zu etwas anderem, bekommt das Material eine Nummer. Sonst lägen seine Bilder auf
+    /// fremden
+    pub fn avoid(&mut self, foreign: impl Fn(&str) -> bool, notes: &mut BTreeSet<String>) {
+        let mut all: Vec<Option<usize>> = self.names.keys().copied().collect();
+        all.sort_unstable();
+        for k in all.into_iter().filter(|k| foreign(&self.names[k])).collect::<Vec<_>>() {
+            let was = self.names[&k].clone();
+            let mut numbered = (2..).map(|i: usize| format!("{was}_{i}"));
+            let Some(n) = numbered.find(|n| !self.taken.contains(n) && !foreign(n)) else { continue };
+            notes.insert(format!("The game has another material or other textures called '{was}', this one is '{n}'"));
+            self.taken.insert(n.clone());
+            self.names.insert(k, n);
+        }
+    }
     /// Materialien für ein Modell. `tint`: je Dreieck Material der Datei und Farbton
     pub fn apply(&mut self, doc: &Doc, tint: &[(Option<usize>, Vec3)], i: &mut Import) -> Result<()> {
+        i.sets = std::mem::take(&mut self.sets);
+        let r = self.wear(doc, tint, i);
+        // Auch wenn es nicht ging: Das nächste Modell braucht die Bilder vielleicht
+        self.sets = i.sets.clone();
+        r
+    }
+    fn wear(&mut self, doc: &Doc, tint: &[(Option<usize>, Vec3)], i: &mut Import) -> Result<()> {
         let order: BTreeSet<Option<usize>> = tint.iter().map(|t| t.0).collect();
         let mut to: HashMap<(Option<usize>, usize), u32> = HashMap::new();
         let mut pick = vec![0; tint.len()];
-        i.sets = std::mem::take(&mut self.sets);
         for mat in &order {
             let mine: Vec<usize> = (0..tint.len()).filter(|k| tint[*k].0 == *mat).collect();
             let (colors, which) = palette(&mine.iter().map(|k| tint[*k].1).collect::<Vec<_>>());
@@ -80,7 +100,6 @@ impl Looks {
                 ));
             }
         }
-        self.sets = i.sets.clone();
         i.mesh.tri_material = tint.iter().zip(&pick).map(|(t, p)| to[&(t.0, *p)]).collect();
         Ok(())
     }

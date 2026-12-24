@@ -24,6 +24,7 @@ impl Phys {
         let t = Instant::now();
         for _ in 0..n {
             self.w.step_with_events(&self.apart, &self.ear);
+            self.report_lost();
         }
         self.pace.feel(awake, t.elapsed().as_secs_f32() * 1e3 / n as f32);
         self.hear();

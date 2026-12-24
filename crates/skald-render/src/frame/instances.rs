@@ -1,16 +1,27 @@
 //! Die Tabelle aller Dinge im Bild, wie die Shader sie lesen.
-use super::{decals, figures::Skins};
+use super::{
+    decals,
+    figures::Skins,
+    rays::{Found, Rays},
+};
 use crate::{
     Camera, I_TERRAIN, Instance,
     gpu_types::{InstanceGpu, rows},
     own::{Rows, flags as own_flags},
-    res::{Clear, GpuMesh, Resources},
-    view::{DECALS_AT, I_CLEAR, I_CUT, I_GLASS, I_HOLES, I_LAND, I_UNSEEN},
+    res::{Clear, GpuMesh, Once, Resources},
+    view::{DECALS_AT, I_CLEAR, I_CUT, I_GLASS, I_HOLES, I_LAND, I_OWN, I_UNSEEN},
 };
+use bytemuck::Zeroable;
 use glam::Vec3;
 use skald_gpu::Cmd;
-use skald_work::gather;
-use std::{collections::HashMap, sync::Arc};
+use skald_work::each_with;
+use std::{
+    collections::HashMap,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering::Relaxed},
+    },
+};
 
 /// So viele Einträge schreibt ein Kern am Stück
 const GRAIN: usize = 256;
@@ -21,18 +32,40 @@ pub struct Scene<'a> {
     pub table: &'a [InstanceGpu],
 }
 
-/// `land`: Aussehen der Landschaft auf der Karte, 0 = keine. `own`: Werte für Shader des Spiels
+/// Was ein Bild dem nächsten an Speicher überlässt. Der Inhalt gilt nur in dem Bild, das ihn schrieb: Ein paar MB jedes
+/// Mal neu anzufordern, kostet mehr Seitenfehler, als das Füllen dauert
+#[derive(Default)]
+pub(crate) struct Lists {
+    /// Erst eine Zeile je Ding, dahinter weitere für die Strahlen
+    pub table: Vec<InstanceGpu>,
+    pub rays: Rays,
+    /// Je Stück der Tabelle, was ein Kern darin für die Strahlen fand
+    pub found: Vec<Found>,
+}
+
+/// Was an irgendeinem Ding im Bild vorkommt
+pub struct About {
+    /// Aufkleber, die mit ihm wandern
+    pub stuck: bool,
+    /// Haut, durch die Licht dringt
+    pub flesh: bool,
+    /// Etwas ist ein Geist oder verblasst
+    pub thin: bool,
+}
+
+/// Die Zeilen aller Dinge nach `into`. `land`: Aussehen der Landschaft auf der Karte, 0 = keine. `own`: Werte für Shader
+/// des Spiels
 pub fn table(
+    into: &mut Vec<InstanceGpu>,
     cmd: &Cmd,
     res: &Resources,
     c: &Camera,
     things: &[Instance],
     skins: &Skins,
-    land: u64,
-    own: &Rows,
-) -> Vec<InstanceGpu> {
+    (land, own): (u64, &Rows),
+) -> About {
     let (meshes, skinned) = (&res.meshes, &res.skinned);
-    let mut paints = Paints { meshes, known: HashMap::new() };
+    let mut paints = Paints { meshes, asked: Once::default(), known: HashMap::new() };
     let mut stickers = HashMap::new();
     // Was auf die Karte schreibt, geht den Kernen voraus
     for i in things {
@@ -56,6 +89,7 @@ pub fn table(
                 | see(paints.clear(i))
                 | stuck << DECALS_AT
                 | own_flags(mine)
+                | if own.land && i.flags & I_LAND != 0 { I_OWN } else { 0 }
                 | if skin.is_some_and(|s| !s.seen) { I_UNSEEN } else { 0 },
             scale: i.origin.map_or_else(|| stretch(i), |o| o.1),
             snow: i.snow,
@@ -84,7 +118,23 @@ pub fn table(
             }),
         }
     };
-    gather(things.len(), GRAIN, |r, out| out.extend(things[r].iter().map(entry)))
+    // Was noch darin steht, wird gleich überschrieben
+    into.resize(things.len(), InstanceGpu::zeroed());
+    let [stuck, flesh, thin] = [false; 3].map(AtomicBool::new);
+    each_with(into, GRAIN, |k, row| {
+        *row = entry(&things[k]);
+        note(&stuck, row.flags >> DECALS_AT & 31 != 0);
+        note(&flesh, meshes[row.mesh as usize].flesh);
+        note(&thin, row.dissolve < 0.0);
+    });
+    About { stuck: stuck.into_inner(), flesh: flesh.into_inner(), thin: thin.into_inner() }
+}
+
+/// Geschrieben wird nur einmal: Jedes Mal nähme es den anderen Kernen ihre Kopie davon weg
+fn note(to: &AtomicBool, on: bool) {
+    if on && !to.load(Relaxed) {
+        to.store(true, Relaxed);
+    }
 }
 
 fn flags(i: &Instance, m: &GpuMesh, c: &Camera) -> u32 {
@@ -125,16 +175,18 @@ fn stretch(i: &Instance) -> f32 {
 /// Umgefärbte Dinge bekommen eine eigene Materialtabelle, gleiche teilen sie sich
 struct Paints<'a> {
     meshes: &'a [GpuMesh],
+    asked: Once,
     known: HashMap<(u32, usize), (u64, Clear)>,
 }
 impl Paints<'_> {
     fn add(&mut self, cmd: &Cmd, res: &Resources, i: &Instance) {
         let Some(p) = &i.paint else { return };
-        self.known.entry((i.mesh, Arc::as_ptr(p) as usize)).or_insert_with(|| {
+        if self.asked.is_new(i.mesh, p) {
             let names = &self.meshes[i.mesh as usize].material_names;
             let table = cmd.data(&res.painted(names, p));
-            (table, res.clear(names.iter().map(|n| p.get(n).unwrap_or(n))))
-        });
+            let clear = res.clear(names.iter().map(|n| p.get(n).unwrap_or(n)));
+            self.known.insert((i.mesh, Arc::as_ptr(p) as usize), (table, clear));
+        }
     }
     fn clear(&self, i: &Instance) -> Clear {
         match &i.paint {
