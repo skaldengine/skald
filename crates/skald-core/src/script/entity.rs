@@ -247,6 +247,9 @@ fn teleport(e: &mut Entity, to: Vec3, yaw: Option<f32>) {
 }
 /// `item` an `parent` hängen, mit Versatz und Drehung in Grad
 fn attach(w: &mut World, item: u32, parent: u32, bone: Option<&str>, off: Vec3, rot: Vec3) -> R<()> {
+    if item == parent {
+        return bad("e:attach: an entity cannot hang on itself, name another one");
+    }
     let to = match bone {
         Some("weapon") => {
             w.wield(parent, item);

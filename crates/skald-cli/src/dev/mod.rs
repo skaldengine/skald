@@ -5,12 +5,14 @@ mod files;
 mod headless;
 mod install;
 mod link;
+mod lock;
 mod reload;
 mod server;
 mod world;
 
 pub use headless::headless;
 pub use link::{ask, ensure};
+pub use lock::By;
 
 use crate::{
     commands,
@@ -56,11 +58,10 @@ pub struct Dev {
 }
 
 impl Dev {
-    pub fn start(root: &Workspace, game: &str) -> Result<Self> {
-        anyhow::ensure!(
-            link::connect(root).is_none(),
-            "A dev mode is already running for this project. End it with 'skald quit'."
-        );
+    pub fn start(root: &Workspace, game: &str, by: By) -> Result<Self> {
+        if let Some(why) = lock::taken(root) {
+            anyhow::bail!("{why}");
+        }
         let dir = root.join("cache/dev");
         std::fs::create_dir_all(&dir)?;
         Ok(Self {
@@ -77,7 +78,7 @@ impl Dev {
             id: 0,
             files: Files::watch(root, game)?,
             kitchen: Kitchen::new(),
-            requests: server::serve(root, game)?,
+            requests: server::serve(root, game, by)?,
         })
     }
     /// Hat sich irgendeine Datei geändert? Für den Neustart nach einem Ladefehler.

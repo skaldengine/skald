@@ -1,10 +1,12 @@
 //! Gelenke zwischen losen Körpern, festen Dingen, Knochen und der Welt. Sie haben Motoren und können reißen.
 mod apart;
 mod chain;
+mod setting;
 #[cfg(test)]
 mod tests;
 
 pub use apart::Apart;
+pub use setting::Setting;
 
 use super::{Phys, Tag, g, pose, v};
 use crate::scene::JointDesc;

@@ -1,5 +1,5 @@
 //! Zustand eines Dings, soweit er in den Spielstand gehört. Gespeichert wird nur der Unterschied zum Anfang.
-use super::body::Made;
+use super::{body::Made, look::lamp};
 use crate::{
     scene::{
         ColliderDesc,
@@ -12,7 +12,7 @@ use glam::{Mat4, Quat, Vec3};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use skald_render::Shade;
-use std::sync::Arc;
+use std::{collections::BTreeMap, sync::Arc};
 
 /// Das Bild eines Dings in 2D
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -27,14 +27,23 @@ pub struct Paint {
     /// Was ein Skript an den Knochen einer Figur geändert hat
     #[serde(default, skip_serializing_if = "Marks::is_empty")]
     pub bones: Marks,
+    /// Alles Weitere aus `sprite`, wenn ein Skript daran etwas geändert hat: Reihenfolge, Rand, Werte des Shaders …
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rest: Option<Box<SpriteDesc>>,
+}
+/// Ohne das, was in `Paint` schon einzeln steht
+fn rest(d: &SpriteDesc) -> Box<SpriteDesc> {
+    let (image, clip) = (String::new(), String::new());
+    Box::new(SpriteDesc { image, clip, flip: false, flop: false, alpha: 1.0, ..d.clone() })
 }
 impl World {
     /// Bild und Bewegung wie im Spielstand. Was zu Ende war, bleibt zu Ende
     pub(super) fn redraw(&mut self, id: u32, p: Paint) -> Result<()> {
         let old = self.get(id).and_then(|e| e.sprite.as_ref()).map(|s| s.desc.clone());
         let Some(old) = old else { return Ok(()) };
-        if old.image != p.image {
-            self.set_sprite(id, &SpriteDesc { image: p.image, clip: String::new(), ..old })?;
+        if old.image != p.image || p.rest.is_some() {
+            let new = SpriteDesc { image: p.image, clip: String::new(), ..p.rest.map_or(old, |r| *r) };
+            self.set_sprite(id, &new)?;
         }
         let Some(s) = self.get_mut(id).and_then(|e| e.sprite.as_mut()) else { return Ok(()) };
         (s.desc.flip, s.desc.flop, s.alpha) = (p.flip, p.flop, p.alpha.clamp(0.0, 1.0));
@@ -70,12 +79,22 @@ pub struct Thing {
     shade: Option<Arc<Shade>>,
     light: Option<f32>,
     fire: Option<f32>,
+    name: String,
+    snow: f32,
+    dirt_color: [f32; 3],
+    channels: u8,
+    climb: Option<bool>,
+    fire_tint: Option<[f32; 3]>,
+    paint: Option<Arc<BTreeMap<String, String>>>,
+    lamp: Option<Value>,
     /// Festkörper an
     solid: Option<bool>,
     body: Option<Solid>,
     /// Hängt an etwas
     hung: bool,
     sprite: Option<Paint>,
+    /// Anteil der Schwere in 2D
+    gravity: Option<f32>,
 }
 /// Kleinere Verschiebungen sind nur das Zittern der Physik
 const NEAR: f32 = 0.02;
@@ -109,6 +128,14 @@ impl Thing {
             shade: e.shade.clone(),
             light: e.light.as_ref().map(|l| l.strength()),
             fire: e.fire.map(|f| f.power),
+            name: e.name.clone(),
+            snow: e.snow,
+            dirt_color: e.dirt_color,
+            channels: e.channels,
+            climb: e.climb,
+            fire_tint: e.fire.map(|f| f.tint),
+            paint: e.paint.clone(),
+            lamp: lamp(e),
             solid: e.body.as_ref().map(|b| b.on).or(e.body2.as_ref().map(|b| b.on)),
             hung: e.attach.is_some(),
             body: e.body.as_ref().map(|b| (b.desc.clone(), b.mass)),
@@ -120,7 +147,9 @@ impl Thing {
                 flop: s.desc.flop,
                 alpha: s.alpha,
                 bones: s.bones(),
+                rest: Some(rest(&s.desc)),
             }),
+            gravity: e.body2.as_ref().map(|b| b.desc.gravity),
         }
     }
     /// Was seit `base` anders ist
@@ -151,6 +180,16 @@ impl Thing {
         put("shade", self.shade != base.shade, json!(self.shade.as_deref()));
         put("light", apart_some(self.light, base.light), round(self.light.unwrap_or(0.0)));
         put("fire", apart_some(self.fire, base.fire), round(self.fire.unwrap_or(0.0)));
+        put("name", self.name != base.name, json!(self.name));
+        put("snow", apart(self.snow, base.snow), round(self.snow));
+        let other = |a: &[f32; 3], b: &[f32; 3]| a.iter().zip(b).any(|(a, b)| apart(*a, *b));
+        put("dirt_color", other(&self.dirt_color, &base.dirt_color), list(&self.dirt_color));
+        put("channels", self.channels != base.channels, json!(self.channels));
+        put("climb", self.climb != base.climb, json!(self.climb));
+        let tint = self.fire_tint.filter(|t| other(t, &base.fire_tint.unwrap_or([1.0; 3])));
+        put("fire_tint", tint.is_some(), list(&tint.unwrap_or_default()));
+        put("paint", self.paint != base.paint, json!(self.paint.as_deref()));
+        put("lamp", self.lamp.is_some() && self.lamp != base.lamp, json!(self.lamp));
         put("solid", self.solid != base.solid, json!(self.solid));
         // Ein Gast macht lose Dinge fest, das ist keine Änderung am Ding
         let other = |new: &Solid, old: &Solid| new.0 != old.0 || new.1 > 0.0 && apart(new.1, old.1);
@@ -158,7 +197,10 @@ impl Thing {
         let made = made.map(|(d, mass)| Made { desc: (**d).clone(), mass: *mass });
         put("body", made.is_some(), json!(made));
         put("free", base.hung && !self.hung, json!(true));
-        put("sprite", self.sprite != base.sprite, json!(self.sprite));
+        let usual = base.sprite.as_ref().and_then(|b| b.rest.as_ref());
+        let sprite = self.sprite.clone().map(|s| Paint { rest: s.rest.filter(|r| Some(r) != usual), ..s });
+        put("sprite", self.sprite != base.sprite, json!(sprite));
+        put("gravity", apart_some(self.gravity, base.gravity), round(self.gravity.unwrap_or(1.0)));
         m
     }
 }
@@ -183,6 +225,9 @@ pub fn put_on(e: &mut Entity, m: &Map<String, Value>) {
     if let Some(s) = m.get("shade") {
         e.shade = serde_json::from_value(s.clone()).ok().map(Arc::new);
     }
+    if let (Some(g), Some(b)) = (num("gravity"), &mut e.body2) {
+        b.desc.gravity = g;
+    }
     e.glow = num("glow").unwrap_or(e.glow);
     e.dirt = num("dirt").unwrap_or(e.dirt);
     e.dissolve = num("dissolve").unwrap_or(e.dissolve);
@@ -192,6 +237,16 @@ pub fn put_on(e: &mut Entity, m: &Map<String, Value>) {
     if let Some(p) = num("fire") {
         e.fire.get_or_insert_with(Default::default).power = p;
     }
+    if let (Some(t), Some(f)) = (m.get("fire_tint").and_then(floats::<3>), &mut e.fire) {
+        f.tint = t;
+    }
+    if let Some(n) = m.get("name").and_then(Value::as_str) {
+        e.name = n.into();
+    }
+    e.snow = num("snow").unwrap_or(e.snow);
+    e.dirt_color = m.get("dirt_color").and_then(floats::<3>).unwrap_or(e.dirt_color);
+    e.channels = m.get("channels").and_then(Value::as_u64).map_or(e.channels, |c| c as u8);
+    e.climb = m.get("climb").map_or(e.climb, Value::as_bool);
     let p = e.pos;
     if let Some(c) = &mut e.char {
         c.yaw = num("yaw").unwrap_or(c.yaw);

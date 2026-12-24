@@ -726,6 +726,17 @@ radius = 1.5
 height = 2.8
 ```
 
+If the model has recorded motions, `anims` works here too. Its clips can only be recordings, `idle` names the one between the others, and `e:play("roar")` and `e:base("fly")` play them:
+
+```toml
+# anims/serpent.toml
+[fly]
+motion = "serpent/fly"
+loop = true
+```
+
+Without a line the creature stays where its position is, and a clip that is not a loop takes it along. With a line the spine follows the line, and the recording moves everything else.
+
 `e:body(points)` sets the line and `e:turn(bone, …)` moves single bones such as the jaw. The module [`skald/creature`](scripting.md#skaldcreature) does both for you along a flight path. An example with fins is `himmel_flug` in the game `labor`, `skald recipe creature.fly` finds it.
 
 ## `pictures.toml`

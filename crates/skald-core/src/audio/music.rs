@@ -59,6 +59,11 @@ impl Player {
             board.send(Msg::Music(mixer::Tune::Stop(fade)));
         }
     }
+    /// Aufhören, auch die Spannung beginnt wieder bei null
+    pub fn rest(&mut self, board: &mut Board, fade: f32) {
+        self.stop(board, fade);
+        self.level = 0.0;
+    }
     pub fn tell(&mut self, t: Tune, book: &Arc<Book>, board: &mut Board, lib: &mut Library, wait: bool) {
         let r = self.obey(t, book, board, lib, wait);
         if let Err(e) = r {

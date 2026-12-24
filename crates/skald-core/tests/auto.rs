@@ -166,3 +166,63 @@ fn a_car_put_back_into_another_one_drives_out_of_it() {
     let pushed = get(&mut g, "return pushed()");
     assert!(pushed < 0.3, "{pushed}");
 }
+
+/// Nach dem Laden hat das Auto noch seinen Platten, seine Schrammen und seine Runden, und es steht, wo es stand
+#[test]
+fn a_car_is_in_the_save_with_all_that_happened_to_it() {
+    let car = "\n[[entity]]\nname = \"gt\"\ncar = \"gt\"\npos = [0, 0.05, 0]";
+    let scene = format!("{SCENE}{car}");
+    let a = game("stand", &[("scenes/s.toml", &scene), ("scripts/s.luau", ""), ("tracks/ring.toml", RING)]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    run(&mut g, &a, 5);
+    g.eval("c = world:find('gt').car; c:puncture(1, 0.1); c.scratches = { 0.5, 0, 0, 0 }; c.throttle = 0.5").unwrap();
+    run(&mut g, &a, 120);
+    let state = "local e = world:find('gt'); local c = e.car; return c.wheels[1].flat, c.wheels[2].flat, \
+                 c.scratches[1], math.round(e.pos.z)";
+    let was = g.eval(state).unwrap();
+    assert!(was.starts_with("1 0 0.5 -"), "{was}");
+    let store = g.world.borrow_mut().kept(true);
+    let mut g = Game::new(&a, "s", store).unwrap();
+    run(&mut g, &a, 1);
+    assert_eq!(g.eval(state).unwrap(), was);
+}
+
+/// Mitten im Rennen von vorn: Wer die Fahrer angestellt hat, stellt sie neu an, und niemand bringt etwas mit
+#[test]
+fn a_race_begins_again_while_it_runs() {
+    let script = r#"
+        race = require("skald/race")
+        cars = {}
+        for i = 1, 3 do cars[i] = world:spawn({ name = "c" .. i, car = "gt" }) end
+        cars[3].car.driver = { level = 0.3 }
+        function begin(level)
+            race.start({
+                cars = { cars[3], cars[1], cars[2] }, players = { cars[1], cars[2] }, rivals = 1, last = false,
+                laps = 9, level = level, grid = 0.2, countdown = 0.3,
+            })
+        end
+        function start() begin(0.4) end
+        function order()
+            local t = {}
+            for _, p in race.order() do table.insert(t, p.car.name) end
+            return table.concat(t, " ")
+        end
+        function level(i) return string.format("%.1f", cars[i].car.driver.level) end
+    "#;
+    let a = game("neu", &[("scenes/s.toml", SCENE), ("scripts/s.luau", script), ("tracks/ring.toml", RING)]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    run(&mut g, &a, 3);
+    assert_eq!(g.eval("return race.state, order()").unwrap(), "grid c3 c1 c2 rival 1");
+    run(&mut g, &a, 60 * 8);
+    assert_eq!(g.eval("return race.state, cars[3].car.total > 10").unwrap(), "racing true");
+    // Der Spieler hat noch den Fahrer, der ihn nach dem Ziel ausrollen ließ
+    g.eval("cars[1].car.driver = { level = 0.2 } begin(0.9)").unwrap();
+    let ask = "return race.state, order(), cars[1].car.driver == nil, level(3), race.clock, cars[3].car.held";
+    assert_eq!(g.eval(ask).unwrap(), "grid c3 c1 c2 rival 1 true 0.3 0 true");
+    run(&mut g, &a, 60 * 8);
+    assert_eq!(g.eval("return race.state, #race.players, cars[3].car.total > 10").unwrap(), "racing 2 true");
+    // Verschwindet ein Auto, wartet niemand darauf
+    g.eval("cars[2]:remove()").unwrap();
+    run(&mut g, &a, 3);
+    assert_eq!(g.eval("return race.state, #race.players").unwrap(), "racing 1");
+}
