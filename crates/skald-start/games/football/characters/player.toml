@@ -1,0 +1,10 @@
+# Everybody on the pitch. The engine works out walking and running from the velocity, no animation is needed for that.
+model = "footballer"
+anims = "player"            # anims/player.toml
+idle = "stand"
+radius = 0.28
+height = 1.8
+weight = 75
+accel = 26
+print = [0, 0, 0]           # no footprints
+breath = 0.6

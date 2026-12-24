@@ -13,6 +13,7 @@ mod kart;
 mod meadow;
 mod mesh;
 mod parts;
+mod pitch;
 mod puppet;
 mod sky;
 mod solid;
@@ -108,6 +109,10 @@ const ALL: &[(&str, Make)] = &[
     // Strecke
     ("kart", kart::kart), ("kart_front", kart::kart_front), ("kart_rear", kart::kart_rear), ("gantry", kart::gantry),
     ("cone", kart::cone),
+    // Bolzplatz
+    ("pitch", pitch::pitch), ("goalposts", pitch::goalposts), ("ball", pitch::ball), ("hoarding", pitch::hoarding),
+    ("fence", pitch::fence), ("stand", pitch::stand), ("floodlight", pitch::floodlight),
+    ("footballer", puppet::footballer),
 ];
 
 pub fn find(name: &str) -> Option<Make> {

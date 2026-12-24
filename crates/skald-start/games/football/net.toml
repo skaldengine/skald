@@ -1,0 +1,34 @@
+# Playing together: what the program that decides tells all others. skald docs networking
+players = 6                 # one for each man on the field, the computer plays those that nobody takes
+watchers = 4
+
+[thing.man]                 # the eight figures of the scene
+match = "tag:man"
+range = 0
+# wind: how far a shot is drawn back. slide and way: a tackle and where it goes. down: seconds on the grass
+fields = { wind = "0..1 step 0.001", slide = "0..1 step 0.001", way = "-180..180 step 0.5", down = "0..2 step 0.001" }
+
+[thing.ball]
+match = "name:ball"
+range = 0
+priority = 4
+send = ["pos"]              # how it rolls everybody works out alone
+
+[state]
+phase = "title|kickoff|play|goal|over"
+blue = "0..99"
+red = "0..99"
+left = "0..900 step 0.1"    # seconds to play
+golden = "yes/no"           # the next goal wins
+holder = "entity"           # who has the ball
+
+[message.heard]             # something to hear and to see
+args = ["ball|post|board|net|tackle|save|whistle", "position", "0..1 step 0.02"]
+rate = 60
+
+[message.side]              # somebody wants to play for the other team
+from = "client"
+rate = 2
+[message.again]             # and somebody wants another match
+from = "client"
+rate = 2
