@@ -22,6 +22,7 @@ skald-nav = { path = "crates/skald-nav" }
 skald-body = { path = "crates/skald-body" }
 skald-drive = { path = "crates/skald-drive" }
 skald-land = { path = "crates/skald-land" }
+skald-blocks = { path = "crates/skald-blocks" }
 skald-sim = { path = "crates/skald-sim" }
 skald-net = { path = "crates/skald-net" }
 skald-work = { path = "crates/skald-work" }

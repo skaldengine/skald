@@ -12,6 +12,7 @@ skald-work.workspace = true
 skald-files.workspace = true
 skald-gpu.workspace = true
 skald-asset.workspace = true
+skald-blocks.workspace = true
 skald-land.workspace = true
 anyhow.workspace = true
 ash.workspace = true
