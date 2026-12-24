@@ -105,7 +105,8 @@ pub(super) fn cut(tris: &[Tri]) -> Vec<Chart> {
 /// Alle auf ein Blatt mit höchstens `edge` Punkten Kante. Passt nicht alles, werden die Punkte gröber. Rückgabe: Meter je
 /// Punkt und die Kante
 pub(super) fn pack(all: &mut [Chart], texel: f32, edge: usize) -> (f32, usize) {
-    let mut texel = texel;
+    // Eine Zweierpotenz, sonst gingen beim Verkleinern Zeilen verloren
+    let (mut texel, edge) = (texel, (edge.max(LEAST) + 1).next_power_of_two() / 2);
     loop {
         all.iter_mut().for_each(|c| c.fit(texel));
         let area: usize = all.iter().map(|c| c.px[0] * c.px[1]).sum();
@@ -148,8 +149,9 @@ mod tests {
     use super::{super::tests::block, *};
     #[test]
     fn a_box_has_six_sides_and_nothing_overlaps() {
-        let mut tris = block(Vec3::ZERO, 6.0, 0);
-        tris.extend(block(Vec3::new(20.0, 0.0, 3.0), 3.0, 1));
+        // Beide liegen ganz in einem Feld von `LONG` Metern, sonst zerfiele jede Seite dort in zwei Stücke
+        let mut tris = block(Vec3::splat(8.0), 6.0, 0);
+        tris.extend(block(Vec3::new(26.0, 4.0, 11.0), 3.0, 1));
         let mut all = cut(&tris);
         assert_eq!(all.len(), 12);
         assert!(all.iter().all(|c| c.tris.len() == 2));
