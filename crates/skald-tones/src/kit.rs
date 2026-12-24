@@ -22,7 +22,9 @@ impl Kit {
     pub fn new(seed: u32, secs: f32, hard: f32, time: f32, pitch: f32) -> Self {
         let mut r = Noise::new(seed);
         // Nahe Keime fangen ähnlich an
-        (0..8).for_each(|_| drop(r.unit()));
+        for _ in 0..8 {
+            r.unit();
+        }
         Self { r, secs, hard, time, pitch }
     }
     fn len(&self, secs: f32) -> usize {

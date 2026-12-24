@@ -65,7 +65,9 @@ impl Style {
             }
         };
         let mut r = Noise::new(mix(w.seed, 1000, 0));
-        (0..8).for_each(|_| drop(r.unit()));
+        for _ in 0..8 {
+            r.unit();
+        }
         let root = self.root + theory::pick(&mut r, 7) as i32 - 3;
         let parts = [("calm", bars, self.calm, self.quiet), ("fight", 8, self.fight, self.loud)];
         let mut all = vec![];
