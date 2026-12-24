@@ -5,17 +5,17 @@ use skald_asset::make::{Surface, Texel, Tile, mix, st};
 
 const V: fn(f32, f32, f32) -> Vec3 = Vec3::new;
 
-fn metal(col: Vec3, h: f32, rough: f32) -> Texel {
+pub(super) fn metal(col: Vec3, h: f32, rough: f32) -> Texel {
     Texel { metal: 1.0, ..Texel::new(col, h, rough) }
 }
 /// Rost: krümelig, von Orange bis fast Schwarz
-fn rust(t: Tile, p: Vec2) -> Texel {
+pub(super) fn rust(t: Tile, p: Vec2) -> Texel {
     let (big, fine) = (t.fbm(p, [6; 2], 6, 0.62, 71), t.billow(p, [70; 2], 4, 0.62, 72));
     let c = mix(V(0.045, 0.020, 0.013), V(0.245, 0.085, 0.024), 0.5 + 0.8 * big + 0.4 * fine);
     let c = mix(c, V(0.38, 0.17, 0.05), st(0.35, 0.65, big + 0.3 * fine));
     Texel::new(c, 0.6 + 0.20 * big + 0.25 * fine, 0.94)
 }
-fn blend(a: Texel, b: Texel, k: f32) -> Texel {
+pub(super) fn blend(a: Texel, b: Texel, k: f32) -> Texel {
     let l = |a: f32, b: f32| a + (b - a) * k;
     Texel {
         col: mix(a.col, b.col, k),
@@ -26,7 +26,7 @@ fn blend(a: Texel, b: Texel, k: f32) -> Texel {
     }
 }
 /// Kratzer in allen Richtungen
-fn scratches(t: Tile, p: Vec2, l: &Look) -> f32 {
+pub(super) fn scratches(t: Tile, p: Vec2, l: &Look) -> f32 {
     let one = |a: i32, b: i32, s: u32| {
         // Ganzzahlige Scherung kachelt
         let q = Vec2::new(p.x + p.y * a as f32, p.y + p.x * b as f32);

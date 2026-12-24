@@ -23,7 +23,33 @@ skald material new shed_wall --like corrugated --wear 0.9 --seed 4   # try again
 | `--seed` | 1 | Another number gives another piece of the same material |
 | `--px` | 1024 | Edge of the pictures in pixels, 256 to 4096 |
 
-There are bricks, stone, concrete, plaster, roofs, roads, floors, wood, metals, [cloth](#fabric), leather, ground, [fields](#fields-and-soil), ice, lava, carbon fibre, rubber, machine panels and more. Boards, bark and ribbed sheets run up the wall, on floors along z, and along v where the material uses the UVs.
+| Kind | Names |
+|---|---|
+| Masonry | `brick`, `brick_painted`, `clinker`, `ashlar`, `rubble`, `cinder_block` |
+| Concrete and plaster | `concrete`, `concrete_boards`, `concrete_panels`, `concrete_stained`, `plaster`, `plaster_old`, `plaster_cracked`, `roughcast`, `adobe`, `clapboard` |
+| Natural stone | `sandstone`, `basalt`, `granite`, `marble`, `travertine` |
+| Roofs | `roof_tiles`, `roof_plain`, `slate`, `shakes`, `thatch`, `roof_felt` |
+| Roads and floors | `asphalt`, `asphalt_cracked`, `paving`, `cobbles`, `flagstones`, `terrazzo` |
+| Tiles | `tiles`, `tiles_hex`, `tiles_metro`, `tiles_checker`, `tiles_pattern`, `terracotta`, `mosaic` |
+| Wood | `parquet`, `floorboards`, `planks`, `plywood`, `osb`, `veneer`, `wood_painted`, `wood_charred`, `bark` |
+| Metal | `steel_brushed`, `steel_rusty`, `rust_flaking`, `metal_painted`, `metal_worn`, `enamel`, `corrugated`, `tread_plate`, `galvanized`, `copper`, `brass`, `silver_tarnished`, `gold_hammered`, `cast_iron` |
+| [Cloth](#fabric) and leather | `linen`, `canvas`, `denim`, `corduroy`, `knit`, `wool`, `tweed`, `tartan`, `burlap`, `felt`, `velvet`, `silk`, `brocade`, `carpet`, `leather`, `leather_old` |
+| Ground | `sand`, `gravel`, `pebbles`, `mud`, `mud_cracked`, `salt`, `earth`, `lawn`, `moss`, `forest_floor`, `leaves` |
+| [Fields](#fields-and-soil) | `furrows`, `grain`, `sprouts`, `stubble`, `straw` |
+| Cold and hot | `snow`, `ice`, `glacier`, `lava`, `magma` |
+| Made in factories | `carbon`, `rubber`, `plastic`, `scifi_panels`, `circuit`, `hazard`, `foam` |
+
+Boards, bark, reed and ribbed sheets run up the wall, on floors along z, and along v where the material uses the UVs. The top of a roof surface is the ridge.
+
+Nothing in stock is evenly clean. On top of its own rule every surface gets what it has been through, always in three sizes: patches about as wide as a door, blotches as wide as a hand, and grain. `--wear` decides how much:
+
+- **Colour** drifts between warm and cool, light and dark, and the gloss with it, also on new things.
+- **Dirt** settles where the relief is deep, makes it matt and fills it up a little. Walls and roofs get streaks from top to bottom.
+- **Edges** that stand out are rubbed: lighter and smoother.
+
+`--wear 0` leaves only the drift of colour. Broad patches are mostly evened out over the tile, so that no dark corner comes back every two metres and gives the repetition away. On long walls three things help further: `hex` for surfaces without joints ([below](#patterns-that-do-not-repeat)), a second `--seed` of the same surface, on every other wall or as a further [layer](#layers) where `noise` asks for it, and the keys `moss` and `wear` of the material, which follow the place and not the tile.
+
+24 of them side by side and two walls of twelve metres to look for the tile: `skald recipe stoffe_lager`.
 
 ## Contact with the ground
 
@@ -67,7 +93,7 @@ A texture of two metres repeats fifty times on a hundred metres, and the eye fin
 |---|---|---|
 | `hex` | 1 on terrain and on the grounds of a [land](land.md#ground), otherwise −1 | 1 = turned and shifted, 0 = only shifted, for patterns with a direction such as sand ripples, −1 = off. For masonry and tiles always −1: a hexagon would cut through the stones. |
 
-It works on terrain and on every layer without `uv`. Away from terrain it is off until you ask for it, because a layer there is projected from two sides and broken up by `detail` anyway. Long rock faces, plaster and concrete are worth it, and `skald material new` writes it for stock without joints or rows, such as `concrete`, `plaster`, `sand` and `gravel`. It needs no further texture reads there. `relief` follows the same pattern.
+It works on terrain and on every layer without `uv`. Away from terrain it is off until you ask for it, because a layer there is projected from two sides and broken up by `detail` anyway. Long rock faces, plaster and concrete are worth it, and `skald material new` writes it for stock without joints, rows or long cracks, such as `concrete`, `plaster`, `sand`, `gravel` and `basalt`. It needs no further texture reads there. `relief` follows the same pattern.
 
 Things made from the same model differ through the material key `vary`, 0–1, default 0.2: some lighter, some darker, above 0.2 also warmer and cooler. The random number belongs to the entity and stays the same in every run.
 
@@ -206,7 +232,7 @@ fabric = { fuzz = 0.7, soft = 0.8 }
 
 `fabric` includes `cloth`: it never wears, gets moss and dirt from the ground only if the material asks for it with `moss` and `contact`, and `folds`, the crumpled wrinkles of worn clothes, is off unless you set it. Threads and folds stick to the model at rest and move along with a figure. Rain lays the fuzz flat, and layers, snow, blood and mud on top hide it. It does not go together with `paint` or a `special`. Folds are shading and do not change the outline.
 
-In stock there are `linen`, `denim`, `knit`, `wool`, `tweed`, `burlap`, `felt`, `velvet`, `silk` and `carpet`, each with a fitting table.
+In stock there are `linen`, `canvas`, `denim`, `corduroy`, `knit`, `wool`, `tweed`, `tartan`, `burlap`, `felt`, `velvet`, `silk`, `brocade` and `carpet`, each with a fitting table. `--color` of `tartan` dyes the ground between the stripes, that of `brocade` the cloth, and its ornament then takes a lighter tone of the same colour instead of gold.
 
 ## Fields and soil
 

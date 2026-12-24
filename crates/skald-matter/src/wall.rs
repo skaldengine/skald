@@ -102,7 +102,7 @@ pub fn cinder_block(l: &Look) -> Surface {
     })
 }
 /// Beton ohne Form: Farbe, Höhe, Rauheit. `size`: Kante der Kachel in Metern, Lunker haben überall ihre wahre Größe
-fn cast(t: Tile, p: Vec2, l: &Look, tone: Vec3, size: f32) -> Texel {
+pub(super) fn cast(t: Tile, p: Vec2, l: &Look, tone: Vec3, size: f32) -> Texel {
     let (big, mid, fine) =
         (t.fbm(p, [3; 2], 6, 0.6, 31), t.fbm(p, [17; 2], 5, 0.6, 32), t.fbm(p, [150; 2], 3, 0.6, 33));
     // Lunker: wenige große, dazu feine Poren in Nestern. Jeder hat seine eigene Größe, keiner ist kreisrund
@@ -166,7 +166,7 @@ pub fn concrete_panels(l: &Look) -> Surface {
         }
     })
 }
-fn render(t: Tile, p: Vec2, l: &Look, tone: Vec3) -> Texel {
+pub(super) fn render(t: Tile, p: Vec2, l: &Look, tone: Vec3) -> Texel {
     let (big, lump, fine) =
         (t.fbm(p, [3; 2], 5, 0.55, 41), t.billow(p, [26; 2], 4, 0.6, 42), t.fbm(p, [130; 2], 3, 0.6, 43));
     let sweep = t.fbm(t.warp(p, 4, 0.08, 44), [7, 30], 3, 0.5, 45);
