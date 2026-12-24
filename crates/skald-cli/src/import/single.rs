@@ -89,7 +89,13 @@ fn animations(j: &Job, i: &mut Import) {
         i.notes.insert(
             "The animations move objects without a skeleton and are left out. With --scene NAME they come along".into(),
         );
-    } else if let Err(e) = motion::bring(&j.dir, &j.name, j.o, Some(&j.doc)) {
+        return;
+    }
+    let done = match i.beast {
+        Some(_) => motion::bring_animal(&j.dir, &j.name, j.o, &j.doc),
+        None => motion::bring(&j.dir, &j.name, j.o, Some(&j.doc)),
+    };
+    if let Err(e) = done {
         i.notes.insert(format!("The animations are left out: {e:#}"));
     }
 }

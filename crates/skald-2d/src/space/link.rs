@@ -79,6 +79,17 @@ impl Space {
         self.joints = rest;
         gone.into_iter().for_each(|j| self.loosen(j));
     }
+    /// Hält dieses Gelenk der Szene noch?
+    pub fn holds(&self, d: &JointDesc) -> bool {
+        self.joints.iter().any(|j| j.desc == *d)
+    }
+    /// Nur dieses eine lösen
+    pub fn release(&mut self, d: &JointDesc) {
+        if let Some(i) = self.joints.iter().position(|j| j.desc == *d) {
+            let j = self.joints.remove(i);
+            self.loosen(j);
+        }
+    }
     /// So viele Gelenke halten gerade
     pub fn joined(&self) -> usize {
         self.joints.len()
@@ -123,6 +134,10 @@ mod tests {
         s.remove(1);
         assert_eq!(s.w.bodies.len(), 0);
         s.add(1, &BodyDesc::default(), Vec2::X, 0.0, Vec2::ONE, true);
+        s.join(&d, [1, 0]).unwrap();
+        assert!(s.holds(&d));
+        s.release(&d);
+        assert!(!s.holds(&d));
         s.join(&d, [1, 0]).unwrap();
         s.part();
         assert_eq!((s.joined(), s.w.bodies.len()), (0, 1));
