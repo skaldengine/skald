@@ -189,7 +189,11 @@ impl World {
         if c.solid || foot.void() {
             foot = foot.within(old - Vec3::new(wide, low, wide), old + Vec3::new(wide, high, wide));
         }
-        let m = Mover::new(phys, foot, c.build(id, s), c, s);
+        let mut m = Mover::new(phys, foot, c.build(id, s), c, s);
+        if pool.is_some() {
+            // Das Wasser trägt mit: Eine steile Böschung hält kein Tier davon ab, wieder an Land zu gehen
+            m.flat = m.flat.min(0.4);
+        }
         let was = c.grounded;
         let mut p = old;
         // Unter dem Gelände ist nichts, dorthin kommt nur, wen ein Skript versetzt
