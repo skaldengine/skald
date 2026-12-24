@@ -89,7 +89,8 @@ impl Default for NetDesc {
     }
 }
 pub const PORT: u16 = 7461;
-const PARTS_OF_ENGINE: [(&str, &str); 1] = [("match", include_str!("parts/match.toml"))];
+const PARTS_OF_ENGINE: [(&str, &str); 2] =
+    [("match", include_str!("parts/match.toml")), ("goods", include_str!("parts/goods.toml"))];
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq)]
 #[serde(rename_all = "lowercase")]

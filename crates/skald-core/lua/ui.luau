@@ -7,7 +7,9 @@
 local L = require("skald/ui/layout")
 local M = require("skald/motion")
 local F = require("skald/ui/focus")
-local U = { motion = M, focus = F, scale = 1, theme = {} }
+local look = ui:theme()
+-- Farben und Kästen aus ui.toml: U.color.accent, U.theme.panel
+local U = { motion = M, focus = F, scale = 1, theme = look.box, color = look.color }
 
 -- Bausteine ------------------------------------------------------------------
 for _, kind in { "row", "column", "stack", "grid", "scroll", "image", "icon", "rule", "bar", "space", "custom" } do
@@ -30,21 +32,27 @@ end
 -- Füllt den Rest einer Zeile oder Spalte
 function U.fill() return { kind = "space", w = "grow", h = "grow" } end
 
-U.theme.panel = { fill = { 0.03, 0.032, 0.038, 0.86 }, radius = 3, edge = 1, line = { 0.85, 0.72, 0.48, 0.28 } }
-U.theme.button = {
-    pad = { 13, 26 },
-    fill = { 1, 1, 1, 0.0 },
-    focus = { fill = { 0.92, 0.74, 0.42, 0.16 }, line = { 0.95, 0.78, 0.46, 0.85 }, color = { 1, 0.93, 0.78, 1 } },
-    edge = 1,
-    line = { 1, 1, 1, 0.10 },
-    radius = 2,
-}
+local function faded(c, a) return { c[1], c[2], c[3], c[4] * a } end
+U.faded = faded
+-- Der Akzent färbt auch, was gerade gewählt ist
+local ACCENT = U.color.accent
+local FOCUS = { fill = faded(ACCENT, 0.16), line = faded(ACCENT, 0.85), color = M.mix(ACCENT, { 1, 1, 1, 1 }, 0.6) }
+local BUTTON = { pad = { 13, 26 }, fill = { 1, 1, 1, 0 }, edge = 1, line = { 1, 1, 1, 0.10 }, radius = 2 }
+for k, v in U.theme.button or {} do
+    BUTTON[k] = v
+end
+BUTTON.focus = FOCUS
+U.theme.button = BUTTON
+-- Was dem Baustein fehlt, kommt von [box.<name>] in ui.toml
 local function themed(name, n)
-    for k, v in U.theme[name] do
+    for k, v in U.theme[name] or error(`ui.toml has no [box.{name}]`, 3) do
         if n[k] == nil then n[k] = v end
     end
     return n
 end
+U.themed = themed
+-- Ecke eines Kastens auf dem Schirm: U.corner("top right", w, h, abstand)
+U.corner = L.anchor
 function U.panel(n)
     n.kind = n.kind or "column"
     return themed("panel", n)
@@ -64,8 +72,6 @@ end
 
 -- Zeichnen -------------------------------------------------------------------
 local paint
-
-local function faded(c, a) return { c[1], c[2], c[3], c[4] * a } end
 local function backdrop(n, x, y, w, h, k)
     local fill, line = n.fill, n.line
     if k > 0.001 and n.focus then
@@ -112,7 +118,7 @@ local function leaf(n, x, y, w, h, color)
     elseif kind == "bar" then
         local v = clamp(n.value or 0, 0, 1)
         ui:rect(x, y, w, h, n.fill or { 0, 0, 0, 0.5 }, h / 2)
-        if v > 0 then ui:rect(x, y, math.max(w * v, h), h, n.color or { 0.93, 0.76, 0.46, 1 }, h / 2) end
+        if v > 0 then ui:rect(x, y, math.max(w * v, h), h, n.color or ACCENT, h / 2) end
     elseif kind == "custom" then
         n.draw(x, y, w, h)
     end

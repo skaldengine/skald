@@ -4,8 +4,8 @@ local M = require("skald/motion")
 local Q = require("skald/quests")
 local panes = require("skald/panes")
 local H = { show = { objective = true, toasts = true, compass = true, markers = true, hint = true }, alpha = 1 }
-local marks = {}
-local GOLD = { 0.95, 0.78, 0.46, 1 }
+local marks = Q.marks
+local GOLD = U.color.accent
 local hint = nil
 
 -- Eigener Zeiger: H.mark("camp", { pos = v3(…) oder Ding, icon = "star", color = …, name = "Lager" }), nil entfernt ihn
@@ -20,6 +20,7 @@ local function targets()
         local color = if t.optional then { 0.75, 0.78, 0.8, 1 } else GOLD
         table.insert(out, { pos = t.pos, icon = "mark", color = color, quest = true })
     end
+    if Q.way then table.insert(out, { pos = Q.way, icon = "pin", color = { 0.62, 0.82, 1, 1 } }) end
     for name, m in marks do
         -- Sein Ding ist fort, also auch der Zeiger darauf
         if type(m.pos) == "userdata" and not m.pos.alive then
@@ -147,6 +148,8 @@ local HEAD = {
     failed = function() return tr("ui.quest_failed", nil, "Quest failed") end,
     item = function() return tr("ui.item_new", nil, "Received") end,
     codex = function() return tr("ui.codex_new", nil, "Codex") end,
+    recipe = function() return tr("ui.recipe_new", nil, "New recipe") end,
+    place = function() return tr("ui.place_new", nil, "Discovered") end,
 }
 function H.toast(kind, text) table.insert(Q.toasts, { kind = kind, text = text, t = 0 }) end
 local function toasts(a)
@@ -156,7 +159,8 @@ local function toasts(a)
     local t = Q.toasts[1]
     if not t or a < 0.5 then return end
     t.t += M.dt
-    local long = if t.kind == "item" or t.kind == "codex" then 2.6 else 4.2
+    local quest = t.kind == "new" or t.kind == "done" or t.kind == "failed"
+    local long = if quest or t.kind == "place" then 4.2 else 2.6
     if t.t > long then
         table.remove(Q.toasts, 1)
         return
@@ -164,7 +168,7 @@ local function toasts(a)
     local k = smooth(math.min(t.t / 0.5, (long - t.t) / 0.6))
     local head = HEAD[t.kind]
     local small = long < 3
-    local color = if t.kind == "failed" then { 0.93, 0.45, 0.35, 1 } else GOLD
+    local color = if t.kind == "failed" then U.color.bad else GOLD
     local o = { style = "caption", align = 0.5, alpha = k, color = color }
     local size = if small then 22 else 34
     local big = { style = "heading", size = size, align = 0.5, alpha = k, shadow = 0.9 }
@@ -179,12 +183,15 @@ local function toasts(a)
     end)
 end
 on("item", function(e)
-    if e.change > 0 then
+    -- Beim Händler und an der Truhe sieht man es selbst
+    if e.change > 0 and not U.busy() then
         local B = require("skald/bag")
         H.toast("item", B.name(e.id) .. (if e.change > 1 then ` ×{e.change}` else ""))
     end
 end)
 on("codex", function(e) H.toast("codex", e.title) end)
+on("place", function(e) H.toast("place", e.name) end)
+on("recipe", function(e) if e.whose == "" then H.toast("recipe", require("skald/bag").name(e.item)) end end)
 
 on_draw(function()
     local story = require("skald/story")

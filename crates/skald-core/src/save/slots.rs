@@ -21,10 +21,12 @@ pub struct Saves {
     writer: Mutex<Option<Sender<Job>>>,
     /// Kleine Bilder für die Auswahl
     pictures: Mutex<BTreeMap<String, Arc<Sheet>>>,
+    /// Was der Spieler über alle Spielstände hinweg behält, siehe `profile`
+    pub(super) profile: Mutex<Store>,
     /// Beim Nachspielen wird nichts überschrieben
-    hush: AtomicBool,
+    pub(super) hush: AtomicBool,
 }
-enum Job {
+pub(super) enum Job {
     Write(PathBuf, String),
     Picture(PathBuf, [u32; 2], Vec<u8>),
     Delete(Vec<PathBuf>),
@@ -75,6 +77,7 @@ impl Saves {
         };
         *self.pictures.lock().unwrap() = all.keys().filter_map(picture).collect();
         *self.all.lock().unwrap() = all;
+        self.open_profile(dir);
         *self.dir.lock().unwrap() = Some(dir.into());
     }
     pub fn dir(&self) -> Option<PathBuf> {
@@ -141,7 +144,7 @@ impl Saves {
             let _ = rx.recv();
         }
     }
-    fn send(&self, j: Job) {
+    pub(super) fn send(&self, j: Job) {
         let mut w = self.writer.lock().unwrap();
         let tx = w.get_or_insert_with(|| {
             let (tx, rx) = channel::<Job>();

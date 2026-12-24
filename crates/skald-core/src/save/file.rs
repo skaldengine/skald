@@ -30,7 +30,7 @@ pub struct Head {
     pub picture: Option<String>,
 }
 pub type Store = Map<String, Value>;
-#[derive(Clone)]
+#[derive(Clone, Default)]
 pub struct Slot {
     pub head: Head,
     pub store: Store,

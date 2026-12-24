@@ -5,6 +5,7 @@ local desc = require("skald/ability/desc")
 local buffs = require("skald/ability/buffs")
 local kinds = require("skald/ability/kinds")
 local shell = require("skald/arms/shell")
+local parts = require("skald/parts")
 local M = { list = {}, kinds = kinds, calls = kinds.calls, zones = kinds.zones }
 local by_id = {}
 local U = {}
@@ -30,28 +31,46 @@ function M.forget(e)
 end
 function M.team(e)
     local f = combat.of(e)
-    return if f then f.team else ""
+    if f then return f.team end
+    local h = parts.of(e, "health")
+    return if h then h.team else ""
 end
 function M.alive(e)
+    if not e.alive then return false end
     local f = combat.of(e)
-    return e.alive and not (f and f:dead())
+    if f then return not f:dead() end
+    local h = parts.of(e, "health")
+    return not (h and h.dead)
 end
 -- Schaden und Heilung. Ein Spiel darf beides ersetzen
 function M.hurt(e, amount, x)
+    if not e.alive then return end
     local f = combat.of(e)
-    if not f or not e.alive then return end
+    if not f then
+        -- `over`: Schaden mit der Zeit. Er macht nicht unverwundbar und lässt niemanden zucken
+        local o = { by = x.by, dir = x.dir, over = x.over, kind = x.desc and x.desc.type }
+        require("skald/health").hurt(e, amount, o)
+        return
+    end
     local act = { damage = amount, poise = 0, stop = 0, shake = 0, knock = 0.4 }
     combat.damage(f, x.by and combat.of(x.by), act, e.pos + v3(0, 1.1, 0), x.dir or UP)
 end
 function M.heal(e, amount)
     local f = combat.of(e)
-    if f and not f:dead() then f:heal(amount) end
+    if not f then
+        if e.alive then require("skald/health").heal(e, amount) end
+    elseif not f:dead() then
+        f:heal(amount)
+    end
 end
 -- Wen eine Fähigkeit überhaupt treffen kann
 function M.bodies()
     local out = {}
     for _, f in combat.list do
         if f.e.alive then table.insert(out, f.e) end
+    end
+    for _, h in parts.all("health") do
+        if not combat.of(h.e) then table.insert(out, h.e) end
     end
     return out
 end
@@ -263,6 +282,7 @@ end
 -- Einen einzelnen oder alle. `skald/shooter` rechnet seine selbst
 M.step = step
 function M.others(dt)
+    M.at = time.now
     for _, u in table.clone(M.list) do
         -- Mit dem Ding vergehen auch seine Zustände
         if not u.e.alive then M.forget(u.e) elseif not u.own then step(u, dt) end

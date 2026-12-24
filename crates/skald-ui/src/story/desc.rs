@@ -127,6 +127,11 @@ pub struct ItemDesc {
     pub used: bool,
     /// Lässt sich nicht weglegen
     pub key: bool,
+    /// Gewicht und Wert eines einzelnen. Beides zählt nur, wenn `bag.toml` oder ein Händler danach fragt
+    pub weight: f32,
+    pub value: f32,
+    /// Wie selten es ist: Farbe des Stils `rare_<name>`
+    pub rare: Option<String>,
 }
 impl Default for ItemDesc {
     fn default() -> Self {
@@ -142,6 +147,9 @@ impl Default for ItemDesc {
             on_use: None,
             used: false,
             key: false,
+            weight: 0.0,
+            value: 0.0,
+            rare: None,
         }
     }
 }
@@ -170,6 +178,8 @@ pub struct SkillDesc {
     pub levels: Option<u32>,
     pub needs: Vec<String>,
     pub stats: BTreeMap<String, f32>,
+    /// Erst ab dieser Stufe des Spielers, siehe `levels.toml`
+    pub from: u32,
 }
 
 #[cfg(test)]

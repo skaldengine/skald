@@ -19,6 +19,9 @@ impl World {
         let g = self.phys.footing(self.height.as_deref(), 0).top(p.x, p.z, p.y + 0.3, 3.3);
         (g.entity != 0).then_some(Vec3::new(p.x, g.y, p.z))
     }
+    pub fn pressed(&self, bit: Bits) -> bool {
+        self.input.down & bit != 0 && self.last_down & bit == 0
+    }
     /// Nummern der Dinge in dieser Entfernung, das nächste zuerst. Ohne `what` Figuren und lose Körper
     pub fn near(&self, p: Vec3, far: f32, what: Option<&str>) -> Vec<u32> {
         let mut all: Vec<(f32, u32)> = vec![];

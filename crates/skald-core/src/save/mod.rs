@@ -12,6 +12,7 @@ mod here;
 mod line;
 mod look;
 mod plain;
+mod profile;
 mod room;
 mod seam;
 mod shot;

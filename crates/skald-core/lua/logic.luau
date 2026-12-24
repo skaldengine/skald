@@ -25,14 +25,29 @@ local HOME = {
     wanted = "skald/ai/memory/words",
     fine_of = "skald/ai/memory/words",
     settle = "skald/ai/memory/words",
+    level = "skald/level",
+    xp = "skald/level",
+    recipe = "skald/craft",
+    status = "skald/status",
+    cure = "skald/status",
+    suffers = "skald/status",
+    discover = "skald/map",
+    discovered = "skald/map",
+    hint = "skald/hints",
+    knows_hint = "skald/hints",
+    feat = "skald/feats",
+    has_feat = "skald/feats",
 }
+
+-- Wörter, die ein Spiel schon selbst als Tatsache haben kann. Seine gilt dann
+local SOFT = { level = true, xp = true, recipe = true, status = true, cure = true, hint = true, feat = true }
 
 function L.add(name, f) extra[name] = f end
 
 local env = setmetatable({}, {
     __index = function(_, k)
         local v = extra[k]
-        if v ~= nil then return v end
+        if v ~= nil and not (SOFT[k] and facts:has(k)) then return v end
         if facts:has(k) then return facts[k] end
         if HOME[k] then
             require(HOME[k])

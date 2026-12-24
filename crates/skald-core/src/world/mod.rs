@@ -190,6 +190,8 @@ pub struct World {
     pub game_version: String,
     /// Dieser Spielstand möchte ein Bild vom nächsten Augenblick
     pub snap: Option<String>,
+    /// Gemalte Karten, für `ui:image`
+    pub charts: crate::chart::Charts,
     /// Tasten, die `input:down` in diesem Bild verschweigt
     pub muted: Bits,
     pub time_scale: f32,
@@ -288,8 +290,5 @@ impl World {
     }
     pub fn shake(&mut self, a: f32) {
         self.shake = (self.shake + a).min(1.4);
-    }
-    pub fn pressed(&self, bit: Bits) -> bool {
-        self.input.down & bit != 0 && self.last_down & bit == 0
     }
 }

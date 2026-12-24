@@ -33,7 +33,7 @@ local function die(h, hit)
     emit("died", hit)
 end
 
--- Gibt zurück, was durchkam
+-- Gibt zurück, was durchkam. o.over: Gift und Feuer, ohne Zucken und ohne die Schonzeit danach
 function H.hurt(e, amount, o)
     o = o or {}
     if not e or not e.alive then return 0 end
@@ -50,7 +50,7 @@ function H.hurt(e, amount, o)
         return was - fighter.hp
     end
     local h = H.of(e)
-    if not h or h.dead or h.immune > 0 then return 0 end
+    if not h or h.dead or h.immune > 0 and not o.over then return 0 end
     if o.by and o.by ~= e and h.team ~= "" and team_of(o.by) == h.team then return 0 end
     local hit = { who = e, by = o.by, amount = amount, pos = pos, dir = dir, kind = o.kind or "" }
     for _, f in before do
@@ -61,8 +61,11 @@ function H.hurt(e, amount, o)
     local held = math.min(h.shield, rest)
     h.shield -= held
     h.hp = math.max(h.hp - (rest - held), 0)
-    h.quiet, h.immune = 0, h.o.safe
-    if e.height > 0 then e:flinch(dir * 1.5, pos) end
+    h.quiet = 0
+    if not o.over then
+        h.immune = h.o.safe
+        if e.height > 0 then e:flinch(dir * 1.5, pos) end
+    end
     shove(e, dir, o.push or 0)
     emit("hurt", hit)
     if h.hp <= 0 then die(h, hit) end
