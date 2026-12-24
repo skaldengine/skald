@@ -41,6 +41,6 @@ pub use skald_gpu::LOAD;
 pub use snapshot::Snapshot;
 pub use view::*;
 pub use water::{
-    Cell, Cells, Edge, Hull, Live, Sea, SeaDesc, SeaKept, SeaView, Shelf as SeaShelf, Shore, SimDesc, SpringDesc, Swell,
-    SwellDesc, TRAINS, Tide, Trail, Train, WaterDesc, WaterSet, sea_ground,
+    Cell, Cells, Edge, Hull, Live, Sea, SeaDesc, SeaKept, SeaView, Shelf as SeaShelf, Shore, SimDesc, SpringDesc,
+    Swell, SwellDesc, TRAINS, Tide, Trail, Train, WaterDesc, WaterSet, sea_ground,
 };

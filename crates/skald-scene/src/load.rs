@@ -150,6 +150,14 @@ impl SceneDesc {
             if let Some(c) = w.complaint() {
                 bail!("scenes/{name}.toml: [[water]] no. {} {c}", i + 1);
             }
+            // Ohne Höhenkarte liegt überall Boden auf Höhe 0, darauf stünde das Meer still
+            let flat = self.land.is_none() && self.height.as_ref().is_none_or(|h| h.is_empty());
+            ensure!(
+                w.sea.is_none() || !flat || w.pos.y > 1.0,
+                "scenes/{name}.toml: [[water]] no. {} is a sea on flat ground at height 0. Set height = \"none\" for a \
+                 sea without a ground, or a height map that lies below it",
+                i + 1
+            );
         }
         let pics = if self.light.is_empty() { Default::default() } else { a.lamp_pictures() };
         for (i, l) in self.light.iter().enumerate() {

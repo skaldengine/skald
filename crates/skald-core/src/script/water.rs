@@ -47,6 +47,8 @@ impl UserData for PoolU {
     fn add_fields<F: UserDataFields<Self>>(f: &mut F) {
         f.add_field_method_get("name", |_, p| Ok(p.0.clone()));
         f.add_field_method_get("level", |lua, p| change(lua, p, |p| Ok(p.level())));
+        // Höhe der Wellen eines offenen Meeres, Mittel der höheren
+        f.add_field_method_get("sea_height", |lua, p| with(lua, |w| w.pools.sea_height(&p.0)));
         // Kubikmeter in einem gerechneten Wasser
         f.add_field_method_get("volume", |lua, p| with(lua, |w| w.pools.basin(&p.0).map(|b| b.g.volume())));
     }
@@ -61,6 +63,14 @@ impl UserData for PoolU {
         // Dünung verstärken oder beruhigen: 1 = wie in der Szene
         m.add_method("swell", |lua, p, (k, seconds): (f32, Option<f32>)| {
             change(lua, p, |p| if p.rouse(k, seconds.unwrap_or(0.0)) { Ok(()) } else { bad("this water has no swell") })
+        });
+        // Offenes Meer: In so vielen Sekunden weht es so. Ohne Wind wieder wie in der Szene
+        m.add_method("sea", |lua, p, (wind, seconds, dir): (Option<f32>, Option<f32>, Option<f32>)| {
+            attempt(lua, |w| {
+                pool(w, &p.0)?;
+                let ok = w.pools.storm(&p.0, wind, dir, seconds.unwrap_or(0.0));
+                if ok { Ok(()) } else { bad(format!("the water '{}' has no sea = {{ … }} in the scene", p.0)) }
+            })
         });
         // Werte für seinen Shader. Ohne Tabelle: was Skripte gesetzt haben
         m.add_method("shade", |lua, p, v: Option<Value>| {

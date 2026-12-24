@@ -185,6 +185,15 @@ impl World {
             Vec3::new(1.6, 0.0, 0.7) * self.scene.env.wind
         }
     }
+    /// Derselbe Wind ohne seine Böen: Er macht die Wellen des Meeres
+    pub(crate) fn steady_wind(&self) -> Vec2 {
+        let blow = self.scene.env.wind;
+        if self.scene.weather.is_some() {
+            self.weather.dir * self.weather.now.wind * blow
+        } else {
+            Vec2::new(1.6, 0.7) * blow
+        }
+    }
     /// Für alle Kameras, bis eine davon in eine Gegend mit eigenem Wetter kommt
     pub fn set_weather(&mut self, name: &str, seconds: f32) -> Result<()> {
         let to = self.weather_desc()?.find(name)?;

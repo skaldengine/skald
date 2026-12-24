@@ -86,6 +86,10 @@ impl Sea {
         let dir = dir.map_or_else(|| air.normalize_or(Vec2::X), |a| Vec2::from_angle(a.to_radians()));
         dir * speed.clamp(0.0, wind::GALE)
     }
+    /// Gab es für dieses Meer schon einen Wind?
+    pub fn is_blown(&self) -> bool {
+        self.wind.is_some()
+    }
     /// Ein Bild weiter
     pub fn blow(&mut self, air: Vec2, dt: f32) {
         let goal = self.goal(air);
@@ -98,7 +102,8 @@ impl Sea {
     /// Wellen zur Zeit `t`. Dieselbe Zeit und derselbe Wind geben überall dasselbe Meer
     pub fn at_time(&mut self, t: f32) {
         let w = self.wind.unwrap_or_default();
-        let form = [(w.length().max(0.5).ln() * 250.0).round() as i32, (w.to_angle().to_degrees() * 4.0).round() as i32];
+        let form =
+            [(w.length().max(0.5).ln() * 250.0).round() as i32, (w.to_angle().to_degrees() * 4.0).round() as i32];
         let turn = (t as f64 / wind::ROUND).rem_euclid(1.0) as f32;
         let same = self.form == Some(form);
         if same && turn == self.turn {
@@ -115,6 +120,10 @@ impl Sea {
     /// Höhe über dem Ort `p`, Bewegung des Wassers dort und die Richtung nach oben. `deep`: Wassertiefe an einem Ort
     pub fn at(&self, p: Vec2, deep: impl Fn(Vec2) -> f32) -> (f32, Vec3, Vec3) {
         self.field.at(p, |q| calm(deep(q), self.start.height))
+    }
+    /// Verschiebung eines Teilchens, das in Ruhe bei `p` liegt, auf tiefem Wasser
+    pub fn offset(&self, p: Vec2) -> Vec3 {
+        self.field.offset(p)
     }
     /// Höhe und Strömung im Mittel über tiefem Wasser, für viele Zellen auf einmal. Die Strömung ist so gemessen, dass
     /// sie mal √(g / Tiefe) die einer Welle im Flachen ist

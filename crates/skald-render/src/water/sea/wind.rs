@@ -96,7 +96,8 @@ impl Start {
         let speed = speed.clamp(0.5, GALE);
         let s = Spectrum::new(speed, fetch.max(1000.0));
         let n = BINS * BINS;
-        let bins: Vec<Bin> = (0..n * 2).into_par_iter().with_min_len(BINS * 6).map(|i| bin(&s, dir, i / n, i)).collect();
+        let bins: Vec<Bin> =
+            (0..n * 2).into_par_iter().with_min_len(BINS * 6).map(|i| bin(&s, dir, i / n, i)).collect();
         let (mut power, mut steep, mut beat) = (0.0, 0.0, 0.0);
         for (i, b) in bins.iter().enumerate() {
             let e = 2.0 * (b.wave[0] * b.wave[0] + b.wave[1] * b.wave[1]);

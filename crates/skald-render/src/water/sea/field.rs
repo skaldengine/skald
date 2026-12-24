@@ -40,7 +40,8 @@ impl Field {
     pub fn offset(&self, p: Vec2) -> Vec3 {
         self.0.iter().fold(Vec3::ZERO, |o, l| o + Vec3::from(l.read([&l.side.0, &l.rise.0, &l.side.1], p)))
     }
-    fn speed(&self, p: Vec2) -> Vec3 {
+    /// Seine Geschwindigkeit
+    pub fn speed(&self, p: Vec2) -> Vec3 {
         self.0.iter().fold(Vec3::ZERO, |o, l| o + Vec3::from(l.read([&l.run.0, &l.rise.1, &l.run.1], p)))
     }
     /// Höhe über dem Ort `p`, Bewegung des Wassers dort und die Richtung nach oben. `calm`: wie viel von den Wellen
