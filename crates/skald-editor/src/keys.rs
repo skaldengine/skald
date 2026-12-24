@@ -62,7 +62,7 @@ pub struct Keys {
 }
 impl Keys {
     pub fn load(file: PathBuf) -> Self {
-        let own = std::fs::read_to_string(&file).ok().and_then(|t| toml::from_str(&t).ok()).unwrap_or_default();
+        let own = crate::files::read_toml(&file).0;
         Self { file, own, waiting: None, quiet: false }
     }
     pub fn of(&self, a: &Action) -> Option<Chord> {

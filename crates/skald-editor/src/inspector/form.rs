@@ -1,6 +1,6 @@
 //! Felder für mehrere Dinge zugleich. Jeder Zug an einem Regler ist ein Schritt für Rückgängig.
 //! Auch andere Bereiche dürfen das benutzen, z. B. die Umgebung.
-use super::{fits::fits, hints::Hint, names::PARTS, schema::Field, solid, value, values};
+use super::{fits::fits, hints::Hint, many::once, names::PARTS, schema::Field, solid, value, values};
 use crate::{
     editor::{Cx, Editor},
     theme::{self, ROW, icons, widgets},
@@ -28,7 +28,11 @@ pub fn show(ui: &mut Ui, cx: &mut Cx, items: &[Item], fields: &[Field], filter: 
         let rare = |f: &&Field| f.hint != Hint::Rare || cx.ed.docs.p.get(items[0], &f.path).is_some();
         // Wer danach sucht, bekommt auch, was zur Form nicht passt
         let kind = cx.ed.docs.p.info(items[0].thing).map(|i| i.key.clone()).unwrap_or_default();
-        let apt = |f: &&Field| !filter.is_empty() || items.iter().any(|i| fits(&cx.ed.docs.p, *i, &kind, &f.path));
+        let apt = |f: &&Field| {
+            let (p, path) = (&cx.ed.docs.p, &f.path[..]);
+            let any = || items.iter().any(|i| fits(p, *i, &kind, path));
+            !filter.is_empty() || fits(p, items[0], &kind, path) || *once(ui.ctx(), p, items, ("fits", path), any)
+        };
         let own = fields.iter().filter(|x| x.section == f.section && hit(x)).filter(rare).filter(apt);
         let own: Vec<&Field> = own.collect();
         if own.is_empty() {
@@ -43,7 +47,11 @@ fn section(ui: &mut Ui, cx: &mut Cx, items: &[Item], own: &[&Field], lead: bool,
     // `light.power`: Den ganzen Abschnitt gibt es nur, wenn `light` dasteht
     let first = own[0];
     let table = first.part.as_deref();
-    let have = table.is_none_or(|t| items.iter().any(|i| cx.ed.docs.p.get(i.thing, t).is_some()));
+    let have = table.is_none_or(|t| {
+        let p = &cx.ed.docs.p;
+        let has = |i: &Item| p.get(i.thing, t).is_some();
+        has(&items[0]) || *once(ui.ctx(), p, items, ("part", t), || items.iter().any(has))
+    });
     if !have && !lead {
         return;
     }
@@ -129,12 +137,17 @@ fn icon(section: &str) -> &'static str {
 }
 /// Eine Zeile: Name, Wert, zurück zur Vorgabe
 pub fn row(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field) {
+    let p = &cx.ed.docs.p;
     let value = |i: &Item| {
-        let v = cx.ed.docs.p.value(*i, &f.path).unwrap_or(f.default.clone());
+        let v = p.value(*i, &f.path).unwrap_or(f.default.clone());
         if v.is_null() { f.shown.clone() } else { v }
     };
-    let vals: Vec<Value> = items.iter().map(value).collect();
-    let own = items.iter().any(|i| cx.ed.docs.p.get(*i, &f.path).is_some());
+    let read = || {
+        let vals: Vec<Value> = items.iter().map(value).collect();
+        (vals, items.iter().any(|i| p.get(*i, &f.path).is_some()))
+    };
+    let seen = once(ui.ctx(), p, items, ("value", &f.path[..]), read);
+    let (vals, own) = (&seen.0, seen.1);
     let all = ui.available_width();
     let left = (all * LEFT).clamp(76.0, 190.0);
     ui.horizontal_top(|ui| {
@@ -151,7 +164,7 @@ pub fn row(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field) {
         ui.scope_builder(place, |ui| {
             ui.set_width(w);
             ui.push_id(&f.path, |ui| {
-                if let Some(c) = value::ui(ui, cx, items, f, &vals) {
+                if let Some(c) = value::ui(ui, cx, items, f, vals) {
                     change(ui.ctx(), cx.ed, items, f, c);
                 }
             });

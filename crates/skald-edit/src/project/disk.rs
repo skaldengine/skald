@@ -1,9 +1,13 @@
 //! Speichern und Neuladen. Geschrieben wird erst daneben und dann in einem Zug umbenannt: Niemand liest je eine halbe Datei.
 use super::{Project, file::Disk, fresh};
 use crate::ThingId;
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use serde::Serialize;
-use std::{io::ErrorKind, path::Path};
+use std::{
+    fs,
+    io::{ErrorKind, Write},
+    path::Path,
+};
 
 /// Beide Seiten haben dasselbe geändert. Bis es entschieden ist, gilt der Stand dieses Projekts.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -44,33 +48,47 @@ impl Project {
     }
     /// Alle geänderten Dateien speichern. Vorher wird nachgesehen, ob jemand anders sie inzwischen geändert hat, und
     /// dessen Änderungen kommen dazu. Teile einer Szene, in denen nichts mehr steht, werden gelöscht.
+    /// Lässt sich eine Datei nicht schreiben, kommen die übrigen trotzdem an ihren Platz. Der Fehler nennt beide.
     pub fn save(&mut self) -> Result<Saved> {
         while self.is_open() {
             self.commit();
         }
         let r = self.refresh()?;
-        if let Some((f, e)) = r.errors.iter().find(|(f, _)| self.files.get(f).is_some_and(|f| f.dirty())) {
-            anyhow::bail!("{f} was changed by someone else and cannot be read at the moment: {e}");
-        }
-        let mut s = Saved::default();
+        // Inzwischen steht hier dasselbe wie dort: Es gibt nichts mehr zu entscheiden
+        self.conflicts.retain(|c| self.files.get(&c.file).is_none_or(|f| f.dirty()));
+        let (mut s, mut bad) = (Saved::default(), vec![]);
         for file in self.unsaved_files() {
             if self.conflicts.iter().any(|c| c.file == file) {
                 continue;
             }
-            let (path, f) = (self.game.join(&file), self.files.get_mut(&file).unwrap());
-            let crlf = f.disk.as_ref().is_some_and(|d| d.crlf);
-            if f.is_gone() || f.is_blank() && file.matches('/').count() > 1 {
-                remove(&path)?;
-                f.disk = None;
-            } else {
-                let text = f.text();
-                write(&path, &if crlf { text.replace('\n', "\r\n") } else { text.clone() })?;
-                f.disk = Some(Disk { blocks: f.blocks.clone(), text: text.into(), crlf });
+            if let Some((_, e)) = r.errors.iter().find(|e| e.0 == file) {
+                bad.push(format!("{file} was changed by someone else and cannot be read at the moment: {e}"));
+                continue;
             }
-            s.files.push(file);
+            match self.put(&file) {
+                Ok(()) => s.files.push(file),
+                Err(e) => bad.push(format!("{e:#}")),
+            }
         }
         s.blocked = self.conflicts.clone();
+        if !bad.is_empty() {
+            let rest = if s.files.is_empty() { "nothing".into() } else { s.files.join(", ") };
+            bail!("{}. Saved: {rest}", bad.join(". "));
+        }
         Ok(s)
+    }
+    fn put(&mut self, file: &str) -> Result<()> {
+        let (path, f) = (self.game.join(file), self.files.get_mut(file).context("not open")?);
+        let crlf = f.disk.as_ref().is_some_and(|d| d.crlf);
+        if f.is_gone() || f.is_blank() && file.matches('/').count() > 1 {
+            remove(&path)?;
+            f.disk = None;
+        } else {
+            let text = f.text();
+            write(&path, &if crlf { text.replace('\n', "\r\n") } else { text.clone() })?;
+            f.disk = Some(Disk { blocks: f.blocks.clone(), text: text.into(), crlf });
+        }
+        Ok(())
     }
     /// Nachsehen, was sich auf der Platte geändert hat, und es übernehmen. Aufrufen, wenn der Dateiwächter etwas
     /// meldet, sonst vor dem Speichern (das tut [`Self::save`] selbst). Übernommenes ist ein eigener Schritt für
@@ -89,7 +107,7 @@ impl Project {
             }
         }
         for file in self.files.keys().cloned().collect::<Vec<_>>() {
-            let text = match std::fs::read_to_string(self.game.join(&file)) {
+            let text = match fs::read_to_string(self.game.join(&file)) {
                 Ok(t) => Some(t),
                 Err(e) if e.kind() == ErrorKind::NotFound => None,
                 Err(e) => {
@@ -100,12 +118,15 @@ impl Project {
             self.compare(&file, text, &mut r);
         }
         self.close_outside();
-        self.open_prefabs()?;
+        // Ein kaputtes Prefab, das jemand gerade schreibt, hält das Speichern der anderen Dateien nicht auf
+        if let Err(e) = self.open_prefabs() {
+            r.errors.push(("prefabs".into(), format!("{e:#}")));
+        }
         r.conflicts = self.conflicts.clone();
         Ok(r)
     }
     fn appeared(&mut self, file: &str, r: &mut Refresh) {
-        let text = std::fs::read_to_string(self.game.join(file)).unwrap_or_default();
+        let text = fs::read_to_string(self.game.join(file)).unwrap_or_default();
         self.touch(file);
         match super::file::File::read(file, &text, || fresh(&mut self.next)) {
             Ok(f) => {
@@ -170,23 +191,32 @@ impl Project {
 /// Eine Textdatei schreiben: erst daneben, dann in einem Zug an die Stelle der alten. Bricht etwas ab oder ist die
 /// Platte voll, steht dort noch der alte Text
 pub fn write(path: &Path, text: &str) -> Result<()> {
-    let here = || format!("{} cannot be written", path.display());
+    let here = || {
+        let locked = fs::metadata(path).is_ok_and(|m| m.permissions().readonly());
+        format!("{} cannot be written{}", path.display(), if locked { ", it is write-protected" } else { "" })
+    };
     let dir = path.parent().context("no folder")?;
-    std::fs::create_dir_all(dir).with_context(here)?;
+    fs::create_dir_all(dir).with_context(here)?;
     let name = path.file_name().unwrap_or_default().to_string_lossy();
     let side = dir.join(format!(".{name}.{}.tmp", std::process::id()));
-    std::fs::write(&side, text).inspect_err(|_| drop(std::fs::remove_file(&side))).with_context(here)?;
+    // Erst wenn der Text wirklich auf der Platte ist, gilt er: Sonst bliebe nach einem Stromausfall eine leere Datei
+    let put = || {
+        let mut f = fs::File::create(&side)?;
+        f.write_all(text.as_bytes())?;
+        f.sync_all()
+    };
+    put().inspect_err(|_| drop(fs::remove_file(&side))).with_context(here)?;
     // Ein Virenscanner oder ein lesendes Programm hält Dateien unter Windows manchmal kurz fest
     for wait in [5, 20, 60, 200] {
-        if std::fs::rename(&side, path).is_ok() {
+        if fs::rename(&side, path).is_ok() {
             return Ok(());
         }
         std::thread::sleep(std::time::Duration::from_millis(wait));
     }
-    std::fs::rename(&side, path).inspect_err(|_| drop(std::fs::remove_file(&side))).with_context(here)
+    fs::rename(&side, path).inspect_err(|_| drop(fs::remove_file(&side))).with_context(here)
 }
 fn remove(path: &Path) -> Result<()> {
-    match std::fs::remove_file(path) {
+    match fs::remove_file(path) {
         Err(e) if e.kind() != ErrorKind::NotFound => Err(e).with_context(|| format!("{}", path.display())),
         _ => Ok(()),
     }

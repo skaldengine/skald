@@ -1,6 +1,6 @@
 //! Geöffnete Dateien der Szene: Liste der Dinge, Speichern, Sicherung, und welches Ding der Welt zu welchem Text gehört.
 use crate::inside::Inside;
-use anyhow::Result;
+use anyhow::{Context, Result};
 use skald_core::files::Workspace;
 use skald_core::{scene::ThingKind, world::World};
 use skald_edit::{Info, Item, Kind, Project, RowId, ThingId};
@@ -25,6 +25,8 @@ pub struct Docs {
 #[derive(Default)]
 pub struct WorldMap {
     pub of: HashMap<Item, Vec<u32>>,
+    /// Von jedem `[[place]]` die Dinge aller seiner Zeilen
+    pub rows: HashMap<ThingId, Vec<u32>>,
     pub item: HashMap<u32, Item>,
     /// Bei Teilen eines Prefabs: der Weg vom Exemplar bis zum Teil, siehe [`Project::part_path`]
     pub part: HashMap<u32, Vec<ThingId>>,
@@ -113,45 +115,51 @@ impl Docs {
         let all = files.iter().flat_map(|f| self.p.list(f)).filter(|i| i.kind == Kind::Thing(ThingKind::Scatter));
         all.map(|i| i.id.into()).nth(nr)
     }
-    /// Sicherung schreiben, wenn seit der letzten genug Zeit vergangen ist
-    pub fn keep(&mut self, every: f32) {
-        let r = self.p.revision();
-        if self.kept.0 != r && self.kept.1.elapsed().as_secs_f32() > every {
-            self.kept = (r, Instant::now());
-            if let Err(e) = self.p.autosave(&self.side) {
-                log::warn!("The unsaved work could not be backed up: {e:#}");
-            }
+    /// Sicherung schreiben, wenn seit der letzten genug Zeit vergangen ist. Misslingt es, folgt bald der nächste
+    /// Versuch
+    pub fn keep(&mut self, every: f32) -> Result<()> {
+        if self.kept.0 == self.p.revision() || self.kept.1.elapsed().as_secs_f32() < every {
+            return Ok(());
         }
+        self.kept.1 = Instant::now();
+        self.keep_now()
     }
-    /// Beim Beenden und nach dem Speichern: Die Sicherung ist überflüssig oder ganz neu
-    pub fn keep_now(&mut self) {
+    /// Nach dem Speichern: Die Sicherung ist überflüssig oder ganz neu
+    pub fn keep_now(&mut self) -> Result<()> {
+        self.p.autosave(&self.side).context("The unsaved work could not be backed up")?;
         self.kept.0 = self.p.revision();
-        if let Err(e) = self.p.autosave(&self.side) {
-            log::warn!("The unsaved work could not be backed up: {e:#}");
+        Ok(())
+    }
+    /// Beim Start: Was beim letzten Mal verloren ging, kommt beiseite. Die nächste Sicherung überschriebe es sonst,
+    /// bevor jemand geantwortet hat
+    pub fn set_aside(&self) {
+        let free = (0..).map(|n| self.lost(n)).find(|p| !p.exists());
+        if let Some(p) = free.filter(|_| self.side.is_file()) {
+            let _ = std::fs::rename(&self.side, p);
         }
     }
-    /// Beim letzten Mal ging etwas verloren? Die Sicherung kommt beiseite: Die nächste überschriebe sie, bevor jemand
-    /// geantwortet hat
-    pub fn lost(&mut self) -> bool {
-        let _ = std::fs::rename(&self.side, self.rescued());
-        self.rescued().is_file()
+    fn lost(&self, n: u32) -> PathBuf {
+        self.side.with_file_name(if n == 0 { "lost.json".into() } else { format!("lost{n}.json") })
     }
-    fn rescued(&self) -> PathBuf {
-        self.side.with_file_name("lost.json")
+    /// Die jüngste Sicherung, über die noch niemand entschieden hat
+    pub fn rescued(&self) -> Option<PathBuf> {
+        (0..).map(|n| self.lost(n)).take_while(|p| p.is_file()).last()
     }
     /// Geht es schief, bleibt die Sicherung für den nächsten Start liegen
     pub fn recover(&mut self) -> Result<Vec<String>> {
-        let files = self.p.restore(&self.rescued())?;
-        self.keep_now();
+        let from = self.rescued().context("There is no backup")?;
+        let files = self.p.restore(&from)?;
+        self.keep_now()?;
         self.forget_lost();
         Ok(files)
     }
     pub fn forget_lost(&self) {
-        let _ = std::fs::remove_file(self.rescued());
+        self.rescued().into_iter().for_each(|p| drop(std::fs::remove_file(p)));
     }
-    /// Ungespeichertes soll wirklich weg
-    pub fn forget_unsaved(&self) {
+    /// Ungespeichertes soll wirklich weg, auch wenn vor dem Ende noch einmal gesichert wird
+    pub fn forget_unsaved(&mut self) {
         let _ = std::fs::remove_file(&self.side);
+        self.kept.0 = self.p.revision();
     }
     /// Kurzer Name für Listen und Meldungen
     pub fn name(&self, i: Item) -> String {
@@ -216,6 +224,9 @@ impl WorldMap {
                 i
             };
             m.of.entry(i).or_default().push(e.id);
+            if i.row.is_some() {
+                m.rows.entry(i.thing).or_default().push(e.id);
+            }
             m.item.insert(e.id, i);
             if !chain.is_empty() {
                 m.part.insert(e.id, chain);
@@ -225,12 +236,7 @@ impl WorldMap {
     }
     /// Alle Dinge der Welt zu einer Auswahl. Ein ganzes `[[place]]` meint alle seine Zeilen
     pub fn ids(&self, i: Item) -> Vec<u32> {
-        if let Some(v) = self.of.get(&i) {
-            return v.clone();
-        }
-        if i.row.is_some() {
-            return vec![];
-        }
-        self.of.iter().filter(|(k, _)| k.thing == i.thing).flat_map(|(_, v)| v).copied().collect()
+        let whole = || self.rows.get(&i.thing).filter(|_| i.row.is_none());
+        self.of.get(&i).or_else(whole).cloned().unwrap_or_default()
     }
 }

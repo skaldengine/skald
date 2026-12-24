@@ -64,8 +64,8 @@ pub fn build(root: &Workspace, game: &str, o: Opts) -> Result<()> {
     println!("{} files ready ({:.0} s). Writing …", items.len(), t.elapsed().as_secs_f32());
 
     let title = file_name(&a.info.title).unwrap_or(game.into());
-    let folder = old.as_ref().map_or(title.clone(), |p| format!("{title} patch{}", p.next));
-    let dist = o.out.unwrap_or_else(|| root.join("dist").join(folder));
+    let name = old.as_ref().map_or(title.clone(), |p| format!("{title} patch{}", p.next));
+    let dist = o.out.unwrap_or_else(|| root.join("dist").join(name));
     let program = format!("{title}{}", std::env::consts::EXE_SUFFIX);
     let limit = o.max_size.unwrap_or(a.info.build.max_size).0;
     if let (Some(old), Some(dir)) = (old, &o.patch) {

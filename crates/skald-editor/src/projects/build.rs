@@ -34,7 +34,7 @@ pub const BUILD: Action = Action::new("project.build", "Build the game", "", |cx
     }
     cx.ed.question = Some(Question {
         title: "Save before building?".into(),
-        text: format!("The build reads the files. Not saved yet: {}", cx.ed.docs.p.unsaved_files().join(", ")),
+        text: format!("The build reads the files. {}", cx.ed.unsaved_text()),
         answers: vec![
             ("Save", |cx| {
                 cx.ed.save();

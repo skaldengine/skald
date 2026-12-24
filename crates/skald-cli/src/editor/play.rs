@@ -29,10 +29,17 @@ impl Desk {
     pub(super) fn open(&mut self, scene: &str) {
         self.stop();
         let Some(s) = &mut self.game else { return };
+        let old = self.shell.ed.docs.scene.clone();
         let mut r = self.shell.ed.docs.open(scene);
         self.shell.ed.docs.p.publish(&s.e.a);
         r = r.and_then(|_| still(s, scene));
         if !self.tell(r) {
+            // Im Bild steht weiter die alte Welt: Baum und Eigenschaften dürfen nicht schon die neue meinen
+            if self.shell.ed.docs.scene != old
+                && let Err(e) = self.shell.ed.docs.open(&old)
+            {
+                log::error!("{e:#}");
+            }
             return;
         }
         let ed = &mut self.shell.ed;
@@ -146,8 +153,10 @@ impl Desk {
     fn after_play(&mut self) {
         let ed = &mut self.shell.ed;
         ed.back_to_edit(&self.game.as_ref().unwrap().e.game.world.borrow());
-        let new = ed.docs.p.steps().1.saturating_sub(ed.play.steps);
-        ed.play.fresh = new;
+        // Verwerfen geht nur bis dorthin, wo jemand anders eine Datei geändert hat: Dessen Arbeit nimmt niemand zurück
+        let (steps, now) = ed.docs.p.steps();
+        let own = steps[ed.play.steps.min(now)..now].iter().rev().take_while(|s| !s.1).count();
+        (ed.play.fresh, ed.play.last) = (own, ed.docs.p.step_id());
     }
 }
 fn still(s: &mut Session, scene: &str) -> Result<()> {

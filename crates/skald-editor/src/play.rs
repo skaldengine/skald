@@ -33,6 +33,8 @@ pub struct Play {
     /// Schritte des Textes beim Start, und wie viele beim Spielen dazukamen: behalten oder verwerfen?
     pub steps: usize,
     pub fresh: usize,
+    /// Stand des Textes beim Anhalten, siehe [`skald_edit::Project::step_id`]. Wer danach weiterarbeitet, behält alles
+    pub last: u64,
     /// Zeitleiste: Stelle und Länge der Aufzeichnung in Sekunden
     pub at: f32,
     pub length: f32,
