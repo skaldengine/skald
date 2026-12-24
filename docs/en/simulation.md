@@ -130,6 +130,7 @@ A number for each cell: grass, moisture, noise, smoke, heat, fire.
 | `wind` | 0 | How far the wind carries it, metres per second at wind strength 1 |
 | `every` | 1 | Seconds between two updates |
 | `colors` | | For [overlays](#overlays): two to five colours |
+| `look` | | Only in a factory: the material that lies open on the ground wherever there is some of it, for example ore. Nothing grows there, and it vanishes when it is dug up. |
 
 Rules with `for = "cells"` work on the ground itself. Every layer is a variable, `around(fire)` is the mean of the eight neighbours, `highest(fire)` the largest of them.
 
