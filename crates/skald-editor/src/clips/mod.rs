@@ -1,22 +1,30 @@
 //! Animationen aus `anims/`: Haltungen auf einer Zeitachse, Marker für Skripte, daneben die Figur in voller Grafik.
 mod beast;
+mod compare;
+mod doll;
 mod fields;
+mod gear;
+mod grips;
+mod head;
 mod lane;
+mod marks;
+mod onion;
+mod play;
+mod pull;
 mod read;
+mod stage;
 
 use crate::{
     action::Action,
-    asset::{Asset, AssetKind},
     editor::Cx,
     fuzzy,
-    graph::sheet::{choose, file_name},
+    graph::sheet::file_name,
     inspector::{form, value::tidy},
     panel::{Home, Panel, PanelInfo},
-    preview,
     prompt::Prompt,
     theme::{self, icons, widgets},
 };
-use egui::{ComboBox, Rect, RichText, ScrollArea, Stroke, Ui, UiBuilder, vec2};
+use egui::{Rect, RichText, ScrollArea, Stroke, Ui, UiBuilder, vec2};
 use read::Clip;
 use serde_json::{Value, json};
 
@@ -35,14 +43,26 @@ const ACTIONS: &[Action] = &[
         cx.ed.prompt = Some(Prompt::new("New animation", hint, "", create));
     })
     .icon(icons::PLUS)
-    .when(|cx| !cx.ed.clips.file.is_empty()),
+    .when(open),
     Action::new("clips.file", "New animation file …", "", |cx| {
         let hint = "File in anims/. A character names it under anims";
         cx.ed.prompt = Some(Prompt::new("New animation file", hint, "", create_file));
     })
     .icon(icons::PERSON_ARMS_SPREAD)
     .menu("Create"),
+    Action::new("clips.play", "Animation: play or stop", "", |cx| with(cx, |k, _, secs| play::toggle(k, secs)))
+        .icon(icons::PLAY)
+        .when(open),
+    Action::new("clips.next", "Animation: next pose or marker", "", |cx| with(cx, |k, c, _| play::jump(k, c, true)))
+        .icon(icons::SKIP_FORWARD)
+        .when(open),
+    Action::new("clips.back", "Animation: pose or marker before", "", |cx| with(cx, |k, c, _| play::jump(k, c, false)))
+        .icon(icons::SKIP_BACK)
+        .when(open),
 ];
+fn open(cx: &Cx) -> bool {
+    !cx.ed.clips.file.is_empty()
+}
 
 /// Haltung oder Marker
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -60,10 +80,27 @@ pub struct Clips {
     pub playing: bool,
     /// Wer es vormacht. Leer: die erste Figur mit dieser Datei
     pub who: String,
+    pub pace: play::Pace,
+    pub over: onion::Over,
+    /// Zweite Animation zum Vergleich
+    pub other: Option<compare::Other>,
+    /// Waffe und Körper statt der Haltungen
+    pub gear: bool,
+    /// Gewählte Stelle, an der man sie trifft
+    spot: Option<usize>,
+    /// Dauer der gezeigten Animation
+    whole: f32,
     find: String,
-    /// Stand des Textes und Figuren, die diese Datei benutzen
-    cast: Option<(u64, String, Vec<String>)>,
+    cast: head::Cast,
     beast: bool,
+    doll: doll::Doll,
+    pull: Option<pull::Pull>,
+}
+impl Clips {
+    /// Eine andere Datei. Wie man sie ansieht, bleibt
+    fn fresh(&self, file: &str) -> Self {
+        Self { file: file.into(), pace: self.pace, over: self.over, gear: self.gear, ..Default::default() }
+    }
 }
 /// Drei Stellen hinter dem Komma
 fn round(t: f32) -> Value {
@@ -73,7 +110,7 @@ impl crate::Editor {
     /// `anims/held.toml` hier zeigen. `false`: gehört nicht hierher
     pub fn open_clips(&mut self, file: &str) -> bool {
         let Some(n) = file.strip_prefix("anims/").and_then(|f| f.strip_suffix(".toml")) else { return false };
-        self.clips = Clips { file: n.into(), ..Default::default() };
+        self.clips = self.clips.fresh(n);
         self.show.push("clips".into());
         true
     }
@@ -100,14 +137,17 @@ fn create(cx: &mut Cx, name: &str) {
         (k.name, k.pick, k.time) = (name, Some(Pick { list: "key", nr: 0 }), 0.0);
     }
 }
-/// Figuren, deren `anims` diese Datei ist
-fn cast(cx: &Cx, file: &str) -> Vec<String> {
-    let Some(l) = &cx.live else { return vec![] };
-    let of = |n: &String| {
-        let t: toml::Table = l.a.toml(&format!("characters/{n}.toml")).ok()?;
-        (t.get("anims")?.as_str()? == file).then(|| n.clone())
-    };
-    l.a.characters().unwrap_or_default().iter().filter_map(of).collect()
+/// Dauer einer Animation. Wie lang eine Aufnahme ist, weiß nur das Spiel
+fn length(cx: &Cx, c: &Clip) -> f32 {
+    c.secs(c.motion().and_then(|m| Some(cx.live.as_ref()?.a.libs.clip(m).ok()?.take.len())))
+}
+/// Für Befehle: etwas mit der gezeigten Animation tun
+fn with(cx: &mut Cx, f: impl FnOnce(&mut Clips, &Clip, f32)) {
+    let file = format!("anims/{}.toml", cx.ed.clips.file);
+    let all = read::read(&cx.ed.docs.p, &file, cx.ed.clips.beast);
+    let Some(c) = all.iter().find(|c| c.name == cx.ed.clips.name) else { return };
+    let secs = length(cx, c);
+    f(&mut cx.ed.clips, c, secs);
 }
 
 struct Panels;
@@ -119,7 +159,7 @@ impl Panel for Panels {
         Value::Null
     }
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
-        head(ui, cx);
+        head::ui(ui, cx);
         let file = format!("anims/{}.toml", cx.ed.clips.file);
         if cx.ed.clips.file.is_empty() || cx.ed.docs.p.open(&file).is_err() {
             cx.ed.clips.file.clear();
@@ -145,62 +185,25 @@ impl Panel for Panels {
         let Some(c) = all.iter().find(|c| c.name == name) else {
             return widgets::empty(ui, icons::PERSON_ARMS_SPREAD, "This file is empty", "The plus above adds a clip");
         };
-        let whole = c.motion().and_then(|m| Some(cx.live.as_ref()?.a.libs.clip(m).ok()?.take.len()));
-        let secs = c.secs(whole);
-        run(ui, cx, c, secs);
+        let secs = length(cx, c);
+        cx.ed.clips.whole = secs;
         let low = (lane::height(c) + 4.0).min(mid.height() * 0.6);
         let (top, bottom) = mid.split_top_bottom_at_y(mid.bottom() - low);
-        part(ui, top, &mut |ui| stage(ui, cx, c, secs));
-        part(ui, bottom, &mut |ui| lane::ui(ui, cx, c, secs));
-        part(ui, right.shrink2(vec2(8.0, 6.0)), &mut |ui| details(ui, cx, c));
-    }
-}
-fn head(ui: &mut Ui, cx: &mut Cx) {
-    ui.add_space(3.0);
-    ui.horizontal(|ui| {
-        ui.spacing_mut().item_spacing.x = 3.0;
-        ui.add_space(6.0);
-        let now = cx.ed.clips.file.clone();
-        if let Some(n) = choose(ui, cx, "anims", "toml", &now, "Choose animations") {
-            cx.ed.clips = Clips { file: n, ..Default::default() };
-        }
-        if now.is_empty() {
-            return;
-        }
-        if widgets::mini(ui, icons::PLUS, "New animation").clicked() {
-            cx.ed.run("clips.new");
-        }
-        ui.separator();
-        let (i, tip) = if cx.ed.clips.playing { (icons::PAUSE, "Stop") } else { (icons::PLAY, "Play here") };
-        if widgets::mini(ui, i, tip).clicked() {
-            cx.ed.clips.playing = !cx.ed.clips.playing;
-        }
-        ui.separator();
-        let r = cx.ed.docs.p.revision();
-        if cx.ed.clips.cast.as_ref().is_none_or(|c| (c.0, &c.1) != (r, &now)) && cx.live.is_some() {
-            let who = cast(cx, &now);
-            let l = cx.live.as_ref();
-            let t = who.first().and_then(|n| l?.a.toml::<toml::Table>(&format!("characters/{n}.toml")).ok());
-            cx.ed.clips.beast = t.is_some_and(|t| t.contains_key("beast"));
-            cx.ed.clips.cast = Some((r, now.clone(), who));
-        }
-        let who = cx.ed.clips.cast.as_ref().map(|c| c.2.clone()).unwrap_or_default();
-        if !who.contains(&cx.ed.clips.who) {
-            cx.ed.clips.who = who.first().cloned().unwrap_or_default();
-        }
-        if who.is_empty() {
-            ui.label(RichText::new("No character uses this file yet").size(11.5).color(theme::FAINT));
-            return;
-        }
-        ui.label(RichText::new("shown by").size(11.5).color(theme::FAINT));
-        let k = &mut cx.ed.clips.who;
-        ComboBox::from_id_salt("who").width(130.0).selected_text(k.as_str()).icon(widgets::caret).show_ui(ui, |ui| {
-            for w in &who {
-                ui.selectable_value(k, w.clone(), w);
+        part(ui, top, &mut |ui| stage::show(ui, cx, &all, c, secs));
+        part(ui, bottom, &mut |ui| lane::ui(ui, cx, &all, c, secs));
+        part(ui, right.shrink2(vec2(8.0, 6.0)), &mut |ui| {
+            if cx.ed.clips.gear && !cx.ed.clips.who.is_empty() {
+                let p = doll::ready(cx);
+                ScrollArea::vertical().auto_shrink(false).id_salt("gear").show(ui, |ui| {
+                    gear::fields(ui, cx, p.as_deref());
+                });
+            } else {
+                details(ui, cx, c);
             }
         });
-    });
-    ui.add_space(2.0);
+        // Zuletzt: Bis hier zeigt alles denselben Augenblick
+        play::run(ui, cx, &all, c, secs);
+    }
 }
 fn list(ui: &mut Ui, cx: &mut Cx, all: &[Clip]) {
     ui.add_space(4.0);
@@ -222,35 +225,6 @@ fn list(ui: &mut Ui, cx: &mut Cx, all: &[Clip]) {
             }
         }
     });
-}
-/// Zeit vergeht nur hier, das Spiel weiß davon nichts
-fn run(ui: &Ui, cx: &mut Cx, c: &Clip, secs: f32) {
-    let k = &mut cx.ed.clips;
-    if k.playing {
-        k.time += ui.input(|i| i.stable_dt).min(0.1);
-        // Am Ende kurz stehen bleiben, damit man die letzte Haltung sieht
-        let end = if c.v["loop"] == true { secs } else { secs + 0.5 };
-        if k.time > end {
-            k.time = 0.0;
-        }
-        ui.ctx().request_repaint();
-    } else {
-        k.time = k.time.clamp(0.0, secs.max(0.0));
-    }
-}
-fn stage(ui: &mut Ui, cx: &mut Cx, c: &Clip, secs: f32) {
-    let r = ui.available_rect_before_wrap().shrink(6.0);
-    let who = cx.ed.clips.who.clone();
-    if who.is_empty() {
-        let t = "Set anims in characters/<name>.toml to this file, then that character shows it here";
-        return widgets::empty(ui, icons::PERSON, "Nobody to show it", t);
-    }
-    let asset = Asset { kind: AssetKind::Character, name: who };
-    let t = cx.ed.clips.time.min(secs);
-    preview::posed(ui, cx, &asset, Some(preview::Pose { clip: c.name.clone(), t }), r);
-    let text = format!("{:.2} / {secs:.2} s", cx.ed.clips.time.min(secs));
-    let font = egui::FontId::proportional(11.5);
-    ui.painter().text(r.left_bottom() + vec2(4.0, -4.0), egui::Align2::LEFT_BOTTOM, text, font, theme::WEAK);
 }
 fn details(ui: &mut Ui, cx: &mut Cx, c: &Clip) {
     let items = [c.thing.into()];
@@ -289,7 +263,8 @@ fn details(ui: &mut Ui, cx: &mut Cx, c: &Clip) {
         }
         if pick.is_none() {
             ui.add_space(8.0);
-            let t = "Click a diamond to change a pose. Double click a line to add one at that moment";
+            let t = "Drag the character to change the pose at this moment. Click a diamond for its numbers, double click a \
+                     line to add one, right click the markers for their usual names";
             ui.label(RichText::new(t).size(11.5).color(theme::FAINT));
         }
     });
