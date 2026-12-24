@@ -42,9 +42,10 @@ fn step(cx: &mut Cx, key: &str, hook: Hook) -> Result<ThingId> {
     let (used, names) = (of("shader"), of("name"));
     let shader = all.iter().find(|s| !used.contains(*s)).unwrap_or(&all[0]).clone();
     // Shader lesen einen Speicher unter seinem Namen, Skripte einen zweiten Schritt mit demselben Shader
-    let more = (2..).map(|n| format!("{shader}{n}"));
+    let first = called(&shader, key);
+    let more = (2..).map(|n| format!("{first}{n}"));
     let taken = |n: &String| names.contains(n) || key == "screen" && used.contains(n);
-    let name = std::iter::once(shader.clone()).chain(more).find(|n| !taken(n)).unwrap_or_default();
+    let name = std::iter::once(first.to_string()).chain(more).find(|n| !taken(n)).unwrap_or_default();
     let mut v = json!({ "shader": shader });
     if key == "compute" || name != shader {
         v["name"] = name.into();
@@ -54,4 +55,17 @@ fn step(cx: &mut Cx, key: &str, hook: Hook) -> Result<ThingId> {
     }
     let file = cx.ed.docs.main();
     Ok(beside::add(&mut cx.ed.docs.p, &[file], key, v)?.thing)
+}
+/// Name eines neuen Schritts. Ein Speicher heißt wie die Datei: In allen ihren Fassungen steht dasselbe `Grid ripples;`,
+/// und `ripples:wide` könnte dort niemand schreiben
+fn called<'a>(shader: &'a str, key: &str) -> &'a str {
+    if key == "compute" { shader.split(':').next().unwrap_or(shader) } else { shader }
+}
+
+#[test]
+fn a_memory_has_a_name_that_shaders_can_write() {
+    let name = called("ripples:wide", "compute");
+    let d = skald_render::ComputeDesc { name: name.into(), shader: "ripples:wide".into(), ..Default::default() };
+    skald_render::ComputeDesc::check_all(&[d]).unwrap();
+    assert_eq!((name, called("ripples:wide", "screen")), ("ripples", "ripples:wide"));
 }
