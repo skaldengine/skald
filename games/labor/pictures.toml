@@ -874,3 +874,105 @@ at = 14
 name = "brand_ash"
 scene = "brand"
 at = 80
+
+# Effects in stock, see `skald effect list`
+[[picture]]
+name = "zauber_sword"
+scene = "zauber"
+at = 1.09
+eval = "store.want = 'slash_sword'"
+[[picture]]
+name = "zauber_staff"
+scene = "zauber"
+at = 1.12
+eval = "store.want = 'slash_staff'"
+[[picture]]
+name = "zauber_metal"
+scene = "zauber"
+at = 1.08
+eval = "store.want = 'strike_metal'"
+cam = [2.6, 1.6, -0.8]
+target = [1.5, 1.1, -3.6]
+fov = 45
+[[picture]]
+name = "zauber_flesh"
+scene = "zauber"
+at = 2.6
+eval = "store.want = 'strike_flesh'"
+cam = [5.2, 1.5, -1.2]
+target = [4.4, 0.4, -3.4]
+fov = 50
+[[picture]]
+name = "zauber_crack"
+scene = "zauber"
+at = 1.5
+eval = "store.want = 'ground_crack'"
+cam = [2.6, 1.9, 3.4]
+target = [1, 0, 0]
+fov = 50
+[[picture]]
+name = "zauber_slam"
+scene = "zauber"
+at = 1.3
+eval = "store.want = 'ground_slam'"
+[[picture]]
+name = "zauber_fire"
+scene = "zauber"
+at = 2.08
+eval = "store.want = 'fire'"
+[[picture]]
+name = "zauber_ice"
+scene = "zauber"
+at = 2.2
+eval = "store.want = 'ice'"
+[[picture]]
+name = "zauber_lightning"
+scene = "zauber"
+at = 2.0
+eval = "store.want = 'lightning'"
+[[picture]]
+name = "zauber_poison"
+scene = "zauber"
+at = 2.5
+eval = "store.want = 'poison'"
+[[picture]]
+name = "zauber_light"
+scene = "zauber"
+at = 2.12
+eval = "store.want = 'light'"
+[[picture]]
+name = "zauber_shield"
+scene = "zauber"
+at = 2.2
+eval = "store.want = 'shield'"
+[[picture]]
+name = "zauber_aura"
+scene = "zauber"
+at = 2.4
+eval = "store.want = 'aura'"
+[[picture]]
+name = "zauber_portal"
+scene = "zauber"
+at = 3.0
+eval = "store.want = 'portal'"
+[[picture]]
+name = "zauber_summon"
+scene = "zauber"
+at = 2.2
+eval = "store.want = 'summon'"
+[[picture]]
+name = "zauber_blast"
+scene = "zauber"
+at = 1.9
+eval = "store.want = 'explosion_large'"
+cam = [0, 2.4, 6.4]
+target = [1, 5, -34]
+fov = 50
+[[picture]]
+name = "zauber_coins"
+scene = "zauber"
+at = 2.2
+eval = "store.want = 'coin_rain'"
+cam = [1.6, 1, 2.6]
+target = [1, 0.4, 0]
+fov = 50
