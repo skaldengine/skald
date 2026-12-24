@@ -15,6 +15,7 @@ pub use lamp::{LAMP_VERSION, cook_lamp};
 pub use plane::Plane;
 use serde::{Deserialize, Serialize};
 pub use set::cook_set;
+pub(crate) use set::pack_set;
 pub use sky::cook_sky;
 use std::path::Path;
 
