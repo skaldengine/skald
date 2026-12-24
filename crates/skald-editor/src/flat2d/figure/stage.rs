@@ -70,8 +70,10 @@ fn painted(cx: &Cx, s: &Sheet, art: &Art, v: &Screen, g: &Painter) {
         let [l, t, r, b] = n.map(|n| n as f32);
         let (min, max) = (v.at(pos2(l, t)), v.at(pos2(s.size[0] - r, s.size[1] - b)));
         let line = Stroke::new(1.0, theme::LINK);
-        [min.x, max.x].map(|x| g.vline(x, whole.y_range(), line));
-        [min.y, max.y].map(|y| g.hline(whole.x_range(), y, line));
+        for q in [min, max] {
+            g.vline(q.x, whole.y_range(), line);
+            g.hline(whole.x_range(), q.y, line);
+        }
     }
 }
 /// Der Fußpunkt lässt sich ziehen, auf ganze Punkte, mit Alt auch dazwischen

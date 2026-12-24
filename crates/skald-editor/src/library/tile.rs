@@ -157,7 +157,9 @@ fn menu(ui: &mut Ui, cx: &mut Cx, e: &Entry) {
             cx.ed.open_effect(&e.asset.name);
         }
     }
-    if k == AssetKind::Sprite && row(ui, true, icons::SLIDERS_HORIZONTAL, "Show it in motion") {
+    // Ein Bild ohne Text daneben hat noch keine Bewegungen
+    let moves = k == AssetKind::Sprite && e.file.extension().is_some_and(|x| x == "toml");
+    if moves && row(ui, true, icons::SLIDERS_HORIZONTAL, "Show it in motion") {
         cx.ed.open_figure(&format!("sprites/{}.toml", e.asset.name), "", "");
     }
     if k == AssetKind::Prefab && row(ui, !cx.ed.play.on(), icons::SIGN_IN, "Open a copy in the scene") {

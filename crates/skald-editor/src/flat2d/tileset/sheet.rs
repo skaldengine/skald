@@ -30,10 +30,12 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &Set, art: &Art) {
         let line = Stroke::new(1.0, Color32::from_white_alpha(20));
         let shown = v.rect(all);
         for q in (0..columns).map(|x| place([x, 0])) {
-            [q.left(), q.right()].map(|x| g.vline(x, shown.y_range(), line));
+            g.vline(q.left(), shown.y_range(), line);
+            g.vline(q.right(), shown.y_range(), line);
         }
         for q in (0..rows).map(|y| place([0, y])) {
-            [q.top(), q.bottom()].map(|y| g.hline(shown.x_range(), y, line));
+            g.hline(shown.x_range(), q.top(), line);
+            g.hline(shown.x_range(), q.bottom(), line);
         }
     }
     let (now, hex) = (cx.ed.flat.sets.tile.clone(), s.hex());
