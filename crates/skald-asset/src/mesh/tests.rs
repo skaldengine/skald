@@ -4,6 +4,8 @@ use super::*;
 use glam::Vec3;
 use std::collections::HashMap;
 
+mod thick;
+
 pub(super) fn bumpy(n: u32) -> RawMesh {
     let mut m = RawMesh { materials: vec!["a".into(), "b".into()], ..Default::default() };
     for y in 0..=n {
