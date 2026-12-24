@@ -51,6 +51,8 @@ pub struct Round {
     /// Stände an jedem [`CHECK`]. Schritt
     sums: BTreeMap<u32, Vec<Fact>>,
     pub desyncs: u32,
+    /// So oft in dieser Runde. Eine neue fängt neu an
+    tries: u32,
     /// Der letzte Unterschied in Worten
     pub fault: Option<String>,
     /// Name dieses Spielers
@@ -98,6 +100,7 @@ impl Round {
             told: vec![false; seats],
             sums: BTreeMap::new(),
             desyncs: 0,
+            tries: 0,
             fault: None,
             name: "Player 1".into(),
             again: 0,
@@ -159,6 +162,9 @@ impl Net {
         r.here = guest.is_some();
         if let Some(c) = guest {
             r.roll = Roll::new(seats, Some(r.seat), false, window);
+            if (r.session, r.epoch) != (c.session, c.epoch) {
+                r.tries = 0;
+            }
             (r.session, r.epoch, r.seed) = (c.session, c.epoch, c.seed);
             r.store = serde_json::to_string(&c.store).unwrap_or_default();
             if r.roll.read_round(c.to, &c.data).is_err() {
