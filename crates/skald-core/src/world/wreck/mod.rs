@@ -6,6 +6,7 @@ mod crack;
 mod debris;
 mod gape;
 mod guests;
+mod judge;
 mod load;
 mod share;
 mod start;
@@ -15,6 +16,7 @@ mod truss;
 pub use crack::Smash;
 use crack::Tear;
 pub(crate) use gape::{hurt_of, levels};
+pub use judge::{Prop, Verdict, judge};
 pub use share::Broken;
 pub use tape::{Block, Lie};
 

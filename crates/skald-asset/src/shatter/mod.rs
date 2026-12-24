@@ -6,6 +6,7 @@ mod clay;
 mod cut;
 mod desc;
 pub mod frame;
+mod guess;
 mod pattern;
 mod sheet;
 mod solid;
@@ -13,6 +14,7 @@ mod solid;
 mod tests;
 
 pub use desc::{BreakDesc, Grade, PartDesc, Pattern, Stuff};
+pub use guess::Guess;
 
 use crate::{RawMesh, Vertex, mesh::loose_parts};
 use anyhow::{Result, bail};

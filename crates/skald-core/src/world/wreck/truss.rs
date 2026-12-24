@@ -14,16 +14,19 @@ pub(super) const BUDGET: usize = 40_000;
 /// Reibung: So viel vom Druck auf einer Fuge hält auch gegen Scherung
 const GRIND: f32 = 0.5;
 
+/// Kleinere Flächen als dieser Teil von `Grip::least` rechnen so, als wären sie so groß
+pub(super) const SLIM: f32 = 0.25;
+
 /// Was eine Bindung aushält, Pa
 #[derive(Clone, Copy, Debug, Default)]
-struct Hold {
+pub(super) struct Hold {
     pull: f32,
     shear: f32,
     press: f32,
 }
 impl Hold {
     /// Allein wegen ihres Stoffs, wie gut oder schlecht sie auch gebaut ist
-    fn of(s: &Shards, b: &Bond) -> Self {
+    pub fn of(s: &Shards, b: &Bond) -> Self {
         let g = weaker(s, b);
         let (pull, press) = match g.kind {
             Stuff::Stone => (60e3, 2e6),
@@ -36,12 +39,12 @@ impl Hold {
         Self { pull, shear: pull * 1.2, press: press * g.strength }
     }
     /// Und wenigstens so viel mehr, als sie heil trägt
-    fn at_least(self, s: &Stress, margin: f32) -> Self {
+    pub fn at_least(self, s: &Stress, margin: f32) -> Self {
         let (pull, shear, press) = (s.pull * margin, s.shear * margin, s.press * margin);
         Self { pull: self.pull.max(pull), shear: self.shear.max(shear), press: self.press.max(press) }
     }
     /// Das Wievielfache davon sie gerade trägt
-    fn strain(&self, s: &Stress) -> f32 {
+    pub fn strain(&self, s: &Stress) -> f32 {
         let one = |x: f32, most: f32| x / most.max(1.0);
         one(s.pull, self.pull).max(one(s.shear, self.shear + s.squeeze * GRIND)).max(one(s.press, self.press))
     }
@@ -88,7 +91,7 @@ impl Wreck {
             Node { at: o + q * (self.shards.pieces[k].mid * self.scale), force: gravity * kg, held: foot }
         };
         let nodes: Vec<Node> = self.chips.iter().enumerate().map(node).collect();
-        let least = grip(&self.shards).least * 0.25;
+        let least = grip(&self.shards).least * SLIM;
         let link = |of: u32| {
             let b = &self.shards.bonds[of as usize];
             let (at, area) = (o + q * (b.at * self.scale), self.area(of).max(least));

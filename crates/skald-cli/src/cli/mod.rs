@@ -51,6 +51,9 @@ enum Cmd {
     /// Show a race track as a map, check it, lay the terrain against it
     #[command(subcommand)]
     Track(tools::track::Cmd),
+    /// Say how a model would break: parts, materials, weight, what hangs in the air, what falls when a support goes.
+    /// Without a name: everything in breakables.toml
+    Break(tools::breaks::Opts),
     /// Play the game as players see it
     Play(Win),
     /// Develop: every saved file appears in the running game at once
