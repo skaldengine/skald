@@ -162,7 +162,7 @@ pub fn sack(k: &mut Kit) {
         oval * (1.0 + fold * ((a * 9.0 + turn).sin() * 0.6 + (a * 5.0 + 2.0 * turn).sin() * 0.4))
     });
     let c = k.wood().dull();
-    let tie: Vec<_> = (0..=26).map(|i| {
+    let tie = (0..=26).map(|i| {
         let (s, co) = (i as f32 / 26.0 * TAU * 2.0).sin_cos();
         (V(co * r * 0.19, h * (0.822 + 0.028 * i as f32 / 26.0), s * r * 0.19 * flat), 0.006)
     });

@@ -37,6 +37,9 @@ pub struct New {
     /// A loose body that falls, rolls and can be pushed, instead of one that stands fast
     #[arg(long)]
     loose: bool,
+    /// Materials of its own instead of those shared by all models: 'red' makes red_timber, red_iron, …
+    #[arg(long, value_name = "NAME")]
+    group: Option<String>,
     /// Edge of the pictures of new materials in pixels: 256, 512, 1024 or 2048
     #[arg(long, default_value_t = 1024)]
     px: usize,
@@ -102,23 +105,32 @@ fn create(dir: &Path, n: &New) -> Result<Value> {
             "The game already has a model '{name}', choose another name"
         ),
     }
-    let t = p.make(&Want { seed: n.seed, wear: n.wear, size: n.size })?;
+    if let Some(g) = &n.group {
+        ensure!(name_ok(g), "--group '{g}' cannot be used as a name. Allowed: letters a–z, digits, _ and -");
+    }
+    let mut t = p.make(&Want { seed: n.seed, wear: n.wear, size: n.size })?;
     let (mut new, mut kept) = (vec![], vec![]);
     for m in t.materials() {
-        if material(dir, m, n)? { new.push(m) } else { kept.push(m) }
+        let own = n.group.as_ref().map_or(m.to_string(), |g| format!("{g}_{m}"));
+        if material(dir, m, &own, n)? { new.push(own) } else { kept.push(own) }
+    }
+    let text = t.prefab(name, p.about, n.loose);
+    if let Some(g) = &n.group {
+        t.regroup(g);
     }
     for q in &t.parts {
         q.mesh.save(&models.join(format!("{}.skraw", Thing::model(name, q))))?;
     }
     let again = again(n);
     let head = format!("{OURS}\n# Delete these lines to make it yours. Command: {again}\n");
-    skald_edit::write(&prefab, &(head + &t.prefab(name, p.about, n.loose)))?;
+    skald_edit::write(&prefab, &(head + &text))?;
     let (lo, hi) = t.bounds();
     let measure = (hi - lo).to_array().map(|x| (x as f64 * 100.0).round() / 100.0);
+    let kg = n.loose.then(|| (t.kg as f64 * 10.0).round() / 10.0);
     Ok(json!({
         "model": name, "like": p.name, "about": p.about, "metres": measure, "triangles": t.triangles(),
         "parts": t.parts.iter().map(|q| Thing::model(name, q)).collect::<Vec<_>>(),
-        "kg": if n.loose { json!((t.kg as f64 * 10.0).round() / 10.0) } else { Value::Null }, "prefab": prefab, "replaced": old.is_some(),
+        "kg": kg, "prefab": prefab, "replaced": old.is_some(),
         "materials_written": new, "materials_kept": kept,
         "next": format!("[[prefab]] with prefab = \"{name}\" and pos = [0, 0, 0] puts it into a scene"),
     }))
@@ -132,34 +144,47 @@ fn again(n: &New) -> String {
     if n.loose {
         t += " --loose";
     }
+    if let Some(g) = &n.group {
+        t += &format!(" --group {g}");
+    }
     t
 }
-/// Schreibt das Material, wenn das Spiel noch keins mit diesem Namen hat
-fn material(dir: &Path, name: &str, n: &New) -> Result<bool> {
-    if known(dir, name)?.is_some() {
-        return Ok(false);
+/// Steht in jeder Materialdatei des Befehls
+const MADE: &str = "'skald model new'";
+
+/// Schreibt das Material `kind` unter dem Namen `name`, wenn das Spiel noch keins mit diesem Namen hat
+fn material(dir: &Path, kind: &str, name: &str, n: &New) -> Result<bool> {
+    let picture = dir.join("textures").join(format!("{name}_base.png"));
+    let old = known(dir, name)?;
+    if let Some(f) = &old {
+        // Steht die Tabelle im Repository und ihre Bilder nicht, werden sie noch einmal gemalt
+        if picture.exists() || !std::fs::read_to_string(f)?.contains(MADE) {
+            return Ok(false);
+        }
     }
     let file = dir.join("materials").join(format!("{name}.toml"));
     ensure!(
-        !file.exists(),
+        old.is_some() || !file.exists(),
         "{} exists but holds no material '{name}'. Add one there, or rename the file",
         file.display()
     );
-    let m = mats::find(name).with_context(|| format!("There is no material '{name}' in stock"))?;
+    let m = mats::find(kind).with_context(|| format!("There is no material '{kind}' in stock"))?;
     let (size, layer) = match m.like {
         "" => (1.0, ""),
         like => {
             let p = skald_matter::find(like).with_context(|| format!("There is no surface '{like}' in stock"))?;
             let s = p.surface(&Look { px: n.px, seed: 1, wear: n.wear, color: m.color.map(Vec3::from) });
             // Bilder dieses Namens können zu einem Material gehören, das anders heißt
-            if !dir.join("textures").join(format!("{name}_base.png")).exists() {
+            if !picture.exists() {
                 s.save(&dir.join("textures"), name)?;
             }
             (s.size, p.layer)
         }
     };
-    skald_edit::write(&file, &format!("# For models of 'skald model new', yours to change\n{}", m.table(size, layer)))?;
-    Ok(true)
+    if old.is_none() {
+        skald_edit::write(&file, &format!("# For models of {MADE}, yours to change\n{}", m.table(name, size, layer)))?;
+    }
+    Ok(old.is_none())
 }
 
 #[cfg(test)]
@@ -168,7 +193,7 @@ mod tests {
     use skald_core::scene::EntityDesc;
 
     fn wish(name: &str, like: &str) -> New {
-        New { name: name.into(), like: like.into(), seed: 1, wear: 0.4, size: None, loose: false, px: 256 }
+        New { name: name.into(), like: like.into(), seed: 1, wear: 0.4, size: None, loose: false, group: None, px: 256 }
     }
     fn entities(text: &str) -> Vec<EntityDesc> {
         let t: toml::Table = text.parse().unwrap_or_else(|e| panic!("{e}\n{text}"));
@@ -190,6 +215,14 @@ mod tests {
         assert_eq!((&r["replaced"], &r["materials_written"]), (&json!(true), &json!([])));
         assert!(file("materials/timber.toml").contains("moss"));
         assert_eq!(entities(&file("prefabs/box.toml"))[0].mass, 0.0);
+        // Eigene Materialien, und Bilder, die fehlen, kommen wieder
+        let red = || create(&dir, &New { group: Some("red".into()), ..wish("red_box", "crate") }).unwrap();
+        assert!(red()["materials_written"].as_array().unwrap().contains(&json!("red_timber")));
+        let m = skald_asset::RawMesh::load(&dir.join("models/red_box.skraw")).unwrap();
+        assert!(m.materials.iter().all(|m| m.starts_with("red_")));
+        std::fs::remove_file(dir.join("textures/red_timber_base.png")).unwrap();
+        assert_eq!(red()["materials_written"], json!([]));
+        assert!(dir.join("textures/red_timber_base.png").exists());
         // Was jemand sich angeeignet hat, gehört ihm
         std::fs::write(dir.join("prefabs/box.toml"), "[[entity]]\nmodel = \"box\"\n").unwrap();
         let e = create(&dir, &wish("box", "crate")).unwrap_err().to_string();
@@ -211,7 +244,7 @@ mod tests {
         for m in mats::ALL {
             let p = skald_matter::find(m.like);
             assert!(m.like.is_empty() || p.is_some(), "{}: no surface '{}'", m.name, m.like);
-            let text = m.table(1.0, p.map_or("", |p| p.layer));
+            let text = m.table(m.name, 1.0, p.map_or("", |p| p.layer));
             let t: toml::Table = text.parse().unwrap_or_else(|e| panic!("{}: {e}", m.name));
             let r = t[m.name].clone().try_into::<skald_render::MaterialDesc>();
             r.unwrap_or_else(|e| panic!("{}: {e}", m.name));

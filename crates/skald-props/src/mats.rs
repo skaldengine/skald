@@ -7,7 +7,8 @@ pub struct Mat {
     pub like: &'static str,
     /// Hauptfarbe, linear
     pub color: Option<[f32; 3]>,
-    /// Zeilen der Tabelle. `{a}` wird zur Lage mit dem Textursatz, `{size}` zu ihrer Größe
+    /// Zeilen der Tabelle. `{a}` wird zur Lage mit dem Textursatz, `{size}` zu ihrer Größe, `{name}` zum
+    /// Namen im Spiel
     pub text: &'static str,
     /// Klang und Staub beim Aufprall, für `collider`
     pub sound: &'static str,
@@ -22,7 +23,7 @@ impl Mat {
 }
 /// Blanke Kanten: dasselbe Holz, frisch abgerieben
 const WOOD: &str = "a = {a}
-b = { set = \"timber\", size = {size}, tint = [1.55, 1.42, 1.22], rough = 0.85 }
+b = { set = \"{name}\", size = {size}, tint = [1.55, 1.42, 1.22], rough = 0.85 }
 grain = true";
 const STEEL: &str = "a = {a}
 b = { set = \"\", tint = [0.36, 0.35, 0.34], rough = 0.42, metal = 1.0 }";
@@ -85,9 +86,11 @@ pub fn find(name: &str) -> Option<&'static Mat> {
     ALL.iter().find(|m| m.name == name)
 }
 impl Mat {
-    /// Tabelle für materials.toml. `size`: Kante der Kachel in Metern, `layer`: weitere Schlüssel der Oberfläche
-    pub fn table(&self, size: f32, layer: &str) -> String {
-        let a = format!("{{ set = \"{}\", size = {size:?}{layer} }}", self.name);
-        format!("[{}]\n{}\n", self.name, self.text.replace("{a}", &a).replace("{size}", &format!("{size:?}")))
+    /// Tabelle für materials.toml. `name`: wie es im Spiel heißt, `size`: Kante der Kachel in Metern, `layer`: weitere
+    /// Schlüssel der Oberfläche
+    pub fn table(&self, name: &str, size: f32, layer: &str) -> String {
+        let a = format!("{{ set = \"{name}\", size = {size:?}{layer} }}");
+        let text = self.text.replace("{a}", &a).replace("{size}", &format!("{size:?}")).replace("{name}", name);
+        format!("[{name}]\n{text}\n")
     }
 }

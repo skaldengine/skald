@@ -5,7 +5,7 @@ use crate::{
     theme::{self, strong},
 };
 use egui::{Align, Button, Color32, Context, DragValue, Key, Layout, RichText, ScrollArea, Slider, Ui, vec2};
-use skald_props::{ALL, LEAST, MOST, Prop};
+use skald_props::{ALL, MOST, Prop};
 use std::path::Path;
 
 pub struct Stock {
@@ -96,7 +96,7 @@ impl Stock {
         ui.horizontal(|ui| {
             label(ui, "Width, height, depth");
             for (x, usual) in self.size.iter_mut().zip(self.kind.size) {
-                let d = DragValue::new(x).range(usual * LEAST..=usual * MOST).speed(usual * 0.01);
+                let d = DragValue::new(x).range(usual * self.kind.least..=usual * MOST).speed(usual * 0.01);
                 ui.add(d.max_decimals(2).suffix(" m"));
             }
             label(ui, "Seed");

@@ -11,11 +11,18 @@ pub struct Prop {
     pub size: [f32; 3],
     /// Gewicht in Kilogramm bei diesen Maßen. 0: steht fest, was es auch wiegt
     pub kg: f32,
+    /// So klein darf es höchstens sein, als Anteil der üblichen Maße: Eine Tür für Mäuse hat keinen Platz für Bänder
+    pub least: f32,
     pub(crate) make: fn(&mut Kit),
 }
 type Make = fn(&mut Kit);
 const fn p(name: &'static str, about: &'static str, size: [f32; 3], kg: f32, make: Make) -> Prop {
-    Prop { name, about, size, kg, make }
+    Prop { name, about, size, kg, least: 0.4, make }
+}
+impl Prop {
+    const fn least(self, least: f32) -> Self {
+        Self { least, ..self }
+    }
 }
 
 /// Alles auf Lager, nach Themen
@@ -33,7 +40,7 @@ pub const ALL: &[Prop] = &[
     p("chair", "Chair with a curved back, faces −z", [0.44, 0.94, 0.46], 6.0, room::chair),
     p("stool", "Stool with three legs", [0.36, 0.46, 0.36], 4.0, room::stool),
     p("bench", "Bench of one thick plank", [1.6, 0.46, 0.32], 18.0, room::bench),
-    p("bed", "Bed with mattress, pillow and blanket, head at +z", [1.05, 0.98, 2.1], 60.0, room::bed),
+    p("bed", "Bed with mattress, pillow and blanket, head at +z", [1.05, 0.98, 2.1], 60.0, room::bed).least(0.5),
     p("shelf", "Open shelves with a back", [1.1, 1.9, 0.34], 38.0, room::shelf),
     p("cupboard", "Cupboard with two doors and a cornice", [1.15, 1.95, 0.55], 75.0, room::cupboard),
     // Zäune und Holzbau
@@ -55,16 +62,18 @@ pub const ALL: &[Prop] = &[
     p("column", "Fluted column with base and capital", [0.9, 3.8, 0.9], 0.0, masonry::column),
     p("pedestal", "Stone pedestal for statues and finds", [0.9, 1.1, 0.9], 0.0, street::pedestal),
     p("steps", "Stone steps, up towards −z", [2.2, 1.02, 1.8], 0.0, masonry::steps),
-    p("spiral_stairs", "Stone spiral stairs around a pillar", [2.4, 3.8, 2.4], 0.0, masonry::spiral),
+    p("spiral_stairs", "Stone spiral stairs around a pillar", [2.4, 3.8, 2.4], 0.0, masonry::spiral).least(0.5),
     p("stone_bridge", "Stone bridge along z: one arch, paving, parapets", [3.0, 3.2, 9.0], 0.0, masonry::bridge),
     p("cairn", "Pile of flat stones, a waymark", [0.8, 1.1, 0.8], 0.0, street::cairn),
     // Tür und Fenster
-    p("door", "Plank door with iron straps in its frame, the leaf swings", [1.0, 2.1, 0.2], 0.0, opening::door),
-    p("door_panel", "Painted panel door with a brass handle", [1.0, 2.1, 0.12], 0.0, opening::door_panel),
-    p("window", "Window with glazing bars, sill and shutters", [1.1, 1.3, 0.16], 0.0, opening::window),
+    p("door", "Plank door with iron straps in its frame, the leaf swings", [1.0, 2.1, 0.2], 0.0, opening::door)
+        .least(0.6),
+    p("door_panel", "Painted panel door with a brass handle", [1.0, 2.1, 0.12], 0.0, opening::door_panel).least(0.6),
+    p("window", "Window with glazing bars and sill, open shutters beside it", [1.1, 1.3, 0.16], 0.0, opening::window)
+        .least(0.5),
     // Hof und Lager
-    p("cart", "Two-wheeled cart, shafts towards −z", [1.7, 1.35, 3.4], 0.0, yard::cart),
-    p("well", "Draw well with winch, rope, bucket and roof", [1.7, 2.7, 1.7], 0.0, yard::well),
+    p("cart", "Two-wheeled cart, shafts towards −z", [1.7, 1.35, 3.4], 0.0, yard::cart).least(0.5),
+    p("well", "Draw well with winch, rope, bucket and roof", [1.7, 2.7, 1.7], 0.0, yard::well).least(0.5),
     p("trough", "Water trough of thick boards", [1.7, 0.6, 0.55], 0.0, yard::trough),
     p("haystack", "Haystack around a pole", [2.6, 2.6, 2.6], 0.0, yard::haystack),
     p("stall", "Market stall with a striped awning, buyers stand at −z", [2.6, 2.5, 2.0], 0.0, canvas::stall),
@@ -74,9 +83,9 @@ pub const ALL: &[Prop] = &[
     p("lantern", "Iron lantern with a burning candle", [0.2, 0.42, 0.2], 1.5, street::lantern),
     p("lamp_post", "Wooden post with a hanging lantern", [1.1, 2.9, 0.64], 0.0, street::lamp_post),
     // Gebäude
-    p("hut", "Log cabin with a thatched roof, hollow, fits a door", [6.2, 4.6, 5.6], 0.0, house::hut),
-    p("tower", "Round stone tower with stairs inside and battlements", [6.4, 11.0, 6.4], 0.0, house::tower),
-    p("ruin", "Broken walls of a stone house with a window", [6.5, 3.6, 5.5], 0.0, house::ruin),
+    p("hut", "Log cabin with a thatched roof, hollow, fits a door", [6.2, 4.6, 5.6], 0.0, house::hut).least(0.75),
+    p("tower", "Round stone tower with stairs inside and battlements", [6.4, 11.0, 6.4], 0.0, house::tower).least(0.5),
+    p("ruin", "Broken walls of a stone house with a window", [6.5, 3.6, 5.5], 0.0, house::ruin).least(0.5),
     // Natur
     p("rock", "Rock of any size, sunk into the ground a little", [1.6, 1.1, 1.3], 0.0, rocks::rock),
     p("rocks", "Two large rocks and rubble around them", [3.0, 1.6, 2.4], 0.0, rocks::rocks),

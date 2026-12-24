@@ -41,8 +41,7 @@ pub struct Thing {
     /// Gewicht in Kilogramm, 0 = steht immer fest
     pub kg: f32,
 }
-/// Kleiner und größer sähen die Dinge falsch aus: Bretter würden zu Spänen oder die Kiste zum Haus
-pub const LEAST: f32 = 0.3;
+/// Größer sähen die Dinge falsch aus, die Kiste würde zum Haus. Wie klein eins sein darf, steht in der Liste
 pub const MOST: f32 = 4.0;
 
 impl Prop {
@@ -51,7 +50,7 @@ impl Prop {
         let size = w.size.unwrap_or(usual);
         ensure!((0.0..=1.0).contains(&w.wear), "The wear must be between 0 and 1, it is {}", w.wear);
         for (k, side) in ["wide", "high", "deep"].into_iter().enumerate() {
-            let (lo, hi) = (usual[k] * LEAST, usual[k] * MOST);
+            let (lo, hi) = (usual[k] * self.least, usual[k] * MOST);
             ensure!(
                 (lo..=hi).contains(&size[k]),
                 "'{}' can be {lo:.2} to {hi:.2} m {side}, not {}. Take a size in between, or give the entity a scale",
@@ -73,6 +72,12 @@ impl Thing {
     }
     pub fn triangles(&self) -> usize {
         self.parts.iter().map(|p| p.mesh.tri_material.len()).sum()
+    }
+    /// Eigene Materialien statt der gemeinsamen: aus `timber` wird `<group>_timber`. Das Prefab vorher schreiben, es
+    /// sucht den Klang unter den alten Namen
+    pub fn regroup(&mut self, group: &str) {
+        let all = self.parts.iter_mut().flat_map(|p| &mut p.mesh.materials);
+        all.for_each(|m| *m = format!("{group}_{m}"));
     }
     /// Namen aller Materialien, jeder einmal
     pub fn materials(&self) -> Vec<&str> {

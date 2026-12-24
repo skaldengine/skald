@@ -20,11 +20,12 @@ fn sane(p: &Prop, w: &Want, note: &str) {
     for m in t.materials() {
         assert!(mats::find(m).is_some(), "{}: material '{m}' is not in mats.rs", p.name);
     }
-    // Äste und Pfosten dürfen überstehen, Verfall darf etwas wegnehmen
+    // Äste, Handläufe und offene Läden dürfen überstehen, Dünnes bleibt so dick, wie es ist
     let (lo, hi) = t.bounds();
     for (k, side) in ["wide", "high", "deep"].into_iter().enumerate() {
         let is = if k == 1 { hi.y } else { hi[k] - lo[k] };
-        let (least, most) = (want[k] * 0.55, want[k] * 1.35 + 0.25);
+        let (least, most) =
+            (want[k] * 0.3, want[k] * if k == 1 { 1.35 } else { 2.0 } + if k == 1 { 1.0 } else { 0.25 });
         assert!((least..=most).contains(&is), "{} {note}: {is:.2} m {side} instead of {:.2}", p.name, want[k]);
     }
     assert!(lo.y < 0.03, "{} {note}: floats {:.2} m above the ground", p.name, lo.y);
@@ -51,7 +52,7 @@ fn every_prop_is_sane() {
     for p in ALL {
         sane(p, &NEW, "new");
         sane(p, &old(3), "old");
-        for by in [0.5, 2.0] {
+        for by in [p.least, 2.0] {
             let size = Some(Vec3::from(p.size) * by);
             sane(p, &Want { size, ..Default::default() }, &format!("times {by}"));
         }
