@@ -1,6 +1,7 @@
 -- scene: zauber
 -- time: 130
 -- Bot for `skald test`: every group of the showcase runs once, nothing is refused, and it never gets out of hand.
+local PARTS = { "blades", "blows", "force", "worn", "spells", "magic", "muzzles", "blasts", "whirls", "party" }
 local most, busy, seen = 0, "", {}
 
 return function(dt)
@@ -11,7 +12,7 @@ return function(dt)
     end
     seen[store.part] = true
     if store.rounds >= 1 then
-        for _, part in { "blades", "blows", "worn", "spells", "magic", "muzzles", "blasts", "whirls", "party" } do
+        for _, part in PARTS do
             if not seen[part] then fail(`the part {part} was left out`) end
         end
         if store.played ~= 51 then fail(`{store.played} effects were played instead of 51`) end
