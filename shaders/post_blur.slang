@@ -81,8 +81,8 @@ void blur(uint3 id: SV_DispatchThreadID) {
         RW[pc.dst][id.xy] = float4(c, 1);
         return;
     }
-    float zc = f->near / max(T2[pc.depth].SampleLevel(S_POINT, uv, 0).x, 1e-6);
-    float2 vc = streak(f, uv, T2[pc.depth].SampleLevel(S_POINT, uv, 0).x, pc.tile);
+    float z0 = T2[pc.depth].SampleLevel(S_POINT, uv, 0).x, zc = f->near / max(z0, 1e-6);
+    float2 vc = streak(f, uv, z0, pc.tile);
     float lc = length(vc);
     float2 own = lc > .5 ? vc : vn;
     float w = pc.mode / (40 * max(lc, .5)) * 2;
