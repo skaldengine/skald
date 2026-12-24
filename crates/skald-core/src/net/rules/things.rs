@@ -27,10 +27,27 @@ pub(super) struct ThingDesc {
     step: f32,
     /// Wer es nicht sehen kann, erfährt nicht, wo es ist
     #[serde(default)]
-    pub sight: bool,
+    pub sight: Sight,
     /// Eigene Felder, die trotzdem jeder erfährt
     #[serde(default)]
     open: Vec<String>,
+}
+/// `sight`: ja, nein, oder ja und höchstens so weit, Meter
+#[derive(Clone, Copy, Debug, Deserialize)]
+#[serde(untagged)]
+pub(super) enum Sight {
+    On(bool),
+    Metres(f32),
+}
+impl Default for Sight {
+    fn default() -> Self {
+        Self::On(false)
+    }
+}
+impl Sight {
+    pub fn on(self) -> bool {
+        !matches!(self, Self::On(false))
+    }
 }
 fn one() -> f32 {
     1.0
@@ -111,6 +128,8 @@ pub struct Sort {
     pub own: usize,
     /// Eigenes Feld `team`
     pub team: Option<usize>,
+    /// Weiter ist es nicht zu sehen, Meter. 0 = so weit der Blick reicht
+    pub sight: f32,
 }
 impl Sort {
     pub(super) fn is(&self, e: &Entity) -> bool {
@@ -146,17 +165,22 @@ impl ThingDesc {
             team = team.or((n == "team").then_some(k));
         }
         ensure!(
-            self.sight || self.open.is_empty(),
+            self.sight.on() || self.open.is_empty(),
             "{at} open needs sight = true: without it everybody knows all fields"
         );
         for n in &self.open {
             ensure!(self.fields.contains_key(n), "{at} open: there is no '{n}' in fields");
         }
-        if self.sight {
+        let sight = if let Sight::Metres(m) = self.sight { m } else { 0.0 };
+        ensure!(
+            !matches!(self.sight, Sight::Metres(m) if !(5.0..=10_000.0).contains(&m)),
+            "{at} sight = {sight}: possible are true, false and 5 to 10000 m"
+        );
+        if self.sight.on() {
             p.hide(|f| ["owner", "figure"].contains(&&f.name[..]) || self.open.contains(&f.name));
         }
         ensure!(p.fields.len() < 200 && p.cells < 1000, "{at}: too many fields");
         ensure!(self.whom != Whom::Team || team.is_some(), "{at} for = \"team\" needs a field called 'team'");
-        Ok((p, Sort { fit, make, whom: self.whom, parts, own, team }))
+        Ok((p, Sort { fit, make, whom: self.whom, parts, own, team, sight }))
     }
 }

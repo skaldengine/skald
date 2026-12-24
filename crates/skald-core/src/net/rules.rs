@@ -170,7 +170,7 @@ impl Rules {
         if desc.model == Model::Rollback {
             ensure!(desc.voice.is_none(), "[voice] does not exist with model = \"rollback\"");
             ensure!(!desc.hand_over, "hand_over does not exist with model = \"rollback\"");
-            if let Some((n, _)) = desc.thing.iter().find(|t| t.1.sight) {
+            if let Some((n, _)) = desc.thing.iter().find(|t| t.1.sight.on()) {
                 bail!(
                     "[thing.{n}] sight does not exist with model = \"rollback\": there everybody computes everything"
                 );
@@ -220,6 +220,12 @@ impl Rules {
     /// Die erste Regel, die passt
     pub fn sort_of(&self, e: &Entity) -> Option<usize> {
         self.sorts.iter().position(|s| s.is(e))
+    }
+    /// So weit ist ein Ding dieser Sorte höchstens zu sehen, Meter
+    pub fn sight(&self, sort: usize) -> f32 {
+        let far = |m: f32| if m > 0.0 { m } else { f32::INFINITY };
+        // Wer es schon kennt, verliert es erst etwas weiter draußen
+        far(self.plans[sort].range * 1.15).min(far(self.sorts[sort].sight))
     }
     /// Plätze für Mitspieler und dahinter für alle, die nur zusehen
     pub fn seats(&self) -> usize {

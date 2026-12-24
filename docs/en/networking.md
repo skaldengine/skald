@@ -140,7 +140,7 @@ Without a connection the same script runs as if you were alone on your own serve
 | `range` | 150 | Metres. Further away a client does not know the entity. 0: always |
 | `for` | `"all"` | `"all"`, `"owner"` or `"team"` (entities whose field `team` equals that of the player's figure) |
 | `step` | 0.004 | Precision of positions in metres |
-| `sight` | false | `true`: whoever cannot see it does not learn where it is, see [Nothing to find behind a wall](#nothing-to-find-behind-a-wall) |
+| `sight` | false | `true`: whoever cannot see it does not learn where it is, see [Nothing to find behind a wall](#nothing-to-find-behind-a-wall). A number does the same, and further away than so many metres nobody sees it, 5 to 10000 |
 | `open` | none | With `sight`: names from `fields` that everybody learns all the same, for example `["team", "score"]` |
 
 An entity that is in the scene file exists on both sides, and only what changes is sent. An entity that the server creates with `world:spawn` appears on every client in range, and disappears when the server removes it. Entities that match nothing are local: use them for effects. As long as a client has heard nothing about an entity of the scene, because it is just joining or because the entity is out of range, `e.net.<name>` is what every field begins with: the lowest number, `false`, the first word or `nil`.
@@ -177,7 +177,8 @@ What a client knows, a changed client can show: enemies behind walls, for exampl
 - What can be heard has to be told: `net.reveal(e, 1.2, 60)` shows an entity for 1.2 s to everybody within 60 m, with a player instead of metres only to this one, without the third value to all. `net.reveal(e, 0)` forgets who knows it, for somebody who comes back at another place.
 - Messages are not filtered: one that carries a position gives it away. `net.send_to(net.known_to(e), …)` reaches those who know where `e` is.
 - Solid bodies and the ground hide, loose things and clear glass do not. An entity with the tag `see_through` does not either, for a fence whose collider is a box.
-- It costs at most 700 rays per step of the server, so with 64 players everybody is looked for about six times per second.
+- It costs at most 700 rays per step of the server, however many players there are. Everybody looks around in turn, and further than 80 m away only every second time. What is out of `range` or further than `sight` in metres costs no ray at all.
+- `net.see(250)` on the server narrows the view of everybody for this scene, for example because of thick fog, and `net.see()` lifts that again. Somebody in the open 300 m away is then not sent either. `net.knows(p, e)` is true if player `p` learns at the moment where `e` is.
 
 ### `[state]`: shared values
 
@@ -253,7 +254,8 @@ An empty `[voice]` is enough. See [Talking](#talking). Not with `rollback`.
 | `net.can_talk` | This player has allowed a microphone |
 | `net.recording` | The microphone of this player records right now |
 | `net.voice_to(who)` | Server: changes `to` of `[voice]`, for example everybody in the lobby and only the team in the match |
-| `net.stats()` | Ping, loss, kB per second, corrections, delay |
+| `net.stats()` | Ping, loss, kB since the start, corrections, delay. On a server also `sight_ms` and `send_ms`, what looking for lines of sight and sending cost per step, and `rays_per_step` |
+| `net.stats(p)` | Server: what player `p` costs and what was refused, see [Many players](#many-players). Empty for whoever has no connection |
 
 | Event | Where | |
 |---|---|---|
@@ -469,7 +471,18 @@ A server sends each player only what changed, and at most `budget` kB per second
 - The upload of the server is `players` × `budget`: 64 players with 64 kB/s need up to 4 MB per second, that is 33 Mbit/s. A home connection rarely has that. `budget = 32` and `send = 20` halve it and are enough for most games.
 - Give things a `range`. What is out of range costs neither bytes nor time.
 - Things that stand still cost almost nothing, however many there are. A door that changes twice a minute may be shared without a second thought, a leaf that moves with every step should not be.
-- `skald net sim --players 64 --seconds 20` prints bytes per second and kind and the slowest step of the server.
+- `skald net sim --players 64 --seconds 20` prints bytes per second and kind and the slowest step of the server, and how much of a step went into sight and into sending.
+
+`net.stats(p)` tells for one player:
+
+| | |
+|---|---|
+| `ping`, `loss`, `lag` | The line, and how many milliseconds behind the server this player usually sees the others |
+| `sent_kb`, `got_kb` | Since the connection began |
+| `rays_per_step` | The share of the 700 rays per step that went into what this player may see |
+| `waiting` | Things that found no room in the last packet. If it is always high, `budget` is too small |
+| `denied` | Inputs that asked for more time than had passed, and were not carried out. A few come with a bad line. Hundreds per minute mean a changed clock |
+| `refused` | Messages that came more often than their `rate` |
 
 ## Commands
 
@@ -522,5 +535,7 @@ Speech has the same kind of limit: 60 pieces per second and player, of at most 4
 Names of players and games arrive without control characters, without characters that nobody can see and with `‹` in place of `<`, so nobody can use a name to draw icons or colours in your user interface. Texts in messages lose control characters and marks that turn the direction of writing, line breaks stay. They can contain [markup](ui.md): show what a player wrote with `ui:plain(text)`. The same goes for the `tags` of a game found with `net.find`.
 
 A client does not trust the server blindly either: it takes at most 65,536 descriptions of new things, and paths in them may not lead out of the folder of the game.
+
+A client says only which buttons are down and where it looks, never where it is, how fast it walks or what it hit. It gets as much time for its inputs as really passes, so a program with a faster clock walks no faster, and it cannot walk faster by pressing two directions. A shot counts for the moment that this player usually sees, up to `rewind` ms ago: nobody can choose a better one for each shot. Where a client says its camera stands is believed only near its figure.
 
 Treat values in messages as wishes: check in the script whether the player may do that now. The engine knows the types, not the rules of your game.

@@ -125,11 +125,16 @@ function net.rewind(p, f) return raw:rewind(p, f) end
 function net.reveal(e, secs, whom) raw:reveal(e, secs or 1, whom) end
 -- Alle, die gerade erfahren, wo es ist
 function net.known_to(e) return raw:known_to(e) end
+-- Erfährt `p` gerade, wo es ist?
+function net.knows(p, e) return raw:knows_of(p, e) end
+-- Dinge mit `sight` sieht niemand weiter als so viele Meter. Ohne Zahl: so weit der Blick reicht
+function net.see(metres) raw:see(metres) end
 function net.ray(from, dir, metres, without) return raw:ray(from, dir, metres, without) end
 -- Solange an, geht das Mikrofon dieses Spielers hinaus, wenn er eines erlaubt hat
 function net.talk(on) raw:talk(on and true or false) end
 function net.voice_to(who) raw:voice_to(who) end
-function net.stats() return raw:stats() end
+-- `p`: auf dem Server, was dieser Mitspieler kostet und was von ihm abgewiesen wurde
+function net.stats(p) return raw:stats(p) end
 
 -- `ban`: Sekunden, in denen von dieser Adresse niemand mehr hereinkommt
 function net.kick(p, why, o) raw:kick(p, why, o and o.ban) end

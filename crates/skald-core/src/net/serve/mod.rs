@@ -46,11 +46,13 @@ pub struct Seat {
     pub heired: bool,
     /// Noch erlaubte Nachrichten je Sorte
     purse: Vec<f32>,
+    /// Nachrichten, für die nichts mehr darin war
+    pub(super) refused: u32,
     pub(super) phone: Phone,
     /// Augenblick der anderen, den er zuletzt sah
     pub seen: u32,
     /// Wie weit er gewöhnlich zurück ist, Sekunden
-    lag: Option<f64>,
+    pub(super) lag: Option<f64>,
 }
 impl Seat {
     /// Bei dieser Eingabe, `dt` Sekunden lang, sah er diesen Augenblick. `now`: Sekunden der Stage
@@ -89,6 +91,16 @@ pub struct Serve {
     /// Die Liste der Mitspieler ist neu. Kommen viele zugleich, geht sie trotzdem nur einmal hinaus
     changed: bool,
     sim: sim::Asked,
+    pub(super) cost: Cost,
+}
+/// Was der Server in dieser Szene für die anderen tat, Sekunden für alle zusammen
+#[derive(Default)]
+pub(super) struct Cost {
+    pub steps: u32,
+    /// Nachsehen, wer wen sieht
+    pub sight: f64,
+    /// Stände packen und verschicken
+    pub send: f64,
 }
 impl Serve {
     pub fn new(door: Door, line: Box<dyn Line>) -> Self {
@@ -110,6 +122,7 @@ impl Serve {
             refused: 0,
             changed: false,
             sim: sim::Asked::default(),
+            cost: Cost::default(),
         }
     }
     /// Andere Szene: Alle müssen sie erst laden
@@ -120,6 +133,7 @@ impl Serve {
         self.veil = Default::default();
         self.wounds.clear();
         self.sim = sim::Asked::default();
+        self.cost = Cost::default();
         for s in &mut self.seats {
             // Auch das Skript der neuen Szene hat noch niemanden begrüßt
             (s.ready, s.met, s.lag) = (false, false, None);

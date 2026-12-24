@@ -5,6 +5,7 @@ mod heap;
 mod lobby;
 mod persons;
 mod player;
+mod sight;
 mod sim;
 mod value;
 mod voice;
@@ -209,21 +210,6 @@ impl UserData for NetU {
             let p = net(lua, |n| Ok(n.player_of(e.0).and_then(|k| seat(n, k))))?;
             someone(lua, p)
         });
-        // Wem etwas verborgen ist, der erfährt eine Weile trotzdem, wo es ist: dieser Spieler, oder alle in der Nähe
-        m.add_method("reveal", |lua, _, (e, secs, whom): (Ent, f64, Value)| {
-            let (seat, near) = match &whom {
-                Value::Nil => (None, f32::INFINITY),
-                Value::Integer(m) => (None, *m as f32),
-                Value::Number(m) => (None, *m as f32),
-                Value::UserData(u) if u.is::<PlayerU>() => (Some(u.borrow::<PlayerU>()?.seat), f32::INFINITY),
-                v => return bad(format!("net.reveal: expected metres or a player, got {}", v.type_name())),
-            };
-            net(lua, |n| with(lua, |w| n.reveal(w, e.0, secs, seat, near)))
-        });
-        m.add_method("known_to", |lua, _, e: Ent| {
-            let all: Vec<_> = net(lua, |n| Ok(n.known_to(e.0).into_iter().filter_map(|k| seat(n, k)).collect()))?;
-            all.into_iter().map(|(k, s)| who(lua, k, s)).collect::<R<Vec<_>>>()
-        });
         m.add_method("rewind", |lua, _, (p, f): (PlayerU, Function)| {
             let then = net(lua, |n| {
                 let own = n.players.get(p.seat).and_then(|p| p.as_ref()?.figure);
@@ -252,9 +238,15 @@ impl UserData for NetU {
             }
             Ok(Some(t))
         });
-        m.add_method("stats", |lua, _, ()| {
+        m.add_method("stats", |lua, _, p: Option<PlayerU>| {
             let t = lua.create_table()?;
-            for (k, v) in net(lua, |n| Ok(n.stats()))? {
+            let all = net(lua, |n| {
+                Ok(match p {
+                    Some(p) => n.stats_of(p.seat),
+                    None => n.stats(),
+                })
+            })?;
+            for (k, v) in all {
                 t.set(k, v)?;
             }
             Ok(t)
@@ -283,6 +275,7 @@ impl UserData for NetU {
         });
         lobby::methods(m);
         persons::methods(m);
+        sight::methods(m);
         voice::methods(m);
     }
 }
