@@ -1,5 +1,5 @@
 //! Modelle aufbereiten: aus dem Rohnetz werden Cluster und Dreiecke für Strahlen.
-use super::{Cooker, shards::whole, stamp};
+use super::{Cooker, alone::Alone, shards::whole, stamp};
 use crate::files;
 use anyhow::{Context, Result, ensure};
 use skald_asset::{MESH_VERSION, MeshInfo, Model, RawMesh, with_room};
@@ -68,17 +68,23 @@ impl Cooker {
         if self.fresh(&out, &key) {
             return Model::open(&out);
         }
-        let t = Instant::now();
+        let _alone = Alone::with(&out);
+        // Ein anderer kann es inzwischen aufbereitet haben
+        if self.fresh(&out, &key) {
+            return Model::open(&out);
+        }
         std::fs::create_dir_all(out.parent().unwrap())?;
         let need = std::fs::metadata(&raw).map_or(0, |d| d.len() * 8);
-        let (m, tris, clusters) = with_room(need, || -> Result<_> {
+        let (m, tris, clusters, t) = with_room(need, || -> Result<_> {
+            // Ohne das Warten auf Platz
+            let t = Instant::now();
             let mut r = track.as_ref().map_or_else(|| RawMesh::load(&raw), |f| self.raw_track(f))?;
             if let Some(d) = &soft {
                 r.soften(d);
             }
             let m = r.cook(&cut, &fur).with_context(|| format!("model '{name}'"))?;
             let (tris, clusters) = (m.info.source_tris, m.clusters.len());
-            Ok((m.save(&out)?, tris, clusters))
+            Ok((m.save(&out)?, tris, clusters, t))
         })?;
         self.done(&out, &key)?;
         log::info!(
