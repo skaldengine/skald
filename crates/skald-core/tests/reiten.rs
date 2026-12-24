@@ -167,3 +167,15 @@ fn a_free_body_flies_with_its_rider() {
     run(&mut g, &a, 120);
     ok(&mut g, "held.mounted == nil and held.pos.y < 0.2");
 }
+#[test]
+fn a_save_puts_the_rider_back_into_the_saddle() {
+    let (mut g, a) = world("stand", "");
+    say(&mut g, "h:board(held, 0); way = v3(0, 0, -1)");
+    run(&mut g, &a, 120);
+    say(&mut g, "way = v3(); h.trust = 0.9; emit('saving', {})");
+    let store = g.world.borrow_mut().kept(true);
+    let mut new = Game::new(&a, "s", store).unwrap();
+    run(&mut new, &a, 2);
+    ok(&mut new, "held.mounted == pferd and pferd.rider == held and held.seated == 1");
+    ok(&mut new, "pferd.pos.z < -1 and dist(held.pos, pferd.pos) < 1 and h.trust > 0.85");
+}
