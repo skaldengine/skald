@@ -158,7 +158,7 @@ impl App {
             // Bis kurz vor das Ende des Bildes, das gerade entsteht, oder bis die Karte bald frei ist
             let late = self.desk.settings.get("display.low_latency").on();
             let wait = self.slack().filter(|_| late).unwrap_or_default();
-            std::thread::sleep(wait);
+            skald_gpu::nap(wait);
             gpu.rested.store(wait.as_micros() as u64, Ordering::Relaxed);
             return Ok(());
         }

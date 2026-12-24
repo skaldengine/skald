@@ -57,9 +57,9 @@ fn a_prefab_from_a_script_brings_its_ropes_and_rooms() {
     g.eval("second.pos = v3(10.5, 0, 0)").unwrap();
     run(&mut g, &a, 2);
     assert_eq!(rooms(&g), [0.0, 10.5]);
-    // Was lose ist, bleibt da und fällt
+    // Was lose ist, bleibt da und fällt. Der Ruck am Seil hat es vorher hochgeworfen
     g.eval("second:remove()").unwrap();
-    run(&mut g, &a, 60);
+    run(&mut g, &a, 120);
     assert_eq!(rooms(&g), [0.0]);
     let at = lamps(&g);
     assert!(at.len() == 2 && (at[0].y - 2.0).abs() < 0.1 && at[1].y < 1.0, "{at:?}");
@@ -87,9 +87,12 @@ fn a_locked_door_that_is_gone_stops_nobody() {
     let cube = |x: f32, y: f32, size: &str| {
         format!("[[entity]]\npos = [{x}, {y}, 0]\ncollider = {{ shape = \"box\", size = [{size}] }}\n")
     };
-    let walls = [cube(-3.5, 1.0, "2.5, 1, 0.1"), cube(3.5, 1.0, "2.5, 1, 0.1"), cube(0.0, -0.5, "6, 0.5, 4")].concat();
+    // Rundherum ist auch ohne Boden aus Dingen Boden: Die Mauer reicht über den Rand des Netzes hinaus
+    let walls = [cube(-20.5, 1.0, "19.5, 1, 0.1"), cube(20.5, 1.0, "19.5, 1, 0.1")].concat();
     let door = cube(0.0, 1.0, "1, 1, 0.05").replace("pos", "name = \"door\"\npos");
-    let scene = format!("[nav]\ncell = 0.25\n{walls}{door}[[nav.door]]\nname = \"door\"\nlocked = true\n");
+    let scene = format!(
+        "[nav]\ncell = 0.25\narea = [-6, -6, 6, 6]\n{walls}{door}[[nav.door]]\nname = \"door\"\nlocked = true\n"
+    );
     let (a, mut g) = begin("wege_tuer", &scene, &[]);
     let ways = "local a, b = v3(0, 0, 3), v3(0, 0, -3) local _, wall = nav:walk(a, b)
         return nav:path(a, b).whole, wall, nav:next(a, b).z < -2";

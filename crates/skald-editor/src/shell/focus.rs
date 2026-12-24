@@ -20,6 +20,11 @@ pub fn first(ctx: &Context, raw: &mut RawInput, later: &mut Vec<Event>) -> bool 
         raw.events.splice(0..0, later.drain(..));
         return false;
     }
+    // `read_response` nimmt dem Feld selbst den Fokus, wenn im letzten Bild ein Klick daneben ging, etwa der, der es
+    // geöffnet hat. Darum nur fragen, wenn wirklich gedrückt wurde
+    if !raw.events.iter().any(|e| matches!(e, Event::PointerButton { pressed: true, .. })) {
+        return false;
+    }
     let Some(f) = ctx.memory(|m| m.focused()) else { return false };
     let Some(field) = ctx.read_response(f).map(|r| r.rect) else { return false };
     let beside = |e: &Event| matches!(e, Event::PointerButton { pos, pressed: true, .. } if !field.contains(*pos));
@@ -54,5 +59,18 @@ mod tests {
         let mut raw = RawInput::default();
         assert!(!first(&ctx, &mut raw, &mut later));
         assert!(raw.events.len() == 1 && later.is_empty());
+    }
+    /// Ein Knopf öffnet ein Feld: Der Klick auf den Knopf ging daneben, das Feld behält den Fokus trotzdem
+    #[test]
+    fn a_field_that_a_click_opened_keeps_its_focus() {
+        let (ctx, mut text, mut later) = (Context::default(), String::new(), vec![]);
+        frame(&ctx, RawInput::default(), &mut text);
+        let mut raw = press(pos2(5000.0, 5000.0));
+        let Event::PointerButton { pos, button, modifiers, .. } = raw.events[0].clone() else { unreachable!() };
+        raw.events.push(Event::PointerButton { pos, button, pressed: false, modifiers });
+        frame(&ctx, raw, &mut text);
+        assert!(ctx.memory(|m| m.focused()).is_some());
+        assert!(!first(&ctx, &mut RawInput::default(), &mut later));
+        assert!(ctx.memory(|m| m.focused()).is_some());
     }
 }

@@ -1,5 +1,5 @@
 //! Was jedes Bild in Arbeit für sich hat: Befehlspuffer, Datenring, Zeitmessung und Weggeworfenes.
-use super::{Buffer, Garbage, Gpu};
+use super::{Buffer, Garbage, Gpu, nap};
 use crate::cmd::Lanes;
 use anyhow::Result;
 use ash::vk;
@@ -66,8 +66,11 @@ impl Gpu {
     pub fn rest(&self, work: Duration) -> Result<()> {
         let t = Instant::now();
         if self.turn()?.is_some() {
+            self.margin.fine();
             let gpu = Duration::from_secs_f32(self.busy_ms() / 1000.0);
-            std::thread::sleep(gpu.saturating_sub(work + SPARE).min(Duration::from_millis(50)));
+            nap(gpu.saturating_sub(work + self.margin.now()).min(Duration::from_millis(50)));
+        } else {
+            self.margin.late();
         }
         self.rested.store(t.elapsed().as_micros() as u64, Ordering::Relaxed);
         Ok(())

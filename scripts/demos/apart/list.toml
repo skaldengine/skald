@@ -30,7 +30,7 @@ then = "The examples [Winterwacht](WINTERWACHT), [Weltenflug](WELTENFLUG) and [K
 [[text]]
 file = "README.md"
 now = "`skald --game weltenflug play --no-vsync --bench 88` repeats the second row on your machine."
-then = "`skald play --no-vsync --bench 88` in the folder of [Weltenflug](WELTENFLUG) repeats the first row on your machine."
+then = "`skald play --no-vsync --bench 88` in the folder of [Weltenflug](WELTENFLUG) repeats the second row on your machine."
 
 [[text]]
 file = "README.md"

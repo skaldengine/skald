@@ -118,6 +118,8 @@ Waiting happens before the input is read, not after it: the engine first waits f
 
 How much `display.low_latency` gains has not been measured reliably. In a light scene at 720p it was 7.9 instead of 8.3 ms, which is within the noise. It should matter most where the graphics card is the bottleneck.
 
+Waiting as long as possible is only safe if the operating system wakes the engine in time. When it does not, the graphics card runs out of work and that frame takes twice as long. So the engine starts a little earlier after every such frame, up to 8 ms, and takes that back over the next seconds. If a game still stutters now and then, try it without: `skald play --set display.low_latency=false`.
+
 ## XeSS and DLSS
 
 These two are closed libraries of Intel and NVIDIA. Skald does not contain them, does not download them and accepts no licence for you:
