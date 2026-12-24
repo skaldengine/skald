@@ -111,7 +111,8 @@ impl Party {
         }
         Ok(p)
     }
-    /// Ein Mitspieler mehr, auch mitten im Spiel. Einer nach dem anderen, damit jeder den Platz `k` bekommt
+    /// Ein Mitspieler mehr, auch mitten im Spiel. Einer nach dem anderen, damit jeder den Platz `k` bekommt.
+    /// Ab `o.players` sieht er nur zu
     pub fn enter(&mut self, a: &Assets, o: &PartyOpts, k: usize) -> Result<()> {
         let mut game = Game::new(a, &o.scene, Default::default())?;
         let at = SocketAddr::from(([10, 0, 1, k as u8 + 1], 5000));
