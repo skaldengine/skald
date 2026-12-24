@@ -79,7 +79,7 @@ return function(B, tools)
         if not u or u.whole == nil or u.whole <= 0 then return end
         local cx, cy = B.w / 2, B.h * 0.6
         ui:ring(cx, cy, 24, 5, 1, { 0, 0, 0, 0.4 })
-        ui:ring(cx, cy, 24, 5, clamp(1 - u.left / u.whole, 0, 1), L.loot[g.cfg.items[u.item].kind])
+        ui:ring(cx, cy, 24, 5, clamp(1 - u.left / u.whole, 0, 1), with(L.loot[g.cfg.items[u.item].kind], 1))
         text(cx, cy + 34, g.cfg.items[u.item].title, 17, L.ink, 0.5)
     end
     local function open(g, p)

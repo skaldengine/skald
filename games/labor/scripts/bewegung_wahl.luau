@@ -5,7 +5,7 @@ local eye = v3(3.4, 1.5, 2.2)
 -- Where the bot sends the hero, m/s. nil: the stick decides
 local walk_to = nil
 
-function go(way) walk_to = way end
+function head_for(way) walk_to = way end
 
 function start() hero:traverse({}) end
 

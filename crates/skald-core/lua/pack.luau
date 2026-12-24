@@ -139,6 +139,7 @@ function P:fight(w, dt)
         if self.mood ~= "stalk" then change(w, "circle") end
     elseif w.does == "circle" then
         w.wait -= dt
+        w.slot = w.slot or e.pos -- noch keinen Platz hat, wer erst in diesem Bild dazukommt
         local off = dist(e.pos, w.slot)
         if off < 0.8 and w.wait > 0.6 then
             beast.halt(w, dt)
@@ -233,9 +234,6 @@ function P:update(dt)
     if prey and self.mood == "circle" then
         self:slots(list, dt)
         self:choose(list, dt)
-        for _, w in list do
-            if not w.slot then w.slot = w.e.pos end
-        end
     end
     for i, w in list do
         w.t += dt

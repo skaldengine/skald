@@ -66,9 +66,9 @@ function start()
         note("eat", count(at("eat")))
 
         -- Die Kamera geht fort, und es wird Abend
-        local pos, target = camera.pos, camera.target
-        camera.pos, camera.target = v3(0, 13, 180), v3(0, 0, 150)
-        camera:cut()
+        local pos, target = cam.pos, cam.target
+        cam.pos, cam.target = v3(0, 13, 180), v3(0, 0, 150)
+        cam:cut()
         wait_for(function() return ai.load().only_computed >= #FOLK end, 30)
         note("far", ai.load().only_computed)
         ai.spots.hour = 21.6
@@ -77,8 +77,8 @@ function start()
         -- Zwei Stunden vor Mitternacht gehen sie heim, und einige sind noch unterwegs, wenn sie zurückkommt
         wait_for(function() return ai.spots.hour > 22.3 end, 30)
         local was = places()
-        camera.pos, camera.target = pos, target
-        camera:cut()
+        cam.pos, cam.target = pos, target
+        cam:cut()
         wait(0.4)
         local jump = 0
         for name, p in places() do

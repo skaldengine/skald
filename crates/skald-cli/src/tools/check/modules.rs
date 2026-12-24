@@ -29,16 +29,19 @@ pub fn hints(a: &Assets, sounds: &Sounds) -> Vec<String> {
 }
 /// Bausteine, die in diesem Text stehen, und alle, die sie selbst einbinden
 fn used(own: &str) -> BTreeMap<&'static str, &'static str> {
+    // In Kommentaren steht oft, zu welchem anderen Baustein etwas passt
+    let code = |t: &str| t.lines().filter_map(|l| l.split("--").next()).collect::<Vec<_>>().join("\n");
     let names = |t: &str, m: &str| t.contains(&format!("\"{m}\"")) || t.contains(&format!("'{m}'"));
-    let mut all: BTreeMap<_, _> = all_std().filter(|(m, _)| names(own, m)).copied().collect();
-    loop {
-        let more: Vec<_> =
-            all_std().filter(|(m, _)| !all.contains_key(m) && all.values().any(|t| names(t, m))).copied().collect();
-        if more.is_empty() {
-            return all;
+    let (mut all, mut open) = (BTreeMap::new(), vec![code(own)]);
+    while let Some(t) = open.pop() {
+        for (m, text) in all_std().filter(|(m, _)| names(&t, m)) {
+            // Das Menü bindet über das Tagebuch einer Geschichte fast alles ein, spielt davon aber nichts
+            if all.insert(*m, *text).is_none() && !m.starts_with("skald/menu") {
+                open.push(code(text));
+            }
         }
-        all.extend(more);
     }
+    all
 }
 /// Feste Namen in `audio:play(…)`, auch hinter `or`
 fn played(text: &str) -> Vec<&str> {
@@ -64,5 +67,7 @@ mod tests {
     fn follows_what_a_module_brings_along() {
         assert!(used("local s = require(\"skald/shooter\")").contains_key("skald/shooter/impact"));
         assert!(used("print('nothing')").is_empty());
+        assert!(!used("local m = require(\"skald/menu\")").contains_key("skald/combat"));
+        assert!(used("-- goes with \"skald/shooter\"").is_empty());
     }
 }

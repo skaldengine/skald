@@ -83,10 +83,10 @@ end
 -- Out of a run into a dodge and on: how far do standing feet slide in the first moments after it?
 local function on_the_run()
     fresh()
-    go(v3(0, 0, -4))
+    head_for(v3(0, 0, -4))
     during(1)
     local secs = hero:act("dodge", { way = v3(0, 0, -2.5) })
-    go(v3(-4, 0, 0))
+    head_for(v3(-4, 0, 0))
     during(secs)
     local slip = {}
     during(0.5, function() table.insert(slip, hero.slide) end)
@@ -96,7 +96,7 @@ end
 local function terrace()
     set_up(v3(0, 0.14, -2.4))
     during(0.4)
-    go(v3(0, 0, -1.7))
+    head_for(v3(0, 0, -1.7))
     local clip, miss, limb, t = nil, 0, "", 0
     while hero.pos.y < 1.1 or hero:moving() ~= "foot" do
         t += coroutine.yield({})
@@ -112,7 +112,7 @@ local function terrace()
     table.insert(said, `terrace: {clip}, a hold missed by {cm(miss)} cm ({limb})`)
     expect(clip == "climb_1m", `climbed the terrace with {clip}`)
     expect(miss < 0.06, `{limb} is {cm(miss)} cm off its hold`)
-    go(v3())
+    head_for(v3())
     during(0.6)
     expect(hero:bone("head").y - hero.pos.y > 1.45, "does not stand upright on the terrace")
 end
