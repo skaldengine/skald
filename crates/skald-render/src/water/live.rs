@@ -1,6 +1,6 @@
 //! Was das Spiel dem Renderer in jedem Bild über bewegtes Wasser sagt: Stände, Züge der Dünung, gerechnete Zellen und
 //! die Rümpfe, in denen kein Wasser steht. Gegenstück: shaders/water_live.slang
-use super::Train;
+use super::{SeaView, Train};
 use bytemuck::{Pod, Zeroable};
 use glam::{Quat, Vec3};
 use half::f16;
@@ -44,11 +44,13 @@ pub struct Live {
     pub open: bool,
     /// Nur zwischen diesen Höhen liegt es
     pub span: [f32; 2],
+    /// Seine Wellen sind die aus `Tide::sea`
+    pub sea: bool,
 }
 impl Live {
     /// Wird seine Oberfläche mit Kacheln bis zum Horizont gezeichnet?
     pub fn moves(&self) -> bool {
-        self.cells.is_some() || !self.trains.is_empty()
+        self.sea || self.cells.is_some() || !self.trains.is_empty()
     }
 }
 /// Ein Rumpf: Innen ist es trocken
@@ -77,6 +79,8 @@ pub struct Tide {
     pub hulls: Vec<Hull>,
     /// Gewässer über der Kamera und sein Stand dort
     pub eye: Option<(usize, f32)>,
+    /// Seegang des offenen Meeres. Eine Szene hat höchstens einen
+    pub sea: Option<SeaView>,
 }
 impl Tide {
     /// Stand des gerechneten Wassers an einer Stelle, das `y` am nächsten kommt

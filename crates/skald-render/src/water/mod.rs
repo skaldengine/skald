@@ -2,6 +2,7 @@
 mod course;
 mod level;
 mod live;
+mod sea;
 mod shore;
 mod sim;
 mod spectrum;
@@ -10,6 +11,7 @@ mod swell;
 pub use course::{COLS, Fall};
 pub use level::{DRY, WaterSet};
 pub use live::{Cell, Cells, Hull, Live, Tide};
+pub use sea::{Bin, SEA_EDGE, SEA_SIZE, Sea, SeaDesc, SeaKept, SeaView, Shelf, Start, Trail, ground as sea_ground};
 pub use shore::Shore;
 pub use sim::{Edge, SimDesc, SpringDesc};
 pub use spectrum::{PATCH, WAVE_N, spectrum};
@@ -52,6 +54,8 @@ pub struct WaterDesc {
     pub sim: Option<SimDesc>,
     /// Lange Wellen
     pub swell: Option<SwellDesc>,
+    /// Offenes Meer: Der Wind macht die Wellen
+    pub sea: Option<SeaDesc>,
     /// Zuläufe und Abflüsse
     pub springs: Vec<SpringDesc>,
     /// Punkte auf der Oberfläche von Räumen, die am Anfang anders hoch gefüllt sind als `pos`
@@ -87,6 +91,7 @@ impl Default for WaterDesc {
             volume: 0.0,
             sim: None,
             swell: None,
+            sea: None,
             springs: vec![],
             fill: vec![],
             top: None,
