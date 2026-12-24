@@ -1,11 +1,10 @@
 //! Last: Was noch steht, trägt sein Gewicht über die verbliebenen Bindungen zum Boden. Wird eine davon überlastet,
 //! gibt sie nach einer Weile nach. So stürzt ein Bogen ein, dem ein Stein fehlt.
 use super::{
-    Chip, Wreck,
-    crack::Tear,
-    fibre,
+    Chip, Tear, Wreck,
     gape::{OPEN, wider},
-    grip,
+    holds,
+    truss::BUDGET,
 };
 use crate::world::World;
 use glam::Vec3;
@@ -22,7 +21,6 @@ impl Wreck {
     fn bear(&mut self, gravity: Vec3) -> Vec<(usize, f32)> {
         let g = gravity.length();
         let down = gravity.normalize_or(Vec3::NEG_Y);
-        let limit = grip(&self.shards).pull;
         let stands = |k: u32| {
             let c = &self.chips[k as usize];
             self.lump(c).is_some_and(|l| l.fixed)
@@ -64,7 +62,7 @@ impl Wreck {
             let area = self.area(self.bonds[i].of);
             // Fließt die Last nach unten, drückt sie auf die Bindung, sonst zieht oder schert sie
             let press = (flow * steep / flow.abs().max(1e-6)).max(0.0);
-            let limit = limit * fibre(&self.shards.bonds[self.bonds[i].of as usize]);
+            let limit = holds(&self.shards, &self.shards.bonds[self.bonds[i].of as usize]).1;
             let hold = limit * (1.0 + (PRESS - 1.0) * press) * area * (1.0 - 0.6 * self.bonds[i].hurt);
             let over = flow.abs() / hold.max(1e-3);
             if over > 1.0 {
@@ -90,6 +88,7 @@ impl World {
     /// Einmal je Bild: beschädigte Bauten tragen, nachgeben, einstürzen
     pub(crate) fn bear_wrecks(&mut self) {
         let gravity = self.phys.rules.gravity;
+        let mut budget = BUDGET;
         let ids: Vec<u32> = self.wrecks.list.iter().filter(|w| w.1.busy > 0).map(|w| *w.0).collect();
         for id in ids {
             let w = self.wrecks.list.get_mut(&id).unwrap();
@@ -99,11 +98,27 @@ impl World {
                 w.busy = 0;
                 continue;
             }
-            let over = w.bear(gravity);
-            // Die ersten Bilder rechnet sie sich nur ein
-            if w.busy > 142 || over.is_empty() {
+            let over = if w.is_building() {
+                match self.strain(id, &mut budget) {
+                    Some(over) if over.is_empty() => {
+                        self.wrecks.list.get_mut(&id).unwrap().busy = 0;
+                        continue;
+                    }
+                    Some(over) => over,
+                    None => {
+                        self.wrecks.list.get_mut(&id).unwrap().busy = 30;
+                        continue;
+                    }
+                }
+            } else {
+                let over = w.bear(gravity);
+                // Die ersten Bilder rechnet sie sich nur ein
+                if w.busy > 142 { vec![] } else { over }
+            };
+            if over.is_empty() {
                 continue;
             }
+            let w = self.wrecks.list.get_mut(&id).unwrap();
             let (mut torn, mut open, mut wide) = (vec![], vec![], false);
             for (i, x) in over {
                 let was = w.bonds[i].hurt;
@@ -116,7 +131,7 @@ impl World {
                 }
                 w.busy = w.busy.max(30);
             }
-            let tear = |i: &usize| Tear { at: w.bond_at(&w.bonds[*i]), area: w.area(w.bonds[*i].of) };
+            let tear = |i: &usize| w.tear(&w.bonds[*i]);
             let tears: Vec<Tear> = torn.iter().map(tear).collect();
             let open: Vec<Tear> = open.iter().map(tear).collect();
             // Es knackt, bevor es fällt
@@ -140,5 +155,6 @@ impl World {
                 self.tell_crack(id, &open);
             }
         }
+        self.tell_falls();
     }
 }

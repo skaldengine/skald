@@ -27,6 +27,16 @@ impl Phys {
     /// Steht dieses feste Ding, oder nur das Stück `part` davon, noch auf dem Boden oder etwas Festem und kippt nicht?
     /// Was nur neben oder über ihm ist, hält es nicht. `ground`: Höhe des Geländes
     pub(crate) fn stands_on(&self, id: u32, part: Option<u32>, ground: impl Fn(f32, f32) -> f32) -> bool {
+        self.feel_feet(id, part, ground, |_| {})
+    }
+    /// Dasselbe, und `on` erfährt für jede tragende Stelle, was dort trägt: `None` ist das Gelände
+    pub(crate) fn feel_feet(
+        &self,
+        id: u32,
+        part: Option<u32>,
+        ground: impl Fn(f32, f32) -> f32,
+        mut on: impl FnMut(Option<Tag>),
+    ) -> bool {
         let Some((low, high)) = self.bounds_of(id, part) else { return true };
         let mine = |t: &Tag| t.id == id && part.is_none_or(|k| t.part == k);
         let size = Vec2::new(high.x - low.x, high.z - low.z);
@@ -55,8 +65,10 @@ impl Phys {
             }
             // Zwei, die auf gleicher Höhe ineinanderstecken, trügen sich sonst gegenseitig
             let under = |l: &(Tag, f32, f32)| l.0.id != id && l.1 < foot - 0.01 && l.2 >= foot - GAP;
-            if ground(p.x, p.y) >= foot - GAP || layers.iter().any(under) {
+            let (soil, stone) = (ground(p.x, p.y) >= foot - GAP, layers.iter().find(|l| under(*l)));
+            if soil || stone.is_some() {
                 held.push(p);
+                on(stone.map(|l| l.0).filter(|_| !soil));
             }
         }
         if all == 0.0 {
@@ -90,7 +102,7 @@ impl Phys {
         out
     }
     /// Quader um den festen Körper eines Dings oder um das, was von ihm noch steht
-    fn bounds_of(&self, id: u32, part: Option<u32>) -> Option<(Vec3, Vec3)> {
+    pub(crate) fn bounds_of(&self, id: u32, part: Option<u32>) -> Option<(Vec3, Vec3)> {
         let ruin = self.ruins.get(&id).and_then(|h| self.w.bodies.get(*h)).map(|b| b.colliders()).unwrap_or_default();
         let all = self.fixed.get(&id).into_iter().chain(ruin).filter_map(|c| self.w.colliders.get(*c));
         let all = all.filter(|c| part.is_none_or(|k| Tag::of(c.user_data).part == k));

@@ -15,6 +15,7 @@ mod flesh;
 mod float;
 mod ground;
 mod hang;
+mod heap;
 mod hits;
 mod hull;
 mod joint;
@@ -146,6 +147,8 @@ pub struct Phys {
     adrift: BTreeMap<(u32, u32), hull::Hull>,
     /// Fester Rest von Zerbrochenem, siehe `ruin.rs`
     ruins: BTreeMap<u32, RigidBodyHandle>,
+    /// Trümmer in Ruhe und ihr Ding, siehe `heap.rs`
+    heaps: BTreeMap<(u32, u32), heap::Heap>,
     /// Weiche Körper
     flesh: BTreeMap<u32, flesh::Flesh>,
     /// Was fern von jeder Kamera wartet, siehe `far.rs`
@@ -188,6 +191,7 @@ impl Default for Phys {
             hulls: Default::default(),
             adrift: Default::default(),
             ruins: Default::default(),
+            heaps: Default::default(),
             flesh: Default::default(),
             still: Default::default(),
             again: false,

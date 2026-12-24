@@ -40,10 +40,10 @@ fn long_side(s: &Solid) -> DVec3 {
     v
 }
 
-pub(super) fn cells(s: Solid, n: usize, lump: usize, d: &BreakDesc) -> Vec<Piece> {
+pub(super) fn cells(s: Solid, n: usize, lump: usize, d: &BreakDesc, grade: u16) -> Vec<Piece> {
     let piece = |s: Solid, cell, grain| {
         let (volume, mid) = weigh(&s);
-        Piece { s, from: (lump, cell), grain, mid, volume }
+        Piece { s, from: (lump, cell), grain, mid, volume, grade }
     };
     if n < 2 {
         return vec![piece(s, 0, Vec3::ZERO)];

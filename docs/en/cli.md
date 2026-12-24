@@ -212,6 +212,20 @@ Compares fixed views with stored pictures. See [Comparing pictures](testing.md#c
 
 `skald car list` names the cars of the game and the presets. `skald car test NAME [--chart out.png]` drives one over a test field in about a second: acceleration, top speed, braking distance, cornering, roll and balance. `notes` in the answer says what limits it and what is missing. `skald car compare A B …` puts several side by side. See [Cars](cars.md#measuring-a-car).
 
+### `skald break`
+
+`skald break` lists everything in `breakables.toml`. `skald break house` says how the model `house` would [break](physics.md#things-that-break), without a graphics card. If it has no entry yet, one is guessed from its size, its separate parts and the names of its materials (`old_brick` is stone, `oak_beam` is wood), and shown as `entry`. `--write` puts it at the end of `breakables.toml`, `--pieces 300` tries another number.
+
+| In the answer | |
+|---|---|
+| `parts`, `pieces`, `bonds`, `materials`, `kg` | What it consists of, and its weight by kind |
+| `hang_in_the_air` | Pieces that touch nothing that stands. They drop at the first blow |
+| `most_loaded` | The places that carry the most while all is whole. `load` 1 is all that the material holds |
+| `supports` | Everything that stands on the ground, in nine fields of the ground plan. `falls` is the share of the rest that comes down when that support is gone. The game adds the momentum of what falls, so there it is rather more |
+| `notes` | What is wrong or odd, and what to do about it |
+
+For [buildings](physics.md#buildings) this shows before the first blow whether they are too weak, too strong or full of holes.
+
 ### `skald track`
 
 `skald track show NAME [--car gt] [--out map.png]` lists length, corners and the lap time a car can reach, and draws a map coloured by speed. Without `--car` it takes the only car of the game, or the `gt`. `skald track check NAME [--car gt]` finds kinks, corners tighter than the road is wide, steep places, parts of the road that meet, a grid without room, walls in the way, a pit lane on grass and ground that looks through, each with its place and what to do about it. `skald track heights NAME [--from old.hgt] --to new.hgt` writes the height map again with the terrain laid against the road. `skald track beside NAME --from 300 --to 420 --every 6 --side right --gap 9` answers with `rows` for a [`[[place]]`](scene-format.md#place-many-things-one-line-each) beside the road: boards, banners, lamps. `--face` turns them to the `road`, to the `drivers` or `along`, `--raise` lifts them. See [Racing](racing.md).

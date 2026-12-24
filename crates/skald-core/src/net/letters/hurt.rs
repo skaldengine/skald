@@ -46,7 +46,7 @@ impl Hurt {
         let torn = r.blob(1 << 14)?;
         let open = rising(r, |r, k| Ok((k, r.get(4)? as u8)))?;
         let bare = rising(r, |_, k| Ok(k))?;
-        let how = Broken { torn, open, bare, fallen: r.bit()? };
+        let how = Broken { torn, open, bare, fallen: r.bit()?, lies: vec![] };
         let late = r.bit()?;
         let hit = if r.bit()? { Some((vector(r)?, vector(r)?)) } else { None };
         Ok(Self { name, how, hit, late })

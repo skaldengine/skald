@@ -58,7 +58,8 @@ pub(super) fn gapes(s: &Shards, hurt: impl Iterator<Item = (u32, f32)>) -> Vec<G
         }
         let Some(b) = s.bonds.get(of as usize) else { continue };
         let size = |k: u32| s.pieces[k as usize].radius.max(1e-3);
-        let most = GAP.min(size(b.a).min(size(b.b)) * SHARE) * WIDE[s.kind as usize];
+        let most = GAP.min(size(b.a).min(size(b.b)) * SHARE)
+            * WIDE[s.grade(b.a as usize).kind as usize].min(WIDE[s.grade(b.b as usize).kind as usize]);
         let gap = most * ((h - OPEN) / (1.0 - OPEN)).min(1.0);
         let axis = b.dir.any_orthogonal_vector().normalize_or_zero();
         for (k, way) in [(b.a, -0.5), (b.b, 0.5)] {

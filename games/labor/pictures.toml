@@ -891,3 +891,10 @@ name = "koepfe_trupp"
 scene = "koepfe_trupp"
 at = 9
 ui = true
+[[picture]]
+name = "einsturz_whole"
+scene = "einsturz"
+at = 2
+cam = [7.5, 3.4, 11.0]
+target = [-0.4, 2.4, -3.0]
+fov = 50

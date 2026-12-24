@@ -148,3 +148,37 @@ fn the_same_seed_breaks_the_same_way() {
     assert_eq!(serde_json::to_string(&a.1).unwrap(), serde_json::to_string(&b.1).unwrap());
     assert!(a.0.iter().zip(&b.0).all(|(a, b)| a.vertices == b.vertices && a.indices == b.indices));
 }
+#[test]
+fn every_part_breaks_like_what_it_is_made_of() {
+    let mut m = RawMesh { materials: vec!["brick".into(), "oak".into()], ..Default::default() };
+    for x in 0..3 {
+        block(Vec3::new(x as f32, 0.0, 0.0), Vec3::new(x as f32 + 0.99, 1.0, 0.3), &mut m);
+    }
+    // Der Balken liegt darauf und ist aus dem zweiten Material
+    block(Vec3::new(0.0, 1.005, 0.0), Vec3::new(3.0, 1.2, 0.2), &mut m);
+    m.tri_material[36..].fill(1);
+    let of = r#""of":{"oak":{"kind":"wood","strength":2.0,"inside":"splinters"}}"#;
+    let d = desc(&format!(r#"{{"parts":true,"pieces":40,"inside":"rubble","building":true,{of}}}"#));
+    d.check("house").unwrap();
+    let (meshes, s) = m.shatter(&d).unwrap();
+    assert_eq!((s.margin, s.grades.len(), s.kind), (Some(2.0), 1, Stuff::Stone));
+    let (mut wood, mut stone) = (0, 0);
+    for (k, m) in meshes.iter().enumerate() {
+        let (g, has) = (s.grade(k), |n: &str| m.materials.iter().any(|x| x == n));
+        if has("oak") {
+            wood += 1;
+            assert_eq!(g, Grade { kind: Stuff::Wood, strength: 2.0, density: Stuff::Wood.density() });
+            assert!(!has("rubble"), "wood is not stone inside");
+        } else {
+            stone += 1;
+            assert!(g.kind == Stuff::Stone && !has("splinters"));
+        }
+    }
+    assert!(wood >= 2 && stone >= 10, "{wood} pieces of wood, {stone} of stone");
+    // Ein Material, das es nicht gibt, ist ein Fehler. Und ohne Teile gibt es nichts zu unterscheiden
+    assert!(m.shatter(&desc(r#"{"parts":true,"of":{"elm":{}}}"#)).is_err());
+    assert!(desc(r#"{"of":{"oak":{}}}"#).check("house").is_err());
+    // Wer davon nichts braucht, behält seine fertigen Stücke
+    let plain = serde_json::to_string(&desc(r#"{"pieces":9}"#)).unwrap();
+    assert!(["of", "building", "margin"].iter().all(|k| !plain.contains(&format!("\"{k}\""))), "{plain}");
+}

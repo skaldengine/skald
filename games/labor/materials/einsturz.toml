@@ -1,0 +1,7 @@
+# Surfaces of the houses that come down (scenes/einsturz.toml). Stone and wood are those of materials/physik.toml
+[einsturz_lehm]
+a = { set = "soil", size = 0.9, tint = [2.3, 1.95, 1.5], rough = 1.1, bump = 0.5 }
+[einsturz_ziegel]
+a = { set = "soil", size = 0.5, tint = [1.9, 0.72, 0.42], rough = 0.95, bump = 0.6 }
+[einsturz_ziegelbruch]
+a = { set = "soil", size = 0.3, tint = [2.4, 1.0, 0.6], rough = 1.1, bump = 0.8 }

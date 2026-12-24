@@ -16,6 +16,10 @@ pub(super) fn run(cmd: Cmd, root: &Workspace, game: &str, validate: bool) -> Res
             println!("{}", client::pretty(&tools::track::run(root, game, &o)?));
             Ok(())
         }
+        Cmd::Break(o) => {
+            println!("{}", client::pretty(&tools::breaks::run(root, game, &o)?));
+            Ok(())
+        }
         Cmd::Play(w) => open(root, game, validate, w, false),
         Cmd::Dev { win, headless: false } => open(root, game, validate, win, true),
         Cmd::Dev { win, .. } => {

@@ -1,4 +1,4 @@
-//! Ereignisse aus der Physik als Tabellen: `touch`, `enter`, `leave`, `break`, `crack`, `rip`, `snap`, `bump`, `drop`,
+//! Ereignisse aus der Physik als Tabellen: `touch`, `enter`, `leave`, `break`, `collapse`, `crack`, `rip`, `snap`, `bump`, `drop`,
 //! `fall`, `rest`, `rise`.
 use super::{R, access::V3, entity::handle};
 use crate::{phys::is_thing, world::Stir};
@@ -34,6 +34,11 @@ pub(super) fn describe(lua: &Lua, s: Stir) -> R<(&'static str, Table)> {
             t.set("area", area)?;
             t.set("left", left)?;
             "break"
+        }
+        Stir::Collapse { who, pos, mass, left } => {
+            put("who", who)?;
+            (t.set("pos", V3(pos))?, t.set("mass", mass)?, t.set("left", left)?);
+            "collapse"
         }
         Stir::Crack { who, pos, area } => {
             put("who", who)?;

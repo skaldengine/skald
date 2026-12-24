@@ -40,7 +40,15 @@ fn bones() -> Vec<skald_asset::Bone> {
     all.iter().map(bone).collect()
 }
 fn block(min: Vec3, max: Vec3) -> RawMesh {
+    blocks(&[(min, max)])
+}
+/// Mehrere Quader in einem Netz
+fn blocks(all: &[(Vec3, Vec3)]) -> RawMesh {
     let mut m = RawMesh { materials: vec!["stone".into()], ..Default::default() };
+    all.iter().for_each(|(min, max)| add(*min, *max, &mut m));
+    m
+}
+fn add(min: Vec3, max: Vec3, m: &mut RawMesh) {
     for k in 0..6 {
         let (a, s) = (k / 2, if k % 2 == 0 { 1.0 } else { -1.0 });
         let n = Vec3::AXES[a] * s;
@@ -53,7 +61,15 @@ fn block(min: Vec3, max: Vec3) -> RawMesh {
         m.indices.extend([i, i + 1, i + 2, i, i + 2, i + 3]);
         m.tri_material.extend([0, 0]);
     }
-    m
+}
+/// Eine Brücke: sechs Platten von 1 m auf zwei Pfeilern aus je sechs Würfeln, 3 m hoch
+fn bridge() -> RawMesh {
+    let deck = (0..6).map(|k| (Vec3::new(k as f32 - 3.0, 3.0, -1.0), Vec3::new(k as f32 - 2.005, 3.4, 1.0)));
+    let piers = (0..12).map(|k| {
+        let low = Vec3::new(if k < 6 { -2.75 } else { 2.25 }, (k % 6) as f32 * 0.5, -0.25);
+        (low, low + Vec3::new(0.5, 0.495, 0.5))
+    });
+    blocks(&deck.chain(piers).collect::<Vec<_>>())
 }
 
 pub struct Yard {
@@ -66,6 +82,7 @@ fn models(dir: &std::path::Path) {
     block(Vec3::new(-0.15, 0.0, -0.15), Vec3::new(0.15, 0.4, 0.15)).save(&dir.join("jar.skraw")).unwrap();
     block(Vec3::new(-0.2, 0.0, -0.2), Vec3::new(0.2, 3.0, 0.2)).save(&dir.join("tower.skraw")).unwrap();
     block(Vec3::new(-0.25, 0.0, -0.2), Vec3::new(0.25, 0.4, 0.2)).save(&dir.join("sack.skraw")).unwrap();
+    bridge().save(&dir.join("bridge.skraw")).unwrap();
     let mut man = block(Vec3::new(-0.2, 0.0, -0.1), Vec3::new(0.2, 1.8, 0.1));
     man.bones = bones();
     man.skin = vec![skald_asset::Skin { joints: [0; 4], weights: [255, 0, 0, 0] }; man.vertices.len()];
@@ -88,22 +105,29 @@ impl Yard {
              collider = {{ shape = \"box\", size = [40, 1, 40], material = \"earth\" }}\n"
         );
         let who = "model = \"mensch\"\nanims = \"a\"\nidle = \"steht\"\nradius = 0.3\nheight = 1.8\naccel = 60\n";
-        let game = format!("title = \"t\"\nstart = \"{name}\"\npreload = [\"wall\", \"jar\", \"tower\", \"sack\"]");
+        let ram = format!("{who}weight = 900\n[smash]\nrun = 1\n");
+        let fist = format!("{who}[smash]\nblow = 400\n");
+        let game = format!(
+            "title = \"t\"\nstart = \"{name}\"\npreload = [\"wall\", \"jar\", \"tower\", \"sack\", \"bridge\"]"
+        );
         let [scene_file, script] = [format!("games/t/scenes/{name}.toml"), format!("games/t/scripts/{name}.luau")];
         let files = [
             ("games/t/game.toml", &game[..]),
             ("games/t/materials.toml", ""),
             (
                 "games/t/breakables.toml",
-                "[wall]\npieces = 60\nstrength = 1.0\n[jar]\nkind = \"clay\"\npieces = 14\n[tower]\npieces = 40\nseed = 3\n",
+                "[wall]\npieces = 60\nstrength = 1.0\n[jar]\nkind = \"clay\"\npieces = 14\n[tower]\npieces = 40\nseed = 3\n\
+                 [bridge]\nparts = true\npieces = 18\nbuilding = true\n",
             ),
             ("games/t/fabrics.toml", "[sack]\nsolid = true\nspacing = 0.1\ndensity = 90\nfirm = 15\n"),
             ("games/t/characters/mensch.toml", who),
+            ("games/t/characters/ramme.toml", &ram[..]),
+            ("games/t/characters/faust.toml", &fist[..]),
             ("games/t/anims/a.toml", "[steht]\nloop = true\nkey = [{ t = 0, hips = [0, -0.02, 0] }, { t = 2 }]\n"),
             (&scene_file[..], &scene),
             (
                 &script,
-                "log = {}\nlocal all = {'touch','fall','rest','rise','break','crack','snap','enter','leave','bump','rip'}\n\
+                "log = {}\nlocal all = {'touch','fall','rest','rise','break','crack','snap','enter','leave','bump','rip','collapse'}\n\
                  for _, n in all do\n\
                  log[n] = 0; on(n, function() log[n] += 1 end) end\nheld = world:find('held')\n",
             ),
