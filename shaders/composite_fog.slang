@@ -102,6 +102,26 @@ void fog_light(uint3 id: SV_DispatchThreadID) {
     float3 fw = -float3(f->view[2].xyz);
     float3 p = f->cam + d * (dz / max(dot(d, fw), .1));
     float4 den = max(fog_at(f, p), 2e-5);
+    // Vorherigen Frame an derselben Stelle der Welt nutzen
+    float2 mid = (float2(id.xy) + .5) / float2(pc.fog_size.xy);
+    float3 dm = ray_dir(f, mid);
+    float3 pc0 = f->cam + dm * (slice_z((float(id.z) + .5) / pc.fog_size.z) / max(dot(dm, fw), .1));
+    float4 h = mul(f->vp_prev, float4(pc0, 1)), old = 0;
+    float seen = 0; // so viel taugt er
+    if (f->reset != 1 && h.w > 0) {
+        float3 u = float3(h.xy / h.w * .5 + .5, z_slice(h.w));
+        if (all(u > 0) && all(u < 1)) {
+            old = T3[pc.hist].SampleLevel(S_LINEAR, u, 0);
+            // Eben noch verdeckt: Dort wurde nichts gerechnet
+            seen = smoothstep(.2, .6, old.a / den.a);
+        }
+    }
+    // Zellen wechseln sich ab, wie die Felder eines Schachbretts. Dafür zählt ein neuer Wert anderthalbmal so viel
+    bool rest = saves(f, T_FOG_REST);
+    if (rest && seen >= 1 && ((id.x + id.y + id.z + f->number) & 1) != 0) {
+        RW3[pc.out_fog][id] = old;
+        return;
+    }
     float3 c = 0;
     float3 vis = cloud_shade(f, p);
     if (!sunny(f, vis.x) || blocked(p, f->sun_dir, (f->air->on & AIR_SKY) != 0 ? 4000 : 120)) vis = 0;
@@ -114,20 +134,9 @@ void fog_light(uint3 id: SV_DispatchThreadID) {
     // Sand schluckt Blau
     c *= lerp(float3(1), f->air->sand_color, saturate(f->air->sand * 1.5));
     float4 r = float4(c * den.rgb, den.a);
-    // Vorherigen Frame an derselben Stelle der Welt nutzen
-    float2 mid = (float2(id.xy) + .5) / float2(pc.fog_size.xy);
-    d = ray_dir(f, mid);
-    float3 pc0 = f->cam + d * (slice_z((float(id.z) + .5) / pc.fog_size.z) / max(dot(d, fw), .1));
-    float4 h = mul(f->vp_prev, float4(pc0, 1));
-    if (f->reset != 1 && h.w > 0) {
-        float3 u = float3(h.xy / h.w * .5 + .5, z_slice(h.w));
-        if (all(u > 0) && all(u < 1)) {
-            float4 old = T3[pc.hist].SampleLevel(S_LINEAR, u, 0);
-            // Eben noch verdeckt: Dort wurde nichts gerechnet
-            float seen = smoothstep(.2, .6, old.a / r.a);
-            r = lerp(old, r, lerp(1, lerp(.06, .35, fresh), seen));
-        }
-    }
+    float share = lerp(.06, .35, fresh);
+    if (rest) share = 1 - pow(1 - share, 1.5);
+    r = lerp(old, r, lerp(1, share, seen));
     // Aus dem Verlauf ginge ein kaputter Wert nie wieder weg und liefe durch den ganzen Nebel
     RW3[pc.out_fog][id] = min(select(isfinite(r), r, float4(0, 0, 0, 2e-5)), F16_MOST);
 }
