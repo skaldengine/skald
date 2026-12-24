@@ -45,6 +45,8 @@ impl View {
         let known = self.active.len() + self.calm.len();
         let (news, end) = shelf.since(self.read);
         self.read = end;
+        // Was jetzt erst zur Ruhe kommt, stellt sich dahinter an und ist für dieses Mal schon angesehen
+        let calm = self.calm.len();
         for id in std::mem::take(&mut self.active) {
             self.look(shelf, &eyes, id);
         }
@@ -61,7 +63,7 @@ impl View {
         self.rest = OFTEN + self.seat as u32 % 8;
         self.from.clear();
         self.from.extend(eyes.iter().map(|e| (e.0, e.1.pos)));
-        for id in std::mem::take(&mut self.calm) {
+        for id in self.calm.drain(..calm).collect::<Vec<_>>() {
             self.look(shelf, &eyes, id);
         }
         if self.whole {
