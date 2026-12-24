@@ -1,4 +1,5 @@
 //! Was über den sicheren Strom geht: Szene, Mitspieler, Beschreibungen neuer Dinge und Nachrichten der Skripte.
+mod args;
 mod heir;
 mod hurt;
 mod soil;
@@ -12,9 +13,10 @@ use super::{
 use skald_net::{
     bits::{Bad, Got, Reader, Writer},
     secret::Key,
-    share::{Kind, Texts, Value},
+    share::Value,
 };
 
+pub use args::{read_args, write_args};
 pub use heir::{Heir, Peer};
 pub use hurt::Hurt;
 pub use soil::Soil;
@@ -271,34 +273,6 @@ impl Letter {
             _ => return Err(Bad("letter")),
         })
     }
-}
-/// `nil` am Ende oder dazwischen ist erlaubt und kostet ein Bit
-pub fn write_args(w: &mut Writer, kinds: &[Kind], args: &[Value]) {
-    let mut texts = Texts::default();
-    for (k, v) in kinds.iter().zip(args) {
-        let mut old = vec![0; k.cells()];
-        k.blank(&mut old);
-        let mut new = old.clone();
-        let some = *v != Value::None && k.pack(v, &mut texts, &mut new).is_ok();
-        w.bit(some);
-        if some {
-            k.write(w, &old, &new, &texts);
-        }
-    }
-}
-pub fn read_args(r: &mut Reader, kinds: &[Kind]) -> Got<Vec<Value>> {
-    let mut texts = Texts::default();
-    let one = |k: &Kind| {
-        if !r.bit()? {
-            return Ok(Value::None);
-        }
-        let mut old = vec![0; k.cells()];
-        k.blank(&mut old);
-        let mut new = old.clone();
-        k.read(r, &old, &mut new, &mut texts)?;
-        Ok(k.unpack(&new, &texts))
-    };
-    kinds.iter().map(one).collect()
 }
 
 #[cfg(test)]

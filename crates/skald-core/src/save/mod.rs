@@ -18,9 +18,9 @@ mod thing;
 mod tune;
 mod world;
 
-pub(crate) use plain::{bytes, text};
 pub use file::Head;
 pub(crate) use file::{Slot, backup, pack, pack_raw, read, unpack, write};
+pub(crate) use plain::{bytes, text};
 pub(crate) use shot::{Album, Shot};
 pub use skald_ui::{Remember, SaveInfo};
 pub use slots::Saves;
