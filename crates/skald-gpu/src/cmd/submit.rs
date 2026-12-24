@@ -39,6 +39,7 @@ impl Gpu {
     pub fn submit(&self, mut cmd: Cmd, present: Option<(&Swapchain, &[Shot])>) -> Result<bool> {
         // Das Bild ist erst fertig, wenn auch alles nebenher fertig ist
         cmd.join()?;
+        cmd.to_cpu();
         cmd.cut(false)?;
         let value = self.submitted.fetch_add(1, Ordering::Relaxed) + 1;
         {

@@ -81,7 +81,12 @@ impl Gpu {
                 .with_context(|| format!("Buffer '{name}' with {} MB does not fit into memory", size >> 20))?;
             self.dev.bind_buffer_memory(raw, alloc.memory(), alloc.offset())?;
             let addr = self.dev.get_buffer_device_address(&vk::BufferDeviceAddressInfo::default().buffer(raw));
-            Ok(Buffer { raw, addr, size, alloc: Some(alloc), bin: self.garbage.clone() })
+            let mut b = Buffer { raw, addr, size, alloc: Some(alloc), bin: self.garbage.clone() };
+            if location == MemoryLocation::GpuToCpu {
+                // Die CPU liest hier schon, bevor die Karte zum ersten Mal schrieb. Neuer Speicher ist nicht überall leer
+                b.mapped().fill(0);
+            }
+            Ok(b)
         }
     }
     pub fn gpu_buffer(&self, name: &str, size: u64) -> Result<Buffer> {
