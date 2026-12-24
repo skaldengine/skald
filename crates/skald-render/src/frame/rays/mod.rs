@@ -39,6 +39,8 @@ pub struct See {
     pub rt: bool,
     pub casts: bool,
     pub far: bool,
+    /// So viel gröber als nötig dürfen die Netze sein, siehe [`rough`]
+    pub rough: f32,
     /// Scheint gleichmäßig durch: Jeder Strahl fragt, ob er vorbeikommt, siehe `slips` in shaders/rays.slang
     pub thin: bool,
 }
@@ -105,6 +107,10 @@ pub fn things(res: &mut Resources, eye: &Eye, things: &[Instance], skins: &Skins
     }
 }
 
+/// Aus `rt_detail` einer Szene: 1 = so fein wie nötig, 0.05 = zwanzigmal so weit daneben. Feiner als nötig gibt es nicht
+fn rough(detail: f32) -> f32 {
+    if detail.is_finite() { 1.0 / detail.clamp(0.01, 1.0) } else { 1.0 }
+}
 /// Ein Ding. `k`: seine Zeile
 fn thing(l: &Look, i: &Instance, k: u32, own: &mut InstanceGpu, figures: (&Skins, &[Skinned]), out: &mut Found) {
     let (scale, flags, casts) = (own.scale, own.flags, i.rt && i.dissolve < 0.5);
@@ -118,7 +124,8 @@ fn thing(l: &Look, i: &Instance, k: u32, own: &mut InstanceGpu, figures: (&Skins
     }
     // Die Ecken einer Figur stehen schon in der Welt, ihre Matrix sagt nicht, wo sie ist
     let at = i.spot(l.eye).map_or(i.xform.w_axis.truncate(), |o| o.0);
-    let see = See { flags, rt: i.rt, casts, far: l.is_far(i.mesh, at, scale), thin: i.dissolve < 0.0 };
+    let (far, rough) = (l.is_far(i.mesh, at, scale), rough(i.rt_detail));
+    let see = See { flags, rt: i.rt, casts, far, rough, thin: i.dissolve < 0.0 };
     if let Some(s) = i.skinned {
         let f = &figures.1[s as usize];
         if figures.0[&s].count == 0 {
@@ -158,5 +165,15 @@ fn thing(l: &Look, i: &Instance, k: u32, own: &mut InstanceGpu, figures: (&Skins
     // Was kaum drei Pixel groß erscheint, wirft auch keinen sichtbaren Schatten
     if m.gpu.sphere[3] * scale > 0.004 * (i.xform.w_axis.truncate().distance(l.eye) - 4.0) {
         out.parts(l, &One { mesh: i.mesh, x: i.xform, scale, row: k, who: i.id, see }, own);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn a_coarser_thing_may_be_that_much_further_off() {
+        assert_eq!([1.0, 0.05, 0.1].map(super::rough), [1.0, 20.0, 10.0]);
+        // Feiner als nötig gibt es nicht, und eine kaputte Zahl ändert nichts
+        assert_eq!([3.0, 0.0, -1.0, f32::NAN].map(super::rough), [1.0, 100.0, 100.0, 1.0]);
     }
 }

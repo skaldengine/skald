@@ -158,6 +158,7 @@ An entity needs at least one of `model`, `character`, `car`, `collider`, `light`
 | `visible` | true | |
 | `wind` | false | Bend with the wind, for plants. They also give way to the feet of characters and to the downwash of flying creatures. The alpha of the vertex colours says how far a point moves: 1 = about a metre, a blade of grass wants 0.1 at the tip and 0 at the root. |
 | `rt` | true | Visible to rays: casts shadows and appears in reflections. Turn it off for small things nobody would miss there. |
+| `rt_detail` | 1 | 0.01–1: how fine the mesh is that its shadows, bounced light and reflections are made with. 1 = as fine as the distance needs, 0.05 = off by up to twenty times as much: 5 cm from close up, 15 cm at 7 m. Trees with modelled needles cost rays the most and move in the wind anyway, 0.05 to 0.1 is enough for them. Not for walls, which would let light through at their edges. Glass ignores it |
 | `far` | 0 | Not drawn beyond this distance in metres, 0 = always drawn. It shrinks before it disappears: over the last fifth of the way with `rt = false`, otherwise over the last sixteenth. Characters and cloth fade over the last tenth, with their shadow and with what they carry |
 | `collider` | – | See below |
 | `mass` | 0 | Above 0 the entity becomes a loose body of that many kilograms, see [Physics](physics.md) |
@@ -657,7 +658,7 @@ snow = 0.0
 | `groom` | – | Lets single hairs grow on the skin of figures: coat, head, beard, stubble. See [Hair and fur](hair.md) |
 | `skin` | – | Pores, fine lines, uneven blood and sweat, with `special = "skin"`. See [Skin](faces.md#skin) |
 | `grain` | false | Wood grain runs along each beam. Needs a direction in the UVs, which `art/maserung.py` computes. |
-| `wear` | automatic | 0–1: dirt in corners, water streaks, rubbed edges, stains |
+| `wear` | automatic | 0–1: dirt in corners, water streaks, rubbed edges, stains. On `terrain`, where it is 1 if not set: patches of old snow, ridges of hard crust and glazed ice, or old and fresh earth. 0 = everywhere the same |
 | `folds` | automatic | Wrinkles in cloth, 0 = none |
 | `moss` | 0 | 0–1: moss in joints and on ledges, and lichen on open stone. On terrain it grows on the rock. Its texture comes with the engine. Visible up to about 160 m. |
 | `layers` | – | Up to eight further layers with conditions, see [Surfaces with history](materials.md#layers) |
@@ -668,7 +669,7 @@ snow = 0.0
 | `special` | `""` | `terrain`, `mountain`, `road`, `runes`, `gem`, `ember`, `skin`, `eye`, `hair`, `teeth` or `paint` |
 | `shader`, `values`, `reach` | | A [shader of the game](shaders.md), its values, and how far it may move points |
 
-If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that glow, use UVs or have `sss`, `pane` or a `shader`. Cloth, `fabric`, `cutout`, `fur`, `groom`, `paint` and materials with a `special` never wear, whatever `wear` says. If `folds` is not set, it is 1 for `cloth = true` without `fabric` and 0 otherwise.
+If `wear` is not set, it is 0.6 for ordinary surfaces and 0 for materials that glow, use UVs or have `sss`, `pane` or a `shader`. Cloth, `fabric`, `cutout`, `fur`, `groom`, `paint` and materials with a `special` other than `terrain` never wear, whatever `wear` says. If `folds` is not set, it is 1 for `cloth = true` without `fabric` and 0 otherwise.
 
 | `special` | Effect |
 |---|---|

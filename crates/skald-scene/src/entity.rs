@@ -108,6 +108,8 @@ pub struct EntityDesc {
     pub wind: bool,
     /// Wirft Schatten und erscheint in Spiegelungen. Für kleinen Kram abschalten
     pub rt: bool,
+    /// So fein ist sein Netz für Strahlen, 1 = wie nötig, 0.05 = bis zu zwanzigmal gröber
+    pub rt_detail: f32,
     /// Ab dieser Entfernung in Metern unsichtbar, 0 = nie
     pub far: f32,
     pub collider: Option<ColliderDesc>,
@@ -170,6 +172,7 @@ impl Default for EntityDesc {
             visible: true,
             wind: false,
             rt: true,
+            rt_detail: 1.0,
             far: 0.0,
             collider: None,
             mass: 0.0,

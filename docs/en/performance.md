@@ -74,7 +74,7 @@ Look at `budget_ms` first, then at the pass at the top of the list. `fps_possibl
 | `recheck` | Second visibility pass | Fast camera, many things becoming visible | |
 | `lamps` | Choosing a lamp for every pixel | Many lamps that reach the same place | Smaller `range` |
 | `light cache`, `light field` | Remembered indirect light | Nearly constant | `quality.cache` to compare |
-| `light (rt)` | Tracing rays | Dense foliage | `rt = false` on small plants, in `[[scatter]]` and `[[entity]]` |
+| `light (rt)` | Tracing rays | Dense foliage | `rt = false` on small plants, in `[[scatter]]` and `[[entity]]`. [`rt_detail`](scene-format.md#entity-a-thing) of 0.05 to 0.1 on trees |
 | `denoise` | Denoising | Depends only on resolution | `quality.scale` to compare |
 | `characters`, `world (rt)` | Skinning, ray tracing structures | Many characters at once | Fewer characters near the camera |
 | `fog` | Volumetric fog | Constant, less when walls are near | |

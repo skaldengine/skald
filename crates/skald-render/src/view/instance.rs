@@ -51,6 +51,8 @@ pub struct Instance {
     pub dirt: [f32; 4],
     /// Im Raytracing sichtbar? Kleinkram kostet dort mehr, als man sieht.
     pub rt: bool,
+    /// So fein ist sein Netz für Strahlen, 1 = wie nötig, kleiner = um so viel gröber
+    pub rt_detail: f32,
     /// Figuren: Standort und Größe, für Sichtbarkeit und Detailgrad (die Ecken liegen schon in Weltkoordinaten)
     pub origin: Option<(Vec3, f32)>,
     /// Lange Körper ohne feste Haltung (Drachen, Schlangen): Punkte darauf. Der nächste zur Kamera bestimmt den
@@ -87,6 +89,7 @@ impl Instance {
             wet: [0.0; 2],
             dirt: [0.0; 4],
             rt: true,
+            rt_detail: 1.0,
             origin: None,
             body: vec![],
             channels: 1,

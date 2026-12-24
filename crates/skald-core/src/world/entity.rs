@@ -35,6 +35,7 @@ pub struct Entity {
     pub visible: bool,
     pub wind: bool,
     pub rt: bool,
+    pub rt_detail: f32,
     /// Nur Schatten und Spiegelbild sind zu sehen
     pub unseen: bool,
     /// Vor dem Auge statt in der Welt
