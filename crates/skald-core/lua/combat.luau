@@ -142,7 +142,8 @@ function M.damage(f, by, act, pos, dir)
     -- `f.dying(f, by)` gibt true zurück, wenn er davon nicht stirbt
     if f.hp <= 0 and f.dying and f.dying(f, by) then return end
     if f.hp <= 0 then
-        f.e:attack_end()
+        -- Wer auf "damage" hört, kann ihn schon weggeräumt haben
+        if f.e.alive then f.e:attack_end() end
         f.state, f.free = "tot", false
         emit("death", { f = f, by = by })
     elseif f.poise <= 0 then
