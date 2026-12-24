@@ -46,9 +46,10 @@ bool slips(Frame* f, uint id, float2 bc) {
             q.CommitNonOpaqueTriangleHit(); \
     }
 
-/// Ist der Weg versperrt? mask: welche Dinge zählen
+/// Ist der Weg versperrt? mask: welche Dinge zählen. Endet ein Strahl vor seinem Anfang, oder ist sein Ende keine Zahl,
+/// darf die Karte tun, was sie will, bis hin zum Absturz: Das gilt für jeden Strahl
 bool shadowed(Frame* f, float3 o, float3 d, float tmin, float tmax, uint mask) {
-    if (tmax <= tmin) return false;
+    if (!(tmax > tmin)) return false;
     RayQuery<RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH | RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> q;
     RayDesc r;
     r.Origin = o;

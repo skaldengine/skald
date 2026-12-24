@@ -34,9 +34,14 @@ must!(
         sampler_anisotropy,
         independent_blend,
         texture_compression_bc,
+        // Auch eine Nummer, die für alle dieselbe ist, zählt als berechnet, sobald sie nicht im Shader steht
+        shader_sampled_image_array_dynamic_indexing,
+        shader_storage_image_array_dynamic_indexing,
+        // Die Oberfläche rechnet mit 64 Bit
+        shader_int64,
     ],
     // Die Nummer des Dreiecks im Fragment-Shader verlangt `geometry_shader`
-    [shader_int64, shader_int16, multi_draw_indirect, geometry_shader]
+    [shader_int16, multi_draw_indirect, geometry_shader]
 );
 must!(V11, vk::PhysicalDeviceVulkan11Features<'static>, [shader_draw_parameters], [storage_buffer16_bit_access]);
 must!(
