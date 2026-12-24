@@ -2,7 +2,7 @@
 #pragma once
 #include "own_screen.slang"
 
-/// Gegenstück: `Push` in crates/skald-render/src/frame/screens.rs
+/// Gegenstück: `Push` in crates/skald-render/src/frame/screens/mod.rs
 struct Push {
     Frame* f;
     float* expo; // gemessene Belichtung, 0 = das Bild ist schon fertig entwickelt

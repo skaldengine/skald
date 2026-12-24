@@ -8,7 +8,7 @@ use crate::{
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
 use skald_asset::thin_volume;
-use skald_render::{OwnKind, OwnShader, Renderer, Shelf, VolumeTex};
+use skald_render::{MaterialDesc, OwnKind, OwnShader, Renderer, Shelf, VolumeTex};
 use std::{borrow::Cow, collections::BTreeSet};
 
 /// Kopf einer Datei, als JSON
@@ -90,6 +90,11 @@ impl Assets {
     pub(super) fn thrown_models(&self) -> Result<BTreeSet<String>> {
         let all = self.effects()?.into_iter().flat_map(|d| d.emitter).map(|e| e.model);
         Ok(all.filter(|m| !m.is_empty()).collect())
+    }
+    /// Die Shader, mit denen [`MaterialDesc::every_set`] Textursätze von Bildern der Schritte unterscheidet. Nennt kein
+    /// Material etwas beim Namen, wird nichts gelesen
+    pub fn shelf_for(&self, mats: &[(String, MaterialDesc)]) -> Shelf {
+        if mats.iter().any(|(_, m)| m.has_names()) { Shelf::load(&self.shaders()) } else { Shelf::default() }
     }
     /// Textursätze, die Shader des Spiels an Teilchen benutzen
     pub(super) fn effect_sets(&self) -> Result<BTreeSet<String>> {

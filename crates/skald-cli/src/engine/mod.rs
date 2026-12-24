@@ -244,13 +244,14 @@ impl Engine {
     }
     /// Andere Materialien benutzen und holen, was sie an Texturen brauchen.
     pub fn use_materials(&mut self, m: &[(String, MaterialDesc)]) -> Result<()> {
+        let shelf = self.a.shelf_for(m);
         for (n, d) in m {
-            for s in d.every_set() {
+            for s in d.every_set(&shelf) {
                 anyhow::ensure!(self.a.cook.has_set(s), "Material '{n}': texture set '{s}' does not exist");
             }
         }
         self.r.res.set_materials(m)?;
-        self.stock.set_materials(m);
+        self.stock.set_materials(m, &shelf);
         let mut need = self.a.needs_with(Some(&self.scene), m)?;
         for z in self.game.world.borrow().zones.iter().filter(|z| z.in_world()) {
             need.add(&self.a.needs_with(Some(&z.desc.scene), m)?);

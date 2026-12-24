@@ -10,7 +10,7 @@ use skald_core::{
     world::World,
 };
 use skald_gpu::{Gpu, LOAD};
-use skald_render::{MaterialDesc, Renderer};
+use skald_render::{MaterialDesc, Renderer, Shelf};
 use skald_work::part;
 use std::{
     collections::{BTreeSet, HashMap},
@@ -56,10 +56,11 @@ pub struct Stock {
 
 impl Stock {
     pub fn new(gpu: &Arc<Gpu>, a: &Assets) -> Result<Self> {
+        let mats = a.materials()?;
         Ok(Self {
             supply: Supply::new(gpu, &a.cook)?,
             ripen: Ripen::new(&a.cook),
-            detail: Detail::new(&a.materials()?),
+            detail: Detail::new(&mats, &a.shelf_for(&mats)),
             need: Needs::default(),
             next: Needs::default(),
             want: HashMap::new(),
@@ -82,8 +83,8 @@ impl Stock {
     pub fn arriving(&self) -> bool {
         !self.supply.idle()
     }
-    pub fn set_materials(&mut self, m: &[(String, MaterialDesc)]) {
-        self.detail = Detail::new(m);
+    pub fn set_materials(&mut self, m: &[(String, MaterialDesc)], shelf: &Shelf) {
+        self.detail = Detail::new(m, shelf);
         self.detail.learn(&self.more);
     }
     /// Materialien neuer Fernsichten: Auch der Renderer muss sie kennen, bevor ihr Netz eintrifft

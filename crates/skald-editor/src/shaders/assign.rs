@@ -1,7 +1,7 @@
 //! Einen Shader benutzen: an den ausgewählten Dingen, als Material, über dem Bild, am Wasser, an Teilchen. Jeder Weg ist ein
 //! Schritt für Rückgängig, und die ausprobierten Werte gehen mit.
 use super::{
-    role::{Table, said, table, with},
+    role::{Table, helpers, said, table, with},
     users,
 };
 use crate::{asset::AssetKind, beside, editor::Cx, material, theme::icons, toast::Tone};

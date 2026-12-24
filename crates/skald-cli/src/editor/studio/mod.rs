@@ -229,7 +229,7 @@ impl Studio {
         // Unterwegs kann ein Material dazugekommen sein
         let m = e.a.materials()?;
         e.r.res.set_materials(&m)?;
-        e.stock.set_materials(&m);
+        e.stock.set_materials(&m, &e.a.shelf_for(&m));
         e.replace(Game::still(&e.a, world)?)?;
         self.strike();
         if let Room::Open(e) = &mut self.room {

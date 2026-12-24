@@ -210,7 +210,8 @@ fn a_seat_that_stays_behind_carries_nobody() {
         let world = |n: &str| World::new(&a, n, SceneDesc::load(&a, n).unwrap(), 1).unwrap();
         let (mut old, mut new) = (world("s"), world("t"));
         let (hero, cart) = (old.find("hero").unwrap(), old.find("cart").unwrap());
-        let seat = Mount { on: cart, k: 1.0, rate: 0.0, side: 1.0, from: Vec3::X, turn: 0.0, place: None, chair: None };
+        let (from, reins) = (Vec3::X, Default::default());
+        let seat = Mount { on: cart, k: 1.0, rate: 0.0, side: 1.0, from, turn: 0.0, place: None, chair: None, reins };
         old.get_mut(hero).unwrap().char.as_mut().unwrap().mount = Some(seat);
         let carry = carry.iter().map(|n| n.to_string()).collect();
         new.take_over(&mut old, &Seam { shift: Vec3::ZERO, carry, data: Default::default() }).unwrap();

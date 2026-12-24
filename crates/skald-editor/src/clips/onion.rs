@@ -91,7 +91,8 @@ pub fn sweep(g: &Painter, cx: &mut Cx, l: &Lens, p: &Puppet, c: &Clip) {
         let n = (((w.to - w.from) * 60.0) as usize).clamp(2, 40);
         let edge = |i: usize| {
             let t = w.from + (w.to - w.from) * i as f32 / n as f32;
-            let (a, b, _) = p.blade(&doll::at(cx, p, &c.name, t)?)?;
+            let f = doll::at(cx, p, &c.name, t)?;
+            let (a, b, _) = p.blade(&f)?;
             Some((l.at(a)?, l.at(b)?))
         };
         let all: Vec<_> = (0..=n).map_while(edge).collect();

@@ -147,8 +147,8 @@ fn models(cx: &Cx, name: &str) -> Option<JoinHandle<Vec<(String, bool)>>> {
     let all: Vec<_> = cx.ed.library.all.get(&AssetKind::Model)?.values().cloned().collect();
     let name = name.to_string();
     let work = move || {
-        let has = |m: Vec<String>| m.contains(&name);
-        let own = all.into_iter().filter(|e| skald_asset::RawMesh::materials(&e.file).is_ok_and(has));
+        let has = |h: (Vec<String>, bool)| h.0.contains(&name);
+        let own = all.into_iter().filter(|e| skald_asset::RawMesh::head(&e.file).is_ok_and(has));
         own.map(|e| (e.asset.name, e.own)).collect::<BTreeSet<_>>().into_iter().collect()
     };
     std::thread::Builder::new().name("names in models".into()).spawn(work).ok()
