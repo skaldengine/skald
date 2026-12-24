@@ -19,8 +19,10 @@ local KNOWN = { team = true, weapons = true, abilities = true, seed = true, name
 
 -- Ein Platz vor dem Bildschirm wird frei
 function M.stand(seat)
-    local n = table.find(M.seats, seat)
-    if n then table.remove(M.seats, n) end
+    -- Die Nummer ist das Bild: Die anderen Plätze behalten ihre
+    for n, p in M.seats do
+        if p == seat then M.seats[n] = nil end
+    end
     if M.player == seat.me then M.player = nil end
     seat.leave()
 end
@@ -166,11 +168,13 @@ function S:hurt(amount, o)
         weapon = o.weapon,
     })
     if self:dead() then
-        local d = o.dist or (by and by.e.alive and dist(by.e.pos, self.e.pos)) or 0
+        local d = o.dist or (by and by.e.alive and self.e.alive and dist(by.e.pos, self.e.pos)) or 0
         emit("down", {
             s = self, by = by, weapon = o.weapon, zone = o.zone, dist = d, assists = helpers(self, by), dir = dir,
             pos = pos,
         })
+        -- Wer darauf hört, darf die Figur wegräumen
+        if self.gone or not self.e.alive then return through + plate end
         self.u:reset()
         ride.leave(self, 0)
         show.fallen(self, dir, o)
@@ -212,6 +216,8 @@ function S:step(c, dt)
         use(self, c)
         walk.step(self, c, dt)
     end
+    -- Fähigkeit oder Zustand kann ihn entfernt haben
+    if self.gone or not self.e.alive then return end
     if self.take_slot then
         c = table.clone(c)
         c.slot, self.take_slot = self.take_slot, nil
@@ -222,6 +228,8 @@ function S:step(c, dt)
     }
     if (c.fire or c.aim) and s.shield > 0 and c.fire then s.shield = 0 end
     for _, ev in arms.step(self.arms, c, dt, body) do
+        -- Der eigene Schuss kann ihn getroffen haben
+        if self.gone or not self.e.alive then return end
         ev.s, ev.weapon = self, arms.now(self.arms)
         if ev.kind == "fire" then
             fire.shot(self, ev)
@@ -230,11 +238,13 @@ function S:step(c, dt)
             emit(ev.kind, { s = self, weapon = ev.weapon.name })
         end
     end
+    if self.gone or not self.e.alive then return end
     fire.step(self, dt)
     show.tick(self, dt)
 end
 -- Alle: der Spieler, Testspieler und wer sonst einen Befehl hat
 function M.update(dt)
+    ride.clean()
     for _, s in table.clone(M.list) do
         -- Seine Figur hat jemand entfernt
         if not s.e.alive then
@@ -252,9 +262,7 @@ function M.update(dt)
     end
     if #ride.list > 0 then ride.update(dt) end
     ability.world(dt)
-    for _, u in ability.list do
-        if not u.own then ability.step(u, dt) end
-    end
+    ability.others(dt)
     for _, p in M.seats do
         p.update(dt)
     end

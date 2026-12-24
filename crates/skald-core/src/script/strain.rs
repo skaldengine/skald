@@ -23,14 +23,16 @@ struct Opts {
 impl Opts {
     /// `weight`: Gewicht der Figur in kg
     fn put(&self, s: &mut Strain, weight: f32) {
-        s.tired = self.tired.map_or(s.tired, |v| v.clamp(0.0, 1.0));
-        s.load = self.load.map_or(s.load, |v| v.max(0.0) / weight);
-        s.side = self.side.map_or(s.side, |v| v.clamp(-1.0, 1.0));
+        // 0 / 0 aus einem Skript bliebe sonst für immer in der Haltung
+        let known = |v: f32| if v.is_nan() { 0.0 } else { v };
+        s.tired = self.tired.map_or(s.tired, |v| known(v).clamp(0.0, 1.0));
+        s.load = self.load.map_or(s.load, |v| known(v).max(0.0) / weight);
+        s.side = self.side.map_or(s.side, |v| known(v).clamp(-1.0, 1.0));
         // In der Reihenfolge von `Area::ALL`
         let sore = [self.head, self.chest, self.belly, self.arm_l, self.arm_r, self.leg_l, self.leg_r];
         for (a, v) in Area::ALL.into_iter().zip(sore) {
             if let Some(v) = v {
-                s.set_sore(a, v);
+                s.set_sore(a, known(v));
             }
         }
     }
@@ -80,5 +82,8 @@ mod tests {
         assert_eq!((s.sore(Area::Leg(1)), s.sore(Area::Leg(0))), (1.0, 0.0));
         s.clear();
         assert!(s.load == 0.0 && s.sore(Area::Leg(1)) == 0.0);
+        let none = Some(f32::NAN);
+        Opts { tired: none, load: none, side: none, head: none, ..Default::default() }.put(&mut s, 80.0);
+        assert_eq!((s.tired, s.load, s.side, s.sore(Area::Head)), (0.0, 0.0, 0.0, 0.0));
     }
 }

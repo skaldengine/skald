@@ -19,7 +19,7 @@ In a save are:
 - [cars](cars.md): tyres with wear and punctures, fuel, damage, scratches, dirt, lost parts, lights, and laps with their times. Like everything that moves, a car stands still after loading. Its driver, and a race of `skald/race`, belong to your script
 - in a 2D scene: tiles of a [map](2d.md#tiles) that a script has changed, what it changed with `canvas:set`, `canvas:layer` and `canvas:air`, and which links of the scene it cut
 - entities from `world:spawn` with `save = true`
-- [doors of the navigation mesh](ai.md): how far they are open, whether they are locked or held open
+- [doors of the navigation mesh](ai.md#navdoor): how far they are open, whether they are locked or held open
 - [minds](ai.md#saves) of `skald/ai`: mood, what they know about whom, health, simple values in `me.data`
 - felled trees of a [landscape](land.md); ways lead through where they stood
 - the [simulation](simulation.md#saving), if the scene has one
@@ -52,7 +52,7 @@ end
 | `save.checkpoint(name)`, `save.retry()` | The slot `checkpoint`, and back to it. Without one `retry` begins the scene again |
 | `save.list()` | Newest first: `slot`, `name`, `scene`, `played` (seconds), `when` (seconds since 1970), `count`, `auto`, `version`, `game_version`, `info`. `game_version` is the `version` of `game.toml` that wrote it, empty if there is none. It is only information; what decides whether a save has to be lifted is `version` |
 | `save.latest()` | For "Continue" |
-| `save.fresh(scene, { "door" })` | For "New game": forgets facts, quests, belongings, skills, codex, conversations and minds, what happened in the scenes, and what else the game names in `store`, then loads the scene. Saves stay. |
+| `save.fresh(scene, { "door" })` | For "New game": forgets facts, quests, belongings, skills, codex, conversations and minds, what happened in scenes and zones (`remember`), and what else the game names in `store`, then loads the scene. Saves stay. |
 | `save.picture(slot)` | Name for `ui:image`, nil if there is none |
 | `save.exists(slot)`, `save.delete(slot)` | |
 | `save.slots`, `save.version` | From `[save]` in `game.toml`, read only. Your menu decides how many slots it shows |
@@ -81,7 +81,7 @@ With `remember`, a zone that is unloaded and comes back looks the way it was lef
 
 ## Files
 
-Saves are in the folder of the player, `<slot>.save` with a head, a checksum and the content. A file is written beside the old one and then takes its place, and the last one stays as `.bak`: a crash or a full disk costs at most the newest save. A damaged file is reported and the older one is used. Each slot is one file, so cloud services can copy it. In dev mode they are in `cache/saves/<game>/`.
+Saves are in the folder of the player, `<slot>.save` with a head, a checksum and the content. A file is written beside the old one and then takes its place, and the last one stays as `.bak`: a crash or a full disk costs at most the newest save. A damaged file is reported and the older one is used. Each slot is one file, so cloud services can copy it. In dev mode they are in `cache/saves/<game>/`, those from playing in the editor in `cache/editor/<game>/saves/`.
 
 ## A new version of the game
 

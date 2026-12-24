@@ -1,6 +1,6 @@
 # Known limitations
 
-Skald 0.0.1 is the first public version. Formats, script functions and commands can still change without notice.
+Skald 0.2.0 is an early version. Formats, script functions and commands can still change without notice.
 
 ## Hardware
 
@@ -19,7 +19,7 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 
 - Models of characters have to fit into graphics memory as a whole. Everything else is streamed in pages, textures by size.
 - Worlds reach about 4 km from the origin, [landscapes](land.md) 8 km.
-- In a landscape, water is drawn within 500 m of the camera. Further away the ground is painted like water. Things and characters swim there all the same, but its lakes have no swell and no [`sim`](scene-format.md#water-that-rises-and-runs).
+- In a landscape, water is drawn within 500 m of the camera. Further away the ground is painted like water. Things and characters swim there all the same, with the same level and swell, but without [`sim`](scene-format.md#water-that-rises-and-runs).
 - A zone that leaves forgets what happened in it, unless the game asks for more with [`remember`](saving.md) or the script writes it into `store`.
 - Characters [walk on fixed colliders](scene-format.md#what-characters-walk-on) and on loose bodies [from 25 kg on](physics.md), but not on each other. Ladders, ledges, ropes and water need the module [`skald/traverse`](traversal.md).
 - A [simulation](simulation.md) draws what is in view up to the limit above. People in it walk on streets and in straight lines beside them, they do not use the navigation mesh, and entities do not collide with them.
@@ -43,12 +43,13 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 - Maps of rhombs and hexagons are for games seen from above: with gravity their slanted edges count as boxes.
 - Shadows come from the outlines of bodies and tiles, not from the pictures.
 - The camera does not turn.
+- In the pixel style all layers share one grid of points, and only the picture as a whole moves by less than a point. So a figure that the camera follows trembles by up to one point against the gliding background, and layers with a `parallax` other than 1 by up to half a point. Rounding camera and figure together would only move the tremble to the background; without any, every layer and the figure would need a picture of its own.
 
 ## Game code
 
 - In a [split screen](building-blocks.md#skaldplayers) the echo of the room, `world.weather`, the wind that moves cloth and the grip of roads follow the first picture, and there is no frame generation. Every picture costs about what a whole one of its size costs.
 - [Playing together](networking.md) has only been tried on one computer, over simulated bad lines and between programs on it. Nobody has played it over the internet yet.
-- On a server, [simulated water](scene-format.md#water-that-rises-and-runs) of a [landscape](land.md) lies only around its own camera, not around players far away from it. With `rollback` the lakes of a landscape are flat for whatever swims in them: no swell and no `sim`.
+- On a server, [simulated water](scene-format.md#water-that-rises-and-runs) of a [landscape](land.md) lies only around its own camera, not around players far away from it. With `rollback` a lake of a landscape with `sim` is flat for whatever swims in it.
 - A game with a server computes walking figures and [cars](cars.md) ahead. Climbing, riding, carts, boats and loose bodies answer after one round trip.
 - That a figure falls is not shared. Rubble that knocks somebody over (`knock` in [`[ragdoll]`](physics.md#ragdolls)) can do so on one computer and miss on another, because every program lets its own rubble fly. Where it matters, leave `knock` out, let the server decide, share a field such as `down` and call `e:fall` where it changes. With `rollback` everybody sees the same.
 - With `rollback` every program is one player: two people at one computer in a [split screen](building-blocks.md#skaldplayers) can only join a [server](networking.md#two-people-at-one-computer) together. A [simulation](simulation.md#several-players) is not shared with it either.

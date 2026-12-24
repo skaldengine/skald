@@ -21,17 +21,15 @@ pub(in crate::script) fn methods<M: UserDataMethods<WorldU>>(m: &mut M) {
         })
     });
     m.add_method("replay_cars", |lua, _, at: Option<f32>| {
-        let Some(at) = at.filter(|t| t.is_finite()) else { return stop(lua) };
+        let Some(at) = at.filter(|t| t.is_finite()) else { return stop(lua).map(|()| None) };
         // Hier stünden die Autos dann woanders als bei allen anderen
         let shared = lua.app_data_ref::<SharedNet>().map(|n| n.clone());
         if shared.is_some_and(|n| n.borrow().online()) {
             return bad("cars cannot be replayed while others play along: leave the network game first");
         }
-        attempt(lua, |w| {
-            if w.garage.as_mut().is_some_and(|g| g.play(at)) {
-                return Ok(());
-            }
-            bad("nothing was recorded: call world:record_cars() before the race")
+        attempt(lua, |w| match w.garage.as_mut().and_then(|g| g.play(at)) {
+            Some(shown) => Ok(Some(shown)),
+            None => bad("nothing was recorded: call world:record_cars() before the race"),
         })
     });
     m.add_method("recorded_cars", |lua, _, ()| with(lua, |w| w.garage.as_ref().and_then(|g| g.recorded()).unzip()));

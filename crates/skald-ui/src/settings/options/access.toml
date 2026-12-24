@@ -106,3 +106,19 @@ step = 10
 unit = "%"
 zero = { en = "Off", de = "Aus" }
 default = 50
+
+[[option]]
+key = "access.team_colours"
+asked = true
+label = { en = "Colours of the teams", de = "Farben der Mannschaften" }
+help = { en = "Colours that are easy to tell apart, for the teams and for good and bad.", de = "Farben, die sich leicht unterscheiden lassen, für die Mannschaften und für Gut und Schlecht." }
+values = ["game", "blue_orange", "red_cyan"]
+names = { game = { en = "Those of the game", de = "Die des Spiels" }, blue_orange = { en = "Blue and orange", de = "Blau und Orange" }, red_cyan = { en = "Red and cyan", de = "Rot und Türkis" } }
+default = "game"
+
+[[option]]
+key = "access.sounds"
+asked = true
+label = { en = "Show sounds", de = "Geräusche anzeigen" }
+help = { en = "Signs around the middle show where steps, shots and other sounds come from.", de = "Zeichen rund um die Mitte zeigen, woher Schritte, Schüsse und anderes zu hören sind." }
+default = false

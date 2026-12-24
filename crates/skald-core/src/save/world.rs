@@ -21,9 +21,6 @@ use std::{
     sync::Arc,
 };
 
-/// Was die Engine und ihre Bausteine über Szenen aufschreiben. Zu einem neuen Spiel gehört nichts davon
-const PAST: [&str; 7] = ["_world", "_doors", "_felled", "_sim", "_parts", "_minds", "_wanted"];
-
 /// Wie die Dinge einer Szene oder Zone am Anfang waren
 #[derive(Default)]
 pub struct Memory {
@@ -171,11 +168,11 @@ impl World {
     }
     /// Bleibt in dieser Szene, was geschah, wenn man sie verlässt?
     pub(crate) fn keeps_scene(&self) -> bool {
-        self.scene.remember.unwrap_or(self.memory.remember == Remember::All)
+        !self.memory.fresh && self.scene.remember.unwrap_or(self.memory.remember == Remember::All)
     }
     /// Und in ihren Zonen?
     pub(crate) fn keeps_zones(&self) -> bool {
-        self.memory.remember != Remember::None
+        !self.memory.fresh && self.memory.remember != Remember::None
     }
     /// Lage, in der es dort steht
     pub(crate) fn began(&self, id: u32) -> Option<(Vec3, Quat)> {
@@ -210,8 +207,7 @@ impl World {
     pub(crate) fn leave(&mut self) {
         self.store.remove("_here");
         if self.memory.fresh {
-            PAST.iter().for_each(|k| drop(self.store.remove(*k)));
-            return;
+            return self.forget_past();
         }
         let here = self.scene_name.clone();
         if self.keeps_scene() {

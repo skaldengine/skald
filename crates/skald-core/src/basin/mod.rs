@@ -9,6 +9,7 @@ mod keep;
 mod sea;
 mod show;
 mod spring;
+mod stand;
 #[cfg(test)]
 mod tests;
 
@@ -16,6 +17,7 @@ pub use basin::{Basin, Push};
 pub use grid::{DRY, Grid, Surface};
 pub use keep::Stand;
 pub use spring::Spring;
+pub use stand::Kept;
 
 use crate::{assets::Height, phys::Phys};
 use glam::{Vec2, Vec3};
@@ -33,11 +35,17 @@ pub struct Pool {
     rouse: (f32, f32),
     pub swell: Option<Swell>,
     pub basin: Option<Box<Basin>>,
+    /// Ein Stück aus `Pools::land`, das um die Kamera liegt
+    copy: bool,
 }
 #[derive(Default)]
 pub struct Pools {
     /// In der Reihenfolge der Szene
     pub list: Vec<Pool>,
+    /// Alle Gewässer der Landschaft, auch die weit weg, siehe `stand.rs`
+    land: Vec<Pool>,
+    /// Uhr der Wellen
+    clock: f32,
     set: Option<Arc<WaterSet>>,
     /// Hier hat sich etwas Festes bewegt, abgetastet wird es ein Bild später
     touched: Vec<(Vec3, Vec3)>,
@@ -48,6 +56,10 @@ pub struct Pools {
 
 impl Pool {
     fn new(d: &WaterDesc, all: &[WaterDesc]) -> Self {
+        Self { basin: Basin::new(d, all).map(Box::new), ..Self::still(d) }
+    }
+    /// Ohne gerechnetes Becken
+    fn still(d: &WaterDesc) -> Self {
         Self {
             desc: d.clone(),
             lift: 0.0,
@@ -55,7 +67,8 @@ impl Pool {
             pace: 0.0,
             rouse: (1.0, 0.0),
             swell: d.swell.as_ref().and_then(Swell::new),
-            basin: Basin::new(d, all).map(Box::new),
+            basin: None,
+            copy: false,
         }
     }
     pub fn name(&self) -> &str {
@@ -86,17 +99,6 @@ impl Pool {
             && (d.abs() * 2.0).cmple(Vec2::from(self.desc.size)).all()
             && self.desc.shore.as_ref().is_none_or(|s| s.at(p) < s.margin())
     }
-    /// Dasselbe Gewässer einer Landschaft, nur um eine andere Kamera gelegt
-    fn follows(&self, d: &WaterDesc) -> bool {
-        d.land && self.desc.land && !d.name.is_empty() && self.desc.name == d.name
-    }
-    /// Seinen Stand übernehmen
-    fn resume(&mut self, o: &Self) {
-        (self.lift, self.goal, self.pace, self.rouse) = (o.lift, o.goal, o.pace, o.rouse);
-        if let (Some(new), Some(old)) = (&mut self.swell, &o.swell) {
-            new.gain = old.gain;
-        }
-    }
     /// Spiegel eines Sees oder Meeres an dieser Stelle, wenn hier nichts gerechnet wird
     fn plain(&self, p: Vec2) -> Surface {
         let (mut y, mut flow, mut normal) = (self.level(), Vec3::ZERO, Vec3::Y);
@@ -119,11 +121,9 @@ impl Pools {
     pub fn any(&self) -> bool {
         self.list.iter().any(|p| p.moves())
     }
-    pub fn find(&mut self, name: &str) -> Option<&mut Pool> {
-        self.list.iter_mut().find(|p| p.desc.name == name)
-    }
-    pub fn names(&self) -> Vec<&str> {
-        self.list.iter().map(|p| p.name()).filter(|n| !n.is_empty()).collect()
+    /// Das gerechnete Becken dieses Namens, wenn es um die Kamera liegt
+    pub fn basin(&mut self, name: &str) -> Option<&mut Basin> {
+        self.list.iter_mut().filter(|p| p.desc.name == name).find_map(|p| p.basin.as_deref_mut())
     }
     /// Andere Gewässer: Was es schon gab, behält seinen Stand.
     pub fn follow(&mut self, set: &Arc<WaterSet>) {
@@ -136,7 +136,9 @@ impl Pools {
                 Some(k) => old.swap_remove(k),
                 None => {
                     let mut new = Pool::new(d, &set.list);
-                    if let Some(o) = old.iter().chain(&self.list).find(|o| o.follows(d)) {
+                    let same = self.land.iter().find(|o| o.follows(d));
+                    new.copy = same.is_some();
+                    if let Some(o) = same.or_else(|| old.iter().chain(&self.list).find(|o| o.follows(d))) {
                         new.resume(o);
                     } else if let Some(s) = self.past.remove(&d.name) {
                         new.put_stand(&s);
@@ -169,13 +171,8 @@ impl Pools {
         self.follow(set);
         let late = std::mem::replace(&mut self.touched, std::mem::take(&mut phys.touched));
         let pushes = std::mem::take(&mut self.pushes);
+        self.rise(dt, time);
         for p in &mut self.list {
-            let way = p.goal - p.lift;
-            p.lift += way.clamp(-p.pace * dt, p.pace * dt);
-            if let Some(s) = &mut p.swell {
-                s.gain += (p.rouse.0 - s.gain).clamp(-p.rouse.1 * dt, p.rouse.1 * dt);
-                s.at_time(time);
-            }
             let level = p.level();
             let Some(b) = &mut p.basin else { continue };
             b.survey(phys, height, false);
@@ -226,11 +223,6 @@ impl Pools {
             );
         }
         best.map(|b| (b.1, b.2))
-    }
-    /// Um so viel steht dieses Gewässer einer Landschaft anders als in seiner Datei
-    pub fn lift(&self, name: &str) -> f32 {
-        let own = |q: &&Pool| q.desc.land && !name.is_empty() && q.desc.name == name;
-        self.list.iter().find(own).map_or(0.0, |q| q.lift)
     }
 }
 /// Wie wenig ein Spiegel in Höhe `y` zu einem Ort in Höhe `p` gehört. Was knapp unter ihm liegt, kann ihn noch tragen

@@ -8,19 +8,20 @@ pub fn brand(exe: &Path, dir: &Path, game: &GameInfo, icon: Option<&[u8]>) -> Re
     if !cfg!(windows) {
         return Ok(exe.into());
     }
-    std::fs::create_dir_all(dir)?;
+    std::fs::create_dir_all(dir).with_context(|| format!("The folder {} cannot be created", dir.display()))?;
     let to = dir.join("player.exe");
     let mut all = vec![(VERSION, 1, properties(&game.title, &game.version))];
     all.extend(icon.map(pictures).into_iter().flatten());
     // Virenwächter halten ein frisches Programm gern noch einen Augenblick fest
+    let new = std::fs::read(exe).with_context(|| format!("could not read {}", exe.display()))?;
     for wait in [100, 500, 2000] {
-        std::fs::write(&to, std::fs::read(exe)?)?;
-        if write(&to, &all).is_ok() {
+        if std::fs::write(&to, &new).is_ok() && write(&to, &all).is_ok() {
             return Ok(to);
         }
         std::thread::sleep(std::time::Duration::from_millis(wait));
     }
-    write(&to, &all).with_context(|| format!("The name and icon could not be written into {}", to.display()))?;
+    let r = std::fs::write(&to, &new).and_then(|_| write(&to, &all));
+    r.with_context(|| format!("The name and icon could not be written into {}", to.display()))?;
     Ok(to)
 }
 

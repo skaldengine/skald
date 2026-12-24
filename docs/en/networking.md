@@ -11,6 +11,8 @@ There are two models. Scripts look the same in both.
 | `server` | One program decides, the others send their input. Your own figure answers at once and is corrected if the server disagrees, everything else is shown a moment late but smooth. | Up to 64 players, large worlds, competitive games |
 | `rollback` | Everyone computes everything. Missing input is guessed, and if a guess was wrong the last moments are computed again. | 2 to 8 players: fighting, racing, co-op |
 
+[Your first multiplayer game](first-online-game.md) builds a small one file by file. The next section takes one that is finished.
+
 ## Two of you in five minutes
 
 ```sh
@@ -24,8 +26,8 @@ skald play
 **On two computers in the same network**
 
 1. Both need the same files. Copy the folder `mygame` to the other computer, or build the game with `skald build` and copy that. Whoever has other files is shown as *another version* and cannot come in.
-2. One chooses *Host a game*. The match begins. Windows asks once whether Skald may be reached from the network: allow it for private networks. The pause menu shows the address, for example `192.168.1.20`.
-3. The other one chooses *Join a game*. The match of the first one is in the list. If it is not, *Type an address* always works.
+2. One chooses *Host a game* and is in the [waiting room](matches.md#a-waiting-room). Windows asks once whether Skald may be reached from the network: allow it for private networks. The pause menu shows the address, for example `192.168.1.20`.
+3. The other one chooses *Join a game*. The match of the first one is in the list. If it is not, *Type an address* always works. When everybody has pressed Enter, or A on a gamepad, the match begins.
 
 **Without a menu**, for example from a terminal on both sides: `skald play --host`, and `skald play --join 192.168.1.20`.
 
@@ -39,11 +41,11 @@ What to change first:
 
 | File | |
 |---|---|
-| `matches/clash.toml`, `matches/hold.toml` | Players per team, points, time, where they come from. More modes: [Matches](matches.md#modes) |
+| `matches/clash.toml`, `hold.toml`, `last.toml` | Players per team, points, time, where they come from. More modes: [Matches](matches.md#modes) |
 | `weapons/*.toml` | Damage, rate, spread, recoil, magazine: [Weapons](weapons.md) |
 | `scenes/start/walls.toml` | The yard, on a grid of 4 m |
 | `scripts/title.luau` | The menu: `net.host`, `net.find`, `net.join`, and nothing else |
-| `net.toml` | How many may play. `with = ["match"]` shares the whole match |
+| `net.toml` | How many may play and how many may [look on](matches.md#watching-a-match). `with = ["match"]` shares the whole match |
 
 Your own things, a door, a flag, a message, are shared as the next section shows.
 
@@ -143,7 +145,7 @@ Without a connection the same script runs as if you were alone on your own serve
 | `sight` | false | `true`: whoever cannot see it does not learn where it is, see [Nothing to find behind a wall](#nothing-to-find-behind-a-wall) |
 | `open` | none | With `sight`: names from `fields` that everybody learns all the same, for example `["team", "score"]` |
 
-An entity that is in the scene file exists on both sides, and only what changes is sent. An entity that the server creates with `world:spawn` appears on every client in range, and disappears when the server removes it. Entities that match nothing are local: use them for effects.
+An entity that is in the scene file exists on both sides, and only what changes is sent. An entity that the server creates with `world:spawn` appears on every client in range, and disappears when the server removes it. Entities that match nothing are local: use them for effects. As long as a client has heard nothing about an entity of the scene, because it is just joining or because the entity is out of range, `e.net.<name>` is what every field begins with: the lowest number, `false`, the first word or `nil`.
 
 [Zones](scene-format.md#zone-parts-of-a-large-world) come and go on the server around the figure of every player, on a client around its own camera. An entity from the file of a zone can be shared like one from the scene. With `rollback` all zones are there from the start, because everybody has to compute the same.
 
@@ -387,7 +389,7 @@ end)
 
 ### Rollback
 
-With `model = "rollback"` all programs start from the same state and exchange only input. What the game remembers is saved every few steps and restored when a guess was wrong: entities, characters with their animation, loose bodies, debris, joints, cloth and soft bodies, random numbers, time, gravity, `env`, the sky and the weather, in a 2D scene also its maps, camera and water, `net.state`, `store`, and the variables and tables of your scripts. As long as nothing is guessed, nothing is saved. The rules:
+With `model = "rollback"` all programs start from the same state and exchange only input. What the game remembers is saved every few steps and restored when a guess was wrong: entities, characters with their animation, loose bodies, debris, joints, cloth and soft bodies, random numbers, time, gravity, `env`, the sky and the weather, the level and swell of water, in a 2D scene also its maps, camera and water, `net.state`, `store`, and the variables and tables of your scripts. As long as nothing is guessed, nothing is saved. The rules:
 
 - Use `p.input` of the players, not the global `input`, for everything that changes the game. The camera and menus use the global one.
 - `wait()` cannot be rewound. Use `net.after(seconds, f)`, which can. A script that waits inside the game gets an error that says so.

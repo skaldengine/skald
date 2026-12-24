@@ -174,7 +174,7 @@ An FBX file says which unit and which axes it uses. The import follows it: every
 | Hidden objects | Left out |
 | NURBS, subdivision, movements from a cache file | Left out, or taken as the coarse mesh |
 
-Pictures inside the file are used. Others are looked for where the file says, then by name next to the file and in `textures/`, `<file>.fbm/`, `../` and `../textures/`, also with another ending. A picture that is missing is named, and the material comes without it. Full paths such as `C:\work\wood.png` point to somebody else's computer, only their last part counts.
+Pictures inside the file are used. Others are looked for where the file says, as long as that is below its folder, then by name next to the file and in `textures/`, `<file>.fbm/`, `../` and `../textures/`, also with another ending. A picture that is missing is named, and the material comes without it. Full paths such as `C:\work\wood.png` point to somebody else's computer, only their last part counts.
 
 Most FBX files know nothing of metalness and roughness. Shininess becomes roughness, metal stays 0 unless the file says otherwise, and transparency is worked out from colour and factor. Materials of Blender, of 3ds Max (Physical, PBR) and of Arnold carry the real values, and those are taken. A bump picture becomes a normal map. Look at the materials after an import from an old file, and set `metal` and `rough` in `materials.toml` where they are wrong.
 
@@ -201,7 +201,7 @@ OBJ knows no unit and no axes. The import assumes metres, or centimetres if the 
 
 ## Importing again
 
-Changed the model? Import it again, with the same command or just by its name: `skald import chair` repeats the import from the same file with the same options.
+Changed the model? Import it again, with the same command or just by its name: `skald import chair` repeats the import from the same file with the same options. Options you add count too: `skald import chair --scale 2` changes the size and keeps the rest.
 
 | | |
 |---|---|
@@ -209,6 +209,8 @@ Changed the model? Import it again, with the same command or just by its name: `
 | Materials | Only what changed in the file changes in `materials.toml`. A value you have set yourself stays, together with your comments and the keys you added. The import names what it kept |
 | `characters/`, `anims/`, `prefabs/` | Stay as they are. Delete a file to get a new one |
 | With `--scene`: the things in `scenes/<scene>/`, `clips/`, `cutscenes/` | Written again as long as nobody has changed them. The light in `scenes/<scene>.toml` and the script stay |
+
+Only the file a model came from replaces it. If another file would get the same name, the import stops before it writes that model and says whose it is: a second `chair.glb` from another folder, or a `chair_leg.glb` when `skald import chair.glb --split` has made a `chair_leg` already. Give it a name of its own with `--name`, or let it take the place with `--replace`. The same model in another format next to the old file counts as the same, and so does a file that has moved and is no longer where it was.
 
 To forget your changes to a material, delete its section and import again. Sections the import did not write stay untouched, so do materials from games made before Skald remembered its imports.
 
@@ -228,6 +230,8 @@ A file from the internet cannot be trusted, so every length, number and referenc
 | Edge of a picture | 16384 pixels, stored with 4096 |
 | Distance from the origin | 1000 km. Beyond it the unit is wrong, use `--scale` |
 | Length of a motion | One hour |
+
+Paths in a file are not trusted either. Pictures, buffers and `.mtl` files are only read below the folder of the model. If a path leads elsewhere, like `../../wood.png` or `C:\work\wood.png`, only its last part counts, and a file of this name next to the model is taken. The one exception is pictures of [FBX](#fbx) and OBJ files, which are also looked for by name one folder up. Scenes of Godot and Unity read nothing outside their project. A model with a picture that is missing or damaged arrives without it, and the import says which one it is. With `--scene` and `--split` the same goes for a single object that cannot be read.
 
 ## Materials
 

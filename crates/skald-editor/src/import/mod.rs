@@ -39,6 +39,25 @@ pub fn known(p: &Path) -> bool {
     let end = p.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
     skald_read::MODELS.iter().chain(&skald_read::SCENES).chain(&skald_read::MOTIONS).any(|e| *e == end)
 }
+/// Einzelne Angaben. In Anführungszeichen darf eine Leerzeichen haben, etwa ein Pfad
+fn words(s: &str) -> Vec<String> {
+    let (mut out, mut quoted, mut open) = (vec![], false, false);
+    for c in s.chars() {
+        if c == '"' {
+            quoted = !quoted;
+        } else if c.is_whitespace() && !quoted {
+            open = false;
+            continue;
+        }
+        if !std::mem::replace(&mut open, true) {
+            out.push(String::new());
+        }
+        if let Some(w) = out.last_mut().filter(|_| c != '"') {
+            w.push(c);
+        }
+    }
+    out
+}
 fn short(p: &str) -> String {
     Path::new(p).file_name().map_or(p.into(), |n| n.to_string_lossy().into_owned())
 }
@@ -48,8 +67,7 @@ impl Import {
         self.pick.is_some()
     }
     fn add(&mut self, p: &Path, options: &str) {
-        let args = options.split_whitespace().map(String::from).collect();
-        self.queue.push_back(Task { file: p.to_string_lossy().into_owned(), args });
+        self.queue.push_back(Task { file: p.to_string_lossy().into_owned(), args: words(options) });
     }
 }
 
@@ -131,5 +149,9 @@ mod tests {
         assert!(known(Path::new("a/Chair.FBX")) && known(Path::new("walk.bvh")) && known(Path::new("x.glb")));
         assert!(!known(Path::new("wood.png")) && !known(Path::new("castle.blend")));
         assert_eq!(short("a/b/c.fbx"), "c.fbx");
+        assert_eq!(
+            words(r#" --split  --bones "C:\my rigs\ä b.toml" "" "#),
+            ["--split", "--bones", r"C:\my rigs\ä b.toml", ""]
+        );
     }
 }

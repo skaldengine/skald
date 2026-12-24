@@ -38,8 +38,9 @@ pub fn clear(doc: &Doc, src: &Value, b: &Base, name: &str, i: &mut Import) -> Re
     if mode != "MASK" && mode != "BLEND" {
         return Ok(Clear::Solid);
     }
-    let seen = index(&textures(src)[0]["index"]).map(|t| anyhow::Ok(Seen::of(&doc.image(t)?))).transpose()?;
-    let seen = seen.unwrap_or(Seen::FULL);
+    // Ein kaputtes Bild zählt wie keines. Dass es fehlt, sagt `textures.rs`
+    let img = index(&textures(src)[0]["index"]).and_then(|t| doc.image(t).ok());
+    let seen = img.map_or(Seen::FULL, |i| Seen::of(&i));
     if mode == "MASK" {
         let limit = float(&src["alphaCutoff"], 0.5) / b.alpha.max(1e-3);
         if seen.high < limit {
@@ -148,8 +149,8 @@ fn transmission(doc: &Doc, src: &Value, b: &Base, scale: f32) -> Result<Option<G
 
 /// Mittel des Bilds für Rauheit (y) und Metall (z), 1 ohne Bild
 pub fn mean(doc: &Doc, src: &Value) -> Result<Vec3> {
-    let Some(t) = index(&textures(src)[2]["index"]) else { return Ok(Vec3::ONE) };
-    let img = doc.image(t)?;
+    let img = index(&textures(src)[2]["index"]).and_then(|t| doc.image(t).ok());
+    let Some(img) = img else { return Ok(Vec3::ONE) };
     let sum = img.pixels().fold([0u64; 3], |s, p| [0, 1, 2].map(|k| s[k] + p[k] as u64));
     Ok(Vec3::from(sum.map(|s| s as f32)) / (img.width() as f32 * img.height() as f32 * 255.0).max(1.0))
 }

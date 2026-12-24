@@ -13,7 +13,7 @@ skald play
 | `story` | A valley, somebody who asks for help, a conversation with choices, a quest, a cutscene, saving | [dialogue](dialogue.md), [quests](quests.md), [cutscenes](cutscenes.md), [saving](saving.md) |
 | `thirdperson` | A meadow between mountains, a figure seen from behind, stairs, a bridge, a floating stone | `skald/player` third, parts |
 | `firstperson` | Halls with switches, doors, beams, walls to run along, a clock | `skald/player` first, parts |
-| `arena` | A walled yard for two teams of three, three guns, two kinds of match. At once with bots, over the network by *Host* and *Join* in its menu, or up to four people at one screen | [`skald/match`](matches.md), [weapons](weapons.md), [`net.toml`](networking.md) |
+| `arena` | A walled yard for two teams of three, three guns, three kinds of match. At once with bots, over the network by *Host* and *Join* in its menu, or up to four people at one screen | [`skald/match`](matches.md), [weapons](weapons.md), [`net.toml`](networking.md) |
 | `platformer` | Islands in the air, coins, springs, moving platforms, checkpoints | `skald/player` side, parts |
 | `platformer2d` | A glowing forest in painted flat pictures: run, jump, swim, dash, collect lights | [`canvas`](2d.md), `skald/platformer` |
 | `topdown` | A yard at night, enemies in five waves, a gun, barrels that explode | `skald/player` top, `skald/health`, `spawn.wave` |
@@ -32,6 +32,8 @@ skald play
 Without `--kind` it is `thirdperson`. For anything that people play with each other over a network start with `arena`: [two of you in five minutes](networking.md#two-of-you-in-five-minutes).
 
 All of them run at once, without downloads: models, textures and sounds are generated into the game folder as ordinary files. All of them can be played with the keyboard and with a gamepad, show their keys on the screen for the first seconds, and have a pause menu with a new start and the settings. `README.md` in the new game lists the keys and says what to change first. All of them pass `skald check`, and a bot plays each of them to its end in `skald test`.
+
+Whoever would rather build a small game file by file than read a finished one follows [Your first action game](first-3d-game.md), [Your first 2D game](2d.md#your-first-2d-game) or [Your first multiplayer game](first-online-game.md).
 
 ## In a landscape of your own
 
@@ -68,4 +70,4 @@ art = ["meadow"]                     # anything else that is computed: src/art/<
 
 ## Coming from another engine
 
-[Coming from Unity](from-unity.md) and [Coming from Unreal](from-unreal.md) say what is called what, and what is missing.
+[Coming from Unity](from-unity.md), [Coming from Unreal](from-unreal.md) and [Coming from Godot](from-godot.md) say what is called what, and what is missing.

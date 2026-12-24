@@ -6,20 +6,23 @@ mod blend;
 mod bodies;
 pub mod book;
 mod bus;
-mod change;
 mod emit;
 mod hear;
 mod item;
 mod music;
+mod pass;
 mod play;
 mod rank;
+mod ready;
 mod shape;
+mod signs;
 mod state;
 mod talk;
 mod tape;
 mod voice;
 
 pub use bus::{Bus, devices, microphones};
+pub use signs::{Sign, signs};
 pub use skald_sound::{RATE, mixer::Speakers};
 pub use tape::Tape;
 
@@ -63,13 +66,15 @@ pub struct Audio {
     blend: blend::Blend,
     music: music::Player,
     talk: talk::Talk,
+    /// Datei der letzten Sprachaufnahme
+    spoken: Option<String>,
     values: BTreeMap<String, f32>,
     scene: String,
     missing: Vec<String>,
 }
 
 impl Audio {
-    /// `None`, wenn es kein Ausgabegerät gibt. Das Spiel läuft dann stumm.
+    /// Ohne Ausgabegerät läuft alles stumm, bis eines da ist. `None` nur, wenn das System keinen Thread hergibt.
     /// `device`: Name aus [`devices`]
     pub fn open(dirs: &[PathBuf], device: &str) -> Option<Self> {
         match Self::new(dirs, Target::Device(None, bus::plain(device).into())) {
@@ -107,6 +112,7 @@ impl Audio {
             blend: Default::default(),
             music: Default::default(),
             talk: Default::default(),
+            spoken: None,
             values: BTreeMap::new(),
             scene: String::new(),
             missing: vec![],
@@ -181,6 +187,7 @@ impl Audio {
         self.run_emitters(w);
         self.run_beds(w, dt);
         self.run_bodies(w, dt);
+        self.see_files();
         self.move_items(w, dt);
         self.rank(w);
         self.run_space(w);
@@ -191,7 +198,7 @@ impl Audio {
     fn collect(&mut self) {
         while let Some(b) = self.board.back() {
             match b {
-                Back::Done(v) => self.items.retain(|i| i.looped || i.voice != Some(v.id)),
+                Back::Done(v) => self.ended(v.id),
                 Back::Used(p) => self.music.used(p),
                 _ => {}
             }
@@ -211,9 +218,10 @@ impl Audio {
             AudioCmd::Voice { file, pos, vol } => self.speak(&file, pos, vol, w),
             AudioCmd::VoiceStop => self.stop(&Owner::Voice, voice::CUT),
             AudioCmd::Snapshot { name, weight, fade } => self.blend.want(&self.book, &name, weight, fade),
-            AudioCmd::Value { name, value } => drop(self.values.insert(name, value)),
+            AudioCmd::Value { name, value } if value.is_finite() => drop(self.values.insert(name, value)),
+            AudioCmd::Value { name, .. } => self.tell(format!("audio:set(\"{name}\") did not get a number")),
             AudioCmd::Music(t) => self.music.tell(t, &self.book, &mut self.board, &mut self.lib, self.tape),
-            AudioCmd::Pass => self.pass(),
+            AudioCmd::Pass { shift, ids } => self.pass(shift, &ids),
             AudioCmd::Cut { loaded } => self.cut(loaded),
             AudioCmd::StopAll { fade } => self.silence(fade),
         }

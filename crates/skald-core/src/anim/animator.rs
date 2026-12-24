@@ -12,6 +12,7 @@ use super::{
     life::Life,
     math::damp,
     motion::{Aim, Go, Motion, Warp},
+    own::Player,
     rig::Rig,
     saddle::{Bounce, Ride},
     settle::{FOOT, Settle},
@@ -108,6 +109,8 @@ pub struct Animator {
     pub warp: Option<Warp>,
     /// Nur für Figuren mit Knochenbewegungen
     pub motion: Option<Box<Motion>>,
+    /// Aufnahmen für Skelette, die keine Menschen sind
+    pub(super) own: Player,
     /// Sekunden, in denen nach einer Landung noch der Gang die Beine führt
     pub(super) lands: f32,
     /// Wohin Ellenbogen und Knie zuletzt knickten, in Figurachsen
@@ -172,6 +175,7 @@ impl Animator {
             stand: None,
             warp: None,
             motion: None,
+            own: Player::default(),
             lands: 0.0,
             bent: [None; 4],
             push: [Vec3::ZERO; 4],

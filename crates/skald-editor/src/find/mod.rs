@@ -271,6 +271,7 @@ fn pick(cx: &mut Cx, file: &str, line: u32) {
     let p = &cx.ed.docs.p;
     let Some(i) = p.list(file).into_iter().rfind(|i| i.line <= line) else { return };
     let row = p.rows(i.id).into_iter().map(|r| Item::row(i.id, r)).find(|r| p.line(*r) == Some(line));
+    crate::inside::make_way(cx, i.id);
     cx.ed.select.only(row.unwrap_or(i.id.into()));
     cx.ed.show.push("inspector".into());
     if matches!(i.kind, Kind::Thing(_)) {

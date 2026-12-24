@@ -1,6 +1,6 @@
 -- Stimme und Gesicht. Aufnahmen heißen wie der Schlüssel ihrer Zeile: voice/<sprache>/<gespräch>/<schlüssel>.ogg.
 -- Wer ein Gesicht hat, bewegt die Lippen dazu, ohne Aufnahme allein nach dem Text.
-local V = { volume = 1 }
+local V = { volume = 1, turn = 0 } -- turn: die wievielte Zeile gerade gesprochen wird
 local last = nil -- wer zuletzt sprach
 local worn = {} -- Nummer der Figur → Stimmungen ihrer letzten Zeile
 
@@ -8,6 +8,7 @@ local function being(e) return type(e) == "userdata" and e.alive end
 -- Spricht die Zeile. Gibt die Länge der Aufnahme zurück, nil = keine da. secs: so lange steht sie ohne Aufnahme,
 -- flat: aus der Mitte statt vom Ort der Figur
 function V.say(e, key, text, secs, flat)
+    V.turn += 1
     local there = being(e)
     local long = audio:voice(key, if there and not flat then e.pos + UP * 1.6 * e.scale else nil, V.volume)
     if there then

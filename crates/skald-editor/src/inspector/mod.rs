@@ -7,6 +7,7 @@ pub mod help;
 pub mod hints;
 mod kinds;
 mod list;
+mod many;
 pub mod names;
 mod numbers;
 pub mod parts;

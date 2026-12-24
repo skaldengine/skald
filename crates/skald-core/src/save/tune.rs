@@ -43,7 +43,7 @@ impl World {
         }
         if let Some(n) = name {
             self.audio.push(song(&n, vol, fade));
-            t.song = Some((n, vol));
+            t.song = vol.is_finite().then_some((n, vol));
         }
     }
     pub(crate) fn play_tune(&mut self, to: Tune) {
@@ -56,7 +56,8 @@ impl World {
                 }
             }
             Tune::Part { name, .. } => t.piece.iter_mut().for_each(|p| p.1 = Some(name.clone())),
-            Tune::Level(x) => t.intensity = *x,
+            Tune::Level(x) if x.is_finite() => t.intensity = *x,
+            Tune::Level(_) => {}
             Tune::Stop { .. } => (t.piece, t.chosen[1]) = (None, true),
             Tune::Sting(_) => {}
         }
@@ -84,6 +85,7 @@ impl World {
     /// Nach einem Schnitt: Was die alte Szene zuletzt noch spielen wollte, ist zu hören, aber an seinem Ort statt an
     /// einem Ding, das es hier nicht gibt
     pub(crate) fn hear_from(&mut self, old: &mut World, loaded: bool) {
+        let new = std::mem::take(&mut self.audio);
         for mut c in std::mem::take(&mut old.audio) {
             if let AudioCmd::Play { how, .. } | AudioCmd::Loop { how, .. } | AudioCmd::Hit { how, .. } = &mut c
                 && let Some(id) = how.on.take()
@@ -94,5 +96,6 @@ impl World {
             self.audio.push(c);
         }
         self.audio.push(AudioCmd::Cut { loaded });
+        self.audio.extend(new);
     }
 }

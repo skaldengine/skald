@@ -123,7 +123,7 @@ fn write(cx: &mut Cx, name: &str, text: &str, label: &str) -> bool {
 }
 /// Den ausgewählten Dingen diesen Effekt geben
 pub fn give(cx: &mut Cx, name: &str) {
-    let can = |i: &Item| cx.ed.docs.p.info(i.thing).is_some_and(|i| ["entity", "place"].contains(&i.key.as_str()));
+    let can = |i: &Item| cx.ed.docs.p.sort(i.thing).is_some_and(|i| ["entity", "place"].contains(&i.key));
     let items: Vec<ThingId> = cx.ed.select.items().iter().filter(|i| can(i)).map(|i| i.thing).collect();
     if items.is_empty() {
         return cx.ed.toasts.add(Tone::Info, "Select a thing first. Lights, water and the like take no effect");

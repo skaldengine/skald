@@ -53,6 +53,7 @@ function Switch:tick(dt)
     self:place()
 end
 function Switch:place()
+    if not self.e.alive then return end
     local o, e, k = self.o, self.e, smooth(self.k)
     if o.tilt ~= 0 then e:rotate(self.yaw, o.tilt * k, 0) else e.pos = self.home + o.press * k end
     if o.glow then e.glow = lerp(o.glow[1], o.glow[2], k) end

@@ -22,6 +22,7 @@ use crate::{Folder, files, ui::Font};
 use anyhow::{Context, Result, ensure};
 use atlas::Atlas;
 use face::{Slot, Slots};
+use glam::Vec2;
 use skald_render::Sheet;
 use std::{
     collections::{BTreeMap, HashMap},
@@ -76,10 +77,17 @@ impl Kit {
         k.load_fonts(a)?;
         for (n, i) in &k.desc.icon {
             let (d, size) = i.path();
-            svg::outline(d, size, 24.0).with_context(|| format!("ui.toml: icon '{n}'"))?;
+            let o = svg::outline(d, size, 24.0).with_context(|| format!("ui.toml: icon '{n}'"))?;
+            // Weit daneben hieße: kein Platz auf dem Bogen. Meist fehlt nur die Größe des Kastens
+            let near = |p: Vec2| p.cmpgt(Vec2::splat(-24.0)).all() && p.cmplt(Vec2::splat(48.0)).all();
+            ensure!(
+                o.points().all(near),
+                "ui.toml: icon '{n}' reaches far outside its square of {size} × {size}. Name the size it was drawn in: \
+                 {{ d = \"…\", size = 512 }}"
+            );
         }
         for n in a.list("ui", "png").into_iter().chain(a.list("ui", "jpg")) {
-            let p = ["png", "jpg"].map(|x| a.game.join(format!("ui/{n}.{x}")));
+            let p = ["png", "jpg"].map(|x| a.packs.path(&format!("ui/{n}.{x}")));
             let p = p.iter().find(|p| files::exists(p)).context("no picture")?;
             let (size, px) = skald_asset::picture(&files::read(p)?).with_context(|| p.display().to_string())?;
             k.pictures.insert(n, Arc::new(Sheet::picture(size, px)));
@@ -204,7 +212,8 @@ impl Kit {
         out.dedup();
         out
     }
-    /// Buchstaben schon einmal zeichnen, bevor sie jemand sehen will
+    /// Buchstaben schon einmal zeichnen, bevor sie jemand sehen will, solange Platz ist: Finge der Bogen dafür neu an,
+    /// fehlten die, die gerade zu sehen sind
     pub fn warm(&self, texts: &[String]) {
         if !self.has_fonts() {
             return;
@@ -216,7 +225,11 @@ impl Kit {
         for t in texts {
             for s in &fonts {
                 let l = self.set(t, s, Flow::default());
-                self.atlas.lock().unwrap().need(self, l.letters());
+                let mut atlas = self.atlas.lock().unwrap();
+                if !atlas.has_room() {
+                    return;
+                }
+                atlas.need(self, l.letters());
             }
         }
     }

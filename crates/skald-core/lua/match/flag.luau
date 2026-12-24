@@ -39,7 +39,7 @@ return function(modes)
             if f.state == "carried" then
                 local p = carrier(g, f)
                 if not p or not p.alive then
-                    f.state, f.t = "lost", g.cfg.recall
+                    f.state, f.by, f.t = "lost", "", g.cfg.recall
                     if p then p.s.carries = nil end
                 else
                     f.pos = p.e.pos
@@ -54,8 +54,9 @@ return function(modes)
                 end
             else
                 for _, p in g.players do
+                    if not p.alive or not p.e.alive then continue end
                     local far = dist(p.e.pos, f.pos) > 1.3 or math.abs(p.e.pos.y - f.pos.y) > 1.6
-                    if far or not p.alive then continue end
+                    if far then continue end
                     if p.team ~= f.team and not p.s.carries then
                         f.state, f.by, p.s.carries = "carried", p.key, f.team
                         emit("match:flag", { team = f.team, p = p, what = "taken" })

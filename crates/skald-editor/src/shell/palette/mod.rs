@@ -140,7 +140,9 @@ impl Palette {
             ui.vertical_centered(|ui| ui.weak("Nothing found"));
             ui.add_space(8.0);
         }
-        ScrollArea::vertical().max_height(460.0).show(ui, |ui| {
+        // Auch in einem niedrigen Fenster endet die Liste vor dem Rand
+        let high = (ui.ctx().content_rect().height() - 210.0).clamp(120.0, 460.0);
+        ScrollArea::vertical().max_height(high).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
             let mut last = None;
             for (i, h) in self.hits.iter().enumerate() {

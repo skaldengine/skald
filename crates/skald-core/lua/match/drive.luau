@@ -104,14 +104,17 @@ local function first(e, s, input, dt, p)
     if net.server and p ~= net.me and (c.fire or c.ability or a.left > 0 or s.s.strike > 0) then
         local todo = {}
         shooter.later = todo
-        net.rewind(p, step)
+        -- Auch nach einem Fehler: Sonst sammelte sich jeder weitere Treffer hier und geschähe nie
+        local ok, why = pcall(net.rewind, p, step)
         shooter.later = nil
+        if not ok then error(why, 0) end
         for _, g in todo do
             g()
         end
     else
         step()
     end
+    if not e.alive then return end
     local out = D.look(s, c, yaw, pitch)
     put(f, out)
     if not net.server then
@@ -131,6 +134,7 @@ net.move(function(e, input, dt, p)
         chain = false
         first(e, s, input, dt, p)
     end
+    if not e.alive then return end
     f.duck, f.push, f.leapt = st.duck, st.push, st.leapt or false
 end)
 function D.clear()

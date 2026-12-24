@@ -47,7 +47,8 @@ local function look()
     return { style = "subtitle", size = s.size * size(), max = max, even = true, align = 0.5 }
 end
 -- Zeile zeigen. l: who (Name), text, secs, color, quiet (Nebenbei Gesagtes, weicht der Hauptzeile), view (nur in
--- diesem Bild eines geteilten Bildschirms, sonst in allen)
+-- diesem Bild eines geteilten Bildschirms, sonst in allen), hold (bleibt stehen, bis jemand sie wegnimmt; lange
+-- Zeilen blättern trotzdem bis zum letzten Teil)
 function S.show(l)
     l.t = 0
     l.secs = l.secs or S.time(l.text)
@@ -72,13 +73,15 @@ local function split(l)
         all += math.max(n, 1)
     end
     l.parts, l.lang, l.scale, l.max = {}, language.now, size(), o.max
+    -- Wartet sie auf eine Taste, wandern ihre Teile in Lesezeit, und der letzte bleibt stehen
+    local whole = if l.secs == math.huge then S.time(l.text) else l.secs
     local t = 0
     for i = 1, #rows, max do
         local n = 0
         for k = i, math.min(i + max - 1, #rows) do
             n += math.max(rows[k], 1)
         end
-        local secs = l.secs * n / all
+        local secs = whole * n / all
         table.insert(l.parts, { first = i, count = math.min(max, #rows - i + 1), from = t, to = t + secs })
         t += secs
     end
@@ -87,13 +90,15 @@ local function draw(l)
     local o = look()
     if not l.parts or l.lang ~= language.now or l.scale ~= size() or l.max ~= o.max then split(l) end
     local part = l.parts[#l.parts]
+    if not part then return end
     for _, p in l.parts do
         if l.t < p.to then
             part = p
             break
         end
     end
-    local a = clamp(math.min((l.t - part.from) / 0.15, (l.secs - l.t) / 0.25), 0, 1)
+    if not part then return end
+    local a = clamp(math.min((l.t - part.from) / 0.15, if l.hold then 1 else (l.secs - l.t) / 0.25), 0, 1)
     if a <= 0 then return end
     if l.quiet then a *= 0.8 end
     panes.each(function(v)
@@ -139,7 +144,7 @@ on_tick(function(_, real)
     for _, l in { now or false, faint or false } do
         if l then
             l.t += real
-            if l.t >= l.secs then S.clear(l) end
+            if l.t >= l.secs and not l.hold then S.clear(l) end
         end
     end
 end, -80)

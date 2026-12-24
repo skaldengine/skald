@@ -140,6 +140,14 @@ pub fn find(cx: &mut Cx, a: &Asset) {
     cx.ed.run("view.focus");
     twice(cx, Some(i));
 }
+/// Gleich wird dieses Ding ausgewählt. Gehört es nicht zum offenen Prefab, geht es zurück in die Szene: Sonst nähmen die
+/// Werkzeuge seinen Ort für einen in den Achsen des Prefabs
+pub fn make_way(cx: &mut Cx, t: ThingId) {
+    let Some(open) = &cx.ed.docs.inside else { return };
+    if cx.ed.docs.p.info(t).is_some_and(|i| i.file != open.file) {
+        go(cx, vec![], None);
+    }
+}
 /// Eine Stufe heraus. Rückgabe `false`: Es war nichts offen
 pub fn leave(cx: &mut Cx) -> bool {
     let mut path = cx.ed.docs.way_in().to_vec();

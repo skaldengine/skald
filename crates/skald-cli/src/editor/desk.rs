@@ -2,7 +2,7 @@
 use super::{Opts, rewind::Rewind, snap::Snap, sound::Sound, studio::Studio, together::Together};
 use crate::{
     boot,
-    dev::Dev,
+    dev::{By, Dev},
     engine::{Ahead, Engine, Loaded},
     session::Session,
 };
@@ -74,10 +74,11 @@ impl Desk {
             ed.tabs.apart = true;
         }
         ed.docs.open(&scene)?;
+        // Erst danach: Die Sicherung eines Editors, der noch läuft, ist keine verlorene Arbeit
+        let mut dev = Dev::start(root, game, By::Editor)?;
         if !fixed {
             ed.offer_lost();
         }
-        let mut dev = Dev::start(root, game)?;
         (dev.light, dev.still) = (true, true);
         let mut d = Self {
             painter: Painter::new(&gpu, boot::shaders(root))?,
@@ -109,10 +110,14 @@ impl Desk {
     fn load(&mut self) {
         let ed = &self.shell.ed;
         let (gpu, root, game, scene) = (self.gpu.clone(), self.root.clone(), ed.game.clone(), ed.docs.scene.clone());
+        // Wer im Editor probiert, spielt mit eigenen Spielständen. Ein Lauf aus einem Skript behält keine
+        let saves = (!ed.tabs.apart).then(|| ed.dir().join("saves"));
         LOAD.begin(0, 1);
         let work = move || {
             let ahead = Ahead::new(&root, &game, Some(&scene), None)?.lenient(true);
-            Engine::load(&gpu, &root, ahead, SIZE, Duration::MAX)
+            let l = Engine::load(&gpu, &root, ahead, SIZE, Duration::MAX)?;
+            saves.iter().for_each(|d| l.open_saves(d));
+            Ok(l)
         };
         let job = std::thread::Builder::new().name("laden".into()).stack_size(8 << 20).spawn(work);
         self.job = Some(job.expect("Thread"));
@@ -164,12 +169,11 @@ impl Desk {
     fn changed(&mut self) {
         let files = std::mem::take(&mut self.dev.changed);
         self.shell.ed.disk_changed();
-        let inside = |p: &PathBuf, d: &str| p.components().any(|c| c.as_os_str() == d);
+        let inside = |p: &PathBuf, d: &str| self.dev.within(p).is_some_and(|r| r.starts_with(d));
         let own = |p: &PathBuf| {
-            ["scenes", "prefabs", "materials", "cutscenes", "lands", "tracks", "effects"]
+            ["scenes", "prefabs", "materials", "materials.toml", "cutscenes", "lands", "tracks", "effects"]
                 .into_iter()
                 .any(|d| inside(p, d))
-                || p.ends_with("materials.toml")
         };
         if let Some(s) = self.game.as_ref().filter(|_| files.iter().any(|p| inside(p, "effects")))
             && let Err(e) = s.e.game.world.borrow_mut().know_effects(&s.e.a)
@@ -223,6 +227,7 @@ impl Desk {
         {
             self.busy = self.busy.max(40);
         }
+        self.shell.ed.back_up();
         self.shell.ed.stats.ui_ms = t.elapsed().as_secs_f32() * 1000.0;
         for a in self.shell.ed.asked() {
             self.answer(a);

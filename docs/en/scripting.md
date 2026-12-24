@@ -128,7 +128,7 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | `world:ground(x, z, y)` | Terrain height. With `y`, the height of whatever carries at `y` or below: a bridge if the point is above it, the terrain under the bridge otherwise. |
 | `world:spline(name)`, `world:ground_kind(x, z)`, `world:region(pos)`, `world:plants(pos, radius)`, `world:cut_plant(id)` | Roads, ground and plants of a [landscape](land.md#in-scripts) |
 | `world:water(x, z, y)` | `{ y, depth, flow, normal, name }`: water level, depth in metres, current as a vector, direction of the surface and name of the water. With `y` the water that counts at that height, if several lie above each other. nil where there is no water |
-| `world:pool(name)` | A `[[water]]` of the scene, see [Water](#water) |
+| `world:pool(name)` | A `[[water]]` of the scene, or a river, a lake or the `sea` of its [landscape](land.md), however far away. See [Water](#water) |
 | `world:ledge(from, dir, { low, high, reach })` | The first edge in this direction, see [traversal](traversal.md#without-the-module) |
 | `world:ripple(pos, size, power)` | Ring of waves on the water, `size` = radius of the impact in metres (0.3), `power` = 1 for a thrown stone. Characters, footsteps and bodies make their own |
 | `world:rays(from, dirs, max, options)` | Many rays in one call, computed on several cores: feelers of a swarm, a radar, cover behind a hundred points. `from` is one point or as many as there are directions. With `points = true` the list holds points instead of directions, and each ray ends at its point. `radius` makes them spheres. The other options are those of `world:ray`. Returns columns: `dist[i]` (`max` if nothing was hit), `pos[i]`, `normal[i]` (zero if nothing was hit), `entity[i]` (only where there is one), and `free`, the number of rays that hit nothing. |
@@ -156,7 +156,7 @@ boat:sail(1, 0.3)                   -- ahead, slightly to starboard
 |---|---|
 | `pool.name` | |
 | `pool.level` | Current height of the calm surface. With `sim`, the height at the edges of the sea or the level of the scene file |
-| `pool.volume` | m³ of water in the computed area, nil without `sim` |
+| `pool.volume` | m³ of water in the computed area, nil without `sim`. In a landscape also nil while the camera is not near |
 | `pool:tide(y, seconds)` | Raise or lower the level in so many seconds. With `sim` and `edge = "sea"` the tide comes in from outside |
 | `pool:swell(k, seconds)` | Make the swell stronger or calmer: 1 = as in the scene, 0 = flat |
 | `pool:spring(name, rate)` | Open or close a spring or drain, m³/s |
@@ -169,7 +169,7 @@ A model that no scene mentions has to be listed under `preload` in `game.toml` b
 
 ### Scene changes
 
-`world:load("cave")` is a cut: the new scene begins from its file, only `store` and the music come along. Loops that the new scene does not name within a second fade out, and the music plays on until the new scene chooses another. Call `world:prepare("cave")` some seconds earlier and there is no waiting.
+`world:load("cave")` is a cut: the new scene begins from its file, only `store` and the music come along. The music plays on until the new scene chooses another. Loops of the old scene and its script fade out, unless the new one names them within a second. Call `world:prepare("cave")` some seconds earlier and there is no waiting.
 
 With a second argument the change is seamless. The player walks from one scene into the next and sees nothing of it:
 
@@ -248,7 +248,7 @@ Further fields of entities with a `character`:
 | `grounded` | Stands on something. Read only |
 | `ground` | The entity it stands on, nil on terrain and in the air. Read only |
 | `sliding` | Slides down something too steep to stand on. Read only |
-| `solid` | Collide with walls and others |
+| `solid` | Collide with walls and others. Without it a character goes through both, and only the terrain carries it. In a game without terrain (`height = "none"`) whatever has a collider still does |
 | `hurtable` | Can be hit |
 | `frozen` | Stop all movement and animation |
 | `root_scale` | Scales the distance clips travel |

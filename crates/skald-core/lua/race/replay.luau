@@ -22,6 +22,12 @@ function X.record(list, keep)
     cars, writing, X.moments = table.clone(list), true, {}
     lead, look = {}, 0
 end
+-- Das nächste Rennen will keine. Was ein Spiel selbst mit `world:record_cars` schreibt, geht weiter
+function X.forget()
+    if not writing then return end
+    world:record_cars(0)
+    cars, writing, X.moments, lead = {}, false, {}, {}
+end
 -- Augenblicke, die man noch einmal sehen will
 local function moment(kind, who, with)
     local last = X.moments[#X.moments]
@@ -101,8 +107,11 @@ local function film()
     if shot.who and shot.who.alive then camera.step(seat, shot.who.car, time.dt) end
 end
 local function open(n)
-    clip, X.t = n, clips[n].from
-    world:replay_cars(X.t)
+    local c = clips[n]
+    local shown = world:replay_cars(c.from)
+    -- Liegt der Anfang in einer Lücke und kam das Band von weiter hinten, hielt es davor an
+    if shown < c.from - 0.001 then shown = world:replay_cars(c.from) end
+    clip, X.t, c.from = n, shown, shown
     X.next()
 end
 
@@ -124,7 +133,7 @@ function X.play(options)
             if to - from > 1 then table.insert(clips, c) end
         end
     end
-    if #clips == 0 then clips = { { from = o.from or first, to = o.to or last } } end
+    if #clips == 0 then clips = { { from = o.from or first, to = math.min(o.to or last, last) } } end
     X.on, X.speed, X.paused, shot.n = true, o.speed, false, 0
     camera.film = film
     open(1)
@@ -172,7 +181,11 @@ function X.step(dt)
         X.next()
     end
     X.t = math.max(X.t, clips[clip].from)
-    world:replay_cars(X.t)
+    -- Während einer früheren Wiederholung schrieb niemand mit: Dort springt das Band weiter
+    local shown = world:replay_cars(X.t)
+    local jump = math.abs(shown - X.t)
+    if jump > 0.001 then X.t = shown end
+    if jump > 0.1 then camera.cut(seat) end
 end
 function X.hud()
     if not X.on or not o.hud then return end

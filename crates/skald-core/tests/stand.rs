@@ -2,7 +2,7 @@
 mod hilfe;
 
 use hilfe::{game, puppe, run};
-use skald_core::{assets::Assets, script::Game, world::AudioCmd};
+use skald_core::{assets::Assets, input::Input, script::Game, world::AudioCmd};
 
 /// Dasselbe Spiel aus seinem Spielstand
 fn again(g: &Game, a: &Assets) -> Game {
@@ -26,6 +26,37 @@ fn things_with_the_same_name_are_told_apart() {
     let mut g = again(&g, &a);
     run(&mut g, &a, 2);
     assert_eq!(at(&g), left, "another one is gone");
+}
+#[test]
+fn a_scene_that_does_not_begin_takes_nothing_with_it() {
+    let files =
+        [("scenes/s.toml", ""), ("scripts/s.luau", ""), ("scenes/t.toml", ""), ("scripts/t.luau", "error('broken')")];
+    let a = game("stand_kaputt", &files);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    g.eval("store.coins = 3; world:load('t')").unwrap();
+    let input = || Input { dt: 1.0 / 60.0, ..Default::default() };
+    assert!((0..3).any(|_| g.tick(&a, input(), [1920, 1080]).is_err()));
+    assert_eq!(g.world.borrow().store["coins"].as_f64(), Some(3.0));
+}
+#[test]
+fn a_new_game_finds_the_world_as_it_was_built() {
+    let files = [
+        ("game.toml", "title = \"t\"\nstart = \"s\"\n[save]\nremember = \"all\"\n"),
+        ("scenes/s.toml", "[[entity]]\nname = \"vase\"\nlight = {}\n"),
+        ("scripts/s.luau", ""),
+        ("scenes/t.toml", ""),
+        ("scripts/t.luau", ""),
+    ];
+    let a = game("stand_neu", &files);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    let mut gone = |code: &str| {
+        g.eval(code).unwrap();
+        run(&mut g, &a, 3);
+        g.eval("return world:find('vase') == nil").unwrap()
+    };
+    gone("world:find('vase'):remove(); world:load('t')");
+    assert_eq!(gone("world:load('s')"), "true", "a scene that is remembered");
+    assert_eq!(gone("require('skald/save').fresh('s')"), "false");
 }
 #[test]
 fn the_sky_the_fire_and_the_weather_stay() {
@@ -55,6 +86,35 @@ fn a_flat_scene_keeps_its_bodies_and_its_camera() {
     assert_eq!(g.eval("return canvas:free(v2(0, 1), v2(0.5, 0.5)), world:find('box').pos.x").unwrap(), "true 6");
 }
 #[test]
+fn doors_stay_open_and_locked() {
+    let door = |n: &str, x: u32| {
+        format!(
+            "[[entity]]\nname = \"{n}\"\npos = [{x}, 1, 0]\ncollider = {{ shape = \"box\", size = [0.5, 1, 0.05] }}\n\
+             [[nav.door]]\nname = \"{n}\"\nlocked = true\nhinge = [-0.5, 0, 0]\n"
+        )
+    };
+    let floor = "[[entity]]\npos = [0, -0.5, 0]\ncollider = { shape = \"box\", size = [6, 0.5, 4] }\n";
+    let scene = format!("[nav]\ncell = 0.25\n{floor}{}{}", door("a", 0), door("b", 3));
+    let a = game("stand_tuer", &[("scenes/s.toml", &scene), ("scripts/s.luau", "")]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    assert_eq!(g.eval("return nav:open('b')").unwrap(), "false");
+    g.eval("nav:lock('a', false); nav:open('a')").unwrap();
+    run(&mut g, &a, 90);
+    let state = "local a, b = nav:door('a'), nav:door('b'); return a.open, a.locked, b.open, b.locked";
+    assert_eq!(g.eval(state).unwrap(), "1 false 0 true");
+    let pose = |g: &Game| g.world.borrow().get(g.world.borrow().find("a").unwrap()).unwrap().xform();
+    let open = pose(&g);
+    let mut g = again(&g, &a);
+    run(&mut g, &a, 300);
+    assert_eq!(g.eval(state).unwrap(), "1 false 0 true");
+    assert!(pose(&g).abs_diff_eq(open, 1e-3));
+    // Und zu ist sie wieder genau in ihrem Rahmen
+    g.eval("nav:close('a')").unwrap();
+    run(&mut g, &a, 90);
+    let e = pose(&g);
+    assert!(e.w_axis.truncate().distance(glam::Vec3::Y) < 1e-3 && e.x_axis.x > 0.999, "{e:?}");
+}
+#[test]
 fn a_figure_of_parts_keeps_what_a_script_did_to_it() {
     let scene = "[canvas]\n[[entity]]\nname = \"doll\"\nsprite = { image = \"doll\" }\n";
     let a = game("stand_puppe", &[("scenes/s.toml", scene), ("scripts/s.luau", "")]);
@@ -73,7 +133,7 @@ fn a_figure_of_parts_keeps_what_a_script_did_to_it() {
 fn a_new_game_begins_with_untouched_scenes() {
     let info = "title = \"t\"\nstart = \"s\"\n[save]\nremember = \"all\"\n";
     let scene = "[[entity]]\nname = \"box\"\npos = [4, 0, 0]\n";
-    let a = game("stand_neu", &[("game.toml", info), ("scenes/s.toml", scene), ("scripts/s.luau", "")]);
+    let a = game("stand_frisch", &[("game.toml", info), ("scenes/s.toml", scene), ("scripts/s.luau", "")]);
     let mut g = Game::new(&a, "s", Default::default()).unwrap();
     let x = "return world:find('box').pos.x";
     g.eval("world:find('box').pos = v3(6, 0, 0); store.gold = 5; world:load('s')").unwrap();

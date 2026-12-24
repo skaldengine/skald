@@ -207,6 +207,7 @@ function Mind:choose(list, depth)
     if o.enter then o.enter(self) end
     if o.run then
         p.run = go(function() o.run(self) end)
+        p.run.who = self.e
         p.run.me, p.run.excuse = self, excuse
     end
     if o.options then self:choose(o.options, depth + 1) end
@@ -245,6 +246,8 @@ function Mind:update(dt)
     self.next = time.now + (self.o.every or 0.25) * (if self.e.watched > FAR then 3 else 1)
     self:look_around()
     if self.each then self.each() end
+    -- Wer die Stimmung hört, darf ihn entlassen oder entfernen
+    if M.by[self.e.id] ~= self or not self.e.alive then return end
     self.scores = {}
     self:choose(self.options, 1)
 end
@@ -253,7 +256,9 @@ function M.update(dt)
     -- Wer nur zusieht, denkt nicht: Der Server schickt, was seine Figuren tun
     if not world.decides then return end
     for k = #M.list, 1, -1 do
+        -- Ein `on("ai:level", …)` darf auch andere aus der Liste nehmen
         local me = M.list[k]
+        if not me then continue end
         if me.e.alive then
             me:update(dt)
         else
@@ -262,6 +267,13 @@ function M.update(dt)
         end
     end
 end
+
+-- Wer aus der Welt verschwand, ist kein Gegner mehr, noch bevor die Abläufe dieses Bildes nach seinem Ort fragen
+on_tick(function()
+    for _, me in M.list do
+        if me.foe and not me.foe.who.alive then me.foe = nil end
+    end
+end, -100)
 
 require("skald/ai/acts")(Mind)
 return M

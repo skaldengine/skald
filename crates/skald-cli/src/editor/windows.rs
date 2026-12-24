@@ -12,6 +12,7 @@ use std::{sync::Arc, time::Instant};
 use winit::{
     dpi::{PhysicalPosition, PhysicalSize},
     event_loop::ActiveEventLoop,
+    monitor::MonitorHandle,
     window::{CursorGrabMode, Theme, Window},
 };
 
@@ -31,13 +32,16 @@ pub struct Pane {
 }
 impl Pane {
     pub fn open(el: &ActiveEventLoop, gpu: &Arc<Gpu>, ctx: &Context, p: &Place, title: &str) -> Result<Self> {
+        // Größer als der Bildschirm, und die Knöpfe am unteren Rand lägen darunter
+        let fits = |m: &MonitorHandle| [m.size().width.saturating_sub(20), m.size().height.saturating_sub(90)];
+        let most = screen(el, p.pos).map_or([u32::MAX; 2], |m| fits(&m));
         let mut w = Window::default_attributes()
             .with_title(title)
-            .with_inner_size(PhysicalSize::new(p.size[0], p.size[1]))
+            .with_inner_size(PhysicalSize::new(p.size[0].min(most[0]).max(480), p.size[1].min(most[1]).max(320)))
             .with_min_inner_size(PhysicalSize::new(480, 320))
             .with_theme(Some(Theme::Dark))
             .with_maximized(p.maximized);
-        if let Some([x, y]) = p.pos.filter(|p| on_screen(el, *p)) {
+        if let Some([x, y]) = p.pos.filter(|p| el.available_monitors().any(|m| shows(&m, *p))) {
             w = w.with_position(PhysicalPosition::new(x, y));
         }
         let win = el.create_window(crate::window::dress(w))?;
@@ -97,10 +101,13 @@ impl Pane {
         }
     }
 }
-/// Liegt der Punkt auf einem Bildschirm, den es noch gibt?
-fn on_screen(el: &ActiveEventLoop, [x, y]: [i32; 2]) -> bool {
-    el.available_monitors().any(|m| {
-        let (p, s) = (m.position(), m.size());
-        (p.x - 20..p.x + s.width as i32 - 80).contains(&x) && (p.y - 20..p.y + s.height as i32 - 80).contains(&y)
-    })
+/// Der Bildschirm, auf dem ein Fenster an dieser Stelle liegt. Gibt es ihn nicht mehr, der übliche
+pub fn screen(el: &ActiveEventLoop, at: Option<[i32; 2]>) -> Option<MonitorHandle> {
+    let own = at.and_then(|at| el.available_monitors().find(|m| shows(m, at)));
+    own.or_else(|| el.primary_monitor()).or_else(|| el.available_monitors().next())
+}
+/// Liegt der Punkt auf diesem Bildschirm?
+fn shows(m: &MonitorHandle, [x, y]: [i32; 2]) -> bool {
+    let (p, s) = (m.position(), m.size());
+    (p.x - 20..p.x + s.width as i32 - 80).contains(&x) && (p.y - 20..p.y + s.height as i32 - 80).contains(&y)
 }

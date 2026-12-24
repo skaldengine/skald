@@ -44,6 +44,7 @@ Brings a model, a figure or a motion of another program into the game chosen wit
 | `--masks` | off | The vertex colours are [Skald masks](architecture.md#skraw-source-mesh), not a colour |
 | `--calm` | off | Cut-out parts do not sway in the wind |
 | `--no-motions` | off | Only the model, not its animations |
+| `--replace` | off | Take the place of [something from another file](importing.md#importing-again) that has the same name |
 | `--motions` | off | Only the animations, not the model |
 
 It writes `models/<name>.skraw`, the texture sets, sections in `materials.toml`, and for things that do not move [`prefabs/<name>.toml`](importing.md#ready-to-be-placed) with a collider. With `--scene` it writes `scenes/NAME.toml` and `scenes/NAME/<name>.toml` instead, and `clips/<name>.toml` if something moves. A second import replaces the model, the textures and the motions. In `materials.toml` it changes only what has changed in the file and keeps [what you have set yourself](importing.md#importing-again). To get a fresh section, delete it and import again.
@@ -285,7 +286,9 @@ The finished executable starts in full screen, or as the player has set it. It k
 | `--mute` | No sound |
 | `--hitches` | Record frames that take [too long](performance.md#stutters) |
 | `--report` | Test this computer and write `skald-report.html`, see [Graphics cards and reports](graphics-cards.md) |
+| `--out FILE`, `--pictures N` | With `--report`: another file, and how many pictures (10) |
 | `--join ADDRESS`, `--host` | [Play together](networking.md) |
+| `--watch` | With `--join`: only watch |
 | `--server`, `--scene NAME`, `--keep FILE` | Only a server, without a picture: its scene, and the file for what it remembers |
 | `--name TEXT`, `--password TEXT`, `--port NUMBER`, `--local` | For `--join`, `--host` and `--server` |
 | `--help` | Show this list |
@@ -445,6 +448,7 @@ The answer is `{"ok": …}` or `{"error": "…"}`.
 | `cache/playtest/<game>/` | Report, recordings and pictures of the last `skald playtest` |
 | `cache/hitches/`, `cache/crash/` | Frames that took [too long](performance.md#stutters), and [crashes](graphics-cards.md#after-a-crash) |
 | `cache/saves/<game>/` | Saved games of the dev mode |
+| `cache/editor/<game>/saves/` | Saved games from playing in the editor |
 | `cache/calm/`, `cache/upscale/`, `cache/land/` | Pictures of `skald calm`, `skald upscale` and `skald land` |
 | `cache/texts/` | Tables from `skald text export --csv` |
 | `cache/recipes/` | Pictures and cost of the examples |

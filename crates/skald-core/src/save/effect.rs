@@ -35,7 +35,7 @@ impl World {
         }
     }
     /// Beim Aufbau der Szene hat er begonnen. Was vorbei war, ist auch nicht zu hören
-    pub(super) fn put_effect(&mut self, id: u32, m: &Map<String, Value>) {
+    pub(super) fn resume_effect(&mut self, id: u32, m: &Map<String, Value>) {
         let (Some(v), Some(s)) = (m.get(KEY), self.own_effect(id)) else { return };
         if *v == json!(false) {
             let (at, source, sound) = (s.pos, s.id, s.effect.sound.as_ref().map(|n| n.name.clone()));

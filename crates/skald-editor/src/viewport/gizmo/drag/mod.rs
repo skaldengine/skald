@@ -54,7 +54,7 @@ impl Drag {
             let w = cx.live.as_ref()?.game.world.borrow();
             for (i, _) in &items {
                 // Ein Tuch rechnet in der Welt, es hängt sich an jeder Stelle neu auf
-                let soft = cx.ed.docs.p.info(i.thing).is_some_and(|x| x.key == "cloth");
+                let soft = cx.ed.docs.p.sort(i.thing).is_some_and(|x| x.key == "cloth");
                 let ids = if soft { vec![] } else { cx.ed.docs.map.ids(*i) };
                 bare |= ids.is_empty();
                 ents.extend(

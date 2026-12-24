@@ -7,7 +7,7 @@ use crate::{
 };
 use egui::{Color32, Frame, Label, Margin, RichText, ScrollArea, Sense, Stroke, Ui};
 use skald_edit::{Foreign, ThingId, Value};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 pub const PANEL: PanelInfo = PanelInfo {
     id: "review",
@@ -44,10 +44,14 @@ impl Pending {
     }
     /// Neues dazunehmen. Wer dasselbe Ding zweimal ändert, steht nur einmal da
     pub fn add(&mut self, new: Vec<Foreign>) {
+        let mut at: HashMap<ThingId, usize> = self.list.iter().enumerate().map(|(k, f)| (f.thing, k)).collect();
         for f in new {
-            match self.list.iter_mut().find(|x| x.thing == f.thing) {
-                Some(old) => old.join(f),
-                None => self.list.push(f),
+            match at.get(&f.thing) {
+                Some(k) => self.list[*k].join(f),
+                None => {
+                    at.insert(f.thing, self.list.len());
+                    self.list.push(f);
+                }
             }
         }
         self.list.retain(|f| !f.is_nothing());
@@ -67,19 +71,22 @@ fn back(cx: &mut Cx, all: &[Foreign]) {
     }
 }
 
+/// So viele Karten auf einmal: Ein Agent kann Tausende Dinge ändern
+const SHOWN: usize = 100;
+
 struct Review;
 impl Panel for Review {
     fn margin(&self) -> i8 {
         6
     }
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
-        let list = cx.ed.review.list.clone();
+        let n = cx.ed.review.list.len();
+        let list: Vec<Foreign> = cx.ed.review.list.iter().take(SHOWN).cloned().collect();
         if list.is_empty() {
             let more = "When an agent changes a file, every thing it touched appears here, with keep and undo";
             return widgets::empty(ui, icons::ROBOT, "Nothing to look at", more);
         }
         ui.horizontal(|ui| {
-            let n = list.len();
             ui.label(theme::strong(if n == 1 { "1 change".into() } else { format!("{n} changes") }));
             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                 if ui.button("Keep all").clicked() {
@@ -100,6 +107,10 @@ impl Panel for Review {
                     ui.label(RichText::new(format!("{}  {file}", icons::FILE_TEXT)).size(11.5).color(theme::FAINT));
                 }
                 card(ui, cx, f);
+            }
+            if n > SHOWN {
+                ui.add_space(6.0);
+                ui.weak(format!("{} more follow once these are decided", n - SHOWN));
             }
         });
     }
@@ -133,6 +144,7 @@ fn card(ui: &mut Ui, cx: &mut Cx, f: &Foreign) {
                 ui.label(RichText::new(word).size(11.5).color(color));
                 ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                     if ui.add(title).on_hover_text("Show it").clicked() && !f.removed() {
+                        crate::inside::make_way(cx, f.thing);
                         cx.ed.select.only(f.thing);
                         cx.ed.run("view.focus");
                     }

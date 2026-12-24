@@ -5,12 +5,14 @@ mod files;
 mod headless;
 mod install;
 mod link;
+mod lock;
 mod reload;
 mod server;
 mod world;
 
 pub use headless::headless;
 pub use link::{ask, ensure};
+pub use lock::By;
 
 use crate::{
     commands,
@@ -25,7 +27,11 @@ use serde_json::{Value, json};
 use server::Request;
 use skald_core::files::Workspace;
 use skald_render::MaterialDesc;
-use std::{path::PathBuf, sync::mpsc::Receiver, time::Instant};
+use std::{
+    path::{Path, PathBuf},
+    sync::mpsc::Receiver,
+    time::Instant,
+};
 
 pub struct Dev {
     pub root: Workspace,
@@ -52,11 +58,10 @@ pub struct Dev {
 }
 
 impl Dev {
-    pub fn start(root: &Workspace, game: &str) -> Result<Self> {
-        anyhow::ensure!(
-            link::connect(root).is_none(),
-            "A dev mode is already running for this project. End it with 'skald quit'."
-        );
+    pub fn start(root: &Workspace, game: &str, by: By) -> Result<Self> {
+        if let Some(why) = lock::taken(root) {
+            anyhow::bail!("{why}");
+        }
         let dir = root.join("cache/dev");
         std::fs::create_dir_all(&dir)?;
         Ok(Self {
@@ -73,12 +78,16 @@ impl Dev {
             id: 0,
             files: Files::watch(root, game)?,
             kitchen: Kitchen::new(),
-            requests: server::serve(root, game)?,
+            requests: server::serve(root, game, by)?,
         })
     }
     /// Hat sich irgendeine Datei geändert? Für den Neustart nach einem Ladefehler.
     pub fn touched(&mut self) -> bool {
         self.files.touched()
+    }
+    /// Weg dieser Datei im Spiel oder in einem seiner Pakete
+    pub fn within<'a>(&self, p: &'a Path) -> Option<&'a Path> {
+        self.files.within(p)
     }
 
     /// Einmal je Bild: Dateien und Befehle abarbeiten. Rückgabe: beenden.

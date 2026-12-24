@@ -31,6 +31,10 @@ impl Default for Ear {
 impl Ear {
     pub fn at(&self, w: &World, dt: f32) -> Self {
         let pos = w.seen_from.unwrap_or(w.cam.pos);
+        // Eine kaputte Kamera hört weiter von dort, wo sie zuletzt war
+        if !(pos.is_finite() && w.cam.pos.is_finite() && w.cam.target.is_finite()) {
+            return Self { speed: Vec3::ZERO, begun: false, ..*self };
+        }
         let back = (w.cam.pos - w.cam.target).normalize_or(Vec3::Z);
         let right = Vec3::Y.cross(back).normalize_or(Vec3::X);
         let v = (pos - self.pos) / dt.max(1e-3);
@@ -135,6 +139,10 @@ impl Item {
     }
     /// Tempo auf den Hörer zu verschiebt die Tonhöhe
     pub fn shift(&mut self, now: Vec3, ear: &Ear, dt: f32) {
+        // Verliert das Ding kurz seinen Ort, bliebe die Tonhöhe sonst für immer kaputt
+        if !now.is_finite() {
+            return;
+        }
         let v = self.at.map_or(Vec3::ZERO, |a| (now - a) / dt.max(1e-3));
         self.at = Some(now);
         let to = (ear.pos - now).normalize_or(Vec3::Y);
@@ -206,6 +214,19 @@ pub(super) fn wide(r: &Room) -> f32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{assets::Assets, scene::SceneDesc};
+    #[test]
+    fn a_camera_that_was_lost_for_a_moment_hears_again() {
+        let mut w = World::new(&Assets::bare(), "bare", SceneDesc::default(), 1).unwrap();
+        let mut e = Ear::default().at(&w, 0.02);
+        let good = w.cam.pos;
+        w.cam.pos = Vec3::NAN;
+        e = e.at(&w, 0.02);
+        assert!(e.pos == good && e.speed == Vec3::ZERO);
+        w.cam.pos = good + Vec3::X * 0.1;
+        e = e.at(&w, 0.02).at(&w, 0.02);
+        assert!(e.pos == w.cam.pos && e.speed.is_finite());
+    }
     #[test]
     fn sound_with_a_size_halves_with_the_distance() {
         assert_eq!(fall(1.0, Some(2.0), 200.0), 1.0);

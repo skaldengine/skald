@@ -6,6 +6,7 @@ use super::{
 };
 use crate::{
     acoustics::Route,
+    audio::signs,
     world::{AudioCmd, Ring, Tune, World},
 };
 use glam::Vec3;
@@ -132,6 +133,18 @@ impl UserData for AudioU {
                 (t.set("around", g.to_vec())?, t.set("way", way)?, t.set("dir", V3(dir))?);
             }
             Ok(Value::Table(t))
+        });
+        // Was in diesem Bild bisher zu hören ist, vom Ohr `at` aus, sonst von der Kamera
+        m.add_method("heard", |lua, _, at: Option<V3>| {
+            let all = with(lua, |w| signs(w, at.map_or_else(|| w.seen_from.unwrap_or(w.cam.pos), |p| p.0)))?;
+            let list = lua.create_table_with_capacity(all.len(), 0)?;
+            for s in all {
+                let t = lua.create_table()?;
+                (t.set("name", s.name)?, t.set("pos", V3(s.pos))?, t.set("loud", s.loud)?);
+                (t.set("hidden", s.hidden)?, t.set("on", (s.on != 0).then_some(Ent(s.on)))?);
+                list.push(t)?;
+            }
+            Ok(list)
         });
         m.add_method("measure", |lua, _, secs: Option<f32>| {
             let m = with(lua, |w| w.tape.as_ref().map(|t| t.measure(secs.unwrap_or(1.0))))?;

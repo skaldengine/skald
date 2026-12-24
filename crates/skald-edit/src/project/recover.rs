@@ -1,7 +1,7 @@
 //! Sicherung neben den Dateien: Stürzt der Editor ab, ist das Ungespeicherte noch da.
 use super::Project;
 use crate::json;
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, path::Path};
 
@@ -30,16 +30,21 @@ impl Project {
         super::disk::write(to, &json!(Side { files }).to_string())
     }
     /// Eine Sicherung zurückholen: als ein Schritt, den man wieder zurücknehmen kann. Was seitdem auf der Platte
-    /// geändert wurde, bleibt erhalten. Rückgabe: die betroffenen Dateien
+    /// geändert wurde, bleibt erhalten. Rückgabe: die betroffenen Dateien. Auch bei einem Fehler ist alles zurück, was
+    /// sich lesen ließ
     pub fn restore(&mut self, from: &Path) -> Result<Vec<String>> {
         let text = std::fs::read_to_string(from).with_context(|| format!("{} is missing", from.display()))?;
         let side: Side = serde_json::from_str(&text).with_context(|| from.display().to_string())?;
-        let mut done = vec![];
+        let (mut done, mut bad) = (vec![], vec![]);
+        self.begin("Restore unsaved changes");
         for (n, k) in side.files {
-            self.open_or_create(&n)?;
-            self.edit("Restore unsaved changes", |p| p.bring(&n, &k.text, k.disk.as_deref()))?;
-            done.push(n);
+            match self.open_or_create(&n).and_then(|_| self.bring(&n, &k.text, k.disk.as_deref())) {
+                Ok(()) => done.push(n),
+                Err(e) => bad.push(format!("{n} could not be brought back: {e:#}")),
+            }
         }
+        self.commit();
+        ensure!(bad.is_empty(), "{}", bad.join(". "));
         Ok(done)
     }
 }

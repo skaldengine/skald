@@ -146,6 +146,12 @@ pub struct Ring {
     pub delay: f32,
 }
 impl Ring {
+    /// Nur Zahlen? Eine, die keine ist, bliebe im Ton für immer
+    pub fn is_whole(&self) -> bool {
+        let one = [self.vol, self.pitch, self.range, self.size, self.least, self.priority, Some(self.delay)];
+        one.into_iter().flatten().chain(self.values.into_iter().flatten()).all(f32::is_finite)
+            && self.pos.iter().chain(&self.path).all(|p| p.is_finite())
+    }
     pub fn at(pos: Vec3, vol: f32, pitch: f32, range: f32) -> Self {
         Self { pos: Some(pos), vol: Some(vol), pitch: Some(pitch), range: Some(range), ..Default::default() }
     }
@@ -190,9 +196,13 @@ pub enum AudioCmd {
         vol: f32,
     },
     VoiceStop,
-    /// Nahtlos in der nächsten Szene: Dauerklänge, die sie nicht bald selbst nennt, blenden aus
-    Pass,
-    /// Schnitt in eine andere Szene, `loaded`: aus einem Spielstand. Dauerklänge wie bei `Pass`
+    /// Nahtlos in der nächsten Szene: Dauerklänge, die sie nicht bald selbst nennt, blenden aus.
+    /// `ids`: alte und neue Nummer der Figuren, die mitkommen
+    Pass {
+        shift: Vec3,
+        ids: Vec<(u32, u32)>,
+    },
+    /// Mit einem Schnitt in der nächsten Szene, sonst wie `Pass`. `loaded`: aus einem Spielstand
     Cut {
         loaded: bool,
     },

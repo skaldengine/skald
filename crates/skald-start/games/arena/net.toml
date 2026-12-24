@@ -1,3 +1,4 @@
 # Playing together. `match` shares figures, shots, score and clock: skald docs networking, skald docs matches
 players = 8
 with = ["match"]
+watchers = 4                # so many more may look on: skald play --join ADDRESS --watch

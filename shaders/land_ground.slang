@@ -17,19 +17,13 @@ Surf land_flat(Layer l, Work w, float3 p, float tile) {
     s.height = lerp(s.height, .5, smoothstep(.93, .74, w.n.y));
     return s;
 }
-/// Von oben, an steilen Stellen zusätzlich von der Seite: Eine Böschung zöge sonst alles zu Streifen
+/// Zweites blaues Rauschen des Bildpunkts, setzt land_pixel(). DITHER wählt schon die Zelle der Textur
+static float LEAN = .5;
+/// Von oben, an steilen Stellen von der Seite: Eine Böschung zöge sonst alles zu Streifen. Dazwischen würfelt jeder
+/// Bildpunkt, statt beides zu lesen: Bis rund 35 Grad zeigen beide Wege dieselbe Textur an derselben Stelle
 Surf land_side(Layer l, Work w, float3 p, bool sides) {
-    float k = sides ? 1 : smoothstep(.9, .78, w.n.y);
-    Surf s = {};
-    if (k < 1) s = land_flat(l, w, p, l.tile);
-    if (k > 0) {
-        Surf t = biplanar(l, p, w.n, w.wx, w.wy, P_FREE);
-        if (k < 1)
-            s = mix_surf(s, t, k);
-        else
-            s = t;
-    }
-    return s;
+    if (sides || LEAN < smoothstep(.9, .78, w.n.y)) return biplanar(l, p, w.n, w.wx, w.wy, P_FREE);
+    return land_flat(l, w, p, l.tile);
 }
 /// Ein Boden. In der Ferne dieselbe Textur viel größer, sonst sieht man ihre Kacheln als Raster
 Surf land_layer(Layer l, Work w, float3 p, bool sides) {

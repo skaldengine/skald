@@ -276,6 +276,8 @@ Loose bodies use the same pairs with the name of their own surface: `wood/stone`
 
 The [settings](settings.md) contain a volume each for everything, music, effects, ambience, voices and the interface, and the output device. They are applied to the buses of the same names. Without `bus`, the kind of the sound decides: keys that begin with `music:` belong to `music`, names or keys that begin with `voice_` or `voice:` and everything from `e:say` and `audio:voice` to `voice`, `ui_` or `ui:` to `interface`. All other loops belong to `ambience`, all other sounds to `effects`. A bus of your own should name one of these as its `parent`, so that the player can turn it down.
 
+Without an output device the game goes on in silence, and it is heard as soon as there is one. The same holds when a device is unplugged: the sound moves to the next one, or waits for it. `skald sound` shows `device: null` meanwhile.
+
 ## Music
 
 `music/<name>.toml` describes a piece. All tracks of a part run in step. Which of them are heard depends on the intensity, and parts change in time.
@@ -309,7 +311,7 @@ at = "beat"
 | `bpm`, `beats` | required, 4 | Tempo and beats per bar |
 | `volume` | 0 | |
 | `start` | required | First part |
-| `part.<name>.bars` | required | Length. The files should be exactly as long, a longer one is cut. |
+| `part.<name>.bars` | required | Length. The files should be exactly as long, a longer one rings out over the next part. A computed track fades out. |
 | `part.<name>.next` | itself | What follows |
 | `track` | | `sound`, `volume`, `rise`, `fall` |
 | `sting.<name>` | | `sound`, `volume`, `at` |
@@ -331,6 +333,7 @@ at = "beat"
 | `audio:portal(name, open)` | Open or close a [portal](#soundportal-doors-and-windows), 0–1 |
 | `audio:space()` | The room at the ear: `decay` (three bands, seconds), `size` (m, radius of a ball with the volume in view), `open` (0–1), `level`, `path` (m, mean way between two walls), `walls` (distances). nil without `space`. |
 | `audio:path(pos, size)` | How a sound from `pos` would arrive: `hidden` (0–1), `direct` (three bands), `around`, `way`, `dir` of the way round the corner |
+| `audio:heard(pos)` | The single sounds of this picture, see [Sounds to see](#sounds-to-see) |
 | `audio:stop_all(fade)` | End all loops and the music in `fade` (1) seconds |
 | `music:play(name, { fade, part })` | Start a piece, the last one fades out in `fade` (1) seconds |
 | `music:intensity(x)` | 0–1 |
@@ -345,6 +348,20 @@ on("step", function(e)
     audio:hit("boot", e.pos, clamp(e.force, 0, 1), { pos = e.pos })
 end)
 ```
+
+### Sounds to see
+
+`require("skald/earshot")` draws signs around the middle of the picture for people who do not hear: where a sound comes from, and whether it was a step, a shot, a blast or something else. The louder it arrives, the clearer the sign. A small angle beside it says that the sound was well above or below. The player switches it on with `access.sounds`, which appears in the menu if the game lists it under `use` in its [`settings.toml`](settings.md#a-games-own-options-settingstoml). Without that it costs nothing. [Matches](matches.md) load the module by themselves.
+
+```lua
+local earshot = require("skald/earshot")
+earshot.own = hero                         -- nobody needs signs for the own steps. Also function(view) → entity
+earshot.names.creak = "step"               -- "step", "shot", "blast", "other", or "" for never
+```
+
+A name that is not in `names` is sorted by what it contains: `step`, `foot` and `boot` are steps, `shot`, `gun` and `rifle` shots. `earshot.kinds` has these words, `radius`, `secs`, `most` and `faint` the rest, `earshot.draw.step = function(x, y, out, size, color)` draws another sign, and `earshot.weigh = function(sound, view)` returns how clear it should be, 0 to 1. Loops and sounds without a place have no sign. Signs show only what this computer plays anyway, so in a match over the network nobody learns more from them than others hear.
+
+`audio:heard(pos)` is what lies underneath: the single sounds of this picture so far, as they arrive at `pos` or at the camera, `{ { name, pos, loud, hidden, on }, … }`. `hidden` = something is in between. It works without loudspeakers too, in `skald test` for example.
 
 ## Hearing by looking
 

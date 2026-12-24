@@ -122,7 +122,7 @@ fn place(g: Group, id: ThingId) -> Result<Block> {
     if models.len() > 1 {
         c.push("model");
     }
-    let flat = g.base.get("sprite").is_some();
+    let flat = ["sprite", "body"].iter().any(|k| g.base.get(k).is_some());
     let some = |k: &str, i: usize| g.of.iter().any(|b| !zero(get(b, k, i)));
     c.extend(["x", "y"]);
     if !flat || some("pos", 2) {

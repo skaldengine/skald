@@ -36,14 +36,9 @@ impl Audio {
         if self.beds.key != w.zone_key() {
             self.beds.key = w.zone_key();
             self.beds.all = w.places().flat_map(|s| s.sound.ambience.clone()).collect();
-            // Was mit seiner Zone ging, nennt unten niemand mehr
-            let all = &self.beds.all;
-            let gone = |k: usize| all.get(k).is_none_or(|d| d.sound.is_empty());
-            for i in &mut self.items {
-                if matches!(i.owner, Owner::Bed(k, gap) if gone(k) || gap && !all[k].outside) && !i.leaving {
-                    i.leave(2.0);
-                }
-            }
+            // Mit einer Zone gehen ihre Grundgeräusche. Was es noch gibt, nennt sich gleich wieder
+            self.beds.next.clear();
+            self.let_go(|o| matches!(o, Owner::Bed(..)));
         }
         if self.beds.all.is_empty() {
             return;
