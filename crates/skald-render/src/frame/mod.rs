@@ -126,7 +126,12 @@ impl Renderer {
         let hairy = self.passes.hair.begin(&mut self.pipelines, &self.res, things, &eye, self.quality.hair)?;
         let skins = figures::place(cmd, &mut self.res, things, (&eye, self.levels.turn), &hairy, self.n)?;
         let rich = self.res.is_rich(things, v);
-        let grids = self.passes.compute.plan(&self.gpu, v)?;
+        let mut grids = self.passes.compute.plan(&self.gpu, v)?;
+        if !v.screens.is_empty() {
+            let (small, full) = (&t.hdr[cur], &t.full.ldr);
+            let whole = [small, full].map(|i| [i.w(), i.h()]);
+            self.passes.screens.plan(cmd, v, whole, self.live, &mut grids)?;
+        }
         let own = self.own.build(&self.res, v, things, &grids, self.n);
         let mut lists = std::mem::take(&mut self.lists);
         let has = {
@@ -193,7 +198,7 @@ impl Renderer {
         p.geometry.mine = own.shown() || fields.own;
         p.geometry.sticky = sticky;
         p.geometry.soil = if own.land || sticky { 2 } else { !v.decals.is_empty() as usize };
-        p.compute.record(cmd, &x, now)?;
+        p.compute.record(cmd, &x, now, self.measuring)?;
         cmd.scope("tracks+sky", |cmd| {
             p.tracks.record(cmd, &x, shift);
             p.weather.before(cmd, &x);

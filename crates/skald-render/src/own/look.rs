@@ -1,7 +1,7 @@
 //! Shader des Spiels an etwas, das kein Material hat: Teilchen und leuchtende Bänder.
 use super::{
     Does, Grids, Shade, Shelf,
-    parse::{CELL, LIGHT, PARTICLE, RIBBON, SCREEN, SPECK, WATER},
+    parse::{CELL, DRAW, LIGHT, PARTICLE, RIBBON, SCREEN, SPECK, WATER},
 };
 use crate::{View, res::Resources};
 use anyhow::{Result, ensure};
@@ -23,6 +23,8 @@ pub enum Hook {
     Speck,
     /// Ein Schritt über das ganze Bild
     Screen,
+    /// Dasselbe, aber in ein eigenes Bild
+    Draw,
     /// Beleuchtet alles Feste im Bild
     Light,
     /// Ein Gewässer der Szene
@@ -36,6 +38,7 @@ impl Hook {
             Self::Cell => CELL,
             Self::Speck => SPECK,
             Self::Screen => SCREEN,
+            Self::Draw => DRAW,
             Self::Light => LIGHT,
             Self::Water => WATER,
         }
@@ -47,6 +50,7 @@ impl Hook {
             Self::Cell => d.cell,
             Self::Speck => d.speck,
             Self::Screen => d.screen,
+            Self::Draw => d.draw,
             Self::Light => d.light,
             Self::Water => d.water,
         }

@@ -1,7 +1,7 @@
 //! Die Werte aller eigenen Shader auf der Karte, jedes Bild neu: Es sind wenige, und Skripte ändern sie ständig.
 //! Vorn steht je Material eine Zeile (Shader, erste Zeile seiner Werte jetzt und im letzten Bild, Weite), dahinter die
 //! Werte und für Dinge mit eigenen Werten je Material eine Zeile. Gegenstück: `own_of` in shaders/own_api.slang
-use super::{Given, Grids, Hook, Kind, OwnLook, OwnMat, Owned, Shade};
+use super::{Given, Grids, Hook, Kind, OwnLook, OwnMat, Owned, Shade, picture::source, row_name};
 use crate::{
     Instance, View,
     res::Resources,
@@ -26,7 +26,7 @@ pub(crate) struct Table {
     now: Past,
     before: Past,
 }
-/// Speicher der Schritte, und ob der jetzige (0) oder der des letzten Bildes gemeint ist
+/// Speicher und Bilder der Schritte, und ob der jetzige (0) oder der des letzten Bildes gemeint ist
 type When<'a> = (&'a Grids, usize);
 /// Netz, Umfärbung, Werte jetzt und davor
 type Key = (u32, usize, usize, usize);
@@ -101,6 +101,10 @@ impl Resources {
         for v in &s.values {
             if v.kind == Kind::Grid {
                 out.push(g.0.get(&v.name).map_or([0.0; 4], |r| r[g.1]));
+                continue;
+            }
+            if v.kind == Kind::Picture {
+                out.push(g.0.get(&row_name(source(&v.name, all))).map_or([0.0; 4], |r| r[g.1]));
                 continue;
             }
             let given = all.into_iter().flatten().rev().filter_map(|s| s.get(&v.name));
@@ -196,12 +200,23 @@ impl Table {
             res.own_looks(v.effects.looks.iter().map(|l| of(Hook::Particle, l)), grids, rows),
             res.own_looks(v.bands.iter().map(|l| of(Hook::Ribbon, l)), grids, rows),
             res.own_looks(v.compute.iter().map(|d| (Hook::Cell, &d.shader, &d.values)), grids, rows),
-            res.own_looks(v.screens.iter().map(|s| of(s.at.hook(), &s.look)), grids, rows),
+            res.own_looks(v.screens.iter().map(|s| of(s.hook(), &s.look)), grids, rows),
             res.own_waters(v, grids, rows),
         ];
         // Schritte über das Bild bekommen ihre Stärke auf einem anderen Weg, die Beleuchtung hier
         for (k, s) in v.screens.iter().enumerate() {
-            rows[out.looks[3] as usize + k][3] = s.strength;
+            let at = out.looks[3] as usize + k;
+            rows[at][3] = s.strength;
+            // Das eigene Bild ist beim Schreiben im falschen Zustand zum Lesen, dafür gibt es `old`
+            let own = s.picture.and_then(|_| grids.get(&row_name(&s.name)));
+            let shader = res.own.shelf.find(&s.look.shader);
+            let (Some(own), Some((_, shader))) = (own, shader.filter(|_| rows[at][0] > 0.0)) else { continue };
+            let first = rows[at][1] as usize;
+            for (n, _) in shader.values.iter().enumerate().filter(|v| v.1.kind == Kind::Picture) {
+                if rows[first + n] == own[0] {
+                    rows[first + n] = [0.0; 4];
+                }
+            }
         }
         out
     }

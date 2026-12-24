@@ -14,8 +14,16 @@ fn step(cx: &Cx, items: &[Item]) -> Option<Hook> {
     match (i.file.split('/').next()?, i.key.as_str()) {
         ("scenes", "compute") => Some(Hook::Cell),
         ("scenes", "screen") => {
-            let light = cx.ed.docs.p.get(items[0], "at").is_some_and(|v| v == "light");
-            Some(if light { Hook::Light } else { Hook::Screen })
+            let has = |k: &str| cx.ed.docs.p.get(items[0], k);
+            let light = has("at").is_some_and(|v| v == "light");
+            let draws = has("picture").is_some();
+            Some(if draws {
+                Hook::Draw
+            } else if light {
+                Hook::Light
+            } else {
+                Hook::Screen
+            })
         }
         ("scenes" | "prefabs", "water") => Some(Hook::Water),
         ("effects", "emitter") => Some(Hook::Particle),

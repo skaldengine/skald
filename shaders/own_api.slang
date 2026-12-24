@@ -132,6 +132,25 @@ struct Grid {
     float4 at(float2 uv) { return at(float3(uv, .5)); }
 };
 
+/// Bild, in das ein `[[screen]]` der Szene mit `picture` schreibt. Gibt es ihn dort nicht, ist er überall 0
+struct Picture {
+    int id;
+    int2 size; // in Bildpunkten
+
+    /// Weich zwischen den Bildpunkten, von 0 bis 1 über das ganze Bild. Am Rand geht es mit dem letzten weiter
+    float4 at(float2 uv) {
+        if (size.x <= 0) return 0;
+        return T2[NonUniformResourceIndex(uint(id))].SampleLevel(S_LINEAR, saturate(uv), 0);
+    }
+    /// Ein einzelner Bildpunkt
+    float4 cell(int2 c) {
+        if (size.x <= 0) return 0;
+        return T2[NonUniformResourceIndex(uint(id))].Load(int3(clamp(c, int2(0), size - 1), 0));
+    }
+    /// Breite und Höhe eines Bildpunkts in uv
+    float2 texel() { return 1 / float2(max(size, int2(1))); }
+};
+
 /// Weiches Rauschen von 0 bis 1, eine Welle je Einheit
 float noise(float3 p) { return vnoise(p); }
 /// Mehrere Größen übereinander

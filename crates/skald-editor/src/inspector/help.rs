@@ -126,6 +126,8 @@ mod tests {
         has("screen", "strength", "costs nothing");
         has("traffic", "density", "kilometre");
         has("traffic", "lamps.post", "Model");
+        has("screen", "repeat", "p.old");
+        has("screen", "picture.format", "four numbers");
         has("cloth", "settle", "already been hanging");
     }
 }

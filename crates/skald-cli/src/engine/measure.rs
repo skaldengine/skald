@@ -13,8 +13,13 @@ pub fn measure(e: &mut Engine, eye: &Eye, frames: u32) -> Result<Times> {
     let mut all = 0.0;
     // Steht das Spiel auf einem Schnitt, begänne sonst jedes Bild ohne Vorwissen
     let cut = std::mem::replace(&mut e.game.world.borrow_mut().cut, false);
+    e.r.measuring = true;
+    let mut done = Ok(());
     for i in 0..frames + 4 {
-        e.draw(None, eye)?;
+        done = e.draw(None, eye).map(drop);
+        if done.is_err() {
+            break;
+        }
         if i < 4 {
             continue;
         }
@@ -26,7 +31,9 @@ pub fn measure(e: &mut Engine, eye: &Eye, frames: u32) -> Result<Times> {
             }
         }
     }
+    e.r.measuring = false;
     e.game.world.borrow_mut().cut = cut;
+    done?;
     Ok(Times { passes: sum, total: all })
 }
 /// Auf zwei Stellen gerundet für die Ausgabe

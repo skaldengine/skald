@@ -3,7 +3,7 @@ use super::World;
 use crate::scene::SceneDesc;
 use anyhow::{Context, Result, anyhow, ensure};
 use serde_json::{Map, Value, json};
-use skald_render::{OwnLook, ScreenAt, ScreenDesc, ScreenView, Shade, Shelf};
+use skald_render::{OwnLook, ScreenAt, ScreenDesc, ScreenView, Shade, Shelf, check_pictures};
 
 struct Screen {
     desc: ScreenDesc,
@@ -33,17 +33,22 @@ impl Screens {
     }
     pub(super) fn fit(&self, shelf: &Shelf) -> Result<()> {
         self.0.iter().map(|s| &s.desc).try_for_each(|d| {
-            shelf.fits(d.at.hook(), &d.shader, &d.values).with_context(|| format!("[[screen]] '{}'", d.key()))
-        })
+            shelf.fits(d.hook(), &d.shader, &d.values).with_context(|| format!("[[screen]] '{}'", d.key()))
+        })?;
+        check_pictures(&self.0.iter().map(|s| s.desc.clone()).collect::<Vec<_>>(), shelf).context("[[screen]]")
     }
     /// Alles, was gerade zu sehen ist
     pub(super) fn view(&self, time: f32) -> Vec<ScreenView> {
         let seen = self.0.iter().map(|s| (s, s.now(time))).filter(|s| s.1 > 0.0);
         let mut all: Vec<_> = seen
             .map(|(s, strength)| ScreenView {
+                name: s.desc.key().into(),
                 look: OwnLook { shader: s.desc.shader.clone(), values: s.desc.values.clone() },
                 strength,
                 at: s.desc.at,
+                picture: s.desc.picture,
+                repeat: s.desc.repeat,
+                limit: s.desc.limit,
             })
             .collect();
         all.sort_by_key(|s| s.at != ScreenAt::Light);
@@ -83,7 +88,7 @@ impl World {
     pub fn set_screen(&mut self, name: &str, new: Shade) -> Result<()> {
         let k = self.screen_at(name)?;
         let s = &mut self.screens.0[k].desc;
-        self.shades.shelf.fits(s.at.hook(), &s.shader, &new)?;
+        self.shades.shelf.fits(s.hook(), &s.shader, &new)?;
         if new.is_empty() {
             s.values = self.scene.screen.get(k).map(|d| d.values.clone()).unwrap_or_default();
         }

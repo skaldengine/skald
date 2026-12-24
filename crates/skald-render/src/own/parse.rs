@@ -12,6 +12,8 @@ pub enum Kind {
     Image,
     /// Speicher eines `[[compute]]` mit demselben Namen. Er hat keinen Wert, den jemand setzen könnte
     Grid,
+    /// Bild eines `[[screen]]` mit `picture`: das mit demselben Namen, oder eins, das `values` nennt
+    Picture,
 }
 impl Kind {
     fn of(t: &str) -> Option<Self> {
@@ -24,6 +26,7 @@ impl Kind {
             "bool" => Self::Bool,
             "Image" => Self::Image,
             "Grid" => Self::Grid,
+            "Picture" => Self::Picture,
             _ => return None,
         })
     }
@@ -37,6 +40,7 @@ impl Kind {
             Self::Bool => "true or false".into(),
             Self::Image => "the name of a texture set".into(),
             Self::Grid => "left out, a Grid shows the [[compute]] of the scene with its name".into(),
+            Self::Picture => "the name of a [[screen]] with `picture`".into(),
         }
     }
 }
@@ -61,6 +65,8 @@ pub struct Does {
     /// Teilchen aus dem Speicher eines Schritts
     pub speck: bool,
     pub screen: bool,
+    /// Schreibt in ein eigenes Bild
+    pub draw: bool,
     /// Beleuchtet das ganze Bild
     pub light: bool,
     /// Ein Aufkleber
@@ -79,6 +85,7 @@ impl Does {
             || self.cell
             || self.speck
             || self.screen
+            || self.draw
             || self.light
             || self.decal
             || self.water
@@ -90,6 +97,7 @@ pub(super) const RIBBON: &str = "float4 ribbon(Ribbon r, Values v)";
 pub(super) const CELL: &str = "float4 cell(Cell c, Values v)";
 pub(super) const SPECK: &str = "void speck(inout Speck s, Values v)";
 pub(super) const SCREEN: &str = "float3 screen(Pixel p, Values v)";
+pub(super) const DRAW: &str = "float4 draw(Pixel p, Values v)";
 pub(super) const LIGHT: &str = "float3 light(Lit l, Values v)";
 pub(super) const DECAL: &str = "void decal(inout Surface s, Point p, Values v)";
 pub(super) const WATER: &str = "void water(inout Water w, Point p, Values v)";
@@ -185,6 +193,7 @@ pub(super) fn read(text: &str) -> Result<Head> {
             ("float4", "ribbon", "Ribbon") => (&mut d.ribbon, RIBBON),
             ("float4", "cell", "Cell") => (&mut d.cell, CELL),
             ("float3", "screen", "Pixel") => (&mut d.screen, SCREEN),
+            ("float4", "draw", "Pixel") => (&mut d.draw, DRAW),
             ("float3", "light", "Lit") => (&mut d.light, LIGHT),
             ("void", "decal", "inout" | "Surface") => (&mut d.decal, DECAL),
             ("void", "water", "inout") if next(4) == "Water" => (&mut d.water, WATER),
@@ -224,8 +233,8 @@ fn values(text: &str, t: &[Token]) -> Result<Vec<OwnValue>> {
         k += len + 1;
         let (Some(kind), Some(name)) = (Kind::of(first.0), f.get(1)) else {
             bail!(
-                "line {at}: a value has to be `float`, `float2`, `float3`, `float4`, `int`, `bool`, `Image` or `Grid`, \
-                 not `{}`",
+                "line {at}: a value has to be `float`, `float2`, `float3`, `float4`, `int`, `bool`, `Image`, `Grid` \
+                 or `Picture`, not `{}`",
                 first.0
             )
         };
@@ -277,5 +286,5 @@ fn default(kind: Kind, t: &[Token]) -> Option<[f32; 4]> {
         out = [out[0]; 4];
         n = size;
     }
-    (n == size && !matches!(kind, Kind::Image | Kind::Grid)).then_some(out)
+    (n == size && !matches!(kind, Kind::Image | Kind::Grid | Kind::Picture)).then_some(out)
 }

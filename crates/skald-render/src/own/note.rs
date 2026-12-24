@@ -16,7 +16,7 @@ impl Shelf {
 impl OwnValue {
     /// `// width of the cracks, 0 to 1`. `None`: Es steht nicht da, oder der Wert hat keine Grenzen
     pub fn range(&self) -> Option<[f32; 2]> {
-        if matches!(self.kind, Kind::Bool | Kind::Image | Kind::Grid) {
+        if matches!(self.kind, Kind::Bool | Kind::Image | Kind::Grid | Kind::Picture) {
             return None;
         }
         let words: Vec<&str> = self.note.split_whitespace().collect();

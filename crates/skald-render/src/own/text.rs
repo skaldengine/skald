@@ -81,7 +81,7 @@ pub(super) fn make(shelf: &Shelf, own: &mut Own) -> Result<()> {
                     [shader(\"fragment\")]\nOver speck_fs(Shown v) { return speck_pixel(v); }\n";
         own.made.insert("own_specks.slang".into(), format!("{look}{}{draw}", twin("own_specks_step.slang")));
     }
-    if any(|d| d.screen) {
+    if any(|d| d.screen || d.draw) {
         let step = "[shader(\"compute\")] [numthreads(8, 8, 1)]\nvoid own_screens(uint3 id: SV_DispatchThreadID) { \
                     screen_step(id.xy); }\n";
         own.made.insert("own_screens.slang".into(), twin("own_screen_step.slang") + step);

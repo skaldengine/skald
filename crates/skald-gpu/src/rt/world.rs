@@ -63,6 +63,15 @@ impl Gpu {
         *w = Some(a.clone());
         Ok(a)
     }
+    /// Hat das Bild direkt vor diesem sie gebaut oder geprüft? Nur dann leben alle Netze noch, auf die sie zeigt
+    pub fn world_stands(&self) -> bool {
+        let n = self.frame_index();
+        n > 0 && self.world_at.load(Relaxed) == n
+    }
+    /// Dieses Bild hat sie gebaut oder nachgesehen, dass darin noch alles stimmt
+    pub fn world_checked(&self) {
+        self.world_at.store(self.frame_index() + 1, Relaxed);
+    }
     /// Eine weitere Welt. Shader erreichen sie über ihre Adresse: Den zweiten Platz im Feld `TLAS` liest Intel falsch.
     pub fn tlas(&self, max: u32) -> Result<Accel> {
         self.accel_new(vk::AccelerationStructureTypeKHR::TOP_LEVEL, &[tlas_geo(0)], max, FAST)

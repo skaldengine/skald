@@ -155,6 +155,7 @@ impl World {
         cmd.barrier();
         self.all.build(cmd, first);
         self.clear.build(cmd, second);
+        cmd.gpu.world_checked();
         cmd.barrier();
     }
 

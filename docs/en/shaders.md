@@ -13,6 +13,7 @@ A game can bring its own shaders. They are small text files in [Slang](https://s
 | [Something that remembers](#memory): waves, heat, tracks, growth | `cell` | `[[compute]]` of a scene |
 | [Swarms that the graphics card moves](#particles-that-a-step-moves): fireflies, sparks, snow | `cell` and `speck` | `[[compute]]` with `specks` |
 | [The whole picture](#the-whole-picture): ink lines, night vision, a wound | `screen` | `[[screen]]` of a scene |
+| [Something in several steps](#several-steps): glow, blur, afterimages, a line around a thing | `draw` and `screen` | `[[screen]]` with `picture` |
 | [The light itself](#light-of-your-own): a drawn film, a pen drawing | `light` | `[[screen]]` with `at = "light"` |
 
 One file may hold several of them. [Values](#values), `Image` and the helpers are the same everywhere. `skald recipe shader` prints a scene with all of them: ice that melts, a rock that breathes, a pool with waves, a column of light, a stone that burns away, a circle of light on the ground, and the picture as ink. `skald recipe` also lists [small shaders ready to take along](first-shader.md#ready-to-take-along): hologram, shield, portal, dissolving, comic, toon and others.
@@ -71,7 +72,7 @@ Write at least one of them. Names and order of the parameters are fixed.
 
 ### Values
 
-Every line of `struct Values` is one value: `float`, `float2`, `float3`, `float4`, `int`, `bool`, `Image` or [`Grid`](#memory), at most 32, with a default in plain numbers. The comment behind it is shown in the editor. Limits in it, as in `// how wet it is, 0 to 1`, become those of the slider, and a `float3` whose name or comment says *colour* gets a colour field. Scripts and files may go beyond. An `Image` is the name of a [texture set](scene-format.md#materials):
+Every line of `struct Values` is one value: `float`, `float2`, `float3`, `float4`, `int`, `bool`, `Image`, [`Grid`](#memory) or [`Picture`](#several-steps), at most 32, with a default in plain numbers. The comment behind it is shown in the editor. Limits in it, as in `// how wet it is, 0 to 1`, become those of the slider, and a `float3` whose name or comment says *colour* gets a colour field. Scripts and files may go beyond. An `Image` is the name of a [texture set](scene-format.md#materials):
 
 ```c
 struct Values {
@@ -462,6 +463,7 @@ print(world:compute("ripples").hit[3])                                -- what sc
 | `rate` | 60 | Steps per second, by the clock of the game. The result does not depend on frames per second. After a long pause at most 8 steps are made up for |
 | `wrap` | false | What leaves on one side comes back on the other. Otherwise the outermost cells repeat |
 | `specks` | 0 | How many columns of cells are [drawn as particles](#particles-that-a-step-moves) |
+| `limit` | 0 | [Milliseconds](#what-a-step-may-cost) it may take on the graphics card, 0 to 100. Longer gives a warning, 0 never does |
 | `values` | | For `struct Values` |
 
 | Field of `c` | Meaning |
@@ -473,6 +475,7 @@ print(world:compute("ripples").hit[3])                                -- what sc
 | `back(uv)` | The same anywhere, soft between cells. `c.back(c.uv.xy - wind * c.dt)` carries everything along |
 | `first`, `number` | `true` in the first step, when everything is 0, and how many there were before |
 | `time`, `dt` | Seconds, and the length of a step |
+| `ray(from, dir, far)`, `sight` | How many metres it is to the next thing, see [rays of your own](#rays-of-your-own) |
 
 | Call of a `Grid` | |
 |---|---|
@@ -596,10 +599,13 @@ if world:screen("ink") > 0 then … end            -- how strong it is right now
 
 | Key of `[[screen]]` | Default | Meaning |
 |---|---|---|
-| `shader` | required | A shader with `float3 screen(Pixel p, Values v)`, with `at = "light"` one with `float3 light(Lit l, Values v)` |
+| `shader` | required | A shader with `float3 screen(Pixel p, Values v)`, with `at = "light"` one with `float3 light(Lit l, Values v)`, with `picture` one with `float4 draw(Pixel p, Values v)` |
 | `name` | that of the shader | How scripts call it |
 | `at` | `"after"` | [Where in the picture](#where-it-runs) it runs: `"after"` last, in the colours of the screen, `"before"` before upscaling, in the light of the scene, `"solid"` before water, glass and particles, `"light"` [instead of the engine's light](#light-of-your-own) |
 | `strength` | 1 | How much of the picture it replaces. At 0 it does not run and costs nothing |
+| `picture` | | It writes into [a picture of its own](#several-steps) instead of the screen |
+| `repeat` | 1 | How many turns in a row, up to 32. Each one sees the result of the one before, in `p.color`, with `picture` in `p.old(uv)` |
+| `limit` | 0 | [Milliseconds](#what-a-step-may-cost) it may take, 0 to 100. 0 is no limit |
 | `values` | | For `struct Values` |
 
 | Field of `p` | Meaning |
@@ -609,7 +615,8 @@ if world:screen("ink") > 0 then … end            -- how strong it is right now
 | `size`, `texel` | Of the picture in pixels, and of a pixel in `uv` |
 | `distance`, `world`, `view` | To what is seen there, in metres, its place in the world, and the direction from the eye |
 | `eye` | Where the camera is |
-| `time` | Seconds |
+| `time`, `dt` | Seconds, and how many since the last picture, 0 while the game is paused |
+| `sun`, `sun_dir` | Light of the sun or the moon, without shadow, and the direction to it |
 | `sky` | Nothing solid is there. Then `distance` is very large |
 | `white` | How bright white is. 1 with `"after"`, elsewhere it follows the exposure |
 | `at(uv)` | The picture somewhere else, as it was before this step |
@@ -633,6 +640,8 @@ Each of these takes a place in the picture, `p.uv` for this pixel:
 | `distance_at(uv)`, `world_at(uv)`, `normal_at(uv)` | How far away it is, where in the world, and where it faces. The normal is 0 in the sky |
 | `base_at(uv)` | Colour of the material, without light. Black in the sky |
 | `rough_at(uv)`, `metal_at(uv)` | Roughness and metal of the material |
+| `lit_at(uv)` | Whether the sun arrives there, 0 in the shadow, 1 in the sun |
+| `around_at(uv)`, `mirror_at(uv)` | All other light that arrives there, and what a mirror would show there |
 | `motion_at(uv)` | How far it moved over the picture since the last frame, in `uv`. A step back along it, `p.at(p.uv - p.motion_at(p.uv))`, shows where it came from |
 | `thing_at(uv)` | A number that is different for each entity, 0 for the sky and for grass. Good for comparing: a line belongs where it changes |
 | `mark_at(uv)` | What the game wrote into `mark` of that entity, 0 to 255 |
@@ -649,6 +658,116 @@ for _, e in world:all("guard") do e.mark = if alarm then 3 else 0 end
 `skald recipe outline --save` draws a line around everything with a mark, in one of three colours. A scene can set `mark` as well, and what hangs on an entity, like a sword, takes its mark.
 
 In the [editor](editor.md), **Create** › **Shaders of the game** adds any of them to the scene. The inspector shows the shaders that fit and a field for each value, there as well as for materials. The panel [*Shaders*](editor.md#shaders) is for writing them: the text with its errors, a picture on a ball or on a thing of the scene, and buttons to use it.
+
+## Several steps
+
+Much of what looks good over a picture cannot be said for one pixel alone: a glow needs a blurred picture, a line around a thing the way to its edge, a trail what was there before. For that a step can write into a picture of its own, and other steps read it. `shaders/glow.slang`:
+
+```c
+struct Values {
+    Picture soft; // written by `draw`, read by `screen`
+    float from = 1.2; // how bright something has to be to glow, 1 is white
+    float power = .6; // 0 to 2
+}
+
+float4 draw(Pixel p, Values v) {
+    if (p.turn == 0) return float4(max(p.color - p.white * v.from, 0), 1);
+    float2 e = p.texel * (p.turn + .5);
+    return (p.old(p.uv + e) + p.old(p.uv - e) + p.old(p.uv + float2(e.x, -e.y)) + p.old(p.uv - float2(e.x, -e.y))) / 4;
+}
+
+float3 screen(Pixel p, Values v) { return p.color + v.soft.at(p.uv).rgb * v.power; }
+```
+
+`scenes/yard.toml`:
+
+```toml
+[[screen]]
+name = "soft"
+shader = "glow"
+at = "before"
+picture = { size = 0.25 }
+repeat = 6
+limit = 0.4
+
+[[screen]]
+shader = "glow"
+at = "before"
+```
+
+Steps run in the order in which they stand in the scene, first all with `at = "solid"`, then `"before"`, then `"after"`. `draw` gets the same `p` as [`screen`](#the-whole-picture) and returns four numbers that mean whatever you like. `p.uv` goes from 0 to 1 over its own picture, `p.size` and `p.texel` are those of its own picture, and `p.color` is the screen at that place.
+
+| Key of `screen.picture` | Default | Meaning |
+|---|---|---|
+| `size` | 0.5 | A part of the screen, more than 0 up to 1, or pixels like `[512, 512]`, at most 4096 |
+| `format` | `"light"` | What a pixel holds. `"light"`: four numbers from −60,000 to 60,000 with about three digits. `"color"`: four numbers from 0 to 1, half the memory. `"number"`: a single exact number. `"numbers"`: four numbers, each exact, for places and distances |
+
+`picture = {}` takes both defaults.
+
+| Only with `picture` | Meaning |
+|---|---|
+| `p.old(uv)` | Its own picture as it was after the last turn. In the first turn: as the last frame left it. That is its memory |
+| `p.old_cell(id)` | A single pixel of it, `p.old_cell(p.id + int2(1, 0))` |
+| `p.turn`, `p.turns` | Which turn this is, from 0, and how many `repeat` asks for |
+| `p.first` | Nothing is in it yet: the scene has just begun, or the camera has jumped. `p.old` is 0 then |
+
+Every shader of the game can read such a picture: steps, materials, water, particles, `cell`. It writes `Picture name;` into its `struct Values`, and gets the picture of the `[[screen]]` with that name. With `values = { soft = "other" }` it reads another one, so one blur serves for many things. Whoever comes before the step, like every material, sees what the last frame left.
+
+| Call of a `Picture` | |
+|---|---|
+| `at(uv)` | Soft between pixels, 0 to 1 over the picture |
+| `cell(id)` | A single pixel |
+| `size`, `texel()` | Its pixels, and one of them in `uv`. `size.x == 0`: this scene has no such picture, then everything is 0 |
+
+In a file with both functions the picture is empty for its own `draw`, that is what `p.old` is for.
+
+A picture that remembers has to forget at the same speed on every computer. So count with `p.dt`:
+
+```c
+float4 draw(Pixel p, Values v) {
+    float stays = p.first ? 0 : exp(-p.dt / .3); // a third is left after .3 seconds
+    return float4(lerp(p.color, p.old(p.uv - p.motion_at(p.uv)).rgb, stays), 1);
+}
+```
+
+When the size of the window or `quality.scale` changes, what is in it is carried over. It is not part of a saved game. On a split screen each camera has its own, and with `strength = 0` it is given back to the graphics card. At most 16 in a scene. `skald recipe` lists finished ones: `glow`, `halo`, `afterimage`, `tilt_shift`.
+
+### What a step may cost
+
+`skald perf` shows every step by its name, `[[screen]] soft` or `[[compute]] ripples`, and under `shaders_of_the_game` next to its limit. `limit` is there for the computers of others. If a step takes longer than its `limit` for a second:
+
+- A `picture` whose `size` is a part of the screen gets half as wide and half as high, at most twice. The log says so once. A film, `skald shot` and the pictures of tests keep the full size, they look the same everywhere.
+- Everything else gives one warning with the measured time. A step that computes a game's waves cannot leave out half of them.
+
+It stays that way until the scene is loaded again, so nothing jumps to and fro. As a measure: at 60 frames per second a frame has 16 ms, and the engine takes most of them.
+
+### Rays of your own
+
+`screen`, `draw` and `cell` can ask what lies in some direction. This draws what is wet with a mirror of its own:
+
+```c
+float3 screen(Pixel p, Values v) {
+    if (p.sky || p.rough_at(p.uv) > .3) return p.color;
+    float3 n = p.normal_at(p.uv);
+    Hit h = p.ray(p.world + n * .02, reflect(p.view, n), 20);
+    if (!h.any) return p.color;
+    float sun = p.free(h.world + h.normal * .02, h.world + p.sun_dir * 100) ? saturate(dot(h.normal, p.sun_dir)) : 0;
+    return lerp(p.color, h.color * (p.sun * sun + p.around_at(p.uv)), .3);
+}
+```
+
+| Call | |
+|---|---|
+| `p.ray(from, dir, far)` | The first thing in this direction, up to `far` metres away, 100 if left out |
+| `h.any`, `h.distance`, `h.world` | Whether there is one, how far away, and where |
+| `h.normal`, `h.color` | Where it faces, and the mean colour of its material without light |
+| `p.free(a, b)` | Whether nothing solid stands between two places |
+| `c.ray(from, dir, far)` | In a `cell`: metres to the next thing, −1 if there is none |
+| `c.sight` | In a `cell`: whether `c.ray` works right now. In the first frame of a scene it does not, then keep what was there |
+
+Start a little above the surface, or the ray hits where it comes from. A `cell` is computed before the new frame, so it feels the things where they were a frame ago, and takes leaves as closed. Glass and particles are not in the way of any of them.
+
+One ray per pixel over the whole screen costs about as much as the shadow of the sun. Take a `picture` with `size = 0.5` for more, and a `limit`. Materials cannot send rays, because every ray that hits them would send another one.
 
 ## Light of your own
 
@@ -720,5 +839,5 @@ What follows from it:
 - **`hole`**: seen by the picture, the sun, lamps, reflections and bounced light. Rain, contact with the ground and particles that hit something take the surface as closed.
 - **Particles and ribbons** are not seen by rays, with a shader as little as without. In [2D scenes](2d.md) they keep the look of the engine.
 - **Veils**: mirrors and bounced light see what your shader draws. Shadows take the `opacity` from `materials.toml`, and beams in fog do not see it.
-- **`screen`**, **`light`** and **`cell`** are computed without neighbours on the screen: `ddx`, `fwidth` and the like do not exist there. Use `p.texel`, `l.distance` and `c.size`.
+- **`screen`**, **`draw`**, **`light`** and **`cell`** are computed without neighbours on the screen: `ddx`, `fwidth` and the like do not exist there. Use `p.texel`, `l.distance` and `c.size`.
 - Not together with `glass`, `fur`, `groom` or a `special` for skin, eyes, teeth, hair, roads and paint. `skald check` says why and what to use instead. Not `relief` together with `move` or `hole`.

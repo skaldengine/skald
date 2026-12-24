@@ -1,6 +1,6 @@
 //! `[[compute]]`: Schritte eines Spiels mit eigenem Speicher, den alle seine Shader lesen können. `[[screen]]`: Schritte
 //! über das ganze Bild.
-use super::{Hook, OwnLook, Shade, Shelf};
+use super::{Hook, OwnLook, PictureDesc, Shade, Shelf};
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -15,6 +15,11 @@ const TOTAL: u64 = 1 << 22;
 
 /// Nach so vielen Zellen darf ein Skript gleichzeitig fragen
 pub const MOST_ASKED: usize = 256;
+
+/// So oft läuft ein Schritt über das Bild höchstens hintereinander
+const TURNS: u32 = 32;
+/// Millisekunden, mehr braucht kein ganzes Bild
+const LONGEST: f32 = 100.0;
 
 /// Was in einer Zelle stand, nach der jemand gefragt hat
 #[derive(Clone, Debug, PartialEq)]
@@ -44,6 +49,8 @@ pub struct ComputeDesc {
     pub wrap: bool,
     /// So viele Teilchen zeichnet er, jedes aus einer Spalte: `speck` in seinem Shader
     pub specks: u32,
+    /// So viele Millisekunden darf er auf der Karte brauchen, sonst gibt es eine Warnung. 0 = egal
+    pub limit: f32,
     pub values: Shade,
 }
 impl Default for ComputeDesc {
@@ -55,6 +62,7 @@ impl Default for ComputeDesc {
             rate: 60.0,
             wrap: false,
             specks: 0,
+            limit: 0.0,
             values: Shade::new(),
         }
     }
@@ -80,6 +88,7 @@ impl ComputeDesc {
         );
         ensure!(self.count() <= MOST, "'{}': {} cells are too many, at most {MOST}", self.name, self.count());
         ensure!((1.0..=240.0).contains(&self.rate), "'{}': rate is 1 to 240 steps per second", self.name);
+        ensure!((0.0..=LONGEST).contains(&self.limit), "'{}': limit is 0 to {LONGEST} milliseconds", self.name);
         ensure!(
             self.specks <= self.cells()[0],
             "'{}': {} specks need as many columns, write size = [{}, {}]",
@@ -136,25 +145,48 @@ pub struct ScreenDesc {
     pub at: ScreenAt,
     /// Anteil am Bild, 0 = aus
     pub strength: f32,
+    /// Schreibt mit `draw` in ein eigenes Bild statt auf den Schirm
+    pub picture: Option<PictureDesc>,
+    /// So oft hintereinander, jeder Durchgang liest den davor
+    pub repeat: u32,
+    /// Wie bei [`ComputeDesc::limit`]. Ein eigenes Bild wird dann kleiner
+    pub limit: f32,
     pub values: Shade,
 }
 impl Default for ScreenDesc {
     fn default() -> Self {
         let (name, shader) = Default::default();
-        Self { name, shader, at: ScreenAt::After, strength: 1.0, values: Shade::new() }
+        let (at, values) = (ScreenAt::After, Shade::new());
+        Self { name, shader, at, strength: 1.0, picture: None, repeat: 1, limit: 0.0, values }
     }
 }
 impl ScreenDesc {
     pub fn key(&self) -> &str {
         if self.name.is_empty() { &self.shader } else { &self.name }
     }
+    /// Welche Funktion er braucht
+    pub fn hook(&self) -> Hook {
+        if self.picture.is_some() { Hook::Draw } else { self.at.hook() }
+    }
     /// Alle einer Szene
     pub fn check_all(all: &[Self]) -> Result<()> {
         for (k, d) in all.iter().enumerate() {
-            let key = d.key();
-            let wants = if d.at == ScreenAt::Light { "light" } else { "screen" };
+            let (key, light) = (d.key(), d.at == ScreenAt::Light);
+            let wants = match d.hook() {
+                Hook::Draw => "draw",
+                Hook::Light => "light",
+                _ => "screen",
+            };
             ensure!(!d.shader.is_empty(), "'{key}' needs a shader with a function `{wants}`");
             ensure!((0.0..=1.0).contains(&d.strength), "'{key}': strength is 0 to 1");
+            ensure!((1..=TURNS).contains(&d.repeat), "'{key}': repeat is 1 to {TURNS} turns");
+            ensure!((0.0..=LONGEST).contains(&d.limit), "'{key}': limit is 0 to {LONGEST} milliseconds");
+            ensure!(
+                !light || d.picture.is_none() && d.repeat == 1 && d.limit == 0.0,
+                "'{key}': `picture`, `repeat` and `limit` do not go together with at = \"light\", the engine asks that \
+                 function while it puts its own picture together. Write \"solid\", \"before\" or \"after\""
+            );
+            d.picture.map_or(Ok(()), |p| p.check(key))?;
             ensure!(all[..k].iter().all(|o| o.key() != key), "two of them are called '{key}', give each a name");
         }
         Ok(())
@@ -163,7 +195,17 @@ impl ScreenDesc {
 /// Einer davon in diesem Bild. In der Liste stehen die mit [`ScreenAt::Light`] vorn
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct ScreenView {
+    /// Siehe [`ScreenDesc::key`]
+    pub name: String,
     pub look: OwnLook,
     pub strength: f32,
     pub at: ScreenAt,
+    pub picture: Option<PictureDesc>,
+    pub repeat: u32,
+    pub limit: f32,
+}
+impl ScreenView {
+    pub fn hook(&self) -> Hook {
+        if self.picture.is_some() { Hook::Draw } else { self.at.hook() }
+    }
 }

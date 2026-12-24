@@ -3,7 +3,10 @@
 mod asked;
 mod specks;
 
-use super::Ctx;
+use super::{
+    Ctx,
+    screens::watch::{Watch, title},
+};
 use crate::{
     View,
     own::{CellAnswer, Grids},
@@ -33,7 +36,7 @@ struct Push {
     number: i32,
     time: f32,
     dt: f32,
-    pad: u32,
+    sight: u32,
 }
 struct Grid {
     name: String,
@@ -81,6 +84,7 @@ pub struct Compute {
     all: Vec<Grid>,
     time: f32,
     asked: Asked,
+    watch: Watch,
 }
 fn pipe(pl: &mut Pipelines) -> Option<Pipe> {
     let file = "own_cells.slang";
@@ -88,7 +92,8 @@ fn pipe(pl: &mut Pipelines) -> Option<Pipe> {
 }
 impl Compute {
     pub fn new(pl: &mut Pipelines) -> Self {
-        Self { pipe: pipe(pl), specks: specks::pipe(pl), pool: None, all: vec![], time: 0.0, asked: Asked::default() }
+        let (asked, watch) = (Asked::default(), Watch::default());
+        Self { pipe: pipe(pl), specks: specks::pipe(pl), pool: None, all: vec![], time: 0.0, asked, watch }
     }
     /// Das Spiel hat inzwischen einen solchen Shader bekommen
     pub fn want(&mut self, pl: &mut Pipelines, v: &View) -> Result<()> {
@@ -173,32 +178,49 @@ impl Compute {
         self.asked.take(n)
     }
     /// Kommt vor allem, was Shader des Spiels ruft. Ein Schritt liest nur Fertiges von denen, die vor ihm stehen
-    pub fn record(&mut self, cmd: &Cmd, x: &Ctx, n: u64) -> Result<()> {
+    /// `again`: Wer in diesem Bild nichts zu tun hat, macht seinen letzten Schritt noch einmal. Das ändert nichts, aber so
+    /// lässt sich messen, was er kostet, während die Uhr steht
+    pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, n: u64, again: bool) -> Result<()> {
         let (Some(p), Some(pool)) = (self.pipe, &self.pool) else { return Ok(()) };
+        for d in x.v.compute.iter().filter(|d| d.limit > 0.0) {
+            let title = title("compute", &d.name);
+            let ms = cmd.gpu.timings.lock().iter().find(|t| t.0 == title).map(|t| t.1);
+            if let Some(said) = self.watch.note(&title, d.limit, ms, false) {
+                log::warn!("{said}");
+            }
+        }
+        // Strahlen treffen die Welt des letzten Bildes, die neue entsteht erst danach
+        let sight = cmd.gpu.world_stands() as u32;
         // Die Hälfte, in die es gleich schreibt, liest das vorige Bild vielleicht noch
         cmd.barrier();
         for (k, g) in self.all.iter().enumerate() {
-            let at = |half: u64| pool.addr + (g.first + half * g.count()) * CELL;
-            for s in 0..g.steps {
-                let left = (g.steps - 1 - s) as u64;
-                let to = (g.half + left) & 1;
-                let back = left as i32;
-                let push = Push {
-                    f: x.f,
-                    from: at(1 - to),
-                    to: at(to),
-                    size: g.size,
-                    wrap: g.wrap as u32,
-                    row: x.looks[2] + k as u32,
-                    first: g.fresh as u32,
-                    number: g.number.wrapping_sub(back + 1),
-                    time: x.v.time - back as f32 / g.rate,
-                    dt: 1.0 / g.rate,
-                    pad: 0,
-                };
-                cmd.dispatch(x.pl.get(p), &push, [(g.count() as u32).div_ceil(64), 1, 1]);
-                cmd.barrier();
+            let steps = if again { g.steps.max(1) } else { g.steps };
+            if steps == 0 {
+                continue;
             }
+            let at = |half: u64| pool.addr + (g.first + half * g.count()) * CELL;
+            cmd.scope_as(&title("compute", &g.name), |cmd| {
+                for s in 0..steps {
+                    let left = (steps - 1 - s) as u64;
+                    let to = (g.half + left) & 1;
+                    let back = left as i32;
+                    let push = Push {
+                        f: x.f,
+                        from: at(1 - to),
+                        to: at(to),
+                        size: g.size,
+                        wrap: g.wrap as u32,
+                        row: x.looks[2] + k as u32,
+                        first: (g.number == 1) as u32,
+                        number: g.number.wrapping_sub(back + 1),
+                        time: x.v.time - back as f32 / g.rate,
+                        dt: 1.0 / g.rate,
+                        sight,
+                    };
+                    cmd.dispatch(x.pl.get(p), &push, [(g.count() as u32).div_ceil(64), 1, 1]);
+                    cmd.barrier();
+                }
+            });
         }
         self.answer(cmd, x.v, n)
     }

@@ -12,6 +12,9 @@ pub const ACTIONS: &[Action] = &[
     new("make.screen", "Step over the whole picture", MENU, icons::FRAME_CORNERS, |cx| {
         run(cx, "Create a step over the picture", |cx| step(cx, "screen", Hook::Screen))
     }),
+    new("make.picture", "Picture that a shader draws and others read", MENU, icons::IMAGE, |cx| {
+        run(cx, "Create a picture of the game", |cx| step(cx, "screen", Hook::Draw))
+    }),
     new("make.light", "Light of your own, for a drawn look", MENU, icons::SUN, |cx| {
         run(cx, "Create a light of the game", |cx| step(cx, "screen", Hook::Light))
     }),
@@ -31,6 +34,7 @@ fn step(cx: &mut Cx, key: &str, hook: Hook) -> Result<ThingId> {
         key = match hook {
             Hook::Cell => "cell",
             Hook::Light => "light",
+            Hook::Draw => "draw",
             _ => "screen",
         }
     );
@@ -49,6 +53,9 @@ fn step(cx: &mut Cx, key: &str, hook: Hook) -> Result<ThingId> {
     let mut v = json!({ "shader": shader });
     if key == "compute" || name != shader {
         v["name"] = name.into();
+    }
+    if hook == Hook::Draw {
+        v["picture"] = json!({});
     }
     if hook == Hook::Light {
         v["at"] = "light".into();

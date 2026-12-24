@@ -14,7 +14,7 @@ struct Push {
     int number;
     float time;
     float dt;
-    uint pad;
+    uint sight; // Die Welt des letzten Bildes steht noch
 };
 [[vk::push_constant]] Push pc;
 
@@ -30,6 +30,7 @@ void cell_step(uint n) {
     c.number = pc.number;
     c.time = pc.time;
     c.dt = pc.dt;
+    c.sight = pc.sight != 0;
     c.was.data = pc.from;
     c.was.size = c.first ? int3(0) : c.size;
     c.was.wrap = pc.wrap != 0;

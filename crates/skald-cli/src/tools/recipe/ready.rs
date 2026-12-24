@@ -41,7 +41,7 @@ pub fn save(root: &Workspace, game: &str, name: &str) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use skald_render::{ComputeDesc, Hook, MaterialDesc, ScreenDesc, ShaderFile, Shelf, WaterDesc};
+    use skald_render::{ComputeDesc, Hook, MaterialDesc, ScreenDesc, ShaderFile, Shelf, WaterDesc, check_pictures};
     use skald_start::shaders::tables;
 
     fn shelf() -> Shelf {
@@ -65,7 +65,8 @@ mod tests {
                 if k == "screen" {
                     let s: Vec<ScreenDesc> = v.try_into().unwrap();
                     ScreenDesc::check_all(&s).unwrap();
-                    s.iter().for_each(|s| shelf.fits(s.at.hook(), &s.shader, &s.values).unwrap());
+                    s.iter().for_each(|s| shelf.fits(s.hook(), &s.shader, &s.values).unwrap());
+                    check_pictures(&s, &shelf).unwrap();
                 } else if k == "compute" {
                     let s: Vec<ComputeDesc> = v.try_into().unwrap();
                     ComputeDesc::check_all(&s).unwrap();
