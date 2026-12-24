@@ -16,6 +16,7 @@ skald import chair
 |---|---|
 | `.glb`, `.gltf` | glTF 2.0: models, figures, materials, lamps, animations. The best choice if you have one |
 | `.fbx` | The same from Mixamo, Maya, 3ds Max, Blender and shops, any version since FBX 6, see [FBX](#fbx) |
+| `.usdz`, `.usd`, `.usdc`, `.usda` | The same from Blender, Maya, Houdini, Omniverse and scanning apps on a phone, see [USD](#usd) |
 | `.obj` | Meshes and materials (`.mtl`), nothing that moves, see [OBJ](#obj) |
 | `.vrm`, `.vrma` | Figures and motions as VRM. A figure brings its [expressions, blinking and swinging hair](own-characters.md#vrm-figures) |
 | `.tscn` | A scene of [Godot](#from-a-godot-project) with everything it points to |
@@ -29,7 +30,7 @@ Compressed glTF files are fine: `EXT_meshopt_compression` (gltfpack) and `KHR_dr
 
 Pictures may be PNG, JPEG, WebP, TGA, BMP, KTX2 (with or without Basis Universal) or DDS (BC1 to BC5, BC7 and uncompressed), inside the model or next to it. They all become PNG in `textures/`. Pictures packed for the graphics card have already lost detail, so take PNG if you can choose. Pictures with light values (BC6H, EXR), cube maps and Photoshop files are refused, and the message says what to save instead.
 
-`.blend`, `.max`, `.ma` and `.usd` files belong to their programs. Export a `.glb` there, and let [`--watch`](#on-every-save) bring it into the game.
+`.blend`, `.max` and `.ma` files belong to their programs. Export a `.glb` there, and let [`--watch`](#on-every-save) bring it into the game.
 
 Metres stay metres. glTF looks along +z and Skald along −z, so everything is turned by 180°. For a human or animal skeleton the engine sees from left and right, or from the head, which way it faces.
 
@@ -184,6 +185,27 @@ FBX does not say how bright a lamp is in a unit anybody shares. Lamps from Blend
 
 For **Mixamo**, download the figure once with skin and the other animations without. `skald import hero.fbx` makes the character, `skald import walk.fbx --library hero` adds each further motion.
 
+## USD
+
+USD comes as text (`.usda`), binary (`.usdc`), either of them (`.usd`) and as an archive with its pictures (`.usdz`). All of them are read, without any other program. The file says its unit and which axis is up, and the import follows it. If it does not say the unit, USD means centimetres. The import tells you, and `--scale 100` makes metres of them.
+
+| In the file | What happens |
+|---|---|
+| References, payloads, layers, inherits | Put together into one scene, as long as the files lie next to the first one or below it |
+| Variants | The chosen one. Choose another in the program the file is from |
+| Polygons, holes, `GeomSubset` | Cut into triangles, one part per material |
+| `PointInstancer` | Every copy stands where it belongs. Best imported with `--scene` |
+| `Cube`, `Sphere`, `Cylinder`, `Cone`, `Capsule`, `Plane` | Meshes of this size |
+| `UsdPreviewSurface` | Colour, roughness, metalness, normals, occlusion, opacity, emission, clear coat, with the place of the picture on the surface |
+| MaterialX, MDL and other materials | Left out. Most programs write a preview surface as well, which is taken. If there is none, the material arrives grey |
+| Skeletons, weights, blend shapes | A figure with bones and shapes, as from any other file |
+| Movements of bones and objects | One motion, a USD file has only one timeline. Movements of shapes are left out |
+| Lamps and cameras | As with other files. The sky (`DomeLight`) is left out |
+| Curves, points, volumes, subdivision | Left out, or taken as the coarse mesh |
+| Invisible things, `guide` and `proxy` | Left out |
+
+Pictures are looked for as with [FBX](#fbx). Of a picture in tiles (`<UDIM>`) only the first tile is taken. How bright a lamp is differs from program to program: lamps from Blender arrive as in Blender, others need a look at `power` in the prefab.
+
 ## OBJ
 
 The materials come from the `.mtl` file the model names, or from one with the same name as the model. If it is missing, everything arrives in grey and the import says so. Roughness, metalness, clear coat, sheen, opacity, emission and bump pictures of newer files (`Pr`, `Pm`, `Pc`, `Ps`, `d`, `Ke`, `map_Bump`, `norm`) are taken. Colours behind the vertices (`v x y z r g b`) are vertex colours.
@@ -195,11 +217,11 @@ OBJ knows no unit and no axes. The import assumes metres, or centimetres if the 
 `skald import FOLDER` takes every model and every motion in the folder and the folders below it.
 
 - Each file becomes a model with the name of the file. If two are called the same, the one further up keeps the name and the other gets its folder in front: `b_chair`. A name that something from another folder has already is not taken from it. When you import the folder again, every file keeps the name it has. `--name pack` puts `pack_` in front of all.
-- If the same thing lies there in several formats, the best one is taken: `.glb`, `.gltf`, `.vrm`, `.fbx`, `.obj`, in this order.
+- If the same thing lies there in several formats, the best one is taken: `.glb`, `.gltf`, `.vrm`, `.fbx`, `.usdz`, `.usd`, `.usdc`, `.usda`, `.obj`, in this order. A USD scene of many files is imported by its main file, not as a folder: every part would become a model of its own.
 - Files that only contain animations go into one library, named after the folder or with `--library`. A library belongs to one skeleton, so the motions of another animal get one of their own, such as `pack_wolf`, and the import says so. With `--motions` no file brings its model, only its motions, and files without any are skipped.
 - All other options apply to every file. With `--split` each object of each file is a model.
 - Scenes of Godot and Unity in the folder are only mentioned. Import each [by itself](#from-a-godot-project), it brings its models along.
-- A damaged file does not stop the others. At the end the import says how many arrived, which failed and why, and which files only their own program can read (`.blend`, `.max`, `.usd` and others). If any failed, it exits with 1.
+- A damaged file does not stop the others. At the end the import says how many arrived, which failed and why, and which files only their own program can read (`.blend`, `.max` and others). If any failed, it exits with 1.
 
 ## Importing again
 
@@ -266,13 +288,13 @@ A file from the internet cannot be trusted, so every length, number and referenc
 | Distance from the origin | 1000 km. Beyond it the unit is wrong, use `--scale` |
 | Length of a motion | One hour |
 
-Paths in a file are not trusted either. Pictures, buffers and `.mtl` files are only read below the folder of the model. If a path leads elsewhere, like `../../wood.png` or `C:\work\wood.png`, only its last part counts, and a file of this name next to the model is taken. The one exception is pictures of [FBX](#fbx) and OBJ files, which are also looked for by name one folder up. Scenes of Godot and Unity read nothing outside their project. A model with a picture that is missing or damaged arrives without it, and the import says which one it is. With `--scene` and `--split` the same goes for a single object that cannot be read.
+Paths in a file are not trusted either. Pictures, buffers and `.mtl` files are only read below the folder of the model. If a path leads elsewhere, like `../../wood.png` or `C:\work\wood.png`, only its last part counts, and a file of this name next to the model is taken. The one exception is pictures of [FBX](#fbx), [USD](#usd) and OBJ files, which are also looked for by name one folder up. Scenes of Godot and Unity read nothing outside their project. A model with a picture that is missing or damaged arrives without it, and the import says which one it is. With `--scene` and `--split` the same goes for a single object that cannot be read.
 
 ## Materials
 
 Each material becomes a section in `materials.toml` and, if it has pictures, a set in `textures/`. If your game already uses the name for something that did not come from this file, the new material gets a number, such as `wood_2`, and yours stays as it is.
 
-The names are those of glTF. Values from FBX and OBJ files take the same way.
+The names are those of glTF. Values from FBX, USD and OBJ files take the same way.
 
 | glTF | Skald |
 |---|---|

@@ -58,7 +58,7 @@ const ALL: &str = "*";
 
 #[derive(clap::Args, Clone)]
 pub struct Opts {
-    /// File: .glb, .gltf, .vrm, .fbx or .obj, a scene of Godot or Unity as .tscn, .unity or .prefab, a motion as .bvh or .vrma, a recipe for
+    /// File: .glb, .gltf, .vrm, .fbx, .usdz, .usd or .obj, a scene of Godot or Unity as .tscn, .unity or .prefab, a motion as .bvh or .vrma, a recipe for
     /// motions as .toml, a folder with any models or motions, or the name of an earlier import to repeat it.
     /// With --watch it may be left out, then everything is watched that was ever imported
     #[arg(default_value = ALL, hide_default_value = true)]

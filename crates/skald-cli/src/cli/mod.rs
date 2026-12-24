@@ -41,7 +41,7 @@ enum Cmd {
         #[arg(long, default_value = skald_start::DEFAULT)]
         kind: String,
     },
-    /// Bring a model (.glb, .gltf, .vrm, .fbx, .obj) with materials, textures and skeleton into a game, or motions (also .bvh)
+    /// Bring a model (.glb, .gltf, .vrm, .fbx, .usdz, .obj) with materials, textures and skeleton into a game, or motions (also .bvh)
     Import(import::Opts),
     /// Write the add-on for Blender: every save there brings the model into the game
     Blender(tools::blender::Opts),
