@@ -1,12 +1,14 @@
 -- Speichern: Plätze, automatische Spielstände, Rückkehrpunkte. Was in der Welt bewegt, zerbrochen oder geöffnet wurde,
 -- schreibt die Engine selbst auf. on("saving", f): vorher noch etwas in store ablegen.
-local S = { played = store._played or 0, holds = 0, every = 0, last = 0, notice = 0 }
+local S = { played = store._played or 0, holds = 0, every = 0, notice = 0 }
+-- Gespielte Sekunden beim letzten Speichern, auch aus der Szene davor
+S.last = store._saved or S.played
 local rules = _saves.rules()
 local wait_for_auto = nil
 
 local function put(slot, o)
     emit("saving", { slot = slot })
-    store._played = S.played
+    store._played, store._saved = S.played, S.played
     _saves.write(slot, {
         name = o.name or S.place and S.place() or "",
         info = o.info,
@@ -65,13 +67,13 @@ S.slots, S.version = rules.slots, rules.version
 -- Neues Spiel: vergisst Fakten, Aufgaben, Tasche, Wissen und Gespräche, dazu, was das Spiel selbst nennt, und lädt die
 -- Szene. Spielstände bleiben. save.fresh("village", { "door", "met" })
 function S.fresh(scene, more)
-    for _, n in { "facts", "quests", "bag", "codex", "skills", "_follow", "_talks", "_talk", "_played", "_minds" } do
+    for _, n in { "facts", "quests", "bag", "codex", "skills", "_follow", "_talks", "_talk", "_minds" } do
         store[n] = nil
     end
     for _, n in more or {} do
         store[n] = nil
     end
-    S.played = 0
+    S.played, S.last = 0, 0
     -- Was in den Szenen geschah, vergisst die Engine, sobald diese hier verlassen ist
     _saves.fresh()
     world:load(scene or world.scene)
@@ -90,6 +92,9 @@ local function next_auto()
     end
     return best
 end
+on("_leaving", function()
+    store._played, store._saved = S.played, S.last
+end)
 on_tick(function(_, real)
     if time.scale > 0 then S.played += real end
     S.notice = math.max(S.notice - real, 0)

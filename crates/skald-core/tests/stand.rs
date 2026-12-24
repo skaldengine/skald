@@ -85,6 +85,17 @@ fn a_new_game_begins_with_untouched_scenes() {
     assert_eq!(g.eval("return store.gold == nil, store.hard").unwrap(), "true true");
 }
 #[test]
+fn the_played_time_goes_on_in_the_next_scene() {
+    let a = game("stand_zeit", &[("scenes/s.toml", ""), ("scripts/s.luau", "require('skald/save').every = 60")]);
+    let store = serde_json::json!({"_played": 3600.0});
+    let mut g = Game::new(&a, "s", store.as_object().unwrap().clone()).unwrap();
+    run(&mut g, &a, 60);
+    g.eval("world:load('s')").unwrap();
+    run(&mut g, &a, 60);
+    let state = "local save = require('skald/save'); return save.played > 3601.5, #save.list()";
+    assert_eq!(g.eval(state).unwrap(), "true 0", "nothing was due yet");
+}
+#[test]
 fn parts_go_on_where_they_were_when_their_scene_comes_back() {
     let info = "title = \"t\"\nstart = \"s\"\n[save]\nremember = \"all\"\n";
     let scene = "[[entity]]\nmodel = \"wurm\"\npos = [4, 1, 0]\nparts.door = { move = [0, 3, 0], secs = 0.1 }\n\
@@ -148,7 +159,8 @@ fn mood_gravity_water_and_volumes_stay() {
     let files = [("scenes/s.toml", scene), ("scripts/s.luau", ""), ("moods/red.toml", "fog = 0.3\n")];
     let a = game("stand_welt", &files);
     let mut g = Game::new(&a, "s", Default::default()).unwrap();
-    let change = "world:find('punt'):moor(v3(1, 1, 0), 2); world:mood('red', 0); world:gravity(v3(0, -2, 0)); world:pool('lake'):tide(3, 0); \
+    let change = "world:find('punt'):moor(v3(1, 1, 0), 2); world:mood('red', 0); \
+                  world:gravity(v3(0, -2, 0)); world:pool('lake'):tide(3, 0); \
                   world:volume('fan').wind = v3(1, 0, 0); world:volume('trap'):remove()";
     g.eval(change).unwrap();
     run(&mut g, &a, 2);
