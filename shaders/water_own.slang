@@ -10,7 +10,7 @@
 float2 own_water(Frame* f, Spot s, Water* w, Relief re, float fall, inout float3 n, inout Dress o) {
     float2 wash;
     if (s.live)
-        wash = saturate((s.wash + float2(re.crest * .9 + saturate(re.ring * 1.2 - .3), re.crest)) * w->foam);
+        wash = saturate((s.wash + re.wash + float2(re.crest * .9 + saturate(re.ring * 1.2 - .3), re.crest)) * w->foam);
     else
         wash = foam_amount(s, re, w->foam, f->time);
     if (pc.s->own == 0) return wash;

@@ -52,6 +52,8 @@ pub struct Start {
     pub cover: f32,
     /// Ab dieser Stauchung bricht ein Kamm
     pub limit: f32,
+    /// Anteil des zweiten Felds daran. Nur daraus entsteht im Bild der Schaum
+    pub short: f32,
 }
 
 /// Wie die Wellen über die Frequenzen verteilt sind
@@ -98,11 +100,13 @@ impl Start {
         let n = BINS * BINS;
         let bins: Vec<Bin> =
             (0..n * 2).into_par_iter().with_min_len(BINS * 6).map(|i| bin(&s, dir, i / n, i)).collect();
-        let (mut power, mut steep, mut beat) = (0.0, 0.0, 0.0);
+        let (mut power, mut steep, mut long, mut beat) = (0.0, 0.0, 0.0, 0.0);
         for (i, b) in bins.iter().enumerate() {
             let e = 2.0 * (b.wave[0] * b.wave[0] + b.wave[1] * b.wave[1]);
             power += e;
-            steep += e * wave(i / n, i % n).length_squared();
+            let s = e * wave(i / n, i % n).length_squared();
+            steep += s;
+            long += if i < n { s } else { 0.0 };
             beat += e * b.turns;
         }
         // Neigung des wirklichen Meeres nach Cox und Munk, Schaum nach Monahan
@@ -118,6 +122,7 @@ impl Start {
             cover,
             // Nur ein kleiner Teil des Schaums entsteht gerade, der Rest liegt noch vom letzten Kamm
             limit: (rare(0.12 * cover) * sharp * steep.sqrt()).max(1e-4),
+            short: ((steep - long).max(0.0) / steep.max(1e-12)).sqrt(),
         }
     }
 }
@@ -170,6 +175,8 @@ mod tests {
             assert!(w[1].height > w[0].height * 1.3 && w[1].length > w[0].length && w[1].cover > w[0].cover);
             assert!(w[1].limit < w[0].limit * 3.0 && w[1].limit > 0.0, "{} {}", w[0].limit, w[1].limit);
         }
+        // Je stärker der Wind, desto mehr der Steilheit steckt in den langen Wellen
+        assert!(all[0].short > 0.95 && all[4].short < all[2].short && all[4].short > 0.4, "{}", all[4].short);
         // Ausgereifte See bei 10 m/s: gut zwei Meter, um hundert Meter lang
         assert!((1.6..2.8).contains(&all[2].height), "{}", all[2].height);
         assert!((70.0..130.0).contains(&all[2].length), "{}", all[2].length);
