@@ -14,12 +14,12 @@ GAMES = ROOT / "crates/skald-start/games"
 SKALD = str(Path(os.environ.get("SKALD", ROOT / "target/release/skald")).resolve())
 SIZE = (480, 270)
 # Seconds until the title is gone and something happens, and a better view than the first one
-AT = {"arena": 16, "racing": 4, "rhythm": 7, "platformer2d": 6, "topdown2d": 6}
+AT = {"arena": 16, "football": 9, "racing": 4, "rhythm": 7, "platformer2d": 6, "topdown2d": 6}
 VIEW = {
     "topdown": ["--cam", "3.4,2.4,6.4", "--target=-0.6,1.0,1.4", "--fov", "46"],
 }
 # Somebody has to choose Play and to take part: a bot does
-BOT = {"arena": "play"}
+BOT = {"arena": "play", "football": "play"}
 
 
 def take(kind, folder):

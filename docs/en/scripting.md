@@ -413,7 +413,22 @@ For anything that lasts, collides or has a course of colors write an [effect](ef
 
 ## `store`
 
-`store.name = value` keeps anything JSON can express across scenes, deaths and restarts of the program. Assigning nil deletes the entry. Change nested tables by assigning them again, since only assignments to `store` itself are saved.
+`store.name = value` keeps numbers, texts, true, false and tables of them across scenes, deaths and restarts of the program. Assigning nil deletes the entry.
+
+```lua
+store.run = store.run or { number = 1, cards = {} }
+store.run.number += 1                       -- kept
+table.insert(store.run.cards, "cut")        -- kept
+local run = store.run
+run.number += 1                             -- kept too, also seconds later
+```
+
+What you read from `store` belongs to the saved game, and so does every table inside it. What you assign is copied: after `store.run = mine` a change of `mine` is not kept, so go on with `local run = store.run`.
+
+- The keys of a table are 1, 2, 3 … without a gap, or names. For levels with numbers write `store.best["level " .. n]`.
+- A vector, an entity or a function inside a table cannot be kept as it is. The log says once which one it was. Write a place as `{ p.x, p.y, p.z }` and an entity as its name.
+- Names that begin with `_` or `ghost/`, and `store.facts`, belong to the engine. What you read there is a copy. Set facts with [`facts`](quests.md#facts).
+- Changes arrive at the end of the picture, at the latest when the game is saved or the scene changes. A table with thousands of entries that a script holds on to without reading it from `store` again can take a second.
 
 ## `skald/camera`
 

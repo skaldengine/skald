@@ -20,6 +20,11 @@ local function lists(board)
     all[board] = all[board] or { matches = 0, people = {} }
     return all, all[board]
 end
+-- Nur nachsehen: Eine Liste, die es noch nicht gibt, entsteht davon nicht
+local function people(board)
+    local all = store.ranks
+    return all and all[board] and all[board].people or {}
+end
 local function better(a, b)
     if a.rating ~= b.rating then return a.rating > b.rating end
     if a.wins ~= b.wins then return a.wins > b.wins end
@@ -27,9 +32,9 @@ local function better(a, b)
 end
 -- Alle der Liste, der Beste zuerst: place, name, rating, best, games, wins, kills, deaths, assists, run
 function R.top(n, board)
-    local _, l = lists(board or "all")
     local out = {}
-    for name, x in l.people do
+    for name, x in people(board or "all") do
+        x = table.clone(x)
         x.name = name
         table.insert(out, x)
     end
@@ -85,8 +90,8 @@ end
 local function look(g, p)
     local id = R.who(p)
     if not id then return end
-    local _, l = lists(g.ranks.board)
-    p.rating = l.people[id] and l.people[id].rating or g.ranks.first
+    local x = people(g.ranks.board)[id]
+    p.rating = x and x.rating or g.ranks.first
 end
 
 -- Eine Partie ist zu Ende

@@ -7,10 +7,11 @@ use glam::{Vec2, Vec3};
 use skald_asset::{RawMesh, Vertex, oct_encode};
 use std::f32::consts::TAU;
 
-pub fn body(m: &mut RawMesh, s: &Skeleton, k: &Marks) {
-    Limbs { m, s, end: "", flip: Vec3::ONE }.trunk();
+/// `kit`: in Trikot, Hose, Stutzen und Schuhen, sonst überall Holz
+pub fn body(m: &mut RawMesh, s: &Skeleton, k: &Marks, kit: bool) {
+    Limbs { m, s, end: "", flip: Vec3::ONE, kit }.trunk();
     for (end, x) in [("_l", -1.0), ("_r", 1.0)] {
-        let mut side = Limbs { m, s, end, flip: Vec3::new(x, 1.0, 1.0) };
+        let mut side = Limbs { m, s, end, flip: Vec3::new(x, 1.0, 1.0), kit };
         side.arm(k);
         side.leg(k);
     }
@@ -23,10 +24,24 @@ struct Limbs<'a> {
     end: &'a str,
     /// Spiegelt die Seite
     flip: Vec3,
+    kit: bool,
+}
+/// Was über diesem Glied getragen wird
+fn worn(bone: &str) -> Option<&'static str> {
+    Some(match bone {
+        "spine" | "chest" | "arm" => "shirt",
+        "hips" | "leg" => "shorts",
+        "shin" => "socks",
+        "foot" | "toe" => "boots",
+        _ => return None,
+    })
 }
 impl Limbs<'_> {
     /// Ellipsoid zwischen zwei Punkten, `bulge` verschiebt die dickste Stelle
     fn add(&mut self, mat: &str, bone: &str, a: Vec3, b: Vec3, wide: Vec2, bulge: f32) {
+        let cloth = if self.kit { worn(bone) } else { None };
+        // Stoff trägt ein wenig auf
+        let (mat, wide) = cloth.map_or((mat, wide), |c| (c, wide * 1.09 + 0.004));
         let (a, b) = (a * self.flip, b * self.flip);
         let (axis, mid) = ((b - a).normalize(), (a + b) * 0.5);
         let side = if axis.y.abs() > 0.5 { (Vec3::X - axis * axis.x).normalize() } else { Vec3::Y };

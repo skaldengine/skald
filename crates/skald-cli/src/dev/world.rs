@@ -21,6 +21,7 @@ impl Dev {
         s.e.a.upload_basics(&mut s.e.r, &models, skies)?;
         s.e.use_materials(&self.mats)?;
         if s.e.game.is_online() {
+            s.e.game.script.settle()?;
             let store = s.e.game.world.borrow().store.clone();
             let g = s.e.game.again(&s.e.a, &scene, store)?;
             return s.e.replace(g);
@@ -69,6 +70,7 @@ fn options(s: &mut Session) -> Result<bool> {
 }
 /// Neues Spiel mit demselben Spielstand, eine halbe Sekunde weit gerechnet
 fn fresh(s: &Session, scene: &str) -> Result<Game> {
+    s.e.game.script.settle()?;
     let store = {
         let mut w = s.e.game.world.borrow_mut();
         // Eine Stadt, die Stunden gewachsen ist, fängt nicht von vorn an

@@ -17,7 +17,12 @@ pub const RESTART: Command = Command::new(
 
 fn restart(_: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
     let scene = a.text("scene").map(String::from).unwrap_or_else(|| s.e.game.world.borrow().scene_name.clone());
-    let store = if a.yes("keep") { s.e.game.world.borrow().store.clone() } else { Default::default() };
+    let store = if a.yes("keep") {
+        s.e.game.script.settle()?;
+        s.e.game.world.borrow().store.clone()
+    } else {
+        Default::default()
+    };
     let g = s.e.game.again(&s.e.a, &scene, store)?;
     s.e.replace(g)?;
     s.error = None;
