@@ -80,6 +80,11 @@ impl Pilot {
         let (stuck, back, lost) = (0.0, 0.0, 0.0);
         Self { mood, dice, aside, slip, left, stuck, back, lost, stop: None, hand, guard: (0.0, 0.0), want: 0.0 }
     }
+    /// Wieder auf der Aufstellung: Wo er eben noch hinwollte, zählt nicht mehr, auch nicht der Halt an der Box
+    pub fn afresh(&mut self) {
+        (self.aside, self.slip, self.left, self.stop) = (0.0, Slip::None, 0.0, None);
+        (self.stuck, self.back, self.lost, self.guard) = (0.0, 0.0, 0.0, (0.0, 0.0));
+    }
     /// Kleine Eigenheiten je Stelle der Strecke, −1 bis 1, jede Runde dieselben
     fn habit(&self, s: f32, over: f32) -> f32 {
         ((s / over + self.hand).sin() + (s / over * 2.7 + self.hand * 5.0).sin()) * 0.5

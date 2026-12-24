@@ -52,6 +52,8 @@ pub fn run(root: &Workspace, dir: &Path, file: &Path) -> Result<()> {
     let what = || file.display().to_string();
     let r: Recipe = toml::from_str(&std::fs::read_to_string(file).with_context(what)?).with_context(what)?;
     let base = r.folder.map_or(file.parent().unwrap_or(Path::new(".")).to_path_buf(), |f| root.join(f));
+    let named = crate::names::name_ok(&r.library);
+    ensure!(named, "{}: library = '{}' can only have a–z, digits, _ and -", file.display(), r.library);
     ensure!(!r.take.is_empty(), "{}: there is no [[take]]", file.display());
     for t in &r.take {
         ensure!(

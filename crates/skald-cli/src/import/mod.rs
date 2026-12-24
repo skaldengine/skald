@@ -11,6 +11,7 @@ mod human;
 mod lamps;
 mod limbs;
 mod looks;
+mod lost;
 mod material;
 mod merge;
 mod morphs;

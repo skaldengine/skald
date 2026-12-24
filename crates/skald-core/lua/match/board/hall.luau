@@ -72,7 +72,8 @@ return function(B, tools)
         local rows = {}
         if #g.cfg.teams > 0 then
             for _, t in g.cfg.teams do
-                table.insert(rows, { title = t.title, color = with(t.color, 1), side = t.name, all = {}, machines = 0 })
+                local color = with(g:color(t.name), 1)
+                table.insert(rows, { title = t.title, color = color, side = t.name, all = {}, machines = 0 })
             end
         else
             for i = 1, clamp(math.ceil(n / 12), 1, 4) do
