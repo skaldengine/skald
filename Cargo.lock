@@ -3480,6 +3480,7 @@ dependencies = [
  "skald-sim",
  "skald-sound",
  "skald-start",
+ "skald-tones",
  "skald-work",
  "toml",
  "winit",
@@ -3572,6 +3573,7 @@ dependencies = [
  "skald-read",
  "skald-render",
  "skald-start",
+ "skald-tones",
  "toml",
  "winit",
 ]

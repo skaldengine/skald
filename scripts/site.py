@@ -23,7 +23,7 @@ NAV = [
     ]),
     ("Bring it to life", [
         "ai", "simulation", "traversal", "own-characters", "animation", "motion", "moves", "beasts", "faces",
-        "bosses", "companions", "villages",
+        "bosses", "companions", "villages", "making-sounds",
     ]),
     ("Competitive games", ["weapons", "abilities", "matches"]),
     ("Drive", ["cars", "racing", "planes"]),

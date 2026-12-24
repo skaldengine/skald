@@ -16,7 +16,8 @@ use skald_core::audio::Audio;
 pub const SOUND: Command = Command::new(
     "sound",
     "Show what can be heard: buses, loudness, voices, echoes, space, music. With seconds, the game runs on and the \
-     sound is recorded as a WAV file with a picture of its waves and frequencies.",
+     sound is recorded as a WAV file with a picture of its waves and frequencies. 'skald sound list' and 'skald \
+     sound new' take sounds and music from stock into the game, no dev mode needed.",
     &[
         may("seconds", Num, "Run the game on for this long and record it (without a window only)"),
         may("output", Text, "stereo, headphones, 5.1 or 7.1, for the recording"),

@@ -17,7 +17,8 @@ use win::Win;
     version,
     about = "Skald: a game engine for 3D and 2D games of every kind, controlled entirely through text",
     after_help = "Commands for the running dev mode (look, change, variants, set, query, eval, state, perf, press, \
-                  step, strip, rewind, …): skald docs commands"
+                  step, strip, rewind, …): skald docs commands\n\
+                  Sounds and music from stock: skald sound list, skald sound new"
 )]
 struct Cli {
     /// The game: its folder, or its name in a workspace. Default: the game you are in, else the only one here
@@ -216,6 +217,9 @@ pub fn run() -> Result<()> {
     let root = here.root.clone();
     // Der laufende Dev-Modus weiß selbst, welches Spiel er zeigt
     if let Cmd::Live(w) = &c.cmd {
+        if tools::sound::wants(w) {
+            return tools::sound::run(&here, w);
+        }
         return client::call(&root, here.game().ok(), w);
     }
     // Nur `add` braucht ein bestimmtes Spiel
