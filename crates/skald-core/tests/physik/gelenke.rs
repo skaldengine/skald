@@ -145,3 +145,23 @@ fn what_a_spawned_thing_carries_hangs_on_it_after_loading() {
     let away = y.num("vector.magnitude(world:find('box').pos - v3(5, 1, 0))");
     assert!(away < 0.05, "the box is {away} m from its place on the cart");
 }
+#[test]
+fn a_cut_rope_is_still_cut_after_loading() {
+    let lamp = "[[entity]]\nname = \"lamp\"\npos = [0, 3, 0]\nmass = 5\ncollider = { shape = \"box\", \
+                size = [0.1, 0.1, 0.1] }\n[[rope]]\nname = \"line\"\na = \"lamp\"\nfrom = [0, 0.1, 0]\n\
+                to = [0, 5, 0]\nlink = 0.2\nmass = 0.2\n[[joint]]\nname = \"winch\"\nkind = \"rope\"\na = \"lamp\"\n\
+                to = [0, 5, 0]\nlength = 9\n";
+    let mut y = Yard::new("line", lamp);
+    y.run(0.5);
+    assert!(y.num("world:find('lamp').pos.y") > 2.5, "the rope does not hold the lamp");
+    y.eval("world:slash(v3(-1, 4, 0), v3(1, 4, 0)) world:joint('winch').length = 7");
+    y.run(2.0);
+    let far = "(function() local n = 0 for _, l in world:all('line') do n = math.max(n, l.pos.y) end return n end)()";
+    let (h, top) = (y.num("world:find('lamp').pos.y"), y.num(far));
+    assert!(h < 0.5, "the lamp still hangs at {h}");
+    y.reload();
+    y.run(1.0);
+    let (h2, top2, long) = (y.num("world:find('lamp').pos.y"), y.num(far), y.num("world:joint('winch').length"));
+    assert!(h2 < 0.5 && (long - 7.0).abs() < 1e-3, "after loading the lamp is at {h2}, the winch {long} m long");
+    assert!((top - top2).abs() < 0.5, "the upper end was at {top}, now it is at {top2}");
+}

@@ -44,6 +44,7 @@ impl Animator {
         // Auch wer sich auf der Stelle dreht, läuft: gemessen wird am äußersten Fuß
         let around = b.motion.spin.to_radians().abs() * p.span() * 0.5;
         let speed = f.i.vel.length() / f.i.scale + around;
+        b.speed = speed;
         b.beat.step(p, if air { 0.0 } else { speed }, f.i.scale, f.dt);
         b.breathe(p, f.dt);
         if air {

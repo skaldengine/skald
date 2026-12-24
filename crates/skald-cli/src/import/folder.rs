@@ -77,7 +77,9 @@ fn before(dir: &Path, folder: &Path, all: &[PathBuf]) -> Result<HashMap<PathBuf,
     }
     // Gibt es die Datei nicht mehr, ist sie wohl umgezogen und liegt jetzt hier
     for (n, r) in old.iter().filter(|(_, r)| !by.contains_key(&r.file) && dir.join(&r.file).exists()) {
-        out.insert(dir.join(&r.file).join(n), n.clone());
+        for n in r.models.iter().chain([n]) {
+            out.insert(dir.join(&r.file).join(n), n.clone());
+        }
     }
     Ok(out)
 }

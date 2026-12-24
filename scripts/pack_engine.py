@@ -33,9 +33,15 @@ start, then:
 chmod +x skald player/skald-player tools/slang/bin/slangc
 
 """
+MOUSE = """Double click skald.exe to make a game in the editor, without commands. The program is not signed: if Windows
+warns, choose "More info", then "Run anyway".
+
+""" if EXE else ""
 README = f"""Skald {VERSION}: a game engine for 3D and 2D games of every kind
 
-Leave the files of this folder together. Add the folder to your PATH, or call the program with its full path.
+Leave the files of this folder together.
+
+{MOUSE}For the terminal, add the folder to your PATH, or call the program with its full path.
 Then, in any folder where you keep your games:
 
   skald new mygame
@@ -45,7 +51,7 @@ Then, in any folder where you keep your games:
   skald dev         change a file and see it in the running game at once
   skald build       make the finished game in dist/
 
-skald docs          the documentation
+skald docs          the documentation, also in docs/en. Begin with getting-started.md
 skald recipe        an example for every feature
 skald doctor        what this computer can do
 

@@ -54,6 +54,8 @@ pub struct Motion {
     pub(super) now: BonePose,
     pub(super) spare: BonePose,
     pub(super) keyed: bool,
+    /// Sie hängt, klettert oder schwimmt: Die Schlüssel führen sie allein
+    pub(super) hung: bool,
     pub(super) body: Body,
     pub(super) two: Off,
     /// Ballen stehender Füße im letzten Bild, und wie schnell sie gerade rutschen, m/s
@@ -88,6 +90,7 @@ impl Motion {
             now: BonePose::default(),
             spare: BonePose::default(),
             keyed: false,
+            hung: false,
             body: Body::new(),
             two: Off::default(),
             stood: [None; 2],
@@ -174,6 +177,10 @@ impl Motion {
             self.hold[k] = None;
         }
         Some((r, firm))
+    }
+    /// Hat sie gerade Halt an der Welt? Dann blenden Bewegungen ineinander, statt einander abzulösen
+    pub fn hangs(&self) -> bool {
+        self.hung
     }
     /// Führt gerade eine Quelle die Figur?
     pub(super) fn led(&self) -> bool {

@@ -24,7 +24,7 @@ Ray traced light without baking · every change visible the moment you save · b
 > - **Expect bugs:** crashes, stutters, flickering in the distance and visible jumps in detail. Some automatic tests fail at times.
 > - **Tested on a single computer:** Intel Arc A750, Windows 11. NVIDIA and AMD cards are untested. Linux compiles, but nobody has run it there with a graphics card.
 > - **3D needs a modern graphics card** with mesh shaders and ray tracing (RTX 20, RX 6000, Arc A or newer). There is no fallback.
-> - **`main` moves fast** and is far ahead of [release 0.0.1](https://github.com/vibec-studios/skald/releases/tag/v0.0.1). Most of what this page describes is only in `main`, and much of it is new and barely tested.
+> - **Most of it is new.** [Release 0.2.0](https://github.com/vibec-studios/skald/releases/tag/v0.2.0) brought nearly everything this page describes, and much of it has barely been tried. `main` moves on every day.
 >
 > Keep backups, and read the [known limitations](docs/en/limitations.md) before you plan anything.
 
@@ -70,7 +70,7 @@ There are no modes to choose between. Every part works in every game, so a platf
 | **Characters** | [Animation](docs/en/animation.md) from a few key poses or from [motion capture](docs/en/motion.md), [movement graphs](docs/en/moves.md), [faces](docs/en/faces.md) that speak, [climbing and swimming](docs/en/traversal.md), [animals](docs/en/beasts.md) |
 | **Physics** | [Ragdolls, joints, ropes, cloth, breaking walls](docs/en/physics.md) and [cars](docs/en/cars.md) built from the numbers of a data sheet, [planes](docs/en/planes.md) and boats |
 | **AI** | [Path finding, eyes, ears, memory and decisions](docs/en/ai.md) |
-| **Gameplay** | [Eighteen small games to start from](docs/en/kinds-of-games.md), from platformer and cards to survival and a living town. [Building blocks](docs/en/building-blocks.md) for movement, cameras, health, waves, score, squares, decks of cards and music in time, [weapons](docs/en/weapons.md), [abilities](docs/en/abilities.md), [matches](docs/en/matches.md), [races](docs/en/racing.md) |
+| **Gameplay** | [Small games to start from](docs/en/kinds-of-games.md), from platformer and cards to survival and a living town. [Building blocks](docs/en/building-blocks.md) for movement, cameras, health, waves, score, squares, decks of cards and music in time, [weapons](docs/en/weapons.md), [abilities](docs/en/abilities.md), [matches](docs/en/matches.md), [races](docs/en/racing.md) |
 | **Stories** | [Dialogue](docs/en/dialogue.md), [quests](docs/en/quests.md), [cutscenes](docs/en/cutscenes.md), [saved games](docs/en/saving.md), [translation](docs/en/texts.md) |
 | **Many at once** | [Simulations](docs/en/simulation.md) with tens of thousands of people, animals or goods |
 | **Playing together** | [Networking](docs/en/networking.md) with prediction and rollback, split screen for up to four. So far only tried on one computer |
@@ -108,18 +108,11 @@ Save either file and the running game shows it. Misspell a key and Skald names t
 
 ## Quick start
 
-There is no finished download of the current engine yet, so for now you build it. You need Windows, [Rust](https://rustup.rs) 1.88 or newer and the C++ build tools of Visual Studio.
+**1. Get the engine.** Unpack [skald-0.2.0-windows-x86_64.zip](https://github.com/vibec-studios/skald/releases/download/v0.2.0/skald-0.2.0-windows-x86_64.zip) anywhere and leave its files together. It needs no installation, no Rust and no Vulkan SDK. The program is not signed, so Windows may warn at the first start: choose "More info", then "Run anyway".
 
-**1. Build the engine**
+Prefer a mouse? Double-click `skald.exe`: the editor opens, and **New project** sets up a game. Everything below also works from a terminal.
 
-```powershell
-git clone https://github.com/vibec-studios/skald
-cd skald
-powershell -ExecutionPolicy Bypass -File scripts/setup.ps1     # downloads the shader compiler
-cargo build --release                                          # target/release/skald.exe
-```
-
-**2. Make a game**, in any folder. Add `target/release` to your `PATH`, or call `skald.exe` with its full path.
+**2. Make a game**, in any folder. Add the folder of the engine to your `PATH`, or call `skald.exe` with its full path.
 
 ```powershell
 skald doctor                          # can this computer run it?
@@ -137,7 +130,7 @@ skald import chair.glb    # bring in your own models: glTF, FBX, OBJ
 skald build               # make the finished game
 ```
 
-[Getting started](docs/en/getting-started.md) goes on from here. Coming from [Unity](docs/en/from-unity.md), [Unreal](docs/en/from-unreal.md) or [Godot](docs/en/from-godot.md)? These pages say what is called what, and what is missing.
+[Getting started](docs/en/getting-started.md) goes on from here, and says how to [build the engine from source](docs/en/getting-started.md#build-from-source). Coming from [Unity](docs/en/from-unity.md), [Unreal](docs/en/from-unreal.md) or [Godot](docs/en/from-godot.md)? These pages say what is called what, and what is missing.
 
 ## Made for coding agents too
 
