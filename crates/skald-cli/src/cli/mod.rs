@@ -146,6 +146,9 @@ enum Cmd {
     /// Surfaces in stock, made from rules: brick, asphalt, rust, leather, … Write one into the game as a material
     #[command(subcommand)]
     Material(tools::material::Cmd),
+    /// Effects in stock: slashes, hits, spells, explosions, … Write one into the game in another color or size
+    #[command(subcommand)]
+    Effect(tools::effect::Cmd),
     /// Run a server without graphics and sound. Others join with 'skald play --join ADDRESS'
     Host(net::HostOpts),
     /// Playing together: try a bad line, look for games, make tickets
