@@ -13,13 +13,13 @@ mod plain;
 mod shape;
 mod svg;
 
-pub use desc::{Color, KitDesc, Style, StyleDesc};
+pub use desc::{BoxDesc, Color, KitDesc, Style, StyleDesc};
 pub use frame::{Frames, Panel, Stands};
 pub use layout::{Flow, Layout};
 pub use markup::plain as without_markup;
 
 use crate::{Folder, files, ui::Font};
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, bail, ensure};
 use atlas::Atlas;
 use face::{Slot, Slots};
 use glam::Vec2;
@@ -91,6 +91,11 @@ impl Kit {
             let p = p.iter().find(|p| files::exists(p)).context("no picture")?;
             let (size, px) = skald_asset::picture(&files::read(p)?).with_context(|| p.display().to_string())?;
             k.pictures.insert(n, Arc::new(Sheet::picture(size, px)));
+        }
+        for (n, b) in &k.desc.boxes {
+            if let Some(p) = b.back.as_ref().filter(|p| !k.pictures.contains_key(*p)) {
+                bail!("ui.toml: [box.{n}] back: the folder ui/ has no picture '{p}'");
+            }
         }
         Ok(k)
     }
