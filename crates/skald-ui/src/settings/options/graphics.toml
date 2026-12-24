@@ -150,6 +150,15 @@ default = "high"
 gpu = 1
 
 [[option]]
+key = "graphics.hair"
+label = { en = "Hair and fur", de = "Haare und Fell" }
+help = { en = "How many single hairs are drawn, and whether they cast shadows on each other. Off leaves only the skin below in the colour of the fur.", de = "Wie viele einzelne Haare gezeichnet werden und ob sie aufeinander Schatten werfen. Aus lässt nur die Haut darunter in der Farbe des Fells." }
+values = ["off", "low", "medium", "high", "ultra"]
+presets = ["low", "medium", "high", "ultra", "ultra"]
+default = "high"
+gpu = 2
+
+[[option]]
 key = "graphics.effects"
 label = { en = "Blur quality", de = "Güte der Unschärfen" }
 help = { en = "Smoothness of motion blur and depth of field.", de = "Wie glatt Bewegungs- und Tiefenunschärfe aussehen." }

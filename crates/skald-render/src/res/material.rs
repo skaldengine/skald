@@ -4,6 +4,7 @@ use super::{
     clear::clear,
     fabric,
     flags::{CUTOUT, FLESH, FUR, GLASS, SECOND, contact, flags, hex, relief, wear},
+    groom,
     own::PIERCED,
     paint, rich, stack,
 };
@@ -36,6 +37,7 @@ impl Resources {
         }
         // Hinter den Materialien stehen ihre Lagen, dort bedeuten die Schalter etwas anderes
         self.rich = out[..descs.len()].iter().any(rich::needs);
+        self.grooms = descs.iter().filter(|d| d.1.groom.is_some()).count();
         self.own.set(own);
         self.materials = out;
         self.material_ids = ids;
@@ -89,13 +91,15 @@ impl Resources {
             Some(c) => self.layer(name, d, c)?.0,
             None => LayerGpu { tile: 0.0, ..a },
         };
+        // Im Spiegel und im gestreuten Licht zählt, was darauf wächst
+        let hair = d.groom.as_ref().filter(|_| d.special.is_empty()).map_or([1.0; 3], |g| g.mean());
         Ok(MaterialGpu {
             a,
             b,
             c,
             emissive: d.emissive,
             flags: flags(name, d)? | if self.is_pierced(d) { PIERCED } else { 0 },
-            mean: [0, 1, 2].map(|i| s.mean[i] * a.tint[i]),
+            mean: [0, 1, 2].map(|i| s.mean[i] * a.tint[i] * hair[i]),
             mean_rough: match cloth {
                 Some(c) if d.bare() => 0.34 + 0.66 * c.soft,
                 _ => s.mean_rough * d.a.rough,
@@ -117,10 +121,11 @@ impl Resources {
             relief: relief(d),
             pane: d.pane.clamp(0.0, 1.0),
             glass: clear(name, d)?,
-            paint: match (&lack, cloth) {
-                (Some(p), _) => paint::row(name, p)?,
-                (None, Some(c)) => fabric::row(name, c, d.bare())?,
-                (None, None) => PaintGpu::zeroed(),
+            paint: match (&lack, cloth, &d.groom) {
+                (Some(p), ..) => paint::row(name, p)?,
+                (None, Some(c), _) => fabric::row(name, c, d.bare())?,
+                (None, None, Some(g)) => groom::row(name, g)?,
+                (None, None, None) => PaintGpu::zeroed(),
             },
         })
     }

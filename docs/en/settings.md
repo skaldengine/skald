@@ -60,7 +60,7 @@ They show what the player really has to press: the key of their keyboard layout,
 
 | Page | Options |
 |---|---|
-| Graphics | Quality, upscaling, render resolution, frame generation, shadows, indirect light, reflections, fog, water, weather, geometry, textures, texture memory, particles, vegetation, blur quality |
+| Graphics | Quality, upscaling, render resolution, frame generation, shadows, indirect light, reflections, fog, water, weather, geometry, textures, texture memory, particles, vegetation, hair and fur, blur quality |
 | Picture | Brightness, gamma, field of view, motion blur, depth of field, bloom, film grain, colour fringes, vignette, sharpness, HDR with peak and paper white |
 | Display | Window, borderless or exclusive full screen, monitor, resolution, vertical sync, low latency, frame limit, limit and pause in the background, whether the next picture may be drawn beside the game, replay after the own death |
 | Controls | Mouse and stick speed, inverted axes, stick curve, dead zones, swapped sticks, vibration, button symbols, hold or toggle for every action that is held |
@@ -86,7 +86,7 @@ At the first start a game measures the graphics card with a few pictures of its 
 | `graphics.shadows` | low | high | high | high | high |
 | `graphics.indirect` | low | medium | high | ultra | cinematic |
 | `graphics.reflections` | low | medium | high | ultra | ultra |
-| `graphics.fog`, `water`, `effects` | low | medium | high | ultra | ultra |
+| `graphics.fog`, `water`, `hair`, `effects` | low | medium | high | ultra | ultra |
 | `graphics.weather`, `geometry`, `textures` | low | medium | high | ultra | cinematic |
 | `graphics.texture_memory` | 70 % | 80 % | 84 % | 84 % | 88 % |
 | `graphics.particles` | low | medium | high | high | cinematic |

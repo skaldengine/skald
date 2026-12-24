@@ -8,6 +8,7 @@ mod fabric;
 mod face;
 mod flags;
 mod glass;
+mod groom;
 mod material;
 mod mesh;
 mod once;
@@ -20,6 +21,7 @@ mod skinned;
 mod stack;
 mod stream;
 mod texture;
+mod turf;
 
 pub use art::{Art, Levels};
 pub(crate) use clear::Clear;
@@ -29,6 +31,7 @@ pub use fabric::{FabricDesc, Weave};
 pub use face::{Face, FaceLook};
 pub(crate) use glass::SOLID;
 pub use glass::{GlassDesc, VeilDesc};
+pub use groom::{Channel, GroomDesc};
 pub use mesh::{GpuMesh, Names};
 pub(crate) use once::Once;
 pub use paint::PaintDesc;
@@ -57,6 +60,8 @@ pub struct Resources {
     pub material_ids: HashMap<String, u32>,
     /// Ein Material des Spiels braucht den größeren Durchgang. Ob es zu sehen ist, sagt [`Self::is_rich`]
     rich: bool,
+    /// So viele Materialien haben Haare aus `groom`
+    grooms: usize,
     wearers: rich::Rich,
     pub skinned: Vec<Skinned>,
     pub pool: Option<Buffer>,
@@ -100,6 +105,7 @@ impl Resources {
             materials: vec![],
             material_ids: HashMap::new(),
             rich: false,
+            grooms: 0,
             wearers: Default::default(),
             skinned: vec![],
             pool: None,

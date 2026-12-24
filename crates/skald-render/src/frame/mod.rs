@@ -19,6 +19,7 @@ mod fog;
 mod framegen;
 mod geometry;
 mod glass;
+mod hair;
 mod indirect;
 mod instances;
 mod kept;
@@ -131,12 +132,8 @@ impl Renderer {
         }
         let timing = skald_work::enter("table");
         let things = &v.instances[..v.instances.len().min(MAX_INST as usize)];
-        let skins = {
-            part!("figures");
-            let skins = figures::place(&mut self.res, things, &eye, self.levels.turn, self.n)?;
-            figures::faces(cmd, &mut self.res, &skins, self.n);
-            skins
-        };
+        let hairy = self.passes.hair.begin(&mut self.pipelines, &self.res, things, &eye, self.quality.hair)?;
+        let skins = figures::place(cmd, &mut self.res, things, (&eye, self.levels.turn), &hairy, self.n)?;
         let rich = self.res.is_rich(things, v);
         let grids = self.passes.compute.plan(&self.gpu, v)?;
         let own = self.own.build(&self.res, v, things, &grids, self.n);
@@ -192,6 +189,7 @@ impl Renderer {
         data.grids = self.passes.compute.addr();
         data.lifts = (self.tests & T_LIFT == 0 && skins.values().any(|s| s.seen && s.lift > 0.0)) as u32;
         data.thin = has.thin as u32;
+        data.hair = self.passes.hair.plan(&self.gpu, cmd, &self.res, (v, things, &skins), &eye, self.live)?;
         self.passes.glass.begin(&mut data, self.t.as_ref().and_then(|t| t.glass.as_ref()), seen, cur, stuck);
 
         let (t, crowd) = (self.t.as_ref().unwrap(), self.quality.particles);
@@ -248,11 +246,13 @@ impl Renderer {
         let task = Task { things: things.len() as u32, rows, depth, fields };
         p.geometry.record(cmd, &x, &task, now);
         cmd.join()?;
+        p.hair.record(cmd, &self.gpu, &x)?;
         let was = p.cards.behind(&x);
         p.lighting.record(cmd, &x, &self.quality, p.geometry.visible(), &p.glass, was);
         if !p.reference.record(cmd, &x) {
             p.denoise.record(cmd, &x, self.quality.denoise, was);
         }
+        p.hair.shade(cmd, &x);
         p.skin.record(cmd, &x);
         p.glass.tint(cmd, &x);
         // Braucht das Lichtgitter und die Tiefe dieses Bildes: Er lässt aus, was hinter dem Gezeichneten liegt

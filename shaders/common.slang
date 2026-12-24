@@ -238,6 +238,8 @@ struct Frame {
     float2 level_time; // Sekunden seit dem Anfang und bis zum Ende
     uint lifts; // 1 = eine sichtbare Figur hat Instance.lift
     uint thin; // 1 = ein Ding scheint gleichmäßig durch (Instance.dissolve < 0), siehe slips()
+    float hair; // 1 = aus Materialien mit `groom` wachsen in diesem Bild Haare, siehe material_groom.slang
+    uint pad_h;
 };
 /// Meter je Bildpunkt in einem Meter Abstand, zwischen Render- und Ausgabeauflösung
 float pixel_size(Frame* f) { return 1 / (f->lod_px * f->lod); }

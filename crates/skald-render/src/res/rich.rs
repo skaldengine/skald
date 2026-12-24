@@ -1,4 +1,4 @@
-//! Welcher Durchgang rechnet die Materialien? Lack, `fabric` und weitere Lagen kennt nur der größere, siehe
+//! Welcher Durchgang rechnet die Materialien? Lack, `fabric`, `groom` und weitere Lagen kennt nur der größere, siehe
 //! `shaders/geometry_resolve.slang`. Allein dass ihr Code dasteht, kostet Zeit. Deshalb läuft er nur, solange etwas in
 //! der Szene ihn braucht, nicht schon, weil es irgendwo im Spiel ein Auto gibt.
 use super::{Once, Resources, flags, own::OWN};
@@ -15,10 +15,10 @@ pub(super) struct Rich {
     at: Option<(u32, u64)>,
     meshes: Vec<bool>,
 }
+const LARGE: u32 = flags::PAINT | flags::PLAIN | flags::FABRIC | flags::GROOM;
 /// Glas zeichnet ein eigener Durchgang, und was ein Shader des Spiels ausrechnet, ebenso
 pub(super) fn needs(m: &MaterialGpu) -> bool {
-    m.flags & (flags::GLASS | OWN) == 0
-        && (m.stack_n > 0 || m.flags & (flags::PAINT | flags::PLAIN | flags::FABRIC) != 0 || deep(m))
+    m.flags & (flags::GLASS | OWN) == 0 && (m.stack_n > 0 || m.flags & LARGE != 0 || deep(m))
 }
 /// Tiefe in einer Textur, die ohne UV auf dem Modell liegt. Auf Gelände und mit UV kann sie auch der kleine Durchgang
 fn deep(m: &MaterialGpu) -> bool {
@@ -70,7 +70,7 @@ mod tests {
     fn smooth_glass_does_not_need_the_larger_pass() {
         let of = |flags, stack_n| needs(&MaterialGpu { flags, stack_n, ..MaterialGpu::zeroed() });
         assert!(!of(0, 0) && !of(flags::GLASS | flags::PLAIN, 0));
-        assert!(of(flags::PAINT, 0) && of(flags::FABRIC, 0) && of(0, 1));
+        assert!(of(flags::PAINT, 0) && of(flags::FABRIC, 0) && of(flags::GROOM, 0) && of(0, 1));
     }
     #[test]
     fn depth_needs_it_only_without_uvs_and_off_the_terrain() {

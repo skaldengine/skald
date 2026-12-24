@@ -80,6 +80,8 @@ pub struct Quality {
     pub denoise: u32,
     pub fog: Level,
     pub water: Level,
+    /// Haare aus Materialien mit `groom`: wie viele ein Bild höchstens zeichnet, siehe `frame/hair/plan.rs`
+    pub hair: Level,
     /// Feinheit von Wolken und Niederschlag, 0.4 bis 2
     pub weather: f32,
     /// Anteil der Schneeflocken, der Gischt und der Partikel aus Skripten
@@ -118,6 +120,7 @@ impl Default for Quality {
             denoise: 4,
             fog: Level::High,
             water: Level::High,
+            hair: Level::High,
             weather: 1.0,
             particles: 1.0,
             plants: 1.0,

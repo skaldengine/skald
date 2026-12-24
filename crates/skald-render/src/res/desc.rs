@@ -1,5 +1,5 @@
 //! Materialien, wie sie in `materials.toml` stehen.
-use super::{DecalDesc, FabricDesc, GlassDesc, PaintDesc, StackDesc, VeilDesc};
+use super::{DecalDesc, FabricDesc, GlassDesc, GroomDesc, PaintDesc, StackDesc, VeilDesc};
 use crate::own::{Shade, names};
 use serde::{Deserialize, Serialize};
 
@@ -106,6 +106,8 @@ pub struct MaterialDesc {
     pub ground: bool,
     /// Woraus Stoff besteht, schließt `cloth` ein
     pub fabric: Option<FabricDesc>,
+    /// Haare und Fell, die auf der Fläche wachsen. Nur an Figuren
+    pub groom: Option<GroomDesc>,
 }
 impl Default for MaterialDesc {
     fn default() -> Self {
@@ -142,6 +144,7 @@ impl Default for MaterialDesc {
             reach: 0.0,
             ground: false,
             fabric: None,
+            groom: None,
         }
     }
 }
