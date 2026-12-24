@@ -10,14 +10,14 @@ use crate::{
     gpu_types::{InstanceGpu, rows},
     land::LandGpu,
     own::{Rows, flags as own_flags},
-    res::{Clear, GpuMesh, Once, Resources},
+    res::{Clear, GpuMesh, Once, Resources, looks},
     view::{DECALS_AT, I_CLEAR, I_CUT, I_GLASS, I_HOLES, I_LAND, I_OWN, I_UNSEEN},
 };
 use anyhow::Result;
 use bytemuck::Zeroable;
 use glam::Vec3;
 use skald_gpu::Cmd;
-use skald_work::each_with;
+use skald_work::{each_with, gather};
 use std::{
     collections::HashMap,
     sync::{
@@ -75,15 +75,13 @@ pub fn table(
     // Was auf die Karte schreibt, geht den Kernen voraus
     beside.begin();
     let land = v.land.as_ref().map(|l| beside.put(Of::Land, &[LandGpu::new(l, res)]));
-    for i in things {
-        paints.add(beside, res, i);
-        if let Some(d) = &i.decals {
-            let who = Arc::as_ptr(d) as usize;
-            stickers.entry(who).or_insert_with(|| {
-                let list = decals::on_thing(res, d);
-                (beside.put(Of::Stickers(who), &list), list.len() as u32)
-            });
-        }
+    looks(things).into_iter().for_each(|i| paints.add(beside, res, i));
+    for d in gather(things.len(), GRAIN * 4, |r, out| out.extend(things[r].iter().filter_map(|i| i.decals.as_ref()))) {
+        let who = Arc::as_ptr(d) as usize;
+        stickers.entry(who).or_insert_with(|| {
+            let list = decals::on_thing(res, d);
+            (beside.put(Of::Stickers(who), &list), list.len() as u32)
+        });
     }
     let base = beside.settle(cmd)?;
     paints.base = base;
