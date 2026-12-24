@@ -24,7 +24,7 @@ Ray traced light without baking · every change visible the moment you save · b
 > - **Expect bugs:** crashes, stutters, flickering in the distance and visible jumps in detail. Some automatic tests fail at times.
 > - **Tested on a single computer:** Intel Arc A750, Windows 11. NVIDIA and AMD cards are untested. Linux compiles, but nobody has run it there with a graphics card.
 > - **3D needs a modern graphics card** with mesh shaders and ray tracing (RTX 20, RX 6000, Arc A or newer). There is no fallback.
-> - **Most of it is new.** [Release 0.2.0](https://github.com/vibec-studios/skald/releases/tag/v0.2.0) brought nearly everything this page describes, and much of it has barely been tried. `main` moves on every day.
+> - **Most of it is new.** The releases [0.2.0](https://github.com/vibec-studios/skald/releases/tag/v0.2.0) and [0.2.1](https://github.com/vibec-studios/skald/releases/tag/v0.2.1) brought nearly everything this page describes, and much of it has barely been tried. `main` moves on every day.
 >
 > Keep backups, and read the [known limitations](docs/en/limitations.md) before you plan anything.
 
@@ -108,7 +108,7 @@ Save either file and the running game shows it. Misspell a key and Skald names t
 
 ## Quick start
 
-**1. Get the engine.** Unpack [skald-0.2.0-windows-x86_64.zip](https://github.com/vibec-studios/skald/releases/download/v0.2.0/skald-0.2.0-windows-x86_64.zip) anywhere and leave its files together. It needs no installation, no Rust and no Vulkan SDK. The program is not signed, so Windows may warn at the first start: choose "More info", then "Run anyway".
+**1. Get the engine.** Unpack [skald-0.2.1-windows-x86_64.zip](https://github.com/vibec-studios/skald/releases/download/v0.2.1/skald-0.2.1-windows-x86_64.zip) anywhere and leave its files together. It needs no installation, no Rust and no Vulkan SDK. The program is not signed, so Windows may warn at the first start: choose "More info", then "Run anyway".
 
 Prefer a mouse? Double-click `skald.exe`: the editor opens, and **New project** sets up a game. Everything below also works from a terminal.
 
