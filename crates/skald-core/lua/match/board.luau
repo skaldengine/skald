@@ -13,10 +13,10 @@ local B = {
         -- Klänge dazu. Wo keiner steht, klingt `hit` höher oder tiefer
         sounds = { hit = "", head = "", armour = "", broke = "", down = "" },
     },
-    parts = { "marks", "pings", "sight", "life", "weapon", "tricks", "ride", "watched", "score", "kills", "wounds",
-        "bounds", "ring", "words", "honours", "lobby", "table" },
+    parts = { "marks", "pings", "sight", "life", "weapon", "tricks", "bag", "ride", "watched", "score", "kills",
+        "wounds", "bounds", "ring", "words", "honours", "lobby", "table" },
     -- Was nur zu dem gehört, durch dessen Augen man sieht
-    own = { "life", "weapon", "tricks", "ride", "sight", "wounds", "bounds", "ring" },
+    own = { "life", "weapon", "tricks", "bag", "ride", "sight", "wounds", "bounds", "ring" },
     feed = {},
     -- Das Bild, in das gerade gezeichnet wird: Breite und Höhe in Punkten, Kamera, Nummer, Lage und Maßstab
     w = 1920, h = 1080, cam = cam, pane = 1, x = 0, y = 0, k = 1,
@@ -250,6 +250,7 @@ require("skald/match/board/talk")(B, tools)
 require("skald/match/board/ride")(B, tools)
 require("skald/match/board/bounds")(B)
 require("skald/match/board/ring")(B, tools)
+require("skald/match/board/bag")(B, tools)
 require("skald/match/board/hall")(B, tools)
 require("skald/match/board/watch")(B)
 require("skald/match/board/heard")

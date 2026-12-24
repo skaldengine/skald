@@ -14,6 +14,10 @@ team = "text 24"
 kit = "text 40"
 down = "yes/no"
 held = "yes/no"
+# Uses something, plants, defuses: the weapon rests
+busy = "yes/no"
+# The weapons in the order of `slot`, where people find some on the way
+arms = "text 200"
 health = "0..5000"
 armour = "0..5000"
 # What a step remembers, so that a client can walk ahead
@@ -50,6 +54,13 @@ range = 0
 priority = 2
 fields = { hp = "0..9999", wreck = "yes/no" }
 
+# What lies around, see [[loot]] of a match
+[thing.match_loot]
+match = "tag:match_loot"
+range = 60
+send = ["pos", "turn"]
+fields = { item = "text 40", n = "0..9999" }
+
 [message.match_state]
 args = ["text 4000"]
 [message.match_event]
@@ -70,6 +81,9 @@ args = ["entity", "0..360 step 0.1", "text 40", "0..60 step 0.1"]
 # Ability: who, which, direction, place, target, begins or ends
 [message.match_trick]
 args = ["entity", "text 40", "direction", "position", "entity", "yes/no"]
+# What somebody carries, only for themselves
+[message.match_bag]
+args = ["text 1500"]
 [message.match_buff]
 args = ["entity", "text 40", "0..600 step 0.1", "yes/no"]
 
@@ -96,6 +110,15 @@ rate = 6
 from = "client"
 args = ["player"]
 rate = 5
+# Use or put down something from the bag: which, how many
+[message.match_use]
+from = "client"
+args = ["text 40"]
+rate = 6
+[message.match_toss]
+from = "client"
+args = ["text 40", "1..9999"]
+rate = 10
 [message.match_kit]
 from = "client"
 args = ["text 40"]

@@ -60,6 +60,24 @@ local function rate(g, all, x, fresh)
     end
     return sum, notes
 end
+-- Ein weites Feld: von ein paar Stellen darin die, von der es am weitesten zu den anderen ist. Vor einer Runde zählt
+-- nur, wer für sie schon einen Platz hat, die übrigen stehen noch, wo die letzte endete
+local function apart(g, p, x, fresh)
+    local best, score
+    for _ = 1, 10 do
+        local pos = ring.stand(g, x.pos + dir_of(rand(0, 360)) * (x.radius * math.sqrt(rand())))
+        if not pos then continue end
+        local near = 200
+        for _, q in g.players do
+            if q == p or not q.alive or not q.e or not q.e.alive or g:side(q) == g:side(p) then continue end
+            if not fresh or q.placed == g.s.round then near = math.min(near, dist(q.e.pos, pos)) end
+        end
+        if not score or near > score then
+            best, score = pos, near
+        end
+    end
+    return best or x.pos
+end
 function S.pick(g, p)
     local home = S.home(g, p.team)
     local fresh = table.find({ "freeze", "wait", "lobby" }, g.s.phase) ~= nil
@@ -80,7 +98,10 @@ function S.pick(g, p)
     if not best then error(`match: no [[spawn]] for team "{p.team}"`, 0) end
     g.rated = rated
     local pos = best.pos
-    if best.radius > 0 then
+    p.placed = g.s.round
+    if best.radius > 8 then
+        pos = apart(g, p, best, fresh)
+    elseif best.radius > 0 then
         local a, r = rand(0, 360), best.radius * math.sqrt(rand())
         pos += dir_of(a) * r
         pos = nav.ready and nav:spot(pos) or pos

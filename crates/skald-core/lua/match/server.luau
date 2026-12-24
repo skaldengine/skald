@@ -6,6 +6,8 @@ local drive = require("skald/match/drive")
 local wire = require("skald/match/wire")
 local veil = require("skald/match/veil")
 local crew = require("skald/match/crew")
+local loot = require("skald/match/loot")
+local gear = require("skald/match/gear")
 local S = {}
 local game, opts
 local told, sent, since, queue = {}, {}, 0, {}
@@ -110,7 +112,8 @@ function S.fields(q)
     local new = {
         team = q.team, kit = q.worn or "", down = s:dead(), held = s.held or false, health = math.ceil(s.f.hp),
         armour = math.ceil(s.s.armour), kills = q.kills, deaths = q.deaths, assists = q.assists, points = q.points,
-        damage = math.floor(q.damage), rating = q.rating or 0, gain = q.gain or 0,
+        damage = math.floor(q.damage), rating = q.rating or 0, gain = q.gain or 0, busy = s.busy or false,
+        arms = if loot.on(game) then gear.text(s) else "",
     }
     if q.bot then
         new.duck = s.s.duck
@@ -175,6 +178,17 @@ local function state(now)
         post(p, `w{p.id}`, ALL)
     end
 end
+-- Jedem sein Rucksack, wenn sich darin etwas änderte. Was andere tragen, erfährt niemand
+local function bags()
+    for _, q in if loot.on(game) then game.players else {} do
+        if q.bot or not q.bag or not q.net or q.net == net.me then continue end
+        local text, plain = loot.pack(q)
+        if q.bag.told ~= plain then
+            q.bag.told = plain
+            net.send_to(q.net, "match_bag", text)
+        end
+    end
+end
 -- Nach jedem Schritt: Felder immer, der Stand fünfmal je Sekunde, Ereignisse nach dem Stand
 function S.flush(dt)
     people(dt)
@@ -193,6 +207,7 @@ function S.flush(dt)
         local full = since > 5 or S.beat > 1 or #queue > 0
         if full then S.beat = 0 end
         state(full)
+        bags()
         since = 0
     end
     for _, x in queue do
@@ -235,6 +250,14 @@ end)
 net.on("match_kit", function(p, name)
     local q = active() and of(p)
     if q then game:equip(q, name) end
+end)
+net.on("match_use", function(p, name)
+    local q = active() and of(p)
+    if q then loot.use(game, q, name) end
+end)
+net.on("match_toss", function(p, name, n)
+    local q = active() and of(p)
+    if q then loot.toss(game, q, name, n) end
 end)
 
 return S

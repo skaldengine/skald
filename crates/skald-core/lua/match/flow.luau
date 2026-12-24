@@ -3,6 +3,7 @@ local shooter = require("skald/shooter")
 local ride = require("skald/shooter/ride")
 local bounds = require("skald/match/bounds")
 local ring = require("skald/match/ring")
+local loot = require("skald/match/loot")
 
 return function(G, M)
     local function go(g, phase, secs)
@@ -13,6 +14,7 @@ return function(G, M)
     local function open(g)
         if g.mode.begin then g.mode.begin(g) end
         ring.begin(g)
+        loot.begin(g)
         g.s.opened = true
     end
     local function new_round(g)
@@ -37,6 +39,7 @@ return function(G, M)
     -- In den Vorraum: alle stehen an ihrem Platz und warten, siehe `lobby`
     function G:gather()
         self.s.honours = nil
+        loot.clear(self)
         go(self, "lobby", math.huge)
         for _, p in self.players do
             self:revive(p)
@@ -172,6 +175,7 @@ return function(G, M)
         end
         bounds.step(self, dt)
         ring.step(self, dt)
+        loot.step(self, dt)
         if self.mode.show and s.phase ~= "live" then self.mode.show(self) end
         if self.eyes then self.eyes.update(self, dt) end
     end
@@ -192,7 +196,7 @@ return function(G, M)
         })
         emit("match:ping", { p = p, pos = pos, kind = kind or "go" })
     end
-    -- Was der Spieler anvisiert, wird zum Zeichen: Gegner oder Stelle
+    -- Was der Spieler anvisiert, wird zum Zeichen: Gegner, Ding am Boden oder Stelle
     function G:point(p)
         local s = p.s
         local cam = s.seat and s.seat.cam or cam
@@ -203,6 +207,7 @@ return function(G, M)
         if not h then return end
         local t = h.zone and shooter.of(h.entity)
         local kind = if t and not t:dead() and (t.team ~= p.team or p.team == "") then "enemy" else "go"
+        if kind == "go" and loot.around(self, h.pos, 0.8)[1] then kind = "item" end
         self:ping(p, h.pos, kind)
         if kind == "enemy" then
             for _, q in self.players do
@@ -224,11 +229,8 @@ return function(G, M)
                 if near and not p.s.carries then return { pos = x.pos, radius = 2.5, why = "asked to go there" } end
             end
         end
-        if g.mode.goal and g:opened() then
-            local r = g.mode.goal(g, p)
-            if r then return r end
-        end
-        return M.search(g, p)
+        local mode = g:opened() and g.mode.goal
+        return loot.goal(g, p) or mode and mode(g, p) or M.search(g, p)
     end
     function M.goal(b)
         local g, p = M.now, b.s.p
@@ -281,6 +283,7 @@ return function(G, M)
         table.insert(self.locals, p)
         self.me = self.locals[1]
     end
+    loot.setup(G)
     function G:draw()
         require("skald/match/board").draw(self)
     end
