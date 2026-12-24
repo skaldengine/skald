@@ -2,7 +2,7 @@
 use crate::link::Link;
 use std::path::PathBuf;
 
-const ARGS: [(&str, &str); 21] = [
+const ARGS: [(&str, &str); 22] = [
     ("--window", "Play in a window instead of full screen"),
     ("--mute", "No sound"),
     ("--hitches", "Record frames that take too long, for the developer"),
@@ -19,6 +19,7 @@ const ARGS: [(&str, &str); 21] = [
     ("--scene NAME", "Scene of --server"),
     ("--players NUMBER", "Most players on --server, default is what the game allows"),
     ("--keep FILE", "What --server remembers, such as a ranking, stays in this file"),
+    ("--world NAME", "The world stays: for --server a folder, for --host a name among the saved games"),
     ("--local", "With --host and --server: only this computer can join"),
     ("--room", "With --host and --server: others join with a code instead of an address"),
     ("--relay ADDRESS", "Relay for that room, or for the code after --join"),
@@ -49,6 +50,7 @@ pub struct Launch {
     pub server: bool,
     pub scene: Option<String>,
     pub keep: Option<PathBuf>,
+    pub world: Option<String>,
     pub players: Option<usize>,
     pub link: Link,
 }
@@ -86,6 +88,7 @@ pub fn parse(words: impl Iterator<Item = String>) -> Result<Option<Launch>, Stri
                 l.players = Some(some.ok_or_else(|| format!("'{n}' is not a number of players, 1 is the least."))?);
             }
             "--keep" => l.keep = Some(next()?.into()),
+            "--world" => l.world = Some(next()?),
             "--local" => l.link.local = true,
             "--room" => l.link.room = true,
             "--relay" => l.link.relay = Some(next()?),
@@ -102,8 +105,14 @@ pub fn parse(words: impl Iterator<Item = String>) -> Result<Option<Launch>, Stri
     if let Some(a) = ["--join", "--host", "--report"].iter().find(|a| has(a) && has("--server")) {
         return Err(format!("'{a}' and '--server' do not go together, a server is only there for others."));
     }
-    if has("--room") && !has("--host") && !has("--server") {
-        return Err("'--room' only works together with '--host' or '--server'.".into());
+    if let Some(a) = ["--room", "--world"].iter().find(|a| has(a) && !has("--host") && !has("--server")) {
+        return Err(format!("'{a}' only works together with '--host' or '--server'."));
+    }
+    if has("--world") && has("--keep") {
+        return Err("'--world' and '--keep' do not go together, a world keeps everything that --keep does.".into());
+    }
+    if has("--host") {
+        l.link.world = l.world.take();
     }
     if let Some(a) = ["--relay", "--relay-only"].iter().find(|a| has(a) && !has("--room") && !has("--join")) {
         return Err(format!("'{a}' only works together with '--room' or '--join'."));
@@ -146,6 +155,16 @@ mod tests {
         let l = start("--server --players 12 --keep s.json").unwrap().unwrap();
         assert_eq!((l.players, l.keep), (Some(12), Some("s.json".into())));
         for s in ["--server --join 10.0.0.2", "--host --server", "--server --players 0", "--host --players 3"] {
+            assert!(start(s).is_err(), "{s}");
+        }
+    }
+    #[test]
+    fn a_world_stays_in_a_folder_or_under_a_name() {
+        let l = start("--server --world w/one").unwrap().unwrap();
+        assert_eq!((l.world.as_deref(), l.link.world), (Some("w/one"), None));
+        let l = start("--world home --host").unwrap().unwrap();
+        assert_eq!((l.world, l.link.world.as_deref()), (None, Some("home")));
+        for s in ["--world w", "--world w --join 10.0.0.2", "--server --world w --keep s.json"] {
             assert!(start(s).is_err(), "{s}");
         }
     }

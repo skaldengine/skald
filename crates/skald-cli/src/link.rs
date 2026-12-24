@@ -45,6 +45,9 @@ pub struct Link {
     /// In a room: tell nobody the address of this computer, everything goes through the relay
     #[arg(long)]
     pub relay_only: bool,
+    /// With --host: keep the world and everybody in it under this name, and go on in it next time
+    #[arg(long, value_name = "NAME", requires = "host")]
+    pub world: Option<String>,
 }
 impl Link {
     /// Gleich nach dem Laden, vor dem ersten Bild
@@ -78,8 +81,10 @@ impl Link {
             room: self.room,
             relay: self.relay.clone(),
             direct: self.relay_only.then_some(false),
+            world: self.world.clone(),
             ..base
         })?;
+        n.begin_world(&mut g.world.borrow_mut());
         log::info!("Open for others. Invitation: {}", invitation(&mut n, self.local));
         Ok(())
     }
