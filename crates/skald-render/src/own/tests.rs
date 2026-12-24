@@ -7,7 +7,8 @@ const FROST: &str = "#define SHARP 4\n/// Ice\nstruct Values {\n    float3 rim =
                      float3 move(Point p, Values v) { return 0; }\n";
 
 fn file(name: &str, text: &str) -> (ShaderFile, String) {
-    (ShaderFile { name: name.into(), path: name.into(), label: format!("shaders/{name}.slang") }, text.into())
+    let label = format!("shaders/{name}.slang");
+    (ShaderFile { name: name.into(), path: name.into(), label, text: None }, text.into())
 }
 fn own(all: Vec<(ShaderFile, String)>) -> Own {
     Shelf::read(all).own().unwrap()

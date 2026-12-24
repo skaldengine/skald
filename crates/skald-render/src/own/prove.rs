@@ -1,6 +1,6 @@
 //! Shader eines Spiels übersetzen, bevor sie gelten, und kaputte beiseitelegen: Beim Start von `skald dev` und des Editors
 //! läuft das Spiel ohne sie, und an ihrer Stelle zeichnet die Engine, bis jemand die Datei behebt.
-use super::{EFFECT, OwnShader, Shade, Shelf, given::names, is_effect};
+use super::{EFFECT, OwnShader, Shade, ShaderFile, Shelf, given::names, is_effect};
 use anyhow::{Context, Result, anyhow, ensure};
 use skald_gpu::{OWN, ShaderPaths};
 use std::sync::Arc;
@@ -13,6 +13,16 @@ impl Shelf {
     pub fn prove(&self, paths: &ShaderPaths) -> Result<()> {
         self.sound()?;
         self.compile(paths)
+    }
+    /// Lesen und übersetzen, Kaputtes liegt danach beiseite. Dauert, solange der Übersetzer braucht: gehört auf einen Thread
+    pub fn examined(files: &[ShaderFile], paths: &ShaderPaths) -> Self {
+        let mut s = Self::load(files);
+        s.sift(paths);
+        s
+    }
+    /// Was beiseiteliegt, mit seiner Meldung. Fassungen heißen wie in [`OwnShader::name`]
+    pub fn faults(&self) -> impl Iterator<Item = (&str, &str)> {
+        self.faults.iter().map(|(n, why)| (n.as_str(), why.as_str()))
     }
     /// Ist jede Datei lesbar und keine beiseitegelegt?
     pub fn sound(&self) -> Result<()> {

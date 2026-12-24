@@ -81,6 +81,7 @@ mod tests {
             name: n.into(),
             path: dir.join(format!("{n}.slang")),
             label: format!("shaders/{n}.slang"),
+            text: None,
         };
         Shelf::load(&SHADERS.iter().map(|s| file(s.0)).collect::<Vec<_>>())
     }

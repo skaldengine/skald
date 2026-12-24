@@ -6,6 +6,7 @@
 //! bekommen keinen Zwilling und zahlen nichts. Die Begründung steht in docs/en/shaders.md.
 mod given;
 mod look;
+mod note;
 mod parse;
 mod prove;
 mod step;
@@ -29,7 +30,7 @@ pub(crate) use table::{Rows, Table, flags};
 use anyhow::{Result, anyhow, ensure};
 use parse::{Head, bare, read};
 use skald_gpu::{OWN, Own, vk};
-use std::{collections::BTreeMap, path::PathBuf};
+use std::{collections::BTreeMap, path::PathBuf, sync::Arc};
 
 /// Eine Shader-Datei des Spiels oder eines seiner Pakete
 #[derive(Clone, Debug, PartialEq)]
@@ -39,6 +40,8 @@ pub struct ShaderFile {
     pub path: PathBuf,
     /// Wie Meldungen sie nennen, z. B. `shaders/frost.slang`
     pub label: String,
+    /// So steht er im Editor, noch nicht gespeichert
+    pub text: Option<Arc<str>>,
 }
 /// Ein Shader für 3D
 #[derive(Clone, Debug, PartialEq)]
@@ -121,8 +124,16 @@ impl Shelf {
     pub fn load(files: &[ShaderFile]) -> Self {
         let (mut texts, mut lost) = (vec![], vec![]);
         for f in files {
+            // Einen für 2D liest der Übersetzer selbst, von der Platte
+            if let Some(t) = f.text.as_ref().filter(|t| !is_effect(t)) {
+                texts.push((f.clone(), t.to_string()));
+                continue;
+            }
             match skald_files::read_to_string(&f.path) {
                 Ok(t) => texts.push((f.clone(), t)),
+                Err(_) if f.text.is_some() => {
+                    lost.push((&f.name, format!("{}: a shader for 2D counts once it is saved. Save it", f.label)))
+                }
                 Err(e) => lost.push((&f.name, format!("{} cannot be read, save it as UTF-8 text: {e:#}", f.label))),
             }
         }

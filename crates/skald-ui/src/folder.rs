@@ -77,14 +77,14 @@ impl Folder {
     pub fn list(&self, dir: &str, ext: &str) -> Vec<String> {
         self.unsaved.list(dir, ext, self.packs.list(dir, ext))
     }
-    /// Eigene Shader des Spiels und seiner Pakete. Gleichnamige des Spiels gehen vor
+    /// Eigene Shader des Spiels und seiner Pakete, mit dem Text aus dem Editor. Gleichnamige des Spiels gehen vor
     pub fn shaders(&self) -> Vec<ShaderFile> {
         let one = |name: String| {
             let rel = format!("shaders/{name}.slang");
             let path = self.packs.path(&rel);
             let pack = self.packs.list.iter().find(|p| path.starts_with(&p.dir));
             let label = pack.map_or(rel.clone(), |p| format!("packages/{}/{rel}", p.info.name));
-            ShaderFile { name, path, label }
+            ShaderFile { name, path, label, text: self.unsaved.text(&rel) }
         };
         self.list("shaders", "slang").into_iter().map(one).collect()
     }
