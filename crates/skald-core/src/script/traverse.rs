@@ -99,7 +99,7 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
                 }
                 Some(t) => t.opts = opts,
                 None if off => {}
-                None => c.travel = Some(Box::new(Travel::new(opts, c.clips.clone()))),
+                None => c.travel = Some(Box::new(Travel::new(opts, c.clips.clone(), c.acts.clone()))),
             }
             Ok(())
         })

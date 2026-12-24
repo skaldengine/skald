@@ -1,12 +1,14 @@
 //! Einzelne Bewegungen aussuchen: Zu „ausweichen", „getroffen" oder „hinüberklettern" gibt es mehrere Aufnahmen. Gespielt
 //! wird die, die am besten zu Weg, Stoß, Höhe und zur jetzigen Haltung passt. Die Bewegungssuche fürs Gehen macht
 //! `motion/matching`, hier geht es um alles, was einen Anfang und ein Ende hat.
+mod beat;
 mod choose;
 mod now;
 mod shape;
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
+pub use beat::{beat, beat_at};
 pub use choose::{Pick, Push, Want, choose};
 pub(super) use shape::Shape;
 

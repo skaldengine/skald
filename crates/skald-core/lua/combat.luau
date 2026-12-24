@@ -83,7 +83,8 @@ function F:choose(name, what, o)
     self.state, self.act, self.free, self.t, self.turning = name, o, false, 0, o.turn or 0
     self.e:attack_end()
     self.e.vel = v3()
-    local task = { ["until"] = o["until"], hold = o.hold, fade = o.fade, speed = o.speed, within = o.within, most = o.most }
+    local task = { ["until"] = o["until"], hold = o.hold, fade = o.fade, speed = o.speed }
+    task.within, task.most = o.within, o.most
     task.way, task.to, task.yaw, task.push, task.at = o.way, o.to, o.yaw, o.push, o.at
     return self.e:act(what, task)
 end

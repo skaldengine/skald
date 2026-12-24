@@ -14,6 +14,7 @@ mod jump;
 mod ledge;
 mod limb;
 mod mode;
+mod pick;
 mod plan;
 #[cfg(test)]
 mod probe;
@@ -38,7 +39,7 @@ pub use ledge::Lip;
 pub use mode::{Go, Mode};
 pub use skald_scene::{LadderDesc, RopeDesc};
 
-use crate::anim::{ClipSet, Hold};
+use crate::anim::{Acts, Clip, ClipSet, Hold};
 use glam::{Quat, Vec3};
 use limb::Limbs;
 use std::sync::Arc;
@@ -70,7 +71,8 @@ pub struct Travel {
     push: f32,
     told: Vec<Told>,
     clips: Arc<ClipSet>,
-    clip: &'static str,
+    choice: pick::Choice,
+    clip: String,
     /// Richtung zur Kamera hin frei von Fels, für die Prüfung
     out: Vec3,
     /// Wo jedes Körperteil zuletzt frei war
@@ -86,6 +88,8 @@ pub struct Frame {
     /// Hält sich fest: Haltung und Lage des Leibs. `None`: läuft auf eigenen Füßen
     pub hold: Option<Hold>,
     pub clip: &'static str,
+    /// Stattdessen diese Aufnahme an dieser Stelle
+    pub take: Option<(Arc<Clip>, f32)>,
     pub pace: f32,
     pub afloat: f32,
     /// Ohne Halt, aber der Ort steht schon fest (Spalten)
@@ -99,7 +103,7 @@ pub struct Frame {
 }
 
 impl Travel {
-    pub fn new(opts: Opts, clips: Arc<ClipSet>) -> Self {
+    pub fn new(opts: Opts, clips: Arc<ClipSet>, acts: Arc<Acts>) -> Self {
         Self {
             opts,
             ask: Ask::default(),
@@ -113,7 +117,8 @@ impl Travel {
             push: 0.0,
             told: vec![],
             clips,
-            clip: "",
+            choice: pick::Choice::new(acts),
+            clip: String::new(),
             out: Vec3::Z,
             seen: [None; 9],
             free: [false; 9],
@@ -182,6 +187,7 @@ impl Travel {
         let mut f = Frame {
             hold: None,
             clip: "",
+            take: None,
             pace: 1.0,
             afloat: 0.0,
             placed: false,
@@ -196,6 +202,10 @@ impl Travel {
                 f.clip = w.clip;
                 f.pace = clips::find(&self.clips, w.clip).map_or(1.0, |c| c.len / w.len());
                 let (b, then) = w.run(me, &mut self.limbs, cx);
+                if let Some(t) = &w.take {
+                    let (at, pace) = t.now(w.t, w.len(), cx.dt);
+                    (f.take, f.pace) = (Some((t.clip.clone(), at)), pace);
+                }
                 (Some((b, 25.0)), then.map(|t| t.go(me, cx)))
             }
             Mode::Hang(h) => {
@@ -270,7 +280,7 @@ impl Travel {
                 (self.flight, self.cool) = (Some(ctx::level(v)), 0.32);
                 (Mode::Foot, Some(v + Vec3::Y * 1e-3))
             }
-            Go::Way(w) => (Mode::Way(w), None),
+            Go::Way(w) => (Mode::Way(self.choice.dress(w, &self.clips)), None),
             Go::Hang(l) => (Mode::Hang(hang::Hang::new(l)), None),
             Go::Wall(w) => (Mode::Wall(w), None),
             Go::Ladder(r) => (Mode::Ladder(r), None),

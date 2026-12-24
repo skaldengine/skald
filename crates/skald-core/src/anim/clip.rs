@@ -74,6 +74,10 @@ impl Clip {
         let b = super::motion::bake(self)?;
         Ok(self.baked.get_or_init(|| b).clone())
     }
+    /// Allein eine Aufnahme, ohne Schlüssel
+    pub fn recorded(&self) -> bool {
+        self.keys.is_empty() && self.bones.is_some()
+    }
     /// Zwischen welchen Schlüsseln die Zeit `t` liegt, und wie weit
     fn between(&self, t: f32) -> (usize, usize, f32) {
         let k = &self.keys;
