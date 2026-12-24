@@ -71,6 +71,16 @@ function H.draw(race, o, wide, high)
     say(64, 172, string.format("Lap %d / %d", clamp(c.lap, 1, race.laps), race.laps), { size = 26, color = WHITE })
     say(64, 206, H.time(if c.lap > 0 then c.lap_time else 0), { size = 26, color = WHITE })
     say(64, 236, "Best " .. H.time(c.best), { size = 19, color = DIM })
+    -- Abstand zur besten Runde, die `race.ghost.save` unter diesem Namen behält
+    local delta = o.delta and race.ghost.delta(o.delta, e)
+    if delta then
+        say(300, 236, string.format("%+.2f", delta), { size = 24, align = 1, color = if delta < 0 then GREEN else RED })
+    end
+    if o.strategy ~= false and (race.pit.rules or race.options and race.options.weather) and race.state == "racing" then
+        for i, text in race.strategy.lines(e) do
+            say(wide - 64, 340 + i * 28, text, { size = 20, align = 1, color = GOLD })
+        end
+    end
     -- Abstand am letzten Sektor
     if split and split.gap and time.now - split.at < 3 then
         local good = split.gap < 0

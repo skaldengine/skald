@@ -134,4 +134,6 @@ pub struct Part {
     pub whole: [u32; 2],
     /// Es folgen noch andere Bilder desselben Augenblicks
     pub more: bool,
+    /// Seitenverkehrt, wie in einem Spiegel
+    pub flip: bool,
 }

@@ -28,6 +28,35 @@ impl Default for SplitOpts {
         Self { layout: "auto".into(), gap: 4.0 }
     }
 }
+#[derive(Deserialize)]
+#[serde(default, deny_unknown_fields)]
+struct MirrorOpts {
+    x: f32,
+    y: f32,
+    w: f32,
+    h: f32,
+}
+impl Default for MirrorOpts {
+    fn default() -> Self {
+        Self { x: 0.34, y: 0.02, w: 0.32, h: 0.12 }
+    }
+}
+/// Rückspiegel aufhängen oder, ohne Angaben, abnehmen
+fn mirror(lua: &Lua, o: Option<Table>) -> R<Option<CamU>> {
+    let at = o.map(|o| table_or::<MirrorOpts>(lua, Some(o))).transpose()?.map(|o| [o.x, o.y, o.w, o.h]);
+    if at.is_some_and(|a| !(a.iter().all(|v| (0.0..=1.0).contains(v)) && a[2] > 0.0 && a[3] > 0.0)) {
+        return bad("cam:mirror: x, y, w and h are shares of the screen, 0 to 1");
+    }
+    attempt(lua, |w| {
+        if at.is_some() && w.is_flat() {
+            return bad("cam:mirror: a 2D scene has no mirror");
+        }
+        match (at, w.hang_mirror(at)) {
+            (Some(_), None) => bad(format!("cam:mirror: with {MOST} views there is no room for a mirror")),
+            (_, k) => Ok(k.map(|k| CamU(k, false))),
+        }
+    })
+}
 /// Nummer aus dem Skript, ab 1, in die eigene
 pub(super) fn view_number(w: &World, n: Option<usize>) -> R<usize> {
     let (n, all) = (n.unwrap_or(1), w.panes.count());
@@ -62,7 +91,7 @@ impl UserData for CamU {
         value(f, "squeeze", |c| c.lens.squeeze, |c, v| c.lens.squeeze = v.clamp(1.0, 2.5));
         value(f, "see_through", |c| c.see_through, |c, v| c.see_through = v);
         // Wie viele Bilder der Bildschirm gerade zeigt
-        f.add_field_method_get("views", |lua, _| with(lua, |w| w.panes.count()));
+        f.add_field_method_get("views", |lua, _| with(lua, |w| w.panes.shown()));
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         m.add_method("cut", |lua, c, ()| with(lua, |w| w.cut_view(c.0)));
@@ -76,6 +105,8 @@ impl UserData for CamU {
             }
             with(lua, |w| w.split(n, l, o.gap.max(0.0)))
         });
+        // Rückspiegel: { x, y, w, h } als Anteil am Bildschirm, nil nimmt ihn ab. Zurück kommt seine Kamera
+        m.add_method("mirror", |lua, _, o: Option<Table>| mirror(lua, o));
         m.add_method("view", |lua, _, n: usize| attempt(lua, |w| view_number(w, Some(n)).map(|k| CamU(k, false))));
         // Diese Kamera zeigt das Ding nicht. Schatten und Spiegelbild bleiben
         m.add_method("hide", |lua, c, (e, on): (AnyUserData, Option<bool>)| {

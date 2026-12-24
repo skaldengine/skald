@@ -42,12 +42,11 @@ function H.pane(n, draw)
     draw(w / k, h / k)
     ui:pop()
 end
-function H.draw(car, o, wide, high)
-    o = o or {}
-    local x, y = o.x or (wide or ui.width) - 250, o.y or (high or 1080) - 180
+-- Drehzahl, Tempo, Gang und Lampen um diese Mitte. `back`: Deckkraft der Scheibe dahinter
+function H.dial(car, x, y, back)
     local rev = clamp(car.rpm / car.limit, 0, 1)
     -- Drehzahl als Bogen aus Strichen, die letzten rot
-    ui:ring(x, y, R + 16, R + 16, 1, { 0.02, 0.025, 0.03, 0.38 })
+    ui:ring(x, y, R + 16, R + 16, 1, { 0.02, 0.025, 0.03, back or 0.38 })
     local red = math.floor(LATE * TICKS) + 1
     ticks(x, y, 1, red, rev, WHITE, { 1, 1, 1, 0.2 })
     ticks(x, y, red + 1, TICKS + 1, rev, RED, { 1, 0.24, 0.16, 0.35 })
@@ -62,8 +61,10 @@ function H.draw(car, o, wide, high)
         local tint = { 1, 0.72, 0.2, 0.18 + 0.82 * k }
         H.say(x - 34 + (i - 1) * 68, y + 82, l[1], { size = 16, align = 0.5, color = tint })
     end
-    -- Vier Reifen: Farbe = Wärme, Rand = rutscht
-    local tx, ty = x - 205, y + 8
+end
+-- Vier Reifen, daneben Gas und Bremse, darunter der Tank. x, y ist die Ecke links oben
+function H.state(car, tx, ty)
+    -- Farbe = Wärme, Rand = rutscht
     for i, w in car.wheels do
         local px, py = tx + ((i - 1) % 2) * 34, ty + math.floor((i - 1) / 2) * 52
         ui:rect(px, py, 20, 40, BACK, 5)
@@ -85,5 +86,11 @@ function H.draw(car, o, wide, high)
         ui:rect(tx, ty + 104, 106, 7, BACK, 3)
         ui:rect(tx, ty + 104, 106 * full, 7, if full < 0.12 then RED else WHITE, 3)
     end
+end
+function H.draw(car, o, wide, high)
+    o = o or {}
+    local x, y = o.x or (wide or ui.width) - 250, o.y or (high or 1080) - 180
+    H.dial(car, x, y)
+    H.state(car, x - 205, y + 8)
 end
 return H

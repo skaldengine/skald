@@ -41,6 +41,8 @@ pub struct Panes {
     pub gap: f32,
     /// Dinge, die eine Kamera nicht zeigt, je Kamera ein Bit. Ihr Schatten bleibt
     pub unseen: Vec<(u32, u8)>,
+    /// Das letzte Bild ist ein Rückspiegel, der über den anderen liegt: x, y, Breite, Höhe als Anteil am Ganzen
+    pub mirror: Option<[f32; 4]>,
     /// Durch welche gerade gesehen wird
     pub now: usize,
     /// Wackeln einzelner Bilder, zusätzlich zu dem, das alle trifft
@@ -71,8 +73,14 @@ impl Panes {
 impl World {
     /// Bildschirm in `n` Bilder teilen. Neue Kameras beginnen dort, wo die erste steht
     pub fn split(&mut self, n: usize, layout: Layout, gap: f32) {
-        let cam = self.cam;
+        let (cam, mirror) = (self.cam, self.panes.mirror.take());
+        let seen = mirror.and_then(|_| self.panes.more.pop());
         self.panes.more.resize_with(n.clamp(1, MOST) - 1, || (cam, true));
+        // Vier Bilder füllen alles, dann ist für einen Spiegel kein Platz
+        if let Some(c) = seen.filter(|_| n < MOST) {
+            self.panes.more.push(c);
+            self.panes.mirror = mirror;
+        }
         (self.panes.layout, self.panes.gap) = (layout, gap);
         self.match_eyes();
     }
@@ -127,12 +135,12 @@ impl World {
     }
     /// Lage eines Bildes in den Einheiten der Oberfläche
     pub fn pane(&self, k: usize) -> [f32; 4] {
-        let r = self.panes.layout.rects(self.panes.count()).get(k).copied().unwrap_or([0.0, 0.0, 1.0, 1.0]);
-        [r[0] * self.ui.width, r[1] * 1080.0, r[2] * self.ui.width, r[3] * 1080.0]
+        let r = self.panes.rects().get(k).copied().unwrap_or([0.0, 0.0, 1.0, 1.0]);
+        [r[0] * self.ui.width, r[1] * 1080.0, r[2].abs() * self.ui.width, r[3] * 1080.0]
     }
     /// Größe eines Bildes in Bildpunkten, `out` ist die des Bildschirms
     pub fn pane_size(&self, k: usize, out: [u32; 2]) -> [u32; 2] {
-        self.panes.layout.rects(self.panes.count()).get(k).map_or(out, |r| Part::new(*r, out, false).size)
+        self.panes.rects().get(k).map_or(out, |r| Part::new(*r, out, false).size)
     }
     /// Welches Bild an dieser Stelle des Bildschirms liegt
     pub fn pane_at(&self, x: f32, y: f32) -> usize {
@@ -140,7 +148,7 @@ impl World {
             let [l, t, w, h] = self.pane(*k);
             x >= l && y >= t && x <= l + w && y <= t + h
         };
-        (0..self.panes.count()).find(on).unwrap_or(0)
+        (0..self.panes.shown()).find(on).unwrap_or(0)
     }
     /// Striche zwischen den Bildern, unter allem, was das Spiel danach zeichnet
     pub(crate) fn pane_lines(&mut self) {
@@ -148,7 +156,7 @@ impl World {
         if self.panes.more.is_empty() || g <= 0.0 {
             return;
         }
-        for k in 0..self.panes.count() {
+        for k in 0..self.panes.shown() {
             let [x, y, w, h] = self.pane(k);
             if x > 1.0 {
                 self.ui.rect(x - g * 0.5, y, g, h, [0.0, 0.0, 0.0, 1.0], 0.0, 0.0);
@@ -161,7 +169,7 @@ impl World {
     /// Der Blickwinkel gilt für ein ganzes Bild. Hohe schmale Bilder sehen dafür weiter nach oben und unten, flache
     /// breite weniger, damit in beiden etwa gleich viel von der Welt steht
     pub fn pane_fov(&self, k: usize, fov: f32) -> f32 {
-        if self.panes.more.is_empty() {
+        if self.panes.shown() < 2 || self.panes.is_mirror(k) {
             return fov;
         }
         let r = self.pane(k);
@@ -190,7 +198,10 @@ impl World {
             let right = Vec3::Y.cross(back).normalize_or(Vec3::X);
             Mat3::from_cols(right, back.cross(right), back)
         };
-        self.panes.more.iter().map(move |m| (m.0.pos, head(&self.cam) * head(&m.0).transpose()))
+        // Ein Spiegel hört nichts
+        self.panes.more[..self.panes.shown() - 1]
+            .iter()
+            .map(move |m| (m.0.pos, head(&self.cam) * head(&m.0).transpose()))
     }
 }
 
