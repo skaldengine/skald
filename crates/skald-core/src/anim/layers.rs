@@ -43,7 +43,7 @@ impl Animator {
             clip,
             t: start,
             speed,
-            w: if fade <= 0.0 || self.motion.is_some() { 1.0 } else { 0.0 },
+            w: if fade <= 0.0 || self.whole() { 1.0 } else { 0.0 },
             fade: fade.max(0.01),
             out: false,
             hold,
@@ -61,7 +61,7 @@ impl Animator {
         self.reset();
     }
     pub fn stop(&mut self, fade: f32) {
-        if let Some(m) = &mut self.motion {
+        if let Some(m) = self.motion.as_mut().filter(|m| !m.hangs()) {
             // Mit Knochen wird nicht überblendet: Die neue Bewegung gilt sofort, der Unterschied klingt aus
             m.cut(fade);
             self.layers.clear();
@@ -146,7 +146,7 @@ impl Animator {
                 self.finished = Some(l.clip.name.clone());
                 l.out = true;
                 l.fade = 0.22;
-                if let Some(m) = &mut self.motion {
+                if let Some(m) = self.motion.as_mut().filter(|m| !m.hangs()) {
                     m.cut(l.fade);
                     l.w = 0.0;
                 }

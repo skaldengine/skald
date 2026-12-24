@@ -202,8 +202,10 @@ pub enum AudioCmd {
         shift: Vec3,
         ids: Vec<(u32, u32)>,
     },
-    /// Mit einem Schnitt in der nächsten Szene, sonst wie `Pass`
-    Cut,
+    /// Mit einem Schnitt in der nächsten Szene, sonst wie `Pass`. `loaded`: aus einem Spielstand
+    Cut {
+        loaded: bool,
+    },
     StopAll {
         fade: f32,
     },

@@ -7,7 +7,7 @@ use glam::{Mat4, Quat, Vec3};
 use skald_drive::desc::PartDesc;
 use std::sync::Arc;
 
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum Hold {
     Fast,
     /// Hängt schief, mit Drehung und Versatz
@@ -57,6 +57,25 @@ impl Part {
             return false;
         }
         self.hold = Hold::Off;
+        let Some(e) = w.get_mut(self.thing) else { return false };
+        e.pos += side * 0.12 + Vec3::Y * 0.05;
+        if self.free(w) {
+            let kick = side * (1.0 + speed * 0.25) + Vec3::Y * (1.2 + 2.0 * dice);
+            w.phys.impulse(self.thing, vel * 0.8 + kick, spin + Vec3::new(dice * 6.0 - 3.0, 2.0, 4.0 - dice * 8.0));
+        }
+        true
+    }
+    /// Aus einem Spielstand: Es liegt schon dort, oder jemand hat es weggeräumt
+    pub(super) fn lay(&self, w: &mut World, at: Option<(Vec3, Quat)>) {
+        let Some((pos, rot)) = at else { return w.remove(self.thing) };
+        if let Some(e) = w.get_mut(self.thing) {
+            (e.pos, e.rot) = (pos, rot);
+            e.prev = e.xform();
+        }
+        self.free(w);
+    }
+    /// Von jetzt an trägt es ein eigener Körper
+    fn free(&self, w: &mut World) -> bool {
         let Some(i) = w.index(self.thing) else { return false };
         let desc = Arc::new(ColliderDesc {
             shape: "box".into(),
@@ -65,14 +84,9 @@ impl Part {
             ..Default::default()
         });
         let e = &mut w.entities[i];
-        e.pos += side * 0.12 + Vec3::Y * 0.05;
         let at = (e.pos, e.rot, e.scale);
         e.body = Some(Body { desc: desc.clone(), mass: self.desc.mass, on: true, at, rode: (at.0, at.1) });
-        if w.phys.dynamic(self.thing, &desc, "", at.0, at.1, at.2, self.desc.mass).is_ok() {
-            let kick = side * (1.0 + speed * 0.25) + Vec3::Y * (1.2 + 2.0 * dice);
-            w.phys.impulse(self.thing, vel * 0.8 + kick, spin + Vec3::new(dice * 6.0 - 3.0, 2.0, 4.0 - dice * 8.0));
-        }
-        true
+        w.phys.dynamic(self.thing, &desc, "", at.0, at.1, at.2, self.desc.mass).is_ok()
     }
     pub(super) fn mend(&mut self, w: &mut World) {
         self.hold = Hold::Fast;

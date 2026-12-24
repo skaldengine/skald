@@ -9,6 +9,7 @@ mod patch;
 mod program;
 mod sound;
 mod split;
+mod texts;
 mod trim;
 
 use super::check;
@@ -123,8 +124,9 @@ fn seen(root: &Workspace, game: &str, a: &Assets, top: Option<Edge>) -> Result<V
         r.ready_for(a.shaders(), SceneDesc::head(a, &s)?.is_flat(), false)?;
     }
     let mut items = Items::collect(root, game, a, &mut r)?;
-    let to = root.join("cache/player/textures").join(game);
-    trim::trim(&mut items, &to, top.unwrap_or(a.info.build.textures))?;
+    // Auch ein Spiel neben `games/` bekommt seinen Platz darin
+    let small = root.join("cache/player/textures").join(game.trim_start_matches("../"));
+    trim::trim(&mut items, &small, top.unwrap_or(a.info.build.textures))?;
     Ok(items)
 }
 /// `m` nennt das Spiel und sein Programm, die Pakete kommen hier dazu
