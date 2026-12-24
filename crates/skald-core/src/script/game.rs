@@ -196,6 +196,7 @@ impl Game {
             None => build(a, &g.scene, self.replay.seed),
         }
         .with_context(|| format!("scene '{}'", g.scene))?;
+        let loaded = g.store.is_some();
         let store = match g.store {
             Some(s) => s,
             None => {
@@ -208,10 +209,14 @@ impl Game {
         w.store = store.clone();
         w.store_dirty = true;
         w.desk.carry(&self.world.borrow().desk);
+        if !loaded {
+            w.memory.tunes = self.world.borrow().memory.tunes.passed(g.seam.is_some());
+        }
         match &g.seam {
             // Von hier aus ließe sich nichts nachspielen, das Mitgebrachte fehlte. Es gilt weiter der letzte Schnitt
             Some(s) => w.take_over(&mut self.world.borrow_mut(), s)?,
             None => {
+                w.hear_from(&mut self.world.borrow_mut(), loaded);
                 let settings = w.desk.settings.saved.clone();
                 self.mark = Mark { frame: self.replay.frames.len(), scene: g.scene.clone(), store, settings }
             }
@@ -263,6 +268,7 @@ fn run(a: &Assets, w: World, net: Option<SharedNet>) -> Result<Running> {
     let s = Script::new(a, &w, net.as_ref(), &file);
     code::forget();
     let s = s?;
+    w.borrow_mut().resume_tunes();
     // `start()` darf die Kamera anderswohin gesetzt haben
     w.borrow_mut().tend_zones(a, true)?;
     if net.is_some() {

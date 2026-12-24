@@ -2,7 +2,7 @@
 mod hilfe;
 
 use hilfe::{game, puppe, run};
-use skald_core::{assets::Assets, script::Game};
+use skald_core::{assets::Assets, script::Game, world::AudioCmd};
 
 /// Dasselbe Spiel aus seinem Spielstand
 fn again(g: &Game, a: &Assets) -> Game {
@@ -140,4 +140,28 @@ fn mood_gravity_water_and_volumes_stay() {
     let mut g = again(&g, &a);
     run(&mut g, &a, 2);
     assert_eq!(g.eval(state).unwrap(), was);
+}
+#[test]
+fn the_music_goes_on_after_loading_and_in_the_next_scene() {
+    let script = "function start() if store.fight then play_music('drums', 0.9) end end";
+    let a = game("stand_musik", &[("scenes/s.toml", ""), ("scripts/s.luau", script)]);
+    let heard = |g: &Game| -> Vec<(String, f32)> {
+        let all = std::mem::take(&mut g.world.borrow_mut().audio);
+        let loops = all.into_iter().filter_map(|c| match c {
+            AudioCmd::Loop { key, vol, .. } => Some((key, vol)),
+            _ => None,
+        });
+        loops.collect()
+    };
+    let (calm, drums) = ("music:calm".to_string(), "music:drums".to_string());
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    g.eval("play_music('calm', 0.5)").unwrap();
+    assert_eq!(heard(&g), [(calm.clone(), 0.5)]);
+    let mut b = again(&g, &a);
+    assert_eq!(heard(&b), [(calm.clone(), 0.5)], "after loading");
+    b.eval("play_music('calm', 0.5); play_music('calm')").unwrap();
+    assert_eq!(heard(&b), [(calm.clone(), 0.5)], "named once more by this scene");
+    g.eval("store.fight = true; world:load('s')").unwrap();
+    run(&mut g, &a, 2);
+    assert_eq!(heard(&g), [(calm, 0.0), (drums, 0.9)], "the next scene chooses another");
 }

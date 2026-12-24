@@ -321,7 +321,7 @@ at = "beat"
 | Call | Effect |
 |---|---|
 | `audio:play(name, options)` | Play once |
-| `audio:loop(key, name, vol, fade, options)` | Start or adjust a loop. `vol = 0` ends it. `fade` in seconds (1). |
+| `audio:loop(key, name, vol, fade, options)` | Start or adjust a loop. `vol = 0` ends it. `fade` in seconds (1). After a [scene change](scripting.md#scene-changes) and after loading it fades out unless the new scene names it too |
 | `audio:hit(what, on, force, options)` | Something meets a surface. `on` is an entity, a position or the name of a surface, `force` 0–1 (0.5). |
 | `audio:voice(key, pos, vol)` | Recording of a line from [`voice/`](dialogue.md), at a position or without one. The one before breaks off. Returns its length in seconds, nil if there is none. |
 | `audio:voice_stop()` | |

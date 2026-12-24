@@ -1,5 +1,6 @@
 //! Was im Spielstand an keinem Ding hängt: Kamera, Stimmung, Himmel, Feuer und Wetter der Szene, und in 2D geänderte
 //! Kacheln. Auch davon steht nur da, was anders ist als am Anfang.
+use super::tune::Tunes;
 use crate::{
     flat::Placed,
     world::{World, region},
@@ -64,6 +65,9 @@ impl World {
         if !pools.is_empty() {
             out["pools"] = json!(pools);
         }
+        if !self.memory.tunes.is_silent() {
+            out["music"] = json!(self.memory.tunes);
+        }
         if let Some(s) = self.note_steps() {
             out["steps"] = s;
         }
@@ -91,6 +95,9 @@ impl World {
         }
         if let Some(g) = nums::<3>(h.get("rules").and_then(|r| r.get("gravity"))) {
             self.phys.rules.gravity = g.into();
+        }
+        if let Some(t) = h.get("music").and_then(|t| Tunes::deserialize(t).ok()) {
+            self.memory.tunes = t;
         }
         // Was nicht mehr zu einem Shader passt, überliest der Renderer
         if let Some(s) = h.get("shades").and_then(|s| serde_json::from_value(s.clone()).ok()) {

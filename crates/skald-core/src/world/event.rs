@@ -192,6 +192,10 @@ pub enum AudioCmd {
     VoiceStop,
     /// Nahtlos in der nächsten Szene: Dauerklänge, die sie nicht bald selbst nennt, blenden aus
     Pass,
+    /// Schnitt in eine andere Szene, `loaded`: aus einem Spielstand. Dauerklänge wie bei `Pass`
+    Cut {
+        loaded: bool,
+    },
     StopAll {
         fade: f32,
     },

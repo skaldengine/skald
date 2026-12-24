@@ -7,6 +7,7 @@ use super::{
     line::{JOINTS, Line},
     room::{Space, VOLUMES},
     thing::{Thing, hold},
+    tune::Tunes,
 };
 use crate::{
     scene::EntityDesc,
@@ -34,6 +35,8 @@ pub struct Memory {
     /// Geladener Spielstand: die Kamera und was sonst nur für diesen Augenblick galt
     pub restored: Option<Value>,
     pub remember: Remember,
+    /// Welche Musik läuft
+    pub(crate) tunes: Tunes,
     /// Ein neues Spiel beginnt: Beim Verlassen der Szene bleibt nichts von ihr und den anderen
     pub fresh: bool,
     /// Stimmung, Himmel, Feuer und Wetter, wie die Szenendatei sie nennt

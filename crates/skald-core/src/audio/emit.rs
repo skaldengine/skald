@@ -144,7 +144,7 @@ impl Audio {
             }
             (f.key, f.renewed, f.looked) = (key, self.clock, f32::MIN);
         }
-        if !f.spots.is_empty() {
+        if !f.spots.is_empty() || !f.live.is_empty() {
             self.look(&mut f, w);
         }
         self.emit = f;

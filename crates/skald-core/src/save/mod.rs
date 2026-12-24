@@ -9,6 +9,7 @@ mod look;
 mod room;
 mod slots;
 mod thing;
+mod tune;
 mod world;
 
 pub use skald_ui::{Remember, SaveInfo};

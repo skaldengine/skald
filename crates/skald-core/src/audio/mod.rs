@@ -6,6 +6,7 @@ mod blend;
 mod bodies;
 pub mod book;
 mod bus;
+mod change;
 mod emit;
 mod hear;
 mod item;
@@ -169,9 +170,7 @@ impl Audio {
         self.collect();
         if self.scene != w.scene_name {
             self.scene.clone_from(&w.scene_name);
-            self.emit.clear();
-            self.beds.clear();
-            self.bodies.clear();
+            self.leave_scene();
         }
         self.ear = self.ear.at(w, dt);
         for c in std::mem::take(&mut w.audio) {
@@ -214,9 +213,8 @@ impl Audio {
             AudioCmd::Snapshot { name, weight, fade } => self.blend.want(&self.book, &name, weight, fade),
             AudioCmd::Value { name, value } => drop(self.values.insert(name, value)),
             AudioCmd::Music(t) => self.music.tell(t, &self.book, &mut self.board, &mut self.lib, self.tape),
-            AudioCmd::Pass => {
-                self.items.iter_mut().filter(|i| i.is_keyed()).for_each(|i| i.left = Some(1.0));
-            }
+            AudioCmd::Pass => self.pass(),
+            AudioCmd::Cut { loaded } => self.cut(loaded),
             AudioCmd::StopAll { fade } => self.silence(fade),
         }
     }

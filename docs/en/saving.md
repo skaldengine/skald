@@ -24,11 +24,13 @@ In a save are:
 - values of `world.env` that a script has changed, the time of day and other values of `[sky]`, the power of `[fire]`, the weather with wetness, puddles and snow, the [mood](scripting.md), gravity, the camera
 - the level, swell and springs of a [pool](scripting.md) that a script has changed, and what it changed on a [volume](physics.md) of the scene. The computed water of a `sim` begins as the scene says
 - the conversation that is running, up to the line
+- the music: the track of `play_music`, or the piece of [`music:play`](sound.md) with the part and intensity a script gave it. It begins again after `start()`, unless `start()` has chosen another one
 - a small picture without the interface
 
-Not in a save: running coroutines, local variables, and what a character is doing at that moment: its clip, a jump, a [ladder or rope](traversal.md) it climbs. It is put where it was and begins from there: whoever hung on a ladder falls. `world.restored` is true in `start()` after loading. Do not build up things a second time then:
+Not in a save: running coroutines, local variables, other loops, [snapshots](sound.md) and values of `audio:set`, and what a character is doing at that moment: its clip, a jump, a [ladder or rope](traversal.md) it climbs. It is put where it was and begins from there: whoever hung on a ladder falls. `world.restored` is true in `start()` after loading. Do not build up things a second time then:
 
 ```lua
+-- loops that start() does not name fade out within a second
 function start()
     if store.lit then audio:loop("fire", "fire", 0.8) end    -- sounds of the present state
     if world.restored then return end
