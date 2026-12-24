@@ -18,6 +18,8 @@ const BURST: usize = 48;
 const LETTERS: usize = 256;
 /// So viel mehr als eine ganze Nachricht darf ungelesen liegen bleiben
 const BEHIND: usize = 256 << 10;
+/// Mehr ungelesene Karten hebt niemand auf
+const CARDS: usize = 1024;
 /// Vor dem Klartext: Art und Nummer
 const FRONT: usize = 3;
 
@@ -152,10 +154,12 @@ impl Conn {
         while !b.is_empty() {
             match get(&mut b)? {
                 Frame::Stream(s, at, d) => self.ins[s].take(at, d)?,
-                Frame::Card(d) if self.cards.len() < 1024 => self.cards.push(d.to_vec()),
-                Frame::Part(id, k, n, d) => self.cards.extend(self.parts.take(id, k, n, d)),
+                Frame::Card(d) if self.cards.len() < CARDS => self.cards.push(d.to_vec()),
+                Frame::Part(id, k, n, d) if self.cards.len() < CARDS => {
+                    self.cards.extend(self.parts.take(id, k, n, d));
+                }
                 Frame::Bye(d) => self.closed = Some(bare(&String::from_utf8_lossy(d)).chars().take(200).collect()),
-                Frame::Card(_) | Frame::Ping => {}
+                Frame::Card(_) | Frame::Part(..) | Frame::Ping => {}
             }
         }
         Some(())

@@ -122,6 +122,8 @@ impl Host {
                 return Err("this server lets nobody watch".into());
             }
             let k = self.room(watch).ok_or(No::text(No::Full as u32))?;
+            // Erst jetzt ist sie verbraucht: Wer vor vollen Plätzen steht, darf es damit noch einmal versuchen
+            self.used.extend(pass.iter().map(|p| (p.once, p.until)));
             let (name, note) = pass.map_or((name, String::new()), |p| (tidy(&p.name), p.note));
             self.seats[k] = Some(seat(name, note, None, false));
             Ok((k, false))
@@ -155,7 +157,7 @@ impl Host {
         let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
         self.used.retain(|_, until| *until > now);
         let p = Pass::read(token, key, now).ok_or("this server needs a valid token")?;
-        if self.used.insert(p.once, p.until).is_some() {
+        if self.used.contains_key(&p.once) {
             return Err("this token was already used".into());
         }
         Ok(Some(p))
