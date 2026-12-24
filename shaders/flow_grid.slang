@@ -1,6 +1,6 @@
 // Strömungsgitter für Feuer und Rauch in der Nähe: Speicherlayouts, und wie man es liest. Die Geschwindigkeit steht auf
 // den Seiten der Zellen (x auf der Seite nach −x und so fort), alles andere in ihrer Mitte.
-// Gegenstück: crates/skald-render/src/frame/flow/table.rs
+// Gegenstück: crates/skald-render/src/frame/flow/slot.rs, crates/skald-render/src/view/flow.rs
 #pragma once
 #include "common.slang"
 
