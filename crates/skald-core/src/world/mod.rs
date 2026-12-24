@@ -56,7 +56,7 @@ pub use cost::FigureCost;
 pub use decals::Thrown;
 pub use doll::{Doll, FallDesc, Fate, HitDesc, Reaction};
 pub use drape::Cloths;
-pub use edit::{Follow, Followed};
+pub use edit::{Figure, Follow, Followed, Puppet};
 pub use entity::{Attach, AttachTo, Body, Entity};
 pub use event::{AudioCmd, Event, Ring, Tune};
 pub use glide::{Moment, Shown};

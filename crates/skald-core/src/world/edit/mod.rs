@@ -3,6 +3,7 @@ mod effects;
 mod flat;
 mod follow;
 mod plan;
+mod puppet;
 mod redo;
 mod scatter;
 mod soil;
@@ -10,6 +11,7 @@ mod street;
 mod yard;
 
 pub use follow::{Follow, Followed};
+pub use puppet::{Figure, Puppet};
 
 use super::World;
 

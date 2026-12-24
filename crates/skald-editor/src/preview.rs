@@ -3,10 +3,12 @@
 use crate::{
     asset::{Asset, AssetKind},
     editor::Cx,
+    lens::Lens,
     paint::PREVIEW,
     theme,
 };
 use egui::{Color32, ColorImage, Id, Rect, Sense, TextureHandle, TextureId, TextureOptions, Ui, Vec2, pos2, vec2};
+use glam::Vec3;
 use std::sync::Arc;
 
 /// Was das Studio zeigen soll
@@ -15,6 +17,8 @@ pub struct Want {
     pub asset: Asset,
     /// Nur für Figuren: Haltung aus einer Animation
     pub pose: Option<Pose>,
+    /// Dieselbe Figur noch einmal daneben, so viele Meter weiter rechts
+    pub beside: Option<(Pose, f32)>,
     /// Nur für Effekte
     pub run: Run,
     /// Grad, und Abstand im Verhältnis zum üblichen
@@ -51,6 +55,14 @@ pub struct Pose {
     pub clip: String,
     pub t: f32,
 }
+/// Von wo das Bild aufgenommen ist. So lässt sich etwas darüber zeichnen
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct View {
+    pub pos: Vec3,
+    pub target: Vec3,
+    /// Grad, in beide Richtungen gleich
+    pub fov: f32,
+}
 /// Es gibt nur ein Studio: Wer zuletzt fragt, bekommt es
 #[derive(Default)]
 pub struct Preview {
@@ -58,6 +70,8 @@ pub struct Preview {
     pub want: Option<Want>,
     /// Das steht gerade im Bild [`PREVIEW`]
     pub shown: Option<Asset>,
+    /// Und von hier sieht man es, auch auf dem fertigen Bild
+    pub view: Option<View>,
     /// Fertiges Bild dazu. So wird das Studio frei, während die Vorschau stehen bleibt
     pub still: Option<Still>,
 }
@@ -88,17 +102,33 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, asset: &Asset, rect: Rect) {
         ui.data_mut(|d| d.insert_temp(id, since));
         run.speed = if now - since < SHOWN { 1.0 } else { 0.0 };
     }
-    show(ui, cx, asset, (None, run), rect);
+    show(ui, cx, plain(asset, run), rect);
 }
-/// Eine Figur in einer Haltung
-pub fn posed(ui: &mut Ui, cx: &mut Cx, asset: &Asset, pose: Option<Pose>, rect: Rect) {
-    show(ui, cx, asset, (pose, Run::default()), rect);
+/// Eine Figur in einer Haltung, vielleicht mit einer zweiten daneben. Rückgabe: wo sie zu sehen ist, sobald sie es ist
+pub fn posed(
+    ui: &mut Ui,
+    cx: &mut Cx,
+    asset: &Asset,
+    pose: Pose,
+    beside: Option<(Pose, f32)>,
+    r: Rect,
+) -> Option<Lens> {
+    let w = Want { pose: Some(pose), beside, ..plain(asset, Run::default()) };
+    let rect = show(ui, cx, w, r);
+    let p = &cx.ed.preview;
+    let there = p.shown.as_ref() == Some(asset) || p.still.as_ref().is_some_and(|s| s.want.asset == *asset);
+    p.view.filter(|_| there).map(|v| Lens::new(v, rect))
+}
+/// Blickwinkel und Größe setzt erst [`show`] ein
+fn plain(asset: &Asset, run: Run) -> Want {
+    Want { asset: asset.clone(), pose: None, beside: None, run, yaw: 0.0, pitch: 0.0, zoom: 1.0, size: 0 }
 }
 /// Ein Effekt, dessen Ablauf der Aufrufer bestimmt
 pub fn running(ui: &mut Ui, cx: &mut Cx, asset: &Asset, run: Run, rect: Rect) {
-    show(ui, cx, asset, (None, run), rect);
+    show(ui, cx, plain(asset, run), rect);
 }
-fn show(ui: &mut Ui, cx: &mut Cx, asset: &Asset, (pose, run): (Option<Pose>, Run), rect: Rect) {
+fn show(ui: &mut Ui, cx: &mut Cx, want: Want, rect: Rect) -> Rect {
+    let asset = &want.asset.clone();
     let rect = Rect::from_center_size(rect.center(), Vec2::splat(rect.width().min(rect.height())));
     let id = ui.scope_id().with(("preview", &asset.name));
     let r = ui.interact(rect, id, Sense::click_and_drag());
@@ -118,7 +148,7 @@ fn show(ui: &mut Ui, cx: &mut Cx, asset: &Asset, (pose, run): (Option<Pose>, Run
     }
     ui.data_mut(|m| m.insert_temp(id, t));
     let size = ((rect.width() * ui.pixels_per_point()) as u32).clamp(128, 1024) / 8 * 8;
-    let want = Want { asset: asset.clone(), pose, run, yaw: t.yaw, pitch: t.pitch, zoom: t.zoom, size };
+    let want = Want { yaw: t.yaw, pitch: t.pitch, zoom: t.zoom, size, ..want };
     if want.runs() {
         ui.ctx().request_repaint();
     }
@@ -133,6 +163,7 @@ fn show(ui: &mut Ui, cx: &mut Cx, asset: &Asset, (pose, run): (Option<Pose>, Run
         ui.ctx().request_repaint();
     }
     r.on_hover_cursor(egui::CursorIcon::Grab);
+    rect
 }
 /// Das lebende Bild, sonst das letzte fertige
 fn texture(ui: &Ui, p: &Preview, asset: &Asset) -> Option<TextureId> {

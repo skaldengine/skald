@@ -223,6 +223,14 @@ impl Rig {
         }
         self.bind[self.spine[0]].y / 0.96
     }
+    /// Striche von Gelenk zu Gelenk, ohne Stoff, Finger und Haare: So zeichnet der Editor den Umriss einer Haltung
+    pub fn limbs(&self) -> Vec<(usize, usize)> {
+        let cloth = |b: usize| self.sheets.iter().any(|s| s.bones.contains(&b));
+        let shown = |b: usize| self.free.is_some() || self.posed(b) && !cloth(b);
+        let above = |b: usize| usize::try_from(self.parent[b]).ok();
+        let limb = |b: usize| Some((std::iter::successors(above(b), |p| above(*p)).find(|p| shown(*p))?, b));
+        (0..self.bind.len()).filter(|b| shown(*b)).filter_map(limb).collect()
+    }
     /// Bestimmen Pose, Schritt oder Stoff diesen Knochen? Alle anderen hängen starr an ihren Eltern.
     fn posed(&self, b: usize) -> bool {
         if let Some(p) = &self.beast {
@@ -234,5 +242,22 @@ impl Rig {
             || self.arm.iter().chain(&self.leg).any(of)
             || self.toe.contains(&Some(b))
             || self.sheets.iter().any(|s| s.bones.contains(&b))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use skald_asset::motion::Skeleton;
+
+    #[test]
+    fn an_outline_reaches_every_hand_and_foot() {
+        let s = Skeleton::human();
+        let bone =
+            |i: usize| Bone { name: s.names[i].clone(), parent: s.parent[i], pos: s.offset[i], rot: Quat::IDENTITY };
+        let r = Rig::new(&(0..s.len()).map(bone).collect::<Vec<_>>()).unwrap();
+        let l = r.limbs();
+        let above = |n: &str| l.iter().find(|x| x.1 == r.bone(n).unwrap()).map(|x| r.names[x.0].as_str());
+        assert_eq!((above("hand_l"), above("shin_r"), above("hips")), (Some("fore_l"), Some("leg_r"), None));
     }
 }

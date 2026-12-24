@@ -1,4 +1,5 @@
 //! Text und laufende Welt zusammenhalten: Jede Änderung ist sofort im Bild, ohne dass die Welt neu entsteht.
+mod late;
 mod playing;
 
 use crate::{
@@ -39,6 +40,8 @@ pub struct Sync {
     heavy: Duration,
     /// Der Text der Strecke ist neuer als ihr Modell
     road: bool,
+    /// Eine Figur hat eine andere Datei als in der Welt
+    cast: bool,
     /// Köpfe neuer Modelle, die gerade geladen werden
     fetch: Option<JoinHandle<Result<Infos>>>,
     /// Änderungen, die auf diese Köpfe warten
@@ -109,14 +112,7 @@ impl Editor {
             }
         }
         let r = self.docs.p.revision();
-        if self.sync.road && !self.docs.p.is_open() && !self.play.on() {
-            self.sync.road = false;
-            // Leer: Es gibt keine, oder sie liegt auf der Straße eines Landes und hat kein eigenes Modell
-            let road = live.game.world.borrow().scene.road.clone();
-            if !road.is_empty() {
-                self.ask(Ask::Cook(road));
-            }
-        }
+        self.after_drag(live);
         if r == self.sync.seen || self.sync.fetch.is_some() {
             return changed;
         }
@@ -170,13 +166,11 @@ impl Editor {
         if news.files.iter().any(|f| !f.starts_with("scenes/")) {
             self.library.again();
         }
-        if news.files.iter().any(|f| f.starts_with("characters/")) {
-            self.ask(Ask::Rebuild);
-        }
         self.select.tidy(&self.docs.p);
         (self.sync.last, self.sync.cost) = (Some(Instant::now()), t.elapsed());
         let in_dir = |d: &str| news.files.iter().any(|f| f.starts_with(d));
         self.sync.road |= in_dir("tracks/");
+        self.sync.cast |= in_dir("characters/");
         if in_dir("tracks/") || in_dir("lands/") {
             self.sync.heavy = self.sync.cost;
         }

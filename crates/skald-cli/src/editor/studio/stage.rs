@@ -15,6 +15,9 @@ use std::{
 pub const SCENE: &str = "editor_studio";
 const BALL: &str = "editor_studio_ball";
 const FLOOR: &str = "editor_studio_floor";
+/// Namen der Figur und der zweiten daneben
+pub const IT: &str = "it";
+pub const BESIDE: &str = "beside";
 
 /// Mitte, Halbmesser und tiefster Punkt dessen, was gezeigt wird
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -66,7 +69,10 @@ pub fn texts(w: &Want, s: &Size, thing: bool) -> BTreeMap<String, Arc<str>> {
     let thing = match w.asset.kind {
         AssetKind::Material => format!("[[entity]]\nmodel = \"{BALL}\"\npaint = {{ {BALL} = {name} }}\n"),
         AssetKind::Prefab => format!("[[prefab]]\nprefab = {name}\n"),
-        AssetKind::Character => format!("[[entity]]\nname = \"it\"\ncharacter = {name}\n"),
+        AssetKind::Character => {
+            let one = |n: &str, x: f32| format!("[[entity]]\nname = \"{n}\"\ncharacter = {name}\npos = [{x}, 0, 0]\n");
+            one(IT, 0.0) + &w.beside.as_ref().map(|b| one(BESIDE, b.1)).unwrap_or_default()
+        }
         AssetKind::Effect => format!("[[entity]]\nname = \"it\"\neffect = {name}\n{ball}"),
         _ => format!("[[entity]]\nmodel = {name}\n"),
     };
@@ -211,7 +217,16 @@ mod tests {
         for kind in [AssetKind::Model, AssetKind::Material, AssetKind::Prefab, AssetKind::Character, AssetKind::Effect]
         {
             let asset = Asset { kind, name: "a\"b".into() };
-            let w = Want { asset, pose: None, run: Default::default(), yaw: 0.0, pitch: 0.0, zoom: 1.0, size: 128 };
+            let w = Want {
+                asset,
+                pose: None,
+                beside: None,
+                run: Default::default(),
+                yaw: 0.0,
+                pitch: 0.0,
+                zoom: 1.0,
+                size: 128,
+            };
             let t = texts(&w, &Size::default(), true);
             let s = &t[&format!("scenes/{SCENE}.toml")];
             assert!(toml::from_str::<toml::Table>(s).unwrap().contains_key("entity"), "{s}");

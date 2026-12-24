@@ -1,7 +1,10 @@
 //! Dieselbe Bühne mit neuen Werten: Materialien, Haltungen und Effekte wechseln, ohne dass sie neu entsteht.
 use super::{Room, SETTLE, Studio, air, stage};
 use anyhow::Result;
-use skald_core::assets::Assets;
+use skald_core::{
+    assets::Assets,
+    world::{AttachTo, CharDesc},
+};
 use skald_editor::{
     asset::{Asset, AssetKind},
     library::SIZE,
@@ -30,6 +33,14 @@ impl Studio {
         stage::lend(&mut e.a, &self.lent)?;
         n.left = SETTLE;
         let r = e.game.world.borrow_mut().renew_anims(&e.a);
+        // Eine Waffe kann jetzt anders in der Hand liegen
+        let mut w = e.game.world.borrow_mut();
+        let all = w.entities.iter().filter_map(|e| Some((e.attach.as_ref()?, e.id)));
+        let held = all.filter(|(a, _)| matches!(a.to, AttachTo::Hand(1))).map(|(a, id)| (a.parent, id));
+        for (who, item) in held.collect::<Vec<_>>() {
+            w.wield(who, item);
+        }
+        drop(w);
         self.strike();
         // Halb getippt ist kein Fehler, es gilt der letzte Stand
         r.inspect_err(|e| log::debug!("{e:#}")).or(Ok(()))
@@ -46,6 +57,16 @@ impl Studio {
         let r = w.know_effects(&e.a).and_then(|_| air::alone(&mut w, &n.want));
         r.inspect_err(|e| log::debug!("{e:#}")).or(Ok(()))
     }
+    /// Genügen dieser Figur neue Texte? Modelle und Größe stehen fest, seit die Bühne entstand
+    pub(super) fn wears(&self, a: &Assets, w: &Want) -> bool {
+        let Room::Open(e) = &self.room else { return false };
+        // Halb getippt ist kein Grund, neu zu bauen
+        let Ok(d) = a.toml::<CharDesc>(&format!("characters/{}.toml", w.asset.name)) else { return true };
+        let w = e.game.world.borrow();
+        let Some(c) = w.entities.iter().find_map(|e| e.char.as_ref()) else { return false };
+        let held = |d: &CharDesc| d.weapon.as_ref().map(|w| w.model.clone()).unwrap_or_default();
+        d.model == c.desc.model && d.scale == c.desc.scale && held(&d) == held(&c.desc)
+    }
     pub(super) fn again(&mut self) {
         let (Room::Open(e), Some(n)) = (&mut self.room, &mut self.now) else { return };
         n.pace.restart(&mut e.game.world.borrow_mut());
@@ -54,17 +75,21 @@ impl Studio {
     pub(super) fn strike(&mut self) {
         let (Room::Open(e), Some(n)) = (&mut self.room, &self.now) else { return };
         let mut w = e.game.world.borrow_mut();
-        let Some(id) = w.entities.iter().find(|e| e.char.is_some()).map(|e| e.id) else { return };
-        let pose = n.want.pose.as_ref().map(|p| (p.clip.as_str(), p.t));
-        if let Err(e) = w.mime(id, pose) {
-            log::debug!("{e:#}");
+        let two = n.want.beside.as_ref().map(|b| &b.0);
+        for (name, pose) in [(stage::IT, n.want.pose.as_ref()), (stage::BESIDE, two)] {
+            let Some(id) = w.entities.iter().find(|e| e.char.is_some() && e.name == name).map(|e| e.id) else {
+                continue;
+            };
+            if let Err(e) = w.mime(id, pose.map(|p| (p.clip.as_str(), p.t))) {
+                log::debug!("{e:#}");
+            }
         }
         w.breathe(0.0);
     }
 }
 /// So sieht ein Bild der Bibliothek darauf
 pub(super) fn wish(asset: Asset, yaw: f32, pitch: f32) -> Want {
-    Want { asset, pose: None, run: Default::default(), yaw, pitch, zoom: 1.0, size: SIZE * 2 }
+    Want { asset, pose: None, beside: None, run: Default::default(), yaw, pitch, zoom: 1.0, size: SIZE * 2 }
 }
 pub(super) fn ball() -> Asset {
     Asset { kind: AssetKind::Material, name: "editor_studio_ball".into() }
