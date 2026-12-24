@@ -282,7 +282,7 @@ impl App {
             None => {}
         }
         if let Some(t) = self.o.bench {
-            self.bench.push(s, real);
+            self.bench.push(s, real, t - self.bench.seconds());
             if self.bench.seconds() >= t && !el.exiting() {
                 println!("{:#}", self.bench.finish(s, &self.o.root, [w, h]));
                 gpu.messages.0.lock().iter().take(12).for_each(|m| println!("VULKAN: {m}"));

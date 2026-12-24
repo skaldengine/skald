@@ -88,6 +88,7 @@ Look at `budget_ms` first, then at the pass at the top of the list. `fps_possibl
 
 ```sh
 skald perf cpu                 # 240 frames, every part of a frame
+skald perf cores               # which thread worked on what, on which core
 skald perf scripts             # the lines of your scripts that cost most
 ```
 
@@ -97,11 +98,11 @@ skald perf scripts             # the lines of your scripts that cost most
 {
   "cpu_ms": 3.1, "worst_1_percent_ms": 4.4, "longest_ms": 5.2,
   "step_ms": 1.9, "draw_ms": 1.2, "waiting_ms": 9.8,
-  "columns": ["part", "ms", "longest_ms", "calls", "allocations", "other_cores_ms"],
+  "columns": ["part", "ms", "longest_ms", "calls", "allocations", "other_cores_ms", "kb"],
   "parts": [
-    ["step", 1.9, 3.6, 1, 210, 0.8],
-    ["step/characters", 0.9, 1.4, 1, 60, 0.8],
-    ["step/script", 0.5, 1.9, 1, 90, 0]
+    ["step", 1.9, 3.6, 1, 210, 0.8, 95],
+    ["step/characters", 0.9, 1.4, 1, 60, 0.8, 31],
+    ["step/script", 0.5, 1.9, 1, 90, 0, 12]
   ],
   "scripts": [["scripts/klamm.luau:212", "watch", 0.21]]
 }
@@ -109,7 +110,7 @@ skald perf scripts             # the lines of your scripts that cost most
 
 This example shows the format. It is not a benchmark.
 
-A path like `step/characters` means that the part belongs to `step`, so do not add the two. `record/table` prepares what the shaders know about every entity: `figures` places the vertices of characters, `rows` fills the table, `rays` and `copies` choose the ray tracing detail of entities and of scattered copies near the camera, `fields` sends the rows. `allocations` counts how often memory was requested per frame. `other_cores_ms` is what helpers computed at the same time. `waiting_ms` is not work: the processor was waiting for the graphics card.
+A path like `step/characters` means that the part belongs to `step`, so do not add the two. `record/table` prepares what the shaders know about every entity: `figures` places the vertices of characters, `rows` fills the table, `rays` and `copies` choose the ray tracing detail of entities and of scattered copies near the camera, `fields` sends the rows. `allocations` counts how often memory was requested per frame, `kb` how much of it. `other_cores_ms` is what helpers computed at the same time. `waiting_ms` is not work: the processor was waiting for the graphics card.
 
 | Part | Work | What helps |
 |---|---|---|
@@ -121,6 +122,38 @@ A path like `step/characters` means that the part belongs to `step`, so do not a
 | `record` | Commands for the graphics card | Depends on the settings, not on the scene |
 
 `skald perf scripts` plays 900 steps without drawing and looks a thousand times per second which line is running. The time includes what the line calls in the engine. The usual finding is a script that searches all entities every frame for every entity. Keep references instead of calling `world:find` in inner loops, and make decisions that do not need every frame in a loop with `wait(0.2)` inside `go`. The dev mode warns above 3 ms and names the lines.
+
+### Which core does what
+
+`skald perf cpu` follows one thread through the frame. `skald perf cores` watches all of them at once, for 120 frames, and answers where the other cores have nothing to do:
+
+```json
+{
+  "frame_ms": 9.6, "busy_cores": 2.4,
+  "columns": ["thread", "ms", "percent", "cores", "parts"],
+  "threads": [
+    ["main", 8.1, 84, [2, 4], ["rows 2.10", "script 0.90"]],
+    ["hand 0", 2.2, 23, [6, 8], ["rows 1.30", "poses 0.60"]]
+  ],
+  "cores": [[2, 5.2], [4, 2.9], [6, 1.4], [8, 0.8]],
+  "at_once_ms": [1.4, 5.0, 1.1, 0.9, 0.6, 0.6],
+  "alone_ms": [["script", 0.9], ["rays", 0.8]],
+  "other_threads_ms": 0.7,
+  "images": ["cache/dev/cores.png"],
+  "trace": "cache/dev/cores.json"
+}
+```
+
+This example shows the format. It is not a benchmark. All times are per frame.
+
+- `threads`: how long each one worked, without waiting, the cores it was on, and the parts it spent the time in without the parts inside them. `main` computes the game, `picture` draws [beside it](#drawing-beside-the-game), every `hand` helps whoever asks, the others load.
+- `at_once_ms`: how long nobody worked, then how long exactly one thread did, two, and so on. The second number is the time in which all other cores stand idle.
+- `alone_ms`: what that one thread did in this time. A part at the top of this list gains the most from being spread over cores.
+- `other_threads_ms`: threads that compute without writing it down: sound, the driver, physics.
+
+The picture shows two usual frames one after the other as a time line, one row per thread and below it one row per core. The file under `trace` holds everything and opens in `chrome://tracing` or [ui.perfetto.dev](https://ui.perfetto.dev). The dev mode always draws after the step. To see both side by side, run the game in a window: `--bench` records its last two seconds, writes them under `cores` in its result, and puts the two files into `cache/perf/`.
+
+Up to seven helpers take part, and two cores always stay free. `SKALD_HANDS=11` in the environment changes the number of helpers, `SKALD_HANDS=0` leaves everything to one thread, to compare.
 
 ### Drawing beside the game
 

@@ -2,7 +2,10 @@
 //! dauert es so lange wie ohne. Eigene Threads und nicht die von rayon, denn dort hinge ein Bild hinter einer Textur,
 //! die gerade ausgepackt wird. Das Ergebnis darf nie davon abhängen, wer was gerechnet hat: Jedes Stück schreibt nur
 //! zu sich selbst.
-use crate::{Clock, scope::helped};
+use crate::{
+    Clock, lanes,
+    scope::{current, helped},
+};
 use std::{
     any::Any,
     cell::Cell,
@@ -32,6 +35,8 @@ struct Job {
     busy: AtomicU64,
     crash: Mutex<Option<Box<dyn Any + Send>>>,
     owner: Thread,
+    /// Abschnitt des Auftraggebers, nur für eine Aufnahme
+    part: &'static str,
 }
 // `call` ist `Sync`, und `run` sorgt dafür, dass es noch lebt
 unsafe impl Send for Job {}
@@ -135,6 +140,7 @@ fn post(len: usize, grain: usize, f: &(dyn Fn(usize) + Sync)) -> Arc<Job> {
         busy: AtomicU64::new(0),
         crash: Mutex::new(None),
         owner: std::thread::current(),
+        part: if lanes::on() { current().unwrap_or("work") } else { "work" },
     });
     let (p, hands) = pool();
     lock(&p.open).push(job.clone());
@@ -161,6 +167,7 @@ impl Drop for Done<'_> {
                 std::thread::park_timeout(Duration::from_millis(1))
             }
         }
+        lanes::note_since("wait for helpers", t);
     }
 }
 impl Job {
@@ -191,7 +198,9 @@ impl Pool {
                 job.next.store(job.len, Relaxed);
                 *lock(&job.crash) = Some(p);
             }
-            job.busy.fetch_add(Clock::Wall.now() - t, Relaxed);
+            let now = Clock::Wall.now();
+            job.busy.fetch_add(now - t, Relaxed);
+            lanes::note(job.part, t, now);
             let owner = job.owner.clone();
             if job.inside.fetch_sub(1, Release) == 1 {
                 owner.unpark();

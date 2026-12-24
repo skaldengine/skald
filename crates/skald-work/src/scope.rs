@@ -1,6 +1,6 @@
 //! Wo die Zeit eines Bildes bleibt: benannte Abschnitte, ineinander geschachtelt. Jeder Thread misst für sich, und nur,
 //! wenn ihn jemand beobachtet (`begin`). Ein Abschnitt kostet zwei Blicke auf die Uhr, rund 60 ns.
-use crate::{Clock, alloc::seen};
+use crate::{Clock, alloc::seen, lanes};
 use std::cell::{Cell, RefCell};
 
 /// Ein Abschnitt eines Bildes
@@ -102,6 +102,10 @@ pub fn end_into(out: &mut Vec<Part>) {
 pub fn enter(name: &'static str) -> Scope {
     Scope(watching().then(|| BOOK.with_borrow_mut(|b| b.enter(name))))
 }
+/// Der Abschnitt, in dem dieser Thread gerade steckt
+pub(crate) fn current() -> Option<&'static str> {
+    watching().then(|| BOOK.with_borrow(|b| b.open.last().map(|o| b.nodes[o.node].name))).flatten()
+}
 /// Andere Threads haben gerade so lange für den laufenden Abschnitt gerechnet
 pub(crate) fn helped(ns: u64) {
     if watching() {
@@ -151,11 +155,15 @@ impl Book {
     fn leave(&mut self) {
         // Außen bleibt offen, bis das Bild endet
         let Some(o) = self.open.pop() else { return };
-        let (ns, mem) = (self.clock.now().saturating_sub(o.at), seen());
+        let (now, mem) = (self.clock.now(), seen());
+        let ns = now.saturating_sub(o.at);
         let n = &mut self.nodes[o.node];
         n.ns += ns;
         n.allocs += mem.0 - o.mem.0;
         n.bytes += mem.1 - o.mem.1;
+        if lanes::on() && self.clock == Clock::Wall {
+            lanes::note(n.name, o.at, now);
+        }
     }
     fn list(&self, k: usize, depth: usize, out: &mut Vec<Part>) -> u64 {
         let n = &self.nodes[k];

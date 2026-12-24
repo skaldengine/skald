@@ -6,6 +6,7 @@ mod clock;
 mod gather;
 mod history;
 mod jobs;
+pub mod lanes;
 mod lent;
 mod memory;
 mod names;
