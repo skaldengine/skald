@@ -19,6 +19,7 @@ skald play
 | `metroidvania` | One connected cave in pixels: strike in four directions, find three relics that open new ways, rest at statues, a map that draws itself, a guardian before the way out | [`canvas`](2d.md), `skald/platformer`, [saving](saving.md) |
 | `topdown` | A yard at night, enemies in five waves, a gun, barrels that explode | `skald/player` top, `skald/health`, `spawn.wave` |
 | `topdown2d` | A meadow at dusk in pixels, seen from above: slimes to fight, crystals to bring home | [`canvas`](2d.md), `skald/topdown` |
+| `rpg2d` | A small role-playing game in pixels, seen from above: a village that has lost its light, a vault below the hill, talks with portraits, three quests, a bag, a shop, chests, levels, a tax collector to argue with and a goose | [`canvas`](2d.md), `skald/topdown`, [dialogue](dialogue.md), [quests](quests.md), [bag](quests.md#belongings), [saving](saving.md) |
 | `racing` | Karts on a small course, three laps against four drivers, best times | [first car and track](cars.md#your-first-car-on-your-own-track), [cars](cars.md), [racing](racing.md) |
 | `strategy` | Workers to select and send, ore to gather, towers to build, a core to defend against raids | `skald/view` over, `skald/pointer` |
 | `town` | A hamlet of forty people who live by themselves: build homes, farms, mills, bakeries and streets until it is a town | [simulation](simulation.md), `skald/overview`, `skald/builder`, `skald/charts` |
