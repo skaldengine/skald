@@ -2,7 +2,7 @@
 use crate::color::linear;
 use anyhow::{Context, Result};
 use rayon::prelude::*;
-use std::path::Path;
+use std::{path::Path, sync::OnceLock};
 
 /// Gleitkomma-Bild mit vier Kanälen, linear.
 #[derive(Clone)]
@@ -43,14 +43,13 @@ impl Plane {
     }
     fn from(img: image::ImageBuffer<image::Rgba<u16>, Vec<u16>>, srgb: bool) -> Self {
         let (w, h) = (img.width() as usize, img.height() as usize);
-        let px = img
-            .into_raw()
-            .par_chunks_exact(4)
-            .map(|p| {
-                let [r, g, b, a] = [p[0], p[1], p[2], p[3]].map(|v| v as f32 / 65535.0);
-                if srgb { [linear(r), linear(g), linear(b), a] } else { [r, g, b, a] }
-            })
-            .collect();
+        let part = |v: u16| v as f32 / 65535.0;
+        // Für jeden möglichen Wert einmal gerechnet statt für jeden Bildpunkt dreimal
+        static LINEAR: OnceLock<Vec<f32>> = OnceLock::new();
+        let table = srgb.then(|| LINEAR.get_or_init(|| (0..=u16::MAX).map(|v| linear(part(v))).collect()));
+        let color = |v: u16| table.map_or_else(|| part(v), |t| t[v as usize]);
+        let raw = img.into_raw();
+        let px = raw.par_chunks_exact(4).map(|p| [color(p[0]), color(p[1]), color(p[2]), part(p[3])]).collect();
         Self { w, h, px }
     }
     pub(super) fn each(&mut self, f: impl Fn(&mut [f32; 4]) + Sync + Send) {
@@ -92,12 +91,11 @@ impl Plane {
         v
     }
     pub(super) fn mean(&self) -> [f32; 4] {
-        let mut s = [0.0f64; 4];
-        for p in &self.px {
-            for k in 0..4 {
-                s[k] += p[k] as f64;
-            }
-        }
+        let add = |s: [f64; 4], p: [f64; 4]| -> [f64; 4] { std::array::from_fn(|k| s[k] + p[k]) };
+        // Feste Stücke, der Reihe nach zusammengezählt: So kommt auf jedem Rechner dasselbe heraus
+        let parts: Vec<[f64; 4]> =
+            self.px.par_chunks(1 << 16).map(|c| c.iter().fold([0.0; 4], |s, p| add(s, p.map(f64::from)))).collect();
+        let s = parts.into_iter().fold([0.0; 4], add);
         s.map(|v| (v / self.px.len() as f64) as f32)
     }
 }
