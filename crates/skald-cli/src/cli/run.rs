@@ -75,6 +75,10 @@ pub(super) fn run(cmd: Cmd, root: &Workspace, game: &str, validate: bool) -> Res
             println!("{}", client::pretty(&tools::effect::run(root, game, &o)?));
             Ok(())
         }
+        Cmd::Model(o) => {
+            println!("{}", client::pretty(&tools::model::run(root, game, &o)?));
+            Ok(())
+        }
         Cmd::Build(o) => tools::build(root, game, o),
         Cmd::Text(t) => tools::text::run(root, game, &t),
         Cmd::Host(o) => net::host(root, game, &o),

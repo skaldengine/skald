@@ -7,7 +7,7 @@ const V: fn(f32, f32, f32) -> Vec3 = Vec3::new;
 
 /// Äste: Die Jahresringe weichen ihnen aus. `n`: Äste je Kachel und Richtung, höchstens. Liefert die ausgewichene
 /// Stelle, wie sehr man auf dem Ast steht und seine Ringe
-fn knots(t: Tile, p: Vec2, n: i32, keep: f32, s: u32) -> (Vec2, f32, f32) {
+pub(super) fn knots(t: Tile, p: Vec2, n: i32, keep: f32, s: u32) -> (Vec2, f32, f32) {
     let q = t.warp(p, n * 4, 0.10 / n as f32, s);
     let (a, _, id) = t.cells(q, n, s + 1);
     let here = st(keep, keep + 0.02, id);

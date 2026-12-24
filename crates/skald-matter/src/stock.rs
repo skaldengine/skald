@@ -1,6 +1,6 @@
 //! Die Liste: was es gibt, wie es altert und was ein Material dazu in der Tabelle braucht.
-use crate::{Look, Surface, age::Age, bare, cloth, coat, facade, field, floor, ground, metal, roof, stone, tech, tile};
-use crate::{timber, wall, weave, wild, wood};
+use crate::{Look, Surface, age::Age, bare, cloth, coat, facade, field, floor, ground, metal, plain, roof, stone};
+use crate::{tech, tile, timber, wall, weave, wild, wood};
 
 type Make = fn(&Look) -> Surface;
 
@@ -169,6 +169,12 @@ pub const ALL: &[Preset] = &[
     cloth("carpet", "Short tufts", cloth::carpet, "fabric = { fuzz = 0.5, soft = 0.9, drape = 0 }"),
     p("leather", "Grained leather", WOOD, cloth::leather),
     p("leather_old", "Old leather, cracked, rubbed pale", WOOD, weave::leather_old).layer(TURNED),
+    // Für Modelle, die ihre Form mitbringen: ohne Fugen und Bretter
+    p("timber", "Sawn beam with knots and splits, for wood with grain = true", WOOD, plain::timber).layer(SHIFTED),
+    p("stone_hewn", "Stone with the marks of the chisel, no joints", DRY, plain::stone_hewn).layer(TURNED),
+    p("rock_face", "Natural rock, broken faces and fissures", GROUND, plain::rock_face).layer(TURNED),
+    p("log_end", "Cut end of a trunk with its rings, one picture for a disc with UV", WOOD, plain::log_end)
+        .layer(", uv = true"),
     // Boden unter freiem Himmel
     p("sand", "Fine sand with small ripples", GROUND, ground::sand).layer(SHIFTED),
     p("gravel", "Loose gravel", GROUND, ground::gravel).layer(TURNED),

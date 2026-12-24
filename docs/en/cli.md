@@ -175,6 +175,10 @@ Surfaces made from rules: brick, asphalt, rust, leather and more. `skald materia
 
 Effects in stock: slashes, blows, spells, shields, explosions, fire, water and more. `skald effect list slash` finds them and says how many particles live at once and for how long, `skald effect new cold_cut --like slash_sword --color 0.1,0.3,1` writes one into the game in another color. `--size`, `--power`, `--seed`, `--sound` and `--replace` are explained in [Make your own from one](effects.md#make-your-own-from-one).
 
+### `skald model list|new`
+
+Models made from rules: barrel, fence, bridge, hut, tree and 65 more, with colliders and materials. `skald model new box --like crate --wear 0.7 --size 1.2,0.8,0.8` writes the model, a prefab and what it is made of into the game, `list` names what there is. See [Models in stock](models.md).
+
 ### `skald listen [file]`
 
 Computes the sound of a scene without loudspeakers and without a graphics card, or looks at one sound file. Writes a WAV file, a picture of its waves and frequencies, and prints [numbers](sound.md#hearing-by-looking). The same input always gives the same samples.

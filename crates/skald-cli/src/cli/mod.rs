@@ -149,6 +149,10 @@ enum Cmd {
     /// Effects in stock: slashes, hits, spells, explosions, … Write one into the game in another color or size
     #[command(subcommand)]
     Effect(tools::effect::Cmd),
+    /// Models in stock, made from rules: crate, fence, arch, tree, hut, … Write one into the game with a body to
+    /// collide with, its lights and its materials
+    #[command(subcommand)]
+    Model(tools::model::Cmd),
     /// Run a server without graphics and sound. Others join with 'skald play --join ADDRESS'
     Host(net::HostOpts),
     /// Playing together: try a bad line, look for games, make tickets
