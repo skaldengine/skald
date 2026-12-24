@@ -826,7 +826,7 @@ A save from an older version of the game is taken over as far as possible. Every
 - With another `area` or `cell` in `[ground]`, layers and zones are taken over where the old ground was.
 - If something in the list of building steps no longer exists, the list starts empty.
 
-`sim.lost` is a list of sentences about what was lost, empty if nothing was. The game can show them: `for _, what in sim.lost do print(what) end`. They are also in the log.
+`sim.lost` is a list of sentences about what was lost, empty if nothing was. The game can show them: `for _, what in sim.lost do print(what) end`. They are also in the log. To try it before players do, keep a state with `skald sim run --days 30 --save old.sim`, and after a change to the rules run `skald sim run --from old.sim`: it says what is lost and how the town goes on.
 
 A save that cannot be read at all, because it is damaged or from a newer version of the game, does not stop the scene. The simulation starts anew, the log says why, and the old state stays in the save under `store._sim_kept`, by the name of the scene.
 
@@ -893,7 +893,7 @@ Without a name they take the simulation of the start scene, or the only one. `--
 
 | | |
 |---|---|
-| `skald sim run [NAME] --years 10` | Run without graphics and print a table. `--show people,price.*` picks the columns, `--rows 40`, `--csv FILE`, `--json`, `--books` checks money and goods, `--save FILE`, `--plan FILE` writes the town at the end as `[[start.…]]` tables |
+| `skald sim run [NAME] --years 10` | Run without graphics and print a table. `--show people,price.*` picks the columns, `--rows 40`, `--csv FILE`, `--json`, `--books` checks money and goods, `--save FILE` keeps the state at the end and `--from FILE` goes on from there, `--plan FILE` writes the town at the end as `[[start.…]]` tables |
 | `skald sim balance [NAME] --try KEY=a,b,c` | Runs every combination on all cores and says for each when the economy tips over and what went first. `--seeds 3`, `--goal "people > 500"`, `--show`, `--json` |
 | `skald sim bench [NAME] --people 100000` | Time per step and system |
 | `skald sim rules [NAME]` | Every rule with what it costs and how many rows it touched |
