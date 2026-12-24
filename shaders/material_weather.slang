@@ -28,7 +28,8 @@ void soak(inout Work w, float nass) {
     w.s.base = lerp(w.s.base, satt * lerp(lerp(.86, .44, poren), .66, faser), nass);
     // Ferne Hänge haben Unebenheiten, die hier niemand mehr rechnet: Sie glänzen matt
     float fern = smoothstep(40, 400, w.dist);
-    w.s.rough = lerp(w.s.rough, min(w.s.rough, max(w.s.rough * lerp(lerp(.46, .84, faser), .84, fern), lerp(.09, .5, fern))), nass * .92);
+    float blank = w.s.rough * lerp(lerp(.46, .84, faser), .84, fern);
+    w.s.rough = lerp(w.s.rough, min(w.s.rough, max(blank, lerp(.09, .5, fern))), nass * .92);
     w.sparkle *= 1 - nass;
 }
 /// Rinnsale an Wänden und Felsen, sie folgen dem Relief der Textur
