@@ -40,7 +40,13 @@ pub(super) fn make(shelf: &Shelf, own: &mut Own) -> Result<()> {
     own.made.insert(GAME.into(), game(shelf)?);
     let any = |f: fn(Does) -> bool| shelf.shaders.iter().any(|s| f(s.does));
     let stick = any(|d| d.decal);
-    let head = if stick { "#define OWN_DECALS\n" } else { "" };
+    // Was kein Shader des Spiels tut, soll auch nirgends dastehen
+    let mut head = String::new();
+    for (on, word) in [(stick, "OWN_DECALS"), (any(|d| d.moves), "OWN_MOVES")] {
+        if on {
+            head += &format!("#define {word}\n");
+        }
+    }
     let twin = |of: &str| format!("{head}#define OWN\n#include \"{of}\"\n#include \"{GAME}\"\n");
     if stick {
         // Aufkleber liegen auf Dingen, die selbst keinen Shader des Spiels haben. Deshalb ohne OWN

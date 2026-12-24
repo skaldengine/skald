@@ -56,6 +56,7 @@ void own_shade(inout Work w, VOut v) {
     Mine o = own_of(w.f, w.i, OWN_SLOT);
     if (o.nr == 0) return;
     own::Point p = own_point(w, v);
+#ifdef OWN_MOVES
     if ((w.i->flags & I_MOVED) != 0 && o.reach > 0) {
         float3 n = w.n;
         p.world = OWN_BASE;
@@ -68,6 +69,7 @@ void own_shade(inout Work w, VOut v) {
         w.t = p.tangent = normalize(w.t - bent * dot(bent, w.t));
         w.b = p.across = cross(bent, w.t) * v.tangent.w;
     }
+#endif
     w.emissive += own_change(w.f, o.nr, o.now, p, w.n, w.s) * w.i->glow;
 }
 /// Einer der Böden einer Landschaft, bevor sie sich mischen. id: Nummer seines Materials. Rückgabe: sein Leuchten

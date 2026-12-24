@@ -62,7 +62,9 @@ bool own_open(Frame* f, Instance* i, Mesh* m, uint4 t, float2 bc) {
     Mine o = own_of(f, i, t.w);
     if (o.nr == 0) return false;
     own::Point p = own_hit(f, i, m, t.xyz, bc, .01);
+#ifdef OWN_MOVES
     if ((i->flags & I_MOVED) != 0 && o.reach > 0) p.world += own_push(f, o.nr, o.now, o.reach, p);
+#endif
     return own_hole_of(f, o.nr, o.now, p);
 }
 /// Ändert, was ein Treffer von den Lagen des Materials hat. at: der getroffene Ort, n zeigt gegen den Strahl d
@@ -73,10 +75,13 @@ void own_trace(Frame* f, Instance* i, Mesh* m, uint4 t, float2 bc, float3 at, fl
     if (o.nr == 0) return;
     own::Point p = own_hit(f, i, m, t.xyz, bc, max(width, .001));
     p.view = -d;
+    // Schon dass er dasteht, bremst jeden Strahl: Das Licht in einer Szene mit viel Wald brauchte 5,6 statt 3,5 ms
+#ifdef OWN_MOVES
     if ((i->flags & I_MOVED) != 0 && o.reach > 0) {
         float3 bent = own_bent(f, o, p, p.normal);
         p.normal = dot(bent, p.normal) < 0 ? -bent : bent;
     }
+#endif
     p.world = at;
     if (dot(p.normal, d) > 0) p.normal = -p.normal;
     if (own_is_soil(f, i, t.w)) {
