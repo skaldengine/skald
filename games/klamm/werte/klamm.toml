@@ -27,7 +27,7 @@ gipfel = [[-45, 78, -185, 52, 1], [95, 100, -230, 66, 0], [-10, 150, -350, 105, 
 [[ereignis]]
 bei = 23                    # ein Schauer zieht durch die Klamm, danach glänzt der Fels in der Sonne
 was = "wetter"
-folge = [["schauer", 9, 24], ["heiter", 13, 0]]  # Lage, Sekunden bis sie da ist, wie lange sie dann bleibt
+folge = [["schauer", 5, 5], ["heiter", 8, 0]]  # Lage, Sekunden bis sie da ist, wie lange sie dann bleibt
 [[ereignis]]
 bei = 30
 was = "hinweis"
