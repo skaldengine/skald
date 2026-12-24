@@ -60,13 +60,16 @@ fn mirror(p: Vec3, w: &Wall) -> Vec3 {
     p - w.normal * 2.0 * (p - w.point).dot(w.normal)
 }
 impl Acoustics {
-    /// Echos einer Quelle. `loud`: Pegel in dieser Entfernung. Das Ergebnis steht in der Reihenfolge der Wichtigkeit
-    pub fn echoes(&self, w: &World, src: Vec3, loud: &dyn Fn(f32) -> f32) -> [Tap; ECHOES] {
+    /// Echos einer Quelle. `loud`: Pegel in dieser Entfernung. Das Ergebnis steht in der Reihenfolge der Wichtigkeit.
+    /// `by` wie bei `hear`
+    pub fn echoes(&self, w: &World, by: Option<(usize, Vec3)>, src: Vec3, loud: &dyn Fn(f32) -> f32) -> [Tap; ECHOES] {
         let mut out = [Tap::default(); ECHOES];
         if self.desc.echo <= 0.0 {
             return out;
         }
-        let (ear, h) = (self.ear, soil(w, self.ear));
+        let place = self.near(by.map_or(0, |b| b.0));
+        let ear = by.map_or(place.ear, |b| b.1);
+        let h = soil(w, ear);
         let straight = ear.distance(src);
         let mut found: Vec<(f32, Tap)> = Vec::with_capacity(MOST * 2);
         let free = |a: Vec3, b: Vec3| {
@@ -90,7 +93,7 @@ impl Acoustics {
                 found.push((gain * (1.0 + late * 0.06), tap));
             }
         };
-        for (i, a) in self.echo.0.iter().enumerate() {
+        for (i, a) in place.echo.0.iter().enumerate() {
             let side = |p: Vec3| (p - a.point).dot(a.normal) > 0.2;
             if !side(src) || !side(ear) {
                 continue;
@@ -100,7 +103,7 @@ impl Acoustics {
                 keep(ear.distance(p) + p.distance(src), a.back, p);
             }
             // Zwischen zwei Wänden geht es hin und her
-            for (j, b) in self.echo.0.iter().enumerate() {
+            for (j, b) in place.echo.0.iter().enumerate() {
                 if i == j || a.normal.dot(b.normal) > -0.6 || (image - b.point).dot(b.normal) <= 0.0 {
                     continue;
                 }
@@ -123,8 +126,8 @@ impl Acoustics {
         }
         out
     }
-    /// Wände, die gerade Echos geben: Abstand und Richtung
+    /// Wände, die dem ersten Spieler gerade Echos geben: Abstand und Richtung
     pub fn walls(&self) -> Vec<(f32, Vec3)> {
-        self.echo.0.iter().map(|w| ((self.ear - w.point).dot(w.normal), -w.normal)).collect()
+        self.here.echo.0.iter().map(|w| ((self.here.ear - w.point).dot(w.normal), -w.normal)).collect()
     }
 }

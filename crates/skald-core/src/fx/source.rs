@@ -239,13 +239,14 @@ impl Fx {
             }
         }
     }
-    pub fn volumes(&self, cam: Vec3, wind: Vec3) -> Vec<VolumeView> {
+    /// `wind`: Luft an einem Ort, noch ohne die Druckwellen
+    pub fn volumes(&self, cam: Vec3, wind: &dyn Fn(Vec3) -> Vec3) -> Vec<VolumeView> {
         let near = |s: &&Source| s.pos.distance(cam) < s.effect.range.max(1.0) + s.scale;
         let gusts = self.own_gusts();
         let mut all = vec![];
         for s in self.sources.iter().filter(near) {
             // Die eigene Druckwelle steckt schon in der Rechnung
-            let air = |p: Vec3| wind + gusts.iter().filter(|g| g.0 != s.id).map(|g| g.1.at(p)).sum::<Vec3>();
+            let air = |p: Vec3| wind(p) + gusts.iter().filter(|g| g.0 != s.id).map(|g| g.1.at(p)).sum::<Vec3>();
             all.extend(s.volumes(self.flows.over(s.id).map_or(1.0, |o| 1.0 - o.0), &air));
         }
         all

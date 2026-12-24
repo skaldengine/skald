@@ -156,7 +156,7 @@ One entry of `wheel`:
 | `pos`, `rot`, `name` | `[0, 0, 0]`, `[0, 0, 0]`, `""` | Middle, turn in degrees, name for scripts and events |
 | `only` | `[]` | Only things with one of these tags count |
 | `gravity` | – | Instead of the gravity of the scene |
-| `wind` | `[0, 0, 0]` | m/s |
+| `wind` | `[0, 0, 0]` | m/s, on top of the wind of the scene. It pushes loose things, cloth, boats, planes, columns of smoke and the models that [effects](effects.md) throw |
 | `pull` | 0 | Towards the centre, m/s², negative = away |
 | `swirl` | 0 | Around the upright axis, m/s |
 | `drag` | 0 | Slows everything down, per second |
@@ -504,7 +504,7 @@ heavy = 0.2             # from this many m² of broken surface on
 | `world:vehicle{ … }`, `world:vehicle(name)` | Fields `drive` (−1 to 1), `steer` (−1 left to 1), `brake` (0 to 1). Read only: `speed` (m/s forward), `body`, `alive` |
 | `world:cloth{ … }` | The cloth as an entity. `c:pin{ … }`, `c:unpin(name)` (without a name all of it), `c:slash(a, b, radius)` cuts it. `c:soft{ firm, air }` for [solid ones](#soft-all-the-way-through). |
 | `world:blast{ pos, radius, power, lift, cover, soft, figures }` | Pressure wave. `radius` 5 m. `power` 600 is in Ns per m²: 200 topples crates, 2000 takes a wall apart. `lift` 0.35 is how much it throws upwards. Walls protect characters unless `cover = false`. `soft = true` breaks nothing. `figures = false` leaves characters alone. |
-| `world:gravity(v)`, `world:wind(pos)` | Read or change gravity, read the wind |
+| `world:gravity(v)`, `world:wind(pos)` | Read or change gravity, read the wind: that of the scene or its [weather](weather.md) with its gusts, and that of all volumes at this place |
 | `world:overlap{ shape, size, pos, rot }` | Entities a shape touches, without a shape a sphere of 0.5 m. `size` and `rot` are those of a collider. Also `fixed` and `loose` (true), `limbs` (false) and `ignore`, an entity. |
 | `world:sweep{ shape, size, pos, dir, max }` | The first thing a moving shape hits, like `world:ray`. `dir` and `max` are needed, the rest is as in `world:overlap`. |
 | `e.speed`, `e.spin` | Of a loose body, m/s and rad/s. Writing sets it. |

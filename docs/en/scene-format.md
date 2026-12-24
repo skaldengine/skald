@@ -442,6 +442,7 @@ A loose body (`mass`) floats by the shape of its collider: a flat box lies flat,
 | `speed`, `accel` | 3.5, 1.2 | Top speed in m/s and acceleration in m/s² |
 | `turn` | 40 | Degrees per second at full speed |
 | `skim` | 0 | 0 = pushes through the water, 1 = a speedboat: with speed it lifts itself out, meets less drag and leans into bends. Without it a fast boat never gets near its `speed` |
+| `wind` | 1 | How much the wind drives it, 0 = not at all, more for one with high walls or a cabin. From about 2 m/s on, so a breeze leaves it where it is and a storm carries off whatever is not [tied up](scripting.md#water) |
 
 The `collider` of a boat is its deck, not its hull: a flat box or a `mesh` where people stand.
 

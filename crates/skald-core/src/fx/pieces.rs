@@ -91,8 +91,8 @@ impl Pieces {
     pub fn is_empty(&self) -> bool {
         self.all.is_empty()
     }
-    /// Einen Schritt weiter
-    pub fn step(&mut self, dt: f32, wind: Vec3, feel: Feel, bounds: Bounds) {
+    /// Einen Schritt weiter. `wind`: Luft an einem Ort in m/s
+    pub fn step(&mut self, dt: f32, wind: &dyn Fn(Vec3) -> Vec3, feel: Feel, bounds: Bounds) {
         self.count += 1;
         let (count, warned) = (self.count, &mut self.warned);
         let mut nr = 0;
@@ -145,7 +145,7 @@ impl Piece {
     fn reach(&self, n: Vec3) -> f32 {
         (self.rot.inverse() * n).abs().dot(self.half) * self.size
     }
-    fn fly(&mut self, dt: f32, wind: Vec3, scan: bool, feel: Feel) {
+    fn fly(&mut self, dt: f32, wind: &dyn Fn(Vec3) -> Vec3, scan: bool, feel: Feel) {
         self.prev = (self.age > 0.0).then(|| self.xform());
         let new = self.age == 0.0;
         self.age += dt;
@@ -157,7 +157,7 @@ impl Piece {
             }
             return;
         }
-        let air = wind * self.wind;
+        let air = if self.wind == 0.0 { Vec3::ZERO } else { wind(self.pos) * self.wind };
         self.vel.y -= self.gravity * dt;
         self.vel = air + (self.vel - air) * (-self.drag * dt).exp();
         if self.hit != Hit::None && (scan || new) {
@@ -225,7 +225,7 @@ mod tests {
         };
         // Ein flaches Brett, dessen Nullpunkt an einem Ende liegt
         let board = |_: &str| Some((Vec3::new(0.0, -0.01, -0.1), Vec3::new(0.4, 0.01, 0.1)));
-        (0..(secs / DT) as usize).for_each(|_| p.step(DT, Vec3::ZERO, &floor, &board));
+        (0..(secs / DT) as usize).for_each(|_| p.step(DT, &|_| Vec3::ZERO, &floor, &board));
         p
     }
     #[test]
@@ -255,7 +255,20 @@ mod tests {
         let e = EmitterDesc { model: "nowhere".into(), ..Default::default() };
         let mut p = Pieces::default();
         p.add(&e, &EffectBatch { count: 3, ..e.batch(0) }, &mut Rng(1));
-        p.step(DT, Vec3::ZERO, &|_, _, _| None, &|_| None);
+        p.step(DT, &|_| Vec3::ZERO, &|_, _, _| None, &|_| None);
         assert!(p.is_empty());
+    }
+    #[test]
+    fn leaves_go_with_the_air_around_them() {
+        let e = EmitterDesc { model: "leaf".into(), life: [9.0, 9.0], drag: 2.0, wind: 1.0, ..Default::default() };
+        let mut p = Pieces::default();
+        for x in [-5.0, 5.0] {
+            p.add(&e, &EffectBatch { count: 1, pos: [x, 0.0, 0.0], ..e.batch(0) }, &mut Rng(1));
+        }
+        // Nur rechts bläst es
+        let fan = |p: Vec3| if p.x > 0.0 { Vec3::Z * 4.0 } else { Vec3::ZERO };
+        (0..120).for_each(|_| p.step(DT, &fan, &|_, _, _| None, &|_| Some((Vec3::splat(-0.1), Vec3::splat(0.1)))));
+        let z = |right: bool| p.all.iter().find(|q| (q.pos.x > 0.0) == right).unwrap().pos.z;
+        assert!(z(true) > 4.0 && z(false).abs() < 2.0, "{} {}", z(true), z(false));
     }
 }

@@ -52,7 +52,7 @@ impl World {
                 self.fx.view(&Scenery { cams: &cams, share: 1.0 - self.desk.fewer[1], wind: self.wind(), row: &row })
             },
             instances,
-            volumes: self.fx.volumes(cam.pos, self.wind()),
+            volumes: self.fx.volumes(cam.pos, &|p| self.wind_at(p)),
             ribbons,
             bands,
             stamps: self.stamps.clone(),

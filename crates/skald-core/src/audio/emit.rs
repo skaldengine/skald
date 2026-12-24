@@ -6,7 +6,7 @@ use super::{
     shape::Shape,
 };
 use crate::{
-    scene::{EmitterDesc, When},
+    scene::EmitterDesc,
     world::{Ring, World},
 };
 use glam::Vec3;
@@ -130,13 +130,6 @@ impl Field {
 fn cell(p: Vec3, size: f32) -> (i32, i32) {
     ((p.x / size).floor() as i32, (p.z / size).floor() as i32)
 }
-/// Liegen alle Werte in ihren Grenzen?
-pub(super) fn holds(when: &When, values: &BTreeMap<String, f32>) -> bool {
-    when.iter().all(|(n, [a, b])| {
-        let x = values.get(n).copied().unwrap_or(0.0);
-        if a <= b { x >= *a && x <= *b } else { x >= *a || x <= *b }
-    })
-}
 impl Audio {
     /// So weit ist ein Klang mit diesen Angaben zu hören
     fn reach(&self, name: &str, range: Option<f32>, size: Option<f32>) -> f32 {
@@ -189,7 +182,7 @@ impl Audio {
             let Some(e) = f.all.get(k.0 as usize) else { continue };
             let Some([a, b]) = e.d.every else { continue };
             f.live.insert(k, self.clock + self.rng.range(a, b.max(a)).max(0.05));
-            if holds(&e.d.when, &self.values) {
+            if self.values.hold_for_any(&e.d.when) {
                 let how = ring(&e.d, k.1);
                 self.play(&e.d.sound, &how, w);
             }
@@ -202,7 +195,7 @@ impl Audio {
             f.live.entry(k).or_insert(first);
             return;
         }
-        let on = holds(&e.d.when, &self.values);
+        let on = self.values.hold_for_any(&e.d.when);
         if !on && !f.live.contains_key(&k) {
             return;
         }
@@ -253,12 +246,5 @@ mod tests {
             Field { spots: vec![spot(4000.0, 4100.0), spot(9000.0, 4100.0), spot(30.0, 40.0)], ..Default::default() };
         f.sort();
         assert_eq!(f.near(Vec3::ZERO, &w), [0, 2]);
-    }
-    #[test]
-    fn hours_pass_midnight() {
-        let v = |h: f32| BTreeMap::from([("hour".to_string(), h)]);
-        let night = When::from([("hour".to_string(), [21.0, 5.0])]);
-        assert!(holds(&night, &v(23.0)) && holds(&night, &v(2.0)) && !holds(&night, &v(12.0)));
-        assert!(holds(&When::new(), &v(12.0)));
     }
 }

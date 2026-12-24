@@ -198,6 +198,36 @@ impl Phys {
         let b = self.w.bodies.get(*self.bodies.get(&id)?)?;
         Some((g(b.linvel()), g(b.angvel())))
     }
+    /// Der Wind treibt Boote, so weit sie aus dem Wasser ragen. Bei einer leichten Brise liegen sie still.
+    /// `wind`: Luft an einem Ort in m/s
+    pub fn blow_boats(&mut self, dt: f32, wind: &dyn Fn(Vec3) -> Vec3) {
+        let Self { w, bodies, hulls, .. } = self;
+        for (id, hull) in hulls.iter().filter(|h| h.1.lift > 0.0) {
+            let Some((d, _)) = hull.boat.as_ref().filter(|b| b.0.wind > 0.0) else { continue };
+            let Some((h, b)) = bodies.get(id).and_then(|h| Some((*h, w.bodies.get(*h)?))) else { continue };
+            let air = wind(g(b.translation())).with_y(0.0) * d.wind;
+            let grip = skald_drive::smooth(2.0, 5.0, air.length());
+            if grip <= 0.0 || !air.is_finite() {
+                continue;
+            }
+            // Fläche über dem Wasser, die der Wind trifft. `size` gilt vor `scale`
+            let r = b.rotation();
+            let (side, rel) = (Quat::from_xyzw(r.x, r.y, r.z, r.w) * Vec3::X, air - g(b.linvel()).with_y(0.0));
+            let across = rel.normalize_or_zero().dot(side).abs();
+            let scale = hull.radius * 4.0 / (d.size[0] + d.size[1]).max(1e-3);
+            let dry = 1.0 - hull.under.iter().sum::<f32>() / hull.under.len().max(1) as f32;
+            let area = (d.size[0] * across + d.size[1] * (1.0 - across * across).max(0.0).sqrt())
+                * d.size[2]
+                * dry
+                * scale.powi(2);
+            // Staudruck: halbe Luftdichte mal Fläche mal Quadrat der Geschwindigkeit. Ein glatter Rumpf fängt 0,6 davon
+            let push = (0.36 * area * rel.length() * dt / b.mass().max(1e-3)).min(0.5) * grip;
+            let new = g(b.linvel()) + rel * push;
+            if let Some(b) = w.bodies.get_mut(h) {
+                b.set_linvel(v(new), true);
+            }
+        }
+    }
     /// Gewicht, das an einer Stelle auf einem losen Teil lastet, etwa eine Figur auf einem Boot
     pub fn load(&mut self, id: u32, at: Vec3, impulse: Vec3) {
         if let Some(b) = self.bodies.get(&id).and_then(|h| self.w.bodies.get_mut(*h)) {
