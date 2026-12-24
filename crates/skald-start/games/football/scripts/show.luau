@@ -172,12 +172,14 @@ local function heads()
         if not e then continue end
         local p = mine(e)
         local x, y, seen = ui:project(e.pos + UP * 2.15)
+        -- `seen` only means before the camera: the far end of the pitch is beside the picture
+        seen = seen and x > 0 and x < ui.width and y > 0 and y < 1080
         local c = if p then p.color else { 1, 1, 1, 0.75 }
-        if x and not seen and p then
+        if not seen and p then
             -- Out of the picture: a sign at its edge
             x, y = clamp(x, 40, ui.width - 40), clamp(y, 130, 1040)
             ui:rect(x - 9, y - 9, 18, 18, c, 9)
-        elseif x and seen then
+        elseif seen then
             if p then
                 ui:line(x - 9, y - 8, x, y + 2, 4, c)
                 ui:line(x + 9, y - 8, x, y + 2, 4, c)
