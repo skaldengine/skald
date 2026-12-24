@@ -23,7 +23,7 @@ use serde::Deserialize;
 use std::{collections::BTreeMap, sync::Arc};
 
 /// Kostet auch die beste mehr, passt keine: Dann ist besser, was die Engine selbst rechnet
-pub const FITS: f32 = 6.0;
+pub const FITS: f32 = 12.0;
 
 /// `[act.<name>]` in einer Figurendatei
 #[derive(Clone, Deserialize, Debug, PartialEq)]

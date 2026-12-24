@@ -34,6 +34,8 @@ local function dodges()
         local way = v3(-math.sin(a), 0, -math.cos(a)) * 2.3
         local goal = hero.pos + way
         local secs, clip = hero:act("dodge", { way = way })
+        -- Straight ahead and straight back, either side may lead
+        if deg % 180 == 0 then clip = clip:gsub("_mirrored$", "") end
         if want[deg] then expect(clip == want[deg], `dodging to {deg} degrees took {clip}, not {want[deg]}`) end
         during(secs + 0.1)
         local off = dist(flat(hero.pos), flat(goal))

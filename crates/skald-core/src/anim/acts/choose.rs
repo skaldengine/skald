@@ -59,14 +59,14 @@ fn ways(want: Vec3, have: Vec3) -> f32 {
 }
 fn pushes(p: &Push, s: &Shape) -> f32 {
     let far = s.push.with_y(0.0).length();
-    let mut c = if far < 0.03 { 4.0 } else { sq(p.dir.angle_between(s.push.with_y(0.0)) / 0.6) };
+    let mut c = if far < 0.03 { 8.0 } else { sq(p.dir.angle_between(s.push.with_y(0.0)) / 0.6) };
     // Ein leichter Stoß bewegt die Brust eine Handbreit, ein schwerer einen halben Meter
     c += 0.4 * sq((far.max(0.03) / (0.1 + 0.3 * p.speed).min(0.8)).ln() / 0.8);
     if let Some(at) = p.at {
         // Neben der Mitte getroffen, dreht er mit; hoch getroffen, geht der Kopf mit, tief getroffen, klappt er ein
         let turn = ((at.z * p.dir.x - at.x * p.dir.z) / 0.2).clamp(-1.0, 1.0) * 0.5;
         let bow = ((at.y - 1.15) * 0.9).clamp(-0.2, 0.3);
-        c += 0.6 * sq((s.twist - turn) / 0.5) + sq((s.head.dot(p.dir) - bow) / 0.2);
+        c += soft(0.6 * sq((s.twist - turn) / 0.5)) + soft(sq((s.head.dot(p.dir) - bow) / 0.2));
     }
     c
 }
@@ -86,10 +86,15 @@ fn weigh(c: &Clip, s: &Shape, w: &Want) -> Option<(f32, f32)> {
     cost += if w.last == Some(c.name.as_str()) { 0.6 } else { 0.0 };
     // Bei Gleichstand das Original, nicht sein Spiegelbild
     cost += if c.name.ends_with(MIRRORED) { 0.05 } else { 0.0 };
-    let enter = |(t, s): &(f32, Stance)| (0.6 * t + w.now.as_ref().map_or(0.0, |n| n.apart(s)), *t);
+    let enter = |(t, s): &(f32, Stance)| (0.6 * t + w.now.as_ref().map_or(0.0, |n| soft(n.apart(s))), *t);
     let door = s.doors.iter().filter(|d| d.0 < until).map(enter).min_by(|a, b| a.0.total_cmp(&b.0));
     let (more, start) = door.unwrap_or((0.0, 0.0));
     Some((cost + more, start))
+}
+/// Höchstens 3. Eine Haltung, die nicht passt, stört, aber der Weg und der Stoß gehen vor: Wer aus dem Stand losspringt,
+/// hat im ersten Bild immer ein anderes Tempo als vorher, und wen es umreißt, dessen Kopf kommt nie nach
+fn soft(cost: f32) -> f32 {
+    cost / (1.0 + cost / 3.0)
 }
 /// Alle, die infrage kommen, die beste zuerst
 pub fn choose(all: Vec<Arc<Clip>>, w: &Want, human: bool) -> Vec<Pick> {
