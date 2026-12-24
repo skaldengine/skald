@@ -114,6 +114,7 @@ impl World {
         let (ropes, joints, volumes) = (of.rope.clone(), of.joint.clone(), of.volume.clone());
         let (cloths, of_carts) = (of.cloth.clone(), of.vehicle.clone());
         self.memory.lines.remove(&place);
+        self.memory.spaces.remove(&place);
         let mut new = vec![];
         for d in &ropes {
             let from = self.phys.last_joint() + 1;
@@ -133,8 +134,10 @@ impl World {
             new.extend(&wheels);
             self.know_line(&place, key, 0..0, wheels);
         }
-        for d in volumes {
-            new.push(self.volume(d)?);
+        for (n, d) in volumes.into_iter().enumerate() {
+            let id = self.volume(d)?;
+            self.know_volume(&place, n, id);
+            new.push(id);
         }
         for d in &cloths {
             new.push(self.hang(d).with_context(|| format!("{file}, cloth '{}'", d.name))?);

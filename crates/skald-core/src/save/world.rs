@@ -5,6 +5,7 @@ use super::{
     Remember,
     here::MAPS,
     line::{JOINTS, Line},
+    room::{Space, VOLUMES},
     thing::{Thing, hold},
 };
 use crate::{
@@ -29,6 +30,7 @@ pub struct Memory {
     pub(super) base: BTreeMap<String, Vec<(u32, String, Thing)>>,
     /// Szene oder Zone → ihre Gelenke, Seile und Wagen
     pub(super) lines: BTreeMap<String, Vec<Line>>,
+    pub(super) spaces: BTreeMap<String, Vec<Space>>,
     /// Geladener Spielstand: die Kamera und was sonst nur für diesen Augenblick galt
     pub restored: Option<Value>,
     pub remember: Remember,
@@ -126,6 +128,7 @@ impl World {
             out.insert(k.clone(), Value::Object(m));
         }
         out.extend(self.note_lines(place).map(|l| (JOINTS.into(), l)));
+        out.extend(self.note_volumes(place).map(|v| (VOLUMES.into(), v)));
         if own {
             out.extend(self.note_maps().map(|m| (MAPS.into(), m)));
         }
@@ -220,6 +223,7 @@ impl World {
         }
         self.memory.base.remove(zone);
         self.memory.lines.remove(zone);
+        self.memory.spaces.remove(zone);
     }
     /// Vor dem Skript: Welt so herrichten, wie der Spielstand sie beschreibt
     pub(crate) fn restore(&mut self) -> Result<()> {

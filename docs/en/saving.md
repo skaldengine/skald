@@ -21,7 +21,8 @@ In a save are:
 - [minds](ai.md#saves) of `skald/ai`: mood, what they know about whom, health, simple values in `me.data`
 - felled trees of a [landscape](land.md); ways lead through where they stood
 - the [simulation](simulation.md#saving), if the scene has one
-- values of `world.env` that a script has changed, the time of day and other values of `[sky]`, the power of `[fire]`, the weather with wetness, puddles and snow, the camera, the music
+- values of `world.env` that a script has changed, the time of day and other values of `[sky]`, the power of `[fire]`, the weather with wetness, puddles and snow, the [mood](scripting.md), gravity, the camera
+- the level, swell and springs of a [pool](scripting.md) that a script has changed, and what it changed on a [volume](physics.md) of the scene. The computed water of a `sim` begins as the scene says
 - the conversation that is running, up to the line
 - a small picture without the interface
 

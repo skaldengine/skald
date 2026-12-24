@@ -122,3 +122,22 @@ fn a_lamp_and_other_looks_stay() {
     let mut g = again(&g, &a);
     assert_eq!(g.eval(state).unwrap(), was);
 }
+#[test]
+fn mood_gravity_water_and_volumes_stay() {
+    let scene = "[[water]]\nname = \"lake\"\npos = [0, 1, 0]\nsize = [20, 20]\n[[volume]]\nname = \"fan\"\n\
+                 size = [1, 1, 1]\nwind = [0, 5, 0]\n[[volume]]\nname = \"trap\"\nsize = [1, 1, 1]\n";
+    let files = [("scenes/s.toml", scene), ("scripts/s.luau", ""), ("moods/red.toml", "fog = 0.3\n")];
+    let a = game("stand_welt", &files);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    let change = "world:mood('red', 0); world:gravity(v3(0, -2, 0)); world:pool('lake'):tide(3, 0); \
+                  world:volume('fan').wind = v3(1, 0, 0); world:volume('trap'):remove()";
+    g.eval(change).unwrap();
+    run(&mut g, &a, 2);
+    let state = "return world.mood_name, world:gravity().y, world:pool('lake').level, world:volume('fan').wind.x, \
+                 world:volume('trap') == nil";
+    let was = g.eval(state).unwrap();
+    assert_eq!(was, "red -2 3 1 true");
+    let mut g = again(&g, &a);
+    run(&mut g, &a, 2);
+    assert_eq!(g.eval(state).unwrap(), was);
+}

@@ -5,15 +5,15 @@ use crate::{
     world::{World, region},
 };
 use glam::Vec2;
-use serde::{Serialize, de::DeserializeOwned};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Map, Value, json};
-use std::sync::Arc;
+use std::{collections::BTreeMap, sync::Arc};
 
 /// Hier stehen die Kacheln zwischen den Dingen einer Szene
 pub(super) const MAPS: &str = "[[map]]";
 
 /// Geänderte Werte eintragen. Passen sie nicht mehr zu dieser Fassung des Spiels, gilt die Szene
-fn patch<T: Serialize + DeserializeOwned>(to: &mut T, new: Option<&Value>, what: &str) {
+pub(super) fn patch<T: Serialize + DeserializeOwned>(to: &mut T, new: Option<&Value>, what: &str) {
     let (Some(Value::Object(new)), Ok(Value::Object(mut all))) = (new, serde_json::to_value(&*to)) else { return };
     all.extend(new.iter().map(|(k, v)| (k.clone(), v.clone())));
     match serde_json::from_value(Value::Object(all)) {
@@ -32,7 +32,8 @@ impl World {
         let ground = json!({
             "state": w.name, "wish": w.wish, "wet": w.wet, "puddles": w.puddles, "snow_depth": w.snow_depth,
         });
-        json!({"env": s.env, "sky": s.sky, "fire": s.fire, "weather": s.weather.as_ref().map(|_| ground)})
+        json!({"env": s.env, "sky": s.sky, "fire": s.fire, "weather": s.weather.as_ref().map(|_| ground),
+            "rules": {"gravity": self.phys.rules.gravity.to_array()}})
     }
     /// Die Szene in diesem Augenblick. `was`: wie sie anfing
     pub(super) fn here(&self, was: &Value) -> Value {
@@ -56,6 +57,13 @@ impl World {
         if !self.shades.waters.is_empty() {
             out["waters"] = json!(*self.shades.waters);
         }
+        if let Some(m) = self.moods.note() {
+            out["mood"] = m;
+        }
+        let pools = self.pools.note();
+        if !pools.is_empty() {
+            out["pools"] = json!(pools);
+        }
         if let Some(s) = self.note_steps() {
             out["steps"] = s;
         }
@@ -75,6 +83,15 @@ impl World {
             self.show_eye(0, eye);
         }
         patch(&mut self.scene.env, h.get("env"), "environment");
+        if let Some(m) = h.get("mood") {
+            self.moods.recall(m);
+        }
+        if let Some(p) = h.get("pools").and_then(|p| BTreeMap::deserialize(p).ok()) {
+            self.pools.recall(p);
+        }
+        if let Some(g) = nums::<3>(h.get("rules").and_then(|r| r.get("gravity"))) {
+            self.phys.rules.gravity = g.into();
+        }
         // Was nicht mehr zu einem Shader passt, überliest der Renderer
         if let Some(s) = h.get("shades").and_then(|s| serde_json::from_value(s.clone()).ok()) {
             self.shades.all = Arc::new(s);

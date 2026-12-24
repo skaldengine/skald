@@ -2,6 +2,7 @@
 use super::{
     here::MAPS,
     line::JOINTS,
+    room::VOLUMES,
     thing::{held, put_on},
 };
 use crate::{scene::EntityDesc, world::World};
@@ -21,6 +22,9 @@ impl World {
         if let Some(l) = saved.get(JOINTS) {
             self.put_lines(place, l);
         }
+        if let Some(v) = saved.get(VOLUMES) {
+            self.put_volumes(place, v);
+        }
         // Zuerst alles, was fehlt: Es kann etwas anderes tragen
         for (k, d) in saved.iter().filter_map(|(k, v)| Some((k, v.get("new")?))) {
             if !ids.contains_key(k)
@@ -30,7 +34,7 @@ impl World {
             }
         }
         let mut gone = vec![];
-        for (k, v) in saved.iter().filter(|s| s.0 != MAPS && s.0 != JOINTS) {
+        for (k, v) in saved.iter().filter(|s| ![MAPS, JOINTS, VOLUMES].contains(&&s.0[..])) {
             // Steht nicht mehr in der Szene, das Spiel ist neuer als der Spielstand
             let (Some(m), Some(id)) = (v.as_object(), ids.get(k).copied()) else { continue };
             if m.contains_key("gone") {

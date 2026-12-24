@@ -6,6 +6,7 @@ mod broken;
 mod here;
 mod line;
 mod look;
+mod room;
 mod slots;
 mod thing;
 mod world;
