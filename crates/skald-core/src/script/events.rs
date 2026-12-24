@@ -21,12 +21,18 @@ impl Script {
     }
     fn react(&self, w: &Shared) -> R<()> {
         let _call = self.watch.call();
-        let events = std::mem::take(&mut w.borrow_mut().events);
+        let mut events = std::mem::take(&mut w.borrow_mut().events);
         if let Some(seen) = &mut w.borrow_mut().witness {
             seen.extend_from_slice(&events);
         }
-        for e in events {
+        for e in events.drain(..) {
             self.dispatch.call::<()>(self.describe(e)?)?;
+        }
+        {
+            // Die leere Liste geht zurück, damit nicht jedes Bild eine neue wächst. Dazu, was eben erst geschah
+            let mut w = w.borrow_mut();
+            events.append(&mut w.events);
+            w.events = events;
         }
         if w.borrow().blind {
             // Ein Server ohne Bild zeichnet nichts
