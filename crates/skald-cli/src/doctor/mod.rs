@@ -90,7 +90,8 @@ pub fn facts(root: &Workspace) -> Result<Value> {
 fn card(c: &CardInfo) -> Value {
     let limits: serde_json::Map<String, Value> = c.limits.iter().map(|(n, v)| (n.to_string(), json!(v))).collect();
     json!({
-        "name": c.name, "used": c.used, "kind": c.kind, "vendor": format!("{:#06x}", c.vendor), "device": format!("{:#06x}", c.device),
+        "name": c.name, "used": c.used, "kind": c.kind,
+        "vendor": format!("{:#06x}", c.vendor), "device": format!("{:#06x}", c.device),
         "driver": c.driver, "vulkan": c.vulkan, "memory_mb": c.vram >> 20, "missing": c.lacks,
         "missing_for_2d": c.lacks_2d,
         "queues": c.queues.iter().map(|(n, t)| format!("{n} × {t}")).collect::<Vec<_>>(),
