@@ -28,7 +28,7 @@ NAV = [
     ("Competitive games", ["weapons", "abilities", "matches"]),
     ("Drive", ["cars", "racing", "planes"]),
     ("Tell a story", ["dialogue", "quests", "texts", "ui", "saving"]),
-    ("Play together", ["networking", "worlds"]),
+    ("Play together", ["networking", "worlds", "your-own-server"]),
     ("Understand", ["architecture", "performance", "upscaling", "calm", "graphics-cards", "limitations"]),
     ("Examples", ["demos"]),
 ]

@@ -32,34 +32,38 @@ If a pack file is missing, damaged or comes from another build, the game says so
 ## A server by itself
 
 ```sh
-skald build --server
+skald build --server              # for the system you are on
+skald build --server linux        # for a rented computer, also from Windows
 ```
 
-This makes `dist/My Game Server/`: the same program, but it only ever runs as a server. It needs no `--server`, opens no window, and on Windows it brings its own console. The game needs a [`net.toml`](networking.md).
+This makes `dist/My Game Server/`: a small program that can only be a server, and the game beside it. It opens no window and looks for no graphics card or sound device. For Linux it also contains a service, a container and a script for backups: [A server of your own](your-own-server.md) goes through all of it step by step. The game needs a [`net.toml`](networking.md).
 
 A server computes the whole world, so everything one bumps into, walks on or waits for is there: scripts, scenes, movements, landscapes, navigation meshes, the fonts and pictures of the user interface that scripts measure. Shaders, textures, skies, smoke and sounds stay out. Of every model only the triangles that become an obstacle come along, and of a recording only how long it lasts. The build needs no graphics card either.
 
 ```sh
-"./My Game Server" --scene arena --players 16 --keep standings.json
+"./My Game Server" --scene arena --players 16 --keep standings.json      # on Linux it is ./server
 "./My Game Server" --world worlds/home
 "./My Game Server" --room --relay relay.example.org
+"./My Game Server" --settings server.toml                                # the same words, in a file
 ```
 
-`--help` lists the arguments. It prints one line of JSON per event and reads commands from its input, as [`skald host`](networking.md#commands) does. If it cannot start, it says why and ends with exit code 1. With `--world` it keeps [its world and everybody in it](worlds.md), and that page also shows how it becomes a service.
+`--help` lists the arguments. It prints one line of JSON per event and reads commands from its input, as [`skald host`](networking.md#commands) does. If it cannot start, it says why and ends with exit code 1. With `--world` it keeps [its world and everybody in it](worlds.md).
 
 - Build it from the same files as the game. Players with other files cannot come in, so a new version of the game needs a new server.
 - Everything is in one `base.skp`. `--split` chooses another [way](#ways-to-split), the one in `game.toml` counts only for the game.
 - `--patch` does not work for it: copy the new folder over the old one while the server is not running.
-- For a server with Linux, run `skald build --server` on Linux. It needs `libasound2` and `libudev1`, although it plays nothing.
+- `SYSTEM` is `linux`, `linux-arm`, `windows`, or `here`, which is the default. The programs for other systems are in `player/` of Skald or on its download page. If one is missing, the message says which file and where it goes. `--program FILE` takes one from anywhere.
+- With `--split single` everything is in one file, without the service and the scripts.
+- The same program is also a [relay and a list of open games](your-own-server.md#a-list-of-open-games).
 
 ## Linux
 
-`skald build` makes the game for the system it runs on. For a Linux version, run `skald build` on Linux with the same game. Nobody has done that with a graphics card yet, tell us how it went.
+`skald build` makes the game for the system it runs on, only a [server](#a-server-by-itself) also for others. For a Linux version, run `skald build` on Linux with the same game. Nobody has done that with a graphics card yet, tell us how it went.
 
 | | |
 |---|---|
 | Start | The program is called like the game, without an ending: `"./My Game"`. It has to stay executable: `tar` and `zip` on Linux keep that, a zip file packed on Windows does not. Then `chmod +x "My Game"` helps. |
-| Needs | `libvulkan.so.1` and a Vulkan driver, `libasound.so.2`, `libudev.so.1`, on X11 also `libxkbcommon-x11.so.0`. Every usual desktop has them. A computer without a desktop that runs only `--server` needs `libasound2` and `libudev1` as well. |
+| Needs | `libvulkan.so.1` and a Vulkan driver, `libasound.so.2`, `libudev.so.1`, on X11 also `libxkbcommon-x11.so.0`. Every usual desktop has them. A [server by itself](#a-server-by-itself) needs none of them. |
 | Age of the system | The program runs on systems whose glibc is as new as that of the computer that built the engine, or newer. For players with older systems, pack the engine on an old one, such as Ubuntu 22.04. |
 | Icon | A program for Linux contains none. Launchers take it from a `.desktop` file that you put beside it or that the store writes. |
 | Messages | If the game cannot start and there is no terminal, it shows the reason with `zenity`, `kdialog` or `xmessage`, whichever is there. |

@@ -119,7 +119,7 @@ A server without a window, graphics and sound. It prints one line of JSON per ev
 
 ### `skald net sim|find|token|relay`, `skald directory`
 
-Try the game with several players over a bad line in one process, look for open games, make tickets for players, run a [relay](networking.md#rooms) for rooms, and keep a list of open games. See [Playing together](networking.md#commands).
+Try the game with several players over a bad line in one process, look for open games, make tickets for players, run a [relay](networking.md#rooms) for rooms, and keep a list of open games, with `--web PORT` also as a page for browsers. On a rented computer the [server program](your-own-server.md#a-list-of-open-games) does both without Skald. See [Playing together](networking.md#commands).
 
 ### `skald edit`
 
@@ -279,7 +279,8 @@ Runs `check`, builds the engine without its dev tools and puts the finished game
 | `--split WAY` | `[build]` in `game.toml`, else `scenes` | `none`, `scenes`, `kinds`, `single` or `loose`, see [Ways to split](shipping.md#ways-to-split) |
 | `--max-size SIZE` | `[build]` in `game.toml`, else `none` | No pack file gets larger, for example `1900MB` |
 | `--patch DIR` | – | Write only what changed since the finished game in this folder, see [Updates](shipping.md#updates) |
-| `--server` | off | Only a [server](shipping.md#a-server-by-itself) without picture and sound, into `dist/<title> Server` |
+| `--server [SYSTEM]` | off | Only a [server](shipping.md#a-server-by-itself) without picture and sound, into `dist/<title> Server`: `here`, `linux`, `linux-arm`, `windows`. Without SYSTEM for this one |
+| `--program FILE` | – | With `--server`: this server program instead of the one in `player/` |
 
 The finished executable starts in full screen, or as the player has set it. It knows only these arguments and refuses all others with a message and exit code 1:
 
