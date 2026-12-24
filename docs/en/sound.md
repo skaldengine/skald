@@ -244,7 +244,7 @@ files = ["synth:wind"]
 by = [{ value = "gust", to = "power", range = [0.2, 0.8] }, { value = "gust", to = "volume", range = [-6, 0] }]
 ```
 
-The engine keeps three values up to date by itself: `wind` (`env.wind` of the scene), `open` (how much sky the ear has around it, 0–1, always 1 without `space`) and `depth` (metres that the camera is under water). All others are yours, `hour` too: `audio:set("hour", 21.5)`.
+The engine keeps three values up to date by itself: `wind` (`env.wind` of the scene), `open` (how much sky the ear has around it, 0–1, always 1 without `space`) and `depth` (metres that the camera is under water). All others are yours, `hour` too: `audio:set("hour", 21.5)`. On a [split screen](building-blocks.md#skaldplayers) every player has an `open` and a `depth` of their own. A sound at a place follows those of the player closest to it, one that is heard everywhere the larger ones.
 
 `from` (`[0, 1]`) is the span of the value, `range` what becomes of it. `to` is `volume` (dB), `pitch`, `power`, `tone`, `grain` or `own`.
 

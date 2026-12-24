@@ -1,7 +1,6 @@
 //! `[[sound.ambience]]`: Grundgeräusche nach Ort und Umständen, dazu zufällige Einzelheiten in der Umgebung.
 use super::{
     Audio,
-    emit::holds,
     item::{Owner, Place},
 };
 use crate::{
@@ -9,7 +8,7 @@ use crate::{
     world::{Ring, World},
 };
 use glam::Vec3;
-use std::collections::HashMap;
+use std::{collections::HashMap, iter::once};
 
 #[derive(Default)]
 pub(super) struct Beds {
@@ -46,8 +45,10 @@ impl Audio {
         let mut beds = std::mem::take(&mut self.beds);
         for (k, d) in beds.all.iter().enumerate() {
             // Auf einem geteilten Bildschirm zählt, wer am weitesten drinnen ist
-            let here = w.other_ears().fold(share(d, self.ear.pos), |a, o| a.max(share(d, o.0)));
-            let on = here > 0.0 && holds(&d.when, &self.values);
+            let ears = once(self.ear.pos).chain(w.other_ears().map(|o| o.0)).enumerate();
+            let part = |(k, p)| if self.values.hold(&d.when, k) { share(d, p) } else { 0.0 };
+            let here = ears.map(part).fold(0.0, f32::max);
+            let on = here > 0.0;
             if !d.sound.is_empty() {
                 let vol = if on { d.vol * here } else { 0.0 };
                 self.bed(k, d, vol, w);
@@ -58,8 +59,10 @@ impl Audio {
                 *t -= dt;
                 if *t <= 0.0 {
                     *t = self.rng.range(x.every[0], x.every[1].max(x.every[0]));
-                    if self.rng.f() < here && holds(&x.when, &self.values) {
-                        self.detail(x, d.vol, w);
+                    if self.rng.f() < here
+                        && let Some(ear) = self.someone_in(d, x, w)
+                    {
+                        self.detail(x, d.vol, ear, w);
                     }
                 }
             }
@@ -92,12 +95,20 @@ impl Audio {
             }
         }
     }
-    /// Irgendwo in der Umgebung, aber nie im Boden
-    fn detail(&mut self, d: &DetailDesc, vol: f32, w: &World) {
+    /// Ohr eines Spielers, für den diese Einzelheit gilt. Sind es mehrere, trifft es mal den einen, mal den anderen
+    fn someone_in(&mut self, d: &AmbienceDesc, x: &DetailDesc, w: &World) -> Option<Vec3> {
+        let ears = once(self.ear.pos).chain(w.other_ears().map(|o| o.0)).enumerate();
+        let here = |k: usize, p: Vec3| p.is_finite() && share(d, p) > 0.0 && self.values.hold(&d.when, k);
+        let all: Vec<Vec3> = ears.filter(|(k, p)| here(*k, *p) && self.values.hold(&x.when, *k)).map(|e| e.1).collect();
+        let k = if all.len() > 1 { (self.rng.f() * all.len() as f32) as usize } else { 0 };
+        all.get(k.min(all.len().saturating_sub(1))).copied()
+    }
+    /// Irgendwo in der Umgebung dieses Ohrs, aber nie im Boden
+    fn detail(&mut self, d: &DetailDesc, vol: f32, ear: Vec3, w: &World) {
         let mut any = |r: [f32; 2]| self.rng.range(r[0], r[1]);
         let (a, l, up) = (any([0.0, std::f32::consts::TAU]), any(d.distance), any(d.height));
         let (loud, pitch) = (any(d.vol), any(d.pitch));
-        let mut p = self.ear.pos + Vec3::new(a.cos() * l, up, a.sin() * l);
+        let mut p = ear + Vec3::new(a.cos() * l, up, a.sin() * l);
         if w.acoustics.is_none() {
             p.y = p.y.max(w.surface(p.x, p.z) + 0.3);
         }

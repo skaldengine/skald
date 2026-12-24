@@ -3,7 +3,7 @@
 use super::{
     Acoustics, HZ,
     portal::passes,
-    trace::{FAR, soil},
+    trace::{Chain, FAR, soil},
 };
 use crate::{assets::Height, scene::Rng, world::World};
 use glam::Vec3;
@@ -46,6 +46,8 @@ struct See<'a> {
     src: Vec3,
     own: u32,
     near: f32,
+    /// Wege, die von diesem Ohr aus verfolgt wurden
+    chains: &'a [Chain],
 }
 impl See<'_> {
     fn free(&self, a: Vec3, b: Vec3) -> bool {
@@ -72,12 +74,13 @@ impl See<'_> {
     }
 }
 impl Acoustics {
-    /// `ear`: das Ohr eines anderen Spielers an diesem Bildschirm. `own`: Ding, von dem der Klang kommt (0 = keins),
-    /// `size`: seine Größe
-    pub fn hear(&self, w: &World, ear: Option<Vec3>, src: Vec3, own: u32, size: f32, r: &mut Route) -> Heard {
-        let ear = ear.unwrap_or(self.ear);
+    /// `by`: ein anderer Spieler an diesem Bildschirm und sein Ohr, sonst der erste. `own`: Ding, von dem der Klang
+    /// kommt (0 = keins), `size`: seine Größe
+    pub fn hear(&self, w: &World, by: Option<(usize, Vec3)>, src: Vec3, own: u32, size: f32, r: &mut Route) -> Heard {
+        let place = self.near(by.map_or(0, |b| b.0));
+        let ear = by.map_or(place.ear, |b| b.1);
         let h = soil(w, ear);
-        let see = See { w, h, src, own, near: size.clamp(0.35, 3.0) };
+        let see = See { w, h, src, own, near: size.clamp(0.35, 3.0), chains: &place.chains };
         r.turn = r.turn.wrapping_add(1);
         let mut rng = Rng(r.turn as u64);
         let mut some = || (rng.f() - 0.5) * size.clamp(0.4, 4.0);
@@ -168,7 +171,7 @@ impl Acoustics {
             return Some(r);
         }
         // Die Tür selbst liegt um die Ecke
-        let c = self.chains.get(n.wrapping_mul(7919) as usize % self.chains.len().max(1))?;
+        let c = s.chains.get(n.wrapping_mul(7919) as usize % s.chains.len().max(1))?;
         let b = c.hits().first()?;
         let q = c.from.lerp(b.pos, 0.85);
         (s.free(ear, q) && s.free(q, p)).then(|| {
@@ -177,7 +180,7 @@ impl Acoustics {
         })
     }
     fn by_chain(&self, s: &See, n: u32) -> Option<Route> {
-        let c = self.chains.get(n.wrapping_mul(2654435761) as usize % self.chains.len().max(1))?;
+        let c = s.chains.get(n.wrapping_mul(2654435761) as usize % s.chains.len().max(1))?;
         let mut r = Route::default();
         let mut from = c.from;
         for (k, b) in c.hits().iter().take(CORNERS).enumerate() {

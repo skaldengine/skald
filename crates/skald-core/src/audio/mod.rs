@@ -19,6 +19,7 @@ mod signs;
 mod state;
 mod talk;
 mod tape;
+mod values;
 mod voice;
 
 pub use bus::{Bus, devices, microphones};
@@ -39,11 +40,7 @@ use skald_sound::{
     Board, Library, Target,
     mixer::{Back, Msg, SpaceSet},
 };
-use std::{
-    collections::{BTreeMap, HashMap},
-    path::PathBuf,
-    sync::Arc,
-};
+use std::{collections::HashMap, path::PathBuf, sync::Arc};
 
 pub struct Audio {
     board: Board,
@@ -68,7 +65,7 @@ pub struct Audio {
     talk: talk::Talk,
     /// Datei der letzten Sprachaufnahme
     spoken: Option<String>,
-    values: BTreeMap<String, f32>,
+    values: values::Values,
     scene: String,
     missing: Vec<String>,
 }
@@ -113,7 +110,7 @@ impl Audio {
             music: Default::default(),
             talk: Default::default(),
             spoken: None,
-            values: BTreeMap::new(),
+            values: Default::default(),
             scene: String::new(),
             missing: vec![],
         };
@@ -183,7 +180,7 @@ impl Audio {
             self.obey(c, w);
         }
         self.run_talk(w, dt);
-        self.measure(w);
+        self.values.measure(w, self.ear.pos);
         self.run_emitters(w);
         self.run_beds(w, dt);
         self.run_bodies(w, dt);
@@ -218,7 +215,7 @@ impl Audio {
             AudioCmd::Voice { file, pos, vol } => self.speak(&file, pos, vol, w),
             AudioCmd::VoiceStop => self.stop(&Owner::Voice, voice::CUT),
             AudioCmd::Snapshot { name, weight, fade } => self.blend.want(&self.book, &name, weight, fade),
-            AudioCmd::Value { name, value } if value.is_finite() => drop(self.values.insert(name, value)),
+            AudioCmd::Value { name, value } if value.is_finite() => self.values.set(name, value),
             AudioCmd::Value { name, .. } => self.tell(format!("audio:set(\"{name}\") did not get a number")),
             AudioCmd::Music(t) => self.music.tell(t, &self.book, &mut self.board, &mut self.lib, self.tape),
             AudioCmd::Pass { shift, ids } => self.pass(shift, &ids),
@@ -226,19 +223,8 @@ impl Audio {
             AudioCmd::StopAll { fade } => self.silence(fade),
         }
     }
-    /// Werte, die die Engine selbst kennt
-    fn measure(&mut self, w: &World) {
-        let deep = w.water.at(self.ear.pos.x, self.ear.pos.z).map_or(0.0, |s| (s.y - self.ear.pos.y).max(0.0));
-        let open = w.acoustics.as_ref().map_or(1.0, |a| a.room.open);
-        for (n, v) in [("wind", w.scene.env.wind), ("open", open), ("depth", deep)] {
-            match self.values.get_mut(n) {
-                Some(x) => *x = v,
-                None => drop(self.values.insert(n.into(), v)),
-            }
-        }
-    }
     fn run_space(&mut self, w: &World) {
-        let hall = w.acoustics.as_ref().map_or_else(hear::plain_hall, |a| hear::hall(&a.room, &self.ear));
+        let hall = w.acoustics.as_ref().map_or_else(hear::plain_hall, |a| hear::hall(a, &self.ear, w));
         self.board.send(Msg::Space(SpaceSet { hall, cut: w.cut && w.moved.is_none() }));
     }
     /// Alles ausblenden, auch die Musik
