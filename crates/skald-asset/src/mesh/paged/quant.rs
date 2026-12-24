@@ -40,9 +40,7 @@ impl Grid {
         Self { min: (min / step).floor().as_ivec3(), step }
     }
     fn cell(&self, p: Vec3) -> [u32; 3] {
-        // Was beim Vergröbern gewachsen ist, darf über den Rand ragen, aber nicht in die Nachbarzahl
-        let q = (p / self.step).round().as_ivec3() - self.min;
-        q.clamp(IVec3::ZERO, IVec3::splat(TOP as i32)).as_uvec3().to_array()
+        ((p / self.step).round().as_ivec3() - self.min).max(IVec3::ZERO).as_uvec3().to_array()
     }
     pub fn place(&self, q: [u32; 3]) -> Vec3 {
         (IVec3::from_array(q.map(|x| x as i32)) + self.min).as_vec3() * self.step

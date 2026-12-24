@@ -10,15 +10,15 @@ use std::{
 };
 
 /// Materialien des Spiels und seiner Pakete mit einem Schalter, der beim Aufbereiten zählt. `cutout`: die Textur
-/// schneidet sie aus, `fur`: Haare, `grain`: Holz mit Faserrichtung in den UV, `uv`: Texturen liegen nach den UV
+/// schneidet sie aus, `fur`: Haare
 #[derive(Default)]
 pub struct Marked {
     /// Stand der Dateien, aus denen das kommt
     stand: Vec<(PathBuf, Option<String>)>,
-    names: [Vec<String>; 4],
+    names: [Vec<String>; 2],
 }
 /// Für jedes Modell gefragt, aber nur gelesen, wenn sich eine Datei geändert hat. Der letzte Ordner geht vor
-fn marked<'a>(dirs: impl Iterator<Item = &'a Path>, last: &Mutex<Marked>) -> [Vec<String>; 4] {
+fn marked<'a>(dirs: impl Iterator<Item = &'a Path>, last: &Mutex<Marked>) -> [Vec<String>; 2] {
     let of = |d: &Path| files::list(d.join("materials")).into_iter().chain([d.join("materials.toml")]);
     let stand: Vec<_> = dirs.flat_map(of).map(|f| (f.clone(), stamp(&f))).collect();
     let mut last = last.lock().unwrap_or_else(PoisonError::into_inner);
@@ -27,11 +27,8 @@ fn marked<'a>(dirs: impl Iterator<Item = &'a Path>, last: &Mutex<Marked>) -> [Ve
         for (f, _) in &stand {
             t.extend(files::read_to_string(f).ok().and_then(|s| s.parse::<toml::Table>().ok()).unwrap_or_default());
         }
-        let on = |m: &toml::Value, key: &str| m.get(key).and_then(|c| c.as_bool()) == Some(true);
-        let uv = |m: &toml::Value| m.get("a").is_some_and(|a| on(a, "uv"));
-        let is = |m: &toml::Value, k: &str| if k == "uv" { uv(m) } else { on(m, k) };
-        let names = ["cutout", "fur", "grain", "uv"]
-            .map(|k| t.iter().filter(|(_, m)| is(m, k)).map(|(n, _)| n.clone()).collect());
+        let on = |m: &toml::Value, key| m.get(key).and_then(|c| c.as_bool()) == Some(true);
+        let names = ["cutout", "fur"].map(|k| t.iter().filter(|(_, m)| on(m, k)).map(|(n, _)| n.clone()).collect());
         *last = Marked { stand, names };
     }
     last.names.clone()
@@ -48,9 +45,9 @@ impl Cooker {
             return Model::open(&out).with_context(|| format!("model '{name}'"));
         };
         let mut key = format!("{MESH_VERSION}-{st}");
-        let (mats, bones) = RawMesh::head(&raw).unwrap_or_default();
+        let mats = RawMesh::materials(&raw).unwrap_or_default();
         let dirs = self.packs.dirs().chain([self.game.as_path()]);
-        let [cut, fur, wood, mapped] =
+        let [cut, fur] =
             marked(dirs, &self.marked).map(|all| mats.iter().filter(|m| all.contains(m)).cloned().collect::<Vec<_>>());
         if !cut.is_empty() {
             // grow: Blätter wachsen stufenlos. Ältere Dateien bleiben lesbar, nur Pflanzen lohnen das neue Aufbereiten
@@ -63,11 +60,6 @@ impl Cooker {
         }
         if !fur.is_empty() {
             key += &format!("-fur3-{}", fur.join(","));
-        }
-        if !bones && soft.is_none() {
-            // keep: Dünnes behält beim Vergröbern sein Gewicht, Fasern und Nähte der Textur zählen als Fehler. Ohne neue
-            // MESH_VERSION, denn das Format ist gleich: Was nur fertig vorliegt, bleibt lesbar
-            key += &format!("-keep-{}-{}", wood.join(","), mapped.join(","));
         }
         let track = self.track_file(name).filter(|f| *f == raw);
         if let Some(f) = &track {
@@ -87,7 +79,6 @@ impl Cooker {
             // Ohne das Warten auf Platz
             let t = Instant::now();
             let mut r = track.as_ref().map_or_else(|| RawMesh::load(&raw), |f| self.raw_track(f))?;
-            (r.wood, r.mapped) = (wood, mapped);
             if let Some(d) = &soft {
                 r.soften(d);
             }
