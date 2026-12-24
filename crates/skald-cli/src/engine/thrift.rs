@@ -37,7 +37,8 @@ impl Stock {
         let share = self.share * modest(self.refused);
         let room = (total as f64 * share as f64 - used.saturating_sub(have) as f64).max(256e6);
         let sum = |k: f32, slim: bool| r.res.sets.iter().map(|(n, s)| cost(s, self.wish(n, k), slim)).sum::<f64>();
-        if sum(1.0, false) <= room * if self.slim { LOOSE } else { 1.0 } {
+        let ease = if self.slim { LOOSE } else { 1.0 };
+        if sum(1.0, false) <= room * ease {
             return (false, 1.0);
         }
         let mut k = 1.0f32;
