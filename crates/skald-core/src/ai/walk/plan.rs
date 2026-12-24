@@ -3,7 +3,7 @@
 use super::{Goal, Mover, Phase, Walk};
 use crate::{ai::Nav, world::World};
 use glam::Vec3;
-use skald_nav::{Danger, Field, Mesh};
+use skald_nav::{Danger, Field, Mesh, Path};
 use std::collections::BTreeMap;
 
 /// So viele Vielecke werden je Bild höchstens geöffnet
@@ -12,6 +12,8 @@ const BUDGET: usize = 3000;
 const MANY: usize = 5;
 /// Nach so vielen Bildern sieht jeder nach, ob es inzwischen besser geht
 const AGAIN: u32 = 300;
+/// So oft wird ein Zwischenziel gesucht, das näher liegt, wenn man zum ersten nicht kommt
+const SHORTER: u32 = 3;
 
 impl Mover {
     /// Kacheln kamen oder gingen. Das geht nur den an, dessen Weg dort entlangführte oder noch nicht am Ziel endet
@@ -81,7 +83,7 @@ impl Walk {
         let mut plan = 0;
         if let Some(a) = from.filter(|a| nav.travels() && to.is_none_or(|b| !mesh.joined(*a, b))) {
             let f = nav.filter(&m.order.costs);
-            if let Some(s) = nav.toward(w, m.net, (a, goal), &f, &mut m.trek) {
+            if let Some(s) = nav.toward(w, m.net, (a, goal), &f, (&mut m.trek, 0)) {
                 (to, m.part) = (Some(s), true);
             }
             // Eine Zelle des groben Plans ist schneller nachgesehen als ein Vieleck
@@ -112,14 +114,31 @@ impl Walk {
         }
         let mut f = nav.filter(&m.order.costs);
         f.danger = &danger;
-        m.path = nav.nets[m.net].mesh.path(&mut scratch, a, b, &f);
+        m.path = mesh.path(&mut scratch, a, b, &f);
+        let mut cost = scratch.visited;
+        // Dazwischen liegt vielleicht ein Fluss, zu tief für ihn: Über die nächste Brücke, und sei es Stück für Stück
+        let whole = |p: &Option<Path>| p.as_ref().is_none_or(|p| p.whole);
+        if nav.travels() && !whole(&m.path) {
+            for k in u32::from(m.part)..=SHORTER {
+                if cost > BUDGET {
+                    break;
+                }
+                let Some(s) = nav.toward(w, m.net, (a, goal), &f, (&mut m.trek, k)) else { continue };
+                let p = mesh.path(&mut scratch, a, s, &f);
+                cost += scratch.visited;
+                if whole(&p) {
+                    (m.path, m.part) = (p, true);
+                    break;
+                }
+            }
+            plan += m.trek.as_mut().map_or(0, |t| std::mem::take(&mut t.cost)) / 4;
+        }
         // Auch ein Zwischenziel kann unerreichbar sein. Wer schon so nah steht, wie es geht, bleibt dort
         let mut stuck = false;
         if let Some(p) = m.path.as_mut().filter(|_| m.part) {
             stuck = !p.whole && p.end.distance(a.at) < 1.0;
             p.whole = false;
         }
-        let cost = scratch.visited;
         nav.scratch = scratch;
         (m.leg, m.spot) = (0, Some(a));
         if m.phase != Phase::There || a.at.distance(b.at) > m.order.near + 0.4 {

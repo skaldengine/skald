@@ -151,11 +151,17 @@ pub(super) struct Trek {
 }
 impl Trek {
     /// `deep`: Kosten je Meter im tiefen Wasser, 0 = schwimmt nicht
-    pub fn new(far: &Far, land: &Land, d: &AgentDesc, (from, goal): (Vec3, Vec3), deep: f32) -> Option<Self> {
+    pub fn new(far: &Far, land: &Land, d: &AgentDesc, (from, goal): (Vec3, Vec3), deep: f32) -> Self {
         let who = scout(land, d);
-        let (way, cost) = far.find(from, goal, deep, &|a, b| who.look(a, b))?;
+        // Auch dass keiner hinführt, bleibt gemerkt, sonst fragte er in jedem Bild
+        let found = far.find(from, goal, deep, &|a, b| who.look(a, b));
+        let (way, cost) = found.unwrap_or_else(|| (vec![], far.spots().len()));
         let points = std::iter::once(from).chain(way).collect();
-        Some(Self { goal, points, done: 0.0, next: 0.0, cost })
+        Self { goal, points, done: 0.0, next: 0.0, cost }
+    }
+    /// Führt überhaupt ein Weg hin?
+    pub fn leads(&self) -> bool {
+        self.points.len() > 1
     }
     /// Gilt er noch für jemanden, der hier steht und dorthin will?
     pub fn fits(&self, p: Vec3, goal: Vec3) -> bool {
@@ -232,12 +238,12 @@ rows = """
         let far = chart(&l, &d);
         let who = scout(&l, &d);
         let ends = (Vec3::new(-150.0, 40.0, -150.0), Vec3::new(150.0, 40.0, -150.0));
-        let t = Trek::new(&far, &l, &d, ends, 0.0).unwrap();
+        let t = Trek::new(&far, &l, &d, ends, 0.0);
         assert!(t.points.iter().any(|p| p.z > 160.0), "{:?}", t.points);
         let swims: f32 = t.points.windows(2).map(|w| who.look(w[0], w[1]).swim).sum();
         assert!(swims <= 0.0, "it swims {swims} m: {:?}", t.points);
         // Wer schwimmt, geht geradeaus
-        let t = Trek::new(&far, &l, &d, ends, 2.0).unwrap();
+        let t = Trek::new(&far, &l, &d, ends, 2.0);
         assert!(t.points.iter().all(|p| p.z < 0.0), "{:?}", t.points);
     }
     #[test]

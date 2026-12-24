@@ -153,14 +153,15 @@ impl Nav {
         self.roam.as_ref().is_some_and(|r| self.nets[0].mesh.count() < r.list.len())
     }
     /// Das Ziel liegt, wo noch kein Netz ist: die fernste Stelle auf dem Weg dorthin, zu der man schon kommt. Von dort
-    /// geht es weiter, denn das Netz wandert mit. In einer Landschaft kennt `trek` den Weg, sonst zählt die Richtung
+    /// geht es weiter, denn das Netz wandert mit. In einer Landschaft kennt `trek` den Weg, sonst zählt die Richtung.
+    /// `half`: So oft halb so weit, weil es zu einer ferneren nicht ging
     pub(super) fn toward(
         &self,
         w: &World,
         net: usize,
         (from, goal): (Spot, Vec3),
         f: &Filter,
-        trek: &mut Option<Trek>,
+        (trek, half): (&mut Option<Trek>, u32),
     ) -> Option<Spot> {
         let r = self.roam.as_ref()?;
         let m = &self.nets[net].mesh;
@@ -175,15 +176,16 @@ impl Nav {
             let (n, land) = (&self.nets[net], self.grove.as_ref().map(|g| &*g.country.land));
             let far = n.far.as_ref().zip(land);
             let deep = f.per_metre(DEEP).unwrap_or(0.0);
-            *trek = far.and_then(|(far, land)| Trek::new(far, land, &n.desc, (from.at, goal), deep));
+            *trek = far.map(|(far, land)| Trek::new(far, land, &n.desc, (from.at, goal), deep));
         }
-        if let Some(t) = trek {
-            return t.next(from.at, r.around * 2.0, good);
+        let share = 0.5f32.powi(half as i32);
+        if let Some(t) = trek.as_mut().filter(|t| t.leads()) {
+            return t.next(from.at, r.around * 2.0 * share, good);
         }
         let way = (goal - from.at).with_y(0.0);
         let far = way.length();
         let dir = way.try_normalize()?;
-        let steps = (far.min(r.around + (SLACK + 1.0) * m.raster.size()) / STEP) as i32;
+        let steps = (far.min(r.around + (SLACK + 1.0) * m.raster.size()) * share / STEP) as i32;
         let nearer = |k: i32, turn: f32| {
             let s = good(from.at + glam::Quat::from_rotation_y(turn.to_radians()) * dir * (k as f32 * STEP))?;
             ((goal - s.at).with_y(0.0).length() < far - GAIN).then_some(s)
