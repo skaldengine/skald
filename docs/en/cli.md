@@ -44,6 +44,7 @@ Brings a model, a figure or a motion of another program into the game chosen wit
 | `--masks` | off | The vertex colours are [Skald masks](architecture.md#skraw-source-mesh), not a colour |
 | `--calm` | off | Cut-out parts do not sway in the wind |
 | `--no-motions` | off | Only the model, not its animations |
+| `--replace` | off | Take the place of [something from another file](importing.md#importing-again) that has the same name |
 | `--motions` | off | Only the animations, not the model |
 
 It writes `models/<name>.skraw`, the texture sets, sections in `materials.toml`, and for things that do not move [`prefabs/<name>.toml`](importing.md#ready-to-be-placed) with a collider. With `--scene` it writes `scenes/NAME.toml` and `scenes/NAME/<name>.toml` instead, and `clips/<name>.toml` if something moves. A second import replaces the model, the textures and the motions. In `materials.toml` it changes only what has changed in the file and keeps [what you have set yourself](importing.md#importing-again). To get a fresh section, delete it and import again.

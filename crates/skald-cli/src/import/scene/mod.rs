@@ -147,7 +147,7 @@ fn fly(
 const HEAD: &str = "# Written by `skald import`, check ";
 
 /// Prüfsumme (FNV-1a). Zeilenenden zählen nicht, die ändert auch Git
-fn sum(text: &str) -> String {
+pub fn sum(text: &str) -> String {
     let bytes = text.bytes().filter(|b| *b != b'\r');
     let h = bytes.fold(0xcbf2_9ce4_8422_2325u64, |h, b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3));
     format!("{h:016x}")
