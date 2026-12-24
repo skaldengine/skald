@@ -75,6 +75,12 @@ pub(super) fn make(shelf: &Shelf, own: &mut Own) -> Result<()> {
                     cell_step(id.x); }\n";
         own.made.insert("own_cells.slang".into(), twin("own_cells_step.slang") + step);
     }
+    if any(|d| d.speck) {
+        let look = if any(|d| d.particle) { "#define OWN_SPECK_LOOK\n" } else { "" };
+        let draw = "[shader(\"vertex\")]\nShown speck_vs(uint n: SV_VertexID) { return speck_corner(n); }\n\
+                    [shader(\"fragment\")]\nOver speck_fs(Shown v) { return speck_pixel(v); }\n";
+        own.made.insert("own_specks.slang".into(), format!("{look}{}{draw}", twin("own_specks_step.slang")));
+    }
     if any(|d| d.screen) {
         let step = "[shader(\"compute\")] [numthreads(8, 8, 1)]\nvoid own_screens(uint3 id: SV_DispatchThreadID) { \
                     screen_step(id.xy); }\n";

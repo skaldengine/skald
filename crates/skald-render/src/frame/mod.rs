@@ -249,10 +249,11 @@ impl Renderer {
         p.weather.stars(cmd, &x);
         p.water.record(cmd, &x, &p.fog, &p.glass);
         // Vor dem Glas, was dahinter fliegt und flimmert: Dann liegt es auch im Bild, durch das man sieht
-        p.particles.behind(cmd, &x, (&p.water, &p.fog, &p.glass, &p.weather), (&p.volumes, &*fx));
+        let smoke = (&p.volumes, &*fx, &p.compute);
+        p.particles.behind(cmd, &x, (&p.water, &p.fog, &p.glass, &p.weather), smoke);
         p.haze.record(cmd, &x, &*fx, &p.glass, true)?;
         p.glass.record(cmd, &x, &p.fog, p.water.is_wet());
-        p.particles.record(cmd, &x, (&p.water, &p.fog, &p.glass, &p.weather), (&p.volumes, &*fx));
+        p.particles.record(cmd, &x, (&p.water, &p.fog, &p.glass, &p.weather), smoke);
         p.motes.record(cmd, &x, &p.fog);
         p.haze.record(cmd, &x, &*fx, &p.glass, false)?;
         p.screens.record(cmd, &x, false)?;

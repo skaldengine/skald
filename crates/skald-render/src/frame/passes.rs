@@ -91,7 +91,7 @@ impl Passes {
             self.geometry.want_stuck(pl)?;
         }
         if !v.compute.is_empty() {
-            self.compute.want(pl)?;
+            self.compute.want(pl, v)?;
         }
         if !v.screens.is_empty() {
             self.screens.want(pl)?;

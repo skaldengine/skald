@@ -122,7 +122,7 @@ The view at the start. After that the camera belongs to the script.
 
 ### `[[compute]]`
 
-A shader of the game that computes a grid of cells again and again, for waves, heat, tracks or growth, see [Memory](shaders.md#memory).
+A shader of the game that computes a grid of cells again and again, for waves, heat, tracks, growth or a swarm of particles, see [Memory](shaders.md#memory).
 
 ### `[[screen]]`
 

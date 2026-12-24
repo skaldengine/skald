@@ -1,6 +1,6 @@
 //! `[[compute]]`: Schritte eines Spiels mit eigenem Speicher, den alle seine Shader lesen können. `[[screen]]`: Schritte
 //! über das ganze Bild.
-use super::{OwnLook, Shade};
+use super::{Hook, OwnLook, Shade, Shelf};
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -42,6 +42,8 @@ pub struct ComputeDesc {
     pub rate: f32,
     /// Hinter dem Rand geht es auf der anderen Seite weiter
     pub wrap: bool,
+    /// So viele Teilchen zeichnet er, jedes aus einer Spalte: `speck` in seinem Shader
+    pub specks: u32,
     pub values: Shade,
 }
 impl Default for ComputeDesc {
@@ -52,6 +54,7 @@ impl Default for ComputeDesc {
             size: vec![256, 256],
             rate: 60.0,
             wrap: false,
+            specks: 0,
             values: Shade::new(),
         }
     }
@@ -77,7 +80,20 @@ impl ComputeDesc {
         );
         ensure!(self.count() <= MOST, "'{}': {} cells are too many, at most {MOST}", self.name, self.count());
         ensure!((1.0..=240.0).contains(&self.rate), "'{}': rate is 1 to 240 steps per second", self.name);
+        ensure!(
+            self.specks <= self.cells()[0],
+            "'{}': {} specks need as many columns, write size = [{}, {}]",
+            self.name,
+            self.specks,
+            self.specks,
+            self.cells()[1]
+        );
         Ok(())
+    }
+    /// Passt sein Shader zu ihm?
+    pub fn fits(&self, shelf: &Shelf) -> Result<()> {
+        shelf.fits(Hook::Cell, &self.shader, &self.values)?;
+        if self.specks > 0 { shelf.fits(Hook::Speck, &self.shader, &self.values) } else { Ok(()) }
     }
     /// Alle Schritte einer Szene
     pub fn check_all(all: &[Self]) -> Result<()> {

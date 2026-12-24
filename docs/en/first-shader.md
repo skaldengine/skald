@@ -125,6 +125,9 @@ Small shaders that games often need. `skald recipe` lists them, `skald recipe ho
 | `retro` | Large pixels, few colours | The whole picture |
 | `underwater` | Red goes first, light dances on the ground | The whole picture |
 | `heat` | Flickering air above a fire or an engine | The whole picture |
+| `life` | Cells that live and die, the Game of Life | A material and a `[[compute]]` |
+| `waves` | Rings run out where something falls in | A material and a `[[compute]]` |
+| `fireflies` | Thousands of lights that follow a place and flee | A `[[compute]]` |
 | `dissolve` | Burns away with a glowing edge | A material |
 | `snowcap` | Snow, moss or ash on all that faces up | A material |
 | `xray` | Walls open in front of the hero | A material |

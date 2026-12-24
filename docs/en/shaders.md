@@ -11,6 +11,7 @@ A game can bring its own shaders. They are small text files in [Slang](https://s
 | [Particles](#particles) | `particle` | `effects/*.toml` |
 | [Trails, bolts, rings, tracers](#ribbons) | `ribbon` | `fx:trail{…}` and its siblings |
 | [Something that remembers](#memory): waves, heat, tracks, growth | `cell` | `[[compute]]` of a scene |
+| [Swarms that the graphics card moves](#particles-that-a-step-moves): fireflies, sparks, snow | `cell` and `speck` | `[[compute]]` with `specks` |
 | [The whole picture](#the-whole-picture): ink lines, night vision, a wound | `screen` | `[[screen]]` of a scene |
 
 One file may hold several of them. [Values](#values), `Image` and the helpers are the same everywhere. `skald recipe shader` prints a scene with all of them: ice that melts, a rock that breathes, a pool with waves, a column of light, a stone that burns away, a circle of light on the ground, and the picture as ink. `skald recipe` also lists [small shaders ready to take along](first-shader.md#ready-to-take-along): hologram, shield, portal, dissolving, comic and others.
@@ -357,7 +358,7 @@ It returns the same as `particle`. What `uv` means depends on the ribbon:
 
 ## Memory
 
-All functions so far forget everything after each picture. `cell` does not: it computes a grid of cells from what they were a moment ago. Every other shader of the game can read the result.
+All functions so far forget everything after each picture. `cell` does not: it computes a grid of cells from what they were a moment ago. Every other shader of the game can read the result. `skald recipe life` and `skald recipe waves` are ready to take along.
 
 `shaders/ripple.slang`:
 
@@ -415,6 +416,7 @@ print(world:compute("ripples").hit[3])                                -- what sc
 | `size` | `[256, 256]` | Cells in x, y and z. At most 2 million, and 4 million in all steps of a scene |
 | `rate` | 60 | Steps per second, by the clock of the game. The result does not depend on frames per second. After a long pause at most 8 steps are made up for |
 | `wrap` | false | What leaves on one side comes back on the other. Otherwise the outermost cells repeat |
+| `specks` | 0 | How many columns of cells are [drawn as particles](#particles-that-a-step-moves) |
 | `values` | | For `struct Values` |
 
 | Field of `c` | Meaning |
@@ -450,6 +452,62 @@ local height = world:cell("ripples", x, z) or 0
 The graphics card is a few frames behind, so the first call returns `nil`, and later ones what the cell held two or three frames ago. Go on asking every frame as long as you want to know it: a cell nobody has asked for within the last second is no longer fetched. At most 256 cells at a time. To know something about all of them, such as how much is burning, write a second, small `[[compute]]` that sums up the first, and read its cell.
 
 What the script gets to know is part of a recording, so a rewound or replayed game runs the same way again. Where nothing is drawn it stays `nil`: in `skald test`, in `skald check` and on a server. With [several players](networking.md) every computer has its own cells, therefore let only one of them decide something by it.
+
+### Particles that a step moves
+
+[Effects](effects.md) know gravity, wind and swirls. What moves by rules of your own, a shoal, fireflies, sparks along a field, is a grid whose cells are particles: each column is one, and the rows hold what it has to remember. A second function in the same file, `speck`, says what is to be seen of it.
+
+`shaders/drops.slang`:
+
+```c
+struct Values {
+    float3 from; // they spring from here
+    float3 color = float3(2, 4, 8);
+}
+
+// Row 0: place and age. Row 1: speed
+float4 cell(Cell c, Values v) {
+    float4 a = c.near(0, -c.id.y), b = c.near(0, 1 - c.id.y);
+    float r = random(float3(c.id.x, c.number, 0));
+    if (c.first || a.w > 2) { // after two seconds from the beginning
+        a = float4(v.from, r);
+        b = float4(cos(r * 6.28), 3 + r, sin(r * 6.28), 0);
+    }
+    b.y -= 9.8 * c.dt;
+    a += float4(b.xyz, 1) * c.dt;
+    return c.id.y == 0 ? a : b;
+}
+
+void speck(inout Speck s, Values v) {
+    s.pos = s.row(0).xyz;
+    s.trail = s.row(1).xyz * .02;
+    s.size = .01;
+    s.color.rgb = v.color * saturate(2 - s.row(0).w);
+}
+```
+
+```toml
+[[compute]]
+name = "drops"
+shader = "drops"
+size = [4000, 2]
+specks = 4000
+```
+
+All cells of a step are computed at the same time and see each other as they were. So both rows of a column do the same sum here, and each keeps its half. `skald recipe fireflies` is a finished one that follows a place and flees from another.
+
+| Field of `s` | At first | Meaning |
+|---|---|---|
+| `id`, `count` | | Its number from 0, which is its column, and how many there are |
+| `row(y)` | | The cell of its column in this row |
+| `random`, `time`, `eye` | | 0 to 1, different for each and always the same; seconds; where the camera is |
+| `pos` | 0, 0, 0 | Where it is, in metres in the world |
+| `size` | 0.02 | Half its width in metres. 0: it is not there |
+| `color` | white, 0 | Light that is added in `rgb`, and in `a` how much of what is behind is hidden, like the result of [`particle`](#particles) |
+| `trail` | 0, 0, 0 | How far it reaches back from `pos`, in metres. Speed times a short time makes a streak |
+| `soft` | 1 | 0 is a disc with a sharp edge, 1 a soft glow |
+
+If the file has `particle` as well, that function draws them, with `uv` along the trail, `color` from here and `age` 0. Fog, glass and what stands in front are taken care of, as for all particles. They are not sorted: things that glow do not mind, dense smoke does, make it an [effect](effects.md). They cast no light, and rays do not see them. A step has at most 65,536 of them, one for each column.
 
 ## The whole picture
 

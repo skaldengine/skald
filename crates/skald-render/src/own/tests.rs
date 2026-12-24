@@ -166,6 +166,33 @@ fn a_step_with_memory_finds_its_grid_by_name() {
     assert!(step(r#"{"name": "a", "shader": "ripple", "size": [4096, 4096]}"#).is_err());
 }
 #[test]
+fn a_step_can_draw_what_it_moves() {
+    let move_it = "float4 cell(Cell c, Values v) { return c.old; }\n";
+    let s = Shelf::read(vec![
+        file("flock", &format!("{move_it}void speck(inout Speck s, Values v) {{ s.pos = s.row().xyz; }}\n")),
+        file("ripple", move_it),
+    ]);
+    let o = s.own().unwrap();
+    let text = &o.made["own_specks.slang"];
+    assert!(text.contains("speck_corner(n)") && !text.contains("OWN_SPECK_LOOK"));
+    assert!(o.made["own_game.slang"].contains("case 1: own::s_flock::speck(p"));
+    assert!(o.made["own_check.slang"].contains("own_speck_of"));
+    let step = |t: &str| -> ComputeDesc { serde_json::from_str(t).unwrap() };
+    let good = step(r#"{"name": "a", "shader": "flock", "size": [500, 2], "specks": 500}"#);
+    ComputeDesc::check_all(std::slice::from_ref(&good)).unwrap();
+    good.fits(&s).unwrap();
+    let more = step(r#"{"name": "a", "shader": "flock", "size": [500, 2], "specks": 501}"#);
+    assert!(ComputeDesc::check_all(&[more]).unwrap_err().to_string().contains("[501, 2]"));
+    let none = step(r#"{"name": "a", "shader": "ripple", "size": [500, 2], "specks": 5}"#);
+    assert!(none.fits(&s).unwrap_err().to_string().contains("void speck"));
+    // Hat ein Shader auch `particle`, zeichnet die Funktion seine Teilchen
+    let look = "float4 particle(Particle p, Values v) { return p.color; }\n";
+    let o = own(vec![file("flock", &format!("{move_it}void speck(inout Speck s, Values v) {{}}\n{look}"))]);
+    assert!(o.made["own_specks.slang"].starts_with("#define OWN_SPECK_LOOK\n"));
+    let e = Shelf::read(vec![file("x", "void speck(Speck s, Values v) {}\n")]).sound().unwrap_err();
+    assert!(e.to_string().contains("the speck stays as it was"));
+}
+#[test]
 fn a_shader_over_the_picture_is_compiled_on_its_own() {
     let s = Shelf::read(vec![file("ink", "float3 screen(Pixel p, Values v) { return p.at(p.uv); }\n")]);
     let o = s.own().unwrap();

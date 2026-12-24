@@ -1,7 +1,7 @@
 //! Shader des Spiels an etwas, das kein Material hat: Teilchen und leuchtende Bänder.
 use super::{
     Does, Grids, Shade, Shelf,
-    parse::{CELL, PARTICLE, RIBBON, SCREEN, WATER},
+    parse::{CELL, PARTICLE, RIBBON, SCREEN, SPECK, WATER},
 };
 use crate::{View, res::Resources};
 use anyhow::{Result, ensure};
@@ -19,6 +19,8 @@ pub enum Hook {
     Ribbon,
     /// Ein Schritt mit eigenem Speicher
     Cell,
+    /// Teilchen, die so ein Schritt bewegt
+    Speck,
     /// Ein Schritt über das ganze Bild
     Screen,
     /// Ein Gewässer der Szene
@@ -30,6 +32,7 @@ impl Hook {
             Self::Particle => PARTICLE,
             Self::Ribbon => RIBBON,
             Self::Cell => CELL,
+            Self::Speck => SPECK,
             Self::Screen => SCREEN,
             Self::Water => WATER,
         }
@@ -39,6 +42,7 @@ impl Hook {
             Self::Particle => d.particle,
             Self::Ribbon => d.ribbon,
             Self::Cell => d.cell,
+            Self::Speck => d.speck,
             Self::Screen => d.screen,
             Self::Water => d.water,
         }
@@ -60,7 +64,8 @@ impl Shelf {
     }
 }
 impl Resources {
-    /// Zeilen für diese Shader anhängen: erst je einer (Nummer, erste Zeile seiner Werte), dahinter die Werte. Wer
+    /// Zeilen für diese Shader anhängen: erst je einer (Nummer, zweimal die erste Zeile seiner Werte, 1 = er hat auch
+    /// `particle`), dahinter die Werte. Wer
     /// fehlt, hat die Nummer 0, dann gilt das Aussehen der Engine. Rückgabe: die erste Zeile
     pub(super) fn own_looks<'a>(
         &self,
@@ -72,9 +77,9 @@ impl Resources {
         let base = out.len();
         out.resize(base + all.len(), [0.0; 4]);
         for (k, (shader, values)) in all.enumerate() {
-            let Some((nr, _)) = self.own.shelf.find(shader).filter(|s| hook.has(s.1.does)) else { continue };
+            let Some((nr, s)) = self.own.shelf.find(shader).filter(|s| hook.has(s.1.does)) else { continue };
             let first = self.own_rows(nr, [Some(values), None, None], (grids, 0), out) as f32;
-            out[base + k] = [nr as f32, first, first, 0.0];
+            out[base + k] = [nr as f32, first, first, s.does.particle as u8 as f32];
         }
         base as u32
     }

@@ -14,6 +14,11 @@ pub(super) fn check(any: impl Fn(fn(Does) -> bool) -> bool) -> String {
     let screen = "    own::Pixel q;\n    q.f = pc.f;\n    q.id = int2(id.xy);\n    q.uv = q.size = q.texel = p.world.xy;\n    \
                   q.color = q.world = q.view = q.eye = p.world;\n    q.distance = q.white = q.time = 1;\n    q.sky = false;\n    \
                   q.image = q.depth = q.normals = 0;\n    m += own_screen_of(pc.f, id.x, id.y, q);\n";
+    let speck = "    own::Speck k;\n    k.id = k.count = 1;\n    k.pos = k.trail = k.eye = p.world;\n    \
+                 k.size = k.soft = k.time = k.random = 1;\n    k.color = 1;\n    k.was.size = int3(id);\n    \
+                 k.was.wrap = true;\n    k.was.data = pc.f->grids;\n    own_speck_of(pc.f, id.x, id.y, k);\n    \
+                 m += k.pos + k.trail + k.color.rgb * k.size * k.soft;\n";
+    let speck = if any(|d| d.speck) { speck } else { "" };
     let cell = if any(|d| d.cell) { cell } else { "" };
     let screen = if any(|d| d.screen) { screen } else { "" };
     let water = "    own::Water w = {};\n    own_water_of(pc.f, id.x, id.y, w, p);\n    \
@@ -26,7 +31,7 @@ pub(super) fn check(any: impl Fn(fn(Does) -> bool) -> bool) -> String {
          own::Surface s = {{}};\n    own_surface_of(pc.f, id.x, id.y, s, p);\n    \
          own_decal_of(pc.f, id.x, id.y, s, p);\n    \
          float3 m = own_move_of(pc.f, id.x, id.y, p) + s.color + s.normal + s.glow;\n    \
-         bool h = own_hole_of(pc.f, id.x, id.y, p);\n{cell}{screen}{water}    \
+         bool h = own_hole_of(pc.f, id.x, id.y, p);\n{cell}{speck}{screen}{water}    \
          RW[0][id.xy] = float4(m, s.rough + s.metal + s.ao + s.opacity + (h ? 1 : 0));\n}}\n{}",
         if any(|d| d.particle || d.ribbon) { drawn } else { "" }
     )

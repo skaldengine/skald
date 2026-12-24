@@ -72,6 +72,10 @@ pub(super) fn game(shelf: &Shelf) -> Result<String> {
     if cell {
         top.insert("own_cell.slang".into());
     }
+    let speck = shelf.shaders.iter().any(|s| s.does.speck);
+    if speck {
+        top.insert("own_speck.slang".into());
+    }
     let screen = shelf.shaders.iter().any(|s| s.does.screen);
     if screen {
         top.insert("own_screen.slang".into());
@@ -111,6 +115,11 @@ pub(super) fn game(shelf: &Shelf) -> Result<String> {
     }
     if cell {
         out += &drawn(|d| d.cell, "Cell", "cell");
+    }
+    if speck {
+        out += &switch(shelf, "void own_speck_of(Frame* f, uint nr, uint at, inout own::Speck p)", |s| {
+            s.does.speck.then(|| format!("own::s_{0}::speck(p, own::s_{0}::load_values(f, at)); break;", s.name))
+        });
     }
     if screen {
         out += &switch(shelf, "float3 own_screen_of(Frame* f, uint nr, uint at, own::Pixel p)", |s| {

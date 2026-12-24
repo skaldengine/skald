@@ -20,9 +20,7 @@ impl Steps {
         Self { compute: Arc::new(s.compute.clone()), asked: vec![] }
     }
     pub(super) fn fit(&self, shelf: &Shelf) -> Result<()> {
-        self.compute.iter().try_for_each(|d| {
-            shelf.fits(Hook::Cell, &d.shader, &d.values).with_context(|| format!("[[compute]] '{}'", d.name))
-        })
+        self.compute.iter().try_for_each(|d| d.fits(shelf).with_context(|| format!("[[compute]] '{}'", d.name)))
     }
 }
 

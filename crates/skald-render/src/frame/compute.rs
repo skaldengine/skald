@@ -1,6 +1,7 @@
 //! Rechenschritte des Spiels mit eigenem Speicher, `[[compute]]` in der Szene. Jeder hat zwei Hälften: Aus der einen
 //! liest er, in die andere schreibt er. Wie oft, hängt nur an der Uhr des Spiels, nicht an den Bildern je Sekunde.
 mod asked;
+mod specks;
 
 use super::Ctx;
 use crate::{
@@ -74,6 +75,8 @@ impl Grid {
 }
 pub struct Compute {
     pipe: Option<Pipe>,
+    /// Zeichnet Teilchen daraus
+    specks: Option<Pipe>,
     pool: Option<Buffer>,
     all: Vec<Grid>,
     time: f32,
@@ -85,10 +88,13 @@ fn pipe(pl: &mut Pipelines) -> Option<Pipe> {
 }
 impl Compute {
     pub fn new(pl: &mut Pipelines) -> Self {
-        Self { pipe: pipe(pl), pool: None, all: vec![], time: 0.0, asked: Asked::default() }
+        Self { pipe: pipe(pl), specks: specks::pipe(pl), pool: None, all: vec![], time: 0.0, asked: Asked::default() }
     }
     /// Das Spiel hat inzwischen einen solchen Shader bekommen
-    pub fn want(&mut self, pl: &mut Pipelines) -> Result<()> {
+    pub fn want(&mut self, pl: &mut Pipelines, v: &View) -> Result<()> {
+        if v.compute.iter().any(|d| d.specks > 0) {
+            self.want_specks(pl)?;
+        }
         if self.pipe.is_none() {
             self.pipe = pipe(pl);
             if self.pipe.is_some() {

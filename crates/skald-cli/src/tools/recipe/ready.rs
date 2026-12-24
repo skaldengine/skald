@@ -8,9 +8,11 @@ macro_rules! files { ($($n:literal),*) => { &[$(($n, include_str!(concat!("shade
 const SHADERS: &[(&str, &str)] = files!(
     "comic",
     "dissolve",
+    "fireflies",
     "heat",
     "hologram",
     "lava",
+    "life",
     "portal",
     "retro",
     "rune",
@@ -18,6 +20,7 @@ const SHADERS: &[(&str, &str)] = files!(
     "snowcap",
     "toon_water",
     "underwater",
+    "waves",
     "xray"
 );
 
@@ -66,7 +69,7 @@ pub fn save(root: &Workspace, game: &str, name: &str) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use skald_render::{Hook, MaterialDesc, ScreenDesc, ShaderFile, Shelf, WaterDesc};
+    use skald_render::{ComputeDesc, Hook, MaterialDesc, ScreenDesc, ShaderFile, Shelf, WaterDesc};
 
     fn shelf() -> Shelf {
         let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/tools/recipe/shaders");
@@ -101,6 +104,10 @@ mod tests {
                     let s: Vec<ScreenDesc> = v.try_into().unwrap();
                     ScreenDesc::check_all(&s).unwrap();
                     s.iter().for_each(|s| shelf.fits(Hook::Screen, &s.shader, &s.values).unwrap());
+                } else if k == "compute" {
+                    let s: Vec<ComputeDesc> = v.try_into().unwrap();
+                    ComputeDesc::check_all(&s).unwrap();
+                    s.iter().for_each(|s| s.fits(&shelf).unwrap());
                 } else if k == "water" {
                     let w: Vec<WaterDesc> = v.try_into().unwrap();
                     w.iter().for_each(|w| shelf.fits(Hook::Water, &w.shader, &w.values).unwrap());
