@@ -1,4 +1,5 @@
 //! Aufgenommene Bewegungen einlesen (BVH, glTF, FBX) und auf das gemeinsame Skelett übertragen: `motions/<name>.skmo`.
+mod animal;
 mod bones;
 mod bvh;
 mod creature;
@@ -123,6 +124,12 @@ fn shelf(dir: &Path, library: &str, name: &str, skel: &Skeleton) -> Result<(Stri
     }
     let old = open(&own)?.filter(fits);
     Ok((own, old.unwrap_or_else(new)))
+}
+/// Die Animationen eines Tiers mit seinem eigenen Skelett, auch wenn seine Knochen wie die eines Menschen heißen
+pub fn bring_animal(dir: &Path, name: &str, o: &Opts, doc: &Doc) -> Result<()> {
+    let library = o.library.as_deref().unwrap_or(name);
+    ensure!(crate::names::name_ok(library), "'{library}' cannot be used as a name for a library");
+    creature::run(dir, library, doc, name, o.credit.as_deref().unwrap_or_default())
 }
 /// Alle Animationen einer Datei in eine Bibliothek. `doc`: die Datei, außer bei BVH
 pub fn bring(dir: &Path, name: &str, o: &Opts, doc: Option<&Doc>) -> Result<()> {

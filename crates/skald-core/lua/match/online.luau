@@ -145,14 +145,16 @@ function O.update(dt)
         if g.s.phase == "over" and g.s.clock <= 0 then
             if O.opts.lobby then lobby.open(O.at % #O.list + 1) else O.next() end
         end
+        -- Erst die Tasten, dann zählen: Sonst liefe die alte Zeit noch ein Bild weiter, wenn alle bereit sind
+        lobby.hands(g)
         lobby.step()
         if dt > 0 then server.flush(dt) end
     else
         client.before(dt)
         shooter.update(dt)
         client.after(dt)
+        lobby.hands(g)
     end
-    lobby.hands(g)
     -- Ohne eigene Figur: Er hat es so gewollt, oder er kam nur zum Zusehen
     local only = if net.server then O.opts.watch else net.me ~= nil and net.me.watcher
     if only and #g.locals == 0 then watch.update(g, dt) else watch.stop(g) end

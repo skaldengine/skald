@@ -173,6 +173,10 @@ impl Phys {
     pub fn helm(&mut self, id: u32) -> Option<&mut Helm> {
         self.hulls.get_mut(&id)?.boat.as_mut().map(|b| &mut b.1)
     }
+    /// Leine eines Boots
+    pub fn moored(&self, id: u32) -> Option<(Vec3, f32)> {
+        self.hulls.get(&id)?.boat.as_ref()?.1.moor
+    }
     /// Rümpfe der Boote: Lage und Beschreibung. In ihnen steht kein Wasser
     pub fn boats(&self) -> impl Iterator<Item = (Vec3, Quat, &BoatDesc)> {
         self.hulls.iter().filter_map(|(id, h)| {

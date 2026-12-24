@@ -167,6 +167,26 @@ fn a_car_put_back_into_another_one_drives_out_of_it() {
     assert!(pushed < 0.3, "{pushed}");
 }
 
+/// Nach dem Laden hat das Auto noch seinen Platten, seine Schrammen und seine Runden, und es steht, wo es stand
+#[test]
+fn a_car_is_in_the_save_with_all_that_happened_to_it() {
+    let car = "\n[[entity]]\nname = \"gt\"\ncar = \"gt\"\npos = [0, 0.05, 0]";
+    let scene = format!("{SCENE}{car}");
+    let a = game("stand", &[("scenes/s.toml", &scene), ("scripts/s.luau", ""), ("tracks/ring.toml", RING)]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    run(&mut g, &a, 5);
+    g.eval("c = world:find('gt').car; c:puncture(1, 0.1); c.scratches = { 0.5, 0, 0, 0 }; c.throttle = 0.5").unwrap();
+    run(&mut g, &a, 120);
+    let state = "local e = world:find('gt'); local c = e.car; return c.wheels[1].flat, c.wheels[2].flat, \
+                 c.scratches[1], math.round(e.pos.z)";
+    let was = g.eval(state).unwrap();
+    assert!(was.starts_with("1 0 0.5 -"), "{was}");
+    let store = g.world.borrow_mut().kept(true);
+    let mut g = Game::new(&a, "s", store).unwrap();
+    run(&mut g, &a, 1);
+    assert_eq!(g.eval(state).unwrap(), was);
+}
+
 /// Mitten im Rennen von vorn: Wer die Fahrer angestellt hat, stellt sie neu an, und niemand bringt etwas mit
 #[test]
 fn a_race_begins_again_while_it_runs() {

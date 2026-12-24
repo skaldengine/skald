@@ -2,16 +2,23 @@
 //! um die Kamera, ihr Stand gilt aber überall und bleibt, auch wenn gerade niemand hinsieht.
 use super::{Pool, Pools, Surface};
 use glam::Vec2;
+use serde::{Deserialize, Serialize};
 use skald_render::{SeaKept, WaterDesc};
 
 /// Stand eines Gewässers, sein Ziel und wie schnell er dorthin steigt, dasselbe für die Dünung
-#[derive(Clone, Copy, Debug, PartialEq)]
-struct Stand {
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub(super) struct Stand {
     lift: f32,
     goal: f32,
     pace: f32,
     rouse: (f32, f32),
     gain: f32,
+}
+impl Stand {
+    /// Wie die Szene es hingestellt hat
+    pub fn is_first(&self) -> bool {
+        self.lift == 0.0 && self.goal == 0.0 && self.rouse.0 == 1.0 && self.gain == 1.0
+    }
 }
 /// Alle Stände, zum Zurückspulen
 pub struct Kept {
@@ -20,11 +27,11 @@ pub struct Kept {
     sea: Option<SeaKept>,
 }
 impl Pool {
-    fn stand(&self) -> Stand {
+    pub(super) fn stand(&self) -> Stand {
         let gain = self.swell.as_ref().map_or(1.0, |s| s.gain);
         Stand { lift: self.lift, goal: self.goal, pace: self.pace, rouse: self.rouse, gain }
     }
-    fn put(&mut self, s: &Stand) {
+    pub(super) fn put(&mut self, s: &Stand) {
         (self.lift, self.goal, self.pace, self.rouse) = (s.lift, s.goal, s.pace, s.rouse);
         if let Some(w) = &mut self.swell {
             w.gain = s.gain;
@@ -75,7 +82,7 @@ impl Pools {
     pub(super) fn own(&self) -> impl Iterator<Item = &Pool> {
         self.land.iter().chain(self.list.iter().filter(|p| !p.copy))
     }
-    fn own_mut(&mut self) -> impl Iterator<Item = &mut Pool> {
+    pub(super) fn own_mut(&mut self) -> impl Iterator<Item = &mut Pool> {
         self.land.iter_mut().chain(self.list.iter_mut().filter(|p| !p.copy))
     }
     pub fn find(&mut self, name: &str) -> Option<&mut Pool> {
@@ -116,7 +123,7 @@ impl Pools {
         self.tell();
     }
     /// Was um die Kamera liegt, steht so wie dasselbe Gewässer in der Landschaft
-    fn tell(&mut self) {
+    pub(super) fn tell(&mut self) {
         let time = self.clock;
         self.sea.iter_mut().for_each(|o| o.sea.at_time(time));
         self.land.iter_mut().for_each(|p| p.at_time(time));

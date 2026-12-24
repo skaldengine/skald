@@ -38,17 +38,23 @@ impl Default for SeaDesc {
 }
 
 /// Was ein Skript statt des Wetters gelten lässt: Wind, Richtung und wie träge das Meer dorthin geht
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 struct Wish {
     wind: f32,
     dir: Option<f32>,
     ease: f32,
 }
 /// Alles, woraus ein Meer zu einer Zeit wieder entsteht
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct SeaKept {
     wind: Option<Vec2>,
     wish: Option<Wish>,
+}
+impl SeaKept {
+    /// Gilt gerade der Wind eines Skripts? Sonst macht ihn das Wetter, und der Seegang findet sich von selbst
+    pub fn is_called(&self) -> bool {
+        self.wish.is_some()
+    }
 }
 /// Der Seegang einer Szene
 #[derive(Clone)]

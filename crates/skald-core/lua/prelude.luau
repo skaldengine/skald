@@ -228,16 +228,6 @@ function change_scene(name, s)
     end)
 end
 
--- Musik mit weicher Überblendung
-local music
-
-function play_music(name, vol, fade)
-    if music == name then return end
-    if music then audio:loop("music:" .. music, music, 0, fade or 2.5) end
-    music = name
-    if name then audio:loop("music:" .. name, name, vol or 0.7, fade or 2.5) end
-end
-
 function _show(v, depth)
     depth = depth or 0
     if type(v) ~= "table" then

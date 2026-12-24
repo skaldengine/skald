@@ -194,6 +194,15 @@ mod tests {
         assert!(ys(&p, &set) != now && p.sea_height("sea").unwrap() > 4.0);
         p.go_back(&kept);
         assert_eq!(ys(&p, &set), now);
+        // Ein gerufener Sturm steht im Spielstand, das Wetter nicht
+        assert!(p.note().is_empty());
+        assert!(p.storm("sea", Some(20.0), None, 0.0));
+        p.rise(0.1, 6.0);
+        let (stormy, saved) = (ys(&p, &set), p.note());
+        let mut q = sea(12.0).0;
+        q.recall(saved);
+        q.rise(0.1, 6.0);
+        assert_eq!(ys(&q, &set), stormy);
     }
     #[test]
     fn a_shallow_shore_calms_the_sea() {
