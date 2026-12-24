@@ -1,0 +1,6 @@
+normal = "crawler_n"
+glow = "crawler_g"
+cell = [26, 18]
+[clip.idle]
+frames = "0-5"
+speed = 10

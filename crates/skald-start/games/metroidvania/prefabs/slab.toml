@@ -1,0 +1,5 @@
+# A door of stone that falls when the fight with the warden begins
+[[entity]]
+tags = ["slab"]
+sprite = { image = "slab", order = -4, glow = 1.6 }
+body = { kind = "solid", size = [1.0, 3.0], shadow = true }

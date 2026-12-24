@@ -1,0 +1,9 @@
+glow = "relic_g"
+cell = [20, 20]
+foot = [10, 10]
+[clip.claws]
+frames = [0]
+[clip.wings]
+frames = [1]
+[clip.dash]
+frames = [2]

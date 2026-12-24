@@ -1,0 +1,10 @@
+# One more heart for good
+[[entity]]
+tags = ["heart"]
+pos = [0, 0.7]
+sprite = { image = "heart", order = 5, glow = 1.5 }
+[entity.light]
+pos = [0, 0, 0.7]
+color = [1.0, 0.40, 0.40]
+power = 1.0
+range = 4

@@ -1,0 +1,25 @@
+# Numbers of the fight. How the hero moves is in scripts/wanderer.luau
+[hero]
+hearts = 5              # at the beginning. Every crystal heart adds one
+kills = 5               # so many foes give one heart back
+safe = 1.1              # seconds after a hit in which nothing hurts
+strike = 0.34           # seconds from one stroke to the next
+
+[crawler]               # walks to and fro
+hp = 2
+speed = 1.4
+size = [1.2, 0.9]
+[bat]                   # hangs in the air until somebody comes near
+hp = 1
+speed = 4.2
+size = [1.0, 0.8]
+sees = 6.5              # metres
+
+[warden]
+hp = 24
+speed = 2.6
+size = [2.6, 3.7]
+windup = 0.75           # seconds in which he raises his fists
+rest = 1.3              # seconds he stands still after his attacks
+wave = 7.5              # speed of the wave along the ground
+hurry = 0.68            # below half of his life all times are multiplied by this

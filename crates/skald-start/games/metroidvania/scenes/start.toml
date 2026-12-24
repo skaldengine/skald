@@ -1,0 +1,78 @@
+# The whole world in one scene. The map is in start/ground.toml, which part of it is a room in rooms.toml,
+# and what foes can do in balance.toml. All about 2D scenes: skald docs 2d
+[canvas]
+style = "pixel"             # drawn in the resolution of the pictures and enlarged by a whole number
+height = 11.25              # metres from the lower to the upper edge of the screen
+texels = 16                 # points of a picture per metre
+at = [30, 30]
+bounds = [20, 24, 40, 36]   # of the first room. scripts/rooms.luau changes it at every door
+back = [[0.010, 0.016, 0.050], [0.020, 0.045, 0.110], [0.030, 0.080, 0.130], [0.012, 0.020, 0.050]]
+ambient = [0.30, 0.34, 0.52]
+haze = [0.030, 0.070, 0.150]
+air = 0.10
+[canvas.follow]
+who = "hero"
+offset = [0, 1.6]
+dead = [1.2, 2.0]
+[canvas.sun]
+dir = [0.35, -1]
+color = [0.50, 0.75, 1.0]
+power = 0.5
+radius = 1.4
+fog = 0.8
+[canvas.look]
+bloom = 0.7
+bloom_from = 0.7
+vignette = 0.35
+
+# From back to front. The second number of parallax is small, so that the lower edges stay out of view
+[[layer]]
+name = "far"
+parallax = [0.25, 0.10]
+haze = 0.55
+lit = 0
+[[layer]]
+name = "city"
+parallax = [0.36, 0.05]
+haze = 0.40
+lit = 0
+[[layer]]
+name = "mid"
+parallax = [0.50, 0.10]
+haze = 0.25
+lit = 0.25
+[[layer]]
+name = "wall"
+[[layer]]
+name = "main"
+
+[[place]]
+sprite = { image = "cave/far", layer = "far", size = [120, 16.875], repeat = true }
+rows = "16 -5.2"
+[[place]]
+sprite = { image = "cave/city", layer = "city", size = [120, 12.5], repeat = true, glow = 2 }
+rows = "20 -3.4"
+[[place]]
+sprite = { image = "cave/mid", layer = "mid", size = [140, 16.875], repeat = true }
+rows = "26 -4.6"
+
+[[entity]]
+name = "hero"
+sprite = { image = "hero", order = 4 }
+pos = [33, 26]
+body = { kind = "mover", size = [0.7, 1.45] }
+[entity.light]
+pos = [0, 1.1, 0.9]
+color = [1.0, 0.72, 0.42]
+power = 0.9
+range = 5.5
+shadow = false
+
+[[pool]]
+name = "lake"
+area = [26, 13, 51, 16]
+color = [0.06, 0.34, 0.44]
+deep = [0.01, 0.05, 0.12]
+clear = 4
+reflect = 0.5
+order = 20

@@ -1,0 +1,5 @@
+# Walks to and fro. Its numbers are in balance.toml, what it does in scripts/foes.luau
+[[entity]]
+tags = ["foe", "crawler"]
+sprite = { image = "crawler", order = 3, glow = 1.6 }
+body = { kind = "mover", size = [1.2, 0.9] }

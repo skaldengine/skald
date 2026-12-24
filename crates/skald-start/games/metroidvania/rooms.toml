@@ -1,0 +1,49 @@
+# Which part of the map is a room. The camera stays inside it, foes wake in it, and the map shows it once it was seen.
+# area: left, bottom, right, top in tiles. The first room is where a new game begins.
+# ambient and back are the light and the depth of a room, both can be left out.
+[[room]]
+name = "The Quiet Landing"
+area = [20, 24, 40, 36]
+[[room]]
+name = "Broken Hall"
+area = [40, 24, 80, 36]
+[[room]]
+name = "The Long Shaft"
+area = [80, 12, 100, 48]
+ambient = [0.24, 0.30, 0.50]
+[[room]]
+name = "Shrine of Claws"
+area = [60, 12, 80, 24]
+ambient = [0.44, 0.28, 0.40]
+[[room]]
+name = "The Narrow Bridge"
+area = [40, 36, 80, 48]
+ambient = [0.34, 0.42, 0.60]
+[[room]]
+name = "Shrine of Wings"
+area = [20, 36, 40, 48]
+ambient = [0.26, 0.42, 0.50]
+[[room]]
+name = "Under the Roof"
+area = [0, 36, 20, 48]
+ambient = [0.34, 0.42, 0.60]
+[[room]]
+name = "The Well"
+area = [0, 0, 20, 36]
+ambient = [0.20, 0.26, 0.46]
+[[room]]
+name = "The Still Lake"
+area = [20, 12, 60, 24]
+ambient = [0.22, 0.38, 0.52]
+[[room]]
+name = "Shrine of the Arrow"
+area = [20, 0, 40, 12]
+ambient = [0.38, 0.27, 0.52]
+[[room]]
+name = "Hall of the Warden"
+area = [40, 0, 80, 12]
+ambient = [0.42, 0.28, 0.30]
+[[room]]
+name = "The Gate"
+area = [80, 0, 100, 12]
+ambient = [0.40, 0.44, 0.56]

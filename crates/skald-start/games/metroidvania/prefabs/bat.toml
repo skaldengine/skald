@@ -1,0 +1,5 @@
+# Hangs in the air until somebody comes near
+[[entity]]
+tags = ["foe", "bat"]
+sprite = { image = "bat", order = 3, glow = 1.6 }
+body = { kind = "mover", size = [1.0, 0.8], gravity = 0 }
