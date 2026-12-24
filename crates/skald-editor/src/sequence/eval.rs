@@ -1,13 +1,13 @@
-//! Was die Kamera zu einem Zeitpunkt zeigt, ohne das Spiel laufen zu lassen. Rechnet wie `skald/cutscene`; Figuren
-//! stehen dabei, wo sie in der Szene stehen, und eine Handkamera wackelt nicht.
+//! Was die Kamera zu einem Zeitpunkt zeigt, ohne das Spiel laufen zu lassen. Rechnet wie `skald/cutscene`, nur wackelt
+//! eine Handkamera nicht, und Verzweigungen (`when`, `go`) gelten nicht: Hier folgt jede Einstellung auf die davor.
 use super::{
-    curve::{smooth, spline, value},
-    cut::{Cut, Shot, t, text},
-    rigs,
+    camera::{Before, shot},
+    curve::{pull, smooth, value},
+    cut::{Cut, Shot, Track, t},
+    set::Set,
 };
 use crate::{pose, viewport::Cam};
 use glam::Vec3;
-use skald_core::world::World;
 use skald_edit::{Value, json};
 use skald_render::{Lens, View};
 
@@ -43,31 +43,49 @@ pub fn num(v: &Value, key: &str) -> Option<f32> {
 pub fn vec(v: &Value, key: &str) -> Option<Vec3> {
     v.get(key).and_then(pose::vec3)
 }
+/// Zwei Bilder ineinander. Der Blick schwenkt gleichmäßig, auch wenn die Ziele verschieden weit weg sind
+fn mix(a: &Film, b: Film, q: f32) -> Film {
+    let (c, d) = (&a.cam, &b.cam);
+    let (aim, to) = (c.pos + c.forward() * d.dist, d.pivot());
+    let l = |a: f32, b: f32| a + (b - a) * q;
+    Film {
+        cam: Cam::looking(c.pos.lerp(d.pos, q), aim.lerp(to, q), l(c.fov, d.fov)),
+        roll: l(a.roll, b.roll),
+        aperture: l(a.aperture, b.aperture),
+        focus: pull(a.focus, b.focus, q),
+        ..b
+    }
+}
+/// Bildwinkel, als solcher oder als Brennweite angegeben
+pub fn fov(v: &Value, fov: &str, mm: &str) -> Option<f32> {
+    num(v, fov).or(num(v, mm).map(lens))
+}
 /// Brennweite eines Vollformats in Millimetern als senkrechter Bildwinkel
-fn lens(mm: f32) -> f32 {
+pub fn lens(mm: f32) -> f32 {
     2.0 * (12.0 / mm.max(1.0)).atan().to_degrees()
 }
-/// `"name"`, `"name:knochen"` oder eine Stelle
-pub fn point(w: &World, v: &Value, key: &str, off: &str) -> Option<Vec3> {
-    let p = v.get(key)?;
-    let Some(name) = p.as_str() else { return pose::vec3(p) };
-    let (name, bone) = name.split_once(':').unwrap_or((name, ""));
-    let e = w.get(w.find(name)?)?;
-    let bone = Some(bone).filter(|b| !b.is_empty());
-    let at = bone.and_then(|b| e.char.as_ref()?.anim.bone_pos(b)).unwrap_or(e.pos);
-    Some(at + vec(v, off).unwrap_or(Vec3::ZERO))
+/// Sekunden, in denen eine Einstellung weich aus der davor kommt
+fn blend(s: &Shot) -> Option<f32> {
+    num(&s.values, "blend").filter(|b| *b > 0.0)
 }
-
 /// `fov`: Bildwinkel der Kamera, bevor die Szene beginnt
-pub fn film(c: &Cut, w: &World, time: f32, fov: f32) -> Option<Film> {
+pub fn film(c: &Cut, w: &Set, time: f32, fov: f32) -> Option<Film> {
     let i = c.at(time)?;
-    let mut before = fov;
-    for s in &c.shots[..i] {
-        before = shot(s, w, s.secs, before).map_or(before, |f| f.cam.fov);
-    }
     let s = &c.shots[i];
     let local = (time - s.start).max(0.0);
-    let mut f = shot(s, w, local.min(s.secs), before)?;
+    let (mut before, mut old) = (Before { fov, pic: None }, None);
+    for (n, s) in c.shots[..i].iter().enumerate() {
+        if n + 1 == i && blend(&c.shots[i]).is_some_and(|b| local < b) {
+            // Die vorige Kamera fährt dabei weiter
+            old = shot(s, w, s.secs + local, &before);
+        }
+        let pic = shot(s, w, s.secs, &before);
+        before = Before { fov: pic.as_ref().map_or(before.fov, |f| f.cam.fov), pic };
+    }
+    let mut f = shot(s, w, local.min(s.secs), &before)?;
+    if let (Some(a), Some(b)) = (&old, blend(s).filter(|_| !s.glides())) {
+        f = mix(a, f, smooth(local / b));
+    }
     if let Some(n) = num(&s.values, "fade_in").filter(|n| *n > 0.0) {
         f.fade = smooth(local / n);
     }
@@ -77,11 +95,13 @@ pub fn film(c: &Cut, w: &World, time: f32, fov: f32) -> Option<Film> {
     for k in c.tracks.iter().filter(|k| k.start <= time) {
         let x = time - k.start;
         match k.kind.as_str() {
+            // Gehört sie zu einer Einstellung, endet sie mit ihr
+            "camera" if k.shot.as_ref().is_none_or(|n| *n == s.name) => over(k, w, x, &mut f),
             "fade" => {
                 f.fade = value(&k.keys, "value", x, Some(&json!(1))).and_then(|v| v.as_f64()).unwrap_or(1.0) as f32
             }
             "env" => {
-                let env = serde_json::to_value(&w.scene.env).unwrap_or_default();
+                let env = serde_json::to_value(&w.w.scene.env).unwrap_or_default();
                 for n in names(&k.keys) {
                     if let Some(v) = value(&k.keys, &n, x, env.get(&n)) {
                         f.env.push((n, v));
@@ -93,6 +113,37 @@ pub fn film(c: &Cut, w: &World, time: f32, fov: f32) -> Option<Film> {
     }
     Some(f)
 }
+/// Spur der Kamera: Was über dem Bild der Einstellung liegt, wie in `skald/cutscene/lens`
+fn over(k: &Track, w: &Set, x: f32, f: &mut Film) {
+    // Brennweiten werden als Winkel überblendet
+    let mut keys = k.keys.clone();
+    for v in &mut keys {
+        if let Some(a) = num(v, "lens").map(lens) {
+            v["fov"] = json!(a);
+        }
+    }
+    let one = |n: &str, now: f32| value(&keys, n, x, Some(&json!(now))).and_then(|v| v.as_f64()).map(|v| v as f32);
+    let o = value(&keys, "offset", x, Some(&json!([0, 0, 0]))).and_then(|v| pose::vec3(&v)).unwrap_or(Vec3::ZERO);
+    let c = &mut f.cam;
+    c.fov = one("fov", c.fov).unwrap_or(c.fov);
+    c.pos += c.right() * o.x + Vec3::Y * o.y - c.forward() * o.z;
+    f.roll += one("roll", 0.0).unwrap_or(0.0);
+    f.aperture = one("aperture", f.aperture).unwrap_or(f.aperture);
+    let pos = f.cam.pos;
+    let far = |v: &Value| num(v, "focus").or_else(|| Some(w.point(v, "focus", "")?.distance(pos)));
+    let own: Vec<&Value> = keys.iter().filter(|k| k.get("focus").is_some()).collect();
+    let n = own.partition_point(|k| t(k) <= x);
+    let plain = own.iter().all(|k| num(k, "focus").is_some());
+    f.focus = match (n.checked_sub(1).map(|i| own[i]), own.get(n)) {
+        _ if plain => one("focus", f.focus).unwrap_or(f.focus),
+        (Some(a), None) => far(a).unwrap_or(f.focus),
+        (Some(a), Some(b)) => {
+            let k = super::curve::pace(b, (x - t(a)) / (t(b) - t(a)).max(1e-6));
+            far(a).zip(far(b)).map_or(f.focus, |(a, b)| pull(a, b, k))
+        }
+        _ => f.focus,
+    };
+}
 /// Alle Werte, die in Schlüsseln einer Spur vorkommen
 pub fn names(keys: &[Value]) -> Vec<String> {
     let mut v: Vec<String> = keys.iter().filter_map(|k| k.as_object()).flat_map(|o| o.keys().cloned()).collect();
@@ -101,102 +152,9 @@ pub fn names(keys: &[Value]) -> Vec<String> {
     v.dedup();
     v
 }
-/// Eine Einstellung, `x` Sekunden nach ihrem Beginn
-fn shot(s: &Shot, w: &World, x: f32, before: f32) -> Option<Film> {
-    let v = &s.values;
-    let fov = num(v, "fov").or(num(v, "lens").map(lens)).unwrap_or(before);
-    let fov_to = num(v, "fov_to").or(num(v, "lens_to").map(lens)).unwrap_or(fov);
-    let k =
-        if v.get("linear").is_some_and(|l| l == true) { x / s.secs.max(1e-3) } else { smooth(x / s.secs.max(1e-3)) };
-    let mut f = Film {
-        cam: Cam::default(),
-        roll: num(v, "roll").unwrap_or(0.0),
-        aperture: num(v, "aperture").unwrap_or(0.0),
-        focus: 0.0,
-        fade: 1.0,
-        lens: v.get("blur").and_then(|b| serde_json::from_value(b.clone()).ok()),
-        env: vec![],
-    };
-    if s.flies() {
-        return fly(s, x, before, f);
-    }
-    let (pos, look, angle) = match v.get("rig") {
-        Some(r) => {
-            let (pos, look, own) = rigs::at(r, point(w, r, "at", "off")?, yaw(w, text(r, "at")), k)?;
-            // Eine Kamerafahrt vom Set hat ohne Angabe 40 Grad
-            let own_fov = |n| num(v, n).is_some() || num(v, if n == "fov" { "lens" } else { "lens_to" }).is_some();
-            let a = if own_fov("fov") { fov } else { 40.0 };
-            let b = if own_fov("fov_to") { fov_to } else { a };
-            (pos, look, own.unwrap_or(a + (b - a) * k))
-        }
-        None => {
-            let a = vec(v, "from")?;
-            let b = vec(v, "to").unwrap_or(a);
-            let l = point(w, v, "look", "look_off")?;
-            let m = point(w, v, "look_to", "look_to_off").unwrap_or(l);
-            (a.lerp(b, k), l.lerp(m, k), fov + (fov_to - fov) * k)
-        }
-    };
-    f.cam = Cam::looking(pos, look, angle);
-    let sharp =
-        pull(s, w, x, pos).or(point(w, v, "focus", "").filter(|_| v.get("rig").is_none()).map(|p| p.distance(pos)));
-    f.focus = sharp.unwrap_or(look.distance(pos));
-    Some(f)
-}
-fn yaw(w: &World, name: &str) -> f32 {
-    let name = name.split(':').next().unwrap_or_default();
-    let Some(e) = w.find(name).and_then(|i| w.get(i)) else { return 0.0 };
-    let f = e.rot * Vec3::NEG_Z;
-    e.char.as_ref().map_or((-f.x).atan2(-f.z).to_degrees(), |c| c.yaw)
-}
-/// Flug durch viele Punkte
-fn fly(s: &Shot, x: f32, before: f32, mut f: Film) -> Option<Film> {
-    let keys = s.list("key");
-    let line = |get: &dyn Fn(&Value) -> Option<f32>, x: f32| {
-        let (t, y): (Vec<f32>, Vec<f32>) = keys.iter().filter_map(|k| Some((t(k), get(k)?))).unzip();
-        (!t.is_empty()).then(|| spline(&t, &y, x))
-    };
-    let one = |n: &str| line(&|k| num(k, n), x);
-    let three = |n: &str, x: f32| {
-        let a = |i: usize| line(&|k| vec(k, n).map(|v| v[i]), x);
-        Some(Vec3::new(a(0)?, a(1)?, a(2)?))
-    };
-    let pos = three("pos", x)?;
-    let look = three("look", x).or(three("pos", x + 1.0))?;
-    f.cam = Cam::looking(pos, look, one("fov").unwrap_or(before));
-    f.roll = one("roll").unwrap_or(0.0);
-    f.aperture = one("aperture").unwrap_or(0.0).max(0.0);
-    f.focus = one("focus").unwrap_or(look.distance(pos));
-    let mut all: Vec<String> =
-        keys.iter().filter_map(|k| k.get("env")?.as_object()).flat_map(|o| o.keys().cloned()).collect();
-    all.sort();
-    all.dedup();
-    for n in all {
-        let own: Vec<Value> =
-            keys.iter().filter_map(|k| Some(json!({ "t": t(k), "v": k.get("env")?.get(&n)? }))).collect();
-        if let Some(v) = value(&own, "v", x, None) {
-            f.env.push((n, v));
-        }
-    }
-    Some(f)
-}
-/// Schärfe, die zwischen Zielen wandert
-fn pull(s: &Shot, w: &World, x: f32, pos: Vec3) -> Option<f32> {
-    let l = s.list("focus_pull");
-    let turn = |k: &Value| num(k, "time").unwrap_or(0.8);
-    let i = l.iter().skip(1).take_while(|k| x >= t(k) - turn(k)).count();
-    let far = |i: usize| Some(point(w, l.get(i)?, "at", "")?.distance(pos).max(0.01));
-    if i == 0 {
-        return far(0);
-    }
-    let secs = turn(&l[i]);
-    let k = smooth((x - (t(&l[i]) - secs)) / secs.max(1e-3));
-    // Schärferinge drehen nach dem Kehrwert der Entfernung
-    let (a, b) = (1.0 / far(i - 1)?, 1.0 / far(i)?);
-    Some(1.0 / (a + (b - a) * k))
-}
 /// Weg der Kamera durch eine Einstellung, für die Linie im Bild
-pub fn path(s: &Shot, w: &World, n: usize) -> Vec<(Vec3, Vec3)> {
-    let at = |i: usize| shot(s, w, s.secs * i as f32 / n as f32, 50.0).map(|f| (f.cam.pos, f.cam.pivot()));
+pub fn path(s: &Shot, w: &Set, n: usize) -> Vec<Vec3> {
+    let before = Before { fov: 50.0, pic: None };
+    let at = |i: usize| shot(s, w, s.secs * i as f32 / n as f32, &before).map(|f| f.cam.pos);
     (0..=n).filter_map(at).collect()
 }

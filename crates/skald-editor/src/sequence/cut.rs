@@ -39,6 +39,11 @@ impl Shot {
     pub fn flies(&self) -> bool {
         !self.list("key").is_empty()
     }
+    /// Fliegt vom Bild davor aus los, statt dort zu schneiden
+    pub fn glides(&self) -> bool {
+        let soft = self.values.get("blend").is_some() || self.values.get("cut").is_some_and(|c| c == false);
+        soft && self.values.get("on").is_none() && self.list("key").first().is_some_and(|k| t(k) > 0.0)
+    }
 }
 pub struct Track {
     pub id: ThingId,

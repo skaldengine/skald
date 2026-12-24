@@ -1,5 +1,5 @@
 //! Der Weg der Kamera im Bild: Linie, Schlüssel, und wo sie gerade steht.
-use super::{cut::Pick, eval};
+use super::{cut::Pick, eval, film, set::Set};
 use crate::{
     editor::Cx,
     theme,
@@ -17,15 +17,17 @@ pub fn draw(g: &Painter, cx: &mut Cx, p: &Proj) {
     }
     let c = cx.ed.cut();
     let (time, pick) = (cx.ed.sequence.time, cx.ed.sequence.pick);
+    let seen = film(cx);
     let Some(l) = &cx.live else { return };
     let w = l.game.world.borrow();
+    let set = Set { w: &w, now: cx.ed.look.stage.as_ref().and_then(|r| r.steps.last()).map_or(&[][..], |s| &s.1[..]) };
     let now = c.at(time);
     for (i, s) in c.shots.iter().enumerate() {
         let on = now == Some(i);
         let ink = if on { theme::ACCENT } else { theme::ACCENT_DIM.gamma_multiply(0.6) };
-        let line = eval::path(s, &w, STEPS);
+        let line = eval::path(s, &set, STEPS);
         for k in line.windows(2) {
-            if let Some(q) = p.line(k[0].0, k[1].0) {
+            if let Some(q) = p.line(k[0], k[1]) {
                 g.line_segment(q, Stroke::new(if on { 2.0 } else { 1.2 }, ink));
             }
         }
@@ -33,10 +35,10 @@ pub fn draw(g: &Painter, cx: &mut Cx, p: &Proj) {
             continue;
         }
         for (nr, k) in s.list("key").iter().enumerate() {
-            let Some(at) = eval::vec(k, "pos") else { continue };
+            let Some(at) = eval::vec(k, "pos").map(|p| set.ride(&s.values, p)) else { continue };
             let Some(q) = p.at(at) else { continue };
             let chosen = pick == Some(Pick { thing: s.id, list: "key", nr });
-            if let Some(look) = eval::vec(k, "look")
+            if let Some(look) = set.point(k, "look", "look_off")
                 && let Some(b) = p.line(at, at + (look - at).normalize_or_zero() * 0.8)
             {
                 g.line_segment(b, Stroke::new(1.0, ink.gamma_multiply(0.7)));
@@ -49,7 +51,7 @@ pub fn draw(g: &Painter, cx: &mut Cx, p: &Proj) {
             );
         }
     }
-    if let Some(f) = eval::film(&c, &w, time, w.scene.camera.fov) {
+    if let Some(f) = seen {
         body(g, p, &f.cam);
     }
 }

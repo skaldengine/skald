@@ -8,9 +8,9 @@ use super::{
 };
 use crate::{
     scene::{LightDesc, bits, quat_deg},
-    world::{Attach, AttachTo, Entity, Stance, World},
+    world::{Entity, Stance},
 };
-use glam::{EulerRot, Mat4, Quat, Vec3};
+use glam::{EulerRot, Quat, Vec3};
 use mlua::{FromLua, IntoLua, Lua, LuaSerdeExt, Table, UserData, UserDataFields, UserDataMethods, Value};
 use std::collections::BTreeMap;
 
@@ -169,7 +169,7 @@ impl UserData for Ent {
         // An ein anderes Ding hängen: Knochen oder "hand"
         m.add_method("attach", |lua, t, (p, bone, off, rot): (Ent, Option<String>, Option<V3>, Option<V3>)| {
             let (off, rot) = (off.map_or(Vec3::ZERO, |o| o.0), rot.map_or(Vec3::ZERO, |r| r.0));
-            attempt(lua, |w| attach(w, t.0, p.0, bone.as_deref(), off, rot))
+            attempt(lua, |w| w.hang_on(t.0, p.0, bone.as_deref(), off, rot).map_err(err))
         });
         // Materialien tauschen, eine leere Tabelle gibt die alten zurück
         m.add_method("paint", |lua, t, p: BTreeMap<String, String>| attempt(lua, |w| w.repaint(t.0, p).map_err(err)));
@@ -246,28 +246,4 @@ fn teleport(e: &mut Entity, to: Vec3, yaw: Option<f32>) {
         }
         c.anim.reset();
     }
-}
-/// `item` an `parent` hängen, mit Versatz und Drehung in Grad
-fn attach(w: &mut World, item: u32, parent: u32, bone: Option<&str>, off: Vec3, rot: Vec3) -> R<()> {
-    if item == parent {
-        return bad("e:attach: an entity cannot hang on itself, name another one");
-    }
-    let to = match bone {
-        Some("weapon") => {
-            w.wield(parent, item);
-            return Ok(());
-        }
-        None => AttachTo::Root,
-        Some("hand") => AttachTo::Hand(1),
-        Some("hand_links") => AttachTo::Hand(0),
-        Some(b) => match w.get(parent).and_then(|e| e.char.as_ref()).and_then(|c| c.anim.rig.bone(b)) {
-            Some(i) => AttachTo::Bone(i),
-            None => return bad(format!("there is no bone '{b}'")),
-        },
-    };
-    if let Some(e) = w.get_mut(item) {
-        let local = Mat4::from_scale_rotation_translation(e.scale, quat_deg(rot.into()), off);
-        e.attach = Some(Attach { parent, to, local });
-    }
-    Ok(())
 }

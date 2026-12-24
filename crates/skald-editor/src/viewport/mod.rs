@@ -77,7 +77,7 @@ impl Panel for Viewport {
         let uv = Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0));
         ui.painter().image(PICTURE, rect, uv, Color32::WHITE);
         cx.ed.look.rect = rect;
-        crate::sequence::look_through(cx);
+        crate::sequence::look_through(ui, cx);
         if cx.ed.play.on() {
             self.playing(ui, cx, &r);
             timeline::ui(ui, cx, rect);

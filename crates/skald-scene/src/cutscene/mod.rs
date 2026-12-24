@@ -1,6 +1,10 @@
 //! Zwischenszenen aus `cutscenes/*.toml`: Einstellungen, Kameraflüge, Text und Klang.
+mod ease;
+mod shot;
 mod track;
 
+pub use ease::Ease;
+pub use shot::{FlyKey, Focus, Point, ShotDesc};
 pub use track::TrackDesc;
 
 use anyhow::{Result, ensure};
@@ -25,95 +29,28 @@ pub struct CutDesc {
     /// Sekunden weich vom Spiel zur ersten Einstellung und am Ende zurück, sonst Schnitt
     pub blend_in: Option<f32>,
     pub blend_out: Option<f32>,
+    /// Sekunden, in denen es beim Überspringen dunkel wird, Vorgabe 0.2
+    pub skip_fade: Option<f32>,
+    /// Wohin die Kamera des Spiels danach blickt, ohne Angabe wie vorher
+    pub camera_after: Option<After>,
     /// Wackeln einer Handkamera, 1 = deutlich
     pub handheld: Option<f32>,
     /// Stauchung einer anamorphotischen Linse, 2 = ovale Unschärfe und waagrechte Lichtstreifen
     pub squeeze: Option<f32>,
 }
-#[derive(Deserialize)]
-#[serde(untagged)]
-pub enum Point {
-    /// "name" oder "name:knochen"
-    Thing(String),
-    At([f32; 3]),
-}
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ShotDesc {
-    /// Ohne Angabe bei Flügen: Zeit des letzten Punkts
-    pub time: Option<f32>,
-    pub from: Option<[f32; 3]>,
-    pub to: Option<[f32; 3]>,
-    pub look: Option<Point>,
-    /// Flug durch viele Punkte statt from/to/look
-    #[serde(default)]
-    pub key: Vec<FlyKey>,
-    pub look_off: Option<[f32; 3]>,
-    pub look_to: Option<Point>,
-    pub look_to_off: Option<[f32; 3]>,
-    pub fov: Option<f32>,
-    pub fov_to: Option<f32>,
-    /// Brennweite in Millimetern statt fov
-    pub lens: Option<f32>,
-    pub lens_to: Option<f32>,
-    pub handheld: Option<f32>,
-    /// Kamerafahrt um ein Ziel statt from/to/look
-    pub rig: Option<RigDesc>,
-    /// Schärfe nacheinander auf mehrere Ziele
-    #[serde(default)]
-    pub focus_pull: Vec<PullKey>,
-    /// Name, zu dem `go` springt und mit dem Spuren beginnen
-    pub name: Option<String>,
-    /// Nur zeigen, wenn das stimmt (gleiche Bedingungen wie in Gesprächen)
-    pub when: Option<String>,
-    /// Danach dort weiter, "end" = Schluss
-    pub go: Option<String>,
-    pub roll: Option<f32>,
-    pub aperture: Option<f32>,
-    pub focus: Option<Point>,
-    /// Stimmung aus `moods/` ab dieser Einstellung, `""` = die der Szene. Danach gilt wieder die alte
-    pub mood: Option<String>,
-    pub mood_time: Option<f32>,
-    /// Form der Unschärfe, wie `[camera.lens]`
-    pub blur: Option<skald_render::Lens>,
-    pub cut: Option<bool>,
-    pub linear: Option<bool>,
-    pub clear: Option<bool>,
-    pub fade_in: Option<f32>,
-    pub fade_out: Option<f32>,
-    pub event: Option<String>,
-    #[serde(default)]
-    pub anim: Vec<CutAnim>,
-    #[serde(default)]
-    pub sound: Vec<CutSound>,
-    #[serde(default)]
-    pub line: Vec<CutLine>,
-    #[serde(default)]
-    pub face: Vec<CutFace>,
-}
-/// Punkt eines Kameraflugs. Nur `t` ist Pflicht (und mindestens zwei Punkte mit `pos`), alles andere läuft weich
-/// zwischen den Punkten, die es nennen.
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct FlyKey {
-    pub t: f32,
-    pub pos: Option<[f32; 3]>,
-    pub look: Option<[f32; 3]>,
-    pub fov: Option<f32>,
-    pub roll: Option<f32>,
-    pub aperture: Option<f32>,
-    pub focus: Option<f32>,
-    pub event: Option<String>,
-    pub mood: Option<String>,
-    pub mood_time: Option<f32>,
-    /// Stimmung ab hier, z. B. `{ fog = 0.01 }`
-    #[serde(default)]
-    pub env: BTreeMap<String, toml::Value>,
+#[derive(Clone, Copy, Deserialize, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum After {
+    /// Wie das letzte Bild der Szene
+    Shot,
+    /// Wohin die Figur schaut
+    Hero,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CutAnim {
     pub who: String,
+    pub t: Option<f32>,
     pub clip: Option<String>,
     pub look: Option<String>,
     pub fade: Option<f32>,
@@ -125,8 +62,14 @@ pub struct CutAnim {
 pub struct CutSound {
     pub name: String,
     pub t: Option<f32>,
+    /// Name eines Dings oder eine Stelle, ohne Angabe überall gleich laut
+    pub at: Option<Point>,
     pub vol: Option<f32>,
     pub pitch: Option<f32>,
+    /// Läuft, bis `stop` oder das Ende der Szene kommt
+    pub r#loop: Option<bool>,
+    pub stop: Option<bool>,
+    pub fade: Option<f32>,
 }
 /// Ausdruck, einzelne Formen oder ein gesprochener Satz einer Figur
 #[derive(Deserialize)]
@@ -156,49 +99,6 @@ pub struct CutLine {
     /// Fester Schlüssel für Übersetzung und Aufnahme
     pub id: Option<String>,
 }
-/// Eine Zahl oder Anfang und Ende
-#[derive(Deserialize)]
-#[serde(untagged)]
-pub enum Span {
-    One(f32),
-    Two([f32; 2]),
-}
-#[derive(Clone, Copy, Deserialize, PartialEq)]
-#[serde(rename_all = "lowercase")]
-pub enum RigKind {
-    Dolly,
-    Crane,
-    Orbit,
-    Follow,
-    Vertigo,
-    Rail,
-}
-/// Kamerafahrt vom Set, Maße um das Ziel `at`
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct RigDesc {
-    pub kind: RigKind,
-    pub at: Point,
-    pub off: Option<[f32; 3]>,
-    pub dist: Option<Span>,
-    pub height: Option<Span>,
-    /// Kompass um das Ziel
-    pub yaw: Option<Span>,
-    /// follow: rechts, hoch, zurück
-    pub offset: Option<[f32; 3]>,
-    /// vertigo: Höhe des Bildausschnitts am Ziel in Metern
-    pub size: Option<f32>,
-    /// rail: Punkte der Schiene
-    pub points: Option<Vec<[f32; 3]>>,
-}
-#[derive(Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct PullKey {
-    pub t: f32,
-    pub at: Point,
-    /// So lange dreht der Schärfering
-    pub time: Option<f32>,
-}
 impl CutDesc {
     /// Was sich ohne die Szene prüfen lässt
     pub fn check(&self) -> Result<()> {
@@ -216,6 +116,7 @@ impl CutDesc {
             let at = format!("[[track]] no. {}", i + 1);
             ensure!(!times.is_empty(), "{at} needs at least one key");
             ensure!(times.windows(2).all(|w| w[0] <= w[1]), "{at}: the times in key must ascend");
+            t.check().map_err(|e| anyhow::anyhow!("{at} {e}"))?;
             if let Some(s) = shot {
                 ensure!(known(s), "{at}: there is no shot named '{s}'");
             }
@@ -235,29 +136,6 @@ impl CutDesc {
         out
     }
 }
-impl ShotDesc {
-    fn check(&self) -> Result<()> {
-        if let Some(r) = &self.rig {
-            ensure!(self.time.is_some_and(|t| t > 0.0), "needs time");
-            ensure!(self.from.is_none() && self.key.is_empty(), "has a rig, so from and key have no effect");
-            let rail = r.points.as_ref().is_some_and(|p| p.len() > 1);
-            ensure!(r.kind != RigKind::Rail || rail, "needs at least two points for its rail");
-        } else if self.key.is_empty() {
-            let full = self.time.is_some() && self.from.is_some() && self.look.is_some();
-            ensure!(full, "needs time, from and look, or a flight in key, or a rig");
-        } else {
-            ensure!(
-                self.key.iter().filter(|k| k.pos.is_some()).count() > 1,
-                "needs at least two points with pos in key"
-            );
-            ensure!(self.key.windows(2).all(|w| w[0].t < w[1].t), "needs ascending times in key");
-        }
-        ensure!(self.lens.is_none() || self.fov.is_none(), "has both lens and fov, use one");
-        ensure!(self.focus_pull.windows(2).all(|w| w[0].t < w[1].t), "needs ascending times in focus_pull");
-        Ok(())
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -282,5 +160,33 @@ mod tests {
             check("[[track]]\nkind = 'time'\nkey = [{ t = 1, scale = 1 }, { t = 0, scale = 1 }]").contains("ascend")
         );
         assert!(check("").contains("at least one"));
+    }
+    #[test]
+    fn everything_a_timeline_can_do() {
+        let good = "camera_after = 'hero'\nskip_fade = 0
+            [[shot]]\ntime = 3\nfrom = [0, 1, 2]\nlook = 'a:head'\non = 'cart'
+            [[shot]]\nblend = 1.5\nkey = [{ t = 0, pos = [0, 1, 2], look = 'a', focus = 'b', lens = 35 }, \
+            { t = 2, pos = [0, 1, 2], look = [0, 0, 0], focus = 3, shake = 0.2, handheld = 0.4 }]
+            [[track]]\nkind = 'actor'\nwho = 'a'\nrestore = true\nkey = [{ t = 0, pos = [0, 0, 0], jump = true }, \
+            { t = 1, pos = [1, 0, 0], ease = [0.4, 0, 0.6, 1], gesture = 'wave', look = [1, 2, 3] }, \
+            { t = 2, reach = { hand_r = 'lever' }, face = { smile = 0.5 }, on = 'cart:seat', say = 'hello' }]
+            [[track]]\nkind = 'camera'\nkey = [{ t = 0, lens = 35, focus = 'a:head' }, { t = 2, lens = 85, focus = 4 }]
+            [[track]]\nkind = 'looks'\nwho = 'a'\nkey = [{ t = 0, snow = 0 }, { t = 2, snow = 1, ease = 'out' }]
+            [[track]]\nkind = 'light'\nwho = 'l'\nkey = [{ t = 0, color = [1, 0.5, 0.2], range = 8, ease = 'hold' }]
+            [[track]]\nkind = 'sound'\nkey = [{ t = 0, name = 'wind', loop = true, at = [0, 1, 0] }, \
+            { t = 2, name = 'wind', stop = true, fade = 1 }]
+            [[track]]\nkind = 'fx'\nkey = [{ t = 0, effect = 'fire', at = 'l', secs = 3 }]
+            [[track]]\nkind = 'scene'\nkey = [{ t = 0, name = 'crowd' }]";
+        assert_eq!(check(good), "ok");
+        for (bad, why) in [
+            ("[[track]]\nkind = 'fade'\nkey = [{ t = 0, value = 1, ease = 'bouncy' }]", "smooth, linear"),
+            ("[[track]]\nkind = 'fade'\nkey = [{ t = 0, value = 1, ease = [2, 0, 1, 1] }]", "between 0 and 1"),
+            ("[[track]]\nkind = 'fx'\nkey = [{ t = 0, at = 'l' }]", "name or effect"),
+            ("[[track]]\nkind = 'fx'\nkey = [{ t = 0, name = 'staub' }]", "at or pos"),
+            ("[[track]]\nkind = 'camera'\nkey = [{ t = 0, lens = 35, fov = 40 }]", "both lens and fov"),
+            ("[[shot]]\ntime = 1\nfrom = [0, 0, 0]\nlook = 'a'\nblend = 1\ncut = false", "both blend and cut"),
+        ] {
+            assert!(check(bad).contains(why), "{bad}: {}", check(bad));
+        }
     }
 }

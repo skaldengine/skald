@@ -112,6 +112,8 @@ pub struct Look {
     pub goal: Option<Cam>,
     /// Statt der eigenen Kamera: Blick durch die einer Zwischenszene
     pub film: Option<crate::sequence::eval::Film>,
+    /// Figuren und Dinge stehen für dieses Bild, wo die Zwischenszene sie hat
+    pub stage: Option<crate::sequence::stage::Rehearsal>,
     scene: String,
     all: Stored,
     saved: Stored,
@@ -139,6 +141,7 @@ impl Default for Look {
             hint: Default::default(),
             goal: Default::default(),
             film: None,
+            stage: None,
             scene: Default::default(),
             all: Default::default(),
             saved: Default::default(),

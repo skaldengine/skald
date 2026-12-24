@@ -4,10 +4,12 @@ mod attack;
 mod blow;
 mod fly;
 mod matter;
+mod stage;
 mod traces;
 mod walk;
 
 pub use blow::SmashDesc;
+pub use stage::{Act, Hang, Stage, Staged, Steps};
 pub use walk::Led;
 
 use crate::{

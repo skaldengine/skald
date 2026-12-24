@@ -82,6 +82,8 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
         Some(s) => s.play.time(&s.drawn.sheet.clips),
         None => char(e).and_then(|c| c.anim.current()).map_or(0.0, |x| x.1),
     });
+    // Name der Grundhaltung, die `e:base` gesetzt hat
+    info(f, "base_clip", |e| char(e).map(|c| c.anim.base.name.clone()));
     // In 2D die Geschwindigkeit des Körpers
     f.add_field_method_get("vel", |lua, t| {
         attempt(lua, |w| match (w.vel2(t.0), w.get_mut(t.0)) {
@@ -150,12 +152,14 @@ fn animation<M: UserDataMethods<Ent>>(m: &mut M) {
         let (o, aim) = super::motion::aim(lua, &c, o)?;
         let o: PlayOpts = table_or(lua, o)?;
         attempt(lua, |w| {
+            // Wer vorspult, landet am Ende oder mitten in einer der Runden
             let len = c.len;
+            let start = if c.looped && o.start >= len { o.start % len.max(0.01) } else { o.start.min(len) };
             let sp = o.speed.unwrap_or(1.0);
             let f = figure(w.get_mut(t.0).unwrap())?;
-            f.anim.play(c, o.fade.unwrap_or(0.14), sp, o.start, o.hold);
+            f.anim.play(c, o.fade.unwrap_or(0.14), sp, start, o.hold);
             aim(f);
-            Ok(f.anim.left().unwrap_or((len - o.start) / sp.max(0.01)))
+            Ok(f.anim.left().unwrap_or((len - start) / sp.max(0.01)))
         })
     });
     m.add_method("stop", |lua, t, fade: Option<f32>| {

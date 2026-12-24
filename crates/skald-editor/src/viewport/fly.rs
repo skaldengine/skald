@@ -58,6 +58,8 @@ fn leave_film(cx: &mut Cx, moves: bool) {
         }
         l.own_view();
         (cx.ed.sequence.through, cx.ed.sequence.playing) = (false, false);
+        // Die Figuren bleiben, wo sie in diesem Augenblick waren
+        cx.ed.sequence.acts = true;
     }
 }
 /// Näher heran, `at`: Richtung zur Maus, auf die es zugeht

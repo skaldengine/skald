@@ -37,7 +37,8 @@ function S.letterbox(on) want_bars = if on then 1 else 0 end
 -- Eigener Schritt für Zwischenszenen: S.hook("eis", function(shot) … end), in der toml: event = "eis"
 function S.hook(name, f) cutscene.hooks[name] = f end
 -- Zwischenszene abspielen: S.play("erwachen"). Lange Drücken der Überspringen-Taste kürzt ab.
-function S.play(name, o) cutscene.play(name, o) end
+-- true: Der Spieler hat sie bis zum Ende gesehen. Mit { background = true } ein Griff mit stop()
+function S.play(name, o) return cutscene.play(name, o) end
 
 -- Aufgaben ------------------------------------------------------------------
 function S.quest(id, text)

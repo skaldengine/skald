@@ -37,7 +37,8 @@ impl Desk {
     /// Muss das Spiel in diesem Bild neu gezeichnet werden?
     fn moves(&mut self) -> bool {
         let l = &self.shell.ed.look;
-        let film = l.film.as_ref().map_or(0, |_| self.shell.ed.sequence.time.to_bits());
+        let shows = l.film.is_some() || l.stage.is_some();
+        let film = if shows { self.shell.ed.sequence.time.to_bits() } else { 0 };
         let now = Some((l.view(), l.size, l.debug, film));
         if self.seen != now || l.pick.is_some() {
             self.busy = self.busy.max(40);
@@ -86,6 +87,10 @@ impl Desk {
             let c = ed.look.view();
             {
                 let mut w = s.e.game.world.borrow_mut();
+                // Zwischenszene: Bis das Bild gezeichnet ist, stehen alle auf ihren Plätzen darin
+                let r = ed.look.stage.take().unwrap_or_default();
+                self.stage.set(&mut w, r.fresh, &r.steps);
+                ed.sequence.staged = (!r.steps.is_empty()).then(|| (ed.sequence.time, ed.docs.p.revision()));
                 w.breathe(if ed.prefs.realtime { keys.dt } else { 0.0 });
                 w.run_effects();
                 // Was mit der Entfernung verschwindet, richtet sich nach dem Drehpunkt, nicht nach dem fernen Auge
@@ -93,7 +98,9 @@ impl Desk {
             }
             let target = Some(c.pos + c.forward() * c.dist);
             let eye = Eye { pos: Some(c.pos), target, fov: Some(c.fov), debug: ed.look.debug };
-            s.e.draw_with(swap, &eye, Some(&mut top))?
+            let done = s.e.draw_with(swap, &eye, Some(&mut top));
+            self.stage.strike(&mut s.e.game.world.borrow_mut());
+            done?
         };
         let flat = ask.and_then(|p| Some((p, s.e.flat.as_ref()?)));
         if let Some(p) = flat.map(|(p, (cam, v))| owner::pick(v, cam, p, s.e.size)).or_else(|| s.e.r.picked()) {

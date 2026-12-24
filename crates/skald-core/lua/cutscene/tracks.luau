@@ -1,156 +1,106 @@
 -- Spuren einer Zwischenszene: Schlüssel auf der Zeitachse für Figuren, Licht, Klang, Stimmung, Zeit, Teilchen …
--- Werte mit einem Anfang und Ende laufen weich dazwischen, alles andere geschieht einmal, wenn seine Zeit kommt.
-local voice = require("skald/voice")
-local rigs = require("skald/cutscene/rigs")
+-- Zahlen laufen von Schlüssel zu Schlüssel, alles andere geschieht einmal, wenn seine Zeit kommt.
+local actor = require("skald/cutscene/actor")
+local ease = require("skald/cutscene/ease")
+local lens = require("skald/cutscene/lens")
+local shots = require("skald/cutscene/shots")
 local T = {}
+local thing, OWN = shots.thing, { t = true, ease = true }
 
-local function thing(name)
-    return world:find(name) or error("the scene has no entity '" .. tostring(name) .. "'", 0)
-end
-local function mix(a, b, k)
-    if type(a) == "number" then return a + (b - a) * k end
-    if type(a) ~= "table" then return if k < 1 then a else b end
-    local o = {}
-    for i, v in a do
-        o[i] = mix(v, b[i], k)
+-- Zahlen eines Dings oder der Umgebung: get(name) liest, set(name, wert) schreibt
+local function numbers(tr, get, set)
+    local names, before = ease.names(tr.key, OWN), {}
+    for n in names do
+        before[n] = get(n)
     end
-    return o
-end
--- Wert eines Namens zur Zeit t. Vor dem ersten Schlüssel gilt, was vorher war
-local function value(tr, name, t, before)
-    local a, b
-    for _, k in tr.key do
-        if k[name] ~= nil then
-            if k.t <= t then
-                a = k
-            else
-                b = k
-                break
-            end
+    local all = function(from)
+        for n in names do
+            local v = from(n)
+            if v ~= nil then set(n, v) end
         end
-    end
-    if not a and not b then return nil end
-    if not a then
-        if before == nil then return nil end
-        a = { t = 0, [name] = before }
-        -- Von dem, was war, zum ersten Schlüssel
-        return mix(before, b[name], smooth(t / math.max(b.t, 1e-3)))
-    end
-    if not b then return a[name] end
-    local k = (t - a.t) / (b.t - a.t)
-    return mix(a[name], b[name], if b.ease == "linear" then k else smooth(k))
-end
-local function fields(tr, skip)
-    local out = {}
-    for _, k in tr.key do
-        for n in k do
-            if not skip[n] then out[n] = true end
-        end
-    end
-    return out
-end
-
-local kinds = {}
--- Jede Art: start(tr) gibt { step = f(t), hit = f(key), last = was nach dem Überspringen gelten muss }
-function kinds.actor(tr, name)
-    local e = thing(tr.who)
-    local moves = {}
-    for _, k in tr.key do
-        if k.pos then table.insert(moves, k) end
-    end
-    local path
-    if #moves > 1 then
-        local pts = {}
-        for _, k in moves do
-            table.insert(pts, k.pos)
-        end
-        path = rigs.path(pts)
     end
     return {
-        step = function(t)
-            if not path or not e.alive then return end
-            local first, last = moves[1], moves[#moves]
-            if t < first.t or t > last.t + 0.05 then return end
-            local k = clamp((t - first.t) / (last.t - first.t), 0, 1)
-            local want = path(k)
-            -- Figuren laufen dorthin, damit die Beine stimmen, alles andere wird gesetzt
-            local ok = pcall(function() return e.vel end)
-            if ok then
-                local d = flat(want - e.pos)
-                local far = vector.magnitude(d)
-                e.vel = if k >= 1 or far < 0.02 then v3() else d / far * math.min(far * 6, 7)
-                if far > 0.05 then turn(e, yaw_to(v3(), d), 400, time.real_dt) end
-            else
-                e.pos = want
-            end
-        end,
-        hit = function(k, skipped)
-            if not e.alive then return end
-            if k.clip then e:play(k.clip, { fade = k.fade or 0.3, hold = k.hold, speed = k.speed }) end
-            if k.base then e:base(k.base) end
-            if k.look then e:look(if k.look == "" then nil else thing(k.look)) end
-            if k.mood then voice.express(e, k.mood, k.strength, k.fade) end
-            if k.yaw and not k.pos then e.yaw = k.yaw end
-            if k.visible ~= nil then e.visible = k.visible end
-            if skipped and k.pos then e:teleport(v3(k.pos[1], k.pos[2], k.pos[3]), k.yaw) end
-        end,
-        lasting = function(k) return k.base or k.look or k.pos or k.visible ~= nil or k.hold end,
+        step = function(t) all(function(n) return ease.value(tr.key, n, t, before[n]) end) end,
+        undo = function() all(function(n) return before[n] end) end,
     }
 end
+-- Jede Art: start(tr, name, say) gibt { step = f(t, snap), hit = f(key, age), lasting = f(key), finish, undo, over }.
+-- age: So lange ist der Schlüssel beim Vorspulen schon vorbei. lasting: Er gilt auch, wenn man ihn überspringt
+local kinds = {}
+kinds.actor = actor.start
 function kinds.light(tr)
     local e = thing(tr.who)
-    local names = fields(tr, { t = true, ease = true })
-    local before = {}
-    for n in names do
-        before[n] = e[n]
-    end
-    return {
-        step = function(t)
-            if not e.alive then return end
-            for n in names do
-                local v = value(tr, n, t, before[n])
-                if v ~= nil then e[n] = v end
-            end
-        end,
-    }
+    local lamp = e:light() or {}
+    local r = numbers(tr, function(n)
+        if n == "power" or n == "glow" then return e[n] end
+        -- Ohne eigene Farbe ist eine Lampe weiß. Was fehlt, kommt aus Rust als NULL, und das ist in Luau wahr
+        if n == "color" and type(lamp[n]) ~= "table" then return { 1, 1, 1 } end
+        return lamp[n]
+    end, function(n, v)
+        if not e.alive then return end
+        if n == "power" or n == "glow" then e[n] = v else e:light({ [n] = v }) end
+    end)
+    return r
+end
+-- Aussehen eines Dings: snow, wet, dirt, dissolve, tint, fire …
+function kinds.looks(tr)
+    local e = thing(tr.who)
+    return numbers(tr, function(n)
+        local v = e[n]
+        return if type(v) == "vector" then { v.x, v.y, v.z } else v
+    end, function(n, v)
+        if not e.alive then return end
+        e[n] = if n == "fire_tint" or n == "dirt_color" then v3(v[1], v[2], v[3]) else v
+    end)
 end
 function kinds.env(tr)
-    local names = fields(tr, { t = true, ease = true })
-    local before = {}
-    for n in names do
-        before[n] = world.env[n]
-    end
-    return {
-        step = function(t)
-            for n in names do
-                local v = value(tr, n, t, before[n])
-                if v ~= nil then world.env[n] = v end
-            end
-        end,
-    }
+    return numbers(tr, function(n) return world.env[n] end, function(n, v) world.env[n] = v end)
 end
 function kinds.time(tr)
+    local before = time.scale
     return {
-        step = function(t)
-            local v = value(tr, "scale", t, 1)
-            if v then time.scale = v end
-        end,
-        finish = function() time.scale = 1 end,
+        step = function(t) time.scale = ease.value(tr.key, "scale", t, before) or before end,
+        finish = function() time.scale = before end,
     }
 end
 function kinds.fade(tr)
+    local before = world.fade
     return {
-        step = function(t)
-            local v = value(tr, "value", t, world.fade)
-            if v then world.fade = v end
-        end,
+        step = function(t) world.fade = ease.value(tr.key, "value", t, before) or before end,
+        undo = function() world.fade = before end,
     }
 end
+kinds.camera = lens.start
+local loops = 0
 function kinds.sound()
+    local on = {}
     return {
-        hit = function(k)
-            local at = if k.at then thing(k.at).pos else nil
-            audio:play(k.name, { vol = k.vol, pitch = k.pitch, pos = at })
+        hit = function(k, age)
+            local e = if type(k.at) == "string" then thing(k.at) else nil
+            local at = if k.at and not e then v3(k.at[1], k.at[2], k.at[3]) else nil
+            if k.stop or on[k.name] or k.loop then
+                -- Läuft weiter, bis ein Schlüssel ihn beendet oder die Szene aus ist. Dazwischen ändert sich nur `vol`
+                local l = on[k.name]
+                if not l then
+                    loops += 1
+                    l = { key = "cutscene" .. loops }
+                    on[k.name] = l
+                end
+                l.vol = if k.stop then 0 else k.vol or l.vol or 1
+                l.pitch = k.pitch or l.pitch
+                l.on, l.pos = e or l.on, at or l.pos
+                audio:loop(l.key, k.name, l.vol, k.fade or 0.6, { on = l.on, pos = l.pos, pitch = l.pitch })
+                if k.stop then on[k.name] = nil end
+            elseif not age then
+                audio:play(k.name, { vol = k.vol, pitch = k.pitch, pos = if e then e.pos else at })
+            end
+        end,
+        lasting = function(k) return k.stop end,
+        finish = function()
+            for n, l in on do
+                audio:loop(l.key, n, 0, 0.8)
+            end
+            on = {}
         end,
     }
 end
@@ -161,58 +111,158 @@ function kinds.music()
     }
 end
 function kinds.fx()
+    local on = {}
     return {
-        hit = function(k)
-            local p = if k.at then thing(k.at).pos else v3(k.pos[1], k.pos[2], k.pos[3])
+        step = function(t)
+            for i = #on, 1, -1 do
+                if on[i].stop and t >= on[i].stop then
+                    fx:stop(on[i].id)
+                    table.remove(on, i)
+                end
+            end
+        end,
+        hit = function(k, age)
             local off = k.offset or { 0, 0, 0 }
-            fx:burst({
-                kind = k.name,
-                pos = p + v3(off[1], off[2], off[3]),
-                count = k.count or 20,
-                vel = UP * (k.up or 1),
-                spread = k.spread,
-                size = k.size,
-            })
+            off = v3(off[1], off[2], off[3])
+            local e = if k.at then thing(k.at) else nil
+            local pos = if e then e.pos else v3(k.pos[1], k.pos[2], k.pos[3])
+            if k.effect then
+                -- Aus effects/: brennt, bis `secs` um sind, sonst bis zum Ende der Szene
+                if age and age > (k.secs or math.huge) then return end
+                local id = fx:play(k.effect, { pos = if e then off else pos + off, follow = e })
+                table.insert(on, { id = id, stop = if k.secs then k.t + k.secs else nil })
+            elseif not age then
+                fx:burst({
+                    kind = k.name, pos = pos + off, count = k.count or 20, vel = UP * (k.up or 1), spread = k.spread,
+                    size = k.size,
+                })
+            end
+        end,
+        finish = function()
+            for _, o in on do
+                fx:stop(o.id)
+            end
+            on = {}
         end,
     }
 end
 function kinds.event()
     return { hit = function(k) emit(k.name, k) end, lasting = function() return true end }
 end
-function kinds.line(tr, name, say)
+function kinds.line(_, name, say)
     return {
-        hit = function(k)
-            go(function() say(k.who, k.text, k.secs, k.voice, k.id) end)
+        hit = function(k, age)
+            if not age then go(function() say(name, k) end) end
+        end,
+    }
+end
+-- Listen an einer Einstellung: Jeder Eintrag nennt selbst, wen er meint
+function kinds.face()
+    return {
+        hit = function(k, age)
+            local e = thing(k.who)
+            if not e.alive then return end
+            local fade = if age then 0 else k.fade
+            if k.express == "" then
+                e:express(nil, fade)
+            elseif k.express then
+                e:express(k.express, k.strength, fade)
+            end
+            if k.set then e:face(k.set) end
+            if k.say and not age then e:say(k.say, { text = k.text }) end
+        end,
+        lasting = function(k) return k.express == "" or k.set end,
+    }
+end
+function kinds.anim()
+    return {
+        hit = function(k, age)
+            local e = thing(k.who)
+            if k.look then e:look(thing(k.look)) end
+            local start = if age then age * (k.speed or 1) else nil
+            if k.clip then e:play(k.clip, { fade = k.fade or 0.3, hold = k.hold, speed = k.speed, start = start }) end
         end,
     }
 end
 
--- Läuft los. Das Ergebnis: tick(t) in jedem Bild, finish(skipped) am Ende
-function T.start(tr, name, say)
+-- Sekunden bis zum letzten Schlüssel, auch in den Dateien, die eine Liste von Spuren nennt
+local function long(list, deep)
+    if deep > 8 then error("cutscenes call each other in circles", 0) end
+    local ends = 0
+    for _, tr in list or {} do
+        for _, k in tr.key do
+            local own = if tr.kind == "scene" then long(data("cutscenes/" .. k.name).track, deep + 1) else k.secs or 0
+            ends = math.max(ends, k.t + own)
+        end
+    end
+    return ends
+end
+-- Die Spuren einer anderen Datei, zum Beispiel eine Menge im Hintergrund, die mehrere Szenen brauchen
+function kinds.scene(_tr, _name, say)
+    local on = {}
+    local all = function(f)
+        return function(...)
+            for _, j in on do
+                if j[f] then j[f](...) end
+            end
+        end
+    end
+    return {
+        step = function(t)
+            for _, j in on do
+                j.tick(t - j.at)
+            end
+        end,
+        hit = function(k, age)
+            for _, other in data("cutscenes/" .. k.name).track or {} do
+                -- Spuren an einer Einstellung gehören zu deren Kamera
+                if other.shot then continue end
+                local j = T.start(other, k.name, say, age or 0)
+                j.at = k.t
+                table.insert(on, j)
+                j.tick(age or 0)
+            end
+        end,
+        lasting = function() return true end,
+        over = function(p)
+            for _, j in on do
+                if j.over then p = j.over(p) end
+            end
+            return p
+        end,
+        finish = all("finish"),
+        undo = all("undo"),
+    }
+end
+
+-- Läuft los. Das Ergebnis: tick(t) in jedem Bild, finish(skipped) am Ende, undo() stellt alles wieder her.
+-- from: Alles davor ist schon geschehen, dorthin wird vorgespult
+function T.start(tr, name, say, from)
     local make = kinds[tr.kind]
     if not make then error("unknown track '" .. tr.kind .. "'", 0) end
-    local r = make(tr, name, say)
-    local at = 1
-    return {
-        tick = function(t)
-            if r.step then r.step(t) end
-            while tr.key[at] and tr.key[at].t <= t do
-                if r.hit then r.hit(tr.key[at]) end
-                at += 1
+    local r, at, last = make(tr, name, say), 1, 0
+    local job = { ends = long({ tr }, 0), over = r.over, undo = r.undo }
+    function job.tick(t)
+        if r.step then r.step(t, last < from and t >= from) end
+        last = t
+        while tr.key[at] and tr.key[at].t <= t do
+            local k = tr.key[at]
+            at += 1
+            if r.hit then r.hit(k, if k.t < from - 0.001 then from - k.t else nil) end
+        end
+    end
+    function job.finish(skipped)
+        -- Übersprungen: Was danach noch gelten soll, trotzdem herstellen
+        if skipped then
+            if r.step and #tr.key > 0 then r.step(tr.key[#tr.key].t, true) end
+            for i = at, #tr.key do
+                if r.hit and r.lasting and r.lasting(tr.key[i]) then r.hit(tr.key[i], 99) end
             end
-        end,
-        finish = function(skipped)
-            -- Übersprungen: was danach noch gelten soll, trotzdem herstellen
-            if skipped then
-                if r.step and tr.kind ~= "actor" and #tr.key > 0 then r.step(tr.key[#tr.key].t) end
-                for i = at, #tr.key do
-                    if r.hit and r.lasting and r.lasting(tr.key[i]) then r.hit(tr.key[i], true) end
-                end
-            end
-            if r.finish then r.finish() end
-        end,
-        ends = if #tr.key > 0 then tr.key[#tr.key].t else 0,
-    }
+        end
+        if r.finish then r.finish(skipped) end
+        if tr.restore and r.undo then r.undo() end
+    end
+    return job
 end
 
 return T
