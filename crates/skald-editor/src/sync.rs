@@ -80,6 +80,11 @@ impl Editor {
             (self.sync.seen, self.sync.last) = (u64::MAX, None);
         }
     }
+    /// Gilt noch, was jemand aus [`Live::a`] oder der Welt gelesen und sich gemerkt hat? Der Text allein ist schon neu,
+    /// bevor er dort ankommt
+    pub(crate) fn stand(&self) -> (u64, u64) {
+        (self.docs.stamp(), self.sync.seen)
+    }
     /// Einmal je Bild. Rückgabe: Das Bild muss neu gezeichnet werden
     pub fn sync(&mut self, live: &mut Live) -> bool {
         self.sync.foreign.retain(|_, t| t.elapsed() < outside::GLOW);

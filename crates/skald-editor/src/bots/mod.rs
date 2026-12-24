@@ -54,7 +54,7 @@ pub struct Bots {
     pub watch: Option<String>,
     pick: String,
     find: String,
-    list: Option<(u64, Vec<Bot>)>,
+    list: Option<((u64, u64), Vec<Bot>)>,
 }
 impl Editor {
     fn run_bots(&mut self, ctx: &Context) {

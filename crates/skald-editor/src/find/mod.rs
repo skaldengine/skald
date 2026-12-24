@@ -147,7 +147,7 @@ impl Find {
         if let Some(j) = self.job.take_if(|j| j.is_finished()) {
             self.found = j.join().unwrap_or_default();
         }
-        let r = cx.ed.docs.p.revision();
+        let r = cx.ed.docs.stamp();
         if self.seen.as_ref().is_none_or(|s| s.0 != self.q || s.1 != r) {
             self.seen = Some((self.q.clone(), r, Instant::now()));
         }

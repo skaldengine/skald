@@ -16,6 +16,7 @@ impl Editor {
         if self.sync.outside {
             return;
         }
+        self.docs.touched();
         // Was hier noch nicht im Bild ist, bleibt vorgemerkt
         self.sync.late = take(&mut self.sync.late).then(self.docs.p.take_changes());
         let r = match self.docs.p.refresh() {
@@ -54,5 +55,24 @@ impl Editor {
             let drawn = |f: &String| f.starts_with("sprites/") || f.starts_with("tiles/");
             self.sync.late.files.extend(c.files.into_iter().filter(drawn));
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use skald_core::files::Workspace;
+    use std::path::Path;
+    /// Testspieler, `net.toml`, Figuren: Bereiche merken sich, was in Dateien steht, die hier niemand offen hat
+    #[test]
+    fn a_change_on_the_disk_counts_even_if_the_file_is_not_open() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..").canonicalize().unwrap();
+        let mut ed = Editor::new(Workspace::shared(&root, &root), "labor");
+        ed.docs.apart();
+        ed.docs.open("editor").unwrap();
+        let (text, stand) = (ed.docs.p.revision(), ed.stand());
+        ed.disk_changed();
+        assert_eq!(ed.docs.p.revision(), text);
+        assert_ne!(ed.stand(), stand);
     }
 }

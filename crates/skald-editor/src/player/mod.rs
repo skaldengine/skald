@@ -100,7 +100,7 @@ impl Panel for Panels {
 }
 /// Beide Dateien, mit dem, was jedes Spiel von sich aus hat
 fn read(cx: &mut Cx) -> (Settings, String) {
-    let r = cx.ed.docs.p.revision();
+    let r = cx.ed.docs.stamp();
     if let Some((_, s, bad)) = cx.ed.player.read.as_ref().filter(|s| s.0 == r) {
         return (s.clone(), bad.clone());
     }
@@ -114,7 +114,7 @@ fn read(cx: &mut Cx) -> (Settings, String) {
         Err(e) => (old.unwrap_or_else(Settings::builtin), format!("{e:#}")),
     };
     // Das Öffnen selbst kann den Stand erhöhen
-    cx.ed.player.read = Some((cx.ed.docs.p.revision(), s.clone(), bad.clone()));
+    cx.ed.player.read = Some((cx.ed.docs.stamp(), s.clone(), bad.clone()));
     (s, bad)
 }
 /// Beschriftung in allen Sprachen des Spiels, sonst nur eine

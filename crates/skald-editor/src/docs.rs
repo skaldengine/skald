@@ -18,7 +18,7 @@ pub struct Docs {
     pub map: WorldMap,
     /// Dieses Prefab ist an Ort und Stelle offen, siehe [`crate::inside`]
     pub inside: Option<Inside>,
-    /// Zählt, wie oft es hinein und heraus ging
+    /// Zählt, wie oft es hinein und heraus ging und wie oft sich auf der Platte etwas getan hat
     turns: u64,
 }
 /// Dinge der Welt und ihr Text
@@ -62,7 +62,12 @@ impl Docs {
         self.turns += 1;
         self.list.0 = u64::MAX;
     }
-    /// Ändert sich mit dem Text und damit, ob ein Prefab offen ist: Dann gilt eine andere Liste
+    /// Der Dateiwächter hat etwas gemeldet. Ist die Datei hier nicht offen, merkt der Text davon nichts
+    pub(crate) fn touched(&mut self) {
+        self.turns += 1;
+    }
+    /// Ändert sich mit dem Text, mit jeder Datei auf der Platte und damit, ob ein Prefab offen ist: Dann gilt eine andere
+    /// Liste
     pub fn stamp(&self) -> u64 {
         self.p.revision() ^ self.turns << 44
     }
