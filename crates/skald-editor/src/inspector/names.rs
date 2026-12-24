@@ -220,6 +220,7 @@ pub const PARTS: &[(&str, &str)] = &[
     ("c", "On terrain: rock on steep slopes. Elsewhere: fine structure close up"),
     ("paint", "Metal flakes under a clear coat, as on cars"),
     ("fabric", "Threads, fuzz and folds, for clothes and curtains"),
+    ("burns", "Catches fire, spreads it and turns black"),
     ("contact", "Dirt, moisture and leaves where things touch the ground"),
     ("sim", "Water that fills rooms, runs off and piles up"),
     ("swell", "Waves that roll in from the sea"),

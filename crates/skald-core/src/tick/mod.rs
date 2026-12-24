@@ -83,6 +83,7 @@ impl World {
         self.named("hits", |w| w.attacks(&chars));
         self.named("cloth", Self::drape);
         self.named("sprites", Self::play_sprites);
+        self.named("fire", Self::tend_fires);
         self.named("particles", Self::move_fx);
         self.named("decals", Self::tend_decals);
         self.sketch();
@@ -159,6 +160,7 @@ impl World {
     }
     /// Was schon leuchtet und was neu entsteht, einen Schritt weiter. Geflogen wird auf der Karte
     pub(crate) fn step_fx(&mut self) {
+        self.tend_flows();
         self.fx.step(&self.effects, self.dt);
         if !self.fx.muted {
             self.fly_pieces();

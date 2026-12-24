@@ -38,8 +38,9 @@ struct World {
     gusts: u64,
     trails: u64,
     trailing: u64,
+    flows: u64,
     gusts_n: u32,
-    pad: u32,
+    flows_n: u32,
 }
 /// Gegenstück: `FxHome`
 #[repr(C)]
@@ -63,14 +64,15 @@ impl Pool {
             trails: gpu.gpu_buffer("effect trails", TRAILS * (TRAIL + 4))?,
         })
     }
-    /// Adresse von allem, was nur zum Bewegen gehört, `homes`: siehe [`Homes::table`]
-    pub fn world(&self, cmd: &Cmd, e: &EffectsView, homes: &[HomeGpu]) -> u64 {
+    /// Adresse von allem, was nur zum Bewegen gehört, `homes`: siehe [`Homes::table`], `flows`: Gitter, in denen es
+    /// strömt
+    pub fn world(&self, cmd: &Cmd, e: &EffectsView, homes: &[HomeGpu], (flows, flows_n): (u64, u32)) -> u64 {
         fn list<T: Pod>(cmd: &Cmd, v: &[T]) -> u64 {
             if v.is_empty() { cmd.data(&[T::zeroed()]) } else { cmd.data(v) }
         }
         let gusts_n = e.gusts.len() as u32;
         let (models, homes, gusts) = (list(cmd, &e.models), list(cmd, homes), list(cmd, &e.gusts));
-        cmd.data(&[World { models, homes, gusts, gusts_n, ..self.bands() }])
+        cmd.data(&[World { models, homes, gusts, gusts_n, flows, flows_n, ..self.bands() }])
     }
     /// Dasselbe zum Zeichnen: Da zählen nur die Spuren
     pub fn seen(&self, cmd: &Cmd) -> u64 {

@@ -5,8 +5,8 @@ pub mod haze;
 mod pool;
 mod sheet;
 
-use super::{Ctx, pipes::veil, water::Water};
-use crate::{EffectBatch, EffectKind, EffectsView, res::GpuMesh};
+use super::{Ctx, flow::Flow, pipes::veil, water::Water};
+use crate::{EffectBatch, EffectKind, EffectsView, Level, res::GpuMesh};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
 use glam::Vec3;
@@ -72,7 +72,12 @@ pub struct Effects {
     nr: u64,
     homes: Homes,
     moved: Vec3,
+    /// Feuer und Rauch, die nicht aus Teilchen bestehen
+    pub flow: Flow,
 }
+
+/// Netze, dazu Güte des strömenden Rauchs und ob gerade gespielt wird statt fotografiert
+type How<'a> = (&'a [GpuMesh], Level, bool);
 
 /// Die Arten auf der Karte. Wer einen Shader des Spiels hat, zeigt dort auf dessen Zeile
 fn kinds(cmd: &Cmd, x: &Ctx, e: &EffectsView) -> u64 {
@@ -118,6 +123,7 @@ impl Effects {
             nr: 0,
             homes: Homes::default(),
             moved: Vec3::ZERO,
+            flow: Flow::new(pl),
         })
     }
     fn pool(&self) -> &Pool {
@@ -126,13 +132,18 @@ impl Effects {
     pub fn shift(&mut self, by: Vec3) {
         self.moved += by;
         self.homes.shift(by);
+        self.flow.shift(by);
     }
     pub fn any(&self) -> bool {
+        self.alive() || self.flow.any()
+    }
+    fn alive(&self) -> bool {
         self.until > self.now
     }
 
     /// Ein Bild weiter, für jede Kamera. Danach steht fest, was [`Self::draw`] zeichnet
-    pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, water: &Water, meshes: &[GpuMesh]) -> Result<()> {
+    pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, water: &Water, how: How) -> Result<()> {
+        let (meshes, smoke, live) = how;
         let e = &x.v.effects;
         let fresh = e.world != self.world || e.now < self.now;
         let dt = if fresh { 0.0 } else { (e.now - self.now) as f32 };
@@ -140,7 +151,8 @@ impl Effects {
         let more = !e.batches.is_empty() && (fresh || e.nr > self.nr);
         (self.world, self.now, self.nr) = (e.world, e.now, e.nr);
         self.until = if fresh { e.until } else { e.until.max(self.until) };
-        if !self.any() {
+        self.flow.record(cmd, x, (smoke, live), dt, fresh)?;
+        if !self.alive() {
             self.moved = Vec3::ZERO;
             return Ok(());
         }
@@ -152,7 +164,7 @@ impl Effects {
             let lives = dead || dt > 0.0 || more || self.moved != Vec3::ZERO;
             let (new, n) = counted(if more { &e.batches[..] } else { &[] }, &x.v.instances, meshes);
             let homes = if lives { self.homes.table(&e.homes) } else { vec![] };
-            let world = self.pool().world(cmd, e, &homes);
+            let world = self.pool().world(cmd, e, &homes, self.flow.air());
             let base = Push { n, dt, world, ..self.push(cmd, x, e, &new, water) };
             // Lebte vorher nichts mehr, beginnt auch die Verwaltung der Plätze neu
             if dead {
@@ -235,6 +247,7 @@ impl Effects {
     }
     /// Läuft mitten im Zeichnen der übrigen Partikel
     pub fn draw(&self, c: &Cmd, x: &Ctx, pane: u32) {
+        self.flow.draw(c, x, pane);
         if let Some(push) = self.look(c, x) {
             let (push, args) = (Push { pane, ..push }, &self.pool().count);
             if x.v.effects.kinds.iter().any(|k| k.trail > 0.0) {
@@ -247,7 +260,7 @@ impl Effects {
     }
     fn look(&self, c: &Cmd, x: &Ctx) -> Option<Push> {
         let e = &x.v.effects;
-        let p = self.pool.as_ref().filter(|_| self.any() && !e.kinds.is_empty())?;
+        let p = self.pool.as_ref().filter(|_| self.alive() && !e.kinds.is_empty())?;
         Some(Push {
             f: x.f,
             parts: p.parts.addr,

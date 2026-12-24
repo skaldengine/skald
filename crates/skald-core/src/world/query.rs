@@ -6,6 +6,11 @@ use serde_json::{Value, json};
 use skald_render::Shape;
 
 impl World {
+    /// Stelle auf einem festen Körper bis 3 m unter `p`, `None` über dem Gelände
+    pub fn deck(&self, p: Vec3) -> Option<Vec3> {
+        let g = self.phys.footing(self.height.as_deref(), 0).top(p.x, p.z, p.y + 0.3, 3.3);
+        (g.entity != 0).then_some(Vec3::new(p.x, g.y, p.z))
+    }
     /// Nummern der Dinge in dieser Entfernung, das nächste zuerst. Ohne `what` Figuren und lose Körper
     pub fn near(&self, p: Vec3, far: f32, what: Option<&str>) -> Vec<u32> {
         let mut all: Vec<(f32, u32)> = vec![];

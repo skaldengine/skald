@@ -16,6 +16,7 @@ mod error;
 mod events;
 mod face;
 mod files;
+mod fire;
 mod flat;
 mod flat_map;
 mod flat_puppet;

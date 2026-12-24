@@ -3,6 +3,9 @@
 mod again;
 mod bolt;
 mod burst;
+mod flow;
+#[cfg(test)]
+mod flow_tests;
 mod homes;
 mod hue;
 mod lamps;
@@ -22,7 +25,7 @@ pub use burst::FxDesc;
 pub use lamps::flown;
 pub use ribbon::beam;
 pub use ring::RingDesc;
-pub use source::Source;
+pub use source::{Patch, Source};
 pub use stock::Scenery;
 pub use tracer::TracerDesc;
 pub use trail::TrailDesc;
@@ -30,6 +33,7 @@ pub use trail::TrailDesc;
 use crate::{effects::Library, scene::Rng};
 use again::Again;
 use bolt::Bolt;
+use flow::Flows;
 use glam::Vec3;
 use lamps::Lamps;
 use pieces::Pieces;
@@ -53,6 +57,8 @@ pub struct Fx {
     /// Modelle, die Effekte werfen. Die Welt bewegt sie, sie weiß, woran sie abprallen
     pub pieces: Pieces,
     stock: Stock,
+    /// Was in der Nähe wirklich strömt
+    pub flows: Flows,
     again: Again,
     rng: Rng,
     /// Es geschieht gerade nur noch einmal, was schon zu sehen war
@@ -69,6 +75,7 @@ impl Default for Fx {
             lamps: Lamps::default(),
             pieces: Pieces::default(),
             stock: Stock::default(),
+            flows: Flows::default(),
             again: Again::default(),
             rng: Rng(99),
             muted: false,
@@ -137,12 +144,15 @@ impl Fx {
         self.tracers.retain_mut(|t| t.step(dt));
         self.stock.step(dt);
         self.lamps.step(self.stock.now);
+        if !self.stock.stays {
+            self.flows.step(&self.sources, dt);
+        }
         self.emit(l, dt);
         self.again.step(false, self.stock.now, dt);
     }
     /// Läuft etwas, oder fliegt noch, was früher entstand? Klingen, Blitze und Ringe zählen nicht
     pub fn busy(&self) -> bool {
-        !self.sources.is_empty() || !self.pieces.is_empty() || self.stock.busy()
+        !self.sources.is_empty() || !self.pieces.is_empty() || !self.flows.is_empty() || self.stock.busy()
     }
     /// Teilchen, die leben. Geschätzt aus dem, was entstand
     pub fn count(&self) -> usize {
@@ -154,6 +164,7 @@ impl Fx {
     }
     /// Was die Karte über Teilchen wissen muss
     pub fn view(&self, s: &Scenery) -> EffectsView {
+        let flows = if self.flows.is_empty() { vec![] } else { self.flows.view(&self.own_gusts()) };
         let mut gusts: Vec<EffectGust> = self.gusts().collect();
         if gusts.len() > GUSTS {
             // Jedes Teilchen fragt jede Druckwelle. Von einem ganzen Bombenteppich zählen die nächsten
@@ -164,7 +175,7 @@ impl Fx {
             gusts.sort_by(|a, b| far(a).total_cmp(&far(b)));
             gusts.truncate(GUSTS);
         }
-        EffectsView { gusts, ..self.stock.view(s) }
+        EffectsView { gusts, flows, ..self.stock.view(s) }
     }
     /// Alles, was in einer 2D-Szene fliegt: Stoß, Art und Sekunden seit der Entstehung
     pub fn flying(&self) -> impl Iterator<Item = (&EffectBatch, &EffectKind, f32)> {
@@ -175,6 +186,7 @@ impl Fx {
         self.stock.inherit(&mut old.stock, by);
         self.lamps.inherit(&mut old.lamps, by);
         self.pieces.inherit(&mut old.pieces, by);
+        self.flows.inherit(&mut old.flows, by);
     }
     /// Schwünge von Klingen, die Teilchen und Pflanzen aufwirbeln: Ort, Reichweite, Tempo
     pub fn stirs(&self) -> impl Iterator<Item = (Vec3, f32, Vec3)> {

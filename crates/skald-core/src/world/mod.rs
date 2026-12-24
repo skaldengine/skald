@@ -11,6 +11,7 @@ mod edit;
 mod effects;
 mod entity;
 mod event;
+mod fires;
 mod flesh;
 mod glide;
 mod instances;
@@ -59,6 +60,7 @@ pub use drape::Cloths;
 pub use edit::{Follow, Followed};
 pub use entity::{Attach, AttachTo, Body, Entity};
 pub use event::{AudioCmd, Event, Ring, Tune};
+pub use fires::{Blaze, Fires};
 pub use glide::{Moment, Shown};
 pub use keep::{Base, Kept};
 pub use lens::Held;
@@ -226,6 +228,8 @@ pub struct World {
     decal_materials: BTreeSet<String>,
     /// Klares Glas: Man sieht hindurch
     clear_materials: BTreeSet<String>,
+    /// Was brennt, und woraus es sein muss
+    pub fires: Fires,
     /// Bilder für Lampen, die es gibt
     pub pictures: BTreeSet<String>,
     chars: HashMap<String, Kind>,
@@ -252,11 +256,6 @@ impl World {
     /// Was in Höhe `y` oder darunter trägt: Gelände oder ein fester Körper
     pub fn below(&self, x: f32, z: f32, y: f32) -> Ground {
         self.phys.footing(self.height.as_deref(), 0).top(x, z, y + 0.01, 1e4)
-    }
-    /// Stelle auf einem festen Körper bis 3 m unter `p`, `None` über dem Gelände
-    pub fn deck(&self, p: Vec3) -> Option<Vec3> {
-        let g = self.phys.footing(self.height.as_deref(), 0).top(p.x, p.z, p.y + 0.3, 3.3);
-        (g.entity != 0).then_some(Vec3::new(p.x, g.y, p.z))
     }
     /// Uhr für alles, was über einen nahtlosen Szenenwechsel hinweg gleichmäßig weiterläuft
     pub fn clock(&self) -> f32 {

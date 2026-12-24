@@ -1,5 +1,6 @@
 # Burning liquid on the ground, 3 m across. Runs until it is stopped
 range = 200
+ignites = 1.8
 [[emitter]]
 name = "flames"
 look = "flame"
@@ -32,6 +33,7 @@ wind = 0.9
 swirl = 0.8
 swirl_size = 1.5
 spin = 30
+in_flow = "above"
 [[emitter]]
 name = "embers"
 look = "glow"
@@ -63,6 +65,17 @@ fade = [0.3, 0.7]
 drag = 0.5
 wind = 0.6
 soft = 0.3
+[flow]
+at = [0, 0.08, 0]
+area = [1.3, 0.08, 1.3]
+shape = "ball"
+size = 5
+fuel = 2.6
+smoke = 0.25
+soot = 0.75
+flame = 0.75
+linger = 8
+color = [0.06, 0.055, 0.05]
 [light]
 at = [0, 0.7, 0]
 color = [1, 0.5, 0.16]

@@ -158,6 +158,7 @@ range = 6
 | Key | Default | |
 |---|---|---|
 | `range` | 60 | Nothing starts farther away from the camera than this, metres |
+| `ignites` | 0 | Sets things on fire up to this many metres away, if their material [burns](materials.md#fire). It heats like four seconds beside a flame when it starts, and like a flame as long as it runs. `explosion`, `grenade` and `fire_pool` of the library have it |
 
 | Key of `[[emitter]]` | Default | |
 |---|---|---|
@@ -195,6 +196,7 @@ range = 6
 | `stretch` | by look | Length along the way it flies, in seconds of flight |
 | `soft` | 0.25 | Smoke fades this many metres before it cuts into a surface |
 | `always` | false | Not thinned out on low settings |
+| `in_flow` | by look | While the [smoke nearby flows](#smoke-and-fire-that-flow): `hide` pauses this emitter, `above` lets it start over the box, where the calculated smoke ends, `keep` changes nothing. `smoke` and `flame` are `hide` if nothing is written |
 
 | Key of `[[volume]]` | Default | |
 |---|---|---|
@@ -204,6 +206,22 @@ range = 6
 | `heat`, `density` | 1, 1 | Brightness of the fire, thickness of the smoke. 0 = none |
 | `wind` | 1 | How much the wind bends it. High columns rise faster and bend less |
 | `color`, `tint` | `[0.2, 0.19, 0.18]`, white | Color of the smoke, color of the fire |
+
+| Key of `[flow]` | Default | |
+|---|---|---|
+| `at`, `area`, `shape` | 0, 0.3, `"box"` | Where it burns, relative to the source: center, half extents and form, `box`, `ball` or `surface`, which is the whole thing that the source follows |
+| `size`, `below` | 4, 0.25 | Width of the box in which the smoke flows, in metres. It is one and a half times as high. And how far it reaches below the source |
+| `range` | 0 | A camera has to be this close, metres. 0 = eight times the width |
+| `heat`, `fuel` | 1, 1.5 | How hot it is there, 0 = only smoke. Fuel per second that the air carries along until it has burned: more of it makes the flames higher |
+| `flame` | 0.6 | Seconds a flame lives |
+| `ragged` | 0.7 | 0 = burns evenly, 1 = in single tongues |
+| `swell` | 0 | How much burning fuel expands. An explosion has about 1 |
+| `smoke`, `soot` | 0.3, 0.5 | Smoke per second, and smoke from the fuel that burns |
+| `linger` | 9 | Seconds until smoke is gone |
+| `density`, `color`, `tint` | 1, dark grey, white | Thickness and color of the smoke, color of the fire |
+| `vel` | `[0, 0.8, 0]` | Speed at the source, m/s |
+| `rise`, `swirl` | 1, 1 | How strongly heat rises, how lively the eddies are |
+| `delay`, `seconds` | 0, 0 | When it begins and how long it burns, 0 = as long as the effect |
 
 | Key of `[push]` | Default | |
 |---|---|---|
@@ -282,6 +300,26 @@ hit = "bounce"
 
 They need more than drawn particles, so there are 256 at most, the oldest go first. `child`, `follow`, `pull`, `orbit`, `swirl`, `trail`, `light`, `grow`, `colors` and `water` do not work with them, `hit = "none"` falls through the floor. They push nothing and nobody trips over them: for that there are [bodies](physics.md).
 
+## Smoke and fire that flow
+
+With `[flow]` the fire and the smoke of an effect are calculated while the game runs, on a small grid on the graphics card. The smoke rolls along ceilings, around pillars and through an open door, not through a closed one. The wind carries it, but hardly under a roof. Whoever walks through drags it along, a shock wave tears it apart, and lamps and the sun shine into it with the shadows of what stands around. Embers, sparks and other particles with `wind` drift in its air.
+
+```toml
+[flow]
+area = [0.6, 0.1, 0.6]
+shape = "ball"
+size = 5
+fuel = 2.5
+```
+
+That is all it needs beside the emitters of the effect. Only fires near a camera flow, and only as many as the option `graphics.smoke` allows: 1, 2, 3 or 4 from `low` to `ultra`, none with `off`. All others stay particles. The two change softly: as the calculated smoke appears, the emitters with the look `smoke` and `flame` and the `[[volume]]` of the same effect step back, and the other way round. So an effect needs both, and should look alike in both. Fires of the same effect that stand close together share a box.
+
+`explosion`, `grenade`, `fire_pool`, `smoke_column`, `smoke_grenade` and `burning` of the library have a `[flow]`, so things that [catch fire](materials.md#fire) flow too. `campfire`, `torch` and `brazier` have none, because their flame is the `fire` of the entity. Smoke alone goes well with it: `heat = 0.1`, `fuel = 0`.
+
+The time for all of it is fixed, 0.8, 1.3, 2 or 3.5 ms per picture from `low` to `ultra`. If a card needs longer, each grid is calculated in fewer pictures and drawn with fewer steps, and in between the smoke glides on. Pictures of `skald shot` and `skald film` do not depend on that. `skald perf` lists the passes `flow` and `smoke`.
+
+What stops smoke is everything solid that casts a shadow, with doors and other things that move. Something new in its way is noticed within four steps. Leaves that wave in the wind and figures let it pass. A gap narrower than a cell, that is `size` divided by 56 with `high`, can be closed for the smoke.
+
 ## Smoke and fire with a volume
 
 Particles are cheap and go anywhere. A large fire, a column of smoke or an explosion near the camera looks better as a volume: a sequence of frames that a fluid simulation computed in advance. The smoke casts a shadow on itself, takes sun and sky, and its fire lights it from inside. It leans with the wind, flutters when it loops, and makes way for whoever walks through it. Add the particles, which fly farther than the box, in the same effect. An example is `games/labor/effects/blast.toml`.
@@ -307,6 +345,7 @@ Smoke has a form: each puff knows from which side the light comes, light from be
 - 262,144 particles at once, all of them on the graphics card: about 30 MB. Further ones do not start.
 - 4,096 trails at once. The newest take the place of the oldest.
 - 4,096 particles with a `child` can meet something in one picture. The children of further ones do not start.
+- Four fires at most [flow](#smoke-and-fire-that-flow) at once, with twelve sources in one box. Each takes 3 to 30 MB of graphics memory. The first picture after a jump to a place shows particles, the smoke has to form first.
 - 16 shock waves at once move particles, the nearest ones.
 - 1,024 sources at once with `follow`, `pull` or `orbit`, and 32 lamps from particles. Lamps fly the average way of their particles, not that of a certain one, and know the ground but no walls.
 - `fx:burst`, a `child` and 2D scenes know no source: `follow`, `pull` and `orbit` do nothing there. 2D has no trails, surfaces and models either.

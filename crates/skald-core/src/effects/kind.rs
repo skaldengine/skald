@@ -1,5 +1,5 @@
 //! Aus der Beschreibung einer Quelle wird, was die Karte liest: Verläufe an festen Stellen, Kräfte, ein Muster-Stoß.
-use super::desc::{EmitterDesc, Hit, InWater, LookName, When};
+use super::desc::{EmitterDesc, Hit, InFlow, InWater, LookName, When};
 use skald_render::{self as r, EffectBatch, EffectKind, STEPS, Shade};
 
 /// Zwischen den Stützstellen einer Kurve, davor und dahinter gilt die nächste
@@ -29,6 +29,11 @@ impl EmitterDesc {
         use LookName::*;
         let own = matches!(self.look, Glow | Spark | Flame | Flash | Star | Haze | Shock);
         self.lit.unwrap_or(if own { 0.0 } else { 1.0 })
+    }
+    /// Was sie tut, solange der Rauch ihres Effekts gerechnet wird
+    pub fn beside_flow(&self) -> InFlow {
+        let puffs = self.model.is_empty() && matches!(self.look, LookName::Smoke | LookName::Flame);
+        self.in_flow.unwrap_or(if puffs { InFlow::Hide } else { InFlow::Keep })
     }
     /// Mit anderen Werten für seinen Shader
     pub fn shaded(&self, more: &Shade) -> Self {

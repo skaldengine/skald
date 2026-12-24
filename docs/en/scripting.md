@@ -50,6 +50,7 @@ end)
 | `say` | `who, sound, text, secs` | A character begins to speak, see [Faces](faces.md#speech) |
 | `hit` | `who, target, key, pos, dir` | A blade touches a character. `key` is what `attack` returned. |
 | `step` | `who, pos, force, on` | A foot touches the ground. `on` is the entity under it, nil for terrain: wood sounds different from snow. |
+| `ignite`, `doused`, `burnt` | `who, by, pos, value` | A thing [catches fire](materials.md#fire) (`by` = the thing that lit it, nil for anything else), goes out before its time, or has burnt down. `value` = how much of it is burnt, 0–1 |
 | `splash` | `who, pos, speed, size` | A body falls into the water. `speed` in m/s, `size` = its radius in metres |
 | `lightning` | `pos, distance, ground` | [Lightning](weather.md#in-scripts) flashes, `ground` = it struck the ground |
 | `thunder` | `pos, distance, volume` | Its thunder arrives |
@@ -207,6 +208,7 @@ Read and write:
 | `channels` | [Light channels](lights.md#channels) it listens to, a list of numbers |
 | `mark` | 0–255: a number that a [shader over the whole picture](shaders.md#what-is-seen-there) can read, for outlines |
 | `wet` | 0 = dry, 1 = soaked. Characters get wet in [rain](weather.md#what-gets-wet-and-white) and up to the waterline in water, and dry again. |
+| `burnt` | How much of it is [burnt](materials.md#fire), 0–1. Setting it to 0 makes it new again. Belongs to the saved game. |
 | `climb` | As in the scene file: true, false or nil |
 | `fire`, `fire_tint` | Power of its fire, and its tint as a vector |
 
@@ -214,7 +216,7 @@ Read and write:
 
 `e.net.<field>` are the values an entity [shares with other players](networking.md#thingname-shared-entities).
 
-Read only: `id`, `alive`, `tags`, `forward`, `right`, `up`, and `smooth_pos`: like `pos`, but it glides over stairs instead of jumping from step to step. Use it for cameras.
+Read only: `id`, `alive`, `tags`, `forward`, `right`, `up`, `burning` (height of its flames, 0–1, 0 = no fire), and `smooth_pos`: like `pos`, but it glides over stairs instead of jumping from step to step. Use it for cameras.
 
 | Method | Effect |
 |---|---|
@@ -222,6 +224,7 @@ Read only: `id`, `alive`, `tags`, `forward`, `right`, `up`, and `smooth_pos`: li
 | `e:rotate(yaw, pitch, roll)` | Set the rotation |
 | `e:teleport(pos, yaw)` | Move without a trace of motion; characters stop and settle, and let go of what they hang on |
 | `e:push(velocity, spin)` | Add to the velocity of a loose body |
+| `e:ignite(pos)`, `e:extinguish()` | Set it on [fire](materials.md#fire), at this place or at its foot, and put it out. `ignite` returns whether it burns now |
 | `e:collider(on)` | Switch the collider off or on again. It comes back where the entity is now. A boat only loses its deck and goes on floating. |
 | `e:paint{ material = "other", … }` | Exchange materials of this one entity, `e:paint{}` gives the old ones back |
 | `e:shade{ melt = 0.5 }`, `world:shade("ice", { melt = 0.5 })` | Values for a [shader of the game](shaders.md#from-a-script), for this thing or for a material everywhere. An empty table gives those of `materials.toml` back, without one it only returns what is set |

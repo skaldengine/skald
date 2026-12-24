@@ -2,6 +2,7 @@
 // Gegenstück: crates/skald-render/src/view/effects.rs und frame/effects/mod.rs
 #pragma once
 #include "common.slang"
+#include "flow_grid.slang"
 
 /// Ein lebendes Teilchen
 struct Part {
@@ -106,8 +107,9 @@ struct FxWorld {
     FxGust* gusts;
     FxTrail* trails;
     uint* trailing; // Nummern der Teilchen mit Spur
+    FlowGrid* flows; // wo Feuer und Rauch in der Nähe strömen
     uint gusts_n;
-    uint pad;
+    uint flows_n;
 };
 /// Ein Teilchen bringt andere hervor
 struct FxEvent {

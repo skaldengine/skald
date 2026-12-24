@@ -48,6 +48,8 @@ pub struct Desk {
     pub fewer: [f32; 2],
     /// Ferne Leute und Schwärme als ein Feld zeichnen, `quality.crowd`
     pub crowd: bool,
+    /// So viele Feuer und Rauchquellen in der Nähe strömen auf der Karte, `quality.smoke`
+    pub flows: usize,
     /// Die Karte soll neu gemessen werden
     pub detect: bool,
 }
@@ -56,6 +58,7 @@ impl Desk {
     pub fn carry(&mut self, old: &Desk) {
         (self.settings, self.machine) = (old.settings.clone(), old.machine.clone());
         (self.stats, self.detect, self.fewer, self.crowd) = (old.stats, old.detect, old.fewer, old.crowd);
+        self.flows = old.flows;
         (self.player, self.apart, self.pads) = (old.player, old.apart, old.pads.clone());
     }
     /// Öffnungswinkel samt Wunsch des Spielers. Teleaufnahmen bleiben, wie sie gedacht sind

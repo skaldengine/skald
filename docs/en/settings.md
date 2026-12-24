@@ -86,7 +86,7 @@ At the first start a game measures the graphics card with a few pictures of its 
 | `graphics.shadows` | low | high | high | high | high |
 | `graphics.indirect` | low | medium | high | ultra | cinematic |
 | `graphics.reflections` | low | medium | high | ultra | ultra |
-| `graphics.fog`, `water`, `effects` | low | medium | high | ultra | ultra |
+| `graphics.fog`, `water`, `smoke`, `effects` | low | medium | high | ultra | ultra |
 | `graphics.weather`, `geometry`, `textures` | low | medium | high | ultra | cinematic |
 | `graphics.texture_memory` | 70 % | 80 % | 84 % | 84 % | 88 % |
 | `graphics.particles` | low | medium | high | high | cinematic |

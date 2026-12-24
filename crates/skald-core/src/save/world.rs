@@ -116,6 +116,7 @@ impl World {
             let mut m = Thing::of(e).since(was);
             on(e, &mut m);
             self.note_broken(*id, &mut m);
+            self.note_burnt(*id, &mut m);
             self.note_effect(*id, &mut m);
             self.note_car(*id, &mut m);
             self.note_moor(*id, &mut m);
@@ -127,6 +128,7 @@ impl World {
             let mut m = Thing::of(e).since(&s.1);
             on(e, &mut m);
             self.note_broken(e.id, &mut m);
+            self.note_burnt(e.id, &mut m);
             self.note_effect(e.id, &mut m);
             self.note_car(e.id, &mut m);
             self.note_moor(e.id, &mut m);

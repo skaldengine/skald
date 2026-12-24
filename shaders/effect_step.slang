@@ -118,9 +118,11 @@ void born(FxBatch* b, float3 at, float4 rot, uint j, uint seed) {
     }
     p.pos = at + turned(rot, from) - b->step * back;
     p.vel = turned(rot, v);
-    if (b->shape == 3 && b->thing > 0) {
+    if (b->shape >= 3 && b->thing > 0) {
         float3 n;
         if (!on_surface(b, s, p.pos, n)) return;
+        // Nur ein Teil davon brennt: Was daneben läge, entsteht nicht, also bleibt es überall gleich dicht
+        if (b->shape == 4 && distance(p.pos, b->pos) > b->area.x) return;
         p.vel += n * b->outward * lerp(.5, 1.2, rnd(s));
     }
     // Erst jetzt: Gäbe es den Platz zurück, während andere einen nehmen, bekämen zwei denselben

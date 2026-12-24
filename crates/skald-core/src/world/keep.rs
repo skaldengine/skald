@@ -4,6 +4,7 @@
 use super::{
     CHAR, Entity, Sight, World, Yard,
     decals::Thrown,
+    fires::Blaze,
     pair::Pair,
     scape::Rooted,
     things::{Things, touched},
@@ -104,6 +105,7 @@ pub struct Kept {
     dents: BTreeMap<u32, Vec<f32>>,
     pairs: Vec<Pair>,
     cloths: BTreeMap<u32, Cloth>,
+    fires: BTreeMap<u32, Blaze>,
     garage: Option<cars::Kept>,
     reel: Option<crate::reel::Mark>,
     rooted: Option<Rooted>,
@@ -160,6 +162,7 @@ impl World {
             dents: self.wrecks.dents.clone(),
             pairs: self.pairs.now.clone(),
             cloths: self.cloths.list.clone(),
+            fires: self.fires.list.clone(),
             garage: self.garage.as_ref().map(|g| g.keep()),
             reel: self.reel.as_ref().and_then(|r| r.mark()),
             rooted: self.scape.as_ref().map(|s| s.keep()),
@@ -230,6 +233,7 @@ impl World {
         (self.wrecks.list, self.wrecks.dents) = (k.wrecks.clone(), k.dents.clone());
         self.pairs.now = k.pairs.clone();
         self.cloths.list = k.cloths.clone();
+        self.fires.list = k.fires.clone();
         if let (Some(g), Some(k)) = (&mut self.garage, &k.garage) {
             g.go_back(k, &mut self.audio);
         }

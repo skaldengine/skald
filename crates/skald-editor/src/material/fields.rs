@@ -8,7 +8,7 @@ use crate::{
     },
 };
 use skald_edit::Value;
-use skald_render::{FabricDesc, LayerDesc, MaterialDesc, PaintDesc, StackDesc};
+use skald_render::{BurnDesc, FabricDesc, LayerDesc, MaterialDesc, PaintDesc, StackDesc};
 use std::sync::OnceLock;
 
 type Line = (&'static str, &'static str, &'static str, Hint);
@@ -57,6 +57,15 @@ const FABRIC: &[(&str, &str, Hint)] = &[
     ("drape", "Long folds that hang down", Range(0.0, 1.0, "")),
     ("weave", "Threads", Choice(&["none", "plain", "twill", "satin", "knit"])),
     ("thread", "Thickness of a thread", Log(0.0002, 0.05, " m")),
+];
+const BURNS: &[(&str, &str, Hint)] = &[
+    ("after", "Catches fire after", Log(0.1, 120.0, " s")),
+    ("seconds", "One spot burns for", Log(1.0, 1200.0, " s")),
+    ("spread", "Fire runs over it", Log(0.005, 3.0, " m/s")),
+    ("heat", "Height of the flames", Range(0.1, 4.0, "")),
+    ("char", "How black it gets", Range(0.0, 1.0, "")),
+    ("away", "Burns away completely", Auto),
+    ("effect", "Effect on it", Asset(AssetKind::Effect)),
 ];
 const LAYER: &[(&str, &str, Hint)] = &[
     ("set", "Texture", Asset(AssetKind::Texture)),
@@ -126,6 +135,7 @@ pub fn own() -> &'static [Field] {
         let more = [
             ("paint", "Car paint", PAINT, plain(PaintDesc::default())),
             ("fabric", "Fabric", FABRIC, plain(FabricDesc::default())),
+            ("burns", "Fire", BURNS, plain(BurnDesc::default())),
         ];
         for (table, section, rows, all) in more.into_iter().chain(super::clear::tables()) {
             v.extend(rows.iter().map(|(key, title, hint)| {
@@ -152,7 +162,7 @@ mod tests {
     fn every_key_of_the_engine_has_a_field() {
         let keys = |v: Value| v.as_object().unwrap().keys().cloned().collect::<Vec<_>>();
         let have = |p: String| own().iter().any(|f| f.path == p);
-        let elsewhere = ["a", "b", "c", "layers", "paint", "fabric", "glass", "veil", "decal"];
+        let elsewhere = ["a", "b", "c", "layers", "paint", "fabric", "burns", "glass", "veil", "decal"];
         for (table, _, _, all) in super::super::clear::tables() {
             for k in keys(all) {
                 assert!(have(format!("{table}.{k}")), "{table}.{k} needs a line in material/clear.rs");
@@ -163,6 +173,9 @@ mod tests {
         }
         for k in keys(plain(FabricDesc::default())) {
             assert!(have(format!("fabric.{k}")), "{k} needs a line in FABRIC");
+        }
+        for k in keys(plain(BurnDesc::default())) {
+            assert!(have(format!("burns.{k}")), "{k} needs a line in BURNS");
         }
         for k in keys(plain(MaterialDesc::default())) {
             assert!(have(k.clone()) || elsewhere.contains(&k.as_str()), "{k} needs a line in OWN");

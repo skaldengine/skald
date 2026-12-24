@@ -234,6 +234,66 @@ fabric = { fuzz = 0.7, soft = 0.8 }
 
 In stock there are `linen`, `canvas`, `denim`, `corduroy`, `knit`, `wool`, `tweed`, `tartan`, `burlap`, `felt`, `velvet`, `silk`, `brocade` and `carpet`, each with a fitting table. `--color` of `tartan` dyes the ground between the stripes, that of `brocade` the cloth, and its ornament then takes a lighter tone of the same colour instead of gold.
 
+## Fire
+
+A material with a table `burns` catches fire, and whatever is made of it passes the fire on. An empty table is enough for wood:
+
+```toml
+[planks]
+a = { set = "planks", size = 1.2 }
+burns = {}
+
+[hay]
+a = { set = "straw", size = 0.8 }
+burns = { after = 0.6, seconds = 14, spread = 0.7, heat = 1.4, away = true }
+
+[curtain]
+fabric = { color = [0.3, 0.05, 0.05] }
+burns = { after = 0.8, seconds = 9, spread = 0.5, heat = 0.7, away = true }
+```
+
+```lua
+world:find("barrel"):ignite()                       -- a torch, a match, a spell
+on("burnt", function(ev) print(ev.who.name, "has burnt down") end)
+```
+
+The fire starts at one place and runs over the thing from there, faster upwards and with the wind. Its flames heat what stands close by: above them far, beside them less, below them hardly, and nothing behind a wall. What was hot long enough burns too. So a row of crates burns down one after the other, and a gap or a stone wall stops it. In the end the flames get small and go out. What is left is black, falls apart if it can [break](physics.md#things-that-break), or is gone with `away`.
+
+| Key of `burns` | Default | Meaning |
+|---|---|---|
+| `after` | 4 | Seconds beside a flame until it catches fire. No two things take exactly the same time |
+| `seconds` | 60 | How long one spot burns. A long beam lit at one end burns longer, because the fire first has to get to the other |
+| `spread` | 0.12 | How fast the fire runs over it, m/s |
+| `heat` | 1 | Height of the flames and how much they heat, 1 = wood |
+| `char` | 0.9 | How black it gets, 0 to 1 |
+| `away` | false | Burns away completely, like paper, hay and curtains: it dissolves, becomes invisible and loses its collider |
+| `effect` | `"burning"` | [Effect](effects.md) on it. With `shape = "surface"` its particles come only from where it burns |
+
+The whole scene: `skald recipe brand`.
+
+If several materials of a model burn, the one with the smallest `after` counts for the whole thing.
+
+Fires start with `e:ignite()`, `world:heat()`, an effect with [`ignites`](effects.md#write-one) such as an explosion or burning oil, and where [lightning](weather.md) strikes the ground. The `fire` of an entity, a torch on the wall for example, never lights anything by itself, or no tavern would last the evening. Where one should, call `world:heat(torch.pos, 0.4, dt)` while it is held against something.
+
+Rain puts out what stands in the open, a drizzle does not. What the rain has soaked takes up to five times as long to catch fire. Whatever sinks goes out.
+
+| In scripts | |
+|---|---|
+| `e:ignite(pos)` | Sets a thing on fire at the place nearest to `pos`, without it at its foot. Works with any model, also with a character and with a material without `burns`, which then burns like wood. Returns false if it cannot burn: burnt already, or under water |
+| `e:extinguish()` | Puts it out |
+| `e.burning`, `e.burnt` | Height of its flames and how much of it is burnt, 0 to 1. `e.burnt = 0` makes it new again |
+| `world:heat(pos, radius, seconds)` | Heats everything around like so many seconds in a flame, less towards the edge. Default 4 |
+| `world:heat_at(pos)` | How hot it is there, 1 = in the flames of wood. For damage: `if world:heat_at(hero.pos + v3(0, 1, 0)) > 0.5 then …` |
+| `world:quench(pos, radius, amount)` | A bucket of water: takes this much of the flames, 1 = all of them in the middle. Returns how many things went out |
+| `on("ignite", f)`, `on("doused", f)`, `on("burnt", f)` | `who`, `by`, `pos`, `value`, see [events](scripting.md#events) |
+
+- Only entities burn, those of `[[place]]` too. Grass and trees from `[[scatter]]` and landscapes do not, and neither do 2D scenes. Characters and what they carry never catch fire by themselves.
+- A thing burns as one box. Build a house that should burn bit by bit out of parts. Of a thing larger than 15 m only the part around its origin catches fire from others.
+- At most 256 things burn at once, the next ones wait until one goes out.
+- The colour of the thing changes through its `tint`. While it burns, a script cannot set that.
+- A saved game knows what burns and what is burnt. With [several players](networking.md) every program computes its own fire: tell the others what was lit. With `rollback` all see the same one.
+- Without anything hot it costs nothing, however many materials have `burns`.
+
 ## Fields and soil
 
 `earth`, `furrows`, `grain`, `sprouts`, `stubble`, `straw` and `leaves` from stock bring their depth with them: a picture of the height, and `depth` and `relief` in the layer.
