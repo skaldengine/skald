@@ -259,8 +259,7 @@ impl Net {
     }
 }
 const NOTHING: &str = "only a host or a helper of this server may give commands";
-const NO_WORLD: &str =
-    "this server keeps no world, so it does not remember people: see 'A world that stays' in the docs";
+const NO_WORLD: &str = "this server keeps no world, so it does not remember people. Start it with --world FOLDER";
 
 #[cfg(test)]
 mod tests {

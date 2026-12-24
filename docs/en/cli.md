@@ -74,6 +74,7 @@ Play as players see it. No reloading, no developer keys except the overlay.
 | `--host` | off | Let others join this game. `--port` chooses the UDP port, `--local` lets in only programs on this computer |
 | `--room`, `--relay ADDRESS`, `--relay-only` | | With `--host`: open a [room](networking.md#rooms) that others join with a code. `--relay` names the relay, also for a code after `--join`. With `--relay-only` nobody in the room learns the address of this computer |
 | `--name TEXT`, `--password TEXT` | | Name of the player, password of the game to join or to host |
+| `--world NAME` | | With `--host`: keep the world and everybody in it under this name, and go on in it next time. See [A world that stays](worlds.md) |
 | `--watch`, `--token TEXT`, `--no-take-over` | | With `--join`: only watch, a ticket from `skald net token`, and do not become the server when the [host leaves](networking.md#when-the-host-leaves) |
 | `--bench SECONDS` | | Measure that long, print the result as JSON, then quit: frame rate, 1 % and 0.1 % low, processor time per part, memory, time until the first picture, CPU and GPU time, render scale, time from input to picture, and the slowest frames with what they spent their time on. Use it with `--no-vsync`. |
 
@@ -114,7 +115,7 @@ Renders one picture, or a sheet of several, without a window and without a runni
 
 ### `skald host`
 
-A server without a window, graphics and sound. It prints one line of JSON per event and reads commands from its input. [Playing together](networking.md#commands) lists the options.
+A server without a window, graphics and sound. It prints one line of JSON per event and reads commands from its input. [Playing together](networking.md#commands) lists the options. With `--world FOLDER` its [world stays](worlds.md).
 
 ### `skald net sim|find|token|relay`, `skald directory`
 
@@ -292,6 +293,7 @@ The finished executable starts in full screen, or as the player has set it. It k
 | `--join ADDRESS`, `--host` | [Play together](networking.md) |
 | `--watch` | With `--join`: only watch |
 | `--server`, `--scene NAME`, `--players NUMBER`, `--keep FILE` | Only a server, without a picture: its scene, how many may play, and the file for what it remembers |
+| `--world NAME` | A [world that stays](worlds.md): with `--server` a folder, with `--host` a name among the saved games |
 | `--name TEXT`, `--password TEXT`, `--port NUMBER`, `--local` | For `--join`, `--host` and `--server` |
 | `--room`, `--relay ADDRESS`, `--relay-only` | A [room](networking.md#rooms) for `--host` and `--server`, or the relay of the code after `--join` |
 | `--help` | Show this list |

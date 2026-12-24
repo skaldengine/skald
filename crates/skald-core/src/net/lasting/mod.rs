@@ -72,7 +72,7 @@ pub struct Lasting {
     pub begin: Option<Begin>,
     den: Den,
     /// Fassung der Spielstände und des Spiels
-    edition: (u32, String),
+    pub edition: (u32, String),
     count: u64,
     seen: Option<Time>,
     /// Sekunden seit der letzten Sicherung
@@ -120,6 +120,11 @@ impl Lasting {
         }
         Ok(l)
     }
+    /// Etwas darin stammt aus einer älteren Fassung der Spielstände
+    pub fn is_old(&self) -> bool {
+        let now = self.edition.0;
+        self.version.is_some_and(|v| v < now) || self.people.iter().any(|p| p.1.version < now)
+    }
     /// Damit wird, wer es als Befehl sagt, Gastgeber dieser Welt. `None`: Sie hat schon einen
     pub fn claim(&self) -> Option<&str> {
         self.claim.as_deref()
@@ -165,8 +170,11 @@ impl Drop for Trial {
 }
 impl Net {
     /// Diese Welt soll bleiben. `name`: ein Ordner bei den Spielständen
-    pub(super) fn open_world(&mut self, name: &str) -> Result<()> {
-        if self.lasting.is_some() || TRIAL.get() {
+    pub fn open_world(&mut self, name: &str) -> Result<()> {
+        if self.is_busy() {
+            bail!("net.host: this game already has a connection, call net.leave() first");
+        }
+        if TRIAL.get() {
             return Ok(());
         }
         let dir = den_of(self.memory.dir(), name)?;

@@ -40,8 +40,6 @@ pub struct HostOpts {
     pub relay: Option<String>,
     /// Dürfen die anderen dort die eigene Adresse erfahren und es ohne ihn versuchen? `None`: wie in `net.toml`
     pub direct: Option<bool>,
-    /// Die Welt bleibt und liegt unter diesem Namen bei den Spielständen
-    pub world: Option<String>,
 }
 impl Default for HostOpts {
     fn default() -> Self {
@@ -60,7 +58,6 @@ impl Default for HostOpts {
             room: false,
             relay: None,
             direct: None,
-            world: None,
         }
     }
 }
@@ -103,10 +100,6 @@ impl Net {
                 Box::new(u.with_context(|| format!("UDP port {port} cannot be opened, another program uses it"))?)
             }
         };
-        // Zuletzt, was noch schiefgehen kann: Sonst hielte dieses Programm eine Welt offen, in der niemand ist
-        if let Some(name) = &o.world {
-            self.open_world(name)?;
-        }
         let direct = o.direct.unwrap_or(self.rules.desc.direct);
         let line: Box<dyn Line> = match (relay, self.lasting.as_ref().and_then(|l| l.room)) {
             (Some(at), Some(code)) => Box::new(Bridge::open_as(line, at, code, direct)),

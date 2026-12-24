@@ -56,7 +56,6 @@ impl Link {
             return Ok(());
         }
         let n = g.net.as_ref().context("--host and --join need a net.toml in the game: skald docs networking")?;
-        let mut n = n.borrow_mut();
         if let Some(to) = &self.join {
             let o = JoinOpts {
                 name: self.name.clone(),
@@ -68,12 +67,12 @@ impl Link {
                 direct: self.relay_only.then_some(false),
                 line: None,
             };
-            n.join(to, o)?;
+            n.borrow_mut().join(to, o)?;
             log::info!("Joining {to} …");
             return Ok(());
         }
         let base = HostOpts::default();
-        n.host(HostOpts {
+        let o = HostOpts {
             password: self.password.clone(),
             port: self.port,
             local: self.local || base.local,
@@ -81,11 +80,10 @@ impl Link {
             room: self.room,
             relay: self.relay.clone(),
             direct: self.relay_only.then_some(false),
-            world: self.world.clone(),
             ..base
-        })?;
-        n.begin_world(&mut g.world.borrow_mut());
-        log::info!("Open for others. Invitation: {}", invitation(&mut n, self.local));
+        };
+        g.host(o, self.world.as_deref())?;
+        log::info!("Open for others. Invitation: {}", invitation(&mut n.borrow_mut(), self.local));
         Ok(())
     }
 }

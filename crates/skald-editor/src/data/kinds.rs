@@ -78,6 +78,8 @@ pub const KINDS: &[Kind] = &[
             part("", "networking#net.toml"),
             part("[thing.*]", "networking#thing.<name>"),
             part("[state]", ""),
+            part("[voice]", "networking#voice"),
+            part("[world]", "networking#world"),
             part("[message.*]", "networking#message.<name>"),
         ],
         ..GAME

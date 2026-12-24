@@ -70,6 +70,9 @@ pub struct Person {
     pub place: Option<Spot>,
     /// `p.kept` der Skripte
     pub kept: Value,
+    /// Fassung der Spielstände, aus der das stammt
+    #[serde(skip)]
+    pub version: u32,
 }
 #[derive(Default)]
 pub struct People {
@@ -95,7 +98,7 @@ impl People {
         let now = today();
         self.note(who, |p| {
             if p.first == 0 {
-                p.first = now;
+                (p.first, p.version) = (now, u32::MAX);
             }
             (p.last, p.name) = (now, name.into());
         });
@@ -109,6 +112,12 @@ impl People {
         if *p != old {
             self.dirty.insert(who);
         }
+    }
+    /// Alle, deren Datei aus einer älteren Fassung stammt. Sie werden angehoben und neu geschrieben
+    pub fn old(&mut self, version: u32) -> impl Iterator<Item = &mut Person> {
+        let old: Vec<Who> = self.all.iter().filter(|p| p.1.version < version).map(|p| *p.0).collect();
+        self.dirty.extend(old);
+        self.all.values_mut().filter(move |p| p.version < version)
     }
     /// Muss noch einmal auf die Platte
     pub fn again(&mut self, who: impl IntoIterator<Item = Who>) {

@@ -2,10 +2,10 @@
 use super::{
     super::{
         R,
-        access::{table_or, with},
+        access::table_or,
         error::{bad, err},
     },
-    NetU, net,
+    NetU, lasting, net,
 };
 use crate::net::{Halt, HostOpts, JoinOpts, Net, News};
 use mlua::{Lua, Table, UserDataMethods};
@@ -74,16 +74,9 @@ pub(super) fn methods<M: UserDataMethods<NetU>>(m: &mut M) {
             room: h.room,
             relay: h.relay,
             direct: h.direct,
-            world: h.world,
             ..Default::default()
         };
-        net(lua, |n| {
-            if n.replaying {
-                return Ok(());
-            }
-            n.host(o).map_err(err)?;
-            with(lua, |w| n.begin_world(w))
-        })
+        if net(lua, |n| Ok(n.replaying))? { Ok(()) } else { lasting::host(lua, o, h.world.as_deref()) }
     });
     m.add_method("join", |lua, _, (to, t): (String, Option<Table>)| {
         let j: Joining = table_or(lua, t)?;

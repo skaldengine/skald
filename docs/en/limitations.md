@@ -49,6 +49,7 @@ Skald 0.2.0 is an early version. Formats, script functions and commands can stil
 
 - In a [split screen](building-blocks.md#skaldplayers) the echo of the room, `world.weather`, the wind that moves cloth and the grip of roads follow the first picture, and there is no frame generation. Every picture costs about what a whole one of its size costs.
 - [Playing together](networking.md) has only been tried on one computer, over simulated bad lines and between programs on it. Nobody has played it over the internet yet, neither directly nor through a [relay](networking.md#rooms).
+- A [world that stays](worlds.md) runs in one program and shows one scene at a time. It was tried with simulated players only, never with 60 real ones.
 - A [relay](networking.md#rooms) is needed for a room, and nobody runs one for you. Relays and all connections use IPv4. Where both routers give every connection a new port, everything stays on the relay, which makes the way longer.
 - On a server, [simulated water](scene-format.md#water-that-rises-and-runs) of a [landscape](land.md) lies only around its own camera, not around players far away from it. With `rollback` a lake of a landscape with `sim` is flat for whatever swims in it.
 - A game with a server computes walking, [climbing and swimming](traversal.md#with-a-server) figures, [mounts](riding.md#with-several-players) and [cars](cars.md) ahead. Carts, boats and loose bodies answer after one round trip.

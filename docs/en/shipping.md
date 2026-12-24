@@ -41,10 +41,11 @@ A server computes the whole world, so everything one bumps into, walks on or wai
 
 ```sh
 "./My Game Server" --scene arena --players 16 --keep standings.json
+"./My Game Server" --world worlds/home
 "./My Game Server" --room --relay relay.example.org
 ```
 
-`--help` lists the arguments. It prints one line of JSON per event and reads commands from its input, as [`skald host`](networking.md#commands) does. If it cannot start, it says why and ends with exit code 1.
+`--help` lists the arguments. It prints one line of JSON per event and reads commands from its input, as [`skald host`](networking.md#commands) does. If it cannot start, it says why and ends with exit code 1. With `--world` it keeps [its world and everybody in it](worlds.md), and that page also shows how it becomes a service.
 
 - Build it from the same files as the game. Players with other files cannot come in, so a new version of the game needs a new server.
 - Everything is in one `base.skp`. `--split` chooses another [way](#ways-to-split), the one in `game.toml` counts only for the game.
