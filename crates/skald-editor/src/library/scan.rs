@@ -118,6 +118,9 @@ fn scan(a: &Assets) -> All {
             add(AssetKind::Prefab, n, a.game.join(f), None);
         }
     }
+    for (n, s) in super::sprites::all(a) {
+        add(AssetKind::Sprite, &n, a.game.join(s.file), Some(hash(&s.stamp)));
+    }
     for n in a.list("effects", "toml") {
         add(AssetKind::Effect, &n, a.game.join("effects").join(format!("{n}.toml")), None);
     }

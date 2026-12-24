@@ -12,10 +12,13 @@ pub enum AssetKind {
     Sound,
     Sky,
     Effect,
+    /// Bild oder Figur für 2D
+    Sprite,
 }
 impl AssetKind {
-    pub const ALL: [Self; 8] = [
+    pub const ALL: [Self; 9] = [
         Self::Model,
+        Self::Sprite,
         Self::Prefab,
         Self::Character,
         Self::Material,
@@ -34,11 +37,12 @@ impl AssetKind {
             Self::Sound => "Sounds",
             Self::Sky => "Skies",
             Self::Effect => "Effects",
+            Self::Sprite => "Sprites",
         }
     }
     /// Kann für sich in der Szene stehen
     pub fn stands(self) -> bool {
-        matches!(self, Self::Model | Self::Prefab | Self::Character | Self::Effect)
+        matches!(self, Self::Model | Self::Prefab | Self::Character | Self::Effect | Self::Sprite)
     }
     pub fn icon(self) -> &'static str {
         match self {
@@ -50,6 +54,7 @@ impl AssetKind {
             Self::Sound => icons::SPEAKER_HIGH,
             Self::Sky => icons::CLOUD_SUN,
             Self::Effect => icons::SPARKLE,
+            Self::Sprite => icons::PERSON_ARMS_SPREAD,
         }
     }
 }

@@ -125,7 +125,7 @@ The menu *Create* makes what is no model: lights, fire, mist, wind, triggers, ro
 
 Ropes, cloth, wheels and volumes follow every change while you edit. During play, wind and other volumes and the values of vehicles can be changed too, the rest counts from the next start.
 
-Drag a model, prefab, character or effect from the library into the picture: it already stands there while you drag, on the surface under the mouse. Hold Shift to align it with the slope. A material goes onto the thing under the mouse.
+Drag a model, prefab, character, effect or, in a [2D scene](#2d-scenes), a sprite from the library into the picture: it already stands there while you drag, on the surface under the mouse. Hold Shift to align it with the slope. A material goes onto the thing under the mouse.
 
 Drop a model (`.glb`, `.gltf`, `.vrm`, `.fbx`, `.usdz`, `.usd`, `.obj`), a motion (`.bvh`, `.vrma`) or a whole folder from the file manager into the window, or choose it with *File, Import models …* (Ctrl+Shift+I). There you can also give the options of [`skald import`](cli.md#skald-import-file), such as `--scale 0.01`. The model appears in the library, what was taken and what not stands in the console. Import a changed file again in the same way: your own changes to its materials [stay](importing.md#importing-again).
 
@@ -362,7 +362,7 @@ The numbers come from the editor with its interface around the picture. The fini
 
 ## 2D scenes
 
-A [2D scene](2d.md) is shown straight from the front, with a grid of 1 m and 10 m over the picture. The right or middle mouse button moves the view, the wheel zooms. Click a picture to select it: a line shows its edge, a green one its body, a circle the reach of its lamp. Moving, rotating, scaling, snapping, copying and the inspector work as in 3D, and prefabs can be dragged in from the library. Pictures, bodies, layers, tiles, water and air follow every change at once.
+A [2D scene](2d.md) is shown straight from the front, with a grid of 1 m and 10 m over the picture. The right or middle mouse button moves the view, the wheel zooms. Click a picture to select it: a line shows its edge, a green one its body, a circle the reach of its lamp. Moving, rotating, scaling, snapping, copying and the inspector work as in 3D, and prefabs and [sprites](2d.md) can be dragged in from the library: *Sprites* there are the pictures and figures in `sprites/`, and *Show it in motion* in the menu of one opens it in the panel [Sprites](#sprites). Pictures, bodies, layers, tiles, water and air follow every change at once.
 
 What is selected has squares to drag, all of them with the tool Select, and those that no other handle covers with the other tools:
 

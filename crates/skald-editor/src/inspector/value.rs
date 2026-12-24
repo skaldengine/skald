@@ -8,7 +8,7 @@ use super::{
     schema::Field,
     shade, strict, text, thing,
 };
-use crate::{editor::Cx, theme};
+use crate::{asset::AssetKind, editor::Cx, theme};
 use egui::{Button, DragValue, RichText, Ui, vec2};
 use skald_edit::{Item, Value, json, schema::equal};
 
@@ -41,6 +41,11 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field, vals: &[Value]) -
             choice(ui, c, now, same)
         }
         (Hint::Either(all), _) if !first.is_array() => strict::either(ui, all, first, same),
+        // Als Tabelle hat es eigene Felder, eines davon ist `image`
+        _ if matches!(f.path.as_str(), "sprite" | "sprite.image") && first.is_string() => {
+            let now = first.as_str().unwrap_or_default();
+            pick::one(ui, cx, AssetKind::Sprite, now, same).map(|n| Change::All(json!(n)))
+        }
         _ if f.path == "paint" || f.path.ends_with(".paint") => pick::paint(ui, cx, items, first).map(Change::All),
         (Hint::Shader, _) => shade::name(ui, cx, items, first.as_str().unwrap_or_default(), same),
         (Hint::Values, _) => shade::of_material(ui, cx, items, first),
