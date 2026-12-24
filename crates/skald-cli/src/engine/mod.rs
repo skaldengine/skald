@@ -65,7 +65,7 @@ pub struct Engine {
     /// Was die angekündigte Szene braucht, damit der Wechsel nicht rechnen muss
     ahead: Option<(String, Needs)>,
     /// Stand der Zonen und der Ankündigung, für den `stock` gerade sorgt
-    key: (u64, bool),
+    key: (u64, u8),
     /// Das Wasser, das der Renderer zuletzt gemeldet bekam
     flood: Option<Arc<skald_render::WaterSet>>,
     /// Seitdem wartet das Spiel auf seine neue Szene

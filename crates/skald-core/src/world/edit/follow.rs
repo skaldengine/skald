@@ -101,7 +101,7 @@ impl World {
         if zone != f.zone {
             f.zone = zone;
             self.drop_zones()?;
-            self.plan_zones();
+            self.plan_zones(a);
             self.tend_zones(a, true)?;
         }
         self.follow_canvas(&mut f.flat);

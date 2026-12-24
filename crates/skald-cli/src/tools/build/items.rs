@@ -32,6 +32,7 @@ impl Items {
         i.sources(a)?;
         i.nets(a)?;
         i.lands(a)?;
+        i.outlooks(a)?;
         i.sounds(a)?;
         CharDesc::cook_moves(a)?;
         i.motions(game, a);
@@ -39,7 +40,7 @@ impl Items {
         i.speech(game, a)?;
         Ok(i.0.into_iter().map(|(path, from)| Item { path, from }).collect())
     }
-    fn add(&mut self, from: PathBuf, to: String) {
+    pub(super) fn add(&mut self, from: PathBuf, to: String) {
         self.0.insert(to, from);
     }
     /// Alles aus einem Ordner, unter denselben Namen
@@ -75,23 +76,14 @@ impl Items {
     /// Aufbereitete Modelle, Himmel und Texturen
     fn art(&mut self, a: &Assets, need: &Needs) -> Result<()> {
         let ck = &a.cook;
-        for m in &need.models {
-            self.add(ck.mesh_files(m).1, mesh(m));
-            for (f, to) in ck.beside_mesh(m) {
-                self.add(f, format!("cache/cooked/{to}"));
-            }
-        }
+        self.models(a, need);
         for s in a.skies()? {
             self.add(ck.sky_files(&s).1, sky(&s));
         }
         for s in a.lamp_pictures() {
             self.add(ck.lamp_files(&s).1, format!("cache/cooked/{s}.lamp.skt"));
         }
-        for s in &need.sets {
-            for (f, to) in ck.set_files(s).1.into_iter().zip(set(s)) {
-                self.add(f, to);
-            }
-        }
+        self.sets(a, need);
         self.all(["font.skt", "blue.skt"].map(|f| ck.cooked.join(f)).into(), "cache/cooked");
         Ok(())
     }

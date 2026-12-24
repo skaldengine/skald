@@ -56,12 +56,7 @@ impl Plot {
     fn new(a: &Assets, z: &ZoneDesc, chars: HashMap<String, Kind>, land: Option<&Height>) -> Result<Self> {
         let desc = a.scene(&z.scene)?;
         let own = desc.height.is_some();
-        let mut w = World::empty(a, &z.scene, desc, 7)?;
-        if !own {
-            w.height = land.map(|h| Arc::new(h.moved(-z.pos)));
-        }
-        w.chars = chars;
-        let born = w.furnish_scene(a)?;
+        let (mut w, born) = built(a, z, desc, chars, land)?;
         let height = w.height.take().filter(|_| own).map(|h| h.moved(z.pos));
         let all = w.entities.take().map(|x| x.0);
         let things = all.map(|e| (w.phys.solid_of(e.id), e)).map(|(s, e)| (e, s)).collect();
@@ -120,6 +115,23 @@ impl Plot {
         all.sort_unstable_by_key(|i| i.1);
         all
     }
+}
+/// Die Welt einer Zone, um ihren eigenen Nullpunkt. `land`: Boden der Szene, in der sie liegt
+pub(super) fn built(
+    a: &Assets,
+    z: &ZoneDesc,
+    desc: SceneDesc,
+    chars: HashMap<String, Kind>,
+    land: Option<&Height>,
+) -> Result<(World, Vec<(u32, String)>)> {
+    let own = desc.height.is_some();
+    let mut w = World::empty(a, &z.scene, desc, 7)?;
+    if !own {
+        w.height = land.map(|h| Arc::new(h.moved(-z.pos)));
+    }
+    w.chars = chars;
+    let born = w.furnish_scene(a)?;
+    Ok((w, born))
 }
 trait Move {
     fn moved(&mut self, by: Vec3);

@@ -1,7 +1,7 @@
 //! Was beim Start ohne Grafikkarte geht: Dateien, Himmel und die Welt. Es beginnt, noch bevor es ein Fenster gibt.
 use anyhow::Result;
 use skald_core::{
-    assets::{Assets, Needs, Skies},
+    assets::{Assets, Far, Needs, Skies},
     files::Workspace,
     scene::SceneDesc,
     script::Game,
@@ -50,6 +50,7 @@ impl Ahead {
         let (tell, side) = channel();
         let find = move || {
             let mut a = opened.map_or_else(|| Assets::open(&root, &game), Ok)?;
+            a.far = Far::Now;
             let scene = scene.unwrap_or(a.info.start.clone());
             // Danach können die Shader schon anfangen
             let _ = tell.send((a.shaders(), SceneDesc::head(&a, &scene)?.is_flat()));

@@ -72,6 +72,8 @@ pub struct Resources {
     /// Zählt jede Änderung an den Werten der Materialien
     looks: u32,
     descs: Vec<(String, MaterialDesc)>,
+    /// Materialien der Fernsichten. Sie stehen in keiner Datei und kommen hinter die des Spiels
+    more: Vec<(String, MaterialDesc)>,
     /// Nicht alle Textursätze sind da, weil das Spiel szenenweise lädt
     pub partial: bool,
     /// Bilderfolgen von Rauch und Brand aus `volumes/`
@@ -111,6 +113,7 @@ impl Resources {
             new_materials: true,
             looks: 0,
             descs: vec![],
+            more: vec![],
             partial: false,
             volumes: HashMap::new(),
             holes: vec![],
