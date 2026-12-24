@@ -199,10 +199,6 @@ impl Desk {
         s.e.r.quality.scale = 0.75;
         self.game = Some(Box::new(s));
         self.busy = 90;
-        // Geladen wurden die Dateien. Was seither zurückgeholt oder geändert wurde, fehlt der Welt noch
-        if self.shell.ed.docs.p.is_dirty() {
-            self.rebuild();
-        }
     }
 
     /// Ein Fenster rechnen und zeichnen. `keys`: Eingabe für das Spiel
