@@ -1,6 +1,7 @@
 //! Nachschub neben dem Spiel: Hintergrund-Threads lesen Netze und Texturen, packen sie aus und legen sie fertig auf die
 //! Karte. Das Spiel hängt sie nur noch ein und wartet auf nichts.
 use anyhow::Result;
+use skald_asset::quietly;
 use skald_core::assets::Cooker;
 use skald_gpu::{Gpu, Loader};
 use skald_render::{GpuMesh, Names, SetImages};
@@ -44,6 +45,10 @@ struct Desk {
     busy: Vec<Job>,
     names: Names,
     calm: bool,
+    /// Jemand wartet auf das erste Bild: Was noch nicht aufbereitet ist, kommt erst einmal klein
+    soon: bool,
+    /// Das erste Bild ist gleich da: Aufbereiten lässt dem Spiel ab jetzt den Vortritt
+    aside: bool,
     stop: bool,
 }
 type Shared = Arc<(Mutex<Desk>, Condvar)>;
@@ -74,8 +79,19 @@ impl Supply {
     }
     /// `true`: Das Spiel läuft, also sparsam arbeiten
     pub fn calm(&self, on: bool) {
-        self.desk.0.lock().unwrap().calm = on;
+        {
+            let mut d = self.desk.0.lock().unwrap();
+            (d.calm, d.aside) = (on, d.aside && on);
+        }
         self.desk.1.notify_all();
+    }
+    /// Für ein Fenster: das erste Bild so früh wie möglich, scharf wird es danach
+    pub fn soon(&self) {
+        self.desk.0.lock().unwrap().soon = true;
+    }
+    pub fn aside(&self) {
+        let mut d = self.desk.0.lock().unwrap();
+        d.aside = d.soon;
     }
     /// Nichts bestellt und nichts unterwegs
     pub fn idle(&self) -> bool {
@@ -101,6 +117,11 @@ impl Drop for Supply {
     }
 }
 
+/// Wie eine Arbeit zu machen ist, siehe [`Desk`]
+struct How {
+    quiet: bool,
+    soon: bool,
+}
 struct Hand {
     nr: usize,
     desk: Shared,
@@ -110,10 +131,10 @@ struct Hand {
 }
 impl Hand {
     fn work(mut self) {
-        while let Some((job, names)) = self.next() {
+        while let Some((job, names, how)) = self.next() {
             let t = Instant::now();
             job.name().1.clone_into(&mut self.l.what);
-            let p = self.make(&job, &names);
+            let p = quietly(how.quiet, || self.make(&job, &names, how.soon));
             skald_gpu::mark("loading", job.name().1, t, 0);
             log::debug!("{job:?} ready after {:.0} ms", t.elapsed().as_secs_f32() * 1000.0);
             if self.tx.send((job, p)).is_err() {
@@ -121,7 +142,7 @@ impl Hand {
             }
         }
     }
-    fn next(&mut self) -> Option<(Job, Names)> {
+    fn next(&mut self) -> Option<(Job, Names, How)> {
         let mut d = self.desk.0.lock().unwrap();
         loop {
             if d.stop {
@@ -132,7 +153,7 @@ impl Hand {
             {
                 d.busy.push(j.clone());
                 self.l.calm = d.calm;
-                return Some((j, d.names.clone()));
+                return Some((j, d.names.clone(), How { quiet: d.calm || d.aside, soon: d.soon }));
             }
             if self.nr > 0 && d.calm {
                 self.l.rest();
@@ -140,10 +161,10 @@ impl Hand {
             d = self.desk.1.wait(d).unwrap();
         }
     }
-    fn make(&mut self, j: &Job, names: &Names) -> Result<Piece> {
+    fn make(&mut self, j: &Job, names: &Names, soon: bool) -> Result<Piece> {
         Ok(match j {
             Job::Set(n, top) => {
-                let (t, full) = self.cook.set_fit(n, *top)?;
+                let (t, full) = if soon { self.cook.set_soon(n, *top)? } else { self.cook.set_fit(n, *top)? };
                 Piece::Set(n.clone(), SetImages::ready(&mut self.l, n, &t, full)?)
             }
             Job::Mesh(n) => {

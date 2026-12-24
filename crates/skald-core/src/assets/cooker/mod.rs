@@ -20,6 +20,7 @@ use skald_asset::make;
 use skald_packages::Packages;
 use skald_ui::{Folder, Unsaved};
 use std::{
+    collections::BTreeMap,
     path::{Path, PathBuf},
     sync::{Arc, Mutex},
     time::UNIX_EPOCH,
@@ -42,6 +43,8 @@ pub struct Cooker {
     /// sondern zum Benutzer
     kept: PathBuf,
     marked: Arc<Mutex<mesh::Marked>>,
+    /// Textursätze, von denen es erst die kleinen Stufen gibt, siehe [`Self::set_soon`]
+    begun: Arc<Mutex<BTreeMap<String, Arc<texture::Turn>>>>,
     packs: Packages,
     /// Texte aus dem Editor, die noch nicht gespeichert sind
     unsaved: Unsaved,
@@ -69,6 +72,7 @@ impl Cooker {
             own,
             cooked,
             marked: Default::default(),
+            begun: Default::default(),
             packs: folder.packs.clone(),
             unsaved: folder.unsaved.clone(),
         }

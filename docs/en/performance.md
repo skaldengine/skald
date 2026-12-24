@@ -141,11 +141,13 @@ A texture set at 4096 × 4096 takes about 64 MB of graphics memory, at 2048 × 2
 
 ## Start
 
-Shaders, the files of the game, the world of the first scene, models and textures load at the same time on several cores. Textures come coarse first, and before the first picture those that are seen from close up get finer for at most 0.8 s. The rest sharpens while the game runs. The log of `skald play` says where the time went (the numbers here only show the format):
+Shaders, the files of the game, the world of the first scene, models and textures load at the same time on several cores. Textures come coarse first, and before the first picture those that are seen from close up get finer for at most 0.15 s. The rest sharpens while the game runs. The log of `skald play` says where the time went (the numbers here only show the format):
 
 ```
 Loaded after 2.4 s (files 0.2, shaders 0.3, basics 0.4, models 0.7, world 0.1, textures 0.6), …
 ```
+
+The first start of a game also converts its pictures into the format of the graphics card, which takes most of the time for large ones. In a window, only the levels up to 512 × 512 are converted before the first picture. The full pictures follow while the game runs: first those that are seen from close up, then all others, on half of the cores and behind the game. Close the game earlier and the next start continues with what is missing. Measure frame times from the second start on. Everything without a window (`skald dev --headless`, `shot`, `compare`, `test`, `build`) converts all of it first, so that pictures are always the same.
 
 `shaders` is long only the first time after an update of the driver or the engine. A long `world` usually means `[[scatter]]` on models with many triangles or a missing file of [ways](ai.md). Models, textures and sounds that `skald build` has packed need no conversion.
 
