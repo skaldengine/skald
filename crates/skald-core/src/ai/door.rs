@@ -40,11 +40,14 @@ impl Nav {
             };
             self.doors = self.desc.door.iter().map(new).collect();
             self.shut = self.desc.door.iter().map(|d| d.locked).collect();
+            self.gone = vec![false; self.doors.len()];
         }
         let mut marks = vec![];
         for (k, d) in self.doors.iter_mut().enumerate() {
             let gone = d.id != 0 && w.get(d.id).is_none();
             if gone {
+                // Ging nur ihre Zone, dann kommt sie so wieder, wie sie war
+                self.gone[k] = w.place_of(d.id).is_some();
                 d.id = 0;
             }
             if d.id != 0 {
@@ -105,7 +108,8 @@ impl Nav {
     }
     /// Türen bewegen
     pub(crate) fn doors(&mut self, w: &mut World, _frame: u32) {
-        for d in self.doors.iter_mut().filter(|d| d.id != 0) {
+        for (d, gone) in self.doors.iter_mut().zip(&mut self.gone).filter(|d| d.0.id != 0) {
+            *gone = w.wrecks.list.get(&d.id).is_some_and(|b| b.standing() < 0.25);
             let near = |e: &crate::world::Entity| {
                 let r = e.char.as_ref().map_or(0.0, |c| c.desc.radius * e.scale.x);
                 e.char.is_some() && (e.pos - d.at).with_y(0.0).length() < r + d.desc.depth + 0.35 && e.visible

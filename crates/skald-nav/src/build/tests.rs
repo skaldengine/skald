@@ -12,9 +12,12 @@ fn cube(low: [f32; 3], high: [f32; 3]) -> Shape {
     Shape { tris: f.iter().flat_map(|q| [[p(q[0]), p(q[1]), p(q[2])], [p(q[0]), p(q[2]), p(q[3])]]).collect() }
 }
 fn world(shapes: &[Shape], b: &Body) -> Mesh {
+    marked(shapes, b, &[])
+}
+fn marked(shapes: &[Shape], b: &Body, marks: &[Mark]) -> Mesh {
     let r = Raster::default();
     let land = |_, _| Some((0.0, 1.0));
-    let site = Site { shapes, land: &land, hollow: &|_| false, water: &|_, _| None, marks: &[] };
+    let site = Site { shapes, land: &land, hollow: &|_| false, water: &|_, _| None, marks };
     let mut m = Mesh::new(r, (-2, -2), (4, 4));
     let all = (-2..2).flat_map(|x| (-2..2).map(move |z| (x, z)));
     m.set(all.map(|t| Arc::new(build(&site, b, &r, t))).collect());
@@ -73,6 +76,22 @@ fn around_a_wall() {
     let mut w = vec![];
     m.walls(spot(&m, 0.0, 0.0, -1.0), 1.0, &mut w);
     assert!(!w.is_empty());
+}
+#[test]
+fn a_locked_door_is_a_wall_until_it_is_gone() {
+    let wall = [cube([-32.0, 0.0, -0.2], [3.0, 3.0, 0.2]), cube([5.0, 0.0, -0.2], [32.0, 3.0, 0.2])];
+    let ring = [[3.0, -0.6], [5.0, -0.6], [5.0, 0.6], [3.0, 0.6]].map(Vec2::from).to_vec();
+    let m = marked(&wall, &Body::default(), &[Mark { area: crate::DOOR, ring, low: -1.0, high: 3.0 }]);
+    let (a, b) = (spot(&m, 4.0, 0.0, -3.0), spot(&m, 4.0, 0.0, 3.0));
+    let through = |f: &Filter| {
+        let line = m.ray_over(a, b.at, |p| f.per_metre(m.area(p)).is_some()).wall.is_none();
+        assert_eq!(m.path(&mut Scratch::default(), a, b, f).unwrap().whole, line);
+        line
+    };
+    assert!(m.ray(a, b.at).wall.is_none());
+    assert!(through(&Filter::default()));
+    assert!(!through(&Filter { shut: &[true], ..Default::default() }));
+    assert!(through(&Filter { shut: &[true], gone: &[true], ..Default::default() }));
 }
 #[test]
 fn bridge_and_below() {

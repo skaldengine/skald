@@ -135,7 +135,10 @@ fn ways<M: UserDataMethods<NavU>>(m: &mut M) {
         attempt(lua, |w| {
             mesh(w, |n, _| {
                 let Some(s) = n.spot(0, a.0) else { return Ok((a, true)) };
-                let r = n.nets[0].mesh.ray(s, b.0);
+                let (net, f) = (&n.nets[0].mesh, n.filter(&BTreeMap::new()));
+                // Wer schon steht, wo niemand hindurch soll, etwa im tiefen Wasser, kommt überall hin
+                let free = |p: u32| f.per_metre(net.area(p)).is_some();
+                let r = net.ray_over(s, b.0, |p| free(p) || !free(s.poly));
                 Ok((V3(r.at.at), r.wall.is_some()))
             })
         })
@@ -146,13 +149,19 @@ fn ways<M: UserDataMethods<NavU>>(m: &mut M) {
             mesh(w, |n, _| {
                 let k = agent(n, name.as_deref())?;
                 let (Some(from), Some(to)) = (n.spot(k, a.0), n.spot(k, b.0)) else { return Ok(None) };
-                if n.nets[k].mesh.ray(from, to.at).wall.is_none() {
-                    return Ok(Some(b));
-                }
                 let mut s = std::mem::take(&mut n.scratch);
-                let p = n.nets[k].mesh.path(&mut s, from, to, &n.filter(&BTreeMap::new()));
+                let (net, f) = (&n.nets[k].mesh, n.filter(&BTreeMap::new()));
+                // Geradeaus nur, wo es unterwegs nicht teurer wird als hier: Sonst ist außen herum vielleicht besser
+                let rate = |p: u32| f.per_metre(net.area(p));
+                let easy = |p: u32| rate(from.poly).is_none_or(|here| rate(p).is_some_and(|c| c <= here));
+                let to = if net.ray_over(from, to.at, easy).wall.is_none() {
+                    Some(b)
+                } else {
+                    let p = net.path(&mut s, from, to, &f);
+                    p.and_then(|p| net.corners(&p, 0, from.at, 1, false).first().map(|c| V3(c.at)))
+                };
                 n.scratch = s;
-                Ok(p.and_then(|p| n.nets[k].mesh.corners(&p, 0, from.at, 1, false).first().map(|c| V3(c.at))))
+                Ok(to)
             })
         })
     });

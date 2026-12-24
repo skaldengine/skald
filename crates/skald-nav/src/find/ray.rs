@@ -16,6 +16,10 @@ pub struct Wall {
 }
 impl Mesh {
     pub fn ray(&self, from: Spot, to: Vec3) -> Wall {
+        self.ray_over(from, to, |_| true)
+    }
+    /// Dasselbe, nur über Vielecke, die `pass` erlaubt: Vor einer abgeschlossenen Tür ist dann Schluss wie vor einer Wand
+    pub fn ray_over(&self, from: Spot, to: Vec3, pass: impl Fn(Ref) -> bool) -> Wall {
         let mut s = from;
         let mut last = NONE;
         for _ in 0..256 {
@@ -51,7 +55,7 @@ impl Mesh {
             if next == NONE {
                 next = self.round(s.poly, at, d.normalize_or_zero());
             }
-            if next == NONE {
+            if next == NONE || !pass(next) {
                 let y = self.height(Spot { at, poly: s.poly });
                 let at = Spot { at: Vec3::new(at.x, y, at.z), poly: s.poly };
                 return Wall { at, wall: Some(t.edge(p, out.1)) };

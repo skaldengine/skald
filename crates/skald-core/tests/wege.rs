@@ -81,6 +81,29 @@ fn a_zone_takes_along_what_its_things_point_at() {
     near(*bridge.p.last().unwrap(), 8.0, 3.0);
     near(bridge.desc.end.unwrap(), 8.0, 3.0);
 }
+/// Eingeschlagen, entfernt, aus dem Spielstand: Wo keine Tür mehr ist, ist auch nichts abgeschlossen
+#[test]
+fn a_locked_door_that_is_gone_stops_nobody() {
+    let cube = |x: f32, y: f32, size: &str| {
+        format!("[[entity]]\npos = [{x}, {y}, 0]\ncollider = {{ shape = \"box\", size = [{size}] }}\n")
+    };
+    let walls = [cube(-3.5, 1.0, "2.5, 1, 0.1"), cube(3.5, 1.0, "2.5, 1, 0.1"), cube(0.0, -0.5, "6, 0.5, 4")].concat();
+    let door = cube(0.0, 1.0, "1, 1, 0.05").replace("pos", "name = \"door\"\npos");
+    let scene = format!("[nav]\ncell = 0.25\n{walls}{door}[[nav.door]]\nname = \"door\"\nlocked = true\n");
+    let (a, mut g) = begin("wege_tuer", &scene, &[]);
+    let ways = "local a, b = v3(0, 0, 3), v3(0, 0, -3) local _, wall = nav:walk(a, b)
+        return nav:path(a, b).whole, wall, nav:next(a, b).z < -2";
+    run(&mut g, &a, 2);
+    assert_eq!(g.eval(ways).unwrap(), "false true false");
+    g.eval("world:find('door'):remove()").unwrap();
+    run(&mut g, &a, 2);
+    assert_eq!(g.eval(ways).unwrap(), "true false true");
+    let store = g.world.borrow_mut().kept(true);
+    let mut g = Game::new(&a, "s", store).unwrap();
+    run(&mut g, &a, 2);
+    assert_eq!(g.eval("return world:find('door') == nil").unwrap(), "true");
+    assert_eq!(g.eval(ways).unwrap(), "true false true");
+}
 #[test]
 fn an_edit_while_playing_leaves_alone_what_a_script_set() {
     let scene = "[env]\nfog = 0.01\n[[entity]]\nname = \"a\"\n";
