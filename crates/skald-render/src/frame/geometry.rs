@@ -98,7 +98,13 @@ impl Geometry {
     pub fn new(gpu: &Gpu, pl: &mut Pipelines) -> Result<Self> {
         use vk::ShaderStageFlags as S;
         let file = "geometry.slang";
-        let vis = vec![vk::Format::R32_UINT];
+        let mut raster = |name, mesh, pixel| {
+            let vis = vec![vk::Format::R32_UINT];
+            pl.add(solid(name, file, vec![(mesh, S::MESH_EXT), (pixel, S::FRAGMENT)], vis))
+        };
+        let geo = raster("geometry", "ms", "fs");
+        let geo_cut = raster("geometry cut", "ms_cut", "fs_cut");
+        let geo_patch = raster("geometry relief", "ms_patch", "fs_patch");
         Ok(Self {
             reset: pl.compute(file, "reset"),
             things: pl.compute(file, "cull_things"),
@@ -113,20 +119,10 @@ impl Geometry {
             order: ["order_begin", "order_place"].map(|e| pl.compute(file, e)),
             again: pl.compute(file, "cull_again"),
             gather: pl.compute(file, "gather"),
-            geo: pl.add(solid("geometry", file, vec![("ms", S::MESH_EXT), ("fs", S::FRAGMENT)], vis.clone())),
-            geo_cut: pl.add(solid(
-                "geometry cut",
-                file,
-                vec![("ms_cut", S::MESH_EXT), ("fs_cut", S::FRAGMENT)],
-                vis.clone(),
-            )),
+            geo,
+            geo_cut,
             dice: pl.compute(file, "dice"),
-            geo_patch: pl.add(solid(
-                "geometry relief",
-                file,
-                vec![("ms_patch", S::MESH_EXT), ("fs_patch", S::FRAGMENT)],
-                vis,
-            )),
+            geo_patch,
             resolve: [["resolve", "resolve_marked"], ["resolve_rich", "resolve_rich_marked"]]
                 .map(|r| r.map(|e| pl.compute(file, e))),
             land: ["resolve_land", "resolve_land_stuck"].map(|e| pl.later(PipeDesc::compute("land.slang", e))),
@@ -260,9 +256,13 @@ impl Geometry {
         cmd.scope("materials", |cmd| {
             cmd.sampled(&[&t.vis]).storage(&[&t.albedo, &t.normal[x.cur], &t.material, &t.motion, &t.emissive]);
             let made = |p: &Pipe| pl.get(*p) != vk::Pipeline::null();
-            let pipe = self.resolve[self.rich as usize][self.marked as usize];
-            let pipe = self.stuck.filter(|p| self.sticky && made(p)).unwrap_or(pipe);
-            cmd.dispatch_px(pl.get(pipe), &base, t.res[0], t.res[1]);
+            let stuck = self.stuck.filter(|p| self.sticky && made(p));
+            // Der größere Durchgang rechnet nur, was ihn braucht, und der kleinere lässt es aus (SPLIT)
+            let both = self.rich && stuck.is_none();
+            for r in 0..=both as usize {
+                let pipe = stuck.unwrap_or(self.resolve[r][self.marked as usize]);
+                cmd.dispatch_px(pl.get(pipe), &GeoPush { phase: 2 * both as u32, ..base }, t.res[0], t.res[1]);
+            }
             if x.v.land.is_some() {
                 let p = if self.soil == 2 { self.land_own } else { self.land.get(self.soil).copied() };
                 // Noch nicht gebaut: dann eben nackt

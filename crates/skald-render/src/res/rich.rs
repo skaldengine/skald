@@ -1,6 +1,6 @@
 //! Welcher Durchgang rechnet die Materialien? Lack, `fabric`, `groom`, `skin` und weitere Lagen kennt nur der größere,
 //! siehe `shaders/geometry_resolve.slang`. Allein dass ihr Code dasteht, kostet Zeit. Deshalb läuft er nur, solange etwas in
-//! der Szene ihn braucht, nicht schon, weil es irgendwo im Spiel ein Auto gibt.
+//! der Szene ihn braucht, nicht schon, weil es irgendwo im Spiel ein Auto gibt, und dann nur für dessen Bildpunkte.
 use super::{Once, Resources, flags, looks, own::OWN};
 use crate::{
     Instance, View,
@@ -19,6 +19,10 @@ const LARGE: u32 = flags::PAINT | flags::PLAIN | flags::FABRIC | flags::GROOM;
 /// Glas zeichnet ein eigener Durchgang, und was ein Shader des Spiels ausrechnet, ebenso
 pub(super) fn needs(m: &MaterialGpu) -> bool {
     m.flags & (flags::GLASS | OWN) == 0 && (m.stack_n > 0 || m.flags & LARGE != 0 || deep(m) || pored(m))
+}
+/// Dasselbe für den Shader
+pub(super) fn mark(m: &mut MaterialGpu) {
+    m.flags = m.flags & !flags::RICH | if needs(m) { flags::RICH } else { 0 };
 }
 /// Tiefe in einer Textur, die ohne UV auf dem Modell liegt. Auf Gelände und mit UV kann sie auch der kleine Durchgang
 fn deep(m: &MaterialGpu) -> bool {
@@ -75,6 +79,15 @@ mod tests {
         let of = |flags, stack_n| needs(&MaterialGpu { flags, stack_n, ..MaterialGpu::zeroed() });
         assert!(!of(0, 0) && !of(flags::GLASS | flags::PLAIN, 0));
         assert!(of(flags::PAINT, 0) && of(flags::FABRIC, 0) && of(flags::GROOM, 0) && of(0, 1));
+    }
+    #[test]
+    fn the_shader_learns_which_pixels_are_whose() {
+        let mut m = MaterialGpu { flags: flags::FABRIC, ..MaterialGpu::zeroed() };
+        mark(&mut m);
+        assert_eq!(m.flags, flags::FABRIC | flags::RICH);
+        m.flags = flags::RICH;
+        mark(&mut m);
+        assert_eq!(m.flags, 0);
     }
     #[test]
     fn only_skin_with_pores_needs_it() {

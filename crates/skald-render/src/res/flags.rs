@@ -13,6 +13,8 @@ pub(super) const GROOM: u32 = 1 << 15;
 pub(super) const SECOND: u32 = 4;
 /// Die Lagen `a` und `b` nehmen die UV des Modells
 pub(super) const UV_A: u32 = 1;
+/// Das rechnet nur der größere Durchgang, siehe `rich.rs`
+pub(super) const RICH: u32 = 1 << 16;
 pub(super) const UV_B: u32 = 2;
 pub(super) const TERRAIN: u32 = 16;
 

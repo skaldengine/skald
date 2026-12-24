@@ -11,7 +11,7 @@ void resolve(uint3 id: SV_DispatchThreadID) {
     STUCK = false;
     pixel(id);
 }
-/// Dasselbe für Szenen, in denen ein Material Lack, `fabric` oder weitere Lagen hat
+/// Dasselbe für Bildpunkte, deren Material Lack, `fabric` oder weitere Lagen hat, siehe SPLIT
 [shader("compute")] [numthreads(8, 8, 1)]
 void resolve_rich(uint3 id: SV_DispatchThreadID) {
     RICH = true;
@@ -40,6 +40,12 @@ float blunt(Frame* f, float rough, float3 x, float3 y) {
     float spread = .5 * (dot(x, x) + dot(y, y)) * exp2(2 * f->mip_bias);
     return sqrt(sqrt(min(sq(sq(rough)) + min(spread, .18), 1)));
 }
+/// Rechnet der andere Durchgang dieses Cluster?
+bool theirs(Instance* i, Cluster c) {
+    return ((pc.f->materials[i->materials[c.counts >> 16]].flags & M_RICH) != 0) != RICH;
+}
+/// GeoPush.phase: Beide Durchgänge laufen, und jeder lässt aus, was der andere rechnet
+static const uint SPLIT = 2;
 /// Material einmal je Pixel: Das Dreieck steht im Bild, seine Ecken werden hier noch einmal ausgerechnet
 void pixel(uint3 id) {
     if (any(id.xy >= pc.size)) return;
@@ -49,7 +55,9 @@ void pixel(uint3 id) {
 #ifdef OWN
     if (n == 0) return; // den Himmel macht schon resolve
 #endif
+    bool split = (pc.phase & SPLIT) != 0;
     if (n == 0) {
+        if (split && RICH) return;
         RW[pc.dst[0]][id.xy] = 0;
         RW[pc.dst[1]][id.xy] = 0;
         RW[pc.dst[2]][id.xy] = 0;
@@ -85,6 +93,7 @@ void pixel(uint3 id) {
     if (raised) {
         Shard p = open_patch(f, pc.w->visible[at]);
         sl = p.s;
+        if (split && theirs(i, sl.c)) return;
         [loop]
         for (uint n0 = 0; n0 < 3; n0++) {
             e[n0] = patch_corner(p, grid_corner(n - 1 & 127, n0), now[n0], old[n0]);
@@ -94,6 +103,7 @@ void pixel(uint3 id) {
         }
     } else {
         sl = slab_drawn(f, m, pc.w->visible[at]);
+        if (split && theirs(i, sl.c)) return;
         k = slab_tri(m, sl, n - 1 & 127);
         [loop]
         for (uint n0 = 0; n0 < 3; n0++) {
