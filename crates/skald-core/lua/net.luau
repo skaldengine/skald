@@ -21,6 +21,7 @@ local own = {
     closed = true,
     denied = true,
     takeover = true,
+    room = true,
 }
 
 -- ---------------- Was sich ein Skript zu einer Figur merkt, nach jeder der letzten Eingaben

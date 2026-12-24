@@ -36,6 +36,15 @@ pub struct Link {
     /// Speak only with programs on this computer
     #[arg(long)]
     pub local: bool,
+    /// With --host: open a room at the relay, others join with its code instead of an address
+    #[arg(long, requires = "host")]
+    pub room: bool,
+    /// Relay for the room to open or to join, default is the one in net.toml
+    #[arg(long, value_name = "ADDRESS")]
+    pub relay: Option<String>,
+    /// In a room: tell nobody the address of this computer, everything goes through the relay
+    #[arg(long)]
+    pub relay_only: bool,
 }
 impl Link {
     /// Gleich nach dem Laden, vor dem ersten Bild
@@ -52,6 +61,8 @@ impl Link {
                 token: self.token.clone(),
                 watch: self.watch,
                 declines: self.no_take_over,
+                relay: self.relay.clone(),
+                direct: self.relay_only.then_some(false),
                 line: None,
             };
             n.join(to, o)?;
@@ -64,6 +75,9 @@ impl Link {
             port: self.port,
             local: self.local || base.local,
             player: Some(self.name.clone()),
+            room: self.room,
+            relay: self.relay.clone(),
+            direct: self.relay_only.then_some(false),
             ..base
         })?;
         log::info!("Open for others. Invitation: {}", invitation(&mut n, self.local));
@@ -74,7 +88,7 @@ impl Link {
 pub fn invitation(n: &mut Net, local: bool) -> String {
     let t = n.invite().unwrap_or_default();
     match t.split_once(':') {
-        Some((_, rest)) if local => format!("127.0.0.1:{rest}"),
+        Some((_, rest)) if local && !t.contains('@') => format!("127.0.0.1:{rest}"),
         _ => t,
     }
 }

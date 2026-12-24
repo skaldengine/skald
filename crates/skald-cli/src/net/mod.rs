@@ -7,6 +7,8 @@ mod host;
 #[cfg(feature = "dev")]
 mod line;
 #[cfg(feature = "dev")]
+mod relay;
+#[cfg(feature = "dev")]
 mod sim;
 #[cfg(feature = "dev")]
 mod token;
@@ -34,6 +36,8 @@ pub enum Cmd {
         #[arg(long, default_value_t = 3.0)]
         seconds: f32,
     },
+    /// Run a relay: it brings players together whose routers let nobody in, for rooms with a code instead of an address
+    Relay(relay::Opts),
     /// Hand out a ticket for a server that was started with --tokens
     Token(token::Opts),
 }
@@ -44,11 +48,14 @@ pub fn run(root: &Workspace, game: &str, c: Cmd) -> Result<()> {
         Cmd::Stats => crate::client::call(root, Some(game), &["net".into()]),
         Cmd::Find { seconds } => find::find(root, game, seconds),
         Cmd::Token(o) => token::run(&o),
+        Cmd::Relay(o) => relay::run(&o),
     }
 }
 pub fn host(root: &Workspace, game: &str, o: &HostOpts) -> Result<()> {
     host::run(root, game, o)
 }
+#[cfg(feature = "dev")]
+pub use relay::run as relay;
 #[cfg(feature = "dev")]
 pub fn directory(o: &DirectoryOpts) -> Result<()> {
     directory::run(o)

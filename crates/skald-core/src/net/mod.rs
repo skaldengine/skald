@@ -5,9 +5,11 @@
 mod address;
 mod alone;
 mod cells;
+mod deed;
 mod follow;
 mod heir;
 mod letters;
+mod lobby;
 mod mates;
 mod memory;
 mod moment;
@@ -17,6 +19,7 @@ mod party;
 mod past;
 mod players;
 mod roll;
+mod room;
 mod rules;
 mod serve;
 mod stage;
@@ -25,8 +28,10 @@ mod voice;
 mod walk;
 
 pub use address::version;
+pub use deed::Deed;
+pub use lobby::{Lobby, News};
 pub use mates::{Hands, Lines, PersonOpts};
-pub use open::{HostOpts, JoinOpts, Lobby, News};
+pub use open::{HostOpts, JoinOpts};
 pub use party::{Member, Party, PartyOpts, Turn};
 pub use past::{Past, Shot, Stand, ray};
 pub use players::Player;
@@ -41,7 +46,7 @@ use follow::Follow;
 use mates::Mates;
 use memory::Memory;
 use serve::Serve;
-use skald_net::{line::Time, share::Value};
+use skald_net::line::Time;
 use std::{
     collections::{HashSet, VecDeque},
     path::{Path, PathBuf},
@@ -49,40 +54,6 @@ use std::{
     time::Instant,
 };
 
-/// Was das Skript erfahren soll. Plätze zählen ab 0
-#[derive(Clone, Debug)]
-pub enum Deed {
-    Join(usize),
-    /// Platz, Grund, Nummer des Spielers
-    Leave(usize, String, u32),
-    Lost(usize),
-    Back(usize),
-    Player(usize, bool, u32),
-    State {
-        field: usize,
-        new: Value,
-        old: Value,
-    },
-    Field {
-        ent: u32,
-        field: usize,
-        new: Value,
-        old: Value,
-    },
-    /// `from`: Platz des Absenders, `None` = vom Server
-    Say {
-        message: usize,
-        from: Option<usize>,
-        /// Für wen von denen vor diesem Bildschirm
-        to: Option<usize>,
-        args: Vec<Value>,
-    },
-    Closed(String),
-    /// Der Soundsovielte vor diesem Bildschirm hat keinen Platz im Spiel, und warum
-    Denied(usize, String),
-    /// Der Server ging, und jetzt entscheidet dieses Programm
-    Takeover,
-}
 pub enum Role {
     Alone,
     Serve(Box<Serve>),

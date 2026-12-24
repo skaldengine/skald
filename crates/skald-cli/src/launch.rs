@@ -2,7 +2,7 @@
 use crate::link::Link;
 use std::path::PathBuf;
 
-const ARGS: [(&str, &str); 17] = [
+const ARGS: [(&str, &str); 20] = [
     ("--window", "Play in a window instead of full screen"),
     ("--mute", "No sound"),
     ("--hitches", "Record frames that take too long, for the developer"),
@@ -19,6 +19,9 @@ const ARGS: [(&str, &str); 17] = [
     ("--scene NAME", "Scene of --server"),
     ("--keep FILE", "What --server remembers, such as a ranking, stays in this file"),
     ("--local", "With --host and --server: only this computer can join"),
+    ("--room", "With --host and --server: others join with a code instead of an address"),
+    ("--relay ADDRESS", "Relay for that room, or for the code after --join"),
+    ("--relay-only", "Tell nobody in the room the address of this computer"),
     ("--help", "Show this list"),
 ];
 /// Was allein nichts bewirkt, und wozu es gehört
@@ -73,6 +76,9 @@ pub fn parse(words: impl Iterator<Item = String>) -> Result<Option<Launch>, Stri
             "--scene" => l.scene = Some(next()?),
             "--keep" => l.keep = Some(next()?.into()),
             "--local" => l.link.local = true,
+            "--room" => l.link.room = true,
+            "--relay" => l.link.relay = Some(next()?),
+            "--relay-only" => l.link.relay_only = true,
             "--help" | "-h" => return Ok(None),
             _ => return Err(format!("Unknown argument '{w}', only {} are allowed.", ARGS.map(|a| a.0).join(", "))),
         }
@@ -81,6 +87,12 @@ pub fn parse(words: impl Iterator<Item = String>) -> Result<Option<Launch>, Stri
     let has = |a: &str| seen.iter().any(|w| w == a);
     if let Some((a, b)) = NEEDS.iter().find(|(a, b)| has(a) && !has(b)) {
         return Err(format!("'{a}' only works together with '{b}'."));
+    }
+    if has("--room") && !has("--host") && !has("--server") {
+        return Err("'--room' only works together with '--host' or '--server'.".into());
+    }
+    if let Some(a) = ["--relay", "--relay-only"].iter().find(|a| has(a) && !has("--room") && !has("--join")) {
+        return Err(format!("'{a}' only works together with '--room' or '--join'."));
     }
     if has("--join") && has("--host") {
         return Err("'--join' and '--host' do not go together, a game either joins or is joined.".into());
@@ -109,6 +121,9 @@ mod tests {
     fn others_can_be_joined() {
         let l = start("--join 10.0.0.2 --name Ada").unwrap().unwrap();
         assert_eq!((l.link.join.as_deref(), &l.link.name[..]), (Some("10.0.0.2"), "Ada"));
+        let l = start("--server --room --relay r.example --relay-only").unwrap().unwrap();
+        assert!(l.server && l.link.room && l.link.relay_only && l.link.relay.as_deref() == Some("r.example"));
+        assert!(start("--join abcd-efgh-jkmn --relay r.example").is_ok());
         assert!(start("--join").unwrap_err().contains("--join") && start("--port x").unwrap_err().contains("port"));
     }
     #[test]
@@ -119,7 +134,13 @@ mod tests {
     }
     #[test]
     fn what_would_do_nothing_is_named() {
-        for (s, need) in [("--out x.html", "--report"), ("--watch", "--join"), ("--scene arena --host", "--server")] {
+        for (s, need) in [
+            ("--out x.html", "--report"),
+            ("--watch", "--join"),
+            ("--scene arena --host", "--server"),
+            ("--room", "--host"),
+            ("--relay r --host", "--room"),
+        ] {
             assert!(start(s).unwrap_err().contains(need), "{s}");
         }
         assert!(start("--join 10.0.0.2 --host").is_err() && start("--join 10.0.0.2 --watch").is_ok());

@@ -145,6 +145,8 @@ impl UserData for NetU {
             let all: Vec<_> = net(lua, |n| Ok(n.locals().into_iter().filter_map(|l| seat(n, l.0)).collect()))?;
             all.into_iter().map(|(k, s)| who(lua, k, s)).collect::<R<Vec<_>>>()
         });
+        // Code des Raums, mit dem andere hierher finden
+        f.add_field_method_get("room", |lua, _| net(lua, |n| Ok(n.room_code())));
         f.add_field_method_get("hearer", |lua, _| {
             let who = net(lua, |n| Ok(n.mates.hearer.and_then(|k| seat(n, k))))?;
             someone(lua, who)

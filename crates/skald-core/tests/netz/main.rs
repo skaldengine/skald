@@ -13,6 +13,7 @@ mod leitung;
 #[path = "../laufen/hilfe.rs"]
 mod mensch;
 mod paar;
+mod raum;
 mod rennen;
 mod stadt;
 mod stimme;
@@ -150,6 +151,7 @@ fn opts(players: usize, loss: f64, delay: u64, bot: bool) -> PartyOpts {
         quality: Quality { loss, delay: delay * MS, jitter: delay * MS / 10, ..Default::default() },
         seed: 5,
         bot: bot.then(|| "kreis".into()),
+        relay: false,
     }
 }
 fn run(p: &mut Party, a: &Assets, secs: f32) {

@@ -12,7 +12,8 @@ use glam::Vec3;
 use serde_json::Value;
 use skald_net::{
     door::Phase,
-    line::{Air, Line, Quality, SEC, Time},
+    line::{Air, Line, Quality, SEC, Time, Wire},
+    relay::{Limits, Relay},
 };
 use std::{
     cell::RefCell,
@@ -31,6 +32,8 @@ pub struct PartyOpts {
     pub seed: u64,
     /// Testspieler, der bei jedem Mitspieler die Eingaben macht
     pub bot: Option<String>,
+    /// Alles geht über einen Vermittler, als ließe kein Router jemanden herein
+    pub relay: bool,
 }
 pub struct Member {
     pub game: Game,
@@ -48,6 +51,9 @@ pub struct Party {
     pub host: Member,
     pub guests: Vec<Member>,
     pub now: Time,
+    desk: Option<(Relay, Wire)>,
+    /// Womit andere hierher finden: Adresse oder Code
+    to: String,
     /// Wo beim Server alles war
     trace: VecDeque<(f64, BTreeMap<u16, Vec3>)>,
     /// Längster und gesamter Schritt des Servers, Sekunden, und ihre Zahl
@@ -57,6 +63,7 @@ pub struct Party {
 const RATES: [u64; 4] = [60, 75, 144, 40];
 const HD: [u32; 2] = [1920, 1080];
 const SERVER: &str = "10.0.0.1:7461";
+const RELAY: &str = "10.0.0.2:7459";
 
 fn quiet(dt: f32) -> Input {
     Input { dt, ..Default::default() }
@@ -69,11 +76,14 @@ impl Party {
     pub fn new(a: &Assets, o: &PartyOpts) -> Result<Self> {
         let air = Air::new(o.seed, o.quality);
         let host = Game::new(a, &o.scene, Default::default())?;
-        let at: SocketAddr = SERVER.parse()?;
+        let (at, middle): (SocketAddr, SocketAddr) = (SERVER.parse()?, RELAY.parse()?);
+        let desk = o.relay.then(|| (Relay::new(Limits::default()), air.wire(middle)));
         {
             let mut n = net(&host)?.borrow_mut();
             n.set_time(SEC);
-            n.host(HostOpts { player: None, line: Some(Box::new(air.wire(at))), ..Default::default() })?;
+            let line = Some(Box::new(air.wire(at)) as _);
+            let (relay, direct) = (Some(RELAY.into()), Some(false));
+            n.host(HostOpts { player: None, line, room: o.relay, relay, direct, ..Default::default() })?;
         }
         let (most, seats) = net(&host).map(|n| (n.borrow().rules.desc.players, n.borrow().rules.desc.watchers))?;
         if o.players > most || o.watchers > seats {
@@ -86,9 +96,19 @@ impl Party {
             host: member(host, at, 60),
             guests: vec![],
             now: SEC,
+            desk,
+            to: SERVER.into(),
             trace: VecDeque::new(),
             work: (0.0, 0.0, 0),
         };
+        while o.relay && p.to == SERVER {
+            p.step(a)?;
+            let code = net(&p.host.game)?.borrow_mut().room_code();
+            code.into_iter().for_each(|c| p.to = c);
+            if p.seconds() > 10.0 {
+                bail!("the relay did not open a room within 10 s");
+            }
+        }
         for k in 0..o.players + o.watchers {
             p.enter(a, o, k)?;
         }
@@ -108,7 +128,7 @@ impl Party {
                 Box::new(air.wire(SocketAddr::new(at.ip(), at.port() + i as u16)))
             }));
             let (name, watch) = (format!("Player {}", k + 1), k >= o.players);
-            n.join(SERVER, JoinOpts { name, line, watch, ..Default::default() })?;
+            n.join(&self.to, JoinOpts { name, line, watch, direct: Some(false), ..Default::default() })?;
         }
         game.set_bot(a, o.bot.as_deref())?;
         let (frame, next) = (SEC / RATES[k % RATES.len()], self.now + k as Time * 3000);
@@ -149,6 +169,7 @@ impl Party {
             }
             self.now = first;
             self.air.advance(first);
+            self.desk.iter_mut().for_each(|(r, w)| r.pump(w, first));
             if self.host.next == first {
                 let t = Instant::now();
                 self.host.tick(a, first, quiet(self.host.frame as f32 / SEC as f32), HD, false).context("server")?;
