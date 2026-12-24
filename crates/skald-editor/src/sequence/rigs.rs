@@ -1,13 +1,12 @@
 //! Kamerafahrten vom Set, gerechnet wie in `skald/cutscene/rigs`.
-use super::eval::{num, vec};
+use super::{
+    eval::{num, vec},
+    set::ahead,
+};
 use crate::pose;
 use glam::Vec3;
 use skald_edit::Value;
 
-fn ahead(yaw: f32) -> Vec3 {
-    let r = yaw.to_radians();
-    Vec3::new(-r.sin(), 0.0, -r.cos())
-}
 /// Eine Zahl oder Anfang und Ende
 fn two(r: &Value, key: &str, or: f32) -> (f32, f32) {
     match r.get(key) {
@@ -42,36 +41,57 @@ pub fn at(r: &Value, at: Vec3, yaw: f32, k: f32) -> Option<(Vec3, Vec3, Option<f
         }
         "rail" => {
             let p: Vec<Vec3> = r.get("points")?.as_array()?.iter().filter_map(pose::vec3).collect();
-            (rail(&p, k)?, at, None)
+            (Rail::new(&p)?.at(k), at, None)
         }
         _ => return None,
     })
 }
 /// Glatte Kurve durch Punkte in gleichmäßigem Tempo (Catmull-Rom, nach Länge abgetastet)
-pub fn rail(p: &[Vec3], k: f32) -> Option<Vec3> {
-    let n = p.len();
-    if n < 2 {
-        return p.first().copied();
+pub struct Rail {
+    /// Weg bis hierher und Stelle, sechzehn je Abschnitt
+    steps: Vec<(f32, Vec3)>,
+}
+impl Rail {
+    pub fn new(p: &[Vec3]) -> Option<Self> {
+        let n = p.len();
+        if n < 2 {
+            return Some(Self { steps: vec![(0.0, *p.first()?)] });
+        }
+        let at = |i: usize, t: f32| {
+            let (a, b, c, d) = (p[i.saturating_sub(1)], p[i], p[(i + 1).min(n - 1)], p[(i + 2).min(n - 1)]);
+            (b * 2.0
+                + (c - a) * t
+                + (a * 2.0 - b * 5.0 + c * 4.0 - d) * (t * t)
+                + (b * 3.0 - a - c * 3.0 + d) * (t * t * t))
+                * 0.5
+        };
+        let (mut long, mut last, mut steps) = (0.0, p[0], vec![(0.0, p[0])]);
+        for (i, s) in (0..n - 1).flat_map(|i| (1..=16).map(move |s| (i, s))) {
+            let q = at(i, s as f32 / 16.0);
+            long += q.distance(last);
+            last = q;
+            steps.push((long, q));
+        }
+        Some(Self { steps })
     }
-    let at = |i: usize, t: f32| {
-        let (a, b, c, d) = (p[i.saturating_sub(1)], p[i], p[(i + 1).min(n - 1)], p[(i + 2).min(n - 1)]);
-        (b * 2.0
-            + (c - a) * t
-            + (a * 2.0 - b * 5.0 + c * 4.0 - d) * (t * t)
-            + (b * 3.0 - a - c * 3.0 + d) * (t * t * t))
-            * 0.5
-    };
-    let (mut long, mut last, mut steps) = (0.0, p[0], vec![(0.0, p[0])]);
-    for (i, s) in (0..n - 1).flat_map(|i| (1..=16).map(move |s| (i, s))) {
-        let q = at(i, s as f32 / 16.0);
-        long += q.distance(last);
-        last = q;
-        steps.push((long, q));
+    pub fn long(&self) -> f32 {
+        self.steps.last().map_or(0.0, |s| s.0)
     }
-    let want = k.clamp(0.0, 1.0) * long;
-    let i = steps.partition_point(|s| s.0 <= want).clamp(1, steps.len() - 1);
-    let (a, b) = (steps[i - 1], steps[i]);
-    Some(a.1.lerp(b.1, if b.0 > a.0 { (want - a.0) / (b.0 - a.0) } else { 0.0 }))
+    /// Weg bis zum Punkt `i`
+    pub fn mark(&self, i: usize) -> f32 {
+        self.steps[(i * 16).min(self.steps.len() - 1)].0
+    }
+    /// `k`: Anteil des ganzen Wegs
+    pub fn at(&self, k: f32) -> Vec3 {
+        let steps = &self.steps;
+        if steps.len() < 2 {
+            return steps[0].1;
+        }
+        let want = k.clamp(0.0, 1.0) * self.long();
+        let i = steps.partition_point(|s| s.0 <= want).clamp(1, steps.len() - 1);
+        let (a, b) = (steps[i - 1], steps[i]);
+        a.1.lerp(b.1, if b.0 > a.0 { (want - a.0) / (b.0 - a.0) } else { 0.0 })
+    }
 }
 
 #[cfg(test)]
@@ -89,8 +109,10 @@ mod tests {
     #[test]
     fn a_rail_has_an_even_pace() {
         let p = [Vec3::ZERO, Vec3::X, Vec3::X * 10.0];
-        let q = [0.0, 0.25, 0.5, 0.75, 1.0].map(|k| rail(&p, k).unwrap().x);
+        let q = [0.0, 0.25, 0.5, 0.75, 1.0].map(|k| Rail::new(&p).unwrap().at(k).x);
         let d: Vec<f32> = q.windows(2).map(|w| w[1] - w[0]).collect();
         assert!(d.iter().all(|x| (x - 2.5).abs() < 0.3), "{d:?}");
+        let r = Rail::new(&p).unwrap();
+        assert!((r.mark(1) - 1.0).abs() < 0.1 && (r.mark(2) - r.long()).abs() < 1e-4, "{}", r.mark(1));
     }
 }

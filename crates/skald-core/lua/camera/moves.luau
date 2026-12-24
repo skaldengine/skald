@@ -154,17 +154,18 @@ local function mix(a, b, k)
     end
     return o
 end
+local function stay(v, to) return if type(v) == "table" then to(vec(v)) else v end
 -- Ziele, die sich bewegen, liegen auf keiner festen Kurve: Zwischen zweien geht es weich vom einen zum anderen.
 -- `find` macht aus dem Namen eines Dings eine Funktion, `blend` mischt zwei Werte
-local function chase(keys, name, find, blend)
+local function chase(keys, name, find, blend, to)
     local list, moves = {}, false
     for _, k in keys do
         local v = k[name]
         if v ~= nil then
-            local far = type(v) == "string" or type(v) == "function"
+            local far = type(v) == "string" or type(v) == "function" or (name == "focus" and type(v) ~= "number")
             moves = moves or far
             local f = if type(v) == "string" then find(v, k[name .. "_off"]) else v
-            table.insert(list, { t = k.t, at = if type(f) == "function" then f else function() return vec(f) end })
+            table.insert(list, { t = k.t, at = if type(f) == "function" then f else function() return stay(f, to) end })
         end
     end
     if not moves then return nil end
@@ -202,8 +203,8 @@ function M.flight(keys, o)
     local to = o.to or function(p) return p end
     local pos, look, fov, roll = track(keys, "pos", vec), nil, track(keys, "fov", num), track(keys, "roll", num)
     local ap, sway = track(keys, "aperture", num), track(keys, "handheld", num)
-    local eye = chase(keys, "look", o.find, between)
-    local ring = chase(keys, "focus", o.find, sharp)
+    local eye = chase(keys, "look", o.find, between, to)
+    local ring = chase(keys, "focus", o.find, sharp, to)
     if not eye then look = track(keys, "look", vec) end
     local focus = if ring then nil else track(keys, "focus", num)
     local env = {}

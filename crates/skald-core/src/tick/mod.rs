@@ -3,9 +3,11 @@ mod attach;
 mod attack;
 mod fly;
 mod matter;
+mod stage;
 mod traces;
 mod walk;
 
+pub use stage::{Act, Hang, Stage, Staged, Steps};
 pub use walk::Led;
 
 use crate::{

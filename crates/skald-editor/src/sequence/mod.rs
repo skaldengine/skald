@@ -1,6 +1,7 @@
 //! Zwischenszenen auf einer Zeitachse: Einstellungen, Kameraflüge und Spuren, mit der Kamera im Bild.
 //! Bearbeitet wird `cutscenes/<name>.toml`, das Spiel spielt denselben Text.
 mod add;
+mod camera;
 mod curve;
 pub mod cut;
 mod edit;
@@ -11,7 +12,9 @@ pub mod path;
 pub mod render;
 mod rigs;
 mod rows;
+mod set;
 mod shots;
+pub mod stage;
 
 use crate::{
     action::Action,
@@ -45,12 +48,16 @@ pub struct Sequence {
     pub playing: bool,
     /// Das Bild zeigt, was die Kamera der Zwischenszene sieht
     pub through: bool,
+    /// Auch neben der Kamera stehen alle, wo sie in diesem Augenblick der Zwischenszene sind
+    pub acts: bool,
     pub pick: Option<Pick>,
     /// Punkte je Sekunde, 0 = passend machen
     pub zoom: f32,
     /// Sekunde am linken Rand
     pub left: f32,
     pub render: render::Render,
+    /// Dieser Zeitpunkt stand zuletzt im Bild, mit diesem Stand der Texte. Setzt, wer das Bild zeichnet
+    pub staged: Option<(f32, u64)>,
     cut: Option<(u64, String, Arc<Cut>)>,
     /// So viele Bilder gilt der Bereich noch als sichtbar
     awake: u8,
@@ -78,23 +85,36 @@ impl Editor {
             self.toasts.add(crate::toast::Tone::Bad, format!("{e:#}"));
             return;
         }
-        let (through, render) = (self.sequence.through, std::mem::take(&mut self.sequence.render));
-        self.sequence = Sequence { file: file.into(), through, render, awake: 2, ..Default::default() };
+        let (through, acts, render) =
+            (self.sequence.through, self.sequence.acts, std::mem::take(&mut self.sequence.render));
+        self.sequence = Sequence { file: file.into(), through, acts, render, awake: 2, ..Default::default() };
         self.show.push("sequence".into());
     }
 }
-/// Vor dem Bild: Was zeigt die Kamera der Zwischenszene gerade?
-pub fn look_through(cx: &mut Cx) {
+/// Vor dem Bild: Wo stehen alle in der Zwischenszene gerade, und was sieht ihre Kamera?
+pub fn look_through(ui: &Ui, cx: &mut Cx) {
     let s = &mut cx.ed.sequence;
     s.awake = s.awake.saturating_sub(1);
-    let on = s.open() && s.through && !cx.ed.play.on();
-    cx.ed.look.film = if on { film(cx) } else { None };
+    let on = s.open() && (s.through || s.playing || s.acts) && !cx.ed.play.on();
+    cx.ed.look.stage = if on { act_out(cx) } else { None };
+    let film = if on && cx.ed.sequence.through { film(cx) } else { None };
+    // Knochen kennt erst das nächste Bild. Wer auf einen Kopf blickt, braucht noch eins
+    if film != cx.ed.look.film {
+        ui.ctx().request_repaint();
+    }
+    cx.ed.look.film = film;
 }
-fn film(cx: &mut Cx) -> Option<eval::Film> {
+fn act_out(cx: &mut Cx) -> Option<stage::Rehearsal> {
+    let (c, now) = (cx.ed.cut(), cx.ed.docs.p.revision());
+    let w = cx.live.as_ref()?.game.world.borrow();
+    let last = cx.ed.sequence.staged.filter(|s| s.1 == now).map(|s| s.0);
+    Some(stage::rehearse(&c, &w, last, cx.ed.sequence.time))
+}
+pub fn film(cx: &mut Cx) -> Option<eval::Film> {
     let c = cx.ed.cut();
     let w = cx.live.as_ref()?.game.world.borrow();
-    let fov = w.scene.camera.fov;
-    eval::film(&c, &w, cx.ed.sequence.time, fov)
+    let now = cx.ed.look.stage.as_ref().and_then(|r| r.steps.last()).map_or(&[][..], |s| &s.1[..]);
+    eval::film(&c, &set::Set { w: &w, now }, cx.ed.sequence.time, w.scene.camera.fov)
 }
 
 fn some(cx: &Cx) -> bool {

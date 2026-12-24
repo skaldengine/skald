@@ -1,10 +1,51 @@
 //! Werte zwischen Schlüsseln, genauso gerechnet wie in `skald/camera` und `skald/cutscene/tracks`.
 use super::cut::t;
+use skald_core::scene::Ease;
 use skald_edit::{Value, json};
 
 pub fn smooth(k: f32) -> f32 {
     let k = k.clamp(0.0, 1.0);
     k * k * (3.0 - 2.0 * k)
+}
+/// Anteil des Wegs zum Schlüssel `to` nach dem Anteil `k` der Zeit
+pub fn pace(to: &Value, k: f32) -> f32 {
+    ease(to).unwrap_or_default().at(k)
+}
+pub fn ease(to: &Value) -> Option<Ease> {
+    serde_json::from_value(to.get("ease")?.clone()).ok()
+}
+/// Schärfering drehen nach dem Kehrwert der Entfernung
+pub fn pull(a: f32, b: f32, k: f32) -> f32 {
+    let (a, b) = (1.0 / a.max(0.02), 1.0 / b.max(0.02));
+    1.0 / (a + (b - a) * k)
+}
+/// Winkel in Grad auf dem kürzeren Weg herum
+pub fn turn(a: f32, b: f32, k: f32) -> f32 {
+    a + ((b - a + 540.0).rem_euclid(360.0) - 180.0) * k
+}
+/// Weg über die Zeit: an jedem Schlüssel so weit wie gesagt, dazwischen ohne Ruck im Tempo und nie zurück. `own`: eine
+/// eigene Geschwindigkeit auf dem Weg zum Schlüssel mit dieser Nummer
+pub fn climb(t: &[f32], y: &[f32], own: impl Fn(usize) -> Option<Ease>, x: f32) -> f32 {
+    let n = t.len();
+    if n < 2 {
+        return y.first().copied().unwrap_or(0.0);
+    }
+    let h = |i: usize| (t[i + 1] - t[i]).max(1e-3);
+    let d = |i: usize| (y[i + 1] - y[i]) / h(i);
+    let slope = |i: usize| match i {
+        0 => d(0),
+        i if i == n - 1 => d(n - 2),
+        i if d(i - 1) * d(i) <= 0.0 => 0.0,
+        i => 2.0 / (1.0 / d(i - 1) + 1.0 / d(i)),
+    };
+    let i = (1..n - 1).take_while(|i| x >= t[*i]).count();
+    let k = ((x - t[i]) / h(i)).clamp(0.0, 1.0);
+    if let Some(e) = own(i + 1) {
+        return y[i] + (y[i + 1] - y[i]) * e.at(k);
+    }
+    let q = 1.0 - k;
+    y[i] * (1.0 + 2.0 * k) * q * q + slope(i) * h(i) * k * q * q + y[i + 1] * (3.0 - 2.0 * k) * k * k
+        - slope(i + 1) * h(i) * k * k * q
 }
 /// Natürlicher kubischer Spline durch `y` zu den Zeiten `t`, davor und danach steht er still
 pub fn spline(t: &[f32], y: &[f32], x: f32) -> f32 {
@@ -44,12 +85,11 @@ pub fn value(keys: &[Value], name: &str, x: f32, before: Option<&Value>) -> Opti
     let n = own.partition_point(|k| t(k) <= x);
     match (n.checked_sub(1).map(|i| own[i]), own.get(n)) {
         (None, None) => None,
-        (None, Some(b)) => Some(mix(before?, &b[name], smooth(x / t(b).max(1e-3)))),
+        (None, Some(b)) => Some(mix(before?, &b[name], pace(b, x / t(b).max(1e-3)))),
         (Some(a), None) => Some(a[name].clone()),
         (Some(a), Some(b)) => {
             let k = (x - t(a)) / (t(b) - t(a)).max(1e-6);
-            let linear = b.get("ease").and_then(|e| e.as_str()) == Some("linear");
-            Some(mix(&a[name], &b[name], if linear { k } else { smooth(k) }))
+            Some(mix(&a[name], &b[name], pace(b, k)))
         }
     }
 }
@@ -75,5 +115,23 @@ mod tests {
         let at = |x: f32| value(&k, "v", x, Some(&json!(0))).unwrap().as_f64().unwrap();
         assert_eq!((at(0.0), at(1.0), at(2.0), at(2.5), at(9.0)), (0.0, 2.0, 4.0, 5.0, 8.0));
         assert_eq!(value(&k, "v", 1.0, None), None);
+    }
+    #[test]
+    fn a_key_says_how_it_is_reached() {
+        let at = |e: Value| {
+            let k = [json!({"t": 0, "v": 0}), json!({"t": 2, "v": 1, "ease": e})];
+            value(&k, "v", 1.0, None).unwrap().as_f64().unwrap()
+        };
+        assert_eq!((at(json!("in")), at(json!("out")), at(json!("hold"))), (0.25, 0.75, 0.0));
+        assert!((at(json!([0.33, 0.33, 0.67, 0.67])) - 0.5).abs() < 1e-3);
+    }
+    #[test]
+    fn a_way_keeps_its_times_and_never_goes_back() {
+        let (t, y) = ([0.0, 1.0, 4.0, 5.0], [0.0, 3.0, 4.0, 9.0]);
+        let at = |x: f32| climb(&t, &y, |_| None, x);
+        assert!(t.iter().zip(y).all(|(t, y)| (at(*t) - y).abs() < 1e-4));
+        assert!((0..100).all(|i| at(i as f32 * 0.05) <= at((i + 1) as f32 * 0.05) + 1e-4));
+        assert_eq!((at(-1.0), at(9.0)), (0.0, 9.0));
+        assert!((turn(350.0, 10.0, 0.5) - 360.0).abs() < 1e-3);
     }
 }

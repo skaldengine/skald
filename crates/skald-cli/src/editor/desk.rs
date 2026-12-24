@@ -8,7 +8,7 @@ use crate::{
 };
 use anyhow::Result;
 use skald_core::files::Workspace;
-use skald_core::{input::Input, script::Game};
+use skald_core::{input::Input, script::Game, tick::Stage};
 use skald_editor::{
     Ask, Editor, Live, Shell,
     egui::{PlatformOutput, RawInput},
@@ -43,6 +43,7 @@ pub struct Desk {
     pub(super) studio: Studio,
     pub(super) snap: Snap,
     pub(super) sound: Sound,
+    pub(super) stage: Stage,
     root: Workspace,
     pub(super) mute: bool,
     /// Das Studio zeichnet gerade Vorschaubilder
@@ -93,6 +94,7 @@ impl Desk {
             studio: Studio::default(),
             snap: Snap::new(&gpu, !fixed),
             sound: Sound::default(),
+            stage: Stage::default(),
             root: root.clone(),
             mute: o.mute || fixed,
             drawing: false,

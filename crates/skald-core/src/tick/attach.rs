@@ -4,6 +4,7 @@ use crate::{
     scene::quat_deg,
     world::{Attach, AttachTo, Char, HANGS, World},
 };
+use anyhow::{Context, Result, ensure};
 use glam::{Mat3, Mat4, Quat, Vec3};
 
 /// Griff und Klinge auf dem Rücken, von der Brust aus: schräg über die rechte Schulter
@@ -32,6 +33,29 @@ impl World {
         if let Some(e) = self.get_mut(item) {
             e.attach = Some(Attach { parent: who, to: AttachTo::Hand(1), local });
         }
+    }
+    /// `item` an `parent` hängen, an einen Knochen, `hand`, `hand_links` oder als `weapon`, mit Versatz und Drehung in
+    /// Grad
+    pub fn hang_on(&mut self, item: u32, parent: u32, bone: Option<&str>, off: Vec3, rot: Vec3) -> Result<()> {
+        ensure!(item != parent, "e:attach: an entity cannot hang on itself, name another one");
+        let to = match bone {
+            Some("weapon") => {
+                self.wield(parent, item);
+                return Ok(());
+            }
+            None => AttachTo::Root,
+            Some("hand") => AttachTo::Hand(1),
+            Some("hand_links") => AttachTo::Hand(0),
+            Some(b) => {
+                let bone = self.get(parent).and_then(|e| e.char.as_ref()).and_then(|c| c.anim.rig.bone(b));
+                AttachTo::Bone(bone.with_context(|| format!("there is no bone '{b}'"))?)
+            }
+        };
+        if let Some(e) = self.get_mut(item) {
+            let local = Mat4::from_scale_rotation_translation(e.scale, quat_deg(rot.into()), off);
+            e.attach = Some(Attach { parent, to, local });
+        }
+        Ok(())
     }
     /// Angehängtes folgt seinem Träger. Steht beides still, etwa ein Haus aus vielen Teilen, kostet es nur den Blick auf
     /// die Marken und gilt auch nicht als angefasst
