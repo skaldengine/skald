@@ -109,11 +109,11 @@ impl Mover {
                 continue;
             }
             // Auf dem kürzesten Weg hinaus, den die Bewegung des Dings erlaubt
-            let out = if s.drift.x.abs() > s.drift.y.abs() {
-                Vec2::new(if s.drift.x > 0.0 { s.max.x - a.x + SKIN } else { s.min.x - b.x - SKIN }, 0.0)
-            } else {
-                Vec2::new(0.0, if s.drift.y > 0.0 { s.max.y - a.y } else { s.min.y - b.y - SKIN })
-            };
+            let x = if s.drift.x > 0.0 { s.max.x - a.x + SKIN } else { s.min.x - b.x - SKIN };
+            let y = if s.drift.y > 0.0 { s.max.y - a.y } else { s.min.y - b.y - SKIN };
+            // Fährt es schräg, landet mancher gerade darauf: Den hebt es, statt ihn bis an sein Ende zu schieben
+            let aside = s.drift.y == 0.0 || s.drift.x != 0.0 && x.abs() < y.abs();
+            let out = if aside { Vec2::X * x } else { Vec2::Y * y };
             let to = shove(&still, self.half, at, out);
             self.crushed |= (to - at - out).length() > 0.05;
             at = to;

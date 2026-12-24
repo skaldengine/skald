@@ -29,6 +29,7 @@ net.on("join", function(p)
 end)
 net.move(function(e, input, dt) drive.pedals(e.car, input, dt) end)
 function go() for _, p in net.players do p.figure.car.held = false end end
+function stop() for _, p in net.players do p.figure.car.held = true end end
 "#;
 /// Gibt Gas und lenkt in Bögen auf die Wand zu
 const BOT: &str = r#"
@@ -58,6 +59,8 @@ fn the_own_car_answers_at_once_and_agrees_with_the_server() {
         assert!(g["corrected_m"].as_f64().unwrap() < 6.0 && g["corrections"].as_f64().unwrap() < 90.0, "{g}");
     }
     p.guests.iter_mut().for_each(|g| g.game.set_bot(&a, None).unwrap());
+    // Wer noch rollt, ist beim Gast ein Stück weiter als beim Server
+    say(&mut p.host, "stop()");
     run(&mut p, &a, 6.0);
     for k in 0..2 {
         let at = format!("return net.players[{}].figure.pos.x", k + 1);
