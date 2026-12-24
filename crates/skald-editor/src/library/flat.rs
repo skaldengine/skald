@@ -3,10 +3,9 @@ use super::thumbs::SIZE;
 use anyhow::{Context, Result, ensure};
 use egui::{Color32, ColorImage};
 use image::imageops::FilterType;
-use skald_core::scene::flat2d::Sheet;
 use std::path::Path;
 
-fn from(i: &image::RgbaImage) -> ColorImage {
+pub(super) fn from(i: &image::RgbaImage) -> ColorImage {
     ColorImage::from_rgba_unmultiplied([i.width() as usize, i.height() as usize], i)
 }
 pub fn texture(p: &Path) -> Result<ColorImage> {
@@ -21,14 +20,7 @@ pub fn prefab(p: &Path) -> Option<Result<ColorImage>> {
         s.as_str().or_else(|| s.get("image")?.as_str()).map(str::to_owned)
     })?;
     let root = p.parent()?.parent()?.to_owned();
-    Some((|| {
-        let s = Sheet::load(&name, |n| root.join(n).is_file(), |n| Ok(std::fs::read(root.join(n))?))?;
-        let [x, y, w, h] = *s.atlas.cells.first().context("no picture")?;
-        let c = &s.atlas.color;
-        let all = image::RgbaImage::from_raw(c.w, c.h, c.px.clone()).context("broken picture")?;
-        let cut = image::imageops::crop_imm(&all, x, y, w, h).to_image();
-        Ok(from(&image::DynamicImage::from(cut).thumbnail(SIZE, SIZE).to_rgba8()))
-    })())
+    Some(super::sprites::picture(&root, &name))
 }
 /// Der Ausschnitt um den Horizont, belichtet auf die mittlere Helligkeit
 pub fn sky(p: &Path) -> Result<ColorImage> {

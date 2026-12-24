@@ -2,6 +2,7 @@
 mod flat;
 mod looks;
 mod scan;
+mod sprites;
 mod thumbs;
 mod tile;
 
@@ -24,7 +25,7 @@ pub const PANEL: PanelInfo = PanelInfo {
     id: "library",
     title: "Library",
     icon: icons::SQUARES_FOUR,
-    help: "Models, materials, prefabs, characters, effects, textures and sounds: drag them into the picture",
+    help: "Models, sprites, materials, prefabs, characters, effects, textures, sounds: drag them into the picture",
     home: Home::Bottom,
     actions: &[],
     make: || Box::new(Shelf { size: 104.0, ..Default::default() }),
@@ -74,7 +75,7 @@ impl Panel for Shelf {
 impl Shelf {
     /// Das Angeklickte groß und drehbar, wenn Platz dafür ist
     fn preview(&mut self, ui: &mut Ui, cx: &mut Cx, area: &mut Rect) {
-        let turns = |a: &&Asset| a.kind.stands() || a.kind == AssetKind::Material;
+        let turns = |a: &&Asset| a.kind.stands() && a.kind != AssetKind::Sprite || a.kind == AssetKind::Material;
         let Some(a) = self.picked.clone().filter(|a| turns(&a)) else { return };
         let side = (area.height() - 34.0).min(320.0);
         if side < 90.0 || area.width() < side + 420.0 {
