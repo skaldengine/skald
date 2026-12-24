@@ -195,8 +195,6 @@ impl Hair {
                 mid: (pos + Vec3::Y * up).to_array(),
                 reach: m.radius * n.scale * 1.15 + long,
                 focal: eye.focal,
-                air: v.env.wind,
-                pad: 0,
             });
         }
         if rows.is_empty() {

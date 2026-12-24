@@ -82,8 +82,6 @@ struct Hair {
     float3 mid; // Kugel um die Figur samt Haaren
     float reach;
     float focal; // Bildpunkte je Meter in einem Meter
-    float air; // Wind in m/s
-    uint pad;
 };
 struct HairPush {
     Frame* f;

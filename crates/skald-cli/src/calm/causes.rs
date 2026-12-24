@@ -17,7 +17,7 @@ const fn only(name: &'static str, text: &'static str, off: fn(&mut Engine, f32))
 const fn both(name: &'static str, text: &'static str, off: fn(&mut Engine, f32)) -> Cause {
     Cause { name, text, both: true, off }
 }
-pub const CAUSES: [Cause; 17] = [
+pub const CAUSES: [Cause; 18] = [
     only("shapes", "models as fine as in the reference", |e, lod| e.r.quality.lod = lod),
     only("leaves", "the edge of leaves stands still", |e, _| e.r.tests |= T_LEAVES),
     only("fade", "levels of detail change at once instead of fading", |e, _| e.r.quality.fade = 0.0),
@@ -31,6 +31,7 @@ pub const CAUSES: [Cause; 17] = [
     both("indirect", "no indirect light", |e, _| e.r.quality.indirect = Rays::Off),
     both("reflections", "no reflections", |e, _| e.r.quality.reflections = Rays::Off),
     both("fog", "no fog", |e, _| e.r.quality.fog = skald_render::Level::Off),
+    both("hair", "no single hairs from `groom`", |e, _| e.r.quality.hair = skald_render::Level::Off),
     both("particles", "no particles, no spray", |e, _| (e.r.quality.particles, e.r.quality.weather) = (0.0, 0.0)),
     both("wind", "no wind", |e, _| e.r.tests |= T_WIND),
     both("foam", "water without foam", |e, _| e.r.tests |= T_FOAM),

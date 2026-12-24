@@ -41,8 +41,6 @@ pub struct HairGpu {
     pub mid: [f32; 3],
     pub reach: f32,
     pub focal: f32,
-    pub air: f32,
-    pub pad: u32,
 }
 impl HairGpu {
     /// Punkte aller seiner Haare

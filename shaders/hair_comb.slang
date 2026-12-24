@@ -3,8 +3,8 @@
 #include "hair_shape.slang"
 
 /// Dieselbe Richtung wie bei Pflanzen und Schnee, Böen laufen als Wellen darüber
-float3 gust_at(float3 p, float air) {
-    float t = pc.f->time;
+float3 gust_at(float3 p) {
+    float t = pc.f->time, air = pc.f->wind;
     float g = sin(dot(p, float3(2.1, 1.3, 1.7)) - t * 3.1) + .6 * sin(dot(p, float3(-5, 4, 7)) - t * 6.7);
     float3 swirl = float3(sin(p.z * 9 + t * 5.7), .6 * sin(p.x * 8 + t * 4.1), sin(p.y * 9 + t * 7.3));
     return air * (float3(.9, 0, .4) * (1 + .55 * g) + swirl * .3);
@@ -49,7 +49,7 @@ void hair_comb(uint3 id: SV_DispatchThreadID) {
     float3 c = turned(t.rest, t.now, h->ball.xyz - t.p) * scale;
     float ring = h->ball.w * scale;
     bool hug = ring > 0 && len > ring * .5;
-    float3 wind = gust_at(t.at, h->air);
+    float3 wind = gust_at(t.at);
     float3 x[POINTS], v[POINTS], from[POINTS], to[POINTS], begin[POINTS];
     [loop]
     for (uint k = 0; k < POINTS; k++) {
