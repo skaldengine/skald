@@ -222,6 +222,18 @@ mod tests {
         assert_eq!(rock.cell(0, 0, 0, 0.0), 2);
     }
     #[test]
+    fn without_edges_the_filling_is_everywhere() {
+        let d: SetDesc = toml::from_str(
+            "size = 8\n[tile.sea]\nkey = '~'\nat = [0, 0]\nfill = { at = [0, 0], size = [2, 1] }\nframes = 2\n\
+             step = [2, 0]\nspeed = 1\n",
+        )
+        .unwrap();
+        let s = TileSet::build("a", &d, [Some(Paper::new(32, 8)), None, None]).unwrap();
+        let sea = &s.tiles[0];
+        assert_eq!([sea.cell(0, 0, 0, 0.0), sea.cell(1, 0, 0, 0.0)], [1, 2]);
+        assert_eq!(sea.cell(0, 0, 0, 1.5), 4);
+    }
+    #[test]
     fn mistakes_name_the_tile() {
         let d: SetDesc = toml::from_str("size = 8\n[tile.a]\nat = [9, 0]").unwrap();
         let e = TileSet::build("a", &d, [Some(Paper::new(8, 8)), None, None]).unwrap_err();
