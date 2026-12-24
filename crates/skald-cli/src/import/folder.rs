@@ -1,7 +1,7 @@
 //! Ein ganzer Ordner auf einmal: jede Datei darin unter ihrem eigenen Namen. Eine kaputte hält die anderen nicht auf,
 //! und am Ende steht, was mitkam und was nicht.
 use super::{Opts, one, record};
-use crate::names::slug;
+use crate::names::{name_ok, slug};
 use anyhow::{Result, anyhow, ensure};
 use skald_core::files::Workspace;
 use std::{
@@ -108,7 +108,12 @@ fn sort(mut all: Vec<PathBuf>, front: Option<&str>, old: &HashMap<PathBuf, Strin
         }
         let part = |s: Option<&std::ffi::OsStr>| slug(&s.unwrap_or_default().to_string_lossy());
         let (own, above) = (part(p.file_stem()), part(p.parent().and_then(Path::file_name)));
-        let own = if own.is_empty() { "model".into() } else { own };
+        // `con.glb` hieße wie ein Gerät von Windows
+        let own = match own {
+            o if o.is_empty() => "model".into(),
+            o if !name_ok(&o) => format!("model_{o}"),
+            o => o,
+        };
         let with = |parts: &[&str]| parts.iter().filter(|p| !p.is_empty()).copied().collect::<Vec<_>>().join("_");
         let front = front.unwrap_or_default();
         // Gibt es den Namen schon, hilft der Ordner, und wenn der nicht reicht, eine Nummer
@@ -193,6 +198,9 @@ mod tests {
         let f = named(&["a/x.obj", "x.obj"], None);
         let names: Vec<&str> = f.files.iter().map(|f| f.1.as_str()).collect();
         assert_eq!(names, ["x", "a_x"], "the upper one comes first");
+        let f = named(&["con.glb", "日本.glb", "Größe 1.obj"], None);
+        let names: Vec<&str> = f.files.iter().map(|f| f.1.as_str()).collect();
+        assert_eq!(names, ["model_con", "groesse_1", "model"], "every name works as a file");
     }
     #[test]
     fn names_stay_when_a_file_joins() {
