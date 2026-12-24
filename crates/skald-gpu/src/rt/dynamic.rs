@@ -23,6 +23,9 @@ impl Cmd {
         // Was nicht auf einmal in den Zwischenspeicher passt, läuft in mehreren Schüben
         let (al, base) = (self.gpu.limits.scratch_align, scratch.addr.next_multiple_of(self.gpu.limits.scratch_align));
         let mut rest = items;
+        if !items.is_empty() {
+            self.gpu.new_mesh();
+        }
         while !rest.is_empty() {
             let mut at = base;
             let mut n = 0;

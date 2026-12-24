@@ -30,7 +30,7 @@ pub use face::{Face, FaceLook};
 pub(crate) use glass::SOLID;
 pub use glass::{GlassDesc, VeilDesc};
 pub use mesh::{GpuMesh, Names};
-pub(crate) use once::Once;
+pub(crate) use once::{Once, looks};
 pub use paint::PaintDesc;
 pub use sheet::Sheet;
 pub use skald_asset::{Reach, Spot};

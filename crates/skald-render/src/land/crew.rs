@@ -1,5 +1,6 @@
 //! Einige Threads, die nebenher ausrechnen, was als Nächstes fehlt. Was niemand mehr will, beginnen sie nicht.
 use anyhow::Result;
+pub(super) use skald_asset::humble;
 use std::{
     collections::{HashSet, VecDeque},
     hash::Hash,
@@ -11,19 +12,6 @@ use std::{
     time::Duration,
 };
 
-/// Dieser Thread lässt anderen den Vortritt: Rechnen alle Kerne an Kacheln, wartet sonst das Bild auf einen davon
-pub(super) fn humble() {
-    #[cfg(windows)]
-    {
-        #[link(name = "kernel32")]
-        unsafe extern "system" {
-            fn GetCurrentThread() -> *mut std::ffi::c_void;
-            fn SetThreadPriority(thread: *mut std::ffi::c_void, priority: i32) -> i32;
-        }
-        // Eine Stufe unter normal
-        unsafe { SetThreadPriority(GetCurrentThread(), -1) };
-    }
-}
 /// Ohne Wartezeit nur nachsehen: `recv_timeout` gäbe auch dann den Kern ab
 pub(super) fn fetch<T>(rx: &Receiver<T>, wait: Duration) -> Option<T> {
     if wait.is_zero() { rx.try_recv().ok() } else { rx.recv_timeout(wait).ok() }

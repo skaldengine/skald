@@ -4,6 +4,7 @@
 #include "fog_beyond.slang"
 #include "glass_find.slang"
 #include "glass_path.slang"
+#include "glass_share.slang"
 
 /// Nebel bis zum Glas, wie in composite.slang, sonst stünde Glas in der Ferne vor dem Dunst. t: Entfernung, z: Tiefe
 float4 fog_to(Frame* f, float2 uv, uint2 px, float3 d, float z, float t) {
@@ -41,6 +42,8 @@ float3 mirrored(Frame* f, Later m, float2 u, inout uint s) {
     bool sharp = !m.dim && lum(m.w) > .15;
     float3 c = limit(trace_lit(f, m.o, d, 160, .003 + sq(m.rough) * .3, 1, sharp, s, h), f, m.dim ? 12 : 40);
     if (h.sky) c = m.dim ? sky_map(f, d, 4) : sky_full(f, d, false);
+    // Was nah im letzten Bild steht, zeigt schon das Glas davor. Bei einem schwachen Spiegelbild genügt das
+    if (saves(f, T_GLASS_MIRROR) && (m.dim || lum(m.w) < .1) && !FRESH && !h.sky && h.t < 6) return m.w * c;
     return m.w * behind_glass(f, m.o, d, h.sky ? 160 : h.t, 1, c);
 }
 /// Der zweite Strahl: noch ein Spiegelbild oder das Licht ringsum für Trübes und Staub, dem hier auch Sonne und
@@ -89,62 +92,112 @@ Old recall(Frame* f, int2 px, float2 uv, float2 motion, float most) {
     return o;
 }
 
-[shader("compute")] [numthreads(8, 8, 1)]
-void shade_glass(uint3 g: SV_GroupID, uint3 l: SV_GroupThreadID) {
-    Frame* f = pc.f;
-    uint t = (&pc.s->tiles->list[0])[g.x];
-    int2 px = int2(uint2(t & 0xffff, t >> 16) * 8 + l.xy);
-    if (any(float2(px) >= f->res)) return;
-    float z = T2[pc.s->near].Load(int3(px, 0)).x;
-    // Was keinen Wert bekommt, vergisst sein Licht
-    if (pc.behind == 0) RW[pc.s->glow_out][px] = 0;
-    if (z <= 0) return;
-    PREV_HDR = pc.s->prev_hdr;
-    PREV_DEPTH = pc.s->prev_depth;
+/// Einen Punkt verfolgen. z: Tiefe der vordersten Fläche
+Cast look(Frame* f, int2 px, float z) {
+    Cast o = {};
     float2 uv = (float2(px) + .5) * f->res_inv;
     float3 d = ray_dir(f, uv);
-    float lo, hi;
-    if (!span(f, px, uv, d, lo, hi)) return;
+    float lo, hi, t = z / dot(d, ahead(f));
+    if (!span(f, px, uv, d, lo, hi)) return o;
     // Wo die erste Fläche steht, hat find schon gemessen
-    lo = max(lo, z / dot(d, ahead(f)) * .9999 - .0001);
-    HAZE = fog_to(f, uv, px, d, z, z / dot(d, ahead(f)));
+    lo = max(lo, t * .9999 - .0001);
+    HAZE = fog_to(f, uv, px, d, z, t);
     uint s = seed_of(px, f->number, 11);
     float zap = blue2(f, px, 13).x;
-    // Was Farben trennt, wird für Rot und Blau noch einmal verfolgt
+    // Was Farben trennt, wird für Rot und Blau noch einmal verfolgt, wenn sie sich nicht erst am Austritt trennen
     Sight r = {};
     [loop] for (uint k = 0; k < 3; k++) {
-        Sight w = sight(f, uv, d, lo, hi, k == 0 ? 3 : k * 2 - 2, zap, s);
+        Sight w = sight(f, uv, d, lo, t * 1.0001 + .0002, hi, k == 0 ? 3 : k * 2 - 2, zap, s);
         if (k == 0) r = w;
         else if (k == 1) r.c.r = w.c.r;
         else r.c.b = w.c.b;
-        if (!r.any || !r.bent || r.first.g.dispersion <= 0) break;
+        if (!r.any || !r.bent || r.first.g.dispersion <= 0 || saves(f, T_GLASS_COLOURS)) break;
     }
-    if (!r.any) return;
+    if (!r.any) return o;
     if (lum(r.shine.w) > .001) r.c += glints(f, r.shine, s);
     float2 u = blue2(f, px, 14), way = motion_of(f, uv, r.first.prev);
     if (lum(r.mirror[0].w) > .0015) r.c += mirrored(f, r.mirror[0], u, s);
-    float own = r.bent ? 1 : 1 - lum(r.keep);
     float3 share = r.ask.all + r.mirror[1].w;
     if (lum(share) > 1e-4) {
         // Alles Weitere mittelt sich über Bilder. Wer schon einige hat, fragt nur jedes zweite Mal, kachelweise:
-        // Einzelne Punkte auszulassen spart nichts, die Karte rechnet immer sechzehn zusammen
+        // Einzelne Punkte auszulassen spart nichts, die Karte rechnet immer sechzehn zusammen. Hat es sich beruhigt,
+        // genügt jedes vierte Mal, und damit es nicht länger nachhängt als sonst, zählen dann weniger alte Bilder
+        bool rare = saves(f, T_GLASS_REST);
+        float most = lerp(9, 23, saturate(r.ask.sum / lum(share)));
+        if (rare) most = max(most * .6, 6);
         Old old = {};
-        if (pc.behind == 0) old = recall(f, px, uv, way, lerp(9, 23, saturate(r.ask.sum / lum(share))));
-        bool now = old.n < 4 || (((px.x >> 3) + (px.y >> 3) + f->number) & 1) == 0;
+        if (pc.behind == 0) old = recall(f, px, uv, way, most);
+        uint2 tile = uint2(px) >> 3;
+        bool now = old.n < 4 || (rare && old.n > 5.5 ? ((tile.x + tile.y * 2 + f->number) & 3) == 0
+                                                     : ((tile.x + tile.y + f->number) & 1) == 0);
         float3 c = old.c;
         if (now) {
             c = lerp(c, min(second(f, r, u, s) / max(share, 1e-4), 60 / f->exposure), 1 / (old.n + 1));
             c = select(isfinite(c), c, float3(0));
         }
-        if (pc.behind == 0) RW[pc.s->glow_out][px] = float4(c, old.n + (now ? 1 : 0));
+        o.glow = float4(c, old.n + (now ? 1 : 0));
         r.c += c * share;
     }
-    float3 c = r.c * HAZE.a + HAZE.rgb;
+    o.c = select(isfinite(r.c), max(r.c, 0), float3(0));
+    o.keep = r.keep;
+    o.off = r.off;
+    o.blur = r.blur;
+    o.way = way;
+    o.kind = (r.first.mat + 1) | (r.bent ? BENT : 0u);
+    o.mask = r.first.g.kind == G_VEIL ? .8 : .5;
+    return o;
+}
+/// Ins Bild damit. HAZE gilt für diesen Punkt
+void finish(Frame* f, int2 px, Cast o) {
+    float3 c = o.c;
+    if (any(o.keep > 0)) c += o.keep * behind(f, (float2(px) + .5) * f->res_inv + o.off, o.blur);
+    c = c * HAZE.a + HAZE.rgb;
     RW[pc.s->hdr_out][px] = float4(select(isfinite(c), max(c, 0), float3(0)), 1);
+    if (pc.behind == 0) RW[pc.s->glow_out][px] = o.glow;
     // Wer mehr vom Glas sieht als vom Dahinter, folgt dem Glas
-    if (own > .5) RW[pc.s->motion_out][px] = float4(way, 0, 0);
-    float m = saturate(own * (r.first.g.kind == G_VEIL ? .8 : .5));
+    float own = 1 - lum(o.keep), m = saturate(own * o.mask);
+    if (own > .5) RW[pc.s->motion_out][px] = float4(o.way, 0, 0);
     RW[pc.s->mask_out][px] = m;
     float4 k = RW[pc.s->react_out][px];
     RW[pc.s->react_out][px] = float4(max(k.x, m), k.yzw);
+}
+
+[shader("compute")] [numthreads(8, 8, 1)]
+void shade_glass(uint3 g: SV_GroupID, uint k: SV_GroupIndex) {
+    Frame* f = pc.f;
+    PREV_HDR = pc.s->prev_hdr;
+    PREV_DEPTH = pc.s->prev_depth;
+    uint t = (&pc.s->tiles->list[0])[g.x];
+    int2 base = int2(t & 0xffff, t >> 16) * 8, at = int2(k & 7, k >> 3), px = base + at;
+    bool here = all(float2(px) < f->res), every2 = saves(f, T_GLASS_HALF), pack = saves(f, T_GLASS_PACK);
+    float z = here ? T2[pc.s->near].Load(int3(px, 0)).x : 0;
+    // Was keinen Wert bekommt, vergisst sein Licht
+    if (here && z <= 0 && pc.behind == 0) RW[pc.s->glow_out][px] = 0;
+    NEAR[k] = z;
+    CAST[k].kind = 0;
+    [loop] for (uint turn = 0; turn < (every2 ? 2u : 1u); turn++) {
+        bool want = z > 0 && (!every2 || ((at.x + at.y + f->number) & 1) == turn);
+        LIST[k] = NOBODY;
+        if (k == 0) COUNT = 0;
+        GroupMemoryBarrierWithGroupSync();
+        Cast o;
+        if (want && turn == 1 && borrow(f, at, o)) {
+            float2 uv = (float2(px) + .5) * f->res_inv;
+            float3 d = ray_dir(f, uv);
+            HAZE = fog_to(f, uv, px, d, z, z / dot(d, ahead(f)));
+            finish(f, px, o);
+            want = false;
+        }
+        if (want) enlist(k, pack);
+        GroupMemoryBarrierWithGroupSync();
+        uint i = LIST[k];
+        if (i != NOBODY) {
+            int2 q = base + int2(i & 7, i >> 3);
+            o = look(f, q, NEAR[i]);
+            CAST[i] = o;
+            if (o.kind != 0) finish(f, q, o);
+            else if (pc.behind == 0) RW[pc.s->glow_out][q] = 0;
+        }
+        GroupMemoryBarrierWithGroupSync();
+    }
 }

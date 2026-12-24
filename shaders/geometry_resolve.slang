@@ -128,6 +128,10 @@ void pixel(uint3 id) {
     v.uv = a.uv + u1 * b1 + u2 * b2;
     v.dux = u1 * bx.x + u2 * bx.y;
     v.duy = u1 * by.x + u2 * by.y;
+    // Bei Holz stehen in den UV Faserrichtungen, siehe `project`. Zwischen zwei Brettern gibt es keine mittlere: Die
+    // Maserung verdrehte sich dort zu Knitterfalten, in der Ferne über ganze Dächer. Es gilt die der nächsten Ecke
+    if ((f->materials[v.ids.y].flags & (M_GRAIN | M_UV_A)) == M_GRAIN)
+        v.uv = b0 >= max(b1, b2) ? a.uv : b1 >= b2 ? b.uv : d.uv;
     v.geo = g / sqrt(gg) * (nd < 0 ? 1 : -1);
     v.color = MIX(unpack_u8(a.color), unpack_u8(b.color), unpack_u8(d.color));
     if (f->debug == 7) {
