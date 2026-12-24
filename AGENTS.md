@@ -71,6 +71,7 @@ skald compare     # fixed views against reference pictures
 scripts/check_shaders.sh   # after shader changes
 cargo fmt --all            # after Rust changes
 python scripts/check_size.py  # no file over 300 lines
+python scripts/check_guides.py  # after changes to a guide in docs/en or a kind of game: does what the guides say, no GPU
 ```
 
 Use `skald compare --accept` only after looking at the pictures in `cache/compare/` and only if the difference is intended.
