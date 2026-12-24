@@ -97,7 +97,7 @@ pub struct Ctx<'a> {
     /// Bild mit dem Licht in der Haut, siehe `skin.rs`
     skin: u32,
     /// Was gerade ausgeschaltet ist, siehe `trial.rs`
-    tests: u32,
+    tests: u64,
     /// Erste Zeile der Shader des Spiels an Teilchen, Bändern, in Rechenschritten und über dem Bild
     looks: [u32; 5],
 }
@@ -197,7 +197,7 @@ impl Renderer {
 
         let (t, crowd) = (self.t.as_ref().unwrap(), self.quality.particles);
         let skin = self.passes.skin.tex(t, has.flesh);
-        let (tests, f, expo) = (data.tests, cmd.data(&[data]), self.passes.post.develop.expo.addr);
+        let (tests, f, expo) = (data.off(), cmd.data(&[data]), self.passes.post.develop.expo.addr);
         let (pl, last, looks) = (&self.pipelines, &self.last, own.looks);
         let x = Ctx { v, t, pl, f, cur, old, eye: &eye, last, reset, expo, crowd, skin, tests, looks };
         let p = &mut *self.passes;

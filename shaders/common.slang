@@ -135,6 +135,7 @@ static const uint T_FOG_REST = 1u << 14; // jede zweite Zelle setzt ein Bild lan
 static const uint T_CLOUD_NEAR = 1u << 16; // vor nahem Boden sucht niemand nach Wolken
 static const uint T_COMPOSITE_LAMPS = 1u << 19; // erst die Kugel um eine leuchtende Lampe prüfen, dann ihre Form
 static const uint T_WATER_UNSEEN = 1u << 17; // ohne Wasser im Blick weder Wellen noch Oberfläche (CPU)
+// Ab Bit 32 steht das Bit in der zweiten Zahl, Frame.tests_b
 // Was am Glas gespart wird
 static const uint T_GLASS_HALF = 1u << 20; // jeden zweiten Punkt verfolgen, die anderen fragen ihre Nachbarn
 static const uint T_GLASS_PACK = 1u << 21; // Punkte mit Glas rücken in der Kachel zusammen
@@ -266,3 +267,4 @@ struct Frame {
 float pixel_size(Frame* f) { return 1 / (f->lod_px * f->lod); }
 /// Wird an dieser Stelle gespart? Eines der Bits über Frame, ausgeschaltet von `skald perf savings`
 bool saves(Frame* f, uint what) { return (f->tests & what) == 0; }
+bool saves(Frame* f, uint2 what) { return (f->tests_b & what.y) == 0; }

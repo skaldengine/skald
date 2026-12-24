@@ -30,11 +30,10 @@ impl Renderer {
         d.reset = reset;
         d.origin = self.origin.into();
         d.reference = self.reference;
-        d.tests = self.tests;
         // Wer für jeden Bildpunkt mehrere Strahlen bezahlt, will nicht am Glas sparen. Vergleichsbilder auch nicht
-        if self.quality.samples > 1 || self.quality.reference || self.reference == 2 {
-            d.tests |= all_savings();
-        }
+        let full = self.quality.samples > 1 || self.quality.reference || self.reference == 2;
+        let off = self.tests | if full { all_savings() } else { 0 };
+        (d.tests, d.tests_b) = (off as u32, (off >> 32) as u32);
         if self.tests & T_WIND != 0 {
             d.wind = 0.0;
         }

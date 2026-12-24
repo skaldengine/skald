@@ -115,7 +115,7 @@ gpu! { pub struct FrameGpu {
     origin: [f32; 3], damp_map: u32,
     damp_area: [f32; 4],
     glass_n: u32, glass_tint: u32, glass_depth: u32, decals_n: u32, decals: u64,
-    glass_mask: u32, pad_g: u32, clear_world: u64, decal_world: u64,
+    glass_mask: u32, tests_b: u32, clear_world: u64, decal_world: u64,
     lamps: u64, plan: u64,
     rays: [u32; 4],
     reach: [f32; 4],

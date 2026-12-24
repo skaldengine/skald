@@ -16,7 +16,7 @@ use skald_render::{SAVINGS, Saving, all_savings};
 const SETTLE: u32 = 40;
 
 /// Bits zu Namen. `all`: alle
-pub fn bits(names: &[String]) -> Result<u32> {
+pub fn bits(names: &[String]) -> Result<u64> {
     let known = || SAVINGS.iter().map(|s| s.name).collect::<Vec<_>>().join(", ");
     let mut all = 0;
     for n in names {
@@ -28,7 +28,7 @@ pub fn bits(names: &[String]) -> Result<u32> {
     Ok(all)
 }
 /// Etwas tun, solange diese Ersparnisse aus sind
-pub fn without<T>(s: &mut Session, off: u32, work: impl FnOnce(&mut Session) -> Result<T>) -> Result<T> {
+pub fn without<T>(s: &mut Session, off: u64, work: impl FnOnce(&mut Session) -> Result<T>) -> Result<T> {
     let was = s.e.r.tests;
     s.e.r.tests |= off;
     let done = work(s);
@@ -37,7 +37,7 @@ pub fn without<T>(s: &mut Session, off: u32, work: impl FnOnce(&mut Session) -> 
 }
 
 /// Zeiten mit diesen Ersparnissen aus
-fn once(e: &mut Engine, eye: &Eye, frames: u32, off: u32) -> Result<Times> {
+fn once(e: &mut Engine, eye: &Eye, frames: u32, off: u64) -> Result<Times> {
     let was = e.r.tests;
     e.r.tests |= off;
     let t = measure(e, eye, SETTLE).and_then(|_| measure(e, eye, frames));

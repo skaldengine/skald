@@ -57,7 +57,7 @@ pub fn pick(names: &[String]) -> Result<Vec<&'static Cause>> {
 }
 
 /// Einstellungen des Renderers, die eine Messung ändert
-pub struct Before(Quality, Upscaling, u32, u32);
+pub struct Before(Quality, Upscaling, u32, u64);
 impl Before {
     pub fn of(e: &Engine) -> Self {
         Self(e.r.quality, e.r.upscaling.clone(), e.r.reference, e.r.tests)

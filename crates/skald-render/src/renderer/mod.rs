@@ -25,7 +25,7 @@ pub struct Renderer {
     /// Für Messungen: 1 = ohne Filmkorn und mit fester Belichtung, 2 = zusätzlich ein Vergleichsbild ansammeln
     pub reference: u32,
     /// Zum Messen einzeln abgeschaltet, siehe `frame/trial.rs`
-    pub tests: u32,
+    pub tests: u64,
     pub(crate) levels: Levels,
     /// Geschmack des Spielers
     pub look: Look,

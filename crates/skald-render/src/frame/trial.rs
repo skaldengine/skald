@@ -1,23 +1,24 @@
 //! Bits von `Renderer::tests`: einzelne Ursachen von Unruhe, die `skald calm --without …` abschaltet, und einzelne
-//! Ersparnisse, die `skald perf savings` misst. Gegenstück: shaders/common.slang
+//! Ersparnisse, die `skald perf savings` misst. Gegenstück: shaders/common.slang,
+//! dort stehen die Bits ab 32 in einer zweiten Zahl
 
 /// Ränder von Blättern stehen still
-pub const T_LEAVES: u32 = 1;
+pub const T_LEAVES: u64 = 1;
 /// Kein Wind. Das weiß nur die CPU
-pub const T_WIND: u32 = 2;
+pub const T_WIND: u64 = 2;
 /// Wasser ohne Schaum
-pub const T_FOAM: u32 = 4;
+pub const T_FOAM: u64 = 4;
 /// Sonne und Spiegelbild auf Wasser ohne Streuung
-pub const T_SPREAD: u32 = 8;
+pub const T_SPREAD: u64 = 8;
 /// Blätter und Halme wachsen nicht zwischen zwei Stufen, sie verdoppeln sich auf einmal
-pub const T_JUMP: u32 = 16;
+pub const T_JUMP: u64 = 16;
 /// Strahlen von fernen Figuren beginnen dicht an ihrer Fläche. Das weiß nur die CPU
-pub const T_LIFT: u32 = 32;
+pub const T_LIFT: u64 = 32;
 /// Glanz ohne Rücksicht darauf, wie gekrümmt die Fläche im Bildpunkt ist
-pub const T_SHINE: u32 = 64;
+pub const T_SHINE: u64 = 64;
 /// Die Karte behält nichts vom letzten Bild: Alle Dinge reisen neu, und die Welt der Strahlen entsteht neu. Das weiß nur
 /// die CPU
-pub const T_FRESH: u32 = 128;
+pub const T_FRESH: u64 = 128;
 
 impl crate::Renderer {
     /// Mit [`T_FRESH`] vergisst jedes Bild, was die Karte schon hat
@@ -34,13 +35,13 @@ pub struct Saving {
     /// Was vor dem ersten Unterstrich steht, beginnt auch die Namen ihrer Abschnitte in `skald perf`
     pub name: &'static str,
     pub text: &'static str,
-    pub bit: u32,
+    pub bit: u64,
 }
 const fn saving(bit: u32, name: &'static str, text: &'static str) -> Saving {
     Saving { name, text, bit: 1 << bit }
 }
-pub const DENOISE_GROUP: u32 = 1 << 10;
-pub const WATER_UNSEEN: u32 = 1 << 17;
+pub const DENOISE_GROUP: u64 = 1 << 10;
+pub const WATER_UNSEEN: u64 = 1 << 17;
 pub const SAVINGS: [Saving; 21] = [
     saving(
         DENOISE_GROUP.trailing_zeros(),
@@ -69,16 +70,22 @@ pub const SAVINGS: [Saving; 21] = [
     saving(30, "glass_mirror", "weak mirror images leave out glass between the surface and what is close"),
 ];
 /// Alle zusammen: Damit entsteht jedes Vergleichsbild
-pub fn all_savings() -> u32 {
+pub fn all_savings() -> u64 {
     savings_of("")
 }
 /// Alle, deren Name so beginnt
-pub fn savings_of(start: &str) -> u32 {
+pub fn savings_of(start: &str) -> u64 {
     SAVINGS.iter().filter(|s| s.name.starts_with(start)).fold(0, |all, s| all | s.bit)
+}
+impl crate::gpu_types::FrameGpu {
+    /// Was in diesem Bild ausgeschaltet ist, beide Zahlen zusammen
+    pub(super) fn off(&self) -> u64 {
+        u64::from(self.tests_b) << 32 | u64::from(self.tests)
+    }
 }
 impl super::Ctx<'_> {
     /// Spart dieses Bild hier? Wie `saves()` in common.slang, für das, was die CPU entscheidet
-    pub(super) fn saves(&self, what: u32) -> bool {
+    pub(super) fn saves(&self, what: u64) -> bool {
         self.tests & what == 0
     }
 }
@@ -91,7 +98,11 @@ mod tests {
     fn savings_match_the_shader() {
         let text = include_str!("../../../../shaders/common.slang");
         for s in &SAVINGS {
-            let line = format!("T_{} = 1u << {};", s.name.to_uppercase(), s.bit.trailing_zeros());
+            let (name, bit) = (s.name.to_uppercase(), s.bit.trailing_zeros());
+            let line = match bit.checked_sub(32) {
+                Some(b) => format!("uint2 T_{name} = uint2(0, 1u << {b});"),
+                None => format!("uint T_{name} = 1u << {bit};"),
+            };
             assert!(text.contains(&line), "{line}");
         }
         assert_eq!(all_savings().count_ones() as usize, SAVINGS.len());
