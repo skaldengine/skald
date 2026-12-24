@@ -23,6 +23,7 @@ const SCRIPT: &str = r#"
 net = require("skald/net")
 log = {}
 local thrown = 0
+store.game = { throws = 0 }
 local balls = {}
 wild = 0
 net.on("join", function(p)
@@ -41,6 +42,7 @@ net.move(function(e, input, dt, p)
     if input:pressed("attack") and p.data.charge > 0.3 then
         p.data.charge = 0
         thrown += 1
+        store.game.throws += 1
         local b = world:spawn({ pos = e.pos + UP * 2.2, tags = { "ball" }, mass = 1,
             collider = { shape = "sphere", size = { 0.2 } } })
         b:push(v3(rand(-3, 3), 3, rand(-3, 3)))
@@ -80,7 +82,7 @@ fn world(name: &str) -> super::Assets {
         ],
     )
 }
-const STATE: &str = "return net.state.score, #world:all('ball'), #world:all('player'), #net.players";
+const STATE: &str = "return net.state.score, store.game.throws, #world:all('ball'), #world:all('player'), #net.players";
 
 #[test]
 fn everybody_computes_the_same_game() {

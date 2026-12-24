@@ -5,7 +5,7 @@ local kept = {}
 local function key(name)
     return "ghost/" .. name
 end
--- `store` baut seine Tabellen bei jedem Lesen neu, also nur einmal lesen
+-- Was `ghost/` heißt, baut `store` bei jedem Lesen neu, also nur einmal lesen
 local function best(name)
     if kept[name] == nil then kept[name] = store[key(name)] or false end
     return kept[name]

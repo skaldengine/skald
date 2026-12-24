@@ -196,6 +196,9 @@ impl Game {
             None => build(a, &g.scene, self.replay.seed),
         }
         .with_context(|| format!("scene '{}'", g.scene))?;
+        if g.store.is_none() {
+            self.script.settle()?;
+        }
         let store = g.store.unwrap_or_else(|| {
             let mut old = self.world.borrow_mut();
             old.leave();

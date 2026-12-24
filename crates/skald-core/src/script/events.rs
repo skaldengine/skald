@@ -1,10 +1,10 @@
 //! Nach dem Schritt: Ereignisse der Welt an `on(…)` im Skript geben, danach `draw()` aufrufen.
-use super::stir;
 use super::{
     R, Script,
     access::{Shared, V3},
     entity::handle,
     error::clean,
+    stir, store,
 };
 use crate::world::Event;
 use anyhow::Result;
@@ -23,14 +23,14 @@ impl Script {
         for e in events {
             self.dispatch.call::<()>(self.describe(e)?)?;
         }
-        if w.borrow().blind {
-            // Ein Server ohne Bild zeichnet nichts
-            return Ok(());
+        // Ein Server ohne Bild zeichnet nichts
+        if !w.borrow().blind {
+            if let Some(d) = &self.draw {
+                d.call::<()>(())?;
+            }
+            self.paint.call::<()>(())?;
         }
-        if let Some(d) = &self.draw {
-            d.call::<()>(())?;
-        }
-        self.paint.call::<()>(())
+        store::turn(&self.lua)
     }
     /// Name des Ereignisses und seine Tabelle
     fn describe(&self, e: Event) -> R<(&'static str, Table)> {

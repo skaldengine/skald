@@ -3,6 +3,7 @@ use super::{
     R,
     access::{attempt, table_or, with},
     error::err,
+    store::settle,
 };
 use crate::{save::Head, world::Goto};
 use mlua::{Lua, LuaSerdeExt, Table, Value, serde::SerializeOptions};
@@ -47,6 +48,7 @@ fn plain() -> SerializeOptions {
 }
 fn write(lua: &Lua, (slot, o): (String, Option<Table>)) -> R<()> {
     let o: WriteOpts = table_or(lua, o)?;
+    settle(lua)?;
     attempt(lua, |w| {
         w.capture();
         let picture = o.picture.then(|| format!("{slot}.png"));
