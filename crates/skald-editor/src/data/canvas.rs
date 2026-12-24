@@ -82,7 +82,10 @@ pub fn refine(p: &Project, i: &Info, out: &mut [Field]) {
             ("canvas", "follow.who") | ("link", "a" | "b") => Thing,
             ("canvas", "bounds") => Maybe(&METRES, "[0, 0, 40, 20]"),
             ("canvas", "at") | ("map", "pos") | ("pool", "area") | ("link", "at_a" | "at_b") => METRES,
+            ("canvas", "look.iris_at") => Maybe(&METRES, "[10, 5]"),
             ("layer", "sort") => Choice(&["order", "y"]),
+            ("layer", "mirror") => Choice(words::keep_list(layers(p, &i.file))),
+            ("layer", "mirror_at") => Maybe(&METRES, "0"),
             ("map" | "pool" | "air" | "link", "layer") => Choice(words::keep_list(layers(p, &i.file))),
             ("map", "tiles") => {
                 Choice(words::keep_list(tiles::all(p).iter().map(|t| words::keep(t)).collect::<Vec<_>>()))

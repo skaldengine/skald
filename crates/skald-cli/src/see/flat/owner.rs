@@ -1,7 +1,7 @@
 //! Wem jeder Punkt eines 2D-Bildes gehört: dieselben Bilder in derselben Reihenfolge wie auf der Karte, nur gröber und
 //! auf der CPU. So weiß `describe`, was zu sehen ist und wer wen verdeckt.
 use glam::Vec2;
-use skald_render::{Brush, Camera, FlatView, Pick, Picked, S_ADD, S_DOT, S_PLAIN, S_REPEAT, Seen, SpriteGpu};
+use skald_render::{Brush, Camera, FlatView, Pick, Picked, S_ADD, S_DOT, S_MIRROR, S_PLAIN, S_REPEAT, Seen, SpriteGpu};
 use std::collections::BTreeMap;
 
 /// Breite des groben Bildes
@@ -37,7 +37,7 @@ pub fn owners(v: &FlatView, cam: &Camera) -> (Seen, Owners) {
         for i in r.first..r.first + r.count {
             let (s, who) = (&v.sprites[i as usize], v.owner[i as usize]);
             let clear = v.layers.get(s.layer as usize).is_some_and(|l| l.tint[3] < 0.4);
-            if s.flags & (S_DOT | S_ADD) == 0 && s.tint[3] > 0.4 && s.dissolve < 0.6 && !clear {
+            if s.flags & (S_DOT | S_ADD | S_MIRROR) == 0 && s.tint[3] > 0.4 && s.dissolve < 0.6 && !clear {
                 draw(v, s, who, [w, h], step, &mut o);
             }
         }

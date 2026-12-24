@@ -7,7 +7,7 @@ use super::{
     error::{bad, err},
 };
 use crate::{
-    flat::{Eye2, Plane},
+    flat::{Eye2, Plane, Shock},
     world::{World, merge},
 };
 use glam::Vec3;
@@ -163,6 +163,14 @@ impl UserData for CanvasU {
                         p.splash(at.0.x, wide, vel);
                     }
                 }
+                Ok(())
+            })
+        });
+        // Druckwelle im Bild: canvas:shock(pos, { strength = 1, size = 5, secs = 0.5 })
+        m.add_method("shock", |lua, _, (at, v): (V3, Option<Value>)| {
+            let s = v.map_or(Ok(Shock::default()), |v| change(lua, &Shock::default(), v, "canvas:shock"))?;
+            attempt(lua, |w| {
+                plane(w)?.shocks.push(Shock { at: at.0.truncate(), ..s });
                 Ok(())
             })
         });

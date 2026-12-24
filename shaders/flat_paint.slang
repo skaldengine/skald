@@ -119,18 +119,27 @@ float4 surface(Sprite s, float2 uv, float lod) {
     }
     return c * float4(s.tint.rgb * s.tint.a, s.tint.a);
 }
-float3 facing(Sprite s, float2 uv, float lod) {
-    if (s.normal == NONE || (s.flags & (S_PLAIN | S_DOT))) return float3(0, 0, 1);
-    float3 n = read(s.normal, s, uv, lod).xyz * 2 - 1;
+/// Wohin eine Stelle zeigt, und an vierter Stelle, wie sehr sie glänzen darf
+float4 facing(Sprite s, float2 uv, float lod) {
+    if (s.normal == NONE || (s.flags & (S_PLAIN | S_DOT))) return float4(0, 0, 1, 1);
+    float4 map = read(s.normal, s, uv, lod);
+    float3 n = map.xyz * 2 - 1;
     float2 x = normalize(s.ax + 1e-9), y = normalize(s.ay + 1e-9);
     if (s.uv.z < s.uv.x) x = -x;
     if (s.uv.w < s.uv.y) y = -y;
-    return normalize(float3(x * n.x + y * n.y, max(n.z, .05)));
+    return float4(normalize(float3(x * n.x + y * n.y, max(n.z, .05))), map.a);
 }
-/// Alles, was nach dem Licht kommt: Glut, Aufblitzen, Auflösen, Dunst
-float4 finish(Sprite s, V v, float4 c, float3 light, float lod) {
+/// Spiegelbilder schwanken in Zeilen, die an ihrem Ort in der Welt bleiben. In Punkten des Bogens
+float ripple(Sprite s, float y) {
+    if ((s.flags & S_MIRROR) == 0) return 0;
+    float m = (y + pc.f->origin.y) / pc.f->texels, t = pc.f->time;
+    float by = (sin(m * 9 + t * 2.1) * .6 + sin(m * 21 - t * 3.3) * .4) * pc.layers[s.layer].ripple * pc.f->texels;
+    return pc.f->pixel ? round(by) : by;
+}
+/// Alles, was nach dem Licht kommt: Glanz, Glut, Aufblitzen, Auflösen, Dunst
+float4 finish(Sprite s, V v, float4 c, float3 light, float3 shine, float lod) {
     Layer l = pc.layers[s.layer];
-    c.rgb *= light;
+    c.rgb = c.rgb * light + shine * c.a;
     if (s.glow != NONE) c.rgb += read(s.glow, s, v.uv, lod).rgb * s.glow_power * s.tint.a * step(.001, c.a);
     float4 flash = rgba8(s.flash);
     c.rgb = lerp(c.rgb, pow(flash.rgb, 2.2) * 1.4 * c.a, flash.a);
@@ -159,6 +168,8 @@ struct Point {
     float4 color;
     float3 glow;
     float3 normal;
+    /// 0 matt bis 1 poliert
+    float gloss;
     float time;
     /// Eine Zahl je Ding, damit nicht alle im Takt sind
     float seed;
@@ -180,8 +191,10 @@ struct Point {
 float4 fs(V v): SV_Target {
     Sprite s = pc.sprites[v.id];
     float lod = level(s, v.uv);
-    float4 c = surface(s, v.uv, lod);
-    float3 n = facing(s, v.uv, lod);
+    v.uv.x += ripple(s, v.pos.y);
+    float4 c = surface(s, v.uv, lod), map = facing(s, v.uv, lod);
+    float3 n = map.xyz;
+    float gloss = s.gloss * map.w;
 #ifdef EFFECT
     Point p;
     p.uv = (v.uv - s.uv.xy) / (s.uv.zw - s.uv.xy);
@@ -190,6 +203,7 @@ float4 fs(V v): SV_Target {
     p.color = c;
     p.glow = 0;
     p.normal = n;
+    p.gloss = gloss;
     p.time = pc.f->time;
     p.seed = s.seed;
     p.values = pc.values[s.flags >> 8];
@@ -197,11 +211,15 @@ float4 fs(V v): SV_Target {
     effect(p);
     c = p.color;
     n = p.normal;
+    gloss = p.gloss;
 #endif
     if (c.a < .002) discard;
-    float3 light = 1;
-    if (pc.f->lit && s.lit > 0) light = lerp(1, received(pc.f, v.pos.xy, n), s.lit);
-    float4 o = finish(s, v, c, light, lod);
+    float3 light = 1, shine = 0;
+    if (pc.f->lit && s.lit > 0) {
+        light = lerp(1, received(pc.f, v.pos.xy, n), s.lit);
+        if (gloss > 0) shine = gleam(pc.f, v.pos.xy, n, gloss) * s.lit;
+    }
+    float4 o = finish(s, v, c, light, shine, lod);
 #ifdef EFFECT
     o.rgb += p.glow * o.a;
 #endif
@@ -221,7 +239,7 @@ float4 emit_fs(V v): SV_Target {
     if (s.glow != NONE) e = read(s.glow, s, v.uv, lod).rgb * s.glow_power * s.tint.a;
     float2 uv = v.pos.xy / pc.f->halo + pc.f->slide;
     if (T2[pc.f->mask].SampleLevel(S_LINEAR, uv, 0).x > .5 && s.lit > 0)
-        e += c.rgb * received(pc.f, uv * pc.f->size, facing(s, v.uv, lod)) * pc.f->bounce * s.lit;
+        e += c.rgb * received(pc.f, uv * pc.f->size, facing(s, v.uv, lod).xyz) * pc.f->bounce * s.lit;
     return float4(e, c.a) * l.ground;
 }
 /// Malnehmen: Weiß lässt den Hintergrund, wie er ist

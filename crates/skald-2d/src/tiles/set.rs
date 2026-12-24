@@ -16,6 +16,8 @@ pub struct SetDesc {
     pub normal: String,
     pub glow: String,
     pub relief: Option<Relief>,
+    /// Glanz wie bei Bildern, 0 bis 1
+    pub gloss: f32,
     /// Größe eines Bildes in Punkten: eine Kantenlänge oder Breite und Höhe
     #[serde(deserialize_with = "size")]
     pub size: [u32; 2],
@@ -123,6 +125,7 @@ pub struct TileSet {
     pub grid: Grid,
     pub offset: [i32; 2],
     pub texels: Option<f32>,
+    pub gloss: f32,
     pub files: Vec<String>,
 }
 
@@ -179,7 +182,7 @@ impl TileSet {
             }
         }
         let (atlas, size, offset, texels) = (glue(p.out, d.size), d.size, d.offset, d.texels);
-        Ok(Self { name: name.into(), atlas, tiles, size, grid, offset, texels, files: vec![] })
+        Ok(Self { name: name.into(), atlas, tiles, size, grid, offset, texels, gloss: d.gloss, files: vec![] })
     }
     pub fn find(&self, name: &str) -> Option<u16> {
         self.tiles.iter().position(|t| t.name == name).map(|i| i as u16)

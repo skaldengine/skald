@@ -36,6 +36,7 @@ pub(super) fn paint(e: &mut Easel, p: &Placed, time: f32) {
             color: art,
             glow_power: 1.0,
             lit,
+            gloss: set.gloss,
             ..BLANK
         }
     };
