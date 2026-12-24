@@ -92,3 +92,11 @@ fn what_still_stands_goes_along_when_a_script_moves_its_thing() {
     y.run(0.1);
     assert_eq!((y.eval(&at(1.9)), y.eval(&at(11.9))), ("false".into(), "true".into()));
 }
+#[test]
+fn a_look_without_an_end_gives_numbers() {
+    let mut y = Yard::new("endless_look", WALL);
+    y.run(0.1);
+    // Einer nach oben ins Leere, einer auf die Wand
+    let look = "local r = world:rays(v3(0, 1, 3), { v3(0, 1, 0), v3(0, 0, -1) }, math.huge); local p = r.pos[1]";
+    assert_eq!(y.eval(&format!("{look}; return p.x == 0 and p.y > 1e4 and r.free == 1 and r.dist[2] < 4")), "true");
+}
