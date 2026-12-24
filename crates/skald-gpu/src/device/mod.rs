@@ -17,7 +17,7 @@ mod trail;
 mod upload;
 mod usage;
 
-pub use buffer::{Buffer, gpu_location_readback, gpu_location_upload};
+pub use buffer::{Buffer, gpu_location_readback, gpu_location_transit};
 pub use card::Limits;
 pub use extras::{EXTRAS, Extra, ExtraInfo, Extras, Usual, extra, survey_extras};
 pub use frames::{FRAMES, FrameData, SPARE};
@@ -122,7 +122,7 @@ impl Gpu {
             debug_settings: Default::default(),
             buffer_device_address: true,
             // Kleinere Blöcke: Weniger liegt brach, und einer lässt sich ohne Ruck anlegen und freigeben
-            allocation_sizes: AllocationSizes::new(64 << 20, 64 << 20),
+            allocation_sizes: AllocationSizes::new(64 << 20, 16 << 20),
         })?;
         let all = Bindless::new(&dev, extras.has(Extra::World))?;
         all.samplers(&dev, extras.has(Extra::World))?;
