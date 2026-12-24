@@ -78,8 +78,10 @@ Look put(uint vi, bool haze) {
         float3 dir = p.vel / speed, side = cross(dir, v);
         if (dot(side, side) > 1e-5) {
             rt = normalize(side);
-            up = dir * (1 + speed * k->stretch / size);
-            h.y -= .35 * saturate(speed * k->stretch / size); // die Spitze liegt vorn
+            // Nie länger als sein Weg: Ein Funke reicht nicht hinter den Ort zurück, an dem er entstand
+            float drawn = speed * min(k->stretch, p.age * .75) / size;
+            up = dir * (1 + drawn);
+            h.y -= .35 * saturate(drawn); // die Spitze liegt vorn
         }
         angle = 0;
     } else if (k->look == L_FLAME) {

@@ -353,7 +353,7 @@ range = 6
 | `ground` | 0 | Part of the color taken from the ground below, 0…1 |
 | `child`, `child_on` | –, `"hit"` | An effect that starts where a particle hits something, or at its `"end"`. Only its bursts count, up to 24 particles for each emitter. |
 | `lit` | by look | How much light of the surroundings it takes, 0 = only its own color. 1 for `smoke`, `chunk`, `drop`, `leaf`, `mote`, `shard`, `paper`, `bubble`, `coin` and `stain`, 0 for all others |
-| `stretch` | by look | Length along the way it flies, in seconds of flight. 0.022 for `spark` and `glow`, 0.012 for `drop`, otherwise 0 |
+| `stretch` | by look | Length along the way it flies, in seconds of flight, never longer than the way since it began. 0.022 for `spark` and `glow`, 0.012 for `drop`, otherwise 0 |
 | `soft` | 0.25 | Smoke fades this many metres before it cuts into a surface |
 | `always` | false | Not thinned out on low settings |
 | `in_flow` | by look | While the [smoke nearby flows](#smoke-and-fire-that-flow): `hide` pauses this emitter, `above` lets it start over the box, where the calculated smoke ends, `keep` changes nothing. `smoke` and `flame` are `hide` if nothing is written |
