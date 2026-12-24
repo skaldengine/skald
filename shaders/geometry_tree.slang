@@ -10,6 +10,7 @@ void reset(uint3 id: SV_DispatchThreadID) {
         Queue q = { 0, 0, 1, 0 };
         pc.w->l->q[k] = q;
     }
+    for (int b = 0; b < 64; b++) pc.w->l->bins[b] = 0;
 }
 
 uint queue_index(uint3 g) { return g.y * WIDE + g.x; }

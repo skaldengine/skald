@@ -7,4 +7,5 @@
 #include "geometry_cull.slang"
 #include "geometry_dice.slang"
 #include "geometry_draw.slang"
+#include "geometry_order.slang"
 #include "geometry_resolve.slang"

@@ -140,6 +140,8 @@ static const uint2 T_TRACKS_MARKS = uint2(0, 1u << 0); // Spuren nur dort rechne
 static const uint2 T_MATERIALS_HIDDEN = uint2(0, 1u << 1); // eine Lage, die ganz unter der anderen liegt, liest niemand
 static const uint2 T_MATERIALS_SIDE = uint2(0, 1u << 2); // die zweite Seite einer Projektion nur, wo man sie sieht
 static const uint2 T_MATERIALS_DRY = uint2(0, 1u << 3); // kein Rauschen für Schnee und Nässe, wo keine hinkommt
+static const uint2 T_GEOMETRY_LEAF = uint2(0, 1u << 4); // den Rand eines Blatts ohne Umweg über Ding und Cluster
+static const uint2 T_GEOMETRY_ORDER = uint2(0, 1u << 5); // Blätter von vorn nach hinten, siehe geometry_order.slang
 // Was am Glas gespart wird
 static const uint T_GLASS_HALF = 1u << 20; // jeden zweiten Punkt verfolgen, die anderen fragen ihre Nachbarn
 static const uint T_GLASS_PACK = 1u << 21; // Punkte mit Glas rücken in der Kachel zusammen

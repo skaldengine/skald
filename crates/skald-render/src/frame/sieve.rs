@@ -52,7 +52,10 @@ const Q_TRIS: u64 = 31;
 pub const Q_DICE: u64 = 32;
 pub const Q_PATCH: u64 = 34;
 const Q_LEAVING: u64 = 36;
+pub const Q_ORDER: u64 = 39;
 const QUEUES: u64 = 40;
+/// Hinter den Schlangen: 64 Fächer für die Entfernung, je eine Anzahl und ein Anfang
+const BINS: u64 = 64 * 8;
 /// Bytes eines Zählers mit seinem indirekten Befehl
 pub const QUEUE: u64 = 16;
 
@@ -99,7 +102,7 @@ impl Sieve {
         let list = |name: &str, n: u32| gpu.gpu_buffer(name, n as u64 * 8);
         let back = |n: u64| gpu.buffer("stats", n, gpu_location_readback()).unwrap();
         Ok(Self {
-            lists: gpu.gpu_buffer("lists", QUEUES * QUEUE)?,
+            lists: gpu.gpu_buffer("lists", QUEUES * QUEUE + BINS)?,
             nodes: [list("nodes", NODES)?, list("nodes", NODES)?],
             clusters: list("clusters", CLUSTERS)?,
             visible: list("visible", CLUSTERS + PATCHES)?,
@@ -108,7 +111,7 @@ impl Sieve {
             late_nodes: list("late nodes", NODES)?,
             late_things: gpu.gpu_buffer("late things", NODES as u64 * 4)?,
             fields: None,
-            stats: [(); FRAMES].map(|_| back(QUEUES * QUEUE)),
+            stats: [(); FRAMES].map(|_| back(QUEUES * QUEUE + BINS)),
             answers: [(); FRAMES].map(|_| back(ANSWERS as u64 * 8)),
         })
     }
