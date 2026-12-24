@@ -205,8 +205,9 @@ impl World {
             p += phys.free(&m.build, p);
         }
         let from = p;
-        p = m.go(&mut c.stance, c.grounded, p, mv);
         let (fell, swam) = (c.vy, c.stance.float);
+        // Wer schwimmt, dessen Füße zieht flacher Grund nicht zu sich hinunter
+        p = m.go(&mut c.stance, c.grounded && !swam, p, mv);
         p = match &pool {
             pool if c.stance.fly => m.fly(c, p, pool.as_ref(), dt),
             Some(pool) if m.afloat(c, p, pool) => m.float(c, p, pool, dt),
