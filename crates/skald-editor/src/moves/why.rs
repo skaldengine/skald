@@ -194,7 +194,7 @@ mod tests {
             ..Default::default()
         };
         let nodes = vec![node(ANY, &["fall"]), node("free", &["guard", "guard and speed > 1"]), node("guard", &[])];
-        let edge = |from, to, row| Edge { from, to, row: Some(row), maybe: false };
+        let edge = |from, to, row| Edge { from, to, row: Some(row), into: None, maybe: false };
         let g = Graph::new(nodes, vec![edge(0, 2, 0), edge(1, 2, 0), edge(1, 2, 1)]);
         let mut l = Log::default();
         let say = |state: &str, since: f64, why: &str| json!({ "state": state, "since": since, "because": why });
