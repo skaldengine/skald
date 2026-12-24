@@ -20,6 +20,8 @@ pub struct Folder {
     pub packs: Packages,
     /// Texte, die ein Editor geändert, aber noch nicht gespeichert hat. Sie gehen den Dateien vor
     pub unsaved: Unsaved,
+    /// Szenen, die es für `skald build` nicht gibt
+    pub left_out: Vec<String>,
 }
 
 /// `game.toml` lesen. Fehlt sie, nennt die Meldung die vorhandenen Spiele.
@@ -46,7 +48,7 @@ impl Folder {
     pub fn with(root: &Workspace, dir: &Path, info: GameInfo) -> Self {
         let packs = Packages { game: dir.into(), ..Default::default() };
         let art = root.join("cache/art");
-        Self { root: root.clone(), game: dir.into(), art, info, packs, unsaved: Default::default() }
+        Self { root: root.clone(), game: dir.into(), art, info, packs, unsaved: Default::default(), left_out: vec![] }
     }
 
     /// Eine Quelldatei: im Spiel, in seinen Paketen, in `cache/art`, in `assets`. Im fertigen Spiel liegt sie bei
@@ -75,7 +77,11 @@ impl Folder {
 
     /// Namen aller Dateien mit dieser Endung in einem Ordner des Spiels.
     pub fn list(&self, dir: &str, ext: &str) -> Vec<String> {
-        self.unsaved.list(dir, ext, self.packs.list(dir, ext))
+        let mut v = self.unsaved.list(dir, ext, self.packs.list(dir, ext));
+        if dir == "scenes" {
+            v.retain(|n| !self.left_out.contains(n));
+        }
+        v
     }
     /// Eigene Shader des Spiels und seiner Pakete. Gleichnamige des Spiels gehen vor
     pub fn shaders(&self) -> Vec<ShaderFile> {

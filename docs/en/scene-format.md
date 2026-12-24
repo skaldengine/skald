@@ -21,7 +21,7 @@ Animation clips, recorded motion and cutscenes have their own pages: [Animation]
 | `height` | string | `"terrain.hgt"` | [Height map](architecture.md#height-map), used by every scene that does not name its own. `""` means flat ground at height 0, `"none"` no ground at all: only colliders carry, everything else falls. |
 | `languages` | list of strings | `["en"]` | Languages of the game, the one it is written in first. See [Texts](texts.md). |
 | `[save]` | table | | `version`, `slots`, `autos` and `remember`, see [Saving](saving.md#slots) |
-| `[build]` | table | | `split` and `max_size`: how `skald build` spreads the finished game over files, see [Shipping a game](shipping.md#ways-to-split) |
+| `[build]` | table | | How `skald build` makes the finished game: `split` and `max_size` spread it over [files](shipping.md#ways-to-split), `textures` and `leave_out` make it [smaller](shipping.md#a-smaller-game), `icon` is its [picture](shipping.md#name-version-and-icon) |
 
 ## Where files are found
 

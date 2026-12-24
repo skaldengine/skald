@@ -7,6 +7,7 @@ mod faces;
 mod grasp;
 mod held;
 mod needs;
+mod shipped;
 mod speech;
 mod tables;
 mod upload;
@@ -17,7 +18,7 @@ pub use faces::Surface;
 pub use grasp::Grasps;
 pub use needs::Needs;
 pub use skald_scene::Height;
-pub use skald_ui::{BuildInfo, Folder, GameInfo, Load, MaxSize, Split, Unsaved};
+pub use skald_ui::{BuildInfo, Edge, Folder, GameInfo, Load, MaxSize, Split, Unsaved};
 pub use speech::Speech;
 pub use upload::Skies;
 

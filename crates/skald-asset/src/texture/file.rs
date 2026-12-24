@@ -43,10 +43,24 @@ impl Head {
 
 impl Texture {
     pub fn save(&self, path: &Path) -> Result<()> {
+        self.write(path, 3)
+    }
+    /// Für das fertige Spiel: eine Kopie ohne die Stufen über `top` Punkte, dafür so fest gepackt, wie es geht.
+    /// `false`: Die Textur ist schon so klein, `to` entsteht nicht
+    pub fn trim(from: &Path, to: &Path, top: u32) -> Result<bool> {
+        renew(from)?;
+        let (h, _) = Head::read(&mut open(from)?, from)?;
+        if h.t.size[0].max(h.t.size[1]) <= top {
+            return Ok(false);
+        }
+        Self::fit(from, top)?.0.write(to, 19)?;
+        Ok(true)
+    }
+    fn write(&self, path: &Path, level: i32) -> Result<()> {
         let end = |m: usize| self.offsets.get(m + 1).map_or(self.data.len(), |o| *o as usize);
         let blocks: Vec<Vec<u8>> = (0..self.offsets.len())
             .into_par_iter()
-            .map(|m| Ok(zstd::bulk::compress(&self.data[self.offsets[m] as usize..end(m)], 3)?))
+            .map(|m| Ok(zstd::bulk::compress(&self.data[self.offsets[m] as usize..end(m)], level)?))
             .collect::<Result<_>>()?;
         let packed = blocks.iter().map(|b| b.len() as u64).collect();
         let t = Texture { data: vec![], ..self.clone() };
@@ -146,6 +160,19 @@ mod tests {
         assert_eq!((part.size, full), ([4, 4, 1], 8));
         // Mehr weglassen, als es gibt: die kleinste Stufe bleibt
         assert_eq!(Texture::part(&p, 9).unwrap().size, [1, 1, 1]);
+    }
+    #[test]
+    fn a_trimmed_copy_is_the_coarse_part() {
+        let d = std::env::temp_dir();
+        let [from, to] = ["a", "b"].map(|n| d.join(format!("skald_texture_trim_{n}.skt")));
+        std::fs::remove_file(&to).ok();
+        sample().save(&from).unwrap();
+        assert!(!Texture::trim(&from, &to, 8).unwrap() && !to.exists());
+        assert!(Texture::trim(&from, &to, 4).unwrap());
+        let (part, all) = (Texture::load(&to).unwrap(), sample());
+        assert_eq!((part.size, part.offsets, &part.data[..]), ([4, 4, 1], vec![0, 16, 32], &all.data[64..]));
+        // Wer mehr will, bekommt, was es gibt
+        assert_eq!(Texture::fit(&to, 64).unwrap().1, 4);
     }
     #[test]
     fn old_files_are_rewritten() {

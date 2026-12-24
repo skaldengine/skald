@@ -22,8 +22,11 @@ pub struct Items(BTreeMap<String, PathBuf>);
 impl Items {
     /// Alles aufbereiten, was noch nicht im Cache liegt, und auflisten, was das Spiel wirklich benutzt.
     pub fn collect(root: &Workspace, game: &str, a: &Assets, r: &mut Renderer) -> Result<Vec<Item>> {
-        let need = a.needs(None)?;
-        cook(a, &need)?;
+        let mut need = a.needs(None)?;
+        cook_models(a, &need)?;
+        // Erst die fertigen Modelle sagen, welche Materialien sie tragen
+        need.sets = a.shipped_sets(&need)?;
+        cook_art(a, &need)?;
         a.upload_tables(r)?;
         let mut i = Self::default();
         i.texts(game, a)?;
@@ -51,7 +54,8 @@ impl Items {
     }
     /// Szenen, Skripte und Werte des Spiels
     fn texts(&mut self, game: &str, a: &Assets) -> Result<()> {
-        for f in shipped(&a.game) {
+        let out = |f: &Path| a.left_out.iter().any(|s| of_scene(&a.game, s, f));
+        for f in shipped(&a.game).into_iter().filter(|f| !out(f)) {
             let to = format!("games/{game}/{}", f.strip_prefix(&a.game)?.to_string_lossy().replace('\\', "/"));
             self.add(f, to);
         }
@@ -178,6 +182,11 @@ impl Items {
     }
 }
 
+/// `scenes/<s>.toml` und was in `scenes/<s>/` liegt. Ihr Skript bleibt, eine andere Szene darf es benutzen
+fn of_scene(game: &Path, s: &str, f: &Path) -> bool {
+    let d = game.join("scenes");
+    *f == d.join(format!("{s}.toml")) || f.starts_with(d.join(s))
+}
 fn editor(p: &Path) -> bool {
     p.file_name().is_some_and(|n| n.to_string_lossy().starts_with("editor_"))
 }
@@ -197,16 +206,19 @@ pub fn source(n: &str) -> String {
 }
 
 /// Aufbereiten, was im Cache fehlt oder veraltet ist, auch wenn der Dev-Modus noch nie lief
-fn cook(a: &Assets, need: &Needs) -> Result<()> {
-    let (models, sets): (Vec<_>, Vec<_>) = (need.models.iter().collect(), need.sets.iter().collect());
+fn cook_models(a: &Assets, need: &Needs) -> Result<()> {
     // Immer nur wenige zugleich im Speicher
-    for c in models.chunks(6) {
+    for c in need.models.iter().collect::<Vec<_>>().chunks(6) {
         apart(c, |m| match a.cook.mesh_info(m)?.bones.is_empty() {
             true => Ok(()),
             false => a.cook.girth(m).map(drop),
         })?;
     }
-    for c in sets.chunks(4) {
+    Ok(())
+}
+/// Dasselbe für Texturen, Bilder der Lampen und Himmel
+fn cook_art(a: &Assets, need: &Needs) -> Result<()> {
+    for c in need.sets.iter().collect::<Vec<_>>().chunks(4) {
         apart(c, |s| a.cook.set(s).map(drop))?;
     }
     a.lamp_pictures().iter().try_for_each(|s| a.cook.lamp(s).map(drop))?;
@@ -240,6 +252,13 @@ fn shipped(game: &Path) -> Vec<PathBuf> {
 mod tests {
     use super::*;
     use std::collections::BTreeSet;
+    #[test]
+    fn a_scene_is_its_file_and_its_folder() {
+        let g = Path::new("g");
+        let is = |f: &str| of_scene(g, "probe", &g.join(f));
+        assert!(is("scenes/probe.toml") && is("scenes/probe/rocks.toml"));
+        assert!(!is("scenes/probe2.toml") && !is("scenes/start/probe.toml") && !is("scripts/probe.luau"));
+    }
     #[test]
     fn ships_subfolders_but_no_bots() {
         let g = std::env::temp_dir().join("skald_shipped_test");
