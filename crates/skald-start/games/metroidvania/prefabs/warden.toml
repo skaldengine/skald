@@ -1,0 +1,11 @@
+# The guardian. What he does is in scripts/warden.luau
+[[entity]]
+tags = ["warden"]
+sprite = { image = "warden", clip = "tired", order = 2, glow = 1.6 }
+body = { kind = "mover", size = [2.6, 3.7] }
+[entity.light]
+pos = [0, 2.2, 1.0]
+color = [1.0, 0.60, 0.25]
+power = 0.9
+range = 6
+shadow = false

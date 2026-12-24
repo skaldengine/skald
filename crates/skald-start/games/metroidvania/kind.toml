@@ -1,0 +1,4 @@
+# What `skald new --kind metroidvania` makes besides the files in this folder. It is not copied into the game.
+title = "Metroidvania"
+about = "2D, pixels: one connected cave to explore, with a sword, three abilities that open new ways, a map and a guardian"
+sounds = ["coin", "jump", "land", "hurt", "hit", "door", "boom", "chime", "win", "lose", "wind"]

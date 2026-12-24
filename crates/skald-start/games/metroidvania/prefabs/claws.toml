@@ -1,0 +1,12 @@
+# An ability on its altar. What it changes is in scripts/wanderer.luau
+[[entity]]
+sprite = { image = "altar", order = -1, glow = 1.4 }
+[[entity]]
+tags = ["relic", "claws"]
+pos = [0, 1.7]
+sprite = { image = "relic", clip = "claws", order = 5, glow = 1.5 }
+[entity.light]
+pos = [0, 0, 0.7]
+color = [1.0, 0.45, 0.40]
+power = 1.4
+range = 6
