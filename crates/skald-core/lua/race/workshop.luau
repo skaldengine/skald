@@ -81,7 +81,7 @@ local function fits(x, make) return not x.cars or table.find(x.cars, make) ~= ni
 function S.start(o)
     rules = table.clone(OPTIONS)
     for k, v in o or {} do
-        if OPTIONS[k] == nil then error(`shop.start has no option '{k}', see racing.md`, 2) end
+        if OPTIONS[k] == nil then error(`shop.start has no option '{k}', see racing-game.md`, 2) end
         rules[k] = v
     end
     read()

@@ -1,6 +1,10 @@
 # Traffic
 
-Cars that drive along the roads of an open world. They keep to their lanes and their distance, give way, wait at traffic lights, get out of the way of the player and crash when nothing else is left. One table in the scene is enough:
+Cars that drive along the roads of an open world. They keep to their lanes and their distance, give way, wait at traffic lights, get out of the way of the player and crash when nothing else is left. Use it for a city, a motorway or a country road that shall not look empty while the player drives or walks there.
+
+It is not for opponents in a race: they follow a track and want to win, see [Racing](racing.md#opponents). It is not for a single car with a goal either, a taxi or a van that brings something: give that one a [course](racing.md#without-a-track). People on foot are [residents](residents.md) or a [simulation](simulation.md).
+
+One table in the scene is enough:
 
 ```toml
 # scenes/valley.toml
@@ -19,6 +23,75 @@ paint = { body = ["coupe_red", "coupe_blue", "coupe_white"] }
 `skald recipe fahrzeug_verkehr` shows a whole scene: a landscape with three roads, traffic lights, vans, lorries, and a car that finds its way through all of it.
 
 Every car is always on its way, also where nobody looks. Far away it is only a point on its lane, which costs next to nothing. In sight it is one model, and close to somebody it is a real [car](cars.md): it has wheels that turn, a sound, brake lamps, a body to run into. A scene without `[traffic]` pays nothing.
+
+## The first street
+
+The kind `racing` of `skald new` brings a car, a flat plain and the keys. Two streets on it need no landscape and no model:
+
+```sh
+skald new mygame --kind racing
+```
+
+Two new files make a second scene beside the race:
+
+```toml
+# scenes/streets.toml
+[camera]
+pos = [6, 3, 100]
+target = [0, 1, 80]
+
+[[entity]]
+name = "plain"
+model = "plain"                 # 240 × 240 m of grass at height 0
+[[entity]]
+name = "player"
+car = "kart"
+pos = [1.75, 0.05, 90]          # the right lane of the street that runs from south to north
+
+[traffic]
+count = 14
+speed = 40                      # km/h
+[[traffic.car]]
+car = "kart"
+paint = { paint = ["paint_blue", "paint_yellow", "paint_green", "paint_violet"] }
+
+[[traffic.road]]
+name = "north street"
+points = [[0, 0, 100], [0, 0, -100]]
+[[traffic.road]]
+name = "east street"
+points = [[-100, 0, 0], [100, 0, 0]]
+[[traffic.junction]]
+at = [0, 0]
+name = "crossing"
+rule = "lights"
+green = 8
+```
+
+```lua
+-- scripts/streets.luau
+local drive = require("skald/drive")
+local player = world:find("player")
+
+function tick(dt)
+    drive.input(player.car, dt)
+    drive.camera(player.car, dt)
+end
+function draw()
+    drive.hud(player.car)
+    local color, metres = world:traffic():light(player.pos, player.car.forward)
+    if color then ui:text(40, 60, `{color}, {math.round(metres)} m`, { size = 28, shadow = 0.8 }) end
+end
+```
+
+```sh
+cd mygame
+skald dev --scene streets
+```
+
+Fourteen karts in four colours drive along the two streets, turn round at the ends and wait where the streets cross. You drive with W, A, S and D, and the corner of the picture says which colour the traffic light has for you. The street itself is not to be seen, because nothing was modelled: the lanes lie on the grass. Stop in the middle of the crossing, and the others brake, wait and look for a way past you.
+
+What comes next is usually the picture of the road: a model of your own under the lanes, or a [landscape](land.md) whose roads are the streets and which draws them itself.
 
 ## `[traffic]`
 
@@ -154,6 +227,70 @@ end
 
 To put a car on the road, ask for a lane: `local l = traffic:lane(player.pos)`, then `player.car:place(l.pos, l.yaw)`.
 
+## A taxi
+
+This replaces `scripts/streets.luau` from [above](#the-first-street). Somebody waits at the end of each street, the display counts the metres on the lanes, and a red light costs money:
+
+```lua
+-- scripts/streets.luau
+local drive, board = require("skald/drive"), require("skald/board")
+local player = world:find("player")
+local traffic = world:traffic()
+local STOPS = { v3(90, 0, 0), v3(0, 0, -90), v3(-90, 0, 0), v3(0, 0, 90) }
+local stop, money, left, wait, last = 1, 0, nil, 0, nil
+
+-- Metres on the lanes to the next stop, nil where no road leads there
+local function metres()
+    local way = traffic:route(player.pos, STOPS[stop], player.car.forward)
+    if not way then return nil end
+    local sum = 0
+    for i = 2, #way do
+        sum += vector.magnitude(way[i] - way[i - 1])
+    end
+    return sum
+end
+
+function tick(dt)
+    local car = player.car
+    drive.input(car, dt)
+    drive.camera(car, dt)
+    wait -= dt
+    if wait <= 0 then           -- twice a second is enough for a display
+        left, wait = metres(), 0.5
+    end
+    if dist(player.pos, STOPS[stop]) < 9 and math.abs(car.speed) < 1 then
+        stop = stop % #STOPS + 1
+        money += 12
+        board.banner("+12", 1.5, { small = "Next one, please" })
+    end
+    local color, far = traffic:light(car.pos, car.forward)
+    if last == "red" and color == nil and car.speed > 3 then
+        money -= 5
+        board.banner("-5", 1.5, { small = "That was red" })
+    end
+    last = if color and far < 4 then color else nil
+end
+function draw()
+    drive.hud(player.car)
+    local text = `{money} coins` .. (if left then `   {math.round(left)} m to go` else "")
+    ui:text(40, 60, text, { size = 28, shadow = 0.8 })
+end
+```
+
+`traffic:route` starts on the lane that goes the way the car looks, so its length is that of a legal way, also when the shortest one would be to turn round on the spot.
+
+## Checking it
+
+```sh
+skald check                                             # reads the scene and lets it run for 3 s, without graphics
+skald eval "local t = world:traffic() return { t.count, t.length, #t.cars }"
+skald eval "return world:traffic().junctions"           # name, pos, radius and rule of every junction
+skald step --seconds 20                                 # let them drive on, then look again
+skald look --at player --side back
+```
+
+The first number is all cars, the second the metres of lane, the third those near somebody. With the streets above that is 14 cars on 800 m of lane: 200 m of street, twice, in both directions. If a junction is missing in the list, the two roads do not meet: their middle lines have to cross, or one has to end at the other.
+
 ## Several players
 
 With [`model = "server"`](networking.md) the server drives all cars. Share them like anything else:
@@ -171,8 +308,27 @@ They are real cars around every player then, and the clients see what the server
 
 | | |
 |---|---|
-| "[traffic] has no road" | The scene has no `land`, or its roads are narrower than 4.6 m. Give points in `[[traffic.road]]` |
+| `[traffic] needs at least one [[traffic.car]] with car = "…"` | A `[traffic]` alone says nothing about who drives |
+| `[traffic] has no road. Give points in [[traffic.road]], or a land with a road at least 4.6 m wide` | The scene has no `land`, or its roads are narrower than 4.6 m |
+| `[[traffic.road]] '…' has no points, and the scene has no land with a road of this name. Available: …` | The name is not that of a road of the land. The message lists those there are. With `points` it is a new road |
+| `the road '…' is 4.0 m wide, too narrow for two cars to pass. In [[traffic.road]] set width, one_way = true or off = true` | You named a narrow road. Say which of the three it shall be |
+| `the road '…' is 7.0 m wide, too narrow for 2 lanes in each direction` | A lane is at least 2.2 m wide. `lanes` smaller, or `width` larger |
+| `[[traffic.junction]] at = [60, 10]: no junction is within 40 m of it` | The point is `[x, z]`, not `[x, y]`. `world:traffic().junctions` says where they are |
+| `this scene has no [traffic]` | A script kept `world:traffic()` from a scene before. Ask for it again in the new one |
 | Cars float or sink in | The lane lies on the points of the road. Near the camera the wheels look for the ground within 0.7 m above and below it, so `y` must not be further off |
 | Nobody drives on a street | `density` counts metres of lane: a street of 200 m has three cars with the default. Use `count` |
 | Everybody waits at a junction | A car stands on it. `traffic:clear(pos, 20)` helps, and `rule = "lights"` where a lot goes on |
 | It costs too much | `near` first, then `density`. `skald perf` shows both |
+
+## What it costs
+
+A car that nobody sees is a point on a lane. A car in sight is one model without wheels of its own, or the one in `far`. A car closer than `near` costs as much as one of your own that nobody steers: physics, four wheels, a sound. So the number that counts is how many are near at the same time, not `count`. `#world:traffic().cars` says how many that are. With `near = 60` instead of 90, on a street that runs straight past the player, it is a third less.
+
+Limits: 5000 cars in one scene, 100 cars on a kilometre of lane, 4 lanes in each direction. `near` is at least 30 m.
+
+## Further
+
+- [Cars](cars.md): the file in `cars/`, sound, lamps, getting in
+- [A racing game](racing-game.md) and [Racing](racing.md): tracks and opponents
+- [Landscapes](land.md): where the roads come from
+- [Playing together](networking.md): sharing the cars

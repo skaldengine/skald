@@ -7,7 +7,88 @@ There are two sorts:
 - **Parts** hang on a thing in the scene and are written in TOML: `parts.door = { move = [0, 3, 0] }`. No script is needed.
 - **Modules** are called from a script: `local view = require("skald/view")`.
 
+Take something else when a page of its own covers it: [`skald/combat`](scripting.md#skaldcombat) for swords, [`skald/shooter`](weapons.md) for guns, [`skald/traverse`](traversal.md) for climbing, [`skald/ai`](ai.md) for enemies that think, [`skald/platformer` and `skald/topdown`](2d.md) for figures in 2D.
+
 Nothing here costs anything in a scene that does not use it. Which blocks a kind of game wants is on the page [Which kind of game](kinds-of-games.md). Those for racing, from the workshop to the championship, are in [A racing game](racing-game.md).
+
+## A small level, whole
+
+This is a playable level made of blocks only. It uses the models of `skald new mygame --kind firstperson`. The door opens while something heavy stands on the plate, three crystals want to be collected, and the strip on the floor hurts.
+
+```toml
+# scenes/room.toml
+[env]
+sun_height = 50
+sky = 1.0
+[camera]
+pos = [0, 1.7, 4]
+target = [0, 1.6, 0]
+[[place]]
+model = "floor"
+collider = { shape = "box", size = [2.0, 0.15, 2.0], offset = [0, -0.15, 0] }
+rows = """
+0 0 4
+0 0 0
+0 0 -4
+0 0 -8
+0 0 -12
+"""
+[[entity]]
+name = "hero"
+character = "wanderer"
+pos = [0, 0, 4]
+parts.health = { hp = 100, regen = 10, after = 4, safe = 0.4 }
+[[entity]]
+name = "plate"
+model = "plate"
+pos = [1.2, 0, 0]
+parts.switch = { by = "weight" }
+[[entity]]
+name = "door"
+model = "door"
+pos = [0, 0, -6]
+collider = { shape = "box", size = [0.92, 1.31, 0.07], offset = [0, 1.31, 0] }
+parts.door = { move = [0, 2.5, 0], secs = 0.9, needs = ["plate"], stay = true }
+[[entity]]
+name = "heat"
+model = "strip"
+pos = [0, 0, -8]
+glow = 2
+parts.hurt = { amount = 30, steady = true, size = [2, 0.3, 0.4] }
+[[place]]
+model = "crystal"
+parts.pickup = { score = "crystals", pull = 2 }
+rows = """
+-1 1  2
+ 1 1 -3
+ 0 1 -12
+"""
+```
+
+```lua
+-- scripts/room.luau
+local player = require("skald/player")
+local health = require("skald/health")
+local spawn = require("skald/spawn")
+local score = require("skald/score")
+local board = require("skald/board")
+
+local hero = world:find("hero")
+player.new(hero, { kind = "first" })
+spawn.home(hero, hero.pos, hero.yaw)
+spawn.floor = -5
+on("died", function(ev) spawn.back(ev.who, 1.5) end)
+on("score", function(ev)
+    if ev.key == "crystals" and ev.value == 3 then board.banner("All of them", 3) end
+end)
+
+function draw()
+    board.bar(health.of(hero).k, { at = "bottom left", text = "Health", low = 0.3 })
+    board.count(score.get("crystals"), { at = "top right", icon = "star" })
+end
+```
+
+`skald play --scene room` starts it. There is no `tick`: the player, the door, the crystals and the health do their work by themselves. `skald check` tells you about a part or a key with a wrong name before you start.
 
 ## Parts
 
@@ -43,6 +124,7 @@ Whoever stands on the plate opens the gate. A thing can have several parts, one 
 | [`bounce`](#spin-and-bounce) | throws up whoever steps on it |
 | [`clip`](#clip) | moves as it was animated in Blender or another program |
 | [`mind`](#mind) | thinks for itself: guard, archer, pack, trader, or a file from `minds/` |
+| [`offer`](#offer) | opens a chest, a trader or a workbench for whoever uses it |
 
 ### In scripts
 
@@ -61,6 +143,9 @@ parts.add(world:spawn{ model = "coin", pos = p }, "pickup", { score = "coins" })
 | `parts.all(name)` | Every part of this kind in the scene |
 | `parts.kinds()` | Names of all kinds there are |
 | `parts.on(name)`, `parts.signal(name, on)` | Is this switch or trigger on? And a signal of your own: every `needs = ["name"]` listens to it like to a switch |
+| `parts.ready(part)` | For parts of your own with a `needs` list: are all the switches on that it wants? Without `needs` always true |
+| `parts.named(name, near)` | The thing of this name. If there are several, the one in the same [prefab](scene-format.md#prefab-a-group-of-things-as-one) as the thing `near` |
+| `parts.need(what)`, `parts.may(what)` | For the `keys` of a part of your own, see below |
 
 `e.parts` is what the scene file says, as a table. With `world:spawn{ parts = { … } }` a new thing has its parts at once.
 
@@ -84,11 +169,13 @@ return Lamp
 
 | Member | |
 |---|---|
-| `keys` | Options with their defaults. Their type is the type that is allowed. `parts.need("vector")` in place of a default makes a key required: `"number"`, `"string"`, `"boolean"`, `"vector"`, `"list"`, `"table"`, `"any"` |
+| `keys` | Options with their defaults. Their type is the type that is allowed. `parts.need("vector")` in place of a default makes a key required: `"number"`, `"string"`, `"boolean"`, `"vector"`, `"list"`, `"table"`, `"function"`, `"any"`. `parts.may("list")` = this key may be missing, it is nil then |
 | `new(e, o)` | Called once, returns a table or nil |
 | `tick(self, dt)`, `draw(self)` | Optional, every frame |
 | `removed(self)` | The thing or the part is gone |
 | `state(self)`, `restore(self, v)` | Optional: what a [saved game](saving.md) should remember, anything JSON can express |
+
+A part has `self.e` (the thing), `self.o` (its options with the defaults filled in), `self.where` (`'crate': parts.lamp`, for messages) and whatever `new` returned. `parts.of(e, "lamp")` gives the same table to other scripts, so `parts.of(e, "lamp"):toggle()` calls a function that you wrote into it.
 
 Packages bring parts in the same way, see [Packages](packages.md).
 
@@ -189,10 +276,12 @@ on("died", function(ev) print(ev.who.name, "was beaten by", ev.by) end)
 | | |
 |---|---|
 | `health.of(e)` | `hp, max, shield, team, dead, k` (0 to 1), nil without health |
-| `health.hurt(e, amount, { by, pos, dir, kind, push })` | Returns what got through. Fighters of [`skald/combat`](scripting.md#skaldcombat) are hurt through their own rules |
+| `health.hurt(e, amount, { by, pos, dir, kind, push, over })` | Returns what got through. `over = true` is for poison and fire: the figure does not flinch, and the seconds of `safe` do not begin. Fighters of [`skald/combat`](scripting.md#skaldcombat) are hurt through their own rules |
 | `health.heal(e, amount)`, `health.kill(e, by, kind)`, `health.reset(e)` | |
 | `health.near(pos, radius, amount, { by, kind, push })` | Explosion: full in the middle, nothing at the edge, walls protect |
 | `health.before(f)` | `f(hit)` may change `hit.amount` before it counts, or set it to 0: armour, zones, difficulty |
+
+`health.near` returns the list of everything it reached. `parts.of(e, "health")` has the same fields and `immune`, the seconds in which nothing hurts it.
 
 Events `hurt` (`who, by, amount, pos, dir, kind`), `healed` (`who, amount`), `died` (the same as `hurt`).
 
@@ -299,6 +388,18 @@ turn = [            # a quaternion: x, y, z, w
 
 `parts.mind = { is = "guard", team = "fort", route = [[0, 0, 4], [6, 0, 4]], set = { attacks = [ … ] } }` gives a character a head of its own. `is` is an archetype or a file `minds/<name>.toml`, see [Characters that think](ai.md#behaviour-as-a-text-file). The scene needs a `[nav]` table. Other keys: `squad`, `hp`, `post`, `yaw`, `home`. From a script, `require("skald/ai").of(e)` is the mind from the first frame on.
 
+### offer
+
+| Key | Default | |
+|---|---|---|
+| `box` | `""` | Opens this chest, a `[box.<name>]` of [`bag.toml`](#for-role-playing-games) |
+| `shop` | `""` | Or this trader, `shops/<name>.toml` |
+| `craft` | `""` | Or this workbench: the recipes with `at = "<name>"` |
+| `text` | `"Open"`, `"Trade"`, `"Craft"` | Beside the key symbol |
+| `reach` | 1.9 | Distance in metres |
+
+One of the first three is needed. It brings a [`use`](#use) along unless the thing has one of its own.
+
 ## skald/player
 
 A player is a figure, a way to move, a view, and the devices that control it.
@@ -332,8 +433,10 @@ Fields `me.e`, `me.move`, `me.view`, `me.input`, `me.active` (false = stands sti
 | `me:change(kind, view)` | Another view and the way of moving that belongs to it, in the middle of the game |
 | `me:share(other)` | Both in one picture |
 | `me:remove()` | The figure stays, but is no longer a player |
+| `me:pressed(name)`, `me:down(name)` | Its keys by the names of `keys`: `me:down("sprint")`. False if the game has no such action |
+| `me:tick(dt)` | Only with `tick = false` |
 
-`player.list` holds all of them, `player.of(e)` finds one, `player.near(pos)` the nearest. Parts that say "player" mean these.
+`me.kind` is the present kind and `me.yaw` where it looks, nil if it turns where it goes. `player.list` holds all of them, `player.of(e)` finds one, `player.near(pos)` the nearest. Parts that say "player" mean these.
 
 ## skald/move
 
@@ -365,6 +468,7 @@ function tick(dt) m:go(way, dt, { jump = input:pressed("jump"), crouch = input:d
 | `m:go(way, dt, { jump, held, sprint, crouch, dash, look })` | `way` = direction in the world, length 0 to 1. `held` = the jump key is down. `look` = yaw for `strafe` |
 | `m:push(v, up)` | Throw the figure: explosions, springs, blows. With `up` this upward speed replaces the present one |
 | `m:reset()` | Stand still, forget jumps and slides |
+| `m.o` | The options from the table above. They are read every frame, so a script may change them at any time: `m.o.speed = 7` |
 | `m.state` | `"ground"`, `"air"`, `"crouch"`, `"slide"`, `"wall"`, `"dash"` |
 | `m.side` | At a wall: −1 = left, 1 = right |
 
@@ -373,6 +477,18 @@ Clips of the figure named `jump`, `dash`, `land` are played once, `air`, `crouch
 Event `moved`: `who, what, speed`, with `what` one of `jump`, `land`, `slide`, `wall`, `dash`, `crouch`, `stand`.
 
 For climbing, ropes and swimming put [`skald/traverse`](traversal.md) in its place.
+
+### skald/move/feel
+
+The same calculation without a figure and without the world: numbers go in, numbers come out. A network game can run it on the server and on the client and gets the same result on both, see [Moving the own figure](networking.md#moving-the-own-figure).
+
+| | |
+|---|---|
+| `feel.options(raw, where)` | Checks the options above and fills in the defaults. `where` stands in the error message |
+| `feel.fresh(yaw)` | A new state: a table of numbers, texts and true or false |
+| `feel.step(s, o, c, w, dt)` | One step, changes `s`. Returns a list of what happened, the `what` of the event `moved` |
+
+`c` is what the player wants: `x`, `z` (direction, length 0 to 1), `jump`, `dash`, `slide` (pressed), `held`, `sprint`, `crouch` (down), `look`. `w` is what the figure feels: `on` (stands), `vy`, `room` (it could stand up), `side` (wall: −1, 1, or 0 for none), `nx`, `nz` (direction away from the wall). Afterwards `s` has `vx`, `vz`, `up` (a new upward speed or nil), `g` (gravity), `low` (height of the outline) and `yaw`.
 
 ## skald/view
 
@@ -449,6 +565,7 @@ The engine underneath:
 | `ui:view(n)` | Its `x, y, w, h` |
 | `ui:project(pos, n)`, `ui:ray(x, y, n)` | A place in the world in this picture, and back |
 | `ui:panel(pos, { view = n })` | A panel in the world for one player. Without `view` all see it, and it turns to each of them |
+| `require("skald/panes").all()`, `.inside(n, f)`, `.narrowest()` | The list of pictures, draw into one of them only, and the width of the narrowest one: as long may a line be that stands in all of them |
 | `require("skald/panes").each(f)` | Calls `f{ n, cam, x, y, w, h }` for every picture, and what it draws stays inside. Without a split there is one, so a display written this way works in both cases |
 
 All hear the same speakers. A sound arrives the way the player closest to it hears it, through walls and around corners, with the echo and the reverberation of the place where this player is. [`open` and `depth`](sound.md#values-of-the-game) are measured for everybody: a sound with a `when` plays as soon as it is met for one of them. If one of two players dives, everything sounds half as if under water.
@@ -656,3 +773,233 @@ if over then board.press("use", "Play again") end
 Besides actions, a row knows `move` (the walking keys or the left stick), `sides` (only left and right), `look` (the mouse or the right stick) and `wheel`. A list such as `{ { "turn_left", "turn_right" }, "Turn" }` shows several keys. What has no key on the device in use is left out, and `device = p.input` asks for one player.
 
 A story has its own display with quests and compass, [`skald/hud`](ui.md).
+
+`board.place(o, w, h, at)` is for displays of your own: it returns `x, y` for something `w` wide and `h` high. `o` is the table with `at`, `x`, `y` and `view` as above, the last argument is the corner if `o` has no `at`. Displays in the same corner stack up by themselves.
+
+## skald/who
+
+Who counts as a player. [`skald/player`](#skaldplayer) enters its figures here, and parts and displays ask here. In a game without it the thing called `hero` is the player.
+
+| | |
+|---|---|
+| `who.all()` | All that are there now, a list of entries `{ e, input, pane, … }` |
+| `who.of(e)` | The entry of this figure or nil. Set `still = true` on it to hold its offers back, for example while someone talks |
+| `who.near(pos, alive)` | The nearest entry and its distance. `alive = true`: only one that is not dead |
+| `who.within(what, pos, radius)` | Things that are meant by a word and stand near: `"player"`, a tag, a name or `"any"` |
+| `who.touches(e, pos, radius, half, yaw)` | Does the outline of this thing touch a ball, or a box with the half extents `half` that is turned by `yaw`? |
+| `who.add(entry)`, `who.drop(entry)` | For a way to control a figure of your own. The entry needs `e`, `input` and `pane` |
+
+## For role-playing games
+
+Bags, trade, crafting, experience and what goes with them. Each module reads one TOML file of the game and does nothing without it. How the files look and how they work together is on the page [Story](quests.md#belongings), this is the list of everything a script can call. All of them keep their state in the [saved game](saving.md) by themselves.
+
+### skald/bag
+
+`items.toml` says what there is, `bag.toml` how much one can carry.
+
+```toml
+# bag.toml
+weight = 40             # everything together, 0 = no limit
+places = 24             # different things, 0 = no limit
+money = "coin"          # the item one pays with
+slots = ["hand", "body"]
+items = { coin = 20 }   # what is in it when a new game begins
+[box.cellar]
+title = "Cellar"
+items = { bread = 3, rope = 1 }
+when = "has('cellar_key')"
+shut = "It is locked."
+```
+
+| | |
+|---|---|
+| `bag.give(id, n)` | Returns how many fitted, and if not all: `"stack"`, `"places"` or `"weight"` |
+| `bag.take(id, n)` | All or nothing, true or false |
+| `bag.has(id, n)`, `bag.count(id)` | |
+| `bag.use(id)`, `bag.wear(id)`, `bag.drop(id, n)` | Use it, put it on (once more takes it off), throw it away |
+| `bag.worn(slot)`, `bag.slots()` | What is worn there, all places in their order |
+| `bag.stat(name)` | Sum of a value over everything that is worn |
+| `bag.list(kind)` | `{ id, name, text, count, kind, worn, icon }`, by group and name |
+| `bag.weight()`, `bag.limit()`, `bag.room(id)` | What it weighs, what can be carried (0 = everything), how many of these still fit |
+| `bag.move(to, id, n)`, `bag.fits(add, out)` | Into another bag, returns how many. Would all this fit once `out` is gone? Both are tables `{ wood = 2 }` |
+| `bag.of(name, rules)` | Another bag, such as the chest `"cellar"`, with the same functions: `bag.of("cellar"):give("rope", 1)`. A new name makes a new one, `rules` = `{ weight, places }` |
+| `bag.mine`, `bag.now()` | The bag of the player at this screen, and the one that is meant at the moment |
+| `bag.item(id)`, `bag.name(id)`, `bag.text(id)` | What the file says, and name and text in the present language |
+
+`require("skald/bag/page").open()` shows the bag, `require("skald/bag/chest").open("cellar")` a chest. Events `item`, `bag`, `item_used`, `worn`, `dropped`, `box`.
+
+### skald/craft
+
+```toml
+# recipes.toml
+[torch]
+needs = { wood = 1, tar = 1 }
+gives = { torch = 2 }       # without it: one of what the recipe is called
+[blade]
+needs = { iron = 3 }
+tools = ["hammer"]          # has to be there, is not used up
+at = "forge"                # only at this workbench
+secs = 4
+```
+
+| | |
+|---|---|
+| `craft.make(id, n)` | True, or false and why not |
+| `craft.can(id, n, at)` | Would it work? True, or false and one of `"at"`, `"when"`, `"tools"`, `"needs"`, `"stack"`, `"places"`, `"weight"` |
+| `craft.most(id)` | How often what one has is enough, at most 99 |
+| `craft.list(at)` | What can be made here: `{ id, name, item, group, secs, count, can, why }` |
+| `craft.learn(id)`, `craft.knows(id)` | For recipes with `secret = true` |
+| `craft.reason(id, why)` | The word from `can` as a sentence for the player |
+| `craft.recipe(id)`, `craft.first(id)` | What the file says, and the thing that stands for the recipe |
+
+`require("skald/craft/page").open("forge")` shows the workbench. Events `crafted`, `recipe`.
+
+### skald/shop
+
+```toml
+# shops/mara.toml
+title = "Mara"
+sells = 1.0             # share of the value that she asks for
+buys = 0.4              # and that she pays, 0 = she buys nothing
+kinds = ["supplies"]    # she only buys these, empty = everything
+purse = 60              # her money. Without it there is always enough
+restock = 900           # seconds of play until everything is back, 0 = never
+[[stock]]
+item = "bread"
+[[stock]]
+item = "rope"
+count = 2               # without it they never run out
+price = 12              # instead of `value` in items.toml
+when = "level() >= 3"
+```
+
+| | |
+|---|---|
+| `shop.open(id)` | Shows the trader |
+| `shop.buy(id, item, n)`, `shop.sell(id, item, n)` | True, or false and why not: `"gone"`, `"money"`, `"kind"`, `"needs"`, `"purse"` or what the bag says |
+| `shop.price(id, item)`, `shop.pays(id, item)` | What one costs, and what the trader gives for one. `pays` is never more than `price`, and nil for what this trader does not want |
+| `shop.stock(id)` | `{ id, name, count, price, kind, icon }`, `count` is nil if they never run out |
+| `shop.money(id)`, `shop.desc(id)` | The item one pays with here, what the file says |
+
+Event `traded`: `shop, item, count, money`. `count` is negative when the player sells.
+
+### skald/level, skald/skills, skald/status
+
+| | |
+|---|---|
+| `level.gain(n)` | Experience. Each new level gives the points and gifts of `experience.toml`, and shows it |
+| `level.now()`, `level.xp()`, `level.share()`, `level.cost(n)` | The level, experience since then and what is needed, the same as 0 to 1, what the step from level `n` costs |
+| `level.gift(at)` | The sentence that belongs to a level |
+| `level.shown = true` | The bar at the bottom stays. Otherwise it appears for 4 seconds when something is added |
+| `skills.points(add)` | Points that are left, and add some |
+| `skills.can(id)`, `skills.learn(id)` | True, or false and `"points"`, `"skill"`, `"level"` or `"full"` |
+| `skills.level(id)`, `skills.stat(name)`, `skills.name(id)`, `skills.list()` | |
+| `skills.reset()` | Forget all, the points come back |
+| `status.show(e)` | The figure whose [states](abilities.md#buffs) are shown and kept |
+| `status.add(name, secs, e, stacks)`, `status.cure(what, e)`, `status.has(what, e)` | Poison it, cure it. `what` is a name or a tag. Without `e` it is the figure of `show` |
+| `status.stat(name, base, e)`, `status.list(e)` | A value with all that works at the moment, and everything as `{ id, name, icon, bad, left, share, stacks }` |
+
+| Key of `experience.toml` | Default | |
+|---|---|---|
+| `first` | 100 | Experience up to level 2 |
+| `grow` | 1.25 | Each further level costs so many times more |
+| `most` | 50 | Highest level |
+| `points` | 1 | Points for skills with each level |
+| `[[gift]]` | – | `level`, `text`, `run`: what a level brings |
+
+`require("skald/skills/page").open()` shows the skills as a tree. Events `xp`, `level`, `skill`, `skill_points`.
+
+### skald/map, skald/hints, skald/feats, skald/codex, skald/quick
+
+| | |
+|---|---|
+| `map.open()`, `map.mini.on = true` | The map of the scene from `maps/<scene>.toml`, large or small in the corner. `map.mini` also has `size` 210, `span` 70 and `corner` `"top right"` |
+| `map.reveal(pos, metres)`, `map.explored()`, `map.known(pos)` | Lift the fog around a place, without arguments everywhere; how much has been seen, 0 to 1; is this place known? |
+| `map.discover(id)`, `map.discovered(id)`, `map.places()` | Places: `{ id, name, text, pos, icon }` |
+| `map.mark(pos)` | Waypoint, also on the compass. nil takes it away |
+| `map.has()`, `map.title()`, `map.uv(pos)`, `map.pos(u, v)` | Is there a map, its title, a place as a share of the picture and back |
+| `map.redraw()` | Paint it again after the scene has changed |
+| `hints.show(id)`, `hints.done(id)`, `hints.known(id)`, `hints.shown()`, `hints.forget()` | Hints that teach the game, from `hints.toml`. What somebody has learned once does not come back, not even in a new game |
+| `feats.give(id)`, `feats.has(id)`, `feats.count(id)`, `feats.name(id)`, `feats.list()`, `feats.total()`, `feats.forget()` | Achievements from `feats.toml`. They stay in the profile of the player, not in the saved game |
+| `codex.learn(id)`, `codex.knows(id)`, `codex.read(id)`, `codex.list()` | Entries of `codex/` |
+| `quick.start("quick")` | Hold the key and choose one of eight things with the mouse or a stick, time runs at 0.15 meanwhile. Needs an action of this name in [`input.toml`](settings.md#keys-inputtoml) |
+| `quick.put(i, id)`, `quick.list()`, `quick.has(id)`, `quick.open` | Its places. Empty ones fill with what one has |
+
+Events `place`, `waypoint`, `hint`, `feat`, `codex`, `quick`.
+
+### skald/act, skald/goods, skald/whose
+
+Everything a player does with goods goes through one door, `act.ask`. Alone it happens at once. In a network game the client asks the server with it, and the server checks and answers.
+
+| | |
+|---|---|
+| `act.ask(name, a, b, n)` | `act.ask("buy", "mara", "rope", 2)`. The names are `use, wear, drop, move, craft, buy, sell, learn`. False and a reason if it does not work, and the event `refused` |
+| `act.add(name, f)` | An action of your own `f(text, text, number)` that works in a network game too |
+| `act.open(kind, id, e, pos)` | Open a page for whoever this figure belongs to: `"box"`, `"shop"` or `"craft"` |
+| `act.why(word)` | The sentence for a reason |
+| `goods.start()` | Once at the start of a network game, with `with = ["goods"]` in `net.toml`. Then the server keeps the bag, the skills, the level and the recipes of every player |
+| `goods.key(p)`, `goods.reach` | The name under which the server keeps player `p`; from how far away a chest can be used, 6 m |
+| `whose.as(name, f, …)` | Run `f` for this player: `whose.as(goods.key(p), bag.give, "wood", 3)` |
+| `whose.of(e)`, `whose.figure(name)` | From the figure to the name and back |
+
+Alone there is one name, the empty one, and none of this has to be mentioned.
+
+### skald/hud, skald/journal
+
+| | |
+|---|---|
+| `hud.show` | `{ objective, toasts, compass, markers, hint }`, each true. Set one to false to switch it off |
+| `hud.mark(name, { pos, icon, color, name })` | A marker of your own on compass and screen. `pos` is a place or a thing, nil instead of the table removes it |
+| `hud.hint(action, text)` | "E Talk to Mara" at the bottom, as long as it is called every frame |
+| `hud.toast(kind, text)` | A message that goes by itself |
+| `journal.open(page)`, `journal.close()`, `journal.shown()` | Pages `quests, bag, craft, skills, map, codex, feats, history`. Only those appear for which the game has something |
+| `journal.tabs`, `journal.pages` | Add a page: `table.insert(journal.tabs, { "herbs", function() return "Herbs" end })` and `function journal.pages.herbs() return tree end`, with a tree of [`skald/ui`](ui.md#blocks) |
+
+## Small helpers
+
+| Module | |
+|---|---|
+| `skald/motion` | Values that move for displays, in real time. `spring(key, target, rate, from)` comes closer to `target` whenever it is asked (`rate` 14), `ease(key, secs, delay)` runs from 0 to 1 in `secs` (0.3), `age(key)` is the seconds since it was first asked for, `mix(a, b, k)` mixes numbers or lists, `forget(key)` begins anew |
+| `skald/logic` | Conditions and commands written as text, as in dialogues and quests. `check(text)`, `value(text)`, `run(text)`, and `add(name, f)` makes a function of yours known to all these texts |
+| `skald/glyphs` | [Key symbols](settings.md#key-symbols) |
+
+```lua
+-- scripts/start.luau: a price tag that slides in while somebody stands at the stall
+local motion = require("skald/motion")
+local hero, stall = world:find("hero"), world:find("stall")
+function draw()
+    local k = motion.spring("tag", if dist(hero.pos, stall.pos) < 3 then 1 else 0, 12, 0)
+    if k > 0.01 then ui:label(ui.width - 260 * k, 200, "Bread  4", { size = 26, alpha = k }) end
+end
+```
+
+## How to check it
+
+```console
+$ skald check                                   # wrong names and keys in every scene
+$ skald eval "return require('skald/parts').kinds()"
+$ skald eval "require('skald/parts').of('gate', 'door'):open()"
+$ skald describe                                # what stands where, in words
+```
+
+| What you see | Why | What to do |
+|---|---|---|
+| `'gate': parts.door has no key 'speed'. Its keys: …` | A key with a wrong name | Take one of the list |
+| `there is no part 'dor'. There are: …` | The part is called something else, or the file is not in `scripts/parts/` | |
+| `needs = "plate", but nothing in this scene is called that` | `needs` wants the `name` of the switch, not its model | Give the switch a `name` |
+| The door does not open for the player | It has `needs`, and one switch is off. Or `key`, and the bag is empty | `skald eval "return require('skald/parts').on('plate')"` |
+| Nobody can use or collect anything | No player. Without `skald/player` the figure has to be called `hero` | `player.new(…)`, or give it the name |
+| A character falls through the platform of a `mover` | The thing has no `collider` | Add one |
+| `skald/move needs a character, see characters/ in the documentation` | `player.new` or `move.new` got a thing without a skeleton | An entity with `character` |
+| `players.start was already called in this scene` | It stands in `tick` | Once, at the top of the file |
+| `spawn.best: no entity in this scene has parts.spawn` | There is no place to begin | `parts.spawn = {}` on an entity |
+
+## What it costs
+
+Parts run in Luau, each one that has something to do every frame. A door that stands still, a switch or a pickup does little. If hundreds of things only turn and float, let a [prefab with a shader](shaders.md) or an [effect](effects.md) do it, and use `parts.spin` for the few that matter. [`skald perf scripts`](performance.md) shows how much the parts take.
+
+## See also
+
+- [Cookbook](cookbook.md): short finished answers that use these modules
+- [Scripting](scripting.md): what the engine itself offers a script
+- [Kinds of games](kinds-of-games.md): which modules a new game of each kind begins with

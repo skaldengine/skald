@@ -11,6 +11,45 @@ skald [--game GAME] [--validate] COMMAND
 | `--game GAME` | see below | The game: its folder, or its name. May stand before or after the command. |
 | `--validate` | off | Vulkan validation layer. Slow, finds mistakes in the renderer, missing barriers included. With `SKALD_STEPS=1` in the environment every step runs strictly after the one before, and if the card stops working, the message names the step. Must stand before the command. |
 
+`skald --version` prints the version. `skald --help` lists the commands that work on their own, `skald docs commands` the live ones, and `skald COMMAND --help` the arguments of one of either kind.
+
+This page is a reference: every command with its arguments, an example and the shape of its answer. Whoever starts reads [Getting started](getting-started.md), and [For coding agents](agents.md) says which command answers which question.
+
+## What a command answers
+
+| | |
+|---|---|
+| Result | Goes to the standard output. Commands that measure or edit answer with JSON, those that check or build with lines of text |
+| Error | One line on the error output that begins with `Error:`, and says what to do |
+| Exit code | 0 if everything worked, 1 after an error. Also 1 if `check` finds an error, a bot fails, a picture differs, `playtest` finds something serious or a live command answers with errors |
+| `-o`, `--out`, a file as an argument | Counts from the folder you stand in. The defaults, such as `cache/shot.png`, are in the folder of the game |
+| `tokens`, `picture_tokens` | In the answers of live commands: how much reading them costs a language model |
+
+This is the shape of a mistake in an argument of a live command, and the way out stands in it:
+
+```console
+$ skald look --wide true
+Error: look: unknown option --wide. Allowed: …
+$ skald lok
+Error: Unknown command 'lok'. 'skald docs commands' lists all of them
+```
+
+## Environment variables
+
+None of them is needed. They count for one start of the program.
+
+| Variable | Meaning |
+|---|---|
+| `SKALD_HOME` | Folder of the engine, the one with `shaders/`. Otherwise it is looked for beside the program and in the folders above |
+| `SKALD_SLANGC` | Path of the shader compiler `slangc`. Otherwise `tools/slang/bin` of the engine, then the `PATH` |
+| `SKALD_CARD` | [Which graphics card](graphics-cards.md), if there are several |
+| `SKALD_VRAM` | Pretend the graphics card has only so many MB, for example `SKALD_VRAM=6000`, at least 1024: to try a large scene as a small card sees it |
+| `SKALD_WITHOUT`, `SKALD_WITH` | Switch [optional features](graphics-cards.md#optional-features) of the card off or on, several with commas |
+| `SKALD_LOG` | `debug` writes more: the last line before a crash of the driver names the pipeline it was working on |
+| `SKALD_STEPS` | `1`: every step of the frame waits for the one before, and the message after a crash of the card names the step |
+| `SKALD_NET` | `local`: nothing leaves this computer, for [tests of online games](networking.md#commands) |
+| `SKALD_LUA` | Folder with the Luau modules of the engine, for work on the engine: they are read from there and reloaded while running |
+
 ## Which game
 
 A game is a folder with a `game.toml`, anywhere on the disk. Inside this folder, and in every folder below it, no command needs `--game`. Everything Skald makes for the game stays in its folder, in `cache/` and `dist/`. Both can be deleted at any time, except that `cache/saves` holds the saved games of the dev mode.
@@ -26,6 +65,12 @@ From outside, `--game` takes the path: `skald --game path/to/mygame check`. If t
 ### `skald new NAME`
 
 Creates the folder `NAME` where you are, or `games/NAME` in a [workspace](#which-game): a small game that can be played at once, with scenes, scripts, a bot and reference views. `--kind` says which one: `story`, `thirdperson` (default), `firstperson`, `arena`, `platformer`, `platformer2d`, `metroidvania`, `topdown`, `topdown2d`, `rpg2d`, `racing`, `strategy`, `town`, `factory`, `wildlife`, `survival`, `tactics`, `football`, `cards`, `rhythm`, `puzzle` or `empty`, see [Which kind of game](kinds-of-games.md). All models, textures and sounds are generated into the folder, so nothing has to be downloaded. The name may contain a–z, digits, `_` and `-`. A folder that exists is not touched. At the end it prints the next commands, with the full path of the program if its folder is not on your `PATH`. `README.md` in the new game lists the keys, `AGENTS.md` has the most important commands for a coding agent, `.gitignore` leaves out what Skald makes.
+
+```sh
+skald new duel --kind arena
+```
+
+What it prints and which files it writes: [What `skald new` writes](kinds-of-games.md#what-skald-new-writes).
 
 ### `skald import FILE`
 
@@ -47,8 +92,18 @@ Brings a model, a figure or a motion of another program into the game chosen wit
 | `--watch` | off | Stay, and import again [whenever the file is saved](importing.md#on-every-save). Without `FILE` for everything that was ever imported |
 | `--replace` | off | Take the place of [something from another file](importing.md#importing-again) that has the same name |
 | `--motions` | off | Only the animations, not the model |
+| `--library`, `--bones FILE`, `--range A,B`, `--loop`, `--credit TEXT` | | For motions, see below |
 
 It writes `models/<name>.skraw`, the texture sets, sections in `materials.toml`, and for things that do not move [`prefabs/<name>.toml`](importing.md#ready-to-be-placed) with a collider. With `--scene` it writes `scenes/NAME.toml` and `scenes/NAME/<name>.toml` instead, and `clips/<name>.toml` if something moves. A second import replaces the model, the textures and the motions. In `materials.toml` it changes only what has changed in the file and keeps [what you have set yourself](importing.md#importing-again). To get a fresh section, delete it and import again.
+
+```sh
+skald import chair.glb                       # one model
+skald import downloads/furniture --name inn  # a folder, every file gets inn in front of its name
+skald import village.glb --scene winter      # a whole scene
+skald import chair.glb --watch               # and again on every save
+```
+
+It prints lines, no JSON: one for the model, one for the materials, `Note:` lines for whatever was not taken over or was corrected, and at the end the few lines of TOML that put the thing into a scene.
 
 **Skeletons.** A human skeleton is recognised by its bone names: Mixamo, Unreal, Rigify, Auto-Rig Pro, Biped, Daz, Character Creator, Synty and similar, also skeletons named after joints (`Knee` instead of `Shin`). A `.vrm` file says itself which bone is which, and also brings [its face](own-characters.md#vrm-figures) as `faces/<name>.toml`. If bones are not recognised, the import lists them: assign them in a TOML file, `fore_l = "MyElbowL"`, and pass it with `--bones FILE`. Feet that hang on the root for the controls of another program are put back on the shins. The skeleton is renamed to the [names Skald uses](scene-format.md#humanoid-skeleton), the feet are put on the ground, and `characters/<name>.toml` and `anims/<name>.toml` are created if they do not exist. The engine then animates it with its own clips. A skeleton with four or more feet on the ground, or two and a tail, is taken for an [animal](beasts.md). It is turned to the front, keeps its bone names and gets the same two files, with a clip for [each of its animations](beasts.md#an-animal-from-an-asset-pack). Check the printed roles. [Characters of your own](own-characters.md) goes through it step by step. Any other skeleton only works as a [bone chain](scene-format.md#free-body-creatures). At most 256 bones.
 
@@ -58,9 +113,23 @@ It writes `models/<name>.skraw`, the texture sets, sections in `materials.toml`,
 
 Writes the [add-on for Blender](importing.md#from-blender), `skald-blender.zip` or the file named with `-o`. Every save in Blender then brings the model into the game.
 
+It works without a game and needs Blender 4.2 or later. `skald blender -o addon/skald.zip` puts the file somewhere else.
+
 ### `skald motions [NAME…]`
 
 Lists the recorded motions that the game can use, with length, speed, foot contacts, size and origin. `run*` takes all that begin like this. `-o sheet.png` draws them as a sheet without a graphics card, `--range A,B` only a part. See [Recorded motion](motion.md#looking-at-motions).
+
+| Option | Default | |
+|---|---|---|
+| `-o`, `--out FILE` | – | A picture with one row per motion, at most 24 rows |
+| `--count N` | 14 | Poses per motion in the picture, 1 to 60 |
+| `--range A,B` | the whole motion | Seconds from and to |
+
+```sh
+skald motions "run*" -o cache/runs.png
+```
+
+**Answer.** `motions`, a list with `name`, `seconds`, `loop`, `rate` (pictures per second), `way` (metres), `turn` (degrees), `bytes`, `marks` and `source`, and `image` if a sheet was drawn. If nothing fits: `no motion fits. 'skald motions' lists all; 'skald import' creates them`.
 
 ### `skald play`
 
@@ -82,6 +151,16 @@ Play as players see it. No reloading, no developer keys except the overlay.
 | `--world NAME` | | With `--host`: keep the world and everybody in it under this name, and go on in it next time. See [A world that stays](worlds.md) |
 | `--watch`, `--token TEXT`, `--no-take-over` | | With `--join`: only watch, a ticket from `skald net token`, and do not become the server when the [host leaves](networking.md#when-the-host-leaves) |
 | `--bench SECONDS` | | Measure that long, print the result as JSON, then quit: frame rate, 1 % and 0.1 % low, processor time per part, memory, time until the first picture, CPU and GPU time, render scale, time from input to picture, and the slowest frames with what they spent their time on. Use it with `--no-vsync`. |
+| `--token TEXT`, `--port NUMBER`, `--local` | | A ticket for a server with `--tokens`, the UDP port, and only this computer |
+
+`--join` and `--host` do not go together. `--watch`, `--token` and `--no-take-over` only count with `--join`, `--room` and `--world` only with `--host`, and `--join` and `--host` need a `net.toml` in the game: `--host and --join need a net.toml in the game: skald docs networking`.
+
+```sh
+skald play --scene arena --size 1280x720 --mute
+skald play --set graphics.preset=low --set picture.motion_blur=0
+skald play --bench 20 --no-vsync --bot walk
+skald play --host --room --name Ada
+```
 
 ### `skald dev`
 
@@ -95,6 +174,14 @@ With `--headless` there is no window. The engine starts paused, draws only when 
 | F2 | Pause |
 | F11 | Full screen |
 | Esc | Release the mouse |
+
+A second dev mode for the same project is refused with `A dev mode is already running for this project (process …). End it with 'skald quit'.` The dev mode writes its port and a token to `cache/dev.json`, that is how the live commands find it.
+
+```sh
+skald dev                        # with a window
+skald dev --headless &           # without one, for commands
+skald dev --scene lab --mute     # begin somewhere else
+```
 
 ### `skald shot`
 
@@ -118,13 +205,88 @@ Renders one picture, or a sheet of several, without a window and without a runni
 | `--reference` | 0 | Average the light of this many frames instead of denoising it, see [Lights](lights.md#cost) |
 | `-o`, `--out` | `cache/shot.png` | |
 
+```sh
+skald shot --cam 0,2,6 --target 0,1,0 -o out.png
+skald shot --scene gorge --at 4 --eval "world:find('boss'):play('roar')" --quality ultra
+skald shot --strip 0.1,0.2,0.3 --cols 3
+```
+
+`--frames 48` lets 0.8 seconds of the game pass, so sparks and blows are over by then. For anything that short use `--strip 0.1`.
+
+**Answer.** One line with the file and what was drawn, then the time per pass in milliseconds, and any message of the validation layer with `VULKAN:` in front:
+
+```console
+cache/shot.png | … entities, … clusters, … triangles
+shadow … | opaque … | light …
+```
+
 ### `skald host`
 
 A server without a window, graphics and sound. It prints one line of JSON per event and reads commands from its input. [Playing together](networking.md#commands) lists the options. With `--world FOLDER` its [world stays](worlds.md).
 
+| Option | Default | |
+|---|---|---|
+| `--scene NAME` | start scene | With `--world` it goes on in the scene where the world was |
+| `--port NUMBER` | `net.toml` | UDP port |
+| `--players NUMBER` | `net.toml` | Most players |
+| `--name TEXT` | – | Name in the lists of open games |
+| `--tags TEXT` | – | Text for those who look for a game, up to 128 bytes |
+| `--password TEXT` | – | Who does not know it stays outside |
+| `--tokens FILE` | – | A key: only players with a ticket from `skald net token` may join |
+| `--directory ADDRESS` | `net.toml` | List the game in this directory |
+| `--room` | off | Open a [room](networking.md#rooms) at the relay, others join with its code |
+| `--relay ADDRESS` | `net.toml` | The relay for the room. Needs `--room` |
+| `--relay-only` | off | Nobody in the room learns the address of this computer. Needs `--room` |
+| `--local` | off | Only for programs on this computer |
+| `--keep FILE` | – | Keep the [`store`](scripting.md#store) of the scripts in this file |
+| `--world FOLDER` | – | Keep the whole [world](worlds.md). Not together with `--keep` |
+| `--seconds N` | – | Stop after this time |
+
+```sh
+skald host --world worlds/home --name "Home" --players 16
+```
+
+**Answer.** One line per event, while it runs:
+
+| Line | When |
+|---|---|
+| `{"event":"open","game":…,"scene":…,"join":…}` | The server is ready. `join` is the invitation for others. With `--world` also `world` with `name`, `new` and `people` |
+| `{"event":"claim","code":…,"text":…}` | A world that nobody runs yet: who sends `claim CODE` in the game becomes its [host](worlds.md#who-may-do-what) |
+| `{"event":"room","join":"K7M2-…"}` | The relay has given out a code |
+| `{"event":"join","player":…,"name":…}`, `leave`, `watch`, `unwatch` | Somebody came or went |
+| `{"error":…}` | A script failed. The server goes on, the same error is shown once |
+| `{"result":…}`, `{"answer":…}` | What came back for a line of Luau, or for a command that begins with `/` |
+
 ### `skald net sim|find|token|relay`, `skald directory`
 
 Try the game with several players over a bad line in one process, look for open games, make tickets for players, run a [relay](networking.md#rooms) for rooms, and keep a list of open games, with `--web PORT` also as a page for browsers. On a rented computer the [server program](your-own-server.md#a-list-of-open-games) does both without Skald. See [Playing together](networking.md#commands).
+
+| `skald net sim` | Default | |
+|---|---|---|
+| `--players N`, `--watchers N` | 4, 0 | How many play, how many only watch |
+| `--loss`, `--reorder`, `--duplicate` | 0 | Packets that get lost, overtake others or arrive twice, in percent |
+| `--delay`, `--jitter` | 60, 5 | Milliseconds there and back, and how much that changes from packet to packet |
+| `--limit KB` | 0 | Most kB per second in each direction, 0 is no limit |
+| `--seed N` | 1 | Other packets get lost |
+| `--scene`, `--bot` | from the bot | Default is a bot with a `-- net:` line in its head |
+| `--seconds N` | 20 | Game time, up to 3600 |
+| `--host-leaves SECONDS` | – | The server leaves after that time, see [When the host leaves](networking.md#when-the-host-leaves) |
+| `--relay` | off | Everything goes through a relay, which makes the way twice as long |
+
+```sh
+skald net sim --players 3 --loss 5 --delay 120 --seconds 30
+```
+
+**Answer.** `players`, one entry each: `player`, `frames_per_second`, `ping_ms`, `shown_delay_ms`, `received_kb_per_s`, `sent_kb_per_s`, `corrections`, `corrected_m`, `rays_per_step`, `refused_inputs`, `refused_messages`, `bot` and `others_off_m` with `mean` and `worst`: how far the others stood from where they really were. With [rollback](networking.md#rollback) `steps`, `steps_computed_again`, `desyncs` and `last_desync` instead. Then `scene`, `bot` and `computed_in_s`. The command fails with `not all players came in` if one of them stayed outside.
+
+| Command | Options | Answer |
+|---|---|---|
+| `skald net find` | `--seconds` (3) | `games`: `name`, `tags`, `scene`, `players`, `most`, `locked`, `ping_ms`, `from_directory`, `address` |
+| `skald net stats` | | The connections of the running dev mode |
+| `skald net token --new-key FILE` | | Writes a new key. Keep it secret: who has it can let anybody in |
+| `skald net token --keys FILE` | `--name` (Player), `--note`, `--minutes` (5) | One ticket as text, for `--token` of the player |
+| `skald net relay` | `--port`, `--rooms` (1000), `--room-rate` (1500 kB/s through one room), `--rate` (12000 kB/s in total), `--local`, `--seconds` | `{"event":"open","port":…}`, then `rooms`, `connections` and `kb_per_second` whenever they change |
+| `skald directory` | `--port`, `--web PORT`, `--title` (Open games), `--only NAME=TITLE` (may be repeated), `--local`, `--seconds` | `{"event":"open","port":…,"web":…}`, then `games` with how many there are |
 
 ### `skald edit`
 
@@ -139,13 +301,47 @@ Opens the [editor](editor.md) on the game chosen with `--game`: the running game
 | `--shot FILE` | | No window: picture of the whole editor at the end |
 | `--size WxH`, `--scale N` | 1920x1080, 1 | Without a window: size of the picture and scale of the interface |
 
+```sh
+skald edit --scene arena
+skald edit --script steps.json --shot cache/editor.png
+```
+
+A second editor or a dev mode on the same project is refused: `… is already open in the editor, in another window (process …). Go on there, or close that window first. Nothing was changed or lost.` If Skald is started with a double click, it opens the editor too.
+
 ### `skald upscale`
 
 Compares the [upscalers](upscaling.md#compare-for-yourself) on the same moving scene, with pictures and numbers. `--between` checks frame generation.
 
+| Option | Default | |
+|---|---|---|
+| `--list` | off | Only list the methods, their modes and whether they work here |
+| `--scene`, `--bot`, `--eval LUAU` | start scene | What is played |
+| `--at SECS`, `--fps`, `--frames N` | 1, –, 24 | When it begins, and how many frames are compared |
+| `--size WxH` | `2560x1440` | Size of the output |
+| `--methods` | all | `skald`, `fsr`, `xess`, `dlss`, with commas |
+| `--modes` | `quality,performance` | `native`, `quality`, `balanced`, `performance`, `ultra` |
+| `--crop x,y,w,h` | – | The part shown in the picture |
+| `--shown N`, `--passes N` | 4, 48 | Moments in the picture, passes for the reference |
+| `-o`, `--out` | `cache/upscale` | Folder |
+
+**Answer.** A line `{"run":…,"result":…}` per method and mode, at the end `{"images":[…],"results":…}`. [Compare for yourself](upscaling.md#compare-for-yourself) explains the numbers.
+
 ### `skald calm [PATH…]`
 
 Measures how much the picture [flickers](calm.md) along the camera paths of `calm.toml`, and with `--without all` where it comes from.
+
+| Option | Default | |
+|---|---|---|
+| `PATH…` | all | Names from `calm.toml` |
+| `--without` | – | Causes to switch off one after the other, or `all`: [the list](calm.md#causes) |
+| `--frames N`, `--fps N` | 20, 60 | Length of the measurement |
+| `--size WxH` | `1920x1080` | |
+| `--set KEY=VALUE` | – | An option of the player. May be repeated |
+| `--passes N` | 32 | Passes for the reference |
+| `--crop x,y,w,h` | – | Six frames of this part in a row as a picture |
+| `-o`, `--out` | `cache/calm` | Folder |
+
+**Answer.** One line of JSON per path and per cause, and at the end `{"mean":{"paths":…,"flicker_percent":…,"dry_flicker_percent":…,"blink_percent":…,"detail_percent":…}}`. [Flicker](calm.md#how-it-measures) explains them.
 
 ### `skald film --to SECS`
 
@@ -178,17 +374,70 @@ skald film --from 10 --to 20 -o cache/flight.mp4
 
 Surfaces made from rules: brick, asphalt, rust, leather and more. `skald material new wall --like brick` writes textures and a material into the game, `list` names what there is, `sheet` draws them side by side. See [Surfaces in stock](materials.md#surfaces-in-stock).
 
+| Command | Option | Default | |
+|---|---|---|---|
+| `list [WORD]` | | | All, or those whose name or description contains the word |
+| `new NAME`, `sheet [NAME…]` | `--like NAME` | required for `new` | The surface to start from |
+| | `--color R,G,B` | its own | Three numbers from 0 to 1 |
+| | `--wear` | 0.4 | 0 is new, 1 is worn out |
+| | `--seed` | 1 | Another number, another piece of the same surface |
+| `new` | `--px` | 1024 | 256, 512, 1024, 2048 or 4096 |
+| `sheet` | `-o`, `--out` | `cache/materials.png` | |
+
+```sh
+skald material list stone
+skald material new wall --like brick --color 0.3,0.1,0.06 --wear 0.7
+```
+
+**Answer.** `list`: name and description. `new`: `material`, `like`, `about`, `tile_metres`, `relief_metres`, `table` (the file with the material), `table_written` (false if you already had one, which is kept), `textures` and `next`. `sheet`: `picture` and `rows` with the names as they stand in it.
+
 ### `skald effect list|new`
 
 Effects in stock: slashes, blows, spells, shields, explosions, fire, water and more. `skald effect list slash` finds them and says how many particles live at once and for how long, `skald effect new cold_cut --like slash_sword --color 0.1,0.3,1` writes one into the game in another color. `--size`, `--power`, `--seed`, `--sound` and `--replace` are explained in [Make your own from one](effects.md#make-your-own-from-one).
+
+| `effect new NAME` | Default | |
+|---|---|---|
+| `--like NAME` | required | An effect in stock, or one of the game |
+| `--color R,G,B` | its own | Above 1 it glows |
+| `--size`, `--power` | 1, 1 | Factors |
+| `--seed` | 0 | Another random arrangement |
+| `--sound NAME` | – | Gives it a sound of the game. Refused if it has one |
+| `--replace` | off | Write over a file that exists |
+
+**Answer.** `list`: per name `about`, `particles`, `seconds` (or `"until stopped"`), `lamps`, and `from` for those of the game. `new`: `effect`, `like` and the file, together with the command that shows it.
 
 ### `skald model list|new`
 
 Models made from rules: barrel, fence, bridge, hut, tree and 65 more, with colliders and materials. `skald model new box --like crate --wear 0.7 --size 1.2,0.8,0.8` writes the model, a prefab and what it is made of into the game, `list` names what there is. See [Models in stock](models.md).
 
+| `model new NAME` | Default | |
+|---|---|---|
+| `--like NAME` | required | The model to start from |
+| `--seed` | 1 | Another number, another barrel |
+| `--wear` | 0.4 | 0 is new, 1 is worn out |
+| `--size X,Y,Z` | its own | Width, height and depth in metres |
+| `--loose` | off | Falls and can be pushed. Refused for what stands fast, such as a hut |
+| `--group NAME` | – | Materials of its own with this name in front, so that several models can look different |
+| `--px` | 1024 | 256, 512, 1024 or 2048 |
+
+**Answer.** `model`, `like`, `about`, `metres`, `triangles`, `parts`, `kg`, `prefab`, `replaced`, `materials_written`, `materials_kept` and `next`. The prefab begins with the command that made it. Delete these lines, and a second call no longer writes over your file.
+
 ### `skald sound list|new`
 
 Sounds and music made from rules: steps, blows, shots, doors, weather, animals, pieces with layers for calm and fight. `skald sound new door --like door_close` writes the files and their rules into the game, `list` names what there is. See [Sounds and music in stock](making-sounds.md). `skald sound` without these words asks the running dev mode [what can be heard](sound.md#hearing-by-looking).
+
+| `sound new NAME` | Default | |
+|---|---|---|
+| `--like NAME` | required | A sound, a set or a piece in stock |
+| `--seed` | 1 | Another recording of the same thing |
+| `--secs` | the usual length | Music takes whole groups of four bars |
+| `--hard` | 0.5 | 0 is soft and muffled, 1 hard and bright |
+| `--size` | 1 | 2 is twice as large: deeper and longer. 0.25 to 4 |
+| `--room` | 0 | Reverberation in the file: 0.3 chamber, 0.6 hall, 1 cave. Leave it out where the scene has `space = true` |
+| `--versions` | the usual number | How many take turns, 1 to 20 |
+| `--wav` | off | Always WAV. Otherwise everything longer than 6 seconds becomes Opus, a tenth of the size |
+
+**Answer.** `sound`, `like`, `about`, `files`, `rules`, `seconds`, `loop`, `loudness`, `peak` and `next`. For music `music`, `bpm`, `beats` and `parts` with `bars`, `seconds` and `tracks`. A name that ends in `_2` is refused, because that would be version 2 of a sound.
 
 ### `skald listen [file]`
 
@@ -203,33 +452,93 @@ Computes the sound of a scene without loudspeakers and without a graphics card, 
 | `--width` | 1400 | Width of the picture |
 | `-o`, `--out` | `cache/listen.wav` | The picture gets the same name with `.png` |
 
+```sh
+skald listen --bot walk --seconds 20 --output headphones
+skald listen step_1                      # a file of the game, by name
+```
+
+**Answer.** Loudness and further [numbers](sound.md#hearing-by-looking), `picture`, `wav`, `cost` with `mixer_percent` (of one core) and `frame_ms`, and `state`: which voices played at the end.
+
 ### `skald check`
 
 Checks all files and starts every scene. No graphics card needed. Gives hints about what is no error but often becomes one. `--all` names every missing model and texture set, not only the first five. See [Testing](testing.md#skald-check).
+
+```console
+$ skald check
+Hint: scenes/start.toml has 612 lines. 'skald --game mygame scene split --scene start' divides it
+Everything is fine
+```
+
+With errors there is one line per error, then `2 error(s) found`, and exit code 1.
 
 ### `skald test [bot] [--jobs N]`
 
 Runs the bots in `bots/`, `--jobs` limits how many at the same time. Compares what a step costs with [`budget.toml`](performance.md#limits-for-a-scene). No graphics card needed. See [Bots](testing.md#bots).
 
+```sh
+skald test                 # all of them
+skald test walk --jobs 1   # one bot
+```
+
+**Answer.** One line per bot with `OK` or `FAILED`, its name, the game time, the time it took, the milliseconds a step cost and what `pass` or `fail` said: [Reading the result](testing.md#reading-the-result).
+
 ### `skald balance [plan]`
 
 Bots fight each other with the weapons of the game and count who wins with what. The plans are in `balance/`. `--weapon smg.damage=19,20,21` tries values without touching a file, `--table` only calculates from the files. No graphics card needed. See [Balance](matches.md#balance).
+
+| Option | Default | |
+|---|---|---|
+| `PLAN` | all | Name of a file in `balance/` |
+| `--rounds N` | from the plan | Other number of fights |
+| `--only a,b` | all | Only these weapons |
+| `--weapon KEY=VALUES` | – | Try values, one run each |
+| `--table` | off | Seconds and hits until somebody falls if every shot hits, from the files alone |
+| `--seed N` | 1 | The same seed gives the same fights |
+| `--json` | off | Everything as JSON |
+
+**Answer.** Per weapon the share of wins, between which bounds it lies with 95 % certainty, the share per distance, time, hits and hits to the head, then every pair against each other. `WRONG` lines name what is outside the limits of the plan, and the command then ends with `Weapons are out of balance:` and exit code 1.
 
 ### `skald playtest [--runs N]`
 
 Players of five styles play the game. Reports crashes, holes, dead ends, unreachable goals, hits from outside the picture and more, each with a replay and a picture. Fails if one of them is serious. See [Playtest](playtest.md).
 
+| Option | Default | |
+|---|---|---|
+| `--runs N` | 10 | How many games |
+| `--styles a,b` | all five | `careful`, `rushing`, `exploring`, `clumsy`, `lost`, in turns |
+| `--time SECS` | 600 | Longest run, game time |
+| `--seed N` | 1 | The same seed gives the same runs |
+| `--scene NAME` | start scene | |
+| `--vary NAME=VALUES` | – | Every style with different values, for example `boss.hp=0.8,1,1.2`. The names are in `[vary]` of `playtest.toml` |
+| `--threads N` | 8 | Runs at the same time |
+| `--pictures N` | 12 | Pictures of the most important findings. 0 needs no graphics card |
+
+**Answer.** Lines while it runs, then the findings and the path of `report.html`. `report.json` beside it has `findings`, `gone` (no longer there since last time), `runs`, `balance`, `deaths`, `coverage` and `maps`.
+
 ### `skald doctor [--report]`
 
 Says what this computer can do and what it lacks. With `--report` it renders the fixed views of the game and writes everything into one HTML file for somebody who looks for a mistake on a card they do not own. Nothing is sent. See [Graphics cards and reports](graphics-cards.md).
+
+`-o FILE` puts the report somewhere else (`skald-report.html` in the folder you stand in), `--pictures N` changes the number of views (10). Both need `--report`.
+
+**Answer.** `skald` (version), `system`, `threads`, `card`, `cards` with driver, Vulkan version, `memory_mb`, `missing` and `missing_for_2d`, `features` with `state`, `for` and `without_it`, `validation_layer`, `shader_compiler` and `warnings`. If `warnings` is empty, everything Skald needs is there.
 
 ### `skald compare [name] [--accept]`
 
 Compares fixed views with stored pictures. See [Comparing pictures](testing.md#comparing-pictures).
 
+```sh
+skald compare                 # all views of pictures.toml
+skald compare gate --accept   # the new picture of one view becomes the stored one
+```
+
+**Answer.** One line per view: `OK`, `NEW` or `FAILED`, its name, how large the difference is, on how much of the picture one can see it, and the time of the frame.
+
 ### `skald car`
 
 `skald car list` names the cars of the game and the presets. `skald car test NAME [--chart out.png]` drives one over a test field in about a second: acceleration, top speed, braking distance, cornering, roll and balance. `notes` in the answer says what limits it and what is missing. `skald car compare A B …` puts several side by side. See [Cars](cars.md#measuring-a-car).
+
+**Answer.** `list`: rows with `name`, `title`, `preset`, `kw`, `at_rpm`, `nm`, `kg`, `drive`, `gears` and `tyres`. `test`: the measured numbers, among them `top_kmh` and `to_100` in seconds, then `car`, `units`, `notes` and `chart`. `compare` needs at least two: `name at least two cars. 'skald car list' shows them`.
 
 ### `skald break`
 
@@ -248,6 +557,13 @@ For [buildings](physics.md#buildings) this shows before the first blow whether t
 ### `skald track`
 
 `skald track show NAME [--car gt] [--out map.png]` lists length, corners and the lap time a car can reach, and draws a map coloured by speed. Without `--car` it takes the only car of the game, or the `gt`. `skald track check NAME [--car gt]` finds kinks, corners tighter than the road is wide, steep places, parts of the road that meet, a grid without room, walls in the way, a pit lane on grass and ground that looks through, each with its place and what to do about it. `skald track heights NAME [--from old.hgt] --to new.hgt` writes the height map again with the terrain laid against the road. `skald track beside NAME --from 300 --to 420 --every 6 --side right --gap 9` answers with `rows` for a [`[[place]]`](scene-format.md#place-many-things-one-line-each) beside the road: boards, banners, lamps. `--face` turns them to the `road`, to the `drivers` or `along`, `--raise` lifts them. See [Racing](racing.md).
+| Command | Options | Answer |
+|---|---|---|
+| `track show NAME` | `--car`, `-o` (`cache/track_<name>.png`) | `length`, `closed`, `corners` with `from`, `to`, `side`, `radius`, `kmh`, then `steepest_percent`, `climb`, `car`, `lap_time`, `average_kmh`, `map` |
+| `track check NAME` | `--car` | What is wrong, with place and advice |
+| `track heights NAME` | `--from FILE`, `--to FILE` (required), `--size` (1024 points), `--step` (1 m) | `file`, `points`, `step`, `corner`: what `height` in `game.toml` needs |
+| `track beside NAME` | `--from` (required), `--to`, `--every` (10, at least 0.2), `--side` (`left`, `right`), `--gap` (4), `--raise` (0), `--face` (`road`, `drivers`, `along`) | `count`, `columns` (`x y z yaw`), `rows` |
+
 ### `skald land`
 
 For [landscapes](land.md), without a window and without the graphics card. `--land NAME` chooses the file in `lands/`, otherwise the only one or that of the start scene is used.
@@ -262,9 +578,35 @@ skald land flat 60 40                     # where a place of this size fits
 skald land sketch "river from the north, village on the plateau"   # writes a land file, lands/sketch.toml
 skald land sketch "hills, a lake in the south" --land lakeside --scene   # and a scene to walk in
 ```
+| Command | Options | |
+|---|---|---|
+| `describe` | | Heights, rivers with falls, roads with climbs, ground and plants by share, and what looks wrong |
+| `map` | `--at X,Z`, `--size M`, `--show` (`map`, `slope`, `moist`, `light`, `ground`, `plants`), `--pixels` (1200) | Answers with `land`, `at`, `size`, `images` |
+| `at X Z` | | One place |
+| `section FROM TO` | | `rows` with metres, height and water, and a picture |
+| `flat W D` | `--limit` (6) | `places`, best first |
+| `sketch SENTENCE` | `--size` (2048 m), `--seed` (1), `--replace`, `--scene` | What it wrote, and which words it did not understand |
+
+Without a land it says `this game has no land yet. Try: skald land sketch …`, with several `which land? Name one with --land: …`.
+
 ### `skald sim`
 
 Runs the [simulation](simulation.md#commands) of a game without graphics: `run` prints numbers over time, `balance` tries values and says when an economy tips over, `bench` and `rules` measure. `ask`, `why` and `plan` ask the running dev mode, `bake` turns a character into still poses for crowds.
+
+| Command | Options |
+|---|---|
+| `run [NAME]` | `--set KEY=VALUE`, `--seed`, `--years`, `--days` (5) or `--ticks`, `--show a,b`, `--rows` (20), `--csv FILE`, `--json`, `--books`, `--from FILE`, `--save FILE`, `--plan FILE` |
+| `balance [NAME]` | `--try KEY=A,B,C` (may be repeated), `--seeds` (1), `--goal`, `--show`, `--json`, and the length as above (10 days) |
+| `bench [NAME]`, `rules [NAME]` | `--people N`, and the length as above |
+| `ask WHAT [WHEN]`, `why [ID]`, `plan FILE` | The running dev mode |
+| `bake FIGURE` | `--name`, `--clip`, `--walk` (1.5 m/s), `--poses` (8, 1 to 64), `--triangles` (6000), `--scene` |
+
+```sh
+skald sim run --days 20 --show people,price.bread --csv cache/town.csv
+skald sim balance --try param.rain=0.1,0.2,0.4 --seeds 3 --goal "people > 100"
+```
+
+**Answer.** `run`: a table with one row per moment, then `Events:`, for a town `Buildings:`, for a factory `Parts:`, and one sentence about [what is stuck](simulation.md#what-is-stuck). `balance`: one row per combination, with the moment when it tipped over and what went first.
 
 ### `skald scene`
 
@@ -300,6 +642,18 @@ skald scene split                                 # divide long files
 
 `--scene NAME` selects the scene, `--dry` only says what would change. Nothing is saved if the engine could not read the scene afterwards.
 
+**Answer.** JSON for every command:
+
+| Command | Fields |
+|---|---|
+| `list` | `scene` and `files` with `file`, `lines`, `rows`, `things`. With a filter `count` and `things`, each with `at` (`file:line`) and `pos` |
+| `get` | The things with their values, or `key`, `value`, `written` (false: it is the default) |
+| `set` | `changed`, `things`, and `saved` or, with `--dry`, `would_change` |
+| `move`, `delete` | `moved`, `deleted` |
+| `prefab` | `file`, `things`, `instance` |
+
+`add` knows the kinds `entity`, `place`, `prefab`, `scatter`, `light`, `water`, `mist` and `zone`.
+
 ### `skald build`
 
 Runs `check`, builds the engine without its dev tools and puts the finished game into `dist/<title>/`: the program and a few pack files. See [Shipping a game](shipping.md).
@@ -313,6 +667,20 @@ Runs `check`, builds the engine without its dev tools and puts the finished game
 | `--patch DIR` | – | Write only what changed since the finished game in this folder, see [Updates](shipping.md#updates) |
 | `--server [SYSTEM]` | off | Only a [server](shipping.md#a-server-by-itself) without picture and sound, into `dist/<title> Server`: `here`, `linux`, `linux-arm`, `windows`. Without SYSTEM for this one |
 | `--program FILE` | – | With `--server`: this server program instead of the one in `player/` |
+
+```sh
+skald build                              # dist/<title>/
+skald build --out D:/release --split single
+skald build --patch dist/last            # only what changed since then
+skald build --server linux
+```
+
+```console
+Checked (… s).
+… files ready (… s). Writing …
+```
+
+`--split` and `--patch` do not go together, `--server` and `--patch` neither.
 
 The finished executable starts in full screen, or as the player has set it. It knows only these arguments and refuses all others with a message and exit code 1:
 
@@ -335,6 +703,8 @@ The finished executable starts in full screen, or as the player has set it. It k
 
 `skald pack list FILE` shows what a pack file holds. `skald pack check DIR` reads a finished game completely and reports everything damaged or missing. See [Pack files](shipping.md#pack-files).
 
+**Answer.** `list`: `file`, `id`, `count`, `size`, `stored` (bytes after compression), `kinds`, and `files` with `path`, `size` and `stored`. `check`: `game`, `packs`, `files`, `size`, `stored` and `errors`, with exit code 1 if there are any.
+
 ### `skald package list|new|add|check`
 
 [Packages](packages.md): folders that several games use. `skald package new NAME` creates `packages/NAME` with a part, a prefab, an example scene and a bot, in the game, or in a [workspace](#which-game) for all its games. `skald package add NAME` writes the present version into `game.toml`. `skald package check NAME` puts the package into a game of its own under `cache/package/`, checks its example scenes and lets its bots play them.
@@ -342,6 +712,15 @@ The finished executable starts in full screen, or as the player has set it. It k
 ### `skald text export|import|check|ids`
 
 Texts for translators, see [Texts](texts.md#translating).
+
+| Command | |
+|---|---|
+| `export [LANG…]` | Writes the tables for all languages of `game.toml`, or these. `--csv` as spreadsheets in `cache/texts/`. Says per file `… of … texts are translated` |
+| `import FILE` | Takes a `.csv` or `.toml` table back that somebody has filled in: `… texts changed`. `--language LANG` if the name of the file does not say it |
+| `check [LANG…]` | Missing, outdated, broken and too long translations, and letters the fonts do not have. With `--strict` missing and outdated ones count as errors too |
+| `ids` | Gives every line in `dialogue/` a fixed `#id`, so that its translation survives when the text is corrected |
+
+If the game has only one language: `game.toml names no other language. Example: languages = ["en", "de"]`.
 
 ### `skald voice TEXT`
 
@@ -357,17 +736,37 @@ Speaks a text with a synthetic voice and writes `speech/<name>.wav` and `.txt` i
 | `--breath`, `--rough` | 0.25, 0.2 | 0 to 1 |
 | `-o`, `--out` | – | Write to this file instead |
 
+```sh
+skald voice "The bridge is out. Take the ford." --name ford --pitch 130
+```
+
 ### `skald lips NAME`
 
 Shows which sounds were recognised in `speech/<name>`, and when.
+
+**Answer.** A line with the name and the length, then three columns: from, to and sound. If the recording is missing: `There is no recording speech/x.wav or .ogg. Known: …`.
 
 ### `skald docs [topic or words]`
 
 Prints this documentation, which is part of the program. `skald docs topics` lists the topics: the pages by name, such as `scene-format`, and `commands` for all live commands. Anything else is a search: `skald docs fog density` shows the lines that contain both words. Without a topic it prints [Getting started](getting-started.md).
 
+```sh
+skald docs weather          # a page
+skald docs skald/grid       # a module
+skald docs commands         # every live command with its arguments
+skald docs fog density      # a search
+```
+
 ### `skald recipe [name]`
 
 Examples of the engine's features: what is special in their files, and where the whole files are. Without a name it lists them. This works everywhere, no game is needed. In the repository of Skald the examples also run, and `--measure` takes their pictures and times on this computer. The list ends with [shaders to take along](first-shader.md#ready-to-take-along): `skald recipe hologram --save` writes one into the game. See [`skald recipe`](seeing.md#skald-recipe).
+
+```sh
+skald recipe                # all of them, one line each
+skald recipe water          # by name, or by a key that only one of them uses
+```
+
+If several fit, it names them: `Several recipes use 'rate': …`. If none does: `No recipe for 'x'. Available: …`.
 
 ### `skald example`
 
@@ -402,6 +801,7 @@ Arguments go by name (`--name value`, `--name=value`, `name=value`) or in order,
 | `--fov` | Field of view, 32 with `--at` |
 | `--debug` | 1 colour, 2 normals, 3 roughness/metal/snow as red/green/blue, 4 light that arrives, without the colour of the surface, 5 occlusion, 6 distance, 7 clusters, 8 skeletons with standing feet (green rings) and, for characters with [moves](moves.md), the wanted path (yellow) and the path of the recording (magenta), 9 movement since the last frame (colour = direction, full strength at 16 pixels), 10 what is left when the last frame is moved along: black where the movement is right, 11 cells of the light cache with the light they remember (dark red: none yet), 12 how often each cell was measured (blue: new, yellow: settled), 13 the light field, which lights fog, water and particles |
 
+
 ### Seeing
 
 | Command | Options | |
@@ -413,6 +813,37 @@ Arguments go by name (`--name value`, `--name=value`, `name=value`) or in order,
 | `variants KEY VALUES` | view, `--cols`, `--out` | Tries several values for one key and shows them on one labelled sheet, then restores the old value |
 | `match PICTURE` | view, `--rounds` (3), `--fog` (true), `--keep`, `--out` | Proposes `[env]` values that give this view the mood of a reference picture, see [Exposure, colour, lens](picture.md#skald-match-like-this-picture) |
 | `strip [TIMES]` | view, `--auto`, `--seconds` (1.5), `--count` (8), `--code`, `--versus`, `--move`, `--who`, `--cols` (4), `--keep`, `--out` | Photographs the next moments, such as `0.1,0.2,0.3`, on one sheet, then rewinds. `--code` runs first. `--keep` does not rewind. `--auto` or no times: picks the moments itself and adds a time line. See [Judging a movement](seeing.md#judging-a-movement). |
+
+What comes back, beside `scene` and `time`:
+
+| Command | Fields |
+|---|---|
+| `look` | `images`, `camera` with `pos`, `target`, `fov`, `gpu_ms`, `error` |
+| `change` | `id`, `files`, `errors`, `ms`, `changed_percent`, `difference`, `gpu_ms` and `vram_mb` with `before` and `after`, `warnings`, `images`. If nothing was saved: `{"id":0,"note":"No file has changed since the start"}` |
+| `describe` | `sky_percent`, `camera`, `looking_at`, `visible`, `around`, `hidden`, `fade`, `left_out`: how many things did not fit into the budget. In 2D `background_percent` |
+| `inspect` | `findings`, `count`, `accepted`, `checked` with how much was looked at, `not_listed`. `--only list` names the kinds of findings |
+| `variants` | `images`, `key`, `restored`. Two columns up to four pictures, then three |
+| `strip` | `images`, `times`, `moments`, and for a character `summary`: `way_m`, `speed_mean`, `speed_top`, share of time on each foot, `strikes_at` |
+
+Further options, which the table above leaves out:
+
+| | |
+|---|---|
+| `look --without LIST` | Draws without these [shortcuts](performance.md#shortcuts) of the renderer, or without `all`, to see whether one of them is to blame for a mistake in the picture |
+| `describe --picture` | Also draws the picture it talks about, `cache/dev/describe.png` |
+| `inspect --hero NAME` | The character the scene is about. Default: `held`, `hero`, `player` or whom the camera follows |
+| `inspect --reach a,b` | Also report these things if the hero cannot walk there |
+| `inspect --seconds N`, `--move x;y` | Let the game run that long and look for sliding feet, with this stick, then rewind |
+| `inspect --accepted` | Also list what [`[[accept]]`](scene-format.md#accept-a-finding-that-is-meant-to-be) in the scene file allows |
+| `inspect --picture` | A sheet with one small picture per finding, `cache/dev/inspect.png` |
+
+```sh
+skald look --at boss --side front --dist 1.5
+skald describe --only visible --budget 300
+skald inspect --only floats,z_fighting --radius 40
+skald variants env.fog 0.004,0.01,0.02
+skald strip --auto --code "world:find('held'):play('hieb1')" --at held
+```
 
 ### Reading and changing
 
@@ -433,6 +864,28 @@ Arguments go by name (`--name value`, `--name=value`, `name=value`) or in order,
 | `sim WHAT [OF]` | The [simulation](simulation.md#commands): `state`, `ask "mean(people, mood)"`, `ask people "food < 0.2"`, `why ID`, `plan FILE`, `speed 10` |
 | `perf` | Measures GPU time per pass. View options, `--frames` (90), `--memory`. See [Performance](performance.md#reading-skald-perf). `perf cpu`, `perf scripts` and `perf memory` show [processor](performance.md#processor) and memory, `perf cores` shows [which thread worked on what](performance.md#which-core-does-what), `perf budget [--write 1]` compares with the [limits of the scene](performance.md#limits-for-a-scene), `perf history` shows [earlier measurements](performance.md#history) and works without dev mode. `perf hitches [NR]` lists [frames that took too long](performance.md#stutters) and works without dev mode. |
 
+More about some of them:
+
+| Command | Arguments | Answer |
+|---|---|---|
+| `ai` | `list`, `why NAME`, `who NAME`, `squads`, `opinions NAME`, `load`, `show LIST` (`mesh`, `paths`, `senses`, `places`, `cover`, `off`), `mesh` | `ai why: 'x' has no mind. 'skald ai list' names everybody who has one` if nobody decides for it |
+| `anim slide NAME` | `--seconds` (3) | `seconds`, `slid_cm`, `cm_per_second`, `worst_cm_per_second`, `worst_at`: how much standing feet slip |
+| `eval CODE` | | `result`. An error in the code is an error of the command |
+| `match PICTURE` | | Values for exposure, contrast, saturation, `grade`, vignette and fog, with pictures before and after |
+| `net` | | `server`, `online`, `me`, `players` with `name`, `ping`, `bot`, `watcher`, `figure`, and `numbers` |
+| `perf` | `WHAT`: `cpu`, `cores`, `scripts`, `memory`, `savings`, `budget`, `history`, `hitches` | Milliseconds per pass or part. `--frames` is 90 for the card, 240 for the processor, 120 for `cores`, 900 for `scripts` |
+| `perf savings` | `--without LIST`, `--of LIST` | What each [shortcut](performance.md#shortcuts) of the renderer saves in this view |
+| `perf history`, `perf budget` | `--scene NAME`, `--write 1` | Earlier measurements, and the limits of `budget.toml`, written from what was measured if you like |
+| `place WHAT` | `--on`, `--against`, `--beside NAME:SIDE`, `--facing`, `--reachable`, `--near`, `--far` (8 m), `--gap` (0.3 m), `--scale`, `--name`, `--count` (3, at most 12), `--apply N`, `--picture` | `proposals` with `pos`, `yaw`, `on`, `size`, `score`, `why`, and `written` after `--apply` |
+| `save` | `list`, `show SLOT`, `write SLOT --name TEXT`, `load SLOT`, `delete SLOT` | `saves` and `folder`, or `head` and `store` of one, `saved`, `deleted` |
+| `set` | | `key` and `value`, after a change `old`, `new` and `note` |
+| `settings` | | All: `values`, `changed_keys`, `card`, `language`. One: `key`, `label`, `help`, `kind`, `value`, `default`, `range`, `step`, `allowed`, `blocked` |
+| `sim` | `--of`, `--when`, `--count` (10) | |
+| `state` | | `game`, `scene`, `time`, `paused`, `bot`, `error`, `file_error`, `fps`, `gpu_ms`, `cpu_ms`, `resolution`, `output`, `warnings`, `log` (the last 12 lines of `print`), `last_change` |
+| `story` | | `facts`, `quests`, `following`, `bag`, `skills`, `codex`, `conversation`, `visited` |
+
+`error` is a script that failed, `file_error` a file that could not be loaded. While one of them is set, the game goes on in the last state that worked.
+
 Keys for `set` and `variants`:
 
 | Key | |
@@ -443,7 +896,7 @@ Keys for `set` and `variants`:
 | `material.<name>.<path>` | For example `material.gold.a.rough`, with a [shader of the game](shaders.md) also `material.ice.values.melt` |
 | `<entity>.shade.<value>` | The same for one thing: `block.shade.melt` |
 | `canvas.<key>`, `layer.<name>.<key>` | In [2D scenes](2d.md#canvas): `canvas.look.bloom`, `canvas.ambient`, `layer.far.haze` |
-| `<entity>.<value>` | `pos`, `yaw`, `scale`, `tint`, `glow`, `snow`, `visible`, `dissolve` |
+| `<entity>.<value>` | `pos`, `yaw`, `scale`, `tint`, `glow`, `dirt`, `snow`, `visible`, `dissolve` |
 | `quality.<value>` | `scale`, `gi`, `lod`, `fade`, `sharpen`, `weather`, `masses_ms`, only for trying out ([all of them](performance.md)). The player's [quality](settings.md#quality) is `skald settings graphics.preset low`. |
 | `time.scale` | |
 | `feature.<name>` | An [optional feature](graphics-cards.md#optional-features) of the graphics card, `true` or `false` |
@@ -465,6 +918,15 @@ Vectors and colours use semicolons: `1;0.8;0.5`. The fourth value of an entity's
 
 `press` and `step` calculate at once instead of waiting for the clock: ten seconds of game time take only as long as the computer needs.
 
+```sh
+skald press attack --frames 6 --after 40      # one blow, and what comes of it
+skald press --move "0;1" --frames 60          # one second forward
+skald press sprint,jump --move "0;1" --frames 20
+skald press menu_down --frames 2 --after 10   # in a menu
+```
+
+`press`, `step`, `pause`, `resume`, `bot`, `rewind`, `restart` and `replay` answer with `scene`, `time`, `frames` and `paused`. `--pointer` counts in a picture that is 1080 lines high, whatever the size of the window.
+
 Actions: `attack`, `heavy`, `dodge`, `jump`, `lock`, `use`, `heal`, `sprint`, `pause`, `skip`, `block`, `left`, `right`, `up`, `down`, `walk`, those for [menus](scripting.md#cam-input-time) and those from the game's [`input.toml`](settings.md#keys-inputtoml).
 
 ## Talking to the dev mode directly
@@ -476,6 +938,20 @@ Actions: `attack`, `heavy`, `dodge`, `jump`, `lock`, `use`, `heal`, `sprint`, `p
 ```
 
 The answer is `{"ok": …}` or `{"error": "…"}`.
+
+## When something is wrong
+
+| Message | What to do |
+|---|---|
+| `There is no game here. Create one with 'skald new mygame', …` | Go into the folder with `game.toml`, or name it with `--game` |
+| `Which game? Here are: a, b. …` | Several games lie here. Go into the folder of one, or name it |
+| `The dev mode is not running. Start it with 'skald dev' (window) or 'skald dev --headless'.` | A live command needs it. If it did run, it has ended: its last lines are in the terminal, or in `cache/dev/log.txt` if an agent started it |
+| `A dev mode is already running for this project (process …). End it with 'skald quit'.` | Use the one that runs |
+| `… is already open in the editor, in another window (process …). …` | The commands work against the editor too, no dev mode is needed |
+| `x: --k needs a value` | In a shell a value with spaces, `;` or `*` needs quotes |
+| `The files of the engine are missing: there is no shaders/ beside …` | The program was moved out of its folder. Move it back, or set `SKALD_HOME` |
+
+Everything else, sorted by what one sees: [Troubleshooting](troubleshooting.md).
 
 ## Where things go
 

@@ -8,6 +8,76 @@ monk:look(hero)                              -- the eyes go first, the head foll
 local secs = monk:say("intro_1", { text = "They say the mountain sleeps." })
 ```
 
+What you need is a model with morph targets, also called blend shapes or shape keys. A figure of `skald new` has none, so it has no face. For animals, monsters and people far away a turn of the head with `e:look` is often enough, and that works without a face.
+
+## Step by step
+
+A model `monk.glb` from Blender, Character Creator or a VRM program, with a head whose shapes have ARKit names.
+
+**1. Bring it in.** `skald import monk.glb` writes the model, the textures and `characters/monk.toml`.
+
+**2. Put it into a scene, with the camera close to it.**
+
+```toml
+# scenes/start.toml
+[camera]
+pos = [0.25, 1.68, -0.8]
+target = [0, 1.62, 0]
+fov = 35
+
+[[entity]]
+name = "monk"
+character = "monk"
+
+[[light]]
+pos = [0.8, 2.2, -1.2]
+color = [1.0, 0.9, 0.75]
+power = 12
+range = 6
+```
+
+Start it. The monk blinks, the eyes make small jumps, brows and corners of the mouth are never completely still. Nobody has written a line for that.
+
+**3. An expression.** Try it without a file:
+
+```sh
+skald eval "world:find('monk'):express('happy')"
+skald look --at monk --side front
+```
+
+The corners of the mouth and the cheeks go up, the lids narrow a little.
+
+**4. Somebody to look at.** In the script, the eyes follow the camera, and the head comes after them:
+
+```lua
+-- scripts/start.luau
+local monk = world:find("monk")
+function tick(dt)
+    monk:look(cam.pos)
+end
+```
+
+**5. A voice.** Write a placeholder and let it speak:
+
+```sh
+skald voice "They say the mountain sleeps." --name intro_1 --pitch 100
+skald lips intro_1
+```
+
+```lua
+-- scripts/start.luau
+function start()
+    go(function()
+        wait(1)
+        local secs = monk:say("intro_1", { text = "They say the mountain sleeps." })
+        wait(secs + 0.3)
+        monk:express("thinking", 0.6, 0.8)
+    end)
+end
+```
+
+You hear a machine speak, and the lips close at the m of "mountain". Later a recording with the same name takes the place of the file, and nothing else changes.
+
 ## The model
 
 `skald import` keeps the morph targets of a file. A thing without a skeleton gets one with two bones and a character file, so that its shapes can move as well. The engine controls them by name:
@@ -40,6 +110,59 @@ Skin values for `e:face`:
 | `pupil` | 0.4–1.8 | Size of the pupils, 1 = normal. They also react by themselves to expressions. |
 
 An expression is more than its shapes. It tilts the head, moves the gaze, changes how often the eyes blink, how restless they are, and the colour of the skin.
+
+#### Names of shapes
+
+`e:face`, `e:shape` and `shape = { … }` in a face file take these names. A name without a side sets both.
+
+| Part | ARKit names |
+|---|---|
+| Brows | `browInnerUp`, `browDown*`, `browOuterUp*` |
+| Eyes | `eyeBlink*`, `eyeSquint*`, `eyeWide*`, `eyeLookUp*`, `eyeLookDown*`, `eyeLookIn*`, `eyeLookOut*` |
+| Cheeks, nose | `cheekPuff`, `cheekSquint*`, `noseSneer*` |
+| Jaw | `jawOpen`, `jawForward`, `jawLeft`, `jawRight` |
+| Mouth | `mouthClose`, `mouthFunnel`, `mouthPucker`, `mouthLeft`, `mouthRight`, `mouthRollLower`, `mouthRollUpper`, `mouthShrugLower`, `mouthShrugUpper`, `mouthSmile*`, `mouthFrown*`, `mouthDimple*`, `mouthStretch*`, `mouthPress*`, `mouthLowerDown*`, `mouthUpperUp*` |
+| Tongue | `tongueOut`, in addition `tongueUp` |
+
+`*` stands for `Left` or `Right`.
+
+FACS units are what books about faces and anatomy use. The engine turns them into ARKit shapes:
+
+| Unit | Moves | Unit | Moves |
+|---|---|---|---|
+| `AU1` | `browInnerUp` | `AU18` | `mouthPucker` |
+| `AU2` | `browOuterUp` | `AU20` | `mouthStretch` |
+| `AU4` | `browDown` | `AU22` | `mouthFunnel` |
+| `AU5` | `eyeWide` | `AU23` | `mouthPress` 0.7, `mouthRollLower` 0.3, `mouthRollUpper` 0.3 |
+| `AU6` | `cheekSquint` | `AU24` | `mouthPress` |
+| `AU7` | `eyeSquint` | `AU25` | `mouthLowerDown` 0.4, `mouthUpperUp` 0.25, `jawOpen` 0.05 |
+| `AU9` | `noseSneer` | `AU26` | `jawOpen` 0.4 |
+| `AU10` | `mouthUpperUp` | `AU27` | `jawOpen` |
+| `AU12` | `mouthSmile` | `AU28` | `mouthRollLower`, `mouthRollUpper` |
+| `AU14` | `mouthDimple` | `AU29` | `jawForward` |
+| `AU15` | `mouthFrown` | `AU34` | `cheekPuff` |
+| `AU16` | `mouthLowerDown` | `AU43`, `AU45` | `eyeBlink` |
+| `AU17` | `mouthShrugLower` 1, `mouthShrugUpper` 0.35 | | |
+
+#### What the built-in expressions do besides
+
+| Expression | Head: turn, raise, tilt | Else |
+|---|---|---|
+| `happy` | 0, 3, 2 | `flush` 0.15 |
+| `warm` | 0, −1, 4 | |
+| `angry` | 0, −5, 0 | `flush` 0.45, `blink` 0.5 |
+| `afraid` | 0, 5, 0 | `flush` −0.5, `pupil` 1.35, `restless` 2.2 |
+| `sad` | 0, −8, 3 | `gaze` 0, −10; `flush` 0.1, `blink` 1.4 |
+| `surprised` | 0, 4, 0 | `pupil` 1.2, `blink` 0.4 |
+| `disgusted` | 8, 4, −3 | |
+| `contempt` | −6, 5, −3 | Only the right brow and corner of the mouth |
+| `pain` | 0, 7, 5 | `flush` 0.3, `restless` 1.6 |
+| `thinking` | 10, 3, 4 | `gaze` 16, 12 |
+| `tired` | 0, −5, 2 | `blink` 1.9, `restless` 0.5 |
+| `stern` | 0, −3, 0 | `blink` 0.6 |
+| `mournful` | 0, −6, 5 | `gaze` 0, −8; `flush` 0.35, `blink` 1.8 |
+
+`calm` closes the lids by 6 % and does nothing else. `blink` is the time between two blinks: 0.5 means twice as often.
 
 ### A face of its own
 
@@ -86,6 +209,34 @@ gaze = [14, 5]
 
 `[speech]` has `strength`, `stress` (brows and head on stressed syllables) and one table of shapes for each movement of the mouth: `jaw`, `wide`, `round`, `press` (m, b, p), `bite` (f, v), `show`, `tip` and `out` (tongue). `[folds]` says which shapes fold the skin, see [below](#skin).
 
+The defaults of `[speech]`. Name one of the tables to replace it. Less is often better: lower `strength` for a mumbler, raise it for somebody who has to be understood from afar.
+
+| Key | Default | Moves with |
+|---|---|---|
+| `strength` | 1 | Everything together |
+| `stress` | 1 | Brows and head on stressed syllables |
+| `jaw` | `jawOpen` 0.62 | Open vowels |
+| `wide` | `mouthStretch` 0.32, `mouthSmile` 0.16 | ee, i |
+| `round` | `mouthPucker` 0.72, `mouthFunnel` 0.34 | oo, o, w |
+| `press` | `mouthClose` 0.5, `mouthPress` 0.45, `mouthRollLower` 0.32, `mouthRollUpper` 0.26 | m, b, p |
+| `bite` | `mouthRollLower` 0.6, `mouthUpperUp` 0.26, `mouthShrugLower` 0.25 | f, v |
+| `show` | `mouthUpperUp` 0.24, `mouthLowerDown` 0.42 | The teeth |
+| `tip` | `tongueUp` 1 | The tip of the tongue behind the teeth |
+| `out` | `tongueOut` 0.55 | The tongue between the teeth |
+
+The defaults of `[folds]`. Each key is one of the eight masks of the [skin material](#skin), and its table says which shapes press this fold:
+
+| Key | Mask | Default |
+|---|---|---|
+| `forehead` | `b` red | `browInnerUp` 0.75, `browOuterUp` 0.7 |
+| `crow` | `b` green | `cheekSquint` 0.65, `eyeSquint` 0.4, `mouthSmile` 0.35, `eyeBlink` 0.14 |
+| `cheek` | `b` blue | `mouthSmile` 0.85, `mouthUpperUp` 0.5, `noseSneer` 0.45, `cheekSquint` 0.3 |
+| `chin` | `b` `_height` | `mouthShrugLower` 0.9, `mouthFrown` 0.45, `mouthPress` 0.3 |
+| `brow` | `c` red | `browDown` 1, `noseSneer` 0.3 |
+| `nose` | `c` green | `noseSneer` 1, `browDown` 0.2 |
+| `mouth` | `c` blue | `mouthPucker` 0.8, `mouthFunnel` 0.4, `mouthRollLower` 0.35, `mouthPress` 0.3 |
+| `neck` | `c` `_height` | `mouthStretch` 0.7, `mouthFrown` 0.5, `jawForward` 0.4 |
+
 ### Shapes with other names
 
 The built-in expressions, the blinking and the lips use ARKit names. `[shapes]` says what they move in a model that has its own:
@@ -122,6 +273,68 @@ Put a recording into `speech/<name>.wav` or `.ogg`, and what is said into `speec
 `skald lips NAME` prints what was recognised. If words come too early or too late, compare the text file with what is really said.
 
 `skald voice "Text" --name NAME` writes a placeholder until there is a recording: a synthetic voice that sounds like a machine, with its text file. German and English.
+
+The output of `skald lips` begins with the name and the length. Then there is one line for each sound: from, to, both in seconds, and the sound.
+
+```console
+intro_1: 2.12 s
+  0.000   0.080  _
+  0.080   0.140  D
+  0.140   0.260  e:
+  0.260   0.330  I
+```
+
+(Shortened. The times are an example.) The signs are X-SAMPA, a way to write sounds with ordinary letters: `D` is the th of "they", `@` the e of "the", `_` a pause. `skald voice` prints the path of the file and its length. Besides `--name` it takes the pitch of the voice in Hz with `--pitch` (105), `--speed`, `--size` (below 1 a large person), `--breath`, `--rough`, `--tune` and `--lang de` or `en`, see [Commands](cli.md#skald-voice-text). Give each character a pitch and a size of its own, then a conversation can be followed long before it is recorded.
+
+## Worked example: somebody who remembers
+
+A monk tells of the mountain. When the hero comes near, the monk looks up, speaks, and the memory comes over the face in the middle of the sentence.
+
+```toml
+# characters/monk.toml, one more line at the top
+face = "monk"
+```
+
+```toml
+# faces/monk.toml
+[life]
+blink = 3.6
+saccades = 0.85
+micro = 1.25
+
+[expressions.memory]
+shape = { AU1 = 0.55, AU4 = 0.28, mouthFrownLeft = 0.2 }
+head = [9, 2, 3]
+gaze = [14, 5]
+talk = 0.6
+```
+
+```lua
+-- scripts/start.luau
+local monk, hero = world:find("monk"), world:find("hero")
+local told = false
+
+local function tell()
+    monk:express("stern", 0.4, 0.6)
+    local secs = monk:say("intro_1", { text = "They say the mountain sleeps." })
+    wait(secs * 0.5)
+    monk:express("stern", 0, 1.2)
+    monk:express("memory", 1, 1.2)               -- the two mix while one goes and the other comes
+    wait(secs * 0.5 + 0.6)
+    tween(4, function(k) monk:face({ tears = k }) end)
+    monk:express(nil, 0, 2)
+end
+
+function tick(dt)
+    local near = dist(hero.pos, monk.pos) < 3
+    monk:look(if near then hero else nil)
+    if near and not told then
+        told = true
+        go(tell)
+    end
+end
+on("say", function(ev) print(`{ev.who.name}: {ev.text}`) end)
+```
 
 ## In cutscenes
 
@@ -204,6 +417,54 @@ A scalp, a beard or stubble can also [grow from the material](hair.md), without 
 
 `special = "teeth"`: enamel over a body in which light spreads.
 
+## Check it
+
+```sh
+skald eval "return world:find('monk'):shape('jawOpen')"     # what a shape is right now
+skald eval "return world:find('monk').speaking"             # name of the recording, or nil
+skald look --at monk --side front
+skald strip 0.1,0.3,0.5,0.7 --code "world:find('monk'):say('intro_1')" --at monk
+```
+
+The strip shows the mouth at four moments of the sentence. `skald check` lets every scene run for 3 seconds and with that reports the wrong names in the face files of all characters who stand in one. When you save a file in `faces/`, the running game takes it over, and the expressions of the moment go on.
+
+The blinking is random but always the same for the same scene and figure, so that recordings and [reference pictures](testing.md) stay valid.
+
+## When something is wrong
+
+| What you see | Why, and what to do |
+|---|---|
+| The face does not move at all | The model came in without morph targets. Many exporters have to be told to write them, in Blender `Shape Keys` in the export of glTF |
+| It blinks, but does not smile | The model has other names for the mouth. Write them under [`[shapes]`](#shapes-with-other-names) |
+| It does not blink | `eyeBlinkLeft` and `eyeBlinkRight` are missing, or `[life]` has `blink = 0` |
+| The eyes stare ahead | The bones are not called `eye_l` and `eye_r`: name them in `[eyes] bones` |
+| The mouth tears open when it speaks with a grin | Lower `talk` of the expression to about 0.5 |
+| An expression stays forever | Each keeps its strength until it changes: `e:express("angry", 0)` or `e:express(nil, 0)` |
+| The mouth moves too little | `strength` in `[speech]`, for one line a clearer recording |
+| The lips run ahead or behind | The text file says something else than the recording. Compare with `skald lips` |
+| The voice is heard and the lips stand still | The character has no face, or `[speech] strength = 0` |
+
+| Message | What to do |
+|---|---|
+| `'monk' has no face. Its model needs morph targets, or characters/<name>.toml needs face = "…"` | `express` and `face` need one. `say` works without |
+| `'rock' is not a character` | The entity has `model` instead of `character` |
+| `the face has no expression 'joy'. Available: […]` | Take one of the list or write `[expressions.joy]` |
+| `the face has no shape 'smile'. Known are ARKit names such as jawOpen or mouthSmileLeft, FACS units such as AU12 or AU12L, and the morph targets of the model` | See [the names](#names-of-shapes) |
+| `the face has no shape 'Blink' that could move others. Use an ARKit name such as eyeBlink or jawOpen` | In `[shapes]` the ARKit name stands on the left |
+| `monk: the model has no morph target 'Shut'` | A name on the right side of `[shapes]` is not in the model |
+| `there is no speech 'intro_1'. Put intro_1.wav or intro_1.ogg into the folder speech/ of the game, or pass a text` | |
+| `There is no recording speech/x.wav or .ogg. Known: …` | From `skald lips`. It lists the recordings there are |
+| `speed, size and pitch must be larger` | From `skald voice`: `--speed` above 0.2, `--size` above 0.4, `--pitch` above 30 |
+| `Material 'monk_skin': the table skin describes pores and sweat and needs special = "skin"` | |
+
 ## Cost
 
 Measured on an Intel Arc A750 at 1920 × 1080: see [Performance](performance.md). The passes for skin run only while something with skin is in the scene.
+
+## Limits
+
+- The engine moves the shapes a model has, it does not make any. A model without morph targets only turns its head.
+- Lips are read in German and English. Other languages work from the sound alone, less exactly.
+- One recording holds one speaker.
+- A character says one thing at a time. A new `e:say` takes the lips over from the one before.
+- Skin, eyes and hair as materials work without a face. Folds and tears need one.

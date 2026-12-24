@@ -36,12 +36,58 @@ Transparent things are not drawn, rays find them. That has consequences worth kn
 
 A mesh may mix both: a bottle with a cork uses `glass` for one material and an ordinary one for the other. `paint` exchanges materials as always, so one bottle model serves for every colour.
 
+For a pane that only lets daylight in and that nobody looks through, such as oiled paper or a frosted skylight, the ordinary key [`pane`](scene-format.md#materials) is cheaper than glass. Leaves and grass are [`cutout`](scene-format.md#materials), water has its own table [`[[water]]`](scene-format.md#water-rivers-lakes-waterfalls), and smoke that rises and spreads is an [effect](effects.md).
+
+## Try all three
+
+In a game made with `skald new`, with the models that are there. First three materials:
+
+```toml
+# materials.toml, add at the end
+[ruby]                      # glass: a closed body that light goes through
+glass = { color = [0.72, 0.015, 0.05], depth = 0.12, ior = 1.76, dispersion = 0.018, bounces = 10 }
+
+[ghost]                     # veil: a smoky skin that glows at its edges
+veil = { opacity = 0.10, rim = 0.85, rim_power = 2.0, ragged = 0.35, scale = 0.22, flow = [0, 0.18, 0] }
+emissive = [0.10, 0.42, 0.62]
+
+[moss_patch]                # decal: laid onto what is there
+a = { set = "moss" }
+decal = { edge = 0.7, ragged = 0.6 }
+```
+
+Then three things that use them:
+
+```toml
+# scenes/start.toml, add at the end
+[[entity]]
+name = "gem"
+model = "crystal"
+pos = [-1.2, 1.2, 18]
+ground = true
+paint = { crystal = "ruby" }                                  # another surface for this copy only
+
+[[entity]]
+name = "spirit"
+character = "wanderer"
+pos = [2.8, 0, 17]
+ground = true
+paint = { wood = "ghost", joint = "ghost", cloak = "ghost" }  # all three materials of the figure
+
+[[decal]]
+material = "moss_patch"
+pos = [0, 0, 19]
+size = [1.6, 1.6, 0.6]                                        # the box also reaches 30 cm above and below the ground
+```
+
+The stone lets the sun through and throws a red spot. One sees the meadow through the figure, except at its edges. And the path has a patch of moss that follows every bump. In dev mode the numbers can be tried without a file: `skald set material.ruby.glass.depth 0.03` makes the stone darker, `skald variants material.ghost.veil.opacity 0.05,0.3,0.7` shows three ghosts in one picture.
+
 ## `glass`
 
 | Key | Default | Meaning |
 |---|---|---|
 | `color` | `[1, 1, 1]` | What is left of white light after `depth` metres, linear |
-| `depth` | 0.1 | See above. Thick parts become darker and more saturated by themselves |
+| `depth` | 0.1 | See above, in metres, more than 0. Thick parts become darker and more saturated by themselves. With `thin` it does not count: `color` and `haze` are then what one pane does |
 | `ior` | 1.5 | Refractive index, 1 to 4: ice 1.31, water 1.33, glass 1.5, quartz 1.55, ruby 1.76, diamond 2.4 |
 | `thin` | 0 | Thickness of a pane in metres. The mesh is then a single sheet, and nothing behind it is shifted. 0 = the mesh is a closed body |
 | `rough` | 0 | 0 = clear, 0.3 = frosted, 0.6 = milk glass |
@@ -52,7 +98,7 @@ A mesh may mix both: a bottle with a cork uses `glass` for one material and an o
 | `scratches` | 0 | Fine scratches, visible close up |
 | `flaws` | 0 | Cracks and bubbles inside, 0 to 1 |
 | `flaw_size` | 0.2 | Size of the cracks in metres |
-| `wavy` | 0 | Unevenness of the surface: old window glass 0.05, melted ice 0.15 |
+| `wavy` | 0 | 0 to about 0.2. Unevenness of the surface: old window glass 0.05, melted ice 0.15 |
 | `wave_size` | 0.3 | Size of the waves in metres |
 | `bounces` | 8 | How many surfaces a look follows at most, 1 to 16. Cut stones need 10 to 12 |
 
@@ -60,11 +106,32 @@ Without a layer `a` the surface is smooth and needs no texture. With one, its co
 
 **Bodies** need closed meshes with outward normals. **Liquids** are bodies of their own, slightly larger than the hollow they fill, so that they reach into the wall of the vessel: where two bodies overlap, the one with the higher `ior` counts.
 
+To find a colour, begin with `color` and leave `depth` at the thickness of the thing: a wall of 3 mm with `depth = 0.003` has exactly the colour you wrote. If the thing is meant to be paler where it is thin, make `depth` larger. No channel should be 0: that light is then gone after the first millimetre, and the thing looks black instead of red. 0.01 to 0.05 is a deep colour.
+
+### Values to begin with
+
+From the scenes of the game `labor`:
+
+| | |
+|---|---|
+| Hand-blown glass | `color = [0.72, 0.86, 0.80], depth = 0.02, wavy = 0.05, wave_size = 0.03, dirt = 0.32, scratches = 0.35` |
+| Lead crystal | `color = [0.97, 0.99, 0.98], depth = 0.10, ior = 1.56, dispersion = 0.018, dirt = 0.1` |
+| Old window | `color = [0.86, 0.94, 0.88], thin = 0.004, wavy = 0.05, wave_size = 0.22, dirt = 0.3, scratches = 0.2` |
+| Frosted pane | `color = [0.90, 0.95, 0.95], thin = 0.004, rough = 0.55, haze = 0.25` |
+| Diamond | `color = [0.99, 0.995, 1.0], depth = 0.05, ior = 2.2, dispersion = 0.055, bounces = 12` |
+| Emerald | `color = [0.04, 0.62, 0.24], depth = 0.03, ior = 1.58, dispersion = 0.014, flaws = 0.25, flaw_size = 0.02, bounces = 10` |
+| Quartz | `color = [0.90, 0.94, 0.97], depth = 0.2, ior = 1.55, flaws = 0.45, flaw_size = 0.09, haze = 0.08` |
+| Amber | `color = [0.88, 0.36, 0.03], depth = 0.03, ior = 1.54, flaws = 0.35, flaw_size = 0.018, haze = 0.3, haze_color = [1.0, 0.62, 0.18]` |
+| Jade | `color = [0.22, 0.62, 0.34], depth = 0.016, ior = 1.62, haze = 0.95, haze_color = [0.62, 0.95, 0.72], rough = 0.22` |
+| Ice | `color = [0.36, 0.74, 0.88], depth = 1.5, ior = 1.31, flaws = 0.62, flaw_size = 0.55, haze = 0.34, wavy = 0.16, wave_size = 0.34, rough = 0.06` |
+| Lamp oil | `color = [0.95, 0.55, 0.06], depth = 0.04, ior = 1.47` |
+| Potion that glows | `color = [0.75, 0.15, 0.85], depth = 0.05, ior = 1.35, haze = 0.55, haze_color = [0.8, 0.35, 1.0]` and `emissive = [0.10, 0.015, 0.16]` |
+
 ### Rain on glass
 
 Where rain reaches a pane or a bottle, drops hang on it, grow, run down in jerks and leave a trail of beads. That needs no key: it follows [`[weather]`](weather.md#weather) and `ent.wet`, and what lies under a roof stays dry. A pane keeps rain off what is below it, a veil does not. On something that moves faster than about 4 m/s the airstream drives the drops backwards, so a windscreen looks right at every speed. Seen from far away the drops only blur the glass.
 
-A wiper is an entity that a script turns, like any other. `blade:wiper(windscreen, { reach = {0.1, 0.56}, swing = {0, 105} })` makes it clear the drops where it passes, and they come back behind it within about five seconds. The position in which the blade stands at this call is angle 0. Its +x axis points along the blade and its origin is the pivot. `reach` is the part of the blade that touches the glass, in metres from the pivot, and `swing` the two angles in degrees between which the script will turn it, positive towards the blade's +y axis. Blade and windscreen are usually both attached to the car, the blade gets a new rotation with `blade:attach(car, nil, offset, rot)` in every `tick`. On a dry pane it costs nothing.
+A wiper is an entity that a script turns, like any other. `blade:wiper(windscreen, { reach = {0.1, 0.56}, swing = {0, 105} })` makes it clear the drops where it passes, and they come back behind it within about five seconds. `blade:wiper()` without a pane ends it. The position in which the blade stands at this call is angle 0. Its +x axis points along the blade and its origin is the pivot. `reach` is the part of the blade that touches the glass, in metres from the pivot, and `swing` the two angles in degrees between which the script will turn it, positive towards the blade's +y axis. Blade and windscreen are usually both attached to the car, the blade gets a new rotation with `blade:attach(car, nil, offset, rot)` in every `tick`. On a dry pane it costs nothing.
 
 ### Breaking glass
 
@@ -108,6 +175,35 @@ A layer `a` colours the veil. Smoke and cloth are lit by the scene. `dissolve` a
 hero:paint { skin = "ghost", tunic = "ghost" }  -- names of the materials in its model
 ```
 
+Values to begin with, again from `labor`:
+
+| | |
+|---|---|
+| Energy shield, a sphere around a thing | `opacity = 0.03, rim = 0.75, rim_power = 2.4, add = true, soft = 0.12, edge = 1.6, distort = 0.05, pattern = "cells", scale = 0.42`, `emissive = [0.35, 1.5, 3.2]` |
+| Ghost | `opacity = 0.10, rim = 0.85, rim_power = 2.0, ragged = 0.35, scale = 0.22, flow = [0, 0.18, 0], distort = 0.05`, `emissive = [0.10, 0.42, 0.62]` |
+| Smoke on a flat sheet | `opacity = 0.75, ragged = 0.85, scale = 0.38, flow = [0.02, 0.16, 0], soft = 0.35, fade = 0.9` |
+| Heat above a road or a chimney, on a flat sheet | `opacity = 0.9, add = true, ragged = 0.3, scale = 0.07, flow = [0, 0.35, 0], distort = 0.035, fade = 0.9` |
+
+With `add = true` and no `emissive` a veil only bends what is behind it. `rim` is what makes a ghost readable: seen straight on it is nearly gone, at the outline it is there.
+
+A figure that turns into a ghost and back:
+
+```lua
+-- scripts/start.luau
+local spirit = world:find("spirit")
+local function haunt(on)
+    go(function()
+        tween(0.6, function(k) spirit.dissolve = k end)
+        if on then
+            spirit:paint({ wood = "ghost", joint = "ghost", cloak = "ghost" })
+        else
+            spirit:paint({ wood = "wood", joint = "joint", cloak = "cloak" })
+        end
+        tween(0.6, function(k) spirit.dissolve = 1 - k end)
+    end)
+end
+```
+
 ## `decal`
 
 A decal is a box. What lies inside it receives the layer `a` of the material, seen from the side the decal was thrown from. The shape comes from `<set>_alpha.png`, the glow from `<set>_mask.png` and `emissive`.
@@ -117,7 +213,7 @@ A decal is a box. What lies inside it receives the layer `a` of the material, se
 | `color`, `normal`, `rough`, `metal` | 1 | How far each replaces that of the surface. `color = 0` with `wet = 1` is water |
 | `wet` | 0 | Darkens and smooths |
 | `edge` | 0 | Fades out towards a circle, as a share of its radius. For sets without a shape of their own |
-| `ragged` | 0 | Noise eats into the border and into fading |
+| `ragged` | 0 | 0 to 1. Noise eats into the border and into fading |
 | `angle` | 70 | Surfaces steeper than this, seen from where it was thrown, stay free. In degrees |
 | `cells` | `[1, 1]` | The texture holds this many different shapes: columns, rows |
 
@@ -155,15 +251,93 @@ end
 fx:decal { on = enemy, material = "blood", pos = wound, dir = dir, size = v3(0.3, 0.3, 0.3) }
 ```
 
-`fx:decal` returns a number. `fx:fade_decal(id, seconds)` lets this one go, `fx:clear_decals(seconds)` all that scripts have thrown onto the world, and `fx:clear_decals(seconds, enemy)` all that stick to this thing.
+`fx:decal` returns a number. `fx:fade_decal(id, seconds)` lets this one go, `fx:clear_decals(seconds)` all that scripts have thrown onto the world, and `fx:clear_decals(seconds, enemy)` all that stick to this thing. Without `seconds` the first takes one second, the other two are immediate. `fx:decal_count()` says how many there are, those of the scene and those on things included. Decals of the scene file stay: a script cannot remove them. Those that stick to a thing go with `clear_decals`, not with `fade_decal`.
 
 With `on` the decal sticks to a thing or a character and moves with it, on characters even with the skin. Characters take only what is thrown `on` them, decals of the world do not slide over them. Later decals lie on top of earlier ones.
+
+The box decides what gets the decal. Its depth, the third number of `size`, is measured along `dir`, half to each side of `pos`. Too shallow, and it misses the hollows of rough ground. Too deep, and a stain on the floor also lies on the lowest shelf. Half a metre suits the ground outdoors, 0.2 a floor or a wall. What hits a wall needs `dir` into the wall:
+
+```lua
+-- Soot where a torch hangs. hit.normal points out of the wall
+fx:decal({ material = "soot", pos = hit.pos, dir = -hit.normal, size = v3(0.8, 1.4, 0.2), fade_in = 3 })
+```
+
+### A trail of blood, worked through
+
+A figure loses drops for as long as it is hurt, and every trail dries up after two minutes. The material holds four shapes in one picture:
+
+```toml
+# materials.toml
+[blood]
+a = { set = "blood_drops", bump = 1.0 }    # textures/blood_drops_base.png, …_normal.png, …_alpha.png
+decal = { cells = [2, 2], ragged = 0.15, angle = 80 }
+snow = 0
+```
+
+```lua
+-- scripts/start.luau
+local health = require("skald/health")
+local last = v3()
+local function bleed(who)
+    if health.of(who).k > 0.5 or dist(who.pos, last) < rand(0.5, 1.1) then return end
+    last = who.pos
+    local size = rand(0.10, 0.28)
+    fx:decal({
+        material = "blood",
+        pos = who.pos + v3(rand(-0.15, 0.15), 0, rand(-0.15, 0.15)),
+        size = v3(size, size, 0.3),
+        spin = rand(0, 360),               -- or everybody sees that there are only four
+        cell = math.floor(rand(0, 4)),
+        life = 120,
+        fade = 20,
+    })
+end
+function tick(dt)
+    bleed(world:find("hero"))
+end
+```
 
 8,192 decals exist at once in the world and 24 on each thing. When there are more, the oldest go. At one point at most eight are visible on top of each other. Materials that only a script uses must be named in the scene's `preload` if the game loads scene by scene.
 
 ## Particles
 
 Particles, ribbons, rain, snow, spray, burning volumes and hot air behind glass or veils appear behind them, those in front in front: a pane covers and tints what flies outside, and only the view through it shimmers above a fire, not its reflection. Smoke, dust and spray take their light from the fog, so a cloud is dark in the shade of a wall and coloured in the light of a church window.
+
+## Check it
+
+```sh
+skald look --at gem --side left             # from two sides: glass lives from what is behind it
+skald inspect                               # does it float, is it stuck in something?
+skald perf                                  # the passes `glass find`, `glass` and `glass beams`
+skald eval "return fx:decal_count()"
+skald check                                 # every file can be read, every scene starts
+```
+
+Look at glass in front of something: a clear bottle before an empty sky is hardly there, before a window it has edges, a bright line and an upside-down picture. A lamp behind it or beside it does more than any key.
+
+## When something is wrong
+
+| What you see | Why | What to do |
+|---|---|---|
+| `Material 'x': glass.ior must be between 1 and 4, it is 0.5` | A wrong number | 1.5 for glass |
+| `Material 'x': glass.depth must be greater than 0` | The same | The thickness of the thing in metres |
+| `Material 'x': unknown veil.pattern 'dots'. Allowed: smoke, cells, bands` | There are three | One of them, or a [shader of your own](shaders.md#shields-ghosts-and-light) |
+| `Material 'x': texture set 'y' is missing. Available: …` | The pictures of layer `a` are not there | `textures/y_base.png`, see [where files are found](scene-format.md#where-files-are-found) |
+| `decal: material 'x' is missing in materials.toml` | The name has no table | Write one |
+| `decal: material 'x' has no decal = { … }, add it in materials.toml` | An ordinary material was thrown | `decal = {}` is enough |
+| `A decal needs a material` | `material` was forgotten in `[[decal]]` or `fx:decal` | Name one |
+| Glass is black | One channel of `color` is 0, `depth` is too small for the size of the thing, or the normals of the mesh point inwards | Raise both, check the mesh |
+| A bottle looks like solid glass | It has only an outer wall | An inner wall with normals into the hollow |
+| A pane looks thick and shifts the picture | The mesh is a sheet, but `thin` is missing: a body without a back | `thin = 0.004` |
+| A pane is much darker than its `color` | Panes with two sides are two panes behind each other | One sheet per pane |
+| Every pane of a wall reflects the same | They all lie in one plane | Turn each by a fraction of a degree |
+| Liquid shows a gap to the glass | It ends in front of the wall | Make it slightly larger than the hollow |
+| The decal is not there | The box does not reach the surface, `dir` points away, the surface is steeper than `angle`, or the thing is a character | Larger third number in `size`, `dir`, `angle = 85`, `on = figure` |
+| The decal is stretched on the side of a stone | It is thrown from above onto something steep | A smaller `angle`, or a second one from the side |
+| The decal is a hard square | The set has no `_alpha.png` | `edge = 0.7` |
+| It disappears after a while without `life` | More than 8,192 in the world or 24 on one thing, the oldest go | Fewer, with `life` |
+
+What it cannot do: light in a glass does not go round many corners, caustics come from the 16 bodies nearest to the camera, and a decal does not change the shape of what it lies on. For a real hole see [Physics](physics.md#panes), for a thing that catches fire and turns black [Surfaces with history](materials.md#fire).
 
 ## Cost
 

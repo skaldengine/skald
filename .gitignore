@@ -8,5 +8,6 @@ __pycache__/
 .vscode/
 /site/dist
 docs/media/trailer.mp4
+docs/media/live/
 /games/eyes
 /player

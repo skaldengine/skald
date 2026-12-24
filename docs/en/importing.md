@@ -1,6 +1,6 @@
 # Models from other programs
 
-`skald import` turns a model, a figure or a recorded motion into files of your game. In the [editor](editor.md), drop the file into the window. This page says what arrives and as what. The options are listed under [`skald import`](cli.md#skald-import-file).
+`skald import` turns a model, a figure or a recorded motion into files of your game. In the [editor](editor.md), drop the file into the window. Take it whenever a thing was made in another program or bought in a shop. This page says what arrives and as what. The options are listed under [`skald import`](cli.md#skald-import-file).
 
 For crates, fences, trees and other everyday things you may not need a file at all: [Models in stock](models.md).
 
@@ -11,6 +11,65 @@ skald import village.glb --scene winter     # all of it as a scene
 skald import downloads/furniture
 skald import chair
 ```
+
+## The first model
+
+You need a game, for example from `skald new mygame --kind empty`, and a file with one thing that does not move, here `chair.glb`. Stand in the folder of the game and name the file, wherever it lies:
+
+```sh
+skald import ../downloads/chair.glb
+```
+
+The answer has one line for everything that was written. The names and numbers are those of your file:
+
+```console
+  Textures   textures/chair_wood_*.png  2048×2048
+  Materials  chair_wood
+  Model      models/chair.skraw  4210 triangles, 0.52 × 0.94 × 0.55 m (width, height, depth)
+  Prefab     prefabs/chair.toml
+  Prepared   has a box to collide with and gets its levels of detail from Skald.
+Done, the files are in mygame. Add this to a scene:
+[[prefab]]
+name = "chair"
+prefab = "chair"
+pos = [0, 0, 0]
+```
+
+Read the size first. A chair of 94 m or of 9 mm has the wrong unit, and `--scale` puts that right. Then copy the last lines to the end of the scene and move the thing to where it belongs:
+
+```toml
+# scenes/start.toml
+[[prefab]]
+name = "chair"
+prefab = "chair"
+pos = [1.6, 0, 0.4]
+rot = [0, 30, 0]        # degrees, turned a little
+```
+
+Look at it from the front and from the side:
+
+```sh
+skald dev --headless &                  # once, keep it running
+skald look --at chair --side front
+skald look --at chair --side left
+```
+
+A figure ends with other lines: `[[entity]]` with `character = "…"`, because it moves by itself. [Your first character](first-character.md) goes on from there.
+
+### Which option for what
+
+| You have | Command |
+|---|---|
+| One thing | `skald import chair.glb` |
+| One thing in the wrong size | `skald import chair.glb --scale 0.01` |
+| One thing that lies on its side, or looks backwards | `--up z`, or `--turn 0` |
+| Ten rocks in one file, side by side | `skald import rocks.glb --split`: ten models, each at its own origin |
+| A whole village, built in Blender | `skald import village.glb --scene winter`: [a scene](#a-whole-scene) |
+| A pack from a shop, hundreds of files | `skald import downloads/pack --name pack`: [a folder](#a-whole-folder) |
+| A figure with its animations | `skald import hero.fbx`, see [Characters of your own](own-characters.md) |
+| Only the animations of a file | `skald import run.fbx --motions --library hero`, see [Recorded motion](motion.md#import) |
+| A figure that is only a statue | `skald import knight.glb --static` |
+| A model you are still working on | `skald import chair.glb --watch`: [on every save](#on-every-save) |
 
 ## What it can read
 
@@ -227,7 +286,7 @@ OBJ knows no unit and no axes. The import assumes metres, or centimetres if the 
 
 ## Importing again
 
-Changed the model? Import it again, with the same command or just by its name: `skald import chair` repeats the import from the same file with the same options. Options you add count too: `skald import chair --scale 2` changes the size and keeps the rest.
+Changed the model? Import it again, with the same command or by its name: `skald import chair` repeats the import from the same file with the same options. Options you add count too: `skald import chair --scale 2` changes the size and keeps the rest.
 
 | | |
 |---|---|
@@ -320,3 +379,75 @@ The names are those of glTF. Values from FBX, USD and OBJ files take the same wa
 Cut-out parts that are not metal count as leaves: light shines through them, and a model without a skeleton sways in the wind if its entity has `wind = true`, as the prefab has. For a paper sign or a lace curtain turn that off with `--calm`.
 
 A `glass` body needs a closed mesh. If a bottle looks wrong, see [Which kind for what](transparency.md#which-kind-for-what).
+
+## How to check it
+
+| Question | Command |
+|---|---|
+| Does it look right? | `skald look --at chair --side front`, also with `left`, `back` and `top` |
+| Is it at the right place? | `skald inspect` finds what [floats or overlaps](seeing.md#skald-inspect) |
+| Does it collide where it should? | `skald eval "world.show_physics = true"`, then `skald look --at chair`. Fixed colliders are blue |
+| Do the materials arrive? | `skald look --at chair --debug 1` shows only the colour, `--debug 2` the normals, `--debug 3` roughness and metal |
+| Does everything still load? | `skald check`, without a graphics card |
+
+`imports.toml` in the game remembers for every import the file, the options and the models it made. Keep it in your version control, `skald import chair` and `--watch` live on it.
+
+## When something is wrong
+
+An import that fails says why in one sentence and exits with 1. A line that begins with `Note:` is no failure: the model has arrived, and something about it was left out or put right.
+
+| Message | Why | What to do |
+|---|---|---|
+| `Which file? For example: skald import chair.glb` | There is no file on the command line | Name one. Only `--watch` works without |
+| `Game '…' does not exist. Create it with: skald new …` | You do not stand in the folder of a game | Go there, or `skald --game mygame import …` |
+| `There is no file 'chair' and nothing was imported under this name. Known: …` | Without an ending `chair` is the name of an earlier import | Add the ending, or take one of the names |
+| `'chair' came from …, which is not there any more. Name its new place: skald import FILE --name chair` | The source has moved | As it says. The options of the last time are lost with this, add them |
+| `'chair' is already there and came from another file, …` | Two sources with the same name | `--name` for a name of its own, or `--replace` |
+| `'…' cannot be used as a name. Choose one with --name (a–z, digits, _ and -)` | The file name has no letters a game file may have | `--name` |
+| `.blend files cannot be read. Export the model as .glb from the program it was made in.` | The format belongs to its program. The same goes for every other foreign ending | Export `.glb`, or use the [add-on](#from-blender) for Blender |
+| `… is only a placeholder. Fetch the file itself with: git lfs pull` | The repository keeps large files elsewhere | `git lfs pull` |
+| `the FBX file cannot be read. Export it again as binary FBX 2014 or newer` | An old or damaged FBX | Export again |
+| `… is a web address. Save the file next to the model` | The glTF points to a buffer on the web | Download it, or export as `.glb`, which has everything inside |
+| `it contains no triangles`, `None of its objects can be read: …` | Only curves, points, lamps or empty objects | Convert curves to meshes before you export |
+| `a point lies at …, more than 1000 km away. If the unit is wrong, import with --scale` | A wrong unit, or a damaged file | `--scale` |
+| `… bones are too many, the limit is 256. --static imports the model without its skeleton` | Often the bones of a control rig are in the file as well | Export only the bones that deform |
+| `The materials of the game have an error, fix that first` | `materials.toml` cannot be read, so nothing can be added | `skald check` says where |
+| `reading it broke off, the file is probably damaged` | | Export or download it again |
+| `Waiting for another import to end …` | Two imports at once, for example from Blender and from here | Nothing, it goes on by itself |
+
+These notes ask for a look at the result:
+
+| Note | What to do |
+|---|---|
+| `The model is 0.004 m large. If the unit is wrong, import again with --scale` | Anything below 2 cm or above 200 m gets it |
+| `If it lies on its side, z is up in the file: import again with --up z` | Look at it from the side, then decide |
+| `Material 'wood' is already in materials.toml and stays as it is. …` | The section is yours. Delete it and import again for a new one |
+| `Material 'wood' keeps your own rough, the file has something else now` | Nothing, if you changed that value on purpose |
+| `The picture 'wood.png' is missing. Put it next to the model and import again` | As it says |
+| `The animations move objects without a skeleton and are left out. With --scene NAME they come along` | [Import it as a scene](#things-that-move), or move the thing with a script |
+| `Scene 'A' was taken. Choose another one with --file-scene: B, C` | `--file-scene B` if it was the wrong one |
+| ``It only glows if its entity has `glow = 1` in the scene`` | Add the key to the `[[entity]]`. A prefab has it already |
+
+What the import cannot know shows in the picture:
+
+| What you see | Why | What to do |
+|---|---|---|
+| The model looks away from you | The file does not look along +z | `--turn 0`, or another angle in degrees |
+| Parts are invisible from one side | Faces point the wrong way, or it is a single sheet | Recalculate the normals in the program it came from, or `two_sided = true` in its section of `materials.toml` |
+| It is grey | The material has nodes that glTF does not know | Bake them into pictures, see [From Blender](#from-blender) |
+| The hero cannot go through the door | The collider is a box around everything | Delete `size` and `offset` in the prefab and write `shape = "mesh"` |
+| The hero floats above a flat thing | The box is larger than what one sees | The same, or your own object `UCX_…` in the file |
+| A sign sways in the wind | Its cut-out parts count as leaves | `--calm` |
+
+## What it costs
+
+A finished game contains nothing of the import: it loads the model, the pictures and the materials like any others. What a model costs in the picture follows from its triangles and the number of its materials, and the [levels of detail](performance.md#what-the-engine-does-by-itself) take care of the distance. Memory goes to the pictures first. They are stored with at most 4096 pixels along an edge. For a small thing half or a quarter of that is enough, so shrink the pictures before you import a pack of hundreds.
+
+## See also
+
+- [Models in stock](models.md): everyday things without a file
+- [Your first place](first-place.md): a room built from models, step by step
+- [Characters of your own](own-characters.md) and [Animals](beasts.md): skeletons, faces, hair
+- [Recorded motion](motion.md#import): cutting, looping and naming motions
+- [Materials](materials.md): what to change afterwards
+- [`skald import`](cli.md#skald-import-file) and [`skald blender`](cli.md#skald-blender): all options

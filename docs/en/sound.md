@@ -11,6 +11,67 @@ Skald has its own sound engine. It works out reverberation, echoes and obstacles
 
 All levels are in decibels: 0 = as recorded, −6 = half the amplitude, −20 = a tenth. Only `vol` in scripts and scenes is a factor, where 1 = as recorded.
 
+For the voices of other players over the network see [Networking](networking.md), for spoken lines and subtitles [Dialogue](dialogue.md), and for how to make the files [Sounds and music from stock](making-sounds.md).
+
+## From silence to a place
+
+Four steps, each of which can be heard before the next. All of them happen in a game from `skald new` with dev mode running.
+
+1. Two sounds from stock, and one line of script:
+
+```sh
+skald --game mygame sound new step --like steps
+skald --game mygame sound new door --like door_close
+```
+
+```lua
+-- scripts/<your scene>.luau
+on("step", function(e)
+    audio:hit("boot", e.pos, clamp(e.force, 0, 1), { pos = e.pos })
+end)
+```
+
+Every step of a character now sounds like the ground below it: `steps` has written one sound per surface and the [pairs](#pairwhatsurface-footsteps-and-hits) that choose between them.
+
+2. What the place itself sounds like. This needs no script and no file, `synth:` sounds are computed:
+
+```toml
+# scenes/<your scene>.toml, above the first [[entity]]
+[sound]
+
+[[sound.ambience]]
+sound = "synth:wind"
+values = [0.25, 1, 0.4, 0.1]
+outside = true
+
+[[sound.emitter]]
+sound = "synth:brook"
+pos = [6, 0, -4]
+```
+
+Wind lies around you, and the brook is on the right in front of you. Walk towards it: it gets louder and wider. Turn the camera: it moves to the other ear.
+
+3. The room. One key:
+
+```toml
+[sound]
+space = true
+```
+
+The wind stays outside when you enter a house, steps ring in a hall, and a wall between you and the brook takes its brightness away.
+
+4. The mixer. A file `sound.toml` in the game folder:
+
+```toml
+# sound.toml
+[master]
+loudness = -20
+[bus.ambience]
+duck = [{ by = "voice", amount = -5 }]
+```
+
+The game is levelled to the same loudness everywhere, and wind and brook step back while somebody speaks.
+
 ## Files
 
 `sounds/<name>.wav`, `.opus`, `.ogg` (Vorbis or Opus), `.flac` or `.mp3`, in the game folder or in `cache/art`. Any sample rate, mono or stereo. A sound at a place is mixed down to mono, so save such sounds in mono.
@@ -39,6 +100,20 @@ The name `synth:<kind>` plays a sound that is computed instead of recorded. It n
 | `engine_<kind>` | Load | Roughness | Open exhaust. `tone` is the speed in thousand revolutions per minute. Kinds are those of [`engine.sound`](cars.md#engine) |
 | `tyre` | Sliding | Loose ground: 0 = asphalt, 1 = gravel | Wet ground. `tone` is the speed, 1 = 100 km/h |
 | `clap` | – | – | A short full bang to measure rooms with |
+
+`power`, `grain` and `own` in the table are the first, third and fourth number. Without `values` they are `[0.5, 1, 0.5, 0.5]`. `wood`, `stone`, `metal`, `glass` and `clap` ring once, the others go on until they are stopped. A computed sound that several places need gets a name and rules of its own in [`sound.toml`](#sounds):
+
+```toml
+# sound.toml
+[sound.torch]
+files = ["synth:fire"]
+values = [0.35, 0.55, 0.45, 0.4]     # small, bright, some crackling
+volume = -14
+size = 0.25
+range = 14
+```
+
+From then on `torch` works wherever the name of a sound is expected.
 
 ## `[sound]` in a scene
 
@@ -87,6 +162,8 @@ In every frame a few rays start at the ear and bounce through the colliders. Fro
 
 Only colliders count, so a house without a collider is not there for the ear. Without `space`, sounds in a place share a small general reverberation.
 
+Rays go up to 140 m and bounce up to ten times, so a valley answers and a wall behind the next hill does not. At most 12 sounds have echoes of their own at a time, up to six each. `reverb = 0.6` or `echo = 0` in the scene tones down what the geometry gives, without changing the geometry.
+
 ### `[[sound.emitter]]`: things that sound
 
 | Key | Default | Meaning |
@@ -106,6 +183,30 @@ Only colliders count, so a house without a collider is not there for the ear. Wi
 | `fade` | 1 | Seconds to appear and disappear |
 
 Emitters out of earshot cost nothing. A scene can have thousands of them.
+
+`path` and `on` exclude each other, and a path needs two points. Three uses in one scene:
+
+```toml
+[[sound.emitter]]            # one line, and every torch of the scene crackles
+sound = "torch"
+on = "torch"                 # name, model or tag
+pos = [0, 0.4, 0]            # at the flame, not at the wall
+
+[[sound.emitter]]            # mugs on a table, now and then, somewhere on its top
+sound = "mug"
+pos = [9.7, 1.0, 6.8]
+box = [2.0, 0.2, 0.8]
+every = [0.9, 4.5]
+
+[[sound.emitter]]            # crickets from eight in the evening
+sound = "crickets"
+pos = [0, 0, 12]
+size = 6
+when = { hour = [20, 5] }
+fade = 8
+```
+
+`when` may hold several values, and then all of them have to fit. A value nobody has set counts as 0. `[20, 5]`, with the larger number first, means above 20 or below 5.
 
 ### `[[sound.ambience]]`: what a place sounds like
 
@@ -141,6 +242,30 @@ Something that opens and closes. The script tells how far: `audio:portal("tavern
 | `loss` | `[-14, -24, -36]` | What a shut door takes away in low, middle and high frequencies, in dB |
 
 An opening that never closes needs no portal.
+
+A door that swings, sounds and lets the tavern out:
+
+```lua
+-- scripts/<your scene>.luau
+local DOOR = v3(6.4, 1.1, 8)
+local leaf = world:find("door")
+local shut = leaf.yaw
+local open, goal = 0, 0
+
+function tick(dt)
+    if input:pressed("use") and dist(cam.pos, DOOR) < 4 then
+        goal = 1 - goal
+        audio:play("door", { pos = DOOR })
+    end
+    if open ~= goal then
+        open += clamp(goal - open, -dt / 0.9, dt / 0.9)
+        audio:portal("tavern", smooth(open))
+        leaf.yaw = shut - 105 * smooth(open)
+    end
+end
+```
+
+Windows are portals too: `open = 0` with a `loss` of `[-24, -30, -36]` is glass in a frame, much quieter than a shut door.
 
 ## `sound.toml`
 
@@ -216,6 +341,27 @@ density = 90
 | `density` | kg/m³. Heavy things let less through. |
 | `strike` | `wood`, `stone`, `metal` or `glass`: what a hit sounds like without a recording |
 
+What the engine recognises without a word from you, by the beginning of the name of a material or model. English and German names both count:
+
+| Surface | Names that begin with | Swallows low, middle, high | kg/m³ | Hit |
+|---|---|---|---|---|
+| `stone` | `stone`, `rock`, `cliff`, `cave`, `wall` | 0.05, 0.07, 0.11 | 2500 | stone |
+| `brick` | `brick`, `marble`, `tile`, `concrete` | 0.03, 0.05, 0.07 | 1900 | stone |
+| `plaster` | `plaster` | 0.12, 0.06, 0.05 | 1100 | stone |
+| `wood` | `wood`, `plank`, `bark`, `trunk` | 0.16, 0.10, 0.09 | 620 | wood |
+| `metal` | `metal`, `iron`, `steel`, `gold` | 0.04, 0.05, 0.07 | 7800 | metal |
+| `glass` | `glass`, `ice` | 0.20, 0.06, 0.03 | 2500 | glass |
+| `grass` | `grass`, `moss`, `meadow` | 0.15, 0.45, 0.70 | 1300 | – |
+| `earth` | `earth`, `dirt`, `mud`, `soil`, `ground` | 0.15, 0.35, 0.55 | 1500 | – |
+| `gravel` | `gravel`, `sand` | 0.25, 0.60, 0.70 | 1700 | stone |
+| `snow` | `snow` | 0.45, 0.85, 0.95 | 300 | – |
+| `water` | `water` | 0.01, 0.015, 0.03 | 1000 | – |
+| `cloth` | `cloth`, `leather`, `carpet` | 0.10, 0.45, 0.65 | 400 | – |
+| `leaves` | `leaves`, `leaf`, `foliage` | 0.08, 0.30, 0.60 | 30 | – |
+| `flesh` | `flesh`, `skin` | 0.20, 0.45, 0.50 | 1050 | – |
+
+Your own `names` go before these. A surface of your own that leaves something out has `absorb = [0.1, 0.2, 0.3]`, `density = 1500` and no `strike`. Note what is not in the list: `timber` and `planks_old` are different things, the first is no wood for the ear until you say so. `print(audio:surface(e))` tells how a thing is understood.
+
 ### Sounds
 
 `[sound.<name>]` sets rules for the sound of that name. All keys are optional.
@@ -273,6 +419,53 @@ force = [0.6, 1]            # only for strong blows
 
 Loose bodies use the same pairs with the name of their own surface: `wood/stone`.
 
+How loud a layer gets is `vol` × `volume` × a share that rises with the force from a quarter to the whole. So one recording serves for a careful step and for a stamp, and `force` is only for blows that should sound different, not louder.
+
+`bodies = true` in `[sound]` does the calling for loose things: a jolt of more than 0.7 m/s within 45 m of the ear is a hit, heavier things sound deeper, and what lies and moves rolls or slides, computed, as long as it moves.
+
+### A mixer for a fighting game
+
+What a finished `sound.toml` can look like. Every rule in it answers one complaint of somebody who played:
+
+```toml
+# sound.toml
+[master]
+loudness = -20                       # the boss was twice as loud as the village
+
+[bus.music]
+volume = -4
+duck = [{ by = "voice", amount = -9 }]
+[bus.ambience]
+duck = [{ by = "voice", amount = -5 }]
+[bus.swords]                         # blades hurt at high volume
+parent = "effects"
+eq = [{ kind = "peak", hz = 3200, db = -3, q = 1 }]
+compress = { over = -16, ratio = 3 }
+
+[snapshot.hurt]                      # nobody noticed that they were about to die
+fade = 0.6
+bus = { effects = { volume = -6, cutoff = 900 }, ambience = { volume = -12, cutoff = 600 } }
+
+[sound.clash]
+bus = "swords"
+vary = 1.5
+vary_pitch = 0.05
+max = 4                              # ten blades at once were a wall of noise
+every = 0.03
+[sound.roar]
+size = 6                             # a dragon is large: loud from afar, late from very far
+priority = 90                        # and never left out
+```
+
+```lua
+-- scripts/<your scene>.luau, in tick
+audio:snapshot("hurt", if health.of(hero).k < 0.25 then 1 else 0)
+```
+
+`health` comes from [`skald/health`](building-blocks.md#health), whose `k` goes from 0 to 1.
+
+The weight may lie in between, `audio:snapshot("hurt", 0.4)` is there by four tenths. Setting it in every frame costs nothing.
+
 ## Volumes of the player
 
 The [settings](settings.md) contain a volume each for everything, music, effects, ambience, voices and the interface, and the output device. They are applied to the buses of the same names. Without `bus`, the kind of the sound decides: keys that begin with `music:` belong to `music`, names or keys that begin with `voice_` or `voice:` and everything from `e:say` and `audio:voice` to `voice`, `ui_` or `ui:` to `interface`. All other loops belong to `ambience`, all other sounds to `effects`. A bus of your own should name one of these as its `parent`, so that the player can turn it down.
@@ -319,6 +512,33 @@ at = "beat"
 
 `at` is `now`, `beat`, `bar` or `end` (of the part), `bar` if left out.
 
+`rise = [0.6, 0.8]` means: silent below an intensity of 0.6, full from 0.8, and in between in between. `fall` is the same downwards. Without `rise` a track is always there, without `fall` it never leaves. A part without `next` repeats until the script asks for another one. A track may be computed too, `sound = "synth:wind"`, and runs with the usual four values.
+
+The script only says what happens, never which file plays:
+
+```lua
+-- scripts/<your scene>.luau. The piece above is music/journey.toml
+require("skald/health")
+local hero = world:find("hero")
+local fighting = false
+function start()
+    music:play("journey", { fade = 3 })
+end
+function tick(dt)
+    local near = world:near(hero.pos, 12, "enemy")[1]
+    if (near ~= nil) ~= fighting then
+        fighting = near ~= nil
+        music:part(if fighting then "battle" else "calm", { at = "bar", fade = 1 })
+    end
+    music:intensity(if near then 1 - dist(near.pos, hero.pos) / 12 else 0.2)
+end
+on("died", function(e)                  -- from skald/health
+    if e.who ~= hero then music:sting("victory") end
+end)
+```
+
+`music:play` with the name of the piece that is already playing does nothing, so it does not hurt to call it again. For a single track without parts there is `play_music("theme", 0.7, 2.5)`: name, volume and seconds of the cross-fade, `play_music(nil)` fades out. Both ways exist side by side, use one of them.
+
 ## Scripts
 
 | Call | Effect |
@@ -341,8 +561,28 @@ at = "beat"
 | `music:part(name, { at, fade })` | Change to a part, `at` (`"bar"`), over `fade` (0.4) seconds |
 | `music:sting(name)` | Play a motif in time |
 | `music:stop(fade)` | Fade out in `fade` (2) seconds |
+| `audio:measure(seconds)` | What the last seconds (1) sounded like, see [Tests](#tests). nil without a recording |
+| `play_music(name, vol, fade)` | One looping track, 0.7 and 2.5 seconds. `nil` as the name fades out |
 
 Options for `play`, `loop` and `hit`: `pos`, `on` (an entity to stick to, `pos` is then the offset), `path`, `vol`, `pitch`, `range`, `size`, `least`, `outside`, `bus`, `priority`, `values`, `delay`. `least = 0.3` keeps a distant sound at least that loud. A loop with `outside = true` is all around in the open and comes through the openings indoors. A sound without `pos`, `on` and `path` is not placed in space.
+
+| Option | Type | Meaning |
+|---|---|---|
+| `pos` | vector | Where, or with `on` how far from its origin |
+| `on` | entity | The sound moves along. If the thing disappears, a loop dies away where it was |
+| `path` | list of vectors | A line, at least two points |
+| `vol`, `pitch` | number, 1 | Multiply what the sound has in `sound.toml` |
+| `size`, `range` | metres | Replace those of `sound.toml` |
+| `least` | 0–1, 0 | Distance does not make it quieter than this |
+| `outside` | boolean, false | Loops only |
+| `bus`, `priority`, `values` | | Replace those of `sound.toml` |
+| `delay` | seconds, 0 | Begins later, for example with the frame of an animation that lands |
+
+A loop is told apart by its key, not by its name. Call `audio:loop` in every frame if you like: position, volume, `pitch`, `values` and `range` follow at once, the others count when it begins. Another name under the same key fades over to the other sound. So a car is one line in `tick`:
+
+```lua
+audio:loop("cart", "synth:roll", clamp(speed / 4, 0, 1), 0.2, { on = cart, values = { clamp(speed / 6, 0, 1), 0.8, 0.6, 0.4 } })
+```
 
 ```lua
 on("step", function(e)
@@ -384,6 +624,49 @@ skald listen sword_hit              # look at one file
 | `silence`, `clipped` | Share of silence, and the number of samples at the limit |
 | `decays` | Time to fall by 60 dB in low, middle and high frequencies, if something died away |
 
+`skald sound` in a running dev mode with a window answers with everything the mixer knows. Shortened, with numbers from an invented cave:
+
+```json
+{
+  "output": "stereo", "device": "Speakers",
+  "loudness": { "momentary": -23.1, "short": -22.4, "integrated": -21.8, "peak": -6.2, "limited": 0 },
+  "voices": { "heard": 9, "all": 14, "halls": 1 },
+  "emitters": { "all": 31, "near": 6 },
+  "files": { "all": 84, "loaded": 12, "mb": 9.4 },
+  "buses": { "ambience": { "level": -27.5, "peak": -19.2, "compressed": 0, "ducked": -5 } },
+  "snapshots": {}, "values": { "depth": 0, "open": 0.12, "wind": 0.4 },
+  "space": { "decay": [2.9, 2.1, 1.1], "size": 9.4, "open": 0.12, "walls": [4.1, 6.8] },
+  "music": { "piece": "journey", "part": "calm", "bar": 3, "beat": 2, "intensity": 0.2 },
+  "sounds": [
+    { "sound": "torch", "bus": "ambience", "db": -24.6, "heard": true, "distance": 3.1, "echoes_ms": [28.4] },
+    { "sound": "fall", "bus": "ambience", "db": -31.0, "heard": true, "distance": 22.7, "hidden": 0.8, "around": 26.3 }
+  ]
+}
+```
+
+| Look at | To find out |
+|---|---|
+| `sounds` | Whether a sound runs at all, how far away it is and how much stands in front of it. `heard: false` runs on silently: too quiet or no room |
+| `ducked`, `compressed` | Which bus steps back, and by how much |
+| `loudness.limited` | Above 0 for long: the mix is too loud and `peak` is holding it down |
+| `space.open` | 1 in the open, near 0 in a closed room. A house with 0.6 has a hole in its colliders |
+| `missed` | How often a file that is unpacked while it plays came too late |
+
+`skald listen` takes the name of a file, or a scene, or a bot:
+
+| Option | Default | Meaning |
+|---|---|---|
+| file | – | A path, or the name of a sound in `sounds/` |
+| `--scene`, `--bot` | start scene | What to run. A bot brings its own scene |
+| `--seconds` | 10 | Up to 3600 |
+| `--from` | 0 | First second to keep: skips the fading in |
+| `--eval` | – | Luau before the first frame, may be repeated: `--eval "audio:loop('t', 'synth:fire', 1)"` |
+| `--output` | `stereo` | `stereo`, `headphones`, `5.1`, `7.1` |
+| `-o` | `cache/listen.wav` | The picture gets the same name with `.png` |
+| `--width` | 1400 | Of the picture, in pixels |
+
+It needs neither a graphics card nor dev mode. `cost` in its answer says what sound takes: `mixer_percent` of one core for the mixer, `frame_ms` per frame for preparing. `skald sound --seconds` takes 0.1 to 120 seconds, needs `skald dev --headless`, and `--reset` begins the measurement of loudness anew.
+
 `skald listen` computes the same samples each time. Films recorded with [`skald film`](cli.md#skald-film---to-secs) get the same mix.
 
 ### Tests
@@ -402,3 +685,53 @@ go(function()
 end)
 return function() return {} end
 ```
+
+`audio:measure` is nil without the line `-- sound: true`. Two more checks that pay off: `m.clipped == 0` at the loudest moment of the game, and `m.loudness` of two scenes, which should not lie more than a few LUFS apart.
+
+## When something is wrong
+
+| What you hear or read | Why | What to do |
+|---|---|---|
+| `Sound 'x' is missing (sounds/x.wav in the game or in cache/art)` | No file of that name | `skald sound new x --like …`, or correct the name |
+| `[[sound.emitter]] …: sound 'x' is neither in sounds/ nor in cache/art/sounds` | The same, found by `skald check`. It is silent about this while a game has no sounds at all | |
+| `There is no sound 'synth:x'. Available after synth: are …` | A typing error in the name of a computed sound | One of the list |
+| `Sound 'x' stays silent, because its file cannot be read` | Damaged, or another format than its ending says | Save it again |
+| `Sound 'x' is left out: its volume, place or another value is not a number` | A division by zero in the script | Check `vol` and `pos` |
+| `there is no bus 'x'. Available: …` | `bus` or `parent` names one that is not in the file | Add `[bus.x]` |
+| `[bus.x]: the parents form a circle` | Two buses run into each other | One of them into `master` |
+| `there is no [snapshot.x] in sound.toml` | | |
+| `there is no [[sound.portal]] called 'x'` | The scene has no portal with this `name` | |
+| `[[pair."boot/x"]]: neither 'boot' nor 'x' is a surface. Available: …` | One side of a pair has to be a surface | `[surface.x]` |
+| `[surface.stone] has the same value in two files. Only `names` may come from several` | Two files in `sound/` set the same key | Delete one |
+| `[sound.x] is already defined in another file` | `skald sound new` wrote `sound/x.toml`, and `sound.toml` has the same table | Keep one of them |
+| `music/x.toml is missing. Available: …` | | |
+| `no music is playing, start it with music:play` | `music:part` or `music:sting` before `music:play` | |
+| `There is no sound without a window. Record some with: skald sound --seconds 3` | Dev mode runs with `--headless` | As it says, or `skald listen` |
+| Nothing at all | No device: `device` is `null` in `skald sound`. Or a volume of the player is 0 | `skald settings`, see [Volumes](#volumes-of-the-player) |
+| A sound plays everywhere at the same volume | No `pos`, `on` or `path` | `{ pos = e.pos }` |
+| It is gone at 30 m | The default `range` without `size` | `size` in `sound.toml`: then 60 times as far |
+| Steps ring on a meadow | The ground has a name that belongs to no surface, so `walls` counts | `names` in `[surface.grass]` |
+| Everything sounds like a bathroom | Walls count as stone because their names say nothing, or the file has reverberation in it already | `names`, and sounds without `--room` |
+| The house keeps nothing out | It has no collider, or a hole | `space.open` in `skald sound` |
+| Some sounds are missing in a crowd | `max` of the sound or `voices` is reached | `priority` for what must be heard |
+| A loop does not change its `size` or `bus` | They count when it begins | Another key |
+| Music starts, but a track is silent | `rise` has not been reached, or its file is missing | `music.intensity` in `skald sound` |
+| The part changes late | `at = "bar"` waits for the bar | `at = "beat"` or `"now"` |
+
+## Cost and limits
+
+- Sound is mixed on a thread of its own, and only what is loud enough to be heard is computed. `voices` (56) is the limit you set, 160 the one of the engine. `fine` (24) of them get obstacles, echoes and the filters of the head in full.
+- Emitters out of earshot are looked at five times a second and cost nothing else.
+- `rays` is the only number that makes `space` cheaper or dearer. 6 are enough where rooms are simple.
+- Files of up to 6 seconds stay in memory unpacked, `files.mb` in `skald sound` is the sum.
+- The ear hears colliders, not models. Curtains, furniture without collider and leaves are not there.
+- Obstacles know straight ways and ways around one corner, or through portals. Sound does not find its way through three rooms.
+- The game never waits for sound and never decides by it, except for `audio:heard`, `audio:measure` and `audio:space`, which scripts ask for.
+
+## See also
+
+- [Sounds and music from stock](making-sounds.md): the files, without a download
+- [Your first place](first-place.md) builds a small place with wind, water and a loop for the night
+- [Weather](weather.md) sets sounds for rain and thunder
+- [Physics: sounds and dust](physics.md#sounds-and-dust)
+- [Settings](settings.md) for the volumes of the player

@@ -27,7 +27,10 @@ EXE = ".exe" if os.name == "nt" else ""
 # Page, and the headings between which it is a guide
 GUIDES = [
     ("getting-started.md", "Your first game", "Where to go from here"),
+    ("first-place.md", None, None),
     ("first-3d-game.md", None, None),
+    ("first-character.md", None, None),
+    ("first-story-game.md", None, None),
     ("first-online-game.md", None, None),
     ("first-shader.md", None, "Ready to take along"),
     ("2d.md", "Your first 2D game", "What to do next"),
@@ -72,7 +75,7 @@ def only(places, what):
 
 def put(game, kind, lines):
     """Writes a block to where its first line says"""
-    form = re.escape(MARK[kind]) + r" ([\w./-]+\.(?:toml|luau|slang))(?:, (.+))?"
+    form = re.escape(MARK[kind]) + r" ([\w./-]+\.(?:toml|luau|slang|talk))(?:, (.+))?"
     head = re.fullmatch(form, lines[0] if lines else "")
     if not head:
         raise Wrong(f"the first line has to say where the block belongs, like '{MARK[kind]} folder/file'")
@@ -113,7 +116,7 @@ def call(command, at):
     print(text[-4000:], flush=True)
     if r.returncode:
         rows = [l.strip() for l in text.splitlines() if l.strip()] or ["no message"]
-        why = next((l for l in rows if re.search(r"error|fail|\.(toml|luau|slang)\b", l, re.I)), rows[-1])
+        why = next((l for l in rows if re.search(r"error|fail|\.(toml|luau|slang|talk)\b", l, re.I)), rows[-1])
         raise Wrong(f"exit code {r.returncode}: {why[:300]}")
 
 

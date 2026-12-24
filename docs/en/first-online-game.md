@@ -2,7 +2,9 @@
 
 Up to eight people in a meadow. Crystals appear, whoever touches one gets a point, and after 90 seconds the one with the most has won. It takes about fifteen minutes, and at the end you play it in two windows on your own computer, then with somebody else.
 
-You need `skald` in your terminal, see [Get Skald](getting-started.md#get-skald). If you have never opened a scene or a script before, do [Getting started](getting-started.md#your-first-game) first, it takes about twenty minutes.
+You need `skald` in your terminal, see [Get Skald](getting-started.md#get-skald). What is on your computer stays there until step 7: up to then nobody else can join.
+
+If you have never opened a scene or a script before, do [Getting started](getting-started.md#your-first-game) first, it takes about twenty minutes.
 
 Would you rather begin with a finished game for several people, a shooter for two teams with a menu, bots and split screen? [Two of you in five minutes](networking.md#two-of-you-in-five-minutes) starts it. This page builds one from the ground up instead, so that you see how little is behind it.
 
@@ -14,6 +16,16 @@ There is one script, and it runs in the program of everybody. One of these progr
 
 - what is shared: in `net.toml`
 - what only the server does: behind `if net.server`, and in `net.on("join", …)`
+
+So there are three ways in which something gets from one program to another, and this game uses each of them once:
+
+| | Use it for | Here |
+|---|---|---|
+| A shared entity, `[thing.…]` | What stands or moves in the world | Figures and crystals |
+| A shared value, `[state]` or `fields` | What is true for a while. Whoever joins late sees it too | Time left, points |
+| A message, `[message.…]` | What happens once. Whoever is not there yet has missed it | The sparks at a crystal |
+
+Keys are none of the three: the engine sends them by itself.
 
 ## 1. A new game
 
@@ -50,7 +62,7 @@ over = "yes/no"
 args = ["position"]
 ```
 
-The ranges are not only for order: the engine sends a number between 0 and 99 in seven bits.
+The ranges are not only for order: the engine sends a number between 0 and 99 in seven bits. What stands behind `match` is how the engine recognises an entity, `tag:` is a word that the script gives it in `world:spawn`. An entity that matches nothing exists only in the program that made it.
 
 ## 3. The place
 
@@ -295,6 +307,38 @@ end
 
 Start it with `skald dev`. You are alone, and it is a whole game already: without a connection your program is the server and you are its only player. There is no second version of the script for that. Leave it open and try other numbers at the top of the file, every file you save appears at once.
 
+What to see in the script:
+
+| Part | Runs | Why there |
+|---|---|---|
+| `net.on("join", …)` | On the server, once for each player | Only the server may make things that everybody has. `p.figure` tells the engine whose keys belong to it |
+| `referee` | On the server, in every step | Points, time and crystals: one program decides, so nobody can disagree or cheat |
+| `net.move` | On the server for all, in each program for its own figure | Called again with old keys when the server corrects a figure, so nothing else may happen in it: no sound, no point, no crystal |
+| `net.on("got", …)` | Everywhere | Sparks are only a picture. Each program makes its own |
+| `draw` and the camera | Everywhere, each for itself | Nobody else sees them |
+
+### The last ten seconds
+
+A shared value is often all it takes. Every program sees `net.state.left` and counts down by itself, without a message:
+
+```lua
+-- scripts/rush.luau, above function tick(dt)
+local counted = 0
+local function countdown()
+    local left = net.state.left
+    if left < 1 or left > 10 or left == counted then return end
+    counted = left
+    board.banner(tostring(left), 0.8)
+end
+```
+
+```lua
+-- scripts/rush.luau, directly below function tick(dt)
+    countdown()
+```
+
+Somebody who joins with four seconds left sees 4, 3, 2, 1 like everybody else.
+
 ## 5. Two windows
 
 Close the game. Open two terminals in the folder of the game. In the first:
@@ -309,7 +353,7 @@ skald play --host --local --size 1280x720 --name Ada
 skald play --join 127.0.0.1 --size 1280x720 --name Ben --mute
 ```
 
-Both see both figures. Only the window you clicked last listens to your keys, the other figure stands still meanwhile.
+Both see both figures, and the table in the corner has two rows. Only the window you clicked last listens to your keys, the other figure stands still meanwhile.
 
 ## 6. A test with a bad line
 
@@ -347,6 +391,8 @@ skald test rush                                 # do all four get their crystals
 skald net sim --players 8 --loss 5 --delay 120  # the same with eight, in numbers: corrections, bytes per second
 ```
 
+The last command answers with numbers. Look at how often and how far figures were corrected and at the bytes per second for each player: `budget` in `net.toml` is the most that may be sent. A correction of a few centimetres is nothing anybody sees. If figures are put back by metres, `net.move` does something else on the client than on the server, usually because it reads a variable that only the server sets.
+
 ## 7. With somebody else
 
 Everybody needs exactly the same files, otherwise the game says that the other one has another version. Build it and give the others the folder `dist/Crystal Rush`, they do not need Skald:
@@ -360,6 +406,20 @@ One of you presses Esc and chooses *Host a game*. Windows asks once whether the 
 In the same house that is all. Over the internet the host has to forward the UDP port 7461 in the router, or somebody runs the game without a picture on a rented computer: `"Crystal Rush.exe" --server`. [Hosting and finding games](networking.md#hosting-and-finding-games) has the ways without a router.
 
 The new game also brought a meadow of its own. When you no longer want it, delete `scenes/start.toml`, `scripts/start.luau`, `bots/walk.luau`, `bots/climb.luau`, `pictures.toml` and `playtest.toml`.
+
+## When something is wrong
+
+| What you see | Why, and what to do |
+|---|---|
+| "nobody answers at this address" | The host has not chosen *Host a game*, the address is not that of the host, or a firewall is in between. In two windows on one computer the address is `127.0.0.1` |
+| "the files of the game differ: both sides need the same version" | Somebody changed a file after the build. Build again and give everybody the same folder |
+| "the game is full" | `players` in `net.toml` |
+| "that server runs another game", "that server runs another version of the engine" | Another game answers at this address, or it was built with another version of Skald |
+| You see the others, but nobody has a figure at your screen | `p.figure` was not set in `join`, so the engine does not know which figure is yours |
+| A thing is only in one window | Nothing in `net.toml` matches it, or it was made outside of `if net.server` |
+| Points jump back | A client wrote `e.net.score`. Only the server may change what counts |
+| The own figure stutters, the others do not | Something in `net.move` depends on more than `e`, `input` and `dt` |
+| A change in `net.toml` does nothing | It counts after the connection has ended and `skald restart` |
 
 ## What next
 

@@ -13,6 +13,37 @@ function tick(dt)
 end
 ```
 
+This page has four parts: [`skald/menu`](#skaldmenu) for title, pause and questions, the [options](#options-a-game-gets-for-free) that are always there, [`settings.toml`](#a-games-own-options-settingstoml) for options of your own, and [`input.toml`](#keys-inputtoml) for the actions of your game and their keys. A window that belongs to the game, such as a shop or a list, is made with [`skald/ui`](ui.md).
+
+## A game with a title and a pause menu
+
+```lua
+-- scripts/start.luau
+local menu = require("skald/menu")
+local player = require("skald/player")
+local me = player.new(world:find("hero"), { kind = "third" })
+
+function start()
+    me.active = false
+    menu.title({
+        title = "The long way",
+        sub = "A walk",
+        items = {
+            { "Begin", function() me.active = true end },
+            { "Settings", "settings" },
+            { "Quit", "quit" },
+        },
+    })
+end
+function tick(dt)
+    if input:pressed("pause") and not menu.is_open() then
+        menu.pause({ title = "Pause", restart = function() world:load("start") end })
+    end
+end
+```
+
+The game starts with its title in front of the running scene, and the hero stands still until *Begin* is chosen. Escape or Start opens the pause menu, *Settings* in both of them has all pages of the next section. Nothing has to be saved: the engine keeps what the player changes.
+
 ## `skald/menu`
 
 All menus work with the mouse, the keyboard and a gamepad, in the language of the player, and with the symbols of the device in use. While one is open, the game gets no input. Except behind a title the game also stands still: `time.scale` is 0 and every running `go` waits.
@@ -28,7 +59,9 @@ All menus work with the mouse, the keyboard and a gamepad, in the language of th
 | `menu.is_open()`, `menu.close()`, `menu.wait()` | `wait` belongs into `go` and returns when everything is closed |
 | `menu.style({ … })` | See below |
 
-An item is `{ "Label", f }`. The menu closes and calls `f`. Three strings do something ready-made in place of a function: `"settings"`, `"back"` and `"quit"`. With `stay = true` the menu stays open.
+An item is `{ "Label", f }`. The menu closes and calls `f`. Three strings do something ready-made in place of a function: `"settings"`, `"back"` and `"quit"`. With `stay = true` the menu stays open: `{ "Label", f, stay = true }`.
+
+`size` in `menu.title` is the height of the title, 96. `menu.pick` shows eleven entries at a time and scrolls.
 
 `on("menu", function(e) … end)` reports with `e.open` when menus open and close.
 
@@ -69,6 +102,70 @@ They show what the player really has to press: the key of their keyboard layout,
 | Language & access | Language, subtitles with size, background and speaker names, text size, colour vision filters, camera shake, flashes, aim assist, colours of the teams, signs for sounds |
 
 A display setting that could leave the screen black has to be confirmed within 15 seconds, otherwise the old one returns.
+
+### All keys
+
+These are the names for `settings:get`, `[defaults]`, `use`, `hide`, `skald settings` and `--set`. "Asked" options appear only if the game names them under `use`.
+
+| Key | Values | Default | |
+|---|---|---|---|
+| `graphics.preset` | `low`, `medium`, `high`, `ultra`, `cinematic`, `custom` | `high` | Sets all below at once, see [Quality](#quality) |
+| `graphics.upscaler`, `graphics.upscale_mode` | see [Upscaling](upscaling.md) | `skald`, `auto` | Method, and the render resolution |
+| `graphics.resolution` | 33 to 100 % | 67 | Only with `upscale_mode = "custom"` |
+| `graphics.frame_generation` | what the card offers | `0` | Pictures between the rendered ones |
+| `graphics.shadows` | `low`, `high` | `high` | Low shoots half as many rays and leaves out shadows inside reflections |
+| `graphics.indirect` | `off`, `low` … `cinematic` | `high` | Light that bounces off walls and ground |
+| `graphics.reflections` | `off`, `low` … `ultra` | `high` | How far mirrored rays reach, and on how rough a surface |
+| `graphics.fog`, `graphics.water`, `graphics.effects` | `low` … `ultra` | `high` | Volume of fog, detail of waterfalls and rivers, smoothness of motion blur and depth of field |
+| `graphics.weather`, `graphics.geometry`, `graphics.textures` | `low` … `cinematic` | `high` | Clouds and drops, triangles in the distance, sharpness up close |
+| `graphics.texture_memory` | 50 to 90 % | 84 | Share of the graphics memory the game may fill |
+| `graphics.particles` | `low`, `medium`, `high`, `cinematic` | `high` | |
+| `graphics.smoke`, `graphics.hair` | `off`, `low` … `ultra` | `high` | |
+| `graphics.plants` | `low`, `medium`, `high` | `high` | Grass, ferns and small stones away from the camera |
+| `picture.brightness` | 50 to 150 % | 100 | Exposure before the tone curve |
+| `picture.gamma` | 0.7 to 1.4 | 1 | Middle tones |
+| `picture.fov` | −10 to 25 degrees | 0 | Added to what the camera of the game chooses |
+| `picture.motion_blur` | 0 to 100 % | 40 | 50 is the look of film. 0 in pictures and tests without a player |
+| `picture.depth_of_field` | true, false | true | |
+| `picture.bloom`, `picture.grain`, `picture.vignette`, `picture.sharpness` | 0 to 200 % | 100 | |
+| `picture.aberration` | 0 to 100 % | 0 | Color fringes at the edges |
+| `picture.hdr` | true, false | false | Only on a display with HDR |
+| `picture.hdr_peak`, `picture.hdr_paper` | 400 to 4000, 80 to 400 cd/m² | 800, 200 | Brightest spot, and white paper |
+| `display.mode` | `window`, `borderless`, `exclusive` | `borderless` | |
+| `display.monitor`, `display.resolution` | what the computer offers | `auto` | |
+| `display.vsync` | `off`, `on`, `adaptive`, `fast` | `on` | |
+| `display.low_latency` | true, false | true | Begins every picture as late as possible |
+| `display.beside` | true, false | true | Prepares a picture while the game computes the next step |
+| `display.fps_limit` | 0 to 360 fps | 0 | 0 = no limit |
+| `display.background_fps` | 5 to 60 fps | 30 | While another window is active |
+| `display.pause_in_background` | true, false | true | |
+| `display.death_cam` | `eyes`, `shoulder`, `off` | `eyes` | Asked |
+| `controls.mouse_speed` | 10 to 400 % | 100 | |
+| `controls.pad_speed_x`, `controls.pad_speed_y` | 20 to 300 % | 100 | |
+| `controls.mouse_invert`, `controls.pad_invert`, `controls.swap_sticks` | true, false | false | |
+| `controls.pad_curve` | `linear`, `smooth`, `fine` | `smooth` | |
+| `controls.deadzone_left`, `controls.deadzone_right` | 0 to 50 % | 16 | |
+| `controls.vibration` | 0 to 100 % | 100 | |
+| `controls.glyphs` | `auto`, `xbox`, `playstation` | `auto` | Symbols of the buttons |
+| `controls.hold_<action>` | `hold`, `toggle` | `hold` | One for every action with `hold = true`, such as `controls.hold_sprint` |
+| `sound.master`, `sound.interface` | 0 to 100 % | 80 | |
+| `sound.music`, `sound.effects`, `sound.ambience` | 0 to 100 % | 100 | |
+| `sound.voice` | 0 to 100 % | 100 | Asked |
+| `sound.device` | what the computer offers | `auto` | |
+| `sound.microphone` | what the computer offers | `off` | Asked |
+| `sound.background` | true, false | false | Sound while another window is active |
+| `game.language` | languages of the game | `auto` | On the page *Language & access* |
+| `access.subtitles`, `access.speaker_names` | true, false | true | |
+| `access.subtitle_size` | 70 to 200 % | 100 | |
+| `access.subtitle_background` | 0 to 100 % | 0 | |
+| `access.text_size` | 80 to 150 % | 100 | |
+| `access.colour_vision` | `off`, `protan`, `deutan`, `tritan` | `off` | Moves colors apart that are hard to tell for this kind of sight |
+| `access.colour_strength` | 10 to 100 % | 100 | How strongly |
+| `access.camera_shake` | 0 to 100 % | 100 | |
+| `access.flashes` | 0 to 100 % | 100 | Asked |
+| `access.aim_assist` | 0 to 100 % | 50 | Asked |
+| `access.team_colours` | `game`, `blue_orange`, `red_cyan` | `game` | Asked |
+| `access.sounds` | true, false | false | Asked |
 
 ### What the game has to do itself
 
@@ -156,7 +253,22 @@ default = 100
 | `when` | `{ "game.hints" = true }`: greyed out otherwise. A list means one of these values. |
 | `plain` | Value for pictures and tests without a player, if it is not `default` |
 
+The value of a slider always lies on a step: 73 becomes 70 with `step = 10`. Without `step` it is 1.
+
 A script reads its option with `settings:get("game.difficulty")` and hears about changes with `on("setting", function(e) … end)`. `e.key` is the option, a page, or empty if everything changed.
+
+The usual pattern reads the option once at the beginning and again whenever it changes:
+
+```lua
+-- scripts/start.luau
+local hard = { easy = 0.6, normal = 1, hard = 1.5 }
+local factor = 1
+local function read() factor = hard[settings:get("game.difficulty")] end
+read()
+on("setting", read)
+```
+
+Options belong to the player and not to a save: they stay in a new game. What the player decides inside the story belongs into [facts](quests.md#facts).
 
 ## Keys: `input.toml`
 
@@ -199,6 +311,31 @@ keys = ["KeyC"]
 | `analog` | Also has a strength. Up to four actions. |
 | `fixed` | Cannot be changed and does not appear in the menu |
 
+The built-in actions and what they begin with:
+
+| Action | Keys | Gamepad | Group |
+|---|---|---|---|
+| `up`, `down`, `left`, `right` | W S A D, arrows | D-pad | `move` |
+| `jump` | Ctrl left | South | `move` |
+| `sprint` (held) | Shift | Left stick pressed, LT | `move` |
+| `walk` (held) | Alt left | – | `move` |
+| `attack` | Mouse left, J | West, RB | `combat` |
+| `heavy` | Mouse right, K | North, RT | `combat` |
+| `dodge` | Space, mouse back | East | `combat` |
+| `block` (held) | F | LB | `combat` |
+| `lock` | Q, Tab, mouse middle | Right stick pressed | `combat` |
+| `heal` | R, H, mouse forward | – | `combat` |
+| `use` | E, Enter | South | `world` |
+| `pause` | Escape, P | Start | `scene` |
+| `skip` | Space, Enter | South | `scene` |
+| `menu_up`, `menu_down`, `menu_left`, `menu_right` | Arrows, W S A D | D-pad, left stick | `menu`, fixed |
+| `menu_ok` | Enter, Space | South | `menu`, fixed |
+| `menu_back` | Escape, Backspace | East | `menu`, fixed |
+| `menu_prev`, `menu_next` | Q and Page up, E and Page down | LB, RB | `menu`, fixed |
+| `menu_more`, `menu_reset` | F, Delete and R | West, North | `menu`, fixed |
+
+`jump` is on Ctrl because `dodge` has Space in a game with fights. A game without `dodge` gives it back: put `jump` into the file with `keys = ["Space"]`, as every game from `skald new` that jumps does.
+
 `only` keeps a puzzle from offering keys for sword and shield: the other built-in actions lose their keys and do not appear in the menu. Walking, `pause`, the menus and everything that has its own `[[action]]` in the file stay. A script that asks for one of the others always gets `false`.
 
 There can be 128 actions in total. Keys are named after their place on a US keyboard: `KeyA`…`KeyZ`, `Digit0`…, `F1`…, `Space`, `Enter`, `Escape`, `Tab`, `ShiftLeft`, `ControlLeft`, `AltLeft`, `ArrowUp`…, `Numpad0`…, `MouseLeft`, `MouseRight`, `MouseMiddle`, `MouseBack`, `MouseForward`, `WheelUp`, `WheelDown`. Buttons are named after their direction: `South`, `East`, `West`, `North`, `DPadUp`…, `LeftTrigger` (the upper one), `LeftTrigger2` (the lower one), `LeftThumb`, `LeftStickUp`…, `Start`, `Select`. A name that does not exist is an error that lists the possible ones.
@@ -216,6 +353,11 @@ When a player gives an action a key that another one uses, the menu asks: swap, 
 | `settings.language` | `"en"`, `"de"` … |
 | `settings.playstation` | True if buttons should look like those of a PlayStation gamepad |
 | `settings:groups()`, `settings:list(page)` | Everything a menu of your own needs: label, help, value, range, cost, reason for being blocked |
+
+An entry of `settings:list(page)` has `key`, `group`, `kind` (`"slider"`, `"choice"`, `"toggle"`, `"text"`), `label`, `help`, `unit`, `default`, `value`. Sliders also have `min`, `max`, `step`, `sign`, `zero`, choices have `values`, a list of `{ value, label, missing }`. `gpu` and `memory` are the bars, `blocked` is `"when"` or `"needs"` if the option cannot be used now.
+
+| More methods | |
+|---|---|
 | `settings:save_point()`, `settings:restore(point)` | Remember all settings and bring them back |
 | `settings:actions()` | Actions as `{ name, label, group, group_label, hold, fixed, keys, keys2, pad }` |
 | `settings:bind(action, device, slot, key)`, `settings:unbind(action, device, slot)`, `settings:reset_keys(action, device)` | `device` is `"keys"` or `"pad"`, `slot` counts from 1 |
@@ -235,8 +377,54 @@ Only what differs from the default is stored. A better default in an update ther
 
 `skald shot` and `skald film` take `--quality low` and `--set picture.motion_blur=0`, `skald play` takes `--set`. In dev mode, `skald settings graphics.preset low` switches the running game.
 
+## Checking
+
+```sh
+skald settings                             # all options and their values
+skald settings picture                     # one page
+skald settings game.difficulty             # one option, with what is allowed
+skald settings game.difficulty hard
+skald settings keys.jump                   # its keys, "pad.jump" its buttons
+skald settings --reset                     # everything back to the default
+```
+
+One option looks like this:
+
+```json
+{
+  "key": "graphics.water",
+  "label": "Water",
+  "help": "Detail of waterfalls, rivers and what they mirror.",
+  "kind": "choice",
+  "value": "high",
+  "default": "high",
+  "allowed": ["low", "medium", "high", "ultra"]
+}
+```
+
+An option that cannot be used now also has `blocked` with the reason. `skald check` reads `settings.toml` and `input.toml`, and a bot can walk through a menu with `menu_down` and `menu_ok`, see [Testing](testing.md#bots).
+
+## When something is wrong
+
+| Message or what one sees | Why, and what to do |
+|---|---|
+| `There is no option 'x'. …` | A misspelled key in `settings:get`, `[defaults]`, `use` or `hide`. `skald settings` lists all of them |
+| `Option 'x': the key has the form group.name` | `key = "difficulty"` needs a page: `game.difficulty` |
+| `Option 'x': there is no [[group]] named 'game'` | An option on a page of its own needs a `[[group]]` with that name |
+| `'game.speed' is a number from 50 to 150, not 'fast'` | The value has another kind than the option |
+| `'game.difficulty' cannot be 'extreme'. Allowed: easy, normal, hard` | |
+| `Unknown action 'x'. Allowed: …` | `input:pressed("x")` without an `[[action]]` of this name in `input.toml` |
+| `Action 'x': there is no [[group]] named 'g'` | Add the group, or use `move`, `combat`, `world` or `scene` |
+| `The keys of 'menu_ok' cannot be changed` | Actions with `fixed` stay as they are |
+| `menu.style: unknown key 'x'. Known keys: …` | |
+| `use` or `jump` does nothing | `only` in `input.toml` leaves the action out. A script that asks for it gets `false` |
+| The game stands still although no menu is open | Another layer has the keys, see [Interface](ui.md#when-something-is-wrong) |
+| A changed default does not show | The player, or you in dev mode, has set the option once. `skald settings <key> --reset` |
+
 ## Limits
 
 - HDR output needs a display in HDR mode. The engine then writes scRGB or HDR10, whichever the driver offers. Screenshots are always SDR.
 - The rates of a gamepad's motors differ from model to model. Triggers with their own motors stay still.
 - Frame generation needs a graphics card with a second queue that can show pictures. Without one, the menu offers only `Off`.
+
+Next: [Interface](ui.md), [Texts and languages](texts.md), [Upscaling](upscaling.md), [Performance](performance.md), [Shipping](shipping.md).

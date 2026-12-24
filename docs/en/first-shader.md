@@ -187,7 +187,7 @@ They are yours then: change them as you like.
 
 | | Unity | Unreal | Godot | Skald |
 |---|---|---|---|---|
-| Language | HLSL, Shader Graph | Material Editor, HLSL in a Custom node | Godot shading language, VisualShader | [Slang](https://shader-slang.org), almost HLSL. Text only |
+| Language | HLSL, Shader Graph | Material Editor, HLSL in a Custom node | Godot shading language, VisualShader | [Slang](https://shader-slang.org), almost HLSL. For surfaces also [nodes in the editor](editor.md#shaders) |
 | The surface | Fragment, Surface Description | Base Color, Roughness, … | `void fragment()` | [`void surface(…)`](shaders.md#the-functions) |
 | Moving points | Vertex Position | World Position Offset | `void vertex()` | `float3 move(…)`: the way in metres in the world, plus `reach` in the material |
 | Cutting out | Alpha clipping, `clip()` | Opacity Mask | `discard` | `bool hole(…)` |

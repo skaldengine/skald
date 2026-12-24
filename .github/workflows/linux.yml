@@ -3,7 +3,7 @@
 name: Linux
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, "ci-*"]
     paths: ["crates/**", "shaders/**", "scripts/**", "Cargo.*", ".github/workflows/linux.yml"]
   workflow_dispatch:
     inputs:
@@ -105,7 +105,7 @@ jobs:
       - name: Den Server als Dienst und im Behälter betreiben
         run: |
           home=$(ls -d "$RUNNER_TEMP"/engine/skald-*/)
-          mkdir games && cd games
+          mkdir "$RUNNER_TEMP/spiele" && cd "$RUNNER_TEMP/spiele"
           "$home/skald" new arena --kind arena
           cd arena
           "$home/skald" build --server linux --out server

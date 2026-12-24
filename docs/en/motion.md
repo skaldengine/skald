@@ -9,6 +9,29 @@ What the engine adds to a recording:
 - **Transitions.** A change is instant. The difference between the old and the new pose fades out over the next moments, so buttons react at once and nothing jumps.
 - **A target.** An attack or a jump can be bent so that it ends exactly where you want.
 
+## The smallest example
+
+You need a human figure in the game, such as the `wanderer` of `skald new`, and one file with a recorded motion, here `bow.bvh`. The figure and the recording do not have to belong together.
+
+```sh
+skald import bow.bvh --library mocap --credit "me, CC0"
+skald motions mocap/*
+```
+
+The first command writes `motions/mocap.skmo`, the second lists what is in it. Add a clip that plays it:
+
+```toml
+# anims/wanderer.toml, add at the end
+[bow]
+motion = "mocap/bow"
+```
+
+```sh
+skald eval "return world:find('hero'):play('bow')"
+```
+
+The figure bows with its own proportions, its feet stay on the ground it stands on, and afterwards it goes back to its resting pose. What was written into the file and what the recording gives can be mixed clip by clip.
+
 ## Import
 
 New to it? [Five minutes](own-characters.md#five-minutes-a-figure-from-mixamo-walks-in-your-game) go from a downloaded figure to one that walks in your game.
@@ -213,6 +236,53 @@ In a game with several players, decide on the server. The choice depends on the 
 
 `moves/<name>.toml` describes how a character walks, runs, stops, turns and stands, and what lies on top of that: [Movement graphs](moves.md).
 
+## Worked example: a dodge in every direction
+
+Two recordings, one roll ahead and one sidestep, give a dodge that goes wherever the stick points and ends exactly there.
+
+```sh
+skald import roll.fbx --motions --library hero
+skald import sidestep.fbx --motions --library hero
+```
+
+```toml
+# anims/hero.toml, add at the end
+[dodge_roll]
+motion = "hero/roll"
+event = [{ t = 0.62, name = "frei" }]        # from here the next action may begin
+
+[dodge_side]
+motion = "hero/sidestep"
+event = [{ t = 0.40, name = "frei" }]
+```
+
+```toml
+# characters/hero.toml, add at the end
+[act.dodge]
+mirror = true          # the sidestep to the left also goes to the right
+swing = 45             # between two directions the figure turns by up to 45 degrees
+fade = 0.08
+```
+
+```lua
+-- in the script of the scene. `f` is a fighter of skald/combat
+if input:pressed("dodge") and f:ready() then
+    local way = me.view:way(input.x, input.y)
+    if vector.magnitude(way) < 0.2 then way = -dir_of(hero.yaw) end      -- stick in the middle: backwards
+    f:choose("dodge", "dodge", { way = way * 2.5, invuln = { 0.05, 0.35 } })
+end
+```
+
+Look at what it chooses before you play it:
+
+```sh
+skald eval "return world:find('hero'):acts('dodge', { way = v3(2.5, 0, 0) })"
+skald strip --code "world:find('hero'):act('dodge', { way = v3(2.5, 0, 0) })" --at hero --side front
+skald anim explain hero
+```
+
+If a direction looks wrong, its `cost` in the first answer is high. Then a recording for that direction is missing, or the file had no way in it: `skald motions hero/* -o cache/hero.png` draws the way of each one from above.
+
 ## In scripts
 
 | | |
@@ -249,3 +319,30 @@ hero:play("slash", { to = boss.pos + away * 1.3, yaw = yaw_to(hero.pos, boss.pos
 A packed motion takes about 3 kB per second: the 65 motions of the test scene, 224 seconds, are 0.6 MB. The table for motion matching over 190 of these seconds, mirrored as well, takes another 1.3 MB.
 
 A character that finds its way through this table costs 0.18 ms per frame on one core of an i5-12600K, with script, collision and cloth. The same character with the built-in gait costs 0.17 ms. Characters without recorded motion pay nothing.
+
+A clip that is only played, not searched, costs about the same as one made of poses. The length of a recording does not matter for the time, only for the memory.
+
+## When something is wrong
+
+| What you see | Why, and what to do |
+|---|---|
+| `motions/hero.skmo is missing. Available: […]. Create it with: skald import` | The library has another name, or lies in another game. The name before the `/` is the library |
+| `no motion fits. 'skald motions' lists all; 'skald import' creates them` | The name is wrong. Put `*` after its beginning |
+| `has a motion, so it cannot have keys or a base` | A clip is either a recording or poses. For poses on top of a recording use [`e:overlay`](#in-scripts) |
+| `from and to must lie within 0 and 1.4 s` | The part is outside of the recording. The message has its length |
+| `event 'an' is at 1.6 s, but the animation ends at 0.9 s` | Markers count from `from`, not from the beginning of the file |
+| `the bone 'fore_l' was not recognised. Name it under [bones], …` | Write `fore_l = "MyElbowL"` into a file and pass it with `--bones` |
+| `the reference pose is not upright. Choose one with 'ref' where the figure stands` | No moment was found in which the source stands. Name one in a [recipe](#recipes) |
+| `no loop between 0 and 2.1 s found. Give the range and 'lap' by hand` | The recording never comes back to a similar pose. Take a longer part |
+| `'climb' does not move, 'speed' cannot be reached` | `speed` needs a motion with a way. Use `tempo`, or `treadmill = true` if it walks on the spot |
+| `'wolf/run' is not a human motion` | Recordings of animals only work for the animal, see [Animals](beasts.md#an-animal-from-an-asset-pack) |
+| `'dodge_side' has no event 'an'` | `until`, `from` and `meet` need a marker of the clip that is played |
+| `'hero' has nothing to play for 'dodge'. Name clips under [act.dodge] …` | No clip of the character has this word in its name |
+| `play: yaw needs 'to', the place where the character should arrive` | Turn the figure with `turn()` instead, or give the place as well |
+| Arms or feet are twisted in every motion of a file | The moment the import took for standing was a wrong one. It prints which one it took |
+| The figure walks on the spot, or glides | The file has no way in it: `treadmill = true`. A figure that should not move at all gets `still = true` |
+| The character ends short of the target | More than `most` metres were missing. Raise it, or begin closer |
+| Feet turn or slide on the ground | `skald anim slide hero --seconds 5` measures it. With `plant = false` they are not held at all |
+| It looks past the enemy after a turn in the recording | `turn = false` keeps the direction of the character |
+
+What it cannot do: a motion without a skeleton cannot be read, a face is not part of a recording (see [Faces](faces.md)), and contact between two people is only kept if both were imported and are played as a [pair](moves.md#two-characters). A skeleton can have at most 256 bones.

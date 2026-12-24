@@ -3,7 +3,7 @@
 Standard library only. Pages come from docs/en/*.md, the landing page from site/index.html, pictures and
 videos from docs/media. Missing media are replaced by a plain area, so the site can be built without them."""
 
-import argparse, html, json, re, shutil, struct, sys
+import argparse, html, json, re, shutil, struct, sys, tomllib
 from pathlib import Path
 
 from site_markdown import esc, highlight, markdown
@@ -13,13 +13,13 @@ REPO = "https://github.com/vibec-studios/skald"
 URL = "https://vibec-studios.github.io/skald/"
 NAV = [
     ("Begin", [
-        "getting-started", "first-3d-game", "first-online-game", "kinds-of-games", "agents", "seeing", "cli",
-        "from-unity", "from-unreal", "from-godot",
+        "getting-started", "kinds-of-games", "first-place", "first-3d-game", "first-character", "first-story-game",
+        "first-online-game", "agents", "seeing", "cli", "from-unity", "from-unreal", "from-godot",
     ]),
     ("Make a game", [
-        "building-blocks", "editor", "scene-format", "2d", "land", "lights", "picture", "effects", "scripting",
-        "physics", "sound", "materials", "models", "first-shader", "shaders", "transparency", "importing", "weather",
-        "cutscenes", "packages", "settings", "testing", "playtest", "shipping",
+        "building-blocks", "cookbook", "editor", "scene-format", "2d", "land", "lights", "picture", "effects",
+        "scripting", "physics", "sound", "materials", "models", "first-shader", "shaders", "transparency", "importing",
+        "weather", "cutscenes", "packages", "settings", "testing", "playtest", "shipping",
     ]),
     ("Bring it to life", [
         "ai", "squads", "simulation", "factories", "traversal", "own-characters", "animation", "motion", "moves",
@@ -29,9 +29,15 @@ NAV = [
     ("Drive", ["cars", "racing", "racing-game", "traffic", "planes"]),
     ("Tell a story", ["dialogue", "quests", "texts", "ui", "saving"]),
     ("Play together", ["networking", "worlds", "your-own-server"]),
-    ("Understand", ["architecture", "performance", "upscaling", "calm", "graphics-cards", "limitations"]),
+    ("Understand", [
+        "troubleshooting", "architecture", "performance", "upscaling", "calm", "graphics-cards", "limitations",
+        "glossary",
+    ]),
     ("Examples", ["demos"]),
 ]
+
+# The starters that come first on the landing page
+FIRST = ["racing", "metroidvania", "story", "rhythm", "platformer2d", "football", "arena", "topdown2d", "cards", "town"]
 
 
 # ---- Media
@@ -56,6 +62,23 @@ def picture(media, name, alt, eager=False):
     )
 
 
+def starters(media):
+    """What `skald new --kind` offers, with pictures of the games: buttons, their number, the text of the first"""
+    files = (ROOT / "crates/skald-start/games").glob("*/kind.toml")
+    kinds = {p.parent.name: tomllib.loads(p.read_text("utf8")) for p in files}
+    order = sorted(kinds, key=lambda k: (k == "empty", k not in FIRST, FIRST.index(k) if k in FIRST else 0, k))
+    row, first = [], ""
+    for n, k in enumerate(order):
+        about = esc(kinds[k]["about"][0].upper() + kinds[k]["about"][1:] + ".")
+        first = first or about
+        inside = f'{picture(media, f"kinds/{k}.jpg", "")}<b>{esc(kinds[k]["title"])}</b>'
+        row.append(
+            f'    <label><input type="radio" name="start" value="{k}" data-about="{about}"'
+            f'{" checked" if not n else ""}>{inside}</label>'
+        )
+    return dict(starters="\n".join(row), count=str(len(order)), about=first)
+
+
 def between(text, name):
     m = re.search(rf"<!-- {name} -->(.*?)(?:<!-- /{name} -->|\Z)", text, re.S)
     return m[1].strip() if m else ""
@@ -70,7 +93,8 @@ def build(out, media):
     if out.exists():
         shutil.rmtree(out)
     (out / "docs").mkdir(parents=True)
-    for d in ["fonts", "style.css", "home.css", "site.js", "reel.js", "icon.svg", "logo.svg", "raven.svg", "llms.txt"]:
+    pages = ["style.css", "home.css", "site.js", "reel.js", "live.js", "llms.txt"]
+    for d in ["fonts", "icon.svg", "logo.svg", "raven.svg", *pages]:
         (shutil.copytree if (site / d).is_dir() else shutil.copy)(site / d, out / d)
     if media.exists():
         shutil.copytree(media, out / "media")
@@ -154,13 +178,13 @@ def build(out, media):
     )
     # Innermost conditions first
     rx = re.compile(
-        r"\{\{if ([\w.-]+)\}\}((?:(?!\{\{(?:if|else|end)).)*)(?:\{\{else\}\}((?:(?!\{\{(?:if|end)).)*))?\{\{end\}\}",
+        r"\{\{if ([\w./-]+)\}\}((?:(?!\{\{(?:if|else|end)).)*)(?:\{\{else\}\}((?:(?!\{\{(?:if|end)).)*))?\{\{end\}\}",
         re.S,
     )
     while rx.search(t):
         t = rx.sub(lambda m: m[2] if (media / m[1]).exists() else m[3] or "", t)
     perf = markdown(between(readme, "PERF"))[0]
-    (out / "index.html").write_text(fill(t, perf=perf, license=license, repo=REPO, url=URL), "utf8")
+    (out / "index.html").write_text(fill(t, perf=perf, license=license, repo=REPO, url=URL, **starters(media)), "utf8")
     (out / "404.html").write_text(fill((site / "404.html").read_text("utf8"), url=URL), "utf8")
     (out / ".nojekyll").touch()
     n = [p for p in out.rglob("*") if p.is_file()]

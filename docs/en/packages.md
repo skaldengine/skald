@@ -2,6 +2,8 @@
 
 A package is a folder with things several games can use: parts, scripts, models, materials, prefabs, whole scenes. A game names it in one line, and everything in it is there.
 
+Make one when a second game needs what the first one has, or when you want to give something away. For things that stand several times in one game, a [prefab](scene-format.md#prefab-a-group-of-things-as-one) is enough, and for rules that one game shares between its scenes a script in `scripts/` that the others load with `require`.
+
 ```toml
 # game.toml of the game
 [packages]
@@ -15,13 +17,60 @@ prefab = "lanterns/post"
 pos = [4, 0, -2]
 ```
 
+## Your first package
+
+```sh
+skald new village
+cd village
+skald package new lanterns
+```
+
+This writes a small package that works: lanterns that light up when somebody comes near.
+
+| File in `packages/lanterns/` | |
+|---|---|
+| `package.toml` | Name, version, licence |
+| `README.md` | What it brings, for whoever uses it |
+| `parts/lanterns_glow.luau` | The behaviour: `parts.lanterns_glow = {}` |
+| `prefabs/post.toml` | A lantern with collider, light and that part |
+| `materials.toml`, `models/`, `textures/` | What it looks like, computed on the spot |
+| `scenes/demo.toml`, `scripts/demo.luau` | The example: somebody walks past three lanterns |
+| `bots/` | Walks through the example and fails if a lantern stays dark |
+
+Look whether it is well, then take it into the game:
+
+```console
+$ skald package check lanterns
+lanterns 1.0.0: files and example scenes are fine
+OK      demo             …
+$ skald package add lanterns
+village now uses lanterns 1.0.0. What it brings: …/packages/lanterns/README.md
+```
+
+`add` wrote two lines into `game.toml`, `[packages]` and `lanterns = "1.0"`. Now put one into a scene:
+
+```toml
+# scenes/start.toml, at the end
+[[prefab]]
+prefab = "lanterns/post"
+name = "gatepost"
+pos = [3, 0, 4]
+ground = true
+```
+
+With `skald dev` running, the lantern stands there as soon as the file is saved, and it lights up when you walk up to it. The one lamp in it is called `gatepost/lantern` for scripts. Another strength for this one only, as a last line of its `[[prefab]]`:
+
+```toml
+set.lantern.parts.lanterns_glow = { reach = 9, power = 80 }
+```
+
 ## Where packages are
 
-First in the folder `packages/<name>/` of the game. In a [workspace](cli.md#which-game), a folder with several games, then in `packages/<name>/` beside `games/`, which all of them share. Copying a folder is installing it. There is no server and nothing is downloaded.
+First in the folder `packages/<name>/` of the game. In a [workspace](cli.md#which-game), a folder with several games, then in `packages/<name>/` beside `games/`, which all of them share. Copying a folder is installing it, deleting it and its line in `game.toml` is removing it. There is no server and nothing is downloaded. If you keep your game in git, the package belongs to it like every other file.
 
 ## The folder
 
-```
+```text
 packages/lanterns/
   package.toml          name, version, what it needs
   README.md             what it is for
@@ -50,9 +99,21 @@ weather_tools = "2"
 | `name` | Same as the folder: letters a–z, digits, `_` |
 | `version` | Three numbers. The first one goes up when something no longer works as before |
 | `about`, `licence`, `authors` | |
-| `[needs]` | Other packages, and the engine |
+| `[needs]` | Other packages, and the engine. `skald` means the interface for packages, which is `0.1` in Skald 0.2.1, not the version of the engine |
+
+`name` and `version` are required. Other keys are errors.
 
 A game or package asks for a version with one to three numbers: `"1.2"` accepts 1.2.0, 1.2.7 and 1.9, but not 1.1 or 2.0. While the first number is 0, the second one counts as the first.
+
+| Asked for | Accepts | Does not accept |
+|---|---|---|
+| `"1"` | 1.0.0, 1.9.3 | 0.9, 2.0 |
+| `"1.2"` | 1.2.0, 1.2.7, 1.9.0 | 1.1.9, 2.0.0 |
+| `"1.2.3"` | 1.2.3, 1.3.0 | 1.2.2 |
+| `"0.1"` | 0.1.0, 0.1.4 | 0.2.0 |
+| `"0"` | 0.1.0, 0.7.1 | 1.0.0 |
+
+So raise the third number for a repair, the second for something new, and the first when a game that uses the package has to change something. Of each package only one version can be there. If two others need it, that one has to suit both.
 
 ## Which file counts
 
@@ -60,7 +121,20 @@ A file is looked for in the game, then in its packages in the order of `game.tom
 
 Two packages with the same model, material or part are an error that names both.
 
+This holds for everything that is addressed without the name of the package: models, textures, sounds, parts, characters, clips, materials, moods and lights. It is why the generated package puts its own name in front of its models and its part, `lanterns_lantern` and `lanterns_glow`. Do the same with the textures it brings (`cobble`, `steel`, `stone`, `paint`) and its materials, before a second generated package comes into the same game: both would bring them under the same names. If you cannot change either package, put the one that should count into the game itself: then the clash is settled.
+
 Scripts, prefabs and scenes carry the name of the package in front. Inside a package they do too: `require("lanterns/night")`.
+
+| In the package | In the game |
+|---|---|
+| `parts/lanterns_glow.luau` | `parts.lanterns_glow = {}` |
+| `scripts/night.luau` | `require("lanterns/night")` |
+| `prefabs/post.toml` | `prefab = "lanterns/post"` |
+| `scenes/demo.toml` | `skald dev --scene lanterns/demo`, `world:load("lanterns/demo")` |
+| `models/lanterns_lantern.skraw` | `model = "lanterns_lantern"` |
+| `sounds/hum.wav` | `audio:play("hum")` |
+
+Scenes and bots of a package are examples. They can be loaded by name, but `skald test` of the game does not play them, and they are not among the scenes of the game.
 
 ## Commands
 
@@ -72,3 +146,47 @@ Scripts, prefabs and scenes carry the name of the package in front. Inside a pac
 | `skald package check <name>` | Check it alone, with its example scenes |
 
 `skald check` also checks every package a game uses: version, needs, clashes, unknown keys, scripts that do not compile. `skald build` packs only what the game uses.
+
+`package list` prints name, version, what it is for, and who uses it:
+
+```console
+$ skald package list
+lanterns         1.0.0    Lanterns that light up when somebody comes near
+                          used by village
+```
+
+`package check` makes a small game in `cache/package/<name>/` out of the package and its first scene, runs `skald check --all` there and then its bots, two at a time. So it also finds what only works because your game happens to have a texture of that name. A package without an example is refused: `packages/lanterns/scenes has no example. Without one nobody sees what it does`.
+
+## Taking something out of a game
+
+The usual way to a package leads through a game that already has it.
+
+1. `skald package new doors`, and delete what you do not need of the example.
+2. Move the files over: the script into `scripts/`, the part into `parts/`, model and textures too. Give models, parts and materials the name of the package in front.
+3. Change the names where they are used: `require("doors/slide")`, `prefab = "doors/gate"`.
+4. Take out what belongs to the one game: names of its scenes, keys of its `store`, texts. What a game should decide becomes an option of the [part](building-blocks.md#a-part-of-your-own) with a default.
+5. Put one of each thing into `scenes/demo.toml` and let a [bot](testing.md#bots) use them.
+6. `skald package check doors`, then `skald package add doors` in the game, `skald check` and `skald test`.
+
+Then write into `README.md` what there is and which options it takes, and into `licence` under which terms others may use it. For models and sounds that somebody else made, name them there.
+
+## When something is wrong
+
+| Message | What to do |
+|---|---|
+| `game.toml needs '…': the package '…' is missing. Put it into … or …` | The folder is not there. The message names both places |
+| `the package '…' needs '…' …, but … is …` | The version there does not suit. Take a newer one of the folder it names |
+| `the package '…' needs skald …, this is 0.1.0` | `[needs]` names a version of the engine. Write `skald = "0.1"` |
+| `…: the name is '…', but the folder is '…'` | Both have to be the same |
+| `…: a package name has only a-z, 0-9 and _, and is not 'skald'` | No capital letters, no hyphen |
+| `'…' is not a version, write three numbers: "1.2.0"` | `version` always has three, a wish in `[packages]` one to three |
+| `the packages '…' and '…' both bring the model '…'. Rename one, or put the one that counts into models/ of the game` | See [Which file counts](#which-file-counts) |
+| `… already names '…'` | It is in `game.toml` already |
+| `There is no package '…'. Put it into packages/…/, or create one: skald package new …` | |
+| `… mistakes in the package …` | The lines above it name them |
+
+## What it costs
+
+Nothing while the game runs. A package is looked up when files are read, and only what a scene uses is loaded, as with files of the game. In a [finished game](shipping.md) its files lie in the packs like all others.
+
+Next: [Parts of your own](building-blocks.md#a-part-of-your-own), [Prefabs](scene-format.md#prefab-a-group-of-things-as-one), [Shaders in a package](shaders.md).

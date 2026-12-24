@@ -1,6 +1,23 @@
 # Known limitations
 
-Skald 0.2.0 is an early version. Formats, script functions and commands can still change without notice.
+Skald 0.2.1 is an early version. Formats, script functions and commands can still change without notice.
+
+Read this page before you plan a game, not after half a year. It says what does not work, what has never been tried, and what works differently from what one expects. What the engine can do is on the other pages, and what costs time is under [performance](performance.md).
+
+## Does your plan fit?
+
+| You want | How it stands |
+|---|---|
+| A 3D game for players with a graphics card that traces rays, on Windows | This is what Skald is made for |
+| A 3D game for everybody's computer | No. There is no way of drawing 3D without mesh shaders and ray queries |
+| A 2D game | Yes, on many more cards. Tried on a new one only |
+| Phones, consoles, a browser, a Mac, VR | No |
+| Linux | It compiles and is not tried with a graphics card |
+| A game for one player, or two to four at one computer | Yes |
+| A game for a few friends over the network | Yes, tried on one computer only |
+| A game for 64 players at once | Built for it, tried with simulated players only |
+| A world of 100 km | No, landscapes reach 8 km from the origin |
+| A project of several years that needs a stable base | Early. Names can change with every version until 1.0 |
 
 ## Hardware
 
@@ -16,6 +33,7 @@ Skald 0.2.0 is an early version. Formats, script functions and commands can stil
 
 - The source comments are German.
 - Keys in the files and functions in scripts are mostly English. Easing names, combat markers, particle kinds and the keys of `skald/crowd` are German. They are listed under [German words you will meet](getting-started.md#german-words-you-will-meet).
+- The documentation, the messages and the editor are English only. A finished game speaks whatever its [texts](texts.md) say.
 
 ## World
 
@@ -64,6 +82,9 @@ Skald 0.2.0 is an early version. Formats, script functions and commands can stil
 - A [building](physics.md#buildings) does not feel the weight of characters and cars, and wind and earthquakes do not load it. What it can carry is worked out for the building at rest, so nothing sways before it breaks.
 - That a figure falls is not shared. Rubble that knocks somebody over (`knock` in [`[ragdoll]`](physics.md#ragdolls)) can do so on one computer and miss on another, because every program lets its own rubble fly. Where it matters, leave `knock` out, let the server decide, share a field such as `down` and call `e:fall` where it changes. With `rollback` everybody sees the same.
 - With `rollback` every program is one player: two people at one computer in a [split screen](building-blocks.md#skaldplayers) can only join a [server](networking.md#two-people-at-one-computer) together. A [simulation](simulation.md#several-players) is not shared with it either.
+- Rules are Luau. A script that runs for three seconds without yielding is stopped with an error, and one that computes for thousands of things in every frame belongs into Rust, into a [simulation](simulation.md) or into a [`[[compute]]`](shaders.md#memory).
+- A script reads the files of its game with [`data`](scripting.md#maths-and-helpers) and keeps things in [`store`](scripting.md#store). It writes no files of its own and knows neither the date nor the clock of the computer: `os.clock` is the time of the world, so that a recording plays again exactly.
+- One [conversation](dialogue.md#limits) runs at a time, and a [quest](quests.md#limits) runs once. Quests and facts are not shared in a network game by themselves.
 - Bots of [matches](matches.md) drive a [vehicle](weapons.md#vehicles) to places and never chase anybody with one. They do not give way to each other: where two meet on a road for one, both stop, and the one who loses patience gets out.
 - If the player who hosts leaves, the game ends for the others, unless the game sets [`hand_over`](networking.md#when-the-host-leaves). With `model = "rollback"` nobody takes over, not even in a room.
 - [Talking](networking.md#talking) has no echo cancellation and no noise suppression: with loudspeakers instead of headphones the others hear themselves. It does not exist with `model = "rollback"`.
@@ -75,6 +96,15 @@ Skald 0.2.0 is an early version. Formats, script functions and commands can stil
 ## Tools
 
 - Only one dev mode per project at a time.
+- An open editor counts as that dev mode. The commands of the terminal then talk to it, see [working beside others](editor.md#working-beside-others).
+- There is no debugger for scripts: no breakpoints and no stepping. `skald eval` asks the running game, `skald rewind` goes back in time, and a [recording](testing.md) plays again exactly.
+- The [editor](editor.md) has no panel for laying out user interfaces, and its panel for scripts does not complete words. Its [nodes](editor.md#nodes) are for surfaces only.
+- `skald film` needs `ffmpeg` on the `PATH`.
+- `skald playtest` and [bots](testing.md) find where somebody gets stuck, falls out of the world or cannot win. Whether a game is fun they do not know.
+- Neither `skald.exe` nor a finished game is signed. Windows may warn at the first start.
+- Finished games know no shop: achievements from [`skald/feats`](building-blocks.md#skaldmap-skaldhints-skaldfeats-skaldcodex-skaldquick) stay in the profile on the computer of the player, and there is no overlay, cloud save or list of friends of a platform.
+- Pack files are not encrypted. Whoever has Skald can see the names of what is inside, see [Shipping](shipping.md#what-comes-along-and-what-does-not).
+- [Packages](packages.md) are folders that you copy. There is no list on the internet to choose from.
 
 ## Assets
 
@@ -83,3 +113,39 @@ Skald 0.2.0 is an early version. Formats, script functions and commands can stil
 - [Animals](beasts.md) walk, swim and fly, but do not climb, unless a [recording](beasts.md#an-animal-from-an-asset-pack) shows it. Recorded gaits do not place their feet on steps and stones. Flying creatures are bone chains [moved by a script](scripting.md#skaldcreature) or animals with [wings](beasts.md#wings). There is no ready behaviour for birds that take off and land by themselves.
 - [Riders](riding.md) show clips with key poses, no recordings. Strokes from the saddle are not computed ahead with a server.
 - Rays do not see single hairs, neither those of the model nor [grown ones](hair.md#limits): fur casts the shadow of the skin below, and mirrors show the skin.
+
+## Numbers
+
+What exceeds one of these is left out or refused with a message. The full table of what the renderer can hold is under [fixed limits](performance.md#fixed-limits).
+
+| | At most |
+|---|---|
+| Things with a model at once | 32,768 |
+| Things with glass or a veil at once | 4,096 |
+| Decals in the world | 8,192, on one thing 24 |
+| Particles at once | 262,144 |
+| Trails at once | 4,096 |
+| Lamps from particles | 32 |
+| Pictures on a split screen | 4 |
+| Distance from the origin | about 4 km, in a landscape 8 km |
+| Cells along one edge of simulated water | 1,024 |
+| Players on a server | 64 |
+| Voices of the sound engine | 160, of which a game sets 56 as its own limit unless it says otherwise |
+| Length of one script call without yielding | 3 seconds |
+
+## Limits on other pages
+
+These pages have a section of their own about what does not work:
+
+- [Animation](animation.md#cost-and-limits) and [faces](faces.md#limits)
+- [Dialogue](dialogue.md#limits) and [quests](quests.md#limits)
+- [Effects](effects.md#limits) and [shaders](shaders.md#how-it-works-and-its-limits)
+- [Hair](hair.md#limits)
+- [Settings](settings.md#limits)
+- [Sound](sound.md#cost-and-limits)
+- [Traversal](traversal.md#limits)
+- What is missing compared with [Unity](from-unity.md#what-is-missing), [Unreal](from-unreal.md#what-is-missing) and [Godot](from-godot.md#what-is-missing)
+
+## Something is missing here
+
+If you find a limit that is not on this page, it belongs here. How to report it is in [CONTRIBUTING](../../CONTRIBUTING.md). A [report](graphics-cards.md#a-report-from-somebody-elses-computer) from a card that is not an Arc A750 is worth the most at the moment, also if everything worked.

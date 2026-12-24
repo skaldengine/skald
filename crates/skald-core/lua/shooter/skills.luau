@@ -33,7 +33,7 @@ return function(M)
         local s = M.of(e)
         if not s then return plain(e, amount, x) end
         s:hurt(amount, {
-            by = M.of(x.by), pos = x.pos, dir = x.dir, armour = x.desc.armour, weapon = x.name, type = "",
+            by = M.of(x.by), pos = x.pos, dir = x.dir, armour = x.desc.armour, weapon = x.name, type = "", ready = true,
         })
     end
     local mend, state, blink = ability.heal, ability.kinds.buff, ability.kinds.blink

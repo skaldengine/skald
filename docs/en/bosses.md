@@ -86,6 +86,36 @@ The scene needs a [`[nav]`](ai.md#nav-in-the-scene-file) table. All keys of [`mi
 
 Two bosses, or a boss with helpers, share turns like any [squad](squads.md#turns): never more than `ai.limit.melee` strike at once.
 
+For an ordinary enemy use `like = "melee"` or `"guard"`: a boss with one attack and no phases is the same with more to write. For somebody whom no table describes there are [options of your own](ai.md#your-own-options), and a boss can have them too, as `[[do]]` blocks.
+
+## Step by step
+
+The smallest boss is a file with one blow. Take a character that has the clips, such as the rival of [Your first character](first-character.md), and give it another mind:
+
+```toml
+# minds/warden.toml, the smallest one
+like = "boss"
+hp = 300
+[[attacks]]
+clip = "slash"
+damage = 18
+reach = [0.8, 2.4]
+```
+
+It walks up, strikes, leaves an opening of 0.8 to 1.8 s, circles, and strikes again. Then add in this order, and play after every step:
+
+| Step | Add | What changes for the player |
+|---|---|---|
+| 1 | `[tell]` with `least` | Every blow can be seen coming for at least this long |
+| 2 | A second attack with a longer `tell` and `warn` | One blow to dodge, with a circle on the ground |
+| 3 | `[[pattern]]` with two or three rhythms | The player learns them, and the pause at the end becomes the moment to strike |
+| 4 | `beyond` and `chase` in a pattern | Keeping away is no longer safe |
+| 5 | `[[react]]` to `"heal"` and `"flee"` | Drinking in front of it is punished |
+| 6 | A second `[[phase]]` with `below = 0.5` | The fight turns when half of it is done |
+| 7 | `leash` and `resets` | Running away begins the fight again |
+
+What it does when nothing else is said: it has 60 health, runs with 4.4 m/s, sees 150° wide and 32 m far, and circles between 0.5 and 2.5 m outside of its longest blow. During an opening it does not follow anybody who is closer than 9 m.
+
 ## Attacks
 
 `[[attacks]]` are those of [`skald/combat`](scripting.md#skaldcombat) with `reach = [from, to]`. The marker `an` in the clip says when a blow begins to hurt. Three more keys:
@@ -95,6 +125,8 @@ Two bosses, or a boss with helpers, share turns like any [squad](squads.md#turns
 | `name` | What patterns call it. Without it, the name of the clip. The same clip can be two attacks, a fast and a slow one |
 | `tell` | Seconds from the first movement until it hurts, at least. Without it, `least` of [`[tell]`](#tell) |
 | `warn` | Radius of a circle on the ground that fills up until the blow lands |
+
+If the clip has no marker `an`, nobody knows when it begins to hurt: no time to read can be promised, no circle is drawn, and `ai:tell` carries no `secs`. Put `events` into the clip, see [Animation](animation.md).
 
 ## `[[pattern]]`
 
@@ -112,6 +144,8 @@ What it does in one go. Without any, each attack is a pattern of its own.
 | `chase` | 0.8 | Seconds it runs after the enemy before each blow that would not reach. If that is not enough, the pattern ends |
 
 One pattern is not picked twice in a row as long as another one is possible. If none fits the distance, the boss walks up; while it waits it circles. A stagger, a new phase or an answer ends a pattern between two blows, never within one.
+
+Before each blow the boss turns to the enemy with up to 420° per second, runs until 85 % of the reach is left, and gives up when the enemy is still more than 0.8 m out of reach after `chase` seconds. While it waits inside a pattern it turns with 160° per second, which is slow enough to get behind it.
 
 ## `[[phase]]`
 
@@ -132,6 +166,8 @@ In the order of the fight. The first one has no `below`.
 
 The phase is part of a [save](saving.md) and does not begin a second time after loading.
 
+Passing into a phase refills its [poise](scripting.md#skaldcombat), forgets a pending answer and is followed by 0.3 s of calm. `clip` may take 15 s at most, then the fight goes on. If no `clip` is given, the new numbers hold at once and nothing is seen: use at least `sends` to change light or music.
+
 ## `[[react]]`
 
 | Key | Default | Meaning |
@@ -151,6 +187,17 @@ The heal is noticed when the health rises. To answer the moment a player reaches
 ai.notice(hero, "heal")
 ai.notice(hero, "reload")       -- [[react]] to = "reload"
 ```
+
+How the four words are measured:
+
+| `to` | Counts when |
+|---|---|
+| `"heal"` | The health of its enemy rises by more than 4 % of the maximum between two decisions. Slow healing does not count |
+| `"flee"` | The enemy moves away from it with more than 1.2 m/s, for `secs` |
+| `"behind"` | The enemy is within 6 m and more than 110° away from its nose, for `secs` |
+| `"hits"` | `count` hits within 3 s. After the answer the count begins anew |
+
+The `cooldown` begins when the thing happens, also if `chance` decides against an answer. An answer that cannot begin within 1.5 s of its moment, because a blow or a stagger takes longer, is dropped. There is never more than one waiting.
 
 ## `[tell]`
 
@@ -183,3 +230,127 @@ on("ai:tell", function(ev) net.send_near(ev.who.pos, 60, "warning", ev.who.pos) 
 ## From a script
 
 `ai.boss(e, o)` takes the same as a table: `ai.boss(e, { team = "temple", hp = 900, attacks = { … }, pattern = { … }, phase = { … } })`. `me.boss.at` is the number of the phase.
+
+## Worked example: a boss room
+
+The door falls shut, a bar shows the health, helpers come in the second phase, and if the player falls everything begins again. The mind is the file at the top of this page with `leash` and `resets`.
+
+```toml
+# scenes/temple.toml, add at the end
+[[entity]]
+name = "gate"
+model = "gate"
+pos = [0, 3.5, 6]
+collider = { shape = "box", size = [1.5, 1.5, 0.2], offset = [0, 1.5, 0] }
+```
+
+```lua
+-- scripts/temple.luau, in addition to what moves the player
+local ai = require("skald/ai")
+local combat = require("skald/combat")
+local warden, gate = world:find("warden"), world:find("gate")
+local shown = 0
+
+local function shut(on)
+    local from, to = gate.pos.y, if on then 0 else 3.5
+    go(function()
+        tween(if on then 0.5 else 1.5, function(k) gate.pos = v3(0, from + (to - from) * k, 6) end)
+    end)
+end
+
+on("ai:level", function(ev)
+    if ev.who == warden and ev.level == "combat" then shut(true) end
+end)
+on("fury", function(ev)
+    cam:shake(0.5)
+    for k, x in { -4, 4 } do
+        world:spawn({
+            name = "acolyte" .. k, character = "acolyte", pos = v3(x, 0, -10),
+            parts = { mind = { is = "acolyte" } },
+        })
+    end
+end)
+on("ai:reset", function(ev)
+    if ev.who == warden then shut(false) end
+end)
+on("death", function(ev)
+    if ev.f.e == warden then shut(false) end
+end)
+
+function draw()
+    local f, me = combat.of(warden), ai.of(warden)
+    if not f or not me or me.level ~= "combat" then return end
+    local w, x, y = 800, ui.width / 2 - 400, ui.height - 90
+    shown += (f.hp / f.max_hp - shown) * math.min(1, time.dt * 6)
+    ui:rect(x, y, w, 12, { 0, 0, 0, 0.6 }, 3)
+    ui:rect(x, y, w * shown, 12, { 0.75, 0.12, 0.08, 1 }, 3)
+    ui:text(x, y - 12, "The Warden", { size = 26 })
+end
+```
+
+The `acolyte` has a mind of its own, `like = "melee"`, and the same `team` as the boss. Both share the turns to strike: with the default limit of two, the player never faces three blows at the same time.
+
+## Checking it
+
+```sh
+skald check                    # reads every file in minds/, no GPU
+skald ai who warden            # phase, patterns, time to read every blow
+skald ai why warden            # the same moment in sentences
+```
+
+The `boss` part of the answer has this shape:
+
+```json
+"boss": {
+  "phase": "calm", "doing": "hammer",
+  "patterns": [
+    { "name": "double", "at": "minds/warden.toml:36", "why": "possible" },
+    { "name": "hammer", "at": "minds/warden.toml:39", "why": "cooling down for 3.2 s" }
+  ],
+  "attacks": [ { "name": "cut", "tell": 0.5 }, { "name": "slam", "tell": 0.9 } ]
+}
+```
+
+To look at one moment without playing up to it, change its health and go on:
+
+```sh
+skald eval "require('skald/combat').of(world:find('warden')).hp = 400"
+skald eval "require('skald/ai').notice(world:find('hero'), 'heal')"
+```
+
+The second line only does something while the boss is fighting with the hero. A [bot](testing.md) can keep the promise of `least` for you, by looking at every `ai:tell` in the script of the scene and failing if `secs` is too small.
+
+## When something is wrong
+
+| What you see | Why, and what to do |
+|---|---|
+| It stands in front of the player and does nothing | `skald ai who warden`: `no pattern for 3.1 m` means that every pattern has a `near` that is too small. `leaves an opening` is the pause, `waits for a turn` is the [squad](squads.md#turns) |
+| Blows end in the air | `reach` in the file is longer than the weapon. Look at the moment of `an` with `skald strip` |
+| It always does the same | Only one pattern fits the distance, or the others are cooling down. `patterns` in the answer above says it |
+| It looks as if it moved under water before a blow | `least` or `tell` is much longer than the clip takes. Make the drawing back longer in the clip, then it is not stretched |
+| The second phase never begins | `below` is a share: 0.5, not 50 |
+| It goes home in the middle of the fight | It or its enemy is more than `leash` metres away from the place where the boss stood in the scene |
+| It never answers | `near` and `beyond` do not fit, or it fell for it less than `cooldown` seconds ago. `history` in `skald ai who` has an entry `react` for every answer |
+| It is hurt during its roar | `guarded = false`, or the phase has no `clip` |
+
+| Message, after the file and the line | What to do |
+|---|---|
+| `there is no attack 'cutt'. There are: cut, slam` | `moves` uses `name`, and without one the name of the clip |
+| `moves needs at least one attack: cut, slam` | There are only pauses in it |
+| `near has to be more than beyond` | Without `near` it is the reach of the first attack. A `beyond` above that needs a `near` |
+| `two attacks are called 'slash'. Give each a name of its own` | The same clip twice, without `name` |
+| `there are two patterns of this name` | |
+| `the fight begins with the first phase, it has no 'below'` | |
+| `needs 'below', the share of health at which it begins` | Every phase but the first |
+| `below has to be less than 0.5 and more than 0` | Phases stand in the order of the fight |
+| `patterns: there is no 'rage'. There are: double, hammer, rush` | |
+| `a phase needs a pattern with want above 0` | All its patterns are only for answers |
+| `with: there is no pattern 'rush'. There are: …` | A `[[react]]` names a pattern, not an attack |
+
+## What it cannot do
+
+- A pattern consists of blows and pauses. Jumps, thrown things and places where the ground burns come from a script that listens to `ai:tell` or `sends`, or from an [ability](abilities.md) in a `[[do]]`.
+- One mind has one enemy at a time. With several players it fights the one it knows best, see [`team`](ai.md#mindsnametoml).
+- Creatures without a human skeleton fight with the same file, as long as their clips have the marker `an` and the attack names a [bone](beasts.md).
+
+A boss costs as much as any other mind, see [Cost](ai.md#cost).

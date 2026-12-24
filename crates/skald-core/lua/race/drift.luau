@@ -18,7 +18,7 @@ local all, order = {}, {}
 function D.watch(e, o)
     local s = { total = 0, now = 0, chain = 1, best = 0, rest = 0, secs = 0, rules = table.clone(OPTIONS), zones = {} }
     for k, v in o or {} do
-        if OPTIONS[k] == nil then error(`drift.watch has no option '{k}', see racing.md`, 2) end
+        if OPTIONS[k] == nil then error(`drift.watch has no option '{k}', see racing-game.md`, 2) end
         s.rules[k] = v
     end
     for i, z in s.rules.zones or {} do

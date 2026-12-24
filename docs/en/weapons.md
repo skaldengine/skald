@@ -2,6 +2,8 @@
 
 Guns, throwing weapons and blades as text files, for games in first and third person. A weapon is one file in `weapons/`. The module `skald/shooter` gives it to a character, whoever steers it: the player, a bot, or somebody at the other end of a line.
 
+Use it when people aim and shoot, also with a bow, a wand or grenades. A sword fight that is about distance, blocking and stamina is [`skald/combat`](scripting.md#skaldcombat), and both can meet in one fight. A tower that shoots by itself, or a trap, needs only [`world:shoot`](#worldshoot) or `health.hurt` from the [building blocks](building-blocks.md).
+
 | Layer | What it does | Module |
 |---|---|---|
 | Weapon | Magazine, spread, recoil, reloading, damage | [`skald/arms`](#skaldarms) |
@@ -26,6 +28,85 @@ end
 function tick(dt) shooter.update(dt) end
 function draw() shooter.draw() end
 ```
+
+## A shooting range
+
+`skald new mygame --kind arena` brings three weapons, hands, sounds, a figure and the keys. A second scene in that game is enough to try weapons without a match around them:
+
+```toml
+# scenes/range.toml
+preload = ["weapons/*"]         # what the weapon files need: models, sounds, effects
+
+[camera]
+pos = [0, 1.7, 8]
+target = [0, 1.4, 0]
+fov = 70
+
+[[place]]
+model = "floor"                 # tiles of 4 × 4 m. In this game only what has a collider carries
+collider = { shape = "box", size = [2.0, 0.15, 2.0], offset = [0, -0.15, 0] }
+rows = """
+-4 0 -20
+ 0 0 -20
+ 4 0 -20
+-4 0  -4
+ 0 0  -4
+ 4 0  -4
+ 0 0   0
+ 0 0   4
+ 0 0   8
+"""
+[[entity]]
+name = "hero"
+character = "wanderer"
+pos = [0, 0, 7]
+[[entity]]
+name = "target"
+character = "wanderer"
+pos = [0, 0, -4]
+rot = [180, 0, 0]
+[[entity]]
+name = "cover"
+model = "crate"
+pos = [0.6, 0, -2.8]
+collider = { shape = "box", size = [0.5, 0.5, 0.5], offset = [0, 0.5, 0] }
+```
+
+```lua
+-- scripts/range.luau
+local shooter = require("skald/shooter")
+local arms = require("skald/arms")
+local me, target
+local last = ""
+
+function start()
+    me = shooter.new(world:find("hero"), { team = "red", weapons = { "repeater", "scatter", "longshot" } })
+    target = shooter.new(world:find("target"), { team = "blue" })
+    shooter.play(me, { view = "first" })
+end
+on("hurt", function(ev)
+    if ev.s == target then last = `{ev.zone or "body"}: {math.round(ev.amount)}` end
+end)
+on("down", function(ev)
+    if ev.s ~= target then return end
+    last = `down with {ev.weapon} at {math.round(ev.dist)} m`
+    go(function()                               -- a listener cannot wait, a thread can
+        wait(2)
+        target:respawn(v3(rand(-5, 5), 0, if rand() < 0.5 then -4 else -20), 180)
+    end)
+end)
+
+function tick(dt) shooter.update(dt) end
+function draw()
+    shooter.draw()
+    local x, y, size = ui.width / 2, ui.height / 2, { size = 26, shadow = 0.8 }
+    ui:rect(x - 2, y - 2, 4, 4, { 1, 1, 1, 0.9 })
+    ui:text(40, 60, last, size)
+    ui:text(40, 95, `{me.arms.mags[me.arms.at]} rounds, {string.format("%.1f", me:spread())} degrees`, size)
+end
+```
+
+`skald dev --scene range`, then shoot: the words in the corner say which part of the body was hit and what it cost, the second line how many rounds are left and how wide the cone of the shots is right now. It opens while you walk and closes while you aim. The crate stops every round of these three weapons, because their `pierce` is 0, see [Surfaces and penetration](#surfaces-and-penetration). Change `damage` in `weapons/repeater.toml` and save: the next shot counts with the new value.
 
 ## A weapon file
 
@@ -78,6 +159,7 @@ secs = 2.1
 | `equip` | 0.5 | Seconds until it is ready |
 | `speed` | 1 | Factor for running while it is in the hand |
 | `noise` | 40 | Metres at which [senses](ai.md#senses) hear it |
+| `icon`, `note` | `""` | For the menus of your game, the engine does not use them: `arms.load("smg").note` |
 
 | `[spread]` | Default | In degrees, half the angle of the cone |
 |---|---|---|
@@ -120,6 +202,7 @@ secs = 2.1
 | `speed`, `gravity`, `drag` | 40, 9.8, 0 | |
 | `model`, `scale` | `""`, 1 | Models only a weapon uses need no `preload`. |
 | `radius` | 0.05 | |
+| `spin` | 0 | Turns per second while it flies, for a thrown axe or a grenade |
 | `fuse` | 0 | Seconds until it goes off, 0 = on impact |
 | `bounce` | 0 | Share of the speed that is left after a bounce |
 | `blast` | – | `{ radius = 4, damage = 90, edge = 0.2, push = 6 }`. Walls protect. `edge` is the share at the rim. `own = 0.5` is the share the shooter takes. `power` is the pressure on things as in `world:blast`, 6 × `damage` if missing, 0 leaves them alone. `crater = 0.8` digs a hole of this depth into the ground of a [landscape](land.md#digging). |
@@ -189,6 +272,10 @@ Knows weapons, not characters. The state of a weapon in somebody's hand is one f
 | `arms.spread(state)` | Current spread in degrees, for the crosshair |
 | `arms.damage(weapon, dist, zone, armour)` | Damage of one hit, and how much of it the armour takes |
 | `arms.kill_time(weapon, dist, { hp, armour, zone, share })` | Seconds from the first to the last necessary shot if `share` of them hit |
+| `arms.fall(weapon, dist)` | Factor of `falloff` at this distance |
+| `arms.now(state)` | The weapon that is in the hand, as `arms.load` returns it, or nil |
+| `arms.give(state, name)`, `arms.drop(state, name)`, `arms.fill(state)` | A weapon more, one less, all magazines and reserves full. Giving one that is there already fills only its ammunition |
+| `arms.define(name, values)` | A weapon without a file, or another version of one: `values` is a table with the keys of a file |
 | `arms.check()` | List of everything that is wrong in the files |
 
 ## `world:shoot`
@@ -248,11 +335,16 @@ The thickness is that of the collider. A box around a hollow crate counts as sol
 |---|---|
 | `shooter.new(e, { team, weapons, hp, armour, abilities, … })` | Make a character a shooter |
 | `shooter.play(s, { view, fov, pane, input })` | It belongs to the player of this machine. `view` is `"first"` or `"third"`. `pane` and `input` are picture and device on a [split screen](matches.md#a-split-screen) |
-| `shooter.of(e)`, `shooter.list` | |
+| `shooter.of(e)`, `shooter.list` | The shooter of an entity or nil, and all of them |
+| `shooter.remove(s)` | The entity stays, but it is no shooter any more |
+| `shooter.ahead(yaw, pitch)` | Direction of a view in degrees |
 | `shooter.command()` | What the player of this machine wants, from keys and mouse |
 | `s:step(command, dt)` | One step of one shooter. `shooter.update(dt)` does it for all: the player, bots, and whoever has a `s.command` |
-| `s:give(name)`, `s:drop(name)`, `s:take(slot)` | Weapons |
-| `s:hurt(amount, { by, zone, pos, dir, weapon })` | Damage from elsewhere |
+| `s:give(name)`, `s:drop(name)`, `s:take(slot)` | Weapons: one more, one less, take this one into the hand |
+| `s:equip({ weapons, abilities, hp, armour, speed, … })` | Another outfit instead of the old one. `hp` counts from the next `respawn` |
+| `s:weapon()` | What it holds, as `arms.load` returns it, or nil |
+| `s:spread()`, `s:tempo()`, `s:dead()` | Spread in degrees, speed in m/s, whether it is down |
+| `s:hurt(amount, { by, zone, pos, dir, weapon, armour, type, push, dist })` | Damage from elsewhere. Returns what got through, 0 if it is protected or of the same team. `armour` 0.5 is the share that goes past it, `type` one of the [kinds of damage](abilities.md), `push` m/s |
 | `s:respawn(pos, yaw)` | Alive, full, with its loadout |
 | `s:eye()`, `s:aim()`, `s:muzzle()` | Place of the eyes, direction, place of the muzzle |
 
@@ -269,7 +361,14 @@ A command is a small table, the same for keyboards, bots and network: `{ x, y, y
 | `hp`, `armour` | 100, 0 | Armour takes the share that `armour` of the weapon leaves to it, until it is used up |
 | `abilities` | `{}` | See [Abilities](abilities.md) |
 | `speed`, `run`, `sneak` | 3.8, 5.6, 1.9 | m/s |
-| `jump` | 4.4 | |
+| `jump` | 4.4 | m/s upwards |
+| `eye`, `low` | 1.62, 1.08 | Height of the eyes, standing and crouching, in metres at scale 1 |
+| `name` | that of the entity | For the board |
+| `pools` | – | [Pools](abilities.md) such as mana: name → values |
+| `seed` | the entity | Number that the chance of its shots comes from |
+| `quiet` | false | Without weapon, sounds and flashes, for a computation |
+
+An option that does not exist is an error: `shooter.new: unknown option 'health'`.
 
 | Event | Fields |
 |---|---|
@@ -278,6 +377,23 @@ A command is a small table, the same for keyboards, bots and network: `{ x, y, y
 | `down` | `s, by, weapon, zone, dist, assists` |
 | `reload`, `loaded`, `equip`, `empty` | `s, weapon` |
 | `blast` | `pos, by, weapon, radius` |
+| `struck` | `s, e, weapon, pos, dir, damage`: a thing was hit that is no character, a target or a switch |
+| `rise` | `s`: it stands again |
+| `leap`, `land` | `s`, with `secs` in the air |
+
+### Keys
+
+`shooter.play` reads actions of [`input.toml`](settings.md#keys-inputtoml). For each wish the first action counts that exists in the game, one that is missing is never pressed:
+
+| Wish | Actions |
+|---|---|
+| Fire, aim | `fire` or `attack`, `aim` or `heavy` |
+| Reload | `reload` or `heal` |
+| Jump, crouch | `leap` or `dodge`, `crouch` or `block` |
+| Run, walk quietly | `sprint`, `walk` |
+| Weapons | `weapon_1` to `weapon_9` for the slots, `weapon_next`, `weapon_prev` |
+| Abilities | `ability_1`, `ability_2`, … in the order of the list |
+| Other shoulder, other view, get in | `shoulder`, `view`, `use` |
 
 ### Clips of a shooter
 
@@ -305,8 +421,8 @@ lamp:view(nil)     -- back into the world
 |---|---|---|
 | `model` | that of `[hold]` | |
 | `hands` | `[]` | Models of the right and the left hand with the forearm, in the axes of the weapon |
-| `pos`, `rot` | | How it lies in front of the eye, in metres and degrees. −z is ahead. |
-| `aim` | | The same while aiming, so that the sights are in the middle |
+| `pos`, `rot` | `[0.07, -0.13, -0.32]`, `[0, 0, 0]` | How it lies in front of the eye, in metres and degrees. −z is ahead. |
+| `aim`, `aim_rot` | `[0, -0.06, -0.24]`, `[0, 0, 0]` | The same while aiming, so that the sights are in the middle |
 | `fov` | 50 | Field of view of the weapon |
 | `weight` | 1 | How far it lags behind and swings |
 | `kick` | `[0, 0.01, 0.05]` | How far a shot throws it back, metres |
@@ -434,6 +550,140 @@ Hurt or with an empty magazine a bot hides behind whatever stands around, see [C
 
 A level can be a table instead: `{ react = 0.3, error = 2, … }`. All values are in `gunner.levels`. `gunner.goal = function(bot) … end` tells bots where to go. Matches do that for their objectives. It returns `{ pos, radius, why }` and, if wanted: `hold` (stays there), `use` (holds the key there), `urgent` (goes on when it sees somebody and shoots on the way), `run` (runs with its back to those who follow and fights only who stands in the way).
 
+## Two weapons of your own
+
+Both work in the game of the kind `arena`, with the models that are there. **A gun that fires three rounds at a time** and is best at 30 m:
+
+```toml
+# weapons/marksman.toml
+title = "Marksman"
+slot = 4
+mode = "burst"
+burst = 3
+rate = 900                      # between the rounds of one burst
+damage = 24
+range = 120
+falloff = [[10, 0.8], [30, 1.0], [70, 0.7]]
+zones = { head = 1.8, leg = 0.7 }
+pierce = 0.12                   # through a door, not through a wall
+magazine = 24
+reserve = 96
+[spread]
+hip = 3
+aim = 0.1
+shot = 0.15
+[recoil]
+pattern = [[0, 0.35], [0.1, 0.4], [-0.1, 0.45]]
+again = 3
+[reload]
+secs = 2.3
+empty = 2.8
+[hold]
+model = "longshot"
+grip = [0, -0.045, 0.045]
+left = [0, -0.012, -0.300]
+muzzle = [0, 0.042, -0.980]
+[view]
+hands = ["hand_right", "hand_left"]
+[sound]
+fire = "repeater"
+reload = "reload"
+empty = "click"
+```
+
+**A charge that is thrown**, bounces and goes off after two seconds:
+
+```toml
+# weapons/charge.toml
+title = "Charge"
+slot = 5
+kind = "shot"
+mode = "single"
+rate = 60
+magazine = 1
+reserve = 4
+speed = 1.05
+[spread]
+hip = 0
+aim = 0
+move = 0
+air = 0
+[reload]
+secs = 0.6
+[shot]
+speed = 15
+gravity = 9.8
+model = "crate"
+scale = 0.12
+radius = 0.08
+spin = 1.5
+fuse = 2
+bounce = 0.35
+blast = { radius = 5, damage = 110, edge = 0.15, push = 7, own = 0.6 }
+[sound]
+fire = "click"
+```
+
+Give them to somebody with `weapons = { "marksman", "charge" }` in `shooter.new`, or while the game runs with `me:give("charge")`. A weapon that lies on the ground is a [part](building-blocks.md#parts) or three lines:
+
+```lua
+on_tick(function()
+    if gun.alive and dist(gun.pos, me.e.pos) < 1 then
+        me:give("marksman")
+        gun:remove()
+    end
+end)
+```
+
+How long such a gun takes against somebody with 100 health, before anybody has fired it:
+
+```console
+skald eval "local a = require('skald/arms') return { a.kill_time(a.load('marksman'), 30, { share = 0.5 }) }"
+```
+
+The first number is seconds, the second the hits that are needed. `skald balance --table` prints that for all weapons and distances.
+
 ## Balance
 
 `skald balance` lets bots play against each other, many games at once and without a picture, and prints who wins with what. See [Balance](matches.md#balance).
+
+## Checking it
+
+```sh
+skald check                                     # reads every weapon file, looks for models, sounds, effects, clips
+skald balance --table                           # time to kill per weapon and distance, from the files alone
+skald eval "return require('skald/arms').check()"      # an empty list is what you want
+skald press fire --frames 30                    # half a second of fire in the running game
+skald look                                      # what the player sees
+```
+
+## When something is wrong
+
+| Message or sight | What to do |
+|---|---|
+| `weapons/smg.toml: unknown key 'dammage'. Known: armour, bodies, …` | The message lists what the table takes |
+| `weapons/smg.toml: 'rate' has to be a number, not a string` | |
+| `weapons/smg.toml: mode = "burts" does not exist. Allowed: auto, single, burst` | |
+| `weapons/smg.toml: falloff needs pairs [metres, factor] with growing distance` | `[[14, 1.0], [34, 0.55]]` |
+| `weapons/smg.toml: [recoil] pattern needs kicks [right, up], two numbers each` | |
+| `weapons/smg.toml: [sound] blend needs two growing distances in metres, for example [35, 60]` | |
+| `ride.new needs an entity with car = "…" in the scene` | The entity has a model, but is no [car](cars.md) |
+| `gunner: level "expert" does not exist. Allowed: easy, normal, hard, master, or a table` | |
+| Shots hit nobody | Both belong to the same `team`, or one side has `shooter.decides = false`. Or `range` ends before |
+| Nothing happens on the mouse button | The game has neither `fire` nor `attack` in `input.toml` |
+| The figure slides over the ground without walking | `shooter.update(dt)` is called twice, or your own script sets `vel` too |
+| A shot goes through a wall | `pierce` counts metres of wood, and the collider of the wall is thin or there is none. `skald eval "world.show_physics = true"` shows it |
+| A shot stops in the air | The collider is larger than the model, a box around a railing for example |
+| The weapon points into the ground in third person | `grip` and `tilt` in `[hold]`: the barrel has to point to −z in the model |
+| The first shot stutters | The scene does not have `preload = ["weapons/*"]` |
+
+## What it costs
+
+A shot is one ray, a pellet one more, and each wall it goes through a second one. A projectile looks along its way in every step until it is gone. A shooter without a player and without a bot costs its character and nothing more. The expensive thing in a fight are the bots, because each of them sees, hears and looks for ways: see [Cost](ai.md#cost).
+
+## Further
+
+- [Abilities](abilities.md): grenades that heal, shields, dashes
+- [Matches](matches.md): teams, rounds, a shop, split screen, over the network
+- [Hits](networking.md#hits): who decides over the network whether somebody was hit
+- [Effects](effects.md) and [Sound](sound.md): muzzle flash, shot, impact

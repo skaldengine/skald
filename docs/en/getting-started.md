@@ -4,6 +4,8 @@ Skald is a game engine for 3D and 2D games of every kind. A game is a folder of 
 
 This page takes you from the download to a changed and finished game of your own, in about twenty minutes. You need neither Rust nor one of the [demo games](demos.md) for it, and it does not matter if you have never used a game engine.
 
+If you come from another engine, read the page that compares it first: [Unity](from-unity.md), [Unreal](from-unreal.md) or [Godot](from-godot.md). If a program should do the typing for you, begin with [working with an agent](agents.md).
+
 ## Requirements
 
 | | |
@@ -18,13 +20,25 @@ Some names in the file formats and the scripting API are German. This documentat
 
 ## Get Skald
 
-The engine is one folder. Unpack [skald-0.2.0-windows-x86_64.zip](https://github.com/vibec-studios/skald/releases/download/v0.2.0/skald-0.2.0-windows-x86_64.zip) anywhere and leave its files together. It contains everything, also the shader compiler and the program for finished games.
+The engine is one folder. Unpack [skald-0.2.1-windows-x86_64.zip](https://github.com/vibec-studios/skald/releases/download/v0.2.1/skald-0.2.1-windows-x86_64.zip) anywhere and leave its files together. It contains everything, also the shader compiler and the program for finished games.
 
-In Windows: right click on the ZIP, *Extract All …*. In the new folder is a folder `skald-0.2.0-windows-x86_64`. Move it to a place where it can stay and give it a short name. This page takes `C:\Skald`, so that the program is `C:\Skald\skald.exe`. Do not start it from inside the ZIP.
+In Windows: right click on the ZIP, *Extract All …*. In the new folder is a folder `skald-0.2.1-windows-x86_64`. Move it to a place where it can stay and give it a short name. This page takes `C:\Skald`, so that the program is `C:\Skald\skald.exe`. Do not start it from inside the ZIP.
 
 The program is not signed. Windows may therefore warn at the first start: choose "More info", then "Run anyway".
 
 On Linux, and for work on the engine itself, [build Skald from its sources](#build-from-source).
+
+What the folder contains:
+
+| | |
+|---|---|
+| `skald.exe` | The program with everything in it: engine, editor, dev mode, tests, tools |
+| `player/` | The programs that become finished games and servers |
+| `shaders/`, `assets/`, `tools/slang/` | The shaders, fonts and tables of the engine, and the compiler for shaders |
+| `recipes/` | The examples that `skald recipe` prints |
+| `docs/` | This documentation, also in the program: `skald docs` |
+| `LICENSE`, `licences/` | The licence of Skald and those of what it contains |
+| `README.txt` | The shortest start |
 
 ### With the mouse or with commands
 
@@ -55,6 +69,12 @@ Without the `PATH`, write the full path wherever this documentation says `skald`
 |---|---|
 | PowerShell | `& "C:\My Programs\Skald\skald.exe" doctor` |
 | cmd | `"C:\My Programs\Skald\skald.exe" doctor` |
+
+### A newer version of Skald
+
+Close the editor and every dev mode. Unpack the new version, then replace the old folder by the new one under the same name, so that your `PATH` stays right. Your games are not in there, unless you made one inside: `skald new` warns about that with `The game is inside the folder of the engine. Move it to a folder of your own before you replace Skald.`
+
+Then, in each game, run `skald check` before you go on. Keys and functions can change between versions, and the check names every one it no longer knows, with file and line. Whoever wants to be able to go back keeps the old folder under another name and the game under version control.
 
 ## Your first game
 
@@ -176,12 +196,37 @@ Each of these builds a whole small game from the first file to the finished prog
 | | |
 |---|---|
 | [Your first action game](first-3d-game.md) | 3D: a place of your own, a blow, a dodge, enemies in waves, winning and losing |
+| [Your first story](first-story-game.md) | A conversation with answers, a quest, two endings, saved games |
+| [Your first racing game](racing-game.md) | A track, a car, opponents |
 | [Your first 2D game](2d.md#your-first-2d-game) | A platformer with your own pictures: a map, a figure, an enemy, coins |
 | [Your first multiplayer game](first-online-game.md) | Up to eight people over the network |
 
 `README.md` in every new game lists its keys and says what to change first. `AGENTS.md` tells a coding agent how to work on it. For every feature of the engine there is an example: `skald recipe` lists them, `skald recipe water` prints one. If a surface should look like nothing the engine has, write [your first shader](first-shader.md): it takes five minutes.
 
 Every command works on the game you are in. From outside, name its folder: `skald --game path/to/mygame play`. [Which game](cli.md#which-game) explains this, and how several games share a folder. `skald docs` prints this documentation in the terminal, `skald docs fog` searches it.
+
+These two are about one part of a game:
+
+| | |
+|---|---|
+| [Your first place](first-place.md) | A clearing with a hut, a fire and a well: models, surfaces, sounds and light, all made on your computer |
+| [Your first character](first-character.md) | A figure with colours, a weight, a stance and a blow of its own, and an opponent with a head of its own |
+
+### What to try in the next hour
+
+Keep `skald dev` running and change one thing at a time. Each of these shows at once:
+
+| Try | Where | What you see |
+|---|---|---|
+| `sun_height = 6` | `[env]` in `scenes/start.toml` | Evening: long shadows, warm light |
+| `scale = 2` | the `[[entity]]` of the stone | The stone is twice as large. Its collider is not, change `size` too |
+| `skald variants env.fog 0.002,0.01,0.03` | second terminal | One picture with three kinds of fog beside each other |
+| `skald set env.exposure 1.4` | second terminal | Brighter, until the file is saved the next time |
+| `skald describe` | second terminal | What stands around the camera, in words |
+| `skald rewind 3` | second terminal | The game goes back three seconds |
+| `skald settings graphics.preset low` | second terminal | What a weaker computer shows |
+
+If something breaks beyond repair, `git` or a copy of the folder brings back an earlier state. So make one before you try larger things.
 
 ## Bring your own models
 
@@ -212,6 +257,18 @@ ground = true
 
 Importing the same file again replaces the model and its textures. [Models from other programs](importing.md) says what becomes of materials, skeletons, lamps and animations.
 
+If you have no model yet, let Skald make one. These commands need no download and write ordinary files into the game:
+
+```sh
+skald model list                               # all kinds: barrel, crate, hut, lantern …
+skald model new box --like crate --wear 0.7
+skald material new wall --like brick
+skald sound new step --like steps
+skald effect new cold_cut --like slash_sword
+```
+
+The first writes `models/box.skraw`, a prefab with its collider and the lines for its materials, so that `prefab = "box"` works in a scene at once. See [models](models.md), [materials](materials.md), [making sounds](making-sounds.md) and [effects](effects.md).
+
 ## Where assets come from
 
 The engine looks for `models/<name>.skraw`, `textures/<set>_*.png`, `sounds/<name>.wav` (or `.opus`, `.ogg`, `.flac`, `.mp3`) and the height map in this order:
@@ -225,7 +282,7 @@ A game folder with its own files is complete. If something is missing, `skald ch
 
 ## Anatomy of a game
 
-```
+```text
 mygame/
   README.md            the keys, and what to change first
   AGENTS.md            the same for a coding agent
@@ -315,6 +372,23 @@ The program is `target/release/skald` (`skald.exe` on Windows). It finds the fil
 
 `python scripts/pack_engine.py` makes the finished folder in `dist/engine`. [Architecture](architecture.md) explains how the engine works inside.
 
+## When something is wrong
+
+| What you see | Why | What to do |
+|---|---|---|
+| `skald` is not recognized, or not found | The folder is not on the `PATH`, or the terminal is older than the change | Open a new terminal, or write the [full path](#commands-in-the-terminal) |
+| `skald new`: `'My Game' cannot be used as a name. Allowed: letters a–z, digits, _ and -…` | The name becomes a folder and a key | Take `my_game`. What players read is `title` in `game.toml` |
+| `… already exists, nothing was overwritten. Take another name` | There is a folder with that name | Another name, or delete the old folder yourself |
+| `… is a game already. Go to another folder and create the new one there.` | You are inside a game | `cd ..` first |
+| `No suitable graphics card found. …` | The card or its driver lacks something | [Troubleshooting](troubleshooting.md#no-graphics-card-or-the-wrong-one), and `skald doctor` |
+| The first start stands still for a while | Shaders and assets are prepared once | Wait. The next start is short |
+| A saved change does not show | Another folder, an error, or the value was overwritten by a script | Look at the terminal in which `skald dev` runs: it names every mistake with its file. `skald state` repeats the last lines |
+| A red box with `ERROR IN A FILE, THE LAST WORKING STATE KEEPS RUNNING` | A mistake in a file | Correct the file and save. Nothing has to be restarted |
+| `SCRIPT ERROR, THE GAME IS STOPPED` | A script failed while running | The box names file and line. Save the corrected script |
+| The stone is there, but one walks through it | It has no `collider` | Add the line from [step 5](#5-your-first-script) |
+
+Everything else is sorted by what one sees in [troubleshooting](troubleshooting.md).
+
 ## German words you will meet
 
 The engine began in German and some names in the file formats and scripting API are not translated.
@@ -323,13 +397,15 @@ The engine began in German and some names in the file formats and scripting API 
 |---|---|---|
 | `weich`, `rein`, `raus`, `linear`, `halt` | `ease` in animation keys | smooth, ease in, ease out, linear, hold |
 | `an`, `aus`, `frei`, `drehen_aus` | animation events | damage on, damage off, next action allowed, stop turning to the target |
-| `staub`, `glut`, `brocken`, `funke` | particle kinds | dust, embers, chunks, sparks |
+| `staub`, `glut`, `brocken`, `funke`, `flamme`, `gischt` | particle kinds | dust, embers, chunks, sparks, flames, spray |
 | `hand_links` | `entity:attach` | left hand |
 | `drei` | `--side` | three-quarter view, the default |
 | `punkte`, `halt`, `blick`, `ende`, `linse` | `skald/crowd` | points, stops, look target, end callback, camera clearance |
 | `frei`, `angriff`, `tot`, `taumeln`, `szene` | `state` of a fighter in `skald/combat` | free, attacking, dead, staggering, cutscene |
 | `<name>_waffe` | entity name of a character's weapon | weapon |
 | `held`, `boss` | entity names in the demo game Winterwacht | hero, boss |
+
+Every other special word of the engine is in the [glossary](glossary.md).
 
 Older games may have bots that begin with `-- szene:` and `-- zeit:`. They still work and mean `-- scene:` and `-- time:`.
 
@@ -341,3 +417,6 @@ Older games may have bots that begin with `-- szene:` and `-- zeit:`. They still
 - [Shipping a game](shipping.md): the finished game
 - [Known limitations](limitations.md): read this before you plan a game
 - [The demo games](demos.md): larger games to look at and learn from
+- [Glossary](glossary.md): every special word in one or two sentences
+- [Troubleshooting](troubleshooting.md): what to do when something is wrong
+- [Contributing](../../CONTRIBUTING.md): how to report a mistake or change the engine

@@ -148,8 +148,9 @@ function S:hurt(amount, o)
         amount *= M.friendly
         if amount <= 0 then return 0 end
     end
-    if by then amount = by.u:stat("damage", amount) end
-    amount = self.u:soften(amount, o.type)
+    -- Fähigkeiten haben Werte und Widerstand schon eingerechnet
+    if by and not o.ready then amount = by.u:stat("damage", amount) end
+    if not o.ready then amount = self.u:soften(amount, o.type) end
     local plate = math.min(self.s.armour, amount * (1 - (o.armour or 0.5)))
     self.s.armour -= plate
     local through = math.min(amount - plate, self.f.hp)

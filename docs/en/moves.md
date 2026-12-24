@@ -35,6 +35,52 @@ armed = 0
 pain = 0
 ```
 
+## When you need one
+
+The computed gait is enough for most games. A graph is worth it when you have recorded walks and runs, when a character moves differently in different situations (armed, sneaking, tired), or when a wound or a load should lie on top of everything. It needs a [human skeleton](scene-format.md#humanoid-skeleton): recorded gaits of an animal go into [`[beast] gaits`](beasts.md).
+
+The smallest file that does something has one state:
+
+```toml
+# moves/hero.toml
+start = "walk"
+[state.walk]
+blend = { axes = ["ahead"], motions = [
+  { motion = "hero/idle", at = [0] },
+  { motion = "hero/walk", at = [1.6] },
+  { motion = "hero/run", at = [4.2] },
+] }
+```
+
+```toml
+# characters/hero.toml, one more line at the top, before the first [table]
+moves = "hero"
+```
+
+Save both and walk. From standing to 4.2 m/s the three recordings are mixed by speed, in step with each other. Then grow it:
+
+| Step | What to add | What you see |
+|---|---|---|
+| 1 | A second axis `"side"` with sidesteps | The character strafes instead of turning into every direction |
+| 2 | `[state.guard]` and `to` with `when = "armed"`, `armed = 0` under `[param]` | `hero:param("armed", 1)` changes the whole bearing |
+| 3 | `[match.free]` over all recordings instead of the blend | Starts, stops and turns as they were recorded |
+| 4 | `[layer.wounded]` | One more number, `pain`, and the character holds its side while it walks |
+
+The other way round works as well: a graph with only `rest = true` keeps the computed gait, and layers and other states lie on top. That is a way to give a figure without recordings a wound or a carried torch:
+
+```toml
+# moves/farmer.toml
+start = "free"
+[param]
+torch = 0
+[state.free]
+rest = true
+[layer.torch]
+clip = "torch_up"           # a pose from anims/farmer.toml
+mask = "arm_l"
+weight = "torch"
+```
+
 ## States
 
 A state has exactly one of these:
@@ -289,6 +335,65 @@ Poses are shared only while nothing but the recording moves the character: no ac
 
 `detail = 2` in `characters/<name>.toml` keeps every step twice as far away.
 
+## Worked example: a soldier with a rifle
+
+Calm the rifle hangs across the chest, in a fight it is raised, and when the soldier crouches everything becomes slower. Three states, one number each.
+
+```toml
+# moves/soldier.toml
+start = "calm"
+
+[param]
+fight = 0
+low = 0
+
+[match.calm]
+motions = ["soldier/idle*", "soldier/walk*", "soldier/run*"]
+mirror = true
+
+[state.calm]
+match = "calm"
+upper = "carry"             # a pose in anims/soldier.toml: both hands at the rifle
+upper_weight = 0.8          # the arms still swing a little
+to = [{ state = "fight", when = "fight", fade = 0.2 }]
+
+[state.fight]
+blend = { axes = ["side", "ahead"], motions = [
+  { motion = "soldier/rifle_idle", at = [0, 0] },
+  { motion = "soldier/rifle_f", at = [0, 2.2] },
+  { motion = "soldier/rifle_b", at = [0, -1.6] },
+  { motion = "soldier/rifle_l", at = [-1.8, 0] },
+  { motion = "soldier/rifle_l", at = [1.8, 0], mirror = true },
+] }
+sync = "steps"
+to = [
+  { state = "crouch", when = "low", fade = 0.25 },
+  { state = "calm", when = "not fight and speed < 3", fade = 0.4 },
+]
+
+[state.crouch]
+blend = { axes = ["ahead"], motions = [
+  { motion = "soldier/crouch_idle", at = [0] },
+  { motion = "soldier/crouch_walk", at = [1.2] },
+] }
+sync = "steps"
+to = [{ state = "fight", when = "not low", fade = 0.25 }]
+
+[body]
+lean = 0.7
+```
+
+```lua
+on("ai:level", function(ev)
+    if ev.who.name == "soldier" then ev.who:param("fight", if ev.level == "calm" then 0 else 1) end
+end)
+on("anim", function(ev)
+    if ev.name == "raised" then audio:play("rifle_up", { pos = ev.who.pos }) end
+end)
+```
+
+`skald anim graph soldier` shows the three states with the present values of `fight`, `low` and `speed`, and `skald eval "world:find('soldier'):param('fight', 1)"` tries the change without an enemy.
+
 ## Why does it do that?
 
 ```sh
@@ -318,6 +423,42 @@ skald look --at hero --debug 8      # skeleton, feet and paths as a picture
 
 In the running game, [debug view 8](motion.md#looking-at-motions) draws the skeleton, a green ring under every standing foot, the path the character wants in yellow and the path of the recording in magenta.
 
+## When something is wrong
+
+Errors of a graph name the file and the state: `moves/hero.toml, state 'guard': …`. The last version that worked goes on.
+
+| Message | What to do |
+|---|---|
+| `needs exactly one of match, blend, motion, rest` | A state has two of them or none. A layer says `needs exactly one of motion, clip, blend` |
+| `there is no state 'gaurd'. Available: […]` | A name under `start` or `to` is wrong |
+| `there is no [match.free] in this file` | `match = "free"` needs a table of this name |
+| `'armd' is unknown. Allowed: speed, want, …, and the names under [param]` | Every number of your own needs a line under `[param]` with its first value |
+| `'fast' is not a number. Write it like: speed > 0.3` | Only a number may stand on the right of `>`, `<` and `=` |
+| `'not' goes with a name alone, for example: not grounded` | Turn the comparison around: `speed < 3` instead of `not speed > 3` |
+| `'hero/walk': at needs 2 numbers, one per axis` | Two axes need two numbers at every recording |
+| `hips has to be between 0 and 120` | |
+| `rate needs [at most 1, at least 1]` | The first number is for slowing down, the second for speeding up |
+| `at most 30 entries in only` | Join some of them |
+| `event 'jingle' needs either t = seconds or foot = "l" or "r"` | One of the two, not both |
+| `mask 'spear': there is no bone 'hand'. Available: …` | Bones have a side: `hand_r` |
+| `moves needs a human skeleton. …` | The model is an animal or a free body |
+| `this needs a character with moves = "…" in characters/` | `e:param` and `e:enter` only work with a graph |
+| `there is no pair 'finish' in pairs/. Available: […]` | The name is the table in the file, not the name of the file |
+| `world:pair needs two different characters` | |
+
+| What you see | Why, and what to do |
+|---|---|
+| The character stays in one state | `skald anim explain hero`: `waiting` lists every way out and under `missing` what its condition lacks |
+| It jumps between two states | Both conditions hold at the same time. Leave a gap: in with `speed > 0.5`, out with `speed < 0.2` |
+| It slides | `skald anim slide hero`. The recording is slower than the character: raise `rate`, add a faster one, or lower `speed` in the script |
+| It reacts late to the stick | `fade` or `every` is too large, or `accel` in the script is low |
+| It takes small steps on the spot | The search finds no recording for standing. Add one to `motions` |
+| The hands go through each other while running with a weapon | `upper` with a pose that holds it, `upper_weight` 0.75 to 1 |
+| `world:pair` returns nil | They stand too far apart: bring them closer, or raise `most` |
+| A shoulder follows the aim but the head does not | [`e:look`](animation.md#what-the-engine-adds) is a thing of its own, call both |
+
+A graph has no states within states, and one character has one graph. Do not let the rules of a game depend on `e.state`: it says how something looks, and the script that decides already knows why.
+
 ## In scripts
 
 | | |
@@ -329,3 +470,4 @@ In the running game, [debug view 8](motion.md#looking-at-motions) draws the skel
 | `e:aim(target, { with, at, weight, fade })` | See [Aiming](#aiming) |
 | `e:reach(hand, target, { at, to, round, rot, bone, fade, weight })` | See [Hands on things](#hands-on-things) |
 | `world:pair(name, a, b, { speed, fade, hold })` | See [Two characters](#two-characters) |
+| `e:grip(at, { aim, line, up })` | For long weapons: the left hand goes to `at`, a place in the axes of the weapon in the right hand. `aim` is a direction in which the weapon points, `line` and `up` say which of its axes is the barrel and which is up, by default z and x. `nil` lets go. [`skald/shooter`](weapons.md) uses it |

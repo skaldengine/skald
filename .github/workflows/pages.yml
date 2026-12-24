@@ -25,8 +25,10 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      # The trailer is too large for Git and lies next to the release
-      - run: gh release download v0.0.1 --pattern trailer-web.mp4 --output docs/media/trailer.mp4 || echo "::warning::No trailer in the release, the page links to it instead"
+      # The films and the pictures of the lantern and the sun are too large for Git and lie next to a release
+      - run: |
+          gh release download v0.0.1 --pattern site-media.zip --output media.zip && unzip -q media.zip -d docs/media/live \
+            || echo "::warning::No films in the release, the page shows stills instead"
         env:
           GH_TOKEN: ${{ github.token }}
       # Fails on a broken link or anchor

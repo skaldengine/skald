@@ -2,6 +2,8 @@
 
 How a game that people [play together](networking.md) comes onto a small rented computer and stays there, step by step. You build the server where you make the game, also on Windows. The rented computer needs no graphics card, no screen and no Skald.
 
+Use it for a game that is always open, where people come and go when the owner sleeps. For an evening with friends a [room](networking.md#rooms) needs no server at all, and for testing `skald host` on your own computer is the same program.
+
 The automatic build of Skald installs such a server on Ubuntu 22.04, as a service and in a container. Nobody has kept one running for weeks yet. Tell us where it did not go as written here.
 
 ## What you need
@@ -105,6 +107,23 @@ echo /who | sudo tee /run/the-quiet-mill-server.in
 echo "/ban Bob 7d" | sudo tee /run/the-quiet-mill-server.in
 ```
 
+### What it says
+
+One line of JSON for each thing that happens, so that a program can read it as well:
+
+| Line | |
+|---|---|
+| `{"event":"open","game":…,"scene":…,"join":…,"world":{"name":…,"new":…,"people":…}}` | It runs. `join` is the address, `new` tells whether the world began just now, `people` how many were ever here |
+| `{"event":"claim","code":…}` | The world has no host yet |
+| `{"event":"room","join":"K7M2-…"}` | The relay has answered: the code of the [room](networking.md#rooms), with `room = true` |
+| `{"event":"join","player":3,"name":"Ada"}`, `"leave"` | Somebody came or went |
+| `"watch"`, `"unwatch"` | The same for somebody who only watches |
+| `{"event":"restart"}` | After the command `restart` |
+| `{"answer":…}` | The answer to a command that begins with `/` |
+| `{"error":…}` | An error of a script. The same one is not repeated |
+
+So `journalctl -u the-quiet-mill-server | grep '"join"'` is a list of who played when, and `grep '"error"'` what to repair before the next update.
+
 ## Settings
 
 ```sh
@@ -122,6 +141,23 @@ port = 7461
 ```
 
 An unknown name is an error, and the server says which one.
+
+| Name | Default | |
+|---|---|---|
+| `name`, `tags` | name of the game, none | What the [lists of open games](networking.md#hosting-and-finding-games) show |
+| `password` | none | Only whoever knows it may join |
+| `players` | `players` of `net.toml` | Fewer than the game allows |
+| `port` | that of `net.toml`, 7461 | UDP |
+| `scene` | `start` of `game.toml` | The scene it begins with |
+| `world` | set by the service | Folder of the [world](worlds.md) |
+| `directory` | that of `net.toml` | List of open games it signs in to |
+| `room`, `relay`, `relay_only` | false, none, false | Join by code instead of by address |
+| `tokens` | none | File with a key: only who has a [token](networking.md#safety) from you may join |
+| `local` | false | Only programs on this computer may join. For trying it out |
+| `seconds` | none | Ends by itself after so long. For tests |
+| `keep` | none | File for `store` alone, for a server without a world |
+
+A second server for another game on the same computer needs only another `port`: `skald build --server linux` gives each game its own names.
 
 ## Update it
 
@@ -216,7 +252,7 @@ A server disappears from the list half a minute after it has ended. The list kee
 
 The page speaks plain `http`. For `https` with a name of your own put a web server in front, for example [Caddy](https://caddyserver.com), and start the list with `--web 127.0.0.1:8080`:
 
-```
+```console
 games.example.org {
     reverse_proxy 127.0.0.1:8080
 }
@@ -257,8 +293,18 @@ sudo systemctl enable --now skald-relay
 
 | | |
 |---|---|
-| Nobody can join | Is the port open **for UDP** in both firewalls? `sudo ss -ulnp` on the server has to show `:7461`. Did you send the outer address? |
+| Nobody can join, "nobody answers at this address" | Is the port open **for UDP** in both firewalls? `sudo ss -ulnp` on the server has to show `:7461`. Did you send the outer address? |
 | "the files of the game differ", "another version of the engine" | Game and server were built from different states of the game, or with different versions of Skald. Build both again |
+| "the game is full" | `players` in the settings, or in `net.toml`, which is the most the game allows |
+| "that server runs another game" | The address is right, but another of your games answers there. Look at `port` |
+| "too many players of that server share your address" | More than `per_address` people come from one house. For a school or a club write `per_address = 0` in `net.toml` |
+| "this server does not let you in" | Somebody banned this person or their address: `/bans`, `/unban NAME` |
+| "the password is wrong" | It has to be exactly the one in the settings, there in quotes |
+| `This needs more rights: sudo sh install.sh` | |
+| `There is no systemd here. Use the Dockerfile instead.` | A small system without services. See [In a container](#in-a-container) |
+| `The server does not start on this computer (…). Nothing was changed.` | The lines above it say why: usually the wrong processor or a system that is too old |
+| `The server ended at once. This is what it said:` | The last lines of the server follow. Usually the port is taken or a name in the settings is wrong |
+| `… has no world.save that can be read. Is this the right folder?` | `backup.sh` ran before the first save, or without `sudo` |
 | The service ends at once | `journalctl -u the-quiet-mill-server -n 50` ends with the reason. Usually a mistake in the settings, or the port belongs to another program |
 | `version 'GLIBC_2.35' not found` | The system is too old. Take Ubuntu 22.04, Debian 12 or newer, or the container |
 | `cannot execute binary file` | Wrong kind of processor. `uname -m` says `x86_64` or `aarch64`, the second one needs `--server linux-arm` |
@@ -274,3 +320,16 @@ docker build -f scripts/server/Dockerfile --output player .
 ```
 
 Afterwards `skald build --server linux` finds it in `player/`. A program from somewhere else is named with `--program FILE`. Skald looks whether it is made for that system and belongs to the same version.
+
+## What it costs
+
+- **Memory and processor.** The server loads the scene without pictures and without sound. `skald net sim --players 16 --seconds 30` on your own computer shows the slowest step, and a rented core is often slower than yours: plan for twice as much.
+- **Line.** `players` × `budget` kB per second upwards at most. Many companies count the traffic of a month: 8 people at 20 kB/s for four hours a day are about 70 GB in 30 days. `stats` shows what is really sent.
+- **Disk.** The program, the game and the world. A backup is as large as the world, times 14.
+- **Your time.** Updates of the system, and a copy of the backup at home now and then.
+
+## Further
+
+- [A world that stays](worlds.md): what is kept, who may do what
+- [Playing together](networking.md): `net.toml`, rooms, many players, safety
+- [Building the finished game](shipping.md)

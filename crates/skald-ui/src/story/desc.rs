@@ -79,7 +79,7 @@ pub struct StepDesc {
     pub optional: bool,
     /// Luau-Anweisung, wenn er erledigt ist
     pub run: Option<String>,
-    /// Anderer nächster Schritt: Ausdruck mit einer Kennung, oder die Kennung selbst
+    /// Anderer nächster Schritt: Ausdruck mit einer Kennung, oder die Kennung selbst. `end` beendet die Aufgabe
     pub next: Option<String>,
 }
 impl QuestDesc {
@@ -91,7 +91,7 @@ impl QuestDesc {
             ensure!(!self.step[..i].iter().any(|o| o.id == s.id), "the step '{}' exists twice", s.id);
             ensure!(s.of.is_none() || s.count.is_some(), "step '{}': 'of' needs 'count'", s.id);
             if let Some(n) = s.next.as_ref().filter(|n| n.chars().all(|c| c.is_alphanumeric() || c == '_')) {
-                ensure!(self.step.iter().any(|o| o.id == *n), "step '{}': there is no step '{n}'", s.id);
+                ensure!(n == "end" || self.step.iter().any(|o| o.id == *n), "step '{}': there is no step '{n}'", s.id);
             }
         }
         Ok(())
@@ -193,6 +193,7 @@ mod tests {
         let q = |t: &str| toml::from_str::<QuestDesc>(t).unwrap().check().map_err(|e| e.to_string());
         assert_eq!(q("title = 'A'\n[[step]]\nid = 'a'\ntext = 'x'\nmark = ['fire', [1, 2, 3]]"), Ok(()));
         assert!(q("title = 'A'").unwrap_err().contains("[[step]]"));
+        assert!(q("title='A'\n[[step]]\nid='a'\ntext='x'\nnext='end'").is_ok());
         assert!(q("title='A'\n[[step]]\nid='a'\ntext='x'\nnext='b'").unwrap_err().contains("no step 'b'"));
         assert!(toml::from_str::<QuestDesc>("titel = 'A'").is_err());
     }

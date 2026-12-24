@@ -1,0 +1,37 @@
+name: Documentation
+description: A page is wrong, unclear, or missing
+title: "[Docs] "
+labels: [documentation]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page
+      description: The address of the page and the heading, or what you searched for without finding it
+      placeholder: https://vibec-studios.github.io/skald/docs/lights.html
+    validations:
+      required: true
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is wrong with it
+      options:
+        - It says something that is not true
+        - An example does not work
+        - I do not understand it
+        - Something is missing
+        - A link or a picture is broken
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: Tell us more
+      description: Which sentence or example, and what happened when you followed it
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The output of `skald --version`, if you tried an example

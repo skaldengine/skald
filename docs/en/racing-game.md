@@ -2,6 +2,8 @@
 
 [Cars](cars.md) drive and [races](racing.md) are run. This page is about what makes people come back: parts and tuning, classes and championships, a car that looks like nobody else's, damage that hurts, rain in the middle of a race, points for drifting, and opponents who are as good as you are.
 
+It comes after the other two pages: first a car that is fun to drive, then a course with a start and a finish, then this. For cars that only fill the streets see [Traffic](traffic.md), for a race against people on other computers [Racing over the network](racing.md#over-the-network).
+
 All of it is TOML and a few lines of Luau. What a game does not load costs nothing. The names of the modules:
 
 | | |
@@ -15,6 +17,77 @@ All of it is TOML and a few lines of Luau. What a game does not load costs nothi
 | [`drive.aids`](#driving-aids), [`drive.dash`](#cockpit), `drive.mirror` | Part of `skald/drive` |
 
 `skald recipe fahrzeug_werkstatt` shows most of it in one scene.
+
+## Money, parts and opponents in one evening
+
+`skald new mygame --kind racing` is a race of three laps against four karts. Two files and a few lines make a game with a reason to drive the next race.
+
+**1. Something to buy.** A new file:
+
+```toml
+# workshop.toml
+[[part]]
+name = "map"
+slot = "Engine"
+title = "Engine map"
+about = "8 % more torque everywhere"
+price = 400
+scale = { "engine.torque" = 1.08 }
+[[part]]
+name = "short"
+slot = "Gearing"
+title = "Short gear"
+about = "Faster out of the corners, slower on the straight"
+price = 250
+scale = { "gearbox.final" = 1.1 }
+[[part]]
+name = "light"
+slot = "Frame"
+title = "Light frame"
+price = 700
+add = { mass = -12 }
+
+[[slider]]
+name = "bar"
+title = "Front anti-roll bar"
+path = "front.bar"
+from = 0.6
+to = 1.4
+step = 0.2
+```
+
+**2. Prize money.** In `scripts/start.luau` of that game, below the other `require` lines:
+
+```lua
+local shop = require("skald/race/workshop")
+local adapt = require("skald/race/adapt")
+local PRIZE = { 300, 200, 120, 80, 50 }
+shop.start({ money = 150 })
+shop.apply(player.car)          -- below local player = …
+```
+
+In `race.start`, at the beginning of `on_finish`, which gets the results:
+
+```lua
+on_finish = function(results)
+    shop.earn(PRIZE[race.place(player)] or 0)
+    adapt.learn(results, player)
+```
+
+**3. A way in.** One more line in the pause menu:
+
+```lua
+local parts = { "Workshop", function() shop.menu(player.car, { back = pause }) end }
+menu.pause({ restart = again, more = { parts, aids }, note = CREDIT })
+```
+
+**4. Opponents that keep up.** The game sets four fixed levels. Replace the line `driver.level, driver.pace = skill.level, skill.pace` by one that puts them around the level of the player:
+
+```lua
+driver.level, driver.pace = clamp(adapt.level() + (2.5 - i) * 0.12, 0, 1.05), nil
+```
+
+Drive a race, open the pause menu, buy the engine map, and the row says how many points it brings. Money and parts lie in [`store`](scripting.md#store), so they are there again tomorrow. After two or three races the second kart is about as fast as you are.
 
 ## Workshop
 
@@ -88,11 +161,13 @@ A part changes values of [`cars/<name>.toml`](cars.md#carsnametoml), named by th
 | `shop.build(make)` | The changes as a list, for `car:rebuild` |
 | `shop.rate(make, with)` | [Rating](#how-fast-is-a-car) and `class`, also with one part more |
 | `shop.rival(make, limit, taste)` | Changes that bring a car just below so many points or into this class, and its points. The same `taste` (0 to 1) always gives the same car |
+| `shop.class(points)`, `shop.limit(class)` | Name of the class for so many points, and the most points of a class |
+| `shop.parts`, `shop.sliders`, `shop.classes` | What the file says, to read. For a workshop with a screen of your own |
 | `shop.locked` | Set it to `function(part, make)` that returns a reason, or nil |
 
 ### How fast is a car?
 
-`world:rate_car("kestrel")` computes a lap of an imagined course and tells `points` (100 to 999), `lap` in seconds, `top` in m/s, `sprint` to 100 km/h in seconds, `stop` from 100 km/h in metres, `side` in g, `kw`, `nm` and `kg`. A list of changes as the second value rates the car with them, `car:rating()` the one that stands there. It takes far less than `skald car test`, but knows less: it does not drive.
+`world:rate_car("kestrel")` computes a lap of an imagined course and tells `points` (100 to 999), `lap` in seconds, `top` in m/s, `sprint` to 100 km/h in seconds, `stop` from 100 km/h in metres, `side` in g, `kw`, `nm` and `kg`. A list of changes as the second value rates the car with them, `car:rating()` the one that stands there. The car has to be loaded: it stands in the scene, or its name is in `preload` of the scene or of `game.toml`. Otherwise the error is `car 'kestrel' is not loaded. Add it to preload of the scene or of game.toml`. The function takes far less than `skald car test`, but knows less: it does not drive.
 
 ### Without the workshop
 
@@ -276,3 +351,72 @@ function draw() drive.dash(player.car) end         -- instruments on the dashboa
 `drive.dash(car, { at, tilt, size, view, always })` finds its place from `cabin.at` and `eyes` of the car; `at` in metres and `tilt` in degrees correct it. It shows revs, speed, gear, lap, times and damage. A [seat](racing.md#several-people) has `s:dash()`.
 
 `drive.mirror = { views = { "cockpit", "bonnet" }, x = 0.34, y = 0.02, w = 0.32, h = 0.12 }` chooses the cameras and the place, as shares of the screen; seats have the same option. The mirror is a real second picture and costs as much as one of its size. There is none on a split screen, in replays and in 2D. [`cam:mirror`](scripting.md) hangs one up without a car.
+
+## A garage that opens step by step
+
+A game gets longer when not everything is for sale on the first day. `shop.locked` is asked for every part and answers with the reason that the menu shows:
+
+```lua
+local shop = require("skald/race/workshop")
+local series = require("skald/race/series")
+local WHEN = { slicks = "autumn", turbo = "winter" }        -- part → championship to win first
+
+shop.start({ money = 5000 })
+function shop.locked(part, make)
+    local cup = WHEN[part.name]
+    if cup and (series.won(cup) or 99) > 3 then return "after a podium in the " .. cup .. " cup" end
+end
+```
+
+And a list of championships for a menu of your own, with what stands in the way of each:
+
+```lua
+for _, c in series.list() do
+    local ok, why = series.allows(c.name, player.car.make)
+    local state = if c.locked then `first win {c.locked}` elseif not ok then why else `round {c.round} of {c.rounds}`
+    print(c.title, state)
+end
+```
+
+## Checking it
+
+```sh
+skald car test kart                                       # sprint, braking, grip: measured by driving
+skald eval "return world:rate_car('kart')"                # points, lap, top, sprint … computed
+skald eval "return world:rate_car('kart', { { scale = { ['engine.torque'] = 1.08 } } }).points"
+skald eval "require('skald/race/workshop').earn(5000)"    # money for trying out
+skald eval "local c = world:find('player').car c.frail = 1 return c.wounds"
+skald test                                                # the bot of the game drives a race
+```
+
+`car:spec("engine.torque")` tells what the physics computes with right now, `car:spec("engine.torque", true)` how the car was built. If both are the same after buying a part, `shop.apply` is missing at the start of the scene.
+
+## When something is wrong
+
+| Message or sight | What to do |
+|---|---|
+| `call shop.start{} before anything else of skald/race/workshop` | Also in a scene that has only races: `series.race` with a `class` and `prize` need the workshop |
+| `workshop.toml: [[part]] 3 has no key 'cost'. There are: …` | The message lists the keys. Here it is `price` |
+| `workshop.toml: [[part]] 2 needs name and slot`, `there are two parts called 'map'` | Names are what the save remembers. Do not change them later |
+| `workshop.toml: [[slider]] 1 needs name, from and to, and to is the larger one` | |
+| `workshop.toml: slider 'bar': how is scale, add or set` | |
+| `workshop.toml: part 'map': …` | The way through the car file is wrong. The rest of the message says what there is at this place |
+| `race.start: weather needs a [weather] table in the scene, for example with state = 'fair'` | Without the table a scene has no weather that could change |
+| `race.start: weather 1 needs at (laps) and state` | A list of changes, or one table with `chance`, not both |
+| `championships/autumn.toml needs [[rounds]], each with a scene` | |
+| `liveries/stripes.toml: from is 'side', use left, right, top, front or rear` | |
+| `drift.watch: zone 1 needs from and to, metres along the road` | `skald track show NAME` prints where the corners are |
+| `aids: there is no help called 'tc'` | They are called `abs`, `traction`, `stability`, `steer_help`, `auto`, `guide`, `frail` |
+| A sticker is not there | Nothing of the car lies within `deep` metres of `at`, or the material has no `decal`. Or it is the 25th |
+| The opponents stay slow although `level` is high | `driver.pace` holds them back: the speed they never exceed. Set it to nil |
+
+## What it costs
+
+A module costs when it is loaded and used. Money, parts, championships and levels are a few tables that are only touched in menus and after a race. Rating a car computes a lap and is meant for menus, not for `tick`. Stickers are decals: each is drawn where it lies on the car, so ten cars with 24 of them are 240 decals in the picture. The mirror is the expensive one: a second picture of the scene in its size, in every frame.
+
+## Further
+
+- [Cars](cars.md): what the values mean that a part changes
+- [Racing](racing.md): tracks, starts, pit stops, replays, split screen
+- [Matches](matches.md): ranks and lobbies for races against people
+- [Making sounds](making-sounds.md): engines, tyres and a horn without a download
