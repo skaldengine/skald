@@ -17,6 +17,8 @@ pub struct Board {
     pub things: BTreeMap<String, String>,
     pub grid: Grid,
     pub field: Field,
+    /// Punkte ihrer Bilder je Meter
+    pub texels: f32,
     /// `parallax` ihrer Ebene
     pub pace: Vec2,
 }
@@ -54,9 +56,10 @@ pub fn board(cx: &mut Cx) -> Result<Board> {
     let w = live.game.world.borrow();
     let p = w.flat.as_ref().context("The scene is still loading")?;
     let laid = p.shelf.tiles(&d.tiles)?;
-    let net = laid.set.grid.scaled(1.0 / laid.set.texels.unwrap_or(p.desc.canvas.texels));
+    let texels = laid.set.texels.unwrap_or(p.desc.canvas.texels);
+    let net = laid.set.grid.scaled(1.0 / texels);
     let pace = p.desc.layer(&d.layer).map(|l| Vec2::from(p.desc.layers[l].parallax.both()))?;
     let grid = Grid::read(&d.rows);
     let field = Field { net, base: d.pos.into(), size: grid.size() };
-    Ok(Board { map: id, laid, things: d.things, grid, field, pace })
+    Ok(Board { map: id, laid, things: d.things, grid, field, texels, pace })
 }

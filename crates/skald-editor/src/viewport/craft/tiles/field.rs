@@ -1,7 +1,11 @@
 //! Wo die Zellen einer Karte in der Welt liegen, ob Quadrate, Rauten oder Sechsecke.
-use super::grid::{area, line};
+use super::{
+    grid::{area, line},
+    ink::{Tip, low},
+};
 use glam::{Vec2, Vec3};
 use skald_core::scene::flat2d::tiles::{Grid as Net, GridKind};
+use std::collections::HashSet;
 
 /// So viele Zellen zeichnet der Rahmen einzeln
 const MOST: usize = 600;
@@ -40,6 +44,22 @@ impl Field {
         let mut all: Vec<_> = (0..=n).map(|i| self.find(from.lerp(to, i as f32 / n as f32))).collect();
         all.dedup();
         all
+    }
+    /// Was ein Pinsel auf diesem Weg trifft, jede Zelle einmal
+    pub fn trail(&self, a: (i32, i32), b: (i32, i32), tip: Tip) -> Vec<(i32, i32)> {
+        let mut seen = HashSet::new();
+        self.way(a, b).into_iter().flat_map(|c| self.blot(c, tip)).filter(|c| seen.insert(*c)).collect()
+    }
+    fn blot(&self, c: (i32, i32), tip: Tip) -> Vec<(i32, i32)> {
+        let ([w, h], lo) = (tip.size, low(c, tip.size));
+        if tip.piece || matches!(self.net.kind, GridKind::Square | GridKind::Iso) {
+            return area(lo, (lo.0 + w - 1, lo.1 + h - 1));
+        }
+        // Mit jeder Stufe kommt ein Ring von Nachbarn dazu
+        let step = if self.net.kind.is_hex() { 1.0 } else { 0.75 };
+        let (m, r) = (self.middle(c), (w - 1) as f32 * step + 0.02);
+        let near = |o: &(i32, i32)| ((self.middle(*o) - m) / self.net.cell).length() <= r;
+        area((c.0 - w, c.1 - w * 2), (c.0 + w, c.1 + w * 2)).into_iter().filter(near).collect()
     }
     /// Neue linke untere Ecke, wenn links und unten so viele Zellen dazukamen und die Karte jetzt `size` groß ist: Was
     /// schon da war, bleibt liegen
@@ -128,6 +148,20 @@ mod tests {
                 let (n, count) = f.net.around(p[0].0, p[0].1, f.size[1]);
                 assert!(n[..count].contains(&p[1]), "{:?} {p:?}", f.net.kind);
             }
+        }
+    }
+    #[test]
+    fn a_brush_has_the_mouse_in_its_middle() {
+        for f in all() {
+            let n = |wide: i32| f.trail((5, 5), (5, 5), Tip { size: [wide; 2], piece: false }).len();
+            let two = match f.net.kind {
+                GridKind::Square | GridKind::Iso => 4,
+                GridKind::Stagger => 5,
+                GridKind::Hex | GridKind::HexFlat => 7,
+            };
+            assert_eq!((n(1), n(2)), (1, two), "{:?}", f.net.kind);
+            let piece = Tip { size: [3, 2], piece: true };
+            assert_eq!(f.trail((5, 5), (5, 5), piece).len(), 6);
         }
     }
     #[test]

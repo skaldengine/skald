@@ -3,6 +3,7 @@ use super::board;
 use crate::{
     editor::Cx,
     theme::{self, icons, widgets},
+    toast::Tone,
 };
 use egui::{RichText, Ui};
 use skald_edit::{Info, ThingId, Value, json};
@@ -47,7 +48,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx) {
                     if shown { p.set(id, "visible", json!(false)) } else { p.unset(id, "visible") }
                 });
             }
-            let wide = ui.available_width() - 58.0;
+            let wide = ui.available_width() - 86.0;
             let b = egui::Button::selectable(on.as_ref() == Some(&l.name), &l.name).min_size(egui::vec2(wide, 22.0));
             if ui.add(b).on_hover_text("Select it, and paint on its first map").clicked() {
                 choose(cx, l);
@@ -58,6 +59,11 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx) {
             if i > 0 && widgets::mini(ui, icons::CARET_DOWN, "Further back").clicked() {
                 swap(cx, &all[i - 1], l);
             }
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if widgets::mini(ui, icons::TRASH, "Delete this layer, if nothing is on it").clicked() {
+                    remove(cx, l);
+                }
+            });
         });
     }
 }
@@ -68,6 +74,21 @@ fn choose(cx: &mut Cx, l: &Info) {
     if let Some(m) = maps.iter().find(|m| board::layer_of(cx, m.id) == l.name) {
         cx.ed.look.craft.tiles.map = Some(m.id);
     }
+}
+/// Eine Ebene, die noch jemand nennt, fehlte der Szene beim nächsten Laden
+fn remove(cx: &mut Cx, l: &Info) {
+    let list = cx.ed.docs.list();
+    let on = |i: &&Info| {
+        let of = |k: &str| cx.ed.docs.p.get(i.id, k).is_some_and(|v| v.as_str() == Some(&l.name));
+        i.id != l.id && (of("layer") || of("sprite.layer"))
+    };
+    let n = list.iter().filter(on).count();
+    if n > 0 {
+        let what = if n == 1 { "One thing is".into() } else { format!("{n} things are") };
+        let t = format!("{what} on the layer {}. Move or delete that first", l.name);
+        return cx.ed.toasts.add(Tone::Info, t);
+    }
+    cx.ed.edit("Delete a layer", |p| p.delete(&[l.id.into()]));
 }
 /// `back` kommt vor `front`
 fn swap(cx: &mut Cx, back: &Info, front: &Info) {
