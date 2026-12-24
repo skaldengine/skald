@@ -25,7 +25,7 @@ Keep `skald dev` running: every file you save appears at once.
 | what people say | `dialogue/`, one file per person. `dialogue/cast.toml` has names, portraits and the pitch of their voices |
 | the quests | `quests/`, and what they ask about in `facts.toml` |
 | what there is to carry, to wear and to buy | `items.toml`, `shops/odo.toml`, `loot.toml` for the chests |
-| hearts, foes, the collector | `balance.toml`, experience in `levels.toml` |
+| hearts, foes, the collector | `balance.toml`, experience in `experience.toml` |
 | the village and the vault | the maps in `scenes/start/ground.toml` and `scenes/vault/rooms.toml`, one sign per tile |
 | who stands where | `scenes/start.toml`, `scenes/start/things.toml`, `scenes/vault/` |
 | doors between the scenes, names of rooms, where one wakes | `places.toml` |

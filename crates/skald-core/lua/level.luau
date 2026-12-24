@@ -1,4 +1,4 @@
--- Erfahrung und Stufen, beschrieben in levels.toml. level.gain(40) gibt Erfahrung, jede Stufe gibt Punkte für
+-- Erfahrung und Stufen, beschrieben in experience.toml. level.gain(40) gibt Erfahrung, jede Stufe gibt Punkte für
 -- skald/skills und was unter [[gift]] steht. Stand in store._level: { at = stufe, xp = seit dieser Stufe }
 local logic = require("skald/logic")
 local whose = require("skald/whose")
@@ -20,7 +20,7 @@ function V.share()
     local a, b = V.xp()
     return if b > 0 then a / b else 1
 end
--- Was diese Stufe bringt, als Satz aus levels.toml
+-- Was diese Stufe bringt, als Satz aus experience.toml
 function V.gift(at)
     for _, g in rules.gift do
         if g.level == at and g.text ~= "" then return tr("level." .. at, nil, g.text) end
@@ -44,7 +44,7 @@ function V.gain(n)
     for _, at in ups do
         if rules.points > 0 and #_story("skill") > 0 then require("skald/skills").points(rules.points) end
         for _, g in rules.gift do
-            if g.level == at and g.run then logic.run(g.run, "levels.toml") end
+            if g.level == at and g.run then logic.run(g.run, "experience.toml") end
         end
         emit("level", { level = at, text = V.gift(at), whose = whose.now })
     end

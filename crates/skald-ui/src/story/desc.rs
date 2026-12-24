@@ -181,7 +181,7 @@ pub struct SkillDesc {
     pub levels: Option<u32>,
     pub needs: Vec<String>,
     pub stats: BTreeMap<String, f32>,
-    /// Erst ab dieser Stufe des Spielers, siehe `levels.toml`
+    /// Erst ab dieser Stufe des Spielers, siehe `experience.toml`
     pub from: u32,
 }
 

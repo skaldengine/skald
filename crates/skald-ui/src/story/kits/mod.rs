@@ -33,7 +33,7 @@ impl Kits {
             bag: one(a, "bag.toml")?,
             recipes: one(a, "recipes.toml")?,
             shops: folder(a, "shops")?,
-            levels: one(a, "levels.toml")?,
+            levels: one(a, "experience.toml")?,
             hints: one(a, "hints.toml")?,
             feats: one(a, "feats.toml")?,
             maps: folder(a, "maps")?,
@@ -68,7 +68,10 @@ impl Kits {
             s.money.iter().chain(s.stock.iter().map(|s| &s.item)).try_for_each(|i| have(i)).with_context(at)?;
         }
         let l = &self.levels;
-        ensure!(l.first > 0.0 && l.grow >= 1.0 && l.most >= 1, "levels.toml needs first > 0, grow >= 1 and most >= 1");
+        ensure!(
+            l.first > 0.0 && l.grow >= 1.0 && l.most >= 1,
+            "experience.toml needs first > 0, grow >= 1 and most >= 1"
+        );
         for (n, h) in &self.hints {
             ensure!(!h.text.is_empty(), "hints.toml: [{n}] text is missing");
         }
@@ -97,7 +100,7 @@ impl Kits {
         for (n, s) in &self.shops {
             s.stock.iter().for_each(|s| put(&mut out, format!("shops/{n}.toml"), &[&s.when]));
         }
-        self.levels.gift.iter().for_each(|g| put(&mut out, "levels.toml".into(), &[&g.run]));
+        self.levels.gift.iter().for_each(|g| put(&mut out, "experience.toml".into(), &[&g.run]));
         for (n, h) in &self.hints {
             put(&mut out, format!("hints.toml, '{n}'"), &[&h.when, &h.done]);
         }

@@ -22,7 +22,7 @@ function H.heal(n)
         show.sound("chime", 0.4, 1.5)
     end
 end
--- Words that texts may use: items.toml and levels.toml
+-- Words that texts may use: items.toml and experience.toml
 logic.add("heal", H.heal)
 logic.add("heart", function()
     store.run.more += 1

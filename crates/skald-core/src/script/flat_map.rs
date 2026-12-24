@@ -93,7 +93,10 @@ fn path(w: &mut World, from: Vec2, to: Vec2, o: &WayOpts) -> R<Option<Vec<V3>>> 
         true => Walk::Free,
         false => Walk::Side { up: tiles(o.up, 2.0, cell.y), far: tiles(o.far, 3.0, cell.x) },
     };
-    Ok(way(&maps, how, from, to).map(|v| v.into_iter().map(v3).collect()))
+    // Was sich bewegt, ist gleich woanders
+    let still = p.stage.solids.live.iter().filter(|s| s.drift == Vec2::ZERO && !s.one_way);
+    let things: Vec<(Vec2, Vec2)> = still.map(|s| (s.min, s.max)).collect();
+    Ok(way(&maps, how, from, to, &things).map(|v| v.into_iter().map(v3).collect()))
 }
 
 pub(super) fn methods<M: UserDataMethods<CanvasU>>(m: &mut M) {

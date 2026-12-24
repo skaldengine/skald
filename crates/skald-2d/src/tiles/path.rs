@@ -14,10 +14,16 @@ pub enum Walk {
 /// So viele Stellen werden höchstens angesehen
 const LIMIT: usize = 60_000;
 
+/// So viele Schritte Umweg ist ein Ding wert, das dasteht. Sperren darf es nicht: Zu dem, der in einer Tür steht, soll man
+/// noch finden
+const AROUND: f32 = 8.0;
+
 struct Board<'a> {
     maps: &'a [&'a TileMap],
     w: i32,
     h: i32,
+    /// Hier steht etwas
+    taken: Vec<bool>,
 }
 impl Board<'_> {
     /// Nachbarn von oben gesehen und was der Schritt kostet
@@ -28,7 +34,8 @@ impl Board<'_> {
             // Bei acht Nachbarn liegt jeder zweite über Eck: Dort muss auf beiden Seiten Platz sein
             let corner = count == 8 && i % 2 == 1;
             if !corner || !shut(i + 7) && !shut(i + 1) {
-                put(n[i], if corner { 1.414 } else { 1.0 });
+                let more = if self.taken(n[i].0, n[i].1) { AROUND } else { 0.0 };
+                put(n[i], more + if corner { 1.414 } else { 1.0 });
             }
         }
     }
@@ -41,6 +48,24 @@ impl Board<'_> {
             if count == 8 && i % 2 == 1 { far / 1.414 } else { far }
         };
         (0..count).map(step).fold(1e-3, f32::max)
+    }
+    fn taken(&self, x: i32, y: i32) -> bool {
+        self.inside(x, y) && self.taken.get((y * self.w + x) as usize).is_some_and(|t| *t)
+    }
+    /// Kacheln, deren Mitte so nah an einem dieser Rechtecke liegt, dass man dort nicht durchkommt
+    fn lay(&mut self, things: &[(Vec2, Vec2)]) {
+        let m = self.maps[0];
+        let room = m.grid.cell.min_element() * 0.25;
+        self.taken = vec![false; if things.is_empty() { 0 } else { (self.w * self.h) as usize }];
+        for (lo, hi) in things {
+            let (a, b) = (m.find(*lo - room), m.find(*hi + room));
+            for y in a.1.min(b.1).max(0)..=a.1.max(b.1).min(self.h - 1) {
+                for x in a.0.min(b.0).max(0)..=a.0.max(b.0).min(self.w - 1) {
+                    let q = m.middle(x, y);
+                    self.taken[(y * self.w + x) as usize] |= q.clamp(*lo, *hi).distance(q) < room;
+                }
+            }
+        }
     }
     fn blocked(&self, x: i32, y: i32) -> bool {
         self.maps.iter().any(|m| matches!(m.solid(x, y), Some((s, false)) if s == Shape::Full))
@@ -103,12 +128,16 @@ impl Board<'_> {
         }
     }
 }
-/// Weg von `from` nach `to` in Metern, Punkte auf der Unterkante (von der Seite) oder in der Mitte der Kacheln
-pub fn way(maps: &[&TileMap], walk: Walk, from: Vec2, to: Vec2) -> Option<Vec<Vec2>> {
+/// Weg von `from` nach `to` in Metern, Punkte auf der Unterkante (von der Seite) oder in der Mitte der Kacheln.
+/// `things`: Ecken dessen, was dasteht. Von oben gesehen führt der Weg darum herum, wenn es geht
+pub fn way(maps: &[&TileMap], walk: Walk, from: Vec2, to: Vec2, things: &[(Vec2, Vec2)]) -> Option<Vec<Vec2>> {
     let m = maps.first()?;
     // Von der Seite gibt es nur Quadrate und Rechtecke
     let walk = if m.grid.is_square() { walk } else { Walk::Free };
-    let b = Board { maps, w: m.w as i32, h: m.h as i32 };
+    let mut b = Board { maps, w: m.w as i32, h: m.h as i32, taken: vec![] };
+    if walk == Walk::Free {
+        b.lay(things);
+    }
     let up = if walk == Walk::Free { 0.0 } else { 0.1 };
     let (mut a, mut z) = (m.find(from + Vec2::Y * up), m.find(to + Vec2::Y * up));
     if let Walk::Side { .. } = walk {
@@ -179,7 +208,7 @@ fn straighten(b: &Board, m: &TileMap, p: &mut Vec<Vec2>) {
             let q = a.lerp(c, i as f32 / n);
             [q, q + side, q - side].iter().all(|q| {
                 let (x, y) = m.find(*q);
-                !b.blocked(x, y)
+                !b.blocked(x, y) && !b.taken(x, y)
             })
         })
     };
@@ -210,9 +239,9 @@ mod tests {
     #[test]
     fn around_a_wall_from_above() {
         let m = map(".....\n.###.\n.....");
-        let p = way(&[&m], Walk::Free, Vec2::new(2.5, 2.5), Vec2::new(2.5, 0.5)).unwrap();
+        let p = way(&[&m], Walk::Free, Vec2::new(2.5, 2.5), Vec2::new(2.5, 0.5), &[]).unwrap();
         assert!(p.len() >= 4 && p[0] == Vec2::new(2.5, 2.5), "{p:?}");
-        assert!(way(&[&map("..#..\n..#..")], Walk::Free, Vec2::new(0.5, 0.5), Vec2::new(4.5, 0.5)).is_none());
+        assert!(way(&[&map("..#..\n..#..")], Walk::Free, Vec2::new(0.5, 0.5), Vec2::new(4.5, 0.5), &[]).is_none());
     }
     #[test]
     fn around_a_wall_on_every_grid() {
@@ -220,7 +249,7 @@ mod tests {
             // Über der Mauer zwei Reihen: Bei `stagger` berühren sich die Rauten einer Reihe nur mit den Spitzen
             let m = on(grid, "......\n......\n.####.\n......\n......");
             let (a, b) = (m.middle(3, 3), m.middle(3, 1));
-            let p = way(&[&m], Walk::Free, a, b).unwrap_or_else(|| panic!("{grid}"));
+            let p = way(&[&m], Walk::Free, a, b, &[]).unwrap_or_else(|| panic!("{grid}"));
             assert!(p.len() > 2 && p[p.len() - 1] == b, "{grid} {p:?}");
             for s in p.windows(2) {
                 let clear = (0..=20).map(|i| m.find(s[0].lerp(s[1], i as f32 / 20.0)));
@@ -229,27 +258,40 @@ mod tests {
         }
     }
     #[test]
+    fn around_a_lamp_that_stands_there() {
+        let m = map(".....\n.....\n.....");
+        let lamp = (Vec2::new(2.3, 1.4), Vec2::new(2.7, 1.7));
+        let go = |to: Vec2| way(&[&m], Walk::Free, Vec2::new(0.5, 1.5), to, &[lamp]).unwrap();
+        let p = go(Vec2::new(4.5, 1.5));
+        assert!(p.len() > 2, "{p:?}");
+        for s in p.windows(2) {
+            assert!((0..=20).all(|i| m.find(s[0].lerp(s[1], i as f32 / 20.0)) != (2, 1)), "{p:?}");
+        }
+        // Zur Laterne selbst findet man
+        assert_eq!(*go(Vec2::new(2.5, 1.5)).last().unwrap(), Vec2::new(2.5, 1.5));
+    }
+    #[test]
     fn nobody_slips_past_the_tip_of_a_rhombus() {
         // Unter der oberen Reihe liegt überall Mauer: Zur Seite ginge es nur durch die Spitzen
         let m = on("stagger", "......\n.####.\n......\n......");
-        assert!(way(&[&m], Walk::Free, m.middle(3, 3), m.middle(3, 1)).is_none());
+        assert!(way(&[&m], Walk::Free, m.middle(3, 3), m.middle(3, 1), &[]).is_none());
         // Ganz außen endet sie, dort kommt man hinunter
-        assert!(way(&[&m], Walk::Free, m.middle(5, 3), m.middle(3, 1)).is_some());
+        assert!(way(&[&m], Walk::Free, m.middle(5, 3), m.middle(3, 1), &[]).is_some());
     }
     #[test]
     fn jumps_over_a_gap_but_not_over_a_canyon() {
         let side = Walk::Side { up: 3, far: 4 };
         let m = map("........\n........\n###..###");
-        let p = way(&[&m], side, Vec2::new(0.5, 1.0), Vec2::new(7.5, 1.0)).unwrap();
+        let p = way(&[&m], side, Vec2::new(0.5, 1.0), Vec2::new(7.5, 1.0), &[]).unwrap();
         assert!(p.iter().all(|p| p.y == 1.0) && p.last().unwrap().x == 7.5, "{p:?}");
         let m = map("..............\n..............\n##.........###");
-        assert!(way(&[&m], side, Vec2::new(0.5, 1.0), Vec2::new(12.5, 1.0)).is_none());
+        assert!(way(&[&m], side, Vec2::new(0.5, 1.0), Vec2::new(12.5, 1.0), &[]).is_none());
         // Hinauf auf eine Plattform und wieder hinunter
         let m = map("........\n........\n..##....\n........\n########");
-        assert!(way(&[&m], side, Vec2::new(0.5, 1.0), Vec2::new(2.5, 3.0)).is_some());
-        assert!(way(&[&m], side, Vec2::new(2.5, 3.0), Vec2::new(7.5, 1.0)).is_some());
+        assert!(way(&[&m], side, Vec2::new(0.5, 1.0), Vec2::new(2.5, 3.0), &[]).is_some());
+        assert!(way(&[&m], side, Vec2::new(2.5, 3.0), Vec2::new(7.5, 1.0), &[]).is_some());
         // Wer beliebig weit springt, braucht dafür nicht beliebig lange
         let side = Walk::Side { up: 10_000, far: 10_000 };
-        assert!(way(&[&m], side, Vec2::new(0.5, 1.0), Vec2::new(2.5, 3.0)).is_some());
+        assert!(way(&[&m], side, Vec2::new(0.5, 1.0), Vec2::new(2.5, 3.0), &[]).is_some());
     }
 }

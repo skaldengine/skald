@@ -1,6 +1,6 @@
 # Numbers of the fights, read by scripts/hero.luau, foes.luau and collector.luau. Metres, seconds, hearts
 [hero]
-hearts = 4          # and what levels.toml and the coat add
+hearts = 4          # and what experience.toml and the coat add
 speed = 4.6
 power = 1           # of a blow. The sword in items.toml adds to it
 reach = 1.6

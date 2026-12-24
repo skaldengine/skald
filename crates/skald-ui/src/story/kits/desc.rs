@@ -1,4 +1,4 @@
-//! Was in `bag.toml`, `recipes.toml`, `shops/`, `levels.toml`, `hints.toml`, `feats.toml` und `maps/` stehen darf: die
+//! Was in `bag.toml`, `recipes.toml`, `shops/`, `experience.toml`, `hints.toml`, `feats.toml` und `maps/` stehen darf: die
 //! Beschreibungen der fertigen Bausteine `skald/bag`, `craft`, `shop`, `level`, `hints`, `feats` und `map`.
 use crate::story::Spot;
 use serde::{Deserialize, Serialize};
@@ -106,7 +106,7 @@ pub struct StockDesc {
     /// Liegt nur aus, wenn das stimmt
     pub when: Option<String>,
 }
-/// `levels.toml`: Erfahrung und Stufen
+/// `experience.toml`: Erfahrung und Stufen
 #[derive(Clone, Deserialize, Serialize, Debug)]
 #[serde(default, deny_unknown_fields)]
 pub struct LevelsDesc {
