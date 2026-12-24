@@ -236,11 +236,7 @@ impl World {
             models,
             decal_materials: mats.iter().filter(|m| m.1.decal.is_some()).map(|m| m.0.clone()).collect(),
             shades: super::Shades::load(a, &mats),
-            clear_materials: mats
-                .iter()
-                .filter(|m| m.1.glass.as_ref().is_some_and(super::shoot::clear))
-                .map(|m| m.0.clone())
-                .collect(),
+            clear_materials: super::shoot::clear_ones(&mats),
             materials: mats.into_iter().map(|m| m.0).collect(),
             pictures: a.lamp_pictures(),
             chars: HashMap::new(),

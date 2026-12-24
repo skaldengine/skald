@@ -8,7 +8,7 @@ use anyhow::Result;
 use std::sync::Arc;
 
 impl World {
-    /// Ein geänderter Boden hebt alles neu, was auf ihm steht
+    /// Ein geänderter Boden hebt alles neu, was auf ihm steht, auch in den Zonen
     pub(super) fn follow_land(&mut self, a: &Assets, f: &mut Follow) -> Result<()> {
         let old = self.height.as_ref().and_then(|h| h.soil::<Country>());
         let new = self.scene.land.as_ref().map(|n| a.land(n)).transpose()?;
@@ -27,7 +27,7 @@ impl World {
         self.renew_scape();
         let all = f.entity.iter_mut().chain(&mut f.scatter);
         all.for_each(|o| o.key = 0);
-        f.weather = 0;
+        (f.weather, f.zone) = (0, 0);
         Ok(())
     }
 }

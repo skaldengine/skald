@@ -1,6 +1,6 @@
 //! Eine Welt einem geänderten Text nachführen: Nur was anders ist, entsteht neu. Alles andere bleibt stehen.
 use super::{
-    super::{Entity, World, build::grounds},
+    super::{Entity, World, build::grounds, shoot::clear_ones},
     flat::Flat,
     plan::{Own, Was, hash, pair},
 };
@@ -23,7 +23,7 @@ pub struct Follow {
     pub(super) fields: Vec<(u64, u64)>,
     water: u64,
     decal: u64,
-    zone: u64,
+    pub(super) zone: u64,
     rest: u64,
     pub(super) weather: u64,
     yard: super::yard::Yarn,
@@ -61,8 +61,8 @@ impl Follow {
         let flat = Flat::adopt(w, &own);
         Self { entity, place, scatter, fields, water, decal, zone, rest, weather, yard, flat, street: None }
     }
-    /// Eine andere Strecke, andere Baupläne der Autos, 2D statt 3D: Das steht vor dem ersten Ding fest, also muss die Welt
-    /// neu entstehen
+    /// Eine andere Strecke oder Simulation, andere Baupläne der Autos, andere Schichten der Physik, 2D statt 3D: Das
+    /// steht vor dem ersten Ding fest, also muss die Welt neu entstehen
     pub fn outgrown(&self, s: &SceneDesc) -> bool {
         rest(s) != self.rest
     }
@@ -80,7 +80,11 @@ impl World {
     /// Die Welt zu dieser Szene, `f` muss von derselben Welt stammen. Bei einem Fehler fehlt nur, was ihn ausgelöst hat
     pub fn adapt(&mut self, a: &Assets, f: &mut Follow, s: SceneDesc) -> Result<Followed> {
         let mut done = Followed::default();
-        self.know_models(a)?;
+        // Ein kaputter Shader hält den Rest der Szene nicht auf
+        let mut bad = self.know_models(a).err();
+        for r in [self.set_steps(&s), self.set_screens(&s)] {
+            bad = bad.or(r.err());
+        }
         self.scene = s;
         self.follow_land(a, f)?;
         self.follow_track(a, f)?;
@@ -105,7 +109,7 @@ impl World {
             self.tend_zones(a, true)?;
         }
         self.follow_canvas(&mut f.flat);
-        let mut bad = self.check_waters().err();
+        bad = bad.or(self.check_waters().err());
         let stuck = hash(&self.scene.decal);
         if stuck != f.decal {
             // Passt einer nicht, bleiben alle, wie sie waren, und die Meldung bleibt stehen, bis er passt
@@ -117,7 +121,7 @@ impl World {
                     self.collect_decals();
                     f.decal = stuck;
                 }
-                Err(e) => bad = Some(e),
+                Err(e) => drop(bad.get_or_insert(e)),
             }
         }
         self.tend_decals();
@@ -139,14 +143,16 @@ impl World {
         }
         bad.map_or(Ok(done), Err)
     }
-    /// Modelle und Materialien, die seit dem Bau dieser Welt dazugekommen sind
+    /// Modelle, Materialien und Lichtbilder, die seit dem Bau dieser Welt dazugekommen sind
     pub fn know_models(&mut self, a: &Assets) -> Result<()> {
         let mats = a.materials()?;
         self.models = grounds(a, &mats, self.scape.as_deref())?;
-        self.shades.renew(a, &mats)?;
+        let shaders = self.shades.renew(a, &mats);
         self.decal_materials = mats.iter().filter(|m| m.1.decal.is_some()).map(|m| m.0.clone()).collect();
+        self.clear_materials = clear_ones(&mats);
+        self.pictures = a.lamp_pictures();
         self.materials = mats.into_iter().map(|m| m.0).collect();
-        Ok(())
+        shaders
     }
     fn follow_entities(
         &mut self,
@@ -220,7 +226,10 @@ impl World {
             done.gone += extra.len();
             self.remove_all(&extra);
             for (nr, (id, r)) in ids.iter().zip(&p.rows).enumerate() {
-                done.kept += self.row(*id, p, r, nr) as usize;
+                match self.row(*id, p, r, nr) {
+                    Ok(other) => done.kept += other as usize,
+                    Err(e) => drop(bad.get_or_insert(e)),
+                }
             }
             if ids.len() < p.rows.len() {
                 let (n, first) = (ids.len(), self.next);
@@ -242,20 +251,27 @@ impl World {
         self.remove_all(&plan.gone());
     }
     /// Eine Zeile an Ort und Stelle. Rückgabe: Es hat sich etwas geändert
-    fn row(&mut self, id: u32, p: &PlaceDesc, r: &Row, nr: usize) -> bool {
+    fn row(&mut self, id: u32, p: &PlaceDesc, r: &Row, nr: usize) -> Result<bool> {
         let y = if p.base.ground { self.ground(r.pos.x, r.pos.z) } else { 0.0 };
-        let Some(e) = self.get_mut(id) else { return false };
+        let Some(e) = self.get_mut(id) else { return Ok(false) };
         (e.origin, e.row) = (p.base.origin.clone(), Some(nr as u32));
         let model = &p.models[r.model as usize];
         let at = (r.pos + Vec3::Y * y, quat_deg(r.rot), r.scale);
         let look = (r.variation, r.snow, r.glow);
         if (e.pos, e.rot, e.scale) == at && (e.variation, e.snow, e.glow) == look && e.model == *model {
-            return false;
+            return Ok(false);
         }
         (e.pos, e.rot, e.scale) = at;
         (e.variation, e.snow, e.glow) = look;
-        e.model.clone_from(model);
-        true
+        if e.model != *model {
+            e.model.clone_from(model);
+            // Sein Festkörper hat womöglich die Form des Modells
+            if e.body.is_some() {
+                self.collider(id, false)?;
+                self.collider(id, true)?;
+            }
+        }
+        Ok(true)
     }
 }
 fn bare(d: &EntityDesc) -> EntityDesc {
@@ -271,5 +287,5 @@ fn lists(a: &mut SceneDesc, b: &mut SceneDesc) {
     swap(&mut a.volume, &mut b.volume);
 }
 fn rest(s: &SceneDesc) -> u64 {
-    hash(&(s.is_flat(), &s.track, &s.fleet, &s.height))
+    hash(&(s.is_flat(), &s.track, &s.fleet, &s.height, &s.sim, &s.physics.layers))
 }
