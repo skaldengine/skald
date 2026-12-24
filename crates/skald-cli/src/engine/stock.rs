@@ -96,7 +96,9 @@ impl Stock {
             if jobs.is_empty() {
                 self.look(r, w, g, 1);
                 jobs = self.sets(r, &self.need);
-                jobs.extend(self.finer(r));
+                let finer = self.finer(r);
+                let px = |n: &str| r.res.sets.get(n).map_or(0, |s| s.px);
+                jobs.extend(if limit < Duration::MAX { self.ripen.quick(finer, FIRST, px) } else { finer });
             }
             if jobs.is_empty() && self.supply.idle() {
                 return Ok(true);

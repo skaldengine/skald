@@ -1,5 +1,6 @@
 //! Textursätze, die für das erste Bild nur klein aufbereitet wurden, neben dem Spiel fertig machen: Der nächste Start
 //! findet dann alles vor, und wer näher kommt, wartet nicht.
+use super::supply::Job;
 use skald_asset::quietly;
 use skald_core::assets::Cooker;
 use std::thread::JoinHandle;
@@ -12,6 +13,16 @@ pub struct Ripen {
 impl Ripen {
     pub fn new(cook: &Cooker) -> Self {
         Self { cook: cook.clone(), work: None }
+    }
+    /// Von diesen Wünschen die, auf die jemand vor einem Bild warten kann: Was erst noch ganz aufzubereiten ist, kommt
+    /// bis dahin nur mit `edge` Punkten. `px`: So groß ist es schon da
+    pub fn quick(&self, jobs: Vec<Job>, edge: u32, px: impl Fn(&str) -> u32) -> Vec<Job> {
+        let raw = self.cook.unfinished();
+        let one = |j| match j {
+            Job::Set(n, _) if raw.contains(&n) => (px(&n) < edge).then_some(Job::Set(n, edge)),
+            j => Some(j),
+        };
+        jobs.into_iter().filter_map(one).collect()
     }
     /// Gerade fehlt nichts anderes. Läuft es schon oder gibt es nichts zu tun, kostet das fast nichts
     pub fn go(&mut self) {
