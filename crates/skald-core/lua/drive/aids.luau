@@ -39,9 +39,14 @@ local function read()
     if not now then now = store[KEY] or table.clone(level("normal")) end
     return now
 end
--- Womit jemand beginnt, der noch nichts gewählt hat
-function A.default(name)
-    if not store[KEY] then now = table.clone(level(name)) end
+-- Womit jemand beginnt, der noch nichts gewählt hat. `o` ändert einzelne Hilfen: default("normal", { traction = 1 })
+function A.default(name, o)
+    if store[KEY] then return end
+    now = table.clone(level(name))
+    for k, v in o or {} do
+        if now[k] == nil or k == "title" then error(`aids: there is no help called '{k}'`, 2) end
+        now[k], now.name = v, nil
+    end
 end
 function A.get(name) return read()[name] end
 function A.set(name, value)

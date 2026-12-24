@@ -71,13 +71,15 @@ function S.allows(name, make)
     return false, `{r.points} points are too many for class {d.class}, at most {shop.limit(d.class)}`
 end
 function S.now() return store[NOW] end
--- Anfangen oder weitermachen, wo sie stehen blieb
-function S.begin(name, again)
+-- Merken, dass sie läuft, ohne die Szene zu wechseln: für eine Szene, in der die erste Runde schon ist
+function S.enter(name, again)
     local b = book(S.get(name))
     if again or b.done() then b.reset() end
     store[NOW] = name
-    b.next()
+    return b
 end
+-- Anfangen oder weitermachen, wo sie stehen blieb
+function S.begin(name, again) S.enter(name, again).next() end
 function S.leave() store[NOW] = nil end
 function S.standings(name)
     local n = name or S.now()

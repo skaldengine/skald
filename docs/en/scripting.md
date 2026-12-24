@@ -136,6 +136,7 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | `world:load(scene, options)` | Change to another scene, see [below](#scene-changes) |
 | `world:prepare(scene)` | Build a scene in the background and fetch its models and textures |
 | `world.arrival` | After a seamless change what the last scene passed on, otherwise nil |
+| `world:track_wet()`, `world:rate_car(name, changes)` | How wet the [line and the rest of the road](racing-game.md#weather-in-a-race) are, two numbers; [how fast a car is](racing-game.md#how-fast-is-a-car) |
 | `world:track()` | The [race track](racing.md) of the scene or nil: `{ name, title, length, goal, closed, sectors, slots, corners }`. `goal` is the distance from start to finish, on a stage it is shorter than the road |
 | `world:track_at(s, across)` | A place on it, `s` metres from the start and `across` metres from the middle (right is positive): `pos, yaw, half`, where `half` is half the width of the road there |
 | `world:traffic()` | The [traffic](traffic.md#in-scripts) of the scene or nil: its cars, junctions and lights, and the way from one place to another |
@@ -313,6 +314,7 @@ Exists in every script, does something in [2D scenes](2d.md): the view, layers, 
 | `cam:focus_on(who, secs)` | Keep an entity, `"entity"` or `"entity:bone"` in focus, `nil` = no longer |
 | `cam.sway`, `cam.squeeze` | Shake of a camera on the shoulder (0 to 1), anamorphic lens (1 = off, 1.6 = oval blur and streaks). `cam.squeeze` is the same as `cam.lens.squeeze`. |
 | `cam.see_through` | Fixed things closer than this distance dissolve in the middle of the image. 0 = off. |
+| `cam:mirror{ x, y, w, h }` | A second picture, reversed like a mirror, at this place as shares of the screen. Returns its camera; set `pos`, `target` and `fov` every step. `cam:mirror(nil)` takes it down. `cam.views` does not count it, and there is room for 4 pictures in all |
 | `cam:split(n, …)`, `cam:view(n)`, `cam:hide(e, on)`, `cam.views` | [Split screen](building-blocks.md#skaldplayers): up to 4 pictures, the camera of one of them, what it does not show, and how many there are |
 | `cam:cut()` | A hard cut. Clears the image history. Call it after every jump. |
 | `cam:shake(strength)` | On a split screen every picture shakes, `cam:view(2):shake(…)` only one |
