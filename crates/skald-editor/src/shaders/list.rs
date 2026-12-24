@@ -1,5 +1,5 @@
 //! Alle Shader des Spiels und seiner Pakete, nach dem sortiert, was sie zeichnen.
-use super::create;
+use super::{create, nodes};
 use crate::{
     data::row,
     editor::Cx,
@@ -79,7 +79,7 @@ impl List {
         let want = self.find.to_lowercase();
         let hit = |e: &&Entry| e.name.to_lowercase().contains(&want) || e.about.to_lowercase().contains(&want);
         let all: Vec<_> = self.all.iter().filter(hit).collect();
-        let mut open = None;
+        let (mut open, mut gone) = (None, None);
         ScrollArea::vertical().auto_shrink(false).id_salt("shaders").show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 0.0;
             for own in all.chunk_by(|a, b| a.group == b.group) {
@@ -96,6 +96,14 @@ impl List {
                     if r.clicked() {
                         open = Some(e.name.clone());
                     }
+                    if e.label.starts_with("shaders/") && cx.ed.docs.p.has(&e.label) {
+                        r.context_menu(|ui| {
+                            if ui.button(format!("{}   Delete", icons::TRASH)).clicked() {
+                                gone = Some((e.name.clone(), e.label.clone()));
+                                ui.close();
+                            }
+                        });
+                    }
                 }
                 ui.add_space(4.0);
             }
@@ -105,6 +113,15 @@ impl List {
         });
         if let Some(n) = open {
             cx.ed.shaders.name = n;
+        }
+        if let Some((name, file)) = gone {
+            let nodes = nodes::file(&name);
+            cx.ed.edit(&format!("Delete the shader {name}"), |p| {
+                if p.has(&nodes) {
+                    p.remove_file(&nodes)?;
+                }
+                p.remove_file(&file)
+            });
         }
     }
     /// In einem schmalen Bereich

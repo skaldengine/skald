@@ -5,6 +5,7 @@ mod create;
 mod defaults;
 mod list;
 mod marks;
+mod nodes;
 mod proof;
 mod role;
 mod side;
@@ -81,6 +82,9 @@ fn source(cx: &mut Cx, s: &Shelf, name: &str) -> Option<(String, String, bool)> 
 struct Bench {
     list: list::List,
     sheet: Sheet,
+    nodes: nodes::Picture,
+    /// Ein Shader aus Knoten zeigt trotzdem seinen Text
+    text: bool,
     side: side::Side,
 }
 impl Panel for Bench {
@@ -120,6 +124,8 @@ impl Panel for Bench {
             (mid, side)
         };
         let go = cx.ed.shaders.line.take();
+        let drawn = !fixed && nodes::has(cx, &name);
+        self.text |= go.is_some();
         part(ui, mid, |ui| {
             if left == 0.0 {
                 self.list.choose(ui, cx);
@@ -127,7 +133,20 @@ impl Panel for Bench {
             if fixed {
                 ui.label(theme::small("It belongs to a package, so it can only be read here").color(theme::WEAK));
             }
-            self.sheet.shader(ui, cx, (&file, &text), (wrong(&shelf, &name), go), fixed);
+            let wrong = wrong(&shelf, &name);
+            if drawn {
+                ui.horizontal(|ui| {
+                    ui.selectable_value(&mut self.text, false, "Nodes");
+                    ui.selectable_value(&mut self.text, true, "Text").on_hover_text("What the nodes say, only to read");
+                });
+                if !self.text {
+                    if let Some((n, t)) = wrong.first() {
+                        ui.label(theme::small(format!("{}  line {n}: {t}", icons::WARNING)).color(theme::BAD));
+                    }
+                    return self.nodes.ui(ui, cx, &name);
+                }
+            }
+            self.sheet.shader(ui, cx, (&file, &text), (wrong, go), fixed || drawn);
         });
         part(ui, side, |ui| self.side.ui(ui, cx, &shelf, (&name, &text, fixed)));
     }

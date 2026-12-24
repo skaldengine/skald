@@ -9,5 +9,10 @@
   { "panel": "shaders" }, { "click": "void surface" }, { "key": "Ctrl+A" },
   { "type": "void surface(inout Surface s, Point p, Values v) { s.color = nothing; }" }, { "wait": 240 },
   { "see": "line 1:" }, { "shot": "cache/editor/test/shader_wrong.png" },
-  { "key": "Ctrl+Z" }, { "wait": 240 }, { "miss": "line 1:" }
+  { "key": "Ctrl+Z" }, { "wait": 240 }, { "miss": "line 1:" },
+  { "run": "shader.nodes" }, { "wait": 10 }, { "type": "moss" }, { "key": "Enter" }, { "settle": 240 },
+  { "see": "Add a node" }, { "miss": "In a moment" }, { "shot": "cache/editor/test/shader_nodes.png" },
+  { "click": "paint" }, { "wait": 10 }, { "see": "Between two colours" },
+  { "shot": "cache/editor/test/shader_node.png" },
+  { "click": "Text" }, { "wait": 10 }, { "see": "shaders/moss.slang" }
 ]

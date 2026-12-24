@@ -2,7 +2,7 @@
 //! man ihn benutzt, oder sie gehören gleich einem Material oder Schritt des Spiels.
 use super::{
     assign::{self, It},
-    defaults,
+    defaults, nodes,
     role::{self, Model, Role, Shape, Table, roles},
     users::{self, User},
 };
@@ -232,9 +232,13 @@ impl Side {
                 }
                 let tip = "Write these values into the shader as its defaults";
                 if !fixed && widgets::mini(ui, icons::FLOPPY_DISK_BACK, tip).clicked() {
-                    let (new, file) =
-                        (defaults::write(text, &o.values, values), format!("shaders/{}.slang", o.parts().0));
-                    cx.ed.edit(&format!("New defaults in {file}"), |p| p.set_text(&file, &new));
+                    let name = o.parts().0;
+                    if nodes::has(cx, name) {
+                        nodes::defaults(cx, name, values);
+                    } else {
+                        let (new, file) = (defaults::write(text, &o.values, values), format!("shaders/{name}.slang"));
+                        cx.ed.edit(&format!("New defaults in {file}"), |p| p.set_text(&file, &new));
+                    }
                 }
             }
             if user.is_none() {
