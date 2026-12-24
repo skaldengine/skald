@@ -87,7 +87,7 @@ impl Tracks {
             center: self.center.into(),
             shift,
             size: SIZE,
-            heal: v.dt * (SNOWS * v.env.snowfall + v.trail_heal),
+            heal: x.last.passed(v) * (SNOWS * v.env.snowfall + v.trail_heal),
             n: N,
             count: stamps.len() as u32,
         };

@@ -24,7 +24,7 @@ impl Renderer {
         d.indirect = self.passes.indirect.data(cmd, v, eye.pos, self.n);
         d.contact = self.passes.contact.data(&v.env).map_or(0, |c| cmd.data(&[c]));
         d.time = v.time;
-        d.dt = v.dt.max(1e-4);
+        d.dt = self.last.passed(v);
         d.debug = v.debug;
         d.number = self.n as u32;
         d.reset = reset;

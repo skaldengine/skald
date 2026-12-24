@@ -1,6 +1,6 @@
 //! Der Blick dieses Bildes: Matrizen, Versatz für die Kantenglättung, Sichtkegel und Maßstab.
 use super::Targets;
-use crate::{Camera, gpu_types::FrameGpu};
+use crate::{Camera, View, gpu_types::FrameGpu};
 use glam::{Mat4, Vec2, Vec3, Vec4};
 
 pub const NEAR: f32 = 0.05;
@@ -28,10 +28,23 @@ pub struct Last {
     pub vp: Mat4,
     pub inv: Mat4,
     pub cam: Vec3,
+    /// Seine Uhr, siehe [`View::time`]
+    pub time: f32,
 }
 impl Default for Last {
     fn default() -> Self {
-        Self { vp: Mat4::IDENTITY, inv: Mat4::IDENTITY, cam: Vec3::ZERO }
+        Self { vp: Mat4::IDENTITY, inv: Mat4::IDENTITY, cam: Vec3::ZERO, time: f32::NAN }
+    }
+}
+impl Last {
+    /// Derselbe Augenblick noch einmal: ein Bild aus vielen Durchgängen oder eine Pause
+    pub fn still(&self, v: &View) -> bool {
+        v.time == self.time
+    }
+    /// Sekunden seit dem letzten Bild, nie ganz 0. In einem Augenblick aus vielen Durchgängen vergeht keine Zeit: Sonst
+    /// liefe darin das Wasser, und Blätter hätten eine Bewegung, die sie nicht machen
+    pub fn passed(&self, v: &View) -> f32 {
+        if self.still(v) { 1e-4 } else { v.dt.max(1e-4) }
     }
 }
 

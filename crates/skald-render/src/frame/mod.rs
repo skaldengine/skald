@@ -290,7 +290,7 @@ impl Renderer {
         #[cfg(feature = "editor")]
         p.editor.record(cmd, &x, things, p.geometry.visible(), eye.vp_clean, self.n);
         self.lists = lists;
-        self.last = Last { vp: eye.vp_clean, inv: eye.vp.inverse(), cam: eye.pos };
+        self.last = Last { vp: eye.vp_clean, inv: eye.vp.inverse(), cam: eye.pos, time: v.time };
         Ok(())
     }
 }

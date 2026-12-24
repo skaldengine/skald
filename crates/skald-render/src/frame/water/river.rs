@@ -5,6 +5,7 @@ use super::{
     swash::Swash,
 };
 use bytemuck::{Pod, Zeroable};
+use glam::Vec2;
 use skald_gpu::{Cmd, Pipe, Pipelines};
 
 #[repr(C)]
@@ -58,13 +59,18 @@ impl River {
     }
 
     pub fn record(&self, cmd: &Cmd, x: &Ctx, lake: &mut Lake, win: &Window, moving: Option<&Swash>) {
+        // Steht die Uhr, steht das Wasser. Sonst zeigte ein Bild aus vielen Durchgängen Schaum, der im Spiel erst
+        // Sekunden später da ist
+        if x.last.still(x.v) && !win.fresh && win.shift == [0.0; 2] && win.moved == Vec2::ZERO {
+            return;
+        }
         let base = RiverPush {
             f: x.f,
             falls: lake.falls.addr,
             spray: lake.river.spray.addr,
             corner: win.corner.into(),
             cell: CELL,
-            dt: if win.fresh { 0.06 } else { x.v.dt.clamp(1e-4, 0.05) },
+            dt: if win.fresh { 0.06 } else { x.last.passed(x.v).min(0.05) },
             shift: win.shift,
             falls_n: lake.falls_n,
             fresh: win.fresh as u32,
