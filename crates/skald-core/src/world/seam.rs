@@ -40,6 +40,7 @@ impl World {
                 .find(n)
                 .with_context(|| format!("carry: scenes/{}.toml has no entity called '{n}'", self.scene_name))?;
             self.inherit(old, from, to, s.shift)?;
+            self.fires.inherit(&mut old.fires, from, to);
             ids.push((from, to));
             self.hand_over(old, from, to, s.shift);
         }
@@ -100,8 +101,8 @@ impl World {
         let hangs = |e: &Entity, id: u32| e.attach.as_ref().is_some_and(|a| a.parent == id);
         let mut mine: Vec<u32> = self.entities.iter().filter(|e| hangs(e, to)).map(|e| e.id).collect();
         let had: Vec<u32> = old.entities.iter().filter(|e| hangs(e, from)).map(|e| e.id).collect();
-        for id in had {
-            let a = old.get(id).unwrap();
+        for was in had {
+            let a = old.get(was).unwrap();
             if a.char.is_some() || !self.models.contains_key(&a.model) && !a.model.is_empty() {
                 continue;
             }
@@ -123,6 +124,7 @@ impl World {
             b.place(a, shift);
             b.attach = a.attach.clone();
             b.attach.as_mut().unwrap().parent = to;
+            self.fires.inherit(&mut old.fires, was, id);
         }
         mine.into_iter().for_each(|id| self.remove(id));
     }
