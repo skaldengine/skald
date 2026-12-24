@@ -1,10 +1,12 @@
 //! Dinge in ein anderes Koordinatensystem bringen, so wie die Engine es mit denen eines Prefabs tut: hinein, heraus und
 //! von einem ins andere.
+mod water;
+
 use super::Project;
 use crate::{Item, ThingId, Value, json};
 use anyhow::Result;
 use glam::{DQuat, DVec3, EulerRot, Vec3};
-use skald_core::scene::DecalDesc;
+use skald_core::scene::{DecalDesc, PinDesc, WheelDesc};
 
 /// Lage, in der ein Prefab steht: Was darin bei `p` liegt, liegt in der Welt bei `pos + rot * p * scale`
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -58,6 +60,10 @@ impl Spot {
     fn turns(&self) -> bool {
         self.rot != DQuat::IDENTITY
     }
+    /// Eine Richtung in den Achsen der Welt: Was nach unten zieht, zieht auch in einem gekippten Prefab nach unten
+    fn level(&self, v: DVec3) -> DVec3 {
+        DQuat::from_rotation_y(self.deg[0].to_radians()) * v
+    }
     fn degrees(&self, r: [f64; 3]) -> Value {
         if self.upright() {
             return json!([round(r[0] + self.deg[0]), r[1], r[2]]);
@@ -71,14 +77,10 @@ impl Spot {
             return a.iter().map(|x| self.flat(x)).collect();
         }
         let n = |i: usize| a.get(i).and_then(|x| x.as_f64()).unwrap_or(0.0);
-        let q = self.pos + DQuat::from_rotation_y(self.deg[0].to_radians()) * DVec3::new(n(0), 0.0, n(1)) * self.scale;
+        let q = self.pos + self.level(DVec3::new(n(0), 0.0, n(1))) * self.scale;
         let mut out = vec![json!(round(q.x)), json!(round(q.z))];
         out.extend(a.get(2).map(|_| json!(round(n(2) * self.scale))));
         out.into()
-    }
-    fn river(&self, q: &Value) -> Option<Value> {
-        let p = self.point(vec3(q)?);
-        Some(json!([round(p.x), round(p.y), round(p.z), round(q.get(3)?.as_f64()? * self.scale)]))
     }
 }
 
@@ -94,20 +96,28 @@ impl Project {
             "entity" | "place" | "prefab" => {
                 let rows: Vec<Item> = p.rows(id).into_iter().map(|r| Item::row(id, r)).collect();
                 let all = if key == "place" || !rows.is_empty() { rows } else { vec![id.into()] };
-                all.into_iter().try_for_each(|i| p.carry_body(i, s, "scale"))
+                all.into_iter().try_for_each(|i| p.carry_body(i, s, "scale"))?;
+                // Orte in der Welt, die das Ding nur nennt
+                ["light.target", "rope.end"].into_iter().try_for_each(|k| p.carry_known(id, k, s))
             }
             "cloth" => {
                 p.carry_body(id.into(), s, "scale")?;
-                p.grow_each(id, "pin", &["radius"], s)
+                p.grow_each(id, "pin", &[("radius", PinDesc::default().radius)], s)
             }
-            "volume" => p.carry_body(id.into(), s, "size"),
+            "volume" => {
+                p.carry_body(id.into(), s, "size")?;
+                for k in ["wind", "gravity"].into_iter().filter(|_| s.turns()) {
+                    if let Some(v) = p.get(id, k).as_ref().and_then(vec3) {
+                        p.set(id, k, short(s.level(v)))?;
+                    }
+                }
+                Ok(())
+            }
             "light" => p.carry_light(id, s),
             "decal" => p.carry_decal(id, s),
-            "water" if p.get(id, "path").is_some() => {
-                let v = p.get(id, "path").unwrap_or_default();
-                p.set(id, "path", v.as_array().into_iter().flatten().filter_map(|q| s.river(q)).collect())
-            }
-            "mist" | "water" | "indoor" | "zone" => {
+            "water" => p.carry_water(id, s),
+            "mist" => p.carry_body(id.into(), s, "size"),
+            "indoor" | "zone" => {
                 p.carry_point(id.into(), "pos", s)?;
                 if key == "indoor" && s.turns() {
                     let old = p.value(id, "turn").and_then(|v| v.as_f64()).unwrap_or(0.0);
@@ -119,7 +129,7 @@ impl Project {
             "joint" | "rope" => p.carry_link(id, s, key == "joint"),
             "vehicle" => {
                 p.grow(id.into(), &["travel"], s)?;
-                p.grow_each(id, "wheel", &["at", "radius"], s)
+                p.grow_each(id, "wheel", &[("at", 0.0), ("radius", WheelDesc::default().radius)], s)
             }
             _ => Ok(()),
         })
@@ -127,6 +137,10 @@ impl Project {
     fn carry_point(&mut self, i: Item, key: &str, s: &Spot) -> Result<()> {
         let p = self.value(i, key).as_ref().and_then(vec3).unwrap_or_default();
         self.set(i, key, short(s.point(p)))
+    }
+    /// Ein Ort, der nur manchmal dasteht
+    fn carry_known(&mut self, id: ThingId, key: &str, s: &Spot) -> Result<()> {
+        if self.get(id, key).is_some() { self.carry_point(id.into(), key, s) } else { Ok(()) }
     }
     fn carry_body(&mut self, i: Item, s: &Spot, size: &str) -> Result<()> {
         self.carry_point(i, "pos", s)?;
@@ -146,11 +160,13 @@ impl Project {
         }
         Ok(())
     }
-    /// Dasselbe in jeder Tabelle einer Liste, nur für das, was dasteht
-    fn grow_each(&mut self, id: ThingId, list: &str, keys: &[&str], s: &Spot) -> Result<()> {
+    /// Dasselbe in jeder Tabelle einer Liste. Zu jedem Schlüssel gehört, was ohne ihn gilt
+    fn grow_each(&mut self, id: ThingId, list: &str, keys: &[(&str, f32)], s: &Spot) -> Result<()> {
         let n = self.get(id, list).and_then(|v| Some(v.as_array()?.len())).unwrap_or(0);
-        for k in (0..n).filter(|_| s.scale != 1.0).flat_map(|n| keys.iter().map(move |k| format!("{list}.{n}.{k}"))) {
-            if let Some(v) = self.get(id, &k) {
+        let all = (0..n).filter(|_| s.scale != 1.0).flat_map(|n| keys.iter().map(move |(k, usual)| (n, k, *usual)));
+        for (n, k, usual) in all {
+            let k = format!("{list}.{n}.{k}");
+            if let Some(v) = self.get(id, &k).or_else(|| (usual != 0.0).then(|| json!(usual))) {
                 self.set(id, &k, times(&v, s.scale))?;
             }
         }
@@ -158,9 +174,7 @@ impl Project {
     }
     fn carry_light(&mut self, id: ThingId, s: &Spot) -> Result<()> {
         self.carry_point(id.into(), "pos", s)?;
-        if self.get(id, "target").is_some() {
-            self.carry_point(id.into(), "target", s)?;
-        }
+        self.carry_known(id, "target", s)?;
         // Eine Lampe nach allen Seiten hat keine Richtung
         let round_lamp = self.value(id, "kind").is_none_or(|k| k == "point" || k == "mesh");
         if s.turns() && (self.get(id, "dir").is_some() || !round_lamp) {
@@ -208,7 +222,7 @@ impl Project {
             }
         }
         if s.scale != 1.0 {
-            for k in ["radius", "scale", "path_width", "row", "margin"] {
+            for k in ["radius", "scale", "path_width", "row", "margin", "spacing"] {
                 let v = self.value(id, k).unwrap_or(json!(0));
                 self.set(id, k, times(&v, s.scale))?;
             }

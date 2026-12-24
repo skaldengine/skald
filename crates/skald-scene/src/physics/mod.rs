@@ -13,7 +13,7 @@ pub use joint::JointDesc;
 pub use pin::PinDesc;
 pub use rope::ChainDesc;
 pub(super) use shift::Move;
-pub use vehicle::VehicleDesc;
+pub use vehicle::{VehicleDesc, WheelDesc};
 pub use volume::VolumeDesc;
 
 use anyhow::{Result, ensure};

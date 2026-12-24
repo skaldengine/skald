@@ -142,6 +142,21 @@ fn everything_in_a_prefab_moves_like_in_the_engine() {
 name = \"tor\"
 model = \"tor\"
 pos = [2, 0, 1]
+light = { kind = \"spot\", target = [5, 0, 1] }
+rope = { end = [2, 4, 1] }
+
+[[mist]]
+pos = [1, 0, 2]
+rot = [10, 20, 0]
+
+[[water]]
+pos = [3, 0, 1]
+size = [4, 2]
+top = 2
+fill = [[4, 0, 1]]
+sim = { center = [3, 1], size = [2, 1] }
+swell = { height = 0.5, dir = 10 }
+springs = [{ pos = [2, 0, 1], vel = [1, 0, 0], rate = 1 }]
 
 [[light]]
 kind = \"spot\"
@@ -162,6 +177,7 @@ to = [0, 2, 0]
 [[volume]]
 pos = [1, 1, 1]
 size = [2, 1, 2]
+wind = [3, 0, 0]
 ";
     let g = Place::new("prefab_alles", &[("scenes/s.toml", t)]);
     let mut p = Project::new(g.game());
@@ -177,6 +193,12 @@ size = [2, 1, 2]
         let (l, d, r, v) = (&s.light[0], &s.decal[0], &s.rope[0], &s.volume[0]);
         let mut all = vec![s.entity[0].pos, l.pos, l.dir, d.pos, d.dir, d.size, r.from, r.to, v.pos];
         all.push(glam::Vec3::new(d.spin, r.scale, v.size[0]));
+        let (e, m, w) = (&s.entity[0], &s.mist[0], &s.water[0]);
+        all.extend([e.light.as_ref().unwrap().target.unwrap(), e.rope.as_ref().unwrap().end.unwrap(), v.wind]);
+        all.extend([m.pos, m.rot.into(), m.size, w.pos, w.fill[0], w.springs[0].pos, w.springs[0].vel]);
+        let (sim, dir) = (w.sim.as_ref().unwrap(), w.swell.unwrap().dir);
+        let flat = [w.size, sim.center.unwrap(), sim.size.unwrap(), [w.top.unwrap(), dir], [w.springs[0].radius, 0.0]];
+        all.extend(flat.map(|[x, y]| glam::Vec3::new(x, y, 0.0)));
         all
     };
     let whole = look(&mut p);

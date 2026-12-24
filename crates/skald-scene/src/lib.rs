@@ -29,6 +29,7 @@ mod prefab;
 mod random;
 mod scatter;
 mod sound;
+mod spot;
 mod surface;
 pub mod weather;
 mod zone;
@@ -52,7 +53,7 @@ pub use mist::{MistDesc, MistShape};
 pub use mood::MoodDesc;
 pub use nav::{AgentDesc, AirSpace, DoorDesc, HopDesc, NavDesc, PatchDesc, SpotDesc};
 pub use origin::{Origin, ThingKind};
-pub use physics::{ChainDesc, ClothDesc, JointDesc, PhysicsDesc, PinDesc, VehicleDesc, VolumeDesc};
+pub use physics::{ChainDesc, ClothDesc, JointDesc, PhysicsDesc, PinDesc, VehicleDesc, VolumeDesc, WheelDesc};
 pub use place::{COLUMNS, Column, FLAT as FLAT_COLUMNS, PlaceDesc, Row};
 pub use plane::PlaneDesc;
 pub use prefab::PrefabDesc;
@@ -143,8 +144,8 @@ pub struct SceneDesc {
 #[derive(Clone, Debug)]
 struct Lift {
     at: Vec2,
-    /// Nummern in `entity`, `place`, `light`, `mist`, `water`, `indoor`, `decal`
-    of: [Vec<usize>; 7],
+    /// Nummern in `entity`, `place`, `light`, `mist`, `water`, `indoor`, `decal`, `volume`, `cloth`, `rope`, `joint`
+    of: [Vec<usize>; 11],
 }
 
 impl SceneDesc {

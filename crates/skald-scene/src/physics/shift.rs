@@ -1,6 +1,6 @@
 //! Gelenke, Seile, Stoffe und Räume mit einem Teil der Welt an ihren Platz bringen: große Welten und Prefabs.
 use crate::{Origin, SceneDesc};
-use glam::Vec3;
+use glam::{Quat, Vec3};
 use std::sync::Arc;
 
 /// Wohin ein Prefab seine Dinge stellt
@@ -67,8 +67,11 @@ impl SceneDesc {
             });
             self.cloth.push(c);
         }
+        // Wind und Schwerkraft zählen in den Achsen der Welt: Sie drehen sich mit, aber unten bleibt unten
+        let level = Quat::from_rotation_y((m.turn)([0.0; 3])[0].to_radians());
         for v in &p.volume {
             let mut v = v.clone();
+            (v.wind, v.gravity) = (level * v.wind, v.gravity.map(|g| level * g));
             (v.name, v.pos, v.rot) = ((m.name)(&v.name), (m.point)(v.pos), (m.turn)(v.rot));
             v.size.iter_mut().for_each(|s| *s *= m.scale);
             self.volume.push(v);
