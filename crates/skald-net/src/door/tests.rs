@@ -40,6 +40,7 @@ fn wish(name: &str) -> Wish {
         watch: false,
         known: vec![],
         heir: None,
+        room: None,
     }
 }
 struct Stage {

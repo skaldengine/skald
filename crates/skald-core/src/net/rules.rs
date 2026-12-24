@@ -44,6 +44,10 @@ pub struct NetDesc {
     pub version: String,
     pub port: u16,
     pub directory: String,
+    /// Vermittler für Räume. Angesprochen wird er erst, wenn jemand einen öffnet oder betritt
+    pub relay: String,
+    /// Dürfen dort zwei die Adresse des anderen erfahren, um es ohne ihn zu versuchen?
+    pub direct: bool,
     /// Miteinander reden
     pub voice: Option<VoiceDesc>,
     /// Fertige Teile, die ein Baustein der Engine braucht
@@ -71,6 +75,8 @@ impl Default for NetDesc {
             version: String::new(),
             port: PORT,
             directory: String::new(),
+            relay: String::new(),
+            direct: true,
             voice: None,
             with: vec![],
             thing: BTreeMap::new(),
@@ -204,9 +210,9 @@ impl Rules {
         };
         let messages: Vec<_> = desc.message.iter().map(message).collect::<Result<_>>()?;
         ensure!(messages.len() < 1 << 10, "more than 1023 [message.…] entries");
-        const TAKEN: [&str; 12] = [
+        const TAKEN: [&str; 13] = [
             "takeover", "join", "leave", "watch", "unwatch", "lost", "back", "player", "state", "field", "closed",
-            "games",
+            "games", "room",
         ];
         if let Some(m) = messages.iter().find(|m| TAKEN.contains(&&m.name[..])) {
             anyhow::bail!("[message.{}]: '{0}' is already an event of the engine, choose another name", m.name);

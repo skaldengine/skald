@@ -42,6 +42,15 @@ pub struct Opts {
     /// List the game in this directory, default is the one in net.toml
     #[arg(long, value_name = "ADDRESS")]
     directory: Option<String>,
+    /// Open a room at the relay: others join with its code, and no router has to let anybody in
+    #[arg(long)]
+    room: bool,
+    /// Relay for the room, default is the one in net.toml
+    #[arg(long, value_name = "ADDRESS", requires = "room")]
+    relay: Option<String>,
+    /// Tell nobody in the room the address of this computer, everything goes through the relay
+    #[arg(long, requires = "room")]
+    relay_only: bool,
     /// Only for programs on this computer
     #[arg(long)]
     local: bool,
@@ -55,16 +64,19 @@ pub struct Opts {
 impl Opts {
     /// Für ein ausgeliefertes Spiel
     #[allow(dead_code)]
-    pub fn of(l: Link, scene: Option<String>, keep: Option<PathBuf>) -> Self {
+    pub fn of(l: Link, scene: Option<String>, keep: Option<PathBuf>, players: Option<usize>) -> Self {
         Self {
             scene,
             port: l.port,
-            players: None,
+            players,
             name: l.name,
             tags: String::new(),
             password: l.password,
             tokens: None,
             directory: None,
+            room: l.room,
+            relay: l.relay,
+            relay_only: l.relay_only,
             local: l.local,
             keep,
             seconds: None,
@@ -107,6 +119,9 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {
             local: o.local || base.local,
             player: None,
             public: !o.local,
+            room: o.room,
+            relay: o.relay.clone(),
+            direct: o.relay_only.then_some(false),
             ..base
         })?;
         if let Some(d) = &o.directory {
@@ -119,7 +134,7 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {
     let (words, begin) = (console(), Instant::now());
     let gap = Duration::from_secs_f64(1.0 / rate as f64);
     let (mut next, mut there, mut last) = (begin, BTreeMap::new(), String::new());
-    let mut saved = begin;
+    let (mut saved, mut code) = (begin, None);
     loop {
         while let Ok(l) = words.try_recv() {
             match l.trim() {
@@ -152,6 +167,7 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {
         g.replay.frames.clear();
         g.replay.evals.clear();
         people(&net.borrow(), &mut there);
+        room(&mut net.borrow_mut(), &mut code);
         if saved.elapsed() > Duration::from_secs(1) {
             saved = Instant::now();
             if let Err(e) = keep(&g, o.keep.as_deref()) {
@@ -197,6 +213,14 @@ fn keep(g: &Game, p: Option<&Path>) -> Result<()> {
 }
 fn stats(all: &[(&str, f64)]) -> Value {
     Value::Object(all.iter().map(|(k, v)| (k.to_string(), json!((v * 1000.0).round() / 1000.0))).collect())
+}
+/// Der Code des Raums, sobald der Vermittler ihn hat
+fn room(n: &mut Net, old: &mut Option<String>) {
+    let code = n.room_code();
+    if code.is_some() && code != *old {
+        say(json!({ "event": "room", "join": code }));
+        *old = code;
+    }
 }
 /// Wer kam, wer ging
 fn people(n: &Net, there: &mut BTreeMap<u32, (usize, String)>) {

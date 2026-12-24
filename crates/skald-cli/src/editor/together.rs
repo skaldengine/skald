@@ -40,6 +40,7 @@ impl Together {
             quality: w.quality(),
             seed: w.seed,
             bot,
+            relay: false,
         };
         let mut party = Party::new(&s.e.a, &o)?;
         party.even();

@@ -26,6 +26,13 @@ pub fn seal(key: &Key, what: &[u8], parts: &[&[u8]]) -> [u8; 16] {
     }
     m.finalize().into_bytes().into()
 }
+/// Aus zweien einen, den nur berechnen kann, wer beide kennt
+pub fn mix(a: &Key, b: &Key) -> Key {
+    let mut k = [0; 32];
+    k[..16].copy_from_slice(&seal(a, b"mix left", &[b]));
+    k[16..].copy_from_slice(&seal(a, b"mix right", &[b]));
+    k
+}
 /// In immer gleicher Zeit vergleichen
 pub fn same(a: &[u8; 16], b: &[u8; 16]) -> bool {
     a.iter().zip(b).fold(0, |s, (a, b)| s | (a ^ b)) == 0
@@ -75,7 +82,7 @@ pub fn begin(about: &[u8], psk: &Key, own: Option<&Pair>) -> Result<snow::Handsh
         None => b.build_initiator(),
     }
 }
-const LETTERS: &[u8; 32] = b"abcdefghijkmnpqrstuvwxyz23456789";
+pub(crate) const LETTERS: &[u8; 32] = b"abcdefghijkmnpqrstuvwxyz23456789";
 /// Schlüssel als Text zum Weitergeben, ohne Zeichen, die man verwechselt
 pub fn spell(k: &[u8]) -> String {
     let (mut out, mut acc, mut n) = (String::new(), 0u32, 0);
@@ -125,5 +132,6 @@ mod tests {
         assert!(same(&s, &seal(&k, b"x", &[b"ab", b"c"])));
         assert!(!same(&s, &seal(&k, b"x", &[b"a", b"bc"])) && !same(&s, &seal(&k, b"y", &[b"ab", b"c"])));
         assert_ne!(from_text("a", "b"), from_text("a", "c"));
+        assert!(mix(&k, &[1; 32]) != mix(&k, &[2; 32]) && mix(&k, &[1; 32]) != mix(&[1; 32], &k));
     }
 }

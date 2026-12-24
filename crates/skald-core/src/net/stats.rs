@@ -11,6 +11,9 @@ impl Net {
         let secs = self.now.max(1) as f64 / 1e6;
         let most = self.players.len();
         let mut all = vec![];
+        if let Some((direct, relayed)) = self.room().map(|r| r.ways()) {
+            all.extend([("direct", direct as f64), ("relayed", relayed as f64)]);
+        }
         let sums = |all: &mut Vec<_>, c: &Conn| {
             all.extend([("ping", c.rtt() as f64 / 1e3), ("loss", c.pace.loss)]);
             all.extend([("sent_kb", c.tally.sent_bytes as f64 / 1e3), ("got_kb", c.tally.got_bytes as f64 / 1e3)]);
