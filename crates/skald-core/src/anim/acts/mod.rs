@@ -105,6 +105,8 @@ impl Acts {
                 found.sort();
                 found.dedup();
             }
+            // Jetzt ansehen, sonst stockt das erste Ausweichen
+            found.iter().for_each(|n| drop(clips.0[n].shape(human)));
             out.insert(name.clone(), (d.clone(), found));
         }
         Ok(Self(out))
