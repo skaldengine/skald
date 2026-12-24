@@ -9,6 +9,7 @@ mod patch;
 mod program;
 mod sound;
 mod split;
+mod texts;
 mod trim;
 
 use super::check;
@@ -67,11 +68,9 @@ pub fn build(root: &Workspace, game: &str, o: Opts) -> Result<()> {
         r.ready_for(a.shaders(), SceneDesc::head(&a, &s)?.is_flat(), false)?;
     }
     let mut items = Items::collect(root, game, &a, &mut r)?;
-    trim::trim(
-        &mut items,
-        &root.join("cache/player/textures").join(game),
-        o.textures.unwrap_or(a.info.build.textures),
-    )?;
+    // Auch ein Spiel neben `games/` bekommt seinen Platz darin
+    let small = root.join("cache/player/textures").join(game.trim_start_matches("../"));
+    trim::trim(&mut items, &small, o.textures.unwrap_or(a.info.build.textures))?;
     println!("{} files ready ({:.0} s). Writing …", items.len(), t.elapsed().as_secs_f32());
 
     let title = file_name(&a.info.title).unwrap_or(game.into());
