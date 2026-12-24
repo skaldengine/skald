@@ -90,7 +90,7 @@ fn list(word: Option<&str>) -> Result<Value> {
 }
 
 /// Datei des Spiels, in der das Material schon steht
-fn known(dir: &Path, name: &str) -> Result<Option<PathBuf>> {
+pub(super) fn known(dir: &Path, name: &str) -> Result<Option<PathBuf>> {
     let more = std::fs::read_dir(dir.join("materials")).into_iter().flatten().flatten().map(|f| f.path());
     for f in std::iter::once(dir.join("materials.toml")).chain(more) {
         if f.extension().is_none_or(|e| e != "toml") || !f.exists() {

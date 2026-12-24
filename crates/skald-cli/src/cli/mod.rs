@@ -146,6 +146,10 @@ enum Cmd {
     /// Surfaces in stock, made from rules: brick, asphalt, rust, leather, … Write one into the game as a material
     #[command(subcommand)]
     Material(tools::material::Cmd),
+    /// Models in stock, made from rules: crate, fence, arch, tree, hut, … Write one into the game with a body to
+    /// collide with, its lights and its materials
+    #[command(subcommand)]
+    Model(tools::model::Cmd),
     /// Run a server without graphics and sound. Others join with 'skald play --join ADDRESS'
     Host(net::HostOpts),
     /// Playing together: try a bad line, look for games, make tickets

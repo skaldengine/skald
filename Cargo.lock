@@ -3475,6 +3475,7 @@ dependencies = [
  "skald-matter",
  "skald-net",
  "skald-packages",
+ "skald-props",
  "skald-read",
  "skald-render",
  "skald-sim",
@@ -3659,6 +3660,16 @@ dependencies = [
  "serde",
  "skald-files",
  "toml",
+]
+
+[[package]]
+name = "skald-props"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "glam 0.30.10",
+ "skald-asset",
+ "skald-start",
 ]
 
 [[package]]
