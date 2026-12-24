@@ -20,11 +20,11 @@ impl Engine {
             self.flood = Some(w);
         }
         let w = self.game.world.borrow();
-        let key = (w.zone_key(), self.game.upcoming().is_some());
-        if key == self.key {
+        let (zones, coming) = (w.zone_key(), self.game.upcoming().and(self.game.preparing()));
+        if zones == self.key.0 && coming == self.key.1.as_deref() {
             return;
         }
-        self.key = key;
+        self.key = (zones, coming.map(String::from));
         skald_gpu::mark("entering or leaving", "a zone", Instant::now(), 0);
         let (mut need, mut next) = w.zone_needs();
         need.add(&self.base);
@@ -51,7 +51,16 @@ impl Engine {
             let mut w = self.game.world.borrow_mut();
             (w.scene_name.clone(), w.moved.take())
         };
+        let changed = std::mem::replace(&mut self.changes, self.game.changes) != self.game.changes;
+        if changed && moved.is_none() {
+            self.backlog.clear();
+        }
         if now == self.scene && moved.is_none() {
+            // Dieselbe Szene von vorn: Alles liegt schon auf der Karte, nur Spuren und Figuren sind noch die von eben
+            if changed {
+                self.slots.clear(&self.r);
+                self.r.trail_fresh = true;
+            }
             self.follow_needs();
             return Ok(());
         }
