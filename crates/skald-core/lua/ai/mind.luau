@@ -264,11 +264,12 @@ on_tick(function()
     end
 end, -100)
 
--- Wer fast nie nachdenkt, soll trotzdem gleich merken, dass jemand kommt
+-- Wer fast nie nachdenkt, soll trotzdem gleich merken, dass jemand kommt. Im Kampf weiß er es längst, dort verliert und
+-- sieht er seinen Gegner immer wieder
 for _, name in { "suspicious", "spotted" } do
     on(name, function(ev)
         local me = M.by[ev.who.id]
-        if me and me.slow > 1 then me.next = time.now end
+        if me and me.slow > 1 and me.level ~= "combat" then me.next = time.now end
     end)
 end
 

@@ -60,17 +60,17 @@ fn somebody_reaches_a_place_far_outside_the_mesh() {
     let g = &mut g;
     // Um die Kamera ist es vom ersten Bild an da, weit weg nicht
     assert_eq!(text(g, "nav:spot(v3(0, 0, -20)) ~= nil, nav:spot(v3(0, 0, -200)) == nil"), "true true");
-    g.eval("walker:go_to(v3(4, 0, -200), { speed = 6 })").unwrap();
+    g.eval("walker:go_to(v3(4, 0, -260), { speed = 6 })").unwrap();
     let mut most = 0;
-    for _ in 0..60 {
+    for _ in 0..70 {
         run(g, &a, 40);
         most = most.max(tiles(g));
     }
-    let far = text(g, "dist(walker.pos, v3(4, 0, -200)) < 0.6, walker.going, blocked");
+    let far = text(g, "dist(walker.pos, v3(4, 0, -260)) < 0.6, walker.going, blocked");
     assert_eq!(far, "true there 0", "it stands at {}", text(g, "walker.pos"));
     // Zwei Kreise mit etwas Spielraum, und unterwegs bleibt nichts liegen
     assert!(most < 170, "{most} tiles");
-    assert_eq!(text(g, "nav:spot(v3(0, 0, -110)) == nil, nav:spot(v3(0, 0, -20)) ~= nil"), "true true");
+    assert_eq!(text(g, "nav:spot(v3(0, 0, -130)) == nil, nav:spot(v3(0, 0, -20)) ~= nil"), "true true");
 }
 #[test]
 fn after_a_cut_the_mesh_is_there_at_once() {

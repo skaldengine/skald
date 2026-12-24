@@ -118,7 +118,8 @@ impl Car {
         let path = v.y.atan2(v.with_y(0.0).length().max(1.0));
         let rate = ((path * 0.25 - nose) * 4.0).clamp(-1.5, 1.5);
         let push = self.fixed.inertia.x * 10.0 * (rate - self.s.spin.dot(b.x_axis));
-        let most = self.desc.mass * G * 0.15;
+        // Je mehr vom Gewicht der Fahrer ist, desto mehr kann er: Auf dem Fahrrad ist er fast alles
+        let most = self.desc.mass * G * (0.1 + 0.3 * self.desc.lean.map_or(0.0, |l| l.rider));
         p.t += b.x_axis * push.clamp(-most, most);
     }
     /// Gas und Bremse so, dass kein Rad die Straße verlässt, und in Schräglage so, dass auf jedem genug Last für seinen

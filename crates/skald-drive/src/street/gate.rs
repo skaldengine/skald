@@ -14,10 +14,22 @@ const SURE: f32 = 1.2;
 const SOON: f32 = 25.0;
 /// Weiter weg kommt keiner rechtzeitig, m
 const FAR: f32 = 110.0;
+/// So nah an der Linie entscheidet er sich, m
+const NEAR: f32 = 5.0;
 /// So lange wartet er auf jemanden, der selbst nur wartet, s
 const PATIENCE: f32 = 2.5;
 
 impl Flow {
+    /// Fährt er jetzt über die Kreuzung vor ihm? Wer sich einmal entschieden hat, zögert nicht mehr, außer etwas hält
+    /// ihn an der Linie fest
+    pub(super) fn goes(&self, i: usize, gate: Option<(f32, f32)>) -> bool {
+        let a = &self.agents[i];
+        let link = &self.net.links[a.link as usize];
+        let front = link.path.len - a.s - self.kind(a).long;
+        let near = link.lane() && a.next != NONE && front < (a.v * 1.5).max(NEAR);
+        let held = a.v < 0.1 && gate.is_some_and(|g| g.0 < 3.5);
+        near && !held && (a.goes || gate.is_none_or(|g| g.0 > front + 1.5))
+    }
     /// Wo er wegen der Kreuzung halten muss: Meter bis dorthin und das Tempo dessen, dem er folgt
     pub(super) fn gate(&self, i: usize) -> Option<(f32, f32)> {
         let a = &self.agents[i];
@@ -51,7 +63,7 @@ impl Flow {
                 _ => (),
             }
         }
-        if late {
+        if late || a.goes {
             return self.beside(i, a, turn, before);
         }
         let stopped = a.wait > 0.4 && front < 4.0;
@@ -95,18 +107,26 @@ impl Flow {
             if far > FAR {
                 break;
             }
+            let waits = b.v < 0.3 && far < 5.0;
             if b.next != f.link {
+                if waits {
+                    break;
+                }
                 continue;
             }
-            let waits = b.v < 0.3 && far < 5.0;
             let mine = (a.wait, j) > (b.wait, i);
             let blocks = match f.duty {
+                _ if b.goes => true,
                 Duty::Order => waits && b.wait > 0.4 && !mine,
                 _ if waits && a.wait > PATIENCE && mine => false,
                 _ => (far + f.theirs[0]) / b.v.max(3.0) < gone + SURE,
             };
             if blocks {
                 return true;
+            }
+            // An dem, der an der Linie steht, kommt von hinten keiner vorbei
+            if waits {
+                break;
             }
         }
         false

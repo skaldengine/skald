@@ -37,6 +37,7 @@ pub struct Flow {
 struct Act {
     pull: f32,
     see: Option<See>,
+    goes: bool,
 }
 /// Beschleunigung hinter einem, der `gap` Meter voraus `ahead` m/s fährt
 fn follow(v: f32, want: f32, gap: f32, ahead: f32, pull: f32) -> f32 {
@@ -147,10 +148,11 @@ impl Flow {
         }
         let mut pull = follow(a.v, want, f32::MAX, 0.0, kind.pull);
         let thing = see.as_ref().and_then(|s| s.lead);
-        for (gap, v) in [self.ahead(i), self.gate(i), thing].into_iter().flatten() {
+        let gate = self.gate(i);
+        for (gap, v) in [self.ahead(i), gate, thing].into_iter().flatten() {
             pull = pull.min(follow(a.v, want, gap, v, kind.pull));
         }
-        Act { pull, see }
+        Act { pull, see, goes: self.goes(i, gate) }
     }
     pub fn step(&mut self, dt: f32, things: &[Thing]) {
         self.now += dt;
@@ -171,6 +173,7 @@ impl Flow {
         for (i, act) in acts.into_iter().enumerate() {
             let (a, Some(act)) = (&mut self.agents[i], act) else { continue };
             a.v = (a.v + act.pull * dt).max(0.0);
+            a.goes = act.goes;
             a.s += a.v * dt;
             a.wait = if a.v < 0.3 {
                 a.wait + dt
@@ -182,7 +185,9 @@ impl Flow {
             let goal = act.see.as_ref().map_or(0.0, |s| s.aside);
             let rate = (0.25 * a.v + 0.1).min(1.4) * dt;
             a.aside += (goal - a.aside).clamp(-rate, rate);
-            let stuck = act.see.as_ref().is_some_and(|s| s.lead.is_some_and(|l| l.0 < 7.0)) && a.v < 0.5;
+            // Was steht, sieht er schon von weitem und fährt daran vorbei, statt erst dahinter anzuhalten
+            let lead = act.see.as_ref().and_then(|s| s.lead);
+            let stuck = lead.is_some_and(|l| l.0 < 7.0 && a.v < 0.5 || l.0 < 35.0 && l.1 < 0.3);
             a.held = if stuck { a.held + dt } else { (a.held - dt * 0.5).clamp(0.0, 4.0) };
             a.horn -= dt;
             if a.horn <= 0.0 && act.see.is_some_and(|s| s.honk) {
@@ -238,7 +243,7 @@ impl Flow {
         }
         let net = self.net.clone();
         let a = &mut self.agents[i];
-        (a.link, a.prev, a.s, a.v, a.loose) = (link, NONE, s, 0.0, false);
+        (a.link, a.prev, a.s, a.v, a.loose, a.goes) = (link, NONE, s, 0.0, false, false);
         (a.wait, a.held) = (0.0, 0.0);
         a.aside = (pos - at).dot(super::path::right(way));
         a.choose(&net);

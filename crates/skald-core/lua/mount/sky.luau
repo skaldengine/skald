@@ -74,6 +74,7 @@ function S.go(h, way, dt, c)
     p = v3(p.x, math.max(p.y, under(p + UP * 3) + clear), p.z)
     s.at, s.yaw = p, yaw
     creature.pull(h.trail, p)
+    creature.place(h.trail)
 end
 
 -- Ohne Reiter zu jemandem fliegen und neben ihm landen. Gibt die Entfernung zurück

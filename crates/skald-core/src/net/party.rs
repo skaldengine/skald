@@ -259,8 +259,9 @@ impl Member {
         let (w, own) = (self.game.world.borrow(), n.own_things());
         for (id, l) in n.stage.live.iter().filter(|l| !own.contains(l.0)) {
             let (Some(p), Some(q), Some(e)) = (a.1.get(&l.net), b.1.get(&l.net), w.get(*id)) else { continue };
-            // Hängt es an etwas, folgt es dem, und ein Sprung hat kein Dazwischen
-            if !e.visible || e.attach.is_some() || p.distance(*q) > 1.0 {
+            // Hängt es an etwas oder reitet es, folgt es dem, und ein Sprung hat kein Dazwischen
+            let rides = e.char.as_ref().is_some_and(|c| c.mount.is_some());
+            if !e.visible || e.attach.is_some() || rides || p.distance(*q) > 1.0 {
                 continue;
             }
             let d = p.lerp(*q, u).distance(e.pos);

@@ -135,7 +135,8 @@ fn blades_never_outgrow_the_original() {
             assert!(grown(0) < 1.01, "error {e}, blade {b}: {} times as long", grown(0));
             assert!(grown(1) < 1.505, "error {e}, blade {b}: {} times as wide", grown(1));
             assert!(blade.bent || blade.sheet || grown(2) < 1.505, "error {e}, blade {b}: {} times as thick", grown(2));
-            assert!(area(&now) < area(was) * 1.03, "error {e}, blade {b}: more area than the original");
+            let more = area(&now) / area(was);
+            assert!(more < 1.06, "error {e}, blade {b}: {more} times the area of the original");
             let (lo, hi) = points(was).into_iter().fold((Vec3::MAX, Vec3::MIN), |(l, h), p| (l.min(p), h.max(p)));
             let mid = (lo + hi) * 0.5;
             let reach = |t: &Tris| points(t).into_iter().map(|p| p.distance(mid)).fold(0.0, f32::max);

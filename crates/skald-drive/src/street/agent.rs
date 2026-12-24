@@ -29,6 +29,8 @@ pub struct Agent {
     pub wait: f32,
     /// Und seit denen ihm etwas im Weg steht, das nicht zum Verkehr gehört
     pub held: f32,
+    /// Es hat sich entschieden, über die Kreuzung vor ihm zu fahren. Die anderen richten sich danach
+    pub goes: bool,
     /// So zügig fährt sein Mensch, 1 = wie erlaubt
     pub temper: f32,
     /// Sekunden bis zum nächsten Hupen
@@ -51,6 +53,7 @@ impl Agent {
             aside: 0.0,
             wait: 0.0,
             held: 0.0,
+            goes: false,
             temper,
             horn: 0.0,
             dice,

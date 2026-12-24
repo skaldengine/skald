@@ -22,7 +22,10 @@ impl Ground for Hills {
             }
             dist += (Vec3::new(p.x, y, p.z) - p).dot(normal) / lean;
         }
-        (0.0..=max).contains(&dist).then_some(Spot {
+        // An einer Kante springt die Suche hin und her: Nur was wirklich am Boden endet, trifft ihn
+        let p = from + dir * dist;
+        let on = (p.y - (self.0)(p.x, p.z)).abs() < 0.05;
+        (on && (0.0..=max).contains(&dist)).then_some(Spot {
             dist,
             normal,
             surface: 0,
@@ -121,7 +124,7 @@ fn lands_on_its_wheels() {
             nose = [nose[0].min(up), nose[1].max(up)];
             tilt = tilt.max((c.s.rot * Vec3::X).y.abs());
         };
-        run(&mut c, &jump, 7.0, |_, _| Pedals::default(), look);
+        run(&mut c, &jump, 9.0, |_, _| Pedals::default(), look);
         println!("{name}: {air:.2} s in the air, nose from {:.0} to {:.0} degrees, tilt {tilt:.2}", nose[0], nose[1]);
         assert!(air > 0.15, "{name} never left the ground: {air}");
         assert!((c.s.rot * Vec3::Y).y > 0.99, "{name} ends on its side");

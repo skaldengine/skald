@@ -85,6 +85,11 @@ local function come(h, dt)
         h.best, h.lost = math.huge, 0
         return
     end
+    -- Geht der andere weiter, zählt der Weg zu seinem neuen Ort. Sonst gälte es als hängen geblieben, nur weil der
+    -- Abstand gleich bleibt
+    if not h.last or dist(w.pos, h.last) > 2 then
+        h.last, h.best = w.pos, math.huge
+    end
     -- Beim Folgen erst loslaufen, wenn der Abstand wirklich größer wird
     h.goes = far > stop + (if h.goes then 0.3 else 2)
     if not h.goes then
@@ -121,7 +126,7 @@ end
 
 function F.go(h, mode, w)
     h.mode, h.who, h.best, h.lost, h.spot, h.goes = mode, w, math.huge, 0, nil, false
-    h.idle = rand(2, 6)
+    h.idle, h.last = rand(2, 6), nil
     if mode == "free" then h.home = h.e.pos end
     if h.e.clip == "graze" and mode ~= "free" then h.e:stop(0.4) end
 end
