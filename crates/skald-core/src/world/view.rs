@@ -34,6 +34,7 @@ impl World {
             shades: self.shades.all.clone(),
             waters: self.shades.waters.clone(),
             compute: self.steps.compute.clone(),
+            asked: self.steps.asked(self.clock()),
             screens: self.screens.view(self.clock()),
             crowd: self.sim.as_ref().and_then(|l| l.crowd(self)),
             snow_cover: if self.scene.weather.is_some() { 0.0 } else { self.scene.env.snow_cover },

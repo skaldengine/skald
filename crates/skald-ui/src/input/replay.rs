@@ -90,6 +90,7 @@ fn json(v: &impl serde::Serialize) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::input::CellRead;
     use glam::Vec2;
     #[test]
     fn replay_round_trip() {
@@ -99,13 +100,15 @@ mod tests {
         let b =
             Input { at: Some(Vec2::new(3.5, 900.0)), wheel: -1.0, down: actions.bit("menu_ok").unwrap(), ..a.clone() };
         let c = Input { pull: [0.0, 0.25, 0.0, 0.0], dt: 0.1, pad: true, ..Default::default() };
+        let cell = CellRead { step: "ripples".into(), cell: 7, value: [0.5, 0.0, -1.0, 1e-7] };
+        let d = Input { dt: 0.1, cells: Some([cell].into()), ..Default::default() };
         let evals =
             vec![(0, "a = 1".into()), (1, "b = \"zwei\"\nc = 3".into()), (1, "d = 4".into()), (3, "e = 5".into())];
         let mut r = Replay {
             seed: 9,
             scene: "x".into(),
             evals,
-            frames: vec![a.clone(), a, b, c],
+            frames: vec![a.clone(), a, b, c, d],
             actions: actions.clone(),
             ..Default::default()
         };

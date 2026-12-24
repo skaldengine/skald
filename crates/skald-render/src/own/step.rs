@@ -3,12 +3,29 @@
 use super::{OwnLook, Shade};
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
-use std::collections::HashMap;
+use std::{
+    collections::HashMap,
+    sync::{Arc, Mutex},
+};
 
 /// So viele Zellen hat ein Schritt höchstens, und alle einer Szene zusammen. Ihre Nummern stehen als `f32` in der
 /// Tabelle der Werte, das geht genau bis 2^24
 const MOST: u64 = 1 << 21;
 const TOTAL: u64 = 1 << 22;
+
+/// Nach so vielen Zellen darf ein Skript gleichzeitig fragen
+pub const MOST_ASKED: usize = 256;
+
+/// Was in einer Zelle stand, nach der jemand gefragt hat
+#[derive(Clone, Debug, PartialEq)]
+pub struct CellAnswer {
+    /// Name des Schritts
+    pub step: String,
+    pub cell: u32,
+    pub value: [f32; 4],
+}
+/// Hier legt der Renderer die neuesten Antworten ab. So muss niemand auf ihn warten, der sie abholt
+pub type CellAnswers = Arc<Mutex<Vec<CellAnswer>>>;
 
 /// Wo der Speicher eines Schritts liegt, nach Namen: jetzt und im letzten Bild
 pub(crate) type Grids = HashMap<String, [[f32; 4]; 2]>;
@@ -40,7 +57,7 @@ impl Default for ComputeDesc {
     }
 }
 impl ComputeDesc {
-    pub(crate) fn cells(&self) -> [u32; 3] {
+    pub fn cells(&self) -> [u32; 3] {
         [0, 1, 2].map(|k| self.size.get(k).copied().unwrap_or(1))
     }
     fn count(&self) -> u64 {

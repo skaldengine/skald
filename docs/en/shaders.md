@@ -433,9 +433,23 @@ print(world:compute("ripples").hit[3])                                -- what sc
 | `cell(id)` | One cell |
 | `size` | Number of cells. `size.x == 0`: this scene has no such step, then everything is 0 |
 
-Steps run in the order of the scene, before anything is drawn. A `cell` may read the grids of the steps above its own. All cells of a step are computed at the same time, that is why it sees its own only as they were. They live on the graphics card: scripts cannot read them, a saved game contains the values but not the cells, and a rewound or restarted scene begins with empty ones. To begin anew at any time, give it a value for that: `if (v.clear) return 0;`.
+Steps run in the order of the scene, before anything is drawn. A `cell` may read the grids of the steps above its own. All cells of a step are computed at the same time, that is why it sees its own only as they were. They live on the graphics card: a saved game contains the values but not the cells, and a rewound or restarted scene begins with empty ones. To begin anew at any time, give it a value for that: `if (v.clear) return 0;`.
 
 A cell takes 32 bytes, and every step computes all of them: 256 × 256 costs little, a million cells sixty times a second do not. Take a smaller grid or a lower `rate` first.
+
+### Reading cells from a script
+
+`world:cell(name, x, y, z)` returns the four numbers of one cell, counted from 0 as in the shader:
+
+```lua
+local x = math.floor((boat.pos.x / 10 + 0.5) * 256)
+local z = math.floor((boat.pos.z / 10 + 0.5) * 256)
+local height = world:cell("ripples", x, z) or 0
+```
+
+The graphics card is a few frames behind, so the first call returns `nil`, and later ones what the cell held two or three frames ago. Go on asking every frame as long as you want to know it: a cell nobody has asked for within the last second is no longer fetched. At most 256 cells at a time. To know something about all of them, such as how much is burning, write a second, small `[[compute]]` that sums up the first, and read its cell.
+
+What the script gets to know is part of a recording, so a rewound or replayed game runs the same way again. Where nothing is drawn it stays `nil`: in `skald test`, in `skald check` and on a server. With [several players](networking.md) every computer has its own cells, therefore let only one of them decide something by it.
 
 ## The whole picture
 

@@ -1,0 +1,164 @@
+//! Der Text aller Shader des Spiels, jeder in seinem Namensraum, und dahinter die Schalter über sie alle.
+use super::super::{Does, Kind, OwnShader, Shelf};
+use anyhow::{Result, ensure};
+use std::collections::BTreeSet;
+
+/// Ein Text mit allem, was er einbindet
+#[derive(Default)]
+struct Spliced {
+    text: String,
+    /// Dateien der Engine kommen nach oben, außerhalb der Namensräume
+    engine: BTreeSet<String>,
+    /// Makros gelten nur bis zum Ende ihres Shaders
+    macros: BTreeSet<String>,
+}
+impl Spliced {
+    fn add(&mut self, shelf: &Shelf, text: &str, label: &str, seen: &mut Vec<String>) -> Result<()> {
+        self.text += &format!("#line 1 \"{label}\"\n");
+        for (n, l) in text.lines().enumerate() {
+            let t = l.trim();
+            let file = t.strip_prefix("#include").map(|r| r.trim().trim_matches(['"', '<', '>']));
+            if let Some(file) = file {
+                if let Some((other, name)) = shelf.sources.get(file) {
+                    ensure!(seen.len() < 32, "{label}, line {}: a shader can include at most 32 files", n + 1);
+                    if !seen.iter().any(|s| s == file) {
+                        seen.push(file.into());
+                        self.add(shelf, other, name, seen)?;
+                    }
+                    self.text += &format!("#line {} \"{label}\"\n", n + 2);
+                    continue;
+                }
+                self.engine.insert(file.into());
+                self.text += "\n";
+                continue;
+            }
+            if t.starts_with("#pragma once") {
+                self.text += "\n";
+                continue;
+            }
+            if let Some(m) = t.strip_prefix("#define ") {
+                let end = m.find(|c: char| !(c.is_alphanumeric() || c == '_')).unwrap_or(m.len());
+                self.macros.insert(m[..end].into());
+            }
+            self.text += l;
+            self.text += "\n";
+        }
+        Ok(())
+    }
+}
+
+pub(super) fn game(shelf: &Shelf) -> Result<String> {
+    let (mut top, mut all) = (BTreeSet::new(), String::new());
+    for s in &shelf.shaders {
+        let mut one = Spliced::default();
+        one.add(shelf, &s.text, &s.label, &mut vec![format!("{}.slang", s.name)])?;
+        top.append(&mut one.engine);
+        all += &format!("namespace own {{ namespace s_{} {{\n", s.name);
+        if s.values.is_empty() {
+            all += "struct Values { int none; };\n";
+        }
+        all += &one.text;
+        all += "#line default\n";
+        all += &load(s);
+        all += "} }\n";
+        one.macros.iter().for_each(|m| all += &format!("#undef {m}\n"));
+    }
+    top.insert("own_api.slang".into());
+    let more = shelf.shaders.iter().any(|s| s.does.particle || s.does.ribbon);
+    if more {
+        top.insert("own_more.slang".into());
+    }
+    let cell = shelf.shaders.iter().any(|s| s.does.cell);
+    if cell {
+        top.insert("own_cell.slang".into());
+    }
+    let screen = shelf.shaders.iter().any(|s| s.does.screen);
+    if screen {
+        top.insert("own_screen.slang".into());
+    }
+    if shelf.shaders.iter().any(|s| s.does.water) {
+        top.insert("own_pool.slang".into());
+    }
+    let mut out: String = top.iter().map(|f| format!("#include \"{f}\"\n")).collect();
+    out += &all;
+    out += &switch(shelf, "void own_surface_of(Frame* f, uint nr, uint at, inout own::Surface s, own::Point p)", |s| {
+        s.does.surface.then(|| format!("own::s_{0}::surface(s, p, own::s_{0}::load_values(f, at)); break;", s.name))
+    });
+    out += &switch(shelf, "void own_decal_of(Frame* f, uint nr, uint at, inout own::Surface s, own::Point p)", |s| {
+        s.does.decal.then(|| format!("own::s_{0}::decal(s, p, own::s_{0}::load_values(f, at)); break;", s.name))
+    });
+    if shelf.shaders.iter().any(|s| s.does.water) {
+        out += &switch(shelf, "void own_water_of(Frame* f, uint nr, uint at, inout own::Water w, own::Point p)", |s| {
+            s.does.water.then(|| format!("own::s_{0}::water(w, p, own::s_{0}::load_values(f, at)); break;", s.name))
+        });
+    }
+    out += "/// In Metern in der Welt\n";
+    out += &switch(shelf, "float3 own_move_of(Frame* f, uint nr, uint at, own::Point p)", |s| {
+        s.does.moves.then(|| format!("return own::s_{0}::move(p, own::s_{0}::load_values(f, at));", s.name))
+    });
+    out += &switch(shelf, "bool own_hole_of(Frame* f, uint nr, uint at, own::Point p)", |s| {
+        s.does.holes.then(|| format!("return own::s_{0}::hole(p, own::s_{0}::load_values(f, at));", s.name))
+    });
+    let drawn = |has: fn(Does) -> bool, kind: &str, name: &str| {
+        let head = format!("float4 own_{name}_of(Frame* f, uint nr, uint at, own::{kind} p)");
+        switch(shelf, &head, |s| {
+            has(s.does).then(|| format!("return own::s_{0}::{name}(p, own::s_{0}::load_values(f, at));", s.name))
+        })
+    };
+    if more {
+        out += &drawn(|d| d.particle, "Particle", "particle");
+        out += &drawn(|d| d.ribbon, "Ribbon", "ribbon");
+    }
+    if cell {
+        out += &drawn(|d| d.cell, "Cell", "cell");
+    }
+    if screen {
+        out += &switch(shelf, "float3 own_screen_of(Frame* f, uint nr, uint at, own::Pixel p)", |s| {
+            s.does.screen.then(|| format!("return own::s_{0}::screen(p, own::s_{0}::load_values(f, at));", s.name))
+        });
+    }
+    Ok(out)
+}
+fn switch(shelf: &Shelf, head: &str, case: impl Fn(&OwnShader) -> Option<String>) -> String {
+    let mut t = format!("{head} {{\n    switch (nr) {{\n");
+    for (k, s) in shelf.shaders.iter().enumerate() {
+        if let Some(c) = case(s) {
+            t += &format!("    case {}: {c}\n", k + 1);
+        }
+    }
+    t += "    default: break;\n    }\n";
+    t += if head.starts_with("bool") {
+        "    return false;\n}\n"
+    } else if head.starts_with("float3") {
+        "    return float3(0);\n}\n"
+    } else if head.starts_with("float4") {
+        "    return float4(0);\n}\n"
+    } else {
+        "}\n"
+    };
+    t
+}
+/// Werte aus der Tabelle holen, je Feld eine Zeile. Gegenstück: `table.rs`
+fn load(s: &OwnShader) -> String {
+    let mut t = String::from("Values load_values(Frame* f, uint at) {\n    Values v;\n    float4 r;\n");
+    if s.values.is_empty() {
+        t += "    v.none = 0;\n";
+    }
+    for (k, v) in s.values.iter().enumerate() {
+        let n = &v.name;
+        t += &format!("    r = f->own[at + {k}];\n    ");
+        t += &match v.kind {
+            Kind::Float(n4) => format!("v.{n} = r.{};\n", &"xyzw"[..n4]),
+            Kind::Int => format!("v.{n} = int(r.x);\n"),
+            Kind::Bool => format!("v.{n} = r.x != 0;\n"),
+            Kind::Image => {
+                format!("v.{n}.color_id = int(r.x);\n    v.{n}.normal_id = int(r.y);\n    v.{n}.orm_id = int(r.z);\n")
+            }
+            Kind::Grid => format!(
+                "v.{n}.data = f->grids + uint(r.x);\n    v.{n}.size = int3(int(r.y), int(r.z), int(abs(r.w)));\n    \
+                 v.{n}.wrap = r.w < 0;\n"
+            ),
+        };
+    }
+    t + "    return v;\n}\n"
+}

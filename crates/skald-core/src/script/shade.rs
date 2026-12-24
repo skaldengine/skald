@@ -31,6 +31,13 @@ pub(super) fn world<M: UserDataMethods<WorldU>>(m: &mut M) {
 }
 /// `world:compute("ripples", { at = v3(1, 0, 2) })`: Werte für einen Schritt mit eigenem Speicher
 fn compute<M: UserDataMethods<WorldU>>(m: &mut M) {
+    // `world:cell("life", 10, 20)`: vier Zahlen, oder viermal nil, solange die Karte noch nicht geantwortet hat
+    m.add_method("cell", |lua, _, (name, x, y, z): (String, f64, Option<f64>, Option<f64>)| {
+        let at = [x, y.unwrap_or(0.0), z.unwrap_or(0.0)];
+        let v = attempt(lua, |w| w.cell(&name, at).map_err(|e| err(e.context("world:cell"))))?;
+        let n = |k: usize| v.map(|v| v[k]);
+        Ok((n(0), n(1), n(2), n(3)))
+    });
     m.add_method("compute", |lua, _, (name, v): (String, Option<Value>)| {
         if let Some(s) = values(lua, "world:compute", v)? {
             attempt(lua, |w| w.set_compute(&name, s).map_err(|e| err(e.context("world:compute"))))?;

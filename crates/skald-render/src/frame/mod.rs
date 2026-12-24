@@ -4,6 +4,7 @@ mod cards;
 mod composite;
 mod compute;
 mod contact;
+mod ctx;
 mod data;
 mod decals;
 mod denoise;
@@ -67,35 +68,12 @@ pub use upscale::{Libraries, Method};
 
 use crate::{MAX_INST, Renderer, View, land::LandGpu};
 use anyhow::{Context, Result};
+use ctx::Ctx;
 use eye::Eye;
 use geometry::Task;
 use instances::Scene;
-use skald_gpu::{Cmd, Pipelines};
+use skald_gpu::Cmd;
 use skald_work::part;
-
-/// Was jeder Schritt sehen darf
-pub struct Ctx<'a> {
-    v: &'a View,
-    t: &'a Targets,
-    pl: &'a Pipelines,
-    /// Adresse der Rahmendaten, siehe `data.rs`
-    f: u64,
-    /// Welche Hälfte der Bilderpaare zu diesem und welche zum letzten Bild gehört
-    cur: usize,
-    old: usize,
-    eye: &'a Eye,
-    last: &'a Last,
-    /// 1: Dieses Bild schließt an keines an, 2: nur die Verläufe in Renderauflösung beginnen neu
-    reset: u32,
-    /// Adresse der gemessenen Belichtung
-    expo: u64,
-    /// Anteil von allem, was in Massen fliegt
-    crowd: f32,
-    /// Bild mit dem Licht in der Haut, siehe `skin.rs`
-    skin: u32,
-    /// Erste Zeile der Shader des Spiels an Teilchen, Bändern, in Rechenschritten und über dem Bild
-    looks: [u32; 5],
-}
 
 impl Renderer {
     pub(crate) fn record(&mut self, cmd: &mut Cmd, v: &View) -> Result<()> {
@@ -126,6 +104,10 @@ impl Renderer {
         let (cur, old) = ((self.n & 1) as usize, 1 - (self.n & 1) as usize);
         self.stats = self.passes.geometry.sieve.counts(now);
         self.contrast = self.passes.post.develop.contrast(self.n);
+        let cells = self.passes.compute.answers(now);
+        if !cells.is_empty() {
+            *self.cells.lock().unwrap_or_else(|e| e.into_inner()) = cells;
+        }
         if self.n == 0 || reset == 1 {
             (self.last.vp, self.last.cam) = (eye.vp_clean, eye.pos);
         }
@@ -206,7 +188,7 @@ impl Renderer {
         p.geometry.mine = own.shown() || fields.own;
         p.geometry.sticky = sticky;
         p.geometry.soil = if own.land || sticky { 2 } else { !v.decals.is_empty() as usize };
-        p.compute.record(cmd, &x);
+        p.compute.record(cmd, &x, now)?;
         cmd.scope("tracks+sky", |cmd| {
             p.tracks.record(cmd, &x, shift);
             p.weather.before(cmd, &x);

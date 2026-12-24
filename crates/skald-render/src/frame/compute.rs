@@ -1,8 +1,14 @@
 //! Rechenschritte des Spiels mit eigenem Speicher, `[[compute]]` in der Szene. Jeder hat zwei Hälften: Aus der einen
 //! liest er, in die andere schreibt er. Wie oft, hängt nur an der Uhr des Spiels, nicht an den Bildern je Sekunde.
+mod asked;
+
 use super::Ctx;
-use crate::{View, own::Grids};
+use crate::{
+    View,
+    own::{CellAnswer, Grids},
+};
 use anyhow::Result;
+use asked::Asked;
 use bytemuck::{Pod, Zeroable};
 use skald_gpu::{Buffer, Cmd, Gpu, Pipe, Pipelines};
 
@@ -71,6 +77,7 @@ pub struct Compute {
     pool: Option<Buffer>,
     all: Vec<Grid>,
     time: f32,
+    asked: Asked,
 }
 fn pipe(pl: &mut Pipelines) -> Option<Pipe> {
     let file = "own_cells.slang";
@@ -78,7 +85,7 @@ fn pipe(pl: &mut Pipelines) -> Option<Pipe> {
 }
 impl Compute {
     pub fn new(pl: &mut Pipelines) -> Self {
-        Self { pipe: pipe(pl), pool: None, all: vec![], time: 0.0 }
+        Self { pipe: pipe(pl), pool: None, all: vec![], time: 0.0, asked: Asked::default() }
     }
     /// Das Spiel hat inzwischen einen solchen Shader bekommen
     pub fn want(&mut self, pl: &mut Pipelines) -> Result<()> {
@@ -146,9 +153,22 @@ impl Compute {
     pub fn addr(&self) -> u64 {
         self.pool.as_ref().map_or(0, |p| p.addr)
     }
+    /// Die Zellen kopieren, nach denen ein Skript fragt, so wie sie in diesem Bild sind
+    fn answer(&mut self, cmd: &Cmd, v: &View, n: u64) -> Result<()> {
+        let Some(pool) = &self.pool else { return Ok(()) };
+        let of = |[step, cell]: &[u32; 2]| {
+            let g = self.all.get(*step as usize).filter(|g| u64::from(*cell) < g.count())?;
+            Some((g.name.clone(), *cell, (g.first + g.half * g.count() + u64::from(*cell)) * CELL))
+        };
+        self.asked.copy(cmd, pool, v.asked.iter().filter_map(of).collect(), n)
+    }
+    /// Antworten auf ältere Fragen, siehe [`crate::Renderer::cells`]
+    pub fn answers(&mut self, n: u64) -> Vec<CellAnswer> {
+        self.asked.take(n)
+    }
     /// Kommt vor allem, was Shader des Spiels ruft. Ein Schritt liest nur Fertiges von denen, die vor ihm stehen
-    pub fn record(&self, cmd: &Cmd, x: &Ctx) {
-        let (Some(p), Some(pool)) = (self.pipe, &self.pool) else { return };
+    pub fn record(&mut self, cmd: &Cmd, x: &Ctx, n: u64) -> Result<()> {
+        let (Some(p), Some(pool)) = (self.pipe, &self.pool) else { return Ok(()) };
         // Die Hälfte, in die es gleich schreibt, liest das vorige Bild vielleicht noch
         cmd.barrier();
         for (k, g) in self.all.iter().enumerate() {
@@ -174,6 +194,7 @@ impl Compute {
                 cmd.barrier();
             }
         }
+        self.answer(cmd, x.v, n)
     }
 }
 

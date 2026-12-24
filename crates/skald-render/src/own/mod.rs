@@ -20,7 +20,7 @@ pub use given::{Given, Shade};
 pub use look::{Hook, OwnLook};
 pub use parse::{Does, Kind, OwnValue};
 pub(crate) use step::Grids;
-pub use step::{ComputeDesc, ScreenAt, ScreenDesc, ScreenView};
+pub use step::{CellAnswer, CellAnswers, ComputeDesc, MOST_ASKED, ScreenAt, ScreenDesc, ScreenView};
 pub use stock::Stock;
 pub(crate) use stock::{OwnMat, Owned};
 pub(crate) use table::{Rows, Table, flags};
