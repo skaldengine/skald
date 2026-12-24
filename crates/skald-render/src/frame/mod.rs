@@ -122,11 +122,9 @@ impl Renderer {
         };
         let rich = self.res.is_rich(things, v);
         let mut grids = self.passes.compute.plan(&self.gpu, v)?;
-        if !v.screens.is_empty() {
-            let (small, full) = (&t.hdr[cur], &t.full.ldr);
-            let whole = [small, full].map(|i| [i.w(), i.h()]);
-            self.passes.screens.plan(cmd, v, whole, self.live, &mut grids)?;
-        }
+        // Auch ohne Schritt: Eigene Bilder, die niemand mehr schreibt, werden dabei frei
+        let whole = [&t.hdr[cur], &t.full.ldr].map(|i| [i.w(), i.h()]);
+        self.passes.screens.plan(cmd, v, whole, self.live, &mut grids)?;
         let own = self.own.build(&self.res, v, things, &grids, self.n);
         let mut lists = std::mem::take(&mut self.lists);
         let has = {

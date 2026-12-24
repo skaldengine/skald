@@ -177,7 +177,7 @@ impl Compute {
     pub fn answers(&mut self, n: u64) -> Vec<CellAnswer> {
         self.asked.take(n)
     }
-    /// Kommt vor allem, was Shader des Spiels ruft. Ein Schritt liest nur Fertiges von denen, die vor ihm stehen
+    /// Kommt vor allem, was Shader des Spiels ruft. Ein Schritt liest nur Fertiges von denen, die vor ihm stehen.
     /// `again`: Wer in diesem Bild nichts zu tun hat, macht seinen letzten Schritt noch einmal. Das ändert nichts, aber so
     /// lässt sich messen, was er kostet, während die Uhr steht
     pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, n: u64, again: bool) -> Result<()> {
