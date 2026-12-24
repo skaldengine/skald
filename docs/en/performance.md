@@ -121,7 +121,7 @@ A path like `step/characters` means that the part belongs to `step`, so do not a
 | `view` | Which things the card gets to see | Fewer entities. `far` on small things |
 | `record` | Commands for the graphics card | Depends on the settings, not on the scene |
 
-`skald perf scripts` plays 900 steps without drawing and looks a thousand times per second which line is running. The time includes what the line calls in the engine. The usual finding is a script that searches all entities every frame for every entity. Keep references instead of calling `world:find` in inner loops, and make decisions that do not need every frame in a loop with `wait(0.2)` inside `go`. The dev mode warns above 3 ms and names the lines.
+`skald perf scripts` plays 900 steps without drawing and looks a thousand times per second which line is running. The time includes what the line calls in the engine. The usual finding is a script that searches all entities every frame for every entity. Keep references instead of calling `world:find` in inner loops, and make decisions that do not need every frame in a loop with `wait(0.2)` inside `go`. Reading and setting a single number, such as `world.env.fog` or `world.sky.time`, costs next to nothing. A colour or a table, such as `world.env.zenith` or `world.env.grade`, is much slower, so keep it in a variable while it does not change. The dev mode warns above 3 ms and names the lines.
 
 ### Which core does what
 
