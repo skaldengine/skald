@@ -172,8 +172,8 @@ impl Renderer {
         };
         self.passes.world.make_room(&self.gpu, &self.res, &skins, rays)?;
         drop(timing);
-        self.passes.tracks.map.follow(v, eye.pos, self.trail_fresh, self.off());
-        let cached = self.quality.gi && self.quality.cache;
+        let (off, cached) = (self.off(), self.quality.gi && self.quality.cache);
+        self.passes.tracks.map.follow(v, eye.pos, self.trail_fresh, off);
         self.passes.indirect.prepare(&self.gpu, cached, (v, eye.pos - self.origin), self.n)?;
         self.passes.water.follow(cmd, v, cur)?;
         self.passes.plan.follow(&self.gpu, cmd, &self.res, v.plan.as_ref())?;
