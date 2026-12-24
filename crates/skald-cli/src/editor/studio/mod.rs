@@ -14,7 +14,7 @@ use skald_editor::{
     asset::{Asset, AssetKind},
     egui::ColorImage,
     library::{Entry, SIZE},
-    preview::{Still, Want},
+    preview::{Still, View, Want},
 };
 use skald_gpu::{Gpu, Image};
 use stage::{FOV, SCENE, Size};
@@ -149,9 +149,11 @@ impl Studio {
         let live = live.filter(|w| !have(w));
         // Wer live etwas sehen will, geht vor. Dasselbe Ding von der anderen Seite braucht keine neue Bühne
         if let Some(w) = &live {
-            let same = self.now.as_ref().is_some_and(|n| n.entry.is_none() && n.want.asset == w.asset);
+            let room = |w: &Want| (w.asset.clone(), w.beside.as_ref().map(|b| b.1));
+            let same = self.now.as_ref().is_some_and(|n| n.entry.is_none() && room(&n.want) == room(w));
             let (paint, burst) = (w.asset.kind == AssetKind::Material, w.asset.kind == AssetKind::Effect);
-            let lives = self.seen == revision || paint || burst && self.fits(a, w) || w.pose.is_some();
+            let lives =
+                self.seen == revision || paint || burst && self.fits(a, w) || w.pose.is_some() && self.wears(a, w);
             if same && lives {
                 if self.seen != revision {
                     self.seen = revision;
@@ -165,7 +167,7 @@ impl Studio {
                 if n.want != *w || w.runs() && n.left == 0 {
                     let old = std::mem::replace(&mut n.want, w.clone());
                     n.left = SETTLE;
-                    if old.pose != w.pose {
+                    if (&old.pose, &old.beside) != (&w.pose, &w.beside) {
                         self.strike();
                     }
                     if old.run.only != w.run.only {
@@ -264,6 +266,7 @@ impl Studio {
             n.left -= (fixed.is_some() || !n.want.runs()) as u32;
             if n.entry.is_none() {
                 ed.preview.shown = Some(n.want.asset.clone());
+                ed.preview.view = Some(View { pos, target, fov: FOV });
                 if n.left == 0 {
                     let i = e.capture()?;
                     let image = ColorImage::from_rgba_unmultiplied([i.w as usize, i.h as usize], &i.px);

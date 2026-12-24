@@ -48,7 +48,7 @@ impl CharDesc {
         Ok(Some(Arc::new(kind.with_context(at)?)))
     }
     /// Animationen dieser Figur. `f` ist ihre Datei, für Meldungen.
-    fn clips(&self, a: &Assets, f: &str) -> Result<ClipSet> {
+    pub(super) fn clips(&self, a: &Assets, f: &str) -> Result<ClipSet> {
         let file = format!("anims/{}.toml", self.anims);
         let human = self.body.is_none() && self.beast.is_none();
         if !human && self.anims.is_empty() {
@@ -76,6 +76,28 @@ impl CharDesc {
         );
         Ok(clips)
     }
+    /// Skelett dieser Figur. `f` ist ihre Datei, für Meldungen
+    pub(super) fn rig(&self, f: &str, m: &MeshInfo) -> Result<Rig> {
+        ensure!(self.body.is_none() || self.beast.is_none(), "{f}: a character has either body or [beast], not both");
+        let mut rig = match (&self.body, &self.beast) {
+            (Some(body), _) => Rig::creature(&m.bones, body, &self.hair),
+            (_, Some(b)) => Rig::beast(&m.bones, b, &self.hair),
+            _ => Rig::new(&m.bones),
+        }
+        .with_context(|| format!("{f}: model '{}'", self.model))?;
+        let plain = self.body.is_none() || self.spring.is_empty();
+        ensure!(plain, "{f}: [spring] does not work with `body`, use `hair` instead");
+        rig.spring(&self.spring).with_context(|| f.to_string())?;
+        Ok(rig)
+    }
+    /// Aufnahmen für ein Skelett, das kein Mensch ist
+    pub(super) fn own(&self, f: &str, rig: &Rig, clips: &ClipSet) -> Result<Option<Arc<Own>>> {
+        if rig.human() {
+            return Ok(None);
+        }
+        let gaits = self.beast.as_ref().and_then(|b| b.gaits.as_deref());
+        Own::new(rig, clips, &self.idle, gaits).with_context(|| f.to_string())
+    }
 }
 
 impl World {
@@ -85,15 +107,7 @@ impl World {
         ensure!((0.0..=89.0).contains(&d.slope), "{f}: slope is an angle from 0 to 89 degrees");
         let mut clips = d.clips(a, &f)?;
         let m = self.models.get(&d.model).with_context(|| format!("{f}: model '{}' is not loaded", d.model))?;
-        ensure!(d.body.is_none() || d.beast.is_none(), "{f}: a character has either body or [beast], not both");
-        let mut rig = match (&d.body, &d.beast) {
-            (Some(body), _) => Rig::creature(&m.bones, body, &d.hair),
-            (_, Some(b)) => Rig::beast(&m.bones, b, &d.hair),
-            _ => Rig::new(&m.bones),
-        }
-        .with_context(|| format!("{f}: model '{}'", d.model))?;
-        ensure!(d.body.is_none() || d.spring.is_empty(), "{f}: [spring] does not work with `body`, use `hair` instead");
-        rig.spring(&d.spring).with_context(|| f.clone())?;
+        let rig = d.rig(&f, m)?;
         let sheets = rig.cloths();
         if let Some(n) = d.cloth.keys().find(|n| !sheets.contains(n)) {
             bail!("{f}: there are no bones {n}_0_0, {n}_0_1 … for [cloth.{n}]. Available: {sheets:?}");
@@ -101,8 +115,7 @@ impl World {
         let girth = a.girth(&d.model, &rig)?;
         let doll = Arc::new(DollPlan::new(&rig, &d.ragdoll, &girth).with_context(|| f.clone())?);
         let acts = Acts::load(&d.act, &mut clips, rig.human()).with_context(|| f.clone())?;
-        let gaits = d.beast.as_ref().and_then(|b| b.gaits.as_deref());
-        let own = if rig.human() { None } else { Own::new(&rig, &clips, &d.idle, gaits).with_context(|| f.clone())? };
+        let own = d.own(&f, &rig, &clips)?;
         ensure!(
             d.moves.is_none() || rig.human(),
             "{f}: moves needs a human skeleton. Recorded gaits of an animal go into [beast] gaits, see skald docs beasts"
