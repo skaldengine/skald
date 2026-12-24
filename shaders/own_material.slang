@@ -14,6 +14,7 @@ own::Point own_point(Work w, VOut v) {
     p.distance = w.dist;
     p.local = v.local;
     p.normal = w.n;
+    p.back = dot(w.n, v.normal) < 0;
     p.rest = normalize(v.rest);
     p.uv = v.uv;
     p.color = v.color;

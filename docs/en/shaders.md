@@ -148,6 +148,7 @@ values = { grown = 0.7 }
 | `age` | 0, except on a [decal](#decals) |
 | `at`, `size` | Where the thing stands, and its scale |
 | `ray` | `true` in reflections and bounced light |
+| `back` | `true` on the back of a surface with `two_sided`: the lining of a coat, the underside of a leaf. In reflections and bounced light always `false` |
 | `p.pixel()` | Width of a pixel here in metres. Fade out patterns that are finer, they flicker |
 
 | Field of `s` | Meaning |
