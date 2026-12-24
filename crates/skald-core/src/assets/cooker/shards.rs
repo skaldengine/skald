@@ -74,7 +74,7 @@ impl Cooker {
     }
     /// Was neben einem aufbereiteten Modell liegt und mit ins fertige Spiel muss
     pub fn beside_mesh(&self, name: &str) -> Vec<(PathBuf, String)> {
-        let all = ["shards", "girth", "weave"].map(|e| (self.beside(name, e), format!("{name}.{e}")));
+        let all = ["shards", "girth", "weave", "look"].map(|e| (self.beside(name, e), format!("{name}.{e}")));
         all.into_iter().filter(|f| f.0.exists()).collect()
     }
 }

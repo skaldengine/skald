@@ -5,14 +5,14 @@ use super::{
 };
 use anyhow::Result;
 use skald_core::{
-    assets::{Assets, Needs},
+    assets::{Assets, Needs, is_outlook},
     world::World,
 };
 use skald_gpu::{Gpu, LOAD};
 use skald_render::{MaterialDesc, Renderer, TexSet};
 use skald_work::part;
 use std::{
-    collections::HashMap,
+    collections::{BTreeSet, HashMap},
     sync::Arc,
     time::{Duration, Instant},
 };
@@ -44,6 +44,10 @@ pub struct Stock {
     thrift: f32,
     /// Anteil des Grafikspeichers, den das Spiel nutzt
     pub share: f32,
+    /// Materialien der Fernsichten, die das Spiel nicht nennt
+    more: Vec<(String, MaterialDesc)>,
+    /// Von dem, was die Szene braucht, fehlt noch etwas ganz
+    pub short: bool,
 }
 
 impl Stock {
@@ -56,10 +60,21 @@ impl Stock {
             want: HashMap::new(),
             thrift: 1.0,
             share: 0.84,
+            more: vec![],
+            short: true,
         })
     }
     pub fn set_materials(&mut self, m: &[(String, MaterialDesc)]) {
         self.detail = Detail::new(m);
+        self.detail.learn(&self.more);
+    }
+    /// Materialien neuer Fernsichten: Auch der Renderer muss sie kennen, bevor ihr Netz eintrifft
+    pub fn learn(&mut self, a: &Assets) -> Vec<(String, MaterialDesc)> {
+        let all: BTreeSet<_> = self.need.models.union(&self.next.models).filter(|n| is_outlook(n)).collect();
+        let new = a.outlook_materials(all.into_iter().filter(|n| self.more.iter().all(|m| m.0 != **n)));
+        self.detail.learn(&new);
+        self.more.extend(new.iter().cloned());
+        new
     }
     /// Das Spiel läuft: nur noch ein Thread, und er wartet zwischen zwei Stücken ein Bild ab
     pub fn calm(&self, on: bool) {
@@ -68,6 +83,7 @@ impl Stock {
     /// `need` gehört jetzt auf die Karte, `next` schon einmal, sobald sonst nichts fehlt
     pub fn enter(&mut self, need: Needs, next: Needs) {
         (self.need, self.next) = (need, next);
+        self.short = true;
     }
     /// Fehlt ein Modell oder eine Textur ganz?
     pub fn lacks(&self, r: &Renderer) -> bool {
@@ -86,6 +102,7 @@ impl Stock {
                 jobs.extend(self.finer(r));
             }
             if jobs.is_empty() && self.supply.idle() {
+                self.short = false;
                 return Ok(true);
             }
             self.supply.wish(jobs, r.res.names());
@@ -167,6 +184,7 @@ impl Stock {
             part!("wishes");
             let mut jobs = self.sets(r, &self.need);
             jobs.extend(self.meshes(r, &self.need));
+            self.short = !jobs.is_empty();
             jobs.extend(self.finer(r));
             jobs.extend(self.sets(r, &self.next));
             jobs.extend(self.meshes(r, &self.next));

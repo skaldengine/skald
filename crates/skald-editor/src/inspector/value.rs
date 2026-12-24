@@ -33,7 +33,8 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field, vals: &[Value]) -
         (Hint::Bright, Value::Array(_)) => colors::bright(ui, first, same),
         (Hint::Colors, _) => colors::many(ui, first, same),
         (Hint::Asset(k), _) => {
-            pick::one(ui, cx, k, first.as_str().unwrap_or_default(), same).map(|n| Change::All(json!(n)))
+            let one = if f.path == "stand_in" { pick::stand_in } else { pick::one };
+            one(ui, cx, k, first.as_str().unwrap_or_default(), same).map(|n| Change::All(json!(n)))
         }
         (Hint::Assets(k), _) => pick::many(ui, cx, k, first).map(Change::All),
         (Hint::Choice(c), _) => {

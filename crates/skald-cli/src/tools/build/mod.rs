@@ -6,6 +6,7 @@ mod icon;
 mod items;
 mod patch;
 mod program;
+mod shapes;
 mod sound;
 mod split;
 

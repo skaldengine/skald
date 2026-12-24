@@ -3,12 +3,15 @@ mod alone;
 mod girth;
 mod lamp;
 mod mesh;
+mod outlook;
 mod shards;
 mod speech;
 mod texture;
 mod track;
 mod weave;
 
+pub(super) use outlook::outlook_name;
+pub use outlook::{OutlookInfo, is_outlook};
 pub use shards::{ShardNames, shard_name};
 pub(super) use weave::fabrics;
 
@@ -115,6 +118,9 @@ impl Cooker {
         if src.starts_with(&self.game) { self.own.clone() } else { self.cooked.clone() }
     }
     pub fn mesh_files(&self, name: &str) -> (PathBuf, PathBuf) {
+        if is_outlook(name) {
+            return (self.outlook_file(name, "skraw"), self.outlook_file(name, "skm"));
+        }
         // Ein Bruchstück liegt dort, wo sein ganzes Modell liegt
         let raw = self.source(&format!("models/{}.skraw", shards::whole(name).unwrap_or(name)));
         let raw = if raw.is_file() { raw } else { self.track_file(name).unwrap_or(raw) };
@@ -123,6 +129,10 @@ impl Cooker {
     }
     /// Ordner der Rohbilder und die drei aufbereiteten Dateien
     pub fn set_files(&self, name: &str) -> (PathBuf, [PathBuf; 3]) {
+        if is_outlook(name) {
+            let out = ["0.skt", "1.skt", "2.skt"].map(|k| self.outlook_file(name, k));
+            return (out[0].parent().unwrap().into(), out);
+        }
         let base = self.source(&format!("textures/{name}_base.png"));
         let out = self.target(&base);
         (base.parent().unwrap().into(), [0, 1, 2].map(|i| out.join(format!("{name}.{i}.skt"))))

@@ -64,7 +64,7 @@ pub use skald_2d as flat2d;
 pub use sound::{AmbienceDesc, DetailDesc, EmitterDesc, PortalDesc, SceneSound, When};
 pub use spot::SpotDesc;
 pub use surface::Surface;
-pub use zone::ZoneDesc;
+pub use zone::{AUTO, ZoneDesc};
 
 use crate::cars::{Assist, Make};
 use crate::weather::{SkyDesc, WeatherDesc};
@@ -155,7 +155,9 @@ struct Lift {
 impl SceneDesc {
     pub fn models(&self) -> impl Iterator<Item = &String> {
         let own = self.entity.iter().map(|e| &e.model).chain(self.place.iter().flat_map(|p| &p.models));
-        let all = own.chain(self.scatter.iter().flat_map(|s| &s.models)).chain(self.zone.iter().map(|z| &z.stand_in));
+        let all = own
+            .chain(self.scatter.iter().flat_map(|s| &s.models))
+            .chain(self.zone.iter().filter(|z| !z.is_auto()).map(|z| &z.stand_in));
         let kept: Vec<&String> = self.prefabs.values().flat_map(|p| p.models()).collect();
         let yard = self.rope.iter().map(|r| &r.model).chain(self.cloth.iter().map(|c| &c.model));
         let wheels = self.vehicle.iter().flat_map(|v| &v.wheel).map(|w| &w.model);

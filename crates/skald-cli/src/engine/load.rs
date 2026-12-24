@@ -8,7 +8,7 @@ use super::{
 use crate::boot;
 use anyhow::{Result, bail};
 use skald_core::{
-    assets::{Assets, Needs},
+    assets::{Assets, Far, Needs},
     files::Workspace,
     world::World,
 };
@@ -87,10 +87,15 @@ impl Engine {
         limit: Duration,
         busy: &dyn Fn() -> bool,
     ) -> Result<(Assets, World, Stock, Needs)> {
+        let lenient = ahead.lenient;
         let Found { mut a, models, base, skies, world } = {
             part!("files");
             ahead.found()?
         };
+        if lenient {
+            // Beim Entwickeln wartet nur das erste Laden auf Fernsichten
+            a.far = Far::Later;
+        }
         let mut stock = Stock::new(gpu, &a)?;
         stock.enter(base.clone(), Needs::default());
         stock.load_ahead();
@@ -111,6 +116,7 @@ impl Engine {
         let (mut need, next) = world.zone_needs();
         need.add(&base);
         stock.enter(need, next);
+        r.res.learn(stock.learn(&a))?;
         let gaze = Gaze::new(&world.cam, size[1], r.quality.textures);
         part!("textures");
         stock.load_sets(r, &world, &gaze, limit, busy)?;

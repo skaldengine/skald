@@ -2,7 +2,7 @@
 use super::{Cloths, Moods, Scape, World, Wrecks, Yard};
 use crate::{
     acoustics::Acoustics,
-    assets::{Assets, Height},
+    assets::Assets,
     audio::book::Book,
     effects::Library,
     flat::Plane,
@@ -66,7 +66,7 @@ impl World {
         w.furnish_yard(None)?;
         w.set_the_mood(a)?;
         w.watch(name, born);
-        w.plan_zones();
+        w.plan_zones(a);
         {
             part!("zones");
             w.tend_zones(a, true)?;
@@ -143,14 +143,7 @@ impl World {
     /// Die Welt vor dem ersten Ding
     pub(super) fn empty(a: &Assets, name: &str, scene: SceneDesc, seed: u64) -> Result<Self> {
         let flat = scene.flat.as_ref().map(|f| Box::new(Plane::new(a, f)));
-        let height = match (scene.height.as_deref(), &scene.land) {
-            // Gelände gibt es nur in 3D
-            _ if flat.is_some() => None,
-            (_, Some(n)) => Some(Arc::new(Height::of_land(a.land(n)?))),
-            (Some(""), _) => None,
-            (Some(n), _) => Some(a.height_map(n).with_context(|| format!("scenes/{name}.toml, height"))?),
-            _ => a.height.clone(),
-        };
+        let height = a.soil_of(name, &scene)?;
         let book = Arc::new(Book::load(a)?);
         let mats = a.materials()?;
         let scape = Scape::new(height.as_ref());
@@ -197,6 +190,7 @@ impl World {
             scape,
             grown: vec![],
             flood: None,
+            horizon: Default::default(),
             eye: scene.camera.pos,
             seen_from: None,
             drops: vec![],

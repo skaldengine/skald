@@ -108,7 +108,11 @@ impl Engine {
         }
         drop(w);
         let more = if eye.free() { vec![] } else { self.other_views(&v) };
-        self.game.world.borrow_mut().reel_out();
+        {
+            let mut w = self.game.world.borrow_mut();
+            w.reel_out();
+            w.await_zones(self.stock.short);
+        }
         let n = self.backlog.len().min(512);
         v.stamps.extend(self.backlog.drain(..n));
         let mut views = vec![v];

@@ -20,7 +20,7 @@ impl Engine {
             self.flood = Some(w);
         }
         let w = self.game.world.borrow();
-        let key = (w.zone_key(), self.game.upcoming().is_some());
+        let key = (w.zone_key(), self.game.upcoming().is_some() as u8 + self.game.upcoming_zones().is_some() as u8);
         if key == self.key {
             return;
         }
@@ -30,9 +30,16 @@ impl Engine {
         need.add(&self.base);
         if let (Some(n), Some(name)) = (self.game.upcoming(), self.game.preparing()) {
             next.add(n);
+            self.game.upcoming_zones().into_iter().for_each(|n| next.add(n));
             self.ahead = Some((name.into(), n.clone()));
         }
         self.stock.enter(need, next);
+        let new = self.stock.learn(&self.a);
+        if !new.is_empty()
+            && let Err(e) = self.r.res.learn(new)
+        {
+            log::warn!("The zones have no far view: {e:#}");
+        }
         // Die Kamera ist zu etwas gesprungen, das noch nicht da ist: lieber kurz warten als Löcher zeigen
         if self.gentle && w.cut && self.stock.lacks(&self.r) {
             self.waiting = Some(Instant::now());

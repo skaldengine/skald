@@ -13,8 +13,19 @@ use bytemuck::Zeroable;
 use std::collections::{BTreeMap, HashMap};
 
 impl Resources {
+    /// Weitere Materialien, die in keiner Datei stehen. Sie bleiben, auch wenn das Spiel seine ändert
+    pub fn learn(&mut self, new: Vec<(String, MaterialDesc)>) -> Result<()> {
+        let new: Vec<_> = new.into_iter().filter(|n| self.more.iter().all(|m| m.0 != n.0)).collect();
+        if new.is_empty() {
+            return Ok(());
+        }
+        let own = self.descs[..self.descs.len().saturating_sub(self.more.len())].to_vec();
+        self.more.extend(new);
+        self.set_materials(&own)
+    }
     /// Materialtabelle aus den Textbeschreibungen bauen.
     pub fn set_materials(&mut self, descs: &[(String, MaterialDesc)]) -> Result<()> {
+        let descs = &[descs, &self.more].concat()[..];
         let own = self.own.shelf.fit_all(descs)?;
         if self.smooth.is_none() && descs.iter().any(|d| d.1.any_smooth()) {
             self.smooth = Some(self.smooth_set()?);

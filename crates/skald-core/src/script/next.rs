@@ -22,6 +22,8 @@ pub(super) struct Next {
 pub(super) struct Ahead {
     /// Steht fest, lange bevor die Welt fertig ist
     pub need: OnceLock<Needs>,
+    /// Die Zonen um ihren Anfang und alle Fernsichten, sobald die Welt fertig ist
+    pub zones: OnceLock<Needs>,
     pub water: OnceLock<Arc<WaterSet>>,
 }
 impl Next {
@@ -34,7 +36,7 @@ impl Next {
         let work = move || {
             let _ = told.need.set(a.needs(Some(&s))?);
             let w = build(&a, &s, seed)?;
-            let _ = told.water.set(w.water.clone());
+            let _ = (told.water.set(w.water.clone()), told.zones.set(w.zone_needs().0));
             code::warm(&a.packs);
             Ok(w)
         };
@@ -59,6 +61,10 @@ impl Game {
     /// Was die angekündigte Szene auf der Karte braucht, sobald es feststeht
     pub fn upcoming(&self) -> Option<&Needs> {
         self.next.as_ref()?.ahead.need.get()
+    }
+    /// Und was ihre Zonen brauchen
+    pub fn upcoming_zones(&self) -> Option<&Needs> {
+        self.next.as_ref()?.ahead.zones.get()
     }
     /// Gewässer, die gleich gelten: die der angekündigten Szene oder die einer neuen Zone
     pub fn water_ahead(&self) -> Option<Arc<WaterSet>> {
