@@ -1,56 +1,13 @@
 //! Bauen als Reihe von Schritten, die sich zurücknehmen lassen.
+mod log;
+mod many;
+
+pub use log::{Log, Step};
+
 use super::*;
-use crate::roads::Curve;
-use anyhow::{bail, ensure};
-use std::collections::VecDeque;
+use anyhow::{Context, bail, ensure};
+use many::Street;
 
-const MOST: usize = 200;
-
-#[derive(Clone, Debug)]
-pub enum Step {
-    /// Haus: Art, Ort, Drehung, Kennung, 1 = gebaut, -1 = abgerissen
-    House {
-        kind: usize,
-        at: Vec2,
-        yaw: f32,
-        id: Id,
-        built: bool,
-    },
-    Road {
-        kind: usize,
-        curve: Curve,
-        built: bool,
-    },
-    /// Zelle, vorher, nachher
-    Zone(Vec<(u32, u8, u8)>),
-}
-#[derive(Clone, Debug, Default)]
-pub struct Log {
-    done: VecDeque<Step>,
-    undone: Vec<Step>,
-}
-impl Log {
-    fn add(&mut self, st: Step) {
-        self.done.push_back(st);
-        self.undone.clear();
-        if self.done.len() > MOST {
-            self.done.pop_front();
-        }
-    }
-    /// Dasselbe Haus steht wieder, nur unter einer anderen Kennung: Auch die Schritte davor meinen jetzt dieses
-    fn rename(&mut self, old: Id, new: Id) {
-        for st in self.done.iter_mut().chain(&mut self.undone) {
-            if let Step::House { id, .. } = st
-                && *id == old
-            {
-                *id = new;
-            }
-        }
-    }
-    pub fn len(&self) -> (usize, usize) {
-        (self.done.len(), self.undone.len())
-    }
-}
 impl Town {
     pub fn build(&mut self, s: &mut Stage, kind: usize, at: Vec2, yaw: f32) -> Result<Id> {
         self.fresh(s);
@@ -78,8 +35,7 @@ impl Town {
         let w = self.way(s, kind, points);
         ensure!(w.why.is_empty(), "{}", w.why);
         let new = self.pave(s, kind, &w.curve)?;
-        self.books.town("building", -w.money as f64);
-        self.books.flow("built", -w.money);
+        self.pay_road(w.money);
         self.undo.add(Step::Road { kind, curve: w.curve, built: true });
         Ok(new)
     }
@@ -122,10 +78,16 @@ impl Town {
     }
     /// Einen Schritt noch einmal oder rückwärts tun. Geld kommt zurück oder wird wieder fällig, wenn etwas gebaut war
     fn apply(&mut self, s: &mut Stage, st: Step, back: bool) -> Result<Step> {
+        self.fresh(s);
+        let st = self.turn(s, st, back);
+        self.fresh(s);
+        st
+    }
+    /// Ohne danach alle Gruppen neu zu ordnen: Das reicht einmal nach allem
+    fn turn(&mut self, s: &mut Stage, st: Step, back: bool) -> Result<Step> {
         Ok(match st {
             Step::House { kind, at, yaw, id, built } => {
                 let id = if built != back {
-                    self.fresh(s);
                     let f = self.placed(s, kind, at, yaw);
                     ensure!(f.ok(), "{}", f.why);
                     if built {
@@ -147,33 +109,17 @@ impl Town {
                     }
                     id
                 };
-                self.fresh(s);
                 Step::House { kind, at, yaw, id, built }
             }
             Step::Road { kind, curve, built } => {
-                let money = (curve.len() * self.roads.kinds[kind].cost).round();
-                if built != back {
-                    self.pave(s, kind, &curve)?;
-                } else {
-                    let on = |g: &crate::roads::Seg| {
-                        let c = &g.curve;
-                        g.kind as usize == kind
-                            && [0.25, 0.5, 0.75].iter().all(|k| curve.nearest(c.at(c.len() * k)).1 < 0.5)
-                    };
-                    let mine: Vec<u32> = self.roads.live().filter(|g| on(g.1)).map(|g| g.0).collect();
-                    self.tear_up(s, &mine);
-                }
-                if built {
-                    let k = if back { 1.0 } else { -1.0 };
-                    self.books.town("building", (money * k) as f64);
-                    self.books.flow("built", money * k);
-                }
-                Step::Road { kind, curve, built }
+                let done = self.relay(s, vec![Street { kind, curve, built }], back);
+                done.into_iter().next().context("there is a street already")?.into()
             }
             Step::Zone(cells) => {
                 cells.iter().for_each(|c| self.zones[c.0 as usize] = if back { c.1 } else { c.2 });
                 Step::Zone(cells)
             }
+            Step::Many(all) => self.turn_many(s, all, back)?,
         })
     }
 }

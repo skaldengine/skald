@@ -86,6 +86,7 @@ impl Living {
     /// Ausgewählte Häuser und das geplante
     fn outlines(&self, out: &mut Vec<PlanLine>) {
         let Some(t) = &self.sim.town else { return };
+        out.extend_from_slice(&self.ghost_lines);
         let mut frame = |c: [Vec2; 4], color: u32| {
             out.extend((0..4).map(|k| PlanLine { a: c[k].into(), b: c[(k + 1) % 4].into(), width: 0.05, color }));
         };
@@ -96,8 +97,10 @@ impl Living {
                 frame(t.plan_of(&self.sim.stage, r).corners(), rgba([1.0, 0.82, 0.35], 1.0));
             }
         }
-        if let Some(g) = &self.ghost {
-            let p = skald_sim::town::Plan::new(g.at, t.list.works[g.kind].size(), g.yaw);
+        // Viele zugleich zeigen ihre Farbe selbst, und jeder Strich kostet an jedem Bildpunkt
+        if let [g] = &self.ghosts[..] {
+            let size = t.list.works.get(g.kind).map_or(Vec2::ZERO, |w| w.size());
+            let p = skald_sim::town::Plan::new(g.at, size, g.yaw);
             frame(p.corners(), if g.ok { rgba([0.4, 1.0, 0.5], 1.0) } else { rgba([1.0, 0.3, 0.2], 1.0) });
         }
     }

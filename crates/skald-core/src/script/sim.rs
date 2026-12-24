@@ -12,7 +12,7 @@ use crate::{
 };
 use glam::Vec2;
 use mlua::{Lua, LuaSerdeExt, MetaMethod, Table, UserData, UserDataFields, UserDataMethods, Value};
-use skald_sim::{Id, share::Wish, table::Type};
+use skald_sim::{Deed, Done, Id, share::Wish, table::Type};
 
 pub(super) fn register(lua: &Lua) -> R<()> {
     lua.globals().set("sim", SimU)
@@ -48,11 +48,14 @@ impl UserData for SimU {
             if ask(lua, || Wish::Speed(v))? {
                 return Ok(());
             }
-            living(lua, |l, _| Ok(l.sim.clock.speed = v.clamp(0.0, 1000.0)))
+            living(lua, |l, _| obey(l, Deed::Wish(Wish::Speed(v))).map(drop))
         });
         f.add_field_method_get("paused", |lua, _| living(lua, |l, _| Ok(l.sim.clock.paused)));
         f.add_field_method_set("paused", |lua, _, v: bool| {
-            if ask(lua, || Wish::Pause(v))? { Ok(()) } else { living(lua, |l, _| Ok(l.sim.clock.paused = v)) }
+            if ask(lua, || Wish::Pause(v))? {
+                return Ok(());
+            }
+            living(lua, |l, _| obey(l, Deed::Wish(Wish::Pause(v))).map(drop))
         });
         f.add_field_method_get("behind", |lua, _| living(lua, |l, _| Ok(l.sim.clock.behind)));
         f.add_field_method_get("steps", |lua, _| living(lua, |l, _| Ok(l.sim.clock.tick)));
@@ -61,6 +64,10 @@ impl UserData for SimU {
         f.add_field_method_get("hour", |lua, _| living(lua, |l, _| Ok(l.sim.clock.hour())));
         f.add_field_method_get("year", |lua, _| living(lua, |l, _| Ok(l.sim.clock.now().year)));
         f.add_field_method_get("speeds", |lua, _| living(lua, |l, _| Ok(l.sim.clock.desc.speeds.clone())));
+        f.add_field_method_get("loaded", |lua, _| {
+            living(lua, |l, w| Ok(if l.follows(w) { l.share.loaded() } else { 1.0 }))
+        });
+        f.add_field_method_get("lost", |lua, _| living(lua, |l, _| Ok(l.sim.lost.clone())));
         f.add_field_method_get("param", |lua, _| lua.create_userdata(ParamU));
         sim_build::fields(f);
         net::sim_fields(f);
@@ -88,8 +95,8 @@ impl UserData for ParamU {
         m.add_meta_method(MetaMethod::NewIndex, move |lua, _, (n, v): (String, f32)| {
             rule(lua, |l, _| {
                 let k = find(l, &n)?;
-                l.sim.stage.params[k].1 = number(v as f64)? as f32;
-                Ok(())
+                let v = (number(v as f64)? as f32).to_bits();
+                obey(l, Deed::Param { k: k as u32, v }).map(drop)
             })
         });
     }
@@ -130,7 +137,8 @@ fn things<M: UserDataMethods<SimU>>(m: &mut M) {
         rule(lua, |l, _| {
             let (t, r) = need(l, id)?;
             let c = free(l, t, &name)?;
-            store(l, t, c, r, &v)
+            let v = bits(l, t, c, &v)?;
+            obey(l, Deed::Set { table: t as u32, row: r as u32, col: c as u32, v }).map(drop)
         })
     });
     m.add_method("spawn", |lua, _, (kind, o): (String, Table)| {
@@ -144,16 +152,20 @@ fn things<M: UserDataMethods<SimU>>(m: &mut M) {
                      in by themselves while homes are free"
                 ));
             }
-            let Some(id) = l.sim.spawn(t, Vec2::new(at.0.x, at.0.z), yaw.unwrap_or(0.0)) else { return Ok(None) };
+            let mut vals = vec![];
             for p in o.pairs::<String, Value>() {
                 let (k, v) = p?;
                 if k == "pos" || k == "yaw" {
                     continue;
                 }
                 let c = free(l, t, &k)?;
-                store(l, t, c, id.row(), &v)?;
+                vals.push((c as u32, bits(l, t, c, &v)?));
             }
-            Ok(Some(code(t, id)))
+            // Eine Tabelle zählt ihre Felder nicht überall in derselben Reihenfolge auf
+            vals.sort_unstable();
+            let (at, yaw) = ([at.0.x.to_bits(), at.0.z.to_bits()], yaw.unwrap_or(0.0).to_bits());
+            let done = obey(l, Deed::Spawn { table: t as u32, at, yaw, vals })?;
+            Ok(if let Done::New(t, id) = done { Some(code(t, id)) } else { None })
         })
     });
     m.add_method("remove", |lua, _, id: u64| {
@@ -162,8 +174,7 @@ fn things<M: UserDataMethods<SimU>>(m: &mut M) {
             if !l.sim.kinds.iter().any(|k| k.table == t) {
                 return bad("sim:remove is for things of your own kinds. Use sim:demolish for buildings");
             }
-            l.sim.stage.tables[t].remove(r);
-            Ok(true)
+            obey(l, Deed::Remove { table: t as u32, row: r as u32 }).map(|_| true)
         })
     });
     m.add_method("pick", |lua, _, (from, dir, kind): (V3, V3, Option<String>)| {
@@ -180,44 +191,33 @@ fn things<M: UserDataMethods<SimU>>(m: &mut M) {
     });
     m.add_method("mark", |lua, _, ids: Option<Vec<u64>>| living(lua, |l, _| Ok(l.mark(ids.unwrap_or_default()))));
     m.add_method("send", |lua, _, (ids, to): (Vec<u64>, V3)| {
-        if ask(lua, || Wish::Send { ids: ids.clone(), to: [to.0.x, to.0.z] })? {
+        let to = [to.0.x, to.0.z];
+        if ask(lua, || Wish::Send { ids: ids.clone(), to })? {
             return Ok(());
         }
-        living(lua, |l, _| {
-            each_table(l, &ids, |l, t, rows| l.sim.send(t, rows, Vec2::new(to.0.x, to.0.z)).map_err(err))
-        })
+        living(lua, |l, _| obey(l, Deed::Wish(Wish::Send { ids, to })).map(drop))
     });
     m.add_method("halt", |lua, _, ids: Vec<u64>| {
         if ask(lua, || Wish::Halt { ids: ids.clone() })? {
             return Ok(());
         }
-        living(lua, |l, _| {
-            each_table(l, &ids, |l, t, rows| {
-                l.sim.halt(t, rows);
-                Ok(())
-            })
-        })
+        living(lua, |l, _| obey(l, Deed::Wish(Wish::Halt { ids })).map(drop))
     });
 }
-fn each_table(l: &mut Living, ids: &[u64], mut f: impl FnMut(&mut Living, usize, &[usize]) -> R<()>) -> R<()> {
-    let mut all: Vec<(usize, usize)> = ids.iter().filter_map(|i| row(l, *i)).collect();
-    all.sort_unstable();
-    all.dedup();
-    for part in all.chunk_by(|a, b| a.0 == b.0) {
-        f(l, part[0].0, &part.iter().map(|r| r.1).collect::<Vec<_>>())?;
-    }
-    Ok(())
+/// Der einzige Weg, auf dem ein Skript die Simulation ändert: Rechnen andere mit, erfahren sie es
+pub(super) fn obey(l: &mut Living, d: Deed) -> R<Done> {
+    l.sim.obey(d).map_err(err)
 }
 /// Was keine Zahl ist, käme aus keinem Spielstand zurück
 pub(super) fn number(v: f64) -> R<f64> {
     if v.is_finite() { Ok(v) } else { bad("this is not a number: something was divided by zero") }
 }
-/// Ein Wert in eine Spalte: eine Kennung für einen Bezug, ein Wort für eine Auswahl, sonst eine Zahl
-fn store(l: &mut Living, t: usize, c: usize, r: usize, v: &Value) -> R<()> {
+/// Ein Wert für eine Spalte als Bits: eine Kennung für einen Bezug, ein Wort für eine Auswahl, sonst eine Zahl
+fn bits(l: &Living, t: usize, c: usize, v: &Value) -> R<u32> {
     let all = &l.sim.stage.tables;
     let col = &all[t].cols[c];
-    let takes = |what: String| -> R<()> { bad(format!("'{}' takes {what}", col.name)) };
-    let new = match (&col.kind, v) {
+    let takes = |what: String| -> R<u32> { bad(format!("'{}' takes {what}", col.name)) };
+    Ok(match (&col.kind, v) {
         (Type::Ref(_), Value::Nil) => 0,
         (Type::Ref(to), v) => match v.as_f64().map(|v| decode(v as u64)) {
             Some((table, id)) if table == *to || id == Id::NONE => id.0,
@@ -230,12 +230,9 @@ fn store(l: &mut Living, t: usize, c: usize, r: usize, v: &Value) -> R<()> {
         (Type::Flag, Value::Boolean(b)) => *b as u32,
         (_, v) => {
             let Some(x) = v.as_f32().filter(|x| x.is_finite()) else { return takes("a number".into()) };
-            l.sim.stage.tables[t].cols[c].set(r, x);
-            return Ok(());
+            if col.kind == Type::Number { x.to_bits() } else { x.max(0.0) as u32 }
         }
-    };
-    l.sim.stage.tables[t].u_mut(c)[r] = new;
-    Ok(())
+    })
 }
 /// Spalte, die ein Skript ändern darf
 pub(super) fn free(l: &Living, t: usize, name: &str) -> R<usize> {

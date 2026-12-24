@@ -1,7 +1,7 @@
 //! Die Seite, die nur zusieht: zieht ihre Tabellen nach dem, was kommt, und lässt die Uhr ein wenig später laufen als
 //! dort. So steht der nächste Weg schon da, wenn jemand die Kreuzung erreicht.
 use super::{
-    BEHIND, DAMAGED, Head, LARGEST, Start, Wish,
+    BEHIND, DAMAGED, Head, LARGEST, Start,
     glide::Glides,
     part::{Of, Part, W_EDGE, W_SINCE, parts},
     shape,
@@ -38,8 +38,6 @@ pub struct Guest {
     glides: Vec<(usize, Glides)>,
     /// So viele Werte der Zeitreihen gab es, ehe er kam
     cut: usize,
-    /// Bitten, die noch zum Server müssen
-    pub asks: Vec<Wish>,
     /// Abgelehnte: worum es ging und warum nicht
     pub refused: Vec<(String, String)>,
 }
@@ -55,7 +53,7 @@ struct Row {
     vals: Vec<u32>,
 }
 impl Guest {
-    /// Ein Paket. Nach einem Fehler hilft nur noch [`Wish::Again`]
+    /// Ein Paket. Nach einem Fehler hilft nur noch [`super::Wish::Again`]
     pub fn hear(&mut self, s: &mut Sim, b: &[u8]) -> Result<Heard> {
         let mut body = Body::open(b, LARGEST)?;
         let n = u32::from_le_bytes(body.text(4)?.try_into()?) as usize;
@@ -77,7 +75,6 @@ impl Guest {
         let moves = s.kinds.iter().filter(|k| k.mover.is_some());
         *self = Self {
             glides: moves.map(|k| (k.table, Glides::default())).collect(),
-            asks: std::mem::take(&mut self.asks),
             parts: parts(s),
             started: true,
             ..Self::default()

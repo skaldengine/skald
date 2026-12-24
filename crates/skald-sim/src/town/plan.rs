@@ -25,15 +25,15 @@ impl Town {
             let yaw = h.f(crate::table::HEADING)[r];
             let _ = writeln!(t, "[[start.building]]\nkind = \"{kind}\"\npos = {at}\nyaw = {yaw:.1}");
         }
-        for (k, a, b) in self.fields(s) {
+        for (k, a, b) in self.fields(s, self.zones.clone()) {
             let all = [a, Vec2::new(b.x, a.y), b, Vec2::new(a.x, b.y)].map(point).join(", ");
             let _ = writeln!(t, "[[start.zone]]\nkind = \"{}\"\narea = [{all}]", self.list.zones[k].0);
         }
         t
     }
-    /// Zonen als möglichst große Rechtecke
-    fn fields(&self, s: &Stage) -> Vec<(usize, Vec2, Vec2)> {
-        let (g, mut open, mut out) = (s.ground, self.zones.clone(), vec![]);
+    /// Diese Zonen als möglichst große Rechtecke
+    pub(super) fn fields(&self, s: &Stage, mut open: Vec<u8>) -> Vec<(usize, Vec2, Vec2)> {
+        let (g, mut out) = (s.ground, vec![]);
         for i in 0..open.len() {
             let k = open[i];
             if k == 0 {
@@ -56,7 +56,7 @@ fn point(p: Vec2) -> String {
     format!("[{:.2}, {:.2}]", p.x, p.y)
 }
 /// Punkte, durch die dieselbe Kurve wieder läuft
-fn corners(c: &Curve) -> Vec<Vec2> {
+pub(super) fn corners(c: &Curve) -> Vec<Vec2> {
     let (a, b, n) = (c.at(0.0), c.at(c.len()), (c.len() / 12.0).ceil().max(1.0) as usize);
     let dir = (b - a).normalize_or_zero();
     let bent = c.pts.iter().any(|p| (Vec2::from(*p) - a).perp_dot(dir).abs() > 0.1);

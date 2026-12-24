@@ -14,7 +14,7 @@ use serde::Deserialize;
 use serde_json::{Map, Value};
 use skald_core::{assets::Assets, files::Workspace, sim};
 use skald_sim::{Land, Sim, SimDesc};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 #[derive(Subcommand)]
 pub enum Cmd {
@@ -77,6 +77,12 @@ impl World {
 impl Ready {
     fn sim(&self) -> Result<Sim> {
         Sim::new(SimDesc::read(&self.files, &self.sets)?, &*self.land, self.seed)
+    }
+    /// Weiter, wo dieser Spielstand aufhört
+    fn resume(&self, p: &Path) -> Result<Sim> {
+        let b = std::fs::read(p).with_context(|| format!("{} cannot be read", p.display()))?;
+        let s = Sim::load(SimDesc::read(&self.files, &self.sets)?, &*self.land, &b);
+        s.with_context(|| format!("{} cannot be used", p.display()))
     }
 }
 fn pair(s: &str) -> Result<(String, String)> {

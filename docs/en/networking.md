@@ -166,7 +166,7 @@ net.on("field", function(e, name, new)
 end)
 ```
 
-A [simulation](simulation.md) is computed by the server. Everybody else sees the same town or herd, a third of a second later, and what they build or order is a request to the server. Nothing has to be written for it, and `[share]` in the file of the simulation says how much may be sent and what they may ask for: [Several players](simulation.md#several-players). With `model = "rollback"` every program runs its own.
+A [simulation](simulation.md) is computed by the server. Everybody else sees the same town or herd, a third of a second later, and what they build or order is a request to the server. Nothing has to be written for it, and `[share]` in the file of the simulation says how much may be sent and what they may ask for: [Several players](simulation.md#several-players). For a very large town, `way = "together"` there lets every program calculate the same simulation from the same commands. With `model = "rollback"` every program runs its own.
 
 In a [2D scene](2d.md) a sprite brings along its picture, the clip and its time, where it faces and how opaque it is, and a [figure of parts](2d.md#figures-of-parts-and-bones) also the motion on top and what a script did with `e:turn`, `e:reach` and `e:part`: up to six turned bones, four goals and any number of parts. `order`, `outline`, `values`, `flash` and `squash` are local. Bodies stand where the server has them. The own figure of a player answers at once if it has `body = { kind = "mover" }` and `net.move` moves it, see [Moving the own figure in 2D](#moving-the-own-figure-in-2d). For a fighting game, where two figures touch all the time, `model = "rollback"` is still the better choice.
 

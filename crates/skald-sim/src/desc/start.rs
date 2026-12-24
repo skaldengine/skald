@@ -13,13 +13,13 @@ pub struct StartDesc {
     /// Geld der Stadt
     pub money: Option<f32>,
 }
-#[derive(Clone, Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct StartRoad {
     pub kind: String,
     pub points: Vec<[f32; 2]>,
 }
-#[derive(Clone, Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct StartBuilding {
     pub kind: String,
@@ -27,7 +27,7 @@ pub struct StartBuilding {
     /// Fehlt sie, rückt das Haus an die nächste Straße. Sonst steht es genau hier
     pub yaw: Option<f32>,
 }
-#[derive(Clone, Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub struct StartZone {
     pub kind: String,

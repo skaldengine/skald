@@ -238,7 +238,7 @@ impl World {
         for p in &places {
             self.restore_place(p);
         }
-        self.restore_sim()?;
+        self.restore_sim();
         self.recall_doors();
         // Was fehlt, umfiel oder woanders steht, ändert die Wege, noch bevor das Skript nach einem fragt
         self.settle_nav();

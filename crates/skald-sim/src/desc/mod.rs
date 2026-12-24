@@ -10,7 +10,7 @@ mod trade;
 pub use house::{BuildingDesc, Cost, Emit, Solid};
 pub use kind::{FieldDesc, KindDesc, LookDesc};
 pub use people::{NeedDesc, PeopleDesc, PlanDesc, SicknessDesc};
-pub use share::ShareDesc;
+pub use share::{ShareDesc, ShareWay};
 pub use start::{StartBuilding, StartDesc, StartRoad, StartTown, StartZone};
 pub use street::{RoadDesc, SupplyDesc, ZoneDesc};
 pub use trade::{CartDesc, FireDesc, GoodsDesc, RecipeDesc, TradeDesc};

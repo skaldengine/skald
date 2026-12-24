@@ -17,7 +17,7 @@ impl Town {
             self.tell(s, "starved", PEOPLE, r);
             return self.die(s, r, "died");
         }
-        if dice.f(row) < (0.0006 + 0.09 * ((age - lives) / 7.0).exp()) / year {
+        if dice.f(row) < (0.0006 + 0.09 * crate::exact::exp((age - lives) / 7.0)) / year {
             return self.die(s, r, "died");
         }
         self.feel(s, r, age);

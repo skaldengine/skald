@@ -13,7 +13,6 @@ pub use routes::{Round, Routes};
 pub use traffic::Traffic;
 
 use crate::{desc::RoadDesc, ground::Ground};
-use anyhow::{Result, ensure};
 use glam::Vec2;
 use serde::{Deserialize, Serialize};
 
@@ -82,16 +81,21 @@ impl Roads {
         self.bins = vec![vec![]; self.size.0 * self.size.1];
         (0..self.segs.len()).filter(|s| self.segs[*s].live).collect::<Vec<_>>().into_iter().for_each(|s| self.bin(s));
     }
-    /// Nach dem Laden: `old` sind die Namen der Arten von damals. Was es nicht mehr gibt, wird zur ersten
-    pub(crate) fn rename(&mut self, old: &[String]) -> Result<()> {
-        let known = self.segs.is_empty() || !self.kinds.is_empty();
-        ensure!(known, "the saved town has streets, but the simulation has no [road.…] any more");
+    /// Nach dem Laden: `old` sind die Namen der Arten von damals. Was es nicht mehr gibt, wird zur ersten und kommt
+    /// hier heraus
+    pub(crate) fn rename(&mut self, old: &[String]) -> Vec<String> {
+        let mut lost = vec![];
         for s in &mut self.segs {
             let k = s.kind as usize;
             let now = old.get(k).map_or(Some(k), |n| self.names.iter().position(|o| o == n));
             s.kind = now.filter(|k| *k < self.kinds.len()).unwrap_or(0) as u32;
+            if let (true, None, Some(n)) = (s.live, now, old.get(k))
+                && !lost.contains(n)
+            {
+                lost.push(n.clone());
+            }
         }
-        Ok(())
+        lost
     }
     fn bin(&mut self, seg: usize) {
         let mut last = usize::MAX;
@@ -206,14 +210,12 @@ pub(crate) mod tests {
     fn kinds_are_found_again_by_name() {
         let mut r = grid(2);
         (r.names, r.kinds) = (vec!["alley".into(), "lane".into()], vec![RoadDesc::default(); 2]);
-        r.rename(&["lane".into()]).unwrap();
+        assert!(r.rename(&["lane".into()]).is_empty());
         assert!(r.segs.iter().all(|s| s.kind == 1));
         // Ein alter Stand ohne Namen, und eine Art, die es nicht mehr gibt
         r.kinds.truncate(1);
-        r.rename(&[]).unwrap();
-        assert!(r.segs.iter().all(|s| s.kind == 0));
-        r.kinds.clear();
-        assert!(r.rename(&[]).is_err());
+        assert!(r.rename(&[]).is_empty() && r.segs.iter().all(|s| s.kind == 0));
+        assert_eq!(r.rename(&["ditch".into()]), ["ditch"]);
     }
     #[test]
     fn crossings_are_made() {

@@ -62,6 +62,29 @@ impl Town {
         self.after(s, on, &splits);
         done.map(|d| d.0)
     }
+    /// Mehrere auf einmal: So hält nur einmal alles an. Sagt zu jeder, ob es ging
+    pub(super) fn pave_all(&mut self, s: &mut Stage, all: &[(usize, &Curve)]) -> Vec<bool> {
+        if all.is_empty() {
+            return vec![];
+        }
+        let on = self.stop_all(s);
+        let mut splits = vec![];
+        let mut one = |k: usize, c: &Curve| match self.roads.add(k as u32, c) {
+            Ok((_, new)) => {
+                splits.extend(new);
+                true
+            }
+            Err(_) => false,
+        };
+        let done = all.iter().map(|(k, c)| one(*k, c)).collect();
+        self.after(s, on, &splits);
+        done
+    }
+    /// Der Bau einer Straße. Weniger als nichts: Das Geld kommt zurück
+    pub(super) fn pay_road(&mut self, money: f32) {
+        self.books.town("building", -money as f64);
+        self.books.flow("built", -money);
+    }
     pub fn tear_up(&mut self, s: &mut Stage, segs: &[u32]) {
         let on = self.stop_all(s);
         segs.iter().for_each(|g| self.roads.remove(*g));

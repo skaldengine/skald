@@ -1,4 +1,5 @@
-//! Eine Simulation für alle: Der Server rechnet, die Mitspieler sehen dieselbe Stadt und bauen mit.
+//! Eine Simulation für alle: Die Mitspieler sehen dieselbe Stadt wie der Server und bauen mit. Ob nur er rechnet
+//! oder alle, darf niemand merken.
 use super::{Party, opts, run, say, world_of};
 
 const NET: &str = "players = 4\nhand_over = true\n";
@@ -34,10 +35,18 @@ const SEEN: &str = "return sim:count('buildings'), sim:count('people'), sim:coun
 
 #[test]
 fn everybody_builds_the_same_town() {
-    let files = [("net.toml", NET), ("scenes/s.toml", SCENE), ("sims/dorf.toml", SIM), ("scripts/s.luau", SCRIPT)];
-    let a = world_of("netz_stadt", &files);
+    build_together("netz_stadt", SIM);
+}
+#[test]
+fn everybody_calculates_the_same_town() {
+    build_together("netz_stadt_alle", &format!("[share]\nway = \"together\"\n{SIM}"));
+}
+fn build_together(name: &str, sim: &str) {
+    let files = [("net.toml", NET), ("scenes/s.toml", SCENE), ("sims/dorf.toml", sim), ("scripts/s.luau", SCRIPT)];
+    let a = world_of(name, &files);
     let mut p = Party::new(&a, &opts(2, 0.03, 60, false)).unwrap();
     run(&mut p, &a, 2.0);
+    assert_eq!(say(&mut p.guests[0], "return sim.loaded"), "1");
     // Was schon hier nicht geht, wird gar nicht erst erbeten
     let why = say(&mut p.guests[0], "return select(2, sim:build('hut', v3(10, 0, 45)))");
     assert!(why.contains("street"), "{why}");
@@ -59,9 +68,18 @@ fn everybody_builds_the_same_town() {
     }
     assert_eq!(say(&mut p.guests[1], "return table.concat(log, ', ')"), "undo: not you");
     assert_eq!(say(&mut p.guests[0], "return #log"), "0");
-    // Der Server geht, die Stadt bleibt
     say(&mut p.guests[0], "sim.paused = false");
-    run(&mut p, &a, 1.0);
+    // Dasselbe Haus noch einmal, zwanzig Meter weiter
+    let copy = "c = sim:copy({ v3(4, 0, 3), v3(16, 0, 3), v3(16, 0, 13), v3(4, 0, 13) })";
+    assert_eq!(say(&mut p.guests[1], &format!("{copy} return #c.buildings, #c.roads")), "1 0");
+    let there = "local t = sim:paste(c, v3(30, 0, 8), 0) return t.why == '', t.fits, t.built";
+    assert_eq!(say(&mut p.guests[1], there), "true 1 true");
+    run(&mut p, &a, 2.0);
+    assert!(say(&mut p.host, SEEN).starts_with("2 "));
+    for g in &mut p.guests {
+        assert!(say(g, SEEN).starts_with("2 "));
+    }
+    // Der Server geht, die Stadt bleibt
     say(&mut p.host, "net.leave()");
     run(&mut p, &a, 4.0);
     assert_eq!(p.lost(), None);
@@ -74,6 +92,6 @@ fn everybody_builds_the_same_town() {
         assert!(now > was + 6, "{was} {now}");
     }
     for g in &mut p.guests {
-        assert!(say(g, SEEN).starts_with("1 "));
+        assert!(say(g, SEEN).starts_with("2 "));
     }
 }

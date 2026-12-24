@@ -11,7 +11,7 @@ use crate::{
 };
 
 /// Abstand zwischen Straßenrand und Haus
-const FRONT: f32 = 1.0;
+pub(super) const FRONT: f32 = 1.0;
 
 /// Antwort auf die Frage, ob etwas hierher passt
 #[derive(Clone, Debug, Default)]
@@ -120,7 +120,7 @@ impl Town {
         };
         f
     }
-    fn blocked(&self, s: &Stage, kind: usize, f: &Fit) -> Option<String> {
+    pub(super) fn blocked(&self, s: &Stage, kind: usize, f: &Fit) -> Option<String> {
         let (w, g, c) = (&self.list.works[kind], &s.ground, &s.tables[CELLS]);
         let p = Plan::new(f.at, w.size(), f.yaw);
         if !p.corners().iter().all(|c| g.inside(*c)) {
@@ -169,12 +169,14 @@ impl Town {
         if (self.books.money as f32) < money {
             return Some(format!("costs {money:.0}, the town has {:.0}", self.books.money));
         }
+        w.cost.iter().find_map(|(g, n)| self.too_few(s, *g, *n))
+    }
+    /// Liegt von dieser Ware nicht genug in den Lagern?
+    pub(super) fn too_few(&self, s: &Stage, g: usize, n: f32) -> Option<String> {
         let t = &s.tables[HOUSES];
-        w.cost.iter().find_map(|(g, n)| {
-            let free = |h: usize| (t.f(self.list.stock(*g))[h] - t.f(self.list.held(*g))[h]).max(0.0);
-            let have: f32 = t.each().filter(|h| self.works(s, *h).desc.homes == 0).map(free).sum();
-            (have < *n).then(|| format!("needs {n:.0} {}, there are {have:.0}", self.list.goods[*g]))
-        })
+        let free = |h: usize| (t.f(self.list.stock(g))[h] - t.f(self.list.held(g))[h]).max(0.0);
+        let have: f32 = t.each().filter(|h| self.works(s, *h).desc.homes == 0).map(free).sum();
+        (have < n).then(|| format!("needs {n:.0} {}, there are {have:.0}", self.list.goods[g]))
     }
     /// Hinstellen, ohne zu fragen und ohne zu bezahlen
     pub(crate) fn put_up(&mut self, s: &mut Stage, f: &Fit) -> Option<usize> {

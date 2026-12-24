@@ -6,6 +6,8 @@ use serde_json::{Value, json};
 use skald_sim::Sim;
 use skald_work::gather;
 
+/// Hier liegt ein Stand, der sich nicht laden ließ
+const KEPT: &str = "_sim_kept";
 const SIGNS: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
 /// So viele Bytes schreibt ein Kern am Stück, ein Vielfaches von 3
 const PART: usize = 3 << 15;
@@ -51,7 +53,10 @@ impl World {
                 Err(e) => return log::error!("the simulation cannot be saved: {e:#}"),
             }
         };
-        let all = self.store.entry("_sim").or_insert_with(|| json!({}));
+        self.store_sim("_sim", t);
+    }
+    fn store_sim(&mut self, place: &str, t: String) {
+        let all = self.store.entry(place).or_insert_with(|| json!({}));
         if let Some(all) = all.as_object_mut() {
             all.insert(self.scene_name.clone(), Value::String(t));
         }
@@ -66,20 +71,29 @@ impl World {
             self.store.remove("_sim");
         }
     }
-    /// Vor dem Skript: weiter, wo der Spielstand aufhört
-    pub(crate) fn restore_sim(&mut self) -> Result<()> {
+    /// Vor dem Skript: weiter, wo der Spielstand aufhört. Lässt er sich nicht lesen, geht es von vorn los, und er
+    /// bleibt daneben liegen: Eine Szene, die nicht mehr lädt, wäre schlimmer, und verloren ist so nichts
+    pub(crate) fn restore_sim(&mut self) {
         let saved = self.store.get("_sim").and_then(|s| Some(s.get(&self.scene_name)?.as_str()?.to_string()));
         // Läuft jetzt weiter, der alte Stand wäre nur Ballast
         self.forget_sim();
-        let Some(t) = saved else { return Ok(()) };
-        let b = bytes(&t)?;
-        let Some(mut l) = self.sim.take() else { return Ok(()) };
-        l.sim = Sim::load(l.sim.desc.clone(), &soil(self), &b)?;
+        let Some(t) = saved else { return };
+        let Some(mut l) = self.sim.take() else { return };
+        match bytes(&t).and_then(|b| Sim::load(l.sim.desc.clone(), &soil(self), &b)) {
+            Ok(s) => l.sim = s,
+            Err(e) => {
+                log::error!("the saved simulation cannot be used and starts anew: {e:#}. The save keeps it as {KEPT}");
+                self.sim = Some(l);
+                return self.store_sim(KEPT, t);
+            }
+        }
+        for what in &l.sim.lost {
+            log::warn!("this save is from another version of the game and loses {what}");
+        }
         l.share = Default::default();
         l.share.own = Some(t);
         l.anew(self);
         self.sim = Some(l);
-        Ok(())
     }
 }
 #[cfg(test)]

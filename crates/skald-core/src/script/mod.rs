@@ -49,6 +49,7 @@ mod sim_ask;
 mod sim_build;
 mod sim_bulk;
 mod sim_net;
+mod sim_plan;
 mod sound;
 mod stir;
 mod store;
