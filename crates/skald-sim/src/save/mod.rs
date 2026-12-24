@@ -106,3 +106,52 @@ impl Head {
         self.ground.map(|(from, cell, w, h)| Ground { from: from.into(), cell, w, h })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{pack::Body, *};
+    use crate::{Flat, SimDesc};
+    use serde_json::{Value, json};
+    /// Denselben Spielstand mit einem anderen Kopf
+    fn again(b: &[u8], change: impl FnOnce(&mut Value)) -> Vec<u8> {
+        let mut body = Body::unpack(b).unwrap();
+        let n = u32::from_le_bytes(body.text(4).unwrap().try_into().unwrap()) as usize;
+        let mut head: Value = serde_json::from_slice(body.text(n).unwrap()).unwrap();
+        let sheets: Vec<Sheet> = serde_json::from_value(head["tables"].clone()).unwrap();
+        let mut all = vec![];
+        for s in sheets {
+            let sizes = [s.rows, s.rows, s.free].into_iter().chain(s.columns.iter().map(|_| s.rows));
+            all.extend(sizes.map(|n| body.column(n).unwrap()));
+        }
+        change(&mut head);
+        let head = serde_json::to_vec(&head).unwrap();
+        let size = (head.len() as u32).to_le_bytes();
+        let front = [Raw::Text(&size), Raw::Text(&head)];
+        pack(&front.into_iter().chain(all.iter().map(|c| Raw::Word(c))).collect::<Vec<_>>()).unwrap()
+    }
+    #[test]
+    fn older_saves_open_and_newer_ones_say_so() {
+        let text = "[ground]\narea = [-40, -40, 40, 40]\n[layer.grass]\nstart = 0.5\n[kind.hare]\nstart = 60\nspeed = 3\n\
+                    [[rule]]\nfor = \"hare\"\ngo = \"wander()\"";
+        let d = SimDesc::read(&[("a.toml".into(), text.into())], &[]).unwrap();
+        let mut a = Sim::new(d.clone(), &Flat, 4).unwrap();
+        (0..90).for_each(|_| a.step());
+        let b = a.save().unwrap();
+        let old = again(&b, |h| {
+            let h = h.as_object_mut().unwrap();
+            for k in ["format", "time", "ground", "wind"] {
+                h.remove(k).unwrap();
+            }
+        });
+        let mut o = Sim::load(d.clone(), &Flat, &old).unwrap();
+        assert!(o.lost.is_empty(), "{:?}", o.lost);
+        for _ in 0..50 {
+            assert_eq!(a.checksum(), o.checksum());
+            a.step();
+            o.step();
+        }
+        let new = again(&b, |h| h["format"] = json!(FORMAT + 1));
+        let why = Sim::load(d, &Flat, &new).map(|_| ()).unwrap_err().to_string();
+        assert!(why.contains("newer version"), "{why}");
+    }
+}
