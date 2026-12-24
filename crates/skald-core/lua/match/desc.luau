@@ -1,5 +1,6 @@
 -- Partien lesen: `matches/<name>.toml` mit Vorgaben, geprüft.
 local fill = require("skald/arms/desc").fill
+local items = require("skald/match/items")
 local D = {}
 
 local HEAD = {
@@ -8,11 +9,13 @@ local HEAD = {
     respawn = 4, shield = 2, overtime = true, death_cam = true, attack = "", zone_mode = "all", turn = 60,
     take = 2.5, recall = 18, ground = false, hidden = true, see = 0,
     loadouts = {}, teams = {}, spawn = {}, zone = {}, flag = {}, site = {}, ring = {},
+    items = {}, loot = {},
 }
 local PARTS = {
     player = { character = "", stats = {} },
     bounds = { area = {}, seconds = 8, damage = 30 },
     hear = { shot = 4, step = 18, ability = 60, ride = 70 },
+    bag = items.BAG,
     bomb = { plant = 3, defuse = 5, fuse = 40, radius = 18, damage = 400, model = "" },
 }
 local TEAM = { name = "", title = "", color = { 1, 1, 1 }, character = "", paint = {} }
@@ -21,6 +24,7 @@ local PLACE = {
     zone = { name = "A", pos = { 0, 0, 0 }, size = { 6, 3, 6 } },
     flag = { team = "", pos = { 0, 0, 0 }, model = "", paint = {} },
     site = { name = "A", pos = { 0, 0, 0 }, size = { 5, 3, 5 } },
+    loot = items.PLACE,
 }
 -- Ohne Angabe: so viele Punkte gewinnen
 D.score = { deathmatch = 30, elimination = 0, zone = 100, flag = 3, bomb = 0, survivor = 0 }
@@ -76,6 +80,7 @@ function D.make(name, raw, bad)
         c.ring[i] = fill(x, ring.KEYS, `{at}: [[ring]] {i}`, bad)
     end
     ring.check(c, at, bad)
+    items.check(c, at, bad)
     if not modes[c.mode] or type(modes[c.mode]) ~= "table" then
         local all = {}
         for n, m in modes do

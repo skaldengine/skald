@@ -594,6 +594,6 @@ Names of players and games arrive without control characters, without characters
 
 A client does not trust the server blindly either: it takes at most 65,536 descriptions of new things, and paths in them may not lead out of the folder of the game.
 
-A client says only which buttons are down and where it looks, never where it is, how fast it walks or what it hit. It gets as much time for its inputs as really passes, so a program with a faster clock walks no faster, and it cannot walk faster by pressing two directions. A shot counts for the moment that this player usually sees, up to `rewind` ms ago: nobody can choose a better one for each shot. Where a client says its camera stands is believed only near its figure.
+A client says only which buttons are down and where it looks, never where it is, how fast it walks or what it hit. It gets as much time for its inputs as really passes, so a program with a faster clock walks no faster, and it cannot walk faster by pressing two directions. A shot counts for the moment that this player usually sees, up to `rewind` ms ago: nobody can choose a better one for each shot. A program that aims for its player is still possible; in matches the server can [report who stands out](matches.md#who-stands-out). Where a client says its camera stands is believed only near its figure.
 
 Treat values in messages as wishes: check in the script whether the player may do that now. The engine knows the types, not the rules of your game.

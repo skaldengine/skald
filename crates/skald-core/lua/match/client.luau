@@ -8,6 +8,8 @@ local ride = require("skald/shooter/ride")
 local wire = require("skald/match/wire")
 local bounds = require("skald/match/bounds")
 local ring = require("skald/match/ring")
+local loot = require("skald/match/loot")
+local gear = require("skald/match/gear")
 local crew = require("skald/match/crew")
 local C = {}
 local game, opts
@@ -79,6 +81,15 @@ function C.before(dt)
     if me and me.net == net.me and dt > 0 then
         far.vitals(me.s, dt)
         ride.follow(me.s)
+        me.s.busy = me.e.net.busy
+        local u = me.bag and me.bag.using
+        if u and u.left then u.left = math.max(0, u.left - dt) end
+    end
+    if loot.on(game) then
+        for _, q in game.players do
+            q.s.armour = game.cfg.bag.armour
+            if gear.wear(q.s, q.e.net.arms) and q == me then drive.fresh(q.s) end
+        end
     end
     local play = require("skald/shooter/play")
     local third, over = play.view ~= "first", play.side < 0
@@ -118,6 +129,7 @@ function C.after(dt)
     if table_in <= 0 then table_in = 0.2 end
     bounds.step(game, dt)
     ring.step(game, dt)
+    loot.step(game, dt)
     if game.mode.show then game.mode.show(game) end
     if game.eyes then game.eyes.update(game, dt) end
 end
@@ -140,6 +152,18 @@ hear("state", function(text)
     -- Der Server spielt schon die nächste Partie der Reihe, oder eine andere als hier im Skript steht
     if s.plays ~= game.cfg.name and s.plays ~= "match" then game:change(s.plays) end
     game.s = s
+end)
+-- Der eigene Rucksack, dazu Magazin und Vorrat der Waffen, die er gerade nicht in der Hand hat
+hear("bag", function(text)
+    local p, b = game.me, wire.unpack(text)
+    if not p or not loot.on(game) then return end
+    -- Die Zeit läuft hier von selbst weiter
+    p.bag = b
+    local a = p.s.arms
+    for name, x in b.guns or {} do
+        local i = table.find(a.list, name)
+        if i and i ~= a.at then a.mags[i], a.stock[i] = x[1], x[2] end
+    end
 end)
 hear("event", function(name, text)
     local ev = wire.unpack(text)

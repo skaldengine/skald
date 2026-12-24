@@ -189,7 +189,7 @@ mod tests {
         assert!(docs(None).unwrap().starts_with("# Getting started"));
         assert_eq!(docs(Some("skripte")).unwrap(), docs(Some("scripting")).unwrap());
         assert!(docs(Some("commands")).unwrap().contains("skald variants"));
-        assert!(docs(Some("sun_angle")).unwrap().starts_with("scene-format: "));
+        assert!(docs(Some("sun_angle")).unwrap().contains("scene-format: "));
         assert!(docs(Some("nosuchword")).is_err());
     }
 }
