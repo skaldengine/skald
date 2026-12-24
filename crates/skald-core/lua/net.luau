@@ -22,6 +22,7 @@ local own = {
     denied = true,
     takeover = true,
     room = true,
+    answer = true,
 }
 
 -- ---------------- Was sich ein Skript zu einer Figur merkt, nach jeder der letzten Eingaben
@@ -140,6 +141,8 @@ function net.stats(p) return raw:stats(p) end
 -- `ban`: Sekunden, in denen von dieser Adresse niemand mehr hereinkommt
 function net.kick(p, why, o) raw:kick(p, why, o and o.ban) end
 function net.pardon() raw:pardon() end
+-- Eine Zeile wie "kick Bob" an den Server, "help" nennt alle. Die Antwort kommt als Ereignis "answer"
+function net.command(text) raw:command(text) end
 function net.add_bot(name) return raw:bot(name) end
 function net.host(o) raw:host(o) end
 function net.describe(o) raw:describe(o) end

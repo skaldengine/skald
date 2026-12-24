@@ -2,6 +2,7 @@
 //! in einem Bild seine Funktionen an der Reihe sind.
 mod frame;
 mod heap;
+mod lasting;
 mod lobby;
 mod persons;
 mod player;
@@ -167,6 +168,7 @@ impl UserData for NetU {
         });
         f.add_field_method_get("state", |_, _| Ok(StateU));
         voice::fields(f);
+        lasting::fields(f);
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {
         m.add_method("hook", |lua, _, (hear, walk): (Function, Function)| {
@@ -287,6 +289,7 @@ impl UserData for NetU {
                 Ok(())
             })
         });
+        lasting::methods(m);
         lobby::methods(m);
         persons::methods(m);
         sight::methods(m);

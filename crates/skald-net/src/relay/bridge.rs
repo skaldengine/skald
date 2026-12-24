@@ -48,7 +48,11 @@ pub struct Bridge {
 impl Bridge {
     /// Einen Raum öffnen. `direct`: Die anderen dürfen die eigene Adresse erfahren und es ohne den Vermittler versuchen
     pub fn open(line: Box<dyn Line>, relay: SocketAddr, direct: bool) -> Self {
-        Self::new(line, relay, Code::new(), None, true, direct)
+        Self::open_as(line, relay, Code::new(), direct)
+    }
+    /// Einen Raum mit einem Code öffnen, den schon jemand kennt. Hat ihn inzwischen ein anderer, bekommt er einen neuen
+    pub fn open_as(line: Box<dyn Line>, relay: SocketAddr, code: Code, direct: bool) -> Self {
+        Self::new(line, relay, code, None, true, direct)
     }
     /// Zu jemandem in seinen Raum. Der Gastgeber ist dort [`HOST`]
     pub fn enter(line: Box<dyn Line>, relay: SocketAddr, code: Code, direct: bool) -> Self {
@@ -85,6 +89,10 @@ impl Bridge {
     /// Gehört in den Handschlag mit allen, die durch den Raum kommen
     pub fn key(&self) -> Key {
         self.key
+    }
+    /// [`HOST`] ist wieder, wer gerade der Gastgeber ist. Nach einem Neustart sitzt er auf einem anderen Platz
+    pub fn seek_host(&mut self) {
+        self.alias = None;
     }
     /// Dieses Programm macht für den Gastgeber weiter
     pub fn lead(&mut self) {

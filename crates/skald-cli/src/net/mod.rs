@@ -8,6 +8,7 @@ mod host;
 mod line;
 #[cfg(feature = "dev")]
 mod relay;
+mod signal;
 #[cfg(feature = "dev")]
 mod sim;
 #[cfg(feature = "dev")]

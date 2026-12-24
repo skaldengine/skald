@@ -1,11 +1,12 @@
 //! Ein Server und seine Mitspieler in einem Programm, verbunden über eine gerechnete schlechte Leitung. Läuft schneller
 //! als die Uhr und jedes Mal gleich: für `skald net sim`, für Testspieler und für Prüfungen.
 mod report;
+mod server;
 mod table;
 
 pub use table::Turn;
 
-use super::{HostOpts, JoinOpts, Net, Role};
+use super::{JoinOpts, Net, Role};
 use crate::{assets::Assets, input::Input, script::Game};
 use anyhow::{Context, Result, bail};
 use glam::Vec3;
@@ -19,6 +20,7 @@ use std::{
     cell::RefCell,
     collections::{BTreeMap, VecDeque},
     net::SocketAddr,
+    path::PathBuf,
     time::Instant,
 };
 
@@ -34,6 +36,8 @@ pub struct PartyOpts {
     pub bot: Option<String>,
     /// Alles geht über einen Vermittler, als ließe kein Router jemanden herein
     pub relay: bool,
+    /// Die Welt bleibt und liegt in diesem Ordner
+    pub world: Option<PathBuf>,
 }
 pub struct Member {
     pub game: Game,
@@ -75,16 +79,9 @@ fn net(g: &Game) -> Result<&RefCell<Net>> {
 impl Party {
     pub fn new(a: &Assets, o: &PartyOpts) -> Result<Self> {
         let air = Air::new(o.seed, o.quality);
-        let host = Game::new(a, &o.scene, Default::default())?;
         let (at, middle): (SocketAddr, SocketAddr) = (SERVER.parse()?, RELAY.parse()?);
         let desk = o.relay.then(|| (Relay::new(Limits::default()), air.wire(middle)));
-        {
-            let mut n = net(&host)?.borrow_mut();
-            n.set_time(SEC);
-            let line: Option<Box<dyn Line>> = Some(Box::new(air.wire(at)));
-            let (relay, direct) = (Some(RELAY.into()), Some(false));
-            n.host(HostOpts { player: None, line, room: o.relay, relay, direct, ..Default::default() })?;
-        }
+        let host = server::open(a, o, &air, SEC)?;
         let (most, seats) = net(&host).map(|n| (n.borrow().rules.desc.players, n.borrow().rules.desc.watchers))?;
         if o.players > most || o.watchers > seats {
             bail!("{} players and {} watchers: net.toml allows {most} and {seats}", o.players, o.watchers);

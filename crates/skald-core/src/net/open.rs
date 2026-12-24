@@ -40,6 +40,8 @@ pub struct HostOpts {
     pub relay: Option<String>,
     /// Dürfen die anderen dort die eigene Adresse erfahren und es ohne ihn versuchen? `None`: wie in `net.toml`
     pub direct: Option<bool>,
+    /// Die Welt bleibt und liegt unter diesem Namen bei den Spielständen
+    pub world: Option<String>,
 }
 impl Default for HostOpts {
     fn default() -> Self {
@@ -58,6 +60,7 @@ impl Default for HostOpts {
             room: false,
             relay: None,
             direct: None,
+            world: None,
         }
     }
 }
@@ -100,11 +103,18 @@ impl Net {
                 Box::new(u.with_context(|| format!("UDP port {port} cannot be opened, another program uses it"))?)
             }
         };
-        let line: Box<dyn Line> = match relay {
-            Some(at) => Box::new(Bridge::open(line, at, o.direct.unwrap_or(self.rules.desc.direct))),
-            None => line,
+        // Zuletzt, was noch schiefgehen kann: Sonst hielte dieses Programm eine Welt offen, in der niemand ist
+        if let Some(name) = &o.world {
+            self.open_world(name)?;
+        }
+        let direct = o.direct.unwrap_or(self.rules.desc.direct);
+        let line: Box<dyn Line> = match (relay, self.lasting.as_ref().and_then(|l| l.room)) {
+            (Some(at), Some(code)) => Box::new(Bridge::open_as(line, at, code, direct)),
+            (Some(at), None) => Box::new(Bridge::open(line, at, direct)),
+            (None, _) => line,
         };
-        let pair = Pair::new();
+        // Sie behält ihren Schlüssel
+        let pair = self.lasting.as_ref().map_or_else(Pair::new, |l| l.pair.clone());
         let name = if o.name.is_empty() { self.game.clone() } else { o.name };
         let most = self.rules.desc.players;
         // Wer hier schon spielt, behält seinen Platz
@@ -159,6 +169,7 @@ impl Net {
         }
         self.role = Role::Serve(Box::new(Serve::new(door, line)));
         self.awake = true;
+        self.greet_all();
         Ok(())
     }
     /// Gibt es eine Verbindung, auch eine, die erst entsteht?
@@ -212,7 +223,7 @@ impl Net {
             watch: o.watch,
             known: self.memory.all(),
             heir: None,
-            own: None,
+            own: Some(self.memory.own()),
             room: inside,
         };
         let door = Guest::new(wish, self.now);

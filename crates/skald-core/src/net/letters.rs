@@ -3,7 +3,8 @@ mod heir;
 mod hurt;
 
 use super::{
-    Player,
+    Player, Rank,
+    lasting::LONG,
     roll::{Fact, read_facts, write_facts},
     rules::Rules,
 };
@@ -33,8 +34,8 @@ pub enum Letter {
         epoch: u8,
         scene: String,
     },
-    /// Liste der Mitspieler: Platz, Name, Bot, da, Ping
-    Roster(Vec<(usize, String, bool, bool, u16)>),
+    /// Liste der Mitspieler: Platz, Name, Bot, da, Ping, was er darf
+    Roster(Vec<(usize, String, bool, bool, u16, Rank)>),
     /// Beschreibung mit dieser Nummer
     Kind(u32, String),
     /// Diese Dinge der Szene gibt es nicht mehr
@@ -79,13 +80,18 @@ pub enum Letter {
         at: u32,
         args: Vec<Value>,
     },
+    /// Vom Gast: ein Befehl an den Server, und dessen Antwort
+    Order(String),
+    Answer(String),
 }
 /// Millisekunden, so wie sie hinausgehen
 pub fn whole(ping: f32) -> u16 {
     ping.round().clamp(0.0, 9999.0) as u16
 }
 pub fn roster(all: &[Option<Player>]) -> Letter {
-    let one = |(k, p): (usize, &Option<Player>)| p.as_ref().map(|p| (k, p.name.clone(), p.bot, p.here, whole(p.ping)));
+    let one = |(k, p): (usize, &Option<Player>)| {
+        p.as_ref().map(|p| (k, p.name.clone(), p.bot, p.here, whole(p.ping), p.rank))
+    };
     Letter::Roster(all.iter().enumerate().filter_map(one).collect())
 }
 impl Letter {
@@ -93,48 +99,49 @@ impl Letter {
         let mut w = Writer::new();
         match self {
             Letter::Begin { session, epoch, scene } => {
-                w.put(1, 4);
+                w.put(1, 5);
                 w.long(*session);
                 w.put(*epoch as u32, 8);
                 w.text(scene);
             }
             Letter::Sim(b) => {
-                w.put(0, 4);
+                w.put(0, 5);
                 w.blob(b);
             }
             Letter::Roster(all) => {
-                w.put(2, 4);
+                w.put(2, 5);
                 w.small(all.len() as u32);
-                for (k, name, bot, here, ping) in all {
+                for (k, name, bot, here, ping, rank) in all {
                     w.put(*k as u32, 6);
                     w.text(name);
                     w.bit(*bot);
                     w.bit(*here);
                     w.small(*ping as u32);
+                    w.put(*rank as u32, 2);
                 }
             }
             Letter::Kind(n, t) => {
-                w.put(3, 4);
+                w.put(3, 5);
                 w.small(*n);
                 w.text(t);
             }
             Letter::Gone(ids) => {
-                w.put(4, 4);
+                w.put(4, 5);
                 w.small(ids.len() as u32);
                 ids.iter().for_each(|i| w.small(*i));
             }
             Letter::Ready { epoch } => {
-                w.put(5, 4);
+                w.put(5, 5);
                 w.put(*epoch as u32, 8);
             }
             Letter::Say { message, at, args } => {
-                w.put(6, 4);
+                w.put(6, 5);
                 w.small(*message as u32);
                 w.put(*at, 32);
                 write_args(&mut w, &r.messages[*message].args, args);
             }
             Letter::Round { session, epoch, scene, seed, store, to, data } => {
-                w.put(7, 4);
+                w.put(7, 5);
                 w.long(*session);
                 w.put(*epoch as u32, 8);
                 w.text(scene);
@@ -144,35 +151,35 @@ impl Letter {
                 w.blob(data);
             }
             Letter::Facts { step, all } => {
-                w.put(8, 4);
+                w.put(8, 5);
                 w.put(*step, 32);
                 write_facts(&mut w, all);
             }
             Letter::Hurt(h) => {
-                w.put(9, 4);
+                w.put(9, 5);
                 h.write(&mut w);
             }
             Letter::Felled(ids) => {
-                w.put(10, 4);
+                w.put(10, 5);
                 w.small(ids.len() as u32);
                 ids.iter().for_each(|i| w.long(*i));
             }
             Letter::Able(k) => {
-                w.put(11, 4);
+                w.put(11, 5);
                 w.bytes(k);
             }
             Letter::Heir(h) => {
-                w.put(12, 4);
+                w.put(12, 5);
                 w.bit(h.is_some());
                 h.iter().for_each(|h| h.write(&mut w));
             }
             Letter::Will(all) => {
-                w.put(13, 4);
+                w.put(13, 5);
                 w.small(all.len() as u32);
                 all.iter().for_each(|p| p.write(&mut w));
             }
             Letter::Pings(all) => {
-                w.put(14, 4);
+                w.put(14, 5);
                 w.small(all.len() as u32);
                 for (k, ping) in all {
                     w.put(*k as u32, 6);
@@ -180,8 +187,16 @@ impl Letter {
                 }
             }
             Letter::With(secret) => {
-                w.put(15, 4);
+                w.put(15, 5);
                 w.bytes(secret);
+            }
+            Letter::Order(t) => {
+                w.put(16, 5);
+                w.text(t);
+            }
+            Letter::Answer(t) => {
+                w.put(17, 5);
+                w.text(t);
             }
         }
         w.done()
@@ -189,12 +204,14 @@ impl Letter {
     pub fn read(b: &[u8], rules: &Rules) -> Got<Self> {
         let mut r = Reader::new(b);
         let count = |r: &mut Reader, most: u32| r.small().and_then(|n| if n > most { Err(Bad("list")) } else { Ok(n) });
-        Ok(match r.get(4)? {
+        Ok(match r.get(5)? {
             0 => Letter::Sim(r.blob(4 << 20)?),
             1 => Letter::Begin { session: r.long()?, epoch: r.get(8)? as u8, scene: r.text(200)? },
             2 => {
                 let one = |r: &mut Reader| {
-                    Ok((r.get(6)? as usize, r.text(64)?, r.bit()?, r.bit()?, r.small()?.min(9999) as u16))
+                    let (k, name) = (r.get(6)? as usize, r.text(64)?);
+                    let (bot, here, ping) = (r.bit()?, r.bit()?, r.small()?.min(9999) as u16);
+                    Ok((k, name, bot, here, ping, Rank::of(r.get(2)?)))
                 };
                 let n = count(&mut r, 64)?;
                 Letter::Roster((0..n).map(|_| one(&mut r)).collect::<Got<_>>()?)
@@ -238,6 +255,8 @@ impl Letter {
                 Letter::Pings((0..n).map(one).collect::<Got<_>>()?)
             }
             15 => Letter::With(r.bytes(16)?.try_into().map_err(|_| Bad("secret"))?),
+            16 => Letter::Order(r.text(LONG)?),
+            17 => Letter::Answer(r.text(1 << 16)?),
             _ => return Err(Bad("letter")),
         })
     }

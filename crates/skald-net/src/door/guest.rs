@@ -11,6 +11,7 @@ use crate::{
     conn::{CONTROL, Conn, DATA, MOST, SILENCE},
     directory::Meeting,
     line::{Line, MS, SEC, Time},
+    relay::HOST,
     secret::{Key, begin, mix, random},
 };
 use std::net::SocketAddr;
@@ -239,6 +240,13 @@ impl Guest {
     }
     pub fn flush(&mut self, line: &mut dyn Line, now: Time) {
         if self.phase == Phase::Knocking && now >= self.next {
+            // Solange es einen Nachfolger gibt, ist der Gastgeber noch der von vorhin
+            if self.wish.to == HOST
+                && self.wish.heir.is_none()
+                && let Some(r) = line.room()
+            {
+                r.seek_host();
+            }
             let k = Knock {
                 version: VERSION,
                 game: self.wish.game,

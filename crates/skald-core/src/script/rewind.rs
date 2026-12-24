@@ -1,6 +1,6 @@
 //! Nachspielen: Aufzeichnungen laufen lassen, zurückspulen und nach Änderungen denselben Stand neu ausrechnen.
 use super::Game;
-use crate::{assets::Assets, input::Replay, world::Goto};
+use crate::{assets::Assets, input::Replay, net::Trial, world::Goto};
 use anyhow::{Context, Result, ensure};
 use serde_json::{Map, Value};
 use std::time::{Duration, Instant};
@@ -88,9 +88,12 @@ impl Game {
     /// Die Szene von vorn, aber mit derselben Verbindung. Wer mitspielt, bekommt sie auch von vorn
     pub fn again(&self, a: &Assets, scene: &str, store: Map<String, Value>) -> Result<Game> {
         // Erst allein: Ein Fehler im Skript soll die laufende Runde nicht stören
+        let trial = self.is_online().then(Trial::begin);
         let mut g = Self::new(a, scene, store.clone())?;
+        drop(trial);
         if self.is_online() {
             g.net = self.net.clone();
+            g.net.iter().for_each(|n| self.script.net_remember(n));
             g.net.iter().for_each(|n| n.borrow_mut().round_again());
             g.enter(a, Goto { scene: scene.into(), seam: None, store: Some(store) })?;
             g.set_bot(a, self.bot.as_deref())?;

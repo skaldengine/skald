@@ -34,6 +34,8 @@ pub enum Deed {
     Denied(usize, String),
     /// Der Server ging, und jetzt entscheidet dieses Programm
     Takeover,
+    /// Antwort auf einen Befehl
+    Answer(String),
     /// Der Code des eigenen Raums, oder warum es ihn nicht gibt
     Room(Option<String>, Option<String>),
 }

@@ -28,7 +28,8 @@ fn reach(a: SocketAddr) -> u8 {
 impl Net {
     /// Beim Server, einmal in der Sekunde
     pub(super) fn choose_heir(&mut self) {
-        if !self.rules.desc.hand_over {
+        // Eine Welt, die bleibt, bleibt auf ihrem Server
+        if !self.rules.desc.hand_over || self.lasting.is_some() {
             return;
         }
         let most = self.rules.desc.players;

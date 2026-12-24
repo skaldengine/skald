@@ -1,5 +1,6 @@
 //! Ein Server und mehrere Mitspieler an einer gerechneten schlechten Leitung.
 mod bild;
+mod bleibt;
 mod boese;
 mod erbe;
 mod fern;
@@ -154,6 +155,7 @@ fn opts(players: usize, loss: f64, delay: u64, bot: bool) -> PartyOpts {
         seed: 5,
         bot: bot.then(|| "kreis".into()),
         relay: false,
+        world: None,
     }
 }
 fn run(p: &mut Party, a: &Assets, secs: f32) {

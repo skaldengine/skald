@@ -25,11 +25,13 @@ impl Net {
         match n {
             News::Joined { seat: k, again } => {
                 let name = s.door.name(k).unwrap_or("Player").to_string();
-                let seat = &mut s.seats[k];
                 if !again {
-                    *seat = Seat::default();
+                    s.seats[k] = Seat::default();
                     self.players[k] = Some(Player { here: false, ..Player::new(&name) });
+                    self.greet(k);
                 }
+                let Some(s) = self.role.serve() else { return };
+                let seat = &mut s.seats[k];
                 // Hat er sein Programm neu gestartet, zählt er seine Eingaben wieder von vorn
                 seat.queue.restart();
                 seat.ready = false;
@@ -84,6 +86,7 @@ impl Net {
                         self.strike(k, 5.0);
                     }
                 }
+                Ok(Letter::Order(t)) => self.ordered(k, &t),
                 _ => self.strike(k, 20.0),
             },
             News::Letter { seat: k, .. } => self.strike(k, 20.0),
@@ -106,7 +109,7 @@ impl Net {
         s.seats[k].with = Some(m);
         true
     }
-    fn strike(&mut self, k: usize, weight: f32) {
+    pub(in crate::net) fn strike(&mut self, k: usize, weight: f32) {
         let now = self.now;
         if let Some(s) = self.role.serve()
             && s.door.strike(k, weight)

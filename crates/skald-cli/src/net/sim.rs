@@ -46,6 +46,7 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {
         seed: o.line.seed,
         bot: bot.clone(),
         relay: o.relay,
+        world: None,
     };
     let t = Instant::now();
     let mut p = Party::new(&a, &opts)?;
