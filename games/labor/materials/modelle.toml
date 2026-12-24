@@ -1,5 +1,5 @@
-# Lab scene "modelle": the materials of its models, exactly as 'skald model new --group vorrat' writes them, each into a
-# file of its own. The commands stand in art/labor/modelle/vorrat.py. Keys: skald docs materials
+# Lab scene "modelle": the materials of its models, exactly as 'skald model new' writes them with --group vorrat, each
+# into a file of its own. The commands stand in art/labor/modelle/vorrat.py. Keys: skald docs materials
 [modelle_boden]
 a = { set = "modelle_boden", size = 1.2, hex = 1 }
 [vorrat_timber]
