@@ -10,12 +10,13 @@ use serde_json::{Value, json};
 pub const AI: Command = Command::new(
     "ai",
     "What characters know, want and do. list: everybody in one line. why <name>: the answer in a few sentences. who \
-     <name>: options with scores and reasons, history. squads: who does what for whom. load: decisions and searches \
-     in the last second. show mesh,paths,senses,places,cover: draw into the picture, show off: stop. mesh: size and \
-     cost of the navigation mesh.",
+     <name>: options with scores and reasons, history. squads: who does what for whom. opinions <name>: how people \
+     like somebody and what they remember. load: decisions and searches in the last second. show \
+     mesh,paths,senses,places,cover: draw into the picture, show off: stop. mesh: size and cost of the navigation \
+     mesh.",
     &[
-        may("what", Text, "list, why, who, squads, load, show or mesh. Default: list"),
-        may("name", Text, "why, who: name of the entity. show: what to draw"),
+        may("what", Text, "list, why, who, squads, opinions, load, show or mesh. Default: list"),
+        may("name", Text, "why, who, opinions: name of the entity. show: what to draw"),
     ],
     ai,
 );
@@ -32,13 +33,20 @@ fn ai(_: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
             Ok(if x == "why" { json!({ "name": name, "why": r }) } else { r })
         }
         "squads" => Ok(json!({ "squads": s.e.game.script.json("return require('skald/ai').squads()")? })),
+        "opinions" => {
+            let r = s.e.game.script.json(&format!("return require('skald/ai').opinions({name:?})"))?;
+            if r.is_null() {
+                bail!("ai opinions: there is nothing called '{name}'. Name the player: `skald ai opinions hero`");
+            }
+            Ok(r)
+        }
         "load" => s.e.game.script.json("return require('skald/ai').load()"),
         "show" => {
             s.e.game.script.eval(&format!("nav:show({name:?})"))?;
             Ok(json!({ "showing": name }))
         }
         "mesh" => mesh(s),
-        x => bail!("ai: '{x}' is unknown. Allowed: list, why, who, squads, load, show, mesh"),
+        x => bail!("ai: '{x}' is unknown. Allowed: list, why, who, squads, opinions, load, show, mesh"),
     }
 }
 /// Zahlen zum Netz der Szene

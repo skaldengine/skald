@@ -79,9 +79,9 @@ impl Nav {
     pub fn door(&self, name: &str) -> Option<usize> {
         self.doors.iter().position(|d| d.desc.name == name)
     }
-    /// Jemand steht bei `p` und will hindurch
-    pub(super) fn knock(&mut self, k: usize, p: Vec3) {
-        let locked = self.shut[k];
+    /// Jemand steht bei `p` und will hindurch. `key`: Er kann aufschließen
+    pub(super) fn knock(&mut self, k: usize, p: Vec3, key: bool) {
+        let locked = self.shut[k] && !key;
         let Some(d) = self.doors.get_mut(k).filter(|_| !locked) else { return };
         if d.open <= 0.0 && !d.asked {
             let out = d.shut.1.inverse() * (p - d.shut.0);
@@ -99,7 +99,7 @@ impl Nav {
         }
         if open {
             let at = from.unwrap_or(self.doors[k].at + self.doors[k].shut.1 * Vec3::Z);
-            self.knock(k, at);
+            self.knock(k, at, false);
         }
         self.doors[k].hold = if open { f32::INFINITY } else { 0.0 };
     }

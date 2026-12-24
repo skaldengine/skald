@@ -3,6 +3,8 @@
 -- und wiederkommt.
 local mind = require("skald/ai/mind")
 local spots = require("skald/ai/spots")
+local memory = require("skald/ai/memory")
+local remote = require("skald/ai/remote")
 local who = require("skald/who")
 local past = nil
 -- Wer mit seiner Zone ging, und bis wann gerade welche gehen
@@ -22,7 +24,10 @@ local function saved()
     if past ~= nil then return past end
     local m = world.restored and store._minds
     past = if m and m.scene == world.scene then m else false
-    if past and past.hour then spots.hour = past.hour end
+    if past and past.hour then
+        spots.set(past.hour, past.date)
+        memory.count = past.deeds or 0
+    end
     store._minds = nil
     return past
 end
@@ -35,6 +40,10 @@ local function state(me, knows)
         data = plain(me.data),
         hp = if me.f then me.f.hp else nil,
         gone = me.gone,
+        hidden = me.hidden,
+        memory = if me.memory and #me.memory > 0 then me.memory else nil,
+        -- Der Platz, den er gerade hat oder zu dem er geht
+        at = remote.state(me),
     }
 end
 on("zone", function(ev)
@@ -44,7 +53,7 @@ table.insert(mind.left, function(me)
     if not me.key or me.e.alive or time.now > leaving then return end
     -- Bis er wiederkommt, hat er vergessen, wen er suchte. Tot bleibt er
     local s = state(me, {})
-    s.level, s.mood = "calm", 0
+    s.level, s.mood, s.at = "calm", 0, nil
     away[me.key] = s
 end)
 
@@ -72,7 +81,9 @@ on("saving", function()
         end
     end
     if next(all) == nil then return end
-    store._minds = { scene = world.scene, hour = spots.hour, all = all }
+    store._minds = {
+        scene = world.scene, hour = spots.hour, date = spots.date, deeds = memory.count, all = all,
+    }
 end)
 -- Nur für die Datei, nicht für die laufende Szene. Was noch niemand abgeholt hat, wartet in `past`
 on("saved", function() store._minds = nil end)
@@ -90,12 +101,19 @@ end
 table.insert(mind.begun, function(me)
     local p, key = saved(), me.key
     local s = key and (away[key] or p and p.all[key])
-    if not s then return end
+    if not s then
+        remote.start(me, false)
+        return
+    end
+    -- Seine Zone war fort, und die Zeit ging weiter
+    local passed = away[key] ~= nil
     away[key] = nil
     if p then p.all[key] = nil end
     for k, v in s.data or {} do
         me.data[k] = v
     end
+    me.memory = s.memory
+    if s.hidden then me.e.visible = true end
     if me.f and s.hp then
         me.f.hp, me.f.shown = s.hp, s.hp
     end
@@ -115,4 +133,6 @@ table.insert(mind.begun, function(me)
     end
     me:set_level(s.level, "remembers")
     me.since = time.now - s.mood
+    if s.at then remote.restore(me, s.at) end
+    remote.start(me, not passed)
 end)

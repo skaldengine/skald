@@ -155,6 +155,7 @@ function M.flee(o)
         name = "flee",
         want = function(me)
             if not me.foe or me.level == "calm" then return 0 end
+            if me.hidden then return 0, "is safe inside" end
             if me.level == "suspicious" then return if o.shy then 0.6 else 0, "does not like that" end
             return 0.9, string.format("afraid of %s", me.foe.who.name)
         end,
@@ -190,20 +191,23 @@ function M.routine(plan)
     return {
         name = "routine",
         want = function(me)
-            local kind = spots.now(plan, me.late)
+            local kind = spots.now(plan, me)
             return 0.3, string.format("%s at %02d:00", kind, math.floor(spots.hour))
         end,
         run = function(me)
             while true do
-                local kind, own = spots.now(plan, me.late)
-                local s, keep = own and spots.find(me, own, 500), nil
+                local kind, own = spots.now(plan, me)
+                -- Dorthin war er schon unterwegs, als niemand hinsah
+                local back = me.resume and me.resume.s
+                local s, keep
+                if own then s = if back and back.name == own then back else spots.find(me, own, 500) end
                 if s or kind == "sleep" then
                     keep = function()
-                        local next_kind, next_own = spots.now(plan, me.late)
+                        local next_kind, next_own = spots.now(plan, me)
                         return next_kind == kind and next_own == own
                     end
                 end
-                s = s or spots.find(me, kind)
+                s = s or (if back and back.kind == kind then back else spots.find(me, kind))
                 if not s or not spots.use(me, s, { keep = keep }) then
                     local p = nav:random(me.e.pos, 9)
                     if p then me:reach(p, { speed = 1.2 }, 20) end

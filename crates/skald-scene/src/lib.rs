@@ -29,6 +29,7 @@ mod prefab;
 mod random;
 mod scatter;
 mod sound;
+mod spot;
 mod surface;
 pub mod weather;
 mod zone;
@@ -50,7 +51,7 @@ pub use light::FireDesc;
 pub use load::HEAD;
 pub use mist::{MistDesc, MistShape};
 pub use mood::MoodDesc;
-pub use nav::{AgentDesc, AirSpace, DoorDesc, HopDesc, NavDesc, PatchDesc, SpotDesc};
+pub use nav::{AgentDesc, AirSpace, DoorDesc, HopDesc, NavDesc, PatchDesc};
 pub use origin::{Origin, ThingKind};
 pub use physics::{ChainDesc, ClothDesc, JointDesc, PhysicsDesc, PinDesc, VehicleDesc, VolumeDesc};
 pub use place::{COLUMNS, Column, FLAT as FLAT_COLUMNS, PlaceDesc, Row};
@@ -61,6 +62,7 @@ pub use scatter::{Placed, ScatterDesc};
 /// Beschreibungen der 2D-Seite
 pub use skald_2d as flat2d;
 pub use sound::{AmbienceDesc, DetailDesc, EmitterDesc, PortalDesc, SceneSound, When};
+pub use spot::SpotDesc;
 pub use surface::Surface;
 pub use zone::ZoneDesc;
 

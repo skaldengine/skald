@@ -2,6 +2,8 @@
 local mind = require("skald/ai/mind")
 local squad = require("skald/ai/squad")
 local hunt = require("skald/ai/squad/hunt")
+local spots = require("skald/ai/spots")
+local memory = require("skald/ai/memory")
 local R = {}
 
 local function named(e) return if e.name ~= "" then e.name else e.model end
@@ -24,6 +26,34 @@ local function rated(me)
         return a.name < b.name
     end)
     return options
+end
+
+-- An welchem Ort, oder wohin unterwegs, und was heute dran ist
+local function day(me)
+    if not me.plan and not me.claim then return nil end
+    local t, c = me.trip, me.claim
+    local kind, own
+    if me.plan then
+        kind, own = spots.now(me.plan, me)
+    end
+    return {
+        due = kind, place = own, spot = c and (if c.s.name and c.s.name ~= "" then c.s.name else c.s.kind),
+        there = c and (if t then t.there else me.at_spot == c.s), far = t ~= nil or nil, hidden = me.hidden,
+        hour = spots.hour, date = spots.date,
+    }
+end
+-- Was er sich gemerkt hat, das Wichtigste zuerst
+local function memories(me)
+    if not me.memory or #me.memory == 0 then return nil end
+    local out = {}
+    for _, m in me.memory do
+        table.insert(out, {
+            who = m.who, name = m.name, what = m.what, worth = memory.value(m), from = m.from, paid = m.paid,
+            whom = m.whom, days = spots.days() - m.day,
+        })
+    end
+    table.sort(out, function(a, b) return math.abs(a.worth) > math.abs(b.worth) end)
+    return out
 end
 
 -- Für `skald ai`: warum tut er das?
@@ -59,6 +89,8 @@ function R.who(name)
         order = me.company and me.data.order,
         stance = me.company and me.data.stance,
         down = me.data.down,
+        day = day(me),
+        memory = memories(me),
         foe = f and f.who.alive and { name = f.who.name, aware = f.aware, seen = f.seen, since = f.since, how = f.how },
         options = rated(me),
         history = history,
@@ -82,6 +114,7 @@ function R.all()
             foe = w.foe and w.foe.name,
             token = w.token,
             role = w.role,
+            far = me.trip ~= nil or nil,
         })
     end
     return out
@@ -111,6 +144,31 @@ local function team_says(me, say)
     end
 end
 
+local function day_says(me, say)
+    local d = day(me)
+    if not d then return end
+    if d.due then
+        local hour = math.floor(d.hour)
+        local clock = string.format("%02d:%02d on day %d", hour, math.floor((d.hour - hour) * 60), d.date)
+        local at = if d.place then `, at '{d.place}'` else ""
+        say(`At {clock} its plan says '{d.due}'{at}.`)
+    end
+    if d.spot then say(`It {if d.there then "uses" else "is on its way to"} the spot '{d.spot}'.`) end
+    if d.far then
+        say("It is so far from every camera that only where it would be is worked out.")
+    elseif d.hidden then
+        say("It is inside and cannot be seen.")
+    end
+end
+local function memory_says(me, say)
+    for k, m in memories(me) or {} do
+        if k > 3 then break end
+        local how = if m.from then `heard it from {m.from}` else "saw it"
+        local whom = if m.whom then ` to {m.whom}` else ""
+        say(string.format("It remembers %s: %s%s (%+.2f, %s).", m.name, m.what, whom, m.worth, how))
+    end
+end
+
 -- Dasselbe wie `who`, aber als Antwort in ein paar Sätzen, für `skald ai why`
 function R.why(name)
     local me = find(name)
@@ -137,6 +195,8 @@ function R.why(name)
         say("It does nothing: no option wants to run.")
     end
     team_says(me, say)
+    day_says(me, say)
+    memory_says(me, say)
     if me.token then say(`It has the turn to strike, '{me.token}'.`) end
     if me.hunting then
         local p = me.area and me.area.pos
@@ -181,16 +241,35 @@ function R.squads()
     return out
 end
 
+-- Wen die Leute wie finden, für `skald ai opinions`. name: die Figur, um die es geht
+function R.opinions(name)
+    local e = world:find(name)
+    if not e then return nil end
+    local out, teams = {}, {}
+    for _, me in mind.list do
+        if me.e == e or not me.e.alive or not memory.has(me) then continue end
+        teams[me.team] = memory.standing(e, me.team)
+        table.insert(out, { name = named(me.e), team = me.team, opinion = memory.opinion(me, e), knows = {} })
+        for _, m in me.memory or {} do
+            if m.who == memory.key_of(e) then table.insert(out[#out].knows, m.what) end
+        end
+    end
+    table.sort(out, function(a, b) return a.opinion < b.opinion end)
+    return { standing = teams, people = out }
+end
+
 -- Wie viel gedacht wird, für `skald ai load`: in der letzten ganzen Sekunde
 function R.load()
-    local l, far = mind.load, 0
+    local l, far, away = mind.load, 0, 0
     -- Seither dachte niemand mehr
     if time.now - l.at > 2.5 then l = { thinks = 0, seeks = 0, waits = 0 } end
     for _, me in mind.list do
         if me.slow > 1 then far += 1 end
+        if me.trip then away += 1 end
     end
     return {
-        minds = #mind.list, slowed_down = far, decisions = l.thinks, searches = l.seeks, searches_delayed = l.waits,
+        minds = #mind.list, slowed_down = far, only_computed = away,
+        decisions = l.thinks, searches = l.seeks, searches_delayed = l.waits,
     }
 end
 

@@ -6,7 +6,9 @@ for _, n in { "duty", "fight", "team", "ranged", "wild", "trade" } do
         M[k] = v
     end
 end
-for k, v in require("skald/ai/village").parts do
-    M[k] = v
+for _, n in { "village", "law/report" } do
+    for k, v in require("skald/ai/" .. n).parts do
+        M[k] = v
+    end
 end
 return M

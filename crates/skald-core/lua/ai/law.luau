@@ -1,32 +1,26 @@
 -- Diebstahl und Überfall: Wer `law = 60` hat, ist Zeuge und merkt es sich. Kommt ein Zeuge dazu, zu rufen, gilt der
 -- Täter bei allen Mannschaften, die ihn vorher in Ruhe ließen, als Feind, bis es verjährt.
---   ai.crime(hero, { what = "theft", of = "village" })      ai.pardon(hero)
+--   ai.crime(hero, { what = "theft", of = "village" })      ai.pardon(hero)      ai.settle(hero)
 local mind = require("skald/ai/mind")
+local memory = require("skald/ai/memory")
+local report = require("skald/ai/law/report")
 local orders = require("skald/ai/companion/orders")
 local who = require("skald/who")
 local L = { wanted = {} }
 
 -- Diese Mannschaft hat keine Freunde
 local OUTLAW = "outlaw"
--- So weit sieht ein Zeuge, und so weit hört man ihn rufen
-local FAR, CALL = 25, 40
-local EYE = v3(0, 1.5, 0)
+-- So weit hört man einen Zeugen rufen
+local CALL = 40
 -- Wann wem zuletzt ein Überfall angerechnet wurde
 local last = {}
 
-local function fit(me) return me.o.law and me.e.alive and not mind.dead(me.e) and not me.asleep end
+local function fit(me) return me.o.law and memory.awake(me) end
 local function named(key)
     for _, p in who.all() do
         if p.e.key == key then return p.e end
     end
     return world:find(key)
-end
-
--- Sieht er dorthin? Wer dicht dabei steht, merkt es auch ohne hinzusehen
-local function sees(me, p)
-    local d = dist(p, me.e.pos)
-    if d > FAR or d > 3 and math.abs(wrap(yaw_to(me.e.pos, p) - me.e.yaw)) > 80 then return false end
-    return nav:sees(me.e.pos + EYE, p + UP * 1.1)
 end
 
 -- Zu wem er gehört. Wer am Boden liegt, trägt es gerade nicht und bekommt es zurück, wenn er aufsteht
@@ -41,6 +35,10 @@ end
 local function put_team(e, team)
     local d = down(e)
     if d then d.team = team else e.team = team end
+end
+memory.team_of = function(e)
+    local w = L.wanted[e.id]
+    return if w then w.was else team_of(e)
 end
 
 -- Er wird gesucht, `secs` Sekunden von jetzt an. Was er vorher war, wird er wieder
@@ -106,7 +104,23 @@ function L.pardon(e)
     return true
 end
 
--- Etwas Verbotenes. o: { what = "theft", pos = wo, of = wessen Mannschaft es angeht }. Rückgabe: wie viele es sahen
+-- Der Zeuge ruft, und alle in der Nähe wissen es
+local function raise(me, by, what, pos, n)
+    L.want(by, me.o.law, me.team, what)
+    emit("ai:crime", { me = me, who = me.e, by = by, what = what, pos = pos })
+    -- Das Spiel darf ihn dafür gleich fortschaffen
+    if not by.alive or not me.e.alive then return end
+    for _, m in mind.list do
+        if fit(m) and m.team == me.team and dist(m.e.pos, me.e.pos) < CALL then
+            m.data.news = what
+            m.e:tell(by, by.pos, 1)
+            if m ~= me then memory.hear(m, me, n) end
+        end
+    end
+end
+
+-- Etwas Verbotenes. o: { what = "theft", pos = wo, of = wessen Mannschaft es angeht, whom = wem es geschah }. Rückgabe:
+-- wie viele es sahen
 function L.crime(by, o)
     if not world.decides or not by or not by.alive then return 0 end
     o = o or {}
@@ -116,29 +130,35 @@ function L.crime(by, o)
         if me.e == by or not fit(me) or t == "" or o.of and t ~= o.of or t == by.team then continue end
         -- Ein Feind braucht nichts anzustellen
         if nav:foes(t, by.team) and not L.wanted[by.id] then continue end
-        if sees(me, pos) then table.insert(seen, me) end
+        if memory.sees(me, pos) then table.insert(seen, me) end
         -- Drei genügen, jeder weitere kostet nur
         if #seen >= 3 then break end
     end
     if #seen == 0 then return 0 end
+    local what = o.what or "crime"
+    local n = memory.note(by, what, o.whom)
+    for _, me in seen do
+        memory.witness(me, n)
+    end
     go(function()
         wait(rand(0.6, 1.1))
         if not by.alive then return end
+        -- Wer inzwischen liegt, ruft nicht mehr. Mit `reports` läuft er zu einem, der kämpfen kann, und erst
+        -- der weiß es
         for _, me in seen do
-            -- Wer inzwischen liegt, ruft nicht mehr
-            if not me.e.alive or not fit(me) then continue end
-            local what = o.what or "crime"
-            L.want(by, me.o.law, me.team, what)
-            emit("ai:crime", { me = me, who = me.e, by = by, what = what, pos = pos })
-            -- Das Spiel darf ihn dafür gleich fortschaffen
-            if not by.alive or not me.e.alive then return end
-            for _, m in mind.list do
-                if fit(m) and m.team == me.team and dist(m.e.pos, me.e.pos) < CALL then
-                    m.data.news = what
-                    m.e:tell(by, by.pos, 1)
-                end
+            if fit(me) and not report.runs(me) then
+                raise(me, by, what, pos, n)
+                return
             end
-            return
+        end
+        for _, me in seen do
+            if not fit(me) then continue end
+            report.send(me, {
+                by = by,
+                what = what,
+                tell = function() raise(me, by, what, pos, n) end,
+                known = function() return L.wanted[by.id] ~= nil end,
+            })
         end
     end)
     return #seen
@@ -150,12 +170,12 @@ local function assault(victim, by)
     if not victim.alive then return end
     local me, mate = mind.of(victim), by and mind.of(by)
     if mate and mate.company and mate.lead and mate.lead.alive then by = mate.lead end
-    if not me or not me.o.law or not victim.alive then return end
+    if not me or not me.o.law then return end
     if not by or not by.alive or by == victim or by.height <= 0 then return end
     if by.team == "" or by.team == me.team or nav:foes(me.team, by.team) then return end
     if time.now - (last[by.id] or -9) < 3 then return end
     last[by.id] = time.now
-    L.crime(by, { what = "assault", pos = victim.pos, of = me.team })
+    L.crime(by, { what = "assault", pos = victim.pos, of = me.team, whom = victim })
 end
 on("damage", function(ev) assault(ev.f.e, ev.by and ev.by.e) end)
 on("hurt", function(ev) assault(ev.who, ev.by) end)
@@ -174,6 +194,34 @@ end)
 -- Damit ist es gesühnt
 on("death", function(ev) L.pardon(ev.f.e) end)
 on("died", function(ev) L.pardon(ev.who) end)
+
+-- Verbrechen, von denen in dieser Mannschaft jemand weiß und die nicht gesühnt sind. team: nil = in allen
+local function owed(who, team, f)
+    local key = memory.key_of(who)
+    for _, me in mind.list do
+        if team and me.team ~= team then continue end
+        for _, m in me.memory or {} do
+            local d = memory.deeds.get(m.what, true)
+            if m.who == key and not m.paid and d.worth < 0 then f(m, d) end
+        end
+    end
+end
+-- Was es kostet, dass sie vergeben sind
+function L.fine(who, team)
+    local sum, seen = 0, {}
+    owed(who, team, function(m, d)
+        if not seen[m.id] then sum += d.fine end
+        seen[m.id] = true
+    end)
+    return sum
+end
+-- Er hat gebüßt: Niemand sucht ihn mehr, und die Erinnerung zählt nur noch wenig. Rückgabe: was es kostete
+function L.settle(who, team)
+    local sum = L.fine(who, team)
+    owed(who, team, function(m) m.paid = true end)
+    L.pardon(who)
+    return sum
+end
 
 -- Zweimal in der Sekunde: Verjährt es? Solange ihn jemand sieht, nicht
 local next_look, loaded = 0, false

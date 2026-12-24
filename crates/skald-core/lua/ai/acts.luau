@@ -28,6 +28,15 @@ return function(Mind, count)
     -- Hingehen und warten. Rückgabe: true, wenn er angekommen ist
     function Mind:reach(goal, o, max)
         local e = self.e
+        if self.keys then
+            -- Der Name einer Tür unter den Kosten: Er hat ihren Schlüssel
+            o = table.clone(o or {})
+            local costs = table.clone(o.costs or {})
+            for _, door in self.keys do
+                costs[door] = 1
+            end
+            o.costs = costs
+        end
         e:go_to(goal, o)
         local till = time.now + (max or 60)
         while time.now < till do

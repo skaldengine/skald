@@ -216,6 +216,10 @@ impl Nav {
                     if let Some(i) = self.desc.zone.iter().position(|z| z.name == n) {
                         f.cost[OWN as usize + i] = *c;
                     }
+                    // Der Name einer Tür: Er hat den Schlüssel
+                    if let Some(k) = self.door(n) {
+                        f.key(k);
+                    }
                 }
             }
         }
