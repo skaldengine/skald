@@ -1,5 +1,6 @@
 //! Der Rahmen des Editors: Fenster, Menü, Werkzeugleiste, Statuszeile, Befehlssuche. Was darin steht, sind Bereiche.
 mod dock;
+mod focus;
 mod layout;
 pub(crate) mod menu;
 mod palette;
@@ -17,7 +18,7 @@ use crate::{
     theme,
 };
 use dock::{Dock, Pane};
-use egui::{CentralPanel, Context, Frame, FullOutput, Margin, PlatformOutput, RawInput};
+use egui::{CentralPanel, Context, Event, Frame, FullOutput, Margin, PlatformOutput, RawInput};
 use egui_tiles::Tree;
 use std::time::{Duration, Instant};
 
@@ -26,6 +27,8 @@ pub struct Win {
     pub ctx: Context,
     pub place: Place,
     tree: Tree<Pane>,
+    /// Eingaben, die erst im nächsten Bild gelten, siehe [`focus::first`]
+    later: Vec<Event>,
 }
 /// Ein gezeichnetes Fenster
 pub struct Shown {
@@ -54,7 +57,7 @@ impl Shell {
         s
     }
     /// Ein Fenster rechnen. `size` in Pixeln
-    pub fn frame(&mut self, win: usize, raw: RawInput, size: [u32; 2], live: Option<Live>) -> Shown {
+    pub fn frame(&mut self, win: usize, mut raw: RawInput, size: [u32; 2], live: Option<Live>) -> Shown {
         let Self { ed, wins, .. } = self;
         let (w, main) = (&mut wins[win], win == 0);
         w.ctx.set_zoom_factor(ed.prefs.zoom);
@@ -64,8 +67,12 @@ impl Shell {
         }
         let mut cx = Cx { ed, live };
         let ctx = w.ctx.clone();
+        let waits = focus::first(&ctx, &mut raw, &mut w.later);
         let o = ctx.run_ui(raw, |ui| {
-            let_go(ui.ctx());
+            if waits {
+                ui.ctx().request_repaint();
+            }
+            focus::let_go(ui.ctx());
             cx.shortcuts(ui.ctx());
             if main {
                 crate::bots::step(ui.ctx(), &mut cx);
@@ -144,7 +151,7 @@ impl Win {
     fn new(tree: Tree<Pane>, place: Place) -> Self {
         let ctx = Context::default();
         theme::apply(&ctx);
-        Self { ctx, place, tree }
+        Self { ctx, place, tree, later: vec![] }
     }
 }
 
@@ -197,16 +204,6 @@ impl Cx<'_> {
             egui::Popup::close_all(ctx);
         }
         hit.into_iter().for_each(|a| self.act(a));
-    }
-}
-/// Wer woanders zu ziehen beginnt, schreibt nicht mehr: Strg+Z meint danach das Gezogene, nicht das Suchfeld. Beim
-/// Klicken macht egui das selbst
-fn let_go(ctx: &Context) {
-    let Some(f) = ctx.memory(|m| m.focused()) else { return };
-    let from = ctx.input(|i| i.pointer.press_origin().filter(|_| i.pointer.is_decidedly_dragging()));
-    let inside = |p| ctx.read_response(f).is_some_and(|r| r.rect.contains(p));
-    if from.is_some_and(|p| !inside(p)) {
-        ctx.memory_mut(|m| m.surrender_focus(f));
     }
 }
 /// Aus dem, was egui sagt, wird etwas zum Zeichnen

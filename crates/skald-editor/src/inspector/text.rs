@@ -22,5 +22,38 @@ fn field(ui: &mut Ui, now: &str, same: bool, many: bool) -> Option<String> {
     }
     ui.data_mut(|d| d.remove::<String>(id));
     let esc = ui.input(|i| i.key_pressed(Key::Escape));
-    (r.lost_focus() && !esc && (t != now || !same)).then_some(t)
+    // Verschiedene Werte und nichts getippt: Alle behalten ihren
+    (r.lost_focus() && !esc && t != old).then_some(t)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use egui::{Context, RawInput};
+    /// Ein Bild lang mit diesem Text im Feld. `focus`: Wer das Feld danach noch hat
+    fn frame(ctx: &Context, now: &str, same: bool, typed: Option<&str>, focus: bool) -> Option<String> {
+        let mut out = None;
+        let _ = ctx.run_ui(RawInput::default(), |ui| {
+            ui.push_id("field", |ui| {
+                let (id, before) = (ui.scope_id().with("text"), ui.next_auto_id());
+                if let Some(t) = typed {
+                    ui.data_mut(|d| d.insert_temp(id, t.to_string()));
+                }
+                ui.memory_mut(|m| if focus { m.request_focus(before) } else { m.surrender_focus(before) });
+                out = line(ui, now, same);
+            });
+        });
+        out
+    }
+    #[test]
+    fn a_look_into_the_field_leaves_different_values_alone() {
+        let ctx = Context::default();
+        assert_eq!(frame(&ctx, "a", false, None, true), None);
+        assert_eq!(frame(&ctx, "a", false, None, true), None);
+        assert_eq!(frame(&ctx, "a", false, None, false), None);
+        assert_eq!(frame(&ctx, "a", false, None, false), None);
+        // Wer etwas tippt, meint alle
+        frame(&ctx, "a", false, None, true);
+        assert_eq!(frame(&ctx, "a", false, Some("b"), false).as_deref(), Some("b"));
+    }
 }
