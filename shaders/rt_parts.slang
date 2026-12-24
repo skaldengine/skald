@@ -22,6 +22,7 @@ struct Push {
     uint2* visible; // Liste der gezeichneten Cluster, für die Lichtkanäle
     uint depth, normal, material, albedo, vis, prev_hdr, prev_depth, out_diff, out_spec, out_sun, quality;
     uint plain; // 1 = ohne Wiederverwendung, für Vergleichsbilder
+    uint motion, hist_sun; // Bewegung, geglättete Sonne des letzten Bildes mit ihrer Streuung
 };
 [[vk::push_constant]] Push pc;
 

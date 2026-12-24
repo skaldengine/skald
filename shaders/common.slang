@@ -130,6 +130,7 @@ static const uint T_DENOISE_PAST = 1u << 11; // ein gefilterter Blick ins letzte
 static const uint T_DENOISE_SUN = 1u << 12; // Streuung der Sonne aus vier gefilterten Blicken statt neun
 static const uint T_UPSCALE_GROUP = 1u << 13; // die Kachel liest das kleine Bild einmal gemeinsam
 static const uint T_LIGHT_DARK = 1u << 8; // kein Strahl zur Sonne, wo nachts oder unter dichten Wolken nichts ankommt
+static const uint T_LIGHT_SURE = 1u << 9; // wo Sonne oder Schatten ruhig liegt, fragt je Bild nur jeder zweite Punkt
 // Was am Glas gespart wird
 static const uint T_GLASS_HALF = 1u << 20; // jeden zweiten Punkt verfolgen, die anderen fragen ihre Nachbarn
 static const uint T_GLASS_PACK = 1u << 21; // Punkte mit Glas rücken in der Kachel zusammen
