@@ -18,6 +18,8 @@ use skald_work::part;
 impl World {
     /// Anfang eines Bildes: Zeit und Eingabe festlegen.
     pub fn begin(&mut self, i: Input) {
+        // Scheiterte das letzte Bild mitten in einer Vorführung, steht hier noch die Aufnahme statt der Gegenwart
+        self.reel_out();
         // Noch mit dem Blick des letzten Bildes
         self.entities.begin();
         self.remember_held();

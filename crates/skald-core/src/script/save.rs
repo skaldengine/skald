@@ -28,6 +28,8 @@ pub(super) fn register(lua: &Lua) -> R<()> {
     t.set("picture", lua.create_function(|lua, n: String| with(lua, |w| w.saves.picture(&n).is_some()))?)?;
     t.set("forget", lua.create_function(|lua, ()| with(lua, |w| w.forget_all()))?)?;
     t.set("read", lua.create_function(read)?)?;
+    // Bleibt, was in der Szene und was in ihren Zonen geschieht, wenn sie gehen?
+    t.set("keeps", lua.create_function(|lua, ()| with(lua, |w| (w.keeps_scene(), w.keeps_zones())))?)?;
     t.set("load", lua.create_function(load)?)?;
     t.set(
         "rules",

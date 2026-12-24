@@ -101,23 +101,43 @@ local function find(e)
     end
     return e
 end
--- Was über einen Spielstand hinweg bleibt: Ort beim Aufstellen und der eigene Stand
-local function key_of(e, home)
-    local h = home * 10
+-- Was bleibt, wenn man speichert oder die Zone oder Szene geht: Ort beim Aufstellen und der eigene Stand. `past` hat,
+-- was noch niemand abgeholt hat
+local past = nil
+local keeps, keeps_zones = _saves.keeps()
+local function kept()
+    if past then return past end
+    past = (world.restored or keeps or keeps_zones) and store._parts and store._parts[world.scene] or {}
+    for n, on in past["[[signal]]"] or {} do
+        if signals[n] == nil then signals[n] = on end
+    end
+    past["[[signal]]"] = nil
+    return past
+end
+-- Wo das Ding in seiner Datei steht, sagt, welches es ist, auch wenn es inzwischen woanders ist
+local function key_of(e)
+    local h = (e._began or e.pos) * 10
     return `{called(e)} {math.round(h.x)} {math.round(h.y)} {math.round(h.z)}`
 end
-local function past(p, name)
-    if not world.restored or not store._parts then return end
-    local all = store._parts[world.scene]
-    if not all then return end
-    -- Ein Ding, das ein Bauteil bewegt hat, steht im Spielstand woanders: Dann hilft sein Name
-    local s = all[p.key .. " " .. name]
-    if not s and p.e.name ~= "" then
-        for k, v in all do
-            if v.who == p.e.name and v.part == name then s = v end
+local function note(p, all)
+    local h, state = p.home, if p.state then p:state() else nil
+    local s = { who = p._who, part = p.name, state = state, home = { h.x, h.y, h.z }, yaw = p.yaw }
+    if p._zone ~= world.scene then s.zone = p._zone end
+    all[p.key .. " " .. p.name] = s
+end
+local function recall(p, name)
+    local all = kept()
+    local k = p.key .. " " .. name
+    -- Das Spiel ist neuer als der Spielstand, und es steht jetzt woanders
+    if not all[k] and p._who ~= "" then
+        for n, v in all do
+            if v.who == p._who and v.part == name then k = n end
         end
     end
+    local s = all[k]
     if not s then return end
+    -- Einmal: Was später an derselben Stelle entsteht, beginnt von vorn
+    all[p.key .. " " .. name] = nil
     if s.home then p.home, p.yaw = v3(s.home[1], s.home[2], s.home[3]), s.yaw end
     return s.state
 end
@@ -141,20 +161,37 @@ local function begin()
     begun = true
     on_tick(step, -50)
     on_draw(paint)
-    on("saving", function()
-        local all = {}
+    -- `leaving`: Die Szene geht, und es bleibt nur, was nach den Regeln des Spiels bleibt, manchmal nur ihre Zonen
+    local function save(leaving)
+        -- Auch von Zonen, die gerade fort sind
+        local all = table.clone(kept())
         for e, list in by do
-            for name, p in list do
-                if not e.alive or not p.state then continue end
-                local h = p.home
-                local s = { who = e.name, part = name, state = p:state(), home = { h.x, h.y, h.z }, yaw = p.yaw }
-                all[p.key .. " " .. name] = s
+            for _, p in list do
+                if e.alive then note(p, all) end
             end
         end
+        for k, s in if leaving then table.clone(all) else {} do
+            if not (if s.zone then keeps_zones else keeps) then all[k] = nil end
+        end
+        if next(signals) and (keeps or not leaving) then all["[[signal]]"] = signals end
         local saved = store._parts or {}
         saved[world.scene] = all
         store._parts = saved
+    end
+    on("saving", function() save(false) end)
+    on("_leaving", function()
+        if keeps or keeps_zones then save(true) end
     end)
+    on("zone", function(ev)
+        if ev.here or not keeps_zones then return end
+        for e, list in by do
+            for _, p in list do
+                -- Springt die Kamera, ist das Ding schon fort. Meist weiß das Bauteil auch so, wie es um es steht
+                if p._zone == ev.name then pcall(note, p, kept()) end
+            end
+        end
+    end)
+    kept()
 end
 
 function P.add(e, name, raw)
@@ -165,9 +202,9 @@ function P.add(e, name, raw)
     if by[e] and by[e][name] then P.remove(e, name) end
     local o = options(k, raw or {}, where)
     -- `new` darf schon wissen, wo das Ding zu Hause ist
-    local p = { e = e, o = o, name = name, home = e.pos, yaw = e.yaw, where = where }
-    p.key = key_of(e, p.home)
-    local old = past(p, name)
+    local p = { e = e, o = o, name = name, _who = e.name, home = e.pos, yaw = e.yaw, where = where }
+    p.key, p._zone = key_of(e), e._place
+    local old = recall(p, name)
     setmetatable(p, k)
     for key, v in if k.new then k.new(e, o, p) or {} else {} do
         p[key] = v
@@ -203,6 +240,7 @@ end
 -- Schalter ------------------------------------------------------------------
 -- Ein Schalter, den ein Skript selbst bedient: needs = ["alarm"] fragt danach
 function P.signal(name, on)
+    if not begun then begin() end
     local new = signals[name] ~= on
     signals[name] = on
     if new then emit("switched", { name = name, on = on }) end
@@ -213,6 +251,7 @@ function P.named(name, near)
     return own and world:find(own .. name) or world:find(name)
 end
 function P.on(name, near)
+    if not past then kept() end
     if signals[name] ~= nil then return signals[name] end
     local e = P.named(name, near)
     local l = e and by[e]

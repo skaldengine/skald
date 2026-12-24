@@ -1,5 +1,5 @@
 //! Was an diesem Rechner auffällt, in je einem Satz mit dem, was hilft.
-use skald_gpu::CardInfo;
+use skald_gpu::{CardInfo, missing_words};
 
 /// So viel Grafikspeicher brauchen die Beispielspiele
 const MEMORY: u64 = 6 << 30;
@@ -13,12 +13,12 @@ pub fn warnings(all: &[CardInfo], best: Option<&CardInfo>) -> Vec<String> {
                 .into(),
         );
         for c in all {
-            w.push(format!("{} lacks: {}", c.name, c.lacks_2d.join(", ")));
+            w.push(format!("{} lacks {}", c.name, missing_words(&c.lacks_2d)));
         }
         return w;
     };
     if !best.lacks.is_empty() {
-        w.push(format!("{} runs 2D games only. For 3D it lacks: {}", best.name, best.lacks.join(", ")));
+        w.push(format!("{} runs 2D games only. For 3D it lacks {}", best.name, missing_words(&best.lacks)));
     }
     if best.vram < MEMORY && best.lacks.is_empty() {
         w.push(format!(
@@ -60,7 +60,7 @@ mod tests {
     fn says_what_is_missing() {
         let old = [card("Old", 8 << 30, &["VK_EXT_mesh_shader"])];
         let w = warnings(&old, None);
-        assert!(w[1].contains("Old lacks: VK_EXT_mesh_shader"), "{w:?}");
+        assert!(w[1].contains("Old lacks mesh shaders"), "{w:?}");
         let good = [card("Good", 8 << 30, &[])];
         assert!(warnings(&good, good.first()).is_empty());
         let small = [card("Small", 4 << 30, &[])];

@@ -3,6 +3,7 @@ use super::{
     animator::{Animator, Input, Line},
     cloth::SheetSim,
     math::turn_to,
+    own::Stage,
     rig::Rig,
 };
 use glam::{Quat, Vec3};
@@ -36,12 +37,19 @@ impl Animator {
     pub fn solve_free(&mut self, i: &Input, dt: f32) {
         let rig = self.rig.clone();
         let Some(f) = &rig.free else { return };
+        self.age_base(dt);
         let mut set = vec![false; rig.bind.len()];
         if self.line.at.len() > 1 {
             self.lay_spine(&rig, &f.body, i.scale);
             f.body.iter().for_each(|b| set[*b] = true);
         }
         self.hang_free(&rig, f.body[0], &set, i);
+        // Was auf der Linie liegt, bleibt dort, und was darüber hängt, mit ihm
+        for b in (0..set.len()).rev().filter(|b| rig.parent[*b] >= 0) {
+            set[rig.parent[b] as usize] |= set[b];
+        }
+        let ry = Quat::from_rotation_y(i.yaw.to_radians());
+        self.play_own(&Stage { rig: &rig, i, dt, ry, fixed: &set });
         self.sheets.resize_with(f.hair.len(), Default::default);
         for (h, (c, sim)) in f.hair.iter().zip(&mut self.sheets).enumerate() {
             let hair = Hair { rig: &rig, bones: c, scale: i.scale, at: self.global[c[0]] };

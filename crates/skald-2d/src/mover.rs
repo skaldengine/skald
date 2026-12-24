@@ -31,6 +31,8 @@ pub struct Mover {
     pub ceiling: bool,
     /// Zwischen zwei festen Dingen eingeklemmt
     pub crushed: bool,
+    /// Was ihn beim letzten Gehen aufhielt und wie schnell er dorthin wollte, waagerecht und senkrecht. 0 = die Karte
+    pub against: [(u32, f32); 2],
 }
 impl Mover {
     pub fn new(half: Vec2) -> Self {
@@ -48,6 +50,7 @@ impl Mover {
             wall: 0.0,
             ceiling: false,
             crushed: false,
+            against: [(0, 0.0); 2],
         }
     }
     fn bounds(&self, at: Vec2) -> (Vec2, Vec2) {
@@ -86,7 +89,7 @@ impl Mover {
             near.iter_mut().filter(|s| s.is_cell()).for_each(|s| s.form = Form::Box);
         }
         let was = self.ground;
-        (self.wall, self.ceiling, self.ground) = (0.0, false, false);
+        (self.wall, self.ceiling, self.ground, self.against) = (0.0, false, false, [(0, 0.0); 2]);
         at = self.across(&near, at, by, was);
         self.vertical(&near, at, by, was)
     }
@@ -152,7 +155,7 @@ impl Mover {
                     at = to;
                     self.wall = 0.0;
                 }
-                None => self.vel.x = 0.0,
+                None => self.lean(0, &s, by),
             }
         }
         at
@@ -196,7 +199,10 @@ impl Mover {
             if let Some(s) = stop {
                 match self.round(near, at, s, Vec2::Y * by.y.signum(), by.y.abs() - dy.abs()) {
                     Some(to) => at = to,
-                    None => (self.vel.y, self.ceiling) = (0.0, up),
+                    None => {
+                        self.ceiling = up;
+                        self.lean(1, &s, by);
+                    }
                 }
             }
             return at;

@@ -70,7 +70,16 @@ pub fn record(why: &str) -> Option<PathBuf> {
 /// Ein Fehler, der das Spiel beendet hat. Nur was von der Karte kommt, zählt als Absturz
 pub fn failed(e: &anyhow::Error) {
     let text = format!("{e:#}");
-    if text.contains("DEVICE_LOST") || text.contains("device has been lost") || text.contains("OUT_OF_DEVICE_MEMORY") {
+    // Der Satz mit „stopped working“ kommt aus `Gpu::told`, der mit „fit“ vom Anlegen von Puffern und Bildern
+    let signs = [
+        "DEVICE_LOST",
+        "device has been lost",
+        "graphics card stopped working",
+        "OUT_OF_DEVICE_MEMORY",
+        "device memory allocation has failed",
+        "does not fit into memory",
+    ];
+    if signs.iter().any(|s| text.contains(s)) {
         record(&format!("The graphics card stopped answering: {text}"));
     }
 }

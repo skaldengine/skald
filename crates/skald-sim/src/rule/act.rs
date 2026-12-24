@@ -57,10 +57,10 @@ impl Rule {
         };
         match self.remove {
             Remove::No => {}
-            Remove::Me => parts.iter().flat_map(|p| &p.rows).for_each(|r| s.tables[self.table].remove(*r as usize)),
+            Remove::Me => parts.iter().flat_map(|p| &p.rows).for_each(|r| s.take(self.table, *r as usize)),
             Remove::Claimed => {
                 let Some((_, t)) = self.claim else { return (0, born) };
-                parts.iter().flat_map(|p| &p.claims).for_each(|c| s.tables[t].remove(Id(*c).row()));
+                parts.iter().flat_map(|p| &p.claims).for_each(|c| s.take(t, Id(*c).row()));
             }
         }
         (gone, born)

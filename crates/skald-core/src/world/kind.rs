@@ -1,7 +1,7 @@
 //! Figuren aus ihren Dateien laden: Animationen, Skelett, aufgenommene Bewegungen, Gesicht.
 use super::{CharDesc, World};
 use crate::{
-    anim::{Clip, ClipSet, DollPlan, Rig, motion::Moves, parse_beast},
+    anim::{Clip, ClipSet, DollPlan, Own, Rig, motion::Moves, parse_beast},
     assets::Assets,
     face::{Controls, FaceDesc, FaceKind},
 };
@@ -18,6 +18,8 @@ pub(super) struct Kind {
     /// Bauplan zum Umfallen
     pub doll: Arc<DollPlan>,
     pub moves: Option<Arc<Moves>>,
+    /// Aufnahmen für ein Skelett, das kein Mensch ist
+    pub own: Option<Arc<Own>>,
     pub face: Option<Arc<FaceKind>>,
 }
 impl CharDesc {
@@ -46,16 +48,25 @@ impl CharDesc {
     }
     /// Animationen dieser Figur. `f` ist ihre Datei, für Meldungen.
     fn clips(&self, a: &Assets, f: &str) -> Result<ClipSet> {
-        if self.body.is_some() {
-            return Ok(ClipSet([(self.idle.clone(), Arc::new(Clip::empty()))].into()));
-        }
         let file = format!("anims/{}.toml", self.anims);
-        if self.beast.is_some() && self.anims.is_empty() {
+        let human = self.body.is_none() && self.beast.is_none();
+        if !human && self.anims.is_empty() {
             return Ok(ClipSet([(self.idle.clone(), Arc::new(Clip::empty()))].into()));
         }
         let text = a.text(&file)?;
-        let clips =
-            if self.beast.is_some() { parse_beast(&text, &file)? } else { ClipSet::parse(&text, &file, &a.libs)? };
+        let parse = if human { ClipSet::parse } else { parse_beast };
+        let mut clips = parse(&text, &file, &a.libs)?;
+        if self.body.is_some() {
+            if let Some(c) = clips.0.values().find(|c| c.bones.is_none()) {
+                bail!(
+                    "{file}, animation '{}': a character with `body` plays only recordings, give it a motion",
+                    c.name
+                );
+            }
+            if self.idle.is_empty() {
+                clips.0.insert(String::new(), Arc::new(Clip::empty()));
+            }
+        }
         ensure!(
             clips.0.contains_key(&self.idle),
             "{f}: the idle clip '{}' is missing in {file}. Available: {:?}",
@@ -88,10 +99,15 @@ impl World {
         }
         let girth = a.girth(&d.model, &rig)?;
         let doll = Arc::new(DollPlan::new(&rig, &d.ragdoll, &girth).with_context(|| f.clone())?);
+        let gaits = d.beast.as_ref().and_then(|b| b.gaits.as_deref());
+        let own = if rig.human() { None } else { Own::new(&rig, &clips, &d.idle, gaits).with_context(|| f.clone())? };
+        ensure!(
+            d.moves.is_none() || rig.human(),
+            "{f}: moves needs a human skeleton. Recorded gaits of an animal go into [beast] gaits, see skald docs beasts"
+        );
         let moves = d.moves.as_ref().map(|m| Moves::load(a, m, &clips).with_context(|| f.clone())).transpose()?;
-        ensure!(moves.is_none() || rig.free.is_none(), "{f}: moves needs a human skeleton");
         let (face, moves) = (d.face(a, m)?, moves.map(Arc::new));
-        let kind = Kind { desc: Arc::new(d), clips: Arc::new(clips), rig: Arc::new(rig), moves, face, doll };
+        let kind = Kind { desc: Arc::new(d), clips: Arc::new(clips), rig: Arc::new(rig), moves, own, face, doll };
         self.chars.insert(n.into(), kind);
         Ok(())
     }
@@ -119,6 +135,7 @@ impl World {
                 c.desc = k.desc.clone();
                 if c.anim.rig.names == k.rig.names {
                     c.anim.rig = k.rig.clone();
+                    c.anim.wear_own(k.own.clone());
                 }
                 c.anim.dress(&c.desc.cloth);
                 c.anim.hang(&c.desc.spring);

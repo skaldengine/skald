@@ -13,18 +13,22 @@ impl Mover {
     pub(crate) fn glide(&mut self, near: &[Solid], mut at: Vec2, by: Vec2) -> Vec2 {
         let half = self.half;
         let worst = |at: Vec2| {
-            let all = near.iter().filter(|s| !s.one_way).filter_map(|s| s.push(at, half));
+            let all = near.iter().filter(|s| !s.one_way).filter_map(|s| s.push(at, half).map(|p| (p.0, p.1, s.owner)));
             all.max_by(|a, b| a.1.total_cmp(&b.1))
         };
         // In Stücken, die nirgends hindurchspringen
         let n = (by.length() / (half.min_element().max(0.05) * 0.8)).ceil().clamp(1.0, 64.0);
         let mut go = by / n;
-        (self.wall, self.ceiling, self.ground) = (0.0, false, false);
+        (self.wall, self.ceiling, self.ground, self.against) = (0.0, false, false, [(0, 0.0); 2]);
         for _ in 0..n as i32 {
             let from = at;
             at += go;
             for _ in 0..ROUNDS {
-                let Some((dir, deep)) = worst(at) else { break };
+                let Some((dir, deep, owner)) = worst(at) else { break };
+                let k = usize::from(dir.y.abs() > dir.x.abs());
+                if self.vel[k] * dir[k] < 0.0 {
+                    self.against[k] = (owner, self.vel[k]);
+                }
                 at += dir * (deep + SKIN);
                 go -= dir * go.dot(dir).min(0.0);
                 self.vel -= dir * self.vel.dot(dir).min(0.0);

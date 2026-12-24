@@ -100,6 +100,10 @@ local function next_auto()
     end
     return best
 end
+on("_leaving", function()
+    if wiped then return wipe(wiped) end
+    store._played, store._saved_at = S.played, S.last
+end)
 on_tick(function(_, real)
     -- Bis die neue Szene da ist, legen Aufgaben und Tasche der alten ihren Stand noch einmal ab
     if wiped then return wipe(wiped) end

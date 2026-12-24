@@ -17,18 +17,21 @@ SIZE = (480, 270)
 AT = {"arena": 16, "football": 9, "racing": 4, "rhythm": 7, "platformer2d": 6, "topdown2d": 6, "metroidvania": 9}
 VIEW = {
     "topdown": ["--cam", "3.4,2.4,6.4", "--target=-0.6,1.0,1.4", "--fov", "46"],
-    # Somebody has to choose Play and to take part
-    "arena": ["--bot", "play"],
-    "football": ["--bot", "play"],
-    "metroidvania": ["--bot", "play"],
 }
+# Somebody has to choose Play and to take part: a bot does
+BOT = {"arena": "play", "football": "play", "metroidvania": "play"}
 
 
 def take(kind, folder):
     subprocess.run([SKALD, "new", kind, "--kind", kind], cwd=folder, check=True, stdout=subprocess.DEVNULL)
     out = folder / f"{kind}.png"
     call = [SKALD, "shot", "--at", str(AT.get(kind, 5)), "--size", "1920x1080", "-o", str(out), *VIEW.get(kind, [])]
+    if kind in BOT:
+        at, film = AT[kind], folder / f"{kind}_film"
+        call = [SKALD, "film", "--bot", BOT[kind], "--from", str(at), "--to", str(at + 0.1), "-o", str(film)]
     subprocess.run(call, cwd=folder / kind, check=True, stdout=subprocess.DEVNULL)
+    if kind in BOT:
+        out = sorted(film.glob("*.png"))[-1]
     to = GAMES / kind / "kind.jpg"
     Image.open(out).convert("RGB").resize(SIZE, Image.LANCZOS).save(to, quality=86, optimize=True)
     print(f"{to.relative_to(ROOT)}: {to.stat().st_size / 1000:.0f} KB")

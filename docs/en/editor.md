@@ -38,7 +38,7 @@ Press F2, type `stone` and Enter. Scripts find the thing by this name.
 local stone = world:find("stone")
 ```
 
-and this one inside the function, above the last `end` of the file:
+and this one as the first line inside that function, directly below `function tick(dt)`:
 
 ```lua
     stone.yaw = time.now * 40 -- degrees: one turn takes nine seconds

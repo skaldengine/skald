@@ -81,7 +81,7 @@ fn view(ui: &Ui, cx: &mut Cx, c: &Cut, area: Rect) -> Axis {
         let zoom = i_zoom(ui) * if ctrl { (wheel.y * 0.004).exp() } else { 1.0 };
         if zoom != 1.0 {
             let t = ax.t(m.x);
-            s.zoom = (s.zoom * zoom).clamp(fit * 0.5, 2000.0);
+            s.zoom = (s.zoom * zoom).clamp(fit * 0.5, fit.max(2000.0));
             s.left += t - (s.left + (m.x - area.left() - 8.0) / s.zoom);
         }
         s.left -= (wheel.x + if mid { by } else { 0.0 }) / s.zoom;

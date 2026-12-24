@@ -14,6 +14,11 @@ impl Script {
     pub fn after(&self, w: &Shared) -> Result<()> {
         self.react(w).map_err(clean)
     }
+    /// Gleich kommt eine andere Szene: Was sich etwas merken will, legt es jetzt in `store`
+    pub fn leaving(&self) -> Result<()> {
+        let _call = self.watch.call();
+        self.dispatch.call::<()>("_leaving").map_err(clean)
+    }
     fn react(&self, w: &Shared) -> R<()> {
         let _call = self.watch.call();
         let events = std::mem::take(&mut w.borrow_mut().events);
