@@ -196,7 +196,7 @@ return function(G, M)
         })
         emit("match:ping", { p = p, pos = pos, kind = kind or "go" })
     end
-    -- Was der Spieler anvisiert, wird zum Zeichen: Gegner oder Stelle
+    -- Was der Spieler anvisiert, wird zum Zeichen: Gegner, Ding am Boden oder Stelle
     function G:point(p)
         local s = p.s
         local cam = s.seat and s.seat.cam or cam
@@ -207,6 +207,7 @@ return function(G, M)
         if not h then return end
         local t = h.zone and shooter.of(h.entity)
         local kind = if t and not t:dead() and (t.team ~= p.team or p.team == "") then "enemy" else "go"
+        if kind == "go" and loot.around(self, h.pos, 0.8)[1] then kind = "item" end
         self:ping(p, h.pos, kind)
         if kind == "enemy" then
             for _, q in self.players do

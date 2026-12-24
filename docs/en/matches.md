@@ -162,7 +162,7 @@ of = ["smg", "rounds"]            # only these. Without it: everything, by its o
 | `weapon`, `with` | name, 0 | `weapon`: file in `weapons/` if the item has another name, packs of ammunition beside it |
 | `worth` | damage per second | Bots change a gun for one that is worth a quarter more |
 
-`[[loot]]` has `pos`, `radius`, `n` and `of`. Everything is laid out anew with every round. With a mesh ([`[nav]`](ai.md#nav-in-the-scene-file)) things lie only where somebody can walk; a `radius` above 8 m searches the ground of each place by itself, so that it can cover a whole hillside. The event `match:loot` has `p, item, n, what`: `"taken"` or `"dropped"`.
+`[[loot]]` has `pos`, `radius`, `n` and `of`. Everything is laid out anew with every round. With a mesh ([`[nav]`](ai.md#nav-in-the-scene-file)) things lie only where somebody can walk; a `radius` above 8 m searches the ground of each place by itself, so that it can cover a whole hillside. `game:point(p)` marks a thing on the ground for the team as `"item"`. The event `match:loot` has `p, item, n, what`: `"taken"` or `"dropped"`.
 
 #### A backpack
 

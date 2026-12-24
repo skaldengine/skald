@@ -6,9 +6,11 @@ return function(B, tools)
     function B.score(g, p)
         local cx, y = B.w / 2, 26
         local s, c = g.s, g.cfg
-        local t = if s.phase == "live" and c.time <= 0 then "" elseif s.overtime then "+" else clock(s.clock)
+        local up = s.phase == "live" and c.time <= 0
+        local t = if up and not s.mode.standing then "" elseif s.overtime then "+" else clock(s.clock)
         plate(cx - 52, y, 104, 44, L.plate, 3)
-        text(cx, y + 11, t, 24, if s.clock < 10 and s.phase == "live" then L.bad else L.ink, 0.5, { number = true })
+        local late = s.clock < 10 and s.phase == "live" and not up
+        text(cx, y + 11, t, 24, if late then L.bad else L.ink, 0.5, { number = true })
         if s.mode.standing then return B.standing(g, p, cx, y) end
         local function side(name, dir)
             local col = g:color(name)
