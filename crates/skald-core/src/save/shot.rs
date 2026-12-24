@@ -129,3 +129,6 @@ impl Album {
         Ok(RawValue::from_string(t)?)
     }
 }
+
+#[cfg(test)]
+mod tests;
