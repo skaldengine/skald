@@ -4,7 +4,7 @@ mod collect;
 mod heir;
 mod zones;
 
-use super::{Deed, follow::plain, rules::Rules};
+use super::{Deed, rules::Rules};
 use crate::{
     scene::{EntityDesc, Scale},
     world::World,
@@ -17,6 +17,7 @@ use std::{
     sync::Arc,
 };
 
+pub use super::follow::plain;
 pub use zones::{Name, thing_of, zone_of};
 
 /// Schritte des Regals je Sekunde. Feiner als jedes Bild, damit auch ungleich lange Bilder ihren Platz haben
