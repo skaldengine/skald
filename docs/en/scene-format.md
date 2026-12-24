@@ -310,7 +310,7 @@ size = [46, 37]
 |---|---|---|
 | `name` | `""` | |
 | `path` | `[]` | River. Make it wider than the bed, the terrain cuts out the shore. Steep stretches turn into rapids and waterfalls by themselves. |
-| `pos`, `size` | – | Lake: centre of the surface and full lengths in x and z. Used when there is no `path`. |
+| `pos`, `size` | – | Lake: centre of the surface and full lengths in x and z. Used when there is no `path`. With `sea`, `size` may be missing: the water then reaches the horizon. |
 | `flow` | 1.0 | Speed in m/s, faster where it is steep |
 | `waves` | 0.4 | 0 = mirror, 0.4 = pond, 1 = wind on a lake, 2 = storm |
 | `clear` | 4.0 | How far one can see into the water, in metres |
@@ -320,6 +320,7 @@ size = [46, 37]
 | `rain` | 0 | Rings of raindrops, 1 = cloudburst. Rain from the [weather](weather.md) makes rings by itself wherever no roof is above. |
 | `sim` | – | The water level is computed, see [below](#water-that-rises-and-runs) |
 | `swell` | – | Long waves, see [below](#swell-and-the-open-sea) |
+| `sea` | – | Waves up to the horizon, made by the wind, see [below](#a-sea-made-by-the-wind) |
 | `fill`, `springs` | `[]` | Only with `sim`, see below |
 | `volume` | 0 | For a river: m³/s it takes from computed water at its first point and pours into computed water at its last |
 | `top`, `bottom` | – | The water only exists between these heights. For waters above each other and under roofs. Things above `top` or below `bottom` are not in it. |
@@ -387,6 +388,42 @@ sim = { cell = 0.5, size = [140, 130], center = [0, 10] }
 | `spread` | 0.35 | 0 = all in the same direction, 1 = criss-cross |
 
 The swell never repeats and moves boats exactly as it looks. Where `sim` covers the shore, the waves become steeper in shallow water, break, run up the beach and flow back, and throw spray where they hit a rock. `waves` stays responsible for the small waves on top. A storm needs both: `waves = 2` and a swell of 3 m or more.
+
+`swell` is a wave train of your choice, always the same. For a sea that grows with the wind and foams, take `sea`.
+
+#### A sea made by the wind
+
+```toml
+height = "none"                # deep everywhere. Or a height map that lies below the water
+
+[weather]
+state = "windy"
+
+[[water]]
+name = "sea"
+waves = 1
+sea = {}
+```
+
+The wind of the [weather](weather.md) makes the waves, from hundreds of metres in length down to a few centimetres. 3 m/s make ripples and waves of a hand's breadth, 9 m/s almost 2 m with white crests, 20 m/s a storm of 6 m with foam all over. When the weather changes, the sea follows slowly. Without weather the `wind` of `[env]` counts, or the one written here:
+
+| Key of `sea` | Default | Meaning |
+|---|---|---|
+| `wind` | from the weather | Wind in m/s that makes the waves |
+| `dir` | from the weather | Where it blows to, in degrees like `sun_angle`: 0 = +x, 90 = +z |
+| `fetch` | 200 | Kilometres of open water the wind has crossed: 5 = a bay with short, low waves, 200 = open sea |
+| `delay` | 60 | Seconds until the sea has mostly followed a new wind |
+| `sharp` | 0.85 | 0 = round hills, 1 = crests as pointed as they can be |
+
+Boats, swimmers and loose bodies ride on exactly the waves you see: picture and game take them from the same list and the same clock. So does every player of a [network game](networking.md), as long as all of them have the same wind. Region weather begins with the camera, so write `wind` and `dir` where the sea has to be equal for everyone.
+
+- Whitecaps appear where crests break, drift with the water and dissolve into lace. In more than 9 m/s the wind tears spray off them.
+- Over shallow ground the waves lose height, break and foam, push water up the beach and leave it wet. For waves that also turn into bores and flow around rocks, put a [`sim`](#water-that-rises-and-runs) with `edge = "sea"` over the shore: the waves of the sea run into it.
+- Boats leave a wake that lies on the sea for half a minute: churned water in the middle and the wedge of waves behind it.
+- Low sun shines through the crests when you look against it.
+- `waves` scales the fine ripples, `foam` the foam, `swell` adds a swell from a storm far away. [`pool:sea`](scripting.md#water) calls a storm from a script.
+
+A scene has one sea state. Several waters may have `sea`, they all show the first one. The ground counts within 500 m of the camera, further out the sea is drawn as if it were deep. The cost does not depend on how far you see, see [performance](performance.md). `skald recipe meer` is a boat in rising wind, `skald recipe meer_strand` a beach.
 
 #### Boats and things that float
 

@@ -113,6 +113,7 @@ mod tests {
         has("entity", "plane.stall", "carry");
         has("water", "sim.rough", "Friction");
         has("water", "swell.spread", "criss-cross");
+        has("water", "sea.fetch", "bay");
         has("rope", "link", "between two joints");
         has("joint", "limit", "metres for sliders");
         has("volume", "swirl", "upright axis");
