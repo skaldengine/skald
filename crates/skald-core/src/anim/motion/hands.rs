@@ -12,7 +12,7 @@ use super::{
     rail::Arm,
 };
 use glam::{Quat, Vec3};
-use skald_asset::motion::Human as H;
+use skald_asset::motion::{Human as H, SLOTS};
 
 /// Ziel einer Hand oder eines Fußes in der Welt
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -188,6 +188,25 @@ impl Animator {
             let c = Fists::from_bend(angle(m.now.rot[i], FWD) * SIDE[k]);
             self.side.fists.pose[k] = if k == 0 { c.max(0.8 * left) } else { c };
         }
+        // Finger der Aufnahme, von den Achsen des Skeletts in die der Figur. Was sonst eine Hand führt, geht vor
+        let taken = &mut self.side.fists.taken;
+        taken.copy(&m.now.hands);
+        for (k, half) in taken.rot.chunks_mut(SLOTS / 2).enumerate() {
+            m.map.fit_hand(k, half);
+        }
+        taken.known[0] *= 1.0 - left;
+        for (known, h) in taken.known.iter_mut().zip(&m.hold) {
+            *known *= 1.0 - h.map_or(0.0, |h| h.w);
+        }
+    }
+    /// Lage aus der Haltung übernehmen. `cut`: Die Quelle hat gerade gewechselt
+    pub(super) fn follow_things(&mut self, m: &Motion, cut: bool, dt: f32) {
+        let mut now = m.now.things;
+        now.at[0] = m.map.fit_thing(now.at[0]);
+        // Wer die Hand führt, führt auch die Waffe
+        now.known[0] *= 1.0 - m.hold[1].map_or(0.0, |h| h.w);
+        let fresh = self.fresh;
+        self.side.things.step(&now, cut, fresh, dt);
     }
     /// Waffen liegen in den Händen, wie auch immer die dorthin gekommen sind
     pub(super) fn hold_weapons(&mut self, f: &Frame) {

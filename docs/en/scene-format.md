@@ -769,6 +769,7 @@ The sets `snow_fresh` and `snow_packed` are always loaded because the engine use
 | `offset`, `rot`, `scale` | 0, 0, 1 | Position in the hand |
 | `second` | 0.115 | Where the left hand grips when a pose sets `two = 1`: metres along the weapon behind the right hand |
 | `fist` | measured | How far the fingers close around the grip: 0.35 = loose, 1 = a fist. Without it they lie around the grip of the model, however thick it is. Only for hands with single finger bones |
+| `sheath` | – | Bone of the figure that is the scabbard. [Recordings](motion.md#a-weapon-that-moves-in-the-hand) can move it |
 | `blade` | required | `[from, to, radius]`: the part that hits, along the weapon, in metres |
 
 The weapon becomes its own entity called `<entity name>_waffe`.

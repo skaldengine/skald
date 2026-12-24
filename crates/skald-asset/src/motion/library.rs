@@ -37,6 +37,7 @@ impl Library {
             parts.push(&t.down);
             parts.push(bytemuck::cast_slice(&t.blocks));
             parts.push(&t.data);
+            parts.push(bytemuck::cast_slice(&t.places));
         }
         let skeleton = (*self.skeleton).clone();
         packed::save(path, 9, &Head { version: LIBRARY_VERSION, skeleton, takes: takes.clone(), sizes }, &parts)
@@ -66,6 +67,8 @@ impl Library {
             z.read_exact(&mut t.down)?;
             z.read_exact(bytemuck::cast_slice_mut(&mut t.blocks))?;
             z.read_exact(&mut t.data)?;
+            t.places = vec![[0.0; 14]; if t.things == [false; 2] { 0 } else { t.frames }];
+            z.read_exact(bytemuck::cast_slice_mut(&mut t.places))?;
             takes.insert(t.name.clone(), Arc::new(t));
         }
         Ok(Self { skeleton: Arc::new(h.skeleton), takes })

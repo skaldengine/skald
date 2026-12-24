@@ -87,6 +87,8 @@ impl Animator {
         self.take_aim(&f, &m.map);
         self.guide_hands(&f, &mut m, dt);
         self.hold_weapons(&f);
+        self.follow_things(&m, cut.is_some(), dt);
+        self.turn_weapon(u);
         if !self.worn {
             self.cloth(&f);
         }
@@ -105,6 +107,10 @@ impl Animator {
     /// Grundbewegung ein Bild weiter
     pub(super) fn impel(&mut self, m: &mut Motion, i: &Input, u: f32, dt: f32) {
         let busy = self.layers.iter().any(|l| l.clip.bones.as_ref().map_or(!l.clip.upper, |b| b.mask.legs()));
+        let hidden = self
+            .layers
+            .iter()
+            .any(|l| l.clip.bones.as_ref().map_or(!l.clip.upper, |b| b.mask.is_full() && b.base.is_none()));
         let place = Spot { pos: i.pos, yaw: i.yaw.to_radians() };
         let face = i.go.face.map_or(0.0, |f| super::mixer::wrap_rad((f - i.yaw).to_radians()));
         let d = Drive {
@@ -119,7 +125,7 @@ impl Animator {
             brisk: self.life.brisk(),
             ..Drive::default()
         };
-        m.drive(place, d, u, busy, self.fresh);
+        m.drive(place, d, u, (busy, hidden), self.fresh);
         self.tell(m);
     }
     /// Marken der Grundbewegung melden, wie die der Animationen

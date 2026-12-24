@@ -1,0 +1,78 @@
+//! Waffe und Scheide, wie eine Aufnahme sie führt. Ohne sie liegt die Waffe fest in der Hand und die Scheide am Körper.
+use crate::anim::{animator::Animator, math::damp};
+use glam::{Mat4, Quat, Vec3};
+use skald_asset::motion::{Human as H, Things};
+
+/// Sekunden, in denen eine andere Aufnahme die Führung übernimmt
+const CHANGE: f32 = 0.15;
+
+#[derive(Clone, Debug, Default)]
+pub struct Loose {
+    /// Knochen der Figur, der die Scheide ist
+    pub sheath: Option<usize>,
+    shown: Things,
+    /// Sekunden seit dem letzten Wechsel
+    since: f32,
+}
+impl Loose {
+    pub(in crate::anim) fn step(&mut self, now: &Things, cut: bool, fresh: bool, dt: f32) {
+        self.since = if cut { 0.0 } else { self.since + dt };
+        // Nach einem Wechsel gleiten sie hinüber, sonst folgen sie der Aufnahme genau
+        let near = if fresh { 1.0 } else { damp(3.0 / CHANGE, dt).max((self.since / CHANGE - 1.0).clamp(0.0, 1.0)) };
+        let goal = now.known;
+        for k in 0..2 {
+            let was = self.shown.known[k];
+            let full = Things { known: [1.0; 2], ..*now };
+            if goal[k] > 0.0 {
+                let mut w = [0.0; 2];
+                w[k] = near;
+                self.shown.blend(&full, w);
+            }
+            self.shown.known[k] = was + (goal[k] - was) * near;
+        }
+    }
+    /// Lage des Dings `k`, wenn es an `hold` hängt, und wie sehr das gilt
+    fn place(&self, k: usize, hold: (Quat, Vec3), u: f32) -> Option<((Quat, Vec3), f32)> {
+        let (p, q) = self.shown.at[k];
+        let w = self.shown.known[k];
+        (w > 1e-3).then(|| (((hold.0 * q).normalize(), hold.1 + hold.0 * (p * u)), w))
+    }
+}
+impl Animator {
+    /// Waffe in der rechten Hand so legen, wie die Aufnahme sie zeigt
+    pub(in crate::anim) fn turn_weapon(&mut self, u: f32) {
+        let hand = self.global[self.rig.arm[1].c];
+        let Some(((q, p), w)) = self.side.things.place(0, hand, u) else { return };
+        let (_, r, at) = self.weapon[1].to_scale_rotation_translation();
+        self.weapon[1] = Mat4::from_rotation_translation(r.slerp(q, w), at.lerp(p, w));
+    }
+    /// Der Knochen `b` hängt starr an seinem Elternteil, außer er ist die Scheide und die Aufnahme führt sie
+    pub(super) fn sheathe(&mut self, b: usize, u: f32) {
+        if self.side.things.sheath != Some(b) {
+            return;
+        }
+        let chest = self.global[self.rig.spine[H::CHEST]];
+        let Some(((q, p), w)) = self.side.things.place(1, chest, u) else { return };
+        let (r, at) = self.global[b];
+        self.global[b] = (r.slerp(q, w), at.lerp(p, w));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn a_change_glides_and_a_fast_weapon_does_not_lag() {
+        let of = |a: f32| Things::new([Some((Vec3::ZERO, Quat::from_rotation_x(a))), None]);
+        let (mut l, dt) = (Loose::default(), 1.0 / 60.0);
+        l.step(&of(0.0), false, true, dt);
+        let angle = |l: &Loose| l.shown.at[0].1.to_scaled_axis().x;
+        l.step(&of(1.0), true, false, dt);
+        assert!(angle(&l) > 0.1 && angle(&l) < 0.5, "{}", angle(&l));
+        (0..20).for_each(|_| l.step(&of(1.0), false, false, dt));
+        l.step(&of(1.3), false, false, dt);
+        assert!((angle(&l) - 1.3).abs() < 1e-3);
+        (0..20).for_each(|_| l.step(&Things::default(), false, false, dt));
+        assert!(l.place(0, (Quat::IDENTITY, Vec3::ZERO), 1.0).is_none());
+    }
+}

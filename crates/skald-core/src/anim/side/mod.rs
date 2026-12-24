@@ -2,21 +2,25 @@
 //! einzelne Finger, Haare und Taschen. Aufnahmen und Posen wissen nichts von ihnen, sie folgen hier der Haltung.
 //! Wer keine hat, zahlt nichts.
 mod fingers;
+mod fists;
 mod springs;
 #[cfg(test)]
 mod tests;
+mod things;
 mod twist;
 
+pub use fists::{Fists, Grasp};
 pub(super) use springs::{Springs, like};
 pub(super) use twist::angle;
 
 use super::{
     animator::{Animator, Frame},
-    math::{FWD, damp, mix},
+    math::{FWD, mix},
     own::Stage,
     rig::Rig,
 };
 use glam::{Quat, Vec3};
+use skald_asset::motion::slot;
 use skald_body::spring::{Spring, SpringDesc};
 
 /// So locker ist eine Hand, die nichts tut
@@ -36,8 +40,19 @@ pub(super) enum Way {
     Along { limb: usize, end: usize, axis: Vec3, t: f32 },
     /// Im Oberarm und Oberschenkel: dreht nahe am Rumpf nicht mit
     Against { limb: usize, up: usize, axis: Vec3, t: f32 },
-    /// Fingerglied: Achse in Ruhe, das wievielte Glied und wie viel es sich krümmt
-    Finger { hand: usize, axis: Vec3, joint: usize, much: f32, thumb: bool, size: [f32; 3] },
+    /// Fingerglied: Achse in Ruhe, das wievielte Glied und wie viel es sich krümmt. Der Daumen ist Finger 0. `whole`:
+    /// Es gibt keinen Mittelhandknochen, dessen Drehung kommt dazu
+    Finger { hand: usize, axis: Vec3, joint: usize, much: f32, finger: usize, size: [f32; 3], whole: bool },
+    /// Mittelhandknochen: bewegt sich nur in Aufnahmen
+    Palm { hand: usize, finger: usize },
+    /// Hilfsknochen am Knöchel: halb so weit gebeugt wie das erste Glied
+    Knuckle { hand: usize, finger: usize, axis: Vec3, much: f32 },
+}
+impl Way {
+    /// Finger und was zu ihnen gehört: Aus der Ferne hängen sie starr an der Hand
+    fn hangs_on_hand(&self) -> bool {
+        matches!(self, Way::Finger { .. } | Way::Palm { .. } | Way::Knuckle { .. })
+    }
 }
 impl Helper {
     /// Alle Nebenknochen eines Menschen, nach Knochen geordnet
@@ -50,7 +65,7 @@ impl Helper {
     }
     /// Finger, Haare, Schmuck: Knochen, die ohne eigene Bewegung starr an einem anderen hängen, und an welchem
     pub fn tips(r: &Rig) -> Vec<(usize, usize)> {
-        let turns = |b: usize| r.helpers.iter().any(|h| h.bone == b && !matches!(h.way, Way::Finger { .. }));
+        let turns = |b: usize| r.helpers.iter().any(|h| h.bone == b && !h.way.hangs_on_hand());
         let firm = |b: usize| r.loose.binary_search(&b).is_ok() && !turns(b);
         let hang = |b: usize| twist::above(r, b).find(|p| !firm(*p)).map(|p| (b, p));
         r.loose.iter().filter(|b| firm(**b)).filter_map(|b| hang(*b)).collect()
@@ -67,102 +82,26 @@ impl Helper {
                 let q = global[limb].0;
                 q * Quat::from_axis_angle(axis, -twist::angle(global[up].0.inverse() * q, axis) * t)
             }
-            Way::Finger { hand, axis, joint, much, thumb, size } => {
+            Way::Finger { hand, axis, joint, much, finger, size, whole } => {
+                let thumb = finger == 0;
                 let (free, (w, r)) = (fingers::bend(fists.now[hand], joint, thumb) * much, fists.wrap[hand]);
                 // Der Daumen legt sich über die anderen, sie liegen auf
                 let a = if w > 0.0 && !thumb { mix(free, fingers::wrap(r, size, joint), w) } else { free };
-                own * Quat::from_axis_angle(axis, a)
+                let bent = Quat::from_axis_angle(axis, a);
+                own * fists.taken(bent, hand, |h| match whole && joint == 0 {
+                    true => h[slot(hand, finger, 0)] * h[slot(hand, finger, 1)],
+                    false => h[slot(hand, finger, joint + 1)],
+                })
+            }
+            Way::Palm { hand, finger } => own * fists.taken(Quat::IDENTITY, hand, |h| h[slot(hand, finger, 0)]),
+            Way::Knuckle { hand, finger, axis, much } => {
+                let bent = Quat::from_axis_angle(axis, fingers::bend(fists.now[hand], 0, false) * much);
+                own * Quat::IDENTITY.slerp(fists.taken(bent, hand, |h| h[slot(hand, finger, 1)]), 0.5)
             }
         }
     }
 }
 
-/// Was eine Hand gerade umfasst
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub enum Grasp {
-    /// So weit geschlossen, 1 = Faust
-    Fist(f32),
-    /// Etwas Rundes mit diesem Radius, Meter bei Größe 1: Die Finger legen sich darum
-    Round(f32),
-}
-/// Wie weit die Hände geschlossen sind: 0 = gestreckt, 0,35 = locker, 1 = Faust. Links und rechts
-#[derive(Clone, Copy, Debug)]
-pub struct Fists {
-    /// Vom Skript verlangt, geht vor
-    pub own: [Option<f32>; 2],
-    /// Hält das, und wie viele Bilder das noch gilt
-    held: [(Option<Grasp>, u8); 2],
-    /// Wie sehr die Finger um etwas Rundes liegen, 0..1, und dessen Radius
-    wrap: [(f32, f32); 2],
-    /// Aus der Haltung
-    pub(super) pose: [f32; 2],
-    now: [f32; 2],
-    /// Wie sehr das Skript gerade den einen Knochen für alle Finger führt, 0..1
-    led: [f32; 2],
-}
-impl Default for Fists {
-    fn default() -> Self {
-        Self {
-            own: [None; 2],
-            held: Default::default(),
-            wrap: Default::default(),
-            pose: [LOOSE; 2],
-            now: [LOOSE; 2],
-            led: [0.0; 2],
-        }
-    }
-}
-impl Fists {
-    /// Etwas liegt in der Hand. Gilt für die nächsten Haltungen, danach wieder sagen
-    pub fn hold(&mut self, k: usize, what: Grasp) {
-        self.held[k] = (Some(what), 3);
-    }
-    /// Radius dessen, was sie gerade hält, Meter bei Größe 1
-    pub(super) fn round(&self, k: usize) -> Option<f32> {
-        match self.held[k] {
-            (Some(Grasp::Round(r)), 1..) => Some(r),
-            _ => None,
-        }
-    }
-    /// Krümmung des einen Knochens für alle Finger um etwas mit Radius `r` bei Größe 1, Bogenmaß
-    pub(super) fn around(r: f32) -> f32 {
-        (fingers::shut(r) - LOOSE) * 1.2
-    }
-    /// Krümmung der Finger einer Haltung in Bogenmaß als Schluss der Hand
-    pub(super) fn from_bend(rad: f32) -> f32 {
-        (LOOSE + rad / 1.2).clamp(0.0, 1.0)
-    }
-    /// Krümmung der Finger, wie Aufnahmen sie kennen, Bogenmaß
-    pub(super) fn bent(&self, k: usize) -> f32 {
-        (self.pose[k] - LOOSE) * 1.2
-    }
-    fn busy(&self) -> bool {
-        self.own.iter().any(Option::is_some) || self.led.iter().any(|l| *l > 0.0)
-    }
-    /// `u`: Größe der Figur gegen einen Menschen von 1,80 m
-    fn step(&mut self, dt: f32, u: f32) {
-        for k in 0..2 {
-            let to = if self.own[k].is_some() { dt } else { -dt };
-            self.led[k] = (self.led[k] + to / 0.15).clamp(0.0, 1.0);
-            let (held, left) = &mut self.held[k];
-            *left = left.saturating_sub(1);
-            let held = held.filter(|_| *left > 0 && self.own[k].is_none());
-            let (much, round) = match held {
-                Some(Grasp::Fist(c)) => (Some(c), None),
-                Some(Grasp::Round(r)) => (Some(fingers::shut(r / u.max(1e-3))), Some(r)),
-                None => (self.own[k], None),
-            };
-            let goal = much.unwrap_or(self.pose[k]);
-            self.now[k] += (goal - self.now[k]) * damp(14.0, dt);
-            let (w, r) = &mut self.wrap[k];
-            if let Some(to) = round {
-                *r = if *w < 0.01 { to } else { *r + (to - *r) * damp(14.0, dt) };
-            }
-            let on = if round.is_some() { 1.0 } else { 0.0 };
-            *w += (on - *w) * damp(14.0, dt);
-        }
-    }
-}
 /// Zustand der Nebenknochen einer Figur
 #[derive(Clone, Debug, Default)]
 pub struct Side {
@@ -170,6 +109,7 @@ pub struct Side {
     /// Modell, das zuletzt in jeder Hand lag, und seine Dicke dort. Nur gemerkt, gemessen wird es außerhalb
     pub held: [(String, Option<f32>); 2],
     springs: Vec<(SpringDesc, Spring)>,
+    pub things: things::Loose,
 }
 
 impl Animator {
@@ -189,6 +129,7 @@ impl Animator {
                 let (q, t) = self.global[p];
                 (q, t + q * f.off(b, p))
             };
+            self.sheathe(b, f.u);
             if let Some(h) = help.next_if(|h| h.bone == b) {
                 self.global[b].0 = h.turn(self.global[b].0, &self.global, &self.side.fists).normalize();
             }
@@ -200,12 +141,12 @@ impl Animator {
     }
     /// Einfache Hände haben einen Knochen für alle Finger. Ihn führt hier nur, was ein Skript verlangt
     fn close_hands(&mut self, rig: &Rig) {
-        let fists = self.side.fists;
+        let (now, led) = (self.side.fists.now, self.side.fists.led);
         for k in 0..2 {
-            let (Some(e), true) = (rig.arm[k].end, fists.led[k] > 0.0) else { continue };
+            let (Some(e), true) = (rig.arm[k].end, led[k] > 0.0) else { continue };
             let s = if k == 0 { -1.0 } else { 1.0 };
-            let q = self.global[rig.arm[k].c].0 * Quat::from_axis_angle(FWD, s * (fists.now[k] - LOOSE) * 1.2);
-            self.global[e].0 = self.global[e].0.slerp(q, fists.led[k]);
+            let q = self.global[rig.arm[k].c].0 * Quat::from_axis_angle(FWD, s * (now[k] - LOOSE) * 1.2);
+            self.global[e].0 = self.global[e].0.slerp(q, led[k]);
         }
     }
 }

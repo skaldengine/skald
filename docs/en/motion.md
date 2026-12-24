@@ -91,6 +91,8 @@ skald import hero.toml
 | `credit` | Required. Origin and licence |
 | `ref`, `ref_file` | Second in which the source stands upright, and another file of the same actor in which it does |
 | `bones` | Skald bone → name in the file |
+| `things` | Bones of the file that are a thing: `{ weapon = "sword", sheath = "scabbard" }`, see [below](#a-weapon-that-moves-in-the-hand) |
+| `exact` | `true` if the file was made for exactly the figure that will move this way, with its bones, its size and its resting pose. Nothing is guessed then: the resting pose of the file counts as it is, and knees, elbows and the ground are not corrected. Default `false` |
 
 | `[[take]]` | Default | |
 |---|---|---|
@@ -101,6 +103,7 @@ skald import hero.toml
 | `speed` or `tempo` | – | Play faster or slower: until it covers this many m/s, or by this factor |
 | `heading` | – | Direction a loop moves in, seen from the character: 0 forward, 90 left, −90 right, 180 back |
 | `face` | `body` | Where forward is: `body` follows the body, `line` the direction from start to end, `first` stays as at the start, `last` is from the beginning as at the end, `file` is always +z of the file, right for most animations made for games |
+| `root` | – | Name of a bone in the file that travels over the ground and carries the way and the direction, as in many animations made for games. The way is then taken from it as it is, without `face` and `soft`. |
 | `still` | false | The character stays on the spot |
 | `treadmill` | false | The file walks on the spot, as many asset packs do. The way comes from the feet. |
 | `soft` | 0.12 | Smoothing of the path in seconds. The rest of the hip movement stays in the pose. |
@@ -109,6 +112,16 @@ skald import hero.toml
 | `error` | 0.5 | Largest error from packing in millimetres, measured at the fingertips and toes |
 
 `moves = true` at the top also writes the [graph](#what-it-sets-up). `shared = true` writes to `cache/art/motions`, for all games of a [workspace](cli.md#which-game).
+
+### Fingers
+
+If the file moves single fingers, the recording keeps them: up to three joints each, and the bones inside the palm. Fingers are recognised by name (`thumb`, `index`, `mid`, `ring`, `pinky` or `little`, and `Finger0` to `Finger4`), palm bones by `meta` or `inhand` in it. A figure whose hands have such bones shows them, another one closes its hand as before. Fingers count as stretched in the resting poses of both the file and the figure, so these should look alike.
+
+A clip that only moves some bones brings its fingers along with `hand_l` and `hand_r`. `e:fingers` and a hand that is led somewhere, for example with `e:reach`, go before the recording. The recording goes before a [thing in the hand](own-characters.md#a-thing-in-the-hand).
+
+### A weapon that moves in the hand
+
+A sword normally lies firmly in the right hand. In a recording it can roll or tilt there: with `things = { weapon = "…" }` a bone of the file shows it. Its x axis points along the weapon, from the grip to the tip, its z axis to the knuckles. `sheath` does the same for the bone that `sheath` under [`[weapon]`](scene-format.md#characters) names, for a hand that takes the scabbard from the back and puts the sword into it. Where a motion does not know them, the weapon lies firmly in the hand and the sheath on the body, and the change between both takes a moment.
 
 ### Looking at motions
 

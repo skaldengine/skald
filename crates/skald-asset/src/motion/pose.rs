@@ -1,5 +1,5 @@
 //! Eine Haltung aus Knochen: Ort der Hüfte und Drehung jedes Knochens zu seinem Elternknochen.
-use super::Skeleton;
+use super::{Hands, Human, Skeleton, Things};
 use glam::{Quat, Vec3};
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -8,6 +8,10 @@ pub struct BonePose {
     pub root: Vec3,
     /// Je Knochen die Drehung zum Elternknochen, in Ruhe keine
     pub rot: Vec<Quat>,
+    /// Einzelne Finger, wenn die Aufnahme sie kennt
+    pub hands: Hands,
+    /// Waffe und Scheide, wenn die Aufnahme sie führt
+    pub things: Things,
 }
 
 /// Mischen auf dem kurzen Weg
@@ -24,13 +28,19 @@ pub(super) fn nlerp(a: Quat, b: Quat, t: f32) -> Quat {
 
 impl BonePose {
     pub fn rest(s: &Skeleton) -> Self {
-        Self { root: s.offset.first().copied().unwrap_or_default(), rot: vec![Quat::IDENTITY; s.len()] }
+        Self {
+            root: s.offset.first().copied().unwrap_or_default(),
+            rot: vec![Quat::IDENTITY; s.len()],
+            ..Self::default()
+        }
     }
     /// Übernehmen, ohne Speicher anzufordern
     pub fn copy(&mut self, o: &Self) {
         self.root = o.root;
         self.rot.clear();
         self.rot.extend_from_slice(&o.rot);
+        self.hands.copy(&o.hands);
+        self.things = o.things;
     }
     /// Zu `b` hin mischen. `mask`: Anteil je Knochen, die Hüfte folgt dem der Wurzel
     pub fn blend(&mut self, b: &Self, w: f32, mask: Option<&[f32]>) {
@@ -44,6 +54,8 @@ impl BonePose {
                 *q = nlerp(*q, *p, w);
             }
         }
+        self.hands.blend(&b.hands, mask.map_or([w; 2], |_| Human::FINGERS.map(of)));
+        self.things.blend(&b.things, mask.map_or([w; 2], |_| [Human::HAND[1], Human::CHEST].map(of)));
     }
     /// Eine Abweichung daraufsetzen, wie sie `minus` liefert
     pub fn add(&mut self, d: &Self, w: f32, mask: Option<&[f32]>) {
@@ -59,11 +71,17 @@ impl BonePose {
     /// Diese Haltung als Abweichung von `base`
     pub fn minus(&self, base: &Self) -> Self {
         let rot = self.rot.iter().zip(&base.rot).map(|(q, b)| b.inverse() * *q).collect();
-        Self { root: self.root - base.root, rot }
+        Self { root: self.root - base.root, rot, ..Self::default() }
     }
     /// Links und rechts vertauscht. `other` kommt aus [`Skeleton::mirror`]
     pub fn mirrored(&self, other: &[usize]) -> Self {
         let flip = |q: Quat| Quat::from_xyzw(q.x, -q.y, -q.z, q.w);
-        Self { root: self.root * Vec3::new(-1.0, 1.0, 1.0), rot: other.iter().map(|o| flip(self.rot[*o])).collect() }
+        Self {
+            root: self.root * Vec3::new(-1.0, 1.0, 1.0),
+            rot: other.iter().map(|o| flip(self.rot[*o])).collect(),
+            hands: self.hands.mirrored(),
+            // Die Waffe wechselt nicht die Hand
+            things: Things::default(),
+        }
     }
 }

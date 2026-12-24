@@ -217,8 +217,9 @@ impl Motion {
         self.stood = [None; 2];
         self.sim = Spot { pos: carry(self.sim.pos), yaw: self.sim.yaw + turn.to_radians() };
     }
-    /// Grundbewegung ein Bild weiter. `to`: Platz der Figur jetzt, `busy`: eine Aktion führt die Beine.
-    pub(super) fn drive(&mut self, to: Spot, mut d: Drive, u: f32, busy: bool, fresh: bool) {
+    /// Grundbewegung ein Bild weiter. `to`: Platz der Figur jetzt, `busy`: eine Aktion führt die Beine, und ob sie
+    /// den ganzen Körper führt.
+    pub(super) fn drive(&mut self, to: Spot, mut d: Drive, u: f32, (busy, hidden): (bool, bool), fresh: bool) {
         let jump = fresh || self.sim.pos.distance(to.pos) > 1.2 * u;
         let was = std::mem::replace(&mut self.sim, to);
         let ended = std::mem::replace(&mut self.acted, busy) && !busy;
@@ -248,7 +249,8 @@ impl Motion {
         let mut way = base.step(&d);
         self.body.step(&d, way, jump);
         way.pos *= self.body.stride;
-        if let Some(c) = base.cut() {
+        // Ein Wechsel, den niemand sieht, darf die Aktion darüber nicht bremsen
+        if let Some(c) = base.cut().filter(|_| !hidden) {
             self.cut = Some(self.cut.map_or(c, |f| f.min(c)));
         }
         if jump {

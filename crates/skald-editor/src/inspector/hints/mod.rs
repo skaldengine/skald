@@ -173,6 +173,7 @@ pub const HINTS: &[(&str, &str, &str, Hint)] = &[
     ("light", "channels", "Light", Channels),
     ("fire", "pos", "Fire", Step(0.01, " m")),
     ("fire", "scale", "Fire", Log(0.05, 20.0, "×")),
+    ("fire", "volume", "Fire", Auto),
     ("fire", "wide", "Fire", Log(0.1, 10.0, "×")),
     ("fire", "tall", "Fire", Log(0.1, 10.0, "×")),
     ("fire", "taper", "Fire", Range(0.0, 1.0, "")),
