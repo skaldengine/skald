@@ -141,4 +141,6 @@ void ground(inout Work w, VOut v) {
     if (steep > .01) ground_rock(w, v, schnee, steep);
     w.s.ao *= v.color.r;
     ground_colors(w, v);
+    w.s.base *= lerp(1, .9, tr.y);
+    w.s.ao *= pit_open(w.f, v.world.xz, tr.x);
 }
