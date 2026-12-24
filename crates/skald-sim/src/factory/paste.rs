@@ -18,17 +18,14 @@ impl Factory {
             return out;
         }
         let all = self.within(s, area);
-        let feet = || {
-            let one = |(t, r): &(usize, usize)| {
-                let (p, t) = (self.part(s, *t, *r), &s.tables[*t]);
-                let at = Vec2::new(t.f(X)[*r], t.f(Z)[*r]);
-                let [w, h] = wide(p.size, t.u(TURN)[*r]);
-                let half = Vec2::new(w as f32, h as f32) * 0.5 * self.grid.g.cell;
-                (at - half, at + half)
-            };
-            all.iter().map(one)
+        let foot = |(t, r): &(usize, usize)| {
+            let (p, t) = (self.part(s, *t, *r), &s.tables[*t]);
+            let at = Vec2::new(t.f(X)[*r], t.f(Z)[*r]);
+            let [w, h] = wide(p.size, t.u(TURN)[*r]);
+            let half = Vec2::new(w as f32, h as f32) * 0.5 * self.grid.g.cell;
+            (at - half, at + half)
         };
-        let (lo, hi) = feet().fold((Vec2::MAX, Vec2::MIN), |a, b| (a.0.min(b.0), a.1.max(b.1)));
+        let (lo, hi) = all.iter().map(foot).fold((Vec2::MAX, Vec2::MIN), |a, b| (a.0.min(b.0), a.1.max(b.1)));
         if all.is_empty() {
             return out;
         }
@@ -73,8 +70,10 @@ impl Factory {
             if part.table == WAGONS && laid.contains(&f.cell) {
                 f.why.clear();
             }
-            f.recipe = number(self.list.recipes.iter().map(|r| &r.name), &b.recipe);
-            f.recipe *= part.recipes.contains(&(f.recipe as usize).wrapping_sub(1)) as u32;
+            let recipe = number(self.list.recipes.iter().map(|r| &r.name), &b.recipe);
+            if part.recipes.contains(&(recipe as usize).wrapping_sub(1)) {
+                f.recipe = recipe;
+            }
             f.only = number(self.list.goods.iter(), &b.only);
             if f.ok() && f.same {
                 f.why = "this is here already".into();

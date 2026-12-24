@@ -166,6 +166,8 @@ impl SimDesc {
         }
         for (n, l) in &self.layer {
             ensure!(l.min <= l.max, "[layer.{n}]: min = {} is larger than max = {}, swap them", l.min, l.max);
+            let lies = l.look.is_empty() || self.has_factory();
+            ensure!(lies, "[layer.{n}]: only a factory shows the look of a layer on the ground, take it out");
         }
         for (n, r) in &self.recipe {
             self.goods_exist(r.from.keys().chain(r.makes.keys()), &format!("[recipe.{n}]"))?;
@@ -251,6 +253,7 @@ impl SimDesc {
     /// Alle Materialien für den Boden, ohne Wiederholungen
     pub fn materials(&self) -> Vec<String> {
         let all = self.road.values().map(|r| &r.look).chain(self.building.values().map(|b| &b.yard));
+        let all = all.chain(self.layer.values().map(|l| &l.look));
         let mut v: Vec<String> = all.filter(|m| !m.is_empty()).cloned().collect();
         v.sort();
         v.dedup();
