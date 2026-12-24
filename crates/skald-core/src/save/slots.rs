@@ -107,9 +107,9 @@ fn write(p: &Path, t: &str) -> std::io::Result<()> {
     drop(f);
     // Nur einen heilen Stand als Rückhalt behalten
     if std::fs::read_to_string(p).is_ok_and(|t| unpack(&t).is_ok()) {
-        std::fs::rename(p, backup(p))?;
+        skald_files::replace(p, &backup(p))?;
     }
-    std::fs::rename(tmp, p)
+    skald_files::replace(&tmp, p)
 }
 /// Namen, die auf jeder Platte gehen
 fn check(slot: &str) -> Result<()> {

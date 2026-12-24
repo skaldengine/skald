@@ -13,10 +13,10 @@ save.checkpoint("Bridge")    -- the same for save.retry()
 In a save are:
 
 - `store`, and with it [facts, quests and belongings](quests.md)
-- every entity of the scene whose position, rotation, scale, visibility, glow, light, fire, tint, dirt, `dissolve`, [shader values](shaders.md#from-a-script), model, collider or attachment differs from the scene file, and those that are gone. In a 2D scene also its picture, the clip it shows, whether it is flipped, and what a script turned, reached for or swapped on a [figure of parts](2d.md#figures-of-parts-and-bones)
+- every entity of the scene whose position, rotation, scale, visibility, glow, light, fire, tint, dirt, `dissolve`, [shader values](shaders.md#from-a-script), model, collider or attachment differs from the scene file, those that are cracked or broken, and those that are gone. Of a broken thing the parts that still stand and large pieces come back, small rubble does not. In a 2D scene also its picture, the clip it shows, whether it is flipped, and what a script turned, reached for or swapped on a [figure of parts](2d.md#figures-of-parts-and-bones)
 - tiles of a [map](2d.md#tiles) that a script has changed
 - entities from `world:spawn` with `save = true`
-- [doors of the navigation mesh](ai.md): how far they are open, whether they are locked or held open
+- [doors of the navigation mesh](ai.md#navdoor): how far they are open, whether they are locked or held open
 - [minds](ai.md#saves) of `skald/ai`: mood, what they know about whom, health, simple values in `me.data`
 - felled trees of a [landscape](land.md); ways lead through where they stood
 - the [simulation](simulation.md#saving), if the scene has one
@@ -46,7 +46,7 @@ end
 | `save.checkpoint(name)`, `save.retry()` | The slot `checkpoint`, and back to it. Without one `retry` begins the scene again |
 | `save.list()` | Newest first: `slot`, `name`, `scene`, `played` (seconds), `when` (seconds since 1970), `count`, `auto`, `version`, `game_version`, `info`. `game_version` is the `version` of `game.toml` that wrote it, empty if there is none. It is only information; what decides whether a save has to be lifted is `version` |
 | `save.latest()` | For "Continue" |
-| `save.fresh(scene, { "door" })` | For "New game": forgets facts, quests, belongings, skills, codex, conversations and minds, and what else the game names in `store`, then loads the scene. Saves stay. |
+| `save.fresh(scene, { "door" })` | For "New game": forgets facts, quests, belongings, skills, codex, conversations and minds, what happened in scenes and zones (`remember`), and what else the game names in `store`, then loads the scene. Saves stay. |
 | `save.picture(slot)` | Name for `ui:image`, nil if there is none |
 | `save.exists(slot)`, `save.delete(slot)` | |
 | `save.slots`, `save.version` | From `[save]` in `game.toml`, read only. Your menu decides how many slots it shows |

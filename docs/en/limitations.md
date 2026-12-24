@@ -19,8 +19,7 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 
 - Models of characters have to fit into graphics memory as a whole. Everything else is streamed in pages, textures by size.
 - Worlds reach about 4 km from the origin, [landscapes](land.md) 8 km.
-- In a landscape, real water lies within 500 m of the camera. Further away the ground is painted like water.
-- Characters that find their way by themselves do not enter the caves of a landscape, and walk around the trunks of its trees only when they bump into them.
+- In a landscape, water is drawn within 500 m of the camera. Further away the ground is painted like water. Things and characters swim there all the same, with the same level and swell, but without [`sim`](scene-format.md#water-that-rises-and-runs).
 - A zone that leaves forgets what happened in it, unless the game asks for more with [`remember`](saving.md) or the script writes it into `store`.
 - Characters [walk on fixed colliders](scene-format.md#what-characters-walk-on) and on loose bodies [from 25 kg on](physics.md), but not on each other. Ladders, ledges, ropes and water need the module [`skald/traverse`](traversal.md).
 - A [simulation](simulation.md) draws what is in view up to the limit above. People in it walk on streets and in straight lines beside them, they do not use the navigation mesh, and entities do not collide with them.
@@ -44,13 +43,15 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 - Maps of rhombs and hexagons are for games seen from above: with gravity their slanted edges count as boxes.
 - Shadows come from the outlines of bodies and tiles, not from the pictures.
 - The camera does not turn.
+- In the pixel style all layers share one grid of points, and only the picture as a whole moves by less than a point. So a figure that the camera follows trembles by up to one point against the gliding background, and layers with a `parallax` other than 1 by up to half a point. Rounding camera and figure together would only move the tremble to the background; without any, every layer and the figure would need a picture of its own.
 
 ## Game code
 
 - In a [split screen](building-blocks.md#skaldplayers) the echo of the room, `world.weather`, the wind that moves cloth and the grip of roads follow the first picture, and there is no frame generation. Every picture costs about what a whole one of its size costs.
 - [Playing together](networking.md) has only been tried on one computer, over simulated bad lines and between programs on it. Nobody has played it over the internet yet.
-- On a server, the water of the rivers of a [landscape](land.md) and [simulated water](scene-format.md#water-that-rises-and-runs) lie only around its own camera, not around players far away from it.
+- On a server, [simulated water](scene-format.md#water-that-rises-and-runs) of a [landscape](land.md) lies only around its own camera, not around players far away from it. With `rollback` a lake of a landscape with `sim` is flat for whatever swims in it.
 - A game with a server computes walking figures and [cars](cars.md) ahead. Climbing, riding, carts, boats and loose bodies answer after one round trip.
+- That a figure falls is not shared. Rubble that knocks somebody over (`knock` in [`[ragdoll]`](physics.md#ragdolls)) can do so on one computer and miss on another, because every program lets its own rubble fly. Where it matters, leave `knock` out, let the server decide, share a field such as `down` and call `e:fall` where it changes. With `rollback` everybody sees the same.
 - With `rollback` every program is one player: two people at one computer in a [split screen](building-blocks.md#skaldplayers) can only join a [server](networking.md#two-people-at-one-computer) together. A [simulation](simulation.md#several-players) is not shared with it either.
 - Bots of [matches](matches.md) drive a [vehicle](weapons.md#vehicles) to places and never chase anybody with one. They do not give way to each other: where two meet on a road for one, both stop, and the one who loses patience gets out.
 - If the player who hosts leaves, the game ends for the others, unless the game sets [`hand_over`](networking.md#when-the-host-leaves). With `model = "rollback"` nobody takes over.
@@ -66,7 +67,7 @@ Skald 0.0.1 is the first public version. Formats, script functions and commands 
 
 ## Assets
 
-- `skald import` reads models as glTF 2.0, VRM, FBX and OBJ, no `.blend`, `.usd` or other project files. Transparency that varies from place to place becomes even. Animations of objects without a skeleton are left out. [What becomes of a file](importing.md#what-becomes-of-it) has the full list.
+- `skald import` reads models as glTF 2.0, VRM, FBX and OBJ, and scenes of [Godot](importing.md#from-a-godot-project) and [Unity](importing.md#from-a-unity-project), no `.blend`, `.usd` or other project files. Transparency that varies from place to place becomes even. Animations of objects without a skeleton only arrive with a [whole scene](importing.md#things-that-move). [What becomes of a file](importing.md#what-becomes-of-it) has the full list.
 - Characters need a human skeleton, or legs that reach the ground for an [animal](beasts.md). Everything else is a rigid model or a bone chain.
 - [Animals](beasts.md) walk, but do not climb or swim. Flying creatures are bone chains [moved by a script](scripting.md#skaldcreature) or models that a script moves, there is no ready behaviour for birds that take off and land.
 - Rays do not see single hairs: fur casts the shadow of the skin below, and mirrors show the skin.

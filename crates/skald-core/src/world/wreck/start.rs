@@ -29,7 +29,9 @@ impl World {
         let i = self.index(id).unwrap();
         let motion = self.phys.motion(id);
         let e = &mut self.entities[i];
-        let loose = e.attach.is_some() || e.body.as_ref().is_some_and(|b| b.mass > 0.0);
+        // Ein Boot hat keinen Fuß, auf dem es stehen bliebe
+        let free = e.attach.is_some() || e.boat.is_some();
+        let loose = free || e.body.as_ref().is_some_and(|b| b.mass > 0.0);
         let vel = motion.map_or((e.pos - e.prev.w_axis.truncate()) / dt, |m| m.0).clamp_length_max(20.0);
         let spin = motion.map_or(Vec3::ZERO, |m| m.1);
         let kind = e.body.as_ref().map(|b| b.desc.material.clone()).filter(|m| !m.is_empty());
@@ -101,6 +103,13 @@ impl World {
     pub(super) fn make_whole(&mut self, id: u32) {
         if self.wrecks.list.contains_key(&id) {
             self.clear_wreck(id);
+            // Mit dem Bruch ging auch der Rumpf, und das Deck kommt nach ihm
+            if let Some(e) = self.get(id)
+                && let Some(b) = e.boat.clone()
+            {
+                let (p, q, s) = (e.pos, e.rot, e.scale.x);
+                let _ = self.phys.launch(id, &b, p, q, s);
+            }
             let _ = self.collider(id, true);
         }
         self.wrecks.dents.remove(&id);

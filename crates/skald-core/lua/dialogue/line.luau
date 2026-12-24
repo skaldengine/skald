@@ -74,7 +74,7 @@ return function(t, line)
     if e and not table.find(t.cast, e) then table.insert(t.cast, e) end
     -- Angesprochen ist, wer zuletzt etwas gesagt hat, sonst der Spieler
     local other = if e and t.last and t.last ~= e and t.last.alive then t.last else t.with
-    if other == e then
+    if other == e or other and not other.alive then
         other = nil
         for _, o in t.cast do
             if o ~= e and o.alive then other = o end
@@ -83,6 +83,7 @@ return function(t, line)
     local c = D.cast_of(line.who)
     local stands = tonumber(line.tags.time) or subtitles.time(text, c and c.pace)
     local secs = voice.say(e, line.tags.voice or (t.file .. "/" .. line.key), text, stands)
+    local turn = voice.turn
     secs = secs and secs + 0.25 or stands
     D.note({ who = line.who, name = name, text = text })
     emit("line", { who = line.who, name = name, text = text, key = line.key, talk = t.file })
@@ -96,7 +97,7 @@ return function(t, line)
     local cut = line.tags.cut
     local stop_at = if cut then secs - (tonumber(cut) or 0.35) else secs
     local wait_key = line.tags.hold or not (D.options.auto or t.quiet)
-    if wait_key then shown.secs = math.huge end
+    shown.hold = wait_key
     local at, looked = 0, false
     while at < stop_at or wait_key do
         at += wait_real(0)
@@ -117,6 +118,7 @@ return function(t, line)
         end
     end
     t.back, t.next = nil, false
-    if not t.quiet or not D.active then voice.stop() end
+    -- Spricht schon jemand anderes, gehört die Stimme ihm
+    if voice.turn == turn and (not t.quiet or not D.active) then voice.stop() end
     subtitles.clear(shown)
 end

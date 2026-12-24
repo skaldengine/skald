@@ -95,6 +95,7 @@ impl World {
             };
             let mut m = Thing::of(e).since(was);
             on(e, &mut m);
+            self.note_broken(*id, &mut m);
             if !m.is_empty() {
                 out.insert(k.clone(), Value::Object(m));
             }
@@ -105,6 +106,7 @@ impl World {
                 let Some(s) = &e.saved else { continue };
                 let mut m = Thing::of(e).since(&s.1);
                 on(e, &mut m);
+                self.note_broken(e.id, &mut m);
                 m.insert("new".into(), serde_json::to_value(&s.0).unwrap_or_default());
                 n += 1;
                 out.insert(format!("+{n}"), Value::Object(m));
@@ -234,6 +236,7 @@ impl World {
                 self.put_back(id, m, &ids)?;
             }
         }
+        self.move_pegs();
         Ok(())
     }
     fn revive(&mut self, d: &Value) -> Option<u32> {
@@ -253,8 +256,8 @@ impl World {
         }
         let Some(e) = self.get_mut(id) else { return Ok(()) };
         let on = e.body.as_ref().is_some_and(|b| b.on);
-        let loose = e.body.as_ref().is_some_and(|b| b.mass > 0.0);
-        let moved = ["pos", "rot", "scale"].iter().any(|k| m.contains_key(*k));
+        let (loose, boat) = (e.body.as_ref().is_some_and(|b| b.mass > 0.0), e.boat.is_some());
+        let resized = m.contains_key("scale");
         put_on(e, m);
         if let Some(h) = m.get("held") {
             e.attach = held(h, |k| ids.get(k).copied());
@@ -265,12 +268,17 @@ impl World {
             return Ok(());
         }
         let want = m.get("solid").and_then(Value::as_bool).unwrap_or(on);
-        if on && (!want || loose && moved) {
+        if on && (!want || loose && resized) {
             self.collider(id, false)?;
+        }
+        // Sonst zieht derselbe Körper um: An ihm hängen Gelenke, Räder und der Rumpf eines Boots
+        if let Some(i) = self.index(id).filter(|_| loose || boat) {
+            self.settle_body(i);
         }
         if want {
             self.collider(id, true)?;
         }
+        self.break_again(id, m);
         Ok(())
     }
     /// Vom Skript erzeugt mit `save = true`: kommt mit der Beschreibung in den Spielstand

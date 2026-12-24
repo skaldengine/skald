@@ -130,6 +130,8 @@ function L.crime(by, o)
             local what = o.what or "crime"
             L.want(by, me.o.law, me.team, what)
             emit("ai:crime", { me = me, who = me.e, by = by, what = what, pos = pos })
+            -- Das Spiel darf ihn dafür gleich fortschaffen
+            if not by.alive or not me.e.alive then return end
             for _, m in mind.list do
                 if fit(m) and m.team == me.team and dist(m.e.pos, me.e.pos) < CALL then
                     m.data.news = what
@@ -144,9 +146,12 @@ end
 
 -- Wer jemanden angreift, der ihm nichts tat, begeht einen Überfall. Für einen Begleiter steht der gerade, dem er folgt
 local function assault(victim, by)
+    -- Ein anderer kann ihn für denselben Treffer schon entfernt haben
+    if not victim.alive then return end
     local me, mate = mind.of(victim), by and mind.of(by)
     if mate and mate.company and mate.lead and mate.lead.alive then by = mate.lead end
-    if not me or not me.o.law or not by or not by.alive or by == victim or by.height <= 0 then return end
+    if not me or not me.o.law or not victim.alive then return end
+    if not by or not by.alive or by == victim or by.height <= 0 then return end
     if by.team == "" or by.team == me.team or nav:foes(me.team, by.team) then return end
     if time.now - (last[by.id] or -9) < 3 then return end
     last[by.id] = time.now

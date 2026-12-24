@@ -16,7 +16,12 @@ local function point(p, off)
         local e = world:find(name)
         if not e then error("cutscene: the scene has no entity '" .. name .. "'", 0) end
         local o = if off then v3(off[1], off[2], off[3]) else v3()
-        return function() return (if bone ~= "" then e:bone(bone) else e.pos) + o end, e
+        -- Wer mitten in der Szene verschwindet, bleibt für die Kamera dort, wo er war
+        local last = e.pos + o
+        return function()
+            if e.alive then last = (if bone ~= "" then e:bone(bone) else e.pos) + o end
+            return last
+        end, e
     end
     return v3(p[1], p[2], p[3])
 end
@@ -122,7 +127,7 @@ local function accompany(name, i, s, story)
         local e = world:find(f.who)
         go(function()
             wait_real(f.t or 0)
-            if camera.skip then return end
+            if camera.skip or not e.alive then return end
             if f.express == "" then
                 e:express(nil, f.fade)
             elseif f.express then
@@ -190,22 +195,10 @@ local function background(d, name, story)
     if job.finish then job.finish(false) end
     emit("cutscene_end", { name = name })
 end
-function X.play(name, o)
-    o = o or {}
-    local story = require("skald/story")
-    local d = data("cutscenes/" .. name)
-    if o.background then
-        go(background, d, name, story)
-        return
-    end
-    story.active, story.name, X.active = true, name, true
-    camera.skip, camera.held = false, true
-    story.letterbox(d.bars ~= false)
-    save.hold(true)
-    local mood, lens = world.mood_name, cam.lens
-    cam.sway, cam.squeeze = 0, d.squeeze or cam.squeeze
-    local whole = run_tracks(d, name, story, nil)
-    local i, count, jobs = 1, 0, {}
+-- Die Einstellungen der Reihe nach. jobs: was an Spuren läuft, whole die der ganzen Szene
+local function shots(d, name, story, jobs)
+    jobs.whole = run_tracks(d, name, story, nil)
+    local i, count = 1, 0
     while d.shot[i] and not camera.skip do
         local s = d.shot[i]
         count += 1
@@ -216,7 +209,7 @@ function X.play(name, o)
             if s.lens_to then s.fov_to = X.lens(s.lens_to) end
             cam.sway = s.handheld or d.handheld or 0
             accompany(name, i, s, story)
-            if s.name then table.insert(jobs, run_tracks(d, name, story, s.name)) end
+            if s.name then table.insert(jobs.named, run_tracks(d, name, story, s.name)) end
             local blend = if count == 1 then d.blend_in else nil
             if s.rig then rigged(s, blend) else plain(s, blend) end
             if s.fade_out then fade_to(0, s.fade_out) end
@@ -231,9 +224,33 @@ function X.play(name, o)
             if i == 0 then error(`cutscene '{name}': there is no shot named '{to}'`, 0) end
         end
     end
+    -- Übersprungen, während das Bild schwarz war: Eine spätere Einstellung hätte es wieder hell gemacht
+    if camera.skip and world.fade == 0 then
+        for k = i, #d.shot do
+            if d.shot[k].fade_in then world.fade = 1 end
+        end
+    end
+end
+function X.play(name, o)
+    o = o or {}
+    local story = require("skald/story")
+    local d = data("cutscenes/" .. name)
+    if o.background then
+        go(background, d, name, story)
+        return
+    end
+    story.active, story.name, X.active = true, name, true
+    camera.skip, camera.held = false, true
+    story.letterbox(d.bars ~= false)
+    save.hold(true)
+    local mood, lens = world.mood_name, cam.lens
+    cam.sway, cam.squeeze = 0, d.squeeze or cam.squeeze
+    local jobs = { named = {} }
+    -- Geht etwas schief, darf das Spiel nicht mit fester Kamera und Balken stehen bleiben
+    local ok, why = pcall(shots, d, name, story, jobs)
     local skipped = camera.skip
-    table.insert(jobs, whole)
-    for _, j in jobs do
+    if jobs.whole then table.insert(jobs.named, jobs.whole) end
+    for _, j in jobs.named do
         if j.finish then j.finish(skipped) end
     end
     if skipped then emit("skipped", { name = name }) end
@@ -246,6 +263,7 @@ function X.play(name, o)
     save.hold(false)
     if d.blend_out then camera.take_over(d.blend_out) end
     emit("cutscene_end", { name = name })
+    if not ok then error(why, 0) end
 end
 
 return X

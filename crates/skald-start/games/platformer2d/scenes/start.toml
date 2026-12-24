@@ -90,7 +90,7 @@ clear = 5
 reflect = 0.5
 order = 20
 
-# One sign is one metre: # earth, / and \\ slopes, = a branch you can jump through from below
+# One sign is one metre: # earth, / and \ slopes, = a branch you can jump through from below
 [[map]]
 name = "ground"
 tiles = "glade"

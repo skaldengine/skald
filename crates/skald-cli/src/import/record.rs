@@ -56,7 +56,7 @@ struct Line {
     #[command(flatten)]
     o: Opts,
 }
-/// `skald import chair` ohne Endung: denselben Auftrag wie beim letzten Mal
+/// `skald import chair` ohne Endung: denselben Auftrag wie beim letzten Mal. Was diesmal dabeisteht, geht vor
 pub fn again(dir: &Path, o: &Opts) -> Result<Option<Opts>> {
     let name = o.file.to_string_lossy();
     if o.file.exists() || !name_ok(&name) {
@@ -75,11 +75,17 @@ pub fn again(dir: &Path, o: &Opts) -> Result<Option<Opts>> {
         r.file
     );
     let first = ["import".to_string(), file.to_string_lossy().into_owned(), format!("--name={name}")];
-    let mut o = Line::try_parse_from(first.into_iter().chain(r.args.iter().cloned()))
+    let (new, key) = (o.args(dir), |a: &String| a.split('=').next().unwrap_or_default().to_string());
+    let old = r.args.iter().filter(|a| !new.iter().any(|n| key(n) == key(a)));
+    let mut all = Line::try_parse_from(first.into_iter().chain(old.chain(&new).cloned()))
         .with_context(|| format!("{FILE}: the arguments of '{name}' are not valid"))?
         .o;
-    o.bones = o.bones.map(|b| dir.join(b));
-    Ok(Some(o))
+    all.bones = all.bones.map(|b| dir.join(b));
+    // Steht nicht in der Liste, denn nur Modelle werden eingetragen
+    if o.motions {
+        (all.motions, all.no_motions) = (true, false);
+    }
+    Ok(Some(all))
 }
 impl Opts {
     /// Angaben, die nicht der Vorgabe entsprechen, ohne Datei und Namen
@@ -140,6 +146,10 @@ mod tests {
         assert_eq!((back.name.as_deref(), back.credit.as_deref()), (Some("chair"), Some("me, CC0")));
         assert_eq!((back.up.as_deref(), back.file_scene.as_deref()), (Some("z"), Some("roof")));
         assert!(back.file.ends_with("a.fbx") && of("chair.glb").unwrap().is_none());
+        // Neue Angaben kommen dazu oder ersetzen die alten
+        let more = Opts { file: "chair".into(), scale: 2.0, split: true, ..opts() };
+        let back = again(&at, &more).unwrap().unwrap();
+        assert_eq!((back.scale, back.turn, back.calm, back.split), (2.0, Some(-90.0), true, true));
         assert!(of("table").map(|_| ()).unwrap_err().to_string().contains("Known: chair"));
         std::fs::remove_dir_all(at).unwrap();
     }

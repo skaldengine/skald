@@ -6,7 +6,7 @@ local R = {}
 function R.who(name)
     local e = if type(name) == "string" then world:find(name) else name
     local me = e and mind.by[e.id]
-    if not me then return nil end
+    if not me or not e.alive then return nil end
     local options, history = {}, {}
     for _, s in me.scores do
         table.insert(options, s)
@@ -43,7 +43,7 @@ function R.who(name)
         order = me.company and me.data.order,
         stance = me.company and me.data.stance,
         down = me.data.down,
-        foe = f and { name = f.who.name, aware = f.aware, seen = f.seen, since = f.since, how = f.how },
+        foe = f and f.who.alive and { name = f.who.name, aware = f.aware, seen = f.seen, since = f.since, how = f.how },
         options = options,
         history = history,
     }
@@ -54,6 +54,7 @@ function R.all()
     local out = {}
     for _, me in mind.list do
         local w = R.who(me.e)
+        if not w then continue end
         table.insert(out, {
             name = w.name,
             kind = w.kind,

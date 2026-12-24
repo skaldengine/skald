@@ -11,6 +11,7 @@ pub const DOCS: &[(&str, &str)] = pages!(
     "packages",
     "from-unity",
     "from-unreal",
+    "from-godot",
     "agents",
     "editor",
     "seeing",
@@ -78,6 +79,7 @@ const ALIAS: &[(&str, &str)] = &[
     ("package", "packages"),
     ("unity", "from-unity"),
     ("unreal", "from-unreal"),
+    ("godot", "from-godot"),
     ("scripts", "scripting"),
     ("formats", "scene-format"),
     ("graphics", "performance"),
@@ -104,6 +106,13 @@ const ALIAS: &[(&str, &str)] = &[
     ("xess", "upscaling"),
     ("hochrechnen", "upscaling"),
     ("flicker", "calm"),
+    ("landscape", "land"),
+    ("landscapes", "land"),
+    ("terrain", "land"),
+    ("biome", "land"),
+    ("biomes", "land"),
+    ("regions", "land"),
+    ("splines", "land"),
 ];
 fn topics() -> String {
     let list: String = DOCS

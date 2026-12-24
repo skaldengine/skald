@@ -125,7 +125,7 @@ impl World {
                 self.phys.remove(t.1);
             }
             if let Some(n) = self.ai.nav.as_mut().filter(|_| paths) {
-                n.stain(Vec3::new(lo.x, 0.0, lo.y), Vec3::new(hi.x, 0.0, hi.y));
+                n.regrow(Vec3::new(lo.x, -1e5, lo.y), Vec3::new(hi.x, 1e5, hi.y));
             }
         }
     }

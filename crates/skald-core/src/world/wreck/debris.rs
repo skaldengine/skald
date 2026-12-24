@@ -110,11 +110,11 @@ impl World {
             }
             for (k, l) in w.clumps.iter_mut().enumerate().filter(|(_, l)| !l.dead) {
                 l.prev = l.at;
+                let Some(c) = phys.clump(l.body) else { continue };
+                l.at = c.at;
                 if l.fixed {
                     continue;
                 }
-                let Some(c) = phys.clump(l.body) else { continue };
-                l.at = c.at;
                 l.calm = if c.asleep || c.vel.length() < 0.05 { l.calm + dt } else { 0.0 };
                 phys.roll_clump(l.body, *id, l.prev, l.at);
                 let lost = c.at.0.y < -400.0;

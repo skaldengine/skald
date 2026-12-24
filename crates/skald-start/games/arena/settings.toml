@@ -1,0 +1,2 @@
+# Options of the engine that make sense in this game: skald docs settings
+use = ["access.aim_assist", "access.team_colours", "access.sounds", "display.death_cam"]

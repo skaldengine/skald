@@ -8,9 +8,11 @@ mod figure;
 mod glb;
 mod materials;
 mod morphs;
+mod moving;
 mod other;
 mod ready;
 mod scene;
+mod stopped;
 mod whole;
 
 use super::{
@@ -20,7 +22,7 @@ use super::{
 };
 use anyhow::Result;
 use glam::Vec3;
-use glb::Glb;
+pub use glb::Glb;
 use serde_json::{Value, json};
 use skald_read::gltf::Doc;
 use std::path::Path;

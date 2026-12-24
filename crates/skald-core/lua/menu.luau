@@ -68,14 +68,14 @@ local function list(p, items)
     p.at, p.items, p.glow = 1, items, {}
     function p.update(n, dt)
         p.age = (p.age or 0) + dt
-        if n.y ~= 0 then
+        if n.y ~= 0 and #items > 0 then
             p.at = (p.at - 1 + n.y) % #items + 1
             B.sound("move")
         end
         for i in items do
             p.glow[i] = damp(p.glow[i] or 0, if i == p.at then 1 else 0, 16, dt)
         end
-        if n.ok then
+        if n.ok and items[p.at] then
             run(p, items[p.at])
         elseif (n.back or n.pause) and p.can_close then
             B.sound("back")

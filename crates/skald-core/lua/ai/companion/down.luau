@@ -136,6 +136,7 @@ function D.aids(c)
                 wait(1)
                 return
             end
+            if not m.e.alive then return end
             me:turn_to(m.e.pos, 300)
             me.aids = m
             if c.aid then me.e:play(c.aid, { fade = 0.3, hold = true }) end

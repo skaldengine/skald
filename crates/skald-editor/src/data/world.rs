@@ -23,7 +23,7 @@ pub const BIOME: Kind = Kind {
     title: "Biomes",
     icon: icons::PLANT,
     page: "land",
-    parts: &[part("[[plant]]", "land#plant"), part("[[grass]]", "")],
+    parts: &[part("[[plant]]", "land#plant"), part("[[grass]]", "land#grass")],
     own: None,
 };
 pub const TRACK: Kind = Kind {

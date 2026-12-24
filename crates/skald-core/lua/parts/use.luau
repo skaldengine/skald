@@ -39,7 +39,8 @@ local function step(dt)
             c = { k = 0, held = 0 }
             chosen[p] = c
         end
-        local u = if p.active == false or p.dead or p.still then nil else best(p)
+        local off = p.active == false or p.dead or p.still or not p.e.alive
+        local u = if off then nil else best(p)
         if u ~= c.part then
             if c.k < 0.05 or not u then c.last = c.part end
             c.part, c.held, c.k = u, 0, 0

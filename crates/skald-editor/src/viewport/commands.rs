@@ -44,7 +44,7 @@ pub const ACTIONS: &[Action] = &[
     view("view.focus", "Look at the selection", "F", fly::focus)
         .icon(icons::CROSSHAIR)
         .when(|cx| !cx.ed.select.is_empty()),
-    view("view.perspective", "Perspective", "Alt+G", |cx| cx.ed.look.side = None)
+    view("view.perspective", "Perspective", "Alt+G", |cx| cx.ed.look.own_view())
         .icon(icons::PERSPECTIVE)
         .toggle(|cx| cx.ed.look.side.is_none())
         .gap(),
@@ -81,6 +81,6 @@ fn mark(cx: &mut Cx, i: usize) {
 fn go(cx: &mut Cx, i: usize) {
     if let Some(c) = cx.ed.look.marks[i] {
         cx.ed.look.goal = Some(c);
-        cx.ed.look.side = None;
+        cx.ed.look.own_view();
     }
 }

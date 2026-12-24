@@ -22,4 +22,4 @@ Keep `skald dev` running: every file you save appears at once.
 | what happens | `scripts/start.luau` |
 | other keys | `input.toml`. Players change them in the settings too |
 
-Doors, coins, figures and cameras are ready to use: `skald docs building-blocks`. More kinds of games: `skald docs kinds-of-games`.
+Doors, coins, figures and cameras are ready to use: `skald docs building-blocks`. More kinds of games: `skald docs kinds-of-games`. How this becomes a 2D game with your own pictures: the beginning of `skald docs 2d`.

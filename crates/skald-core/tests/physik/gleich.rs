@@ -60,3 +60,35 @@ fn a_guest_sees_the_same_hole_and_what_lost_its_footing() {
     guest.run(0.1);
     assert_eq!(guest.num("world:find('wall').standing"), 0.0);
 }
+#[test]
+fn a_broken_wall_is_still_broken_after_loading() {
+    let mut y = Yard::new("saved_hole", WALL);
+    y.run(0.1);
+    y.eval("world:find('wall'):smash(v3(0, 1, 0.15), v3(0, 0, -900), 0.35)");
+    y.run(0.5);
+    let how = state(&y);
+    assert!(how.torn.iter().any(|b| *b > 0) && !how.fallen, "{how:?}");
+    y.reload();
+    assert_eq!(state(&y), how);
+    y.run(0.1);
+    assert_eq!(y.eval("return world:find('wall').broken"), "true");
+    // Was noch steht, hält auch wieder etwas auf
+    assert_eq!(y.eval("return world:ray(v3(1.9, 0.2, 3), v3(0, 0, -1), 6) ~= nil"), "true");
+    y.eval("world:find('wall'):mend()");
+    y.reload();
+    assert!(state(&y).is_whole());
+    assert_eq!(y.eval("return world:ray(v3(0, 1, 3), v3(0, 0, -1), 6) ~= nil"), "true");
+}
+#[test]
+fn what_still_stands_goes_along_when_a_script_moves_its_thing() {
+    let mut y = Yard::new("moved_hole", WALL);
+    y.run(0.1);
+    y.eval("world:find('wall'):smash(v3(0, 1, 0.15), v3(0, 0, -900), 0.35)");
+    y.run(0.5);
+    assert_eq!(y.eval("return world:find('wall').broken"), "true");
+    let at = |x: f32| format!("return world:ray(v3({x}, 0.2, 3), v3(0, 0, -1), 6) ~= nil");
+    assert_eq!((y.eval(&at(1.9)), y.eval(&at(11.9))), ("true".into(), "false".into()));
+    y.eval("world:find('wall').pos = v3(10, 0, 0)");
+    y.run(0.1);
+    assert_eq!((y.eval(&at(1.9)), y.eval(&at(11.9))), ("false".into(), "true".into()));
+}

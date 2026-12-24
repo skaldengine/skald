@@ -1,11 +1,11 @@
 //! Alle Dinge der Welt, geordnet nach ihrer Nummer. Die meisten stehen nur da: Gras, Steine, Mauern. Zu jedem steht
 //! daneben in zwei Bytes, was es ist und ob es gerade jemand angefasst hat. Wer nur Figuren sucht oder nur wissen will,
 //! was sich bewegt hat, sieht diese Bytes durch statt zehntausender Dinge. Auch die Nummern stehen dicht beieinander.
+mod list;
+mod words;
+
 use super::Entity;
-use std::{
-    ops::{Deref, Index, IndexMut},
-    slice::SliceIndex,
-};
+use words::Words;
 
 /// Was ein Ding ist. Mehreres zugleich geht: `CHAR | LOOSE`
 pub type What = u16;
@@ -71,6 +71,10 @@ pub struct Things {
     all: Vec<Entity>,
     mark: Vec<What>,
     ids: Vec<u32>,
+    words: Words,
+    /// Seit dem letzten Bildbeginn zog mit, was an anderem hängt / davor fiel das einmal aus, siehe [`Self::following`]
+    followed: bool,
+    missed: bool,
 }
 impl Things {
     /// Stelle des Dings mit dieser Nummer
@@ -97,11 +101,17 @@ impl Things {
     /// Beginn eines Bildes. Was seit dem letzten angefasst wurde, war bis eben in Bewegung
     pub(crate) fn begin(&mut self) {
         self.rest();
+        self.missed |= !std::mem::take(&mut self.followed);
         let old = NOW | BEFORE;
         let mut k = 0;
         while let Some(i) = self.scan(k, old) {
             let m = self.mark[i];
-            let own = if m & NOW != 0 { what(&self.all[i]) | BEFORE } else { m & !old };
+            let own = if m & NOW != 0 {
+                self.words.renew(i, &self.all[i]);
+                what(&self.all[i]) | BEFORE
+            } else {
+                m & !old
+            };
             self.mark[i] = own | m & ROUND;
             k = i + 1;
         }
@@ -153,6 +163,17 @@ impl Things {
     pub(crate) fn next_touched(&self, from: usize) -> Option<usize> {
         self.scan(from, NOW | BEFORE)
     }
+    /// Hat es in diesem oder dem letzten Bild jemand angefasst?
+    #[inline]
+    pub(crate) fn is_touched(&self, i: usize) -> bool {
+        self.mark[i] & (NOW | BEFORE) != 0
+    }
+    /// Jetzt zieht mit, was an anderem hängt. Gibt zurück, ob dabei jedes zählt: Die Marken sagen es nur, solange kein
+    /// Bild ausfiel
+    pub(crate) fn following(&mut self) -> bool {
+        self.followed = true;
+        std::mem::take(&mut self.missed)
+    }
     /// Ab hier zählt, wer angefasst wird
     pub(super) fn begin_round(&mut self) {
         self.mark.iter_mut().for_each(|m| *m &= !ROUND);
@@ -167,12 +188,14 @@ impl Things {
 
     pub fn push(&mut self, e: Entity) {
         self.mark.push(what(&e) | NOW | ROUND);
+        self.words.push(&e);
         self.ids.push(e.id);
         self.all.push(e);
     }
     /// Eines, das schon so dastand, mit seiner alten Marke
     pub(super) fn push_as(&mut self, e: Entity, mark: What) {
         self.mark.push(mark);
+        self.words.push(&e);
         self.ids.push(e.id);
         self.all.push(e);
     }
@@ -183,11 +206,12 @@ impl Things {
     }
     pub fn retain(&mut self, mut keep: impl FnMut(&Entity) -> bool) {
         let (mut i, mut kept) = (0, 0);
-        let (mark, ids) = (&mut self.mark, &mut self.ids);
+        let (mark, ids, words) = (&mut self.mark, &mut self.ids, &mut self.words);
         self.all.retain(|e| {
             let on = keep(e);
             if on {
                 (mark[kept], ids[kept]) = (mark[i], ids[i]);
+                words.shift(i, kept);
                 kept += 1;
             }
             i += 1;
@@ -195,10 +219,12 @@ impl Things {
         });
         mark.truncate(kept);
         ids.truncate(kept);
+        words.truncate(kept);
     }
     pub fn remove(&mut self, i: usize) -> Entity {
         self.mark.remove(i);
         self.ids.remove(i);
+        self.words.remove(i);
         self.all.remove(i)
     }
     pub fn last_mut(&mut self) -> Option<&mut Entity> {
@@ -233,46 +259,13 @@ impl Things {
         self.all.truncate(n);
         self.mark.truncate(n);
         self.ids.truncate(n);
+        self.words.truncate(n);
     }
     /// Alle mit ihren Marken herausnehmen
     pub(super) fn take(&mut self) -> impl Iterator<Item = (Entity, What)> + use<> {
         self.ids.clear();
+        self.words.truncate(0);
         std::mem::take(&mut self.all).into_iter().zip(std::mem::take(&mut self.mark))
-    }
-}
-impl Deref for Things {
-    type Target = [Entity];
-    #[inline]
-    fn deref(&self) -> &[Entity] {
-        &self.all
-    }
-}
-impl<I: SliceIndex<[Entity]>> Index<I> for Things {
-    type Output = I::Output;
-    #[inline]
-    fn index(&self, i: I) -> &I::Output {
-        &self.all[i]
-    }
-}
-impl IndexMut<usize> for Things {
-    #[inline]
-    fn index_mut(&mut self, i: usize) -> &mut Entity {
-        self.mark[i] |= NOW | ROUND;
-        &mut self.all[i]
-    }
-}
-impl<'a> IntoIterator for &'a Things {
-    type Item = &'a Entity;
-    type IntoIter = std::slice::Iter<'a, Entity>;
-    fn into_iter(self) -> Self::IntoIter {
-        self.all.iter()
-    }
-}
-impl<'a> IntoIterator for &'a mut Things {
-    type Item = &'a mut Entity;
-    type IntoIter = std::slice::IterMut<'a, Entity>;
-    fn into_iter(self) -> Self::IntoIter {
-        self.iter_mut()
     }
 }
 

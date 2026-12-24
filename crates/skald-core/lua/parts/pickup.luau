@@ -42,7 +42,8 @@ function Pickup:tick(dt)
         self.off -= dt
         if self.off > 0 then return end
         self.taken, self.k, e.visible, e.pos = false, 0, true, self.home
-        self.fly = nil
+        self.fly, self.fast = nil, nil
+        if self.power then e.power, self.power = self.power, nil end
     end
     self.t += dt
     if self.k < 1 then
@@ -62,15 +63,23 @@ function Pickup:tick(dt)
     e.pos = (self.fly or self.home) + float
     if o.spin ~= 0 then e.yaw = self.yaw + self.t * o.spin end
     if not who.touches(p.e, self.fly or self.home, o.reach) or p.dead then return end
-    if not give(self, p.e) then return end
+    if not give(self, p.e) or not e.alive then return end
     show(self)
     self.taken, self.off, e.visible = true, o.back, false
     if e.power > 0 then self.power, e.power = e.power, 0 end
     emit("picked", { who = e, by = p.e, name = e.name })
     if o.back <= 0 then e:remove() end
 end
-function Pickup:state() return { taken = self.taken } end
+function Pickup:state() return { taken = self.taken, off = self.off, power = self.power } end
 function Pickup:restore(s)
-    if s.taken then self.e:remove() end
+    if not s.taken then return end
+    local e, back = self.e, self.o.back
+    if back <= 0 then
+        e:remove()
+        return
+    end
+    -- Es kommt wieder, nur noch nicht jetzt
+    self.taken, self.off, self.power, e.visible = true, s.off or back, s.power, false
+    if e.power > 0 then self.power, e.power = e.power, 0 end
 end
 return Pickup

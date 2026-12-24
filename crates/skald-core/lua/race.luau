@@ -39,11 +39,20 @@ function R.start(o)
     read(o)
     R.replay.stop()
     local track = assert(world:track(), "race.start needs a track: set track in the scene")
-    for _, e in extra do
-        if e.alive then e:remove() end
-    end
     for e in lent do
         if e.alive then e.car.driver = nil end
+    end
+    -- Das Auto von jemandem, der ging, bleibt, wenn dieses Rennen es wieder nennt
+    local named = {}
+    for _, list in { o.cars or {}, o.players or {}, { o.player or "player" } } do
+        for _, x in list do
+            local e = if type(x) == "string" then world:find(x) else x
+            if e then named[e] = true end
+        end
+    end
+    for _, e in extra do
+        if not e.alive then continue end
+        if named[e] then e.car.driver = nil else e:remove() end
     end
     cars, done, extra, lent = {}, {}, {}, {}
     R.laps, R.clock, R.lights, R.options = o.laps or 3, 0, 0, o
@@ -51,7 +60,8 @@ function R.start(o)
         table.insert(cars, thing(x))
     end
     -- Gegner dazu: dieselben Autos reihum, oder die aus `makes`
-    local makes = o.makes or { cars[1].car.make }
+    assert(#cars > 0 or o.makes and #o.makes > 0, "race.start: `cars` is empty, and there are no `makes` for rivals")
+    local makes = if o.makes and #o.makes > 0 then o.makes else { cars[1].car.make }
     for i = 1, o.rivals or 0 do
         local paint = o.paints and o.paints[(i - 1) % #o.paints + 1]
         local make = makes[(i - 1) % #makes + 1]
@@ -131,6 +141,7 @@ end
 on("lap", function(e)
     -- Auch wer nach dem letzten Menschen ankommt, bekommt noch seine Zeit
     if R.state ~= "racing" and R.state ~= "finished" or not table.find(cars, e.who) or done[e.who] then return end
+    if not e.who.alive then return end
     local c = e.who.car
     -- Wer nach dem Sieger ins Ziel kommt, ist fertig, egal in welcher Runde
     local first = next(done) ~= nil
@@ -156,6 +167,13 @@ on_tick(function(dt)
     if R.state == "racing" or R.state == "finished" then
         R.clock += dt
         R.pit.step(dt, R.laps, R.state == "racing")
+        -- Das Auto des Letzten, auf den alle warten, kann verschwunden sein
+        for _, e in if R.state == "racing" then R.players else {} do
+            if done[e] then
+                finish()
+                break
+            end
+        end
     elseif R.state ~= "none" then
         count(dt)
     end

@@ -1,24 +1,52 @@
 //! Wasser in der Welt: Wie hoch steht es hier, was schwimmt darin, was richtet das Schwimmende an?
 use super::things::CHAR;
-use super::{Event, World};
+use super::{Event, Scape, World};
 use crate::{
-    basin::{Push, Surface},
+    basin::{Pools, Push, Surface, apart},
     fx::FxDesc,
     phys::{BoatDesc, Wake},
 };
-use glam::{Vec2, Vec3};
-use skald_render::{Hull, Tide};
+use glam::{Vec2, Vec3, Vec3Swizzles};
+use skald_render::{Hull, Tide, WaterDesc, WaterSet};
 
 /// Wucht, mit der eine Figur beim Waten Wasser verdrängt, je Quadratmeter Querschnitt
 const WADE: f32 = 420.0;
 
+/// Wo das Wasser steht: um die Kameras die Karte, weiter weg weiß es das Land selbst. Rechnen alle Mitspieler dasselbe
+/// Spiel, gilt für seine Flüsse und Seen immer das Land, denn die Karte liegt bei jedem woanders
+struct Level<'a> {
+    pools: &'a Pools,
+    set: &'a WaterSet,
+    scape: Option<&'a Scape>,
+    common: bool,
+}
+impl<'a> Level<'a> {
+    /// Oberfläche, die zu diesem Ort gehört, und der Name des Gewässers
+    fn at(&self, p: Vec3) -> Option<(Surface, &'a str)> {
+        let (pools, set, at) = (self.pools, self.set, p.xz());
+        let Some(s) = self.scape.filter(|s| s.country.waters.any()) else {
+            return pools.at(set, p).map(|(k, w)| (w, pools.list[k].name()));
+        };
+        let twice = |d: &WaterDesc| self.common && d.land && (d.shore.is_some() || !d.path.is_empty());
+        let map = pools.among(set, p, |d| !twice(d)).map(|(k, w)| (w, pools.list[k].name()));
+        if !self.common && !s.is_far(at) && set.spans(at) {
+            return map;
+        }
+        let land = s.country.waters.at(&s.country.land, p).map(|(w, k)| (pools.over(k, at, w), pools.land_name(k)));
+        match (map, land) {
+            (Some(a), Some(b)) => Some(if apart(b.0.y, p.y) < apart(a.0.y, p.y) { b } else { a }),
+            (a, b) => a.or(b),
+        }
+    }
+}
+
 impl World {
+    fn level(&self) -> Level<'_> {
+        Level { pools: &self.pools, set: &self.water, scape: self.scape.as_deref(), common: self.base.is_some() }
+    }
     /// Oberfläche des Wassers, das zu diesem Ort gehört. Bei mehreren übereinander die nächste über ihm.
     pub fn wet(&self, p: Vec3) -> Option<Surface> {
-        if self.water.list.is_empty() {
-            return None;
-        }
-        let mut s = self.pools.at(&self.water, p)?.1;
+        let mut s = self.level().at(p)?.0;
         if s.depth == f32::MAX {
             s.depth = s.y - self.ground(p.x, p.z);
         }
@@ -26,7 +54,7 @@ impl World {
     }
     /// Wie das Gewässer heißt, das zu diesem Ort gehört
     pub fn water_name(&self, p: Vec3) -> Option<&str> {
-        self.pools.at(&self.water, p).map(|w| self.pools.list[w.0].name())
+        self.level().at(p).map(|w| w.1)
     }
     /// Boden oder Wasserspiegel, was höher liegt
     pub fn surface(&self, x: f32, z: f32) -> f32 {
@@ -38,11 +66,16 @@ impl World {
         self.wet(Vec3::new(x, g, z)).map_or(0.0, |w| (w.y - g).max(0.0))
     }
     pub(super) fn begin_water(&mut self) {
+        self.settle_pools();
         self.pools.begin(&self.water, &mut self.phys, self.height.as_deref());
+    }
+    /// Die Gewässer der Landschaft, auf der man steht
+    pub(super) fn settle_pools(&mut self) {
+        self.pools.settle(self.scape.iter().flat_map(|s| s.country.waters.every()));
     }
     /// Einmal je Bild: Wasser fließen lassen, dann alles, was schwimmt
     pub(crate) fn tend_water_level(&mut self) {
-        if self.water.list.is_empty() {
+        if self.water.list.is_empty() && !self.scape.as_ref().is_some_and(|s| s.country.waters.any()) {
             self.phys.touched.clear();
             return;
         }
@@ -51,12 +84,13 @@ impl World {
         self.weigh_down();
         let mut out = Wake::default();
         {
-            let Self { phys, pools, water, height, .. } = self;
-            let moving = pools.any();
+            let Self { phys, pools, water, height, scape, base, .. } = self;
+            let moving = pools.moving();
+            let level = Level { pools, set: water, scape: scape.as_deref(), common: base.is_some() };
             phys.float(
                 self.dt,
                 &|p| {
-                    let mut s = pools.at(water, p)?.1;
+                    let mut s = level.at(p)?.0;
                     if s.depth == f32::MAX {
                         s.depth = s.y - height.as_ref().map_or(0.0, |h| h.at(p.x, p.z));
                     }

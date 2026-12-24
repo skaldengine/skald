@@ -49,6 +49,13 @@ impl Land {
     pub fn files(&self) -> Vec<String> {
         [cache::file(self.hash)].into_iter().chain(self.kept.iter().cloned()).collect()
     }
+    /// So viel Speicher belegen seine Raster
+    pub fn bytes(&self) -> usize {
+        let m = &self.maps;
+        let all = [&self.field, &m.moist, &m.light, &m.curve, &m.cover].into_iter();
+        let more = [&self.shore, &self.far, &m.beyond].into_iter().flatten().chain(m.foot.get());
+        all.chain(more).map(|f| f.v.len() * size_of::<f32>()).sum()
+    }
 }
 pub struct Land {
     pub desc: LandDesc,

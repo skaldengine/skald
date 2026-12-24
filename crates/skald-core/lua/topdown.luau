@@ -57,7 +57,7 @@ end
 -- Für Schläge: So lange läuft er nicht, `clip` bleibt stehen
 function Hero:hold(secs, clip)
     self.t.busy = secs
-    if clip then self:play({ clip }, 1, true) end
+    if clip and self.who.alive then self:play({ clip }, 1, true) end
 end
 
 local function snap(v, ways)

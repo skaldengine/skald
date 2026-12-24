@@ -9,6 +9,7 @@ use skald_land::tools::{self, MapDesc, Show};
 use std::sync::Arc;
 
 mod sketch;
+mod start;
 
 /// Kommandozeile und MCP lesen dieselbe Beschreibung.
 #[derive(Subcommand, Deserialize, Debug)]
@@ -79,6 +80,10 @@ pub enum Cmd {
         #[arg(long)]
         #[serde(default)]
         replace: bool,
+        /// Also write a scene and a script of this name, with a character that walks there. Existing ones stay
+        #[arg(long)]
+        #[serde(default)]
+        scene: bool,
     },
 }
 #[derive(Clone, Copy, ValueEnum, Deserialize, Debug, Default)]
@@ -142,8 +147,10 @@ fn which(a: &Assets, name: Option<String>) -> Result<String> {
 }
 fn act(root: &Workspace, game: &str, name: Option<String>, c: Cmd) -> Result<Value> {
     let a = Assets::open(root, game)?;
-    if let Cmd::Sketch { sentence, size, seed, replace } = &c {
-        return sketch::sketch(&a, &name.unwrap_or_else(|| "sketch".into()), sentence, *size, *seed, *replace);
+    if let Cmd::Sketch { sentence, size, seed, replace, scene } = &c {
+        let name = name.as_deref().unwrap_or("sketch");
+        let (size, seed, replace, scene) = (*size, *seed, *replace, *scene);
+        return sketch::sketch(&a, &sketch::Wish { name, words: sentence, size, seed, replace, scene });
     }
     let own = match &c {
         Cmd::Describe { name } | Cmd::Map { name, .. } => name.clone(),

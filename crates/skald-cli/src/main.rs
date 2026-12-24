@@ -69,6 +69,8 @@ fn main() {
     logger::start();
     if let Err(e) = run() {
         eprintln!("Error: {e:#}");
+        #[cfg(feature = "dev")]
+        place::hint(&e);
         crash::failed(&e);
         #[cfg(not(feature = "dev"))]
         alert::show("The game could not start", &format!("{e:#}"));

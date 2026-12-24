@@ -14,7 +14,7 @@ end
 -- Vor und nach einer Partie, und wo sie es so will, ist nichts geheim
 local function everybody_knows()
     local phase = game.s.phase
-    return not game.cfg.hidden or phase == "wait" or phase == "over"
+    return not game.cfg.hidden or phase == "wait" or phase == "lobby" or phase == "over"
 end
 local function loud(s)
     local h = game.cfg.hear
@@ -33,7 +33,7 @@ function V.step(dt)
     end
     if open then return end
     for _, q in game.players do
-        local far = if q.alive then loud(q.s) else 0
+        local far = if q.alive and q.e.alive then loud(q.s) else 0
         if far > 0 then net.reveal(q.e, BEAT * 2, far) end
     end
 end
@@ -51,7 +51,7 @@ end
 function V.down(q, by)
     if not active() then return end
     net.reveal(q.e, clamp(q.back - 0.3, 0.3, 2.5))
-    if by and by ~= q and q.net and not q.net.bot then net.reveal(by.e, clamp(q.back, 0.5, 3), q.net) end
+    if by and by ~= q and by.e.alive and q.net and not q.net.bot then net.reveal(by.e, clamp(q.back, 0.5, 3), q.net) end
 end
 function V.back(q)
     if not active() then return end

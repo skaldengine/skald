@@ -43,6 +43,22 @@ fn a_road_lies_on_what_you_walk_on() {
         assert!(road.iter().any(|s| s.solid));
     }
 }
+/// Eine Kante quer über die Fahrbahn wirft Autos um und hält sie fest
+#[test]
+fn nothing_stands_across_a_bridge() {
+    let l = valley();
+    let line = l.line("road").unwrap();
+    for s in l.sheets().iter().filter(|s| s.name.starts_with("road_bridge")) {
+        for t in &s.tris {
+            let [a, b, c] = t.map(|i| s.points[i as usize].pos + s.origin);
+            for p in [(a + b) * 0.5, (b + c) * 0.5, (c + a) * 0.5, (a + b + c) / 3.0] {
+                let near = line.way.nearest(p.xz());
+                let deck = line.way.at(near.s);
+                assert!(near.away > deck.width * 0.5 - 0.1 || p.y < deck.pos.y + 0.15, "{p} at {} m", near.s);
+            }
+        }
+    }
+}
 #[test]
 fn faces_of_a_wall_point_outwards() {
     let l = land("[[spline]]\nname = \"w\"\nkind = \"wall\"\nmaterial = \"stone\"\nrows = \"0 0\\n0 -60\"");

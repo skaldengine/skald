@@ -30,7 +30,7 @@ impl Frame {
     pub fn out(&self, p: Vec3) -> Vec3 {
         self.pos + self.rot * (p * self.scale)
     }
-    pub fn into(&self, p: Vec3) -> Vec3 {
+    pub fn into_axes(&self, p: Vec3) -> Vec3 {
         self.rot.inverse() * (p - self.pos) / self.scale
     }
     /// Eine Richtung, ihre Länge bleibt
@@ -50,7 +50,7 @@ impl Frame {
         Pose { pos: self.out(p.pos), rot: self.turn_out(p.rot), scale: p.scale * self.scale, ground: p.ground }
     }
     pub fn pose_into(&self, p: &Pose) -> Pose {
-        Pose { pos: self.into(p.pos), rot: self.turn_into(p.rot), scale: p.scale / self.scale, ground: p.ground }
+        Pose { pos: self.into_axes(p.pos), rot: self.turn_into(p.rot), scale: p.scale / self.scale, ground: p.ground }
     }
     pub fn matrix(&self) -> Affine3A {
         Affine3A::from_scale_rotation_translation(Vec3::splat(self.scale), self.rot, self.pos)
@@ -99,7 +99,7 @@ impl<'a> View<'a> {
         // Ein Prefab darf auch nennen, was draußen steht
         let own = self.w.end(&format!("{}{name}", self.names));
         let (p, q) = self.w.end_at(own.or_else(|_| self.w.end(name)).ok()?)?;
-        Some(Affine3A::from_rotation_translation(self.f.turn_into(q), self.f.into(p)))
+        Some(Affine3A::from_rotation_translation(self.f.turn_into(q), self.f.into_axes(p)))
     }
 }
 

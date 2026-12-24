@@ -21,7 +21,8 @@ Keep `skald dev` running: every file you save appears at once.
 | the forest | the map in `scenes/start.toml`, one character per tile |
 | beetles, thorns, lights | `prefabs/` |
 | how many lights the gate needs | `NEED` in `scripts/start.luau` |
-| the pictures | `sprites/` and `tiles/`: paint over them, the size stays |
+| what stands around | `scenes/start/forest.toml` |
+| the pictures | `sprites/` and `tiles/`: paint over them, the size stays. `_n` is the relief of a picture, `_g` what shines |
 | other keys | `input.toml`. Players change them in the settings too |
 
-Everything about 2D: `skald docs 2d`.
+Figures from Aseprite and maps from Tiled or LDtk can take their place. `skald docs 2d` says how under *Your pictures and maps in a ready game*, and everything else about 2D.

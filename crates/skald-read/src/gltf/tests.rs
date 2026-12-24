@@ -72,5 +72,5 @@ fn broken_files_report_errors() {
     assert!(e.to_string().contains("MSFT_packing"));
     assert!(doc(json!({"asset": {"version": "1.0"}}), &[]).is_err());
     let far = json!({"asset": {"version": "2.0"}, "buffers": [{"uri": "//server/share/a.bin", "byteLength": 1}]});
-    assert!(doc(far, &[]).err().unwrap().to_string().contains("full path"));
+    assert!(doc(far, &[]).err().unwrap().to_string().contains("outside the folder"));
 }

@@ -1,6 +1,11 @@
 //! Luftraum einer Szene: wo etwas Fliegendes hindurchpasst. Wird wie das Netz am Boden nebenher nachgezogen.
-use crate::{assets::Height, phys::Rock, scene::AirSpace, world::World};
-use glam::Vec3;
+use crate::{
+    assets::Height,
+    phys::Rock,
+    scene::AirSpace,
+    world::{Grove, World, is_plant},
+};
+use glam::{Vec3, Vec3Swizzles};
 use rayon::prelude::*;
 use skald_nav::{Air, AirDesc, Chunk};
 use std::{collections::BTreeMap, sync::Arc, thread::JoinHandle};
@@ -13,15 +18,17 @@ pub struct Sky {
     dirty: BTreeMap<usize, u32>,
     job: Option<Work>,
 }
-/// Alles Feste, das in diesem Luftraum zählt
-fn solid(d: AirDesc, w: &World) -> impl Fn(usize) -> Chunk + Send + Sync + 'static {
+/// Alles Feste, das in diesem Luftraum zählt. Stämme und Felsen einer Landschaft sind nur um Figuren fest, `grove` kennt
+/// alle
+fn solid(d: AirDesc, w: &World, grove: Option<Grove>) -> impl Fn(usize) -> Chunk + Send + Sync + 'static {
     let mut rocks = w.phys.rocks();
-    rocks.retain(|r| w.get(r.id).is_none_or(|e| e.char.is_none()));
+    rocks.retain(|r| !is_plant(r.id) && w.get(r.id).is_none_or(|e| e.char.is_none()));
     let height: Option<Arc<Height>> = w.height.clone();
     move |i| {
         let (low, high) = (d.corner(i) - d.radius, d.corner(i) + d.chunk() + d.radius);
         let near = |r: &&Rock| r.low.cmple(high).all() && r.high.cmpge(low).all();
-        let near: Vec<&Rock> = rocks.iter().filter(near).collect();
+        let grown = grove.as_ref().map_or(vec![], |g| g.rocks(low.xz(), high.xz()));
+        let near: Vec<&Rock> = rocks.iter().chain(&grown).filter(near).collect();
         let ground = |x: f32, z: f32| height.as_ref().map_or(0.0, |h| h.at(x, z));
         d.build(i, &|m, h| {
             let probe = [(0.0, 0.0), (-h, -h), (h, -h), (-h, h), (h, h)];
@@ -30,10 +37,10 @@ fn solid(d: AirDesc, w: &World) -> impl Fn(usize) -> Chunk + Send + Sync + 'stat
     }
 }
 impl Sky {
-    pub(super) fn new(d: AirSpace, w: &World) -> Self {
+    pub(super) fn new(d: AirSpace, w: &World, grove: Option<Grove>) -> Self {
         let d = AirDesc { radius: d.radius, cell: d.cell, low: d.low, high: d.high };
         let mut air = Air::new(d);
-        let make = solid(d, w);
+        let make = solid(d, w, grove);
         let all: Vec<Chunk> = (0..air.chunks()).into_par_iter().map(make).collect();
         all.into_iter().enumerate().for_each(|(i, c)| air.set(i, Arc::new(c)));
         Self { air, dirty: BTreeMap::new(), job: None }
@@ -47,7 +54,7 @@ impl Sky {
             }
         }
     }
-    pub(super) fn tend(&mut self, w: &World, now: bool) {
+    pub(super) fn tend(&mut self, w: &World, now: bool, grove: Option<&Grove>) {
         if let Some((_, age, due)) = &mut self.job {
             *age += 1;
             if *age < *due && !now {
@@ -63,7 +70,7 @@ impl Sky {
             return;
         }
         self.dirty.retain(|i, _| !list.contains(i));
-        let make = solid(self.air.desc, w);
+        let make = solid(self.air.desc, w, grove.map(|g| g.now(w)));
         if now {
             let made: Vec<_> = list.into_par_iter().map(|i| (i, make(i))).collect();
             made.into_iter().for_each(|(i, c)| self.air.set(i, Arc::new(c)));

@@ -60,7 +60,7 @@ impl Tracer {
         // Auf dem Bild immer schmal: in der Ferne nicht dünner als ein Bildpunkt, dicht vor der Kamera nicht dicker als
         // zwei. Nur wer eine breitere Spur bestellt, bekommt sie auch dort
         let most = 0.0022 * (d.width / 0.012).max(1.0);
-        let wide = |p: Vec3| d.width.clamp(p.distance(cam) * 0.0009, p.distance(cam) * most);
+        let wide = |p: Vec3| d.width.min(p.distance(cam) * most).max(p.distance(cam) * 0.0009);
         // Hinten vergeht er, und je weiter er fliegt, desto schwächer wird er
         let left = 1.0 - 0.75 * (self.at / 70.0).min(1.0);
         let len = a.distance(b);
@@ -97,6 +97,12 @@ mod tests {
             assert!(v.verts.iter().all(|v| v.pos[2] > -60.5));
         }
         assert!((8..=14).contains(&n), "{n}");
+    }
+    #[test]
+    fn to_nowhere_nothing_flies() {
+        let mut fx = crate::fx::Fx::default();
+        fx.tracer(TracerDesc { to: Vec3::NAN, ..Default::default() });
+        assert!(fx.ribbons(Vec3::ZERO, &|_, _| 0.0).0.is_empty());
     }
     #[test]
     fn stays_thin_before_the_eye() {

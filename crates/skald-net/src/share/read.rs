@@ -100,10 +100,12 @@ impl Mirror {
         }
         let old = self.things.get_mut(&id);
         if let Some(c) = old {
-            if c.gone.is_some_and(|g| g > tick) || (c.birth != birth && c.newest() > tick) {
+            // Die Sorte zählt mit: Zu einem anderen Plan passen die Zellen nicht
+            let same = (c.plan, c.birth) == (p, birth);
+            if c.gone.is_some_and(|g| g > tick) || (!same && c.newest() > tick) {
                 return Ok(());
             }
-            if c.gone.is_none() && c.birth == birth {
+            if c.gone.is_none() && same {
                 // Ein Verschwinden von davor kommt vielleicht noch, es gilt nicht mehr
                 c.born = c.born.max(tick);
                 if let Some(old) = c.past.iter().rev().find(|p| p.0 <= tick).filter(|_| veiled && c.plan == p) {
@@ -130,4 +132,38 @@ fn cells(r: &mut Reader, plan: &super::Plan, old: &[i32], texts: &mut super::Tex
         f.kind.read(r, &old[f.span()], &mut new[f.span()], texts)?;
     }
     Ok(new)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::*;
+    /// Ein Server, der sich über die Sorte eines Dings widerspricht, bringt niemanden zum Absturz
+    #[test]
+    fn a_thing_may_come_back_as_another_kind() {
+        let (mut a, mut b) = (Plan::new("a"), Plan::new("b"));
+        a.add("x", Kind::Number);
+        for name in ["x", "y", "z"] {
+            b.add(name, Kind::Number);
+        }
+        let plans = vec![a, b];
+        let mut m = Mirror::new(plans.clone(), 60.0);
+        for (k, plan) in [0, 1, 0].into_iter().enumerate() {
+            let mut s = Shelf::new(plans.clone(), 60.0);
+            s.now = 100 * (k as u32 + 1);
+            let id = s.add(plan, Birth::Scene(1)).unwrap();
+            let mut v = View::new(0);
+            for step in 1..4 {
+                s.now += 2;
+                let (f, mut c) = (plans[plan].fields.last().unwrap(), plans[plan].blank());
+                f.kind.pack(&Value::Number(step as f64), &mut s.texts, &mut c[f.span()]).unwrap();
+                s.put(id, &c);
+                for (tag, data) in v.pack(&s, glam::Vec3::ZERO, b"", 4000) {
+                    m.read(&data).unwrap();
+                    v.fate(tag, true);
+                }
+            }
+            let c = m.get(id).unwrap();
+            assert_eq!((c.plan, m.value(c, plans[plan].fields.len() - 1)), (plan, Value::Number(3.0)));
+        }
+    }
 }

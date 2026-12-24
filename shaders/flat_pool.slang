@@ -33,7 +33,7 @@ V vs(uint vi: SV_VertexID) {
     a.w += 1;
     V o;
     o.at = lerp(a.xy, a.zw, Q[vi]);
-    o.pos = float4(o.at / pc.f->half_size * float2(1, -1), 0, 1);
+    o.pos = float4((o.at + pc.f->nudge) / pc.f->half_size * float2(1, -1), 0, 1);
     return o;
 }
 float3 behind(float2 p) {
@@ -58,7 +58,11 @@ float4 fs(V v): SV_Target {
     float px = 1 / pc.f->texels, t = pc.f->time;
     float top = surface(p.x);
     if (pc.f->pixel) top = round(top / px) * px;
-    float d = top - p.y;
+    float d = top - p.y, cover = 1;
+    if (!pc.f->pixel) { // Sonst stiege der Spiegel in Stufen von einem Bildpunkt
+        cover = saturate(d / px + .5);
+        d = cover > 0 ? max(d, 0) : d;
+    }
     if (d < 0) discard;
     float2 q = p + w->at - float2(w->flow * t, 0);
     // Von der Seite: waagerechte Schlieren, die mit der Tiefe ruhiger werden
@@ -80,14 +84,16 @@ float4 fs(V v): SV_Target {
     if (w->reflect > 0) {
         float r = d * 1.15, shake = (wob * .5 + sin(q.y * 21 + t * 4) * .5) * (.03 + d * .10);
         float2 m = float2(p.x + shake, top + r);
-        float in_view = step(m.y, pc.f->half_size.y);
+        // Was darüber liegt, ist nicht gezeichnet. Hart begrenzt zöge eine Kante mit der Kamera durchs Wasser
+        float in_view = saturate((pc.f->half_size.y - m.y) / .6);
         c = lerp(c, behind(m) * lerp(1, w->color * 2, .3), w->reflect * exp(-d * .9) * in_view);
     }
     c += w->color * w->glow * (1.4 * exp(-d * 1.2) + .35 + net);
     float line = max(px * 1.01, .035);
-    if (d < line) c = lerp(c, w->foam * (light * .9 + w->glow), .85);
-    else if (d < line * 2.5) c += w->foam * light * .12;
-    return float4(c, 1);
+    float on = pc.f->pixel ? (d < line ? 1 : 0) : saturate((line - d) / px + .5);
+    if (d < line * 2.5) c += w->foam * light * .12;
+    c = lerp(c, w->foam * (light * .9 + w->glow), .85 * on);
+    return float4(c * cover, cover);
 }
 /// Leuchtendes Wasser beleuchtet seine Ufer
 [shader("fragment")]

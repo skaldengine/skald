@@ -31,6 +31,21 @@ fn styles_change_inside_the_text() {
     assert!(k.style("silber").unwrap_err().to_string().contains(", klein"));
 }
 #[test]
+fn what_fits_on_no_sheet_stays_empty() {
+    let desc = toml::from_str("[icon]\ntall = 'M0 0 L24 0 L24 900 L0 900 Z'\nflag = 'M0 0 L24 0 L24 24 Z'").unwrap();
+    let k = Kit { desc: KitDesc::on_standard(desc), ..bare() };
+    let key = |n: &str| (atlas::ICONS, k.icon(n).unwrap());
+    let mut a = k.atlas.lock().unwrap();
+    a.need(&k, [key("tall"), key("flag")].into_iter());
+    assert!(a.get(key("tall")).is_none() && a.get(key("flag")).is_some());
+}
+#[test]
+fn nobody_can_type_a_placeholder() {
+    let k = bare();
+    let l = k.layout("a\u{fffc}b <icon:star>\u{fffc}", &k.style("").unwrap(), Flow::default());
+    assert_eq!((l.glyphs.iter().filter(|g| g.is_object()).count(), l.objects.len()), (1, 1));
+}
+#[test]
 fn words_too_long_break_in_the_middle() {
     let k = bare();
     let l = k.layout("AAAAAAAAAAAAAAAAAAAA", &k.style("").unwrap(), Flow { max: 100.0, ..Default::default() });

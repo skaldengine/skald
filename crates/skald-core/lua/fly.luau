@@ -99,6 +99,11 @@ on_draw(function()
 end, -100)
 function Seat:look(dt) wants[self] = dt end
 function Seat:cut() self.now = {} end
+-- Ein anderes Bild, wenn jemand dazukam oder ging. Das ruft `skald/players`
+function Seat:place(n, view)
+    self.pane, self.cam = n, view
+    self:cut()
+end
 
 local WHITE, DIM, RED = { 1, 1, 1, 0.95 }, { 1, 1, 1, 0.45 }, { 1, 0.24, 0.16, 1 }
 function Seat:hud()

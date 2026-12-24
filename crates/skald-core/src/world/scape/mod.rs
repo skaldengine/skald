@@ -9,7 +9,11 @@ pub(crate) use grove::Grove;
 pub(crate) use trunks::{Rooted, is_plant};
 
 use super::World;
-use crate::{assets::Height, land::Country, scene::SceneDesc};
+use crate::{
+    assets::Height,
+    land::{Country, REACH},
+    scene::SceneDesc,
+};
 use glam::{Vec2, Vec3Swizzles};
 use region::Place;
 use room::{House, Lot};
@@ -53,6 +57,10 @@ impl Scape {
     pub(crate) fn waters(&self) -> &[skald_render::WaterDesc] {
         &self.scene.water
     }
+    /// So weit weg von jeder Kamera, dass dort kein Wasser in der Welt steht
+    pub(super) fn is_far(&self, p: Vec2) -> bool {
+        self.centers.iter().all(|c| (p - *c).abs().max_element() > REACH)
+    }
     pub fn new(h: Option<&Arc<Height>>) -> Option<Box<Self>> {
         let country = h?.soil::<Country>()?;
         Some(Box::new(Self {
@@ -80,6 +88,7 @@ impl World {
         for t in old.iter().flat_map(|s| s.trunks.values()).flat_map(|c| c.bodies()) {
             self.phys.remove(t);
         }
+        self.settle_pools();
         self.recall_plants();
         self.tend_trunks(true);
     }
@@ -125,7 +134,7 @@ impl World {
         }
         // Wo sie stand, führt jetzt ein Weg
         if let Some(n) = &mut self.ai.nav {
-            n.stain(p.pos - 2.0, p.pos + 2.0);
+            n.regrow(p.pos - 2.0, p.pos + 2.0);
         }
         true
     }
@@ -153,7 +162,7 @@ impl World {
             if let Some(n) = &mut self.ai.nav
                 && let Some(p) = s.country.flora.plant(&s.country.land, id)
             {
-                n.stain(p.pos - 2.0, p.pos + 2.0);
+                n.regrow(p.pos - 2.0, p.pos + 2.0);
             }
         }
     }

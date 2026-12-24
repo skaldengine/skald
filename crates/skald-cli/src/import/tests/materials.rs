@@ -86,3 +86,31 @@ fn materials_become_sets_and_toml() {
     assert_eq!((m.tri_material.len(), m.cook(&[], &[]).unwrap().info.materials), (2, vec!["mein_ding".to_string()]));
     std::fs::remove_dir_all(&*root).ok();
 }
+#[test]
+fn split_objects_keep_their_own_looks_and_names() {
+    let mut g = Glb::default();
+    let p = quad(&mut g, false);
+    let mut q = p.clone();
+    q["material"] = 1.into();
+    let of = |name: &str, rough: f32| json!({"name": name, "pbrMetallicRoughness": {"roughnessFactor": rough}});
+    let b = g.build(json!({"meshes": [{"primitives": [p]}, {"primitives": [q]}],
+        "nodes": [{"name": "Rock", "mesh": 0}, {"name": "rock", "mesh": 1}, {"name": "Bush", "mesh": 1}],
+        "materials": [of("Skin", 0.25), of("skin", 0.75)]}));
+    let root = std::env::temp_dir().join(format!("skald-import-split-{}", std::process::id()));
+    let root = skald_core::files::Workspace::flat(root);
+    let game = root.game("probe");
+    std::fs::create_dir_all(&game).unwrap();
+    std::fs::write(game.join("game.toml"), "").unwrap();
+    std::fs::write(root.join("pack.glb"), b).unwrap();
+    run(&root, "probe", &Opts { file: root.join("pack.glb"), split: true, ..opts() }).unwrap();
+    let t: toml::Table = std::fs::read_to_string(game.join("materials.toml")).unwrap().parse().unwrap();
+    for (model, material, rough) in
+        [("pack_rock", "pack_skin", 0.25), ("pack_rock_2", "pack_skin_2", 0.75), ("pack_bush", "pack_skin_2", 0.75)]
+    {
+        let m = RawMesh::load(&game.join(format!("models/{model}.skraw"))).unwrap();
+        assert_eq!(m.materials, [material], "{model}");
+        let d: skald_render::MaterialDesc = t[material].clone().try_into().unwrap();
+        assert_eq!(d.a.rough, rough, "{model}");
+    }
+    std::fs::remove_dir_all(&*root).ok();
+}

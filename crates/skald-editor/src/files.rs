@@ -9,7 +9,7 @@ pub fn write(p: &Path, b: &[u8]) -> Result<()> {
         std::fs::create_dir_all(d)?;
     }
     let tmp = p.with_extension("tmp");
-    let done = std::fs::write(&tmp, b).and_then(|_| std::fs::rename(&tmp, p));
+    let done = std::fs::write(&tmp, b).and_then(|_| skald_files::replace(&tmp, p));
     done.inspect_err(|_| drop(std::fs::remove_file(&tmp))).with_context(|| format!("{} cannot be written", p.display()))
 }
 /// Einstellungen lesen, die auch von Hand geschrieben sein können. Ein Tippfehler darin darf sie nicht kosten: Gleich

@@ -88,6 +88,7 @@ local function look_around(b)
     b.no_lift = time.now + 1
     local pick, near
     for _, r in ride.list do
+        if not r.e.alive then continue end
         local d = dist(r.e.pos, b.e.pos)
         if d > NEAR or near and d > near or not sound(r) then continue end
         local i = seat(b, r)

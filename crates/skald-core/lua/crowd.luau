@@ -29,6 +29,7 @@ local function curve(p, ring)
 end
 
 function M.walk(e, o)
+    if not o.punkte or #o.punkte == 0 then error("crowd.walk needs `punkte` with at least one point", 2) end
     local pts, marks = curve(o.punkte, o.ring)
     local w = {
         e = e,
@@ -89,12 +90,15 @@ function M.update(dt)
                 w.i = (n - 1) % #w.pts + 1
             elseif n < 1 or n > #w.pts then
                 if w.ende then w.ende(w) end
+                -- Wer am Ende seines Weges verschwindet, geht nicht weiter
+                if not e.alive then break end
                 w.dir, w.last = -w.dir, nil
             else
                 w.i = n
             end
             if m and m ~= w.last then w.last = nil end
         end
+        if not e.alive then continue end
         if w.wait > 0 then
             w.wait -= dt
             e.vel = v3()
@@ -112,7 +116,7 @@ function M.update(dt)
         -- Entgegenkommenden rechts ausweichen, hinter Langsameren zurückbleiben
         local speed = w.speed
         for _, o in M.list do
-            if o == w then continue end
+            if o == w or not o.e.alive then continue end
             local d = flat(o.e.pos - p)
             local l = vector.magnitude(d)
             if l < 2.6 and l > 0.01 then
