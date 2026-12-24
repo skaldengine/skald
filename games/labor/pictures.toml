@@ -866,3 +866,24 @@ at = 20
 name = "koepfe_dorf_rain"
 scene = "koepfe_dorf"
 at = 85
+
+# Traffic on the roads of a landscape, and what has two wheels or two belts
+[[picture]]
+name = "fahrzeug_crossing"
+scene = "fahrzeug_verkehr"
+at = 20
+eval = "store.still = true"
+cam = [-24, 48, 22]
+target = [0, 41, 0]
+fov = 50
+limit = 6
+[[picture]]
+name = "fahrzeug_road"
+scene = "fahrzeug_verkehr"
+at = 45
+limit = 6
+[[picture]]
+name = "fahrzeug_yard"
+scene = "fahrzeug_zwei"
+at = 9
+limit = 6

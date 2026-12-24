@@ -16,6 +16,8 @@ share = 3                     # three times as many
 paint = { body = ["coupe_red", "coupe_blue", "coupe_white"] }
 ```
 
+`skald recipe fahrzeug_verkehr` shows a whole scene: a landscape with three roads, traffic lights, vans, lorries, and a car that finds its way through all of it.
+
 Every car is always on its way, also where nobody looks. Far away it is only a point on its lane, which costs next to nothing. In sight it is one model, and close to somebody it is a real [car](cars.md): it has wheels that turn, a sound, brake lamps, a body to run into. A scene without `[traffic]` pays nothing.
 
 ## `[traffic]`
