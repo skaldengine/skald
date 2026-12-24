@@ -35,6 +35,7 @@ mod particles;
 mod passes;
 mod pipes;
 mod plan;
+mod portraits;
 mod post;
 mod pyramid;
 mod rays;
@@ -63,6 +64,7 @@ pub(crate) use instances::{Lists, see};
 pub(crate) use levels::{Levels, Turn};
 pub(crate) use mirror::Mirror;
 pub use passes::Passes;
+pub(crate) use portraits::Portraits;
 pub(crate) use rays::{Found, Look, One, Rays, See, mark};
 pub use sieve::Counts;
 pub use snap::SNAP;
@@ -106,6 +108,7 @@ impl Renderer {
         let (solid, sticky) = (self.res.own.any(), self.res.own.stickers());
         self.passes.want_own(&mut self.pipelines, v, solid, sticky)?;
         self.start_afresh();
+        self.far_trees(v, &eye, now)?;
         let t = self.t.as_ref().context("there are no render targets")?;
         let (cur, old) = ((self.n & 1) as usize, 1 - (self.n & 1) as usize);
         self.stats = self.passes.geometry.sieve.counts(now);
@@ -146,7 +149,8 @@ impl Renderer {
         self.passes.decals.record(cmd, &self.res, &v.decals)?;
         let (fields, table, rows) = {
             part!("fields");
-            let fields = self.fields.list(cmd, &self.res, v)?;
+            let sheet = |mesh| self.portraits.index(&self.res, mesh);
+            let fields = self.fields.list(cmd, &self.res, v, &sheet)?;
             let copies = (fields.at != 0).then_some(self.stats.copies);
             copies.map(|_| self.passes.geometry.sieve.allow_fields(&self.gpu)).transpose()?;
             let (table, rows) = self.fields.lay(&self.gpu, cmd, inst, rays, copies, now)?;
@@ -177,6 +181,8 @@ impl Renderer {
         data.thin = has.thin as u32;
         self.passes.glass.begin(&mut data, self.t.as_ref().and_then(|t| t.glass.as_ref()), seen, cur, stuck);
 
+        let far = self.portraits.far(cmd, self.fields.near.sight());
+        self.portraits.record(cmd, &self.pipelines, &self.passes.geometry.far, &self.res, &data)?;
         let (t, crowd) = (self.t.as_ref().unwrap(), self.quality.particles);
         let skin = self.passes.skin.tex(t, has.flesh);
         let (f, expo) = (cmd.data(&[data]), self.passes.post.develop.expo.addr);
@@ -228,7 +234,7 @@ impl Renderer {
         figures::settle(&mut self.res, &skins, v.part.is_some_and(|p| p.more));
 
         let depth = self.res.meshes.iter().map(|m| m.depth).max().unwrap_or(1);
-        let task = Task { things: things.len() as u32, rows, depth, fields };
+        let task = Task { things: things.len() as u32, rows, depth, fields, far };
         p.geometry.record(cmd, &x, &task, now);
         cmd.join()?;
         let was = p.cards.behind(&x);

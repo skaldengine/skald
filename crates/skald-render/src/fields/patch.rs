@@ -66,7 +66,7 @@ impl<'a> Sort<'a> {
             meshes,
             own,
             sign,
-            snow: super::store::snow(field, v),
+            snow: super::kinds::snow(field, v),
             least: v.snow_least,
         }
     }

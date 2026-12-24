@@ -2,7 +2,8 @@
 use crate::engine::Engine;
 use anyhow::{Result, ensure};
 use skald_render::{
-    Method, Quality, Rays, T_FOAM, T_FRESH, T_JUMP, T_LEAVES, T_LIFT, T_SHINE, T_SPREAD, T_WIND, Upscaling, all_savings,
+    Method, Quality, Rays, T_FAR, T_FOAM, T_FRESH, T_JUMP, T_LEAVES, T_LIFT, T_SHINE, T_SPREAD, T_WIND, Upscaling,
+    all_savings,
 };
 
 pub struct Cause {
@@ -19,11 +20,12 @@ const fn only(name: &'static str, text: &'static str, off: fn(&mut Engine, f32))
 const fn both(name: &'static str, text: &'static str, off: fn(&mut Engine, f32)) -> Cause {
     Cause { name, text, both: true, off }
 }
-pub const CAUSES: [Cause; 19] = [
+pub const CAUSES: [Cause; 20] = [
     only("shapes", "models as fine as in the reference", |e, lod| e.r.quality.lod = lod),
     only("leaves", "the edge of leaves stands still", |e, _| e.r.tests |= T_LEAVES),
     only("fade", "levels of detail change at once instead of fading", |e, _| e.r.quality.fade = 0.0),
     only("growth", "leaves double at once instead of growing", |e, _| e.r.tests |= T_JUMP),
+    only("pictures", "distant trees stay meshes instead of becoming pictures", |e, _| e.r.tests |= T_FAR),
     only("lift", "rays from distant characters start right at their surface", |e, _| e.r.tests |= T_LIFT),
     only("shine", "small curved surfaces stay as glossy as from nearby", |e, _| e.r.tests |= T_SHINE),
     only("kept", "nothing stays on the card, the world for rays is built anew", |e, _| e.r.tests |= T_FRESH),

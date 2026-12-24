@@ -33,6 +33,8 @@ frame/cards.rs Save bare.slang Save
 frame/pyramid.rs HzbPush hzb.slang HzbPush
 frame/contact.rs Push contact_trace.slang Push
 frame/lighting.rs Push rt_parts.slang Push
+frame/portraits/bake.rs BakePush portrait_bake.slang Push
+frame/portraits/mod.rs PortraitGpu portrait_types.slang Portrait
 frame/plan.rs StripGpu plan_types.slang Strip
 frame/plan.rs PlanGpu plan_types.slang Plan
 frame/tracks.rs TrailPush trail.slang Push

@@ -74,7 +74,7 @@ pub fn table(
     let mut stickers = HashMap::new();
     // Was auf die Karte schreibt, geht den Kernen voraus
     beside.begin();
-    let land = v.land.as_ref().map(|l| beside.put(Of::Land, &[LandGpu::new(l, res)]));
+    let land = v.land.as_ref().map(|l| beside.put(Of::Land, &[LandGpu::new(l, res, v.growth.as_ref())]));
     looks(things).into_iter().for_each(|i| paints.add(beside, res, i));
     for d in gather(things.len(), GRAIN * 4, |r, out| out.extend(things[r].iter().filter_map(|i| i.decals.as_ref()))) {
         let who = Arc::as_ptr(d) as usize;

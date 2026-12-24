@@ -22,12 +22,12 @@ mod wide;
 
 pub use fields::{BLOCK as FIELD_BLOCK, Crowd, Dress, Field, Gait, Growth, Looks, MOST_WALKERS, Seed, Walker};
 pub use frame::{
-    Counts, Libraries, Method, RoomGpu, SAVINGS, SNAP, Saving, T_FOAM, T_FRESH, T_JUMP, T_LEAVES, T_LIFT, T_SHINE,
-    T_SPREAD, T_WIND, all_savings,
+    Counts, Libraries, Method, RoomGpu, SAVINGS, SNAP, Saving, T_FAR, T_FOAM, T_FRESH, T_JUMP, T_LEAVES, T_LIFT,
+    T_SHINE, T_SPREAD, T_WIND, all_savings,
 };
 pub use gpu_types::{MistGpu, RibbonVert, Stamp, Tread, UiFrame, UiItem, rows};
 pub use lamps::{Glow, Lamp, MAX_LAMPS, Pictures, Shape};
-pub use land::{GroundLook, LandLook, LandStream, Shown as LandShown};
+pub use land::{GroundLook, LandLook, LandStream, Shown as LandShown, TurfLook};
 pub use overlay::Overlay;
 pub use own::{
     CellAnswer, CellAnswers, ComputeDesc, Does, Given, Hook, Kind as OwnKind, MOST_ASKED, OwnLook, OwnShader, OwnValue,

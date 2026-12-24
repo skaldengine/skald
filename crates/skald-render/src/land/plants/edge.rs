@@ -14,7 +14,7 @@ impl Plants {
     /// Damit nicht zu viele stehen, endet alles etwas näher
     pub(super) fn thin(&mut self, eyes: &[Vec3]) {
         // Jedes Bild eines geteilten Bildschirms ist kleiner und kommt mit weniger aus, eine schwache Karte ebenso
-        let share = 1.0 / (eyes.len() as f32).sqrt();
+        let share = self.share / (eyes.len() as f32).sqrt();
         let trees = MOST[2] + (MOST[1] - MOST[2]) * self.amount;
         let amount = self.amount;
         let cells = |grass: bool| self.have.iter().filter(move |c| (c.0.ring == 0) == grass).map(|c| c.1);

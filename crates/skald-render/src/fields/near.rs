@@ -66,8 +66,17 @@ pub struct Near {
     beat: u64,
     /// Kugeln um die durchsichtigen davon
     pub(crate) balls: Vec<(Vec3, f32)>,
+    /// So weit reichte der Platz bei der letzten Suche, und was davon schon gilt, siehe [`Self::sight`]
+    ends: [f32; 2],
 }
+/// Weiter hat noch niemand gesucht (m)
+const ALL: f32 = 1e5;
 impl Near {
+    /// So weit finden Strahlen Pflanzen (m). Danach färbt das Bild ferner Bäume seine Schatten selbst. Die Grenze wandert
+    /// langsam, sonst sähe man sie springen
+    pub fn sight(&self) -> f32 {
+        if self.ends[1] > 0.0 { self.ends[1] } else { ALL }
+    }
     /// `exact`: Das Bild steht für sich allein und darf nicht davon abhängen, was vorher war
     pub fn refresh(&mut self, res: &mut Resources, v: &View, n: u64, exact: bool) {
         self.balls.clear();
@@ -99,7 +108,7 @@ impl Near {
         let moved = self.at.distance(look.eye);
         if news || moved >= STEP || exact && moved > 0.0 {
             self.at = look.eye;
-            search(patches, shelf, &sorts, &look);
+            self.ends[0] = search(patches, shelf, &sorts, &look);
         }
         renew(patches, &sorts, &self.versions);
         self.versions.clear();
@@ -123,8 +132,18 @@ impl Near {
             sum > MOST
         });
         if let Some(k) = full {
+            let s = &sorts[patches[k].sort as usize];
+            self.ends[0] = self.ends[0].min(away(&look, &s.blocks[patches[k].block as usize]));
             patches.drain(k..).for_each(|p| shelf.give(p.seat));
         }
+        // Bäume einer Landschaft haben für Strahlen eine eigene Grenze
+        let trees = v.growth.iter().flat_map(|g| {
+            let tall = g.sorts.iter().filter(|s| s.rt && s.wind && !s.grass);
+            tall.map(move |s| s.far * g.limit[2])
+        });
+        let to = self.ends[0].min(trees.reduce(f32::max).unwrap_or(ALL));
+        let now = &mut self.ends[1];
+        *now = if exact || *now <= 0.0 { to } else { *now + (to.min(*now * 1.5) - *now) * 0.05 };
         patches.iter_mut().filter(|p| p.dirty).for_each(|p| p.sit(shelf));
         if shelf.is_loose() {
             *shelf = Shelf::default();
@@ -196,8 +215,11 @@ fn known(field: u64, models: &mut dyn Iterator<Item = &String>, rt: bool, res: &
     let hit = rt || meshes.iter().flatten().any(|i| res.meshes[*i as usize].clear.kinds != 0);
     Known { field, meshes, own, sign: h.finish(), hit }
 }
-/// Die nächsten Blöcke aller Felder. Was schon da war, behält seine Zeilen
-fn search(patches: &mut Vec<Patch>, shelf: &mut Shelf, sorts: &[Sort], l: &Look) {
+fn away(l: &Look, ball: &[f32; 4]) -> f32 {
+    l.eye.distance(Vec3::from_slice(ball)) - ball[3]
+}
+/// Die nächsten Blöcke aller Felder. Was schon da war, behält seine Zeilen. Rückgabe: Bis hierhin reichte der Platz
+fn search(patches: &mut Vec<Patch>, shelf: &mut Shelf, sorts: &[Sort], l: &Look) -> f32 {
     let mut found: Vec<(f32, u32, u32)> = vec![];
     for (k, s) in sorts.iter().enumerate() {
         let size = s.size(l);
@@ -206,7 +228,7 @@ fn search(patches: &mut Vec<Patch>, shelf: &mut Shelf, sorts: &[Sort], l: &Look)
             continue;
         }
         for (n, (b, most)) in s.blocks.iter().zip(s.most).enumerate() {
-            let d = l.eye.distance(Vec3::from_slice(b)) - b[3];
+            let d = away(l, b);
             if d < far && d < reach(most * size) + SLACK {
                 found.push((d, k as u32, n as u32));
             }
@@ -214,9 +236,10 @@ fn search(patches: &mut Vec<Patch>, shelf: &mut Shelf, sorts: &[Sort], l: &Look)
     }
     found.sort_unstable_by(|a, b| a.0.total_cmp(&b.0).then((a.1, a.2).cmp(&(b.1, b.2))));
     let mut old: HashMap<(u64, u32), Patch> = patches.drain(..).map(|p| ((p.field, p.block), p)).collect();
-    let mut sum = 0;
-    for (_, sort, block) in found.into_iter().take(MOST_PATCHES) {
+    let (mut sum, mut end) = (0, found.get(MOST_PATCHES).map_or(ALL, |f| f.0));
+    for (d, sort, block) in found.into_iter().take(MOST_PATCHES) {
         if sum >= MOST {
+            end = d;
             break;
         }
         let s = &sorts[sort as usize];
@@ -235,6 +258,7 @@ fn search(patches: &mut Vec<Patch>, shelf: &mut Shelf, sorts: &[Sort], l: &Look)
     let mut empty: Vec<_> = old.into_values().filter_map(|p| p.seat).collect();
     empty.sort_unstable_by_key(|s| s.at);
     empty.into_iter().for_each(|s| shelf.give(Some(s)));
+    end
 }
 /// Blöcke, in denen seither Kopien verschwanden oder wiederkamen
 fn renew(patches: &mut [Patch], sorts: &[Sort], versions: &[(u64, u64)]) {

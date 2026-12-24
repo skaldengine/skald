@@ -18,6 +18,8 @@ pub const T_SHINE: u32 = 64;
 /// Die Karte behält nichts vom letzten Bild: Alle Dinge reisen neu, und die Welt der Strahlen entsteht neu. Das weiß nur
 /// die CPU
 pub const T_FRESH: u32 = 128;
+/// Ferne Bäume bleiben Netze, statt zu Bildern zu werden. Das weiß nur die CPU
+pub const T_FAR: u32 = 256;
 
 impl crate::Renderer {
     /// Mit [`T_FRESH`] vergisst jedes Bild, was die Karte schon hat
@@ -69,6 +71,7 @@ mod tests {
             assert!(text.contains(&line), "{line}");
         }
         assert_eq!(all_savings().count_ones() as usize, SAVINGS.len());
-        assert_eq!(all_savings() & (T_LEAVES | T_WIND | T_FOAM | T_SPREAD | T_JUMP | T_LIFT | T_SHINE | T_FRESH), 0);
+        let causes = T_LEAVES | T_WIND | T_FOAM | T_SPREAD | T_JUMP | T_LIFT | T_SHINE | T_FRESH | T_FAR;
+        assert_eq!(all_savings() & causes, 0);
     }
 }

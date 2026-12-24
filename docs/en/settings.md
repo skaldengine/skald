@@ -103,6 +103,8 @@ Whoever changes one of these options has the quality `custom`. The other options
 
 The internal resolution is the strongest lever: half the width and height is a quarter of the pixels. With `graphics.upscale_mode = "auto"` it follows the frame rate. Which method enlarges the picture and what computed frames cost is under [Upscaling](upscaling.md).
 
+Woods and meadows have a limit in milliseconds: 6 at `low`, 8 at `high`, 12 at `ultra`. Above it [distant trees](land.md#distant-trees) become pictures earlier, then fewer plants stand at once. It changes over seconds and comes back when there is room again.
+
 ### Everything changes while the game runs
 
 No option needs a restart. Shader variants for all presets are part of the game and are created while loading, buffers of another size are made between two frames, and textures become finer or coarser over the next seconds. Only another resolution or full screen mode makes the display itself switch.

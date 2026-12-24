@@ -1,6 +1,7 @@
 // Die Böden einer Stelle: höchstens drei, jeder ohne sichtbare Wiederholung, über die Höhe ihrer Steine ineinander
 // gemischt. Rechnet in der Welt, nicht in der Ebene der Textur.
 #pragma once
+#include "land_turf.slang"
 #include "land_types.slang"
 #include "material_hex.slang"
 #ifdef OWN
@@ -98,6 +99,7 @@ float land_ground(inout Work w, VOut v, LandLook* l, float part[8], float moist)
 #ifdef OWN
         float3 glow = own_ground(w, v.world, l->ids[k[i]], s);
 #endif
+        float turf = far_turf(s, w, l, k[i]);
         sum += x;
         // In der Mitte des Übergangs am stärksten, an seinen Enden gar nicht
         float q = x / sum;
@@ -108,7 +110,7 @@ float land_ground(inout Work w, VOut v, LandLook* l, float part[8], float moist)
         else
             w.s = mix_surf(w.s, s, t);
         w.sparkle = lerp(w.sparkle, m->sparkle * s.mask, t);
-        w.sss = lerp(w.sss, m->sss, t);
+        w.sss = lerp(w.sss, lerp(m->sss, .35, turf), t);
 #ifdef OWN
         w.emissive = lerp(w.emissive, glow, t);
 #endif

@@ -25,11 +25,6 @@
 #include "own_material.slang"
 #endif
 
-/// Kein Stein gleicht dem anderen: heller oder dunkler, wärmer oder kühler
-float3 varied(Work w) {
-    float a = w.i->variation, b = frac(a * 7.31), k = w.m.vary;
-    return (1 + (a - .5) * .8 * k) * lerp(float3(1), float3(1.10, 1, .88), (b - .5) * 2 * max(k - .2, 0));
-}
 /// Gegenstände, Figuren und Berge: alle Schritte in ihrer Reihenfolge
 void object(inout Work w, VOut v) {
     if (RICH && (w.m.flags & M_PLAIN) != 0)

@@ -90,6 +90,7 @@ These are the passes in order. The names in the first column are the ones `skald
 | `characters` | Skins characters in a compute shader |
 | `world (rt)` | Refits or rebuilds the acceleration structures of the characters, then the top-level structure: refitted when only a few things moved, left alone when nothing changed at all. Runs beside the geometry, see below |
 | `select` | Culls scattered copies and instances, then walks down the cluster trees, then culls clusters. Splits near triangles that have [relief](#relief) |
+| `portraits` | Only while a new kind of tree comes into view: takes its [pictures](#pictures-of-distant-trees), four per frame |
 | `geometry` | Draws the surviving clusters with mesh shaders into a visibility buffer: one number per pixel that names cluster and triangle |
 | `recheck` | Rebuilds the depth pyramid, tests again what was hidden last frame, draws what became visible |
 | `materials` | Looks up the triangle of every pixel, evaluates its material and writes the G-buffer |
@@ -144,7 +145,15 @@ Rays need more: every copy near enough to throw a visible shadow, up to 24,000, 
 
 Clusters that were hidden according to last frame's depth go on a second list. After the first pass the depth pyramid is rebuilt from the current frame and that list is tested again, so a surface that has just come into view appears in the same frame.
 
-A frame has room for 32,768 instances from the CPU, a million visible copies from fields, and a million clusters. `skald perf` shows under `lists_full` how close the fullest list is to its limit.
+A frame has room for 32,768 instances from the CPU, a million visible copies from fields, a million clusters and 131,072 pictures of trees. `skald perf` shows under `lists_full` how close the fullest list is to its limit.
+
+### Pictures of distant trees
+
+Leaves smaller than a pixel cost as much as large ones and only flicker. So a tree of a field that is about 72 pixels tall becomes a picture of itself. `shaders/portrait_bake.slang` takes 8 × 8 of them with rays, from directions spread over the upper hemisphere, 80 × 80 pixels each, against the ray tracing meshes the tree has anyway, in a small world of its own. No model needs new files for it. One sheet holds colour and coverage, the normal and the depth, and how open and how translucent a place is, all multiplied by the coverage so that the mipmaps are right.
+
+The copy still gets its row in the instance table, but instead of walking its cluster tree the shader puts it on a list of its own. A mesh shader draws one quad in front of its bounding sphere. The fragment shader follows the view through the picture twice, first to the depth found there and then to where it really hits, moves it by the same wind as the mesh, and writes a depth and the number of the picture into the visibility buffer. `resolve_portrait` turns that into the G-buffer, with the snow, tint and light through leaves of the material. Everything after that, shadows, light, fog and motion, does not know the difference. Which of the three nearest directions a pixel takes is a matter of chance, as is the change from the mesh, and the temporal filter averages both.
+
+`crates/skald-render/src/frame/portraits/` decides which kinds get a sheet (`wish.rs`) and holds the limit in milliseconds (`budget.rs`).
 
 ### Pages
 
