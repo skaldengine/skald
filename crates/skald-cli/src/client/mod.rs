@@ -6,7 +6,7 @@ pub use pretty::pretty;
 
 use crate::{
     boot,
-    commands::{find, help},
+    commands::{Args, find, help},
     dev, hitch, perf,
 };
 use anyhow::{Context, Result};
@@ -25,7 +25,7 @@ pub fn call(root: &Workspace, game: Option<&str>, words: &[String]) -> Result<()
     let text = |k: &str| a.get(k).and_then(|w| w.as_str());
     let v = match (c.name, text("what")) {
         ("perf", Some("hitches")) => {
-            hitch::list::list(&boot::notes_dir(root), a.get("nr").and_then(|n| n.as_u64()).map(|n| n as u32))?
+            hitch::list::list(&boot::notes_dir(root), Args(&a).num("nr").map(|n| n as u32))?
         }
         ("perf", Some("history")) => {
             let game = game.context("Which game? Pass --game NAME, or stand in the folder of the game")?;
