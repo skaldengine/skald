@@ -33,8 +33,9 @@ function kinds.light(tr)
     local lamp = e:light() or {}
     local r = numbers(tr, function(n)
         if n == "power" or n == "glow" then return e[n] end
-        -- Ohne eigene Farbe ist eine Lampe weiß
-        return lamp[n] or (if n == "color" then { 1, 1, 1 } else nil)
+        -- Ohne eigene Farbe ist eine Lampe weiß. Was fehlt, kommt aus Rust als NULL, und das ist in Luau wahr
+        if n == "color" and type(lamp[n]) ~= "table" then return { 1, 1, 1 } end
+        return lamp[n]
     end, function(n, v)
         if not e.alive then return end
         if n == "power" or n == "glow" then e[n] = v else e:light({ [n] = v }) end
