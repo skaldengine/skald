@@ -161,10 +161,10 @@ impl World {
                 false => State::Filling(p),
                 true => {
                     let name = self.zones[k].desc.scene.clone();
-                    self.watch(&name, p.born());
                     // Gelenke zählen von der Stelle, an der die Szene ihre Dinge hinstellt, und brauchen auch die, die
                     // es gleich nicht mehr gibt
                     let own = self.furnish_yard(Some(k))?;
+                    self.watch(&name, p.born());
                     self.restore_place(&name);
                     self.announce(k, true);
                     State::Here(own.into_iter().map(|id| (id, 0)).chain(p.ids()).collect())

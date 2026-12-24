@@ -4,6 +4,7 @@
 use super::{
     Remember,
     here::MAPS,
+    line::{JOINTS, Line},
     thing::{Thing, hold},
 };
 use crate::{
@@ -23,6 +24,8 @@ use std::{
 pub struct Memory {
     /// Szene oder Zone → Dinge mit Nummer, Schlüssel und Anfang
     pub(super) base: BTreeMap<String, Vec<(u32, String, Thing)>>,
+    /// Szene oder Zone → ihre Gelenke, Seile und Wagen
+    pub(super) lines: BTreeMap<String, Vec<Line>>,
     /// Geladener Spielstand: die Kamera und was sonst nur für diesen Augenblick galt
     pub restored: Option<Value>,
     pub remember: Remember,
@@ -65,8 +68,10 @@ pub fn tell_apart(born: &mut [(u32, String)], at: impl Fn(u32) -> glam::Vec3) {
     }
 }
 impl World {
-    /// Nach dem Aufbau: Dinge, die in einer Szenendatei stehen, von jetzt an im Auge behalten
-    pub(crate) fn watch(&mut self, place: &str, born: Vec<(u32, String)>) {
+    /// Nach dem Aufbau: Dinge, die in einer Szenendatei stehen, von jetzt an im Auge behalten, auch die Glieder ihrer
+    /// Seile
+    pub(crate) fn watch(&mut self, place: &str, mut born: Vec<(u32, String)>) {
+        born.extend(self.line_things(place));
         let of = |(id, key): (u32, String)| self.get(id).map(|e| (id, key, Thing::of(e)));
         let list: Vec<_> = born.into_iter().filter_map(of).collect();
         self.memory.base.insert(place.into(), list);
@@ -115,6 +120,7 @@ impl World {
             m.insert("new".into(), serde_json::to_value(&s.0).unwrap_or_default());
             out.insert(k.clone(), Value::Object(m));
         }
+        out.extend(self.note_lines(place).map(|l| (JOINTS.into(), l)));
         if own {
             out.extend(self.note_maps().map(|m| (MAPS.into(), m)));
         }
@@ -196,6 +202,7 @@ impl World {
             self.write_down(zone);
         }
         self.memory.base.remove(zone);
+        self.memory.lines.remove(zone);
     }
     /// Vor dem Skript: Welt so herrichten, wie der Spielstand sie beschreibt
     pub(crate) fn restore(&mut self) -> Result<()> {
