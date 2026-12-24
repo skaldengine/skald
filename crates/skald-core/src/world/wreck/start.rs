@@ -82,11 +82,14 @@ impl World {
             born: self.time,
             wait: f32::MAX,
             dead: false,
+            laid: false,
         };
         let model = self.entities[i].model.clone();
         let lift = vec![0.0; chips.len()];
         let (clumps, creaked) = (vec![lump], f32::MIN);
-        let w = Wreck { shards, model, scale, chips, bonds, clumps, kind, busy: 0, slick: 0.0, lift, creaked };
+        let (truss, fall) = Default::default();
+        let (busy, slick) = (0, 0.0);
+        let w = Wreck { shards, model, scale, chips, bonds, clumps, kind, busy, slick, lift, creaked, truss, fall };
         self.wrecks.list.insert(id, w);
         true
     }

@@ -78,7 +78,7 @@ fn it_goes_on_from_the_last_answer_and_in_small_bites() {
 }
 #[test]
 fn what_hangs_on_nothing_is_left_alone() {
-    let n = [cube(0.0, 0.0, true), cube(0.0, 1.0, false), cube(9.0, 5.0, false)];
+    let n = [cube(0.0, 0.0, true), cube(0.0, 1.0, false), cube(9.0, 5.0, false), cube(9.0, 6.0, false)];
     let (f, _) = solved(&n);
     assert!(close(f.stress(0).press, 100.0));
     assert_eq!(f.moves()[2], REST);

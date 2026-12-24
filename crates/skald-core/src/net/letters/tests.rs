@@ -28,6 +28,7 @@ fn letters_arrive_and_nonsense_does_not_hurt() {
                 open: vec![(0, 15), (1, 1), (900, 7)],
                 bare: vec![2, 3, 70_000],
                 fallen: false,
+                lies: vec![],
             },
             hit: Some((Vec3::X, Vec3::Y)),
             late: true,

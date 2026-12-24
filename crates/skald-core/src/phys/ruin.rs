@@ -15,6 +15,7 @@ impl Phys {
         self.tell_ruin(id, h, None);
     }
     pub(super) fn gone(&mut self, h: RigidBodyHandle) {
+        self.pick_up(h);
         let Some(id) = self.ruins.iter().find(|r| *r.1 == h).map(|r| *r.0) else { return };
         self.tell_ruin(id, h, None);
         self.ruins.remove(&id);

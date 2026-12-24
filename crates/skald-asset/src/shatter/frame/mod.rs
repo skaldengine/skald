@@ -58,6 +58,25 @@ fn dot(a: &[Move], b: &[Move]) -> f64 {
     a.iter().zip(b).map(|(a, b)| a[0].dot(b[0]) + a[1].dot(b[1])).sum()
 }
 
+/// Welche Stücke über Bindungen mit einem festen verbunden sind
+pub fn tied(nodes: &[Node], links: &[Link]) -> Vec<bool> {
+    let mut next = vec![vec![]; nodes.len()];
+    for l in links {
+        next[l.a as usize].push(l.b as usize);
+        next[l.b as usize].push(l.a as usize);
+    }
+    let mut out: Vec<bool> = nodes.iter().map(|n| n.held).collect();
+    let mut todo: Vec<usize> = (0..nodes.len()).filter(|k| out[*k]).collect();
+    while let Some(k) = todo.pop() {
+        for &o in &next[k] {
+            if !std::mem::replace(&mut out[o], true) {
+                todo.push(o);
+            }
+        }
+    }
+    out
+}
+
 impl Frame {
     /// `from`: Ergebnis einer ähnlichen Rechnung, dann geht es schneller
     pub fn new(nodes: &[Node], links: &[Link], from: Option<&[Move]>) -> Self {
@@ -71,8 +90,10 @@ impl Frame {
                 stiff[k as usize][1] += turn;
             }
         }
-        // Was an nichts hängt, rührt sich nicht: Darum kümmert sich, wer Lose von Festem trennt
-        let free = |k: usize| !nodes[k].held && stiff[k][0].determinant() > 0.0 && stiff[k][1].determinant() > 0.0;
+        // Was an nichts Festem hängt, rührt sich nicht: Darum kümmert sich, wer Lose von Festem trennt
+        let tied = tied(nodes, links);
+        let sound = |k: usize| stiff[k].iter().all(|m| m.determinant() > 0.0);
+        let free = |k: usize| !nodes[k].held && tied[k] && sound(k);
         let held: Vec<bool> = (0..n).map(|k| !free(k)).collect();
         let soft = (stiff.iter().zip(&held))
             .map(|(s, held)| if *held { [DMat3::ZERO; 2] } else { s.map(|m| m.inverse()) })

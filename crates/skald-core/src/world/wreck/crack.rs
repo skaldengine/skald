@@ -231,11 +231,17 @@ impl World {
             for g in mine.iter().skip(stay) {
                 let bodies: Vec<_> = g.1.iter().map(|c| w.chips[*c].body).collect();
                 let body = self.phys.split_clump(l.body, &bodies, id);
+                let falls = l.fixed && w.is_building();
+                for c in g.1.iter().filter(|_| falls) {
+                    let (kg, at) = (w.chips[*c].mass, w.spot(*c));
+                    w.fall.add(kg, at);
+                }
                 let to = w.clumps.len() as u32;
                 let wait = 1.0;
                 g.1.iter().for_each(|c| w.chips[*c].lump = to);
                 let count = g.1.len() as u32;
-                w.clumps.push(Lump { body, fixed: false, count, calm: 0.0, fade: 0.0, born: now, wait, ..l });
+                let (calm, laid) = (0.0, false);
+                w.clumps.push(Lump { body, fixed: false, count, calm, laid, fade: 0.0, born: now, wait, ..l });
             }
             let left: usize = mine.iter().take(stay).map(|g| g.1.len()).sum();
             let l = &mut w.clumps[old as usize];
@@ -248,6 +254,7 @@ impl World {
             }
         }
         w.busy = BUSY;
+        w.truss.stir(1);
         self.wrecks.patience(id, &self.scene.physics, &mut self.rng);
     }
     /// Aufpralle des letzten Rechenschritts auf Zerbrechliches
@@ -255,6 +262,7 @@ impl World {
         if self.wrecks.kinds.is_empty() {
             return;
         }
+        self.feel_falls(touches);
         for t in touches.iter().flat_map(|t| [*t, t.flip()]) {
             // Trümmer desselben Dings zerreiben sich nicht gegenseitig
             if t.a.id == t.b.id || t.speed < 1.2 || self.grind(&t) {

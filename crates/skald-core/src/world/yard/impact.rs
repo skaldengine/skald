@@ -17,6 +17,28 @@ pub struct Impacts {
     pub impact: Vec<Impact>,
     #[serde(rename = "break")]
     pub breaks: Vec<Crack>,
+    pub collapse: Vec<Fall>,
+}
+/// `[[collapse]]`: wenn ein Bauwerk einstürzt
+#[derive(Deserialize, Debug, Clone)]
+#[serde(default, deny_unknown_fields)]
+pub struct Fall {
+    /// Wie bei `[[break]]`. Leer: jedes Bauwerk
+    pub kind: String,
+    /// Ab so viel kg auf einmal ist es zu hören. Ein Stück mit dem doppelten Stoß in Ns gibt allen Staub
+    pub mass: f32,
+    pub sound: String,
+    pub vol: f32,
+    pub pitch: [f32; 2],
+    pub range: f32,
+    /// Teilchen, wo ein schweres Stück aufschlägt
+    pub fx: Vec<FxDesc>,
+}
+impl Default for Fall {
+    fn default() -> Self {
+        let (kind, sound) = Default::default();
+        Self { kind, mass: 500.0, sound, vol: 1.0, pitch: [0.92, 1.08], range: 250.0, fx: vec![] }
+    }
 }
 /// `[[break]]`: was zu hören und zu sehen ist, wenn ein Stoff bricht
 #[derive(Deserialize, Debug, Clone)]
@@ -88,7 +110,9 @@ impl Impacts {
             ensure!(i.full > i.min, "'{}': full must be faster than min", i.a);
         }
         ensure!(self.breaks.iter().all(|b| !b.kind.is_empty()), "every [[break]] needs 'kind'");
+        ensure!(self.collapse.iter().all(|c| c.mass > 0.0), "[[collapse]]: mass must be above 0 kg");
         let all = self.impact.iter().map(|i| (&i.a, &i.fx)).chain(self.breaks.iter().map(|b| (&b.kind, &b.fx)));
+        let all = all.chain(self.collapse.iter().map(|c| (&c.kind, &c.fx)));
         for (n, f) in all.flat_map(|(n, fx)| fx.iter().map(move |f| (n, f))) {
             effects.get(&f.kind).with_context(|| format!("'{n}': fx"))?;
         }
@@ -97,7 +121,13 @@ impl Impacts {
     /// Alle Klänge, die hier vorkommen
     pub fn sounds(&self) -> impl Iterator<Item = &String> {
         let hit = self.impact.iter().flat_map(|i| [&i.sound, &i.heavy_sound]);
-        hit.chain(self.breaks.iter().flat_map(|b| [&b.sound, &b.heavy_sound])).filter(|s| !s.is_empty())
+        let broke = self.breaks.iter().flat_map(|b| [&b.sound, &b.heavy_sound]);
+        hit.chain(broke).chain(self.collapse.iter().map(|c| &c.sound)).filter(|s| !s.is_empty())
+    }
+    /// Regel für einen Einsturz: die für diesen Stoff oder diese Art, sonst die für alle
+    pub(in crate::world) fn fall(&self, own: &str, kind: &str) -> Option<&Fall> {
+        let find = |n: &str| self.collapse.iter().find(|c| c.kind == n);
+        find(own).or_else(|| find(kind)).or_else(|| find(""))
     }
     /// Regeln für zwei Stoffe: die für genau dieses Paar, sonst je eine für beide Seiten
     fn of(&self, a: &str, b: &str) -> Vec<usize> {

@@ -1,4 +1,5 @@
-//! Zerbrochenes im Spielstand: was gerissen ist, was klafft und was noch steht. Trümmer am Boden gehören nicht dazu.
+//! Zerbrochenes im Spielstand: was gerissen ist, was klafft, was noch steht und wo die Trümmer
+//! eines Bauwerks und schwere Brocken liegen. Kleine Trümmer gehören nicht dazu.
 use crate::world::{Broken, World};
 use serde::Deserialize;
 use serde_json::{Map, Value};
@@ -15,7 +16,7 @@ impl World {
         if self.wrecks.list.contains_key(&id) {
             m.remove("solid");
         }
-        let how = self.broken(id).filter(|b| !b.is_whole());
+        let how = self.broken(id).filter(|b| !b.is_whole()).map(|b| Broken { lies: self.rubble(id), ..b });
         if let Some(v) = how.and_then(|b| serde_json::to_value(b).ok()) {
             m.insert(KEY.into(), v);
         }

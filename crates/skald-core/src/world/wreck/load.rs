@@ -4,6 +4,7 @@ use super::{
     Chip, Tear, Wreck,
     gape::{OPEN, wider},
     holds,
+    truss::BUDGET,
 };
 use crate::world::World;
 use glam::Vec3;
@@ -87,6 +88,7 @@ impl World {
     /// Einmal je Bild: beschädigte Bauten tragen, nachgeben, einstürzen
     pub(crate) fn bear_wrecks(&mut self) {
         let gravity = self.phys.rules.gravity;
+        let mut budget = BUDGET;
         let ids: Vec<u32> = self.wrecks.list.iter().filter(|w| w.1.busy > 0).map(|w| *w.0).collect();
         for id in ids {
             let w = self.wrecks.list.get_mut(&id).unwrap();
@@ -96,11 +98,27 @@ impl World {
                 w.busy = 0;
                 continue;
             }
-            let over = w.bear(gravity);
-            // Die ersten Bilder rechnet sie sich nur ein
-            if w.busy > 142 || over.is_empty() {
+            let over = if w.is_building() {
+                match self.strain(id, &mut budget) {
+                    Some(over) if over.is_empty() => {
+                        self.wrecks.list.get_mut(&id).unwrap().busy = 0;
+                        continue;
+                    }
+                    Some(over) => over,
+                    None => {
+                        self.wrecks.list.get_mut(&id).unwrap().busy = 30;
+                        continue;
+                    }
+                }
+            } else {
+                let over = w.bear(gravity);
+                // Die ersten Bilder rechnet sie sich nur ein
+                if w.busy > 142 { vec![] } else { over }
+            };
+            if over.is_empty() {
                 continue;
             }
+            let w = self.wrecks.list.get_mut(&id).unwrap();
             let (mut torn, mut open, mut wide) = (vec![], vec![], false);
             for (i, x) in over {
                 let was = w.bonds[i].hurt;
@@ -137,5 +155,6 @@ impl World {
                 self.tell_crack(id, &open);
             }
         }
+        self.tell_falls();
     }
 }

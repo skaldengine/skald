@@ -2,7 +2,7 @@
 use super::{Lump, NONE, Tear, Wrecks, stuff_name};
 use crate::{
     fx::FxDesc,
-    phys::{Contact, RUB},
+    phys::{Contact, HEFT, RUB},
     scene::{PhysicsDesc, Rng},
     world::{AudioCmd, Event, Ring, Stir, World},
 };
@@ -22,6 +22,8 @@ fn crisp(k: Stuff) -> (f32, f32) {
 }
 /// So leise ist ein Riss gegen einen Bruch
 const FAINT: f32 = 0.35;
+/// So lange liegt ein Klumpen still, bis Wege ihn kennen
+const CALM: f32 = 1.5;
 /// So lange dauert das Verschwinden
 pub(super) const FADE: f32 = 2.4;
 /// Größere Klumpen bleiben liegen, kg
@@ -31,8 +33,10 @@ impl Wrecks {
     /// Jedem neuen losen Klumpen sagen, wie lange er liegen bleibt
     pub(super) fn patience(&mut self, id: u32, d: &PhysicsDesc, rng: &mut Rng) {
         let Some(w) = self.list.get_mut(&id) else { return };
+        // Von einem Haus bleiben seine Trümmer liegen, bis es zu viele sind
+        let stays = w.is_building();
         for l in w.clumps.iter_mut().filter(|l| !l.fixed && !l.dead && l.wait == 1.0) {
-            l.wait = if d.debris_time > 0.0 { d.debris_time * rng.range(0.6, 1.5) } else { f32::MAX };
+            l.wait = if d.debris_time > 0.0 && !stays { d.debris_time * rng.range(0.6, 1.5) } else { f32::MAX };
         }
     }
     /// Körper aller losen Klumpen
@@ -103,7 +107,7 @@ impl World {
         let Self { wrecks, phys, .. } = self;
         let mut old: Vec<(f32, u32, usize)> = vec![];
         for (id, w) in &mut wrecks.list {
-            let mut gone = vec![];
+            let (mut gone, building) = (vec![], w.is_building());
             if w.slick > 0.0 {
                 w.slick -= dt;
                 if w.slick <= 0.0 {
@@ -118,6 +122,15 @@ impl World {
                     continue;
                 }
                 l.calm = if c.asleep || c.vel.length() < 0.05 { l.calm + dt } else { 0.0 };
+                if building && c.mass >= HEFT {
+                    let lies = l.calm > CALM && l.fade == 0.0;
+                    if lies && !l.laid {
+                        phys.lay_down(l.body, *id);
+                    } else if l.laid && !lies {
+                        phys.pick_up(l.body);
+                    }
+                    l.laid = lies;
+                }
                 phys.roll_clump(l.body, *id, l.prev, l.at);
                 let lost = c.at.0.y < -400.0;
                 if l.fade > 0.0 || lost || (l.calm > l.wait && c.mass < KEEP) {

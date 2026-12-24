@@ -1,13 +1,16 @@
 //! Zerbrechliches: Ein Ding, dessen Modell in `breakables.toml` steht, zerfällt an seinen Bindungen, wo es getroffen
 //! wird. Was den Halt verliert, fällt; was zu viel tragen muss, bricht nach.
 mod blast;
+mod collapse;
 mod crack;
 mod debris;
 mod gape;
+mod guests;
 mod load;
 mod share;
 mod start;
 mod tape;
+mod truss;
 
 pub use crack::Smash;
 use crack::Tear;
@@ -55,6 +58,9 @@ pub struct Wreck {
     lift: Vec<f32>,
     /// Wann es zuletzt unter Last geknackt hat
     creaked: f32,
+    /// Nur Bauwerke: ihre Statik und was sich gerade von ihnen löst
+    truss: truss::Truss,
+    fall: collapse::Fall,
 }
 #[derive(Clone, Debug)]
 struct Chip {
@@ -90,6 +96,8 @@ struct Lump {
     /// Diese Zeit nach dem Stillstand verschwindet es
     wait: f32,
     dead: bool,
+    /// Liegt so still, dass Wege es kennen
+    laid: bool,
 }
 
 /// Wie Schläge in einem Ding ankommen
