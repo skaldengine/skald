@@ -14,7 +14,7 @@ mod pose;
 mod solve;
 mod strand;
 #[cfg(test)]
-mod tests;
+pub(super) mod tests;
 mod trunk;
 
 pub use desc::{BeastDesc, SeatDesc};
@@ -44,6 +44,8 @@ pub struct Beast {
     breath: f32,
     effort: f32,
     time: f32,
+    /// m/s bei Größe 1, auch beim Drehen auf der Stelle
+    speed: f32,
     /// Eigene Zahl, damit ein Rudel nicht im Takt atmet und zuckt
     nr: f32,
     fresh: bool,
@@ -70,6 +72,17 @@ impl Beast {
     /// 0..1: Stelle im Takt, 0 = hinten links setzt auf
     pub fn phase(&self) -> f32 {
         self.beat.phase
+    }
+    pub(super) fn speed(&self) -> f32 {
+        self.speed
+    }
+    /// Wohin es blickt, Grad vom Rumpf aus
+    pub(super) fn gaze(&self) -> Vec3 {
+        self.look
+    }
+    /// Eine Aufnahme führt die Beine: Kein Fuß steht mehr sicher auf seiner Stelle
+    pub(super) fn let_feet_go(&mut self) {
+        self.feet.iter_mut().for_each(|x| x.posed = true);
     }
     pub fn flinch(&mut self, dir: Vec3) {
         self.motion.hit(dir);

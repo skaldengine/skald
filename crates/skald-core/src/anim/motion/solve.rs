@@ -254,6 +254,9 @@ impl Animator {
     }
     /// Aufnahme als Grundhaltung, `false`: mit Schlüsseln geht es wie immer. Einen Zustandsautomaten ersetzt sie nicht.
     pub fn rest_on(&mut self, c: &Clip, fade: f32) -> bool {
+        if !self.rig.human() {
+            return false;
+        }
         let bones = c.bones.as_ref().filter(|_| c.keys.is_empty());
         if self.motion.as_ref().is_some_and(|m| m.base.is_some() && !m.plain) {
             return bones.is_some();
