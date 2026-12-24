@@ -61,7 +61,7 @@ fn whom_the_hero_looks_at_offers_itself() {
         on('used', function(e) table.insert(used, e.who.name) end)
         function tick(dt) hero:step(dt, { x = way.x, y = way.y }) end";
     let (mut g, a) = play("rolle_benutzen", s);
-    let mut press = |g: &mut Game| {
+    let press = |g: &mut Game| {
         run(g, &a, 2);
         let mut i = hilfe::frame();
         i.set("use");
