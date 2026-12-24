@@ -5,8 +5,10 @@ mod ink;
 mod place;
 mod sheet;
 mod shelf;
+mod slang;
 
 pub use place::go;
+pub(crate) use sheet::Sheet;
 
 use crate::{
     action::Action,
@@ -113,7 +115,7 @@ fn create(cx: &mut Cx, name: &str) {
 #[derive(Default)]
 struct Scripts {
     shelf: shelf::Shelf,
-    sheet: sheet::Sheet,
+    sheet: Sheet,
 }
 impl Panel for Scripts {
     fn margin(&self) -> i8 {

@@ -1,4 +1,4 @@
-//! Der Text des offenen Skripts mit Zeilennummern, Suche und den Stellen, an denen etwas nicht stimmt.
+//! Der Text eines Skripts oder Shaders mit Zeilennummern, Suche und den Stellen, an denen etwas nicht stimmt.
 use super::{errors::Errors, ink::Ink};
 use crate::{
     editor::Cx,
@@ -32,19 +32,37 @@ pub struct Sheet {
     go: Option<Go>,
     /// Zuletzt gesucht oder angesprungen
     mark: Option<(usize, usize)>,
+    /// Nur zum Lesen, z. B. aus einem Paket
+    fixed: bool,
 }
 impl Sheet {
     pub fn ui(&mut self, ui: &mut Ui, cx: &mut Cx, file: &str) {
         let before = cx.ed.docs.p.text(file).unwrap_or_default();
         self.errors.look(ui, cx, file, &before);
-        if let Some(n) = cx.ed.code.line.take() {
-            self.line(&before, n);
+        let line = cx.ed.code.line.take();
+        self.all(ui, cx, file, &before, line);
+    }
+    /// Ein Shader. `wrong`: Zeile und Meldung, nach Zeilen sortiert. `fixed`: Er lässt sich hier nicht ändern
+    pub fn shader(
+        &mut self,
+        ui: &mut Ui,
+        cx: &mut Cx,
+        (file, text): (&str, &str),
+        (wrong, line): (Vec<(u32, String)>, Option<u32>),
+        fixed: bool,
+    ) {
+        (self.ink.slang, self.fixed, self.errors.all) = (true, fixed, wrong);
+        self.all(ui, cx, file, text, line);
+    }
+    fn all(&mut self, ui: &mut Ui, cx: &mut Cx, file: &str, before: &str, line: Option<u32>) {
+        if let Some(n) = line {
+            self.line(before, n);
         }
-        self.head(ui, cx, file, &before);
-        self.wrong(ui, &before);
-        let mut text = before.clone();
+        self.head(ui, cx, file, before);
+        self.wrong(ui, before);
+        let mut text = before.to_string();
         self.area(ui, file, &mut text);
-        if text != before {
+        if text != before && !self.fixed {
             self.mark = None;
             cx.ed.step(ui.ctx(), &format!("Edit {file}"), |p| p.set_text(file, &text));
         }
@@ -64,7 +82,8 @@ impl Sheet {
             let (r, resp) = ui.allocate_exact_size(vec2(t.size().x + 6.0, 26.0), Sense::hover());
             ui.painter().galley(r.left_center() + vec2(2.0, -t.size().y / 2.0), t, theme::BRIGHT);
             if dirty {
-                resp.on_hover_text("Not saved yet. The game reads scripts when they are saved");
+                let more = if self.ink.slang { "The picture shows it already" } else { "The game reads scripts then" };
+                resp.on_hover_text(format!("Not saved yet. {more}"));
             }
             ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
                 if widgets::mini(ui, icons::ARROW_SQUARE_OUT, "Open it in your text editor").clicked() {
@@ -75,7 +94,7 @@ impl Sheet {
                 }
                 let next = widgets::mini(ui, icons::CARET_DOWN, "Next place").clicked();
                 ui.allocate_ui(vec2(190.0, 26.0), |ui| {
-                    let r = widgets::field(ui, &mut self.find, "Find in this script");
+                    let r = widgets::field(ui, &mut self.find, "Find in this text");
                     if r.changed() {
                         self.found = 0;
                     }
@@ -162,7 +181,7 @@ impl Sheet {
                 n += u32::from(begins);
             }
             if let Some(c) = out.cursor_range.filter(|_| out.response.changed())
-                && let Some((new, to)) = help(&before, text, c.primary.index.0)
+                && let Some((new, to)) = help(&before, text, c.primary.index.0, self.ink.slang)
             {
                 *text = new;
                 put_cursor(ui, id, to);
@@ -196,8 +215,8 @@ fn seek(text: &str, what: &str, from: usize) -> Option<(usize, usize)> {
     Some((a, a + want.len()))
 }
 /// Nach der Eingabetaste rückt die neue Zeile ein wie die davor, in einem Block eine Stufe weiter. Tab sind vier
-/// Leerzeichen, außer das Skript benutzt schon Tabulatoren. `at`: Zeichen hinter dem eben getippten
-fn help(before: &str, text: &str, at: usize) -> Option<(String, usize)> {
+/// Leerzeichen, außer der Text benutzt schon Tabulatoren. `at`: Zeichen hinter dem eben getippten
+fn help(before: &str, text: &str, at: usize, slang: bool) -> Option<(String, usize)> {
     if text.chars().count() != before.chars().count() + 1 {
         return None;
     }
@@ -206,9 +225,14 @@ fn help(before: &str, text: &str, at: usize) -> Option<(String, usize)> {
     if let Some(h) = head.strip_suffix('\t').filter(|_| !before.contains('\t')) {
         return Some((format!("{h}{STEP}{tail}"), at - 1 + STEP.len()));
     }
+    // Eine Klammer, die schließt, rückt wieder aus
+    if slang && let Some(h) = head.strip_suffix('}').and_then(|h| h.strip_suffix(STEP)) {
+        let alone = h.rsplit('\n').next().is_some_and(|l| l.trim().is_empty());
+        return alone.then(|| (format!("{h}}}{tail}"), at - STEP.len()));
+    }
     let line = head.strip_suffix('\n')?.rsplit('\n').next()?;
     let lead = &line[..line.len() - line.trim_start().len()];
-    let code = line.split("--").next().unwrap_or_default().trim();
+    let code = line.split(if slang { "//" } else { "--" }).next().unwrap_or_default().trim();
     let word = code.rsplit(|c: char| !c.is_alphanumeric()).next().unwrap_or_default();
     let block = matches!(word, "then" | "do" | "else" | "repeat")
         || code.ends_with(['{', '('])
@@ -249,7 +273,10 @@ mod tests {
     }
     #[test]
     fn new_lines_go_on_where_the_last_began() {
-        let typed = |a: &str, c: char, b: &str| help(&format!("{a}{b}"), &format!("{a}{c}{b}"), a.chars().count() + 1);
+        let any = |a: &str, c: char, b: &str, slang| {
+            help(&format!("{a}{b}"), &format!("{a}{c}{b}"), a.chars().count() + 1, slang)
+        };
+        let typed = |a: &str, c: char, b: &str| any(a, c, b, false);
         assert_eq!(typed("if a then", '\n', "\nend"), Some(("if a then\n    \nend".into(), 14)));
         assert_eq!(typed("  local ä = 1", '\n', ""), Some(("  local ä = 1\n  ".into(), 16)));
         assert_eq!(typed("a = 1", '\n', ""), None);
@@ -259,6 +286,10 @@ mod tests {
         assert_eq!(typed("\tx", '\t', ""), None);
         assert_eq!(typed("\tx", 'y', ""), None);
         // Eingefügt statt getippt
-        assert_eq!(help("a", "a\n\n", 3), None);
+        assert_eq!(help("a", "a\n\n", 3, false), None);
+        let slang = |a: &str, c: char| any(a, c, "", true);
+        assert_eq!(slang("  for (;;i--) { // so", '\n'), Some(("  for (;;i--) { // so\n      ".into(), 28)));
+        assert_eq!(slang("{\n    ", '}'), Some(("{\n}".into(), 3)));
+        assert_eq!(slang("a    ", '}'), None);
     }
 }
