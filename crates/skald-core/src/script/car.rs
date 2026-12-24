@@ -213,9 +213,15 @@ impl UserData for CarRef {
                 };
                 let Some(v) = w.car_mut(t.0) else { return bad("the car no longer exists") };
                 let (s, across) = road.road.slot(k.max(1) - 1);
-                let (pos, rot) = road.road.pose(s - v.make.desc.size[0] * 0.5, across);
+                let s = s - v.make.desc.size[0] * 0.5;
+                let (pos, rot) = road.road.pose(s, across);
                 v.car.place(pos, rot, 0.0);
                 v.lap = Lap::default();
+                // Wer weiter hinten beginnt, hat mehr vor sich: Alle zählen von der Startlinie
+                v.lap.total = s - road.road.start;
+                if let Some(d) = &mut v.driver {
+                    d.afresh();
+                }
                 settle(w, t.0);
                 Ok(())
             })

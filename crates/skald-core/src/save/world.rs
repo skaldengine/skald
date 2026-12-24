@@ -3,8 +3,11 @@
 //! `_doors.<szene oder zone>` je Tür.
 use super::{
     Remember,
-    here::MAPS,
+    flat::{LINKS, MAPS},
+    line::{JOINTS, Line},
+    room::{Space, VOLUMES},
     thing::{Thing, hold},
+    tune::Tunes,
 };
 use crate::{
     scene::EntityDesc,
@@ -22,10 +25,17 @@ use std::{
 #[derive(Default)]
 pub struct Memory {
     /// Szene oder Zone → Dinge mit Nummer, Schlüssel und Anfang
-    pub(super) base: BTreeMap<String, Vec<(u32, String, Thing)>>,
+    pub(crate) base: BTreeMap<String, Vec<(u32, String, Thing)>>,
+    /// Szene oder Zone → ihre Gelenke, Seile und Wagen
+    pub(crate) lines: BTreeMap<String, Vec<Line>>,
+    pub(crate) spaces: BTreeMap<String, Vec<Space>>,
     /// Geladener Spielstand: die Kamera und was sonst nur für diesen Augenblick galt
     pub restored: Option<Value>,
     pub remember: Remember,
+    /// Welche Musik läuft
+    pub(crate) tunes: Tunes,
+    /// Ein neues Spiel beginnt: Beim Verlassen der Szene bleibt nichts von ihr und den anderen
+    pub fresh: bool,
     /// Stimmung, Himmel, Feuer und Wetter, wie die Szenendatei sie nennt
     scene: Value,
 }
@@ -65,8 +75,10 @@ pub fn tell_apart(born: &mut [(u32, String)], at: impl Fn(u32) -> glam::Vec3) {
     }
 }
 impl World {
-    /// Nach dem Aufbau: Dinge, die in einer Szenendatei stehen, von jetzt an im Auge behalten
-    pub(crate) fn watch(&mut self, place: &str, born: Vec<(u32, String)>) {
+    /// Nach dem Aufbau: Dinge, die in einer Szenendatei stehen, von jetzt an im Auge behalten, auch die Glieder ihrer
+    /// Seile
+    pub(crate) fn watch(&mut self, place: &str, mut born: Vec<(u32, String)>) {
+        born.extend(self.line_things(place));
         let of = |(id, key): (u32, String)| self.get(id).map(|e| (id, key, Thing::of(e)));
         let list: Vec<_> = born.into_iter().filter_map(of).collect();
         self.memory.base.insert(place.into(), list);
@@ -104,6 +116,9 @@ impl World {
             let mut m = Thing::of(e).since(was);
             on(e, &mut m);
             self.note_broken(*id, &mut m);
+            self.note_effect(*id, &mut m);
+            self.note_car(*id, &mut m);
+            self.note_moor(*id, &mut m);
             if !m.is_empty() {
                 out.insert(k.clone(), Value::Object(m));
             }
@@ -112,11 +127,17 @@ impl World {
             let mut m = Thing::of(e).since(&s.1);
             on(e, &mut m);
             self.note_broken(e.id, &mut m);
+            self.note_effect(e.id, &mut m);
+            self.note_car(e.id, &mut m);
+            self.note_moor(e.id, &mut m);
             m.insert("new".into(), serde_json::to_value(&s.0).unwrap_or_default());
             out.insert(k.clone(), Value::Object(m));
         }
+        out.extend(self.note_lines(place).map(|l| (JOINTS.into(), l)));
+        out.extend(self.note_volumes(place).map(|v| (VOLUMES.into(), v)));
         if own {
             out.extend(self.note_maps().map(|m| (MAPS.into(), m)));
+            out.extend(self.note_links().map(|l| (LINKS.into(), l)));
         }
         out
     }
@@ -144,6 +165,14 @@ impl World {
     /// Szene oder Zone, in deren Datei dieses Ding steht
     pub(crate) fn place_of(&self, id: u32) -> Option<&str> {
         self.base(id).map(|b| b.0)
+    }
+    /// Bleibt in dieser Szene, was geschah, wenn man sie verlässt?
+    pub(crate) fn keeps_scene(&self) -> bool {
+        !self.memory.fresh && self.scene.remember.unwrap_or(self.memory.remember == Remember::All)
+    }
+    /// Und in ihren Zonen?
+    pub(crate) fn keeps_zones(&self) -> bool {
+        !self.memory.fresh && self.memory.remember != Remember::None
     }
     /// Lage, in der es dort steht
     pub(crate) fn began(&self, id: u32) -> Option<(Vec3, Quat)> {
@@ -177,8 +206,11 @@ impl World {
     /// Die Szene wird verlassen: behalten oder vergessen, was in ihr geschah
     pub(crate) fn leave(&mut self) {
         self.store.remove("_here");
+        if self.memory.fresh {
+            return self.forget_past();
+        }
         let here = self.scene_name.clone();
-        if self.scene.remember.unwrap_or(self.memory.remember == Remember::All) {
+        if self.keeps_scene() {
             self.write_down(&here);
             self.keep_sim();
         } else {
@@ -190,12 +222,14 @@ impl World {
         zones.iter().for_each(|z| self.leave_zone(z));
     }
     pub(crate) fn leave_zone(&mut self, zone: &str) {
-        if self.memory.remember == Remember::None {
-            self.forget(zone);
-        } else {
+        if self.keeps_zones() {
             self.write_down(zone);
+        } else {
+            self.forget(zone);
         }
         self.memory.base.remove(zone);
+        self.memory.lines.remove(zone);
+        self.memory.spaces.remove(zone);
     }
     /// Vor dem Skript: Welt so herrichten, wie der Spielstand sie beschreibt
     pub(crate) fn restore(&mut self) -> Result<()> {

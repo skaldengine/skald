@@ -127,7 +127,13 @@ fn images(doc: &Doc, s: &Set) -> Result<(u32, u32, [Option<RgbaImage>; 5])> {
     let mut size = Vec2::ONE;
     for (o, t) in img.iter_mut().zip(s.tex) {
         let Some(t) = t else { continue };
-        let i = doc.image(t.tex)?;
+        let i = match doc.image(t.tex) {
+            Ok(i) => i,
+            Err(e) => {
+                println!("  Note: {e:#}. Material '{}' comes without it", s.name);
+                continue;
+            }
+        };
         // Ein Bild mit feinerer Teilung braucht mehr Platz, sonst verschwimmt es
         let finer = t.by.map_or(Vec2::ONE, |b| Vec2::new(b.matrix2.x_axis.length(), b.matrix2.y_axis.length()));
         size = size.max(Vec2::new(i.width() as f32, i.height() as f32) * finer.max(Vec2::ONE));

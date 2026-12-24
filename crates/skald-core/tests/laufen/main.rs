@@ -1,5 +1,6 @@
 //! Figuren auf festen Körpern: Treppen, Schrägen, Brücken, Plattformen, Decken, schnelle Bewegung.
 mod hilfe;
+mod leer;
 mod sitz;
 use glam::Vec3;
 use hilfe::{Lauf, Quader, quader, stairs};

@@ -146,7 +146,7 @@ impl Source<'_> {
                 }
             }
         }
-        ensure!(!shape.mesh.indices.is_empty(), "The file contains no triangles");
+        ensure!(!shape.mesh.indices.is_empty(), "it contains no triangles");
         if let Some(v) = shape.mesh.vertices.iter().find(|v| v.pos.iter().any(|x| x.abs() > FAR)) {
             bail!("a point lies at {:?}, more than 1000 km away. If the unit is wrong, import with --scale", v.pos);
         }

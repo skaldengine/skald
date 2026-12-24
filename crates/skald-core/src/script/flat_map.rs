@@ -87,7 +87,7 @@ fn path(w: &mut World, from: Vec2, to: Vec2, o: &WayOpts) -> R<Option<Vec<V3>>> 
     let p = plane(w)?;
     let maps: Vec<&TileMap> = p.grounds().map(|m: &Placed| &m.map).collect();
     let Some(first) = maps.first() else { return bad("canvas:way needs a [[map]]") };
-    let tiles = |v: Option<f32>, or: f32, one: f32| (v.unwrap_or(or) / one).floor() as i32;
+    let tiles = |v: Option<f32>, or: f32, one: f32| (v.unwrap_or(or) / one).floor().clamp(0.0, 64.0) as i32;
     let cell = first.grid.cell;
     let how = match p.desc.canvas.gravity == 0.0 {
         true => Walk::Free,

@@ -98,6 +98,16 @@ fn slope(b: &Beast, p: &Plan, y: f32) -> Vec3 {
 }
 
 impl Beast {
+    /// Lage des Bodens unter den Füßen: Neigung nach vorne und nach rechts, Bogenmaß, und Höhe über `y` dort, wo das
+    /// Tier steht
+    pub(in crate::anim) fn slope(&self, p: &Plan, y: f32, scale: f32) -> Vec3 {
+        if self.feet.len() != p.legs.len() || p.rows < 2 {
+            return Vec3::ZERO;
+        }
+        let v = slope(self, p, y);
+        let up = (v.x + v.y * p.middle().z).clamp(-0.4 * p.h * scale, 0.4 * p.h * scale);
+        Vec3::new((v.y / scale).atan().clamp(-0.6, 0.6), (v.z / scale).atan().clamp(-0.35, 0.35), up)
+    }
     /// Rumpf einrichten und seine Knochen legen. `pose`: was Animationen dazutun
     pub(super) fn trunk(
         &mut self,

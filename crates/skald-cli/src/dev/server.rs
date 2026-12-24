@@ -1,5 +1,5 @@
 //! Nimmt Befehle über eine Verbindung an, nur von diesem Rechner und nur mit dem Schlüssel aus `cache/dev.json`.
-use super::link::info;
+use super::{link::info, lock::By};
 use anyhow::Result;
 use serde_json::{Map, Value, json};
 use std::{
@@ -16,11 +16,11 @@ pub struct Request {
     pub reply: Sender<Value>,
 }
 
-pub fn serve(root: &Path, game: &str) -> Result<Receiver<Request>> {
+pub fn serve(root: &Path, game: &str, by: By) -> Result<Receiver<Request>> {
     let l = TcpListener::bind(("127.0.0.1", 0))?;
     let port = l.local_addr()?.port();
     let token = token();
-    let j = json!({"port": port, "token": token, "pid": std::process::id(), "game": game});
+    let j = json!({"port": port, "token": token, "pid": std::process::id(), "game": game, "by": by.name()});
     std::fs::write(info(root), serde_json::to_vec(&j)?)?;
     let (tx, rx) = channel();
     std::thread::Builder::new().name("commands".into()).spawn(move || {

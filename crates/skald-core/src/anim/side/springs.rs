@@ -110,6 +110,10 @@ impl Animator {
     pub(in crate::anim) fn still(&mut self) {
         self.side.springs.iter_mut().for_each(|s| s.1.reset());
     }
+    /// Die Welt ist um `by` verrückt: Alles Lose schwingt weiter, als wäre nichts geschehen
+    pub(in crate::anim) fn swing_on(&mut self, by: Vec3) {
+        self.side.springs.iter_mut().for_each(|s| s.1.shift(by));
+    }
     /// Alles Lose federt der Haltung nach
     pub(in crate::anim) fn swing(&mut self, f: &Frame) {
         if self.side.springs.is_empty() {
