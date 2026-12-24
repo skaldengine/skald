@@ -85,6 +85,8 @@ pub struct View {
     pub zoom: f32,
     /// Diesen Kasten in die Mitte holen
     pub seek: Option<usize>,
+    /// Diese Linie leuchtet: der Weg, der zuletzt genommen wurde
+    pub lit: Option<usize>,
 }
 impl View {
     /// Alles auf einmal, notfalls klein
@@ -143,7 +145,7 @@ pub fn show(ui: &mut Ui, g: &Graph, v: &mut View, pick: Option<usize>, mood: imp
         let row = ((q.y - g.rect(i).top() - HEAD) / ROW).floor();
         Some((i, (row >= 0.0).then_some(row as usize).filter(|r| *r < g.nodes[i].rows.len())))
     });
-    draw::all(ui, g, s, pick, over.map(|o| o.0), mood);
+    draw::all(ui, g, s, pick, over.map(|o| o.0), v.lit, mood);
     if back.clicked() {
         did.click = over;
         did.away = over.is_none();

@@ -1,0 +1,22 @@
+[
+  { "scene": "animation" }, { "settle": 180 },
+  { "panel": "clips" }, { "wait": 10 }, { "settle": 180 },
+  { "see": "Markers" }, { "see": "shown by" }, { "see": "Poses" },
+  { "click": "strike1" }, { "settle": 60 }, { "see": "Recording" },
+  { "shot": "cache/editor/test/figures_recording.png" },
+  { "run": "clips.play" }, { "wait": 20 }, { "run": "clips.play" },
+  { "click": "guard" }, { "settle": 60 },
+  { "shot": "cache/editor/test/figures_pose.png" },
+  { "run": "clips.outlines" }, { "run": "clips.ways" }, { "run": "clips.compare" }, { "wait": 10 },
+  { "see": "and stand" },
+  { "shot": "cache/editor/test/figures_compare.png" },
+  { "run": "clips.compare" }, { "run": "clips.gear" }, { "wait": 10 },
+  { "see": "Where it can be hit" }, { "see": "Edge: from, to, thick" },
+  { "shot": "cache/editor/test/figures_weapon.png" },
+  { "run": "clips.gear" },
+  { "panel": "moves" }, { "wait": 10 }, { "see": "All states" },
+  { "key": "F5" }, { "wait": 90 },
+  { "see": "hero is in" }, { "see": "because" },
+  { "shot": "cache/editor/test/figures_why.png" },
+  { "key": "Shift+F5" }, { "wait": 10 }, { "miss": "hero is in" }
+]

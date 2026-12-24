@@ -314,11 +314,39 @@ Clips that show a piece of a recording have a bar instead of diamonds. Set where
 
 The character changes while you drag. The scene in the picture uses the new clip as well.
 
+*shown by* chooses the character. The list has every character of the game; choosing one with another file opens that file. Drag the picture to look from another side, the wheel goes closer.
+
+The buttons below the picture play the clip, go on by one picture or from pose to pose, and slow it down to a tenth. The arrows in a circle repeat it, the list beside them plays all clips of the file one after the other. Drag in the ruler of the time line to go through a clip by hand.
+
+### Posing by hand
+
+Clips made of poses have handles on the character: filled circles move a hand, a foot or the hips, rings turn the hips, belly, chest and head, a square at the tip of the weapon says where it points, small rings lift the elbows, turn the feet and move the knees outwards. Right is orange, left is blue. Drag with Shift to move something towards you and away, or to turn it around the line of sight. The change goes into the pose at the cursor. If there is none, a new one appears there. One drag is one step for undo.
+
+Recordings and creatures without arms and legs have no handles.
+
+| Button | Shows |
+|---|---|
+| Hand | The handles |
+| Ghost | Outlines of the poses before (blue) and after (orange). Another click shows more of them, up to three on each side |
+| Way | The ways of hands, feet and the tip of the weapon, with a dot at every pose, and in red the area the blade sweeps while it hits |
+| Scales | Compares with another clip of the file: its outline in violet, and how far hands, feet, hips, head and weapon are apart. The arrow compares the same share of both clips instead of the same second, the columns put it beside the first as a second character |
+| Sword | Weapon and body instead of the pose, see below |
+
+The same buttons are commands, *Animation: …* in the command search.
+
+### Markers and hits
+
+A right click into the row *Markers* offers the usual names and the ones this file already uses. From `an` to `aus` a red bar shows how long the blade hits. Drag the bar to move both together, drag one of its diamonds to begin or end it at another moment.
+
+The sword button shows what the character holds and where it can be hit, both from `characters/<name>.toml`. Drag the weapon in the hand, turn it with the ring, and set with the two red squares where its edge begins and ends. The blue square says where the left hand grips. The green tubes are the parts that can be hit; the square on each one makes it thicker or thinner. On the right are the same values as numbers, and the bones each part lies between. See [characters](scene-format.md#characters).
+
 ## Movement
 
 The panel *Movement* shows how a character gets around, a file from `moves/`, as boxes with arrows. A box is a state, an arrow is a way out of it with its condition. Click a box to choose its recordings, click an arrow to change when it is taken. Conditions are checked while you type.
 
 A state that mixes recordings by speed and direction shows them as points on a field. Drag a point to say for which speed a recording is meant. While the game runs, the state of the character is lit and a dot on the field shows its present speed.
+
+While the game runs, the right side also says why: what brought the character into this state, how long ago, which recording it plays and what would have been the next best, which clips and layers lie on top, and every way out with its condition. What a condition still lacks is red. Point at one to see the numbers it looks at. The way the character came is green in the graph. *Where it was before* keeps the last changes, which helps when a state only flashes by. The crosshair above the graph keeps the state of the character selected. It shows the selected character, or the first one that uses this file. `skald anim explain` gives the [same answer](moves.md#why-does-it-do-that) on the command line.
 
 ## Sound
 

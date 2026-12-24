@@ -1,4 +1,5 @@
 //! Animationen aus `anims/`: Haltungen auf einer Zeitachse, Marker für Skripte, daneben die Figur in voller Grafik.
+mod acts;
 mod beast;
 mod compare;
 mod doll;
@@ -15,13 +16,11 @@ mod read;
 mod stage;
 
 use crate::{
-    action::Action,
     editor::Cx,
     fuzzy,
     graph::sheet::file_name,
     inspector::{form, value::tidy},
     panel::{Home, Panel, PanelInfo},
-    prompt::Prompt,
     theme::{self, icons, widgets},
 };
 use egui::{Rect, RichText, ScrollArea, Stroke, Ui, UiBuilder, vec2};
@@ -34,36 +33,9 @@ pub const PANEL: PanelInfo = PanelInfo {
     icon: icons::PERSON_ARMS_SPREAD,
     help: "Clips of a character: poses on a time line, markers for scripts, and the character that shows them",
     home: Home::Bottom,
-    actions: ACTIONS,
+    actions: acts::ALL,
     make: || Box::new(Panels),
 };
-const ACTIONS: &[Action] = &[
-    Action::new("clips.new", "New animation …", "", |cx| {
-        let hint = "Name of the clip in this file. Scripts play it with e:play(\"name\")";
-        cx.ed.prompt = Some(Prompt::new("New animation", hint, "", create));
-    })
-    .icon(icons::PLUS)
-    .when(open),
-    Action::new("clips.file", "New animation file …", "", |cx| {
-        let hint = "File in anims/. A character names it under anims";
-        cx.ed.prompt = Some(Prompt::new("New animation file", hint, "", create_file));
-    })
-    .icon(icons::PERSON_ARMS_SPREAD)
-    .menu("Create"),
-    Action::new("clips.play", "Animation: play or stop", "", |cx| with(cx, |k, _, secs| play::toggle(k, secs)))
-        .icon(icons::PLAY)
-        .when(open),
-    Action::new("clips.next", "Animation: next pose or marker", "", |cx| with(cx, |k, c, _| play::jump(k, c, true)))
-        .icon(icons::SKIP_FORWARD)
-        .when(open),
-    Action::new("clips.back", "Animation: pose or marker before", "", |cx| with(cx, |k, c, _| play::jump(k, c, false)))
-        .icon(icons::SKIP_BACK)
-        .when(open),
-];
-fn open(cx: &Cx) -> bool {
-    !cx.ed.clips.file.is_empty()
-}
-
 /// Haltung oder Marker
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Pick {
@@ -140,14 +112,6 @@ fn create(cx: &mut Cx, name: &str) {
 /// Dauer einer Animation. Wie lang eine Aufnahme ist, weiß nur das Spiel
 fn length(cx: &Cx, c: &Clip) -> f32 {
     c.secs(c.motion().and_then(|m| Some(cx.live.as_ref()?.a.libs.clip(m).ok()?.take.len())))
-}
-/// Für Befehle: etwas mit der gezeigten Animation tun
-fn with(cx: &mut Cx, f: impl FnOnce(&mut Clips, &Clip, f32)) {
-    let file = format!("anims/{}.toml", cx.ed.clips.file);
-    let all = read::read(&cx.ed.docs.p, &file, cx.ed.clips.beast);
-    let Some(c) = all.iter().find(|c| c.name == cx.ed.clips.name) else { return };
-    let secs = length(cx, c);
-    f(&mut cx.ed.clips, c, secs);
 }
 
 struct Panels;

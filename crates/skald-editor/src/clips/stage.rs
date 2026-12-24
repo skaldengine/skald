@@ -72,7 +72,7 @@ fn over(ui: &mut Ui, cx: &mut Cx) {
     }
     let tip = "Outlines of the poses before and after. Again: more of them, then none";
     if widgets::tool(ui, true, k.over.ghosts > 0, icon(icons::GHOST), tip, 26.0).clicked() {
-        k.over.ghosts = (k.over.ghosts + 1) % 4;
+        k.over.more();
     }
     let tip = "The way of hands, feet and weapon, and what the blade sweeps while it hits";
     if widgets::tool(ui, true, k.over.trails, icon(icons::PATH), tip, 26.0).clicked() {

@@ -13,7 +13,7 @@ use egui::{Color32, Rect, Response, RichText, Sense, Stroke, StrokeKind, Ui, vec
 use serde_json::json;
 
 /// Name, Symbol und was der Kampf daraus macht. Alle anderen Namen kennt nur das Spiel
-pub const KNOWN: [(&str, &str, &str); 6] = [
+pub const KNOWN: &[(&str, &str, &str)] = &[
     ("an", icons::SWORD, "The blade does damage from here"),
     ("aus", icons::SHIELD, "The blade stops doing damage"),
     ("frei", icons::LOCK_OPEN, "The next action may begin"),
