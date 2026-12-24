@@ -84,10 +84,10 @@ impl World {
     fn turn_soil(&mut self, h: Height, areas: &[Area]) {
         self.height = Some(Arc::new(h));
         areas.iter().for_each(|a| self.phys.renew_soil_in(a.0, a.1));
-        self.uproot(areas);
+        self.tear_out(areas);
     }
     /// Welche Pflanzen in diesen Rechtecken keinen Boden mehr haben
-    fn uproot(&mut self, areas: &[Area]) {
+    fn tear_out(&mut self, areas: &[Area]) {
         let dug = self.dug().cloned().unwrap_or_default();
         let Some(s) = self.scape.as_mut().filter(|s| !s.country.flora.kinds.is_empty()) else { return };
         let mut torn = (*s.torn).clone();
