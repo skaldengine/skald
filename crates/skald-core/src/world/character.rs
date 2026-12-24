@@ -259,6 +259,10 @@ impl World {
                 e.model
             );
         }
+        if e.model != name {
+            // Die Risse gehören zu den Bindungen des alten
+            self.wrecks.dents.remove(&id);
+        }
         e.model = name.into();
         // Hülle und Dreiecke gehören zum Modell
         if let Some(b) = e.body.as_ref().filter(|b| b.on && b.mass <= 0.0)

@@ -36,6 +36,7 @@ impl World {
         let spin = motion.map_or(Vec3::ZERO, |m| m.1);
         let kind = e.body.as_ref().map(|b| b.desc.material.clone()).filter(|m| !m.is_empty());
         let kind = kind.unwrap_or_else(|| stuff_name(shards.kind).into());
+        let layer = e.body.as_ref().map(|b| b.desc.layer.clone()).unwrap_or_default();
         // Ein loses Ding wiegt so viel, wie in der Szene steht
         let real: f32 = shards.pieces.iter().map(|p| p.volume).sum::<f32>() * shards.density * volume(e.scale);
         let share = e.body.as_ref().filter(|b| b.mass > 0.0).map_or(1.0, |b| b.mass / real.max(1e-4));
@@ -52,7 +53,8 @@ impl World {
             .map(|(k, p)| (k, p.mid * scale, (p.volume * shards.density * volume(scale) * share).max(0.002)))
             .collect();
         let shells = self.wrecks.shells[&self.entities[i].model].clone();
-        let new = NewClump { id, at, vel, spin, fixed: !loose, chips: &chips, shells: &shells, scale, kind };
+        let new =
+            NewClump { id, at, vel, spin, fixed: !loose, chips: &chips, shells: &shells, scale, kind, layer: &layer };
         let (body, own) = self.phys.add_clump(&new);
         let mids: Vec<_> = own.iter().copied().zip(chips.iter().map(|c| c.1)).collect();
         self.phys.hang(hung, body, &mids);

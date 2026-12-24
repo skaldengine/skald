@@ -5,6 +5,7 @@ mod gelenke;
 mod gleich;
 mod hilfe;
 mod menge;
+mod stuecke;
 mod waffe;
 mod zeit;
 mod zurueck;

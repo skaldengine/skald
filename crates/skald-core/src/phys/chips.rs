@@ -71,6 +71,8 @@ pub struct NewClump<'a> {
     pub shells: &'a Shells,
     pub scale: Vec3,
     pub kind: u16,
+    /// Schicht der Szene, in der das Ding ist
+    pub layer: &'a str,
 }
 
 fn groups(mass: f32, fixed: bool) -> InteractionGroups {
@@ -95,6 +97,8 @@ impl Phys {
         let b = body(n.at, n.fixed, n.id).linvel(v(n.vel)).angvel(v(n.spin));
         let h = self.w.bodies.insert(b);
         let all: f32 = n.chips.iter().map(|c| c.2).sum();
+        let set = groups(all, n.fixed);
+        let set = self.rules.groups(n.layer, FIXED).map_or(set, |g| stay(g, set));
         let own = n.chips.iter().map(|(k, mid, mass)| {
             let (shape, props) = n.shells.at(*k, n.scale, *mass);
             // Mit `mass` rechnete rapier die Trägheit jeder Hülle bei jedem Riss neu aus ihren Dreiecken
@@ -106,7 +110,7 @@ impl Phys {
                 .user_data(Tag::new(n.id, k + 1, n.kind).pack())
                 .active_events(ActiveEvents::COLLISION_EVENTS)
                 .active_hooks(ActiveHooks::MODIFY_SOLVER_CONTACTS)
-                .collision_groups(groups(all, n.fixed))
+                .collision_groups(set)
         });
         let own: Vec<_> = own.collect();
         let c = own.into_iter().map(|c| self.w.colliders.insert_with_parent(c, h, &mut self.w.bodies)).collect();
@@ -140,7 +144,7 @@ impl Phys {
             self.w.colliders.set_parent(*c, Some(h), &mut self.w.bodies);
             if let Some(c) = self.w.colliders.get_mut(*c) {
                 c.set_position_wrt_parent(place);
-                c.set_collision_groups(groups(mass, false));
+                c.set_collision_groups(stay(c.collision_groups(), groups(mass, false)));
             }
         }
         if let Some(b) = self.w.bodies.get_mut(h) {
@@ -247,6 +251,7 @@ mod tests {
             shells: &Shells::new(&s),
             scale: Vec3::ONE,
             kind: 0,
+            layer: "",
         };
         let (body, own) = p.add_clump(&new);
         p.step(1.0 / 60.0, |_, _, _| {});

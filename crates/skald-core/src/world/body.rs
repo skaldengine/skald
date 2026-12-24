@@ -21,7 +21,8 @@ impl World {
             ensure!(!on, "'{}' has no collider", if e.name.is_empty() { &e.model } else { &e.name });
             return Ok(());
         };
-        if b.on == on {
+        // Was in Stücken liegt, hat erst wieder einen, wenn es ganz ist. Eine Tür fällt sonst unsichtbar ins Schloss
+        if b.on == on || on && self.wrecks.list.contains_key(&id) {
             return Ok(());
         }
         ensure!(
