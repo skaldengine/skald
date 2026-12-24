@@ -78,7 +78,8 @@ impl Gpu {
             let mb = [vk::MemoryBarrier2::default()
                 .src_stage_mask(vk::PipelineStageFlags2::ALL_COMMANDS)
                 .src_access_mask(vk::AccessFlags2::MEMORY_WRITE)
-                .dst_stage_mask(vk::PipelineStageFlags2::ALL_COMMANDS)
+                // Auch die CPU liest danach mit. `ALL_COMMANDS` meint sie nicht mit
+                .dst_stage_mask(vk::PipelineStageFlags2::ALL_COMMANDS | vk::PipelineStageFlags2::HOST)
                 .dst_access_mask(vk::AccessFlags2::MEMORY_READ | vk::AccessFlags2::MEMORY_WRITE)];
             d.cmd_pipeline_barrier2(c, &vk::DependencyInfo::default().memory_barriers(&mb));
             d.end_command_buffer(c)?;

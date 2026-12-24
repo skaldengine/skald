@@ -16,6 +16,7 @@ mod survey;
 mod trail;
 mod upload;
 mod usage;
+mod words;
 
 pub use buffer::{Buffer, gpu_location_readback, gpu_location_upload};
 pub use card::Limits;
@@ -30,6 +31,7 @@ pub(crate) use side::Side;
 pub use survey::{CardInfo, cards};
 pub use usage::Use;
 pub(crate) use usage::{building, shaders};
+pub use words::missing_words;
 
 use anyhow::Result;
 use ash::{ext, khr, vk};
