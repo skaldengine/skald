@@ -23,6 +23,15 @@ look = [0, 24]
 walk = [0.4, 0, 1]
 turn = [3, 4]
 
+[[path]]                    # the flock and the dragons above the gorge: small things that move by themselves
+name = "himmel"
+scene = "klamm"
+at = 3
+eval = "hin(3)"
+cam = [-6.2, 1.9, 20]
+target = [2, 30, -50]
+walk = [0, 0, 0]
+
 [[path]]                    # past the rock face
 name = "wand"
 scene = "klamm"
