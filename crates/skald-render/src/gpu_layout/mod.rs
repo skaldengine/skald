@@ -13,6 +13,7 @@ gpu_types.rs PagesGpu mesh_types.slang Pages
 gpu_types.rs InstanceGpu common.slang Instance
 gpu_types.rs MaterialGpu material_types.slang Material
 gpu_types.rs TermGpu material_stack.slang Term
+gpu_types.rs GroomGpu hair_types.slang Groom
 gpu_types.rs UiItem ui_shapes.slang Item
 gpu_types.rs UiFrame ui_shapes.slang UiFrame
 gpu_types.rs FrameGpu common.slang Frame
@@ -62,6 +63,8 @@ frame/flat/mod.rs FlatGpu flat_types.slang Flat
 frame/flat/light.rs LightPush flat_light.slang Push
 frame/flat/finish.rs FinishPush flat_post.slang Push
 frame/glass/mod.rs Set glass_types.slang Set
+frame/hair/gpu.rs HairGpu hair_types.slang Hair
+frame/hair/gpu.rs HairPush hair_types.slang HairPush
 frame/indirect/data.rs RoomGpu indirect_types.slang Room
 frame/indirect/data.rs IndirectGpu indirect_types.slang Indirect
 frame/post/mod.rs PostPush post_types.slang Push

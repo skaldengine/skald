@@ -937,3 +937,30 @@ at = 14
 name = "brand_ash"
 scene = "brand"
 at = 80
+
+# Hair and fur from a material
+[[picture]]
+name = "haar_all"
+scene = "haar"
+at = 3
+[[picture]]
+name = "haar_monk"
+scene = "haar"
+at = 3
+cam = [0.34, 1.74, -0.98]
+target = [0, 1.665, 0]
+fov = 26
+[[picture]]
+name = "haar_pony"
+scene = "haar"
+at = 3
+cam = [-3.0, 1.75, -1.9]
+target = [-2.3, 1.35, 0.6]
+fov = 38
+[[picture]]
+name = "haar_wolf"
+scene = "haar"
+at = 3
+cam = [2.5, 1.0, -1.7]
+target = [1.8, 0.75, 0.3]
+fov = 36

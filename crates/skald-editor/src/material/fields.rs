@@ -8,7 +8,7 @@ use crate::{
     },
 };
 use skald_edit::Value;
-use skald_render::{BurnDesc, FabricDesc, LayerDesc, MaterialDesc, PaintDesc, StackDesc};
+use skald_render::{BurnDesc, FabricDesc, GroomDesc, LayerDesc, MaterialDesc, PaintDesc, SkinDesc, StackDesc};
 use std::sync::OnceLock;
 
 type Line = (&'static str, &'static str, &'static str, Hint);
@@ -66,6 +66,38 @@ const BURNS: &[(&str, &str, Hint)] = &[
     ("char", "How black it gets", Range(0.0, 1.0, "")),
     ("away", "Burns away completely", Auto),
     ("effect", "Effect on it", Asset(AssetKind::Effect)),
+];
+const GROOM: &[(&str, &str, Hint)] = &[
+    ("density", "Hairs per square centimetre", Log(0.1, 1000.0, "")),
+    ("length", "Length", Log(0.001, 2.0, " m")),
+    ("vary", "How much shorter others are", Range(0.0, 1.0, "")),
+    ("width", "Thickness", Log(0.00002, 0.01, " m")),
+    ("taper", "Thinner at the tip", Range(0.0, 1.0, "")),
+    ("comb", "Combed towards", Auto),
+    ("lift", "Stands up", Range(0.0, 1.0, "")),
+    ("bend", "Bends towards the comb", Range(0.0, 1.0, "")),
+    ("fall", "Hangs down", Range(0.0, 1.0, "")),
+    ("curl", "Radius of the curls", Range(0.0, 0.2, " m")),
+    ("turns", "Turns of a curl", Range(0.0, 50.0, "")),
+    ("clump", "Tips run together", Range(0.0, 1.0, "")),
+    ("clump_size", "Distance of the locks", Log(0.001, 0.5, " m")),
+    ("frizz", "Disorder", Range(0.0, 1.0, "")),
+    ("under", "Share of underwool", Range(0.0, 1.0, "")),
+    ("root", "Colour at the root", Color),
+    ("tip", "Colour at the tip", Color),
+    ("stiff", "Stiff", Range(0.0, 1.0, "")),
+    ("damp", "Comes to rest", Range(0.0, 1.0, "")),
+    ("weight", "Weight", Range(0.0, 50.0, "×")),
+    ("wind", "Moved by wind", Range(0.0, 50.0, "×")),
+    ("mask", "Vertex colour that sets the length", Choice(&["none", "red", "green", "blue", "alpha"])),
+];
+const SKIN: &[(&str, &str, Hint)] = &[
+    ("pores", "Depth of the pores", Range(0.0, 1.0, "")),
+    ("pore_size", "Distance of the pores", Log(0.0001, 0.02, " m")),
+    ("lines", "Fine crossing lines", Range(0.0, 1.0, "")),
+    ("mottle", "Uneven blood", Range(0.0, 1.0, "")),
+    ("oil", "Shiny patches", Range(0.0, 1.0, "")),
+    ("sweat", "Beads of sweat", Range(0.0, 1.0, "")),
 ];
 const LAYER: &[(&str, &str, Hint)] = &[
     ("set", "Texture", Asset(AssetKind::Texture)),
@@ -136,6 +168,8 @@ pub fn own() -> &'static [Field] {
             ("paint", "Car paint", PAINT, plain(PaintDesc::default())),
             ("fabric", "Fabric", FABRIC, plain(FabricDesc::default())),
             ("burns", "Fire", BURNS, plain(BurnDesc::default())),
+            ("groom", "Hair and fur", GROOM, plain(GroomDesc::default())),
+            ("skin", "Skin close up", SKIN, plain(SkinDesc::default())),
         ];
         for (table, section, rows, all) in more.into_iter().chain(super::clear::tables()) {
             v.extend(rows.iter().map(|(key, title, hint)| {
@@ -162,7 +196,8 @@ mod tests {
     fn every_key_of_the_engine_has_a_field() {
         let keys = |v: Value| v.as_object().unwrap().keys().cloned().collect::<Vec<_>>();
         let have = |p: String| own().iter().any(|f| f.path == p);
-        let elsewhere = ["a", "b", "c", "layers", "paint", "fabric", "burns", "glass", "veil", "decal"];
+        let elsewhere =
+            ["a", "b", "c", "layers", "paint", "fabric", "burns", "groom", "skin", "glass", "veil", "decal"];
         for (table, _, _, all) in super::super::clear::tables() {
             for k in keys(all) {
                 assert!(have(format!("{table}.{k}")), "{table}.{k} needs a line in material/clear.rs");
@@ -176,6 +211,13 @@ mod tests {
         }
         for k in keys(plain(BurnDesc::default())) {
             assert!(have(format!("burns.{k}")), "{k} needs a line in BURNS");
+        }
+        for k in keys(plain(SkinDesc::default())) {
+            assert!(have(format!("skin.{k}")), "{k} needs a line in SKIN");
+        }
+        for k in keys(plain(GroomDesc::default())) {
+            // Kugeln stehen als Liste im Text
+            assert!(k == "spots" || have(format!("groom.{k}")), "{k} needs a line in GROOM");
         }
         for k in keys(plain(MaterialDesc::default())) {
             assert!(have(k.clone()) || elsewhere.contains(&k.as_str()), "{k} needs a line in OWN");

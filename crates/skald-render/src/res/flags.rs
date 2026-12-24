@@ -8,6 +8,8 @@ pub(super) const CUTOUT: u32 = 4096;
 pub(super) const GLASS: u32 = 1 << 14;
 /// Haare und kurzes Fell
 pub(super) const FUR: u32 = 1 << 19;
+/// Haare aus `groom` wachsen darauf, siehe `frame/hair`
+pub(super) const GROOM: u32 = 1 << 15;
 pub(super) const SECOND: u32 = 4;
 /// Die Lagen `a` und `b` nehmen die UV des Modells
 pub(super) const UV_A: u32 = 1;
@@ -37,6 +39,7 @@ pub(super) const FLESH: u32 = SKIN | TEETH;
 
 /// Schalter für den Shader. Gegenstück: shaders/material_types.slang
 pub(super) fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
+    let glazed = d.glass.is_some() || d.veil.is_some() || d.paint.is_some();
     ensure!(
         !d.grain || relief(d) == 0.0,
         "Material '{name}': relief does not work together with grain. Remove one of the two"
@@ -51,6 +54,15 @@ pub(super) fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
         "Material '{name}': fabric goes together neither with paint nor with special = \"{}\"",
         d.special
     );
+    ensure!(
+        d.groom.is_none() || (d.special.is_empty() || d.special == "skin") && !glazed && !d.fur && !d.woven(),
+        "Material '{name}': groom grows hair on a plain surface or on skin. It goes together neither with paint, \
+         fabric, cloth, fur, glass, veil nor with another special"
+    );
+    ensure!(
+        d.skin.is_none() || d.special == "skin",
+        "Material '{name}': the table skin describes pores and sweat and needs special = \"skin\""
+    );
     let mut flags = 0;
     for (on, f) in [
         (d.a.uv, UV_A),
@@ -62,6 +74,7 @@ pub(super) fn flags(name: &str, d: &MaterialDesc) -> Result<u32> {
         (d.woven(), 256),
         (d.glass.is_some() || d.veil.is_some(), GLASS),
         (d.fur, FUR),
+        (d.groom.is_some(), GROOM),
         (d.painted().is_some(), PAINT),
         (d.bare(), PLAIN),
         (d.fabric.is_some(), FABRIC),
@@ -125,14 +138,14 @@ pub(super) fn contact(d: &MaterialDesc) -> f32 {
         && d.emissive == [0.0; 3]
         && d.sss == 0.0
         && d.snow > 0.0;
-    d.contact.unwrap_or((plain && !d.woven() && !d.cutout && !d.fur) as u8 as f32).clamp(0.0, 1.0)
+    d.contact.unwrap_or((plain && !d.woven() && !d.cutout && !d.fur && d.groom.is_none()) as u8 as f32).clamp(0.0, 1.0)
 }
 
 pub(super) fn wear(d: &MaterialDesc) -> f32 {
     if d.shader.is_some() {
         // Wer die Fläche selbst ausrechnet, will keinen Schmutz, den er nicht bestellt hat
         d.wear.unwrap_or(0.0)
-    } else if d.special.is_empty() && d.paint.is_none() && !d.woven() && !d.cutout && !d.fur {
+    } else if d.special.is_empty() && d.paint.is_none() && !d.woven() && !d.cutout && !d.fur && d.groom.is_none() {
         d.wear.unwrap_or(if d.emissive == [0.0; 3] && !d.a.uv && d.sss == 0.0 && d.pane == 0.0 { 0.6 } else { 0.0 })
     } else {
         0.0

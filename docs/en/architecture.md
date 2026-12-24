@@ -94,6 +94,7 @@ These are the passes in order. The names in the first column are the ones `skald
 | `geometry` | Draws the surviving clusters with mesh shaders into a visibility buffer: one number per pixel that names cluster and triangle |
 | `recheck` | Rebuilds the depth pyramid, tests again what was hidden last frame, draws what became visible |
 | `materials` | Looks up the triangle of every pixel, evaluates its material and writes the G-buffer |
+| `hair`, `hair shadow` | Only with figures whose material has [`groom`](hair.md) near the camera. `hair` runs after the geometry: a few hundred guides per coat are simulated, all other hairs follow the nearest three, what is hidden drops out, the rest is drawn as narrow bands that write only their number, and each pixel then gets colour, direction and motion of its hair. From there on it is lit like everything else. `hair shadow` darkens the sunlight after denoising by the hairs that lie in front |
 | `light cache`, `light field` | Renews a part of the remembered indirect light, see [below](#remembered-light). Beside the geometry |
 | `lamps` | Sorts the lamps into a grid around the camera and picks one for every pixel |
 | `light (rt)` | Traces sun shadow, one lamp, one indirect ray and one reflection ray per pixel |

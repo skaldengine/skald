@@ -1,6 +1,7 @@
 // Haut, Zähne, Augen und Haare: was die Texturen, die Mimik und die Nässe aus der Fläche machen.
 #pragma once
 #include "material_layers.slang"
+#include "material_skin.slang"
 
 /// Aus dem Tangentenraum in die Welt
 float3 raised(Work w, float3 n) { return normalize(w.t * n.x + w.b * n.y + w.n * n.z); }
@@ -47,13 +48,22 @@ void film(inout Surf s, VOut v, float wet, float dist) {
 void skin_kind(inout Work w, VOut v) {
     Surf s = fetch_uv(w.m.a, v, w);
     Face* fc = w.i->face;
+    float wet = 0;
+    if (RICH) {
+        Skin k = skin_of(w.m.glass);
+        if (k.on) skin_detail(s, k, v);
+        wet = k.sweat;
+    }
+    float3 where = float3(0, 0, 1);
     if (fc != nullptr) {
-        float3 where = float3(0, 0, 1);
+        wet = max(wet, saturate(fc->wet));
         if ((w.m.flags & M_FOLD_MAPS) != 0) where = fold_maps(s, w, v, fc);
         float f = fc->flush * where.z;
         s.base = f > 0 ? lerp(s.base, s.base * float3(1.10, .66, .64), saturate(f))
                        : lerp(s.base, lerp(s.base, float3(lum(s.base)), .5) * float3(1.04, 1.02, 1), saturate(-f));
-        if (fc->wet > .01) film(s, v, saturate(fc->wet), w.dist);
+    }
+    if (wet > .01) film(s, v, wet, w.dist);
+    if (fc != nullptr) {
         // Tränenspur: where.y läuft vom Lid (1) bis zum Bart (0)
         float t = smoothstep(0, .05, where.y - (1 - fc->tears)) * step(.02, where.y);
         s.rough = lerp(s.rough, .05, t);

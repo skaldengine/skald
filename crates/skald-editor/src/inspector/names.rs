@@ -226,6 +226,8 @@ pub const PARTS: &[(&str, &str)] = &[
     ("paint", "Metal flakes under a clear coat, as on cars"),
     ("fabric", "Threads, fuzz and folds, for clothes and curtains"),
     ("burns", "Catches fire, spreads it and turns black"),
+    ("skin", "Pores, fine lines and sweat, needs the kind skin"),
+    ("groom", "Single hairs that grow on it, for figures"),
     ("contact", "Dirt, moisture and leaves where things touch the ground"),
     ("sim", "Water that fills rooms, runs off and piles up"),
     ("swell", "Waves that roll in from the sea"),

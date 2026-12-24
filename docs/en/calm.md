@@ -51,7 +51,7 @@ Pictures go to `cache/calm`: `<path>.png` is the last frame, `<path>_ref.png` ho
 | `resolution` | Drawn at full resolution |
 | `upscaler` | FSR instead of Skald's own |
 | `sharpening` | No sharpening |
-| `indirect`, `reflections`, `fog`, `particles`, `wind`, `foam` | Without them. The reference is drawn without them too |
+| `indirect`, `reflections`, `fog`, `hair`, `particles`, `wind`, `foam` | Without them. The reference is drawn without them too |
 | `water_rays` | Sun and mirror image on water without scattered rays, in the reference too |
 
 A negative share means that the picture is calmer with it.

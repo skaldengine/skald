@@ -55,6 +55,7 @@ impl Settings {
             fog: from("graphics.fog").fog,
             water: from("graphics.water").water,
             smoke: if self.get("graphics.smoke").on() { from("graphics.smoke").smoke } else { Level::Off },
+            hair: if self.get("graphics.hair").on() { from("graphics.hair").hair } else { Level::Off },
             weather: from("graphics.weather").weather,
             lod: from("graphics.geometry").lod,
             textures: from("graphics.textures").textures,

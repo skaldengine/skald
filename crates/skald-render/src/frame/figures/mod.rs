@@ -172,7 +172,7 @@ impl Figures {
 }
 
 /// Vor der Instanztabelle: jedem Gesicht seine Daten für dieses Bild geben. Auf große Entfernung ruht die Mimik.
-pub fn faces(cmd: &Cmd, res: &mut Resources, skins: &Skins, n: u64) {
+fn faces(cmd: &Cmd, res: &mut Resources, skins: &Skins, n: u64) {
     for (s, p) in skins {
         let k = &mut res.skinned[*s as usize];
         if let Some(f) = &mut k.face {

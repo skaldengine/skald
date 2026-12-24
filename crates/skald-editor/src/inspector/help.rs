@@ -15,6 +15,8 @@ const PAGES: &[(&str, &str)] = &[
     (include_str!("../../../../docs/en/physics.md"), "physics"),
     (include_str!("../../../../docs/en/shaders.md"), ""),
     (include_str!("../../../../docs/en/planes.md"), "plane"),
+    (include_str!("../../../../docs/en/hair.md"), ""),
+    (include_str!("../../../../docs/en/faces.md"), ""),
 ];
 /// Überschriften ohne Schlüssel darin
 const NAMED: &[(&str, &str)] =

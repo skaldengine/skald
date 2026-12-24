@@ -119,6 +119,9 @@ fn apart(s: &OwnShader, d: &MaterialDesc) -> Option<String> {
         _ if d.fur => {
             "fur keeps the direction of its hairs where a shader glows. Remove `fur`, or remove `shader`".into()
         }
+        _ if d.groom.is_some() => {
+            "the ground below its hairs belongs to the engine. Remove `groom`, or remove `shader`".into()
+        }
         _ if d.glass.is_some() => {
             "glass bends the light in another step. Write `veil = {}` instead of `glass`, a veil takes a shader".into()
         }

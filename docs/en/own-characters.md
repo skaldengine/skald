@@ -144,6 +144,8 @@ Everything else is rigid and moves with the bone it hangs on.
 
 ## Hair, pouches and tails
 
+Short and shoulder-length hair can [grow from the material](hair.md) and needs neither bones nor cards. This is for hair that belongs to the model, and for everything else that dangles.
+
 Bones that hang loosely swing if the character file says so:
 
 ```toml

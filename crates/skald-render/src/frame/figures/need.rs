@@ -1,5 +1,5 @@
 //! Wie genau jede Figur in diesem Bild sein muss, und ihr Platz im gemeinsamen Speicher.
-use super::{Skin, Skins};
+use super::{Skin, Skins, faces};
 use crate::{
     Instance,
     frame::{Turn, eye::Eye},
@@ -8,8 +8,9 @@ use crate::{
 use anyhow::Result;
 use glam::Vec3;
 use skald_asset::Mesh;
-use skald_work::gather;
-use std::collections::BTreeMap;
+use skald_gpu::Cmd;
+use skald_work::{gather, part};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Was eine Figur braucht, bevor der gemeinsame Speicher verteilt ist
 struct Want {
@@ -27,7 +28,16 @@ struct Want {
 
 /// Für jede Figur entscheiden, wie viele Ecken und welches Raytracing-Netz dieses Bild braucht.
 /// Figuren in der Ferne kosten dadurch fast nichts, außerhalb des Bildes bewegt sich nur ihr Schatten.
-pub fn place(res: &mut Resources, things: &[Instance], eye: &Eye, turn: Turn, n: u64) -> Result<Skins> {
+/// `hairy`: Auf ihnen wachsen Haare, sie brauchen immer das nahe Netz dafür
+pub fn place(
+    cmd: &Cmd,
+    res: &mut Resources,
+    things: &[Instance],
+    (eye, turn): (&Eye, Turn),
+    hairy: &BTreeSet<u32>,
+    n: u64,
+) -> Result<Skins> {
+    part!("figures");
     let mut all = wants(res, things, eye, n);
     for w in &mut all {
         let k = &mut res.skinned[w.s as usize];
@@ -38,13 +48,14 @@ pub fn place(res: &mut Resources, things: &[Instance], eye: &Eye, turn: Turn, n:
         };
         w.error = k.level;
     }
-    let out = share(res, &all);
+    let out = share(res, &all, hairy);
     for (s, p) in &out {
         if p.near && res.skinned[*s as usize].near.is_none() {
             let b = res.gpu.dynamic_blas(&res.skin_geo(res.skinned[*s as usize].mesh, false, 0))?;
             res.skinned[*s as usize].near = Some(b);
         }
     }
+    faces(cmd, res, &out, n);
     Ok(out)
 }
 
@@ -97,11 +108,12 @@ fn wants(res: &Resources, things: &[Instance], eye: &Eye, n: u64) -> Vec<Want> {
 }
 
 /// Den gemeinsamen Speicher für verformte Ecken verteilen.
-fn share(res: &Resources, all: &[Want]) -> Skins {
+fn share(res: &Resources, all: &[Want], hairy: &BTreeSet<u32>) -> Skins {
     let limit = POOL * 32;
     let verts = |w: &Want, more: f32| {
         let m = &res.meshes[res.skinned[w.s as usize].mesh as usize];
-        let rt = m.rt_need[!w.near as usize];
+        let hair = if w.seen && hairy.contains(&w.s) { m.turf_need() } else { 0 };
+        let rt = m.rt_need[!w.near as usize].max(hair);
         (if w.seen { Mesh::need(&m.info, w.error[0].min(w.error[1]) * more).max(rt) } else { rt }).min(m.vertex_count)
     };
     // Stehen zu viele Figuren direkt vor der Kamera, werden alle gemeinsam etwas gröber

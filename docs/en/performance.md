@@ -81,6 +81,7 @@ Look at `budget_ms` first, then at the pass at the top of the list. `fps_possibl
 | `dust` | Motes in the air | Only with `dust` | |
 | `waves`, `river`, `water` | Waves, current and spray, water surface | Water that fills the screen. Computed water also takes processor time | Larger `cell` in `sim`, a smaller `size` |
 | `open sea`, `moving water` | Waves, foam and wakes of a [`sea`](scene-format.md#a-sea-made-by-the-wind), the window around the camera for foam and wet shores | Constant, however far the sea reaches. Boats under way add their wakes | `graphics.water = "low"` leaves out the waves of the wakes and one layer of ripples |
+| `hair`, `hair shadow` | Single hairs from [`groom`](hair.md#cost), their shadow on each other. Missing when no such figure is near | A coat that fills the picture | `graphics.hair`, shorter `length` |
 | `glass find`, `glass`, `glass light` | Finding, tracing and lighting of [glass and veils](transparency.md#cost), patterns of light. Missing when nothing transparent is in view | Glass that fills the screen, many layers, cut stones close up | Lower `bounces`, `thin` for panes |
 | `tracks+sky`, `particles`, `composite`, `upscale`, `post`, `frame generation` | Snow tracks and sky, particles, composition, upscaling, post-processing, computed frames | Small and mostly constant | |
 
