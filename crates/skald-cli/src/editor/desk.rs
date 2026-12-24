@@ -110,10 +110,14 @@ impl Desk {
     fn load(&mut self) {
         let ed = &self.shell.ed;
         let (gpu, root, game, scene) = (self.gpu.clone(), self.root.clone(), ed.game.clone(), ed.docs.scene.clone());
+        // Wer im Editor probiert, spielt mit eigenen Spielständen. Ein Lauf aus einem Skript behält keine
+        let saves = (!ed.tabs.apart).then(|| ed.dir().join("saves"));
         LOAD.begin(0, 1);
         let work = move || {
             let ahead = Ahead::new(&root, &game, Some(&scene), None)?.lenient(true);
-            Engine::load(&gpu, &root, ahead, SIZE, Duration::MAX)
+            let l = Engine::load(&gpu, &root, ahead, SIZE, Duration::MAX)?;
+            saves.iter().for_each(|d| l.open_saves(d));
+            Ok(l)
         };
         let job = std::thread::Builder::new().name("laden".into()).stack_size(8 << 20).spawn(work);
         self.job = Some(job.expect("Thread"));

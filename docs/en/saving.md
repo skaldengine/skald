@@ -75,7 +75,7 @@ With `remember`, a zone that is unloaded and comes back looks the way it was lef
 
 ## Files
 
-Saves are in the folder of the player, `<slot>.save` with a head, a checksum and the content. A file is written beside the old one and then takes its place, and the last one stays as `.bak`: a crash or a full disk costs at most the newest save. A damaged file is reported and the older one is used. Each slot is one file, so cloud services can copy it. In dev mode they are in `cache/saves/<game>/`.
+Saves are in the folder of the player, `<slot>.save` with a head, a checksum and the content. A file is written beside the old one and then takes its place, and the last one stays as `.bak`: a crash or a full disk costs at most the newest save. A damaged file is reported and the older one is used. Each slot is one file, so cloud services can copy it. In dev mode they are in `cache/saves/<game>/`, those from playing in the editor in `cache/editor/<game>/saves/`.
 
 ## A new version of the game
 
