@@ -32,6 +32,7 @@ impl World {
                 g.crashes(self);
                 g.spills(self);
                 g.laps(self);
+                g.dry_line(self);
                 g.trace(self);
                 g.press(self);
                 g.write(self.time);
@@ -89,20 +90,28 @@ impl Garage {
                 Some((*id, Other { s: p.s, t: p.t, v: along, half, lead: v.lap.total }))
             })
             .collect();
+        let (dry, full) = (self.damp.as_deref(), w.weather.wet.clamp(0.0, 1.0));
         for (id, v) in &mut self.cars {
             let Some(line) = &v.line else { continue };
             let Some(d) = v.driver.as_mut().filter(|_| !v.led) else { continue };
             // Können, Nässe, Schnee und Reifen entscheiden, wie schnell die Kurven gehen
-            let basis =
-                [d.pilot.mood.use_of_grip(), w.weather.wet.min(1.0), white, v.car.condition() * v.car.hurt.trust()];
+            let wet = full * (1.0 - dry.map_or(0.0, |d| d.line));
+            let basis = [d.pilot.mood.use_of_grip(), wet, white, v.car.condition() * v.car.hurt.trust()];
             if basis.iter().zip(d.basis).zip([0.01, 0.04, 0.2, 0.03]).any(|((a, b), much)| (a - b).abs() > much) {
                 let name = if white >= 1.0 { "snow" } else { r.desc.surface.as_str() };
                 let s = self.surfaces.get(self.surfaces.find(name).unwrap_or(0));
                 let thin = if white < 1.0 { 1.0 - 0.5 * white } else { 1.0 };
                 let hold = s.grip * (1.0 + (v.car.tyres[0].desc.loose - 1.0) * s.loose) * thin * basis[3];
-                let mut skill = Skill::of(&v.make.desc, &v.car.tyres.each_ref().map(|t| t.desc.clone()), basis[1]);
+                let damp = if dry.is_some() { 0.0 } else { full };
+                let mut skill = Skill::of(&v.make.desc, &v.car.tyres.each_ref().map(|t| t.desc.clone()), damp);
                 skill.pull.iter_mut().for_each(|p| p[1] *= 1.0 - v.car.hurt.power);
-                (d.pace, d.basis) = (Arc::new(pace(line, &skill, basis[0], &|_| hold)), basis);
+                // Trocken gefahren ist nur die Linie, und auch die nicht überall gleich
+                let rain = 1.0 - (v.car.tyres[0].desc.wet + v.car.tyres[1].desc.wet) * 0.5;
+                let grip = |i: usize| match dry {
+                    Some(d) => hold * (1.0 - rain * full * (1.0 - d.map.at(i as f32 * line.step, line.t[i]))),
+                    None => hold,
+                };
+                (d.pace, d.basis) = (Arc::new(pace(line, &skill, basis[0], &grip)), basis);
             }
             let me = v.place.map_or(0.0, |p| p.s);
             let near: Vec<Other> = all

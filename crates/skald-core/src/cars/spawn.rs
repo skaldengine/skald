@@ -28,6 +28,7 @@ impl World {
             cars: Default::default(),
             help: self.scene.assist.unwrap_or_default().help(),
             marks: Default::default(),
+            damp: None,
             known: Default::default(),
             beds: Default::default(),
             tape: None,

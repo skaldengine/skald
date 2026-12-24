@@ -6,6 +6,7 @@ mod belts;
 mod build;
 mod cabin;
 mod crash;
+mod damp;
 mod floor;
 mod keep;
 mod load;
@@ -55,6 +56,8 @@ pub struct Garage {
     pub cars: BTreeMap<u32, Vehicle>,
     pub help: f32,
     pub marks: marks::Marks,
+    /// Wo die nasse Straße schon trocken gefahren ist
+    pub damp: Option<Box<damp::Drier>>,
     /// Beläge fester Dinge, sobald ein Rad sie berührt hat
     known: BTreeMap<u32, u8>,
     /// Böden eines Landes, über die schon ein Rad gerollt ist

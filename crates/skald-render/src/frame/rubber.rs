@@ -1,4 +1,5 @@
-//! Gummi auf der Straße als Bild auf der Karte: nur neue Spuren wandern hinüber. Ohne Strecke gibt es das Bild nicht.
+//! Gummi auf der Straße als Bild auf der Karte: nur neue Spuren wandern hinüber. Dazu eine kleine Karte, wo sie nach dem
+//! Regen schon trocken gefahren ist. Ohne Strecke gibt es beide nicht.
 use crate::{Rubber, View, gpu_types::FrameGpu, rubber::WIDE};
 use anyhow::Result;
 use skald_gpu::{Cmd, Gpu, Image, ImageDesc, vk};
@@ -13,9 +14,29 @@ pub struct RubberMap {
     version: u64,
     /// Zeilen, die noch von der ganzen Karte fehlen
     next: u32,
+    /// Trockene Spur: Bild und Fassung
+    dry: Option<(Image, u64)>,
 }
 impl RubberMap {
+    fn tend_dry(&mut self, gpu: &Gpu, cmd: &Cmd, v: &View) -> Result<()> {
+        let Some(d) = &v.drying else {
+            self.dry = None;
+            return Ok(());
+        };
+        let fits = |i: &Image| i.size[..2] == [d.wide, d.high];
+        if !self.dry.as_ref().is_some_and(|(i, _)| fits(i)) {
+            let img = gpu.image(&ImageDesc::d2("drying", vk::Format::R8_UNORM, d.wide, d.high))?;
+            self.dry = Some((img, u64::MAX));
+        }
+        if let Some((img, version)) = self.dry.as_mut().filter(|(_, version)| *version != d.version) {
+            cmd.fill_part(img, &d.data, [0, 0], [d.wide, d.high]);
+            cmd.sampled(&[img]);
+            *version = d.version;
+        }
+        Ok(())
+    }
     pub fn tend(&mut self, gpu: &Gpu, cmd: &Cmd, v: &View) -> Result<()> {
+        self.tend_dry(gpu, cmd, v)?;
         let Some(r) = &v.rubber else {
             self.img = None;
             return Ok(());
@@ -42,6 +63,9 @@ impl RubberMap {
         Ok(())
     }
     pub fn fill(&self, d: &mut FrameGpu, v: &View) {
+        if let (Some((i, _)), Some(dry)) = (&self.dry, &v.drying) {
+            d.drying = (i.tex + 1) | dry.step.min(255) << 24;
+        }
         let (Some(i), Some(r)) = (&self.img, &v.rubber) else { return };
         let r: &Rubber = &r.read().unwrap();
         (d.rubber, d.rubber_band, d.rubber_half) = (i.tex + 1, r.band as f32, r.half);

@@ -4,6 +4,7 @@
 #include "material_drops.slang"
 #include "material_snow.slang"
 #include "rings.slang"
+#include "road_dry.slang"
 #include "roof.slang"
 
 /// Boden aus der Höhenkarte: x Höhe, y wie sehr sich dort Wasser sammelt (0 bis 1)
@@ -125,6 +126,12 @@ void weathered(inout Work w, VOut v) {
     if (terrain) snowed_ground(w, v, open);
     bool figur = w.i->skinned != nullptr;
     float nass = figur ? rained(w.i) : a->wet * open * facing_rain(a, w.n);
+    // Auf einer Rennstrecke trocknet zuerst die Spur, die alle fahren
+    if ((w.m.flags & M_ROAD) != 0) {
+        float dry = driven_dry(f, v.uv);
+        nass *= 1 - dry;
+        open *= 1 - dry;
+    }
     // Fleckig trocknen: Was tief liegt, bleibt länger nass
     float fleck = vnoise_seen(v.place * 1.9, px * 1.9) * .6 + vnoise_seen(v.place * 7, px * 7) * .4;
     nass = saturate(nass * 1.55 - (1 - nass) * (fleck * .8 + (w.s.height - .5) * .5)) * (w.sss > .3 ? .35 : 1);

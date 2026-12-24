@@ -64,6 +64,7 @@ impl World {
             rooms: self.rooms(),
             treads: self.treads(),
             rubber: self.garage.as_ref().and_then(|g| g.marks.rubber.clone()),
+            drying: self.garage.as_ref().and_then(|g| g.damp.as_ref()?.seen.clone()),
             backdrop: self.desk.backdrop,
             plan: self.sim.as_ref().and_then(|l| l.ground_plan()),
             ..Default::default()

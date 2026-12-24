@@ -1,4 +1,5 @@
 //! Skald-Renderer: GPU-gesteuerte Cluster-Geometrie, Raytracing-Licht, Entrauschen, Hochskalieren.
+mod drying;
 mod fields;
 mod frame;
 #[cfg(test)]
@@ -20,6 +21,7 @@ mod view;
 mod water;
 mod wide;
 
+pub use drying::Drying;
 pub use fields::{BLOCK as FIELD_BLOCK, Crowd, Dress, Field, Gait, Growth, Looks, MOST_WALKERS, Seed, Walker};
 pub use frame::{
     Counts, Libraries, Method, RoomGpu, SNAP, T_FOAM, T_JUMP, T_LEAVES, T_LIFT, T_SHINE, T_SPREAD, T_WIND,

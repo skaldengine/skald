@@ -112,6 +112,8 @@ pub struct View {
     pub backdrop: f32,
     /// Reifenspuren einer Rennstrecke
     pub rubber: Option<Arc<RwLock<Rubber>>>,
+    /// Wo sie nach dem Regen schon trocken gefahren ist
+    pub drying: Option<Arc<crate::Drying>>,
     /// Wie der Boden der Landschaft aussieht, deren Kacheln in `instances` stehen
     pub land: Option<Arc<crate::LandLook>>,
     /// So schnell füllen sich Spuren im Boden wieder, in Metern je Sekunde

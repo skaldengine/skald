@@ -2,7 +2,11 @@
 use super::soil::{Beds, Names};
 use crate::{assets::Height, land::Country, phys::Phys};
 use glam::{Vec3, Vec3Swizzles};
-use skald_drive::{Ground, Spot, surface::bumps, track::Road};
+use skald_drive::{
+    Ground, Spot,
+    surface::bumps,
+    track::{Damp, Road},
+};
 use std::{
     cell::{Cell, RefCell},
     collections::BTreeSet,
@@ -31,6 +35,8 @@ pub struct Floor<'a> {
     /// Nässe und stehendes Wasser
     pub wet: f32,
     pub puddles: f32,
+    /// Wo sie trocken gefahren ist
+    pub damp: Option<&'a Damp>,
 }
 impl Floor<'_> {
     fn wetness(&self, p: Vec3) -> f32 {
@@ -40,6 +46,15 @@ impl Floor<'_> {
         // Pfützen sammeln sich in Mulden: dieselben Stellen in jeder Runde
         let low = skald_drive::smooth(0.25, 0.7, bumps(p.x * 0.21, p.z * 0.21));
         self.wet + self.puddles * low * 2.2
+    }
+    /// Wie viel vom Wasser die Reifen hier schon verdrängt haben. Nur gleich nach `cast_near` fragen, das weiß, wo
+    fn driven(&self, p: Vec3) -> f32 {
+        let (Some(d), Some(r), s) = (self.damp, self.road, self.last.get()) else { return 0.0 };
+        if s.is_nan() {
+            return 0.0;
+        }
+        let at = r.at(s);
+        d.at(s, (p - at.p).xz().dot(at.right()))
     }
     fn terrain(&self, from: Vec3, dir: Vec3, max: f32) -> Option<Spot> {
         let h = self.height?;
@@ -107,6 +122,9 @@ impl Ground for Floor<'_> {
             self.cover(&mut b, p, road.is_some());
         }
         b.wet = self.wetness(p);
+        if b.who == 0 && road.is_some() {
+            b.wet *= 1.0 - self.driven(p);
+        }
         Some(b)
     }
 }

@@ -1,6 +1,7 @@
 //! Alle Autos fahren ihr Stück: Was unter den Rädern liegt, gilt für jedes in diesem Bild gleich.
 use super::{
     Garage, Track, Vehicle,
+    damp::Drier,
     floor::Floor,
     soil::{self, Beds, Names},
 };
@@ -26,6 +27,7 @@ pub(super) struct Way {
     white: u8,
     beds: RefCell<Beds>,
     asked: RefCell<BTreeSet<u32>>,
+    damp: Option<Box<Drier>>,
 }
 impl Way {
     pub fn new(g: &mut Garage, w: &World) -> Self {
@@ -39,6 +41,7 @@ impl Way {
             white: surfaces.find("snow").unwrap_or(soil),
             beds: RefCell::new(std::mem::take(&mut g.beds)),
             asked: RefCell::default(),
+            damp: g.damp.take(),
             surfaces,
         }
     }
@@ -69,6 +72,7 @@ impl Way {
             solid: w.phys.solid_in(mid - reach, mid + reach),
             wet: w.weather.wet.clamp(0.0, 1.0),
             puddles: w.weather.puddles,
+            damp: self.damp.as_ref().map(|d| &d.map),
         };
         c.step(dt, &floor, &self.surfaces, &Air { wind: self.wind, draft: v.draft });
         c.pedals = wanted;
@@ -78,6 +82,7 @@ impl Way {
     /// Was dabei gelernt wurde, gilt auch später
     pub fn done(self, g: &mut Garage, w: &World) {
         g.beds = self.beds.into_inner();
+        g.damp = self.damp;
         for who in self.asked.into_inner() {
             let kind = w.get(who).and_then(|e| soil::of_thing(w, &self.surfaces, e)).unwrap_or(0);
             g.known.insert(who, kind);
