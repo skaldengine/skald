@@ -69,7 +69,8 @@ function D.start(file, o)
     local t = { file = name, talk = talk, stack = o.stack or {}, cast = {}, cuts = 0 }
     t.pc = o.pc or D.node_of(talk, node)
     t.o, t.with = o, with
-    t.camera = o.camera ~= false and D.options.camera
+    -- In einem flachen Bild gibt es keine Einstellungen, dort bleibt die Kamera des Spiels
+    t.camera = o.camera ~= false and D.options.camera and not canvas.active
     if with then table.insert(t.cast, with) end
     D.now, D.active = t, true
     D.pause_banter(true)
