@@ -156,6 +156,6 @@ mod tests {
         let tone = env.iter().find(|f| f.path == "grade.shadows.color").unwrap();
         assert_eq!((tone.section, tone.part.is_none(), tone.hint), ("Colour grading", true, Hint::Color));
         let lamp = fields(Kind::Thing(ThingKind::Entity), "entity").iter().find(|f| f.path == "light.range").unwrap();
-        assert!(lamp.help.starts_with("Beyond this distance") && lamp.section == "Light");
+        assert!(lamp.help.contains("Beyond this distance") && lamp.section == "Light");
     }
 }

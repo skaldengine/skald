@@ -44,7 +44,13 @@ pub fn help(kind: &str, path: &str) -> Option<&'static str> {
 }
 fn read(text: &str, table: &str, m: &mut Words) {
     let mut at = table.to_string();
+    let mut code = false;
     for l in text.lines() {
+        // In einem Beispiel ist `# characters/guard.toml` keine Überschrift
+        code ^= l.starts_with("```");
+        if code {
+            continue;
+        }
         if l.starts_with('#') {
             let name = l.trim_matches(['#', ' ']).to_lowercase();
             at = match NAMED.iter().find(|n| n.0 == name) {
