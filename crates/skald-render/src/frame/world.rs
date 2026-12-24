@@ -17,6 +17,19 @@ const FEW: usize = 8;
 /// So viele Einträge fasst die Liste auf der Karte mindestens
 const LEAST: usize = 256;
 
+/// Zwischenspeicher für die Netze der Figuren: am Anfang, und so viel höchstens, damit alle auf einmal hineinpassen
+const SCRATCH: [u64; 2] = [4 << 20, 64 << 20];
+
+/// Zwischenspeicher für diese Netze: für alle zusammen, solange das nicht zu viel wird, sonst in mehreren Schüben. Das
+/// größte muss immer hinein
+fn scratch(all: impl Iterator<Item = u64>) -> u64 {
+    let (sum, most) = all.fold((0, 0), |(s, m), n: u64| (s + n + 256, m.max(n + 256)));
+    match sum {
+        0 => 0,
+        // In großen Schritten, damit er nicht mit jeder neuen Figur neu entsteht
+        n => n.next_power_of_two().min(SCRATCH[1]).max(most),
+    }
+}
 /// Das Netz der Figur `s` für die Strahlen, fein oder grob
 fn mesh(res: &Resources, s: u32, near: bool) -> &Accel {
     let k = &res.skinned[s as usize];
@@ -109,7 +122,7 @@ impl World {
         Ok(Self {
             all: Side::new(gpu, "tlas scratch", gpu.world(MAX_RAYS as u32)?)?,
             clear: Side::new(gpu, "glass scratch", Arc::new(gpu.moving_tlas(MAX_CLEAR as u32)?))?,
-            blas_scratch: gpu.gpu_buffer("blas scratch", 64 << 20)?,
+            blas_scratch: gpu.gpu_buffer("blas scratch", SCRATCH[0])?,
         })
     }
 
@@ -123,11 +136,9 @@ impl World {
         self.clear.card.forget();
     }
 
-    /// Platz für alle Einträge, und Zwischenspeicher so groß, wie ihn das größte Netz dieses Bildes braucht. Fast immer
-    /// reicht der erste
+    /// Platz für alle Einträge, und Zwischenspeicher für die Netze der Figuren
     pub fn make_room(&mut self, gpu: &Gpu, res: &Resources, skins: &Skins, all: &Rays) -> Result<()> {
-        let most = skins.iter().filter(|(_, p)| p.build).map(|(&s, p)| mesh(res, s, p.near).scratch).max();
-        let need = most.unwrap_or(0) + 256;
+        let need = scratch(skins.iter().filter(|(_, p)| p.build).map(|(&s, p)| mesh(res, s, p.near).scratch));
         if self.blas_scratch.size < need {
             self.blas_scratch = gpu.gpu_buffer("blas scratch", need)?;
         }
@@ -187,5 +198,13 @@ mod tests {
         assert_eq!(way((&old, &new), &[4..5, 9..10], false, 0, false), Way::Build, "another mesh");
         assert_eq!(way((&old[..19], &new), &[4..5, 19..20], false, 0, false), Way::Build, "one more");
         assert_eq!(way((&old, &old[..19]), &[], false, 0, false), Way::Build, "the last one is gone");
+    }
+    #[test]
+    fn all_characters_fit_at_once_until_that_takes_too_much() {
+        let mb = 1u64 << 20;
+        assert_eq!(scratch([].into_iter()), 0);
+        assert_eq!(scratch([3 * mb, 2 * mb].into_iter()), 8 * mb);
+        assert_eq!(scratch([mb; 200].into_iter()), SCRATCH[1]);
+        assert_eq!(scratch([mb, 90 * mb].into_iter()), 90 * mb + 256);
     }
 }

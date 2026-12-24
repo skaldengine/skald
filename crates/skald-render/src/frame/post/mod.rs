@@ -86,11 +86,12 @@ impl Post {
     /// `luts`: geladene Farbtabellen. Rückgabe: Adresse von [`LookGpu`] für [`Self::display`], falls es danach noch
     /// etwas zu tun gibt
     pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, w: &Taste, luts: &HashMap<String, (u32, u64)>) -> Option<u64> {
-        let (t, [ow, oh]) = (&x.t.full, x.t.out);
+        let (t, late, [ow, oh]) = (&x.t.full, &x.t.late, x.t.out);
+        cmd.anew(&late.all());
         let own = LookGpu::new(w.l, x.v.backdrop, w.hdr);
         let look = cmd.data(&[own]);
         let mut plate = self.develop.begin(cmd, x, luts);
-        let mut src = self.develop.focus(cmd, x, &plate, &t.taa[x.cur], &t.dof);
+        let mut src = self.develop.focus(cmd, x, &plate, &t.taa[x.cur], &late.dof);
         if w.l.motion_blur > 0.0 {
             let base = PostPush { amount: w.l.motion_blur.min(1.0), ..self.push(x, src, None) };
             src = self.motion.record(cmd, x, src, &base, w.q.effects);
@@ -99,7 +100,7 @@ impl Post {
         let dev = self.develop.finish(cmd, &plate);
         cmd.sampled(&[glow, src]).storage(&[&t.ldr]);
         let size = [ow as f32, oh as f32];
-        let (amount, near) = (w.q.sharpen * w.l.sharpness, t.bloom_up[2].tex);
+        let (amount, near) = (w.q.sharpen * w.l.sharpness, late.bloom_up[2].tex);
         let q = PostPush { aux: glow.tex, amount, size, look, near, dev, ..self.push(x, src, Some(&t.ldr)) };
         if x.v.debug >= 9 {
             cmd.sampled(&[&x.t.motion, &t.taa[x.old]]);
@@ -119,7 +120,7 @@ impl Post {
 
     /// Helles in sechs Stufen verkleinern, daran die Belichtung messen und weich wieder vergrößern
     fn bloom<'a>(&self, cmd: &mut Cmd, x: &Ctx<'a>, src: &'a Image, plate: &mut Plate, n: u64) -> &'a Image {
-        let t = &x.t.full;
+        let t = &x.t.late;
         let mut from = src;
         for (i, b) in t.bloom.iter().enumerate() {
             cmd.sampled(&[from]).storage(&[b]);

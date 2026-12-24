@@ -7,7 +7,7 @@ use crate::{
 };
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
-use skald_asset::{Format, volume};
+use skald_asset::thin_volume;
 use skald_render::{OwnKind, OwnShader, Renderer, Shelf, VolumeTex};
 use std::{borrow::Cow, collections::BTreeSet};
 
@@ -43,7 +43,7 @@ fn read(b: &[u8]) -> Result<(VolHead, Cow<'_, [u8]>)> {
 fn frames(r: &mut Renderer, name: &str, b: &[u8]) -> Result<VolumeTex> {
     let (h, b) = read(b)?;
     let len = h.bytes();
-    let all = (0..h.frames as usize).map(|i| volume(h.size, Format::Rg8, b[i * len..(i + 1) * len].to_vec()));
+    let all = (0..h.frames as usize).map(|i| thin_volume(h.size, &b[i * len..(i + 1) * len]));
     let first = r.res.sequence(name, all)?;
     let wide = (h.max[0] - h.min[0]) / (h.max[1] - h.min[1]);
     Ok(VolumeTex { first, frames: h.frames, wide })

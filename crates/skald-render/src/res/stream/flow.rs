@@ -17,7 +17,7 @@ impl Resources {
         }
         // Platz schaffen, bevor er fehlt
         let full = s.book.resident() + s.open + s.want.len().min(CHUNK) > s.book.capacity();
-        if full && !s.growing && s.chunks.len() < s.most {
+        if full && !s.growing && s.can_grow(&self.gpu) {
             s.growing = true;
             h.ask_chunk();
         }
@@ -70,8 +70,15 @@ impl Resources {
             match d {
                 Done::Chunk(b) => {
                     s.growing = false;
-                    s.chunks.push(b?);
-                    s.book.grow();
+                    match b {
+                        Ok(b) => {
+                            s.chunks.push(b);
+                            s.book.grow();
+                        }
+                        // Mit denen, die da sind, geht es auch, nur gröber
+                        Err(_) if !s.chunks.is_empty() => s.most = s.chunks.len(),
+                        Err(e) => return Err(e),
+                    }
                 }
                 Done::Field(key, b) => {
                     s.open -= 1;
@@ -146,7 +153,9 @@ impl Resources {
     /// Strahlenteile abgeben, die lange niemand brauchte, und den Speicher im Auge behalten
     fn trim(&mut self, n: u64) {
         let s = &mut self.stream;
-        let tight = s.ray_bytes > s.ray_most;
+        // Knapp ist es auch, wenn andere Programme so viel belegen, dass der Karte selbst nichts bleibt
+        let packed = !self.gpu.has_room(0);
+        let tight = s.ray_bytes > s.ray_most || packed;
         let keep = if tight { 8 } else { LINGER };
         // Reihum, nur bei Platzmangel alle: Ob ein Teil ein paar Bilder später geht, merkt niemand
         let (from, step) = if tight { (0, 1) } else { (n as usize % TURNS, TURNS) };
@@ -170,7 +179,7 @@ impl Resources {
             }
         }
         // Reicht der Platz für das Gewünschte nicht, wird alles ein wenig gröber, bis es passt
-        let short = s.chunks.len() >= s.most && s.stats.used + s.stats.missing > s.book.capacity() * 9 / 10;
+        let short = !s.growing && !s.can_grow(&self.gpu) && s.stats.used + s.stats.missing > s.book.capacity() * 9 / 10;
         let easy = s.stats.used + s.stats.missing < s.book.capacity() * 7 / 10 && s.ray_bytes < s.ray_most * 8 / 10;
         let k = if short || tight {
             1.02

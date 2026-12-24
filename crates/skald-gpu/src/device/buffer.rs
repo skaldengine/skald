@@ -68,8 +68,6 @@ impl Gpu {
             let mut req = self.dev.get_buffer_memory_requirements(raw);
             req.alignment = req.alignment.max(256);
             let alloc = self
-                .alloc
-                .lock()
                 .allocate(&AllocationCreateDesc {
                     name,
                     requirements: req,
@@ -89,9 +87,10 @@ impl Gpu {
     }
 }
 
-/// Speicherort für Daten, die die CPU laufend schreibt.
-pub fn gpu_location_upload() -> MemoryLocation {
-    MemoryLocation::CpuToGpu
+/// Speicherort für Daten, die nur auf der Durchreise sind: einmal geschrieben, einmal kopiert. Sie liegen im
+/// Hauptspeicher, `CpuToGpu` nähme den Grafikspeicher, wo die CPU ganz an ihn herankommt
+pub fn gpu_location_transit() -> MemoryLocation {
+    MemoryLocation::GpuToCpu
 }
 /// Von beiden Warteschlangen benutzbar, ohne ihn jedes Mal zu übergeben. Bei Buffern kostet das nichts.
 fn shared<'a>(b: vk::BufferCreateInfo<'a>, both: &'a [u32]) -> vk::BufferCreateInfo<'a> {

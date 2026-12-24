@@ -1,10 +1,11 @@
 //! Alle Dateien, die ein fertiges Spiel braucht: woher sie kommen und wie sie dort heißen.
+use super::texts::{of_scene, shipped};
 use anyhow::Result;
 use skald_asset::apart;
 use skald_core::files::Workspace;
 use skald_core::{
     assets::{Assets, Needs},
-    files::{Item, list, walk},
+    files::{Item, list},
     scene::SceneDesc,
     script::Game,
     world::CharDesc,
@@ -22,8 +23,11 @@ pub struct Items(BTreeMap<String, PathBuf>);
 impl Items {
     /// Alles aufbereiten, was noch nicht im Cache liegt, und auflisten, was das Spiel wirklich benutzt.
     pub fn collect(root: &Workspace, game: &str, a: &Assets, r: &mut Renderer) -> Result<Vec<Item>> {
-        let need = a.needs(None)?;
-        cook(a, &need)?;
+        let mut need = a.needs(None)?;
+        cook_models(a, &need)?;
+        // Erst die fertigen Modelle sagen, welche Materialien sie tragen
+        need.sets = a.shipped_sets(&need)?;
+        cook_art(a, &need)?;
         a.upload_tables(r)?;
         let mut i = Self::default();
         i.texts(game, a)?;
@@ -51,7 +55,8 @@ impl Items {
     }
     /// Szenen, Skripte und Werte des Spiels
     fn texts(&mut self, game: &str, a: &Assets) -> Result<()> {
-        for f in shipped(&a.game) {
+        let out = |f: &Path| a.left_out.iter().any(|s| of_scene(&a.game, s, f));
+        for f in shipped(&a.game).into_iter().filter(|f| !out(f)) {
             let to = format!("games/{game}/{}", f.strip_prefix(&a.game)?.to_string_lossy().replace('\\', "/"));
             self.add(f, to);
         }
@@ -197,81 +202,21 @@ pub fn source(n: &str) -> String {
 }
 
 /// Aufbereiten, was im Cache fehlt oder veraltet ist, auch wenn der Dev-Modus noch nie lief
-fn cook(a: &Assets, need: &Needs) -> Result<()> {
-    let (models, sets): (Vec<_>, Vec<_>) = (need.models.iter().collect(), need.sets.iter().collect());
+fn cook_models(a: &Assets, need: &Needs) -> Result<()> {
     // Immer nur wenige zugleich im Speicher
-    for c in models.chunks(6) {
+    for c in need.models.iter().collect::<Vec<_>>().chunks(6) {
         apart(c, |m| match a.cook.mesh_info(m)?.bones.is_empty() {
             true => Ok(()),
             false => a.cook.girth(m).map(drop),
         })?;
     }
-    for c in sets.chunks(4) {
+    Ok(())
+}
+/// Dasselbe für Texturen, Bilder der Lampen und Himmel
+fn cook_art(a: &Assets, need: &Needs) -> Result<()> {
+    for c in need.sets.iter().collect::<Vec<_>>().chunks(4) {
         apart(c, |s| a.cook.set(s).map(drop))?;
     }
     a.lamp_pictures().iter().try_for_each(|s| a.cook.lamp(s).map(drop))?;
     a.skies()?.iter().try_for_each(|s| a.cook.sky(s).map(drop))
-}
-/// Texte, die das fertige Spiel braucht, dazu Bilder der Anzeige und Sprachaufnahmen, samt Unterordnern: alles außer
-/// Testspielern, Vergleichsbildern und dem Zettel von `skald import`. `pictures.toml` geht mit, daraus macht `--report` seine Bilder.
-fn shipped(game: &Path) -> Vec<PathBuf> {
-    let mut v = walk(game);
-    v.retain(|p| Workspace::is_source(game, p));
-    let pictures = ["ui", "sprites", "tiles", "maps"].map(|d| game.join(d));
-    let voice = game.join("voice");
-    let lands = game.join("lands");
-    let kind = |p: &Path| p.extension().and_then(|x| x.to_str()).unwrap_or("").to_ascii_lowercase();
-    v.retain(|p| match kind(p).as_str() {
-        "toml" | "luau" | "talk" | "cube" | "slang" => true,
-        "tmj" | "tsj" | "tj" | "ldtk" | "ldtkl" => !p.components().any(|c| c.as_os_str() == "backups"),
-        "png" | "jpg" | "json" | "txt" | "aseprite" | "ase" => {
-            pictures.iter().chain([&lands]).any(|d| p.starts_with(d))
-        }
-        "ogg" | "wav" => p.starts_with(&voice),
-        // Echte Höhen. Ihre Prüfsumme gehört zum Namen des Rasters
-        "r16" | "r32" | "hgt" | "asc" => p.starts_with(&lands),
-        _ => false,
-    });
-    v.retain(|p| !["bots", "pictures", "packages", "imports.toml"].iter().any(|n| p.starts_with(game.join(n))));
-    v
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::collections::BTreeSet;
-    #[test]
-    fn ships_subfolders_but_no_bots() {
-        let g = std::env::temp_dir().join("skald_shipped_test");
-        std::fs::remove_dir_all(&g).ok();
-        for f in [
-            "game.toml",
-            "pictures.toml",
-            "imports.toml",
-            "scripts/a.luau",
-            "scripts/ui/hud.luau",
-            "dialoge/dorf/x.toml",
-            "dialogue/camp.talk",
-            "ui/map.png",
-            "ui/map.psd",
-            "lands/alps.hgt",
-            "lands/N46E010.HGT",
-            "voice/en/camp/a.ogg",
-            "bots/b.luau",
-            "pictures/p.png",
-            "models/m.skraw",
-            "packages/lamps/scripts/x.luau",
-            "cache/settings-g.toml",
-            "dist/G/games/g/game.toml",
-        ] {
-            std::fs::create_dir_all(g.join(f).parent().unwrap()).unwrap();
-            std::fs::write(g.join(f), "").unwrap();
-        }
-        let have: BTreeSet<_> =
-            shipped(&g).iter().map(|p| p.strip_prefix(&g).unwrap().to_string_lossy().replace('\\', "/")).collect();
-        let want = "game.toml pictures.toml scripts/a.luau scripts/ui/hud.luau dialoge/dorf/x.toml dialogue/camp.talk \
-                    lands/alps.hgt lands/N46E010.HGT \
-                    ui/map.png voice/en/camp/a.ogg";
-        assert_eq!(have, want.split_whitespace().map(String::from).collect());
-    }
 }

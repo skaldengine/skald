@@ -19,10 +19,15 @@ use std::{
     collections::{BTreeSet, HashMap, HashSet},
     path::PathBuf,
     sync::{
-        Arc,
+        Arc, Mutex,
         atomic::{AtomicUsize, Ordering},
     },
+    time::{Duration, Instant},
 };
+
+/// So oft wird beim Übersetzen aufgehoben, was der Treiber schon fertig hat. Wer das Spiel mitten im ersten Start
+/// schließt, fängt dann nicht von vorn an
+const SAVE: Duration = Duration::from_secs(4);
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub struct Pipe(usize);
@@ -56,7 +61,7 @@ pub struct Pipelines {
     rays: HashMap<usize, Rays>,
     vk_cache: vk::PipelineCache,
     /// So groß war das Gemerkte zuletzt auf der Platte
-    stored: usize,
+    stored: AtomicUsize,
 }
 
 impl Drop for Pipelines {
@@ -72,7 +77,8 @@ impl Pipelines {
         let blob = std::fs::read(&paths.driver).unwrap_or_default();
         let mut p = Self::none(gpu, paths);
         let ci = vk::PipelineCacheCreateInfo::default().initial_data(&blob);
-        (p.vk_cache, p.stored) = (unsafe { gpu.dev.create_pipeline_cache(&ci, None)? }, blob.len());
+        p.vk_cache = unsafe { gpu.dev.create_pipeline_cache(&ci, None)? };
+        p.stored = blob.len().into();
         Ok(p)
     }
     /// Platzhalter ohne eine einzige Pipeline
@@ -86,7 +92,7 @@ impl Pipelines {
             asleep: HashSet::new(),
             rays: HashMap::new(),
             vk_cache,
-            stored: 0,
+            stored: AtomicUsize::new(0),
         }
     }
     /// Zweimal dieselbe gibt es nicht: Ein geteilter Bildschirm meldet alle Schritte noch einmal an
@@ -107,6 +113,10 @@ impl Pipelines {
             self.asleep.insert(n);
         }
         p
+    }
+    /// Diese sicher auch, noch vor dem ersten Bild: Das nächste [`Self::refresh`] baut sie mit allen anderen
+    pub fn soon(&mut self, all: impl Iterator<Item = Pipe>) {
+        all.for_each(|p| drop(self.asleep.remove(&p.0)));
     }
     /// Ab jetzt werden sie gebraucht. Beim ersten Mal baut das, alle nebeneinander, danach kostet es nichts
     pub fn wake(&mut self, all: impl Iterator<Item = Pipe>) -> Result<()> {
@@ -137,7 +147,7 @@ impl Pipelines {
 
     /// Baut alles Neue oder Geänderte. Bei Fehlern bleibt der letzte funktionierende Stand aktiv.
     pub fn refresh(&mut self) -> Result<Vec<&'static str>> {
-        let begin = std::time::Instant::now();
+        let begin = Instant::now();
         let mut hashes: HashMap<String, u64> = HashMap::new();
         let mut todo: Vec<(usize, u64)> = vec![];
         for (i, d) in self.descs.iter().enumerate() {
@@ -163,9 +173,17 @@ impl Pipelines {
         // denselben Thread, warteten die übrigen Kerne auf sie
         todo.sort_by_cached_key(|(i, _)| std::cmp::Reverse(this.paths.weight(&this.descs[*i], &hashes)));
         crate::LOAD.begin_shaders(todo.len());
+        let saved = Mutex::new(begin);
         let one = |&(i, h): &(usize, u64)| {
             let p = this.build(&this.descs[i], &hashes);
             crate::LOAD.shader();
+            // Nur einer schreibt, die anderen übersetzen weiter
+            if let Ok(mut t) = saved.try_lock()
+                && t.elapsed() > SAVE
+            {
+                this.keep();
+                *t = Instant::now();
+            }
             (i, h, p)
         };
         // Eigene Threads: Der Treiber hält jeden lange fest, und beim Start warten Welt und Modelle auf die gemeinsamen
@@ -213,13 +231,13 @@ impl Pipelines {
     }
     /// Was der Treiber übersetzt hat, für den nächsten Start aufheben. Kam nichts dazu, bleibt die Datei: Es sind
     /// Dutzende MB, und Neues macht sie immer größer
-    fn keep(&mut self) {
+    fn keep(&self) {
         let Ok(size) = (unsafe { self.cache_size() }) else { return };
-        if size == self.stored {
+        if size == self.stored.load(Ordering::Relaxed) {
             return;
         }
         let Ok(b) = (unsafe { self.gpu.dev.get_pipeline_cache_data(self.vk_cache) }) else { return };
-        self.stored = b.len();
+        self.stored.store(b.len(), Ordering::Relaxed);
         let p = &self.paths.driver;
         p.parent().map(std::fs::create_dir_all);
         // Erst daneben: Eine halbe Datei nach einem Absturz ließe den Treiber alles neu übersetzen

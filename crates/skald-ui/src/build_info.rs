@@ -9,6 +9,10 @@ pub struct BuildInfo {
     pub max_size: MaxSize,
     /// Bild für das Symbol des Programms, im Ordner des Spiels. Leer = das von Skald
     pub icon: String,
+    /// Größte Kante der Texturen im fertigen Spiel
+    pub textures: Edge,
+    /// Szenen, die nicht mitkommen, etwa zum Ausprobieren
+    pub leave_out: Vec<String>,
 }
 #[derive(Clone, Copy, Deserialize, Debug, Default, PartialEq)]
 #[serde(rename_all = "lowercase")]
@@ -60,6 +64,27 @@ impl TryFrom<String> for MaxSize {
     }
 }
 
+/// Größte Kante in Punkten, `None` = Texturen bleiben, wie sie sind
+#[derive(Clone, Copy, Deserialize, Debug, Default, PartialEq)]
+#[serde(try_from = "u32")]
+pub struct Edge(pub Option<u32>);
+impl TryFrom<u32> for Edge {
+    type Error = String;
+    fn try_from(n: u32) -> Result<Self, String> {
+        match n {
+            0 => Ok(Self(None)),
+            256..=16384 if n.is_power_of_two() => Ok(Self(Some(n))),
+            _ => Err(format!("{n} is not a size for textures. Use 512, 1024, 2048 or 4096, or 0 to leave them alone")),
+        }
+    }
+}
+impl FromStr for Edge {
+    type Err = String;
+    fn from_str(s: &str) -> Result<Self, String> {
+        s.parse::<u32>().map_err(|_| format!("'{s}' is not a number"))?.try_into()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -74,5 +99,9 @@ mod tests {
         let b: BuildInfo = toml::from_str("split = \"none\"\nmax_size = \"700MB\"").unwrap();
         assert_eq!((b.split, b.max_size.0), (Split::None, Some(700_000_000)));
         assert!(toml::from_str::<BuildInfo>("max_size = \"7\"").unwrap_err().message().contains("1900MB"));
+        let b: BuildInfo = toml::from_str("textures = 2048\nleave_out = [\"probe\"]").unwrap();
+        assert_eq!((b.textures, &*b.leave_out), (Edge(Some(2048)), &["probe".to_string()][..]));
+        assert_eq!(("0".parse(), "1024".parse()), (Ok(Edge(None)), Ok(Edge(Some(1024)))));
+        assert!(["3000", "64", "-1", "x"].iter().all(|s| s.parse::<Edge>().is_err()));
     }
 }

@@ -14,10 +14,11 @@ mod memory;
 mod side;
 mod survey;
 mod trail;
+mod turns;
 mod upload;
 mod usage;
 
-pub use buffer::{Buffer, gpu_location_readback, gpu_location_upload};
+pub use buffer::{Buffer, gpu_location_readback, gpu_location_transit};
 pub use card::Limits;
 pub use extras::{EXTRAS, Extra, ExtraInfo, Extras, Usual, extra, survey_extras};
 pub use frames::{FRAMES, FrameData, SPARE};
@@ -91,6 +92,7 @@ pub struct Gpu {
     imm_pool: Mutex<vk::CommandPool>,
     /// Siehe [`Self::memory`]
     asked: Mutex<Option<(Instant, (u64, u64))>>,
+    refused: Mutex<memory::Refused>,
     pub(crate) trail: Option<trail::Trail>,
     /// Siehe [`Self::world`]
     pub(crate) world: Mutex<Option<Arc<crate::Accel>>>,
@@ -124,7 +126,7 @@ impl Gpu {
             debug_settings: Default::default(),
             buffer_device_address: true,
             // Kleinere Blöcke: Weniger liegt brach, und einer lässt sich ohne Ruck anlegen und freigeben
-            allocation_sizes: AllocationSizes::new(64 << 20, 64 << 20),
+            allocation_sizes: AllocationSizes::new(64 << 20, 16 << 20),
         })?;
         let all = Bindless::new(&dev, extras.has(Extra::World))?;
         all.samplers(&dev, extras.has(Extra::World))?;
@@ -164,6 +166,7 @@ impl Gpu {
             waited: AtomicU64::new(0),
             rested: AtomicU64::new(0),
             asked: Mutex::new(None),
+            refused: Default::default(),
             trail: None,
             dev,
         };

@@ -150,6 +150,13 @@ impl Geometry {
         pl.wake(all.into_iter().flatten())
     }
 
+    /// Was sonst erst gebaut wird, wenn es zu sehen ist: Aufkleber mit einem Shader des Spiels, und mit `land` alle
+    /// Böden von Landschaften
+    pub fn sleepers(&self, land: bool) -> impl Iterator<Item = Pipe> + use<> {
+        let ground = [Some(self.land[0]), Some(self.land[1]), self.land_own].into_iter().filter(move |_| land);
+        ground.chain([self.stuck]).flatten()
+    }
+
     /// Das Spiel hat inzwischen eigene Shader bekommen
     pub fn want_own(&mut self, pl: &mut Pipelines) -> Result<()> {
         if self.own.is_none() {

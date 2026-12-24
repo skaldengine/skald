@@ -1,5 +1,6 @@
 //! Nachschub neben dem Spiel: Hintergrund-Threads lesen Netze und Texturen, packen sie aus und legen sie fertig auf die
 //! Karte. Das Spiel hängt sie nur noch ein und wartet auf nichts.
+use super::{detail::LEAST, thrift::SLIM};
 use anyhow::Result;
 use skald_asset::quietly;
 use skald_core::assets::Cooker;
@@ -49,6 +50,8 @@ struct Desk {
     soon: bool,
     /// Das erste Bild ist gleich da: Aufbereiten lässt dem Spiel ab jetzt den Vortritt
     aside: bool,
+    /// Der Speicher ist knapp: Rauheit, Metall und Verdeckung kommen eine Stufe gröber
+    slim: bool,
     stop: bool,
 }
 type Shared = Arc<(Mutex<Desk>, Condvar)>;
@@ -93,6 +96,9 @@ impl Supply {
         let mut d = self.desk.0.lock().unwrap();
         d.aside = d.soon;
     }
+    pub fn slim(&self, on: bool) {
+        self.desk.0.lock().unwrap().slim = on;
+    }
     /// Nichts bestellt und nichts unterwegs
     pub fn idle(&self) -> bool {
         let d = self.desk.0.lock().unwrap();
@@ -121,6 +127,7 @@ impl Drop for Supply {
 struct How {
     quiet: bool,
     soon: bool,
+    slim: bool,
 }
 struct Hand {
     nr: usize,
@@ -134,7 +141,7 @@ impl Hand {
         while let Some((job, names, how)) = self.next() {
             let t = Instant::now();
             job.name().1.clone_into(&mut self.l.what);
-            let p = quietly(how.quiet, || self.make(&job, &names, how.soon));
+            let p = quietly(how.quiet, || self.make(&job, &names, &how));
             skald_gpu::mark("loading", job.name().1, t, 0);
             log::debug!("{job:?} ready after {:.0} ms", t.elapsed().as_secs_f32() * 1000.0);
             if self.tx.send((job, p)).is_err() {
@@ -153,7 +160,7 @@ impl Hand {
             {
                 d.busy.push(j.clone());
                 self.l.calm = d.calm;
-                return Some((j, d.names.clone(), How { quiet: d.calm || d.aside, soon: d.soon }));
+                return Some((j, d.names.clone(), How { quiet: d.calm || d.aside, soon: d.soon, slim: d.slim }));
             }
             if self.nr > 0 && d.calm {
                 self.l.rest();
@@ -161,11 +168,25 @@ impl Hand {
             d = self.desk.1.wait(d).unwrap();
         }
     }
-    fn make(&mut self, j: &Job, names: &Names, soon: bool) -> Result<Piece> {
+    fn make(&mut self, j: &Job, names: &Names, how: &How) -> Result<Piece> {
         Ok(match j {
             Job::Set(n, top) => {
-                let (t, full) = if soon { self.cook.set_soon(n, *top)? } else { self.cook.set_fit(n, *top)? };
-                Piece::Set(n.clone(), SetImages::ready(&mut self.l, n, &t, full)?)
+                let mut top = *top;
+                loop {
+                    let (mut t, full) =
+                        if how.soon { self.cook.set_soon(n, top)? } else { self.cook.set_fit(n, top)? };
+                    if how.slim && t[0].size[0].max(t[0].size[1]) >= SLIM {
+                        let [color, normal, orm] = t;
+                        t = [color, normal, orm.halved()];
+                    }
+                    let before = self.l.gpu.refusals();
+                    match SetImages::ready(&mut self.l, n, &t, full) {
+                        Ok(s) => break Piece::Set(n.clone(), s),
+                        // Kein Platz mehr auf der Karte: gröber, statt aufzugeben
+                        Err(_) if top > LEAST && self.l.gpu.refusals() > before => top = (top / 4).max(LEAST),
+                        Err(e) => return Err(e),
+                    }
+                }
             }
             Job::Mesh(n) => {
                 Piece::Mesh(n.clone(), Box::new(GpuMesh::ready(&mut self.l, n, self.cook.mesh(n)?, names)?))

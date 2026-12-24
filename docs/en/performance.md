@@ -15,7 +15,7 @@ gpu_budget_ms = 15   # optional, default 90 % of the frame time
 - **Hiding.** Clusters outside the view or behind something else are not drawn. A block of 64 plants that was hidden in the last picture is not looked at plant by plant, only checked once more as a whole, so nothing appears late.
 - **Resolution.** In a window, the internal resolution moves between 45 and 75 percent of the output. It drops when frames arrive late and the card is over budget, and rises when there is room. The result is reconstructed to full size over several frames, see [Upscaling](upscaling.md).
 - **Light.** Rays are traced at the internal resolution and denoised. Instances that would be smaller than about three pixels are left out of ray tracing.
-- **Streaming.** Textures are loaded only as fine as they appear on screen, and become finer as the camera approaches. Models and textures arrive on a background thread. When graphics memory gets tight, everything becomes a little coarser instead of failing.
+- **Streaming.** Textures are loaded only as fine as they appear on screen, and become finer as the camera approaches. Models and textures arrive on a background thread. When graphics memory gets tight, everything becomes a little coarser instead of failing, see [memory](#when-graphics-memory-is-short).
 - **Assets.** Meshes, textures and shaders are converted once and stored in `cache/`. Only what changed is converted again.
 
 The player chooses a [quality](settings.md#quality), and the first start chooses it for them. Build and measure at `high`, which is what the dev mode shows, then look at `low` once: `skald settings graphics.preset low`.
@@ -150,6 +150,18 @@ skald perf --memory            # GPU time, and the largest allocations of graphi
 
 A texture set at 4096 × 4096 takes about 64 MB of graphics memory, at 2048 × 2048 about 16 MB. Only the part that can be seen is loaded: a set that appears no closer than 20 m away takes a few MB. The engine uses at most 84 percent of the memory and releases what no scene needs from 60 percent on. Repeated models cost memory only once.
 
+### When graphics memory is short
+
+A card with 6 GB, or one that other programs fill, gets the same picture with less detail. This happens in stages, each before the next is needed:
+
+1. What no scene needs goes. Then roughness, metal and occlusion of large textures get half as wide, which saves a quarter of the memory of all textures and is hard to see. If that is not enough, textures become coarser until the game stays within its share (`graphics.texture_memory`).
+2. Pages of geometry and ray tracing meshes stop growing while less than 4 percent of the memory that Windows allows is free. Fine parts that were not used for a moment go, and the allowed error rises a little.
+3. If the card still refuses, that one buffer or picture goes to main memory. The game gets slower instead of ending, says so in the log, and leaves less to textures from then on.
+
+Only when main memory is full as well does the game end with a message that names what did not fit.
+
+To see your game on a smaller card than yours, set `SKALD_VRAM` to its megabytes: `SKALD_VRAM=6000 skald shot --memory -o small.png`. Everything above then happens as if the card had no more.
+
 ## Start
 
 Shaders, the files of the game, the world of the first scene, models and textures load at the same time on several cores. Textures come coarse first, and before the first picture those that are seen from close up get finer for at most 0.15 s. The rest sharpens while the game runs. The log of `skald play` says where the time went (the numbers here only show the format):
@@ -232,7 +244,7 @@ skald perf hitches 3     # one of them with every frame and everything that ran 
 
 Commands, saved files, loading screens and resizing the window do not count. A finished game records only when it is started with `--hitches`, into `%APPDATA%/<game>/hitches/`.
 
-All pipelines are built before the first frame, with a progress bar, and the driver's result is stored on disk. So none can cause a hitch later, except in dev mode when a shader file changes.
+A finished game builds every pipeline that one of its scenes needs before the first frame, with a progress bar, and stores the driver's result on disk, see [The first start](shipping.md#the-first-start-on-another-computer). So none can cause a hitch later. While you develop, only those of the first scene are built at the start: the first landscape, and the first 3D scene after a 2D one, make the picture stop once. A changed shader file does too.
 
 `skald play --bot NAME --bench 60 --no-vsync` lists the slowest frames. `step_ms` is the time in scripts and physics, `draw_ms` the time for preparing the picture, `wait_ms` the time spent waiting for the graphics card, its driver and the screen, `slower_passes` what took longer there than usual, `longest_parts` what the processor did in that frame. `parts` lists the average of all frames, `start_s` is the time from starting the program to the first picture of the game, `over_budget` what broke a [limit](#limits-for-a-scene). A long `step_ms` at a scene change means that the scene was not [prepared](scripting.md#scene-changes).
 

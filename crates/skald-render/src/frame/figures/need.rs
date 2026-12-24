@@ -3,7 +3,7 @@ use super::{Skin, Skins, faces};
 use crate::{
     Instance,
     frame::{Turn, eye::Eye},
-    res::{POOL, Resources},
+    res::Resources,
 };
 use anyhow::Result;
 use glam::Vec3;
@@ -108,16 +108,21 @@ fn wants(res: &Resources, things: &[Instance], eye: &Eye, n: u64) -> Vec<Want> {
 }
 
 /// Den gemeinsamen Speicher für verformte Ecken verteilen.
-fn share(res: &Resources, all: &[Want], hairy: &BTreeSet<u32>) -> Skins {
-    let limit = POOL * 32;
-    let verts = |w: &Want, more: f32| {
+fn share(res: &mut Resources, all: &[Want], hairy: &BTreeSet<u32>) -> Skins {
+    let verts = |res: &Resources, w: &Want, more: f32| {
         let m = &res.meshes[res.skinned[w.s as usize].mesh as usize];
         let hair = if w.seen && hairy.contains(&w.s) { m.turf_need() } else { 0 };
         let rt = m.rt_need[!w.near as usize].max(hair);
         (if w.seen { Mesh::need(&m.info, w.error[0].min(w.error[1]) * more).max(rt) } else { rt }).min(m.vertex_count)
     };
     // Stehen zu viele Figuren direkt vor der Kamera, werden alle gemeinsam etwas gröber
-    let total = |more: f32| all.iter().map(|w| (verts(w, more) as u64 * 32).next_multiple_of(256)).sum::<u64>();
+    let sum = |res: &Resources, more: f32| {
+        all.iter().map(|w| (verts(res, w, more) as u64 * 32).next_multiple_of(256)).sum::<u64>()
+    };
+    let need = sum(res, 1.0);
+    let limit = res.skin_room(need);
+    let res = &*res;
+    let total = |more: f32| sum(res, more);
     let mut more = 1.0;
     while more < 1e4 && total(more) > limit {
         more *= 1.2;
@@ -125,7 +130,7 @@ fn share(res: &Resources, all: &[Want], hairy: &BTreeSet<u32>) -> Skins {
     let mut out = BTreeMap::new();
     let (mut at, mut full) = (0u64, false);
     for w in all {
-        let mut n = verts(w, more);
+        let mut n = verts(res, w, more);
         full |= at + n as u64 * 32 > limit;
         if full {
             // Die fernsten bleiben weg. Auf dem Platz der ersten zerrissen sie die Figur direkt vor der Kamera
@@ -146,7 +151,7 @@ fn share(res: &Resources, all: &[Want], hairy: &BTreeSet<u32>) -> Skins {
         at = (at + n as u64 * 32).next_multiple_of(256);
     }
     if full {
-        log::warn!("too many characters at once: at most {} million vertices fit into memory", POOL / 1_000_000);
+        log::warn!("too many characters at once: at most {} thousand vertices fit into memory", limit / 32_000);
     }
     out
 }

@@ -171,6 +171,10 @@ impl Stream {
         }
         Ok(())
     }
+    /// Darf der Vorrat an Seiten noch wachsen? Die ersten Stücke braucht jedes Bild
+    fn can_grow(&self, gpu: &Gpu) -> bool {
+        self.chunks.len() < self.most && (self.chunks.len() < 2 || gpu.has_room((CHUNK * PAGE) as u64))
+    }
     pub fn finish(&mut self) {
         if let Some(h) = &mut self.hands {
             h.stop();

@@ -1,5 +1,5 @@
 //! Bilder in die Blockformate der Grafikkarte umrechnen und mit ihren Mip-Stufen zu einer Textur packen.
-use super::{Format, Plane, TEX_VERSION, Texture};
+use super::{Format, Plane, TEX_VERSION, Texture, volume};
 use crate::color::srgb;
 use half::f16;
 use rayon::prelude::*;
@@ -95,4 +95,43 @@ pub(super) fn pack(mips: Vec<Plane>, f: Format, mean: [f32; 4]) -> Texture {
         }
     }
     Texture { version: TEX_VERSION, format: f, size, offsets, mean, data }
+}
+
+/// Volumen aus zwei Bytes je Punkt, auf der Karte halb so groß: Jede Schicht wird für sich in Blöcke gepackt. Rauch und
+/// Flammen haben weiche Verläufe, da sieht man es nicht
+pub fn thin_volume(size: [u32; 3], rg: &[u8]) -> Texture {
+    let [w, h] = [size[0] as usize, size[1] as usize];
+    // Am Rand angefangene Blöcke gehen mit den letzten Punkten weiter
+    let [bw, bh] = [w.next_multiple_of(4), h.next_multiple_of(4)];
+    let layer = |s: &[u8]| {
+        let mut full = Vec::with_capacity(bw * bh * 2);
+        for y in 0..bh {
+            let row = &s[y.min(h - 1) * w * 2..][..w * 2];
+            full.extend_from_slice(row);
+            (w..bw).for_each(|_| full.extend_from_slice(&row[w * 2 - 2..]));
+        }
+        intel_tex_2::bc5::compress_blocks(&intel_tex_2::RgSurface {
+            data: &full,
+            width: bw as u32,
+            height: bh as u32,
+            stride: bw as u32 * 2,
+        })
+    };
+    volume(size, Format::Bc5, rg.par_chunks(w * h * 2).flat_map_iter(layer).collect())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_thin_volume_has_whole_blocks_in_every_layer() {
+        let size = [6, 5, 3];
+        let t = thin_volume(size, &[200; 6 * 5 * 3 * 2]);
+        assert_eq!((t.format, t.size, t.data.len()), (Format::Bc5, size, 2 * 2 * 16 * 3));
+        // Eine glatte Fläche bleibt genau, wie sie war: Beide Enden jedes Blocks sind dieser Wert
+        assert!(t.data.chunks(8).all(|b| b[0] == 200 || b[1] == 200));
+        let t = thin_volume([56, 112, 56], &vec![0; 56 * 112 * 56 * 2]);
+        assert_eq!(t.data.len(), 56 * 112 * 56);
+    }
 }

@@ -10,7 +10,7 @@ use skald_core::{
     world::World,
 };
 use skald_gpu::{Gpu, LOAD};
-use skald_render::{MaterialDesc, Renderer, TexSet};
+use skald_render::{MaterialDesc, Renderer};
 use skald_work::part;
 use std::{
     collections::HashMap,
@@ -18,32 +18,32 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// Ab diesem Anteil geht, was keine Szene mehr braucht
-const ROOMY: f32 = 0.6;
 /// In so vielen Bildern werden alle Dinge einmal angesehen
 const ROUND: usize = 12;
 /// Kante, mit der beim Start alles beginnt, noch bevor feststeht, was zu sehen ist
 const FIRST: u32 = 512;
 /// Und so grob bleibt, was an keinem Ding hängt, etwa an Teilchen: Wie groß es zu sehen ist, weiß nur sein Shader
 const FREE: f32 = 1024.0;
-/// So lange bleibt eine feinere Textur, als nötig wäre
-const KEEP: Duration = Duration::from_secs(6);
 
 /// Wunsch für einen Satz
-struct Want {
+pub(super) struct Want {
     px: f32,
     /// Seitdem reicht auch weniger
-    since: Instant,
+    pub(super) since: Instant,
 }
 pub struct Stock {
     supply: Supply,
     ripen: Ripen,
     detail: Detail,
     pub need: Needs,
-    next: Needs,
-    want: HashMap<String, Want>,
+    pub(super) next: Needs,
+    pub(super) want: HashMap<String, Want>,
     /// Kleiner als 1, wenn der Speicher nicht für alles Gewünschte reicht
-    thrift: f32,
+    pub(super) thrift: f32,
+    /// Schon vorher werden Rauheit, Metall und Verdeckung gröber, siehe [`super::thrift`]
+    pub(super) slim: bool,
+    /// Absagen der Karte, die schon bedacht sind. Jede lässt den Texturen etwas weniger
+    pub(super) refused: u64,
     /// Anteil des Grafikspeichers, den das Spiel nutzt
     pub share: f32,
 }
@@ -58,6 +58,8 @@ impl Stock {
             next: Needs::default(),
             want: HashMap::new(),
             thrift: 1.0,
+            slim: false,
+            refused: 0,
             share: 0.84,
         })
     }
@@ -221,32 +223,22 @@ impl Stock {
             }
             a.px = px;
         }
-        self.thrift = self.saving(r);
+        self.refused = r.gpu.refusals();
+        let slim = self.slim;
+        (self.slim, self.thrift) = self.saving(r);
+        if slim != self.slim {
+            self.supply.slim(self.slim);
+            log::debug!("Roughness, metal and occlusion at {} size", if slim { "full" } else { "half" });
+        }
         true
     }
-    fn goal(&self, n: &str) -> u32 {
+    pub(super) fn goal(&self, n: &str) -> u32 {
         self.wish(n, self.thrift)
     }
     /// Kante in Punkten, wenn alles um `k` gröber wird
-    fn wish(&self, n: &str, k: f32) -> u32 {
+    pub(super) fn wish(&self, n: &str, k: f32) -> u32 {
         let rest = if self.detail.knows(n) { LEAST } else { level(FREE * k) };
         self.want.get(n).map_or(rest, |w| level(w.px * k))
-    }
-    /// Um wie viel gröber alles werden muss, damit es in den Speicher passt
-    fn saving(&self, r: &Renderer) -> f32 {
-        let (used, total) = r.gpu.memory();
-        let have: u64 = r.res.sets.values().map(|s| s.bytes).sum();
-        let room = (total as f64 * self.share as f64 - used.saturating_sub(have) as f64).max(256e6);
-        let cost = |s: &TexSet, px: u32| s.bytes as f64 * (px.min(s.full) as f64 / s.px.max(1) as f64).powi(2);
-        let mut k = 1.0f32;
-        while k > 0.05 {
-            let sum: f64 = r.res.sets.iter().map(|(n, s)| cost(s, self.wish(n, k))).sum();
-            if sum <= room {
-                break;
-            }
-            k *= 0.8;
-        }
-        k
     }
 
     fn meshes(&self, r: &Renderer, n: &Needs) -> Vec<Job> {
@@ -263,35 +255,10 @@ impl Stock {
             .sets
             .iter()
             .filter_map(|n| Some((n, r.res.sets.get(n)?, self.goal(n))))
-            .filter(|(_, s, px)| s.px < *px.min(&s.full))
-            .map(|(n, s, px)| (px as f32 / s.px as f32, Job::Set(n.clone(), px)))
+            .filter(|(_, s, px)| s.px < *px.min(&s.full) || s.slim && !self.slim)
+            .map(|(n, s, px)| (px as f32 / s.px as f32, Job::Set(n.clone(), px.max(s.px))))
             .collect();
         v.sort_by(|a, b| b.0.total_cmp(&a.0));
         v.into_iter().map(|x| x.1).collect()
-    }
-    /// Texturen, die schon länger viel feiner sind als nötig
-    fn coarser(&self, r: &Renderer) -> Vec<Job> {
-        let tight = self.thrift < 1.0;
-        let all = r.res.sets.iter().filter_map(|(n, s)| Some((n, s, self.want.get(n)?)));
-        all.filter(|(n, s, w)| {
-            let px = self.goal(n);
-            s.px > px * if tight { 1 } else { 2 } && (tight || w.since.elapsed() > KEEP)
-        })
-        .map(|(n, _, _)| Job::Set(n.clone(), self.goal(n)))
-        .collect()
-    }
-    /// Was keine Szene mehr braucht, geht Stück für Stück, sobald der Platz knapp wird.
-    fn tidy(&mut self, r: &mut Renderer) {
-        let (used, total) = r.gpu.memory();
-        if (used as f32) < total as f32 * ROOMY {
-            return;
-        }
-        let set = |n: &&String| !self.need.sets.contains(*n) && !self.next.sets.contains(*n);
-        let model = |n: &&String| !self.need.models.contains(*n) && !self.next.models.contains(*n);
-        if let Some(n) = r.res.sets.keys().find(set).cloned() {
-            r.res.drop_set(&n);
-        } else if let Some(n) = r.res.mesh_ids.keys().find(model).cloned() {
-            r.res.drop_mesh(&n);
-        }
     }
 }

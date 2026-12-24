@@ -1,6 +1,6 @@
 //! Streulicht des Objektivs: Spiegelbilder, Streifen, Staub. Das Überstrahlen selbst steht in `post`.
 use super::{FILE, Push, data::DevelopGpu, size};
-use crate::frame::{Ctx, pipes::F16, targets::Full};
+use crate::frame::{Ctx, pipes::F16, targets::Late};
 use anyhow::Result;
 use skald_gpu::{Cmd, Gpu, Image, ImageDesc, Pipe, Pipelines, vk};
 
@@ -43,7 +43,7 @@ impl Glare {
         cmd.sampled(&[&self.dust]);
         d.dirt_map = self.dust.tex;
     }
-    pub fn record(&self, cmd: &mut Cmd, x: &Ctx, q: &Push, d: &mut DevelopGpu, t: &Full) {
+    pub fn record(&self, cmd: &mut Cmd, x: &Ctx, q: &Push, d: &mut DevelopGpu, t: &Late) {
         let g = &x.v.env.glare;
         let Some((_, img)) = self.img.as_ref().filter(|_| g.flares > 0.0 || g.streak > 0.0) else { return };
         cmd.scope("glare", |cmd| {

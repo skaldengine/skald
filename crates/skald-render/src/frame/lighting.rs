@@ -70,7 +70,7 @@ impl Lighting {
         // `now` lebt nur in diesem Bild, `last` trägt die Wahl ins nächste
         let [now, last] = [t.pool[0].addr, t.pool[1].addr];
         let plain = q.reference as u32;
-        cmd.sampled(&g).storage(&t.noisy.each_ref());
+        cmd.anew(&t.noisy.each_ref()).sampled(&g).storage(&t.noisy.each_ref());
         if self.lamps.now.count > 0 {
             cmd.scope("lamps", |cmd| {
                 let mut v = [0; 12];
