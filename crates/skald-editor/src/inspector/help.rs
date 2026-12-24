@@ -120,6 +120,8 @@ mod tests {
         has("compute", "rate", "Steps per second");
         has("screen", "at", "before upscaling");
         has("screen", "strength", "costs nothing");
+        has("screen", "repeat", "p.old");
+        has("screen", "picture.format", "four numbers");
         has("cloth", "settle", "already been hanging");
     }
 }

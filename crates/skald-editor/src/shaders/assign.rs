@@ -51,6 +51,7 @@ pub fn menu(ui: &mut Ui, cx: &mut Cx, it: &It) {
     }
     for (on, icon, title, key) in [
         (d.screen, icons::FRAME_CORNERS, "Over the picture of this scene", "screen"),
+        (d.draw, icons::IMAGE, "Into a picture of this scene", "draw"),
         (d.light, icons::SUN, "As the light of this scene", "light"),
         (d.cell, icons::GRID_FOUR, "Let it compute in this scene", "compute"),
     ] {
@@ -113,6 +114,7 @@ fn add(p: &mut Project, name: &str, t: &Table) -> anyhow::Result<String> {
     Ok(name)
 }
 fn new_material(cx: &mut Cx, it: &It) {
+    bring(cx, it, "");
     let t = fresh(cx, it);
     let name = &it.shader.name;
     if let Some(n) = cx.ed.edit(&format!("New material with {name}"), |p| add(p, name, &t)) {
@@ -121,6 +123,7 @@ fn new_material(cx: &mut Cx, it: &It) {
     }
 }
 fn on_material(cx: &mut Cx, it: &It, name: &str) {
+    bring(cx, it, "");
     let new = fresh(cx, it);
     let old = users::look(cx, name);
     let all = onto(&old, &new, it.shader.does);
@@ -145,6 +148,7 @@ fn on_things(cx: &mut Cx, it: &It) {
     if all.is_empty() {
         return cx.ed.toasts.add(Tone::Bad, "Nothing you selected has a model. Select a thing you can see");
     }
+    bring(cx, it, "");
     let new = fresh(cx, it);
     let shader = &it.shader.name;
     let olds: BTreeMap<String, Table> =
@@ -185,22 +189,47 @@ fn give(cx: &mut Cx, it: &It, all: &[ThingId]) {
         })
     });
 }
-/// `key`: `screen`, `light` oder `compute`
+/// So heißt ein Schritt
+fn called(v: &Table) -> &str {
+    v.get("name").or(v.get("shader")).and_then(|n| n.as_str()).unwrap_or_default()
+}
+/// Was sein Kopf außerdem zeigt: Schritte, deren Speicher oder Bild er liest. Was die Szene schon hat, bleibt
+fn bring(cx: &mut Cx, it: &It, key: &str) {
+    let list = cx.ed.docs.list();
+    let has = |table: &str, t: &Table| {
+        let same = |v: &Value| v.as_object().is_some_and(|v| called(v) == called(t));
+        list.iter().any(|i| i.key == table && cx.ed.docs.p.values(i.id).is_some_and(same))
+    };
+    let new: Vec<_> = helpers(it.text, key).into_iter().filter(|(k, t)| !has(k, t)).collect();
+    if new.is_empty() || cx.ed.docs.inside.is_some() {
+        return;
+    }
+    let file = cx.ed.docs.main();
+    cx.ed.edit(&format!("Steps that {} needs", it.shader.name), |p| {
+        p.open(&file)?;
+        let all = new.into_iter();
+        all.map(|(k, t)| beside::add(p, std::slice::from_ref(&file), k, Value::Object(t)).map(drop))
+            .collect::<anyhow::Result<()>>()
+    });
+}
+/// `key`: `screen`, `draw`, `light` oder `compute`
 fn step(cx: &mut Cx, it: &It, key: &str) {
     let name = &it.shader.name;
     let table = if key == "compute" { "compute" } else { "screen" };
-    let mut t = with(said(name, it.text, table), name, it.values);
+    bring(cx, it, key);
+    let mut t = with(said(name, it.text, if key == "light" { table } else { key }), name, it.values);
     match key {
+        "draw" if !t.contains_key("picture") => drop(t.insert("picture".into(), json!({}))),
         // So finden ihn die anderen Shader
         "compute" if !t.contains_key("name") => drop(t.insert("name".into(), plain(name).into())),
         "light" => drop(t.insert("at".into(), "light".into())),
         "screen" if t.get("at").is_some_and(|a| a == "light") => drop(t.remove("at")),
         _ => {}
     }
-    let called = |v: &Value| v.get("name").or(v.get("shader")).and_then(|n| n.as_str()).unwrap_or_default().to_string();
-    let own = called(&Value::Object(t.clone()));
+    let own = called(&t).to_string();
     let list = cx.ed.docs.list();
-    let there = list.iter().find(|i| i.key == table && cx.ed.docs.p.values(i.id).is_some_and(|v| called(v) == own));
+    let same = |v: &Value| v.as_object().is_some_and(|v| called(v) == own);
+    let there = list.iter().find(|i| i.key == table && cx.ed.docs.p.values(i.id).is_some_and(same));
     if let Some(i) = there {
         cx.ed.toasts.add(Tone::Info, format!("The scene already has {own}, it is selected now"));
         return cx.ed.select.set([i.id.into()]);

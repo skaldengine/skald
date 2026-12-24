@@ -222,7 +222,7 @@ fn a_game_can_light_its_scenes_itself() {
     assert!(o.made["own_check.slang"].contains("own_light_of"));
     let d: Vec<ScreenDesc> = serde_json::from_str(r#"[{"shader": "drawn", "at": "light"}]"#).unwrap();
     ScreenDesc::check_all(&d).unwrap();
-    s.fits(d[0].at.hook(), "drawn", &Shade::new()).unwrap();
+    s.fits(d[0].hook(), "drawn", &Shade::new()).unwrap();
     let e = s.fits(ScreenAt::After.hook(), "drawn", &Shade::new()).unwrap_err();
     assert!(e.to_string().contains("float3 screen"));
 }

@@ -13,7 +13,7 @@ pub enum Given {
     Flag(bool),
     Number(f32),
     Many(Vec<f32>),
-    /// Name eines Textursatzes
+    /// Name eines Textursatzes oder eines Bildes, in das ein Schritt der Szene schreibt
     Name(String),
 }
 /// Werte nach Namen
@@ -25,7 +25,7 @@ impl Given {
         let n = v.kind.size();
         let mut out = [0.0; 4];
         match (self, v.kind) {
-            (Self::Name(_), Kind::Image) => {}
+            (Self::Name(_), Kind::Image | Kind::Picture) => {}
             (Self::Flag(b), Kind::Bool) => out[0] = *b as u8 as f32,
             (Self::Number(x), Kind::Bool) => out[0] = (*x != 0.0) as u8 as f32,
             (Self::Number(x), Kind::Int) => out[0] = x.round(),
@@ -46,7 +46,7 @@ impl OwnValue {
     pub fn given(&self) -> Given {
         let d = self.default;
         match self.kind {
-            Kind::Image | Kind::Grid => Given::Name(String::new()),
+            Kind::Image | Kind::Grid | Kind::Picture => Given::Name(String::new()),
             Kind::Bool => Given::Flag(d[0] != 0.0),
             Kind::Int | Kind::Float(1) => Given::Number(d[0]),
             Kind::Float(n) => Given::Many(d[..n].to_vec()),

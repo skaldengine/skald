@@ -8,6 +8,7 @@ mod given;
 mod look;
 mod note;
 mod parse;
+mod picture;
 mod prove;
 mod step;
 mod stock;
@@ -21,6 +22,8 @@ pub(crate) use given::names;
 pub use given::{Given, Shade};
 pub use look::{Hook, OwnLook};
 pub use parse::{Does, Kind, OwnValue};
+pub(crate) use picture::row_name;
+pub use picture::{PictureDesc, PictureFormat, PictureSize, check_pictures};
 pub(crate) use step::Grids;
 pub use step::{CellAnswer, CellAnswers, ComputeDesc, MOST_ASKED, ScreenAt, ScreenDesc, ScreenView};
 pub use stock::Stock;
@@ -190,7 +193,7 @@ impl Shelf {
             if let Some((_, label)) = self.sources.get(&format!("{name}.slang")) {
                 return anyhow!(
                     "{label} has none of the functions the engine calls: surface, move, hole, decal, water, particle, \
-                     ribbon, cell, speck, screen or light. Look at their spelling and at what they return, `skald docs \
+                     ribbon, cell, speck, screen, draw or light. Look at their spelling and at what they return, `skald docs \
                      shaders` lists them"
                 );
             }

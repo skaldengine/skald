@@ -131,7 +131,12 @@ const OWN: &[(&str, &str, &str)] = &[
     ("compute", "rate", "Steps per second"),
     ("compute", "wrap", "Goes on at the other side"),
     ("compute", "specks", "Drawn as particles"),
+    ("compute", "limit", "Warns when it takes longer"),
     ("screen", "at", "Where in the picture"),
+    ("screen", "repeat", "Turns, each reads the last"),
+    ("screen", "limit", "May take at most"),
+    ("screen", "picture.size", "Part of the screen"),
+    ("screen", "picture.format", "What a pixel holds"),
     ("joint", "a", "What moves"),
     ("joint", "b", "Hangs from"),
     ("joint", "at", "Pivot on what moves"),
@@ -203,6 +208,7 @@ const TABLES: &[(&str, &str, &str)] = &[
     ("entity", "plane", "Plane"),
     ("entity", "ladder", "Ladder"),
     ("entity", "rope", "Rope"),
+    ("screen", "picture", "Picture of its own"),
     ("water", "sim", "Water that rises and runs"),
     ("water", "swell", "Long waves"),
 ];
@@ -223,6 +229,7 @@ pub const PARTS: &[(&str, &str)] = &[
     ("contact", "Dirt, moisture and leaves where things touch the ground"),
     ("sim", "Water that fills rooms, runs off and piles up"),
     ("swell", "Waves that roll in from the sea"),
+    ("picture", "Writes into a picture that other shaders read, with `draw`"),
 ];
 
 pub fn title(path: &str) -> String {

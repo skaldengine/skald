@@ -30,7 +30,8 @@ pub use land::{GroundLook, LandLook, LandStream, Shown as LandShown};
 pub use overlay::Overlay;
 pub use own::{
     CellAnswer, CellAnswers, ComputeDesc, Does, Given, Hook, Kind as OwnKind, MOST_ASKED, OwnLook, OwnShader, OwnValue,
-    ScreenAt, ScreenDesc, ScreenView, Shade, ShaderFile, Shelf,
+    PictureDesc, PictureFormat, PictureSize, ScreenAt, ScreenDesc, ScreenView, Shade, ShaderFile, Shelf,
+    check_pictures,
 };
 pub use probe::{NOTHING, Seen};
 pub use quality::{Hdr, Level, Look, PRESETS, Quality, Rays, Upscaler, Upscaling, Vision};

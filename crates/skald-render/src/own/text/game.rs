@@ -80,7 +80,7 @@ pub(super) fn game(shelf: &Shelf) -> Result<String> {
     if speck {
         top.insert("own_speck.slang".into());
     }
-    let screen = shelf.shaders.iter().any(|s| s.does.screen);
+    let screen = shelf.shaders.iter().any(|s| s.does.screen || s.does.draw);
     if screen {
         top.insert("own_screen.slang".into());
     }
@@ -133,6 +133,7 @@ pub(super) fn game(shelf: &Shelf) -> Result<String> {
         out += &switch(shelf, "float3 own_screen_of(Frame* f, uint nr, uint at, own::Pixel p)", |s| {
             s.does.screen.then(|| format!("return own::{0}::screen(p, own::{0}::load_values(f, at));", s.space()))
         });
+        out += &drawn(|d| d.draw, "Pixel", "draw");
     }
     if light {
         out += &switch(shelf, "float3 own_light_of(Frame* f, uint nr, uint at, own::Lit p)", |s| {
@@ -180,6 +181,7 @@ fn load(s: &OwnShader) -> String {
                 "v.{n}.data = f->grids + uint(r.x);\n    v.{n}.size = int3(int(r.y), int(r.z), int(abs(r.w)));\n    \
                  v.{n}.wrap = r.w < 0;\n"
             ),
+            Kind::Picture => format!("v.{n}.id = int(r.x);\n    v.{n}.size = int2(int(r.y), int(r.z));\n"),
         };
     }
     t + "    return v;\n}\n"

@@ -2,6 +2,7 @@
 // Einstieg schreibt crates/skald-render/src/own/text.rs dazu.
 #pragma once
 #include "own_api.slang"
+#include "own_sight.slang"
 
 namespace own {
 
@@ -15,6 +16,7 @@ struct Cell {
     int number; // wievielter Schritt, ab 0
     float time; // Sekunden
     float dt; // Dauer eines Schritts
+    bool sight; // Strahlen gehen gerade. Im ersten Bild einer Szene gibt es noch keine Welt, die sie treffen könnten
 
     Grid was;
 
@@ -23,5 +25,7 @@ struct Cell {
     /// Letzter Stand an beliebiger Stelle, weich zwischen den Zellen
     float4 back(float3 at) { return was.at(at); }
     float4 back(float2 at) { return was.at(at); }
+    /// So weit ist es von from in Richtung dir bis zum nächsten Ding, in Metern. -1: nichts bis far
+    float ray(float3 from, float3 dir, float far = 100) { return sight ? own_feel(from, dir, far) : -1; }
 };
 }

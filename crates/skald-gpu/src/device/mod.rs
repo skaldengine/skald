@@ -96,6 +96,8 @@ pub struct Gpu {
     pub(crate) trail: Option<trail::Trail>,
     /// Siehe [`Self::world`]
     pub(crate) world: Mutex<Option<Arc<crate::Accel>>>,
+    /// Nummer des Bildes nach dem, das sie zuletzt gebaut hat, siehe [`Gpu::world_stands`]
+    pub(crate) world_at: AtomicU64,
 }
 
 impl Gpu {
@@ -131,6 +133,7 @@ impl Gpu {
         let mut gpu = Self {
             timeline: timeline(&dev)?,
             world: Mutex::new(None),
+            world_at: AtomicU64::new(0),
             imm_pool: Mutex::new(immediate_pool(&dev, card.family)?),
             mesh: ext::mesh_shader::Device::new(&instance, &dev),
             accel: khr::acceleration_structure::Device::new(&instance, &dev),

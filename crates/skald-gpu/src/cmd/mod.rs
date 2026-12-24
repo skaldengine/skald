@@ -64,6 +64,10 @@ impl Cmd {
     /// Zeit eines Abschnitts messen: auf der Karte und beim Aufschreiben auf diesem Thread.
     pub fn scope<R>(&mut self, name: &'static str, f: impl FnOnce(&mut Self) -> R) -> R {
         skald_work::part!(name);
+        self.scope_as(name, f)
+    }
+    /// Dasselbe mit einem Namen, den das Spiel gibt. Gemessen wird nur auf der Karte
+    pub fn scope_as<R>(&mut self, name: &str, f: impl FnOnce(&mut Self) -> R) -> R {
         let q = self.next_query;
         self.next_query += 2;
         let on = q + 1 < 256;

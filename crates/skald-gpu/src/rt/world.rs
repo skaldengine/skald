@@ -3,7 +3,7 @@ use super::Accel;
 use crate::{Buffer, Cmd, Gpu};
 use anyhow::Result;
 use ash::vk;
-use std::sync::Arc;
+use std::sync::{Arc, atomic::Ordering};
 
 /// Speicherlayout wie VkAccelerationStructureInstanceKHR.
 #[repr(C)]
@@ -57,6 +57,11 @@ impl Gpu {
         *w = Some(a.clone());
         Ok(a)
     }
+    /// Hat das Bild direkt vor diesem sie gebaut? Nur dann leben alle Netze noch, auf die sie zeigt
+    pub fn world_stands(&self) -> bool {
+        let n = self.frame_index();
+        n > 0 && self.world_at.load(Ordering::Relaxed) == n
+    }
     /// Eine weitere Welt. Shader erreichen sie über ihre Adresse: Den zweiten Platz im Feld `TLAS` liest Intel falsch.
     pub fn tlas(&self, max: u32) -> Result<Accel> {
         let g = [tlas_geo(0)];
@@ -82,6 +87,11 @@ impl Gpu {
 }
 
 impl Cmd {
+    /// Die Welt aus [`Gpu::world`] neu bauen
+    pub fn build_world(&self, a: &Accel, scratch: &Buffer, inst: &[TlasInstance]) {
+        self.build_tlas(a, scratch, inst);
+        self.gpu.world_at.store(self.gpu.frame_index() + 1, Ordering::Relaxed);
+    }
     pub fn build_tlas(&self, a: &Accel, scratch: &Buffer, inst: &[TlasInstance]) {
         let g = [tlas_geo(self.data(inst))];
         let info = vk::AccelerationStructureBuildGeometryInfoKHR::default()

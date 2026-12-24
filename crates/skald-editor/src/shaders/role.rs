@@ -17,6 +17,8 @@ pub enum Role {
     Decal,
     Water,
     Screen,
+    /// In ein eigenes Bild
+    Draw,
     Light,
     Particle,
     Ribbon,
@@ -31,6 +33,7 @@ pub fn roles(d: Does) -> Vec<Role> {
         (d.decal, Decal),
         (d.water, Water),
         (d.screen, Screen),
+        (d.draw, Draw),
         (d.light, Light),
         (d.particle && !d.cell, Particle),
         (d.ribbon, Ribbon),
@@ -45,6 +48,7 @@ impl Role {
             Decal => (icons::STICKER, "Decal"),
             Water => (icons::WAVES, "Water"),
             Screen => (icons::FRAME_CORNERS, "The picture"),
+            Draw => (icons::IMAGE, "A picture of its own"),
             Light => (icons::SUN, "The light"),
             Particle => (icons::SPARKLE, "Particles"),
             Ribbon => (icons::LINE_SEGMENTS, "Trails"),
@@ -57,6 +61,7 @@ impl Role {
             Ribbon => {
                 Some("Trails are drawn by scripts. Play the scene to see it, and change the values here meanwhile")
             }
+            Draw => Some("It draws a picture that other shaders read. Add both to the scene to see it"),
             Cell => Some("It computes a memory that other shaders read. Add it to the scene, and the picture shows it"),
             _ => None,
         }
@@ -79,19 +84,41 @@ pub struct Model {
     pub worn: Vec<(String, Table)>,
 }
 
-/// Eine Tabelle, die der Kopf dieses Shaders zeigt, siehe [`skald_start::shaders`]. `key`: `screen`, `water`, `compute`,
-/// `emitter`, leer: ein Material
+/// Eine Tabelle, die der Kopf dieses Shaders zeigt, siehe [`skald_start::shaders`]. `key`: `screen`, `draw`, `water`,
+/// `compute`, `emitter`, leer: ein Material
 pub fn said(name: &str, text: &str, key: &str) -> Table {
     let base = |n: &str| n.split(':').next().unwrap_or_default().to_string();
-    let kind =
-        |k: &str| if ["screen", "water", "compute", "emitter"].contains(&k) { k.to_string() } else { String::new() };
     let fits = |t: &toml::Table| t.get("shader").and_then(|s| s.as_str()).is_some_and(|s| base(s) == base(name));
-    let own = usage(text).into_iter().find(|(k, t)| kind(k) == key && fits(t));
+    let own = usage(text).into_iter().find(|(k, t)| kind(k, t) == key && fits(t));
     own.and_then(|o| serde_json::to_value(o.1).ok()?.as_object().cloned()).unwrap_or_default()
+}
+/// Art so einer Tabelle, wie [`said`] sie nennt
+fn kind(k: &str, t: &toml::Table) -> &'static str {
+    match k {
+        "screen" if t.contains_key("picture") => "draw",
+        "screen" => "screen",
+        "water" => "water",
+        "compute" => "compute",
+        "emitter" => "emitter",
+        _ => "",
+    }
+}
+/// Schritte im Kopf, die ein anderer Teil des Shaders liest: Rechenschritte und eigene Bilder. `key`: ohne diesen Teil
+pub fn helpers(text: &str, key: &str) -> Vec<(&'static str, Table)> {
+    let all = usage(text).into_iter().filter_map(|(k, t)| {
+        let table = match kind(&k, &t) {
+            k if k == key => return None,
+            "draw" => "screen",
+            "compute" => "compute",
+            _ => return None,
+        };
+        Some((table, serde_json::to_value(t).ok()?.as_object()?.clone()))
+    });
+    all.collect()
 }
 /// Werte, mit denen sein Kopf ihn zeigt
 pub fn values(name: &str, text: &str) -> Table {
-    let all = ["", "screen", "water", "compute", "emitter"].map(|k| said(name, text, k));
+    let all = ["", "screen", "draw", "water", "compute", "emitter"].map(|k| said(name, text, k));
     all.iter().find_map(|t| t.get("values")?.as_object().cloned()).unwrap_or_default()
 }
 /// Was außer Namen und Werten in das Material eines Shaders gehört. Sein Kopf darf es vorschlagen, den Rest verlangen seine
@@ -197,8 +224,11 @@ pub fn stage(
             t.scene = format!("[[entity]]\nname = \"it\"\neffect = \"{TRIAL}\"\n");
             return Some((AssetKind::Effect, t));
         }
-        Ribbon | Cell => return None,
+        Ribbon | Cell | Draw => return None,
     }
+    // Bilder und Speicher, aus denen er liest, stehen vor ihm
+    let before: String = helpers(text, "").iter().map(|(k, t)| format!("[[{k}]]\n{}\n", lines(t))).collect();
+    t.scene = before + &t.scene;
     if t.materials.is_empty() && [Thing, Decal].contains(&role) {
         t.materials = format!("[{TRIAL}]\n{}", lines(mat));
     }

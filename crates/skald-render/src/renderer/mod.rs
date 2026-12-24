@@ -64,6 +64,8 @@ pub struct Renderer {
     pub stats: Counts,
     /// Das Spiel läuft: Fehlende Geometrie kommt ein paar Bilder später. Sonst wartet das nächste Bild auf sie
     pub live: bool,
+    /// Es wird gerade gemessen, was die Schritte kosten, auch wenn die Uhr steht
+    pub measuring: bool,
     /// Ohne `live`: Nach dem letzten Bild kam Geometrie dazu, das nächste sieht also anders aus
     pub filled: bool,
     /// Figur aus `View::probe` und um wie viele Blendenstufen sie heller ist als ihr Hintergrund
@@ -121,6 +123,7 @@ impl Renderer {
             clock: 0,
             stats: Counts::default(),
             live: false,
+            measuring: false,
             filled: false,
             contrast: None,
             cells: Default::default(),

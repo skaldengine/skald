@@ -30,10 +30,22 @@ pub fn gpu(d: &mut Dev, s: &mut Session, a: &Args, frames: u32) -> Result<Value>
         "lights": { "on": on, "visible": visible },
         "warnings": warnings(s, sum),
     });
+    let own = own_steps(s, &t);
+    if !own.is_empty() {
+        j["shaders_of_the_game"] = own.into();
+    }
     if a.yes("memory") {
         j["memory"] = largest(s);
     }
     Ok(j)
+}
+/// Schritte aus `[[screen]]` und `[[compute]]` mit ihrer Zeit und ihrer Grenze. Ohne Zeit: Er läuft gerade nicht
+fn own_steps(s: &Session, times: &[(String, f32)]) -> Vec<Value> {
+    let w = s.e.game.world.borrow();
+    let screens = w.scene.screen.iter().map(|d| (format!("[[screen]] {}", d.key()), d.limit));
+    let all = w.scene.compute.iter().map(|d| (format!("[[compute]] {}", d.name), d.limit)).chain(screens);
+    let ms = |n: &String| times.iter().find(|t| t.0 == *n).map(|t| r2(t.1));
+    all.map(|(n, limit)| json!({ "step": n, "ms": ms(&n), "limit_ms": (limit > 0.0).then(|| r2(limit)) })).collect()
 }
 fn largest(s: &Session) -> Value {
     s.e.gpu.memory_by_name().iter().take(30).map(|(n, c, b)| json!([n, c, b >> 20])).collect()

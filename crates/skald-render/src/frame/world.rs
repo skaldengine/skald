@@ -56,7 +56,7 @@ impl World {
     pub fn record(&self, cmd: &Cmd, res: &Resources, skins: &Skins, all: &Rays, n: u64) {
         self.figures(cmd, res, skins, n);
         cmd.barrier();
-        cmd.build_tlas(&self.tlas, &self.scratch, &all.all);
+        cmd.build_world(&self.tlas, &self.scratch, &all.all);
         if !all.clear.is_empty() {
             cmd.build_tlas(&self.clear, &self.clear_scratch, &all.clear);
         }
