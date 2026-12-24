@@ -18,6 +18,8 @@ pub struct Entity {
     pub rot: Quat,
     pub scale: Vec3,
     pub prev: Mat4,
+    /// War im letzten Bild zu sehen. Sonst sagt `prev` nur, wo es einmal stand, und das Bild verschmierte bis dorthin
+    pub shown: bool,
     pub snow: f32,
     /// Nur Figuren: nass vom Regen, 0 bis 1
     pub wet: f32,

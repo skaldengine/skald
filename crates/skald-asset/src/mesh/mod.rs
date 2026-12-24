@@ -5,6 +5,7 @@ mod clean;
 mod cook;
 mod foliage;
 mod hierarchy;
+mod keep;
 mod morph;
 mod pack;
 mod paged;
@@ -14,6 +15,8 @@ mod raw;
 mod ray;
 mod rays;
 mod reach;
+mod seam;
+mod shadow;
 mod shrink;
 #[cfg(test)]
 mod tests;
