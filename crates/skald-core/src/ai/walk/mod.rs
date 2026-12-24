@@ -1,6 +1,7 @@
 //! Figuren gehen von selbst zu ihrem Ziel: Weg suchen (`plan`), ihm in Bögen folgen (`steer`), anderen ausweichen,
 //! über Lücken springen (`hop`), in Reihe und Glied bleiben (`slot`).
 mod hop;
+mod past;
 mod plan;
 mod slot;
 mod steer;

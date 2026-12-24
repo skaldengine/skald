@@ -128,7 +128,7 @@ local function stay(me, s, o, till)
     while not s.open or M.between(s.open) do
         if o.keep then
             if not o.keep() then break end
-        elseif time.now >= till then
+        elseif time.now >= till or o.over and o.over() then
             break
         end
         -- Beim Reden den ansehen, der gegenüber steht
@@ -144,7 +144,7 @@ local function stay(me, s, o, till)
 end
 
 -- Hingehen, hinsetzen, bleiben. Läuft in einem Ablauf. true, wenn alles klappte. o.use: was er dort tut. o.keep: So
--- lange das true ergibt, bleibt er, statt so lange, wie der Ort es sagt
+-- lange das true ergibt, bleibt er, statt so lange, wie der Ort es sagt. o.over: Ergibt das true, geht er früher
 function M.use(me, s, o)
     o = o or {}
     -- Als niemand hinsah, war er schon auf dem Weg dorthin oder dort: `skald/ai/remote`

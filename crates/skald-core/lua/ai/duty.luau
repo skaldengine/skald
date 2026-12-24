@@ -208,7 +208,9 @@ function M.routine(plan)
                     end
                 end
                 s = s or (if back and back.kind == kind then back else spots.find(me, kind))
-                if not s or not spots.use(me, s, { keep = keep }) then
+                -- Schlägt die Stunde, bleibt niemand sitzen, nur weil er sich gerade erst gesetzt hat
+                local function over() return (spots.now(plan, me)) ~= kind end
+                if not s or not spots.use(me, s, { keep = keep, over = over }) then
                     local p = nav:random(me.e.pos, 9)
                     if p then me:reach(p, { speed = 1.2 }, 20) end
                     me:scan(rand(2, 5))

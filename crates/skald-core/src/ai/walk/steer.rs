@@ -41,6 +41,7 @@ impl Walk {
         if m.phase == Phase::Hopping {
             return self.fly(m, id, nav, w);
         }
+        let want = self.past(m, (id, p, radius, height), want, &nav.nets[m.net].mesh);
         let v = self.dodge(m, (id, p, radius, height), want, &nav.nets[m.net].mesh, dt);
         self.pace(m, p, want.length(), dt, frame);
         let face = m.order.face.and_then(|f| w.get(f)).map(|f| flat(f.pos - p));
