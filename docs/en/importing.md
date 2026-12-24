@@ -174,7 +174,7 @@ An FBX file says which unit and which axes it uses. The import follows it: every
 | Hidden objects | Left out |
 | NURBS, subdivision, movements from a cache file | Left out, or taken as the coarse mesh |
 
-Pictures inside the file are used. Others are looked for where the file says, then by name next to the file and in `textures/`, `<file>.fbm/`, `../` and `../textures/`, also with another ending. A picture that is missing is named, and the material comes without it. Full paths such as `C:\work\wood.png` point to somebody else's computer, only their last part counts.
+Pictures inside the file are used. Others are looked for where the file says, as long as that is below its folder, then by name next to the file and in `textures/`, `<file>.fbm/`, `../` and `../textures/`, also with another ending. A picture that is missing is named, and the material comes without it. Full paths such as `C:\work\wood.png` point to somebody else's computer, only their last part counts.
 
 Most FBX files know nothing of metalness and roughness. Shininess becomes roughness, metal stays 0 unless the file says otherwise, and transparency is worked out from colour and factor. Materials of Blender, of 3ds Max (Physical, PBR) and of Arnold carry the real values, and those are taken. A bump picture becomes a normal map. Look at the materials after an import from an old file, and set `metal` and `rough` in `materials.toml` where they are wrong.
 
@@ -228,6 +228,8 @@ A file from the internet cannot be trusted, so every length, number and referenc
 | Edge of a picture | 16384 pixels, stored with 4096 |
 | Distance from the origin | 1000 km. Beyond it the unit is wrong, use `--scale` |
 | Length of a motion | One hour |
+
+Paths in a file are not trusted either. Pictures, buffers and `.mtl` files are only read below the folder of the model. If a path leads elsewhere, like `../../wood.png` or `C:\work\wood.png`, only its last part counts, and a file of this name next to the model is taken. The one exception is pictures of [FBX](#fbx) and OBJ files, which are also looked for by name one folder up. Scenes of Godot and Unity read nothing outside their project. A model whose picture is missing arrives without it, and the import names the picture.
 
 ## Materials
 

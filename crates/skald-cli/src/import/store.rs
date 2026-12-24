@@ -7,6 +7,7 @@ use skald_asset::RawMesh;
 impl Job<'_> {
     /// Textursätze schreiben, außer denen, die `skip` schon kennt
     pub fn write_sets(&self, i: &Import, skip: impl Fn(&str) -> bool) -> Result<()> {
+        self.claim(i.sets.iter().map(|s| s.name.as_str()).filter(|n| !skip(n)))?;
         for s in i.sets.iter().filter(|s| !skip(&s.name)) {
             println!(
                 "  Textures   textures/{}_*.png  {}",
@@ -20,8 +21,8 @@ impl Job<'_> {
     pub fn keep(&self, what: &str, dir: &str, name: &str, text: &str) -> Result<()> {
         let p = self.dir.join(dir).join(format!("{name}.toml"));
         if !p.exists() {
-            std::fs::create_dir_all(self.dir.join(dir))?;
-            std::fs::write(p, text.replace("\r\n", "\n"))?;
+            // Eine halbe Datei bliebe für immer, weil der nächste Import sie stehen lässt
+            skald_edit::write(&p, &text.replace("\r\n", "\n"))?;
             println!("  {what} {dir}/{name}.toml");
         }
         Ok(())

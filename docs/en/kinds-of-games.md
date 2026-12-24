@@ -68,4 +68,4 @@ art = ["meadow"]                     # anything else that is computed: src/art/<
 
 ## Coming from another engine
 
-[Coming from Unity](from-unity.md) and [Coming from Unreal](from-unreal.md) say what is called what, and what is missing.
+[Coming from Unity](from-unity.md), [Coming from Unreal](from-unreal.md) and [Coming from Godot](from-godot.md) say what is called what, and what is missing.

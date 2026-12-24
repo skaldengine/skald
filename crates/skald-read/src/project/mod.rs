@@ -219,6 +219,9 @@ fn seen(p: &Path, end: &str) -> anyhow::Result<()> {
     if end == "dds" || end == "ktx2" {
         return crate::picture::read(&crate::load(p)?, end).map(drop);
     }
+    if p.metadata()?.len() < 300 {
+        crate::load(p)?;
+    }
     let (w, h) = image::ImageReader::open(p)?.with_guessed_format()?.into_dimensions()?;
     anyhow::ensure!((1..=16384).contains(&w) && (1..=16384).contains(&h), "it has {w} x {h} pixels");
     Ok(())
