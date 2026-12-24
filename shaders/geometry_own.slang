@@ -4,6 +4,7 @@
 // Shader eines anderen Materials warten.
 #pragma once
 #include "geometry_resolve.slang"
+#include "geometry_tree.slang"
 
 groupshared uint MINE[64];
 groupshared uint START;
