@@ -49,7 +49,7 @@ const fn saving(bit: u32, name: &'static str, text: &'static str) -> Saving {
 pub const DENOISE_GROUP: u64 = 1 << 10;
 pub const WATER_UNSEEN: u64 = 1 << 17;
 pub const TRACKS_MARKS: u64 = 1 << 32;
-pub const SAVINGS: [Saving; 22] = [
+pub const SAVINGS: [Saving; 25] = [
     saving(
         DENOISE_GROUP.trailing_zeros(),
         "denoise_group",
@@ -69,6 +69,13 @@ pub const SAVINGS: [Saving; 22] = [
         "tracks_marks",
         "the map of tracks is worked on only where a mark falls or snow fills one",
     ),
+    saving(
+        33,
+        "materials_hidden",
+        "a layer of moss, snow, soil or rock is not read where it lies wholly under another",
+    ),
+    saving(34, "materials_side", "a surface without uv reads its second side only where that can show"),
+    saving(35, "materials_dry", "no noise for snow, wet edges and rain where none of them can reach"),
     saving(20, "glass_half", "every second pixel of glass asks its neighbours where they agree"),
     saving(21, "glass_pack", "pixels with glass move together before the card works on them"),
     saving(22, "glass_grid", "no ray searches for glass where the processor knows there is none"),

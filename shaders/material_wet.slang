@@ -13,6 +13,7 @@ bool wet_swash(inout Work w, VOut v) {
     float4 d = T2[w.f->damp_map].SampleLevel(S_LINEAR, u, 0);
     if (d.w < .02 || d.z < -50) return true;
     float over = v.world.y - w.f->damp_area.w - d.z;
+    if (SPARE_DRY && over >= .2) return true; // so weit zieht es auch mit Rauschen nicht hinauf
     float rau = vnoise(v.place * 2.7) - .4;
     // Wasser zieht ein Stück in den Stein hinauf
     float wet = smoothstep(.10, -.02, over - rau * .16) * smoothstep(.0, .45, d.w - (w.s.height - .3) * .35 - rau * .2);
@@ -36,8 +37,10 @@ bool wet_swash(inout Work w, VOut v) {
 /// Nasser Saum über dem Wasserspiegel, darunter grünlicher Belag
 void wet_shore(inout Work w, VOut v) {
     if (w.f->damp_map != NONE && wet_swash(w, v)) return;
-    float over = v.world.y - water_at(w.f, v.world.xz) - (vnoise(v.place * 2.7) - .3) * w.f->water_area.w;
-    float wet = smoothstep(w.f->water_area.w, 0, over) * (w.sss > .3 ? .4 : 1);
+    float edge = w.f->water_area.w, high = v.world.y - water_at(w.f, v.world.xz);
+    if (SPARE_DRY && high >= edge * 1.7) return;
+    float over = high - (vnoise(v.place * 2.7) - .3) * edge;
+    float wet = smoothstep(edge, 0, over) * (w.sss > .3 ? .4 : 1);
     if (wet > .01) {
         w.s.base *= lerp(1, .42, wet);
         w.s.rough = lerp(w.s.rough, .20 + .3 * w.s.rough * w.s.rough, wet);
@@ -55,6 +58,8 @@ void wet_falls(inout Work w, VOut v) {
         float u = abs(dot(r.xz, float2(-a.dir.y, a.dir.x))) - a.width * .5;
         float tief = abs(dot(r.xz, a.dir) + .4);
         float h = v.world.y - a.top.y;
+        // Das Rauschen verschiebt beide Ränder um höchstens 1.6 m
+        if (SPARE_DRY && dot(r, r) >= 65.7 && (max(u, tief - 1.8) >= 3.3 || h >= .6)) continue;
         float z = (vnoise(v.place * float3(1.3, .25, 1.3)) - .5) * 2.4 + (vnoise(v.place * 4.1) - .5) * .8;
         float nass = max(smoothstep(1.7, .2, max(u, tief - 1.8) + z) * smoothstep(.6, -.2, h),
                          smoothstep(6.5, 2, length(r) + z) * .85)

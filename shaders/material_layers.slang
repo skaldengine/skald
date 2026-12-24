@@ -88,13 +88,22 @@ Surf biplanar(Layer l, float3 p, float3 n, float3 dpx, float3 dpy, uint how = 0)
         s.n = normalize(n + m);
         return s;
     }
+    float2 w = saturate((float2(a[ma.x], a[me.x]) - .5773) / (1 - .5773));
+    w = pow(w, 1.0 / 1.5) + 1e-4;
+    // Unten zählt die höhere Seite allein, sobald die andere mehr als .25 darunter liegt. Reicht dieser auch die größte
+    // Höhe nicht, liest sie niemand
+    if (SPARE_SIDE && 1 + w.y * 2 <= s.height + w.x * 2 - .25) {
+        float3 m = 0;
+        m[ma.y] = s.n.x;
+        m[ma.z] = s.n.y * up;
+        s.n = normalize(n + m);
+        return s;
+    }
     // Wo die zweite Achse nichts beiträgt, braucht sie auch keine Tiefe
     if (a[me.x] <= .5773) how &= ~P_DEEP;
     Surf t = side(l, float2(p[me.y], p[me.z] * ue) * l.tile + .37, float2(dpx[me.y], dpx[me.z] * ue) * l.tile,
         float2(dpy[me.y], dpy[me.z] * ue) * l.tile, how,
         float3(SIGHT[me.y], SIGHT[me.z] * ue, n[me.x] < 0 ? -SIGHT[me.x] : SIGHT[me.x]));
-    float2 w = saturate((float2(a[ma.x], a[me.x]) - .5773) / (1 - .5773));
-    w = pow(w, 1.0 / 1.5) + 1e-4;
     // Höhe entscheidet mit, dadurch greifen die Flächen ineinander statt zu verschwimmen
     float hs = s.height + w.x * 2, ht = t.height + w.y * 2, mx = max(hs, ht) - .25;
     w = max(float2(hs, ht) - mx, 0);
@@ -189,6 +198,9 @@ Surf mix_surf(Surf a, Surf b, float t) {
 float height_blend(float ha, float hb, float t, float sharp) {
     return saturate((t * 2 - 1 + (hb - ha) * (1 - abs(t * 2 - 1))) * sharp * .5 + .5);
 }
+/// Schaut die obere Lage hier überhaupt heraus? Ihre Höhe ist nie größer als 1: Reicht auch die nicht, liest niemand
+/// ihre Texturen
+bool peeks(float ha, float t, float sharp) { return !SPARE_HIDDEN || height_blend(ha, 1, t, sharp) > 0; }
 
 /// Zweite, feine Struktur über einer gescannten Fläche. Farbe relativ zum Mittel der Textur: Der Scan behält seinen Ton
 void detail(inout Surf s, Layer l, float3 p, float3 n, float3 dx, float3 dy, float dist, float turn) {

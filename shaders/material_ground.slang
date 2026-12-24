@@ -37,6 +37,7 @@ void ground_weather(inout Work w, float2 p, bool schnee) {
 }
 /// Festgetretener Schnee
 void ground_packed(inout Work w, float2 p, float2 px, float2 py, float pack) {
+    if (!peeks(w.s.height, pack * .85, 3)) return;
     Layer pk = snow_layer(w.f->packed_base, w.f->packed_norm, w.f->packed_orm, .62);
     Surf q = fetch(pk, p * pk.tile, px * pk.tile, py * pk.tile);
     float k = height_blend(w.s.height, q.height, pack * .85, 3);
@@ -45,8 +46,12 @@ void ground_packed(inout Work w, float2 p, float2 px, float2 py, float pack) {
 }
 /// Zweite Lage: Erde, Pflaster oder Asche mit Glut
 void ground_second(inout Work w, VOut v, float2 p, float2 px, float2 py, float3 vt, bool schnee) {
-    Surf q = hex_surf(w.m.b, p * w.m.b.tile, px * w.m.b.tile, py * w.m.b.tile, vt, w.dist);
-    float k = height_blend(w.s.height * .7 + .3, q.height, v.color.g, 4);
+    float under = w.s.height * .7 + .3, k = 0;
+    Surf q = w.s;
+    if (peeks(under, v.color.g, 4)) {
+        q = hex_surf(w.m.b, p * w.m.b.tile, px * w.m.b.tile, py * w.m.b.tile, vt, w.dist);
+        k = height_blend(under, q.height, v.color.g, 4);
+    }
     // Am Rand taut der Schnee: dunkler und nasser
     float wet = saturate(v.color.g * 2.2) * (1 - k);
     w.s.base *= lerp(float3(1), schnee ? float3(.62, .70, .80) : float3(.72, .66, .58), wet);
@@ -54,7 +59,7 @@ void ground_second(inout Work w, VOut v, float2 p, float2 px, float2 py, float3 
     w.s = mix_surf(w.s, q, k);
     w.sss *= 1 - k;
     w.sparkle *= 1 - k;
-    if (v.color.a > 0) {
+    if (v.color.a > 0 && k > 0) {
         float gl =
             q.mask * k * v.color.a * (.55 + .45 * sin(w.f->time * 1.7 + vnoise(float3(p * 9, w.f->time * .5)) * 9));
         w.emissive += float3(9, 1.9, .16) * gl * w.i->glow;
@@ -65,7 +70,7 @@ void ground_moss(inout Work w, VOut v) {
     float mid = fbm_seen(v.place * 4.3 + 11, 3, foot_of(w.wx, w.wy) * 4.3);
     float k = height_blend(w.s.height, .52, saturate(v.color.b * 1.15 + (mid - .5) * .8), 4) * w.m.moss
         * (1 - smoothstep(.2, .7, v.color.g));
-    if (k > .01) {
+    if (k > .01 && peeks(w.s.height, saturate(k), 5)) {
         Surf q = moss_at(w.f, v.place, w.n, w.wx, w.wy, w.dist, mid);
         float3 mx = normalize(float3(1, 0, 0) - w.n * w.n.x), md = q.n - w.n;
         k = height_blend(w.s.height, q.height, saturate(k), 5);
@@ -79,6 +84,7 @@ void ground_moss(inout Work w, VOut v) {
 }
 /// Steile Stellen: Fels bricht durch, auf seinen Absätzen bleibt Schnee liegen
 void ground_rock(inout Work w, VOut v, bool schnee, float steep) {
+    if (!peeks(w.s.height, steep, 3)) return;
     Surf q = biplanar(w.m.c, v.place, w.n, w.wx, w.wy);
     if (w.dist < 38) {
         Layer l = w.m.c;

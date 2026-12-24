@@ -125,6 +125,7 @@ void land_pixel(uint3 id) {
     LandLook* l = (LandLook*)i->materials;
     Work w = {};
     w.f = f;
+    spare(f);
     w.i = i;
     v.place = v.world - f->origin;
     w.n = v.normal;

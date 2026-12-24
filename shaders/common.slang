@@ -137,6 +137,9 @@ static const uint T_COMPOSITE_LAMPS = 1u << 19; // erst die Kugel um eine leucht
 static const uint T_WATER_UNSEEN = 1u << 17; // ohne Wasser im Blick weder Wellen noch Oberfläche (CPU)
 // Ab Bit 32 steht das Bit in der zweiten Zahl, Frame.tests_b
 static const uint2 T_TRACKS_MARKS = uint2(0, 1u << 0); // Spuren nur dort rechnen, wo sich etwas ändert (CPU)
+static const uint2 T_MATERIALS_HIDDEN = uint2(0, 1u << 1); // eine Lage, die ganz unter der anderen liegt, liest niemand
+static const uint2 T_MATERIALS_SIDE = uint2(0, 1u << 2); // die zweite Seite einer Projektion nur, wo man sie sieht
+static const uint2 T_MATERIALS_DRY = uint2(0, 1u << 3); // kein Rauschen für Schnee und Nässe, wo keine hinkommt
 // Was am Glas gespart wird
 static const uint T_GLASS_HALF = 1u << 20; // jeden zweiten Punkt verfolgen, die anderen fragen ihre Nachbarn
 static const uint T_GLASS_PACK = 1u << 21; // Punkte mit Glas rücken in der Kachel zusammen
