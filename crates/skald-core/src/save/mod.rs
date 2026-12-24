@@ -9,6 +9,7 @@ mod fresh;
 mod here;
 mod line;
 mod look;
+mod profile;
 mod room;
 mod slots;
 mod thing;
