@@ -17,7 +17,7 @@ impl Living {
     pub(crate) fn ground_plan(&self) -> Option<Plan> {
         let mut p = match &self.paint {
             Some(p) => p.plan.clone(),
-            None if self.colors.is_none() && self.lines.is_empty() => return None,
+            None if self.has_nothing_drawn() => return None,
             // Ohne Stadt ist nichts gemalt. Farben und Linien brauchen trotzdem einen Plan, auf dem sie liegen
             None => {
                 Plan { per_m: 1.0, w: 2, h: 2, grid: Arc::new(vec![Plan::point(99.0, 0); 4]), ..Default::default() }
@@ -27,6 +27,11 @@ impl Living {
         p.lines = self.lines.clone();
         self.outlines(&mut p.lines);
         Some(p)
+    }
+    /// Ohne Stadt und ohne Striche braucht der Boden keinen Plan
+    fn has_nothing_drawn(&self) -> bool {
+        let hand = self.sim.factory.is_some() && !(self.ghosts.is_empty() && self.marked.is_empty());
+        self.colors.is_none() && self.lines.is_empty() && self.ghost_lines.is_empty() && !hand
     }
     /// Farbkarte neu, höchstens viermal je Sekunde
     pub(super) fn recolor(&mut self, now: f32) {
@@ -85,8 +90,9 @@ impl Living {
     }
     /// Ausgewählte Häuser und das geplante
     fn outlines(&self, out: &mut Vec<PlanLine>) {
-        let Some(t) = &self.sim.town else { return };
         out.extend_from_slice(&self.ghost_lines);
+        self.part_outlines(out);
+        let Some(t) = &self.sim.town else { return };
         let mut frame = |c: [Vec2; 4], color: u32| {
             out.extend((0..4).map(|k| PlanLine { a: c[k].into(), b: c[(k + 1) % 4].into(), width: 0.05, color }));
         };

@@ -41,6 +41,7 @@ impl Living {
     pub(super) fn anew(&mut self, w: &mut World) {
         self.bridges = Default::default();
         self.far = Default::default();
+        self.plant = super::factory::Plant::new(&self.sim);
         self.paint = super::paint::Paint::new(&self.sim);
         self.cleared = Default::default();
         self.bridges.fit(&self.sim, w);

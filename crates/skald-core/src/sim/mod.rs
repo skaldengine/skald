@@ -5,6 +5,7 @@ mod clear;
 mod colors;
 mod crowd;
 mod draw;
+mod factory;
 mod find;
 mod keep;
 mod look;
@@ -63,6 +64,8 @@ pub struct Living {
     pub(crate) share: share::Share,
     /// Wer als Menge gezeichnet wird
     far: crowd::Far,
+    /// Die Teile einer Fabrik
+    plant: factory::Plant,
     /// Zeit, die das letzte Bild brauchte, in Schritten der Simulation
     pub moved: f32,
 }
@@ -169,6 +172,7 @@ impl Living {
         let mut l = Self {
             name: name.into(),
             paint: paint::Paint::new(&sim),
+            plant: factory::Plant::new(&sim),
             sim,
             looks,
             bridges: Default::default(),
@@ -240,14 +244,17 @@ impl Living {
         let t = &self.sim.stage.tables[table];
         let walker = self.sim.town.as_ref().filter(|_| table == skald_sim::town::col::PEOPLE);
         let at = walker.and_then(|t| t.walker(&self.sim.stage, row, self.sim.clock.part())).map(|a| a.0);
-        let at = at.unwrap_or_else(|| Vec2::new(t.f(0)[row], t.f(1)[row]));
+        let wagon = self.sim.factory.as_ref().filter(|_| table == skald_sim::factory::col::WAGONS);
+        let wagon = || wagon.map(|f| f.wagon(&self.sim.stage, row, self.sim.clock.part()).0);
+        let at = at.or_else(wagon).unwrap_or_else(|| Vec2::new(t.f(0)[row], t.f(1)[row]));
         Vec3::new(at.x, w.ground(at.x, at.y), at.y)
     }
     /// Übersicht öffnen: eine Schicht oder eine der festen
     pub fn overlay(&mut self, what: Option<String>) -> Result<()> {
         if let Some(n) = &what {
             let s = &self.sim.desc;
-            let fixed = ["mood", "traffic", "work", "zones", "value"];
+            let plant = s.has_factory();
+            let fixed: &[&str] = if plant { &factory::SHOWS } else { &["mood", "traffic", "work", "zones", "value"] };
             let supply = n.strip_prefix("supply:").is_some_and(|n| s.supply.contains_key(n));
             let all = || {
                 let own = s.layer.keys().cloned().chain(s.supply.keys().map(|k| format!("supply:{k}")));

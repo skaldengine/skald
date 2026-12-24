@@ -35,14 +35,15 @@ pub struct Ways {
 impl Ways {
     pub fn new(g: &Grid, list: &List, tables: &mut [Table]) -> Self {
         pair(g, list, &mut tables[BELTS]);
-        let mut w = Self { all: vec![Way::default(); tables[BELTS].rows()], ..Self::default() };
-        let t = &tables[BELTS];
+        let all: &[Table] = tables;
+        let mut w = Self { all: vec![Way::default(); all[BELTS].rows()], ..Self::default() };
+        let t = &all[BELTS];
         for r in t.each() {
             let p = &list.parts[t.u(KIND)[r] as usize];
             let (cell, turn, pair) = (t.u(CELL)[r] as usize, t.u(TURN)[r], t.u(PAIR)[r]);
             let way = &mut w.all[r];
             (way.period, way.splits) = (p.period, p.is == PartIs::Splitter);
-            let out = |dir: u32| exit(g, list, tables, cell, dir & 3);
+            let out = |dir: u32| exit(g, list, all, cell, dir & 3);
             match p.is {
                 PartIs::Splitter => way.outs = [out(turn), out(turn + 1), out(turn + 3)],
                 // Hinein und drüben wieder heraus, unter allem hindurch
@@ -54,7 +55,7 @@ impl Ways {
                 _ => way.outs[0] = out(turn),
             }
         }
-        let m = &tables[MACHINES];
+        let m = &all[MACHINES];
         for r in m.each() {
             let p = &list.parts[m.u(KIND)[r] as usize];
             if !p.desc.open {
@@ -80,7 +81,7 @@ impl Ways {
                 }
             }
         }
-        w.sort(&tables[BELTS]);
+        w.sort(t);
         let t = &mut tables[BELTS];
         t.u_mut(FROM).iter_mut().zip(from).for_each(|(to, f)| *to = f);
         w

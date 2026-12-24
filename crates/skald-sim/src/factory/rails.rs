@@ -226,8 +226,7 @@ impl Factory {
 fn serve(v: &mut Rails, yard: &mut Yard, t: &mut Table, r: usize, rail: usize, tick: u32) {
     let at = (t.u(TO)[r] as usize).wrapping_sub(1);
     let gone = v.stop(at).is_none_or(|s| s.rail != rail);
-    let part = |t: &Table| &yard.list.parts[t.u(KIND)[r] as usize];
-    let holds = part(t).desc.holds;
+    let holds = yard.list.parts[t.u(KIND)[r] as usize].desc.holds;
     if gone {
         (t.u_mut(TASK)[r], t.u_mut(TO)[r]) = (ROAMS, 0);
         return;
