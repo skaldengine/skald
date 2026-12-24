@@ -1,0 +1,7 @@
+normal = "candles_n"
+glow = "candles_g"
+cell = [24, 40]
+foot = [12, 37]
+[clip.idle]
+frames = "0-3"
+speed = 8

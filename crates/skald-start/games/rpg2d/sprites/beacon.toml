@@ -1,0 +1,8 @@
+normal = "beacon_n"
+glow = "beacon_g"
+cell = [48, 88]
+foot = [24, 83]
+[clip.dark]
+frames = "0"
+[clip.lit]
+frames = "1"

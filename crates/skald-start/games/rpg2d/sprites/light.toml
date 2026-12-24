@@ -1,0 +1,7 @@
+normal = "light_n"
+glow = "light_g"
+cell = [20, 24]
+foot = [10, 20]
+[clip.idle]
+frames = "0-5"
+speed = 8

@@ -1,0 +1,13 @@
+normal = "coffer_n"
+glow = "coffer_g"
+cell = [28, 32]
+foot = [14, 29]
+[clip.shut]
+frames = "0"
+[clip.idle]
+frames = "1-4"
+speed = 7
+[clip.hop]
+frames = "5-9"
+speed = 10
+once = true

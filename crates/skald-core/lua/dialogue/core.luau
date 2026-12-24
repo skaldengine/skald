@@ -3,6 +3,8 @@ local logic = require("skald/logic")
 local D = {
     active = false,
     now = nil, -- laufendes Gespräch
+    -- Zeigt die Zeilen, nil = skald/subtitles: show(zeile), clear(zeile), wenn es mag auch rush(zeile) und ask(an)
+    display = nil,
     history = {}, -- { who, name, text, choice }
     memory = store._talks or { seen = {}, picked = {}, turn = {} },
     options = {

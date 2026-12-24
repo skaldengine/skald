@@ -139,6 +139,8 @@ Packages bring parts in the same way, see [Packages](packages.md).
 
 One thing at a time offers itself: the nearest one the player looks at. Scripts add a function: `parts.add(e, "use", { text = "Talk", run = function(who) … end })`. With `free = function(who) … end` it only offers itself while that returns true. Event `used`: `who, by`.
 
+In a [2D scene](2d.md) it works the same way, and so does everything that brings a `use` along, such as `offer`. The player is the entity called `hero`, and a figure of `skald/topdown` has to look at the thing. `require("skald/who").of(hero).still = true` holds all offers back, for example while someone talks.
+
 ### trigger
 
 | Key | Default | |

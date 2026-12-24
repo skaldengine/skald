@@ -3,6 +3,8 @@ local U = require("skald/ui")
 local M = require("skald/motion")
 local C = {}
 local asked = nil
+-- Wo sie stehen: Angaben für U.show
+function C.place() return { anchor = "bottom", margin = 70 } end
 
 local GOLD, PALE = { 0.95, 0.78, 0.46, 1 }, { 0.93, 0.92, 0.88, 0.92 }
 -- Eine Antwort. e: text, old (schon gewählt), choice.tags
@@ -44,13 +46,15 @@ end
 function C.ask(list, secs, talk)
     local a = { list = list, t = 0 }
     asked = a
+    local o = C.place()
+    o.modal, o.back, o.time = true, false, 0.18
     U.show("choices", function()
         local rows = {}
         for i, e in list do
             table.insert(rows, C.row(e, i, function() a.got = i end))
         end
         return C.box(rows, if secs then 1 - a.t / secs else nil)
-    end, { modal = true, back = false, anchor = "bottom", margin = 70, time = 0.18 })
+    end, o)
     while not a.got and not a.gone do
         a.t += wait_real(0)
         if talk and talk.stopped then break end

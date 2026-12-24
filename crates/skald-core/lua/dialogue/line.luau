@@ -92,7 +92,11 @@ return function(t, line)
     act(t, line, e, other)
     frame(t, line, e, other, secs)
     t.last = e or t.last
-    local shown = subtitles.show({ who = name, text = text, secs = secs, color = c and c.color, quiet = t.quiet })
+    local display = D.display or subtitles
+    local shown = display.show({
+        who = name, key = line.who, text = text, secs = secs, color = c and c.color, quiet = t.quiet,
+        voiced = secs ~= stands,
+    })
     -- #cut: Der Nächste fällt ins Wort
     local cut = line.tags.cut
     local stop_at = if cut then secs - (tonumber(cut) or 0.35) else secs
@@ -103,7 +107,11 @@ return function(t, line)
         at += wait_real(0)
         if t.stopped then break end
         if stage.fast and at > 0.05 then break end
-        if t.next and at > 0.15 then break end
+        if t.next and at > 0.15 then
+            -- Wird die Zeile noch geschrieben, zeigt die Taste erst einmal den Rest
+            if not (display.rush and display.rush(shown)) then break end
+            t.next = false
+        end
         -- Lange Rede: einmal kurz auf den Zuhörer
         if t.camera and not looked and secs > 6 and at > secs * 0.55 and other and not line.tags.cam then
             looked = true
@@ -120,5 +128,5 @@ return function(t, line)
     t.back, t.next = nil, false
     -- Spricht schon jemand anderes, gehört die Stimme ihm
     if voice.turn == turn and (not t.quiet or not D.active) then voice.stop() end
-    subtitles.clear(shown)
+    display.clear(shown)
 end

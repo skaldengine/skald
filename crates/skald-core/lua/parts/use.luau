@@ -12,15 +12,24 @@ local Use = {
 local chosen = {} -- Spieler → { part, k = Deckkraft, held = Sekunden }
 local running = false
 
+-- Blickrichtung. In einem flachen Bild weiß sie nur, wer die Figur bewegt; ohne ihn zählt allein die Nähe
+local function sight(p)
+    if canvas.active then
+        local mover = who.movers[p.e]
+        return mover and mover.dir
+    end
+    return if p.yaw then dir_of(p.yaw) else flat(p.e.forward)
+end
 local function best(p)
-    local e = p.e
-    local ahead = if p.yaw then dir_of(p.yaw) else flat(e.forward)
+    local e, ahead = p.e, sight(p)
     local top, score = nil, math.huge
     for _, u in P.all("use") do
         local d = u:at() - e.pos
-        local far = vector.magnitude(flat(d))
-        if far > u.o.reach or math.abs(d.y) > 2.2 or u.done or u.o.free and not u.o.free(e) then continue end
-        local side = if far > 0.05 then vector.dot(d / far, ahead) else 1
+        d = if canvas.active then v2(d.x, d.y) else d
+        local far = vector.magnitude(if canvas.active then d else flat(d))
+        if far > u.o.reach or not canvas.active and math.abs(d.y) > 2.2 then continue end
+        if u.done or u.o.free and not u.o.free(e) then continue end
+        local side = if far > 0.05 and ahead then vector.dot(d / far, ahead) else 1
         local s = far + (1 - side) * 1.2
         if side > -0.25 and s < score then
             top, score = u, s
