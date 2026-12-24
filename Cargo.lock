@@ -3760,7 +3760,17 @@ dependencies = [
  "serde",
  "skald-asset",
  "skald-files",
+ "skald-tones",
  "toml",
+]
+
+[[package]]
+name = "skald-tones"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "rayon",
+ "skald-sound",
 ]
 
 [[package]]

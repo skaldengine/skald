@@ -27,6 +27,7 @@ skald-net = { path = "crates/skald-net" }
 skald-work = { path = "crates/skald-work" }
 skald-editor = { path = "crates/skald-editor" }
 skald-sound = { path = "crates/skald-sound" }
+skald-tones = { path = "crates/skald-tones" }
 skald-edit = { path = "crates/skald-edit" }
 skald-matter = { path = "crates/skald-matter" }
 skald-read = { path = "crates/skald-read" }
