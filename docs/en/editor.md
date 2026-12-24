@@ -486,6 +486,7 @@ Add `pub mod census;` to `lib.rs` and `&crate::census::PANEL` to `PANELS`. Its c
 | `cx.ed.library` | everything the game has. `names(kind)`, `has(kind, name)`, `thumbs.get(ctx, entry)` |
 | `cx.ed.ask(Ask::…)` | jobs for after the interface: open a scene, play, rebuild |
 | `cx.ed.run("edit.undo")` | run a command |
+| `crate::code::go(cx, "scripts/a.luau:12")` | from a message to the place it names: script, thing of the open scene, or the panel for this file |
 | `cx.ed.toasts`, `cx.ed.prefs`, `cx.ed.keys`, `cx.ed.play` | short messages, preferences, shortcuts, state of playing |
 | `cx.live` | the running engine, `None` while the game loads: `a` files, `r` renderer, `game.world` |
 
