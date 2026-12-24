@@ -12,6 +12,12 @@ float3 varied(Work w) {
     float a = w.i->variation, b = frac(a * 7.31), k = w.m.vary;
     return (1 + (a - .5) * .8 * k) * lerp(float3(1), float3(1.10, 1, .88), (b - .5) * 2 * max(k - .2, 0));
 }
+/// k: so viel davon liegt unter Schnee
+void snow_mean(inout Work w, float k) {
+    w.s.base = lerp(w.s.base, T2[w.f->snow_base].SampleLevel(S_REPEAT, float2(.5), 12).rgb, k);
+    w.s.rough = lerp(w.s.rough, .8, k);
+    w.sss = max(w.sss * (1 - k), .55 * k);
+}
 /// Schnee im Mittel, ohne seine Struktur
 void foliage_snow(inout Work w, VOut v) {
     float cover = w.i->snow * w.m.snow_scale;
@@ -19,10 +25,7 @@ void foliage_snow(inout Work w, VOut v) {
         float flake = vnoise_seen(v.place * 5, foot_of(w.wx, w.wy) * 5) * .875 - .5;
         float up = w.n.y + (w.s.height - .5) * -.25 + flake * .55 + (v.color.r - 1) * .4;
         float k = max(smoothstep(1.02 - cover * .85, 1.22 - cover * .85, up), v.color.g);
-        k = lerp(.06, .94, smoothstep(.15, .85, k));
-        w.s.base = lerp(w.s.base, T2[w.f->snow_base].SampleLevel(S_REPEAT, float2(.5), 12).rgb, k);
-        w.s.rough = lerp(w.s.rough, .8, k);
-        w.sss = max(w.sss * (1 - k), .55 * k);
+        snow_mean(w, lerp(.06, .94, smoothstep(.15, .85, k)));
     }
 }
 void foliage_far(inout Work w, VOut v) {

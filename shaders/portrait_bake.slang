@@ -20,7 +20,7 @@ static const uint FINE = 4;
 
 struct Leaf {
     float3 color, n;
-    float open, sss, t;
+    float open, sss, laid, up, t;
 };
 /// Was dort als Erstes steht. t < 0: nichts
 Leaf leaf_at(Frame* f, float3 o, float3 d, float tmax, float foot) {
@@ -56,9 +56,13 @@ Leaf leaf_at(Frame* f, float3 o, float3 d, float tmax, float foot) {
     }
     l.color *= lerp(.82, 1.18, vc.b);
     l.n = normalize(a.normal * w.x + b.normal * w.y + c.normal * w.z);
-    if (dot(l.n, d) > 0) l.n = -l.n;
+    // Ein Blatt ohne eigene Rückseite behält seine Normale, auch von unten gesehen: so auch das Netz in material.slang
+    if ((mt.flags & M_TWO_SIDED) != 0 && dot(l.n, d) > 0) l.n = -l.n;
     l.open = vc.r;
     l.sss = mt.sss;
+    l.laid = vc.g;
+    // So weit zeigt es nach oben und ins Freie, wie `up` in foliage_snow
+    l.up = saturate(l.n.y + (vc.r - 1) * .4);
     l.t = q.CommittedRayT();
     return l;
 }
@@ -70,6 +74,7 @@ void bake(uint3 id: SV_DispatchThreadID) {
     float wide = pc.ball.w * PORTRAIT_WIDE, foot = 2 * wide / float(PORTRAIT_EDGE * FINE);
     float3 color = 0, shape = 0;
     float deep = 0, open = 0, sss = 0, hits = 0;
+    float2 snow = 0;
     [loop]
     for (uint k = 0; k < FINE * FINE; k++) {
         float2 q = (float2(id.xy) + (float2(k % FINE, k / FINE) + .5) / float(FINE)) / float(PORTRAIT_EDGE) * 2 - 1;
@@ -81,6 +86,7 @@ void bake(uint3 id: SV_DispatchThreadID) {
         deep += saturate(1 - l.t / (2 * wide));
         open += l.open;
         sss += l.sss;
+        snow += float2(l.laid, l.up);
     }
     float all = float(FINE * FINE);
     // Speicherbilder kennen kein sRGB: hier von Hand
@@ -89,5 +95,5 @@ void bake(uint3 id: SV_DispatchThreadID) {
     uint2 at = uint2(pc.pic % PORTRAIT_SIDE, pc.pic / PORTRAIT_SIDE) * PORTRAIT_EDGE + id.xy;
     RW[pc.color][at] = float4(c, hits / all);
     RW[pc.shape][at] = float4(shape / all, deep / all);
-    RW[pc.inner][at] = float4(open / all, saturate(sss / all), 0, 0);
+    RW[pc.inner][at] = float4(open / all, saturate(sss / all), snow / all);
 }

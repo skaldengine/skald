@@ -18,7 +18,7 @@ struct Portrait {
     float4 ball; // Hüllkugel im Modell
     uint color; // Farbe, Deckung
     uint shape; // Normale im Modell, Tiefe zum Betrachter hin
-    uint inner; // offener Himmel, Durchscheinen
+    uint inner; // offener Himmel, Durchscheinen, fester Schnee, was nach oben zeigt
     uint material; // Material seiner Blätter
 };
 /// Aus welcher Richtung ein Bild aufgenommen ist: die obere Halbkugel, auf ein Quadrat gefaltet. Der Rand des Bogens

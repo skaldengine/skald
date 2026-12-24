@@ -81,6 +81,15 @@ float under_trees(Instance* i, Portrait* p, float3 world, float dist) {
     return lerp(1, lerp(.35, 1, smoothstep(.15, .85, (world.y - low) / max(high - low, .1))), far);
 }
 
+/// Dasselbe wie foliage_snow, im Mittel über alle Nadeln eines Bildpunkts: Die Schwelle verschwimmt um das, was sie
+/// und die Flocken streuen. laid: x von Hand gemalter Schnee, y wie weit es nach oben zeigt
+void portrait_snow(inout Work w, float2 laid) {
+    float cover = w.i->snow * w.m.snow_scale;
+    if (cover <= 0 || (w.m.flags & M_NO_SNOW) != 0) return;
+    float mid = 1.02 - cover * .85, k = smoothstep(mid - .4, mid + .4, laid.y) * saturate(cover * 5);
+    snow_mean(w, lerp(.06, .94, 1 - (1 - k) * (1 - saturate(laid.x))));
+}
+
 [shader("compute")] [numthreads(8, 8, 1)]
 void resolve_portrait(uint3 id: SV_DispatchThreadID) {
     if (any(id.xy >= pc.size)) return;
@@ -97,7 +106,7 @@ void resolve_portrait(uint3 id: SV_DispatchThreadID) {
     Shot s = portrait_shot(f, i, p, n - 1 & 127, v.pixel);
     float4 color = T2[NonUniformResourceIndex(p->color)].SampleLevel(S_LINEAR, s.uv, s.mip);
     float3 shape = T2[NonUniformResourceIndex(p->shape)].SampleLevel(S_LINEAR, s.uv, s.mip).rgb;
-    float2 inner = T2[NonUniformResourceIndex(p->inner)].SampleLevel(S_LINEAR, s.uv, s.mip).rg;
+    float4 inner = T2[NonUniformResourceIndex(p->inner)].SampleLevel(S_LINEAR, s.uv, s.mip);
     float all = max(color.a, .02);
     Work w = {};
     w.f = f;
@@ -130,7 +139,7 @@ void resolve_portrait(uint3 id: SV_DispatchThreadID) {
     w.s.rough = w.m.a.rough * .85;
     w.sss = saturate(inner.g / all);
     if ((w.m.flags & M_CUT) != 0 && w.sss > w.m.sss * .5) w.special = LEAF * 4;
-    foliage_snow(w, v);
+    portrait_snow(w, inner.ba / all);
     crown(w, v);
     w.s.base *= under_trees(i, p, v.world, w.dist);
     weathered(w, v);

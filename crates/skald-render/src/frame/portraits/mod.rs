@@ -162,7 +162,7 @@ impl Sheet {
         let images = [
             image("portrait colour", F::R8G8B8A8_SRGB)?,
             image("portrait shape", F::R8G8B8A8_UNORM)?,
-            image("portrait inside", F::R8G8_UNORM)?,
+            image("portrait inside", F::R8G8B8A8_UNORM)?,
         ];
         let m = &res.meshes[mesh as usize];
         let [color, shape, inner] = [0, 1, 2].map(|k: usize| images[k].tex);
