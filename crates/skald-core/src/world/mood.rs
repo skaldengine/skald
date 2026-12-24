@@ -2,6 +2,7 @@
 use super::World;
 use crate::assets::Assets;
 use anyhow::{Context, Result, ensure};
+use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use skald_render::Env;
 use std::{
@@ -19,7 +20,7 @@ pub struct Moods {
     /// Von Hand gesetzte Werte, die keine Stimmung überdeckt: Pfad wie `grade.tint` und was vorher dort stand
     pins: BTreeMap<String, Value>,
 }
-#[derive(Clone)]
+#[derive(Clone, Serialize, Deserialize)]
 struct Layer {
     name: String,
     weight: f32,
@@ -94,6 +95,16 @@ impl Moods {
             self.layers.drain(..k);
         }
         self.layers.retain(|l| l.weight > 0.0 || l.speed > 0.0);
+    }
+    /// Für den Spielstand: was gilt und kommt, und was von Hand gesetzt ist
+    pub fn note(&self) -> Option<Value> {
+        let any = !self.layers.is_empty() || !self.pins.is_empty();
+        any.then(|| json!({"layers": self.layers, "pins": self.pins}))
+    }
+    pub fn recall(&mut self, v: &Value) {
+        let layers = v.get("layers").and_then(|l| Vec::<Layer>::deserialize(l).ok());
+        self.layers = layers.unwrap_or_default().into_iter().filter(|l| self.files.contains_key(&l.name)).collect();
+        self.pins = v.get("pins").and_then(|p| BTreeMap::deserialize(p).ok()).unwrap_or_default();
     }
     /// Von einer Szene zur nächsten mitnehmen, was es dort auch gibt
     pub fn inherit(&mut self, old: &Self) {

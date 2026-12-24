@@ -222,7 +222,7 @@ impl Audio {
             AudioCmd::Value { name, .. } => self.tell(format!("audio:set(\"{name}\") did not get a number")),
             AudioCmd::Music(t) => self.music.tell(t, &self.book, &mut self.board, &mut self.lib, self.tape),
             AudioCmd::Pass { shift, ids } => self.pass(shift, &ids),
-            AudioCmd::Cut => self.cut(),
+            AudioCmd::Cut { loaded } => self.cut(loaded),
             AudioCmd::StopAll { fade } => self.silence(fade),
         }
     }

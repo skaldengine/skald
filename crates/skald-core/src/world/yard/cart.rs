@@ -63,6 +63,10 @@ impl World {
             let k = self.yard.carts.iter().position(|c| c.id == id).unwrap();
             let c = self.yard.carts.remove(k);
             for (w, d) in c.wheels.iter().zip(&c.desc.wheel) {
+                // Nach dem Laden liegen sie schon irgendwo
+                if self.get(*w).is_none_or(|e| e.body.is_some()) {
+                    continue;
+                }
                 let ball = ColliderDesc { shape: "sphere".into(), size: vec![d.radius * 0.9], ..Default::default() };
                 let _ = self.loosen(*w, ball, 18.0);
                 self.phys.impulse(*w, Vec3::Y * 1.5, Vec3::ZERO);
