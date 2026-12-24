@@ -1,12 +1,13 @@
 -- Hands of a person for the bots of scene pvp: keys and mouse for one step. Goes where its team is needed,
 -- aims, shoots, reloads, throws, changes weapon, view and equipment. `p` is whose hands they are, by default the first
--- one at the screen.
+-- one at the screen. `to`: where to go instead, { pos, use, exact }.
 -- Nearest enemy the player could hit from where the eye is
 local function target(g, me)
     local best, near
     local s = me.s
     for _, p in g.players do
-        if not p.alive or p.team == me.team or not p.e.visible then continue end
+        -- Without teams everybody has the same empty one
+        if p == me or not p.alive or p.team == me.team and p.team ~= "" or not p.e.visible then continue end
         local to = p.e.pos + v3(0, 1.2, 0)
         local way = to - s:eye()
         local d = vector.magnitude(way)
@@ -19,7 +20,7 @@ end
 local function turn(from, to) return (to - from + 180) % 360 - 180 end
 
 local mind = {}
-return function(g, beat, dt, p)
+return function(g, beat, dt, p, to)
     p = p or g.me
     local s, t, play = p.s, time.now, p.s.seat
     local m = mind[p.key] or { lost = 0 }
@@ -28,7 +29,7 @@ return function(g, beat, dt, p)
     local foe, d = target(g, p)
     local want, up = s.s.yaw, 0
     -- Where the mode has no place to go to: loot, the circle, or the others
-    local wish = if g.mode.goal then g.mode.goal(g, p) else require("skald/match").goal({ s = s })
+    local wish = to or (if g.mode.goal then g.mode.goal(g, p) else require("skald/match").goal({ s = s }))
     -- With the charge or a flag there is no time for a fight, only while waiting at home
     if foe and not (s.carries and wish and not wish.hold) then
         want = yaw_to(s:eye(), foe)
