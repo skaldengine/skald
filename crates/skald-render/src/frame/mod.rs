@@ -66,7 +66,7 @@ pub use targets::{Inner, Targets, Want};
 pub use trial::*;
 pub use upscale::{Libraries, Method};
 
-use crate::{MAX_INST, Renderer, View, land::LandGpu};
+use crate::{MAX_INST, Renderer, ScreenAt, View, land::LandGpu};
 use anyhow::{Context, Result};
 use ctx::Ctx;
 use eye::Eye;
@@ -243,6 +243,7 @@ impl Renderer {
         p.composite.record(cmd, &x, &p.fog, &p.sky);
         // Vor Glas, Wasser und Teilchen: Sie alle fragen die Tiefe, was vor ihnen steht
         p.cards.record(cmd, &x, &p.fog, now)?;
+        p.screens.record(cmd, &x, ScreenAt::Solid, p.geometry.visible())?;
         p.glass.prepare(cmd, &x, &p.fog);
         fx.record(cmd, &x, &p.water, &self.res.meshes)?;
         p.volumes.record(cmd, &x, &self.res.volumes)?;
@@ -256,12 +257,12 @@ impl Renderer {
         p.particles.record(cmd, &x, (&p.water, &p.fog, &p.glass, &p.weather), smoke);
         p.motes.record(cmd, &x, &p.fog);
         p.haze.record(cmd, &x, &*fx, &p.glass, false)?;
-        p.screens.record(cmd, &x, false)?;
+        p.screens.record(cmd, &x, ScreenAt::Before, p.geometry.visible())?;
         p.upscale.record(cmd, &x, Method::of(&self.upscaling.name));
         let rest = cmd.scope("post", |cmd| {
             let taste = &post::Taste { q: &self.quality, l: &self.look, hdr: self.hdr, n: self.n };
             let rest = p.post.record(cmd, &x, taste, &self.luts);
-            p.screens.record(cmd, &x, true)?;
+            p.screens.record(cmd, &x, ScreenAt::After, p.geometry.visible())?;
             p.snap.record(cmd, &x.t.full.ldr, self.n)?;
             anyhow::Ok(rest)
         })?;

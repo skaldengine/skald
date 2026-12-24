@@ -205,6 +205,7 @@ Read and write:
 | `dissolve` | 0 = solid, 1 = gone. The surface breaks up in patches. Below 0 it is evenly see-through instead, -0.6 = 60 %, for ghosts, and its shadow gets paler with it. |
 | `power` | Power of the entity's light |
 | `channels` | [Light channels](lights.md#channels) it listens to, a list of numbers |
+| `mark` | 0–255: a number that a [shader over the whole picture](shaders.md#what-is-seen-there) can read, for outlines |
 | `wet` | 0 = dry, 1 = soaked. Characters get wet in [rain](weather.md#what-gets-wet-and-white) and up to the waterline in water, and dry again. |
 | `climb` | As in the scene file: true, false or nil |
 | `fire`, `fire_tint` | Power of its fire, and its tint as a vector |

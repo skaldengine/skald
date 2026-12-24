@@ -3,7 +3,7 @@ use super::World;
 use crate::scene::SceneDesc;
 use anyhow::{Context, Result, anyhow, ensure};
 use serde_json::{Map, Value, json};
-use skald_render::{Hook, OwnLook, ScreenAt, ScreenDesc, ScreenView, Shade, Shelf};
+use skald_render::{Hook, OwnLook, ScreenDesc, ScreenView, Shade, Shelf};
 
 struct Screen {
     desc: ScreenDesc,
@@ -42,7 +42,7 @@ impl Screens {
         seen.map(|(s, strength)| ScreenView {
             look: OwnLook { shader: s.desc.shader.clone(), values: s.desc.values.clone() },
             strength,
-            after: s.desc.at == ScreenAt::After,
+            at: s.desc.at,
         })
         .collect()
     }
@@ -117,7 +117,7 @@ mod tests {
     #[test]
     fn a_screen_fades_by_the_clock_and_costs_nothing_when_it_is_gone() {
         let mut s = Screens(vec![Screen::new(&ScreenDesc { shader: "night".into(), ..Default::default() })]);
-        assert_eq!(s.view(5.0)[0].strength, 1.0);
+        assert_eq!((s.view(5.0)[0].strength, s.view(5.0)[0].at), (1.0, skald_render::ScreenAt::After));
         let one = &mut s.0[0];
         (one.to, one.at, one.secs) = (0.0, 10.0, 2.0);
         assert_eq!(s.view(11.0)[0].strength, 0.5);

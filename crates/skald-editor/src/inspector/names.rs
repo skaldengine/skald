@@ -131,7 +131,7 @@ const OWN: &[(&str, &str, &str)] = &[
     ("compute", "rate", "Steps per second"),
     ("compute", "wrap", "Goes on at the other side"),
     ("compute", "specks", "Drawn as particles"),
-    ("screen", "at", "Before or after upscaling"),
+    ("screen", "at", "Where in the picture"),
     ("joint", "a", "What moves"),
     ("joint", "b", "Hangs from"),
     ("joint", "at", "Pivot on what moves"),

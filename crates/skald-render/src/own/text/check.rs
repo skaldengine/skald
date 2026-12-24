@@ -13,7 +13,8 @@ pub(super) fn check(any: impl Fn(fn(Does) -> bool) -> bool) -> String {
                 c.was.wrap = true;\n    m += own_cell_of(pc.f, id.x, id.y, c).rgb;\n";
     let screen = "    own::Pixel q;\n    q.f = pc.f;\n    q.id = int2(id.xy);\n    q.uv = q.size = q.texel = p.world.xy;\n    \
                   q.color = q.world = q.view = q.eye = p.world;\n    q.distance = q.white = q.time = 1;\n    q.sky = false;\n    \
-                  q.image = q.depth = q.normals = 0;\n    m += own_screen_of(pc.f, id.x, id.y, q);\n";
+                  q.image = q.depth = q.normals = q.motion = q.albedo = q.material = q.vis = q.count = 0;\n    \
+                  q.visible = nullptr;\n    q.things = nullptr;\n    m += own_screen_of(pc.f, id.x, id.y, q);\n";
     let speck = "    own::Speck k;\n    k.id = k.count = 1;\n    k.pos = k.trail = k.eye = p.world;\n    \
                  k.size = k.soft = k.time = k.random = 1;\n    k.color = 1;\n    k.was.size = int3(id);\n    \
                  k.was.wrap = true;\n    k.was.data = pc.f->grids;\n    own_speck_of(pc.f, id.x, id.y, k);\n    \

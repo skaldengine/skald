@@ -111,6 +111,8 @@ impl ComputeDesc {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ScreenAt {
+    /// Auf allem Festen, vor Wasser, Glas und Teilchen: Die liegen dann unverändert darüber
+    Solid,
     /// Vor dem Hochrechnen, im Licht der Szene: Was hell ist, strahlt danach über
     Before,
     /// Zuletzt, in fertigen Farben und voller Größe
@@ -154,5 +156,5 @@ impl ScreenDesc {
 pub struct ScreenView {
     pub look: OwnLook,
     pub strength: f32,
-    pub after: bool,
+    pub at: ScreenAt,
 }

@@ -123,6 +123,7 @@ Small shaders that games often need. `skald recipe` lists them, `skald recipe ho
 |---|---|---|
 | `comic` | Light in steps, ink outlines | The whole picture |
 | `retro` | Large pixels, few colours | The whole picture |
+| `outline` | A line around the things a script marks | The whole picture |
 | `underwater` | Red goes first, light dances on the ground | The whole picture |
 | `heat` | Flickering air above a fire or an engine | The whole picture |
 | `life` | Cells that live and die, the Game of Life | A material and a `[[compute]]` |

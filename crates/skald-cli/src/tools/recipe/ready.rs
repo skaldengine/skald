@@ -13,6 +13,7 @@ const SHADERS: &[(&str, &str)] = files!(
     "hologram",
     "lava",
     "life",
+    "outline",
     "portal",
     "retro",
     "rune",

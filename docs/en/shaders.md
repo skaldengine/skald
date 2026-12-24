@@ -553,7 +553,7 @@ if world:screen("ink") > 0 then … end            -- how strong it is right now
 |---|---|---|
 | `shader` | required | A shader with `float3 screen(Pixel p, Values v)` |
 | `name` | that of the shader | How scripts call it |
-| `at` | `"after"` | `"after"`: last, in full size and in the colours of the screen, 0 to 1. `"before"`: before upscaling, in the light of the scene. What is bright there glows and blinds afterwards |
+| `at` | `"after"` | [Where in the picture](#where-it-runs) it runs: `"after"` last, in the colours of the screen, `"before"` before upscaling, in the light of the scene, `"solid"` before water, glass and particles |
 | `strength` | 1 | How much of the picture it replaces. At 0 it does not run and costs nothing |
 | `values` | | For `struct Values` |
 
@@ -566,11 +566,42 @@ if world:screen("ink") > 0 then … end            -- how strong it is right now
 | `eye` | Where the camera is |
 | `time` | Seconds |
 | `sky` | Nothing solid is there. Then `distance` is very large |
-| `white` | How bright white is. 1 with `"after"`, with `"before"` it follows the exposure |
+| `white` | How bright white is. 1 with `"after"`, elsewhere it follows the exposure |
 | `at(uv)` | The picture somewhere else, as it was before this step |
-| `distance_at(uv)`, `world_at(uv)`, `normal_at(uv)` | The same for what is seen there |
 
-Glass, water and particles are in the picture, but not in `distance`, `world` and `normal_at`: these belong to what is solid behind them. Menus and texts are drawn later. `world.fade` was applied before. With `"before"` the picture is smaller and moves by parts of a pixel from frame to frame, upscaling smooths that: patterns finer than a pixel do not belong there. `[[screen]]` and `[[compute]]` are for 3D scenes.
+### Where it runs
+
+| `at` | The picture holds | Colours | Good for |
+|---|---|---|---|
+| `"solid"` | All that is solid, with light, sky and fog. Water, glass, particles and glare come afterwards and lie on top of it | Light of the scene | Lines on walls and people that smoke, glass and water still cover |
+| `"before"` | All of the scene | Light of the scene. What is bright there glows and blinds afterwards | Outlines, flickering air, all that should be smoothed |
+| `"after"` | The developed picture in full size | Of the screen, 0 to 1 | Large pixels, few colours, a wound, a vignette |
+
+With `"solid"` and `"before"` the picture is smaller and moves by parts of a pixel from frame to frame, upscaling smooths that: patterns finer than a pixel do not belong there. Menus and texts are drawn later than all of them. `world.fade` was applied before `"after"`. `[[screen]]` and `[[compute]]` are for 3D scenes.
+
+### What is seen there
+
+Each of these takes a place in the picture, `p.uv` for this pixel:
+
+| | Meaning |
+|---|---|
+| `distance_at(uv)`, `world_at(uv)`, `normal_at(uv)` | How far away it is, where in the world, and where it faces. The normal is 0 in the sky |
+| `base_at(uv)` | Colour of the material, without light. Black in the sky |
+| `rough_at(uv)`, `metal_at(uv)` | Roughness and metal of the material |
+| `motion_at(uv)` | How far it moved over the picture since the last frame, in `uv`. A step back along it, `p.at(p.uv - p.motion_at(p.uv))`, shows where it came from |
+| `thing_at(uv)` | A number that is different for each entity, 0 for the sky and for grass. Good for comparing: a line belongs where it changes |
+| `mark_at(uv)` | What the game wrote into `mark` of that entity, 0 to 255 |
+
+Glass, water and particles are in the picture, but not in these: they belong to what is solid behind them.
+
+`mark` is how the game tells the picture what a thing means. It costs nothing until a shader asks:
+
+```lua
+chest.mark = 1                      -- outlined as something to use
+for _, e in world:all("guard") do e.mark = if alarm then 3 else 0 end
+```
+
+`skald recipe outline --save` draws a line around everything with a mark, in one of three colours. A scene can set `mark` as well, and what hangs on an entity, like a sword, takes its mark.
 
 In the [editor](editor.md), **Create** › **Shaders of the game** adds either of them to the scene. The inspector shows the shaders that fit and a field for each value, there as well as for materials.
 

@@ -166,6 +166,7 @@ An entity needs at least one of `model`, `character`, `car`, `collider`, `light`
 | `tags` | `[]` | Groups for `world:all(tag)` |
 | `light` | – | A [lamp](lights.md) attached to the entity, `pos` relative to it |
 | `channels` | `[1]` | [Light channels](lights.md#channels) it listens to |
+| `mark` | 0 | 0–255: a number for a [shader over the whole picture](shaders.md#what-is-seen-there), for outlines or the colours of a team |
 | `fire` | – | A fire attached to the entity, `pos` relative to it |
 | `effect` | – | Particles attached to the entity: `"torch"` or `{ name = "torch", pos = [0, 1.7, 0], scale = 1 }`, see [Effects](effects.md) |
 | `climb` | – | true: characters with [traversal](traversal.md) climb freely on it. false: they never hold on to it |

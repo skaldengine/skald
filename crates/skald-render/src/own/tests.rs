@@ -201,6 +201,9 @@ fn a_shader_over_the_picture_is_compiled_on_its_own() {
     s.fits(Hook::Screen, "ink", &Shade::new()).unwrap();
     let all = |t: &str| ScreenDesc::check_all(&serde_json::from_str::<Vec<ScreenDesc>>(t).unwrap());
     all(r#"[{"shader": "ink"}, {"shader": "ink", "name": "wound", "at": "before"}]"#).unwrap();
+    all(r#"[{"shader": "ink", "at": "solid"}]"#).unwrap();
+    // Was dort zu sehen ist, fragt die Funktion selbst, und die Prüfung belegt alles, was sie dafür braucht
+    assert!(o.made["own_check.slang"].contains("q.things = nullptr"));
     assert!(all(r#"[{"shader": "ink"}, {"shader": "ink"}]"#).is_err());
 }
 #[test]
