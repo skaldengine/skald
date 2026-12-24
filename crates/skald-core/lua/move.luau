@@ -94,6 +94,7 @@ function Move:go(way, dt, c)
             self.once, self.posed = what, nil
         end
         emit("moved", { who = e, what = what, speed = fast })
+        if not e.alive then return end
     end
     self:pose()
 end

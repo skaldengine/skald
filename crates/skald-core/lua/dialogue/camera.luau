@@ -12,15 +12,22 @@ local function norm(v)
 end
 -- Augenhöhe: der Kopf der Figur, sonst geschätzt
 local heads = {}
+local seen = {}
 function C.head(e, bone)
     if type(e) == "vector" then return e end
+    -- Wer fort ist, bleibt im Bild dort, wo er zuletzt war
+    if not e.alive then return seen[e.id] or cam.target end
     local b = heads[e] or bone or "head"
     if b then
         local ok, p = pcall(function() return e:bone(b) end)
-        if ok then return p + UP * 0.06 * e.scale end
+        if ok then
+            seen[e.id] = p + UP * 0.06 * e.scale
+            return seen[e.id]
+        end
         heads[e] = false
     end
-    return e.pos + UP * 1.6 * e.scale
+    seen[e.id] = e.pos + UP * 1.6 * e.scale
+    return seen[e.id]
 end
 -- Wer mitten im Gespräch verschwand, hat keinen Ort mehr
 local function gone(e) return type(e) ~= "vector" and not e.alive end

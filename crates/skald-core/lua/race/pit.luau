@@ -143,7 +143,7 @@ end
 
 -- Ein harter Schlag neben einem Rad schlitzt den Reifen auf
 on("crash", function(e)
-    if not (P.rules and all[e.who]) or e.speed < 9 then return end
+    if not (P.rules and all[e.who] and e.who.alive) or e.speed < 9 then return end
     for i, w in e.who.car.wheels do
         if vector.magnitude(w.pos - e.pos) < 0.9 then e.who.car:puncture(i, 4) end
     end

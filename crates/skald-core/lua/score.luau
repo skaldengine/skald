@@ -23,8 +23,10 @@ end
 function S.set(key, n, who) return S.add(key, n - S.get(key, who), who) end
 -- Damit Gleichstände immer gleich ausgehen, zählt der Name und nie die Adresse im Speicher
 local function label(w)
-    if type(w) == "table" then return tostring(w.n or w.name or (w.e and w.e.name) or "") end
-    return if type(w) == "userdata" then w.name else tostring(w)
+    -- Wer nicht mehr da ist, steht trotzdem in der Liste, aber ohne Namen
+    local called = function(e) return if e.alive then e.name else "" end
+    if type(w) == "table" then return tostring(w.n or w.name or (w.e and called(w.e)) or "") end
+    return if type(w) == "userdata" then called(w) else tostring(w)
 end
 -- Rangliste: { who, value }, der Beste zuerst. "low": weniger ist besser
 function S.table(key, order)

@@ -153,6 +153,7 @@ function Hero:step(dt, want)
     if ground then
         if self.state == "fall" or self.state == "slide" or self.state == "rise" and vy <= 0 then
             self:land(self.fell or 0)
+            if not who.alive then return end
         end
         t.coyote, self.left = set.coyote, set.jumps - 1
         if self.state ~= "dash" then self.dashes = set.dashes end

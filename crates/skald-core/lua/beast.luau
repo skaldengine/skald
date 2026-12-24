@@ -81,11 +81,12 @@ function M.face(s, at, dt)
 end
 
 -- Reiten mit der Kamera als Bezug: x, y wie input.x und input.y, sprint = Galopp.
--- o = { walk, trot, gallop (m/s), turn (Grad je Sekunde) }
+-- o = { walk, trot, gallop (m/s), turn (Grad je Sekunde), cam (Kamera dieses Reiters, sonst die erste) }
 function M.ride(s, x, y, sprint, o, dt)
     local e = s.e
     s.speed = s.speed or 0
-    local ahead = vector.normalize(flat(cam.target - cam.pos))
+    local eye = o.cam or cam
+    local ahead = vector.normalize(flat(eye.target - eye.pos))
     local way = ahead * y + vector.cross(ahead, UP) * x
     local push = math.min(vector.magnitude(way), 1)
     if push < 0.1 then

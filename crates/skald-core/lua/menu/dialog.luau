@@ -76,7 +76,7 @@ function D.pick(o)
     local SHOWN = 11
     local function choose(i)
         local v = o.values[i]
-        if v.missing then return end
+        if not v or v.missing then return end
         B.sound("ok")
         B.pop(p)
         o.pick(v.value)
@@ -110,6 +110,7 @@ function D.pick(o)
         for k = 1, count do
             local i = k + p.top
             local v = o.values[i]
+            if not v then break end
             local ry = y + 80 * z + (k - 1) * row
             local on = i == p.at
             if on then

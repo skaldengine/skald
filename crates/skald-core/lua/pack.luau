@@ -27,6 +27,7 @@ local DEFAULT = {
 
 -- wolves: Liste von Kämpfern, die erste führt. o: Werte aus DEFAULT, dazu home = Mitte des Reviers und roam = Umkreis
 function M.new(wolves, o)
+    if #wolves == 0 then error("pack.new needs at least one fighter", 2) end
     local p = setmetatable({ all = {}, prey = nil, mood = "roam", next = 1.5, t = 0, spin = 1, last = 0 }, P)
     for k, v in DEFAULT do
         p[k] = if o and o[k] ~= nil then o[k] else v
@@ -289,7 +290,7 @@ on("stagger", function(ev)
 end)
 on("death", function(ev)
     local w, p = member(ev.f)
-    if w then
+    if w and w.e.alive then
         w.e.vel, w.e.solid, w.e.hurtable = v3(), false, false
         w.e:look(nil)
         play(w, p.clips.die, { fade = 0.12, hold = true })

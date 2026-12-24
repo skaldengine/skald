@@ -38,6 +38,10 @@ function O.new(what, o)
     -- Sobald es die eigene Figur gibt
     function o.mine(q)
         shooter.play(q.s, { view = o.view, fov = o.fov })
+        if seats[1] then
+            seats[1].p = q
+            O.share()
+        end
         if o.replay ~= false then require("skald/match/replay").start(g) end
         emit("match:me", { p = q })
     end
@@ -62,6 +66,7 @@ local function share()
         if x.p.s.seat then x.p.s.seat.sit(i, if n > 1 then x.input else nil) end
     end
 end
+O.share = share
 -- Noch jemand vor demselben Bildschirm, mit einem Gerät für sich: "pad1" … "pad4", "keys", "keys2".
 -- o: { team, loadout, name, view }. Nur ohne Verbindung. Gibt den Spieler zurück, oder nil und den Grund
 function O.join(device, o)
@@ -89,13 +94,22 @@ function O.join(device, o)
     emit("match:me", { p = p })
     return p
 end
+-- Ein Platz wird frei: Wer übrig bleibt, rückt auf. Der erste behält seinen, seine Figur kommt neu
+local function clear(i)
+    table.remove(seats, i)
+    share()
+    if #seats == 1 then seats = {} end
+end
+on("match:leave", function(ev)
+    for i, x in seats do
+        if x.p == ev.p and i > 1 then return clear(i) end
+    end
+end)
 function O.leave(device)
     for i, x in seats do
         if x.device ~= device or i == 1 then continue end
-        table.remove(seats, i)
+        -- Den Rest macht `match:leave`
         O.game:leave(x.p)
-        share()
-        if #seats == 1 then seats = {} end
         return true
     end
     return false

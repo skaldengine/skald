@@ -75,7 +75,8 @@ raw:hook(function(name, ...)
     local list = heard[name]
     if not list then return end
     for _, f in table.clone(list) do
-        go(f, ...)
+        -- Einer davor kann ihn abgemeldet haben
+        if table.find(list, f) then go(f, ...) end
     end
 end, function(e, p, dt)
     if not walk then return end
@@ -166,7 +167,7 @@ on_tick(function(dt)
         end
     end
     for _, e in due do
-        go(e.f)
+        if not e.off then go(e.f) end
     end
 end, -1)
 
@@ -175,6 +176,7 @@ function net.after(seconds, f)
     local e = { left = seconds, f = f }
     table.insert(later, e)
     return function()
+        e.off = true
         local i = table.find(later, e)
         if i then table.remove(later, i) end
     end
