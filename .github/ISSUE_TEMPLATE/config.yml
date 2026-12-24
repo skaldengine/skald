@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Something does not work as you expect?
+    url: https://vibec-studios.github.io/skald/docs/troubleshooting.html
+    about: Troubleshooting, sorted by what you see. Many problems have an answer there.
+  - name: Known limitations
+    url: https://vibec-studios.github.io/skald/docs/limitations.html
+    about: What Skald cannot do yet, and what we already know about.
+  - name: Documentation
+    url: https://vibec-studios.github.io/skald/docs/getting-started.html
+    about: Guides, recipes and every key, function and command.

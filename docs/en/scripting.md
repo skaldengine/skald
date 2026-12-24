@@ -14,6 +14,51 @@ Each scene load starts with a fresh script state. Only [`store`](#store) survive
 
 Options are passed as tables. Unknown option names are errors.
 
+This page names everything a script can call, by object. A subject with a page of its own has its names here and the details there. [Building blocks](building-blocks.md) lists the ready-made modules that save you from writing most of this yourself, and the [cookbook](cookbook.md) has short finished answers.
+
+| You want to | Look at |
+|---|---|
+| wait, repeat, do things one after the other | [Coroutines and time](#coroutines-and-time) |
+| react to something | [Events](#events) |
+| find, make or remove things, ask what is where | [`world`](#world) |
+| move or change one thing | [Entities](#entities), [Characters](#characters) |
+| read keys, move the camera, slow down time | [`cam`, `input`, `time`](#cam-input-time) |
+| draw numbers, bars and buttons | [`ui`](#ui) |
+| hear something | [`audio` and `music`](#audio-and-music) |
+| keep something for the next start | [`store`](#store) |
+| find a way, hide, make noise | [`nav`](#nav) |
+| drive, race, fly | [Cars and planes](#cars-and-planes) |
+| play with others | [`skald/net`](#skaldnet) |
+
+### The smallest script
+
+`skald new mygame --kind thirdperson` brings a scene `start` with a hero and a crystal. This is a whole script for it, in place of the one that comes with it: the hero walks, the camera follows, and the crystal can be taken.
+
+```lua
+-- scripts/start.luau
+local camera = require("skald/camera")
+local hero, crystal = world:find("hero"), world:find("crystal")
+
+function start()
+    world.fade = 0
+    camera.yaw = hero.yaw
+    fade_to(1, 1)
+    print("the picture is there")
+end
+function tick(dt)
+    local way = dir_of(camera.yaw) * input.y + dir_of(camera.yaw - 90) * input.x
+    hero.vel = way * 3
+    camera.follow(hero, nil, dt)
+    if crystal.alive and dist(crystal.pos, hero.pos) < 1.2 then
+        crystal:remove()
+        store.taken = (store.taken or 0) + 1
+    end
+end
+function draw() ui:text(40, 60, `Taken {store.taken or 0} times`, { size = 30 }) end
+```
+
+`world:find` answers with an entity of the scene file by its name. `start` waits inside `fade_to` while `tick` already runs. The number in `store` is still there at the next start of the program. `skald state` shows what `print` wrote.
+
 ## Coroutines and time
 
 ```lua
@@ -27,7 +72,7 @@ end)
 
 | Function | Effect |
 |---|---|
-| `go(f, …)` | Run `f` alongside everything else. Returns a handle. |
+| `go(f, …)` | Run `f` alongside everything else, what follows are its arguments. Returns a handle. After `handle.who = e` it ends by itself as soon as the entity `e` is gone. |
 | `stop(handle)` | End it |
 | `wait(s)` | Wait in game time, so slow motion counts |
 | `wait_real(s)` | Wait in real time |
@@ -44,7 +89,7 @@ end)
 
 | Event | Fields | When |
 |---|---|---|
-| `anim` | `who, name, value` | A marker in an animation clip is reached |
+| `anim` | `who, name, value` | A [marker](animation.md#events) in an animation clip is reached |
 | `done` | `who, clip` | A clip has ended |
 | `pair` | `name, a, b, what` | [Two characters](moves.md#two-characters) met (`meet`), are through (`done`) or were interrupted (`apart`) |
 | `say` | `who, sound, text, secs` | A character begins to speak, see [Faces](faces.md#speech) |
@@ -56,6 +101,14 @@ end)
 | `thunder` | `pos, distance, volume` | Its thunder arrives |
 | `traverse` | `who, what, value, speed` | A character with [traversal](traversal.md#skaldtraverse) changes its state |
 | `region` | `name, here, view` | A camera entered a [region](land.md#regions) of the landscape (`here` = true) or left it, `view` = which one of a split screen, from 1 |
+| `crash` | `who, with, speed, pos, normal` | A [car](cars.md#entitycar-in-scripts) hit something. `with` is nil if that is no entity |
+| `honk` | `who, pos` | A car of the [traffic](traffic.md#in-scripts) honks |
+| `part` | `who, name, thing, speed` | A part came off a car |
+| `thrown` | `who, pos, speed` | The rider was [thrown off](cars.md#thrown-off) a motorcycle |
+| `lap` | `who, lap, time, best` | A car finished a [lap](racing.md), `best` = it was its fastest |
+| `sector` | `who, sector, time, gap` | It finished a part of the lap, `gap` = seconds to the best time, nil if there is none yet |
+| `surface` | `who, name, pos, value` | In [2D](2d.md#water): something goes through the surface of a water, `value` = how fast |
+| `fact` | `name, old, value` | A [fact](quests.md#facts) has changed |
 | `zone` | `name, here` | A [zone](scene-format.md#zone-parts-of-a-large-world) is complete (`here` = true) or about to leave (false) |
 | `arrived`, `blocked`, `stuck` | `who, pos` | A character sent with [`e:go_to`](ai.md#walking-ego_to) is there, or cannot get there |
 | `hop` | `who, name, pos, value` | It begins a jump or a ladder on its way. `name` is the kind, `value` the seconds it takes. |
@@ -72,7 +125,19 @@ end)
 
 [Physics](physics.md#in-scripts) adds `touch`, `enter`, `leave`, `break`, `collapse`, `crack`, `rip`, `snap`, `bump`, `fall`, `rest`, `rise` and `drop`.
 
-The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `skipped`, `quest`, `quest_done` and [`ride`](riding.md#functions).
+The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `skipped`, `quest`, `quest_done` and [`ride`](riding.md#functions). All events of all modules are in [one table](#events-of-the-modules).
+
+```lua
+-- scripts/start.luau
+local off = on("step", function(e)
+    if e.who.name == "hero" then fx:burst{ kind = "staub", pos = e.pos, count = 4 } end
+end)
+on("lever", function(e) print("lever", e.on) end)   -- an event of your own
+emit("lever", { on = true })
+off()                                               -- no more dust
+```
+
+`emit` calls everybody who listens at once, in the order in which they subscribed, and comes back when all are through. A listener cannot wait. If something takes time, start it there with `go`.
 
 ## Maths and helpers
 
@@ -89,13 +154,16 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | `dir_of(yaw)` | Direction as a vector |
 | `turn(e, yaw, rate, dt)` | Turn an entity towards `yaw`, at most `rate` degrees per second |
 | `rand(a, b)` | Random number, default 0…1 |
-| `print(…)` | Shows up in `skald state` and in the log |
+| `math.random(a, b)` | Whole number from `a` to `b`, with one value from 1 to it, without one 0…1 |
+| `v2(x, y)` | `v3(x, y, 0)`, for [2D](2d.md) |
+| `print(…)` | Shows up in `skald state` and in the log, which keeps the last 200 lines |
 | `require(name)` | `scripts/<name>.luau` or a `skald/…` module |
 | `tr(key, values, text)` | Text in the present language, see [Texts](texts.md) |
 | `facts.name` | What is [true in the story](quests.md#facts) |
 | `on_tick(f, order)`, `on_draw(f, order)` | For modules: run `f` before the `tick` or with the `draw` of the scene script. Smaller `order` comes first. `f` of `on_tick` gets `dt` and the real time that passed. Both return a function that ends it. |
 | `folder(name)` | Names of all TOML files in a folder of the game, sorted: `folder("weapons")` |
 | `data(path)` | Read `<path>.toml` from the game folder as a table |
+| `pass(text)`, `fail(text)` | In [bots](#bots): the test is over and went well, or did not. The first verdict counts |
 
 `rand`, `math.random` and `os.clock` use the world's own generator and clock, so recordings stay valid. `math.randomseed` does nothing.
 
@@ -104,7 +172,7 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | Function | Effect |
 |---|---|
 | `fade_to(value, s)` | Move `world.fade` to 0 (black) or 1. Waits. |
-| `change_scene(name, s)` | Fade to black in `s` seconds (0.8) and load a scene |
+| `change_scene(name, s)` | Fade to black in `s` seconds (0.8) and load a scene. It does not wait: what follows the call still runs |
 | `play_music(name, vol, fade)` | Cross-fade to a looping track, defaults 0.7 and 2.5 s. `nil` fades out. |
 
 ## `world`
@@ -138,11 +206,23 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 | `world:load(scene, options)` | Change to another scene, see [below](#scene-changes) |
 | `world:prepare(scene)` | Build a scene in the background and fetch its models and textures |
 | `world.arrival` | After a seamless change what the last scene passed on, otherwise nil |
+| `world.restored` | True if the scene comes out of a [save](saving.md) or a world that stays, and not from its file |
+| `world.show_physics` | Draws [colliders, joints and cloth](physics.md#in-scripts) over the picture. Read and write, false |
+| `world:near(pos, far, what)` | List of the entities within `far` metres, nearest first. `what` is a tag, a model or a name. Without it: everything that can move |
 | `world:track_wet()`, `world:rate_car(name, changes)` | How wet the [line and the rest of the road](racing-game.md#weather-in-a-race) are, two numbers; [how fast a car is](racing-game.md#how-fast-is-a-car) |
 | `world:track()` | The [race track](racing.md) of the scene or nil: `{ name, title, length, goal, closed, sectors, slots, corners }`. `goal` is the distance from start to finish, on a stage it is shorter than the road |
 | `world:track_at(s, across)` | A place on it, `s` metres from the start and `across` metres from the middle (right is positive): `pos, yaw, half`, where `half` is half the width of the road there |
 | `world:traffic()` | The [traffic](traffic.md#in-scripts) of the scene or nil: its cars, junctions and lights, and the way from one place to another |
 | `world:zone(name)` | Is this [zone](scene-format.md#zone-parts-of-a-large-world) complete? |
+| `world:shoot{ from, dir, range, … }` | Everything a shot hits, one after the other, characters too: [`world:shoot`](weapons.md#worldshoot). It hurts nobody |
+| `world:pair(name, a, b, { speed, fade, hold })` | Two characters do something [together](moves.md#two-characters). Defaults 1, 0.14 and false. `hold` = true, `"a"` or `"b"`: both or one of them keep the last pose |
+| `world:heat(pos, radius, secs)`, `world:heat_at(pos)`, `world:quench(pos, radius, much)` | [Fire](materials.md#fire): heat a place for so many seconds (4), ask how hot it is, put out what burns there. `much` 1 = all of it. `quench` returns how many things it reached |
+| `world:joint{ … }`, `world:rope{ … }`, `world:volume{ … }`, `world:vehicle{ … }`, `world:cloth{ … }` | Make joints, ropes, volumes, vehicles and cloth, or find one by its name: [Physics](physics.md#in-scripts) |
+| `world:slash(a, b, radius)`, `world:blast{ … }` | Cut ropes and cloth (radius 0.03 m), let something [explode](physics.md#in-scripts) |
+| `world:gravity(v)`, `world:wind(pos)` | Gravity as a vector, with an argument it is set. The wind at a place in m/s |
+| `world:overlap{ … }`, `world:sweep{ … }` | What a shape [touches](physics.md#in-scripts), and what it hits on its way |
+| `world:fell_plant(id, push)` | Fell a tree of a [landscape](land.md#in-scripts) |
+| `world:record_cars(seconds)`, `world:replay_cars(at)`, `world:recorded_cars()` | Record all cars (600 s, at most 3600) and [show it again](racing.md) |
 | `world:quit()` | End the game |
 | `world:random(a, b)` | Same as `rand` |
 
@@ -205,7 +285,7 @@ Read and write:
 
 | Field | Meaning |
 |---|---|
-| `name`, `pos`, `yaw`, `visible` | |
+| `name`, `pos`, `yaw`, `visible` | `yaw` in degrees, 0 looks to −z, 90 to −x. A thing that is not visible keeps its collider |
 | `scale` | One number |
 | `glow`, `snow`, `tint` | As in the scene file. `tint` is a list of four numbers. |
 | `dirt`, `dirt_color` | How [dirty](materials.md#dirt) it is, 0–1, and with what. Belongs to the saved game. |
@@ -217,12 +297,31 @@ Read and write:
 | `burnt` | How much of it is [burnt](materials.md#fire), 0–1. Setting it to 0 makes it new again. Belongs to the saved game. |
 | `climb` | As in the scene file: true, false or nil |
 | `fire`, `fire_tint` | Power of its fire, and its tint as a vector |
+| `team` | The [team](ai.md#senses) it belongs to, for the senses of others and for `nav:foes` |
+| `speed`, `spin` | Of a [loose body](physics.md#in-scripts): m/s and rad/s as vectors |
 
 `model` can be changed to another loaded model: `boss.model = "boss_angry"`. A character keeps its pose and movement, so both models need the same bones. List the second model under `preload`.
 
 `e.net.<field>` are the values an entity [shares with other players](networking.md#thingname-shared-entities).
 
-Read only: `id`, `alive`, `tags`, `forward`, `right`, `up`, `burning` (height of its flames, 0–1, 0 = no fire), and `smooth_pos`: like `pos`, but it glides over stairs instead of jumping from step to step. Use it for cameras.
+Read only:
+
+| Field | Meaning |
+|---|---|
+| `id` | Its number, different for every entity of the scene |
+| `alive` | False once it is removed. Any other field of a removed entity is an error, so ask this first if you keep entities in a table |
+| `tags` | List of its tags |
+| `parts` | What the scene file says under [`parts`](building-blocks.md#parts), as a table |
+| `key` | The name under which a [save](saving.md) knows it |
+| `forward`, `right`, `up` | Its directions as vectors of length 1 |
+| `smooth_pos` | Like `pos`, but it glides over stairs instead of jumping from step to step. Use it for cameras |
+| `burning` | Height of its flames, 0–1, 0 = no fire |
+| `lit` | How bright the place is where it stands, 0–1, as the [senses](ai.md#senses) see it |
+| `watched` | Metres to the nearest camera or player |
+| `mass`, `asleep`, `broken`, `standing`, `holding`, `down` | [Physics](physics.md#in-scripts): kg, does it sleep, is it broken, which share of it stands, what it carries, does it lie on the ground |
+| `car`, `flight` | Its [car](cars.md#entitycar-in-scripts) and the instruments of its [plane](planes.md#in-scripts), nil if it is none |
+
+`tostring(e)` is its name and number, `crate#12`. Two values are equal (`a == b`) if they mean the same entity.
 
 | Method | Effect |
 |---|---|
@@ -241,12 +340,48 @@ Read only: `id`, `alive`, `tags`, `forward`, `right`, `up`, `burning` (height of
 | `e:attach_like(body, like, own)` | Hang it on `body` the way `like` hangs on `own`: for a copy of something made of parts, such as a ghost car |
 | `e:turn_to(x, y, z, w)` | Turn it, as a quaternion |
 | `e:detach()` | |
+| `e:smash(at, impulse, radius, speed)`, `e:crumble()`, `e:mend()` | Hit a [breakable thing](physics.md#things-that-break), break all of it, make it whole again |
+| `e:kick(impulse, at)`, `e:force(newtons, at)`, `e:torque(newton_metres)` | A push in Ns. A force that acts as long as it is called every frame |
+| `e:nature{ gravity, drag, spin_drag, lock, center, belt }` | Change these keys of its collider |
+| `e:slide(way, { up, step, slope, snap, push })` | [Move it by hand](physics.md#moving-things-by-hand) and stop at walls. Returns `{ way, grounded, sliding, hits }` |
+| `e:pin{ … }`, `e:unpin(name)`, `e:soft{ firm, air }`, `e:slash(a, b, radius)` | For [cloth](physics.md#in-scripts). `unpin` and `slash` return how many points came loose and how many triangles were cut |
 | `e:wiper(pane, { reach = {0.1, 0.56}, swing = {0, 105} })` | This entity wipes the [rain](transparency.md#rain-on-glass) off a pane from now on, `e:wiper()` ends it |
 | `e:light{ kind, power, … }` | Change some keys of its [lamp](lights.md), or give it one. Returns all keys. `e:light(false)` removes it. |
 
 `where` is a bone name, `"weapon"` (becomes the character's weapon), `"hand"` (right), `"hand_links"` (left), or nil for the entity's origin.
 
 A fixed collider follows its entity when a script moves, turns or scales it. Rays and characters notice from the next frame on. It [carries characters](scene-format.md#what-characters-walk-on) that stand on it and pushes others aside. The position of a loose body belongs to the physics, so move one with `e:push`. A thing without a body that should stop at walls, glide along them and climb steps, such as a drone or a player of your own, moves with [`e:slide`](physics.md#moving-things-by-hand).
+
+### Entities in 2D
+
+In a scene with a [`[canvas]`](2d.md) an entity has these besides:
+
+| Member | Meaning |
+|---|---|
+| `flip`, `flop`, `alpha`, `order`, `angle`, `size` | How the [sprite](2d.md#sprites-in-scripts) lies |
+| `on_ground`, `wall`, `ceiling`, `slope`, `thin`, `drop`, `water`, `crushed`, `values` | What its [body](2d.md#bodies) touches |
+| `e:has_clip(name)`, `e:sprite(…)`, `e:flash(color, secs)`, `e:squash(x, y)`, `e:outline(color, width)` | Sprites. `flash` lasts 0.12 s |
+| `e:part(name, value)`, `e:bone_angle(name)` | [Figures of parts and bones](2d.md#figures-of-parts-and-bones) |
+| `e:meets(other)` | Do the two touch? |
+
+### Example: a door that opens for whoever comes near
+
+```lua
+-- scripts/start.luau
+local gate = world:find("gate")
+local shut, open = gate.pos, 0
+
+function tick(dt)
+    local near = false
+    for _, e in world:near(shut, 3) do
+        if e ~= gate and e.height > 0 then near = true end    -- only characters have a height
+    end
+    open = damp(open, if near then 1 else 0, 4, dt)
+    gate.pos = shut + UP * 2.6 * open
+end
+```
+
+The collider follows by itself, so nobody runs into a door that is up. The part [`door`](building-blocks.md#parts) does the same without a script.
 
 ## Characters
 
@@ -269,9 +404,15 @@ Further fields of entities with a `character`:
 | `gravity` | How hard it is pulled down, m/s², default 19 |
 | `accel` | How fast it reaches the velocity it wants, m/s², from its [file](scene-format.md#characters) |
 | `low` | Share of its height that collides, 0.2 to 1, for crouching |
-| `height`, `radius` | Its size in metres. Read only |
+| `height`, `radius` | Its size in metres, 0 for things that are no characters. Read only |
 | `heading` | Direction in degrees that the character is turning to. `turn()` sets it. |
 | `state`, `motion` | Current state of its [`moves`](moves.md) and the recording that plays, nil in a resting state. Read only |
+| `base_clip` | The clip of the resting pose. Read only |
+| `effort` | How much it is out of breath, 0–1, from [walking and running](moves.md#weight-gaze-and-wounds). Read only |
+| `slide` | How fast its standing foot slips over the ground, m/s. For finding [clips that do not fit](moves.md#why-does-it-do-that). Read only |
+| `going` | What `go_to` does with it: `"waiting"`, `"going"`, `"hopping"`, `"there"`, `"blocked"` or `"stuck"`, nil without an order. Read only |
+| `speaking` | True while it says something. Read only |
+| `mounted`, `seated`, `rider`, `saddle` | What it rides, what it sits in, who sits on it, where its saddle is |
 
 | Method | Effect |
 |---|---|
@@ -283,6 +424,7 @@ Further fields of entities with a `character`:
 | `e:overlay(slot, clip, { fade, speed, weight })` | Put a clip on top of everything else, one per slot. nil takes it away. |
 | `e:reach("hand_r", pos, { fade, weight, rot, to, round })` | Bring a hand to a place in the world and keep it there, or let it hold a [rail](moves.md#hands-on-things). nil lets go. |
 | `e:fingers("hand_r", 1)` | Close a hand: 0 = stretched, 0.35 = loose, 1 = a fist. nil gives it back to the pose. A hand that holds an attached thing closes by itself. |
+| `e:aim(target, { with, weight, fade, at })` | Turn [arms and chest](moves.md#aiming) so that what is in the hand points at an entity or place. Defaults `"hand_r"`, 1 and 0.15 s. nil ends it |
 | `e:grip(point, { aim, line, up })` | The left hand takes hold of the thing in the right one. `point` is measured in the right fist: x along its stick, z towards the knuckles, y to the right. Far from the fist the hand carries from below, close to it it wraps around. nil lets go. `aim` turns the right hand until what it holds points along this direction of the world. `line` and `up` say which way that thing points and where its top is, in the same axes, normally `v3(0, 0, 1)` and `v3(1, 0, 0)`. Call it again when the direction changes. [`skald/shooter`](weapons.md) does this for guns. |
 | `e:view{ pos, rot, fov, on }` | Hold a thing with a model in front of the eye, with its own field of view, for hands and weapons in first person. `rot` is `v3(pitch, yaw, roll)`. `on` is another thing in front of the eye that it sticks to, `view` the picture of a [split screen](building-blocks.md#skaldplayers) whose player holds it. It has to be named in every call. `e:view()` ends it. |
 | `e.unseen` | Only shadow and reflection are left, for the own body in first person |
@@ -304,8 +446,20 @@ Further fields of entities with a `character`:
 | `e:mount(animal, seconds)`, `e:dismount(seconds, side)` | [Ride](beasts.md#riding) an animal with a saddle. Fields `mounted`, `seated`, `rider`, `saddle`. Also `e:reins(hands)` and `e:unseat(push)` |
 | `e:sit(thing, o)`, `e:sit_aim(dir)` | [Sit](cars.md#getting-in) in a car or anything else that moves |
 | `e:feet()` | Feet of an [animal](beasts.md#in-scripts). Fields `pace`, `stride`, `lead`, `swimming`, `flying` |
+| `e:fall{ … }`, `e:strike(at, impulse, s)`, `e:rise()`, `e:stand(secs)`, `e:slack(bone, share)` | [Ragdoll](physics.md#ragdolls): fall, let a limb give way, get up again |
+| `e:grab(item, { bone, at, force })`, `e:throw(velocity)`, `e:loosen(collider, mass)` | [Carry and throw](physics.md#in-scripts) loose things |
+| `e:leaps()` | The jumps that a character with [traversal](traversal.md#without-the-module) could do from here |
 
-`e:go_to`, `e:halt`, `e:senses`, `e:knows` and the rest of what a character does by itself are in [Characters that think](ai.md).
+What a character does by itself is in [Characters that think](ai.md):
+
+| Method | Effect |
+|---|---|
+| `e:go_to(target, { speed, near, yaw, face, turn, accel, costs, hold, agent })` | Walk there around everything. `target` is a place, an entity or `{ leader, right, back }`. Defaults: `speed` 1.4 m/s, `near` 0.25 m, 1.5 m for an entity, `turn` 260 degrees per second, `accel` 5 m/s², `hold` false. Ends with `arrived`, `blocked` or `stuck` |
+| `e:halt()` | Stay where you are |
+| `e:senses{ … }`, `e:profile{ … }` | What it sees and hears, and how conspicuous it is itself |
+| `e:knows(other)` | `{ who, aware, seen, pos, vel, since, light, part, how, level }`. `aware` 0–1, `since` seconds since it was last noticed, `level` `"calm"`, `"suspicious"` or `"spotted"` |
+| `e:known(most)` | List of all it knows of |
+| `e:tell(other, at, aware, ago)`, `e:forget(other)` | Put something into its head (`aware` 1) or take it out |
 
 Between two frames the blade is tested as a swept area, so fast swings do not pass through a target.
 
@@ -315,11 +469,25 @@ Between two frames the blade is tested as a swept area, so fast swings do not pa
 
 Exists in every script, does something in [2D scenes](2d.md): the view, layers, tiles, rays, water and ways over the tiles.
 
+| Member | Meaning |
+|---|---|
+| `canvas.active` | Is this a 2D scene? |
+| `canvas.at`, `canvas.zoom`, `canvas.look`, `canvas.follow` | [Camera](2d.md#camera): place, magnification 0.05 to 20, look ahead, and whom it follows (an entity, a list, a name; only for writing) |
+| `canvas.gravity` | m/s² downwards |
+| `canvas:set{ … }` | Change keys of [`[canvas]`](2d.md#canvas) |
+| `canvas:camera(n)`, `canvas:jump()` | One picture of a split screen, and a hard cut to where the camera wants to be |
+| `canvas:view()` | Left, bottom, right and top edge of the picture in metres |
+| `canvas:layer(name, { … })`, `canvas:air(n, { … })` | Change a [layer](2d.md#layer) or the [air](2d.md#air) |
+| `canvas:splash(pos, width, speed)`, `canvas:shock(pos, { strength, size, secs })` | A wave on the [water](2d.md#water), a ring that bends the picture |
+| `canvas:map(name)`, `canvas:way(from, to, { up, far })` | [Tiles](2d.md#maps-in-scripts), and a way over them |
+| `canvas:within(middle, size, tag)`, `canvas:free(middle, size, except)` | Entities in a box, and is the box empty? |
+| `canvas:join{ … }`, `canvas:cut(e)` | Make and cut a [`[[link]]`](2d.md#link) |
+
 ## `cam`, `input`, `time`
 
 | Member | Meaning |
 |---|---|
-| `cam.pos`, `cam.target`, `cam.fov`, `cam.roll` | |
+| `cam.pos`, `cam.target`, `cam.fov`, `cam.roll` | Where it is, the point it looks at, the height of the field of view in degrees, tilt in degrees |
 | `cam.focus`, `cam.aperture` | Distance in focus, depth of field |
 | `cam.lens` | Shape of the blur, a table with any of the keys of [`[camera.lens]`](picture.md#cameralens-blur) |
 | `cam:focus_on(who, secs)` | Keep an entity, `"entity"` or `"entity:bone"` in focus, `nil` = no longer |
@@ -337,7 +505,7 @@ Exists in every script, does something in [2D scenes](2d.md): the view, layers, 
 | `input:value(action)` | 0…1 for an action that is `analog`, otherwise 0 or 1 |
 | `input:rumble(strong, weak, secs)` | Vibration, 0…1 for both motors. Without `weak` both are equal, without `secs` it lasts 0.15 s, at most 5 |
 | `input:apart(on)`, `input:device(name)`, `input.connected`, `input.name`, `input.id` | [Several players](building-blocks.md#skaldplayers) at one computer |
-| `input:seize()` | For menus: nobody else sees input for the rest of this frame |
+| `input:seize()` | For menus: nobody else sees input for the rest of this frame. `input:consume()` without a name does the same |
 | `input:pressed(action)` | Pressed in this frame |
 | `input:down(action)` | Held |
 | `input:consume(action)` | Use up a key press: `pressed` is false for the rest of this frame. |
@@ -355,7 +523,11 @@ Every game has the actions `attack, heavy, dodge, jump, lock, use, heal, sprint,
 | `audio:loop(key, name, vol, fade, { pos, range })` | Start or adjust a loop. `vol = 0` fades it out. |
 | `audio:hit(what, on, force, { pos })` | Footstep or blow, sounds by the surface it meets |
 | `audio:stop_all(fade)` | End all loops |
-| `music:play(name)`, `music:intensity(x)` | Music that follows the game |
+| `audio:surface(on)` | Name of the surface of an entity or at a place |
+| `audio:set(name, value)`, `audio:snapshot(name, weight, fade)` | Set a [value](sound.md#values-of-the-game), move the [mixer](sound.md#snapshotname-positions-of-the-mixer) |
+| `audio:portal(name, open)` | Open or close a [portal](sound.md#soundportal-doors-and-windows), 0–1 |
+| `audio:space()`, `audio:path(pos, size)`, `audio:heard(at)`, `audio:measure(secs)` | Ask what the [room](sound.md#scripts) is like, how a sound from a place arrives, what can be heard, and in a [test](sound.md#tests) how loud it was |
+| `music:play(name, { fade, part })`, `music:part(name, { at, fade })`, `music:intensity(x)`, `music:sting(name)`, `music:stop(fade)` | [Music](sound.md#music) that follows the game. Fades 1, 0.4 and 2 s |
 | `audio:voice(key, pos, vol)` | Play the [recording](dialogue.md#voices) of a line in the present language. Returns its seconds, nil if there is none. `audio:voice_stop()` ends it. |
 
 Files are `sounds/<name>.wav`, `.opus`, `.ogg`, `.flac` or `.mp3`. A missing sound is a warning, not an error. If there are `name_1`, `name_2` and so on, they alternate. [Sound](sound.md#scripts) lists all calls and options.
@@ -377,6 +549,11 @@ The screen is always 1080 units high and `ui.width` wide, whatever the resolutio
 | `ui:line(x, y, x2, y2, thickness, color)` | With round ends |
 | `ui:frame(x, y, w, h, thickness, color, radius)` | Outline, the thickness grows inwards |
 | `ui:backdrop(k)` | Blur the game behind the interface, 0…1 |
+| `ui:label(x, y, text, { style, … })`, `ui:size`, `ui:rows`, `ui:plain`, `ui:key`, `ui:style`, `ui:has_style`, `ui:has_icon` | Text with [styles, icons and keys](ui.md#drawing-by-hand), and questions about it. `y` is the upper edge |
+| `ui:box`, `ui:image`, `ui:picture`, `ui:icon`, `ui:lines` | [Boxes, pictures and icons](ui.md#drawing-by-hand) |
+| `ui:push{ … }`, `ui:clip(x, y, w, h)`, `ui:panel(pos, { … })`, `ui:pop()` | Move, turn and cut everything in between, or put it into the world |
+| `ui:theme()` | `{ color, box }`: the named colours and boxes of `ui.toml` |
+| `ui.language`, `ui.rtl` | Language of the texts, and does it run from right to left? |
 | `ui:view(n)` | `x, y, w, h` of a picture of a [split screen](building-blocks.md#skaldplayers) |
 | `ui:project(pos, view)` | `x, y, visible, ahead` of a point in the world. On a split screen `visible` also means inside that picture, `ahead` only in front of the camera |
 | `ui:ray(x, y, view)` | The way back: start and direction of the view ray through a point of the screen, for `world:ray`. On a split screen it belongs to the picture that lies there, or to the one you name |
@@ -453,7 +630,9 @@ function tick(dt) camera.follow(hero, target, dt) end
 | Member | |
 |---|---|
 | `follow(e, lock, dt)` | Third-person camera with collision. `lock` is an entity to keep in view, or nil. |
-| `take_over(s)` | Blend from the current view into following, default 1.2 s |
+| `take_over(s, rest)` | Blend from the current view into following, default 1.2 s. `rest` is the aperture it ends with, 0 |
+| `face(how)` | Where the following camera looks after a shot: `"shot"` = where the picture looks now, `"hero"` = where the figure looks |
+| `turned(e)` | The view that `face` asked for as `yaw, pitch`, once, nil without one. For a camera of your own |
 | `held` | Set to true while something else moves the camera: `follow` then does nothing |
 | `shot{ … }` | A camera move between two points. Waits. |
 | `fly(keys, { cut, start })` | A flight through many points on a smooth curve. Waits. |
@@ -578,7 +757,7 @@ function tick(dt) crowd.update(dt) end
 | `halt` | – | Per point: `{ secs, clip, blick }`, duration, clip, look target |
 | `ende` | – | Called at the end of an open path |
 
-`crowd.drop(e)` ends the walk. `crowd.linse` (2.6) is the distance in metres that walkers keep from the camera, 0 turns it off.
+`crowd.walk` returns the walker, `crowd.next(walker, k)` is the next stopping point on its path. `crowd.drop(e)` ends the walk. `crowd.linse` (2.6) is the distance in metres that walkers keep from the camera, 0 turns it off.
 
 ## `sim`, `skald/overview`, `skald/builder`, `skald/charts`
 
@@ -612,10 +791,216 @@ function tick(dt) creature.update(dt) end
 | `legs` | `{}` | Prefixes of bone chains `<prefix>_0` to `_2` that paddle. Turn wings and fins yourself with `e:turn` after `creature.update` |
 | `jaw` | – | Bone that opens and closes |
 
-The returned object has a writable `t`, the time on the path. `creature.at(w, s)` gives the point at path length `s`, `creature.drop(e)` ends the flight.
+The returned object has a writable `t`, the time on the path. `w.s` is how many metres the head has gone. `creature.at(w, s)` gives the point at path length `s`: `creature.at(w, w.s - 60)` lies 60 m behind the head. `creature.place(w)` puts the body there at once, `creature.drop(e)` ends the flight.
 
 For a creature that goes where a player or a script decides, there is no path in advance. `creature.trail(e, { length, wave, beat, bank, legs, jaw, pos, yaw })` lays it out straight behind its head, and `creature.pull(w, head)` moves the head to a point, every frame. The body follows on the way the head took.
 
 ## `skald/beast`, `skald/pack`, `skald/mount`
 
 Steering animals, and packs that hunt together: see [Animals](beasts.md#in-scripts). Riding on the ground, in the water and in the air: see [Riding](riding.md).
+
+## `nav`
+
+Exists in every script and answers in scenes with a [`[nav]`](ai.md#nav-in-the-scene-file) table. `nav.ready` says whether there is a mesh.
+
+| Member | Meaning |
+|---|---|
+| `nav.ready`, `nav.busy`, `nav.agents`, `nav.clock` | Is there a mesh, is some of it being rebuilt, the sizes it knows, the clock of the scene as `{ hour, day }` |
+| `nav:path(a, b, { agent, costs })`, `nav:next(a, b, agent)`, `nav:reach(a, b)`, `nav:outline(a, b, agent)` | A way as `{ points, length, whole }`, its next corner, is there one at all, and a rough one over a large landscape |
+| `nav:spot(pos, agent)`, `nav:random(pos, radius)`, `nav:walk(a, b)` | The nearest place on the mesh, a random one, and how far one gets straight ahead (place, and was something in the way) |
+| `nav:danger(pos, radius, cost, secs)` | Everybody avoids this circle. Defaults 5 and 4 s |
+| `nav:door(name)`, `nav:open(name, from)`, `nav:close(name)`, `nav:lock(name, on)` | [Doors](ai.md#navdoor). `door` returns `{ open, locked, pos, entity }`, `lock` without `on` locks |
+| `nav:timed_doors()` | The doors that have opening hours, a list of `{ name, hours }` |
+| `nav:noise(pos, radius, who, { kind })` | Everybody with ears in `radius` metres hears it. `kind` `"noise"` |
+| `nav:light(pos)`, `nav:sees(a, b)` | Brightness 0–1, is the line of sight free? |
+| `nav:friends(a, b)`, `nav:foes(a, b)` | Make two teams friends, ask whether they fight |
+| `nav:fly(a, b)`, `nav:clear(a, b)` | Ways through the [air](ai.md#nav-in-the-scene-file): points and do they arrive, is the straight line free? |
+| `nav:seek{ … }`, `nav:cover{ … }`, `nav:spots(kind)` | [Good places](ai.md#finding-a-good-place-navseek), [cover](ai.md#cover), marked places |
+| `nav:show(what)` | Draw `"mesh"`, `"paths"`, `"senses"`, `"places"`, `"cover"` or `"all"` over the picture |
+
+## Cars and planes
+
+`e.car` is nil for everything that is not a car. What you set stays set until you change it: full throttle is one line, not one per frame.
+
+```lua
+-- scripts/start.luau: a car that drives to the market by itself
+local taxi = world:find("taxi")
+local course = taxi.car:course({ v3(0, 0, 0), v3(40, 0, -10), v3(80, 0, 0) }, { level = 0.4, pace = 12 })
+function tick(dt)
+    if course and course:drive(dt) < 2 then
+        course = nil
+        taxi.car.throttle, taxi.car.brake = 0, 1
+    end
+end
+```
+
+| To | Members of `e.car` |
+|---|---|
+| drive | `throttle, brake, handbrake, clutch, steer, gear, auto, held, limiter, shift(by)` |
+| let the car help | `help, abs, traction, stability, steer_help, guide(mode, view)` |
+| read instruments | `speed, kmh, rpm, limit, boost, g, slip, slide, kick, angle, align, bang, airborne, wheel_turn, shifted, abs_works, traction_works, draft, lean, fallen` |
+| ask where it is | `pos, forward, right, up, vel, spin, turn, size, point(v), eyes, wheels, things, entity` |
+| place and repair it | `place(pos, yaw, speed), grid(k), reset(), repair(), mend(share), puncture(wheel, secs), dirt, scratches, damage, wounds, frail` |
+| fuel, tyres, parts | `fuel, tank, thirst, tyres, make_tyres, fit(name), rebuild(changes), built, rating(changes), spec(path, stock), make, title` |
+| look after people and lamps | `inside, manned, sit(n, on), rider, lights, wipers` |
+| race | `lap, sector, lap_time, best, last, total, wrong_way, along, across, off_track, clear_laps(), in_pit, stopping, pit(k), leave_pit()` |
+| let it drive itself | `driver, wanted, course(points, options), ghost` |
+| remember it | `state(), restore(t)` |
+
+What each of them means is in [Cars](cars.md#entitycar-in-scripts), those for a race in [Racing](racing.md). `course` returns `{ left, off, length, lost, turning, pace }` with `course:drive(dt)` (metres left), `course:mind{ … }` and `course:at(s)`. For planes there are `e:fly{ … }` and `e.flight`, see [Planes](planes.md#in-scripts), for ships `e:sail`.
+
+`world:traffic()` has `count, length, roads, cars, junctions, running, clock` and the functions `route, lane, light, clear, take`, see [Traffic](traffic.md#in-scripts).
+
+## `settings`, `facts`, `language`, `tape`
+
+| Member | Meaning |
+|---|---|
+| `settings:get(key)`, `settings:set(key, value)`, `settings:reset(what)` | [Options of the player](settings.md#settings-in-scripts) |
+| `settings:groups()`, `settings:list(group)`, `settings:save_point()`, `settings:restore(point)`, `settings:stats()`, `settings:detect()` | For a menu of your own |
+| `settings:actions()`, `settings:bind(…)`, `settings:unbind(…)`, `settings:reset_keys(…)`, `settings:clashes(…)`, `settings:key_name(…)`, `settings:listen(device)`, `settings:heard()` | Keys |
+| `settings.language`, `settings.playstation` | |
+| `facts.name`, `facts.group.name = value`, `facts()`, `facts:has(name)` | [What is true in the story](quests.md#facts): read, write, all of it as a table. `has` answers 1 for a fact, 2 for a group of facts, nil for neither |
+| `language.now`, `language.source`, `language.all`, `language:set(code)` | The language of the [texts](texts.md), the one the game is written in, all there are |
+| `tape:keep(secs)`, `tape:play{ ago, secs, speed, hide }`, `tape:stop()`, `tape:note(name, data)`, `tape:pose(e, ago)`, `tape:into(f)`, `tape.on`, `tape.time`, `tape.bytes` | The [last seconds](matches.md#tape) once more |
+
+## `skald/net`
+
+Needs a [`net.toml`](networking.md#nettoml). `local net = require("skald/net")` has:
+
+| | |
+|---|---|
+| Who decides | `net.server, net.online, net.again, net.world, net.recording, net.can_talk, net.relay, net.room` |
+| People | `net.me, net.persons, net.players, net.watchers, net.hearer, net.player(e), net.person(n, o), net.person_leaves(n), net.hands(), net.add_bot(name), net.kick(p, why, { ban }), net.pardon()` |
+| Shared | `net.state`, `e.net.<field>`, `e.net.owner`, `net.move(f)`, `net.keep(e, t)`, `net.after(seconds, f)` |
+| Messages | `net.on(name, f)`, `net.send(name, …)`, `net.send_as(p, name, …)`, `net.send_to(p, name, …)`, `net.send_near(pos, metres, name, …)` |
+| Hits and sight | `net.rewind(p, f)`, `net.ray(from, dir, metres, without)`, `net.reveal(e, seconds, whom)` (1 s), `net.known_to(e)`, `net.knows(p, e)`, `net.see(metres)` (at least 5) |
+| Games | `net.host{ … }`, `net.join(address, { … })`, `net.describe{ … }`, `net.leave()`, `net.invite()`, `net.find(f)`, `net.command(text)`, `net.stats(p)` |
+| Voice | `net.talk(on)`, `net.voice_to(who)` |
+
+All of it is explained in [Playing together](networking.md#skaldnet). In a game without a connection `net.server` is true and there is one player, so the same script serves both.
+
+## Modules at a glance
+
+`require("skald/…")` loads a module once. The second call returns the same table.
+
+| Module | For | Page |
+|---|---|---|
+| `skald/player`, `move`, `view`, `players`, `panes` | Figure, camera, several people | [Building blocks](building-blocks.md#skaldplayer) |
+| `skald/parts`, `who`, `health`, `spawn` | Doors, switches, coins, health, coming back | [Building blocks](building-blocks.md#parts) |
+| `skald/phase`, `score`, `board`, `pointer`, `grid`, `deck`, `hand`, `beat` | Rules and displays | [Building blocks](building-blocks.md#skaldphase) |
+| `skald/bag`, `goods`, `craft`, `shop`, `skills`, `level`, `status`, `act`, `whose`, `quick`, `map`, `hints`, `feats`, `codex` | Role-playing | [Building blocks](building-blocks.md#for-role-playing-games), [Story](quests.md) |
+| `skald/ability` | Abilities with cooldown and cost | [Abilities](abilities.md) |
+| `skald/combat` | Swords and fists | [above](#skaldcombat) |
+| `skald/arms`, `skald/shooter` | Guns | [Weapons](weapons.md) |
+| `skald/match` | Rounds, teams, ranking | [Matches](matches.md) |
+| `skald/ai` | People and enemies that think | [Characters that think](ai.md) |
+| `skald/camera`, `story`, `cutscene`, `dialogue`, `quests`, `subtitles`, `voice` | Telling a story | [above](#skaldstory), [Cutscenes](cutscenes.md), [Dialogue](dialogue.md), [Story](quests.md) |
+| `skald/hud`, `journal`, `menu`, `glyphs`, `ui`, `motion`, `lines`, `earshot` | Displays and menus | [Interface](ui.md), [Settings](settings.md), [Sound](sound.md#sounds-to-see) |
+| `skald/save` | Saving | [Saving](saving.md) |
+| `skald/traverse` | Climbing, swimming, ropes | [Traversal](traversal.md) |
+| `skald/platformer`, `skald/topdown` | 2D | [2D games](2d.md) |
+| `skald/drive`, `race`, `fly` | Cars, races, planes | [Cars](cars.md), [Racing](racing.md), [Planes](planes.md) |
+| `skald/beast`, `pack`, `mount`, `creature`, `crowd` | Animals, monsters, passers-by | [Animals](beasts.md), [Riding](riding.md) |
+| `skald/overview`, `builder`, `charts` | Building towns and factories | [Simulation](simulation.md#camera-tools-and-charts) |
+| `skald/logic` | Conditions written as text, as in dialogues | [Dialogue](dialogue.md#conditions) |
+| `skald/net` | Several computers | [above](#skaldnet) |
+
+A `require` of something that is neither in `scripts/` nor part of the engine is an error that lists the modules there are.
+
+## Events of the modules
+
+These come only while the module is in use. Listen to them with `on(name, f)` like to those of the engine.
+
+| Event | Fields | From |
+|---|---|---|
+| `moved` | `who, what, speed` | [`skald/move`](building-blocks.md#skaldmove) |
+| `fall` | `who, height, speed, damage` | [`skald/traverse`](traversal.md#skaldtraverse). The one of the physics has only `who` |
+| `door_moved`, `switched`, `used`, `entered`, `left`, `picked`, `bounced`, `clip_done`, `checkpoint` | see [Parts](building-blocks.md#parts) | Parts |
+| `hurt`, `healed`, `died`, `back` | `who, by, amount, pos, dir, kind`; `who, amount`; as `hurt`; `who` | [`skald/health`, `skald/spawn`](building-blocks.md#health) |
+| `joined`, `gone` | the entry of the list | [`skald/players`](building-blocks.md#skaldplayers) |
+| `phase` | `name, before` | [`skald/phase`](building-blocks.md#skaldphase) |
+| `score` | `key, value, change, who` | [`skald/score`](building-blocks.md#skaldscore) |
+| `beat`, `missed`, `song_over` | `n, bar, song`; `note, song`; `song` | [`skald/beat`](building-blocks.md#skaldbeat) |
+| `damage`, `dodged`, `stagger`, `death`, `clip:<marker>` | [above](#skaldcombat) | `skald/combat` |
+| `ability` | `u, name, phase`, where `phase` is `start`, `cast`, `end` or why it broke off | [`skald/ability`](abilities.md#in-scripts) |
+| `buff`, `shielded` | `u, name, on, by, secs`; `u, name, amount` | [`skald/ability`](abilities.md#buffs) |
+| `fire` | `s, weapon, from, dirs, hits, n, ahead, spread` | [`skald/shooter`](weapons.md#skaldshooter) |
+| `struck` | `s, e, weapon, pos, dir, damage` | It hit something that is no shooter |
+| `blast` | `pos, by, weapon, radius` | |
+| `hurt`, `down`, `rise` | `s, who, by, amount, armour, zone, pos, dir, weapon`; `s, by, weapon, zone, dist, assists, dir, pos`; `s` | |
+| `leap`, `land` | `s`; `s, secs` | |
+| `ride` | `s, ride, seat, on`, for [animals](riding.md#functions) `mount, who, rider, what` | |
+| `ride_hurt`, `ride_wreck` | `ride, by, amount, weapon`; `ride, by, weapon` | [Vehicles](weapons.md#vehicles) |
+| `match:join`, `match:leave`, `match:me`, `match:back`, `match:spawn` | `p` | [`skald/match`](matches.md#the-match-in-scripts) |
+| `match:phase` | `phase, was, round` | |
+| `match:score`, `match:win` | `team, p, points, why`; `team, why, over` | |
+| `match:kill` | `p, by, assists, weapon, zone, dist, dir` | |
+| `match:team`, `match:place` | `p, was, team`; `team, place, of` | |
+| `match:bomb`, `match:flag`, `match:zone`, `match:ring`, `match:bounds` | `p, what, site, pos`; `team, p, what`; `zone, what, team`; `what, i, secs, last`; `p, out` | |
+| `match:item`, `match:loot`, `match:ping`, `match:ranked`, `match:suspect` | `p, item, what`; `p, item, n, what`; `p, pos, kind`; `changes, board`; `p, why, text` | |
+| `ai:<name>` | | [`skald/ai`](ai.md#events): `alarm, broken, call, caught_up, crime, deed, door, down, fallen, fight, gossip, greet, healed, hm, level, loose, order, pardon, phase, report, reset, say, scream, shop, shot, spot, talk, tell, up` and those of a trade |
+| `pack`, `pack_growl`, `pack_howl` | `pack, mood`; `pack, who` | [`skald/pack`](beasts.md#skaldpack) |
+| `race_finish`, `pit_stop`, `race_weather`, `series` | `who, place, time`; `who, time, tyres, stops`; `state, seconds`; `name, place, over, final` | [`skald/race`](racing.md) |
+| `drift`, `drift_zone` | `who, points, chain, seconds, kept`; `who, title, points, stars` | [Drifting](racing-game.md) |
+| `line`, `choice`, `talk`, `talk_end` | `who, name, text, key, talk`; `text, key, talk`; `talk, node`; `talk` | [`skald/dialogue`](dialogue.md#in-scripts) |
+| `cutscene_end`, `skipped` | `name` | [Cutscenes](cutscenes.md) |
+| `quest`, `quest_step`, `quest_done` | `id, text, state`; `id, step, text, state`; `id` | [`skald/quests`, `skald/story`](quests.md) |
+| `item`, `bag`, `item_used`, `worn`, `dropped`, `box` | `id, count, change`; `bag, id, count, change`; `id, bag`; `id, slot, on, bag`; `id, count, bag`; `id` | [Role-playing](building-blocks.md#for-role-playing-games) |
+| `recipe`, `crafted`, `traded` | `id, item, whose`; `id, count, item, whose`; `shop, item, count, money` | |
+| `xp`, `level`, `skill`, `skill_points` | `change, level, whose`; `level, text, whose`; `id, level, whose`; `points, change, whose` | |
+| `codex`, `feat`, `hint`, `place`, `waypoint`, `quick` | `id, title`; `id, name`; `id, done`; `id, name, scene`; `pos`; `id` | |
+| `refused` | `act, why, text` | Buying, crafting and the like did not work. `text` is the sentence for the player |
+| `menu`, `setting`, `saving`, `saved` | [above](#events) | |
+
+## Bots
+
+A bot is a script in `bots/` that returns a function. The engine calls it every frame and takes what it returns for the input: `x`, `y`, `look_x`, `look_y`, every action as `true` or a number, `wheel`, `pointer_x`, `pointer_y`, `pad`, and one table each for `keys`, `keys2`, `pad1` to `pad4`. It sees the same world as the scripts of the game and ends the test with `pass(text)` or `fail(text)`.
+
+```lua
+-- bots/touch.luau
+-- scene: start
+-- time: 40
+return function(dt)
+    local hero, crystal = world:find("hero"), world:find("crystal")
+    if not crystal then pass("taken") return nil end
+    local way = wrap(yaw_to(hero.pos, crystal.pos) - yaw_to(cam.pos, cam.target))
+    return { look_x = clamp(-way, -4, 4), y = if math.abs(way) < 20 then 1 else 0 }
+end
+```
+
+`skald test touch` runs it without a window. More in [Testing](testing.md#bots).
+
+## How to check a script
+
+```console
+$ skald check                                 # reads all files, runs every scene for 3 seconds
+$ skald eval "return world:find('hero').pos"   # asks the running dev mode
+$ skald state                                 # what is running, and the last lines of print
+$ skald test                                  # lets the bots play
+```
+
+In `skald dev` a changed script is read again as soon as the file is saved, and the scene begins anew. An error keeps the last picture on the screen with the file and the line. Correct the file, there is no need to start anything again.
+
+### When something is wrong
+
+| What you see | Why | What to do |
+|---|---|---|
+| `the script runs for more than 3 s: probably an endless loop without wait()` | `while true do … end` without a pause, or far too much work in one call | `wait(0)` in the loop, inside `go` |
+| `'vel' cannot be read: the entity no longer exists` | A variable still holds something that was removed | Ask `e.alive` before |
+| `'crate' is not a character` | A field or method that only characters have, on a thing | Look at the table under [Entities](#entities) |
+| `require("x"): … is missing. Included modules: …` | A mistake in the name, or the file is not in `scripts/` | The list shows what there is |
+| `world:shoot: unknown key 'power'. Allowed: from, dir, range, …` | Options are checked by name | Take one of the list |
+| `this scene has no [nav] table, so nobody can look for a way. Add [nav] to the scene file` | `nav:` or `e:go_to` without a mesh | Add `[nav]` |
+| An error with `attempt to yield` | `wait` in `tick`, `draw` or an event | Put it into `go(function() … end)` |
+| `attempt to index nil with …` | `world:find` found nothing | Compare the name with that in the scene file |
+| Values set in `tick` flicker | Two scripts or a module set the same one | Let one of them do it. `camera.held = true` stops [`skald/camera`](#skaldcamera) |
+| `tick` works, but slower on slow computers | A step without `dt` | Multiply by `dt`, or use `damp` |
+| Something happens twice after a while | `on` was called in `tick` | Call it once, at the top of the file or in `start` |
+
+## What a script costs
+
+All scripts of a scene run one after the other on one core. [`skald perf scripts`](performance.md) names the lines that take longest. Three habits keep it cheap:
+
+- `world:all` and `world:near` in `tick` build a new list each time. Keep what stays the same in a variable at the top of the file.
+- One call of `world:rays` with a hundred directions is spread over several cores, a hundred calls of `world:ray` are not. At most 100,000 rays fit into one call.
+- What nobody sees may think less often: `if e.watched > 60 then return end`.

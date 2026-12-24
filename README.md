@@ -132,6 +132,8 @@ skald build               # make the finished game
 
 [Getting started](docs/en/getting-started.md) goes on from here, and says how to [build the engine from source](docs/en/getting-started.md#build-from-source). Coming from [Unity](docs/en/from-unity.md), [Unreal](docs/en/from-unreal.md) or [Godot](docs/en/from-godot.md)? These pages say what is called what, and what is missing.
 
+The [cookbook](docs/en/cookbook.md) answers "How do I …" with a few lines to copy, and [troubleshooting](docs/en/troubleshooting.md) helps when something does not work.
+
 ## Made for coding agents too
 
 Start the engine without a window and leave it running. An agent can then look at the game, play it, compare before and after, and go back when an idea was bad.

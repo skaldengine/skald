@@ -4,7 +4,48 @@ Everything in a game folder is TOML, except scripts. Every key has a default, so
 
 Units are metres, seconds and degrees. y points up, forward is −z, right is +x. Colours are linear RGB and may exceed 1.
 
+This page is for looking things up. To build a scene step by step, begin with [Your first 3D game](first-3d-game.md) or [Your first place](first-place.md). To place things with the mouse, use the [editor](editor.md): it writes the same files and keeps your comments.
+
 Animation clips, recorded motion and cutscenes have their own pages: [Animation](animation.md), [Recorded motion](motion.md), [Cutscenes](cutscenes.md).
+
+## The smallest scene
+
+Three files are a game. This one works in a folder that `skald new mygame --kind empty` made, because the models `plain` and `cube` and their materials are there already:
+
+```toml
+# game.toml
+title = "Cube"
+start = "start"             # scenes/start.toml
+height = ""                 # flat ground at height 0
+```
+
+```toml
+# scenes/start.toml
+[env]
+sun_height = 40
+sun_strength = 8
+moon = false
+aurora = 0
+exposure = 1
+snowfall = 0
+snow_cover = 0
+[camera]
+pos = [3, 2, 4]
+target = [0, 0.5, 0]
+[[entity]]
+model = "plain"             # what one sees of the ground
+[[entity]]
+name = "cube"
+model = "cube"
+collider = { shape = "box", size = [0.5, 0.5, 0.5], offset = [0, 0.5, 0] }
+```
+
+```lua
+-- scripts/start.luau
+world:find("cube").yaw = 30
+```
+
+You see a cube on a plain under a clear sky. The defaults of `[env]` are a cold night with a moon, snow and northern lights, so a scene by day sets at least the values above, or it takes [`[sky]`](weather.md), which works them out from the time of day.
 
 ## `game.toml`
 
@@ -16,10 +57,11 @@ Animation clips, recorded motion and cutscenes have their own pages: [Animation]
 | `fps` | integer | 60 | Frame rate the engine aims for |
 | `gpu_budget_ms` | number | 0 | GPU time per frame that the automatic resolution aims for. 0 means 90 % of a frame at `fps`. |
 | `preload` | list of strings | `[]` | Models that only scripts spawn. Models named in scenes and characters load by themselves. `"weapons/*"` stands for all models and characters that the files of this folder name. |
-| `sim` | string | – | [Simulation](simulation.md) that runs in this scene: a town, a swarm, an ecosystem from `sims/<name>.toml` |
 | `load` | string | `"all"` | `"all"` keeps the models and textures of every scene in graphics memory, scene changes are immediate. `"scene"` keeps only what the current scene needs, for games whose scenes do not fit together. A scene change then loads what is missing while the picture is black, usually one or two seconds, or without any break if the script [prepared it](scripting.md#scene-changes). |
 | `height` | string | `"terrain.hgt"` | [Height map](architecture.md#height-map), used by every scene that does not name its own. `""` means flat ground at height 0, `"none"` no ground at all: only colliders carry, everything else falls. |
-| `languages` | list of strings | `["en"]` | Languages of the game, the one it is written in first. See [Texts](texts.md). |
+| `language` | string | `"en"` | The language the game is written in. See [Texts](texts.md) |
+| `languages` | list of strings | `[]` | Languages the player can choose, each with a file `texts/<language>.toml` |
+| `[packages]` | table | `{}` | [Packages](packages.md) and the version the game wants: `fishing = "1.2"` |
 | `[save]` | table | | `version`, `slots`, `autos` and `remember`, see [Saving](saving.md#slots) |
 | `[build]` | table | | How `skald build` makes the finished game: `split` and `max_size` spread it over [files](shipping.md#ways-to-split), `textures` and `leave_out` make it [smaller](shipping.md#a-smaller-game), `icon` is its [picture](shipping.md#name-version-and-icon) |
 
@@ -49,18 +91,62 @@ Instead of a height map a scene can stand on a whole landscape from `lands/`: `l
 
 With [`load = "scene"`](#gametoml) a scene also names what only its script uses, above the first table: `preload = ["hero", "lantern", "cloth_red"]`. Each entry is a model, a character, a [prefab](#prefab-a-group-of-things-as-one) or a material. Without it, `world:spawn` reports what is missing, and `skald check` finds it before you do.
 
+### Keys above the first table
+
+They stand at the top of `scenes/<name>.toml`, before the first `[table]`. Below one they would belong to that table.
+
+| Key | Default | Meaning |
+|---|---|---|
+| `script` | `"scripts/<name>.luau"` | The script of this scene |
+| `height` | from `game.toml` | Height map of this scene, `""` = flat ground at 0, `"none"` = no ground |
+| `land` | – | A [landscape](land.md) from `lands/` instead of a height map |
+| `preload` | `[]` | Models, characters, prefabs and materials that only the script uses. Counts with `load = "scene"` |
+| `remember` | from [`[save]`](saving.md#slots) | true: what happened here is kept when the player leaves, false: it begins anew |
+| `track` | – | A [race track](racing.md) from `tracks/` |
+| `assist` | `"sport"` | `"simulation"`, `"sport"` or `"arcade"`: help for the drivers of [cars](cars.md#help-for-the-driver) |
+| `sim` | – | A [simulation](simulation.md) from `sims/<name>.toml` that runs in this scene: a town, a swarm, an ecosystem |
+
+### All tables
+
+Tables in single brackets exist once, tables in double brackets as often as you like. All keys are on the page in the last column.
+
+| Table | What it is | |
+|---|---|---|
+| `[env]` | Light, fog, look of the picture | [Below](#env-light-weather-look) |
+| `[sky]`, `[weather]` | Time of day, clouds, rain, snow | [Sky and weather](weather.md) |
+| `[camera]` | The view at the start | [Below](#camera) |
+| `[fire]` | A fire | [Below](#fire) |
+| `[physics]` | Gravity, layers, rubble | [Physics](physics.md#loose-bodies) |
+| `[nav]` | Ways for characters | [Characters that think](ai.md#nav-in-the-scene-file) |
+| `[sound]` | Reverberation, sources, ambience | [Sound](sound.md#sound-in-a-scene) |
+| `[traffic]` | Cars on the roads | [Traffic](traffic.md) |
+| `[[entity]]`, `[[place]]`, `[[prefab]]`, `[[scatter]]` | Things: one, many by a list, a group, many at random | Below |
+| `[[light]]` | Lamps | [Lights](lights.md#keys) |
+| `[[water]]`, `[[mist]]` | Rivers, lakes, seas; spray and haze | Below |
+| `[[decal]]` | Blood, cracks, runes on what is there | [Glass, veils and decals](transparency.md#decal) |
+| `[[indoor]]` | Houses and caves | [Below](#indoor-houses-and-caves) |
+| `[[mood]]` | Boxes with a look of their own | [Moods](picture.md#moods) |
+| `[[zone]]` | Parts of a large world | [Below](#zone-parts-of-a-large-world) |
+| `[[joint]]`, `[[rope]]` | Hinges, springs; ropes, chains, hanging bridges | [Joints](physics.md#joints) |
+| `[[cloth]]` | Flags, curtains, tents | [Cloth](physics.md#cloth) |
+| `[[vehicle]]` | Something on sprung wheels | [Vehicles](physics.md#vehicles) |
+| `[[volume]]` | A room that reports who enters, with wind or gravity of its own | [Volumes](physics.md#volumes) |
+| `[[compute]]`, `[[screen]]` | Shaders of the game | [Shaders](shaders.md) |
+| `[[accept]]` | Findings that are meant to be | [Below](#accept-a-finding-that-is-meant-to-be) |
+| `[canvas]`, `[[layer]]`, `[[map]]`, `[[link]]`, `[[pool]]`, `[[air]]` | Only in 2D | [2D games](2d.md#canvas) |
+
 ### A scene in several files
 
 A long scene is easier to work with in parts. Next to `scenes/<name>.toml` a folder `scenes/<name>/` may hold any number of further files, also in subfolders. All of them together are one scene:
 
-```
+```console
 scenes/gorge.toml              env, camera, script, height, preload, fire
 scenes/gorge/rocks.toml        things
 scenes/gorge/camp/tents.toml   things
 ```
 
 - The main file comes first, then the folder in the order of the paths. A file in a folder is part of the scene, it needs no entry anywhere.
-- Things may stand in any of the files: `[[entity]]`, `[[place]]`, `[[prefab]]`, `[[scatter]]`, `[[light]]`, `[[decal]]`, `[[water]]`, `[[mist]]`, `[[indoor]]`, `[[zone]]`, and in a [2D scene](2d.md#tiles) `[[map]]`, `[[link]]`, `[[pool]]`, `[[air]]`. Everything else belongs into the main file.
+- Things may stand in any of the files: `[[entity]]`, `[[place]]`, `[[prefab]]`, `[[scatter]]`, `[[light]]`, `[[decal]]`, `[[water]]`, `[[mist]]`, `[[indoor]]`, `[[zone]]`, `[[joint]]`, `[[rope]]`, `[[cloth]]`, `[[volume]]`, `[[vehicle]]`, and in a [2D scene](2d.md#tiles) `[[map]]`, `[[link]]`, `[[pool]]`, `[[air]]`. Everything else belongs into the main file.
 - Names are unique in the whole scene. An error names the file and the line.
 - [`skald scene split`](cli.md#skald-scene) divides a long file for you. `skald check` gives a hint above 500 lines. The rows of a `[[place]]` do not count.
 
@@ -132,6 +218,13 @@ A shader of the game over the whole picture, see [The whole picture](shaders.md#
 
 A box with values of its own for `[env]`, see [Moods](picture.md#moods).
 
+| Key | Default | Meaning |
+|---|---|---|
+| `mood` | required | A file in `moods/` |
+| `pos` | `[0, 0, 0]` | Middle of the box |
+| `size` | required | Full edge lengths `[x, y, z]`. Inside, the mood holds completely |
+| `soft` | 4 | Metres around the box until it has faded out |
+
 ### `[[entity]]`: a thing
 
 An entity needs at least one of `model`, `character`, `car`, `collider`, `light`, `fire`, `effect`, `ladder` or `parts`, in 2D also `sprite` or `body`. With only a `name` or `tags` it marks a place that scripts ask for.
@@ -169,6 +262,9 @@ An entity needs at least one of `model`, `character`, `car`, `collider`, `light`
 | `mark` | 0 | 0–255: a number for a [shader over the whole picture](shaders.md#what-is-seen-there), for outlines or the colours of a team |
 | `fire` | – | A fire attached to the entity, `pos` relative to it |
 | `effect` | – | Particles attached to the entity: `"torch"` or `{ name = "torch", pos = [0, 1.7, 0], scale = 1 }`, see [Effects](effects.md) |
+| `parts` | `{}` | [Building blocks](building-blocks.md#parts) with their keys: `parts.door = { move = [0, 3, 0] }`. The thing then opens, can be collected or hurts without a script |
+| `sprite` | – | A picture instead of a model, a name or a table, see [Sprites](2d.md#sprites). Also works [in a 3D scene](2d.md#sprites-in-a-3d-scene) |
+| `body` | – | Only in 2D: what it collides with, see [Bodies](2d.md#bodies) |
 | `climb` | – | true: characters with [traversal](traversal.md) climb freely on it. false: they never hold on to it |
 | `ladder` | – | `{ height, width, step, first, round }`, see [ladders](traversal.md#ladders) |
 | `rope` | – | `{ length, end, climb, radius }`, needs a `character` with `body`, see [ropes](traversal.md#ropes) |
@@ -200,7 +296,22 @@ Ground is the highest surface under the feet that a step can reach: the terrain 
 
 `offset` moves the collider relative to the entity and defaults to `[0, 0, 0]`. Without an offset it is centred on the entity's origin. `size` and `offset` grow with the `scale` of the entity.
 
-More keys of `collider`, such as `material`, `friction`, `bounce`, `gravity` and `lock`, are in [Physics](physics.md#loose-bodies).
+The other keys of `collider`. [Physics](physics.md#loose-bodies) explains them:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `material` | `""` | What it is made of, for sounds and dust |
+| `layer` | `""` | A layer of `[physics]` that says what it collides with |
+| `friction`, `bounce` | 0.8, 0.18 | |
+| `fast` | false | Never passes through anything, for arrows and balls |
+| `carries` | false | Carries characters although it is lighter than 25 kg |
+| `gravity` | 1 | Share of the gravity, 0 = floats |
+| `drag`, `spin_drag` | 0.15, 0.4 | How much the air slows flight and spin, per second |
+| `lock` | `[]` | Axes along which it does not move: `x`, `y`, `z`, `turn`, `turn_x`, `turn_y`, `turn_z` |
+| `center` | middle of the shape | Centre of mass |
+| `belt` | – | The surface of a fixed thing runs, m/s in its own axes |
+
+Keys of `effect` when it is a table: `name`, `pos` `[0, 0, 0]`, `rot` `[0, 0, 0]`, `scale` 1, `rate` 1 (factor for the number of particles, 0 = pause), `color` `[1, 1, 1, 1]`, `light` 1 (factor for its light) and `values` for a [shader of the game](shaders.md).
 
 ### `[[place]]`: many things, one line each
 
@@ -223,13 +334,13 @@ rows = """
 | `rows` | `""` | One thing per line, values separated by spaces. `#` starts a comment. |
 | `columns` | `"x y z yaw pitch roll scale variation"` | What the values mean. `x y z` are required, with `ground = true` only `x z`. A row may leave out values at its end. |
 
-Further columns are `model`, `scale_x`, `scale_y`, `scale_z`, `snow` and `glow`. With `model` one table holds different models: `columns = "model x y z yaw"` and `rock2 4 0 1 90`. What a row does not say comes from the table. `variation` is between 0 and 1, moves the colour a little and is 0.5 without it.
+Further columns are `model`, `scale_x`, `scale_y`, `scale_z`, `snow` and `glow`. With `model` one table holds different models: `columns = "model x y z yaw"` and `rock2 4 0 1 90`. What a row does not say comes from the table. In 2D, when the table has a `sprite` or a `body`, the columns are `"x y roll scale"` and only `x y` are required. `variation` is between 0 and 1, moves the colour a little and is 0.5 without it.
 
 A row has no name and no character, use `[[entity]]` for those. Rows read more than ten times faster than entities: a hundred thousand of them take 0.05 s, and as long again to place.
 
 ### `[[prefab]]`: a group of things as one
 
-`prefabs/<name>.toml` holds things around its own origin, written exactly as in a scene: entities with lights, fires and colliders, `[[place]]`, `[[light]]`, `[[decal]]`, `[[scatter]]`, `[[water]]`, `[[mist]]` and other prefabs.
+`prefabs/<name>.toml` holds things around its own origin, written exactly as in a scene: entities with lights, fires and colliders, `[[place]]`, `[[light]]`, `[[decal]]`, `[[scatter]]`, `[[water]]`, `[[mist]]`, `[[indoor]]`, `[[joint]]`, `[[rope]]`, `[[cloth]]`, `[[volume]]`, `[[vehicle]]` and other prefabs. No `[[zone]]` and no table in single brackets: light and weather belong to the scene.
 
 ```toml
 # prefabs/camp.toml
@@ -588,11 +699,13 @@ stand_in = "village_far"        # coarse model for the distance
 | `pos` | `[0, 0, 0]` | |
 | `size` | required | |
 | `near` | 150 | The zone comes when the camera is closer to its edge than this, in metres. It goes at 1.2 times the distance plus 20 m. |
-| `stand_in` | `""` | A model that stands at `pos` while the zone is away, without shadow. Include it in the rough shape of the ground. |
+| `stand_in` | `""` | A model that stands at `pos` while the zone is away, without shadow. Include it in the rough shape of the ground. `"auto"`: the engine makes it from the zone itself, see below |
 
 A zone brings its entities, scatter, lights, fire, water, mist and height map. Of its `env` only `indoor` applies. The rest of it, `camera` and `script` count only when it is started as a scene of its own, for example with `skald dev --headless --scene village` while you build it. It does not need a script. A zone without `height` stands on the ground of the main scene. Where height maps overlap, the one of the later zone counts. Names have to be unique in the whole world, and a zone cannot contain zones.
 
 A zone comes back as its file describes it. With [`remember = "zones"`](saving.md) it comes back the way it was left. Without it, what the player changed there belongs in [`store`](scripting.md#store): react to the event [`zone`](scripting.md#events) and put it in order.
+
+`stand_in = "auto"` saves you the model for the distance. The engine takes the zone with its models and materials, makes a mesh of at most 30,000 triangles out of it that differs by about one pixel at the distance `near`, and shows it while the zone is away. The first start with it takes longer. After that dev mode makes a new one beside the running game when the zone has changed, and shows the old one until the next start. `skald build` puts it into the finished game. It works in 3D only.
 
 - A zone needs two and a half seconds to appear. Choose `near` larger than the way a character can run in that time.
 - On a [landscape](land.md) plants make room for the houses of a zone when it comes, and are back when it has gone.
@@ -683,7 +796,14 @@ The sets `snow_fresh` and `snow_packed` are always loaded because the engine use
 
 ## Characters
 
-`characters/<name>.toml` turns a skinned model into something that walks, fights or flies.
+`characters/<name>.toml` turns a skinned model into something that walks, fights or flies. The smallest file has three lines. Walking and running are then worked out from the speed:
+
+```toml
+# characters/guard.toml
+model = "wanderer"
+radius = 0.3
+height = 1.8
+```
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -696,6 +816,7 @@ The sets `snow_fresh` and `snow_packed` are always loaded because the engine use
 | `radius` | required | Radius of the collision capsule |
 | `height` | required | Height of the collision capsule |
 | `weight` | 80 | Who pushes whom when two characters touch |
+| `push` | 450 | How hard it leans against loose things, in newtons |
 | `accel` | 16 | How fast the wanted velocity is reached, in m/s² |
 | `gap` | 0.15 | Distance that lunges keep to the opponent |
 | `step` | 0.35 | Highest step it walks up, in metres at scale 1. At most 40 % of `height`. See [What characters walk on](#what-characters-walk-on) |
@@ -733,7 +854,7 @@ The sets `snow_fresh` and `snow_packed` are always loaded because the engine use
 
 `[smash]` with `blow` and `run` lets it [break things](physics.md#characters-that-break-things) with its attacks and its weight.
 
-`[hit]` says how a person reacts to [`e:hit`](physics.md#hits).
+`[hit]` says how a person reacts to [`e:hit`](physics.md#hits), `[ragdoll]` how somebody [falls and gets up](physics.md#ragdolls).
 
 `[act.<name>]` lists the clips from which [`e:act`](motion.md#which-recording-fits) chooses, with the keys `clips`, `mirror`, `swing` and `fade`.
 
@@ -808,3 +929,102 @@ Fixed views for `skald compare`. See [Testing](testing.md#comparing-pictures).
 | `flip` | 0.1 | Largest mean [FLIP](seeing.md#comparing-pictures-as-the-eye-does) value |
 | `max_ms` | 0 | Allowed GPU time, 0 = not checked |
 | `ui` | false | Include the interface |
+
+## A place as a real game writes it
+
+A camp that appears twice, trees around it, a gate that opens with a key, and a cave with its own light. The big file stays short because everything that repeats stands elsewhere.
+
+```toml
+# scenes/valley.toml
+height = "terrain.hgt"
+preload = ["wolf"]             # only the script brings it in
+[env]
+sun_height = 30
+sun_strength = 7
+moon = false
+fog = 0.008
+[camera]
+pos = [0, 1.8, 12]
+target = [0, 1.5, 0]
+[nav]
+around = 80
+
+[[prefab]]
+prefab = "camp"
+name = "camp"
+ground = true
+rows = """
+ 14 0  -8   30
+-22 0 -41  200
+"""
+[[scatter]]
+models = ["tree0", "tree1"]
+count = 400
+radius = [18, 90]
+spacing = 2.5
+max_slope = 35
+avoid = [[14, -8, 7], [-22, -41, 7]]
+wind = true
+collide = 0.3
+
+[[entity]]
+name = "gate"
+model = "gate"
+ground = true
+pos = [0, 0, -30]
+collider = { shape = "mesh" }
+parts.door = { move = [0, 3, 0], use = "Open", key = "iron_key" }   # the item from items.toml
+
+[[indoor]]                     # the cave behind the gate
+pos = [0, 2, -52]
+size = [16, 9, 40]
+fade = 5
+[[mood]]
+mood = "cave"                  # moods/cave.toml
+pos = [0, 2, -52]
+size = [14, 9, 36]
+```
+
+The two camps are called `camp1` and `camp2`, so a script finds the lamp of the first one as `camp1/lamp`. The trees keep clear of both because `avoid` names the same places.
+
+## How to check it
+
+```sh
+skald check                    # reads every file, runs every scene for 3 seconds, needs no graphics card
+skald describe                 # what stands where, in words
+skald inspect                  # what floats, is stuck or flickers, with a fix
+skald scene list tag:rock      # things of the scene with file and line
+```
+
+## When something is wrong
+
+| Message or symptom | Why | What to do |
+|---|---|---|
+| `'fogg' does not exist. Allowed: env, sky, …` with file and line | A table or a key at the top that the engine does not know | The message lists all of them |
+| `'height' does not exist` in a file of the folder, or `belongs into scenes/x.toml` | Keys above the first table and tables in single brackets only count in the main file | Move it there |
+| A key has no effect, or a table reports an unknown key you meant for the scene | It stands below a `[table]` and belongs to that table | Move it above the first one |
+| `write [[light]] with two brackets, there can be several` | `[light]` | Two brackets |
+| `an [[entity]] needs model, character, car, …` | An entity with only a position | Give it a `name` if it only marks a place |
+| `the name 'gate' is used twice, the first time in …` | Names are unique in the scene with all its files and zones | Rename one, or leave the name out |
+| `line 11: 'x' is not a number (column y)` | A row of a `[[place]]` | The line is that of the file. Rows are `x y z yaw …`, separated by spaces |
+| `line 10: a row needs at least 3 values, this one has 2` | `y` is missing | Write it, or set `ground = true` |
+| `'tent' does not exist in prefabs/camp.toml. Named there: …` | `set.tent` or `without` names a thing that has no such `name` | Take a name from the list |
+| `the prefab contains itself` | Two prefabs place each other | Take one of them out |
+| `[[water]] no. 1 is a sea on flat ground at height 0` | A `sea` needs depth | `height = "none"`, or a height map below the water |
+| A character stands above the floor or sinks in | Its feet stand on the collider, not on the model | `shape = "mesh"`, or a box of the right size. `skald eval "world.show_physics = true"` draws the colliders |
+| Someone walks through a wall | No `collider`, or `mass` above 0 and pushed aside | Give it one |
+| Everything is dark blue | The defaults of `[env]` are a night | Set the sun as in [The smallest scene](#the-smallest-scene) |
+| Fewer copies than `count` | `spacing`, `avoid` or `max_slope` leave no room | Widen `radius`, or ask for fewer |
+
+## What it costs
+
+| | |
+|---|---|
+| A thing that stands still | Memory and one entry for the rays. Use `[[place]]` or `[[scatter]]` for hundreds |
+| `[[scatter]]` without `collide` | No time on the processor, however many |
+| `[[light]]` | See [the cost of lights](lights.md#cost) |
+| `[[water]]` with `sim` | Grows with the number of wet cells. Calm water costs nothing |
+| `[nav]` | See [the cost of characters](ai.md#cost). Without the table there is no mesh |
+| `[[zone]]` | Only what is near is in the world. Without zones everything is, all the time |
+
+[Performance](performance.md) tells how to measure a scene and how to give it limits.

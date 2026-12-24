@@ -2,6 +2,8 @@
 
 What is called what, how a day of work differs, and what is missing. For the engine as a whole read [Known limitations](limitations.md) as well.
 
+Read it once from top to bottom and keep the table for later. To see the engine first, do the twenty minutes of [Getting started](getting-started.md#your-first-game). If your project already exists and runs well in Unity, nothing here is a reason to move it: what comes over is models, materials and whole scenes, the C# has to be written anew.
+
 ## The three big differences
 
 1. **Everything is a text file.** There is no scene in a binary form, no `.meta`, no Library folder that has to be right. A game is a folder with a `game.toml`, and every change of a file is in the running game about a tenth of a second later, also in the middle of a jump.
@@ -32,6 +34,10 @@ What is called what, how a day of work differs, and what is missing. For the eng
 | CharacterController | [`skald/move`](building-blocks.md#skaldmove) |
 | Netcode for GameObjects, Mirror, Photon | [`net.toml`](networking.md) and `net.on`, `net.send` |
 | Rigidbody | `mass = 12` at an [entity](scene-format.md#entity-a-thing) |
+| HingeJoint, ConfigurableJoint, SpringJoint | [`[[joint]]`](physics.md#joints) with `kind = "hinge"`, `"slider"`, `"ball"`, `"fixed"`, `"spring"` or `"rope"` |
+| Ragdoll Wizard | Nothing to set up: `e:fall{ … }`, see [ragdolls](physics.md#ragdolls) |
+| Cloth, WheelCollider | [Cloth](physics.md#cloth), [vehicles](physics.md#vehicles) and [cars](cars.md) |
+| Layer Collision Matrix | None. `solid`, `hurtable` and `team` of an entity decide, and rays take `ignore` |
 | Cinemachine | [`skald/view`](building-blocks.md#skaldview), [cutscenes](cutscenes.md) for shots |
 | Timeline | [`cutscenes/<name>.toml`](cutscenes.md) |
 | Animator Controller | [`moves`](moves.md) for recorded motion, `e:play(clip)` for single clips |
@@ -39,7 +45,13 @@ What is called what, how a day of work differs, and what is missing. For the eng
 | Input System | [`input.toml`](settings.md#keys-inputtoml), players can change their keys without your doing anything |
 | PlayerInputManager | [`skald/players`](building-blocks.md#skaldplayers) |
 | NavMeshAgent | `e:go_to(pos)`, see [Characters that think](ai.md). Nothing is baked by hand |
-| Material, Shader Graph | [`materials.toml`](materials.md): layers, wear, wetness, snow. There is no graph, but [shaders of your own](shaders.md) in Slang. [What is called what in a shader](first-shader.md#coming-from-another-engine) |
+| Behavior packages, state machines for enemies | [`minds/<name>.toml`](ai.md#behaviour-as-a-text-file) |
+| AudioSource, Audio Mixer | `audio:play(name, { pos = … })`, [`sound.toml`](sound.md#soundtoml). Echo and muffling come from the walls |
+| Light, light layers | [`[[light]]`](lights.md) with candela, and [`channels`](lights.md#channels) |
+| Decal Projector | [`[[decal]]`](scene-format.md#decal-blood-moss-cracks-runes) |
+| `Time.timeScale` | `time.scale`, for a blow `time:hitstop(0.06)` |
+| `Random.Range` | `rand(a, b)`. It belongs to the world, so a recording gives the same numbers again |
+| Material, Shader Graph | [`materials.toml`](materials.md): layers, wear, wetness, snow. [Shaders of your own](shaders.md) are text in Slang, a surface can also be drawn [with nodes](editor.md#nodes) in the editor. [What is called what in a shader](first-shader.md#coming-from-another-engine) |
 | VFX Graph, particle shaders | [`effects/<name>.toml`](effects.md), with [a shader](shaders.md#particles) where its looks are not enough |
 | Compute shaders | [`[[compute]]`](shaders.md#memory): a grid that all shaders can read |
 | Full Screen Pass, custom post-processing | [`[[screen]]`](shaders.md#the-whole-picture) |
@@ -54,8 +66,32 @@ What is called what, how a day of work differs, and what is missing. For the eng
 | Package Manager | [`packages/`](packages.md): a folder and one line. No registry |
 | Addressables, scene streaming | [Zones](scene-format.md#zone-parts-of-a-large-world), `world:prepare(scene)` |
 | Test Framework, Play Mode tests | [`bots/<name>.luau`](testing.md) |
-| Profiler, Frame Debugger | [`skald perf`](performance.md), `skald look --view …` |
+| Profiler, Frame Debugger | [`skald perf`](performance.md), `skald look --debug N` with the [views](cli.md#views) of normals, light, depth and movement |
+| Gizmos, `Debug.DrawRay` | `world.show_physics = true` draws colliders and joints, `skald ai show paths,senses` what characters see and where they go |
+| Console, `Debug.Log` | `print(…)`, seen in `skald state` and in the terminal of `skald dev` |
+| Play Mode changes that are lost | `skald set` is lost as well. What you write into the file stays, and the running game takes it over |
 | Build Settings | [`skald build`](shipping.md) |
+
+## A day of work
+
+| In Unity | In Skald |
+|---|---|
+| Open the project, wait for the import | `skald dev` in the folder of the game, or `skald edit` for the editor |
+| Drag a model into *Assets* | `skald import chair.glb`, or drop the file onto the editor. `--watch` imports again on every save |
+| Place it in the Scene view | Drag it from the library, or `skald place chair --beside table:left`, or five lines in the scene file |
+| Write a component, wait for the compiler | Write Luau, save. The game goes on with the new script |
+| Press Play, walk to the place, look | The game never stopped. `skald look --at chair` photographs it, `skald change` compares with before |
+| Set a value in the Inspector during Play, note it down, stop, type it again | Write it into the file once |
+| Step through with breakpoints | There are none. `skald eval "return store"` asks the running game, `skald rewind 3` goes back three seconds to see it again |
+| Bake light and navigation | Nothing to bake |
+| Build, wait, find out what is missing | `skald check` finds it before, `skald build` packs only what is used |
+| Merge a scene in git | Lines of text, as in any source file |
+
+Three habits to leave behind:
+
+- **Do not write a component for every thing.** Many small rules fit into the script of the scene, thirty lines that one can read from top to bottom. A [part](building-blocks.md#a-part-of-your-own) is worth it when the third thing needs the same.
+- **Do not hold references in the Inspector.** Give a thing a `name` and find it, or a tag and take all of them.
+- **Do not collect garbage by hand.** Object pools for bullets and sparks are not needed: [`world:shoot`](weapons.md#worldshoot) and `fx:burst` make no entities.
 
 ## The same thing twice
 
@@ -98,16 +134,103 @@ end
 return Gate
 ```
 
+### A player, a camera and a jump
+
+In Unity: a CharacterController with a script, a Cinemachine camera with a target, an Input Actions asset. In Skald the whole of it is a script for a scene that holds a figure called `hero`:
+
+```lua
+-- scripts/start.luau
+local player = require("skald/player")
+local me = player.new(world:find("hero"), {
+    kind = "third",
+    move = { speed = 4, sprint = 1.6, jump = 6, jumps = 2 },
+    view = { dist = 4.5, pitch = 15 },
+})
+```
+
+Coyote time, buffered jumps, lower jumps when the key is let go, stairs, slopes and moving platforms are in there. All numbers with their defaults are under [`skald/move`](building-blocks.md#skaldmove) and [`skald/view`](building-blocks.md#skaldview).
+
+### Damage, a health bar and coming back
+
+What in Unity is an interface `IDamageable`, a Canvas with a slider and a respawn manager:
+
+```toml
+# scenes/start.toml
+[[entity]]
+name = "hero"
+character = "wanderer"
+pos = [0, 0, 4]
+parts.health = { hp = 100, safe = 0.5 }
+
+[[entity]]
+name = "coals"
+pos = [0, 0, -4]
+parts.hurt = { amount = 30, steady = true, size = [1, 0.3, 1] }
+```
+
+```lua
+-- scripts/start.luau, below the lines above
+local health, spawn = require("skald/health"), require("skald/spawn")
+local board = require("skald/board")
+local hero = world:find("hero")
+
+spawn.home(hero, hero.pos, hero.yaw)
+on("died", function(ev) spawn.back(ev.who, 1.5) end)
+function draw()
+    board.bar(health.of(hero).k, { at = "bottom left", text = "Health", low = 0.3 })
+end
+```
+
+### Something every two seconds
+
+```csharp
+IEnumerator Start() {
+    while (true) {
+        Instantiate(crate, new Vector3(Random.Range(-3f, 3f), 8, 0), Quaternion.identity);
+        yield return new WaitForSeconds(2);
+    }
+}
+```
+
+```lua
+go(function()
+    while true do
+        world:spawn{ prefab = "crate", pos = { rand(-3, 3), 8, 0 } }
+        wait(2)
+    end
+end)
+```
+
 ## Units and axes
 
 Metres and seconds as in Unity. y is up. **Forward is −z**, not +z, and the system is right-handed: a model or a position brought over from Unity has to be mirrored in z. Angles are degrees, `yaw = 90` looks to −x. `skald import` turns models by itself, glTF as well as FBX, so they need nothing.
+
+| | Unity | Skald |
+|---|---|---|
+| A place | `(3, 0, 5)` | `[3, 0, -5]` |
+| Looks to its right | `rotation.y = 90` | `yaw = -90` |
+| Up | `Vector3.up` | `UP` |
+| Forward of a thing | `transform.forward` | `e.forward` |
+| Strength of a lamp | intensity in the unit of the pipeline | candela, `power = 80`, see [strength](lights.md#strength) |
+| Smoothness | 0.8 | `rough = 0.2` |
+
+## Bringing a project over
+
+1. Make the new game with the [kind](kinds-of-games.md) that comes closest and play it. Everything you bring along then has a place to go to.
+2. Import one scene: `skald import path/to/Assets/Levels/Town.unity --scene town`. The project has to save its assets as text. What comes along and what does not is under [From a Unity project](importing.md#from-a-unity-project), and the import lists everything it left out.
+3. Look at it: `skald dev --scene town`, and in a second terminal `skald inspect`, which names what floats or has no ground.
+4. Bring the figure over as FBX: `skald import hero.fbx`. A humanoid skeleton becomes a [character](own-characters.md) that walks at once, Mixamo's included.
+5. Turn each ScriptableObject into a TOML file of its own and read it with `data("folder/name")`.
+6. Write the rules anew, one system after the other, and begin with the ones that are [building blocks](building-blocks.md) here: movement, camera, doors, health, pickups, waves, menus, saves. Most of what remains is what makes your game different.
+7. Write a [bot](testing.md) as soon as something can be played, so that the next change does not break it unnoticed.
 
 ## What is missing
 
 Know this before you begin:
 
 - **Platforms.** Windows, on a graphics card with ray tracing and mesh shaders. No consoles, no phones, no web, no Mac. Linux compiles but is untested. VR does not exist. If your game has to run on weak computers, stay with Unity.
-- **Shader graphs.** A material can have a [shader of its own](shaders.md) for its surface, for moving points and for holes, but it is written as text.
+- **Shader graphs for everything.** The editor has [nodes](editor.md#nodes) for surfaces, about a dozen kinds of them. Decals, water, particles, light and steps over the picture are written [as text](shaders.md).
+- **A debugger.** No breakpoints and no stepping through a script. What takes their place is asking the running game, recordings that play again exactly, and `skald rewind`.
 - **The Asset Store.** Models and sounds come from anywhere glTF, FBX and WAV come from. A scene or prefab of a Unity project can be [imported as it is](importing.md#from-a-unity-project), with its models, materials, lamps and colliders, but without its scripts and shaders. Ready-made game systems you write, or let write.
 - **`.blend` and PSD.** Export a `.glb` and save a PNG. [What the import reads](importing.md#what-it-can-read).
 - **Physics.** Fixed colliders, loose bodies and water that carries them. Joints, ragdolls and vehicles are not on the level of PhysX.

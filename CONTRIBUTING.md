@@ -1,0 +1,175 @@
+# Contributing to Skald
+
+Skald is an early version, tested on one computer. The most useful thing you can give it is a report from yours, whether something broke or not. After that come ideas, corrections of the documentation, and code. Before a large change open an issue and say what you plan, so that nobody spends a week on something that does not fit.
+
+Everything happens in the [issues](https://github.com/vibec-studios/skald/issues) and pull requests of the [repository](https://github.com/vibec-studios/skald). English is the language of both.
+
+| I want to | |
+|---|---|
+| Report that something is wrong | [Report a bug](#report-a-bug) |
+| Say that it works on my graphics card | [Report a graphics card](#report-a-graphics-card) |
+| Suggest something | [Suggest something](#suggest-something) |
+| Correct or extend a page | [Change the documentation](#change-the-documentation) |
+| Change the engine | [Build the engine](#build-the-engine), [Rules for code](#rules-for-code), [Before a pull request](#before-a-pull-request) |
+
+If you want to make a game and not to change the engine, you need none of this. Begin with [Getting started](docs/en/getting-started.md).
+
+## Report a bug
+
+First see whether [Troubleshooting](docs/en/troubleshooting.md) or [Known limitations](docs/en/limitations.md) has it, and whether an issue for it exists.
+
+A report is useful when somebody else can see the same thing. In this order:
+
+1. **What you did, what you expected, what happened instead.** Three sentences are enough. Copy messages word for word as text, not as a picture.
+2. **The version.** `skald --version`. If you build from source, the commit: `git rev-parse --short HEAD`.
+3. **The smallest game that shows it.** Start with `skald new trial --kind empty` or the [kind](docs/en/kinds-of-games.md) that is closest, add only what is needed, and attach the changed files or paste them. This is worth more than everything else on the list, and it often shows that the mistake was somewhere else.
+4. **The report about your computer**, if it has to do with the picture, the speed or a crash:
+
+```sh
+cd mygame
+skald doctor --report
+```
+
+This renders some views several times, which takes a few minutes, and writes `skald-report.html`: graphics card, driver, features and limits, times, ten pictures, the last crash and the last [stutters](docs/en/performance.md#stutters). User name, computer name and the paths that contain them are replaced by `<user>`. **Nothing is sent.** Open the file in a browser, look at what is in it, then attach it. It contains pictures of your game. If you do not want to show those, make the report in a game from `skald new`.
+
+If the program does not even start, the output of `skald doctor` alone is enough.
+
+What else helps, depending on the bug:
+
+| Bug | Attach |
+|---|---|
+| A crash | `crash.txt` and `last.replay` from the newest folder in `cache/crash/`. [After a crash](docs/en/graphics-cards.md#after-a-crash) says what they contain. Look for your name in `crash.txt` before |
+| It crashes without any message | The last 20 lines with `SKALD_LOG=debug` in the environment |
+| Something happens only sometimes | `skald replay save trouble.replay` directly afterwards. Say with which version of the game it was recorded |
+| The picture is wrong | `skald look --out wrong.png`, and the same with `SKALD_WITHOUT=async_compute,async_loading,ray_pipeline`. Is it still wrong? |
+| It is slow | The answer of `skald perf`, and of `skald perf cpu` |
+| It stutters | The answer of `skald perf hitches 1` |
+| An online game goes apart | `net.toml`, the lines beginning with `net:` from both computers, and whether `skald net sim --players 2` shows it too |
+| An import looks wrong | The model, if you may share it, and what `skald import` printed |
+
+A bug that lets somebody break into a computer, for example through a server, a game that is joined or a file that is opened, does not belong into a public issue. Use *Report a vulnerability* under *Security* on the page of the repository if it is offered there. Otherwise open an issue that says only that you found one, without saying how it works.
+
+## Report a graphics card
+
+NVIDIA and AMD cards, Linux, laptops with two cards and cards with 6 to 8 GB are what is missing most. Run `skald doctor --report` in one of the small games and attach the file, also if everything looks right. One sentence is enough: how it felt, and whether something flickered.
+
+## Suggest something
+
+Say what you want to make, not only which function you miss. "In my game the player should paint on walls" leads somewhere else than "add a function for textures", and maybe there is a way already. `skald docs WORD` and `skald recipe` find many of them.
+
+Good to know before:
+
+- Skald is one engine for every kind of game. What only one game needs belongs into that game or into a [package](docs/en/packages.md).
+- A game is a folder of text files. The editor writes the same files that people and agents write by hand, so a suggestion for the editor needs an idea of what stands in the file.
+- What a game does not use should cost it nothing, neither time nor memory.
+- [Limitations](docs/en/limitations.md) lists what is missing on purpose and what is missing because nobody has done it yet.
+
+## Build the engine
+
+| You need | |
+|---|---|
+| Rust | 1.88 or newer |
+| A C++ compiler | On Windows the C++ build tools of Visual Studio, on Linux `build-essential` |
+| On Linux also | `pkg-config libasound2-dev libudev-dev` |
+| Python 3 | Only for the scripts in `scripts/` |
+
+```sh
+git clone https://github.com/vibec-studios/skald
+cd skald
+scripts/setup.sh                 # once: the shader compiler. In PowerShell: scripts/setup.ps1
+cargo build --release            # target/release/skald
+cargo test --release --workspace # needs no graphics card
+```
+
+[Build from source](docs/en/getting-started.md#build-from-source) says more about each step.
+
+Always build with `--release`. The program finds `shaders/` in the folders above it, so it can be called from anywhere as long as it stays in `target/release`.
+
+The demo games need [files that are not in the repository](docs/en/demos.md#assets). To try a change you do not need them: `skald new trial --kind thirdperson` makes a game that has everything, and `skald --game trial dev` runs it.
+
+While you work:
+
+| Change in | What to do |
+|---|---|
+| `shaders/` | Nothing. `skald dev` reads a saved shader again while it runs |
+| `crates/skald-core/lua/` | These modules are part of the program. With `SKALD_LUA=crates/skald-core/lua` in the environment, the dev mode reads them from there and reloads them |
+| `crates/` | `cargo build --release`, then start the dev mode again |
+| `docs/en/` | See [Change the documentation](#change-the-documentation) |
+
+[Architecture](docs/en/architecture.md) explains how the engine works inside, and the table *Where things are* in [AGENTS.md](AGENTS.md) which folder is responsible for what. `AGENTS.md` is written for coding agents, but it is the shortest introduction for people as well.
+
+## Rules for code
+
+Most of them stand in [AGENTS.md](AGENTS.md) too, and the first is checked by a script.
+
+- **One file, one topic.** No source file has more than 300 lines or lines wider than 120 characters: Rust, Slang, Luau, Python, shell. When a file grows past that, split it by topic into a folder of the same name.
+- **The engine knows no demo.** Nothing in `crates/` or `shaders/` may ask for the name of a game or a model of one.
+- **Files go through `skald-files`.** Never use `std::fs` for something a game reads, because in a finished game it lies in a pack. `root.engine("…")` is a file of the engine, `root.join("cache/…")` one of the user, `root.game(name)` the folder of a game.
+- **Units** are metres, seconds and degrees. y is up, forward is −z, right is +x.
+- **Numbers belong into TOML, logic into scripts.** Unknown keys are errors.
+- **Randomness and time come from the engine** (`rand`, `time.now`, `wait`), so that a recording plays the same again. Nothing in a step of the game may depend on the clock of the computer or on the order of threads.
+- **Messages say what is wrong and how to fix it**, in one plain English sentence. A list of what would have been right helps more than the word *invalid*.
+- **Program output and documentation are English, comments in the source are German.** English comments are fine if you do not speak German.
+- **The server stays small.** Below `crates/skald-server` there is no window, no sound and no gamepad.
+- **A new thing comes with its page.** Who adds a key, a function or a command describes it in `docs/en/`.
+- **A new thing costs nothing while it is not used**, neither time nor memory.
+
+Good first changes are those with a list to extend: a [model](docs/en/models.md), a surface, a [sound](docs/en/making-sounds.md) or an [effect](docs/en/effects.md) in stock, each a function in `src/kinds/` and a line in `src/stock.rs` of its crate, or a [recipe](docs/en/seeing.md#skald-recipe).
+
+## Before a pull request
+
+```sh
+cargo fmt --all
+cargo test --release --workspace
+python scripts/check_size.py     # no file over 300 lines
+scripts/check_shaders.sh         # after changes to shaders: translates every entry point
+python scripts/check_guides.py   # after changes to a guide or a kind of game: does what the guides say
+```
+
+None of these needs a graphics card. The automatic build runs all but the last one, on Windows and on Linux, and then packs the engine and makes, checks and plays a game with it outside of the repository.
+
+Three more, if you have a card and your change is about them:
+
+| Change in | Check |
+|---|---|
+| The picture | `skald --game trial compare` before the change stores the views, afterwards it shows the differences. Put a picture from before and after into the pull request |
+| Speed | `skald perf` before and after, at the same place and with nothing else running |
+| The editor | `scripts/check_editor.sh` clicks through it without hands. It needs the game `labor` with its files |
+
+A good pull request does one thing. In its text say what was wrong or missing, what it does now, and how you tried it, with card and system if it is about the picture. If you could not test something, say so.
+
+If a [coding agent](docs/en/agents.md) wrote the change, read it yourself before you send it. You answer for it like for any other code.
+
+## Change the documentation
+
+The pages are Markdown files in `docs/en/`. The program carries them inside for `skald docs`, and the website is made from them. A correction of a sentence needs no building at all: change the file on GitHub and send it.
+
+How the pages are written:
+
+- Plain direct sentences in the present tense. No praise. A reader wants to know what it does, not how good it is.
+- Every sentence is true for the code as it is. Look into the source for names, defaults, units and ranges, and write only what you found there.
+- Begin with what it is for and when to use something else. Then the smallest example that runs, with file names. Then the rest.
+- Keys and functions go into tables with default and unit, ideas into sentences.
+- Messages are copied word for word.
+- Numbers about speed name the graphics card they were measured on. Without a measurement there is no number.
+- Existing headings keep their names, because other pages link to them.
+- Blocks of code name their language: `toml`, `lua`, `sh`, `json`, `c`, `console`.
+
+A new page needs three things: the file in `docs/en/`, its name in `DOCS` in `crates/skald-cli/src/tools/docs.rs`, and its name in `NAV` in `scripts/site.py`.
+
+```sh
+python scripts/site.py           # builds the website into site/dist and names every broken link
+python scripts/site.py --serve   # the same, and shows it at http://127.0.0.1:8000/
+```
+
+Needs only Python. It stops if a link, an anchor or a page in the list is wrong.
+
+The guides, *Your first 3D game* and its neighbours, are followed to the letter by `scripts/check_guides.py`. The first line of every block of code there says into which file it belongs. If you change one, run the script.
+
+Some sentences are waiting to be replaced at the next release. `scripts/next_release.toml` lists them, and the automatic build stops if one of them has changed. Then change it there as well.
+
+## Licence
+
+Skald is under the [Apache License 2.0](LICENSE). What you send in on purpose to become part of it is under the same licence, without further conditions, as its section 5 says. There is nothing to sign, and you keep the rights to your work.
+
+Send only what is yours to give. For code, models, textures, sounds or fonts of somebody else, name the author, the source and the licence in the pull request. Games made with Skald may be sold, so think of whether that licence allows it.

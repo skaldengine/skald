@@ -2,6 +2,49 @@
 
 A stone that was put on the ground looks like a stone that was put on the ground. A stone that has been lying there for a hundred years has earth and leaves against its foot, a damp edge, moss on the side the sun does not reach, and dust or needles on top. This page describes the means Skald has for that, then [cloth](#fabric) and [fields](#fields-and-soil), and at the end the [paint of cars](#car-paint), which wants the opposite. The keys of a plain material are in the [scene format](scene-format.md#materials).
 
+A material is a table in `materials.toml` or in a file of the folder `materials/`, and models ask for it by name. If a surface only needs a texture and a size, the first section is all you need. If it should do something no key can, such as run, pulse or show a picture that changes, write a [shader](shaders.md). For things that let light through see [Glass, veils and decals](transparency.md).
+
+The way from nothing to a worn wall takes three steps, and each of them shows at once in dev mode:
+
+1. A texture and a table from stock, and a model that wears it:
+
+```sh
+skald --game mygame material new old_brick --like brick --wear 0.6
+skald --game mygame model new garden_wall --like wall
+```
+
+```toml
+# scenes/<your scene>.toml
+[[entity]]
+name = "garden_wall"
+model = "garden_wall"
+pos = [0, 0, -4]
+paint = { stone = "old_brick" }        # the model asks for stone, this one gets bricks
+```
+
+2. The wall joins the ground it stands on. One line in the same scene, above the first `[[entity]]`:
+
+```toml
+# scenes/<your scene>.toml
+[env.contact]
+```
+
+The foot of the wall gets dark and damp, and earth climbs up its joints, with an uneven edge.
+
+3. Something that happened to it. In `materials/old_brick.toml`, below what the command has written:
+
+```toml
+# materials/old_brick.toml
+moss = 0.4                              # belongs to [old_brick], so it stands above the layer
+
+[[old_brick.layers]]                    # a whitewash that is gone except for some patches
+a = { set = "", tint = [0.72, 0.70, 0.65], rough = 0.9, metal = 0 }
+where = [{ by = "noise", from = 0.52, to = 0.58, size = 0.8 }, { by = "relief", from = 0.3, to = 0.6 }]
+lip = 0.3
+```
+
+Whitewash lies on the bricks in patches and leaves the joints free, moss sits in the joints and on the top. The rest of this page is these three ideas in full.
+
 ## Surfaces in stock
 
 A new game rarely has the textures it needs. `skald material` makes them from rules: no downloads, no licences, the same picture on every computer.
@@ -23,6 +66,28 @@ skald material new shed_wall --like corrugated --wear 0.9 --seed 4   # try again
 | `--seed` | 1 | Another number gives another piece of the same material |
 | `--px` | 1024 | Edge of the pictures in pixels, 256 to 4096 |
 
+`--px` takes 256, 512, 1024, 2048 or 4096. `list` looks for its word in the names and in the descriptions, so `skald material list rust` also finds what is not called rust. `sheet` takes names, `--color`, `--wear` and `--seed` like `new`, and `-o` for the file, which makes it the fastest way to decide, without a graphics card and without a scene:
+
+```sh
+skald material sheet brick clinker rubble ashlar --wear 0.8 -o cache/walls.png
+```
+
+`new` answers with what it made:
+
+```json
+{
+  "material": "old_brick", "like": "brick", "about": "Fired clay bricks in running bond, lime mortar",
+  "tile_metres": 1.5, "relief_metres": 0.018,
+  "table": "…/materials/old_brick.toml", "table_written": true,
+  "textures": "…/textures/old_brick_*.png",
+  "next": "paint = { old = \"old_brick\" } at an [[entity]] puts it on a model"
+}
+```
+
+`tile_metres` is the real size of one picture, and it stands in the table as `size`. `relief_metres` is the height between joint and top, a good value for `depth`. `table_written` is false when a table of that name existed already, in `materials.toml` or in any file of `materials/`: then only the pictures are new and your keys stay. That also holds when you start from another surface: `--like slate` for a wall that was `brick` keeps the `size` of the bricks, so set it to the new `tile_metres`.
+
+`old` in `next` stands for the material the model asks for. `skald model new` names the materials of a model, and [the page about models](models.md#materials) lists them. `paint` of an entity replaces them for this one thing, a table with the name the model asks for replaces them everywhere.
+
 | Kind | Names |
 |---|---|
 | Masonry | `brick`, `brick_painted`, `clinker`, `ashlar`, `rubble`, `cinder_block` |
@@ -39,6 +104,19 @@ skald material new shed_wall --like corrugated --wear 0.9 --seed 4   # try again
 | [Fields](#fields-and-soil) | `furrows`, `grain`, `sprouts`, `stubble`, `straw` |
 | Cold and hot | `snow`, `ice`, `glacier`, `lava`, `magma` |
 | Made in factories | `carbon`, `rubber`, `plastic`, `scifi_panels`, `circuit`, `hazard`, `foam` |
+
+Some of them bring more than pictures. `new` writes these keys into the table, and they are the first to change when something is too strong:
+
+| Surfaces | Keys that come along |
+|---|---|
+| `concrete`, `plaster`, `roughcast`, `adobe`, `sand`, `timber`, `wood_charred`, `snow`, `glacier` | `hex = 0`: shifted, never turned |
+| `basalt`, `granite`, `rust_flaking`, `leather_old`, `stone_hewn`, `rock_face`, `gravel`, `mud`, `mud_cracked`, `salt`, `magma` | `hex = 1`: turned and shifted |
+| `pebbles`, `lawn`, `moss`, `forest_floor`, `earth`, `leaves`, `straw` | `depth` and `relief` of 0.04 or 0.05 m, `wear = 0` |
+| `furrows`, `stubble`, `grain`, `sprouts` | `hex = 0`, `depth` and `relief` of 0.14, 0.08, 0.16 and 0.09 m, `wear = 0` |
+| All cloth | `fabric` with fitting values, `detail = 0` |
+| `snow` | `sparkle = 0.4` |
+| `lava`, `magma`, `circuit` | `emissive` and `glow_mask = 1`: only the cracks or traces glow |
+| `log_end` | `uv = true`: one picture for the round end of a trunk |
 
 Boards, bark, reed and ribbed sheets run up the wall, on floors along z, and along v where the material uses the UVs. The top of a roof surface is the ridge.
 
@@ -76,6 +154,22 @@ litter = 0.45
 | `dust_color` | `[0.30, 0.27, 0.23]` | |
 
 An empty table `[env.contact]` switches it on with the defaults. Without the table nothing is computed.
+
+`reach` is held between 0 and 8 m, `creep` between 0 and 4 m, the others between 0 and 1. With the table in the file the values can be tried in the running game:
+
+```sh
+skald variants env.contact.dirt 0,0.3,0.6,1 --at garden_wall
+skald set env.contact.dust 0.7
+```
+
+| Place | Values to start from |
+|---|---|
+| A tended yard | `reach = 0.3`, `dirt = 0.35`, `damp = 0.3` |
+| A wood | `reach = 0.7`, `creep = 0.25`, `dirt = 0.6`, `damp = 0.6`, `litter = 0.5` |
+| A desert | `reach = 0.4`, `creep = 0.3`, `dirt = 0.7`, `damp = 0`, `dust = 0.3`, `dust_color = [0.45, 0.33, 0.20]` |
+| An attic, a tomb | `reach = 0.2`, `damp = 0`, `dust = 0.8` |
+
+These numbers are places to begin at, not measurements: the ground of your scene decides what climbs up.
 
 The ground on a stone is the same ground as beside it: same texture, same place in the pattern, same layers, folded up along the surface so that no seam and no streaks appear. Relief decides about the edge: leaves fill the joints first. In the other direction the ground close to a thing gathers leaves and moss, stays damp and lies in its shadow.
 
@@ -147,6 +241,22 @@ A condition is `{ by, from, to, size }`. Where the value is `from` the layer is 
 
 All materials without a [shader of their own](shaders.md) run through the same shader. Changing, adding or removing a layer compiles nothing and shows at once in dev mode. A layer costs time only on the pixels it covers. As long as something in the scene wears a material with paint, `fabric`, layers, or `depth` without `uv`, a larger version of the shader runs, which took 0.2 ms longer in Klamm (1920×1080, Arc A750). Scenes without them keep the smaller one, whatever else the game contains. Reflections and bounced light see `a` and `b` only.
 
+`skald set` and `skald variants` reach every key of the material itself, such as `material.wall.a.size` or `material.wall.moss`, but not those of a layer in the list. Edit the file for that, it takes effect as fast.
+
+What the conditions are good for, one line each, to put into `where`:
+
+| You want | `where` |
+|---|---|
+| Snow or ash on ledges only | `{ by = "slope", from = 0.5, to = 0.8 }` |
+| Soot under a ceiling or a lintel | `{ by = "slope", from = -0.2, to = -0.8 }` |
+| A water mark up to knee height | `{ by = "ground", from = 0.55, to = 0.45 }` |
+| Ice on everything when it snows | `{ by = "snow", from = 0.1, to = 0.6 }` with `coat = 0.8` |
+| A second colour on every third crate | `{ by = "seed", from = 0.65, to = 0.66 }` |
+| Grime in the joints | `{ by = "relief", from = 0.5, to = 0.2 }` |
+| A place you paint in your modelling program | `{ by = "blue", from = 0.4, to = 0.6 }` |
+
+`from` and `to` close to each other give a hard edge, far apart a soft one, and `blend` then decides how much the relief of the textures may tear it. Two conditions with `noise` of different `size` in one list give patches in patches.
+
 ### Worn paint
 
 Everything in this example comes out of [stock](#surfaces-in-stock), and nobody paints a mask:
@@ -201,6 +311,16 @@ Glass gets dirty like everything else and lets less light through.
 | 1 | Caked |
 
 It covers every material including [paint](#car-paint), skin and cloth, takes away their shine and gets wet in the rain. Whatever is attached to a dirty entity is as dirty as its carrier, unless it has its own value. Rain does not wash it off by itself. Entities with `dirt = 0` cost nothing.
+
+The key works in the scene file too, `dirt = 0.4` in an `[[entity]]`, and both can be tried from the command line with `skald set car.dirt 0.6`. A place to wash is a trigger and three lines:
+
+```lua
+-- scripts/<your scene>.luau
+local car = world:find("car")
+function tick(dt)
+    if dist(car.pos, v3(12, 0, -4)) < 3 then car.dirt = math.max(car.dirt - dt * 0.25, 0) end
+end
+```
 
 ## Fabric
 
@@ -269,6 +389,52 @@ The fire starts at one place and runs over the thing from there, faster upwards 
 | `char` | 0.9 | How black it gets, 0 to 1 |
 | `away` | false | Burns away completely, like paper, hay and curtains: it dissolves, becomes invisible and loses its collider |
 | `effect` | `"burning"` | [Effect](effects.md) on it. With `shape = "surface"` its particles come only from where it burns |
+
+### A fire to try
+
+Four crates in a row, wood from stock, and a script that lights the first. Every name in it belongs to this example:
+
+```sh
+skald --game mygame material new dry_wood --like planks --wear 0.7
+skald --game mygame model new crate --like crate
+```
+
+```toml
+# materials/dry_wood.toml, one more line below what is there
+burns = { after = 2, seconds = 25, spread = 0.25 }
+```
+
+```toml
+# scenes/<your scene>.toml
+[[place]]
+model = "crate"
+paint = { timber = "dry_wood" }
+tags = ["fuel"]
+collider = { shape = "mesh" }
+rows = """
+-2   0 -4
+-1   0 -4
+ 0   0 -4
+ 2.5 0 -4
+"""
+```
+
+```lua
+-- scripts/<your scene>.luau
+local lit = 0
+on("ignite", function(ev) lit += 1; print("burning:", lit) end)
+on("burnt", function(ev) print("gone at", ev.pos) end)
+function start()                        -- if the script has one already, only the lines inside
+    go(function()
+        wait(1)
+        world:all("fuel")[1]:ignite()
+    end)
+end
+```
+
+The first crate burns from its foot upwards, and the second catches fire after a few seconds, a little sooner when the wind blows that way. The last one stands farther away than the flames reach and survives. `skald eval "return world:heat_at(v3(2.5, 0.5, -4))"` says how hot it gets there: 0 = never.
+
+How long the flames of a wooden thing are depends on how large the fire on it is: from 0.5 m on a small thing to 2.3 m on a large one with `heat = 1`. Upwards they reach a bit more than twice as far, downwards little more than half, and wind stretches them on one side. For a fire that must not jump, leave more space than that or lower `heat`.
 
 The whole scene: `skald recipe brand`.
 
@@ -349,3 +515,61 @@ paint = { color = [1, 1, 1], metal = 0.2 }
 One material serves for cars of every colour: `tint = [r, g, b, 1]` of the [entity](scene-format.md#entity-a-thing) multiplies `color` and `flip`. `vary`, `wear` and the contact with the ground are off for paint, unless the material names `contact`. Snow settles on it and rain makes it wet like everything else.
 
 The clear coat takes the reflection ray every pixel has anyway, the base coat takes the one for bounced light. Paint therefore costs no additional rays. In a view filled by one painted car, all materials together take 0.9 ms (1920×1080, Arc A750).
+
+## Check it
+
+| Question | |
+|---|---|
+| Is every table right, does every texture exist? | `skald check` |
+| How does it look from two metres and from twenty? | `skald look --at garden_wall --dist 2`, then `--dist 20` |
+| Which value is best? | `skald variants material.old_brick.a.size 1,1.5,2 --at garden_wall` |
+| Does the pattern repeat? | A picture along the wall, not in front of it. `skald look --at garden_wall --side left` |
+| Does it flicker when the camera moves? | `skald calm`, see [Calm pictures](calm.md) |
+| What do the materials of the scene cost? | `materials` in [`skald perf`](performance.md#reading-skald-perf) |
+| How warm is it there, does it burn? | `skald eval "return world:find('barrel').burning"` |
+
+## When something is wrong
+
+| What you see | Why | What to do |
+|---|---|---|
+| `Material 'x': texture set 'y' does not exist` or `… is missing. Available: …` | `textures/y_base.png` is neither in the game nor in `cache/art` | `skald material new y --like …`, or correct `set` |
+| `Material 'x': layer 2 has 5 conditions in 'where', at most 4 are possible` | Conditions are limited to four per layer | Split it into two layers |
+| `Material 'x': 9 layers, at most 8 are possible` | | Put what never shows together into another material |
+| `Material 'x': layer 1: 'from' and 'to' of a condition must differ` | An edge without a ramp | 0.01 apart is enough |
+| `Material 'x': layer 1: 'size' of a condition must be above 0` | | |
+| `Material 'x': relief does not work together with grain. Remove one of the two` | | `depth` instead of `relief` |
+| `Material 'x': paint does not go together with special = "…"`, `Material 'x': fabric goes together neither with paint nor with special = "…"` | Each of them replaces the whole surface | Two materials |
+| `Material 'x': fabric.thread is in metres and must be between 0.0001 and 0.1, it is 1.5` | Millimetres were meant | `0.0015` |
+| `Material 'x': paint.flake_size is in metres and must be between 0.0001 and 0.1, it is …` | The same | |
+| `Material 'x': burns.after has to be above 0, it is 0` | | `after = 0.1` for something that goes up at once |
+| `Material 'x': burns.effect` and the name of an effect | The effect is not in `effects/` and not in the library | `skald effect list fire` |
+| `… already exists and holds other materials, choose another name` | `materials/<name>.toml` is there, but has no table of that name | Another name, or write the table yourself |
+| The stone is a mirror, or black like metal | A layer with `set = ""` has `metal = 1` by default | `metal = 0` |
+| A layer does not appear | One condition is never true: they are multiplied. `edge` needs rounded edges, `picture` a `_mask.png`, colours need vertex colours, `wet` and `snow` weather | Remove one after the other until it shows |
+| It appears where it should not | `from` and `to` are the wrong way round: at `from` it is absent | Exchange them |
+| `ground` counts from the wrong height | Without `[env.contact]` it counts from the origin of the model | Add the empty table |
+| The key `moss` or `wear` seems to belong to a layer | It stands below `[[x.layers]]`, so TOML puts it there | Keys of the material above the first `[[x.layers]]` |
+| Nothing climbs up on a thing | The ground is not `special = "terrain"`, or the thing is one of the exceptions above | `contact = 1` in its material |
+| `wear` does nothing | Cloth, paint, `cutout`, `fur` and every `special` never wear | Layers |
+| Bricks run upwards | The layer uses UVs that lie that way | Without `uv` the engine lays them level |
+| A thing with `relief` stays flat at its edges | Its normals are hard there, and at such places the surface stays where it is | Smooth normals, or `depth` |
+| Nothing burns | The model wears another material than the one with `burns`, or `paint` replaces it | `e:ignite()` works on any model: if that does, it is the material |
+| A crate burns and the next one does not | Too far, something solid between them, or soaked by rain | `world:heat_at` at its place |
+
+## What it costs, what it cannot do
+
+- Layers are computed once for each pixel they cover. `skald perf` shows them in `materials`. The first material in a scene with layers, `fabric` or `paint` brings the larger shader, the next ones cost only their pixels.
+- Textures cost memory once per set, however many materials use it. `--px 2048` has four times the pixels of 1024. Give that to what the camera comes close to, see [Memory](performance.md#memory).
+- `relief` makes geometry near the camera and shows up in `geometry`. A floor seen from standing height rarely needs it, a kerb seen from the side does.
+- Contact with the ground needs a ground of `special = "terrain"`. On a floor of planks nothing climbs up, and in reflections it is missing.
+- Layers are shading. They do not change the outline, and reflections and bounced light see only `a` and `b`.
+- Fire does not spread over grass, terrain or scattered things, and it does not eat holes into a thing: that needs [parts that break](physics.md#things-that-break).
+
+## See also
+
+- [Your first place](first-place.md) uses stock surfaces, `paint` and a painted door step by step
+- [Models from stock](models.md) say which materials they ask for
+- [Weather](weather.md) makes things wet and covers them with snow
+- [Glass, veils and decals](transparency.md) for panes, ghosts and stains
+- [Shaders](shaders.md) for a surface of your own
+- [The keys of a material](scene-format.md#materials) and of [its layers](scene-format.md#layers)

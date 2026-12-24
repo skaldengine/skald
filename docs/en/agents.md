@@ -2,6 +2,32 @@
 
 Everything a coding agent needs is in text files and in a program that answers with text and pictures. This page describes the loop: change a file, see what it did, decide.
 
+It is written for people who let an agent work on their game and for the agent itself. Any agent that can edit files and call programs is enough. If it speaks the Model Context Protocol, the [MCP server](#mcp-server) spares it the shell and hands it the pictures directly. Whoever works by hand can use the same commands: all of them are in [Commands](cli.md).
+
+## Five minutes to begin
+
+```sh
+skald new mygame --kind thirdperson
+cd mygame
+```
+
+Open the agent in this folder. It finds `AGENTS.md` there, which explains the loop, the files and what to do before finishing. Many agents read a file of this name by themselves. If yours looks for another one, tell it once: "Read AGENTS.md first."
+
+Then give it something with an end that can be seen:
+
+```text
+Put three lanterns beside the way to the gate. They light up when the hero comes near.
+Check with skald check and skald test, and show me a picture of it at night.
+```
+
+What makes such a task go well:
+
+- **Say what the player should see or feel**, and leave the way to the agent.
+- **Say how it is checked.** A bot that passes, a picture from a certain place, a frame time.
+- **One thing at a time.** After each one the game still works, and `git commit` keeps it.
+- **Watch while it works.** Start `skald dev` with a window yourself before the agent begins. Its commands go to that window, and you see every change.
+- **Look at the picture yourself.** An agent finds a floating stone with `inspect`. Whether the place is beautiful, you decide.
+
 `skald new` writes the short version for the agent itself into every new game, as `AGENTS.md`. Whoever works on the engine finds [another one](../../AGENTS.md) in its repository.
 
 ## The loop
@@ -31,6 +57,25 @@ $ skald change
 | `warnings` | For example that the change is expensive, or that nothing visible changed because the view points elsewhere |
 
 After a change to a scene or a script, the engine rebuilds the world and replays the recorded inputs up to the same moment. The before and after pictures therefore show the same situation. If the replay would take longer than five seconds, the scene starts again from the beginning.
+
+The shape of the answer:
+
+```json
+{
+  "id": 4,
+  "files": ["scenes/start.toml"],
+  "errors": [],
+  "ms": 180,
+  "changed_percent": 34.1,
+  "difference": { "…": "how strongly, where and probably why" },
+  "gpu_ms": { "before": 11.8, "after": 12.1 },
+  "vram_mb": { "before": 3120, "after": 3120 },
+  "warnings": [],
+  "images": ["…/cache/dev/compare.png", "…/cache/dev/after.png"]
+}
+```
+
+The numbers are made up. `id` counts the changes since the start, `ms` is how long the loading took. A file that cannot be seen, such as a sound, answers without a comparison. Two warnings belong to this command alone: `This change costs … ms more per frame (… → …)` when it is more than 12 percent and more than 0.4 ms, and `Nothing visible has changed in the picture. Is it the right view? 'skald look --at <entity>' sets it`.
 
 ## Before you look
 
@@ -89,6 +134,10 @@ skald eval "world:find('hero').pos = v3(2, 0, 5)"
 
 For longer sequences, write a [bot](testing.md#bots). It can check the result and stays in the project as a test.
 
+### Is it fun?
+
+An agent cannot answer that, but it can find what is certainly not. `skald playtest --runs 8` lets [made-up players](playtest.md) loose and names holes, dead ends and places where everybody dies. A good order is: first the made-up players, then the agent looks with `replay load`, `look` and `describe` at each finding, then it repairs the cause, not the finding.
+
 ## Asking
 
 | Question | Command |
@@ -104,6 +153,16 @@ For longer sequences, write a [bot](testing.md#bots). It can check the result an
 | Is it the texture or the light? | `skald look --at boss --debug 1`, then `--debug 4` |
 
 `print` in a script appears in `state` under `log`.
+
+What a certain table, function or command does, stands in the program itself. An agent does not have to guess from its memory, which most likely knows an older version or none:
+
+```sh
+skald docs topics                    # the list of pages
+skald docs lights                    # one page
+skald docs "contact shadow"          # every line with these words
+skald docs commands                  # all live commands with their arguments
+skald recipe door                    # small examples that run
+```
 
 ## When something is wrong
 
@@ -136,15 +195,26 @@ Without `--game` it takes the game in whose folder it is started.
 |---|---|
 | `look`, `change`, `variants`, `strip` | Answer with text and a picture |
 | `describe`, `inspect`, `place` | Answer with text, with a picture only if `picture` is true |
+| `match` | Adjusts `[env]` to a photo, answers with values and a picture |
 | `state`, `query`, `eval`, `set`, `perf` | Read and change |
+| `ai`, `anim`, `net`, `sim`, `sound`, `story` | Ask one part of the running game: why somebody does something, what is sent, what is heard, which facts hold |
+| `settings`, `save` | Options of the player, saved games |
 | `press`, `step`, `rewind`, `restart`, `pause`, `resume`, `bot`, `replay`, `quit` | Play and control time |
+| `scene` | Edits a scene file thing by thing and keeps comments: `do` is `list`, `get`, `set`, `add`, `move`, `delete`, `copy`, `prefab`, `unpack`, `split` or `format` |
+| `land` | Landscapes: `do` is `describe`, `map`, `at`, `section`, `flat` or `sketch` |
+| `simulate` | Lets a simulation from `sims/` run without the game: `do` is `run`, `balance` or `bench` |
 | `check`, `test`, `docs`, `recipe` | Work without the dev mode and without a graphics card |
+| `playtest` | The same, with `runs`, `time`, `seed`, `scene`, `styles` and `vary`. Uses the graphics card for the pictures of the findings |
+
+There are no tools for what takes files from outside or makes finished things: `new`, `import`, `material`, `model`, `sound new`, `effect`, `compare`, `build`. An agent calls those in the shell.
 
 Every answer of a live command says how many `tokens` it has, roughly, and how many more its picture costs.
 
 The arguments are those of the [command line](cli.md#live-commands). Two differ in type: positions are arrays of three numbers, and lists are arrays of texts.
 
 The first tool that needs the game starts a dev mode without a window. If one is already running for the project, the server uses that one, so a person can watch in the window while the agent works. That dev mode keeps running when the server ends. The tool `quit` stops it.
+
+An error is an answer, too: it comes as text with `isError` and says what is wrong and what would be right. An unknown argument is refused by name. If the dev mode does not get ready within 60 seconds, the answer is `The dev mode did not start: …` with the last lines of its log, the whole of which is in `cache/dev/log.txt`.
 
 Pictures arrive as JPEG in the answer. The full PNG remains in `cache/dev/`.
 
@@ -171,3 +241,17 @@ skald compare --accept                      # only if the change is wanted there
 - Put numbers into the TOML files and logic into the scripts. TOML values can be tried with `variants`, constants in a script cannot.
 - Keep one bot per path through the game, and call `pass` and `fail` with a reason.
 - Add a view to `pictures.toml` for everything that took effort to get right.
+
+- Keep `README.md` and `AGENTS.md` of the game true. The next session knows only what stands in files.
+- Keep files short. `skald check` gives a hint from 500 lines of a scene on, and `skald scene split` divides it.
+- Let the agent commit after every finished step, so that a bad idea costs one step. The folder `cache/` stays out of git.
+
+## What is not worth trying
+
+- **Restarting the dev mode after an error.** It waits for the repaired file. A restart loses the moment and costs the loading time.
+- **A second dev mode.** Commands go to the one that runs, a second is refused.
+- **Judging a movement by one picture.** Use `strip`.
+- **Many pictures from far away.** One from close by, with `--at` and `--dist`, shows more and costs the same.
+- **`compare --accept` to make a failure go away.** It declares the present picture to be right.
+- **Guessing a key.** Unknown keys are errors, and the message lists those that exist.
+- **Values with `set` as a result.** They are gone when the file is read again. Write them down.

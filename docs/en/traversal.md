@@ -18,6 +18,119 @@ That is all a game needs. A complete example is the scene `klettern` of the game
 
 A scene without a traversing character pays nothing for this.
 
+Take something else if
+
+- the figure only jumps from platform to platform: [`skald/move`](building-blocks.md#skaldmove) with coyote time, double jumps and wall jumps feels more direct,
+- the game is 2D: [`skald/platformer`](building-blocks.md) or [2D games](2d.md),
+- somebody else should cross a gap, such as an enemy: characters that walk by themselves cross gaps, ledges and ladders with the [navigation](ai.md).
+
+## Step by step
+
+This takes the game of `skald new mygame --kind thirdperson` and lets its figure climb. The scene, the keys and the script change.
+
+**1. Things to climb.** Five models from rules, no download:
+
+```sh
+skald model new box --like crate
+skald model new low_wall --like wall --size 4,1,0.4
+skald model new block --like crate --size 3,2.1,2
+skald model new tower --like crate --size 3,2.9,2
+skald model new ladder --like ladder --size 0.52,2.9,0.06
+```
+
+```toml
+# scenes/start.toml, at the end
+[[prefab]]
+prefab = "box"
+pos = [4, 0, 23.5]
+ground = true
+[[prefab]]
+prefab = "low_wall"
+pos = [5, 0, 21]
+ground = true
+[[prefab]]
+prefab = "block"
+pos = [8, 0, 22.5]
+ground = true
+[[prefab]]
+prefab = "tower"
+pos = [8, 0, 26]
+ground = true
+[[prefab]]
+prefab = "ladder"            # climbed from its −z side, so it leans on the front of the tower
+pos = [9.1, 0, 24.94]
+ground = true
+```
+
+**2. Keys.** This game has only a few of the built-in actions, and its `jump` lies on the space bar, where the built-in `dodge` lies too. Traversal lets go with `dodge`, so give it a key of its own:
+
+```toml
+# input.toml, at the end
+[[action]]
+name = "dodge"
+keys = ["KeyC"]
+pad = ["East"]
+[[action]]
+name = "block"               # the rope key on a gamepad
+keys = ["KeyF"]
+pad = ["LeftTrigger"]
+```
+
+**3. The body.** In `scripts/start.luau`, `skald/player` moves the figure and the camera. Take out its `require` and the call `player.new(hero, { … })`, and write this in their place:
+
+```lua
+-- scripts/start.luau
+local traverse = require("skald/traverse")
+local body = traverse.new(hero)
+
+local function walk(dt)
+    local ahead = vector.normalize(flat(cam.target - cam.pos))
+    local way = ahead * input.y + vector.cross(ahead, UP) * input.x
+    if vector.magnitude(way) < 0.1 then
+        hero.vel = v3()
+        return
+    end
+    local speed = if input:down("sprint") then 4.5 else 1.9
+    hero.vel = vector.normalize(way) * math.min(vector.magnitude(way), 1) * speed
+    turn(hero, yaw_to(v3(), way), 540, dt)
+end
+```
+
+The line with `traverse.new` has to stand below the one that finds `hero`.
+
+**4. Every frame.** At the beginning of `tick` and of `draw` in the same file:
+
+```lua
+function tick(dt)
+    if not body:control(dt) then walk(dt) end
+    body:camera(nil, dt)
+    -- what stood here before
+end
+function draw()
+    body:draw()
+    -- what stood here before
+end
+```
+
+**5. Try it.**
+
+| Do | You see |
+|---|---|
+| Walk against the box | The figure puts a hand on it and climbs up |
+| Run against the low wall | It vaults over |
+| Jump in front of the block | It grabs the edge and pulls itself up |
+| Jump in front of the tower | It leaps, hangs, and the ring for stamina appears. Forward pulls it up, `C` lets go |
+| Walk against the ladder | It climbs, and gets off at the top |
+| Stand at the brink of the tower, press `E` | It lowers itself and hangs |
+
+**6. A wall to climb freely.** Add `climb = true` to the entity in `prefabs/tower.toml`. Now the figure climbs its sides wherever a hand finds a hold.
+
+**7. Falling hurts.** Add a line outside of all functions:
+
+```lua
+on("fall", function(ev) if ev.damage > 0 then hero:damage(ev.damage) end end)
+```
+
 ## What a character does by itself
 
 All lengths are for a person 1.80 m tall and grow with the character.
@@ -26,7 +139,7 @@ All lengths are for a person 1.80 m tall and grow with the character.
 |---|---|---|---|
 | Up to `step` of the character | walk | An ordinary step | `foot` |
 | Edge 0.42 to 1.3 m high | walk against it, or jump | Climbs up with one hand | `step_up` |
-| Thin wall 0.35 to 1.3 m high | run, or jump | Vaults over it with one hand on top | `vault` |
+| Wall 0.42 to 1.3 m high and at most 0.95 m thick | run, or jump | Vaults over it with one hand on top | `vault` |
 | Edge up to 2.3 m | jump | Pulls itself up | `mantle` |
 | Edge up to 3.15 m, or no room on top | jump | Jumps and hangs | `leap`, `hang` |
 | Gap | run and jump | The jump picks its landing place and adjusts its speed by up to 30 %. It catches the far edge if it falls short. | `foot` |
@@ -95,6 +208,71 @@ The hold has to stay where it is. If a script removes the ledge or the rock, or 
 ```lua
 on("fall", function(ev) hero:damage(ev.damage) end)
 ```
+
+#### Stamina and breath in numbers
+
+`body.stamina` and `body.breath` go from 1 to 0. `traverse.cost` holds what a second in each state costs. The time in the last column is for the whole ring with `stamina = 1`:
+
+| State | `traverse.cost` | Lasts |
+|---|---|---|
+| `climb` | 0.055 | 18 s |
+| `hang` | 0.035 | 29 s |
+| `rope` | 0.03 | 33 s |
+| `dive` | 0.02 | 50 s |
+| `rappel` | 0.015 | 67 s |
+| `ladder`, `swim` | 0.012 | 83 s |
+
+With `fast` it costs 1.8 times as much, without moving 0.45 times. Each jump and each leap takes `traverse.leap`, 0.06, on top. On the ground 0.35 a second comes back, so an empty ring is full after 3 s. Hanging, climbing and on a rope the figure lets go when nothing is left (`exhausted`). Swimming, diving and on a ladder it does not.
+
+Breath drains only under water and is empty after `breath` seconds. Then the figure swims up by itself and `drowning` comes every frame. Above water it is full again after 2 s.
+
+```lua
+traverse.cost.climb = 0.03                   -- a stronger climber
+traverse.leap = 0
+local body = traverse.new(hero, { stamina = 0 })     -- or no stamina at all
+```
+
+`traverse.cost`, `traverse.view`, `traverse.keys` and `traverse.leap` are the same for all bodies of the game.
+
+#### Falls in numbers
+
+A fall is measured by the speed on landing. Bodies with traversal fall with 19 m/s². `fall_damage(speed)` is `((speed − 12.5) / 9) ^ 1.4 × 100`, never below 0 and at most 129:
+
+| Height | Speed | `damage` |
+|---|---|---|
+| 4 m | 12.3 m/s | 0 |
+| 6 m | 15.1 m/s | 18 |
+| 8 m | 17.4 m/s | 43 |
+| 10 m | 19.5 m/s | 70 |
+| 12 m | 21.4 m/s | 98 |
+
+`speed` and `damage` are only numbers in the event. Nobody is hurt until your script does it. From 7 m/s on the camera shakes.
+
+#### The camera in numbers
+
+`traverse.view.<state>` is `{ distance, height, side, fov }` in metres and degrees:
+
+| State | Distance | Height | Side | Angle |
+|---|---|---|---|---|
+| `foot` | 4.2 | 1.45 | 0.35 | 52 |
+| `hang` | 4.4 | 1.35 | 0.25 | 54 |
+| `climb` | 4.6 | 1.30 | 0.25 | 54 |
+| `ladder` | 4.2 | 1.35 | 0.35 | 54 |
+| `rope` | 5.6 | 1.10 | 0 | 58 |
+| `rappel` | 5.0 | 1.20 | 0.45 | 56 |
+| `swim` | 4.6 | 1.30 | 0 | 55 |
+| `dive` | 4.4 | 1.05 | 0 | 60 |
+| `squeeze` | 2.4 | 1.50 | 0.30 | 54 |
+
+All other states use `foot`. On a wall the camera turns by itself so that the way is visible. It waits for 1.6 s after the player has looked around.
+
+```lua
+traverse.view.foot = { 3.6, 1.5, 0.4, 55 }
+```
+
+#### How fast it goes
+
+For a person of 1.80 m without `fast`: along a ledge 1.05 m/s, on a wall 0.85, on a ladder 0.95, up a rope 0.85 and down it 1.5, through a crack 0.75.
 
 ### Several players
 
@@ -254,6 +432,61 @@ A wall in a game is never as high as the one in the studio. So hands and feet ar
 
 The recording should begin in front of the wall and end on top of it, with the hips rising on the way. A `tr_…` clip can be a recording as well. What repeats, hanging, going along a ledge or up a ladder, has one clip each and does not choose.
 
+## Worked example: a tower with a hook
+
+The hero climbs to a rope point, throws the hook, and a bot proves that it can be done. The rope is a character with a chain of bones, here `line`, at least as long as `hook`. `line` and `iron_ring` are models of your own, `skald model` has none of them.
+
+```toml
+# characters/line.toml
+model = "line"
+body = "spine"
+radius = 0.02
+height = 0.1
+```
+
+```toml
+# scenes/tower.toml, in addition to ground, light and hero
+preload = ["line"]           # above the first [section]: no other thing in the scene uses the model
+
+[[entity]]
+name = "ring"
+model = "iron_ring"
+pos = [0, 9, -6]
+tags = ["grapple"]
+```
+
+```lua
+-- scripts/tower.luau
+local traverse = require("skald/traverse")
+local hero = world:find("hero")
+local body = traverse.new(hero, { rope = "line", hook = 12 })
+local HELP = {
+    foot = "", hang = "Jump: up or across", climb = "Jump: leap", rope = "Sprint: swing, jump: off",
+}
+
+on("fall", function(ev) if ev.damage > 0 then hero:damage(ev.damage) end end)
+on("exhausted", function(ev) print(`{ev.who.name} lost its grip`) end)
+
+local function walk(dt)
+    local ahead = vector.normalize(flat(cam.target - cam.pos))
+    local way = ahead * input.y + vector.cross(ahead, UP) * input.x
+    local amount = math.min(vector.magnitude(way), 1)
+    hero.vel = if amount < 0.1 then v3() else vector.normalize(way) * amount * 4
+    if amount >= 0.1 then turn(hero, yaw_to(v3(), way), 540, dt) end
+end
+function tick(dt)
+    if not body:control(dt) then walk(dt) end
+    body:camera(nil, dt)
+end
+function draw()
+    body:draw()
+    local text = if body.aim then "Rope key: throw the hook" else HELP[body.mode]
+    if text and text ~= "" then ui:text(960, 960, text, { size = 28, align = 0.5 }) end
+end
+```
+
+A thing is a target if it has the tag, is in the picture, 2.5 m to `hook` away from the shoulders of the hero and at least 1.2 m above them, and nothing stands between. `body.aim` is that thing, or nil. If several fit, the one that the stick or the view points at wins. After `let_go` the rope dissolves within half a second.
+
 ## Without the module
 
 | Method | |
@@ -274,3 +507,64 @@ if g.deep > 0.03 then fail(`{g.part} is {g.deep} m inside the rock`) end
 ```
 
 Bots, replays and rewinding work as everywhere else: the same input gives the same movement.
+
+## Check it
+
+```sh
+skald eval "return world:find('hero'):moving()"       # "foot", "hang", "climb", …
+skald eval "return world:find('hero'):grips()"        # deep, slip, miss in metres
+skald press jump --move "0;1" --frames 30             # forward and jump
+skald look --at hero --side left
+```
+
+In your own bot, say what should have happened, not only that nothing broke:
+
+```lua
+-- bots/tower.luau
+-- scene: tower
+-- time: 30
+local hero = world:find("hero")
+local low, hung = hero.pos.y, false
+return function(dt)
+    if hero:moving() == "hang" then hung = true end
+    if hung and hero:moving() == "foot" and hero.grounded and hero.pos.y > low + 2 then
+        pass("on top of the tower")
+    end
+    -- forward, and the jump button twice a second. Input is relative to the camera
+    return { y = 1, jump = math.floor(time.now * 4) % 2 == 0 }
+end
+```
+
+`skald test` fails it if it does not reach `pass` within the time.
+
+## When something is wrong
+
+| What you see | Why, and what to do |
+|---|---|
+| The figure runs against a wall and nothing happens | The wall has no `collider`, or `climb = false`. Above 1.3 m it needs `jump`, above 3.15 m a hold in between or `climb = true` |
+| It hangs but does not pull itself up | No room on top: something lies there, or the top is narrower than the figure. It can still go sideways or leap |
+| It does not grab the edge at all | The edge is round or slopes: a ledge needs about 5 cm that are nearly level. With `shape = "box"` the edge is where the box ends, not where the picture does |
+| Hands grab the air beside the rock | The collider is larger than the model. Use `shape = "mesh"` |
+| It steps onto every small wall by itself | `auto = false`, then only the jump key does |
+| `drop` or the rope key does nothing | `only` in `input.toml` leaves the action out. See [step 2](#step-by-step) |
+| Space jumps and lets go at the same time | `jump` and `dodge` lie on the same key |
+| The figure stands still on the ground | `body:control` returned false and nobody walks: `walk` has to set `e.vel` |
+| It walks while it hangs | The game sets `e.vel` although `control` returned true, or `skald/player` still moves the same figure |
+| The hook finds no target | The tag `grapple` is missing, the point is less than 1.2 m above the shoulders, further than `hook`, outside the picture or behind something |
+| The hook is thrown, but nobody hangs on it | The rope is shorter than the way to the point |
+| It walks on the bottom of the lake | `swim = false`, or the water is less than 1.34 m deep |
+
+| Message | What to do |
+|---|---|
+| `this character has no traversal yet. Call hero:traverse() once first` | `e:steer` and its relatives need `traverse.new(hero)` or `hero:traverse()` before |
+| `hero:traverse: climb is "marked", "soil" or "none", not "all"` | |
+| ``hero:traverse needs a character with arms and legs, not an animal or one with `body` `` | It works with a human skeleton. For animals see [Beasts](beasts.md) |
+| `'crate' is not a character` | The entity has `model` instead of `character` |
+| `ladder: height and width have to be greater than 0, step at least 0.05 m` | |
+
+## Limits
+
+- Only for figures with a human skeleton.
+- Enemies do not use it by themselves. A script can steer any figure with `e:steer`. On its way with `e:go_to` a character takes the ledges, gaps and ladders of the [navigation](ai.md) instead, with clips of its own in the event `hop`.
+- Edges are looked for up to 3.15 m above the feet. Nobody runs up or along walls: that is in [`skald/move`](building-blocks.md#skaldmove).
+- In a network game other players do not see every hand on its hold.

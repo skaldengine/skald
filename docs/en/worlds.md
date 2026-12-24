@@ -16,6 +16,99 @@ net.host({ world = "home" })                      -- the same from a menu. If th
 
 It needs a [`net.toml`](networking.md) with `model = "server"`, and nothing else.
 
+## A garden that stays
+
+A whole game to try it with: everybody has a few seeds, E plants a tree, trees grow, also while nobody is there, and whoever comes back stands where they left and has the seeds they had.
+
+```sh
+skald new garden --kind thirdperson
+cd garden
+```
+
+```toml
+# net.toml
+players = 8
+
+[world]
+every = 10                   # seconds between two saves
+
+[thing.person]
+match = "tag:person"
+fields = { seeds = "0..99" }
+[thing.tree]
+match = "tag:tree"
+```
+
+In `scenes/start.toml` take out the entity `hero`: figures come when somebody joins. The script is this one alone:
+
+```lua
+-- scripts/start.luau
+local net, view = require("skald/net"), require("skald/view")
+local GROW = 1 / 600                              -- of its full size in each second: ten minutes
+
+net.on("join", function(p)
+    local kept, last = p.kept, p.last
+    kept.seeds = kept.seeds or 5                  -- only on the first visit
+    local at = if last and last.scene == world.scene then last.pos else v3(1.2, world:ground(1.2, 21), 21)
+    p.figure = world:spawn({ character = "wanderer", pos = at, tags = { "person" } })
+    p.figure.net.seeds = kept.seeds
+end)
+
+local function grow(secs)
+    for _, tree in world:all("tree") do
+        tree.scale = math.min(tree.scale + secs * GROW, 1)
+    end
+end
+local function plant(p)
+    if p.kept.seeds == 0 then return end
+    p.kept.seeds -= 1
+    p.figure.net.seeds = p.kept.seeds
+    local at = p.figure.pos + dir_of(p.figure.yaw) * 1.5
+    at = v3(at.x, world:ground(at.x, at.z), at.z)
+    world:spawn({ model = "tree0", pos = at, scale = 0.05, tags = { "tree" }, save = true })
+end
+
+net.move(function(e, input, dt)
+    local ahead = dir_of(input.yaw)
+    local way = ahead * input.y + vector.cross(ahead, UP) * input.x
+    if vector.magnitude(way) < 0.1 then
+        e.vel = v3()
+        return
+    end
+    turn(e, yaw_to(v3(), way), 620, dt)
+    e.vel = vector.normalize(way) * (if input:down("sprint") then 5.2 else 3.4)
+end)
+
+function start()
+    if net.world and not net.world.new then grow(net.world.away) end
+end
+
+local mine, eye = nil, nil
+function tick(dt)
+    if net.server then
+        grow(dt)
+        for _, p in net.players do
+            if p.figure and p.input and p.input:pressed("use") then plant(p) end
+        end
+    end
+    local e = net.me and net.me.figure
+    if e and e ~= mine then
+        mine, eye = e, view.new("third", e, { dist = 4.6, pitch = 14 })
+    end
+    if eye and mine.alive then eye:tick(dt, input) end
+end
+function draw()
+    if mine and mine.alive then ui:text(40, 60, `{mine.net.seeds} seeds`, { size = 28, shadow = 0.8 }) end
+end
+```
+
+```sh
+skald play --host --local --world home            # plant two trees, close the window
+skald play --host --local --world home            # they are there, larger, and three seeds are left
+```
+
+Three things make it stay: `save = true` for what a script makes, `p.kept` for what belongs to a person, and the figure that is made anew in `join` at `p.last`. With `skald host --world worlds/home` the same runs without a picture.
+
 ## What stays
 
 **The world.** Everything that is in a [saved game](saving.md) of this scene, `store` included, and what happened in scenes and zones that nobody sees at the moment, as with `remember = "all"`. Things that a script made come back if they were made with `save = true`.
@@ -162,6 +255,46 @@ The script saves the world and replaces the server when there is a new version o
 
 After the command `restart` nobody has to: they see the world stand still for a moment and play on. After a crash it is the same with a few seconds more, if the server is back within `grace` seconds (60, see [`net.toml`](networking.md#nettoml)). Where they stood and what they own is as in the last save.
 
+## Checking it
+
+The server prints a line of JSON for everything that happens. With a world the first ones look like this:
+
+```console
+{"event":"open","game":"garden","join":"192.168.1.20#…","scene":"start","world":{"name":"home","new":true,"people":0}}
+{"event":"claim","code":"k7m2px9q","text":"nobody is a host of this world yet: who sends the command 'claim CODE' in the game is"}
+{"event":"join","name":"Ada","player":1}
+```
+
+`"new":false` and the number of `people` say that it took up the old world. Then, typed into its console:
+
+```console
+/who
+{"answer":"#1 Ada, host, 24 ms, 3.2 h in all, k7m2px9q"}
+stats
+print(net.world.age, net.world.away)
+/save
+{"answer":"the world is being saved"}
+```
+
+Try the case that hurts before others do: join, change something, wait for longer than `every`, end the server the hard way (`kill -9`, or the task manager), start it again. Everything up to the last save has to be there.
+
+## When something is wrong
+
+| Message or sight | What to do |
+|---|---|
+| `the world in … already runs in another program, close that first` | One folder, one program. A server that hangs still holds it |
+| `the world in … was saved by a newer version of the game, update the game first` | `version` in `[save]` of `game.toml` is lower than in the save |
+| `scripts/migrate.luau has no step [3] for the world 'home'` | You raised `version` without saying what has to be done. A step that does nothing is `[3] = function() end` |
+| `world = "my home": use up to 40 letters, digits, - and _` | No spaces in the name. `skald host --world` takes a folder, and that may be called anything |
+| `a world that stays does not exist with model = "rollback": there no computer is the server` | Use `model = "server"` |
+| `[world] every = 0: possible are 1 to 3600 seconds` | |
+| `p.kept: only the server knows it. Send what a player may see, or put it into [thing.…]` | The script read it on a client. Ask `if net.server` first, and show a field of the figure |
+| `there is no command 'who?', 'help' lists them`, `only a host may use 'stop'` | The answer to a command, only for whoever sent it |
+| What somebody built is gone after a restart | It came from `world:spawn` without `save = true` |
+| Things stand there twice after a restart | `start()` built them again. Ask `if not world.restored then … end` |
+| A figure without a player stands there | It was made with `save = true` |
+| Everybody is new and has nothing | `server.key` is missing: the folder was copied without it, so nobody is recognised |
+
 ## Sixty people
 
 One server can hold up to 64 people. What matters then:
@@ -182,3 +315,10 @@ One server can hold up to 64 people. What matters then:
 - With `hand_over = true` nobody takes over a world that stays: it lies on the computer of its host. When the host leaves, the game ends for the others, and the world waits for the next time.
 - It does not exist with `model = "rollback"`.
 - What a player owns lies on the server. Whoever runs it can read and change it, as always when somebody else is the host.
+
+## Further
+
+- [A server of your own](your-own-server.md): the same on a rented computer, day and night
+- [Saving](saving.md): what is in a save, `scripts/migrate.luau`
+- [Your first multiplayer game](first-online-game.md) and [Playing together](networking.md)
+- [Safety](networking.md#safety): what a player can and cannot do to your world

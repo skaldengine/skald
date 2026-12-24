@@ -2,7 +2,56 @@
 
 Loose things fall and collide, characters go limp and get up again, walls break where they are hit, cloth hangs in the wind. All of it is described in text files, reacts to scripts, and gives the same result for the same recording. A scene that uses none of it pays nothing.
 
+Not everything that moves needs this page. Characters walk with their own capsule, see [`skald/move`](building-blocks.md#skaldmove) and [AI](ai.md). Doors, lifts and platforms on a fixed way are [parts](building-blocks.md#parts), and what a script steers itself moves with [`e:slide`](#moving-things-by-hand). Things to drive for their own sake are [cars](cars.md). 2D scenes have joints and forces of their own, see [2D](2d.md).
+
 The lab scene shows everything on this page: `skald --game labor play --scene physik`.
+
+## The first falling things
+
+This works in a new game from `skald new mygame --kind empty`, which has a model `cube` of one metre with its origin at the bottom. Put three of them, smaller, at the end of the scene:
+
+```toml
+# scenes/start.toml
+[[entity]]
+name = "box_a"
+model = "cube"
+pos = [1.6, 0, -1]
+scale = 0.6
+mass = 40               # kg. Without it the thing is fixed
+collider = { shape = "box", size = [0.5, 0.5, 0.5], offset = [0, 0.5, 0] }
+[[entity]]
+name = "box_b"
+model = "cube"
+pos = [1.7, 0.65, -1]
+scale = 0.6
+mass = 40
+collider = { shape = "box", size = [0.5, 0.5, 0.5], offset = [0, 0.5, 0] }
+[[entity]]
+name = "box_c"
+model = "cube"
+pos = [1.95, 2.5, -1]
+rot = [20, 0, 30]
+scale = 0.6
+mass = 40
+collider = { shape = "box", size = [0.5, 0.5, 0.5], offset = [0, 0.5, 0] }
+```
+
+`size` holds half edges, before `scale`. `offset` moves the box to the middle of the model. When the scene begins, `box_b` settles on `box_a`, and `box_c` drops onto both and tumbles off.
+
+A script can push them, and hears when they hit something:
+
+```lua
+-- scripts/start.luau, at the end
+on("touch", function(ev)
+    if ev.a and ev.speed > 2 then print(`{ev.a.name} hit something at {math.floor(ev.speed)} m/s`) end
+end)
+go(function()
+    wait(4)
+    world:find("box_a"):kick(v3(80, 60, 0))     -- Ns: 100 Ns against 40 kg are 2.5 m/s
+end)
+```
+
+After four seconds the lowest box jumps out of the pile, and what lay on it falls. An impulse divided by the mass is the change of speed, that is the only sum you need for `e:kick`, `e:strike` and the `impulse` of all events.
 
 ## Loose bodies
 
@@ -303,6 +352,12 @@ and as a line in `tick`:
 
 ```lua
     if input:pressed("use") then throw() end
+```
+
+The empty game has no actions of its own yet. Replace the line `only = []` in `input.toml`, otherwise `use` has no key and is never pressed:
+
+```toml
+only = ["use"]
 ```
 
 Press E in the game, or `skald press use` on the command line. `skald restart` puts the wall back.
@@ -666,3 +721,79 @@ end
 | `push` | 0 | Pushes loose things with this force in N |
 
 It returns `way` (how far it really went), `grounded`, `sliding` and `hits`, a list of `{ pos, normal, entity }`.
+
+## How to check it
+
+```sh
+skald eval "world.show_physics = true"           # colliders, joints and cloth over the picture
+skald step --seconds 2                           # dev --headless is paused, let time pass
+skald look --at box_a --side front
+skald query box                                  # where they are now
+skald eval "return world:find('box_a').asleep"   # true once it lies still
+skald inspect                                    # floats, overlaps, stuck
+```
+
+`skald query` answers with everything whose name, model or tag fits, and with the number of bodies:
+
+```json
+{
+  "scene": "start",
+  "entities": [
+    { "id": 3, "name": "box_a", "model": "cube", "pos": [1.6, 0.0, -1.0], "visible": true, "distance": 5.24 }
+  ],
+  "counts": { "entities": 5, "bodies": 3, "colliders": 5 }
+}
+```
+
+This is shortened. A thing whose `y` keeps falling has gone through the ground or stands beside it. [`skald strip`](seeing.md) puts several moments of a fall next to each other, and [`skald rewind`](cli.md#live-commands) goes back to before it. `skald break NAME` judges a breakable model [without the game](cli.md#skald-break).
+
+## When something is wrong
+
+| What you see | Why | What to do |
+|---|---|---|
+| The thing does not fall | It has no `mass`, so it is fixed | `mass = 40` beside the `collider` |
+| `'crate' has no collider` | `e:collider(true)` or `e:nature` for a thing without one | Give it a `collider` in the scene |
+| It floats above the ground, or sinks in | `size` holds half edges, `offset` is missing, or the model has its origin at the bottom | `world.show_physics = true`, then compare box and model |
+| `collider 'box' needs 3 values in size, it has 1` | Box three values, sphere one, capsule and cylinder two: radius and half height. `hull` and `mesh` take none | |
+| `unknown collider shape 'cube'. Allowed: box, sphere, capsule, cylinder, hull, mesh, none` | | Take one of the list |
+| `collider shape 'hull' needs a model that is listed in the scene file with this shape or in [physics] hulls` | A script creates it, and the hull was not prepared | `hulls = ["crate"]` in `[physics]` |
+| `collider shape 'mesh' only works for entities with a model that are listed in the scene file` | A script creates it | `hull` or a simple shape |
+| `unknown collider layer 'ghost'. Add it to [physics] layers in the scene file` | | As it says |
+| An arrow or a ball flies through a thin wall | It is on one side in one step and on the other in the next | `fast = true` in its collider |
+| A tower or a chain is soft | Too few rounds of the solver | `iterations = 8` in `[physics]`, then `steps = 2` |
+| Things never fall asleep | A script pushes or moves them every frame | Only push what has to move |
+| `only loose things can be carried: give the entity a collider and a mass` | `e:grab` on something fixed | As it says |
+| What a character carries slips away at once, event `drop` | It is too heavy for `force` | A lighter thing, or `force = 2000` |
+| `a loose body moves by itself. Leave out its mass, or push it with e:kick` | `e:slide` on something with `mass` | One or the other |
+| `joint 'door_hinge': a rope needs its other end, give it 'to' or 'b'` | Springs and ropes have two ends | |
+| `joint '…': 'to' only works for spring and rope, a hinge turns around 'at'` | | Write the pivot into `at` |
+| `there is no entity named 'pole'` | `a`, `b` or `to` of a joint, a rope or a pin names a thing that is not in the scene | Compare the names |
+| `only joints of the kinds rope and spring have a length`, `only hinges and sliders have a motor` | `j.length` or `j:drive` on another kind | |
+| `it would have 520 links, at most 400 are possible. Make 'link' longer` | A long rope of short links | |
+| `breakables.toml: there is no model 'wall'` | The headings are names of models, not of entities | `[cube]`, if the model is `cube` |
+| A thing does not break | Its model is not in `breakables.toml`, the entity has `breaks = false`, or the push is too small | `skald break NAME`, then `strength` |
+| `the model does not fall into pieces, raise 'pieces' or check that its surface is closed` | A single sheet, or holes in the mesh | Close it, or `sheet` for a [pane](#panes) |
+| `wall: 'of' is about separate parts of the mesh, add parts = true` | | As it says |
+| `the model 'flag' is not listed in fabrics.toml` | `[[cloth]]` needs an entry there | Add `[flag]` |
+| `the cloth would have 15000 points, raise 'spacing'` | The limit is 12,000. Half the spacing means four times the points | |
+| `the model encloses no space. A solid fabric needs a closed mesh` | `solid = true` on an open mesh | Close it, or leave `solid` out |
+| `world:sweep needs a direction in 'dir' and a distance in 'max'` | One of them is missing or 0 | |
+| `a kick or force on entity #12 was ignored because it is not a number. Look for a division by zero in the script` and similar in the log | A script divided by 0, often by normalizing a vector of length 0 | Check the length first |
+
+## What it costs
+
+- Sleeping bodies cost almost nothing, [bodies awake](#thousands-of-bodies) about 0.6 ms per thousand boxes. So let piles come to rest before the player sees them, and use `far` in large worlds.
+- `box` and `sphere` are the cheapest shapes. `hull` has at most about 60 corners, `mesh` has all triangles of the model and belongs to things that stand.
+- A ragdoll is a body with joints for every limb. A crowd that falls at once costs more than one that falls one by one.
+- Cloth grows with its points: half of `spacing` is four times the work. A flag far away can do with twice the spacing.
+- Breaking is prepared in advance: the first start after a change in `breakables.toml` cuts the model, after that the pieces come from the cache. In the game `debris` and `debris_time` limit what lies around.
+- [`skald perf`](performance.md#processor) says how much of a frame the physics takes.
+
+## See also
+
+- [Scene format](scene-format.md#entity-a-thing): all keys of `collider`
+- [Scripting](scripting.md): rays, `world:shoot` and everything else a script can call
+- [Cookbook](cookbook.md#physics): crates, hinges, breaking and wind in a few lines
+- [Weapons](weapons.md): guns that push, pierce and break
+- [Cars](cars.md), [Planes](planes.md), [Riding](riding.md)
+- [Networking](networking.md): which program computes the bodies when several play

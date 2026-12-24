@@ -92,7 +92,7 @@ end)
 
 function tick(dt)
     if net.me and net.me.figure then follow_with_camera(net.me.figure) end
-    if input:pressed("attack") then net.send("throw", cam.dir) end
+    if input:pressed("attack") then net.send("throw", net.me.input.dir) end
 end
 
 net.on("throw", function(p, dir)

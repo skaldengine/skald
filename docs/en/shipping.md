@@ -1,5 +1,7 @@
 # Shipping a game
 
+How a folder of text files becomes a program that somebody else can start, without Skald, without your sources and without anything to install. While you develop you need none of this: `skald play` starts the same game from its files. Build early once anyway, because a finished game shows what a player sees and what is still missing, long before the day it matters.
+
 ```sh
 skald build
 skald pack check "dist/My Game"
@@ -10,6 +12,75 @@ In the [editor](editor.md#projects), *File* › *Build the game* does the same.
 `skald build` runs `check`, takes the player, which is the engine without its dev tools, and puts everything the game uses into `dist/<title>/`. The folder `art/` of a game, for scripts and files its models are made from, stays out. That needs a graphics card, because the assets are cooked in the process. The player comes with the engine. Only who has [built Skald from its sources](getting-started.md#build-from-source) needs Cargo here: then the player is compiled too, so that it contains the changes to the engine. `skald pack check` then reads the finished folder completely, as a last test before it goes out.
 
 All `.toml` and `.luau` files of the game folder come along, subfolders included, except `bots/` and `pictures/`. `pictures.toml` is there so that players can write a [report](graphics-cards.md#a-report-from-somebody-elses-computer) with `--report`. Of the models, textures and skies only those that a scene, a character or `preload` names. If the game [loads scene by scene](scene-format.md#gametoml), the textures of a material that no model wears and no other file of the game names stay out too. Recordings in `speech/` come along with their finished lip movements.
+
+## The first build, step by step
+
+1. Give the game its title in `game.toml`. It becomes the name of the folder and of the program: `title = "My Game"`. Characters that Windows does not allow in a file name become spaces.
+2. Run `skald check` until it has nothing to say. `skald build` starts with the same check and stops at the first list of errors.
+3. Close a copy of the finished game if one is running, then build.
+4. Read the last lines of the output. They name the folder, the largest files and what the space went to.
+5. Run `skald pack check` on the folder.
+6. Start the program in the folder. Then copy the folder to another place or another computer and start it there.
+
+```console
+$ skald build
+Checked (4 s).
+612 files ready (38 s). Writing …
+Done in 52 s: dist/My Game (0.41 GB, 3 files)
+     322 MB  base.skp
+      86 MB  My Game.exe
+       0 MB  skald.pack
+Inside: textures 251.3 MB, models 44.8 MB, sounds 21.0 MB, …
+```
+
+The numbers only show the form. The first build of a game takes longest, because every texture and model that was not on screen yet is prepared then. The result stays in `cache/cooked`, later builds reuse it.
+
+### A `game.toml` that is ready to go out
+
+```toml
+title = "The Quiet Mill"
+start = "yard"
+version = "1.0.0"
+load = "scene"                 # only what a scene needs, see "A smaller game"
+languages = ["en", "de"]
+
+[save]
+version = 1                    # raise it when old saves need a conversion
+
+[build]
+icon = "icon.png"              # square, at least 256 × 256
+split = "scenes"
+max_size = "1900MB"
+textures = 2048
+leave_out = ["probe"]          # the scene for trying things out
+```
+
+`[save]` is explained in [saving](saving.md#a-new-version-of-the-game), `languages` in [texts](texts.md), all other keys of `game.toml` in the [scene format](scene-format.md#gametoml).
+
+### Before it goes out
+
+- `skald test` and `skald compare` pass, see [testing](testing.md). `skald playtest` finds places where people get stuck, see [playtest](playtest.md).
+- The finished game was started once without `pipelines.bin`, as [a player sees it](#the-first-start-on-another-computer).
+- It was tried with less graphics memory: `SKALD_VRAM=6000`, see [graphics cards](graphics-cards.md#try-your-game-on-a-smaller-card).
+- All texts exist in every language: `skald text check`.
+- `version` is raised and the [licences](#licence-and-credits) lie in the folder.
+- You kept a copy of the finished folder. [Patches](#updates) are made against it.
+
+## What comes along and what does not
+
+| In the game folder | In the finished game |
+|---|---|
+| `.toml`, `.luau`, `.talk`, `.cube`, `.slang` | Yes, in every subfolder |
+| `ui/`, `sprites/`, `tiles/`, `maps/` | Their pictures and tables too |
+| `voice/` | The recordings (`.ogg`, `.wav`) |
+| `lands/` | Heights and pictures too. Of each landscape the computed raster comes along, so no player waits for its erosion |
+| `models/`, `textures/`, skies | Prepared for the graphics card, and only what is used |
+| `packages/` | The packages the game uses, without their example scenes |
+| `bots/`, `pictures/`, `imports.toml`, `art/` | No |
+| Scenes named in `leave_out` | No. Their scripts yes |
+| Notes, `.blend` files, `README.md` | No |
+
+The texts are packed, not encrypted: `skald pack list` shows the names of your files to anybody who has Skald. Keep passwords and keys out of the game folder.
 
 ## What the folder contains
 
@@ -99,6 +170,8 @@ icon = "icon.png"
 
 Explorer and Task Manager show the title of the game as the name of the program, and the version in its properties. Windows compares versions by up to four numbers, which are read from the front: `"1.4.2-beta"` counts as 1.4.2.0. The icon is Skald's, unless the game names a square picture of its own folder, at least 256×256 pixels. All of it is written into the finished file, nothing is compiled for it. Raise `version` with every release: it also stands [in saves](saving.md#slots), and players can read it to you from the [settings](settings.md#skaldmenu).
 
+The messages of the icon say what does not fit: `[build] icon: icon.png has 200×128 pixels, it has to be square and at least 256×256`. Skald makes the eight sizes Windows asks for, from 16 to 256 pixels, out of the one picture.
+
 ## Ways to split
 
 In `game.toml`:
@@ -158,6 +231,30 @@ This creates `dist/My Game patch1/` with `patch1.skp`, and with the program if t
 
 At the start, a game reads the packs that `skald.pack` lists, then every `patch*.skp` in its folder, lower numbers first. Later files win.
 
+### Example: from 1.0 to 1.1
+
+You have published version 1.0 and kept its folder as `releases/1.0/My Game`. Now a script and one texture changed.
+
+```sh
+skald build --patch "releases/1.0/My Game"
+```
+
+```console
+Checked (4 s).
+612 files ready (6 s). Writing …
+2 files changed, 0 removed, program unchanged
+Done in 11 s: dist/My Game patch1 (0.02 GB, 1 files)
+```
+
+1. Copy `patch1.skp` into a copy of the 1.0 folder and play it.
+2. Give the players the same file. It goes beside the other `.skp` files, nothing has to be deleted.
+3. For 1.2, run `--patch` against the folder that already contains `patch1.skp`. The result is `patch2.skp`.
+4. A player who starts new gets the whole folder. After many patches, publish a complete build again: patches only add files, and what they replace still takes space in the old ones.
+
+Old saves stay valid as long as `version` under `[save]` does. How to convert them is in [a new version of the game](saving.md#a-new-version-of-the-game).
+
+A patch needs a build with pack files. With `--split loose` the message is `… consists of loose files. A patch needs a game with pack files.`, there you copy the changed files themselves.
+
 ## Pack files
 
 | Command | |
@@ -175,6 +272,62 @@ A pack holds each file in blocks of 256 KB. Every block has a checksum and is co
 
 A block that is stored as long as its content is not compressed. Checksums are XXH3 with 64 bits, the hash of a file XXH3 with 128 bits. A file that continues in the next pack has an entry in both, `at` says where its part begins. `gone` marks a file that a patch removes.
 
+The answer of `skald pack list "dist/My Game/base.skp"`:
+
+```json
+{
+  "file": "dist/My Game/base.skp",
+  "id": "4f1c09d2a7b3e655",
+  "count": 612,
+  "size": 498213004,
+  "stored": 337004122,
+  "kinds": [{ "name": "textures", "files": 210, "stored": 251300000 }],
+  "files": [{ "path": "games/mygame/game.toml", "size": 512, "stored": 290 }]
+}
+```
+
+`size` is the content, `stored` the space it takes, both in bytes. In a patch, `"removed": true` marks a file that goes away. `"partial": true` marks one that continues in another pack, with its beginning in `from`.
+
+And of `skald pack check "dist/My Game"`:
+
+```json
+{
+  "game": "mygame",
+  "packs": ["base.skp"],
+  "files": 614,
+  "size": 584213004,
+  "stored": 423004122,
+  "errors": []
+}
+```
+
+| In `errors` | What to do |
+|---|---|
+| `… is missing`, `… has the wrong content`, `… is damaged: …` | The folder was changed or copied incompletely. Build again |
+| `… contains the path of your user folder (…)` | A file names a folder of your computer. Mostly it is a comment in a script or a note inside an imported model. Remove it there and build again |
+
 ## Building again
 
 `skald build` deletes the files of its last build in the output folder and nothing else. It refuses a folder that holds something other than a build.
+
+The prepared files in `cache/` stay, so a build after a small change is much shorter than the first one. If a build is interrupted, do not pass the folder on: `skald pack check` reports it as incomplete, and the next `skald build` removes what is left of it.
+
+## When something is wrong
+
+| What you see | Why | What to do |
+|---|---|---|
+| `Fix these errors first:` | The check found something | The list below it is that of `skald check`, with file and line |
+| `The folder … cannot be created. Choose one you may write into with --out` | No right to write there | `skald build --out D:/release` |
+| `… contains other files, nothing was deleted. Choose another folder with --out` | The folder is no build, or somebody put it together by hand | Another folder, or empty this one yourself |
+| `could not delete …. Is the game running?` | Windows does not delete a running program | Close the game, also in the task manager |
+| `game.toml, [build] leave_out: there is no scene '…'. Scenes: …` | A name that changed | Take one from the list |
+| `game.toml, [build] leave_out: the game starts with '…', so it has to come along` | The start scene is always needed | Change `start` first |
+| `The game has … bytes, one program file may have …. Use --split scenes instead.` | `single` is limited to 4 GB | Another [way to split](#ways-to-split) |
+| `The patch needs a folder of its own, choose another one with --out` | `--patch` and `--out` name the same folder | Two folders |
+| `… holds no game with pack files, so it cannot be patched` | `--patch` wants the old finished folder, not the sources | Name the folder with `skald.pack` |
+| A model or sound is missing in the finished game only | A script puts its name together, so the build could not see it | Name it under `preload` in `game.toml`, see [scene format](scene-format.md#gametoml) |
+| `world:load` fails in the finished game only | The scene is in `leave_out` | Take it out of the list |
+| It starts here and not on another computer | Mostly the graphics card or its driver | Let them run `"My Game.exe" --report`, see [graphics cards](graphics-cards.md#a-report-from-somebody-elses-computer) |
+| `… belongs to another version of the game. Copy all files of the game again.` | Pack files of two builds are mixed | Replace the whole folder |
+
+What a player's computer does when a finished game cannot start, and the other messages they may read to you, are in [troubleshooting](troubleshooting.md#the-build-fails). All arguments of the finished program are in the [command reference](cli.md#skald-build).

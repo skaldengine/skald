@@ -2,6 +2,8 @@
 
 Sparks, dust, smoke, spray, embers, leaves. An effect is a text file, the graphics card moves and lights every particle. A game starts with a library of 140 effects and can change each of them or add its own.
 
+Use an effect for everything that is many and light. A flame that burns on one spot is the key `fire` of a thing, see [fire](scene-format.md#fire). Fog that fills a valley or drifts through a room is [mist](scene-format.md#mist-spray-and-haze). Rain and snow come from the [weather](weather.md). What lies there and stays, such as blood or soot, is a [decal](transparency.md#decal), and what somebody can push or stand on is a [body](physics.md).
+
 ## Your first effect
 
 Write `effects/sparks.toml` in the folder of your game:
@@ -31,6 +33,53 @@ Change a number in the file and run the same command again. The file reloads by 
 A script starts it with `fx:play("sparks", { pos = p })`. With `rate = 30` instead of `burst = 40` it goes on and on. Then it belongs on a thing in the scene: `effect = "sparks"`.
 
 Often the [library](#the-library) already has what you need, or something close to begin with.
+
+### From sparks to a fountain of embers
+
+The same file, four changes. Run the command after each of them.
+
+1. Let the sparks go out. `colors` is the course over the life: `[part of the life, r, g, b, opacity]`, multiplied with `color`:
+
+```toml
+# effects/sparks.toml, inside the [[emitter]]
+colors = [[0, 1, 1, 1, 1], [0.5, 1, 0.5, 0.3, 1], [1, 0.4, 0.1, 0.05, 1]]
+```
+
+White at the start, orange in the middle, dark red at the end.
+
+2. Give them weight in the air. `drag = 2` brakes them, `wind = 0.6` carries them along, and `swirl = 0.8` makes them stagger. Now they look hot instead of thrown.
+
+3. Add smoke. A second `[[emitter]]` in the same file belongs to the same effect:
+
+```toml
+# effects/sparks.toml, at the end
+[[emitter]]
+name = "smoke"
+look = "smoke"
+burst = 6
+spread = 0.3
+vel = [0, 0.7, 0]
+life = [1, 2]
+size = [0.05, 0.1]
+grow = [[0, 1], [1, 4]]
+color = [0.3, 0.28, 0.26, 0.15]
+gravity = -0.3
+```
+
+It takes light from the surroundings, so it is grey by day and nearly invisible at night until the sparks light it.
+
+4. Light the surroundings:
+
+```toml
+# effects/sparks.toml, at the end
+[light]
+color = [1, 0.55, 0.2]
+power = 15
+range = 5
+life = 0.25
+```
+
+The ground flashes with the sparks. An effect that consists of these three, something bright, something slow and a light, already looks finished. The library adds a fourth: a mark that stays.
 
 ## Use one
 
@@ -82,6 +131,43 @@ fx:rate(id, 0)
 
 `rate`, `color`, `shade` and `stop` also take an entity and then mean every effect on it. An effect without `rate` ends on its own, one with `rate` goes on until it is stopped or its entity is gone. A hidden entity pauses its effects.
 
+Colors in scripts are written as in the files: linear, above 1 it glows. `fx:play` in every frame starts a new effect in every frame. For something that lasts, play it once, keep the id, and change it with `fx:rate`.
+
+### Without a file
+
+For a puff of dust that a script decides about, `fx:burst` needs no file of its own. It takes the first emitter of an effect and gives it these numbers:
+
+```lua
+fx:burst({ kind = "staub", pos = hero.pos, count = 12, vel = v3(0, 0.6, 0), spread = 0.8, size = 0.08, grow = 4, life = 1.2,
+    color = { 0.45, 0.40, 0.33, 0.2 } })
+```
+
+| Key | Default | |
+|---|---|---|
+| `kind` | `"staub"` | The effect whose look it has: `staub` dust, `glut` embers, `brocken` chunks, `funke` sparks, `flamme` flames, `gischt` spray, or any other |
+| `pos` | 0 | Where |
+| `count` | 10 | How many |
+| `area` | 0 | Half extents of the place where they start |
+| `vel`, `spread` | `v3(0, 1, 0)`, 0.5 | Speed and random speed, m/s |
+| `size`, `grow` | 0.05, 1 | Half width in metres, from about half to one and a half times that. Size at the end compared to the start |
+| `life` | 1 | Seconds, from 0.6 to 1.3 times that |
+| `gravity`, `drag`, `wind` | 0, 1, 0 | As in a file |
+| `color` | white | Three or four numbers |
+| `rate` | 0 | Only for `fx:emitter`: particles per second |
+
+`fx:emitter({ kind = "glut", rate = 20 }, torch)` is the same as a source that goes on, at an entity if you name one. It returns an id for `fx:rate` and `fx:stop`.
+
+What stretches between two places is a ribbon and not made of particles:
+
+| Call | Keys and defaults |
+|---|---|
+| `fx:tracer{ … }` | A shot on its way. `from`, `to`, `speed` 300 m/s, `len` 3 m, `width` 0.012 m, `color` `{ 9, 5.2, 2, 1 }`, always four numbers |
+| `fx:bolt{ … }` | Lightning. `from`, `to`, `width` 0.06 m, `life` 0.25 s, `jag` 0.6 m to the sides, `light` 1, `color` `{ 6, 9, 14, 1 }` |
+| `fx:ring{ … }` | A wave on the ground. `pos`, radius `from` 0.5 `to` 8 m, `width` 0.8 m, `life` 0.5 s, `color`. With `from` equal to `to` it is a warning circle that lights nothing |
+| `fx:trail{ … }` | Behind the weapon of `who`, until `fx:stop(id)`. `life` 0.25 s, `from` 0.3 of the blade, `color` |
+
+All four take `shader` and `values`, see [Ribbons](shaders.md#ribbons). Marks in snow are `fx:stamp`, stains are `fx:decal`: both are listed under [Scripting](scripting.md).
+
 ### By surface
 
 A bullet in wood looks different from one in steel. With `on`, `fx:play("bullet", …)` looks for `bullet_wood`, then for the variant of a similar surface (brick and plaster count as stone, gravel and grass as earth), and takes `bullet` if there is none. The surface of an entity follows from its material, the same way as for [sounds](sound.md). Own effects work alike: `effects/laser.toml`, `effects/laser_metal.toml`.
@@ -104,6 +190,7 @@ In a game over the network with `model = "rollback"`, moments that are computed 
 | Air | `dust_motes` `pollen` `leaves` `whirl` `flies` `fireflies` `magic` `charge` |
 | On a thing | `burning` `dissolve` `crumble` come off the surface of the entity in `follow` |
 | For `fx:burst` | `staub` dust, `glut` embers, `brocken` chunks, `funke` sparks, `flamme` tongues of fire, `gischt` spray |
+| Stains that drops leave | `blood_spot` `acid_spot`, for `child` |
 
 Weapons, vehicles and games:
 
@@ -172,6 +259,17 @@ skald effect new witch_fire --like fire_burst --color 0.3,1,0.2 --power 1.5 --se
 ```
 
 This writes `effects/<name>.toml` into the game, an ordinary file to change further.
+
+`list` says what an effect costs before it runs. `particles` is how many live at once at most, `seconds` when the last one is gone, `from` marks those of your game:
+
+```json
+{
+  "cold_cut": { "about": "…", "particles": 120, "seconds": 0.9, "lamps": 1, "from": "this game" },
+  "shield": { "about": "…", "particles": 90, "seconds": "until stopped" }
+}
+```
+
+The first line of the file, if it is a comment, is the `about`. The second line that `new` writes is the command it was made with, so it can be repeated with other numbers and `--replace`. The answer of `new` ends with a `next`: the finished `skald strip` line to look at it.
 
 | | |
 |---|---|
@@ -254,8 +352,8 @@ range = 6
 | `water` | `"ignore"` | On `[[water]]`: `die`, or `float` and drift with the current |
 | `ground` | 0 | Part of the color taken from the ground below, 0…1 |
 | `child`, `child_on` | –, `"hit"` | An effect that starts where a particle hits something, or at its `"end"`. Only its bursts count, up to 24 particles for each emitter. |
-| `lit` | by look | How much light of the surroundings it takes, 0 = only its own color |
-| `stretch` | by look | Length along the way it flies, in seconds of flight |
+| `lit` | by look | How much light of the surroundings it takes, 0 = only its own color. 1 for `smoke`, `chunk`, `drop`, `leaf`, `mote`, `shard`, `paper`, `bubble`, `coin` and `stain`, 0 for all others |
+| `stretch` | by look | Length along the way it flies, in seconds of flight. 0.022 for `spark` and `glow`, 0.012 for `drop`, otherwise 0 |
 | `soft` | 0.25 | Smoke fades this many metres before it cuts into a surface |
 | `always` | false | Not thinned out on low settings |
 | `in_flow` | by look | While the [smoke nearby flows](#smoke-and-fire-that-flow): `hide` pauses this emitter, `above` lets it start over the box, where the calculated smoke ends, `keep` changes nothing. `smoke` and `flame` are `hide` if nothing is written |
@@ -309,6 +407,90 @@ A `[sound]` plays once at the start:
 | `range` | 30 | How far it carries, metres |
 
 Rough numbers for good pictures: dust and smoke have an opacity of 0.05 to 0.3 and grow three to six times, embers are 2 to 8 millimetres in size and 5 to 15 bright, sparks live less than a second.
+
+Limits of the numbers: `rate` 60,000, `per_metre` 1,000, `trail` 5 s, `sweep` 10 to 360 degrees in both directions, 1 to 16 lamps in `light` of an emitter, `ignites` 50 m, `size` of a `[flow]` 0.5 to 40 m.
+
+### A potion that breaks
+
+Three stages, one after the other: glass and liquid at once, a cloud that lasts, a stain below each drop. The sounds come from stock, `skald sound new flask --like break_glass`.
+
+```toml
+# effects/flask.toml
+range = 50
+
+[[emitter]]                   # splinters
+name = "glass"
+look = "shard"
+burst = 18
+vel = [0, 2, 0]
+spread = 2.5
+life = [0.8, 1.6]
+size = [0.006, 0.02]
+color = [0.7, 0.9, 0.75, 0.7]
+gravity = 9.8
+drag = 0.3
+spin = 500
+hit = "bounce"
+
+[[emitter]]                   # drops, each leaves a spot
+name = "drops"
+look = "drop"
+burst = 26
+vel = [0, 2.4, 0]
+spread = 2.2
+life = [0.6, 1.2]
+size = [0.008, 0.02]
+color = [0.15, 0.6, 0.1, 0.9]
+gravity = 9.8
+drag = 0.2
+hit = "die"
+child = "acid_spot"
+
+[[emitter]]                   # the cloud
+name = "cloud"
+look = "smoke"
+rate = 26
+duration = 3
+area = [0.5, 0.1, 0.5]
+shape = "ball"
+vel = [0, 0.25, 0]
+spread = 0.2
+life = [2, 3.5]
+size = [0.2, 0.4]
+grow = [[0, 1], [1, 3]]
+color = [0.25, 0.5, 0.12, 0.12]
+drag = 2
+wind = 0.4
+swirl = 0.35
+
+[light]
+at = [0, 0.4, 0]
+color = [0.4, 1, 0.25]
+power = 5
+range = 4
+life = 3.5
+
+[sound]
+name = "flask"
+vol = 0.9
+```
+
+```lua
+-- scripts/<your scene>.luau
+local health = require("skald/health")
+
+local function shatter(pos)
+    fx:play("flask", { pos = pos })
+    go(function()
+        for _ = 1, 6 do                       -- as long as the cloud hangs there
+            wait(0.5)
+            for _, e in world:near(pos, 1.6, "enemy") do health.hurt(e, 5, { kind = "poison", over = true }) end
+        end
+    end)
+end
+```
+
+The picture says where the poison is, the script decides whom it hurts: both know the same 1.6 m and the same three seconds. Change one, change the other.
 
 ### Looks that lie in a plane
 
@@ -417,6 +599,51 @@ skald strip 0.05,0.15,0.4,1,2 --code "fx:play('explosion', { pos = v3(0, 1, 0) }
 
 `skald set` holds until a file reloads. Particles that already fly keep their look.
 
+An emitter without a `name` cannot be named here either. `[light]` and the keys at the top work too: `effect.torch.light.power 12`, `effect.torch.range 90`.
+
+## Check it
+
+```sh
+skald check                                   # every file in effects/, and every scene runs for 3 seconds
+skald effect list flask                       # particles, seconds, lamps
+skald strip 0.03,0.15,0.5,1.5,3 --code "fx:play('flask', { pos = v3(0, 0.8, 0) })" --cam 0,1.5,4 --target 0,0.6,0
+skald eval "return fx:count()"                # how many particles are alive
+skald perf                                    # the passes that draw them
+```
+
+`skald strip` is the way to judge an effect, because a single picture hides its rhythm. Look at the first picture: something has to be there in the first three hundredths of a second, or a blow feels late.
+
+## When something is wrong
+
+| What you see | Why | What to do |
+|---|---|---|
+| `There is no effect 'x'. Write effects/x.toml or use one of these: …` | A typing error, or the file lies elsewhere | `effects/` in the folder of the game |
+| `effects/x.toml: an effect needs at least one [[emitter]], a [[volume]], a [push] or a [light]` | Only `[sound]` or `[flow]` in the file | A sound alone is `audio:play` |
+| `effects/x.toml: 'cloud': life needs two rising numbers above 0`, the same with `size` | One number, or the larger one first | `life = [1, 2]` |
+| `…: the first numbers in grow and colors have to rise from 0 to 1` | The entries are out of order | Sort them |
+| `…: rate has to be between 0 and 60000` | | |
+| `…: palette holds 6 colors at most` | | |
+| `…: sink needs a pull, or nothing arrives at the centre` | `sink = true` alone | `pull = 10` |
+| `…: this look lies in the plane of its source and cannot hit anything, leave out `hit`` | `ring`, `arc`, `rune`, `crack`, `stain`, `vortex` | |
+| `…: the child 'x' needs a burst`, `…: the child 'x' must not have a child of its own` | Children start only with `burst`, and only one generation | |
+| `…: a particle with a model cannot have a child` | | Two emitters |
+| `…: light needs a count from 1 to 16 and a range above 0` | | |
+| `Hint: … is missing. The effect that names it runs, but without its smoke and fire` | The `.vol` file of a `[[volume]]` | Compute it, or delete the table |
+| `No effect matches 'x'. All of them: skald effect list` | | |
+| `… already exists, --replace writes over it` | | |
+| `'x' already has a [sound], change its name in the file` | `--sound` with an effect that sounds already | |
+| `three numbers are needed, for example 1,0.2,0.1` | A name instead of numbers, or black | |
+| Nothing at all | The camera is farther away than `range`, or `rate` of the place or the script is 0 | A larger `range`, `fx:rate(id, 1)` |
+| It appears at the origin | `pos` is missing, or `follow` and a place of the world in `pos` together: with `follow` it counts from the thing | |
+| Black smudges instead of glow | `color` is below 1, or `lit = 1` in the dark | `color = [6, 2, 0.5, 1]` |
+| Smoke is invisible at night | It takes light, and there is none | A `[light]`, or `lit = 0.3` |
+| A hard line where smoke meets the ground | `soft` is too small for its size | `soft = 0.6` |
+| It gets weaker on some computers | The [quality](settings.md#quality) thins out particles | `always = true` for what the game needs, such as a warning |
+| It does not stop | It has `rate` without `duration` | `fx:stop(id)`, or `duration` |
+| More and more of it, the picture gets slower | `fx:play` in `tick` | Once, then `fx:rate` |
+| `trail`, `pull` or `follow` do nothing | `fx:burst`, a `child` or a 2D scene, see [Limits](#limits) | `fx:play` |
+| Sparks fall through a thin plate | They meet solid things about every eighth frame | Slower, or a thicker collider |
+
 ## What the light does
 
 Smoke has a form: each puff knows from which side the light comes, light from behind shines through its edges. Particles take light from the sun with its shadow, from the sky, and from the lamps and fires around them, the strongest one with its shadow. Smoke shades smoke: a cloud of many puffs is dark on the side away from the light and in its depth, and fire inside it lights only what is near. Light is measured every fourth frame and hidden smoothly by fog. Feet, large flying creatures and swung blades stir up what floats and what lies on the ground.
@@ -435,3 +662,13 @@ Smoke has a form: each puff knows from which side the light comes, light from be
 - Leaves that a script or a wall moves away from under them stay in the air until the next measurement.
 - At most 2,048 different kinds at once. Do not give `fx:burst` a random `gravity` or `drag` for each call: `size`, `vel`, `life`, `color` and `count` may be random.
 - A burst whose place, speed or color is not a number is left out, with one warning in the log. `v3(0, 0, 0)` has no direction: dividing it by its length gives such numbers.
+
+What costs time is the area that particles cover, not their number: a hundred puffs of smoke in front of the camera cost more than ten thousand sparks. Fewer and larger puffs with less opacity, and `range` no larger than needed, help most. [Performance](performance.md#reading-skald-perf) says which passes to look at.
+
+## See also
+
+- [Your first place](first-place.md) adds small lights over the grass at night, step by step
+- [Shaders: particles](shaders.md#particles) and [ribbons](shaders.md#ribbons) for looks of your own
+- [Weapons](weapons.md) and [`skald/combat`](scripting.md#skaldcombat) start effects by themselves
+- [Weather](weather.md), [Glass, veils and decals](transparency.md), [Lights](lights.md)
+- [The editor](editor.md#effects) shows an effect while you change it

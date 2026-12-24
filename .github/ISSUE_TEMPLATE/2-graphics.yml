@@ -1,0 +1,70 @@
+name: Crash or graphics card
+description: It does not start, it crashes, the picture is black or broken, or it is far too slow
+title: "[Graphics] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        So far Skald has run on one graphics card, an Intel Arc A750. Reports from other cards help more than anything else, also when everything works.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What happens
+      options:
+        - It does not start
+        - It crashes while running
+        - The picture is black or broken
+        - It flickers
+        - It is far too slow
+        - Everything works, I want to report my card
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Tell us more
+      description: Which game or scene, after how long, what was on the screen just before. Pictures can be dropped in here.
+    validations:
+      required: true
+  - type: input
+    id: card
+    attributes:
+      label: Graphics card and driver
+      placeholder: NVIDIA RTX 3060 12 GB, driver 610.12
+    validations:
+      required: true
+  - type: textarea
+    id: doctor
+    attributes:
+      label: Output of `skald doctor`
+      description: It names the card, its driver and what it can do. Remove anything you would rather not show.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: report
+    attributes:
+      label: Report
+      description: |
+        `skald doctor --report` in the folder of a game draws a few pictures and writes `skald-report.html`. Pack it into a ZIP and drop it in here. It is an ordinary web page: open it first and look at what is in it.
+        If the program ends without a word, start it once with `SKALD_LOG=debug` and copy the last lines.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: The output of `skald --version`
+      placeholder: skald 0.2.1
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - Windows 11
+        - Windows 10
+        - Linux
+        - Something else
+    validations:
+      required: true

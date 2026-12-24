@@ -5,6 +5,8 @@ Two tables in a scene turn on what `[env]` alone does not have:
 - **`[sky]`** calculates the sky from the atmosphere. One number, the time of day, moves sun, moon and stars and gives every light its colour.
 - **`[weather]`** adds clouds you can fly through, rain, snow, hail, sand, lightning, wind and rainbows, and makes the ground wet, white and dry again.
 
+Take `[sky]` when the time of day matters or changes, or when you want a believable sun without choosing colours. Stay with the [`[env]`](scene-format.md#env-light-weather-look) of the scene when the light is composed by hand for one picture that never changes: a stage, a menu, a painted dusk. Drizzle on one spot of the scene is not weather but an [effect](effects.md), and mist over a pond is a [`[[mist]]`](scene-format.md#mist-spray-and-haze).
+
 Each works without the other. `[weather]` also works under the painted sky of `[env]` and under a photograph (`sky_image`). A scene without these tables looks as before and pays nothing.
 
 ```toml
@@ -25,6 +27,73 @@ world.sky.time = 6                 -- or straight to the morning
 ```
 
 The game `labor` shows everything in one scene, a day in a minute: `skald --game labor play --scene himmel`.
+
+## A day with a shower
+
+A complete scene for a game made with `skald new weathergame`. Replace what is in these two files:
+
+```toml
+# scenes/start.toml
+[env]
+snow_cover = 0              # these two begin as a winter night if they are missing
+snowfall = 0
+fog = 0.0006
+contrast = 1.12
+
+[sky]
+time = 6.5
+day = 172
+speed = 2                   # two game hours per minute
+
+[weather]
+state = "fair"
+[weather.sounds]
+rain = "synth:rain"         # no files needed
+wind = "synth:wind"
+
+[camera]
+pos = [2.6, 2.2, 27]
+target = [0, 1.6, 12]
+fov = 52
+
+[[entity]]
+name = "terrain"
+model = "terrain"
+[[entity]]
+name = "mountains"
+model = "mountains"
+rt = false
+[[entity]]
+name = "hero"
+character = "wanderer"
+pos = [1.2, 0, 21]
+ground = true
+```
+
+```lua
+-- scripts/start.luau
+local player = require("skald/player")
+player.new(world:find("hero"), { kind = "third" })
+
+go(function()
+    wait(30)
+    world.weather:set("rain", 20)
+    wait(80)
+    world.weather:set("fair", 20)
+end)
+```
+
+The sun stands low and yellow behind the hills and climbs. After half a minute the wind rises, then clouds come up from the side the wind blows from, then it rains: the path darkens, the figure begins to shine, puddles gather in the hollows. When the sky opens again and the sun is not too high, there is a rainbow opposite it. A game day takes twelve minutes.
+
+Step by step from here, each with one line you can try while `skald dev` runs:
+
+| Try | What you see |
+|---|---|
+| `skald set sky.time 19.5` | The sun is about to set: red light, long shadows |
+| `skald set sky.time 23` | Stars and Milky Way, the moon if it is up |
+| `skald set weather.state storm` | A storm at once, without its front |
+| `skald set weather.snow_depth 0.2` | 20 cm of snow on everything that faces up, melting |
+| `skald variants sky.time 5,8,12,17,20` | One picture for each hour, side by side |
 
 ## `[sky]`
 
@@ -51,6 +120,24 @@ The light has no steps: the sun fades where it really sets, clouds and high peak
 
 Distant things fade into the colour of the air in front of them. That needs no key and no fog.
 
+### When the sun rises
+
+`time` is the time of the sun, not of a clock on the wall: noon is always the highest point, there is no summer time and no time zone. Sunrise, sunset and the height at noon follow from `day` and `latitude`:
+
+| `latitude` | `day = 15` | `day = 80` | `day = 172` | `day = 355` |
+|---|---|---|---|---|
+| 0 | 6:00 to 18:00, 69° | 6:00 to 18:00, 90° | 6:00 to 18:00, 67° | 6:00 to 18:00, 67° |
+| 35 | 7:03 to 16:59, 34° | 6:00 to 18:01, 55° | 4:50 to 19:11, 78° | 7:11 to 16:50, 32° |
+| 47 | 7:37 to 16:24, 22° | 6:00 to 18:02, 43° | 4:10 to 19:51, 66° | 7:51 to 16:10, 20° |
+| 60 | 8:46 to 15:15, 9° | 6:00 to 18:03, 30° | 2:46 to 21:15, 53° | 9:15 to 14:46, 7° |
+| −35 | 4:58 to 19:02, 76° | 6:01 to 18:00, 55° | 7:11 to 16:50, 32° | 4:50 to 19:11, 78° |
+
+Two things for the eye: a long golden afternoon needs a high latitude or a winter day, in summer near the equator the sun drops within minutes. And in the north the sun at noon stands behind a player who looks north.
+
+After sunset the light goes on. Until the sun is 3.2° below the horizon its last light counts, for high clouds and peaks. Then the moon takes over and reaches its full light at 8° below. The stars begin at 4° and are all there at 14°. The moon rises about as many hours after the sun as its phase says: at 0.5, full, it rises at sunset and stands highest at midnight. At 0.25 it is up in the evening, at 0.75 in the morning. A night with `moon_phase = 0` has nearly no light but the stars and your lamps.
+
+With `speed`, a whole day takes `24 / speed` minutes: 12 at `speed = 2`, a minute at 24. At midnight `day` goes on by one, and after 365 comes 1. Clouds hurry along when the time does.
+
 ## `[weather]`
 
 | Key | Default | Meaning |
@@ -72,6 +159,14 @@ Distant things fade into the colour of the air in front of them. That needs no k
 
 `[weather.sounds]` names loops for `rain`, `hail`, `wind` and a single sound for `thunder`. Their volume follows the weather and drops under a roof, thunder comes late by its distance. In a scene with [`[sound] space`](sound.md#sound-in-a-scene), rain, hail and wind reach a room only through its openings, and rocks and walls throw the thunder back. `synth:rain` and `synth:wind` need no file and follow the strength of the weather. Without an entry they are silent.
 
+```toml
+[weather.sounds]
+rain = "synth:rain"
+hail = "synth:rain"
+wind = "synth:wind"
+thunder = "thunder"            # skald sound new thunder --like thunder
+```
+
 `[weather]` takes over some keys of `[env]`:
 
 - `clouds`, `snow_cover` and the falling flakes of `snowfall` have no effect. `snowfall` only sets how fast tracks fill up.
@@ -80,6 +175,22 @@ Distant things fade into the colour of the air in front of them. That needs no k
 - The fog of the state is added to `fog`, and thick clouds raise `exposure` a little.
 
 A [landscape](land.md#regions) can give each of its regions a weather of its own. On a split screen every picture then shows the weather around its own camera.
+
+### Valley fog and snow line
+
+Three keys belong to the shape of your land, so measure it first: `skald query` shows the height of the camera, and `y` in `[camera]` is the same number.
+
+```toml
+[weather]
+state = "fair"
+cloud_base = 420               # the peaks at 500 m stick into the clouds
+bank_level = 12                # the river lies at y = 8: the fog fills the valley and ends below the village at 60
+bank_height = 25
+morning_mist = 0.02            # gathers by itself in clear, calm nights
+snow_line = 380                # white above, green below
+```
+
+`bank_level` and `bank_height` only say where the fog bank lies. That there is one comes from the state (`mist` has `bank = 0.022`) or from `morning_mist`. The mist of the morning needs a wind below 6 m/s, is thickest below 1.5 m/s, gathers from dusk on, is densest while the sun rises and is gone when the sun stands 28° high. A closed cover of clouds leaves 30 % of it.
 
 ### States
 
@@ -128,6 +239,12 @@ What the others set. An empty field is as in `clear`:
 
 A new state comes as a front: wind first, then the clouds from upwind, then the rain. When it leaves, the rain stops first and the sky opens behind it.
 
+With `world.weather:set("rain", 40)` this is the order: the wind changes between 2 and 24 seconds, the clouds between 10 and 34, lightning between 14 and 32, and what falls begins after 22 seconds and is all there after 40. The other way round, what fell has stopped after 24 of the 40 seconds. If another state is set in between, it goes on from what the sky looks like at that moment.
+
+Call `:set` once, not in every frame: each call begins the change anew, and one that is repeated for ever never arrives.
+
+A mistyped state is an error when the scene starts, and it names all that exist: `weather: there is no state 'stormy'. Available: gale, clear, fair, …`. The same goes for an unknown value in a state of your own.
+
 ### What gets wet and white
 
 - The engine looks at the scene from the direction of the rain. What lies under a roof, a bridge or a tree stays dry and free of snow. This follows moving things as well: a driving car keeps its seats dry. Exact are up to twelve moving things at a time with a radius of 0.4 to 9 m within 32 m of the camera; anything else that moves is followed within half a second. The lab scene `himmel_dach` shows it.
@@ -135,6 +252,22 @@ A new state comes as a front: wind first, then the clouds from upwind, then the 
 - Characters get wet and dry one by one, and faster in the wind. `ent.wet` reads and sets it. Wading makes them wet as well.
 - Snow lies on what faces up, drifts away from the wind and is pushed aside by feet. It melts when no snow falls, faster in the sun and in rain.
 - The `snow` of an entity still adds to it. The material key `snow` limits how much stays, `0` keeps glass and hot things clear.
+
+How long it takes with `pace = 1`:
+
+| | |
+|---|---|
+| Everything is wet | 10 s in `rain`, 6 s in `storm`, 22 s in `drizzle` |
+| Puddles are full | 52 s in `rain`. In `drizzle` they stop at a third |
+| Dry again | 1 to 4 minutes, the ground in full sun and wind first |
+| Puddles are gone | 2 to 7 minutes |
+| Things look white | about 40 s in `snow`: 5 cm are enough to cover them. 10 cm after 80 s |
+| 60 cm of snow, the most there is | 8 minutes in `snow`, 4½ in `blizzard` |
+| 5 cm melt | 25 to 80 s: fast in the sun and in rain, slow at night |
+
+`pace = 0.2` makes all of that five times slower, for a game in which weather lasts an hour. `melt = 0` keeps what fell, `pace = 0` freezes the ground as it is.
+
+`wet`, `puddles` and `snow_depth` also work in good weather. A street after the rain is `state = "fair"` with `wet = 0.8` and `puddles = 0.9`, but it dries: set `pace = 0` if it is to stay for a picture.
 
 ### Flying through clouds
 
@@ -175,7 +308,130 @@ if world.sky.sun.y < 0 or world.weather.rain > 0.3 then lantern.power = 8 end
 
 Wind also pushes plants, cloth, fog, smoke, particles, clouds, planes and, once it is more than a breeze, [boats](scene-format.md#boats-and-things-that-float). `world:wind(pos)` says what blows at a place. Everything random comes from the engine, a recording rains the same way again.
 
+### Lightning
+
+The number in `lightning` is flashes per minute on average, the pauses are random. Two of three flashes come in the direction the camera looks, 700 to 5900 m away. Six of ten reach the ground, the others light up a cloud from inside. Each has two to four strokes and lights the land like a very strong lamp far away.
+
+Thunder follows with the speed of sound, 343 m/s: 3 seconds for a kilometre. The event `lightning` comes with the flash, the event `thunder` when it is heard, with a `volume` of 1 up to about 1.3 km that falls to 0.33 at 7.4 km.
+
+`world.weather:strike(pos)` always reaches the ground at `pos`. What stands within 2.5 m and is made of a material that [`burns`](materials.md#fire) catches fire. It works in every state, also under a blue sky:
+
+```lua
+-- The old tree is hit as soon as somebody comes near in a storm
+if not store.tree_hit and world.weather.state == "storm" and dist(hero.pos, tree.pos) < 25 then
+    store.tree_hit = true
+    world.weather:strike(tree.pos)
+end
+```
+
+### Weather that changes by itself
+
+The engine does not choose the weather. A few lines do, and because `rand` comes from the engine, a recording and a saved game see the same:
+
+```lua
+-- scripts/start.luau
+-- What may follow, and how likely it is compared to the others
+local NEXT = {
+    fair = { cloudy = 3, windy = 1, clear = 2 },
+    clear = { fair = 3, mist = 1 },
+    mist = { fair = 1 },
+    windy = { cloudy = 2, fair = 1 },
+    cloudy = { rain = 2, overcast = 2, fair = 2 },
+    overcast = { drizzle = 2, rain = 1, cloudy = 1 },
+    drizzle = { rain = 1, cloudy = 2 },
+    rain = { storm = 1, drizzle = 2, cloudy = 2 },
+    storm = { rain = 1, cloudy = 1 },
+}
+local function choose(from)
+    local all = 0
+    for _, k in from do all += k end
+    local x = rand(0, all)
+    for name, k in from do
+        x -= k
+        if x <= 0 then return name end
+    end
+    return "fair"
+end
+go(function()
+    while true do
+        wait(rand(120, 300))
+        world.weather:set(choose(NEXT[world.weather.state] or NEXT.fair), 45)
+    end
+end)
+```
+
+### Day and night in the game
+
+What people do at which hour is a matter for [Residents](residents.md#the-clock), and guards see less by night without a line of script ([Characters that think](ai.md)). Lamps that go on at dusk need the height of the sun, not the hour, so that it fits every season:
+
+```lua
+-- scripts/start.luau
+local lamps = world:all("street_lamp") -- everything with this tag
+local full = {}
+for _, e in lamps do full[e] = e.power end
+
+function tick(dt)
+    -- 1 when the sun is 5 degrees below the horizon, 0 when it stands 3 degrees above
+    local height = math.deg(math.asin(world.sky.sun.y))
+    local night = smooth((3 - height) / 8)
+    for _, e in lamps do
+        e.power = full[e] * night
+        e.glow = night
+    end
+end
+```
+
+For a jump, to the next morning for example, make it dark first: `fade_to(0, 1)`, then `world.sky.time = 7` and `world.sky.day += 1`, then `fade_to(1, 1)`, all inside `go(function() … end)`.
+
 On the command line: `skald set sky.time 19.5`, `skald set weather.state storm`, `skald set weather.wet 1`. `skald state` shows the readings.
+
+## Check it
+
+`skald state` shows what holds at this moment, in every scene that has the tables:
+
+```json
+{
+  "scene": "start",
+  "time_of_day": 8.42,
+  "weather": {
+    "state": "rain", "progress": 0.71, "rain": 0.19, "snow": 0.0, "hail": 0.0, "sand": 0.0,
+    "clouds": 0.88, "lightning": 0.0, "wind_speed": 4.6, "wet": 0.06, "puddles": 0.0,
+    "snow_depth": 0.0, "open": 1.0
+  }
+}
+```
+
+`open` is 0 when the camera stands under a roof. `skald look --at hero` shows the drops and the shine, `skald step --seconds 60` lets a minute pass at once: that is the quick way to full puddles. A bot can test it as well:
+
+```lua
+-- bots/rain.luau
+-- scene: start
+-- time: 180
+return function()
+    if world.weather.puddles > 0.5 then pass("it rained long enough for puddles") end
+    return {}
+end
+```
+
+## When something is wrong
+
+| What you see | Why | What to do |
+|---|---|---|
+| `this scene has no [weather] table` or `this scene has no [sky] table` | A script asks for something the scene does not turn on | Add the table, it may be empty |
+| `sky.tme does not exist. Available: …` | A typing mistake in `world.sky.tme` or `skald set sky.tme` | The list has all keys |
+| `world.weather.rain cannot be set. Allowed: wet, puddles, snow_depth. Everything else comes from the state, change it with world.weather:set(name, seconds)` | What falls belongs to the state | A state of your own with `rain = 0.3` |
+| The weather never changes | `:set` is called in every frame and begins anew each time | Call it when something happens, or compare with `world.weather.state` first |
+| `sun_height` or `clouds` in `[env]` do nothing | `[sky]` and `[weather]` took them over | `sky.time`, `weather.state`, see the lists above |
+| A mood does not change the light of the sun | The same | Change `world.sky.time`, or do without `[sky]` in this scene |
+| Under a roof the figure still gets wet, the lens gets drops, `open` is 1 | For these a ray looks up for something solid, 40 m far. The roof is only a picture | Give the roof a [collider](scene-format.md#entity-a-thing) |
+| Rain and wind are silent | `[weather.sounds]` is empty | `rain = "synth:rain"` |
+| No rainbow | The sun is higher than 42° or below the horizon, it is a night with a moon, or the clouds are still closed | A lower sun: morning, evening, winter |
+| Snow is gone at once | `melt` in the sun, or a high `pace` | `melt = 0.2`, `pace = 0.3` |
+| Snow lies on a lamp or a fire | Everything that faces up gets white | `snow = 0` in its [material](scene-format.md#materials) |
+| Trees are brown in spring | `sky.day` is before 78 or after 250 | Another `day`, `autumn = 0`, or `evergreen = true` in the material |
+| The night is too bright | The eye adapts, up to 4.6 times | `adapt = 0.4`, or a new moon with `moon_phase = 0` |
+
+What it cannot do: there is one weather for the whole scene, unless the scene stands on a [landscape](land.md#regions) with regions. Clouds are heaps, layers and towers, not a shape you draw. There is no flood: puddles fill hollows, but the level of a [`[[water]]`](scene-format.md#water-rivers-lakes-waterfalls) stays where a script puts it. Snow gets 60 cm deep at most, and characters walk through it, not on it.
 
 ## Cost
 
@@ -193,3 +449,12 @@ Measured on an Intel Arc A750 in the game `klamm` with an output of 2560×1440, 
 A flight through the clouds costs more, because they fill the picture and are close. In the lab scene `himmel_flug` at the same size the pass `clouds` takes 2.3 ms above them, 3.6 ms inside and 0.8 and 1.7 ms at two other places of the flight, in a frame of 10 to 15 ms.
 
 The rain costs more than its drops because wet things shine: puddles and smooth films get a reflection ray each. Rough wet rock under the open sky does without one. `graphics.weather` lowers the quality of clouds and the number of drops, see [Settings](settings.md). `skald perf` lists the passes `air`, `far air`, `clouds`, `cloud maps`, `shelter`, `tracks+sky` and `particles`.
+
+## See also
+
+- [`[env]`](scene-format.md#env-light-weather-look): the keys that stay yours, and the light of a scene without `[sky]`
+- [The picture](picture.md): exposure, colour and moods on top of the weather
+- [Surfaces with history](materials.md): dirt, wear, and what burns
+- [Sound](sound.md): how rain sounds in a room with an open window
+- [Cars](cars.md) and [Racing](racing.md): grip on a wet road
+- [Planes](planes.md): flying through all this
