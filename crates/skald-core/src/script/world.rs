@@ -69,6 +69,7 @@ impl UserData for WorldU {
         places(m);
         super::shade::world(m);
         physics::world(m);
+        super::fire::world(m);
         // Stimmung aus moods/, überblenden in Sekunden. Ohne Namen zurück zu der der Szene
         m.add_method("mood", |lua, _, (n, secs): (Option<String>, Option<f32>)| {
             attempt(lua, |w| w.set_mood(n.as_deref().unwrap_or(""), secs.unwrap_or(0.0)).map_err(err))

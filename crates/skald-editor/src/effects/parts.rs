@@ -17,8 +17,9 @@ pub struct Part {
     pub nr: Option<usize>,
     v: Value,
 }
-const MAKES: [(&str, &str, &str); 5] = [
+const MAKES: [(&str, &str, &str); 6] = [
     ("volume", icons::CLOUD, "Smoke and fire as a volume"),
+    ("flow", icons::FIRE, "Smoke that flows"),
     ("push", icons::BROADCAST, "Shock wave"),
     ("light", icons::LIGHTBULB, "Light"),
     ("sound", icons::SPEAKER_HIGH, "Sound"),
@@ -52,14 +53,17 @@ impl Part {
             "star" => icons::STAR,
             "chunk" | "shard" => icons::DIAMOND,
             "paper" => icons::NOTE,
-            "bubble" => icons::CIRCLE,
+            "bubble" | "ring" | "shell" | "coin" | "vortex" | "rune" => icons::CIRCLE,
+            "zap" | "arc" | "crack" => icons::LIGHTNING,
+            "stain" => icons::DROP,
             "haze" | "shock" => icons::WAVES,
             _ => icons::DOTS_NINE,
         }
     }
     /// So hell, wie es der Bildschirm zeigen kann
     fn ink(&self) -> Option<Color32> {
-        let key = if ["emitter", "light", "volume"].contains(&self.kind.as_str()) { "color" } else { return None };
+        let key =
+            if ["emitter", "light", "volume", "flow"].contains(&self.kind.as_str()) { "color" } else { return None };
         let c = [0, 1, 2].map(|i| self.v[key][i].as_f64().unwrap_or(1.0) as f32);
         let top = c.iter().fold(1.0f32, |a, b| a.max(*b));
         Some(Rgba::from_rgb(c[0] / top, c[1] / top, c[2] / top).into())
@@ -84,7 +88,7 @@ pub fn all(cx: &Cx, file: &str, text: &str) -> Vec<Part> {
     let v: Value =
         toml::from_str::<toml::Table>(text).ok().and_then(|t| serde_json::to_value(t).ok()).unwrap_or_default();
     let mut out = vec![];
-    for k in ["emitter", "volume", "push", "light", "sound"] {
+    for k in ["emitter", "volume", "flow", "push", "light", "sound"] {
         match &v[k] {
             Value::Array(a) => out.extend(a.iter().map(|v| part(k, None, v.clone()))),
             Value::Null => {}
@@ -215,6 +219,7 @@ fn other(cx: &mut Cx, file: &str, kind: &str, title: &str) -> Option<ThingId> {
             json!({ "name": s })
         }
         "light" => json!({ "at": [0, 0.3, 0], "color": [1, 0.7, 0.4], "power": 12, "range": 8 }),
+        "flow" => json!({ "area": [0.4, 0.1, 0.4], "size": 4 }),
         _ => json!({ "radius": 6, "power": 12, "life": 0.5 }),
     };
     cx.ed.edit(&format!("Add {}", title.to_lowercase()), |p| p.add_table(file, kind, kind == "volume", v))

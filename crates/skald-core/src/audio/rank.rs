@@ -4,7 +4,8 @@ use super::{
     hear::{self, Spot},
     item::{Clip, Item, Place},
 };
-use crate::world::World;
+use crate::{acoustics::Acoustics, world::World};
+use glam::Mat3;
 use skald_sound::{
     mixer::{Feed, Msg, Params, Voice},
     synth,
@@ -54,8 +55,10 @@ impl Audio {
         let values = &self.values;
         for i in &mut self.items {
             let (mut db, mut pitch) = (0.0, 1.0);
+            let spot = i.spot(&ear, w);
             for f in &i.rule.by {
-                let x = f.at(values.get(&f.value).copied().unwrap_or(0.0));
+                let who = spot.as_ref().map(|s| s.other.map_or(0, |o| o.nr));
+                let x = f.at(who.map_or_else(|| values.most(&f.value), |k| values.of(&f.value, k)));
                 match f.to {
                     super::book::Target::Volume => db += x,
                     super::book::Target::Pitch => pitch *= x,
@@ -63,7 +66,7 @@ impl Audio {
                 }
             }
             i.followed = [skald_sound::gain(db), pitch];
-            if let Some(p) = i.spot(&ear, w).map(|s| s.near).filter(|_| !matches!(i.place, Place::Along(..))) {
+            if let Some(p) = spot.map(|s| s.near).filter(|_| !matches!(i.place, Place::Along(..))) {
                 i.shift(p, &ear, dt);
             }
         }
@@ -101,21 +104,23 @@ impl Audio {
         let i = &mut self.items[k];
         i.turn = i.turn.wrapping_add(1);
         let room = w.acoustics.as_deref();
+        let other = s.and_then(|s| s.other);
         let new = i.voice.is_none();
         if let (Some(a), Some(s)) = (room, s)
             && (new || nr < CLOSE || i.turn.is_multiple_of(ROUND))
         {
             let own = if let Place::On(id, _) = i.place { id } else { 0 };
-            i.heard = a.hear(w, s.other.map(|o| o.0), s.src, own, i.size.unwrap_or(0.5), &mut i.route);
-            if let (Some(o), Some(around)) = (s.other, &mut i.heard.around) {
-                around.2 = o.1 * around.2;
+            let by = other.map(|o| (o.nr, o.pos));
+            i.heard = a.hear(w, by, s.src, own, i.size.unwrap_or(0.5), &mut i.route);
+            if let (Some(o), Some(around)) = (other, &mut i.heard.around) {
+                around.2 = o.turn * around.2;
             }
-            if s.other.is_some() {
-                // Die Wände sind nur rund um den ersten Spieler bekannt
-                i.taps = Default::default();
-            } else if nr < ECHOING && i.rule.space > 0.0 && (new || (i.turn + nr as u32).is_multiple_of(6)) {
+            if nr < ECHOING && i.rule.space > 0.0 && (new || (i.turn + nr as u32).is_multiple_of(6)) {
                 let (size, range) = (i.size, i.range);
-                i.taps = a.echoes(w, s.near, &|d| hear::fall(d, size, range * 2.5));
+                i.taps = a.echoes(w, by, s.src, &|d| hear::fall(d, size, range * 2.5));
+                if let Some(o) = other {
+                    i.taps.iter_mut().for_each(|t| t.dir = o.turn * t.dir);
+                }
                 // Hinter der Wand kommen auch die Echos nur so weit an wie der Klang selbst, und dumpf
                 let h = &i.heard;
                 let rest = h.around.map_or(h.direct[1], |a| a.0[1].max(h.direct[1]));
@@ -123,11 +128,19 @@ impl Audio {
                 i.taps.iter_mut().for_each(|t| (t.gain, t.clear) = (t.gain * seen, t.clear * clear));
             }
         }
-        let r = room.map(|a| &a.room);
+        // Was keinen Ort hat, hört am besten, wer am freiesten steht
+        let who = if s.is_some() { other.map_or(0, |o| o.nr) } else { room.map_or(0, Acoustics::freest) };
+        let r = room.map(|a| (&a.near(who).room, a.share(who)));
         let mut p = match (s, r) {
             (Some(s), r) => i.params(s, &self.ear, r),
-            (None, Some(r)) if matches!(i.place, Place::Outside) => i.outside(&self.ear, r),
-            _ => Params { gain: i.own() * i.inside(r), pitch: i.pitch * i.followed[1], ..Default::default() },
+            (None, Some(r)) if matches!(i.place, Place::Outside) => {
+                let turn = who.checked_sub(1).and_then(|k| w.other_ears().nth(k)).map_or(Mat3::IDENTITY, |o| o.1);
+                i.outside(&self.ear, r, turn)
+            }
+            _ => {
+                let gain = i.own() * i.inside(r.map(|r| r.0));
+                Params { gain, pitch: i.pitch * i.followed[1], ..Default::default() }
+            }
         };
         p.fine = fine;
         if new {

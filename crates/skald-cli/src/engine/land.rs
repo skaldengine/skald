@@ -2,7 +2,7 @@
 use anyhow::Result;
 use skald_core::{land::Country, world::World};
 use skald_gpu::Gpu;
-use skald_render::{GroundLook, LandLook, LandShown, LandStream, Renderer, View};
+use skald_render::{GroundLook, LandLook, LandShown, LandStream, Renderer, TurfLook, View};
 use std::{sync::Arc, time::Duration};
 
 /// So lange wartet das erste Bild einer Landschaft im Fenster auf seine Kacheln
@@ -26,10 +26,25 @@ fn look(c: &Country) -> LandLook {
         blend: g.blend,
         wet: g.wet,
     };
+    // Wo eine Lebensgemeinschaft nur stellenweise gilt, weiß der Boden nicht, ob sie hier steht: dann halb so dicht
+    let everywhere = |u: &skald_land::desc::BiomeUse| if u.place == Default::default() { 1.0 } else { 0.5 };
+    let turf = |g: &skald_land::flora::Grass| {
+        let u = &c.land.desc.biome[g.biome];
+        TurfLook {
+            models: g.desc.models.clone(),
+            grounds: g.grounds,
+            biome: g.biome,
+            per_m2: g.desc.per_m2 * g.desc.patches.map_or(1.0, |p| p[1]) * u.share.min(1.0) * everywhere(u),
+            scale: (g.desc.scale[0] + g.desc.scale[1]) * 0.5,
+            far: g.desc.far,
+            tint: g.desc.tint,
+        }
+    };
     let base = LandLook::default();
     let leaves = c.flora.leaves().to_array();
     LandLook {
         grounds: c.land.desc.ground.iter().map(one).collect(),
+        turfs: c.flora.grasses.iter().map(turf).collect(),
         wood: [0, 1, 2].map(|i| base.wood[i] * leaves[i]),
         water_from: WATER,
         ..base
@@ -87,7 +102,11 @@ impl Ground {
         }
         self.fresh = false;
         let none = Arc::default();
-        let shown = LandShown { amount: r.quality.plants, cut: w.scape.as_ref().map_or(&none, |s| &s.gone) };
+        let shown = LandShown {
+            amount: r.quality.plants,
+            share: r.plants_left(),
+            cut: w.scape.as_ref().map_or(&none, |s| &s.gone),
+        };
         self.stream.frame(&mut r.res, views, &shown)?;
         views.iter_mut().for_each(|v| v.trail_heal += self.country.heal(v.cam.target, w.dug().map(|d| &**d)));
         Ok(())

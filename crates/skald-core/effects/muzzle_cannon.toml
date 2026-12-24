@@ -1,0 +1,109 @@
+# A field gun or a tank: a tongue of fire 3 m long, a wall of smoke, dust jumps off the ground around it
+# y points along the barrel. The dust starts 1.4 m below the muzzle, so keep the barrel about level
+range = 600
+[[emitter]]
+name = "flash"
+look = "flash"
+burst = 2
+at = [0, 0.5, 0]
+life = [0.06, 0.1]
+size = [1.1, 1.6]
+color = [28, 16, 6, 1]
+fade = [0, 0.9]
+stretch = 0
+always = true
+[[emitter]]
+name = "fire"
+burst = 16
+vel = [0, 22, 0]
+spread = 2.2
+life = [0.08, 0.26]
+size = [0.2, 0.36]
+grow = [[0, 0.6], [1, 3]]
+color = [1, 1, 1, 0.9]
+colors = [[0, 26, 14, 5, 1], [0.45, 8, 2.8, 0.7, 0.9], [1, 0.3, 0.12, 0.06, 0.3]]
+fade = [0, 0.5]
+lit = 0
+drag = 8
+spin = 90
+always = true
+[[emitter]]
+name = "sparks"
+look = "spark"
+burst = 90
+vel = [0, 30, 0]
+spread = 7
+life = [0.15, 0.8]
+size = [0.003, 0.008]
+color = [16, 7, 1.8, 1]
+colors = [[0, 1.4, 1.6, 2, 1], [0.35, 1, 0.8, 0.65, 1], [1, 0.4, 0.15, 0.1, 1]]
+fade = [0, 0.4]
+gravity = 9.8
+drag = 1.4
+hit = "bounce"
+[[emitter]]
+name = "smoke"
+burst = 30
+vel = [0, 14, 0]
+spread = 2.4
+life = [1.8, 4.6]
+size = [0.24, 0.46]
+grow = [[0, 1], [0.12, 3], [1, 6.5]]
+color = [0.44, 0.43, 0.41, 0.3]
+fade = [0.02, 1]
+gravity = -0.15
+drag = 3.6
+wind = 0.8
+swirl = 0.6
+swirl_size = 1.4
+spin = 40
+[[emitter]]
+name = "side"
+burst = 14
+shape = "ring"
+area = [0.1, 0.05, 0.1]
+outward = 9
+life = [0.8, 2]
+size = [0.12, 0.22]
+grow = [[0, 1], [0.2, 3], [1, 6]]
+color = [0.44, 0.43, 0.41, 0.22]
+fade = [0.02, 1]
+drag = 5
+wind = 0.8
+spin = 50
+[[emitter]]
+name = "heat"
+look = "haze"
+burst = 5
+at = [0, 0.8, 0]
+vel = [0, 4, 0]
+spread = 1
+life = [0.4, 0.9]
+size = [0.5, 0.9]
+color = [1, 1, 1, 0.6]
+fade = [0.1, 0.8]
+drag = 3
+[[emitter]]
+name = "shock"
+look = "shock"
+burst = 1
+at = [0, 0.6, 0]
+life = [0.26, 0.26]
+size = [6, 6]
+grow = [[0, 0.1], [0.3, 0.55], [1, 1]]
+color = [1, 1, 1, 1]
+fade = [0, 1]
+always = true
+[push]
+at = [0, 0.6, 0]
+radius = 9
+power = 20
+life = 0.45
+[light]
+color = [1.0, 0.54, 0.21]
+power = 300
+range = 28
+flicker = 0
+life = 0.14
+at = [0, 0.8, 0]
+fog = 0.2

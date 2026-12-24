@@ -9,10 +9,12 @@ mod marks;
 pub mod measure;
 mod picture;
 mod prefs;
+mod ripen;
 mod slots;
 mod stock;
 mod stream;
 mod supply;
+mod thrift;
 
 pub use ahead::Ahead;
 pub use img::Img;
@@ -216,6 +218,10 @@ impl Engine {
         self.r.ready_for(self.a.shaders(), flat, false)?;
         self.r.pipelines.refresh()?;
         self.game.world.borrow_mut().know_shaders(&self.a)
+    }
+    /// Werden gerade noch Texturen oder Modelle nachgeladen?
+    pub fn arriving(&self) -> bool {
+        self.stock.arriving()
     }
     /// Was die Landschaft auf der Karte belegt
     pub fn land_count(&self) -> Option<serde_json::Value> {

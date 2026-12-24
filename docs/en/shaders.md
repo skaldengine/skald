@@ -316,7 +316,7 @@ world:pool("swamp"):shade{ height = 0.6 }   -- pool:shade{} returns to the scene
 
 `p.uv` and `p.local` are metres across the world, `p.normal` is the surface without waves. In a [landscape](land.md#rivers-and-lakes) the two keys go into the table `water` of a lake or river, or into `sea_water`. `skald recipe lava` and `skald recipe toon_water` are ready to take along.
 
-Your waves bend light, reflections and the view of the ground, but they do not lift the surface: boats, swimmers and the light at the bottom follow `waves`, `swell` and `sim` of the scene. When the camera dives, the water around it has `color` and `clear` of the scene, so write similar ones there. `glow` does not light what is beside it, put a [light](lights.md) there. Other waters pay nothing for it, and a game without such a shader has no trace of it.
+Your waves bend light, reflections and the view of the ground, but they do not lift the surface: boats, swimmers and the light at the bottom follow `waves`, `swell`, `sea` and `sim` of the scene. When the camera dives, the water around it has `color` and `clear` of the scene, so write similar ones there. `glow` does not light what is beside it, put a [light](lights.md) there. Other waters pay nothing for it, and a game without such a shader has no trace of it.
 
 ## Particles
 
@@ -351,7 +351,7 @@ size = [0.02, 0.05]
 
 `particle` is called for every pixel on the square of a particle. It returns the light that is added in `rgb`, and in `a` how much of the picture behind it is hidden. So a colour has to be multiplied with its opacity, and `a = 0` only glows. Fog, glass and the order from far to near are added by the engine, and what is behind something solid is not drawn.
 
-`look` of the [emitter](effects.md#write-one) still decides how the square stands: `leaf`, `shard` and `paper` turn over in space, `flame` stands upright, and with `stretch` it lies along the way it flies. All others face the camera. It does not go together with `haze`, `shock` and `model`. The trail behind a particle keeps the look of the engine.
+`look` of the [emitter](effects.md#write-one) still decides how the square stands: `leaf`, `shard`, `paper` and `coin` turn over in space, `ring`, `arc`, `rune` and `vortex` lie in the plane of their source, `flame` stands upright, and with `stretch` it lies along the way it flies. All others face the camera. It does not go together with `haze`, `shock` and `model`. The trail behind a particle keeps the look of the engine.
 
 | Field of `p` | Meaning |
 |---|---|
@@ -721,4 +721,4 @@ What follows from it:
 - **Particles and ribbons** are not seen by rays, with a shader as little as without. In [2D scenes](2d.md) they keep the look of the engine.
 - **Veils**: mirrors and bounced light see what your shader draws. Shadows take the `opacity` from `materials.toml`, and beams in fog do not see it.
 - **`screen`**, **`light`** and **`cell`** are computed without neighbours on the screen: `ddx`, `fwidth` and the like do not exist there. Use `p.texel`, `l.distance` and `c.size`.
-- Not together with `glass`, `fur` or a `special` for skin, eyes, teeth, hair, roads and paint. `skald check` says why and what to use instead. Not `relief` together with `move` or `hole`.
+- Not together with `glass`, `fur`, `groom` or a `special` for skin, eyes, teeth, hair, roads and paint. `skald check` says why and what to use instead. Not `relief` together with `move` or `hole`.

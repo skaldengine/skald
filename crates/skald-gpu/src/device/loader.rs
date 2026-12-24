@@ -1,10 +1,9 @@
 //! Nachladen neben dem laufenden Spiel: eigener Befehlspuffer und fester Zwischenspeicher für einen Hintergrund-Thread.
 //! Mit `calm` geht je gezeichnetem Bild nur ein Stück auf die Karte, damit kein Bild darauf warten muss.
-use super::{Buffer, Gpu, Image, ImageDesc, Use};
+use super::{Buffer, Gpu, Image, ImageDesc, Use, gpu_location_transit};
 use crate::cmd::{ANY, SIDE, transition_on};
 use anyhow::Result;
 use ash::vk;
-use gpu_allocator::MemoryLocation;
 use std::{
     sync::{Arc, atomic::Ordering},
     time::{Duration, Instant},
@@ -58,7 +57,7 @@ impl Loader {
     /// Zwischenspeicher anlegen, falls er gerade fehlt
     fn unpack(&mut self) -> Result<()> {
         if self.staging.is_none() {
-            self.staging = Some(self.gpu.buffer("loader staging", PIECE as u64, MemoryLocation::CpuToGpu)?);
+            self.staging = Some(self.gpu.buffer("loader staging", PIECE as u64, gpu_location_transit())?);
         }
         Ok(())
     }

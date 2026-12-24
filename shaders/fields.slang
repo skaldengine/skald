@@ -104,8 +104,8 @@ void rows_of(Copy s, float size, out float4 a, out float4 b, out float4 c) {
 }
 
 /// Zeile für eine Kopie. `old`: wo sie im vorigen Bild stand, `tint`: ihre Farbe mit Deckung.
-/// `shrink`: kurz vor ihrer Grenze wird sie kleiner, sonst spränge sie ins Bild
-void grow(uint row, Field* f, Copy s, Copy old, Kind kind, float shrink, float4 tint) {
+/// `shrink`: kurz vor ihrer Grenze wird sie kleiner, sonst spränge sie ins Bild. `flat`: so weit ist sie schon ein Bild
+void grow(uint row, Field* f, Copy s, Copy old, Kind kind, float shrink, float flat_, float4 tint) {
     float size = s.scale * shrink;
     Instance i;
     rows_of(s, size, i.m0, i.m1, i.m2);
@@ -128,7 +128,8 @@ void grow(uint row, Field* f, Copy s, Copy old, Kind kind, float shrink, float4 
     i.variation = s.v;
     i.tint = tint;
     i.lod_bias = kind.lod_bias;
-    i.dissolve = 0;
+    i.dissolve = -flat_;
+    if (flat_ > 0) i.flags |= I_HOLES;
     i.materials = m->materials;
     if (kind.paint > 0) i.materials = f->paints + (kind.paint - 1);
     i.origin = 0;
@@ -220,9 +221,24 @@ void look(uint2 id, uint when) {
         uint at = append(Q_ROWS, 1, 1);
         if (at < pc.w->max_rows) {
             uint row = pc.w->first_row + at;
-            grow(row, f, s, old, kind, shrink, tint);
-            uint level = when == FIRST ? 0 : 8, n = append(Q_NODES + level, 1, 1);
-            if (n < pc.w->max_nodes) pc.w->nodes[0][n] = uint2(row, 0);
+            float flat_ = 0;
+            if (kind.sheet != NONE) {
+                // Klein genug für ein Bild. Auf dem letzten Stück davor steht beides da, ineinander gestreut
+                float px = 2 * m->sphere.w * s.scale * max(s.girth, 1) / (pixel_size(pc.f) * max(d, pc.f->near));
+                flat_ = saturate((pc.w->far_px - px) / max(pc.w->far_px * .15, .001));
+            }
+            grow(row, f, s, old, kind, shrink, flat_, tint);
+            if (flat_ < 1) {
+                uint level = when == FIRST ? 0 : 8, n = append(Q_NODES + level, 1, 1);
+                if (n < pc.w->max_nodes) pc.w->nodes[0][n] = uint2(row, 0);
+            }
+            if (flat_ > 0) {
+                // Der zweite Durchgang hängt hinten an
+                uint n = append(Q_PORTRAIT + (when == FIRST ? 0 : 1), 1, PORTRAIT_GROUP);
+                if (when != FIRST) n += pc.w->l->q[Q_PORTRAIT].n;
+                if (n < pc.w->max_portraits)
+                    pc.w->visible[pc.w->max_clusters + pc.w->max_patches + n] = uint2(row, kind.sheet);
+            }
         }
     }
 }

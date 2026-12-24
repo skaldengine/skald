@@ -17,6 +17,19 @@ use std::{
     thread::JoinHandle,
 };
 
+/// Was gleich zu Beginn übersetzt wird
+#[derive(Clone, Default, Debug, PartialEq)]
+pub struct Side {
+    /// Shader des Spiels
+    pub own: Vec<ShaderFile>,
+    /// Die erste Szene ist flach
+    pub flat: bool,
+    /// Eine andere Szene braucht die andere Seite, und sie soll schon jetzt entstehen
+    pub both: bool,
+    /// Irgendeine Szene zeigt eine Landschaft. Zählt nur in einem fertigen Spiel
+    pub land: bool,
+}
+
 /// Schritte für 3D. Vor [`Renderer::ready_3d`] gibt es sie nicht
 #[derive(Default)]
 pub(crate) struct Solid(Option<Box<Passes>>);
@@ -67,18 +80,28 @@ impl Renderer {
     }
     /// Beim Start: Die Seite für die erste Szene in `pl` anlegen, siehe [`Self::bare`]. Die Shader für 3D übersetzt danach
     /// der Aufrufer, die wenigen für 2D sind gleich fertig. `lenient`: siehe [`Self::ready_for`]
-    pub fn begin(&mut self, pl: &mut Pipelines, own: Vec<ShaderFile>, flat: bool, lenient: bool) -> Result<()> {
-        self.take_shaders(Some(&mut *pl), &own, lenient)?;
-        if !flat {
+    pub fn begin(&mut self, pl: &mut Pipelines, side: &Side, lenient: bool) -> Result<()> {
+        self.take_shaders(Some(&mut *pl), &side.own, lenient)?;
+        if side.flat {
+            let mut f = Flat::new(&self.gpu, pl)?;
+            pl.refresh()?;
+            f.paint.effects(pl)?;
+            self.flat = Some(Box::new(f));
+        }
+        // Kann die Karte kein 3D, laufen die flachen Szenen trotzdem, und erst die andere sagt, woran es liegt
+        if !side.flat || side.both && self.gpu.extras.has(Extra::World) {
             let p = solid(&self.gpu, pl)?;
             self.effects = Some(Effects::new(&self.gpu, pl)?);
+            if skald_files::finished() {
+                pl.soon(p.geometry.sleepers(side.land));
+            }
             self.set_3d(p);
-            return Ok(());
         }
-        let mut f = Flat::new(&self.gpu, pl)?;
-        pl.refresh()?;
-        f.paint.effects(pl)?;
-        self.flat = Some(Box::new(f));
+        if !side.flat && side.both {
+            let mut f = Flat::new(&self.gpu, pl)?;
+            f.paint.enlist(pl)?;
+            self.flat = Some(Box::new(f));
+        }
         Ok(())
     }
     /// Alles für 2D-Szenen bereit machen

@@ -207,6 +207,7 @@ pub const KINDS: &[Kind] = &[
             part("", "effects#write one"),
             part("[[emitter]]", "effects#emitter"),
             part("[[volume]]", "effects#volume"),
+            part("[flow]", "effects#flow"),
             part("[push]", "effects#push"),
             part("[light]", "effects#light"),
             part("[sound]", "effects#sound"),

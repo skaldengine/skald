@@ -156,7 +156,7 @@ What [breaks](physics.md#things-that-break), which plants of a [landscape](land.
 
 Characters bring their animation along. Velocity, walking, jumping, the clip that `e:play` started and its time, the base pose and the look target are shared, and hands and feet are computed on each client. So is the lean of a body that swims, dives or climbs. Where exactly its hands hold on is not sent, they follow the animation. A rope swings with everybody who hangs on it.
 
-Everything else a script changes on an entity stays on the program that did it: `e:paint`, `e:shade`, another `e.model`, faces and speech, wet or dirty skin, effects. Share the reason as a field and let every program draw the consequence. `field` also comes for entities that appear later, so somebody who joins late sees the same:
+Everything else a script changes on an entity stays on the program that did it: `e:paint`, `e:shade`, another `e.model`, faces and speech, wet or dirty skin, effects, [fire](materials.md#fire). Share the reason as a field and let every program draw the consequence. `field` also comes for entities that appear later, so somebody who joins late sees the same:
 
 ```toml
 [thing.boss]
@@ -410,7 +410,7 @@ end)
 
 ### Rollback
 
-With `model = "rollback"` all programs start from the same state and exchange only input. What the game remembers is saved every few steps and restored when a guess was wrong: entities, characters with their animation, loose bodies, debris, joints, cloth and soft bodies, random numbers, time, gravity, `env`, the sky and the weather, the level and swell of water, in a 2D scene also its maps, camera and water, `net.state`, `store`, and the variables and tables of your scripts. As long as nothing is guessed, nothing is saved. The rules:
+With `model = "rollback"` all programs start from the same state and exchange only input. What the game remembers is saved every few steps and restored when a guess was wrong: entities, characters with their animation, loose bodies, debris, joints, cloth and soft bodies, random numbers, time, gravity, `env`, the sky and the weather, the level, swell and sea of water, in a 2D scene also its maps, camera and water, `net.state`, `store`, and the variables and tables of your scripts. As long as nothing is guessed, nothing is saved. The rules:
 
 - Use `p.input` of the players, not the global `input`, for everything that changes the game. The camera and menus use the global one.
 - `wait()` cannot be rewound. Use `net.after(seconds, f)`, which can. A script that waits inside the game gets an error that says so.

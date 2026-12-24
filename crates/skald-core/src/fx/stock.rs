@@ -225,6 +225,7 @@ impl Stock {
             batches,
             homes: self.homes.view(),
             gusts: vec![],
+            flows: vec![],
         }
     }
 }

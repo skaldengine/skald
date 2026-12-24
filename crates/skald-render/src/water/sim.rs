@@ -1,5 +1,5 @@
 //! Schlüssel für Wasser, dessen Stand gerechnet wird: Raster, Ränder, Zuläufe, Anfangsstand.
-use super::WaterDesc;
+use super::{SEA_SIZE, WaterDesc};
 use glam::{Vec2, Vec3};
 use serde::{Deserialize, Serialize};
 
@@ -72,6 +72,11 @@ impl WaterDesc {
         let corner = ((mid - n * cell * 0.5) / cell).round() * cell;
         Some((corner, [n.x as usize, n.y as usize], cell))
     }
+    /// Ein Meer ohne `size` reicht bis hinter den Horizont
+    pub fn whole(&self) -> Self {
+        let size = if self.sea.is_some() { self.size.map(|s| if s > 0.0 { s } else { SEA_SIZE }) } else { self.size };
+        Self { size, ..self.clone() }
+    }
     /// An einen anderen Ort
     pub fn shift(&mut self, by: Vec3) {
         self.pos += by;
@@ -86,11 +91,14 @@ impl WaterDesc {
     /// Was an dieser Beschreibung nicht zusammenpasst
     pub fn complaint(&self) -> Option<&'static str> {
         let flat = self.path.is_empty();
-        if !(self.path.len() >= 2 || flat && self.size[0] > 0.0 && self.size[1] > 0.0) {
+        if !(self.path.len() >= 2 || flat && (self.sea.is_some() || self.size[0] > 0.0 && self.size[1] > 0.0)) {
             return Some("needs either a path with at least two points [x, y, z, width] or a size");
         }
         if !flat && (self.sim.is_some() || self.swell.is_some() || !self.fill.is_empty() || !self.springs.is_empty()) {
             return Some("has a path. sim, swell, fill and springs only work for water with pos and size");
+        }
+        if !flat && self.sea.is_some() {
+            return Some("has a path. sea only works for water with pos");
         }
         if self.sim.is_none() && !(self.fill.is_empty() && self.springs.is_empty()) {
             return Some("has fill or springs, they only work together with sim");

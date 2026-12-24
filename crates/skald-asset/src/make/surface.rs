@@ -38,8 +38,8 @@ impl Surface {
             .collect();
         Self { n, size, depth, px }
     }
-    /// Weichzeichnen über den Rand hinweg
-    fn blur(&self, a: &[f32], r: f32) -> Vec<f32> {
+    /// Weichzeichnen über den Rand hinweg. r: halbe Weite in Punkten eines Bildes mit 2048 Punkten Kante
+    pub fn blur(&self, a: &[f32], r: f32) -> Vec<f32> {
         let (n, w) = (self.n, ((r * self.n as f32 / 2048.0).round() as usize).clamp(1, self.n / 4));
         let rows = |a: &[f32]| -> Vec<f32> {
             // Zeilen mitteln und dabei Zeilen und Spalten vertauschen: zweimal ergibt beide Richtungen
@@ -81,8 +81,8 @@ impl Surface {
             save_png(&dir.join(format!("{name}_{k}.png")), n as u32, n as u32, 3, &v)
         };
         // Leichtes Rauschen gegen Farbstufen
-        rgb("base", &|i| (self.px[i].col + (rnd(i as i32, 0, 1) - 0.5) / 512.0).to_array().map(|c| to8(srgb(c))))?;
-        rgb("norm", &|i| {
+        let base = |i: usize| (self.px[i].col + (rnd(i as i32, 0, 1) - 0.5) / 512.0).to_array().map(|c| to8(srgb(c)));
+        let norm = |i: usize| {
             let (x, y) = (i % n, i / n);
             let g = Vec2::new(
                 h[y * n + (x + 1) % n] - h[y * n + (x + n - 1) % n],
@@ -92,8 +92,8 @@ impl Surface {
                 / 2.0;
             let v = Vec3::new(-g.x, -g.y, 1.0).normalize() * 0.5 + 0.5;
             [to8(v.x), to8(v.y), 255]
-        })?;
-        rgb("orm", &|i| [to8((1.0 - occ[i] * 0.6).max(0.12)), to8(self.px[i].rough), to8(self.px[i].metal)])?;
+        };
+        let orm = |i: usize| [to8((1.0 - occ[i] * 0.6).max(0.12)), to8(self.px[i].rough), to8(self.px[i].metal)];
         let grey = |k: &str, f: &(dyn Fn(usize) -> u8 + Sync)| {
             save_png(
                 &dir.join(format!("{name}_{k}.png")),
@@ -103,10 +103,15 @@ impl Surface {
                 &(0..n * n).into_par_iter().map(f).collect::<Vec<_>>(),
             )
         };
-        grey("height", &|i| to8(h[i]))?;
-        if self.px.iter().any(|p| p.mask > 0.0) {
-            grey("mask", &|i| to8(self.px[i].mask))?;
-        }
-        Ok(())
+        let shines = self.px.iter().any(|p| p.mask > 0.0);
+        // Jede Datei packt nur ein Kern. Nacheinander wäre das der größte Teil der Wartezeit
+        let all: [&(dyn Fn() -> Result<()> + Sync); 5] = [
+            &|| rgb("base", &base),
+            &|| rgb("norm", &norm),
+            &|| rgb("orm", &orm),
+            &|| grey("height", &|i| to8(h[i])),
+            &|| if shines { grey("mask", &|i| to8(self.px[i].mask)) } else { Ok(()) },
+        ];
+        all.par_iter().try_for_each(|f| f())
     }
 }

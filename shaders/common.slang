@@ -124,6 +124,18 @@ static const uint T_FOAM = 4; // Wasser ohne Schaum
 static const uint T_SPREAD = 8; // Sonne und Spiegelbild auf Wasser ohne Streuung
 static const uint T_JUMP = 16; // Blätter und Halme wachsen nicht, sie verdoppeln sich auf einmal
 static const uint T_SHINE = 64; // Glanz ohne Rücksicht darauf, wie gekrümmt die Fläche im Bildpunkt ist
+// Was am Glas gespart wird, mit `skald perf savings` einzeln gemessen
+static const uint T_GLASS_HALF = 1u << 20; // jeden zweiten Punkt verfolgen, die anderen fragen ihre Nachbarn
+static const uint T_GLASS_PACK = 1u << 21; // Punkte mit Glas rücken in der Kachel zusammen
+static const uint T_GLASS_GRID = 1u << 22; // wo laut CPU kein Glas sein kann, sucht kein Strahl
+static const uint T_GLASS_FIRST = 1u << 23; // die erste Fläche auf einer kurzen Strecke wiederfinden
+static const uint T_GLASS_SCREEN = 1u << 24; // hinter dem letzten Körper das Tiefenbild fragen
+static const uint T_GLASS_ROUGH = 1u << 25; // unscharfe Blicke enden im unscharfen Bild
+static const uint T_GLASS_WEIGHT = 1u << 26; // aufhören, wo kaum noch etwas durchkommt
+static const uint T_GLASS_DETAIL = 1u << 27; // Kratzer, Abdrücke und Aufkleber nur auf der vordersten Fläche
+static const uint T_GLASS_COLOURS = 1u << 28; // Farben trennen sich erst am Austritt
+static const uint T_GLASS_REST = 1u << 29; // Licht in Trübem wird seltener gefragt, wenn es sich beruhigt hat
+static const uint T_GLASS_MIRROR = 1u << 30; // schwache Spiegelbilder ohne Glas zwischen Fläche und Gespiegeltem
 
 struct Frame {
     Instance* instances;
@@ -238,6 +250,8 @@ struct Frame {
     float2 level_time; // Sekunden seit dem Anfang und bis zum Ende
     uint lifts; // 1 = eine sichtbare Figur hat Instance.lift
     uint thin; // 1 = ein Ding scheint gleichmäßig durch (Instance.dissolve < 0), siehe slips()
+    float hair; // 1 = aus Materialien mit `groom` wachsen in diesem Bild Haare, siehe material_groom.slang
+    uint pad_h;
 };
 /// Meter je Bildpunkt in einem Meter Abstand, zwischen Render- und Ausgabeauflösung
 float pixel_size(Frame* f) { return 1 / (f->lod_px * f->lod); }

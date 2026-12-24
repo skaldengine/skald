@@ -1,8 +1,10 @@
 //! Menschenmengen und Schwärme: ein Feld, dessen Kopien gehen. Die CPU sagt nur bei jedem Schritt der Simulation, woher
 //! und wohin, alles dazwischen rechnet die Karte. Strahlen sehen davon nichts: Hierher gehört nur, was weit weg ist.
 use super::{
-    BLOCK, next,
-    store::{FieldGpu, KindGpu, bare, widest},
+    BLOCK,
+    kinds::{bare, widest},
+    next,
+    store::{FieldGpu, KindGpu},
 };
 use crate::{
     own::{Owned, flags},

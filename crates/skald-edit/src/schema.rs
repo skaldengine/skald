@@ -126,6 +126,7 @@ pub fn default(kind: Kind, key: &str, path: &str) -> Option<Value> {
             (Some(Value::Null), "contact", _) => plain(&skald_render::ContactDesc::default()),
             (Some(Value::Null), "sim", _) => plain(&skald_render::SimDesc::default()),
             (Some(Value::Null), "swell", _) => plain(&skald_render::SwellDesc::default()),
+            (Some(Value::Null), "sea", _) => plain(&skald_render::SeaDesc::default()),
             (Some(v), _, _) => v.clone(),
             (None, _, false) => at.get(p.parse::<usize>().ok()?)?.clone(),
             _ => return None,

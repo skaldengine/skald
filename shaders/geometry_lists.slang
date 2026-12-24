@@ -3,6 +3,7 @@
 #include "cluster.slang"
 #include "common.slang"
 #include "math.slang"
+#include "portrait_types.slang"
 
 /// Warteschlange: x, y, z sind zugleich der indirekte Befehl für den Schritt, der sie abarbeitet
 struct Queue {
@@ -29,6 +30,7 @@ static const uint Q_TRIS = 31;
 static const uint Q_DICE = 32; // Cluster mit Relief, die feiner zerlegt werden, 33 im zweiten Durchgang
 static const uint Q_PATCH = 34; // Teile ihrer Dreiecke zum Zeichnen, 35 im zweiten Durchgang
 static const uint Q_LEAVING = 36; // Cluster, die sich gerade auflösen, nur gezählt
+static const uint Q_PORTRAIT = 37; // ferne Bäume als Bilder, 38 im zweiten Durchgang
 /// Gruppen nebeneinander, danach beginnt die nächste Zeile
 static const uint WIDE = 256;
 
@@ -50,6 +52,7 @@ struct Kind {
     float amount; // ab 0: nach außen hin dünner, und nur dieser Anteil
     float reach; // siehe Instance.reach
     uint paint; // Stelle in Field::paints, um 1 höher. 0 = Materialien des Netzes
+    uint sheet; // sein Bogen in Sieve::portraits, NONE = keiner
 };
 /// Eine Kopie auf dem Weg von a nach b und die Posen, die sie dabei zeigt. Gegenstück: fields/crowd.rs
 struct Walker {
@@ -117,7 +120,10 @@ struct Sieve {
     uint max_dice;
     uint2* dice;
     uint max_patches; // stehen in `visible` hinter den Clustern
-    uint pad;
+    uint max_portraits; // stehen in `visible` hinter den Teilen
+    Portrait* portraits; // Bögen mit Bildern ferner Bäume
+    float far_px; // so viele Bildpunkte breit ist ein Baum, der gerade ganz zum Bild wird
+    float lit; // bis hierhin finden Strahlen die Bäume
 };
 struct Push {
     Frame* f;

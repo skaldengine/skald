@@ -1,0 +1,117 @@
+# A heavy body comes down: it strikes at once, stones jump, a ring of dust rolls away. y points up
+# For the leap attack of a boss, and with `scale = 0.5` for a hard landing
+range = 200
+[[emitter]]
+name = "cracks"
+look = "crack"
+burst = 1
+at = [0, 0.02, 0]
+life = [12, 12]
+size = [2.58, 2.94]
+color = [0, 0, 0, 1]
+fade = [0, 0.25]
+always = true
+[[emitter]]
+name = "flash"
+look = "flash"
+burst = 1
+at = [0, 0.25, 0]
+life = [0.05, 0.08]
+size = [0.7, 1]
+color = [12, 9, 6, 1]
+fade = [0, 0.9]
+stretch = 0
+always = true
+[[emitter]]
+name = "ring"
+look = "ring"
+burst = 1
+at = [0, 0.1, 0]
+life = [0.42, 0.42]
+size = [4.4, 4.4]
+grow = [[0, 0.12], [0.25, 0.6], [1, 1]]
+color = [7, 5.5, 4, 1]
+fade = [0, 1]
+always = true
+[[emitter]]
+name = "shock"
+look = "shock"
+burst = 1
+at = [0, 0.5, 0]
+life = [0.36, 0.36]
+size = [6, 6]
+grow = [[0, 0.1], [0.3, 0.55], [1, 1]]
+color = [1, 1, 1, 1]
+fade = [0, 1]
+always = true
+[[emitter]]
+name = "stones"
+look = "chunk"
+burst = 70
+shape = "ball"
+area = [1, 0.05, 1]
+vel = [0, 5.2, 0]
+spread = 1.8
+outward = 3.6
+life = [1.4, 2.8]
+size = [0.01, 0.05]
+color = [0.28, 0.26, 0.23, 1]
+fade = [0, 0.1]
+gravity = 9.8
+drag = 0.1
+spin = 300
+hit = "bounce"
+ground = 0.8
+child = "stone_dust"
+[[emitter]]
+name = "dust"
+burst = 34
+shape = "ring"
+area = [0.8, 0.12, 0.8]
+at = [0, 0.15, 0]
+vel = [0, 0.9, 0]
+spread = 0.7
+outward = 8.5
+life = [1.2, 3.2]
+size = [0.2, 0.42]
+grow = [[0, 1], [0.2, 2.2], [1, 4.5]]
+color = [0.46, 0.42, 0.37, 0.3]
+fade = [0.03, 1]
+drag = 2.4
+wind = 0.7
+swirl = 0.4
+swirl_size = 0.8
+spin = 50
+hit = "slide"
+ground = 0.6
+[[emitter]]
+name = "column"
+burst = 12
+shape = "ball"
+area = [0.6, 0.2, 0.6]
+vel = [0, 3.4, 0]
+spread = 0.8
+life = [1, 2.6]
+size = [0.2, 0.4]
+grow = [[0, 1], [0.2, 2.2], [1, 4.5]]
+color = [0.46, 0.42, 0.37, 0.34]
+fade = [0.03, 1]
+drag = 3.2
+wind = 0.7
+swirl = 0.4
+swirl_size = 0.8
+spin = 50
+hit = "slide"
+ground = 0.6
+[push]
+at = [0, 0.4, 0]
+radius = 9
+power = 22
+life = 0.6
+[light]
+color = [1.0, 0.67, 0.42]
+power = 24
+range = 12
+flicker = 0
+life = 0.18
+at = [0, 0.6, 0]

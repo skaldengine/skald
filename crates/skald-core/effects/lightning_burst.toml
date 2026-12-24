@@ -1,0 +1,133 @@
+# Lightning strikes from high above: three bolts, sparks that run over the ground, a scorched star
+# y points away from what is hit. On the ground it leaves a mark
+range = 320
+[[emitter]]
+name = "strike"
+look = "zap"
+burst = 3
+area = [0.15, 0, 0.15]
+at = [0, 2.2, 0]
+vel = [0, -4.4, 0]
+life = [0.1, 0.24]
+size = [0.55, 0.9]
+color = [16, 20, 38, 1]
+fade = [0, 0.4]
+drag = 0
+stretch = 1
+always = true
+[[emitter]]
+name = "second"
+look = "zap"
+delay = 0.13
+burst = 2
+area = [0.15, 0, 0.15]
+at = [0, 2.2, 0]
+vel = [0, -4.4, 0]
+life = [0.1, 0.18]
+size = [0.4, 0.7]
+color = [10, 13, 30, 1]
+fade = [0, 0.6]
+drag = 0
+stretch = 1
+always = true
+[[emitter]]
+name = "flash"
+look = "flash"
+burst = 1
+at = [0, 0.2, 0]
+life = [0.05, 0.08]
+size = [1.1, 1.5]
+color = [20, 24, 38, 1]
+fade = [0, 0.9]
+stretch = 0
+always = true
+[[emitter]]
+name = "ground"
+look = "zap"
+delay = 0.03
+burst = 16
+shape = "ball"
+area = [1.1, 0.12, 1.1]
+at = [0, 0.15, 0]
+outward = 2
+life = [0.08, 0.32]
+size = [0.25, 0.7]
+color = [10, 13, 30, 1]
+fade = [0, 0.5]
+stretch = 0
+[[emitter]]
+name = "sparks"
+look = "spark"
+burst = 90
+vel = [0, 3.4, 0]
+spread = 5.5
+life = [0.2, 0.8]
+size = [0.002, 0.0045]
+color = [9, 13, 30, 1]
+colors = [[0, 1.6, 1.5, 1.4, 1], [0.4, 1, 1, 1, 1], [1, 0.35, 0.35, 0.5, 1]]
+fade = [0, 0.4]
+gravity = 8
+drag = 1.1
+hit = "bounce"
+trail = 0.05
+[[emitter]]
+name = "dust"
+burst = 8
+vel = [0, 1.6, 0]
+spread = 0.7
+life = [0.7, 1.8]
+size = [0.1, 0.22]
+grow = [[0, 1], [0.2, 2.2], [1, 4.5]]
+color = [0.4, 0.39, 0.4, 0.24]
+fade = [0.03, 1]
+drag = 3.2
+wind = 0.7
+swirl = 0.4
+swirl_size = 0.8
+spin = 50
+hit = "slide"
+ground = 0.5
+[[emitter]]
+name = "scorch"
+look = "stain"
+burst = 1
+at = [0, 0.02, 0]
+life = [9, 9]
+size = [0.87, 1.0]
+color = [0.012, 0.012, 0.016, 0.8]
+fade = [0.01, 0.35]
+always = true
+[[emitter]]
+name = "cracks"
+look = "crack"
+burst = 1
+at = [0, 0.02, 0]
+life = [4, 4]
+size = [1.1, 1.26]
+color = [8, 11, 30, 1]
+colors = [[0, 1.6, 1.6, 1.6, 1], [0.12, 0.5, 0.5, 0.6, 1], [0.35, 0, 0, 0, 0.8], [1, 0, 0, 0, 0.4]]
+fade = [0.01, 0.35]
+always = true
+[[emitter]]
+name = "shock"
+look = "shock"
+burst = 1
+at = [0, 0.3, 0]
+life = [0.3, 0.3]
+size = [5, 5]
+grow = [[0, 0.1], [0.3, 0.55], [1, 1]]
+color = [1, 1, 1, 1]
+fade = [0, 1]
+always = true
+[push]
+at = [0, 0.3, 0]
+radius = 6
+power = 14
+life = 0.35
+[light]
+color = [0.53, 0.65, 1.0]
+power = 240
+range = 28
+flicker = 0
+life = 0.26
+at = [0, 1.2, 0]

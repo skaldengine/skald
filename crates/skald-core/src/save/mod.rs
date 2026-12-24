@@ -3,6 +3,7 @@
 mod back;
 mod body;
 mod broken;
+mod burnt;
 mod effect;
 mod file;
 mod flat;

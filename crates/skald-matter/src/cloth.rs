@@ -10,18 +10,20 @@ fn round(a: f32) -> f32 {
     (1.0 - (a / 0.5).powi(2)).max(0.0).sqrt()
 }
 /// Der Faden, der an einer Stelle oben liegt
-struct Thread {
-    h: f32,
-    warp: bool,
-    rnd: f32,
-    twist: f32,
+pub(super) struct Thread {
+    pub h: f32,
+    pub warp: bool,
+    /// Seine Nummer, 0 bis n
+    pub k: i32,
+    pub rnd: f32,
+    pub twist: f32,
 }
 /// Schräge Bindung: Die Kette liegt über `over` von je `rapport` Schüssen oben, jede Reihe um einen Faden versetzt
-fn weave(t: Tile, p: Vec2, n: i32, over: i32, rapport: i32) -> Thread {
+pub(super) fn weave(t: Tile, p: Vec2, n: i32, over: i32, rapport: i32) -> Thread {
     bind(t, p, n, |x, y| (x + y).rem_euclid(rapport) < over)
 }
 /// Gewebe aus `n` mal `n` Fäden. `up`: Liegt am Kreuzungspunkt die Kette oben?
-fn bind(t: Tile, p: Vec2, n: i32, up: impl Fn(i32, i32) -> bool) -> Thread {
+pub(super) fn bind(t: Tile, p: Vec2, n: i32, up: impl Fn(i32, i32) -> bool) -> Thread {
     let q = p * n as f32 + 0.10 * Vec2::new(t.fbm(p, [24; 2], 3, 0.5, 91), t.fbm(p, [24; 2], 3, 0.5, 92));
     let (i, f) = (q.floor(), q - q.floor() - 0.5);
     let up = up(i.x as i32, i.y as i32);
@@ -34,6 +36,7 @@ fn bind(t: Tile, p: Vec2, n: i32, up: impl Fn(i32, i32) -> bool) -> Thread {
     Thread {
         h: a.max(b),
         warp,
+        k: k.rem_euclid(n),
         rnd: rnd(k.rem_euclid(n) + if warp { 0 } else { 512 }, 3, 93),
         twist: ((along * 2.0 + side * 1.5) * TAU).sin(),
     }

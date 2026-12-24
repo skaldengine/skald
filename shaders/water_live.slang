@@ -2,6 +2,7 @@
 // frame/water/swash.rs. Wer hier nach einer Stelle fragt, bekommt dieselbe Oberfläche wie das Spiel.
 #pragma once
 #include "common.slang"
+#include "water_ocean.slang"
 
 struct LiveCell {
     float level; // in trockenen Zellen die Höhe des Grundes
@@ -26,6 +27,7 @@ struct Live {
     float lift; // und wie weit er jetzt davon entfernt ist
     float4 area; // gerechnetes Gebiet: Ecke und Kanten
     float2 lo, hi; // Rechteck des ganzen Gewässers
+    Ocean* ocean; // Wellen, die der Wind macht, sonst leer
 };
 /// Innen ist es trocken
 struct Hull {

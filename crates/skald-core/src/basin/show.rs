@@ -16,13 +16,17 @@ const FILM: f32 = 0.15;
 impl Pools {
     /// Alles bewegte Wasser, gesehen von `eye`. `None`, wenn alles stillsteht
     pub fn tide(&self, eye: Vec2) -> Option<Tide> {
-        self.any().then(|| Tide { list: self.list.iter().map(|p| p.live(eye)).collect(), ..Default::default() })
+        self.any().then(|| Tide {
+            list: self.list.iter().map(|p| p.live(eye)).collect(),
+            sea: self.sea_view(eye),
+            ..Default::default()
+        })
     }
 }
 impl Pool {
     fn live(&self, eye: Vec2) -> Live {
         let trains = self.swell.as_ref().filter(|s| s.gain > 0.0).map_or(vec![], |s| s.now.clone());
-        let mut out = Live { lift: self.lift, trains, span: [-1e4, 1e4], ..Default::default() };
+        let mut out = Live { lift: self.lift, trains, span: [-1e4, 1e4], sea: self.is_sea(), ..Default::default() };
         if let Some(b) = self.basin.as_ref().filter(|b| b.is_ready()) {
             let g = &b.g;
             out.area = [g.corner.x, g.corner.y, g.nx as f32 * g.cell, g.nz as f32 * g.cell];

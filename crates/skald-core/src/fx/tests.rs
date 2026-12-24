@@ -146,7 +146,7 @@ fn nothing_comes_off_a_thing_that_nobody_sees() {
 #[test]
 fn a_push_runs_out_and_calms_down() {
     let (mut fx, l) = (Fx::default(), Library::plain());
-    let push = Some(PushDesc { radius: 10.0, power: 20.0, life: 0.5, at: Vec3::Y });
+    let push = Some(PushDesc { radius: 10.0, power: 20.0, life: 0.5, at: Vec3::Y, delay: 0.0 });
     fx.sources.push(Source::new(1, Arc::new(EffectDesc { push, ..Default::default() }), Vec3::ZERO));
     let mut last = (0.0, 20.0);
     for _ in 0..25 {
@@ -239,9 +239,27 @@ fn a_source_that_jumps_leaves_no_trail_across_the_map() {
 #[test]
 fn of_many_pushes_the_nearest_count() {
     let mut fx = Fx::default();
-    let push = Some(PushDesc { radius: 10.0, power: 20.0, life: 1.0, at: Vec3::ZERO });
+    let push = Some(PushDesc { radius: 10.0, power: 20.0, life: 1.0, at: Vec3::ZERO, delay: 0.0 });
     let e = Arc::new(EffectDesc { push, ..Default::default() });
     fx.sources.extend((0..40).map(|i| Source::new(i, e.clone(), Vec3::X * (39 - i) as f32)));
     let v = seen(&fx).gusts;
     assert!(v.len() == 16 && v.iter().all(|g| g.pos[0] < 16.0), "{v:?}");
+}
+/// Licht und Druck eines Schlags kommen erst nach dem Anlauf, und so lange lebt auch die Quelle
+#[test]
+fn light_and_wave_can_wait() {
+    let light = Some(GlowDesc { life: 0.2, delay: 0.5, ..Default::default() });
+    let push = Some(PushDesc { life: 0.2, delay: 0.5, ..Default::default() });
+    let mut fx = Fx::default();
+    fx.sources.push(Source::new(1, Arc::new(EffectDesc { light, push, ..Default::default() }), Vec3::ZERO));
+    let l = Library::plain();
+    let mut seen = vec![];
+    for _ in 0..10 {
+        fx.step(&l, 0.1);
+        seen.push((fx.glows().count(), fx.gusts().count()));
+    }
+    assert_eq!(seen[2], (0, 0));
+    assert_eq!(seen[5], (1, 1));
+    assert_eq!(seen[8], (0, 0));
+    assert!(fx.sources.is_empty());
 }

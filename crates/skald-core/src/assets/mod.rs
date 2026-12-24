@@ -8,6 +8,7 @@ mod grasp;
 mod held;
 mod needs;
 mod outlook;
+mod shipped;
 mod speech;
 mod tables;
 mod upload;
@@ -19,7 +20,7 @@ pub use grasp::Grasps;
 pub use needs::Needs;
 pub use outlook::Far;
 pub use skald_scene::Height;
-pub use skald_ui::{BuildInfo, Folder, GameInfo, Load, MaxSize, Split, Unsaved};
+pub use skald_ui::{BuildInfo, Edge, Folder, GameInfo, Load, MaxSize, Split, Unsaved};
 pub use speech::Speech;
 pub use upload::Skies;
 

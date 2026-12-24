@@ -7,11 +7,14 @@
 /// Steht dort, wo andere Dinge ihre Materialliste haben
 struct LandLook {
     uint ids[8];
-    float4 ground[8]; // Übergang, Nässe, von allen Seiten, frei
+    float4 ground[8]; // Übergang, Nässe, von allen Seiten, mittlere Sichtweite des Grases
     float3 wood; // Farbe ferner Wälder
     float wood_from;
     float3 water;
     float water_from;
+    float4 turf[8]; // Farbe des Grases auf jedem Boden und wie viel Fläche es je Quadratmeter hat, 0 = keines
+    float turf_end; // bis zu diesem Teil seiner Sichtweite steht in diesem Bild etwas
+    float3 pad;
 };
 
 /// Wie weit eine Ecke schon die Gestalt der gröberen Kachel hat. `tint`: Anfang und Ende in Metern, und wie jung die

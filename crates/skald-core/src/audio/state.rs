@@ -52,6 +52,21 @@ impl Audio {
             Some(json!({ "piece": piece, "part": part, "bar": bar + 1, "beat": beat + 1,
                 "intensity": self.music.level() }))
         });
+        let room = |r: &crate::acoustics::Room| {
+            json!({
+                "decay": r.decay.map(round), "size": round(r.size), "open": round(r.open),
+                "level": round(r.level), "path": round(r.path),
+            })
+        };
+        let space = w.acoustics.as_ref().map(|a| {
+            let mut v = room(&a.here.room);
+            v["rays"] = a.spent.into();
+            v["walls"] = a.walls().iter().map(|w| round(w.0)).collect::<Vec<_>>().into();
+            if !a.more.is_empty() {
+                v["others"] = a.more.iter().map(|n| room(&n.room)).collect::<Vec<_>>().into();
+            }
+            v
+        });
         json!({
             "output": self.board.speakers(), "device": self.board.device(),
             "loudness": { "momentary": round(r.loudness[0]), "short": round(r.loudness[1]),
@@ -60,12 +75,7 @@ impl Audio {
             "voices": { "heard": r.voices, "all": self.items.len(), "halls": r.halls },
             "emitters": { "all": spots, "near": near },
             "files": { "all": files, "loaded": loaded, "mb": round(bytes as f32 / 1e6) },
-            "buses": buses, "snapshots": self.blend.state(), "values": self.values,
-            "space": w.acoustics.as_ref().map(|a| json!({
-                "decay": a.room.decay.map(round), "size": round(a.room.size), "open": round(a.room.open),
-                "level": round(a.room.level), "path": round(a.room.path), "rays": a.spent,
-                "walls": a.walls().iter().map(|w| round(w.0)).collect::<Vec<_>>(),
-            })),
+            "buses": buses, "snapshots": self.blend.state(), "values": self.values.all(), "space": space,
             "music": music, "sounds": voices,
         })
     }

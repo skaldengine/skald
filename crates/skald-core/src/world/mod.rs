@@ -11,6 +11,7 @@ mod edit;
 mod effects;
 mod entity;
 mod event;
+mod fires;
 mod flesh;
 mod glide;
 mod instances;
@@ -60,6 +61,7 @@ pub use drape::Cloths;
 pub use edit::{Figure, Follow, Followed, Puppet};
 pub use entity::{Attach, AttachTo, Body, Entity};
 pub use event::{AudioCmd, Event, Ring, Tune};
+pub use fires::{Blaze, Fires};
 pub use glide::{Moment, Shown};
 pub use keep::{Base, Kept};
 pub use lens::Held;
@@ -230,6 +232,8 @@ pub struct World {
     decal_materials: BTreeSet<String>,
     /// Klares Glas: Man sieht hindurch
     clear_materials: BTreeSet<String>,
+    /// Was brennt, und woraus es sein muss
+    pub fires: Fires,
     /// Bilder für Lampen, die es gibt
     pub pictures: BTreeSet<String>,
     chars: HashMap<String, Kind>,

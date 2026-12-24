@@ -1,5 +1,5 @@
-// Oberfläche von bewegtem Wasser zeichnen: Kacheln, deren Ecken der Dünung und den gerechneten Zellen folgen.
-// Gegenstück: crates/skald-render/src/frame/water/tiles.rs
+// Oberfläche von bewegtem Wasser zeichnen: Kacheln, deren Ecken der Dünung, den gerechneten Zellen und den Wellen des
+// offenen Meeres folgen, siehe water_ocean.slang. Gegenstück: crates/skald-render/src/frame/water/tiles.rs
 #pragma once
 #include "water_surface.slang"
 
@@ -31,8 +31,10 @@ WOut sea_vs(uint vi: SV_VertexID, uint ii: SV_InstanceID) {
     o.pos = float4(0, 0, -1, 1);
     // Liegt die ganze Kachel neben dem Bild?
     float3 mid = float3(tile.x + size * .5, l->level, tile.y + size * .5);
+    bool ocean = l->ocean != nullptr;
+    float room = size * .72 + 6 + (ocean ? l->ocean->height * 1.2 : 0);
     for (int k = 0; k < 4; k++)
-        if (dot(f->frustum[k].xyz, mid) + f->frustum[k].w < -(size * .72 + 6)) return o;
+        if (dot(f->frustum[k].xyz, mid) + f->frustum[k].w < -room) return o;
 
     uint q = vi / 6;
     float2 c = float2(uint2(q % QUADS, q / QUADS) + Q[vi % 6]);
@@ -76,6 +78,12 @@ WOut sea_vs(uint vi: SV_VertexID, uint ii: SV_InstanceID) {
     }
     if (s > 0) {
         float3 a = swell(l, p, px);
+        if (ocean) {
+            // Eine Welle braucht mehrere Ecken. An den Fugen zur nächsten Größe sind beide Seiten gleich grob
+            float gap = lerp(size, size * 2, k) / float(QUADS);
+            float calm = ocean_calm(ocean_depth(l->ocean, l->level, p), l->ocean->height);
+            if (calm > 0) a += ocean_move(l->ocean, p, gap) * calm;
+        }
         y = lerp(y, l->level + a.y, s);
         side += a.xz * s;
     }
@@ -84,7 +92,8 @@ WOut sea_vs(uint vi: SV_VertexID, uint ii: SV_InstanceID) {
     o.uv = float4(p, wet, gate);
     o.half = s;
     o.n = normalize(float3(-slope.x, 1, -slope.y));
-    o.world += displace(f, o.world, w->waves * saturate(deep * 1.5)) * wet;
+    // Auf dem Meer gehören die kleinen Wellen zum selben Wind, ihre Höhe sieht niemand
+    if (!ocean || s < 1) o.world += displace(f, o.world, w->waves * saturate(deep * 1.5)) * wet * (ocean ? 1 - s : 1);
     o.pos = mul(f->vp, float4(o.world, 1));
     return o;
 }

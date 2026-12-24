@@ -20,8 +20,9 @@ const N: usize = 1024;
 
 impl WaterSet {
     pub fn new(list: &[WaterDesc]) -> Self {
+        let list: Vec<_> = list.iter().map(WaterDesc::whole).collect();
         let runs: Vec<_> = list.iter().map(|w| w.run()).collect();
-        let (lo, hi) = bounds(list, &runs);
+        let (lo, hi) = bounds(&list, &runs);
         if list.is_empty() || lo.x > hi.x {
             return Self::default();
         }
@@ -44,7 +45,7 @@ impl WaterSet {
                 map.stretch(q, w.flow);
             }
         }
-        Self { list: list.to_vec(), n: N, corner: map.corner, step: map.step, map: map.level, who: map.who }
+        Self { list, n: N, corner: map.corner, step: map.step, map: map.level, who: map.who }
     }
     /// Wasserspiegel (y) und Strömung (x, z) an einer Stelle, wie die Szene sie beschreibt
     pub fn at(&self, x: f32, z: f32) -> Option<Vec3> {

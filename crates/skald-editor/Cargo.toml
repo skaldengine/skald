@@ -13,6 +13,7 @@ skald-core.workspace = true
 skald-drive.workspace = true
 skald-edit.workspace = true
 skald-land.workspace = true
+skald-props.workspace = true
 skald-read.workspace = true
 skald-start.workspace = true
 anyhow.workspace = true

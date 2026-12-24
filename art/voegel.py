@@ -1,5 +1,5 @@
-"""Vögel für den Himmel, billig gebaut: vogel0-3 und segler0-2 sind Stellungen eines Flügelschlags (ein Wesen je Bild
-sichtbar), reiher mit eigenen Flügeln.
+"""Vögel für den Himmel, billig gebaut: vogel0-3 und segler0-2 sind Stellungen eines Flügelschlags (ein Ding,
+das sein Modell wechselt), reiher mit eigenen Flügeln.
 python art/voegel.py      schreibt cache/art/models/{vogel?,segler?,reiher,reiher_l,reiher_r}.skraw"""
 
 import os, sys

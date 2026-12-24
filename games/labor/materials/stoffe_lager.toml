@@ -1,0 +1,84 @@
+# Lab scene "stoffe_lager": surfaces from stock, exactly as `skald material new` writes them. The commands for the pictures
+# stand in art/labor/stoffe/lager.py. Keys: skald docs materials
+# Hard burnt bricks from red to blue-black, some glassy
+[stoffe_clinker]
+a = { set = "stoffe_clinker", size = 1.44 }
+# Concrete with years of water marks, lime and rust
+[stoffe_concrete_stained]
+a = { set = "stoffe_concrete_stained", size = 3.0 }
+# Layered sandstone face, soft layers washed out
+[stoffe_sandstone]
+a = { set = "stoffe_sandstone", size = 3.0 }
+# Lapped wooden boards of a house, paint peeling
+[stoffe_clapboard]
+a = { set = "stoffe_clapboard", size = 1.6 }
+# Old paint on wood, cracked into scales
+[stoffe_wood_painted]
+a = { set = "stoffe_wood_painted", size = 1.2 }
+# Painted sheet metal, scuffed down to bare steel
+[stoffe_metal_worn]
+a = { set = "stoffe_metal_worn", size = 1.5 }
+# White enamel on iron, chipped, with rust around
+[stoffe_enamel]
+a = { set = "stoffe_enamel", size = 1.0 }
+# Glazed wall tiles with a bevelled edge, in bond
+[stoffe_tiles_metro]
+a = { set = "stoffe_tiles_metro", size = 1.2 }
+# Flat roof tiles with round ends
+[stoffe_roof_plain]
+a = { set = "stoffe_roof_plain", size = 1.8 }
+# Split wooden shingles of a roof, silver grey
+[stoffe_shakes]
+a = { set = "stoffe_shakes", size = 2.0 }
+# Plaster with long cracks and hair cracks
+[stoffe_plaster_cracked]
+a = { set = "stoffe_plaster_cracked", size = 3.0 }
+# Clay plaster smoothed by hand, straw in it
+[stoffe_adobe]
+a = { set = "stoffe_adobe", size = 2.4, hex = 0 }
+# Dark lava rock, broken into blocks, full of bubbles
+[stoffe_basalt]
+a = { set = "stoffe_basalt", size = 2.6, hex = 1 }
+# Rust that comes off in layers
+[stoffe_rust_flaking]
+a = { set = "stoffe_rust_flaking", size = 1.4, hex = 1 }
+# Silver gone yellow, brown and black
+[stoffe_silver_tarnished]
+a = { set = "stoffe_silver_tarnished", size = 0.5 }
+# Heavy cloth with a woven ornament of gold
+[stoffe_brocade]
+a = { set = "stoffe_brocade", size = 0.4, detail = 0 }
+fabric = { fuzz = 0.2, soft = 0.3 }
+# Split stone slabs of all shapes, moss in the joints
+[stoffe_flagstones]
+a = { set = "stoffe_flagstones", size = 2.8 }
+# Round pebbles of a river
+[stoffe_pebbles]
+a = { set = "stoffe_pebbles", size = 1.6, hex = 1, depth = 0.05, relief = 0.05 }
+wear = 0
+# Needles, twigs and moss under trees
+[stoffe_forest_floor]
+a = { set = "stoffe_forest_floor", size = 2.4, hex = 1, depth = 0.05, relief = 0.05 }
+wear = 0
+# Short grass from above
+[stoffe_lawn]
+a = { set = "stoffe_lawn", size = 1.6, hex = 1, depth = 0.05, relief = 0.05 }
+wear = 0
+# Hand-made floor tiles of clay
+[stoffe_terracotta]
+a = { set = "stoffe_terracotta", size = 1.8 }
+# Cement tiles with an ornament in three colours
+[stoffe_tiles_pattern]
+a = { set = "stoffe_tiles_pattern", size = 1.2 }
+# Pine floor, oiled, worn along the paths
+[stoffe_floorboards]
+a = { set = "stoffe_floorboards", size = 2.0 }
+# Flowing lava under a torn skin
+[stoffe_magma]
+a = { set = "stoffe_magma", size = 4.0, hex = 1 }
+emissive = [18, 4.2, 0.45]
+glow_mask = 1
+wear = 0
+# Fired clay bricks in running bond, lime mortar
+[stoffe_brick]
+a = { set = "stoffe_brick", size = 1.5 }

@@ -2,6 +2,8 @@
 use super::{Char, Entity, World};
 use crate::phys::{Bore, ray_capsule};
 use glam::Vec3;
+use skald_render::{GlassDesc, MaterialDesc};
+use std::collections::BTreeSet;
 
 /// Was ein Schuss darf
 #[derive(Clone, Debug)]
@@ -85,8 +87,12 @@ impl Char {
 }
 
 /// Sieht man durch dieses Glas noch, wer dahinter steht?
-pub(super) fn clear(g: &skald_render::GlassDesc) -> bool {
+fn clear(g: &GlassDesc) -> bool {
     g.rough < 0.25 && g.haze < 0.4
+}
+/// Namen der Materialien, durch die man sieht
+pub(super) fn clear_ones(mats: &[(String, MaterialDesc)]) -> BTreeSet<String> {
+    mats.iter().filter(|m| m.1.glass.as_ref().is_some_and(clear)).map(|m| m.0.clone()).collect()
 }
 
 impl World {
@@ -221,6 +227,15 @@ mod tests {
         {
             assert_eq!(zone_of(b), z);
         }
+    }
+    #[test]
+    fn only_glass_one_can_look_through_is_clear() {
+        let of =
+            |name: &str, glass: Option<GlassDesc>| (name.to_string(), MaterialDesc { glass, ..Default::default() });
+        let pane = GlassDesc { rough: 0.0, haze: 0.0, ..Default::default() };
+        let milk = GlassDesc { rough: 0.6, ..pane.clone() };
+        let all = clear_ones(&[of("wall", None), of("pane", Some(pane)), of("milk", Some(milk))]);
+        assert_eq!(all, BTreeSet::from(["pane".to_string()]));
     }
     #[test]
     fn metal_stops_more_than_wood() {

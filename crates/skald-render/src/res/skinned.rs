@@ -39,16 +39,21 @@ impl Drape {
         self.weave.threads.partition_point(|t| t.vertex < verts) as u32
     }
 }
-/// Platz für verformte Ecken aller Figuren eines Bildes
-pub const POOL: u64 = 5_000_000;
+/// Größter Platz für verformte Ecken aller Figuren eines Bildes, in Bytes: 5 Millionen Ecken
+const POOL: u64 = 5_000_000 * 32;
+/// Er wächst in solchen Schritten
+const STEP: u64 = 4 << 20;
+
+/// So groß wird der neue Platz, wenn `need` Bytes in einen von `have` passen sollen. `None`: Sie passen schon
+fn grown(have: u64, need: u64) -> Option<u64> {
+    let need = need.min(POOL);
+    (need > have).then(|| (need + need / 2).next_multiple_of(STEP).min(POOL))
+}
 
 impl Resources {
     /// Verformbare Instanz eines Netzes anlegen.
     pub fn add_skinned(&mut self, mesh: u32, bones: usize) -> Result<u32> {
         ensure!(self.meshes[mesh as usize].skin != 0, "mesh '{}' has no skeleton", self.meshes[mesh as usize].name);
-        if self.pool.is_none() {
-            self.pool = Some(self.gpu.gpu_buffer("characters", POOL * 32)?);
-        }
         let far = self.gpu.dynamic_blas(&self.skin_geo(mesh, true, 0))?;
         let m = &self.meshes[mesh as usize];
         let face = m.info.morph.as_ref().map(|_| Face::new(&self.gpu, m)).transpose()?;
@@ -74,6 +79,18 @@ impl Resources {
             self.skinned[i] = new;
         }
         Ok(i as u32)
+    }
+    /// Platz für die verformten Ecken dieses Bildes schaffen. Darin steht nie etwas aus dem vorigen. Rückgabe: So viele
+    /// Bytes sind es, weniger als `need`, wenn der Grafikspeicher voll ist
+    pub fn skin_room(&mut self, need: u64) -> u64 {
+        let have = self.pool.as_ref().map_or(0, |p| p.size);
+        let Some(size) = grown(have, need) else { return have };
+        match self.gpu.gpu_buffer("characters", size) {
+            Ok(b) => self.pool = Some(b),
+            Err(e) if have == 0 => log::warn!("The characters are missing: {e:#}"),
+            Err(_) => {}
+        }
+        self.pool.as_ref().map_or(0, |p| p.size)
     }
     /// Stoff einer Figur in diesem Bild. `torn`: ein Bit je zerrissenem Dreieck
     pub fn drape(&mut self, s: u32, w: &Arc<Weave>, bones: &[[[f32; 4]; 3]], torn: &[u32]) -> Result<()> {
@@ -140,5 +157,20 @@ impl Resources {
             s.far.into_iter().chain(s.near).for_each(|b| self.gpu.destroy_accel(b));
             s.cloth.into_iter().for_each(|c| self.gpu.destroy_buffer(c.threads));
         }
+        self.pool = None;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_room_for_characters_grows_with_them() {
+        assert_eq!(grown(0, 0), None);
+        assert_eq!(grown(0, 100_000 * 32), Some(8 << 20));
+        assert_eq!(grown(8 << 20, 8 << 20), None);
+        assert_eq!(grown(8 << 20, (8 << 20) + 256), Some(16 << 20));
+        assert_eq!((grown(0, POOL * 3), grown(POOL, POOL * 3)), (Some(POOL), None));
     }
 }

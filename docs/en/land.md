@@ -99,7 +99,7 @@ The words it knows: mountains, hills, plain, peak, plateau, valley, canyon, clif
 | `grid` | automatic | Distance of the points on which erosion, rivers and lakes are computed: `size` / 2048, at least 1. Smaller is finer and slower, down to 0.5 and `size` / 4096. |
 | `cell` | 0.25 | Finest distance of two points of the ground, next to the camera, 0.1 to 4 |
 | `sea` | – | Water surface at this height, up to the horizon |
-| `sea_water` | – | [Water keys](scene-format.md#water-rivers-lakes-waterfalls) of the sea, such as `{ waves = 1, clear = 6 }` |
+| `sea_water` | – | [Water keys](scene-format.md#water-rivers-lakes-waterfalls) of the sea, such as `{ waves = 1, clear = 6 }`. `{ sea = {} }` lets the wind [make its waves](scene-format.md#a-sea-made-by-the-wind) |
 | `horizon` | 12000 | How far the ground is drawn, from the camera |
 | `[[layer]]` | | Shape, one after the other |
 | `[[spline]]` | | Roads, paths, fences, walls, cables |
@@ -512,7 +512,21 @@ A wood looks like one when its edge is soft: give it a second row with the same 
 | `detail` | 1 | As for plants |
 | `tint` | `[1, 1, 1]` | |
 
-Grass ends 75 m from the camera at the latest and gets thinner towards that. Do not plant single blades: a model that is a patch of about a metre with more than 200 loose blades keeps its shape from afar, because blades then join into wider ones instead of disappearing. `per_m2` between 1 and 2 is dense with such patches.
+Grass ends 75 m from the camera at the latest and gets thinner towards that. Where it is missing, the ground takes on its colour, as densely as it stands there, so a meadow goes on to the horizon. The colour is the mean of the materials of its `models` times `tint`. Do not plant single blades: a model that is a patch of about a metre with more than 200 loose blades keeps its shape from afar, because blades then join into wider ones instead of disappearing. `per_m2` between 1 and 2 is dense with such patches.
+
+### Distant trees
+
+A wood reaches to the horizon because a distant tree is no longer a mesh. While the game runs, the engine photographs every kind of tree once from 64 directions above the ground: colour, shape, depth and how much light passes its leaves. As soon as a tree is about 72 pixels tall it stands there as one of these pictures. It is still lit by the sun and the sky of the moment, it has depth, so trees reach into each other and into the ground, and it takes on the colour, snow and wind of the tree it stands for. Nothing has to be prepared, and there is nothing to set:
+
+- **Which ones.** Plants with `wind = true` in a biome or in a [`[[scatter]]`](scene-format.md#scatter-many-copies) without `collide`, with a radius of at least 1.5 m, without glass and without a [shader of the game](shaders.md). At most 16 kinds at a time, the largest first. Each takes 5.5 MB.
+- **The change.** Between about 85 and 72 pixels both stand there, scattered into each other, and the temporal filter makes a soft change of it. Between two directions it is the same.
+- **At first.** Four pictures are taken per frame, so a new kind is ready after 16 frames. Until then its meshes stay.
+- **Shadows.** Rays hit the coarse meshes they use for all plants. Beyond the distance where these end, a tree darkens its own lower part, so a wood is not suddenly bright inside.
+- **The limit.** If all plants together take longer than [`quality.masses_ms`](performance.md), trees become pictures earlier, up to 200 pixels tall. If that is not enough, fewer plants stand at once.
+
+`skald perf` counts them under `tree_pictures`. `skald calm --without pictures` shows what they do to the calm of the picture.
+
+### Where it grows
 
 `[[biome]]` in the land file says where it grows:
 

@@ -2,11 +2,13 @@
 //! Umgebung, finden Wände für Echos und Wege um Ecken. Rechnet mit der Welt im festen Takt, gleiche Aufzeichnung
 //! ergibt also gleichen Raum. Ohne `[sound] space = true` gibt es davon nichts.
 mod echo;
+mod near;
 mod portal;
 mod room;
 mod route;
 mod trace;
 
+pub use near::Near;
 pub use portal::Portal;
 pub use room::{Room, corner};
 pub use route::{Heard, Route};
@@ -14,8 +16,7 @@ pub use route::{Heard, Route};
 use crate::{audio::book::Surfaces, scene::SceneSound, world::World};
 use echo::Walls;
 use glam::{Vec3, Vec3Swizzles};
-use std::{collections::HashMap, sync::Arc};
-use trace::Chain;
+use std::{collections::HashMap, mem::take, sync::Arc};
 
 /// Mittlere Frequenz der drei Bänder in Hz
 pub const HZ: [f32; 3] = [200.0, 1200.0, 5500.0];
@@ -25,6 +26,8 @@ pub const AIR: [f32; 3] = [0.0001, 0.0012, 0.0085];
 const MEMORY: usize = 256;
 /// Nach einem Schnitt oder Sprung sofort so viele
 const BURST: usize = 160;
+/// Teilen sich mehrere Spieler die Strahlen, bekommt jeder wenigstens so viele
+const LEAST: usize = 6;
 
 pub struct Acoustics {
     pub desc: SceneSound,
@@ -34,15 +37,13 @@ pub struct Acoustics {
     walls_are: u16,
     /// Oberfläche je Modell
     known: HashMap<String, u16>,
-    chains: Vec<Chain>,
-    next: usize,
     count: u32,
-    pub room: Room,
-    echo: Walls,
+    /// Um das Ohr des ersten Spielers und um die der anderen am selben Bildschirm
+    pub here: Near,
+    pub more: Vec<Near>,
     pub portals: Vec<Portal>,
     /// Zahl der Zonen, für die die Durchgänge stimmen
     key: u64,
-    ear: Vec3,
     /// Strahlen im letzten Bild
     pub spent: usize,
 }
@@ -57,12 +58,9 @@ impl Acoustics {
             desc: desc.clone(),
             surfaces,
             known: HashMap::new(),
-            chains: Vec::with_capacity(MEMORY),
-            next: 0,
             count: 0,
-            room: Room::default(),
-            echo: Walls::default(),
-            ear: Vec3::INFINITY,
+            here: Near::default(),
+            more: vec![],
             spent: 0,
         }
     }
@@ -85,37 +83,48 @@ impl Acoustics {
         }
     }
     fn step(&mut self, w: &World) {
-        let ear = w.seen_from.unwrap_or(w.cam.pos);
         self.renew(w);
         self.spent = 0;
+        let others = &w.panes.more;
+        let rays = (self.desc.rays / (others.len() + 1)).max(self.desc.rays.min(LEAST));
+        let (mut here, mut more) = (take(&mut self.here), take(&mut self.more));
+        self.listen(w, &mut here, (w.seen_from.unwrap_or(w.cam.pos), w.cut), rays);
+        more.resize_with(others.len(), Near::default);
+        for (near, (cam, cut)) in more.iter_mut().zip(others) {
+            self.listen(w, near, (cam.pos, *cut), rays);
+        }
+        (self.here, self.more) = (here, more);
+    }
+    /// Den Raum um ein Ohr weiter ausmessen. `cut`: Es ist mit einem Schnitt dorthin gekommen
+    fn listen(&mut self, w: &World, near: &mut Near, (ear, cut): (Vec3, bool), rays: usize) {
         // Ein Ort, der keiner ist, bliebe im Gedächtnis und mit ihm ein Raum, den niemand hört
         if !ear.is_finite() {
             return;
         }
         // Wer mit einem Schritt woanders ist, hört auch sofort den anderen Raum
-        let jump = w.cut || ear.distance(self.ear) > 6.0;
-        let n = if jump { BURST } else { self.desc.rays };
+        let jump = cut || ear.distance(near.ear) > 6.0;
+        let n = if jump { BURST } else { rays };
         if jump {
-            self.chains.clear();
-            self.next = 0;
-            self.echo = Walls::default();
+            near.chains.clear();
+            near.next = 0;
+            near.echo = Walls::default();
         }
-        self.ear = ear;
+        near.ear = ear;
         for _ in 0..n {
             let c = self.follow(w, ear);
             self.spent += c.n as usize + 1;
-            self.echo.learn(&c, &self.surfaces);
-            if self.chains.len() < MEMORY {
-                self.chains.push(c);
+            near.echo.learn(&c, &self.surfaces);
+            if near.chains.len() < MEMORY {
+                near.chains.push(c);
             } else {
-                self.chains[self.next] = c;
+                near.chains[near.next] = c;
             }
-            self.next = (self.next + 1) % MEMORY;
+            near.next = (near.next + 1) % MEMORY;
         }
         let secs = w.input.dt.clamp(0.001, 0.1);
-        self.echo.fade(secs);
-        let r = room::measure(&self.chains, ear, &self.surfaces, &self.desc);
-        if jump { self.room = r } else { self.room.approach(&r, 1.0 - (-secs / 0.35).exp()) }
+        near.echo.fade(secs);
+        let r = room::measure(&near.chains, ear, &self.surfaces, &self.desc);
+        if jump { near.room = r } else { near.room.approach(&r, 1.0 - (-secs / 0.35).exp()) }
     }
 }
 impl World {

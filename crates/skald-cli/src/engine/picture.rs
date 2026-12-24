@@ -4,7 +4,7 @@ use anyhow::Result;
 use glam::Vec3;
 use skald_core::ui::Text;
 use skald_gpu::Swapchain;
-use skald_render::{Camera, I_HELD, I_UNSEEN, Overlay, View};
+use skald_render::{Camera, FLOWS, I_HELD, I_UNSEEN, Overlay, View};
 use skald_work::part;
 use std::time::Duration;
 
@@ -64,6 +64,7 @@ impl Engine {
         {
             let desk = &mut self.game.world.borrow_mut().desk;
             (desk.fewer, desk.crowd) = ([1.0 - q.plants, 1.0 - q.particles], q.crowd);
+            desk.flows = q.smoke.of(FLOWS);
         }
         self.game.world.borrow_mut().reel_in();
         let w = self.game.world.borrow();

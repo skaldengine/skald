@@ -2,12 +2,12 @@
 use anyhow::Result;
 use skald_core::{
     assets::{Assets, Far, Needs, Skies},
-    files::Workspace,
+    files::{self, Workspace},
     scene::SceneDesc,
     script::Game,
     world::World,
 };
-use skald_render::ShaderFile;
+use skald_render::Side;
 use std::{
     collections::BTreeSet,
     sync::mpsc::{Receiver, channel},
@@ -32,8 +32,20 @@ pub struct Ahead {
     /// Kaputte Shader des Spiels halten den Start nicht auf
     pub(super) lenient: bool,
 }
-/// Welche Seite des Renderers die erste Szene braucht: die eigenen Shader, und ob sie flach ist
-pub(super) type Side = (Vec<ShaderFile>, bool);
+/// Welche Shader gleich entstehen. Beim Entwickeln nur die für die erste Szene, der Rest kommt mit der Szene, die ihn
+/// braucht. In einem fertigen Spiel darf dann nichts mehr stocken: Auf einer fremden Karte übersetzt der Treiber
+/// Sekunden an einem Shader, und das soll er nur hinter dem Ladebalken
+fn wanted(a: &Assets, first: &str) -> Result<Side> {
+    let flat = SceneDesc::head(a, first)?.is_flat();
+    let mut s = Side { own: a.shaders(), flat, ..Side::default() };
+    if files::finished() {
+        for d in a.list("scenes", "toml").iter().filter_map(|n| SceneDesc::head(a, n).ok()) {
+            s.both |= d.is_flat() != flat;
+            s.land |= d.land.is_some();
+        }
+    }
+    Ok(s)
+}
 /// Die Dateien sind gelesen, Himmel und Welt entstehen noch
 pub(super) struct Found {
     pub a: Assets,
@@ -53,7 +65,7 @@ impl Ahead {
             a.far = Far::Now;
             let scene = scene.unwrap_or(a.info.start.clone());
             // Danach können die Shader schon anfangen
-            let _ = tell.send((a.shaders(), SceneDesc::head(&a, &scene)?.is_flat()));
+            let _ = tell.send(wanted(&a, &scene)?);
             let models = a.all_models()?;
             a.ready(&models)?;
             let skies = {

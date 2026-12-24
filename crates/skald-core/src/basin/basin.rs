@@ -8,7 +8,7 @@ use super::{
 };
 use crate::{assets::Height, phys::Phys};
 use glam::{Vec2, Vec3};
-use skald_render::{Cells, Edge, Swell, WaterDesc};
+use skald_render::{Cells, Edge, Sea, Swell, WaterDesc};
 use std::sync::Mutex;
 
 /// Mehr Teilschritte gibt es nicht, lieber läuft das Wasser einmal langsamer
@@ -139,11 +139,12 @@ impl Basin {
         }
     }
     /// Ein Bild weiter. `level`: Stand des offenen Wassers draußen
-    pub fn step(&mut self, dt: f32, level: f32, swell: Option<&Swell>, eye: Vec2) {
+    pub fn step(&mut self, dt: f32, level: f32, swell: Option<&Swell>, waves: Option<&Sea>, eye: Vec2) {
         if !self.is_ready() || dt <= 0.0 {
             return;
         }
-        if swell.is_some() || self.springs.iter().any(|s| s.rate != 0.0) {
+        let rolls = swell.is_some() || waves.is_some();
+        if rolls || self.springs.iter().any(|s| s.rate != 0.0) {
             self.wake();
         }
         if self.edge == Edge::Sea && (level - self.start).abs() > 1e-4 {
@@ -154,9 +155,9 @@ impl Basin {
             return;
         }
         self.age += 1;
-        if let Some(s) = swell.filter(|_| self.edge == Edge::Sea && !self.rolling) {
+        if rolls && self.edge == Edge::Sea && !self.rolling {
             self.rolling = true;
-            sea::roll(&mut self.g, s, level);
+            sea::roll(&mut self.g, swell, waves, level);
         }
         let (mid, r) = ((eye - self.g.corner) / self.g.cell, self.reach / self.g.cell);
         let span = |m: f32, n: usize| ((m - r).clamp(0.0, n as f32) as usize, (m + r).clamp(0.0, n as f32) as usize);
@@ -178,7 +179,7 @@ impl Basin {
             }
             self.springs.iter().for_each(|s| s.pour(&mut self.g, part));
             if self.edge == Edge::Sea {
-                sea::meet(&mut self.g, swell, level, part, x, z);
+                sea::meet(&mut self.g, (swell, waves), level, part, x, z);
             }
             self.work.step(&mut self.g, part, self.rough);
             if self.edge == Edge::Open {

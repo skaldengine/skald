@@ -4,11 +4,14 @@ mod brand;
 mod dist;
 mod icon;
 mod items;
+pub mod kinds;
 mod patch;
 mod program;
 mod shapes;
 mod sound;
 mod split;
+mod texts;
+mod trim;
 
 use super::check;
 use crate::boot;
@@ -18,7 +21,7 @@ use items::Items;
 use patch::Old;
 use skald_core::files::Workspace;
 use skald_core::{
-    assets::{Assets, MaxSize, Split},
+    assets::{Assets, Edge, MaxSize, Split},
     files::{self, Item, MANIFEST, Manifest, Writer, seal},
     scene::SceneDesc,
 };
@@ -41,6 +44,9 @@ pub struct Opts {
     /// Cut pack files into parts of at most this size, for example 1900MB, or none
     #[arg(long, value_name = "SIZE")]
     max_size: Option<MaxSize>,
+    /// Longest edge of the textures in the finished game, for example 2048, or 0 to leave them alone
+    #[arg(long, value_name = "PIXELS")]
+    textures: Option<Edge>,
     /// Write only what changed since this finished game, as patch<n>.skp to copy into its folder
     #[arg(long, value_name = "FOLDER", conflicts_with = "split")]
     patch: Option<PathBuf>,
@@ -59,14 +65,19 @@ pub fn build(root: &Workspace, game: &str, o: Opts) -> Result<()> {
     let err = check(root, game, true)?;
     ensure!(err.is_empty(), "Fix these errors first:\n{}", err.join("\n"));
     println!("Checked ({:.0} s).", t.elapsed().as_secs_f32());
-    let a = Assets::open(root, game)?;
+    let mut a = Assets::open(root, game)?;
+    leave_out(&mut a)?;
     let own = &a.info.build.icon;
     let icon = if own.is_empty() { None } else { Some(icon::make(&a.game, own)?) };
     let exe = program::program(&root.home)?;
     let exe = brand::brand(&exe, &root.join("cache/player"), &a.info, icon.as_deref(), o.server)?;
     // Gekürzte Dateien eines Servers, bis sie im Paket sind
     let bare = root.join("cache/server").join(game.trim_start_matches("../"));
-    let items = if o.server { Items::for_server(game, &a, &bare)? } else { seen(root, game, &a)? };
+    let items = if o.server {
+        Items::for_server(game, &a, &bare)?
+    } else {
+        seen(root, game, &a, o.textures.unwrap_or(a.info.build.textures))?
+    };
     println!("{} files ready ({:.0} s). Writing …", items.len(), t.elapsed().as_secs_f32());
 
     let title = file_name(&a.info.title).unwrap_or(game.into()) + if o.server { " Server" } else { "" };
@@ -98,13 +109,31 @@ pub fn build(root: &Workspace, game: &str, o: Opts) -> Result<()> {
     report(&dist, t);
     Ok(())
 }
-/// Alles für ein Spiel mit Bild. Seine Shader und Texturen entstehen auf der Grafikkarte dieses Rechners
-fn seen(root: &Workspace, game: &str, a: &Assets) -> Result<Vec<Item>> {
+/// Alles für ein Spiel mit Bild. Seine Shader und Texturen entstehen auf der Grafikkarte dieses Rechners.
+/// `top`: längste Kante seiner Texturen
+fn seen(root: &Workspace, game: &str, a: &Assets, top: Edge) -> Result<Vec<Item>> {
     let mut r = boot::renderer(&boot::gpu(None, false, root)?, root)?;
     for s in a.list("scenes", "toml") {
         r.ready_for(a.shaders(), SceneDesc::head(a, &s)?.is_flat(), false)?;
     }
-    Items::collect(root, game, a, &mut r)
+    let mut items = Items::collect(root, game, a, &mut r)?;
+    // Auch ein Spiel neben `games/` bekommt seinen Platz darin
+    let small = root.join("cache/player/textures").join(game.trim_start_matches("../"));
+    trim::trim(&mut items, &small, top)?;
+    Ok(items)
+}
+/// Szenen vergessen, die laut `game.toml` nicht mitkommen sollen
+fn leave_out(a: &mut Assets) -> Result<()> {
+    let (all, out) = (a.list("scenes", "toml"), a.info.build.leave_out.clone());
+    for s in &out {
+        ensure!(all.contains(s), "game.toml, [build] leave_out: there is no scene '{s}'. Scenes: {}", all.join(", "));
+        ensure!(
+            *s != a.info.start,
+            "game.toml, [build] leave_out: the game starts with '{s}', so it has to come along"
+        );
+    }
+    a.left_out = out;
+    Ok(())
 }
 /// `m` nennt das Spiel und sein Programm, die Pakete kommen hier dazu
 fn write(

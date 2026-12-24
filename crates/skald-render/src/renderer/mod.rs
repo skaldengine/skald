@@ -6,7 +6,7 @@ mod size;
 use crate::{
     Look, Overlay, Pictures, Quality, Upscaler, Upscaling, View, WaterSet,
     fields::Fields,
-    frame::{Counts, Effects, Inner, Last, Levels, Lists, Method, Targets, Wish, flat::Flat},
+    frame::{Counts, Effects, Inner, Last, Levels, Lists, Method, Portraits, Targets, Wish, flat::Flat},
     res::Resources,
     sides::Solid,
 };
@@ -22,6 +22,8 @@ pub struct Renderer {
     pub res: Resources,
     pub quality: Quality,
     pub(crate) fields: Fields,
+    /// Bilder ferner Bäume, dieselben für alle Kameras
+    pub(crate) portraits: Portraits,
     /// Für Messungen: 1 = ohne Filmkorn und mit fester Belichtung, 2 = zusätzlich ein Vergleichsbild ansammeln
     pub reference: u32,
     /// Zum Messen einzeln abgeschaltet, siehe `frame/trial.rs`
@@ -51,7 +53,7 @@ pub struct Renderer {
     pub fire_tex: (u32, u32),
     _noise: Image,
     pub(crate) last: Last,
-    /// Große Listen des letzten Bildes, nur ihr Speicher zählt
+    /// Große Listen des letzten Bildes, siehe [`Lists`]
     pub(crate) lists: Lists,
     /// Werte für Shader des Spiels, jetzt und im letzten Bild
     pub(crate) own: crate::own::Table,
@@ -98,6 +100,7 @@ impl Renderer {
             res: Resources::new(gpu)?,
             quality: Default::default(),
             fields: Fields::default(),
+            portraits: Portraits::default(),
             reference: 0,
             tests: 0,
             levels: Levels::default(),

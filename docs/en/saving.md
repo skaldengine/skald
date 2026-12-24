@@ -27,7 +27,7 @@ In a save are:
 - the last 8,000 tracks of feet, wheels and loose things in snow, mud and sand
 - the [simulation](simulation.md#saving), if the scene has one
 - values of `world.env` that a script has changed, the time of day and other values of `[sky]`, the power of `[fire]`, the weather with wetness, puddles and snow, the [mood](scripting.md), gravity, the camera
-- the level, swell and springs of a [pool](scripting.md) that a script has changed, and what it changed on a [volume](physics.md) of the scene. The computed water of a `sim` begins as the scene says
+- the level, swell, springs and storm of a [pool](scripting.md) that a script has changed, and what it changed on a [volume](physics.md) of the scene. The computed water of a `sim` begins as the scene says
 - the conversation that is running, up to the line
 - the music: the track of `play_music`, or the piece of [`music:play`](sound.md) with the part and intensity a script gave it. It begins again after `start()`, unless `start()` has chosen another one
 - a small picture without the interface

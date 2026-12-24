@@ -1,5 +1,5 @@
 //! Bestellen, abholen und wieder abgeben: was die Karte braucht, bestimmt die Reihenfolge.
-use super::{CHUNK, Done, LINGER, PageJob, PartJob, Slot, TRAYS};
+use super::{CHUNK, Done, LINGER, PageJob, PartJob, Slot, TRAYS, TURNS};
 use crate::res::Resources;
 use anyhow::Result;
 use std::time::Duration;
@@ -17,7 +17,7 @@ impl Resources {
         }
         // Platz schaffen, bevor er fehlt
         let full = s.book.resident() + s.open + s.want.len().min(CHUNK) > s.book.capacity();
-        if full && !s.growing && s.chunks.len() < s.most {
+        if full && !s.growing && s.can_grow(&self.gpu) {
             s.growing = true;
             h.ask_chunk();
         }
@@ -70,8 +70,15 @@ impl Resources {
             match d {
                 Done::Chunk(b) => {
                     s.growing = false;
-                    s.chunks.push(b?);
-                    s.book.grow();
+                    match b {
+                        Ok(b) => {
+                            s.chunks.push(b);
+                            s.book.grow();
+                        }
+                        // Mit denen, die da sind, geht es auch, nur gröber
+                        Err(_) if !s.chunks.is_empty() => s.most = s.chunks.len(),
+                        Err(e) => return Err(e),
+                    }
                 }
                 Done::Field(key, b) => {
                     s.open -= 1;
@@ -146,16 +153,21 @@ impl Resources {
     /// Strahlenteile abgeben, die lange niemand brauchte, und den Speicher im Auge behalten
     fn trim(&mut self, n: u64) {
         let s = &mut self.stream;
-        let tight = s.ray_bytes > s.ray_most;
+        // Knapp ist es auch, wenn andere Programme so viel belegen, dass der Karte selbst nichts bleibt
+        let packed = !self.gpu.has_room(0);
+        let tight = s.ray_bytes > s.ray_most || packed;
         let keep = if tight { 8 } else { LINGER };
-        let mut parts = 0;
-        for m in &mut self.meshes {
+        // Reihum, nur bei Platzmangel alle: Ob ein Teil ein paar Bilder später geht, merkt niemand
+        let (from, step) = if tight { (0, 1) } else { (n as usize % TURNS, TURNS) };
+        s.counted.iter_mut().skip(from).step_by(step).for_each(|c| *c = 0);
+        for (i, m) in self.meshes.iter_mut().enumerate().skip(from).step_by(step) {
+            let parts = &mut s.counted[i % TURNS];
             for (k, r) in m.rays.iter_mut().enumerate() {
                 // Von großen Netzen ist immer nur wenig da
                 if r.ray.is_none() {
                     continue;
                 }
-                parts += 1;
+                *parts += 1;
                 if r.used + keep < n
                     && !m.fixed.contains(&(k as u32))
                     && let Some(r) = r.ray.take()
@@ -167,7 +179,7 @@ impl Resources {
             }
         }
         // Reicht der Platz für das Gewünschte nicht, wird alles ein wenig gröber, bis es passt
-        let short = s.chunks.len() >= s.most && s.stats.used + s.stats.missing > s.book.capacity() * 9 / 10;
+        let short = !s.growing && !s.can_grow(&self.gpu) && s.stats.used + s.stats.missing > s.book.capacity() * 9 / 10;
         let easy = s.stats.used + s.stats.missing < s.book.capacity() * 7 / 10 && s.ray_bytes < s.ray_most * 8 / 10;
         let k = if short || tight {
             1.02
@@ -179,6 +191,6 @@ impl Resources {
         s.stats.rough = (s.stats.rough * k).clamp(1.0, 16.0);
         s.stats.pages = s.book.resident();
         s.stats.room = s.book.capacity();
-        (s.stats.ray_parts, s.stats.ray_bytes) = (parts, s.ray_bytes);
+        (s.stats.ray_parts, s.stats.ray_bytes) = (s.counted.iter().sum(), s.ray_bytes);
     }
 }

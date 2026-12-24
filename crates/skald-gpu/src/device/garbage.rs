@@ -1,5 +1,5 @@
 //! Weggeworfenes: Freigegeben wird erst, wenn kein Bild auf der Karte es mehr braucht.
-use super::{Buffer, Gpu, Image};
+use super::{Buffer, Gpu, Image, turns::Held};
 use ash::vk;
 use gpu_allocator::vulkan::Allocation;
 use parking_lot::Mutex;
@@ -10,7 +10,7 @@ pub(crate) type Bin = Arc<Mutex<Vec<Garbage>>>;
 
 pub(crate) enum Garbage {
     Buffer(vk::Buffer, Allocation),
-    Image(vk::Image, Vec<vk::ImageView>, Allocation, u32, Vec<u32>),
+    Image(vk::Image, Vec<vk::ImageView>, Held, u32, Vec<u32>),
     Pipeline(vk::Pipeline),
     Accel(vk::AccelerationStructureKHR),
 }
@@ -52,7 +52,7 @@ impl Gpu {
                             self.dev.destroy_image_view(v, None);
                         }
                         self.dev.destroy_image(i, None);
-                        let _ = self.alloc.lock().free(a);
+                        a.last().into_iter().for_each(|a| drop(self.alloc.lock().free(a)));
                         self.sampled.lock().free.push(tex);
                         self.storage.lock().free.extend(rw);
                     }

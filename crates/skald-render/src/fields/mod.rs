@@ -3,6 +3,7 @@
 mod crowd;
 mod far;
 mod growth;
+mod kinds;
 mod laid;
 mod meadow;
 mod near;

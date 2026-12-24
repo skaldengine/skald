@@ -22,6 +22,20 @@ Wave waves_at(float2 p, float px, float amount) {
     }
     return w;
 }
+/// Nur die beiden feinen Felder, für das offene Meer. Alles Längere kommt dort aus dem Wind
+Wave waves_fine(float2 p, float px, float amount) {
+    Wave w = {};
+    float2 amp = float2(.075, .085) * amount;
+    [unroll] for (int c = 1; c < 3; c++) {
+        float lod = log2(max(px / PATCH[c] * N, 1));
+        float2 uv = p / PATCH[c];
+        float4 b = T2[NonUniformResourceIndex(pc.s->wave_b[c])].SampleLevel(S_REPEAT, uv, lod);
+        w.slope += b.xy * amp[c - 1];
+        w.fold += (b.z + b.w) * amp[c - 1];
+        w.lap += T2[NonUniformResourceIndex(pc.s->wave_a[c])].SampleLevel(S_REPEAT, uv, lod).w * amp[c - 1];
+    }
+    return w;
+}
 /// Fließendes Wasser: zwei versetzte Phasen, damit das Muster nicht zerrt
 Wave flow_waves(float2 p, float2 flow, float px, float amount) {
     float sp = length(flow);

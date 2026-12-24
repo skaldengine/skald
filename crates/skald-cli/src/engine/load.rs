@@ -45,7 +45,7 @@ impl Engine {
             part!("renderer");
             let (mut r, mut pipes) = Renderer::bare(gpu, boot::shaders(root))?;
             match ahead.side() {
-                Some((own, flat)) => r.begin(&mut pipes, own, flat, ahead.lenient)?,
+                Some(side) => r.begin(&mut pipes, &side, ahead.lenient)?,
                 None => return ahead.found().and_then(|_| bail!("the first scene could not be read")),
             }
             (r, pipes)
@@ -97,6 +97,7 @@ impl Engine {
             a.far = Far::Later;
         }
         let mut stock = Stock::new(gpu, &a)?;
+        stock.hurry(limit);
         stock.enter(base.clone(), Needs::default());
         stock.load_ahead();
         {

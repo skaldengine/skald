@@ -23,9 +23,12 @@ impl Quality {
                 denoise: 3,
                 fog: Level::Low,
                 water: Level::Low,
+                smoke: Level::Low,
+                hair: Level::Low,
                 weather: 0.5,
                 particles: 0.4,
                 plants: 0.45,
+                masses_ms: 6.0,
                 textures: 0.5,
                 memory: 0.7,
                 effects: Level::Low,
@@ -42,9 +45,12 @@ impl Quality {
                 reflection_rough: 0.45,
                 fog: Level::Medium,
                 water: Level::Medium,
+                smoke: Level::Medium,
+                hair: Level::Medium,
                 weather: 0.75,
                 particles: 0.7,
                 plants: 0.75,
+                masses_ms: 7.0,
                 textures: 0.75,
                 memory: 0.8,
                 effects: Level::Medium,
@@ -59,8 +65,11 @@ impl Quality {
                 reflection_reach: 160.0,
                 reflection_rough: 0.75,
                 bounces: 2,
+                masses_ms: 12.0,
                 fog: Level::Ultra,
                 water: Level::Ultra,
+                smoke: Level::Ultra,
+                hair: Level::Ultra,
                 weather: 1.4,
                 textures: 1.25,
                 effects: Level::Ultra,
@@ -73,6 +82,7 @@ impl Quality {
                 samples: 4,
                 weather: 2.0,
                 particles: 1.5,
+                masses_ms: 0.0,
                 textures: 1.5,
                 memory: 0.88,
                 ..Self::preset("ultra")?
@@ -91,6 +101,7 @@ mod tests {
         for w in all.windows(2) {
             assert!(w[0].scale < w[1].scale && w[0].lod > w[1].lod && w[0].fog <= w[1].fog);
             assert!(w[0].indirect <= w[1].indirect && w[0].plants <= w[1].plants);
+            assert!(w[1].masses_ms == 0.0 || w[0].masses_ms < w[1].masses_ms, "0 means no limit");
         }
         assert_eq!(Quality::preset("high"), Some(Quality::default()));
         assert!(!Quality::default().sparse() && all[0].sparse() && all[4].sparse());

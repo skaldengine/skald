@@ -18,12 +18,12 @@ NAV = [
     ]),
     ("Make a game", [
         "building-blocks", "editor", "scene-format", "2d", "land", "lights", "picture", "effects", "scripting",
-        "physics", "sound", "materials", "first-shader", "shaders", "transparency", "importing", "weather", "cutscenes",
-        "packages", "settings", "testing", "playtest", "shipping",
+        "physics", "sound", "materials", "models", "first-shader", "shaders", "transparency", "importing", "weather",
+        "cutscenes", "packages", "settings", "testing", "playtest", "shipping",
     ]),
     ("Bring it to life", [
         "ai", "squads", "simulation", "traversal", "own-characters", "animation", "motion", "moves", "beasts",
-        "riding", "faces", "bosses", "companions", "villages", "residents",
+        "riding", "faces", "hair", "bosses", "companions", "villages", "residents",
     ]),
     ("Competitive games", ["weapons", "abilities", "matches"]),
     ("Drive", ["cars", "racing", "traffic", "planes"]),

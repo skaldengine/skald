@@ -42,13 +42,16 @@ Pictures go to `cache/calm`: `<path>.png` is the last frame, `<path>_ref.png` ho
 | `leaves` | The edges of leaves and needles stand still instead of being scattered anew in every frame |
 | `fade` | Levels of detail change at once instead of fading. The share should be negative |
 | `growth` | Leaves and blades double at once when the level of detail changes, instead of growing into it. The share should be negative |
+| `pictures` | Distant trees stay meshes instead of becoming [pictures](land.md#distant-trees). The share should be negative: a picture has mipmaps, a crown of leaves smaller than a pixel has none |
 | `lift` | Rays from distant characters start right at their surface. The mesh for rays is coarser there and a few frames old, so they would hit it and the character would be full of dark dots. The share should be negative |
 | `shine` | Surfaces that curve within a pixel stay as glossy as from nearby: scales, rivets and edges sparkle in the distance. The share should be negative |
-| `noise` | Four rays per pixel instead of one: shadows, indirect light and reflections |
+| `kept` | The graphics card keeps nothing from the frame before: every thing is sent again and the world for rays is built anew instead of being adapted. The share should be close to zero |
+| `glass` | Every pixel of glass is traced in full, without its [shortcuts](transparency.md#shortcuts) |
+| `noise` | Four rays per pixel instead of one: shadows, indirect light and reflections, and glass without its shortcuts |
 | `resolution` | Drawn at full resolution |
 | `upscaler` | FSR instead of Skald's own |
 | `sharpening` | No sharpening |
-| `indirect`, `reflections`, `fog`, `particles`, `wind`, `foam` | Without them. The reference is drawn without them too |
+| `indirect`, `reflections`, `fog`, `hair`, `particles`, `wind`, `foam` | Without them. The reference is drawn without them too |
 | `water_rays` | Sun and mirror image on water without scattered rays, in the reference too |
 
 A negative share means that the picture is calmer with it.
@@ -93,5 +96,6 @@ Without `walk` and `turn` the camera of the game stays in charge. `walk = [0, 0,
 If something restless is your own:
 
 - Thin geometry in the distance: give the model levels, or `far` if it does not matter there.
+- A thing that shows one of several poses, like the wings of a distant bird: change its `model` instead of hiding one thing and showing another. Then the engine knows where it was a frame ago.
 - A pattern in a shader that is finer than a pixel: let it fade to its mean before that. In a [shader of the game](shaders.md) `p.pixel()` is the width of a pixel in metres: `lerp(pattern, .5, saturate(p.pixel() * per_metre * 2))`. In the shaders of the engine `vnoise_seen` and `fbm_seen` do it by themselves.
 - A surface that moves by itself has to write where it was, see [Upscaling](upscaling.md#for-new-passes-and-shaders).

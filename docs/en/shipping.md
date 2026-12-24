@@ -9,7 +9,7 @@ In the [editor](editor.md#projects), *File* › *Build the game* does the same.
 
 `skald build` runs `check`, takes the player, which is the engine without its dev tools, and puts everything the game uses into `dist/<title>/`. The folder `art/` of a game, for scripts and files its models are made from, stays out. That needs a graphics card, because the assets are cooked in the process. The player comes with the engine. Only who has [built Skald from its sources](getting-started.md#build-from-source) needs Cargo here: then the player is compiled too, so that it contains the changes to the engine. `skald pack check` then reads the finished folder completely, as a last test before it goes out.
 
-All `.toml` and `.luau` files of the game folder come along, subfolders included, except `bots/` and `pictures/`. `pictures.toml` is there so that players can write a [report](graphics-cards.md#a-report-from-somebody-elses-computer) with `--report`. Of the models, textures and skies only those that a scene, a character or `preload` names. Recordings in `speech/` come along with their finished lip movements.
+All `.toml` and `.luau` files of the game folder come along, subfolders included, except `bots/` and `pictures/`. `pictures.toml` is there so that players can write a [report](graphics-cards.md#a-report-from-somebody-elses-computer) with `--report`. Of the models, textures and skies only those that a scene, a character or `preload` names. If the game [loads scene by scene](scene-format.md#gametoml), the textures of a material that no model wears and no other file of the game names stay out too. Recordings in `speech/` come along with their finished lip movements.
 
 ## What the folder contains
 
@@ -51,6 +51,14 @@ A server computes the whole world, so everything one bumps into, walks on or wai
 - Everything is in one `base.skp`. `--split` chooses another [way](#ways-to-split), the one in `game.toml` counts only for the game.
 - `--patch` does not work for it: copy the new folder over the old one while the server is not running.
 - For a server with Linux, run `skald build --server` on Linux. It needs `libasound2` and `libudev1`, although it plays nothing.
+
+## The first start on another computer
+
+A shader reaches the player half finished: `skald build` translates it into SPIR-V, which every card understands, and the driver of the card makes its own program from that. No other computer can do this step in advance, because the result fits only one card and one version of its driver. It costs up to several seconds for the largest shaders, so it must not happen while somebody plays.
+
+Therefore a finished game does all of it behind the progress bar of its first start: for 3D and for 2D, if it has scenes of both kinds, for landscapes, if any scene has one, and for [its own shaders](shaders.md). Nothing has to be set for that. The result is kept in `pipelines.bin` in the folder of the player, and the next start reads it. Every few seconds what is finished so far is written there: who closes the game during the first start does not begin again. After an update of the driver, or of the game if its shaders changed, the driver does its part once more.
+
+To see what a player sees at the first start, delete `pipelines.bin` in `%APPDATA%/<game>/` and start the finished game. Drivers keep a store of their own as well. To empty that too, use the settings of the driver or the *DirectX Shader Cache* entry of the Windows disk cleanup, depending on the card.
 
 ## Linux
 
@@ -100,8 +108,10 @@ max_size = "1900MB"
 | `split` | `"scenes"` | `"scenes"`, `"kinds"`, `"none"`, `"single"` or `"loose"`, see below |
 | `max_size` | `"none"` | No pack file gets larger, for example 1900MB |
 | `icon` | – | Square picture in the game folder |
+| `textures` | 0 | Longest edge of the textures in the finished game in pixels, for example 2048. 0 leaves them as they are. See [A smaller game](#a-smaller-game) |
+| `leave_out` | `[]` | Scenes that do not come along, for example `["probe", "gallery"]` |
 
-The way to split can also be chosen for a single build: `skald build --split scenes --max-size 1900MB`. Arguments win over the file.
+These can also be chosen for a single build: `skald build --split scenes --max-size 1900MB --textures 2048`. Arguments win over the file.
 
 | `split` | Files |
 |---|---|
@@ -114,6 +124,19 @@ The way to split can also be chosen for a single build: `skald build --split sce
 All pack files have to be there, whatever scene is played.
 
 `max_size` limits every pack file, for places that do not take large files: a GitHub release allows 2 GB, a FAT32 stick 4 GB. What does not fit continues in `base.2.skp`, `base.3.skp` and so on. Units are `MB`, `GB`, `MiB` and `GiB`. `none` lifts the limit.
+
+## A smaller game
+
+At the end, `skald build` prints what the space went to, for example `Inside: textures 2525.1 MB, models 1023.7 MB, sounds 42.0 MB`. `skald pack list` shows the same as `kinds`, and every single file. Textures are nearly always the largest part, and no packer makes them smaller: they are already in the format of the graphics card, which looks like noise to it. What helps:
+
+| | |
+|---|---|
+| `textures = 2048` | Cuts every texture of a material that is larger. A texture with 4096 pixels takes about 60 MB, one with 2048 about 15. Where a picture covers 2 m of wall, 2048 pixels are one per millimetre: the engine fetches more only when the camera is less than about a metre away. Your own files stay as they are, and nothing changes while you develop. Look at the closest views of the finished game before you decide. Skies, pictures of the interface and lamps are not cut. |
+| `leave_out = ["probe"]` | Scenes for trying things out, with every model and texture that only they need. The script of such a scene still comes along, because another scene may use it. `world:load("probe")` is an error in the finished game. |
+| `load = "scene"` | Then unused materials stay at home, see above. With `"all"` they come along, because a script may put the name of a material together. |
+| Fewer materials | Two walls can share a texture and differ in their `tint` and roughness. |
+
+The same content under two names is stored once.
 
 ## Updates
 
@@ -136,7 +159,7 @@ At the start, a game reads the packs that `skald.pack` lists, then every `patch*
 | `skald pack list FILE` | What a pack file holds, with the size of each file and the space it takes, as JSON |
 | `skald pack check FOLDER` | Reads the finished game completely and lists damaged and missing files. Also reports every file that contains the path of your user folder, even inside compressed assets. Exit code 1 if there is something to report. |
 
-A pack holds each file in blocks of 256 KB. Every block has a checksum and is compressed on its own with zstd, so that the engine can read any part of a file without the rest. Files that would shrink by less than 5 % are stored as they are. Cooked models and textures usually are, because they are compressed already.
+A pack holds each file in blocks of 256 KB. Every block has a checksum and is compressed on its own with zstd, so that the engine can read any part of a file without the rest. Two files with the same content in one pack share their blocks: their entries have the same offset. Files that would shrink by less than 5 % are stored as they are. Cooked models and textures usually are, because they are compressed already.
 
 | Part | |
 |---|---|

@@ -1,6 +1,6 @@
 //! Teilchen, wie das Spiel sie bestellt: Arten, Stöße und Uhrzeit. Bewegt werden sie auf der Karte, siehe
 //! `frame/effects`. Gegenstück der Speicherlayouts: shaders/effect_types.slang
-use crate::OwnLook;
+use crate::{FlowView, OwnLook};
 use bytemuck::{Pod, Zeroable};
 use glam::{Quat, Vec3};
 
@@ -20,9 +20,19 @@ pub const LOOK_STAR: u32 = 9;
 pub const LOOK_SHARD: u32 = 10;
 pub const LOOK_PAPER: u32 = 11;
 pub const LOOK_BUBBLE: u32 = 12;
+pub const LOOK_RING: u32 = 13;
+pub const LOOK_SHELL: u32 = 14;
+pub const LOOK_COIN: u32 = 15;
+/// Ab hier fehlt es in 2D-Szenen: Es liegt in einer Ebene im Raum oder haftet am Boden
+pub const LOOK_ARC: u32 = 16;
+pub const LOOK_RUNE: u32 = 17;
+pub const LOOK_CRACK: u32 = 18;
+pub const LOOK_STAIN: u32 = 19;
+pub const LOOK_VORTEX: u32 = 20;
+pub const LOOK_ZAP: u32 = 21;
 /// Diese beiden verbiegen nur, was hinter ihnen liegt
-pub const LOOK_HAZE: u32 = 13;
-pub const LOOK_SHOCK: u32 = 14;
+pub const LOOK_HAZE: u32 = 22;
+pub const LOOK_SHOCK: u32 = 23;
 /// So viele Farben kann eine Art zur Auswahl haben
 pub const PALETTE: usize = 6;
 
@@ -86,7 +96,8 @@ pub struct EffectKind {
     pub trail_width: f32,
     /// Platz in [`EffectsView::looks`] ab 1, 0 = keiner
     pub own: u32,
-    pub pad: u32,
+    /// So weit reicht der Bogen eines Hiebs, in rad, negativ von links nach rechts
+    pub sweep: f32,
 }
 
 fn both(p: u32) -> [f32; 2] {
@@ -126,7 +137,8 @@ pub struct EffectBatch {
     /// Weg der Quelle in der Zeit `span`
     pub step: [f32; 3],
     pub kind: u32,
-    /// Halbe Kanten des Ortes, `shape`: 0 Kasten, 1 Kugel, 2 Ring, 3 Oberfläche eines Dings
+    /// Halbe Kanten des Ortes, `shape`: 0 Kasten, 1 Kugel, 2 Ring, 3 Oberfläche eines Dings, 4 nur, was davon
+    /// höchstens `area[0]` von `pos` weg ist
     pub area: [f32; 3],
     pub shape: u32,
     pub vel: [f32; 3],
@@ -145,7 +157,7 @@ pub struct EffectBatch {
     pub first: u32,
     /// Platz der Quelle in `EffectsView::homes`, 0 = keiner
     pub home: u32,
-    /// Bei `shape` 3 das Ding, auf dem sie entstehen: im Spiel seine Kennung, für die Karte seine Zeile + 1
+    /// Bei `shape` 3 und 4 das Ding, auf dem sie entstehen: im Spiel seine Kennung, für die Karte seine Zeile + 1
     pub thing: u32,
     /// Vom Renderer gesetzt: Dreiecke einer Figur
     pub tris: u32,
@@ -205,4 +217,6 @@ pub struct EffectsView {
     /// Der erste Platz ist leer. Ohne solche Quellen fehlt auch er
     pub homes: Vec<EffectHome>,
     pub gusts: Vec<EffectGust>,
+    /// Strömende Feuer und Rauch, die nächsten zuerst
+    pub flows: Vec<FlowView>,
 }

@@ -1,5 +1,5 @@
 //! Was in `effects/<name>.toml` stehen darf: der Effekt und seine Quellen von Teilchen. Der Rest liegt in `around.rs`.
-use super::around::{GlowDesc, LampsDesc, NoiseDesc, PushDesc, VolumeDesc};
+use super::around::{FlowDesc, GlowDesc, LampsDesc, NoiseDesc, PushDesc, VolumeDesc};
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
 use skald_render::Shade;
@@ -10,9 +10,13 @@ use skald_render::Shade;
 pub struct EffectDesc {
     /// Weiter weg von der Kamera entsteht nichts, Meter
     pub range: f32,
+    /// So weit setzt er in Brand, was aus einem Stoff mit `burns` ist, Meter. 0 = gar nicht
+    pub ignites: f32,
     pub emitter: Vec<EmitterDesc>,
     /// Gerechneter Rauch und Brand
     pub volume: Vec<VolumeDesc>,
+    /// Feuer und Rauch, die in der Nähe wirklich strömen
+    pub flow: Option<FlowDesc>,
     /// Druckwelle, die alles Leichte ringsum wegbläst
     pub push: Option<PushDesc>,
     pub light: Option<GlowDesc>,
@@ -20,7 +24,16 @@ pub struct EffectDesc {
 }
 impl Default for EffectDesc {
     fn default() -> Self {
-        Self { range: 60.0, emitter: vec![], volume: vec![], push: None, light: None, sound: None }
+        Self {
+            range: 60.0,
+            ignites: 0.0,
+            emitter: vec![],
+            volume: vec![],
+            flow: None,
+            push: None,
+            light: None,
+            sound: None,
+        }
     }
 }
 
@@ -41,8 +54,24 @@ pub enum LookName {
     Shard,
     Paper,
     Bubble,
+    Ring,
+    Shell,
+    Coin,
+    Arc,
+    Rune,
+    Crack,
+    Stain,
+    Vortex,
+    Zap,
     Haze,
     Shock,
+}
+impl LookName {
+    /// Liegt in der Ebene der Quelle, statt sich zur Kamera zu drehen, wie `lies` in shaders/effect_types.slang
+    pub fn lies(self) -> bool {
+        use LookName::*;
+        matches!(self, Ring | Arc | Rune | Crack | Stain | Vortex)
+    }
 }
 #[derive(Clone, Copy, Deserialize, Serialize, Debug, PartialEq, Default)]
 #[serde(rename_all = "lowercase")]
@@ -79,6 +108,18 @@ pub enum When {
     #[default]
     Hit,
     End,
+}
+
+/// Was eine Quelle tut, solange `[flow]` ihres Effekts gerechnet wird
+#[derive(Clone, Copy, Deserialize, Serialize, Debug, PartialEq)]
+#[serde(rename_all = "lowercase")]
+pub enum InFlow {
+    /// Läuft weiter
+    Keep,
+    /// Setzt aus
+    Hide,
+    /// Beginnt erst über dem Kasten, dort, wo der gerechnete Rauch endet
+    Above,
 }
 
 /// Eine Quelle von Teilchen einer Art
@@ -142,6 +183,8 @@ pub struct EmitterDesc {
     pub stretch: Option<f32>,
     /// Umdrehung in Grad je Sekunde
     pub spin: f32,
+    /// So weit reicht der Bogen von `arc`, in Grad, negativ von links nach rechts
+    pub sweep: f32,
     /// Anteil der Bewegung ihrer Quelle, den sie mitmachen, solange sie leben
     pub follow: f32,
     /// Beschleunigung zu einem Punkt der Quelle hin, m/s², negativ von ihm weg. `orbit`: um ihre y-Achse herum
@@ -164,6 +207,8 @@ pub struct EmitterDesc {
     pub child_on: When,
     /// Wird auf schwachen Karten nicht ausgedünnt
     pub always: bool,
+    /// Vorgabe: Rauch und Flammen setzen aus, alles andere fliegt weiter
+    pub in_flow: Option<InFlow>,
 }
 impl Default for EmitterDesc {
     fn default() -> Self {
@@ -204,6 +249,7 @@ impl Default for EmitterDesc {
             lit: None,
             stretch: None,
             spin: 0.0,
+            sweep: 170.0,
             follow: 0.0,
             pull: 0.0,
             orbit: 0.0,
@@ -217,6 +263,7 @@ impl Default for EmitterDesc {
             child: String::new(),
             child_on: When::Hit,
             always: false,
+            in_flow: None,
         }
     }
 }

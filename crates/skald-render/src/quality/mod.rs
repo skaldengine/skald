@@ -80,12 +80,19 @@ pub struct Quality {
     pub denoise: u32,
     pub fog: Level,
     pub water: Level,
+    /// Feuer und Rauch in der Nähe strömen auf der Karte. Aus: überall Teilchen
+    pub smoke: Level,
+    /// Haare aus Materialien mit `groom`: wie viele ein Bild höchstens zeichnet, siehe `frame/hair/plan.rs`
+    pub hair: Level,
     /// Feinheit von Wolken und Niederschlag, 0.4 bis 2
     pub weather: f32,
     /// Anteil der Schneeflocken, der Gischt und der Partikel aus Skripten
     pub particles: f32,
     /// Anteil der Pflanzen und kleinen Dinge aus `[[scatter]]` ohne festen Körper
     pub plants: f32,
+    /// So viele Millisekunden darf kosten, was in Massen steht. Dauert es länger, werden Bäume früher zu Bildern, dann
+    /// stehen weniger Pflanzen. 0 = keine Grenze
+    pub masses_ms: f32,
     /// Ferne Leute und Schwärme rechnet die Karte. Aus: Jeder ist ein Ding für sich, wie in der Nähe
     pub crowd: bool,
     /// Schärfe der Texturen: 1 = ein Texturpunkt je Bildpunkt
@@ -118,9 +125,12 @@ impl Default for Quality {
             denoise: 4,
             fog: Level::High,
             water: Level::High,
+            smoke: Level::High,
+            hair: Level::High,
             weather: 1.0,
             particles: 1.0,
             plants: 1.0,
+            masses_ms: 8.0,
             crowd: false,
             textures: 1.0,
             memory: 0.84,

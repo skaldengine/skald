@@ -77,7 +77,7 @@ unsafe impl Send for Shelf {}
 
 impl Hands {
     pub fn new(gpu: &Arc<Gpu>) -> Result<Self> {
-        let mut staging = gpu.buffer("page trays", (TRAYS * PAGE) as u64, skald_gpu::gpu_location_upload())?;
+        let mut staging = gpu.buffer("page trays", (TRAYS * PAGE) as u64, skald_gpu::gpu_location_transit())?;
         let shelf = Shelf(staging.mapped().as_mut_ptr());
         let desk = Shared::default();
         desk.0.lock().unwrap().trays = (0..TRAYS).collect();

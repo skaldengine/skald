@@ -2,6 +2,8 @@
 
 `skald import` turns a model, a figure or a recorded motion into files of your game. In the [editor](editor.md), drop the file into the window. This page says what arrives and as what. The options are listed under [`skald import`](cli.md#skald-import-file).
 
+For crates, fences, trees and other everyday things you may not need a file at all: [Models in stock](models.md).
+
 ```sh
 skald import chair.glb
 skald import hero.fbx --name knight

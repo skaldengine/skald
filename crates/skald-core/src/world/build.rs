@@ -148,6 +148,7 @@ impl World {
         let mats = a.materials()?;
         let scape = Scape::new(height.as_ref());
         let models = grounds(a, &mats, scape.as_deref())?;
+        let effects = Library::load(a)?;
         Ok(Self {
             weather: Weather::new(&scene, height.as_deref(), seed).with_context(|| format!("scenes/{name}.toml"))?,
             entities: Default::default(),
@@ -172,7 +173,8 @@ impl World {
             wrecks: Wrecks::new(a.shards()?),
             cloths: Cloths { kinds: a.fabrics_loaded()?, ..Default::default() },
             fx: Fx::new(scene.flat.is_some()),
-            effects: Library::load(a)?,
+            fires: super::Fires::new(super::fires::kinds(&mats, &effects)?),
+            effects,
             ui: Ui::new(a.kit.clone()),
             audio: vec![],
             acoustics: scene.sound.space.then(|| Box::new(Acoustics::new(&scene.sound, book.surfaces.clone()))),
@@ -230,11 +232,7 @@ impl World {
             models,
             decal_materials: mats.iter().filter(|m| m.1.decal.is_some()).map(|m| m.0.clone()).collect(),
             shades: super::Shades::load(a, &mats),
-            clear_materials: mats
-                .iter()
-                .filter(|m| m.1.glass.as_ref().is_some_and(super::shoot::clear))
-                .map(|m| m.0.clone())
-                .collect(),
+            clear_materials: super::shoot::clear_ones(&mats),
             materials: mats.into_iter().map(|m| m.0).collect(),
             pictures: a.lamp_pictures(),
             chars: HashMap::new(),

@@ -1,14 +1,16 @@
 //! Wie genau jede Figur in diesem Bild sein muss, und ihr Platz im gemeinsamen Speicher.
-use super::{Skin, Skins};
+use super::{Skin, Skins, faces};
 use crate::{
     Instance,
     frame::{Turn, eye::Eye},
-    res::{POOL, Resources},
+    res::Resources,
 };
 use anyhow::Result;
 use glam::Vec3;
 use skald_asset::Mesh;
-use std::collections::BTreeMap;
+use skald_gpu::Cmd;
+use skald_work::{gather, part};
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Was eine Figur braucht, bevor der gemeinsame Speicher verteilt ist
 struct Want {
@@ -26,7 +28,16 @@ struct Want {
 
 /// Für jede Figur entscheiden, wie viele Ecken und welches Raytracing-Netz dieses Bild braucht.
 /// Figuren in der Ferne kosten dadurch fast nichts, außerhalb des Bildes bewegt sich nur ihr Schatten.
-pub fn place(res: &mut Resources, things: &[Instance], eye: &Eye, turn: Turn, n: u64) -> Result<Skins> {
+/// `hairy`: Auf ihnen wachsen Haare, sie brauchen immer das nahe Netz dafür
+pub fn place(
+    cmd: &Cmd,
+    res: &mut Resources,
+    things: &[Instance],
+    (eye, turn): (&Eye, Turn),
+    hairy: &BTreeSet<u32>,
+    n: u64,
+) -> Result<Skins> {
+    part!("figures");
     let mut all = wants(res, things, eye, n);
     for w in &mut all {
         let k = &mut res.skinned[w.s as usize];
@@ -37,13 +48,14 @@ pub fn place(res: &mut Resources, things: &[Instance], eye: &Eye, turn: Turn, n:
         };
         w.error = k.level;
     }
-    let out = share(res, &all);
+    let out = share(res, &all, hairy);
     for (s, p) in &out {
         if p.near && res.skinned[*s as usize].near.is_none() {
             let b = res.gpu.dynamic_blas(&res.skin_geo(res.skinned[*s as usize].mesh, false, 0))?;
             res.skinned[*s as usize].near = Some(b);
         }
     }
+    faces(cmd, res, &out, n);
     Ok(out)
 }
 
@@ -51,17 +63,24 @@ pub fn place(res: &mut Resources, things: &[Instance], eye: &Eye, turn: Turn, n:
 fn wants(res: &Resources, things: &[Instance], eye: &Eye, n: u64) -> Vec<Want> {
     let cam = eye.pos;
     let mut fine = 0;
-    let mut who: Vec<_> =
-        things.iter().filter_map(|i| Some((i.skinned?, i.spot(cam)?, i.lod_bias, !i.body.is_empty()))).collect();
+    // Unter tausenden Dingen sind wenige Figuren, danach suchen alle Kerne
+    let mut who: Vec<_> = gather(things.len(), 1024, |r, out| {
+        out.extend(things[r].iter().filter_map(|i| Some((i.skinned?, i.spot(cam)?, i.lod_bias, !i.body.is_empty()))));
+    });
     who.sort_by(|a, b| a.1.0.distance_squared(cam).total_cmp(&b.1.0.distance_squared(cam)));
     let mut all = vec![];
+    let mut new = 0;
     for (s, (pos, scale), bias, free) in who {
         let k = &res.skinned[s as usize];
         let m = &res.meshes[k.mesh as usize];
         let size = (m.radius + m.center.length()) * scale * 1.3;
         let d = pos.distance(cam);
         let seen = eye.frustum[..4].iter().all(|p| Vec3::from_slice(p).dot(pos) + p[3] > -size);
-        let near = d < 11.0 * scale.max(0.6) && fine < 6;
+        // Das genaue Netz einer Figur entsteht, wenn sie das erste Mal nahe ist. Kommen mehrere zugleich, eines je Bild,
+        // sonst stockt es. Wer gerade erst auftaucht, hat noch keines, das so lange reichte
+        let have = k.near.is_some() || k.fresh || new == 0;
+        let near = d < 11.0 * scale.max(0.6) && fine < 6 && have;
+        new += (near && k.near.is_none()) as usize;
         fine += near as usize;
         // Kleinster Fehler, der von hier aus noch erlaubt ist: geometry.slang benutzt genau denselben Wert
         // Kein `clamp`: Liegt eine Figur ganz unter ihrem Ursprung, ist die obere Grenze negativ
@@ -89,15 +108,21 @@ fn wants(res: &Resources, things: &[Instance], eye: &Eye, n: u64) -> Vec<Want> {
 }
 
 /// Den gemeinsamen Speicher für verformte Ecken verteilen.
-fn share(res: &Resources, all: &[Want]) -> Skins {
-    let limit = POOL * 32;
-    let verts = |w: &Want, more: f32| {
+fn share(res: &mut Resources, all: &[Want], hairy: &BTreeSet<u32>) -> Skins {
+    let verts = |res: &Resources, w: &Want, more: f32| {
         let m = &res.meshes[res.skinned[w.s as usize].mesh as usize];
-        let rt = m.rt_need[!w.near as usize];
+        let hair = if w.seen && hairy.contains(&w.s) { m.turf_need() } else { 0 };
+        let rt = m.rt_need[!w.near as usize].max(hair);
         (if w.seen { Mesh::need(&m.info, w.error[0].min(w.error[1]) * more).max(rt) } else { rt }).min(m.vertex_count)
     };
     // Stehen zu viele Figuren direkt vor der Kamera, werden alle gemeinsam etwas gröber
-    let total = |more: f32| all.iter().map(|w| (verts(w, more) as u64 * 32).next_multiple_of(256)).sum::<u64>();
+    let sum = |res: &Resources, more: f32| {
+        all.iter().map(|w| (verts(res, w, more) as u64 * 32).next_multiple_of(256)).sum::<u64>()
+    };
+    let need = sum(res, 1.0);
+    let limit = res.skin_room(need);
+    let res = &*res;
+    let total = |more: f32| sum(res, more);
     let mut more = 1.0;
     while more < 1e4 && total(more) > limit {
         more *= 1.2;
@@ -105,7 +130,7 @@ fn share(res: &Resources, all: &[Want]) -> Skins {
     let mut out = BTreeMap::new();
     let (mut at, mut full) = (0u64, false);
     for w in all {
-        let mut n = verts(w, more);
+        let mut n = verts(res, w, more);
         full |= at + n as u64 * 32 > limit;
         if full {
             // Die fernsten bleiben weg. Auf dem Platz der ersten zerrissen sie die Figur direkt vor der Kamera
@@ -126,7 +151,7 @@ fn share(res: &Resources, all: &[Want]) -> Skins {
         at = (at + n as u64 * 32).next_multiple_of(256);
     }
     if full {
-        log::warn!("too many characters at once: at most {} million vertices fit into memory", POOL / 1_000_000);
+        log::warn!("too many characters at once: at most {} thousand vertices fit into memory", limit / 32_000);
     }
     out
 }

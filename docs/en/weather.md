@@ -75,6 +75,7 @@ Distant things fade into the colour of the air in front of them. That needs no k
 `[weather]` takes over some keys of `[env]`:
 
 - `clouds`, `snow_cover` and the falling flakes of `snowfall` have no effect. `snowfall` only sets how fast tracks fill up.
+- The wind makes the waves of a [`sea`](scene-format.md#a-sea-made-by-the-wind): it takes about a minute to follow a new state.
 - `wind` is a factor on the wind of the state: 1 leaves it as it is, 0 makes it calm.
 - The fog of the state is added to `fog`, and thick clouds raise `exposure` a little.
 
@@ -172,7 +173,7 @@ end)
 if world.sky.sun.y < 0 or world.weather.rain > 0.3 then lantern.power = 8 end
 ```
 
-Wind also pushes plants, cloth, fog, particles and clouds. Everything random comes from the engine, a recording rains the same way again.
+Wind also pushes plants, cloth, fog, smoke, particles, clouds, planes and, once it is more than a breeze, [boats](scene-format.md#boats-and-things-that-float). `world:wind(pos)` says what blows at a place. Everything random comes from the engine, a recording rains the same way again.
 
 On the command line: `skald set sky.time 19.5`, `skald set weather.state storm`, `skald set weather.wet 1`. `skald state` shows the readings.
 

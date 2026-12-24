@@ -7,6 +7,7 @@ use std::sync::Arc;
 pub struct Passes {
     pub(crate) geometry: geometry::Geometry,
     pub(super) figures: figures::Figures,
+    pub(super) hair: hair::Hair,
     pub(crate) indirect: indirect::Indirect,
     pub(crate) lighting: lighting::Lighting,
     pub(super) denoise: denoise::Denoise,
@@ -46,6 +47,7 @@ impl Passes {
         Ok(Self {
             geometry: geometry::Geometry::new(gpu, pl)?,
             figures: figures::Figures::new(pl),
+            hair: hair::Hair::new(pl),
             indirect: indirect::Indirect::new(pl),
             lighting: lighting::Lighting::new(gpu, pl)?,
             denoise: denoise::Denoise::new(pl),

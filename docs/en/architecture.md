@@ -88,11 +88,13 @@ These are the passes in order. The names in the first column are the ones `skald
 |---|---|
 | `tracks+sky` | Updates the snow trail map (2048² texels over 48 m around the camera; where it moves on, earlier tracks come back from memory) and draws the sky into a 512 × 256 map with mips, used for ambient light and misses |
 | `characters` | Skins characters in a compute shader |
-| `world (rt)` | Refits or rebuilds the acceleration structures of the characters, rebuilds the top-level structure. Runs beside the geometry, see below |
+| `world (rt)` | Refits or rebuilds the acceleration structures of the characters, then the top-level structure: refitted when only a few things moved, left alone when nothing changed at all. Runs beside the geometry, see below |
 | `select` | Culls scattered copies and instances, then walks down the cluster trees, then culls clusters. Splits near triangles that have [relief](#relief) |
+| `portraits` | Only while a new kind of tree comes into view: takes its [pictures](#pictures-of-distant-trees), four per frame |
 | `geometry` | Draws the surviving clusters with mesh shaders into a visibility buffer: one number per pixel that names cluster and triangle |
 | `recheck` | Rebuilds the depth pyramid, tests again what was hidden last frame, draws what became visible |
 | `materials` | Looks up the triangle of every pixel, evaluates its material and writes the G-buffer |
+| `hair`, `hair shadow` | Only with figures whose material has [`groom`](hair.md) near the camera. `hair` runs after the geometry: a few hundred guides per coat are simulated, all other hairs follow the nearest three, what is hidden drops out, the rest is drawn as narrow bands that write only their number, and each pixel then gets colour, direction and motion of its hair. From there on it is lit like everything else. `hair shadow` darkens the sunlight after denoising by the hairs that lie in front |
 | `light cache`, `light field` | Renews a part of the remembered indirect light, see [below](#remembered-light). Beside the geometry |
 | `lamps` | Sorts the lamps into a grid around the camera and picks one for every pixel |
 | `light (rt)` | Traces sun shadow, one lamp, one indirect ray and one reflection ray per pixel |
@@ -100,9 +102,12 @@ These are the passes in order. The names in the first column are the ones `skald
 | `fog` | Lights and integrates a 160 × 90 × 72 fog volume that reaches as far as `fog_far`, 70 m unless the scene says otherwise. Every cell sends one ray to the sun and one to a lamp. Mist is added here. Cells behind walls are skipped. |
 | `composite` | Combines surfaces, light, fog, fire, stars and aurora |
 | `waves`, `river`, `water` | Only in scenes with water. Three wave fields by Fourier transform. The current of rivers on a 512 × 512 grid that moves with the camera: rays find obstacles, a pressure solve lets the water flow around them. 14,000 drops and wisps of spray that collide with rocks, and the rings around whatever moves in the water. Then the surface with traced reflections, refraction, foam and light on the bed, and waterfalls as a volume with 14 steps per ray |
-| `moving water` | Only in scenes with water that [rises and runs](scene-format.md#water-that-rises-and-runs) or has a swell. The processor computes the shallow water equations, conserving momentum and mass, on the grid of `sim`. The card takes over the cells around the camera and keeps a window of 96 × 96 m in cells of 12.5 cm with the surface, the foam that drifts on it and the height up to which the ground is wet |
+| `open sea` | Only in scenes with a [`sea`](scene-format.md#a-sea-made-by-the-wind). Turns the list of waves the processor made from the wind and brings it into space: two fields of 256 × 256, 1187 m and 211 m wide, by Fourier transform. Then the foam on breaking crests, and the wakes of up to four boats in a window of 384 m. The game computes the same list on 128 × 128 for boats and swimmers |
+| `moving water` | Only in scenes with water that [rises and runs](scene-format.md#water-that-rises-and-runs) or has a swell or a `sea`. The processor computes the shallow water equations, conserving momentum and mass, on the grid of `sim`. The card takes over the cells around the camera and keeps a window of 96 × 96 m in cells of 12.5 cm with the surface, the foam that drifts on it and the height up to which the ground is wet |
+| `flow` | Fire and smoke nearby: where walls are in the grid (rays), air, heat and smoke one step further, pressure, light in the smoke. Only grids whose turn it is, so that the time per frame stays fixed |
+| `smoke` | The view through these grids, for every fourth pixel, just before `particles` lays it over the picture |
 | `effects` | Particles: birth, movement, collision, light and order, all on the graphics card |
-| `glass light`, `glass beams`, `glass find`, `glass` | Only with [glass and veils](transparency.md). `glass light` colours the sun behind them. `glass beams` sends a grid of 97 × 97 rays through up to 16 bodies and draws where the light lands. `glass find` marks the tiles of 8 × 8 pixels that show something transparent, `glass` follows the view through all layers there |
+| `glass light`, `glass beams`, `glass find`, `glass` | Only with [glass and veils](transparency.md). `glass light` colours the sun behind them. `glass beams` sends a grid of 97 × 97 rays through up to 16 bodies and draws where the light lands. `glass find` marks the tiles of 8 × 8 pixels that show something transparent, `glass` follows the view through all layers there, for every second pixel and wherever neighbours disagree. Its shortcuts have switches of their own, see [Shortcuts](transparency.md#shortcuts) |
 | `particles` | Draws snowflakes, spray, trails and particles. What is behind glass comes before `glass` |
 | `upscale` | Temporal anti-aliasing and upscaling to the output resolution, by one of [several methods](upscaling.md) |
 | `lens` | Depth of field, only with an open aperture |
@@ -112,6 +117,8 @@ These are the passes in order. The names in the first column are the ones `skald
 | `ui` | Interface, on the drawn and on the computed picture. Then colours for HDR, gamma and colour blindness, only when one of them is set |
 
 Everything up to `particles` runs at the internal resolution, by default 67 % of the output per axis. The last passes run at full resolution.
+
+Three groups of images lie in the same memory, because no two are needed at the same time: the noisy light with the first half of `denoise`, the images of `water`, and depth of field with the glow of `post`. Each group begins with `cmd.anew(…)`, which says that the old content is worthless and waits until the group before is done (`targets.rs`, `Gpu::images_in_turn`). An image whose content the next frame reads must never go in there.
 
 `world (rt)` needs nothing that `select` to `materials` draw, so it runs at the same time on a second queue that can only compute, if the card has one. `light (rt)` waits for it. Models and textures are uploaded on another queue of that kind. For this a frame is recorded into several command buffers, and timeline semaphores say who waits for whom. With a single queue the same commands run one after the other. See [Work beside drawing](graphics-cards.md#work-beside-drawing).
 
@@ -133,13 +140,21 @@ Leaves whose shape a texture cuts out stay rectangles at every level: two become
 
 The CPU submits a list of instances: characters and everything a script can move. A compute shader tests each against the view frustum, its projected size and last frame's depth pyramid. Every mesh has a tree over its cluster groups, whose nodes know the largest error below them. The shader walks down these trees level by level and skips whole branches that are outside the view, hidden or finer than needed. What remains are single clusters, where it applies the error test and drops those that face away. The result is one indirect mesh shader draw.
 
-`[[scatter]]` without `collide` becomes a field: the copies lie on the graphics card once, in blocks of 64 neighbours, and are never touched by the CPU again. The shader tests the blocks, then the copies of the visible ones, and only what passes gets a row in the instance table. A million copies therefore cost memory (32 bytes each) and a fraction of a millisecond, no matter how many the CPU could handle.
+`[[scatter]]` without `collide` becomes a field: the copies lie on the graphics card once, in blocks of 64 neighbours, and are never touched by the CPU again. The shader tests the blocks, then the copies of the visible ones, and only what passes gets a row in the instance table. The rows of all other things stay on the card as well: every frame compares them with the last one and sends only what differs, so nobody has to report what moved. A million copies therefore cost memory (32 bytes each) and a fraction of a millisecond, no matter how many the CPU could handle.
 
 Rays need more: every copy near enough to throw a visible shadow, up to 24,000, gets a row and one or more entries in the ray tracing world. These rows stay on the card as well. The CPU looks after them block by block on all cores, each block in one of eight frames, the closest ones at once. A block is only worked out again when the camera moved, a finer mesh arrived or a copy disappeared, and only blocks that changed are sent. A single picture works out all of them, so it does not depend on the frames before.
 
 Clusters that were hidden according to last frame's depth go on a second list. After the first pass the depth pyramid is rebuilt from the current frame and that list is tested again, so a surface that has just come into view appears in the same frame.
 
-A frame has room for 32,768 instances from the CPU, a million visible copies from fields, and a million clusters. `skald perf` shows under `lists_full` how close the fullest list is to its limit.
+A frame has room for 32,768 instances from the CPU, a million visible copies from fields, a million clusters and 131,072 pictures of trees. `skald perf` shows under `lists_full` how close the fullest list is to its limit.
+
+### Pictures of distant trees
+
+Leaves smaller than a pixel cost as much as large ones and only flicker. So a tree of a field that is about 72 pixels tall becomes a picture of itself. `shaders/portrait_bake.slang` takes 8 × 8 of them with rays, from directions spread over the upper hemisphere, 80 × 80 pixels each, against the ray tracing meshes the tree has anyway, in a small world of its own. No model needs new files for it. One sheet holds colour and coverage, the normal and the depth, and how open and how translucent a place is, all multiplied by the coverage so that the mipmaps are right.
+
+The copy still gets its row in the instance table, but instead of walking its cluster tree the shader puts it on a list of its own. A mesh shader draws one quad in front of its bounding sphere. The fragment shader follows the view through the picture twice, first to the depth found there and then to where it really hits, moves it by the same wind as the mesh, and writes a depth and the number of the picture into the visibility buffer. `resolve_portrait` turns that into the G-buffer, with the snow, tint and light through leaves of the material. Everything after that, shadows, light, fog and motion, does not know the difference. Which of the three nearest directions a pixel takes is a matter of chance, as is the change from the mesh, and the temporal filter averages both.
+
+`crates/skald-render/src/frame/portraits/` decides which kinds get a sheet (`wish.rs`) and holds the limit in milliseconds (`budget.rs`).
 
 ### Pages
 

@@ -1,4 +1,6 @@
 //! Wasser in der Welt: Wie hoch steht es hier, was schwimmt darin, was richtet das Schwimmende an?
+mod sea;
+
 use super::things::CHAR;
 use super::{Event, Scape, World};
 use crate::{
@@ -58,14 +60,21 @@ impl World {
     }
     /// Boden oder Wasserspiegel, was höher liegt
     pub fn surface(&self, x: f32, z: f32) -> f32 {
-        self.ground(x, z) + self.depth(x, z)
+        let g = self.ground(x, z);
+        g + self.over(x, g, z)
     }
     /// Wassertiefe über dem Boden, 0 = trocken
     pub fn depth(&self, x: f32, z: f32) -> f32 {
-        let g = self.ground(x, z);
-        self.wet(Vec3::new(x, g, z)).map_or(0.0, |w| (w.y - g).max(0.0))
+        self.over(x, self.ground(x, z), z)
+    }
+    /// Dasselbe, wenn die Höhe `g` des Bodens schon bekannt ist: Auf einer Landschaft kostet sie mehr als alles andere
+    fn over(&self, x: f32, g: f32, z: f32) -> f32 {
+        let Some((s, _)) = self.level().at(Vec3::new(x, g, z)) else { return 0.0 };
+        // Manche Gewässer kennen ihre Tiefe selbst und liegen trocken, wo sie null ist
+        if s.depth > 0.0 { (s.y - g).max(0.0) } else { 0.0 }
     }
     pub(super) fn begin_water(&mut self) {
+        self.feel_air();
         self.settle_pools();
         self.pools.begin(&self.water, &mut self.phys, self.height.as_deref());
     }
@@ -80,6 +89,7 @@ impl World {
             return;
         }
         let (time, eye) = (self.lead + self.time, self.eye(Vec3::ZERO));
+        self.feel_air();
         self.pools.step(&self.water, &mut self.phys, self.height.as_deref(), self.dt, time, eye);
         self.weigh_down();
         let mut out = Wake::default();
@@ -103,11 +113,15 @@ impl World {
                 &mut out,
             );
         }
+        let (wind, dt) = (self.wind(), self.dt);
+        let Self { phys, yard, .. } = self;
+        phys.blow_boats(dt, &|p| yard.air(wind, p));
         self.drops.append(&mut out.drops);
         self.pools.pushes.append(&mut out.pushes);
         for (entity, pos, speed, size) in out.splashes {
             self.plunge(entity, pos, speed, size);
         }
+        self.tend_sea();
     }
     /// Etwas ist mit `speed` m/s ins Wasser gefallen
     pub(crate) fn plunge(&mut self, entity: u32, pos: Vec3, speed: f32, size: f32) {

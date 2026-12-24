@@ -115,6 +115,14 @@ impl Follow {
             succeeds: false,
         }
     }
+    /// Er sitzt auf diesem Platz. War sein alter schon vergeben, ist er dort für alle ein Neuer: Dann beginnt auch hier
+    /// die Szene von vorn, sonst spielte er weiter mit einer Figur, die es nicht mehr gibt
+    fn seated(&mut self, seat: usize, again: bool) {
+        if let Some(h) = self.here.as_mut().filter(|_| !again || seat != self.seat) {
+            h.0 = !h.0;
+        }
+        self.seat = seat;
+    }
     /// Alles, was an der Welt hing, gilt nicht mehr
     pub fn fresh(&mut self) {
         self.mirror.reset();
@@ -175,9 +183,9 @@ impl Net {
                     }
                 }
                 News::Card { data, .. } => drop(self.state_card(&data)),
-                News::Joined { seat, .. } => {
+                News::Joined { seat, again } => {
                     if let Some(f) = self.role.follow() {
-                        f.seat = seat.min(self.rules.seats() - 1);
+                        f.seated(seat.min(self.rules.seats() - 1), again);
                         self.memory.hold(f.door.memory());
                     }
                 }

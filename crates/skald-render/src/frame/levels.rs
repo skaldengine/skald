@@ -48,8 +48,9 @@ impl Levels {
         // Doppelt gezeichnet wird höchstens etwa jeder dreißigste Cluster. Die Grenze gilt für einen ganzen Übergang
         if self.turn == Turn::Start {
             let share = c.leaving as f32 / c.clusters.max(1) as f32;
+            // Weit darüber gleich in großen Schritten: Sonst zahlen die ersten Bilder eines schnellen Laufs
             let k = if share > 0.03 {
-                1.5
+                (share / 0.03).sqrt().clamp(1.5, 4.0)
             } else if share < 0.015 {
                 0.9
             } else {

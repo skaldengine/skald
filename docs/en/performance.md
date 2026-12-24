@@ -15,18 +15,19 @@ gpu_budget_ms = 15   # optional, default 90 % of the frame time
 - **Hiding.** Clusters outside the view or behind something else are not drawn. A block of 64 plants that was hidden in the last picture is not looked at plant by plant, only checked once more as a whole, so nothing appears late.
 - **Resolution.** In a window, the internal resolution moves between 45 and 75 percent of the output. It drops when frames arrive late and the card is over budget, and rises when there is room. The result is reconstructed to full size over several frames, see [Upscaling](upscaling.md).
 - **Light.** Rays are traced at the internal resolution and denoised. Instances that would be smaller than about three pixels are left out of ray tracing.
-- **Streaming.** Textures are loaded only as fine as they appear on screen, and become finer as the camera approaches. Models and textures arrive on a background thread. When graphics memory gets tight, everything becomes a little coarser instead of failing.
+- **Streaming.** Textures are loaded only as fine as they appear on screen, and become finer as the camera approaches. Models and textures arrive on a background thread. When graphics memory gets tight, everything becomes a little coarser instead of failing, see [memory](#when-graphics-memory-is-short).
 - **Assets.** Meshes, textures and shaders are converted once and stored in `cache/`. Only what changed is converted again.
 
 The player chooses a [quality](settings.md#quality), and the first start chooses it for them. Build and measure at `high`, which is what the dev mode shows, then look at `low` once: `skald settings graphics.preset low`.
 
-Eight more values exist only for trying things out, through `skald set`. They last until the next change of the settings:
+Ten more values exist only for trying things out, through `skald set`. They last until the next change of the settings:
 
 | Key | Default | |
 |---|---|---|
 | `quality.scale` | 0.67 | Internal resolution, 0.33 to 1. Setting it turns the automatic resolution off. |
 | `quality.gi` | true | Indirect light |
 | `quality.cache` | false | Indirect light is remembered in the world, see [Architecture](architecture.md#remembered-light). Off: every ray estimates it. Costs 0.5 to 0.8 ms and 20 MB. New and not yet better than off everywhere, therefore off |
+| `quality.masses_ms` | 8 | Milliseconds that `select`, `geometry` and `recheck` may take together, 0 = no limit. Above it trees [become pictures](land.md#distant-trees) closer to the camera, and if that is not enough, fewer plants of a landscape stand at once, down to 40 percent. Both happen slowly, over seconds. 6 at `low`, 7 at `medium`, 12 at `ultra`, no limit at `cinematic` and in pictures that stand alone |
 | `quality.crowd` | false | People and swarms of a [simulation](simulation.md#looks) beyond about 116 m become one field: the processor touches them once per step of the simulation, the card moves them in between. New and not yet measured, therefore off |
 | `quality.lod` | 2.2 | Permitted geometry error in pixels |
 | `quality.fade` | 0.15 | Seconds a level of detail takes to fade into the next, 0 = at once. 0 at `low` |
@@ -53,7 +54,7 @@ skald perf --at gate --memory
   "clusters": 43587,
   "triangles": 1803454,
   "vram_mb": [5677, 7007],
-  "geometry": { "pages": [2210, 3584, 8192], "missing": 0, "coarser": 1.0, "ray_parts": 412, "ray_mb": 310, "lists_full": 0.21, "fading": 940 },
+  "geometry": { "pages": [2210, 3584, 8192], "missing": 0, "coarser": 1.0, "ray_parts": 412, "ray_mb": 310, "lists_full": 0.21, "fading": 940, "tree_pictures": 5200 },
   "lights": { "on": 28, "visible": 3 },
   "warnings": []
 }
@@ -61,7 +62,7 @@ skald perf --at gate --memory
 
 This example shows the format and is shortened. It is not a benchmark.
 
-`geometry` shows the state of streaming: pages in use, pages there is memory for now, and at most; `missing` pages on their way; `coarser` above 1 means that memory is short and detail was reduced; `lists_full` above 1 means that something is missing in the picture; `fading` clusters are drawn twice because their level of detail is changing, about 3 percent of all at most.
+`geometry` shows the state of streaming: pages in use, pages there is memory for now, and at most; `missing` pages on their way; `coarser` above 1 means that memory is short and detail was reduced; `lists_full` above 1 means that something is missing in the picture; `fading` clusters are drawn twice because their level of detail is changing, about 3 percent of all at most; `tree_pictures` are distant trees drawn as [pictures](land.md#distant-trees).
 
 Look at `budget_ms` first, then at the pass at the top of the list. `fps_possible` counts GPU time only. `world (rt)` and `fog` run [beside the geometry](graphics-cards.md#work-beside-drawing) on most cards. The passes then add up to more than `gpu_ms`, and geometry gets a little slower while the frame gets faster.
 
@@ -79,8 +80,18 @@ Look at `budget_ms` first, then at the pass at the top of the list. `fps_possibl
 | `fog` | Volumetric fog | Constant, less when walls are near | |
 | `dust` | Motes in the air | Only with `dust` | |
 | `waves`, `river`, `water` | Waves, current and spray, water surface | Water that fills the screen. Computed water also takes processor time | Larger `cell` in `sim`, a smaller `size` |
+| `open sea`, `moving water` | Waves, foam and wakes of a [`sea`](scene-format.md#a-sea-made-by-the-wind), the window around the camera for foam and wet shores | Constant, however far the sea reaches. Boats under way add their wakes | `graphics.water = "low"` leaves out the waves of the wakes and one layer of ripples |
+| `hair`, `hair shadow` | Single hairs from [`groom`](hair.md#cost), their shadow on each other. Missing when no such figure is near | A coat that fills the picture | `graphics.hair`, shorter `length` |
 | `glass find`, `glass`, `glass light` | Finding, tracing and lighting of [glass and veils](transparency.md#cost), patterns of light. Missing when nothing transparent is in view | Glass that fills the screen, many layers, cut stones close up | Lower `bounces`, `thin` for panes |
 | `tracks+sky`, `particles`, `composite`, `upscale`, `post`, `frame generation` | Snow tracks and sky, particles, composition, upscaling, post-processing, computed frames | Small and mostly constant | |
+
+```sh
+skald perf savings                      # what each shortcut of the renderer is worth here
+skald perf --without glass_half,glass_rest
+skald look --without all                # the picture without any of them
+```
+
+The renderer leaves out work where nobody should notice it, so far for [glass](transparency.md#shortcuts). `savings` switches these shortcuts off one at a time and measures again. `ms` is the time of the passes in question without the shortcut, `saves_ms` how much longer that takes. The numbers do not add up: two shortcuts can save the same ray. What is smaller than the difference between `ms` and `ms_again` is chance. If `saves_ms` is negative on your card, the shortcut costs more than it saves there.
 
 `skald change` reports GPU time and memory before and after every edit. It warns when a change costs more than 12 percent and more than 0.4 ms.
 
@@ -139,13 +150,27 @@ skald perf --memory            # GPU time, and the largest allocations of graphi
 
 A texture set at 4096 × 4096 takes about 64 MB of graphics memory, at 2048 × 2048 about 16 MB. Only the part that can be seen is loaded: a set that appears no closer than 20 m away takes a few MB. The engine uses at most 84 percent of the memory and releases what no scene needs from 60 percent on. Repeated models cost memory only once.
 
+### When graphics memory is short
+
+A card with 6 GB, or one that other programs fill, gets the same picture with less detail. This happens in stages, each before the next is needed:
+
+1. What no scene needs goes. Then roughness, metal and occlusion of large textures get half as wide, which saves a quarter of the memory of all textures and is hard to see. If that is not enough, textures become coarser until the game stays within its share (`graphics.texture_memory`).
+2. Pages of geometry and ray tracing meshes stop growing while less than 4 percent of the memory that Windows allows is free. Fine parts that were not used for a moment go, and the allowed error rises a little.
+3. If the card still refuses, that one buffer or picture goes to main memory. The game gets slower instead of ending, says so in the log, and leaves less to textures from then on.
+
+Only when main memory is full as well does the game end with a message that names what did not fit.
+
+To see your game on a smaller card than yours, set `SKALD_VRAM` to its megabytes: `SKALD_VRAM=6000 skald shot --memory -o small.png`. Everything above then happens as if the card had no more.
+
 ## Start
 
-Shaders, the files of the game, the world of the first scene, models and textures load at the same time on several cores. Textures come coarse first, and before the first picture those that are seen from close up get finer for at most 0.8 s. The rest sharpens while the game runs. The log of `skald play` says where the time went (the numbers here only show the format):
+Shaders, the files of the game, the world of the first scene, models and textures load at the same time on several cores. Textures come coarse first, and before the first picture those that are seen from close up get finer for at most 0.15 s. The rest sharpens while the game runs. The log of `skald play` says where the time went (the numbers here only show the format):
 
 ```
 Loaded after 2.4 s (files 0.2, shaders 0.3, basics 0.4, models 0.7, world 0.1, textures 0.6), …
 ```
+
+The first start of a game also converts its pictures into the format of the graphics card, which takes most of the time for large ones. In a window, only the levels up to 512 × 512 are converted before the first picture. The full pictures follow while the game runs: first those that are seen from close up, then all others, on half of the cores and behind the game. Close the game earlier and the next start continues with what is missing. Measure frame times from the second start on. Everything without a window (`skald dev --headless`, `shot`, `compare`, `test`, `build`) converts all of it first, so that pictures are always the same.
 
 `shaders` is long only the first time after an update of the driver or the engine. A long `world` usually means `[[scatter]]` on models with many triangles or a missing file of [ways](ai.md). Models, textures and sounds that `skald build` has packed need no conversion.
 
@@ -219,7 +244,7 @@ skald perf hitches 3     # one of them with every frame and everything that ran 
 
 Commands, saved files, loading screens and resizing the window do not count. A finished game records only when it is started with `--hitches`, into `%APPDATA%/<game>/hitches/`.
 
-All pipelines are built before the first frame, with a progress bar, and the driver's result is stored on disk. So none can cause a hitch later, except in dev mode when a shader file changes.
+A finished game builds every pipeline that one of its scenes needs before the first frame, with a progress bar, and stores the driver's result on disk, see [The first start](shipping.md#the-first-start-on-another-computer). So none can cause a hitch later. While you develop, only those of the first scene are built at the start: the first landscape, and the first 3D scene after a 2D one, make the picture stop once. A changed shader file does too.
 
 `skald play --bot NAME --bench 60 --no-vsync` lists the slowest frames. `step_ms` is the time in scripts and physics, `draw_ms` the time for preparing the picture, `wait_ms` the time spent waiting for the graphics card, its driver and the screen, `slower_passes` what took longer there than usual, `longest_parts` what the processor did in that frame. `parts` lists the average of all frames, `start_s` is the time from starting the program to the first picture of the game, `over_budget` what broke a [limit](#limits-for-a-scene). A long `step_ms` at a scene change means that the scene was not [prepared](scripting.md#scene-changes).
 

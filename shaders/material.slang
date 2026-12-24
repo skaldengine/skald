@@ -9,6 +9,7 @@
 #include "material_face.slang"
 #include "material_foliage.slang"
 #include "material_glow.slang"
+#include "material_groom.slang"
 #include "material_ground.slang"
 #include "material_moss.slang"
 #include "material_object.slang"
@@ -25,11 +26,6 @@
 #include "own_material.slang"
 #endif
 
-/// Kein Stein gleicht dem anderen: heller oder dunkler, wärmer oder kühler
-float3 varied(Work w) {
-    float a = w.i->variation, b = frac(a * 7.31), k = w.m.vary;
-    return (1 + (a - .5) * .8 * k) * lerp(float3(1), float3(1.10, 1, .88), (b - .5) * 2 * max(k - .2, 0));
-}
 /// Gegenstände, Figuren und Berge: alle Schritte in ihrer Reihenfolge
 void object(inout Work w, VOut v) {
     if (RICH && (w.m.flags & M_PLAIN) != 0)
@@ -152,7 +148,9 @@ GOut shade(VOut v) {
     // Normalen dürfen nicht hinter die Fläche zeigen
     float nv = dot(w.s.n, w.view);
     if (nv < .02) w.s.n = normalize(w.s.n + w.view * (.02 - nv));
+    float3 way = v.tangent.xyz; // so liegen die Haare
     if (fur) w.special = K_FUR * 4;
+    if (RICH && groom_of(w, v, way)) fur = true;
     if (w.m.pane > 0) {
         w.special = K_PANE * 4;
         w.sss = w.m.pane;
@@ -169,6 +167,6 @@ GOut shade(VOut v) {
     float2 ndc = v.pixel * f->res_inv * 2 - 1;
     float4 pc0 = mul(f->vp_prev, float4(v.world + v.shift, 1));
     o.motion = (pc0.xy / pc0.w - (ndc - f->jitter * 2 * f->res_inv)) * .5;
-    o.emissive = float4(fur ? normalize(v.tangent.xyz) * .5 + .5 : w.emissive, 0);
+    o.emissive = float4(fur ? normalize(way) * .5 + .5 : w.emissive, 0);
     return o;
 }

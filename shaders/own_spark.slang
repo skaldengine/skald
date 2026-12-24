@@ -19,7 +19,8 @@ float4 own_spark(Look v, float4 h) {
     p.view = (f->cam - v.at) / max(p.distance, 1e-4);
     p.time = f->time;
     p.room = room(v);
-    p.soft = saturate(p.room / max(v.k.w, .001));
+    // Beim Hieb steht dort sein Bogen, siehe `put` in effect_draw.slang
+    p.soft = saturate(p.room / (uint(v.k.x + .5) == L_ARC ? .05 : max(v.k.w, .001)));
     p.pixel = max(fwidth(v.uv.x), fwidth(v.uv.y));
     float4 c = own_particle_of(f, uint(h.x), uint(h.y), p);
     if (p.room < 0) discard;

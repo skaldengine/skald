@@ -9,7 +9,7 @@ use skald_asset::make::{Surface, Texel, Tile, mix, rnd, st};
 const V: fn(f32, f32, f32) -> Vec3 = Vec3::new;
 
 /// Maserung entlang y. `n`: Jahresringe je Kachel, `k`: Zufall des Bretts. Liefert späte Ringe, Fasern, Poren
-fn grain(t: Tile, p: Vec2, n: i32, k: f32) -> (f32, f32, f32) {
+pub(super) fn grain(t: Tile, p: Vec2, n: i32, k: f32) -> (f32, f32, f32) {
     let q = p + Vec2::new((k * 97.0).floor() / 97.0, (k * 41.0 % 1.0 * 89.0).floor() / 89.0);
     let bow = 1.4 * t.fbm(q, [3, 1], 3, 0.5, 81) + 0.12 * t.fbm(q, [40, 3], 2, 0.5, 82);
     let ring = (q.x * n as f32 + bow).rem_euclid(1.0);

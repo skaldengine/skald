@@ -1,4 +1,5 @@
 //! `skald pack`: in Paketdateien hineinsehen und ein fertiges Spiel prüfen, bevor es zu den Spielern geht.
+use super::build::kinds;
 use crate::client::pretty;
 use anyhow::{Context, Result, bail, ensure};
 use memchr::memmem::find;
@@ -54,6 +55,7 @@ fn list(f: &Path) -> Result<Value> {
         "count": files.len(),
         "size": sum(|e| e.size),
         "stored": sum(|e| e.stored()),
+        "kinds": kinds::sum(&entries),
         "files": files,
     }))
 }

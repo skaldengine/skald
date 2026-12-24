@@ -13,6 +13,6 @@ mod slots;
 mod stream;
 
 pub(crate) use look::LandGpu;
-pub use look::{GroundLook, LandLook};
+pub use look::{GroundLook, LandLook, TurfLook};
 pub use plants::Shown;
 pub use stream::LandStream;
