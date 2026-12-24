@@ -39,21 +39,32 @@ mod tests;
 mod textures;
 mod tones;
 mod vrm;
+mod watch;
 
 use crate::names::{name_ok, slug};
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, anyhow, ensure};
 use skald_core::files::Workspace;
 use skald_read::gltf::Doc;
 use std::{
-    collections::BTreeMap,
+    collections::{BTreeMap, BTreeSet},
+    fs::{File, OpenOptions, TryLockError},
+    panic::{AssertUnwindSafe, catch_unwind},
     path::{Path, PathBuf},
 };
+
+/// Steht für die Datei, wenn niemand eine nennt
+const ALL: &str = "*";
 
 #[derive(clap::Args, Clone)]
 pub struct Opts {
     /// File: .glb, .gltf, .vrm, .fbx or .obj, a scene of Godot or Unity as .tscn, .unity or .prefab, a motion as .bvh or .vrma, a recipe for
-    /// motions as .toml, a folder with any models or motions, or the name of an earlier import to repeat it
+    /// motions as .toml, a folder with any models or motions, or the name of an earlier import to repeat it.
+    /// With --watch it may be left out, then everything is watched that was ever imported
+    #[arg(default_value = ALL, hide_default_value = true)]
     file: PathBuf,
+    /// Stay and import again whenever the file is saved. The running game shows it at once
+    #[arg(long)]
+    watch: bool,
     /// Name in the game, default is the file name. For a folder it goes in front of the name of each file
     #[arg(long)]
     name: Option<String>,
@@ -153,16 +164,44 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {
     ensure!(dir.join("game.toml").exists(), "Game '{game}' does not exist. Create it with: skald new {game}");
     ensure!(o.scale.is_none_or(|s| s > 0.0 && s.is_finite()), "--scale must be greater than 0");
     ensure!(o.scene.as_deref().is_none_or(name_ok), "--scene can only have a–z, digits, _ and -");
-    if let Some(o) = record::again(&dir, o)? {
-        return one(root, &dir, o.name.as_deref().unwrap_or_default(), &o, None);
+    if o.watch {
+        return watch::run(root, &dir, o);
+    }
+    ensure!(o.file.as_os_str() != ALL, "Which file? For example: skald import chair.glb");
+    order(root, &dir, o, None)
+}
+/// Eine Datei, ein Ordner oder der Name eines früheren Imports. `only`: aus dem Ordner nur diese
+fn order(root: &Workspace, dir: &Path, o: &Opts, only: Option<&BTreeSet<PathBuf>>) -> Result<()> {
+    let _turn = turn(root)?;
+    if let Some(o) = record::again(dir, o)? {
+        return one(root, dir, o.name.as_deref().unwrap_or_default(), &o, None);
     }
     if o.file.is_dir() {
         ensure!(o.name.as_deref().is_none_or(name_ok), "--name can only have a–z, digits, _ and -");
-        return folder::run(root, &dir, o);
+        return folder::run(root, dir, o, only);
     }
     let name = o.name.clone().unwrap_or_else(|| slug(&o.file.file_stem().unwrap_or_default().to_string_lossy()));
     ensure!(name_ok(&name), "'{name}' cannot be used as a name. Choose one with --name (a–z, digits, _ and -)");
-    one(root, &dir, &name, o, None)
+    one(root, dir, &name, o, None)
+}
+/// Zwei Importe zugleich, etwa aus Blender und aus dem Editor, verlören Einträge in `materials.toml`. Der zweite wartet
+fn turn(root: &Workspace) -> Result<File> {
+    let at = root.join("cache");
+    std::fs::create_dir_all(&at)?;
+    let p = at.join("import.lock");
+    let f = OpenOptions::new().create(true).truncate(false).write(true).open(&p);
+    let f = f.with_context(|| p.display().to_string())?;
+    if let Err(TryLockError::WouldBlock) = f.try_lock() {
+        println!("Waiting for another import to end …");
+        f.lock()?;
+    }
+    // Manche Netzlaufwerke können das nicht, dann geht es ohne
+    Ok(f)
+}
+/// Auch ein Absturz beim Lesen gilt nur für diese Datei
+fn safe(f: impl FnOnce() -> Result<()>) -> Result<()> {
+    let broken = |_| Err(anyhow!("reading it broke off, the file is probably damaged"));
+    catch_unwind(AssertUnwindSafe(f)).unwrap_or_else(broken)
 }
 /// Eine Datei. `pack`: Bibliothek für Bewegungen, wenn niemand eine andere nennt
 fn one(root: &Workspace, dir: &Path, name: &str, o: &Opts, pack: Option<&str>) -> Result<()> {
