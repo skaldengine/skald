@@ -5,14 +5,15 @@ use super::{
     error::{bad, err},
     sim::{SimU, living, number, obey, row},
     sim_net::{ask, rule, spots},
+    sim_plan,
 };
-use crate::sim::{Ghost, Living, code};
+use crate::sim::{Living, code};
 use glam::{Vec2, Vec3};
 use mlua::{Lua, LuaSerdeExt, Table, UserDataFields, UserDataMethods, Value};
 use skald_render::{PlanLine, rgba};
 use skald_sim::{Deed, Done, Town, rule::Stage, share::Wish, town::col::HOUSES};
 
-fn town<T>(l: &mut Living, f: impl FnOnce(&mut Town, &mut Stage) -> R<T>) -> R<T> {
+pub(super) fn town<T>(l: &mut Living, f: impl FnOnce(&mut Town, &mut Stage) -> R<T>) -> R<T> {
     let s = &mut l.sim;
     match &mut s.town {
         Some(t) => f(t, &mut s.stage),
@@ -24,10 +25,10 @@ fn went(l: &mut Living, w: Wish) -> (bool, Option<String>) {
     let done = l.sim.obey(Deed::Wish(w));
     done.map_or_else(|e| (false, Some(e.to_string())), |d| (d != Done::No, None))
 }
-fn flat(p: V3) -> Vec2 {
+pub(super) fn flat(p: V3) -> Vec2 {
     Vec2::new(p.0.x, p.0.z)
 }
-fn named<'a>(mut all: impl Iterator<Item = &'a String> + Clone, n: &str, what: &str) -> R<usize> {
+pub(super) fn named<'a>(mut all: impl Iterator<Item = &'a String> + Clone, n: &str, what: &str) -> R<usize> {
     let have = all.clone().cloned().collect::<Vec<_>>().join(", ");
     all.position(|a| a == n).map_or_else(|| bad(format!("there is no [{what}.{n}]. Known: {have}")), Ok)
 }
@@ -57,6 +58,7 @@ pub(super) fn methods<M: UserDataMethods<SimU>>(m: &mut M) {
     numbers(m);
     houses(m);
     streets(m);
+    sim_plan::methods(m);
     m.add_method("undo", |lua, _, ()| {
         if ask(lua, || Wish::Undo)? {
             return Ok((true, None));
@@ -169,14 +171,6 @@ fn houses<M: UserDataMethods<SimU>>(m: &mut M) {
             })
         })
     });
-    // Durchsichtig zeigen, was man bauen will. Ohne Angabe verschwindet es
-    m.add_method("ghost", |lua, _, (kind, p, yaw, ok): (Option<String>, Option<V3>, Option<f32>, Option<bool>)| {
-        living(lua, |l, _| {
-            let Some((kind, p)) = kind.zip(p) else { return Ok(l.ghost = None) };
-            let k = town(l, |t, _| named(t.list.works.iter().map(|w| &w.name), &kind, "building"))?;
-            Ok(l.ghost = Some(Ghost { kind: k, at: flat(p), yaw: yaw.unwrap_or(0.0), ok: ok.unwrap_or(true) }))
-        })
-    });
     // Striche und Ringe auf dem Boden, bis zum nächsten Aufruf
     m.add_method("draw", |lua, _, all: Option<Vec<Table>>| {
         let mut out = vec![];
@@ -212,7 +206,7 @@ fn houses<M: UserDataMethods<SimU>>(m: &mut M) {
         })
     });
 }
-fn list(v: Vec<V3>) -> Vec<Vec2> {
+pub(super) fn list(v: Vec<V3>) -> Vec<Vec2> {
     v.into_iter().map(flat).collect()
 }
 fn streets<M: UserDataMethods<SimU>>(m: &mut M) {
@@ -257,13 +251,18 @@ fn streets<M: UserDataMethods<SimU>>(m: &mut M) {
     m.add_method("nearest_road", |lua, _, (p, r): (V3, Option<f32>)| {
         let hit = living(lua, |l, w| {
             let h = town(l, |t, _| Ok(t.roads.nearest(flat(p), r.unwrap_or(30.0))))?;
+            let kind = |seg: u32| {
+                let r = &l.sim.town.as_ref()?.roads;
+                r.names.get(r.segs.get(seg as usize)?.kind as usize).cloned()
+            };
             Ok(h.map(|h| {
-                (V3(Vec3::new(h.at.x, w.ground(h.at.x, h.at.y), h.at.y)), V3(Vec3::new(h.dir.x, 0.0, h.dir.y)), h.dist)
+                let at = V3(Vec3::new(h.at.x, w.ground(h.at.x, h.at.y), h.at.y));
+                (at, V3(Vec3::new(h.dir.x, 0.0, h.dir.y)), h.dist, kind(h.spot.seg))
             }))
         })?;
-        let Some((at, dir, dist)) = hit else { return Ok(Value::Nil) };
+        let Some((at, dir, dist, kind)) = hit else { return Ok(Value::Nil) };
         let t = lua.create_table()?;
-        (t.set("pos", at)?, t.set("dir", dir)?, t.set("dist", dist)?);
+        (t.set("pos", at)?, t.set("dir", dir)?, t.set("dist", dist)?, t.set("kind", kind)?);
         Ok(Value::Table(t))
     });
     m.add_method("zone", |lua, _, (kind, points): (Option<String>, Vec<V3>)| {

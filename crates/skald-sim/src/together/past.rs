@@ -60,6 +60,7 @@ pub(super) fn weight(d: &Deed) -> usize {
         Deed::Spawn { vals, .. } => vals.len() * 12,
         Deed::Wish(Wish::Send { ids, .. } | Wish::Halt { ids }) => ids.len() * 12,
         Deed::Wish(Wish::Road { points, .. } | Wish::Zone { area: points, .. }) => points.len() * 20,
+        Deed::Wish(Wish::Paste { piece, .. }) => piece.len() * 200,
         _ => 0,
     }
 }

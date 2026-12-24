@@ -1,10 +1,12 @@
 //! Bauen als Reihe von Schritten, die sich zurücknehmen lassen.
 mod log;
+mod many;
 
 pub use log::{Log, Step};
 
 use super::*;
-use anyhow::{bail, ensure};
+use anyhow::{Context, bail, ensure};
+use many::Street;
 
 impl Town {
     pub fn build(&mut self, s: &mut Stage, kind: usize, at: Vec2, yaw: f32) -> Result<Id> {
@@ -33,8 +35,7 @@ impl Town {
         let w = self.way(s, kind, points);
         ensure!(w.why.is_empty(), "{}", w.why);
         let new = self.pave(s, kind, &w.curve)?;
-        self.books.town("building", -w.money as f64);
-        self.books.flow("built", -w.money);
+        self.pay_road(w.money);
         self.undo.add(Step::Road { kind, curve: w.curve, built: true });
         Ok(new)
     }
@@ -77,10 +78,16 @@ impl Town {
     }
     /// Einen Schritt noch einmal oder rückwärts tun. Geld kommt zurück oder wird wieder fällig, wenn etwas gebaut war
     fn apply(&mut self, s: &mut Stage, st: Step, back: bool) -> Result<Step> {
+        self.fresh(s);
+        let st = self.turn(s, st, back);
+        self.fresh(s);
+        st
+    }
+    /// Ohne danach alle Gruppen neu zu ordnen: Das reicht einmal nach allem
+    fn turn(&mut self, s: &mut Stage, st: Step, back: bool) -> Result<Step> {
         Ok(match st {
             Step::House { kind, at, yaw, id, built } => {
                 let id = if built != back {
-                    self.fresh(s);
                     let f = self.placed(s, kind, at, yaw);
                     ensure!(f.ok(), "{}", f.why);
                     if built {
@@ -102,53 +109,17 @@ impl Town {
                     }
                     id
                 };
-                self.fresh(s);
                 Step::House { kind, at, yaw, id, built }
             }
             Step::Road { kind, curve, built } => {
-                let money = (curve.len() * self.roads.kinds[kind].cost).round();
-                if built != back {
-                    self.pave(s, kind, &curve)?;
-                } else {
-                    let on = |g: &crate::roads::Seg| {
-                        let c = &g.curve;
-                        g.kind as usize == kind
-                            && [0.25, 0.5, 0.75].iter().all(|k| curve.nearest(c.at(c.len() * k)).1 < 0.5)
-                    };
-                    let mine: Vec<u32> = self.roads.live().filter(|g| on(g.1)).map(|g| g.0).collect();
-                    self.tear_up(s, &mine);
-                }
-                if built {
-                    let k = if back { 1.0 } else { -1.0 };
-                    self.books.town("building", (money * k) as f64);
-                    self.books.flow("built", money * k);
-                }
-                Step::Road { kind, curve, built }
+                let done = self.relay(s, vec![Street { kind, curve, built }], back);
+                done.into_iter().next().context("there is a street already")?.into()
             }
             Step::Zone(cells) => {
                 cells.iter().for_each(|c| self.zones[c.0 as usize] = if back { c.1 } else { c.2 });
                 Step::Zone(cells)
             }
-            Step::Many(mut all) => {
-                if back {
-                    all.reverse();
-                }
-                // Steht inzwischen etwas im Weg, bleibt nur dieses Stück weg
-                let (mut done, mut why) = (vec![], None);
-                for st in all {
-                    match self.apply(s, st, back) {
-                        Ok(st) => done.push(st),
-                        Err(e) => why = why.or(Some(e)),
-                    }
-                }
-                if let Some(e) = why.filter(|_| done.is_empty()) {
-                    return Err(e);
-                }
-                if back {
-                    done.reverse();
-                }
-                Step::Many(done)
-            }
+            Step::Many(all) => self.turn_many(s, all, back)?,
         })
     }
 }

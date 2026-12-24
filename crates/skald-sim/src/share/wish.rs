@@ -1,15 +1,18 @@
 //! Worum ein Gast bittet. Ob es geschieht, entscheidet der Server, und dort gelten dieselben Regeln wie für ihn.
+use crate::town::Piece;
 use anyhow::{Result, ensure};
 use glam::Vec2;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 /// Worum man bitten kann, wie es in `[share] ask` steht
-pub const ASKS: [&str; 7] = ["build", "demolish", "road", "zone", "undo", "speed", "send"];
+pub const ASKS: [&str; 8] = ["build", "demolish", "road", "zone", "paste", "undo", "speed", "send"];
 /// So viele Punkte hat eine Straße oder Fläche höchstens
 const POINTS: usize = 256;
 /// Bytes einer Bitte: Längere Nachrichten nimmt ein Server von niemandem an
 const LONG: usize = 15 << 10;
+/// So viel Text eines kopierten Stücks geht in eine davon
+const PART: usize = 12 << 10;
 /// Kennungen in einer Bitte. Eine größere Gruppe geht in Stücken hinaus
 const IDS: usize = 1000;
 /// So viele setzt der Server wieder zusammen
@@ -43,6 +46,12 @@ pub enum Wish {
         kind: Option<String>,
         area: Vec<[f32; 2]>,
     },
+    /// Ein kopiertes Stück Stadt. Ein großes geht in Teilen hinaus
+    Paste {
+        piece: Piece,
+        at: [f32; 2],
+        yaw: f32,
+    },
     Undo,
     Redo,
     Speed(f32),
@@ -65,6 +74,7 @@ impl Wish {
             Wish::Demolish { .. } | Wish::DemolishRoad { .. } => "demolish",
             Wish::Road { .. } => "road",
             Wish::Zone { .. } => "zone",
+            Wish::Paste { .. } => "paste",
             Wish::Undo | Wish::Redo => "undo",
             Wish::Speed(_) | Wish::Pause(_) => "speed",
             Wish::Send { .. } | Wish::Halt { .. } => "send",
@@ -81,6 +91,10 @@ impl Wish {
         match self {
             Wish::Send { ids, to } => ids.chunks(IDS).map(|c| one(&Wish::Send { ids: c.into(), to: *to })).collect(),
             Wish::Halt { ids } => ids.chunks(IDS).map(|c| one(&Wish::Halt { ids: c.into() })).collect(),
+            Wish::Paste { piece, at, yaw } => {
+                let part = |piece| one(&Wish::Paste { piece, at: *at, yaw: *yaw });
+                piece.parts(PART).into_iter().map(part).collect()
+            }
             _ => Ok(vec![one(self)?]),
         }
     }
@@ -93,6 +107,9 @@ impl Wish {
         let (ids, more) = match (self, next) {
             (Wish::Send { ids, to }, Wish::Send { ids: more, to: there }) if to == there => (ids, more),
             (Wish::Halt { ids }, Wish::Halt { ids: more }) => (ids, more),
+            (Wish::Paste { piece, at, yaw }, Wish::Paste { piece: more, at: there, yaw: turn }) => {
+                return (*at, *yaw) == (*there, *turn) && piece.join(more);
+            }
             _ => return false,
         };
         let fits = ids.len() + more.len() <= GROUP;
@@ -105,13 +122,14 @@ impl Wish {
     pub fn heavy(&self) -> usize {
         match self {
             Wish::Send { ids, .. } | Wish::Halt { ids } => 1 + ids.len() / 8192,
+            Wish::Paste { piece, .. } => 1 + piece.len() / 64,
             _ => 1,
         }
     }
     /// Alle Orte, von denen sie spricht
     fn spots(&self) -> &[[f32; 2]] {
         match self {
-            Wish::Build { at, .. } | Wish::DemolishRoad { at } => std::slice::from_ref(at),
+            Wish::Build { at, .. } | Wish::DemolishRoad { at } | Wish::Paste { at, .. } => std::slice::from_ref(at),
             Wish::Send { to, .. } => std::slice::from_ref(to),
             Wish::Road { points: all, .. } | Wish::Zone { area: all, .. } => all,
             _ => &[],
@@ -120,16 +138,20 @@ impl Wish {
     /// Sind alle Zahlen darin Zahlen?
     pub fn is_real(&self) -> bool {
         let more = match self {
-            Wish::Build { yaw: v, .. } | Wish::Speed(v) => *v,
+            Wish::Build { yaw: v, .. } | Wish::Paste { yaw: v, .. } | Wish::Speed(v) => *v,
             _ => 0.0,
         };
-        more.is_finite() && self.spots().iter().flatten().all(|v| v.is_finite())
+        let piece = !matches!(self, Wish::Paste { piece, .. } if !piece.is_real());
+        piece && more.is_finite() && self.spots().iter().flatten().all(|v| v.is_finite())
     }
     /// Kann ein Gast so etwas bitten?
     pub(crate) fn check(&self) -> Result<()> {
         ensure!(self.is_real(), "this is no place");
         if matches!(self, Wish::Road { .. } | Wish::Zone { .. }) {
             ensure!((2..=POINTS).contains(&self.spots().len()), "a street or area takes 2 to {POINTS} points");
+        }
+        if let Wish::Paste { piece, .. } = self {
+            piece.check()?;
         }
         Ok(())
     }
@@ -141,6 +163,12 @@ impl Wish {
             Wish::Build { at, yaw, .. } => {
                 on(at);
                 *yaw %= 360.0;
+            }
+            Wish::Paste { piece, at, yaw } => {
+                on(at);
+                *yaw %= 360.0;
+                // Um die Mitte herum, und nie größer als das Ganze
+                *piece = piece.map(|p| p.clamp(lo - hi, hi - lo));
             }
             Wish::DemolishRoad { at } => on(at),
             Wish::Send { to, .. } => on(to),
@@ -160,6 +188,7 @@ impl Wish {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::desc::StartBuilding;
     #[test]
     fn a_wish_survives_the_line() {
         let all = [
@@ -179,6 +208,13 @@ mod tests {
         let mut first = all.next().unwrap();
         assert!(all.all(|n| first.join(&n)) && first == w);
         assert!(!first.join(&Wish::Send { ids: vec![1], to: [1.0, 2.5] }) && !first.join(&Wish::Undo));
+        // Ein ganzes Viertel auch nicht
+        let house = StartBuilding { kind: "mill".into(), pos: [100.25, -7.5], yaw: Some(12.25) };
+        let piece = Piece { buildings: vec![house; 900], ..Piece::default() };
+        let w = Wish::Paste { piece, at: [5.0, 6.0], yaw: 90.0 };
+        let mut all = w.pack().unwrap().into_iter().map(|b| Wish::open(&b).unwrap());
+        let mut first = all.next().unwrap();
+        assert!(all.all(|n| first.join(&n)) && first == w && !first.join(&w));
         // Was drüben niemand lesen könnte
         let at = [f32::NAN, 0.0];
         assert!(Wish::Build { kind: "mill".into(), at, yaw: 0.0 }.pack().is_err());

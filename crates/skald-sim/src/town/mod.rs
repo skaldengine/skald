@@ -13,6 +13,8 @@ mod jobs;
 mod life;
 mod market;
 mod mirror;
+mod paste;
+mod piece;
 mod place;
 mod plan;
 mod sick;
@@ -29,6 +31,8 @@ mod zone;
 
 pub use group::Group;
 pub use market::{Books, Flow};
+pub use paste::Trial;
+pub use piece::Piece;
 pub use place::{Fit, Plan};
 pub use stuck::Stuck;
 pub use travel::TURNS;

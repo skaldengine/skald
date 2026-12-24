@@ -54,8 +54,10 @@ pub struct Living {
     pub show: Option<String>,
     /// Ausgewählte Dinge: heller gezeichnet. Sortiert, siehe [`Living::mark`]
     marked: Vec<u64>,
-    /// Haus, das man gerade setzen will: Art, Ort, Drehung, passt es?
-    pub ghost: Option<Ghost>,
+    /// Häuser, die man gerade setzen will: Art, Ort, Drehung, passt es?
+    pub ghosts: Vec<Ghost>,
+    /// Und die Straßen dazu
+    pub ghost_lines: Vec<PlanLine>,
     turn: smoke::Turn,
     /// Wer sie im Netz mit ansieht, oder wem sie folgt
     pub(crate) share: share::Share,
@@ -177,7 +179,8 @@ impl Living {
             lines: vec![],
             show: None,
             marked: vec![],
-            ghost: None,
+            ghosts: vec![],
+            ghost_lines: vec![],
             turn: Default::default(),
             share: Default::default(),
             far: Default::default(),

@@ -29,5 +29,8 @@ name = "Tavern"
 what = "road:lane"
 name = "Lane"
 [[tool]]
+what = "copy"
+name = "Copy"
+[[tool]]
 what = "demolish"
 name = "Pull down"
