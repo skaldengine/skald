@@ -145,7 +145,7 @@ impl Net {
             return;
         }
         if seat.purse[message] < 1.0 {
-            s.refused += 1;
+            (s.refused, seat.refused) = (s.refused + 1, seat.refused + 1);
             return self.strike(k, 0.5);
         }
         seat.purse[message] -= 1.0;

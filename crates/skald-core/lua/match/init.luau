@@ -72,7 +72,7 @@ function G:change(what)
     if not same then error(`match: {self.cfg.name} and {c.name} need the same teams to follow each other`, 0) end
     require("skald/match/thing").clear(self)
     self.cfg, self.mode = c, modes[c.mode]
-    self.s.mode, self.s.opened, self.s.plays = {}, nil, c.name
+    self.s.mode, self.s.opened, self.s.ring, self.s.plays = {}, nil, nil, c.name
     for _, p in self.players do
         p.s.carries, p.s.busy = nil, false
         if not c.loadouts[p.loadout] then

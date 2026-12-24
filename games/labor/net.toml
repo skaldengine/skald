@@ -1,5 +1,5 @@
 # What is shared when the lab is played together. Only scenes whose scripts require "skald/net" take part.
-players = 8
+players = 32
 watchers = 4
 with = ["match"] # scenes pvp and pvp_dorf, see skald/match/online
 
@@ -30,7 +30,7 @@ range = 0
 match = "tag:flach_spirit"
 [thing.flach_crystal]
 match = "tag:flach_crystal"
-fields = { by = "0..8" }
+fields = { by = "0..32" }
 [thing.flach_crate]
 match = "tag:flach_crate"
 

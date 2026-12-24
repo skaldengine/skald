@@ -9,6 +9,7 @@ return function(B, tools)
         local t = if s.phase == "live" and c.time <= 0 then "" elseif s.overtime then "+" else clock(s.clock)
         plate(cx - 52, y, 104, 44, L.plate, 3)
         text(cx, y + 11, t, 24, if s.clock < 10 and s.phase == "live" then L.bad else L.ink, 0.5, { number = true })
+        if s.mode.standing then return B.standing(g, p, cx, y) end
         local function side(name, dir)
             local col = g:color(name)
             local x = cx + dir * 58
@@ -77,7 +78,7 @@ return function(B, tools)
     -- Große Worte: Aufwärmen, Start, Ergebnis, Auferstehen
     local WHY = {
         score = "Score reached", time = "Time is up", overtime = "Decided in overtime",
-        eliminated = "Nobody left standing",
+        eliminated = "Nobody left standing", last = "The last one standing",
         defused = "Charge defused", exploded = "Charge detonated",
     }
     -- Eine Zeile auf dunklem Grund, damit sie auch vor hellem Himmel zu lesen ist. y ist die obere Kante der Schrift
@@ -109,7 +110,10 @@ return function(B, tools)
             local head = if not s.winner then "Draw" elseif mine then "Victory" else "Defeat"
             if s.phase == "over" and s.winner and g.viewer then head = `{who} wins` end
             if s.phase == "after" then head = if not s.winner then "Round drawn" else `{who} takes the round` end
-            big(head, WHY[s.why] or s.why, if s.winner then g:color(s.winner) else L.ink)
+            local why = WHY[s.why] or s.why
+            local place = g.mode.placed and g.mode.placed(g, g:side(p))
+            if place and place > 1 then why = `Place {place} of {s.mode.of}. {who} won` end
+            big(head, why, if s.winner then g:color(s.winner) else L.ink)
         elseif not p.alive and p.player and p.back < 60 and not (p.eyes and p.eyes.film) then
             B.line(cx, B.h - 260, `Back in {math.max(1, math.ceil(p.back))}`, 24)
         end
@@ -155,6 +159,11 @@ return function(B, tools)
                 if side == "" or q.team == side then table.insert(list, q) end
             end
             table.sort(list, function(a, b)
+                -- Wer länger stand, steht weiter oben
+                if g.mode.placed then
+                    local x, y = g.mode.placed(g, g:side(a)) or 0, g.mode.placed(g, g:side(b)) or 0
+                    if x ~= y then return x < y end
+                end
                 if a.points + a.kills ~= b.points + b.kills then return a.points + a.kills > b.points + b.kills end
                 return a.n < b.n
             end)

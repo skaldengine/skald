@@ -3,7 +3,7 @@
 local watch = require("skald/match/watch")
 return function(B)
     -- Für jemanden ohne Figur, von hinten nach vorn
-    B.seen = { "marks", "pings", "watched", "score", "kills", "words", "honours", "lobby", "table" }
+    B.seen = { "marks", "pings", "watched", "ring", "score", "kills", "words", "honours", "lobby", "table" }
     -- Von wem etwas zu sehen ist. `v`: Stand des Zuschauers, siehe `skald/match/watch`
     local function own(g, v)
         local q = watch.shown(v)
@@ -15,7 +15,9 @@ return function(B)
     -- Wer ausgeschieden ist
     function B.watched(g, p)
         local e = p.eyes
-        if e and e.busy and not e.film then own(g, e) end
+        if not e or not e.busy or e.film then return end
+        own(g, e)
+        if e.who then B.ring(g, e.who) end
     end
     -- Bei wem er ist und welche Tasten es gibt
     function B.caption(e)

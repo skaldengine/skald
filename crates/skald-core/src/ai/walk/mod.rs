@@ -167,7 +167,7 @@ impl Walk {
         {
             c.want = Vec3::ZERO;
             if m.hop.is_some() {
-                c.solid = true;
+                (c.solid, c.sinks) = (true, false);
             }
         }
     }

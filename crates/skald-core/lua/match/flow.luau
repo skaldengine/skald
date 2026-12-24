@@ -2,6 +2,7 @@
 local shooter = require("skald/shooter")
 local ride = require("skald/shooter/ride")
 local bounds = require("skald/match/bounds")
+local ring = require("skald/match/ring")
 
 return function(G, M)
     local function go(g, phase, secs)
@@ -11,6 +12,7 @@ return function(G, M)
     end
     local function open(g)
         if g.mode.begin then g.mode.begin(g) end
+        ring.begin(g)
         g.s.opened = true
     end
     local function new_round(g)
@@ -169,6 +171,7 @@ return function(G, M)
             new_round(self)
         end
         bounds.step(self, dt)
+        ring.step(self, dt)
         if self.mode.show and s.phase ~= "live" then self.mode.show(self) end
         if self.eyes then self.eyes.update(self, dt) end
     end
@@ -230,7 +233,7 @@ return function(G, M)
     function M.goal(b)
         local g, p = M.now, b.s.p
         if not g or not p or not p.alive then return nil end
-        return bounds.keep(g, p, goal(g, p))
+        return bounds.keep(g, p, ring.keep(g, p, goal(g, p)))
     end
     -- Ohne Ziel: ungefähr dorthin, wo Gegner sind, damit Runden nicht im Suchen enden
     function M.search(g, p)

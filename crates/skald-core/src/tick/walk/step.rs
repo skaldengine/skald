@@ -10,6 +10,9 @@ const SLIP: f32 = 9.0;
 /// Über so viele Meter zurück wird gemessen, wie steil ein Aufstieg war
 const ROPE: f32 = 0.6;
 
+/// Wer durch Körper hindurchgeht, steigt auf keinen hinauf: So weit über den Füßen trägt ihn trotzdem einer, Meter
+const SUNK: f32 = 0.1;
+
 /// Was für eine Figur auf ihrem Weg feststeht
 pub(super) struct Mover<'a> {
     pub phys: &'a Phys,
@@ -19,6 +22,8 @@ pub(super) struct Mover<'a> {
     full: Build,
     /// Höchste Stufe und wie weit es am Boden bergab gehen darf, ohne zu fallen
     pub step: f32,
+    /// So hoch über den Füßen beginnt die Suche nach Boden
+    rise: f32,
     pub snap: f32,
     /// Kleinstes y der Normale, auf der man stehen kann. Unter −1: überall
     pub flat: f32,
@@ -40,12 +45,15 @@ impl<'a> Mover<'a> {
         // Aus einem Loch zieht sie sich an den Händen heraus
         let step = if free { c.desc.height * s * 0.6 } else { c.step(s) };
         let slope = if free { 80.0 } else { c.desc.slope };
+        // Ohne Gelände darf auch er Stufen steigen: Dort fiele er sonst durch die Treppe ins Leere
+        let rise = if c.solid || foot.void() { step } else { step.min(SUNK * s) };
         Self {
             phys,
-            foot: if c.solid { foot } else { foot.passing() },
+            foot: if c.solid || !c.sinks { foot } else { foot.terrain_only() },
             build: Build { foot: step + 0.02, ..b },
             full: b,
             step,
+            rise,
             snap: c.step(s) * 1.28,
             flat: if c.solid && !c.frozen { slope.to_radians().cos() } else { -2.0 },
             solid: c.solid,
@@ -55,12 +63,13 @@ impl<'a> Mover<'a> {
     /// Ohne die Hilfe, mit der eine Figur gerade aus einem Loch klettert
     pub fn walk_only(&mut self, c: &Char, s: f32) {
         self.step = c.step(s);
+        self.rise = self.rise.min(self.step);
         self.build = Build { foot: self.step + 0.02, ..self.full };
         self.flat = if c.solid { c.desc.slope.to_radians().cos() } else { -2.0 };
     }
     /// Boden unter `at`, ab der höchsten Stufe über den Füßen
     fn below(&self, at: Vec3, drop: f32) -> Ground {
-        self.foot.top(at.x, at.z, at.y + self.step + 0.02, self.step + drop + 0.1)
+        self.foot.top(at.x, at.z, at.y + self.rise + 0.02, self.rise + drop + 0.1)
     }
     /// Neigung, die für die Füße zählt. Einzelne steile Flächen auf Geröll und Kanten von Stufen fallen heraus.
     fn tilt(&self, at: Vec3, g: &Ground) -> Vec3 {
@@ -247,7 +256,7 @@ impl<'a> Mover<'a> {
         let (mid, d) = (p + way * (2.0 / Stance::RATE), way.normalize_or(Vec3::X) * APART * self.size);
         // Von der Mitte nach außen, an Wänden und Abgründen ist Schluss
         let next = |at: Vec3, y: f32| {
-            let g = self.foot.top(at.x, at.z, y + self.step * 1.1, self.step * 2.2).y;
+            let g = self.foot.top(at.x, at.z, y + self.rise * 1.1, (self.rise + self.step) * 1.1).y;
             if (g - y).abs() <= self.step * 1.1 { g } else { y }
         };
         let half = next(p + (mid - p) * 0.5, p.y);
