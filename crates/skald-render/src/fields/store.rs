@@ -146,7 +146,8 @@ impl Fields {
         let Some(seen) = seen else { return self.lay_things(gpu, cmd, things) };
         self.rows = self.rows.max(ROWS);
         while seen > self.rows / 4 * 3 && self.rows < MOST_ROWS {
-            self.rows *= 2;
+            // Jede kostet 240 Bytes: lieber einmal öfter wachsen als gleich doppelt so viele
+            self.rows = (self.rows + (self.rows / 4).next_multiple_of(ROWS)).min(MOST_ROWS);
         }
         if n + 2 * THINGS >= self.first {
             self.tight = now;
