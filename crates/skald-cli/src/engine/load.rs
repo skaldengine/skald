@@ -10,8 +10,6 @@ use anyhow::{Result, bail};
 use skald_core::{
     assets::{Assets, Needs},
     files::Workspace,
-    scene::SceneDesc,
-    script::Game,
     world::World,
 };
 use skald_gpu::{Gpu, LOAD};
@@ -122,7 +120,7 @@ impl Engine {
     #[cfg(feature = "dev")]
     pub fn studio(gpu: &Arc<Gpu>, root: &Workspace, mut a: Assets, scene: &str) -> Result<Loaded> {
         let mut r = boot::renderer(gpu, root)?;
-        r.ready_for(a.shaders(), SceneDesc::head(&a, scene)?.is_flat(), true)?;
+        r.ready_for(a.shaders(), skald_core::scene::SceneDesc::head(&a, scene)?.is_flat(), true)?;
         let models = a.needs(Some(scene))?.models;
         a.load_infos(&models)?;
         a.upload_tables(&mut r)?;
@@ -131,7 +129,7 @@ impl Engine {
         let mut stock = Stock::new(gpu, &a)?;
         let base = a.needs(Some(scene))?;
         stock.enter(base.clone(), Needs::default());
-        let world = Game::world(&a, scene)?;
+        let world = skald_core::script::Game::world(&a, scene)?;
         Ok(Loaded { a, r, world, stock, base })
     }
 }
