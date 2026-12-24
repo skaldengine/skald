@@ -135,6 +135,7 @@ fn simulate() -> Value {
             "show": texts("Numbers to print: people, price.*"),
             "rows": {"type": "integer", "description": "For run: rows of the table"},
             "books": {"type": "boolean", "description": "For run: check that money and goods balance"},
+            "from": text("For run: go on from this file, which skald sim run --save wrote"),
             "try": texts("For balance: param.rain=0.1,0.2,0.4"),
             "seeds": {"type": "integer", "description": "For balance: runs per combination"},
             "goal": text("For balance: people > 500"),
