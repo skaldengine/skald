@@ -27,14 +27,23 @@ pub struct Paint {
     /// Was ein Skript an den Knochen einer Figur geändert hat
     #[serde(default, skip_serializing_if = "Marks::is_empty")]
     pub bones: Marks,
+    /// Alles Weitere aus `sprite`, wenn ein Skript daran etwas geändert hat: Reihenfolge, Rand, Werte des Shaders …
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rest: Option<Box<SpriteDesc>>,
+}
+/// Ohne das, was in `Paint` schon einzeln steht
+fn rest(d: &SpriteDesc) -> Box<SpriteDesc> {
+    let (image, clip) = (String::new(), String::new());
+    Box::new(SpriteDesc { image, clip, flip: false, flop: false, alpha: 1.0, ..d.clone() })
 }
 impl World {
     /// Bild und Bewegung wie im Spielstand. Was zu Ende war, bleibt zu Ende
     pub(super) fn redraw(&mut self, id: u32, p: Paint) -> Result<()> {
         let old = self.get(id).and_then(|e| e.sprite.as_ref()).map(|s| s.desc.clone());
         let Some(old) = old else { return Ok(()) };
-        if old.image != p.image {
-            self.set_sprite(id, &SpriteDesc { image: p.image, clip: String::new(), ..old })?;
+        if old.image != p.image || p.rest.is_some() {
+            let new = SpriteDesc { image: p.image, clip: String::new(), ..p.rest.map_or(old, |r| *r) };
+            self.set_sprite(id, &new)?;
         }
         let Some(s) = self.get_mut(id).and_then(|e| e.sprite.as_mut()) else { return Ok(()) };
         (s.desc.flip, s.desc.flop, s.alpha) = (p.flip, p.flop, p.alpha.clamp(0.0, 1.0));
@@ -84,6 +93,8 @@ pub struct Thing {
     /// Hängt an etwas
     hung: bool,
     sprite: Option<Paint>,
+    /// Anteil der Schwere in 2D
+    gravity: Option<f32>,
 }
 /// Kleinere Verschiebungen sind nur das Zittern der Physik
 const NEAR: f32 = 0.02;
@@ -136,7 +147,9 @@ impl Thing {
                 flop: s.desc.flop,
                 alpha: s.alpha,
                 bones: s.bones(),
+                rest: Some(rest(&s.desc)),
             }),
+            gravity: e.body2.as_ref().map(|b| b.desc.gravity),
         }
     }
     /// Was seit `base` anders ist
@@ -184,7 +197,10 @@ impl Thing {
         let made = made.map(|(d, mass)| Made { desc: (**d).clone(), mass: *mass });
         put("body", made.is_some(), json!(made));
         put("free", base.hung && !self.hung, json!(true));
-        put("sprite", self.sprite != base.sprite, json!(self.sprite));
+        let usual = base.sprite.as_ref().and_then(|b| b.rest.as_ref());
+        let sprite = self.sprite.clone().map(|s| Paint { rest: s.rest.filter(|r| Some(r) != usual), ..s });
+        put("sprite", self.sprite != base.sprite, json!(sprite));
+        put("gravity", apart_some(self.gravity, base.gravity), round(self.gravity.unwrap_or(1.0)));
         m
     }
 }
@@ -208,6 +224,9 @@ pub fn put_on(e: &mut Entity, m: &Map<String, Value>) {
     }
     if let Some(s) = m.get("shade") {
         e.shade = serde_json::from_value(s.clone()).ok().map(Arc::new);
+    }
+    if let (Some(g), Some(b)) = (num("gravity"), &mut e.body2) {
+        b.desc.gravity = g;
     }
     e.glow = num("glow").unwrap_or(e.glow);
     e.dirt = num("dirt").unwrap_or(e.dirt);

@@ -165,3 +165,29 @@ fn the_music_goes_on_after_loading_and_in_the_next_scene() {
     run(&mut g, &a, 2);
     assert_eq!(heard(&g), [(calm, 0.0), (drums, 0.9)], "the next scene chooses another");
 }
+#[test]
+fn a_flat_scene_keeps_its_night_and_its_cut_links() {
+    let scene = "[canvas]\n[[layer]]\nname = \"far\"\nparallax = 0.5\n[[air]]\namount = 0.1\n[[entity]]\nname = \"doll\"\n\
+                 sprite = { image = \"doll\" }\n[[entity]]\nname = \"lamp\"\npos = [0, 4, 0]\nbody = { kind = \"loose\" }\n\
+                 [[link]]\na = \"lamp\"\nat = [0, 5]\nkind = \"rope\"\n[[link]]\na = \"lamp\"\nat = [1, 5]\nkind = \"rope\"\n";
+    let a = game("stand_nacht", &[("scenes/s.toml", scene), ("scripts/s.luau", "")]);
+    puppe::doll(&a);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    let change = "canvas:set{ ambient = { 0.1, 0.1, 0.2 } }; canvas:layer('far', { visible = false }); \
+                  canvas:air(1, { amount = 0.75 }); canvas:cut(world:find('lamp')); world:find('lamp').gravity = 0; \
+                  world:find('doll').order = 3";
+    g.eval(change).unwrap();
+    run(&mut g, &a, 2);
+    let check = |g: &Game| {
+        let w = g.world.borrow();
+        let p = w.flat.as_ref().unwrap();
+        let d = &p.desc;
+        let far = d.layers.iter().find(|l| l.name == "far").unwrap();
+        assert_eq!((d.canvas.ambient, far.visible, d.airs[0].amount), ([0.1, 0.1, 0.2], false, 0.75));
+        assert_eq!(p.space.joined(), 0);
+    };
+    check(&g);
+    let mut g = again(&g, &a);
+    check(&g);
+    assert_eq!(g.eval("return world:find('doll').order, world:find('lamp').gravity").unwrap(), "3 0");
+}

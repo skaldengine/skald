@@ -3,7 +3,7 @@
 //! `_doors.<szene oder zone>` je Tür.
 use super::{
     Remember,
-    here::MAPS,
+    flat::{LINKS, MAPS},
     line::{JOINTS, Line},
     room::{Space, VOLUMES},
     thing::{Thing, hold},
@@ -136,6 +136,7 @@ impl World {
         out.extend(self.note_volumes(place).map(|v| (VOLUMES.into(), v)));
         if own {
             out.extend(self.note_maps().map(|m| (MAPS.into(), m)));
+            out.extend(self.note_links().map(|l| (LINKS.into(), l)));
         }
         out
     }

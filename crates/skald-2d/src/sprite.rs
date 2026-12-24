@@ -29,7 +29,7 @@ pub enum Facing {
     Fixed,
 }
 
-#[derive(Clone, Deserialize, Serialize, Debug)]
+#[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct SpriteDesc {
     /// `sprites/<image>.toml`, oder ohne eine solche Datei das Bild `sprites/<image>.png`

@@ -1,6 +1,6 @@
 //! Nach dem Laden: Dinge einer Szene oder Zone so hinstellen, wie der Spielstand sie beschreibt.
 use super::{
-    here::MAPS,
+    flat::{LINKS, MAPS},
     line::JOINTS,
     room::VOLUMES,
     thing::{held, put_on},
@@ -18,6 +18,9 @@ impl World {
         if let Some(m) = saved.get(MAPS) {
             self.put_maps(m);
         }
+        if let Some(l) = saved.get(LINKS) {
+            self.put_links(l);
+        }
         // Was gerissen ist, zieht an nichts mehr, wenn die Dinge an ihren Platz kommen
         if let Some(l) = saved.get(JOINTS) {
             self.put_lines(place, l);
@@ -34,7 +37,7 @@ impl World {
             }
         }
         let mut gone = vec![];
-        for (k, v) in saved.iter().filter(|s| ![MAPS, JOINTS, VOLUMES].contains(&&s.0[..])) {
+        for (k, v) in saved.iter().filter(|s| ![MAPS, LINKS, JOINTS, VOLUMES].contains(&&s.0[..])) {
             // Steht nicht mehr in der Szene, das Spiel ist neuer als der Spielstand
             let (Some(m), Some(id)) = (v.as_object(), ids.get(k).copied()) else { continue };
             if m.contains_key("gone") {

@@ -110,7 +110,7 @@ impl BodyDesc {
 }
 
 /// `[[link]]`: hält zwei Dinge zusammen, oder eins an einer Stelle der Welt
-#[derive(Clone, Deserialize, Serialize, Debug)]
+#[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct JointDesc {
     pub kind: JointKind,
