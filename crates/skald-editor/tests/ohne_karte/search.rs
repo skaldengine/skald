@@ -119,23 +119,29 @@ fn many_things_change_together_and_reckon() {
 #[test]
 fn a_text_is_found_in_all_files() {
     let mut h = Hand::new();
-    let it = h.named("crystal").unwrap();
+    // Gesucht wird auf einem eigenen Thread
+    let wait = |h: &mut Hand, row: &str| {
+        for _ in 0..200 {
+            h.frames(1);
+            if h.sees(row) {
+                return;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(25));
+        }
+        panic!("'{row}' is not in the list");
+    };
+    // Beides steht nur an wenigen Stellen des Labors: Die Liste zeigt nicht mehr als ein Dutzend Zeilen
+    let (it, row) = (h.named("lintel_fallen").unwrap(), "name = \"lintel_fallen\"");
     h.shell.ed.select.only(it);
     h.shell.ed.run("find.name");
-    // Gesucht wird auf einem eigenen Thread
-    let there = |h: &Hand| h.sees("scripts/editor.luau");
-    for _ in 0..200 {
-        h.frames(1);
-        if there(&h) {
-            break;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(25));
-    }
-    h.picture("textsuche");
-    assert!(there(&h));
+    wait(&mut h, row);
     h.shell.ed.select.clear();
-    h.click("name = \"crystal\"");
+    h.click(row);
     assert_eq!(h.shell.ed.select.items(), [it]);
+    h.shell.ed.find_in("find", "crystal.yaw");
+    wait(&mut h, "crystal.yaw = time.now * 24");
+    h.picture("textsuche");
+    assert!(h.sees("scripts/editor.luau"));
 }
 #[test]
 fn contact_with_the_ground_has_real_fields() {
