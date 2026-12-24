@@ -3,10 +3,15 @@
 //! Alles, was sich im Spiel ändert, steht in `store` und damit im Spielstand.
 mod desc;
 mod facts;
+mod kits;
 pub mod talk;
 
 pub use desc::{CastDesc, CodexDesc, ItemDesc, QuestDesc, SkillDesc, Spot, StepDesc};
 pub use facts::{Fact, Facts, near};
+pub use kits::{
+    BagDesc, ChestDesc, FeatDesc, GiftDesc, HintDesc, Kits, LevelsDesc, MapDesc, Pile, PlaceDesc, RecipeDesc, ShopDesc,
+    StockDesc,
+};
 pub use talk::Talk;
 
 use crate::Folder;
@@ -23,6 +28,7 @@ pub struct Story {
     pub items: BTreeMap<String, ItemDesc>,
     pub codex: BTreeMap<String, CodexDesc>,
     pub skills: BTreeMap<String, SkillDesc>,
+    pub kits: Kits,
 }
 fn one<T: DeserializeOwned + Default>(a: &Folder, file: &str) -> Result<T> {
     if crate::files::exists(a.game.join(file)) { a.toml(file) } else { Ok(T::default()) }
@@ -41,6 +47,7 @@ impl Story {
             skills: one(a, "skills.toml")?,
             ..Default::default()
         };
+        s.kits = Kits::load(a, &s.items)?;
         for (n, q) in &s.quests {
             q.check().with_context(|| format!("quests/{n}.toml"))?;
         }
@@ -95,6 +102,7 @@ impl Story {
             // Überschriften der Tasche. Doppelte wirft der Aufrufer weg
             put(format!("ui.kind_{}", i.kind), "kind of item", &i.kind);
             i.stats.keys().for_each(|s| put(format!("ui.stat_{s}"), "value of an item", s));
+            i.slot.iter().for_each(|s| put(format!("ui.slot_{s}"), "place for equipment", s));
         }
         for (n, c) in &self.codex {
             put(format!("codex.{n}.title"), "codex", &c.title);
@@ -104,7 +112,9 @@ impl Story {
         for (n, s) in &self.skills {
             put(format!("skill.{n}.name"), "skill", &s.name);
             put(format!("skill.{n}.text"), "skill", &s.text);
+            put(format!("ui.group_{}", s.group), "group of skills", &s.group);
         }
+        self.kits.texts(&mut put);
         for t in self.talks.values() {
             out.extend(t.texts());
             for n in t.notes() {

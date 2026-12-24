@@ -113,6 +113,11 @@ fn tr(lua: &Lua, (key, args, source): (String, Option<Value>, Option<String>)) -
     };
     Ok(texts.get(&key, source.as_deref(), &of))
 }
+/// Was es nur einmal gibt: `_story("bag")`
+fn whole<T: Serialize>(lua: &Lua, v: &T) -> R<Value> {
+    let o = mlua::serde::SerializeOptions::new().serialize_none_to_null(false).set_array_metatable(false);
+    lua.to_value_with(v, o)
+}
 /// `_story("quest", "holz")` die Beschreibung, `_story("quest")` alle Namen
 fn story(lua: &Lua, (kind, id): (String, Option<String>)) -> R<Value> {
     let s = with(lua, |w| w.story.clone())?;
@@ -133,6 +138,13 @@ fn story(lua: &Lua, (kind, id): (String, Option<String>)) -> R<Value> {
         "item" => pick(lua, &s.items, id),
         "codex" => pick(lua, &s.codex, id),
         "skill" => pick(lua, &s.skills, id),
+        "recipe" => pick(lua, &s.kits.recipes, id),
+        "shop" => pick(lua, &s.kits.shops, id),
+        "hint" => pick(lua, &s.kits.hints, id),
+        "feat" => pick(lua, &s.kits.feats, id),
+        "map" => pick(lua, &s.kits.maps, id),
+        "bag" => whole(lua, &s.kits.bag),
+        "levels" => whole(lua, &s.kits.levels),
         _ => bad(format!("_story: unknown kind '{kind}'")),
     }
 }
