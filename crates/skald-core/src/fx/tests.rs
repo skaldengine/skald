@@ -245,3 +245,21 @@ fn of_many_pushes_the_nearest_count() {
     let v = seen(&fx).gusts;
     assert!(v.len() == 16 && v.iter().all(|g| g.pos[0] < 16.0), "{v:?}");
 }
+/// Licht und Druck eines Schlags kommen erst nach dem Anlauf, und so lange lebt auch die Quelle
+#[test]
+fn light_and_wave_can_wait() {
+    let light = Some(GlowDesc { life: 0.2, delay: 0.5, ..Default::default() });
+    let push = Some(PushDesc { life: 0.2, delay: 0.5, ..Default::default() });
+    let mut fx = Fx::default();
+    fx.sources.push(Source::new(1, Arc::new(EffectDesc { light, push, ..Default::default() }), Vec3::ZERO));
+    let l = Library::plain();
+    let mut seen = vec![];
+    for _ in 0..10 {
+        fx.step(&l, 0.1);
+        seen.push((fx.glows().count(), fx.gusts().count()));
+    }
+    assert_eq!(seen[2], (0, 0));
+    assert_eq!(seen[5], (1, 1));
+    assert_eq!(seen[8], (0, 0));
+    assert!(fx.sources.is_empty());
+}

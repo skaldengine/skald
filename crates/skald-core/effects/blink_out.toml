@@ -1,0 +1,104 @@
+# Somebody leaves in a flash: the figure thins to a line of light, embers hang where it stood
+# At the feet, y points up. Hide the figure after 0.12 s
+range = 150
+[[emitter]]
+name = "line"
+look = "spark"
+burst = 3
+at = [0, 0.9, 0]
+vel = [0, 0.9, 0]
+life = [0.16, 0.24]
+size = [0.09, 0.22]
+grow = [[0, 1], [0.5, 0.5], [1, 0.03]]
+color = [9, 6, 20, 1]
+fade = [0, 0.3]
+drag = 0
+stretch = 1
+always = true
+[[emitter]]
+name = "torn"
+look = "spark"
+burst = 70
+shape = "ball"
+area = [0.45, 0.95, 0.45]
+at = [0, 0.9, 0]
+spread = 0.4
+outward = -1.6
+life = [0.12, 0.28]
+size = [0.002, 0.005]
+color = [11, 7, 24, 1]
+fade = [0.2, 0.4]
+drag = 0
+[[emitter]]
+name = "hang"
+look = "glow"
+delay = 0.1
+burst = 60
+area = [0.18, 0.85, 0.18]
+at = [0, 0.9, 0]
+vel = [0, 0.2, 0]
+spread = 0.35
+life = [0.5, 1.6]
+size = [0.002, 0.006]
+color = [9, 5.5, 20, 1]
+colors = [[0, 1.6, 1.5, 1.4, 1], [0.4, 1, 1, 1, 1], [1, 0.35, 0.35, 0.5, 1]]
+fade = [0, 0.6]
+drag = 1.8
+swirl = 1.2
+swirl_size = 0.4
+[[emitter]]
+name = "veil"
+delay = 0.08
+burst = 7
+area = [0.15, 0.7, 0.15]
+at = [0, 0.9, 0]
+vel = [0, 0.3, 0]
+life = [0.5, 1.1]
+size = [0.14, 0.28]
+grow = [[0, 1], [1, 2.6]]
+color = [0.16, 0.1, 0.32, 0.2]
+fade = [0.12, 0.95]
+lit = 0
+drag = 1.6
+swirl = 0.7
+swirl_size = 0.6
+spin = 60
+[[emitter]]
+name = "ring"
+look = "ring"
+burst = 1
+at = [0, 0.05, 0]
+life = [0.3, 0.3]
+size = [0.95, 0.95]
+grow = [[0, 0.12], [0.25, 0.6], [1, 1]]
+color = [13, 4, 24, 1]
+fade = [0, 1]
+always = true
+[[emitter]]
+name = "shock"
+look = "shock"
+burst = 1
+at = [0, 0.9, 0]
+life = [0.26, 0.26]
+size = [2.2, 2.2]
+grow = [[0, 0.1], [0.3, 0.55], [1, 1]]
+color = [1, 1, 1, 0.8]
+fade = [0, 1]
+always = true
+[[emitter]]
+name = "scorch"
+look = "stain"
+burst = 1
+at = [0, 0.02, 0]
+life = [4, 4]
+size = [0.46, 0.53]
+color = [0.03, 0.02, 0.05, 0.6]
+fade = [0.01, 0.35]
+always = true
+[light]
+color = [0.54, 0.17, 1.0]
+power = 30
+range = 9
+flicker = 0
+life = 0.28
+at = [0, 1, 0]

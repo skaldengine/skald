@@ -1,0 +1,89 @@
+# A gate, 1.15 m around its middle: a whirl that draws in, a rim of lightning, sparks that circle and fall off
+# Goes on until `fx:stop`. y points out of it: `normal` towards whoever steps through, about 1.2 m over the ground
+range = 200
+[[emitter]]
+name = "whirl"
+look = "vortex"
+burst = 1
+rate = 1
+life = [2, 2]
+size = [1.15, 1.15]
+color = [3.4, 1.8, 9, 0.95]
+fade = [0.5, 0.5]
+follow = 1
+always = true
+[[emitter]]
+name = "rim"
+look = "ring"
+burst = 1
+rate = 2
+at = [0, 0.02, 0]
+life = [1, 1]
+size = [1.3, 1.3]
+color = [9, 4.5, 22, 0.9]
+fade = [0.5, 0.5]
+follow = 1
+always = true
+[[emitter]]
+name = "arcs"
+look = "zap"
+rate = 22
+shape = "ring"
+area = [1.12, 0.02, 1.12]
+life = [0.05, 0.14]
+size = [0.1, 0.26]
+color = [11, 7, 28, 1]
+fade = [0, 0.5]
+stretch = 0
+follow = 1
+[[emitter]]
+name = "circling"
+look = "spark"
+rate = 90
+shape = "ring"
+area = [1.14, 0.03, 1.14]
+spread = 0.25
+life = [0.4, 1.2]
+size = [0.002, 0.005]
+color = [13, 7, 26, 1]
+colors = [[0, 1.6, 1.5, 1.4, 1], [0.4, 1, 1, 1, 1], [1, 0.35, 0.35, 0.5, 1]]
+fade = [0.05, 0.5]
+drag = 0.6
+follow = 1
+pull = 9
+orbit = 16
+trail = 0.1
+trail_width = 0.7
+[[emitter]]
+name = "drawn"
+look = "glow"
+rate = 30
+shape = "ring"
+area = [1.9, 0.5, 1.9]
+at = [0, 0.4, 0]
+life = [0.5, 1]
+size = [0.003, 0.006]
+color = [9, 5, 20, 1]
+fade = [0.4, 0.1]
+drag = 1.4
+follow = 1
+pull = 9
+orbit = 7
+sink = true
+[[emitter]]
+name = "heat"
+look = "haze"
+rate = 5
+shape = "ring"
+area = [0.95, 0.05, 0.95]
+life = [0.5, 0.9]
+size = [0.35, 0.55]
+color = [1, 1, 1, 0.55]
+fade = [0.1, 0.8]
+follow = 1
+[light]
+at = [0, 0.5, 0]
+color = [0.5, 0.32, 1]
+power = 24
+range = 11
+flicker = 0.2

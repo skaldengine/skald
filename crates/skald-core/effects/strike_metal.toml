@@ -1,0 +1,92 @@
+# Steel on steel: a white star, a fan of sparks that jump over the ground, a ring of air
+range = 150
+[[emitter]]
+name = "flash"
+look = "flash"
+burst = 1
+life = [0.045, 0.07]
+size = [0.34, 0.48]
+color = [24, 19, 12, 1]
+fade = [0, 0.9]
+stretch = 0
+always = true
+[[emitter]]
+name = "star"
+look = "star"
+burst = 3
+life = [0.1, 0.18]
+size = [0.4, 0.8]
+color = [14, 11, 7, 1]
+fade = [0, 0.8]
+always = true
+[[emitter]]
+name = "sparks"
+look = "spark"
+burst = 120
+vel = [0, 4, 0]
+spread = 5.5
+life = [0.25, 0.95]
+size = [0.0015, 0.0042]
+color = [18, 10, 3.4, 1]
+colors = [[0, 1.4, 1.6, 2, 1], [0.35, 1, 0.8, 0.65, 1], [1, 0.4, 0.15, 0.1, 1]]
+fade = [0, 0.4]
+gravity = 9.8
+drag = 0.9
+hit = "bounce"
+bounce = 0.45
+light = { count = 2, power = 14, range = 5, fog = 0.3 }
+[[emitter]]
+name = "threads"
+look = "spark"
+burst = 14
+vel = [0, 5, 0]
+spread = 4
+life = [0.3, 0.7]
+size = [0.003, 0.005]
+color = [16, 8, 2.4, 1]
+colors = [[0, 1.4, 1.6, 2, 1], [0.35, 1, 0.8, 0.65, 1], [1, 0.4, 0.15, 0.1, 1]]
+fade = [0, 0.3]
+gravity = 9.8
+drag = 0.6
+trail = 0.09
+trail_width = 0.6
+[[emitter]]
+name = "ring"
+look = "ring"
+burst = 1
+life = [0.2, 0.2]
+size = [0.75, 0.75]
+grow = [[0, 0.12], [0.25, 0.6], [1, 1]]
+color = [12, 9, 5, 1]
+fade = [0, 1]
+always = true
+[[emitter]]
+name = "shock"
+look = "shock"
+burst = 1
+life = [0.24, 0.24]
+size = [1.5, 1.5]
+grow = [[0, 0.1], [0.3, 0.55], [1, 1]]
+color = [1, 1, 1, 0.9]
+fade = [0, 1]
+always = true
+[[emitter]]
+name = "smoke"
+burst = 4
+vel = [0, 0.8, 0]
+spread = 0.3
+life = [0.5, 1.1]
+size = [0.03, 0.06]
+grow = [[0, 1], [1, 5]]
+color = [0.5, 0.5, 0.52, 0.08]
+fade = [0.05, 1]
+gravity = -0.2
+drag = 3
+wind = 0.7
+spin = 50
+[light]
+color = [1.0, 0.71, 0.38]
+power = 26
+range = 9
+flicker = 0
+life = 0.13

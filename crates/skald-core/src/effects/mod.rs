@@ -4,11 +4,13 @@ mod around;
 mod desc;
 mod kind;
 mod library;
+mod load;
 #[cfg(test)]
 mod tests;
 
 pub use around::{FlowDesc, GlowDesc, LampsDesc, NoiseDesc, PushDesc, VolumeDesc};
 pub use desc::{EffectDesc, EmitterDesc, Hit, InFlow, InWater, LookName, Shape, When};
+pub use load::Load;
 
 use crate::assets::Assets;
 use anyhow::{Context, Result, ensure};
