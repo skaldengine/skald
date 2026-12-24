@@ -1,6 +1,6 @@
 //! Eine Welt einem geänderten Text nachführen: Nur was anders ist, entsteht neu. Alles andere bleibt stehen.
 use super::{
-    super::{Entity, World, build::grounds},
+    super::{Entity, World, build::grounds, shoot},
     flat::Flat,
     plan::{Own, Was, hash, pair},
 };
@@ -145,6 +145,7 @@ impl World {
         self.models = grounds(a, &mats, self.scape.as_deref())?;
         self.shades.renew(a, &mats)?;
         self.decal_materials = mats.iter().filter(|m| m.1.decal.is_some()).map(|m| m.0.clone()).collect();
+        self.clear_materials = shoot::clear_ones(&mats);
         self.materials = mats.into_iter().map(|m| m.0).collect();
         Ok(())
     }
