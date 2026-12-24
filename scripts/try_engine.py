@@ -1,4 +1,4 @@
-"""Shows that a packed engine needs nothing else: python scripts/try_engine.py FOLDER_OR_ZIP [--no-gpu] [--keep]
+"""Shows that a packed engine needs nothing else: python scripts/try_engine.py FOLDER_OR_ARCHIVE [--no-gpu] [--keep]
 
 Unpacks or copies the engine into a fresh temporary folder, with a space in its name and outside this repository. Then a
 game is created, checked, played by its bots, photographed, opened in the editor, built and started, without cargo,
@@ -7,7 +7,7 @@ Python or this repository on the PATH. Prints every command with its answer. Exi
 --no-gpu  leave out what needs a graphics card
 --keep    leave the temporary folder where it is"""
 
-import json, os, shutil, subprocess, sys, tempfile, time, zipfile
+import json, os, shutil, subprocess, sys, tarfile, tempfile, time, zipfile
 from pathlib import Path
 
 SOURCE = Path(sys.argv[1]).resolve()
@@ -63,6 +63,20 @@ def properties(game, env):
         sys.exit("The version of the game is not in its properties")
 
 
+def server(work, env, skald, others):
+    """A server needs no graphics card at all, neither to build it nor to run it"""
+    run(skald, "new", "arena", "--kind", "arena", at=work, env=env)
+    game = work / "arena"
+    for system in ["here", *others]:
+        run(skald, "build", "--server", system, "--out", f"dist/{system}", at=game, env=env)
+        run(skald, "pack", "check", f"dist/{system}", at=game, env=env)
+    (program,) = [p for p in (game / "dist/here").iterdir() if p.name == "server" or p.suffix == ".exe"]
+    run(program, "--version", at=game, env=env)
+    text = run(program, "--local", "--port", 17461, "--world", "world", "--seconds", 4, at=game, env=env)
+    if '"open"' not in text or not (game / "world/world.save").is_file():
+        sys.exit("The server did not open, or did not keep its world")
+
+
 # A thing is selected, F1 explains it in the manual, and a change is made and taken back
 EDITOR = [
     {"settle": 180}, {"click": "crystal"}, {"key": "F1"}, {"wait": 30}, {"see": "Scene and data formats"},
@@ -79,6 +93,9 @@ def main():
     try:
         if SOURCE.is_dir():
             shutil.copytree(SOURCE, base / "engine")
+        elif SOURCE.name.endswith(".tar.gz"):
+            with tarfile.open(SOURCE) as t:
+                t.extractall(base / "engine", filter="data")
         else:
             with zipfile.ZipFile(SOURCE) as z:
                 for i in z.infolist():
@@ -100,6 +117,8 @@ def main():
         info.write_text('version = "1.2.3-beta"\n' + info.read_text("utf8"), "utf8")
         go("check")
         go("test")
+        known = {"skald-server-linux-x86_64": "linux", "skald-server-linux-aarch64": "linux-arm"}
+        server(work, env, skald, [n for f, n in known.items() if (home.parent / "player" / f).is_file()])
         if "--no-gpu" not in sys.argv:
             go("shot", "-o", "cache/probe.png")
             (work / "probe/cache/steps.json").write_text(json.dumps(EDITOR), "utf8")
