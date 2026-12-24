@@ -90,7 +90,7 @@ fn step(
             }
             let d = d2.sqrt();
             // Genau aufeinander: jeder in seine Richtung
-            let away = if d > 1e-3 { (p - q) / d } else { Vec2::from_angle(r as f32 * 2.4) };
+            let away = if d > 1e-3 { (p - q) / d } else { crate::exact::dir(r as f32 * 2.4) };
             push += away * (1.0 - d / reach) * if d < m.radius * 2.0 { 2.2 } else { 0.7 };
         });
         push = push.clamp_length_max(1.5);
@@ -99,7 +99,7 @@ fn step(
     let mut heading = t.f(HEADING)[r];
     let mut speed = v.length();
     if speed > 0.05 {
-        let to = (-v.x).atan2(-v.y).to_degrees();
+        let to = crate::exact::atan2(-v.x, -v.y).to_degrees();
         let off = (to - heading + 180.0).rem_euclid(360.0) - 180.0;
         let most = (m.turn * dt).max(0.0);
         heading += off.clamp(-most, most);

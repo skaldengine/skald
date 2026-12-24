@@ -75,7 +75,7 @@ impl Ground {
             let p = self.mid(i);
             let y = |dx: f32, dz: f32| land.height(p.x + dx, p.y + dz);
             let (mid, sx, sz) = (y(0.0, 0.0), y(e, 0.0) - y(-e, 0.0), y(0.0, e) - y(0.0, -e));
-            let slope = (Vec2::new(sx, sz).length() / self.cell).atan().to_degrees();
+            let slope = crate::exact::atan2(Vec2::new(sx, sz).length(), self.cell).to_degrees();
             let deep = land.water(p.x, p.y).map_or(0.0, |w| (w - mid).max(0.0));
             [mid, slope, deep, (slope <= steep && deep < 0.6) as u32 as f32]
         };

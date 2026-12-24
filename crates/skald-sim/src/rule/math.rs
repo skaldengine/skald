@@ -1,5 +1,6 @@
 //! Rechnen mit Blöcken von 256 Zeilen. Die Schleifen sind so geschrieben, dass der Compiler die Vektoreinheit nimmt.
 use super::parse::Bin;
+use crate::exact;
 use bytemuck::{Pod, Zeroable};
 
 pub const N: usize = 256;
@@ -75,13 +76,13 @@ impl One {
             One::Sqrt => each1(d, a, |a| a.max(0.0).sqrt()),
             One::Floor => each1(d, a, f32::floor),
             One::Ceil => each1(d, a, f32::ceil),
-            One::Sin => each1(d, a, f32::sin),
-            One::Cos => each1(d, a, f32::cos),
-            One::Exp => each1(d, a, |a| a.min(80.0).exp()),
-            One::Log => each1(d, a, |a| a.max(1e-30).ln()),
+            One::Sin => each1(d, a, exact::sin),
+            One::Cos => each1(d, a, exact::cos),
+            One::Exp => each1(d, a, |a| exact::exp(a.min(80.0))),
+            One::Log => each1(d, a, |a| exact::ln(a.max(1e-30))),
             One::Sign => each1(d, a, |a| yes(a > 0.0) - yes(a < 0.0)),
-            One::DirX => each1(d, a, |a| -a.to_radians().sin()),
-            One::DirZ => each1(d, a, |a| -a.to_radians().cos()),
+            One::DirX => each1(d, a, |a| -exact::sin(a.to_radians())),
+            One::DirZ => each1(d, a, |a| -exact::cos(a.to_radians())),
         }
     }
 }
@@ -112,7 +113,7 @@ impl Two {
                 // Durch null gibt null: Eine Formel soll keine Welt mit NaN vergiften
                 Bin::Div => each2(d, a, b, |a, b| if b == 0.0 { 0.0 } else { a / b }),
                 Bin::Mod => each2(d, a, b, |a, b| if b == 0.0 { 0.0 } else { a - (a / b).floor() * b }),
-                Bin::Pow => each2(d, a, b, |a, b| if b == 2.0 { a * a } else { a.max(0.0).powf(b) }),
+                Bin::Pow => each2(d, a, b, |a, b| if b == 2.0 { a * a } else { exact::pow(a.max(0.0), b) }),
             },
         }
     }
