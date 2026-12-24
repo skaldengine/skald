@@ -79,6 +79,10 @@ impl Paint {
     }
     /// Eigene Shader des Spiels anmelden, die `pl` schon kennt. Übersetzt wird jeder nur einmal
     pub fn effects(&mut self, pl: &mut Pipelines) -> Result<()> {
+        if self.enlist(pl)? { pl.refresh().map(drop).context("effect of a sprite") } else { Ok(()) }
+    }
+    /// Nur anmelden. Rückgabe: Es sind neue dabei, die noch zu übersetzen sind
+    pub fn enlist(&mut self, pl: &mut Pipelines) -> Result<bool> {
         let mut new = false;
         let names: Vec<String> = pl.own().files.keys().filter_map(|f| Some(f.strip_suffix(".slang")?.into())).collect();
         for n in names {
@@ -99,7 +103,7 @@ impl Paint {
             self.own.insert(n, (pl.add(overlay("flat effect", file, ["vs", "fs"], SCENE)), behind));
             new = true;
         }
-        if new { pl.refresh().map(drop).context("effect of a sprite") } else { Ok(()) }
+        Ok(new)
     }
     /// Liste aller Bilder mit ihren Nummern auf der Karte
     pub(super) fn lists(&self, cmd: &Cmd, x: &Ctx, ids: &[[u32; 3]]) -> Lists {

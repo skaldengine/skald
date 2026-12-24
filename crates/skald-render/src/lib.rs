@@ -38,6 +38,7 @@ pub use quality::{Hdr, Level, Look, PRESETS, Quality, Rays, Upscaler, Upscaling,
 pub use renderer::{Renderer, show};
 pub use res::*;
 pub use rubber::Rubber;
+pub use sides::Side;
 pub use skald_gpu::LOAD;
 pub use snapshot::Snapshot;
 pub use view::*;
