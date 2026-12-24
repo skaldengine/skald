@@ -45,6 +45,8 @@ pub struct Basin {
     pub(super) age: u64,
     /// Was zuletzt für ein Bild zusammengestellt wurde, und wofür: Alter, ob es ruhte, erste Zelle
     pub(super) shown: Mutex<Option<((u64, bool, [usize; 2]), Cells)>>,
+    /// Listen davor, solange jemand sie noch hält
+    pub(super) past: Mutex<Vec<std::sync::Arc<Vec<skald_render::Cell>>>>,
 }
 /// Eine Kraft auf das Wasser: Stoß in Newtonsekunden und verdrängte Kubikmeter
 #[derive(Clone, Copy, Debug)]
@@ -78,6 +80,7 @@ impl Basin {
             near: [(0, n[0]), (0, n[1])],
             age: 0,
             shown: Mutex::default(),
+            past: Mutex::default(),
         })
     }
     pub fn edge(&self) -> Edge {

@@ -1,5 +1,6 @@
 //! Nebeneinander kopieren und später aufräumen: Mit Tausenden Körpern dauert ein festgehaltener Stand sonst so lange
-//! wie ein ganzes Bild. Die Helfer warten nicht in Schleifen, ein beschäftigter Rechner bremst sie also nicht aus.
+//! wie ein ganzes Bild. Hat kein Helfer Zeit, rechnet der Thread beides selbst, ein beschäftigter Rechner bremst also
+//! nichts aus.
 use std::ops::{Deref, DerefMut};
 
 /// Ab so vielen Dingen lohnt es sich
@@ -7,7 +8,7 @@ pub const CROWD: usize = 400;
 
 /// Zwei Arbeiten, bei `many` nebeneinander
 pub fn both<A: Send, B: Send>(many: bool, a: impl FnOnce() -> A + Send, b: impl FnOnce() -> B + Send) -> (A, B) {
-    if many { rayon::join(a, b) } else { (a(), b()) }
+    if many { skald_work::join(a, b) } else { (a(), b()) }
 }
 
 /// Etwas Großes, das niemand aufräumen will: Bei `many` tut es irgendwann ein anderer Kern

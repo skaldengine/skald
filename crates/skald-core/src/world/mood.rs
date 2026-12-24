@@ -1,7 +1,10 @@
 //! Stimmungen überblenden: Bereiche der Szene und was Skripte verlangen, beides über `[env]` gelegt.
+mod mixed;
+
 use super::World;
 use crate::assets::Assets;
 use anyhow::{Context, Result, ensure};
+use mixed::Mixed;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use skald_render::Env;
@@ -19,6 +22,7 @@ pub struct Moods {
     layers: Vec<Layer>,
     /// Von Hand gesetzte Werte, die keine Stimmung überdeckt: Pfad wie `grade.tint` und was vorher dort stand
     pins: BTreeMap<String, Value>,
+    mixed: Mixed,
 }
 #[derive(Clone, Serialize, Deserialize)]
 struct Layer {
@@ -149,10 +153,13 @@ impl World {
         if on.is_empty() {
             return self.scene.env.clone();
         }
+        self.moods.mixed.get(&self.scene.env, &on, &self.moods.pins, || self.mix(&on))
+    }
+    fn mix(&self, on: &[(&str, f32)]) -> Env {
         let base = || -> Result<Env> {
             let mut j = serde_json::to_value(&self.scene.env)?;
             let mut next = None;
-            for (n, k) in &on {
+            for (n, k) in on {
                 let Some(m) = self.moods.files.get(*n) else { continue };
                 let m = &self.moods.unpinned(m);
                 tables(&j, m, *k, &mut next);

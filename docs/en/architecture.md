@@ -310,7 +310,7 @@ Below both, `skald-net` turns messages into packets. It has no threads and no cl
 
 Three things in `skald-work` are meant for every part of the engine.
 
-**Measuring.** `part!("physics")` measures the rest of the block it stands in. Parts nest, the same name twice in one parent adds up, and `skald perf cpu`, `skald test`, `--bench` and the search for hitches all read them. On a thread that nobody watches it is one comparison.
+**Measuring.** `part!("physics")` measures the rest of the block it stands in. Parts nest, the same name twice in one parent adds up, and `skald perf cpu`, `skald test`, `--bench` and the search for hitches all read them. On a thread that nobody watches it is one comparison. While `skald perf cores` records, every part is also written down with its beginning, end and core (`skald_work::lanes`), and so is every piece a helper computes. A thread that nobody watches can write its own: `lanes::note_since("cooking", begun)`. A part whose name begins with `wait` counts as waiting.
 
 ```rust
 use skald_work::part;

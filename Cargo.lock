@@ -3832,6 +3832,7 @@ dependencies = [
  "skald-files",
  "skald-packages",
  "skald-render",
+ "skald-work",
  "skrifa 0.50.0",
  "toml",
  "unicode-bidi",

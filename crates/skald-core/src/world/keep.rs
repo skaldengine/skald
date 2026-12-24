@@ -22,9 +22,9 @@ use crate::{
     weather::Weather,
     world::Moods,
 };
-use rayon::prelude::*;
 use serde_json::{Map, Value};
 use skald_render::{Camera, Env};
+use skald_work::gather;
 use std::collections::BTreeMap;
 
 /// Womit die Runde begann. Was seitdem niemand anfasste, steht noch genauso da und wird nicht jedes Mal kopiert
@@ -65,7 +65,7 @@ fn next_moving(all: &Things, base: Option<&Base>, mut from: usize) -> Option<usi
 /// Dinge kopieren, viele auf mehreren Kernen. Die Reihenfolge bleibt
 fn copy(many: bool, all: &[&Entity]) -> Vec<Entity> {
     match many {
-        true => all.par_iter().map(|e| (*e).clone()).collect(),
+        true => gather(all.len(), 64, |r, out| out.extend(all[r].iter().map(|e| (*e).clone()))),
         false => all.iter().map(|e| (*e).clone()).collect(),
     }
 }

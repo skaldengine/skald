@@ -2,7 +2,7 @@
 //! Anders als bei `ui:text` ist `y` hier überall die Oberkante.
 use super::{
     R,
-    access::{V3, attempt, table_or, with},
+    access::{Ink, V3, attempt, table_or, with},
     camera::view_number,
     error::bad,
     ui::UiU,
@@ -13,7 +13,7 @@ use crate::{
     world::World,
 };
 use glam::{Quat, Vec2, Vec3};
-use mlua::{Lua, LuaSerdeExt, Table, UserDataFields, UserDataMethods};
+use mlua::{BorrowedStr, Lua, LuaSerdeExt, Table, UserDataFields, UserDataMethods};
 use serde::Deserialize;
 
 const WHITE: Color = [1.0; 4];
@@ -134,7 +134,7 @@ pub(super) fn methods<M: UserDataMethods<UiU>>(m: &mut M) {
 }
 fn text<M: UserDataMethods<UiU>>(m: &mut M) {
     // Zeichnen, gibt Breite und Höhe zurück
-    m.add_method("label", |lua, _, (x, y, t, o): (f32, f32, String, Option<Table>)| {
+    m.add_method("label", |lua, _, (x, y, t, o): (f32, f32, BorrowedStr, Option<Table>)| {
         let o: Label = table_or(lua, o)?;
         attempt(lua, |w| {
             let (s, flow) = o.style(&w.ui)?;
@@ -147,7 +147,7 @@ fn text<M: UserDataMethods<UiU>>(m: &mut M) {
         })
     });
     // Nur messen: Breite, Höhe, Zeilen, Zeichen
-    m.add_method("size", |lua, _, (t, o): (String, Option<Table>)| {
+    m.add_method("size", |lua, _, (t, o): (BorrowedStr, Option<Table>)| {
         let o: Label = table_or(lua, o)?;
         attempt(lua, |w| {
             let (s, flow) = o.style(&w.ui)?;
@@ -156,7 +156,7 @@ fn text<M: UserDataMethods<UiU>>(m: &mut M) {
         })
     });
     // Zeichen je Zeile
-    m.add_method("rows", |lua, _, (t, o): (String, Option<Table>)| {
+    m.add_method("rows", |lua, _, (t, o): (BorrowedStr, Option<Table>)| {
         let o: Label = table_or(lua, o)?;
         attempt(lua, |w| {
             let (s, flow) = o.style(&w.ui)?;
@@ -191,7 +191,7 @@ fn text<M: UserDataMethods<UiU>>(m: &mut M) {
     m.add_method("has_style", |lua, _, n: String| with(lua, |w| w.ui.kit.style(&n).is_ok()));
 }
 fn shapes<M: UserDataMethods<UiU>>(m: &mut M) {
-    m.add_method("image", |lua, _, (n, x, y, wide, high, o): (String, f32, f32, f32, f32, Option<Table>)| {
+    m.add_method("image", |lua, _, (n, x, y, wide, high, o): (BorrowedStr, f32, f32, f32, f32, Option<Table>)| {
         let o: Look = table_or(lua, o)?;
         attempt(lua, |w| {
             let s = picture(w, &n)?;
@@ -205,18 +205,18 @@ fn shapes<M: UserDataMethods<UiU>>(m: &mut M) {
         })
     });
     m.add_method("picture", |lua, _, n: String| attempt(lua, |w| picture(w, &n).map(|s| (s.size[0], s.size[1]))));
-    m.add_method("icon", |lua, _, (n, x, y, size, c, sh): (String, f32, f32, f32, Option<Color>, Option<f32>)| {
+    m.add_method("icon", |lua, _, (n, x, y, size, c, sh): (BorrowedStr, f32, f32, f32, Option<Ink>, Option<f32>)| {
         attempt(lua, |w| {
-            if w.ui.icon(&n, x, y, size, c.unwrap_or(WHITE), sh.unwrap_or(0.0)) {
+            if w.ui.icon(&n, x, y, size, c.map_or(WHITE, |c| c.0), sh.unwrap_or(0.0)) {
                 return Ok(());
             }
             let have: Vec<_> = w.ui.kit.desc.icon.keys().map(String::as_str).collect();
             bad(format!("ui.toml has no icon '{n}'. Available: {}", have.join(", ")))
         })
     });
-    type Line = (f32, f32, f32, f32, f32, Color, Option<Color>, Option<f32>);
+    type Line = (f32, f32, f32, f32, f32, Ink, Option<Ink>, Option<f32>);
     m.add_method("line", |lua, _, (x, y, tx, ty, thick, a, b, soft): Line| {
-        with(lua, |w| w.ui.stroke([x, y], [tx, ty], thick, a, b.unwrap_or(a), soft.unwrap_or(0.0)))
+        with(lua, |w| w.ui.stroke([x, y], [tx, ty], thick, a.0, b.unwrap_or(a).0, soft.unwrap_or(0.0)))
     });
     m.add_method("box", |lua, _, (x, y, wide, high, o): (f32, f32, f32, f32, Option<Table>)| {
         let o: Frame = table_or(lua, o)?;

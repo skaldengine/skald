@@ -10,8 +10,11 @@ use crate::{
 };
 use serde_json::{Value, json};
 use skald_gpu::{FRAMES, Gpu};
-use skald_work::{Measured, Tally};
+use skald_work::{Measured, Tally, lanes};
 use std::{collections::HashMap, path::Path, sync::Arc, time::Instant};
+
+/// So viele Sekunden vor dem Ende werden alle Threads aufgenommen
+const RECORD: f32 = 2.0;
 
 #[derive(Default)]
 pub struct Bench {
@@ -25,9 +28,12 @@ pub struct Bench {
     apart: usize,
     /// Vom Beginn des Programms bis zum ersten Bild des Spiels (s)
     start: f32,
+    /// Bilder in der Aufnahme aller Threads
+    seen: usize,
 }
 impl Bench {
-    pub fn push(&mut self, s: &Session, real: f32) {
+    /// `left`: so viele Sekunden dauert der Lauf noch
+    pub fn push(&mut self, s: &Session, real: f32, left: f32) {
         if self.start == 0.0 {
             self.start = born().elapsed().as_secs_f32();
         }
@@ -36,6 +42,12 @@ impl Bench {
             self.log.push(s, real);
             self.apart += s.apart as usize;
             self.work.add(s.work.last());
+            if self.seen > 0 || left < RECORD {
+                if self.seen == 0 {
+                    lanes::start();
+                }
+                self.seen += 1;
+            }
         }
     }
     /// Aufzurufen, sobald ein Bild abgeschickt ist, mit dem Augenblick, in dem seine Eingabe gelesen wurde
@@ -74,6 +86,7 @@ impl Bench {
     }
     /// Bericht mit Grenzen und Verlauf
     pub fn finish(&self, s: &Session, root: &Path, size: [u32; 2]) -> Value {
+        let cores = lanes::stop();
         let mut r = self.report(&s.e.gpu.limits.name, size);
         let (got, scene) = (self.measured(s, &r), s.e.game.world.borrow().scene_name.clone());
         r["start_s"] = json!(r2(self.start));
@@ -82,6 +95,13 @@ impl Bench {
         r["vram_mb"] = json!(s.e.gpu.memory().0 >> 20);
         r["columns"] = json!(COLUMNS);
         r["parts"] = json!(rows(&self.work, 0.02));
+        r["cores"] = perf::cores::report(&cores, self.seen.saturating_sub(1));
+        #[cfg(feature = "dev")]
+        if boot::finished().is_none()
+            && let Err(e) = perf::cores::save(&cores, &root.join("cache/perf"), &mut r["cores"])
+        {
+            log::warn!("The picture of the threads was not written: {e:#}");
+        }
         r["over_budget"] = match perf::limits(&s.e.a) {
             Ok(t) => json!(sentences(&t.over(&scene, &got), &got)),
             Err(e) => json!([format!("{e:#}")]),

@@ -54,6 +54,17 @@ fn cpu() -> u64 {
 }
 #[cfg(unix)]
 fn cpu() -> u64 {
+    // CLOCK_THREAD_CPUTIME_ID
+    read(if cfg!(target_os = "macos") { 16 } else { 3 })
+}
+/// Rechenzeit aller Threads
+#[cfg(unix)]
+pub(crate) fn process() -> u64 {
+    // CLOCK_PROCESS_CPUTIME_ID
+    read(if cfg!(target_os = "macos") { 12 } else { 2 })
+}
+#[cfg(unix)]
+fn read(which: i32) -> u64 {
     #[repr(C)]
     struct Time {
         s: i64,
@@ -63,8 +74,7 @@ fn cpu() -> u64 {
         fn clock_gettime(which: i32, out: *mut Time) -> i32;
     }
     let mut t = Time { s: 0, ns: 0 };
-    // CLOCK_THREAD_CPUTIME_ID
-    let which = if cfg!(target_os = "macos") { 16 } else { 3 };
+    // Schreibt eine Zeit in `t`, sonst nichts
     unsafe { clock_gettime(which, &mut t) };
     t.s as u64 * 1_000_000_000 + t.ns as u64
 }

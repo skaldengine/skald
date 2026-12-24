@@ -9,8 +9,8 @@ use crate::{
 };
 use anyhow::{Context, Result};
 use glam::{Quat, Vec3};
-use rayon::prelude::*;
 use skald_asset::weave::{Knot, Weave};
+use skald_work::each_with;
 use std::{collections::BTreeMap, sync::Arc};
 
 /// Weiter weg von jeder Kamera steht der Stoff still. In einem Spiel, das alle Mitspieler rechnen, tut er es nie
@@ -160,22 +160,23 @@ impl World {
         let dt = self.dt;
         let mut list = std::mem::take(&mut self.cloths.list);
         list.retain(|id, _| self.index(*id).is_some());
-        let mut work: Vec<(&u32, &mut Cloth, Vec<Limb>, Vec<Wall>, Vec3)> = vec![];
+        let mut work: Vec<(&Entity, &mut Cloth)> = vec![];
         for (id, c) in &mut list {
             let e = self.get(*id).unwrap();
             if c.weave.desc.solid || !e.visible || e.pos.distance(self.eye(e.pos)) > FAR.max(e.far.min(200.0)) {
                 continue;
             }
+            work.push((e, c));
+        }
+        let (gravity, time) = (self.phys.rules.gravity, self.clock());
+        // Ein Stoff liest die Welt und ändert nur sich selbst
+        each_with(&mut work, 1, |_, (e, c)| {
             self.lead_cloth(e, c);
             let (lo, hi) = c.bounds();
             let limbs = self.bodies_near(lo - 0.3, hi + 0.3);
-            let walls = self.walls(c, *id, lo, hi);
+            let walls = self.walls(c, e.id, lo, hi);
             let wind = self.wind_at((lo + hi) * 0.5);
-            work.push((id, c, limbs, walls, wind));
-        }
-        let (gravity, time) = (self.phys.rules.gravity, self.clock());
-        work.par_iter_mut().for_each(|(_, c, limbs, walls, wind)| {
-            c.step(&Air { dt, time, gravity, wind: *wind, limbs, walls });
+            c.step(&Air { dt, time, gravity, wind, limbs: &limbs, walls: &walls });
         });
         for (id, c) in &mut list {
             if let Some(pos) = std::mem::take(&mut c.rips).first() {

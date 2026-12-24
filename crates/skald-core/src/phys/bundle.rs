@@ -2,7 +2,7 @@
 use super::{Hit, Phys, Sight, cast::hit_ground};
 use crate::{assets::Height, scene::ColliderDesc};
 use glam::{Quat, Vec3};
-use rayon::prelude::*;
+use skald_work::each_with;
 
 /// Ein Kern nimmt mindestens so viele, darunter lohnt sich das Verteilen nicht
 const LEAST: usize = 24;
@@ -27,10 +27,10 @@ impl Phys {
             let limit = solid.as_ref().map_or(b.max, |h| h.dist);
             h.and_then(|h| hit_ground(b.from, b.dir, limit, h)).or(solid)
         };
-        if all.len() < 2 * LEAST {
-            return all.iter().map(one).collect();
-        }
-        all.par_iter().with_min_len(LEAST).map(one).collect()
+        let mut out = vec![];
+        out.resize_with(all.len(), || None);
+        each_with(&mut out, LEAST, |k, o| *o = one(&all[k]));
+        out
     }
 }
 

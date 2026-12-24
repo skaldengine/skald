@@ -3,10 +3,9 @@ use super::{
     R,
     access::{V3, attempt, with},
     entity::handle,
-    env::EnvU,
+    env::Moody,
     error::{bad, err},
     parts, physics, traverse,
-    weather::{SkyU, WeatherU},
 };
 use crate::{
     assets::Height,
@@ -14,10 +13,11 @@ use crate::{
     world::{Goto, Seam, World},
 };
 use glam::Vec3;
-use mlua::{Lua, LuaSerdeExt, Table, UserData, UserDataFields, UserDataMethods, Value};
+use mlua::{BorrowedStr, Lua, LuaSerdeExt, Table, UserData, UserDataFields, UserDataMethods, Value};
 use serde::Deserialize;
 
 pub(super) fn register(lua: &Lua) -> R<()> {
+    Moody::keep(lua)?;
     lua.globals().set("world", WorldU)
 }
 pub(super) struct WorldU;
@@ -36,9 +36,9 @@ fn nothing() -> serde_json::Value {
 }
 impl UserData for WorldU {
     fn add_fields<F: UserDataFields<Self>>(f: &mut F) {
-        f.add_field_method_get("env", |lua, _| lua.create_userdata(EnvU));
-        f.add_field_method_get("weather", |lua, _| lua.create_userdata(WeatherU));
-        f.add_field_method_get("sky", |lua, _| lua.create_userdata(SkyU));
+        f.add_field_method_get("env", |lua, _| Moody::get(lua, |m| &m.env));
+        f.add_field_method_get("weather", |lua, _| Moody::get(lua, |m| &m.weather));
+        f.add_field_method_get("sky", |lua, _| Moody::get(lua, |m| &m.sky));
         f.add_field_method_get("arrival", |lua, _| {
             with(lua, |w| w.arrival.as_ref().map_or(Ok(Value::Nil), |v| lua.to_value(v)))?
         });
@@ -74,7 +74,7 @@ impl UserData for WorldU {
         m.add_method("mood", |lua, _, (n, secs): (Option<String>, Option<f32>)| {
             attempt(lua, |w| w.set_mood(n.as_deref().unwrap_or(""), secs.unwrap_or(0.0)).map_err(err))
         });
-        m.add_method("env_here", |lua, _, k: String| super::env::here(lua, &k));
+        m.add_method("env_here", |lua, _, k: BorrowedStr| super::env::here(lua, &k));
         // Für `skald set`: gilt auch dort, wo eine Stimmung denselben Wert nennt
         m.add_method("env_pin", |lua, _, (path, v): (String, Value)| {
             let v = lua.from_value(v)?;
@@ -102,7 +102,9 @@ impl UserData for WorldU {
 }
 /// Dinge finden und erzeugen
 fn things<M: UserDataMethods<WorldU>>(m: &mut M) {
-    m.add_method("find", |lua, _, n: String| with(lua, |w| w.find(&n))?.map_or(Ok(Value::Nil), |i| handle(lua, i)));
+    m.add_method("find", |lua, _, n: BorrowedStr| {
+        with(lua, |w| w.find(&n))?.map_or(Ok(Value::Nil), |i| handle(lua, i))
+    });
     m.add_method("all", |lua, _, tag: Option<String>| {
         let ids: Vec<u32> = with(lua, |w| {
             let Some(t) = &tag else { return w.entities.iter().map(|e| e.id).collect() };

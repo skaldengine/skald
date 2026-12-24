@@ -286,7 +286,7 @@ impl World {
         self.index(id).map(|i| &mut self.entities[i])
     }
     pub fn find(&self, name: &str) -> Option<u32> {
-        self.entities.of(NAMED).find(|e| e.name == name).map(|e| e.id)
+        self.entities.named(name).map(|e| e.id)
     }
     pub fn shake(&mut self, a: f32) {
         self.shake = (self.shake + a).min(1.4);

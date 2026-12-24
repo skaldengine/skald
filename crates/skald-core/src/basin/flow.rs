@@ -2,7 +2,7 @@
 //! laufen Brandungswellen und Dammbrüche mit der richtigen Geschwindigkeit, und kein Tropfen geht verloren. Nasse und
 //! trockene Zellen brauchen keine Sonderfälle: Entscheidend ist, was auf der Kante zwischen ihnen Platz hat.
 use super::grid::{DRY, Grid};
-use rayon::prelude::*;
+use skald_work::{chunks, each_with};
 
 const G: f32 = 9.81;
 /// Schneller fließt nichts, m/s
@@ -20,6 +20,8 @@ pub struct Work {
     pub span: Vec<(usize, usize)>,
     /// Ab dieser Spalte und Zeile ist Schluss: Dorthin fließt nichts
     stop: (usize, usize),
+    /// Je Zeile: erste und letzte nasse Spalte, größte Tiefe, größte Geschwindigkeit
+    wet: Vec<(usize, usize, f32, f32)>,
 }
 
 /// Was für die Kante zwischen zwei Zellen gilt
@@ -57,31 +59,37 @@ fn flux(u: f32, z0: f32, z1: f32, sill: f32, lid: f32) -> f32 {
 
 impl Work {
     pub fn new(n: usize, nz: usize) -> Self {
-        Self { a: vec![0.0; n], b: vec![0.0; n], keep: vec![1.0; n], span: vec![(0, 0); nz], stop: (0, 0) }
+        Self {
+            a: vec![0.0; n],
+            b: vec![0.0; n],
+            keep: vec![1.0; n],
+            span: vec![(0, 0); nz],
+            stop: (0, 0),
+            wet: vec![(0, 0, 0.0, 0.0); nz],
+        }
     }
     /// Nasse Zellen suchen. Gibt größte Tiefe und größte Geschwindigkeit zurück. `x`, `z`: Grenzen der Umgebung
     pub fn scan(&mut self, g: &Grid, x: (usize, usize), z: (usize, usize)) -> (f32, f32) {
         let nx = g.nx;
         self.stop = (x.1.min(nx - 1), z.1.min(g.nz - 1));
-        let rows: Vec<(usize, usize, f32, f32)> = (0..g.nz)
-            .into_par_iter()
-            .with_min_len(ROWS)
-            .map(|j| {
-                if j < z.0.max(1) || j >= z.1.min(g.nz - 1) {
-                    return (0, 0, 0.0, 0.0);
-                }
-                let (lo, hi) = (x.0.max(1), x.1.min(nx - 1));
-                let row = &g.h[j * nx..(j + 1) * nx];
-                let near = |k: usize| row[k] > DRY * 0.25;
-                let (Some(a), Some(b)) = ((lo..hi).find(|k| near(*k)), (lo..hi).rfind(|k| near(*k))) else {
-                    return (0, 0, 0.0, 0.0);
-                };
-                let deep = row[a..=b].iter().fold(0.0f32, |m, h| m.max(*h));
-                let fast = |v: &[f32]| v[j * nx + a..=j * nx + b].iter().fold(0.0f32, |m, h| m.max(h.abs()));
-                ((a - 1).max(lo), (b + 2).min(hi), deep, fast(&g.u).max(fast(&g.w)))
-            })
-            .collect();
-        for (s, r) in self.span.iter_mut().zip(&rows) {
+        let one = |j: usize| {
+            if j < z.0.max(1) || j >= z.1.min(g.nz - 1) {
+                return (0, 0, 0.0, 0.0);
+            }
+            let (lo, hi) = (x.0.max(1), x.1.min(nx - 1));
+            let row = &g.h[j * nx..(j + 1) * nx];
+            let near = |k: usize| row[k] > DRY * 0.25;
+            let (Some(a), Some(b)) = ((lo..hi).find(|k| near(*k)), (lo..hi).rfind(|k| near(*k))) else {
+                return (0, 0, 0.0, 0.0);
+            };
+            let deep = row[a..=b].iter().fold(0.0f32, |m, h| m.max(*h));
+            let fast = |v: &[f32]| v[j * nx + a..=j * nx + b].iter().fold(0.0f32, |m, h| m.max(h.abs()));
+            ((a - 1).max(lo), (b + 2).min(hi), deep, fast(&g.u).max(fast(&g.w)))
+        };
+        self.wet.resize(g.nz, (0, 0, 0.0, 0.0));
+        each_with(&mut self.wet, ROWS, |j, r| *r = one(j));
+        let rows = &self.wet;
+        for (s, r) in self.span.iter_mut().zip(rows) {
             *s = (r.0, r.1);
         }
         // Nachbarzeilen gehören dazu, dorthin läuft es
@@ -109,8 +117,7 @@ impl Work {
         let (span, stop) = (&self.span, self.stop);
         {
             let (u, qx, qz) = (&u[..], &qx[..], &qz[..]);
-            let rows = self.a.par_chunks_mut(nx).enumerate().with_min_len(ROWS);
-            rows.for_each(|(j, out)| {
+            chunks(&mut self.a, nx, ROWS, |j, out| {
                 let (lo, hi) = span[j];
                 out.fill(0.0);
                 for i in lo..hi.min(stop.0 - 1) {
@@ -128,8 +135,7 @@ impl Work {
         }
         {
             let (w, qx, qz) = (&w[..], &qx[..], &qz[..]);
-            let rows = self.b.par_chunks_mut(nx).enumerate().with_min_len(ROWS);
-            rows.for_each(|(j, out)| {
+            chunks(&mut self.b, nx, ROWS, |j, out| {
                 let (lo, hi) = if j + 1 < stop.1 { span[j] } else { (0, 0) };
                 out.fill(0.0);
                 for i in lo..hi {
@@ -148,8 +154,9 @@ impl Work {
         std::mem::swap(u, &mut self.a);
         std::mem::swap(w, &mut self.b);
         let q = |q: &mut Vec<f32>, v: &[f32], next: usize| {
-            q.par_chunks_mut(nx).zip(v.par_chunks(nx)).enumerate().with_min_len(ROWS).for_each(|(j, (q, v))| {
+            chunks(q, nx, ROWS, |j, q| {
                 let (lo, hi) = span[j];
+                let v = &v[j * nx..];
                 q.fill(0.0);
                 for i in lo..hi {
                     let k = j * nx + i;
@@ -168,7 +175,7 @@ impl Work {
         let nx = g.nx;
         let (qx, qz, h, span) = (&g.qx, &g.qz, &g.h, &self.span);
         let k = dt / g.cell;
-        self.keep.par_chunks_mut(nx).enumerate().with_min_len(ROWS).for_each(|(j, out)| {
+        chunks(&mut self.keep, nx, ROWS, |j, out| {
             let (lo, hi) = span[j];
             out.fill(1.0);
             for i in lo..hi {
@@ -179,7 +186,7 @@ impl Work {
         });
         let keep = &self.keep;
         let scale = |q: &mut Vec<f32>, next: usize| {
-            q.par_chunks_mut(nx).enumerate().with_min_len(ROWS).for_each(|(j, q)| {
+            chunks(q, nx, ROWS, |j, q| {
                 let (lo, hi) = span[j];
                 for i in lo..hi {
                     let c = j * nx + i;
@@ -194,7 +201,7 @@ impl Work {
     fn apply(&mut self, g: &mut Grid, dt: f32) {
         let (nx, k) = (g.nx, dt / g.cell);
         let (qx, qz, span) = (&g.qx, &g.qz, &self.span);
-        g.h.par_chunks_mut(nx).enumerate().with_min_len(ROWS).for_each(|(j, h)| {
+        chunks(&mut g.h, nx, ROWS, |j, h| {
             let (lo, hi) = span[j];
             for i in lo..hi {
                 let c = j * nx + i;

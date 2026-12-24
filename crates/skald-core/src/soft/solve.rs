@@ -1,19 +1,28 @@
 //! Ein Bild Stoff rechnen: viele kleine Schritte mit je einem Durchlauf sind genauer als wenige mit vielen.
 use super::{Air, Cloth, Limb};
 use glam::Vec3;
+use std::cell::RefCell;
 
 const STEPS: usize = 8;
 /// Schneller wird kein Punkt, m/s
 const FAST: f32 = 30.0;
 
+/// Listen, die nur während eines Schritts gelten: Wind je Punkt, und welcher Punkt welchen Körperteil treffen könnte
+type Room = (Vec<Vec3>, Vec<(u32, u32)>);
+thread_local! {
+    static ROOM: RefCell<Room> = RefCell::default();
+}
+
 impl Cloth {
     pub fn step(&mut self, a: &Air) {
-        if a.dt <= 0.0 {
-            return;
+        if a.dt > 0.0 {
+            ROOM.with_borrow_mut(|r| self.step_in(a, r));
         }
+    }
+    fn step_in(&mut self, a: &Air, (push, near): &mut Room) {
         let h = a.dt / STEPS as f32;
-        let push = self.gusts(a);
-        let near = self.near(a.limbs, a.dt);
+        self.gusts(a, push);
+        self.near(a.limbs, a.dt, near);
         let (thick, grip) = (self.weave.desc.thick * self.scale, self.weave.desc.grip);
         let calm = (-self.weave.desc.damping * h).exp();
         for s in 0..STEPS {
@@ -30,7 +39,7 @@ impl Cloth {
                 self.p[p.knot as usize] = g[0].lerp(g[1], t);
             }
             self.pull(h);
-            for &(k, l) in &near {
+            for &(k, l) in &*near {
                 let l = &a.limbs[l as usize];
                 let (a0, b0) = (l.a[0].lerp(l.a[1], t), l.b[0].lerp(l.b[1], t));
                 let k = k as usize;
@@ -88,8 +97,9 @@ impl Cloth {
         }
     }
     /// Wind auf jedes Dreieck: Er drückt quer zur Fläche, und Wirbel laufen mit ihm am Stoff entlang
-    fn gusts(&self, a: &Air) -> Vec<Vec3> {
-        let mut out = vec![Vec3::ZERO; self.p.len()];
+    fn gusts(&self, a: &Air, out: &mut Vec<Vec3>) {
+        out.clear();
+        out.resize(self.p.len(), Vec3::ZERO);
         let wind = a.wind * self.wind;
         let speed = wind.length();
         let dir = wind.normalize_or_zero();
@@ -116,11 +126,10 @@ impl Cloth {
                 out[k] += (f * self.w[k]).clamp_length_max(u.length() * 0.3 / a.dt);
             }
         }
-        out
     }
     /// Punkte und Körperteile, die sich in diesem Bild berühren könnten
-    fn near(&self, limbs: &[Limb], dt: f32) -> Vec<(u32, u32)> {
-        let mut out = vec![];
+    fn near(&self, limbs: &[Limb], dt: f32, out: &mut Vec<(u32, u32)>) {
+        out.clear();
         for (k, p) in self.p.iter().enumerate().filter(|(k, _)| self.w[*k] > 0.0) {
             let reach = self.v[k].length() * dt * 1.5 + self.weave.desc.thick * self.scale + 0.03;
             for (i, l) in limbs.iter().enumerate() {
@@ -130,7 +139,6 @@ impl Cloth {
                 }
             }
         }
-        out
     }
     /// Überdehnte Kanten reißen
     fn rip(&mut self) {

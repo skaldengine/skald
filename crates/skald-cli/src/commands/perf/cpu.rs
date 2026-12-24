@@ -1,12 +1,17 @@
 //! Zeit des Prozessors: das Spiel läuft ein Stück weiter, jeder Abschnitt wird gemessen.
 use crate::{
     engine::{idle, measure::r2},
-    perf::{COLUMNS, ram, rows},
+    perf::{
+        COLUMNS,
+        cores::{report, save},
+        ram, rows,
+    },
     session::{Session, slow_lines},
 };
 use anyhow::{Result, bail};
 use serde_json::{Value, json};
-use skald_work::{Clock, Tally};
+use skald_work::{Clock, Tally, lanes};
+use std::path::Path;
 
 /// Die ersten Bilder nach einem Befehl sind nicht typisch
 const SETTLE: u32 = 8;
@@ -45,6 +50,19 @@ pub fn cpu(s: &mut Session, frames: u32) -> Result<Value> {
         "columns": COLUMNS, "parts": rows(&t, 0.005),
         "scripts": lines(s, &t, 5), "ram_mb": ram(),
     }))
+}
+/// Dieselben Bilder, aber von allen Threads zugleich gesehen
+pub fn cores(s: &mut Session, frames: u32, root: &Path) -> Result<Value> {
+    // Die Bilder zum Einschwingen zählen nicht mit
+    run(s, SETTLE)?;
+    lanes::start();
+    let t = run(s, frames);
+    let got = lanes::stop();
+    let n = t?.frames() + SETTLE as usize;
+    let mut out = report(&got, n);
+    out["scene"] = json!(s.e.game.world.borrow().scene_name);
+    save(&got, &root.join("cache/dev"), &mut out)?;
+    Ok(out)
 }
 /// Welche Zeilen der Skripte am meisten kosten. Ohne Zeichnen, damit viele Schritte in kurzer Zeit laufen
 pub fn scripts(s: &mut Session, frames: u32) -> Result<Value> {

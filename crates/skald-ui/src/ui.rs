@@ -110,7 +110,8 @@ impl Ui {
         self.items.clear();
         self.k = out[1] as f32 / 1080.0;
         self.width = out[0] as f32 / self.k;
-        self.sheets = self.kit.pictures.values().cloned().collect();
+        self.sheets.clear();
+        self.sheets.extend(self.kit.pictures.values().cloned());
         self.frames.begin(self.k);
     }
     pub(crate) fn item(&mut self, r: [f32; 4], color: [f32; 4], kind: u32) -> &mut UiItem {

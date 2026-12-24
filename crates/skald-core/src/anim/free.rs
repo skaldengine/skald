@@ -7,6 +7,7 @@ use super::{
     rig::Rig,
 };
 use glam::{Quat, Vec3};
+use std::cell::Cell;
 
 /// Punkt, Richtung und Oben an der Stelle `s` (Meter) eines Linienzugs, vorne und hinten gerade verlängert
 fn along(line: &Line, len: &[f32], s: f32) -> (Vec3, Vec3) {
@@ -17,12 +18,26 @@ fn along(line: &Line, len: &[f32], s: f32) -> (Vec3, Vec3) {
     (line.at[k - 1] + (line.at[k] - line.at[k - 1]) * t, up)
 }
 /// Aufsummierte Länge eines Linienzugs aus diesen Teilstücken
-fn lengths(parts: impl Iterator<Item = f32>) -> Vec<f32> {
-    let mut sum = vec![0.0];
-    for l in parts {
-        sum.push(sum.last().unwrap() + l);
-    }
-    sum
+fn lengths(sum: &mut Vec<f32>, parts: impl Iterator<Item = f32>) {
+    let mut far = 0.0;
+    sum.clear();
+    sum.push(far);
+    sum.extend(parts.map(|l| {
+        far += l;
+        far
+    }));
+}
+/// Platz zum Rechnen, von einem Körper zum nächsten derselbe
+#[derive(Default)]
+struct Room {
+    /// Welche Knochen schon liegen
+    set: Vec<bool>,
+    /// Weg bis zu jedem Punkt der Linie und bis zu jedem Wirbel
+    len: Vec<f32>,
+    rest: Vec<f32>,
+}
+thread_local! {
+    static ROOM: Cell<Room> = Cell::default();
 }
 
 impl Rig {
@@ -38,18 +53,22 @@ impl Animator {
         let rig = self.rig.clone();
         let Some(f) = &rig.free else { return };
         self.age_base(dt);
-        let mut set = vec![false; rig.bind.len()];
+        let mut room = ROOM.take();
+        room.set.clear();
+        room.set.resize(rig.bind.len(), false);
         if self.line.at.len() > 1 {
-            self.lay_spine(&rig, &f.body, i.scale);
-            f.body.iter().for_each(|b| set[*b] = true);
+            self.lay_spine(&rig, &f.body, i.scale, &mut room);
+            f.body.iter().for_each(|b| room.set[*b] = true);
         }
-        self.hang_free(&rig, f.body[0], &set, i);
+        let set = &mut room.set;
+        self.hang_free(&rig, f.body[0], set, i);
         // Was auf der Linie liegt, bleibt dort, und was darüber hängt, mit ihm
         for b in (0..set.len()).rev().filter(|b| rig.parent[*b] >= 0) {
             set[rig.parent[b] as usize] |= set[b];
         }
         let ry = Quat::from_rotation_y(i.yaw.to_radians());
-        self.play_own(&Stage { rig: &rig, i, dt, ry, fixed: &set });
+        self.play_own(&Stage { rig: &rig, i, dt, ry, fixed: set });
+        ROOM.set(room);
         self.sheets.resize_with(f.hair.len(), Default::default);
         for (h, (c, sim)) in f.hair.iter().zip(&mut self.sheets).enumerate() {
             let hair = Hair { rig: &rig, bones: c, scale: i.scale, at: self.global[c[0]] };
@@ -63,13 +82,14 @@ impl Animator {
     fn turned(&self, b: usize) -> Quat {
         self.line.turn.get(&b).copied().unwrap_or(Quat::IDENTITY)
     }
-    fn lay_spine(&mut self, rig: &Rig, body: &[usize], scale: f32) {
-        let len = lengths(self.line.at.windows(2).map(|w| w[0].distance(w[1])));
-        let rest = lengths(body.windows(2).map(|w| rig.bind[w[0]].distance(rig.bind[w[1]]) * scale));
+    fn lay_spine(&mut self, rig: &Rig, body: &[usize], scale: f32, room: &mut Room) {
+        let (len, rest) = (&mut room.len, &mut room.rest);
+        lengths(len, self.line.at.windows(2).map(|w| w[0].distance(w[1])));
+        lengths(rest, body.windows(2).map(|w| rig.bind[w[0]].distance(rig.bind[w[1]]) * scale));
         let step = rest.last().unwrap() / (body.len() - 1) as f32;
         for (k, &b) in body.iter().enumerate() {
-            let (p, up) = along(&self.line, &len, rest[k]);
-            let d = along(&self.line, &len, rest[k] + step * 0.6).0 - along(&self.line, &len, rest[k] - step * 0.6).0;
+            let (p, up) = along(&self.line, len, rest[k]);
+            let d = along(&self.line, len, rest[k] + step * 0.6).0 - along(&self.line, len, rest[k] - step * 0.6).0;
             let d0 = rig.bind[body[(k + 1).min(body.len() - 1)]] - rig.bind[body[k.max(1) - 1]];
             let q = turn_to((d, d.cross(up).normalize_or(Vec3::X)), (d0, d0.cross(Vec3::Y).normalize_or(Vec3::X)));
             self.global[b] = (q * self.turned(b), p);

@@ -1,6 +1,7 @@
 //! Rechenzeit, Speicher und Grenzen: was `skald perf`, `skald test` und `--bench` gemeinsam haben.
 #[cfg(feature = "dev")]
 mod chart;
+pub mod cores;
 #[cfg(feature = "dev")]
 pub mod history;
 
@@ -17,7 +18,7 @@ use std::{
 /// Datei mit den Grenzen im Ordner des Spiels
 pub const BUDGET: &str = "budget.toml";
 /// Spalten von `rows`
-pub const COLUMNS: [&str; 6] = ["part", "ms", "longest_ms", "calls", "allocations", "other_cores_ms"];
+pub const COLUMNS: [&str; 7] = ["part", "ms", "longest_ms", "calls", "allocations", "other_cores_ms", "kb"];
 
 /// Abschnitte als Zeilen, jeder mit dem Weg zu ihm: `step/characters/poses`. Kürzere als `least` ms fehlen
 pub fn rows(t: &Tally, least: f32) -> Vec<Value> {
@@ -27,7 +28,8 @@ pub fn rows(t: &Tally, least: f32) -> Vec<Value> {
         way.push(r.name);
         let name = if r.depth == 0 || way[0] != "frame" { way.join("/") } else { way[1..].join("/") };
         let (ms, longest) = (r2(r.ms), r2(r.longest_ms));
-        (r.ms >= least).then(|| json!([name, ms, longest, r2(r.calls), r.allocs.round(), r2(r.helped_ms)]))
+        (r.ms >= least)
+            .then(|| json!([name, ms, longest, r2(r.calls), r.allocs.round(), r2(r.helped_ms), r.kb.round()]))
     };
     t.rows().iter().filter_map(line).collect()
 }
