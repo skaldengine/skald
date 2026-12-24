@@ -65,6 +65,10 @@ impl Sheet {
         if text != before && !self.fixed {
             self.mark = None;
             cx.ed.step(ui.ctx(), &format!("Edit {file}"), |p| p.set_text(file, &text));
+            // Solange der Cursor im Text steht, ist der Schritt offen und meldet sich noch nicht als Änderung
+            if self.ink.slang {
+                cx.ed.shaders.proof.touch();
+            }
         }
     }
     fn line(&mut self, text: &str, n: u32) {
