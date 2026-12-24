@@ -216,6 +216,31 @@ function P.amount(title, most, f, line, from)
     end
     U.show("amount", build, { modal = true, dim = 0.35, order = 40, time = 0.12 })
 end
+-- Ja oder nein: P.ask("Delete this?", "Delete", f)
+function P.ask(text, yes, f)
+    U.show("ask", function()
+        local answer = function(ok)
+            return function()
+                U.hide("ask")
+                if ok then f() end
+            end
+        end
+        return U.themed("page", {
+            kind = "column",
+            w = 520,
+            pad = 34,
+            gap = 26,
+            align = "center",
+            color = C.text,
+            U.text(text, "body", { w = "grow", align = "center" }),
+            U.row({
+                gap = 16,
+                U.button(yes, answer(true), { id = "yes" }),
+                U.button(tr("ui.cancel", nil, "Cancel"), answer(false), { id = "no", first = true }),
+            }),
+        })
+    end, { modal = true, dim = 0.35, order = 40, time = 0.12 })
+end
 -- Warum etwas nicht ging, unten auf der Seite: P.refusal() ist der Text der letzten 2,5 s oder nil
 local refused = nil
 on("refused", function(e)
@@ -234,7 +259,7 @@ on_draw(function()
     ui:label(ui.width / 2, 830, refused.text, { style = "small", align = 0.5, alpha = a, shadow = 1 })
 end, 30)
 function P.nothing(text, h)
-    local n = { w = "grow", h = h or 540, justify = "center", align = "center" }
+    local n = { w = "grow", h = h or 600, justify = "center", align = "center" }
     n[1] = U.text(text, "body", { color = C.dim })
     return U.column(n)
 end

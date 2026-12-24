@@ -76,7 +76,10 @@ end
 function S.fresh(scene, more)
     -- Nur, was die Bausteine selbst ablegen: Was das Spiel nach diesem Aufruf in store schreibt, soll bleiben
     wiped = { "quests", "bag", "codex", "skills", "_follow", "_talks", "_talk", "_played" }
-    for _, n in { "_saved_at", "_minds", "_parts", "_wanted" } do
+    for _, n in {
+        "_saved_at", "_minds", "_parts", "_wanted", "_others", "_level", "_recipes", "_shops", "_maps", "_status",
+        "_hints", "_quick",
+    } do
         table.insert(wiped, n)
     end
     wipe(wiped)

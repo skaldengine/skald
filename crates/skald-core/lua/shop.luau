@@ -1,5 +1,5 @@
 -- Händler aus shops/<id>.toml: Vorrat, Preise, Geld des Händlers. shop.open("mara") zeigt die Seite.
--- Stand in store.shops: { [id] = { left = { [ding] = zahl }, purse = zahl, since = gespielte sekunden } }.
+-- Stand in store._shops: { [id] = { left = { [ding] = zahl }, purse = zahl, since = gespielte sekunden } }.
 -- Der Vorrat gehört allen Spielern gemeinsam, bezahlt wird aus der Tasche, um die es gerade geht (skald/whose).
 local logic = require("skald/logic")
 local bag = require("skald/bag")
@@ -12,8 +12,8 @@ local function shop(id)
     return known[id]
 end
 S.desc = shop
-local state = store.shops or {}
-local function put() store.shops = state end
+local state = store._shops or {}
+local function put() store._shops = state end
 S.state, S.keep = function() return state end, put
 function S.set(id, s) state[id] = s end
 

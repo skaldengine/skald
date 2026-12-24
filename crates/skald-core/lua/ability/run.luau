@@ -43,6 +43,7 @@ return function(M, by_id)
                 if not pos then return end
                 kinds[e.kind]({
                     by = by, u = u, on = on, pos = pos, dir = o.dir, from = o.from, name = o.name, desc = e,
+                    over = o.over,
                     power = (o.power or 1) * e.power * (k or 1),
                 })
             end
@@ -84,7 +85,7 @@ return function(M, by_id)
     buffs.run = function(list, u, by, stacks)
         if not u.e.alive then return end
         local who = by_id[by]
-        M.run(list, who or u, { on = u.e, power = stacks, pos = u.e.pos })
+        M.run(list, who or u, { on = u.e, power = stacks, pos = u.e.pos, over = true })
     end
     return foe, sees
 end

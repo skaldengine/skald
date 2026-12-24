@@ -1,23 +1,20 @@
--- Tagebuch über dem Spiel: Aufgaben, Tasche, Wissen, Fähigkeiten, Karte, Gesagtes. J.open("quests"), J.close()
--- Zeigt nur Seiten, zu denen das Spiel etwas hat. Mit links und rechts oben wechselt man die Seite.
+-- Tagebuch über dem Spiel: Aufgaben, Tasche, Herstellen, Fähigkeiten, Karte, Wissen, Erfolge, Gesagtes.
+-- J.open("quests"), J.close(). Zeigt nur Seiten, zu denen das Spiel etwas hat, Q und E oder LB und RB blättern.
 local U = require("skald/ui")
+local P = require("skald/ui/pieces")
 local Q = require("skald/quests")
 local J = { page = "quests", maps = {}, pages = {} }
-local GOLD, DIM = { 0.95, 0.78, 0.46, 1 }, { 0.72, 0.71, 0.68, 0.85 }
+local C = U.color
+local GOLD, DIM = C.accent, C.dim
 local chosen = {}
-local LOCKED = {
-    points = function() return tr("ui.locked_points", nil, "Not enough points") end,
-    needs = function() return tr("ui.locked_needs", nil, "Needs another skill first") end,
-    full = function() return tr("ui.locked_full", nil, "Mastered") end,
-}
 
 local function line(text, style, more) return U.text(text, style, more) end
 -- Liste links, Einzelheiten rechts
 local function book(rows, detail)
-    rows.w, rows.h, rows.gap = 430, 640, 4
-    detail.w, detail.h, detail.gap = "grow", 640, 14
+    rows.w, rows.h, rows.gap = 430, 600, 4
+    detail.w, detail.h, detail.gap = "grow", 600, 14
     detail.pad = { 8, 34 }
-    local rule = U.rule({ tall = true, w = 1, h = 640, thick = 1, color = { 1, 1, 1, 0.12 } })
+    local rule = U.rule({ tall = true, w = 1, h = 600, thick = 1, color = C.faint })
     return U.row({ w = "grow", gap = 26, U.scroll(rows), rule, U.scroll(detail) })
 end
 local function entry(page, id, title, o)
@@ -43,7 +40,7 @@ local function pick(page, list)
     return list[1]
 end
 local function nothing(text)
-    local center = { w = "grow", h = 640, justify = "center", align = "center" }
+    local center = { w = "grow", h = 600, justify = "center", align = "center" }
     center[1] = line(text, "body", { color = DIM })
     return U.column(center)
 end
@@ -75,30 +72,11 @@ function J.pages.quests()
     end
     return book(rows, d)
 end
-function J.pages.bag()
-    local B = require("skald/bag")
-    local list = B.list()
-    local now = pick("bag", list)
-    if not now then return nothing(tr("ui.empty_bag", nil, "You carry nothing")) end
-    local rows, kind = {}, nil
-    for _, e in list do
-        if e.kind ~= kind then
-            kind = e.kind
-            table.insert(rows, line(tr("ui.kind_" .. kind, nil, kind), "caption", { pad = 6 }))
-        end
-        table.insert(rows, entry("bag", e.id, e.name, {
-            icon = e.icon,
-            note = if e.worn then tr("ui.worn", nil, "worn") elseif e.count > 1 then "×" .. e.count else nil,
-            on = function() B.use(e.id) end,
-        }))
-    end
-    local d = { line(now.name, "heading"), line(B.text(now.id), "body", { size = 19, w = "grow" }) }
-    if now.picture then table.insert(d, 1, U.image({ image = now.picture, h = 260 })) end
-    for n, v in B.item(now.id).stats do
-        table.insert(d, line(tr("ui.stat_" .. n, nil, n) .. `  <gold>{if v > 0 then "+" else ""}{v}</>`, "small"))
-    end
-    return book(rows, d)
-end
+function J.pages.bag() return require("skald/bag/page").body("journal") end
+function J.pages.craft() return require("skald/craft/page").body("journal") end
+function J.pages.skills() return require("skald/skills/page").body("journal") end
+function J.pages.map() return require("skald/map/page").body("journal") end
+function J.pages.feats() return require("skald/feats/page").body("journal") end
 function J.pages.codex()
     local X = require("skald/codex")
     local list = X.list()
@@ -117,70 +95,18 @@ function J.pages.codex()
     if now.picture then table.insert(d, 1, U.image({ image = now.picture, h = 280 })) end
     return book(rows, d)
 end
-function J.pages.skills()
-    local K = require("skald/skills")
-    local grid = { cols = 3, gap = 14, w = "grow" }
-    for _, s in K.list() do
-        table.insert(grid, U.button(nil, function() K.learn(s.id) end, {
-            id = "skill_" .. s.id,
-            kind = "column",
-            w = "grow",
-            pad = 18,
-            U.column({
-                w = "grow",
-                gap = 8,
-                line(s.name .. `  <gold>{s.level} / {s.levels}</>`, "small"),
-                line(s.text, "small", { size = 14, color = DIM, w = "grow" }),
-                line(
-                    if s.can then tr("ui.cost", nil, "Cost") .. " " .. s.cost else LOCKED[s.why](),
-                    "caption"
-                ),
-            }),
-        }))
-    end
-    return U.column({
-        w = "grow",
-        h = 640,
-        gap = 20,
-        line(tr("ui.points", nil, "Points") .. `  <gold>{K.points()}</>`, "small"),
-        U.scroll({ h = 590, w = "grow", U.grid(grid) }),
-    })
-end
--- J.map({ picture = "map_camp", from = { x, z }, to = { x, z }, who = held }): Bild aus ui/, die Ecken links oben
--- und rechts unten
-function J.map(m) J.maps[world.scene] = m end
-function J.pages.map()
-    local m = J.maps[world.scene]
-    if not m then return nothing(tr("ui.no_map", nil, "There is no map of this place")) end
-    local w, h = ui:picture(m.picture)
-    local k = math.min(1040 / w, 640 / h)
-    w, h = w * k, h * k
-    return U.column({ w = "grow", h = 640, align = "center", justify = "center", U.custom({
-        w = w,
-        h = h,
-        draw = function(x, y)
-            ui:image(m.picture, x, y, w, h, { radius = 3 })
-            local at = function(p)
-                local right, down = m.to[1] - m.from[1], m.to[2] - m.from[2]
-                return x + (p.x - m.from[1]) / right * w, y + (p.z - m.from[2]) / down * h
-            end
-            for _, t in Q.targets() do
-                local px, py = at(t.pos)
-                ui:icon("mark", px - 12, py - 12, 24, GOLD, 0.9)
-            end
-            if m.who and m.who.alive then
-                local px, py = at(m.who.pos)
-                ui:push({ pivot = { px, py }, turn = -m.who.yaw })
-                ui:icon("arrow", px - 12, py - 12, 24, { 1, 1, 1, 1 }, 0.9)
-                ui:pop()
-            end
-        end,
-    }) })
+-- Ohne maps/<szene>.toml: J.map({ picture = "map_camp", from = { x, z }, to = { x, z }, who = held }), Bild aus ui/, die
+-- Ecken links oben und rechts unten
+function J.map(m)
+    local map = require("skald/map")
+    local old = J.maps[world.scene]
+    map.figure, J.maps[world.scene] = m.who, m
+    if not old or old.picture ~= m.picture then map.define({ picture = m.picture, from = m.from, to = m.to }) end
 end
 function J.pages.history()
     local D = require("skald/dialogue")
     if #D.history == 0 then return nothing(tr("ui.no_history", nil, "Nothing has been said yet")) end
-    local rows = { w = "grow", h = 640, gap = 10, follow = "end" }
+    local rows = { w = "grow", h = 600, gap = 10, follow = "end" }
     for i = math.max(#D.history - 60, 1), #D.history do
         local l = D.history[i]
         table.insert(rows, U.row({ w = "grow", gap = 20,
@@ -191,66 +117,73 @@ function J.pages.history()
     return U.scroll(rows)
 end
 
-local ORDER = {
+local function any(kind) return function() return #_story(kind) > 0 end end
+-- Seiten: Name, Überschrift, gibt es sie hier? Ein Spiel darf eigene anhängen, ihr Inhalt steht in J.pages[name]
+J.tabs = {
     { "quests", function() return tr("ui.page_quests", nil, "Quests") end },
-    { "bag", function() return tr("ui.page_bag", nil, "Belongings") end },
-    { "skills", function() return tr("ui.page_skills", nil, "Skills") end },
-    { "codex", function() return tr("ui.page_codex", nil, "Codex") end },
-    { "map", function() return tr("ui.page_map", nil, "Map") end },
+    { "bag", function() return tr("ui.page_bag", nil, "Belongings") end, any("item") },
+    { "craft", function() return tr("ui.page_craft", nil, "Crafting") end, function()
+        for _, id in _story("recipe") do
+            if not _story("recipe", id).at then return true end
+        end
+        return false
+    end },
+    { "skills", function() return tr("ui.page_skills", nil, "Skills") end, any("skill") },
+    { "map", function() return tr("ui.page_map", nil, "Map") end, function()
+        return J.maps[world.scene] ~= nil or _story("map", world.scene) ~= nil
+    end },
+    { "codex", function() return tr("ui.page_codex", nil, "Codex") end, any("codex") },
+    { "feats", function() return tr("ui.page_feats", nil, "Achievements") end, any("feat") },
     { "history", function() return tr("ui.page_history", nil, "Conversations") end },
 }
-local function tabs()
-    local out = {}
-    for _, t in ORDER do
-        local has = t[1] == "quests" or t[1] == "history" or t[1] == "map" and J.maps[world.scene] ~= nil
-        local kind = if t[1] == "bag" then "item" elseif t[1] == "skills" then "skill" else "codex"
-        has = has or t[1] ~= "map" and #_story(kind) > 0
-        if has then table.insert(out, t) end
-    end
-    return out
-end
+-- Welche es gibt, ändert sich nicht, solange die Seite offen ist
+local open = {}
 local function turn(by)
-    local all = tabs()
-    for i, t in all do
+    for i, t in open do
         if t[1] == J.page then
-            J.page = all[(i - 1 + by) % #all + 1][1]
+            J.page = open[(i - 1 + by) % #open + 1][1]
             return
         end
     end
+    J.page = open[1][1]
 end
+local FEET = {
+    bag = function() return require("skald/bag/page").foot() end,
+    craft = function() return P.refusal() or P.load(require("skald/bag").mine) end,
+    skills = function() return require("skald/skills/page").foot() end,
+    map = function() return require("skald/map/page").foot() end,
+}
 local function build()
     -- Links und rechts wechseln die Seite, wo daneben kein Knopf liegt
-    local head = { gap = 34, align = "center", w = "grow", justify = "center" }
-    for _, t in tabs() do
+    local head = { gap = 6, align = "center" }
+    for _, t in open do
         local on = t[1] == J.page
         table.insert(head, U.button(nil, function() J.page = t[1] end, {
             id = "tab_" .. t[1],
             edge = 0,
-            pad = { 8, 14 },
+            pad = { 8, 13 },
             turned = turn,
-            U.text(t[2](), "button", { wrap = false, color = if on then GOLD else DIM }),
+            U.text(t[2](), "small", { wrap = false, size = 18, color = if on then GOLD else DIM }),
         }))
     end
-    return U.panel({
-        w = 1240,
-        pad = { 34, 46 },
-        gap = 24,
-        fill = { 0.022, 0.024, 0.03, 0.93 },
-        U.row(head),
-        U.rule({ w = "grow", thick = 1, color = { 0.95, 0.78, 0.46, 0.5 } }),
-        J.pages[J.page](),
-        U.row({
-            w = "grow",
-            justify = "end",
-            gap = 30,
-            U.hint("use", tr("ui.choose", nil, "Choose")),
-            U.hint("dodge", tr("ui.back", nil, "Back")),
-        }),
-    })
+    local hints = { { "menu_back", tr("ui.close", nil, "Close") } }
+    if J.page == "map" then
+        hints = require("skald/map/page").hints()
+    elseif J.page == "quests" then
+        table.insert(hints, 1, { "menu_ok", tr("ui.follow", nil, "Follow") })
+    end
+    local foot = FEET[J.page]
+    return P.page({ tabs = U.row(head), hints = hints, foot = foot and foot(), J.pages[J.page]() })
 end
 function J.open(page)
     J.page = page or J.page
-    U.show("journal", build, { modal = true, pause = true, dim = 0.45, order = 20, rise = 18 })
+    open = {}
+    for _, t in J.tabs do
+        if not t[3] or t[3]() then table.insert(open, t) end
+    end
+    P.forget("journal")
+    local alone = require("skald/act").send == nil
+    U.show("journal", build, { modal = true, pause = alone, dim = 0.45, order = 20, rise = 18, page = turn })
 end
 function J.close() U.hide("journal") end
 function J.shown() return U.shown("journal") end

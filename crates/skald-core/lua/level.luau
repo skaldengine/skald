@@ -1,10 +1,10 @@
 -- Erfahrung und Stufen, beschrieben in levels.toml. level.gain(40) gibt Erfahrung, jede Stufe gibt Punkte für
--- skald/skills und was unter [[gift]] steht. Stand in store.level: { at = stufe, xp = seit dieser Stufe }
+-- skald/skills und was unter [[gift]] steht. Stand in store._level: { at = stufe, xp = seit dieser Stufe }
 local logic = require("skald/logic")
 local whose = require("skald/whose")
 local V = { rules = _story("levels"), shown = false }
 local rules = V.rules
-local state, set = whose.each("level", function(saved) return saved or { at = 1, xp = 0 } end)
+local state, set = whose.each("_level", function(saved) return saved or { at = 1, xp = 0 } end)
 V.state, V.set = state, set
 
 -- Erfahrung, die Stufe n + 1 kostet

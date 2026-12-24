@@ -2,7 +2,8 @@
 -- { [id] = { state = "active" | "done" | "failed", steps = { [schritt] = "active" | "done" }, time = sekunden } }
 local logic = require("skald/logic")
 local save = require("skald/save")
-local Q = { followed = store._follow, toasts = {} }
+-- marks: Zeiger aus skald/hud, way: Wegpunkt aus skald/map. Hier, damit Karte und Kompass dieselben zeigen
+local Q = { followed = store._follow, toasts = {}, marks = {}, way = nil }
 local list = {} -- id → Beschreibung
 for _, id in _story("quest") do
     list[id] = _story("quest", id)
