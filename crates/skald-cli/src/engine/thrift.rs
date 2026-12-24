@@ -21,6 +21,12 @@ fn modest(refused: u64) -> f32 {
     0.92f32.powi(refused.min(6) as i32)
 }
 
+/// Wird der Platz auf der Karte knapp?
+fn scarce(r: &Renderer) -> bool {
+    let (used, total) = r.gpu.memory();
+    used as f32 >= total as f32 * ROOMY
+}
+
 /// Platz eines Satzes auf der Karte, wenn er mit so vielen Punkten da liegt
 fn cost(s: &TexSet, px: u32, slim: bool) -> f64 {
     let px = px.min(s.full);
@@ -59,10 +65,15 @@ impl Stock {
         .map(|(n, _, _)| Job::Set(n.clone(), self.goal(n)))
         .collect()
     }
+    /// Nach einem Schnitt sieht niemand mehr die alte Szene: Wird es eng, geht sie ganz, bevor die neue Platz braucht
+    pub(super) fn make_room(&mut self, r: &mut Renderer) {
+        if scarce(r) {
+            while self.drop_one(r) {}
+        }
+    }
     /// Was keine Szene mehr braucht, geht Stück für Stück, sobald der Platz knapp wird.
     pub(super) fn tidy(&mut self, r: &mut Renderer) {
-        let (used, total) = r.gpu.memory();
-        if (used as f32) < total as f32 * ROOMY {
+        if !scarce(r) {
             return;
         }
         // Wer nichts findet, sucht erst wieder, wenn etwas dazukam: Sonst ginge er jedes Bild alles durch
@@ -70,6 +81,12 @@ impl Stock {
         if self.clean == Some(have) {
             return;
         }
+        if !self.drop_one(r) {
+            self.clean = Some(have);
+        }
+    }
+    /// Ein Stück abgeben. `false`: Es gibt nichts mehr
+    fn drop_one(&self, r: &mut Renderer) -> bool {
         let set = |n: &&String| !self.need.sets.contains(*n) && !self.next.sets.contains(*n);
         let model = |n: &&String| !self.need.models.contains(*n) && !self.next.models.contains(*n);
         if let Some(n) = r.res.sets.keys().find(set).cloned() {
@@ -77,8 +94,9 @@ impl Stock {
         } else if let Some(n) = r.res.mesh_ids.keys().find(model).cloned() {
             r.res.drop_mesh(&n);
         } else {
-            self.clean = Some(have);
+            return false;
         }
+        true
     }
 }
 

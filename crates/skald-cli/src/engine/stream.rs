@@ -101,7 +101,9 @@ impl Engine {
                 self.slots.clear(&self.r);
                 self.r.restart();
                 self.stock.calm(false);
+                self.stock.make_room(&mut self.r);
                 if !self.gentle {
+                    self.gpu.flush();
                     self.wait(Duration::MAX)?;
                 }
             }
