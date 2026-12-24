@@ -72,6 +72,8 @@ pub struct Does {
     /// Ein Aufkleber
     pub decal: bool,
     pub water: bool,
+    /// Strahlen sehen das Material ohne ihn, siehe [`super::variant::plain`]
+    pub plain: bool,
 }
 impl Does {
     /// Für Materialien
@@ -165,6 +167,7 @@ pub(super) fn read(text: &str) -> Result<Head> {
     let clean = bare(text);
     let all = tokens(&clean);
     let mut h = Head::default();
+    h.does.plain = super::variant::plain(&clean)?;
     let (mut deep, mut empty) = (0i32, None);
     for (k, t) in all.iter().enumerate() {
         match t.0 {

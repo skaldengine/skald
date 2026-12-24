@@ -169,7 +169,8 @@ impl MaterialDesc {
     /// Braucht keine Texturen, weil keine genannt sind
     pub fn bare(&self) -> bool {
         let own = self.glass.is_some() || self.veil.is_some() || self.fabric.is_some() || self.painted().is_some();
-        (own || self.shader.is_some() && self.decal.is_none()) && self.a == LayerDesc::default()
+        let shaded = self.shader.is_some() && self.decal.is_none();
+        (own || shaded) && self.a == LayerDesc::default() || shaded && self.a.set.is_empty()
     }
     /// Alle Lagen, gleich wo sie stehen. Glattes Glas, glatter Lack und Stoff aus bloßen Fäden haben keine
     pub fn every_layer(&self) -> impl Iterator<Item = &LayerDesc> {

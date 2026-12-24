@@ -60,7 +60,7 @@ own::Point own_hit(Frame* f, Instance* i, Mesh* m, uint3 ix, float2 bc, float wi
 /// Trifft der Strahl hier ein Loch?
 bool own_open(Frame* f, Instance* i, Mesh* m, uint4 t, float2 bc) {
     Mine o = own_of(f, i, t.w);
-    if (o.nr == 0) return false;
+    if (o.nr == 0 || own_plain(o.nr)) return false;
     own::Point p = own_hit(f, i, m, t.xyz, bc, .01);
 #ifdef OWN_MOVES
     if ((i->flags & I_MOVED) != 0 && o.reach > 0) p.world += own_push(f, o.nr, o.now, o.reach, p);
@@ -72,7 +72,7 @@ void own_trace(Frame* f, Instance* i, Mesh* m, uint4 t, float2 bc, float3 at, fl
     inout float3 color, inout float rough, inout float metal, out float3 glow) {
     glow = 0;
     Mine o = own_of(f, i, t.w);
-    if (o.nr == 0) return;
+    if (o.nr == 0 || own_plain(o.nr)) return;
     own::Point p = own_hit(f, i, m, t.xyz, bc, max(width, .001));
     p.view = -d;
     // Schon dass er dasteht, bremst jeden Strahl: Das Licht in einer Szene mit viel Wald brauchte 5,6 statt 3,5 ms

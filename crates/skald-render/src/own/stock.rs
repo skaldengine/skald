@@ -128,6 +128,9 @@ fn apart(s: &OwnShader, d: &MaterialDesc) -> Option<String> {
         _ if d.veil.is_some() && !flat => {
             format!("on a veil a shader can only have `surface`, use s.opacity instead of `hole` in {}", s.label)
         }
+        _ if d.veil.is_some() && s.does.plain => {
+            format!("a veil is drawn with rays, and {} keeps out of them. Remove `#pragma rays plain` from it", s.label)
+        }
         _ if soil && !flat => format!(
             "on the ground a shader can only have `surface`, because feet and wheels stand on its shape. Remove `move` \
              and `hole` from {}",
