@@ -264,6 +264,8 @@ When a raised knee throws a skirt up to the hip, lower `room`: weight and stiffn
 | `rub` | 0.3 | Friction on body and ground |
 | `room` | 0.9 | How far a point may get away from its resting place, as a share of the length above it |
 
+Arms hang outside a `skirt`: they press it towards the hips and never carry it. After kneeling or reaching through a coat it falls back below the arm. Many narrow columns follow a knee better than a few wide ones: 12 to 16 for a long coat.
+
 The body shelters its cloth: a third of its own movement goes with the air around it, so a cape flies in a sprint without lying flat in the headwind.
 
 Cloth made of triangles instead of bones, which tears and hangs on walls, is described under [Physics](physics.md#cloth).

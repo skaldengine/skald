@@ -148,3 +148,24 @@ fn same_input_same_bits_and_cheap() {
     assert_eq!(run(1.0), run(1.0));
     run(0.05);
 }
+#[test]
+fn a_skirt_does_not_stay_on_a_hanging_arm() {
+    // Ein Rock aus zwölf Bahnen. Der Arm steckt darunter und hängt dann ruhig neben der Hüfte
+    let at = |c: usize, r: usize| {
+        let (s, k) = (c as f32 / 12.0 * std::f32::consts::TAU).sin_cos();
+        Vec3::new(s, 0.0, k) * (0.17 + 0.02 * r as f32) - Vec3::Y * 0.12 * r as f32
+    };
+    let far = |outside: bool| {
+        let n = Net::new((0..12).flat_map(|c| (0..6).map(move |r| at(c, r))).collect(), 12, 6, true);
+        let mut c = Cloth::default();
+        for k in 0..180 {
+            let x = 0.10 + 0.17 * (k as f32 / 60.0).min(1.0);
+            let arm = Cone::new(Vec3::new(x, 1.3, 0.0), Vec3::new(x, 0.75, 0.0), 0.06, 0.05);
+            c.step(&n, &ClothDesc::default(), &env(Vec3::Y * 1.1, &[Cone { outside, ..arm }]));
+        }
+        (0..12).map(|i| c.p[i * 6 + 2].x).fold(0.0, f32::max)
+    };
+    let (over, under) = (far(false), far(true));
+    println!("skirt beside the arm: {under:.3} m, on it: {over:.3} m");
+    assert!(over > 0.24 && under < 0.19, "{over} {under}");
+}
