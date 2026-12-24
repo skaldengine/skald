@@ -25,7 +25,7 @@ def mauer(lang, offen, seed):
                 if b <= x0 or a >= x1:
                     neu.append((a, b))
                 else:
-                    neu += [(a, x0)] * (x0 - a > 0.08) + [(x1, b)] * (b - x1 > 0.08)
+                    neu += [(a, x0)] * bool(x0 - a > 0.08) + [(x1, b)] * bool(b - x1 > 0.08)
             stuecke = neu
         for i, (a, b) in enumerate(stuecke):
             s = stein(((b - a) / 2 - 0.003, LAGE / 2 - 0.002, D / 2 * r.uniform(0.94, 1.05)), seed + 50 * k + i, fein=7)

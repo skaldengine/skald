@@ -1,0 +1,7 @@
+# Written by 'skald model new', which replaces this file when you repeat it.
+# Delete these lines to make it yours. Command: skald model new vorrat_shelf --like shelf --seed 1 --wear 0.4 --group vorrat
+# Open shelves with a back
+[[entity]]
+name = "vorrat_shelf"
+model = "vorrat_shelf"
+collider = { shape = "box", size = [0.55, 0.95, 0.17], offset = [0, 0.95, 0], material = "wood" }

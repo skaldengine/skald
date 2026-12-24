@@ -1,0 +1,11 @@
+# Written by 'skald model new', which replaces this file when you repeat it.
+# Delete these lines to make it yours. Command: skald model new vorrat_barrier --like barrier --seed 1 --wear 0.7 --group vorrat
+# Concrete road barrier
+[[entity]]
+name = "vorrat_barrier"
+model = "vorrat_barrier"
+collider = { shape = "box", size = [1, 0.164, 0.27], offset = [0, 0.164, 0], material = "stone" }
+[[entity]]
+name = "vorrat_barrier_solid1"
+pos = [0, 0.41, 0]
+collider = { shape = "box", size = [1, 0.41, 0.15], offset = [0, 0, 0], material = "stone" }

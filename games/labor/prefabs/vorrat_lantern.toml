@@ -1,0 +1,9 @@
+# Written by 'skald model new', which replaces this file when you repeat it.
+# Delete these lines to make it yours. Command: skald model new vorrat_lantern --like lantern --seed 1 --wear 0.4 --group vorrat
+# Iron lantern with a burning candle
+[[entity]]
+name = "vorrat_lantern"
+model = "vorrat_lantern"
+collider = { shape = "box", size = [0.1, 0.147, 0.1], offset = [0, 0.147, 0], material = "metal" }
+glow = 1
+light = { pos = [0.000, 0.123, 0.000], kelvin = 1950, power = 3.0, radius = 0.02, gap = 0.04, curve = "candle" }

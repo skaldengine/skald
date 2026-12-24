@@ -1,0 +1,7 @@
+# Written by 'skald model new', which replaces this file when you repeat it.
+# Delete these lines to make it yours. Command: skald model new vorrat_dumpster --like dumpster --seed 1 --wear 0.7 --group vorrat
+# Waste container on wheels
+[[entity]]
+name = "vorrat_dumpster"
+model = "vorrat_dumpster"
+collider = { shape = "box", size = [0.93, 0.675, 0.55], offset = [0, 0.675, 0], material = "metal" }

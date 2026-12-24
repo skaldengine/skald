@@ -1,0 +1,8 @@
+# Written by 'skald model new', which replaces this file when you repeat it.
+# Delete these lines to make it yours. Command: skald model new vorrat_tree_tall --like tree --seed 6 --wear 0.4 --size 8,11,8 --group vorrat
+# Broadleaf tree
+[[entity]]
+name = "vorrat_tree_tall"
+model = "vorrat_tree_tall"
+collider = { shape = "cylinder", size = [0.33, 2.75], offset = [0, 2.75, 0] }
+wind = true

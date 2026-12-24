@@ -1,0 +1,7 @@
+# Written by 'skald model new', which replaces this file when you repeat it.
+# Delete these lines to make it yours. Command: skald model new vorrat_fence_b --like fence --seed 7 --wear 0.8 --group vorrat
+# Pasture fence: posts and split rails
+[[entity]]
+name = "vorrat_fence_b"
+model = "vorrat_fence_b"
+collider = { shape = "box", size = [2, 0.575, 0.076], offset = [0, 0.575, 0], material = "wood" }

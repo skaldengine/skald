@@ -1,0 +1,4 @@
+# Young green crop in rows on soil
+[simulation_saat_jung]
+a = { set = "simulation_saat_jung", size = 1.6, hex = 0, depth = 0.09, relief = 0.09 }
+wear = 0

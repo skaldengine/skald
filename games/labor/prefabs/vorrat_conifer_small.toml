@@ -1,0 +1,8 @@
+# Written by 'skald model new', which replaces this file when you repeat it.
+# Delete these lines to make it yours. Command: skald model new vorrat_conifer_small --like conifer --seed 8 --wear 0.4 --size 2.6,5,2.6 --group vorrat
+# Conifer
+[[entity]]
+name = "vorrat_conifer_small"
+model = "vorrat_conifer_small"
+collider = { shape = "cylinder", size = [0.15, 1.25], offset = [0, 1.25, 0] }
+wind = true

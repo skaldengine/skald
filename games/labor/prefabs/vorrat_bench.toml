@@ -1,0 +1,7 @@
+# Written by 'skald model new', which replaces this file when you repeat it.
+# Delete these lines to make it yours. Command: skald model new vorrat_bench --like bench --seed 1 --wear 0.4 --group vorrat
+# Bench of one thick plank
+[[entity]]
+name = "vorrat_bench"
+model = "vorrat_bench"
+collider = { shape = "box", size = [0.8, 0.23, 0.16], offset = [0, 0.23, 0], material = "wood" }

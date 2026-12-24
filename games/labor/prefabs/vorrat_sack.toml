@@ -1,0 +1,7 @@
+# Written by 'skald model new', which replaces this file when you repeat it.
+# Delete these lines to make it yours. Command: skald model new vorrat_sack --like sack --seed 2 --wear 0.4 --group vorrat
+# Sack of coarse cloth, tied at the top
+[[entity]]
+name = "vorrat_sack"
+model = "vorrat_sack"
+collider = { shape = "cylinder", size = [0.239, 0.288], offset = [0, 0.288, 0], material = "cloth" }

@@ -1,0 +1,11 @@
+# Written by 'skald model new', which replaces this file when you repeat it.
+# Delete these lines to make it yours. Command: skald model new vorrat_column_old --like column --seed 2 --wear 1 --group vorrat
+# Fluted column with base and capital
+[[entity]]
+name = "vorrat_column_old"
+model = "vorrat_column_old"
+collider = { shape = "cylinder", size = [0.324, 1.9], offset = [0, 1.9, 0], material = "stone" }
+[[entity]]
+name = "vorrat_column_old_solid1"
+pos = [0, 0.081, 0]
+collider = { shape = "box", size = [0.45, 0.081, 0.45], offset = [0, 0, 0], material = "stone" }

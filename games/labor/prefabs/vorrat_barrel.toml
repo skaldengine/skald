@@ -1,0 +1,7 @@
+# Written by 'skald model new', which replaces this file when you repeat it.
+# Delete these lines to make it yours. Command: skald model new vorrat_barrel --like barrel --seed 1 --wear 0.3 --group vorrat
+# Barrel of bent staves with four hoops
+[[entity]]
+name = "vorrat_barrel"
+model = "vorrat_barrel"
+collider = { shape = "cylinder", size = [0.304, 0.44], offset = [0, 0.44, 0], material = "wood" }

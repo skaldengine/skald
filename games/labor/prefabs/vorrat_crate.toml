@@ -1,0 +1,8 @@
+# Written by 'skald model new', which replaces this file when you repeat it.
+# Delete these lines to make it yours. Command: skald model new vorrat_crate --like crate --seed 1 --wear 0.3 --loose --group vorrat
+# Crate of boards with a frame on every side
+[[entity]]
+name = "vorrat_crate"
+model = "vorrat_crate"
+collider = { shape = "box", size = [0.45, 0.45, 0.45], offset = [0, 0.45, 0], material = "wood" }
+mass = 45

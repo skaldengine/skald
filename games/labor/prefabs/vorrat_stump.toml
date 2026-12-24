@@ -1,0 +1,7 @@
+# Written by 'skald model new', which replaces this file when you repeat it.
+# Delete these lines to make it yours. Command: skald model new vorrat_stump --like stump --seed 1 --wear 0.4 --group vorrat
+# Tree stump with roots and rings
+[[entity]]
+name = "vorrat_stump"
+model = "vorrat_stump"
+collider = { shape = "cylinder", size = [0.327, 0.25], offset = [0, 0.25, 0], material = "wood" }

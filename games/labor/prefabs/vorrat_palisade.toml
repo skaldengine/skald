@@ -1,0 +1,7 @@
+# Written by 'skald model new', which replaces this file when you repeat it.
+# Delete these lines to make it yours. Command: skald model new vorrat_palisade --like palisade --seed 1 --wear 0.4 --group vorrat
+# Wall of sharpened logs
+[[entity]]
+name = "vorrat_palisade"
+model = "vorrat_palisade"
+collider = { shape = "box", size = [1.5, 1.4, 0.13], offset = [0, 1.4, 0], material = "wood" }

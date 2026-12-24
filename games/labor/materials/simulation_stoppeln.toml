@@ -1,0 +1,4 @@
+# Cut stalks and loose straw after the harvest
+[simulation_stoppeln]
+a = { set = "simulation_stoppeln", size = 1.5, hex = 0, depth = 0.08, relief = 0.08 }
+wear = 0

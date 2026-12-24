@@ -1,0 +1,11 @@
+# Written by 'skald model new', which replaces this file when you repeat it.
+# Delete these lines to make it yours. Command: skald model new vorrat_cart --like cart --seed 2 --wear 0.6 --group vorrat
+# Two-wheeled cart, shafts towards −z
+[[entity]]
+name = "vorrat_cart"
+model = "vorrat_cart"
+collider = { shape = "box", size = [0.68, 0.392, 1.088], offset = [0, 1.008, 0.612], material = "wood" }
+[[entity]]
+name = "vorrat_cart_solid1"
+pos = [0, 0.567, 0.612]
+collider = { shape = "box", size = [0.85, 0.567, 0.18], offset = [0, 0, 0], material = "wood" }
