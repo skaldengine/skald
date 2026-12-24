@@ -1,0 +1,82 @@
+# Hair and fur of the scene haar. Each material takes a coat, a scalp or a face and lets single hairs grow on it:
+# skald docs hair
+
+# A pony of the hills in its winter coat: thick, clumped, pale at the tips. Layer b makes the legs dark
+[haar_pony]
+a = { set = "vierbeiner_decke", size = 0.12, uv = true, tint = [0.170, 0.098, 0.052], rough = 0.8, bump = 0.5 }
+b = { set = "vierbeiner_decke", size = 0.12, uv = true, tint = [0.030, 0.024, 0.021], rough = 0.8, bump = 0.5 }
+wear = 0
+[haar_pony.groom]
+density = 80
+length = 0.05
+vary = 0.45
+width = 0.00009
+comb = [0, -0.55, 1]
+lift = 0.3
+fall = 0.35
+clump = 0.65
+clump_size = 0.016
+frizz = 0.28
+root = [0.50, 0.46, 0.42]
+tip = [1.55, 1.50, 1.40]
+
+# Dense underwool below the long strands that belong to the model
+[haar_wolf]
+a = { set = "vierbeiner_wolf", size = 1, uv = true, tint = [0.42, 0.40, 0.38], rough = 1.0 }
+wear = 0
+[haar_wolf.groom]
+density = 150
+length = 0.034
+vary = 0.5
+width = 0.00006
+lift = 0.45
+clump = 0.45
+clump_size = 0.009
+under = 0.6
+root = [0.60, 0.58, 0.56]
+tip = [1.25, 1.22, 1.18]
+
+# Grey hair combed back. A ball in the model says where it grows, nobody had to paint a mask
+[haar_schopf]
+special = "skin"
+a = { set = "gesichter_kopf", uv = true, rough = 0.74, tint = [0.90, 1.0, 1.05] }
+sss = 1.0
+snow = 0
+[haar_schopf.groom]
+density = 220
+length = 0.10
+vary = 0.35
+width = 0.00007
+comb = [0, 0.1, 1]
+lift = 0.22
+bend = 0.8
+fall = 0.45
+clump = 0.6
+clump_size = 0.011
+frizz = 0.22
+under = 0.15
+root = [0.16, 0.18, 0.20]
+tip = [0.42, 0.50, 0.58]
+stiff = 0.7
+spots = [{ at = [0, 1.715, 0.03], size = 0.108, soft = 0.02 }]
+
+# Down on a face: 2 mm, too fine to see from the front. Against the light it draws the edge of the cheek
+[haar_flaum]
+special = "skin"
+a = { set = "gesichter_gesicht", uv = true, rough = 0.74, tint = [0.90, 1.0, 1.05] }
+b = { set = "gesichter_falten_a", uv = true }
+c = { set = "gesichter_falten_b", uv = true }
+sss = 1.0
+snow = 0
+[haar_flaum.groom]
+density = 60
+length = 0.0022
+width = 0.00002
+comb = [0, -1, 0.5]
+lift = 0.4
+clump = 0
+under = 0
+root = [1.1, 1.1, 1.1]
+tip = [1.5, 1.45, 1.4]
+stiff = 1
+wind = 0
