@@ -24,7 +24,7 @@ impl Animator {
             return self.solve_keyed(i, dt, ground, probe);
         };
         if self.rig.human() && i.hold.is_some_and(|h| !h.walks) {
-            self.hang(i, dt, &mut m);
+            self.hold_on(i, dt, &mut m);
             self.motion = Some(m);
             return self.solve_keyed(i, dt, ground, probe);
         }
@@ -36,7 +36,7 @@ impl Animator {
         self.solve_bones(i, dt, ground, probe);
     }
     /// Die Aufnahmen laufen weiter, aber niemand sieht sie. Im ersten Bild geht der Körper von dort aus, wo sie ihn ließen
-    fn hang(&mut self, i: &Input, dt: f32, m: &mut Motion) {
+    fn hold_on(&mut self, i: &Input, dt: f32, m: &mut Motion) {
         let u = self.rig.unit() * i.scale;
         self.impel(m, i, u, dt);
         m.drift = Spot::default();
