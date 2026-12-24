@@ -7,6 +7,7 @@ use super::{
 };
 use crate::{
     cars::{Assist, model_of},
+    channels,
     weather::{SkyDesc, WeatherDesc},
 };
 use anyhow::{Context, Result, bail, ensure};
@@ -172,6 +173,9 @@ impl SceneDesc {
         let pics = if self.light.is_empty() { Default::default() } else { a.lamp_pictures() };
         for (i, l) in self.light.iter().enumerate() {
             l.check(&format!("scenes/{name}.toml: [[light]] no. {}", i + 1), false, &pics)?;
+        }
+        for f in self.fire.iter().chain(self.entity.iter().filter_map(|e| e.fire.as_ref())) {
+            channels(&f.channels, &format!("scenes/{name}.toml: fire"))?;
         }
         let mut seen: BTreeMap<&str, String> = BTreeMap::new();
         for e in &self.entity {

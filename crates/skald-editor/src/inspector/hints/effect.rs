@@ -1,4 +1,4 @@
-//! Aussehen der Schlüssel von `effect` an einem Ding, siehe `docs/en/effects.md`.
+//! Aussehen der Schlüssel von `effect` an einem Ding und von Feuern, siehe `docs/en/effects.md`.
 use super::Hint::{self, *};
 use crate::asset::AssetKind;
 
@@ -12,4 +12,18 @@ pub const EFFECT: &[(&str, &str, &str, Hint)] = &[
     ("effect", "color", "Effect", Tint),
     ("effect", "values", "Effect", Sparks),
     ("effect", "light", "Effect", Range(0.0, 4.0, "×")),
+    ("fire", "pos", "Fire", Step(0.01, " m")),
+    ("fire", "scale", "Fire", Log(0.05, 20.0, "×")),
+    ("fire", "volume", "Fire", Auto),
+    ("fire", "wide", "Fire", Log(0.1, 10.0, "×")),
+    ("fire", "tall", "Fire", Log(0.1, 10.0, "×")),
+    ("fire", "taper", "Fire", Range(0.0, 1.0, "")),
+    ("fire", "bright", "Fire", Range(0.0, 2.0, "")),
+    ("fire", "tint", "Fire", Color),
+    ("fire", "power", "Fire", Log(0.0, 200.0, "")),
+    ("fire", "color", "Fire", Color),
+    ("fire", "light_at", "Fire", Step(0.01, " m")),
+    ("fire", "range", "Fire", Log(0.5, 200.0, " m")),
+    ("fire", "fog", "Fire", Range(0.0, 4.0, "×")),
+    ("fire", "channels", "Fire", Channels),
 ];

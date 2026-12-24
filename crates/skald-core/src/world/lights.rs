@@ -18,6 +18,10 @@ impl World {
         let (mut lights, mut fires) = (vec![], vec![]);
         for (f, k, id) in self.fires() {
             lights.push(glow(&f, self.clock() + k * 1.7, id));
+            // Ohne Flamme wirft es nur Licht
+            if f.heat() == 0.0 {
+                continue;
+            }
             fires.push(FireView {
                 pos: f.pos,
                 scale: f.scale,
@@ -54,7 +58,9 @@ impl World {
     fn fires(&self) -> impl Iterator<Item = (FireDesc, f32, u64)> {
         let carried = self.entities.of(SHINES).filter(|e| e.visible).filter_map(|e| {
             let f = e.fire.clone()?;
-            Some((FireDesc { pos: e.pos + e.rot * f.pos, ..f }, e.id as f32, THING | 1 << 40 | e.id as u64))
+            // Ohne eigene Flamme flackert es im Takt mit dem Feuer der Szene
+            let k = if f.heat() > 0.0 { e.id as f32 } else { 0.0 };
+            Some((FireDesc { pos: e.pos + e.rot * f.pos, ..f }, k, THING | 1 << 40 | e.id as u64))
         });
         let all = self
             .places()
@@ -118,6 +124,7 @@ fn glow(f: &FireDesc, t: f32, id: u64) -> Lamp {
         radius: 0.20 * f.scale * f.wide,
         range: f.range,
         fog: f.fog.max(0.0),
+        channels: f.mask(),
         ..Default::default()
     }
 }
