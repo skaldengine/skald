@@ -13,10 +13,12 @@ pub struct PushDesc {
     pub radius: f32,
     pub power: f32,
     pub life: f32,
+    /// Sekunden bis zu ihrem Beginn
+    pub delay: f32,
 }
 impl Default for PushDesc {
     fn default() -> Self {
-        Self { at: Vec3::ZERO, radius: 6.0, power: 12.0, life: 0.5 }
+        Self { at: Vec3::ZERO, radius: 6.0, power: 12.0, life: 0.5, delay: 0.0 }
     }
 }
 
@@ -161,12 +163,23 @@ pub struct GlowDesc {
     pub flicker: f32,
     /// Verlischt nach so vielen Sekunden, 0 = brennt, solange der Effekt läuft
     pub life: f32,
+    /// Sekunden, bis es angeht
+    pub delay: f32,
     /// Wie sehr es den Nebel erhellt
     pub fog: f32,
 }
 impl Default for GlowDesc {
     fn default() -> Self {
-        Self { at: Vec3::ZERO, color: [1.0, 0.45, 0.14], power: 10.0, range: 12.0, flicker: 0.3, life: 0.0, fog: 1.0 }
+        Self {
+            at: Vec3::ZERO,
+            color: [1.0, 0.45, 0.14],
+            power: 10.0,
+            range: 12.0,
+            flicker: 0.3,
+            life: 0.0,
+            delay: 0.0,
+            fog: 1.0,
+        }
     }
 }
 /// Lampen, die mit den Teilchen einer Quelle fliegen. Farbe und Verlauf kommen von ihnen

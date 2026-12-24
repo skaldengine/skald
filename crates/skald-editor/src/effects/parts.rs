@@ -53,7 +53,9 @@ impl Part {
             "star" => icons::STAR,
             "chunk" | "shard" => icons::DIAMOND,
             "paper" => icons::NOTE,
-            "bubble" => icons::CIRCLE,
+            "bubble" | "ring" | "shell" | "coin" | "vortex" | "rune" => icons::CIRCLE,
+            "zap" | "arc" | "crack" => icons::LIGHTNING,
+            "stain" => icons::DROP,
             "haze" | "shock" => icons::WAVES,
             _ => icons::DOTS_NINE,
         }

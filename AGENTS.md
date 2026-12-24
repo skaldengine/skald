@@ -51,6 +51,7 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | find what costs time | `skald perf` |
 | make a landscape | `skald land sketch "river from the north, village on the plateau"`, `skald land describe`, `skald land map` |
 | get a surface without a download | `skald material list`, `skald --game mygame material new wall --like brick` |
+| get a slash, a spell, an explosion | `skald effect list slash`, `skald --game mygame effect new cold_cut --like slash_sword --color 0.1,0.3,1` |
 | bring in a model, a folder of them or a whole scene | `skald --game mygame import chair.glb`, `skald import downloads/pack`, `skald import village.glb --scene winter` |
 | draw something the engine cannot | a shader of the game in `shaders/`: `skald docs first-shader`, `skald docs shaders`, ready ones with `skald recipe hologram --save` |
 | drive a car, lay out a race track | `skald car test gt`, `skald track show ring`, `skald track check ring` |

@@ -72,7 +72,7 @@ void tell(Part p, FxKind* k, float3 n, uint i) {
 void meet(inout Part p, FxKind* k, float size, uint i) {
     if ((p.flags & P_PLANE) == 0) return;
     float3 n = unpack_n(p.plane_n);
-    float off = k->look == L_SMOKE ? size * .3 : k->look == L_LEAF ? .006 : size * .5;
+    float off = k->look == L_SMOKE ? size * .3 : k->look == L_LEAF || k->look == L_COIN ? .006 : size * .5;
     float gap = dot(n, p.pos) - p.plane_d - off;
     if (gap > 0) return;
     // Weit dahinter: Die Fläche war kleiner, als es schien

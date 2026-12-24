@@ -1,0 +1,115 @@
+# A lance of ice shatters: splinters that catch the light, a cold cloud that sinks, frost on the ground
+# y points away from what is hit. On the ground it leaves a mark
+range = 200
+[[emitter]]
+name = "flash"
+look = "flash"
+burst = 1
+at = [0, 0.2, 0]
+life = [0.05, 0.08]
+size = [0.7, 0.95]
+color = [12, 20, 28, 1]
+fade = [0, 0.9]
+stretch = 0
+always = true
+[[emitter]]
+name = "splinters"
+look = "shard"
+burst = 70
+vel = [0, 3.6, 0]
+spread = 3.2
+life = [1, 2.4]
+size = [0.01, 0.042]
+color = [0.75, 0.9, 1.1, 0.9]
+fade = [0, 0.2]
+gravity = 9.8
+drag = 0.4
+spin = 700
+hit = "bounce"
+bounce = 0.35
+[[emitter]]
+name = "cloud"
+burst = 22
+shape = "ball"
+area = [0.3, 0.15, 0.3]
+at = [0, 0.2, 0]
+vel = [0, 0.5, 0]
+spread = 0.5
+outward = 3.2
+life = [1.2, 3]
+size = [0.18, 0.36]
+grow = [[0, 0.7], [0.2, 1.8], [1, 4]]
+color = [0.75, 0.86, 0.96, 0.26]
+fade = [0.03, 0.95]
+gravity = 0.5
+drag = 3
+wind = 0.6
+swirl = 0.4
+swirl_size = 0.8
+spin = 40
+hit = "slide"
+[[emitter]]
+name = "glitter"
+look = "star"
+burst = 30
+shape = "ball"
+area = [0.6, 0.4, 0.6]
+at = [0, 0.4, 0]
+spread = 0.5
+life = [0.5, 1.6]
+size = [0.03, 0.08]
+color = [6, 10, 15, 1]
+fade = [0.15, 0.6]
+gravity = 0.3
+drag = 1.6
+[[emitter]]
+name = "frost"
+look = "stain"
+burst = 1
+at = [0, 0.02, 0]
+life = [12, 12]
+size = [1.24, 1.42]
+color = [0.72, 0.84, 0.95, 0.7]
+colors = [[0, 1, 1, 1, 1], [1, 0.9, 0.95, 1, 1]]
+fade = [0.01, 0.35]
+always = true
+[[emitter]]
+name = "rime"
+look = "crack"
+burst = 1
+at = [0, 0.02, 0]
+life = [9, 9]
+size = [1.15, 1.31]
+color = [2.2, 4, 5.5, 0.35]
+colors = [[0, 2, 2, 2, 1], [0.12, 0.35, 0.4, 0.45, 0.8], [1, 0.1, 0.12, 0.14, 0.4]]
+fade = [0.01, 0.35]
+always = true
+[[emitter]]
+name = "ring"
+look = "ring"
+burst = 1
+at = [0, 0.1, 0]
+life = [0.4, 0.4]
+size = [2.2, 2.2]
+grow = [[0, 0.12], [0.25, 0.6], [1, 1]]
+color = [6, 13, 22, 1]
+fade = [0, 1]
+always = true
+[[emitter]]
+name = "shock"
+look = "shock"
+burst = 1
+at = [0, 0.3, 0]
+life = [0.3, 0.3]
+size = [3.2, 3.2]
+grow = [[0, 0.1], [0.3, 0.55], [1, 1]]
+color = [1, 1, 1, 0.8]
+fade = [0, 1]
+always = true
+[light]
+color = [0.27, 0.59, 1.0]
+power = 44
+range = 11
+flicker = 0
+life = 0.4
+at = [0, 0.5, 0]

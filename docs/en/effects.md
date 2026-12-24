@@ -1,6 +1,6 @@
 # Effects
 
-Sparks, dust, smoke, spray, embers, leaves. An effect is a text file, the graphics card moves and lights every particle. A game starts with a library of 88 effects and can change each of them or add its own.
+Sparks, dust, smoke, spray, embers, leaves. An effect is a text file, the graphics card moves and lights every particle. A game starts with a library of 140 effects and can change each of them or add its own.
 
 ## Your first effect
 
@@ -126,7 +126,68 @@ local smoke = fx:play("tyre", { follow = car, pos = v3(-0.8, 0, 1.3), rate = 0 }
 fx:rate(smoke, math.clamp(slip * 2 - 0.3, 0, 2))
 ```
 
-To change one, put a file of the same name into `effects/` of the game. It replaces the one of the library. The originals are in `crates/skald-core/effects/`.
+### Ready for a fight
+
+Slashes, blows, spells and explosions with all their layers: core, sparks, smoke, light, bent air, a mark on the ground. The wind-up, the moment of the strike and the end have fixed times, written in the first lines of each file, so an animation and the damage can rely on them.
+
+| | |
+|---|---|
+| Blades | `slash_sword` `slash_heavy` `slash_dagger` `slash_spear` `slash_staff` `slash_claws`. y stands on the plane of the cut, the last number of `rot` rolls it |
+| Blows | `strike` + `_flesh` `_metal` `_wood` `_stone`. y points away from what is struck, `on` picks the variant |
+| Force | `power_up` full after 1 s, `shockwave`, `ground_crack`, `ground_slam` |
+| Spells | `fire` `ice` `lightning` `poison` `light`, each as `_cast` in the hand with a wind-up of 0.5 s, `_bolt` in flight, `_burst` at the target |
+| On a figure | `shield` `shield_break` `aura` `burn_away` |
+| Magic | `heal_circle` `portal` `summon` after 1.5 s, `blink_out` `blink_in` |
+| Barrels | `muzzle_shotgun` `muzzle_cannon` `muzzle_plasma`. y points along the barrel |
+| Explosions | `explosion_small`, `explosion`, `explosion_large` |
+| Whirls and water | `leaf_whirl` `snow_whirl` `sand_whirl` `splash_big` |
+| Rewards | `coin_rain` `confetti_rain` |
+
+```lua
+-- A cut from the upper right, on the frame on which the blade moves
+fx:play("slash_sword", { follow = hero, pos = v3(0, 1.15, 0), rot = { 0, 0, 30 } })
+
+-- A fireball: wind-up in the hand, then flight, then impact
+fx:play("fire_cast", { follow = hero, pos = v3(0.1, 1.25, -0.55), rot = { 0, -90, 0 } })
+wait(0.5)
+local ball = fx:play("fire_bolt", { pos = from })
+while dist(from, to) > 0.3 do
+    from += vector.normalize(to - from) * math.min(18 * time.dt, dist(from, to))
+    fx:move(ball, from)
+    wait(0)
+end
+fx:stop(ball)
+fx:play("fire_burst", { pos = to })
+```
+
+None of them has a sound of its own, because sounds belong to a game: write `[sound]` into a copy, or give `--sound` to the command below. The scene `zauber` in `games/labor` shows all of them one after the other.
+
+### Make your own from one
+
+```sh
+skald effect list                 # all, with particles alive at once and seconds
+skald effect list slash           # those with this word
+skald effect new cold_cut --like slash_sword --color 0.1,0.3,1 --size 1.3
+skald effect new witch_fire --like fire_burst --color 0.3,1,0.2 --power 1.5 --seed 4 --sound whoosh
+```
+
+This writes `effects/<name>.toml` into the game, an ordinary file to change further.
+
+| | |
+|---|---|
+| `--like` | One in stock or of the game |
+| `--color` | Everything that glows, with the lamp, takes this color and keeps its brightness. Smoke, dust, stones and marks keep theirs |
+| `--size` | All measures. Speeds grow with the root of it, as with `scale` |
+| `--power` | Number of particles, brightness, light, pressure |
+| `--seed` | Another number, another one of the same kind: numbers, sizes, speeds and a breath of the color differ, the times of the strike do not |
+| `--sound` | A sound of the game that plays at the start |
+| `--replace` | Writes over a file of this name |
+
+For a color that changes while playing, `color` of `fx:play` is enough: it multiplies, so it suits white and pale effects. `--color` replaces the hue.
+
+### Change one everywhere
+
+Put a file of the same name into `effects/` of the game. It replaces the one of the library, also where the engine starts it. The originals are in `crates/skald-core/effects/`.
 
 ## Write one
 
@@ -163,7 +224,7 @@ range = 6
 | Key of `[[emitter]]` | Default | |
 |---|---|---|
 | `name` | – | For `skald set` and messages |
-| `look` | `"smoke"` | `smoke` soft puffs, `glow` round and bright, `spark` streaks, `chunk` solid pieces, `flame` tongues of fire from the recorded flow that `fire` uses, `drop` water, `leaf` leaves that turn over, `mote` fine dust, `flash` a jagged flash, `star` a glint with four points, `shard` glass, `paper` scraps, `bubble` air under water. `haze` and `shock` draw nothing, they bend the picture behind them: hot air, the front of an explosion. The opacity is their strength |
+| `look` | `"smoke"` | `smoke` soft puffs, `glow` round and bright, `spark` streaks, `chunk` solid pieces, `flame` tongues of fire from the recorded flow that `fire` uses, `drop` water, `leaf` leaves that turn over, `mote` fine dust, `flash` a jagged flash, `star` a glint with four points, `shard` glass, `paper` scraps, `bubble` air under water, `coin` metal, `zap` lightning, `shell` a dome of force. `ring`, `arc`, `rune`, `crack`, `stain` and `vortex` [lie in a plane](#looks-that-lie-in-a-plane). `haze` and `shock` draw nothing, they bend the picture behind them: hot air, the front of an explosion. The opacity is their strength |
 | `shader`, `values` | – | A [shader of the game](shaders.md#particles) draws them. `look` then only says how they stand in space |
 | `rate`, `burst` | 0 | Particles per second, particles at the start |
 | `per_metre` | 0 | Particles per metre that the source moves: a trail stays equally dense at any speed |
@@ -181,6 +242,7 @@ range = 6
 | `drag`, `wind` | 1, 0 | How fast a particle takes on the speed of the air, per second, and how much of the wind counts |
 | `swirl`, `swirl_size` | 0, 1 | Eddies: speed in m/s and size in metres |
 | `spin` | 0 | Degrees per second |
+| `sweep` | 170 | How far around the look `arc` goes, in degrees. Negative cuts from left to right |
 | `follow` | 0 | Part of the movement of their source that particles take part in while they live, 0…1: 1 sticks to it, turns included |
 | `pull`, `orbit` | 0 | Acceleration towards a point of the source, m/s², negative pushes away, and around its y axis |
 | `pull_at`, `pull_range` | 0, 0 | That point, relative to the source, and how far both reach, 0 = everywhere |
@@ -227,6 +289,7 @@ range = 6
 |---|---|---|
 | `at` | 0 | Center of a shock wave: air that shoots away from there |
 | `radius`, `power`, `life` | 6, 12, 0.5 | How far it comes in metres, speed of the air at the start in m/s, seconds until it is calm |
+| `delay` | 0 | Seconds until it starts, for a blow with a wind-up |
 
 | Key of `[light]` | Default | |
 |---|---|---|
@@ -234,6 +297,7 @@ range = 6
 | `color`, `power`, `range` | `[1, 0.45, 0.14]`, 10, 12 | Color, strength, and how far it reaches in metres |
 | `flicker` | 0.3 | How much it flickers, 0 = steady |
 | `life` | 0 | Goes out after so many seconds, 0 = as long as the effect runs. An effect that is only a light ends with it |
+| `delay` | 0 | Seconds until it goes on |
 | `fog` | 1 | How much it brightens fog. A flash that repeats many times a second wants little, or the whole room flickers |
 
 A `[sound]` plays once at the start:
@@ -245,6 +309,23 @@ A `[sound]` plays once at the start:
 | `range` | 30 | How far it carries, metres |
 
 Rough numbers for good pictures: dust and smoke have an opacity of 0.05 to 0.3 and grow three to six times, embers are 2 to 8 millimetres in size and 5 to 15 bright, sparks live less than a second.
+
+### Looks that lie in a plane
+
+Most particles turn towards the camera. These lie in the plane of their source: its y axis stands on it, −z is ahead.
+
+| `look` | |
+|---|---|
+| `arc` | The bow of light behind a blade. In the first third of its life it runs from right to left through −z, then its end catches up. `size` is the reach, `sweep` how far around it goes, in degrees |
+| `ring` | A thin ring that drags a frayed veil inwards. With `grow` it runs outwards |
+| `rune` | A magic circle that draws itself during the first sixth of its life. Each particle is another one |
+| `vortex` | A whirl that draws in and is dark behind, for portals |
+| `crack` | Broken ground. `color` is the glow in the cracks, and may go out in `colors` while the opacity keeps them dark |
+| `stain` | A mark: soot, frost, blood, slime. It takes light like the ground |
+
+`crack` and `stain` cling to the ground, also to slopes, steps and stones, and need something solid within about a tenth of their size. The others float, and only where they are just below the ground they lie down on it. None of them can `hit` anything. As the `child` of a drop, a stain lands on the wall or the floor that the drop met.
+
+Three more face the camera: `shell` is a dome of force that is bright at its outline and where it cuts other things, `zap` a jagged discharge with a branch that jumps three times while it lives (with `stretch` it spans along its `vel`, a stroke from the sky), `coin` a piece of metal that blinks as it turns over. In 2D scenes `ring`, `shell` and `coin` work, the others are left out.
 
 ## Forces, trails and what a shock wave does
 

@@ -95,7 +95,7 @@ impl Source {
             self.age <= e.delay
                 || (e.rate > 0.0 || e.per_metre > 0.0) && (e.duration <= 0.0 || self.age < e.delay + e.duration)
         };
-        let glow = self.effect.light.as_ref().is_some_and(|l| l.life > 0.0 && self.age < l.life);
+        let glow = self.effect.light.as_ref().is_some_and(|l| l.life > 0.0 && self.age < l.delay + l.life);
         // Ein Licht ohne Ende hält eine Quelle nur wach, wenn sie sonst nichts hat
         let lamp = self.effect.emitter.is_empty()
             && self.effect.volume.is_empty()
@@ -104,7 +104,7 @@ impl Source {
             && self.effect.light.as_ref().is_none_or(|l| l.life <= 0.0);
         let burns = self.effect.volume.iter().any(|v| v.loops || self.age < v.delay + v.seconds);
         let flows = self.effect.flow.as_ref().is_some_and(|f| self.age < f.delay + f.seconds);
-        let blows = self.effect.push.as_ref().is_some_and(|p| self.age < p.life);
+        let blows = self.effect.push.as_ref().is_some_and(|p| self.age < p.delay + p.life);
         glow || burns || flows || blows || lamp || self.effect.emitter.iter().any(more)
     }
     /// `air`: Luft an einem Ort, in m/s
@@ -134,21 +134,25 @@ impl Source {
         })
     }
     fn gust(&self) -> Option<EffectGust> {
-        let p = self.effect.push.as_ref().filter(|p| self.on() && self.age < p.life)?;
+        let p = self.effect.push.as_ref().filter(|_| self.on())?;
+        let age = self.age - p.delay;
+        if !(0.0..p.life).contains(&age) {
+            return None;
+        }
         // Vorn wird sie immer langsamer, dahinter legt sich die Luft
-        let (t, radius) = (1.0 - self.age / p.life, p.radius * self.scale);
+        let (t, radius) = (1.0 - age / p.life, p.radius * self.scale);
         Some(EffectGust {
             pos: (self.pos + self.rot * p.at * self.scale).into(),
             radius,
             power: p.power * self.scale.sqrt() * t * t,
             front: radius * (1.0 - t * t),
-            age: self.age,
+            age,
             pad: 0,
         })
     }
     fn glow(&self) -> Option<(Glow, f32, u32)> {
-        let l = self.effect.light.as_ref().filter(|_| self.on())?;
-        let (t, k) = (self.age, self.id as f32 * 1.7);
+        let l = self.effect.light.as_ref().filter(|l| self.on() && self.age >= l.delay)?;
+        let (t, k) = (self.age - l.delay, self.id as f32 * 1.7);
         let wave = (t * 11.0 + k).sin() * 0.6 + (t * 23.0 + k * 2.0).sin() * 0.4;
         let left = if l.life > 0.0 { (1.0 - t / l.life).max(0.0).powi(2) } else { 1.0 };
         let strong = self.patch.map_or(self.rate.min(1.5), |p| p.power);

@@ -1,0 +1,64 @@
+# A clot of venom in flight: it wobbles, drips acid and draws a sour veil behind it
+# Goes on until `fx:stop`. Move it with `follow` or `fx:move`: the trail follows from its way
+range = 160
+[[emitter]]
+name = "core"
+look = "glow"
+rate = 60
+life = [0.06, 0.1]
+size = [0.11, 0.1375]
+color = [2.4, 9, 1, 1]
+fade = [0.2, 0.5]
+stretch = 0
+follow = 1
+always = true
+[[emitter]]
+name = "clot"
+look = "bubble"
+rate = 44
+shape = "ball"
+area = [0.07, 0.07, 0.07]
+life = [0.1, 0.24]
+size = [0.02, 0.055]
+color = [0.8, 2, 0.4, 1]
+fade = [0.2, 0.2]
+follow = 1
+[[emitter]]
+name = "veil"
+rate = 8
+per_metre = 6
+spread = 0.15
+life = [0.5, 1.2]
+size = [0.07, 0.14]
+grow = [[0, 1], [1, 2.6]]
+color = [0.1, 0.4, 0.05, 0.2]
+fade = [0.12, 0.95]
+lit = 0
+gravity = 0.15
+drag = 1.6
+swirl = 0.7
+swirl_size = 0.6
+spin = 60
+[[emitter]]
+name = "drip"
+look = "drop"
+rate = 10
+per_metre = 4
+area = [0.06, 0.06, 0.06]
+spread = 0.4
+inherit = 0.6
+life = [0.6, 1.2]
+size = [0.003, 0.008]
+color = [0.18, 0.6, 0.05, 1]
+fade = [0, 0.2]
+lit = 0.6
+gravity = 9.8
+drag = 0.3
+hit = "die"
+water = "die"
+child = "acid_spot"
+[light]
+color = [0.31, 1.0, 0.14]
+power = 12
+range = 8
+flicker = 0.25

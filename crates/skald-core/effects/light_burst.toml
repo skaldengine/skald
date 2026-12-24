@@ -1,0 +1,114 @@
+# A spear of light strikes: a pillar 4 m high, a circle on the ground, gold that rises for a second
+# y points away from what is hit. On the ground it leaves a mark
+range = 220
+[[emitter]]
+name = "flash"
+look = "flash"
+burst = 1
+at = [0, 0.3, 0]
+life = [0.06, 0.1]
+size = [1, 1.35]
+color = [26, 20, 11, 1]
+fade = [0, 0.9]
+stretch = 0
+always = true
+[[emitter]]
+name = "pillar"
+look = "spark"
+burst = 5
+at = [0, 2.3, 0]
+vel = [0, 2.4, 0]
+life = [0.4, 0.6]
+size = [0.16, 0.4]
+grow = [[0, 0.3], [0.12, 1], [1, 0.1]]
+color = [9, 7, 3.2, 0.8]
+fade = [0.05, 0.8]
+drag = 0
+stretch = 1
+always = true
+[[emitter]]
+name = "circle"
+look = "rune"
+burst = 1
+at = [0, 0.02, 0]
+life = [1.5, 1.5]
+size = [1.56, 1.78]
+color = [10, 7, 2.8, 1]
+fade = [0.02, 0.6]
+spin = 30
+always = true
+[[emitter]]
+name = "ring"
+look = "ring"
+burst = 1
+at = [0, 0.12, 0]
+life = [0.45, 0.45]
+size = [2.6, 2.6]
+grow = [[0, 0.12], [0.25, 0.6], [1, 1]]
+color = [20, 14, 6, 1]
+fade = [0, 1]
+always = true
+[[emitter]]
+name = "rays"
+look = "spark"
+burst = 44
+shape = "ring"
+area = [0.25, 0.05, 0.25]
+vel = [0, 3.5, 0]
+spread = 1.4
+outward = 4
+life = [0.2, 0.6]
+size = [0.003, 0.006]
+color = [20, 14, 6, 1]
+colors = [[0, 1.6, 1.5, 1.4, 1], [0.4, 1, 1, 1, 1], [1, 0.35, 0.35, 0.5, 1]]
+fade = [0, 0.5]
+drag = 2.6
+[[emitter]]
+name = "gold"
+look = "glow"
+delay = 0.05
+burst = 70
+shape = "ball"
+area = [1.2, 0.3, 1.2]
+at = [0, 0.3, 0]
+vel = [0, 1.2, 0]
+spread = 0.4
+life = [0.8, 1.9]
+size = [0.002, 0.006]
+color = [20, 14, 6, 1]
+colors = [[0, 1.6, 1.5, 1.4, 1], [0.4, 1, 1, 1, 1], [1, 0.35, 0.35, 0.5, 1]]
+fade = [0.05, 0.6]
+gravity = -0.6
+drag = 0.9
+swirl = 1
+swirl_size = 0.6
+[[emitter]]
+name = "stars"
+look = "star"
+delay = 0.08
+burst = 12
+shape = "ball"
+area = [0.9, 0.8, 0.9]
+at = [0, 0.9, 0]
+life = [0.4, 1.1]
+size = [0.05, 0.12]
+color = [10, 8, 4, 1]
+fade = [0.2, 0.6]
+[[emitter]]
+name = "shock"
+look = "shock"
+burst = 1
+at = [0, 0.4, 0]
+life = [0.34, 0.34]
+size = [4, 4]
+grow = [[0, 0.1], [0.3, 0.55], [1, 1]]
+color = [1, 1, 1, 0.8]
+fade = [0, 1]
+always = true
+[light]
+color = [1.0, 0.7, 0.3]
+power = 120
+range = 17
+flicker = 0
+life = 0.7
+at = [0, 1, 0]

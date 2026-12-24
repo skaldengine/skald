@@ -1,0 +1,78 @@
+# A fireball in flight: a burning core, tongues that tear off, embers and dark smoke behind it
+# Goes on until `fx:stop`. Move it with `follow` or `fx:move`: the trail follows from its way
+range = 160
+[[emitter]]
+name = "core"
+look = "glow"
+rate = 60
+life = [0.06, 0.1]
+size = [0.13, 0.1625]
+color = [20, 9.5, 2.6, 1]
+fade = [0.2, 0.5]
+stretch = 0
+follow = 1
+always = true
+[[emitter]]
+name = "fire"
+rate = 26
+per_metre = 9
+area = [0.05, 0.05, 0.05]
+spread = 0.5
+inherit = 0.25
+life = [0.16, 0.38]
+size = [0.09, 0.17]
+grow = [[0, 1], [0.3, 1.4], [1, 0.5]]
+color = [1, 1, 1, 0.8]
+colors = [[0, 24, 13, 5, 1], [0.3, 13, 5, 1.2, 1], [0.7, 3, 0.8, 0.15, 0.8], [1, 0.3, 0.1, 0.05, 0.3]]
+fade = [0.05, 0.5]
+lit = 0
+drag = 4
+swirl = 1.2
+swirl_size = 0.4
+spin = 120
+[[emitter]]
+name = "embers"
+look = "spark"
+rate = 20
+per_metre = 7
+area = [0.06, 0.06, 0.06]
+spread = 1.1
+inherit = 0.3
+life = [0.3, 0.9]
+size = [0.002, 0.0045]
+color = [16, 7, 1.8, 1]
+colors = [[0, 1.4, 1.6, 2, 1], [0.35, 1, 0.8, 0.65, 1], [1, 0.4, 0.15, 0.1, 1]]
+fade = [0, 0.4]
+gravity = 2.5
+drag = 1.4
+swirl = 1.4
+swirl_size = 0.5
+[[emitter]]
+name = "smoke"
+per_metre = 3
+area = [0.05, 0.05, 0.05]
+vel = [0, 0.3, 0]
+spread = 0.2
+life = [0.6, 1.3]
+size = [0.08, 0.15]
+grow = [[0, 1], [1, 3.6]]
+color = [0.1, 0.095, 0.09, 0.16]
+fade = [0.15, 0.95]
+drag = 2
+wind = 0.7
+swirl = 0.5
+spin = 60
+[[emitter]]
+name = "heat"
+look = "haze"
+rate = 5
+per_metre = 3
+life = [0.2, 0.4]
+size = [0.2, 0.32]
+color = [1, 1, 1, 0.6]
+fade = [0.1, 0.8]
+[light]
+color = [1.0, 0.44, 0.11]
+power = 30
+range = 10
+flicker = 0.25

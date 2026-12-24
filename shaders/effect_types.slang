@@ -18,8 +18,8 @@ struct Part {
     uint seen; // je 8 Bit: Sonne, Himmel
     uint lamp_dir;
     uint2 lamp; // Licht der Lampen
-    uint plane_n; // Fläche voraus, auf die es trifft
-    float plane_d;
+    uint plane_n; // Fläche voraus, auf die es trifft. Was in einer Ebene liegt, siehe `lies`, merkt sich hier seine
+    float plane_d; // und als Winkel, wohin darin sein Vorn zeigt
 };
 static const uint P_REST = 1; // liegt
 static const uint P_HIT = 2; // hat schon etwas getroffen
@@ -43,12 +43,14 @@ struct FxKind {
     float pull_range; // so weit reicht beides, 0 = überall
     float trail, trail_width; // Sekunden, die eine Spur zurückreicht, und ihre Breite mal der Größe
     uint own; // Zeile eines Shaders des Spiels in Frame::own, 0 = keiner
-    uint pad;
+    float sweep; // so weit reicht der Bogen eines Hiebs, negativ von links nach rechts
 };
 static const uint L_SMOKE = 0, L_GLOW = 1, L_CHUNK = 2, L_SPARK = 3, L_FLAME = 4, L_DROP = 5, L_LEAF = 6, L_MOTE = 7;
 static const uint L_FLASH = 8, L_STAR = 9, L_SHARD = 10, L_PAPER = 11, L_BUBBLE = 12;
+static const uint L_RING = 13, L_SHELL = 14, L_COIN = 15, L_ARC = 16, L_RUNE = 17, L_CRACK = 18, L_STAIN = 19;
+static const uint L_VORTEX = 20, L_ZAP = 21;
 /// Ab hier zeichnet effect_haze.slang: Es verbiegt nur, was dahinter liegt
-static const uint L_HAZE = 13, L_SHOCK = 14;
+static const uint L_HAZE = 22, L_SHOCK = 23;
 static const uint HIT = 7, HIT_SLIDE = 1, HIT_BOUNCE = 2, HIT_LAND = 3, HIT_DIE = 4;
 static const uint FX_SINKS = 8, FX_FLOATS = 16, FX_CHILD_HIT = 32, FX_CHILD_END = 64, FX_WATER = 128;
 /// Vergeht in der Mitte, zu der es gezogen wird
@@ -180,3 +182,5 @@ FxKind* kind_of(Part p) { return pc.kinds + (p.kind & 0xffff); }
 uint home_of(Part p) { return p.kind >> 16; }
 /// Punkt mit einem Quaternion drehen
 float3 turned(float4 q, float3 v) { return v + 2 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
+/// Liegt in der Ebene seiner Quelle, statt sich zur Kamera zu drehen
+bool lies(uint look) { return look == L_RING || (look >= L_ARC && look <= L_VORTEX); }

@@ -54,8 +54,24 @@ pub enum LookName {
     Shard,
     Paper,
     Bubble,
+    Ring,
+    Shell,
+    Coin,
+    Arc,
+    Rune,
+    Crack,
+    Stain,
+    Vortex,
+    Zap,
     Haze,
     Shock,
+}
+impl LookName {
+    /// Liegt in der Ebene der Quelle, statt sich zur Kamera zu drehen, wie `lies` in shaders/effect_types.slang
+    pub fn lies(self) -> bool {
+        use LookName::*;
+        matches!(self, Ring | Arc | Rune | Crack | Stain | Vortex)
+    }
 }
 #[derive(Clone, Copy, Deserialize, Serialize, Debug, PartialEq, Default)]
 #[serde(rename_all = "lowercase")]
@@ -167,6 +183,8 @@ pub struct EmitterDesc {
     pub stretch: Option<f32>,
     /// Umdrehung in Grad je Sekunde
     pub spin: f32,
+    /// So weit reicht der Bogen von `arc`, in Grad, negativ von links nach rechts
+    pub sweep: f32,
     /// Anteil der Bewegung ihrer Quelle, den sie mitmachen, solange sie leben
     pub follow: f32,
     /// Beschleunigung zu einem Punkt der Quelle hin, m/s², negativ von ihm weg. `orbit`: um ihre y-Achse herum
@@ -231,6 +249,7 @@ impl Default for EmitterDesc {
             lit: None,
             stretch: None,
             spin: 0.0,
+            sweep: 170.0,
             follow: 0.0,
             pull: 0.0,
             orbit: 0.0,

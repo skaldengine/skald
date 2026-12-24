@@ -1,0 +1,25 @@
+# Where a drop of acid lands: a green mark that eats itself in, a thread of vapour. Child of poison_bolt
+range = 50
+[[emitter]]
+name = "mark"
+look = "stain"
+burst = 1
+life = [4, 7]
+size = [0.06, 0.14]
+grow = [[0, 0.5], [0.05, 1], [1, 1.2]]
+color = [0.09, 0.2, 0.02, 0.75]
+fade = [0.01, 0.5]
+[[emitter]]
+name = "veil"
+burst = 2
+vel = [0, 0.4, 0]
+life = [0.5, 1.1]
+size = [0.02, 0.05]
+grow = [[0, 1], [1, 2.6]]
+color = [0.1, 0.36, 0.05, 0.1]
+fade = [0.12, 0.95]
+lit = 0
+drag = 1.6
+swirl = 0.7
+swirl_size = 0.6
+spin = 60

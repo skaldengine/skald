@@ -351,7 +351,7 @@ size = [0.02, 0.05]
 
 `particle` is called for every pixel on the square of a particle. It returns the light that is added in `rgb`, and in `a` how much of the picture behind it is hidden. So a colour has to be multiplied with its opacity, and `a = 0` only glows. Fog, glass and the order from far to near are added by the engine, and what is behind something solid is not drawn.
 
-`look` of the [emitter](effects.md#write-one) still decides how the square stands: `leaf`, `shard` and `paper` turn over in space, `flame` stands upright, and with `stretch` it lies along the way it flies. All others face the camera. It does not go together with `haze`, `shock` and `model`. The trail behind a particle keeps the look of the engine.
+`look` of the [emitter](effects.md#write-one) still decides how the square stands: `leaf`, `shard`, `paper` and `coin` turn over in space, `ring`, `arc`, `rune` and `vortex` lie in the plane of their source, `flame` stands upright, and with `stretch` it lies along the way it flies. All others face the camera. It does not go together with `haze`, `shock` and `model`. The trail behind a particle keeps the look of the engine.
 
 | Field of `p` | Meaning |
 |---|---|

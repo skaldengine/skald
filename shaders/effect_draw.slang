@@ -28,6 +28,10 @@ void leaf_axes(Part p, FxKind* k, out float3 x, out float3 y) {
     y = y * cos(b) - x * sin(b);
     x = t;
 }
+float2 spun(float2 e, float angle) {
+    float2 r = float2(cos(angle), sin(angle));
+    return float2(e.x * r.x - e.y * r.y, e.x * r.y + e.y * r.x);
+}
 /// haze: nur das zeichnen, was das Bild verbiegt, sonst alles andere
 Look put(uint vi, bool haze) {
     Frame* f = pc.f;
@@ -54,8 +58,20 @@ Look put(uint vi, bool haze) {
     float2 h = e;
     float speed = length(p.vel);
     // Was sich im Flug überschlägt, steht frei im Raum statt zur Kamera
-    bool flat = k->look == L_LEAF || k->look == L_SHARD || k->look == L_PAPER;
-    if (flat) {
+    bool flat = k->look == L_LEAF || k->look == L_SHARD || k->look == L_PAPER || k->look == L_COIN;
+    bool lying = lies(k->look);
+    float3 n = 0;
+    if (lying) {
+        float3 x, y;
+        n = unpack_n(p.plane_n);
+        basis(n, x, y);
+        up = x * cos(p.plane_d) + y * sin(p.plane_d);
+        rt = cross(up, n);
+        if (k->look == L_ARC) angle = 0;
+        // Am Rand liegt der Boden vielleicht tiefer als das Viereck: Dort schaut man noch durch es hindurch auf ihn
+        if (k->look == L_CRACK || k->look == L_STAIN) e *= 1.2;
+        h = spun(e, angle);
+    } else if (flat) {
         leaf_axes(p, k, rt, up);
         o.key_dir = cross(rt, up);
     } else if (streak && speed > .05) {
@@ -70,8 +86,7 @@ Look put(uint vi, bool haze) {
         h = float2(e.x * .8, e.y * 1.5 + .8);
         angle = 0;
     } else {
-        float2 r = float2(cos(angle), sin(angle));
-        h = float2(e.x * r.x - e.y * r.y, e.x * r.y + e.y * r.x);
+        h = spun(e, angle);
     }
     float3 at = p.pos + (rt * h.x + up * h.y) * size;
     o.pos = mul(f->vp, float4(at, 1));
@@ -93,9 +108,14 @@ Look put(uint vi, bool haze) {
         o.back = saturate(dot(-v, l));
         if (!flat) o.key_dir = mul(view, l);
         o.lamp_dir = flat ? ld : mul(view, ld);
+        if (lying) {
+            o.sun *= saturate(dot(n, l));
+            o.lamp *= saturate(dot(n, ld) * .8 + .2);
+        }
     }
+    if (lying) o.key_dir = float3(dot(v, view[0]), dot(v, view[1]), dot(v, n)) * (d / size);
     o.color = c;
-    o.k = float4(k->look, frac(p.turn * 1.273), life, k->soft);
+    o.k = float4(k->look, frac(p.turn * 1.273), life, k->look == L_ARC ? k->sweep : k->soft);
     o.size = size;
     o.lit = k->lit;
 #ifdef OWN

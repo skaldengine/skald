@@ -6,6 +6,7 @@ mod check;
 mod compare;
 mod crew;
 mod docs;
+pub mod effect;
 mod example;
 pub mod land;
 pub mod listen;

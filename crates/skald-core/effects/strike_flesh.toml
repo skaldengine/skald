@@ -1,0 +1,70 @@
+# A blade in flesh: a dark spray along y, drops that leave marks where they land, a red breath
+range = 80
+[[emitter]]
+name = "flash"
+look = "flash"
+burst = 1
+life = [0.04, 0.06]
+size = [0.18, 0.26]
+color = [13, 4, 2.4, 1]
+fade = [0, 0.9]
+stretch = 0
+always = true
+[[emitter]]
+name = "spray"
+look = "drop"
+burst = 46
+vel = [0, 4.2, 0]
+spread = 1.7
+life = [0.35, 0.9]
+size = [0.002, 0.008]
+grow = [[0, 1], [1, 0.6]]
+color = [0.24, 0.008, 0.006, 0.95]
+fade = [0, 0.2]
+gravity = 9.8
+drag = 0.7
+stretch = 0.02
+water = "die"
+[[emitter]]
+name = "heavy"
+look = "drop"
+burst = 9
+vel = [0, 2.8, 0]
+spread = 1.6
+life = [1, 1.6]
+size = [0.008, 0.015]
+color = [0.18, 0.006, 0.005, 1]
+fade = [0, 0.05]
+gravity = 9.8
+drag = 0.2
+hit = "die"
+water = "die"
+child = "blood_spot"
+[[emitter]]
+name = "mist"
+burst = 6
+vel = [0, 1.8, 0]
+spread = 0.6
+life = [0.25, 0.6]
+size = [0.05, 0.11]
+grow = [[0, 1], [1, 3.4]]
+color = [0.24, 0.012, 0.01, 0.3]
+fade = [0.02, 1]
+drag = 4
+spin = 60
+[[emitter]]
+name = "shock"
+look = "shock"
+burst = 1
+life = [0.18, 0.18]
+size = [0.8, 0.8]
+grow = [[0, 0.1], [0.3, 0.55], [1, 1]]
+color = [1, 1, 1, 0.6]
+fade = [0, 1]
+always = true
+[light]
+color = [1.0, 0.31, 0.15]
+power = 4
+range = 4
+flicker = 0
+life = 0.09
