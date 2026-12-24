@@ -132,9 +132,10 @@ impl DollPlan {
             let turn = t.time * 8.0 + k as f32 * std::f32::consts::PI;
             let row = out_side * 0.75 + (cq * FWD * turn.sin() + up * turn.cos()) * 0.55;
             let dir = row.normalize().lerp(dir, share).normalize_or(dir);
-            // Der kürzeste Weg der oberen Hand führt durch den eigenen Leib: Der Arm stieße ihn mit aller Kraft hoch
+            // Der kürzeste Weg der oberen Hand führt durch den eigenen Leib: Der Arm stieße ihn mit aller Kraft hoch.
+            // Nur sie muss vorne vorbei: Im Sturz nach hinten liegt der Boden hinter der Brust
             let own = cq.inverse() * dir;
-            let dir = cq * own.with_z(own.z.min(-PAST * far)).normalize_or(own);
+            let dir = cq * own.with_z(own.z.min(mix(1.0, -PAST, far))).normalize_or(own);
             // Wohin die Schulter nicht kommt, dorthin darf der Muskel nicht ziehen: Er dreht sonst den Rumpf
             let (mid, limit) = (cq * upper.socket.parent * Vec3::X, &upper.socket.limit);
             let most = (limit[1][1].min(limit[2][1]) - 0.08).max(0.2);
