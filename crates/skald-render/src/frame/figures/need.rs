@@ -59,6 +59,12 @@ pub fn place(
     Ok(out)
 }
 
+/// So weit hebt ein Strahl bei einer nahen Figur ab, deren Netz für die Strahlen um `off` Meter danebenliegt. Was auf Haut
+/// ohnehin geschieht (siehe rt_face.slang), braucht nichts. Mehr als 5 mm nähmen Falten ihren Schatten
+fn close(off: f32) -> f32 {
+    if off > 0.0012 { off.min(0.005) } else { 0.0 }
+}
+
 /// Alle Figuren, die nächste zuerst
 fn wants(res: &Resources, things: &[Instance], eye: &Eye, n: u64) -> Vec<Want> {
     let cam = eye.pos;
@@ -100,7 +106,7 @@ fn wants(res: &Resources, things: &[Instance], eye: &Eye, n: u64) -> Vec<Want> {
         let build = k.fresh || !k.built[near as usize] || (n + s as u64) % every == 0;
         // Das ferne Netz ist gröber und steht noch in der Haltung von vor ein paar Bildern
         let late = 0.03 * big * (every - 1) as f32;
-        let lift = if near { 0.0 } else { Mesh::far_error(&m.info) * scale + late };
+        let lift = if near { close(m.info.rt_error * scale) } else { Mesh::far_error(&m.info) * scale + late };
         let most = 0.2 * m.radius * scale;
         all.push(Want { s, error: [error; 2], seen, near, build, lift, scale, most });
     }
@@ -145,7 +151,7 @@ fn share(res: &mut Resources, all: &[Want], hairy: &BTreeSet<u32>) -> Skins {
             near: w.near,
             build: w.build && !full,
             seen: w.seen && !full,
-            lift: if w.near { 0.0 } else { (w.lift + drawn).min(w.most) },
+            lift: if w.near { w.lift } else { (w.lift + drawn).min(w.most) },
         };
         out.insert(w.s, skin);
         at = (at + n as u64 * 32).next_multiple_of(256);
@@ -154,4 +160,16 @@ fn share(res: &mut Resources, all: &[Want], hairy: &BTreeSet<u32>) -> Skins {
         log::warn!("too many characters at once: at most {} thousand vertices fit into memory", limit / 32_000);
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::close;
+
+    #[test]
+    fn rays_leave_a_close_figure_by_as_much_as_its_mesh_is_off() {
+        assert_eq!(close(0.0005), 0.0, "skin is lifted by more than that anyway");
+        assert_eq!(close(0.003), 0.003);
+        assert_eq!(close(0.013), 0.005, "folds keep their shadows");
+    }
 }

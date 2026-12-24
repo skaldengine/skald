@@ -184,7 +184,7 @@ Solid clusters need no fragment work at all. Only clusters with holes, such as l
 
 ### Characters
 
-Skinning uses dual quaternions with four weights per vertex and up to 256 joints. A compute shader writes the deformed vertices, and the G-buffer pass and the ray tracing structures read the same result. A distant character deforms only the vertices its current level of detail needs. Up to six characters within about 11 m use their detailed ray tracing mesh, the rest a coarse one that is updated less often the further away they are. When a character has loose hair and together they would be too much for rays, the hair gets at most half as many triangles of its own, so that skin and clothes keep all of theirs.
+Skinning uses dual quaternions with four weights per vertex and up to 256 joints. A compute shader writes the deformed vertices, and the G-buffer pass and the ray tracing structures read the same result. A distant character deforms only the vertices its current level of detail needs. Up to six characters within about 11 m use their detailed ray tracing mesh, the rest a coarse one that is updated less often the further away they are. Rays leave a character by as much as its ray tracing mesh may be off, by at most 5 mm up close, so that no part of it lies in its own shadow. When a character has loose hair and together they would be too much for rays, the hair gets at most half as many triangles of its own, so that skin and clothes keep all of theirs.
 
 ## Light
 
