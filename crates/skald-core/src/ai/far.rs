@@ -1,6 +1,9 @@
 //! Weit weg in einer Landschaft, wo das wandernde Netz noch nicht ist: ein grober Plan aus Boden, Wasser, Straßen und
 //! Brücken, und wie weit jemand auf seinem Weg nach diesem Plan ist.
-use super::roam::{GAIN, STEP};
+use super::{
+    Nav,
+    roam::{GAIN, STEP},
+};
 use crate::scene::AgentDesc;
 use glam::{Vec2, Vec3, Vec3Swizzles};
 use rayon::prelude::*;
@@ -196,6 +199,16 @@ impl Trek {
         let (s, spot) = all.into_iter().find_map(|s| Some((s, good(self.at(s))?)))?;
         self.next = s;
         Some(spot)
+    }
+}
+
+impl Nav {
+    /// Die Stellen eines weiten Wegs nach dem groben Plan, auch dort, wo gerade kein Netz ist. Für den, der nicht
+    /// wirklich geht. `None`: Es gibt keinen Plan, oder es führt kein Weg hin
+    pub fn outline(&self, net: usize, from: Vec3, goal: Vec3) -> Option<Vec<Vec3>> {
+        let (n, g) = (&self.nets[net], self.grove.as_ref()?);
+        let t = Trek::new(n.far.as_ref()?, &g.country.land, &n.desc, (from, goal), 0.0);
+        t.leads().then_some(t.points)
     }
 }
 

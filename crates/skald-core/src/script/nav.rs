@@ -110,6 +110,11 @@ fn ways<M: UserDataMethods<NavU>>(m: &mut M) {
             })
         })
     });
+    // Grob, auch wo ein wanderndes Netz gerade nicht ist: Punkte oder nil
+    m.add_method("outline", |lua, _, (a, b, name): (V3, V3, Option<String>)| {
+        let line = attempt(lua, |w| mesh(w, |n, _| Ok(n.outline(agent(n, name.as_deref())?, a.0, b.0))))?;
+        Ok(line.map(points))
+    });
     m.add_method("path", |lua, _, (a, b, o): (V3, V3, Option<Table>)| {
         let o: PathOpts = table_or(lua, o)?;
         let found = attempt(lua, |w| {

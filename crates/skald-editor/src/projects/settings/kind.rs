@@ -83,10 +83,7 @@ impl Made {
         let there = |f: &&str| if f.ends_with('/') { dir.join(f).is_dir() } else { p.has(f) };
         let first = format!("scenes/{}.toml", scenes::first(cx));
         let text = p.text(&first).or_else(|| std::fs::read_to_string(dir.join(&first)).ok());
-        Self {
-            flat: text.is_some_and(|t| flat(&t)),
-            has: std::array::from_fn(|i| BLOCKS[i].files.iter().any(&there)),
-        }
+        Self { flat: text.is_some_and(|t| flat(&t)), has: std::array::from_fn(|i| BLOCKS[i].files.iter().any(&there)) }
     }
     fn sentence(&self) -> String {
         let space = if self.flat { "A 2D game" } else { "A 3D game" };

@@ -238,6 +238,7 @@ Play the animation for jumps and ladders in `on("hop", …)`: `ev.name` is `"jum
 | `nav.busy` | Are tiles being rebuilt? |
 | `nav.agents` | The sizes there are meshes for, a list of `{ name, radius, height }`. Without a mesh it is empty |
 | `nav:path(a, b, { agent, costs })` | `{ points, length, whole }` or nil. `whole = false`: it ends as close as possible |
+| `nav:outline(a, b)` | Points of a long way over a [landscape](land.md) after its rough plan, also where a [mesh that travels](#a-mesh-that-travels) is not at the moment. Nil without such a mesh, or if no way leads there |
 | `nav:next(a, b)` | The next place to head for on the way from a to b, for things that move themselves. `skald/beast` and `skald/pack` use it, so packs run around walls in every scene with a mesh. |
 | `nav:reach(a, b)` | Is there any way? Fast. Only over the mesh that is there, see [A mesh that travels](#a-mesh-that-travels) |
 | `nav:spot(p)` | Nearest place on the mesh, or nil |

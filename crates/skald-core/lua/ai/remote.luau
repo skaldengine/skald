@@ -30,7 +30,8 @@ local function place(me, kind, own)
     return spots.find(me, kind), kind == "sleep"
 end
 
--- Weg von a nach b: Ecken und Länge. Wo gerade kein Netz ist, geht er geradeaus
+-- Weg von a nach b: Ecken, Länge, und ob er nur grob ist. Ein Netz, das mitwandert, reicht nicht bis zu ihm: Dann gilt
+-- der Plan des Landes, und ohne den geht er geradeaus
 local function way(me, a, b)
     local costs = {}
     for _, door in me.keys or {} do
@@ -43,11 +44,17 @@ local function way(me, a, b)
             table.insert(line, c)
         end
     end
+    local rough = #line == 1
+    if rough then
+        for k, c in nav:outline(a, b) or {} do
+            if k > 1 then table.insert(line, c) end
+        end
+    end
     if #line == 1 or dist(line[#line], b) > 0.5 then table.insert(line, b) end
     for k = 2, #line do
         len += dist(line[k - 1], line[k])
     end
-    return line, len
+    return line, len, rough
 end
 -- Wo ist er nach so vielen Metern, und wohin schaut er?
 local function along(line, gone)
@@ -58,6 +65,11 @@ local function along(line, gone)
         gone -= d
     end
     return line[#line], nil
+end
+
+-- Zwischen zwei Stellen eines groben Wegs: auf den Boden, oder auf die Brücke, wenn dort eine ist
+local function stand(p)
+    return v3(p.x, math.max(world:ground(p.x, p.z), world:ground(p.x, p.z, p.y + 2)), p.z)
 end
 
 -- Loslaufen zu dem, was jetzt dran ist
@@ -100,7 +112,7 @@ local function go_on(me, t)
     if not t.line then
         if paths >= PATHS then return end
         paths += 1
-        t.line, t.len = way(me, me.e.pos, t.pos)
+        t.line, t.len, t.rough = way(me, me.e.pos, t.pos)
         t.began = time.now
     end
     local gone = (time.now - t.began) * (if t.s then me.walks or WALK else 1.25)
@@ -108,7 +120,7 @@ local function go_on(me, t)
         arrive(me, t)
     else
         local p, yaw = along(t.line, gone)
-        me.e:teleport(p, yaw)
+        me.e:teleport(if t.rough then stand(p) else p, yaw)
     end
 end
 
@@ -166,9 +178,10 @@ function R.arrange(me)
     local gone = if spots.rate > 0 then since / spots.rate * (me.walks or WALK) else math.huge
     me.resume, me.next = { s = s, k = k, there = true, till = time.now + rand(0, s.stay[2]) }, 0
     if gone < dist(me.e.pos, pos) * 1.5 then
-        local line, len = way(me, me.e.pos, pos)
+        local line, len, rough = way(me, me.e.pos, pos)
         if gone < len then
             pos, yaw = along(line, gone)
+            if rough then pos = stand(pos) end
             me.resume.there = false
         end
     end
