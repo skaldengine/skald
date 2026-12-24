@@ -39,7 +39,7 @@ return function(modes)
             if f.state == "carried" then
                 local p = carrier(g, f)
                 if not p or not p.alive then
-                    f.state, f.t = "lost", g.cfg.recall
+                    f.state, f.by, f.t = "lost", "", g.cfg.recall
                     if p then p.s.carries = nil end
                 else
                     f.pos = p.e.pos

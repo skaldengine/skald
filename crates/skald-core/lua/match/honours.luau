@@ -64,6 +64,7 @@ on("match:kill", function(ev)
     t.far = math.max(t.far, ev.dist or 0)
     if ev.zone == "head" then t.heads += 1 end
 end)
+on("match:leave", function(ev) tally[ev.p.key] = nil end)
 on("match:win", function(ev)
     local g = now()
     if g and ev.over then g.s.honours = H.make(g) end

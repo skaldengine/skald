@@ -194,7 +194,7 @@ function G:leave(p)
     if not i then return end
     table.remove(self.players, i)
     p.alive = false
-    if self.mode.left then self.mode.left(self, p) end
+    if self.mode.left and shooter.decides then self.mode.left(self, p) end
     if p.bot then require("skald/ai/gunner").remove(p.bot) end
     shooter.remove(p.s)
     if #self.cfg.teams == 0 then
@@ -266,7 +266,7 @@ function G:kill(p, by, ev)
         for _, q in helped do
             q.assists += 1
         end
-        if self.mode.kill then self.mode.kill(self, p, by) end
+        if self.mode.kill then self.mode.kill(self, p, by, ev) end
     elseif self.mode.drop then
         self.mode.drop(self, p)
     end
