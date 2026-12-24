@@ -204,7 +204,7 @@ Motorcycles and bicycles lean into a bend. Start from `preset = "bike"` or `pres
 | `reach` | 0. How far the rider moves to the inside of a bend, m. With their weight there, the machine needs less lean for the same bend |
 | `throws` | 0 = never. Speed of a crash in m/s from which it falls over and [throws the rider off](#thrown-off) |
 
-In a jump the rider brings both wheels down together. With the steering help, and for drivers of the computer, they turn the bars as far as the front tyre needs for the bend, also while accelerating, and into a slide instead of being thrown off.
+In a jump the rider brings both wheels down together. With the steering help, and for drivers of the computer, they also turn the bars into a slide instead of being thrown off.
 
 ```toml
 # cars/hornet.toml
