@@ -1,6 +1,7 @@
 //! Geschlossene Flächen in Cluster zerlegen und stufenweise vergröbern. Jede Stufe fasst Gruppen benachbarter Cluster
 //! zusammen, halbiert ihre Dreiecke und zerlegt sie neu. Gruppenränder bleiben fest, so entstehen keine Risse.
-use super::{Cluster, MAX_T, MAX_V, Mesh, Vertex, parts::missing};
+//! Vereinfacht wird immer mit den ursprünglichen Ecken. Gezeichnet werden die, die `fill` dafür eingesetzt hat.
+use super::{Cluster, MAX_T, MAX_V, Mesh, Vertex, fill::Fill, parts::missing};
 use glam::Vec3;
 use meshopt::{SimplifyOptions, VertexDataAdapter};
 use rayon::prelude::*;
@@ -24,6 +25,7 @@ pub(super) struct Surface<'a> {
 /// Ein geschriebener Cluster mit den Angaben, nach denen seine Stufe gewählt wird
 #[derive(Clone)]
 struct Node {
+    /// Ursprüngliche Ecken, auch wenn andere gezeichnet werden
     idx: Vec<u32>,
     slot: usize,
     sphere: [f32; 4],
@@ -35,25 +37,43 @@ struct Meshlet {
     verts: Vec<u32>,
     tris: Vec<u8>,
 }
+impl Meshlet {
+    fn idx(&self) -> impl Iterator<Item = u32> + '_ {
+        self.tris.iter().map(|k| self.verts[*k as usize])
+    }
+}
 
 /// Gröberer Ersatz für eine Gruppe
 struct Coarse {
     parts: Vec<Meshlet>,
     sphere: [f32; 4],
     err: f32,
+    /// Neue Orte für ursprüngliche Ecken
+    moved: Vec<(u32, Vec3)>,
 }
 
-pub(super) fn hierarchy(idx: &[u32], mat: u32, s: &Surface, out: &mut Mesh) {
-    let mut level = emit(split(idx, s.vd), None, mat, s.vd, out);
+/// `thick`: Dünnes behält seine Dicke, siehe [`Fill`]
+pub(super) fn hierarchy(idx: &[u32], mat: u32, s: &Surface, thick: bool, out: &mut Mesh) {
+    // Welche Ecke in `out` gerade für eine ursprüngliche steht
+    let mut now: Vec<u32> = (0..s.verts.len() as u32).collect();
+    let mut level = emit(split(idx, s.vd), None, mat, (s.vd, &now[..]), out);
     let figure = !out.skin.is_empty();
+    let fill = Fill::new(idx, s, thick && !figure && out.morph_of.is_empty());
     // Auch der letzte Cluster schrumpft weiter: Von einem Baum am Horizont bleiben ein paar Dreiecke
     let more = |l: &[Node]| l.len() > 1 || !figure && l.iter().any(|n| n.idx.len() > FEW * 3);
     while more(&level) {
         let groups = if level.len() > 1 { neighbours(&level, s) } else { vec![vec![0]] };
         let locks = borders(&level, &groups, s);
+        let all = fill.count(level.iter().map(|n| n.idx.as_slice()));
         let made: Vec<Option<Coarse>> = groups
             .par_iter()
-            .map(|g| coarser(&g.iter().map(|m| &level[*m]).collect::<Vec<_>>(), &locks, s, figure))
+            .map(|g| {
+                let from: Vec<u32> = g.iter().flat_map(|m| level[*m].idx.iter().copied()).collect();
+                let mut c = coarser(&g.iter().map(|m| &level[*m]).collect::<Vec<_>>(), &from, &locks, s, figure)?;
+                let to: Vec<u32> = c.parts.iter().flat_map(Meshlet::idx).collect();
+                c.moved = fill.group(&from, &to, &all, c.err);
+                Some(c)
+            })
             .collect();
         let size = |l: &[Node]| l.iter().map(|n| n.idx.len()).sum::<usize>();
         let before = size(&level);
@@ -68,7 +88,14 @@ pub(super) fn hierarchy(idx: &[u32], mat: u32, s: &Surface, out: &mut Mesh) {
                 let old = &mut out.clusters[level[*m].slot];
                 (old.parent_sphere, old.parent_error) = (c.sphere, c.err);
             }
-            next.extend(emit(c.parts, Some((c.sphere, c.err)), mat, s.vd, out));
+            for (i, p) in c.moved {
+                let v = s.verts[i as usize];
+                now[i as usize] = if p == Vec3::from(v.pos) { i } else { out.vertices.len() as u32 };
+                if now[i as usize] != i {
+                    out.vertices.push(Vertex { pos: p.into(), ..v });
+                }
+            }
+            next.extend(emit(c.parts, Some((c.sphere, c.err)), mat, (s.vd, &now[..]), out));
         }
         // Kein Fortschritt mehr: diese Stufe bleibt die gröbste.
         let stuck = size(&next) * 100 > before * 97;
@@ -84,19 +111,31 @@ fn split(idx: &[u32], vd: &VertexDataAdapter) -> Vec<Meshlet> {
     ms.iter().map(|m| Meshlet { verts: m.vertices.to_vec(), tris: m.triangles.to_vec() }).collect()
 }
 
-/// Cluster an das Netz hängen. `lod`: Hülle und Fehler der Stufe, sonst die eigene Hülle ohne Fehler.
+/// Hülle und Kegel eines Clusters, der `drawn` statt seiner ursprünglichen Ecken zeichnet
+fn bounds(m: &Meshlet, drawn: &[u32], vd: &VertexDataAdapter, verts: &[Vertex]) -> meshopt::Bounds {
+    if m.verts == drawn {
+        return meshopt::compute_cluster_bounds(&m.idx().collect::<Vec<_>>(), vd);
+    }
+    let own: Vec<Vertex> = drawn.iter().map(|i| verts[*i as usize]).collect();
+    let idx: Vec<u32> = m.tris.iter().map(|k| *k as u32).collect();
+    let vd = VertexDataAdapter::new(bytemuck::cast_slice(&own), size_of::<Vertex>(), 0).unwrap();
+    meshopt::compute_cluster_bounds(&idx, &vd)
+}
+
+/// Cluster an das Netz hängen. `lod`: Hülle und Fehler der Stufe, sonst die eigene Hülle ohne Fehler. `now`: welche
+/// Ecke gerade für eine ursprüngliche steht
 fn emit(
     parts: Vec<Meshlet>,
     lod: Option<([f32; 4], f32)>,
     mat: u32,
-    vd: &VertexDataAdapter,
+    (vd, now): (&VertexDataAdapter, &[u32]),
     out: &mut Mesh,
 ) -> Vec<Node> {
     parts
         .into_iter()
-        .map(|Meshlet { verts, tris }| {
-            let idx: Vec<u32> = tris.iter().map(|k| verts[*k as usize]).collect();
-            let b = meshopt::compute_cluster_bounds(&idx, vd);
+        .map(|m| {
+            let drawn: Vec<u32> = m.verts.iter().map(|i| now[*i as usize]).collect();
+            let b = bounds(&m, &drawn, vd, &out.vertices);
             let own = [b.center[0], b.center[1], b.center[2], b.radius];
             let (sphere, err) = lod.unwrap_or((own, 0.0));
             out.clusters.push(Cluster {
@@ -104,17 +143,17 @@ fn emit(
                 cone: [b.cone_axis_s8[0], b.cone_axis_s8[1], b.cone_axis_s8[2], b.cone_cutoff_s8],
                 vert_off: out.cluster_verts.len() as u32,
                 tri_off: out.cluster_tris.len() as u32,
-                counts: Cluster::pack_counts(verts.len(), tris.len() / 3, mat),
+                counts: Cluster::pack_counts(drawn.len(), m.tris.len() / 3, mat),
                 lod_sphere: sphere,
                 parent_sphere: sphere,
                 lod_error: err,
                 parent_error: f32::MAX,
                 grow: 0,
             });
-            out.cluster_verts.extend_from_slice(&verts);
+            out.cluster_verts.extend_from_slice(&drawn);
             out.cluster_tris
-                .extend(tris.chunks_exact(3).map(|t| t[0] as u32 | (t[1] as u32) << 8 | (t[2] as u32) << 16));
-            Node { idx, slot: out.clusters.len() - 1, sphere, err }
+                .extend(m.tris.chunks_exact(3).map(|t| t[0] as u32 | (t[1] as u32) << 8 | (t[2] as u32) << 16));
+            Node { idx: m.idx().collect(), slot: out.clusters.len() - 1, sphere, err }
         })
         .collect()
 }
@@ -151,14 +190,13 @@ fn borders(level: &[Node], groups: &[Vec<usize>], s: &Surface) -> Vec<bool> {
 }
 
 /// Eine Gruppe auf die Hälfte der Dreiecke bringen. Liefert nichts, wenn sie sich kaum vereinfachen lässt.
-/// `figure`: Körper dürfen keine Teile verlieren und keine Löcher bekommen
-fn coarser(group: &[&Node], locks: &[bool], s: &Surface, figure: bool) -> Option<Coarse> {
-    let merged: Vec<u32> = group.iter().flat_map(|n| n.idx.iter().copied()).collect();
+/// `merged`: alle Dreiecke der Gruppe. `figure`: Körper dürfen keine Teile verlieren und keine Löcher bekommen
+fn coarser(group: &[&Node], merged: &[u32], locks: &[bool], s: &Surface, figure: bool) -> Option<Coarse> {
     let mut err = 0.0;
     let base = SimplifyOptions::Sparse | SimplifyOptions::ErrorAbsolute;
     let mut less = |how| {
         meshopt::simplify_with_attributes_and_locks(
-            &merged,
+            merged,
             s.vd,
             s.attrs,
             s.weight,
@@ -183,12 +221,12 @@ fn coarser(group: &[&Node], locks: &[bool], s: &Surface, figure: bool) -> Option
         return None;
     }
     if figure {
-        err = err.max(missing(&merged, &r, s.verts, s.pos_id));
+        err = err.max(missing(merged, &r, s.verts, s.pos_id));
     }
     // Hülle und Fehler wachsen nach oben immer an, so ist der Schnitt eindeutig.
     let mid = |n: &Node| Vec3::new(n.sphere[0], n.sphere[1], n.sphere[2]);
     let c = group.iter().map(|n| mid(n)).sum::<Vec3>() / group.len() as f32;
     let radius = group.iter().map(|n| c.distance(mid(n)) + n.sphere[3]).fold(0.0, f32::max);
     let err = group.iter().map(|n| n.err).fold(err, f32::max) * 1.0001 + 1e-7;
-    Some(Coarse { parts: split(&r, s.vd), sphere: [c.x, c.y, c.z, radius], err })
+    Some(Coarse { parts: split(&r, s.vd), sphere: [c.x, c.y, c.z, radius], err, moved: vec![] })
 }

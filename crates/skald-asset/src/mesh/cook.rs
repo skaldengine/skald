@@ -130,7 +130,8 @@ impl RawMesh {
             let first = out.clusters.len();
             let surface =
                 Surface { verts: &self.vertices, vd: &vd, attrs, weight: &weight, pos_id: &pos_id, fixed: &fixed };
-            hierarchy(&idx, m, &surface, out);
+            // Zweige sollen im Laub nicht dicker werden, sie sind dort ohnehin halb verdeckt
+            hierarchy(&idx, m, &surface, !leafy, out);
             if leafy {
                 // Zweige stecken im Laub. Was dort fehlt, fällt viel später auf als sein Maß in Metern sagt
                 let less = if size < 1.5 { 0.2 } else { 0.5 };

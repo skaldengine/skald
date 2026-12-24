@@ -114,14 +114,15 @@ impl RawMesh {
         Ok(Self { vertices, skin, indices, tri_material, materials, bones, tangents, morphs, cloth: vec![] })
     }
 
-    /// Materialnamen aus dem Kopf der Datei, ohne sie ganz zu lesen
-    pub fn materials(path: &Path) -> Result<Vec<String>> {
+    /// Materialnamen aus dem Kopf der Datei, ohne sie ganz zu lesen, und ob es eine Figur mit Knochen ist
+    pub fn head(path: &Path) -> Result<(Vec<String>, bool)> {
         let mut f = std::fs::File::open(path)?;
         let mut n = [0; 8];
         f.read_exact(&mut n)?;
         let mut h = vec![0; u32::from_le_bytes(n[4..].try_into()?) as usize];
         f.read_exact(&mut h)?;
-        Ok(serde_json::from_slice::<RawHead>(&h)?.materials)
+        let h: RawHead = serde_json::from_slice(&h)?;
+        Ok((h.materials, h.skinned))
     }
 }
 

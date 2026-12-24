@@ -27,7 +27,7 @@ pub(super) fn tufts(idx: &[u32], pos_id: &[u32]) -> Option<Vec<Vec<u32>>> {
 }
 
 /// In zusammenhängende Teile zerlegen
-fn loose(idx: &[u32], pos_id: &[u32]) -> Vec<Vec<u32>> {
+pub(super) fn loose(idx: &[u32], pos_id: &[u32]) -> Vec<Vec<u32>> {
     fn root(up: &mut [u32], mut i: u32) -> u32 {
         while up[i as usize] != i {
             up[i as usize] = up[up[i as usize] as usize];
