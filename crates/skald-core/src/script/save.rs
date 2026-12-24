@@ -26,6 +26,7 @@ pub(super) fn register(lua: &Lua) -> R<()> {
     t.set("delete", lua.create_function(|lua, n: String| with(lua, |w| w.saves.delete(&n)))?)?;
     t.set("picture", lua.create_function(|lua, n: String| with(lua, |w| w.saves.picture(&n).is_some()))?)?;
     t.set("read", lua.create_function(read)?)?;
+    t.set("fresh", lua.create_function(|lua, ()| with(lua, |w| w.memory.fresh = true))?)?;
     t.set("load", lua.create_function(load)?)?;
     t.set(
         "rules",

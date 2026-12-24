@@ -19,6 +19,9 @@ use std::{
     sync::Arc,
 };
 
+/// Was die Engine und ihre Bausteine über Szenen aufschreiben. Zu einem neuen Spiel gehört nichts davon
+const PAST: [&str; 7] = ["_world", "_doors", "_felled", "_sim", "_parts", "_minds", "_wanted"];
+
 /// Wie die Dinge einer Szene oder Zone am Anfang waren
 #[derive(Default)]
 pub struct Memory {
@@ -29,6 +32,8 @@ pub struct Memory {
     /// Geladener Spielstand: die Kamera und was sonst nur für diesen Augenblick galt
     pub restored: Option<Value>,
     pub remember: Remember,
+    /// Ein neues Spiel beginnt: Beim Verlassen der Szene bleibt nichts von ihr und den anderen
+    pub fresh: bool,
     /// Stimmung, Himmel, Feuer und Wetter, wie die Szenendatei sie nennt
     scene: Value,
 }
@@ -183,6 +188,10 @@ impl World {
     /// Die Szene wird verlassen: behalten oder vergessen, was in ihr geschah
     pub(crate) fn leave(&mut self) {
         self.store.remove("_here");
+        if self.memory.fresh {
+            PAST.iter().for_each(|k| drop(self.store.remove(*k)));
+            return;
+        }
         let here = self.scene_name.clone();
         if self.scene.remember.unwrap_or(self.memory.remember == Remember::All) {
             self.write_down(&here);

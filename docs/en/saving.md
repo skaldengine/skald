@@ -47,7 +47,7 @@ end
 | `save.checkpoint(name)`, `save.retry()` | The slot `checkpoint`, and back to it. Without one `retry` begins the scene again |
 | `save.list()` | Newest first: `slot`, `name`, `scene`, `played` (seconds), `when` (seconds since 1970), `count`, `auto`, `version`, `game_version`, `info`. `game_version` is the `version` of `game.toml` that wrote it, empty if there is none. It is only information; what decides whether a save has to be lifted is `version` |
 | `save.latest()` | For "Continue" |
-| `save.fresh(scene, { "door" })` | For "New game": forgets facts, quests, belongings, skills, codex, conversations and minds, and what else the game names in `store`, then loads the scene. Saves stay. |
+| `save.fresh(scene, { "door" })` | For "New game": forgets facts, quests, belongings, skills, codex, conversations and minds, what happened in the scenes, and what else the game names in `store`, then loads the scene. Saves stay. |
 | `save.picture(slot)` | Name for `ui:image`, nil if there is none |
 | `save.exists(slot)`, `save.delete(slot)` | |
 | `save.slots`, `save.version` | From `[save]` in `game.toml`, read only. Your menu decides how many slots it shows |

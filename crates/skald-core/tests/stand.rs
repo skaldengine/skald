@@ -69,3 +69,18 @@ fn a_figure_of_parts_keeps_what_a_script_did_to_it() {
     run(&mut g, &a, 5);
     assert_eq!(puppe::state(&g, "doll"), want);
 }
+#[test]
+fn a_new_game_begins_with_untouched_scenes() {
+    let info = "title = \"t\"\nstart = \"s\"\n[save]\nremember = \"all\"\n";
+    let scene = "[[entity]]\nname = \"box\"\npos = [4, 0, 0]\n";
+    let a = game("stand_neu", &[("game.toml", info), ("scenes/s.toml", scene), ("scripts/s.luau", "")]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    let x = "return world:find('box').pos.x";
+    g.eval("world:find('box').pos = v3(6, 0, 0); store.gold = 5; world:load('s')").unwrap();
+    run(&mut g, &a, 2);
+    assert_eq!(g.eval(x).unwrap(), "6");
+    g.eval("require('skald/save').fresh('s', { 'gold' }); store.hard = true").unwrap();
+    run(&mut g, &a, 2);
+    assert_eq!(g.eval(x).unwrap(), "4");
+    assert_eq!(g.eval("return store.gold == nil, store.hard").unwrap(), "true true");
+}

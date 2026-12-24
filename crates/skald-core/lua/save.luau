@@ -72,6 +72,8 @@ function S.fresh(scene, more)
         store[n] = nil
     end
     S.played = 0
+    -- Was in den Szenen geschah, vergisst die Engine, sobald diese hier verlassen ist
+    _saves.fresh()
     world:load(scene or world.scene)
 end
 
