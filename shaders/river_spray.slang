@@ -48,7 +48,7 @@ void strike(Fall a, float u, inout Spray s, inout Birth b, inout uint r) {
     ry.Origin = o;
     ry.Direction = dd;
     ry.TMin = .05;
-    ry.TMax = dl;
+    ry.TMax = max(dl, ry.TMin);
     q.TraceRayInline(TLAS[0], RAY_FLAG_NONE, 8, ry);
     WALK(q, pc.f)
     bool fels = q.CommittedStatus() != COMMITTED_NOTHING;

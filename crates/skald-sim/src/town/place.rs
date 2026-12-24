@@ -23,10 +23,19 @@ pub struct Fit {
     pub yaw: f32,
     pub money: f32,
     pub spot: Option<Spot>,
+    /// Der Platz ist gut, nur Geld oder Waren fehlen
+    pub dear: bool,
 }
 impl Fit {
     pub fn ok(&self) -> bool {
         self.why.is_empty()
+    }
+    /// Für alles, was die Stadt nicht bezahlt
+    pub(super) fn free(mut self) -> Self {
+        if std::mem::take(&mut self.dear) {
+            self.why.clear();
+        }
+        self
     }
 }
 /// Rechteck mit Drehung
@@ -86,39 +95,36 @@ impl Town {
         };
         let all = self.roads.about(at, front + 14.0).into_iter().filter_map(stands);
         let Some((_, spot, yaw)) = all.min_by(|a, b| a.0.total_cmp(&b.0)) else { return self.moved(s, kind, at, turn) };
-        let w = &self.list.works[kind];
-        let mut f = Fit { kind, at, yaw, money: w.desc.cost.money(), spot: Some(spot), ..Fit::default() };
-        f.why = self.blocked(s, kind, &f).or_else(|| self.too_dear(s, w, f.money)).unwrap_or_default();
+        self.judge(s, Fit { kind, at, yaw, spot: Some(spot), ..Fit::default() })
+    }
+    /// Erst die Straße, dann der Platz, dann das Geld
+    fn judge(&self, s: &Stage, mut f: Fit) -> Fit {
+        let w = &self.list.works[f.kind];
+        let lost = (f.spot.is_none() && !w.desc.far).then(|| format!("a {} needs a street", w.name));
+        let no = lost.or_else(|| self.blocked(s, f.kind, &f));
+        f.money = w.desc.cost.money();
+        let poor = if no.is_none() { self.too_dear(s, w, f.money) } else { None };
+        f.dear = poor.is_some();
+        f.why = no.or(poor).unwrap_or_default();
         f
     }
     /// Wie [`Town::fits`], immer an den Rand der nächsten Straße
     pub(crate) fn moved(&self, s: &Stage, kind: usize, at: Vec2, turn: f32) -> Fit {
-        let w = &self.list.works[kind];
-        let size = w.size();
-        let mut f = Fit { kind, at, yaw: turn, money: w.desc.cost.money(), ..Fit::default() };
+        let size = self.list.works[kind].size();
+        let mut f = Fit { kind, at, yaw: turn, ..Fit::default() };
         if let Some(h) = self.roads.nearest(at, size.y * 0.5 + 14.0) {
             let right = Vec2::new(-h.dir.y, h.dir.x);
             let side = if (at - h.at).dot(right) >= 0.0 { right } else { -right };
             f.at = h.at + side * (self.roads.desc(h.spot.seg).width * 0.5 + FRONT + size.y * 0.5);
             (f.yaw, f.spot) = (yaw(-side), Some(h.spot));
-        } else if !w.desc.far {
-            f.why = format!("a {} needs a street", w.name);
-            return f;
         }
-        f.why = self.blocked(s, kind, &f).or_else(|| self.too_dear(s, w, f.money)).unwrap_or_default();
-        f
+        self.judge(s, f)
     }
     /// Genau hier, ohne zu rücken: für Pläne. Die Straße, zu der man hinausgeht, darf weiter weg sein
     pub fn placed(&self, s: &Stage, kind: usize, at: Vec2, yaw: f32) -> Fit {
-        let w = &self.list.works[kind];
-        let spot = self.roads.nearest(at, w.size().y * 0.5 + 40.0).map(|h| h.spot);
-        let mut f = Fit { kind, at, yaw, money: w.desc.cost.money(), spot, ..Fit::default() };
-        f.why = if spot.is_none() && !w.desc.far {
-            format!("a {} needs a street", w.name)
-        } else {
-            self.blocked(s, kind, &f).or_else(|| self.too_dear(s, w, f.money)).unwrap_or_default()
-        };
-        f
+        let reach = self.list.works[kind].size().y * 0.5 + 40.0;
+        let spot = self.roads.nearest(at, reach).map(|h| h.spot);
+        self.judge(s, Fit { kind, at, yaw, spot, ..Fit::default() })
     }
     pub(super) fn blocked(&self, s: &Stage, kind: usize, f: &Fit) -> Option<String> {
         let (w, g, c) = (&self.list.works[kind], &s.ground, &s.tables[CELLS]);

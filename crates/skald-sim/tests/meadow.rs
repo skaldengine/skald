@@ -125,6 +125,12 @@ remove = "claimed"
     let mut s = sim(t, 1);
     s.step();
     let a = Ask::read(&s.stage, "sum(wolf, fed)").unwrap();
+    // Eine Klammer um alles ändert nichts
+    let [bare, wrapped] = ["count(wolf, x < 0)", "(count(wolf, x < 0))"].map(|t| {
+        let a = Ask::read(&s.stage, t).unwrap();
+        s.stage.ask(&a)
+    });
+    assert!(bare == wrapped && bare < 50.0, "{bare} {wrapped}");
     assert_eq!(s.stage.ask(&a), 1.0);
     assert_eq!(s.stage.tables[s.table("prey").unwrap()].count(), 0);
 }

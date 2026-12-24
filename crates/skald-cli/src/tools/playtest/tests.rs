@@ -1,6 +1,9 @@
 use super::{
+    aim::{self, Aim, Aims},
     finding::{Finding, Kind},
-    page, style,
+    page,
+    sight::Sight,
+    style,
     way::{End, Walker, Way},
 };
 use glam::Vec3;
@@ -40,6 +43,21 @@ fn a_message_cannot_end_the_page() {
     let h = page::html(&r);
     assert_eq!(h.matches("</script>").count(), 1);
     assert!(h.contains("<\\/script>"));
+}
+#[test]
+fn the_time_for_a_goal_starts_with_the_way_there() {
+    let kind = aim::Kind::Goal(0);
+    let gate =
+        Aim { kind, name: "gate".into(), at: Vec3::X, radius: 1.0, act: None, stop: false, feet: true, since: 0.0 };
+    let (mut a, mut s) = (Aims::default(), Sight::new());
+    a.now = Some(gate);
+    // Nach dem Ziel wird gefragt, bevor er losgeht
+    a.known.entry("gate".into()).or_default();
+    for t in [3.0, 9.0] {
+        s.t = t;
+        a.begin(&s);
+        assert_eq!(a.known["gate"].begun, 3.0);
+    }
 }
 #[test]
 fn nobody_walks_without_a_figure() {

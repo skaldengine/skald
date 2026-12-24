@@ -89,6 +89,8 @@ impl Town {
             Step::House { kind, at, yaw, id, built } => {
                 let id = if built != back {
                     let f = self.placed(s, kind, at, yaw);
+                    // Was abgerissen wurde, kommt umsonst wieder
+                    let f = if built { f } else { f.free() };
                     ensure!(f.ok(), "{}", f.why);
                     if built {
                         self.bill(s, kind, 1.0);

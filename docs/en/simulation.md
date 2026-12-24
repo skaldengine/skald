@@ -187,7 +187,7 @@ Every thing also has `x`, `z`, `heading` (degrees) and `age` (seconds, for peopl
 | `to` | Reference for `give`, if nothing is claimed |
 | `go` | Wanted direction. Length 1 = full speed. It stays until a rule sets another, `vec(0, 0)` stops |
 | `spawn` | `{ kind, count, set, around }` at the same place, or up to `around` metres beside it. `count` is 1 if it is missing, and of 0.3 one comes in three of ten times. The formulas in `set` read the fields of the parent |
-| `remove` | `true` or `"claimed"` |
+| `remove` | `true` or `"claimed"`. In a town people taken away die like others (event `died`), and buildings are torn down with everything in them. Carts go with their building |
 | `event` | Name. The script gets `on("sim", f)` with `name`, `id`, `kind`, `pos`, `count` |
 
 Rules run in the order of the file. What a rule adds, gives, spawns and removes happens after it has seen all rows, in their order.

@@ -31,7 +31,9 @@ impl Town {
         way.unwrap_or_else(|| self.at(s, HOUSES, a).distance(self.at(s, HOUSES, b)) * 1.3)
     }
     fn speed(&self, table: usize) -> f32 {
-        if table == PEOPLE { self.people.walk } else { self.desc.carts.as_ref().map_or(3.0, |c| c.speed) }
+        let v = if table == PEOPLE { self.people.walk } else { self.desc.carts.as_ref().map_or(3.0, |c| c.speed) };
+        // Wer gar nicht vorankommt, wäre nie da
+        v.max(0.05)
     }
     /// Stunden für diesen Weg
     pub(crate) fn hours(&self, s: &Stage, table: usize, a: usize, b: usize) -> f32 {

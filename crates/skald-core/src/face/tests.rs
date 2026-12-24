@@ -41,6 +41,9 @@ fn expressions_fade_mix_and_end() {
     f.relax(0.3);
     run(&mut f, 1.0, None, |_| {});
     assert!(f.get("AU4").unwrap() < 0.01 && f.moods.is_empty());
+    // Ein Skript, das durch 0 teilt, beendet nicht das Spiel
+    assert!(f.express("angry", f32::NAN, 0.4).is_err());
+    run(&mut f, 0.1, None, |_| {});
     let e = f.express("furious", 1.0, 0.1).unwrap_err().to_string();
     assert!(e.contains("Available") && e.contains("angry"), "{e}");
 }
