@@ -1,5 +1,5 @@
-//! Räder drücken Rillen in Schnee, Schlamm und Sand. Die Karte der Spuren reicht nur um die Kamera, deshalb zählen auch
-//! nur Autos in ihrer Nähe.
+//! Räder drücken Rillen in Schnee, Schlamm und Sand. Die bleiben, auch wenn die Kamera weiterfährt, siehe
+//! `world/marks.rs`. Weit weg von ihr zählt niemand sie.
 use super::{
     Garage,
     soil::{Names, for_cars, snow},
@@ -8,10 +8,10 @@ use crate::world::World;
 use glam::{Vec2, Vec3Swizzles};
 use skald_render::Stamp;
 
-/// Bis hier reicht die Karte
-const FAR: f32 = 24.0;
-/// Jede Spur kostet auf der ganzen Karte
-const MOST: usize = 16;
+/// Weiter von jeder Kamera weg entstehen keine
+const FAR: f32 = 80.0;
+/// So viele kommen höchstens in einem Bild dazu
+const MOST: usize = 32;
 /// Nach so vielen Metern kommt der nächste Abdruck, nach mehr als `GAP` fängt eine neue Rille an
 const STEP: f32 = 0.2;
 const GAP: f32 = 3.0;
@@ -63,7 +63,7 @@ impl Garage {
                     continue;
                 }
                 let mid: Vec2 = (p + old) * 0.5;
-                w.stamps.push(Stamp {
+                w.press(Stamp {
                     pos: mid.into(),
                     dir: (way / gone).into(),
                     len: gone * 0.5 + 0.2,

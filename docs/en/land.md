@@ -364,7 +364,7 @@ Up to eight kinds. The first lies everywhere, each later one covers those before
 | `dig` | 30 | How deep one can [dig](#digging) here, in metres. 0: not at all, for rock |
 | `under` | itself | `name` of the ground that comes to light where somebody digs: `"earth"` under a meadow |
 
-Feet, wheels and everything that lies loose on the ground press tracks into what is `soft`. Loose things sink in by their weight per area, a crate less than a block of stone, and roll and slide badly there, see [Physics](physics.md#mud-and-snow). Cars roll on the ground, the roads and the bridges as they are, and trees and rocks with `collide` stop them. For races on a road of the land see [Racing](racing.md#on-the-road-of-a-landscape).
+Feet, wheels and everything that lies loose on the ground press tracks into what is `soft`. They stay: whoever comes back an hour later finds the path that was walked, filled as far as `heal` and the snow since then have filled it, and a [saved game](saving.md) keeps them. The engine remembers about 65,000 prints and forgets first where nobody has been for the longest time. Loose things sink in by their weight per area, a crate less than a block of stone, and roll and slide badly there, see [Physics](physics.md#mud-and-snow). Cars roll on the ground, the roads and the bridges as they are, and trees and rocks with `collide` stop them. For races on a road of the land see [Racing](racing.md#on-the-road-of-a-landscape).
 
 ## Digging
 

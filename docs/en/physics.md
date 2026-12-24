@@ -461,7 +461,7 @@ Things of the scene, fragments and falling characters press into it. Characters 
 
 ## Mud and snow
 
-On a [ground of a landscape](land.md#ground) with `soft`, loose things sink in: as deep as `soft` says at 400 kg per m², a light crate less, a block of stone up to 1.4 times as much, thin things never more than a quarter of their thickness. Snow lies on top of that and carries nothing, but it holds things up as well. Whatever slides or rolls there slows down, the more the deeper it lies, and crates, barrels, rubble and people who fell press tracks within 24 m of a camera, at most 12 new ones per frame. On firm ground all of this costs nothing.
+On a [ground of a landscape](land.md#ground) with `soft`, loose things sink in: as deep as `soft` says at 400 kg per m², a light crate less, a block of stone up to 1.4 times as much, thin things never more than a quarter of their thickness. Snow lies on top of that and carries nothing, but it holds things up as well. Whatever slides or rolls there slows down, the more the deeper it lies, and crates, barrels, rubble and people who fell press tracks within 80 m of a camera, at most 12 new ones per frame. On firm ground all of this costs nothing.
 
 ## Sounds and dust
 

@@ -122,7 +122,7 @@ impl World {
         }
     }
     /// Beim Speichern und beim Verlassen der Szene
-    pub(crate) fn keep_dug(&mut self) {
+    pub(in crate::world) fn keep_dug(&mut self) {
         let Some(s) = &self.scape else { return };
         let name = s.country.name.clone();
         let Some(d) = self.dug().cloned() else { return self.forget_dug() };
@@ -134,7 +134,7 @@ impl World {
         self.store_dirty = true;
     }
     /// Im Spielstand steht nichts davon. Der Boden selbst bleibt, wie er ist
-    pub(crate) fn forget_dug(&mut self) {
+    pub(in crate::world) fn forget_dug(&mut self) {
         let Some(s) = &self.scape else { return };
         let gone = self.store.get_mut("_dug").and_then(Value::as_object_mut).map(|all| {
             all.remove(&s.country.name);
@@ -145,7 +145,7 @@ impl World {
         }
     }
     /// Vor dem Skript: so gegraben, wie der Spielstand es beschreibt
-    pub(crate) fn recall_dug(&mut self) -> Result<()> {
+    pub(in crate::world) fn recall_dug(&mut self) -> Result<()> {
         let Some(s) = &self.scape else { return Ok(()) };
         let list = self.store.get("_dug").and_then(|f| f.get(&s.country.name)).and_then(Value::as_array).cloned();
         // Der Boden weiß es ab jetzt selbst, im laufenden Spiel wäre der Text nur Ballast

@@ -1,5 +1,7 @@
 //! Was lose auf Schnee, Schlamm und Sand liegt, sinkt ein, kommt schwer voran und hinterlässt Spuren: Kisten, Fässer,
 //! Trümmer und Gestürzte. Für Füße siehe `tick/traces.rs`, für Räder `cars/ruts.rs`.
+mod marks;
+
 use super::World;
 use crate::{
     cars::snow,
@@ -8,14 +10,17 @@ use crate::{
 };
 use glam::{Vec2, Vec3, Vec3Swizzles};
 use skald_land::Dug;
-use skald_render::Stamp;
-use std::{collections::HashMap, sync::Arc};
+use skald_render::{Marks, Stamp};
+use std::{
+    collections::HashMap,
+    sync::{Arc, Mutex},
+};
 
 /// Kante eines gemerkten Felds in Metern, und wie viele gemerkt bleiben
 const CELL: f32 = 0.5;
 const KNOWN: usize = 8192;
-/// Bis hier reicht die Karte der Spuren, und jede kostet auf ihr ganz
-const FAR: f32 = 24.0;
+/// Weiter von jeder Kamera weg hinterlässt nichts mehr eine Spur, und so viele kommen höchstens in einem Bild dazu
+const FAR: f32 = 80.0;
 const MOST: usize = 12;
 /// Kleineres sieht man im Schnee nicht, m
 const SMALL: f32 = 0.05;
@@ -31,6 +36,8 @@ pub struct Mire {
     dug: Option<Arc<Dug>>,
     /// Wo jemand zuletzt seinen Abdruck ließ, solange er den Boden berührt
     last: HashMap<u32, Vec2>,
+    /// Alle Abdrücke, auch von Füßen und Rädern
+    pub(super) marks: Arc<Mutex<Marks>>,
 }
 impl Mire {
     /// Vor dem ersten [`Self::soft`] eines Bildes
@@ -99,7 +106,7 @@ impl World {
             // Halbe Breite quer zu einer Richtung, wie bei einer Ellipse
             let wide = |d: Vec2| (d * p.half).length() * 0.9;
             let (len, width) = (wide(way) + run, wide(way.perp()));
-            self.stamps.push(Stamp { pos: mid.into(), dir: way.into(), len, width, depth: p.deep, pack: 0.85 });
+            self.press(Stamp { pos: mid.into(), dir: way.into(), len, width, depth: p.deep, pack: 0.85 });
         }
     }
 }

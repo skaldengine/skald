@@ -86,7 +86,7 @@ These are the passes in order. The names in the first column are the ones `skald
 
 | Pass | What happens |
 |---|---|
-| `tracks+sky` | Updates the snow trail map (2048² texels over 48 m around the camera) and draws the sky into a 512 × 256 map with mips, used for ambient light and misses |
+| `tracks+sky` | Updates the snow trail map (2048² texels over 48 m around the camera; where it moves on, earlier tracks come back from memory) and draws the sky into a 512 × 256 map with mips, used for ambient light and misses |
 | `characters` | Skins characters in a compute shader |
 | `world (rt)` | Refits or rebuilds the acceleration structures of the characters, rebuilds the top-level structure. Runs beside the geometry, see below |
 | `select` | Culls scattered copies and instances, then walks down the cluster trees, then culls clusters. Splits near triangles that have [relief](#relief) |
