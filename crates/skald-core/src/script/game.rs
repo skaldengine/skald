@@ -196,11 +196,15 @@ impl Game {
             None => build(a, &g.scene, self.replay.seed),
         }
         .with_context(|| format!("scene '{}'", g.scene))?;
-        let store = g.store.unwrap_or_else(|| {
-            let mut old = self.world.borrow_mut();
-            old.leave();
-            std::mem::take(&mut old.store)
-        });
+        let store = match g.store {
+            Some(s) => s,
+            None => {
+                self.script.leaving()?;
+                let mut old = self.world.borrow_mut();
+                old.leave();
+                std::mem::take(&mut old.store)
+            }
+        };
         w.store = store.clone();
         w.store_dirty = true;
         w.desk.carry(&self.world.borrow().desk);

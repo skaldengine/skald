@@ -72,7 +72,7 @@ remember = "none"    # "zones": zones keep what happened in them. "all": scenes 
 | `autos` | 3 | Automatic saves that take turns |
 | `remember` | `"none"` | `"none"`, `"zones"`: zones keep what happened in them, `"all"`: scenes too |
 
-With `remember`, a zone that is unloaded and comes back looks the way it was left. `"all"` does the same for a scene the game returns to.
+With `remember`, a zone that is unloaded and comes back looks the way it was left, and its [parts](building-blocks.md) go on where they were. `"all"` does the same for a scene the game returns to.
 
 ## Files
 

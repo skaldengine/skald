@@ -156,6 +156,14 @@ impl World {
     pub(crate) fn place_of(&self, id: u32) -> Option<&str> {
         self.base(id).map(|b| b.0)
     }
+    /// Bleibt in dieser Szene, was geschah, wenn man sie verlässt?
+    pub(crate) fn keeps_scene(&self) -> bool {
+        self.scene.remember.unwrap_or(self.memory.remember == Remember::All)
+    }
+    /// Und in ihren Zonen?
+    pub(crate) fn keeps_zones(&self) -> bool {
+        self.memory.remember != Remember::None
+    }
     /// Lage, in der es dort steht
     pub(crate) fn began(&self, id: u32) -> Option<(Vec3, Quat)> {
         self.base(id).map(|b| b.1.2.stand())
@@ -193,7 +201,7 @@ impl World {
             return;
         }
         let here = self.scene_name.clone();
-        if self.scene.remember.unwrap_or(self.memory.remember == Remember::All) {
+        if self.keeps_scene() {
             self.write_down(&here);
             self.keep_sim();
         } else {
@@ -205,10 +213,10 @@ impl World {
         zones.iter().for_each(|z| self.leave_zone(z));
     }
     pub(crate) fn leave_zone(&mut self, zone: &str) {
-        if self.memory.remember == Remember::None {
-            self.forget(zone);
-        } else {
+        if self.keeps_zones() {
             self.write_down(zone);
+        } else {
+            self.forget(zone);
         }
         self.memory.base.remove(zone);
         self.memory.lines.remove(zone);

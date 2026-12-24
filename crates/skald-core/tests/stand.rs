@@ -84,3 +84,24 @@ fn a_new_game_begins_with_untouched_scenes() {
     assert_eq!(g.eval(x).unwrap(), "4");
     assert_eq!(g.eval("return store.gold == nil, store.hard").unwrap(), "true true");
 }
+#[test]
+fn parts_go_on_where_they_were_when_their_scene_comes_back() {
+    let info = "title = \"t\"\nstart = \"s\"\n[save]\nremember = \"all\"\n";
+    let scene = "[[entity]]\nmodel = \"wurm\"\npos = [4, 1, 0]\nparts.door = { move = [0, 3, 0], secs = 0.1 }\n\
+                 [[entity]]\nname = \"coin\"\npos = [40, 1, 0]\nparts.spin = { float = 0.5, every = 2 }\n";
+    let script = "parts = require('skald/parts')\nfunction door() return parts.all('door')[1] end";
+    let a = game("stand_teile", &[("game.toml", info), ("scenes/s.toml", scene), ("scripts/s.luau", script)]);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    let state = "return door().on, math.round(door().e.pos.y * 100), door().home.y, parts.all('spin')[1].home.y";
+    g.eval("door().on = true; parts.signal('alarm', true)").unwrap();
+    run(&mut g, &a, 30);
+    let was = g.eval(state).unwrap();
+    assert_eq!(was, "true 400 1 1");
+    g.eval("world:load('s')").unwrap();
+    run(&mut g, &a, 30);
+    assert_eq!(g.eval(state).unwrap(), was, "after coming back");
+    let mut g = again(&g, &a);
+    run(&mut g, &a, 30);
+    assert_eq!(g.eval(state).unwrap(), was, "after loading");
+    assert_eq!(g.eval("return parts.on('alarm')").unwrap(), "true");
+}
