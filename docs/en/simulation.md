@@ -2,12 +2,13 @@
 
 Cities, factories, colonies, armies, ecosystems, epidemics: tens of thousands of things that act on their own. They are not [entities](scripting.md#entities). They are rows in tables, and rules work on whole columns at once, on all cores, with the same result every time.
 
-Two layers, each usable without the other:
+Three parts, each usable without the others:
 
 | Layer | What it is | For |
 |---|---|---|
 | [Kinds and rules](#kinds) | Your own things with your own fields, rules written as formulas, cells of ground that grow, spread and burn | Ecosystems, armies, swarms, epidemics, anything |
-| [Town](#town) | People with needs, homes, jobs and day plans, buildings that produce, goods, carts, prices, roads, zones | City builders, factories, colonies, trade |
+| [Town](#town) | People with needs, homes, jobs and day plans, buildings that produce, goods, carts, prices, roads, zones | City builders, colonies, trade |
+| [Factory](factories.md) | Belts, arms, machines, power, pipes, rails on a grid, every piece of goods a thing of its own | Factories, automation |
 
 A scene without the line `sim = "name"` has none of this and pays nothing.
 

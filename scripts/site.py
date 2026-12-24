@@ -22,8 +22,8 @@ NAV = [
         "cutscenes", "packages", "settings", "testing", "playtest", "shipping",
     ]),
     ("Bring it to life", [
-        "ai", "squads", "simulation", "traversal", "own-characters", "animation", "motion", "moves", "beasts",
-        "riding", "faces", "hair", "bosses", "companions", "villages", "residents", "making-sounds",
+        "ai", "squads", "simulation", "factories", "traversal", "own-characters", "animation", "motion", "moves",
+        "beasts", "riding", "faces", "hair", "bosses", "companions", "villages", "residents", "making-sounds",
     ]),
     ("Competitive games", ["weapons", "abilities", "matches"]),
     ("Drive", ["cars", "racing", "racing-game", "traffic", "planes"]),
