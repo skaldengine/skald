@@ -123,8 +123,8 @@ pub struct Editor {
     pub material: crate::material::Open,
     pub effects: crate::effects::Open,
     pub clips: crate::clips::Clips,
-    /// Bilder für 2D
-    pub arts: crate::flat2d::Arts,
+    /// Bilder und Bereiche für 2D
+    pub flat: crate::flat2d::Flat,
     pub bots: crate::bots::Bots,
     pub sound: crate::sound::Sound,
     pub player: crate::player::Player,
@@ -177,7 +177,7 @@ impl Editor {
             material: Default::default(),
             effects: Default::default(),
             clips: Default::default(),
-            arts: Default::default(),
+            flat: Default::default(),
             bots: Default::default(),
             sound: Default::default(),
             player: Default::default(),

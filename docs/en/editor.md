@@ -322,7 +322,17 @@ Below the tiles are the layers, the front one first: the eye sets `visible`, the
 
 **Pictures and figures**: the panel *Files* opens `sprites/<name>.toml` with fields for the sheet, its clips and, for a [figure of parts](2d.md#figures-of-parts-and-bones), every bone, part, reach and motion. Where another bone or motion is wanted, you choose from those of the file. A motion has a line for each bone under *Turn*, *Move* and *Grow*, the turns as curves whose points you drag. The slider above them holds the figures of the scene at that second, the button beside it plays the motion over and over. Changes are in the picture at once, before you save.
 
-`tiles/<name>.toml` opens the same way: the grid of the set, and for every tile its sign, its place in the picture, whether it is solid or a slope, how its edges are chosen, and its rules and decorations. A new tile gets a sign that no other one has. The maps of the scene follow every change, also before you save.
+### Tile sets
+
+The panel *Tile set* shows `tiles/<name>.toml` in its picture. It opens from the menu *Window*, or with *Open in Tile set* above a tile in the panel *Files*. A picture in `tiles/` that has no text yet stands in the list of sets as *New from the picture*.
+
+- **In the middle** the picture with its grid. A click selects the tile that uses this place, another click the next one that uses it. Frames show what belongs to the selected tile: its block of edges, more pictures by chance (*or*), frames of a moving tile, its inside (*fill*), places of its rules and decorations. A double click on a free place makes a new tile there. The right mouse button moves the selected tile, its inside or one more picture to the place below the mouse.
+- **Solid parts** lie over the picture in blue, floors that carry only from above in green.
+- **On the right** the tile large, with buttons for its form. The two handles set how high the floor is on the left and on the right side, in whole points of the picture, with Alt also between them. While *Click others* is on, every click on another tile gives it the same form.
+- **Try it** is a small piece of map that is saved nowhere. Click or drag in it to add and remove tiles, and see whether edges, corners, insides and decorations fit.
+- **Below** all fields of the tile with their explanations, and with no tile selected those of the whole set.
+
+The maps of the scene follow every change, also before you save. A new tile gets a sign that no other one has.
 
 ## Play
 

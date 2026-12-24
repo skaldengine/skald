@@ -67,6 +67,7 @@ pub const PANELS: &[&PanelInfo] = &[
     &crate::effects::PANEL,
     &crate::moves::PANEL,
     &crate::clips::PANEL,
+    &crate::flat2d::tileset::PANEL,
     &crate::review::PANEL,
     &crate::settings::PANEL,
     &crate::projects::settings::PANEL,

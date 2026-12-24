@@ -103,25 +103,26 @@ fn first(at: &str, name: &str) -> Value {
 fn insert(cx: &mut Cx, key: &str, list: bool, v: Value) {
     let file = cx.ed.data.file.clone();
     let below = list::rest(key).to_string();
-    let first = key.strip_suffix(&below).unwrap_or(key).trim_end_matches('.').trim_matches('"').to_string();
-    let done = cx.ed.edit(&format!("Add {key}"), |p| {
-        ensure!(!key.is_empty(), "a table needs a name");
-        // `[bus.*]` kommt zu den anderen `[bus.…]`
-        let Some(t) = p.table(&file, &first).filter(|_| !below.is_empty()) else {
-            return p.add_table(&file, key, list, v);
-        };
-        ensure!(p.get(t, &below).is_none(), "{key} already exists");
-        let old = p.source(t).unwrap_or_default();
-        let gap = if old.ends_with('\n') { "" } else { "\n" };
-        // Als Text, damit es wie die anderen eine eigene Überschrift bekommt
-        p.set_source(t, &format!("{old}{gap}[{key}]\n"))?;
-        let all = v.as_object().into_iter().flatten();
-        all.into_iter().try_for_each(|(k, v)| p.set(t, &full(&below, &quoted(k)), v.clone()))?;
-        Ok(t)
-    });
-    if let Some(id) = done {
+    if let Some(id) = cx.ed.edit(&format!("Add {key}"), |p| put(p, &file, key, list, v)) {
         cx.ed.data.pick = Some((id, below));
     }
+}
+/// Eine neue Tabelle `[key]`. `[bus.*]` kommt zu den anderen `[bus.…]`
+pub fn put(p: &mut Project, file: &str, key: &str, list: bool, v: Value) -> Result<ThingId> {
+    ensure!(!key.is_empty(), "a table needs a name");
+    let below = list::rest(key);
+    let first = key.strip_suffix(below).unwrap_or(key).trim_end_matches('.').trim_matches('"');
+    let Some(t) = p.table(file, first).filter(|_| !below.is_empty()) else {
+        return p.add_table(file, key, list, v);
+    };
+    ensure!(p.get(t, below).is_none(), "{key} already exists");
+    let old = p.source(t).unwrap_or_default();
+    let gap = if old.ends_with('\n') { "" } else { "\n" };
+    // Als Text, damit es wie die anderen eine eigene Überschrift bekommt
+    p.set_source(t, &format!("{old}{gap}[{key}]\n"))?;
+    let all = v.as_object().into_iter().flatten();
+    all.into_iter().try_for_each(|(k, v)| p.set(t, &full(below, &quoted(k)), v.clone()))?;
+    Ok(t)
 }
 /// Verdoppeln, umbenennen, verschieben, löschen. Die Leiste füllt sich von rechts
 pub fn tools(ui: &mut Ui, cx: &mut Cx, all: &[Entry], e: &Entry, i: &Info) {
@@ -264,6 +265,7 @@ pub fn elsewhere(cx: &mut Cx, own: &str, file: &str, e: &Entry) {
         "material" => ed.open_material(&e.title),
         "effects" => ed.open_effect(file.trim_start_matches("effects/").trim_end_matches(".toml")),
         _ if ed.open_story(file) || ed.open_moves(file) || ed.open_clips(file) => {}
+        _ if ed.open_tiles(file, &e.title) => {}
         _ => ed.show.push(own.into()),
     }
 }

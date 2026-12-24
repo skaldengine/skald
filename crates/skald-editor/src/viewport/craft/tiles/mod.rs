@@ -201,7 +201,7 @@ impl Tiles {
             let rings = outline(&field, &key, &all);
             self.ghost = Some(Ghost::new(key, b, &what, rings));
         }
-        let art = cx.ed.arts.tiles(ui.ctx(), &b.laid.set);
+        let art = cx.ed.flat.arts.tiles(ui.ctx(), &b.laid.set);
         if let Some(x) = &self.ghost {
             x.draw(g, p, &art, by);
             mark(g, p, &x.rings, by, color);
