@@ -135,7 +135,7 @@ mod tests {
                     m.vertices.push(Vertex { pos, normal: pack_normal(n * 2.0), ..Default::default() });
                 }
                 m.indices.extend([i, i + 1, i + 2, i, i + 2, i + 3]);
-                m.tri_material.extend([k as _; 2]);
+                m.tri_material.extend([k as u32; 2]);
             }
         }
         m
