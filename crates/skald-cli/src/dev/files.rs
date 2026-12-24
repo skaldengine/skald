@@ -19,6 +19,8 @@ pub enum Kind {
     World,
     /// Dateien aus `sims/`
     Sim,
+    /// `fabrics.toml` und `fabrics/`: Als Stoff wird ein Modell anders aufbereitet
+    Fabrics,
     Sound,
     Art(Art),
 }
@@ -135,6 +137,7 @@ impl Files {
                 ("tracks", "toml") => Some(Kind::Art(Art::Model(model_of(&stem)))),
                 ("pictures", _) => None,
                 ("sims", "toml") => Some(Kind::Sim),
+                ("fabrics.toml", _) | ("fabrics", "toml") => Some(Kind::Fabrics),
                 (_, "toml" | "luau" | "talk" | "cube") | ("ui" | "fonts" | "sprites" | "tiles" | "maps", _) => {
                     Some(Kind::World)
                 }

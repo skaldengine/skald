@@ -70,6 +70,7 @@ impl Dev {
             // Wird die Welt ohnehin neu gebaut, ist die Simulation schon dabei
             Kind::Sim if o.world => {}
             Kind::Sim => o.check(self.sim(s)),
+            Kind::Fabrics => (o.world, self.remade) = (true, true),
             Kind::World | Kind::Art(_) => o.world = true,
         }
     }

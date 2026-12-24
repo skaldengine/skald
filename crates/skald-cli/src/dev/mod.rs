@@ -98,9 +98,9 @@ impl Dev {
     pub fn within<'a>(&self, p: &'a Path) -> Option<&'a Path> {
         self.files.within(p)
     }
-    /// Gehört diese Datei zu einem Modell oder einer Textur? Ins Spiel kommt so etwas erst, wenn es aufbereitet ist
+    /// Geht es um ein Modell oder eine Textur? Ins Spiel kommt so etwas erst, wenn es aufbereitet ist
     pub fn is_art(&self, p: &Path) -> bool {
-        matches!(self.files.kind(p), Some(Kind::Art(_)))
+        matches!(self.files.kind(p), Some(Kind::Art(_) | Kind::Fabrics))
     }
     pub fn is_shader(&self, p: &Path) -> bool {
         self.files.kind(p) == Some(Kind::Shader)

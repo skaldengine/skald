@@ -60,6 +60,10 @@ impl Assets {
         gone.iter().for_each(|m| drop(self.models.remove(m)));
         gone
     }
+    /// Modelle, die Stoff sind
+    pub fn fabric_names(&self) -> Result<BTreeSet<String>> {
+        Ok(fabrics(&self.game)?.into_keys().collect())
+    }
     /// Gewebe aller geladenen Modelle, die Stoff haben
     pub fn fabrics_loaded(&self) -> Result<BTreeMap<String, Arc<Weave>>> {
         let all = fabrics(&self.game)?;
