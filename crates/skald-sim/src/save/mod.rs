@@ -1,25 +1,39 @@
 //! Spielstände: vorn, was es gibt, dahinter die Spalten. Ein neueres Spiel darf andere Felder und Häuser haben:
-//! Zugeordnet wird nach Namen.
+//! Zugeordnet wird nach Namen, siehe `read.rs`.
 pub(crate) mod pack;
+mod read;
+mod town;
 
 use crate::{
-    Land, Sim, SimDesc,
-    flow::Order,
-    roads::{Roads, Round, Traffic},
-    series::Series,
-    table::{Data, Id, Table, Type},
-    town::{Books, col},
+    Sim,
+    ground::{Ground, LAYERS},
+    table::{Data, Type},
 };
 use anyhow::Result;
-use pack::{Body, Raw, pack};
+use pack::{Raw, pack};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
+use town::TownHead;
+
+/// Zählt hoch, wenn ältere Programme den Spielstand nicht mehr verstünden
+const FORMAT: u32 = 3;
 
 #[derive(Serialize, Deserialize)]
 struct Head {
+    /// Bis 2 stand hier nichts
+    #[serde(default)]
+    format: u32,
     tick: u32,
     clock: [f32; 3],
     seed: u64,
+    /// Sekunden je Schritt und je Tag
+    #[serde(default)]
+    time: Option<[f32; 2]>,
+    /// Ecke, Kantenlänge und Zahl der Zellen
+    #[serde(default)]
+    ground: Option<([f32; 2], f32, usize, usize)>,
+    #[serde(default)]
+    wind: Option<[f32; 2]>,
     /// Nur was ein Skript geändert hat: Für alles andere gilt, was heute in der Datei steht
     params: BTreeMap<String, f32>,
     tables: Vec<Sheet>,
@@ -35,30 +49,20 @@ struct Sheet {
     free: usize,
     columns: Vec<(String, Vec<String>)>,
 }
-#[derive(Serialize, Deserialize)]
-struct TownHead {
-    goods: Vec<String>,
-    /// Arten der Straßen in der Reihenfolge, nach der `roads` sie zählt
-    #[serde(default)]
-    road_names: Vec<String>,
-    roads: Roads,
-    traffic: Traffic,
-    books: Books,
-    /// Wo die Wege Staus schon kennen, und die offenen Stellen der letzten Zählung
-    #[serde(default)]
-    round: Round,
-    #[serde(default)]
-    vacant: Vec<u32>,
-    zones: Vec<(u8, u32)>,
-    zone_names: Vec<String>,
-}
 impl Sim {
     pub fn save(&self) -> Result<Vec<u8>> {
+        self.pack(false)
+    }
+    /// Mit dem Boden, für einen anderen Rechner: Dessen Landschaft könnte in der letzten Stelle anders ausfallen
+    pub(crate) fn save_whole(&self) -> Result<Vec<u8>> {
+        self.pack(true)
+    }
+    fn pack(&self, whole: bool) -> Result<Vec<u8>> {
         // Erst nur, wo alles liegt. Kopiert, sortiert und gepackt wird auf allen Kernen
         let mut body = vec![];
         let mut tables = vec![];
         for (i, t) in self.stage.tables.iter().enumerate() {
-            let skip = if i == 0 { crate::ground::LAYERS } else { 0 };
+            let skip = if i == 0 && !whole { LAYERS } else { 0 };
             body.extend([Raw::Short(t.turns()), Raw::Word(t.live()), Raw::Word(t.frees())]);
             body.extend(t.cols[skip..].iter().map(|c| match &c.data {
                 Data::F(v) => Raw::Real(v),
@@ -71,22 +75,19 @@ impl Sim {
             let columns = t.cols[skip..].iter().map(|c| (c.name.clone(), words(c))).collect();
             tables.push(Sheet { name: t.name.clone(), rows: t.rows(), free: t.frees().len(), columns });
         }
-        let town = self.town.as_ref().map(|t| TownHead {
-            goods: t.list.goods.clone(),
-            road_names: t.roads.names.clone(),
-            roads: t.roads.clone(),
-            traffic: t.traffic.clone(),
-            books: t.books.clone(),
-            round: t.routes.round.clone(),
-            vacant: t.vacant().to_vec(),
-            zones: runs(&t.zones),
-            zone_names: t.list.zones.iter().map(|z| z.0.clone()).collect(),
-        });
+        let (town, points) = self.town.as_ref().map(TownHead::of).unzip();
+        let points = points.unwrap_or_default();
+        points.iter().for_each(|p| body.push(Raw::Real(p)));
         let (every, since, len, all) = self.series.parts();
+        let (g, t) = (self.stage.ground, &self.clock.desc);
         let head = Head {
+            format: FORMAT,
             tick: self.clock.tick,
             clock: self.clock.state(),
             seed: self.stage.seed,
+            time: Some([t.tick, t.day]),
+            ground: Some((g.from.into(), g.cell, g.w, g.h)),
+            wind: Some(self.wind.into()).filter(|_| self.wind.is_finite()),
             params: self.stage.params.iter().filter(|p| self.desc.param.get(&p.0) != Some(&p.1)).cloned().collect(),
             orders: self.orders.iter().map(|o| o.as_ref().map(|o| (o.to.into(), o.many))).collect(),
             series: (every, since, len, all.clone()),
@@ -99,130 +100,9 @@ impl Sim {
         all.extend(body);
         pack(&all)
     }
-    /// Eine Simulation nach dieser Beschreibung, mit dem Zustand aus einem Spielstand
-    pub fn load(desc: SimDesc, land: &dyn Land, bytes: &[u8]) -> Result<Self> {
-        let mut body = Body::unpack(bytes)?;
-        let n = u32::from_le_bytes(body.text(4)?.try_into()?) as usize;
-        let head: Head = serde_json::from_slice(body.text(n)?)?;
-        let mut s = Self::empty(desc, land, head.seed)?;
-        for sheet in &head.tables {
-            s.read_table(sheet, &mut body)?;
-        }
-        s.clock.restore(head.tick, head.clock);
-        s.stage.now = s.clock.now();
-        for (n, v) in &mut s.stage.params {
-            *v = head.params.get(n).copied().unwrap_or(*v);
-        }
-        s.series = Series::from_parts(head.series.0, head.series.1, head.series.2, head.series.3);
-        s.orders = head
-            .orders
-            .into_iter()
-            .map(|o| o.map(|(to, many)| s.order(to.into(), many)))
-            .collect::<Vec<Option<Order>>>();
-        s.aim_all();
-        if let (Some(t), Some(h)) = (&mut s.town, head.town) {
-            let clock = s.clock.clone();
-            let served = s.stage.tables[col::HOUSES].f(col::SERVED).to_vec();
-            t.books = h.books.sorted(&h.goods, &t.list);
-            // Länge der Karren und Dauer eines Schrittes stehen in der Beschreibung von heute
-            let now = (t.traffic.length, t.traffic.tick);
-            (t.traffic, t.zones) = (h.traffic, unruns(&h.zones, s.stage.ground.cells()));
-            (t.traffic.length, t.traffic.tick) = now;
-            let zone = |n: &String| t.list.zones.iter().position(|z| z.0 == *n).map_or(0, |z| z as u8 + 1);
-            let new: Vec<u8> = std::iter::once(0).chain(h.zone_names.iter().map(zone)).collect();
-            t.zones.iter_mut().for_each(|z| *z = new.get(*z as usize).copied().unwrap_or(0));
-            let kinds = std::mem::take(&mut t.roads.kinds);
-            let names = std::mem::take(&mut t.roads.names);
-            t.roads = h.roads;
-            (t.roads.kinds, t.roads.names) = (kinds, names);
-            t.roads.rename(&h.road_names)?;
-            t.roads.sort_in(&s.stage.ground);
-            t.wake_up(&mut s.stage, &clock, &h.goods);
-            t.go_on_as_before(&mut s.stage, h.round, h.vacant, served);
-        }
-        Ok(s)
-    }
-    fn read_table(&mut self, sheet: &Sheet, body: &mut Body) -> Result<()> {
-        let n = sheet.rows;
-        let turn = body.column(n)?.into_iter().map(|t| t as u16).collect();
-        let (live, free) = (body.column(n)?, body.column(sheet.free)?);
-        let k = self.stage.tables.iter().position(|t| t.name == sheet.name);
-        // Hat sich der Boden geändert, gelten die Schichten von vorn
-        let mut to: Option<&mut Table> =
-            k.map(|k| &mut self.stage.tables[k]).filter(|t| t.name != "cells" || t.rows() == n);
-        if let Some(t) = to.as_mut().filter(|t| t.name != "cells") {
-            t.restore(turn, live, free);
-        }
-        let mut lost = vec![];
-        for (name, words) in &sheet.columns {
-            let v = body.column(n)?;
-            let Some(t) = &mut to else { continue };
-            let Some(c) = t.col(name) else { continue };
-            let new: Option<Vec<Option<u32>>> = match &t.cols[c].kind {
-                Type::Choice(now) if **now != words[..] => {
-                    Some(words.iter().map(|w| now.iter().position(|n| n == w).map(|k| k as u32)).collect())
-                }
-                _ => None,
-            };
-            match &mut t.cols[c].data {
-                Data::F(x) => x.iter_mut().zip(v).for_each(|(x, v)| *x = f32::from_bits(v)),
-                Data::U(x) => {
-                    for (r, (x, v)) in x.iter_mut().zip(v).enumerate() {
-                        *x = match &new {
-                            Some(m) => m.get(v as usize).copied().flatten().unwrap_or_else(|| {
-                                lost.push(r);
-                                0
-                            }),
-                            None => v,
-                        };
-                    }
-                }
-            }
-        }
-        // Eine Art Haus, die es nicht mehr gibt
-        if let Some(t) = to.filter(|t| t.name == "buildings") {
-            lost.into_iter().for_each(|r| t.remove(r));
-        }
-        Ok(())
-    }
 }
-impl crate::town::Town {
-    /// Was nur jede Stunde gezählt wird, gilt weiter bis zur nächsten vollen: Sonst ginge es anders aus als ohne Laden
-    fn go_on_as_before(&mut self, s: &mut crate::rule::Stage, round: Round, vacant: Vec<u32>, served: Vec<f32>) {
-        self.routes.resume(&self.roads, round);
-        self.set_vacant(s, vacant);
-        s.tables[col::HOUSES].f_mut(col::SERVED).copy_from_slice(&served);
+impl Head {
+    fn ground(&self) -> Option<Ground> {
+        self.ground.map(|(from, cell, w, h)| Ground { from: from.into(), cell, w, h })
     }
-    /// Nach dem Laden: Listen, Wecker und Wege aus den Spalten
-    fn wake_up(&mut self, s: &mut crate::rule::Stage, clock: &crate::Clock, goods: &[String]) {
-        self.reset(s, clock);
-        let new: Vec<u32> = goods.iter().map(|g| self.list.good(g).map_or(0, |g| g as u32 + 1)).collect();
-        for g in s.tables[col::CARTS].u_mut(col::GOOD).iter_mut().filter(|g| **g > 0) {
-            *g = new[*g as usize - 1];
-        }
-        // Rezepte und Bedürfnisse, die es nicht mehr gibt. Beides wird bald neu gewählt
-        for h in s.tables[col::HOUSES].each().collect::<Vec<_>>() {
-            let r = s.tables[col::HOUSES].u(col::RECIPE)[h] as usize;
-            if r > 0 && !self.works(s, h).recipes.contains(&(r - 1)) {
-                s.tables[col::HOUSES].u_mut(col::RECIPE)[h] = 0;
-            }
-        }
-        let needs = self.list.needs.len() as u32;
-        s.tables[col::PEOPLE].u_mut(col::WHY).iter_mut().filter(|w| **w > needs).for_each(|w| *w = 0);
-        let lost = |s: &crate::rule::Stage, r: usize| s.tables[col::CARTS].u(col::GOOD)[r] == 0;
-        for r in s.tables[col::CARTS].each().collect::<Vec<_>>() {
-            let gone = s.tables[col::HOUSES].at(Id(s.tables[col::CARTS].u(col::OWNER)[r])).is_none();
-            if gone || s.tables[col::CARTS].u(col::TASK)[r] != col::IDLE && lost(s, r) {
-                self.call_off(s, r);
-            }
-        }
-    }
-}
-fn runs(v: &[u8]) -> Vec<(u8, u32)> {
-    v.chunk_by(|a, b| a == b).map(|c| (c[0], c.len() as u32)).collect()
-}
-fn unruns(v: &[(u8, u32)], n: usize) -> Vec<u8> {
-    let mut all: Vec<u8> = v.iter().flat_map(|(b, k)| std::iter::repeat_n(*b, *k as usize)).collect();
-    all.resize(n, 0);
-    all
 }

@@ -42,8 +42,15 @@ impl Ground {
         let n = |v: f32| ((v / cell).ceil() as usize).clamp(1, 4096);
         Self { from, cell, w: n(size.x), h: n(size.y) }
     }
+    /// So viele Zellen hat keiner mehr
+    pub(crate) const MOST: usize = 4096 * 4096;
     pub fn cells(&self) -> usize {
         self.w * self.h
+    }
+    /// Zelle von hier, die unter der Zelle `c` eines anderen Bodens liegt
+    pub(crate) fn under(&self, other: &Self, c: usize) -> Option<usize> {
+        let p = other.mid(c);
+        if self == other { Some(c) } else { self.inside(p).then(|| self.at(p.x, p.y)) }
     }
     pub fn to(&self) -> Vec2 {
         self.from + Vec2::new(self.w as f32, self.h as f32) * self.cell

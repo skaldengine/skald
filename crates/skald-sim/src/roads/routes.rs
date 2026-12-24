@@ -22,6 +22,9 @@ pub struct Round {
     turn: usize,
     now: Vec<f32>,
     old: Vec<f32>,
+    /// Die Staus der letzten Zählung: Damit wachsen alle Bäume neu, wenn jemand eine Straße baut
+    #[serde(default)]
+    last: Vec<f32>,
 }
 #[derive(Clone, Debug, Default)]
 pub struct Routes {
@@ -29,19 +32,27 @@ pub struct Routes {
     /// Zusätzliche Meter je Kante, weil dort Stau ist
     pub extra: Vec<f32>,
     pub version: u32,
-    pub round: Round,
+    round: Round,
 }
 impl Routes {
     /// Alles neu, nach einer Änderung der Straßen
     pub fn rebuild(&mut self, r: &Roads) {
         self.version = r.version;
         self.extra.resize(r.segs.len() * 2, 0.0);
-        self.round = Round { turn: 0, now: self.extra.clone(), old: self.extra.clone() };
+        self.round = Round { turn: 0, now: self.extra.clone(), old: self.extra.clone(), last: vec![] };
         self.plant(r);
     }
+    /// Für den Spielstand
+    pub fn round(&self) -> Round {
+        Round { last: self.extra.clone(), ..self.round.clone() }
+    }
     /// Aus einem Spielstand
-    pub fn resume(&mut self, r: &Roads, round: Round) {
-        if round.now.len() == r.segs.len() * 2 && round.old.len() == round.now.len() {
+    pub fn resume(&mut self, r: &Roads, mut round: Round) {
+        let n = r.segs.len() * 2;
+        if round.last.len() == n {
+            self.extra = std::mem::take(&mut round.last);
+        }
+        if round.now.len() == n && round.old.len() == n {
             (self.version, self.round) = (r.version, round);
             self.plant(r);
         }

@@ -1,56 +1,11 @@
 //! Bauen als Reihe von Schritten, die sich zurücknehmen lassen.
+mod log;
+
+pub use log::{Log, Step};
+
 use super::*;
-use crate::roads::Curve;
 use anyhow::{bail, ensure};
-use std::collections::VecDeque;
 
-const MOST: usize = 200;
-
-#[derive(Clone, Debug)]
-pub enum Step {
-    /// Haus: Art, Ort, Drehung, Kennung, 1 = gebaut, -1 = abgerissen
-    House {
-        kind: usize,
-        at: Vec2,
-        yaw: f32,
-        id: Id,
-        built: bool,
-    },
-    Road {
-        kind: usize,
-        curve: Curve,
-        built: bool,
-    },
-    /// Zelle, vorher, nachher
-    Zone(Vec<(u32, u8, u8)>),
-}
-#[derive(Clone, Debug, Default)]
-pub struct Log {
-    done: VecDeque<Step>,
-    undone: Vec<Step>,
-}
-impl Log {
-    fn add(&mut self, st: Step) {
-        self.done.push_back(st);
-        self.undone.clear();
-        if self.done.len() > MOST {
-            self.done.pop_front();
-        }
-    }
-    /// Dasselbe Haus steht wieder, nur unter einer anderen Kennung: Auch die Schritte davor meinen jetzt dieses
-    fn rename(&mut self, old: Id, new: Id) {
-        for st in self.done.iter_mut().chain(&mut self.undone) {
-            if let Step::House { id, .. } = st
-                && *id == old
-            {
-                *id = new;
-            }
-        }
-    }
-    pub fn len(&self) -> (usize, usize) {
-        (self.done.len(), self.undone.len())
-    }
-}
 impl Town {
     pub fn build(&mut self, s: &mut Stage, kind: usize, at: Vec2, yaw: f32) -> Result<Id> {
         self.fresh(s);
@@ -173,6 +128,26 @@ impl Town {
             Step::Zone(cells) => {
                 cells.iter().for_each(|c| self.zones[c.0 as usize] = if back { c.1 } else { c.2 });
                 Step::Zone(cells)
+            }
+            Step::Many(mut all) => {
+                if back {
+                    all.reverse();
+                }
+                // Steht inzwischen etwas im Weg, bleibt nur dieses Stück weg
+                let (mut done, mut why) = (vec![], None);
+                for st in all {
+                    match self.apply(s, st, back) {
+                        Ok(st) => done.push(st),
+                        Err(e) => why = why.or(Some(e)),
+                    }
+                }
+                if let Some(e) = why.filter(|_| done.is_empty()) {
+                    return Err(e);
+                }
+                if back {
+                    done.reverse();
+                }
+                Step::Many(done)
             }
         })
     }

@@ -8,7 +8,7 @@ impl World {
         // Beim Verlassen käme es sonst wieder dazu
         self.scene.remember = Some(false);
         self.memory.remember = Remember::None;
-        for what in ["_world", "_doors", "_felled", "_sim", "_here"] {
+        for what in ["_world", "_doors", "_felled", "_sim", "_sim_kept", "_here"] {
             self.store.remove(what);
         }
         self.store_dirty = true;
