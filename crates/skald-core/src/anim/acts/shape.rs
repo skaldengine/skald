@@ -2,12 +2,9 @@
 //! welchen Stellen man in sie einsteigen kann. Einmal ausgerechnet, bei der ersten Frage danach.
 use super::super::{
     clip::Clip,
-    motion::{
-        BoneClip,
-        matching::{Row, body},
-        wrap_rad,
-    },
+    motion::{BoneClip, matching::body, wrap_rad},
 };
+use super::Stance;
 use glam::Vec3;
 use skald_asset::motion::{BonePose, Human as H, Spot};
 use std::sync::Arc;
@@ -29,7 +26,7 @@ pub struct Shape {
     pub rise: f32,
     pub top: f32,
     /// Einstiege: Zeit und Haltung
-    pub doors: Vec<(f32, Row)>,
+    pub doors: Vec<(f32, Stance)>,
 }
 /// Ein Augenblick, vom Anfang der Animation aus gesehen
 struct Sight {
@@ -76,11 +73,14 @@ impl Clip {
         let last = self.events.first().map_or(self.len * 0.3, |e| e.t.min(self.len * 0.3)).min(LATE);
         let last = if self.keys.is_empty() { last.max(0.0) } else { 0.0 };
         let dt = (1.0 / 30.0f32).min(self.len);
+        let mut all = vec![];
         for t in (0..).map(|k| k as f32 * STEP).take_while(|t| *t <= last) {
             let (mut p, mut q) = (BonePose::default(), BonePose::default());
             b.sample(t, &mut p);
             b.sample(t + dt, &mut q);
-            s.doors.push((t, body(&b.skel, &p, &q, self.travel(t, t + dt), dt)));
+            let legs = body(&b.skel, &p, &q, self.travel(t, t + dt), dt);
+            b.skel.places(&p, &mut all);
+            s.doors.push((t, Stance { legs, hands: H::HAND.map(|k| all[k].1) }));
         }
         s
     }

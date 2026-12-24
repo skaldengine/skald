@@ -10,6 +10,7 @@ pub(crate) mod tests;
 
 pub use beat::{beat, beat_at};
 pub use choose::{Pick, Push, Want, choose};
+pub use now::Stance;
 pub(super) use shape::Shape;
 
 use super::{

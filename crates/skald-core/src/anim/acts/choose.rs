@@ -1,14 +1,8 @@
 //! Die passende Animation finden. Jede bekommt Strafpunkte für alles, worin sie vom Gewünschten abweicht; 1 ist eine
 //! Abweichung, die man deutlich sieht.
 use super::{
-    super::{
-        clip::Clip,
-        motion::{
-            matching::{Row, apart},
-            wrap_rad,
-        },
-    },
-    MIRRORED, Shape,
+    super::{clip::Clip, motion::wrap_rad},
+    MIRRORED, Shape, Stance,
 };
 use glam::Vec3;
 use std::sync::Arc;
@@ -36,7 +30,7 @@ pub struct Want<'a> {
     /// Dieses Ereignis muss vorkommen, der Weg gilt bis dahin
     pub until: Option<&'a str>,
     /// Haltung jetzt
-    pub now: Option<Row>,
+    pub now: Option<Stance>,
     /// Was sie zuletzt gespielt hat: Zweimal dasselbe hintereinander fällt auf
     pub last: Option<&'a str>,
 }
@@ -96,7 +90,7 @@ fn weigh(c: &Clip, s: &Shape, w: &Want) -> Option<(f32, f32)> {
     cost += if w.last == Some(c.name.as_str()) { 0.6 } else { 0.0 };
     // Bei Gleichstand das Original, nicht sein Spiegelbild
     cost += if c.name.ends_with(MIRRORED) { 0.05 } else { 0.0 };
-    let enter = |(t, r): &(f32, Row)| (0.6 * t + w.now.as_ref().map_or(0.0, |n| apart(n, r)), *t);
+    let enter = |(t, s): &(f32, Stance)| (0.6 * t + w.now.as_ref().map_or(0.0, |n| n.apart(s)), *t);
     let door = s.doors.iter().filter(|d| d.0 < until).map(enter).min_by(|a, b| a.0.total_cmp(&b.0));
     let (more, start) = door.unwrap_or((0.0, 0.0));
     Some((cost + more, start))

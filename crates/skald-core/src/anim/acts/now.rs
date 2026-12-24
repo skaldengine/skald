@@ -1,15 +1,29 @@
 //! Die Haltung, in der man eine Figur gerade sieht, in den Zahlen der Bewegungssuche.
 use super::super::{
     animator::Animator,
-    motion::matching::{Row, WIDTH},
+    motion::matching::{Row, WIDTH, apart},
 };
 use glam::{Quat, Vec3};
 use skald_asset::motion::Spot;
 
+/// Haltung und Schwung eines Augenblicks, von der Stelle der Figur aus gesehen
+#[derive(Clone, Copy, Debug)]
+pub struct Stance {
+    pub legs: Row,
+    /// Handgelenke: Ein zweiter Hieb beginnt am besten da, wo der erste die Klinge gelassen hat
+    pub hands: [Vec3; 2],
+}
+impl Stance {
+    /// Wie sehr ein Wechsel dazwischen auffällt
+    pub fn apart(&self, o: &Self) -> f32 {
+        let hand = |k: usize| self.hands[k].distance_squared(o.hands[k]) / 0.25;
+        apart(&self.legs, &o.legs) + 0.3 * (hand(0) + hand(1))
+    }
+}
 impl Animator {
-    /// Füße, ihr Tempo und das der Hüfte aus den letzten zwei Bildern, von `at` aus gesehen und auf 1,80 m bezogen.
+    /// Hände, Füße, ihr Tempo und das der Hüfte aus den letzten zwei Bildern, von `at` aus gesehen und auf 1,80 m bezogen.
     /// `None`: noch nicht zu sehen, oder kein Mensch
-    pub fn bearing(&self, at: Spot, scale: f32, dt: f32) -> Option<Row> {
+    pub fn bearing(&self, at: Spot, scale: f32, dt: f32) -> Option<Stance> {
         if self.is_fresh() || !self.rig.human() || self.past.len() != self.global.len() || dt < 1e-4 {
             return None;
         }
@@ -28,6 +42,7 @@ impl Animator {
                 r[k * 3..3 + k * 3].copy_from_slice(&(back * (b[k] - at.pos) / u).to_array());
             }
         }
-        Some(r)
+        let hand = |k: usize| back * (self.global[self.rig.arm[k].c].1 - at.pos) / u;
+        Some(Stance { legs: r, hands: [0, 1].map(hand) })
     }
 }

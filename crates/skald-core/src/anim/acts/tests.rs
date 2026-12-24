@@ -111,6 +111,21 @@ fn it_starts_where_the_legs_already_are() {
     assert_eq!((now(None), now(Some(doors[0].1)), now(Some(doors[2].1))), (0.0, 0.0, doors[2].0));
 }
 #[test]
+fn a_strike_goes_on_where_the_last_one_ended() {
+    let arm = |a: f32, b: f32| {
+        move |t: f32, p: &mut BonePose| {
+            p.rot[H::ARM[1]] = Quat::from_rotation_y(a + (b - a) * t / LEN) * Quat::from_rotation_x(1.4);
+            Vec3::ZERO
+        }
+    };
+    let c = ClipSet([clip("slash_in", arm(-1.0, 1.0)), clip("slash_out", arm(1.0, -1.0))].into());
+    let from = |n: &str| {
+        let now = c.0[n].shape(true).doors[0].1;
+        best(&c, &Acts::default(), "slash", &Want { now: Some(now), ..Want::default() })
+    };
+    assert_eq!((from("slash_in"), from("slash_out")), ("slash_in".into(), "slash_out".into()));
+}
+#[test]
 fn an_event_that_is_missing_rules_a_clip_out() {
     let c = clip("vault", |_, _| Vec3::ZERO).1;
     let w = Want { until: Some("down"), ..Want::default() };

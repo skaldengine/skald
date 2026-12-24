@@ -168,7 +168,7 @@ It returns how many seconds the clip takes, and its name. The way of the recordi
 | `until` | The place counts at this event. Clips without it are out |
 | `within`, `most`, `fade`, `speed`, `hold` | As with `e:play` |
 
-The pose counts too. If the left foot is in front, a recording that begins with the left foot in front wins, or a later moment of one from which the movement goes on without a jerk. The start is never moved past the first event. The same clip twice in a row costs a little, so two equal ones take turns. A clip that stays in place is a bad match for `way`, so keep the way of a recording when you import it.
+The pose counts too. If the left foot is in front, a recording that begins with the left foot in front wins, or a later moment of one from which the movement goes on without a jerk. The same goes for the hands: after a slash to the left comes the one that begins on the left, so a combo needs no list of which strike follows which. The start is never moved past the first event. The same clip twice in a row costs a little, so two equal ones take turns. A clip that stays in place is a bad match for `way`, so keep the way of a recording when you import it.
 
 By default the clips are found by name, word by word: `dodge` finds `dodge_left` and `roll_dodge2`, `hit` does not find `white`. To choose them yourself, name them in the file of the character:
 
