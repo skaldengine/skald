@@ -2,7 +2,7 @@
 use anyhow::{Context, Result};
 use rayon::prelude::*;
 use skald_asset::make::rnd;
-use std::{f32::consts::TAU, path::Path};
+use std::{collections::BTreeMap, f32::consts::TAU, path::Path};
 
 mod band;
 mod guns;
@@ -48,6 +48,22 @@ pub fn write(dir: &Path, names: &[impl AsRef<str> + Sync]) -> Result<()> {
     names.par_iter().map(AsRef::as_ref).try_for_each(|n| {
         let f = find(n).with_context(|| format!("there is no sound '{n}'"))?;
         std::fs::write(dir.join(format!("{n}.wav")), wav(&f()))?;
+        crate::progress::step();
+        Ok(())
+    })
+}
+/// Klänge vom Lager der Engine, dieselben wie mit `skald sound new NAME --like ART`
+pub fn stock(dir: &Path, all: &BTreeMap<String, String>) -> Result<()> {
+    if all.is_empty() {
+        return Ok(());
+    }
+    std::fs::create_dir_all(dir)?;
+    all.par_iter().try_for_each(|(name, like)| {
+        let kind = skald_tones::find(like).with_context(|| format!("there is no sound '{like}' in stock"))?;
+        for (i, file) in skald_tones::files(name, kind.versions).iter().enumerate() {
+            let clip = kind.make(&skald_tones::Want::default(), i)?;
+            std::fs::write(dir.join(format!("{file}.wav")), clip.wav())?;
+        }
         crate::progress::step();
         Ok(())
     })
@@ -230,6 +246,16 @@ fn hum() -> Vec<f32> {
 mod tests {
     use super::*;
 
+    #[test]
+    fn stock_sounds_arrive_in_all_versions() {
+        let dir = std::env::temp_dir().join(format!("skald-stock-{}", std::process::id()));
+        stock(&dir, &BTreeMap::from([("hieb".into(), "swing".into())])).unwrap();
+        let names: Vec<_> = (1..5).map(|i| dir.join(format!("hieb_{i}.wav"))).collect();
+        assert!(names.iter().all(|p| p.metadata().is_ok_and(|m| m.len() > 5000)), "{names:?}");
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert!(stock(&dir, &BTreeMap::from([("x".into(), "nothing".into())])).is_err());
+        std::fs::remove_dir_all(&dir).ok();
+    }
     /// Laut genug zum Hören, nie übersteuert
     #[test]
     fn sounds_have_a_sane_level() {

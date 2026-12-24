@@ -14,5 +14,5 @@ pub fn written() -> usize {
 }
 /// So viele Schritte sind es bei dieser Art
 pub fn steps(k: &Kind) -> usize {
-    k.models.len() + k.textures.len() + k.sounds.len() + k.art.len()
+    k.models.len() + k.textures.len() + k.sounds.len() + k.stock.len() + k.art.len()
 }

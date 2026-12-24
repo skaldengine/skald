@@ -1,0 +1,6 @@
+# Levels of single sounds, in decibels. Everything that is not here plays as recorded.
+[sound.blast]
+volume = 4
+vary_pitch = 0.05
+[sound.hieb]
+volume = -4
