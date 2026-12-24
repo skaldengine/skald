@@ -3,6 +3,7 @@
 #include "ground_maps.slang"
 #include "material_drops.slang"
 #include "material_snow.slang"
+#include "material_wet.slang"
 #include "rings.slang"
 #include "roof.slang"
 
