@@ -62,8 +62,8 @@ pub fn home() -> Result<PathBuf> {
     let found = at.iter().find_map(|a| a.ancestors().find(|p| is(p)));
     found.map(Path::to_path_buf).with_context(|| {
         format!(
-            "The files of the engine are missing: there is no shaders/ beside {}. Unpack Skald again and leave its \
-             files together, or set SKALD_HOME to its folder.",
+            "The files of the engine are missing: there is no shaders/ beside {}. Unpack the whole ZIP file of Skald \
+             into a folder, leave its files together and start it from there, or set SKALD_HOME to its folder.",
             exe.display()
         )
     })

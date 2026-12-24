@@ -268,10 +268,11 @@ function M.update(dt)
     end
 end
 
--- Wer aus der Welt verschwand, ist kein Gegner mehr, noch bevor die Abläufe dieses Bildes nach seinem Ort fragen
+-- Wer aus der Welt verschwand, ist kein Gegner mehr, noch bevor die Abläufe dieses Bildes nach seinem Ort fragen.
+-- Wer es doch tut, hat ihn sich gemerkt, siehe `excuse`
 on_tick(function()
     for _, me in M.list do
-        if me.foe and not me.foe.who.alive then me.foe = nil end
+        if me.foe and not me.foe.who.alive then me.foe, me.vanished = nil, time.now end
     end
 end, -100)
 

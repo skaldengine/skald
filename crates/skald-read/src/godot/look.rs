@@ -67,7 +67,8 @@ impl Project {
         if let Some(t) = self.picture(f, p, "albedo_texture") {
             pbr["baseColorTexture"] = link(self.whole(t));
         }
-        let channel = |n: &str| (k.number(&[n], 0.0) as usize).min(3);
+        // 4 heißt grau: In so einem Bild sind Rot, Grün und Blau gleich, die Deckkraft wäre überall voll
+        let channel = |n: &str| Some(k.number(&[n], 0.0) as usize).filter(|c| *c < 4).unwrap_or(0);
         let one = |image: Option<usize>, from: usize| Some(Channel { image: image?, from, by: 1.0, flip: false });
         if kind == "ORMMaterial3D" {
             if let Some(t) = self.picture(f, p, "orm_texture") {

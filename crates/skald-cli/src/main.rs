@@ -75,8 +75,8 @@ fn main() {
         #[cfg(not(feature = "dev"))]
         alert::show("The game could not start", &format!("{e:#}"));
         #[cfg(feature = "dev")]
-        if std::env::args().any(|a| a == editor::ALONE) {
-            alert::show("Skald could not start", &format!("{e:#}"));
+        if std::env::args().any(|a| a == editor::ALONE) || editor::double_clicked() {
+            alert::show("Skald ended with an error", &format!("{e:#}"));
         }
         std::process::exit(1);
     }

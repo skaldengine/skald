@@ -179,8 +179,26 @@ A picture without glass, veils or decals pays nothing: none of the passes run, a
 | Wall of murky ice filling the picture | 15.7 |
 | Room with stained windows behind the camera, only their beams | 0.3 |
 
-Measured in the scenes `glas`, `glas_regen` and `glas_fahrt` of the lab on an Intel Arc A750 at 1600 × 900, upscaled from 1072 × 604. The three passes are called `glass find`, `glass` and `glass beams` in `skald perf`.
+Measured in the scenes `glas`, `glas_regen` and `glas_fahrt` of the lab on an Intel Arc A750 at 1600 × 900, upscaled from 1072 × 604, before the shortcuts below existed. The three passes are called `glass find`, `glass` and `glass beams` in `skald perf`.
 
 - Thin windows, glass with `thin`, are the cheapest, they need no path through a body.
-- `haze` is the dearest key: light inside murky glass takes further rays. A large wall of ice should fill the picture only for a moment.
-- `dispersion` traces the path three times. Keep it for small things.
+- `haze` is the dearest key: light inside murky glass takes further rays, fewer once it has calmed down. A large wall of ice should fill the picture only for a moment.
+- `dispersion` splits red and blue where a look leaves the stone, so it costs little more than clear glass. With `cinematic` quality each colour is traced on its own, which takes three times as long.
+
+### Shortcuts
+
+Glass takes a few shortcuts that are meant to stay invisible. `cinematic` quality and reference pictures do without them. `skald perf savings` measures what each is worth in the running scene, and `skald look --without glass_half` shows the picture without one:
+
+| Name | What it does |
+|---|---|
+| `glass_half` | Every second pixel is traced, in a chequered pattern that swaps with every frame. The others take the mean of their neighbours where those agree. Edges, scratches and sparkle are still traced everywhere, and what is seen straight through a pane always comes from the sharp picture |
+| `glass_pack` | Within each tile the pixels to be traced move together, so the card works on full groups |
+| `glass_grid` | The processor marks on a grid of 64 × 64 fields where glass can be. Elsewhere no ray looks for it |
+| `glass_first` | The first surface is known from the search and is found again on a short stretch |
+| `glass_screen` | A look that has left the last body follows the depth image to where it ends. Only if that fails does a ray go through the whole scene |
+| `glass_rough` | Looks blurred by `rough` end in the blurred picture without any ray. The far wall of a hollow frosted vessel is then missing |
+| `glass_weight` | A look ends where less than about 2 to 8 percent of the light is left, and takes the rest from the blurred picture. Cracks get coarser deep inside |
+| `glass_detail` | Scratches, fingerprints and decals of the world only on the frontmost surface and through panes |
+| `glass_colours` | Colours split at the exit instead of three separate looks |
+| `glass_rest` | Light in murky glass is asked every fourth frame instead of every second once it is calm |
+| `glass_mirror` | Weak mirror images leave out glass between the surface and what is close by |

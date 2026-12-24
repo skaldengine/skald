@@ -12,7 +12,13 @@ use mlua::{LuaSerdeExt, Table};
 
 impl Script {
     pub fn after(&self, w: &Shared) -> Result<()> {
+        self.wire()?;
         self.react(w).map_err(clean)
+    }
+    /// Was mit einer Zone kam, bekommt seine Bauteile, bevor das Skript von ihr hört
+    pub(super) fn wire(&self) -> Result<()> {
+        let _call = self.watch.call();
+        super::parts::wire(&self.lua, None).map_err(clean)
     }
     /// Gleich kommt eine andere Szene: Was sich etwas merken will, legt es jetzt in `store`
     pub fn leaving(&self) -> Result<()> {

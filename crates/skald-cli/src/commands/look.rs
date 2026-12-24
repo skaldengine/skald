@@ -2,6 +2,7 @@
 use super::{
     Command,
     args::{Args, Kind::*, may},
+    perf::savings::{bits, without},
     view::view,
 };
 use crate::{
@@ -21,6 +22,7 @@ pub const LOOK: Command = Command::new(
         may("ui", Bool, "Draw the interface too, default yes with the game camera"),
         may("reset", Bool, "Back to the game camera"),
         may("frames", Num, "Frames for the picture to settle, default 32"),
+        may("without", List, "Without these shortcuts of the renderer, names from 'perf savings', or all"),
     ],
     look,
 )
@@ -35,7 +37,8 @@ fn look(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
         d.eye = v;
     }
     let ui = a.yes_no("ui").unwrap_or(!d.eye.free());
-    let i = d.picture(s, a.num("frames").unwrap_or(32.0) as u32, ui)?;
+    let (off, frames) = (bits(&a.list("without"))?, a.num("frames").unwrap_or(32.0) as u32);
+    let i = without(s, off, |s| d.picture(s, frames, ui))?;
     let p = a.out(&d.dir, "look.png");
     i.save(&p)?;
     let w = s.e.game.world.borrow();

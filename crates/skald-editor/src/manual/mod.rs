@@ -185,6 +185,8 @@ fn read(dir: &Path) -> Vec<Entry> {
 /// Jedes Wort muss in der Zeile stehen. Überschriften und kurze Zeilen zuerst
 fn find(all: &[Entry], q: &str) -> Vec<Hit> {
     let words: Vec<String> = q.to_lowercase().split_whitespace().map(String::from).collect();
+    // Das Suchfeld wurde gerade geleert
+    let Some(first) = words.first() else { return vec![] };
     let mut out: Vec<(i32, Hit)> = vec![];
     for (file, e) in all.iter().enumerate() {
         let mut head = String::new();
@@ -196,7 +198,7 @@ fn find(all: &[Entry], q: &str) -> Vec<Hit> {
             let low = l.to_lowercase();
             if words.iter().all(|w| low.contains(w)) {
                 // `| \`fog\` | …`: der Eintrag selbst geht vor jeder Erwähnung
-                let own = low.trim_start_matches(['|', ' ', '`']).starts_with(&words[0]);
+                let own = low.trim_start_matches(['|', ' ', '`']).starts_with(first.as_str());
                 let score = is_head as i32 * 60 + own as i32 * 40 - (l.len() as i32 / 60).min(20);
                 let line: String = parse::bits(l.trim_matches(['|', ' ', '#'])).into_iter().map(|b| b.text).collect();
                 out.push((score, Hit { file, head: head.clone(), line: if is_head { String::new() } else { line } }));
@@ -228,4 +230,17 @@ pub fn headings(dir: &Path) -> Vec<(String, String, String)> {
         }
     }
     out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn an_emptied_search_finds_nothing() {
+        let page = Entry { file: "sky".into(), title: "Sky".into(), text: "# Sky\n\n| `fog` | thick |\n".into() };
+        let all = [page];
+        assert!(find(&all, "").is_empty() && find(&all, "  ").is_empty());
+        let hits = find(&all, "FOG");
+        assert_eq!((hits.len(), hits[0].head.as_str()), (1, "Sky"));
+    }
 }

@@ -64,6 +64,12 @@ impl Panel for Viewport {
         let r = ui.interact(rect, ui.scope_id().with("picture"), Sense::click_and_drag());
         if cx.live.is_none() {
             ui.painter().rect_filled(rect, 0.0, theme::WELL);
+            if let Some(e) = &cx.ed.play.error {
+                failed(ui, rect, e);
+                // Ändert sich eine Datei, beginnt das Laden von vorn
+                ui.ctx().request_repaint_after(std::time::Duration::from_millis(400));
+                return;
+            }
             theme::widgets::empty(ui, icons::HOURGLASS_MEDIUM, "Loading the game", &progress());
             ui.ctx().request_repaint();
             return;
@@ -162,6 +168,28 @@ fn problem(ui: &Ui, cx: &Cx, r: Rect) {
 /// Erste Fläche senkrecht unter einem Punkt
 pub fn below(cx: &Cx, p: glam::Vec3, own: &std::collections::HashSet<u32>) -> Option<glam::Vec3> {
     surface::ray(cx, p, glam::Vec3::NEG_Y, own).map(|h| h.pos)
+}
+/// Das Spiel ließ sich nicht laden: warum, statt für immer auf das Bild zu warten
+fn failed(ui: &Ui, r: Rect, e: &str) {
+    let (p, wide) = (ui.painter().with_clip_rect(r), (r.width() - 60.0).clamp(80.0, 720.0));
+    let text = |t: &str, size: f32, ink| p.layout(t.into(), egui::FontId::proportional(size), ink, wide);
+    let all = [
+        text(icons::WARNING, 30.0, theme::BAD),
+        text("The game could not be loaded", 15.0, theme::BRIGHT),
+        text(e, 12.5, theme::TEXT),
+        text(
+            "As soon as a file of the game changes, it is tried again. The console has every message.",
+            11.5,
+            theme::WEAK,
+        ),
+    ];
+    let high: f32 = all.iter().map(|g| g.size().y + 10.0).sum();
+    let mut y = (r.center().y - high / 2.0).max(r.top() + 10.0);
+    for g in all {
+        let (at, down) = (pos2(r.center().x - g.size().x / 2.0, y), g.size().y + 10.0);
+        p.galley(at, g, theme::TEXT);
+        y += down;
+    }
 }
 /// Wie weit das Laden ist
 fn progress() -> String {

@@ -18,7 +18,10 @@ use crate::{
     theme::{self, icons, logo, strong},
 };
 use cards::Click;
-use egui::{CentralPanel, Context, Frame, Margin, Panel, RawInput, RichText, ScrollArea, Ui, vec2};
+use egui::{
+    Align2, CentralPanel, Context, FontId, Frame, Id, LayerId, Margin, Order, Panel, RawInput, RichText, ScrollArea,
+    Ui, vec2,
+};
 use folder::{Goal, Pick};
 use form::Form;
 use recent::Known;
@@ -27,6 +30,9 @@ use std::{
     path::PathBuf,
     time::{Duration, Instant},
 };
+
+/// So oft wird nachgesehen, ob die Projekte noch da sind
+const AGAIN: Duration = Duration::from_secs(3);
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Page {
@@ -43,10 +49,14 @@ pub struct Projects {
     pick: Option<Pick>,
     seen: Vec<Known>,
     read: Instant,
+    /// So lange gilt es
+    rest: Duration,
     pictures: Pictures,
     /// Warum sich das letzte Projekt nicht öffnen ließ
     pub problem: Option<String>,
     chosen: Option<PathBuf>,
+    /// Es steht schon da, dass es sich öffnet: Danach steht das Bild, bis es so weit ist
+    told: bool,
     texts: Texts,
 }
 impl Projects {
@@ -65,43 +75,60 @@ impl Projects {
             pick: None,
             seen,
             read: Instant::now(),
+            rest: AGAIN,
             pictures: Pictures::default(),
             problem: None,
             chosen: None,
+            told: false,
             texts: Texts::default(),
         }
     }
     /// Dieses Projekt soll sich jetzt öffnen
     pub fn chosen(&mut self) -> Option<PathBuf> {
-        self.chosen.take()
+        self.chosen.take_if(|_| std::mem::take(&mut self.told))
     }
     /// Als hätte es jemand ausgesucht
     pub fn choose(&mut self, dir: PathBuf) {
         if is_game(&dir) {
             (self.chosen, self.problem) = (Some(dir), None);
+            self.ctx.request_repaint();
         } else {
             self.problem = Some(format!("There is no game.toml in {}, so it is no project", dir.display()));
         }
     }
-    /// Entsteht gerade ein Projekt?
+    /// Entsteht gerade ein Projekt, oder öffnet es sich gleich?
+    pub fn creating(&self) -> bool {
+        self.form.busy() || self.chosen.is_some()
+    }
+    /// Hat das Fenster noch etwas zu tun?
     pub fn busy(&self) -> bool {
-        self.form.busy() || self.chosen.is_some() || self.pictures.busy()
+        self.creating() || self.pictures.busy()
     }
     /// Wo dieser Text gerade steht
     pub fn find_text(&self, t: &str) -> Option<egui::Rect> {
         self.texts.find(t)
     }
     pub fn frame(&mut self, raw: RawInput, size: [u32; 2]) -> Shown {
-        if self.read.elapsed() > Duration::from_secs(3) {
+        if self.read.elapsed() > self.rest {
             self.look();
         }
         let ctx = self.ctx.clone();
-        let o = ctx.run_ui(raw, |ui| self.ui(ui));
+        let o = ctx.run_ui(raw, |ui| {
+            self.told = self.chosen.is_some();
+            self.ui(ui);
+            if let Some(d) = self.chosen.as_ref().filter(|_| self.told) {
+                opening(ui.ctx(), &recent::title(d));
+            }
+        });
         self.texts = Texts::collect(&o.shapes);
         crate::shell::finish(&ctx, o, size)
     }
     fn look(&mut self) {
-        (self.seen, self.read) = (self.shelf.known(), Instant::now());
+        let t = Instant::now();
+        self.seen = self.shelf.known();
+        // Ein Ordner im Netz, der nicht antwortet, hält das Fenster sonst alle drei Sekunden an
+        self.rest = AGAIN.max(t.elapsed() * 30);
+        self.read = Instant::now();
     }
     fn ui(&mut self, ui: &mut Ui) {
         let side = Frame::new().fill(theme::GAP).inner_margin(Margin { left: 22, right: 18, top: 24, bottom: 16 });
@@ -219,5 +246,35 @@ impl Projects {
             }
             None => {}
         }
+    }
+}
+/// Über allem, denn während sich ein Projekt öffnet, entsteht kein neues Bild. Kein Fenster von egui: Das wäre in seinem
+/// ersten Bild noch unsichtbar
+fn opening(ctx: &Context, title: &str) {
+    let (r, layer) = (ctx.content_rect(), LayerId::new(Order::Tooltip, Id::unique("opening")));
+    let p = ctx.layer_painter(layer);
+    p.rect_filled(r, 0.0, theme::shade(190));
+    let font = FontId::proportional(20.0);
+    p.text(r.center(), Align2::CENTER_CENTER, format!("Opening {title} …"), font, theme::BRIGHT);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn a_project_opens_after_the_window_has_said_so() {
+        let d = std::env::temp_dir().join(format!("skald-chosen-{}", std::process::id()));
+        std::fs::create_dir_all(d.join("mill")).unwrap();
+        std::fs::write(d.join("mill/game.toml"), "title = \"The mill\"").unwrap();
+        let mut p = Projects::new(Shelf::apart(&d));
+        p.choose(d.join("none"));
+        assert!(p.problem.is_some() && !p.creating());
+        p.choose(d.join("mill"));
+        assert!(p.problem.is_none() && p.creating() && p.chosen().is_none());
+        p.frame(RawInput::default(), [800, 600]);
+        assert!(p.find_text("Opening The mill").is_some());
+        assert_eq!(p.chosen(), Some(d.join("mill")));
+        assert!(p.chosen().is_none() && !p.creating());
+        std::fs::remove_dir_all(d).ok();
     }
 }

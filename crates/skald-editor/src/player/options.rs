@@ -167,7 +167,9 @@ fn field(ui: &mut Ui, o: &Opt) -> Option<Value> {
         ui.spacing_mut().slider_width = (ui.available_width() - 80.0).clamp(40.0, 180.0);
         let step = if o.step > 0.0 { o.step } else { 1.0 };
         let r = ui.add(Slider::new(&mut n, a..=b).step_by(step).suffix(&o.unit));
-        return r.changed().then(|| json_of(&o.fit(Val::Num(n)).unwrap_or(o.default.clone())));
+        // Der Regler meldet auch, dass er nur gerundet hat
+        let new = r.changed().then(|| o.fit(Val::Num(n)).unwrap_or(o.default.clone()));
+        return new.filter(|v| *v != o.default).map(|v| json_of(&v));
     }
     if !o.values.is_empty() {
         let name = |v: &str| o.names.get(v).map_or(v.into(), |w| word(w, v));

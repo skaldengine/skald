@@ -91,7 +91,9 @@ impl Town {
         let (t, p) = (&s.tables[HOUSES], &s.tables[PEOPLE]);
         let who = p.each().filter(|r| (n.desc.from..n.desc.until).contains(&p.f(AGE)[*r])).count();
         let day = who as f32 * n.desc.amount;
-        let left: f32 = n.goods.iter().map(|g| t.each().map(|h| t.f(l.stock(*g))[h]).sum::<f32>()).sum();
+        // Was die Leute schon zu Hause haben, zählt nicht: Es täuscht über leere Läden hinweg, bis alle zugleich hungern
+        let shops: Vec<usize> = t.each().filter(|h| self.works(s, *h).trades()).collect();
+        let left: f32 = n.goods.iter().map(|g| shops.iter().map(|h| t.f(l.stock(*g))[*h]).sum::<f32>()).sum();
         let pace: f32 = n.goods.iter().map(|g| self.pace(s, *g)).sum();
         if day <= 0.0 || left > day * 0.25 || pace > day * 0.6 { 0.0 } else { 0.9 * (1.0 - pace / day) }
     }
@@ -101,6 +103,10 @@ impl Town {
         let one = |h: usize| {
             let r = &self.list.recipes[(t.u(RECIPE)[h] as usize).checked_sub(1)?];
             let n = r.makes.iter().find(|m| m.0 == g)?.1 / r.hours;
+            // `BUSY` ist ein Mittel über Stunden. Wem gerade eine Zutat ausging, der hat nur noch zu tun gehabt
+            if r.from.iter().any(|f| self.waits_for(s, h, f.0)) {
+                return None;
+            }
             let posts = self.works(s, h).desc.workers;
             let hands = if posts == 0 { 1.0 } else { t.u(STAFF)[h] as f32 / posts as f32 };
             Some(n * zone::HOURS * t.f(BUSY)[h] * hands.min(1.0))

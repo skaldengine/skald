@@ -273,6 +273,7 @@ fn run(a: &Assets, w: World, net: Option<SharedNet>) -> Result<Running> {
     w.borrow_mut().resume_tunes();
     // `start()` darf die Kamera anderswohin gesetzt haben
     w.borrow_mut().tend_zones(a, true)?;
+    s.wire()?;
     if net.is_some() {
         s.files.borrow_mut().push(a.game.join("net.toml"));
     }

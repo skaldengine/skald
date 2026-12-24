@@ -35,11 +35,13 @@ pub fn bright(ui: &mut Ui, v: &Value, same: bool) -> Option<Change> {
         ui.spacing_mut().interact_size = vec2(54.0, 20.0);
         let (old, mut b) = (top(c), top(c));
         let d = DragValue::new(&mut b).range(0.0..=2000.0).speed(old.max(0.1) * 0.01).max_decimals(2).prefix("×");
-        if ui.add(d).on_hover_text("Brightness. Above 1 it glows").changed() {
+        // Was außerhalb steht, bleibt so, bis jemand daran zieht. Sonst änderte Ansehen die Datei
+        if ui.add(d.clamp_existing_to_range(false)).on_hover_text("Brightness. Above 1 it glows").changed() {
             c = if old > 0.0 { c.map(|x| x / old * b) } else { [b; 3] };
             changed = true;
         }
         let d = DragValue::new(&mut cover).range(0.0..=1.0).speed(0.005).max_decimals(3);
+        let d = d.clamp_existing_to_range(false);
         changed |= ui.add(d).on_hover_text("How much it covers what is behind").changed();
         if !same {
             ui.weak("—");
@@ -74,4 +76,15 @@ pub fn many(ui: &mut Ui, v: &Value, same: bool) -> Option<Change> {
         }
     });
     changed.then(|| Change::All(json!(all.iter().map(|c| list(*c)).collect::<Vec<_>>())))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn looking_at_a_colour_does_not_change_it() {
+        // Über den Grenzen der Felder: 3000 hell und mehr als ganz deckend
+        let v = json!([3000, 1.5, 0, 1.5]);
+        egui::__run_test_ui(|ui| assert!(bright(ui, &v, true).is_none()));
+    }
 }

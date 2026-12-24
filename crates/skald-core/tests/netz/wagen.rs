@@ -28,7 +28,7 @@ net.on("join", function(p)
     p.figure.car.held = true
 end)
 net.move(function(e, input, dt) drive.pedals(e.car, input, dt) end)
-function go() for _, p in net.players do p.figure.car.held = false end end
+function go(stop) for _, p in net.players do p.figure.car.held = stop == true end end
 "#;
 /// Gibt Gas und lenkt in Bögen auf die Wand zu
 const BOT: &str = r#"
@@ -36,10 +36,22 @@ return function()
     return { x = math.sin(time.now * 1.7) * 0.4, y = 1 }
 end
 "#;
+/// Bremst, bis es fast steht. Danach nicht weiter, sonst führe es rückwärts
+const BRAKE: &str = r#"
+return function()
+    return { y = if net.me.figure.car.speed > 1 then -1 else 0 }
+end
+"#;
 
 #[test]
 fn the_own_car_answers_at_once_and_agrees_with_the_server() {
-    let files = [("net.toml", NET), ("scenes/s.toml", SCENE), ("scripts/s.luau", SCRIPT), ("bots/kreis.luau", BOT)];
+    let files = [
+        ("net.toml", NET),
+        ("scenes/s.toml", SCENE),
+        ("scripts/s.luau", SCRIPT),
+        ("bots/kreis.luau", BOT),
+        ("bots/bremse.luau", BRAKE),
+    ];
     let a = world_of("netz_wagen", &files);
     let mut p = Party::new(&a, &opts(2, 0.03, 80, true)).unwrap();
     run(&mut p, &a, 3.0);
@@ -57,9 +69,13 @@ fn the_own_car_answers_at_once_and_agrees_with_the_server() {
     for g in r["players"].as_array().unwrap() {
         assert!(g["corrected_m"].as_f64().unwrap() < 6.0 && g["corrections"].as_f64().unwrap() < 90.0, "{g}");
     }
-    p.guests.iter_mut().for_each(|g| g.game.set_bot(&a, None).unwrap());
+    // Der eigene Wagen ist dem Server um den Weg der Leitung voraus. Vergleichen lässt sich erst, wenn alle stehen
+    p.guests.iter_mut().for_each(|g| g.game.set_bot(&a, Some("bremse")).unwrap());
     run(&mut p, &a, 6.0);
+    say(&mut p.host, "go(true)");
+    run(&mut p, &a, 3.0);
     for k in 0..2 {
+        assert!(speed(&mut p.guests[k], "return net.me.figure.car.kmh").abs() < 1.0);
         let at = format!("return net.players[{}].figure.pos.x", k + 1);
         let (there, here) = (speed(&mut p.host, &at), speed(&mut p.guests[k], &at));
         assert!((there - here).abs() < 0.3, "{there} {here}");
