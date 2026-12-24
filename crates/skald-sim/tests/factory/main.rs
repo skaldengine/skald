@@ -69,14 +69,15 @@ fn building_costs_money_and_can_be_taken_back() {
 }
 #[test]
 fn what_is_missing_is_named() {
+    let works = WORKS.replace("\r\n", "\n");
     // Ohne Windrad fängt nichts an: Der Bohrer für die Kohle braucht selbst Strom
-    let dark = WORKS.replace("kind = \"windmill\"\npos = [-9.5, 0.5]", "kind = \"pole\"\npos = [-9.5, 0.5]");
+    let dark = works.replace("kind = \"windmill\"\npos = [-9.5, 0.5]", "kind = \"pole\"\npos = [-9.5, 0.5]");
     let mut s = sim(&dark);
     seconds(&mut s, 60.0);
     let why = stuck(&s).unwrap();
     assert!(why.contains("without power") && why.contains("nothing makes power"), "{why}");
     // Ein einziger Bohrer ist zu wenig für den Ofen
-    let mut s = sim(&WORKS.replace(
+    let mut s = sim(&works.replace(
         "[recipe.ore]                    # one run: whole numbers, and how long it takes\n\
          makes = { ore = 1 }\nseconds = 1",
         "[recipe.ore]\nmakes = { ore = 1 }\nseconds = 3",
@@ -84,7 +85,7 @@ fn what_is_missing_is_named() {
     seconds(&mut s, 120.0);
     let why = stuck(&s).unwrap();
     assert!(why.contains("ore") && why.contains("drill"), "{why}");
-    let e = SimDesc::read(&[("w.toml".into(), WORKS.replace("speed = 2 ", "speed = 9 "))], &[]).unwrap_err();
+    let e = SimDesc::read(&[("w.toml".into(), works.replace("speed = 2 ", "speed = 9 "))], &[]).unwrap_err();
     assert!(format!("{e:#}").contains("needs [time] tick"), "{e:#}");
 }
 #[test]

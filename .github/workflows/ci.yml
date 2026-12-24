@@ -44,7 +44,7 @@ jobs:
       - name: Bauen
         run: cargo build --release --locked
       - name: Tests
-        run: cargo test --release --locked --workspace
+        run: cargo test --release --locked --workspace --no-fail-fast
       - name: Shader
         run: scripts/check_shaders.sh
       # Wer ein Spiel baut, braucht weder dieses Repository noch Rust. Alles hier läuft ohne Grafikkarte
@@ -78,7 +78,7 @@ jobs:
       - name: Bauen
         run: cargo build --release --locked
       - name: Tests
-        run: cargo test --release --locked --workspace
+        run: cargo test --release --locked --workspace --no-fail-fast
       - name: Shader
         run: scripts/check_shaders.sh
       - name: Engine packen und damit außerhalb des Repositorys ein Spiel anlegen, prüfen und durchspielen
