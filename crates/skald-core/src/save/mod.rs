@@ -10,6 +10,7 @@ mod here;
 mod line;
 mod look;
 mod room;
+mod seam;
 mod slots;
 mod thing;
 mod tune;

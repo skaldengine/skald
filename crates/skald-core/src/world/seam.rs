@@ -1,5 +1,5 @@
 //! Naht zwischen zwei Szenen: Figuren, Teilchen und Kamera wandern ohne Schnitt in die nächste Welt hinüber.
-use super::{AudioCmd, Entity, World};
+use super::{Attach, AudioCmd, Body, Entity, Mount, World};
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
 use std::sync::Arc;
@@ -33,16 +33,26 @@ pub struct Moved {
 impl World {
     /// Aus der alten Welt übernehmen, was der nahtlose Wechsel verlangt. Sie ist danach nicht mehr zu gebrauchen.
     pub fn take_over(&mut self, old: &mut World, s: &Seam) -> Result<()> {
+        // Zuerst alle Namen: Stimmt einer nicht, ist die alte Welt noch heil
         let mut ids = vec![];
         for n in &s.carry {
             let from = old.find(n).with_context(|| format!("carry: there is nothing called '{n}' in this scene"))?;
             let to = self
                 .find(n)
                 .with_context(|| format!("carry: scenes/{}.toml has no entity called '{n}'", self.scene_name))?;
-            self.inherit(old, from, to, s.shift)?;
+            let kind = |w: &World, id: u32| w.get(id).and_then(|e| e.char.as_ref()).map(|c| c.name.clone());
+            let (was, is) = (kind(old, from), kind(self, to));
+            ensure!(was == is, "carry: '{n}' is a different character in the next scene ({was:?} and {is:?})");
             ids.push((from, to));
-            self.hand_over(old, from, to, s.shift);
         }
+        for &(from, to) in &ids {
+            self.inherit(old, from, to, s.shift);
+        }
+        for k in 0..ids.len() {
+            self.hand_over(old, ids[k], s.shift, &mut ids);
+        }
+        self.tie(old, &ids);
+        ids.iter().for_each(|i| self.arrived(old, *i));
         (self.cam, self.cut, self.fade) = (old.cam, false, old.fade);
         self.cam.pos += s.shift;
         self.cam.target += s.shift;
@@ -75,16 +85,8 @@ impl World {
         Ok(())
     }
     /// Zustand eines Dings auf sein Gegenstück übertragen
-    fn inherit(&mut self, old: &mut World, from: u32, to: u32, shift: Vec3) -> Result<()> {
-        let (Some(a), Some(b)) = (old.get_mut(from), self.get_mut(to)) else { return Ok(()) };
-        let kind = |e: &Entity| e.char.as_ref().map(|c| c.name.clone());
-        ensure!(
-            kind(a) == kind(b),
-            "carry: '{}' is a different character in the next scene ({:?} and {:?})",
-            a.name,
-            kind(a),
-            kind(b)
-        );
+    fn inherit(&mut self, old: &mut World, from: u32, to: u32, shift: Vec3) {
+        let (Some(a), Some(b)) = (old.get_mut(from), self.get_mut(to)) else { return };
         std::mem::swap(&mut b.char, &mut a.char);
         if let Some(c) = &mut b.char {
             c.shift(shift);
@@ -93,38 +95,74 @@ impl World {
         b.go_on(a);
         b.dress(a);
         b.place(a, shift);
-        Ok(())
     }
-    /// Was am Ding hängt: Gleichnamiges übernehmen, Zusätzliches mitbringen, Abgelegtes weglassen
-    fn hand_over(&mut self, old: &mut World, from: u32, to: u32, shift: Vec3) {
+    /// Was am Ding hängt, und was daran wieder hängt: Gleichnamiges übernehmen, Zusätzliches mitbringen, Abgelegtes
+    /// weglassen. `ids`: alles, was schon da ist
+    fn hand_over(&mut self, old: &World, (from, to): (u32, u32), shift: Vec3, ids: &mut Vec<(u32, u32)>) {
         let hangs = |e: &Entity, id: u32| e.attach.as_ref().is_some_and(|a| a.parent == id);
         let mut mine: Vec<u32> = self.entities.iter().filter(|e| hangs(e, to)).map(|e| e.id).collect();
-        let had: Vec<u32> = old.entities.iter().filter(|e| hangs(e, from)).map(|e| e.id).collect();
-        for id in had {
-            let a = old.get(id).unwrap();
-            if a.char.is_some() || !self.models.contains_key(&a.model) && !a.model.is_empty() {
+        mine.retain(|m| !ids.iter().any(|i| i.1 == *m));
+        for a in old.entities.iter().filter(|e| hangs(e, from)) {
+            let known = a.model.is_empty() || self.models.contains_key(&a.model);
+            if a.char.is_some() || !known || ids.iter().any(|i| i.0 == a.id) {
                 continue;
             }
             let same = mine.iter().position(|m| self.get(*m).is_some_and(|b| b.name == a.name && b.model == a.model));
-            let id = match same {
-                Some(k) => mine.swap_remove(k),
-                None => {
-                    let id = self.add(&a.name, &a.model);
-                    if let Some(p) = &a.sprite
-                        && let Err(e) = self.set_sprite(id, &p.desc)
-                    {
-                        log::warn!("carry: '{}' comes along without its picture, {e:#}", a.name);
-                    }
-                    id
-                }
-            };
+            let took = || self.took(&a.name, &a.model, to).filter(|t| !ids.iter().any(|i| i.1 == *t));
+            let here = same.map(|k| mine.swap_remove(k)).or_else(took);
+            let id = here.unwrap_or_else(|| self.add(&a.name, &a.model));
             let b = self.get_mut(id).unwrap();
             b.dress(a);
             b.place(a, shift);
-            b.attach = a.attach.clone();
-            b.attach.as_mut().unwrap().parent = to;
+            if here.is_none() {
+                self.unpack(old, a, id, shift);
+            }
+            ids.push((a.id, id));
+            self.hand_over(old, (a.id, id), shift, ids);
         }
         mine.into_iter().for_each(|id| self.remove(id));
+    }
+    /// Einem Ding, das es hier noch nicht gab und schon an seinem Platz steht, alles Weitere geben
+    fn unpack(&mut self, old: &World, a: &Entity, id: u32, shift: Vec3) {
+        if let Some(p) = &a.sprite
+            && let Err(e) = self.set_sprite(id, &p.desc)
+        {
+            log::warn!("carry: '{}' comes along without its picture, {e:#}", a.name);
+        }
+        let b = self.get_mut(id).unwrap();
+        (b.tags, b.saved, b.effect) = (a.tags.clone(), a.saved.clone(), a.effect.clone());
+        (b.climb, b.breaks, b.falls, b.ladder) = (a.climb, a.breaks, a.falls, a.ladder.clone());
+        b.body = a.body.as_ref().map(|b| Body { on: false, ..b.clone() });
+        if let Some(b) = &a.body
+            && let Err(e) = self.collider(id, b.on)
+        {
+            log::warn!("carry: '{}' comes along without its collider, {e:#}", a.name);
+        }
+        if let Some(mut s) = old.own_effect(a.id).cloned() {
+            (s.id, s.follow) = (self.new_id(), Some(id));
+            s.shift(shift);
+            self.fx.sources.push(s);
+        }
+    }
+    /// Dieselben Träger und Reittiere wie vorher, unter ihren neuen Nummern. Was nicht mitkam, trägt niemanden mehr
+    fn tie(&mut self, old: &World, ids: &[(u32, u32)]) {
+        let new = |id: u32| ids.iter().find(|i| i.0 == id).map(|i| i.1);
+        for &(from, to) in ids {
+            let hung = old.get(from).and_then(|e| e.attach.clone());
+            let hung = hung.and_then(|a| Some(Attach { parent: new(a.parent)?, ..a }));
+            let Some(e) = self.get_mut(to) else { continue };
+            if hung.is_some() {
+                e.attach = hung;
+            }
+            if let Some(c) = &mut e.char
+                && let Some(m) = c.mount
+            {
+                c.mount = new(m.on).map(|on| Mount { on, ..m });
+                if c.mount.is_none() {
+                    (c.anim.saddle, c.grounded) = (None, false);
+                }
+            }
+        }
     }
 }
 impl Entity {
@@ -148,11 +186,13 @@ impl Entity {
         (self.light, self.fire, self.paint) = (a.light.clone(), a.fire, a.paint.clone());
         // Wischer meldet das neue Skript selbst wieder an
         self.decals = Arc::new(a.decals.iter().filter(|d| d.wipe.is_none()).cloned().collect());
-        (self.channels, self.shade) = (a.channels, a.shade.clone());
+        (self.channels, self.shade, self.unseen) = (a.channels, a.shade.clone(), a.unseen);
     }
     fn place(&mut self, a: &Entity, shift: Vec3) {
         (self.pos, self.rot, self.scale) = (a.pos + shift, a.rot, a.scale);
-        self.prev = glam::Mat4::from_translation(shift) * a.prev;
+        (self.prev, self.shown) = (glam::Mat4::from_translation(shift) * a.prev, a.shown);
+        // Auf diese Stelle der Welt zeigt seine Lampe
+        self.light.iter_mut().filter_map(|l| l.target.as_mut()).for_each(|t| *t += shift);
     }
 }
 

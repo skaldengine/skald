@@ -63,6 +63,11 @@ impl Source {
             warned: false,
         }
     }
+    /// Nach einem nahtlosen Szenenwechsel: Es geht am neuen Ort weiter
+    pub fn shift(&mut self, by: Vec3) {
+        self.pos += by;
+        self.last += by;
+    }
     fn on(&self) -> bool {
         let real = self.pos.is_finite() && self.rot.is_finite();
         self.rate > 0.0 && self.scale > 0.0 && !self.hidden && real

@@ -92,16 +92,16 @@ impl World {
             self.memory.scene = self.setting();
         }
     }
+    /// Was ein Skript hinstellte und in den Spielstand soll. Es gehört zur Szene und heißt der Reihe nach
+    pub(super) fn made(&self) -> impl Iterator<Item = (String, &Entity, &(EntityDesc, Thing))> {
+        let all = self.entities.iter().filter_map(|e| Some((e, &**e.saved.as_ref()?)));
+        all.enumerate().map(|(n, (e, s))| (format!("+{}", n + 1), e, s))
+    }
     /// Unterschiede einer Szene oder Zone aufschreiben
     fn note(&self, place: &str) -> Map<String, Value> {
         let Some(base) = self.memory.base.get(place) else { return Map::new() };
-        // Was ein Skript hinstellte, gehört zur Szene und heißt der Reihe nach
         let own = place == self.scene_name;
-        let made: Vec<(String, &Entity, &(EntityDesc, Thing))> = {
-            let all = own.then(|| self.entities.iter()).into_iter().flatten();
-            let all = all.filter_map(|e| Some((e, &**e.saved.as_ref()?)));
-            all.enumerate().map(|(n, (e, s))| (format!("+{}", n + 1), e, s)).collect()
-        };
+        let made: Vec<_> = if own { self.made().collect() } else { vec![] };
         let mut keys: HashMap<u32, &str> = base.iter().map(|(id, k, _)| (*id, &k[..])).collect();
         keys.extend(made.iter().map(|(k, e, _)| (e.id, &k[..])));
         // Am Träger zählt nur die Lage zu ihm. Er kann auch aus der Szene oder einer anderen Zone sein
@@ -165,7 +165,7 @@ impl World {
             all.remove(place);
         }
     }
-    fn base(&self, id: u32) -> Option<(&str, &(u32, String, Thing))> {
+    pub(super) fn base(&self, id: u32) -> Option<(&str, &(u32, String, Thing))> {
         self.memory.base.iter().find_map(|(p, l)| Some((&p[..], l.iter().find(|b| b.0 == id)?)))
     }
     /// Szene oder Zone, in deren Datei dieses Ding steht

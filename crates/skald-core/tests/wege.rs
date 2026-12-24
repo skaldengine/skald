@@ -2,8 +2,14 @@
 //! Spielstand. Es soll überall dasselbe können.
 mod hilfe;
 
+use glam::Vec3;
 use hilfe::{game, puppe, run};
-use skald_core::{assets::Assets, script::Game};
+use skald_core::{
+    assets::Assets,
+    scene::SceneDesc,
+    script::Game,
+    world::{Mount, Seam, World},
+};
 
 fn begin(name: &str, scene: &str, more: &[(&str, &str)]) -> (Assets, Game) {
     let files = [&[("scenes/s.toml", scene), ("scripts/s.luau", "")][..], more].concat();
@@ -41,7 +47,7 @@ fn a_prefab_from_a_script_brings_its_ropes_and_rooms() {
     let more = [("prefabs/lantern.toml", lantern), ("scripts/s.luau", script)];
     let (a, mut g) = begin("wege_prefab", "preload = [\"lantern\"]\n", &more);
     run(&mut g, &a, 90);
-    let lamps = |g: &Game| -> Vec<glam::Vec3> {
+    let lamps = |g: &Game| -> Vec<Vec3> {
         g.world.borrow().entities.iter().filter(|e| e.name == "lamp").map(|e| e.pos).collect()
     };
     let rooms = |g: &Game| -> Vec<f32> { g.world.borrow().yard.volumes.iter().map(|v| v.desc.pos.x).collect() };
@@ -68,8 +74,8 @@ fn a_zone_takes_along_what_its_things_point_at() {
     let (_, g) = begin("wege_zone", zone, &[("scenes/hof.toml", hof), ("characters/vine.toml", vine)]);
     let w = g.world.borrow();
     let of = |n: &str| w.get(w.find(n).unwrap()).unwrap();
-    assert_eq!(of("lamp").light.as_ref().unwrap().target, Some(glam::Vec3::new(1.0, 0.0, -40.0)));
-    let near = |p: glam::Vec3, x: f32, y: f32| assert!(p.distance(glam::Vec3::new(x, y, -40.0)) < 0.5, "{p}");
+    assert_eq!(of("lamp").light.as_ref().unwrap().target, Some(Vec3::new(1.0, 0.0, -40.0)));
+    let near = |p: Vec3, x: f32, y: f32| assert!(p.distance(Vec3::new(x, y, -40.0)) < 0.5, "{p}");
     let (vine, bridge) = (of("vine").rope.as_ref().unwrap(), of("bridge").rope.as_ref().unwrap());
     near(vine.p[0], 0.0, 3.0);
     near(*bridge.p.last().unwrap(), 8.0, 3.0);
@@ -117,4 +123,74 @@ fn a_scene_loads_the_pictures_of_its_cloth() {
     let more = [("scenes/s.toml", "preload = [\"mast\"]\n"), ("scripts/s.luau", ""), ("materials.toml", silk)];
     let a = game("wege_stoff", &[&more[..], &[("prefabs/mast.toml", flag)]].concat());
     assert!(a.needs_of("s").unwrap().sets.contains("silk"));
+}
+#[test]
+fn what_somebody_holds_goes_through_a_seam_and_back() {
+    let scene = "[[entity]]\nname = \"hero\"\ncharacter = \"vine\"\n[[entity]]\nname = \"cart\"\nmodel = \"wurm\"\n";
+    let vine = "model = \"wurm\"\nbody = \"spine\"\nidle = \"ruhe\"\nradius = 0.3\nheight = 1\n";
+    let begins = "function start()
+        if store.began then return end
+        store.began = true
+        local torch = world:spawn{ name = 'torch', effect = 'campfire', save = true, tags = { 'lit' } }
+        torch:attach(world:find('hero'))
+        world:spawn{ name = 'spark', light = { kind = 'spot', target = { 0, 0, 4 } } }:attach(torch)
+    end";
+    let files = [
+        ("game.toml", "title = \"t\"\nstart = \"s\"\n[save]\nremember = \"all\"\n"),
+        ("scenes/s.toml", scene),
+        ("scenes/t.toml", scene),
+        ("characters/vine.toml", vine),
+        ("scripts/s.luau", begins),
+        ("scripts/t.luau", ""),
+    ];
+    let a = game("wege_naht", &files);
+    let mut g = Game::new(&a, "s", Default::default()).unwrap();
+    run(&mut g, &a, 3);
+    let whole = |g: &Game, scene: &str, x: f32| {
+        let w = g.world.borrow();
+        assert_eq!(w.scene_name, scene);
+        let one = |n: &str| {
+            let all: Vec<_> = w.entities.iter().filter(|e| e.name == n).collect();
+            assert_eq!(all.len(), 1, "{n} in {scene}");
+            all[0]
+        };
+        let (hero, torch, spark) = (one("hero"), one("torch"), one("spark"));
+        assert!((hero.pos.x - x).abs() < 0.1, "{} instead of {x}", hero.pos.x);
+        assert_eq!([torch, spark].map(|e| e.attach.as_ref().map(|a| a.parent)), [Some(hero.id), Some(torch.id)]);
+        assert_eq!(w.fx.sources.iter().map(|s| s.follow).collect::<Vec<_>>(), [Some(torch.id)]);
+        assert!(torch.saved.is_some() && torch.tags == ["lit"]);
+        spark.light.as_ref().unwrap().target.unwrap().x
+    };
+    assert_eq!(whole(&g, "s", 0.0), 0.0);
+    g.eval("world:load('t', { shift = v3(-8, 0, 0), carry = { 'hero' } })").unwrap();
+    run(&mut g, &a, 1);
+    assert_eq!(whole(&g, "t", -8.0), -8.0);
+    // Zurück an einer anderen Stelle als der, an der es hinausging
+    g.eval("world:find('hero').pos = v3(3, 0, 0)").unwrap();
+    run(&mut g, &a, 2);
+    g.eval("world:load('s', { shift = v3(8, 0, 0), carry = { 'hero' } })").unwrap();
+    run(&mut g, &a, 1);
+    assert_eq!(whole(&g, "s", 11.0), 0.0);
+}
+#[test]
+fn a_seat_that_stays_behind_carries_nobody() {
+    let scene = "[[entity]]\nname = \"cart\"\nmodel = \"wurm\"\n[[entity]]\nname = \"hero\"\ncharacter = \"vine\"\n";
+    let other = "[[entity]]\nname = \"rock\"\nmodel = \"wurm\"\n";
+    let vine = "model = \"wurm\"\nbody = \"spine\"\nidle = \"ruhe\"\nradius = 0.3\nheight = 1\n";
+    let next = format!("{other}{scene}");
+    let files = [("scenes/s.toml", scene), ("scenes/t.toml", &next[..]), ("characters/vine.toml", vine)];
+    let a = game("wege_sitz", &files);
+    let on = |carry: &[&str]| {
+        let world = |n: &str| World::new(&a, n, SceneDesc::load(&a, n).unwrap(), 1).unwrap();
+        let (mut old, mut new) = (world("s"), world("t"));
+        let (hero, cart) = (old.find("hero").unwrap(), old.find("cart").unwrap());
+        let seat = Mount { on: cart, k: 1.0, rate: 0.0, side: 1.0, from: Vec3::X, turn: 0.0, place: None, chair: None };
+        old.get_mut(hero).unwrap().char.as_mut().unwrap().mount = Some(seat);
+        let carry = carry.iter().map(|n| n.to_string()).collect();
+        new.take_over(&mut old, &Seam { shift: Vec3::ZERO, carry, data: Default::default() }).unwrap();
+        let on = new.get(new.find("hero").unwrap()).unwrap().char.as_ref().unwrap().mount.map(|m| m.on);
+        on.map(|id| new.get(id).unwrap().name.clone())
+    };
+    assert_eq!(on(&["hero"]), None);
+    assert_eq!(on(&["hero", "cart"]).as_deref(), Some("cart"));
 }

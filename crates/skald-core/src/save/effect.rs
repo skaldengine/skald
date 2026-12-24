@@ -18,7 +18,7 @@ struct Now {
 }
 impl World {
     /// Seine Quelle, solange sie läuft
-    fn own_effect(&self, id: u32) -> Option<&Source> {
+    pub(crate) fn own_effect(&self, id: u32) -> Option<&Source> {
         let name = &self.get(id)?.effect.as_ref()?.name;
         self.fx.sources.iter().find(|s| s.follow == Some(id) && s.name == *name)
     }
