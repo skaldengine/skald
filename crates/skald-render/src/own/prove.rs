@@ -35,7 +35,9 @@ impl Shelf {
     }
     /// Gibt es ihn, nur taugt er gerade nicht? Wer ihn nennt, hat keinen Fehler gemacht
     pub fn is_broken(&self, name: &str) -> bool {
-        self.faults.contains_key(name)
+        // Eine Datei, die niemand lesen kann, hat auch keine Fassungen mehr
+        let whole = || name.split_once(':').is_some_and(|n| self.faults.contains_key(n.0) && self.find(name).is_none());
+        self.faults.contains_key(name) || whole()
     }
     /// Textursätze, die dieser Shader mit diesen Werten braucht. Ist er kaputt, zählen alle Namen
     pub fn sets<'a>(&'a self, name: &str, s: &'a Shade) -> Vec<&'a String> {
@@ -67,8 +69,9 @@ impl Shelf {
         }
         for s in self.shaders.clone() {
             let name = s.name.clone();
+            let part = s.parts().1.map_or_else(String::new, |v| format!("\n(in the variant '{v}')"));
             if let Err(e) = alone(self, vec![s]).compile_solid(paths) {
-                self.set_aside(&name, format!("{e:#}"));
+                self.set_aside(&name, format!("{e:#}{part}"));
             }
         }
         // Jeder für sich taugt, nur zusammen geht es nicht: Dann ist nicht zu sagen, an wem es liegt

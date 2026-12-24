@@ -91,6 +91,50 @@ void surface(inout Surface s, Point p, Values v) {
 
 All but the first parameter can be left out. An image that is not set is white and flat.
 
+### Variants of one shader
+
+A wall that is clean here, mossy there and shot through elsewhere can be one file. A line for each variant names it and the words that it switches on. `shaders/walls.slang`:
+
+```c
+#pragma variant mossy MOSS
+#pragma variant ruined MOSS HOLES STEPS=4
+
+struct Values {
+    float3 clay = float3(.45, .16, .09);
+#if MOSS
+    float grown = .5;
+#endif
+}
+
+void surface(inout Surface s, Point p, Values v) {
+    s.color = v.clay;
+#if MOSS
+    s.color = lerp(s.color, float3(.09, .14, .03), smoothstep(1 - v.grown, 1.1 - v.grown, noise(p.world * 2)));
+#endif
+}
+
+#if HOLES
+bool hole(Point p, Values v) { return noise(p.local * STEPS) < .3; }
+#endif
+```
+
+`materials.toml`:
+
+```toml
+[wall]
+shader = "walls"
+
+[old_wall]
+shader = "walls:mossy"
+values = { grown = 0.7 }
+```
+
+`walls:mossy` can stand wherever the name of a shader can: in materials, scenes, effects and scripts. A word without a number is 1, `STEPS=4` can be used like any number. `#if WORD`, `#if !WORD`, `#ifdef WORD` and `#ifndef WORD` with `#else` decide what belongs to which variant. A value may exist in one of them only, and so may a whole function: here only `walls:ruined` has a `hole`, and the other walls stay closed and as cheap as any wall. A file can have up to 16 variants.
+
+**Nothing stutters at the first use.** All shaders of a game and all their variants are compiled before its first picture, and `skald build` packs them ready to run. A script may therefore switch at any moment, with `e:paint{ wall = "old_wall" }` for one thing, and only a number changes. The price is paid once: each variant takes its time to compile while you develop. So take a `bool` or a number in `struct Values` for what is only a little more or less, and a variant for what brings functions, textures or a lot of computing that the others should not carry.
+
+`skald recipe bricks --save` is such a wall, clean, mossy and with bricks missing.
+
 ### What a point knows
 
 | Field of `p` | Meaning |

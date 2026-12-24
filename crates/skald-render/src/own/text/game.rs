@@ -1,5 +1,5 @@
 //! Der Text aller Shader des Spiels, jeder in seinem Namensraum, und dahinter die Schalter über sie alle.
-use super::super::{Does, Kind, OwnShader, Shelf};
+use super::super::{Does, Kind, OwnShader, Shelf, variant};
 use anyhow::{Result, ensure};
 use std::collections::BTreeSet;
 
@@ -32,7 +32,7 @@ impl Spliced {
                 self.text += "\n";
                 continue;
             }
-            if t.starts_with("#pragma once") {
+            if t.starts_with("#pragma once") || variant::is_line(t) {
                 self.text += "\n";
                 continue;
             }
@@ -51,9 +51,13 @@ pub(super) fn game(shelf: &Shelf) -> Result<String> {
     let (mut top, mut all) = (BTreeSet::new(), String::new());
     for s in &shelf.shaders {
         let mut one = Spliced::default();
-        one.add(shelf, &s.text, &s.label, &mut vec![format!("{}.slang", s.name)])?;
+        for (word, v) in &s.switches {
+            one.text += &format!("#define {word} {v}\n");
+            one.macros.insert(word.clone());
+        }
+        one.add(shelf, &s.text, &s.label, &mut vec![format!("{}.slang", s.parts().0)])?;
         top.append(&mut one.engine);
-        all += &format!("namespace own {{ namespace s_{} {{\n", s.name);
+        all += &format!("namespace own {{ namespace {} {{\n", s.space());
         if s.values.is_empty() {
             all += "struct Values { int none; };\n";
         }
@@ -90,27 +94,27 @@ pub(super) fn game(shelf: &Shelf) -> Result<String> {
     let mut out: String = top.iter().map(|f| format!("#include \"{f}\"\n")).collect();
     out += &all;
     out += &switch(shelf, "void own_surface_of(Frame* f, uint nr, uint at, inout own::Surface s, own::Point p)", |s| {
-        s.does.surface.then(|| format!("own::s_{0}::surface(s, p, own::s_{0}::load_values(f, at)); break;", s.name))
+        s.does.surface.then(|| format!("own::{0}::surface(s, p, own::{0}::load_values(f, at)); break;", s.space()))
     });
     out += &switch(shelf, "void own_decal_of(Frame* f, uint nr, uint at, inout own::Surface s, own::Point p)", |s| {
-        s.does.decal.then(|| format!("own::s_{0}::decal(s, p, own::s_{0}::load_values(f, at)); break;", s.name))
+        s.does.decal.then(|| format!("own::{0}::decal(s, p, own::{0}::load_values(f, at)); break;", s.space()))
     });
     if shelf.shaders.iter().any(|s| s.does.water) {
         out += &switch(shelf, "void own_water_of(Frame* f, uint nr, uint at, inout own::Water w, own::Point p)", |s| {
-            s.does.water.then(|| format!("own::s_{0}::water(w, p, own::s_{0}::load_values(f, at)); break;", s.name))
+            s.does.water.then(|| format!("own::{0}::water(w, p, own::{0}::load_values(f, at)); break;", s.space()))
         });
     }
     out += "/// In Metern in der Welt\n";
     out += &switch(shelf, "float3 own_move_of(Frame* f, uint nr, uint at, own::Point p)", |s| {
-        s.does.moves.then(|| format!("return own::s_{0}::move(p, own::s_{0}::load_values(f, at));", s.name))
+        s.does.moves.then(|| format!("return own::{0}::move(p, own::{0}::load_values(f, at));", s.space()))
     });
     out += &switch(shelf, "bool own_hole_of(Frame* f, uint nr, uint at, own::Point p)", |s| {
-        s.does.holes.then(|| format!("return own::s_{0}::hole(p, own::s_{0}::load_values(f, at));", s.name))
+        s.does.holes.then(|| format!("return own::{0}::hole(p, own::{0}::load_values(f, at));", s.space()))
     });
     let drawn = |has: fn(Does) -> bool, kind: &str, name: &str| {
         let head = format!("float4 own_{name}_of(Frame* f, uint nr, uint at, own::{kind} p)");
         switch(shelf, &head, |s| {
-            has(s.does).then(|| format!("return own::s_{0}::{name}(p, own::s_{0}::load_values(f, at));", s.name))
+            has(s.does).then(|| format!("return own::{0}::{name}(p, own::{0}::load_values(f, at));", s.space()))
         })
     };
     if more {
@@ -122,17 +126,17 @@ pub(super) fn game(shelf: &Shelf) -> Result<String> {
     }
     if speck {
         out += &switch(shelf, "void own_speck_of(Frame* f, uint nr, uint at, inout own::Speck p)", |s| {
-            s.does.speck.then(|| format!("own::s_{0}::speck(p, own::s_{0}::load_values(f, at)); break;", s.name))
+            s.does.speck.then(|| format!("own::{0}::speck(p, own::{0}::load_values(f, at)); break;", s.space()))
         });
     }
     if screen {
         out += &switch(shelf, "float3 own_screen_of(Frame* f, uint nr, uint at, own::Pixel p)", |s| {
-            s.does.screen.then(|| format!("return own::s_{0}::screen(p, own::s_{0}::load_values(f, at));", s.name))
+            s.does.screen.then(|| format!("return own::{0}::screen(p, own::{0}::load_values(f, at));", s.space()))
         });
     }
     if light {
         out += &switch(shelf, "float3 own_light_of(Frame* f, uint nr, uint at, own::Lit p)", |s| {
-            s.does.light.then(|| format!("return own::s_{0}::light(p, own::s_{0}::load_values(f, at));", s.name))
+            s.does.light.then(|| format!("return own::{0}::light(p, own::{0}::load_values(f, at));", s.space()))
         });
     }
     Ok(out)

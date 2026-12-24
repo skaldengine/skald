@@ -131,6 +131,7 @@ Small shaders that games often need. `skald recipe` lists them, `skald recipe ho
 | `life` | Cells that live and die, the Game of Life | A material and a `[[compute]]` |
 | `waves` | Rings run out where something falls in | A material and a `[[compute]]` |
 | `fireflies` | Thousands of lights that follow a place and flee | A `[[compute]]` |
+| `bricks` | A wall without a texture: clean, mossy, or with bricks missing | A material |
 | `dissolve` | Burns away with a glowing edge | A material |
 | `snowcap` | Snow, moss or ash on all that faces up | A material |
 | `xray` | Walls open in front of the hero | A material |
@@ -159,6 +160,7 @@ They are yours then: change them as you like.
 | Glow | Emission | Emissive Color | `EMISSION` | `s.glow` |
 | Smoothness | Smoothness | Roughness | `ROUGHNESS` | `s.rough` is 1 − smoothness |
 | Parameter | `Properties` | Scalar, Vector Parameter | `uniform` | A line in [`struct Values`](shaders.md#values) |
+| Variants | `#pragma multi_compile`, keywords | Static switches in material instances | `#ifdef`, a second file | [`#pragma variant`](shaders.md#variants-of-one-shader), all of them ready when the game starts |
 | For one thing | `MaterialPropertyBlock` | Dynamic Material Instance, Custom Primitive Data | `instance uniform` | [`e:shade{…}`](shaders.md#from-a-script) |
 | For all that wear it | `material.SetFloat` | Material Parameter Collection | `set_shader_parameter` | `world:shade("name", {…})` |
 | Texture | `SAMPLE_TEXTURE2D` | Texture Sample | `texture(t, UV)` | `Image` in `Values`, `v.image.color(p)` |

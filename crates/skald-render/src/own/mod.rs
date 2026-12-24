@@ -14,6 +14,7 @@ mod table;
 #[cfg(test)]
 mod tests;
 mod text;
+mod variant;
 
 pub(crate) use given::names;
 pub use given::{Given, Shade};
@@ -26,7 +27,7 @@ pub(crate) use stock::{OwnMat, Owned};
 pub(crate) use table::{Rows, Table, flags};
 
 use anyhow::{Result, anyhow, ensure};
-use parse::{Head, read};
+use parse::{Head, bare, read};
 use skald_gpu::{OWN, Own, vk};
 use std::{collections::BTreeMap, path::PathBuf};
 
@@ -42,11 +43,14 @@ pub struct ShaderFile {
 /// Ein Shader für 3D
 #[derive(Clone, Debug, PartialEq)]
 pub struct OwnShader {
+    /// Mit Fassung, wenn es eine ist: `bricks:mossy`
     pub name: String,
     pub label: String,
     pub values: Vec<OwnValue>,
     pub does: Does,
     text: String,
+    /// Schalter seiner Fassung mit ihrem Wert
+    switches: Vec<(String, String)>,
 }
 /// Alle Shader eines Spiels, nach Namen sortiert. Ihre Nummer auf der Karte ist ihr Platz plus eins
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -69,15 +73,46 @@ pub(crate) fn is_effect(text: &str) -> bool {
 }
 
 impl OwnShader {
-    /// `None`: für 2D oder zum Einbinden
-    fn read(f: &ShaderFile, text: &str) -> Result<Option<Self>> {
-        let Head { does, values } = read(text)?;
-        if !does.any() {
-            return Ok(None);
+    /// Er selbst und seine Fassungen. Leer: für 2D oder zum Einbinden
+    fn read(f: &ShaderFile, text: &str) -> Result<Vec<Self>> {
+        let clean = bare(text);
+        let all = variant::all(&clean)?;
+        ensure!(
+            all.len() == 1 || !is_effect(text),
+            "a shader for 2D has no variants. Remove `#pragma variant` and write a `bool` value"
+        );
+        let (words, mut out) = (variant::words(&all), vec![]);
+        for v in &all {
+            let text = variant::settle(text, &clean, v, &words)?;
+            let Head { does, values } = read(&text).map_err(|e| match &v.name {
+                Some(n) => anyhow!("{e:#} (in the variant '{n}')"),
+                None => e,
+            })?;
+            if !does.any() {
+                continue;
+            }
+            let plain = |c: char| c.is_ascii_alphanumeric() || c == '_';
+            let fine = f.name.chars().all(plain);
+            ensure!(fine, "rename the file, the name of a shader may only have letters, digits and _");
+            let name = v.name.as_ref().map_or_else(|| f.name.clone(), |n| format!("{}:{n}", f.name));
+            out.push(Self { name, label: f.label.clone(), values, does, text, switches: v.switches.clone() });
         }
-        let plain = |c: char| c.is_ascii_alphanumeric() || c == '_';
-        ensure!(f.name.chars().all(plain), "rename the file, the name of a shader may only have letters, digits and _");
-        Ok(Some(Self { name: f.name.clone(), label: f.label.clone(), values, does, text: text.into() }))
+        ensure!(
+            all.len() == 1 || !out.is_empty(),
+            "it names variants but has none of the functions the engine calls, `skald docs shaders` lists them"
+        );
+        Ok(out)
+    }
+    /// Name der Datei und der Fassung
+    pub fn parts(&self) -> (&str, Option<&str>) {
+        self.name.split_once(':').map_or((self.name.as_str(), None), |(f, v)| (f, Some(v)))
+    }
+    /// Sein Namensraum. Die Länge vorn hält `a__b` und die Fassung `b` von `a_` auseinander
+    fn space(&self) -> String {
+        match self.parts() {
+            (f, Some(v)) => format!("v{}_{f}_{v}", f.len()),
+            (f, None) => format!("s_{f}"),
+        }
     }
 }
 impl Shelf {
@@ -124,6 +159,22 @@ impl Shelf {
         self.find(name).ok_or_else(|| {
             if let Some(why) = self.faults.get(name) {
                 return anyhow!("{why}");
+            }
+            let base = name.split(':').next().unwrap_or_default();
+            if let Some((_, label)) = self.sources.get(&format!("{base}.slang")) {
+                let all = self.shaders.iter().map(OwnShader::parts).filter(|p| p.0 == base);
+                let all: Vec<_> = all.filter_map(|p| Some(format!("{base}:{}", p.1?))).collect();
+                if base != name {
+                    return anyhow!(
+                        "{label} has no variant '{}'. It has: {}. A line `#pragma variant {} WORD` in it adds one",
+                        &name[base.len() + 1..],
+                        if all.is_empty() { "none".into() } else { all.join(", ") },
+                        &name[base.len() + 1..]
+                    );
+                }
+                if !all.is_empty() {
+                    return anyhow!("{label} does nothing without one of its variants, write {}", all.join(" or "));
+                }
             }
             if let Some((_, label)) = self.sources.get(&format!("{name}.slang")) {
                 return anyhow!(

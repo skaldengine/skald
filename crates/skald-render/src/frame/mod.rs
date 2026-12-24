@@ -94,7 +94,8 @@ impl Renderer {
         self.res.stream(cmd, now, self.levels.turn)?;
         self.fields.prepare(&mut self.res, v, now, !self.live)?;
         self.res.sync(cmd);
-        if v.land.is_some() {
+        // Wer einen eigenen Boden hat, bekommt ihn gleich beim ersten Bild und nicht erst mitten im Spiel
+        if v.land.is_some() || self.res.own.grounds() {
             let (stuck, own) = (self.res.has_decals(), self.res.own.grounds() || self.res.own.stickers());
             self.passes.geometry.want_land(&mut self.pipelines, stuck, own)?;
         }
