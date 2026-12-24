@@ -14,6 +14,7 @@ mod slots;
 mod stock;
 mod stream;
 mod supply;
+mod thrift;
 
 pub use ahead::Ahead;
 pub use img::Img;

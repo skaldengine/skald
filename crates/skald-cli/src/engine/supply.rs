@@ -1,5 +1,6 @@
 //! Nachschub neben dem Spiel: Hintergrund-Threads lesen Netze und Texturen, packen sie aus und legen sie fertig auf die
 //! Karte. Das Spiel hängt sie nur noch ein und wartet auf nichts.
+use super::detail::LEAST;
 use anyhow::Result;
 use skald_asset::quietly;
 use skald_core::assets::Cooker;
@@ -164,8 +165,17 @@ impl Hand {
     fn make(&mut self, j: &Job, names: &Names, soon: bool) -> Result<Piece> {
         Ok(match j {
             Job::Set(n, top) => {
-                let (t, full) = if soon { self.cook.set_soon(n, *top)? } else { self.cook.set_fit(n, *top)? };
-                Piece::Set(n.clone(), SetImages::ready(&mut self.l, n, &t, full)?)
+                let mut top = *top;
+                loop {
+                    let (t, full) = if soon { self.cook.set_soon(n, top)? } else { self.cook.set_fit(n, top)? };
+                    let before = self.l.gpu.refusals();
+                    match SetImages::ready(&mut self.l, n, &t, full) {
+                        Ok(s) => break Piece::Set(n.clone(), s),
+                        // Kein Platz mehr auf der Karte: gröber, statt aufzugeben
+                        Err(_) if top > LEAST && self.l.gpu.refusals() > before => top = (top / 4).max(LEAST),
+                        Err(e) => return Err(e),
+                    }
+                }
             }
             Job::Mesh(n) => {
                 Piece::Mesh(n.clone(), Box::new(GpuMesh::ready(&mut self.l, n, self.cook.mesh(n)?, names)?))

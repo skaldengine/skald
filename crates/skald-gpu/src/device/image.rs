@@ -172,8 +172,6 @@ impl Gpu {
         unsafe {
             let raw = self.dev.create_image(&ci, None)?;
             let alloc = self
-                .alloc
-                .lock()
                 .allocate(&AllocationCreateDesc {
                     name: d.name,
                     requirements: self.dev.get_image_memory_requirements(raw),

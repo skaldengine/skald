@@ -91,6 +91,7 @@ pub struct Gpu {
     imm_pool: Mutex<vk::CommandPool>,
     /// Siehe [`Self::memory`]
     asked: Mutex<Option<(Instant, (u64, u64))>>,
+    refused: Mutex<memory::Refused>,
     pub(crate) trail: Option<trail::Trail>,
     /// Siehe [`Self::world`]
     pub(crate) world: Mutex<Option<Arc<crate::Accel>>>,
@@ -161,6 +162,7 @@ impl Gpu {
             waited: AtomicU64::new(0),
             rested: AtomicU64::new(0),
             asked: Mutex::new(None),
+            refused: Default::default(),
             trail: None,
             dev,
         };

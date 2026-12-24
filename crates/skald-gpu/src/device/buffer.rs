@@ -68,8 +68,6 @@ impl Gpu {
             let mut req = self.dev.get_buffer_memory_requirements(raw);
             req.alignment = req.alignment.max(256);
             let alloc = self
-                .alloc
-                .lock()
                 .allocate(&AllocationCreateDesc {
                     name,
                     requirements: req,

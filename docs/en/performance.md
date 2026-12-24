@@ -15,7 +15,7 @@ gpu_budget_ms = 15   # optional, default 90 % of the frame time
 - **Hiding.** Clusters outside the view or behind something else are not drawn. A block of 64 plants that was hidden in the last picture is not looked at plant by plant, only checked once more as a whole, so nothing appears late.
 - **Resolution.** In a window, the internal resolution moves between 45 and 75 percent of the output. It drops when frames arrive late and the card is over budget, and rises when there is room. The result is reconstructed to full size over several frames, see [Upscaling](upscaling.md).
 - **Light.** Rays are traced at the internal resolution and denoised. Instances that would be smaller than about three pixels are left out of ray tracing.
-- **Streaming.** Textures are loaded only as fine as they appear on screen, and become finer as the camera approaches. Models and textures arrive on a background thread. When graphics memory gets tight, everything becomes a little coarser instead of failing.
+- **Streaming.** Textures are loaded only as fine as they appear on screen, and become finer as the camera approaches. Models and textures arrive on a background thread. When graphics memory gets tight, everything becomes a little coarser instead of failing, see [memory](#when-graphics-memory-is-short).
 - **Assets.** Meshes, textures and shaders are converted once and stored in `cache/`. Only what changed is converted again.
 
 The player chooses a [quality](settings.md#quality), and the first start chooses it for them. Build and measure at `high`, which is what the dev mode shows, then look at `low` once: `skald settings graphics.preset low`.
@@ -138,6 +138,18 @@ skald perf --memory            # GPU time, and the largest allocations of graphi
 `ram_mb.private` is what belongs only to this program. Windows counts graphics memory in it as well, so subtract `vram_mb` to see what the game itself holds. When all programs together have used up what the computer has, some of them crash, so this is the number to watch. The shape of a model that others collide with (`collider` with `mesh`) and that plants grow on is held once, however often the model stands in the scene and in whatever size.
 
 A texture set at 4096 × 4096 takes about 64 MB of graphics memory, at 2048 × 2048 about 16 MB. Only the part that can be seen is loaded: a set that appears no closer than 20 m away takes a few MB. The engine uses at most 84 percent of the memory and releases what no scene needs from 60 percent on. Repeated models cost memory only once.
+
+### When graphics memory is short
+
+A card with 6 GB, or one that other programs fill, gets the same picture with less detail. This happens in stages, each before the next is needed:
+
+1. Textures become coarser until the game stays within its share (`graphics.texture_memory`). What no scene needs has gone before.
+2. Pages of geometry and ray tracing meshes stop growing while less than 4 percent of the memory that Windows allows is free. Fine parts that were not used for a moment go, and the allowed error rises a little.
+3. If the card still refuses, that one buffer or picture goes to main memory. The game gets slower instead of ending, says so in the log, and leaves less to textures from then on.
+
+Only when main memory is full as well does the game end with a message that names what did not fit.
+
+To see your game on a smaller card than yours, set `SKALD_VRAM` to its megabytes: `SKALD_VRAM=6000 skald shot --memory -o small.png`. Everything above then happens as if the card had no more.
 
 ## Start
 
