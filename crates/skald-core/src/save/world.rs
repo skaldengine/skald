@@ -121,6 +121,7 @@ impl World {
             self.note_broken(*id, &mut m);
             self.note_effect(*id, &mut m);
             self.note_car(*id, &mut m);
+            self.note_moor(*id, &mut m);
             if !m.is_empty() {
                 out.insert(k.clone(), Value::Object(m));
             }
@@ -131,6 +132,7 @@ impl World {
             self.note_broken(e.id, &mut m);
             self.note_effect(e.id, &mut m);
             self.note_car(e.id, &mut m);
+            self.note_moor(e.id, &mut m);
             m.insert("new".into(), serde_json::to_value(&s.0).unwrap_or_default());
             out.insert(k.clone(), Value::Object(m));
         }

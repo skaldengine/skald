@@ -14,7 +14,8 @@ In a save are:
 
 - `store`, and with it [facts, quests and belongings](quests.md)
 - every entity of the scene whose position, rotation, scale, visibility, name, glow, light with all its values, [channels](lights.md), fire, tint, dirt, snow, `dissolve`, [paint](materials.md), `climb`, [shader values](shaders.md#from-a-script), model, [effect](effects.md) (over or stopped, or with another rate, color or values), collider (also one from [`e:loosen`](physics.md) or changed with `e:nature`) or attachment differs from the scene file, those that are cracked or broken, and those that are gone. Of a broken thing the parts that still stand and large pieces come back, small rubble does not. In a 2D scene also its picture with order, outline and the other values of `sprite`, the clip it shows, whether it is flipped, its `gravity`, and what a script turned, reached for or swapped on a [figure of parts](2d.md#figures-of-parts-and-bones)
-- [joints, ropes and vehicles](physics.md) of the scene: which joints are torn, cut or removed, where the links of a rope are, and the motor, length and strength a script gave a joint. Joints from `world:join` belong to your script
+- [joints, ropes and vehicles](physics.md) of the scene: which joints are torn, cut or removed, where the links of a rope are, and the motor, length and strength a script gave a joint. Joints from `world:joint` belong to your script
+- the line of a boat from `e:moor`
 - [cars](cars.md): tyres with wear and punctures, fuel, damage, scratches, dirt, lost parts, lights, and laps with their times. Like everything that moves, a car stands still after loading. Its driver, and a race of `skald/race`, belong to your script
 - in a 2D scene: tiles of a [map](2d.md#tiles) that a script has changed, what it changed with `canvas:set`, `canvas:layer` and `canvas:air`, and which links of the scene it cut
 - entities from `world:spawn` with `save = true`
@@ -28,7 +29,7 @@ In a save are:
 - the music: the track of `play_music`, or the piece of [`music:play`](sound.md) with the part and intensity a script gave it. It begins again after `start()`, unless `start()` has chosen another one
 - a small picture without the interface
 
-Not in a save: running coroutines, local variables, other loops, effects from `fx:play`, marks from `fx:decal` and those a hit leaves, [snapshots](sound.md) and values of `audio:set`, and what a character is doing at that moment: its clip, a jump, a [ladder or rope](traversal.md) it climbs. It is put where it was and begins from there: whoever hung on a ladder falls. A figure that lay dead without a mind of `skald/ai` stands again: keep that in `store` or remove it. Whoever stands in a volume enters it again, so `enter` fires once more. `world.restored` is true in `start()` after loading. Do not build up things a second time then:
+Not in a save: running coroutines, local variables, other loops, effects from `fx:play`, marks from `fx:decal` and those a hit leaves, tears and pins of [cloth](physics.md), [snapshots](sound.md) and values of `audio:set`, and what a character is doing at that moment: its clip, a jump, a [ladder or rope](traversal.md) it climbs. It is put where it was and begins from there: whoever hung on a ladder falls. A figure that lay dead without a mind of `skald/ai` stands again: keep that in `store` or remove it. Whoever stands in a volume enters it again, so `enter` fires once more. `world.restored` is true in `start()` after loading. Do not build up things a second time then:
 
 ```lua
 -- loops that start() does not name fade out within a second

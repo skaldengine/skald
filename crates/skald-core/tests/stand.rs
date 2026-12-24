@@ -142,12 +142,13 @@ fn an_effect_that_was_stopped_does_not_begin_again() {
 }
 #[test]
 fn mood_gravity_water_and_volumes_stay() {
-    let scene = "[[water]]\nname = \"lake\"\npos = [0, 1, 0]\nsize = [20, 20]\n[[volume]]\nname = \"fan\"\n\
+    let scene = "[[water]]\nname = \"lake\"\npos = [0, 1, 0]\nsize = [20, 20]\n\
+                 [[entity]]\nname = \"punt\"\npos = [0, 1, 0]\nboat = {}\n[[volume]]\nname = \"fan\"\n\
                  size = [1, 1, 1]\nwind = [0, 5, 0]\n[[volume]]\nname = \"trap\"\nsize = [1, 1, 1]\n";
     let files = [("scenes/s.toml", scene), ("scripts/s.luau", ""), ("moods/red.toml", "fog = 0.3\n")];
     let a = game("stand_welt", &files);
     let mut g = Game::new(&a, "s", Default::default()).unwrap();
-    let change = "world:mood('red', 0); world:gravity(v3(0, -2, 0)); world:pool('lake'):tide(3, 0); \
+    let change = "world:find('punt'):moor(v3(1, 1, 0), 2); world:mood('red', 0); world:gravity(v3(0, -2, 0)); world:pool('lake'):tide(3, 0); \
                   world:volume('fan').wind = v3(1, 0, 0); world:volume('trap'):remove()";
     g.eval(change).unwrap();
     run(&mut g, &a, 2);
@@ -158,6 +159,8 @@ fn mood_gravity_water_and_volumes_stay() {
     let mut g = again(&g, &a);
     run(&mut g, &a, 2);
     assert_eq!(g.eval(state).unwrap(), was);
+    let w = g.world.borrow();
+    assert_eq!(w.phys.moored(w.find("punt").unwrap()).map(|m| m.1), Some(2.0));
 }
 #[test]
 fn the_music_goes_on_after_loading_and_in_the_next_scene() {
