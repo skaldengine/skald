@@ -1,5 +1,5 @@
 //! Räume: wer hineingeht, und was darin auf lose Dinge wirkt.
-use super::Stir;
+use super::{Stir, Yard};
 use crate::{
     scene::VolumeDesc,
     world::{CHAR, Event, LOOSE, World},
@@ -15,6 +15,12 @@ pub struct Volume {
     pub inside: BTreeSet<u32>,
 }
 
+impl Yard {
+    /// Zur Luft `base`, die überall weht, kommt an dieser Stelle die der Räume
+    pub(in crate::world) fn air(&self, base: Vec3, p: Vec3) -> Vec3 {
+        self.volumes.iter().filter(|v| v.desc.on).fold(base, |w, v| w + v.desc.air(p))
+    }
+}
 impl World {
     pub fn volume(&mut self, desc: VolumeDesc) -> Result<u32> {
         desc.check()?;

@@ -121,8 +121,7 @@ impl World {
         flows.eyes.extend(self.cameras().map(|c| c.pos));
         flows.air(self.dt, &|p| {
             let covered = self.phys.ray(p, Vec3::Y, 25.0, None).is_some();
-            let drafts = self.wind_at(p) - Vec3::new(1.6, 0.0, 0.7) * self.scene.env.wind;
-            self.wind() * if covered { 0.08 } else { 1.0 } + drafts
+            self.yard.air(self.wind() * if covered { 0.08 } else { 1.0 }, p)
         });
         self.fx.flows = flows;
     }
