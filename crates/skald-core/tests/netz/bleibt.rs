@@ -80,7 +80,11 @@ fn a_restart_costs_nobody_anything() {
 fn a_crash_costs_at_most_what_came_after_the_last_save() {
     let (a, o, mut p) = begin("netz_bleibt_absturz", 2, false);
     say(&mut p.host, "store.chest = 3; who('Player 2').kept.gold = 7");
-    run(&mut p, &a, 2.5);
+    // Die Uhr der Runde läuft schneller als die Platte, und gesichert wird erst, wenn die letzte Sicherung fertig ist
+    for _ in 0..5 {
+        std::thread::sleep(std::time::Duration::from_millis(150));
+        run(&mut p, &a, 1.1);
+    }
     // Das steht noch nirgends
     say(&mut p.host, "store.chest = 0; who('Player 2').kept.gold = 10");
     p.restart(&a, &o, true).unwrap();

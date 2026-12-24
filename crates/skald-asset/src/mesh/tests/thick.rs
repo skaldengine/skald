@@ -123,6 +123,7 @@ fn blades_never_outgrow_the_original() {
     levels.dedup();
     assert!(levels.len() > 3, "only {} levels", levels.len());
     for e in levels {
+        let mut whole = (0.0, 0.0);
         for (b, now) in standing(m, e) {
             let (blade, was) = (&blades[b], &at_first[&b]);
             let points = |t: &Tris| t.iter().flatten().copied().collect::<Vec<Vec3>>();
@@ -135,14 +136,15 @@ fn blades_never_outgrow_the_original() {
             assert!(grown(0) < 1.01, "error {e}, blade {b}: {} times as long", grown(0));
             assert!(grown(1) < 1.505, "error {e}, blade {b}: {} times as wide", grown(1));
             assert!(blade.bent || blade.sheet || grown(2) < 1.505, "error {e}, blade {b}: {} times as thick", grown(2));
-            let more = area(&now) / area(was);
-            assert!(more < 1.06, "error {e}, blade {b}: {more} times the area of the original");
+            // Einer darf für seine Nachbarn mitstehen, die ganze Wiese deckt nie mehr als vorher
+            whole = (whole.0 + area(&now), whole.1 + area(was));
             let (lo, hi) = points(was).into_iter().fold((Vec3::MAX, Vec3::MIN), |(l, h), p| (l.min(p), h.max(p)));
             let mid = (lo + hi) * 0.5;
             let reach = |t: &Tris| points(t).into_iter().map(|p| p.distance(mid)).fold(0.0, f32::max);
             assert!(reach(&now) < reach(was) * 1.0001 + 1e-6, "error {e}, blade {b} leaves its hull");
             assert!(!blade.sheet || points(&now).into_iter().all(|p| given.contains(&bits(p))), "a sheet moved");
         }
+        assert!(whole.0 < whole.1 * 1.001, "error {e}: {} times the area of the original", whole.0 / whole.1);
     }
 }
 

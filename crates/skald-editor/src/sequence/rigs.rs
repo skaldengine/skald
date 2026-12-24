@@ -108,11 +108,11 @@ mod tests {
     }
     #[test]
     fn a_rail_has_an_even_pace() {
-        let p = [Vec3::ZERO, Vec3::X, Vec3::X * 10.0];
+        let p = [Vec3::ZERO, Vec3::X * 3.0, Vec3::X * 10.0];
         let q = [0.0, 0.25, 0.5, 0.75, 1.0].map(|k| Rail::new(&p).unwrap().at(k).x);
         let d: Vec<f32> = q.windows(2).map(|w| w[1] - w[0]).collect();
         assert!(d.iter().all(|x| (x - 2.5).abs() < 0.3), "{d:?}");
         let r = Rail::new(&p).unwrap();
-        assert!((r.mark(1) - 1.0).abs() < 0.1 && (r.mark(2) - r.long()).abs() < 1e-4, "{}", r.mark(1));
+        assert!((r.mark(1) - 3.0).abs() < 0.1 && (r.mark(2) - r.long()).abs() < 1e-4, "{}", r.mark(1));
     }
 }
