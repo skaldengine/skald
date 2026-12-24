@@ -142,7 +142,14 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
         attempt(lua, |w| {
             let c = n.map(|n| w.clip(t.0, &n)).transpose().map_err(err)?;
             let Some(e) = w.get_mut(t.0) else { return Ok(()) };
-            let m = figure(e)?.anim.motion();
+            let who = figure(e)?;
+            if !who.anim.rig.human() {
+                return bad(
+                    "e:overlay needs a human skeleton. Give the animation `upper = true` in anims/ and play it \
+                            with e:play, then the legs go on",
+                );
+            }
+            let m = who.anim.motion();
             match c {
                 None => m.lift(&slot, fade),
                 Some(c) => {

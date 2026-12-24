@@ -38,7 +38,7 @@ Press F2, type `stone` and Enter. Scripts find the thing by this name.
 local stone = world:find("stone")
 ```
 
-and this one inside the function, above the last `end` of the file:
+and this one as the first line inside that function, directly below `function tick(dt)`:
 
 ```lua
     stone.yaw = time.now * 40 -- degrees: one turn takes nine seconds
@@ -373,13 +373,15 @@ You sit with the first player. The row above the picture shows everybody with th
 
 Every player calculates a whole game, so four players and the server cost five times the time of one on the processor. The graphics card draws only the one you see. *Play from the camera* always plays alone.
 
+A game that saves does so in a folder of its own while you play here, `cache/editor/<game>/saves`: neither the saves of `skald play` nor those of the finished game change, and they are still there tomorrow. *Play* › *Delete the saves from playing here* begins afresh. What you set in the options menu of the game counts until the editor closes.
+
 The panels work while playing. What you change, add or delete is in the running game at once, except rows of a `[[place]]` and scatter, which follow after stopping. After stopping, a bar below asks whether to keep these changes. It goes away when you change something else, then they are kept.
 
 Scripts, shaders and textures reload as in `skald dev`: save the file in your text editor, and the running game has it. *File* › *Open the script of the scene* opens the one that belongs to the scene, Ctrl+P and a part of its name any other.
 
 ## Saving
 
-Ctrl+S writes the files. Until then, the game in the editor uses the unsaved texts. Every 20 seconds they are also written to `cache/editor/<game>/unsaved.json`. If the editor crashes, it offers them at the next start: *Bring back* is one step you can undo, *Ask next time* (also Escape) keeps the backup.
+Ctrl+S writes the files. Until then, the game in the editor uses the unsaved texts. Every 20 seconds they are also written to `cache/editor/<game>/unsaved.json`. If the editor crashes, it offers them at the next start: *Bring back* is one step you can undo, *Ask next time* (also Escape) keeps the backup. A project can be open once at a time: a second editor says that it is open already, and in which process, and touches neither the files nor the backup.
 
 If a file cannot be written, because it is write-protected or the disk is full, the message names it. All other files are saved, and what is not saved stays open, with its orange dot. If the backup fails too, the editor says so and tries again.
 

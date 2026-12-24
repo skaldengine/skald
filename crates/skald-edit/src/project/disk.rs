@@ -65,7 +65,7 @@ impl Project {
                 bad.push(format!("{file} was changed by someone else and cannot be read at the moment: {e}"));
                 continue;
             }
-            match self.put(&file) {
+            match self.put_down(&file) {
                 Ok(()) => s.files.push(file),
                 Err(e) => bad.push(format!("{e:#}")),
             }
@@ -77,7 +77,7 @@ impl Project {
         }
         Ok(s)
     }
-    fn put(&mut self, file: &str) -> Result<()> {
+    fn put_down(&mut self, file: &str) -> Result<()> {
         let (path, f) = (self.game.join(file), self.files.get_mut(file).context("not open")?);
         let crlf = f.disk.as_ref().is_some_and(|d| d.crlf);
         if f.is_gone() || f.is_blank() && file.matches('/').count() > 1 {

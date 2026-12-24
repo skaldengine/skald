@@ -46,6 +46,7 @@ pub fn opts() -> Opts {
         bones: None,
         range: None,
         round: false,
+        replace: false,
         credit: None,
     }
 }

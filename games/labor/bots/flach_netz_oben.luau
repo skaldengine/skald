@@ -1,8 +1,9 @@
 -- scene: flach_netz_oben
 -- net: players=2 loss=4 delay=80 jitter=16
 -- time: 60
--- 2D von oben über eine schlechte Leitung: Zwei Funken färben zusammen zehnmal einen Kristall um, rollen dabei und
--- stoßen durch die Kisten in der Mitte. Keiner darf in einem Felsen stecken, und die Kisten müssen sich bewegt haben.
+-- 2D von oben über eine schlechte Leitung: Zwei Funken färben zusammen zehnmal einen Kristall um und rollen dabei.
+-- Der eine schiebt zuerst die Kisten in der Mitte nach oben. Danach laufen beide denselben Ring entlang: Liefen sie
+-- einander entgegen, stünden sie sich an den Kisten für immer im Weg. Keiner darf in einem Felsen stecken.
 local net = require("skald/net")
 local woke, moved = 0, false
 local crates, home = world:all("flach_crate"), {}
@@ -12,22 +13,24 @@ end
 net.on("flach_wake", function() woke += 1 end)
 net.on("closed", function(why) fail("the connection ended: " .. why) end)
 
--- Erst durch die Mitte, damit die Kisten etwas zu tun bekommen
-local through = false
+local crystals, turn = world:all("flach_crystal"), nil
 local function goal(e)
-    if not through then
-        local mid = v2(12, if net.me.id == 1 then 7.4 else 4.8)
-        through = vector.magnitude(mid - e.pos) < 0.8 or time.now > 15
-        return mid
+    if net.me.id % 2 == 1 and not moved and time.now < 20 then
+        -- Unter die Kisten und dann gegen sie
+        return if math.abs(e.pos.x - 12.2) > 0.3 then v2(12.2, 4.2) else v2(12.2, 9)
     end
-    local best, far
-    for _, c in world:all("flach_crystal") do
-        local d = vector.magnitude(c.pos - e.pos)
-        if c.net.by ~= net.me.id and (not far or d < far) then
-            best, far = c.pos + v2(0, 0.4), d
+    if not turn then
+        turn = 1
+        for i, c in crystals do
+            if vector.magnitude(c.pos - e.pos) < vector.magnitude(crystals[turn].pos - e.pos) then turn = i end
         end
     end
-    return best or e.pos
+    -- Sie stehen in der Reihenfolge der Szene, einmal im Kreis. Was schon seine Farbe hat, lässt er aus
+    for _ = 1, #crystals do
+        if crystals[turn].net.by ~= net.me.id then break end
+        turn = turn % #crystals + 1
+    end
+    return crystals[turn].pos + v2(0, 0.4)
 end
 return function()
     local e = net.me and net.me.figure
@@ -45,7 +48,8 @@ return function()
     if woke >= 10 and moved then
         pass(`{woke} crystals, corrections {net.stats().corrections}`)
     elseif time.now > 55 then
-        fail(`only {woke} crystals in 55 s, the crates moved: {moved}`)
+        local where = `{math.floor(at.x * 10) / 10}, {math.floor(at.y * 10) / 10}`
+        fail(`only {woke} crystals in 55 s, the crates moved: {moved}, the figure is at {where}`)
     end
     local to = goal(e) - e.pos
     local far = vector.magnitude(to)

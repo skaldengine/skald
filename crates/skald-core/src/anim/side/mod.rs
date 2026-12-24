@@ -13,6 +13,7 @@ pub(super) use twist::angle;
 use super::{
     animator::{Animator, Frame},
     math::{FWD, damp, mix},
+    own::Stage,
     rig::Rig,
 };
 use glam::{Quat, Vec3};
@@ -192,6 +193,7 @@ impl Animator {
                 self.global[b].0 = h.turn(self.global[b].0, &self.global, &self.side.fists).normalize();
             }
         }
+        self.play_own(&Stage { rig, i: f.i, dt: f.dt, ry: f.ry, fixed: &[] });
         if !self.worn {
             self.swing(f);
         }

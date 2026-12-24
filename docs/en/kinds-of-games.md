@@ -33,6 +33,8 @@ Without `--kind` it is `thirdperson`. For anything that people play with each ot
 
 All of them run at once, without downloads: models, textures and sounds are generated into the game folder as ordinary files. All of them can be played with the keyboard and with a gamepad, show their keys on the screen for the first seconds, and have a pause menu with a new start and the settings. `README.md` in the new game lists the keys and says what to change first. All of them pass `skald check`, and a bot plays each of them to its end in `skald test`.
 
+Whoever would rather build a small game file by file than read a finished one follows [Your first action game](first-3d-game.md), [Your first 2D game](2d.md#your-first-2d-game) or [Your first multiplayer game](first-online-game.md).
+
 ## In a landscape of your own
 
 `skald land sketch "river from the north, village on the plateau" --land valley --scene` writes a landscape of 2 × 2 km into a game you have, and a scene in which its character walks there: [A first landscape](land.md#a-first-landscape). It fits `thirdperson` and `story`, which have a character, trees and grass. Others get plain colours for what they lack.

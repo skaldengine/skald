@@ -21,11 +21,54 @@ wolf.vel = dir_of(wolf.yaw) * 9     -- gallops. An animal moves where it looks, 
 
 The scene `vierbeiner` of the game `labor` shows all of this: `skald --game labor dev --scene vierbeiner`.
 
+## An animal from an asset pack
+
+Most packs bring a wolf together with its animations. Those play as they were made:
+
+```sh
+skald import wolf.glb                               # model, characters/wolf.toml, and every animation as a clip
+skald import wolf_anims --motions --library wolf    # more animations for it, from a folder or a single file
+```
+
+The import prints which clips it wrote to `anims/wolf.toml`:
+
+```toml
+[idle]
+motion = "wolf/idle"
+[run]
+motion = "wolf/run_cycle"
+loop = true
+[bite]
+motion = "wolf/bite"
+```
+
+- **Standing.** `idle` of the character names the clip. The import puts a recorded one there if one is called `idle` or `stand`.
+- **Walking and running.** Clips called `walk`, `trot`, `canter`, `run` or `gallop` are gaits. The engine sees from the feet how fast each is meant, picks the one for the speed of the animal, plays it faster or slower to fit and blends from one to the next with the feet in time. One gait is enough. Clips with other names go into the list `gaits` in `[beast]`. Between standing and the slowest gait the two are mixed. An animal without recorded gaits walks as computed by the engine.
+- **Everything else.** `wolf:play("bite")` fades in and out over whatever the animal does and reports `done` and its events. If the wolf moves ahead in the recording, the character moves along. `wolf:base("swim")` keeps a loop on, moving or not, until `wolf:base("idle")`.
+
+| Key of a clip with a `motion` | Meaning |
+|---|---|
+| `motion` | `"library/name"`, listed by `skald motions` |
+| `from`, `to` | Only this part, in seconds |
+| `loop` | Repeat it. Rounds do so by themselves |
+| `speed` | For a gait: m/s, if the feet do not tell it or tell it wrong |
+| `upper` | Only neck, head and what hangs on them, the legs keep walking |
+| `event` | As in every clip: `[{ t = 0.4, name = "an" }]` |
+
+Clips with keys and clips with a motion can stand in the same file. Those with keys, like the bite [below](#clips), are differences from the computed gait and show it while they play.
+
+What to know:
+
+- The recording decides about the feet. They are not held on steps and stones, the body only tilts with the slope. For rough ground set `gaits = []`: then the engine walks and the recordings are for the rest.
+- Turning on the spot shows the standing clip.
+- Files that only have animations need the same bones with the same names, in the same resting pose as the model. If too few match or they lie elsewhere, the character says so when it loads.
+- If the model came without a usable [skeleton for an animal](#the-skeleton), such as a dragon or a fish, it can still play recordings as a [free-body creature](scene-format.md#free-body-creatures), but not choose a gait.
+
 ## The skeleton
 
 The engine finds the roles by itself. Legs are the branches that end at the ground, the head is in front, the tail behind. Names only decide where the shape is not enough: `head`, `jaw`, `ear`, `tail`, and `scapula` or `shoulder` for a shoulder blade. A leg has two or three bones and a foot. Use three for paws and hooves, thigh, shin and metatarsus: the lowest bone folds and unfolds with the length of the leg. The model stands on y = 0 and looks along −z, with all bones unrotated in the rest pose.
 
-`skald import wolf.glb` recognises such skeletons, turns them to the front, prints which bone it takes for what, and writes `characters/` and `anims/` files that walk at once.
+`skald import wolf.glb` recognises such skeletons, turns them to the front, prints which bone it takes for what, and writes `characters/` and `anims/` files that walk at once, [with the animations of the file](#an-animal-from-an-asset-pack) if it has any.
 
 If a guess is wrong, name the bones:
 
@@ -37,6 +80,7 @@ If a guess is wrong, name the bones:
 | `ears`, `tail` | found | Lists |
 | `legs` | found | `[{ girdle = "scapula_l", bones = ["humerus_l", "radius_l", "carpus_l", "paw_l"] }, …]`. The last bone is the foot. |
 | `trot`, `canter`, `gallop` | from the leg length | Speeds in m/s from which these gaits begin |
+| `gaits` | those called `walk`, `trot`, `canter`, `run` or `gallop` | [Recorded](#an-animal-from-an-asset-pack) clips to walk and run with. `[]` = the engine always computes the gait |
 | `flex` | 1 | How far the back curls in a gallop |
 | `carry` | `[0, 0]` | Raise the neck when standing and when running, in degrees |
 | `tail_lift` | 0 | Raise the tail |

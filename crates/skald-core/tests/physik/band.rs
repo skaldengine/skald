@@ -40,6 +40,21 @@ fn the_tape_shows_a_wall_whole_before_it_breaks_and_in_pieces_after() {
     assert!(far(&shown, &then) < 0.3, "a piece is {} m off", far(&shown, &then));
     y.g.world.borrow_mut().reel_out();
 }
+/// Scheitert das Zeichnen, kommt niemand mehr dazu, die Aufnahme wegzunehmen
+#[test]
+fn a_step_after_a_failed_picture_goes_on_from_the_present() {
+    let mut y = Yard::new("tape_failed", SCENE);
+    y.eval("tape:keep(12)");
+    y.run(0.5);
+    y.eval("world:blast{ pos = v3(0, 1, 1), power = 9000, radius = 4 }");
+    y.run(1.5);
+    assert!(!stones(&y).is_empty());
+    y.g.world.borrow_mut().play_tape(1.8, 1.0, vec![], vec![]);
+    y.g.world.borrow_mut().reel_in();
+    assert!(stones(&y).is_empty(), "the wall is broken too early");
+    y.run(0.1);
+    assert!(!stones(&y).is_empty(), "the game went on in the past");
+}
 #[test]
 fn pieces_and_soft_bodies_are_shown_between_two_steps() {
     let mut y = Yard::new("between", SCENE);

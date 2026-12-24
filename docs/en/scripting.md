@@ -169,7 +169,7 @@ A model that no scene mentions has to be listed under `preload` in `game.toml` b
 
 ### Scene changes
 
-`world:load("cave")` is a cut: the new scene begins from its file, only `store` comes along. Loops of the old scene and its script fade out, unless the new one names them within a second. Call `world:prepare("cave")` some seconds earlier and there is no waiting.
+`world:load("cave")` is a cut: the new scene begins from its file, only `store` and the music come along. The music plays on until the new scene chooses another. Loops of the old scene and its script fade out, unless the new one names them within a second. Call `world:prepare("cave")` some seconds earlier and there is no waiting.
 
 With a second argument the change is seamless. The player walks from one scene into the next and sees nothing of it:
 
@@ -248,7 +248,7 @@ Further fields of entities with a `character`:
 | `grounded` | Stands on something. Read only |
 | `ground` | The entity it stands on, nil on terrain and in the air. Read only |
 | `sliding` | Slides down something too steep to stand on. Read only |
-| `solid` | Collide with walls and others |
+| `solid` | Collide with walls and others. Without it a character goes through both, and only the terrain carries it. In a game without terrain (`height = "none"`) whatever has a collider still does |
 | `hurtable` | Can be hit |
 | `frozen` | Stop all movement and animation |
 | `root_scale` | Scales the distance clips travel |
@@ -327,7 +327,7 @@ Exists in every script, does something in [2D scenes](2d.md): the view, layers, 
 | `input:pressed(action)` | Pressed in this frame |
 | `input:down(action)` | Held |
 | `input:consume(action)` | Use up a key press: `pressed` is false for the rest of this frame. |
-| `time.now`, `time.dt`, `time.real_dt` | |
+| `time.now`, `time.dt`, `time.real_dt` | Seconds. `time.now` begins at 0 in every scene and after loading: put into `store` how long something still lasts, not until when |
 | `time.scale` | Slow motion, 0–4 |
 | `time:hitstop(s)` | Almost stop the world for a moment |
 

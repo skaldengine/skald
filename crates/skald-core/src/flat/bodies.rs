@@ -5,7 +5,7 @@ use crate::world::{Entity, Event, FLAT, World};
 use anyhow::{Context, Result};
 use glam::{Quat, Vec2};
 use skald_scene::flat2d::{
-    BodyDesc, BodyKind, JointDesc, Mover,
+    BodyDesc, BodyKind, JointDesc, Mover, Space,
     solid::{Solid, Solids},
 };
 use std::collections::BTreeSet;
@@ -95,6 +95,19 @@ pub(super) fn stride(e: &mut Entity, all: &Solids, g: f32, dt: f32, part: Part, 
     }
     if m.crushed && part != Part::Walk {
         tell("crushed", 0.0);
+    }
+}
+/// Was ihn beim Gehen aufhielt und lose ist, schiebt er vor sich her, so gut er kann
+pub(super) fn press(e: &Entity, space: &mut Space, dt: f32) {
+    let Some(b) = e.body2.as_ref().filter(|b| b.on && !b.led && b.desc.push > 0.0) else { return };
+    let Some(m) = &b.mover else { return };
+    let [(beside, x), (above, y)] = m.against;
+    if beside != 0 {
+        space.press(beside, Vec2::X * x, b.desc.push * dt);
+    }
+    // Von der Seite gesehen hebt niemand etwas mit dem Kopf hoch
+    if above != 0 && m.top_down {
+        space.press(above, Vec2::Y * y, b.desc.push * dt);
     }
 }
 
@@ -213,6 +226,9 @@ impl World {
             let Some(b) = e.body2.as_deref_mut() else { continue };
             let part = if b.steps_ahead(dt) { Part::Carry } else { Part::All };
             stride(e, &p.stage.solids, g, dt, part, &mut self.events);
+            if part == Part::All {
+                press(e, &mut p.space, dt);
+            }
         }
     }
     /// Lose Körper fallen. Alles andere ist für sie eine Wand

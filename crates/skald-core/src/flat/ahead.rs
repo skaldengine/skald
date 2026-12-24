@@ -1,6 +1,6 @@
 //! Läufer von Mitspielern im Netz: Sie gehen nicht je Bild, sondern je Eingabe ihres Spielers, beim Server genauso wie
 //! bei ihm selbst. So stimmt beides überein, und niemand wartet auf die Leitung.
-use super::bodies::{Body2, Part, stride};
+use super::bodies::{Body2, Part, press, stride};
 use crate::world::{Entity, World};
 use glam::Vec2;
 
@@ -63,10 +63,11 @@ impl World {
     /// Eine Eingabe lang gehen, zwischen allem, was so steht wie am Ende des letzten Bildes
     pub(crate) fn drive2(&mut self, id: u32, dt: f32) {
         let Self { flat, entities, events, .. } = self;
-        let (Some(p), Some(i)) = (flat.as_ref(), entities.at(id)) else { return };
+        let (Some(p), Some(i)) = (flat.as_mut(), entities.at(id)) else { return };
         let e = &mut entities[i];
         let Some(a) = e.body2.as_mut().and_then(|b| b.ahead.as_mut()) else { return };
         a.idle = 0.0;
         stride(e, &p.stage.solids, p.desc.canvas.gravity, dt, Part::Walk, events);
+        press(e, &mut p.space, dt);
     }
 }

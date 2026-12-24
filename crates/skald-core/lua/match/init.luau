@@ -72,7 +72,7 @@ function G:change(what)
     if not same then error(`match: {self.cfg.name} and {c.name} need the same teams to follow each other`, 0) end
     require("skald/match/thing").clear(self)
     self.cfg, self.mode = c, modes[c.mode]
-    self.s.mode, self.s.plays = {}, c.name
+    self.s.mode, self.s.opened, self.s.plays = {}, nil, c.name
     for _, p in self.players do
         p.s.carries, p.s.busy = nil, false
         if not c.loadouts[p.loadout] then
@@ -194,7 +194,7 @@ function G:leave(p)
     if not i then return end
     table.remove(self.players, i)
     p.alive = false
-    if self.mode.left then self.mode.left(self, p) end
+    if self.mode.left and shooter.decides then self.mode.left(self, p) end
     if p.bot then require("skald/ai/gunner").remove(p.bot) end
     shooter.remove(p.s)
     if #self.cfg.teams == 0 then
@@ -267,7 +267,7 @@ function G:kill(p, by, ev)
         for _, q in helped do
             q.assists += 1
         end
-        if self.mode.kill then self.mode.kill(self, p, by) end
+        if self.mode.kill then self.mode.kill(self, p, by, ev) end
     elseif self.mode.drop then
         self.mode.drop(self, p)
     end

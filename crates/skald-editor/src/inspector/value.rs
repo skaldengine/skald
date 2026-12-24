@@ -74,7 +74,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field, vals: &[Value]) -
 /// Dinge und Reihen davon können in jeder Richtung anders groß sein. Prefabs, Stoffe und Seile haben nur eine Größe, und
 /// bei Bewuchs heißen zwei Zahlen von und bis
 fn has_sides(cx: &Cx, items: &[Item]) -> bool {
-    let of = |i: &Item| cx.ed.docs.p.info(i.thing).is_some_and(|i| ["entity", "place"].contains(&i.key.as_str()));
+    let of = |i: &Item| cx.ed.docs.p.sort(i.thing).is_some_and(|i| ["entity", "place"].contains(&i.key));
     items.iter().all(of)
 }
 /// Gibt es nicht. Ein Klick legt es an, der Pfeil daneben nimmt es wieder weg
