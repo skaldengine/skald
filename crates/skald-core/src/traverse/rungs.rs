@@ -17,10 +17,10 @@ const REST: [f32; 4] = [1.62, 1.62, 0.28, 0.28];
 
 #[derive(Clone, Debug)]
 pub struct Rungs {
-    id: u32,
+    pub(super) id: u32,
     /// Höhe der Sohlen entlang der Leiter
-    h: f32,
-    v: f32,
+    pub(super) h: f32,
+    pub(super) v: f32,
     pub t: f32,
     /// Sprosse, an der jedes Glied ist
     at: [i32; 4],

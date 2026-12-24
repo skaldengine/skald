@@ -50,7 +50,7 @@ pub fn headless(
         s.live();
         std::thread::sleep(Duration::from_millis(8));
     }
-    s.e.a.saves.finish();
+    s.store(true);
     Ok(())
 }
 

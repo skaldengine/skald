@@ -59,7 +59,8 @@ TUN.sprung = {
         r = if l > 0.1 then r / l else dir_of(e.yaw)
         b.flug = { a = e.pos, z = e.pos + r * clamp(l - ANG.sprung.ziel, 0.5, 14), t = 0, d = d }
         e.jump = 19 * d / 2
-        e.solid = false
+        -- Über Felsen hinweg, ohne auf einem zu landen
+        e.solid, e.sinks = false, true
         b.weite = 4.5
         W.staub(e.pos, 26, 0.4, 3.4)
         W.steine(e.pos, 12, 4)
@@ -69,7 +70,7 @@ TUN.sprung = {
     end,
     aufschlag = function(b)
         b.flug = nil
-        b.e.solid = true
+        b.e.solid, b.e.sinks = true, false
         b.weite = 0
         local p = b:spitze()
         W.einschlag(p, 1.6, b.brennt)

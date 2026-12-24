@@ -18,15 +18,15 @@ const PACE: f32 = 0.75;
 #[derive(Clone, Debug)]
 pub struct Squeeze {
     /// Längs durch die Spalte
-    dir: Vec3,
+    pub(super) dir: Vec3,
     /// Von der Wand vor der Brust weg
-    n: Vec3,
-    v: f32,
-    t: f32,
+    pub(super) n: Vec3,
+    pub(super) v: f32,
+    pub(super) t: f32,
     /// Wand vor den Knien
-    front: Option<Vec3>,
+    pub(super) front: Option<Vec3>,
     /// Sekunden, seit es weit genug ist
-    wide: f32,
+    pub(super) wide: f32,
 }
 /// Spalte an einer Stelle: Mitte zwischen den Wänden, Breite, Normale der linken Wand
 struct Gap {

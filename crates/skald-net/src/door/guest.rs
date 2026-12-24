@@ -1,6 +1,7 @@
 //! Der Gast: klopft an, meldet sich, kommt nach einer Unterbrechung von selbst zurück.
 use super::{
-    LEFT,
+    LEFT, RESTART, Wish,
+    folk::shown,
     greet::{ACCEPT, COOKIE, KNOCK, Knock, No, REFUSE, VERSION, knock, read_head},
     host::News,
     tidy,
@@ -10,34 +11,11 @@ use crate::{
     conn::{CONTROL, Conn, DATA, MOST, SILENCE},
     directory::Meeting,
     line::{Line, MS, SEC, Time},
-    secret::{Key, begin, random},
+    relay::HOST,
+    secret::{Key, begin, mix, random},
 };
 use std::net::SocketAddr;
 
-/// Wohin und als wer
-#[derive(Clone)]
-pub struct Wish {
-    pub to: SocketAddr,
-    /// Schlüssel des Servers, falls man ihn kennt. Sonst gilt der, der sich zuerst meldet
-    pub key: Option<Key>,
-    pub password: Key,
-    pub game: u64,
-    pub version: u64,
-    pub name: String,
-    pub token: String,
-    /// Bytes je Sekunde zum Server
-    pub rate: f64,
-    pub grace: Time,
-    /// Verzeichnis, das den Server bitten kann, von sich aus zu winken
-    pub meet: Option<SocketAddr>,
-    /// Nur zusehen
-    pub watch: bool,
-    /// Plätze von früher: Schlüssel des Servers und Geheimnis des Platzes. Damit kommt auch zurück, wer sein Programm
-    /// neu startet
-    pub known: Vec<(Key, [u8; 16])>,
-    /// Wer weitermacht, wenn der Server verschwindet: Adresse und Schlüssel
-    pub heir: Option<(SocketAddr, Key)>,
-}
 #[derive(Clone, Debug, PartialEq)]
 pub enum Phase {
     /// Noch niemand hat geantwortet
@@ -106,17 +84,26 @@ impl Guest {
         (self.next, self.tries, self.conn, self.called) = (0, 0, None, false);
         self.phase = Phase::Knocking;
         let mut b = [0; 256];
-        self.noise = begin(&self.wish.game.to_le_bytes(), &self.wish.password, None).ok();
+        let psk = self.wish.room.map_or(self.wish.password, |r| mix(&self.wish.password, &r));
+        self.noise = begin(&self.wish.game.to_le_bytes(), &psk, None).ok();
         let n = self.noise.as_mut().and_then(|h| h.write_message(&[], &mut b).ok()).unwrap_or(0);
         self.first = b[..n].to_vec();
     }
     pub fn pump(&mut self, line: &mut dyn Line, now: Time) {
+        line.tend(now);
         let mut buf = [0; 2048];
         for _ in 0..4096 {
             let Some((n, from)) = line.recv(&mut buf) else { break };
             self.take(&buf[..n], from, now);
         }
         self.tend(now);
+        if self.seat.is_none()
+            && let Some(r) = line.room()
+            && let Some(why) = r.fault().filter(|_| r.is_refused() || matches!(self.phase, Phase::Over(_)))
+            && self.conn.is_none()
+        {
+            self.phase = Phase::Over(why.into());
+        }
     }
     pub fn take(&mut self, data: &[u8], from: SocketAddr, now: Time) {
         if Some(from) == self.wish.meet {
@@ -156,7 +143,8 @@ impl Guest {
             _ => {
                 let m = r.blob(300).ok()?;
                 let mut h = self.noise.take()?;
-                if h.read_message(&m, &mut [0; 256]).is_err() {
+                let mut said = [0; 256];
+                let Ok(len) = h.read_message(&m, &mut said) else {
                     // Nach einem Fehler ist der Handschlag verdorben, es braucht einen neuen
                     self.odd += 1;
                     self.again();
@@ -164,7 +152,7 @@ impl Guest {
                         self.phase = Phase::Over("the password is wrong".into());
                     }
                     return None;
-                }
+                };
                 let key: Key = h.get_remote_static()?.try_into().ok()?;
                 if let Some((to, k)) = self.heir().filter(|h| h.0 == from && h.0 != self.wish.to) {
                     if k != key {
@@ -189,6 +177,10 @@ impl Guest {
                 w.text(&self.wish.token);
                 w.blob(&self.back);
                 w.bit(self.wish.watch);
+                // Nur wer Leute wiedererkennen will, erfährt etwas, und nur dieser eine Server kann es wiedererkennen
+                let asks = said[..len].first() == Some(&1);
+                let own = self.wish.own.filter(|_| asks).map(|own| shown(&own, &key));
+                w.blob(own.as_ref().map_or(&[][..], |k| &k[..]));
                 c.write(CONTROL, &w.done());
                 (self.conn, self.phase, self.odd) = (Some(c), Phase::Entering, 0);
             }
@@ -224,6 +216,12 @@ impl Guest {
         }
         self.news.extend(c.cards.drain(..).map(|data| News::Card { seat: 0, data }));
         if let Some(why) = c.closed.take() {
+            if why == RESTART && self.seat.is_some() {
+                // Gleich ist er wieder da
+                self.begun = now;
+                self.news.push(News::Lost { seat: self.seat.unwrap_or(0) });
+                return self.again();
+            }
             let Some((to, key)) = self.wish.heir.take().filter(|_| why == LEFT && self.seat.is_some()) else {
                 self.phase = Phase::Over(why);
                 return;
@@ -242,6 +240,13 @@ impl Guest {
     }
     pub fn flush(&mut self, line: &mut dyn Line, now: Time) {
         if self.phase == Phase::Knocking && now >= self.next {
+            // Solange es einen Nachfolger gibt, ist der Gastgeber noch der von vorhin
+            if self.wish.to == HOST
+                && self.wish.heir.is_none()
+                && let Some(r) = line.room()
+            {
+                r.seek_host();
+            }
             let k = Knock {
                 version: VERSION,
                 game: self.wish.game,
@@ -262,6 +267,10 @@ impl Guest {
         if let Some(c) = &mut self.conn {
             c.flush(line, self.wish.to, now);
         }
+    }
+    /// Unter dieser Nummer kennt ihn ein Server mit einer bleibenden Welt
+    pub fn who(&self) -> Option<[u8; 16]> {
+        Some(super::folk::person(&self.wish.own?, &self.wish.key?))
     }
     pub fn leave(&mut self, line: &mut dyn Line, now: Time) {
         if let Some(c) = &mut self.conn {

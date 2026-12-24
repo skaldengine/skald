@@ -17,7 +17,7 @@ impl World {
         let way = Vec3::new(to.x - from.x, 0.0, to.z - from.z);
         let (wide, tall) = (way.length() + c.desc.radius * s + 1.0, c.desc.height * s);
         let mut foot = self.phys.footing(self.height.as_deref(), id);
-        if c.solid {
+        if c.solid || !c.sinks {
             let (lo, hi) = (Vec3::new(wide, DEEP, wide), Vec3::new(wide, tall + wide, wide));
             foot = foot.within(from - lo, from + hi);
         }

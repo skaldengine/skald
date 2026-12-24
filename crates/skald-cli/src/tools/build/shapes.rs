@@ -10,9 +10,7 @@ impl Items {
     pub(super) fn models(&mut self, a: &Assets, need: &Needs) {
         for m in &need.models {
             self.add(a.cook.mesh_files(m).1, mesh(m));
-            for (f, to) in a.cook.beside_mesh(m) {
-                self.add(f, format!("cache/cooked/{to}"));
-            }
+            self.beside(a, m);
         }
     }
     pub(super) fn sets(&mut self, a: &Assets, need: &Needs) {

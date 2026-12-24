@@ -10,6 +10,7 @@ use super::{
 };
 use skald_net::{
     door::{Host, LEFT, Phase, Rules as House},
+    relay::{Bridge, is_inside},
     secret::random,
 };
 use std::net::{IpAddr, SocketAddr};
@@ -19,13 +20,16 @@ fn reach(a: SocketAddr) -> u8 {
     match a.ip() {
         IpAddr::V4(i) if i.is_loopback() => 0,
         IpAddr::V4(i) if i.is_private() || i.is_link_local() => 1,
+        // Im selben Raum bei einem Vermittler kommt jeder zu jedem
+        _ if is_inside(a) => 3,
         _ => 2,
     }
 }
 impl Net {
     /// Beim Server, einmal in der Sekunde
     pub(super) fn choose_heir(&mut self) {
-        if !self.rules.desc.hand_over {
+        // Eine Welt, die bleibt, bleibt auf ihrem Server
+        if !self.rules.desc.hand_over || self.lasting.is_some() {
             return;
         }
         let most = self.rules.desc.players;
@@ -65,8 +69,10 @@ impl Net {
     /// Beim Nachfolger: Der Server ist weg, ab jetzt lässt dieses Programm die anderen herein
     pub(super) fn succeed(&mut self) {
         let Role::Follow(f) = std::mem::replace(&mut self.role, Role::Alone) else { return };
-        let Follow { door, line, kinds, pair, peers, here, mirror, .. } = *f;
+        let Follow { door, mut line, kinds, pair, peers, here, mirror, .. } = *f;
         let (Some(pair), Some((session, epoch)), Some(me)) = (pair, here, self.me) else { return self.alone() };
+        // Der Raum und sein Code bleiben
+        line.room().into_iter().for_each(Bridge::lead);
         let (d, wish) = (&self.rules.desc, door.wish);
         let (locked, key) = (wish.password != [0; 32], pair.public);
         let mut door = Host::new(House {

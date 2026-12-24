@@ -268,6 +268,7 @@ impl Char {
             mount: None,
             attack: None,
             solid: true,
+            sinks: false,
             hurtable: true,
             stance: Stance::default(),
             frozen: false,

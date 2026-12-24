@@ -1,14 +1,16 @@
-//! Ein Bild Fortbewegung in der Welt: die Figur herausnehmen, sie entscheiden lassen, das Ergebnis zurückschreiben.
+//! Ein Schritt Fortbewegung in der Welt: die Figur herausnehmen, sie entscheiden lassen, das Ergebnis zurückschreiben.
+//! Danach die Haltung dazu, auch nach mehreren Schritten nur einmal je Bild.
 use super::{
     Frame, Travel,
     check::Report,
     clips,
     ctx::{Ctx, Me, damp, level},
+    limb::FOOT,
 };
 use crate::{
     anim::{Hold, Input},
-    phys::Touch,
-    world::{CLIMB, Char, Event, World},
+    phys::Moved,
+    world::{Char, Event, World},
 };
 use glam::{Quat, Vec3};
 
@@ -24,6 +26,20 @@ pub struct Marks {
     /// Lage des Leibs gegenüber dem aufrechten Stand in ihrer Blickrichtung, solange sie hängt, klettert oder schwimmt.
     /// Bei einem Mitspieler kommt sie vom Server
     pub(crate) lean: Option<Quat>,
+    /// Halt nach der letzten Eingabe, wenn sie je Eingabe geht
+    pub(crate) held: Option<Box<Held>>,
+    /// Der Server hält sie in diesem Zustand, und hier fehlt etwas dazu: Sie bleibt, wo er sie zeigt. 0 = nichts davon
+    pub(crate) far: u8,
+}
+/// Womit ein Schritt an einem Halt endete
+#[derive(Clone)]
+pub(crate) struct Held {
+    hold: Option<Hold>,
+    afloat: f32,
+    placed: bool,
+    vel: Vec3,
+    /// Größe gegenüber einem Menschen
+    s: f32,
 }
 /// Drehpunkt eines Leibs, der nicht steht: die Hüfte, in Metern bei Größe 1
 const HIP: f32 = 0.96;
@@ -61,6 +77,13 @@ impl Char {
 impl World {
     /// `true`: Die Figur hängt, klettert oder schwimmt, hier ist alles schon getan. Sonst geht sie auf eigenen Füßen.
     pub(crate) fn traverse(&mut self, i: usize, look: Option<Vec3>, wind: Vec3) -> bool {
+        let Some(h) = self.travel(i, false) else { return false };
+        self.stay(i, &h, look, wind);
+        true
+    }
+    /// Ein Stück weiter, noch ohne Haltung. `None`: Sie geht auf eigenen Füßen. `late`: Was in diesem Bild umzog, hat sie
+    /// schon mitgenommen
+    pub(crate) fn travel(&mut self, i: usize, late: bool) -> Option<Held> {
         let e = &mut self.entities[i];
         // Ein Skript hat sie versetzt: Was sie dort hielt, holt sie nicht zurück
         if let Some(c) = &mut e.char
@@ -69,14 +92,24 @@ impl World {
         {
             c.unhand(true);
         }
-        let Some(mut t) = e.char.as_mut().and_then(|c| c.travel.take()) else { return false };
+        let mut t = e.char.as_mut()?.travel.take()?;
         let mut me = Me::read(&self.entities[i]);
-        let cx = Ctx::new(self, &me);
+        if t.strides {
+            let c = self.entities[i].char.as_ref().unwrap();
+            t.brace(&mut me, c);
+        }
+        // Bilder ohne Eingabe holt sie jetzt nach
+        let owed = t.owed.take().map(|o| self.phys.moved_of(o.id).map_or(o, |m| Moved::of(m.id, o.from, m.to)));
+        let cx = Ctx { new: late, owed, ..Ctx::new(self, &me) };
         let was = t.attached();
         let f = t.run(&mut me, &cx);
+        t.body = match f.hold.filter(|h| !h.walks) {
+            Some(h) => h.body,
+            None => Quat::from_rotation_y(me.yaw.to_radians()),
+        };
         let after = me.clone();
         if let Some((id, load)) = f.pull {
-            self.haul(id, load, wind);
+            self.haul(id, load);
         }
         let on = t.attached();
         let c = self.entities[i].char.as_mut().unwrap();
@@ -93,52 +126,65 @@ impl World {
         for m in t.told.drain(..) {
             self.events.push(Event::Traverse { entity: after.id, what: m.what, value: m.value, speed: m.speed });
         }
-        let done = if on { self.hold_on(i, &after, &f, look, wind) } else { self.set_free(i, &after, &f, was, &t) };
-        if on || was {
-            self.weigh(i, &mut t, &after);
-        }
+        let held = if on {
+            Some(self.hold_on(i, &after, &f))
+        } else {
+            self.set_free(i, &after, &f, was, &t);
+            None
+        };
         t.ask = Default::default();
         self.entities[i].char.as_mut().unwrap().travel = Some(t);
-        done
+        if was && !on {
+            self.weigh(i);
+        }
+        held
     }
     /// Die Figur ist da, wo ihr Halt sie hinstellt
-    fn hold_on(&mut self, i: usize, me: &Me, f: &Frame, look: Option<Vec3>, wind: Vec3) -> bool {
-        let dt = self.dt;
+    fn hold_on(&mut self, i: usize, me: &Me, f: &Frame) -> Held {
         let e = &mut self.entities[i];
         (e.pos, e.rot) = (me.pos, Quat::from_rotation_y(me.yaw.to_radians()));
         let c = e.char.as_mut().unwrap();
         (c.yaw, c.vel, c.vy) = (me.yaw, level(me.vel), 0.0);
         (c.stance.last, c.stance.rope, c.stance.push) = (me.pos, me.pos, Vec3::ZERO);
         (c.stance.on, c.stance.sliding, c.stance.stood) = (0, false, false);
+        c.grounded = f.placed;
         if f.placed {
-            (c.grounded, c.stance.stood, c.stance.normal) = (true, true, Vec3::Y);
-            c.marks.hands = f.hold;
-            self.pose(i, true, me.vel, look, wind);
-            self.entities[i].char.as_mut().unwrap().marks.hands = None;
-            return true;
+            (c.stance.stood, c.stance.normal) = (true, Vec3::Y);
+        } else if let Some(h) = f.hold {
+            c.marks.lean = Some(Quat::from_rotation_y(-me.yaw.to_radians()) * h.body);
         }
-        c.grounded = false;
-        let Some(h) = f.hold else { return true };
-        c.marks.lean = Some(Quat::from_rotation_y(-me.yaw.to_radians()) * h.body);
-        let input = Input {
-            pos: me.pos + pivot(h.body, me.s),
-            yaw: me.yaw,
-            scale: e.scale.x,
-            vel: me.vel,
-            look,
-            wind: if f.afloat > 0.5 { Vec3::ZERO } else { wind },
-            airborne: true,
-            second: 0.115,
-            hold: Some(h),
-            afloat: f.afloat,
-            ..Default::default()
-        };
-        let low = me.pos.y - 1e4;
-        c.anim.solve(&input, dt, &|_, _| (low, Vec3::Y), None);
-        true
+        Held { hold: f.hold, afloat: f.afloat, placed: f.placed, vel: me.vel, s: me.s }
+    }
+    /// Haltung an diesem Halt
+    pub(crate) fn stay(&mut self, i: usize, held: &Held, look: Option<Vec3>, wind: Vec3) {
+        let dt = self.dt;
+        let e = &mut self.entities[i];
+        let c = e.char.as_mut().unwrap();
+        if held.placed {
+            c.marks.hands = held.hold;
+            self.pose(i, true, held.vel, look, wind);
+            self.entities[i].char.as_mut().unwrap().marks.hands = None;
+        } else if let Some(h) = held.hold {
+            let input = Input {
+                pos: e.pos + c.slip + pivot(h.body, held.s),
+                yaw: c.yaw,
+                scale: e.scale.x,
+                vel: held.vel,
+                look,
+                wind: if held.afloat > 0.5 { Vec3::ZERO } else { wind },
+                airborne: true,
+                second: 0.115,
+                hold: Some(h),
+                afloat: held.afloat,
+                ..Default::default()
+            };
+            let low = e.pos.y - 1e4;
+            c.anim.solve(&input, dt, &|_, _| (low, Vec3::Y), None);
+        }
+        self.weigh(i);
     }
     /// Auf eigenen Füßen: Sprünge und kleine Hilfen, den Rest macht das Laufen
-    fn set_free(&mut self, i: usize, me: &Me, f: &Frame, was: bool, t: &Travel) -> bool {
+    fn set_free(&mut self, i: usize, me: &Me, f: &Frame, was: bool, t: &Travel) {
         let e = &mut self.entities[i];
         let c = e.char.as_mut().unwrap();
         if was {
@@ -161,49 +207,31 @@ impl World {
         if let Some(most) = me.most {
             c.want = c.want.clamp_length_max(most);
         }
-        false
     }
-    fn weigh(&mut self, i: usize, t: &mut Travel, me: &Me) {
+    fn weigh(&mut self, i: usize) {
         let c = self.entities[i].char.as_mut().unwrap();
         if !c.marks.asked {
             return;
         }
-        let mut last = c.marks.last;
-        let cx = Ctx::new(self, me);
+        let (Some(mut t), mut last) = (c.travel.take(), c.marks.last) else { return };
+        let me = Me::read(&self.entities[i]);
+        let cx = Ctx::new(self, &me);
         let report = t.measure(&self.entities[i].char.as_ref().unwrap().anim, &mut last, &cx);
         let c = self.entities[i].char.as_mut().unwrap();
-        (c.marks.last, c.marks.report) = (last, report);
-    }
-    /// Ein Seil, an dem jemand hängt, zieht sofort mit, sonst rutschten die Hände darauf
-    fn haul(&mut self, id: u32, load: super::cord::Load, wind: Vec3) {
-        let Some(k) = self.index(id) else { return };
-        let Some(mut c) = self.entities[k].rope.take() else { return };
-        let feel = Touch { phys: &self.phys, height: self.height.as_deref(), own: id };
-        c.step(self.entities[k].pos, Some(load), wind, self.dt, &feel);
-        c.fresh = true;
-        self.entities[k].rope = Some(c);
-    }
-    /// Freie Seile schwingen aus, danach folgen die Modelle ihren Punkten
-    pub(crate) fn move_ropes(&mut self, wind: Vec3) {
-        let mut from = 0;
-        while let Some(k) = self.entities.next(from, CLIMB) {
-            from = k + 1;
-            let Some(mut c) = self.entities[k].rope.take() else { continue };
-            let e = &self.entities[k];
-            let (at, id) = (e.pos, e.id);
-            let feel = Touch { phys: &self.phys, height: self.height.as_deref(), own: id };
-            let near = at.distance(self.eye(at)) < 80.0;
-            match std::mem::take(&mut c.fresh) {
-                true => {}
-                false if near => c.step(at, None, wind, self.dt, &feel),
-                // Auch der Server ohne Bild muss wissen, wo ein Seil hängt
-                false => c.far(at, self.dt, &feel),
-            }
-            self.entities[k].rope = Some(c);
-        }
+        (c.marks.last, c.marks.report, c.travel) = (last, report, Some(t));
     }
 }
 impl Travel {
+    /// Schultern und Hüften aus der Lage des Leibs allein. Mehrere Schritte in einem Bild sähen sonst alle dieselbe alte
+    /// Haltung, und beim Server und beim Mitspieler nicht einmal die gleiche
+    fn brace(&self, me: &mut Me, c: &Char) {
+        let hip = Vec3::Y * HIP * me.s;
+        for (k, r) in me.root.iter_mut().enumerate() {
+            // Wer sich festhält, zieht die Schultern hoch
+            let raised = if k < FOOT && self.attached() { 0.05 * me.s } else { 0.0 };
+            r.0 = hip + self.body * (c.anim.from_hip(k) * me.s / c.anim.rig.unit().max(1e-3) + Vec3::Y * raised);
+        }
+    }
     /// Harte Landung: in die Knie
     fn crouch(&self, c: &mut Char) {
         if let Some(clip) = clips::find(&self.clips, "tr_land") {

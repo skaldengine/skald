@@ -134,6 +134,7 @@ impl Net {
         let name = if o.name.is_empty() { format!("Player {}", n + 1) } else { o.name };
         let seat = if self.leads() { Some(self.seat_here(&name)?) } else { None };
         self.mates.list.insert(n, Mate { seat, hands: o.hands, name, token: o.token, wire: None });
+        seat.into_iter().for_each(|k| self.greet(k));
         self.awake = true;
         Ok(())
     }

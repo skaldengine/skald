@@ -19,6 +19,8 @@ pub struct HitDesc {
     /// Nur an den Beinen
     pub knee: f32,
     pub fall: f32,
+    /// Wirft sie aus dem Sattel. 0 = sie bleibt immer oben
+    pub unseat: f32,
     /// So viel mehr oder weniger zählt ein Treffer dort
     pub head: f32,
     pub arms: f32,
@@ -26,7 +28,7 @@ pub struct HitDesc {
 }
 impl Default for HitDesc {
     fn default() -> Self {
-        Self { flinch: 1.0, stagger: 0.5, knee: 1.1, fall: 2.6, head: 1.5, arms: 0.6, legs: 1.2 }
+        Self { flinch: 1.0, stagger: 0.5, knee: 1.1, fall: 2.6, unseat: 0.0, head: 1.5, arms: 0.6, legs: 1.2 }
     }
 }
 /// Was ein Treffer ausgelöst hat
@@ -55,7 +57,8 @@ pub enum Footing {
     Feet,
     Knee,
     Air,
-    /// Im Sattel, in einem Sitz oder an der Wand
+    Saddle,
+    /// In einem Sitz oder an der Wand
     Held,
 }
 impl HitDesc {
@@ -71,6 +74,13 @@ impl HitDesc {
         let least = if self.flinch > 0.0 && hard > 0.02 { Reaction::Flinch } else { Reaction::None };
         match stand {
             Footing::Held => least,
+            Footing::Saddle => {
+                if over(self.unseat) {
+                    Reaction::Fall
+                } else {
+                    least
+                }
+            }
             _ if over(self.fall) => Reaction::Fall,
             Footing::Air => least,
             // Wer schon kniet, taumelt nicht mehr, sondern kippt um
@@ -107,6 +117,7 @@ impl World {
         let speed = impulse.length() / mass;
         let hangs = c.travel.as_ref().is_some_and(|t| t.attached());
         let stand = match () {
+            _ if c.mount.is_some_and(|m| m.chair.is_none()) => Footing::Saddle,
             _ if c.mount.is_some() || hangs => Footing::Held,
             _ if !c.grounded => Footing::Air,
             _ if c.kneels() => Footing::Knee,
@@ -170,13 +181,18 @@ mod tests {
         assert_eq!((r(Area::Leg(0), 1.0), r(Area::Head, 2.0)), (Reaction::Knee, Reaction::Fall));
         assert_eq!(r(Area::Arm(1), 0.7), Reaction::Flinch, "an arm swings out of the way");
         assert_eq!(d.reaction(Area::Chest, 0.8, Footing::Knee), Reaction::Fall, "nobody staggers on one knee");
-        assert_eq!(d.reaction(Area::Chest, 9.0, Footing::Held), Reaction::Flinch, "in the saddle");
+        assert_eq!(d.reaction(Area::Chest, 9.0, Footing::Saddle), Reaction::Flinch, "in the saddle");
+        let loose = HitDesc { unseat: 3.0, ..d };
+        assert_eq!(
+            [2.9, 3.1].map(|s| loose.reaction(Area::Chest, s, Footing::Saddle)),
+            [Reaction::Flinch, Reaction::Fall]
+        );
     }
     #[test]
     fn everything_can_be_switched_off() {
         let d = HitDesc { flinch: 0.0, stagger: 0.0, knee: 0.0, fall: 0.0, ..Default::default() };
         for a in Area::ALL {
-            for on in [Footing::Feet, Footing::Knee, Footing::Air, Footing::Held] {
+            for on in [Footing::Feet, Footing::Knee, Footing::Air, Footing::Saddle, Footing::Held] {
                 assert_eq!(d.reaction(a, 50.0, on), Reaction::None);
             }
         }

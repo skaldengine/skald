@@ -18,21 +18,24 @@ impl Net {
     }
     /// Wer an einer Leitung sitzt und durch wessen Augen er sieht. Leer, wenn in diesem Spiel nichts verborgen ist
     pub(super) fn seers(&self) -> Vec<Seer> {
-        let Role::Serve(s) = &self.role else { return vec![] };
         if self.rules.plans.iter().all(|p| p.veil.is_none()) {
             return vec![];
         }
-        let far = self.crowd().filter(|(k, p)| Some(*k) != self.me && !p.bot);
-        let seer = |(seat, p): (usize, &Player)| {
-            // Wer neben jemandem sitzt, zählt auch, solange seine Szene lädt oder seine Leitung weg ist: Von wem hier
-            // nichts steht, vor dem ist nichts verborgen, und dann sähe der Erste durch ihn alles
-            let cam = s.seats.get(seat).filter(|s| s.ready || s.with.is_some())?.eye;
-            // Wer nur zusieht und bei niemandem, hat eine freie Kamera. Wer den Server erben kann, muss alles wissen
-            let heir = s.heir.is_some_and(|h| h.seat == seat);
-            let all = p.sees_all || heir || (self.is_watcher(seat) && p.watching.is_none());
-            Some(Seer { seat, figure: p.eyes(), cam, ping: p.ping, all })
-        };
-        far.filter_map(seer).collect()
+        self.crowd().filter_map(|(k, p)| self.seer(k, p)).collect()
+    }
+    /// `None`: Vor ihm ist nichts verborgen, denn er sitzt hier oder ist noch gar nicht da
+    fn seer(&self, seat: usize, p: &Player) -> Option<Seer> {
+        let Role::Serve(s) = &self.role else { return None };
+        if Some(seat) == self.me || p.bot {
+            return None;
+        }
+        // Wer neben jemandem sitzt, zählt auch, solange seine Szene lädt oder seine Leitung weg ist: Von wem hier
+        // nichts steht, vor dem ist nichts verborgen, und dann sähe der Erste durch ihn alles
+        let cam = s.seats.get(seat).filter(|s| s.ready || s.with.is_some())?.eye;
+        // Wer nur zusieht und bei niemandem, hat eine freie Kamera. Wer den Server erben kann, muss alles wissen
+        let heir = s.heir.is_some_and(|h| h.seat == seat);
+        let all = p.sees_all || heir || (self.is_watcher(seat) && p.watching.is_none());
+        Some(Seer { seat, figure: p.eyes(), cam, ping: p.ping, all })
     }
     /// Diese Plätze erfahren so viele Sekunden lang, wo etwas ist, auch wenn sie es nicht sehen können: Sie haben es
     /// gehört. `seat`: nur dieser, `near`: nur, wer so nah ist, Meter. Mit `secs` = 0 weiß es niemand mehr, etwa weil es
@@ -59,6 +62,18 @@ impl Net {
             _ => 0,
         };
         all.filter(|k| from >> k & 1 == 0).collect()
+    }
+    /// Erfährt der auf diesem Platz gerade, wo es ist?
+    pub fn knows(&self, k: usize, ent: u32) -> bool {
+        let (Role::Serve(s), Some(l)) = (&self.role, self.stage.live.get(&ent)) else { return true };
+        let seer = self.players.get(k).and_then(|p| self.seer(k, p.as_ref()?));
+        !self.stage.can_hide(l) || seer.is_none_or(|x| s.veil.from(&self.stage, ent, l, &[x]) == 0)
+    }
+    /// Weiter als so viele Meter sieht niemand etwas, das verborgen sein kann. `None`: so weit der Blick reicht
+    pub fn see(&mut self, metres: Option<f32>) {
+        if let Some(s) = self.role.serve() {
+            s.veil.far = metres;
+        }
     }
     /// Wer vor demselben Bildschirm als Erster sitzt. Meistens er selbst
     pub(in crate::net) fn first_of(&self, k: usize) -> usize {

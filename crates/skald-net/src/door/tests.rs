@@ -1,3 +1,4 @@
+mod folk;
 mod moves;
 
 use super::*;
@@ -40,6 +41,8 @@ fn wish(name: &str) -> Wish {
         watch: false,
         known: vec![],
         heir: None,
+        own: None,
+        room: None,
     }
 }
 struct Stage {

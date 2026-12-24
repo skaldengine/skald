@@ -1,11 +1,12 @@
 //! Mitspieler und ihre Eingaben: aus Tastatur und Kamera ein gerundeter Knopfdruck, der auf jeder Seite dasselbe heißt.
-use super::{Deed, Net, Role};
+use super::{Deed, Net, Rank, Role, Spot};
 use crate::{
     input::{Bits, Input},
     world::World,
 };
 use glam::{Quat, Vec3};
 use skald_net::{
+    door::Who,
     line::{SEC, Time},
     share::Press,
 };
@@ -37,6 +38,14 @@ pub struct Player {
     pub sees_all: bool,
     /// Seine Stimme ist hier nicht zu hören, und vom Server aus nirgends
     pub muted: bool,
+    pub rank: Rank,
+    /// Unter dieser Nummer kennt ihn ein Server mit einer bleibenden Welt, sonst niemand
+    pub who: Option<Who>,
+    /// Nur beim Server: was Skripte über ihn behalten wollen und wo er beim letzten Besuch zuletzt stand
+    pub kept: serde_json::Value,
+    pub last: Option<Spot>,
+    /// Bis hierher ist seine Zeit in dieser Welt schon gezählt
+    pub since: Time,
 }
 impl Player {
     pub fn new(name: &str) -> Self {
@@ -154,6 +163,9 @@ impl Net {
     /// Einen Spieler hinauswerfen. `ban`: So viele Sekunden kommt von seiner Adresse niemand mehr herein
     pub fn kick(&mut self, k: usize, why: &str, ban: f64) {
         let now = self.now;
+        if ban > 0.0 {
+            self.bar_seat(k, ban, why);
+        }
         if ban > 0.0
             && let Some(d) = self.door()
         {

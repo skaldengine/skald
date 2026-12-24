@@ -6,6 +6,7 @@ pub mod pseudo;
 mod voices;
 
 pub use message::Arg;
+pub use voices::silent;
 
 use crate::{Folder, files};
 use anyhow::{Context, Result, bail, ensure};

@@ -22,13 +22,13 @@ NAV = [
         "packages", "settings", "testing", "playtest", "shipping",
     ]),
     ("Bring it to life", [
-        "ai", "squads", "simulation", "traversal", "own-characters", "animation", "motion", "moves", "beasts", "faces",
-        "bosses", "companions", "villages", "residents",
+        "ai", "squads", "simulation", "traversal", "own-characters", "animation", "motion", "moves", "beasts",
+        "riding", "faces", "bosses", "companions", "villages", "residents",
     ]),
     ("Competitive games", ["weapons", "abilities", "matches"]),
     ("Drive", ["cars", "racing", "traffic", "planes"]),
     ("Tell a story", ["dialogue", "quests", "texts", "ui", "saving"]),
-    ("Play together", ["networking"]),
+    ("Play together", ["networking", "worlds"]),
     ("Understand", ["architecture", "performance", "upscaling", "calm", "graphics-cards", "limitations"]),
     ("Examples", ["demos"]),
 ]

@@ -111,6 +111,41 @@ label = { en = "Choose equipment" }
 group = "arena"
 keys = ["KeyB"]
 pad = ["DPadDown"]
+[[action]]
+name = "bag"
+label = { en = "Open the backpack" }
+group = "arena"
+keys = ["KeyI"]
+[[action]]
+name = "item_1"
+label = { en = "Use thing 1 of the backpack" }
+group = "arena"
+keys = ["Digit4"]
+[[action]]
+name = "item_2"
+label = { en = "Use thing 2 of the backpack" }
+group = "arena"
+keys = ["Digit5"]
+[[action]]
+name = "item_3"
+label = { en = "Use thing 3 of the backpack" }
+group = "arena"
+keys = ["Digit6"]
+[[action]]
+name = "item_4"
+label = { en = "Use thing 4 of the backpack" }
+group = "arena"
+keys = ["Digit7"]
+[[action]]
+name = "item_5"
+label = { en = "Use thing 5 of the backpack" }
+group = "arena"
+keys = ["Digit8"]
+[[action]]
+name = "item_6"
+label = { en = "Use thing 6 of the backpack" }
+group = "arena"
+keys = ["Digit9"]
 # Actions of the car lab. Every other lab uses the built-in ones
 [[group]]
 name = "driving"

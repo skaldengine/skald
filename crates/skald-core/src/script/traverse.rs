@@ -108,7 +108,7 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
         let a: AskU = table_or(lua, o)?;
         let (x, y, view) = (stick(a.x), stick(a.y), if a.view.is_finite() { a.view } else { Vec3::ZERO });
         let ask = Ask { x, y, view, jump: a.jump, drop: a.drop, fast: a.fast, rise: a.rise, sink: a.sink };
-        travel(lua, t, |t| t.ask = ask)
+        travel(lua, t, |t| (t.ask, t.heard) = (ask, true))
     });
     m.add_method("release", |lua, t, ()| {
         travel(lua, t, |_| ())?;
@@ -119,9 +119,11 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
     m.add_method("moving", |lua, t, ()| {
         with(lua, |w| {
             let c = w.get(t.0).and_then(|e| e.char.as_ref());
-            c.and_then(|c| c.travel.as_ref()).map_or("off", |t| t.mode.name())
+            c.and_then(|c| Some(c.travel.as_ref()?.doing(c.marks.far))).unwrap_or("off")
         })
     });
+    // So oft sprang sie bisher ab oder zum nächsten Halt
+    m.add_method("leaps", |lua, t, ()| travel(lua, t, |t| t.leaps));
     // Nachmessen: steckt etwas im Fels, rutscht ein Griff?
     m.add_method("grips", |lua, t, ()| {
         let r = with(lua, |w| {

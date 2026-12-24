@@ -122,7 +122,10 @@ impl Beast {
         let fit = slope(self, p, f.i.pos.y);
         let run = self.beat.run;
         let m = &mut self.motion;
-        let (up, pitch, roll) = if air {
+        let (up, pitch, roll) = if self.swims {
+            // Vorn etwas höher als hinten, sonst käme Wasser in die Nase
+            (0.0, 6.0 + m.rise.clamp(-1.5, 1.5) * 4.0, 0.0)
+        } else if air {
             (0.0, m.rise.atan2(speed.max(2.0)).to_degrees() * 0.6, 0.0)
         } else {
             let most = 0.55 * h;
@@ -142,14 +145,20 @@ impl Beast {
         let m = &mut self.motion;
         // In der Kurve neigt es sich hinein, der Rücken folgt dem Bogen
         let round = (speed * m.spin.to_radians() / 9.81).atan().to_degrees();
-        m.lean += (round.clamp(-32.0, 32.0) * 0.62 - m.lean) * damp(5.0, dt);
+        // Im Flug trägt nur die Schräglage durch den Bogen
+        let round = match (self.flies, self.swims) {
+            (true, _) => round.clamp(-60.0, 60.0) * 0.95,
+            (_, true) => 0.0,
+            _ => round.clamp(-32.0, 32.0) * 0.62,
+        };
+        m.lean += (round - m.lean) * damp(if self.flies { 2.5 } else { 5.0 }, dt);
         let arc = m.spin.to_radians() / speed.max(1.2 * h.sqrt()) * p.span() * s;
         let most = 26.0 * p.flex.clamp(0.4, 1.5);
         m.bend += ((arc.to_degrees() * 0.5).clamp(-most, most) - m.bend) * damp(6.0, dt);
 
         let ends = [pose.chest * h + Vec3::Y * m.sway[0].x, pose.hips * h + Vec3::Y * m.sway[1].x];
         let hurt = f.ry.inverse() * m.hurt;
-        let squat = (m.pull * 0.55).clamp(-6.0, 5.0);
+        let squat = if self.swims { 0.0 } else { (m.pull * 0.55).clamp(-6.0, 5.0) };
         let turn = quat_deg([0.0, m.pitch[0] + squat + hurt.z * 14.0, m.roll[0] + m.lean - hurt.x * 26.0]);
         let lift = m.height[0] + m.drop[0] - h * (0.025 * run + 0.03 * self.beat.bound);
         let place = |low: [f32; 2]| {
@@ -216,7 +225,7 @@ impl Beast {
             Kind::Dog => 14.0,
             _ => 0.0,
         };
-        let stretch = if air { -0.35 * self.motion.rise.signum() } else { ahead[1] - ahead[0] };
+        let stretch = if air { -0.35 * (self.motion.rise * 1.5).clamp(-1.0, 1.0) } else { ahead[1] - ahead[0] };
         let want = stretch.clamp(-1.2, 1.2) * soft * p.flex * if air { 0.8 } else { bound };
         self.motion.flex += (want - self.motion.flex) * damp(18.0, f.dt);
     }

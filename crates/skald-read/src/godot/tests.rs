@@ -145,6 +145,18 @@ fn materials_bring_their_pictures() {
     assert_eq!(d.list("materials")[own]["name"], "Red");
 }
 #[test]
+fn a_grey_picture_is_not_read_from_its_opacity() {
+    let grey = WOOD.replace("texture_channel = 1", "texture_channel = 4");
+    let level = "[gd_scene format=3]\n[ext_resource path=\"res://wood.tres\" id=\"1\"]\n[sub_resource \
+                 type=\"BoxMesh\" id=\"B\"]\nmaterial = ExtResource(\"1\")\n[node name=\"A\" \
+                 type=\"MeshInstance3D\"]\nmesh = SubResource(\"B\")\n";
+    let g = Game::new("grey", &[("a.tscn", level), ("wood.tres", grey.as_str()), ("art/none.txt", "")]);
+    RgbaImage::from_pixel(2, 2, Rgba([90, 90, 90, 255])).save(g.0.join("art/rough.png")).unwrap();
+    let d = g.open("a.tscn").unwrap();
+    let t = &d.list("materials")[0]["pbrMetallicRoughness"]["metallicRoughnessTexture"];
+    assert_eq!(d.image(index(&t["index"]).unwrap()).unwrap().get_pixel(0, 0).0, [255, 90, 255, 255]);
+}
+#[test]
 fn what_is_missing_is_named() {
     let (_g, d) = level("notes");
     for s in ["gone.tscn", "Scripts are left out", "Cut", "Sounds are left out", "Music"] {

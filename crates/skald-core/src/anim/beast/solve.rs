@@ -2,6 +2,7 @@
 use super::{
     Beast,
     feet::{self, Drive},
+    paddle::paddle,
     plan::Plan,
     pose::BeastPose,
 };
@@ -34,34 +35,48 @@ impl Animator {
         if b.fresh || b.feet.len() != p.legs.len() {
             b.begin(f, p);
         }
+        b.swims = f.i.afloat > 0.5 && !f.i.airborne;
         let falling = b.motion.rise;
         b.motion.notice(f, b.fresh);
         let air = f.i.airborne && !b.fresh;
         if b.air && !air {
             b.land(falling);
         }
-        b.air = air;
+        (b.air, b.flies) = (air, air && f.i.flies);
         // Auch wer sich auf der Stelle dreht, läuft: gemessen wird am äußersten Fuß
         let around = b.motion.spin.to_radians().abs() * p.span() * 0.5;
         let speed = f.i.vel.length() / f.i.scale + around;
         b.speed = speed;
-        b.beat.step(p, if air { 0.0 } else { speed }, f.i.scale, f.dt);
+        let slow = f.i.scale.max(0.05).sqrt();
+        match (air, b.swims) {
+            (true, _) => b.beat.step(p, 0.0, 0.0, f.i.scale, f.dt),
+            // Im Wasser rudern die Beine im Takt eines langsamen Trabs, auch auf der Stelle
+            (_, true) => b.beat.step(p, p.paces[0] * 1.15 * slow, 0.0, f.i.scale, f.dt * 0.7),
+            _ => b.beat.step(p, speed, b.motion.spin, f.i.scale, f.dt),
+        }
         b.breathe(p, f.dt);
         if air {
             let tilt = f.ry * Quat::from_rotation_x((b.motion.rise * 5.0).clamp(-35.0, 35.0).to_radians());
-            feet::hang(&mut b.feet, p, f, tilt, ((b.motion.rise + 2.5) / 5.0).clamp(0.0, 1.0));
+            // Im Flug bleiben die Beine angezogen, bis es zur Landung sinkt
+            let low = if b.flies { 0.35 + b.wings.open * 0.5 } else { 0.0 };
+            feet::hang(&mut b.feet, p, f, tilt, ((b.motion.rise + 2.5) / 5.0).clamp(low, 1.0));
+        } else if b.swims {
+            paddle(&mut b.feet, p, f, &b.beat, (speed / (0.8 * p.h.sqrt())).clamp(0.45, 1.0));
         } else {
             let quiet = full * pose.exact.max(pose.loose) > 0.5;
             let drive = Drive { vel: f.i.vel, spin: b.motion.spin, quiet };
             feet::walk(&mut b.feet, p, f, &b.beat, drive, &mut self.falls);
         }
-        let t = b.trunk(f, p, &pose, air, &mut self.global);
+        let t = b.trunk(f, p, &pose, air || b.swims, &mut self.global);
         for k in 0..p.legs.len() {
             b.feet[k].short = b.leg(k, f, p, &t, &pose, &mut self.global);
             b.feet[k].posed = pose.loose > 1e-3 || pose.foot(p, k).length_squared() > 1e-6;
         }
         b.head(f, p, &t, &pose, &mut self.global);
         b.strands(f, p, &pose, &mut self.global);
+        if let Some(w) = &p.wings {
+            b.spread(f, p, w, &mut self.global);
+        }
         self.hang_rest(f);
         // Im Maul: dort hängen Beute und Stöckchen
         let (q, at) = self.global[p.jaw.or(p.head).unwrap_or(p.ribs)];

@@ -22,17 +22,17 @@ pub struct Wall {
     pub plane: Plane,
     pub id: u32,
     /// Weg in der Wand, m/s
-    v: Vec3,
-    vel: Vec3,
+    pub(super) v: Vec3,
+    pub(super) vel: Vec3,
     /// Wohin es gehen soll, auch wenn gerade ein Glied bremst
-    go: Vec3,
+    pub(super) go: Vec3,
     pub t: f32,
     /// Glied, das als Nächstes an der Reihe ist
-    turn: usize,
+    pub(super) turn: usize,
     /// Gelände zählt als Fels
     pub soil: bool,
     /// So lange ist vor ihr schon kein Fels mehr
-    lost: f32,
+    pub(super) lost: f32,
 }
 /// Kreuzgang
 const ORDER: [usize; 4] = [1, 2, 0, 3];

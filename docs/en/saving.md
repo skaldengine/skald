@@ -16,6 +16,7 @@ In a save are:
 - every entity of the scene whose position, rotation, scale, visibility, name, glow, light with all its values, [channels](lights.md), fire, tint, dirt, snow, `dissolve`, [paint](materials.md), `climb`, [shader values](shaders.md#from-a-script), model, [effect](effects.md) (over or stopped, or with another rate, color or values), collider (also one from [`e:loosen`](physics.md) or changed with `e:nature`) or attachment differs from the scene file, those that are cracked or broken, and those that are gone. Of a broken thing the parts that still stand and large pieces come back, small rubble does not, except that of a [building](physics.md#buildings), which lies where it lay. In a 2D scene also its picture with order, outline and the other values of `sprite`, the clip it shows, whether it is flipped, its `gravity`, and what a script turned, reached for or swapped on a [figure of parts](2d.md#figures-of-parts-and-bones)
 - [joints, ropes and vehicles](physics.md) of the scene: which joints are torn, cut or removed, where the links of a rope are, and the motor, length and strength a script gave a joint. Joints from `world:joint` belong to your script
 - the line of a boat from `e:moor`
+- who [rides](riding.md) on which animal, and with `skald/mount` its trust, its breath and whom it follows
 - [cars](cars.md): tyres with wear and punctures, fuel, damage, scratches, dirt, lost parts, lights, and laps with their times. A motorcycle that fell over still lies there. Like everything that moves, a car stands still after loading. [Traffic](traffic.md) is not in the save, other cars are on the roads then. Its driver, and a race of `skald/race`, belong to your script
 - in a 2D scene: tiles of a [map](2d.md#tiles) that a script has changed, what it changed with `canvas:set`, `canvas:layer` and `canvas:air`, and which links of the scene it cut
 - entities from `world:spawn` with `save = true`
@@ -42,7 +43,7 @@ function start()
 end
 ```
 
-`on("saving", f)` comes right before a save, to put something into `store`, `on("saved", f)` right after it. Both have `e.slot`, `saved` also has `e.auto`.
+`on("saving", f)` comes right before a save, to put something into `store`, `on("saved", f)` right after it. Both have `e.slot`, `saved` also has `e.auto`. A server with a [world that stays](worlds.md) calls only `saving`, with the slot `world`.
 
 ## Slots
 
@@ -83,7 +84,7 @@ With `remember`, a zone that is unloaded and comes back looks the way it was lef
 
 ## Files
 
-Saves are in the folder of the player, `<slot>.save` with a head, a checksum and the content. A file is written beside the old one and then takes its place, and the last one stays as `.bak`: a crash or a full disk costs at most the newest save. A damaged file is reported and the older one is used. Each slot is one file, so cloud services can copy it. In dev mode they are in `cache/saves/<game>/`, those from playing in the editor in `cache/editor/<game>/saves/`.
+Saves are in the folder of the player, `<slot>.save` with a head, a checksum and the content. A file is written beside the old one and then takes its place, and the last one stays as `.bak`: a crash or a full disk costs at most the newest save. A damaged file is reported and the older one is used. Each slot is one file, so cloud services can copy it. `player.key` in the same folder is how [servers recognise](worlds.md#who-somebody-is) this player: keep it when you tidy up. In dev mode they are in `cache/saves/<game>/`, those from playing in the editor in `cache/editor/<game>/saves/`.
 
 ## A new version of the game
 
@@ -98,7 +99,7 @@ return {
 }
 ```
 
-A save of a newer version than the game is refused.
+A save of a newer version than the game is refused. The same file lifts [worlds that stay](worlds.md#saving).
 
 ## Commands
 

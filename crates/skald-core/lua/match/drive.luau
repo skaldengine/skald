@@ -7,6 +7,7 @@ local arms = require("skald/arms")
 local keys = require("skald/shooter/keys")
 local walk = require("skald/shooter/walk")
 local play = require("skald/shooter/play")
+local gear = require("skald/match/gear")
 local D = { views = {} }
 -- Nummer der Eingabe → { c, plan, out }
 local notes, last, chain = {}, 0, false
@@ -71,6 +72,7 @@ local function again(e, s, input, dt)
     local f, n = e.net, input.n
     if not chain then
         chain = true
+        if gear.wear(s, f.arms) then D.fresh(s) end
         adopt(s, f, n - 1)
     end
     local x = notes[n]

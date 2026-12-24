@@ -257,18 +257,23 @@ pub fn hang(feet: &mut [Foot], p: &Plan, f: &Frame, tilt: Quat, tuck: f32) {
         };
         let mid = p.middle();
         let want = f.i.pos + (tilt * (leg.home + Vec3::new(0.0, y, z) * p.h - mid) + f.ry * mid) * s;
-        x.loose += (1.0 - x.loose) * (1.0 - (-14.0 * f.dt).exp());
-        x.at = x.at.lerp(want, x.loose.max(0.15)) + f.i.vel * f.dt * (1.0 - x.loose);
-        // Über eine Kuppe hinweg nicht durch sie hindurch
-        x.at.y = x.at.y.max((f.ground)(x.at.x, x.at.z).0 + 0.02 * p.h * s);
-        x.level = want.y;
-        (x.yaw, x.load, x.lift, x.entity) = (f.i.yaw, 0.0, 0.0, 0);
-        x.normal = x.normal.lerp(Vec3::Y, 0.2).normalize_or(Vec3::Y);
-        let ground = Ground { y: x.at.y, normal: Vec3::Y, entity: 0, free: 1.0 };
-        // Gelandet wird mit einem kurzen Schritt: vorne zuerst
-        let left = if front { 0.05 } else { 0.13 } * (p.h * s).sqrt();
-        x.air = Some(Air { from: x.at, to: x.at, q: 0.0, left, led: false, felt: Vec3::MAX, ground, again: 0.0 });
+        carried(x, want, front, p, f);
     }
+}
+/// Ein Fuß ohne Boden: folgt der Stelle `want` am Körper und ist bereit, gleich aufzusetzen
+pub(super) fn carried(x: &mut Foot, want: Vec3, front: bool, p: &Plan, f: &Frame) {
+    let h = p.h * f.i.scale;
+    x.loose += (1.0 - x.loose) * (1.0 - (-14.0 * f.dt).exp());
+    x.at = x.at.lerp(want, x.loose.max(0.15)) + f.i.vel * f.dt * (1.0 - x.loose);
+    // Über eine Kuppe hinweg nicht durch sie hindurch
+    x.at.y = x.at.y.max((f.ground)(x.at.x, x.at.z).0 + 0.02 * h);
+    x.level = want.y;
+    (x.yaw, x.load, x.lift, x.entity) = (f.i.yaw, 0.0, 0.0, 0);
+    x.normal = x.normal.lerp(Vec3::Y, 0.2).normalize_or(Vec3::Y);
+    let ground = Ground { y: x.at.y, normal: Vec3::Y, entity: 0, free: 1.0 };
+    // Gelandet wird mit einem kurzen Schritt: vorne zuerst
+    let left = if front { 0.05 } else { 0.13 } * h.sqrt();
+    x.air = Some(Air { from: x.at, to: x.at, q: 0.0, left, led: false, felt: Vec3::MAX, ground, again: 0.0 });
 }
 
 /// Neu hinstellen, ohne Weg: nach einem Ortswechsel

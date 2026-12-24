@@ -1,7 +1,9 @@
 //! Was die Engine von einem Ding teilt: Ort, Drehung, Animation, Aussehen. Hinein in Zellen und wieder heraus.
 mod drawn;
+mod seat;
 
 pub use drawn::Art;
+pub use seat::Seat;
 
 use super::rules::Make;
 use crate::world::{Attach, AttachTo, Entity, Look};
@@ -21,7 +23,7 @@ macro_rules! parts {
         }
     };
 }
-pub const PARTS: usize = 41;
+pub const PARTS: usize = 44;
 parts! {
     Pos "pos" "pos", Vel "vel" "pos", Leap "leap" "pos", On "on" "pos", Spot "spot" "pos", Off "off" "pos",
     Twist "twist" "pos", Turn "turn" "turn", Air "air" "clip", Clip "clip" "clip", Since "since" "clip",
@@ -33,6 +35,7 @@ parts! {
     Bone1 "bone_1" "bones", Bone2 "bone_2" "bones", Bone3 "bone_3" "bones", Bone4 "bone_4" "bones",
     Bone5 "bone_5" "bones", Bone6 "bone_6" "bones", Reach1 "reach_1" "bones", Reach2 "reach_2" "bones",
     Reach3 "reach_3" "bones", Reach4 "reach_4" "bones",
+    Horse "horse" "pos", Sat "sat" "pos", Way "way" "pos",
 }
 /// Zeiten von Animationen: Schritte je Sekunde
 const FINE: f64 = 128.0;
@@ -47,7 +50,7 @@ impl F {
     /// Hat ein Ding dieser Art so etwas?
     pub fn suits(self, m: Make) -> bool {
         match self {
-            F::Air | F::Base | F::Lean | F::LookOn | F::LookAt => m == Make::Figure,
+            F::Air | F::Base | F::Lean | F::LookOn | F::LookAt | F::Horse | F::Sat | F::Way => m == Make::Figure,
             F::Clip | F::Since | F::Rate | F::Hold => m != Make::Thing,
             F::Image | F::Flip | F::Alpha => matches!(m, Make::Picture | Make::Puppet),
             F::Over | F::OverSince | F::OverRate | F::Worn => m == Make::Puppet,
@@ -65,7 +68,9 @@ impl F {
             F::Tint => Kind::Grid(0.01),
             F::Scale => Kind::Grid(0.001),
             F::Leap => Kind::Whole(0, 15),
-            F::On | F::LookOn => Kind::Thing,
+            F::On | F::LookOn | F::Horse => Kind::Thing,
+            F::Sat => Kind::Step(0.0, 0.02, 50),
+            F::Way => Kind::Whole(0, 15),
             F::Spot => Kind::Whole(0, 1023),
             F::Twist | F::Lean => Kind::Turn,
             F::Turn => {
@@ -160,6 +165,9 @@ pub fn value(f: F, e: &Entity, vel: Vec3, leap: u8, now: f64, net: &dyn Fn(u32) 
         }
         F::Light => Value::Number(e.light.as_ref()?.strength() as f64),
         F::Solid => Value::Bool(c.map_or(is_solid(e).unwrap_or(false), |c| c.solid)),
+        F::Horse => thing(seat::mount(c?).map(|m| m.on)),
+        F::Sat => Value::Number(seat::mount(c?)?.k as f64),
+        F::Way => Value::Number(seat::way(&seat::mount(c?)?) as f64),
         // Nur an Bildern in 2D
         _ => return None,
     })

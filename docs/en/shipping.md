@@ -23,9 +23,34 @@ The folder can be copied anywhere. The program reads only its own folder and wri
 
 A game that people [play together](networking.md) can be its own server: `"My Game.exe" --server --scene arena` needs no window and no graphics card. `--join`, `--host` and the other arguments are listed with `--help`. An argument it does not know ends the program with a sentence that names those it does.
 
+For a rented computer there is a [smaller package](#a-server-by-itself).
+
 [XeSS and DLSS](upscaling.md#xess-and-dlss) do not come along by themselves.
 
 If a pack file is missing, damaged or comes from another build, the game says so and names the file.
+
+## A server by itself
+
+```sh
+skald build --server
+```
+
+This makes `dist/My Game Server/`: the same program, but it only ever runs as a server. It needs no `--server`, opens no window, and on Windows it brings its own console. The game needs a [`net.toml`](networking.md).
+
+A server computes the whole world, so everything one bumps into, walks on or waits for is there: scripts, scenes, movements, landscapes, navigation meshes, the fonts and pictures of the user interface that scripts measure. Shaders, textures, skies, smoke and sounds stay out. Of every model only the triangles that become an obstacle come along, and of a recording only how long it lasts. The build needs no graphics card either.
+
+```sh
+"./My Game Server" --scene arena --players 16 --keep standings.json
+"./My Game Server" --world worlds/home
+"./My Game Server" --room --relay relay.example.org
+```
+
+`--help` lists the arguments. It prints one line of JSON per event and reads commands from its input, as [`skald host`](networking.md#commands) does. If it cannot start, it says why and ends with exit code 1. With `--world` it keeps [its world and everybody in it](worlds.md), and that page also shows how it becomes a service.
+
+- Build it from the same files as the game. Players with other files cannot come in, so a new version of the game needs a new server.
+- Everything is in one `base.skp`. `--split` chooses another [way](#ways-to-split), the one in `game.toml` counts only for the game.
+- `--patch` does not work for it: copy the new folder over the old one while the server is not running.
+- For a server with Linux, run `skald build --server` on Linux. It needs `libasound2` and `libudev1`, although it plays nothing.
 
 ## Linux
 

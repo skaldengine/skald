@@ -190,6 +190,9 @@ pub fn run() -> Result<()> {
     if let Cmd::Directory(o) = &c.cmd {
         return net::directory(o);
     }
+    if let Cmd::Net(net::Cmd::Relay(o)) = &c.cmd {
+        return net::relay(o);
+    }
     let (home, at) = (boot::home()?, std::env::current_dir()?);
     if let Cmd::New { name, kind } = &c.cmd {
         return new::create(&home, &at, name, kind);

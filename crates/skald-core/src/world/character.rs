@@ -4,7 +4,7 @@ pub use act::{Chosen, Task};
 
 use super::{HitDesc, Mount, Stance, Tie, Tied, World};
 use crate::{
-    anim::{ActDesc, Acts, Animator, BeastDesc, Clip, ClipSet, LifeDesc, RagdollDesc},
+    anim::{ActDesc, Acts, Animator, BeastDesc, Clip, ClipSet, LifeDesc, RagdollDesc, SeatDesc},
     face::Face,
     traverse::{Marks, Travel},
 };
@@ -36,6 +36,8 @@ pub struct CharDesc {
     pub hair: Vec<String>,
     /// Tier mit Beinen: läuft in Gangarten, `anims` enthält dann Haltungen für Tiere
     pub beast: Option<BeastDesc>,
+    /// Sattel auf einem Körper mit `body`, etwa einem Drachen. Tiere mit Beinen haben ihn in `[beast.seat]`
+    pub seat: Option<SeatDesc>,
     #[serde(default = "one")]
     pub scale: f32,
     pub radius: f32,
@@ -197,7 +199,10 @@ pub struct Char {
     pub pair: u32,
     pub root_scale: f32,
     pub attack: Option<Attack>,
+    /// Stößt an Wände und an andere
     pub solid: bool,
+    /// Nur ohne `solid`: Auch was unter ihren Füßen liegt, trägt sie nicht, nur das Gelände
+    pub sinks: bool,
     pub hurtable: bool,
     pub frozen: bool,
     pub hurt: Vec<(usize, usize, f32)>,

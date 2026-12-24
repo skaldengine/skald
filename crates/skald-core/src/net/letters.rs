@@ -4,7 +4,8 @@ mod hurt;
 mod soil;
 
 use super::{
-    Player,
+    Player, Rank,
+    lasting::LONG,
     roll::{Fact, read_facts, write_facts},
     rules::Rules,
 };
@@ -37,8 +38,8 @@ pub enum Letter {
         epoch: u8,
         scene: String,
     },
-    /// Liste der Mitspieler: Platz, Name, Bot, da, Ping
-    Roster(Vec<(usize, String, bool, bool, u16)>),
+    /// Liste der Mitspieler: Platz, Name, Bot, da, Ping, was er darf
+    Roster(Vec<(usize, String, bool, bool, u16, Rank)>),
     /// Beschreibung mit dieser Nummer
     Kind(u32, String),
     /// Diese Dinge der Szene gibt es nicht mehr
@@ -85,13 +86,18 @@ pub enum Letter {
         at: u32,
         args: Vec<Value>,
     },
+    /// Vom Gast: ein Befehl an den Server, und dessen Antwort
+    Order(String),
+    Answer(String),
 }
 /// Millisekunden, so wie sie hinausgehen
 pub fn whole(ping: f32) -> u16 {
     ping.round().clamp(0.0, 9999.0) as u16
 }
 pub fn roster(all: &[Option<Player>]) -> Letter {
-    let one = |(k, p): (usize, &Option<Player>)| p.as_ref().map(|p| (k, p.name.clone(), p.bot, p.here, whole(p.ping)));
+    let one = |(k, p): (usize, &Option<Player>)| {
+        p.as_ref().map(|p| (k, p.name.clone(), p.bot, p.here, whole(p.ping), p.rank))
+    };
     Letter::Roster(all.iter().enumerate().filter_map(one).collect())
 }
 impl Letter {
@@ -111,12 +117,13 @@ impl Letter {
             Letter::Roster(all) => {
                 w.put(2, KINDS);
                 w.small(all.len() as u32);
-                for (k, name, bot, here, ping) in all {
+                for (k, name, bot, here, ping, rank) in all {
                     w.put(*k as u32, 6);
                     w.text(name);
                     w.bit(*bot);
                     w.bit(*here);
                     w.small(*ping as u32);
+                    w.put(*rank as u32, 2);
                 }
             }
             Letter::Kind(n, t) => {
@@ -164,7 +171,7 @@ impl Letter {
                 ids.iter().for_each(|i| w.long(*i));
             }
             Letter::Soil(s) => {
-                w.put(16, KINDS);
+                w.put(18, KINDS);
                 s.write(&mut w);
             }
             Letter::Able(k) => {
@@ -193,6 +200,14 @@ impl Letter {
                 w.put(15, KINDS);
                 w.bytes(secret);
             }
+            Letter::Order(t) => {
+                w.put(16, KINDS);
+                w.text(t);
+            }
+            Letter::Answer(t) => {
+                w.put(17, KINDS);
+                w.text(t);
+            }
         }
         w.done()
     }
@@ -204,7 +219,9 @@ impl Letter {
             1 => Letter::Begin { session: r.long()?, epoch: r.get(8)? as u8, scene: r.text(200)? },
             2 => {
                 let one = |r: &mut Reader| {
-                    Ok((r.get(6)? as usize, r.text(64)?, r.bit()?, r.bit()?, r.small()?.min(9999) as u16))
+                    let (k, name) = (r.get(6)? as usize, r.text(64)?);
+                    let (bot, here, ping) = (r.bit()?, r.bit()?, r.small()?.min(9999) as u16);
+                    Ok((k, name, bot, here, ping, Rank::of(r.get(2)?)))
                 };
                 let n = count(&mut r, 64)?;
                 Letter::Roster((0..n).map(|_| one(&mut r)).collect::<Got<_>>()?)
@@ -248,7 +265,9 @@ impl Letter {
                 Letter::Pings((0..n).map(one).collect::<Got<_>>()?)
             }
             15 => Letter::With(r.bytes(16)?.try_into().map_err(|_| Bad("secret"))?),
-            16 => Letter::Soil(Soil::read(&mut r)?),
+            16 => Letter::Order(r.text(LONG)?),
+            17 => Letter::Answer(r.text(1 << 16)?),
+            18 => Letter::Soil(Soil::read(&mut r)?),
             _ => return Err(Bad("letter")),
         })
     }

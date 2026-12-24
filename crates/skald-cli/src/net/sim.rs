@@ -25,6 +25,9 @@ pub struct Opts {
     /// The server leaves after so many seconds. With hand_over in net.toml a player goes on
     #[arg(long, value_name = "SECONDS")]
     host_leaves: Option<f32>,
+    /// Everything goes through a relay, as if no router let anybody in. The way becomes twice as long
+    #[arg(long)]
+    relay: bool,
 }
 pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {
     let a = super::open(root, game)?;
@@ -42,6 +45,8 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {
         quality: o.line.quality(),
         seed: o.line.seed,
         bot: bot.clone(),
+        relay: o.relay,
+        world: None,
     };
     let t = Instant::now();
     let mut p = Party::new(&a, &opts)?;

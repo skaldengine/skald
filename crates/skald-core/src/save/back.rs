@@ -36,7 +36,7 @@ impl World {
                 ids.insert(k.clone(), id);
             }
         }
-        let mut gone = vec![];
+        let (mut gone, mut riders) = (vec![], vec![]);
         for (k, v) in saved.iter().filter(|s| ![MAPS, LINKS, JOINTS, VOLUMES].contains(&&s.0[..])) {
             // Steht nicht mehr in der Szene, das Spiel ist neuer als der Spielstand
             let (Some(m), Some(id)) = (v.as_object(), ids.get(k).copied()) else { continue };
@@ -44,6 +44,16 @@ impl World {
                 gone.push(id);
             } else {
                 self.put_back(id, m, &ids);
+                riders.extend(m.get("rides").and_then(Value::as_str).map(|on| (id, on)));
+            }
+        }
+        // Wer ritt, sitzt gleich wieder oben, sobald auch sein Tier steht
+        for (id, on) in riders {
+            let far = || self.memory.base.values().flatten().find(|b| b.1 == on).map(|b| b.0);
+            if let Some(on) = ids.get(on).copied().or_else(far)
+                && let Err(e) = self.mount(id, on, 0.0)
+            {
+                log::warn!("save: {e:#}");
             }
         }
         // Zuletzt: Mit einem Träger geht, was noch an ihm hängt, und manches hatte sich vorher gelöst

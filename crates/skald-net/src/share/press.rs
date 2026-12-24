@@ -214,4 +214,35 @@ mod tests {
         };
         assert!(one(9000) && one(-9000) && !one(9001) && !one(i16::MIN));
     }
+    /// Zehn Sekunden beim Server. `come`: wie viele Eingaben von 1/60 s in diesem Schritt ankommen. Gibt zurück, wie
+    /// viel Zeit ausgeführt und wie oft etwas abgewiesen wurde
+    fn ten_seconds(come: impl Fn(u32) -> u32) -> (f32, u32) {
+        let (mut q, mut n, mut secs) = (Queue::default(), 0, 0.0);
+        for step in 0..600 {
+            let mut all = vec![];
+            for _ in 0..come(step) {
+                n += 1;
+                all.push(Press { n, dt: Press::units(1.0 / 60.0), ..Default::default() });
+            }
+            q.push(all);
+            q.earn(1.0 / 60.0);
+            while let Some(p) = q.pop() {
+                secs += p.secs();
+            }
+        }
+        (secs, q.denied)
+    }
+    #[test]
+    fn a_clock_twice_as_fast_gains_nothing() {
+        let (secs, denied) = ten_seconds(|_| 2);
+        assert!(secs < 10.3, "{secs} s");
+        assert!(denied > 500, "{denied} refused");
+    }
+    #[test]
+    fn a_line_that_stops_and_starts_loses_nothing() {
+        // Achtmal nichts, dann alles auf einmal
+        let (secs, denied) = ten_seconds(|step| if step % 9 == 8 { 9 } else { 0 });
+        assert!(secs > 9.5, "{secs} s");
+        assert_eq!(denied, 0);
+    }
 }

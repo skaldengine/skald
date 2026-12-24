@@ -1,4 +1,6 @@
 //! Alle Dateien, die ein fertiges Spiel braucht: woher sie kommen und wie sie dort heißen.
+mod server;
+
 use anyhow::Result;
 use skald_asset::apart;
 use skald_core::files::Workspace;
@@ -38,7 +40,10 @@ impl Items {
         i.motions(game, a);
         i.fonts(a);
         i.speech(game, a)?;
-        Ok(i.0.into_iter().map(|(path, from)| Item { path, from }).collect())
+        Ok(i.list())
+    }
+    fn list(self) -> Vec<Item> {
+        self.0.into_iter().map(|(path, from)| Item { path, from }).collect()
     }
     pub(super) fn add(&mut self, from: PathBuf, to: String) {
         self.0.insert(to, from);
@@ -72,6 +77,12 @@ impl Items {
         self.all(own(list(root.engine("shaders"))), "shaders");
         self.all(own(r.pipelines.files()?), "cache/shaders");
         Ok(())
+    }
+    /// Bruchstücke, Dicken und Stoff, die neben einem Modell liegen
+    pub(super) fn beside(&mut self, a: &Assets, model: &str) {
+        for (f, to) in a.cook.beside_mesh(model) {
+            self.add(f, format!("cache/cooked/{to}"));
+        }
     }
     /// Aufbereitete Modelle, Himmel und Texturen
     fn art(&mut self, a: &Assets, need: &Needs) -> Result<()> {
@@ -190,19 +201,24 @@ pub fn source(n: &str) -> String {
 
 /// Aufbereiten, was im Cache fehlt oder veraltet ist, auch wenn der Dev-Modus noch nie lief
 fn cook(a: &Assets, need: &Needs) -> Result<()> {
-    let (models, sets): (Vec<_>, Vec<_>) = (need.models.iter().collect(), need.sets.iter().collect());
-    // Immer nur wenige zugleich im Speicher
+    cook_models(a, need)?;
+    let sets: Vec<_> = need.sets.iter().collect();
+    // Auch hier immer nur wenige zugleich im Speicher
+    for c in sets.chunks(4) {
+        apart(c, |s| a.cook.set(s).map(drop))?;
+    }
+    a.lamp_pictures().iter().try_for_each(|s| a.cook.lamp(s).map(drop))?;
+    a.skies()?.iter().try_for_each(|s| a.cook.sky(s).map(drop))
+}
+fn cook_models(a: &Assets, need: &Needs) -> Result<()> {
+    let models: Vec<_> = need.models.iter().collect();
     for c in models.chunks(6) {
         apart(c, |m| match a.cook.mesh_info(m)?.bones.is_empty() {
             true => Ok(()),
             false => a.cook.girth(m).map(drop),
         })?;
     }
-    for c in sets.chunks(4) {
-        apart(c, |s| a.cook.set(s).map(drop))?;
-    }
-    a.lamp_pictures().iter().try_for_each(|s| a.cook.lamp(s).map(drop))?;
-    a.skies()?.iter().try_for_each(|s| a.cook.sky(s).map(drop))
+    Ok(())
 }
 /// Texte, die das fertige Spiel braucht, dazu Bilder der Anzeige und Sprachaufnahmen, samt Unterordnern: alles außer
 /// Testspielern, Vergleichsbildern und dem Zettel von `skald import`. `pictures.toml` geht mit, daraus macht `--report` seine Bilder.

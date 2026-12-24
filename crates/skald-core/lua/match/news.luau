@@ -101,6 +101,18 @@ return function(B)
         }
         B.say(g, text[ev.what] or ev.what, g:color(ev.team))
     end)
+    on("match:ring", function(ev)
+        local g = game()
+        if not g then return end
+        if ev.what == "closes" then B.say(g, "The circle is closing", B.look.ring.wall) end
+    end)
+    -- Der eigene Platz, sobald niemand der eigenen Seite mehr steht
+    on("match:place", function(ev)
+        local g = game()
+        for _, me in if g then g.locals else {} do
+            if g:side(me) == ev.team then B.say(g, `Place {ev.place} of {ev.of}`, nil, me) end
+        end
+    end)
     on("match:bomb", function(ev)
         local text = {
             planted = `The charge is set at {ev.site}`, defused = "The charge is defused",

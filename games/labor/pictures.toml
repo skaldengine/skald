@@ -184,6 +184,14 @@ at = 14
 name = "vierbeiner_rudel"
 scene = "vierbeiner"
 at = 47
+# Mounts: horse, rider and saddle
+[[picture]]
+name = "reiten_pferd"
+scene = "reiten"
+at = 2
+cam = [-14.2, 1.9, -3.2]
+target = [-13.8, 1.0, -8]
+fov = 50
 # Picture: exposure, colours, lens
 [[picture]]
 name = "bild_mouth"

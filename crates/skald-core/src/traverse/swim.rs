@@ -19,10 +19,10 @@ const CRAWL: f32 = 0.17;
 pub struct Swim {
     pub under: bool,
     /// Eigene Geschwindigkeit, ohne die Strömung
-    v: Vec3,
+    pub(super) v: Vec3,
     /// Neigung nach vorn, 0 = aufrecht, 90 = flach
-    pitch: f32,
-    roll: f32,
+    pub(super) pitch: f32,
+    pub(super) roll: f32,
     pub t: f32,
     /// Sekunden unter Wasser
     pub below: f32,
@@ -30,7 +30,7 @@ pub struct Swim {
     pub floor: f32,
     /// Wand voraus, in die kein Armzug reicht
     pub front: Option<Rock>,
-    s: f32,
+    pub(super) s: f32,
 }
 impl Swim {
     /// Ist es hier tief genug, und ist sie tief genug drin?

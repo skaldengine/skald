@@ -108,6 +108,11 @@ impl World {
         let mut clips = d.clips(a, &f)?;
         let m = self.models.get(&d.model).with_context(|| format!("{f}: model '{}' is not loaded", d.model))?;
         let rig = d.rig(&f, m)?;
+        if let Some(s) = &d.seat {
+            ensure!(d.body.is_some(), "{f}: [seat] belongs to a character with `body`. An animal has [beast.seat]");
+            ensure!(rig.bone(&s.bone).is_some(), "{f}: [seat] names bone '{}', which does not exist", s.bone);
+            ensure!(s.reins.is_none(), "{f}: reins work only in [beast.seat]");
+        }
         let sheets = rig.cloths();
         if let Some(n) = d.cloth.keys().find(|n| !sheets.contains(n)) {
             bail!("{f}: there are no bones {n}_0_0, {n}_0_1 … for [cloth.{n}]. Available: {sheets:?}");

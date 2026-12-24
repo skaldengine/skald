@@ -1,4 +1,5 @@
-//! Eine Welt ohne Gelände: Auch wer durch Körper hindurchgeht, steht auf ihnen, etwa ein Toter in einer Arena.
+//! Auch wer durch Körper hindurchgeht, steht auf dem, was unter seinen Füßen liegt: ein Toter auf einer Brücke oder in
+//! einer Welt ohne Gelände.
 use super::{
     hilfe::{Lauf, quader},
     near,
@@ -37,4 +38,26 @@ fn whoever_dies_in_the_air_lands() {
     l.eval("held.solid = false");
     let b = l.walk(0.0, 0.0, 1.5);
     assert!(near(b.pos.y, 0.0) && b.grounded, "{b:?}");
+}
+
+#[test]
+fn a_bridge_carries_the_dead_unless_they_shall_sink() {
+    let mut l = Lauf::new("tot_bruecke", [0.0, 2.0, 0.0], &[quader([0.0, 1.9, 0.0], [2.0, 0.1, 2.0])]);
+    l.walk(0.0, 0.0, 0.2);
+    l.eval("held.solid = false");
+    let b = l.walk(0.0, 0.0, 1.0);
+    assert!(near(b.pos.y, 2.0) && b.grounded, "{b:?}");
+    l.eval("held.sinks = true");
+    let b = l.walk(0.0, 0.0, 1.0);
+    assert!(near(b.pos.y, 0.0) && b.grounded, "{b:?}");
+}
+
+#[test]
+fn nobody_climbs_what_he_passes_through() {
+    // Ein Baumstamm, über den jeder steigen könnte
+    let mut l = Lauf::new("tot_stamm", [0.0, 0.0, 0.0], &[quader([0.0, 0.12, -2.0], [2.0, 0.12, 0.3])]);
+    l.walk(0.0, 0.0, 0.2);
+    l.eval("held.solid = false");
+    l.walk(0.0, -2.0, 2.0);
+    assert!(l.film.iter().all(|b| near(b.pos.y, 0.0)));
 }

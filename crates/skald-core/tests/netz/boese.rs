@@ -53,7 +53,7 @@ fn asking_for_everything_again_and_again_ends() {
     let here = p.guests[0].game.net.as_ref().unwrap().borrow_mut().role.follow().and_then(|f| f.here);
     let epoch = here.unwrap().1;
     let mut w = Writer::new();
-    w.put(5, 4);
+    w.put(5, 5);
     w.put(epoch as u32, 8);
     let ready = w.done();
     // Einmal ist erlaubt

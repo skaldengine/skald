@@ -79,6 +79,8 @@ pub const KINDS: &[Kind] = &[
             part("", "networking#net.toml"),
             part("[thing.*]", "networking#thing.<name>"),
             part("[state]", ""),
+            part("[voice]", "networking#voice"),
+            part("[world]", "networking#world"),
             part("[message.*]", "networking#message.<name>"),
         ],
         ..GAME
@@ -94,6 +96,9 @@ pub const KINDS: &[Kind] = &[
             part("[weapon]", "scene-format#weapon"),
             part("[spring.*]", "scene-format#spring.<name>"),
             part("[beast]", "beasts#beast"),
+            part("[beast.seat]", "beasts#beast.seat"),
+            part("[beast.wings]", "beasts#beast.wings"),
+            part("[seat]", "beasts#beast.seat"),
         ],
         own: None,
     },

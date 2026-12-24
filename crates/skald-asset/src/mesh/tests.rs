@@ -4,7 +4,7 @@ use super::*;
 use glam::Vec3;
 use std::collections::HashMap;
 
-fn bumpy(n: u32) -> RawMesh {
+pub(super) fn bumpy(n: u32) -> RawMesh {
     let mut m = RawMesh { materials: vec!["a".into(), "b".into()], ..Default::default() };
     for y in 0..=n {
         for x in 0..=n {
@@ -143,7 +143,7 @@ fn loose_blocks_fit_into_clusters() {
     assert!(m.clusters.iter().all(|c| c.verts() <= MAX_V && c.tris() <= MAX_T));
 }
 
-fn saved(m: &Mesh, name: &str) -> Model {
+pub(super) fn saved(m: &Mesh, name: &str) -> Model {
     let dir = std::env::temp_dir().join(format!("skald_{name}_{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let p = dir.join("mesh.skm");
