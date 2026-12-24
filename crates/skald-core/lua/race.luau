@@ -1,12 +1,16 @@
 -- Rennen: Aufstellung, Ampel, Plätze, Ergebnis und Meisterschaft. Runden und Zeiten zählt das Programm selbst.
 local R = {
-    state = "none", laps = 3, clock = 0, lights = 0,
+    state = "none", laps = 3, clock = 0, lights = 0, count = 0,
     ghost = require("skald/race/ghost"), pit = require("skald/race/pit"),
     replay = require("skald/race/replay"),
 }
 local cars, done = {}, {}
--- Dazugestellte Gegner, und Autos von Menschen, die der Computer nach dem Ziel ausrollen lässt
+-- Dazugestellte Gegner, und Autos, deren Fahrer das Rennen angestellt hat und nicht das Spiel
 local extra, lent = {}, {}
+-- Wie die Fahrer des Spiels fuhren, bevor sie im Ziel waren
+local moods = {}
+-- So rollt aus, wer im Ziel ist
+local HOME = { level = 0.4, pace = 22, mistakes = 0 }
 -- Sekunden seit dem Beginn von `state`, und wie lange die fünf Lichter stehen
 local since, hold = 0, nil
 
@@ -35,17 +39,30 @@ local function read(o)
     end
 end
 
-function R.start(o)
-    read(o)
-    R.replay.stop()
-    local track = assert(world:track(), "race.start needs a track: set track in the scene")
+-- Das vorige Rennen aufräumen, auch wenn es noch läuft
+local function clear()
     for _, e in extra do
         if e.alive then e:remove() end
+    end
+    for e, mood in moods do
+        if e.alive and e.car.driver then e.car.driver = mood end
     end
     for e in lent do
         if e.alive then e.car.driver = nil end
     end
-    cars, done, extra, lent = {}, {}, {}, {}
+    -- Wer nicht wieder mitfährt, bliebe sonst auf der Aufstellung oder an der Box stehen
+    for _, e in cars do
+        if e.alive then e.car.held = false end
+    end
+    cars, done, extra, lent, moods = {}, {}, {}, {}, {}
+end
+
+function R.start(o)
+    read(o)
+    R.replay.stop()
+    local track = assert(world:track(), "race.start needs a track: set track in the scene")
+    clear()
+    R.count += 1
     R.laps, R.clock, R.lights, R.options = o.laps or 3, 0, 0, o
     for _, x in o.cars or o.players or { "player" } do
         table.insert(cars, thing(x))
@@ -84,12 +101,17 @@ function R.start(o)
         c.held = not o.rolling
         if o.watch or not table.find(own, e) then
             local better = level + (#cars / 2 - i) * 0.012 + rand(-0.02, 0.02)
-            c.driver = c.driver
-                or { level = clamp(better, 0, 1.1), brave = rand(0.3, 0.8), mistakes = 0.15 * (1.1 - level) + 0.02 }
+            if not c.driver then
+                local brave, mistakes = rand(0.3, 0.8), 0.15 * (1.1 - level) + 0.02
+                c.driver, lent[e] = { level = clamp(better, 0, 1.1), brave = brave, mistakes = mistakes }, true
+            end
+        elseif c.driver then
+            -- Den, der ihn nach dem letzten Ziel ausrollen ließ
+            c.driver = nil
         end
     end
     R.pit.start(cars, o.pits)
-    if o.replay then R.replay.record(cars, o.replay) end
+    if o.replay then R.replay.record(cars, o.replay) else R.replay.forget() end
     R.players, R.player, R.state = own, own[1], "grid"
     since, hold = 0, nil
 end
@@ -138,6 +160,7 @@ on("lap", function(e)
         done[e.who] = { time = R.clock + (R.laps - e.lap) * 1e4, clock = R.clock, laps = e.lap, best = c.best }
         if c.driver then
             local d = c.driver
+            moods[e.who] = c.driver
             d.pace = 28
             c.driver = d
         end
@@ -145,16 +168,27 @@ on("lap", function(e)
         if not table.find(R.players, e.who) then return end
         if not finish() and not c.driver then
             -- Andere fahren noch: Der Computer bringt das Auto aus dem Weg
-            c.driver, lent[e.who] = { level = 0.4, pace = 22, mistakes = 0 }, true
+            c.driver, lent[e.who] = table.clone(HOME), true
         end
     end
 end)
+-- Wessen Auto verschwand, auf den wartet niemand
+local function missing()
+    local n = #R.players
+    for i = n, 1, -1 do
+        if not R.players[i].alive then table.remove(R.players, i) end
+    end
+    if #R.players == n then return end
+    R.player = R.players[1]
+    if #R.players > 0 then finish() end
+end
 on_tick(function(dt)
     -- Während der Wiederholung steht das Rennen
     if R.replay.on then return R.replay.step(dt) end
     R.replay.watch(dt)
     if R.state == "racing" or R.state == "finished" then
         R.clock += dt
+        if R.state == "racing" then missing() end
         R.pit.step(dt, R.laps, R.state == "racing")
     elseif R.state ~= "none" then
         count(dt)
@@ -191,25 +225,34 @@ function R.place(e)
     return 0
 end
 function R.hud(o)
-    if R.replay.on then return R.replay.hud() end
+    if R.replay.on then
+        -- Sie läuft nur im ersten Bild
+        if not (o and o.pane and o.pane > 1) then R.replay.hud() end
+        return
+    end
     local hud = require("skald/race/hud")
     if not (o and o.pane) then return hud.draw(R, o) end
     require("skald/drive/hud").pane(o.pane, function(wide, high) hud.draw(R, o, wide, high) end)
 end
 
--- Ein Mensch geht, der Computer fährt für ihn weiter
+-- Ein Mensch geht, der Computer fährt für ihn weiter. false: Er fuhr gar nicht mit
 function R.leave(e)
     local i = R.players and table.find(R.players, e)
-    if not i then return end
+    if not i then return false end
     table.remove(R.players, i)
     R.player = R.players[1]
     if e.alive then
-        e.car.driver = { level = R.options.level or 0.8 }
+        if not done[e] then
+            e.car.driver = { level = R.options.level or 0.8 }
+        elseif not e.car.driver then
+            e.car.driver = table.clone(HOME)
+        end
         -- Stand er gerade an der Box, hält ihn sonst niemand mehr fest, und niemand lässt ihn los
         if R.state == "racing" then e.car.held = false end
     end
     table.insert(extra, e)
     if R.state == "racing" and #R.players > 0 then finish() end
+    return true
 end
 -- Ein Mensch kommt mitten im Rennen: Er bekommt das beste Auto, das noch der Computer fährt. nil, wenn es keins gibt
 function R.take()

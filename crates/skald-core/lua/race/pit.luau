@@ -8,8 +8,18 @@ local all = {}
 local list = {}
 local track = nil
 
-function P.start(cars, o)
+-- Was die Mannschaft am vorigen Rennen geändert hat, das vielleicht noch läuft
+local function clear()
+    for _, e in list do
+        local s = all[e]
+        if not e.alive then continue end
+        if s.human then e.car.limiter = nil end
+        if s.fitted and s.fitted == e.car.tyres[1] then e.car:fit({ front = s.first[1], rear = s.first[2] }) end
+    end
     all, list, P.rules = {}, {}, nil
+end
+function P.start(cars, o)
+    clear()
     if not o then return end
     track = world:track()
     assert(track.pit, "race.start: pits needs a [pit] in the file of the track, see racing.md")
@@ -22,6 +32,7 @@ function P.start(cars, o)
         local c = e.car
         local dry = if c.tyres[1] == P.rules.rain then c.make_tyres[1] else c.tyres[1]
         local s = { stand = i, dry = dry, stops = 0, wait = i * 0.13, full = c.fuel, at = c.total }
+        s.first = c.tyres
         s.plan = rand(0.35, 0.65)
         all[e] = s
         table.insert(list, e)
@@ -86,7 +97,10 @@ local function serve(e, s, dt, left)
     c.fuel = lerp(w.from, w.fuel, clamp(1 - w.left / w.time, 0, 1))
     if w.left > 0 then return false end
     if w.mend then c:repair() end
-    if w.tyres then c:fit(w.tyres) end
+    if w.tyres then
+        c:fit(w.tyres)
+        s.fitted = c.tyres[1]
+    end
     c.fuel = w.fuel
     s.work, s.order, s.full, s.at, s.stops = nil, nil, w.fuel, c.total, s.stops + 1
     emit("pit_stop", { who = e, time = w.time, tyres = c.tyres[1], stops = s.stops })

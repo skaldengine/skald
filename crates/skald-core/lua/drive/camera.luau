@@ -135,8 +135,11 @@ function C.sit(s, e)
 end
 
 function C.step(s, car, dt)
-    local view = s.view
-    if s.now.view ~= view then C.cut(s) end
+    local view, now, p = s.view, s.now, car.pos
+    -- Auf die Aufstellung oder weit zurück gesetzt: Sie springt mit, statt sich dorthin zu drehen
+    local far = now.was and vector.magnitude(p - now.was) or 0
+    local jumps = not C.film and far > 8 + vector.magnitude(car.vel) * 2 * (time.now - (now.when or 0))
+    if now.view ~= view or jumps then C.cut(s) end
     local size = car.size
     if view == "bonnet" then
         mounted(s, car, v3(0, size.y * 0.86, -size.z * 0.13), 56, 0.3, dt)
@@ -151,7 +154,7 @@ function C.step(s, car, dt)
     else
         chase(s, car, C.set[view] or C.set.chase, dt)
     end
-    s.now.view = view
+    s.now.view, s.now.was, s.now.when = view, p, time.now
     C.sit(s, if view == "cockpit" then car.entity else nil)
     s.cam.see_through = 0
 end

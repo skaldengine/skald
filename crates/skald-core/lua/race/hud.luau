@@ -6,7 +6,7 @@ local GREEN, RED, GOLD = { 0.4, 0.95, 0.5, 1 }, { 1, 0.26, 0.18, 1 }, { 1, 0.78,
 local BLUE, SHADE, ROAD = { 0.25, 0.62, 1, 0.95 }, { 0, 0, 0, 0.45 }, { 1, 1, 1, 0.85 }
 local map, splits = nil, {}
 -- Die Reihenfolge braucht jedes Bild eines geteilten Bildschirms, gerechnet wird sie einmal
-local listed = { at = -1, list = {} }
+local listed = { at = -1, count = 0, list = {} }
 
 function H.time(t)
     if not t then return "–:––.–––" end
@@ -48,15 +48,20 @@ function H.draw(race, o, wide, high)
     wide = wide or ui.width
     local e = o.player or race.player
     if not (e and e.alive) then return end
-    if listed.at ~= time.now then listed = { at = time.now, list = race.order() } end
+    -- Aus dem Pausenmenü beginnt ein Rennen neu, während die Uhr steht
+    if listed.at ~= time.now or listed.count ~= race.count then
+        listed = { at = time.now, count = race.count, list = race.order() }
+    end
     local c, list = e.car, listed.list
     local mid, split = wide / 2, splits[e]
     local place = 0
     for i, p in list do
         if p.car == e then place = i end
     end
-    say(64, 128, tostring(place), { size = 96, color = WHITE, weight = 0.08 })
-    local digits = ui:size(tostring(place), { font = "race", size = 96 })
+    -- Wer mitten im Rennen dazukam und kein Auto daraus bekam, hat keinen Platz
+    local shown = if place > 0 then tostring(place) else "–"
+    say(64, 128, shown, { size = 96, color = WHITE, weight = 0.08 })
+    local digits = ui:size(shown, { font = "race", size = 96 })
     say(64 + digits + 12, 128, "/ " .. #list, { size = 34, color = DIM })
     say(64, 172, string.format("Lap %d / %d", clamp(c.lap, 1, race.laps), race.laps), { size = 26, color = WHITE })
     say(64, 206, H.time(if c.lap > 0 then c.lap_time else 0), { size = 26, color = WHITE })
