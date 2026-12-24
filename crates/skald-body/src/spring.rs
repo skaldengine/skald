@@ -89,6 +89,15 @@ impl Spring {
     pub fn reset(&mut self) {
         self.bobs.clear();
     }
+    /// An einen anderen Ort der Welt, mitten im Schwung
+    pub fn shift(&mut self, by: Vec3) {
+        for b in &mut self.bobs {
+            b.tip += by;
+            b.joint += by;
+            b.root.1 += by;
+        }
+        self.out.iter_mut().for_each(|o| o.1 += by);
+    }
     /// Alle in Ruhe am Körper, wie er gerade steht
     fn start(&mut self, links: &[Link], a: &Around) {
         self.bobs.clear();
@@ -212,6 +221,23 @@ mod tests {
             run(&mut s, &|_| (Quat::IDENTITY, Vec3::Y), 1.0 / 60.0, &d, &[]);
         }
         assert!(s.out.iter().all(|o| o.0.angle_between(Quat::IDENTITY) < 1e-3), "{:?}", s.out);
+    }
+    #[test]
+    fn it_swings_on_when_the_world_is_moved() {
+        let (mut a, mut b, d) = (Spring::default(), Spring::default(), SpringDesc::default());
+        let by = Vec3::new(64.0, 0.0, -32.0);
+        for k in 0..60 {
+            let x = k as f32 / 60.0 * 4.0;
+            let off = if k < 30 { Vec3::ZERO } else { by };
+            if k == 30 {
+                b.shift(by);
+            }
+            run(&mut a, &|_| (Quat::IDENTITY, Vec3::new(x, 1.0, 0.0)), 1.0 / 60.0, &d, &[]);
+            run(&mut b, &|_| (Quat::IDENTITY, Vec3::new(x, 1.0, 0.0) + off), 1.0 / 60.0, &d, &[]);
+            for (p, q) in a.bobs.iter().zip(&b.bobs) {
+                assert!((p.tip + off).distance(q.tip) < 2e-3, "{k}: {} {}", p.tip, q.tip);
+            }
+        }
     }
     #[test]
     fn it_trails_behind_and_comes_back() {

@@ -21,7 +21,7 @@ pub(super) fn seek(lua: &Lua, t: Table) -> R<Vec<Table>> {
     let mut s = Seek {
         center: center.0,
         radius: t.get::<Option<f32>>("radius")?.unwrap_or(12.0).min(60.0),
-        step: t.get::<Option<f32>>("step")?.unwrap_or(1.6),
+        step: t.get::<Option<f32>>("step")?.unwrap_or(1.6).clamp(0.3, 60.0),
         net: 0,
         from: opt("from")?.map(|p| p.0),
         points: pts.unwrap_or_default().into_iter().map(|p| p.0).collect(),

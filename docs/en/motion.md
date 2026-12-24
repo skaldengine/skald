@@ -58,7 +58,7 @@ If there is a walk or a run that repeats, the import also writes [`moves/<librar
 
 The graph is written again with every import into the library, until you delete its first line. Then it is yours. Existing clips stay as they are, and a character only gets the one line `moves`.
 
-A skeleton that is not human keeps its own bones. Its motions only work for characters whose model has the same bones.
+A skeleton that is not human keeps its own bones, and its motions only work for characters whose model has the same bones: [animals](beasts.md#an-animal-from-an-asset-pack) and [free-body creatures](scene-format.md#free-body-creatures). They become clips, there is no graph for them: `moves`, `mirror`, `mask` and `e:overlay` need a human.
 
 ### Recipes
 

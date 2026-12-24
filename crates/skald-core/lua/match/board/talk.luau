@@ -102,7 +102,7 @@ return function(B, tools)
         elseif s.phase == "after" or s.phase == "over" then
             local mine = s.winner and s.winner == g:side(p)
             local team = s.winner and g:team(s.winner)
-            local who = team and team.title or ""
+            local who = team and team.title or "Somebody who left"
             for _, q in g.players do
                 if q.key == s.winner then who = q.name end
             end

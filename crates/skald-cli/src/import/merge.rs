@@ -55,7 +55,7 @@ impl Job<'_> {
         let whole = self.whole();
         let own = all.entry(whole.name.clone()).or_default();
         if own.file.is_empty() {
-            (own.file, own.args) = (record::way(&self.dir, &whole.o.file), whole.o.args(&self.dir));
+            own.set(&self.dir, whole.o);
         }
         for n in new {
             own.materials.entry(n.into()).or_default();
@@ -67,12 +67,14 @@ impl Job<'_> {
         let mut all = record::load(&self.dir)?;
         let whole = self.whole();
         let own = all.entry(whole.name.clone()).or_default();
-        let from = record::way(&self.dir, &whole.o.file);
-        if !own.file.is_empty() && own.file != from && self.dir.join(&own.file).exists() {
-            let (name, was) = (&whole.name, &own.file);
-            notes.insert(format!("'{name}' came from {was} until now and is replaced. A --name of its own keeps both"));
+        if !own.file.is_empty() && own.file != record::way(&self.dir, &whole.o.file) {
+            let (name, was) = (&whole.name, own.whence());
+            notes.insert(format!(
+                "'{name}' came from {was} until now. Its files in prefabs/, characters/ and anims/ stay as they are, \
+                 delete them to get new ones"
+            ));
         }
-        (own.file, own.args) = (from, whole.o.args(&self.dir));
+        own.set(&self.dir, whole.o);
         let mut p = Project::new(&self.dir);
         let files = open(&mut p)?;
         let mut text = String::new();

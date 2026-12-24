@@ -3,11 +3,17 @@
 mod back;
 mod body;
 mod broken;
+mod effect;
+mod flat;
 mod fresh;
 mod here;
+mod line;
+mod look;
 mod plain;
+mod room;
 mod slots;
 mod thing;
+mod tune;
 mod world;
 
 pub(crate) use plain::{bytes, text};

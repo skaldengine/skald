@@ -105,7 +105,9 @@ function M.make(name, raw, bad)
         z[k] = v
     end
     w.zones = z
-    if w.reload.empty == 0 then w.reload.empty = w.reload.secs end
+    -- Ohne jede Zeit würde nie geladen: Das Magazin füllt sich auf dem Weg
+    w.reload.secs = math.max(w.reload.secs, 0.01)
+    if w.reload.empty <= 0 then w.reload.empty = w.reload.secs end
     if w.shot.blast then w.shot.blast = fill(w.shot.blast, BLAST, `{at}: [shot] blast`, bad) end
     -- Ein Geschoss aus einer Pistole hat etwa 3 Ns
     if w.force < 0 then w.force = w.damage * 0.12 end

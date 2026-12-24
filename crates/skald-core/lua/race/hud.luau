@@ -63,8 +63,10 @@ function H.draw(race, o, wide, high)
     for i, p in list do
         if p.car == e then place = i end
     end
-    say(64, 128, tostring(place), { size = 96, color = WHITE, weight = 0.08 })
-    local digits = ui:size(tostring(place), { font = "race", size = 96 })
+    -- Wer mitten im Rennen dazukam und kein Auto daraus bekam, hat keinen Platz
+    local shown = if place > 0 then tostring(place) else "–"
+    say(64, 128, shown, { size = 96, color = WHITE, weight = 0.08 })
+    local digits = ui:size(shown, { font = "race", size = 96 })
     say(64 + digits + 12, 128, "/ " .. #list, { size = 34, color = DIM })
     say(64, 172, string.format("Lap %d / %d", clamp(c.lap, 1, race.laps), race.laps), { size = 26, color = WHITE })
     say(64, 206, H.time(if c.lap > 0 then c.lap_time else 0), { size = 26, color = WHITE })

@@ -1,5 +1,5 @@
 //! Start eines ausgelieferten Spiels: `skald.pack` nennt das Spiel, die Kommandozeile kennt nur `launch.rs`.
-use crate::{boot, doctor, launch, net, window};
+use crate::{alert, boot, doctor, launch, net, window};
 use anyhow::Result;
 
 pub fn run() -> Result<()> {
@@ -26,7 +26,7 @@ pub fn run() -> Result<()> {
             let read = console();
             eprintln!("Error: {e}");
             if !read {
-                show(&e);
+                alert::show("The game could not start", &e);
             }
             std::process::exit(1);
         }

@@ -137,7 +137,9 @@ impl Walk {
             count.entry((m.net, s.poly)).or_insert((0, s)).0 += 1;
         }
         for (k, (_, s)) in count.into_iter().filter(|c| c.1.0 >= MANY) {
-            if self.fields.contains_key(&k) {
+            // Nach einem Umbau des Netzes gilt das alte Feld für niemanden mehr
+            let mesh = &nav.nets[k.0].mesh;
+            if self.fields.get(&k).is_some_and(|f| f.1.version == mesh.version && f.1.grown == mesh.grown) {
                 continue;
             }
             let mut scratch = std::mem::take(&mut nav.scratch);

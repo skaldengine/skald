@@ -1,6 +1,8 @@
 //! Nach dem Laden: Dinge einer Szene oder Zone so hinstellen, wie der Spielstand sie beschreibt.
 use super::{
-    here::MAPS,
+    flat::{LINKS, MAPS},
+    line::JOINTS,
+    room::VOLUMES,
     thing::{held, put_on},
 };
 use crate::{scene::EntityDesc, world::World};
@@ -16,6 +18,16 @@ impl World {
         if let Some(m) = saved.get(MAPS) {
             self.put_maps(m);
         }
+        if let Some(l) = saved.get(LINKS) {
+            self.put_links(l);
+        }
+        // Was gerissen ist, zieht an nichts mehr, wenn die Dinge an ihren Platz kommen
+        if let Some(l) = saved.get(JOINTS) {
+            self.put_lines(place, l);
+        }
+        if let Some(v) = saved.get(VOLUMES) {
+            self.put_volumes(place, v);
+        }
         // Zuerst alles, was fehlt: Es kann etwas anderes tragen
         for (k, d) in saved.iter().filter_map(|(k, v)| Some((k, v.get("new")?))) {
             if !ids.contains_key(k)
@@ -25,7 +37,7 @@ impl World {
             }
         }
         let mut gone = vec![];
-        for (k, v) in saved.iter().filter(|s| s.0 != MAPS) {
+        for (k, v) in saved.iter().filter(|s| ![MAPS, LINKS, JOINTS, VOLUMES].contains(&&s.0[..])) {
             // Steht nicht mehr in der Szene, das Spiel ist neuer als der Spielstand
             let (Some(m), Some(id)) = (v.as_object(), ids.get(k).copied()) else { continue };
             if m.contains_key("gone") {
@@ -55,9 +67,11 @@ impl World {
         {
             log::warn!("save: {e:#}");
         }
+        self.put_look(id, m);
+        self.resume_effect(id, m);
         let on = self.get(id).and_then(|e| e.body.as_ref()).is_some_and(|b| b.on);
         if let Some(b) = m.get("body") {
-            self.embody(id, b);
+            self.regain_body(id, b);
         }
         let known = |k: &str| {
             let mut all = self.memory.base.values().flatten();
@@ -93,5 +107,7 @@ impl World {
             log::warn!("save: {e:#}");
         }
         self.break_again(id, m);
+        self.drive_again(id, m);
+        self.put_moor(id, m);
     }
 }

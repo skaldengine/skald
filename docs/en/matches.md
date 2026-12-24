@@ -117,7 +117,8 @@ A mode is a table of functions, all of them optional. Yours can stand in a scrip
 |---|---|---|
 | `setup(game)`, `begin(game)` | once, before every round | Keep what belongs to the round in `game.s.mode` |
 | `tick(game, dt)` | every step of a round | |
-| `kill(game, p, by)`, `drop(game, p)` | somebody falls, the second one while nothing counts, as before the match | |
+| `kill(game, p, by, ev)`, `drop(game, p)` | somebody falls, the second one while nothing counts, as before the match | `ev`: weapon, distance and the rest of the event `down` |
+| `left(game, p)` | somebody leaves the match, only where it is decided | Take back what still belongs to them |
 | `time(game)` | time is up | The side that wins, nil for a tie, `false` if the round goes on |
 | `goal(game, p)` | a bot asks where to go | `{ pos, radius, why, urgent, hold, use }` or nil |
 | `show(game)` | every step where `tick` does not run: before the round, and for those who join online | What can be seen: models, `p.s.carries` |
@@ -359,7 +360,7 @@ At the end of a match everybody who took part gains or loses rating, after the m
 | `ranks.who = function(p) … end` | How a person is recognised, their name by default. `nil` for people who do not count |
 | Event `match:ranked` | `{ changes = { { p, name, rating, gain }, … }, board }`, where the match is decided |
 
-Who leaves during a match has lost it. The list lives in `store.ranks` of whoever decides: alone and as the host on the own computer, on a server in the file of [`skald host --keep`](networking.md#commands). On a public server a name proves nothing. Hand out [tokens](networking.md#hosting-and-finding-games): the name then comes from the token, and nobody can play as somebody else.
+Who leaves during a match has lost it, and whoever stays behind without an opponent has won against those who left. The list lives in `store.ranks` of whoever decides: alone and as the host on the own computer, on a server in the file of [`skald host --keep`](networking.md#commands). On a public server a name proves nothing. Hand out [tokens](networking.md#hosting-and-finding-games): the name then comes from the token, and nobody can play as somebody else.
 
 ## `tape`
 

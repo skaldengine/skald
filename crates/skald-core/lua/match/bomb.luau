@@ -21,13 +21,14 @@ return function(modes)
         local m = g.s.mode
         m.state, m.by, m.pos, m.k, m.site, m.fuse, m.plan = "carried", give(g), v3(), 0, 0, 0, math.random(#g.cfg.site)
         for _, p in g.players do
-            p.s.carries = if p.key == m.by then "bomb" else nil
+            p.s.carries, p.s.busy = if p.key == m.by then "bomb" else nil, false
         end
     end
     -- Geht der Träger im Stillstand, bekommt sie ein anderer. Später bleibt sie liegen, wo er war
     function B.left(g, p)
         local m = g.s.mode
-        if m.state == "carried" and m.by == p.key and g.s.phase == "freeze" then m.by = give(g) end
+        if m.state ~= "carried" or m.by ~= p.key then return end
+        if g.s.phase == "freeze" then m.by = give(g) elseif p.e.alive then m.pos = p.e.pos end
     end
     local function who(g, key)
         for _, p in g.players do
@@ -62,7 +63,9 @@ return function(modes)
             local p = who(g, m.by)
             if not p or not p.alive then
                 m.state, m.by, m.k = "lost", "", 0
-                if p then p.s.carries = nil end
+                if p then
+                    p.s.carries, p.s.busy = nil, false
+                end
             else
                 m.pos = p.e.pos
                 local i = site_at(g, m.pos)

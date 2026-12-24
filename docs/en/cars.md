@@ -358,6 +358,14 @@ nil if the thing is not a car. Inputs stay until they are changed.
 | `limiter` | m/s the engine does not go beyond, for pit lanes. nil = off |
 | `car:mend(share)` | Takes away this share of the damage (1) |
 | `airborne` | Seconds since the last wheel left the ground |
+| `slide` | Fastest rubber over the road, m/s |
+| `kick` | Hardest blow of the road on a wheel, m/s |
+| `bang` | 0–1: the last crash, fades within a third of a second. For shaking a camera or a gamepad |
+| `align` | What the road does to the steering, Nm, for a wheel that pushes back |
+| `wheel_turn` | Degrees the steering wheel is turned |
+| `abs_works`, `traction_works` | 0–1: how much the brake or the engine is held back right now, for the lamps on the dashboard |
+| `shifted` | true in the step in which it changed gear |
+| `turn` | How it is turned, `{ x, y, z, w }`. `thing:turn_to(x, y, z, w)` turns another thing the same way, for ghosts |
 | `draft` | 0–1: slipstream of a car in front |
 | `ghost` | true = other cars and it pass through each other, and drivers take no notice of it. After `car:reset()` that is so for 2.5 s, and longer while it still stands inside another car. Can be set |
 | `lean`, `fallen` | Degrees it leans to the right; does a [motorcycle](#lean) lie on its side? |
@@ -373,6 +381,7 @@ nil if the thing is not a car. Inputs stay until they are changed.
 | `car:place(pos, yaw, speed)` | Put it somewhere, standing or rolling |
 | `car:course(points, o)` | A driver for a way of its own, see [Without a track](racing.md#without-a-track) |
 | `car:repair()` | New tyres, all parts back |
+| `car:clear_laps()` | Laps, times and sectors begin anew, for the next race. |
 | `car:state()`, `car:restore(t)` | Everything that moves, as a table, for ghosts and networks |
 
 `on("crash", function(e) … end)` reports collisions: `e.who`, `e.with`, `e.speed`, `e.pos`, `e.normal`. `on("part", …)` reports a part that came off: `e.who`, `e.name`, `e.thing`.
