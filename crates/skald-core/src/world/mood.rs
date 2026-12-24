@@ -1,7 +1,10 @@
 //! Stimmungen überblenden: Bereiche der Szene und was Skripte verlangen, beides über `[env]` gelegt.
-use super::{World, mixed::Mixed};
+mod mixed;
+
+use super::World;
 use crate::assets::Assets;
 use anyhow::{Context, Result, ensure};
+use mixed::Mixed;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use skald_render::Env;
