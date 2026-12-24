@@ -15,11 +15,13 @@ use crate::Gpu;
 use anyhow::{Result, anyhow};
 use ash::vk;
 use build::Built;
-use rayon::prelude::*;
 use std::{
     collections::{BTreeSet, HashMap, HashSet},
     path::PathBuf,
-    sync::Arc,
+    sync::{
+        Arc,
+        atomic::{AtomicUsize, Ordering},
+    },
 };
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
@@ -157,6 +159,9 @@ impl Pipelines {
             }
         }
         let this = &*self;
+        // Der Treiber braucht für die größten viel länger als für alle anderen. Kämen sie zuletzt oder hintereinander auf
+        // denselben Thread, warteten die übrigen Kerne auf sie
+        todo.sort_by_cached_key(|(i, _)| std::cmp::Reverse(this.paths.weight(&this.descs[*i], &hashes)));
         crate::LOAD.begin_shaders(todo.len());
         let one = |&(i, h): &(usize, u64)| {
             let p = this.build(&this.descs[i], &hashes);
@@ -165,7 +170,13 @@ impl Pipelines {
         };
         // Eigene Threads: Der Treiber hält jeden lange fest, und beim Start warten Welt und Modelle auf die gemeinsamen
         let own = rayon::ThreadPoolBuilder::new().num_threads(rayon::current_num_threads().min(todo.len().max(1)));
-        let done: Vec<_> = own.build()?.install(|| todo.par_iter().map(one).collect());
+        let next = AtomicUsize::new(0);
+        let hand = |_: rayon::BroadcastContext| {
+            let mine = std::iter::from_fn(|| todo.get(next.fetch_add(1, Ordering::Relaxed)));
+            mine.map(one).collect::<Vec<_>>()
+        };
+        let mut done = own.build()?.broadcast(hand).into_iter().flatten().collect::<Vec<_>>();
+        done.sort_by_key(|d| d.0);
         let mut errs = BTreeSet::new();
         let mut names = vec![];
         for (i, h, r) in done {
