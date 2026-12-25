@@ -1,5 +1,6 @@
 //! `game.toml`: Titel, erste Szene, Bildrate und was wann geladen wird.
 use crate::{BuildInfo, SaveInfo};
+use anyhow::{Result, ensure};
 use serde::Deserialize;
 use skald_packages::Wish;
 use std::collections::BTreeMap;
@@ -12,6 +13,8 @@ pub struct GameInfo {
     /// Fassung des Spiels, wie der Spieler sie sieht. Freier Text, nichts hängt von ihr ab
     #[serde(default)]
     pub version: String,
+    #[serde(default)]
+    pub id: String,
     /// Szene beim Start
     pub start: String,
     #[serde(default = "sixty")]
@@ -50,6 +53,20 @@ pub enum Load {
     #[default]
     All,
     Scene,
+}
+impl GameInfo {
+    pub fn own(self, folder: &str) -> String {
+        if self.id.is_empty() { folder.into() } else { self.id }
+    }
+    pub fn check(&self) -> Result<()> {
+        let fits = |c: char| c.is_ascii_alphanumeric() || c == '_' || c == '-';
+        ensure!(
+            self.id.chars().all(fits),
+            "id is '{}', but it names a folder: use only the letters a to z, digits, _ and -",
+            self.id
+        );
+        Ok(())
+    }
 }
 fn english() -> String {
     "en".into()

@@ -295,7 +295,7 @@ skald perf hitches 3     # one of them with every frame and everything that ran 
 
 `causes` names what was slower than in the frames before: script, preparing the picture, or passes of the graphics card. Then comes what happened at the same moment on other threads: models and textures being loaded or copied to the card, pipelines being built, zones that came or left, a change of scene. That is a hint, not a proof. In the folder, `picture.png` is the picture shortly after, `skald replay load game.replay` goes back to the moment. The 20 newest are in `cache/hitches/`.
 
-Commands, saved files, loading screens and resizing the window do not count. A finished game records only when it is started with `--hitches`, into `%APPDATA%/<game>/hitches/`.
+Commands, saved files, loading screens and resizing the window do not count. A finished game records only when it is started with `--hitches`, into `%APPDATA%/<id>/hitches/`.
 
 A finished game builds every pipeline that one of its scenes needs before the first frame, with a progress bar, and stores the driver's result on disk, see [The first start](shipping.md#the-first-start-on-another-computer). So none can cause a hitch later. While you develop, only those of the first scene are built at the start: the first landscape, and the first 3D scene after a 2D one, make the picture stop once. A changed shader file does too.
 

@@ -492,6 +492,6 @@ The answer is `{"ok": …}` or `{"error": "…"}`.
 | `cache/recipes/` | Pictures and cost of the examples |
 | `cache/cooked/`, `cache/shaders/` | Converted assets and shaders. Rebuilt when needed. |
 | `cache/save-<game>.json` | Save file in dev mode |
-| `%APPDATA%/<game>/spielstand.json` | Save file in `play` and in finished games. On Linux `$XDG_DATA_HOME/<game>/`, usually `~/.local/share/<game>/`. |
-| `cache/settings-<game>.toml` | [Settings of the player](settings.md#where-the-players-settings-are) in dev mode. In `play` and in finished games they are in `%APPDATA%/<game>/settings.toml` |
-| `%APPDATA%/<game>/pipelines.bin` | The driver's compiled pipelines in finished games |
+| `%APPDATA%/<id>/spielstand.json` | Save file in `play` and in finished games. `<id>` is the [`id` in `game.toml`](scene-format.md#gametoml), without one the name of the game folder. On Linux `$XDG_DATA_HOME/<id>/`, usually `~/.local/share/<id>/`. |
+| `cache/settings-<game>.toml` | [Settings of the player](settings.md#where-the-players-settings-are) in dev mode. In `play` and in finished games they are in `%APPDATA%/<id>/settings.toml` |
+| `%APPDATA%/<id>/pipelines.bin` | The driver's compiled pipelines in finished games |

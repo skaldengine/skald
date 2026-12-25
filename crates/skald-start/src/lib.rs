@@ -18,7 +18,10 @@ use anyhow::{Context, Result, ensure};
 pub use kinds::{KINDS, Kind};
 pub use names::{name_ok, slug};
 pub use place::NewGame;
-use std::path::Path;
+use std::{
+    hash::{BuildHasher, Hasher, RandomState},
+    path::Path,
+};
 
 /// Ohne Angabe
 pub const DEFAULT: &str = "thirdperson";
@@ -63,12 +66,22 @@ pub fn fill(dir: &Path, name: &str, kind: &Kind) -> Result<()> {
         let p = dir.join(f);
         std::fs::create_dir_all(p.parent().unwrap())?;
         match std::str::from_utf8(t) {
-            Ok(t) => std::fs::write(p, word(&word(&t.replace("\r\n", "\n"), "TITLE", &title), "NAME", name))?,
+            Ok(t) => {
+                let t = word(&word(&t.replace("\r\n", "\n"), "TITLE", &title), "NAME", name);
+                std::fs::write(p, if *f == "game.toml" { with_id(&t, name) } else { t })?;
+            }
             // Bilder bleiben, wie sie sind
             Err(_) => std::fs::write(p, t)?,
         }
     }
     Ok(())
+}
+fn with_id(text: &str, name: &str) -> String {
+    const LETTERS: &[u8; 32] = b"abcdefghijklmnopqrstuvwxyz234567";
+    let n = RandomState::new().build_hasher().finish();
+    let tail: String = (0..8).map(|i| LETTERS[(n >> (5 * i)) as usize % 32] as char).collect();
+    let id = format!("id = \"{name}-{tail}\"  # folder of the player's saved games, leave it as it is");
+    text.replacen('\n', &format!("\n{id}\n"), 1)
 }
 /// Ersetzt `mark`, wo es allein steht: `NAMES` in einem Skript ist ein eigenes Wort
 fn word(text: &str, mark: &str, by: &str) -> String {
@@ -103,6 +116,16 @@ mod tests {
     #[test]
     fn a_name_goes_only_where_it_stands_alone() {
         assert_eq!(word("for NAMES in NAME, my_NAME: NAME", "NAME", "duel"), "for NAMES in duel, my_NAME: duel");
+    }
+    #[test]
+    fn two_games_of_the_same_name_have_ids_of_their_own() {
+        let [a, b] = [(); 2].map(|()| with_id("title = \"Duel\"\nstart = \"hall\"\n", "duel"));
+        assert!(a != b && a.starts_with("title = \"Duel\"\nid = \"duel-") && a.ends_with("\nstart = \"hall\"\n"));
+        for k in KINDS.iter() {
+            let t = k.files.iter().find(|x| x.0 == "game.toml").map(|x| String::from_utf8_lossy(x.1)).unwrap();
+            let t: toml::Table = with_id(&t.replace("\r\n", "\n"), "duel").parse().unwrap();
+            assert!(t["id"].as_str().is_some_and(|i| i.len() == 13), "{}", k.name);
+        }
     }
     /// Jede Art nennt nur, was es gibt, und nichts doppelt
     #[test]
