@@ -34,7 +34,7 @@ pub fn thing(mut e: EntityDesc, name: String, at: Place) -> Thing {
     Thing { name, at, value, shines, more: false }
 }
 
-pub fn old(s: &mut SceneDesc) -> Vec<Thing> {
+pub fn all(s: &mut SceneDesc) -> Vec<Thing> {
     s.settle(|x, z| hill(Vec3::new(x, 0.0, z)));
     let rows = s.place.iter().flat_map(|p| p.rows.iter().map(|r| p.single(r)));
     let lamps = s.light.iter().map(|l| {

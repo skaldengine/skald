@@ -4,7 +4,7 @@ use super::{
     ThingKind,
     file::{Changes, File, things},
     flat::MORE,
-    object::{self, Form, Sheet},
+    object::{self, Form},
     prefab::Prefabs,
 };
 use crate::{
@@ -130,7 +130,7 @@ impl SceneDesc {
         for (i, (form, f, mut t)) in all.into_iter().enumerate() {
             let file = &f.name;
             if form == Form::New || (new && form == Form::Either) {
-                sheets.push(Sheet::take(&f, &mut t, &pre.known.all)?);
+                sheets.push(object::sheet(&f, &mut t, &pre.known)?);
             }
             things(&f, &mut t, &mut s, Changes::default(), &mut pre)?;
             if i == 0 {

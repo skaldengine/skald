@@ -1,7 +1,5 @@
 #[path = "../help/mod.rs"]
 mod help;
-mod read;
-mod shim;
 mod things;
 
 use help::{ENGINE, after, root};
@@ -14,6 +12,7 @@ use std::{
     path::PathBuf,
     sync::Arc,
 };
+use things::Thing;
 
 fn games() -> Vec<PathBuf> {
     let kinds = std::fs::read_dir(root().join("crates/skald-start/games")).unwrap().map(|d| d.unwrap().path());
@@ -48,6 +47,16 @@ fn pictures(game: &std::path::Path) -> Vec<String> {
     };
     scenes.flat_map(|t| names(&t)).collect()
 }
+fn read(folder: &Folder, files: &Files, scene: &str) -> Result<Vec<Thing>, String> {
+    overlay(folder, files);
+    let mut scene = SceneDesc::load(folder, scene).map_err(|e| format!("{e:#}"))?;
+    let wheels = scene.vehicle.iter().flat_map(|v| v.wheel.iter().map(|w| w.on.clone()));
+    let wheels: BTreeSet<String> = wheels.filter(|on| !on.is_empty()).collect();
+    let empty = things::thing(EntityDesc::default(), String::new(), Place::default()).value;
+    let mut all = things::all(&mut scene);
+    all.iter_mut().for_each(|t| t.more = t.value == empty || wheels.contains(&t.name));
+    Ok(all)
+}
 fn every_scene(check: impl Fn(&Folder, &Files, &str) -> Result<usize, String>) {
     let (mut wrong, mut count) = (vec![], 0);
     for game in games() {
@@ -68,43 +77,26 @@ fn every_scene(check: impl Fn(&Folder, &Files, &str) -> Result<usize, String>) {
 fn a_moved_or_changed_thing_is_noticed() {
     let game = root().join("crates/skald-start/games/thirdperson");
     let (folder, files) = (folder(&game), upgraded(&game));
-    let list = SceneDesc::files(&folder, "start");
-    let old = things::old(&mut SceneDesc::load(&folder, "start").unwrap());
-    let new = || read::new(&files, &list).unwrap();
+    let old = read(&folder, &Files::new(), "start").unwrap();
+    let new = || read(&folder, &files, "start").unwrap();
+    let last = new().iter().rposition(|t| !t.more).unwrap();
     things::compare(&old, &new()).unwrap();
     let mut moved = new();
-    moved.iter_mut().rfind(|t| !t.more).unwrap().at.pos.x += 0.001;
+    moved[last].at.pos.x += 0.001;
     assert!(things::compare(&old, &moved).is_err());
     let mut other = new();
-    other.iter_mut().rfind(|t| !t.more).unwrap().value["glow"] = 0.5.into();
+    other[last].value["glow"] = 0.5.into();
     assert!(things::compare(&old, &other).is_err());
-    assert!(things::compare(&old[1..], &new()).is_err() && things::compare(&old, &new()[1..]).is_err());
-}
-
-#[test]
-fn every_scene_is_the_same_world_after_the_upgrade() {
-    every_scene(|folder, files, scene| {
-        let mut old = SceneDesc::load(folder, scene).map_err(|e| format!("the old form does not load: {e:#}"))?;
-        let old = things::old(&mut old);
-        let list = SceneDesc::files(folder, scene);
-        let new = read::new(files, &list)?;
-        things::compare(&old, &new).map(|()| old.len())
-    });
+    let mut fewer = new();
+    fewer.remove(last);
+    assert!(things::compare(&old[1..], &new()).is_err() && things::compare(&old, &fewer).is_err());
 }
 
 #[test]
 fn the_engine_reads_every_upgraded_scene_as_the_same_world() {
     every_scene(|folder, files, scene| {
-        let load = |form: &str| SceneDesc::load(folder, scene).map_err(|e| format!("the {form} form: {e:#}"));
-        overlay(folder, &Files::new());
-        let old = things::old(&mut load("old")?);
-        overlay(folder, files);
-        let mut scene = load("new")?;
-        let wheels = scene.vehicle.iter().flat_map(|v| v.wheel.iter().map(|w| w.on.clone()));
-        let wheels: BTreeSet<String> = wheels.filter(|on| !on.is_empty()).collect();
-        let empty = things::thing(EntityDesc::default(), String::new(), Place::default()).value;
-        let mut new = things::old(&mut scene);
-        new.iter_mut().for_each(|t| t.more = t.value == empty || wheels.contains(&t.name));
+        let old = read(folder, &Files::new(), scene).map_err(|e| format!("the old form: {e}"))?;
+        let new = read(folder, files, scene).map_err(|e| format!("the new form: {e}"))?;
         things::compare(&old, &new).map(|()| old.len())
     });
 }
