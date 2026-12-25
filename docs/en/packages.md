@@ -220,6 +220,27 @@ tools = { path = "../shared/tools" }
 
 Today only the version is allowed there, the rest is an error. Copy the folder into `packages/` instead.
 
+### Which version a game will get
+
+- What is in `packages.lock` stays as long as it suits. A new package changes others only if there is no other way, `skald package update` takes the newest that suit.
+- The newest version for this Skald is taken, not the newest of all, and the answer names the newer one: `racing 2.0.0 exists, but needs Skald 0.4`. If two do not go together, an older one of them is tried. If that does not help either, the message names both.
+- What a package needs comes from the same list as the package. If it is to come from another one, `[packages]` of the game says so. Nothing is ever taken from the list of Skald because a private list does not have it.
+- A version that was made for an older Skald and that nobody has tried with this one is taken only with `--untested`. In the lock it stays, with a warning.
+- A withdrawn version is never chosen anew. A game that has it in the lock keeps it, with a warning. A blocked one is refused there as well, unless `game.toml` has `allow_blocked = ["racing 1.1.0"]` at the top.
+
+A private list has a name and an address. The name has `a-z 0-9 _` and is not `skald`, `folder` or `git`. A login does not belong into the address but into an environment variable, here `SKALD_TOKEN_STUDIO`:
+
+```toml
+[registries]
+studio = "https://packages.example.com/index.json"
+```
+
+### What the checksum covers
+
+The checksum covers the names and the bytes of all files, exactly as they lie there. A script with CRLF at the ends of its lines has another checksum than the same one with LF, so Git should not change them: `* -text` in `.gitattributes` of the package. Links are refused.
+
+Files and folders whose names begin with a dot are not part of a package. An archive may not have any. In a folder, Skald names those that it could read, for example `parts/.old.luau`. In an archive, names have only `a-z A-Z 0-9 _ - .`, none that Windows keeps for itself like `con`, no two that differ only in capitals, and only the endings of files that Skald uses.
+
 ## What it costs
 
 Nothing while the game runs. A package is looked up when files are read, and only what a scene uses is loaded, as with files of the game. In a [finished game](shipping.md) its files lie in the packs like all others.
