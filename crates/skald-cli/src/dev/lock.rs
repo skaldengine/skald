@@ -66,8 +66,8 @@ mod tests {
     }
     #[test]
     fn the_message_says_who_has_it() {
-        let of = |by: By| words(&serde_json::json!({"game": "tal", "pid": 7, "by": by.name()}));
-        assert!(of(By::Editor).starts_with("tal is already open in the editor"), "{}", of(By::Editor));
+        let of = |by: By| words(&serde_json::json!({"game": "valley", "pid": 7, "by": by.name()}));
+        assert!(of(By::Editor).starts_with("valley is already open in the editor"), "{}", of(By::Editor));
         assert!(of(By::Dev).contains("process 7") && of(By::Dev).contains("skald quit"));
     }
 }

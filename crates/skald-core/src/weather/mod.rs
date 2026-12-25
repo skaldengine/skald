@@ -13,7 +13,7 @@ mod views;
 mod wind;
 
 pub(crate) use day::Day;
-pub use skald_scene::weather::{Lage, OwnDesc, PRESETS, SkyDesc, SoundsDesc, WeatherDesc};
+pub use skald_scene::weather::{Outlook, OwnDesc, PRESETS, SkyDesc, SoundsDesc, WeatherDesc};
 
 use crate::{
     assets::Height,
@@ -29,14 +29,14 @@ use storm::Storm;
 
 #[derive(Clone, Default)]
 pub struct Weather {
-    from: Lage,
-    to: Lage,
+    from: Outlook,
+    to: Outlook,
     clouds: Clouds,
     pub name: String,
     pub wish: Option<String>,
     pub mix: f32,
     seconds: f32,
-    pub now: Lage,
+    pub now: Outlook,
     pub wind: Vec2,
     gust: f32,
     dir: Vec2,
@@ -88,7 +88,7 @@ impl Weather {
         w.storm.plan(&mut w.rng);
         Ok(w)
     }
-    pub fn change(&mut self, name: &str, to: Lage, seconds: f32) {
+    pub fn change(&mut self, name: &str, to: Outlook, seconds: f32) {
         self.clouds.turn(&self.to, &to, self.mix);
         (self.from, self.to) = (self.now, to);
         self.name = name.into();

@@ -14,7 +14,7 @@ local function zuenden(g)
     local p = g.e.pos + UP * 1.5
     audio:play("jadefeuer_stoss", { pos = p, vol = 0.8, range = 45 })
     fx:burst({
-        kind = "glut",
+        kind = "cinders",
         pos = p,
         count = 50,
         area = { 0.35, 0.1, 0.35 },
@@ -27,7 +27,7 @@ local function zuenden(g)
         color = if M.jade_k > 0.5 then { 0.6, 4, 2.2, 1 } else { 5, 2, 0.5, 1 },
     })
     fx:burst({
-        kind = "flamme",
+        kind = "flames",
         pos = p,
         count = 26,
         area = { 0.4, 0.1, 0.4 },
@@ -84,7 +84,7 @@ function M.jade(s)
     for _, tag in M.FEUER do
         for _, g in M.grund[tag] do
             fx:burst({
-                kind = "flamme",
+                kind = "flames",
                 pos = g.e.pos + UP * 1.5,
                 count = 20,
                 area = { 0.4, 0.1, 0.4 },

@@ -124,7 +124,7 @@ impl Garage {
 }
 fn splinters(w: &mut World, at: Vec3, flow: Vec3) {
     let d = FxDesc {
-        kind: "brocken".into(),
+        kind: "chunks".into(),
         pos: at,
         area: Vec3::new(0.3, 0.15, 0.3),
         vel: flow * 0.8 + Vec3::Y * 1.5,
@@ -140,7 +140,7 @@ fn splinters(w: &mut World, at: Vec3, flow: Vec3) {
 }
 pub(super) fn sparks(w: &mut World, at: Vec3, n: Vec3, flow: Vec3, much: f32) {
     let d = FxDesc {
-        kind: "funke".into(),
+        kind: "sparks".into(),
         pos: at,
         area: Vec3::splat(0.05),
         vel: flow * 0.55 + n * 1.5 + Vec3::Y * 1.2,

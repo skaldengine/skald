@@ -220,7 +220,7 @@ mod tests {
     use skald_core::scene::flat2d::{Paper, Sheet};
     #[test]
     fn events_come_first_and_every_track_has_a_row() {
-        let (p, d) = open("knochen/knight");
+        let (p, d) = open("bones/knight");
         let paper = Paper::new(1024, 1024);
         let s = Sheet::build("knight", &d.desc, [Some(paper), None, None], None).unwrap();
         let q = d.find(Sort::Motion, "walk").unwrap();

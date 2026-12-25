@@ -142,7 +142,7 @@ mod tests {
 
     #[test]
     fn walls_have_edges_with_depth_and_room() {
-        let g = boxes("mauer", &[([0.0, 0.5, -2.0], [2.0, 0.5, 0.2]), ([0.0, 1.25, -6.0], [2.0, 1.25, 1.0])]);
+        let g = boxes("rampart", &[([0.0, 0.5, -2.0], [2.0, 0.5, 0.2]), ([0.0, 1.25, -6.0], [2.0, 1.25, 1.0])]);
         with(&g, |cx, me| {
             let l = cx.lips(Vec3::new(0.0, 0.0, -1.5), Vec3::NEG_Z, 0.3, 3.0, 1.0);
             assert_eq!(l.len(), 1);

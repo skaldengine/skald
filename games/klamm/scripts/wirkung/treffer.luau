@@ -5,7 +5,7 @@ function W.treffer(p, r, stark)
     -- Orun ist Rüstung und altes Holz: Funken und Splitter, dazu ein Hauch Jade
     W.funken(p, r, if stark then 46 else 22)
     fx:burst {
-        kind = "brocken",
+        kind = "chunks",
         pos = p,
         count = if stark then 16 else 7,
         vel = r * 3 + UP * 2,
@@ -16,7 +16,7 @@ function W.treffer(p, r, stark)
         color = { 0.32, 0.27, 0.18, 1 },
     }
     fx:burst {
-        kind = "glut",
+        kind = "cinders",
         pos = p,
         count = if stark then 14 else 6,
         vel = r * 2 + UP,
@@ -30,7 +30,7 @@ end
 
 function W.verletzt(p, r, stark)
     fx:burst {
-        kind = "brocken",
+        kind = "chunks",
         pos = p,
         count = if stark then 26 else 14,
         vel = r * 3 + UP * 1.5,
@@ -41,7 +41,7 @@ function W.verletzt(p, r, stark)
         color = { 0.24, 0.012, 0.01, 1 },
     }
     fx:burst {
-        kind = "staub",
+        kind = "dust",
         pos = p,
         count = 5,
         vel = r * 1.5,

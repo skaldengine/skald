@@ -186,7 +186,7 @@ fn together(
     }
 }
 pub fn scene(src: &str) -> Option<String> {
-    head(src, "scene").or_else(|| head(src, "szene"))
+    head(src, "scene")
 }
 pub fn bot_scene(root: &Workspace, game: &str, bot: &str) -> Option<String> {
     scene(&std::fs::read_to_string(root.game(game).join(format!("bots/{bot}.luau"))).ok()?)

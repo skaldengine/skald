@@ -98,7 +98,7 @@ function B:brennen(dt)
         while self.feuer_t > 1 do
             self.feuer_t -= 1
             fx:burst {
-                kind = "flamme",
+                kind = "flames",
                 pos = lerp(a, s, rand(0.5, 1)),
                 count = 1,
                 area = v3(0.05, 0.05, 0.05),
@@ -126,7 +126,7 @@ function B:brennen(dt)
     if self.krallt then
         local p = e:bone("hand_l")
         fx:burst {
-            kind = "flamme",
+            kind = "flames",
             pos = p,
             count = 2,
             area = v3(0.15, 0.15, 0.15),

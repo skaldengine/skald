@@ -14,9 +14,9 @@ float3 fold_maps(inout Surf s, Work w, VOut v, Face* fc) {
     Surf p = fetch_uv(w.m.b, v, w), q = fetch_uv(w.m.c, v, w);
     float kp = saturate(dot(float4(p.base, p.height), g0)), kq = saturate(dot(float4(q.base, q.height), g1));
     s.n = normalize(float3(s.n.xy + p.n.xy * kp + q.n.xy * kq, s.n.z));
-    float tief = lerp(1, p.ao, kp) * lerp(1, q.ao, kq);
-    s.ao *= tief;
-    s.base *= lerp(float3(.96, .84, .80), float3(1.02, 1.03, 1.03), tief);
+    float deep = lerp(1, p.ao, kp) * lerp(1, q.ao, kq);
+    s.ao *= deep;
+    s.base *= lerp(float3(.96, .84, .80), float3(1.02, 1.03, 1.03), deep);
     s.rough = saturate(s.rough + (kp + kq) * .03);
     return float3(max(kp, kq), p.mask, q.mask);
 }

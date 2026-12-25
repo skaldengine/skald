@@ -56,7 +56,7 @@ function spiel() return P end
 _G.film = function()
     film = true
     A.sperre = true
-    for _, n in { "held", "held_waffe" } do
+    for _, n in { "held", "held_weapon" } do
         local e = world:find(n)
         if e then e.visible = false end
     end

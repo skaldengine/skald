@@ -76,7 +76,7 @@ function W.schrei(b)
             wait(i * 0.14)
             local d = b.forward
             fx:burst({
-                kind = "staub",
+                kind = "dust",
                 pos = b:bone("head") + d * 0.4,
                 count = 9,
                 vel = d * 5,
@@ -98,7 +98,7 @@ end
 
 function W.taumeln()
     if B.state == "wut" then return end
-    B:action("taumeln", "taumeln", { fade = 0.10 })
+    B:action("stagger", "taumeln", { fade = 0.10 })
     audio:play("boss_schmerz", { pos = boss.pos, vol = 1, pitch = 0.85 })
     cam:shake(0.5)
     wait_t = 0.5
@@ -132,7 +132,7 @@ local function spitze(p, scale)
         end)
         wait(rand(1.6, 2.4))
         fx:burst({
-            kind = "brocken",
+            kind = "chunks",
             pos = e.pos + UP * scale,
             count = 18,
             area = v3(0.2, 0.5, 0.2) * scale,

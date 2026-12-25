@@ -75,11 +75,11 @@ mod tests {
         for (k, ms) in [2.0, 9.0, 2.2, 2.1].into_iter().enumerate() {
             h.add(at(k as u64, "klamm", ms)).unwrap();
         }
-        h.add(at(9, "hoehle", 50.0)).unwrap();
+        h.add(at(9, "cave", 50.0)).unwrap();
         let h = History::open(&p);
         assert_eq!(h.all.len(), 5);
         assert_eq!(h.usual(&at(10, "klamm", 0.0), "step_ms"), Some(2.2));
-        assert_eq!(h.usual(&at(10, "hoehle", 0.0), "step_ms"), None);
+        assert_eq!(h.usual(&at(10, "cave", 0.0), "step_ms"), None);
         std::fs::remove_dir_all(p.parent().unwrap()).unwrap();
     }
 }

@@ -20,7 +20,7 @@ key = [
 base = "guard"
 key = [
   { t = 0 },
-  { t = 0.12, ease = "raus", hips = [0, -0.2, -0.05], spine = [0, -14, 0], move = [0, 0.7] },
+  { t = 0.12, ease = "out", hips = [0, -0.2, -0.05], spine = [0, -14, 0], move = [0, 0.7] },
   { t = 0.36, ease = "linear", hips = [0, -0.28, -0.05], foot_l = [-0.15, 0.02, -0.4, 6], foot_r = [0.15, 0.02, 0.4, -20], move = [0, 2.1] },
   { t = 0.6, hips = [0.01, -0.095, 0.015], spine = [7, -6, 0], foot_l = [-0.15, 0, -0.21, 10], foot_r = [0.17, 0, 0.21, -44], move = [0, 2.5] },
 ]
@@ -28,7 +28,7 @@ key = [
 base = "guard"
 key = [
   { t = 0 },
-  { t = 0.12, ease = "raus", hips = [0, -0.18, 0.06], spine = [0, 10, 0], move = [0, -0.6] },
+  { t = 0.12, ease = "out", hips = [0, -0.18, 0.06], spine = [0, 10, 0], move = [0, -0.6] },
   { t = 0.36, ease = "linear", hips = [0, -0.24, 0.04], foot_l = [-0.15, 0.02, -0.38, 6], foot_r = [0.15, 0.02, 0.36, -20], move = [0, -1.8] },
   { t = 0.6, hips = [0.01, -0.095, 0.015], spine = [7, -6, 0], foot_l = [-0.15, 0, -0.21, 10], foot_r = [0.17, 0, 0.21, -44], move = [0, -2.2] },
 ]
@@ -36,7 +36,7 @@ key = [
 base = "guard"
 key = [
   { t = 0 },
-  { t = 0.12, ease = "raus", hips = [-0.05, -0.2, 0], spine = [0, -6, -12], move = [-0.7, 0] },
+  { t = 0.12, ease = "out", hips = [-0.05, -0.2, 0], spine = [0, -6, -12], move = [-0.7, 0] },
   { t = 0.36, ease = "linear", hips = [-0.04, -0.26, 0], foot_l = [-0.4, 0.02, -0.1, 14], foot_r = [0.36, 0.02, 0.1, -30], move = [-2.0, 0] },
   { t = 0.6, hips = [0.01, -0.095, 0.015], spine = [7, -6, 0], foot_l = [-0.15, 0, -0.21, 10], foot_r = [0.17, 0, 0.21, -44], move = [-2.4, 0] },
 ]
@@ -44,13 +44,13 @@ key = [
 # ---------------- Recordings, from art/labor/animation/held.toml
 [strike1]
 motion = "held/strike1"
-event = [{ t = 0.2, name = "an" }, { t = 0.3, name = "aus" }]
+event = [{ t = 0.2, name = "on" }, { t = 0.3, name = "off" }]
 [strike2]
 motion = "held/strike2"
-event = [{ t = 0.15, name = "an" }, { t = 0.26, name = "aus" }]
+event = [{ t = 0.15, name = "on" }, { t = 0.26, name = "off" }]
 [strike3]
 motion = "held/strike3"
-event = [{ t = 0.56, name = "an" }, { t = 0.68, name = "aus" }]
+event = [{ t = 0.56, name = "on" }, { t = 0.68, name = "off" }]
 [hit_chest]
 motion = "held/hit_chest"
 [hit_head]

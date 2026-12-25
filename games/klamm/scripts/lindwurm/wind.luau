@@ -22,7 +22,7 @@ function M.druck(d, h)
         for _ = 1, 5 do
             local r = norm(v3(rand(-1, 1), 0.02, rand(-1, 1)))
             fx:burst {
-                kind = "staub",
+                kind = "dust",
                 pos = m + r * 1.6,
                 count = 2,
                 vel = r * rand(6, 12) * (0.5 + nah),
@@ -39,7 +39,7 @@ function M.druck(d, h)
             world:ripple(m, 2.4, 2.2 * nah)
         else
             fx:burst {
-                kind = "brocken",
+                kind = "chunks",
                 pos = m,
                 count = floor(8 * nah),
                 area = v3(3, 0, 3),
@@ -61,7 +61,7 @@ function M.fahnen(d, dt)
     if not d.still and flug.wirkung > 0 and d.v > 34 and d.nah and d.nah < 140 and rand() < dt * 40 * flug.wirkung then
         local p = d.e:bone(NAMEN[if rand() < 0.5 then 1 else 2].f[1][3])
         fx:burst {
-            kind = "staub",
+            kind = "dust",
             pos = p,
             count = 1,
             vel = d.pv[8] * 0.12,

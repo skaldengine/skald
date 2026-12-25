@@ -76,7 +76,7 @@ local function randfeuer()
         for _ = 1, 2 do
             local x = dir_of(w + rand(-22, 22)) * 17.7
             fx:burst {
-                kind = "flamme",
+                kind = "flames",
                 pos = x + UP * 0.1,
                 count = 1,
                 area = v3(0.2, 0.05, 0.2),

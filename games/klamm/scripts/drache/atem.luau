@@ -9,7 +9,7 @@ local function einsaugen(ort)
     for _ = 1, 3 do
         local x = dir_of(rand(0, 360)) * 3 + UP * rand(-2, 2)
         fx:burst {
-            kind = "glut",
+            kind = "cinders",
             pos = ort + x,
             count = 1,
             vel = x * -2.2,
@@ -28,7 +28,7 @@ local function glimmen(fuss, a)
         local p = fuss + a * rand(1, 34)
         if mag(flat(p)) < 19 then
             fx:burst {
-                kind = "glut",
+                kind = "cinders",
                 pos = p + UP * 0.05,
                 count = 1,
                 vel = UP * 0.9,
@@ -46,7 +46,7 @@ local function strahl(mund, z)
     local ab = norm(z - mund)
     for _ = 1, 9 do
         fx:burst {
-            kind = "flamme",
+            kind = "flames",
             pos = lerp(mund, z, rand(0, 0.8)),
             count = 1,
             area = v3(0.2, 0.2, 0.2),
@@ -65,7 +65,7 @@ end
 local function brennen(fuss, a, weit)
     for _ = 1, 26 do
         fx:burst {
-            kind = "flamme",
+            kind = "flames",
             pos = fuss + a * rand(0.5, weit) + UP * 0.15,
             count = 1,
             area = v3(0.35, 0.05, 0.35),

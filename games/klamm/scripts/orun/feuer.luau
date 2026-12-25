@@ -17,7 +17,7 @@ function B:laden(d)
             local a, s = self.e:blade()
             W.knistern(lerp(a, s, rand()), s + v3(rand(-1.4, 1.4), rand(-1, 1.4), rand(-1.4, 1.4)), 1.2)
             fx:burst {
-                kind = "glut",
+                kind = "cinders",
                 pos = s,
                 count = 4,
                 area = v3(1.2, 1.2, 1.2),
@@ -71,7 +71,7 @@ function B:bogen()
             local x = m + q * (u * 1.75) - r * (u * u * 0.75) + UP * (u * 0.22)
             if rand() < 0.8 then
                 fx:burst {
-                    kind = "flamme",
+                    kind = "flames",
                     pos = x,
                     count = 1,
                     area = v3(0.1, 0.1, 0.1),
@@ -189,7 +189,7 @@ function B:welle(dauer)
         for _ = 1, math.floor(n) do
             local w = rand(0, 360)
             fx:burst {
-                kind = "flamme",
+                kind = "flames",
                 pos = m + dir_of(w) * (r + rand(0, 0.5)) + UP * 0.08,
                 count = 1,
                 vel = UP * 1.9 - dir_of(w) * 1.6,

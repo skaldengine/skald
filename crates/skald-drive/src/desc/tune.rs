@@ -136,7 +136,7 @@ mod tests {
     fn nonsense_is_named() {
         let (d, _) = CarDesc::preset("gt").unwrap();
         for (bad, what) in [
-            ("scale = { 'front.sprung' = 2 }", "front.sprung does not exist"),
+            ("scale = { 'front.jump' = 2 }", "front.jump does not exist"),
             ("scale = { 'wing.angle' = 2 }", "'wing' is no table"),
             ("scale = { title = 2 }", "is not a number"),
             ("add = { mass = -5000 }", "mass"),

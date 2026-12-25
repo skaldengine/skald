@@ -10,7 +10,7 @@ local function staub(dt)
         local w, r = rand(0, 2 * math.pi), 6.4 * math.sqrt(rand())
         local p = v3(math.cos(w) * r, 0, math.sin(w) * r) + SCHACHT * rand(0.4, 11)
         fx:burst({
-            kind = "staub",
+            kind = "dust",
             pos = p,
             count = 1,
             area = { 0.5, 0.5, 0.5 },

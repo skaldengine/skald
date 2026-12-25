@@ -81,7 +81,8 @@ pub const DOCS: &[(&str, &str)] = pages!(
     "graphics-cards",
     "demos",
     "architecture",
-    "limitations"
+    "limitations",
+    "changed-names"
 );
 const ALIAS: &[(&str, &str)] = &[
     ("particles", "effects"),
@@ -104,10 +105,6 @@ const ALIAS: &[(&str, &str)] = &[
     ("formats", "scene-format"),
     ("graphics", "performance"),
     ("mcp", "agents"),
-    ("skripte", "scripting"),
-    ("formate", "scene-format"),
-    ("grafik", "performance"),
-    ("befehle", "commands"),
     ("packs", "shipping"),
     ("doctor", "graphics-cards"),
     ("mocap", "motion"),
@@ -129,7 +126,6 @@ const ALIAS: &[(&str, &str)] = &[
     ("fsr", "upscaling"),
     ("dlss", "upscaling"),
     ("xess", "upscaling"),
-    ("hochrechnen", "upscaling"),
     ("flicker", "calm"),
     ("groom", "hair"),
     ("fur", "hair"),

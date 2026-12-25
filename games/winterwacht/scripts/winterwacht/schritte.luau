@@ -12,7 +12,7 @@ on("clip:aufschlag", function(ev)
     local _, tip = held:blade()
     S.schnee_stoss(v3(tip.x, world:ground(tip.x, tip.z), tip.z), 26, 0.7)
     fx:burst({
-        kind = "funke",
+        kind = "sparks",
         pos = tip,
         count = 40,
         vel = UP * 2,
@@ -33,7 +33,7 @@ on("step", function(ev)
     else
         audio:play("schritt", { pos = ev.pos, vol = 0.30 + 0.2 * (ev.force or 0.5), pitch = rand(0.92, 1.08) })
         fx:burst({
-            kind = "staub",
+            kind = "dust",
             pos = ev.pos + UP * 0.04,
             count = 3,
             vel = UP * 0.4,

@@ -16,7 +16,7 @@ return function(o)
     for _ = 1, math.ceil(4 + 24 * o.staerke) do
         local q = e.pos + dir_of(e.yaw + rand(-35, 35)) * rand(1.5, 9) + UP * 3.2
         fx:burst {
-            kind = "staub",
+            kind = "dust",
             pos = q,
             count = 3,
             area = v3(0.9, 0.3, 0.9),
@@ -30,7 +30,7 @@ return function(o)
             color = { 0.20, 0.19, 0.17, 0.035 },
         }
         fx:burst {
-            kind = "brocken",
+            kind = "chunks",
             pos = q,
             count = 4,
             area = v3(0.5, 0.1, 0.5),

@@ -43,17 +43,17 @@ Glow glow_of(Frame* f, float3 d) {
 float3 cloud_glow(Frame* f, Glow g, float3 p, float od, float h, float form) {
     float3 l = 0;
     float w = 1.35, e = 1, k = 1;
-    float flach = smoothstep(.36, .06, f->sun_dir.y);
-    od *= 1 + 1.4 * flach;
-    float3 grau = lerp(g.sun, lum(g.sun) * float3(.93, 1, 1.09), .8 * smoothstep(.04, .4, f->sun_dir.y));
+    float shallow = smoothstep(.36, .06, f->sun_dir.y);
+    od *= 1 + 1.4 * shallow;
+    float3 grey = lerp(g.sun, lum(g.sun) * float3(.93, 1, 1.09), .8 * smoothstep(.04, .4, f->sun_dir.y));
     for (int i = 0; i < 4; i++) {
-        l += (i == 0 ? g.sun : grau) * (w * exp(-od * e) * phase_cloud(g.c, k));
+        l += (i == 0 ? g.sun : grey) * (w * exp(-od * e) * phase_cloud(g.c, k));
         w *= .62;
         e *= .26;
         k *= .45;
     }
     l *= lerp(1, .55 + .9 * saturate(form * 2.2), .5 - .5 * g.c);
-    l += lerp(g.low, g.top, saturate(h * 1.1)) * lerp(.95, .50, saturate(form)) * lerp(.35, 1, h) * (1 + .5 * flach);
+    l += lerp(g.low, g.top, saturate(h * 1.1)) * lerp(.95, .50, saturate(form)) * lerp(.35, 1, h) * (1 + .5 * shallow);
     if (f->air->flash > 0) {
         float3 q = p - f->air->flash_pos;
         float r2 = dot(q, q);

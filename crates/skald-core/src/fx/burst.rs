@@ -27,7 +27,7 @@ pub struct FxDesc {
 impl Default for FxDesc {
     fn default() -> Self {
         Self {
-            kind: "staub".into(),
+            kind: "dust".into(),
             pos: Vec3::ZERO,
             count: 10,
             rate: 0.0,

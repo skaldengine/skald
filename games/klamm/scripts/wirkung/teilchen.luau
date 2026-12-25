@@ -3,7 +3,7 @@ local W = require("wirkung/stand")
 
 function W.funken(p, r, n, farbe)
     fx:burst {
-        kind = "funke",
+        kind = "sparks",
         pos = p,
         count = n or 30,
         vel = r * 5 + UP * 2,
@@ -18,7 +18,7 @@ end
 
 function W.staub(p, n, gr, k)
     fx:burst {
-        kind = "staub",
+        kind = "dust",
         pos = p + UP * 0.12,
         count = n,
         area = v3(0.3, 0.05, 0.3),
@@ -34,7 +34,7 @@ end
 
 function W.steine(p, n, k)
     fx:burst {
-        kind = "brocken",
+        kind = "chunks",
         pos = p + UP * 0.1,
         count = n,
         area = v3(0.3, 0.05, 0.3),
@@ -50,7 +50,7 @@ end
 
 function W.flamme(p, n, gr, area, hoch)
     fx:burst {
-        kind = "flamme",
+        kind = "flames",
         pos = p,
         count = n,
         area = area or v3(0.2, 0.05, 0.2),
@@ -66,7 +66,7 @@ end
 
 function W.glut(p, n, k)
     fx:burst {
-        kind = "glut",
+        kind = "cinders",
         pos = p,
         count = n,
         area = v3(0.5, 0.3, 0.5),
@@ -83,7 +83,7 @@ end
 
 function W.rauch(p, n)
     fx:burst {
-        kind = "staub",
+        kind = "dust",
         pos = p,
         count = n,
         area = v3(0.7, 1.6, 0.7),
@@ -98,7 +98,7 @@ function W.rauch(p, n)
     local b = v3(p.x, world:ground(p.x, p.z) + 0.25, p.z)
     -- Die Flammen schießen vom Boden hoch, in der Luft hängende sähen aus wie Tropfen
     fx:burst {
-        kind = "flamme",
+        kind = "flames",
         pos = b,
         count = n,
         area = v3(0.55, 0.15, 0.55),

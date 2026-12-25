@@ -116,8 +116,8 @@ void swash_foam(uint3 id: SV_DispatchThreadID) {
     bool known = pc.fresh == 0 && all(o > 1) && all(o < n - 2);
     float4 old = known ? T2[pc.c].Load(int3(int2(o), 0)) : float4(0, 0, -99, 0);
     bool wet = lv.y > .004;
-    float fleck = smoothstep(.25, .75, fbm3(float3(at * .35, 3), 3)) * saturate(smoothstep(2.2, .3, lv.y) * .75 + st.z);
-    float2 guess = float2(st.z * .6, fleck) * saturate(length(st.xy) * 1.5) * float(wet);
+    float patch = smoothstep(.25, .75, fbm3(float3(at * .35, 3), 3)) * saturate(smoothstep(2.2, .3, lv.y) * .75 + st.z);
+    float2 guess = float2(st.z * .6, patch) * saturate(length(st.xy) * 1.5) * float(wet);
     float2 foam = known ? T2[pc.c].SampleLevel(S_LINEAR, (q + .5) / n, 0).xy : guess;
 
     float src = st.z * 9;

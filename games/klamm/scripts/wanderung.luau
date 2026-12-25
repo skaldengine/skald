@@ -44,11 +44,11 @@ local function auf_los()
         p[#p + 1] = v3(weg_x(z), 0, z)
     end
     crowd.walk(wanderer, {
-        punkte = p,
+        points = p,
         speed = 1.35,
         start = 0,
         side = 0.2,
-        ende = function(w)
+        done = function(w)
             crowd.drop(w.e)
             w.e:look(v3(-0.6, 13, -36))
         end,

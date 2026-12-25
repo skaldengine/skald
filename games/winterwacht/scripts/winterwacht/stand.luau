@@ -1,5 +1,5 @@
 -- Winterwacht, gemeinsamer Stand: Abschnitt, Kräfte des Helden und die Figuren und Dinge der Szene.
--- mode = "start" | "titel" | "los" | "szene" | "lager" | "kampf" | "tot" | "ende", F = Kämpfer Held, B = Kämpfer
+-- mode = "start" | "titel" | "los" | "scene" | "lager" | "kampf" | "dead" | "ende", F = Kämpfer Held, B = Kämpfer
 -- Wächter, lock = worauf der Held zielt, prompt = Text am Knopf, phase = 2 in der zweiten Hälfte
 
 return {

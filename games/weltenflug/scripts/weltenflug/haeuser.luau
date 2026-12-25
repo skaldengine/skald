@@ -10,7 +10,7 @@ function H.start()
         local h, o = world:find("haus_" .. i - 1), KAMIN[art]
         local p = h.pos + h.right * o.x + h.forward * -o.z + UP * o.y
         fx:emitter({
-            kind = "staub",
+            kind = "dust",
             pos = p,
             rate = 5,
             vel = v3(0, 0.9, 0),

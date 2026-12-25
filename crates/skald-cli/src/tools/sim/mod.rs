@@ -42,7 +42,7 @@ pub enum Cmd {
     Bake(bake::Opts),
 }
 #[derive(Args, Deserialize, Clone, Default)]
-#[command(about = "Was gilt, bevor es losgeht")]
+#[command(about = "What counts before it begins")]
 #[serde(default)]
 pub struct World {
     #[arg(help = "Name of the file in sims/ without its ending. Default: the one of the start scene, or the only one")]
@@ -92,7 +92,7 @@ fn pair(s: &str) -> Result<(String, String)> {
     Ok((k.trim().into(), v.trim().into()))
 }
 #[derive(Args, Deserialize, Clone, Default)]
-#[command(about = "Wie lange: Jahre, Tage oder Schritte")]
+#[command(about = "How long: years, days or steps")]
 #[serde(default)]
 pub struct Time {
     #[arg(long)]

@@ -16,7 +16,7 @@ return function(dt)
             spritz = 0.03
             -- Das Wasser zerplatzt auf Schultern und Helm
             fx:burst {
-                kind = "gischt",
+                kind = "spray",
                 pos = p + v3(rand(-0.3, 0.3), 1.75, rand(-0.15, 0.15)),
                 count = 9,
                 vel = v3(0, 1.2, 0),
