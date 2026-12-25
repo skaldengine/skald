@@ -207,53 +207,28 @@ function M.leave()
     end
     M.leaving(_objects.order(all))
 end
-function M.parts_of(e)
-    local out = {}
-    for name, c in objects[e] or {} do
-        if c._.over then continue end
-        local raw = {}
-        for field in c._.kind.fields do
-            raw[field] = c[field]
+function M.every(name)
+    local kind, out = known(name), {}
+    if kind.engine then
+        for _, e in world:all() do
+            table.insert(out, _objects.engine(e, kind.name))
         end
-        raw.active = c._.active
-        out[c._.kind.long] = raw
+        return out
     end
+    for e, all in objects do
+        local c = all[kind.name]
+        if c and not c._.over and e.alive then table.insert(out, c) end
+    end
+    table.sort(out, function(a, b) return a._.id < b._.id end)
     return out
 end
-local function merged(root, all, more)
-    for name, raw in more do
-        local kind = try(root, known, name)
-        if kind.engine then
-            if raw == false then _objects.take(root, kind.name) else _objects.give(root, kind.name, raw) end
-        elseif raw == false then
-            all[kind.long] = nil
-        else
-            local old = all[kind.long] or {}
-            for key, v in try(root, F.table, kind, raw, kind.word) do
-                old[key] = v
-            end
-            all[kind.long] = old
-        end
-    end
+function M.signal(name, on)
+    if type(name) ~= "string" then error('write signal("name") or signal("name", false)', 0) end
+    if not begun then _objects.free(begin) end
+    signals.set(name, on ~= false)
 end
-function M.copied(list, map, root, more)
-    for _, one in list do
-        for _, raw in one[2] do
-            for field, v in raw do
-                if type(v) == "userdata" then
-                    raw[field] = map[v] or v
-                elseif type(v) == "table" then
-                    raw[field] = table.clone(v)
-                    for k, x in v do
-                        if type(x) == "userdata" then raw[field][k] = map[x] or x end
-                    end
-                end
-            end
-        end
-        if one[1] == root then merged(root, one[2], more) end
-    end
-    M.wire(list)
-end
+function M.class(name) return known(`game:{name}`).class end
+require("skald/component/copy")(M, try, known)
 function M.renew()
     for _, d in K.renew() do
         for _, all in objects do

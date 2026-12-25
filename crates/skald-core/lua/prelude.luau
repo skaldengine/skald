@@ -227,6 +227,14 @@ end
 
 emit = _dispatch
 
+local file = require
+function require(name)
+    local own = type(name) == "string" and string.match(name, "^components/([%w_]+)$")
+    if own and _objects.kind(`game:{own}`) then return file("skald/component").class(own) end
+    return file(name)
+end
+function signal(name, on) file("skald/component").signal(name, on) end
+
 -- Für Testspieler in bots/: Ergebnis melden, beendet `skald test`
 -- Das erste Urteil gilt: Ein pass() nach einem fail() im selben Bild macht den Fehler nicht ungeschehen
 local function verdict(ok, text) store._test = store._test or { ok = ok, text = text or "" } end

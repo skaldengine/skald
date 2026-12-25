@@ -24,6 +24,10 @@ impl Session {
         if self.error.is_some() || self.banner.is_some() {
             self.show_error(ui);
         } else {
+            let off = if skald_core::files::finished() { vec![] } else { self.e.game.script.faults() };
+            if !off.is_empty() {
+                show(ui, "A COMPONENT IS OFF, EVERYTHING ELSE KEEPS RUNNING", &off.join("\n"));
+            }
             self.show_note(ui);
         }
     }
@@ -49,19 +53,12 @@ impl Session {
     }
     fn show_error(&self, ui: &mut Ui) {
         let Some(e) = self.error.as_ref().or(self.banner.as_ref()) else { return };
-        let rows: Vec<String> = e.lines().flat_map(|l| wrap(l, 110)).take(14).collect();
-        let h = 70.0 + rows.len() as f32 * 28.0;
-        ui.rect(60.0, 120.0, 1400.0, h, [0.16, 0.02, 0.02, 0.92], 12.0, 0.0);
         let title = if self.error.is_some() {
             "SCRIPT ERROR, THE GAME IS STOPPED"
         } else {
             "ERROR IN A FILE, THE LAST WORKING STATE KEEPS RUNNING"
         };
-        let look = Text { size: 20.0, color: [1.0, 0.5, 0.4, 1.0], spacing: 2.0, ..Default::default() };
-        ui.text(90.0, 162.0, title, look);
-        for (i, r) in rows.iter().enumerate() {
-            ui.text(90.0, 198.0 + i as f32 * 28.0, r, Text { size: 15.0, ..Default::default() });
-        }
+        show(ui, title, e);
     }
     /// Hinweis oben rechts, der nach fünf Sekunden verschwindet
     fn show_note(&mut self, ui: &mut Ui) {
@@ -72,6 +69,16 @@ impl Session {
         if a <= 0.0 {
             self.note = None;
         }
+    }
+}
+fn show(ui: &mut Ui, title: &str, text: &str) {
+    let rows: Vec<String> = text.lines().flat_map(|l| wrap(l, 110)).take(14).collect();
+    let h = 70.0 + rows.len() as f32 * 28.0;
+    ui.rect(60.0, 120.0, 1400.0, h, [0.16, 0.02, 0.02, 0.92], 12.0, 0.0);
+    let look = Text { size: 20.0, color: [1.0, 0.5, 0.4, 1.0], spacing: 2.0, ..Default::default() };
+    ui.text(90.0, 162.0, title, look);
+    for (i, r) in rows.iter().enumerate() {
+        ui.text(90.0, 198.0 + i as f32 * 28.0, r, Text { size: 15.0, ..Default::default() });
     }
 }
 fn wrap(s: &str, n: usize) -> Vec<String> {

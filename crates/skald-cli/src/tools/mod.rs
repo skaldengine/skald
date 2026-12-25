@@ -27,6 +27,7 @@ pub mod test;
 pub mod text;
 pub mod track;
 mod truth;
+pub mod types;
 pub mod upgrade;
 
 pub use build::{Opts as BuildOpts, build};

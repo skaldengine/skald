@@ -91,10 +91,12 @@ impl Workspace {
     /// Gehört dieser Pfad zum Spiel, das in `game` liegt? Bei einem einzelnen Spiel stehen Cache und fertiger Bau im
     /// selben Ordner, die Versionsverwaltung ohnehin. In `art` hat es die Programme, die seine Modelle machen.
     pub fn is_source(game: &Path, p: &Path) -> bool {
+        let is_types = p.file_name().is_some_and(|n| n.to_string_lossy().ends_with(".d.luau"));
         let first = p.strip_prefix(game).ok().and_then(|r| r.components().next());
-        first
-            .and_then(|c| c.as_os_str().to_str())
-            .is_some_and(|n| !["art", "cache", "dist"].contains(&n) && !n.starts_with('.'))
+        !is_types
+            && first
+                .and_then(|c| c.as_os_str().to_str())
+                .is_some_and(|n| !["art", "cache", "dist"].contains(&n) && !n.starts_with('.'))
     }
 }
 
@@ -161,6 +163,7 @@ mod tests {
         let is = |p: &str| Workspace::is_source(Path::new("g"), Path::new(p));
         assert!(is("g/scenes/a.toml") && is("g/game.toml"));
         assert!(!is("g/cache/settings-g.toml") && !is("g/dist/x/y.toml") && !is("g/art/poses.toml"));
+        assert!(!is("g/types/skald.d.luau") && is("g/types/own.luau"));
         assert!(!is("g/.git/x.toml") && !is("h/a.toml"));
     }
 }

@@ -123,6 +123,9 @@ fn play(root: &Workspace, a: &Assets, bot: &str, seat: &mut Seat) -> Result<Test
         if let Err(e) = cost.step(&scene, || g.tick(a, idle(), [1920, 1080])) {
             break (false, format!("{e:#}"));
         }
+        if let Some(e) = g.script.faults().first() {
+            break (false, e.clone());
+        }
         secs += 1.0 / 60.0;
         let mut w = g.world.borrow_mut();
         if let Some(x) = &mut audio {

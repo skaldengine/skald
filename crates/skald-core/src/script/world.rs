@@ -2,6 +2,7 @@
 use super::{
     R,
     access::{V3, attempt, with},
+    component,
     entity::handle,
     env::Moody,
     error::{bad, err},
@@ -138,6 +139,7 @@ fn things<M: UserDataMethods<WorldU>>(m: &mut M) {
         ids.into_iter().map(|i| handle(lua, i)).collect::<R<Vec<_>>>()
     });
     m.add_method("spawn", |lua, _, t: Table| object::spawn(lua, t));
+    m.add_method("components", |lua, _, name: String| component::call::<Table>(lua, "every", name));
 }
 /// Boden, Wasser, Sehstrahlen
 fn places<M: UserDataMethods<WorldU>>(m: &mut M) {

@@ -118,6 +118,8 @@ enum Cmd {
     Sim(tools::sim::Cmd),
     /// Bring a game of an older Skald up to this one: scenes, prefabs and scripts. Keeps the old files in cache/upgrade/
     Upgrade(tools::upgrade::Opts),
+    /// Write types/skald.d.luau: every name of the engine and of your components, for the completion of your editor
+    Types,
     /// Build the finished game into dist/
     Build(tools::BuildOpts),
     /// Render the sound of a scene to a WAV file and a picture, or look at a sound file. No graphics card needed

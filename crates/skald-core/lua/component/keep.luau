@@ -52,7 +52,9 @@ local function note(c, all)
     local l = c._
     local state = {}
     for _, name in l.kind.saves do
-        state[name] = pack(c[name], `{l.kind.word}.{name}`)
+        local v = c[name]
+        if name == "_state" and l.kind.class.state then v = c:state() end
+        state[name] = pack(v, `{l.kind.word}.{name}`)
     end
     local other = l.active ~= l.given
     if next(state) == nil and not other then return end

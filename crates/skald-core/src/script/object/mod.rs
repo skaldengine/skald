@@ -20,6 +20,8 @@ pub(super) use {
 
 pub(super) const OWN: &[(&str, &str)] = &[
     ("skald/component", include_str!("../../../lua/component.luau")),
+    ("skald/component/copy", include_str!("../../../lua/component/copy.luau")),
+    ("skald/component/old", include_str!("../../../lua/component/old.luau")),
     ("skald/component/kind", include_str!("../../../lua/component/kind.luau")),
     ("skald/component/field", include_str!("../../../lua/component/field.luau")),
     ("skald/component/life", include_str!("../../../lua/component/life.luau")),

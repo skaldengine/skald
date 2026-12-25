@@ -17,6 +17,7 @@ pub enum Kind {
     Materials,
     Anims,
     World,
+    Components,
     /// Dateien aus `sims/`
     Sim,
     /// `fabrics.toml` und `fabrics/`: Als Stoff wird ein Modell anders aufbereitet
@@ -49,6 +50,10 @@ fn inner(p: &Path) -> &Path {
 fn within<'a>(game: &Path, packages: &Path, p: &'a Path) -> Option<&'a Path> {
     let own = p.strip_prefix(game).ok().map(|r| r.strip_prefix("packages").map_or(r, inner));
     own.or_else(|| p.strip_prefix(packages).ok().map(inner))
+}
+
+fn is_component(p: &Path) -> bool {
+    p.parent().is_some_and(|d| d == Path::new("scripts/components") || d == Path::new("components"))
 }
 
 pub struct Files {
@@ -136,6 +141,7 @@ impl Files {
                 ("speech", "wav" | "ogg" | "txt") => Some(Kind::Sound),
                 ("tracks", "toml") => Some(Kind::Art(Art::Model(model_of(&stem)))),
                 ("pictures" | "imports.toml", _) => None,
+                ("scripts" | "components", "luau") if is_component(r) && !self.is_plain(p, r) => Some(Kind::Components),
                 // Knoten gehören zum Text daneben, die Welt kennt sie nicht
                 ("shaders", "slang" | "toml") => Some(Kind::Shader),
                 ("sims", "toml") => Some(Kind::Sim),
@@ -147,6 +153,9 @@ impl Files {
             };
         }
         if ext == "slang" { Some(Kind::Shader) } else { self.raw(p, ext, stem) }
+    }
+    fn is_plain(&self, p: &Path, inside: &Path) -> bool {
+        inside.starts_with("components") && p.strip_prefix(&self.game).is_ok_and(|r| r.starts_with("components"))
     }
     /// Modelle, Bilder und Klänge, egal ob im Spiel oder in `cache/art`
     fn raw(&self, p: &Path, ext: &str, stem: String) -> Option<Kind> {
@@ -172,5 +181,11 @@ mod tests {
         assert_eq!(at("effects/my game/packages/rain/effects/drip.toml"), Some("effects/drip.toml".into()));
         assert_eq!(at("scenes/packages/rain/scripts/rain.luau"), Some("scripts/rain.luau".into()));
         assert_eq!(at("shaders/water.slang"), None);
+    }
+    #[test]
+    fn a_component_is_told_from_other_scripts() {
+        let is = |p: &str| is_component(Path::new(p));
+        assert!(is("scripts/components/door.luau") && is("components/door.luau"));
+        assert!(!is("scripts/door.luau") && !is("scripts/components/more/door.luau"));
     }
 }

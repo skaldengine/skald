@@ -8,6 +8,7 @@ local WORDS = { component = function(fields) return { _fields = fields or {} } e
 for _, name in { "need", "may", "object", "objects", "model", "sound", "one_of", "slider" } do
     WORDS[name] = word
 end
+function WORDS.old_part(old) return require("skald/component/old")(old) end
 
 local function run(info)
     local before = {}

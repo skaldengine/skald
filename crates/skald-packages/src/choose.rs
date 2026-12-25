@@ -7,7 +7,7 @@ mod words;
 mod tests;
 
 use crate::{
-    Lock, Locked, Manifest, Version, Wish,
+    Lock, Locked, Manifest, NAMES, Version, Wish,
     index::Index,
     source::{Asked, Origin},
     sum::{Commit, Sum},
@@ -80,7 +80,7 @@ pub enum Change {
 
 pub fn choose(question: &Question) -> Result<Choice> {
     for name in question.packages.keys() {
-        ensure!(valid_name(name), "'{name}' cannot be a package, a name has only a-z, 0-9 and _, and is not 'skald'");
+        ensure!(valid_name(name), "'{name}' cannot be a package. {NAMES}");
     }
     for (name, found) in question.found {
         let own = &found.manifest.name;

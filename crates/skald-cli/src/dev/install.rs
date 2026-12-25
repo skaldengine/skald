@@ -1,7 +1,8 @@
 //! Änderungen ins laufende Spiel bringen: Shader, Materialien, Klänge, Modelle, Texturen.
 use super::{Dev, cook::Cooked, files::Kind};
-use crate::session::Session;
+use crate::{session::Session, tools::types::renew};
 use anyhow::Result;
+use skald_core::script::gather;
 use std::{collections::BTreeSet, sync::Arc};
 
 /// Was beim Einspielen herauskam
@@ -39,6 +40,13 @@ impl Dev {
             }
             o.check(r);
         }
+        if o.world || kinds.contains(&Kind::Components) {
+            let known = o.errors.join("\n");
+            o.errors.extend(gather(&s.e.a.packs).failed.into_iter().filter(|f| !known.contains(&f[..])));
+            if let Err(e) = renew(&s.e.a) {
+                log::warn!("{e:#}");
+            }
+        }
         // Ein Shader, der seit dem Start kaputt ist, bleibt gemeldet, was immer sich sonst ändert
         let broken = s.e.r.res.own.shelf.sound().is_err();
         if broken || kinds.contains(&Kind::Shader) || kinds.contains(&Kind::Materials) {
@@ -62,6 +70,11 @@ impl Dev {
                 }
                 o.check(s.e.a.speech().and_then(|l| s.e.game.world.borrow_mut().revoice(l)));
             }
+            Kind::Components if o.world => {}
+            Kind::Components if self.still || s.error.is_some() || !s.e.game.script.faults().is_empty() => {
+                o.world = true
+            }
+            Kind::Components => o.check(s.e.game.script.renew()),
             // Wird die Welt ohnehin neu gebaut, ist die Simulation schon dabei
             Kind::Sim if o.world => {}
             Kind::Sim => o.check(self.sim(s)),

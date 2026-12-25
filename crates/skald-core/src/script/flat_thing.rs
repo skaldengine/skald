@@ -44,6 +44,13 @@ fn body(e: &mut Entity) -> R<&mut Body2> {
 fn solid(e: &Entity) -> R<&Body2> {
     e.body2.as_deref().map_or_else(|| bad(format!("'{}' has no body", e.name)), Ok)
 }
+fn walking(e: &mut Entity) -> R<&mut Mover> {
+    let name = e.name.clone();
+    match body(e)?.mover.as_mut() {
+        Some(m) => Ok(m),
+        None => bad(format!("the body of '{name}' is not a mover")),
+    }
+}
 /// Wert eines Läufers
 fn walker<F: UserDataFields<Ent>, T: FromLua + IntoLua + 'static>(
     f: &mut F,
@@ -51,18 +58,11 @@ fn walker<F: UserDataFields<Ent>, T: FromLua + IntoLua + 'static>(
     get: fn(&Mover) -> T,
     set: fn(&mut Mover, T),
 ) {
-    fn of(e: &mut Entity) -> R<&mut Mover> {
-        let name = e.name.clone();
-        match body(e)?.mover.as_mut() {
-            Some(m) => Ok(m),
-            None => bad(format!("the body of '{name}' is not a mover")),
-        }
-    }
     fn read(e: &Entity) -> R<&Mover> {
         let none = || bad(format!("the body of '{}' is not a mover", e.name));
         solid(e)?.mover.as_ref().map_or_else(none, Ok)
     }
-    field(f, name, move |e| read(e).map(get), move |e, v| of(e).map(|m| set(m, v)));
+    field(f, name, move |e| read(e).map(get), move |e, v| walking(e).map(|m| set(m, v)));
 }
 pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     value(f, "flip", |s| s.desc.flip, |s, v| s.desc.flip = v);
@@ -81,7 +81,7 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     walker(f, "on_ground", |m| m.ground, |m, v| m.ground = v);
     // Durch dünne Böden fallen, solange es gilt
     f.add_field_method_set("drop", |lua, t, v: bool| {
-        attempt(lua, |w| w.get_mut(t.0).map_or(Ok(()), |e| of(e).map(|m| m.drop = v)))
+        attempt(lua, |w| w.get_mut(t.0).map_or(Ok(()), |e| walking(e).map(|m| m.drop = v)))
     });
     // Größe des Körpers in Metern, für Ducken
     field(

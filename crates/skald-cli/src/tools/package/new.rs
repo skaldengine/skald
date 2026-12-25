@@ -1,7 +1,7 @@
 //! `skald package new`: ein kleines Paket, das schon etwas tut. Lampen, die angehen, wenn jemand kommt.
 use anyhow::{Result, ensure};
 use skald_core::files::Workspace;
-use skald_packages::valid_name;
+use skald_packages::{NAMES, valid_name};
 
 macro_rules! first {
     ($($to:literal = $f:literal),+ $(,)?) => { [$(($to, include_str!(concat!("first/", $f)))),+] };
@@ -19,7 +19,7 @@ const FILES: [(&str, &str); 8] = first![
 ];
 
 pub fn create(root: &Workspace, name: &str) -> Result<()> {
-    ensure!(valid_name(name), "'{name}' cannot be the name of a package. Allowed: a-z, digits and _, but not 'skald'");
+    ensure!(valid_name(name), "'{name}' cannot be a package. {NAMES}");
     let dir = root.join("packages").join(name);
     ensure!(!dir.exists(), "{} already exists, nothing was overwritten", dir.display());
     println!("Creating {} …", dir.display());
