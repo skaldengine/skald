@@ -1,4 +1,3 @@
--- Von der Seite. Blickt voraus und lässt kleine Sprünge das Bild nicht mitreißen.
 local V = {
     keys = { dist = 14, height = 1.6, fov = 40, axis = "x", ahead = 2.2, calm = 1.2, pitch = 6, area = false },
 }
@@ -6,10 +5,9 @@ local V = {
 function V:start()
     local a = self.o.axis
     if a ~= "x" and a ~= "z" then error(`the view 'side' has axis = "{a}", use "x" or "z"`, 0) end
-    self.yaw = if a == "x" then 0 else 90 -- rechts im Bild ist +x oder −z
+    self.yaw = if a == "x" then 0 else 90
     self.lead = 0
 end
--- Höhe: folgt erst am Boden oder wenn der Sprung das Band verlässt
 local function level(self, mid, one, dt)
     local y = self.high or mid.y
     if math.abs(y - mid.y) > 12 then return mid.y end

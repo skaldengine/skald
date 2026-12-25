@@ -1,4 +1,3 @@
-//! Bestellen, abholen und wieder abgeben: was die Karte braucht, bestimmt die Reihenfolge.
 use super::{CHUNK, Done, LINGER, PageJob, PartJob, SLIGHTLY, Slot, TRAYS, TURNS};
 use crate::res::Resources;
 use anyhow::Result;
@@ -15,7 +14,6 @@ impl Resources {
         while s.used.front().is_some_and(|u| u.0 <= n) {
             h.give_back(s.used.pop_front().unwrap().1);
         }
-        // Platz schaffen, bevor er fehlt
         let full = s.book.resident() + s.open + s.want.len().min(CHUNK) > s.book.capacity();
         if full && !s.growing && s.can_grow(&self.gpu) {
             s.growing = true;
@@ -50,14 +48,12 @@ impl Resources {
                 list.push(PartJob { mesh, key: m.key, model: model.clone(), part, once: m.clear.kinds != 0 });
             }
         }
-        // Teile eines Netzes hintereinander, dann baut die Karte sie gemeinsam
         list.sort_by_key(|j| j.key);
         s.open += list.len();
         h.ask(jobs, list, calm);
         Ok(())
     }
 
-    /// Fertiges abholen. Liefert Schale und Platz der Seiten, die zu kopieren sind
     pub(super) fn take(&mut self, n: u64, most: usize, wait: Duration) -> Result<Vec<[usize; 2]>> {
         let s = &mut self.stream;
         let Some(h) = &s.hands else { return Ok(vec![]) };
@@ -75,7 +71,6 @@ impl Resources {
                             s.chunks.push(b);
                             s.book.grow();
                         }
-                        // Mit denen, die da sind, geht es auch, nur gröber
                         Err(_) if !s.chunks.is_empty() => s.most = s.chunks.len(),
                         Err(e) => return Err(e),
                     }
@@ -90,7 +85,6 @@ impl Resources {
                     let tray = match tray {
                         Ok(t) => t,
                         Err(e) => {
-                            // Ein zweiter Versuch ginge genauso aus. Meist wird die Datei gerade erneuert
                             log::warn!("A part of a model could not be read, it stays coarse: {e:#}");
                             s.book.lose(p, order);
                             continue;
@@ -108,7 +102,6 @@ impl Resources {
                         }
                     };
                     let m = &mut self.meshes[mesh as usize];
-                    // Kam inzwischen Glas daran oder ging, wurde alles neu gebaut: Dann ist dieses von gestern
                     let fits = m.key == key && m.model.is_some() && once == (m.clear.kinds != 0);
                     if fits && m.rays[part as usize].ray.is_none() {
                         s.ray_bytes += ray.bytes();
@@ -121,7 +114,6 @@ impl Resources {
             }
         }
         let mut copies = vec![];
-        // Eine Seite kann auf eine andere aus demselben Schwung warten
         loop {
             let before = copies.len();
             for (p, order, tray) in std::mem::take(&mut s.held) {
@@ -150,23 +142,18 @@ impl Resources {
         Ok(copies)
     }
 
-    /// Strahlenteile abgeben, die lange niemand brauchte, und den Speicher im Auge behalten
     fn trim(&mut self, n: u64) {
         let s = &mut self.stream;
-        // Knapp ist es auch, wenn andere Programme so viel belegen, dass der Karte selbst nichts bleibt
         let packed = !self.gpu.has_room(0);
-        // Ein Neuntel steht den Strahlenteilen immer zu, ein Viertel, solange sonst niemand den Platz braucht
         let ray_most = if self.gpu.has_room(s.vram / 16) { s.vram / 4 } else { s.vram / 9 };
         let heavy = s.ray_bytes > ray_most;
         let tight = heavy || packed;
         let keep = if tight { 8 } else { LINGER };
-        // Reihum, nur bei Platzmangel alle: Ob ein Teil ein paar Bilder später geht, merkt niemand
         let (from, step) = if tight { (0, 1) } else { (n as usize % TURNS, TURNS) };
         s.counted.iter_mut().skip(from).step_by(step).for_each(|c| *c = 0);
         for (i, m) in self.meshes.iter_mut().enumerate().skip(from).step_by(step) {
             let parts = &mut s.counted[i % TURNS];
             for (k, r) in m.rays.iter_mut().enumerate() {
-                // Von großen Netzen ist immer nur wenig da
                 if r.ray.is_none() {
                     continue;
                 }
@@ -181,7 +168,6 @@ impl Resources {
                 }
             }
         }
-        // Reicht der Platz für das Gewünschte nicht, wird alles ein wenig gröber, bis es passt
         let asked = s.stats.used + s.stats.missing;
         let short = !s.growing && !s.can_grow(&self.gpu) && asked > s.book.capacity() * 9 / 10;
         let roomy = asked < s.book.capacity() * 7 / 10;
@@ -193,8 +179,6 @@ impl Resources {
     }
 }
 
-/// Wie grob alles im nächsten Bild ist. `short`: Den Seiten fehlt Platz, `tight`: den Strahlenteilen oder der Karte
-/// selbst. Dagegen hilft gröbere Geometrie nur wenig, denn der Vorrat an Seiten gibt nichts zurück
 fn next(rough: f32, short: bool, tight: bool, roomy: bool, light: bool) -> f32 {
     let k = if short || tight && rough < SLIGHTLY {
         1.02
@@ -214,11 +198,9 @@ mod tests {
     }
     #[test]
     fn a_full_card_does_not_break_models_up() {
-        // Andere Programme belegen die Karte, die Seiten haben Platz
         let full = [false, true, true, false];
         assert!((SLIGHTLY..SLIGHTLY * 1.03).contains(&after(1.0, full)));
         assert!((SLIGHTLY..SLIGHTLY * 1.03).contains(&after(9.0, full)));
-        // Nur wenn die Seiten selbst nicht reichen, wird es beliebig grob, und danach wieder fein
         assert_eq!(after(1.0, [true, false, false, true]), 16.0);
         assert_eq!(after(16.0, [false, false, true, true]), 1.0);
         assert_eq!(after(1.3, [false, false, false, true]), 1.3);

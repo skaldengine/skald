@@ -1,4 +1,3 @@
-//! Bilder, die nie zugleich gebraucht werden, teilen sich denselben Speicher.
 use super::{Gpu, Image, ImageDesc};
 use anyhow::{Context, Result};
 use ash::vk;
@@ -8,13 +7,11 @@ use gpu_allocator::{
 };
 use std::sync::Arc;
 
-/// Speicher eines Bildes: seiner allein, oder er gehört mehreren
 pub(crate) enum Held {
     Own(Allocation),
     Shared(Arc<Allocation>),
 }
 impl Held {
-    /// Zum Freigeben, sobald das letzte Bild darin gegangen ist
     pub fn last(self) -> Option<Allocation> {
         match self {
             Self::Own(a) => Some(a),
@@ -23,8 +20,6 @@ impl Held {
     }
 }
 
-/// Jede Gruppe beginnt vorn, ihre Bilder liegen hintereinander. Rückgabe: was der ganze Speicher können muss, und wo
-/// jedes Bild darin beginnt. `None`: Es gibt keinen Speicher, der alle aufnehmen könnte
 fn lay(groups: &[Vec<vk::MemoryRequirements>]) -> Option<(vk::MemoryRequirements, Vec<Vec<u64>>)> {
     let mut all = vk::MemoryRequirements { size: 0, alignment: 1, memory_type_bits: !0 };
     let mut places = vec![];
@@ -45,8 +40,6 @@ fn lay(groups: &[Vec<vk::MemoryRequirements>]) -> Option<(vk::MemoryRequirements
 }
 
 impl Gpu {
-    /// Gruppen von Bildern im selben Speicher. Innerhalb eines Bildes auf dem Schirm darf immer nur eine Gruppe dran
-    /// sein, und ihr Inhalt überlebt es nicht. Vor der ersten Benutzung ruft jede [`crate::Cmd::anew`] auf
     pub fn images_in_turn(&self, name: &str, groups: &[Vec<ImageDesc>]) -> Result<Vec<Vec<Image>>> {
         let mut bare: Vec<Vec<vk::Image>> = vec![];
         let drop_all = |all: &[Vec<vk::Image>]| {
@@ -67,7 +60,6 @@ impl Gpu {
         let needs = |i: &vk::Image| unsafe { self.dev.get_image_memory_requirements(*i) };
         let needs: Vec<Vec<_>> = bare.iter().map(|g| g.iter().map(needs).collect()).collect();
         let Some((all, places)) = lay(&needs) else {
-            // Diese Karte hält sie getrennt, dann bekommt jedes seinen eigenen
             drop_all(&bare);
             return groups.iter().map(|g| g.iter().map(|d| self.image(d)).collect::<Result<Vec<_>>>()).collect();
         };

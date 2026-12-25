@@ -1,15 +1,11 @@
-//! Der Text aller Shader des Spiels, jeder in seinem Namensraum, und dahinter die Schalter über sie alle.
 use super::super::{Does, Kind, On, OwnShader, Shelf, variant};
 use anyhow::{Result, ensure};
 use std::collections::BTreeSet;
 
-/// Ein Text mit allem, was er einbindet
 #[derive(Default)]
 struct Spliced {
     text: String,
-    /// Dateien der Engine kommen nach oben, außerhalb der Namensräume
     engine: BTreeSet<String>,
-    /// Makros gelten nur bis zum Ende ihres Shaders
     macros: BTreeSet<String>,
 }
 impl Spliced {
@@ -97,7 +93,6 @@ pub(super) fn game(shelf: &Shelf) -> Result<String> {
     }
     let mut out: String = top.iter().map(|f| format!("#include \"{f}\"\n")).collect();
     out += &all;
-    // Überall, nur auf Böden, nur auf Dingen
     for (name, not) in [("surface", None), ("ground", Some(On::Things)), ("thing", Some(On::Ground))] {
         let head = format!("void own_{name}_of(Frame* f, uint nr, uint at, inout own::Surface s, own::Point p)");
         out += &switch(shelf, &head, |s| {
@@ -113,10 +108,8 @@ pub(super) fn game(shelf: &Shelf) -> Result<String> {
             s.does.water.then(|| format!("own::{0}::water(w, p, own::{0}::load_values(f, at)); break;", s.space()))
         });
     }
-    out += "/// Strahlen sehen hier nur das Material\n";
     out +=
         &switch(shelf, "bool own_plain(uint nr)", |s| (s.does.things() && s.does.plain).then(|| "return true;".into()));
-    out += "/// In Metern in der Welt\n";
     out += &switch(shelf, "float3 own_move_of(Frame* f, uint nr, uint at, own::Point p)", |s| {
         s.does.moves.then(|| format!("return own::{0}::move(p, own::{0}::load_values(f, at));", s.space()))
     });
@@ -176,7 +169,6 @@ fn switch(shelf: &Shelf, head: &str, case: impl Fn(&OwnShader) -> Option<String>
     };
     t
 }
-/// Werte aus der Tabelle holen, je Feld eine Zeile. Gegenstück: `table.rs`
 fn load(s: &OwnShader) -> String {
     let mut t = String::from("Values load_values(Frame* f, uint at) {\n    Values v;\n    float4 r;\n");
     if s.values.is_empty() {

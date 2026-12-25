@@ -1,4 +1,3 @@
-//! An einer Kante hängen: seitlich weitergreifen, auch um Ecken, hinaufziehen, zur nächsten Kante springen, loslassen.
 use super::{
     Ask, Go,
     ctx::{Ctx, Me, damp, stand},
@@ -9,12 +8,9 @@ use super::{
 use crate::phys::Blob;
 use glam::{Quat, Vec3};
 
-/// Tempo entlang der Kante, m/s
 const PACE: f32 = 1.05;
-/// Halber Abstand der Hände
 const HANDS: f32 = 0.22;
 
-/// Wo der Körper unter einer Kante hängt. `braced`: die Füße stehen an der Wand
 fn hang_spot(l: &Lip, s: f32, braced: bool) -> Vec3 {
     let (out, down) = if braced { (0.35, 1.84) } else { (0.17, 2.00) };
     l.p + (l.n * out - Vec3::Y * down) * s
@@ -24,23 +20,17 @@ fn hang_spot(l: &Lip, s: f32, braced: bool) -> Vec3 {
 pub struct Hang {
     pub lip: Lip,
     pub braced: bool,
-    /// Tempo zur Seite
     pub(super) v: f32,
     face: Vec3,
-    /// Kante, an der jede Hand gerade ist
     pub side: [Lip; 2],
     pub t: f32,
-    /// So lange zeigt der Stick schon nach oben
     up: f32,
-    /// So lange ist unter ihren Händen schon keine Kante mehr
     lost: f32,
 }
 impl Ctx<'_> {
-    /// Gibt es unter der Kante eine Wand für die Füße?
     pub fn braced(&self, l: &Lip) -> bool {
         [1.0, 1.45].iter().all(|d| self.wall_foot(l.p - Vec3::Y * d * self.s, l.n, 0.3).is_some())
     }
-    /// Dasselbe an echtem Fels: wölbt er sich unter der Kante vor, bleibt der Bauch davor
     pub fn hang_at(&self, l: &Lip, braced: bool) -> Vec3 {
         let (s, r) = (self.s, l.right());
         let (hips, slack) = if braced { (0.88, 0.20) } else { (1.04, 0.03) };
@@ -53,7 +43,6 @@ impl Ctx<'_> {
         }
         hang_spot(l, s, braced) + l.n * (bulge - slack).clamp(0.0, 0.22) * s
     }
-    /// Haben Bauch und Beine unter der Kante Platz, oder steht dort ein Absatz vor?
     pub fn dangles(&self, l: &Lip) -> bool {
         let legs = Blob { half: Vec3::Y * 0.42 * self.s, radius: 0.15 * self.s };
         self.feel.holds(&legs, l.p + (l.n * 0.33 - Vec3::Y * 1.25) * self.s)
@@ -63,7 +52,6 @@ impl Hang {
     pub fn new(lip: Lip) -> Self {
         Self { lip, braced: true, v: 0.0, face: -lip.n, side: [lip; 2], t: 0.0, up: 0.0, lost: 0.0 }
     }
-    /// `steer`: x nach rechts entlang der Wand, y nach oben
     pub fn run(&mut self, me: &mut Me, limbs: &mut Limbs, ask: &Ask, cx: &Ctx) -> (Quat, Option<Go>) {
         let (s, dt) = (cx.s, cx.dt);
         if let Some(m) = cx.carry(self.lip.id) {
@@ -75,7 +63,6 @@ impl Hang {
         self.t += dt;
         let x = ask.side(self.lip.right());
         self.shift(x, me, limbs, cx);
-        // Der Körper folgt den Händen wie an einer Feder und pendelt dabei
         let goal = cx.hang_at(&self.lip, self.braced) + self.lip.right() * limbs_lag(limbs, &self.lip) * 0.35;
         let k = if self.braced { 15.0 } else { 9.0 };
         let v = me.vel + ((goal - me.pos) * k * k - me.vel * k * if self.braced { 1.9 } else { 1.5 }) * dt;
@@ -87,7 +74,6 @@ impl Hang {
         self.lost = if holds { 0.0 } else { self.lost + dt };
         self.feet(me, limbs, cx);
         limbs.strain(me);
-        // Freies Hängen: die Beine schwingen gegen die Bewegung
         let tilt = if self.braced { 0.05 } else { 0.11 };
         let lag = (me.vel / s).clamp_length_max(2.0) * tilt;
         let body = stand(self.face, Vec3::Y + lag);
@@ -96,12 +82,10 @@ impl Hang {
         }
         (body, self.leave(me, ask, cx))
     }
-    /// Gibt es ihre Kante noch? Sie kann zerbrechen, wegklappen oder verschwinden
     fn edge(&self, cx: &Ctx) -> bool {
         let s = cx.s;
         cx.crown(self.lip.p - Vec3::Y * 0.05 * s, self.lip.n, 0.2 * s, 0.2 * s).is_some()
     }
-    /// Die Mitte an der Kante entlangschieben
     fn shift(&mut self, x: f32, me: &Me, limbs: &Limbs, cx: &Ctx) {
         let s = cx.s;
         self.v += (x * PACE * s - self.v) * damp(8.0, cx.dt);
@@ -109,7 +93,6 @@ impl Hang {
             return;
         }
         let d = self.v * cx.dt * limbs.brake(2, self.lip.right() * self.v, me);
-        // Beide Hände brauchen auch am neuen Ort Halt, und zurückbleiben darf keine zu weit
         let way = self.v.signum();
         let ahead = [HANDS, HANDS + 0.16].iter().find_map(|h| cx.grope(&self.lip, d + way * h * s));
         let along = self.lip.right() * way;
@@ -119,10 +102,8 @@ impl Hang {
             None => self.v = 0.0,
         }
     }
-    /// `false`: Keine der beiden Hände findet eine Stelle
     fn hands(&mut self, me: &Me, limbs: &mut Limbs, cx: &Ctx, x: f32) -> bool {
         let (s, mut some) = (cx.s, false);
-        // Die Hand, die weiter weg ist, kommt zuerst dran
         let far = |k: usize| (limbs.0[k].goal().at - self.side[k].p).length_squared();
         let order = if far(0) > far(1) { [0, 1] } else { [1, 0] };
         for k in order {
@@ -135,7 +116,6 @@ impl Hang {
                 continue;
             }
             let off = l.goal().at.distance(want.p);
-            // Die vordere Hand greift voraus, die hintere holt nach
             let first = (x > 0.0) == (k == 1);
             let lead = if x.abs() < 0.1 {
                 0.0
@@ -212,13 +192,11 @@ impl Hang {
         }
         None
     }
-    /// Nächste Kante tiefer an derselben Wand
     fn lower(&self, cx: &Ctx) -> Option<Lip> {
         let s = cx.s;
         let base = self.lip.p + self.lip.n * 0.35 * s - Vec3::Y * 2.7 * s;
         cx.lips(base, -self.lip.n, 0.0, 2.3 * s, 0.8 * s).into_iter().rfind(|l| cx.dangles(l))
     }
-    /// Eine Kante in Richtung des Sticks, die beste zuerst: möglichst genau in der Richtung und nicht zu weit
     fn search(&self, me: &Me, ask: &Ask, cx: &Ctx) -> Option<Lip> {
         let (s, r) = (cx.s, self.lip.right());
         if ask.away(self.lip.n) {
@@ -230,7 +208,6 @@ impl Hang {
         for col in -4..=4 {
             let dx = col as f32 * 0.42;
             let base = self.lip.p + r * dx * s + self.lip.n * 0.45 * s - Vec3::Y * 1.0 * s;
-            // Dorthin muss die Figur auch kommen
             if col != 0 && cx.feel.ray(self.lip.p + self.lip.n * 0.45 * s - Vec3::Y * s, r * dx, dx.abs() * s).is_some()
             {
                 continue;
@@ -252,7 +229,6 @@ impl Hang {
         }
         best.map(|b| b.1)
     }
-    /// Kante an der Wand im Rücken
     fn behind(&self, me: &Me, cx: &Ctx) -> Option<Lip> {
         let s = cx.s;
         let base = me.pos + self.lip.n * 0.2 * s;
@@ -260,7 +236,6 @@ impl Hang {
         l.into_iter().rfind(|l| l.n.dot(self.lip.n) < -0.7 && cx.dangles(l))
     }
 }
-/// So weit sind die Hände der Mitte voraus oder zurück
 fn limbs_lag(limbs: &Limbs, l: &Lip) -> f32 {
     let mid = (limbs.0[0].grip.at + limbs.0[1].grip.at) * 0.5;
     if limbs.0[0].grip.w < 0.5 || limbs.0[1].grip.w < 0.5 { 0.0 } else { (mid - l.p).dot(l.right()).clamp(-0.2, 0.2) }

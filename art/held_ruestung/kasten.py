@@ -1,5 +1,3 @@
-"""Raum, den jedes Teil einnimmt"""
-
 KASTEN = {
     "schulterblech": ((0.06, 1.36, -0.13), (0.33, 1.58, 0.13)),
     "brust": ((-0.24, 1.13, -0.19), (0.24, 1.48, 0.20)),

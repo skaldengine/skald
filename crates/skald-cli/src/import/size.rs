@@ -1,20 +1,15 @@
-//! Größe und Lage richten, wenn die Datei sie falsch oder gar nicht angibt. Sicher ist das bei Menschen, denn die sind
-//! alle etwa gleich groß und stehen, und bei OBJ, das keine Einheit kennt.
 use super::{Opts, skeleton::Joint};
 use glam::{Mat4, Vec3};
 use serde_json::Value;
 use skald_read::gltf::{Doc, Node, index};
 use std::collections::BTreeSet;
 
-/// Zentimeter, Millimeter, Zoll, Fuß und das Gegenteil von Zentimetern
 const UNITS: [f32; 5] = [0.01, 0.001, 0.0254, 0.3048, 100.0];
 
-/// Alles so drehen, dass oben ist, was in der Datei entlang z liegt. `up`: 1 für z, −1 für −z
 pub fn upright(nodes: &mut [Node], up: f32) {
     let m = Mat4::from_rotation_x((-90.0 * up).to_radians());
     nodes.iter_mut().for_each(|n| n.global = m * n.global);
 }
-/// Liegt ein Mensch entlang z? Dann war dort oben. Rückgabe: Vorzeichen
 pub fn lying(j: &[Joint]) -> Option<f32> {
     let d = at(j, "head")? - at(j, "hips")?;
     (d.z.abs() > 2.0 * d.x.abs().max(d.y.abs())).then(|| d.z.signum())
@@ -22,7 +17,6 @@ pub fn lying(j: &[Joint]) -> Option<f32> {
 fn at(j: &[Joint], name: &str) -> Option<Vec3> {
     j.iter().find(|j| j.name == name).map(|j| j.pos)
 }
-/// Maßstab und, falls es nicht 1 ist, warum. `human`: Gelenke, wenn es ein Mensch ist
 pub fn scale(
     doc: &Doc,
     nodes: &[Node],
@@ -50,7 +44,6 @@ pub fn scale(
     }
     let (lo, hi) = bounds(doc, nodes);
     let size = hi - lo;
-    // Etwas, das in y mitten durch den Boden geht und in z genau darauf steht, liegt wohl auf der Seite
     let half = |a: f32, b: f32| (a + b).abs() < 0.1 * (b - a);
     if o.up.is_none() && lo.z.abs() < 0.01 * size.z && half(lo.y, hi.y) && size.y > 0.0 {
         notes.insert("If it lies on its side, z is up in the file: import again with --up z".into());
@@ -62,7 +55,6 @@ pub fn scale(
         l => keep(0.001, format!("it would be {l:.0} m large, and OBJ files know no unit")),
     }
 }
-/// Kleinste und größte Ecke der ganzen Datei
 fn bounds(doc: &Doc, nodes: &[Node]) -> (Vec3, Vec3) {
     let (mut lo, mut hi) = (Vec3::MAX, Vec3::MIN);
     for n in nodes {

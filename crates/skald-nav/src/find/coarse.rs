@@ -1,4 +1,3 @@
-//! Weite Wege: erst über die Inseln der Kacheln, dann nur dort genau. Kostet auch in großen Welten wenig.
 use super::Scratch;
 use crate::mesh::{Mesh, Spot, split};
 use glam::Vec3;
@@ -8,7 +7,6 @@ use std::{
 };
 
 impl Mesh {
-    /// Welche Inseln irgendwie zusammenhängen: für jede die kleinste Nummer ihrer Gruppe
     pub(crate) fn connect(&self) -> Vec<u32> {
         let mut own: Vec<u32> = (0..self.isles).collect();
         fn root(own: &mut [u32], mut i: u32) -> u32 {
@@ -26,20 +24,17 @@ impl Mesh {
         }
         (0..self.isles).map(|i| root(&mut own, i)).collect()
     }
-    /// Übergänge und Sprünge aus einer Kachel als Paare von Inseln
     fn bridges(&self, slot: usize) -> impl Iterator<Item = (u32, u32)> + '_ {
         let s = &self.slots[slot];
         let isle = move |p: u16| s.isle + s.tile.as_ref().map_or(0, |t| t.polys[p as usize].island as u32);
         let gates = s.gates.iter().map(move |g| (isle(g.poly), self.isle(g.to) as u32));
         gates.chain(s.hops.iter().map(move |h| (isle(h.jump.poly), self.isle(h.to) as u32)))
     }
-    /// Kommt man irgendwie von hier nach dort? Sprünge zählen in beide Richtungen, Türen gelten als offen.
     pub fn joined(&self, a: Spot, b: Spot) -> bool {
         self.get(a.poly).is_some()
             && self.get(b.poly).is_some()
             && self.parts[self.isle(a.poly)] == self.parts[self.isle(b.poly)]
     }
-    /// Inseln auf dem groben Weg und ihre Nachbarn markieren. `false`: Es gibt keinen.
     pub(super) fn route(&self, s: &mut Scratch, from: Spot, to: Spot) -> bool {
         let size = self.raster.size();
         let middle = |slot: usize| {
@@ -47,7 +42,6 @@ impl Mesh {
             Vec3::new((t.0 as f32 + 0.5) * size, 0.0, (t.1 as f32 + 0.5) * size)
         };
         let (first, last) = (self.isle(from.poly) as u32, self.isle(to.poly) as u32);
-        // Insel → Kosten, Vorgänger, Kachel
         let mut seen: BTreeMap<u32, (u32, u32, usize)> = BTreeMap::new();
         let mut open = BinaryHeap::new();
         let goal = middle(split(to.poly).0);
@@ -84,7 +78,6 @@ impl Mesh {
         let mut i = last;
         loop {
             let (_, back, slot) = seen[&i];
-            // Auch alles in den acht Kacheln daneben, sonst schneidet der Weg keine Ecke ab
             let t = self.tile_of(slot);
             for (dx, dz) in (-1..=1).flat_map(|x| (-1..=1).map(move |z| (x, z))) {
                 if let Some(m) = self.slot((t.0 + dx, t.1 + dz)) {

@@ -1,5 +1,3 @@
-"""Was am Dorfplatz steht: Brunnen, Sitzstamm, Rabe, Bündel, Stab"""
-
 import numpy as np
 from sdf import V, box, cone, ell, noise, rot, seg, smax, smin, st
 from werkstoff import hsh, quader, rau, schnee

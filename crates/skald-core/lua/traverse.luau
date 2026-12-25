@@ -1,18 +1,9 @@
--- Klettern, springen, hangeln, schwimmen, tauchen und Seile mit wenigen Zeilen: Tasten, Ausdauer, Luft, Kamera, Gischt.
---   local traverse = require("skald/traverse")
---   local body = traverse.new(hero)
---   function tick(dt)
---       if not body:control(dt) then walk(dt) end
---       body:camera(nil, dt)
---   end
 local camera = require("skald/camera")
 local spray = require("skald/traverse/spray")
 local T = {}
 
--- Ausdauer je Sekunde in jedem Zustand, solange sich etwas bewegt, und was ein Sprung daraus kostet
 T.cost = { hang = 0.035, climb = 0.055, rope = 0.03, rappel = 0.015, ladder = 0.012, swim = 0.012, dive = 0.02 }
 T.leap = 0.06
--- Kamera je Zustand: Abstand, Höhe, Seite, Öffnung
 T.view = {
     foot = { 4.2, 1.45, 0.35, 52 },
     hang = { 4.4, 1.35, 0.25, 54 },
@@ -25,23 +16,17 @@ T.view = {
     squeeze = { 2.4, 1.50, 0.30, 54 },
 }
 
--- Welche Eingabe wofür steht. Am Gamepad liegen "jump" und "use" auf derselben Taste, dort wirft "block" das Seil.
 T.keys = { jump = "jump", drop = "dodge", fast = "sprint", rope = "use", rope_pad = "block" }
 
 local Body = {}
 Body.__index = Body
--- Was `net.keep` davon zurückdreht, wenn der Server sie berichtigt
 Body.kept = { "stamina", "breath", "since", "leaps", "mode", "free" }
 
 local all = {}
 
--- opts: climb, auto, swim, grab, jump wie bei hero:traverse, dazu stamina (Sekunden-Faktor, 0 = unendlich),
--- breath (Sekunden unter Wasser), rope (Figur des Wurfseils), hook (Reichweite), effects.
--- Für mehrere Leute: input (Gerät oder `p.input` eines Mitspielers), cam (dessen Kamera), pane (Nummer seines Bildes)
 function T.new(e, opts)
     opts = opts or {}
     local eye = opts.cam
-    -- Ein Mitspieler im Netz hat hier keine Kamera, aber seine Eingabe weiß, wohin er blickt
     local far = opts.input and pcall(function() return opts.input.dir end)
     if eye == nil then eye = if far then false else cam end
     e:traverse({
@@ -81,7 +66,6 @@ function T.new(e, opts)
     return b
 end
 
--- Fallhöhe in Schaden: bis vier Meter nichts, ab zwölf tödlich
 function T.fall_damage(speed)
     return clamp((speed - 12.5) / 9, 0, 1.2) ^ 1.4 * 100
 end
@@ -116,12 +100,10 @@ function Body:pay(x)
     self.stamina = clamp(self.stamina - x * self.drain, 0, 1)
 end
 
--- Wohin ihr Spieler blickt. Im Netz zählt, was auch der Server davon weiß
 function Body:look()
     local c = self.cam
     return if c and not self.net then vector.normalize(c.target - c.pos) else self.input.dir
 end
--- Der beste Punkt zum Werfen: ein Ding mit der Marke "grapple", das im Bild ist, am besten in Richtung des Sticks
 function Body:target()
     if not self.rope then return nil end
     local from, look, input = self.e.pos + UP * 1.5, self:look(), self.input
@@ -147,7 +129,6 @@ function Body:target()
     return best
 end
 function Body:throw(at)
-    -- Ein neues Seil gibt es erst, wenn der Server es hat
     if self.net and not self.net.server then return false end
     self:let_go()
     local line = world:spawn({ character = self.rope, pos = at.pos, rope = {} })
@@ -158,7 +139,6 @@ function Body:throw(at)
     line:remove()
     return false
 end
--- Das Wurfseil bleibt kurz hängen, fällt und verschwindet
 function Body:let_go()
     local line = self.line
     self.line = nil
@@ -171,8 +151,6 @@ function Body:let_go()
     end)
 end
 
--- Tasten lesen und den Körper lenken. true: Er ist beschäftigt, das Spiel soll ihn jetzt nicht selbst bewegen.
--- `held` ersetzt einzelne Eingaben, etwa für Bots oder Zwischensequenzen, auch `rope`, die Seiltaste.
 function Body:control(dt, held)
     local e, input = self.e, self.input
     if not e.alive then
@@ -181,7 +159,6 @@ function Body:control(dt, held)
     end
     self.mode = e:moving()
     self.since += dt
-    -- Sprünge seit der letzten Eingabe. Wer neu anfängt, zählt wieder von vorn
     local leaps, again = e:leaps(), self.net and self.net.again
     self:pay(math.max(leaps - self.leaps, 0) * T.leap)
     self.leaps = leaps
@@ -198,7 +175,6 @@ function Body:control(dt, held)
         rise = input:down(k.jump) and m == "dive",
         sink = input:down(k.drop) and (m == "dive" or m == "swim" or m == "rope"),
     }
-    -- Am Seil lässt Ducken hinab, los lässt die Seiltaste
     if m == "rope" then o.drop = rope end
     if held then
         for k, v in held do
@@ -209,7 +185,6 @@ function Body:control(dt, held)
     if self.aim and rope and self:throw(self.aim) then
         o.jump, o.drop = false, false
     end
-    -- Am Rand hockt sie sich mit derselben Taste hinab
     if m == "foot" and rope and not self.aim then o.drop = true end
     self:tire(dt, m, vector.magnitude(v3(o.x, o.y)) > 0.2, o)
     e:steer(o)
@@ -217,12 +192,10 @@ function Body:control(dt, held)
     self.free = m == "foot"
     return not self.free
 end
--- Melden, aber nicht noch einmal, wenn alte Eingaben wiederholt werden
 function Body:say(what, ev)
     ev.who = self.e
     if not (self.net and self.net.again) then emit(what, ev) end
 end
--- Ausdauer und Luft
 function Body:tire(dt, m, busy, o)
     local cost = T.cost[m]
     if cost then
@@ -244,13 +217,11 @@ function Body:tire(dt, m, busy, o)
         self.breath = clamp(self.breath + dt * 0.5, 0, 1)
     end
 end
--- Eine eigene Verfolgerkamera für ein geteiltes Bild. `skald/camera` gibt es nur einmal, für das erste
 function Body:sight_of()
     if not self.sight then self.sight = require("skald/view").new("third", self.e, { cam = self.cam }) end
     self.sight.cam = self.cam
     return self.sight
 end
--- Verfolgerkamera, die sich dem anpasst, was der Körper gerade tut
 function Body:camera(lock, dt)
     if not self.cam or not self.e.alive then return end
     local m, input = self.mode, self.input
@@ -262,7 +233,6 @@ function Body:camera(lock, dt)
     o.side, o.fov = damp(o.side, v[3], k, dt), damp(o.fov, v[4], k, dt)
     o.low = damp(o.low, if m == "dive" then -75 elseif self.free then -25 else -60, 4, dt)
     o.high = damp(o.high, if m == "dive" then 75 else 62, 4, dt)
-    -- Ohne Zutun dreht sie sich langsam dorthin, wo die Wand und der Weg zu sehen sind
     if input.look_x ~= 0 or input.look_y ~= 0 then self.looked = 1.6 end
     self.looked = math.max((self.looked or 0) - dt, 0)
     if self.looked == 0 and (m == "hang" or m == "climb" or m == "ladder" or m == "rappel") then
@@ -275,7 +245,6 @@ function Body:camera(lock, dt)
     if sight then sight:tick(dt, input) else camera.follow(self.e, lock, dt) end
 end
 
--- Kleine Anzeige neben der Figur: Ausdauer und Luft, sichtbar nur, wenn etwas fehlt
 function Body:draw()
     if not self.cam or not self.e.alive then return end
     local right = vector.normalize(vector.cross(self.cam.target - self.cam.pos, UP))

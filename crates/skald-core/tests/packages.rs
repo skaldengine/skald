@@ -1,11 +1,11 @@
 #[allow(dead_code)]
-mod hilfe;
+mod support;
 
-use hilfe::{game, run};
 use skald_core::{
     assets::Assets,
     script::{Game, aliases},
 };
+use support::{game, run};
 
 const GAME: &str = "title = \"t\"\nstart = \"lamps\"\n[packages]\nlamps = \"1\"\nempty = \"1\"\n";
 const FILES: [(&str, &str); 8] = [
@@ -129,10 +129,10 @@ fn a_part_of_a_package_stands_beside_those_of_the_engine() {
 
 #[test]
 fn a_door_counts_keys_without_items() {
-    let scene = "[[entity]]\nname = \"hero\"\nmodel = \"wurm\"\npos = [0, 0, 0]\n\
-                 [[entity]]\nname = \"key\"\nmodel = \"wurm\"\npos = [0, 0, 0]\n\
+    let scene = "[[entity]]\nname = \"hero\"\nmodel = \"worm\"\npos = [0, 0, 0]\n\
+                 [[entity]]\nname = \"key\"\nmodel = \"worm\"\npos = [0, 0, 0]\n\
                  parts.pickup = { item = \"iron\", count = 2 }\n\
-                 [[entity]]\nname = \"gate\"\nmodel = \"wurm\"\npos = [9, 0, 0]\nparts.door = { key = \"iron\" }\n";
+                 [[entity]]\nname = \"gate\"\nmodel = \"worm\"\npos = [9, 0, 0]\nparts.door = { key = \"iron\" }\n";
     let try_it = "local d = require('skald/parts').of('gate', 'door') d:touch(world:find('hero')) return d.on";
     let a = game("carry_bare", &[("scenes/s.toml", scene), ("scripts/s.luau", "")]);
     let mut g = Game::new(&a, "s", Default::default()).unwrap();
@@ -143,7 +143,7 @@ fn a_door_counts_keys_without_items() {
 }
 #[test]
 fn a_door_asks_the_bag_when_the_game_has_items() {
-    let scene = "[[entity]]\nname = \"gate\"\nmodel = \"wurm\"\npos = [9, 0, 0]\nparts.door = { key = \"iron\" }\n";
+    let scene = "[[entity]]\nname = \"gate\"\nmodel = \"worm\"\npos = [9, 0, 0]\nparts.door = { key = \"iron\" }\n";
     let items = "[iron]\nname = \"Iron key\"\nstack = 1\n";
     let a = game("carry_bag", &[("scenes/s.toml", scene), ("scripts/s.luau", ""), ("items.toml", items)]);
     let mut g = Game::new(&a, "s", Default::default()).unwrap();

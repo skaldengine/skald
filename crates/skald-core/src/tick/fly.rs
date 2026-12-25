@@ -1,4 +1,3 @@
-//! Flugzeuge vor dem Rechenschritt. Ohne eines kostet das nur einen Blick auf die Marken der Dinge.
 use crate::world::{PLANE, World};
 
 impl World {

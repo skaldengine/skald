@@ -1,5 +1,3 @@
-# Unverkleidetes Motorrad der Mittelklasse mit drei Zylindern, samt Fahrer. Je Achse zwei halbe Räder dicht beieinander:
-# Federn, Massen und Lasten gelten für eine Hälfte
 preset = "bike"
 title = "Motorcycle"
 mass = 270

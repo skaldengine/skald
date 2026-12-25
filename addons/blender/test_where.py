@@ -1,5 +1,3 @@
-"""python addons/blender/test_where.py: checks the part of the add-on that needs no Blender"""
-
 import importlib.util
 import tempfile
 import unittest

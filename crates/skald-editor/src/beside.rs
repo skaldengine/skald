@@ -1,13 +1,9 @@
-//! Was eine Szene neben ihren eigenen Dateien braucht: ihre Landschaft und ihre Strecke. Der Editor öffnet sie mit ihr,
-//! zeigt sie im Szenenbaum und ändert sie genauso. Hier steht auch, wie ihre Tabellen heißen und aussehen.
 use crate::{docs::Docs, theme::icons};
 use skald_edit::{Info, Item, Kind, Project, Value};
 
-/// Womit die Wurzel der Szene sie nennt, und ihr Ordner
 const KINDS: [(&str, &str); 2] = [("land", "lands"), ("track", "tracks")];
 
 impl Docs {
-    /// Hauptdatei der Landschaft oder der Strecke dieser Szene, `None`: Sie hat keine, oder ein Prefab ist offen
     pub fn beside(&self, key: &str) -> Option<String> {
         if self.inside.is_some() { None } else { self.near(key) }
     }
@@ -17,7 +13,6 @@ impl Docs {
         let name = self.p.get(root, key)?.as_str().filter(|n| !n.is_empty())?.to_string();
         Some(format!("{dir}/{name}.toml"))
     }
-    /// Alle geöffneten Dateien daneben, die Hauptdatei jeweils zuerst
     pub fn beside_files(&self, key: &str) -> Vec<String> {
         let Some(main) = self.beside(key) else { return vec![] };
         let dir = format!("{}/", main.trim_end_matches(".toml"));
@@ -25,7 +20,6 @@ impl Docs {
         let main = self.p.root(&main).map(|_| main);
         main.into_iter().chain(rest).collect()
     }
-    /// Neue Namen in der Szene: ihre Dateien öffnen. Fehlt eine, meldet das die Engine
     pub(crate) fn open_beside(&mut self) {
         let now = KINDS.map(|k| self.near(k.0).unwrap_or_default());
         if now == self.near {
@@ -39,14 +33,12 @@ impl Docs {
         }
         self.near = now;
     }
-    /// Ihre Tabellen. Teildateien haben oben keine Schlüssel
     pub(crate) fn list_beside(&self) -> Vec<Info> {
         let files = KINDS.iter().flat_map(|k| self.beside_files(k.0));
         let part = |i: &Info| i.kind == Kind::Root && i.file.matches('/').count() > 1;
         files.flat_map(|f| self.p.list(&f)).filter(|i| !part(i)).collect()
     }
 }
-/// Gehört diese Tabelle zu einer Landschaft oder Strecke?
 pub fn is(i: &Info) -> bool {
     land(i) || track(i)
 }
@@ -56,11 +48,9 @@ pub fn land(i: &Info) -> bool {
 pub fn track(i: &Info) -> bool {
     i.file.starts_with("tracks/")
 }
-/// Tabelle einer 2D-Szene
 pub fn flat(i: &Info) -> bool {
     i.kind == Kind::Table && !is(i) && ["canvas", "layer", "map", "pool", "air", "link"].contains(&i.key.as_str())
 }
-/// Ordner im Szenenbaum. Lange Listen stehen in einem eigenen, der anfangs zu ist, siehe [`late`]
 pub fn folder(i: &Info) -> Option<&'static str> {
     Some(match (land(i), i.key.as_str()) {
         _ if track(i) => "Track",
@@ -77,7 +67,6 @@ pub fn folder(i: &Info) -> Option<&'static str> {
 pub fn late(path: &str) -> bool {
     path.starts_with("Land/")
 }
-/// Name und Zeichen, `None`: Es ist keine Tabelle von hier
 pub fn look(i: &Info, v: Option<&Value>) -> Option<(String, &'static str)> {
     let kind = v.and_then(|v| v.get("kind")).and_then(|k| k.as_str()).unwrap_or_default();
     let text = |k: &str| v.and_then(|v| v.get(k)).and_then(|t| t.as_str()).filter(|t| !t.is_empty());
@@ -129,7 +118,6 @@ pub fn look(i: &Info, v: Option<&Value>) -> Option<(String, &'static str)> {
     };
     Some((title, icon))
 }
-/// Das zweite Wort: Art oder Strecke
 pub fn more(i: &Info, v: Option<&Value>) -> String {
     let of = |k: &str| v.and_then(|v| v.get(k));
     let kind = of("kind").and_then(|k| k.as_str()).unwrap_or_default();
@@ -149,7 +137,6 @@ pub fn more(i: &Info, v: Option<&Value>) -> String {
     };
     if off { format!("{what}  off").trim().into() } else { what }
 }
-/// Neue Tabelle hinter der letzten ihrer Art, sonst ans Ende der Hauptdatei
 pub fn add(p: &mut Project, files: &[String], key: &str, v: Value) -> anyhow::Result<Item> {
     use anyhow::Context;
     let last = files.iter().rev().find(|f| p.list(f).iter().any(|i| i.key == key));

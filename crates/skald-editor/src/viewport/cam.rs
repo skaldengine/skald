@@ -1,4 +1,3 @@
-//! Die Kamera des Editors: Ort und zwei Winkel, dazu der Punkt, um den sie kreist.
 use glam::{EulerRot, Quat, Vec3};
 use serde::{Deserialize, Serialize};
 
@@ -6,11 +5,9 @@ use serde::{Deserialize, Serialize};
 #[serde(default)]
 pub struct Cam {
     pub pos: Vec3,
-    /// Grad um die Hochachse, 0 blickt nach −z, positiv dreht nach links
     pub yaw: f32,
     pub pitch: f32,
     pub fov: f32,
-    /// Abstand des Punktes, um den sie kreist
     pub dist: f32,
 }
 impl Default for Cam {
@@ -22,7 +19,6 @@ impl Cam {
     pub fn looking(pos: Vec3, target: Vec3, fov: f32) -> Self {
         let d = target - pos;
         let n = d.normalize_or(Vec3::NEG_Z);
-        // Genau senkrecht gibt es keine Himmelsrichtung, dort liegt −z im Bild oben, siehe Camera::view
         let yaw = if n.x.hypot(n.z) < 1e-5 { 0.0 } else { (-n.x).atan2(-n.z).to_degrees() };
         Self { pos, yaw, pitch: n.y.clamp(-1.0, 1.0).asin().to_degrees(), fov, dist: d.length().max(0.5) }
     }
@@ -43,7 +39,6 @@ impl Cam {
     }
     pub fn turn(&mut self, yaw: f32, pitch: f32) {
         self.yaw = (self.yaw + yaw).rem_euclid(360.0);
-        // Nie ganz senkrecht: dort hat die Kamera kein Oben mehr
         self.pitch = (self.pitch + pitch).clamp(-89.5, 89.5);
     }
     pub fn orbit(&mut self, yaw: f32, pitch: f32) {
@@ -51,12 +46,10 @@ impl Cam {
         self.turn(yaw, pitch);
         self.pos = p - self.forward() * self.dist;
     }
-    /// So hinstellen, dass die Kugel das Bild gut füllt
     pub fn focus(&self, mid: Vec3, r: f32) -> Self {
         let dist = (r.max(0.15) / (self.fov.to_radians() * 0.5).tan() * 1.6).max(0.4);
         Self { pos: mid - self.forward() * dist, dist, ..*self }
     }
-    /// Weiches Gleiten. Rückgabe: angekommen
     pub fn glide(&mut self, to: &Cam, dt: f32) -> bool {
         let k = 1.0 - (-dt * 14.0).exp();
         let turn = (to.yaw - self.yaw + 540.0).rem_euclid(360.0) - 180.0;
@@ -73,7 +66,6 @@ impl Cam {
     }
 }
 
-/// Blick entlang einer Achse
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Serialize, Deserialize)]
 pub enum Side {
     Top,
@@ -83,7 +75,6 @@ pub enum Side {
     Left,
     Right,
 }
-/// So schmal, dass Fluchtlinien im Bild parallel laufen: aus der Ferne wie eine Planansicht
 const NARROW: f32 = 1.2;
 impl Side {
     pub const ALL: [Side; 6] = [Side::Top, Side::Bottom, Side::Front, Side::Back, Side::Left, Side::Right];
@@ -97,7 +88,6 @@ impl Side {
             Side::Right => (90.0, 0.0),
         }
     }
-    /// Achse, entlang der geblickt wird
     pub fn axis(self) -> usize {
         match self {
             Side::Top | Side::Bottom => 1,
@@ -105,7 +95,6 @@ impl Side {
             Side::Left | Side::Right => 0,
         }
     }
-    /// Derselbe Ausschnitt am Drehpunkt, aus großer Entfernung
     pub fn of(self, c: &Cam) -> Cam {
         let (yaw, pitch) = self.angles();
         let half = c.dist * (c.fov.to_radians() * 0.5).tan();

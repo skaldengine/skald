@@ -1,23 +1,15 @@
-//! Wie schnell es auf einer Linie geht: in jeder Kurve so schnell, wie die Reifen halten, davor rechtzeitig bremsen,
-//! danach so stark beschleunigen, wie Motor und Reifen hergeben.
 use super::line::Line;
 use crate::{CarDesc, G, along, desc::TyreDesc};
 
-/// Was ein Auto kann, auf das Nötigste gebracht
 #[derive(Clone, Debug)]
 pub struct Skill {
-    /// Reibung quer und beim Bremsen
     pub side: f32,
     pub brake: f32,
-    /// Reibung der angetriebenen Räder als Anteil des Ganzen
     pub drive: f32,
     pub mass: f32,
-    /// Luft: Bremse und Abtrieb je v²
     pub drag: f32,
     pub down: f32,
-    /// Zugkraft in N über m/s
     pub pull: Vec<[f32; 2]>,
-    /// Auf einer Spur: Wer bremst, macht das Hinterrad leicht, und das muss trotzdem seinen Teil der Kurve halten
     pub single: bool,
 }
 impl Skill {
@@ -26,7 +18,6 @@ impl Skill {
         let side = Self::corner(d, t);
         let mu = t[0].grip * share + t[1].grip * (1.0 - share);
         let damp = 1.0 - (1.0 - (t[0].wet + t[1].wet) * 0.5) * wet.clamp(0.0, 1.0);
-        // In Kurven und beim Bremsen verliert, wer viel Last verlagert
         let one = d.lean.map(|l| l.most.to_radians().tan());
         let shift = |arm: f32| (1.0 - (t[0].load + t[1].load) * 0.5 * (mu * d.centre / arm).min(1.0) * 0.8).max(0.5);
         let front = d.drive.share();
@@ -35,7 +26,6 @@ impl Skill {
             f if f <= 0.0 => (1.0 - share + mu * 0.7 * d.centre / d.wheelbase).min(1.0),
             _ => 0.95,
         };
-        // Ein Motorrad legt sich so weit, wie Reifen und Rasten es lassen, und steigt oder überschlägt sich vorher
         let brake = mu * damp * shift(d.wheelbase) * 0.96;
         let (side, brake, split) = match one {
             None => (side, brake, split),
@@ -69,7 +59,6 @@ impl Skill {
             single: one.is_some(),
         }
     }
-    /// Querbeschleunigung in g, bis die erste Achse aufgibt: Wer außen mehr Last trägt, verliert Haftung
     fn corner(d: &CarDesc, t: &[TyreDesc; 2]) -> f32 {
         let axles = [&d.front, &d.rear];
         let share = [d.balance, 1.0 - d.balance];
@@ -89,19 +78,15 @@ impl Skill {
             let mid = (low + high) * 0.5;
             if holds(mid) { low = mid } else { high = mid }
         }
-        // Sturz, Vorspur und der Antrieb kosten auch etwas
         low * 0.95
     }
 }
 #[derive(Clone, Debug, Default)]
 pub struct Pace {
-    /// Tempo je Punkt der Linie, m/s
     pub v: Vec<f32>,
-    /// Sekunden bis zu jedem Punkt und für die ganze Runde
     pub time: Vec<f32>,
     pub lap: f32,
 }
-/// `level`: 1 = alles, was die Reifen hergeben. `grip`: Haftung des Belags je Punkt
 pub fn pace(l: &Line, c: &Skill, level: f32, grip: &dyn Fn(usize) -> f32) -> Pace {
     let n = l.t.len();
     let top = c.pull.last().map_or(100.0, |p| p[0]);
@@ -114,7 +99,6 @@ pub fn pace(l: &Line, c: &Skill, level: f32, grip: &dyn Fn(usize) -> f32) -> Pac
             if need < 1e-5 { top } else { (G * (mu + b).max(0.05) / need).sqrt().min(top) }
         })
         .collect();
-    // Über Kuppen nicht abheben, und wer vorsichtig fährt, bleibt weiter davon weg
     (0..n).for_each(|i| {
         if l.up[i] < -1e-4 {
             v[i] = v[i].min((G * 0.85 * level.min(1.0) / -l.up[i]).sqrt());

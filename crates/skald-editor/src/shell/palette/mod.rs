@@ -1,5 +1,3 @@
-//! Suche nach allem mit Strg+P: Befehle, Dinge der Szene, Bibliothek, Einstellungen, Dateien, Anleitung.
-//! Enter führt aus, Tab wechselt den Bereich.
 mod filter;
 mod find;
 mod line;
@@ -17,23 +15,18 @@ use egui::{
 pub use find::{Act, Hit, Kind};
 use find::{Sources, find};
 
-/// Offene Suche
 #[derive(Default)]
 pub struct Palette {
     query: String,
-    /// Nur diese Art, `None`: alles
     only: Option<Kind>,
     hits: Vec<Hit>,
     of: Option<(String, Option<Kind>, u64)>,
-    /// Zeile, auf der die Pfeiltasten stehen
     at: usize,
-    /// Dorthin soll die Liste rollen
     jump: bool,
     jump_to_end: bool,
     sources: Option<Sources>,
 }
 impl Palette {
-    /// Gleich bei den Szenen
     pub fn scenes() -> Self {
         Self { only: Some(Kind::Scene), ..Default::default() }
     }
@@ -44,7 +37,6 @@ impl Palette {
 
 pub fn ui(ctx: &Context, cx: &mut Cx) {
     let Some(mut p) = cx.ed.palette.take() else { return };
-    // Darunter bleibt kein Menü offen
     egui::Popup::close_all(ctx);
     let mut open = !ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape));
     let area = egui::Area::new(Id::unique("palette")).order(egui::Order::Foreground);
@@ -119,7 +111,6 @@ impl Palette {
             star(ui, cx, self.query.trim());
         });
     }
-    /// Gesucht wird nur, wenn sich Frage oder Vorrat geändert haben
     fn refresh(&mut self, cx: &mut Cx) {
         let stock = cx.ed.docs.stamp() ^ cx.ed.library.round << 40;
         let now = Some((self.query.clone(), self.only, stock));
@@ -154,7 +145,6 @@ impl Palette {
             });
         });
     }
-    /// Rückgabe: ausgeführte Zeile
     fn list(&mut self, ui: &mut Ui, enter: bool) -> Option<usize> {
         let mut out = Some(self.at).filter(|_| enter && !self.hits.is_empty());
         if self.hits.is_empty() {
@@ -162,7 +152,6 @@ impl Palette {
             ui.vertical_centered(|ui| ui.weak("Nothing found"));
             ui.add_space(8.0);
         }
-        // Auch in einem niedrigen Fenster endet die Liste vor dem Rand
         let high = (ui.ctx().content_rect().height() - 210.0).clamp(120.0, 460.0);
         ScrollArea::vertical().max_height(high).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 0.0;

@@ -1,5 +1,3 @@
-"""Maße und Dreiecke aller Modelle.  python art/masse.py [name …]"""
-
 import glob, json, os, struct, sys, numpy as np
 
 D = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cache", "art", "models")

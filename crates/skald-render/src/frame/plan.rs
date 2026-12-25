@@ -1,4 +1,3 @@
-//! Straßen und Farbkarten auf dem Boden: Das Gitter bleibt auf der Karte liegen, nur geänderte Zeilen reisen dorthin.
 use super::kept::Kept;
 use crate::{Plan, res::Resources};
 use anyhow::Result;
@@ -7,7 +6,6 @@ use glam::Vec2;
 use skald_gpu::{Buffer, Cmd, Gpu};
 use std::sync::Arc;
 
-/// So viele Punkte höchstens je Bild. Der Rest kommt im nächsten
 const PIECE: u32 = 1 << 19;
 
 #[repr(C)]
@@ -42,10 +40,8 @@ pub struct Plans {
     buf: Option<Buffer>,
     id: u64,
     version: u64,
-    /// Zeilen, die noch fehlen
     open: Option<(u32, u32)>,
     colors: Kept<u32>,
-    /// Adresse für dieses Bild, 0 = kein Plan
     pub now: u64,
 }
 impl Plans {

@@ -1,4 +1,3 @@
-//! Der Rahmen des Editors: Fenster, Menü, Werkzeugleiste, Statuszeile, Befehlssuche. Was darin steht, sind Bereiche.
 mod dock;
 mod focus;
 mod layout;
@@ -29,29 +28,23 @@ use egui::{CentralPanel, Context, Event, Frame, FullOutput, Key, Margin, Modifie
 use egui_tiles::Tree;
 use std::time::{Duration, Instant};
 
-/// Ein Fenster des Betriebssystems
 pub struct Win {
     pub ctx: Context,
     pub place: Place,
     tree: Tree<Pane>,
-    /// Eingaben, die erst im nächsten Bild gelten, siehe [`focus::first`]
     later: Vec<Event>,
     under: Option<String>,
     full: Option<String>,
 }
-/// Ein gezeichnetes Fenster
 pub struct Shown {
     pub drawing: Drawing,
     pub platform: PlatformOutput,
-    /// Spätestens dann noch einmal
     pub again: Duration,
 }
 
 pub struct Shell {
     pub ed: Editor,
-    /// Das erste ist das Hauptfenster
     pub wins: Vec<Win>,
-    /// Ohne gespeicherte Anordnung und ohne zu speichern: für Aufnahmen und Tests
     pub fixed: bool,
     stored: Instant,
     last: String,
@@ -66,7 +59,6 @@ impl Shell {
         s.wins = s.load_layout();
         s
     }
-    /// Ein Fenster rechnen. `size` in Pixeln
     pub fn frame(&mut self, win: usize, mut raw: RawInput, size: [u32; 2], live: Option<Live>) -> Shown {
         if let Some(r) = raw.screen_rect.filter(|r| win == 0 && r.width() > 200.0) {
             self.fit(r.width());
@@ -131,7 +123,6 @@ impl Shell {
         }
         finish(&ctx, o, size)
     }
-    /// Bereiche, die jemand sehen will: nach vorn holen oder öffnen
     fn open_shown(&mut self) {
         let (orders, panels) = self.ed.show.take();
         for o in orders {
@@ -157,14 +148,12 @@ impl Shell {
         let focused = || layout::ids(&w.tree).into_iter().find(|id| *id == self.ed.keys.window);
         w.full = w.under.clone().or_else(focused);
     }
-    /// Bereich in ein eigenes Fenster holen
     pub fn detach(&mut self, id: &str) {
         let pane = self.wins.iter_mut().find_map(|w| dock::take(&mut w.tree, id)).unwrap_or_else(|| Pane::new(id));
         let mut w = Win::new(layout::lone(&format!("window {id}"), pane), Place::default());
         w.place.title = crate::panel::find(id).map_or("Panel", |p| p.title).into();
         self.wins.push(w);
     }
-    /// Fenster schließen: seine Bereiche kommen ins Hauptfenster zurück
     pub fn close(&mut self, win: usize) {
         if win == 0 || win >= self.wins.len() {
             return;
@@ -176,7 +165,6 @@ impl Shell {
             }
         }
     }
-    /// Wo dieser Text gerade steht. Nur ohne Fenster
     pub fn find_text(&self, t: &str) -> Option<egui::Rect> {
         self.texts.find(t)
     }
@@ -199,7 +187,6 @@ impl Win {
 }
 
 impl Cx<'_> {
-    /// Befehl sofort ausführen, wenn er gerade geht
     pub fn act(&mut self, a: &'static Action) {
         if (a.on)(self) {
             (a.run)(self);
@@ -236,7 +223,6 @@ impl Cx<'_> {
         }
     }
     fn shortcuts(&mut self, ctx: &Context) {
-        // Beim Spielen gehören alle Tasten dem Spiel, bis auf die zum Anhalten. Beim Fliegen die Buchstaben der Kamera
         if self.ed.play.captured {
             let all = self.ed.keys.pressed(ctx, false, false);
             return all.into_iter().filter(|t| t.id().starts_with("play.")).for_each(|t| self.press(t));
@@ -244,7 +230,6 @@ impl Cx<'_> {
         if self.ed.look.busy || self.ed.question.is_some() {
             return;
         }
-        // Menü oder Frage offen: Escape schließt sie, bevor es die Auswahl aufhebt
         let menu = egui::Popup::is_any_open(ctx);
         let named = self.ed.prompt.is_some() || self.ed.naming.window.is_some();
         let asking = self.ed.palette.is_some()
@@ -266,14 +251,12 @@ impl Cx<'_> {
         hit.into_iter().for_each(|t| self.press(t));
     }
 }
-/// Aus dem, was egui sagt, wird etwas zum Zeichnen
 pub(crate) fn finish(ctx: &Context, o: FullOutput, size: [u32; 2]) -> Shown {
     let again = o.viewport_output.values().map(|v| v.repaint_delay).min().unwrap_or(Duration::MAX);
     let shapes = ctx.tessellate(o.shapes, o.pixels_per_point);
     let drawing = Drawing { shapes, textures: o.textures_delta, scale: o.pixels_per_point, size };
     Shown { drawing, platform: o.platform_output, again }
 }
-/// Beenden aus der Fensterleiste
 pub fn quit(ed: &mut Editor) {
     ed.leave();
 }

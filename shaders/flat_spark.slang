@@ -1,10 +1,7 @@
-// Teilchen einer 2D-Szene: Wo eines gerade ist, folgt aus seinem Stoß, seiner Nummer und der Zeit. So braucht es keinen
-// Speicher, den jemand fortschreibt, und auf der CPU keine Arbeit je Teilchen.
-// Gegenstück: crates/skald-render/src/view/flat_spark.rs
 #include "flat_lit.slang"
 
 struct Kind {
-    uint2 color[16]; // Farbe und Deckkraft über das Leben, je zwei halbe Zahlen in einer
+    uint2 color[16];
     uint size[8];
     uint2 palette[6];
     uint palette_n, look, hit, hot;
@@ -15,24 +12,24 @@ struct Burst {
     float4 rot;
     float4 tint;
     float3 pos;
-    uint first; // Nummer seines ersten Teilchens in diesem Bild
+    uint first;
     float3 step;
     uint kind;
     float3 area;
-    uint shape; // 0 Kasten, 1 Kugel, 2 Ring
+    uint shape;
     float3 vel;
     float spread;
     float2 life, size;
     float age, span, outward;
     uint seed;
-    float low; // Höhe des Bodens darunter
+    float low;
 };
 struct Push {
     Flat* f;
     Kind* kinds;
     Burst* bursts;
     Layer* layer;
-    uint count; // Zahl der Stöße
+    uint count;
 };
 [[vk::push_constant]] Push pc;
 
@@ -40,8 +37,6 @@ static const uint L_CHUNK = 2, L_LEAF = 6, L_STAR = 9, L_SHARD = 10, L_PAPER = 1
 static const uint L_RING = 13, L_SHELL = 14, L_COIN = 15;
 static const uint HIT_SLIDE = 1, HIT_BOUNCE = 2, HIT_LAND = 3, HIT_DIE = 4;
 
-/// Halbe Zahl aus den unteren 16 Bit. `f16tof32` verlangt eine Karte, die mit halben Zahlen rechnet, und 2D läuft auch
-/// auf älteren. Der Faktor 2^112 gleicht aus, dass die Hochzahlen der beiden Formate verschieden zählen
 float half_of(uint h) { return asfloat((h & 0x7fff) << 13 | (h & 0x8000) << 16) * 5.192296858534828e33; }
 float4 half4_of(uint2 p) { return float4(half_of(p.x), half_of(p.x >> 16), half_of(p.y), half_of(p.y >> 16)); }
 float size_at(Kind* k, uint i) { return half_of(k->size[i >> 1] >> ((i & 1) * 16)); }
@@ -67,7 +62,6 @@ struct Flown {
     float3 by;
     float3 vel;
 };
-/// Weg nach `t` Sekunden mit Schwere und Luftwiderstand, und wie schnell es dann ist
 Flown flown(Kind* k, float3 v, float t) {
     float3 g = float3(0, -k->gravity, 0);
     Flown o;
@@ -82,7 +76,6 @@ Flown flown(Kind* k, float3 v, float t) {
     o.vel = end + (v - end) * e;
     return o;
 }
-/// Bis zum Zeitpunkt `t` fliegen. Auf dem Boden prallt es ab, gleitet, bleibt liegen oder vergeht: dann `false`
 bool fly(Kind* k, float low, inout float3 p, inout float3 v, float t) {
     for (int n = 0; n < 4; n++) {
         Flown a = flown(k, v, t);
@@ -92,7 +85,6 @@ bool fly(Kind* k, float low, inout float3 p, inout float3 v, float t) {
             return true;
         }
         if (k->hit == HIT_DIE) return false;
-        // Wann trifft es auf? Vorher war es darüber, jetzt ist es darunter
         float from = 0, to = t;
         for (int i = 0; i < 12; i++) {
             float mid = (from + to) * .5;
@@ -109,7 +101,6 @@ bool fly(Kind* k, float low, inout float3 p, inout float3 v, float t) {
         }
         v = float3(v.x * .75, k->hit == HIT_BOUNCE ? -v.y * k->bounce : 0, 0);
         if (v.y < .4) {
-            // Rollt aus
             float e = exp(-5 * t);
             p.x += v.x * (1 - e) / 5;
             v = float3(v.x * e, 0, 0);
@@ -148,11 +139,10 @@ V vs(uint vi: SV_VertexID) {
     Burst* b = pc.bursts + a;
     Kind* k = pc.kinds + b->kind;
     uint s = b->seed ^ ((id - b->first) * 0x9E3779B1u);
-    // Immer in derselben Folge würfeln, sonst springt es von Bild zu Bild
     float back = roll(s);
     float3 place;
     if (b->shape == 0) place = cube(s);
-    else if (b->shape != 2) place = ball(s); // Auf Dingen entsteht in 2D nichts
+    else if (b->shape != 2) place = ball(s);
     else {
         float w = roll(s) * 2 * PI;
         place = float3(cos(w), sin(w), 0);
@@ -161,7 +151,6 @@ V vs(uint vi: SV_VertexID) {
     place *= b->area;
     float3 v = b->vel * between(s, .72, 1.22);
     v += ball(s) * b->spread;
-    // Beginnen alle an einem Punkt, zeigt ihr Zufall, wo außen ist
     float3 away = length(place) > 1e-6 ? place : luck;
     v += away / max(length(away), 1e-6) * b->outward * between(s, .5, 1.2);
     float life = between(s, b->life.x, b->life.y), big = roll(s), turn = roll(s) * 2 * PI, pick = roll(s);
@@ -170,7 +159,6 @@ V vs(uint vi: SV_VertexID) {
     float3 p = b->pos + turned(b->rot, place) - b->step * back;
     v = turned(b->rot, v);
     if (!fly(k, min(b->low, p.y), p, v, t)) return o;
-    // Wirbel nur angedeutet: Jedes schwankt für sich
     float w = turn + t * (1 + k->swirl_speed);
     p.xy += float2(cos(w), sin(w)) * k->swirl * .25 * min(t, 1);
 
@@ -179,8 +167,6 @@ V vs(uint vi: SV_VertexID) {
     float4 c = lerp(half4_of(k->color[i]), half4_of(k->color[i + 1]), x - i) * b->tint;
     if (k->palette_n > 0) c.rgb *= half4_of(k->palette[min(uint(pick * k->palette_n), k->palette_n - 1)]).rgb;
     float grow = lerp(size_at(k, i), size_at(k, i + 1), x - i);
-    // Kleiner als ein Punkt wird es nicht. Im Pixelstil fiele es sonst zwischen die Mitten der Punkte: Gezeichnet sind
-    // dort drei Viertel des Radius
     float r = max(lerp(b->size.x, b->size.y, big * big) * grow, (pc.f->pixel ? .95 : .5) / pc.f->texels);
     float2 ax = float2(r, 0);
     float speed = length(v.xy), tall = r;
@@ -190,7 +176,6 @@ V vs(uint vi: SV_VertexID) {
         || k->look == L_COIN) {
         float q = turn + t * k->spin * (turn > PI ? 1 : -1);
         ax = float2(cos(q), sin(q)) * r;
-        // Dünnes wendet sich im Fallen
         if (k->look == L_LEAF || k->look == L_PAPER || k->look == L_COIN) tall *= max(abs(cos(turn * 3 + t * 4)), .2);
     }
     float2 ay = float2(-ax.y, ax.x) / max(length(ax), 1e-6) * tall;
@@ -202,7 +187,6 @@ V vs(uint vi: SV_VertexID) {
     return o;
 }
 
-/// Deckkraft an dieser Stelle, `q` von −1 bis 1
 float cover(uint look, float2 q) {
     float2 b = abs(q);
     float r = length(q), a;
@@ -219,7 +203,6 @@ float cover(uint look, float2 q) {
     } else {
         a = saturate(1 - r);
         a = a * a * (3 - 2 * a);
-        // Die alte Schwelle im Pixelstil gilt für den Abstand, nicht für die weiche Kante
         if (pc.f->pixel) return r < .75 ? 1 : 0;
     }
     return pc.f->pixel ? (a > .35 ? 1 : 0) : saturate(a);
@@ -233,11 +216,9 @@ float4 fs(V v): SV_Target {
     Layer l = pc.layer[0];
     c *= float4(l.tint.rgb * l.tint.a, l.tint.a);
     c.rgb = lerp(c.rgb, pc.f->haze * c.a, l.haze);
-    // Was selbst leuchtet, verdeckt nichts
     if (v.hot) c.a = 0;
     return c;
 }
-/// Was leuchtet, beleuchtet auch seine Umgebung
 [shader("fragment")]
 float4 emit_fs(V v): SV_Target {
     float a = cover(v.look, v.q) * v.color.a;

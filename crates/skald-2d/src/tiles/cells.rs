@@ -1,5 +1,3 @@
-//! Was an Rauten und Sechsecken fest ist: jede Zelle für sich, mit dem Wissen, wo die nächste anschließt. So bleibt
-//! an ihren Fugen niemand hängen.
 use super::{Edge, Shape, TileMap, grid::GridKind};
 use crate::solid::{Form, Solid};
 use glam::Vec2;
@@ -19,7 +17,6 @@ pub fn solids(m: &TileMap) -> Vec<Solid> {
             let (x, y) = m.find(mid + by * 2.0);
             matches!(m.solid(x, y), Some((_, o)) if o == one_way)
         };
-        // Mitten der acht möglichen Seiten, rechts beginnend gegen den Uhrzeiger. Manche sind nur eine Spitze
         let (a, b) = (half - cut, half - cut * 0.5);
         let sides = [(half.x, 0.0), (b.x, b.y), (0.0, half.y), (-b.x, b.y), (-half.x, 0.0), (-b.x, -b.y)];
         let sides = sides.into_iter().chain([(0.0, -half.y), (b.x, -b.y)]).map(|(x, y)| Vec2::new(x, y));
@@ -47,7 +44,6 @@ pub fn edges(m: &TileMap) -> Vec<Edge> {
     }
     join(out)
 }
-/// Kanten, die gerade weitergehen, zu einer machen. Die kleine Zahl beim Runden hält glatte Maße von der Grenze fern
 fn join(all: Vec<Edge>) -> Vec<Edge> {
     let key = |p: Vec2, d: Vec2| [p.x, p.y, d.x * 0.1, d.y * 0.1].map(|v| (v * 1000.0 + 0.137).round() as i64);
     let dir = |e: &Edge| (e[1] - e[0]).normalize_or_zero();
@@ -56,7 +52,6 @@ fn join(all: Vec<Edge>) -> Vec<Edge> {
     let mut out = vec![];
     for e in all.iter().filter(|e| !ends.contains_key(&key(e[0], dir(e)))) {
         let (d, mut end) = (dir(e), e[1]);
-        // Im Kreis geht es nie, denn die Richtung bleibt gleich
         while let Some(n) = starts.get(&key(end, d)) {
             end = all[*n][1];
         }
@@ -73,7 +68,6 @@ pub fn triangles(m: &TileMap) -> Vec<Vec2> {
         if m.grid.kind != GridKind::Iso {
             fan(&o.iter().map(|p| mid + *p).collect::<Vec<_>>(), &mut out);
         } else if x == 0 || !dark(x - 1, y) {
-            // Rauten einer Reihe sind zusammen ein langes Viereck
             let last = (x..).take_while(|i| *i < m.w as i32 && dark(*i, y)).last().unwrap_or(x);
             let (end, half) = (m.middle(last, y), m.grid.cell * 0.5);
             let up = Vec2::new(0.0, half.y);
@@ -112,7 +106,6 @@ mod tests {
     fn only_free_sides_push() {
         let s = solids(&map(ISO, "...\n###\n..."));
         let bits: Vec<u8> = s.iter().map(|s| if let Form::Cut(_, b) = s.form { b } else { 0 }).collect();
-        // Der mittlere stößt nur nach rechts oben und links unten ab
         assert_eq!(bits[1], 1 << 1 | 1 << 5, "{bits:?}");
         assert_eq!(bits[0], 0b0011_1110, "{bits:?}");
         let mut all = Solids::default();
@@ -120,7 +113,6 @@ mod tests {
         let m = map(ISO, "...\n###\n...").middle(1, 1);
         let (half, tiny) = (Vec2::splat(0.1), Vec2::new(0.9, 0.0));
         assert!(all.hit(m - half, m + half, 0).is_some());
-        // Neben der Spitze ist im Rechteck der Zelle noch Platz
         let free = map(ISO, "#").middle(0, 0) + tiny + Vec2::Y * 0.4;
         let mut one = Solids::default();
         solids(&map(ISO, "#")).into_iter().for_each(|s| one.add(s));

@@ -1,7 +1,4 @@
-"""Klinge des Frostwächters und die Arena: Menhire, Pfeiler, Altar, Trümmer, Eisspitzen, Bannkugel. Aufruf: python
-art/ruine.py [Teil …]"""
-
-import figure  # zuerst: stellt ein, wie viel gerechnet wird, bevor numpy geladen ist
+import figure
 
 import multiprocessing as mp
 import sys

@@ -1,4 +1,3 @@
-//! Wo passt etwas Ebenes hin: ein Dorf, ein Lager, eine Arena?
 use crate::{
     land::{Land, Use},
     noise::smooth,
@@ -11,15 +10,11 @@ use serde::Serialize;
 pub struct Flat {
     pub at: [f32; 2],
     pub height: f32,
-    /// Höhenunterschied auf der Fläche in Metern
     pub uneven: f32,
-    /// Meter bis zum nächsten Wasser und zur nächsten Straße, −1 = weit weg
     pub water: f32,
     pub road: f32,
-    /// Überblick: mittlere Höhe gegenüber dem Land im Umkreis von 300 m
     pub above: f32,
 }
-/// Die besten Plätze dieser Größe, bester zuerst. Eben zählt am meisten, dann Wasser und Straße in der Nähe
 pub fn flat(l: &Land, wide: f32, deep: f32, count: usize) -> Vec<Flat> {
     let half = l.desc.size * 0.5 - wide.max(deep);
     let step = (wide.min(deep) * 0.5).max(l.desc.size / 220.0);
@@ -69,7 +64,6 @@ pub fn flat(l: &Land, wide: f32, deep: f32, count: usize) -> Vec<Flat> {
     all.sort_by(|a, b| a.0.total_cmp(&b.0));
     let mut out: Vec<Flat> = vec![];
     for (_, f) in all {
-        // Nicht zehnmal derselbe Platz
         if out.iter().all(|o| Vec2::from(o.at).distance(f.at.into()) > wide.max(deep) * 2.0) {
             out.push(f);
             if out.len() == count {

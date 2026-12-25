@@ -1,4 +1,3 @@
-//! Fertig zum Hinstellen: `prefabs/<name>.toml` mit dem Modell, seinem Festkörper, seinem Leuchten und seinen Lampen.
 use super::{
     Job,
     convert::Import,
@@ -10,7 +9,6 @@ use super::{
 };
 use anyhow::Result;
 
-/// Festkörper zur Form eines Modells
 pub fn body(i: &Import) -> Solid {
     let leaves: Vec<bool> =
         i.mesh.materials.iter().map(|n| i.materials.iter().any(|m| m.0 == *n && cut(&m.1))).collect();
@@ -19,20 +17,16 @@ pub fn body(i: &Import) -> Solid {
 fn cut(text: &str) -> bool {
     text.lines().any(|l| l == "cutout = true")
 }
-/// Ein Ding und der Körper dazu
 pub fn text(name: &str, i: &Import, body: &Solid) -> String {
     format!("[[entity]]\nname = \"{name}\"\nmodel = \"{name}\"\n{}{}", keys(i), body.line())
 }
-/// Was das Ding braucht, damit sein Modell aussieht wie gedacht
 pub fn keys(i: &Import) -> String {
     [("glow = 1\n", i.glows), ("wind = true\n", i.sways)].into_iter().filter(|k| k.1).map(|k| k.0).collect()
 }
-/// Für das ganze Modell. Rückgabe: so hoch muss es stehen, damit es den Boden berührt
 pub fn write(j: &Job, file: &mut Source, i: &mut Import) -> Result<f32> {
     let name = &j.name;
     let (lo, _) = bounds(&i.mesh);
     let mut all = String::new();
-    // Hat die Datei einen eigenen Körper, ist der besser als jeder geratene
     let own = i.mesh.materials.first().cloned().map(|m| file.solid(&m)).transpose()?.flatten();
     if let Some(m) = own {
         let solid = format!("{name}_solid");
@@ -55,7 +49,6 @@ pub fn write(j: &Job, file: &mut Source, i: &mut Import) -> Result<f32> {
     j.save_prefab(name, &all)?;
     Ok(if lo.y < -0.02 { -lo.y } else { 0.0 })
 }
-/// Der Hinweis darunter
 pub fn snippet(name: &str, up: f32) -> String {
     format!("[[prefab]]\nname = \"{name}\"\nprefab = \"{name}\"\npos = [0, {}, 0]", num(up))
 }

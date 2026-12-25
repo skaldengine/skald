@@ -1,4 +1,3 @@
-//! Tasten und Einstellungen: jeder Befehl mit seiner Taste, ein Klick belegt sie neu.
 mod shortcuts;
 
 use crate::named::Named;

@@ -1,5 +1,3 @@
-//! Ein Bild einer 2D-Szene. Eigener Ablauf mit eigenen Bildern: Von den Schritten für 3D läuft keiner, und keins ihrer
-//! Zwischenbilder belegt Speicher.
 pub(super) mod art;
 mod finish;
 mod glow;
@@ -14,7 +12,6 @@ use bytemuck::{Pod, Zeroable};
 use skald_gpu::{Cmd, Gpu, HdrSpace, Image, ImageDesc, Pipelines};
 use targets::Targets;
 
-/// Gegenstück: `Flat` in shaders/flat_types.slang
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct FlatGpu {
@@ -35,32 +32,26 @@ struct FlatGpu {
     around: u32,
     count: u32,
     back: [[f32; 4]; 4],
-    /// Punkt des Rasters der Welt an der linken oberen Ecke
     origin: [f32; 2],
     halo: [f32; 2],
-    /// Nur für [`glow`]: So weit rückt alles auf dessen Raster
     nudge: [f32; 2],
     slide: [f32; 2],
 }
 const NONE: u32 = u32::MAX;
 
-/// Was nicht zur Szene gehört: Schrift, Nummer des Bildes, Geschmack des Spielers, Farbraum des Bildschirms
 pub struct Set<'a> {
     pub font: u32,
-    /// Siehe [`super::ui::alone`]
     pub ui: u64,
     pub n: u64,
     pub look: &'a Look,
     pub hdr: Option<HdrSpace>,
 }
-/// Was die Schritte sehen dürfen
 struct Ctx<'a> {
     s: &'a Set<'a>,
     v: &'a View,
     w: &'a FlatView,
     t: &'a Targets,
     pl: &'a Pipelines,
-    /// Adresse von [`FlatGpu`]
     f: u64,
 }
 
@@ -72,13 +63,10 @@ pub struct Flat {
     finish: finish::Finish,
     ui: Ui,
     pub snap: Snap,
-    /// Je Ansicht eines geteilten Bildschirms eigene, sonst nur die ersten
     t: Vec<Targets>,
-    /// Alle Ansichten zusammen, ohne Teilung liegt hier nichts
     whole: Option<Image>,
 }
 impl Flat {
-    /// Meldet nur die Pipelines an, die 2D braucht
     pub fn new(gpu: &Gpu, pl: &mut Pipelines) -> Result<Self> {
         Ok(Self {
             art: Default::default(),
@@ -92,25 +80,20 @@ impl Flat {
             whole: None,
         })
     }
-    /// Das fertige Bild
     pub fn picture(&self) -> Option<&Image> {
         self.whole.as_ref().or(self.t.first().map(|t| &t.ldr))
     }
-    /// Ist das Bild für einen HDR-Bildschirm?
     pub fn wide(&self) -> bool {
         self.t.first().is_some_and(|t| t.want.wide)
     }
-    /// Größe, in der die Bilder gezeichnet werden
     pub fn size(&self) -> [u32; 2] {
         self.t.first().map_or([0; 2], |t| t.size)
     }
-    /// Zwischenbilder und alle Bilder der Szene freigeben, wenn das Spiel wieder in 3D weitergeht
     pub fn rest(&mut self) {
         self.t.clear();
         self.art = Default::default();
         self.whole = None;
     }
-    /// Alle Ansichten desselben Augenblicks, danach einmal die Anzeigen darüber
     pub fn record(
         &mut self,
         cmd: &mut Cmd,
@@ -125,7 +108,6 @@ impl Flat {
         for (k, v) in views.iter().enumerate() {
             let Some(w) = &v.flat else { continue };
             if k > 0 {
-                // Die Schatten der Lampen liegen für alle Ansichten im selben Speicher
                 cmd.barrier();
             }
             self.scene(cmd, pl, k, (v, w), parts.get(k).map_or(out, |p| p.size), s)?;
@@ -143,7 +125,6 @@ impl Flat {
             anyhow::Ok(())
         })
     }
-    /// Das Bild, in dem alle Ansichten zusammenkommen, in der Größe `out` oder keins
     fn join(&mut self, gpu: &Gpu, out: Option<[u32; 2]>, wide: bool) -> Result<()> {
         let Some(out) = out else {
             self.whole = None;
@@ -156,7 +137,6 @@ impl Flat {
         }
         Ok(())
     }
-    /// Was die Kamera der Ansicht `k` sieht, ohne Anzeigen
     fn scene(
         &mut self,
         cmd: &mut Cmd,
@@ -218,11 +198,8 @@ fn data(v: &View, w: &FlatView, t: &Targets) -> FlatGpu {
         slide: [0.0; 2],
     }
 }
-/// Das Bild des Leuchtenden ist grob. Sein Raster liegt fest in der Welt: Zöge es mit der Kamera, träfe es Kleines mal
-/// mit mehr und mal mit weniger Punkten, und dessen Licht flackerte
 fn on_grid(f: FlatGpu, w: &FlatView) -> FlatGpu {
     let cell = [0, 1].map(|i| 2.0 * f.half[i] / f.halo[i]);
-    // Die linke obere Ecke in Punkten dieses Rasters, höchstens einen halben daneben
     let corner = [(w.at[0] - f.half[0]) / cell[0], (w.at[1] + f.half[1]) / cell[1]];
     let off = corner.map(|c| c - c.round());
     FlatGpu { nudge: [off[0] * cell[0], off[1] * cell[1]], slide: [-off[0] / f.halo[0], off[1] / f.halo[1]], ..f }

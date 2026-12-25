@@ -1,4 +1,3 @@
-//! `skald land sketch --scene`: eine Szene auf dem neuen Land und ihr Skript, damit man sofort darin herumläuft.
 use super::sketch::every;
 use glam::Vec2;
 use skald_core::{assets::Assets, scene::SceneDesc};
@@ -8,13 +7,11 @@ use skald_land::{
 };
 use std::f32::consts::TAU;
 
-/// Was in die beiden Dateien kommt
 pub(super) struct Start {
     pub scene: String,
     pub script: String,
     pub notes: Vec<String>,
 }
-/// Die Figur der Startszene, sonst die erste, die das Spiel hat
 fn figure(a: &Assets) -> Option<String> {
     let start = SceneDesc::load(a, &a.info.start).ok();
     let own = start.and_then(|s| s.entity.into_iter().filter(|e| e.name == "hero").find_map(|e| e.character));
@@ -26,18 +23,15 @@ fn height(l: &Land, p: Vec2) -> f32 {
 fn dry(l: &Land, p: Vec2) -> bool {
     l.water(p).is_none_or(|w| height(l, p) > w + 0.3)
 }
-/// Im Dorf. Wo keines ist oder Wasser steht, am besten ebenen Platz
 fn stand(l: &Land, village: Option<Vec2>) -> Vec2 {
     let level = || flat(l, 12.0, 12.0, 1).first().map(|f| Vec2::from(f.at));
     village.filter(|p| dry(l, *p)).or_else(level).unwrap_or(Vec2::ZERO)
 }
-/// Dorthin geht es am weitesten hinab, dort ist also etwas zu sehen
 fn outlook(l: &Land, at: Vec2) -> Vec2 {
     let high = |d: &Vec2| height(l, at + *d * 160.0);
     let all = (0..12).map(|k| Vec2::from_angle(k as f32 / 12.0 * TAU));
     all.min_by(|a, b| high(a).total_cmp(&high(b))).unwrap_or(Vec2::NEG_Y)
 }
-/// Häuser im Kreis um den Platz, die Tür (+z) zur Mitte. Straßen, Wasser und die Aussicht bleiben frei
 fn houses(l: &Land, models: &[String], at: Vec2, look: Vec2) -> String {
     let mut rows = String::new();
     for k in 0..11 {
@@ -129,7 +123,6 @@ pub(super) fn start(a: &Assets, name: &str, l: &Land, s: &Sketch) -> Start {
 mod tests {
     use super::*;
     use skald_land::{LandDesc, Sources, tools::sketch};
-    /// Alles steht im Trockenen, und die Dateien sind lesbar
     #[test]
     fn a_village_to_walk_in() {
         let read = |s: &str| {

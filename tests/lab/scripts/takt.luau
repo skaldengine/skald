@@ -4,7 +4,7 @@ local crowd = require("skald/crowd")
 
 local LANES = { { r = 7.4, n = 12, dir = 1 }, { r = 10.6, n = 16, dir = -1 }, { r = 14.0, n = 20, dir = 1 } }
 local LOOSE, MINUTES = 200, 60
-crowd.linse = 0
+crowd.lens = 0
 
 local function around(a, r) return v3(math.sin(math.rad(a)) * r, 0, -math.cos(math.rad(a)) * r) end
 local function on_ground(p, up) return v3(p.x, world:ground(p.x, p.z) + (up or 0), p.z) end
@@ -23,7 +23,7 @@ for _, lane in LANES do
             tags = { "walker" },
         })
         crowd.walk(e, {
-            punkte = points,
+            points = points,
             ring = true,
             dir = lane.dir,
             start = (k - 0.5) / lane.n,
@@ -74,7 +74,7 @@ local function beat()
     second += 1
     local m = minutes[(second - 1) % MINUTES + 1]
     fx:burst({
-        kind = "staub",
+        kind = "dust",
         pos = m.home,
         count = 14,
         vel = UP * 0.7,

@@ -1,4 +1,3 @@
-//! Was ein Spiel mit der Welt tut: hineinzielen, dagegenlaufen, den Weg suchen, Wasser fließen lassen.
 mod boxes;
 mod flow;
 mod ray;

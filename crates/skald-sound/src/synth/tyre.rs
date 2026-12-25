@@ -1,5 +1,3 @@
-//! Reifen: Rollen auf Asphalt, Kreischen beim Rutschen, Knirschen auf losem Boden, Zischen auf nassem.
-//! Werte: [Rutschen 0..1, Tempo (1 = 100 km/h), wie lose der Boden ist, Nässe]
 use super::{Moving, PART, Synth, Values};
 use crate::dsp::{Noise, Shape, Slow};
 
@@ -8,7 +6,6 @@ pub struct Tyre {
     r: Noise,
     slow: [Slow; 2],
     k: Values,
-    /// Gummi haftet und reißt sich los: ein Sägezahn mit unruhiger Tonhöhe
     turn: [f32; 2],
     ring: [Moving; 2],
     road: Moving,
@@ -48,7 +45,6 @@ impl Synth for Tyre {
             }
             let [slip, speed, loose, wet] = self.k;
             let (a, b) = (self.slow[0].next(part.len(), &mut self.r), self.slow[1].next(part.len(), &mut self.r));
-            // Je stärker er rutscht, desto tiefer und rauer
             let hz = (940.0 - 330.0 * slip + 90.0 * speed.min(2.0)) * (0.93 + 0.10 * a + 0.05 * b);
             self.ring[0].tune(hz);
             self.ring[1].tune(hz * 1.52);

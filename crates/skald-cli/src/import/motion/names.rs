@@ -1,7 +1,5 @@
-//! Namen für Aufnahmen. Viele Programme schreiben überall dasselbe hinein, dann sagt der Name der Datei mehr.
 use super::super::slug;
 
-/// Teile, die nur vom Programm kommen: "Armature|mixamo.com|Layer0"
 const NOISE: [&str; 20] = [
     "armature",
     "mixamo_com",
@@ -24,7 +22,6 @@ const NOISE: [&str; 20] = [
     "skeleton",
     "clip",
 ];
-/// Brauchbare, verschiedene Namen für alle Aufnahmen einer Datei. `file`: wofür nichts übrig bleibt
 pub fn titles(all: &[String], file: &str) -> Vec<String> {
     let mut out: Vec<String> = vec![];
     for n in all {

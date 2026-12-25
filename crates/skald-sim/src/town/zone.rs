@@ -1,17 +1,13 @@
-//! Zonen wachsen von selbst: Was der Stadt fehlt, entsteht dort, wo es erlaubt ist, Haus an Haus entlang der Straßen.
 use super::*;
 
-/// Stunden, die ein Betrieb am Tag arbeitet
 pub(super) const HOURS: f32 = 8.0;
 
 impl Town {
-    /// Wie viele Häuser jeder Art noch nützlich wären, wenn hier so viele Menschen leben
     pub fn shortage(&self, s: &Stage, people: f32) -> Vec<f32> {
         let l = &self.list;
         let t = &s.tables[HOUSES];
         let mut count = vec![0.0f32; l.works.len()];
         t.each().for_each(|h| count[t.u(KIND)[h] as usize] += 1.0);
-        // Was die Menschen brauchen, und was dafür gebraucht wird
         let mut eaten = vec![0.0f32; l.goods.len()];
         for n in l.needs.iter().filter(|n| !n.goods.is_empty()) {
             let years = (n.desc.until.min(80.0) - n.desc.from).max(0.0) / 80.0;
@@ -34,7 +30,6 @@ impl Town {
             }
             need = next;
         }
-        // Was ein Haus davon schafft, an jeder Ware gleich lang
         let makes = |w: &Works, g: usize| -> f32 {
             let one = |r: &usize| {
                 l.recipes[*r].makes.iter().filter(|m| m.0 == g).map(|m| m.1 / l.recipes[*r].hours).sum::<f32>()
@@ -55,7 +50,6 @@ impl Town {
             for g in w.sells.iter().filter(|g| !w.makes.contains(g)) {
                 m = m.max((eaten[*g] * 1.6 - sold[*g]) / w.store[*g].max(1.0));
             }
-            // Betten sind nur für Wohnhäuser ein Grund: Niemand baut eine Backstube, um dort zu schlafen
             m.max(self.service(w, &count, people)).max(if w.desc.homes > 0 && w.desc.workers == 0 {
                 (people - beds) / w.desc.homes as f32
             } else {
@@ -64,7 +58,6 @@ impl Town {
         };
         l.works.iter().map(|w| missing(w)).collect()
     }
-    /// Häuser, die man besucht: Wirtshaus, Schule, Heiler, Wache
     fn service(&self, w: &Works, count: &[f32], people: f32) -> f32 {
         let l = &self.list;
         let room = |w: &Works| w.desc.room as f32;
@@ -75,7 +68,6 @@ impl Town {
         let mut m = 0.0f32;
         for n in &l.needs {
             if let Some(tag) = mine(n.at) {
-                // Alle zugleich am Abend: ein Viertel des Tages
                 let seats = people / n.desc.lasts.max(0.1) * n.desc.hours / 6.0 * 0.5;
                 m = m.max((seats - have(tag)) / room(w));
             }
@@ -92,24 +84,20 @@ impl Town {
         }
         m
     }
-    /// Jede Stunde: ein paar neue Häuser, wenn sie gebraucht werden
     pub(super) fn grow(&mut self, s: &mut Stage) {
         if self.list.zones.is_empty() || self.zones.iter().all(|z| *z == 0) || self.roads.is_empty() {
             return;
         }
         let people = s.tables[PEOPLE].count() as f32;
-        // Ein paar Betten mehr, als gerade gebraucht werden, solange es den Leuten hier gefällt
         let room = if self.books.mood > 0.45 { (people * 0.03).max(6.0) } else { 0.0 };
         let mut miss = self.shortage(s, people + room);
         self.employ(&mut miss, people);
         for _ in 0..1 + (people / 3000.0) as usize {
-            // Ging jetzt keines, geht in diesem Schritt auch kein weiteres: Es wären dieselben Stellen
             if !self.sprout(s, &miss) {
                 break;
             }
         }
     }
-    /// Viele ohne Arbeit: Jemand macht etwas auf, das seine Löhne einbringt
     fn employ(&self, miss: &mut [f32], people: f32) {
         let spare = self.books.idle as f32 - self.books.open as f32 - people * 0.04;
         if spare <= 0.0 {
@@ -119,7 +107,6 @@ impl Town {
             miss[k] = miss[k].max(spare / self.list.works[k].desc.workers as f32);
         }
     }
-    /// Welche Hausart am Tag das meiste je Arbeitendem einbringt, und wie viel
     pub(super) fn best_business(&self) -> Option<(f32, usize)> {
         let gain = |w: &Works| {
             let best = w.recipes.iter().map(|r| self.margin(*r) / self.list.recipes[*r].hours).fold(0.0, f32::max);
@@ -146,7 +133,6 @@ impl Town {
         }
         false
     }
-    /// Die erste Lücke auf einer Straßenseite, in die etwas passt. `kind` sagt, was in dieser Zone entstehen soll
     fn fill_gap(
         &mut self,
         s: &mut Stage,
@@ -191,17 +177,14 @@ impl Town {
         }
         None
     }
-    /// Wie [`Town::fits`], aber Geld spielt keine Rolle: Es kommt von denen, die hier bauen wollen
     fn fits_free(&self, s: &Stage, kind: usize, at: Vec2) -> Fit {
         self.moved(s, kind, at, 0.0).free()
     }
-    /// Am Anfang: alle Zonen füllen, bis alle eine Wohnung und das Nötige haben
     pub fn fill(&mut self, s: &mut Stage, people: f32) {
         self.fresh(s);
         let dice = self.dice(s, 0xF177);
         let mut miss = self.shortage(s, people);
         let mut sides: Vec<(u32, bool)> = self.roads.live().flat_map(|g| [(g.0, true), (g.0, false)]).collect();
-        // Von innen nach außen, dann ist eine kleine Stadt auch eine
         let mid = self.middle();
         let far = |g: &(u32, bool)| self.roads.segs[g.0 as usize].curve.nearest(mid).1;
         sides.sort_by(|a, b| far(a).total_cmp(&far(b)).then(a.cmp(b)));
@@ -211,7 +194,6 @@ impl Town {
             loop {
                 n += 1;
                 let mut kind = |zone: usize, t: &Self| {
-                    // Je mehr fehlt, desto eher
                     let odds = |k: &usize| miss[*k].max(0.0) / if t.list.works[*k].desc.homes > 0 { 1.0 } else { 0.4 };
                     let all = &t.list.zones[zone].2;
                     let sum: f32 = all.iter().map(odds).sum();
@@ -220,7 +202,6 @@ impl Town {
                 };
                 let Some(h) = self.next_gap(s, seg, right, &mut at, &mut kind) else { break };
                 let k = s.tables[HOUSES].u(KIND)[h] as usize;
-                // Häuser derselben Art teilen sich, was fehlt
                 let (beds, all) = (self.list.works[k].desc.homes as f32, self.list.works.clone());
                 miss[k] -= 1.0;
                 if beds > 0.0 {

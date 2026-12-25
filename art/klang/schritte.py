@@ -1,14 +1,10 @@
-"""Schritte im Schnee und brechendes Eis"""
-
 import numpy as np
 
 from .waffen import shards, thump
 from .werkzeug import R, SR, add, bp, curve, env, hall, n, noise, sat, save, stereo, t
 
 
-# ------------------------------------------------------------------ Schritte, Stoff, Schnee
 def crunch(s, dens, lo, hi, d):
-    """Schnee knirscht: viele winzige Brüche, dichter beim Aufsetzen"""
     y = np.zeros(n(s))
     for _ in range(int(dens * s)):
         a = s * (R.beta(1.5, 3.2))
@@ -45,7 +41,6 @@ def stampfer():
     save("stampfer", hall(sat(y, 1.6), 3.4, 0.28))
 
 
-# ------------------------------------------------------------------ Eis und Boss
 def eis_knirscht(i):
     s = 2.2
     x = t(s)

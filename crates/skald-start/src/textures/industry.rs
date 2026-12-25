@@ -1,15 +1,12 @@
-//! Beton, Stahl, Lack und blankes Metall.
 use glam::{Vec2, Vec3};
 use skald_asset::make::{Surface, Texel, Tile, mix, st};
 
-/// Sichtbeton: Schalungsflecken, Lunker, Haarrisse, dunkle Läufer
 pub fn concrete() -> Surface {
     let (t, v) = (Tile(21), Vec3::new);
     Surface::new(1024, 2.4, 0.010, |p| {
         let (big, mid) = (t.fbm(p, [3; 2], 5, 0.55, 1), t.fbm(p, [17; 2], 4, 0.55, 2));
         let fine = t.fbm(p, [110; 2], 3, 0.6, 3);
         let (d, _, id) = t.cells(t.warp(p, 20, 0.01, 1), 46, 4);
-        // Lunker: runde Löcher von zwei bis sieben Millimetern Halbmesser, nur in manchen Zellen, große sind selten
         let wide = 0.04 + 0.10 * ((id - 0.80).max(0.0) / 0.20).powi(2);
         let hole = if id > 0.80 { st(wide, wide * 0.4, d) } else { 0.0 };
         let crack = st(0.972, 0.996, t.ridge(t.warp(p, 6, 0.05, 6), [2; 2], 4, 0.4, 7)) * st(-0.1, 0.25, big);
@@ -21,7 +18,6 @@ pub fn concrete() -> Surface {
         Texel::new(c, h, 0.74 + 0.10 * mid + 0.12 * hole - 0.12 * run)
     })
 }
-/// Gewalzter Stahl mit Schleifspuren und Flecken
 pub fn steel() -> Surface {
     let (t, v) = (Tile(23), Vec3::new);
     Surface::new(1024, 0.9, 0.0012, |p| {
@@ -35,7 +31,6 @@ pub fn steel() -> Surface {
         Texel { metal: 1.0 - 0.45 * stain, ..Texel::new(c, 0.5 + 0.2 * brush - 0.4 * scratch, rough) }
     })
 }
-/// Lack auf Blech: Orangenhaut, Kratzer bis auf das Metall, Staub in den Senken. Hell, damit `tint` ihn färbt
 pub fn paint() -> Surface {
     let (t, v) = (Tile(25), Vec3::new);
     Surface::new(1024, 1.1, 0.0016, |p| {
@@ -53,7 +48,6 @@ pub fn paint() -> Surface {
         }
     })
 }
-/// Poliertes Metall mit feinen Kratzern: Gold, Bronze, Kupfer entstehen durch `tint`
 pub fn metal() -> Surface {
     let t = Tile(27);
     Surface::new(512, 0.4, 0.0006, |p| {

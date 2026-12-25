@@ -1,12 +1,9 @@
-"""Vereinfachter Körper mit Rüstung, an dem der Stoff anliegt"""
-
 from held_form import Form
 from held_ruestung import PROF, R
 from sdf import V
 
 
 def huelle(schulter=True, schoss=0.0, beine=True, kragen=True):
-    """Vereinfachter Körper mit Rüstung, an dem der Stoff anliegt"""
     S = Form()
     S.rumpf([q for q in PROF if q[0] < 1.47], 0.040)
     if schoss:

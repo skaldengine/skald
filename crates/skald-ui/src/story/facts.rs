@@ -1,5 +1,3 @@
-//! Tatsachen: was in der Geschichte gilt. `facts.toml` nennt alle mit ihrem Anfangswert, dadurch fällt jeder
-//! Schreibfehler sofort auf. Im Spielstand steht nur, was sich geändert hat, unter `store.facts`.
 use anyhow::{Result, bail, ensure};
 use serde_json::{Map, Value};
 use std::collections::BTreeMap;
@@ -31,7 +29,6 @@ impl Facts {
                     let mut num = |n: &str| t.remove(n).and_then(|v| v.as_float().or(v.as_integer().map(|i| i as f64)));
                     let (min, max) = (num("min"), num("max"));
                     let note = t.remove("note").and_then(|n| n.as_str().map(String::from)).unwrap_or_default();
-                    // `clamp` bricht ab, wenn die Grenzen vertauscht sind
                     let fair = min.unwrap_or(f64::MIN) <= max.unwrap_or(f64::MAX);
                     ensure!(fair, "fact '{key}': 'min' has to be a number that is not above 'max'");
                     let value = plain(&key, t.remove("value").unwrap_or(toml::Value::Boolean(false)))?;
@@ -51,7 +48,6 @@ impl Facts {
         }
         Ok(())
     }
-    /// Gibt es Tatsachen, die mit `name.` beginnen?
     pub fn is_group(&self, name: &str) -> bool {
         let from = format!("{name}.");
         self.0.range(from.clone()..).next().is_some_and(|(k, _)| k.starts_with(&from))
@@ -65,7 +61,6 @@ impl Facts {
         let f = self.0.get(name)?;
         Some(store.get("facts").and_then(|s| s.get(name)).unwrap_or(&f.value))
     }
-    /// Setzen, passend zum Anfangswert. Gibt den alten Wert zurück, `None` = nichts geändert
     pub fn set(&self, store: &mut Map<String, Value>, name: &str, v: Value) -> Result<Option<Value>> {
         let Some(f) = self.0.get(name) else { bail!(self.unknown(name)) };
         let v = match (&f.value, v) {
@@ -91,7 +86,6 @@ impl Facts {
         Ok(Some(old))
     }
 }
-/// Ganze Zahlen ohne Komma, damit gleiche Werte gleich aussehen
 pub fn number(n: f64) -> Value {
     if n.fract() == 0.0 && n.abs() < 1e15 { Value::from(n as i64) } else { Value::from(n) }
 }
@@ -112,7 +106,6 @@ fn kind(v: &Value) -> &'static str {
         _ => "something else",
     }
 }
-/// Der ähnlichste Name, wenn er ähnlich genug ist
 pub fn near<'a>(want: &str, have: impl Iterator<Item = &'a String>) -> Option<&'a String> {
     let far = |a: &str, b: &str| {
         let b: Vec<char> = b.chars().collect();

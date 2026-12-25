@@ -1,4 +1,3 @@
-//! Obere Leiste: Menü, Szene, Spielknöpfe, Suche.
 use super::{layout, menu};
 use crate::named::Named;
 use crate::{
@@ -30,7 +29,6 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx) {
                 ui.spacing_mut().item_spacing.x = 1.0;
                 menu::bar(ui, cx);
             });
-            // In einem schmalen Fenster rückt die Mitte neben die Menüs, und die Suche nimmt, was bleibt
             let left = menus.response.rect.right() + 8.0;
             mid = mid.translate(vec2((left - mid.left()).max(0.0), 0.0));
             let wide = all.right() - mid.right() > 390.0;
@@ -60,7 +58,6 @@ fn search(ui: &mut Ui, cx: &mut Cx, wide: f32) {
         cx.ed.palette = Some(Default::default());
     }
 }
-/// Spielen, Anhalten, Weiter, Zurück in einem Feld
 fn play(ui: &mut Ui, cx: &mut Cx) -> egui::Response {
     let m = cx.ed.play.mode;
     let edge = if m == Mode::Edit { theme::LINE } else { theme::ACCENT_DIM };

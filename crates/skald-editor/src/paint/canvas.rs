@@ -1,4 +1,3 @@
-//! Das fertige Bild eines Fensters. Es wird danach ins Fenster kopiert oder ohne Fenster als Datei gespeichert.
 use super::{Drawing, FORMAT, textures::Textures};
 use anyhow::{Context, Result};
 use skald_gpu::{Cmd, Gpu, Image, ImageDesc, gpu_location_readback};
@@ -24,7 +23,6 @@ impl Canvas {
         }
         Ok(())
     }
-    /// Als RGBA8 lesen
     pub fn capture(&self) -> Result<(u32, u32, Vec<u8>)> {
         let i = self.image()?;
         let size = i.w() as u64 * i.h() as u64 * 4;

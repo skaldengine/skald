@@ -1,9 +1,7 @@
-//! Ein Projekt ist nur einmal offen. `cache/dev.json` sagt, von wem: Prozess, Spiel, und ob es der Editor ist.
 use super::link::{connect, info};
 use serde_json::Value;
 use std::path::Path;
 
-/// Wer dieses Projekt offen hält
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum By {
     Dev,
@@ -14,11 +12,9 @@ impl By {
         if self == By::Editor { "editor" } else { "dev" }
     }
 }
-/// Ist es schon offen? Dann, was der Benutzer dazu wissen muss
 pub fn taken(root: &Path) -> Option<String> {
     connect(root)?;
     let j: Value = serde_json::from_slice(&std::fs::read(info(root)).ok()?).ok()?;
-    // Derselbe Prozess versucht es noch einmal: Der Anschluss von vorhin gehört ihm selbst
     (j["pid"].as_u64() != Some(std::process::id() as u64)).then(|| words(&j))
 }
 fn words(j: &Value) -> String {
@@ -31,7 +27,6 @@ fn words(j: &Value) -> String {
     }
     format!("A dev mode is already running for this project (process {pid}). End it with 'skald quit'.")
 }
-/// Läuft er noch? Nach einem Absturz kann ein fremdes Programm den Anschluss bekommen haben
 #[cfg(windows)]
 pub(super) fn alive(pid: u32) -> bool {
     use std::ffi::c_void;
@@ -41,7 +36,6 @@ pub(super) fn alive(pid: u32) -> bool {
         fn GetExitCodeProcess(process: *mut c_void, code: *mut u32) -> i32;
         fn CloseHandle(handle: *mut c_void) -> i32;
     }
-    // Nur Auskunft. Ein beendeter Prozess kann noch zu öffnen sein, hat aber schon ein Ergebnis
     const ASK: u32 = 0x1000;
     const RUNS: u32 = 259;
     const DENIED: i32 = 5;
@@ -68,13 +62,12 @@ mod tests {
     #[test]
     fn this_process_is_alive() {
         assert!(alive(std::process::id()));
-        // Keine Nummer eines Prozesses. Anderswo lässt sich das nicht ohne Weiteres nachschlagen
         assert!(!alive(0x7fff_fffd) || !cfg!(any(windows, target_os = "linux")));
     }
     #[test]
     fn the_message_says_who_has_it() {
-        let of = |by: By| words(&serde_json::json!({"game": "tal", "pid": 7, "by": by.name()}));
-        assert!(of(By::Editor).starts_with("tal is already open in the editor"), "{}", of(By::Editor));
+        let of = |by: By| words(&serde_json::json!({"game": "valley", "pid": 7, "by": by.name()}));
+        assert!(of(By::Editor).starts_with("valley is already open in the editor"), "{}", of(By::Editor));
         assert!(of(By::Dev).contains("process 7") && of(By::Dev).contains("skald quit"));
     }
 }

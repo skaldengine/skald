@@ -1,28 +1,21 @@
-//! Mehrere Fassungen aus einer Datei: `#pragma variant mossy MOSS STEPS=4`. Jede steht als eigener Shader im Regal, unter
-//! `bricks:mossy`, und wird wie alle anderen beim Start übersetzt. Im Spiel wechselt dann nur noch eine Nummer.
 use anyhow::{Result, bail, ensure};
 use std::collections::BTreeSet;
 
 const LINE: &str = "#pragma variant";
-/// Jede steht in jedem Schritt der Engine, der Materialien rechnet. Mehr machten das Übersetzen lang
 const MOST: usize = 16;
 
-/// Eine Fassung: ihr Name, `None` für die Datei selbst, und ihre Schalter mit Wert
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(super) struct Variant {
     pub name: Option<String>,
     pub switches: Vec<(String, String)>,
 }
 
-/// Ist das die Zeile, die eine Fassung nennt? Der Übersetzer soll sie nicht sehen
 pub(super) fn is_line(l: &str) -> bool {
     starts(l, LINE)
 }
 fn starts(l: &str, with: &str) -> bool {
     l.trim_start().strip_prefix(with).is_some_and(|r| r.is_empty() || r.starts_with(char::is_whitespace))
 }
-/// `#pragma rays plain`: In Spiegelbildern und im zurückgeworfenen Licht genügt das Material ohne den Shader. Sagen das
-/// alle, steht in keinem Schritt mit Strahlen etwas vom Spiel. Dass er dasteht, bremst jeden Strahl
 const RAYS: &str = "#pragma rays";
 pub(super) fn plain(clean: &str) -> Result<bool> {
     let mut lines = clean.lines().enumerate().filter(|l| starts(l.1, RAYS));
@@ -30,7 +23,6 @@ pub(super) fn plain(clean: &str) -> Result<bool> {
     ensure!(l.trim()[RAYS.len()..].trim() == "plain", "line {}: write `{RAYS} plain`, or remove the line", n + 1);
     Ok(true)
 }
-/// Zeilen, die nur die Engine angehen
 pub(super) fn is_ours(l: &str) -> bool {
     is_line(l) || starts(l, RAYS)
 }
@@ -38,7 +30,6 @@ fn is_word(w: &str) -> bool {
     w.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_')
         && w.chars().all(|c| c.is_ascii_alphanumeric() || c == '_')
 }
-/// Alle Fassungen einer Datei, die erste ist sie selbst. `clean`: ihr Text ohne Kommentare
 pub(super) fn all(clean: &str) -> Result<Vec<Variant>> {
     let mut out = vec![Variant::default()];
     for (n, l) in clean.lines().enumerate().filter(|l| is_line(l.1)) {
@@ -73,12 +64,10 @@ pub(super) fn all(clean: &str) -> Result<Vec<Variant>> {
     }
     Ok(out)
 }
-/// Alle Schalter, die irgendeine Fassung setzt
 pub(super) fn words(all: &[Variant]) -> BTreeSet<&str> {
     all.iter().flat_map(|v| &v.switches).map(|s| s.0.as_str()).collect()
 }
 
-/// Was eine Bedingung sagt, die nur einen dieser Schalter nennt. `None`: Das entscheidet der Übersetzer
 fn says(line: &str, v: &Variant, words: &BTreeSet<&str>) -> Option<bool> {
     let t: String = line.trim_start().strip_prefix('#')?.trim_start().into();
     let (kind, _) = t.split_once(|c: char| c.is_whitespace() || c == '(' || c == '!')?;
@@ -100,13 +89,10 @@ fn says(line: &str, v: &Variant, words: &BTreeSet<&str>) -> Option<bool> {
         _ => None,
     }
 }
-/// Der Text dieser Fassung. Was sie weglässt, wird zu leeren Zeilen, damit Meldungen die richtige nennen. So darf auch
-/// eine ganze Funktion nur in einer Fassung stehen: Die anderen kosten dann nichts von dem, was sie nach sich zieht
 pub(super) fn settle(text: &str, clean: &str, v: &Variant, words: &BTreeSet<&str>) -> Result<String> {
     if words.is_empty() {
         return Ok(text.into());
     }
-    // Je offener Bedingung: gilt ihr jetziger Teil, `None` = der Übersetzer entscheidet
     let mut open: Vec<Option<bool>> = vec![];
     let mut out = String::with_capacity(text.len());
     for (n, (l, c)) in text.lines().zip(clean.lines()).enumerate() {

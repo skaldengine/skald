@@ -1,8 +1,6 @@
-//! Die Regler eines Gesichts: 52 Namen nach ARKit, eigene Formen des Netzes und FACS-Einheiten als Kürzel dafür.
 use anyhow::{Result, bail};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-/// Reihenfolge von ARKit, `L`/`R` am Ende sind ausgeschrieben
 const ARKIT: &str = "eyeBlinkLeft eyeLookDownLeft eyeLookInLeft eyeLookOutLeft eyeLookUpLeft eyeSquintLeft \
     eyeWideLeft eyeBlinkRight eyeLookDownRight eyeLookInRight eyeLookOutRight eyeLookUpRight eyeSquintRight \
     eyeWideRight jawForward jawLeft jawRight jawOpen mouthClose mouthFunnel mouthPucker mouthLeft mouthRight \
@@ -11,7 +9,6 @@ const ARKIT: &str = "eyeBlinkLeft eyeLookDownLeft eyeLookInLeft eyeLookOutLeft e
     mouthLowerDownLeft mouthLowerDownRight mouthUpperUpLeft mouthUpperUpRight browDownLeft browDownRight browInnerUp \
     browOuterUpLeft browOuterUpRight cheekPuff cheekSquintLeft cheekSquintRight noseSneerLeft noseSneerRight tongueOut";
 
-/// FACS-Einheit und was sie bei ARKit bewegt. Ohne Seite: beide.
 const FACS: &[(u32, &[(&str, f32)])] = &[
     (1, &[("browInnerUp", 1.0)]),
     (2, &[("browOuterUp", 1.0)]),
@@ -41,21 +38,16 @@ const FACS: &[(u32, &[(&str, f32)])] = &[
     (45, &[("eyeBlink", 1.0)]),
 ];
 
-/// Regler und wie stark, für einen Wert von 1
 pub type Mix = Vec<(usize, f32)>;
 
-/// Alle Regler eines Gesichts und welche Formziele seines Netzes daran hängen
 #[derive(Clone, Debug, Default)]
 pub struct Controls {
     names: Vec<String>,
     index: HashMap<String, usize>,
-    /// Je Formziel: sein Regler und einer für beide Seiten gemeinsam
     targets: Vec<(usize, Option<usize>)>,
-    /// Formziele, die anders heißen als der Regler, der sie bewegt: Formziel, Regler, wie stark
     links: Vec<(usize, usize, f32)>,
 }
 
-/// `browDown_L` und `browDownLeft` meinen dasselbe
 fn plain(n: &str) -> String {
     match (n.strip_suffix("_L"), n.strip_suffix("_R")) {
         (Some(n), _) => format!("{n}Left"),
@@ -65,7 +57,6 @@ fn plain(n: &str) -> String {
 }
 
 impl Controls {
-    /// `targets`: Namen der Formziele im Netz
     pub fn new<'a>(targets: impl Iterator<Item = &'a str>) -> Self {
         let mut c = Self::default();
         ARKIT.split_whitespace().for_each(|n| {
@@ -75,14 +66,12 @@ impl Controls {
         let known: HashSet<&str> = all.iter().map(String::as_str).collect();
         for n in &all {
             let own = c.add(n);
-            // Netze dürfen auch halbieren, was ARKit nur im Ganzen kennt. Haben sie auch das Ganze, bewegte es sich doppelt
             let whole = n.strip_suffix("Left").or(n.strip_suffix("Right")).filter(|w| !known.contains(w));
             let both = whole.and_then(|w| c.index.get(w).copied());
             c.targets.push((own, both));
         }
         c
     }
-    /// `[shapes]`: `name` bewegt Formziele, die anders heißen. Ohne Seite trägt jede Seite die Hälfte bei
     pub fn link(&mut self, name: &str, to: &BTreeMap<String, f32>) -> Result<()> {
         let Some(from) = self.pair(&plain(name)) else {
             bail!(
@@ -112,16 +101,13 @@ impl Controls {
     pub fn names(&self) -> &[String] {
         &self.names
     }
-    /// Regler mit genau diesem Namen
     pub fn at(&self, n: &str) -> Option<usize> {
         self.index.get(n).copied()
     }
-    /// Links, rechts. Ohne Seiten zweimal derselbe.
     pub fn pair(&self, n: &str) -> Option<[usize; 2]> {
         let side = |s: &str| self.at(&format!("{n}{s}"));
         side("Left").zip(side("Right")).map(<[_; 2]>::from).or_else(|| self.at(n).map(|i| [i, i]))
     }
-    /// Name, `AU12`, `AU12L` oder ein Name ohne Seite, dann beide
     pub fn find(&self, n: &str) -> Result<Mix> {
         if let Some(mix) = self.facs(n) {
             return Ok(mix);
@@ -131,7 +117,6 @@ impl Controls {
         }
         match self.pair(n) {
             Some(p) => Ok(p.map(|i| (i, 1.0)).into()),
-            // Eine Form, die nur manche Netze haben, ist kein Fehler
             None if ["tongueUp", "tongueOut"].contains(&n) => Ok(vec![]),
             None => bail!(
                 "the face has no shape '{n}'. Known are ARKit names such as jawOpen or mouthSmileLeft, FACS units \
@@ -159,7 +144,6 @@ impl Controls {
         }
         Some(out)
     }
-    /// Stärke jedes Formziels aus den Reglern
     pub fn morphs(&self, v: &[f32], out: &mut Vec<f32>) {
         out.clear();
         out.extend(self.targets.iter().map(|(own, both)| v[*own] + both.map_or(0.0, |b| v[b])));
@@ -180,7 +164,6 @@ mod tests {
         assert_eq!(c.find("AU26").unwrap(), [(c.at("jawOpen").unwrap(), 0.4)]);
         assert_eq!(c.find("scar").unwrap().len(), 1);
         assert!(c.find("AU99").is_err() && c.find("smile").unwrap_err().to_string().contains("no shape"));
-        // Ein Regler für beide Seiten bewegt beide Hälften des Netzes
         let (mut v, mut m) = (vec![0.0; c.len()], vec![]);
         v[c.at("browInnerUp").unwrap()] = 0.5;
         c.morphs(&v, &mut m);

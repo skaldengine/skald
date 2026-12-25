@@ -79,7 +79,6 @@ fn every_kind_survives_the_trip() {
                 (a, b) => a == b,
             };
             assert!(near, "{k:?}: {v:?} {back:?}");
-            // Texte haben auf beiden Seiten andere Nummern
             if !matches!(k, Kind::Text(_)) {
                 assert_eq!(got, new);
                 old.clone_from(&new);
@@ -127,7 +126,6 @@ impl Show {
         self.shelf.place(id, c(t), u64::MAX, None);
     }
 }
-/// Verlust, Vertauschung, Kommen und Gehen: Am Ende stimmt alles, und dazwischen gab es nie ein unlesbares Paket
 #[test]
 fn mirrors_follow_the_shelf_over_a_bad_line() {
     let mut s = Show::new(120);
@@ -204,7 +202,6 @@ fn nonsense_does_not_crash_the_mirror() {
         m.went.clear();
     }
 }
-/// So viel kostet eine Partie mit 64 Figuren und 3000 Dingen, von denen 200 sich bewegen
 #[test]
 fn a_full_game_fits_the_budget() {
     let mut s = Show::new(3000);
@@ -258,7 +255,6 @@ fn presses_arrive_and_time_is_not_a_gift() {
     let b = w.done();
     let got = read_presses(&mut Reader::new(&b)).unwrap();
     assert!(got.iter().eq(list.range(29..)));
-    // Doppelt so schnell wie die Uhr: Die Hälfte geht nicht
     let mut q = Queue::default();
     let mut n = 0;
     for step in 0..600u32 {

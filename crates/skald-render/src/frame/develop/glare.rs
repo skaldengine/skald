@@ -1,4 +1,3 @@
-//! Streulicht des Objektivs: Spiegelbilder, Streifen, Staub. Das Überstrahlen selbst steht in `post`.
 use super::{FILE, Push, data::DevelopGpu, size};
 use crate::frame::{Ctx, pipes::F16, targets::Late};
 use anyhow::Result;
@@ -29,7 +28,6 @@ impl Glare {
         }
         Ok(())
     }
-    /// Staub malen, wenn ihn zum ersten Mal jemand sehen will
     pub fn paint(&mut self, cmd: &Cmd, x: &Ctx, d: &mut DevelopGpu) {
         if x.v.env.glare.dirt <= 0.0 {
             return;

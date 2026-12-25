@@ -1,5 +1,3 @@
-//! Was nur das Betriebssystem weiß: auf welchem Kern dieser Thread gerade läuft, und wie viel alle zusammen rechneten.
-
 #[cfg(windows)]
 pub fn core() -> u16 {
     #[link(name = "kernel32")]
@@ -20,7 +18,6 @@ pub fn core() -> u16 {
     0
 }
 
-/// Rechenzeit aller Threads seit dem Start (ns). Auf Windows zählt sie in Stufen von 16 ms
 #[cfg(windows)]
 pub fn burned() -> u64 {
     #[link(name = "kernel32")]
@@ -29,7 +26,6 @@ pub fn burned() -> u64 {
         fn GetProcessTimes(process: isize, made: *mut u64, end: *mut u64, kernel: *mut u64, user: *mut u64) -> i32;
     }
     let (mut made, mut end, mut kernel, mut user) = (0, 0, 0, 0);
-    // Schreibt je einen FILETIME, zwei Hälften zu 32 Bit: eine Zahl in Schritten von 100 ns
     unsafe { GetProcessTimes(GetCurrentProcess(), &mut made, &mut end, &mut kernel, &mut user) };
     (kernel + user) * 100
 }

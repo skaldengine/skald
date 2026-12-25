@@ -1,4 +1,3 @@
-//! Umrisse einer Landschaft: Straßen und Wege, Täler, Flüsse, Höhlen, Pinselstriche und wo etwas gilt.
 use super::{Line, Rows, on, trail};
 use crate::{
     beside,
@@ -12,7 +11,6 @@ use skald_edit::{Info, Value, json};
 use skald_land::{SplineDesc, Way};
 use std::f32::consts::TAU;
 
-/// So viele Pinselstriche werden gezeigt, die letzten
 const STROKES: usize = 400;
 
 pub fn lines(i: &Info, v: &Value, w: &World, out: &mut Vec<Line>) {
@@ -23,12 +21,10 @@ pub fn lines(i: &Info, v: &Value, w: &World, out: &mut Vec<Line>) {
         "" => {
             let h = num("size").unwrap_or(0.0) * 0.5;
             let c = [(-h, -h), (h, -h), (h, h), (-h, h), (-h, -h)].map(|(x, z)| Vec3::new(x, 0.0, z));
-            // Viele hundert Meter: Der Rand folgt dem Boden nur grob
             let side = |k: usize| (0..64).map(move |t| c[k].lerp(c[k + 1], t as f32 / 64.0));
             out.push((dim, (0..4).flat_map(side).chain([c[4]]).map(|q| on(w, q)).collect()));
         }
         "spline" => {
-            // Wie sie sich ihren Weg gesucht hat, weiß nur das fertige Land
             let found = (v["find"] == true).then(|| w.height.as_ref()?.soil::<Country>()).flatten();
             match found.as_ref().and_then(|c| c.land.line(&i.name)) {
                 Some(l) => {
@@ -96,7 +92,6 @@ pub fn lines(i: &Info, v: &Value, w: &World, out: &mut Vec<Line>) {
         }
     }
 }
-/// Mitte und Ränder einer Linie, wie sie die Engine zieht
 fn way(w: &World, v: Value, out: &mut Vec<Line>) {
     let Ok(d) = serde_json::from_value::<SplineDesc>(v) else { return };
     if let Ok(l) = Way::new(&d, |x, z| w.ground(x, z)) {
@@ -122,7 +117,6 @@ fn ring(w: &World, m: Vec3, r: f32, c: Color32, n: usize, out: &mut Vec<Line>) {
     let flat = circle(m, Vec3::X * r, Vec3::Z * r, n);
     out.push((c, flat.into_iter().map(|q| on(w, q)).collect()));
 }
-/// Wo ihr Zeichen im Bild steht, `None`: Sie gilt überall
 pub fn middle(w: &World, i: &Info, v: &Value) -> Option<Vec3> {
     if let Some(r) = Rows::of(i, v) {
         let all = r.points(v[r.key].as_str()?);

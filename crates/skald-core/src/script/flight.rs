@@ -1,4 +1,3 @@
-//! Fliegen im Skript: `e:fly{ throttle = 1, pitch = 0.2 }`, abgelesen wird mit `e.flight`.
 use super::{
     R,
     access::{attempt, table_or, with},
@@ -8,7 +7,6 @@ use super::{
 use mlua::{Table, UserDataFields, UserDataMethods};
 use serde::Deserialize;
 
-/// Was fehlt, bleibt, wie es war
 #[derive(Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 struct Want {

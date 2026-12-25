@@ -1,4 +1,3 @@
-//! Material, Licht, Himmel und Nebel zum fertigen Bild in Renderauflösung zusammensetzen.
 use super::{
     Ctx, RayImages,
     fog::Fog,
@@ -11,14 +10,12 @@ use skald_gpu::{Cmd, Pipe, Pipelines};
 
 pub struct Composite {
     pipe: Pipe,
-    /// Derselbe Schritt, in dem ein Shader des Spiels beleuchtet
     own: Option<Pipe>,
 }
 fn own(pl: &mut Pipelines) -> Option<Pipe> {
     let file = "own_composite.slang";
     pl.own().made.contains_key(file).then(|| pl.compute(file, "composite"))
 }
-/// So viele Beleuchtungen des Spiels sind zu sehen. Sie stehen in der Liste vorn
 fn styles(v: &View) -> usize {
     v.screens.iter().take_while(|s| s.at == ScreenAt::Light).count()
 }
@@ -26,7 +23,6 @@ impl Composite {
     pub fn new(pl: &mut Pipelines) -> Self {
         Self { pipe: pl.compute("composite.slang", "composite"), own: own(pl) }
     }
-    /// Das Spiel hat inzwischen einen Shader bekommen, der beleuchtet
     pub fn want_own(&mut self, pl: &mut Pipelines, v: &View) -> Result<()> {
         if self.own.is_none() && styles(v) > 0 {
             self.own = own(pl);
@@ -47,7 +43,6 @@ impl Composite {
     }
 }
 
-/// Alle Schritte in composite.slang lesen dieselbe Liste. `hist`: Nebel des letzten Bildes oder die einzelnen Zellen
 pub fn numbers(x: &Ctx, fog: &Fog, sky: &Sky, out_hdr: u32, hist: u32, out_fog: u32) -> Ids {
     let (t, cur, g) = (x.t, x.cur, x.t.read(x.cur));
     ids(

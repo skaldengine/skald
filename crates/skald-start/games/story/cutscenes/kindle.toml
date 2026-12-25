@@ -19,7 +19,7 @@ who = "crystal"
 key = [{ t = 0.8, glow = 0.05, power = 0 }, { t = 1.5, glow = 1.2, power = 14 }, { t = 1.9, glow = 0.5, power = 5 }, { t = 3.4, glow = 3.2, power = 60 }]
 [[track]]
 kind = "fx"
-key = [{ t = 1.5, name = "funke", at = "crystal", count = 70, up = 1.2, spread = 2.2 }, { t = 3.3, name = "funke", at = "crystal", count = 160, up = 2.0, spread = 3.4 }]
+key = [{ t = 1.5, name = "sparks", at = "crystal", count = 70, up = 1.2, spread = 2.2 }, { t = 3.3, name = "sparks", at = "crystal", count = 160, up = 2.0, spread = 3.4 }]
 [[track]]
 kind = "event"
 key = [{ t = 1.5, name = "kindled" }]

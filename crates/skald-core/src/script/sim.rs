@@ -1,4 +1,3 @@
-//! `sim`: die Simulation der Szene fragen und steuern. Bauen steht in `sim_build`, Zahlen in `sim_ask`.
 use super::{
     R,
     access::{V3, attempt, with},
@@ -20,7 +19,6 @@ pub(super) fn register(lua: &Lua) -> R<()> {
 pub(super) struct SimU;
 struct ParamU;
 
-/// Etwas mit der Simulation und der Welt tun
 pub(super) fn living<T>(lua: &Lua, f: impl FnOnce(&mut Living, &World) -> R<T>) -> R<T> {
     attempt(lua, |w| {
         let Some(mut l) = w.sim.take() else {
@@ -31,7 +29,6 @@ pub(super) fn living<T>(lua: &Lua, f: impl FnOnce(&mut Living, &World) -> R<T>) 
         r
     })
 }
-/// Tabelle und Zeile zu einer Kennung, `None` = es gibt sie nicht mehr
 pub(super) fn row(l: &Living, id: u64) -> Option<(usize, usize)> {
     let (t, id) = decode(id);
     Some((t, l.sim.stage.tables.get(t)?.at(id)?))
@@ -109,7 +106,6 @@ fn things<M: UserDataMethods<SimU>>(m: &mut M) {
     m.add_method("get", |lua, _, (id, name): (u64, Option<String>)| {
         let v = living(lua, |l, _| {
             let Some((t, r)) = row(l, id) else { return Ok(None) };
-            // Nur das eine Feld: Für alle entstünden dreißig Namen und Werte
             if let Some(n) = &name {
                 let table = &l.sim.stage.tables[t];
                 if let Some(c) = table.col(n) {
@@ -161,7 +157,6 @@ fn things<M: UserDataMethods<SimU>>(m: &mut M) {
                 let c = free(l, t, &k)?;
                 vals.push((c as u32, bits(l, t, c, &v)?));
             }
-            // Eine Tabelle zählt ihre Felder nicht überall in derselben Reihenfolge auf
             vals.sort_unstable();
             let (at, yaw) = ([at.0.x.to_bits(), at.0.z.to_bits()], yaw.unwrap_or(0.0).to_bits());
             let done = obey(l, Deed::Spawn { table: t as u32, at, yaw, vals })?;
@@ -204,15 +199,12 @@ fn things<M: UserDataMethods<SimU>>(m: &mut M) {
         living(lua, |l, _| obey(l, Deed::Wish(Wish::Halt { ids })).map(drop))
     });
 }
-/// Der einzige Weg, auf dem ein Skript die Simulation ändert: Rechnen andere mit, erfahren sie es
 pub(super) fn obey(l: &mut Living, d: Deed) -> R<Done> {
     l.sim.obey(d).map_err(err)
 }
-/// Was keine Zahl ist, käme aus keinem Spielstand zurück
 pub(super) fn number(v: f64) -> R<f64> {
     if v.is_finite() { Ok(v) } else { bad("this is not a number: something was divided by zero") }
 }
-/// Ein Wert für eine Spalte als Bits: eine Kennung für einen Bezug, ein Wort für eine Auswahl, sonst eine Zahl
 fn bits(l: &Living, t: usize, c: usize, v: &Value) -> R<u32> {
     let all = &l.sim.stage.tables;
     let col = &all[t].cols[c];
@@ -234,7 +226,6 @@ fn bits(l: &Living, t: usize, c: usize, v: &Value) -> R<u32> {
         }
     })
 }
-/// Spalte, die ein Skript ändern darf
 pub(super) fn free(l: &Living, t: usize, name: &str) -> R<usize> {
     let t = &l.sim.stage.tables[t];
     let open = || t.cols.iter().filter(|c| !c.fixed).map(|c| &c.name[..]).collect::<Vec<_>>().join(", ");

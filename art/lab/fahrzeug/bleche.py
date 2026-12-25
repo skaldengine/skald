@@ -1,5 +1,3 @@
-"""Bleche und Scheiben: teilt Rumpf und Dach an echten Fugen auf. Jede Region ist eine Funktion, innen negativ."""
-
 import numpy as np
 from scipy.spatial import cKDTree
 from form import Mesh, cut, disc, polygon, split
@@ -40,14 +38,12 @@ def where(f):
     return lambda p, n: f(*p.T)
 
 
-# ---- Öffnungen des Rumpfs ------------------------------------------------------------------------
 arches = either(
     *(
         both(where(lambda x, y, z, a=a, r=r, q=q: disc(a, r, q)(z, y)), where(lambda x, y, z: 0.60 - x))
         for a, (r, q) in WHEEL.items()
     )
 )
-# Unter dem Dach liegt kein Blech
 cabin = both(where(lambda x, y, z: y - roof_top(x, z) + 0.004), where(lambda x, y, z: 0.6 - y))
 floor = both(where(lambda x, y, z: y - 0.285), lambda p, n: 0.62 + n[:, 1])
 mouth = both(
@@ -81,7 +77,6 @@ skirt = both(
 )
 holes = either(arches, cabin, floor, mouth, gill, scoop, lamp, light, vent, skirt)
 
-# ---- Teile des Rumpfs ----------------------------------------------------------------------------
 nose_line = side(
     [(-3, -1), (-1.60, -1), (-1.60, 0.30), (-1.64, 0.46), (-1.80, 0.585), (-1.95, 0.606), (-3, 0.606)], 0.0
 )
@@ -102,16 +97,14 @@ flap = both(where(lambda x, y, z: disc(0.0, 0.0, 0.074)(z + 0.98, x - 0.775)), w
 
 
 def stripe(p):
-    """Zwei Rennstreifen von der Nase bis zum Heck, jeder mit einer feinen Linie daneben"""
     x = np.abs(p[:, 0])
     return np.minimum(np.abs(x - 0.150) - 0.085, np.abs(x - 0.262) - 0.007)
 
 
-ROUND = 0.02, 0.555, 0.150  # z, y, Halbmesser
+ROUND = 0.02, 0.555, 0.150
 
 
 def roundel(p):
-    """Kreis für die Startnummer auf der Tür"""
     d = np.hypot(p[:, 2] - ROUND[0], p[:, 1] - ROUND[1]) - ROUND[2]
     return np.where(p[:, 0] > 0.6, d, 1.0)
 
@@ -128,7 +121,6 @@ PANELS = {
     "quarter": but(where(lambda x, y, z: 0.10 - z), tail_line, hatch, door, sill, holes),
 }
 
-# ---- Dach ----------------------------------------------------------------------------------------
 above = where(lambda x, y, z: body_top(x, z) - y + 0.002)
 screen = both(
     where(lambda x, y, z: z + 0.02),
@@ -158,7 +150,6 @@ FRAME = 0.012
 
 
 def build():
-    """{(Teil, Werkstoff): Netz} der Hälfte mit x > 0"""
     out = {}
     for name, r in PANELS.items():
         out[name, "paint"] = cut(body, r, STEP, gap=GAP)
@@ -167,7 +158,6 @@ def build():
         inside = lambda p, n, r=r: r(p, n) + FRAME
         out[name, "glass"] = cut(roof.inner(0.0035), both(above, inside), 0.014, wrap=0.0008, depth=0.003)
         out[name, "seal"] = cut(roof.inner(0.0028), both(above, but(r, inside)), 0.007, wrap=0.001, depth=0.012)
-    # Hinter den Fugen ist es dunkel, nicht hell
     solid = but(where(lambda x, y, z: x * 0 - 1), either(arches, cabin, mouth, gill, scoop, lamp, vent, skirt))
     out["liner", "under"] = unfold(cut(body.inner(0.013), solid, 0.02, edge=False))
     frame = both(above, but(where(lambda x, y, z: x * 0 - 1), lambda p, n: glass(p + n * 0.022, n) + 0.004))
@@ -178,14 +168,12 @@ def build():
     for name in ("nose", "bonnet", "roof", "hatch", "tail", "door"):
         a, b = split(out[name, "paint"], roundel if name == "door" else stripe)
         out[name, "number" if name == "door" else "second"], out[name, "paint"] = a, b
-    # Von außen gesehen steht die Zahl aufrecht, u läuft auf dieser Seite nach vorn
     m = out["door", "number"]
     m.uv = np.c_[0.5 - (m.pos[:, 2] - ROUND[0]) / 2 / ROUND[2], 0.5 - (m.pos[:, 1] - ROUND[1]) / 2 / ROUND[2]]
     return out
 
 
 def unfold(m):
-    """In engen Kehlen stülpt sich die Innenfläche um und steht aus dem Blech heraus: diese Dreiecke weg"""
     _, p, n = body.grid(((0, 1), (0, 1)), (900, 560))
     p, n = p.reshape(-1, 3), n.reshape(-1, 3)
     mid = m.pos[m.tri].mean(1)

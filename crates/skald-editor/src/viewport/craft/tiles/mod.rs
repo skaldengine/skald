@@ -1,5 +1,3 @@
-//! Kacheln einer 2D-Szene malen: Pinsel, Linie, Rechteck, Füllen, Radierer, Pipette, und ein Stück der Karte als
-//! Stempel. Geschrieben werden die Zeilen der `[[map]]`, wie man sie auch von Hand tippt. Ein Strich ist ein Schritt.
 mod board;
 mod field;
 mod ghost;
@@ -29,7 +27,6 @@ use line::{Line, base, cells};
 use serde::{Deserialize, Serialize};
 use skald_edit::ThingId;
 
-/// Breiter wird der Pinsel nicht
 const WIDEST: i32 = 9;
 
 #[derive(Clone, Copy, Default, PartialEq, Eq, Debug, Serialize, Deserialize)]
@@ -44,14 +41,10 @@ pub enum Mode {
 #[serde(default)]
 pub struct Set {
     pub mode: Mode,
-    /// Zeichen, das gemalt wird, [`EMPTY`] radiert. Ohne: das erste des Satzes
     pub sign: Option<char>,
-    /// Breite des Pinsels in Kacheln, 0 zählt wie 1
     pub wide: i32,
-    /// Statt eines Zeichens: ein aufgenommenes Stück der Karte
     #[serde(skip)]
     pub stamp: Option<Ink>,
-    /// In diese Karte, ohne: siehe [`board::map`]
     #[serde(skip)]
     pub map: Option<ThingId>,
 }
@@ -59,12 +52,10 @@ impl Set {
     fn wide(&self) -> i32 {
         self.wide.clamp(1, WIDEST)
     }
-    /// Womit ein Strich jetzt malte
     fn ink(&self, b: &Board, erase: bool) -> Option<Ink> {
         if erase {
             return Some(Ink::one(EMPTY));
         }
-        // Ein Stück aus einer Karte mit anderen Kacheln gilt hier nicht
         let stamp = self.stamp.clone().filter(|s| s.signs().all(|c| b.knows(c)));
         let sign = || self.sign.filter(|s| b.knows(*s)).or_else(|| b.first());
         stamp.or_else(|| sign().map(Ink::one))
@@ -73,21 +64,17 @@ impl Set {
 #[derive(Default)]
 pub struct Tiles {
     line: Option<Line>,
-    /// Hier begann ein Rahmen um das, was aufgenommen wird
     taken: Option<Spot>,
     ghost: Option<Ghost>,
-    /// Drehung des Rades, die noch keine ganze Stufe ist
     wheel: f32,
 }
 
-/// Werkzeug nehmen. Ist eine Karte gewählt, dann für sie
 pub fn start(cx: &mut Cx) {
     cx.ed.look.craft.tiles.map = None;
     cx.ed.look.craft.tiles.map = board::map(cx);
     cx.ed.look.tool = Tool::Tiles;
 }
 impl Tiles {
-    /// Das Werkzeug wurde gewechselt
     pub fn end(&mut self, cx: &mut Cx) {
         (self.taken, self.ghost) = (None, None);
         if self.line.take().is_some() {
@@ -112,7 +99,6 @@ impl Tiles {
                 return false;
             }
         };
-        // Ebenen mit eigener Bewegung stehen im Bild anderswo als in der Welt
         let eye = cx.ed.look.cam.pos.truncate();
         let by = eye - eye * b.pace;
         let field = self.line.as_ref().map_or(b.field, |l| l.field);
@@ -167,7 +153,6 @@ impl Tiles {
         cx.ed.toasts.add(Tone::Bad, format!("{e:#}"));
         self.line = None;
     }
-    /// Was hier gemalt würde, und der Rahmen darum
     #[allow(clippy::too_many_arguments)]
     fn show(
         &mut self,
@@ -190,7 +175,6 @@ impl Tiles {
         let (field, live) = self.line.as_ref().map_or((b.field, false), |l| (l.field, l.is_live()));
         let from = if live { c } else { key.from };
         let hit = |key: &Key| cells(key.mode, &field, &b.grid, from, key.to, key.tip);
-        // Wer schon malt, sieht es im Bild
         if live {
             let all = if key.mode == Mode::Pen && !field.net.is_square() { hit(&key) } else { vec![] };
             return mark(g, p, &outline(&field, &key, &all), by, color);
@@ -207,7 +191,6 @@ impl Tiles {
             mark(g, p, &x.rings, by, color);
         }
     }
-    /// Pipette: ein Zeichen, oder mit gezogener Maus ein Stück der Karte
     #[allow(clippy::too_many_arguments)]
     fn take(&mut self, g: &Painter, cx: &mut Cx, p: &Proj, m: &Mouse, b: &Board, at: Option<Spot>, by: Vec2) -> bool {
         let Some(c) = at else {
@@ -232,7 +215,6 @@ impl Tiles {
         }
         self.taken.is_some()
     }
-    /// Mit Strg macht egui aus dem Rad einen Zoom
     fn wheel(&mut self, ui: &Ui, cx: &mut Cx, m: &Mouse) {
         if m.at.is_none() || !m.mods.command {
             self.wheel = 0.0;
@@ -248,12 +230,10 @@ impl Tiles {
 fn tip(set: &Set, ink: &Ink) -> Tip {
     if ink.is_one() { Tip { size: [set.wide(); 2], piece: false } } else { Tip { size: ink.size, piece: true } }
 }
-/// Stelle der Bildebene unter der Maus
 pub fn flat_at(p: &Proj, m: Pos2) -> Option<Vec2> {
     let (o, d) = p.ray(m);
     (d.z.abs() > 1e-4).then(|| (o - d * (o.z / d.z)).truncate())
 }
-/// Rand der Karte und, wenn sie groß genug zu sehen sind, ihre Kacheln
 fn frame(g: &Painter, p: &Proj, b: &Board, by: Vec2) {
     let f: Field = b.field.shifted(by);
     let wire = |c: Color32| Wire { g, p, stroke: Stroke::new(1.0, c) };

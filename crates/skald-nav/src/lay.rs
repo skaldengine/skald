@@ -1,41 +1,29 @@
-//! Wo jede Kachel im Netz liegt: in einem festen Rechteck, oder lose, wenn das Netz mit jemandem mitwandert. Dann gibt
-//! es nur Plätze für Kacheln, die da sind, und die Welt darf so weit reichen, wie sie will.
 use crate::{
     Mesh, Raster,
     mesh::{BITS, Slot},
 };
 use std::collections::{BTreeMap, VecDeque};
 
-/// Ein frei gewordener Platz bekommt erst nach so vielen Änderungen eine andere Kachel. Bis dahin hat jeder gemerkt,
-/// dass sein Weg dort nicht mehr entlangführt
 const REST: u32 = 8;
 
 #[derive(Clone)]
 pub(crate) enum Lay {
-    /// Ecke des Rechtecks aus Kacheln und seine Kanten
     Fixed { corner: (i32, i32), size: (i32, i32) },
-    Loose {
-        at: BTreeMap<(i32, i32), usize>,
-        /// Freie Plätze, und bei welcher Änderung sie frei wurden
-        free: VecDeque<(usize, u32)>,
-    },
+    Loose { at: BTreeMap<(i32, i32), usize>, free: VecDeque<(usize, u32)> },
 }
 
 impl Mesh {
-    /// Ein Netz ohne feste Fläche: Kacheln kommen mit `set` und gehen mit `lose`
     pub fn loose(raster: Raster) -> Self {
         let mut m = Self::new(raster, (0, 0), (0, 0));
         m.lay = Lay::Loose { at: BTreeMap::new(), free: VecDeque::new() };
         m
     }
-    /// Das Rechteck: Ecke und Kanten. `None`: Es gibt keines
     pub fn frame(&self) -> Option<((i32, i32), (i32, i32))> {
         match self.lay {
             Lay::Fixed { corner, size } => Some((corner, size)),
             Lay::Loose { .. } => None,
         }
     }
-    /// Alle Kacheln, für die es einen Platz gibt
     pub fn tiles(&self) -> Vec<(i32, i32)> {
         match &self.lay {
             Lay::Fixed { .. } => (0..self.slots.len()).map(|s| self.tile_of(s)).collect(),
@@ -57,11 +45,9 @@ impl Mesh {
             Lay::Loose { .. } => self.slots[slot].tile.as_ref().map_or((0, 0), |t| t.at),
         }
     }
-    /// Zählt mit jeder Änderung hoch, welcher auch immer
     fn age(&self) -> u32 {
         self.version.wrapping_add(self.grown)
     }
-    /// Der Platz dieser Kachel, notfalls ein neuer. `None`: Sie liegt außerhalb des Rechtecks, oder es gibt keinen mehr
     pub(crate) fn seat(&mut self, t: (i32, i32)) -> Option<usize> {
         if let Some(s) = self.slot(t) {
             return Some(s);
@@ -79,7 +65,6 @@ impl Mesh {
         at.insert(t, s);
         Some(s)
     }
-    /// Diese Kacheln gibt es nicht mehr. In einem festen Rechteck bleibt jede
     pub fn lose(&mut self, list: &[(i32, i32)]) {
         let now = self.age();
         let Lay::Loose { at, free } = &mut self.lay else { return };
@@ -103,7 +88,6 @@ mod tests {
     use glam::Vec3;
     use std::sync::Arc;
 
-    /// Eine leere Ebene
     fn plain(t: (i32, i32)) -> Arc<Tile> {
         let land = |_, _| Some((0.0, 1.0));
         let site = Site { shapes: &[], land: &land, hollow: &|_| false, water: &|_, _| None, marks: &[] };
@@ -125,7 +109,6 @@ mod tests {
         let (a, b) = (on(&m, at(from)).unwrap(), on(&m, at(from + 2)).unwrap());
         assert!(m.joined(a, b) && m.path(&mut Scratch::default(), a, b, &Filter::default()).unwrap().whole);
         assert_eq!((m.count(), m.tiles().len(), m.frame()), (3, 3, None));
-        // Die mittlere geht: Die beiden anderen bleiben, was sie waren, nur ohne Weg dazwischen
         m.lose(&[(from + 1, 0)]);
         assert!(m.valid(a) && m.valid(b) && !m.joined(a, b) && on(&m, at(from + 1)).is_none());
         m.set(row(from + 1..from + 2));
@@ -152,7 +135,6 @@ mod tests {
         for k in 0..n {
             m.lose(&[(k, 0)]);
             m.set(row(k + 1..k + 2));
-            // Wer noch das alte Vieleck nennt, meint nie versehentlich ein anderes
             assert!(k as u32 >= REST / 2 || !m.has(old.poly), "after {k}");
         }
         assert!(m.slots.len() < 10, "{} places for one tile", m.slots.len());

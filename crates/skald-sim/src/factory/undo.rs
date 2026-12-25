@@ -1,5 +1,3 @@
-//! Was sich zurücknehmen lässt. Jeder Schritt sagt nur, was verschwand und was dafür kam: Zurück geht es, indem beides
-//! die Plätze tauscht.
 use super::{Factory, col::*};
 use crate::rule::Stage;
 use anyhow::{Result, ensure};
@@ -8,14 +6,12 @@ use std::collections::VecDeque;
 
 const MOST: usize = 200;
 
-/// Ein Teil ohne seinen Inhalt. Im Text fünf Zahlen
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(from = "[u32; 5]", into = "[u32; 5]")]
 pub struct Kept {
     pub part: u32,
     pub cell: u32,
     pub turn: u32,
-    /// Rezept und Ware, je plus eins
     pub recipe: u32,
     pub only: u32,
 }
@@ -32,13 +28,7 @@ impl From<Kept> for [u32; 5] {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Step {
-    Swap {
-        took: Vec<Kept>,
-        put: Vec<Kept>,
-        /// So viel hat es gekostet, unter null = es kam etwas heraus
-        money: f32,
-    },
-    /// Rezept und Ware einer Maschine, vorher und nachher
+    Swap { took: Vec<Kept>, put: Vec<Kept>, money: f32 },
     Tune { table: u32, cell: u32, was: [u32; 2], now: [u32; 2] },
 }
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -60,7 +50,6 @@ impl Log {
     pub fn is_empty(&self) -> bool {
         self.len() == (0, 0)
     }
-    /// Nach dem Laden: zu jeder alten Nummer die heutige. `false`: Etwas darin gibt es nicht mehr
     pub(crate) fn sorted(&mut self, now: &Renumber) -> bool {
         let one = |st: &mut Step| match st {
             Step::Swap { took, put, .. } => took.iter_mut().chain(put).all(|k| now.kept(k).is_some()),
@@ -69,7 +58,6 @@ impl Log {
         self.done.iter_mut().chain(&mut self.undone).all(one)
     }
 }
-/// Alte Nummern von Teilen, Rezepten und Waren und die von heute
 #[derive(Debug, Default)]
 pub(crate) struct Renumber {
     pub parts: Vec<Option<u32>>,
@@ -77,7 +65,6 @@ pub(crate) struct Renumber {
     pub goods: Vec<Option<u32>>,
 }
 impl Renumber {
-    /// Plus eins hinein und plus eins heraus, 0 bleibt
     pub fn next(all: &[Option<u32>], v: u32) -> Option<u32> {
         if v == 0 { Some(0) } else { all.get(v as usize - 1).copied().flatten().map(|v| v + 1) }
     }
@@ -99,7 +86,6 @@ impl Factory {
         match self.turn(s, st.clone(), true) {
             Ok(st) => self.undo.undone.push(st),
             Err(e) => {
-                // Geld kann wiederkommen: Der Schritt bleibt, wo er war
                 self.undo.done.push_back(st);
                 return Err(e);
             }
@@ -139,7 +125,6 @@ impl Factory {
             }
         }
     }
-    /// Was hier steht, ohne seinen Inhalt
     pub(super) fn kept(&self, s: &Stage, table: usize, r: usize) -> Kept {
         let t = &s.tables[table];
         Kept {

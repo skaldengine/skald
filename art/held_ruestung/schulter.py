@@ -1,5 +1,3 @@
-"""Blech im Abstand über einer Form und die drei Schulterbleche"""
-
 import numpy as np
 
 from held_form import Form, spirale
@@ -8,7 +6,6 @@ from .zierrat import R
 
 
 def umziehen(S, B, aussen, innen, schnitt, tag=0, k=0.0004):
-    """Blech, das der Form B im Abstand folgt; schnitt(S) setzt die Schnittflächen"""
     S.auf()
     T = B.stand()
     T.weiter(aussen)
@@ -26,7 +23,6 @@ SB = R.A + V(-0.008, -0.030, 0.0)
 
 
 def schulterblech():
-    """Drei geschobene Bleche über der rechten Schulter, Kanten umgebördelt und genietet. Marken: 0 Eisen, 1 Bronze"""
     S = Form(False)
     B = Form(False)
     B.ell(SB, (0.112, 0.118, 0.104), 0, rot("z", -20))

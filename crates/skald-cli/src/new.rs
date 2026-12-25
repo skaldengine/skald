@@ -1,4 +1,3 @@
-//! `skald new`: ein kleines, sofort spielbares Spiel einer Art. Was darin steht, kommt aus `skald-start`.
 use anyhow::Result;
 use skald_start::{KINDS, NewGame};
 use std::{
@@ -6,7 +5,6 @@ use std::{
     path::{Path, PathBuf},
 };
 
-/// `home`: Ordner der Engine. `at`: Ordner, in dem der Befehl steht
 pub fn create(home: &Path, at: &Path, name: &str, kind: &str) -> Result<()> {
     let kind = skald_start::kind(kind)?;
     let new = NewGame::at(at, name)?;
@@ -18,7 +16,6 @@ pub fn create(home: &Path, at: &Path, name: &str, kind: &str) -> Result<()> {
     if let Some(call) = long {
         println!("{}", path_note(&exe, &call));
     }
-    // Im Repository der Engine kommt das Spiel nach games/, das ist so gewollt
     if new.dir.starts_with(home) && !home.join(".git").exists() {
         println!(
             "The game is inside the folder of the engine. Move it to a folder of your own before you replace Skald."
@@ -26,13 +23,10 @@ pub fn create(home: &Path, at: &Path, name: &str, kind: &str) -> Result<()> {
     }
     Ok(())
 }
-/// Alle Arten, für `skald new --help`
 pub fn list() -> String {
     KINDS.iter().map(|k| format!("  {:12} {}\n", k.name, k.about)).collect()
 }
 
-/// Wer Skald nur ausgepackt hat, kann nicht `skald` schreiben. `None`: Der Suchpfad führt zu diesem Programm, sonst sein
-/// ganzer Pfad, der auch in einem anderen Ordner gilt. `bash`: Git Bash unter Windows, sie liest `\` anders
 fn full(exe: &Path, path: Option<&OsStr>, bash: bool) -> Option<String> {
     let name = format!("skald{}", std::env::consts::EXE_SUFFIX);
     let mut all = path.into_iter().flat_map(std::env::split_paths).filter(|d| d.is_absolute()).map(|d| d.join(&name));
@@ -47,7 +41,6 @@ fn full(exe: &Path, path: Option<&OsStr>, bash: bool) -> Option<String> {
     let plain = t.chars().all(|c| c.is_alphanumeric() || r"\/:._-".contains(c));
     Some(if plain { t } else { format!("\"{t}\"") })
 }
-/// Warum da ein ganzer Pfad steht, und wie man ihn loswird
 fn path_note(exe: &Path, call: &str) -> String {
     let dir = exe.parent().map_or(PathBuf::new(), Into::into);
     let how = if cfg!(windows) { " (Start menu: Edit environment variables for your account)" } else { "" };
@@ -67,13 +60,10 @@ mod tests {
     use super::*;
     use skald_core::{anim::Rig, assets::Assets, files::Workspace};
 
-    /// Jede Art lässt sich anlegen und ihre Dateien lesen, und die Figur hat das Skelett, das die Engine will
     #[test]
     fn every_kind_can_be_created() {
-        // Mit Leerzeichen und Umlaut, wie bei vielen zu Hause
         let at = std::env::temp_dir().join(format!("skald Größe {}", std::process::id()));
         std::fs::create_dir_all(&at).unwrap();
-        // Die Schrift gehört zur Engine, nicht zum Spiel
         let home = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../.."));
         for k in KINDS.iter() {
             create(home, &at, k.name, k.name).unwrap();
@@ -102,7 +92,6 @@ mod tests {
         assert_eq!(full(&exe, None, false), long);
         assert_eq!(full(&exe, Some(&on(&[&d])), false), long);
         assert_eq!(full(&exe, Some(&on(&[&d, exe.parent().unwrap()])), false), None);
-        // Ein anderes Skald kommt im Suchpfad zuerst
         std::fs::write(&other, "").unwrap();
         assert_eq!(full(&exe, Some(&on(&[&d, exe.parent().unwrap()])), false), long);
         assert_eq!(full(Path::new(r"C:\skald\skald.exe"), None, true).as_deref(), Some("C:/skald/skald.exe"));

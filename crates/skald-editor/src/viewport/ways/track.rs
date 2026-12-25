@@ -1,4 +1,3 @@
-//! Umriss einer Rennstrecke: Ränder, Startlinie, Plätze der Aufstellung, Kerbs, Wände und Streifen.
 use super::Line;
 use crate::{
     docs::Docs,
@@ -15,14 +14,11 @@ use skald_drive::track::{
 };
 use skald_edit::{Info, Value};
 
-/// So groß ist ein Platz der Aufstellung
 const CAR: [f32; 2] = [4.6, 1.9];
 
-/// Straße, wie sie im Text steht, `None`: Dort ist gerade ein Fehler
 pub fn road(docs: &Docs, a: &Assets, w: &World) -> Option<Road> {
     let d = TrackDesc::parse(&docs.p.text(&docs.beside("track")?)?).ok()?;
     if d.on_land() {
-        // Ihr Verlauf steht im Land, die Welt hat ihn schon ausgerechnet
         return Some(w.garage.as_ref()?.track.as_ref()?.road.clone());
     }
     let h = w.height.as_ref();
@@ -66,7 +62,6 @@ pub fn lines(i: &Info, v: &Value, r: &Road, out: &mut Vec<Line>) {
 fn read<T: DeserializeOwned>(v: &Value) -> Option<T> {
     serde_json::from_value(v.clone()).ok()
 }
-/// Meter der Datei in Meter der Straße, für jede gemeinte Seite einmal
 fn stretch(r: &Road, [from, to]: [f32; 2], side: Side, mut f: impl FnMut(f32, f32, usize)) {
     let (a, b) = (turned(r, from), turned(r, to));
     for k in 0..2 {
@@ -75,7 +70,6 @@ fn stretch(r: &Road, [from, to]: [f32; 2], side: Side, mut f: impl FnMut(f32, f3
         }
     }
 }
-/// Ein Streifen neben der Straße, `side` 0 links und 1 rechts
 fn band(r: &Road, from: f32, to: f32, side: usize, wide: [f32; 2], c: Color32, out: &mut Vec<Line>) {
     let s = if side == 0 { -1.0 } else { 1.0 };
     let mut both = wide.map(|w| run(r, from, to, &|half| s * (half + w)));
@@ -90,7 +84,6 @@ fn band(r: &Road, from: f32, to: f32, side: usize, wide: [f32; 2], c: Color32, o
     }
     out.push((c, line));
 }
-/// Der Straße entlang, `t`: Meter quer aus der halben Breite
 fn run(r: &Road, from: f32, to: f32, t: &dyn Fn(f32) -> f32) -> Vec<Vec3> {
     let n = ((to - from) / 2.0).ceil().clamp(1.0, 8000.0) as usize;
     let s = |i: usize| from + (to - from) * i as f32 / n as f32;

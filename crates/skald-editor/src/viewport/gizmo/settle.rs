@@ -1,4 +1,3 @@
-//! Ziehen auf den Flächen unter der Maus entlang.
 use super::{Frame, snap};
 use crate::{
     editor::Cx,
@@ -10,7 +9,6 @@ use glam::{Quat, Vec3};
 use skald_edit::{Item, Kind, ThingKind};
 use std::collections::HashSet;
 
-/// `grid`: Weite des Rasters. Umschalt lehnt an die Fläche an, bei Aufklebern ist das umgekehrt: Sie liegen immer an
 pub(super) fn settle(
     cx: &Cx,
     p: &Proj,

@@ -1,5 +1,3 @@
-//! Scheibenwischer: Ein Ding, das über eine Scheibe streicht, nimmt ihr die Tropfen. Der Renderer erfährt nur, wo es
-//! steht und wie es dorthin kam, und rechnet daraus aus, wo schon wieder Regen liegt.
 use super::{STUCK, World};
 use anyhow::{Context, Result, ensure};
 use glam::{Mat4, Vec3};
@@ -9,14 +7,11 @@ use std::sync::Arc;
 pub(super) struct Wiper {
     pane: u32,
     blade: u32,
-    /// Ruhelage des Blatts, gesehen von der Scheibe
     rest: Mat4,
     wipe: Wipe,
 }
 
 impl World {
-    /// `blade` wischt ab jetzt `pane`. So, wie es gerade steht, ist sein Winkel 0, sein +x zeigt am Blatt entlang.
-    /// reach: von wo bis wo es reicht (m), swing: zwischen welchen Winkeln es schwingt (Grad)
     pub fn wiper(&mut self, blade: u32, pane: u32, reach: [f32; 2], swing: [f32; 2]) -> Result<()> {
         ensure!(
             reach[1] > reach[0] && reach[0] >= 0.0,
@@ -38,11 +33,9 @@ impl World {
             Arc::make_mut(&mut e.decals).retain(|d| d.wipe.is_none() || d.cell != blade);
         }
     }
-    /// Lage des Blatts im Raum der Scheibe
     fn on_pane(&self, blade: u32, pane: u32) -> Option<Mat4> {
         Some(self.get(pane)?.xform().inverse() * self.get(blade)?.xform())
     }
-    /// Einmal je Bild, wenn alles an seinem Platz ist
     pub(super) fn swing_wipers(&mut self) {
         if self.decals.wipers.is_empty() {
             return;
@@ -64,7 +57,6 @@ impl World {
             true
         });
         self.decals.wipers = all;
-        // Ohne Blatt bleibt die Scheibe nicht ewig trocken
         let wipers = &self.decals.wipers;
         let lost = |d: &Decal| d.wipe.is_some() && !wipers.iter().any(|w| w.blade == d.cell);
         let mut k = 0;
@@ -77,7 +69,6 @@ impl World {
     }
 }
 impl Wiper {
-    /// Reist als Aufkleber der Scheibe zum Renderer, `cell` merkt sich das Blatt
     fn decal(&self) -> Decal {
         Decal {
             material: "".into(),

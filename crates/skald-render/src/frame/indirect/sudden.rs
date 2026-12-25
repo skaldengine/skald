@@ -1,18 +1,13 @@
-//! Springen Sonne oder Himmel um, etwa beim Vorspulen der Uhr, gilt das gemerkte Licht nicht mehr. Lampen melden das
-//! selbst, siehe `LightGpu::since`.
 use crate::Env;
 use glam::Vec3;
 
-/// So viel bleibt von Bild zu Bild: Das Lichtfeld kommt nur jedes achte ganz herum
 const LASTING: f32 = 0.94;
 
 #[derive(Default)]
 pub struct Sudden {
-    /// 0 = alles wie eben, 1 = nichts Gemerktes gilt noch
     pub now: f32,
     last: Option<Light>,
 }
-/// Was von außen kommt, beides als Beleuchtung
 #[derive(Clone, Copy)]
 struct Light {
     sun: Vec3,
@@ -36,7 +31,6 @@ impl Light {
     }
 }
 impl Sudden {
-    /// `fresh`: Es ist noch nichts gemerkt
     pub fn watch(&mut self, e: &Env, fresh: bool) {
         let new = Light::of(e);
         let jump = self.last.replace(new).map_or(0.0, |o| new.since(o));

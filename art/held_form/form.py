@@ -1,5 +1,3 @@
-"""Sammelt Formschritte und ruft sie wie eine Abstandsfunktion auf"""
-
 import numpy as np
 
 from sdf import F, V, look
@@ -7,8 +5,6 @@ from .feld import _feld
 
 
 class Form:
-    """Schritte sammeln, dann wie eine Abstandsfunktion aufrufen. sp=True spiegelt den Schritt nach −x."""
-
     def __init__(s, sp=True):
         s.o = []
         s.sp = sp
@@ -65,8 +61,6 @@ class Form:
         breit=None,
         phase=0.0,
     ):
-        """Schlauch durch die Punkte. form 2 = rund, 1.2 = Grat; flach drückt in Richtung up; rillen = eingravierte
-        Haarlinien; schuppe = (Größe, Höhe); amp/breit = nur Rille/Wulst (mode 3)"""
         P = np.asarray(pts, float)
         r = (
             np.broadcast_to(np.asarray(r, float), len(P))
@@ -82,7 +76,7 @@ class Form:
         a = np.zeros(13)
         if up is None and (
             form != 2.0 or flach != 1.0 or rillen or schuppe
-        ):  # nach außen zeigt, wohin die bisherige Fläche zeigt
+        ):
             U = np.stack([s(P + d) - s(P - d) for d in (V(0.003, 0, 0), V(0, 0.003, 0), V(0, 0, 0.003))], 1)
             for _ in range(6):
                 U = np.r_[U[:1], (U[:-2] + 2 * U[1:-1] + U[2:]) / 4, U[-1:]]
@@ -147,7 +141,6 @@ class Form:
         return _feld(np.asarray(p, F), *s._pack())[1]
 
     def lage(s, p):
-        """Längs- und Querlage auf der nächsten Kurve, für Haarlinien in der Textur"""
         return _feld(np.asarray(p, F), *s._pack())[2]
 
     def stand(s):
@@ -156,7 +149,6 @@ class Form:
         return f
 
     def treffer(s, o, d, weit=0.4, it=60):
-        """Von den Punkten o in Richtung d bis zur Oberfläche"""
         o = np.asarray(o, F).copy()
         d = np.broadcast_to(np.asarray(d, F), o.shape)
         t = np.zeros(len(o), F)
@@ -165,13 +157,11 @@ class Form:
         return o + d * t[:, None]
 
     def von_vorn(s, xy, heb=0.0, z0=-0.5):
-        """2D-Punkte (x, y) von vorne auf die Fläche legen"""
         xy = np.asarray(xy, F)
         return s.treffer(np.c_[xy, np.full(len(xy), z0, F)], (0, 0, 1), 1.0) + V(0, 0, -heb)
 
 
 def spline(P, n):
-    """Catmull-Rom durch alle Punkte"""
     p = np.asarray(P, float)
     p = np.vstack([2 * p[0] - p[1], p, 2 * p[-1] - p[-2]])
     m = len(p) - 3
@@ -183,7 +173,6 @@ def spline(P, n):
 
 
 def spirale(c, r0, r1, a0, turns, n=24):
-    """Schnecke in der Ebene: von r0 außen nach r1 innen, a0 Startwinkel in Grad"""
     t = np.linspace(0, 1, n)
     a = np.radians(a0) + t * turns * 2 * np.pi
     r = r0 + (r1 - r0) * t**0.8

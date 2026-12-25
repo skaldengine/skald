@@ -1,4 +1,3 @@
-# Fenster und Bildschirm. `source` sind Listen, die erst das Programm kennt.
 [[group]]
 name = "display"
 label = { en = "Display", de = "Anzeige" }

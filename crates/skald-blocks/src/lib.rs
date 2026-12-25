@@ -1,10 +1,3 @@
-//! Welten aus Blöcken, ein Meter je Block: entstehen aus einer Textdatei, ohne Rand in der Breite, und ändern sich im
-//! Spiel. Weiß nichts von Grafik, Physik und Skripten. Die Engine fragt nur: Was steht hier, wie sieht dieses Stück aus,
-//! wogegen stößt man, was trifft dieser Strahl?
-//!
-//! [`BlocksDesc`]: was in `blocks/<name>.toml` steht. [`Maker`]: rechnet daraus jedes Stück, immer gleich.
-//! [`Stand`]: die Welt eines Spiels, also der Maker und alles, was sich seitdem änderte. [`net`]: Netze der Stücke.
-//! [`play`]: was ein Spiel braucht, um darin zu gehen, zu graben und nass zu werden.
 pub mod cell;
 pub mod desc;
 pub mod make;
