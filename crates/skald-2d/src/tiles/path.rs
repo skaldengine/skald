@@ -143,9 +143,7 @@ pub fn way(maps: &[&TileMap], walk: Walk, from: Vec2, to: Vec2, things: &[(Vec2,
     if let Walk::Side { .. } = walk {
         // Wer gerade springt, zählt dort, wo er landet
         for p in [&mut a, &mut z] {
-            while p.1 > 0 && !b.stands(p.0, p.1) {
-                p.1 -= 1;
-            }
+            p.1 = (1..=p.1.min(b.h)).rev().find(|y| b.stands(p.0, *y)).unwrap_or(p.1.min(0));
         }
     }
     if !b.inside(a.0, a.1) || !b.inside(z.0, z.1) || b.blocked(z.0, z.1) {
@@ -284,6 +282,8 @@ mod tests {
         let m = map("........\n........\n###..###");
         let p = way(&[&m], side, Vec2::new(0.5, 1.0), Vec2::new(7.5, 1.0), &[]).unwrap();
         assert!(p.iter().all(|p| p.y == 1.0) && p.last().unwrap().x == 7.5, "{p:?}");
+        let above = |x: f32| way(&[&m], side, Vec2::new(0.5, f32::MAX), Vec2::new(x, f32::INFINITY), &[]);
+        assert!(above(7.5) == Some(p) && above(f32::INFINITY).is_none());
         let m = map("..............\n..............\n##.........###");
         assert!(way(&[&m], side, Vec2::new(0.5, 1.0), Vec2::new(12.5, 1.0), &[]).is_none());
         // Hinauf auf eine Plattform und wieder hinunter
