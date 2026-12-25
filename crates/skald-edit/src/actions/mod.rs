@@ -2,6 +2,7 @@ mod action;
 mod answer;
 mod args;
 mod author;
+mod files;
 mod history;
 mod known;
 mod table;

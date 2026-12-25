@@ -19,7 +19,7 @@ pub(in crate::project) enum Shift {
 }
 
 impl Project {
-    pub fn carry_out(&mut self, plan: &Plan, trash: &Path) -> Result<()> {
+    pub fn carry_out(&mut self, plan: &Plan) -> Result<()> {
         ensure!(plan.refusals.is_empty(), "{}", plan.refusals.join(". "));
         ensure!(!plan.moves.is_empty(), "There is nothing to move");
         let saved = self.save()?;
@@ -37,7 +37,7 @@ impl Project {
             self.cancel();
             return Err(e);
         }
-        let bin = trash.join(stamp());
+        let bin = self.trash.join(stamp());
         let shift = |(from, to): &(String, Option<String>)| Shift::Carry {
             from: self.game.join(from),
             to: to.as_ref().map_or_else(|| bin.join(from), |to| self.game.join(to)),
@@ -51,9 +51,12 @@ impl Project {
         self.keep(step);
         Ok(())
     }
-    pub fn make_folder(&mut self, path: &str) -> Result<()> {
+    pub fn may_make(&self, path: &str) -> Result<()> {
         self.may_be(path)?;
-        self.has_room("", path)?;
+        self.has_room("", path)
+    }
+    pub fn make_folder(&mut self, path: &str) -> Result<()> {
+        self.may_make(path)?;
         while self.is_open() {
             self.commit();
         }

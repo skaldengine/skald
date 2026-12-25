@@ -54,6 +54,7 @@ pub struct Project {
     conflicts: Vec<Conflict>,
     index: index::Index,
     pub components: Components,
+    pub trash: PathBuf,
 }
 
 impl Project {
@@ -70,6 +71,7 @@ impl Project {
             conflicts: vec![],
             index: Default::default(),
             components: Components::engine(),
+            trash: game.as_ref().join("cache/trash"),
         }
     }
     pub fn game(&self) -> &Path {

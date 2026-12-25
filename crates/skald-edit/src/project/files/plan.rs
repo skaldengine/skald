@@ -4,6 +4,7 @@ use super::{
     target::Target,
 };
 use crate::text::{Pattern, bot_scene, words_of};
+use skald_core::files::Workspace;
 use std::collections::BTreeMap;
 
 #[derive(Clone, Debug)]
@@ -54,6 +55,15 @@ impl Plan {
 }
 
 impl Project {
+    pub fn every_file(&self, dir: &str) -> Vec<String> {
+        let own = |f: &std::path::Path| Workspace::is_source(&self.game, f);
+        let all = skald_core::files::walk(self.game.join(dir)).into_iter().filter(|f| own(f));
+        let rel = |f: std::path::PathBuf| Some(f.strip_prefix(&self.game).ok()?.to_str()?.replace('\\', "/"));
+        all.filter_map(rel).collect()
+    }
+    pub fn why_not(&self, from: &str, to: &str) -> Option<String> {
+        self.may_go(from, to).err().map(|e| format!("{e:#}"))
+    }
     pub fn plan_move(&self, items: &[(String, String)]) -> Plan {
         let mut plan = Plan { label: label(items), ..Plan::default() };
         for (from, to) in outer(items) {

@@ -1,7 +1,7 @@
 mod hilfe;
 
 use hilfe::Place;
-use skald_edit::{Plan, Project};
+use skald_edit::{Plan, Project, Value, json};
 use std::{collections::BTreeMap, path::PathBuf};
 
 const START: &str = "# the yard\n[env]\nsky_image = \"dusk\"   # soft\n\n[[entity]]\nname = \"rock\"\nmodel = \"rock\"\n\
@@ -36,6 +36,7 @@ fn game(name: &str) -> (Place, Project) {
         ],
     );
     let mut p = Project::new(g.game());
+    p.trash = bin(&g);
     p.open_scene("s").unwrap();
     (g, p)
 }
@@ -86,7 +87,7 @@ fn a_model_changes_its_name_everywhere_and_one_undo_brings_all_back() {
     assert_eq!(plan.guesses.iter().map(|x| (x.line, x.name.as_str())).collect::<Vec<_>>(), [(5, "rock")]);
     assert_eq!(all(&g), before);
     let thing = p.find("s", "rock").unwrap();
-    p.carry_out(&plan, &bin(&g)).unwrap();
+    p.carry_out(&plan).unwrap();
     assert_eq!((g.read("models/stone.skraw"), g.game().join("models/rock.skraw").exists()), ("raw rock".into(), false));
     let new = START.replace("model = \"rock\"", "model = \"stone\"").replace("[\"rock\"", "[\"stone\"");
     assert_eq!(g.read("scenes/s.toml"), new);
@@ -106,12 +107,12 @@ fn files_that_belong_together_go_together() {
     let before = all(&g);
     let plan = to(&p, "textures/wall_norm.png", "textures/brick_norm.png");
     assert_eq!((plan.moves.len(), places(&plan)), (3, vec![("materials.toml", 2, true)]));
-    p.carry_out(&plan, &bin(&g)).unwrap();
+    p.carry_out(&plan).unwrap();
     assert_eq!(g.read("textures/brick_base.png"), "base");
     assert_eq!(g.read("textures/wallpaper_base.png"), "paper");
     assert_eq!(g.read("materials.toml"), "[wall]\na = { set = \"brick\", size = 2 }   # rough\n");
     let plan = to(&p, "sprites/city.png", "sprites/old/town.png");
-    p.carry_out(&plan, &bin(&g)).unwrap();
+    p.carry_out(&plan).unwrap();
     assert_eq!(g.read("sprites/old/town.toml"), "image = \"town\"\nnormal = \"town_n\"\n");
     assert_eq!(g.read("sprites/old/town_n.png"), "n");
     p.undo().unwrap();
@@ -127,7 +128,7 @@ fn a_folder_takes_everything_in_it_along() {
         places(&plan),
         [("prefabs/yard/deep/wheel.toml", 2, true), ("scenes/s.toml", 18, true), ("scripts/s.luau", 6, true),]
     );
-    p.carry_out(&plan, &bin(&g)).unwrap();
+    p.carry_out(&plan).unwrap();
     assert!(!g.game().join("prefabs/yard").exists());
     assert_eq!(g.read("prefabs/farm/deep/wheel.toml"), "[[prefab]]\nprefab = \"farm/cart\"\n");
     assert!(g.read("scripts/s.luau").ends_with("data(\"prefabs/farm/cart\")\n"));
@@ -135,7 +136,7 @@ fn a_folder_takes_everything_in_it_along() {
     p.undo().unwrap();
     assert_eq!(all(&g), before);
     assert!(p.has("prefabs/yard/cart.toml"));
-    p.carry_out(&to(&p, "notes", "old/notes"), &bin(&g)).unwrap();
+    p.carry_out(&to(&p, "notes", "old/notes")).unwrap();
     assert_eq!(g.read("old/notes/todo.md"), "words");
     p.undo().unwrap();
     assert_eq!(all(&g), before);
@@ -146,7 +147,7 @@ fn a_scene_brings_its_parts_and_its_script() {
     g.write("scenes/s/wood.toml", "[[entity]]\nname = \"log\"\n");
     p.refresh().unwrap();
     let (before, log) = (all(&g), p.find("s", "log").unwrap());
-    p.carry_out(&to(&p, "scenes/s.toml", "scenes/barn.toml"), &bin(&g)).unwrap();
+    p.carry_out(&to(&p, "scenes/s.toml", "scenes/barn.toml")).unwrap();
     assert!(g.read("game.toml").contains("start = \"barn\""));
     assert_eq!(p.info(log).unwrap().file, "scenes/barn/wood.toml");
     assert_eq!(g.read("scripts/barn.luau"), SCRIPT);
@@ -171,7 +172,7 @@ fn what_is_deleted_lies_in_the_trash_and_comes_back() {
     let glows = all(&g);
     let plan = p.plan_delete(&["models/rock.skraw".into(), "prefabs/yard".into()], None);
     assert!(plan.refusals.is_empty() && plan.places.iter().all(|p| !p.on));
-    p.carry_out(&plan, &bin(&g)).unwrap();
+    p.carry_out(&plan).unwrap();
     assert!(!g.game().join("models/rock.skraw").exists() && !g.game().join("prefabs/yard").exists());
     let kept = std::fs::read_dir(bin(&g)).unwrap().next().unwrap().unwrap().path();
     assert_eq!(std::fs::read_to_string(kept.join("models/rock.skraw")).unwrap(), "raw rock");
@@ -182,7 +183,7 @@ fn what_is_deleted_lies_in_the_trash_and_comes_back() {
     p.save().unwrap();
     assert_eq!(all(&g), before);
     let plan = p.plan_delete(&["models/rock.skraw".into()], Some("fir"));
-    p.carry_out(&plan, &bin(&g)).unwrap();
+    p.carry_out(&plan).unwrap();
     assert!(g.read("scenes/s.toml").contains("models = [\"fir\", \"fir\"]"));
     p.undo().unwrap();
     assert_eq!(all(&g), before);
@@ -212,7 +213,7 @@ fn what_would_break_the_game_is_refused_and_nothing_changes() {
     assert!(p.plan_delete(&["scenes/s.toml".into()], None).refusals[0].contains("begins"));
     let plan = to(&p, "models/rock.skraw", "models/stone.skraw");
     g.write("models/stone.skraw", "somebody else");
-    assert!(p.carry_out(&plan, &bin(&g)).is_err());
+    assert!(p.carry_out(&plan).is_err());
     std::fs::remove_file(g.game().join("models/stone.skraw")).unwrap();
     assert_eq!((all(&g), p.steps().1, p.is_dirty()), (before, 0, false));
 }
@@ -220,7 +221,7 @@ fn what_would_break_the_game_is_refused_and_nothing_changes() {
 fn an_undo_that_cannot_happen_says_why_and_can_be_tried_again() {
     let (g, mut p) = game("files_stuck");
     let before = all(&g);
-    p.carry_out(&to(&p, "models/rock.skraw", "models/stone.skraw"), &bin(&g)).unwrap();
+    p.carry_out(&to(&p, "models/rock.skraw", "models/stone.skraw")).unwrap();
     g.write("models/rock.skraw", "a new one");
     let now = all(&g);
     assert!(p.undo().is_none());
@@ -247,4 +248,29 @@ fn a_new_folder_and_notes_about_what_nobody_can_see() {
     assert_eq!(all(&g), before);
     let plan = to(&p, "sounds/step_1.wav", "sounds/boot_1.wav");
     assert!(plan.notes[0].contains("versions of the sound step"));
+}
+#[test]
+fn commands_say_what_would_change_and_do_it() {
+    let (g, mut p) = game("files_commands");
+    let before = all(&g);
+    let mut act = |name: &str, with: Value| p.act(name, &with.into());
+    let list = act("file.list", json!({ "folder": "models" })).unwrap();
+    assert_eq!(list.more["files"][0], json!({ "file": "models/fir.skraw", "kind": "model" }));
+    assert_eq!(list.more["count"], 2);
+    let uses = act("file.uses", json!({ "file": "models/rock.skraw" })).unwrap();
+    assert_eq!(uses.more["uses"].as_array().unwrap().len(), 6);
+    assert!(uses.warnings[0].contains("scripts/s.luau:5 puts a name together that may be rock"));
+    let with = json!({ "file": "models/rock.skraw", "to": "models/stone.skraw", "dry": true });
+    let dry = act("file.move", with.clone()).unwrap();
+    assert_eq!((dry.changed.len(), dry.changed[0].new.clone()), (4, json!("stone")));
+    assert!(act("file.folder", json!({ "path": "models", "dry": true })).is_err());
+    assert_eq!(all(&g), before);
+    let mut with = with;
+    with["dry"] = json!(false);
+    assert_eq!(act("file.move", with).unwrap().undo.as_deref(), Some("Rename rock.skraw to stone.skraw"));
+    assert!(g.read("scenes/s.toml").contains("model = \"stone\""));
+    act("edit.undo", json!({})).unwrap();
+    act("file.delete", json!({ "file": "notes/todo.md" })).unwrap();
+    act("edit.undo", json!({})).unwrap();
+    assert_eq!(all(&g), before);
 }
