@@ -43,6 +43,17 @@ end
 
 -- o: { tab = "graphics", tabs = { "graphics", "sound" }, live = bool, closed = f }, alles freiwillig
 function M.settings(o) return S.open(o) end
+local FIRST = { "game.language", "picture.brightness", "access.subtitles", "access.subtitle_size" }
+function M.welcome(o)
+    o = o or {}
+    local keys = o.only or FIRST
+    local function done()
+        settings.fresh = false
+        if o.closed then o.closed() end
+    end
+    if not (settings.fresh or o.always) or #S.pick(keys) == 0 then return done() end
+    return S.open({ only = keys, title = o.title, live = o.live ~= false, by = o.by, closed = done })
+end
 -- Frage mit Knöpfen: { title, text, choices = { { "Ja", f }, { "Nein" } }, back = f, time = s }
 function M.ask(o) return D.ask(o) end
 -- Eine Liste zum Auswählen: { title, values = { { value, label, missing = Grund? }, … }, value, pick = f(value),

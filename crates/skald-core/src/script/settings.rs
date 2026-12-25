@@ -23,6 +23,8 @@ struct SettingsU;
 impl UserData for SettingsU {
     fn add_fields<F: UserDataFields<Self>>(f: &mut F) {
         f.add_field_method_get("language", |lua, _| with(lua, |w| w.desk.settings.language().to_string()));
+        f.add_field_method_get("fresh", |lua, _| with(lua, |w| w.desk.fresh()));
+        f.add_field_method_set("fresh", |lua, _, on: bool| with(lua, |w| w.desk.settings.saved.welcomed = !on));
         f.add_field_method_get("playstation", |lua, _| with(lua, |w| w.desk.playstation()));
     }
     fn add_methods<M: UserDataMethods<Self>>(m: &mut M) {

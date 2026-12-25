@@ -50,11 +50,22 @@ All menus work with the mouse, the keyboard and a gamepad, in the language of th
 | `menu.pause({ title, items, more, restart, note, closed, by, live })` | Resume, Settings, Quit, or your own `items`. `more` = items of your own above *Settings*. `live = true`: the game goes on behind it, as it has to when others play along ([`live = net.online`](networking.md)). `restart` = function for one more, *Start again*. `by` = one of [several players](building-blocks.md#skaldplayers): only this one steers the menu. `settings` and `ask` know it too |
 | `menu.on_pause(o)` | The pause key opens the pause menu from now on, also in the middle of a [conversation](dialogue.md) or a [cutscene](cutscenes.md), which stand still until it is closed. Without this call the key belongs to the conversation, and a script that asks for it in `tick` does not hear it. `o` = `true`, the options of `menu.pause`, or a function that returns either of them each time and `nil` when there is nothing to open. An open menu or window of [`skald/ui`](ui.md) keeps the key for itself. `menu.on_pause(nil)` ends it |
 | `menu.title({ title, sub, items, note, size, delay })` | Title screen. The world goes on behind it. |
+| `menu.welcome({ only, title, closed, live, by, always })` | A window for the first start: language, brightness, subtitles and their size. It opens once for every player, in a finished game only, and calls `closed` when it is done, also when there was nothing to show. `only` = the [options](#all-keys) it shows instead, `always = true` opens it while you make the game too |
 | `menu.ask({ title, text, choices, back, time, at })` | A question. `choices = { { "Yes", f }, { "No" } }`, `back` = function for cancelling, which also happens after `time` seconds |
 | `menu.pick({ title, values, value, pick, back, closed })` | A list. `values = { { value = 1, label = "One" }, … }`, `pick` = function that gets the `value` chosen. `missing = "full"` greys an entry out and says why. The list may change while it is open, as long as something is in it. `back` = function for leaving without a choice. `closed` = function that is called when it goes, before `pick` |
 | `menu.enter({ title, text, value, keys, most, done, back })` | Something short to type, for example an address: on the keyboard, or with mouse and gamepad on the keys it shows. `keys` = the characters allowed (`"1234567890.:"`), `most` = how many (40), `done` = function that gets the text |
 | `menu.is_open()`, `menu.close()`, `menu.wait()` | `wait` belongs into `go` and returns when everything is closed |
 | `menu.style({ … })` | See below |
+
+The first start belongs in front of the title. The language is only asked for if the game has more than one:
+
+```lua
+function start()
+    menu.welcome({ closed = title }) -- title() opens menu.title
+end
+```
+
+`settings.fresh` is true until the window was closed. A script that asks for something of its own at the first start sets `settings.fresh = false` afterwards.
 
 An item is `{ "Label", f }`. The menu closes and calls `f`. Three strings do something ready-made in place of a function: `"settings"`, `"back"` and `"quit"`. With `stay = true` the menu stays open: `{ "Label", f, stay = true }`.
 
