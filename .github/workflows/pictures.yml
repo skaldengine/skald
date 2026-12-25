@@ -9,7 +9,7 @@ on:
         description: "Size of the pictures. 3D takes about four times as long at 1920x1080"
         default: "960x540"
       as:
-        description: "Old card to play, as in SKALD_AS: hd620 or gtx1060"
+        description: "Old card to play, as in SKALD_AS: hd620, gtx1060 or uhd"
         default: ""
       validate:
         description: "Draw with the validation layer and list its messages"
