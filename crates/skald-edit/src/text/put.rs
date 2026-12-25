@@ -1,7 +1,7 @@
 use super::{format, list};
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use serde_json::Value;
-use toml_edit::{Item as Node, TableLike};
+use toml_edit::{InlineTable, Item as Node, TableLike};
 
 pub fn step<'n>(at: &'n mut Node, p: &str) -> Result<&'n mut Node> {
     if let Ok(i) = p.parse::<usize>()
@@ -9,6 +9,7 @@ pub fn step<'n>(at: &'n mut Node, p: &str) -> Result<&'n mut Node> {
     {
         return at.get_mut(i).with_context(|| format!("there is no item number {i}"));
     }
+    make_room(at, p);
     let t = at.as_table_like_mut().context("not a table")?;
     if t.get(p).is_none() {
         t.insert(p, toml_edit::value(toml_edit::InlineTable::new()));
@@ -33,9 +34,15 @@ pub fn put(at: &mut Node, last: &str, v: Option<&Value>) -> Result<()> {
         a.remove(i);
         return Ok(());
     }
+    if v.is_some() {
+        make_room(at, last);
+    }
     let Some(t) = at.as_table_like_mut() else { bail!("not a table") };
     let Some(v) = v else {
         t.remove(last);
+        if let Some(t) = at.as_inline_table_mut().filter(|t| is_airy(t)) {
+            end_space(t, "", " ");
+        }
         return Ok(());
     };
     replace(t, last, v)
@@ -63,6 +70,22 @@ fn replace(t: &mut dyn TableLike, k: &str, v: &Value) -> Result<()> {
         _ => drop(t.insert(k, Node::Value(new))),
     }
     Ok(())
+}
+fn make_room(at: &mut Node, new: &str) {
+    if let Some(t) = at.as_inline_table_mut().filter(|t| !t.contains_key(new)) {
+        end_space(t, " ", "");
+    }
+}
+fn is_airy(t: &InlineTable) -> bool {
+    let first = t.iter().next().and_then(|(k, _)| t.key(k)?.leaf_decor().prefix()?.as_str());
+    first == Some(" ")
+}
+fn end_space(t: &mut InlineTable, from: &str, to: &str) {
+    if let Some((_, value)) = t.iter_mut().last()
+        && value.decor().suffix().and_then(|s| s.as_str()).unwrap_or_default() == from
+    {
+        value.decor_mut().set_suffix(to);
+    }
 }
 pub fn parsed(v: &Value) -> Result<toml_edit::Value> {
     format::write_value(v).parse().map_err(|e: toml_edit::TomlError| anyhow!("{e}"))

@@ -23,11 +23,11 @@ impl RayPasses {
             self.indirect.record(cmd, x, w.n);
         })?;
         figures::settle(w.res, w.skins, x.v.part.is_some_and(|p| p.more));
-        p.geometry.record(cmd, x, w.task, w.now);
+        self.geometry.record(cmd, x, w.task, w.now);
         cmd.join()?;
         self.hair.record(cmd, w.gpu, x, g)?;
         let was = p.cards.behind(x);
-        let (visible, lamps) = (p.geometry.clusters().addr, p.lamps.now.count);
+        let (visible, lamps) = (self.geometry.clusters().addr, p.lamps.now.count);
         self.lighting.record(cmd, x, How { q: w.quality, g, visible, lamps, glass: &p.glass, was });
         if !self.reference.record(cmd, x, g) {
             self.denoise.record(cmd, x, g, w.quality.denoise, was);

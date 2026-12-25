@@ -7,7 +7,7 @@ edition.workspace = true
 [dependencies]
 skald-files.workspace = true
 skald-gpu.workspace = true
-skald-asset.workspace = true
+skald-asset = { workspace = true, features = ["cook"] }
 skald-render = { workspace = true, features = ["editor"] }
 skald-core.workspace = true
 skald-drive.workspace = true

@@ -186,6 +186,25 @@ fn a_flat_scene_before_and_after_a_solid_one() -> Result<()> {
     s.check("flat", &[])
 }
 #[test]
+fn a_card_without_mesh_shaders_and_rays() -> Result<()> {
+    let mut s = Stage::weak()?;
+    s.figure("skin", Vec3::new(-1.0, 1.0, 2.0))?;
+    s.frames(4)?;
+    s.check("simple", &[0, 3])
+}
+#[test]
+fn a_scene_with_everything_without_mesh_shaders_and_rays() -> Result<()> {
+    let mut s = Stage::weak()?;
+    s.put("glass", Vec3::new(0.0, 1.0, 2.0), Vec3::splat(0.6))?;
+    s.figure("fur", Vec3::new(1.0, 1.0, 3.0))?;
+    s.view().instances[0].flags = I_TERRAIN;
+    fill(s.view());
+    s.frames(3)?;
+    s.out = [512, 288];
+    s.frames(2)?;
+    s.check("simple_rich", &[])
+}
+#[test]
 fn a_frame_is_prepared_without_anything_for_rays() -> Result<()> {
     let mut s = Stage::plain()?;
     s.figure("skin", Vec3::new(-1.0, 1.0, 2.0))?;

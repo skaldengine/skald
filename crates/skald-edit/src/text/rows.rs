@@ -28,7 +28,7 @@ pub struct Rows {
 impl Rows {
     pub fn new(text: &str) -> Self {
         let mut r = Self::default();
-        let lines: Vec<Line> = text.lines().map(|l| r.line(l)).collect();
+        let lines: Vec<Line> = text.split_terminator('\n').map(|l| r.line(l)).collect();
         r.packs = lines.chunks(PACK).map(|c| Arc::new(c.to_vec())).collect();
         r
     }

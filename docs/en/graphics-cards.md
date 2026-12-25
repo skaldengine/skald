@@ -12,7 +12,7 @@ skald doctor
 
 Prints as JSON what this computer can do: every card with driver, memory, queues, limits and picture formats, what a card lacks if it is not suitable, the optional features, the shader compiler and the validation layer. `warnings` says in plain sentences what is wrong and what helps. It needs no game and starts none.
 
-Look at three things first: `card`, `warnings`, and the `state` of `mesh` and `rays` under `features`. Both have to be `used` for a 3D scene. A card that is ready for 3D looks like this, shortened, with a made-up card:
+Look at three things first: `card`, `warnings`, and the `state` of `mesh` and `rays` under `features`. Both have to be `used` for a 3D scene with everything in it. A card that is ready for 3D looks like this, shortened, with a made-up card:
 
 ```json
 {
@@ -33,7 +33,7 @@ Look at three things first: `card`, `warnings`, and the `state` of `mesh` and `r
     "formats": { "R8_UNORM": "read, smooth, write, draw, blend", "D32_SFLOAT": "read, depth" }
   }],
   "features": [
-    { "name": "mesh", "state": "used", "for": "drawing every 3D scene", "without_it": "only 2D scenes run",
+    { "name": "mesh", "state": "used", "for": "drawing 3D scenes with every detail", "without_it": "a simpler way to draw",
       "needs": "VK_EXT_mesh_shader" }
   ],
   "validation_layer": false,
@@ -55,7 +55,7 @@ Look at three things first: `card`, `warnings`, and the `state` of `mesh` and `r
 | `cards[].heaps` | Every memory the card can reach, and whether it is its own |
 | `cards[].formats` | The picture formats Skald uses and what the card can do with each: `read`, `smooth` (mix neighbouring points), `write` from a compute shader, `atomic`, `draw` into it, `blend`, `depth`. `nothing` means the format is missing |
 | `cards[].queues` | How many queues of each kind. A line without `graphics` but with `compute` is what [work beside drawing](#work-beside-drawing) needs |
-| `cards[].limits` | The limits that matter to Skald: size of push constants, pictures, buffers and compute groups, number of allocations, anisotropy, and the length of a tick of its clock in picoseconds |
+| `cards[].limits` | The limits that matter to Skald: size of push constants, pictures, buffers and compute groups, number of allocations, anisotropy, places in the table of pictures, and the length of a tick of its clock in picoseconds |
 | `cards[].extensions` | Only how many there are |
 | `features` | The table of [optional features](#optional-features) for the card in use |
 | `validation_layer` | Whether `--validate` has something to work with. It comes with the Vulkan SDK |
@@ -75,7 +75,8 @@ The `state` of a feature is one of these:
 
 | Warning | What it means for you |
 |---|---|
-| `No graphics card in this computer can run Skald. It needs Vulkan 1.3 with mesh shaders and ray queries: …` | Install the current driver first. If the warning stays, the card is too old. The lines after it say what each card lacks, for example `… lacks mesh shaders, ray queries and ray tracing` |
+| `No graphics card in this computer can run Skald. It needs Vulkan 1.3: …` | Install the current driver first. If the warning stays, the card is too old. The lines after it say what each card lacks, for example `… lacks Vulkan 1.3` |
+| `… draws 3D games in a simple way, without shadows, reflections, grass, water and effects, because it lacks …` | The game runs, but looks [much plainer](#optional-features). The current driver may bring what is missing |
 | `… runs 2D games only, because for 3D it lacks …: update the graphics driver, and if that does not help, …` | A [2D game](2d.md) works, a 3D scene ends with a message |
 | `SKALD_AS is set, so this is …: remove that variable to use the real card` | The numbers are those of an [old card](#play-an-old-card), not of yours |
 | `… has N MB of graphics memory, large scenes want 6 GB or more. Textures will be coarser` | The game runs. Try the preset `low` or `medium` |
@@ -118,33 +119,35 @@ SKALD_AS=hd620 skald play                                # everything an Intel H
 ```sh
 SKALD_AS=hd620 skald doctor        # Intel HD Graphics 620, the chip in many laptops from 2016
 SKALD_AS=gtx1060 skald play        # NVIDIA GeForce GTX 1060 with 6 GB
+SKALD_AS=uhd skald play            # Intel UHD Graphics, the chip in many laptops from 2021
 ```
 
 The name of the card is then `Intel(R) HD Graphics 620 (played by …)`, so no measurement can be mistaken for one of the real card. A name Skald does not know ends the program and lists the known ones. Your own card can only lose something: where it has less than the old one, it keeps its own number. Only `queues` and `heaps` in `skald doctor` are shown as the old card has them, even if yours has fewer.
 
-Until 3D runs without mesh shaders and rays, both cards show only 2D scenes.
+All three cards draw 3D scenes in the [simple way](architecture.md#drawing-without-mesh-shaders), which shows shapes and colours but no shadows yet.
 
-The numbers come from two reports that owners of these cards sent to [vulkan.gpuinfo.org](https://vulkan.gpuinfo.org), whose data is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Skald keeps the part it needs, in `crates/skald-gpu/cards/`.
+The numbers of the first two come from reports that their owners sent to [vulkan.gpuinfo.org](https://vulkan.gpuinfo.org), whose data is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The third card [described itself](#describe-your-own-card). Skald keeps the part it needs, in `crates/skald-gpu/cards/`.
 
-| | `hd620` | `gtx1060` | Name in the report |
-|---|---|---|---|
-| Source | [report 54417](https://vulkan.gpuinfo.org/displayreport.php?id=54417) | [report 52505](https://vulkan.gpuinfo.org/displayreport.php?id=52505) | |
-| Driver, Vulkan | Intel 101.2145, 1.3.215 | NVIDIA 582.78, 1.4.312 | `driverVersion`, `apiVersion` |
-| Memory | 4,225,878,016 bytes, shared with the computer | 6,323,961,856 bytes of its own | *Memory*, heaps |
-| Queues | 1, for everything | 16 for everything, 8 that compute beside them, 4 that copy | *Queue families* |
-| Showing pictures | `IMMEDIATE`, `FIFO` | these, `MAILBOX` and `FIFO_RELAXED` | *Surface*, present modes |
-| Mesh shaders | no | no | `VK_EXT_mesh_shader` |
-| Ray queries | no | no | `VK_KHR_ray_query` |
-| Acceleration structures | no | yes | `VK_KHR_acceleration_structure` |
-| 16 bit numbers in shaders | yes | no | `shaderFloat16` |
-| Reading pictures without a format in the shader | no | yes | `shaderStorageImageReadWithoutFormat` |
-| Largest picture | 16,384, in 3D 2,048 | 32,768, in 3D 16,384 | `maxImageDimension2D`, `maxImageDimension3D` |
-| Layers of a picture | 2,048 | 2,048 | `maxImageArrayLayers` |
-| Largest buffer | 4,225,878,016 bytes | 4,292,870,144 bytes | the smaller one of `maxBufferSize` and `maxMemoryAllocationSize` |
-| Compute group | 1,024 × 1,024 × 64, together 1,024 | 1,536 × 1,024 × 64, together 1,536 | `maxComputeWorkGroupSize`, `maxComputeWorkGroupInvocations` |
-| Shared memory of a group | 32,768 bytes | 49,152 bytes | `maxComputeSharedMemorySize` |
-| Points computed side by side | 8 to 32 | 32 | `minSubgroupSize`, `maxSubgroupSize` |
-| Extensions, features, formats | 109, 169, 126 | 186, 273, 111 | *Extensions*, *Features*, *Formats* |
+| | `hd620` | `gtx1060` | `uhd` | Name in the report |
+|---|---|---|---|---|
+| Source | [report 54417](https://vulkan.gpuinfo.org/displayreport.php?id=54417) | [report 52505](https://vulkan.gpuinfo.org/displayreport.php?id=52505) | `skald doctor --card` | |
+| Driver, Vulkan | Intel 101.2145, 1.3.215 | NVIDIA 582.78, 1.4.312 | Intel 101.7095, 1.4.323 | `driverVersion`, `apiVersion` |
+| Memory | 4,225,878,016 bytes, shared with the computer | 6,323,961,856 bytes of its own | 4,187,648,000 bytes, shared with the computer | *Memory*, heaps |
+| Queues | 1, for everything | 16 for everything, 8 that compute beside them, 4 that copy | 1, for everything | *Queue families* |
+| Showing pictures | `IMMEDIATE`, `FIFO` | these, `MAILBOX` and `FIFO_RELAXED` | `FIFO`, the others were not asked | *Surface*, present modes |
+| Mesh shaders | no | no | no | `VK_EXT_mesh_shader` |
+| Ray queries | no | no | no | `VK_KHR_ray_query` |
+| Acceleration structures | no | yes | no | `VK_KHR_acceleration_structure` |
+| 16 bit numbers in shaders | yes | no | yes | `shaderFloat16` |
+| Reading pictures without a format in the shader | no | yes | no | `shaderStorageImageReadWithoutFormat` |
+| Largest picture | 16,384, in 3D 2,048 | 32,768, in 3D 16,384 | 16,384, in 3D 2,048 | `maxImageDimension2D`, `maxImageDimension3D` |
+| Layers of a picture | 2,048 | 2,048 | 2,048 | `maxImageArrayLayers` |
+| Largest buffer | 4,225,878,016 bytes | 4,292,870,144 bytes | 4,187,648,000 bytes | the smaller one of `maxBufferSize` and `maxMemoryAllocationSize` |
+| Compute group | 1,024 × 1,024 × 64, together 1,024 | 1,536 × 1,024 × 64, together 1,536 | 1,024 × 1,024 × 64, together 1,024 | `maxComputeWorkGroupSize`, `maxComputeWorkGroupInvocations` |
+| Shared memory of a group | 32,768 bytes | 49,152 bytes | 32,768 bytes | `maxComputeSharedMemorySize` |
+| Places in the table of pictures | 6,160 | 4,294,967,295 | 6,159 | `maxPerSetDescriptors` |
+| Points computed side by side | 8 to 32 | 32 | 8 to 32 | `minSubgroupSize`, `maxSubgroupSize` |
+| Extensions, features, formats | 109, 169, 126 | 186, 273, 111 | 148, 121, 126 | *Extensions*, *Features*, *Formats* |
 
 The file of each card lists all of them. Three places use them: the choice of the card and its features at the start, every picture and buffer when it is created, and every shader when its pipeline is built. A shader that needs what the old card lacks is an error that names the shader and the feature.
 
@@ -155,7 +158,6 @@ What `SKALD_AS` cannot show:
 - **How many points it computes side by side.** The numbers are used where Skald asks for a width, but your card still runs shaders with its own.
 - **Memory shared with the computer.** The amount is limited, but the memory is still that of your card.
 - **Alignments, the tick of the clock, and the formats of the window**, HDR among them. Those stay those of your card.
-- **The number of textures a shader can reach.** Skald reserves about 24,600 places in one descriptor set. The report of the HD 620 gives 6,160 for `maxPerSetDescriptors`. Vulkan allows more than that number if the driver agrees when asked, and only the real card can answer.
 - **XeSS and DLSS** are off, because these libraries would see the real card.
 
 To add a card, let its owner [describe it](#describe-your-own-card), or take a report from vulkan.gpuinfo.org with a current driver and let `scripts/card_from_report.py` write the file. Its first lines show the call. Then add a line to `CARDS` in `crates/skald-gpu/src/device/role.rs` and a column to this table.
@@ -187,14 +189,14 @@ What Skald asks for is sorted into four lists. A list that is not complete switc
 |---|---|---|---|
 | base | Every game | Vulkan 1.3 and common features, such as compressed textures and addresses of buffers | GTX 900, RX 400, HD 620 |
 | solid | Every 3D scene | Small numbers in shaders, indirect drawing with a count, the smallest value of a texture | HD 620 and GTX 1060, by their reports |
-| mesh | Drawing 3D scenes so far | `VK_EXT_mesh_shader` | RTX 20, RX 6000, Arc A |
-| rays | Light in 3D scenes so far | `VK_KHR_ray_query`, `VK_KHR_acceleration_structure`, `VK_KHR_deferred_host_operations`, 16 bit numbers in shaders | RTX 20, RX 6000, Arc A |
+| mesh | Drawing 3D scenes with every detail | `VK_EXT_mesh_shader` | RTX 20, RX 6000, Arc A |
+| rays | Light, shadows and reflections | `VK_KHR_ray_query`, `VK_KHR_acceleration_structure`, `VK_KHR_deferred_host_operations`, 16 bit numbers in shaders | RTX 20, RX 6000, Arc A |
 
 The lists are in `crates/skald-gpu/src/device/demands.rs`. `missing_for_2d` in `skald doctor` is the first list, `missing_by_part` has the other three.
 
 ## Optional features
 
-3D games need Vulkan 1.3 with mesh shaders and ray queries: RTX 20, RX 6000, Arc A or newer. [2D games](2d.md) need neither, only Vulkan 1.3, which drivers offer from GTX 900 and RX 400 on, and a handful of common features that `missing_for_2d` names if one is absent. So far 2D has only run on a new card with the features for 3D switched off. Nobody has tried it on an older card or on the chip in an older Intel processor, such as HD 620. For those chips Vulkan 1.3 also takes a recent driver from Intel. A [report](#a-report-from-somebody-elses-computer) from such a computer helps.
+3D games show everything with mesh shaders and ray queries: RTX 20, RX 6000, Arc A or newer. Without either of them Skald draws them in a [simple way](architecture.md#drawing-without-mesh-shaders) that is still being built: no shadows, reflections, grass, water and effects. No real older card has tried it yet. [2D games](2d.md) need neither, only Vulkan 1.3, which drivers offer from GTX 900 and RX 400 on, and a handful of common features that `missing_for_2d` names if one is absent. So far 2D has only run on a new card with the features for 3D switched off. Nobody has tried it on an older card or on the chip in an older Intel processor, such as HD 620. For those chips Vulkan 1.3 also takes a recent driver from Intel. A [report](#a-report-from-somebody-elses-computer) from such a computer helps.
 
 Everything in this table is a bonus. Skald uses it where the card has it, and does without where it does not.
 
@@ -204,8 +206,8 @@ Everything in this table is a bonus. Skald uses it where the card has it, and do
 | `async_loading` | A second queue family that can compute | Copying models and textures to the card [beside drawing](#work-beside-drawing) | Copying between the frames, on the same queue |
 | `async_compute` | A second queue family that can compute | Ray tracing structures [beside drawing](#work-beside-drawing) | One pass after the other. This is the default, see below |
 | `ray_pipeline` | `VK_KHR_ray_tracing_pipeline` | Light with one shader per hit | Ray queries in a compute shader. This is the default, see below |
-| `mesh` | `VK_EXT_mesh_shader` | Drawing every 3D scene | Only 2D scenes run. A 3D scene ends with a message that says so |
-| `rays` | `VK_KHR_ray_query`, `VK_KHR_acceleration_structure`, 16 bit numbers in shaders | Light, shadows and reflections of every 3D scene | The same |
+| `mesh` | `VK_EXT_mesh_shader` | Drawing 3D scenes with every detail | The simple way to draw |
+| `rays` | `VK_KHR_ray_query`, `VK_KHR_acceleration_structure`, 16 bit numbers in shaders | Light, shadows and reflections of 3D scenes | The simple way to draw, also if only one of the two is missing |
 | `reorder` | `VK_EXT_ray_tracing_invocation_reorder` or the NV version | Not used yet. Would sort rays by what they hit | |
 | `opacity_micromap` | `VK_EXT_opacity_micromap` | Not used yet. Would trace leaves without looking into their texture | |
 | `position_fetch` | `VK_KHR_ray_tracing_position_fetch` | Not used yet. Would read the corners of a hit triangle without the vertex buffer | |
@@ -334,8 +336,8 @@ With `SKALD_STEPS=1` a missing barrier no longer shows, because every step waits
 | What you see | Why | What to do |
 |---|---|---|
 | `No suitable graphics card found. …` | No card passes even for 2D. The end of the message says why for each one | [Troubleshooting](troubleshooting.md#no-graphics-card-or-the-wrong-one) |
-| `This scene is 3D, and … cannot draw it because it lacks …: update the graphics driver, and if that does not help, use a computer with an RTX 20, RX 6000, Arc A or newer.` | The card runs 2D only | A newer driver, another card, or `SKALD_CARD` if there are two |
-| `This scene is 3D, but SKALD_WITHOUT turns off …: change that variable and start again.` | The card could do it | Remove `mesh`, `rays` or `world` from the variable |
+| `This scene is 3D, and … cannot draw it because it lacks …: update the graphics driver, and if that does not help, use a computer with a GTX 900, RX 400, Intel HD 600 or newer.` | The card runs 2D only | A newer driver, another card, or `SKALD_CARD` if there are two |
+| `This scene is 3D, but SKALD_WITHOUT turns off …: change that variable and start again.` | The card could do it | Remove `world` from the variable |
 | `SKALD_AS asks for the card '…', but Skald can only play these: ….` | There is no description of that card | Take a name from the message, or [add the card](#play-an-old-card) |
 | `… needs …, which Skald does not have on ….` | A shader uses something the card played by `SKALD_AS` lacks | Write the shader without it, or leave it out on such cards |
 | `SKALD_CARD asks for '…', but this computer has: ….` | No card has that in its name | Take a part of a name from the message |

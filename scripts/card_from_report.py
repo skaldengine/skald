@@ -25,6 +25,7 @@ LIMITS = [
     "maxSamplerAnisotropy",
     "maxMemoryAllocationSize",
     "maxBufferSize",
+    "maxPerSetDescriptors",
 ]
 WORK = [("GRAPHICS", "graphics"), ("COMPUTE", "compute"), ("TRANSFER", "transfer")]
 
