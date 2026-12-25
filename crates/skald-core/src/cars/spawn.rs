@@ -170,7 +170,7 @@ impl World {
     }
     /// Ein Auto verschwindet mit allem, was dazugehört
     pub(crate) fn scrap(&mut self, id: u32) {
-        let Some(v) = self.garage.as_mut().and_then(|g| g.cars.remove(&id)) else { return };
+        let Some(v) = self.garage.as_mut().and_then(|g| g.forget(id)) else { return };
         for t in v.things() {
             self.remove(t);
         }
@@ -178,6 +178,13 @@ impl World {
     }
 }
 impl Garage {
+    fn forget(&mut self, id: u32) -> Option<Vehicle> {
+        self.marks.forget(id);
+        self.cars.remove(&id)
+    }
+    pub(crate) fn repainted(&mut self, thing: u32) {
+        self.known.remove(&thing);
+    }
     pub fn dice(&mut self) -> u64 {
         self.seed = self.seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
         self.seed >> 16

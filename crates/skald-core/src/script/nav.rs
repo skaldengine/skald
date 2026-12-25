@@ -198,7 +198,7 @@ fn ways<M: UserDataMethods<NavU>>(m: &mut M) {
     m.add_method("danger", |lua, _, (at, radius, cost, secs): (V3, f32, Option<f32>, Option<f32>)| {
         with(lua, |w| {
             let d = Danger { at: at.0, radius, cost: cost.unwrap_or(5.0) };
-            w.ai.walk.dangers.push((d, w.time + secs.unwrap_or(4.0)));
+            w.ai.walk.dangers.push((d, w.time + f64::from(secs.unwrap_or(4.0))));
         })
     });
 }

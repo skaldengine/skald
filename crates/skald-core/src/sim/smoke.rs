@@ -116,7 +116,7 @@ impl Living {
             // Der Schein reicht vor die Kamera, auch wenn das Feuer hinter ihr brennt
             let up = self.roof(w, town, r) + 3.0;
             let (pos, _) = self.on_house(w, r, [0.0, up, 0.0], GLARE * 2.0).filter(|_| f > 0.0)?;
-            let t = w.time + r as f32 * 1.7;
+            let t = w.time as f32 + r as f32 * 1.7;
             let k = 0.85 + 0.1 * (t * 9.1).sin() * (t * 5.3).cos() + 0.05 * (t * 21.0).sin();
             let color = Vec3::new(1.0, 0.42, 0.12) * 150.0 * f * k;
             Some(Lamp { id: 5 << 60 | r as u64, pos, color, radius: 1.5, range: GLARE, ..Default::default() })

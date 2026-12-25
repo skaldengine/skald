@@ -14,11 +14,15 @@ static PACKAGES: [(&str, &str, &[&str]); 16] = [
     ("racing", "race", &["cars"]),
     ("planes", "fly", &[]),
     ("animals", "beast creature mount pack", &[]),
-    ("ai", "ai crowd parts/mind", &[]),
-    ("weapons", "ability ai/gunner arms shooter status", &["ai"]),
+    ("ai", "ai crowd parts/mind words/ai", &[]),
+    ("weapons", "ability ai/gunner arms shooter status words/weapons", &["ai"]),
     ("matches", "earshot match", &["weapons", "ai"]),
-    ("story", "cutscene dialogue story subtitles voice", &[]),
-    ("rpg", "act bag codex craft feats hints hud journal level map parts/offer quests quick shop skills", &["story"]),
+    ("story", "cutscene dialogue story subtitles voice words/story", &[]),
+    (
+        "rpg",
+        "act bag codex craft feats hints hud journal level map parts/offer quests quick shop skills words/rpg",
+        &["story"],
+    ),
     ("climbing", "traverse", &[]),
     ("simulation", "builder charts lines overview", &[]),
     ("platformer", "platformer", &[]),
@@ -26,7 +30,6 @@ static PACKAGES: [(&str, &str, &[&str]); 16] = [
     ("rhythm", "beat", &[]),
     ("dropped", "goods", &["rpg", "story", "matches", "weapons", "ai"]),
 ];
-const WORDS_OF_TEXTS: &str = "logic.luau";
 
 fn home(module: &str) -> Option<(&'static str, &'static [&'static str])> {
     let mut at = module;
@@ -95,17 +98,25 @@ fn crossings(file: &str, text: &str) -> Vec<String> {
 fn no_module_uses_what_its_package_does_not_need() {
     let all = modules();
     assert!(all.len() > 250, "only {} modules found", all.len());
-    let rest = all.iter().filter(|(file, _)| *file != WORDS_OF_TEXTS);
-    let wrong: Vec<String> = rest.flat_map(|(file, text)| crossings(file, text)).collect();
+    let wrong: Vec<String> = all.iter().flat_map(|(file, text)| crossings(file, text)).collect();
     assert!(wrong.is_empty(), "{} lines cross a border the wrong way:\n{}", wrong.len(), wrong.join("\n"));
 }
 #[test]
-fn the_words_of_texts_name_their_modules_only_in_their_table() {
+fn the_core_does_not_know_which_parts_a_package_brings() {
+    let of = |module: &str| home(module).is_some_and(|h| h.0 == "core");
     let all = modules();
-    let text = &all[WORDS_OF_TEXTS];
-    let table = text.split_once("local HOME = {").unwrap().1.split_once("\n}").unwrap().0;
-    assert!(!crossings(WORDS_OF_TEXTS, table).is_empty());
-    assert_eq!(crossings(WORDS_OF_TEXTS, &text.replace(table, "")), Vec::<String>::new());
+    let names = all.keys().filter_map(|f| f.strip_suffix(".luau"));
+    let foreign: Vec<&str> = names.filter(|n| !of(n)).filter_map(|n| n.strip_prefix("parts/")).collect();
+    assert!(foreign.contains(&"mind") && foreign.contains(&"offer"), "{foreign:?}");
+    let mut wrong = vec![];
+    for (file, text) in all.iter().filter(|(file, _)| of(file.trim_end_matches(".luau"))) {
+        for (n, line) in (1..).zip(text.lines()) {
+            let code = line.split("--").next().unwrap_or_default();
+            let named = foreign.iter().filter(|p| code.contains(&format!("\"{p}\"")));
+            wrong.extend(named.map(|p| format!("{file}:{n}: core names the part {p}")));
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 #[test]
 fn a_wrong_line_is_named() {

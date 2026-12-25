@@ -145,7 +145,8 @@ impl Swapchain {
         unsafe {
             self.gpu.wait_idle();
             let caps = self.caps()?;
-            let modes = self.sl.get_physical_device_surface_present_modes(self.gpu.phys, self.surface)?;
+            let mut modes = self.sl.get_physical_device_surface_present_modes(self.gpu.phys, self.surface)?;
+            modes.retain(|m| self.gpu.role.as_ref().is_none_or(|r| r.shows(*m)));
             let formats = self.sl.get_physical_device_surface_formats(self.gpu.phys, self.surface)?;
             let wide = hdr_format(&formats);
             self.can_hdr = wide.is_some();

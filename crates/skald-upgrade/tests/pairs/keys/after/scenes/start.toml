@@ -1,0 +1,17 @@
+[[object]]
+model = "crate"
+mover.path = [[0, 0, 0], [2, 0, 0]]
+mover.begin = 3
+[[object]]
+model = "sign"
+clip = { clip = "swing", mode = "loop" }
+spin = {}
+[[object]]
+prefab = "house"
+set.lift.mover.begin = 4
+set.gate.clip = { mode = "loop" }
+[[place]]
+name = "flags"
+model = "flag"
+clip = { clip = "wave", begin = 0.5 }
+rows = "0 0 0"

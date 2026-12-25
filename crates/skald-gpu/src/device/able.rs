@@ -1,6 +1,6 @@
 //! Kann die Karte solche Bilder? Vulkan verspricht nur wenige Formate. Den Rest hat bisher jede Karte, die Skald kennt,
 //! aber wo eines fehlt, soll ein Satz es sagen und nicht ein Absturz im Treiber. Gefragt wird je Art von Bild einmal.
-use super::{Gpu, ImageDesc};
+use super::{Gpu, ImageDesc, formats::abilities};
 use anyhow::{Result, bail, ensure};
 use ash::vk;
 use std::collections::HashMap;
@@ -30,10 +30,9 @@ const PLAIN: [vk::Format; 2] = [vk::Format::R32_UINT, vk::Format::D32_SFLOAT];
 fn missing(want: vk::ImageUsageFlags, have: vk::FormatFeatureFlags) -> Option<&'static str> {
     USES.iter().find(|u| want.contains(u.0) && !have.contains(u.1)).map(|u| u.2)
 }
-/// Kleinster Wert statt des mittleren: Damit prüft Skald, was verdeckt ist
-pub(super) fn finds_least(instance: &ash::Instance, phys: vk::PhysicalDevice) -> bool {
-    let f = unsafe { instance.get_physical_device_format_properties(phys, vk::Format::R32_SFLOAT) };
-    f.optimal_tiling_features.contains(vk::FormatFeatureFlags::SAMPLED_IMAGE_FILTER_MINMAX)
+
+fn within((edge, mips, layers): Most, most: u32, rows: u32) -> Most {
+    (edge.map(|e| e.min(most)), mips.min(most.ilog2() + 1), layers.min(rows))
 }
 
 impl Gpu {
@@ -61,14 +60,23 @@ impl Gpu {
     }
     fn ask_image(&self, d: &ImageDesc, ty: vk::ImageType, flags: vk::ImageCreateFlags) -> Result<Most> {
         let (i, tiling, card) = (&self.instance, vk::ImageTiling::OPTIMAL, &self.limits.name);
-        let have = unsafe { i.get_physical_device_format_properties(self.phys, d.format) }.optimal_tiling_features;
+        let have = abilities(i, self.phys, d.format, self.role.as_ref());
+        let lacks = missing(d.usage, have).filter(|_| flags.is_empty());
+        let cannot = |what: &str| {
+            format!("{card} cannot {what} pictures of the format {:?}, which '{}' needs.", d.format, d.name)
+        };
+        if self.role.is_some()
+            && let Some(what) = lacks
+        {
+            bail!(cannot(what));
+        }
         let r =
             unsafe { i.get_physical_device_image_format_properties(self.phys, d.format, ty, tiling, d.usage, flags) };
         let m = match r {
             Ok(m) => m,
             Err(vk::Result::ERROR_FORMAT_NOT_SUPPORTED) => {
-                if let Some(what) = missing(d.usage, have).filter(|_| flags.is_empty()) {
-                    bail!("{card} cannot {what} pictures of the format {:?}, which '{}' needs.", d.format, d.name);
+                if let Some(what) = lacks {
+                    bail!(cannot(what));
                 }
                 // Alles Einzelne kann sie, nur zusammen verneint es der Treiber: Dann entscheidet der Versuch
                 log::warn!("{card} may not support the picture '{}' with the format {:?}", d.name, d.format);
@@ -81,7 +89,8 @@ impl Gpu {
             log::warn!("{card} cannot smooth pictures of the format {:?}: '{}' may look coarse", d.format, d.name);
         }
         let e = m.max_extent;
-        Ok(([e.width, e.height, e.depth], m.max_mip_levels, m.max_array_layers))
+        let most = ([e.width, e.height, e.depth], m.max_mip_levels, m.max_array_layers);
+        Ok(self.role.as_ref().map_or(most, |r| within(most, r.edge(ty), r.limit("max_image_array_layers") as u32)))
     }
 }
 
@@ -96,5 +105,10 @@ mod tests {
         assert_eq!(missing(U::SAMPLED | U::STORAGE, have), Some("write from a shader to"));
         // Kopieren verlangt kein eigenes Zeichen
         assert_eq!(missing(U::TRANSFER_DST, F::empty()), None);
+    }
+    #[test]
+    fn a_played_card_takes_no_larger_pictures_than_the_real_one() {
+        assert_eq!(within(([32768, 32768, 1], 16, 4096), 16384, 2048), ([16384, 16384, 1], 15, 2048));
+        assert_eq!(within(([2048; 3], 12, 1), 16384, 2048), ([2048; 3], 12, 1));
     }
 }
