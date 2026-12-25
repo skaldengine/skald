@@ -32,6 +32,13 @@ impl Git {
     pub fn new() -> Self {
         Self::build("git", "https:ssh", "https://github.com")
     }
+    #[cfg(feature = "trial")]
+    pub fn trial(config: &std::path::Path) -> Self {
+        let mut git = Self::build("git", "file:https:ssh", "https://github.com");
+        git.extra.push(("GIT_CONFIG_NOSYSTEM".into(), "1".into()));
+        git.extra.push(("GIT_CONFIG_GLOBAL".into(), config.into()));
+        git
+    }
     pub(crate) fn build(program: &str, protocols: &'static str, hub: &str) -> Self {
         Self { program: program.into(), protocols, hub: hub.into(), extra: vec![] }
     }

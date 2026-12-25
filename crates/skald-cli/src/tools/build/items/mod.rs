@@ -11,6 +11,7 @@ use skald_core::{
     script::Game,
     world::CharDesc,
 };
+use skald_packages::is_hidden;
 use skald_render::Renderer;
 use std::{
     collections::BTreeMap,
@@ -62,7 +63,9 @@ impl Items {
         }
         for p in a.packs.list.iter() {
             let stays = ["scenes", "example", "check.luau", "folders.toml"].map(|n| p.dir.join(n));
-            for f in shipped(&p.dir).into_iter().filter(|f| !stays.iter().any(|s| f.starts_with(s))) {
+            let hidden = |f: &Path| f.strip_prefix(&p.dir).is_ok_and(is_hidden);
+            let all = shipped(&p.dir).into_iter();
+            for f in all.filter(|f| !stays.iter().any(|s| f.starts_with(s)) && !hidden(f)) {
                 let rel = f.strip_prefix(&p.dir)?.to_string_lossy().replace('\\', "/");
                 self.add(f, format!("games/{game}/packages/{}/{rel}", p.info.name));
             }

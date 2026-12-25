@@ -99,28 +99,102 @@ fn an_archive_needs_its_manifest_and_a_limit() {
     }
 }
 #[test]
-fn the_network_is_found_in_the_code_and_not_in_comments() {
-    for script in [
-        "local net = require('skald/net')",
-        "local net = require(\"@skald/net\")",
-        "local net = require [[skald/net]]",
-        "pcall(_net)",
-        "--[[ a ]] _net()",
-        "local a = '--' _net()",
-        "local a = \"\\\"--\" _net()",
-        "local a = [==[ ]] -- ]==] _net()",
-        "local a = `--` _net()",
-        "-- a\n_net()",
-        "--[==[ ]] ]==] _net()",
+fn a_script_that_is_cut_off_comes_to_an_end() {
+    for broken in ["--[[ a", "[==[", "'a", "\"\\", "[", "--", "`", "`{", "`{`{", "}", "`\\u{", "'\\z", "'\\x", "'\\"] {
+        assert!(!script::asks_for_network("luau", broken.as_bytes()), "{broken}");
+    }
+    script::code(&["`{".repeat(5000), "'\\z   ".repeat(5000), "--[".repeat(5000)].concat().into_bytes());
+}
+#[derive(serde::Deserialize)]
+struct Rules {
+    names: Two<String>,
+    together: Two<Vec<String>>,
+    packages: Two<String>,
+    scripts: Network<String>,
+    files: Network<BTreeMap<String, String>>,
+}
+#[derive(serde::Deserialize)]
+struct Two<T> {
+    fine: Vec<T>,
+    refused: Vec<T>,
+}
+#[derive(serde::Deserialize)]
+struct Network<T> {
+    network: Vec<T>,
+    quiet: Vec<T>,
+}
+fn rules() -> Rules {
+    serde_json::from_str(include_str!("../../tests/files/rules.json")).unwrap()
+}
+#[test]
+fn names_are_judged_as_in_the_repository_of_the_packages() {
+    let wrong = |paths: &[String]| {
+        let paths = paths.iter().map(|p| (p.as_str(), 0));
+        problems(paths.chain([("package.toml", 0)]))
+    };
+    let rules = rules();
+    for name in rules.names.fine {
+        assert!(wrong(std::slice::from_ref(&name)).is_empty(), "{name:?}");
+    }
+    for name in rules.names.refused {
+        assert!(!wrong(std::slice::from_ref(&name)).is_empty(), "{name:?}");
+    }
+    assert!(rules.together.fine.iter().all(|paths| wrong(paths).is_empty()));
+    assert!(rules.together.refused.iter().all(|paths| !wrong(paths).is_empty()));
+    let bad: Vec<_> = rules.packages.fine.iter().filter(|n| !crate::valid_name(n)).collect();
+    let good: Vec<_> = rules.packages.refused.iter().filter(|n| crate::valid_name(n)).collect();
+    assert!(bad.is_empty() && good.is_empty(), "{bad:?} {good:?}");
+}
+#[test]
+fn the_network_is_found_as_in_the_repository_of_the_packages() {
+    let rules = rules();
+    let missed: Vec<_> =
+        rules.scripts.network.iter().filter(|s| !script::asks_for_network("luau", s.as_bytes())).collect();
+    let too_much: Vec<_> =
+        rules.scripts.quiet.iter().filter(|s| script::asks_for_network("luau", s.as_bytes())).collect();
+    assert!(missed.is_empty() && too_much.is_empty(), "{missed:?} {too_much:?}");
+    let uses = |files: &BTreeMap<String, String>| {
+        let d = Scratch::new("rules");
+        for (path, text) in files {
+            d.put(path, text);
+        }
+        Contents::read(&d.0).unwrap().uses
+    };
+    for files in &rules.files.network {
+        assert_eq!(uses(files), ["network"], "{files:?}");
+    }
+    for files in &rules.files.quiet {
+        assert!(uses(files).is_empty(), "{files:?}");
+    }
+}
+#[test]
+fn a_module_that_brings_the_network_counts_like_the_network() {
+    for (script, uses) in [
+        ("require('skald/match')", true),
+        ("require('@skald/match/board/bag')", true),
+        ("require(\"skald/race/online\")", true),
+        ("require('skald/net')", true),
+        ("require('skald/matching')", false),
+        ("require('skald/match/names_of_mine')", false),
+        ("require('skald/race')", false),
+        ("require('skald/players')", false),
+        ("-- require('skald/match')", false),
     ] {
-        assert!(asks_for_network(script.as_bytes()), "{script}");
+        assert_eq!(script::asks_for_network("luau", script.as_bytes()), uses, "{script}");
     }
-    for script in
-        ["-- require('skald/net')", "--[[ _net() ]] a()", "--[=[\n]]\n_net() ]=]", "by_net()", "_nets()", "a.b", ""]
-    {
-        assert!(!asks_for_network(script.as_bytes()), "{script}");
-    }
-    for broken in ["--[[ a", "[==[", "'a", "\"\\", "[", "--", "`"] {
-        assert!(!asks_for_network(broken.as_bytes()), "{broken}");
-    }
+    assert!(script::asks_for_network("toml", b"run = \"local m = require('skald/goods')\""));
+}
+#[test]
+fn what_a_package_says_is_held_against_what_it_does() {
+    let d = Scratch::new("said");
+    let info = |head: &str| Manifest::parse(&format!("{head}\nname = 'a'\nversion = '1.0.0'")).unwrap();
+    let (quiet, open) = (info("format = 2"), info("format = 2\nuses = ['network']"));
+    d.put("package.toml", "");
+    let c = Contents::read(&d.0).unwrap();
+    assert!(c.unsaid(&quiet).is_empty() && c.unfound(&quiet).is_empty() && c.all_uses(&quiet).is_empty());
+    assert!(c.unsaid(&open).is_empty() && c.unfound(&open) == ["network"] && c.all_uses(&open) == ["network"]);
+    d.put("scripts/init.luau", "return require('@skald/match')");
+    let c = Contents::read(&d.0).unwrap();
+    assert!(c.unsaid(&quiet) == ["network"] && c.unsaid(&info("")).is_empty());
+    assert!(c.unsaid(&open).is_empty() && c.unfound(&open).is_empty() && c.all_uses(&open) == ["network"]);
 }

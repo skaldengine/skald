@@ -2,7 +2,7 @@ use crate::{Packages, scratch::Scratch};
 use std::collections::BTreeMap;
 
 fn load(place: &Scratch) -> Packages {
-    let wanted = [("lamps".to_string(), crate::Wish::of("1").unwrap())].into();
+    let wanted = toml::from_str("lamps = \"1\"").unwrap();
     Packages::load(&place.0, &place.0.join("game"), &wanted).unwrap()
 }
 fn place(name: &str) -> Scratch {

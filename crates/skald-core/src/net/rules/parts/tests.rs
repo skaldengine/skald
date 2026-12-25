@@ -1,5 +1,5 @@
 use super::Rules;
-use skald_packages::{Packages, Wish};
+use skald_packages::{Packages, source::Asked};
 use std::{collections::BTreeMap, fs, path::PathBuf};
 
 const LAMP: &str = "[thing.lamp]\nmatch = \"tag:lamp\"\nfields = { lit = \"yes/no\" }\n[state]\nnight = \"yes/no\"\n\
@@ -25,7 +25,7 @@ impl Place {
     }
     fn packs(&self, names: &[&str]) -> Packages {
         let wanted: String = names.iter().map(|n| format!("{n} = \"1\"\n")).collect();
-        let wanted: BTreeMap<String, Wish> = toml::from_str(&wanted).unwrap();
+        let wanted: BTreeMap<String, Asked> = toml::from_str(&wanted).unwrap();
         Packages::load(&self.0, &self.0.join("game"), &wanted).unwrap()
     }
 }
