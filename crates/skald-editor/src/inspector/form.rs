@@ -1,6 +1,7 @@
 //! Felder für mehrere Dinge zugleich. Jeder Zug an einem Regler ist ein Schritt für Rückgängig.
 //! Auch andere Bereiche dürfen das benutzen, z. B. die Umgebung.
 use super::{fits::fits, hints::Hint, many::once, names::PARTS, schema::Field, solid, value, values};
+use crate::named::Named;
 use crate::{
     editor::{Cx, Editor},
     theme::{self, ROW, icons, widgets},
@@ -157,6 +158,7 @@ pub fn row(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field) {
         let name = widgets::cut(ui, &f.title, 12.0, ink, left - 14.0);
         ui.painter().galley(r.left_center() + vec2(10.0, -name.size().y / 2.0), name, ink);
         let resp = resp.on_hover_ui(|ui| tip(ui, f));
+        resp.says(&f.title);
         resp.context_menu(|ui| values::menu(ui, cx, items, f, own));
         let w = all - left - 4.0 - 22.0;
         let top = r.right_top() + vec2(4.0, 0.0);
@@ -164,7 +166,7 @@ pub fn row(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field) {
         ui.scope_builder(place, |ui| {
             ui.set_width(w);
             ui.push_id(&f.path, |ui| {
-                if let Some(c) = value::ui(ui, cx, items, f, vals) {
+                if let Some(c) = ui.label_inputs_by(resp.id, |ui| value::ui(ui, cx, items, f, vals)) {
                     change(ui.ctx(), cx.ed, items, f, c);
                 }
             });
@@ -172,6 +174,7 @@ pub fn row(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field) {
         let r = Rect::from_min_size(egui::pos2(top.x + w + 2.0, top.y), vec2(20.0, ROW));
         if own {
             let b = ui.interact(r, ui.scope_id().with((&f.path, "reset")), Sense::click());
+            b.named(egui::Role::Button, &format!("Reset {}", f.title));
             let c = if b.hovered() { theme::ACCENT } else { theme::FAINT };
             let font = egui::FontId::proportional(12.5);
             ui.painter().text(r.center(), egui::Align2::CENTER_CENTER, icons::ARROW_U_UP_LEFT, font, c);

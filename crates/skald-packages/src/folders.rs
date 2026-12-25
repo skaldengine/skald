@@ -5,7 +5,7 @@ use std::{collections::BTreeMap, path::Path};
 use toml::{Table, Value};
 
 pub const FILE: &str = "folders.toml";
-const OF_ENGINE: [&str; 5] = ["scenes", "scripts", "prefabs", "bots", "packages"];
+const OF_ENGINE: [&str; 6] = ["scenes", "scripts", "prefabs", "screens", "bots", "packages"];
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Want {

@@ -1,6 +1,7 @@
 //! Ein Stück Karte zum Ausprobieren: Hier zeigt sich, ob Ränder, Füllung und Schmuck einer Kachel zusammenpassen.
 //! Es steht nirgends, nur im Editor.
 use super::read::{One, Set};
+use crate::named::Named;
 use crate::{
     editor::Cx,
     theme::{self, icons, widgets},
@@ -54,6 +55,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &Set, t: &One, laid: &Arc<TileSet>) {
         }
     });
     let (r, resp) = ui.allocate_exact_size(size * k, Sense::click_and_drag());
+    resp.named(egui::Role::Canvas, "Field to try the tiles");
     let g = ui.painter_at(r);
     g.rect_filled(r, 4.0, theme::WELL);
     let at = |p: Point| pos2(r.left() + p.x * k, r.bottom() - p.y * k);

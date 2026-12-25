@@ -10,6 +10,7 @@ mod length;
 mod modules;
 mod places;
 mod scenes;
+pub mod screens;
 mod sims;
 mod sounds;
 mod story;
@@ -60,6 +61,7 @@ pub fn check(root: &Workspace, game: &str, all: bool) -> Result<Vec<String>> {
     sims::sims(&a, &mut err);
     folders::folders(&a, &mut err);
     arms::packages(&a, &sounds, &mut err);
+    screens::screens(&a, &mut err);
     // Ohne vollständige Modelle lässt sich keine Szene starten
     if scenes::models(&mut a, all, &mut err) {
         scenes::scenes(&a, &sounds, &mut err);

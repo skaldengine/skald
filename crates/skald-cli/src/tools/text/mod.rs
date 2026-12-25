@@ -7,6 +7,7 @@ mod scripts;
 
 pub use check::{Kind, issues};
 
+use super::check::screens;
 use anyhow::{Context, Result, bail, ensure};
 use file::Entry;
 use skald_core::files::Workspace;
@@ -98,6 +99,10 @@ pub fn sources(a: &Assets) -> Result<Vec<Source>> {
                 put(format!("cutscene.who.{}", line_key("", who)), "name".into(), who.into());
             }
         }
+    }
+    for f in screens::files(a) {
+        let Some(s) = a.text(&f).ok().and_then(|t| skald_screen::read(&f, &t).ok()) else { continue };
+        s.phrases().into_iter().for_each(|p| put(p.key, f.clone(), p.text));
     }
     for (key, script, text) in scripts::texts(a) {
         put(key, script, text);

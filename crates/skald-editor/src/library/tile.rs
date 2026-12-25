@@ -1,5 +1,6 @@
 //! Ein Bild der Bibliothek: ziehen, doppelt klicken, Kontextmenü, Angaben.
 use super::Entry;
+use crate::named::Named;
 use crate::{
     asset::{Asset, AssetKind},
     editor::{Ask, Cx},
@@ -19,6 +20,7 @@ use std::collections::{BTreeMap, HashSet};
 /// Rückgabe: angeklickt
 pub fn ui(ui: &mut Ui, cx: &mut Cx, e: &Entry, size: Vec2, on: bool) -> bool {
     let (r, resp) = ui.allocate_exact_size(size, Sense::click_and_drag());
+    resp.named(egui::Role::Cell, &e.asset.name).on(on);
     if !ui.is_rect_visible(r) {
         return false;
     }

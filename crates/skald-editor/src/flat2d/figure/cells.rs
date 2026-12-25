@@ -4,6 +4,7 @@ use super::{
     read::Doc,
     strip,
 };
+use crate::named::Named;
 use crate::{editor::Cx, flat2d::Art, theme};
 use egui::{Align2, FontId, ScrollArea, Sense, Stroke, StrokeKind, Ui, vec2};
 use skald_core::scene::flat2d::Sheet;
@@ -25,6 +26,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, doc: &Doc, s: &Sheet, art: &Art) {
             ui.spacing_mut().item_spacing = vec2(3.0, 3.0);
             for c in 0..s.atlas.cells.len() as u32 {
                 let (r, a) = ui.allocate_exact_size(size, Sense::click());
+                a.named(egui::Role::Cell, &format!("Cell {c}")).on(used(c));
                 if !ui.is_rect_visible(r) {
                     continue;
                 }

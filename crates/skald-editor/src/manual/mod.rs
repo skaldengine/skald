@@ -2,6 +2,7 @@
 mod page;
 pub mod parse;
 
+use crate::named::Named;
 use crate::{
     action::Action,
     editor::Cx,
@@ -166,6 +167,7 @@ fn goal(parts: &[Part], head: &str) -> Option<String> {
 fn line(ui: &mut Ui, title: &str, more: &str, on: bool) -> bool {
     let high = if more.is_empty() { theme::ROW } else { 38.0 };
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), high), Sense::click());
+    resp.named(egui::Role::Row, title).on(on);
     if on || resp.hovered() {
         ui.painter().rect_filled(r, 4.0, if on { theme::SELECT } else { theme::HOVER });
     }

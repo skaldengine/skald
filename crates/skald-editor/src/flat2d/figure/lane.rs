@@ -4,6 +4,7 @@ use super::{
     read::{Doc, Piece, Sort},
     stage,
 };
+use crate::named::Named;
 use crate::{
     data::quoted,
     editor::Cx,
@@ -78,6 +79,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, doc: &Doc, d: &Drawn, q: &Piece) {
     clock(&g, all, secs, &x);
     let top = Rect::from_x_y_ranges(area.x_range(), all.top()..=all.top() + HEAD);
     let r = ui.interact(top, ui.scope_id().with("clock"), Sense::click_and_drag());
+    r.named(egui::Role::Slider, "Time").holds(&format!("{:.2} s", cx.ed.flat.figs.run.time()));
     if let Some(m) = r.interact_pointer_pos().filter(|_| r.dragged() || r.clicked()) {
         cx.ed.flat.figs.run.hold(t_of(m.x));
     }
@@ -86,6 +88,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, doc: &Doc, d: &Drawn, q: &Piece) {
         let line = Rect::from_x_y_ranges(all.x_range(), y..=y + ROW);
         title(ui, cx, &g, row, line);
         let back = ui.interact(line.with_min_x(area.left()), ui.scope_id().with(("back", row.path())), Sense::click());
+        back.named(egui::Role::Row, &format!("Keys of {}", row.path()));
         if let Some(m) = back.interact_pointer_pos().filter(|_| back.double_clicked()) {
             add(cx, q, row, p, d, t_of(m.x));
         }
@@ -127,6 +130,7 @@ fn title(ui: &Ui, cx: &mut Cx, g: &Painter, row: &Row, line: Rect) {
     let resp = ui.interact(r, ui.scope_id().with(("row", row.path())), Sense::click());
     let sort = if row.table == "show" { Sort::Part } else { Sort::Bone };
     let on = !row.of.is_empty() && cx.ed.flat.figs.pick.as_ref().is_some_and(|k| k.0 == sort && k.1 == row.of);
+    resp.named(egui::Role::Row, if row.of.is_empty() { "Events" } else { &row.of }).on(on);
     let back = match (on, resp.hovered()) {
         (true, _) => theme::SELECT,
         (_, true) => theme::HOVER,
@@ -157,6 +161,7 @@ fn key(ui: &Ui, cx: &mut Cx, q: &Piece, row: &Row, nr: usize, (g, line, secs, x,
     let at = pos2(x(t), line.center().y);
     let hit = Rect::from_center_size(at, vec2(12.0, ROW));
     let r = ui.interact(hit, ui.scope_id().with(("key", row.path(), nr)), Sense::click_and_drag());
+    r.named(egui::Role::GraphicsSymbol, &format!("Key of {}", row.path())).holds(&format!("{t} s"));
     let s = if r.hovered() || r.dragged() { 6.0 } else { 4.5 };
     let ink = if row.of.is_empty() { theme::CODE } else { theme::ACCENT };
     let four = vec![at - vec2(s, 0.0), at - vec2(0.0, s), at + vec2(s, 0.0), at + vec2(0.0, s)];
