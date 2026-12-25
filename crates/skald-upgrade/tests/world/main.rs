@@ -20,7 +20,9 @@ fn games() -> Vec<PathBuf> {
 }
 fn folder(game: &std::path::Path) -> Folder {
     let (space, name) = Workspace::of(root(), game);
-    Folder::open(&space, &name).unwrap()
+    let folder = Folder::open(&space, &name).unwrap();
+    overlay(&folder, &Files::new());
+    folder
 }
 fn upgraded(game: &std::path::Path) -> Files {
     let before = files(game).unwrap();
@@ -29,7 +31,18 @@ fn upgraded(game: &std::path::Path) -> Files {
 fn overlay(folder: &Folder, files: &Files) {
     let text = |bytes: &Vec<u8>| -> Arc<str> { Arc::from(&*String::from_utf8_lossy(bytes)) };
     let tables = files.iter().filter(|(f, _)| f.ends_with(".toml") && *f != "game.toml");
-    folder.unsaved.replace(tables.map(|(f, t)| (f.clone(), text(t))).collect::<BTreeMap<_, _>>());
+    let mut all: BTreeMap<_, _> = tables.map(|(f, t)| (f.clone(), text(t))).collect();
+    all.extend(pictures(&folder.game).into_iter().map(|p| (p, Arc::from(""))));
+    folder.unsaved.replace(all);
+}
+fn pictures(game: &std::path::Path) -> Vec<String> {
+    let files = files(game).unwrap();
+    let scenes = files.iter().filter(|(f, _)| f.starts_with("scenes/")).map(|(_, t)| String::from_utf8_lossy(t));
+    let names = |text: &str| -> Vec<String> {
+        let after = text.split("texture = \"").skip(1).filter_map(|t| t.split('"').next());
+        after.map(|n| format!("lights/{n}.png")).collect()
+    };
+    scenes.flat_map(|t| names(&t)).collect()
 }
 fn every_scene(check: impl Fn(&Folder, &Files, &str) -> Result<usize, String>) {
     let (mut wrong, mut count) = (vec![], 0);
@@ -45,6 +58,23 @@ fn every_scene(check: impl Fn(&Folder, &Files, &str) -> Result<usize, String>) {
     println!("{count} things compared");
     assert!(wrong.is_empty(), "{} scenes differ:\n{}", wrong.len(), wrong.join("\n"));
     assert!(count > 1000, "only {count} things were compared");
+}
+
+#[test]
+fn a_moved_or_changed_thing_is_noticed() {
+    let game = root().join("crates/skald-start/games/thirdperson");
+    let (folder, files) = (folder(&game), upgraded(&game));
+    let list = SceneDesc::files(&folder, "start");
+    let old = things::old(&mut SceneDesc::load(&folder, "start").unwrap());
+    let new = || read::new(&files, &list).unwrap();
+    things::compare(&old, &new()).unwrap();
+    let mut moved = new();
+    moved.iter_mut().rfind(|t| !t.more).unwrap().at.pos.x += 0.001;
+    assert!(things::compare(&old, &moved).is_err());
+    let mut other = new();
+    other.iter_mut().rfind(|t| !t.more).unwrap().value["glow"] = 0.5.into();
+    assert!(things::compare(&old, &other).is_err());
+    assert!(things::compare(&old[1..], &new()).is_err() && things::compare(&old, &new()[1..]).is_err());
 }
 
 #[test]
@@ -70,7 +100,7 @@ fn the_engine_reads_every_upgraded_scene_as_the_same_world() {
     }
     every_scene(|folder, files, scene| {
         let load = |form: &str| SceneDesc::load(folder, scene).map_err(|e| format!("the {form} form: {e:#}"));
-        folder.unsaved.replace(BTreeMap::new());
+        overlay(folder, &Files::new());
         let old = things::old(&mut load("old")?);
         overlay(folder, files);
         let new = things::old(&mut load("new")?);

@@ -13,5 +13,7 @@ without = ["crate"]
 [[prefab]]
 prefab = "house"
 set = { oven = { glow = 1, parts = { use = { text = "Bake" } } }, fence = { model = "wall" } }
+[[prefab]]
+prefab = "house"
 [prefab.set.door]
 tint = [1, 0, 0]

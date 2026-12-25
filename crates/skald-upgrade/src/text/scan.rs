@@ -61,9 +61,9 @@ pub fn scan(text: &str) -> Vec<Table> {
             }
             Some(_) => {
                 let (keys, end) = keys(text, at);
-                let from = blanks(text, end + 1);
+                let from = blanks(text, step(text, end));
                 let value = from..value_end(text, from);
-                at = line_end(text, value.end).max(at + 1);
+                at = line_end(text, value.end).max(step(text, at));
                 if let Some(table) = all.last_mut() {
                     table.entries.push(Entry { keys, value, lines: start..at });
                 }
@@ -77,9 +77,9 @@ pub fn items(text: &str, table: &Span) -> Vec<Entry> {
     while at + 1 < table.end {
         let start = at;
         let (keys, end) = keys(text, at);
-        let from = gap(text, end + 1);
+        let from = gap(text, step(text, end));
         let value = from..value_end(text, from);
-        at = gap(text, value.end).max(at + 1);
+        at = gap(text, value.end).max(step(text, at));
         all.push(Entry { keys, lines: start..value.end, value });
     }
     all
@@ -89,7 +89,7 @@ pub fn elements(text: &str, list: &Span) -> Vec<Span> {
     while at + 1 < list.end {
         let end = value_end(text, at);
         all.push(at..end);
-        at = gap(text, end).max(at + 1);
+        at = gap(text, end).max(step(text, at));
     }
     all
 }
@@ -143,6 +143,9 @@ fn keys(text: &str, mut at: usize) -> (Vec<Key>, usize) {
         }
         at = next + 1;
     }
+}
+fn step(text: &str, at: usize) -> usize {
+    at + text[at..].chars().next().map_or(1, char::len_utf8)
 }
 fn blanks(text: &str, at: usize) -> usize {
     let at = at.min(text.len());

@@ -49,8 +49,8 @@ impl Drop for Game {
         fs::remove_dir_all(&self.dir).ok();
     }
 }
-fn steps() -> Vec<String> {
-    let (game, all) = (Game::new("steps"), RefCell::new(vec![]));
+fn steps(name: &str) -> Vec<String> {
+    let (game, all) = (Game::new(name), RefCell::new(vec![]));
     game.write(&|s| {
         all.borrow_mut().push(s.to_string());
         Ok(())
@@ -74,7 +74,7 @@ fn a_whole_run_swaps_everything_and_keeps_the_old_files() {
 
 #[test]
 fn an_error_at_any_step_leaves_the_game_as_it_was() {
-    let all = steps();
+    let all = steps("steps_error");
     assert!(all.len() > 12 && all.last().unwrap() == "checked", "{all:?}");
     for at in &all {
         let game = Game::new("error");
@@ -86,7 +86,7 @@ fn an_error_at_any_step_leaves_the_game_as_it_was() {
 
 #[test]
 fn a_run_that_was_killed_is_taken_back_by_the_next_one() {
-    for at in steps() {
+    for at in steps("steps_killed") {
         let game = Game::new("killed");
         let died = catch_unwind(AssertUnwindSafe(|| {
             game.write(&|s| if s == at { std::panic::resume_unwind(Box::new(0)) } else { Ok(()) })

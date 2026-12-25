@@ -14,4 +14,6 @@ prefab = "house"
 # set.fence.model = "wall"
 set."kitchen/oven".glow = 1
 set."kitchen/oven".use = { text = "Bake" }
+[[object]]
+prefab = "house"
 set.door.tint = [1, 0, 0]
