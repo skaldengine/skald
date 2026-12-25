@@ -1,5 +1,5 @@
 //! Dem Weg folgen: in Bögen um Ecken, langsamer vor engen, sanft ankommen, anderen und Wänden ausweichen.
-use super::{Flight, Goal, Mover, Phase, Walk, flat};
+use super::{Flight, Goal, Mover, NEW, Phase, Walk, flat};
 use crate::{
     ai::Nav,
     world::{Event, World},
@@ -77,7 +77,7 @@ impl Walk {
             if !away {
                 return rest(m.vel);
             }
-            (m.phase, m.asks) = (Phase::Going, Some(0));
+            (m.phase, m.asks) = (Phase::Going, Some(NEW));
         }
         let (Some(path), Some(spot)) = (&mut m.path, m.spot) else { return rest(m.vel) };
         if near && m.phase == Phase::Going && (path.legs.len() < 24 || path.whole) && net.ray(spot, goal).wall.is_none()
@@ -93,7 +93,7 @@ impl Walk {
         let leg = (m.leg..m.leg + 10).find(on).or_else(|| (m.leg.saturating_sub(4)..m.leg).rev().find(on));
         match leg {
             Some(l) => m.leg = l,
-            None if m.asks.is_none() => m.asks = Some(0),
+            None if m.asks.is_none() => m.asks = Some(NEW),
             None => {}
         }
         let end = Spot { at: path.end, poly: path.legs.last().unwrap().poly };
@@ -115,7 +115,7 @@ impl Walk {
         if last && !path.whole && d < 0.35 {
             // Ein Zwischenziel ist nicht das Ende: gleich nachsehen, wie weit das Netz inzwischen reicht
             if m.part {
-                m.asks = m.asks.or(Some(0));
+                m.asks = m.asks.or(Some(NEW));
             } else {
                 m.phase = Phase::Blocked;
             }

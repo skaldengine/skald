@@ -208,7 +208,7 @@ impl Living {
     /// Die Menge, wie sie in diesem Bild steht
     pub(crate) fn crowd(&self, w: &World) -> Option<Crowd> {
         let part = self.sim.clock.part();
-        self.far.crowd.as_ref().filter(|c| !c.is_empty()).map(|c| c.at(part, part - self.moved, w.time))
+        self.far.crowd.as_ref().filter(|c| !c.is_empty()).map(|c| c.at(part, part - self.moved, w.time as f32))
     }
 }
 

@@ -84,8 +84,8 @@ macro_rules! plain {
     };
 }
 plain! {
-    time: f32, dt: f32, cam: Camera, sight: Option<Sight>, moods: Moods, cut: bool, shake: f32, fade: f32, rng: Rng,
-    drops: Vec<[f32; 4]>, input: Input, last_down: Bits, muted: Bits, time_scale: f32, hitstop: f32, lead: f32,
+    time: f64, dt: f32, cam: Camera, sight: Option<Sight>, moods: Moods, cut: bool, shake: f32, fade: f32, rng: Rng,
+    drops: Vec<[f32; 4]>, input: Input, last_down: Bits, muted: Bits, time_scale: f32, hitstop: f32, lead: f64,
     store: Map<String, Value>, next: u32, weather: Weather, seat_last: [Bits; SEATS.len()],
 }
 pub struct Kept {
@@ -232,7 +232,7 @@ impl World {
         let things = || copy(many, &k.things.iter().collect::<Vec<_>>());
         let (things, ()) = both(many, things, || p.go_back(&k.phys));
         self.put_things(k, things, many);
-        self.fx.go_back(k.sources.clone(), self.time - k.plain.time);
+        self.fx.go_back(k.sources.clone(), (self.time - k.plain.time) as f32);
         k.plain.put(self);
         self.decals.go_back(&k.decals);
         (self.ai.walk, self.ai.senses, self.ai.frame) = (k.walk.clone(), k.senses.clone(), k.frame);
@@ -257,7 +257,8 @@ impl World {
             p.go_back(k);
         }
         if let Some(r) = &mut self.reel {
-            r.go_back(k.plain.time, k.reel.as_ref());
+            let at = r.clock(k.plain.time);
+            r.go_back(at, k.reel.as_ref());
         }
         self.events.clear();
         self.others.births.iter_mut().for_each(Vec::clear);

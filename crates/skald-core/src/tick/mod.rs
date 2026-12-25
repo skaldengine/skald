@@ -44,7 +44,7 @@ impl World {
             1.0
         };
         self.dt = real * self.time_scale * k;
-        self.time += self.dt;
+        self.time += f64::from(self.dt);
         // Was zwischen zwei Bildern geschah, hat das Skript noch nicht gemeldet bekommen
         self.events.retain(|e| matches!(e, Event::Zone { .. } | Event::Setting { .. } | Event::Language { .. }));
         self.listen();

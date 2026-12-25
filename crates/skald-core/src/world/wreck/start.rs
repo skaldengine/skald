@@ -87,7 +87,7 @@ impl World {
         };
         let model = self.entities[i].model.clone();
         let lift = vec![0.0; chips.len()];
-        let (clumps, creaked) = (vec![lump], f32::MIN);
+        let (clumps, creaked) = (vec![lump], f64::MIN);
         let (truss, fall) = Default::default();
         let (busy, slick) = (0, 0.0);
         let w = Wreck { shards, model, scale, chips, bonds, clumps, kind, busy, slick, lift, creaked, truss, fall };

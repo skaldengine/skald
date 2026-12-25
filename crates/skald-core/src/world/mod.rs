@@ -122,7 +122,7 @@ pub struct World {
     pub scene: SceneDesc,
     pub scene_name: String,
     pub weather: Weather,
-    pub time: f32,
+    pub time: f64,
     pub dt: f32,
     pub cam: Camera,
     pub panes: Panes,
@@ -209,7 +209,7 @@ pub struct World {
     /// Nahtlos gewechselt, der Renderer weiß es noch nicht
     pub moved: Option<Moved>,
     /// Was die Uhr für Wind, Wolken und Wellen der Spielzeit dieser Szene voraus ist
-    pub lead: f32,
+    pub lead: f64,
     pub quit: bool,
     pub store: serde_json::Map<String, serde_json::Value>,
     pub store_dirty: bool,
@@ -262,7 +262,7 @@ pub struct World {
 impl World {
     /// Uhr für alles, was über einen nahtlosen Szenenwechsel hinweg gleichmäßig weiterläuft
     pub fn clock(&self) -> f32 {
-        self.time + self.lead
+        (self.time + self.lead) as f32
     }
     pub fn materials_of(&self, model: &str) -> &[String] {
         self.models.get(model).map_or(&[], |m| &m.materials)

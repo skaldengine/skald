@@ -257,7 +257,7 @@ pub(super) fn frame(
     }
     let r = s.frame_with(input, swap, Some(top))?;
     let p = &mut ed.play;
-    p.time = s.e.game.world.borrow().time;
+    p.time = s.e.game.world.borrow().time as f32;
     p.captured &= s.error.is_none();
     p.error.clone_from(&s.error);
     Ok(r)

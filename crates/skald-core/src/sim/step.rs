@@ -18,7 +18,7 @@ impl World {
         l.settle(self);
         let new = l.paint.as_mut().map_or(vec![], |p| p.fit(&l.sim));
         self.clear_plants(&mut l, &new);
-        l.recolor(self.time);
+        l.recolor(self.time as f32);
         l.smoke(self);
         l.part_crowd(self);
         let all: Vec<Happening> = l.sim.events.drain(..).collect();

@@ -39,6 +39,9 @@ impl World {
         all.sort_by(|a, b| a.0.total_cmp(&b.0));
         all.into_iter().map(|d| d.1).collect()
     }
+    pub fn seconds(&self) -> f64 {
+        (self.time * 1e3).round() / 1e3
+    }
     /// Zustand als JSON. `filter`: Teil des Namens oder Modells, oder ein Tag.
     pub fn query(&self, filter: &str) -> Value {
         let wanted = |e: &&Entity| {
@@ -53,7 +56,7 @@ impl World {
         let lamps: Vec<_> = self.places().flat_map(|s| &s.light).collect();
         let mut j = json!({
             "scene": self.scene_name,
-            "time": self.time,
+            "time": self.seconds(),
             "camera": { "pos": round(self.cam.pos), "target": round(self.cam.target), "fov": self.cam.fov },
             "fade": self.fade,
             "entities": e,
