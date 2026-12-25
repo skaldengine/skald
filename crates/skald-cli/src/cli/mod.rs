@@ -1,6 +1,8 @@
 //! Die Kommandozeile von `skald`: welche Unterbefehle es gibt und wer sie ausführt.
 mod run;
 mod shot;
+#[cfg(test)]
+mod told;
 mod trial;
 pub mod values;
 mod win;
