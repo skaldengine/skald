@@ -39,11 +39,11 @@ mod tests {
         std::fs::write(&d, "a file where the folder should be").unwrap();
         let (mut s, p) = (Settings::builtin(), d.join("settings.toml"));
         let mut prefs = Prefs::new(&s);
-        s.saved.welcomed = true;
+        s.saved.preset = "low".into();
         prefs.keep(&s, &p, true);
         std::fs::remove_file(&d).unwrap();
         prefs.keep(&s, &p, true);
-        assert!(std::fs::read_to_string(&p).unwrap().contains("welcomed"));
+        assert!(std::fs::read_to_string(&p).unwrap().contains("low"));
         std::fs::remove_dir_all(&d).unwrap();
     }
 }
