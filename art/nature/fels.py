@@ -1,5 +1,3 @@
-"""Felsbrocken und Schneeklumpen"""
-
 import bpy
 import numpy as np
 
@@ -12,7 +10,7 @@ def rock_mesh(seed, sub=7, stretch=(1, 0.8, 0.6)):
     d = v.copy()
     p = v * np.array(stretch)
     o = rn.uniform(0, 50, 3)
-    for _ in range(13):  # chipped planes
+    for _ in range(13):
         n = rn.normal(size=3)
         n /= np.linalg.norm(n)
         k = rn.uniform(0.55, 0.88) * np.linalg.norm(np.array(stretch) * n)
@@ -27,7 +25,6 @@ def rock_mesh(seed, sub=7, stretch=(1, 0.8, 0.6)):
 
 
 def blobs(centers, radii, voxel, name, mat, coll, seed=0):
-    """merge snow blobs into one lumpy skin with a voxel remesh"""
     v, f = ico(2)
     n = len(centers)
     V = (v[None] * radii[:, None, None] * np.array([1, 1, 0.8]) + centers[:, None]).reshape(-1, 3)

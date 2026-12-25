@@ -1,4 +1,3 @@
-//! Aussehen der Schlüssel aus `docs/en/shaders.md`, die in Szenen stehen: `[[compute]]` und `[[screen]]`.
 use super::Hint::{self, *};
 
 pub const STEPS: &[(&str, &str, &str, Hint)] = &[

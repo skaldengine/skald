@@ -1,15 +1,11 @@
-//! Gegrabenes als Bytes, für den Spielstand und für Mitspieler, die später kommen.
 use super::{COUNT, Dug, FULL, Piece, SIDE};
 use anyhow::{Context, Result, ensure};
 use std::sync::Arc;
 
-/// Ändert sich mit dem Aufbau
 const FORM: u8 = 1;
-/// Ort, Höhen, was offen liegt
 const EACH: usize = 8 + COUNT * 3;
 
 impl Dug {
-    /// Alles in Teilen von höchstens so vielen Stücken, jeder für sich lesbar. Leer: nichts
     pub fn pack(&self, most: usize) -> Vec<Vec<u8>> {
         let all: Vec<_> = self.all.iter().collect();
         let part = |some: &[(&super::At, &Arc<Piece>)]| {
@@ -18,7 +14,6 @@ impl Dug {
             for (at, p) in some {
                 b.extend(at.0.to_le_bytes());
                 b.extend(at.1.to_le_bytes());
-                // Der Unterschied zum Nachbarn ist klein und packt sich gut
                 let last = |k: usize| if k % SIDE > 0 { p.y[k - 1] } else { 0 };
                 p.y.iter().enumerate().for_each(|(k, y)| b.extend(y.wrapping_sub(last(k)).to_le_bytes()));
                 b.extend(p.bare);
@@ -27,7 +22,6 @@ impl Dug {
         };
         all.chunks(most.max(1)).map(part).collect()
     }
-    /// Einen Teil dazunehmen. Was er enthält, gilt statt dem, was hier dort lag
     pub fn unpack(&mut self, packed: &[u8]) -> Result<()> {
         let b = zstd::bulk::decompress(packed, 1 + FULL * EACH).context("the dug ground is damaged")?;
         let (form, rest) = b.split_first().context("the dug ground is empty")?;
@@ -42,7 +36,6 @@ impl Dug {
             }
             p.bare.copy_from_slice(&c[8 + COUNT * 2..]);
             let at = (int(0), int(4));
-            // Weiter draußen liegt keine Landschaft, und es gäbe Überläufe
             let far = |v: i32| v.unsigned_abs() > 1 << 20;
             ensure!(!far(at.0) && !far(at.1), "the dug ground lies outside of every land");
             self.put(at, Arc::new(p));

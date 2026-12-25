@@ -1,5 +1,3 @@
-//! Haltungen eines Skeletts auf die Knochen einer Figur legen, auch wenn deren Arme und Beine anders stehen oder
-//! andere Längen haben. Das Umrechnen ist je Knochen eine feste Drehung.
 use super::super::{animator::Frame, rig::Rig};
 use glam::{Quat, Vec3};
 use skald_asset::motion::{BonePose, Human as H, Skeleton};
@@ -8,9 +6,7 @@ use std::sync::Arc;
 #[derive(Clone, Debug)]
 pub struct RigMap {
     pub skel: Arc<Skeleton>,
-    /// Knochen der Figur, `None`: hat sie nicht
     pub bone: Vec<Option<usize>>,
-    /// Dreht die Ruhelage der Figur in die des Skeletts
     turn: Option<Vec<Quat>>,
 }
 impl RigMap {
@@ -29,7 +25,6 @@ impl RigMap {
         let rest = skel.rest();
         let mut turn = vec![Quat::IDENTITY; H::COUNT];
         for k in 0..2 {
-            // Richtung jedes Glieds in Ruhe: die der Figur auf die des Skeletts drehen
             for (i, j) in [
                 (H::CLAV[k], H::ARM[k]),
                 (H::ARM[k], H::FORE[k]),
@@ -47,12 +42,10 @@ impl RigMap {
         let plain = turn.iter().all(|q| q.angle_between(Quat::IDENTITY) < 2e-3);
         Self { skel: Arc::new(skel), bone, turn: (!plain).then_some(turn) }
     }
-    /// Kein Mensch: Knochen gleichen Namens, ohne Umrechnen
     pub fn by_name(rig: &Rig, skel: Arc<Skeleton>) -> Self {
         let bone = skel.names.iter().map(|n| rig.bone(n)).collect();
         Self { skel, bone, turn: None }
     }
-    /// Eine Haltung des Skeletts für diese Figur umrechnen
     pub fn fit(&self, p: &mut BonePose) {
         let Some(t) = &self.turn else { return };
         for (i, q) in p.rot.iter_mut().enumerate() {
@@ -60,17 +53,14 @@ impl RigMap {
             *q = up.inverse() * *q * t[i];
         }
     }
-    /// Dasselbe für die Finger der Hand `k`
     pub(super) fn fit_hand(&self, k: usize, fingers: &mut [Quat]) {
         let Some(t) = self.turn.as_ref().map(|t| t[H::HAND[k]]) else { return };
         fingers.iter_mut().for_each(|q| *q = t.inverse() * *q * t);
     }
-    /// Dasselbe für ein Ding in der rechten Hand
     pub(super) fn fit_thing(&self, (p, q): (Vec3, Quat)) -> (Vec3, Quat) {
         let t = self.turn.as_ref().map_or(Quat::IDENTITY, |t| t[H::HAND[1]].inverse());
         (t * p, t * q)
     }
-    /// Haltung aus den Knochen in der Welt ablesen
     pub(in super::super) fn read(&self, f: &Frame, global: &[(Quat, Vec3)], out: &mut BonePose) {
         out.rot.resize(self.skel.len(), Quat::IDENTITY);
         let back = f.ry.inverse();
@@ -89,8 +79,6 @@ impl RigMap {
             out.root = back * (global[b].1 - f.i.pos) / f.u;
         }
     }
-    /// Was `write` geschrieben hat, um `by` verschieben: dasselbe, wie es mit einer anderen Hüfte neu zu schreiben,
-    /// solange sich keine Drehung geändert hat
     pub(in super::super) fn shift(&self, by: Vec3, global: &mut [(Quat, Vec3)]) {
         for (b, up) in self.bone.iter().zip(&self.skel.parent) {
             if let Some(b) = b.filter(|_| *up < 0 || self.bone[*up as usize].is_some()) {
@@ -98,7 +86,6 @@ impl RigMap {
             }
         }
     }
-    /// Haltung in die Knochen der Figur schreiben
     pub(in super::super) fn write(&self, f: &Frame, p: &BonePose, global: &mut [(Quat, Vec3)]) {
         for i in 0..self.skel.len() {
             let Some(b) = self.bone[i] else { continue };

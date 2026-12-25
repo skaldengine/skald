@@ -1,4 +1,3 @@
--- Hinter der Figur. "shoulder" ist dieselbe Ansicht näher daran, mit Zielen.
 local V = {
     keys = {
         dist = 4.2, height = 1.45, side = 0.35, fov = 52, pitch = 12, low = -25, high = 62, zoom = { 2, 7 },
@@ -23,7 +22,6 @@ function V:tick(dt, input)
     self.fov = fov
     local dir = self.aim(self.yaw - self.kick_side, self.pitch - self.kick_up)
     local right, side = self:right(), o.side
-    -- An einer Wand neben der Figur rückt die Schulter heran
     local hit = side ~= 0 and world:ray(mid, right * math.sign(side), math.abs(side) + 0.25)
     if hit then side = math.sign(side) * math.max(hit.dist - 0.25, 0) end
     local s = self:ease(mid, 14, 6, dt) + right * side

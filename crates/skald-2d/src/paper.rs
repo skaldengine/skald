@@ -1,7 +1,5 @@
-//! Ein gelesenes Bild im Hauptspeicher.
 use anyhow::{Context, Result, ensure};
 
-/// RGBA, Zeile für Zeile von oben
 #[derive(Clone, Debug, PartialEq, Default)]
 pub struct Paper {
     pub w: u32,
@@ -15,13 +13,11 @@ impl Paper {
     pub fn filled(w: u32, h: u32, c: [u8; 4]) -> Self {
         Self { w, h, px: c.repeat((w * h) as usize) }
     }
-    /// PNG oder JPEG
     pub fn read(bytes: &[u8]) -> Result<Self> {
         let i = image::load_from_memory(bytes).context("cannot read this picture")?.into_rgba8();
         ensure!(i.width() <= 16384 && i.height() <= 16384, "the picture is larger than 16384 points");
         Ok(Self { w: i.width(), h: i.height(), px: i.into_raw() })
     }
-    /// Dazu das erste Bild einer Datei aus Aseprite, ohne ihre Normalen und ihr Leuchten
     pub fn open(bytes: &[u8]) -> Result<Self> {
         match crate::aseprite::still(bytes) {
             Some(all) => all?.into_iter().next().flatten().context("this file has no picture"),
@@ -38,7 +34,6 @@ impl Paper {
         let o = ((y * self.w + x) * 4) as usize;
         self.px[o..o + 4].copy_from_slice(&c);
     }
-    /// Ausschnitt `from` (x, y, Breite, Höhe) nach `to` kopieren
     pub fn put(&mut self, src: &Paper, from: [u32; 4], to: [u32; 2]) {
         let n = (from[2] * 4) as usize;
         for y in 0..from[3] {
@@ -47,7 +42,6 @@ impl Paper {
             self.px[b..b + n].copy_from_slice(&src.px[a..a + n]);
         }
     }
-    /// Ist in diesem Ausschnitt überhaupt etwas zu sehen?
     pub fn is_clear(&self, r: [u32; 4]) -> bool {
         (0..r[3]).all(|y| (0..r[2]).all(|x| self.at(r[0] + x, r[1] + y)[3] == 0))
     }

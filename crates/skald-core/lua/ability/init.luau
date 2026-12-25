@@ -1,5 +1,3 @@
--- Fähigkeiten: Kosten, Abklingzeit, Wirkzeit, Ziele, Effekte, Zustände. Für Spiele jeder Art, siehe
--- docs/en/abilities.md. Kein Zufall und keine Uhr: gleiche Eingaben, gleiches Ergebnis.
 local combat = require("skald/combat")
 local desc = require("skald/ability/desc")
 local buffs = require("skald/ability/buffs")
@@ -13,7 +11,6 @@ U.__index = U
 
 M.load, M.define, M.check, M.define_buff, M.keys = desc.load, desc.define, desc.check, desc.define_buff, desc.kind
 
--- Was eine Figur kann. Entsteht beim ersten Fragen
 function M.of(e, quiet)
     local u = by_id[e.id]
     if u or quiet then return u end
@@ -42,12 +39,10 @@ function M.alive(e)
     local h = parts.of(e, "health")
     return not (h and h.dead)
 end
--- Schaden und Heilung. Ein Spiel darf beides ersetzen
 function M.hurt(e, amount, x)
     if not e.alive then return end
     local f = combat.of(e)
     if not f then
-        -- `over`: Schaden mit der Zeit. Er macht nicht unverwundbar und lässt niemanden zucken
         local o = { by = x.by, dir = x.dir, over = x.over, kind = x.desc and x.desc.type }
         require("skald/health").hurt(e, amount, o)
         return
@@ -63,7 +58,6 @@ function M.heal(e, amount)
         f:heal(amount)
     end
 end
--- Wen eine Fähigkeit überhaupt treffen kann
 function M.bodies()
     local out = {}
     for _, f in combat.list do
@@ -77,7 +71,6 @@ end
 
 local foe, sees = require("skald/ability/run")(M, by_id)
 
--- Vorräte ------------------------------------------------------------------
 function U:pool(name, o)
     o = o or {}
     local p = { max = o.max or 100, regen = o.regen or 0, wait = o.wait or 0, since = 99 }
@@ -117,7 +110,6 @@ function U:reset()
     end
 end
 
--- Benutzen -----------------------------------------------------------------
 function U:can(name, o)
     o = o or {}
     local a, c = desc.load(name), self.s.cool[name]
@@ -151,7 +143,6 @@ end
 local function phase(u, k, at)
     if not u.e.alive then return end
     local a = desc.load(k.name)
-    -- Ein Ziel, das inzwischen fort ist: dorthin, wo es zuletzt stand
     local on = k.target
     if on and on.alive then k.last = on.pos end
     M.run(a.effect, u, {
@@ -178,10 +169,8 @@ local function finish(u, how)
     u.s.recover = a.recover
     emit("ability", { u = u, name = k.name, phase = how or "end" })
 end
--- o: { pos, dir, target, from }. true, oder false und warum
 function U:use(name, o)
     o = o or {}
-    -- sure: Ein anderer hat es schon geprüft, hier wird es nur gezeigt
     local ok, why = true, nil
     if o.sure then self.s.casting, self.s.recover = nil, 0 else ok, why = self:can(name, o) end
     local a = desc.load(name)
@@ -205,7 +194,6 @@ function U:use(name, o)
     if a.cast <= 0 and self.s.casting == k then M.advance(self, 0) end
     return true
 end
--- Bewegung am Anfang. `skald/shooter` nimmt dafür eine Ebene, damit die Beine weiterlaufen
 function M.act(u, a) u.e:play(a.clip, { fade = 0.1 }) end
 function U:release()
     if self.s.casting then self.s.casting.held = false end
@@ -214,7 +202,6 @@ function U:interrupt(why)
     local k = self.s.casting
     if k and table.find(desc.load(k.name).breaks, why) then finish(self, "broken") end
 end
--- Anteil am Tempo, solange etwas läuft
 function U:pace()
     local k = self.s.casting
     return if k then desc.load(k.name).move else 1
@@ -229,7 +216,6 @@ function M.advance(u, dt)
         k.done = true
         phase(u, k, "cast")
         emit("ability", { u = u, name = k.name, phase = "cast" })
-        -- Der eigene Effekt darf ihn schon beendet haben
         if u.s.casting ~= k then return end
         if k.hold <= 0 then return finish(u) end
     end

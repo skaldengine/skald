@@ -1,11 +1,8 @@
-//! Eingabefelder für Text. Er gilt erst, wenn man fertig ist: Halbe Namen und halbe Bedingungen stünden sonst im Spiel.
 use egui::{Key, TextEdit, Ui, vec2};
 
-/// Eine Zeile. Rückgabe: der neue Text, sobald man das Feld verlässt
 pub fn line(ui: &mut Ui, now: &str, same: bool) -> Option<String> {
     field(ui, now, same, false)
 }
-/// Mehrere Zeilen, das Feld wächst mit
 pub fn long(ui: &mut Ui, now: &str, same: bool) -> Option<String> {
     field(ui, now, same, true)
 }
@@ -22,7 +19,6 @@ fn field(ui: &mut Ui, now: &str, same: bool, many: bool) -> Option<String> {
     }
     ui.data_mut(|d| d.remove::<String>(id));
     let esc = ui.input(|i| i.key_pressed(Key::Escape));
-    // Verschiedene Werte und nichts getippt: Alle behalten ihren
     (r.lost_focus() && !esc && t != old).then_some(t)
 }
 
@@ -30,7 +26,6 @@ fn field(ui: &mut Ui, now: &str, same: bool, many: bool) -> Option<String> {
 mod tests {
     use super::*;
     use egui::{Context, RawInput};
-    /// Ein Bild lang mit diesem Text im Feld. `focus`: Wer das Feld danach noch hat
     fn frame(ctx: &Context, now: &str, same: bool, typed: Option<&str>, focus: bool) -> Option<String> {
         let mut out = None;
         let _ = ctx.run_ui(RawInput::default(), |ui| {
@@ -52,7 +47,6 @@ mod tests {
         assert_eq!(frame(&ctx, "a", false, None, true), None);
         assert_eq!(frame(&ctx, "a", false, None, false), None);
         assert_eq!(frame(&ctx, "a", false, None, false), None);
-        // Wer etwas tippt, meint alle
         frame(&ctx, "a", false, None, true);
         assert_eq!(frame(&ctx, "a", false, Some("b"), false).as_deref(), Some("b"));
     }

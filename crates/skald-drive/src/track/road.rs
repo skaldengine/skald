@@ -1,5 +1,3 @@
-//! Die Straße: eine Mittellinie aus Stationen je Meter und wo ein Punkt der Welt darauf liegt. Höhe und Steigung sind
-//! gerechnet, nicht aus Dreiecken, deshalb rollt es sich auch bei 300 km/h glatt.
 use super::{
     desc::{KerbDesc, TrackDesc},
     spline::{Spline, ease},
@@ -11,20 +9,14 @@ use glam::{Vec2, Vec3};
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Station {
     pub p: Vec3,
-    /// Richtung in der Ebene und Steigung nach vorn
     pub t: Vec2,
     pub slope: f32,
-    /// Krümmung, positiv nach rechts, 1/m
     pub k: f32,
     pub half: f32,
-    /// Quergefälle als Tangens, positiv: rechts tiefer
     pub bank: f32,
-    /// So weit reicht der eigene Boden neben der Straße, links und rechts
     pub out: [f32; 2],
-    /// Nummer des Kerbs + 1
     pub kerb: [u8; 2],
 }
-/// Kerb und Streifen mit festen Metern
 #[derive(Clone, Debug)]
 pub struct Kerb {
     pub from: f32,
@@ -41,7 +33,6 @@ pub struct Patch {
     pub gap: f32,
     pub surface: u8,
 }
-/// Ein Ort auf der Strecke: Meter entlang, Meter quer (rechts positiv)
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Place {
     pub s: f32,
@@ -52,18 +43,15 @@ pub struct Road {
     pub desc: TrackDesc,
     pub list: Vec<Station>,
     pub len: f32,
-    /// Abstand der Stationen
     pub step: f32,
     pub kerbs: Vec<Kerb>,
     pub patches: Vec<Patch>,
-    /// Start und Ziel in Metern
     pub start: f32,
     pub(super) surfaces: [u8; 4],
     pub(super) grid: super::grid::Grid,
 }
 
 impl Road {
-    /// `ground` liefert die Höhe des Geländes für Punkte ohne eigene Höhe
     pub fn new(desc: &TrackDesc, all: &Surfaces, ground: &dyn Fn(f32, f32) -> f32) -> Result<Self> {
         let mut knots = desc.knots()?;
         if desc.closed {
@@ -80,7 +68,6 @@ impl Road {
         let (x, z) = (line(&of(&|k| k.x)), line(&of(&|k| k.z)));
         let y = line(&of(&|k| k.y.unwrap_or_else(|| ground(k.x, k.z))));
         let (width, bank) = (of(&|k| k.width * 0.5), of(&|k| k.bank.to_radians().tan()));
-        // Weglänge zu jedem Wert des Parameters, fein aufsummiert
         let end = at[at.len() - 1];
         ensure!(end < 100_000.0, "points: a track is at most 100 km long, this one has {:.0} km", end / 1000.0);
         let n = (end * 8.0).ceil() as usize;
@@ -118,7 +105,6 @@ impl Road {
                 (s.t, s.slope, s.bank) = (-s.t, -s.slope, -s.bank);
             }
             if desc.closed {
-                // Die erste Station bleibt die erste
                 list.rotate_right(1);
                 start = len - start;
             }
@@ -150,7 +136,6 @@ impl Road {
         Ok(r)
     }
     pub fn wrap(&self, s: f32) -> f32 {
-        // Fast immer schon richtig, und Teilen mit Rest ist teuer
         if (0.0..self.len).contains(&s) {
             s
         } else if self.desc.closed {
@@ -159,7 +144,6 @@ impl Road {
             s.clamp(0.0, self.len)
         }
     }
-    /// Weg von `a` nach `b`, bei einem Rundkurs der kürzere, rückwärts negativ
     pub fn gap(&self, a: f32, b: f32) -> f32 {
         let d = b - a;
         if self.desc.closed { d - (d / self.len).round() * self.len } else { d }
@@ -170,7 +154,6 @@ impl Road {
         }
         (s - from).rem_euclid(self.len) <= to - from
     }
-    /// Zwei Stationen und der Anteil der zweiten
     pub(super) fn pair(&self, s: f32) -> (&Station, &Station, f32) {
         let n = self.list.len();
         let x = self.wrap(s) / self.step;
@@ -184,7 +167,6 @@ impl Road {
         };
         (&self.list[i], &self.list[j], (x - i as f32).clamp(0.0, 1.0))
     }
-    /// Nur Lage, Richtung und Krümmung, für die Suche nach dem Lot
     pub(super) fn foot(&self, s: f32) -> (Vec2, Vec2, f32) {
         let (a, b, x) = self.pair(s);
         let (l, y) = (self.step, 1.0 - x);
@@ -193,7 +175,6 @@ impl Road {
         let p = flat(a.p) * (y2 * (1.0 + 2.0 * x)) + flat(b.p) * (x2 * (3.0 - 2.0 * x));
         (p + (a.t * (x * y2) - b.t * (x2 * y)) * l, a.t.lerp(b.t, x).normalize_or(a.t), a.k + (b.k - a.k) * x)
     }
-    /// Station an beliebiger Stelle, Lage kubisch
     pub fn at(&self, s: f32) -> Station {
         let (a, b, x) = self.pair(s);
         let (l, y) = (self.step, 1.0 - x);

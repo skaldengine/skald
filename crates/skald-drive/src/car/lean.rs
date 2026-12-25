@@ -1,32 +1,24 @@
-//! Motorräder: Aus der Lenkung wird eine Schräglage, aus der Schräglage der Bogen. Der Fahrer hält das Gleichgewicht mit
-//! einem Moment um die Längsachse, das begrenzt ist. Reicht es nicht, weil ein Reifen rutscht, liegt er.
 use super::{Car, body::Push, wheel::Roll};
 use crate::{G, smooth, surface::Surfaces};
 use glam::{Mat3, Vec3};
 
 impl Car {
-    /// Schräglage gegen das Lot, nach rechts positiv
     pub fn slant(&self) -> f32 {
         let (right, up) = (self.s.rot * Vec3::X, self.s.rot * Vec3::Y);
         (-right.y).atan2(up.y)
     }
-    /// So weit darf er es gerade legen: bis zu den Rasten, mit Hilfe nur so weit, wie die Reifen halten
     fn deepest(&self) -> f32 {
         let Some(l) = &self.desc.lean else { return 0.0 };
-        // Was sein Gewicht hilft, kommt zur Schräglage der Maschine dazu
         let most = l.most.to_radians() + self.full_hang();
         let hold = (self.grip.iter().sum::<f32>() / (self.desc.mass * G)).clamp(0.15, 2.0);
-        // Wer bremst, hat weniger für die Kurve übrig
         let safe = (hold * 0.9 * (1.0 - 0.4 * self.pedals.brake)).atan().min(most);
         most + (safe - most) * if self.pedals.pilot { 1.0 } else { self.help.steer }
     }
-    /// Engster Bogen bei diesem Tempo, 1/m: langsam durch den Einschlag, schnell durch die Schräglage
     fn tightest(&self) -> f32 {
         let v = self.speed();
         let lock = self.desc.steering.lock.to_radians().tan() / self.desc.wheelbase;
         lock.min(G * self.deepest().tan() / (v * v).max(0.5))
     }
-    /// Stellung der Lenkung, mit der es diesen Bogen fährt. `bend`: 1/m, rechts positiv
     pub fn ask(&self, bend: f32) -> f32 {
         if self.desc.belts.is_some() {
             return self.ask_belts(bend);
@@ -36,8 +28,6 @@ impl Car {
         }
         (bend / self.tightest().max(1e-4)).clamp(-1.0, 1.0)
     }
-    /// So weit rutschen die Reifen quer über ihren besten Schräglauf hinaus, im Bogenmaß, nach außen in einer
-    /// Rechtskurve positiv
     fn adrift(&self, all: &Surfaces) -> f32 {
         let over = |a: usize| {
             let (t, w) = (&self.tyres[a], &self.s.wheels);
@@ -47,8 +37,6 @@ impl Car {
         };
         over(0) + over(1)
     }
-    /// Lenkung eines Motorrads: `s.lean` ist die Neigung von Maschine und Fahrer zusammen, die er will, der Lenker folgt
-    /// der wirklichen
     pub(super) fn lean_in(&mut self, all: &Surfaces, h: f32) {
         let Some(l) = self.desc.lean else { return };
         let v = self.speed().max(0.0);
@@ -61,14 +49,11 @@ impl Car {
         let slant = self.slant();
         let now = (slant + self.hang()).clamp(-1.2, 1.2);
         let k = bend + (G * now.tan() / (v * v).max(1.0) - bend) * smooth(3.0, 9.0, v);
-        // Dreht es schon so schnell, wie es zu diesem Bogen gehört? Sonst etwas mehr oder weniger. Je schneller, desto
-        // mehr davon braucht der Schräglauf des Vorderreifens
         let turns = if v > 3.0 { -self.s.spin.y / v } else { k };
         let l = self.desc.wheelbase;
         let lock = self.desc.steering.lock.to_radians();
         let more = (k - turns) * (0.5 + 0.03 * v * v / (G * l));
         let want = (l * (k + more) * slant.clamp(-1.2, 1.2).cos()).atan();
-        // Rutscht ein Rad, dreht sich der Lenker dorthin, wohin es wirklich geht. Sonst stellt es sich quer und wirft ab
         let sure = if self.pedals.pilot { 1.0 } else { self.help.steer };
         let want = (want - self.adrift(all) * sure * smooth(5.0, 10.0, v)).clamp(-lock, lock);
         let most = 6.0 * h;
@@ -77,7 +62,6 @@ impl Car {
             self.s.wheels[i].steer = if i < 2 { self.s.steer } else { 0.0 };
         }
     }
-    /// Der Fahrer hält es in der Schräglage, die er will
     pub(super) fn balance(&mut self, p: &mut Push, b: &Mat3, rolls: &[Roll; 4]) {
         let Some(l) = self.desc.lean else { return };
         let now = self.slant();
@@ -92,7 +76,6 @@ impl Car {
         let ahead = -b.z_axis;
         let on = rolls.iter().any(|r| r.touch.is_some());
         let quick = l.quick.to_radians();
-        // In der Luft bleibt nur, was der Körper hergibt
         let goal = self.s.lean - self.hang();
         let (want, share) = if on { (goal, 1.0) } else { (goal * 0.5, 0.25) };
         let rate = ((want - now) * 5.0).clamp(-quick, quick);
@@ -110,20 +93,15 @@ impl Car {
             self.level(p, b);
         }
     }
-    /// Im Sprung: Das Hinterrad verlässt die Kante später und wirft die Nase nach unten. Gewicht, Gas und Bremse des
-    /// Fahrers fangen das ab, damit beide Räder fast zugleich landen
     fn level(&self, p: &mut Push, b: &Mat3) {
         let v = self.s.vel;
         let nose = (-b.z_axis.y).clamp(-1.0, 1.0).asin();
         let path = v.y.atan2(v.with_y(0.0).length().max(1.0));
         let rate = ((path * 0.25 - nose) * 4.0).clamp(-1.5, 1.5);
         let push = self.fixed.inertia.x * 10.0 * (rate - self.s.spin.dot(b.x_axis));
-        // Je mehr vom Gewicht der Fahrer ist, desto mehr kann er: Auf dem Fahrrad ist er fast alles
         let most = self.desc.mass * G * (0.1 + 0.3 * self.desc.lean.map_or(0.0, |l| l.rider));
         p.t += b.x_axis * push.clamp(-most, most);
     }
-    /// Gas und Bremse so, dass kein Rad die Straße verlässt, und in Schräglage so, dass auf jedem genug Last für seinen
-    /// Teil der Kurve bleibt. Ohne Hilfen steigt es
     pub(super) fn both_wheels(&self, gas: f32, brake: f32) -> (f32, f32) {
         let front = self.grip[0] + self.grip[1];
         let all = front + self.grip[2] + self.grip[3];
@@ -133,7 +111,6 @@ impl Car {
         let d = &self.desc;
         let mu = (all / (d.mass * G)).max(0.2);
         let bend = self.slant().tan().abs() / mu * 0.8;
-        // `part`: Anteil der Querkraft, der auf dieses Rad fällt, egal wie leicht es gerade ist
         let light = |share: f32, part: f32| {
             let need = (bend * part).min(0.32);
             1.0 - smooth(0.05 + need, 0.16 + need * 0.9, share)
@@ -177,7 +154,6 @@ mod tests {
         let c = ride(0.5, "asphalt", 80.0, 2.5, Pedals { steer: 0.6, throttle: 0.25, ..Default::default() });
         let (lean, v) = (c.slant(), c.speed());
         assert!((0.3..0.85).contains(&lean), "{}", lean.to_degrees());
-        // Im Gleichgewicht gehört zu jeder Schräglage ein Bogen
         let should = crate::G * (lean + c.hang()).tan() / v;
         assert!((-c.s.spin.y / should - 1.0).abs() < 0.2, "{} instead of {should}", -c.s.spin.y);
         let left = ride(0.5, "asphalt", 80.0, 2.5, Pedals { steer: -0.6, throttle: 0.25, ..Default::default() });

@@ -1,6 +1,3 @@
-"""Malt die Oberfläche aus cache/menu/*.ui (crates/skald-core/tests/menubild.rs), so wie shaders/ui.slang es täte.
-python art/lab/einstellungen/menubild.py [Hintergrund.png]      Bilder nach cache/menu/*.png"""
-
 import glob, sys
 import numpy as np
 from PIL import Image

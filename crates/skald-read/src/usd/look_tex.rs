@@ -1,59 +1,44 @@
-//! Woher ein Wert eines Materials kommt: Er steht da, oder eine Kette aus Verbindungen führt zu einem Bild oder zu den
-//! Farben der Ecken.
 use super::{Val, nodes::Build};
 use crate::gltf::Channel;
 use image::RgbaImage;
 use serde_json::{Value, json};
 
-/// Länger ist keine Kette
 const FAR: usize = 32;
 
 pub enum Source<'a> {
     None,
     Value(&'a Val),
     Picture(Tex),
-    /// Farben der Ecken mit diesem Namen
     Tint(String),
 }
-/// Ein Bild an einem Wert
 #[derive(Clone)]
 pub struct Tex {
-    /// Nummer in `images`
     pub image: usize,
-    /// Farbkanal, 0 bis 3
     pub from: usize,
-    /// Nur ein Kanal, keine Farbe
     pub single: bool,
     scale: [f32; 4],
     bias: [f32; 4],
-    /// UV-Satz und Lage, wie glTF sie schreibt
     place: Value,
 }
 impl Tex {
-    /// Faktor für rot, grün, blau und Deckkraft
     pub fn factor(&self) -> [f64; 4] {
         self.scale.map(|s| (s as f64).clamp(0.0, 1e4))
     }
     pub fn channel(&self) -> Channel {
         let (by, up) = (self.scale[self.from], self.bias[self.from]);
-        // 1 − x: Glätte statt Rauheit
         Channel { image: self.image, from: self.from, by: by.abs(), flip: by < 0.0 && up > 0.0 }
     }
-    /// Verweis auf eine Textur an dieser Stelle
     pub fn link(&self, texture: usize) -> Value {
         let mut j = self.place.clone();
         j["index"] = texture.into();
         j
     }
 }
-/// Ende einer Kette von Verbindungen
 enum End<'a> {
     Value(Option<&'a Val>),
-    /// Pfad eines Knotens und welcher seiner Ausgänge gemeint ist
     Node(String, String),
 }
 impl<'a> Build<'a> {
-    /// Vom Eingang eines Knotens bis zum nächsten, der etwas tut. Dazwischen liegen Gruppen
     fn follow(&self, path: &str, name: &str) -> End<'a> {
         let (mut path, mut name) = (path.to_string(), name.to_string());
         for _ in 0..FAR {
@@ -73,7 +58,6 @@ impl<'a> Build<'a> {
             End::Node(..) => None,
         }
     }
-    /// Der Knoten an einem Ausgang
     pub fn shader(&self, path: &str, name: &str) -> Option<String> {
         match self.follow(path, name) {
             End::Node(p, _) => Some(p),
@@ -115,11 +99,9 @@ impl<'a> Build<'a> {
             place: self.spot(&to, uvs),
         })
     }
-    /// Name der Werte, die ein Leser holt
     fn reads(&self, path: &str) -> Option<String> {
         self.value(path, "inputs:varname")?.text().map(String::from)
     }
-    /// UV-Satz und Lage eines Bilds
     fn spot(&self, tex: &str, uvs: &[String]) -> Value {
         let mut j = json!({"texCoord": 0});
         let (mut path, mut name) = (tex.to_string(), "inputs:st");
@@ -140,14 +122,12 @@ impl<'a> Build<'a> {
             };
             let turn = self.value(&to, "inputs:rotation").and_then(|v| v.num()).unwrap_or(0.0).to_radians() as f32;
             let ([x, y], [sx, sy]) = (two("inputs:translation", [0.0; 2]), two("inputs:scale", [1.0; 2]));
-            // v zählt hier von unten, in glTF von oben. Beides eingesetzt bleibt dieser Versatz
             let at = [x - sy * turn.sin(), 1.0 - sy * turn.cos() - y];
             j["extensions"]["KHR_texture_transform"] = json!({"offset": at, "rotation": turn, "scale": [sx, sy]});
             (path, name) = (to, "inputs:in");
         }
         j
     }
-    /// Ein Bild, das es in der Datei so nicht gibt, als Textur
     pub fn made(&mut self, img: RgbaImage) -> usize {
         self.out.doc.made.push(img.into());
         let i = self.out.doc.add("images", json!({"made": self.out.doc.made.len() - 1}));

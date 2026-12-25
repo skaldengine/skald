@@ -1,4 +1,3 @@
-//! `skald net sim`: wie sich ein Spiel an einer schlechten Leitung anfühlt, in Zahlen.
 use super::Weather;
 use crate::tools::test::{bot_scene, scene as scene_of};
 use anyhow::{Context, Result, ensure};
@@ -10,23 +9,27 @@ use std::time::Instant;
 pub struct Opts {
     #[command(flatten)]
     line: Weather,
-    /// Scene, default is the one of the bot or the start scene of the game
-    #[arg(long)]
+    #[arg(long, help = "Scene, default is the one of the bot or the start scene of the game")]
     scene: Option<String>,
-    /// Bot from bots/ that plays for everybody. Default: one that names the scene and has a '-- net:' line
-    #[arg(long)]
+    #[arg(
+        long,
+        help = "Bot from bots/ that plays for everybody. Default: one that names the scene and has a '-- net:' line"
+    )]
     bot: Option<String>,
-    /// Game time
-    #[arg(long, default_value_t = 20.0)]
+    #[arg(long, default_value_t = 20.0, help = "Game time")]
     seconds: f32,
-    /// People who only watch, besides the players
-    #[arg(long, default_value_t = 0)]
+    #[arg(long, default_value_t = 0, help = "People who only watch, besides the players")]
     watchers: usize,
-    /// The server leaves after so many seconds. With hand_over in net.toml a player goes on
-    #[arg(long, value_name = "SECONDS")]
+    #[arg(
+        long,
+        value_name = "SECONDS",
+        help = "The server leaves after so many seconds. With hand_over in net.toml a player goes on"
+    )]
     host_leaves: Option<f32>,
-    /// Everything goes through a relay, as if no router let anybody in. The way becomes twice as long
-    #[arg(long)]
+    #[arg(
+        long,
+        help = "Everything goes through a relay, as if no router let anybody in. The way becomes twice as long"
+    )]
     relay: bool,
 }
 pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {

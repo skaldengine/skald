@@ -1,11 +1,8 @@
-//! Wie ein gewöhnliches Modell brechen könnte, für das noch niemand etwas aufgeschrieben hat: aus den Namen seiner
-//! Materialien, seiner Größe und seinen losen Teilen.
 use super::{BreakDesc, PartDesc, Stuff};
 use crate::{RawMesh, mesh::loose_parts};
 use glam::Vec3;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
-/// Teile von Wörtern, an denen man einen Stoff erkennt. Der erste Treffer gilt: „Dachziegel“ sind Ton, kein Stein
 const NAMES: [(Stuff, &[&str]); 5] = [
     (Stuff::Glass, &["glass", "window", "glas", "fenster", "crystal"]),
     (
@@ -19,23 +16,18 @@ const NAMES: [(Stuff, &[&str]); 5] = [
     (Stuff::Metal, &["metal", "iron", "steel", "copper", "brass", "bronze", "gold", "silver", "eisen", "nail"]),
     (Stuff::Stone, &["stone", "brick", "rock", "concrete", "marble", "plaster", "mortar", "wall", "stein", "mauer"]),
 ];
-/// Ab dieser Größe ist es ein Bauwerk, m
 const TALL: f32 = 2.5;
 
-/// Was sich über ein Modell sagen lässt, bevor es zum ersten Mal bricht
 #[derive(Clone, Debug)]
 pub struct Guess {
     pub desc: BreakDesc,
     pub size: Vec3,
-    /// Lose Teile des Netzes, und wie viele davon Löcher haben
     pub parts: usize,
     pub open: usize,
-    /// Materialien: Name, m² und der Stoff, den ihr Name verrät
     pub materials: Vec<(String, f32, Option<Stuff>)>,
 }
 
 impl Stuff {
-    /// Der Stoff, nach dem ein Material klingt
     pub fn named(material: &str) -> Option<Self> {
         let m = material.to_lowercase();
         NAMES.iter().find(|(_, words)| words.iter().any(|w| m.contains(w))).map(|n| n.0)
@@ -53,7 +45,6 @@ impl RawMesh {
         }
         let seen = self.materials.iter().zip(&area).filter(|m| *m.1 > 0.0);
         let materials: Vec<_> = seen.map(|(n, a)| (n.clone(), *a, Stuff::named(n))).collect();
-        // Woraus das meiste ist, gilt für alles, was keinen sprechenden Namen hat
         let mut by_kind: BTreeMap<Stuff, f32> = BTreeMap::new();
         for (_, a, k) in &materials {
             k.iter().for_each(|k| *by_kind.entry(*k).or_default() += a);
@@ -78,7 +69,6 @@ impl RawMesh {
         }
         Guess { desc, size, parts, open, materials }
     }
-    /// Teile, an deren Oberfläche etwas fehlt: Dort hat jede Kante nur auf einer Seite ein Dreieck
     fn open_parts(&self, part: &[usize]) -> usize {
         let key = |i: u32| self.vertices[i as usize].pos.map(|x| (x as f64 * 2e4).round() as i64);
         let mut edges: HashMap<([i64; 3], [i64; 3]), (i32, usize)> = HashMap::new();
@@ -98,7 +88,6 @@ impl RawMesh {
 }
 
 impl BreakDesc {
-    /// Der Eintrag für `breakables.toml`, nur mit dem, was nicht ohnehin gilt
     pub fn to_toml(&self, name: &str) -> anyhow::Result<String> {
         let key = |n: &str| match n.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-') && !n.is_empty()
         {
@@ -122,7 +111,6 @@ mod tests {
     use super::*;
     use crate::{Vertex, pack_normal};
 
-    /// Würfel mit halber Kante 0,5 an diesen Orten, jeder aus einem eigenen Material. `lid`: mit Deckel
     fn cubes(all: &[(&str, Vec3)], lid: bool) -> RawMesh {
         let mut m = RawMesh { materials: all.iter().map(|a| a.0.to_string()).collect(), ..Default::default() };
         for (k, (_, at)) in all.iter().enumerate() {

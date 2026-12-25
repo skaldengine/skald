@@ -1,4 +1,3 @@
-//! Von oben ans Seil: rückwärts über die Kante, dann hängt sie daran.
 use super::{APART, Swing, room};
 use crate::traverse::{
     ctx::{Ctx, Me, level, yaw_of},
@@ -10,7 +9,6 @@ use crate::world::CLIMB;
 use glam::Vec3;
 
 impl Swing {
-    /// Ein Seil, das neben den Füßen über eine Kante hinabhängt
     pub fn from_top(me: &Me, dir: Vec3, cx: &Ctx) -> Option<Way> {
         let s = cx.s;
         let ropes = cx.w.entities.of(CLIMB).filter_map(|e| Some((e.id, e.rope.as_deref()?)));
@@ -26,13 +24,11 @@ impl Swing {
         near.sort_by(|a, b| a.0.total_cmp(&b.0));
         let (_, id, c) = near.into_iter().next()?;
         let out = level(c.p[0] - me.pos).normalize_or(dir);
-        // Wo kein sauberer Rand zu fühlen ist, zeigt das Seil selbst, wo es hinabgeht
         let l = cx.brink(me, out).or_else(|| {
             let (edge, d) = (c.p[0].with_y(me.pos.y), level(c.p[0] - me.pos).length());
             let past = edge + out * 0.35 * s + Vec3::Y * 0.3 * s;
             (d < 0.95 * s && cx.floor(past, 1.8 * s).is_none()).then_some(Lip { p: edge, n: out, id: 0 })
         })?;
-        // Hände knapp unter der Kante, die Füße stehen darunter an der Wand
         let at = (c.p[0].y - l.p.y + 0.12 * s).clamp(0.5 * s, (c.len - 0.3).max(0.5 * s));
         if !room(c, at, me) {
             return None;
@@ -52,7 +48,6 @@ impl Swing {
         }
         Some(w)
     }
-    /// Ruhig am Seil, `at` Meter unter seinem Anfang
     pub fn hold(id: u32, at: f32, me: &Me, cx: &Ctx) -> Option<Self> {
         Some(Self::new(id, at, super::cord(id, cx)?.at(at), me, false))
     }

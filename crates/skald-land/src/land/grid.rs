@@ -1,4 +1,3 @@
-//! Die Schichten, die das ganze Land auf einmal brauchen, auf seinem Raster ausrechnen.
 use super::{beyond::beyond, lake_near, maps};
 use crate::{
     desc::{LandDesc, LayerDesc, LayerKind},
@@ -13,28 +12,22 @@ use anyhow::{Context, Result, ensure};
 use glam::Vec2;
 use std::time::Instant;
 
-/// Was das Raster ergibt. Das hebt der Zwischenspeicher auf
 pub(super) struct Whole {
     pub field: Field,
     pub shore: Option<Field>,
-    /// Bis zum Horizont, grob
     pub far: Option<Field>,
     pub lakes: Vec<Lake>,
     pub rivers: Vec<Line>,
-    /// Zu jeder Schicht, die an jeder Stelle für sich gilt, siehe [`Form::level`]
     pub levels: Vec<f32>,
     pub notes: Vec<String>,
-    /// Sekunden je Schicht
     pub took: Vec<(String, f32)>,
 }
-/// Seen merken sich ihre Punkte, bis der Abstand zum Ufer daraus wird
 struct Marks {
     v: Vec<u8>,
     lakes: Vec<Lake>,
     shore: Option<Field>,
 }
 
-/// So viele Schichten gehören auf das Raster: bis zur letzten, die es braucht oder nach dem Gefälle davor fragt
 pub(super) fn split(on: &[(usize, &LayerDesc)]) -> usize {
     let whole = on.iter().rposition(|l| l.1.kind.whole()).map_or(0, |i| i + 1);
     let asks = on.iter().rposition(|l| {
@@ -62,7 +55,6 @@ pub(super) fn form(
     let mask = Mask::new(&l.place, &Known { lines, lakes, volumes: None }, seed).with_context(what)?;
     Form::new(l, mask, seed, &shape::Ground { size: d.size, sea: d.sea, height, image }).with_context(what)
 }
-/// Alles, was das ganze Land braucht
 pub(super) fn grid(
     d: &LandDesc,
     on: &[(usize, &LayerDesc)],
@@ -84,7 +76,6 @@ pub(super) fn grid(
         let old = f.clone();
         let facts = l.place.moist.is_some() || l.place.light.is_some() || l.place.curve.is_some();
         let maps = facts.then(|| maps::of(&f, &lines, m.shore.as_ref()));
-        // Nach dem Gefälle des Hangs fragen, nicht nach dem jeder Rinne darin
         let calm = (l.place.slope.is_some() || l.place.faces.is_some()).then(|| old.blurred(2, 2));
         let field = Some(calm.as_ref().unwrap_or(&old));
         let lakes = m.shore.as_ref();
@@ -119,7 +110,6 @@ pub(super) fn grid(
                 note_cut(&way, &old, &l.name, &mut notes);
                 let line = Line::river(&l.name, way, r);
                 f.fill(|p, h| shape::carve(p, h, &line, &r, true, shore.map_or(f32::MAX, |s| s.linear(p))));
-                // Sein Ufer darf das Bett dessen nicht verschütten, in den er mündet
                 for (o, r) in lines[flat.len()..].iter().filter_map(|o| Some((o, o.river.as_ref()?))) {
                     f.fill(|p, h| shape::carve(p, h, o, r, false, f32::MAX));
                 }
@@ -148,7 +138,6 @@ pub(super) fn grid(
     let levels = early.iter().map(Form::level).collect();
     Ok(Whole { field: f, shore: m.shore, far, lakes: m.lakes, rivers, levels, notes, took })
 }
-/// Schichten, die das ganze Raster auf einmal ändern
 fn rain(f: &mut Field, l: &LayerDesc, d: &LandDesc, seed: u32, mask: Option<&Field>) {
     let sea = d.sea.unwrap_or(f32::MIN);
     match l.kind {
@@ -173,11 +162,9 @@ fn rain(f: &mut Field, l: &LayerDesc, d: &LandDesc, seed: u32, mask: Option<&Fie
         }
     }
 }
-/// Abstand zum Ufer, im See negativ
 fn shore(f: &Field, mark: &[u8]) -> Field {
     let mut out = distance(f, |i| mark[i] != 0);
     let deep = distance(f, |i| mark[i] == 0);
-    // Das Ufer liegt zwischen den Punkten
     out.v.iter_mut().zip(&deep.v).for_each(|(a, b)| *a = if *a > 0.0 { *a - f.step * 0.5 } else { f.step * 0.5 - *b });
     out
 }

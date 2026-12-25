@@ -1,12 +1,9 @@
-"""Trockenes Gras, Stroh und Nadelstreu"""
-
 import numpy as np
 
 from .netz import Netz, V, blatt, rohr, weg
 
 
 def gras(seed, n=150, R=0.42, H=0.62):
-    """Büschel aus hohem, trockenem Gras, vom Schnee niedergedrückt"""
     r = np.random.RandomState(seed)
     B = Netz("drygrass")
     w0 = r.uniform(0, 6.28)
@@ -55,7 +52,6 @@ def stroh(seed):
 
 
 def nadeln(seed):
-    """Was unter Bäumen auf dem Schnee liegt: Nadeln, Zweigstücke, Zapfenschuppen"""
     r = np.random.RandomState(seed)
     N, Z = Netz("nadelstreu"), Netz("twig")
     for k in range(620):

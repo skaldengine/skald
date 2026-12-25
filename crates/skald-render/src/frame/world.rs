@@ -1,5 +1,3 @@
-//! Die Raytracing-Welt: Netze der Figuren nachführen, dann alle Dinge eintragen. Steht alles still, bleibt sie, wie sie
-//! ist, bewegt sich wenig, wird sie nur angepasst.
 use super::{
     Mirror,
     figures::Skins,
@@ -10,27 +8,19 @@ use anyhow::Result;
 use skald_gpu::{Accel, Buffer, Cmd, Gpu, TlasInstance};
 use std::{ops::Range, sync::Arc};
 
-/// So oft nacheinander wird eine Welt höchstens angepasst: Mit jedem Mal liegen ihre Kästen etwas schlechter
 const REFITS: u32 = 16;
-/// Und nur, solange sich höchstens einer von so vielen Einträgen bewegt hat
 const FEW: usize = 8;
-/// So viele Einträge fasst die Liste auf der Karte mindestens
 const LEAST: usize = 256;
 
-/// Zwischenspeicher für die Netze der Figuren: am Anfang, und so viel höchstens, damit alle auf einmal hineinpassen
 const SCRATCH: [u64; 2] = [4 << 20, 64 << 20];
 
-/// Zwischenspeicher für diese Netze: für alle zusammen, solange das nicht zu viel wird, sonst in mehreren Schüben. Das
-/// größte muss immer hinein
 fn scratch(all: impl Iterator<Item = u64>) -> u64 {
     let (sum, most) = all.fold((0, 0), |(s, m), n: u64| (s + n + 256, m.max(n + 256)));
     match sum {
         0 => 0,
-        // In großen Schritten, damit er nicht mit jeder neuen Figur neu entsteht
         n => n.next_power_of_two().min(SCRATCH[1]).max(most),
     }
 }
-/// Das Netz der Figur `s` für die Strahlen, fein oder grob
 fn mesh(res: &Resources, s: u32, near: bool) -> &Accel {
     let k = &res.skinned[s as usize];
     let found = if near { &k.near } else { &k.far };
@@ -43,9 +33,6 @@ enum Way {
     Refit,
     Build,
 }
-/// Was hat sich gegenüber `old` getan? `parts`: Stücke von `new`, die anders sind. `meshes`: Seither entstand oder änderte
-/// sich ein Netz. `refits`: So oft wurde seit dem letzten Bau angepasst. `exact`: Das Bild darf nicht davon abhängen, was
-/// vorher war
 fn way(
     (old, new): (&[TlasInstance], &[TlasInstance]),
     parts: &[Range<usize>],
@@ -61,13 +48,11 @@ fn way(
     if exact || refits >= REFITS || old.len() != new.len() || !few() || !same() { Way::Build } else { Way::Refit }
 }
 
-/// Eine Welt mit der Liste, aus der sie entsteht
 struct Side {
     accel: Arc<Accel>,
     scratch: Buffer,
     list: Option<Buffer>,
     card: Mirror<TlasInstance>,
-    /// Stand der Welt und aller Netze, als sie zuletzt dran war
     turns: u64,
     meshes: u64,
     refits: u32,
@@ -86,17 +71,14 @@ impl Side {
         }
         Ok(())
     }
-    /// Geänderte Einträge hinauf. Rückgabe: was danach mit der Welt zu tun ist
     fn send(&mut self, cmd: &Cmd, all: &[TlasInstance], exact: bool) -> Way {
         let Some(list) = &self.list else { return Way::Stay };
         let (parts, meshes) = (self.card.news(all), cmd.gpu.meshes_built());
-        // Ein anderes Bild trug inzwischen seine Dinge ein, oder das letzte ging nie ab
         let mine = self.card.is_there() && self.accel.turns() == self.turns;
         let way = match mine {
             true => way((self.card.old(), all), &parts, meshes != self.meshes, self.refits, exact),
             false => Way::Build,
         };
-        // Auch ohne Stücke: Fiel nur hinten etwas weg, ist die Liste jetzt kürzer
         self.card.send(cmd, list, all, &parts);
         self.meshes = meshes;
         way
@@ -112,7 +94,6 @@ impl Side {
 
 pub struct World {
     all: Side,
-    /// Nur das Durchsichtige: So kostet die Frage, was das Licht unterwegs einfärbt, fast nichts
     clear: Side,
     blas_scratch: Buffer,
 }
@@ -126,17 +107,14 @@ impl World {
         })
     }
 
-    /// Adresse der Welt des Durchsichtigen
     pub fn clear(&self) -> u64 {
         self.clear.accel.addr
     }
-    /// Beim nächsten Mal entsteht alles neu
     pub fn forget(&mut self) {
         self.all.card.forget();
         self.clear.card.forget();
     }
 
-    /// Platz für alle Einträge, und Zwischenspeicher für die Netze der Figuren
     pub fn make_room(&mut self, gpu: &Gpu, res: &Resources, skins: &Skins, all: &Rays) -> Result<()> {
         let need = scratch(skins.iter().filter(|(_, p)| p.build).map(|(&s, p)| mesh(res, s, p.near).scratch));
         if self.blas_scratch.size < need {
@@ -146,7 +124,6 @@ impl World {
         self.clear.make_room(gpu, all.clear.len())
     }
 
-    /// `all`: Einträge aller Dinge, siehe `rays.rs`. `n`: Nummer des Bildes. `exact`: Es steht für sich allein
     pub fn record(&mut self, cmd: &Cmd, res: &Resources, skins: &Skins, all: &Rays, n: u64, exact: bool) {
         self.figures(cmd, res, skins, n);
         cmd.barrier();
@@ -159,7 +136,6 @@ impl World {
         cmd.barrier();
     }
 
-    /// Reihum neu bauen, dazwischen nur anpassen
     fn figures(&self, cmd: &Cmd, res: &Resources, skins: &Skins, n: u64) {
         let all: Vec<_> = skins
             .iter()

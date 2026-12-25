@@ -1,9 +1,7 @@
-//! `effect` an einem Ding: ein Effekt aus `effects/`, der mit ihm wandert.
 use super::quat_deg;
 use glam::{Quat, Vec3};
 use serde::{Deserialize, Serialize};
 
-/// Nur der Name, oder eine Tabelle mit Ort und Stärke
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(untagged)]
 pub enum EffectRef {
@@ -14,16 +12,12 @@ pub enum EffectRef {
 #[serde(default, deny_unknown_fields)]
 pub struct EffectAt {
     pub name: String,
-    /// Relativ zum Ding, wie `rot` in Grad
     pub pos: Vec3,
     pub rot: [f32; 3],
     pub scale: f32,
-    /// Faktor für die Zahl der Teilchen, 0 = Pause
     pub rate: f32,
     pub color: [f32; 4],
-    /// Werte für die Shader des Spiels an seinen Teilchen
     pub values: skald_render::Shade,
-    /// Faktor für sein Licht
     pub light: f32,
 }
 impl Default for EffectAt {

@@ -1,4 +1,3 @@
-//! `skald scene`: Szenen als Text bearbeiten, Ding für Ding. Kommentare, Reihenfolge und Schreibweise bleiben.
 use crate::commands::parse;
 use anyhow::{Context, Result, bail, ensure};
 use clap::Subcommand;
@@ -8,80 +7,71 @@ use skald_core::assets::Assets;
 use skald_core::files::Workspace;
 use skald_edit::{Item, LONG, Project, ThingId, ThingKind};
 
-/// Kommandozeile und MCP lesen dieselbe Beschreibung.
 #[derive(Subcommand, Deserialize, Debug)]
+#[command(about = "The command line and MCP read the same description")]
 #[serde(tag = "do", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Cmd {
-    /// List the things of a scene with file and line, or its files if nothing is named
+    #[command(about = "List the things of a scene with file and line, or its files if nothing is named")]
     List {
-        /// Name, file.toml:line, tag:, model:, kind:, group:, file:, prefab: with a value, or * for all
+        #[arg(help = "Name, file.toml:line, tag:, model:, kind:, group:, file:, prefab: with a value, or * for all")]
         thing: Option<String>,
-        /// At most this many
-        #[arg(long, default_value_t = 100)]
+        #[arg(long, default_value_t = 100, help = "At most this many")]
         #[serde(default = "hundred")]
         limit: usize,
     },
-    /// Show the values of a thing as they are written, or with a key the value that counts
+    #[command(about = "Show the values of a thing as they are written, or with a key the value that counts")]
     Get {
         thing: String,
-        /// For example pos, light.power, path.0
+        #[arg(help = "For example pos, light.power, path.0")]
         key: Option<String>,
     },
-    /// Change a value of one or more things. A default disappears from the text
+    #[command(about = "Change a value of one or more things. A default disappears from the text")]
     Set {
         thing: String,
         key: String,
-        /// 0.5, true, 1;2;3, {"power": 3} or null to remove the key
-        #[arg(allow_hyphen_values = true)]
+        #[arg(allow_hyphen_values = true, help = "0.5, true, 1;2;3, {\"power\": 3} or null to remove the key")]
         #[serde(deserialize_with = "any")]
         value: String,
     },
-    /// Add a thing
+    #[command(about = "Add a thing")]
     Add {
-        /// entity, place, prefab, scatter, light, water, mist or zone
+        #[arg(help = "entity, place, prefab, scatter, light, water, mist or zone")]
         kind: String,
-        /// The table as JSON: {"model": "rock", "pos": [0, 0, 0]}
-        #[arg(default_value = "{}")]
+        #[arg(default_value = "{}", help = "The table as JSON: {\"model\": \"rock\", \"pos\": [0, 0, 0]}")]
         #[serde(deserialize_with = "any", default = "empty")]
         values: String,
-        /// File in the folder of the scene, created if it is missing. Without: the main file
-        #[arg(long)]
+        #[arg(long, help = "File in the folder of the scene, created if it is missing. Without: the main file")]
         file: Option<String>,
-        /// Behind this thing instead of at the end
-        #[arg(long)]
+        #[arg(long, help = "Behind this thing instead of at the end")]
         after: Option<String>,
-        /// Rows of a [[place]]: "x y z yaw pitch roll scale", separated by commas or line breaks
-        #[arg(long)]
+        #[arg(long, help = "Rows of a [[place]]: \"x y z yaw pitch roll scale\", separated by commas or line breaks")]
         rows: Option<String>,
     },
-    /// Move things to another file, another position or another group
+    #[command(about = "Move things to another file, another position or another group")]
     Move {
         thing: String,
-        /// File in the folder of the scene, created if it is missing
-        #[arg(long)]
+        #[arg(long, help = "File in the folder of the scene, created if it is missing")]
         file: Option<String>,
         #[arg(long)]
         after: Option<String>,
-        /// Folder in the scene tree: camp/east
-        #[arg(long)]
+        #[arg(long, help = "Folder in the scene tree: camp/east")]
         group: Option<String>,
     },
-    /// Delete things or single rows of a [[place]]
+    #[command(about = "Delete things or single rows of a [[place]]")]
     Delete { thing: String },
-    /// Put copies behind the originals
+    #[command(about = "Put copies behind the originals")]
     Copy { thing: String },
-    /// Turn things into prefabs/<name>.toml and put an instance in their place
+    #[command(about = "Turn things into prefabs/<name>.toml and put an instance in their place")]
     Prefab { thing: String, name: String },
-    /// Replace an instance of a prefab by its things
+    #[command(about = "Replace an instance of a prefab by its things")]
     Unpack { thing: String },
-    /// Divide long files by section, tag and kind, and turn equal things into rows of a [[place]]
+    #[command(about = "Divide long files by section, tag and kind, and turn equal things into rows of a [[place]]")]
     Split {
-        /// Longest file in lines, rows not counted
-        #[arg(long, default_value_t = LONG)]
+        #[arg(long, default_value_t = LONG, help = "Longest file in lines, rows not counted")]
         #[serde(default = "long")]
         max: usize,
     },
-    /// Write all files of the scene in the usual form: no defaults, fixed order of keys
+    #[command(about = "Write all files of the scene in the usual form: no defaults, fixed order of keys")]
     Format,
 }
 fn empty() -> String {
@@ -93,7 +83,6 @@ fn hundred() -> usize {
 fn long() -> usize {
     LONG
 }
-/// Über MCP kommt auch eine Zahl oder Tabelle statt Text
 fn any<'de, D: Deserializer<'de>>(d: D) -> Result<String, D::Error> {
     let v = Value::deserialize(d)?;
     Ok(v.as_str().map_or_else(|| v.to_string(), String::from))
@@ -101,11 +90,9 @@ fn any<'de, D: Deserializer<'de>>(d: D) -> Result<String, D::Error> {
 
 #[derive(clap::Args)]
 pub struct Opts {
-    /// Scene, default is the start scene of the game
-    #[arg(long, global = true)]
+    #[arg(long, global = true, help = "Scene, default is the start scene of the game")]
     scene: Option<String>,
-    /// Only say what would change
-    #[arg(long, global = true)]
+    #[arg(long, global = true, help = "Only say what would change")]
     dry: bool,
     #[command(subcommand)]
     cmd: Cmd,
@@ -114,7 +101,6 @@ pub struct Opts {
 pub fn run(root: &Workspace, game: &str, o: Opts) -> Result<Value> {
     act(root, game, o.scene, o.dry, o.cmd)
 }
-/// Aufruf über MCP: `{"do": "set", "thing": "lamp", …}`
 pub fn call(root: &Workspace, game: &str, mut args: Map<String, Value>) -> Result<Value> {
     let scene = args.remove("scene").and_then(|s| s.as_str().map(String::from));
     let dry = args.remove("dry").is_some_and(|d| d == true);
@@ -130,7 +116,6 @@ fn act(root: &Workspace, game: &str, scene: Option<String>, dry: bool, c: Cmd) -
     if changed.is_empty() {
         return Ok(answer);
     }
-    // Nichts speichern, was die Engine danach nicht mehr lesen kann
     p.publish(&a);
     skald_core::scene::SceneDesc::load(&a, &scene).context("not saved")?;
     let s = if dry { changed } else { p.save()?.files };
@@ -230,7 +215,6 @@ fn work(p: &mut Project, scene: &str, c: Cmd) -> Result<Value> {
         }
     })
 }
-/// Datei im Ordner der Szene, mit oder ohne Pfad und Endung. Fehlt sie, entsteht sie.
 fn part(p: &mut Project, scene: &str, file: Option<String>) -> Result<String> {
     let Some(f) = file else { return Ok(format!("scenes/{scene}.toml")) };
     let f = f.replace('\\', "/");

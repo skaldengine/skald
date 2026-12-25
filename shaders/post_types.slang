@@ -1,4 +1,3 @@
-// Was alle Schritte der Nachbearbeitung teilen: Daten vom Programm.
 #pragma once
 #include "develop_data.slang"
 #include "post_look.slang"
@@ -13,7 +12,6 @@ struct Push {
     float* expo;
     Develop* dev;
     Look* look;
-    // Nur Bewegungsunschärfe: Bild der Kacheln, ihre Anzahl und Kante
     uint near_;
     float2 tiles;
     float tile;

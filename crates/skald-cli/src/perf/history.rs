@@ -1,4 +1,3 @@
-//! `skald perf history`: frühere Messungen je Szene, was sich geändert hat, und ein Bild davon.
 use super::{chart, history};
 use crate::engine::measure::r2;
 use anyhow::{Result, ensure};
@@ -6,12 +5,9 @@ use serde_json::{Value, json};
 use skald_work::Entry;
 use std::{collections::BTreeMap, path::Path};
 
-/// Ab so viel Unterschied zum üblichen Wert steht eine Zeile unter `changed`
 const NOTABLE: f32 = 0.15;
-/// Werte, die in ms gemessen werden und unter so viel nur Rauschen sind
 const NOISE: f32 = 0.05;
 
-/// `only`: Teil des Namens einer Szene
 pub fn show(root: &Path, game: &str, only: Option<&str>) -> Result<Value> {
     let h = history(root, game);
     let mut groups: BTreeMap<[&str; 3], Vec<&Entry>> = BTreeMap::new();

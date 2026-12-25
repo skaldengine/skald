@@ -32,18 +32,15 @@ fn a_road_lies_on_what_you_walk_on() {
             }
             let h = l.height(at.xz(), 0.25, Use::Walk);
             assert!((h - at.y).abs() < 0.03, "{h} {at}");
-            // Gezeichneter Boden schaut nirgends durch
             assert!(l.height(at.xz(), 0.25, Use::Draw) < at.y + 0.01);
             assert!(p.normal.y > 0.9);
         }
     }
-    // Wo der Bach darunter durchfließt, trägt eine Brücke
     if !line.bridges.is_empty() {
         assert!(all.iter().any(|s| s.name.starts_with("road_bridge") && s.solid));
         assert!(road.iter().any(|s| s.solid));
     }
 }
-/// Eine Kante quer über die Fahrbahn wirft Autos um und hält sie fest
 #[test]
 fn nothing_stands_across_a_bridge() {
     let l = valley();
@@ -71,7 +68,6 @@ fn faces_of_a_wall_point_outwards() {
             let n = (b.pos - a.pos).cross(c.pos - a.pos).normalize();
             assert!(n.dot(a.normal) > 0.5, "{n} {}", a.normal);
             let mid = (a.pos + b.pos + c.pos) / 3.0 + s.origin;
-            // Weg von der Mittellinie, oder nach oben
             let away = Vec3::new(mid.x, 0.0, 0.0).normalize_or(Vec3::Y);
             assert!(n.dot(away) > 0.5 || n.y > 0.5 || n.z.abs() > 0.5, "{n} {mid}");
         }
@@ -90,7 +86,6 @@ fn cables_hang_and_posts_stand() {
     let line = l.line("c").unwrap();
     let all = l.along(line, &line.desc.place[0]);
     assert_eq!(all.len(), 5);
-    // Nach Osten blicken heißt −90 Grad
     assert!((all[1].yaw + 90.0).abs() < 0.5, "{:?}", all[1]);
 }
 #[test]
@@ -104,14 +99,12 @@ fn wires_hang_from_pole_to_pole() {
     let pos: Vec<_> = all[0].points.iter().map(|p| p.pos + all[0].origin).collect();
     let (lo, hi) = pos.iter().fold((f32::MAX, f32::MIN), |m, p| (m.0.min(p.y), m.1.max(p.y)));
     assert!((lo - 15.5).abs() < 0.05 && (hi - 17.0).abs() < 0.05, "{lo} {hi}");
-    // Quer zur Linie, die nach Osten läuft
     assert!(pos.iter().all(|p| (p.z.abs() - 1.0).abs() < 0.03));
 }
 #[test]
 fn corners_become_edges() {
     let s = strokes(&[[-1.0, 0.0], [-1.0, 2.0], [1.0, 2.0], [1.0, 0.0]], 1.0);
     assert_eq!(s.len(), 3);
-    // Andersherum aufgeschrieben ist es derselbe Körper
     let t = strokes(&[[1.0, 0.0], [1.0, 2.0], [-1.0, 2.0], [-1.0, 0.0]], 1.0);
     assert_eq!((s[0][0].x, t[0][0].x), (-1.0, -1.0));
 }
@@ -126,7 +119,6 @@ fn a_dry_wall_has_single_stones_and_an_uneven_top() {
     let mut top = [f32::MIN; 120];
     for s in &seen {
         assert!((1000..4000).contains(&(s.tris.len() / 30)), "{} triangles in 30 m", s.tris.len());
-        // An der Ecke eines Steins steht mancher schmale Zipfel etwas schräger, als die Normalen sagen
         let mut askew = 0;
         for t in &s.tris {
             let [a, b, c] = t.map(|i| s.points[i as usize]);

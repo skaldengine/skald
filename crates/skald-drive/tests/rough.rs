@@ -1,10 +1,8 @@
-//! Was ein Auto aushalten muss: 300 km/h, Kerbs, Sprünge, Hänge, und jeder Lauf ist gleich.
 use glam::{Quat, Vec3};
 use skald_drive::{Air, Car, CarDesc, Ground, Pedals, Spot, Surfaces, car::Help, desc::PRESETS};
 use std::sync::Arc;
 
 const DT: f32 = 1.0 / 60.0;
-/// Boden aus einer Formel
 struct Hills(fn(f32, f32) -> f32);
 impl Ground for Hills {
     fn cast(&self, from: Vec3, dir: Vec3, max: f32) -> Option<Spot> {
@@ -22,7 +20,6 @@ impl Ground for Hills {
             }
             dist += (Vec3::new(p.x, y, p.z) - p).dot(normal) / lean;
         }
-        // An einer Kante springt die Suche hin und her: Nur was wirklich am Boden endet, trifft ihn
         let p = from + dir * dist;
         let on = (p.y - (self.0)(p.x, p.z)).abs() < 0.05;
         (on && (0.0..=max).contains(&dist)).then_some(Spot {
@@ -59,7 +56,6 @@ fn run(
         look(c);
     }
 }
-/// Nicht jedes fährt `kmh`
 fn pace(name: &str, kmh: f32) -> f32 {
     let most = match name {
         "kart" | "truck" => 90.0,
@@ -77,7 +73,6 @@ fn all() -> impl Iterator<Item = &'static str> {
 fn straight_at_three_hundred() {
     let mut c = car("gt", 0.0, 300.0);
     let (mut high, mut low) = (0.0f32, 9.0f32);
-    // Ein kurzer Ruck am Lenkrad klingt ab
     let steer = |t: f32, _: &Car| Pedals {
         throttle: 1.0,
         steer: if (1.0..1.15).contains(&t) { 0.05 } else { 0.0 },
@@ -92,7 +87,6 @@ fn straight_at_three_hundred() {
 }
 #[test]
 fn over_kerbs_without_a_somersault() {
-    // Rippen von 4,5 cm unter den rechten Rädern
     let ribs = Hills(|x, z| if x > 0.3 { 0.045 * (0.5 + 0.5 * (z * 12.6).sin()) } else { 0.0 });
     for name in all() {
         let speed = pace(name, 160.0);
@@ -113,7 +107,6 @@ fn over_kerbs_without_a_somersault() {
 }
 #[test]
 fn lands_on_its_wheels() {
-    // Schanze: 1,2 m auf 14 m, dann nichts
     let jump = Hills(|_, z| if (-54.0..-40.0).contains(&z) { (-40.0 - z) / 14.0 * 1.2 } else { 0.0 });
     for name in all() {
         let mut c = car(name, 0.0, pace(name, 85.0));
@@ -137,7 +130,6 @@ fn stands_on_a_slope() {
     for name in all() {
         let mut c = car(name, 0.0, 0.0);
         c.place(Vec3::ZERO, Quat::from_rotation_x(0.18f32.atan()), 0.0);
-        // Sonst legt die Automatik im Stand den Rückwärtsgang ein
         c.auto = false;
         run(&mut c, &slope, 2.0, |_, _| Pedals { brake: 1.0, ..Default::default() }, |_| ());
         let from = c.origin();
@@ -160,7 +152,6 @@ fn the_same_every_time() {
     };
     let (a, b) = (go(&[DT; 600]), go(&[DT; 600]));
     assert_eq!(a.s, b.s);
-    // Was gespeichert und zurückgeholt wird, fährt genauso weiter
     let mut c = go(&[DT; 300]);
     let kept = c.s.clone();
     let all = Surfaces::default();

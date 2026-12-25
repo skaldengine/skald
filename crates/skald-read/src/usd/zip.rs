@@ -1,4 +1,3 @@
-//! Das Archiv `.usdz`: ein gewöhnliches Zip, in dem nichts gepackt ist, damit man es ohne Umweg lesen kann.
 use anyhow::{Context, Result, ensure};
 use std::collections::BTreeMap;
 
@@ -6,9 +5,7 @@ const BROKEN: &str = "the archive is damaged. Download or export it again";
 
 pub struct Zip {
     b: Vec<u8>,
-    /// Name → Anfang und Länge
     files: BTreeMap<String, (usize, usize)>,
-    /// Die Datei, die zuerst darin steht. Mit ihr fängt alles an
     pub first: String,
 }
 fn two(b: &[u8], at: usize) -> Option<usize> {
@@ -19,7 +16,6 @@ fn four(b: &[u8], at: usize) -> Option<usize> {
 }
 impl Zip {
     pub fn open(b: Vec<u8>) -> Result<Self> {
-        // Das Verzeichnis steht am Ende, dahinter höchstens eine Bemerkung
         let from = b.len().saturating_sub(66_000);
         let end = (from..b.len().saturating_sub(21)).rev().find(|i| b[*i..].starts_with(b"PK\x05\x06"));
         let end = end.context(BROKEN)?;
@@ -55,7 +51,6 @@ impl Zip {
 #[cfg(test)]
 pub mod tests {
     use super::*;
-    /// Ein Archiv ohne Prüfsummen, die hier niemand ansieht
     pub fn pack(files: &[(&str, &[u8])]) -> Vec<u8> {
         let (mut out, mut list): (Vec<u8>, Vec<u8>) = (vec![], vec![]);
         for (name, data) in files {

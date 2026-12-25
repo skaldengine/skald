@@ -1,5 +1,3 @@
--- Rennen über das Netz mit `model = "rollback"`: Jeder Rechner rechnet alle Autos, geschickt werden nur die Eingaben.
--- Wer kommt, bekommt ein Auto, wer mitten im Rennen kommt, das eines Gegners, und für wen geht, fährt der Computer.
 local drive = require("skald/drive")
 local race = require("skald/race")
 local net = require("skald/net")
@@ -22,7 +20,6 @@ local function find(p)
     end
     return nil
 end
--- `guest`: Das Auto gehört ihm nicht, er sieht nur zu
 local function sit(s, e, guest)
     local p, mine, view = s.p, net.me == s.p, o.view
     if s.seat then
@@ -35,7 +32,6 @@ local function sit(s, e, guest)
     s.guest = guest or false
     if not guest then p.figure = e end
 end
--- Wer auf der Aufstellung steht, bis es losgeht, steht dort allein
 local function own(s)
     s.slot = 1
     local k = 1
@@ -51,7 +47,6 @@ local function own(s)
     e.car.held = true
     sit(s, e)
 end
--- Ein Auto, das noch der Computer fährt
 local function take(s)
     local e = if O.state == "race" then race.take() else nil
     if not e then return false end
@@ -59,14 +54,11 @@ local function take(s)
     O.names[e.name] = s.p.name
     return true
 end
--- Mitten im Rennen ohne freies Auto: dem Ersten zusehen, bis das nächste beginnt. Auf der Aufstellung stünde
--- er allen im Weg
 local function watch(s)
     local first = race.state ~= "none" and race.order()[1]
     if first then sit(s, first.car, true) end
     return first ~= nil and first ~= false
 end
--- Wer jetzt da ist, stellt sich auf. Den Rest des Felds fährt der Computer
 local function begin()
     local all = {}
     for i, s in O.seats do
@@ -97,18 +89,15 @@ local function leave(p)
     local e = s.seat.e
     s.seat:remove()
     if not s.guest and O.state == "race" and table.find(race.players, e) then
-        -- Sonst nähme das Netz es mit
         p.figure = nil
         if e.alive then O.names[e.name] = nil end
         race.leave(e)
-        -- Wer nur zusah, darf jetzt fahren
         for _, other in O.seats do
             if other.guest and take(other) then break end
         end
     end
     if #O.seats == 0 then O.state, O.left = "waiting", o.wait end
 end
--- Lange genug gewartet, oder alle haben gedrückt?
 local function due(dt)
     if #O.seats < o.least then
         O.left = o.wait
@@ -147,7 +136,6 @@ function O.start(opts)
             begin()
         end
         for _, s in O.seats do
-            -- Wem er zusah, der ist gegangen
             if s.guest and not s.seat.e.alive then watch(s) end
             s.seat:drive(dt)
             if s.p == net.me then s.seat:look(dt) end
@@ -175,7 +163,6 @@ function O.start(opts)
         end
     end)
 end
--- Der eigene Platz an diesem Bildschirm
 function O.mine()
     local s = net.me and find(net.me)
     return s and s.seat

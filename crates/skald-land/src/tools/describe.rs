@@ -1,4 +1,3 @@
-//! Ein Land in Worten und Zahlen.
 use super::{flat::flat, report::*};
 use crate::{
     flora::Flora,
@@ -48,7 +47,6 @@ pub fn describe(l: &Land, flora: Option<&Flora>) -> Report {
     if let Some(f) = flora {
         for (i, k) in f.kinds.iter().enumerate() {
             let sum: f64 = all.iter().map(|a| a.3[i] as f64).sum();
-            // Begleiter wachsen nur um ihre Eltern: grob nach deren Zahl
             let cells = (l.desc.size / k.desc.spacing) as f64;
             let mut count = sum / all.len() as f64 * cells * cells;
             if !k.desc.of.is_empty() {
@@ -126,7 +124,6 @@ fn way(l: &Line) -> WayNote {
         bridges: l.bridges.iter().map(|b| b.map(f32::round)).collect(),
     }
 }
-/// Hohe Punkte, die ihre Umgebung überragen und nicht nebeneinander liegen
 fn views(l: &Land, h: &[f32], n: usize, at: &dyn Fn(usize) -> Vec2) -> Vec<Place> {
     let mut all: Vec<(f32, usize)> = (0..h.len())
         .filter(|k| (8..n - 8).contains(&(k % n)) && (8..n - 8).contains(&(k / n)))
@@ -151,7 +148,6 @@ fn views(l: &Land, h: &[f32], n: usize, at: &dyn Fn(usize) -> Vec2) -> Vec<Place
     }
     out
 }
-/// Was nach einem Fehler aussieht
 fn odd(l: &Land, flora: Option<&Flora>, plants: &BTreeMap<String, u64>, ground: &BTreeMap<String, f32>) -> Vec<String> {
     let mut out = vec![];
     for g in l.desc.ground.iter().skip(1).filter(|g| ground.get(&g.name) == Some(&0.0)) {
@@ -196,27 +192,22 @@ fn odd(l: &Land, flora: Option<&Flora>, plants: &BTreeMap<String, u64>, ground: 
     out
 }
 
-/// Alles über eine Stelle
 #[derive(Debug, Serialize)]
 pub struct About {
     pub at: [f32; 2],
     pub height: f32,
     pub slope: f32,
-    /// Himmelsrichtung, in die der Hang schaut, in Grad: 0 = Norden
     pub faces: f32,
     pub moist: f32,
     pub light: f32,
     pub curve: f32,
     pub cover: f32,
     pub water: Option<f32>,
-    /// Höhlen darunter: Boden und Decke
     pub caves: BTreeMap<String, [f32; 2]>,
     pub kind: String,
     pub ground: BTreeMap<String, f32>,
     pub regions: BTreeMap<String, f32>,
-    /// Wie wahrscheinlich jede Art hier steht
     pub plants: BTreeMap<String, f32>,
-    /// Nächste Linien: Meter vom Anfang, Meter zur Seite
     pub near: BTreeMap<String, [f32; 2]>,
 }
 pub fn about(l: &Land, flora: Option<&Flora>, p: Vec2) -> About {

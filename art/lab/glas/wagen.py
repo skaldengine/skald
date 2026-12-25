@@ -1,15 +1,12 @@
-"""Fahrt durch die Stadt bei Regen: Führerhaus eines Autos, Heck des Vordermanns, Häuser mit Fenstern, Laternen."""
-
 import numpy as np
 from formen import bewegt, bogen, drehen, drehung, kanten, quader, schreiben
 from haus import stab
 
 rng = np.random.default_rng(47)
-UNTEN, OBEN = (0.90, -1.02, 0.74), (1.37, -0.30, 0.60)  # y, z, halbe Breite der Frontscheibe
+UNTEN, OBEN = (0.90, -1.02, 0.74), (1.37, -0.30, 0.60)
 
 
 def gitter(mat, P, winkel=40.0, uv=None):
-    """Fläche aus Punkten (Reihe, Spalte). Vorn ist, von wo aus Reihe × Spalte zeigt"""
     P = np.asarray(P, float)
     n, m = P.shape[:2]
     i, j = np.meshgrid(np.arange(n - 1), np.arange(m - 1), indexing="ij")
@@ -23,7 +20,6 @@ def gitter(mat, P, winkel=40.0, uv=None):
 
 
 def rohr(mat, weg, breit, hoch, n=12, eckig=3.0, oben=(0, 1, 0), zu=False):
-    """Runder oder kantiger Querschnitt entlang eines Wegs"""
     w = np.asarray(weg, float)
     z = np.roll(w, -1, 0) - np.roll(w, 1, 0) if zu else np.gradient(w, axis=0)
     z /= np.linalg.norm(z, axis=1)[:, None]
@@ -41,7 +37,6 @@ def rohr(mat, weg, breit, hoch, n=12, eckig=3.0, oben=(0, 1, 0), zu=False):
 
 
 def front(u, v, tief=0.0):
-    """Punkt auf der Frontscheibe: u von links nach rechts −1 bis 1, v von unten nach oben 0 bis 1"""
     u, v = np.broadcast_arrays(np.asarray(u, float), np.asarray(v, float))
     y = UNTEN[0] + (OBEN[0] - UNTEN[0]) * v + 0.006 * np.sin(np.pi * v)
     z = UNTEN[1] + (OBEN[1] - UNTEN[1]) * v + 0.05 * np.abs(u) ** 3
@@ -55,7 +50,6 @@ def scheibe():
 
 
 def seite(s):
-    """Tür mit Seitenscheibe und hinterem Rand. s: −1 links, 1 rechts"""
     t = []
     v, w = np.meshgrid(np.linspace(0, 1, 9), np.linspace(0, 1, 19))
     z0 = -0.86 + 0.58 * v
@@ -88,7 +82,6 @@ def kabine():
         t.append(rohr("glas_gummi", w, 0.085, 0.045, 16, 3, oben=(0, 0.6, -0.8)))
     u = np.linspace(-1.02, 1.02, 40)
     t.append(rohr("glas_gummi", front(u, 1.02, 0.01), 0.05, 0.09, 16, 3))
-    # Himmel und Sonnenblenden
     x, z = np.meshgrid(np.linspace(-1, 1, 21), np.linspace(-0.29, 0.95, 14))
     y = 1.385 + 0.045 * (1 - x**2) + 0.03 * np.sin((z + 0.29) * 2.0)
     zz = z + 0.10 * np.abs(x) ** 2.4 * (z < -0.2)
@@ -96,7 +89,6 @@ def kabine():
     for s in (-1, 1):
         b = quader("glas_himmel", (0, 0, 0), (0.185, 0.008, 0.075), 0.006)
         t.append(bewegt(b, (s * 0.31, 1.385, -0.19), drehung(x=14, z=-s * 3)))
-    # Armaturenbrett: Profil, am Lenker wölbt sich die Haube über den Uhren
     p = [(-1.03, 0.885), (-0.90, 0.915), (-0.70, 0.925), (-0.52, 0.922), (-0.44, 0.905), (-0.425, 0.86)]
     p += [(-0.455, 0.80), (-0.455, 0.70), (-0.40, 0.62), (-0.46, 0.42)]
     p = bogen(p, 6)
@@ -124,7 +116,6 @@ def kabine():
             b = quader("glas_gummi", (0, 0, 0), (0.036, 0.002, 0.006), 0.001)
             t.append(bewegt(b, (q, 0.845 + (i - 2) * 0.014, -0.444), drehung(x=25)))
     t += uhren() + spiegel()
-    # Motorhaube
     x, w = np.meshgrid(np.linspace(-1, 1, 33), np.linspace(0, 1, 20))
     y = 0.875 - 0.03 * w - 0.16 * w**3 - 0.05 * np.abs(x) ** 4 + 0.018 * np.exp(-(((np.abs(x) - 0.5) / 0.12) ** 2))
     H = np.stack([x * (0.76 - 0.06 * w**2), y, -1.0 - 0.95 * w + 0.12 * np.abs(x) ** 3], -1)
@@ -160,7 +151,6 @@ def spiegel():
 
 
 def lenkrad():
-    """Dreht sich um z, blickt nach +z"""
     a = np.linspace(0, 2 * np.pi, 72, endpoint=False)
     kranz = np.stack([0.185 * np.cos(a), 0.185 * np.sin(a), 0 * a], 1)
     t = [rohr("glas_griff", kranz, 0.027, 0.030, 14, 2.2, oben=(0, 0, 1), zu=True)]
@@ -174,7 +164,6 @@ def lenkrad():
 
 
 def wischer():
-    """Arm und Blatt, liegt entlang +x, dreht sich um den Ursprung, Glas unter ihm bei −z"""
     t = [bewegt(drehen("glas_lack", bogen([(0.016, 0, 1), (0.016, 0.012), (0, 0.016)], 4), 24), dreh=drehung(x=90))]
     t.append(
         rohr(
@@ -192,7 +181,6 @@ def wischer():
 
 
 def heck():
-    """Der Vordermann, nur von hinten zu sehen. Rückleuchten: Birne hinter rotem Glas"""
     z = np.linspace(0, 1, 26)
     a = np.linspace(-0.5 * np.pi, 1.5 * np.pi, 65)
     P = []

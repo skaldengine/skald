@@ -1,7 +1,5 @@
--- Zustände auf Zeit: schneller, brennend, stumm. Sie ändern Werte, wirken wiederholt und fangen Schaden ab.
 local desc = require("skald/ability/desc")
 local B = {}
--- Setzt `skald/ability`: führt eine Liste von Effekten aus
 B.run = nil
 
 local function sheet(b) return desc.states[b.name] or desc.buff(b.name) end
@@ -51,7 +49,6 @@ function B.add(u, name, o)
     emit("buff", { u = u, name = name, on = true, by = b.by, secs = secs })
     return b
 end
--- Wer darauf hört, darf weitere wegnehmen: Danach kann an jeder Stelle nichts mehr stehen
 local function drop(u, i, over)
     local b = table.remove(u.s.buffs, i)
     loops(u, b, false)
@@ -76,7 +73,6 @@ function B.clear(u)
         if u.s.buffs[i] then drop(u, i, false) end
     end
 end
--- Klänge beenden, wenn die Figur geht
 function B.hush(u)
     for _, b in u.s.buffs do
         loops(u, b, false)
@@ -88,7 +84,6 @@ function B.has(u, what)
     end
     return false
 end
--- Erst alles dazu, dann alles mal
 function B.stat(u, name, base)
     local add, mul = 0, 1
     for _, b in u.s.buffs do
@@ -98,7 +93,6 @@ function B.stat(u, name, base)
     end
     return (base + add) * mul
 end
--- Schaden, bevor er ankommt: Widerstand, dann Schilde. Gibt zurück, was übrig bleibt
 function B.soften(u, amount, kind)
     for _, b in u.s.buffs do
         local r = sheet(b).resist
@@ -139,7 +133,6 @@ function B.step(u, dt)
         end
         if b.ends then
             b.left -= dt
-            -- Der eigene Effekt kann ihn schon weggenommen haben
             if b.left <= 0 and u.s.buffs[i] == b then drop(u, i, true) end
         end
     end

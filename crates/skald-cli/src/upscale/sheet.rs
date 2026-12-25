@@ -1,15 +1,12 @@
-//! Bogen: je Verfahren eine Zeile, je Zeitpunkt eine Spalte, ein Ausschnitt in voller Größe.
 use super::Opts;
 use crate::engine::{Engine, Eye, Img};
 use anyhow::Result;
 
-/// Ausschnitte zu den gezeigten Zeitpunkten
 pub fn pick(v: &[Img], o: &Opts) -> Vec<Img> {
     let n = o.shown.clamp(1, v.len());
     let at = |k: usize| if n == 1 { v.len() - 1 } else { k * (v.len() - 1) / (n - 1) };
     (0..n).map(|k| v[at(k)].cut(&o.crop)).collect()
 }
-/// Zeilen untereinander, mit dem Namen in der ersten Spalte
 pub fn strip(e: &mut Engine, rows: Vec<(String, Vec<Img>)>) -> Result<Img> {
     let cols = rows[0].1.len() as u32;
     let mut all = vec![];
@@ -19,7 +16,6 @@ pub fn strip(e: &mut Engine, rows: Vec<(String, Vec<Img>)>) -> Result<Img> {
     }
     Ok(Img::sheet(&all, cols))
 }
-/// Der Name als Bild: Die Engine schreibt ihn unten links ins Bild, siehe `Engine::label`
 fn tag(e: &mut Engine, name: &str) -> Result<Img> {
     e.game.world.borrow_mut().ui.items.clear();
     e.label(name);

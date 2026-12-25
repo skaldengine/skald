@@ -1,4 +1,3 @@
-//! Schichten: eine Zahl je Zelle, die wächst, vergeht, sich ausbreitet und mit dem Wind zieht.
 use crate::{ground::Ground, rule::Formula};
 use glam::Vec2;
 use serde::Deserialize;
@@ -10,16 +9,12 @@ pub struct LayerDesc {
     pub start: Formula,
     pub min: f32,
     pub max: f32,
-    /// Anteil je Sekunde, logistisch auf `max` zu
     pub grow: f32,
     pub fade: f32,
-    /// m² je Sekunde
     pub spread: f32,
-    /// Meter je Sekunde bei Windstärke 1
     pub wind: f32,
     pub every: f32,
     pub colors: Vec<[f32; 3]>,
-    /// Material, das in einer Fabrik auf dem Boden liegt, wo es davon etwas gibt
     pub look: String,
 }
 impl Default for LayerDesc {
@@ -41,11 +36,8 @@ impl Default for LayerDesc {
 #[derive(Clone, Debug)]
 pub struct Layer {
     pub desc: LayerDesc,
-    /// Spalte in der Tabelle der Zellen
     pub col: usize,
-    /// Alle so viele Schritte
     pub period: u32,
-    /// Regeln ändern sie, darum müssen die Grenzen in jedem Schritt geprüft werden
     pub touched: bool,
 }
 impl LayerDesc {
@@ -54,7 +46,6 @@ impl LayerDesc {
     }
 }
 impl Layer {
-    /// Ein Schritt der Schicht. `sec`: Länge eines Schrittes, `wind`: Richtung mal Stärke
     pub fn step(&self, g: &Ground, v: &mut [f32], tick: u32, sec: f32, wind: Vec2) {
         let d = &self.desc;
         let due = !d.still() && (tick + self.col as u32) % self.period == 0;
@@ -64,7 +55,6 @@ impl Layer {
                 self.carry(g, v, dt, wind * d.wind);
             }
             let (keep, top) = (crate::exact::exp(-d.fade * dt), d.max.max(1e-6));
-            // Ein Hauch von selbst, sonst wächst aus nichts nie wieder etwas
             let seed = top * 1e-4;
             let push = crate::exact::exp(d.grow * dt);
             chunks(v, 8192, 4, |_, v| {
@@ -81,7 +71,6 @@ impl Layer {
             chunks(v, 8192, 4, |_, v| v.iter_mut().for_each(|x| *x = x.max(d.min).min(d.max)));
         }
     }
-    /// Ausbreiten und verwehen, in so vielen Teilschritten, wie es stabil bleibt
     fn carry(&self, g: &Ground, v: &mut [f32], dt: f32, wind: Vec2) {
         let k = self.desc.spread * dt / (g.cell * g.cell);
         let c = wind * dt / g.cell;
@@ -92,7 +81,6 @@ impl Layer {
         for _ in 0..n as usize {
             chunks(v, w, 16_384 / w + 1, |j, row| {
                 let line = |j: usize| &old[j * w..(j + 1) * w];
-                // Am Rand zählt die Zelle selbst: Dort geht nichts verloren
                 let (up, mid, down) = (line(j.saturating_sub(1)), line(j), line((j + 1).min(h - 1)));
                 for i in 0..w {
                     let (m, l, r) = (mid[i], mid[i.saturating_sub(1)], mid[(i + 1).min(w - 1)]);

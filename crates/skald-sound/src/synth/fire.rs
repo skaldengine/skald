@@ -1,22 +1,18 @@
-//! Feuer: Rauschen der Flammen, tiefes Lodern und das Knistern von Holz.
 use super::{Moving, PART, Synth, Values};
 use crate::{
     RATE,
     dsp::{Noise, Shape, Slow},
 };
 
-/// So viele Knackser klingen zugleich
 const CRACKS: usize = 6;
 
 #[derive(Clone, Copy, Default)]
 struct Crack {
     env: f32,
     fall: f32,
-    /// Resonanz
     y: [f32; 2],
     c: [f32; 2],
 }
-/// Kraft, Tonhöhe, Knistern, Größe
 pub struct Fire {
     v: Values,
     r: Noise,
@@ -44,7 +40,6 @@ impl Fire {
         }
     }
     fn crack(&mut self, tone: f32) {
-        // Wenige laute, viele leise
         let loud = self.r.unit().powi(5) * 1.1 + 0.03;
         let (big, u) = (self.r.unit() < 0.12, self.r.unit());
         let hz = tone * if big { 500.0 + 900.0 * u } else { 1800.0 + 7000.0 * u * u };
@@ -68,7 +63,6 @@ impl Synth for Fire {
             self.low.tune(tone * (150.0 - 70.0 * size));
             self.body.tune(tone * (380.0 + 500.0 * flame) * (1.3 - 0.6 * size));
             self.hiss.tune(tone * 3200.0);
-            // Knistern kommt in Schüben
             let rate = crackle * (0.3 + 0.7 * self.k) * (0.1 + 2.2 * l[2].powi(3)) * 26.0 / RATE as f32;
             for o in part {
                 if self.r.unit() < rate {

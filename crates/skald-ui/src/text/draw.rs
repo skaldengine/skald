@@ -1,4 +1,3 @@
-//! Gesetzten Text, Bilder, Zeichen und Formen auf die Oberfläche bringen.
 use super::{
     Color, Flow, Kit, Layout, Style,
     atlas::ICONS,
@@ -10,21 +9,17 @@ use crate::ui::{Text, Ui};
 use skald_render::{Sheet, UiItem};
 use std::sync::Arc;
 
-/// So viele Zeichen lang blendet ein Buchstabe ein, wenn Text nach und nach erscheint
 const SOFT: f32 = 5.0;
 
 impl Layout {
-    /// Welche Buchstaben der Text vom Bogen braucht
     pub fn letters(&self) -> impl Iterator<Item = (u16, u32)> + Clone {
         self.glyphs.iter().filter(|g| g.face < BUILT_IN).map(|g| (g.face, g.id))
     }
 }
 impl Ui {
-    /// `y`: Oberkante der ersten Großbuchstaben. `shown`: so viele Zeichen sind schon da
     pub fn rich(&mut self, x: f32, y: f32, l: &Layout, alpha: f32, shown: f32) {
         self.rich_rows(x, y, l, alpha, shown, 0..u16::MAX);
     }
-    /// Nur einige Zeilen, die erste davon steht bei `y`
     pub fn rich_rows(&mut self, x: f32, y: f32, l: &Layout, alpha: f32, shown: f32, rows: std::ops::Range<u16>) {
         let kit = self.kit.clone();
         let mut atlas = kit.atlas.lock().unwrap();
@@ -57,7 +52,6 @@ impl Ui {
         let mut b = [0; 4];
         self.old_text(x, y, c.encode_utf8(&mut b), t);
     }
-    /// Zeichen oder Taste mitten im Text, `at` auf der Grundlinie
     fn object(&mut self, l: &Layout, g: &Glyph, s: &Style, at: [f32; 2], a: f32) {
         match &l.objects[g.id as usize] {
             Object::Icon(n) => {
@@ -73,7 +67,6 @@ impl Ui {
             }
         }
     }
-    /// Zeichen aus `ui.toml`, `x` und `y` sind links oben. Unbekannte bleiben leer
     pub fn icon(&mut self, name: &str, x: f32, y: f32, size: f32, color: Color, shadow: f32) -> bool {
         let kit = self.kit.clone();
         let Some(id) = kit.icon(name) else { return false };
@@ -87,14 +80,12 @@ impl Ui {
         }
         true
     }
-    /// Kasten mit Rand
     pub fn framed(&mut self, r: [f32; 4], fill: Color, radius: f32, edge: f32, line: Color) -> &mut UiItem {
         let k = self.k;
         let i = self.item(r, fill, 7);
         (i.radius, i.edge, i.color2) = (radius * k, edge * k, line);
         i
     }
-    /// Strich von a nach b
     pub fn stroke(&mut self, a: [f32; 2], b: [f32; 2], thick: f32, from: Color, to: Color, soft: f32) {
         let (k, h) = (self.k, thick * 0.5);
         let lo = [a[0].min(b[0]) - h, a[1].min(b[1]) - h];
@@ -103,7 +94,6 @@ impl Ui {
         i.uv = [a[0] - lo[0], a[1] - lo[1], b[0] - lo[0], b[1] - lo[1]].map(|v| v * k);
         (i.param, i.color2, i.soft) = (h * k, to, soft * k);
     }
-    /// Bild in ein Rechteck. `slice`: Rand in Punkten des Bildes, der seine Größe behält (links, oben, rechts, unten)
     pub fn image(&mut self, s: &Arc<Sheet>, r: [f32; 4], uv: [f32; 4], color: Color, radius: f32, slice: [f32; 4]) {
         let (k, sheet) = (self.k, self.sheet(s));
         let mut put = |r: [f32; 4], uv: [f32; 4]| {
@@ -114,7 +104,6 @@ impl Ui {
             return put(r, uv);
         }
         let [w, h] = s.size.map(|v| v as f32);
-        // Zu kleine Kästen stauchen den Rand
         let t = (r[2] / (slice[0] + slice[2]).max(1e-3)).min(r[3] / (slice[1] + slice[3]).max(1e-3)).min(1.0);
         let m = slice.map(|v| v * t);
         let xs = [r[0], r[0] + m[0], r[0] + r[2] - m[2], r[0] + r[2]];
@@ -129,7 +118,6 @@ impl Ui {
             }
         }
     }
-    /// Nummer eines Bogens in diesem Bild
     pub(crate) fn sheet(&mut self, s: &Arc<Sheet>) -> u32 {
         let k = self.sheets.iter().position(|o| o.id == s.id).unwrap_or_else(|| {
             self.sheets.push(s.clone());
@@ -137,7 +125,6 @@ impl Ui {
         });
         k as u32 + 1
     }
-    /// `ui:text` mit den Schriften des Spiels. `y` ist die Grundlinie
     pub(crate) fn kit_text(&mut self, x: f32, y: f32, t: &str, s: Text) -> f32 {
         let l = self.kit.simple(t, s);
         self.rich(x, y - s.size, &l, 1.0, f32::MAX);
@@ -145,7 +132,6 @@ impl Ui {
     }
 }
 impl Kit {
-    /// Einzeiliger Text ohne Auszeichnungen
     pub fn simple(&self, t: &str, s: Text) -> Arc<Layout> {
         let style = Style { size: s.size, color: s.color, spacing: s.spacing, shadow: s.shadow, ..Style::default() };
         let flow = Flow { align: s.align, ..Flow::default() };
@@ -153,10 +139,8 @@ impl Kit {
     }
 }
 impl Kit {
-    /// Text ohne Auszeichnungen in Zeilen teilen
     pub fn wrap(&self, t: &str, size: f32, max: f32) -> Vec<String> {
         let l = self.simple(t, Text { size, ..Default::default() });
-        // Ein Buchstabe kann für mehrere Zeichen stehen, Breiten gehören deshalb zum ersten davon
         let chars: Vec<char> = t.chars().collect();
         let mut wide = vec![0.0; chars.len() + 1];
         l.glyphs.iter().for_each(|g| wide[g.nth as usize] += g.adv);

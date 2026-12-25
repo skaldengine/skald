@@ -1,6 +1,3 @@
-"""Dünnes und Drehendes für die Laborszene `hochrechnen`: Eisenzaun, Windrad, Mast mit Seilen und Wimpeln.
-python art/lab/hochrechnen/modelle.py   (nur numpy, schreibt tests/lab/models/hochrechnen_*.skraw)"""
-
 import os, sys
 import numpy as np
 
@@ -21,7 +18,6 @@ def farbe(n, ao=1.0, wind=0.0):
 
 
 def rohr(punkte, r, seiten=8, zu=True):
-    """Schlauch entlang von Punkten. r: Halbmesser, einer oder je Punkt"""
     p = np.asarray(punkte, float)
     n = len(p)
     r = np.broadcast_to(np.asarray(r, float), (n,))
@@ -56,7 +52,6 @@ def rohr(punkte, r, seiten=8, zu=True):
 
 
 def richtig(pos, nrm, tri):
-    """Dreiecke so drehen, dass sie zur Normale passen"""
     f = np.cross(pos[tri[:, 1]] - pos[tri[:, 0]], pos[tri[:, 2]] - pos[tri[:, 0]])
     um = (f * nrm[tri].mean(1)).sum(1) < 0
     tri[um] = tri[um][:, ::-1]
@@ -64,7 +59,6 @@ def richtig(pos, nrm, tri):
 
 
 def kasten(mitte, halb):
-    """Quader mit eigenen Ecken je Seite"""
     pos, nrm, tri = [], [], []
     for a in range(3):
         for s in (-1, 1):
@@ -93,7 +87,6 @@ def bogen(m, r, von, bis, n=24, achse=(0, 1)):
 
 
 def zaun():
-    """Drei Meter Eisenzaun: Stäbe von zwölf Millimetern mit Spitzen, zwei Holme, Ringe dazwischen"""
     e = "hochrechnen_eisen"
     o = [teil(e, kasten((0, y, 0), (1.5, 0.016, 0.012))) for y in (0.22, 1.02, 1.22)]
     for x in np.arange(-1.44, 1.45, 0.12):
@@ -109,7 +102,6 @@ def zaun():
 
 
 def rad():
-    """Windrad ohne Mast: sechzehn schmale Holzblätter auf dünnen Speichen, dreht sich um z"""
     e, h = "hochrechnen_eisen", "hochrechnen_holz"
     o = [teil(e, rohr([(0, 0, -0.16), (0, 0, 0.16)], 0.09, 16))]
     for r in (0.55, 1.45):
@@ -127,7 +119,6 @@ def rad():
 
 
 def geruest():
-    """Gitterturm für das Windrad: vier Beine, Streben über Kreuz, fünf Meter hoch"""
     e = "hochrechnen_eisen"
     o = []
     b = lambda y: 0.75 - 0.6 * y / 5.0
@@ -146,7 +137,6 @@ def geruest():
 
 
 def leine():
-    """Zwei Holzmaste mit vier dünnen Seilen und Wimpeln, zehn Meter weit gespannt"""
     o = []
     for x in (-5, 5):
         o.append(teil("hochrechnen_holz", rohr([(x, -0.3, 0), (x, 4.4, 0)], [0.075, 0.05], 12)))
@@ -167,7 +157,6 @@ def leine():
 
 
 def fase(mitte, halb, f=0.03):
-    """Quader mit gebrochenen Kanten: acht Ecken, jede in drei Punkte geteilt, als konvexe Hülle"""
     from itertools import product
     h = np.array(halb, float)
     p = []
@@ -196,7 +185,6 @@ def fase(mitte, halb, f=0.03):
 
 
 def becken():
-    """Gemauertes Wasserbecken, innen sechs mal drei Meter: behauene Quader, jeder etwas anders, oben Decksteine"""
     o = []
     s = "hochrechnen_quader"
     def reihe(a, b, y, hoch, breit, lang):
@@ -224,7 +212,6 @@ def becken():
 
 
 def feuerschale():
-    """Eiserne Schale auf drei Beinen"""
     e = "hochrechnen_eisen"
     w = np.linspace(0, 2 * np.pi, 33)
     r = np.array([0.02, 0.16, 0.27, 0.34, 0.37, 0.355, 0.32, 0.25, 0.15, 0.02])

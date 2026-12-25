@@ -1,5 +1,3 @@
-//! Prüft an erfundenen Netzen: keine Risse zwischen Stufen, Halme behalten ihre Fläche, Dateien überstehen das
-//! Speichern.
 use super::*;
 use glam::Vec3;
 use std::collections::HashMap;
@@ -32,7 +30,6 @@ pub(super) fn bumpy(n: u32) -> RawMesh {
     m
 }
 
-/// Alle Dreiecke der Darstellung mit höchstens diesem Fehler
 fn cut(m: &Mesh, error: f32) -> Vec<[[f32; 3]; 3]> {
     m.clusters
         .iter()
@@ -47,7 +44,6 @@ fn errors(m: &Mesh) -> Vec<f32> {
     e
 }
 
-/// Jeder Schnitt durch die Hierarchie muss die Fläche genau einmal und ohne Risse abdecken.
 #[test]
 fn every_lod_cut_is_watertight() {
     let m = bumpy(160).cook(&[], &[]).unwrap();
@@ -64,7 +60,6 @@ fn every_lod_cut_is_watertight() {
                 *edges.entry(if a < b { (a, b) } else { (b, a) }).or_default() += 1;
             }
         }
-        // Randkanten dürfen nur am Außenrand des Gitters liegen.
         for ((a, b), n) in &edges {
             if *n == 1 {
                 let on = |p: &[u32; 3]| {
@@ -81,7 +76,6 @@ fn every_lod_cut_is_watertight() {
     assert!(last < 160 * 160 * 2 / 20, "the coarsest level still has {last} triangles");
 }
 
-/// Halme dürfen in der Ferne weniger werden, aber nicht verschwinden: die Fläche bleibt gleich.
 #[test]
 fn needles_keep_their_area() {
     let mut m = RawMesh { materials: vec!["a".into()], ..Default::default() };
@@ -119,13 +113,11 @@ fn needles_keep_their_area() {
     let full = area(0.0);
     for q in [0.7, 0.9, 1.0] {
         let a = area(errs[((errs.len() - 1) as f32 * q) as usize]);
-        // Flaches Dreieck: halbe Oberfläche bei gleicher Wirkung.
         assert!((a / full - 0.5).abs() < 0.12, "area {a} instead of {}", full * 0.5);
     }
     assert!(cut(&m, f32::MAX * 0.5).len() < 60);
 }
 
-/// Viele lose Teile, deren Flächen keine Ecken teilen: Keines passt in einen Cluster, der Zeichner erlaubt nicht mehr
 #[test]
 fn loose_blocks_fit_into_clusters() {
     let mut m = RawMesh { materials: vec!["a".into()], ..Default::default() };
@@ -154,7 +146,6 @@ pub(super) fn saved(m: &Mesh, name: &str) -> Model {
     Model::open(&p).unwrap()
 }
 
-/// Mit jeder erlaubten Auswahl geladener Seiten bedeckt die Auswahl der Karte die Fläche genau einmal.
 #[test]
 fn any_set_of_pages_gives_a_whole_surface() {
     let m = saved(&bumpy(420).cook(&[], &[]).unwrap(), "pages");
@@ -192,7 +183,6 @@ fn any_set_of_pages_gives_a_whole_surface() {
                 for t in 0..c.tris() {
                     let at = c.tri_off as usize * 4 + t * 3;
                     let v = [0, 1, 2].map(|k| corner(all[at + k]));
-                    // Von oben gesehen, damit Höhen nicht zählen
                     let (a, b) = (v[1] - v[0], v[2] - v[0]);
                     area += (a.z * b.x - a.x * b.z) as f64 * 0.5;
                 }
@@ -202,7 +192,6 @@ fn any_set_of_pages_gives_a_whole_surface() {
     }
 }
 
-/// Jede Stufe des Strahlennetzes bedeckt das Ganze, und die Teile überlappen nicht.
 #[test]
 fn ray_levels_cover_everything() {
     let m = saved(&bumpy(300).cook(&[], &[]).unwrap(), "rays");
@@ -224,14 +213,12 @@ fn ray_levels_cover_everything() {
     assert!(!m.surface().unwrap().is_empty());
 }
 
-/// Formziele folgen ihren Ecken durch alle Schritte und überstehen das Speichern
 #[test]
 fn morph_targets_follow_their_vertices() {
     let mut m = bumpy(40);
     m.skin = vec![Skin { joints: [0; 4], weights: [255, 0, 0, 0] }; m.vertices.len()];
     m.bones = vec![Bone { name: "a".into(), parent: -1, pos: Vec3::ZERO, rot: glam::Quat::IDENTITY }];
     let slots: Vec<u32> = (0..m.vertices.len() as u32).collect();
-    // Jede Ecke mit x > 5 hebt sich um x cm, daran ist sie später wiederzuerkennen
     let pos: Vec<[f32; 3]> =
         m.vertices.iter().map(|v| [0.0, (v.pos[0] > 5.0) as u32 as f32 * v.pos[0] * 0.01, 0.0]).collect();
     let up = RawMorph { name: "up".into(), slots: slots.clone(), normal: vec![[0.0; 3]; pos.len()], pos };
@@ -250,11 +237,9 @@ fn morph_targets_follow_their_vertices() {
     }
 }
 
-/// Kein Test, sondern eine Tabelle zum Ansehen: Dreiecke und Cluster je Material und Fehler bei Pflanzen und Wänden.
-/// `cargo test --release -p skald-asset stufen -- --ignored --nocapture`
 #[test]
 #[ignore]
-fn stufen() {
+fn steps() {
     for n in
         ["wand00", "wand01", "fels05", "island_tree_02", "tree_stump_01", "shrub_01_a", "fern_02_a", "wiese0", "hoch0"]
     {

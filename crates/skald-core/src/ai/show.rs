@@ -1,4 +1,3 @@
-//! Sichtbar machen, was sonst niemand sieht: Netz, Wege, Sichtfelder, Geräusche, Noten von Plätzen.
 use super::{Ai, Phase, seek::Found};
 use crate::{fx::beam, world::World};
 use glam::{Quat, Vec3};
@@ -11,10 +10,8 @@ pub struct Show {
     pub senses: bool,
     pub places: bool,
     pub cover: bool,
-    /// Letzte Suche nach Plätzen und wann
     found: Vec<(f64, Vec<Found>)>,
 }
-/// Farbe je Flächenart: Boden, Wasser, tiefes Wasser, eigene, Tür
 fn tone(area: u8) -> [f32; 3] {
     match area {
         1 => [0.1, 0.55, 0.9],
@@ -36,7 +33,6 @@ impl Show {
     }
 }
 impl World {
-    /// Linien der Anzeige als leuchtende Bänder
     pub(crate) fn ai_lines(&self, out: &mut Vec<RibbonVert>) {
         if !self.ai.show.any() {
             return;
@@ -56,7 +52,6 @@ impl World {
             self.sense_lines(&mut line);
         }
         for c in self.ai.nav.iter().filter(|_| self.ai.show.cover).flat_map(|n| n.shields(self.cam.target, 40.0)) {
-            // Grün: man schaut darüber, gelb: daran vorbei, blau: gar nicht
             let tone = match (c.low, c.lean) {
                 (true, _) => [0.2, 1.0, 0.3],
                 (_, [false, false]) => [0.2, 0.4, 1.0],

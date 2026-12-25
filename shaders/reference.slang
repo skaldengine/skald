@@ -1,11 +1,9 @@
-// Vorbild für Vergleiche (`quality.reference`): Statt zu entrauschen das Licht aller Bilder mitteln, seit die Kamera
-// steht.
 #include "common.slang"
 
 struct Push {
     Frame* f;
     uint diff, spec, sun, sum_diff, sum_spec, sum_sun, out_diff, out_spec, out_sun;
-    uint n; // so viele Bilder stecken schon im Mittel
+    uint n;
 };
 [[vk::push_constant]] Push pc;
 

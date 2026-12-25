@@ -1,10 +1,8 @@
-//! Rechennetz: Punkte mit gleichmäßigem Abstand auf der Oberfläche. Doppelt gelegter Stoff wird dabei eine Lage.
 use super::Knot;
 use crate::{RawMesh, Vertex};
 use glam::Vec3;
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-/// Punkte im Raum schnell finden
 pub(super) struct Grid {
     size: f32,
     cells: HashMap<[i32; 3], Vec<u32>>,
@@ -19,7 +17,6 @@ impl Grid {
     pub fn put(&mut self, p: Vec3, k: u32) {
         self.cells.entry(self.cell(p)).or_default().push(k);
     }
-    /// Alle in den 27 Zellen um `p`
     pub fn near(&self, p: Vec3) -> impl Iterator<Item = u32> + '_ {
         let c = self.cell(p);
         (0..27).flat_map(move |k| {
@@ -29,11 +26,8 @@ impl Grid {
     }
 }
 
-/// Mehr Teile hat kein Stoff, dessen Punkte noch erlaubt sind, auch nicht in vielen Lagen
 const PARTS: usize = 6_000_000;
 
-/// Dreiecke so weit teilen, dass keine Kante länger ist als `most`. `None`: Es wären zu viele, etwa weil das Modell in
-/// Zentimetern statt Metern kam. Ohne diese Grenze füllten sie den ganzen Speicher
 fn dense(raw: &RawMesh, of: impl Fn(u32) -> bool, most: f32) -> Option<Vec<[(Vec3, u32); 3]>> {
     let corner = |i: u32| (Vec3::from(raw.vertices[i as usize].pos), i);
     let tris = raw.indices.chunks_exact(3).zip(&raw.tri_material).filter(|(_, m)| of(**m));
@@ -50,7 +44,6 @@ fn dense(raw: &RawMesh, of: impl Fn(u32) -> bool, most: f32) -> Option<Vec<[(Vec
             continue;
         }
         let (a, b, c) = (t[k], t[(k + 1) % 3], t[(k + 2) % 3]);
-        // Die Knochen kommen von der ersten Ecke, das ist fein genug
         let m = ((a.0 + b.0) * 0.5, a.1);
         todo.push([a, m, c]);
         todo.push([m, b, c]);
@@ -58,11 +51,9 @@ fn dense(raw: &RawMesh, of: impl Fn(u32) -> bool, most: f32) -> Option<Vec<[(Vec
     Some(out)
 }
 
-/// Punkte und Dreiecke des Rechennetzes. `None`: Der Stoff ist viel zu groß für diesen Abstand
 pub(super) fn knots(raw: &RawMesh, of: impl Fn(u32) -> bool, spacing: f32) -> Option<(Vec<Knot>, Vec<[u32; 3]>)> {
     let tris = dense(raw, of, spacing * 0.34)?;
     let key = |p: Vec3| (p * 1e4).round().to_array().map(|x| x as i32);
-    // Ränder zuerst, sonst wird der Saum krumm
     let mut edges: HashMap<_, u32> = HashMap::new();
     for t in &tris {
         for k in 0..3 {
@@ -86,7 +77,6 @@ pub(super) fn knots(raw: &RawMesh, of: impl Fn(u32) -> bool, spacing: f32) -> Op
             knots.push(Knot { pos: (*p).into(), joints: s.joints, weights: s.weights });
         }
     }
-    // Jede Ecke gehört zum nächsten Punkt. Wo drei Gebiete zusammenstoßen, entsteht ein Dreieck.
     let nearest = |p: Vec3| {
         let far = |k: &u32| Vec3::from(knots[*k as usize].pos).distance_squared(p);
         grid.near(p).min_by(|a, b| far(a).total_cmp(&far(b)).then(a.cmp(b))).unwrap_or(0)
@@ -108,7 +98,6 @@ pub(super) fn knots(raw: &RawMesh, of: impl Fn(u32) -> bool, spacing: f32) -> Op
     Some((knots, out))
 }
 
-/// Lage eines Punktes auf einem Dreieck, auf seine Fläche geklemmt
 pub(super) fn bary(p: Vec3, [a, b, c]: [Vec3; 3]) -> [f32; 3] {
     let (u, v, w) = (b - a, c - a, p - a);
     let (uu, uv, vv, wu, wv) = (u.dot(u), u.dot(v), v.dot(v), w.dot(u), w.dot(v));

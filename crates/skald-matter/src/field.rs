@@ -1,5 +1,3 @@
-//! Acker und was darauf wächst oder liegt: Erde, Furchen, Getreide, Stoppeln, Stroh, Laub. Reihen laufen durchs Bild von
-//! oben nach unten, auf dem Boden also längs z.
 use crate::Look;
 use glam::{Vec2, Vec3};
 use skald_asset::make::{Surface, Texel, Tile, mix, rnd, st};
@@ -7,15 +5,12 @@ use std::f32::consts::TAU;
 
 const V: fn(f32, f32, f32) -> Vec3 = Vec3::new;
 
-/// Ein Stück, das irgendwo liegt: Ort darauf längs und quer, je -1 bis 1, und zwei Zufallszahlen
 pub(super) struct Bit {
     pub u: f32,
     pub v: f32,
     pub id: f32,
     pub more: f32,
 }
-/// Halme und Blätter: `n` mal `n` Stücke auf der Kachel. `half`: halbe Länge und Breite in Kachelkanten durch `n`,
-/// höchstens 1. `aim`: Richtung und wie weit sie streut, in Umdrehungen
 pub(super) fn strewn(t: Tile, p: Vec2, n: i32, s: u32, half: Vec2, aim: (f32, f32), mut f: impl FnMut(Bit)) {
     let q = p * n as f32;
     let (cx, cy) = (q.x.floor() as i32, q.y.floor() as i32);
@@ -32,7 +27,6 @@ pub(super) fn strewn(t: Tile, p: Vec2, n: i32, s: u32, half: Vec2, aim: (f32, f3
         }
     }
 }
-/// Krume: Klumpen in drei Größen, dazwischen Feines. Höhe 0 bis 1 und Zufall des Klumpens
 pub(super) fn crumbs(t: Tile, p: Vec2, n: i32, s: u32) -> (f32, f32) {
     let q = t.warp(p, n / 2, 0.25 / n as f32, s);
     let (mut h, mut id) = (0.16 + 0.10 * t.fbm(p, [n * 5; 2], 3, 0.6, s + 1), 0.5);
@@ -48,7 +42,6 @@ pub(super) fn crumbs(t: Tile, p: Vec2, n: i32, s: u32) -> (f32, f32) {
     }
     (h, id)
 }
-/// Farbe der Krume: oben trocken und hell, unten feucht und dunkel
 pub(super) fn loam(t: Tile, p: Vec2, tone: Vec3, h: f32, id: f32) -> Vec3 {
     let (fine, big) = (t.fbm(p, [120; 2], 3, 0.6, 71), t.fbm(p, [3; 2], 4, 0.55, 72));
     tone * (0.42 + 0.85 * h) * (0.86 + 0.28 * id) * (1.0 + 0.22 * fine + 0.22 * big)
@@ -59,23 +52,19 @@ pub fn earth(l: &Look) -> Surface {
     Surface::new(l.px, 2.0, 0.060, |p| {
         let big = t.fbm(p, [3; 2], 4, 0.55, 1);
         let (h, id) = crumbs(t, p, 22, 2);
-        // Einzelne Steinchen
         let (a, b, r) = t.cells(p, 46, 20);
         let stone = st(0.05, 0.3, b - a) * st(0.955, 0.965, r);
         let c = mix(loam(t, p, tone, h, id), V(0.30, 0.28, 0.25) * (0.7 + 0.5 * (r * 53.0 % 1.0)), stone);
         Texel::new(c, 0.55 * h.max(0.7 * stone) + 0.45 * (0.5 + 0.5 * big), 0.95 - 0.12 * stone)
     })
 }
-/// Frisch gepflügt: Schollen, zur Seite gewendet. Abgenutzt = vom Regen verschlämmt
 pub fn furrows(l: &Look) -> Surface {
     let (t, tone) = (l.tile(102), l.tone(0.135, 0.086, 0.052));
     Surface::new(l.px, 3.0, 0.170, |p| {
         let x = p.x * 8.0 + 0.16 * t.fbm(p, [6, 4], 4, 0.55, 1);
         let (i, f) = (x.floor(), x - x.floor());
-        // Steil auf der einen, flach auf der anderen Seite
         let slice = st(0.0, 0.34, f) * st(1.0, 0.42, f);
         let own = rnd((i as i32).rem_euclid(8), 5, 31);
-        // Jede Reihe bricht an anderen Stellen in Schollen
         let broken = t.ridge(p + Vec2::new(0.0, own), [10, 7], 4, 0.55, 3);
         let (h, id) = crumbs(t, p, 26, 4);
         let clod = 0.30 * h + 0.14 * broken * slice;
@@ -85,7 +74,6 @@ pub fn furrows(l: &Look) -> Surface {
         Texel::new(mix(c, tone * 0.62, 0.7 * smear), y, 0.95 - 0.22 * smear)
     })
 }
-/// Reifes Getreide von oben: Ähren in Reihen, dazwischen geht es tief hinab
 pub fn grain(l: &Look) -> Surface {
     let (t, tone) = (l.tile(103), l.tone(0.56, 0.385, 0.135));
     Surface::new(l.px, 1.5, 0.200, |p| {
@@ -93,7 +81,6 @@ pub fn grain(l: &Look) -> Surface {
         let lie = 0.25 + 0.05 * t.fbm(p, [2; 2], 3, 0.5, 2);
         let deep = 0.10 + 0.16 * row + 0.05 * t.fbm(p, [90, 8], 3, 0.6, 3);
         let (mut h, mut c) = (deep, tone * V(0.34, 0.36, 0.30) * (0.4 + 1.6 * deep));
-        // Unten Blätter und Halme, oben Ähren mit Grannen
         for k in 0..4 {
             strewn(t, p, 15, 10 + k, Vec2::new(0.98, 0.05), (lie, 0.16), |b| {
                 let y = 0.22 + 0.24 * b.more - 0.10 * b.u * b.u + 0.03 * (1.0 - b.v * b.v);
@@ -106,7 +93,6 @@ pub fn grain(l: &Look) -> Surface {
         for k in 0..5 {
             strewn(t, p, 17, 30 + k, Vec2::new(0.62, 0.105), (lie, 0.13), |b| {
                 let body = (1.0 - b.u.abs().powi(3)) * (1.0 - b.v * b.v).sqrt();
-                // Körner sitzen in Zeilen schräg nach oben
                 let seed = 0.5 + 0.5 * ((b.u * 6.5 + b.v.abs() * 0.8) * TAU).sin();
                 let y = 0.46 + 0.36 * b.more + 0.12 * body + 0.035 * seed;
                 if body > 0.28 && y > h {
@@ -124,7 +110,6 @@ pub fn grain(l: &Look) -> Surface {
         Texel::new(c, h, 0.86)
     })
 }
-/// Junge Saat in Reihen auf Erde. Abgenutzt = lückig
 pub fn sprouts(l: &Look) -> Surface {
     let (t, tone) = (l.tile(104), l.tone(0.105, 0.225, 0.045));
     let soil = V(0.140, 0.094, 0.058);
@@ -136,7 +121,6 @@ pub fn sprouts(l: &Look) -> Surface {
         let (mut h, mut c) = (0.22 * e, loam(t, p, soil, e, id));
         for k in 0..6 {
             strewn(t, p, 24, 10 + k, Vec2::new(0.95, 0.10), (0.25, 0.75), |b| {
-                // Ein Blatt läuft spitz zu und biegt sich an den Enden nach unten
                 let wide = (1.0 - b.u * b.u).max(0.0).sqrt();
                 let y = 0.34 + 0.52 * b.more - 0.26 * b.u * b.u - 0.25 * mid;
                 if b.v.abs() < wide && b.id < thin * (1.35 - mid) && y > h {
@@ -149,7 +133,6 @@ pub fn sprouts(l: &Look) -> Surface {
         Texel::new(c, h, 0.80)
     })
 }
-/// Abgeerntet: geschnittene Halme in Reihen, dazwischen Stroh auf Erde
 pub fn stubble(l: &Look) -> Surface {
     let (t, tone) = (l.tile(105), l.tone(0.50, 0.37, 0.175));
     let soil = V(0.155, 0.108, 0.070);
@@ -164,7 +147,6 @@ pub fn stubble(l: &Look) -> Surface {
                 }
             });
         }
-        // Halme stehen dicht in der Reihe, oben sieht man hinein
         let x = p.x * 12.0 + 0.10 * t.fbm(p, [5, 9], 3, 0.5, 1);
         let mid = (x - x.floor() - 0.5).abs() * 2.0;
         let (a, _, r) = t.cells(p, 150, 40);
@@ -186,7 +168,6 @@ pub fn straw(l: &Look) -> Surface {
                 let round = (1.0 - b.v * b.v).sqrt();
                 let y = 0.10 * k as f32 + 0.16 * b.more + 0.09 * round;
                 if y > h {
-                    // Alt wird es grau, Knoten bleiben dunkel
                     let old = mix(V(1.0, 1.0, 1.0), V(0.70, 0.78, 0.95), l.wear * b.id);
                     let knot = 1.0 - 0.35 * st(0.05, 0.02, (b.u - 0.7 * (b.more - 0.5)).abs());
                     let shade = (0.38 + 0.075 * k as f32) * (0.55 + 0.5 * round);
@@ -197,7 +178,6 @@ pub fn straw(l: &Look) -> Surface {
         Texel::new(c, h, 0.74)
     })
 }
-/// Laub unter Bäumen. Abgenutzt = vermodert
 pub fn leaves(l: &Look) -> Surface {
     let (t, tone) = (l.tile(107), l.tone(0.235, 0.115, 0.045));
     let soil = V(0.085, 0.058, 0.038);
@@ -206,7 +186,6 @@ pub fn leaves(l: &Look) -> Surface {
         let (mut h, mut c) = (0.20 * e, loam(t, p, soil, e, id));
         for k in 0..7 {
             strewn(t, p, 13, 10 + k, Vec2::new(0.78, 0.40), (0.0, 1.0), |b| {
-                // Umriss: vorn spitz, hinten rund, am Rand gezackt
                 let s = b.u * 0.5 + 0.5;
                 let wide = (s.sqrt() * (1.0 - s) * 2.4).min(1.0) * (0.92 + 0.08 * (b.u * 38.0).sin());
                 let (rim, stem) = (b.v.abs() / wide.max(0.02), st(0.05, 0.02, b.v.abs()));

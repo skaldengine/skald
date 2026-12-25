@@ -1,5 +1,3 @@
-//! Die Seite, die nur zusieht: zieht ihre Tabellen nach dem, was kommt, und lässt die Uhr ein wenig später laufen als
-//! dort. So steht der nächste Weg schon da, wenn jemand die Kreuzung erreicht.
 use super::{
     BEHIND, DAMAGED, Head, LARGEST, Start,
     glide::Glides,
@@ -16,30 +14,21 @@ use crate::{
 use anyhow::{Context, Result, ensure};
 use std::collections::HashMap;
 
-/// Was ein Paket bewirkt hat
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Heard {
     More,
-    /// Alles, was vorher galt, ist vorbei
     Anew,
-    /// Der Anfang fehlt: Der Server muss noch einmal alles schicken
     Lost,
 }
 #[derive(Default)]
 pub struct Guest {
     parts: Vec<Part>,
-    /// Er hat den Stand des Servers
     pub started: bool,
-    /// Schritt, bei dem der Server jetzt etwa ist, und wo diese Seite steht
     there: f64,
     here: f64,
-    /// Ein Stück Weg, das noch nicht begonnen hat, je Teil und Zeile
     later: HashMap<(usize, usize), Later>,
-    /// Je eigene Art, die sich bewegt
     glides: Vec<(usize, Glides)>,
-    /// So viele Werte der Zeitreihen gab es, ehe er kam
     cut: usize,
-    /// Abgelehnte: worum es ging und warum nicht
     pub refused: Vec<(String, String)>,
 }
 struct Later {
@@ -47,7 +36,6 @@ struct Later {
     vals: Vec<u32>,
 }
 impl Guest {
-    /// Ein Paket. Nach einem Fehler hilft nur noch [`super::Wish::Again`]
     pub fn hear(&mut self, s: &mut Sim, b: &[u8]) -> Result<Heard> {
         let mut body = Body::open(b, LARGEST)?;
         let n = u32::from_le_bytes(body.text(4)?.try_into()?) as usize;
@@ -91,7 +79,6 @@ impl Guest {
         ensure!(head.speed.is_finite(), DAMAGED);
         (s.clock.speed, s.clock.paused) = (head.speed.clamp(0.0, 1000.0), head.paused);
         let (first, off) = (head.start.is_some(), head.tick as f64 - self.there);
-        // Pakete schwanken: Eine kleine Abweichung wird nur nach und nach geglaubt
         let far = first || head.paused || off.abs() > 8.0 + pace(s) * 2.0;
         self.there += off * if far { 1.0 } else { 0.2 };
         if first {
@@ -138,7 +125,6 @@ impl Guest {
         }
         Ok(())
     }
-    /// Eine Zeile einordnen. `true`: Dort ist jetzt etwas anderes als vorher
     fn put(&mut self, s: &mut Sim, k: usize, p: &Part, r: Row, there: u32) -> bool {
         let row = r.row;
         let Some((own, t)) = r.own.zip(p.table()) else {
@@ -173,19 +159,16 @@ impl Guest {
         }
         new
     }
-    /// Ein neues Stück Weg gilt erst, wenn es auch hier so weit ist
     fn wait(&mut self, s: &mut Sim, k: usize, p: &Part, r: Row, there: u32) {
         if let Some(l) = self.later.remove(&(k, r.row)) {
             set(s, p, r.row, &l.vals);
         }
         let Some(t) = p.table().map(|t| &s.stage.tables[t]) else { return };
         let due = match (r.vals[W_EDGE], t.u(EDGE)[r.row]) {
-            // In einem Haus und dort geblieben
             (0, 0) => 0,
             (0, _) => t.u(UNTIL)[r.row],
             _ => r.vals[W_SINCE],
         };
-        // Beim Server ist es schon geschehen, später als dort wird es hier nie
         let due = due.min(there);
         if due <= s.clock.tick {
             set(s, p, r.row, &r.vals);
@@ -193,18 +176,15 @@ impl Guest {
             self.later.insert((k, r.row), Later { due, vals: r.vals });
         }
     }
-    /// Wo diese Seite sein möchte
     fn aim(&self, s: &Sim) -> f64 {
         self.there - pace(s) * BEHIND as f64
     }
     fn tick(&self, s: &mut Sim) {
-        // Ein Hauch mehr: Was gerechnet fast der nächste Schritt ist, ist er auch
         let here = self.here + 1e-6;
         let left = here.fract() as f32 * s.stage.tick;
         s.clock.restore(here as u32, [s.clock.speed, s.clock.paused as u32 as f32, left]);
         s.stage.now = s.clock.now();
     }
-    /// Ein Bild weiter. Gibt zurück, wie viele Schritte das waren
     pub fn advance(&mut self, s: &mut Sim, dt: f32) -> u32 {
         if !self.started {
             return 0;
@@ -215,7 +195,6 @@ impl Guest {
         self.here += if off.abs() > 4.0 + pace * 3.0 {
             off
         } else if pace == 0.0 {
-            // Angehalten: den letzten Rest noch gehen
             off.clamp(0.0, dt * 4.0)
         } else {
             pace * dt * (1.0 + (off / (1.0 + pace)).clamp(-0.3, 0.3))
@@ -224,7 +203,6 @@ impl Guest {
         self.tick(s);
         let (now, n) = (s.clock.tick, s.clock.tick.saturating_sub(old));
         if now == old {
-            // Angehalten: Wer noch unterwegs ist, kommt trotzdem an
             if pace == 0.0 {
                 self.glides.iter_mut().for_each(|(t, g)| g.step(&mut s.stage.tables[*t], 1));
             }
@@ -255,7 +233,6 @@ impl Guest {
         }
         n
     }
-    /// Der Server ist weg: Ab jetzt rechnet diese Seite, mit dem, was sie weiß
     pub fn take_over(mut self, s: &mut Sim) {
         for ((k, row), l) in std::mem::take(&mut self.later) {
             set(s, &self.parts[k], row, &l.vals);
@@ -272,11 +249,9 @@ impl Guest {
         }
     }
 }
-/// Schritte je Sekunde beim Server
 fn pace(s: &Sim) -> f64 {
     if s.clock.paused { 0.0 } else { s.clock.speed as f64 / s.stage.tick as f64 }
 }
-/// Schreiben und in den Listen der Stadt umhängen
 fn set(s: &mut Sim, p: &Part, row: usize, vals: &[u32]) {
     let list = p.table().filter(|_| p.lists());
     if let (Some(t), Some(town)) = (list, &mut s.town) {

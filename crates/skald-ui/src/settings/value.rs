@@ -1,4 +1,3 @@
-//! Ein Wert in den Einstellungen: ja/nein, Zahl oder Text.
 use serde::{Deserialize, Serialize};
 use std::fmt;
 
@@ -32,7 +31,6 @@ impl Val {
     pub fn text(&self) -> &str {
         if let Self::Text(t) = self { t } else { "" }
     }
-    /// Text einer Kommandozeile
     pub fn parse(t: &str) -> Self {
         match t {
             "true" | "on" | "yes" => Self::Bool(true),

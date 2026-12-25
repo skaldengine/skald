@@ -1,4 +1,3 @@
-//! Suche durch die Würfel, danach wird der Weg straff gezogen.
 use super::{Air, Cube};
 use glam::Vec3;
 use std::{
@@ -7,7 +6,6 @@ use std::{
 };
 
 impl Air {
-    /// Nächste freie Stelle, höchstens `far` entfernt
     pub fn nearest(&self, p: Vec3, far: f32) -> Option<Vec3> {
         if self.free(p) {
             return Some(p);
@@ -23,7 +21,6 @@ impl Air {
         });
         best.map(|b| b.1)
     }
-    /// Freier Flug von `a` nach `b`?
     pub fn clear(&self, a: Vec3, b: Vec3) -> bool {
         let far = a.distance(b);
         let dir = (b - a) / far.max(1e-6);
@@ -39,7 +36,6 @@ impl Air {
         }
         self.free(b)
     }
-    /// Weg durch höchstens `most` Würfel. `bool`: führt bis ans Ziel. Der Anfang steht nicht mit darin.
     pub fn path(&self, from: Vec3, to: Vec3, most: usize) -> Option<(Vec<Vec3>, bool)> {
         let reach = self.desc.cell * 4.0;
         let (a, b) = (self.nearest(from, reach)?, self.nearest(to, reach).unwrap_or(to));
@@ -49,7 +45,6 @@ impl Air {
         let start = self.cube(a)?;
         let goal = self.cube(b).map(|c| c.id);
         let rank = |d: f32| (d * 100.0) as u64;
-        // Würfel → Kosten, Vorgänger, Durchgang
         let mut seen: BTreeMap<u64, (f32, u64, Vec3)> = BTreeMap::new();
         let mut cubes: BTreeMap<u64, Cube> = BTreeMap::new();
         let mut open = BinaryHeap::new();
@@ -72,7 +67,6 @@ impl Air {
             }
             let own = cubes[&id];
             self.around(&own, |n, axis, face| {
-                // In großen Würfeln so nah am geraden Weg wie möglich
                 let gap = (n.size.min(own.size) * 0.5).min(self.desc.cell);
                 let (l, h) = (own.low.max(n.low) + gap, (own.low + own.size).min(n.low + n.size) - gap);
                 let mut door = at.lerp(b, 0.3).clamp(l.min(h), h.max(l));
@@ -90,7 +84,6 @@ impl Air {
         let mut line = vec![if whole { b } else { cubes[&id].mid() }];
         while id != start.id {
             let (_, back, door) = seen[&id];
-            // Ein Stück in den Würfel hinein, damit die Prüfung nicht auf der Kante liegt
             let inner = (cubes[&id].mid() - door).normalize_or_zero() * self.desc.cell * 0.05;
             line.extend([door + inner, cubes[&back].mid()]);
             id = back;
@@ -101,7 +94,6 @@ impl Air {
         line.reverse();
         Some((self.tighten(a, line), whole))
     }
-    /// Alle freien Nachbarn eines Würfels mit Achse und Lage der gemeinsamen Fläche
     fn around(&self, c: &Cube, mut f: impl FnMut(Cube, usize, f32)) {
         let thin = self.desc.cell * 0.1;
         for axis in 0..3 {
@@ -117,7 +109,6 @@ impl Air {
             }
         }
     }
-    /// Zwischenpunkte weglassen, die niemand braucht
     fn tighten(&self, from: Vec3, line: Vec<Vec3>) -> Vec<Vec3> {
         let (mut at, mut i, mut out) = (from, 0, vec![]);
         while i < line.len() {
@@ -135,7 +126,6 @@ mod tests {
     use super::*;
     use std::sync::Arc;
 
-    /// Eine Wand, vielleicht mit Fenster
     fn world(window: bool) -> Air {
         let d = AirDesc { radius: 0.5, cell: 1.0, low: Vec3::ZERO, high: Vec3::new(64.0, 32.0, 32.0) };
         let hit = move |m: Vec3, h: f32| {

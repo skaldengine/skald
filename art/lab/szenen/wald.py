@@ -1,6 +1,3 @@
-"""Wald und Zäune der Laborszene: tausende Dinge als Zeilen von [[place]].
--> tests/lab/scenes/szenen/{forest,fences}.toml.  python art/lab/szenen/wald.py"""
-
 import os
 
 import numpy as np
@@ -12,12 +9,10 @@ zahl = lambda v, n=2: f"{v:.{n}f}".rstrip("0").rstrip(".").replace("-0", "0" if 
 
 
 def weg(z):
-    """Mitte des Weges durch das Dorf"""
     return 2.0 * np.sin(z * 0.09) - 0.4
 
 
 def dichte(x, z):
-    """Lichtungen und Dickicht"""
     v = np.sin(x * 0.11 + 1.3) * np.cos(z * 0.09 - 0.4) + 0.6 * np.sin(x * 0.043 - z * 0.061 + 2.0)
     return np.clip(0.55 + 0.5 * v, 0.05, 1)
 
@@ -52,7 +47,6 @@ def wald(n=3200):
 
 
 def zaeune():
-    """Zu beiden Seiten des Weges, mit Lücken vor den Häusern. Ein Feld ist 2,4 m lang."""
     t = KOPF
     for s, name in ((-1, "west"), (1, "east")):
         zeilen = []

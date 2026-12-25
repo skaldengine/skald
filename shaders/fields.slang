@@ -1,26 +1,17 @@
-// Felder: aus Millionen Kopien die sichtbaren heraussuchen. Nur sie bekommen eine Zeile in der Instanztabelle, danach
-// behandelt sie jeder wie ein gewöhnliches Ding.
 #pragma once
 #include "geometry_test.slang"
 
-/// Kleiner im Bild ist nichts mehr zu sehen
 static const float TINY = .35;
-/// Arten, die man so weit sieht, lichten sich nach hinten. Gegenstück: crates/skald-render/src/fields/far.rs
 static const float TALL = 1000;
-/// So viele Sekunden wächst ein Block heran, der zu spät kam. Gegenstück: fields/meadow.rs
 static const float GROW = .6;
 
-/// Im letzten Bild verdeckt, dort, wo es damals stand?
 bool hid(float3 c, float r) { return pc.f->reset == 0 && occluded(c, r, true); }
 
-/// Halbmesser eines Blocks mit allem, was darin schwankt oder ein Shader des Spiels hinausschiebt.
-/// Ferne Kronen sind breiter, siehe `look`
 float room(Field* f, uint k) {
     float r = f->blocks[k].w;
     return (f->marks != nullptr && f->marks[k].x >= TALL ? r * 1.25 : r) + .25 + f->reach;
 }
 
-/// Blöcke des Felds pc.level
 [shader("compute")] [numthreads(64, 1, 1)]
 void cull_blocks(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     Field* f = pc.w->fields + pc.level;
@@ -31,11 +22,9 @@ void cull_blocks(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     if (!in_frustum(b.xyz, r)) return;
     if (f->far > 0 && d > f->far) return;
     if (f->marks != nullptr) {
-        // Pflanzen: Jeder Block weiß, wie weit man etwas daraus sieht
         float far = f->marks[k].x;
         if (d > (far < 0 ? -far * f->limit.x : far * f->limit.y)) return;
     }
-    // Ganz verdeckt: Darüber entscheidet erst die neue Tiefe
     if (hid(b.xyz, r)) {
         uint at = append(Q_LATE_BLOCKS, 1, 64);
         if (at < pc.w->max_nodes) pc.w->blocks[pc.w->max_nodes - 1 - at] = uint2(pc.level, k);
@@ -44,7 +33,6 @@ void cull_blocks(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     uint at = append(Q_BLOCKS, 1, 1);
     if (at < pc.w->max_nodes) pc.w->blocks[at] = uint2(pc.level, k);
 }
-/// Was die neue Tiefe doch zeigt, kommt hinter die anderen Blöcke. Die verdeckten stehen am Ende derselben Liste
 [shader("compute")] [numthreads(64, 1, 1)]
 void cull_blocks_late(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     uint k = (g.y * WIDE + g.x) * 64 + t, most = pc.w->max_nodes, late = min(pc.w->l->q[Q_LATE_BLOCKS].n, most);
@@ -56,14 +44,13 @@ void cull_blocks_late(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     if (at + late < most) pc.w->blocks[at] = id;
 }
 
-/// Eine Kopie, wie sie in diesem Bild steht
 struct Copy {
     float3 pos;
     float scale;
-    float girth; // Breite im Verhältnis zur Höhe
+    float girth;
     float4 rot;
     uint kind;
-    float v; // Zufall der Kopie, 0 bis 1
+    float v;
 };
 Copy rooted(Seed s) {
     Copy c;
@@ -75,11 +62,9 @@ Copy rooted(Seed s) {
     c.v = float(s.variation) / 65535;
     return c;
 }
-/// Wo ein Gehender ist, wenn `part` seines Wegs hinter ihm liegt
 Copy underway(Field* f, Walker w, float part) {
     Gait g = f->gaits[w.gait];
     float pose = frac(w.phase + w.pace * part + f->time * g.rate) * g.count;
-    // Auf kurzem Weg drehen
     int turn = int(w.yaw[1]) - int(w.yaw[0]);
     turn -= 65536 * int(floor(float(turn) / 65536 + .5));
     float half_yaw = (float(int(w.yaw[0])) + turn * part) * (PI / 65536);
@@ -92,7 +77,6 @@ Copy underway(Field* f, Walker w, float part) {
     c.v = float(w.variation) / 65535;
     return c;
 }
-/// Drehung, Größe und Ort als drei Zeilen
 void rows_of(Copy s, float size, out float4 a, out float4 b, out float4 c) {
     float4 q = s.rot;
     float3 x = q.xyz * 2, xx = q.xyz * x, w = q.w * x;
@@ -103,8 +87,6 @@ void rows_of(Copy s, float size, out float4 a, out float4 b, out float4 c) {
     c = float4(float3(xz - w.y, yz + w.x, 1 - xx.x - xx.y) * wide, s.pos.z);
 }
 
-/// Zeile für eine Kopie. `old`: wo sie im vorigen Bild stand, `tint`: ihre Farbe mit Deckung.
-/// `shrink`: kurz vor ihrer Grenze wird sie kleiner, sonst spränge sie ins Bild. `flat`: so weit ist sie schon ein Bild
 void grow(uint row, Field* f, Copy s, Copy old, Kind kind, float shrink, float flat_, float4 tint) {
     float size = s.scale * shrink;
     Instance i;
@@ -149,7 +131,6 @@ void grow(uint row, Field* f, Copy s, Copy old, Kind kind, float shrink, float f
     pc.f->instances[row] = i;
 }
 
-/// Zum ersten Mal, oder im ersten Durchgang war sie verdeckt und nur das ist noch offen, oder es war ihr ganzer Block
 static const uint FIRST = 0, LATE = 1, AGAIN = 2;
 void look(uint2 id, uint when) {
     Field* f = pc.w->fields + id.x;
@@ -167,7 +148,6 @@ void look(uint2 id, uint when) {
         if (w.tint != 0) tint = unpack_u8(w.tint);
     }
     Kind kind = f->kinds[s.kind];
-    // Verborgenes hat eine negative Größe
     if (kind.mesh == NONE || s.scale <= 0 || (kind.flags & I_CLEAR) != 0) return;
     float d = length(s.pos - pc.f->cam), shrink = 1;
     float far = f->far * (.4 + .6 * s.v) * (1 - f->fewer * .45);
@@ -180,17 +160,14 @@ void look(uint2 id, uint when) {
     if (kind.far > 0) {
         shrink = min((1 - gone) * 7, 1);
         if (kind.amount >= 0) {
-            // Gras steht nach außen hin dünner. Wer geht, wird vorher klein
             float rest = min(1.35 - gone * kind.limit * 1.2, 1.08) * kind.amount - s.v;
             if (rest <= 0) return;
             shrink *= min(rest * 12.5, 1);
         } else if (kind.far >= TALL) {
-            // Die übrigen Bäume füllen einen Teil der Lücken
             s.girth *= 1 + .25 * saturate((d / (kind.far * kind.limit) - .4) / .6);
         }
     } else if (gone > .8) shrink = (1 - gone) * 5;
     if (f->fewer > 0) {
-        // Schwache Karten: Weiter weg schrumpfen erst die einen, dann die anderen
         float luck = float(id.y * 0x9E3779B1 >> 16) / 65536;
         shrink *= saturate((1 - f->fewer * saturate((d - 7) / 12) - luck) * 9);
         if (shrink <= 0) return;
@@ -200,11 +177,9 @@ void look(uint2 id, uint when) {
         if (age <= 0) return;
         shrink *= age * age * (3 - 2 * age);
     }
-    // Auch was nur noch ein Punkt ist, ginge sonst auf einmal
     float points = m->sphere.w * s.scale * pc.f->lod_px / (TINY * d);
     if (points <= 1) return;
     shrink *= min((points - 1) * 2, 1);
-    // Hülle ohne Drehung: Kugel um den Ursprung, in der die des Netzes liegt
     float4 q = s.rot;
     float3 o = m->sphere.xyz * float3(s.girth, 1, s.girth);
     float3 c = s.pos + (o + 2 * cross(q.xyz, cross(q.xyz, o) + q.w * o)) * s.scale * shrink;
@@ -224,7 +199,6 @@ void look(uint2 id, uint when) {
             uint row = pc.w->first_row + at;
             float flat_ = 0;
             if (kind.sheet != NONE) {
-                // Klein genug für ein Bild. Auf dem letzten Stück davor steht beides da, ineinander gestreut
                 float px = 2 * m->sphere.w * s.scale * max(s.girth, 1) / (pixel_size(pc.f) * max(d, pc.f->near));
                 flat_ = saturate((pc.w->far_px - px) / max(pc.w->far_px * .15, .001));
             }
@@ -234,7 +208,6 @@ void look(uint2 id, uint when) {
                 if (n < pc.w->max_nodes) pc.w->nodes[0][n] = uint2(row, 0);
             }
             if (flat_ > 0) {
-                // Der zweite Durchgang hängt hinten an
                 uint n = append(Q_PORTRAIT + (when == FIRST ? 0 : 1), 1, PORTRAIT_GROUP);
                 if (when != FIRST) n += pc.w->l->q[Q_PORTRAIT].n;
                 if (n < pc.w->max_portraits)

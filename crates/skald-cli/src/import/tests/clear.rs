@@ -1,8 +1,6 @@
-//! Durchsichtiges, Lack und die übrigen Materialerweiterungen: Es zählt, was am Ende in materials.toml steht.
 use super::*;
 use skald_render::MaterialDesc;
 
-/// Material aus einer Datei mit einem Quadrat. `alpha`: Deckkraft des Farbbilds, von links nach rechts
 fn made(m: Value, alpha: Option<fn(u32) -> u8>) -> (MaterialDesc, Import) {
     let mut g = Glb::default();
     let p = quad(&mut g, false);
@@ -26,15 +24,12 @@ fn shapes_are_cut_out() {
     assert!(d.cutout && d.sss > 0.0 && d.veil.is_none());
     assert_eq!(i.sets[0].cut, Some(0.25));
     assert!(i.mesh.vertices.iter().any(|v| v.color[3] > 0), "leaves sway");
-    // Viele Programme schreiben für Blätter BLEND
     let (d, i) = made(leaf("BLEND"), Some(half));
     assert!(d.cutout && i.sets[0].cut == Some(0.5));
-    // Ein Drahtzaun ist aus Metall und hält still
     let mut fence = leaf("MASK");
     fence["pbrMetallicRoughness"]["metallicFactor"] = 1.into();
     let (d, i) = made(fence, Some(half));
     assert!(d.cutout && d.sss == 0.0 && i.mesh.vertices.iter().all(|v| v.color[3] == 0));
-    // Nichts ist unter der Grenze
     let (d, _) = made(leaf("MASK"), Some(|_| 200));
     assert!(!d.cutout);
 }

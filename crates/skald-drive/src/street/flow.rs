@@ -1,5 +1,3 @@
-//! Alle Autos im Verkehr einen Schritt weiter: Abstand, Tempo, Glied für Glied. Jedes entscheidet nach dem Stand vor dem
-//! Schritt, deshalb ist die Reihenfolge gleichgültig und jeder Lauf derselbe.
 use super::{
     agent::{Agent, Kind, NONE, roll},
     net::Net,
@@ -8,17 +6,12 @@ use super::{
 use glam::{Vec3, Vec3Swizzles};
 use std::sync::Arc;
 
-/// Wie vor Kurven gebremst wird, m/s²
 const CALM: f32 = 1.8;
-/// Härter kann keiner, m/s²
 const HARD: f32 = 8.5;
-/// Abstand im Stand, m, und zum Vordermann, s
 const STAND: f32 = 2.0;
 const APART: f32 = 1.2;
-/// So weit sieht einer voraus, m
 const SIGHT: f32 = 80.0;
 
-/// Was dabei geschah: Dieses Auto hat gehupt
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Note(pub usize);
 
@@ -27,10 +20,8 @@ pub struct Flow {
     pub net: Arc<Net>,
     pub kinds: Arc<[Kind]>,
     pub agents: Vec<Agent>,
-    /// Uhr der Ampeln
     pub now: f64,
     pub notes: Vec<Note>,
-    /// Autos, nach Glied und Ort geordnet, und wo jedes Glied darin anfängt
     order: Vec<u32>,
     first: Vec<u32>,
 }
@@ -39,7 +30,6 @@ struct Act {
     see: Option<See>,
     goes: bool,
 }
-/// Beschleunigung hinter einem, der `gap` Meter voraus `ahead` m/s fährt
 fn follow(v: f32, want: f32, gap: f32, ahead: f32, pull: f32) -> f32 {
     let free = (pull * (1.0 - (v / want.max(0.5)).powi(4))).max(-3.0);
     let need = STAND + (v * APART + v * (v - ahead) / (2.0 * (pull * 2.2).sqrt())).max(0.0);
@@ -47,7 +37,6 @@ fn follow(v: f32, want: f32, gap: f32, ahead: f32, pull: f32) -> f32 {
 }
 
 impl Flow {
-    /// `shares`: wie oft jede Sorte vorkommt
     pub fn new(net: Arc<Net>, kinds: Vec<Kind>, shares: &[f32], count: usize, seed: u64) -> Self {
         let mut dice = seed.wrapping_mul(0x9E37_79B9_7F4A_7C15) | 1;
         let longest = kinds.iter().fold(2.5f32, |m, k| m.max(k.long));
@@ -98,7 +87,6 @@ impl Flow {
             self.first[k] += self.first[k - 1];
         }
     }
-    /// Wer auf diesem Glied fährt, von hinten nach vorn
     pub(super) fn on(&self, link: u32) -> impl DoubleEndedIterator<Item = (usize, &Agent)> {
         let k = link as usize;
         let all = &self.order[self.first[k] as usize..self.first[k + 1] as usize];
@@ -107,7 +95,6 @@ impl Flow {
     pub(super) fn kind(&self, a: &Agent) -> Kind {
         self.kinds[a.kind as usize]
     }
-    /// Der Nächste davor: Meter von Stoßstange zu Stoßstange, sein Tempo
     fn ahead(&self, i: usize) -> Option<(f32, f32)> {
         let a = &self.agents[i];
         let long = self.kind(a).long;
@@ -123,12 +110,10 @@ impl Flow {
             }
             let l = &self.net.links[link as usize];
             far += l.path.len;
-            // Was danach kommt, steht nur auf einer Kreuzung schon fest
             link = if l.lane() { NONE } else { l.next.first().copied().unwrap_or(NONE) };
         }
         None
     }
-    /// So schnell will es hier fahren
     fn want(&self, a: &Agent) -> f32 {
         let l = &self.net.links[a.link as usize].path;
         let here = l.most(a.s) * a.temper;
@@ -161,7 +146,6 @@ impl Flow {
             return;
         }
         self.sort();
-        // Wer gerade auf der Gegenspur vorbeifährt, ist auch für die anderen ein Hindernis
         let mut all = things.to_vec();
         for (i, a) in self.agents.iter().enumerate().filter(|(_, a)| !a.loose && a.aside.abs() > 1.3) {
             let ((pos, dir), k) = (a.spot(&self.net, 0.0), self.kind(a));
@@ -185,7 +169,6 @@ impl Flow {
             let goal = act.see.as_ref().map_or(0.0, |s| s.aside);
             let rate = (0.25 * a.v + 0.1).min(1.4) * dt;
             a.aside += (goal - a.aside).clamp(-rate, rate);
-            // Was steht, sieht er schon von weitem und fährt daran vorbei, statt erst dahinter anzuhalten
             let lead = act.see.as_ref().and_then(|s| s.lead);
             let stuck = lead.is_some_and(|l| l.0 < 7.0 && a.v < 0.5 || l.0 < 35.0 && l.1 < 0.3);
             a.held = if stuck { a.held + dt } else { (a.held - dt * 0.5).clamp(0.0, 4.0) };
@@ -195,7 +178,6 @@ impl Flow {
                 self.notes.push(Note(i));
             }
             let a = &mut self.agents[i];
-            // Über das Ende hinaus: weiter auf dem nächsten Glied
             while a.s > net.links[a.link as usize].path.len {
                 let len = net.links[a.link as usize].path.len;
                 if a.next == NONE {
@@ -207,7 +189,6 @@ impl Flow {
             }
         }
     }
-    /// Woandershin, wo keiner aus `away` es sieht: näher als `far` Meter ist es dann niemandem
     pub fn recycle(&mut self, i: usize, away: &[Vec3], far: f32) -> bool {
         let net = self.net.clone();
         for _ in 0..12 {
@@ -234,7 +215,6 @@ impl Flow {
         }
         false
     }
-    /// Zurück auf die Spur, wenn es nah genug und in ihrer Richtung steht
     pub fn rejoin(&mut self, i: usize, pos: Vec3, dir: Vec3) -> bool {
         let Some((link, s, far)) = self.net.nearest(pos, Some(dir.xz())) else { return false };
         let (at, way) = self.net.links[link as usize].path.at(s);

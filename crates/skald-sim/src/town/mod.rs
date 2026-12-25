@@ -1,5 +1,3 @@
-//! Eine Stadt: Menschen mit Bedürfnissen und Tagesplänen, Häuser, die wohnen und arbeiten lassen, Karren, Preise.
-//! Niemand schaut in jedem Schritt auf die Uhr: Jeder nennt den Schritt, in dem sich bei ihm etwas ändert.
 pub(crate) mod chain;
 pub mod col;
 mod day;
@@ -52,16 +50,13 @@ use glam::Vec2;
 use std::sync::Arc;
 use wheel::Wheel;
 
-/// Zeit dieses Schrittes, damit niemand rechnen muss
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Now {
     pub tick: u32,
     pub hour: f32,
-    /// Sekunden je Schritt
     pub dt: f32,
     pub per_hour: u32,
     pub per_day: u32,
-    /// Tage je Jahr
     pub year: f32,
 }
 pub struct Town {
@@ -73,32 +68,24 @@ pub struct Town {
     pub traffic: Traffic,
     pub books: Books,
     wheels: [Wheel; 2],
-    /// Je Haus, sortiert nach Zeilen
     pub residents: Vec<Vec<u32>>,
     pub staff: Vec<Vec<u32>>,
     pub inside: Vec<Vec<u32>>,
     pub carts: Vec<Vec<u32>>,
-    /// Häuser je Kennwort und je Ware, die sie herstellen, bereithalten oder verkaufen
     tagged: Vec<Group>,
     makers: Vec<Group>,
     shops: Vec<Group>,
     pub all: Group,
-    /// Häuser haben sich geändert: Gruppen neu, Leitungen neu
     stale: bool,
-    /// Zählt hoch, wenn ein Haus entsteht oder verschwindet
     pub changed: u32,
     pub now: Now,
     pub undo: undo::Log,
     pub events: Vec<Happening>,
-    /// Zone je Zelle plus eins, 0 = keine
     pub zones: Vec<u8>,
-    /// Offene Stellen, stündlich gezählt
     vacant: Vec<u32>,
     burning: Vec<u32>,
-    /// Häuser, die noch in keiner Gruppe stehen
     fresh_built: Vec<u32>,
     pub wind: Vec2,
-    /// Nanosekunden: Menschen, Karren, Häuser, Übriges
     pub spent: [u64; 4],
 }
 impl Town {
@@ -149,7 +136,6 @@ impl Town {
             year: c.desc.year,
         };
     }
-    /// Ein Schritt. Die Reihenfolge steht fest, darum ist das Ergebnis immer dasselbe
     pub fn step(&mut self, s: &mut Stage, clock: &Clock) {
         self.look_at(clock);
         let now = self.now;
@@ -185,7 +171,6 @@ impl Town {
         lap(2, &mut self.spent);
         self.burn(s);
         self.smoke(s);
-        // Was die ganze Stadt betrifft, verteilt über die Stunde
         let part = |k: u32| now.tick % now.per_hour == now.per_hour * k / 8;
         if part(1) {
             self.prices(s);
@@ -212,7 +197,6 @@ impl Town {
         }
         self.spent[3] += at.elapsed().as_nanos() as u64;
     }
-    /// Wen eine Regel fortnimmt: Bett, Arbeit, Geld und Karren gehen mit
     fn let_go(&mut self, s: &mut Stage) {
         if s.leaving.is_empty() {
             return;
@@ -226,7 +210,6 @@ impl Town {
         }
         self.fresh(s);
     }
-    /// Staus in die Wege einrechnen, reihum
     fn congest(&mut self) {
         let k = self.desc.carts.as_ref().map_or(3.0, |c| c.speed);
         for (e, j) in self.routes.extra.iter_mut().zip(&self.traffic.jam) {
@@ -241,7 +224,6 @@ impl Town {
     pub fn works(&self, s: &Stage, house: usize) -> &Works {
         &self.list.works[s.tables[HOUSES].u(KIND)[house] as usize]
     }
-    /// Dasselbe zum Behalten, während sich die Stadt ändert
     pub(crate) fn works_of(&self, s: &Stage, house: usize) -> Arc<Works> {
         self.list.works[s.tables[HOUSES].u(KIND)[house] as usize].clone()
     }
@@ -250,7 +232,6 @@ impl Town {
         let (id, x, z) = (t.id(row), t.f(X)[row], t.f(Z)[row]);
         self.events.push(Happening { name: name.into(), table, id, x, z, count: 1.0 });
     }
-    /// Haus, auf das eine Spalte zeigt
     #[inline]
     pub(crate) fn house(&self, s: &Stage, table: usize, row: usize, col: usize) -> Option<usize> {
         s.tables[HOUSES].at(Id(s.tables[table].u(col)[row]))
@@ -264,7 +245,6 @@ impl Town {
         self.wheels[(table == CARTS) as usize].add(row, tick);
     }
 }
-/// In eine sortierte Liste
 pub(crate) fn put_in(v: &mut Vec<u32>, x: usize) {
     if let Err(k) = v.binary_search(&(x as u32)) {
         v.insert(k, x as u32);

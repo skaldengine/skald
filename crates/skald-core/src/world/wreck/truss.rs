@@ -1,6 +1,3 @@
-//! Bauwerke: Was mit `building` bricht, kennt seine Last. Zuerst wird gerechnet, was jede Bindung heil trägt, mit allem,
-//! was auf dem Haus lastet. Davon hält sie ein Mehrfaches aus. Danach zählt, was nach dem Schaden durch sie geht: Neben
-//! einem Loch mehr, am Fuß eines Turms, der nur noch auf einer Seite steht, sehr viel mehr.
 use super::{Bind, Chip, Wreck, fibre, grip, weaker};
 use crate::world::World;
 use glam::Vec3;
@@ -9,15 +6,11 @@ use skald_asset::shatter::{
     frame::{Frame, Link, Move, Node, Stress},
 };
 
-/// So viel darf ein Bild rechnen, in Bindungen mal Durchläufen, für alle Bauwerke zusammen
 pub(super) const BUDGET: usize = 40_000;
-/// Reibung: So viel vom Druck auf einer Fuge hält auch gegen Scherung
 const GRIND: f32 = 0.5;
 
-/// Kleinere Flächen als dieser Teil von `Grip::least` rechnen so, als wären sie so groß
 pub(super) const SLIM: f32 = 0.25;
 
-/// Was eine Bindung aushält, Pa
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct Hold {
     pull: f32,
@@ -25,7 +18,6 @@ pub(super) struct Hold {
     press: f32,
 }
 impl Hold {
-    /// Allein wegen ihres Stoffs, wie gut oder schlecht sie auch gebaut ist
     pub fn of(s: &Shards, b: &Bond) -> Self {
         let g = weaker(s, b);
         let (pull, press) = match g.kind {
@@ -38,36 +30,27 @@ impl Hold {
         let pull = pull * g.strength * fibre(b);
         Self { pull, shear: pull * 1.2, press: press * g.strength }
     }
-    /// Und wenigstens so viel mehr, als sie heil trägt
     pub fn at_least(self, s: &Stress, margin: f32) -> Self {
         let (pull, shear, press) = (s.pull * margin, s.shear * margin, s.press * margin);
         Self { pull: self.pull.max(pull), shear: self.shear.max(shear), press: self.press.max(press) }
     }
-    /// Das Wievielfache davon sie gerade trägt
     pub fn strain(&self, s: &Stress) -> f32 {
         let one = |x: f32, most: f32| x / most.max(1.0);
         one(s.pull, self.pull).max(one(s.shear, self.shear + s.squeeze * GRIND)).max(one(s.press, self.press))
     }
 }
 
-/// Die Rechnung eines Bauwerks
 #[derive(Clone, Default)]
 pub(super) struct Truss {
-    /// Läuft gerade, und welche Bindungen darin vorkommen, nach ihrer Nummer in `Shards`
     frame: Option<Frame>,
     of: Vec<u32>,
-    /// Leer: Wie es heil trägt, steht noch nicht fest
     holds: Vec<Hold>,
-    /// Zu sehr belastete Bindungen und das Wievielfache, geordnet
     over: Vec<(u32, f32)>,
     moves: Vec<Move>,
-    /// Es hat sich etwas geändert, das noch nicht gerechnet ist
     stale: bool,
-    /// So viele Bilder warten, bis Stücke sich berühren und liegen
     wait: u32,
 }
 impl Truss {
-    /// Etwas brach oder etwas liegt jetzt darauf: noch einmal rechnen, nach so vielen Bildern
     pub fn stir(&mut self, wait: u32) {
         self.wait = if self.stale { self.wait.min(wait) } else { wait };
         self.stale = true;
@@ -82,7 +65,6 @@ impl Wreck {
     fn stands(&self, c: &Chip) -> bool {
         self.lump(c).is_some_and(|l| l.fixed)
     }
-    /// Die Aufgabe: `whole` rechnet so, als wäre noch alles ganz. `loads`: kg, die auf jedem Stück lasten
     fn frame(&self, whole: bool, loads: &[f32], gravity: Vec3, from: &[Move]) -> (Frame, Vec<u32>) {
         let (o, q) = self.clumps[0].at;
         let node = |(k, c): (usize, &Chip)| {
@@ -111,8 +93,6 @@ impl Wreck {
 }
 
 impl World {
-    /// Ein Stück weiter rechnen. Zurück kommen überlastete Bindungen, nach ihrem Platz in der Liste, und das Wievielfache
-    /// ihrer Festigkeit. `None`: Noch steht nichts fest
     pub(super) fn strain(&mut self, id: u32, budget: &mut usize) -> Option<Vec<(usize, f32)>> {
         let w = self.wrecks.list.get_mut(&id)?;
         let mut t = std::mem::take(&mut w.truss);
@@ -154,7 +134,6 @@ impl World {
                 return None;
             }
         }
-        // Wer schon Risse hat, hält weniger aus
         let over = |(k, b): (usize, &Bind)| {
             let x = t.over[t.over.binary_search_by_key(&b.of, |o| o.0).ok()?].1 / (1.0 - 0.6 * b.hurt.min(1.0));
             (x > 1.0).then_some((k, x))

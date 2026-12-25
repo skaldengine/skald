@@ -1,5 +1,3 @@
-//! Fernes als Menge: Wer weit weg geht, ist kein Ding mehr, sondern eine Zeile in einem Feld der Karte. Neu gerechnet
-//! wird nur mit jedem Schritt der Simulation, dazwischen kostet er nichts. Aus, solange `quality.crowd` aus ist.
 use super::{
     Living,
     draw::{GRAIN, SHADE, luck, turn},
@@ -16,22 +14,16 @@ use skald_sim::{
 use skald_work::gather;
 use std::collections::HashMap;
 
-/// So weit bewegt sich eine Kamera, bis neu geteilt wird. Schatten reichen dafür so viel weiter
 pub(super) const STEP: f32 = 6.0;
 
-/// Wer gerade zur Menge gehört
 #[derive(Default)]
 pub(super) struct Far {
     crowd: Option<Crowd>,
-    /// Je Aussehen, darin je Kleid. Leer: Es hat keine Modelle
     steps: Vec<Vec<Steps>>,
-    /// Halbmesser des größten Modells
     reach: f32,
-    /// Je Tabelle: Diese Zeilen zeichnet niemand sonst
     rows: HashMap<usize, Vec<bool>>,
     key: (u32, u32, usize),
     marked: Vec<u64>,
-    /// Erste Pose einer Fabrik
     plant: Option<usize>,
     eyes: Vec<Vec3>,
 }
@@ -40,13 +32,11 @@ impl Far {
         self.rows.get(&table).map_or(&[], |r| &r[..])
     }
 }
-/// Welche Posen ein Aussehen zeigt und wie viele Runden ein Meter sind. Ohne eigene Posen im Gehen steht es
 #[derive(Clone, Copy, Debug, PartialEq)]
 struct Steps {
     walk: (usize, f32),
     load: (usize, f32),
     idle: usize,
-    /// Runden je Sekunde im Stehen
     rate: f32,
 }
 impl Steps {
@@ -68,7 +58,6 @@ impl Steps {
         let load = add(&l.load, 0.0).map_or(walk, |g| (g, per));
         Some(Self { walk, load, idle, rate: if l.idle.is_empty() { 0.0 } else { rate } })
     }
-    /// Für jedes Kleid eigene, ohne Kleider einmal
     fn all(l: &Look, gaits: &mut Vec<Gait>, models: &mut Vec<Dress>) -> Vec<Self> {
         if l.paints.is_empty() {
             return Self::new(l, None, gaits, models).into_iter().collect();
@@ -76,11 +65,9 @@ impl Steps {
         l.paints.iter().filter_map(|p| Self::new(l, Some(p), gaits, models)).collect()
     }
 }
-/// Einer, der hinein soll: Zeile und, wenn man ihn sieht, sein Weg
 type Found = (u32, Option<Walker>);
 
 impl Living {
-    /// Nach dem Schritt der Simulation: Wer ist weit genug weg?
     pub(super) fn part_crowd(&mut self, w: &World) {
         if !w.desk.crowd {
             if self.far.crowd.is_some() {
@@ -132,7 +119,6 @@ impl Living {
             c.fill(all, far.reach);
         }
     }
-    /// Alle Posen aller Aussehen: erst die Arten in ihrer Reihenfolge, dann Erwachsene, dann Kinder
     fn looks_of_far(&self, w: &World) -> Far {
         let (mut gaits, mut models) = (vec![], vec![]);
         let l = &self.looks;
@@ -142,7 +128,6 @@ impl Living {
         let reach = models.iter().map(|m: &Dress| w.reach_of(&m.model)).fold(1.0, f32::max);
         Far { crowd: Some(Crowd::new(gaits, models)), steps, reach, plant, ..Default::default() }
     }
-    /// `None`: Er ist nah oder hervorgehoben und bleibt ein Ding. Sonst, wie viel von seiner Größe übrig ist, 0 = weg
     fn beyond(&self, w: &World, l: &Look, p: Vec3, id: u64) -> Option<f32> {
         let d = w.eye_near(p).distance(p);
         (d > SHADE + STEP && !self.is_marked(id)).then(|| l.left(d))
@@ -205,7 +190,6 @@ impl Living {
         };
         gather(p.rows(), GRAIN, |r, out| out.extend(r.filter_map(one)))
     }
-    /// Die Menge, wie sie in diesem Bild steht
     pub(crate) fn crowd(&self, w: &World) -> Option<Crowd> {
         let part = self.sim.clock.part();
         self.far.crowd.as_ref().filter(|c| !c.is_empty()).map(|c| c.at(part, part - self.moved, w.time as f32))
@@ -240,7 +224,6 @@ mod tests {
         assert_eq!((all.len(), m.len()), (2, 18));
         assert_eq!(m[0].paint, Some(l.paints[0].clone()));
         assert_eq!(m[17].paint, Some(l.paints[1].clone()));
-        // Beide kommen vor, und wer welches trägt, hängt nur am Zufall
         let worn: Vec<usize> = (0..200).map(|r| l.dress(luck(r)).unwrap()).collect();
         assert!(worn.iter().filter(|k| **k == 0).count() > 60 && worn.iter().filter(|k| **k == 1).count() > 60);
     }

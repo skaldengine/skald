@@ -43,12 +43,10 @@ fn all_levels_become_one_map() {
     assert_eq!(names, [("", true, 3), ("rock", false, 1), ("rock", false, 1)]);
     let m = &t.layers[0].map;
     assert_eq!((m.w, m.h), (3, 3));
-    // Level A liegt oben links, B rechts eine Reihe tiefer
     assert_eq!([m.name_at(0, 1), m.name_at(1, 1), m.name_at(2, 1)], [Some("wall"), Some("2"), Some("wall")]);
     assert_eq!([m.solid(0, 1).is_some(), m.solid(1, 1).is_some()], [true, false]);
     let top = &t.layers[2].map;
     assert_eq!((top.at(0, 1), top.solid(0, 1)), (Cell { tile: 2, turn: 1 }, Some((Shape::Full, true))));
-    // Der Zettel hat kein Prefab und bleibt weg
     assert_eq!((t.things.len(), t.things[0].class.as_str(), t.things[0].pos), (1, "coin", Vec2::new(1.5, 2.0)));
     assert_eq!(classes("maps/w.ldtk", &read).unwrap(), ["coin", "note"]);
 }

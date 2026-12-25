@@ -1,5 +1,3 @@
-"""Felswand und gefrorener Wasserfall"""
-
 import numpy as np
 from dorf import N9, X, ab, tl
 from figure import ganz
@@ -8,7 +6,6 @@ from werkstoff import hsh
 
 
 def klippe(s, L, H, T_):
-    """Felswand mit Schichten, Klüften und Absätzen. Steht auf y = 0, Vorderseite +z"""
     r = np.random.RandomState(s)
     E = []
     for _ in range(26):
@@ -45,11 +42,11 @@ def klippe(s, L, H, T_):
             - 0.17 * (k - 0.5)
             - 0.06 * st(0, 0.30, u) * st(1.0, 0.86, u)
             + 0.055 * np.exp(-((np.minimum(u, 1 - u) / 0.03) ** 2))
-        )  # Schichten, dazwischen ausgewittert
+        )
         b = x / (0.9 + 0.7 * k) + k * 7 + 0.35 * noise(p, 0.9, 2, seed=s + 6)
         i = np.floor(b)
         v = b - i
-        d = d - 0.20 * (hsh(i, j, s) - 0.5) + 0.07 * np.exp(-((np.minimum(v, 1 - v) / 0.05) ** 2))  # Blöcke
+        d = d - 0.20 * (hsh(i, j, s) - 0.5) + 0.07 * np.exp(-((np.minimum(v, 1 - v) / 0.05) ** 2))
         for c, sl, w in kl:
             d = d + 0.55 * np.exp(-(((x - c - sl * y + 0.25 * noise(p, 0.8, 3, seed=s + 7)) / w) ** 2))
         return (
@@ -71,7 +68,6 @@ def klippe(s, L, H, T_):
 
 
 def eisfall():
-    """Gefrorener Wasserfall, 9 m hoch, lehnt an der Wand (Rückseite −z)"""
     r = np.random.RandomState(5)
     K = []
     for i in range(46):

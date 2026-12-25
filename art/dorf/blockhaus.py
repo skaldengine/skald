@@ -1,5 +1,3 @@
-"""Setzt ein Blockhaus zusammen; die drei Häuser des Dorfs"""
-
 import numpy as np
 from sdf import V, noise
 from werkstoff import schnee
@@ -11,8 +9,6 @@ from .waende import Waende
 
 
 class Haus(Waende, Oeffnungen, Daecher):
-    """Ein Blockhaus aus allen Teilen"""
-
     def teile(s):
         w, t = s.L / 2 + s.vor + 0.3, s.W / 2 + s.vor + 0.35
         vz = s.W / 2 + (s.laube[2] if s.laube else 0) + 0.9

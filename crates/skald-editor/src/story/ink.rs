@@ -1,4 +1,3 @@
-//! Farben im Text eines Gesprächs: wer spricht, Antworten, Bedingungen, Sprünge.
 use crate::theme;
 use egui::{Color32, FontId, TextBuffer, TextFormat, Ui, text::LayoutJob};
 use std::sync::Arc;
@@ -32,7 +31,6 @@ fn line(l: &str, put: &mut impl FnMut(&str, Color32)) {
         put(&l[..k], theme::ACCENT);
         return put(&l[k..], theme::TEXT);
     }
-    // `Mara (müde): Text #kennzeichen`
     let head = l.find(": ").filter(|k| *k < 48 && !l[..*k].contains(['.', '!', '?'])).map_or(0, |k| k + 1);
     let end = l.rfind(" #").filter(|k| *k >= head).unwrap_or(l.len());
     put(&l[..head], theme::GOOD);
@@ -42,7 +40,6 @@ fn line(l: &str, put: &mut impl FnMut(&str, Color32)) {
 
 #[cfg(test)]
 mod tests {
-    /// Es darf kein Zeichen verloren gehen, sonst springt die Schreibmarke
     #[test]
     fn every_letter_stays() {
         let t = "// a\n== b\nMara (x): Hä? #cam:close\n* {k} Ja | Nein -> z\nif a: -> b\n: only\n\n    -> c ->";

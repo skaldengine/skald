@@ -1,6 +1,3 @@
-//! Was eine Karte können darf, aber nicht muss: eine Tabelle mit Name, Voraussetzung und Ersatz.
-//! Jeder Weg lässt sich zum Prüfen abschalten, vor dem Start mit SKALD_WITHOUT=name,name oder im laufenden Spiel
-//! mit `skald set feature.<name>`. SKALD_WITH schaltet ein, was von selbst aus bliebe.
 use super::{Gpu, card::Card, demands::Parts, words::no_3d};
 use anyhow::{Result, bail};
 use ash::{ext, khr, nv, vk};
@@ -25,27 +22,18 @@ pub enum Extra {
 use Extra::*;
 use Usual::*;
 
-/// Eine Zeile der Tabelle
 pub struct ExtraInfo {
     pub id: Extra,
-    /// Name für Befehle und SKALD_WITHOUT
     pub name: &'static str,
-    /// Was die Karte dafür haben muss
     pub needs: &'static str,
-    /// Wozu Skald es benutzt
     pub used: &'static str,
-    /// Was sonst geschieht
     pub otherwise: &'static str,
     pub state: Usual,
 }
-/// Was ohne besonderen Wunsch gilt
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Usual {
-    /// Wird benutzt, wo es geht
     On,
-    /// Fertig, aber auf der einzigen Karte zum Prüfen langsamer. Nur mit SKALD_WITH
     Off,
-    /// Wird erkannt, aber noch von keinem Schritt benutzt
     Planned,
 }
 const fn row(
@@ -58,7 +46,6 @@ const fn row(
 ) -> ExtraInfo {
     ExtraInfo { id, name, needs, used, otherwise, state }
 }
-/// Reihenfolge wie in [`Extra`]
 pub const EXTRAS: [ExtraInfo; 9] = [
     row(
         MemoryBudget,
@@ -128,25 +115,20 @@ pub const EXTRAS: [ExtraInfo; 9] = [
 ];
 const WORLD: &str = "world";
 
-/// Was die gewählte Karte davon hat und was gerade benutzt wird
 #[derive(Default)]
 pub struct Extras {
-    /// Das steht im Treiber
     can: [bool; EXTRAS.len()],
-    /// Das ist eingerichtet
     has: [bool; EXTRAS.len()],
     on: [AtomicBool; EXTRAS.len()],
     solid: bool,
     lacks: Vec<String>,
 }
 impl Extras {
-    /// Die Karte befragen. Abgeschaltetes wird gar nicht erst eingerichtet.
     pub(super) fn find(instance: &ash::Instance, card: &Card) -> Self {
         let mut rp = vk::PhysicalDeviceRayTracingPipelineFeaturesKHR::default();
         let mut pf = vk::PhysicalDeviceRayTracingPositionFetchFeaturesKHR::default();
         let mut om = vk::PhysicalDeviceOpacityMicromapFeaturesEXT::default();
         let mut f = vk::PhysicalDeviceFeatures2::default();
-        // Nur fragen, was die Karte kennt
         let has = |n: &CStr| card.exts.iter().any(|e| e.as_c_str() == n);
         if has(khr::ray_tracing_pipeline::NAME) {
             f = f.push_next(&mut rp);
@@ -186,7 +168,6 @@ impl Extras {
         for x in &EXTRAS {
             let k = x.id as usize;
             let wanted = x.state != Off || with.iter().any(|n| n == x.name);
-            // Nebenher rechnen kostet nichts, solange es niemand tut. Es bleibt also im laufenden Spiel schaltbar
             e.has[k] = can[k] && (wanted || x.id == AsyncCompute) && !off(x.id) && (traces || x.id != RayPipeline);
             e.on[k].store(e.has[k] && wanted, Relaxed);
         }
@@ -195,35 +176,28 @@ impl Extras {
     pub(crate) fn parts(&self) -> Parts<bool> {
         Parts { base: true, solid: self.solid, mesh: self.has(Mesh), rays: self.has(Rays) }
     }
-    /// Kann die Karte es, auch wenn es niemand eingerichtet hat?
     pub fn can(&self, x: Extra) -> bool {
         self.can[x as usize]
     }
-    /// Kann die Karte es und ist es eingerichtet, unabhängig vom Schalter?
     pub fn has(&self, x: Extra) -> bool {
         self.has[x as usize]
     }
-    /// Jetzt benutzen?
     pub fn on(&self, x: Extra) -> bool {
         self.on[x as usize].load(Relaxed)
     }
-    /// Wird die zweite Warteschlange gebraucht?
     pub(super) fn side(&self) -> bool {
         self.has(AsyncCompute) || self.has(AsyncLoading)
     }
-    /// Ein- oder ausschalten. Was die Karte nicht hat, bleibt aus.
     pub fn switch(&self, x: Extra, on: bool) {
         self.on[x as usize].store(on && self.has(x), Relaxed);
     }
 }
-/// Was die beste Karte hier kann, ohne sie einzurichten
 pub fn survey_extras() -> anyhow::Result<Extras> {
     let (_entry, instance, _) = super::instance::open(super::instance::load()?, None, false, &[])?;
     let e = Card::best(&instance).map(|c| Extras::find(&instance, &c));
     unsafe { instance.destroy_instance(None) };
     e
 }
-/// Steht noch nicht in `ash`
 pub(super) const REORDER: &CStr = c"VK_EXT_ray_tracing_invocation_reorder";
 
 fn listed(var: &str) -> Vec<String> {

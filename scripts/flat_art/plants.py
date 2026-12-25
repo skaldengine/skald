@@ -1,5 +1,3 @@
-"""Gemaltes, das im Wald steht: Glockenblumen, Pilze, Farn, Ranken, Dornen, Irrlicht."""
-
 import numpy as np
 
 from brush import Sheet, area, circle, curve, limb, oval, stroke
@@ -7,7 +5,6 @@ from core import fbm, noise, rgb, smooth
 
 
 def bells(seed=1, w=112, h=176, count=3, color="8fe9ff 3aa0e8", deep="1d5fae"):
-    """Hohe Stängel mit leuchtenden Glocken"""
     rng = np.random.default_rng(seed)
     s = Sheet(w, h, 2)
     x, y = s.x, s.y
@@ -46,7 +43,6 @@ def bells(seed=1, w=112, h=176, count=3, color="8fe9ff 3aa0e8", deep="1d5fae"):
 
 
 def caps(seed=2, w=144, h=112, count=4, top="ffb0e0 d0489c 6a2266", stem="d9c6d8 6d5a86"):
-    """Gruppe leuchtender Pilze"""
     rng = np.random.default_rng(seed)
     s = Sheet(w, h, 2)
     x, y = s.x, s.y
@@ -78,7 +74,6 @@ def caps(seed=2, w=144, h=112, count=4, top="ffb0e0 d0489c 6a2266", stem="d9c6d8
 
 
 def fern(seed=3, w=256, h=136, colors=("12444c 1f7a6c", "1b6a62 3fa57e", "2a8a70 86d98f")):
-    """Farnbusch aus gebogenen Wedeln"""
     rng = np.random.default_rng(seed)
     s = Sheet(w, h, 2)
     x, y = s.x, s.y
@@ -109,7 +104,6 @@ def fern(seed=3, w=256, h=136, colors=("12444c 1f7a6c", "1b6a62 3fa57e", "2a8a70
 
 
 def vine(seed=4, w=64, h=300, lights=3):
-    """Hängende Ranke mit Blättern und leuchtenden Knospen"""
     rng = np.random.default_rng(seed)
     s = Sheet(w, h, 2)
     x, y = s.x, s.y
@@ -136,7 +130,6 @@ def vine(seed=4, w=64, h=300, lights=3):
 
 
 def thorns(seed=5, w=192, h=80):
-    """Dornen, an denen man sich sticht. Links und rechts geht es nahtlos weiter"""
     rng = np.random.default_rng(seed)
     s = Sheet(w, h, 2)
     x, y = s.x, s.y
@@ -164,7 +157,6 @@ def thorns(seed=5, w=192, h=80):
 
 
 def wisp(frames=8, size=96):
-    """Irrlicht: heller Kern, weicher Schein, kleine Flamme"""
     out = []
     for i in range(frames):
         t = i / frames * 2 * np.pi
@@ -190,7 +182,6 @@ def wisp(frames=8, size=96):
 
 
 def beetle(frames=6, w=128, h=88):
-    """Dornkäfer: runder Panzer, kurze Beine, ein leuchtendes Auge"""
     out = []
     for i in range(frames):
         t = i / frames * 2 * np.pi

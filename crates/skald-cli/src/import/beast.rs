@@ -1,4 +1,3 @@
-//! Skelette mit vier oder mehr Beinen, auch Vögel: erkennen, nach vorne drehen, eine spielbare Figur dazu schreiben.
 use super::{
     Job,
     skeleton::{Joint, unique},
@@ -9,17 +8,14 @@ use skald_asset::Bone;
 use skald_core::anim::{BeastDesc, Plan, Rig};
 use std::sync::Arc;
 
-/// Ein erkanntes Tier
 #[derive(Clone, Debug)]
 pub struct Beast {
-    /// Um so viel Grad gedreht schaut es nach vorne
     pub turn: f32,
     pub kind: &'static str,
     plan: Arc<Plan>,
     names: Vec<String>,
 }
 
-/// `turn`: Drehung, die der Aufrufer vorgibt. Sonst zählt die, bei der der Kopf am weitesten vor den Beinen liegt.
 pub fn beast(j: &[Joint], turn: Option<f32>) -> Option<Beast> {
     let mut j = j.to_vec();
     unique(&mut j);
@@ -31,7 +27,6 @@ pub fn beast(j: &[Joint], turn: Option<f32>) -> Option<Beast> {
         let legs = plan.legs.len();
         let head = rig.bind[plan.head?].z;
         let mid = plan.legs.iter().map(|l| l.home.z).sum::<f32>() / legs as f32;
-        // Zwei Beine allein hat auch ein Mensch ohne Arme
         let sure = legs >= 4 || !plan.tail.is_empty();
         (sure && mid - head > 0.1 * plan.h).then_some((mid - head, *t, plan))
     });
@@ -59,7 +54,6 @@ impl Beast {
     pub fn legs(&self) -> usize {
         self.plan.legs.len()
     }
-    /// Was wofür gehalten wird, damit man eine falsche Zuordnung gleich sieht
     pub fn roles(&self) -> String {
         let n = |b: usize| self.names[b].as_str();
         let list = |v: &[usize]| v.iter().map(|b| n(*b)).collect::<Vec<_>>().join(" ");
@@ -74,7 +68,6 @@ impl Beast {
             list(&self.plan.tail)
         )
     }
-    /// `characters/` und `anims/` anlegen. Vorhandene Dateien bleiben. `size`: Breite, Höhe, Länge
     pub fn write(&self, j: &Job, size: Vec3) -> Result<()> {
         let name = &j.name;
         let character = format!(

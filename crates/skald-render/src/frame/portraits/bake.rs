@@ -1,4 +1,3 @@
-//! Aufnehmen: Strahlen gegen ein einzelnes Modell in einer eigenen kleinen Welt. Gegenstück: shaders/portrait_bake.slang
 use super::{EDGE, Job, Sheet};
 use crate::{
     frame::mips::mips,
@@ -10,7 +9,6 @@ use bytemuck::{Pod, Zeroable};
 use glam::Mat4;
 use skald_gpu::{Accel, Buffer, Cmd, Gpu, TlasInstance, vk};
 
-/// So viele Teile hat ein Baum höchstens. Mehr sieht man ihm in dieser Größe nicht an
 pub(super) const PARTS: usize = 256;
 
 #[repr(C)]
@@ -25,7 +23,6 @@ struct BakePush {
     pic: u32,
 }
 
-/// Die Welt und der Speicher, in dem sie entsteht
 pub(super) fn world(gpu: &Gpu) -> Result<(Accel, Buffer)> {
     let accel = gpu.tlas(PARTS as u32)?;
     let scratch = gpu.gpu_buffer("portrait scratch", accel.scratch + 256)?;

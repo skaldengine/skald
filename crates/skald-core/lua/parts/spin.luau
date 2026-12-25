@@ -1,4 +1,3 @@
--- Dreht sich und schwebt
 local Spin = { keys = { speed = 90, float = 0.1, every = 3 } }
 function Spin.new(e) return { t = rand(0, 10) } end
 function Spin:tick(dt)

@@ -2,12 +2,9 @@ use super::{Hull, Water, g};
 use crate::basin::Reach;
 use rapier3d::prelude::{RigidBody, RigidBodyHandle};
 
-/// Weit über jedem Wasser gibt es nichts zu tun
 pub(super) fn near(h: RigidBodyHandle, b: &RigidBody, reach: &mut Reach, water: &Water) -> bool {
     reach.ask(h.into_raw_parts(), g(b.translation()), b.is_sleeping(), water).is_some()
 }
-/// Gibt es hier nichts zu rechnen? Das Teil ist weit über dem Wasser und trocken, oder es schläft, und das Wasser um es
-/// herum steht noch so wie beim letzten Mal. Sonst merkt es sich, wie es jetzt steht
 pub(super) fn idle(h: RigidBodyHandle, b: &RigidBody, hull: &mut Hull, reach: &mut Reach, water: &Water) -> bool {
     if hull.fresh || hull.boat.is_some() {
         return false;

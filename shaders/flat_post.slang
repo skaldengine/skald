@@ -1,4 +1,3 @@
-// Fertiges Bild einer 2D-Szene: Überstrahlen, Entwickeln, auf die Größe des Bildschirms bringen.
 #include "flat_types.slang"
 
 struct Look {
@@ -10,7 +9,6 @@ struct Look {
     float2 iris_at;
     float iris;
     uint shock_count;
-    /// Ort ab der Bildmitte und Halbmesser in Metern, Stärke
     float4 shocks[4];
 };
 struct Push {
@@ -18,7 +16,6 @@ struct Push {
     Look* look;
     uint src, dst, aux, mode;
     float2 size, src_size;
-    /// Bildschirmpunkte je gezeichnetem Punkt, Rest der Kamera in gezeichneten Punkten
     float scale;
     float2 rest;
     float fade, backdrop, amount;
@@ -27,7 +24,6 @@ struct Push {
 
 float3 take(float2 uv) { return T2[pc.src].SampleLevel(S_LINEAR, uv, 0).rgb; }
 
-/// Verkleinern mit 13 Proben. Im ersten Schritt zählt nur, was heller ist als `bloom_from`
 [shader("compute")] [numthreads(8, 8, 1)]
 void down(uint3 id: SV_DispatchThreadID) {
     if (any(float2(id.xy) >= pc.size)) return;
@@ -47,7 +43,6 @@ void down(uint3 id: SV_DispatchThreadID) {
     }
     RW[pc.dst][id.xy] = float4(c, 1);
 }
-/// Vergrößern und zur nächsten Stufe geben
 [shader("compute")] [numthreads(8, 8, 1)]
 void up(uint3 id: SV_DispatchThreadID) {
     if (any(float2(id.xy) >= pc.size)) return;
@@ -60,7 +55,6 @@ void up(uint3 id: SV_DispatchThreadID) {
 
 float3 coded(float3 c) { return select(c <= .0031308, c * 12.92, 1.055 * pow(max(c, 1e-6), 1 / 2.4) - .055); }
 
-/// Stelle im gezeichneten Bild so, dass Punkte Quadrate bleiben und nur an ihren Kanten ineinander übergehen
 float2 crisp(float2 p) {
     float2 i = floor(p), f = p - i;
     return i + clamp(f * pc.scale, 0, .5) + clamp((f - 1) * pc.scale + .5, 0, .5);
@@ -71,7 +65,6 @@ float3 picture(float2 px) {
     float2 uv = p / pc.src_size;
     float3 c = take(uv);
     if (pc.backdrop > 0) {
-        // Hinter einem Menü: Mattglas aus zwei Ringen
         float3 b = 0;
         for (int i = 0; i < 24; i++) {
             float a = i * 2.399963, r = sqrt((i + .5) / 24) * pc.size.y * .022 / pc.scale;
@@ -81,7 +74,6 @@ float3 picture(float2 px) {
     }
     return c;
 }
-/// Woher das Bild für diese Stelle kommt: gewölbtes Glas, Kästchen, Druckwellen, Hitze. `out`: hinter dem Rand
 float2 bent(float2 px, out bool outside) {
     Look* l = pc.look;
     outside = false;
@@ -110,7 +102,6 @@ float2 bent(float2 px, out bool outside) {
     }
     return px;
 }
-/// Bis 0.75 bleibt jede Farbe, wie sie gemalt ist, darüber läuft sie weich gegen Weiß
 float3 shoulder(float3 c) {
     float m = max(max(c.r, c.g), max(c.b, 1e-4));
     if (m <= .75) return c;
@@ -147,7 +138,6 @@ void finish(uint3 id: SV_DispatchThreadID) {
     c = lerp(c, l->flash.rgb, saturate(l->flash.a));
     c = coded(shoulder(c)) * pc.fade;
     if (l->scan > 0) {
-        // Zeilen eines alten Fernsehers: im Pixelstil eine je Punkt, sonst 270
         float row = pc.f->pixel ? pc.scale : pc.size.y / 270;
         c *= 1 - l->scan * .55 * smoothstep(.25, .5, abs(frac(px.y / row) - .5));
     }

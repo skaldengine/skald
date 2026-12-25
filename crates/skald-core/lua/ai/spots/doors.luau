@@ -1,5 +1,3 @@
--- Türen mit `hours`: morgens aufgeschlossen, abends zugeschlossen. Wer in seinen Angaben ihren Schlüssel hat,
--- `keys = ["shop_door"]`, kommt immer hindurch.
 local clock = require("skald/ai/spots/clock")
 local D = {}
 local list, next_look = nil, 0

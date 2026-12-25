@@ -1,22 +1,16 @@
-//! Nach dem Regen fährt sich die Ideallinie trocken. Gerechnet wird nur, solange die Straße nass ist und jemand darauf
-//! fährt. Im Netzspiel gibt es das nicht: Jeder Rechner sähe andere Reifen rollen und rechnete andere Haftung.
 use super::Garage;
 use crate::world::World;
 use skald_drive::track::{Damp, Line};
 use skald_render::Drying;
 use std::sync::Arc;
 
-/// Nasser muss es sein, damit sich etwas trocken fahren lässt
 const WET: f32 = 0.03;
-/// So oft wandert die Karte ins Bild, s
 const OFTEN: f32 = 0.25;
-/// Starker Regen macht die Linie in so vielen Sekunden wieder nass
 const SOON: f32 = 22.0;
 
 pub struct Drier {
     pub map: Damp,
     pub seen: Option<Arc<Drying>>,
-    /// So trocken ist die Ideallinie im Mittel
     pub line: f32,
     since: f32,
     version: u64,

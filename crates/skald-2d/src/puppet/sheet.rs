@@ -1,4 +1,3 @@
-//! Eine Figur aus dem, was in `sprites/<name>.toml` steht, für [`Sheet`](crate::Sheet).
 use super::{Puppet, Texts};
 use crate::{Clip, Paper, SheetDesc, aseprite::Ase};
 use anyhow::{Result, ensure};
@@ -7,7 +6,6 @@ pub(crate) struct Figure {
     pub puppet: Puppet,
     pub cells: Vec<[u32; 4]>,
     pub clips: Vec<Clip>,
-    /// Maß der stehenden Figur in Punkten und ihr Fußpunkt darin, von oben links
     pub size: [f32; 2],
     pub foot: [f32; 2],
 }

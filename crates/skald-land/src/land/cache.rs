@@ -1,4 +1,3 @@
-//! Fertig gerechnete Raster aufheben. Der Name ist die Prüfsumme all dessen, wovon sie abhängen.
 use super::{Keep, Sources, grid::Whole};
 use crate::{
     desc::{LandDesc, LayerDesc, LayerKind},
@@ -11,14 +10,11 @@ use anyhow::{Context, Result};
 use glam::Vec2;
 use twox_hash::XxHash3_64;
 
-/// Ändert sich, wenn sich die Rechnung ändert
 const VERSION: u32 = 7;
 
-/// `early` Ebenen fragen das Raster oder rechnen darauf. `ahead`: Datei der Straßen, deren Weg schon feststand
 pub(super) fn hash(d: &LandDesc, early: usize, from: &Sources, ahead: &str) -> Result<u64> {
     let mut layer = d.layer[..early].to_vec();
     layer.iter_mut().for_each(|l| l.water = None);
-    // Linien zählen nur, wenn eine Ebene nach ihnen fragt. Boden, Pflanzen und Gegenden ändern die Form nie
     let asks = layer.iter().filter(|l| !l.off).any(|l| {
         let w = &l.place;
         !w.near.is_empty() || !w.away.is_empty() || w.moist.is_some() || w.light.is_some() || w.curve.is_some()
@@ -42,7 +38,6 @@ pub(super) fn hash(d: &LandDesc, early: usize, from: &Sources, ahead: &str) -> R
     }
     Ok(XxHash3_64::oneshot(text.as_bytes()))
 }
-/// Von einem Bild steht in der Beschreibung nur der Name. Was darin ist, zählt auch
 pub(super) fn images(layer: &[LayerDesc], from: &Sources) -> Result<String> {
     let mut text = String::new();
     for l in layer.iter().filter(|l| l.kind == LayerKind::Image && !l.off) {
@@ -61,7 +56,6 @@ impl Out {
     }
     fn floats(&mut self, v: &[f32]) {
         self.num(v.len());
-        // Nach Bytes sortiert packt es sich viel besser
         for k in 0..4 {
             self.0.extend(v.iter().map(|v| v.to_le_bytes()[k]));
         }
@@ -138,7 +132,6 @@ pub(super) fn save(to: &dyn Keep, hash: u64, w: &Whole) {
         to.put(&file(hash), &b);
     }
 }
-/// Die Punkte einer Straße, die sich ihren Weg gesucht hat, siehe `trail.rs`
 pub(super) fn pack_points(runs: &[Vec<Vec2>]) -> Vec<u8> {
     let mut o = Out(vec![]);
     o.num(runs.len());

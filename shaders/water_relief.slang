@@ -1,4 +1,3 @@
-// Relief eines Bildpunkts Wasser: Wellenfelder, Ringe und der Stau vor Steinen ergeben zusammen die Neigung.
 #pragma once
 #include "noise.slang"
 #include "water_open.slang"
@@ -8,16 +7,14 @@
 struct Relief {
     Wave wave;
     float2 slope;
-    float ring; // Steilheit der Wellenringe
-    float crest; // brechende Kämme der Dünung
-    // Nur auf dem offenen Meer, siehe OpenSea
+    float ring;
+    float crest;
     float rough;
     float lift;
     float2 wash;
     float far;
 };
 
-/// Neigung der Wellenringe
 float2 ring_slope(float2 xz) {
     float2 r = (xz - pc.s->ripple_pos) / pc.s->ripple_size + .5;
     if (any(r <= .01) || any(r >= .99)) return 0;
@@ -28,14 +25,12 @@ float2 ring_slope(float2 xz) {
         - T2[pc.s->ripple].SampleLevel(S_LINEAR, r - float2(0, e), 0).x;
     return float2(hx, hz) / (2 * e * pc.s->ripple_size);
 }
-/// Stau vor Steinen, Mulde dahinter
 float2 river_slope(float2 xz) {
     float e = pc.s->ripple_size / 512, z;
     return float2(river_at(xz + float2(e, 0), z).w - river_at(xz - float2(e, 0), z).w,
                river_at(xz + float2(0, e), z).w - river_at(xz - float2(0, e), z).w)
         / (2 * e);
 }
-/// Neigung des gerechneten Spiegels
 float2 level_slope(float2 p) {
     Tide* t = pc.s->tide;
     float2 u = in_window(t, p);
@@ -44,10 +39,8 @@ float2 level_slope(float2 p) {
     float2 g = float2(LEVEL(float2(e, 0)) - LEVEL(float2(-e, 0)), LEVEL(float2(0, e)) - LEVEL(float2(0, -e)));
 #undef LEVEL
     g /= 2 * e * t->size;
-    // Neben dem Wasser stehen keine Höhen
     return any(abs(g) > 8) ? float2(0) : g;
 }
-/// Windwellen ohne sichtbare Kacheln: eine zweite Lage, gedreht und größer, und Böen, die über das Wasser ziehen
 Wave open_waves(Spot s, float amount) {
     float2 p = s.live && s.sea > 0 ? s.rest : s.p.xz;
     float gust = .55 + .9 * vnoise(float3(p * .021 + pc.f->time * .05, pc.f->time * .03));
@@ -55,8 +48,8 @@ Wave open_waves(Spot s, float amount) {
     float2 q = float2(p.x * .77 - p.y * .64, p.x * .64 + p.y * .77) * .43 + 9;
     Wave b = waves_at(q, s.pxm * .43, amount * gust);
     float k = smoothstep(4, 40, s.dist) * .8;
-    float2 quer = float2(b.slope.x * .77 + b.slope.y * .64, b.slope.y * .77 - b.slope.x * .64);
-    a.slope = a.slope * lerp(1, .75, k) + quer * k;
+    float2 across = float2(b.slope.x * .77 + b.slope.y * .64, b.slope.y * .77 - b.slope.x * .64);
+    a.slope = a.slope * lerp(1, .75, k) + across * k;
     a.fold = lerp(a.fold, min(a.fold, b.fold), k);
     return a;
 }
@@ -75,7 +68,6 @@ Relief relief_live(Spot s, float waves, float rain) {
     if (s.sea > 0 && l->ocean != nullptr) {
         OpenSea q = open_sea(l, s, rain);
         float gust = .7 + .6 * vnoise(float3(s.p.xz * .05 - l->ocean->wind * pc.f->time * .12, pc.f->time * .05));
-        // Ohne Grund dahinter ist es tief, wie flach man auch darüber schaut
         float room = s.bed_z > 0 ? smoothstep(0, .35, s.thick) : 1;
         Wave w = ocean_fine(l->ocean, s.rest, s.pxm, waves * l->ocean->ripple * gust * room);
         r.wave.slope = lerp(r.wave.slope, w.slope, s.sea);

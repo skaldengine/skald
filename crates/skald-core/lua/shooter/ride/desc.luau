@@ -1,4 +1,3 @@
--- Fahrzeuge im Gefecht lesen: `rides/<name>.toml` mit allen Vorgaben, geprüft.
 local fill = require("skald/arms/desc").fill
 local D = { sheets = {}, dir = "rides" }
 
@@ -13,7 +12,6 @@ local SEAT = {
     shoots = true,
 }
 
--- Eine Tabelle zu einem Fahrzeug machen. `bad(text)` sammelt Fehler
 function D.make(name, raw, bad)
     local at, head = `{D.dir}/{name}.toml`, {}
     for k, v in raw do

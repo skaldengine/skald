@@ -1,15 +1,10 @@
-//! Einfacher Festkörper zu einem Modell. Von sechs Seiten betrachtet sieht man, ob es ein Kasten, eine Kugel oder eine
-//! Säule ist. Passt nichts davon, gelten seine Dreiecke selbst.
 use super::material::{list, num};
 use glam::Vec3;
 use skald_asset::RawMesh;
 
-/// Felder je Kante einer Ansicht
 const N: usize = 32;
-/// So weit darf die Oberfläche im Mittel abweichen, als Anteil der halben Länge
 const NEAR: f32 = 0.045;
 
-/// Was in `collider` steht
 #[derive(Clone, PartialEq, Debug)]
 pub struct Solid {
     pub shape: &'static str,
@@ -22,7 +17,6 @@ impl Solid {
     pub const fn plain(shape: &'static str) -> Self {
         Self { shape, size: vec![], offset: Vec3::ZERO }
     }
-    /// Zeile für ein Ding. Leer, wenn man hindurchgeht
     pub fn line(&self) -> String {
         if *self == Self::NONE {
             return String::new();
@@ -36,7 +30,6 @@ impl Solid {
         }
         t + " }\n"
     }
-    /// Teil eines Satzes
     pub fn says(&self) -> String {
         match self.shape {
             "none" => "nothing to collide with, because it is a plant".into(),
@@ -46,7 +39,6 @@ impl Solid {
     }
 }
 
-/// `leaf`: Ist das Material mit dieser Nummer ausgeschnittenes Blattwerk?
 pub fn fit(m: &RawMesh, leaf: impl Fn(u32) -> bool) -> Solid {
     if m.tri_material.iter().any(|t| leaf(*t)) {
         return trunk(m, leaf);
@@ -54,7 +46,6 @@ pub fn fit(m: &RawMesh, leaf: impl Fn(u32) -> bool) -> Solid {
     let (lo, hi) = super::store::bounds(m);
     let (mid, half) = ((lo + hi) * 0.5, (hi - lo) * 0.5);
     let long = half.max_element();
-    // Ein Haus mit Tür sieht von außen fast wie ein Kasten aus, soll aber innen hohl bleiben
     if !(1e-4..1e5).contains(&long) || long > 2.0 && m.tri_material.len() > 200 {
         return Solid::MESH;
     }
@@ -83,12 +74,9 @@ pub fn fit(m: &RawMesh, leaf: impl Fn(u32) -> bool) -> Solid {
         None => Solid::MESH,
     }
 }
-/// Was man an einer Stelle der Ansicht erwartet
 enum Want {
-    /// Oberfläche so weit vor und hinter der Mitte
     At(f32),
     Nothing,
-    /// Am Rand entscheidet der Zufall
     Any,
 }
 fn disc(r: f32, at: f32) -> Want {
@@ -98,16 +86,13 @@ fn disc(r: f32, at: f32) -> Want {
         _ => Want::Any,
     }
 }
-/// Ansichten entlang der drei Achsen, je Feld die hinterste und die vorderste Stelle. Das Modell reicht von −1 bis 1
 struct Views {
     of: Vec<(usize, Vec<Option<[f32; 2]>>)>,
-    /// Gewicht je Achse: Abweichungen zählen in Metern, nicht in Anteilen
     weight: Vec3,
 }
 impl Views {
     fn new(m: &RawMesh, mid: Vec3, half: Vec3) -> Self {
         let weight = half / half.max_element();
-        // Durch etwas Flaches sieht man nur von vorne, von der Seite trifft man nichts
         let flat = (0..3).find(|a| weight[*a] < 0.02);
         let axes: Vec<usize> = flat.map_or(vec![0, 1, 2], |a| vec![a]);
         let mut of: Vec<_> = axes.into_iter().map(|a| (a, vec![None; N * N])).collect();
@@ -118,7 +103,6 @@ impl Views {
         }
         Self { of, weight }
     }
-    /// Mittlere Abweichung von einer gedachten Form
     fn error(&self, want: impl Fn(usize, f32, f32) -> Want) -> f32 {
         let (mut sum, mut n) = (0.0, 0.0);
         for (a, v) in &self.of {
@@ -138,7 +122,6 @@ impl Views {
 fn middle(i: usize) -> f32 {
     (2 * i + 1) as f32 / N as f32 - 1.0
 }
-/// Ein Dreieck in eine Ansicht zeichnen
 fn draw(view: &mut [Option<[f32; 2]>], axis: usize, p: [Vec3; 3]) {
     let (u, v) = ((axis + 1) % 3, (axis + 2) % 3);
     let q = p.map(|p| [p[u], p[v]]);
@@ -147,7 +130,6 @@ fn draw(view: &mut [Option<[f32; 2]>], axis: usize, p: [Vec3; 3]) {
     if all.abs() < 1e-9 {
         return;
     }
-    // Felder, deren Mitte im Rechteck um das Dreieck liegt
     let range = |k: usize| {
         let (lo, hi) = q.iter().fold((f32::MAX, f32::MIN), |(a, b), q| (a.min(q[k]), b.max(q[k])));
         let at = |x: f32| (x + 1.0) * N as f32 * 0.5 - 0.5;
@@ -165,7 +147,6 @@ fn draw(view: &mut [Option<[f32; 2]>], axis: usize, p: [Vec3; 3]) {
         }
     }
 }
-/// Eine Pflanze ist weich, nur ihr Stamm nicht
 fn trunk(m: &RawMesh, leaf: impl Fn(u32) -> bool) -> Solid {
     let wood = m.indices.chunks_exact(3).zip(&m.tri_material).filter(|(_, t)| !leaf(**t));
     let p: Vec<Vec3> = wood.flat_map(|(c, _)| c).map(|i| m.vertices[*i as usize].pos.into()).collect();
@@ -178,7 +159,6 @@ fn trunk(m: &RawMesh, leaf: impl Fn(u32) -> bool) -> Solid {
     let mid = foot.iter().sum::<Vec3>() / foot.len() as f32;
     let mut wide: Vec<f32> = foot.iter().map(|p| (p.x - mid.x).hypot(p.z - mid.z)).collect();
     wide.sort_by(f32::total_cmp);
-    // Wurzeln stehen weiter vor als der Stamm
     let r = wide[wide.len() * 3 / 4].max(0.03);
     if r > 0.2 * tall {
         return Solid::NONE;
@@ -186,7 +166,6 @@ fn trunk(m: &RawMesh, leaf: impl Fn(u32) -> bool) -> Solid {
     let h = (tall * 0.7).min(4.0) * 0.5;
     Solid { shape: "cylinder", size: vec![r, h], offset: Vec3::new(mid.x, lo + h, mid.z) }
 }
-/// Kurz für eine Zeile je Gegenstand
 impl std::fmt::Display for Solid {
     fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
         match self.shape {
@@ -202,7 +181,6 @@ mod tests {
     use skald_asset::Vertex;
     use std::f32::consts::TAU;
 
-    /// Zwischen zwei Ringen Vierecke, `ring` sagt Radius und Höhe
     fn lathe(m: &mut RawMesh, ring: &[(f32, f32)], n: u32, tri: u32) {
         let from = m.vertices.len() as u32;
         for (r, y) in ring {
@@ -235,7 +213,6 @@ mod tests {
     }
     #[test]
     fn simple_shapes_are_recognised() {
-        // Ein Kasten übereck: Entlang der Achsen gemessen wäre er viel zu groß
         let b = of(&[(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0)], 4);
         assert_eq!(b.shape, "mesh", "it stands on its edge, a box would be too large");
         let c = of(&[(0.0, 0.0), (0.5, 0.0), (0.5, 3.0), (0.0, 3.0)], 24);
@@ -246,7 +223,6 @@ mod tests {
         let ball: Vec<_> = (0..=16).map(|k| (k as f32 / 32.0 * TAU).sin_cos()).collect();
         let b = of(&ball, 24);
         assert!(b.shape == "sphere" && near(&b.size, &[1.0]), "{b:?}");
-        // Eine halbe Kugel, unten offen
         assert_eq!(of(&ball[..9], 24).shape, "mesh");
         assert_eq!(c.line(), "collider = { shape = \"cylinder\", size = [0.5, 1.5], offset = [0, 1.5, 0] }\n");
     }
