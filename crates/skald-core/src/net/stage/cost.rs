@@ -21,15 +21,18 @@ struct Line {
 }
 impl Line {
     fn new(below: bool) -> Self {
-        let mut w = World::new(&Assets::bare(), "bare", SceneDesc::default(), 7).unwrap();
-        let folder = w.spawn(&EntityDesc { name: "folder".into(), ..Default::default() }).unwrap();
         let one = |k: usize| EntityDesc {
             name: format!("part{k}"),
             pos: Vec3::new(k as f32, 0.5, 0.25),
             tags: vec!["part".into()],
             ..Default::default()
         };
-        let parts: Vec<u32> = (0..COUNT).map(|k| w.spawn(&one(k)).unwrap()).collect();
+        let folder = EntityDesc { name: "folder".into(), ..Default::default() };
+        let scene =
+            SceneDesc { entity: [folder].into_iter().chain((0..COUNT).map(one)).collect(), ..Default::default() };
+        let mut w = World::new(&Assets::bare(), "bare", scene, 7).unwrap();
+        let folder = w.find("folder").unwrap();
+        let parts: Vec<u32> = (0..COUNT).map(|k| w.find(&format!("part{k}")).unwrap()).collect();
         for (k, id) in parts.iter().enumerate().filter(|_| below) {
             let up = if k % LEVELS == 0 { folder } else { parts[k - 1] };
             w.hang_in_place(*id, Some(up)).unwrap();
@@ -39,6 +42,7 @@ impl Line {
         w.watch("bare", born);
         let rules = Arc::new(Rules::parse(NET).unwrap());
         let stage = Stage::new(&rules, &mut w, true);
+        assert_eq!(stage.live.len(), COUNT + 1);
         let (view, mirror) = (View::new(0), Mirror::new(rules.plans.clone(), FINE));
         Self { w, stage, view, mirror, parts, folder }
     }
@@ -79,8 +83,9 @@ fn a_folder_that_moves_costs_what_one_thing_costs() {
     let (folder, parts) = (below.folder, top.parts.clone());
     let one = below.run(60, |w, k| w.get_mut(folder).unwrap().pos += step(k));
     let all = top.run(60, |w, k| parts.iter().for_each(|id| w.get_mut(*id).unwrap().pos += step(k)));
+    let empty = below.run(60, |_, _| {});
     println!("60 steps, a folder of {COUNT} moves: {one} bytes, each by itself: {all} bytes");
-    assert!(one * 10 < all, "{one} against {all}");
+    assert!(one > empty && one * 10 < all, "{one} against {all}, {empty} at rest");
 }
 #[test]
 fn a_child_that_moves_in_its_folder_costs_about_as_much_as_at_the_top() {
@@ -96,12 +101,13 @@ fn a_child_that_moves_in_its_folder_costs_about_as_much_as_at_the_top() {
         w.place_locally(last, Place { pos: local.pos + step(k), ..local });
     });
     println!("60 steps, one thing moves: {free} bytes at the top, {hung} bytes in a folder");
-    assert!(hung < free * 3 / 2, "{hung} against {free}");
     let calm = [&mut top, &mut below].map(|l| {
         l.run(5, |_, _| {});
         l.run(60, |_, _| {})
     });
     assert_eq!(calm[0], calm[1]);
+    let [free, hung] = [free, hung].map(|bytes| bytes - calm[0]);
+    assert!(free > 60 && hung > 60 && hung < free * 3 / 2, "{hung} against {free}");
 }
 #[test]
 fn a_child_a_script_made_names_its_parent_also_if_that_came_later() {
