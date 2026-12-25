@@ -4,6 +4,7 @@ mod effect;
 mod env;
 mod flat;
 mod key_light;
+mod object;
 mod physics;
 mod race;
 mod steps;
@@ -11,8 +12,8 @@ mod traffic;
 
 use crate::asset::AssetKind;
 use {
-    decal::DECAL, effect::EFFECT, env::ENV, flat::FLAT, key_light::KEY_LIGHT, physics::PHYSICS, race::RACE,
-    steps::STEPS, traffic::TRAFFIC,
+    decal::DECAL, effect::EFFECT, env::ENV, flat::FLAT, key_light::KEY_LIGHT, object::OBJECT, physics::PHYSICS,
+    race::RACE, steps::STEPS, traffic::TRAFFIC,
 };
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -280,6 +281,7 @@ pub fn find(kind: &str, path: &str) -> Option<(usize, &'static str, Hint)> {
             .chain(STEPS)
             .chain(TRAFFIC)
             .chain(KEY_LIGHT)
+            .chain(OBJECT)
             .enumerate();
         all.find(|(_, h)| h.0 == k && h.1 == p).map(|(i, h)| (i, h.2, h.3))
     };

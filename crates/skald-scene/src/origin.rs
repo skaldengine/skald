@@ -4,6 +4,7 @@ use std::{fmt, sync::Arc};
 /// Arten von Dingen, die in Szenen und Prefabs aufgezählt werden
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Debug)]
 pub enum ThingKind {
+    Object,
     Entity,
     Place,
     Prefab,
@@ -21,7 +22,8 @@ pub enum ThingKind {
     Vehicle,
 }
 impl ThingKind {
-    pub const ALL: [Self; 15] = [
+    pub const ALL: [Self; 16] = [
+        Self::Object,
         Self::Entity,
         Self::Prefab,
         Self::Place,
@@ -41,6 +43,7 @@ impl ThingKind {
     /// Name der Tabelle: `[[entity]]`
     pub const fn key(self) -> &'static str {
         match self {
+            Self::Object => "object",
             Self::Entity => "entity",
             Self::Place => "place",
             Self::Prefab => "prefab",
