@@ -15,6 +15,9 @@ pub fn scan(cx: &mut Cx) {
     if cx.ed.data.files.as_ref().is_some_and(|f| f.0.elapsed() < Duration::from_secs(3)) {
         return;
     }
+    if let Some(live) = &cx.live {
+        kinds::brought::learn(&live.a.packs);
+    }
     let game = cx.ed.docs.p.game().to_path_buf();
     let mut all: Vec<String> = cx.ed.docs.p.files().map(String::from).collect();
     let dirs = std::fs::read_dir(&game).into_iter().flatten().flatten();

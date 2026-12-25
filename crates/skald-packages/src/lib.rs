@@ -3,6 +3,7 @@
 pub mod choose;
 mod clash;
 pub mod contents;
+pub mod folders;
 pub mod index;
 pub mod lock;
 pub mod manifest;
