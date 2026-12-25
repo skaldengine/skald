@@ -1,0 +1,76 @@
+name: Web
+on:
+  workflow_dispatch:
+    inputs:
+      what:
+        description: What to try
+        type: choice
+        options: [both, page, crates]
+        default: both
+permissions:
+  contents: read
+concurrency:
+  group: web-${{ github.ref }}-${{ inputs.what }}
+  cancel-in-progress: true
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_TERM_COLOR: never
+jobs:
+  spike:
+    name: Luau, exceptions and wgpu in one file
+    if: inputs.what != 'crates'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          sound: false
+          shaders: false
+      - run: rustup target add wasm32-unknown-unknown
+      - run: bash tests/web/tools.sh "$RUNNER_TEMP/web" bindgen
+      - name: Natively, with and without JIT
+        working-directory: tests/web/spike
+        run: |
+          cargo build --release --locked --bin native --features jit \
+            --config 'profile.release.panic="unwind"'
+          for way in "jit 0" "plain 0" "jit 1" "plain 1" "jit 1" "plain 1"; do
+            read -r mode threads <<< "$way"
+            said=$(RAYON_NUM_THREADS=$threads target/release/native $mode)
+            echo "$mode, threads $threads: $said" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+      - run: bash tests/web/spike.sh
+      - name: In Chrome
+        run: |
+          "$CHROMEWEBDRIVER/chromedriver" --port=9515 > /dev/null &
+          sleep 2
+          python3 tests/web/look.py cache/web/page
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: spike
+          path: cache/web
+          retention-days: 7
+  crates:
+    name: Which crates compile
+    if: inputs.what != 'page'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          shaders: false
+      - run: rustup target add wasm32-unknown-unknown
+      - run: bash tests/web/tools.sh "$RUNNER_TEMP/web"
+      - run: python3 tests/web/crates.py
+      - name: What lies behind the first errors
+        run: |
+          python3 tests/web/ahead.py --really
+          python3 tests/web/crates.py ahead
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: crates
+          path: cache/web/crates-*.log
+          retention-days: 7
