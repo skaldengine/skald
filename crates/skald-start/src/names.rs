@@ -1,10 +1,7 @@
-//! Namen, die als Ordner, als Datei und als TOML-Schlüssel taugen.
 use anyhow::{Result, bail, ensure};
 
-/// So darf unter Windows keine Datei heißen, auch nicht mit Endung
 const TAKEN: [&str; 4] = ["con", "prn", "aux", "nul"];
 
-/// Taugt der Text als Ordner- und Dateiname?
 pub fn name_ok(n: &str) -> bool {
     let low = n.to_ascii_lowercase();
     let port = |d: &str| low.strip_prefix(d).is_some_and(|r| r.len() == 1 && r.as_bytes()[0].is_ascii_digit());
@@ -15,7 +12,6 @@ pub fn name_ok(n: &str) -> bool {
         && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-')
 }
 
-/// Sagt, was an einem Namen nicht geht, und schlägt einen vor, der geht
 pub fn check(n: &str) -> Result<()> {
     if name_ok(n) {
         return Ok(());
@@ -33,7 +29,6 @@ pub fn check(n: &str) -> Result<()> {
     bail!("'{n}' cannot be used as a name. Allowed: letters a–z, digits, _ and -{tip}")
 }
 
-/// Kleinbuchstaben, Ziffern und _: geht als Dateiname und als TOML-Schlüssel
 pub fn slug(s: &str) -> String {
     let mut o = String::new();
     for c in s.to_lowercase().chars() {

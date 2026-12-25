@@ -1,8 +1,6 @@
--- Der eigene Rucksack: Tasten und die Zeilen, die er offen zeigt.
 local keys = require("skald/shooter/keys")
 local H = {}
 
--- Zeilen des offenen Rucksacks: erst, was in den Plätzen steckt, dann die gefundenen Waffen
 function H.rows(g, p)
     local out = {}
     if not p.bag then return out end
@@ -21,7 +19,6 @@ function H.rows(g, p)
     end
     return out
 end
--- Tasten dessen, der hier sitzt. Mit offenem Rucksack legen `item_1` … ab, sonst benutzen sie
 function H.keys(g, p)
     local i = p.s.seat and p.s.seat.input
     if not i or not p.alive then return end

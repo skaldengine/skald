@@ -1,4 +1,3 @@
-//! Eine Haltung suchen, in der die Figur aufrecht steht: die Bindung, das erste Bild oder das beste Bild der Aufnahme.
 use super::{
     bones::Bones,
     source::{Place, Source},
@@ -7,7 +6,6 @@ use anyhow::{Result, ensure};
 use glam::Vec3;
 use skald_asset::motion::Human as H;
 
-/// Wie sehr eine Haltung zum Vergleichen taugt, 1 = steht gerade mit hängenden oder seitlich gestreckten Armen
 pub fn score(b: &Bones, f: &[Place]) -> f32 {
     let p = |k: usize| f[b[k].unwrap()].1;
     let feet = (p(H::FOOT[0]) + p(H::FOOT[1])) * 0.5;

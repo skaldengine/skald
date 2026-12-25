@@ -1,14 +1,9 @@
-"""Karosserieflächen als B-Splines und Bleche, die daraus geschnitten werden. Koordinaten der Engine: x rechts, y oben,
--z vorn, Meter. Ein Blech bekommt umgelegte Kanten, so entstehen echte Spaltmaße statt aufgemalter Linien."""
-
 import numpy as np
 
 from spline import A
 
 
 class Mesh:
-    """Ecken mit Normale, Dreiecke, Rohbau eines Teils"""
-
     def __init__(s, pos, nrm, tri, uv=None):
         s.pos, s.nrm, s.tri = A(pos, float).reshape(-1, 3), A(nrm, float).reshape(-1, 3), A(tri, int).reshape(-1, 3)
         s.uv = np.zeros((len(s.pos), 2)) if uv is None else A(uv, float)
@@ -29,15 +24,11 @@ class Mesh:
         return Mesh(s.pos * scale @ rot.T + A(by, float), s.nrm @ rot.T, s.tri, s.uv)
 
     def back(s):
-        """Rückseite dazu, für alles, was man auch von innen sieht"""
         return Mesh(s.pos, -s.nrm, s.tri[:, ::-1], s.uv)
 
 
 def cut(surface, region, step=0.012, box=((0, 1), (0, 1)), size=None, wrap=0.0025, depth=0.014, gap=0.0, edge=True):
-    """Blech: alle Stellen von `surface`, an denen `region(p, n)` < -gap ist. Die Kante wird mit Radius `wrap` umgelegt
-    und reicht `depth` nach innen. `step`: Maschenweite in Metern"""
     if box == ((0, 1), (0, 1)):
-        # Nur der Teil der Fläche, in dem die Region liegt
         near, q, m = surface.grid(box, (270, 165))
         near = near[region(q, m) < 0.03]
         if not len(near):
@@ -73,8 +64,6 @@ def cut(surface, region, step=0.012, box=((0, 1), (0, 1)), size=None, wrap=0.002
 
 
 def true_gap(region, e=5e-4):
-    """Abstand auf der Fläche statt in der Projektion: Fugen bleiben überall gleich breit"""
-
     def f(p, n):
         a = np.cross(n, np.where(np.abs(n[:, :1]) < 0.7, A([[1.0, 0, 0]]), A([[0, 1.0, 0]])))
         a /= np.maximum(np.linalg.norm(a, axis=1, keepdims=True), 1e-9)
@@ -93,7 +82,6 @@ def true_gap(region, e=5e-4):
 
 
 def clip(surface, region, gap, uv, f, tri):
-    """Dreiecke an der Nulllinie schneiden, die Schnittpunkte liegen genau auf ihr"""
     inside = f < 0
     k = inside[tri].sum(1)
     keep = tri[k == 3]
@@ -135,7 +123,6 @@ def clip(surface, region, gap, uv, f, tri):
 
 
 def split(m, f):
-    """Netz entlang f(p) = 0 teilen, ohne Kante: (innen, außen). Für Farbflächen"""
     v = f(m.pos)
     pos, nrm, uv = [m.pos], [m.nrm], [m.uv]
     n, seen, out = len(m.pos), {}, ([], [])
@@ -172,14 +159,12 @@ def split(m, f):
 
 
 def loops(tri):
-    """Freie Kanten (a, b) in der Richtung ihrer Dreiecke"""
     e = np.r_[tri[:, [0, 1]], tri[:, [1, 2]], tri[:, [2, 0]]]
     both = {(int(a), int(b)) for a, b in e}
     return A([(a, b) for a, b in e if (int(b), int(a)) not in both], int).reshape(-1, 2)
 
 
 def roll(m, wrap, depth, rim=None):
-    """Umgelegte Kante entlang der freien Ränder"""
     e = loops(m.tri)
     if rim is not None and len(e):
         e = e[rim[e[:, 0]] & rim[e[:, 1]]]
@@ -209,9 +194,7 @@ def roll(m, wrap, depth, rim=None):
     return Mesh(np.concatenate(pos), nrm, np.concatenate(tri))
 
 
-# ---- Umrisse -------------------------------------------------------------------------------------------------------
 def polygon(pts, r=0.0):
-    """Abstand zu einem Vieleck in 2D, innen negativ, mit runden Ecken"""
     pts = A(pts, float)
     if r > 0:
         pts = inset(pts, r)

@@ -1,17 +1,12 @@
-//! Ein Zip aus wenigen kleinen Texten, unverpackt. Mehr braucht die Erweiterung für Blender nicht.
-
-/// Prüfsumme, wie Zip sie will (CRC-32)
 fn crc(b: &[u8]) -> u32 {
     let step = |c: u32, _: i32| if c & 1 == 1 { (c >> 1) ^ 0xedb8_8320 } else { c >> 1 };
     !b.iter().fold(!0, |c, b| (0..8).fold(c ^ *b as u32, step))
 }
-/// Name mit `/` und Inhalt. Das Datum ist immer dasselbe, damit aus Gleichem Gleiches wird
 pub fn zip(files: &[(String, Vec<u8>)]) -> Vec<u8> {
     let (mut out, mut list): (Vec<u8>, Vec<u8>) = (vec![], vec![]);
     for (name, data) in files {
         let at = out.len() as u32;
         let size = data.len() as u32;
-        // Fassung 2.0, Namen in UTF-8, unverpackt, 0 Uhr am 1. Januar 1980
         let mut same: Vec<u8> = [20u16, 0x0800, 0, 0, 33].iter().flat_map(|v| v.to_le_bytes()).collect();
         same.extend([crc(data), size, size].iter().flat_map(|v| v.to_le_bytes()));
         same.extend([name.len() as u16, 0].iter().flat_map(|v| v.to_le_bytes()));
@@ -21,7 +16,6 @@ pub fn zip(files: &[(String, Vec<u8>)]) -> Vec<u8> {
         out.extend(data);
         list.extend(b"PK\x01\x02\x14\x00");
         list.extend(&same);
-        // Weder Bemerkung noch zweite Platte noch Rechte
         list.extend([0; 10]);
         list.extend(at.to_le_bytes());
         list.extend(name.as_bytes());
@@ -50,7 +44,6 @@ mod tests {
         assert_eq!((&z[end..end + 4], z[end + 10]), (&b"PK\x05\x06"[..], 2));
         let (size, start) = (u32_at(end + 12), u32_at(end + 16));
         assert_eq!(start + size, end);
-        // Der erste Eintrag der Liste hat 46 Byte und seinen Namen, dann kommt der zweite
         let second = start + 46 + 5;
         assert_eq!(&z[second..second + 4], b"PK\x01\x02");
         let at = u32_at(second + 42);

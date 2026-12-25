@@ -1,24 +1,19 @@
-//! Speicher der Teilchen auf der Karte, und was sie in einem Bild über ihre Quellen, Druckwellen und Spuren wissen.
 use crate::{EffectBatch, EffectHome, EffectsView, Instance, MAX_INST, res::GpuMesh};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
 use glam::Vec3;
 use skald_gpu::{Buffer, Cmd, Gpu};
 
-/// So viele Teilchen können zugleich leben
 pub const MOST: u32 = 1 << 18;
 const EVENTS: u64 = 4096;
 pub const BINS: u64 = 1024;
-/// Stellen in `FxCount`, siehe shaders/effect_types.slang
 pub const STEP: u64 = 16;
 pub const CHILDREN: u64 = 32;
 pub const DRAW: u64 = 48;
 pub const SHOW: u64 = 64;
 pub const BANDS: u64 = 80;
 pub const COUNTS: u64 = 96;
-/// Gitter für die Schatten im Rauch, siehe shaders/effect_shade.slang
 pub const SHADE: u64 = 3 * 64 * 64 * 64 * 4;
-/// Spuren zugleich, dahinter die Liste der Teilchen, die eine haben
 const TRAILS: u64 = 4096;
 const TRAIL: u64 = 16 + 16 * 16;
 
@@ -29,7 +24,6 @@ pub struct Pool {
     pub events: Buffer,
     trails: Buffer,
 }
-/// Gegenstück: `FxWorld`
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct World {
@@ -42,7 +36,6 @@ struct World {
     gusts_n: u32,
     flows_n: u32,
 }
-/// Gegenstück: `FxHome`
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 pub struct HomeGpu {
@@ -64,8 +57,6 @@ impl Pool {
             trails: gpu.gpu_buffer("effect trails", TRAILS * (TRAIL + 4))?,
         })
     }
-    /// Adresse von allem, was nur zum Bewegen gehört, `homes`: siehe [`Homes::table`], `flows`: Gitter, in denen es
-    /// strömt
     pub fn world(&self, cmd: &Cmd, e: &EffectsView, homes: &[HomeGpu], (flows, flows_n): (u64, u32)) -> u64 {
         fn list<T: Pod>(cmd: &Cmd, v: &[T]) -> u64 {
             if v.is_empty() { cmd.data(&[T::zeroed()]) } else { cmd.data(v) }
@@ -74,7 +65,6 @@ impl Pool {
         let (models, homes, gusts) = (list(cmd, &e.models), list(cmd, homes), list(cmd, &e.gusts));
         cmd.data(&[World { models, homes, gusts, gusts_n, flows, flows_n, ..self.bands() }])
     }
-    /// Dasselbe zum Zeichnen: Da zählen nur die Spuren
     pub fn seen(&self, cmd: &Cmd) -> u64 {
         cmd.data(&[self.bands()])
     }
@@ -84,14 +74,12 @@ impl Pool {
     }
 }
 
-/// Quellen, nach denen sich Teilchen richten, so wie sie im letzten Bild standen
 #[derive(Default)]
 pub struct Homes(Vec<EffectHome>);
 impl Homes {
     pub fn shift(&mut self, by: Vec3) {
         self.0.iter_mut().for_each(|h| h.pos += by);
     }
-    /// Was die Karte bekommt: jede Quelle jetzt und im letzten Bild. Wer neu ist, stand schon immer dort
     pub fn table(&mut self, now: &[EffectHome]) -> Vec<HomeGpu> {
         let one = |(i, h): (usize, &EffectHome)| {
             let old = self.0.get(i).filter(|o| o.nr == h.nr).unwrap_or(h);
@@ -111,8 +99,6 @@ impl Homes {
     }
 }
 
-/// Stöße durchzählen, höchstens so viele Teilchen, wie leben können. Was auf einem Ding entsteht, muss dessen
-/// Dreiecke kennen
 pub fn counted(new: &[EffectBatch], things: &[Instance], meshes: &[GpuMesh]) -> (Vec<EffectBatch>, u32) {
     let mut n = 0;
     let mut all = new.to_vec();

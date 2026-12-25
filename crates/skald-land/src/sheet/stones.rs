@@ -1,5 +1,3 @@
-//! Trockenmauern: einzelne Steine in Lagen, die sich versetzen, oben aufgestellte Decksteine. Dahinter liegt ein dunkler
-//! Kern, sonst sähe man durch die Fugen. Angestoßen wird gegen den glatten Körper, der unsichtbar darin steckt.
 use super::{
     Point, Sheet,
     parts::beside,
@@ -11,35 +9,26 @@ use crate::{
 };
 use glam::{Vec2, Vec3};
 
-/// So tief liegt der Kern hinter den Steinen, und so weit reicht ihr Rand in ihn hinein
 const CORE: f32 = 0.045;
 const DEEP: f32 = 0.08;
-/// Halbe Fuge
 const JOINT: f32 = 0.004;
-/// Tiefer in der Erde liegt keiner mehr
 const BURIED: f32 = -0.35;
-/// Ecken eines Steins längs und in der Höhe
 const ALONG: [f32; 5] = [-1.0, -0.8, 0.05, 0.8, 1.0];
 const TALL: [f32; 4] = [-1.0, -0.7, 0.7, 1.0];
 
 pub(super) struct Wall<'a> {
     l: &'a Line,
-    /// Querschnitt, wie er in der Datei steht
     own: Vec<[f32; 2]>,
     size: f32,
     seed: u32,
-    /// Ab hier stehen die Decksteine, und so hoch sind sie etwa
     crest: f32,
     cope: f32,
-    /// Höhen der Lagen, eine mehr als Lagen
     rows: Vec<f32>,
 }
-/// Ein Platz in seiner Lage, von wo bis wo
 struct Bed {
     from: f32,
     to: f32,
 }
-/// Wohin die Fläche zeigt, auf der ein Stein sitzt
 struct Face {
     right: Vec3,
     up: Vec3,
@@ -55,7 +44,6 @@ impl<'a> Wall<'a> {
         let cope = (size * 0.6).min((top - low) * 0.3);
         let crest = top - cope;
         let seed = l.name.bytes().fold(0x51D_7E1Au32, |h, b| h.wrapping_mul(31).wrapping_add(b as u32));
-        // Unten liegen die großen
         let mut dice = hash(1, 0, seed);
         let mut rows = vec![low];
         while let Some(y) = rows.last().copied().filter(|y| *y < crest - 0.01) {
@@ -65,7 +53,6 @@ impl<'a> Wall<'a> {
         }
         Self { l, own: own.to_vec(), size, seed, crest, cope, rows }
     }
-    /// Stelle im Querschnitt → Welt. Die Mauer hat sich gesetzt: Sie lehnt mal hierhin, mal dorthin
     fn at(&self, s: f32, x: f32, y: f32) -> Vec3 {
         let up = (y / (self.crest + self.cope).max(0.1)).clamp(0.0, 1.3);
         let calm = if self.l.way.closed() {
@@ -77,7 +64,6 @@ impl<'a> Wall<'a> {
         let wave = |k: f32, long: f32| fbm(Vec2::new(s / long, k), self.seed, 2, 0.5, 0.0) * up * calm;
         beside(self.l, s, cut(x + wave(3.5, 4.0) * 0.06, y + wave(9.5, 3.0) * self.cope * 0.6, 0.0))
     }
-    /// Linke und rechte Seite in dieser Höhe
     fn flanks(&self, y: f32) -> [f32; 2] {
         let mut out = [f32::MAX, f32::MIN];
         for (k, a) in self.own.iter().enumerate() {
@@ -91,16 +77,13 @@ impl<'a> Wall<'a> {
         }
         if out[0] > out[1] { [0.0; 2] } else { out }
     }
-    /// Steine einer Lage oder die Decksteine, über die ganze Länge. `turn`: jede Seite hat ihre eigenen Fugen
     fn beds(&self, row: Option<usize>, turn: i32) -> Vec<Bed> {
         let long = self.l.way.length();
         let mut dice = hash(row.map_or(-1, |r| r as i32), turn, self.seed ^ 0x2F1);
-        // Decksteine stehen hochkant, dicht an dicht
         let mean = if row.is_some() { self.size } else { self.size * 0.42 };
         let first = if self.l.way.closed() { next(&mut dice) * mean } else { 0.0 };
         let mut out = vec![];
         let mut from = first;
-        // Der erste ist oft ein halber: So liegen Fugen nicht übereinander
         let mut size = mean * (0.45 + next(&mut dice));
         while from < first + long - 1e-3 {
             let rest = first + long - from;
@@ -110,7 +93,6 @@ impl<'a> Wall<'a> {
         }
         out
     }
-    /// Alles, was man zwischen `a` und `b` sieht. `ends`: Dort ist die Mauer zu Ende
     pub fn lay(&self, o: &mut Sheet, [a, b]: [f32; 2], ends: [bool; 2]) {
         self.core(o, [a, b], ends);
         let way = &self.l.way;
@@ -144,11 +126,9 @@ impl<'a> Wall<'a> {
         }
         o.points.iter_mut().for_each(|p| p.ink = [70, 70]);
     }
-    /// Würfel für einen Stein, unabhängig davon, in welchem Stück er liegt
     fn dice(&self, what: i32, s: f32) -> u32 {
         hash((s * 1000.0) as i32, what, self.seed ^ 0x77C)
     }
-    /// Ein Stein, der längs in der Mauer liegt
     fn stretcher(&self, o: &mut Sheet, bed: &Bed, row: usize, side: f32) {
         let (y0, y1) = (self.rows[row], self.rows[row + 1]);
         let (s, y) = ((bed.from + bed.to) * 0.5, (y0 + y1) * 0.5);
@@ -160,7 +140,6 @@ impl<'a> Wall<'a> {
         let half = [(bed.to - bed.from) * 0.5, (y1 - y0) * 0.5];
         stone(o, half, self.dice(row as i32 * 2 + i32::from(side > 0.0), s), self.l.desc.tile, &f, at);
     }
-    /// Steine, die man am Ende der Mauer von vorn sieht
     fn header(&self, o: &mut Sheet, row: usize, s: f32, end: bool) {
         let (y0, y1) = (self.rows[row], self.rows[row + 1]);
         let y = (y0 + y1) * 0.5;
@@ -178,7 +157,6 @@ impl<'a> Wall<'a> {
             stone(o, [wide * 0.5, (y1 - y0) * 0.5], dice, self.l.desc.tile, &f, at);
         }
     }
-    /// Ein Deckstein: quer über die ganze Breite, jeder anders hoch und etwas geneigt
     fn coping(&self, o: &mut Sheet, bed: &Bed) {
         let s = (bed.from + bed.to) * 0.5;
         let mut h = self.dice(-7, s);
@@ -220,11 +198,9 @@ impl<'a> Wall<'a> {
         }
     }
 }
-/// Farbton eines Steins, um den der anderen herum
 fn tone(luck: f32) -> u8 {
     (128.0 + (luck - 0.5) * 170.0) as u8
 }
-/// Ein Stein, von dem man nur eine Seite sieht. `at`: Meter nach rechts, nach oben und nach außen → Welt
 fn stone(o: &mut Sheet, half: [f32; 2], seed: u32, tile: f32, f: &Face, at: impl Fn(f32, f32, f32) -> Vec3) {
     let mut h = seed;
     let mut dice = || next(&mut h);
@@ -260,7 +236,6 @@ fn stone(o: &mut Sheet, half: [f32; 2], seed: u32, tile: f32, f: &Face, at: impl
         }
     }
 }
-/// Zwei Dreiecke, die dorthin zeigen, wohin ihre Normalen zeigen
 fn quad(o: &mut Sheet, [a, b, c, d]: [u32; 4]) {
     let out: Vec3 = [a, b, c, d].iter().map(|i| o.points[*i as usize].normal).sum();
     face(o, [a, b, d], out);

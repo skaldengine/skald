@@ -1,5 +1,3 @@
-//! Das offene Meer auf der Karte: zwei Wellenfelder aus der Liste des Spiels, Schaum auf den Kämmen, Kielwasser. Die
-//! Arbeit ist in jedem Bild gleich groß, wie weit man auch sieht. Entsteht erst mit dem ersten Meer.
 use super::{
     super::{Ctx, kept::Kept, mips::mips, pipes::F16},
     waves::Waves,
@@ -13,9 +11,7 @@ use bytemuck::{Pod, Zeroable};
 use glam::Vec2;
 use skald_gpu::{Cmd, Gpu, Image, ImageDesc, Pipe, Pipelines};
 
-/// Stellen je Kante eines Felds, so viele wie bei den kleinen Wellen: Beide teilen sich die Zwischenbilder
 const N: u32 = 256;
-/// Fenster für das Kielwasser: Zellen und Meter je Kante, wie im Shader
 const WAKE_N: u32 = 512;
 const WAKE: f32 = 384.0;
 
@@ -66,16 +62,12 @@ struct Push {
 }
 
 pub struct Ocean {
-    /// Je Feld: Verschiebung, Steigung
     maps: [[Image; 2]; 2],
     foam: [Image; 2],
     wake: Image,
     bins: Kept<Bin>,
     shelf: Kept<f32>,
-    /// Uhr des Spiels in jedem der beiden Bilder für den Schaum, `None`: Es ist noch leer. Ein Standbild zeichnet manches
-    /// Bild noch einmal mit derselben Nummer, dann ist das letzte Bild nicht das davor
     time: [Option<f32>; 2],
-    /// Was die Schritte dieses Bildes brauchen
     step: Push,
     trails: u32,
 }
@@ -94,9 +86,7 @@ impl Ocean {
             trails: 0,
         })
     }
-    /// Beschreibung für die Shader. Rückgabe: ihre Adresse in diesem Bild
     pub fn follow(&mut self, cmd: &Cmd, v: &View, s: &SeaView, cur: usize) -> Result<u64> {
-        // In einem angehaltenen Spiel wächst kein Schaum
         let gone = self.time[1 - cur].map(|t| v.time - t);
         let fresh = gone.is_none_or(|t| !(0.0..=0.5).contains(&t)) as u32;
         let dt = gone.unwrap_or(0.0).clamp(0.0, 0.1);
@@ -134,14 +124,12 @@ impl Ocean {
         Ok(o)
     }
 }
-/// Spuren mit dem Rechteck, in dem man sie sieht, und alle Punkte hintereinander
 fn lay(wakes: &[Trail]) -> (Vec<TrailGpu>, Vec<[f32; 4]>) {
     let mut points = vec![];
     let mut trails = vec![];
     for t in wakes.iter().filter(|t| t.points.len() > 1) {
         let at = |p: &[f32; 4]| Vec2::new(p[0], p[1]);
         let long: f32 = t.points.windows(2).map(|w| at(&w[0]).distance(at(&w[1]))).sum();
-        // Der Keil hinter einem Boot öffnet sich auf jeder Seite um 19,5°
         let reach = long * 0.36 + t.wide * 3.0;
         let (lo, hi) = t.points.iter().fold((Vec2::INFINITY, Vec2::NEG_INFINITY), |(lo, hi), p| {
             let p = at(p);
@@ -174,8 +162,6 @@ impl Pipes {
             wake: pl.compute(file, "ocean_wake"),
         }
     }
-    /// Läuft vor dem Fenster für bewegtes Wasser, das schon Wellen am Strand braucht. `work`: Zwischenbilder der
-    /// kleinen Wellen, die später im Bild neu entstehen
     pub fn record(&self, cmd: &Cmd, x: &Ctx, o: &Ocean, work: &[[Image; 2]], waves: &Waves) {
         let base = Push { f: x.f, ..o.step };
         let work = &work[..o.maps.len()];
@@ -215,7 +201,6 @@ mod tests {
         let short = Trail { wide: 2.0, points: vec![[0.0; 4]] };
         let (t, p) = lay(&[one(50.0), short, one(500.0)]);
         assert!(t.len() == 2 && p.len() == 4 && t[1].first == 2 && t[1].count == 2);
-        // Am Ende der Spur ist der Keil am breitesten und muss noch ins Rechteck passen
         assert!(t[0].lo[1] < -100.0 * 0.3535 && t[0].hi[1] > 100.0 * 0.3535);
     }
 }

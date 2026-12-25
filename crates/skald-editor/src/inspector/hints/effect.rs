@@ -1,4 +1,3 @@
-//! Aussehen der Schlüssel von `effect` an einem Ding und von Feuern, siehe `docs/en/effects.md`.
 use super::Hint::{self, *};
 use crate::asset::AssetKind;
 

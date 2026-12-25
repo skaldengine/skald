@@ -1,8 +1,5 @@
-//! Dreiecke auf ein Raster zeichnen: um zu sehen, was vor wem steht, und um eine Textur zu malen.
 use glam::{Vec2, Vec3};
 
-/// Ruft `f` für jedes Feld, dessen Mitte im Dreieck liegt oder höchstens `slack` Felder daneben, mit den Anteilen der drei
-/// Ecken und ob es wirklich darin liegt
 pub(super) fn raster(p: [Vec2; 3], [w, h]: [usize; 2], slack: f32, mut f: impl FnMut(usize, usize, Vec3, bool)) {
     let area = (p[1] - p[0]).perp_dot(p[2] - p[0]);
     if area.abs() < 1e-9 || w == 0 || h == 0 {
@@ -15,7 +12,6 @@ pub(super) fn raster(p: [Vec2; 3], [w, h]: [usize; 2], slack: f32, mut f: impl F
     }
     let (x0, y0) = (low.x.ceil().max(0.0) as usize, low.y.ceil().max(0.0) as usize);
     let (x1, y1) = ((high.x.floor() as usize).min(w - 1), (high.y.floor() as usize).min(h - 1));
-    // Höhe über der Seite, die der Ecke gegenüberliegt: Damit wird aus einem Anteil ein Abstand in Feldern
     let tall = [0, 1, 2].map(|k| area.abs() / p[(k + 1) % 3].distance(p[(k + 2) % 3]).max(1e-6));
     for y in y0..=y1 {
         for x in x0..=x1 {

@@ -1,4 +1,3 @@
-//! Vorlagen: fertige Autos, von denen eine Datei nur abweicht.
 use anyhow::{Result, bail};
 
 pub const PRESETS: [(&str, &str); 9] = [
@@ -19,7 +18,6 @@ pub fn table(name: &str) -> Result<toml::Table> {
         None => bail!("preset '{name}' does not exist. Allowed: {}", PRESETS.map(|p| p.0).join(", ")),
     }
 }
-/// Werte darüberlegen, Tabellen Schlüssel für Schlüssel
 pub fn merge(to: &mut toml::Table, from: toml::Table) {
     for (k, v) in from {
         match (to.get_mut(&k), v) {

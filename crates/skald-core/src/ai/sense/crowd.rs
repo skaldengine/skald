@@ -1,16 +1,10 @@
-//! In einer Schlacht sieht sich niemand alle auf einmal an: die Nächsten jedes Mal, den Rest reihum.
-
-/// So viele jedes Mal und noch einmal so viele vom Rest. Bis zum Doppelten kommen immer alle dran
 const CLOSE: usize = 12;
-/// Spätestens beim so vielten Mal ist jeder an der Reihe gewesen
 const LAPS: usize = 12;
 
-/// Wen er sich diesmal ansieht und seit wie vielen Malen nicht mehr. Die anderen warten, nach Nummern sortiert.
 pub(super) struct Pick {
     pub now: Vec<(u32, f32)>,
     pub later: Vec<u32>,
 }
-/// `near`: Entfernung und Nummer von allen in Sichtweite. `turn` zählt, wie oft er schon schaute
 pub(super) fn pick(mut near: Vec<(f32, u32)>, turn: u32) -> Pick {
     if near.len() <= CLOSE * 2 {
         return Pick { now: near.into_iter().map(|n| (n.1, 1.0)).collect(), later: vec![] };
@@ -49,7 +43,6 @@ mod tests {
             let p = pick(all(100), turn);
             assert_eq!(p.now.len() + p.later.len(), 100);
             assert!(p.now.len() <= CLOSE * 2 + 1, "{} at once", p.now.len());
-            // Die Nächsten sind immer dabei
             for (far, id) in all(100) {
                 assert!(far >= CLOSE as f32 || p.now.contains(&(id, 1.0)));
             }
@@ -57,7 +50,6 @@ mod tests {
                 seen[id as usize] += share;
             }
         }
-        // Jeder bekam im Ganzen so viel Aufmerksamkeit, als hätte er acht Mal hingesehen
         assert!(seen[1..].iter().all(|s| *s == 8.0), "{seen:?}");
     }
 }

@@ -1,11 +1,7 @@
-//! `SKALD_COLD=1`: so starten, als hätte diese Karte das Spiel noch nie gesehen. Das eigene Gedächtnis bleibt zu, und jeder
-//! Shader trägt eine Nummer, die es nur in diesem Lauf gibt. Der Treiber hebt nämlich selbst auf, was er schon kennt, und
-//! dessen Speicher gehört allen Programmen: Den leert niemand für eine Messung.
 use std::{sync::OnceLock, time::SystemTime};
 
 struct Cold {
     nr: u32,
-    /// Nur Dateien, deren Name so beginnt. Leer: alle
     only: Vec<String>,
 }
 fn cold() -> Option<&'static Cold> {
@@ -17,15 +13,12 @@ fn cold() -> Option<&'static Cold> {
     };
     COLD.get_or_init(make).as_ref()
 }
-/// Wird gerade ein erster Start gemessen?
 pub(super) fn measuring() -> bool {
     cold().is_some()
 }
-/// Gilt das Gedächtnis von früher?
 pub(super) fn forgets() -> bool {
     cold().is_some_and(|c| c.only.is_empty())
 }
-/// Die Nummer für diese Datei, `None` im Alltag
 pub(super) fn number(file: &str) -> Option<u32> {
     let c = cold()?;
     (c.only.is_empty() || c.only.iter().any(|o| file.starts_with(o))).then_some(c.nr)
@@ -35,7 +28,6 @@ const HEAD: usize = 5;
 const TYPE_INT: u32 = 21;
 const CONSTANT: u32 = 43;
 
-/// Eine Konstante mehr, die niemand liest: für die Karte dasselbe Programm, für den Treiber ein neues
 pub(super) fn stamp(code: &mut Vec<u32>, nr: u32) {
     let mut at = HEAD;
     while at < code.len() {
@@ -43,7 +35,6 @@ pub(super) fn stamp(code: &mut Vec<u32>, nr: u32) {
         if words == 0 {
             return;
         }
-        // OpTypeInt <Name> 32 <Vorzeichen>
         if op == TYPE_INT && code.get(at + 2) == Some(&32) {
             let (kind, name) = (code[at + 1], code[3]);
             code[3] += 1;

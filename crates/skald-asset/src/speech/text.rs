@@ -1,4 +1,3 @@
-//! Einen geschriebenen Satz in Laute mit Pausen und Betonung zerlegen.
 use super::{english, german, phones::phone};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -6,28 +5,21 @@ pub enum Lang {
     De,
     En,
 }
-/// Ein Wort als Laute
 #[derive(Clone, Debug)]
 pub struct Word {
     pub text: String,
     pub phones: Vec<u8>,
-    /// Stelle des betonten Vokals in `phones`
     pub stress: usize,
-    /// Trägt Bedeutung, wird also eher betont
     pub heavy: bool,
-    /// Pause danach in Sekunden
     pub pause: f32,
-    /// Satzende: `.`, `?`, `!`, `,` oder leer
     pub mark: char,
 }
 
-/// Wörter, die im Satz untergehen
 const LIGHT_DE: &str = " der die das den dem des ein eine einen einem einer und oder aber in im an am auf aus von vom zu \
     zum zur mit bei ist sind war es er sie ich du wir ihr sich nicht so wie als dass wenn man hat ";
 const LIGHT_EN: &str = " the a an and or but in on at of to for with from is are was were be been it he she i you we they \
     his her its our your my that this as if so not has have had do does by them me him us ";
 
-/// Sprache an häufigen Wörtern und Umlauten erkennen
 pub fn guess(text: &str) -> Lang {
     let t = text.to_lowercase();
     let count = |list: &str| words(&t).filter(|w| list.contains(&format!(" {w} "))).count() * 2;
@@ -38,7 +30,6 @@ fn words(t: &str) -> impl Iterator<Item = &str> {
     t.split(|c: char| !c.is_alphabetic()).filter(|w| !w.is_empty())
 }
 
-/// Ziffern einzeln, das genügt für Lippen
 fn digit(c: char, l: Lang) -> Option<&'static str> {
     const DE: [&str; 10] = ["null", "eins", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun"];
     const EN: [&str; 10] = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"];
@@ -87,7 +78,6 @@ pub fn parse(text: &str, l: Lang) -> Vec<Word> {
     flush(&mut cur, &mut out);
     out
 }
-/// Alle Laute hintereinander, Pausen als `_`. Für Meldungen und Tests
 pub fn spell(w: &[Word]) -> String {
     let sym = |p: &u8| super::phones::get(*p).sym;
     let one = |w: &Word| {
@@ -96,7 +86,6 @@ pub fn spell(w: &[Word]) -> String {
     };
     w.iter().map(one).collect::<Vec<_>>().join(" | ")
 }
-/// Nummer der Pause
 pub fn silence() -> u8 {
     phone("_").unwrap()
 }

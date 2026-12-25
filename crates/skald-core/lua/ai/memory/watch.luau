@@ -1,10 +1,8 @@
--- Was sich alle merken, ohne dass ein Skript es sagt: Er brachte einen von ihnen um, oder einen ihrer Feinde
 local mind = require("skald/ai/mind")
 local memory = require("skald/ai/memory")
 local law = require("skald/ai/law")
 local who = require("skald/who")
 
--- Für einen Begleiter steht der gerade, dem er folgt
 local function culprit(by)
     local me = by and by.alive and mind.of(by)
     if me and me.company and me.lead and me.lead.alive then return me.lead end
@@ -20,7 +18,6 @@ local function fell(victim, by)
         law.crime(by, { what = "murder", pos = victim.pos, of = me.team, whom = victim })
         return
     end
-    -- Von Wachen erwartet man es, von einem Spieler nicht
     if team == "" or not who.of(by) then return end
     local done = {}
     for _, m in mind.list do

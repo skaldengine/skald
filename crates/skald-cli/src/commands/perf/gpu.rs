@@ -1,4 +1,3 @@
-//! Zeit der Karte je Abschnitt und wer den Speicher hält.
 use super::super::{args::Args, view::view};
 use crate::{
     dev::Dev,
@@ -40,7 +39,6 @@ pub fn gpu(d: &mut Dev, s: &mut Session, a: &Args, frames: u32) -> Result<Value>
     }
     Ok(j)
 }
-/// Schritte aus `[[screen]]` und `[[compute]]` mit ihrer Zeit und ihrer Grenze. Ohne Zeit: Er läuft gerade nicht
 fn own_steps(s: &Session, times: &[(String, f32)]) -> Vec<Value> {
     let w = s.e.game.world.borrow();
     let screens = w.scene.screen.iter().map(|d| (format!("[[screen]] {}", d.key()), d.limit));
@@ -51,7 +49,6 @@ fn own_steps(s: &Session, times: &[(String, f32)]) -> Vec<Value> {
 fn largest(s: &Session) -> Value {
     s.e.gpu.memory_by_name().iter().take(30).map(|(n, c, b)| json!([n, c, b >> 20])).collect()
 }
-/// Beide Speicher und was darin liegt, in MB
 pub fn memory(s: &mut Session) -> Result<Value> {
     let (used, vram) = s.e.gpu.memory();
     let kb = |b: usize| b as u64 >> 10;

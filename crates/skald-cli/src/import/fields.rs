@@ -1,17 +1,14 @@
-//! Zahlenfelder eines Netzteils lesen: Lage, Normalen, UV, Farben, Gelenke.
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
 use serde_json::Value;
 use skald_read::gltf::{Doc, index};
 use std::collections::BTreeSet;
 
-/// Werte aller Ecken hintereinander, `width` je Ecke
 pub struct Field {
     pub width: usize,
     pub v: Vec<f64>,
 }
 impl Field {
-    /// Fehlende Achsen sind 0
     pub fn vec(&self, i: usize) -> Vec3 {
         let at = |k| if k < self.width { self.v[i * self.width + k] as f32 } else { 0.0 };
         Vec3::from(std::array::from_fn(at))
@@ -20,7 +17,6 @@ impl Field {
 pub struct Fields<'a> {
     doc: &'a Doc,
     part: &'a Value,
-    /// Anzahl der Ecken
     pub n: usize,
     pub pos: Vec<[f32; 3]>,
 }
@@ -35,7 +31,6 @@ impl<'a> Fields<'a> {
         ensure!(v.len() >= width * self.n, "{k} has too few values");
         Ok(Some(Field { width, v }))
     }
-    /// Ecken aller Dreiecke, Streifen und Fächer aufgelöst. `None`: das Netzteil hat keine Dreiecke.
     pub fn triangles(&self, notes: &mut BTreeSet<String>) -> Result<Option<Vec<u32>>> {
         let idx: Vec<u32> = match index(&self.part["indices"]) {
             Some(a) => self.doc.read(a)?.1.iter().map(|x| *x as u32).collect(),

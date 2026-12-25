@@ -1,23 +1,15 @@
-//! Schritte: Ferse, dann Ballen, beide mit dem, was der Boden dazu sagt. Dazu Springen, Landen und Eintauchen.
 use crate::{
     buf::{Buf, bump, hit},
     kit::Kit,
 };
 use skald_sound::dsp::Shape;
 
-/// Was ein Boden beiträgt. `[.., Lautstärke]`, 0 = nichts davon
 pub struct Ground {
-    /// Dumpfer Stoß: Höhe, Dauer
     thump: [f32; 3],
-    /// Harter Aufschlag: Höhe, Dauer
     click: [f32; 3],
-    /// Körner: Zahl, tiefste und höchste Stelle, längstes in ms
     grit: [f32; 5],
-    /// Rauschen beim Abrollen: Höhe, Dauer
     hiss: [f32; 3],
-    /// Der Boden klingt mit: Körper der Engine, Tonhöhe, Nachklingen, Lautstärke
     body: Option<(&'static str, f32, f32, f32)>,
-    /// Blasen und Spritzer
     wet: f32,
 }
 const DRY: Ground =
@@ -53,10 +45,8 @@ pub const LEAVES: Ground =
     Ground { thump: [84.0, 0.025, 0.35], grit: [64.0, 2000.0, 9000.0, 8.0, 0.9], hiss: [4800.0, 0.05, 0.3], ..DRY };
 pub const CARPET: Ground = Ground { thump: [92.0, 0.026, 0.9], hiss: [850.0, 0.018, 0.35], ..DRY };
 
-/// Länger klingt kein Boden nach, auch ein Gitterrost nicht: Der Fuß steht ja darauf
 const LONG: f32 = 0.5;
 
-/// Ein Fuß kommt auf: `secs` lang drückt er, erst dann liegt er ruhig
 fn foot(k: &mut Kit, g: &Ground, secs: f32, power: f32) -> Buf {
     let mut o = k.still(secs);
     let [hz, d, loud] = g.thump;
@@ -77,7 +67,6 @@ fn foot(k: &mut Kit, g: &Ground, secs: f32, power: f32) -> Buf {
     let [n, lo, hi, ms, loud] = g.grit;
     if loud > 0.0 {
         let n = k.near(n, 0.2) as usize;
-        // Die meisten Körner geben gleich am Anfang nach
         o.lay(0.002, loud, k.grains(n, secs, [lo, hi], [0.5, ms], |u| u * u * 0.9));
     }
     let [hz, d, loud] = g.hiss;
@@ -116,7 +105,6 @@ pub fn jump(k: &mut Kit) -> Buf {
     o.lay(0.02, 0.3, k.flow("cloth", [0.8, 1.1, 0.7, 0.4], 0.25).env(|t| hit(t, 0.03, 0.06)));
     o
 }
-/// Etwas fällt ins Wasser: Aufschlag, dann schließt sich das Loch, dann Tropfen
 pub fn splash(k: &mut Kit) -> Buf {
     let mut o = k.still(1.4);
     o.lay(0.0, 0.7, k.thump(70.0, 0.06));

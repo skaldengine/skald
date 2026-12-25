@@ -1,4 +1,3 @@
-//! Zwischensequenzen prüfen: vollständige Einstellungen, aufsteigende Zeiten, bekannte Ereignisse und Klänge.
 use super::{Errors, sounds::Sounds};
 use skald_core::{
     assets::Assets,
@@ -8,17 +7,13 @@ use skald_core::{
 };
 use std::collections::{BTreeMap, BTreeSet};
 
-/// Was eine Spur beim Namen nennen kann
 struct Known<'a> {
     sounds: &'a Sounds,
     speech: BTreeSet<String>,
-    /// `None`: Die Effekte haben selbst einen Fehler, den meldet eine andere Prüfung
     effects: Option<Library>,
-    /// Zwischenszenen und welche sie über `kind = "scene"` nennen
     scenes: BTreeMap<String, Vec<String>>,
 }
 
-/// `hooks`: angemeldete Ereignisse, `None`, wenn ein Skript Namen erst zur Laufzeit bildet
 pub fn cutscenes(a: &Assets, sounds: &Sounds, hooks: Option<&[String]>, err: &mut Errors) {
     let moods = Moods::load(a).unwrap_or_else(|e| {
         err.insert(format!("{e:#}"));
@@ -62,7 +57,6 @@ pub fn cutscenes(a: &Assets, sounds: &Sounds, hooks: Option<&[String]>, err: &mu
         }
     }
 }
-/// Aufnahmen müssen da sein. Ausdrücke kennt erst das Gesicht der Figur, ein falscher Name fällt beim Abspielen auf.
 fn face(f: &CutFace, k: &Known, file: &str, err: &mut Errors) {
     said(f.say.as_ref(), k, file, err);
 }
@@ -71,7 +65,6 @@ fn said(n: Option<&String>, k: &Known, file: &str, err: &mut Errors) {
         err.insert(format!("{file}: there is no speech '{n}'. Put {n}.wav into the folder speech/ of the game"));
     }
 }
-/// Szenen, deren Spuren diese mitspielt
 fn others(d: &CutDesc) -> Vec<String> {
     let mut out = vec![];
     for t in &d.track {

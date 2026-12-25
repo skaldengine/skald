@@ -1,4 +1,3 @@
-//! `[building.<name>]`.
 use super::FieldDesc;
 use crate::rule::Formula;
 use serde::{Deserialize, Deserializer};
@@ -12,10 +11,8 @@ pub struct BuildingDesc {
     pub workers: u32,
     pub recipes: Vec<String>,
     pub sells: Vec<String>,
-    /// Waren, die es für andere bereithält
     pub keeps: Vec<String>,
     pub store: f32,
-    /// Einzelne Waren, von denen mehr oder weniger hineinpasst
     pub stores: BTreeMap<String, f32>,
     pub room: u32,
     pub tags: Vec<String>,
@@ -31,19 +28,13 @@ pub struct BuildingDesc {
     pub far: bool,
     pub on: Option<Formula>,
     pub looks: Vec<String>,
-    /// Woran Figuren anstoßen
     pub solid: Solid,
-    /// Woraus es raucht: eine Stelle je Aussehen oder eine für alle
     pub chimneys: Vec<[f32; 3]>,
     pub spots: Vec<[f32; 3]>,
-    /// Leuchtende Flächen leuchten nur, wenn es dunkel und jemand wach ist
     pub lights: bool,
-    /// Material des Bodens um das Haus
     pub yard: String,
-    /// So weit reicht er über das Haus hinaus
     pub yard_width: f32,
     pub fields: BTreeMap<String, FieldDesc>,
-    /// Die Stadt zahlt Löhne und Unterhalt: Schule, Wache
     pub public: bool,
 }
 impl Default for BuildingDesc {
@@ -82,19 +73,14 @@ impl Default for BuildingDesc {
         }
     }
 }
-/// Körper eines Hauses für Figuren und das Netz der Wege
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Solid {
-    /// Ein Quader, so groß wie das Modell
     #[default]
     Box,
-    /// Seine Dreiecke, für Hallen und Tore
     Model,
-    /// Man geht hindurch
     None,
 }
-/// Geld und Waren
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(transparent)]
 pub struct Cost(pub BTreeMap<String, f32>);
@@ -106,7 +92,6 @@ impl Cost {
         self.0.keys().filter(|k| *k != "money")
     }
 }
-/// Was ein Haus an seine Umgebung abgibt: Menge je Sekunde, dazu der Umkreis in Metern
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Emit(pub f32, pub f32);
 impl<'de> Deserialize<'de> for Emit {

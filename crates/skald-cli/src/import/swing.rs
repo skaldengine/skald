@@ -1,5 +1,3 @@
-//! `[spring.<name>]` für die Knochen, die eine Figur mitbringt und die lose hängen: Haare, Bänder, Taschen, Rock.
-//! Erkannt werden sie am Namen, bei VRM steht es mit allen Werten in der Datei.
 use super::{looks::free, material::num, slug};
 use skald_asset::Bone;
 use std::{
@@ -7,13 +5,11 @@ use std::{
     fmt::Write,
 };
 
-/// Eine Art loser Dinge: Name des Eintrags, Wörter, Zeilen für die Datei
 struct Sort {
     name: &'static str,
     words: &'static [&'static str],
     keys: &'static str,
 }
-/// Was zuerst passt, gilt: „ponytail“ ist kein Schwanz und „earring“ kein Ohr
 const SORTS: [Sort; 6] = [
     Sort {
         name: "hair",
@@ -38,10 +34,8 @@ const SORTS: [Sort; 6] = [
     Sort { name: "tail", words: &["tail"], keys: "stiff = 0.6\ngravity = 0.5" },
     Sort { name: "ears", words: &["ear", "ears"], keys: "stiff = 0.8\ndamping = 0.5\nlimit = 40" },
 ];
-/// Was eine Datei über einen losen Knochen sagt, Werte wie in `[spring]`
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Loose {
-    /// Wie sein Urheber ihn nennt, oft leer
     pub name: String,
     pub stiff: f32,
     pub damping: f32,
@@ -49,7 +43,6 @@ pub struct Loose {
     pub thick: Option<f32>,
 }
 impl Loose {
-    /// Zeilen für die Datei. Was sie nicht nennen, kommt aus `usual`
     fn keys(&self, usual: &str) -> String {
         let mut t = format!("stiff = {:.2}\ndamping = {:.2}", self.stiff, self.damping);
         self.gravity.iter().for_each(|v| write!(t, "\ngravity = {v:.1}").unwrap());
@@ -59,22 +52,17 @@ impl Loose {
         more.iter().fold(t, |t, l| t + "\n" + *l)
     }
 }
-/// Knochen, von denen die Datei sagt, dass sie federn
 pub type Soft = BTreeMap<usize, Loose>;
 
-/// Kurze Wörter nur als ganzes Stück des Namens: „tie“ steckt auch in „hood_tied_up“, „ear“ in „gear“
 fn sort(name: &str) -> Option<usize> {
     let parts = || name.split('_').map(|p| p.trim_end_matches(|c: char| c.is_ascii_digit()));
     let says = |w: &&str| parts().any(|p| if w.len() < 4 { p == *w } else { p.contains(*w) });
     SORTS.iter().position(|s| s.words.iter().any(|w| says(w)))
 }
-/// Knochen des Körpers behalten ihren Namen ohne `x_`, siehe `human.rs`
 fn body(b: &Bone) -> bool {
     !b.name.starts_with("x_")
 }
-/// Einträge für `characters/<name>.toml`, leer ohne lose Knochen
 pub fn text(bones: &[Bone], soft: &Soft) -> String {
-    // Hängt an einem losen Ding ein Teil des Körpers, ist es keins
     let mut holds = vec![false; bones.len()];
     for i in (0..bones.len()).rev() {
         holds[i] |= body(&bones[i]);
@@ -83,10 +71,8 @@ pub fn text(bones: &[Bone], soft: &Soft) -> String {
         }
     }
     let mut loose = vec![false; bones.len()];
-    // Was gleich heißt und gleich schwingt, steht in einem Eintrag
     let mut roots: BTreeMap<(usize, String, String), Vec<usize>> = BTreeMap::new();
     for (i, b) in bones.iter().enumerate().filter(|(i, _)| !holds[*i]) {
-        // Eltern stehen vor ihren Kindern. Was an etwas Losem hängt, schwingt mit ihm
         loose[i] = usize::try_from(b.parent).is_ok_and(|p| loose[p]);
         let (sort, says) = (sort(&b.name), soft.get(&i));
         if loose[i] || sort.is_none() && says.is_none() {
@@ -153,7 +139,6 @@ mod tests {
         names.sort_unstable();
         assert_eq!(names, ["bust", "hair", "hair_2", "skirt"]);
         assert_eq!(s["hair"]["bones"].as_array().unwrap().len(), 2, "equal ones share a section");
-        // Was die Datei nicht nennt, bleibt wie bei einem Rock üblich
         let skirt = &s["skirt"];
         assert!((skirt["thick"].as_float().unwrap() - 0.02).abs() < 1e-6 && skirt["limit"].as_integer() == Some(60));
     }

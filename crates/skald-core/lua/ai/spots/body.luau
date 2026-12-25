@@ -1,7 +1,5 @@
--- Was der Körper an einem Ort tut: Werkzeug in der Hand, Hinsetzen und Aufstehen, durch eine Haustür verschwinden
 local B = {}
 
--- Nicht zu sehen, nicht im Weg, und er merkt nichts: im Haus, oder so weit weg, dass nur noch gerechnet wird
 function B.hide(me)
     if me.hidden then return end
     local e = me.e
@@ -12,7 +10,6 @@ function B.hide(me)
 end
 function B.show(me)
     local e = me.e
-    -- Ging er mit seiner Zone, steht er im Spielstand unsichtbar: `skald/ai/keep` muss es noch wissen
     if not me.hidden or not e.alive then return end
     me.hidden = nil
     e.visible, e.frozen = true, false
@@ -33,7 +30,6 @@ local function take(me, s)
     me.tool:attach(me.e, s.bone or "hand")
 end
 
--- Anfangen. there: Er tat es schon, bevor jemand hinsah
 function B.begin(me, s, there)
     if s.inside then
         B.hide(me)
@@ -43,7 +39,6 @@ function B.begin(me, s, there)
     if (s.begin or "") ~= "" and not there then wait(me.e:play(s.begin, { fade = 0.25 })) end
     if (s.clip or "") ~= "" then me.e:play(s.clip, { fade = if there then 0 else 0.5, hold = true }) end
 end
--- Aufhören, weil er fertig ist. Wer aufgeschreckt wird, überspringt das
 function B.finish(me, s)
     if s.inside or (s.finish or "") == "" then return end
     wait(me.e:play(s.finish, { fade = 0.25 }))

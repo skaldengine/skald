@@ -1,4 +1,3 @@
-//! Schritte des Spiels über das ganze Bild, `[[screen]]`: Skripte blenden sie ein und aus und ändern ihre Werte.
 use super::World;
 use crate::scene::SceneDesc;
 use anyhow::{Context, Result, anyhow, ensure};
@@ -7,7 +6,6 @@ use skald_render::{OwnLook, ScreenAt, ScreenDesc, ScreenView, Shade, Shelf, chec
 
 struct Screen {
     desc: ScreenDesc,
-    /// Anteil am Bild: von, bis, ab wann, wie viele Sekunden
     from: f32,
     to: f32,
     at: f32,
@@ -37,7 +35,6 @@ impl Screens {
         })?;
         check_pictures(&self.0.iter().map(|s| s.desc.clone()).collect::<Vec<_>>(), shelf).context("[[screen]]")
     }
-    /// Alles, was gerade zu sehen ist
     pub(super) fn view(&self, time: f32) -> Vec<ScreenView> {
         let seen = self.0.iter().map(|s| (s, s.now(time))).filter(|s| s.1 > 0.0);
         let mut all: Vec<_> = seen
@@ -57,7 +54,6 @@ impl Screens {
 }
 
 impl World {
-    /// Die Szene hat andere bekommen, z. B. im Editor
     pub fn set_screens(&mut self, s: &SceneDesc) -> Result<()> {
         let new = Screens::new(s);
         new.fit(&self.shades.shelf)?;
@@ -72,11 +68,9 @@ impl World {
             anyhow!("the scene '{}' has no [[screen]] called '{name}'. It has: {has}", self.scene_name)
         })
     }
-    /// Wie stark er gerade ist
     pub fn screen_strength(&self, name: &str) -> Result<f32> {
         Ok(self.screens.0[self.screen_at(name)?].now(self.clock()))
     }
-    /// In so vielen Sekunden auf diese Stärke
     pub fn fade_screen(&mut self, name: &str, to: f32, secs: f32) -> Result<()> {
         ensure!(to.is_finite() && secs.is_finite(), "strength and seconds have to be finite numbers");
         let (k, now) = (self.screen_at(name)?, self.clock());
@@ -84,7 +78,6 @@ impl World {
         (s.from, s.to, s.at, s.secs) = (s.now(now), to.clamp(0.0, 1.0), now, secs.max(0.0));
         Ok(())
     }
-    /// Genannte Werte ändern sich, leer gibt die der Szene zurück
     pub fn set_screen(&mut self, name: &str, new: Shade) -> Result<()> {
         let k = self.screen_at(name)?;
         let s = &mut self.screens.0[k].desc;
@@ -95,7 +88,6 @@ impl World {
         s.values.extend(new);
         Ok(())
     }
-    /// Für den Spielstand: was Skripte daran geändert haben. Ein Übergang gilt als fertig
     pub(crate) fn note_screens(&self) -> Option<Value> {
         let mut all = Map::new();
         for (s, d) in self.screens.0.iter().zip(&self.scene.screen) {
@@ -105,7 +97,6 @@ impl World {
         }
         (!all.is_empty()).then_some(Value::Object(all))
     }
-    /// Was nicht mehr zu dieser Fassung des Spiels passt, fällt weg
     pub(crate) fn put_screens(&mut self, all: &Value) {
         for (name, v) in all.as_object().into_iter().flatten() {
             let to = v.get("strength").and_then(Value::as_f64).unwrap_or(1.0) as f32;

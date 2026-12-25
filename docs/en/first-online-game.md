@@ -225,7 +225,7 @@ end)
 
 -- The message of the server: a crystal was taken here
 net.on("got", function(_, pos)
-    fx:burst({ kind = "funke", pos = pos, count = 40, vel = UP * 2, spread = 3, size = 0.01, life = 0.7,
+    fx:burst({ kind = "sparks", pos = pos, count = 40, vel = UP * 2, spread = 3, size = 0.01, life = 0.7,
         gravity = 4, color = { 0.6, 3, 4, 1 } })
 end)
 

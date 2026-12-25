@@ -1,14 +1,11 @@
-//! `faces/<name>.toml`: Ausdrücke, Eigenleben, Augen, Lippen und Falten eines Gesichts.
 use super::controls::{Controls, Mix};
 use anyhow::{Context, Result};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
-/// Was in der Datei steht. Fehlendes kommt aus `default.toml`.
 #[derive(Deserialize, Clone, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct FaceDesc {
-    /// Formen des Modells, die anders heißen: Regler → Formziele und wie stark
     #[serde(default)]
     pub shapes: BTreeMap<String, Shape>,
     pub life: LifeDesc,
@@ -54,18 +51,12 @@ pub struct SpeechDesc {
 #[serde(deny_unknown_fields, default)]
 pub struct ExprDesc {
     pub shape: Shape,
-    /// Haltung des Kopfes: drehen, heben, neigen in Grad
     pub head: [f32; 3],
-    /// Blick neben das Ziel: rechts, hoch in Grad
     pub gaze: [f32; 2],
     pub flush: f32,
-    /// Größe der Pupille, 1 = normal
     pub pupil: Option<f32>,
-    /// So viel seltener (über 1) oder häufiger wird geblinzelt
     pub blink: Option<f32>,
-    /// Unruhe der Augen
     pub restless: Option<f32>,
-    /// So viel davon bleibt, während die Figur spricht, 1 = alles
     pub talk: Option<f32>,
 }
 #[derive(Deserialize, Clone, Debug)]
@@ -81,22 +72,18 @@ pub struct FoldDesc {
     neck: Shape,
 }
 
-/// Ein Ausdruck, fertig aufgelöst
 #[derive(Clone, Debug)]
 pub struct Expr {
     pub shape: Mix,
     pub desc: ExprDesc,
 }
 
-/// Datei eines Gesichts, auf die Regler eines Netzes bezogen
 #[derive(Clone, Debug)]
 pub struct FaceKind {
     pub desc: FaceDesc,
     pub controls: Controls,
     pub expressions: BTreeMap<String, Expr>,
-    /// Lippenkanäle in der Reihenfolge von `Lips`
     pub speech: [Mix; 8],
-    /// Je Falte links und rechts
     pub folds: [Mix; 16],
 }
 
@@ -112,10 +99,8 @@ fn merge(a: &mut toml::Table, b: toml::Table, deep: usize) {
 }
 
 impl FaceDesc {
-    /// `own`: Inhalt der eigenen Datei, leer = nur das eingebaute Gesicht
     pub fn parse(own: &str) -> Result<Self> {
         let mut t: toml::Table = include_str!("default.toml").parse().context("the built-in face")?;
-        // Ganze Ausdrücke ersetzen sich, Gruppen mischen sich
         merge(&mut t, own.parse()?, 1);
         Ok(t.try_into()?)
     }
@@ -183,7 +168,6 @@ mod tests {
     fn folds_have_two_sides() {
         let k = FaceKind::new(FaceDesc::parse("").unwrap(), Controls::new([].into_iter())).unwrap();
         let i = k.controls.at("mouthSmileLeft").unwrap();
-        // Gruppe 2 (Wange): links hört auf das linke Lächeln, rechts nicht
         assert!(k.folds[4].iter().any(|m| m.0 == i) && !k.folds[5].iter().any(|m| m.0 == i));
     }
 }

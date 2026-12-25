@@ -1,5 +1,3 @@
-//! OBJ mit seinen Materialien (MTL). Auch das liest `ufbx`, nur die Materialdateien sucht dieser Teil selbst, damit
-//! ein Pfad aus der Datei nicht irgendwohin zeigen kann.
 use super::{build, options};
 use crate::{gltf::Doc, project::inside};
 use anyhow::{Context, Result};
@@ -28,19 +26,16 @@ pub fn open(path: &Path) -> Result<Doc> {
     }
     Ok(d)
 }
-/// `looks`: Inhalt der Materialdateien
 pub fn parse(b: &[u8], looks: &[u8], dir: &Path, stem: &str) -> Result<Doc> {
     let o = LoadOpts {
         file_format: FileFormat::Obj,
         obj_mtl_data: BlobOpt::Ref(looks),
-        // Eine Einheit nennt das Format nicht. Üblich sind Meter, für alles andere gibt es --scale
         obj_unit_meters: 1.0,
         obj_axes: ufbx::axes_right_handed_y_up(),
         ..options()
     };
     build(b, dir, stem, o).context("the OBJ file cannot be read")
 }
-/// Namen hinter `mtllib`. Ein Name darf Leerzeichen haben, mehrere stehen meistens in eigenen Zeilen
 fn libraries(b: &[u8]) -> Vec<String> {
     let mut out: Vec<String> = vec![];
     for l in b.split(|c| *c == b'\n').filter(|l| l.trim_ascii_start().starts_with(b"mtllib")) {
@@ -51,7 +46,6 @@ fn libraries(b: &[u8]) -> Vec<String> {
     }
     out
 }
-/// Erst wie genannt, dann nur unter dem Namen neben dem Modell. Nie außerhalb seines Ordners
 fn find(dir: &Path, name: &str) -> Option<Vec<u8>> {
     let short = name.rsplit('/').next().unwrap_or(name);
     [name, short].into_iter().filter_map(|n| inside(dir, n)).find_map(|p| crate::load(&p).ok())
@@ -82,7 +76,6 @@ mod tests {
         let p = &gate["pbrMetallicRoughness"];
         assert_eq!((corners, gate["alphaMode"].as_str()), (3, Some("BLEND")));
         assert!(p["metallicFactor"] == 1.0 && p["roughnessFactor"] == 0.25, "{gate}");
-        // Höhe in Metern, ungedreht
         let a = index(&parts[0]["attributes"]["POSITION"]).unwrap();
         assert!(d.vecs::<3>(a).unwrap().iter().any(|p| *p == [1.0, 2.0, 0.0]));
     }
@@ -105,7 +98,6 @@ mod tests {
     #[test]
     fn nonsense_is_no_model() {
         for s in ["f 1 2 3\n", "v a b c\nf 1/9/9 -5 7\n", "usemtl x\nf\n", "v 1 1 1\nf 1 1 99999999999999\n"] {
-            // Ein Fehler oder ein leeres Modell, aber nie ein Absturz
             drop(parse(s.as_bytes(), b"newmtl\nmap_Kd\n", Path::new("."), "x"));
         }
     }

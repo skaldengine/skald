@@ -129,7 +129,6 @@ fn a_broken_line_keeps_the_seat() {
     s.run(28.0);
     assert!(s.host.0.news.contains(&News::Left { seat, why: "timeout".into() }));
     assert_eq!(s.over(0), "timeout");
-    // Der andere hört vom Ende
     let (h, w) = &mut s.host;
     h.close("host left", w, s.now);
     s.run(0.5);
@@ -193,7 +192,6 @@ fn strangers_get_less_than_they_send_and_cost_no_memory() {
     }
     assert!(h.pending.is_empty() && h.at.is_empty());
 }
-/// Viele Pakete unter fremden Adressen halten niemanden draußen
 #[test]
 fn a_flood_does_not_close_the_door() {
     let mut s = Stage::new(rules(4), vec![wish("Ada")], Quality { delay: 40 * MS, ..Default::default() });
@@ -205,7 +203,6 @@ fn a_flood_does_not_close_the_door() {
             let p = greet::knock(&greet::Knock { version: greet::VERSION, game: 7, nonce: 1, cookie: [0; 16], noise });
             let from = SocketAddr::from(((20 << 24 | n).to_be_bytes(), 5));
             s.host.0.take(&p, from, &mut s.host.1, s.now);
-            // Auch unter seiner eigenen Adresse kommt nichts Falsches zwischen ihn und den Server
             s.host.0.take(&[0x40; 60], addr(2), &mut s.host.1, s.now);
         }
         s.run(1.0 / 60.0);
@@ -250,7 +247,6 @@ fn banned_and_crowding_addresses_stay_outside() {
     let mut s = Stage::new(r, vec![wish("Ada")], Quality { delay: 20 * MS, ..Default::default() });
     s.run(1.0);
     let Phase::In(seat) = s.guests[0].0.phase else { panic!() };
-    // Noch einer von derselben Adresse
     let twin = SocketAddr::new(addr(2).ip(), 77);
     s.guests.push((Guest::new(wish("Eve"), s.now), s.air.wire(twin)));
     s.run(1.0);

@@ -1,4 +1,3 @@
-//! Was über den sicheren Strom geht: Szene, Mitspieler, Beschreibungen neuer Dinge und Nachrichten der Skripte.
 mod args;
 mod heir;
 mod hurt;
@@ -21,78 +20,36 @@ pub use heir::{Heir, Peer};
 pub use hurt::Hurt;
 pub use soil::Soil;
 
-/// Bits für die Art eines Briefs
 const KINDS: u32 = 5;
-/// Letztes Byte einer Karte: zwei Bits Art, sechs Bits Szene
 pub const STATE: u8 = 0;
 pub const SAY: u8 = 1 << 6;
 pub const VOICE: u8 = 2 << 6;
-/// Die Bits der Art
 pub const SORT: u8 = 3 << 6;
 pub fn mark(kind: u8, epoch: u8) -> u8 {
     kind | epoch & 63
 }
 #[derive(Clone, Debug, PartialEq)]
 pub enum Letter {
-    /// Diese Szene laden. `session`: Lauf des Servers
-    Begin {
-        session: u64,
-        epoch: u8,
-        scene: String,
-    },
-    /// Liste der Mitspieler: Platz, Name, Bot, da, Ping, was er darf
+    Begin { session: u64, epoch: u8, scene: String },
     Roster(Vec<(usize, String, bool, bool, u16, Rank)>),
-    /// Beschreibung mit dieser Nummer
     Kind(u32, String),
-    /// Diese Dinge der Szene gibt es nicht mehr
     Gone(Vec<u32>),
-    /// Vom Gast: Die Szene steht
-    Ready {
-        epoch: u8,
-    },
-    /// Vom Gastgeber im Modell `rollback`: Szene, womit sie begann, und alle Eingaben bis zum Schritt `to`
-    Round {
-        session: u64,
-        epoch: u8,
-        scene: String,
-        seed: u64,
-        store: String,
-        to: u32,
-        data: Vec<u8>,
-    },
-    /// Sein Stand an diesem Schritt, weil der des Gastes anders ist
-    Facts {
-        step: u32,
-        all: Vec<Fact>,
-    },
-    /// Vom Server: was sich an der Simulation der Szene änderte. Vom Gast: worum er sie bittet
+    Ready { epoch: u8 },
+    Round { session: u64, epoch: u8, scene: String, seed: u64, store: String, to: u32, data: Vec<u8> },
+    Facts { step: u32, all: Vec<Fact> },
     Sim(Vec<u8>),
     Hurt(Hurt),
-    /// Gefällte Pflanzen
     Felled(Vec<u64>),
-    /// Gegraben oder aufgeschüttet
     Soil(Soil),
-    /// Vom Gast: Er könnte weitermachen, wenn der Server geht. Sein Schlüssel dafür
     Able(Key),
-    /// `None`: niemand
     Heir(Option<Heir>),
-    /// Nur an den Nachfolger: wer dann zu ihm kommt
     Will(Vec<Peer>),
-    /// Nur Platz und Ping, jede Sekunde
     Pings(Vec<(usize, u16)>),
-    /// Vom Gast: Er sitzt neben dem, der dieses Geheimnis hat, und braucht die Welt nicht selbst
     With([u8; 16]),
-    /// Nachricht eines Skripts. `at`: Augenblick, den der Absender sah, oder Schritt des Servers
-    Say {
-        message: usize,
-        at: u32,
-        args: Vec<Value>,
-    },
-    /// Vom Gast: ein Befehl an den Server, und dessen Antwort
+    Say { message: usize, at: u32, args: Vec<Value> },
     Order(String),
     Answer(String),
 }
-/// Millisekunden, so wie sie hinausgehen
 pub fn whole(ping: f32) -> u16 {
     ping.round().clamp(0.0, 9999.0) as u16
 }

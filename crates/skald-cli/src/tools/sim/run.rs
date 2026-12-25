@@ -1,4 +1,3 @@
-//! `skald sim run`: einmal laufen lassen und zeigen, wie es ging.
 use super::{Time, World, books, table, write};
 use anyhow::{Context, Result};
 use clap::Args;
@@ -20,29 +19,27 @@ pub struct Opts {
     #[command(flatten)]
     #[serde(flatten)]
     time: Time,
-    /// Numbers to print, for example people,price.bread or price.*
-    #[arg(long, value_delimiter = ',')]
+    #[arg(long, value_delimiter = ',', help = "Numbers to print, for example people,price.bread or price.*")]
     show: Vec<String>,
-    /// Rows of the table
-    #[arg(long, default_value_t = 20)]
+    #[arg(long, default_value_t = 20, help = "Rows of the table")]
     rows: usize,
-    /// Every hour of every number into this file
-    #[arg(long)]
+    #[arg(long, help = "Every hour of every number into this file")]
     csv: Option<PathBuf>,
-    /// The numbers as JSON instead of a table
-    #[arg(long)]
+    #[arg(long, help = "The numbers as JSON instead of a table")]
     json: bool,
-    /// Check that no money and no goods appear or vanish
-    #[arg(long)]
+    #[arg(long, help = "Check that no money and no goods appear or vanish")]
     books: bool,
-    /// Go on from a file that --save wrote, also with an older version of the game. Says what was lost
-    #[arg(long)]
+    #[arg(
+        long,
+        help = "Go on from a file that --save wrote, also with an older version of the game. Says what was lost"
+    )]
     from: Option<PathBuf>,
-    /// Keep the state at the end in this file
-    #[arg(long)]
+    #[arg(long, help = "Keep the state at the end in this file")]
     save: Option<PathBuf>,
-    /// Write what is built at the end, the streets, buildings and zones or the parts, as [[start.…]] tables
-    #[arg(long)]
+    #[arg(
+        long,
+        help = "Write what is built at the end, the streets, buildings and zones or the parts, as [[start.…]] tables"
+    )]
     plan: Option<PathBuf>,
 }
 pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<String> {
@@ -117,13 +114,11 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<String> {
     }
     Ok(out)
 }
-/// Was gebaut ist, wieder als Text
 pub fn plan(s: &Sim) -> Result<String> {
     let town = s.town.as_ref().map(|t| t.plan(&s.stage));
     let factory = || s.factory.as_ref().map(|f| f.plan(&s.stage));
     town.or_else(factory).context("this simulation has neither a town nor a factory")
 }
-/// Was kippte und was davor geschah, in einem Satz
 pub fn words(t: &skald_sim::trial::Tip) -> String {
     let first: Vec<_> = t
         .first

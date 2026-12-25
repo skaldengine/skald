@@ -1,8 +1,6 @@
-//! Wer an der Tür wartet, darf wenig kosten, und wer umsonst kam, darf es noch einmal versuchen.
 use super::*;
 use crate::{conn::Conn, secret::begin};
 
-/// Jemand, der nur die Schlüssel getauscht hat und noch nicht sagte, wer er ist
 fn shake(s: &mut Stage, from: SocketAddr) -> (Conn, Wire) {
     let mut n = begin(&7u64.to_le_bytes(), &password("elk"), None).unwrap();
     let mut b = [0; 2048];
@@ -33,7 +31,6 @@ fn whoever_talks_without_a_greeting_has_to_go() {
     assert_eq!(s.host.0.pending.len(), 1);
     for k in 0..600 {
         s.now += MS;
-        // Karten und Briefe, nur nie den Gruß
         c.card(None, vec![7; 900]);
         c.write(BULK, &[k as u8; 40]);
         c.flush(&mut line, addr(1), s.now);

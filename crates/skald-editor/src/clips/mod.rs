@@ -1,4 +1,3 @@
-//! Animationen aus `anims/`: Haltungen auf einer Zeitachse, Marker für Skripte, daneben die Figur in voller Grafik.
 mod acts;
 mod beast;
 mod compare;
@@ -36,7 +35,6 @@ pub const PANEL: PanelInfo = PanelInfo {
     actions: acts::ALL,
     make: || Box::new(Panels),
 };
-/// Haltung oder Marker
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Pick {
     pub list: &'static str,
@@ -44,23 +42,17 @@ pub struct Pick {
 }
 #[derive(Default)]
 pub struct Clips {
-    /// Datei ohne Ordner und Endung
     pub file: String,
     pub name: String,
     pub pick: Option<Pick>,
     pub time: f32,
     pub playing: bool,
-    /// Wer es vormacht. Leer: die erste Figur mit dieser Datei
     pub who: String,
     pub pace: play::Pace,
     pub over: onion::Over,
-    /// Zweite Animation zum Vergleich
     pub other: Option<compare::Other>,
-    /// Waffe und Körper statt der Haltungen
     pub gear: bool,
-    /// Gewählte Stelle, an der man sie trifft
     spot: Option<usize>,
-    /// Dauer der gezeigten Animation
     whole: f32,
     find: String,
     cast: head::Cast,
@@ -69,17 +61,14 @@ pub struct Clips {
     pull: Option<pull::Pull>,
 }
 impl Clips {
-    /// Eine andere Datei. Wie man sie ansieht, bleibt
     fn fresh(&self, file: &str) -> Self {
         Self { file: file.into(), pace: self.pace, over: self.over, gear: self.gear, ..Default::default() }
     }
 }
-/// Drei Stellen hinter dem Komma
 fn round(t: f32) -> Value {
     tidy((t as f64 * 1e3).round() / 1e3)
 }
 impl crate::Editor {
-    /// `anims/held.toml` hier zeigen. `false`: gehört nicht hierher
     pub fn open_clips(&mut self, file: &str) -> bool {
         let Some(n) = file.strip_prefix("anims/").and_then(|f| f.strip_suffix(".toml")) else { return false };
         self.clips = self.clips.fresh(n);
@@ -102,14 +91,12 @@ fn create_file(cx: &mut Cx, name: &str) {
 fn create(cx: &mut Cx, name: &str) {
     let Some(name) = file_name(name) else { return };
     let file = format!("anims/{}.toml", cx.ed.clips.file);
-    // Eine Bewegung beginnt und endet in derselben Haltung
     let v = json!({ "key": [{ "t": 0 }, { "t": 0.6 }] });
     if cx.ed.edit(&format!("New animation {name}"), |p| p.add_table(&file, &name, false, v)).is_some() {
         let k = &mut cx.ed.clips;
         (k.name, k.pick, k.time) = (name, Some(Pick { list: "key", nr: 0 }), 0.0);
     }
 }
-/// Dauer einer Animation. Wie lang eine Aufnahme ist, weiß nur das Spiel
 fn length(cx: &Cx, c: &Clip) -> f32 {
     c.secs(c.motion().and_then(|m| Some(cx.live.as_ref()?.a.libs.clip(m).ok()?.take.len())))
 }
@@ -165,7 +152,6 @@ impl Panel for Panels {
                 details(ui, cx, c);
             }
         });
-        // Zuletzt: Bis hier zeigt alles denselben Augenblick
         play::run(ui, cx, &all, c, secs);
     }
 }
@@ -205,7 +191,6 @@ fn details(ui: &mut Ui, cx: &mut Cx, c: &Clip) {
         if widgets::mini(ui, icons::ARROW_LEFT, "Back to the clip").clicked() {
             cx.ed.clips.pick = None;
         }
-        // Ohne eine einzige Haltung wäre es keine Animation
         let last = p.list == "key" && all(p) < 2;
         if !last && widgets::mini(ui, icons::TRASH, "Delete").clicked() {
             cx.ed.edit("Delete a key", |q| q.unset(c.thing, &format!("{}.{}", p.list, p.nr)));
@@ -219,7 +204,6 @@ fn details(ui: &mut Ui, cx: &mut Cx, c: &Clip) {
             Some(p) => fields::event(p.nr),
             None => fields::clip(c),
         };
-        // Ohne Überschrift sind es wenige, sie stehen einfach untereinander
         if fields.iter().all(|f| f.section.is_empty()) {
             fields.iter().for_each(|f| form::row(ui, cx, &items, f));
         } else {

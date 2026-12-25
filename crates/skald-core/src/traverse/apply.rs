@@ -1,5 +1,3 @@
-//! Ein Schritt Fortbewegung in der Welt: die Figur herausnehmen, sie entscheiden lassen, das Ergebnis zurückschreiben.
-//! Danach die Haltung dazu, auch nach mehreren Schritten nur einmal je Bild.
 use super::{
     Frame, Travel,
     check::Report,
@@ -14,36 +12,25 @@ use crate::{
 };
 use glam::{Quat, Vec3};
 
-/// Was eine Figur von ihrer Fortbewegung behält, auch zwischen zwei Bildern
 #[derive(Clone, Default)]
 pub struct Marks {
     last: [Option<Vec3>; 4],
     pub report: Report,
-    /// Gemessen wird nur, wenn jemand fragt
     pub asked: bool,
-    /// Hände, die Halt haben, während die Füße gehen
     pub(crate) hands: Option<Hold>,
-    /// Lage des Leibs gegenüber dem aufrechten Stand in ihrer Blickrichtung, solange sie hängt, klettert oder schwimmt.
-    /// Bei einem Mitspieler kommt sie vom Server
     pub(crate) lean: Option<Quat>,
-    /// Halt nach der letzten Eingabe, wenn sie je Eingabe geht
     pub(crate) held: Option<Box<Held>>,
-    /// Der Server hält sie in diesem Zustand, und hier fehlt etwas dazu: Sie bleibt, wo er sie zeigt. 0 = nichts davon
     pub(crate) far: u8,
 }
-/// Womit ein Schritt an einem Halt endete
 #[derive(Clone)]
 pub(crate) struct Held {
     hold: Option<Hold>,
     afloat: f32,
     placed: bool,
     vel: Vec3,
-    /// Größe gegenüber einem Menschen
     s: f32,
 }
-/// Drehpunkt eines Leibs, der nicht steht: die Hüfte, in Metern bei Größe 1
 const HIP: f32 = 0.96;
-/// Halt einer Figur, von der nur die Lage bekannt ist, dazu, wie sehr Wasser sie trägt. `clip`: ihre Animation
 pub(crate) fn afar(lean: Quat, yaw: f32, clip: Option<&str>) -> (Hold, f32) {
     let afloat = clip.map_or(0.0, clips::afloat);
     let point = if afloat > 0.0 { 62.0 } else { 25.0 };
@@ -51,15 +38,12 @@ pub(crate) fn afar(lean: Quat, yaw: f32, clip: Option<&str>) -> (Hold, f32) {
     let (hand, foot, rock) = Default::default();
     (Hold { hand, foot, body, point, floor: f32::MIN, rock, walks: false }, afloat)
 }
-/// So weit verschiebt es die Füße, wenn sich der Leib um die Hüfte dreht
 pub(crate) fn pivot(body: Quat, s: f32) -> Vec3 {
     let hip = Vec3::Y * HIP * s;
     hip - body * hip
 }
 
 impl Char {
-    /// Alles loslassen, etwa weil sie umfällt, einsteigt oder an einen anderen Ort kommt. Ihre Haltung dafür endet mit
-    /// `glide`: Die neue schließt sich weich an. Nicht, wenn erst ihr Körper fällt
     pub(crate) fn unhand(&mut self, glide: bool) {
         let Some(t) = &mut self.travel else { return };
         if self.anim.current().is_some_and(|a| a.0 == t.clip) {
@@ -75,17 +59,13 @@ impl Char {
     }
 }
 impl World {
-    /// `true`: Die Figur hängt, klettert oder schwimmt, hier ist alles schon getan. Sonst geht sie auf eigenen Füßen.
     pub(crate) fn traverse(&mut self, i: usize, look: Option<Vec3>, wind: Vec3) -> bool {
         let Some(h) = self.travel(i, false) else { return false };
         self.stay(i, &h, look, wind);
         true
     }
-    /// Ein Stück weiter, noch ohne Haltung. `None`: Sie geht auf eigenen Füßen. `late`: Was in diesem Bild umzog, hat sie
-    /// schon mitgenommen
     pub(crate) fn travel(&mut self, i: usize, late: bool) -> Option<Held> {
         let e = &mut self.entities[i];
-        // Ein Skript hat sie versetzt: Was sie dort hielt, holt sie nicht zurück
         if let Some(c) = &mut e.char
             && c.travel.as_ref().is_some_and(|t| t.attached() && !t.afloat())
             && c.stance.last.distance_squared(e.pos) > 1.0
@@ -98,7 +78,6 @@ impl World {
             let c = self.entities[i].char.as_ref().unwrap();
             t.brace(&mut me, c);
         }
-        // Bilder ohne Eingabe holt sie jetzt nach
         let owed = t.owed.take().map(|o| self.phys.moved_of(o.id).map_or(o, |m| Moved::of(m.id, o.from, m.to)));
         let cx = Ctx { new: late, owed, ..Ctx::new(self, &me) };
         let was = t.attached();
@@ -139,7 +118,6 @@ impl World {
         }
         held
     }
-    /// Die Figur ist da, wo ihr Halt sie hinstellt
     fn hold_on(&mut self, i: usize, me: &Me, f: &Frame) -> Held {
         let e = &mut self.entities[i];
         (e.pos, e.rot) = (me.pos, Quat::from_rotation_y(me.yaw.to_radians()));
@@ -155,7 +133,6 @@ impl World {
         }
         Held { hold: f.hold, afloat: f.afloat, placed: f.placed, vel: me.vel, s: me.s }
     }
-    /// Haltung an diesem Halt
     pub(crate) fn stay(&mut self, i: usize, held: &Held, look: Option<Vec3>, wind: Vec3) {
         let dt = self.dt;
         let e = &mut self.entities[i];
@@ -183,7 +160,6 @@ impl World {
         }
         self.weigh(i);
     }
-    /// Auf eigenen Füßen: Sprünge und kleine Hilfen, den Rest macht das Laufen
     fn set_free(&mut self, i: usize, me: &Me, f: &Frame, was: bool, t: &Travel) {
         let e = &mut self.entities[i];
         let c = e.char.as_mut().unwrap();
@@ -195,7 +171,6 @@ impl World {
         if let Some(v) = f.launch {
             (c.vel, c.vy) = (level(v), v.y);
             c.stance.push = Vec3::ZERO;
-            // Wer aufsteht, steht. Wer springt oder fällt, ist in der Luft
             c.grounded = v.y == 0.0;
             c.stance.stood = c.grounded;
         }
@@ -222,23 +197,18 @@ impl World {
     }
 }
 impl Travel {
-    /// Schultern und Hüften aus der Lage des Leibs allein. Mehrere Schritte in einem Bild sähen sonst alle dieselbe alte
-    /// Haltung, und beim Server und beim Mitspieler nicht einmal die gleiche
     fn brace(&self, me: &mut Me, c: &Char) {
         let hip = Vec3::Y * HIP * me.s;
         for (k, r) in me.root.iter_mut().enumerate() {
-            // Wer sich festhält, zieht die Schultern hoch
             let raised = if k < FOOT && self.attached() { 0.05 * me.s } else { 0.0 };
             r.0 = hip + self.body * (c.anim.from_hip(k) * me.s / c.anim.rig.unit().max(1e-3) + Vec3::Y * raised);
         }
     }
-    /// Harte Landung: in die Knie
     fn crouch(&self, c: &mut Char) {
         if let Some(clip) = clips::find(&self.clips, "tr_land") {
             c.anim.play(clip, 0.06, 1.0, 0.0, false);
         }
     }
-    /// Animation dieses Zustands als Ebene über der Grundhaltung
     fn pose(&mut self, c: &mut Char, f: &Frame) {
         let name = f.take.as_ref().map_or(f.clip, |t| &t.0.name);
         if name != self.clip {
@@ -255,7 +225,6 @@ impl Travel {
             c.anim.set_speed(v + (f.pace - v) * k);
         }
         if let Some((_, t)) = f.take.as_ref().filter(|_| c.anim.current().is_some_and(|a| a.0 == self.clip)) {
-            // Die Aufnahme geht mit dem Weg, nicht nach der Uhr
             c.anim.set_speed(f.pace);
             c.anim.seek(*t);
         }

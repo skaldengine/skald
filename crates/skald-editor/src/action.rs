@@ -1,23 +1,15 @@
-//! Befehle des Editors: Menü, Befehlssuche und Tasten zeigen dieselbe Liste.
 use crate::{editor::Cx, panel::PANELS};
 use std::sync::OnceLock;
 
-/// Ein Befehl
 pub struct Action {
-    /// Kennung für Tastenbelegung und Skripte, z. B. `file.save`
     pub id: &'static str,
     pub title: &'static str,
-    /// Übliche Tasten, z. B. `Ctrl+Shift+S`, leer = keine
     pub keys: &'static str,
     pub icon: &'static str,
-    /// Menü, in dem er steht. Leer = nur in der Befehlssuche. `File/New` macht ein Untermenü
     pub menu: &'static str,
-    /// Strich darüber
     pub gap: bool,
     pub run: fn(&mut Cx),
-    /// Geht er gerade?
     pub on: fn(&Cx) -> bool,
-    /// Ist er eingeschaltet? Nur für Schalter
     pub checked: Option<fn(&Cx) -> bool>,
 }
 impl Action {
@@ -41,7 +33,6 @@ impl Action {
     }
 }
 
-/// Alle Befehle: erst die allgemeinen, dann die der Bereiche
 pub fn all() -> &'static [&'static Action] {
     static ALL: OnceLock<Vec<&'static Action>> = OnceLock::new();
     ALL.get_or_init(|| {

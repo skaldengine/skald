@@ -1,4 +1,3 @@
--- Bombe legen und entschärfen. Angreifer gewinnen mit dem Knall oder wenn vorher kein Verteidiger mehr steht.
 local thing = require("skald/match/thing")
 local BACK = { at = v3(0, -0.10, 0.24), rot = v3(180, 0, 0) }
 return function(modes)
@@ -24,7 +23,6 @@ return function(modes)
             p.s.carries, p.s.busy = if p.key == m.by then "bomb" else nil, false
         end
     end
-    -- Geht der Träger im Stillstand, bekommt sie ein anderer. Später bleibt sie liegen, wo er war
     function B.left(g, p)
         local m = g.s.mode
         if m.state ~= "carried" or m.by ~= p.key then return end
@@ -42,7 +40,6 @@ return function(modes)
         end
         return nil
     end
-    -- Verloren oder scharf liegt sie da, sonst trägt sie jemand
     local function model(g)
         local m = g.s.mode
         local lies = m.state == "lost" or m.state == "planted" or m.state == "defused"
@@ -122,7 +119,6 @@ return function(modes)
         if g:alive_in(def) == 0 then return g:win(att, "eliminated") end
         if g:alive_in(att) == 0 and m.state ~= "planted" then return g:win(def, "eliminated") end
     end
-    -- Verteidiger erfahren nicht, wer sie trägt, wohin sie soll und wo sie liegt, bis einer von ihnen dort steht
     function B.secret(g, team)
         local m = g.s.mode
         if team == attackers(g) or m.state ~= "carried" and m.state ~= "lost" then return m end
@@ -140,7 +136,6 @@ return function(modes)
         m.by, m.pos, m.plan, m.k, m.veiled = "", v3(), 0, 0, true
         return m
     end
-    -- Nach der Zeit gewinnen die Verteidiger, außer die Lunte brennt schon
     function B.time(g)
         if g.s.mode.state == "planted" then
             g.s.clock = g.s.mode.fuse

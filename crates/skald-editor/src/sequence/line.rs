@@ -1,4 +1,3 @@
-//! Die Zeitachse: oben die Uhr, darunter Einstellungen und Spuren mit ihren Schlüsseln.
 use super::{
     add,
     cut::{Cut, Pick},
@@ -17,7 +16,6 @@ const LEFT: f32 = 170.0;
 const ROW: f32 = 25.0;
 const HEAD: f32 = 21.0;
 
-/// Umrechnung zwischen Sekunden und Punkten
 #[derive(Clone, Copy)]
 pub struct Axis {
     pub rect: Rect,
@@ -53,7 +51,6 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, c: &Cut) {
             ui.add_space(12.0);
         });
     });
-    // Die Zeit liegt über allem
     let x = ax.x(cx.ed.sequence.time);
     if area.x_range().contains(x) {
         g.vline(x, area.y_range(), Stroke::new(1.5, theme::ACCENT));
@@ -65,7 +62,6 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, c: &Cut) {
         ));
     }
 }
-/// Ausschnitt: Rad zoomt um die Maus, mit Umschalt oder waagrecht schiebt es
 fn view(ui: &Ui, cx: &mut Cx, c: &Cut, area: Rect) -> Axis {
     let s = &mut cx.ed.sequence;
     let fit = (area.width() - 40.0).max(50.0) / c.secs.max(1.0);
@@ -87,7 +83,6 @@ fn view(ui: &Ui, cx: &mut Cx, c: &Cut, area: Rect) -> Axis {
         }
         s.left -= (wheel.x + if mid { by } else { 0.0 }) / s.zoom;
     }
-    // Beim Abspielen läuft der Ausschnitt mit
     if s.playing && s.time > ax.t(area.right() - 20.0) {
         s.left = s.time;
     }
@@ -102,7 +97,6 @@ fn clock(ui: &mut Ui, cx: &mut Cx, c: &Cut, ax: Axis) {
     let r = ax.rect.with_max_y(ax.rect.top() + HEAD);
     let g = ui.painter_at(r);
     g.rect_filled(r, 0.0, theme::RAISED);
-    // Zahlen mindestens 60 Punkte auseinander
     let step =
         [0.1, 0.25, 0.5, 1.0, 2.0, 5.0, 10.0, 30.0, 60.0].into_iter().find(|s| s * ax.zoom > 60.0).unwrap_or(120.0);
     let first = (ax.from / step).floor() as i32;
@@ -122,7 +116,6 @@ fn clock(ui: &mut Ui, cx: &mut Cx, c: &Cut, ax: Axis) {
         cx.ed.sequence.playing = false;
     }
 }
-/// Auf Zwanzigstel einer Sekunde, mit Alt frei
 pub fn snap(ui: &Ui, t: f32) -> f32 {
     if ui.input(|i| i.modifiers.alt) { t } else { (t * 20.0).round() / 20.0 }
 }
@@ -146,7 +139,6 @@ pub fn name(ui: &mut Ui, r: Rect, icon: &str, title: &str, on: bool) -> Response
     ui.painter().hline(r.x_range(), r.bottom() - 0.5, Stroke::new(1.0, theme::LINE));
     resp
 }
-/// Raute auf der Zeitachse: Klick wählt, Ziehen verschiebt
 #[allow(clippy::too_many_arguments)]
 pub fn mark(ui: &mut Ui, cx: &mut Cx, c: &Cut, ax: Axis, area: Rect, p: Pick, at: f32, y: f32, tip: &str) {
     let q = pos2(ax.x(at), y);
@@ -193,7 +185,6 @@ fn row(ui: &mut Ui, cx: &mut Cx, c: &Cut, ax: Axis, r: &Row) {
     if back.double_clicked()
         && let Some(at) = here
     {
-        // In Zeilen der Einstellungen zählt die, über der die Maus steht
         let thing = r.thing.or(c.at(at).map(|i| c.shots[i].id));
         thing.into_iter().for_each(|id| add::key(cx.ed, c, id, r.list, at));
     }

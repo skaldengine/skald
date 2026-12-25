@@ -1,4 +1,3 @@
-//! Marker auf der Zeitachse: das Fenster, in dem die Klinge trifft, als Balken, und ein Menü mit den üblichen Namen.
 use super::{
     Pick,
     lane::{Scale, snap},
@@ -13,28 +12,25 @@ use crate::{
 use egui::{Color32, Rect, Response, RichText, Sense, Stroke, StrokeKind, Ui, vec2};
 use serde_json::json;
 
-/// Name, Symbol und was der Kampf daraus macht. Alle anderen Namen kennt nur das Spiel
 pub const KNOWN: &[(&str, &str, &str)] = &[
-    ("an", icons::SWORD, "The blade does damage from here"),
-    ("aus", icons::SHIELD, "The blade stops doing damage"),
-    ("frei", icons::LOCK_OPEN, "The next action may begin"),
-    ("drehen_aus", icons::CROSSHAIR, "Stops turning towards the target"),
+    ("on", icons::SWORD, "The blade does damage from here"),
+    ("off", icons::SHIELD, "The blade stops doing damage"),
+    ("free", icons::LOCK_OPEN, "The next action may begin"),
+    ("turn_off", icons::CROSSHAIR, "Stops turning towards the target"),
     ("step", icons::FOOTPRINTS, "A foot comes down. The script of the game plays the sound"),
     ("sound", icons::SPEAKER_HIGH, "A sound begins. The number can say which one"),
 ];
 pub fn ink(name: &str) -> Color32 {
     match name {
-        "an" | "aus" => theme::BAD,
-        "frei" => theme::GOOD,
+        "on" | "off" => theme::BAD,
+        "free" => theme::GOOD,
         _ => theme::CODE,
     }
 }
-/// Von `an` bis `aus`
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Window {
     pub from: f32,
     pub to: f32,
-    /// Nummern der beiden Marker
     pub marks: (usize, usize),
 }
 pub fn windows(c: &Clip) -> Vec<Window> {
@@ -42,8 +38,8 @@ pub fn windows(c: &Clip) -> Vec<Window> {
     let mut open: Option<(usize, f32)> = None;
     for (i, e) in c.events().iter().enumerate() {
         match e["name"].as_str() {
-            Some("an") if open.is_none() => open = Some((i, time(e))),
-            Some("aus") => {
+            Some("on") if open.is_none() => open = Some((i, time(e))),
+            Some("off") => {
                 if let Some((k, from)) = open.take() {
                     out.push(Window { from, to: time(e), marks: (k, i) });
                 }
@@ -53,7 +49,6 @@ pub fn windows(c: &Clip) -> Vec<Window> {
     }
     out
 }
-/// Balken von `an` bis `aus`. Ziehen verschiebt beide Enden, die Rauten darauf nur eines
 pub fn bars(ui: &mut Ui, cx: &mut Cx, (c, all): (&Clip, &[Clip]), s: &Scale, row: Rect) {
     for (i, w) in windows(c).into_iter().enumerate() {
         let r = Rect::from_x_y_ranges(s.x(w.from)..=s.x(w.to), row.y_range()).shrink2(vec2(0.0, 3.5));
@@ -70,7 +65,6 @@ pub fn bars(ui: &mut Ui, cx: &mut Cx, (c, all): (&Clip, &[Clip]), s: &Scale, row
             Stroke::new(1.0, theme::BAD.gamma_multiply(0.7)),
             StrokeKind::Inside,
         );
-        // Wo die Maus zufasste, bleibt sie
         if let Some(m) = resp.interact_pointer_pos() {
             if resp.drag_started() {
                 ui.data_mut(|d| d.insert_temp(id, m.x - s.x(w.from)));
@@ -88,7 +82,6 @@ pub fn bars(ui: &mut Ui, cx: &mut Cx, (c, all): (&Clip, &[Clip]), s: &Scale, row
         resp.on_hover_text(tip);
     }
 }
-/// Marker `a` bis `b` zusammen verschieben, ohne die Nachbarn zu überholen
 fn slide(ui: &Ui, cx: &mut Cx, c: &Clip, (a, b): (usize, usize), by: f32) {
     let all = c.events();
     let lo = a.checked_sub(1).map_or(0.0, |i| time(&all[i]) + 0.01) - time(&all[a]);
@@ -104,7 +97,6 @@ fn slide(ui: &Ui, cx: &mut Cx, c: &Clip, (a, b): (usize, usize), by: f32) {
         (a..=b).try_for_each(|i| p.set(c.thing, &format!("event.{i}.t"), round(time(&all[i]) + by)))
     });
 }
-/// Rechte Maustaste auf der Zeile. Das Menü bleibt bei der Stelle, an der es aufging
 pub fn offer(ui: &Ui, cx: &mut Cx, r: &Response, (c, all): (&Clip, &[Clip]), s: &Scale) {
     let id = r.id.with("at");
     if r.secondary_clicked()
@@ -118,7 +110,6 @@ pub fn offer(ui: &Ui, cx: &mut Cx, r: &Response, (c, all): (&Clip, &[Clip]), s: 
         menu(ui, cx, c, all, t);
     });
 }
-/// Einen Marker mit einem üblichen Namen setzen, oder mit einem, den die Datei schon kennt
 fn menu(ui: &mut Ui, cx: &mut Cx, c: &Clip, all: &[Clip], t: f32) {
     ui.label(theme::small(format!("Marker at {t:.2} s")));
     let known = KNOWN.iter().map(|(n, i, tip)| (n.to_string(), *i, *tip));
@@ -152,9 +143,9 @@ mod tests {
     use skald_edit::ThingId;
 
     #[test]
-    fn a_window_reaches_from_an_to_the_next_aus() {
+    fn a_window_reaches_from_on_to_the_next_off() {
         let e = |t: f32, n: &str| json!({ "t": t, "name": n });
-        let v = json!({ "event": [e(0.0, "aus"), e(0.25, "an"), e(0.5, "frei"), e(0.75, "aus"), e(1.0, "an")] });
+        let v = json!({ "event": [e(0.0, "off"), e(0.25, "on"), e(0.5, "free"), e(0.75, "off"), e(1.0, "on")] });
         let c = Clip { beast: false, name: "x".into(), thing: ThingId(1), v, start: json!({}) };
         assert_eq!(windows(&c), [Window { from: 0.25, to: 0.75, marks: (1, 3) }]);
     }

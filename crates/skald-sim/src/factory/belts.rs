@@ -1,4 +1,3 @@
-//! Bänder: vier Plätze je Feld. Eine Ware ist ein Byte, und wer nichts trägt, kostet fast nichts.
 use super::{
     Factory, Yard,
     col::*,
@@ -9,7 +8,6 @@ use crate::{
     table::{Data, Table},
 };
 
-/// Bits über den Plätzen in MOVED: wer zuletzt an der Reihe war, und ob ein anderer gewartet hat
 const LAST: u32 = 8;
 const WAIT: u32 = 1 << 10;
 
@@ -22,12 +20,10 @@ pub(super) fn take(t: &mut Table, c: usize) -> Vec<u32> {
 pub(super) fn give(t: &mut Table, c: usize, v: Vec<u32>) {
     t.cols[c].data = Data::U(v);
 }
-/// Die Ware auf einem Platz, plus eins
 #[inline]
 pub fn on(load: u32, slot: u32) -> u32 {
     load >> (8 * slot) & 0xFF
 }
-/// Spalten der Bänder, solange sie rechnen
 struct Run {
     load: Vec<u32>,
     moved: Vec<u32>,
@@ -92,7 +88,6 @@ impl Factory {
     }
 }
 impl Ways {
-    /// Weitergeben. `false`: Dort ist kein Platz
     fn pass(&self, b: &mut Run, yard: &mut Yard, to: Exit, good: u32) -> bool {
         match to.table {
             BELTS => {
@@ -107,7 +102,6 @@ impl Ways {
                 }
                 if tee {
                     if mine && *bits & WAIT != 0 {
-                        // Der andere war zu kurz gekommen: Dieser Platz ist für ihn
                         *bits &= !WAIT;
                         return false;
                     }
@@ -128,7 +122,6 @@ impl Ways {
             _ => false,
         }
     }
-    /// Reihum. Mit einer Ware in `only` geht diese geradeaus und alles andere zur Seite
     fn split(&self, b: &mut Run, yard: &mut Yard, r: usize, good: u32, only: u32) -> bool {
         let last = b.moved[r] >> LAST & 3;
         for k in 1..=3 {

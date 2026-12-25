@@ -1,4 +1,3 @@
-//! Zahlen der ganzen Fabrik: Geld, und je Ware, wie viel davon in der Minute entsteht und verschwindet.
 use super::{Factory, Part, col::*, on};
 use crate::{rule::Stage, table::Table};
 use serde::{Deserialize, Serialize};
@@ -6,17 +5,13 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Books {
-    /// `None`: In dieser Fabrik kostet nichts etwas
     pub money: Option<f64>,
-    /// Stücke seit Beginn, je Ware
     pub made: Vec<u64>,
     pub used: Vec<u64>,
     pub sold: Vec<u64>,
     pub bought: Vec<u64>,
-    /// Seit der letzten Zählung: entstanden und hereingekommen, verbraucht und verkauft
     plus: Vec<u32>,
     minus: Vec<u32>,
-    /// Stück je Minute
     pub made_rate: Vec<f32>,
     pub used_rate: Vec<f32>,
 }
@@ -34,7 +29,6 @@ impl Books {
             used_rate: vec![0.0; goods],
         }
     }
-    /// Hat jede Ware in jeder Liste ihren Platz? Von einem anderen Rechner könnte alles Mögliche kommen
     pub(crate) fn fits(&self, goods: usize) -> bool {
         let long = [&self.made, &self.used, &self.sold, &self.bought].iter().all(|v| v.len() == goods);
         let short = [&self.plus, &self.minus].iter().all(|v| v.len() == goods);
@@ -78,7 +72,6 @@ impl Books {
             *v += (std::mem::take(n) as f32 / minutes - *v) * k;
         }
     }
-    /// Nach dem Laden: Waren haben vielleicht andere Nummern. `new`: zu jeder heutigen die alte
     pub(crate) fn sorted(self, new: &[Option<usize>]) -> Self {
         fn pick<T: Copy + Default>(v: &[T], new: &[Option<usize>]) -> Vec<T> {
             new.iter().map(|o| o.and_then(|o| v.get(o)).copied().unwrap_or_default()).collect()
@@ -97,7 +90,6 @@ impl Books {
     }
 }
 impl Factory {
-    /// Je Ware: Name, was irgendwo liegt, und was dort liegen müsste, wenn nie etwas abgerissen wurde
     pub fn balance(&self, s: &Stage) -> Vec<(String, i64, i64)> {
         let mut have = vec![0i64; self.list.goods.len()];
         let mut add = |good: u32, n: u32| {

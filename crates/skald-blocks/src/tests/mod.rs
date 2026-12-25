@@ -1,4 +1,3 @@
-//! Prüfungen über das Ganze: Welt, Netz, Strahl, Wasser, Wege, Speichern.
 mod mesh;
 mod play;
 
@@ -58,7 +57,6 @@ key = { P = "planks", L = "lamp" }
 foot = "stone"
 layers = ["PPP\nPPP\nPPP", "PPP\nP P\nP P", "PPP\nPLP\nPPP"]
 "#;
-/// Eine Welt ohne Hügel: Boden bis Schicht 32, darüber Luft
 const FLAT: &str = r#"
 height = 64
 sea = 0
@@ -94,7 +92,6 @@ fn the_same_place_is_always_the_same() {
     let (a, b) = (stand(HILLS), stand(HILLS));
     let keys: Vec<Key> = (0..64).map(|i| Key::new(0, IVec3::new(i % 4 - 2, i / 16, i / 4 % 4 - 2))).collect();
     let one: Vec<_> = keys.iter().map(|k| a.body(*k)).collect();
-    // Andersherum gefragt kommt dasselbe heraus
     for (k, x) in keys.iter().zip(&one).rev() {
         assert_eq!(**x, *b.body(*k), "{k:?}");
     }
@@ -169,7 +166,6 @@ fn edits_survive_a_file_and_new_blocks() {
     }
     let data = Wire::pack(&s.edits(), &s.maker.stock);
     assert_eq!(Wire::unpack(&data, &s.maker.stock).unwrap(), s.edits());
-    // Ein Block mehr verschiebt alle Nummern
     let t = stand(&format!("{HILLS}\n[block.apple]\n"));
     let edits = Wire::unpack(&data, &t.maker.stock).unwrap();
     t.restore(edits);

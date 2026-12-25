@@ -1,5 +1,3 @@
-//! Licht mit Strahlen: Lichtgitter, erste Wahl der Lampen, dann Sonne, Lampen, Umgebung und Spiegelungen, noch
-//! verrauscht.
 use super::{Ctx, RayImages, glass::Glass};
 use crate::Quality;
 use bytemuck::{Pod, Zeroable};
@@ -8,13 +6,9 @@ use skald_gpu::{Cmd, Extra, Image, Kind, Pipe, PipeDesc, Pipelines, vk};
 pub struct Lighting {
     first: Pipe,
     pipe: Pipe,
-    /// `pipe` und `sparse` mit allem, was Glas und Aufkleber an Strahlen ändern. Ohne sie zahlt niemand dafür
     clear: [Pipe; 2],
-    /// Weniger als ein Strahl je Punkt
     sparse: Pipe,
-    /// Mehrere, ohne und mit Glas. Gebaut wird das erst, wenn es jemand einstellt
     many: [Pipe; 2],
-    /// Dasselbe Licht wie `pipe` mit einer Strahlen-Pipeline, wo sie eingeschaltet ist
     rays: Pipe,
 }
 pub struct How<'a> {
@@ -25,7 +19,6 @@ pub struct How<'a> {
     pub glass: &'a Glass,
     pub was: &'a Image,
 }
-/// Adressen und Nummern, wie `Push` in lamp_first.slang und rt.slang sie erwartet
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct Push {
@@ -58,7 +51,6 @@ impl Lighting {
             rays: pl.add(PipeDesc { name: "lighting_rays", file, entries, kind: Kind::Rays { depth: 1 } }),
         }
     }
-    /// Welche Fassung zu diesen Einstellungen gehört. `clear`: Glas oder Aufkleber ändern das Licht
     fn fit(&self, q: &Quality, clear: bool) -> Pipe {
         match clear {
             clear if q.samples > 1 => self.many[clear as usize],
@@ -67,11 +59,9 @@ impl Lighting {
             false => self.pipe,
         }
     }
-    /// Alles, was mit diesen Einstellungen drankommen kann
     pub fn wanted(&self, q: &Quality, clear: bool) -> impl Iterator<Item = Pipe> + use<> {
         [Some(self.fit(q, false)), clear.then(|| self.fit(q, true))].into_iter().flatten()
     }
-    /// Was für die übrigen Einstellungen einspringt, solange ihre Fassung noch entsteht
     pub fn rare(&self) -> impl Iterator<Item = Pipe> + use<> {
         std::iter::once(self.clear[0])
     }
@@ -93,7 +83,6 @@ impl Lighting {
             was,
             &g.hist[old][2],
         ];
-        // `now` lebt nur in diesem Bild, `last` trägt die Wahl ins nächste
         let [now, last] = [g.pool[0].addr, g.pool[1].addr];
         let plain = q.reference as u32;
         cmd.anew(&g.noisy.each_ref()).sampled(&read).storage(&g.noisy.each_ref());

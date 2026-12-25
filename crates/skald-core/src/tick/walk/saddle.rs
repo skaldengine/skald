@@ -1,25 +1,20 @@
-//! Reiter und wer in einem Fahrzeug sitzt: Sie laufen nicht selbst, sondern folgen, wenn Tier oder Ding schon dort
-//! sind, wo das Bild sie zeigt.
 use crate::{
     anim::{Input, Reins, Ride, Rim, Tact},
     world::{Chair, Event, Mount, Wheel, World},
 };
 use glam::{Quat, Vec3};
 
-/// Wohin ein Ding schaut, in Grad um die Hochachse
 fn course(q: Quat) -> f32 {
     let d = q * Vec3::NEG_Z;
     (-d.x).atan2(-d.z).to_degrees()
 }
 
 impl World {
-    /// Sich in ein Ding setzen. Wer schon darin sitzt, wechselt den Platz
     pub fn sit(&mut self, who: u32, on: u32, chair: Chair, seconds: f32) -> anyhow::Result<()> {
         use anyhow::{Context, ensure};
         let thing = self.get(on).context("the thing to sit in no longer exists")?;
         ensure!(thing.char.is_none(), "'{}' is a character. Use e:mount for animals", thing.name);
         let (at, yaw) = (thing.pos, course(thing.rot));
-        // Wer gerade aussteigt, macht Platz
         let taken = |m: Mount| m.on == on && m.rate > 0.0 && m.chair.is_some_and(|c| c.at.distance(chair.at) < 0.2);
         let mut others = self.entities.iter().filter(|e| e.id != who);
         ensure!(
@@ -42,7 +37,6 @@ impl World {
         c.unhand(true);
         Ok(())
     }
-    /// Aufsteigen. `seconds`: so lange dauert es, 0 = sitzt sofort.
     pub fn mount(&mut self, who: u32, on: u32, seconds: f32) -> anyhow::Result<()> {
         use anyhow::{Context, ensure};
         let beast = self.get(on).context("the animal no longer exists")?;
@@ -66,7 +60,6 @@ impl World {
         c.unhand(true);
         Ok(())
     }
-    /// Absteigen, auf der Seite `side` (−1 links, 1 rechts)
     pub fn dismount(&mut self, who: u32, seconds: f32, side: f32) {
         let Some(m) = self.get(who).and_then(|e| e.char.as_ref()).and_then(|c| c.mount) else { return };
         let Some(h) = self.get(m.on) else { return };
@@ -79,7 +72,6 @@ impl World {
         };
         let at = pos + Quat::from_rotation_y(yaw.to_radians()) * off;
         let floor = self.deck(at + Vec3::Y * 0.5).map_or(f32::MIN, |d| d.y).max(self.ground(at.x, at.z));
-        // Über tiefem Wasser lässt er sich hineingleiten, statt auf den Grund zu steigen
         let floor = self.wet(at).map_or(floor, |w| floor.max(w.y - 1.35));
         if let Some(c) = self.get_mut(who).and_then(|e| e.char.as_mut())
             && let Some(m) = &mut c.mount
@@ -88,7 +80,6 @@ impl World {
             (m.side, m.from, m.turn, m.place) = (side.signum(), off, 0.0, Some(at.with_y(floor)));
         }
     }
-    /// Aus dem Sattel, ohne abzusteigen: Er behält den Schwung des Tiers, dazu kommt `push` in m/s. `false`: saß nicht
     pub fn unseat(&mut self, who: u32, push: Vec3) -> bool {
         let mount = self.get(who).and_then(|e| e.char.as_ref()).and_then(|c| c.mount);
         let Some(m) = mount.filter(|m| m.chair.is_none()) else { return false };
@@ -103,14 +94,12 @@ impl World {
         c.anim.glide();
         true
     }
-    /// Wer sitzt auf diesem Tier?
     pub fn rider(&self, on: u32) -> Option<u32> {
         self.entities
             .iter()
             .find(|e| e.char.as_ref().is_some_and(|c| c.mount.is_some_and(|m| m.on == on)))
             .map(|e| e.id)
     }
-    /// Sitzt er, wo es nichts zu lenken gibt? Ohne eigenes Modell steckt das Lenkrad im Wagen, und niemand weiß, wo
     fn idle(&self, on: u32, s: &Chair) -> bool {
         match s.wheel {
             Wheel::None => true,
@@ -132,7 +121,6 @@ impl World {
             }
         }
     }
-    /// Alle Reiter an ihren Platz, oder mit `things` alle, die in etwas sitzen. `chars`: Stellen aller Figuren
     pub(in crate::tick) fn seat_riders(&mut self, chars: &[usize], wind: Vec3, things: bool) {
         for &i in chars {
             let Some(m) = self.entities[i].char.as_ref().unwrap().mount else { continue };
@@ -142,7 +130,6 @@ impl World {
             let (look, dt) = (self.look_at(i), self.dt);
             let seat = self.get(m.on).and_then(|h| {
                 if let Some(s) = m.chair {
-                    // Auf einem Motorrad verlagert er sein Gewicht
                     let (off, lean) = self.car(m.on).map_or((Vec3::ZERO, Quat::IDENTITY), |v| v.car.saddle());
                     let q = h.rot * lean * Quat::from_rotation_y(s.yaw.to_radians());
                     let vel = self.phys.velocity(m.on);
@@ -166,14 +153,12 @@ impl World {
             let (id, scale) = (e.id, e.scale.x);
             let c = e.char.as_mut().unwrap();
             let Some((q, at, stirrup, pos, yaw, vel, tact)) = seat else {
-                // Das Tier ist weg
                 (c.mount, c.anim.saddle, c.grounded) = (None, None, false);
                 continue;
             };
             let first = c.anim.saddle.is_none();
             let k = (m.k + m.rate * dt).clamp(0.0, 1.0);
             let ground = m.place.unwrap_or(pos + Quat::from_rotation_y(yaw.to_radians()) * m.from);
-            // Auf einem Tier blickt er wie das Tier
             let yaw = if m.chair.is_some() { course(q) } else { yaw };
             let turned = Quat::from_rotation_y(yaw.to_radians());
             if m.rate < 0.0 && k <= 0.0 {

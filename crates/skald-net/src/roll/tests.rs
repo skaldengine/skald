@@ -6,7 +6,6 @@ use crate::{
 use std::net::SocketAddr;
 
 const RATE: f64 = 60.0;
-/// Ein winziges Spiel, das jede falsche Eingabe für immer verrät
 #[derive(Clone, Default, PartialEq, Debug)]
 struct Toy(u64);
 impl Toy {
@@ -23,7 +22,6 @@ struct Seat {
     wire: Wire,
     past: Vec<Toy>,
     dice: Dice,
-    /// Schritte, die noch einmal gerechnet wurden
     again: u32,
     stalls: u32,
     time: f64,
@@ -104,7 +102,6 @@ fn game(n: usize, q: Quality, window: u32) -> Vec<Seat> {
     let mut all: Vec<Seat> = (0..n).map(|k| Seat::new(k, n, window, &air)).collect();
     all[0].roll.press(Beat { here: true, ..Default::default() }, 0);
     (1..n).for_each(|k| all[0].roll.seat(k, true, b""));
-    // Die Gäste kennen schon, was am Anfang feststeht
     let start = all[0].roll.write_round();
     all[1..].iter_mut().for_each(|s| s.roll.read_round(start.0, &start.1).unwrap());
     let stop = 1500;
@@ -132,7 +129,6 @@ fn everybody_computes_the_same_in_the_end() {
     let bad = Quality { loss: 0.1, delay: 80 * MS, jitter: 10 * MS, reorder: 0.1, duplicate: 0.05, limit: 0.0 };
     let all = game(4, bad, 10);
     assert!(all.iter().all(|s| s.stalls < 20) && all[0].roll.late < 60, "{}", all[0].roll.late);
-    // So weit weg, dass die Eingaben ohne Vorlauf immer zu spät kämen
     let far = game(3, Quality { delay: 500 * MS, loss: 0.02, ..Default::default() }, 6);
     assert!(far[0].roll.late < 500, "{}", far[0].roll.late);
 }
@@ -153,7 +149,6 @@ fn somebody_joins_late_and_somebody_leaves() {
     assert_eq!(b.past[to as usize], a.past[to as usize]);
     let seen = (0..to).filter(|t| b.roll.tracks[2].at(*t).here).count();
     assert!((50..62).contains(&seen), "{seen}");
-    // Er spielt allein weiter
     b.roll.lead();
     assert!((0..to).any(|t| b.roll.tracks[2].at(t).talk == b"Ada"));
     b.roll.press(Beat { here: true, ..Default::default() }, 0);

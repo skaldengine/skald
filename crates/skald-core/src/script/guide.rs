@@ -1,4 +1,3 @@
-//! Hände an Dinge legen, mit einer Waffe zielen, zwei Figuren zusammenbringen.
 use super::{
     R,
     access::{V3, attempt, table_or},
@@ -22,14 +21,10 @@ use serde::Deserialize;
 struct ReachOpts {
     fade: Option<f32>,
     weight: Option<f32>,
-    /// Stelle am Ding, in seinen Achsen, oder an diesem Knochen
     at: Vec3,
     bone: Option<String>,
-    /// Drehung der Hand, Grad: in der Welt oder gegen das Ding
     rot: Option<[f32; 3]>,
-    /// Anderes Ende einer Stange, in denselben Achsen wie `at`: Die Hand greift, wo sie am nächsten ist
     to: Option<Vec3>,
-    /// Radius dessen, was sie umfasst, Meter
     round: Option<f32>,
 }
 #[derive(Deserialize, Default)]
@@ -47,7 +42,6 @@ struct PairOpts {
     fade: Option<f32>,
     hold: Keep,
 }
-/// Wer am Ende in seiner letzten Haltung bleibt: `true` = beide
 #[derive(Deserialize)]
 #[serde(untagged)]
 enum Keep {
@@ -65,7 +59,6 @@ impl Default for Keep {
         Self::All(false)
     }
 }
-/// Eine Stelle der Welt oder ein Ding
 enum Target {
     Spot(Vec3),
     Thing(u32),
@@ -84,7 +77,6 @@ fn hand(n: &str, who: &str) -> R<usize> {
         _ => bad(format!("{who} needs \"hand_l\" or \"hand_r\", not \"{n}\"")),
     }
 }
-/// Etwas mit einem Ding tun, das es noch gibt
 fn thing<T>(lua: &Lua, id: u32, f: impl FnOnce(&Entity) -> R<T>) -> R<T> {
     attempt(lua, |w| match w.get(id) {
         Some(e) => f(e),
@@ -127,7 +119,6 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
             Ok(())
         })
     });
-    // Hand öffnen oder schließen, `nil`: wieder wie in der Haltung
     m.add_method("fingers", |lua, t, (n, v): (String, Option<f32>)| {
         let k = hand(&n, "e:fingers")?;
         edit(lua, t, |c| {
@@ -135,7 +126,6 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
             Ok(())
         })
     });
-    // Die Scheide auf der Waffe lassen, wie sie gerade darauf liegt
     m.add_method("sheathe", |lua, t, on: bool| {
         edit(lua, t, |c| {
             if on && c.anim.side.things.sheath.is_none() {

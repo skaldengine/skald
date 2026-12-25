@@ -1,4 +1,3 @@
-//! Miteinander reden, aus Sicht des Skripts.
 use super::{
     super::{R, access::with, error::bad},
     NetU, net,
@@ -42,7 +41,6 @@ pub(super) fn methods<M: UserDataMethods<NetU>>(m: &mut M) {
         })
     });
 }
-/// Wie laut dieser Spieler gerade redet, 0..1
 pub(super) fn level(lua: &Lua, p: &PlayerU) -> R<f32> {
     let me = net(lua, |n| Ok(n.me == Some(p.seat)))?;
     with(lua, |w| if me { w.others.calls.own } else { w.others.calls.loud.get(&p.seat).copied().unwrap_or(0.0) })

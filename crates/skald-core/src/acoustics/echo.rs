@@ -1,4 +1,3 @@
-//! Einzelne Echos: Große Wände spiegeln den Schall. Der Weg über das Spiegelbild der Quelle sagt, wann er ankommt.
 use super::{
     Acoustics,
     trace::{Chain, soil},
@@ -16,16 +15,13 @@ const MOST: usize = 12;
 struct Wall {
     point: Vec3,
     normal: Vec3,
-    /// Wie viel Fläche sie zeigt, verblasst mit der Zeit
     weight: f32,
-    /// Was sie zurückwirft: mittel, hoch
     back: [f32; 2],
 }
 #[derive(Default)]
 pub(super) struct Walls(Vec<Wall>);
 
 impl Walls {
-    /// Den ersten Treffer eines Wegs einer Wand zuordnen
     pub fn learn(&mut self, c: &Chain, s: &Surfaces) {
         let Some(b) = c.hits().first().filter(|b| b.dist > 1.2) else { return };
         let a = s.get(b.surface as usize).absorb;
@@ -60,8 +56,6 @@ fn mirror(p: Vec3, w: &Wall) -> Vec3 {
     p - w.normal * 2.0 * (p - w.point).dot(w.normal)
 }
 impl Acoustics {
-    /// Echos einer Quelle. `loud`: Pegel in dieser Entfernung. Das Ergebnis steht in der Reihenfolge der Wichtigkeit.
-    /// `by` wie bei `hear`
     pub fn echoes(&self, w: &World, by: Option<(usize, Vec3)>, src: Vec3, loud: &dyn Fn(f32) -> f32) -> [Tap; ECHOES] {
         let mut out = [Tap::default(); ECHOES];
         if self.desc.echo <= 0.0 {
@@ -76,7 +70,6 @@ impl Acoustics {
             let d = b - a;
             Self::cast(w, h, a, d, d.length() - 0.05).is_none_or(|x| x.pos.distance(b) < 0.8)
         };
-        // Ein Spiegelbild anpeilen: Steht dort wirklich eine Wand, zählt ihre wahre Stelle
         let aim = |from: Vec3, image: Vec3, wall: &Wall| {
             let d = image - from;
             let hit = Self::cast(w, h, from, d, d.length())?;
@@ -86,7 +79,6 @@ impl Acoustics {
         let mut keep = |way: f32, back: [f32; 2], to: Vec3| {
             let late = way - straight;
             if late > 1.0 && late < 420.0 {
-                // Ein rauer Fels wirft nur einen Teil gerichtet zurück
                 let gain = loud(way) * back[0] * 0.75 * self.desc.echo;
                 let clear = (back[1] * (-way / 90.0).exp()).clamp(0.06, 1.0);
                 let tap = Tap { delay: late / SPEED * RATE as f32, gain, clear, dir: (to - ear).normalize_or(Vec3::Y) };
@@ -102,7 +94,6 @@ impl Acoustics {
             if let Some(p) = aim(ear, image, a).filter(|p| free(*p, src)) {
                 keep(ear.distance(p) + p.distance(src), a.back, p);
             }
-            // Zwischen zwei Wänden geht es hin und her
             for (j, b) in place.echo.0.iter().enumerate() {
                 if i == j || a.normal.dot(b.normal) > -0.6 || (image - b.point).dot(b.normal) <= 0.0 {
                     continue;
@@ -116,7 +107,6 @@ impl Acoustics {
             }
         }
         found.sort_by(|a, b| b.0.total_cmp(&a.0));
-        // Fast gleichzeitig ist kein zweites Echo
         let mut n = 0;
         for (_, t) in found {
             if n < ECHOES && out[..n].iter().all(|o| (o.delay - t.delay).abs() > 90.0) {
@@ -126,7 +116,6 @@ impl Acoustics {
         }
         out
     }
-    /// Wände, die dem ersten Spieler gerade Echos geben: Abstand und Richtung
     pub fn walls(&self) -> Vec<(f32, Vec3)> {
         self.here.echo.0.iter().map(|w| ((self.here.ear - w.point).dot(w.normal), -w.normal)).collect()
     }

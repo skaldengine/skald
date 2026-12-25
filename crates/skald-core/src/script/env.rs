@@ -1,7 +1,3 @@
-//! Einzelne Werte der Szenenstimmung: `world.env.fog = 0.02`
-//!
-//! Skripte lesen und setzen sie oft jedes Bild. Eine einzelne Zahl nimmt deshalb den kurzen Weg über `number`. Alles
-//! andere, Listen, Tabellen und Tippfehler, geht über den Text der ganzen Stimmung und sagt dabei, was es gibt.
 use super::{
     R,
     access::{attempt, with},
@@ -14,7 +10,6 @@ use mlua::{AnyUserData, BorrowedStr, Lua, LuaSerdeExt, UserData, UserDataMethods
 use serde_json::{Map, Value as Json};
 use skald_render::Env;
 
-/// `world.env`, `world.weather` und `world.sky`: jedes gibt es einmal, nicht bei jedem Zugriff neu
 pub(super) struct Moody {
     pub env: AnyUserData,
     pub weather: AnyUserData,
@@ -35,7 +30,6 @@ impl Moody {
     }
 }
 
-/// Die genannte Zahl, wenn `$k` eine davon ist
 macro_rules! number {
     ($of:expr, $k:expr; $($name:ident)*) => {{
         $(if $k == stringify!($name) {
@@ -51,11 +45,9 @@ fn number_of<'a>(e: &'a mut Env, k: &str) -> Option<&'a mut f32> {
         fog_height fog_own fog_sky fog_fade fog_back fog_far dust snowfall wind exposure saturation contrast vignette
         snow_cover)
 }
-/// Was im Text einer Stimmung nicht stehen kann, unendlich und keine Zahl, geht den langen Weg
 pub(super) fn plain(x: Option<&mut f32>) -> Option<f32> {
     x.map(|x| *x).filter(|x| x.is_finite())
 }
-/// Eine Zahl aus einem Skript, so wie sie über den Text ankäme
 pub(super) fn given(v: &Value) -> Option<f32> {
     match v {
         Value::Integer(v) => Some(*v as f32),
@@ -92,7 +84,6 @@ impl UserData for EnvU {
 pub(super) fn names(o: &Map<String, Json>) -> String {
     o.keys().cloned().collect::<Vec<_>>().join(", ")
 }
-/// Ein Wert, wie ihn die Kamera sieht, mit allen Stimmungen
 pub(super) fn here(lua: &mlua::Lua, k: &str) -> mlua::Result<Value> {
     let mut e = with(lua, |w| w.env())?;
     if let Some(v) = plain(number_of(&mut e, k)) {
@@ -102,7 +93,6 @@ pub(super) fn here(lua: &mlua::Lua, k: &str) -> mlua::Result<Value> {
     j.get(k).map_or_else(|| bad(format!("env.{k} does not exist")), |v| lua.to_value(v))
 }
 impl World {
-    /// Dasselbe wie `set_env` für eine einzelne Zahl. Falsch: `k` ist keine
     fn set_env_number(&mut self, k: &str, v: f32) -> Result<bool> {
         self.moods.check_env(&self.scene.env)?;
         Ok(number_of(&mut self.scene.env, k).map(|x| *x = v).is_some())
@@ -111,7 +101,6 @@ impl World {
         let mut j = serde_json::to_value(&self.scene.env)?;
         let o = j.as_object_mut().unwrap();
         ensure!(o.contains_key(k), "env.{k} does not exist. Available: {}", names(o));
-        // Tabellen wie `grade` ändern nur, was darin genannt ist. Leeres aus Luau kommt als leere Tabelle an
         let list = o[k].is_array() && v.as_object().is_some_and(Map::is_empty);
         merge(&mut o[k], if list { Json::Array(vec![]) } else { v });
         let env = serde_json::from_value(j).with_context(|| format!("env.{k}"))?;
@@ -125,7 +114,6 @@ impl World {
 mod tests {
     use super::*;
 
-    /// Jede Zahl der Stimmung, einmal kurz und einmal über den Text
     #[test]
     fn the_short_way_knows_every_number_and_says_the_same() {
         let mut e = Env::default();

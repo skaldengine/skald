@@ -1,4 +1,3 @@
-//! Die Pakete vor einer Verbindung: anklopfen, Keks, Annahme, Absage, und die Suche nach Spielen.
 use super::{bare, plain};
 use crate::{
     bits::{Bad, Got, Reader, Writer},
@@ -12,12 +11,9 @@ pub const ACCEPT: u8 = 0x12;
 pub const REFUSE: u8 = 0x13;
 pub const ASK: u8 = 0x14;
 pub const TELL: u8 = 0x15;
-/// Ein Winken, damit der eigene Router Antworten von dort durchlässt
 pub const WAVE: u8 = 0x16;
 const MAGIC: [u8; 4] = *b"SKLD";
-/// Fassung dieser Pakete und aller danach
 pub const VERSION: u8 = 8;
-/// Eine Frage ist nie kürzer als ihre Antwort
 const PADDED: usize = 600;
 
 pub(crate) fn head(kind: u8, nonce: u64) -> Writer {
@@ -28,7 +24,6 @@ pub(crate) fn head(kind: u8, nonce: u64) -> Writer {
     w.long(nonce);
     w
 }
-/// Art, Fassung, Nummer des Fragenden und der Rest
 pub(crate) fn read_head(data: &[u8]) -> Got<(u8, u8, u64, Reader<'_>)> {
     let mut r = Reader::new(data);
     let kind = r.get(8)? as u8;
@@ -51,7 +46,6 @@ pub(super) fn knock(k: &Knock) -> Vec<u8> {
     w.bytes(&k.cookie);
     w.blob(&k.noise);
     let mut v = w.done();
-    // Aufgefüllt: Niemand kann den Server benutzen, um aus wenig Verkehr viel zu machen
     v.resize(MTU, 0);
     v
 }
@@ -64,9 +58,7 @@ pub(super) fn read_knock(data: &[u8]) -> Got<Knock> {
     let cookie = r.bytes(16)?.try_into().map_err(|_| Bad("cookie"))?;
     Ok(Knock { version, game, nonce, cookie, noise: r.blob(120)? })
 }
-/// So viele Bytes sagt ein Spiel über sich selbst
 pub const TAGS: usize = 128;
-/// Was man über ein Spiel erfährt, bevor man mitspielt
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Info {
     pub name: String,
@@ -75,9 +67,7 @@ pub struct Info {
     pub most: u8,
     pub locked: bool,
     pub key: Key,
-    /// Fassung der Spieldateien
     pub version: u64,
-    /// Was das Spiel selbst dazu sagt, etwa Karte und Spielart
     pub tags: String,
 }
 impl Info {
@@ -114,7 +104,6 @@ impl Info {
         })
     }
 }
-/// „Welche Spiele gibt es hier?“
 pub fn ask(game: u64, nonce: u64) -> Vec<u8> {
     let mut w = head(ASK, nonce);
     w.long(game);
@@ -147,7 +136,6 @@ pub fn wave() -> Vec<u8> {
 pub fn is_wave(data: &[u8]) -> bool {
     data.first() == Some(&WAVE)
 }
-/// Warum jemand nicht hereinkommt, noch bevor er eine Verbindung hat
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(super) enum No {
     Full = 1,

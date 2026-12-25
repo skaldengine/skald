@@ -1,4 +1,3 @@
-//! Ein Bild als Zeitachse: oben der Prozessor mit dem, was ineinander steckt, unten die Durchgänge der Grafikkarte.
 use super::{Part, Profile, ink};
 use crate::named::Named;
 use crate::theme::{self, widgets};
@@ -6,7 +5,6 @@ use egui::{Align2, FontId, Rect, Sense, Stroke, Ui, pos2, vec2};
 
 const ROW: f32 = 19.0;
 
-/// Beginn und Dauer jedes Teils. Teile stehen hintereinander, ihre eigenen Teile beginnen mit ihnen
 pub fn spans(parts: &[Part]) -> Vec<(f32, f32)> {
     let mut at = vec![0.0f32];
     parts

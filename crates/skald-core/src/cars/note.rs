@@ -1,5 +1,3 @@
-//! Autos im Spielstand: Reifen, Benzin, Runden, Schäden und was davon abgegangen ist. Wo es steht, sagt sein Ding.
-//! Wie alles nach dem Laden steht es erst einmal still.
 use super::{Scars, Vehicle, Wounds, cabin::Broken, parts::Hold};
 use crate::world::World;
 use glam::{Quat, Vec3};
@@ -22,11 +20,9 @@ struct Note {
     tunes: Vec<Tune>,
     #[serde(default)]
     wounds: Wounds,
-    /// Je Teil der Karosserie, wie es hält, und wo es liegt, wenn es ab ist
     parts: Vec<(Hold, Option<(Vec3, Quat)>)>,
 }
 impl Vehicle {
-    /// Noch wie aus der Fabrik: Dann genügt, wo es steht
     fn is_new(&self) -> bool {
         let (s, d) = (&self.car.s, &self.make.desc);
         let worn = s.wheels.iter().any(|w| w.heat.wear > 0.0 || w.flat > 0.0 || w.leak > 0.0);
@@ -60,7 +56,6 @@ impl Vehicle {
         self.car.mend();
         let (pos, rot) = w.get(id).map_or(was, |e| (e.pos, e.rot));
         self.car.place(pos, rot, 0.0);
-        // Ein Motorrad, das lag, liegt weiter, und niemand fällt noch einmal herunter
         (self.car.s.down, self.lies) = (down, down);
         self.lap.moved();
         for (p, (hold, at)) in self.parts.iter_mut().zip(n.parts) {
@@ -74,7 +69,6 @@ impl Vehicle {
     }
 }
 impl World {
-    /// Zu den Unterschieden eines Dings dazuschreiben, was es als Auto erlebt hat
     pub(crate) fn note_car(&self, id: u32, m: &mut Map<String, Value>) {
         let Some(v) = self.car(id).filter(|v| !v.is_new()) else { return };
         let lies = |thing: u32| self.get(thing).map(|e| (e.pos, e.rot));
@@ -94,7 +88,6 @@ impl World {
             m.insert(KEY.into(), n);
         }
     }
-    /// Nach dem Laden, wenn das Ding schon an seinem Platz ist
     pub(crate) fn drive_again(&mut self, id: u32, m: &Map<String, Value>) {
         let Some(n) = m.get(KEY) else { return };
         let n = match Note::deserialize(n) {

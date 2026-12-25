@@ -1,29 +1,21 @@
-//! Aussehen eines Landes: welche Böden es gibt und was in der Ferne die Pflanzen und das Wasser ersetzt.
 use super::plants::GRASS;
 use crate::{fields::Growth, res::Resources};
 use bytemuck::{Pod, Zeroable};
 
-/// So viele Böden trägt eine Ecke
 pub const GROUNDS: usize = 8;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct GroundLook {
-    /// Name in der Materialtabelle
     pub material: String,
-    /// Von allen Seiten statt nur von oben
     pub sides: bool,
     pub blend: f32,
     pub wet: f32,
 }
-/// Eine Wiese von weitem: Wo kein Halm mehr gezeichnet wird, nimmt der Boden ihre Farbe an
 #[derive(Clone, Debug, PartialEq)]
 pub struct TurfLook {
     pub models: Vec<String>,
-    /// Bit je Boden, auf dem sie wächst
     pub grounds: u32,
-    /// Lebensgemeinschaft. Zwei verschiedene stehen selten an derselben Stelle: Es zählt die dichtere
     pub biome: usize,
-    /// Büschel je Quadratmeter, kahle Flecken eingerechnet
     pub per_m2: f32,
     pub scale: f32,
     pub far: f32,
@@ -33,10 +25,8 @@ pub struct TurfLook {
 pub struct LandLook {
     pub grounds: Vec<GroundLook>,
     pub turfs: Vec<TurfLook>,
-    /// Farbe eines fernen Waldes und ab wo er die Bäume ersetzt
     pub wood: [f32; 3],
     pub wood_from: f32,
-    /// Farbe fernen Wassers und ab wo es das richtige ersetzt
     pub water: [f32; 3],
     pub water_from: f32,
 }
@@ -53,21 +43,16 @@ impl Default for LandLook {
     }
 }
 
-/// Gegenstück: `LandLook` in shaders/land_types.slang. Steht dort, wo andere Dinge ihre Materialliste haben, deshalb
-/// beginnt es mit den Nummern der Materialien
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, Debug)]
 pub struct LandGpu {
     ids: [u32; GROUNDS],
-    /// Übergang, Nässe, von allen Seiten, mittlere Sichtweite des Grases darauf
     ground: [[f32; 4]; GROUNDS],
     wood: [f32; 3],
     wood_from: f32,
     water: [f32; 3],
     water_from: f32,
-    /// Farbe des Grases je Boden, und wie viel Fläche seine Büschel auf einem Quadratmeter haben
     turf: [[f32; 4]; GROUNDS],
-    /// Bis zu diesem Teil seiner Sichtweite steht in diesem Bild Gras
     turf_end: f32,
     pad: [f32; 3],
 }
@@ -93,7 +78,6 @@ impl LandGpu {
     }
 }
 
-/// Alle Büschel einer Lebensgemeinschaft auf einem Quadratmeter, oder ein einziges
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
 struct Tuft {
     color: [f32; 3],
@@ -101,7 +85,6 @@ struct Tuft {
     far: f32,
 }
 impl Tuft {
-    /// Mittel dieser Modelle. `None`: Keines ist da
     fn of(models: &[String], res: &Resources) -> Option<Self> {
         let (mut sum, mut n) = (Self::default(), 0.0);
         for m in models.iter().filter_map(|m| res.meshes.get(*res.mesh_ids.get(m)? as usize)) {
@@ -112,7 +95,6 @@ impl Tuft {
             if all.is_empty() {
                 continue;
             }
-            // Zwischen den Halmen eines Büschels sieht man etwa zur Hälfte hindurch
             sum.area += 0.5 * wide * wide.max(size.y);
             for (i, c) in sum.color.iter_mut().enumerate() {
                 *c += all.iter().map(|a| a[i]).sum::<f32>() / all.len() as f32;
@@ -125,12 +107,10 @@ impl Tuft {
         Self {
             color: [0, 1, 2].map(|i| self.color[i] * t.tint[i]),
             area: self.area * t.per_m2 * t.scale * t.scale * amount,
-            // Kein Halm steht genau bis dorthin, siehe `uneven` in `look`, shaders/fields.slang
             far: t.far.min(GRASS) * 0.85,
         }
     }
 }
-/// Die dichteste Lebensgemeinschaft. Ihre Arten mischen sich nach der Fläche, die sie bedecken
 fn thickest<'a>(all: impl Iterator<Item = &'a (&'a TurfLook, Tuft)>) -> Option<Tuft> {
     let mut sums: Vec<(usize, Tuft)> = vec![];
     for (t, one) in all {
@@ -160,7 +140,6 @@ mod tests {
         let grown = one.grown(&a, 0.5);
         assert_eq!(grown, Tuft { color: [0.5, 0.0, 0.0], area: 0.5, far: 60.0 * 0.85 });
         let thin = Tuft { color: [0.0, 1.0, 0.0], area: 0.1, far: 10.0 };
-        // Zwei Arten derselben Wiese mischen sich, die andere Lebensgemeinschaft zählt nicht dazu
         let t = thickest([(&a, grown), (&a, Tuft { area: 0.5, ..thin }), (&b, thin)].iter()).unwrap();
         assert_eq!((t.color, t.area), ([0.25, 0.5, 0.0], 1.0));
         assert!((t.far - (51.0 + 10.0) * 0.5).abs() < 1e-3);

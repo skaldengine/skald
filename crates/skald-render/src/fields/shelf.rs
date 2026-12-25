@@ -1,11 +1,6 @@
-//! Plätze für Zeilen, die auf der Karte liegen bleiben: Wer kommt, bekommt einen freien Platz, und niemand muss rücken.
-
-/// So groß ist der kleinste Platz
 const LEAST: u32 = 16;
-/// Unter dieser Länge lohnt sich kein Aufräumen
 const SMALL: u32 = 8192;
 
-/// Beginn und Größe in Zeilen
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Seat {
     pub at: u32,
@@ -13,13 +8,11 @@ pub struct Seat {
 }
 #[derive(Default)]
 pub struct Shelf {
-    /// Freie Plätze nach Zweierpotenzen
     free: [Vec<u32>; 32],
     end: u32,
     used: u32,
 }
 impl Shelf {
-    /// Ein Platz für so viele Zeilen. Für keine braucht es keinen
     pub fn take(&mut self, rows: usize) -> Option<Seat> {
         if rows == 0 {
             return None;
@@ -38,17 +31,14 @@ impl Shelf {
             self.used -= s.room;
         }
     }
-    /// Hinter dem letzten Platz
     pub fn end(&self) -> u32 {
         self.end
     }
-    /// Das meiste steht leer
     pub fn is_loose(&self) -> bool {
         self.end > SMALL && self.used < self.end / 3
     }
 }
 impl Seat {
-    /// Passt das gut hierher?
     pub fn fits(self, rows: usize) -> bool {
         rows as u32 <= self.room && (rows as u32 * 4 > self.room || self.room == LEAST) && rows > 0
     }

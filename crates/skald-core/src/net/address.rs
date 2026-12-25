@@ -1,4 +1,3 @@
-//! Woran sich gleiche Spiele erkennen, und was jemand eintippt, um eines zu finden.
 use super::{Net, PORT};
 use crate::files::{self, Workspace};
 use anyhow::{Context, Result};
@@ -25,7 +24,6 @@ const ASIDE: [&str; 10] = [
     "settings.toml",
 ];
 
-/// Fingerabdruck aller Textdateien des Spiels. Zwei Seiten mit verschiedenen Dateien sähen verschiedene Spiele
 pub fn version(game: &Path, own: &str, brought: &[Pack]) -> u64 {
     let begin = number(&format!("{own} {}", env!("CARGO_PKG_VERSION")));
     let sum = brought.iter().fold(files_of(game, begin, ""), |sum, p| sum.rotate_left(7) ^ number(&p.mark()));
@@ -52,7 +50,6 @@ fn files_of(dir: &Path, begin: u64, without: &str) -> u64 {
     let mut sum = begin;
     for p in all {
         let name = p.strip_prefix(dir).unwrap_or(&p).to_string_lossy().replace('\\', "/");
-        // Zeilenenden dürfen verschieden sein
         let text = files::read_to_string(&p).unwrap_or_default().replace('\r', "");
         sum = sum.rotate_left(7) ^ number(&name) ^ number(&text).rotate_left(23);
     }
@@ -66,7 +63,6 @@ impl Net {
         }
     }
 }
-/// Adresse aus dem, was jemand eintippt: `name`, `name:port` oder eine Einladung `name:port#schlüssel`
 pub fn address(t: &str) -> Result<(SocketAddr, Option<Key>)> {
     let t = t.trim();
     let (at, key) = t.split_once('#').map_or((t, None), |(a, k)| (a, Some(k)));
@@ -79,7 +75,6 @@ pub fn address(t: &str) -> Result<(SocketAddr, Option<Key>)> {
         format!("{at}:{}", PORT)
     };
     let mut all = full.to_socket_addrs().with_context(|| format!("'{at}' is not an address that can be found"))?;
-    // Der Anschluss spricht IPv4
     let v4 = all.find(SocketAddr::is_ipv4).with_context(|| format!("'{at}' has no IPv4 address"))?;
     Ok((v4, key))
 }

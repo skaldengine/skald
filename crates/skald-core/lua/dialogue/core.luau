@@ -1,17 +1,15 @@
--- Gemeinsamer Stand der Gespräche: geladene Dateien, Sprecher, Gedächtnis und Verlauf.
 local logic = require("skald/logic")
 local D = {
     active = false,
-    now = nil, -- laufendes Gespräch
-    -- Zeigt die Zeilen, nil = skald/subtitles: show(zeile), clear(zeile), wenn es mag auch rush(zeile) und ask(an)
+    now = nil,
     display = nil,
-    history = {}, -- { who, name, text, choice }
+    history = {},
     memory = store._talks or { seen = {}, picked = {}, turn = {} },
     options = {
-        auto = true, -- weiter, sobald die Zeile vorbei ist. Sonst wartet jede auf einen Tastendruck
+        auto = true,
         camera = true,
         next = { "use", "jump", "attack" },
-        skip = "skip", -- gedrückt halten spult bis zur nächsten Antwort vor
+        skip = "skip",
     },
 }
 local talks, casts = {}, {}
@@ -47,7 +45,6 @@ function D.note(entry)
     if #D.history > 200 then table.remove(D.history, 1) end
 end
 
--- Bedingungen: seen("camp/gate") oder seen("gate") im selben Gespräch, visits(…) zählt
 function D.visits(node)
     if not string.find(node, "/", 1, true) and D.now then node = D.now.file .. "/" .. node end
     return D.memory.seen[node] or 0

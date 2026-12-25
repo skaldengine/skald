@@ -1,5 +1,3 @@
-"""Oberfläche von Fels und Mauerwerk: Verwitterung, Fugen, Bruchkanten, Schnee"""
-
 import numpy as np
 from figure import solid
 from sdf import noise

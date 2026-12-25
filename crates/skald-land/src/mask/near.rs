@@ -1,19 +1,13 @@
-//! `near` und `away`: wie nah eine Stelle an etwas liegt, das das Land kennt. Linien, Seen und das Meer, dazu was von
-//! selbst entsteht: die beiden Ufer einer Biegung, Stromschnellen, der Eingang einer Höhle, der Fuß einer Felswand.
 use super::{Known, Setting};
 use crate::noise::smooth;
 use anyhow::{Result, bail};
 use glam::Vec2;
 
-/// Welche Strecken eines Flusses zählen
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Part {
     All,
-    /// Das äußere Ufer einer Biegung: Hier nagt das Wasser
     Cut,
-    /// Das innere: Hier legt es seinen Kies ab
     Bar,
-    /// Wo es steil hinabgeht
     Rapid,
 }
 #[derive(Clone, Debug)]
@@ -22,13 +16,11 @@ pub(super) struct Rule {
     part: Part,
     lakes: bool,
     sea: bool,
-    /// Nummern der Körper, die Höhlen sind
     caves: Vec<usize>,
     cliffs: bool,
     far: f32,
     pub away: bool,
 }
-/// Um so viel von `far` verschiebt sich der Rand höchstens, wenn er ausgefranst ist
 const FRAY: f32 = 0.55;
 
 impl Rule {
@@ -44,7 +36,6 @@ impl Rule {
             far: far.max(0.0),
             away,
         };
-        // Wer eine Linie so genannt hat, meint sie
         if !r.lines.is_empty() {
             return Ok(r);
         }
@@ -82,8 +73,6 @@ impl Rule {
         }
         Ok(r)
     }
-    /// 1 = nah, 0 = fern. `fray`: um welchen Teil von [`FRAY`] sich der Rand hier verschiebt, −1 bis 1. Gefragt wird nur,
-    /// wo es darauf ankommt
     pub fn close(&self, p: Vec2, height: f32, s: &Setting, fray: &mut dyn FnMut() -> f32) -> f32 {
         let (a, b) = (self.far * 0.75, self.far * 1.25 + 0.01);
         let (first, last) = (a - self.far * FRAY, b + self.far * FRAY);
@@ -113,7 +102,6 @@ impl Rule {
         if self.sea
             && let Some(sea) = s.sea
         {
-            // Wie weit das Meer ist, sagt die Höhe darüber gut genug
             other = other.min((height - sea).max(0.0) * 6.0);
         }
         for i in &self.caves {

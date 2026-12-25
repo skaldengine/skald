@@ -1,4 +1,3 @@
-//! `[[nav.spot]]`: Ort, an dem jemand etwas tun kann: sitzen, arbeiten, schlafen, reden, Wache stehen
 use anyhow::{Result, ensure};
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
@@ -8,39 +7,30 @@ use serde::{Deserialize, Serialize};
 pub struct SpotDesc {
     #[serde(default)]
     pub name: String,
-    /// Wofür er gut ist, z. B. "sit"
     pub kind: String,
     pub pos: Vec3,
     #[serde(default)]
     pub yaw: f32,
-    /// Animation, solange er benutzt wird
     #[serde(default)]
     pub clip: String,
-    /// Einmal davor und einmal danach, z. B. hinsetzen und aufstehen
     #[serde(default)]
     pub begin: String,
     #[serde(default)]
     pub finish: String,
-    /// Modell, das er dabei in der Hand hat, und der Knochen dafür
     #[serde(default)]
     pub tool: String,
     #[serde(default = "hand")]
     pub bone: String,
-    /// So viele Leute zugleich, im Kreis um den Ort im Abstand `ring`
     #[serde(default = "one")]
     pub places: u32,
     #[serde(default)]
     pub ring: f32,
-    /// Sekunden, die jemand bleibt: von, bis
     #[serde(default = "stay")]
     pub stay: [f32; 2],
-    /// Nur von dieser Stunde bis zu jener
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub open: Option<[f32; 2]>,
-    /// Namen, Arten oder Mannschaften, die ihn benutzen dürfen. Leer: alle
     #[serde(default)]
     pub only: Vec<String>,
-    /// Er liegt hinter einer Tür, die nicht aufgeht: Wer ihn benutzt, ist so lange nicht zu sehen
     #[serde(default)]
     pub inside: bool,
     #[serde(default)]
@@ -55,7 +45,6 @@ fn hand() -> String {
 fn stay() -> [f32; 2] {
     [6.0, 16.0]
 }
-/// Zwei Uhrzeiten, auch über Mitternacht
 pub(super) fn clock(h: [f32; 2]) -> bool {
     h.iter().all(|h| (0.0..=24.0).contains(h))
 }

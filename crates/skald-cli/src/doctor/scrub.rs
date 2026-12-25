@@ -1,7 +1,5 @@
-//! Persönliches aus dem Bericht nehmen: Benutzername, Name des Rechners und alle Pfade, die ihn enthalten.
 use std::env::var;
 
-/// Umgebungsvariablen, in denen so etwas steht
 const NAMES: [&str; 7] = ["USERPROFILE", "HOME", "USERNAME", "USER", "LOGNAME", "COMPUTERNAME", "HOSTNAME"];
 
 pub fn scrub(text: &str) -> String {
@@ -12,11 +10,9 @@ pub fn scrub(text: &str) -> String {
     without(text, words)
 }
 fn without(text: &str, mut words: Vec<String>) -> String {
-    // Kurze Namen stecken in gewöhnlichen Wörtern, sie gelten nur als Teil eines Pfads
     let (long, short): (Vec<_>, Vec<_>) = words.drain(..).filter(|w| !w.is_empty()).partition(|w| w.len() > 3);
     let mut all: Vec<(String, String)> = vec![];
     for w in long {
-        // Dasselbe mit Schrägstrichen und so, wie JSON es schreibt
         for form in [w.clone(), w.replace('\\', "/"), w.replace('\\', "\\\\")] {
             all.push((form, "<user>".into()));
         }
@@ -30,7 +26,6 @@ fn without(text: &str, mut words: Vec<String>) -> String {
     all.dedup();
     all.iter().fold(text.to_string(), |t, (w, by)| replace(&t, w, by))
 }
-/// Ohne Rücksicht auf Groß- und Kleinschreibung, denn Windows schreibt Pfade mal so, mal so
 fn replace(text: &str, what: &str, by: &str) -> String {
     let (low, find) = (text.to_ascii_lowercase(), what.to_ascii_lowercase());
     let mut out = String::with_capacity(text.len());

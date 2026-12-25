@@ -1,4 +1,3 @@
-//! Pakete packen, verschicken, annehmen und bestätigen.
 use super::{
     BEAT, CONTROL, Conn, DATA, FIXED, STREAMS, Sent, TALK,
     frame::{Frame, PIECE, get, put},
@@ -10,21 +9,14 @@ use crate::{
 };
 use std::net::SocketAddr;
 
-/// So lange wartet eine Bestätigung darauf, dass ohnehin etwas zu senden ist
 const LATER: Time = 20 * MS;
-/// Pakete je Aufruf
 const BURST: usize = 48;
-/// Nachrichten je Strom und Aufruf. Eine leere kostet nur vier Bytes
 const LETTERS: usize = 256;
-/// So viel mehr als eine ganze Nachricht darf ungelesen liegen bleiben
 const BEHIND: usize = 256 << 10;
-/// Mehr ungelesene Karten hebt niemand auf
 const CARDS: usize = 1024;
-/// Vor dem Klartext: Art und Nummer
 const FRONT: usize = 3;
 
 impl Conn {
-    /// Verlorenes feststellen, dann alles verschicken, was darf und muss
     pub fn flush(&mut self, line: &mut dyn Line, to: SocketAddr, now: Time) {
         self.miss(now);
         self.pace.refill(now);
@@ -41,7 +33,6 @@ impl Conn {
             }
         }
     }
-    /// Ein Paket. `false`: Es gab nichts zu sagen
     fn packet(&mut self, line: &mut dyn Line, to: SocketAddr, now: Time) -> bool {
         let mut body = Vec::with_capacity(MTU);
         self.acknowledge(&mut body, now);
@@ -51,7 +42,6 @@ impl Conn {
             put(&mut body, &Frame::Bye(why.as_bytes()));
         } else {
             let full = MTU - FRONT - TAG;
-            // Kleine Sendungen teilen sich ein Paket, aber höchstens eine will von ihrem Schicksal hören
             while let Some(c) = self.queue.front() {
                 if body.len() + 3 + c.data.len() > full || (c.tag.is_some() && tag.is_some()) {
                     break;
@@ -102,7 +92,6 @@ impl Conn {
         }
         body.len() > bare && self.farewell.is_none()
     }
-    /// Was zuletzt ankam: neueste Nummer, die 32 davor, und wie lange das her ist
     fn acknowledge(&self, body: &mut Vec<u8>, now: Time) {
         let r = self.seen.report();
         body.push(r.is_some() as u8);
@@ -113,7 +102,6 @@ impl Conn {
         }
         debug_assert!(body.len() + FRONT + TAG <= FIXED);
     }
-    /// Ein Paket annehmen. `false`: Es gehört nicht hierher und zählt nicht
     pub fn receive(&mut self, data: &[u8], now: Time) -> bool {
         let ok = self.open(data, now).is_some();
         if !ok {
@@ -132,7 +120,6 @@ impl Conn {
         }
         let mut plain = vec![0; rest.len()];
         let len = self.noise.read_message_with_additional_data(n, front, rest, &mut plain).ok()?;
-        // Ab hier ist es wirklich von der anderen Seite
         if self.seen.add(n) {
             self.fresh = now;
         }
@@ -164,8 +151,6 @@ impl Conn {
         }
         Some(())
     }
-    /// Vollständige Nachrichten herausholen, höchstens `most` Bytes lang und nicht beliebig viele auf einmal: Der Rest
-    /// kommt beim nächsten Mal. `false`: zu lang, oder es stauen sich zu viele
     pub fn read(&mut self, most: usize) -> bool {
         for (s, i) in self.ins.iter_mut().enumerate() {
             for _ in 0..LETTERS {
@@ -203,7 +188,6 @@ impl Conn {
         }
         self.best = self.best.max(top);
     }
-    /// Was zu lange unbestätigt ist, gilt als verloren
     fn miss(&mut self, now: Time) {
         let mut k = 0;
         while k < self.sent.len() {

@@ -1,7 +1,5 @@
--- Reittiere: wie die Kamera ihnen folgt und wie ihre Hufe klingen. Gehört zu skald/mount.
 local L = {}
 
--- Kamera von skald/camera: im Galopp weiter weg und weiter offen, ohne Blick zur Seite kommt sie wieder dahinter
 function L.look(h, C, dt)
     local s, o, e = h.s, h.o, h.e
     local r = e.rider
@@ -26,7 +24,6 @@ function L.look(h, C, dt)
     end
 end
 
--- Hufschlag nach dem Boden darunter: `hoof` nennt einen Schläger aus sound.toml oder zwei Klänge { soft, hard }
 function L.hoof(h, ev)
     local hoof = h.o.hoof
     if not hoof then return end

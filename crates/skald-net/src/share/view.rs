@@ -1,5 +1,3 @@
-//! Was ein Mitspieler vom Regal weiß und was er als Nächstes bekommt. Knapp ist der Platz im Paket, deshalb sammelt
-//! jedes Ding, das etwas Neues hat, Dringlichkeit, bis es an der Reihe ist.
 mod look;
 
 pub use look::Eye;
@@ -11,30 +9,21 @@ use std::collections::HashMap;
 
 #[derive(Clone, Copy, Default)]
 struct Seen {
-    /// Geburt des Dings, das gemeint ist. 0 = keines
     born: u32,
-    /// Bestätigter Stand, 0 = keiner
     base: u32,
-    /// Zuletzt gesendeter Stand
     sent: u32,
-    /// Erste Sendung, seit es (wieder) kommt oder geht. Quittungen von davor gelten einem früheren Leben
     since: u32,
     lost: bool,
-    /// Der andere hat es vielleicht
     known: bool,
-    /// Sein Verschwinden ist unterwegs
     leaving: bool,
-    /// Er weiß nur, was auch der erfährt, vor dem es verborgen ist
     veiled: bool,
     urge: f32,
-    /// Bei diesem Durchgang schon angesehen
     round: u32,
 }
 struct Parcel {
     tick: u32,
     list: Vec<(u16, u32, bool)>,
 }
-/// Bytes und Dinge seit Beginn, nach Sorte
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Tally {
     pub bits: u64,
@@ -43,27 +32,19 @@ pub struct Tally {
 }
 pub struct View {
     seat: usize,
-    /// Er erfährt auch, was weit weg ist: Er soll das Spiel weiterführen können
     pub whole: bool,
-    /// Wer noch vor demselben Bildschirm sitzt, mit Platz und Blick
     pub beside: Vec<(usize, Eye)>,
     seen: Vec<Seen>,
-    /// Woran noch etwas fehlt oder wovon nicht sicher ist, ob es ankam
     active: Vec<u16>,
-    /// Alles andere, was er hat. Das meiste in einer Welt steht still und wird nur ab und zu angesehen
     calm: Vec<u16>,
-    /// Bis hierher sind die Neuigkeiten des Regals gelesen
     read: u64,
-    /// So oft noch genügen die Neuigkeiten, und wo alle beim letzten ganzen Durchgang standen
     rest: u32,
     from: Vec<(usize, Vec3)>,
     round: u32,
     parcels: HashMap<u32, Parcel>,
     next: u32,
     want: Vec<(f32, u16, Op)>,
-    /// Je Sorte, am Ende das Drumherum
     pub tally: Vec<Tally>,
-    /// Dinge, die beim letzten Mal keinen Platz fanden
     pub starved: usize,
 }
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -71,10 +52,8 @@ enum Op {
     Update = 0,
     Full = 1,
     Gone = 2,
-    /// Nur das, was auch der erfährt, vor dem es verborgen ist. Immer ganz, wie `Full`
     Veil = 3,
 }
-/// Dinge je Paket, damit eine Quittung klein bleibt
 const EACH: usize = 400;
 
 impl View {
@@ -97,8 +76,6 @@ impl View {
             starved: 0,
         }
     }
-    /// Von vorn: Der andere hat nichts mehr. Die Nummern der Pakete gehen weiter, sonst gälte eine alte Quittung einem
-    /// neuen Paket
     pub fn reset(&mut self) {
         self.seen.clear();
         self.active.clear();
@@ -106,7 +83,6 @@ impl View {
         self.rest = 0;
         self.parcels.clear();
     }
-    /// Ein Paket kam an oder ging verloren
     pub fn fate(&mut self, tag: u32, arrived: bool) {
         let Some(p) = self.parcels.remove(&tag) else { return };
         for (id, born, gone) in p.list {
@@ -119,16 +95,12 @@ impl View {
             }
         }
     }
-    /// Pakete für diesen Augenblick, zusammen höchstens `budget` Bytes. `mine` steht im ersten.
-    /// `eye`: Von hier aus zählt die Entfernung, und was vor ihm liegt, kommt öfter
     pub fn pack(&mut self, shelf: &Shelf, eye: impl Into<Eye>, mine: &[u8], budget: usize) -> Vec<(u32, Vec<u8>)> {
         self.tally.resize(shelf.plans.len() + 1, Tally::default());
         self.choose(shelf, &eye.into());
         self.want.sort_unstable_by(|a, b| b.0.total_cmp(&a.0).then(a.1.cmp(&b.1)));
         let (mut out, mut used, mut k) = (vec![], 0, 0);
-        // Das Dringendste geht immer hinaus, notfalls in Teilen. Sonst hielte es für immer alles andere auf
         while out.is_empty() || (k < self.want.len() && (k == 0 || used + 40 < budget)) {
-            // Ein Byte bleibt für den, der das Paket verschickt
             let room = (ROOM - 1).min(budget.saturating_sub(used).max(mine.len() + 64));
             let mut w = Writer::new();
             w.put(shelf.now, 32);
@@ -143,7 +115,6 @@ impl View {
                 let from = w.count();
                 w.bit(true);
                 self.write(&mut w, shelf, id, op);
-                // Ein Bit für das Ende
                 if w.count() + 1 > room * 8 && (k > 0 || out.is_empty()) {
                     w.back(m);
                     break;
@@ -177,7 +148,6 @@ impl View {
             }
         }
         self.starved = self.want.len() - k;
-        // Quittungen, die nie kommen
         if self.parcels.len() > 1000 {
             let old = shelf.now.saturating_sub(1200);
             self.parcels.retain(|_, p| p.tick > old);
@@ -193,7 +163,6 @@ impl View {
         let old = match t.at(s.base).filter(|_| op == Op::Update) {
             Some(old) => {
                 w.small(shelf.now - s.base);
-                // Hat es bis eben geruht? Sonst sähe es aus, als hätte es sich die ganze Zeit langsam bewegt
                 let before = t.past.len().checked_sub(2).map(|k| &t.past[k].1[..]);
                 let rests = before == Some(old);
                 w.bit(rests);
@@ -232,7 +201,6 @@ impl View {
 mod tests {
     use super::super::{Birth, Kind, Mirror, Plan, Shelf, Value, View};
     use glam::Vec3;
-    /// Ein Ding, das in kein Paket passt, und ein großer eigener Stand halten den Rest nicht auf
     #[test]
     fn what_no_packet_can_hold_blocks_nothing() {
         let mut p = Plan::new("sign");

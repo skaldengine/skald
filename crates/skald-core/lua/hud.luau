@@ -1,4 +1,3 @@
--- Anzeigen im Spiel: verfolgte Aufgabe, Meldungen, Kompass und Zeiger auf Ziele. H.show = { … } schaltet einzeln ab.
 local U = require("skald/ui")
 local M = require("skald/motion")
 local Q = require("skald/quests")
@@ -8,9 +7,7 @@ local marks = Q.marks
 local GOLD = U.color.accent
 local hint = nil
 
--- Eigener Zeiger: H.mark("camp", { pos = v3(…) oder Ding, icon = "star", color = …, name = "Lager" }), nil entfernt ihn
 function H.mark(name, m) marks[name] = m end
--- Kurzer Hinweis unten: H.hint("use", "Talk to Mara"). Gilt nur, solange er in jedem Bild gerufen wird
 function H.hint(action, text) hint = { action = action, text = text, at = M.now } end
 
 local function faded(c, a) return { c[1], c[2], c[3], (c[4] or 1) * a } end
@@ -22,7 +19,6 @@ local function targets()
     end
     if Q.way then table.insert(out, { pos = Q.way, icon = "pin", color = { 0.62, 0.82, 1, 1 } }) end
     for name, m in marks do
-        -- Sein Ding ist fort, also auch der Zeiger darauf
         if type(m.pos) == "userdata" and not m.pos.alive then
             marks[name] = nil
             continue
@@ -34,7 +30,6 @@ local function targets()
     return out
 end
 
--- Kompass: Himmelsrichtungen und Ziele auf einem Streifen, zum Rand hin blasser
 local DIRS = {
     { 0, function() return tr("compass.N", nil, "N") end },
     { 90, function() return tr("compass.E", nil, "E") end },
@@ -46,7 +41,6 @@ local function compass(v, list, a)
     local wide = math.min(520, v.w - 80)
     local x, from = v.x + v.w / 2, v.cam.pos
     local yaw = -yaw_to(from, v.cam.target)
-    -- Oben etwas dunkler, sonst verschwindet der Streifen vor Schnee und hellem Himmel
     ui:gradient(v.x, v.y, v.w, 150, { 0, 0, 0, 0.42 * a }, { 0, 0, 0, 0 })
     ui:gradient(x - wide / 2, y + 17, wide / 2, 1, { 1, 1, 1, 0 }, { 1, 1, 1, 0.35 * a }, false)
     ui:gradient(x, y + 17, wide / 2, 1, { 1, 1, 1, 0.35 * a }, { 1, 1, 1, 0 }, false)
@@ -76,12 +70,10 @@ local function compass(v, list, a)
         ui:icon(t.icon, px - 9, y + 20, 18, faded(t.color, k * a), 0.6)
     end
 end
--- Zeiger im Bild. Was hinter der Kamera oder außerhalb liegt, klebt am Rand
 local function markers(v, list, a)
     local cx, cy = v.x + v.w / 2, v.y + v.h / 2
     local rx, ry = v.w / 2 - 90, 400 * v.h / 1080
     for i, t in list do
-        -- In einem flachen Bild zählt der Weg darin, und solange das Ziel zu sehen ist, sagt niemand, wie weit es ist
         local eye = v.cam.pos
         if canvas.active then eye = v3(eye.x, eye.y, t.pos.z) end
         local far = vector.magnitude(t.pos - eye)
@@ -98,7 +90,6 @@ local function markers(v, list, a)
         end
         local s = 20 + M.spring(`marker{v.n}.{i}`, if edge then 6 else 0, 10)
         local near = clamp((far - 3.2) / 2, 0, 1)
-        -- Mitten im Bild stört ein Zeiger, dort wird er blasser
         local mid = clamp(vector.magnitude(v3(x - cx, y - cy, 0)) / 170, 0.35, 1)
         local c = faded(t.color, a * near * mid)
         ui:icon(t.icon, x - s / 2, y - s / 2, s, c, 0.7)
@@ -141,7 +132,6 @@ local function objective(a)
     n.alpha = a
     U.draw(n, { anchor = "top left", margin = 56, layer = "objective" })
 end
--- Meldungen, eine nach der anderen
 local HEAD = {
     new = function() return tr("ui.quest_new", nil, "New quest") end,
     done = function() return tr("ui.quest_done", nil, "Quest complete") end,
@@ -183,10 +173,8 @@ local function toasts(a)
     end)
 end
 on("item", function(e)
-    -- Beim Händler und an der Truhe sieht man es selbst
     if e.change > 0 and not U.busy() then
         local B = require("skald/bag")
-        -- Geld kommt ständig, das zeigt das Spiel selbst
         if e.id == B.rules.money then return end
         H.toast("item", B.name(e.id) .. (if e.change > 1 then ` ×{e.change}` else ""))
     end

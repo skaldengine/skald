@@ -1,5 +1,3 @@
-//! `skald model`: Dinge vom Lager (`skald-props`) aussuchen und als Modell mit Prefab und Materialien ins Spiel
-//! schreiben. Die Oberflächen dazu malt `skald-matter`, wie bei `skald material`.
 use super::material::known;
 use crate::names::name_ok;
 use anyhow::{Context, Result, ensure};
@@ -12,36 +10,44 @@ use std::path::Path;
 
 #[derive(clap::Subcommand)]
 pub enum Cmd {
-    /// List the models in stock with their usual size, or those whose name or description contains a word
+    #[command(
+        about = "List the models in stock with their usual size, or those whose name or description contains a word"
+    )]
     List { word: Option<String> },
-    /// Write one of them into the game: models/<name>.skraw, prefabs/<name>.toml and the materials it needs.
-    /// Repeat it with other values to replace the model and the prefab, materials stay as they are
+    #[command(
+        about = "Write one of them into the game: models/<name>.skraw, prefabs/<name>.toml and the materials it needs. Repeat it with other values to replace the model and the prefab, materials stay as they are"
+    )]
     New(New),
 }
 #[derive(clap::Args)]
 pub struct New {
-    /// Name of the model and the prefab: a–z, digits, _ and -
+    #[arg(help = "Name of the model and the prefab: a–z, digits, _ and -")]
     name: String,
-    /// Model to start from, see: skald model list
-    #[arg(long)]
+    #[arg(long, help = "Model to start from, see: skald model list")]
     like: String,
-    /// Another number, another piece of the same kind
-    #[arg(long, default_value_t = 1)]
+    #[arg(long, default_value_t = 1, help = "Another number, another piece of the same kind")]
     seed: u32,
-    /// 0 = new, 1 = old: crooked boards, broken edges, moss, dents. Also the wear of materials written for it
-    #[arg(long, default_value_t = 0.4)]
+    #[arg(
+        long,
+        default_value_t = 0.4,
+        help = "0 = new, 1 = old: crooked boards, broken edges, moss, dents. Also the wear of materials written for it"
+    )]
     wear: f32,
-    /// Width, height and depth in metres: 1.2,0.8,0.8. Without it the usual size of the list
-    #[arg(long, value_name = "X,Y,Z", value_parser = size)]
+    #[arg(long, value_name = "X,Y,Z", value_parser = size, help = "Width, height and depth in metres: 1.2,0.8,0.8. Without it the usual size of the list")]
     size: Option<Vec3>,
-    /// A loose body that falls, rolls and can be pushed, instead of one that stands fast
-    #[arg(long)]
+    #[arg(long, help = "A loose body that falls, rolls and can be pushed, instead of one that stands fast")]
     loose: bool,
-    /// Materials of its own instead of those shared by all models: 'red' makes red_timber, red_iron, …
-    #[arg(long, value_name = "NAME")]
+    #[arg(
+        long,
+        value_name = "NAME",
+        help = "Materials of its own instead of those shared by all models: 'red' makes red_timber, red_iron, …"
+    )]
     group: Option<String>,
-    /// Edge of the pictures of new materials in pixels: 256, 512, 1024 or 2048
-    #[arg(long, default_value_t = 1024)]
+    #[arg(
+        long,
+        default_value_t = 1024,
+        help = "Edge of the pictures of new materials in pixels: 256, 512, 1024 or 2048"
+    )]
     px: usize,
 }
 fn size(s: &str) -> Result<Vec3, String> {
@@ -78,7 +84,6 @@ fn stock(name: &str) -> Result<&'static Prop> {
     })
 }
 
-/// Daran erkennt der Befehl beim zweiten Mal seine eigene Datei
 const OURS: &str = "# Written by 'skald model new', which replaces this file when you repeat it.";
 
 fn create(dir: &Path, n: &New) -> Result<Value> {
@@ -135,7 +140,6 @@ fn create(dir: &Path, n: &New) -> Result<Value> {
         "next": format!("[[prefab]] with prefab = \"{name}\" and pos = [0, 0, 0] puts it into a scene"),
     }))
 }
-/// Derselbe Befehl noch einmal
 fn again(n: &New) -> String {
     let mut t = format!("skald model new {} --like {} --seed {} --wear {}", n.name, n.like, n.seed, n.wear);
     if let Some(s) = n.size {
@@ -149,15 +153,12 @@ fn again(n: &New) -> String {
     }
     t
 }
-/// Steht in jeder Materialdatei des Befehls
 const MADE: &str = "'skald model new'";
 
-/// Schreibt das Material `kind` unter dem Namen `name`, wenn das Spiel noch keins mit diesem Namen hat
 fn material(dir: &Path, kind: &str, name: &str, n: &New) -> Result<bool> {
     let picture = dir.join("textures").join(format!("{name}_base.png"));
     let old = known(dir, name)?;
     if let Some(f) = &old {
-        // Steht die Tabelle im Repository und ihre Bilder nicht, werden sie noch einmal gemalt
         if picture.exists() || !std::fs::read_to_string(f)?.contains(MADE) {
             return Ok(false);
         }
@@ -174,7 +175,6 @@ fn material(dir: &Path, kind: &str, name: &str, n: &New) -> Result<bool> {
         like => {
             let p = skald_matter::find(like).with_context(|| format!("There is no surface '{like}' in stock"))?;
             let s = p.surface(&Look { px: n.px, seed: 1, wear: n.wear, color: m.color.map(Vec3::from) });
-            // Bilder dieses Namens können zu einem Material gehören, das anders heißt
             if !picture.exists() {
                 s.save(&dir.join("textures"), name)?;
             }
@@ -209,13 +209,11 @@ mod tests {
         assert!(dir.join("models/box.skraw").exists());
         let e = &entities(&file("prefabs/box.toml"))[0];
         assert!(e.model == "box" && e.mass > 1.0 && e.collider.is_some());
-        // Beim zweiten Mal ist es ein anderes Ding, die Materialien des Menschen bleiben
         std::fs::write(dir.join("materials/timber.toml"), file("materials/timber.toml") + "moss = 0.5\n").unwrap();
         let r = create(&dir, &New { size: Some(Vec3::splat(1.2)), ..wish("box", "crate") }).unwrap();
         assert_eq!((&r["replaced"], &r["materials_written"]), (&json!(true), &json!([])));
         assert!(file("materials/timber.toml").contains("moss"));
         assert_eq!(entities(&file("prefabs/box.toml"))[0].mass, 0.0);
-        // Eigene Materialien, und Bilder, die fehlen, kommen wieder
         let red = || create(&dir, &New { group: Some("red".into()), ..wish("red_box", "crate") }).unwrap();
         assert!(red()["materials_written"].as_array().unwrap().contains(&json!("red_timber")));
         let m = skald_asset::RawMesh::load(&dir.join("models/red_box.skraw")).unwrap();
@@ -223,7 +221,6 @@ mod tests {
         std::fs::remove_file(dir.join("textures/red_timber_base.png")).unwrap();
         assert_eq!(red()["materials_written"], json!([]));
         assert!(dir.join("textures/red_timber_base.png").exists());
-        // Was jemand sich angeeignet hat, gehört ihm
         std::fs::write(dir.join("prefabs/box.toml"), "[[entity]]\nmodel = \"box\"\n").unwrap();
         let e = create(&dir, &wish("box", "crate")).unwrap_err().to_string();
         assert!(e.contains("choose another name"), "{e}");

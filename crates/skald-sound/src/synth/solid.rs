@@ -1,4 +1,3 @@
-//! Feste Körper: Ein Schlag regt Eigentöne an, die je nach Material verschieden schnell verklingen (Modalsynthese).
 use super::{Synth, Values};
 use crate::{
     RATE,
@@ -8,15 +7,11 @@ use std::f32::consts::TAU;
 
 const MODES: usize = 14;
 
-/// Eigentöne eines Materials
 pub struct Matter {
-    /// Tiefster Ton in Hz und Verhältnisse der anderen
     base: f32,
     ratio: [f32; MODES],
-    /// Verklingen des tiefsten Tons (s), und um wie viel schneller hohe Töne vergehen
     ring: f32,
     loss: f32,
-    /// Anteil des trockenen Aufschlags
     thud: f32,
 }
 pub static WOOD: Matter = Matter {
@@ -58,7 +53,6 @@ impl Mode {
     fn new(hz: f32, secs: f32, gain: f32) -> Self {
         let r = (-1.0 / (secs.max(0.001) * RATE as f32)).exp();
         let w = TAU * hz.min(20000.0) / RATE as f32;
-        // Unabhängig von Tonhöhe und Dauer gleich laut
         Self { c: [2.0 * r * w.cos(), -r * r], gain: gain * w.sin(), y: [0.0; 2] }
     }
     #[inline]
@@ -68,7 +62,6 @@ impl Mode {
         s
     }
 }
-/// Nie zwei gleiche Schläge: Jeder trifft eine andere Stelle und regt andere Töne an
 fn modes(m: &Matter, tone: f32, damp: f32, r: &mut Noise) -> [Mode; MODES] {
     let at = r.range(0.12, 0.47);
     std::array::from_fn(|i| {
@@ -78,7 +71,6 @@ fn modes(m: &Matter, tone: f32, damp: f32, r: &mut Noise) -> [Mode; MODES] {
         Mode::new(hz, secs, place / (1.0 + i as f32 * 0.16))
     })
 }
-/// Schlag: Wucht, Tonhöhe, Nachklingen, Härte
 pub struct Strike {
     m: [Mode; MODES],
     r: Noise,
@@ -98,7 +90,6 @@ impl Strike {
         Self {
             m: modes(m, tone, damp, &mut r),
             env: 1.0,
-            // Hart heißt kurz: Der Schlag enthält dann mehr Höhen
             fall: (-1.0 / (RATE as f32 * (0.0035 - 0.0029 * hard.min(1.0)))).exp(),
             soft: 0.04 + 0.7 * hard * (0.4 + 0.6 * power),
             z: 0.0,
@@ -123,7 +114,6 @@ impl Synth for Strike {
         self.left > 0
     }
 }
-/// Rüstung und Behang: Bewegung, Tonhöhe, Zahl der Teile, Schwere
 pub struct Armour {
     v: Values,
     r: Noise,
@@ -169,7 +159,6 @@ impl Synth for Armour {
         true
     }
 }
-/// Etwas Schweres rollt: Tempo, Größe (kleiner = tiefer), Unebenheit, Härte
 pub struct Roll {
     v: Values,
     r: Noise,
@@ -195,7 +184,6 @@ impl Synth for Roll {
         let [speed, tone, rough, hard] = self.v;
         for o in out {
             self.k += (speed - self.k) * 0.0006;
-            // Unrund: Mit jeder Umdrehung kommt dieselbe Stelle wieder
             self.turn = (self.turn + self.k * (0.8 + 3.2 * tone) / RATE as f32).fract();
             let round = 1.0 + 0.55 * (self.turn * TAU).sin() + 0.25 * (self.turn * TAU * 3.0 + 1.0).sin();
             let b = self.bump.next(1, &mut self.r);
@@ -211,7 +199,6 @@ impl Synth for Roll {
         true
     }
 }
-/// Kurzer, voller Schlag wie eine Startklappe: zum Ausmessen von Räumen
 pub struct Clap {
     r: Noise,
     at: usize,

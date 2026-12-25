@@ -1,6 +1,3 @@
-//! Ton des Spiels: Aus Aufträgen der Skripte, Quellen der Szene und dem Raum um die Kamera werden Aufträge an den
-//! Mischer (`skald-sound`). Ändert nie etwas an der Welt, das Spiel läuft mit und ohne Ton gleich.
-//! Dateien: `games/<spiel>/sounds/<name>.wav` oder `cache/art/sounds/<name>.wav`, dazu `sound.toml` und `music/`.
 mod bed;
 mod blend;
 mod bodies;
@@ -46,13 +43,10 @@ pub struct Audio {
     board: Board,
     lib: Library,
     book: Arc<Book>,
-    /// Ohne Lautsprecher: Jeder Klang muss sofort da sein
     tape: bool,
     items: Vec<Item>,
     next: u32,
-    /// Fassungen, die noch nicht dran waren
     bags: HashMap<String, play::Bag>,
-    /// Wann ein Klang zuletzt begann
     last: HashMap<String, f32>,
     clock: f32,
     rng: Rng,
@@ -63,7 +57,6 @@ pub struct Audio {
     blend: blend::Blend,
     music: music::Player,
     talk: talk::Talk,
-    /// Datei der letzten Sprachaufnahme
     spoken: Option<String>,
     values: values::Values,
     scene: String,
@@ -71,8 +64,6 @@ pub struct Audio {
 }
 
 impl Audio {
-    /// Ohne Ausgabegerät läuft alles stumm, bis eines da ist. `None` nur, wenn das System keinen Thread hergibt.
-    /// `device`: Name aus [`devices`]
     pub fn open(dirs: &[PathBuf], device: &str) -> Option<Self> {
         match Self::new(dirs, Target::Device(None, bus::plain(device).into())) {
             Ok(a) => Some(a),
@@ -82,7 +73,6 @@ impl Audio {
             }
         }
     }
-    /// Ohne Lautsprecher, [`Audio::record`] holt den Ton ab
     pub fn tape(dirs: &[PathBuf]) -> Result<Self> {
         Self::tape_for(dirs, Speakers::Stereo)
     }
@@ -117,7 +107,6 @@ impl Audio {
         a.load(dirs);
         Ok(a)
     }
-    /// Alle Klänge und `sound.toml` (neu) laden. Gibt es einen Namen in mehreren Ordnern, zählt der erste.
     pub fn load(&mut self, dirs: &[PathBuf]) {
         let all: Vec<_> = dirs.iter().map(files::list).collect();
         self.lib.fill(&all);
@@ -149,23 +138,18 @@ impl Audio {
     pub fn names(&self) -> Vec<String> {
         self.lib.names().cloned().collect()
     }
-    /// Der Ton der nächsten Sekunden, die Kanäle im Wechsel, [`RATE`] Abtastungen je Sekunde und Kanal.
-    /// Leer, wenn er aus den Lautsprechern kommt.
     pub fn record(&mut self, secs: f32) -> Vec<f32> {
         if self.tape { self.board.record((secs * RATE as f32).round() as usize) } else { vec![] }
     }
-    /// Ohne Lautsprecher?
     pub fn is_tape(&self) -> bool {
         self.tape
     }
     pub fn channels(&self) -> usize {
         self.board.speakers().channels()
     }
-    /// Einmal pro Bild: Befehle der Skripte ausführen und alles an die Kamera anpassen.
     pub fn update(&mut self, w: &mut World) {
         let dt = w.input.dt.clamp(0.0, 0.25);
         self.clock += dt;
-        // Nach einer Änderung an `sound.toml` kommt mit der neuen Welt auch das neue Pult
         if w.book.print != self.book.print {
             self.set_book(w.book.clone());
         }
@@ -191,7 +175,6 @@ impl Audio {
         self.run_blend(w, dt);
         self.music.run(&mut self.board, &mut self.lib, self.tape);
     }
-    /// Was der Mischer nicht mehr braucht. Erst hier wird Speicher frei
     fn collect(&mut self) {
         while let Some(b) = self.board.back() {
             match b {
@@ -227,7 +210,6 @@ impl Audio {
         let hall = w.acoustics.as_ref().map_or_else(hear::plain_hall, |a| hear::hall(a, &self.ear, w));
         self.board.send(Msg::Space(SpaceSet { hall, cut: w.cut && w.moved.is_none() }));
     }
-    /// Alles ausblenden, auch die Musik
     pub fn silence(&mut self, fade: f32) {
         self.items.iter_mut().filter(|i| i.looped).for_each(|i| i.leave(fade));
         self.music.stop(&mut self.board, fade);
@@ -235,11 +217,9 @@ impl Audio {
         self.beds.clear();
         self.bodies.clear();
     }
-    /// Gesamtlautstärke, z. B. 0 wenn das Fenster im Hintergrund ist.
     pub fn volume(&mut self, v: f32) {
         self.board.send(Msg::Volume(v, 0.3));
     }
-    /// Ausgabe wählen, `None` = was zum Gerät passt
     pub fn set_output(&mut self, s: Option<Speakers>) {
         self.board.set_speakers(s);
     }

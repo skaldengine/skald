@@ -1,4 +1,3 @@
-//! Steinerne Grundkörper: Würfelhülle, behauener Block, Drehkörper.
 use super::mesh::{close, grid, vert};
 use glam::Vec3;
 use skald_asset::{
@@ -7,12 +6,10 @@ use skald_asset::{
 };
 use std::f32::consts::TAU;
 
-/// Würfelhülle aus sechs Gittern, `f` macht aus einem Punkt auf [−1, 1]³ die Ecke
 pub fn cube(m: &mut RawMesh, mat: &str, n: usize, f: impl Fn(Vec3) -> Vertex + Sync) {
     let from = m.vertices.len();
     for k in 0..6 {
         let (a, s) = (k % 3, if k < 3 { 1.0 } else { -1.0 });
-        // Mehr Ecken an den Kanten, dort liegt die Rundung
         let q = |t: f32| (t * 2.0 - 1.0) * (1.45 - 0.45 * (t * 2.0 - 1.0).powi(2));
         grid(m, mat, n, n, false, |u, v| {
             let mut p = Vec3::ZERO;
@@ -22,7 +19,6 @@ pub fn cube(m: &mut RawMesh, mat: &str, n: usize, f: impl Fn(Vec3) -> Vertex + S
     }
     close(m, from);
 }
-/// Behauener Block mit runden, ausgebrochenen Kanten. `bend` verformt die Form am Ende.
 #[allow(clippy::too_many_arguments)]
 pub fn block(
     m: &mut RawMesh,
@@ -47,7 +43,6 @@ pub fn block(
         vert(bend(v), d, [0.8 + 0.2 * st(-0.4, 0.1, b) - 0.3 * low, 0.0, 0.5 + 0.3 * a + 0.35 * chip, green])
     });
 }
-/// Drehkörper um y. `f`: Winkel und Höhe 0..1 → Radius und Höhe in Metern
 pub fn lathe(m: &mut RawMesh, mat: &str, nu: usize, nv: usize, seed: u32, f: impl Fn(f32, f32) -> (f32, f32) + Sync) {
     let from = grid(m, mat, nu, nv, true, |a, t| {
         let (r, y) = f(a * TAU, t);

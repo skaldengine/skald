@@ -1,7 +1,3 @@
-//! Landschaften aus Textdateien: Form, Boden, Flüsse, Straßen, Bewuchs. Weiß nichts von Grafik und Physik, die Engine
-//! fragt nur: Wie hoch ist es hier, woraus besteht es, was wächst da, wie sieht diese Kachel aus?
-//!
-//! [`Land`] ist der Anfang. [`desc`]: was in den Dateien steht. [`Way`]: Linien, auf denen man fahren kann.
 pub mod desc;
 pub mod dig;
 mod field;

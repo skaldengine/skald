@@ -1,5 +1,3 @@
-"""Flinte: Vorderschaftrepetierer mit abgegriffenem Holz. Gebaut von waffen.py"""
-
 import numpy as np
 
 from formen import rund
@@ -7,7 +5,6 @@ from waffen_teile import BLANK, HOLZ, LEDER, MESSING, SCHWARZ, STAHL, abzug, bue
 
 
 def flinte_schaft(w, zu=(0, 0, 0)):
-    """Vorderschaft, Ursprung auf der Achse des Magazinrohrs"""
     p = [(0.072, 0.0125), (0.072, 0.0185), (0.068, 0.0215), (0.060, 0.0228)]
     for k in range(9):
         z = 0.052 - k * 0.0125
@@ -134,7 +131,6 @@ def flinte(w):
     kasten(w, STAHL, -0.0018, 0.0018, 0.0670, 0.0705, -0.714, -0.700, 0.0005)
     buegel(w, STAHL, -0.040, -0.098, 0.012, 0.034, 0.010)
     abzug(w, BLANK, -0.066, 0.012)
-    # Lederhülle mit fünf Patronen am Schaft
     w.zug(
         LEDER,
         [

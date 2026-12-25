@@ -1,5 +1,3 @@
-//! Fertige Shader zum Mitnehmen aus `skald-start`: `skald recipe hologram` druckt einen, `--save` legt ihn ins Spiel. Sie
-//! gehören zu keinem Spiel im Repository: Dort müsste jede Szene sie mitübersetzen.
 use anyhow::{Context, Result, ensure};
 use skald_core::files::Workspace;
 use skald_start::shaders::{READY as SHADERS, about, head};
@@ -11,11 +9,9 @@ pub fn list() -> String {
     let all: String = SHADERS.iter().map(|(n, t)| format!("{n:<14}{}\n", about(t))).collect();
     format!("Shaders to take along, one small file each:\n{all}")
 }
-/// Der Shader mit diesem Namen
 pub fn text(name: &str) -> Option<String> {
     SHADERS.iter().find(|s| s.0 == name).map(show)
 }
-/// Einer, dessen Kopf dieses Wort nennt
 pub fn mentions(word: &str) -> Option<String> {
     let w = word.to_lowercase();
     SHADERS.iter().find(|s| head(s.1).any(|l| l.to_lowercase().contains(&w))).map(show)
@@ -26,7 +22,6 @@ fn show((n, t): &(&str, &str)) -> String {
          How shaders work: skald docs first-shader, skald docs shaders\n"
     )
 }
-/// Ins Spiel legen. Was dort schon so heißt, bleibt
 pub fn save(root: &Workspace, game: &str, name: &str) -> Result<String> {
     let t = SHADERS.iter().find(|s| s.0 == name);
     let t = t.with_context(|| format!("Only shaders can be saved. There is no shader '{name}': {}", names()))?.1;
@@ -89,7 +84,6 @@ mod tests {
         assert!(mentions("snow").unwrap().contains("snowcap.slang"));
         assert!(list().contains("xray"));
     }
-    /// Nur, wo der Übersetzer für Shader liegt
     #[test]
     fn they_compile() {
         let dir = std::env::temp_dir().join(format!("skald-ready-{}", std::process::id()));

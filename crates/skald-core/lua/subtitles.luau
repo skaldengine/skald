@@ -1,21 +1,18 @@
--- Untertitel: Sprecher, höchstens zwei Zeilen auf einmal, Zeit nach Lesegeschwindigkeit oder Sprachaufnahme.
--- An/aus, Größe, Hintergrund und Namen gehören dem Spieler (settings: access.subtitles …), der Rest dem Spiel.
 local panes = require("skald/panes")
 local spoken = require("skald/ui/spoken")
 local S = {
     paint = spoken.paint,
     sample = spoken.sample,
     options = {
-        width = 1000, -- schmaler liest sich leichter
-        pace = 15, -- Zeichen je Sekunde ohne Aufnahme
+        width = 1000,
+        pace = 15,
         rows = 2,
-        bottom = 96, -- Abstand vom unteren Rand
+        bottom = 96,
     },
 }
 local now, faint = nil, nil
 local lift = 0
 
--- Was davon in den Einstellungen des Spielers steht
 local OWN = { on = "subtitles", size = "subtitle_size", background = "subtitle_background", names = "speaker_names" }
 
 local function percent(k) return k == "size" or k == "background" end
@@ -32,7 +29,6 @@ function S.set(o)
 end
 local size = spoken.scale
 
--- Lesezeit. Chinesisch, Japanisch und Koreanisch sagen mit einem Zeichen mehr
 function S.time(text, pace)
     text = ui:plain(text)
     local n = 0
@@ -44,18 +40,13 @@ end
 
 local function look()
     local s = ui:style("subtitle")
-    -- Große Buchstaben brauchen längere Zeilen, sonst wird aus jedem Satz ein Turm
     local room = panes.narrowest()
     local max = math.min(S.options.width * math.max(1, size() / 1.3), room - 80)
     return { style = "subtitle", size = s.size * size(), max = max, even = true, align = 0.5 }
 end
--- Zeile zeigen. l: who (Name), text, secs, color, quiet (Nebenbei Gesagtes, weicht der Hauptzeile), view (nur in
--- diesem Bild eines geteilten Bildschirms, sonst in allen), hold (bleibt stehen, bis jemand sie wegnimmt; lange
--- Zeilen blättern trotzdem bis zum letzten Teil)
 function S.show(l)
     l.t = 0
     l.secs = l.secs or S.time(l.text)
-    -- Lange Zeilen kommen in mehreren Teilen, jeder so lange, wie sein Text braucht
     l.parts = nil
     if l.quiet then faint = l else now = l end
     return l
@@ -65,7 +56,6 @@ function S.clear(l)
     if not l or faint == l then faint = nil end
 end
 function S.current() return now end
--- Platz unten frei halten, zum Beispiel für Antworten
 function S.lift(v) lift = v end
 
 local function split(l)
@@ -76,7 +66,6 @@ local function split(l)
         all += math.max(n, 1)
     end
     l.parts, l.lang, l.scale, l.max = {}, language.now, size(), o.max
-    -- Wartet sie auf eine Taste, wandern ihre Teile in Lesezeit, und der letzte bleibt stehen
     local whole = if l.secs == math.huge then S.time(l.text) else l.secs
     local t = 0
     for i = 1, #rows, max do
@@ -106,7 +95,6 @@ local function draw(l)
     if l.quiet then a *= 0.8 end
     panes.each(function(v)
         if l.view and l.view ~= v.n then return end
-        -- In einem flachen Bild rückt die Zeile näher an den Rand
         local base = v.y + v.h - (S.options.bottom + lift) * v.h / 1080
         S.paint(v.x + v.w / 2, base, l, o, a, part.first, part.count)
     end)

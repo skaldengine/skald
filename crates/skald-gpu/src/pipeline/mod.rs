@@ -1,4 +1,3 @@
-//! Alle Pipelines der Engine: anmelden, nachschlagen und bei geänderten Shadern ersetzen.
 mod aside;
 mod asks;
 mod build;
@@ -36,32 +35,22 @@ use std::{
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 pub struct Pipe(usize);
 
-/// Woher die Shader kommen
 #[derive(Clone)]
 pub struct ShaderPaths {
-    /// Eigene Shader des Spiels
     pub own: Arc<Own>,
-    /// Ordner der Quelltexte
     pub src: PathBuf,
-    /// Übersetzte Shader, die mit der Engine kommen. Wird nur gelesen
     pub ready: PathBuf,
-    /// Ordner der hier übersetzten Shader
     pub spirv: PathBuf,
-    /// Hier merkt sich der Treiber fertige Pipelines
     pub driver: PathBuf,
     pub slangc: PathBuf,
 }
 
-/// Alle Pipelines der Engine. Werden beim Start komplett gebaut, damit im Spiel nichts ruckelt,
-/// und im Dev-Modus bei Shader-Änderungen einzeln ersetzt.
 pub struct Pipelines {
     make: Maker,
     descs: Vec<PipeDesc>,
     raw: Vec<(u64, vk::Pipeline)>,
-    /// Angemeldet, aber noch nicht gebraucht, siehe [`Self::later`]
     asleep: HashSet<usize>,
     aside: Aside,
-    /// Shader-Tabellen der Strahlen-Pipelines
     rays: HashMap<usize, Rays>,
 }
 
@@ -78,7 +67,6 @@ impl Pipelines {
         p.make.cache = Cache::read(gpu, &p.make.paths)?.into();
         Ok(p)
     }
-    /// Platzhalter ohne eine einzige Pipeline
     pub fn none(gpu: &Arc<Gpu>, paths: ShaderPaths) -> Self {
         Self {
             make: Maker { gpu: gpu.clone(), paths, cache: Cache::none(gpu).into() },
@@ -89,7 +77,6 @@ impl Pipelines {
             rays: HashMap::new(),
         }
     }
-    /// Zweimal dieselbe gibt es nicht: Ein geteilter Bildschirm meldet alle Schritte noch einmal an
     pub fn add(&mut self, d: PipeDesc) -> Pipe {
         if let Some(k) = self.descs.iter().position(|o| *o == d) {
             return Pipe(k);
@@ -98,8 +85,6 @@ impl Pipelines {
         self.raw.push((0, vk::Pipeline::null()));
         Pipe(self.descs.len() - 1)
     }
-    /// Eine, die nur manche Spiele brauchen: Gebaut wird sie erst mit [`Self::wake`]. Angemeldet ist sie trotzdem von Anfang
-    /// an, denn `skald build` packt nur ein, was angemeldet ist
     pub fn later(&mut self, d: PipeDesc) -> Pipe {
         let n = self.descs.len();
         let p = self.add(d);
@@ -108,13 +93,11 @@ impl Pipelines {
         }
         p
     }
-    /// Diese sicher auch, noch vor dem ersten Bild: Das nächste [`Self::refresh`] baut sie mit allen anderen
     pub fn soon(&mut self, all: impl Iterator<Item = Pipe>) {
         for p in all {
             self.asleep.remove(&p.0);
         }
     }
-    /// Ab jetzt werden sie gebraucht. Beim ersten Mal baut das, alle nebeneinander, danach kostet es nichts
     pub fn wake(&mut self, all: impl Iterator<Item = Pipe>) -> Result<()> {
         let new: Vec<Pipe> = all.filter(|p| self.asleep.contains(&p.0)).collect();
         for p in &new {
@@ -126,7 +109,6 @@ impl Pipelines {
             return Ok(());
         }
         let r = self.refresh().map(drop);
-        // Ging es schief, gibt es sie noch nicht, und niemand darf sie benutzen
         for p in new.into_iter().filter(|p| self.raw[p.0].1 == vk::Pipeline::null()) {
             self.asleep.insert(p.0);
         }
@@ -141,12 +123,10 @@ impl Pipelines {
     pub fn get(&self, p: Pipe) -> vk::Pipeline {
         self.raw[p.0].1
     }
-    /// `None`: Die Karte kann keine Strahlen-Pipelines
     pub fn rays(&self, p: Pipe) -> Option<&Rays> {
         self.rays.get(&p.0)
     }
 
-    /// Baut alles Neue oder Geänderte. Bei Fehlern bleibt der letzte funktionierende Stand aktiv.
     pub fn refresh(&mut self) -> Result<Vec<&'static str>> {
         let begin = Instant::now();
         let mut hashes: HashMap<String, u64> = HashMap::new();
@@ -162,13 +142,10 @@ impl Pipelines {
         }
         let (make, descs) = (&self.make, &self.descs);
         let weight = |i: usize| make.paths.weight(&descs[i], &hashes);
-        // Der Treiber braucht für die größten viel länger als für alle anderen. Kämen sie zuletzt oder hintereinander auf
-        // denselben Thread, warteten die übrigen Kerne auf sie
         let mut todo: Vec<_> = todo.into_iter().map(|(i, h)| (i, h, weight(i))).collect();
         todo.sort_by_key(|t| std::cmp::Reverse(t.2));
         crate::LOAD.begin_shaders(todo.iter().map(|t| t.2).sum(), !todo.is_empty() && make.cache.is_new());
         let one = |&(i, h, w): &(usize, u64, u64)| (i, h, crate::LOAD.shader(w, || make.build(&descs[i], &hashes)));
-        // Eigene Threads: Der Treiber hält jeden lange fest, und beim Start warten Welt und Modelle auf die gemeinsamen
         let own = rayon::ThreadPoolBuilder::new().num_threads(rayon::current_num_threads().min(todo.len().max(1)));
         let next = AtomicUsize::new(0);
         let hand = |_: rayon::BroadcastContext| {
@@ -196,7 +173,6 @@ impl Pipelines {
         }
         if errs.is_empty() { Ok(names) } else { Err(anyhow!(errs.into_iter().collect::<Vec<_>>().join("\n"))) }
     }
-    /// Eine fertige einsetzen, an die Stelle der alten
     fn put(&mut self, i: usize, print: u64, built: Built) {
         let p = match built {
             Built::Plain(p) => p,

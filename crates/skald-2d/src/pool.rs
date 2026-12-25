@@ -1,5 +1,3 @@
-//! `[[pool]]`: Wasser, von der Seite gesehen. Seine Oberfläche ist eine Reihe von Federn, die einander anstoßen: Wer
-//! hineinspringt, schlägt Wellen, und Loses schwimmt.
 use anyhow::{Result, ensure};
 use glam::Vec2;
 use serde::{Deserialize, Serialize};
@@ -8,24 +6,16 @@ use serde::{Deserialize, Serialize};
 #[serde(default, deny_unknown_fields)]
 pub struct PoolDesc {
     pub name: String,
-    /// Links, unten, rechts, oben. Oben ist der Wasserspiegel in Ruhe
     pub area: [f32; 4],
     pub layer: String,
     pub order: f32,
-    /// Farbe dicht unter der Oberfläche und in der Tiefe
     pub color: [f32; 3],
     pub deep: [f32; 3],
-    /// Nach so vielen Metern ist nur noch die Farbe der Tiefe zu sehen
     pub clear: f32,
-    /// Höhe der Wellen in Ruhe, in Metern
     pub waves: f32,
-    /// Helle Linie obenauf
     pub foam: [f32; 3],
-    /// Anteil des gespiegelten Bildes
     pub reflect: f32,
-    /// Leuchtet von selbst: Lava, Säure
     pub glow: f32,
-    /// Strömung in m/s nach rechts
     pub flow: f32,
 }
 impl Default for PoolDesc {
@@ -55,16 +45,12 @@ impl PoolDesc {
     }
 }
 
-/// Federn je Meter
 const PER: f32 = 8.0;
-/// So viele hat ein Becken höchstens
 const MOST: usize = 4096;
 
-/// Ein Becken in Bewegung
 #[derive(Clone, Debug)]
 pub struct Pool {
     pub desc: PoolDesc,
-    /// Abstand vom Spiegel in Ruhe, in Metern, von links nach rechts
     pub heights: Vec<f32>,
     speed: Vec<f32>,
 }
@@ -77,7 +63,6 @@ impl Pool {
         let [a, _, c, _] = self.desc.area;
         (x - a) / (c - a) * (self.heights.len() - 1) as f32
     }
-    /// Höhe des Spiegels an dieser Stelle, None neben dem Becken
     pub fn top(&self, x: f32) -> Option<f32> {
         let s = self.slot(x);
         let n = self.heights.len();
@@ -87,14 +72,12 @@ impl Pool {
         let (i, k) = ((s as usize).min(n - 2), s.fract());
         Some(self.desc.area[3] + self.heights[i] * (1.0 - k) + self.heights[i + 1] * k)
     }
-    /// So tief unter Wasser ist diese Stelle, 0 = nicht. Was auf dem Grund liegt, steckt oft ein Haar tiefer als der Rand
     pub fn depth(&self, p: Vec2) -> f32 {
         if p.y < self.desc.area[1] - 0.1 {
             return 0.0;
         }
         self.top(p.x).map_or(0.0, |t| (t - p.y).max(0.0))
     }
-    /// Etwas `wide` Meter Breites bewegt das Wasser hier mit diesem Tempo
     pub fn splash(&mut self, x: f32, wide: f32, vel: f32) {
         let (a, b) = (self.slot(x - wide * 0.5), self.slot(x + wide * 0.5));
         let mid = (a + b) * 0.5;
@@ -108,7 +91,6 @@ impl Pool {
         if self.is_still() {
             return;
         }
-        // Kleine Schritte, sonst schaukelt es sich bei wenigen Bildern je Sekunde auf
         let n = (dt * 120.0).ceil().clamp(1.0, 8.0);
         let dt = dt / n;
         for _ in 0..n as usize {

@@ -1,5 +1,3 @@
-//! Bitten an eine Fabrik: dieselben wie an eine Stadt, nur heißt eine Straße hier Band, Rohr, Schiene oder Leitung,
-//! und eine Fläche ohne Art wird leer geräumt.
 use super::{Done, named};
 use crate::{Factory, Id, rule::Stage, share::Wish};
 use anyhow::{Result, bail, ensure};
@@ -9,7 +7,6 @@ fn kind(f: &Factory, n: &str) -> Result<usize> {
     named(f.list.parts.iter().map(|p| &p.name), "part", n)
 }
 impl Factory {
-    /// Gibt es, wovon die Bitte spricht?
     pub(super) fn knows(&self, w: &Wish) -> Result<()> {
         match w {
             Wish::Build { kind: k, .. } | Wish::Road { kind: k, .. } => kind(self, k).map(drop),

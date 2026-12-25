@@ -1,5 +1,3 @@
-//! Teilchen, die ein Modell zeigen: Hülsen, Ziegel, Splitter eines Dings. Es sind wenige, dafür sind sie im Bild wie
-//! jedes andere Ding beleuchtet, werfen Schatten und bleiben liegen. Deshalb fliegen sie hier und nicht auf der Karte.
 use super::lamps::thrown;
 use crate::{
     effects::{EmitterDesc, Hit},
@@ -9,29 +7,22 @@ use glam::{Mat4, Quat, Vec3};
 use skald_render::{EffectBatch, Instance};
 use std::{collections::HashMap, f32::consts::TAU};
 
-/// Mehr zugleich hat eine Welt nicht, dann verschwinden die ältesten
 const MOST: usize = 256;
-/// Nur in jedem so vielten Bild tastet ein Stück voraus, dazwischen gilt die Fläche von zuletzt
 const SCAN: usize = 6;
 
-/// Fläche in dieser Richtung, höchstens so weit weg: Ort und Normale
 pub type Feel<'a> = &'a dyn Fn(Vec3, Vec3, f32) -> Option<(Vec3, Vec3)>;
-/// Ecken eines Modells, `None` = nicht geladen
 pub type Bounds<'a> = &'a dyn Fn(&str) -> Option<(Vec3, Vec3)>;
 
 struct Piece {
     model: String,
     age: f32,
     life: f32,
-    /// Mitte des Modells
     pos: Vec3,
     rot: Quat,
     prev: Option<Mat4>,
     vel: Vec3,
-    /// Achse mal rad/s
     spin: Vec3,
     size: f32,
-    /// Mitte und halbe Kanten des Modells
     mid: Vec3,
     half: Vec3,
     gravity: f32,
@@ -43,7 +34,6 @@ struct Piece {
     fade: f32,
     luck: f32,
     plane: Option<(Vec3, f32)>,
-    /// So will es liegen
     rest: Option<Quat>,
 }
 #[derive(Default)]
@@ -91,7 +81,6 @@ impl Pieces {
     pub fn is_empty(&self) -> bool {
         self.all.is_empty()
     }
-    /// Einen Schritt weiter. `wind`: Luft an einem Ort in m/s
     pub fn step(&mut self, dt: f32, wind: &dyn Fn(Vec3) -> Vec3, feel: Feel, bounds: Bounds) {
         self.count += 1;
         let (count, warned) = (self.count, &mut self.warned);
@@ -120,7 +109,6 @@ impl Pieces {
             p.plane = p.plane.map(|(n, d)| (n, d + n.dot(by)));
         }
     }
-    /// `mesh`: Nummern der Netze
     pub fn show(&self, mesh: &HashMap<String, u32>) -> impl Iterator<Item = Instance> {
         self.all.iter().filter_map(move |p| {
             let at = p.xform();
@@ -129,7 +117,6 @@ impl Pieces {
                 tint: p.tint,
                 variation: p.luck,
                 dissolve: ((p.age / p.life - 1.0) / p.fade.max(1e-3) + 1.0).clamp(0.0, 1.0),
-                // Kleinkram kostet Strahlen mehr, als man sieht
                 rt: p.half.max_element() * p.size > 0.06,
                 ..Instance::new(*mesh.get(&p.model)?, at)
             })
@@ -141,7 +128,6 @@ impl Piece {
         let at = self.pos - self.rot * (self.mid * self.size);
         Mat4::from_scale_rotation_translation(Vec3::splat(self.size), self.rot, at)
     }
-    /// So weit ragt es in Richtung `n`
     fn reach(&self, n: Vec3) -> f32 {
         (self.rot.inverse() * n).abs().dot(self.half) * self.size
     }
@@ -150,7 +136,6 @@ impl Piece {
         let new = self.age == 0.0;
         self.age += dt;
         if let (Some(to), Some((n, d))) = (self.rest, self.plane) {
-            // Es kippt auf seine Seite, statt dorthin zu springen
             if self.rot.dot(to).abs() < 0.99999 {
                 self.rot = self.rot.slerp(to, 1.0 - (-16.0 * dt).exp());
                 self.pos -= n * (n.dot(self.pos) - d - self.reach(n));
@@ -163,7 +148,6 @@ impl Piece {
         if self.hit != Hit::None && (scan || new) {
             let v = self.vel.length();
             let (dir, big) = (if v > 0.05 { self.vel / v } else { Vec3::NEG_Y }, self.half.length() * self.size);
-            // Bis zum nächsten Tasten, mit etwas Vorrat
             let found = feel(self.pos, dir, v * dt * (SCAN + 3) as f32 + big + 0.05);
             self.plane = found.map(|(p, n)| (n, n.dot(p)));
         }
@@ -172,7 +156,6 @@ impl Piece {
         let Some((n, d)) = self.plane else { return };
         let gap = n.dot(self.pos) - d - self.reach(n);
         if gap < -0.6 - self.half.length() * self.size {
-            // Weit dahinter: Die Fläche war kleiner, als es schien
             self.plane = None;
         } else if gap < 0.0 {
             self.pos -= n * gap;
@@ -193,14 +176,12 @@ impl Piece {
             Hit::Bounce if hard < 0.5 && n.y > 0.5 && along.length() < 0.8 => self.lie(n),
             Hit::Bounce => {
                 self.vel = along * 0.68 + n * hard * self.bounce;
-                // Es rollt in die Richtung, in die es rutscht, und jeder Stoß wirft es ein wenig aus der Bahn
                 let r = (self.half.max_element() * self.size).max(0.01);
                 let odd = self.rot * Vec3::new(self.luck - 0.5, 0.3, 0.5 - self.luck);
                 self.spin = (n.cross(along) * 0.5 / r + odd * hard * 6.0).clamp_length_max(35.0);
             }
         }
     }
-    /// Auf die nächste Seite legen, lieber auf eine breite
     fn lie(&mut self, n: Vec3) {
         let (l, wide) = (self.rot.inverse() * n, self.half.max_element().max(1e-6));
         let score = |i: usize| l[i].abs() - 1.5 * self.half[i] / wide;
@@ -223,7 +204,6 @@ mod tests {
             let t = -from.y / dir.y;
             (dir.y < 0.0 && t <= max).then(|| (from + dir * t, Vec3::Y))
         };
-        // Ein flaches Brett, dessen Nullpunkt an einem Ende liegt
         let board = |_: &str| Some((Vec3::new(0.0, -0.01, -0.1), Vec3::new(0.4, 0.01, 0.1)));
         (0..(secs / DT) as usize).for_each(|_| p.step(DT, &|_| Vec3::ZERO, &floor, &board));
         p
@@ -265,7 +245,6 @@ mod tests {
         for x in [-5.0, 5.0] {
             p.add(&e, &EffectBatch { count: 1, pos: [x, 0.0, 0.0], ..e.batch(0) }, &mut Rng(1));
         }
-        // Nur rechts bläst es
         let fan = |p: Vec3| if p.x > 0.0 { Vec3::Z * 4.0 } else { Vec3::ZERO };
         (0..120).for_each(|_| p.step(DT, &fan, &|_, _, _| None, &|_| Some((Vec3::splat(-0.1), Vec3::splat(0.1)))));
         let z = |right: bool| p.all.iter().find(|q| (q.pos.x > 0.0) == right).unwrap().pos.z;

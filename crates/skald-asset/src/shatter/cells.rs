@@ -1,4 +1,3 @@
-//! Voronoi-Zellen: Keimpunkte streuen, jede Zelle ausschneiden, Getrenntes trennen.
 use super::{
     BreakDesc, Dice, Pattern, Piece, Stuff, bounds,
     clay::Warp,
@@ -12,14 +11,12 @@ use glam::{DVec3, Vec3};
 use rayon::prelude::*;
 use std::collections::HashMap;
 
-/// Stücke auf die losen Teile verteilen, jedes bekommt mindestens eines
 pub(super) fn share(lumps: &[Solid], pieces: usize) -> Vec<usize> {
     let v: Vec<f64> = lumps.iter().map(|s| weigh(s).0).collect();
     let (all, spare) = (v.iter().sum::<f64>().max(1e-12), pieces.saturating_sub(lumps.len()) as f64);
     v.iter().map(|x| 1 + (x / all * spare).round() as usize).collect()
 }
 
-/// Längste Seite eines Teils: so läuft bei Holz die Maserung
 fn long_side(s: &Solid) -> DVec3 {
     let mid = weigh(s).1;
     let (mut c, mut all) = ([[0.0; 3]; 3], 0.0);
@@ -57,7 +54,6 @@ pub(super) fn cells(s: Solid, n: usize, lump: usize, d: &BreakDesc, grade: u16) 
     };
     let fibre = if d.kind == Stuff::Wood { grain.as_vec3() } else { Vec3::ZERO };
     let volume = weigh(&s).0;
-    // Größe eines Stücks. Dünne Schalen brechen in Scherben, die viel breiter als dick sind
     let area: f64 = s.iter().map(|t| t.area()).sum();
     let cell = (volume / n as f64).cbrt().max((area * 0.5 / n as f64).sqrt() * 0.8);
     let w = Warp {
@@ -72,7 +68,6 @@ pub(super) fn cells(s: Solid, n: usize, lump: usize, d: &BreakDesc, grade: u16) 
         Pattern::Star => pattern::star(&s, n, &mut dice),
         Pattern::Crumbs => pattern::crumbs(&s, n, &mut dice),
     };
-    // Glatte Kanten einer Scheibe brauchen keine zusätzlichen Ecken
     let even = d.sheet > 0.0 && w.amount == 0.0;
     let mut s = if even { s } else { fine(s, cell / (grit.stretch as f64).sqrt().min(1.2)) };
     warp(&mut s, &w);
@@ -86,7 +81,6 @@ pub(super) fn cells(s: Solid, n: usize, lump: usize, d: &BreakDesc, grade: u16) 
         .collect()
 }
 
-/// Keime im Festen. Wo das Rauschen hoch ist, liegen sie dichter: große Brocken neben kleinen Splittern
 fn sites(s: &Solid, n: usize, dice: &mut Dice, cell: f32, mixed: f32, seed: u32) -> Vec<DVec3> {
     let (lo, hi) = bounds(s);
     let like = |p: DVec3| {
@@ -104,7 +98,6 @@ fn sites(s: &Solid, n: usize, dice: &mut Dice, cell: f32, mixed: f32, seed: u32)
             break;
         }
         let r = DVec3::new(dice.next(), dice.next(), dice.next());
-        // Zuerst im Innern suchen, an dünnen Schalen lieber von der Oberfläche aus
         let p = if whole && k < n * 20 {
             let p = lo + (hi - lo) * r;
             if !inside(p.as_vec3(), s) {
@@ -144,7 +137,6 @@ fn one(s: &Solid, sites: &[DVec3], i: usize, w: &Warp) -> Solid {
     s
 }
 
-/// Eine Zelle kann mehrere getrennte Stücke enthalten, etwa zwei Beine eines Stuhls
 fn split(s: Solid) -> Vec<Solid> {
     let mut id = HashMap::new();
     let mut up: Vec<usize> = vec![];
@@ -180,7 +172,6 @@ fn split(s: Solid) -> Vec<Solid> {
         });
         out[n].push(t);
     }
-    // Was in einem anderen steckt (Nägel im Brett), gehört dazu, und Krümel halten am nächsten großen Teil
     let all: f64 = out.iter().map(|s| weigh(s).0).sum();
     out.sort_by(|a, b| weigh(b).0.total_cmp(&weigh(a).0));
     let mut big: Vec<Solid> = vec![];

@@ -1,16 +1,13 @@
-//! Den Graphen malen: erst das Raster, dann die Linien, dann die Kästen.
 use super::{Edge, Graph, HEAD, Mood, ROW, Screen};
 use crate::theme::{self, widgets};
 use egui::{Align2, Color32, FontId, Pos2, Rect, Shape, Stroke, StrokeKind, Ui, epaint::CubicBezierShape, pos2, vec2};
 
 type One = Option<usize>;
-/// `lit`: Linie, die leuchtet
 pub fn all(ui: &Ui, g: &Graph, s: Screen, pick: One, over: One, lit: One, mood: impl Fn(usize) -> Mood) {
     let p = ui.painter_at(s.area);
     p.rect_filled(s.area, 0.0, theme::WELL);
     dots(&p, s);
     let near = |e: &Edge| [pick, over].contains(&Some(e.from)) || [pick, over].contains(&Some(e.to));
-    // Was mit dem Gewählten zu tun hat, liegt oben
     for first in [false, true] {
         for e in g.edges.iter().filter(|e| near(e) == first) {
             line(&p, g, s, e, if first { theme::ACCENT } else { theme::FAINT });
@@ -41,7 +38,6 @@ fn dots(p: &egui::Painter, s: Screen) {
         }
     }
 }
-/// Von der rechten Seite einer Zeile an den Kopf des Ziels, oder an eine seiner Zeilen
 fn line(p: &egui::Painter, g: &Graph, s: Screen, e: &Edge, ink: Color32) {
     let (a, b) = (g.rect(e.from), g.rect(e.to));
     let y = |of: Rect, row: Option<usize>| {
@@ -55,7 +51,6 @@ fn line(p: &egui::Painter, g: &Graph, s: Screen, e: &Edge, ink: Color32) {
 }
 pub fn curve(p: &egui::Painter, s: Screen, (from, to): (Pos2, Pos2), ink: Color32, maybe: bool) {
     let far = ((to.x - from.x).abs() * 0.5).clamp(30.0 * s.zoom, 160.0 * s.zoom);
-    // Ein Weg zurück geht in einem Bogen unter oder über den Kästen her
     let bow = if to.x < from.x { (from.x - to.x) * 0.25 * if to.y > from.y { -1.0 } else { 1.0 } } else { 0.0 };
     let points = [from, from + vec2(far, bow), to + vec2(-far, bow), to];
     let stroke = Stroke::new((1.6 * s.zoom).clamp(1.0, 2.2), ink);
@@ -90,11 +85,9 @@ fn node(ui: &Ui, p: &egui::Painter, g: &Graph, s: Screen, i: usize, r: Rect, on:
     let up = egui::CornerRadius { nw: round, ne: round, sw: 0, se: 0 };
     p.rect_filled(top, if n.rows.is_empty() { round.into() } else { up }, if ghost { theme::WELL } else { head });
     p.rect_stroke(r, round, Stroke::new(if on[0] || mood == Mood::Live { 1.8 } else { 1.0 }, edge), StrokeKind::Inside);
-    // Halbe Größen genügen, sonst entstünde beim Zoomen für jede Stufe eine eigene Schrift
     let font = |x: f32| (x * z * 2.0).round() / 2.0;
     let ink = if ghost { theme::WEAK } else { theme::BRIGHT };
     if z < 0.42 {
-        // Überblick: nur der Name, aber lesbar
         let t = widgets::cut(ui, &n.title, 10.0, ink, r.width() - 4.0);
         let high = r.height().max(t.size().y);
         p.galley(r.center_top() + vec2(-t.size().x, (high - t.size().y).min(3.0)) / 2.0, t, ink);
@@ -109,7 +102,6 @@ fn node(ui: &Ui, p: &egui::Painter, g: &Graph, s: Screen, i: usize, r: Rect, on:
     let end = top.right_center() - vec2(8.0 * z + tail.size().x, tail.size().y / 2.0);
     p.galley(end, tail, theme::WEAK);
     if z < 0.45 {
-        // Zu klein zum Lesen: Balken zeigen, wie viel darin steht
         for (k, row) in n.rows.iter().enumerate() {
             let at = r.left_top() + vec2(10.0, HEAD + 3.0 + (k as f32 + 0.35) * ROW) * z;
             let w = (row.text.chars().count() as f32 * 5.5).min(super::WIDTH - 24.0);

@@ -1,4 +1,3 @@
-//! `world:shoot`: was ein Schuss der Reihe nach trifft.
 use super::{
     R,
     access::{V3, with},
@@ -14,7 +13,6 @@ use mlua::{Lua, Table, UserDataMethods, Value};
 
 const KEYS: [&str; 8] = ["from", "dir", "range", "by", "skip", "width", "pierce", "bodies"];
 
-/// Anfrage lesen. Von Hand statt mit serde, weil Dinge darin stehen und es in jedem Schuss geschieht
 fn read(t: &Table) -> R<Shot> {
     for p in t.pairs::<String, Value>() {
         let k = p?.0;

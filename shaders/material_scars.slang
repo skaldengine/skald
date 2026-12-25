@@ -1,13 +1,9 @@
-// Was ein Rennen am Lack hinterlässt: Schrammen auf der Seite, die etwas abbekam. Sie stehen am Ding (Instance.scars),
-// nicht am Material, und gelten in den Achsen seines Modells. Den Dreck macht material_dirt.slang.
 #pragma once
 #include "material_pixel.slang"
 #include "math.slang"
 #include "noise.slang"
 
-/// Feine Striche längs `q.x`, unterschiedlich lang und tief. Weit weg werden sie zu einem matten Fleck
 float strokes(float2 q, float seed, float much, float px) {
-    // Verschieden breite Bündel: grobe Riefen und viele feine
     float rough = vnoise(float3(q.x * 1.7, q.y * 46, seed)), fine = vnoise(float3(q.x * 4.3, q.y * 260, seed + 9));
     float a = smoothstep(.80 - .34 * much, .86 - .28 * much, rough);
     float b = smoothstep(.74 - .30 * much, .80 - .24 * much, fine);
@@ -19,23 +15,19 @@ void scars(inout Work w, VOut v) {
     float4 side = float4(s & 63, (s >> 6) & 63, (s >> 12) & 63, (s >> 18) & 63) / 63;
     float3 p = v.local, n = normalize(v.rest);
     float px = length(w.lx) + length(w.ly);
-    // Vorn, hinten, links, rechts: Wohin die Fläche zeigt
     float4 face = saturate(float4(-n.z, n.z, -n.x, n.x) * 1.7 - .35);
     float long_ = max(face.x * side.x, face.y * side.y), flank = max(face.z * side.z, face.w * side.w);
     float much = max(long_, flank);
     if (much > .01) {
         float2 q = flank > long_ ? p.zy : p.xy;
-        // Getroffen wird, was am weitesten vorsteht, und nie alles gleich
         float where = fbm3(p * float3(2.1, 3.4, 2.1) + 31, 3) * 1.7 + .22 - abs(p.y - .52) * .9;
         float spot = smoothstep(1.05 - much, 1.35 - much, where + .12);
         float cut = strokes(q + (vnoise(p * 1.3) - .5) * .06, 3, much, px) * spot;
-        // Wo es ganz hart war, blankes Blech, sonst Grundierung
         float bare = cut * smoothstep(.45, .95, much * where);
         w.s.base = lerp(w.s.base, lerp(float3(.34, .33, .32), float3(.52, .52, .53), bare), cut * .85);
         w.s.rough = lerp(w.s.rough, lerp(.62, .38, bare), max(cut, spot * .45 * much));
         w.s.metal = lerp(w.s.metal, bare, cut);
-        if (cut > .45) w.special = 0; // dort ist kein Klarlack mehr
-        // Beulen: Die Fläche ist nicht mehr glatt, die Spiegelung verrät es
+        if (cut > .45) w.special = 0;
         float e = .03;
         float3 b = p * 6.5;
         float d0 = vnoise(b);

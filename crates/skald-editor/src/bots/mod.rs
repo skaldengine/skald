@@ -1,4 +1,3 @@
-//! Testspieler aus `bots/`: starten, zusehen, und wer zuletzt bestanden hat.
 pub mod list;
 mod run;
 
@@ -49,9 +48,7 @@ const ACTIONS: &[Action] = &[
 pub struct Bots {
     pub queue: VecDeque<String>,
     pub now: Option<Running>,
-    /// Was zuletzt herauskam, auch vor dem letzten Start des Editors
     pub done: Option<BTreeMap<String, Verdict>>,
-    /// Dieser spielt gerade im Bild
     pub watch: Option<String>,
     pick: String,
     find: String,
@@ -92,12 +89,10 @@ impl Editor {
         }
     }
 }
-/// Einmal je Bild, auch wenn der Bereich zu ist
 pub fn step(ctx: &Context, cx: &mut Cx) {
     cx.ed.run_bots(ctx);
     watch(cx);
 }
-/// Wer im Bild spielt, urteilt auch dort
 fn watch(cx: &mut Cx) {
     let Some(name) = cx.ed.bots.watch.clone().filter(|_| cx.ed.play.on()) else { return };
     let Some(l) = &cx.live else { return };
@@ -168,7 +163,6 @@ fn head(ui: &mut Ui, cx: &mut Cx, all: &[Bot]) {
             (_, n) => (format!("{n} failed"), theme::BAD),
         };
         ui.label(RichText::new(t).size(12.0).color(ink));
-        // Der eigene Prozess liest von der Platte
         let open = cx.ed.docs.p.unsaved_files().len();
         if open > 0 {
             let t = format!("Tests read the saved files, {open} changed");
