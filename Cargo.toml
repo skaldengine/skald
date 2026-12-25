@@ -11,6 +11,7 @@ repository = "https://github.com/skaldengine/skald"
 [workspace.dependencies]
 skald-files = { path = "crates/skald-files" }
 skald-packages = { path = "crates/skald-packages" }
+skald-fetch = { path = "crates/skald-fetch" }
 skald-start = { path = "crates/skald-start" }
 skald-gpu = { path = "crates/skald-gpu" }
 skald-asset = { path = "crates/skald-asset" }

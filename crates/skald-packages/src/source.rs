@@ -51,6 +51,14 @@ impl Registries {
         format!("SKALD_TOKEN_{}", name.to_ascii_uppercase())
     }
 }
+impl At {
+    pub fn tag(&self) -> Option<&str> {
+        match self {
+            Self::Tag(tag) => Some(tag),
+            Self::Rev(_) => None,
+        }
+    }
+}
 impl TryFrom<BTreeMap<String, String>> for Registries {
     type Error = String;
     fn try_from(lists: BTreeMap<String, String>) -> Result<Self, String> {
