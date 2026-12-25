@@ -1,0 +1,178 @@
+use super::{
+    Bench, Place, archive, calm, failed, from_studio, locked, package,
+    server::Server,
+    studio,
+    zips::{Item, zip},
+};
+use crate::{
+    Code, Result, allowed, disk,
+    unpack::{self, From, Order},
+};
+use std::fs;
+
+fn unpack(place: &Place, items: &[Item], most: u64, from: From) -> Result<()> {
+    let file = place.0.join("a.zip");
+    fs::write(&file, zip(items)).unwrap();
+    let to = place.0.join("deep/new");
+    Order { archive: &file, to: &to, most, from, open: disk::open, watch: &calm }.run()
+}
+
+fn refused(what: &str, items: &[Item]) {
+    let place = Place::new(&format!("refused-{what}"));
+    let (code, text) = failed(unpack(&place, items, 1 << 20, From::List));
+    assert_eq!(code, Code::Unsafe, "{text}");
+    let left: Vec<_> = place.files().into_iter().map(|f| f.0).collect();
+    assert_eq!(left, ["a.zip"], "{text}");
+}
+
+fn all_refused(what: &str, names: &[&str]) {
+    for (i, name) in names.iter().enumerate() {
+        refused(&format!("{what}-{i}"), &[Item::new("package.toml", ""), Item::new(name, "x")]);
+    }
+}
+
+#[test]
+fn a_good_archive_is_unpacked_as_it_is() {
+    let place = Place::new("good");
+    let mut items = package("lanterns", "1.0.0");
+    items.push(Item::new("empty/", "").mode(0o040_755));
+    items.push(Item::new("README.md", "a\r\nb\n"));
+    items.push(Item::new("LICENSE", "free"));
+    items.push(Item::new("texts/größe.txt", "ü"));
+    unpack(&place, &items, 1 << 20, From::List).unwrap();
+    for item in items.iter().filter(|i| !i.name.ends_with('/')) {
+        assert_eq!(fs::read(place.0.join("deep/new").join(&item.name)).unwrap(), item.data, "{}", item.name);
+    }
+}
+
+#[test]
+fn a_name_that_climbs_out_is_refused() {
+    all_refused("climbs", &["../evil.toml", "a/../../evil.toml", "a/..", "./evil.toml", "a//evil.toml", "../"]);
+}
+
+#[test]
+fn an_absolute_name_is_refused() {
+    all_refused(
+        "absolute",
+        &["/evil.toml", "C:/evil.toml", "C:evil.toml", r"\\host\evil.toml", r"..\evil.toml", r"a\b.toml"],
+    );
+}
+
+#[test]
+fn a_name_that_windows_reserves_is_refused() {
+    let names =
+        ["nul", "con.toml", "a/COM1.txt", "a/lpt².md", "AUX.luau", "a.toml.", "a.toml ", "a.toml:x.txt", "conin$"];
+    all_refused("reserved", &names);
+}
+
+#[test]
+fn a_name_with_signs_that_nobody_sees_is_refused() {
+    all_refused("signs", &["a\nb.toml", "a\u{1b}[2J.toml", "a\0.toml", "a?.toml", "a*.toml"]);
+}
+
+#[test]
+fn a_link_is_refused() {
+    refused("link", &[Item::new("models/a.toml", "../../../evil").mode(0o120_777)]);
+    refused("link-folder", &[Item::new("models", "/etc").mode(0o120_777), Item::new("models/a.toml", "x")]);
+}
+
+#[test]
+fn a_device_is_refused() {
+    for (what, mode) in [("pipe", 0o010_644), ("block", 0o060_644), ("chars", 0o020_644), ("socket", 0o140_644)] {
+        refused(what, &[Item::new("a.toml", "x").mode(mode)]);
+    }
+}
+
+#[test]
+fn two_names_that_differ_only_in_case_are_refused() {
+    refused("twins", &[Item::new("a.toml", "1"), Item::new("A.toml", "2")]);
+    refused("twins-umlaut", &[Item::new("ä.toml", "1"), Item::new("Ä.toml", "2")]);
+    refused("twin-folders", &[Item::new("scripts/a.luau", "1"), Item::new("Scripts/b.luau", "2")]);
+    refused("file-and-folder", &[Item::new("licence", "1"), Item::new("licence/a.txt", "2")]);
+}
+
+#[test]
+fn files_that_run_are_refused() {
+    let names =
+        ["a.exe", "a.dll", "a.so", "a.bat", "a.ps1", "a.py", "a.luau.EXE", "a.cmd", "a.sh", "a.lnk", "a.dylib", "run"];
+    all_refused("runs", &names);
+    assert!(names.iter().all(|n| !allowed(n)));
+    let good = ["package.toml", "scripts/a.luau", "a/B.PNG", "LICENCE", "README", "models/x.skraw", "shaders/x.slang"];
+    assert!(good.iter().all(|n| allowed(n)));
+}
+
+#[test]
+fn an_archive_that_grows_too_much_is_refused() {
+    let place = Place::new("bomb");
+    let items = [Item::new("a.txt", vec![0; 600]), Item::new("b.txt", vec![0; 600])];
+    let (code, text) = failed(unpack(&place, &items, 1000, From::List));
+    assert_eq!((code, text.contains("would grow")), (Code::Archive, true), "{text}");
+    assert_eq!(place.files().len(), 1);
+    assert_eq!(unpack::limit(1000), 30_000 + (64 << 20));
+    assert_eq!(unpack::limit(u64::MAX), 512 << 20);
+}
+
+#[test]
+fn a_file_that_is_larger_than_it_says_is_refused() {
+    let place = Place::new("lies");
+    let (code, text) = failed(unpack(&place, &[Item::new("a.txt", vec![7; 5000]).claims(10)], 1000, From::List));
+    assert_eq!(code, Code::Archive, "{text}");
+    assert!(place.files().iter().all(|f| f.0 == "a.zip" || f.1.is_empty()));
+}
+
+#[test]
+fn an_archive_with_far_too_many_files_is_refused() {
+    let place = Place::new("many");
+    let items: Vec<_> = (0..20_001).map(|i| Item::new(&format!("{i}.txt"), "")).collect();
+    let (code, text) = failed(unpack(&place, &items, 1 << 20, From::List));
+    assert_eq!((code, text.contains("20001 files")), (Code::Archive, true), "{text}");
+}
+
+#[test]
+fn a_hidden_name_in_an_archive_of_a_list_is_refused() {
+    all_refused("hidden", &[".gitignore", ".git/config.toml", "scripts/.cache/x.luau", ".hidden.luau", ".x/"]);
+}
+
+#[test]
+fn hidden_files_of_a_repository_stay_outside() {
+    let place = Place::new("hidden");
+    let items = [Item::new("a.txt", "x"), Item::new(".gitignore", "x"), Item::new("b/.github/run.py", "x")];
+    unpack(&place, &items, 1000, From::Git).unwrap();
+    let names: Vec<_> = place.files().into_iter().map(|f| f.0).collect();
+    assert_eq!(names, ["a.zip", "deep/new/a.txt"]);
+}
+
+#[test]
+fn the_folder_at_the_top_can_be_left_out() {
+    let place = Place::new("top");
+    let items = [Item::new("lanterns-1/", "").mode(0o040_755), Item::new("lanterns-1/a.txt", "x")];
+    unpack(&place, &items, 1000, From::GitHub).unwrap();
+    assert!(place.0.join("deep/new/a.txt").exists());
+    let two = [Item::new("one/a.txt", "x"), Item::new("two/b.txt", "x")];
+    assert_eq!(failed(unpack(&Place::new("top-two"), &two, 1000, From::GitHub)).0, Code::Archive);
+}
+
+#[test]
+fn something_else_than_an_archive_is_refused() {
+    let place = Place::new("noise");
+    let file = place.0.join("a.zip");
+    let to = place.0.join("new");
+    for bytes in [&b""[..], b"<html>login</html>", &zip(&package("lanterns", "1.0.0"))[..900]] {
+        fs::write(&file, bytes).unwrap();
+        let order = Order { archive: &file, to: &to, most: 1000, from: From::List, open: disk::open, watch: &calm };
+        assert_eq!(failed(order.run()).0, Code::Archive);
+    }
+}
+
+#[test]
+fn a_malicious_archive_leaves_nothing_in_the_store() {
+    let (bench, server) = (Bench::new("evil-store"), Server::start());
+    let mut items = package("lanterns", "1.0.0");
+    items.push(Item::new("../../../evil.toml", "x"));
+    let bytes = zip(&items);
+    let url = server.put("/a.zip", bytes.clone());
+    let wanted = locked("lanterns", "1.0.0", from_studio(), &items);
+    let got = bench.loader().from_list(&studio(&server, None), &wanted, &archive(&url, &bytes));
+    assert_eq!(failed(got).0, Code::Unsafe);
+    assert!(bench.installed().is_empty() && bench.leftovers().is_empty());
+}

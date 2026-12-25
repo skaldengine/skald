@@ -214,6 +214,30 @@ tools = { path = "../shared/tools" }
 
 Today only the version is allowed there, the rest is an error. Copy the folder into `packages/` instead.
 
+### How packages will be loaded
+
+The part that loads is there (`crates/skald-fetch`), but no command uses it yet.
+
+- **Where they stay:** once for all games in `%LOCALAPPDATA%\Skald\packages`, on Linux in `$XDG_CACHE_HOME/skald/packages` or `~/.cache/skald/packages`. Change nothing in there, it would not be noticed. Deleting it is allowed, Skald loads again what is missing.
+- **Whole or not at all:** size and checksum of the archive are checked before it is unpacked, the checksum of the content before the folder gets its name. What was loaded once works without a connection, and so does the last good list.
+- **A private list** gets its login from the environment variable `SKALD_TOKEN_` and its name in capitals, `SKALD_TOKEN_STUDIO` for `studio`. It is sent as `Authorization: Bearer …`, only to the host of that list and never on to another one. Do not write a login into an address, that is an error.
+- **Git** uses the installed program with the login it already has. It asks for nothing: if a login is missing, the message says so. Hooks, submodules and Git LFS are left out. A public address of GitHub also works without Git.
+- `tag` is the name of a tag, `rev` a commit with 7 to 64 digits. The lock holds the whole commit, so a tag that moves later changes nothing.
+
+An archive is refused as a whole if it has one of these:
+
+| In the archive | |
+|---|---|
+| Names with `..`, a drive, `\`, a leading `/` or signs like `:` and `*` | They could lead out of the folder |
+| Names that Windows keeps, such as `con` or `nul.txt`, or that end with a dot or a space | |
+| Links, and anything else that is neither file nor folder | |
+| Two names that differ only in capital letters | On Windows they are the same file |
+| Names that begin with a dot | The checksum does not cover them. In a repository they are allowed and left out |
+| Other files than text, scripts, shaders, models, pictures, sounds and fonts | `.exe`, `.dll`, `.py`, `.bat` and the like |
+| More than 20,000 files, more than 512 MB unpacked, or far more than its size suggests | |
+
+If your repository holds tools that a game does not need, leave them out with a line `tools export-ignore` in `.gitattributes`.
+
 ## What it costs
 
 Nothing while the game runs. A package is looked up when files are read, and only what a scene uses is loaded, as with files of the game. In a [finished game](shipping.md) its files lie in the packs like all others.
