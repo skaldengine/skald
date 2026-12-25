@@ -9,10 +9,14 @@ mod host;
 mod news;
 mod part;
 mod row;
+mod sound;
+#[cfg(test)]
+mod tests;
 mod wish;
 
 pub use guest::{Guest, Heard};
 pub use host::{Host, Viewer};
+pub(crate) use sound::sound;
 pub use wish::{ASKS, Wish};
 
 use crate::{Happening, Sim, series::Tail, table::Type};

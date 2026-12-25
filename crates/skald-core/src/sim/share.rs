@@ -9,7 +9,11 @@ use skald_sim::{
     share::{Guest, Heard, Host, Viewer, Wish},
     together::{Book, Mate, is_together},
 };
-use std::{collections::BTreeSet, mem::discriminant};
+use std::{
+    collections::BTreeSet,
+    mem::{discriminant, take},
+    panic::{AssertUnwindSafe, catch_unwind},
+};
 
 /// Sekunden, bis ein Gast noch einmal um alles bittet
 const AGAIN: f32 = 5.0;
@@ -37,16 +41,17 @@ pub(crate) struct Share {
     hushed: Vec<(Wish, f32)>,
     /// Beim Gast: was er hier selbst gespielt hat, wie es im Spielstand stand. Die Stadt des Servers ersetzt es nicht
     pub(super) own: Option<String>,
+    broke: bool,
 }
 impl Share {
     /// Ein Bild weiter: selbst gerechnet, oder dem Server nach
     pub(super) fn advance(&mut self, s: &mut Sim, follows: bool, dt: f32) {
         if !follows {
             if let Some(g) = self.guest.take() {
-                g.take_over(s);
+                self.safely(s, |_, s| g.take_over(s));
             }
             if let Some(m) = self.mate.take() {
-                m.take_over(s);
+                self.safely(s, |_, s| m.take_over(s));
             }
             // Ab jetzt ist es seine
             self.own = None;
@@ -63,11 +68,28 @@ impl Share {
             h.1 -= dt;
             h.1 > 0.0
         });
-        match &mut self.mate {
+        self.safely(s, |me, s| match &mut me.mate {
             Some(m) => m.advance(s, dt),
-            None => self.guest.get_or_insert_with(Guest::default).advance(s, dt),
-        };
+            None => me.guest.get_or_insert_with(Guest::default).advance(s, dt),
+        });
         self.trouble();
+    }
+    fn safely<T>(&mut self, s: &mut Sim, work: impl FnOnce(&mut Self, &mut Sim) -> T) -> Option<T> {
+        let done = catch_unwind(AssertUnwindSafe(|| work(self, s))).ok();
+        if done.is_none() {
+            log::warn!("net: the simulation of the server cannot be followed here, starting again with nothing in it");
+            if self.mate.is_some() {
+                self.asks.push(Wish::News);
+            } else if self.wait == 0.0 {
+                self.asks.push(Wish::Again);
+            }
+            (self.guest, self.mate, self.wait, self.broke) = (None, None, AGAIN, true);
+            s.blank();
+        }
+        done
+    }
+    pub(super) fn broke(&mut self) -> bool {
+        take(&mut self.broke)
     }
     /// Der Gast rechnet mit, und so geht es nicht weiter
     fn trouble(&mut self) {
@@ -98,15 +120,17 @@ impl Share {
     }
     /// `true`: Alles, was vorher galt, ist vorbei
     fn hear(&mut self, s: &mut Sim, b: &[u8]) -> bool {
-        let heard = if is_together(b) {
-            self.guest = None;
-            self.mate.get_or_insert_with(Mate::default).hear(s, b)
-        } else {
-            let refused = self.mate.take().map(|m| m.end(s)).unwrap_or_default();
-            let g = self.guest.get_or_insert_with(Guest::default);
+        let heard = self.safely(s, |me, s| {
+            if is_together(b) {
+                me.guest = None;
+                return me.mate.get_or_insert_with(Mate::default).hear(s, b);
+            }
+            let refused = me.mate.take().map(|m| m.end(s)).unwrap_or_default();
+            let g = me.guest.get_or_insert_with(Guest::default);
             g.refused.extend(refused);
             g.hear(s, b)
-        };
+        });
+        let Some(heard) = heard else { return self.broke() };
         self.trouble();
         let why = match heard {
             Ok(h) if h != Heard::Lost => return h == Heard::Anew,
