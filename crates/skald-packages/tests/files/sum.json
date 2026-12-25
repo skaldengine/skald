@@ -1,0 +1,23 @@
+[
+  {
+    "why": "sorted by the bytes of the whole path, so capitals come first, then '-', '.', '/' and '_'; names that begin with a dot are left out",
+    "files": {
+      "scripts_old.luau": "6f6c64",
+      "scripts/init.luau": "72657475726e207b7d0a",
+      "scripts-a.luau": "",
+      "scripts.toml": "61203d20310d0a",
+      "Z.md": "00ff",
+      "äö.md": "c3a40a",
+      ".gitignore": "2a",
+      "scripts/.cache/x.luau": "31"
+    },
+    "text": "06eb7d6a69ee19e5fbdf749018d3d2abfa04bcbd1365db312eb86dc7169389b8  Z.md\ne3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  scripts-a.luau\nd49f8f6ed83b8b37d4e7e1b63868a58e4301e22244b65fc0f92a590e38e35d35  scripts.toml\n1232d8379de77e154ca533689af2e42629dd7574bda5a0a390799849f07607c3  scripts/init.luau\ncba06b5736faf67e54b07b561eae94395e774c517a7d910a54369e1263ccfbd4  scripts_old.luau\nac6f010e65c9ea739dbdaa21427edd5ef60c6d461ef4d619c003e3ab62453a56  äö.md\n",
+    "sum": "h1:c4071f4a8cbb764cdaf108f0a073b6f7046f517a894ee1033f625c959b51d60a"
+  },
+  {
+    "why": "no file at all",
+    "files": {},
+    "text": "",
+    "sum": "h1:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+]

@@ -21,6 +21,7 @@ use crate::{
 use egui::{Align, FontId, Frame, Layout, Margin, Rect, RichText, ScrollArea, Sense, Slider, Ui, vec2};
 use serde_json::{Value, json};
 
+pub const PANELS: &[&PanelInfo] = &[&PANEL];
 pub const PANEL: PanelInfo = PanelInfo {
     id: "library",
     title: "Library",

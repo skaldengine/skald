@@ -1,17 +1,22 @@
 //! Der Editor von Skald: eigenes Fenster, das Spiel in voller Grafik in der Mitte, Bereiche darum.
 //! Er schreibt dieselben Textdateien wie jeder andere. Anleitung für neue Bereiche: docs/en/editor.md
 pub mod action;
+pub mod actions;
 pub mod arrange;
 pub mod asset;
 pub mod beside;
 pub mod bots;
+pub mod build;
+pub mod buttons;
 pub mod clips;
 pub mod code;
 mod commands;
 pub mod console;
 pub mod data;
+pub mod debug;
 mod dice;
 pub mod docs;
+pub mod drag;
 pub mod editor;
 mod edits;
 pub mod effects;
@@ -35,6 +40,7 @@ mod manual;
 pub mod material;
 pub mod moves;
 pub mod naming;
+pub mod packages;
 pub mod paint;
 pub mod panel;
 pub mod pictures;
@@ -49,6 +55,7 @@ pub mod prompt;
 pub mod question;
 pub mod review;
 mod scenes;
+pub mod screens;
 pub mod select;
 pub mod sequence;
 pub mod settings;
@@ -64,6 +71,7 @@ pub mod toast;
 pub mod together;
 pub mod tour;
 pub mod tree;
+pub mod versions;
 pub mod viewport;
 
 pub use action::Action;
