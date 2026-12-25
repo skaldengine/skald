@@ -38,6 +38,11 @@ pub struct Side {
 /// Schritte für 3D. Vor [`Renderer::ready_3d`] gibt es sie nicht
 #[derive(Default)]
 pub(crate) struct Solid(Option<Box<Passes>>);
+impl Solid {
+    pub(crate) fn is_there(&self) -> bool {
+        self.0.is_some()
+    }
+}
 impl Deref for Solid {
     type Target = Passes;
     #[inline]
@@ -67,7 +72,9 @@ impl Renderer {
     pub fn ready_3d(&mut self) -> Result<()> {
         if self.passes.0.is_none() {
             let p = solid(&self.gpu, &mut self.pipelines)?;
-            self.effects = Some(Effects::new(&self.gpu, &mut self.pipelines)?);
+            if self.effects.is_none() {
+                self.effects = Some(Effects::new(&self.gpu, &mut self.pipelines)?);
+            }
             self.pipelines.refresh()?;
             self.set_3d(p);
         }
@@ -160,7 +167,8 @@ impl Renderer {
             return self.ready_3d();
         }
         self.ready_2d()?;
-        self.flat.as_mut().map_or(Ok(()), |f| f.paint.effects(&mut self.pipelines))
+        let mut all = self.flat.iter_mut().chain(&mut self.aside.flat);
+        all.try_for_each(|f| f.paint.effects(&mut self.pipelines))
     }
     /// Gibt es die Schritte für 3D schon?
     pub fn is_3d(&self) -> bool {

@@ -50,6 +50,10 @@ impl Gaze {
     pub fn all(self, w: &World) -> Self {
         Self { more: w.panes.more.iter().map(|m| m.0.pos).collect(), ..self }
     }
+    pub fn and(mut self, eye: Option<Vec3>) -> Self {
+        self.more.extend(eye);
+        self
+    }
     /// Die Kamera, die diesem Ort am nächsten ist
     fn near(&self, p: Vec3) -> Vec3 {
         let far = |a: &Vec3| a.distance_squared(p);

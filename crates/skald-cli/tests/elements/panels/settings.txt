@@ -1,5 +1,7 @@
 bar "Settings"
-  button "Viewport"
+  button "Scene"
+  button "Close"
+  button "Game"
   button "Close"
   button "Settings" on
   button "Close"

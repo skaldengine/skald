@@ -70,6 +70,7 @@ impl Shell {
         if main {
             ed.watch_tabs();
         }
+        let had = ed.begin_window(win);
         let mut cx = Cx { ed, live };
         let ctx = w.ctx.clone();
         let waits = focus::first(&ctx, &mut raw, &mut w.later);
@@ -104,6 +105,7 @@ impl Shell {
                 cx.act(a);
             }
         });
+        self.ed.end_window(had);
         if main {
             self.open_shown();
             self.store(false);
@@ -137,6 +139,7 @@ impl Shell {
         if win == 0 || win >= self.wins.len() {
             return;
         }
+        self.ed.forget_windows();
         let mut w = self.wins.remove(win);
         for id in layout::ids(&w.tree) {
             if let Some(p) = dock::take(&mut w.tree, &id) {
@@ -193,8 +196,8 @@ impl Cx<'_> {
     fn shortcuts(&mut self, ctx: &Context) {
         // Beim Spielen gehören alle Tasten dem Spiel, bis auf die zum Anhalten. Beim Fliegen die Buchstaben der Kamera
         if self.ed.play.captured {
-            let all = self.ed.keys.pressed(ctx, false, false);
-            return all.into_iter().filter(|a| a.id.starts_with("play.")).for_each(|a| self.act(a));
+            let (all, more) = (self.ed.keys.pressed(ctx, false, false), self.ed.prefs.play_shortcuts);
+            return all.into_iter().filter(|a| more || a.id.starts_with("play.")).for_each(|a| self.act(a));
         }
         if self.ed.look.busy || self.ed.question.is_some() {
             return;

@@ -90,6 +90,7 @@ pub struct Portraits {
 impl Renderer {
     /// Bilder ferner Bäume für dieses Bild vorbereiten
     pub(super) fn far_trees(&mut self, v: &View, eye: &Eye, now: u64) -> Result<()> {
+        let shared = self.is_shared();
         let p = &mut self.portraits;
         p.off = self.tests & T_FAR != 0;
         if p.off {
@@ -97,7 +98,7 @@ impl Renderer {
             return Ok(());
         }
         // Mehrere Kameras messen nicht jede für sich
-        if self.live && self.split.whole.is_none() && (v.growth.is_some() || p.is_used()) {
+        if self.live && !shared && (v.growth.is_some() || p.is_used()) {
             p.budget.step(&self.gpu.timings.lock(), self.quality.masses_ms, v.dt);
         }
         p.wish(&mut self.res, v, eye, now, !self.live)?;

@@ -88,7 +88,7 @@ use skald_work::part;
 impl Renderer {
     pub(crate) fn record(&mut self, cmd: &mut Cmd, v: &View) -> Result<()> {
         // Was kommt und geht, zählt nach dieser Uhr: `n` darf zurückspringen, siehe `steady`
-        let now = self.clock;
+        let (now, more) = (self.clock, self.is_more(v));
         if self.live {
             self.res.stream.answers(self.passes.geometry.sieve.answers(now), now);
         }
@@ -99,7 +99,7 @@ impl Renderer {
         let lod = self.quality.lod * self.res.stream.rough();
         let eye = Eye::new(&v.cam, t, lod, self.n, if self.reference == 2 { 64 } else { 8 });
         // Mehrere Kameras teilen sich die Seiten: Dort wechseln Stufen auf einmal
-        let fade = if self.is_split() { 0.0 } else { self.quality.fade };
+        let fade = if self.is_shared() { 0.0 } else { self.quality.fade };
         self.levels.step(&eye, v.dt, fade, reset == 1, &self.stats);
         self.res.stream(cmd, now, self.levels.turn)?;
         self.fields.prepare(&mut self.res, v, now, !self.live)?;
@@ -233,7 +233,7 @@ impl Renderer {
             p.lighting.lamps.record(cmd, x.pl, self.n);
             p.indirect.record(cmd, &x, self.n);
         })?;
-        figures::settle(&mut self.res, &skins, v.part.is_some_and(|p| p.more));
+        figures::settle(&mut self.res, &skins, more);
 
         let depth = self.res.meshes.iter().map(|m| m.depth).max().unwrap_or(1);
         let task = Task { things: things.len() as u32, rows, depth, fields, far };

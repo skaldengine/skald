@@ -52,7 +52,7 @@ pub fn run(cx: &mut Cx, code: String) {
         cx.ed.ask(Ask::Play(cx.ed.play.start));
     }
     cx.ed.ask(Ask::Code(code));
-    cx.ed.show.push("viewport".into());
+    cx.ed.show.push("game".into());
 }
 pub fn play(cx: &mut Cx, talk: &str, node: &str) {
     run(cx, format!("go(function() require('skald/dialogue').play('{talk}/{node}') end)"));

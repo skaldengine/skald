@@ -1,6 +1,7 @@
 //! Laufendes Spiel samt Renderer. Grundlage für Fenster, Dev-Modus, Einzelbilder und Tests.
 mod ahead;
 mod aside;
+mod beside;
 mod detail;
 mod img;
 mod land;
@@ -17,6 +18,8 @@ mod supply;
 mod thrift;
 
 pub use ahead::Ahead;
+#[cfg(feature = "dev")]
+pub use beside::Beside;
 pub use img::Img;
 pub use load::Loaded;
 pub use picture::Eye;
@@ -88,6 +91,7 @@ pub struct Engine {
     snapping: Option<String>,
     /// Ansicht und Bilder der 2D-Szene, die zuletzt gezeichnet wurde
     pub flat: aside::Shown,
+    pub second: beside::Second,
     /// Kacheln und Pflanzen der Landschaft, nur in einer Szene mit `land`
     land: Option<land::Ground>,
 }
@@ -133,6 +137,7 @@ impl Engine {
             fresh: false,
             snapping: None,
             flat: None,
+            second: Default::default(),
             land: None,
             moving: Default::default(),
         }

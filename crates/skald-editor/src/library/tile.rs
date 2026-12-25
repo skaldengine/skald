@@ -244,7 +244,7 @@ pub fn wears(a: &Assets, model: &str, paint: Option<&BTreeMap<String, String>>, 
 pub fn ghost(ui: &Ui, cx: &mut Cx) {
     let Some(a) = DragAndDrop::payload::<Asset>(ui.ctx()) else { return };
     let Some(m) = ui.ctx().pointer_latest_pos() else { return };
-    if cx.ed.look.rect.contains(m) && !ui.max_rect().contains(m) {
+    if cx.ed.look.at.is_some() && cx.ed.look.rect.contains(m) && !ui.max_rect().contains(m) {
         return;
     }
     let Some(e) = cx.ed.library.get(&a).cloned() else { return };

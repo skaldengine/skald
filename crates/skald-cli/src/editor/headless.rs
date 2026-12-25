@@ -159,7 +159,11 @@ impl Hands for Stage {
         let open = |d: &Desk| {
             let l = &d.shell.ed.library;
             let previews = !d.studio.plays() && (d.drawing || l.thumbs.missing());
-            let all = [(previews, "previews"), (d.busy > 1, "the picture"), (l.round == 0 || l.busy(), "the library")];
+            let all = [
+                (previews, "previews"),
+                (d.views.left() > 1, "the picture"),
+                (l.round == 0 || l.busy(), "the library"),
+            ];
             all.into_iter().find(|x| x.0).map(|x| x.1)
         };
         // Ein neues Projekt öffnet sich, sobald es angelegt ist, dann geht es mit ihm weiter

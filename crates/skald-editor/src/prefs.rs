@@ -30,6 +30,9 @@ pub struct Prefs {
     pub others: String,
     pub play_tick_none: bool,
     pub play_keep: bool,
+    pub play_shortcuts: bool,
+    pub game_size: [u32; 2],
+    pub game_own: [u32; 2],
     /// Sekunden zwischen zwei Sicherungen
     pub autosave: f32,
     /// Programm für Textdateien, `{file}` und `{line}` werden ersetzt
@@ -58,6 +61,9 @@ impl Default for Prefs {
             others: crate::together::STILL.into(),
             play_tick_none: false,
             play_keep: false,
+            play_shortcuts: false,
+            game_size: [0; 2],
+            game_own: [1600, 1000],
             autosave: 20.0,
             opener: "code --goto {file}:{line}".into(),
             file: PathBuf::new(),

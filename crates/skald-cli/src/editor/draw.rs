@@ -1,14 +1,18 @@
 //! Ein Bild des Editors: das Spiel mit der Oberfläche darüber, oder nur die Oberfläche.
-use super::{desk::Desk, pace::moves, play::pose};
-use crate::{engine::Eye, see::flat::owner};
+use super::{desk::Desk, play::pose};
+use crate::{
+    engine::{Beside, Eye},
+    see::flat::owner,
+};
 use anyhow::Result;
 use skald_core::input::Input;
 use skald_editor::{
-    paint::{Canvas, Drawing, Painter, Pictures, Top},
+    Editor,
+    paint::{Canvas, Drawing, Painter, Pictures, Sight, Top},
     profile::{Frame, Part, WAIT},
 };
 use skald_gpu::{Gpu, Swapchain};
-use skald_render::show;
+use skald_render::{Overlay, PRESETS, Pick, show};
 use std::{
     sync::{Arc, atomic::Ordering},
     time::{Duration, Instant},
@@ -33,12 +37,20 @@ pub(super) fn show_ui(
     show(&cmd, canvas.image()?, &s.images[shot.image as usize]);
     gpu.submit(cmd, Some((s, &[shot])))
 }
+fn eye(ed: &Editor) -> Eye {
+    let c = ed.look.view();
+    Eye { pos: Some(c.pos), target: Some(c.pos + c.forward() * c.dist), fov: Some(c.fov), debug: ed.look.debug }
+}
+fn sight(ed: &mut Editor) -> (Sight, Option<Pick>) {
+    let mut edit = ed.edit_view();
+    // In 2D weiß die Grafikkarte nicht, wem ein Punkt gehört. Die Antwort kommt vom Prozessor, siehe unten
+    let ask = if ed.look.flat { edit.pick.take() } else { None };
+    let bare = ed.play.on();
+    let film = ed.look.film.clone().filter(|_| !bare);
+    let clear_air = ed.look.side.is_some() && film.is_none();
+    (Sight { edit: Some(edit), film, clear_air, bare }, ask)
+}
 impl Desk {
-    /// Muss das Spiel in diesem Bild neu gezeichnet werden?
-    fn moves(&mut self) -> bool {
-        let picking = self.game.as_ref().is_some_and(|s| s.e.r.picking());
-        moves(&self.shell.ed, &mut self.busy, &mut self.seen, picking)
-    }
     pub(super) fn draw(
         &mut self,
         d: &Drawing,
@@ -46,59 +58,99 @@ impl Desk {
         swap: Option<&Swapchain>,
         keys: Input,
     ) -> Result<bool> {
-        let ready = self.game.is_some() && self.shell.ed.look.size != [0; 2];
-        if !ready || !self.moves() {
+        self.fresh = false;
+        let Some(s) = &mut self.game else { return self.only_ui(d, canvas, swap) };
+        let ed = &mut self.shell.ed;
+        let (on, begun) = (ed.play.on(), Instant::now());
+        let picking = s.e.r.picking() || s.e.r.aside_picking();
+        let turn = self.views.turn(ed, picking, s.e.a.desk.settings.base() == PRESETS[0]);
+        let [shown, hidden] = [(ed.look.at, ed.look.size), (ed.play.screen.at, ed.play.screen.size)];
+        let (main, beside) = if on { (hidden, shown) } else { (shown, hidden) };
+        let (first, mut second) = if on { (turn.game, turn.scene) } else { (turn.scene, turn.game) };
+        if beside.0.is_none() {
+            s.e.r.rest_aside();
+        }
+        if first || second {
+            s.e.r.make_due(!first)?;
+        }
+        if !self.views.stays(on, beside.0.is_some()) || first && !s.e.r.is_due(true) {
+            if second {
+                self.views.owe(!on as usize);
+            }
+            second = false;
+        }
+        if !first && !second && !(on && turn.goes) {
             return self.only_ui(d, canvas, swap);
         }
-        let ed = &mut self.shell.ed;
-        let s = self.game.as_mut().unwrap();
-        s.e.size = ed.look.size;
-        let playing = ed.play.on();
-        let mut edit = if playing { None } else { Some(ed.edit_view()) };
-        // In 2D weiß die Grafikkarte nicht, wem ein Punkt gehört. Die Antwort kommt vom Prozessor, siehe unten
-        let ask = edit.as_mut().filter(|_| ed.look.flat).and_then(|e| e.pick.take());
-        let film = ed.look.film.clone().filter(|_| !playing);
-        let clear_air = ed.look.side.is_some() && film.is_none() && !playing;
-        let preview = self.studio.picture();
-        let mut top = Top { painter: &self.painter, canvas, drawing: d, preview, edit, film, clear_air };
-        let t = Instant::now();
-        let stale = if let Some(t) = &mut self.together {
-            t.frame(s, ed, keys, &mut self.steps, swap, &mut top)?
-        } else if playing {
-            super::play::frame(s, ed, keys, (&mut self.steps, &mut self.rewind), swap, &mut top)?
+        s.e.size = [main.1, beside.1, s.e.size].into_iter().find(|z| *z != [0; 2]).unwrap_or(s.e.size);
+        let looks = if on { second } else { first };
+        let (mut scene, ask) = if looks { sight(ed) } else { Default::default() };
+        let mut game = Sight::default();
+        let (own, other) = if on { (&mut game, &mut scene) } else { (&mut scene, &mut game) };
+        let start = s.e.game.world.borrow().first_camera();
+        if first && second {
+            s.e.second.follows = Some(if on { ed.look.view().pos } else { start.pos });
+        }
+        let window = swap.filter(|_| !second);
+        let mut top;
+        let over: Option<&mut dyn Overlay> = if !first {
+            None
+        } else if second {
+            Some(own)
+        } else {
+            let (painter, preview) = (&self.painter, self.studio.picture());
+            top = Top { painter, canvas: &mut *canvas, drawing: d, preview, sight: own, plays: on };
+            Some(&mut top)
+        };
+        let mut stale = if let Some(t) = &mut self.together {
+            t.frame(s, ed, keys, &mut self.steps, window, over)?
+        } else if on {
+            super::play::frame(s, ed, keys, (&mut self.steps, &mut self.rewind), window, over)?
         } else {
             if !s.e.arrive(Duration::from_millis(8))? {
-                self.busy = self.busy.max(40);
+                self.views.stir(40);
             }
             // Texturen hängt nur ein neues Bild ein. Danach braucht es noch einige, bis Licht und Kanten ruhig sind
             if s.e.arriving() {
-                self.busy = self.busy.max(20);
+                self.views.stir(20);
             }
-            let c = ed.look.view();
             pose(ed, &mut self.stage, &mut s.e.game.world.borrow_mut(), keys.dt);
-            let target = Some(c.pos + c.forward() * c.dist);
-            let eye = Eye { pos: Some(c.pos), target, fov: Some(c.fov), debug: ed.look.debug };
-            let done = s.e.draw_with(swap, &eye, Some(&mut top));
+            let done = over.map_or(Ok(false), |o| s.e.draw_with(window, &eye(ed), Some(o)));
             self.stage.strike(&mut s.e.game.world.borrow_mut());
             done?
         };
-        let flat = ask.and_then(|p| Some((p, s.e.flat.as_ref()?)));
-        if let Some(p) = flat.map(|(p, (cam, v))| owner::pick(v, cam, p, s.e.size)).or_else(|| s.e.r.picked()) {
+        if second {
+            let b = Beside { size: beside.1, same: first, cam: (!on).then_some(start) };
+            s.e.draw_beside(&if on { eye(ed) } else { Eye::default() }, &b, other)?;
+        } else if !first {
+            s.e.unseen();
+        }
+        self.fresh = first || second;
+        let flat = if on { &s.e.second.flat } else { &s.e.flat };
+        let flat = ask.and_then(|p| Some((p, flat.as_ref()?)));
+        let hit = flat.map(|(p, (cam, v))| owner::pick(v, cam, p, ed.look.size));
+        if let Some(p) = hit.or_else(|| if on { s.e.r.aside_picked() } else { s.e.r.picked() }) {
             ed.picked(p, &s.e.game.world.borrow());
         }
         // Verlauf und Startseite bekommen ihr Bild, sobald Licht und Kanten ruhig sind
-        self.snap.step(ed, s.e.r.picture(), self.busy == 0 && !playing)?;
+        self.snap.step(ed, s.e.r.picture(), self.views.left() == 0 && turn.scene && !on)?;
         // Warten auf Karte und Bildschirm ist keine Arbeit
         ed.stats.wait_ms = self.gpu.waited.load(Ordering::Relaxed) as f32 / 1000.0;
-        ed.stats.cpu_ms = (t.elapsed().as_secs_f32() * 1000.0 - ed.stats.wait_ms).max(0.0);
+        ed.stats.cpu_ms = (begun.elapsed().as_secs_f32() * 1000.0 - ed.stats.wait_ms).max(0.0);
         self.profile();
         self.measure();
+        if !first || second {
+            stale |= self.only_ui(d, canvas, swap)?;
+        }
         Ok(stale)
     }
     /// Nur die Oberfläche neu, das Bild des Spiels steht
     pub(super) fn only_ui(&mut self, d: &Drawing, canvas: &mut Canvas, swap: Option<&Swapchain>) -> Result<bool> {
-        let pictures = [self.game.as_ref().and_then(|s| s.e.r.picture()), self.studio.picture()];
-        show_ui(&self.gpu, &self.painter, d, canvas, swap, pictures)
+        let r = self.game.as_ref().map(|s| &s.e.r);
+        let own = r.and_then(|r| r.picture());
+        let other = r.and_then(|r| r.aside_picture()).or(own);
+        let [scene, game] = if self.shell.ed.play.on() { [other, own] } else { [own, other] };
+        show_ui(&self.gpu, &self.painter, d, canvas, swap, [scene, game, self.studio.picture()])
     }
     /// Für den Profiler jedes Bild, nur solange er zu sehen ist
     fn profile(&mut self) {

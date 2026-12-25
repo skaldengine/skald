@@ -99,6 +99,8 @@ pub struct Look {
     pub size: [u32; 2],
     /// Fläche des Bildes im Fenster
     pub rect: Rect,
+    pub at: Option<usize>,
+    pub window: usize,
     /// Achsen des offenen Prefabs, sonst die der Welt
     pub frame: Frame,
     /// Werkzeuge über dem Bild, zuletzt gezeichnet: Was dahinter liegt, ist nicht unter der Maus
@@ -135,6 +137,8 @@ impl Default for Look {
             busy: Default::default(),
             size: Default::default(),
             rect: Rect::ZERO,
+            at: None,
+            window: 0,
             frame: Default::default(),
             over: vec![],
             pick: Default::default(),

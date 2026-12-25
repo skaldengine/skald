@@ -1,5 +1,6 @@
 //! Spielen im Editor: starten, anhalten, einzeln weiter, zurück zum Stand davor.
 mod changes;
+pub mod screen;
 mod window;
 
 pub use window::badge;
@@ -13,7 +14,7 @@ use crate::{
     toast::Tone,
 };
 
-pub const PANELS: &[&PanelInfo] = &[&window::PANEL];
+pub const PANELS: &[&PanelInfo] = &[&screen::PANEL, &window::PANEL];
 pub const BUTTONS: &[Button] = &[];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -42,6 +43,7 @@ pub struct Play {
     pub time: f32,
     pub error: Option<String>,
     pub changes: changes::Changes,
+    pub screen: screen::Screen,
     pub leave: Option<Ask>,
     /// Zeitleiste: Stelle und Länge der Aufzeichnung in Sekunden
     pub at: f32,

@@ -1,5 +1,5 @@
 //! Das Herz von `skald edit`: Oberfläche, Spiel und Dev-Modus in einem Bild. Weiß nichts von Fenstern.
-use super::{Opts, pace::Seen, rewind::Rewind, snap::Snap, sound::Sound, studio::Studio, together::Together};
+use super::{Opts, rewind::Rewind, snap::Snap, sound::Sound, studio::Studio, together::Together, views::Views};
 use crate::{
     boot,
     dev::{By, Dev},
@@ -51,9 +51,8 @@ pub struct Desk {
     pub(super) mute: bool,
     /// Das Studio zeichnet gerade Vorschaubilder
     pub drawing: bool,
-    /// Bilder, die noch gezeichnet werden, bis Licht und Kanten ruhig sind
-    pub busy: u32,
-    pub(super) seen: Seen,
+    pub views: Views,
+    pub fresh: bool,
     pub quit: bool,
     /// Nach dem Beenden weiter mit diesem Projekt, `Some(None)`: mit dem Startfenster
     pub next: Option<Option<PathBuf>>,
@@ -102,8 +101,8 @@ impl Desk {
             root: root.clone(),
             mute: o.mute || fixed,
             drawing: false,
-            busy: 60,
-            seen: None,
+            views: Views::default(),
+            fresh: false,
             quit: false,
             next: None,
             frames: (0, Instant::now()),
@@ -158,7 +157,7 @@ impl Desk {
         };
         self.quit |= self.dev.pump(s)?;
         if std::mem::take(&mut self.dev.heard) {
-            self.busy = self.busy.max(40);
+            self.views.stir(40);
         }
         if self.snap.waits() {
             self.snap.step(&mut self.shell.ed, None, false)?;
@@ -194,7 +193,7 @@ impl Desk {
         (s.auto_scale, s.paused) = (false, true);
         s.e.r.quality.scale = 0.75;
         self.game = Some(Box::new(s));
-        self.busy = 90;
+        self.views.stir(90);
     }
 
     /// Ein Fenster rechnen und zeichnen. `keys`: Eingabe für das Spiel
@@ -216,7 +215,7 @@ impl Desk {
         if let Some(s) = &mut self.game
             && self.shell.ed.sync(&mut live(s))
         {
-            self.busy = self.busy.max(40);
+            self.views.stir(40);
         }
         self.shell.ed.stats.ui_ms = t.elapsed().as_secs_f32() * 1000.0;
         for a in self.shell.ed.asked() {
@@ -230,7 +229,7 @@ impl Desk {
         Ok(Done { platform: shown.platform, stale, again: shown.again })
     }
     fn answer(&mut self, a: Ask) {
-        self.busy = 60;
+        self.views.stir(60);
         match a {
             Ask::Quit => self.quit = true,
             Ask::Project(p) => (self.next, self.quit) = (Some(p), true),

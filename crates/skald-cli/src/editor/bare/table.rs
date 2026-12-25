@@ -1,7 +1,7 @@
 use super::super::{
     desk::last_scene,
-    pace::{Seen, moves},
     play::{begun, opened, paused, playing, pose, stopped},
+    views::Views,
 };
 use anyhow::{Result, anyhow};
 use skald_core::{assets::Assets, files::Workspace, input::Input, script::Game, tick::Stage};
@@ -28,8 +28,7 @@ pub struct Table {
     missed: bool,
     steps: u32,
     stage: Stage,
-    pub busy: u32,
-    seen: Seen,
+    pub views: Views,
     pub next: Option<Option<PathBuf>>,
 }
 fn live<'a>(a: &'a mut Assets, game: &'a mut Game) -> Live<'a> {
@@ -70,8 +69,7 @@ impl Table {
             missed: false,
             steps: 0,
             stage: Stage::default(),
-            busy: 90,
-            seen: None,
+            views: Views::default(),
             next: None,
         })
     }
@@ -80,16 +78,20 @@ impl Table {
         self.shell.ed.profile.rest();
         let shown = self.shell.frame(0, raw, size, Some(live(&mut self.a, &mut self.game)));
         if self.follow() {
-            self.busy = self.busy.max(40);
+            self.views.stir(40);
         }
         self.shell.ed.back_up();
-        let scene = self.shell.ed.look.size != [0; 2] && moves(&self.shell.ed, &mut self.busy, &mut self.seen, false);
-        if scene && self.shell.ed.play.on() {
-            self.tick(keys);
-        } else if scene {
+        let turn = self.views.turn(&self.shell.ed, false, false);
+        let drawn = turn.scene || turn.game;
+        if self.shell.ed.play.on() {
+            if turn.goes {
+                self.tick(keys);
+            }
+            self.pick();
+        } else if drawn {
             self.look(keys.dt);
         }
-        (shown.again, scene)
+        (shown.again, drawn)
     }
     fn follow(&mut self) -> bool {
         let changed = self.shell.ed.sync(&mut live(&mut self.a, &mut self.game));
@@ -105,11 +107,15 @@ impl Table {
     fn look(&mut self, dt: f32) {
         let ed = &mut self.shell.ed;
         pose(ed, &mut self.stage, &mut self.game.world.borrow_mut(), dt);
+        self.pick();
+        self.stage.strike(&mut self.game.world.borrow_mut());
+    }
+    fn pick(&mut self) {
+        let ed = &mut self.shell.ed;
         if let Some(p) = ed.look.pick.take() {
             let p = aim(&Cx { ed, live: Some(live(&mut self.a, &mut self.game)) }, p);
             self.shell.ed.picked(p, &self.game.world.borrow());
         }
-        self.stage.strike(&mut self.game.world.borrow_mut());
     }
     fn tick(&mut self, keys: Input) {
         let step = self.steps > 0;
@@ -118,7 +124,8 @@ impl Table {
         if p.error.is_some() || p.mode == Mode::Paused && !step {
             return;
         }
-        if let Err(e) = self.game.tick(&self.a, keys, self.shell.ed.look.size) {
+        let size = if p.screen.size == [0; 2] { self.shell.ed.look.size } else { p.screen.size };
+        if let Err(e) = self.game.tick(&self.a, keys, size) {
             log::error!("{e:#}");
             (p.captured, p.error) = (false, Some(format!("{e:#}")));
         }
@@ -127,7 +134,7 @@ impl Table {
         p.time = w.time;
     }
     fn answer(&mut self, a: Ask) {
-        self.busy = 60;
+        self.views.stir(60);
         match a {
             Ask::Quit => {}
             Ask::Project(p) => self.next = Some(p),

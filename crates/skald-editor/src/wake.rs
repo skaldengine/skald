@@ -55,7 +55,7 @@ impl Editor {
         let l = &self.look;
         let mut h = DefaultHasher::new();
         format!("{:?} {:?}", l.view(), l.show).hash(&mut h);
-        (l.size, l.debug, l.side.map(|s| s.axis())).hash(&mut h);
+        (l.size, self.play.on(), l.debug, l.side.map(|s| s.axis())).hash(&mut h);
         let shows = l.film.is_some() || l.stage.is_some();
         shows.then_some(self.sequence.time.to_bits()).hash(&mut h);
         self.prefs.snap_move.to_bits().hash(&mut h);

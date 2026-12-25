@@ -48,7 +48,7 @@ and this one as the first line inside that function, directly below `function ti
 
 ### 4. Play
 
-Ctrl+S saves the scene and the script, F5 plays it. Click into the picture and walk to the stone with W A S D: it turns, and you bump into it. Shift+F1 gives the mouse back, F5 stops, and everything stands where it stood before.
+Ctrl+S saves the scene and the script, F5 plays it in the panel *Game*. Walk to the stone with W A S D: it turns, and you bump into it. Shift+F1 gives the mouse back, F5 stops, and everything stands where it stood before.
 
 If the script has a mistake, the picture says so, and the panel *Console* at the bottom has the message. A click on either opens the script at that line.
 
@@ -487,7 +487,19 @@ The panel *Sprites* plays what is in `sprites/<name>.toml`, also when no scene u
 
 ## Play
 
-F5 plays the scene inside the picture, Alt+F5 starts at the camera. F5 again or Shift+F5 stops and brings back exactly the state from before. F6 pauses and goes on, F7 goes one frame ahead. A click into the picture gives mouse and keyboard to the game, Shift+F1 takes them back.
+F5 plays the scene, Alt+F5 starts at the camera. F5 again or Shift+F5 stops and brings back exactly the state from before. F6 pauses and goes on, F7 goes one frame ahead. The game has mouse and keyboard from the start, Shift+F1 takes them back, and a click into the picture returns them.
+
+### Scene and Game
+
+There are two views of the same world. *Scene* is yours: fly around, select and move things, also while the game runs. *Game* shows what the player sees, through the camera of the scene. F5 brings *Game* to the front and stopping goes back to *Scene*. Whoever wants both at once drags the tab of *Game* beside *Scene*, or into a [window of its own](#windows): then F5 leaves everything where it is. An orange frame lies around both pictures while the game runs, it is paler while the game is paused, and the title of the window says *Playing*.
+
+The menu at the top right of *Game* sets the size of its picture: free, as large as the panel, or that of a certain screen, from a small laptop to a phone, or your own numbers. The game then calculates exactly this many points, and the panel shows them in the right shape. That is how you see whether a menu fits a phone, and how fast the game is at 1920 × 1080.
+
+The keyboard beside it says who gets the keys while you play. Off, the game gets every key except those of *Play* and Shift+F1. On, combinations with Ctrl or Alt stay with the editor.
+
+A view that nobody sees costs nothing. With both beside each other every picture is drawn twice. With the graphics preset *low* the view you work in runs, the other one gets two pictures a second. While you edit, *Game* is drawn anew when the scene changes, not when you only fly.
+
+### Going back in time
 
 Everything you play is recorded. While the game is paused or the mouse is free, a timeline lies below the picture: drag the handle to any moment, F8 goes back three seconds, Shift+F7 one frame. The world is calculated again from the same inputs, so everything stands exactly where it stood then. If you changed a value or a script in between, you see the same seconds with the new value. Shift+F8 shows the recording from this moment on, with F6 you play on yourself: what came after is forgotten. Going back takes as long as calculating the time up to that moment since the last change of scene.
 
@@ -692,4 +704,4 @@ Work that takes longer than a millisecond belongs on a thread. Ask with `ui.ctx(
 
 ### How it draws
 
-`Shell::frame` computes one window with egui, `paint::Painter` draws the triangles with our own renderer into one image per window. The picture of the game is the texture `paint::PICTURE`, that of the studio for previews `paint::PREVIEW`, `paint::bindless(image.tex)` shows any other image of the renderer. Selection outline, grid and picking by pixel are passes in `crates/skald-render/src/frame/editor.rs`. They exist only with the feature `editor` and only while `View::edit` is set. `skald build` leaves the whole editor out.
+`Shell::frame` computes one window with egui, `paint::Painter` draws the triangles with our own renderer into one image per window. The view *Scene* is the texture `paint::PICTURE`, the view *Game* `paint::GAME`, that of the studio for previews `paint::PREVIEW`, `paint::bindless(image.tex)` shows any other image of the renderer. Selection outline, grid and picking by pixel are passes in `crates/skald-render/src/frame/editor.rs`. They exist only with the feature `editor` and only while `View::edit` is set. `skald build` leaves the whole editor out.

@@ -19,6 +19,7 @@ mod snap;
 mod sound;
 mod studio;
 mod together;
+mod views;
 mod windows;
 
 pub use again::{ALONE, double_clicked, start};

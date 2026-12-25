@@ -8,8 +8,6 @@ const SOON: Duration = Duration::from_millis(12);
 const CALM: Duration = Duration::from_secs(1);
 pub const GLANCE: Duration = Duration::from_millis(50);
 
-pub type Seen = Option<u64>;
-
 #[derive(Default)]
 pub struct Watch(bool);
 impl Watch {
@@ -44,17 +42,6 @@ impl Pace {
         look.min(scene).min(due)
     }
 }
-pub fn moves(ed: &Editor, busy: &mut u32, seen: &mut Seen, picking: bool) -> bool {
-    let now = Some(ed.scene_key());
-    if *seen != now || ed.look.pick.is_some() {
-        *busy = (*busy).max(40);
-        *seen = now;
-    }
-    let run = *busy > 0 || picking || ed.breathes() || ed.play.runs();
-    *busy = busy.saturating_sub(1);
-    run
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;

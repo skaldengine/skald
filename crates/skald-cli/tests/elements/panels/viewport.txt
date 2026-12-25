@@ -1,9 +1,11 @@
-bar "Viewport"
+bar "Scene"
   button "Open another scene"
   tab "start" = "saved" on
-  button "Viewport" on
+  button "Scene" on
   button "Close"
-panel "Viewport"
+  button "Game"
+  button "Close"
+panel "Scene"
   picture "Scene"
   button "Select" on
   button "Move"

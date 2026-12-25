@@ -1,5 +1,7 @@
 bar "Project"
-  button "Viewport"
+  button "Scene"
+  button "Close"
+  button "Game"
   button "Close"
   button "Settings"
   button "Close"

@@ -4,8 +4,8 @@ mod textures;
 mod top;
 
 pub use canvas::Canvas;
-pub use textures::{PICTURE, PREVIEW, Pictures, bindless};
-pub use top::Top;
+pub use textures::{GAME, PICTURE, PREVIEW, Pictures, bindless};
+pub use top::{Sight, Top};
 
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};

@@ -159,7 +159,7 @@ impl Hands for Bare {
         while now < begin + Duration::from_secs_f32(seconds) {
             r.wakes += 1;
             let waits = self.table.as_ref().is_some_and(|t| t.shell.ed.waits());
-            let pace = self.table.as_ref().map(|t| Pace::new(&t.shell.ed, true, t.busy, true, waits));
+            let pace = self.table.as_ref().map(|t| Pace::new(&t.shell.ed, true, t.views.left(), true, waits));
             if watch.news(waits) {
                 due = due.min(last + GLANCE);
             }

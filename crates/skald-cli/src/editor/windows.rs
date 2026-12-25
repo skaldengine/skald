@@ -2,9 +2,11 @@
 use anyhow::Result;
 use raw_window_handle::{HasDisplayHandle, HasWindowHandle};
 use skald_editor::{
+    Editor,
     egui::{Context, RawInput, ViewportId},
     egui_winit::{self, State},
     paint::Canvas,
+    play::Mode,
     shell::Place,
 };
 use skald_gpu::{Gpu, Swapchain};
@@ -56,15 +58,19 @@ impl Pane {
     }
     /// Bilder an die Größe anpassen. Rückgabe: Größe, `None` wenn nichts zu sehen ist
     pub fn fit(&mut self) -> Result<Option<[u32; 2]>> {
-        let z = self.win.inner_size();
-        if z.width == 0 || z.height == 0 {
+        if self.is_hidden() {
             return Ok(None);
         }
+        let z = self.win.inner_size();
         if self.stale || self.swap.images.first().is_none_or(|i| [i.w(), i.h()] != [z.width, z.height]) {
             self.swap.resize((z.width, z.height))?;
             self.stale = false;
         }
         Ok(Some([z.width, z.height]))
+    }
+    pub fn is_hidden(&self) -> bool {
+        let z = self.win.inner_size();
+        z.width == 0 || z.height == 0
     }
     pub fn input(&mut self) -> RawInput {
         let ctx = self.state.egui_ctx().clone();
@@ -79,6 +85,9 @@ impl Pane {
             return;
         }
         let w = &self.win;
+        if on && !w.has_focus() {
+            w.focus_window();
+        }
         let ok = if on {
             w.set_cursor_grab(CursorGrabMode::Locked).or_else(|_| w.set_cursor_grab(CursorGrabMode::Confined))
         } else {
@@ -101,6 +110,14 @@ impl Pane {
             p.pos = Some([at.x, at.y]);
         }
     }
+}
+pub fn title(ed: &Editor) -> String {
+    let state = match ed.play.mode {
+        Mode::Edit => "",
+        Mode::Running => " – Playing",
+        Mode::Paused => " – Paused",
+    };
+    format!("{} – {}{state} – Skald", ed.docs.scene, ed.game)
 }
 /// Der Bildschirm, auf dem ein Fenster an dieser Stelle liegt. Gibt es ihn nicht mehr, der übliche
 pub fn screen(el: &ActiveEventLoop, at: Option<[i32; 2]>) -> Option<MonitorHandle> {

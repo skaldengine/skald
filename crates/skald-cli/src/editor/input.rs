@@ -21,6 +21,7 @@ pub struct Pad {
     scale: f32,
     /// Wo im Fenster das Spiel zu sehen ist
     view: Option<Rect>,
+    shares: bool,
 }
 impl Pad {
     pub fn clear(&mut self) {
@@ -49,6 +50,10 @@ impl Pad {
                     *captured = false;
                     self.clear();
                     return k == KeyCode::F1;
+                }
+                let held = self.ctrl() || self.held.alt_key();
+                if down && self.shares && held && !is_modifier(k) {
+                    return false;
                 }
                 // Zum nächsten Mitspieler: Dort geht es sofort weiter
                 if k == KeyCode::F9 {
@@ -94,8 +99,10 @@ impl Pad {
     pub fn take(&mut self, dt: f32, d: &mut Desk, scale: f32) -> Result<Input> {
         let dt = dt.clamp(1.0 / 500.0, 1.0 / 20.0);
         let idle = Input { dt, ..Default::default() };
-        (self.scale, self.view) = (scale, Some(d.shell.ed.look.rect));
-        let captured = d.shell.ed.play.captured;
+        let play = &d.shell.ed.play;
+        (self.scale, self.view) = (scale, play.screen.at.map(|_| play.screen.rect));
+        self.shares = d.shell.ed.prefs.play_shortcuts;
+        let captured = play.captured;
         let Some(s) = d.game.as_mut().filter(|_| captured) else {
             self.cursor = false;
             return Ok(idle);
@@ -109,4 +116,8 @@ impl Pad {
         }
         Ok(i)
     }
+}
+fn is_modifier(k: KeyCode) -> bool {
+    use KeyCode::{AltLeft, AltRight, ControlLeft, ControlRight, ShiftLeft, ShiftRight, SuperLeft, SuperRight};
+    matches!(k, AltLeft | AltRight | ControlLeft | ControlRight | ShiftLeft | ShiftRight | SuperLeft | SuperRight)
 }
