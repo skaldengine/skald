@@ -114,7 +114,7 @@ impl Project {
     }
 
     /// Ein Skript, das zu einer Szene gehört, geht nur mit ihr
-    fn may_move(&self, what: Named, name: &str) -> Result<()> {
+    pub(in crate::project) fn may_move(&self, what: Named, name: &str) -> Result<()> {
         let bound =
             what == Named::Script && self.now(&format!("scenes/{name}.toml")).is_some() && self.brings_script(name);
         ensure!(

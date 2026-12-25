@@ -2,6 +2,7 @@
 use super::{
     Project,
     file::{Blocks, File},
+    files::Shift,
 };
 use crate::{ThingId, text::Block};
 use anyhow::Result;
@@ -43,7 +44,7 @@ impl Changes {
         self.files.extend(later.files);
         self
     }
-    fn add(&mut self, file: &str, old: &[Arc<Block>], new: &[Arc<Block>]) {
+    pub(super) fn add(&mut self, file: &str, old: &[Arc<Block>], new: &[Arc<Block>]) {
         self.files.insert(file.into());
         let had: BTreeSet<ThingId> = old.iter().filter(|b| b.is_thing()).map(|b| b.id).collect();
         let has: BTreeSet<ThingId> = new.iter().filter(|b| b.is_thing()).map(|b| b.id).collect();
@@ -66,8 +67,8 @@ impl Changes {
     }
 }
 /// Unterschied einer Datei: ab `at` stand `old`, jetzt `new`
-struct Diff {
-    file: String,
+pub(super) struct Diff {
+    pub(super) file: String,
     at: usize,
     old: Blocks,
     new: Blocks,
@@ -75,13 +76,14 @@ struct Diff {
     was: bool,
     is: bool,
 }
-struct Step {
+pub(super) struct Step {
     /// Bleibt beim Hin und Her gleich, siehe [`Project::step_id`]
     nr: u64,
     label: String,
     /// Kam von der Platte, nicht aus diesem Projekt
     outside: bool,
-    diffs: Vec<Diff>,
+    pub(super) diffs: Vec<Diff>,
+    pub(super) shifts: Vec<Shift>,
 }
 #[derive(Default)]
 pub struct History {
@@ -94,6 +96,7 @@ pub struct History {
     label: String,
     before: BTreeMap<String, Option<Blocks>>,
     pub news: Changes,
+    trouble: Option<String>,
 }
 
 impl Project {
@@ -118,7 +121,7 @@ impl Project {
         self.history.depth = 0;
         let label = std::mem::take(&mut self.history.label);
         let diffs = self.diffs();
-        self.play(&Step { nr: 0, label, outside: false, diffs }, false);
+        self.play(&Step { nr: 0, label, outside: false, diffs, shifts: vec![] }, false);
     }
     /// Läuft gerade ein Vorgang?
     pub fn is_open(&self) -> bool {
@@ -161,7 +164,7 @@ impl Project {
         self.history.count += 1;
         // Erst jetzt steht die Änderung in `news`: Wer auf die Nummer achtet, muss noch einmal nachsehen
         self.revision += 1;
-        self.history.done.push(Step { nr: self.history.count, label, outside, diffs });
+        self.history.done.push(Step { nr: self.history.count, label, outside, diffs, shifts: vec![] });
         self.history.undone.clear();
     }
     fn diffs(&mut self) -> Vec<Diff> {
@@ -181,7 +184,7 @@ impl Project {
         }
         v
     }
-    fn play(&mut self, s: &Step, forward: bool) {
+    pub(super) fn play(&mut self, s: &Step, forward: bool) {
         for d in &s.diffs {
             let (from, to, stays) = if forward { (&d.old, &d.new, d.is) } else { (&d.new, &d.old, d.was) };
             let f = self.files.entry(d.file.clone()).or_insert_with(|| File { blocks: vec![], disk: None });
@@ -198,8 +201,12 @@ impl Project {
     pub fn undo(&mut self) -> Option<String> {
         self.history.depth = 0;
         self.finish(false);
-        let s = self.history.done.pop()?;
-        self.play(&s, false);
+        let mut s = self.history.done.pop()?;
+        if let Err(e) = self.turn(&mut s, false) {
+            self.history.trouble = Some(format!("{e:#}"));
+            self.history.done.push(s);
+            return None;
+        }
         self.history.undone.push(s);
         self.history.undone.last().map(|s| s.label.clone())
     }
@@ -207,10 +214,28 @@ impl Project {
         // Ein offener Vorgang gilt zuerst. Hat er etwas geändert, gibt es nichts mehr zu wiederholen
         self.history.depth = 0;
         self.finish(false);
-        let s = self.history.undone.pop()?;
-        self.play(&s, true);
+        let mut s = self.history.undone.pop()?;
+        if let Err(e) = self.turn(&mut s, true) {
+            self.history.trouble = Some(format!("{e:#}"));
+            self.history.undone.push(s);
+            return None;
+        }
         self.history.done.push(s);
         self.history.done.last().map(|s| s.label.clone())
+    }
+    pub fn take_trouble(&mut self) -> Option<String> {
+        self.history.trouble.take()
+    }
+    pub(super) fn step_of(&mut self, label: &str, shifts: Vec<Shift>) -> Step {
+        self.history.depth = 0;
+        self.history.label.clear();
+        let diffs = self.diffs();
+        self.history.count += 1;
+        Step { nr: self.history.count, label: label.into(), outside: false, diffs, shifts }
+    }
+    pub(super) fn keep(&mut self, s: Step) {
+        self.history.done.push(s);
+        self.history.undone.clear();
     }
     /// Namen aller Schritte, der älteste zuerst, und wie viele davon gerade gelten.
     /// `true`: kam von außen, siehe [`Self::refresh`]

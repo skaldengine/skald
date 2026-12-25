@@ -3,6 +3,7 @@
 mod act;
 mod uses;
 
+pub(super) use uses::{Form, means, part};
 pub use uses::{Use, Uses};
 
 use anyhow::{Result, ensure};
@@ -65,6 +66,6 @@ impl Named {
     }
 }
 /// Skript, das zu einer Szene gehört, ohne dass sie es nennt
-fn script_of(scene: &str) -> String {
+pub(super) fn script_of(scene: &str) -> String {
     format!("scripts/{scene}.luau")
 }

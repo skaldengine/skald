@@ -81,7 +81,7 @@ impl Project {
         }
         Ok(s)
     }
-    fn put_down(&mut self, file: &str) -> Result<()> {
+    pub(super) fn put_down(&mut self, file: &str) -> Result<()> {
         let path = within(&self.game, file)?;
         let f = self.files.get_mut(file).context("not open")?;
         let crlf = f.disk.as_ref().is_some_and(|d| d.crlf);
