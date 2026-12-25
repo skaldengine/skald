@@ -36,7 +36,7 @@ Action {
 
 ### The group `git`
 
-Versions of the game, as in the panel [Versions](editor.md#versions). They work, also while the game is open in the editor.
+Versions of the game, as in the panel [Versions](editor.md#versions). They are `skald git …` in a terminal and the tool `git` over MCP, and work while the game is open in the editor, too.
 
 | Command | |
 |---|---|
