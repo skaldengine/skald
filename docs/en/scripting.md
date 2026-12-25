@@ -426,7 +426,7 @@ For anything that lasts, collides or has a course of colors write an [effect](ef
 
 ## `store`
 
-`store.name = value` keeps numbers, texts, true, false and tables of them across scenes, deaths and restarts of the program. Assigning nil deletes the entry.
+`store.name = value` keeps numbers, texts, true, false and tables of them, at most 100 inside each other, across scenes, deaths and restarts of the program. Assigning nil deletes the entry.
 
 ```lua
 store.run = store.run or { number = 1, cards = {} }

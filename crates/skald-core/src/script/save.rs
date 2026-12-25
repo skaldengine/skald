@@ -3,7 +3,7 @@ use super::{
     R,
     access::{attempt, table_or, with},
     error::err,
-    store::settle,
+    store::{saveable, settle},
 };
 use crate::{save::Head, world::Goto};
 use mlua::{Lua, LuaSerdeExt, Table, Value, serde::SerializeOptions};
@@ -57,10 +57,14 @@ fn kept(lua: &Lua, key: String) -> R<Value> {
     v.map_or(Ok(Value::Nil), |v| lua.to_value_with(&v, plain().set_array_metatable(false)))
 }
 fn keep(lua: &Lua, (key, v): (String, Value)) -> R<()> {
+    saveable(&v, &key)?;
     let v: serde_json::Value = lua.from_value(v)?;
     with(lua, |w| w.saves.keep(&key, v))
 }
 fn write(lua: &Lua, (slot, o): (String, Option<Table>)) -> R<()> {
+    if let Some(o) = &o {
+        saveable(&o.get("info")?, "info")?;
+    }
     let o: WriteOpts = table_or(lua, o)?;
     settle(lua)?;
     attempt(lua, |w| {
@@ -96,6 +100,11 @@ fn read(lua: &Lua, slot: String) -> R<(Value, Value)> {
 /// `store`: angehobener Inhalt, sonst der aus der Datei
 fn load(lua: &Lua, (slot, store): (String, Option<Table>)) -> R<()> {
     let (head, saved) = attempt(lua, |w| w.saves.load(&slot).map_err(err))?;
+    if let Some(t) = &store {
+        for pair in t.pairs::<Value, Value>() {
+            saveable(&pair?.1, "store")?;
+        }
+    }
     let store = store.map(|t| lua.from_value(Value::Table(t))).transpose()?.unwrap_or(saved);
     with(lua, |w| w.goto = Some(Goto { scene: head.scene, seam: None, store: Some(store) }))
 }

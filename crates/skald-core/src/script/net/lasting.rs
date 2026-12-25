@@ -6,6 +6,7 @@ use super::{
         access::{Shared, V3, with},
         error::{bad, clean, err},
         game::{SEED, build, run},
+        store::saveable,
     },
     NetU, SharedNet,
     lift::{lift, lift_alone},
@@ -88,7 +89,9 @@ pub(super) fn spot(lua: &Lua, n: &SharedNet, figure: Option<u32>) -> Option<Spot
 pub(super) fn remember(lua: &Lua, n: &SharedNet, serial: u32, spot: Option<Spot>) {
     let read = || -> R<Option<serde_json::Value>> {
         let t = purses(lua)?.raw_get::<Option<Table>>(serial)?;
-        t.map(|t| lua.from_value(Value::Table(t))).transpose()
+        let Some(t) = t.map(Value::Table) else { return Ok(None) };
+        saveable(&t, "p.kept")?;
+        lua.from_value(t).map(Some)
     };
     // Es gilt weiter, was zuletzt gut war: Wegen eines falschen Wertes soll nicht die ganze Welt ungesichert bleiben
     let kept = read().unwrap_or_else(|e| {
