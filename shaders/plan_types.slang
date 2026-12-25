@@ -1,4 +1,5 @@
 #pragma once
+#include "scene_ref.slang"
 
 struct Strip {
     uint material;
@@ -12,10 +13,10 @@ struct PlanLine {
     uint color;
 };
 struct Plan {
-    uint* grid;
-    Strip* strips;
-    uint* colors;
-    PlanLine* lines;
+    Ref<uint> grid;
+    Ref<Strip> strips;
+    Ref<uint> colors;
+    Ref<PlanLine> lines;
     float2 from;
     float per_m;
     uint w;

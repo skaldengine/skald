@@ -34,7 +34,7 @@ fn base(kind: &str) -> Option<(usize, usize, bool)> {
     let one = |k: &str| match k {
         "float" | "f32" | "Vec" => Some((4, true)),
         "uint" | "int" | "u32" | "i32" => Some((4, false)),
-        "uint64_t" | "u64" => Some((8, false)),
+        "uint64_t" | "Address" | "u64" => Some((8, false)),
         "uint16_t" | "int16_t" | "u16" | "i16" => Some((2, false)),
         "half" => Some((2, true)),
         _ => None,
@@ -133,8 +133,10 @@ impl Code {
                     if line.is_empty() || line.iter().any(|w| *w == "static" || *w == "(") {
                         continue;
                     }
-                    let pointer = line.iter().any(|w| *w == "*");
-                    for one in line[1..].split(|w| *w == ",") {
+                    let view = ["Ref", "MeshRef"].contains(&line[0].as_str());
+                    let pointer = view || line.iter().any(|w| *w == "*");
+                    let from = if view { line.iter().position(|w| *w == ">").unwrap() + 1 } else { 1 };
+                    for one in line[from..].split(|w| *w == ",") {
                         let mut one = one.iter().skip_while(|w| **w == "*");
                         let name = one.next().unwrap();
                         let count: usize = one.filter_map(|w| w.parse::<usize>().ok()).product();
