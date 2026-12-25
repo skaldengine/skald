@@ -992,6 +992,8 @@ $ skald test                                  # lets the bots play
 
 In `skald dev` a changed script is read again as soon as the file is saved, and the scene begins anew. An error keeps the last picture on the screen with the file and the line. Correct the file, there is no need to start anything again.
 
+A mistake ends only what made it: the `go` it happened in, or this one call of a function given to `on` or `on_tick`. Everything else of the same step still runs, also the physics, and what players sent arrives. A server started with `skald host` writes the message down and goes on.
+
 ### When something is wrong
 
 | What you see | Why | What to do |

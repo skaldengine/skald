@@ -173,7 +173,12 @@ impl UserData for Ent {
             attempt(lua, |w| w.hang_on(t.0, p.0, bone.as_deref(), off, rot).map_err(err))
         });
         // Materialien tauschen, eine leere Tabelle gibt die alten zurück
-        m.add_method("paint", |lua, t, p: BTreeMap<String, String>| attempt(lua, |w| w.repaint(t.0, p).map_err(err)));
+        m.add_method("paint", |lua, t, p: BTreeMap<String, String>| {
+            attempt(lua, |w| {
+                w.garage.iter_mut().for_each(|g| g.repainted(t.0));
+                w.repaint(t.0, p).map_err(err)
+            })
+        });
         super::shade::thing(m);
         lamp::methods(m);
         super::decals::wiper(m);

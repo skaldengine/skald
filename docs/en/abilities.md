@@ -123,7 +123,7 @@ Space dashes twice in a row, then a charge comes back every three seconds. E spe
 | `sight` | true | The target has to be visible |
 | `cast` | 0 | Seconds before it happens |
 | `hold` | 0 | Channelled: goes on for so many seconds, or as long as the key is held |
-| `every` | 0.5 | Step of a channelled ability |
+| `every` | 0.5 | Step of a channelled ability, more than 0 |
 | `recover` | 0 | Seconds afterwards in which nothing else is possible |
 | `move` | 1 | Factor for the speed while casting |
 | `breaks` | `[]` | What interrupts casting: `"move"`, `"hurt"`, `"stun"` |
