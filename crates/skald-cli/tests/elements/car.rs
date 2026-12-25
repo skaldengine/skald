@@ -3,7 +3,7 @@ use serde_json::{Map, Value, json};
 use skald_core::{scene::object::Owner, script::declared};
 use std::path::{Path, PathBuf};
 
-const TREE: &str = "Outline";
+const TREE: &str = "Hierarchy";
 const FORM: &str = "Inspector";
 const STREET: &str = "scenes/street.toml";
 const CAR: &str = "prefabs/car.toml";

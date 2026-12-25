@@ -126,14 +126,14 @@ fn the_tree_draws_only_the_rows_that_are_seen() {
     let (_place, mut h) = street("many", &[("scenes/street.toml", &text)]);
     h.frames(4);
     let rows = |h: &Hand| {
-        let all = panel(h, "Outline").0;
+        let all = panel(h, "Hierarchy").0;
         let seen = all.iter().filter(|e| e.kind == "row" && e.visible).count();
         (all.iter().filter(|e| e.kind == "row").count(), seen)
     };
     let (drawn, seen) = rows(&h);
     assert!(seen > 10 && drawn <= seen + 2, "{drawn} rows for {seen}");
     pick(&mut h, "tree_2400/crown");
-    let tree = panel(&h, "Outline");
+    let tree = panel(&h, "Hierarchy");
     assert_eq!(tree.all("crown", Some("row")).len(), 1);
     assert_eq!(tree.all("tree_2400", Some("row")).len(), 1);
     let (drawn, seen) = rows(&h);
@@ -143,7 +143,7 @@ fn the_tree_draws_only_the_rows_that_are_seen() {
 fn a_row_is_dragged_renamed_switched_off_and_everything_goes_back() {
     let text = "[[object]]\nname = \"house\"\npos = [4, 0, 0]\n\n[[object]]\nname = \"lamp\"\npos = [5, 2, 0]\n";
     let (_place, mut h) = street("rows", &[("scenes/street.toml", text)]);
-    let row = |h: &Hand, name: &str| panel(h, "Outline").all(name, Some("row"))[0].rect;
+    let row = |h: &Hand, name: &str| panel(h, "Hierarchy").all(name, Some("row"))[0].rect;
     let (from, to) = (row(&h, "lamp").center(), row(&h, "house").center());
     h.drag(from, to - from);
     let now = |h: &Hand| h.shell.ed.docs.p.text("scenes/street.toml").unwrap();
@@ -154,7 +154,7 @@ fn a_row_is_dragged_renamed_switched_off_and_everything_goes_back() {
     h.key("Enter");
     assert!(now(&h).contains("house/lantern"), "{}", now(&h));
     pick(&mut h, "house/lantern");
-    let off = panel(&h, "Outline").all("lantern active", Some("checkbox"))[0].rect.center();
+    let off = panel(&h, "Hierarchy").all("lantern active", Some("checkbox"))[0].rect.center();
     h.click_at(off, PointerButton::Primary);
     assert!(now(&h).contains("active = false"), "{}", now(&h));
     (0..3).for_each(|_| h.key("Ctrl+Z"));

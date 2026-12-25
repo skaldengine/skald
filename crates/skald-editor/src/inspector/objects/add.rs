@@ -143,7 +143,7 @@ fn dropped(ui: &Ui, button: &egui::Response) -> Option<String> {
     DragAndDrop::clear_payload(ui.ctx());
     Some(name)
 }
-fn begin(cx: &mut Cx, sheet: &Sheet, word: &str) -> Option<Draft> {
+pub fn begin(cx: &mut Cx, sheet: &Sheet, word: &str) -> Option<Draft> {
     let component = match cx.ed.docs.p.components.find(word) {
         Ok(component) => component.clone(),
         Err(why) => {

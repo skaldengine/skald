@@ -1,7 +1,7 @@
-use super::tops;
+use super::{commands::named, found, run, tops};
 use crate::{editor::Editor, toast::Tone};
 use anyhow::{Context, Result};
-use skald_edit::{Item, Project, ThingId};
+use skald_edit::{Item, Project, ThingId, json};
 
 pub fn copy(ed: &mut Editor) -> bool {
     let items = tops(&ed.docs.p, ed.select.items());
@@ -40,6 +40,18 @@ fn source(p: &Project, item: Item) -> Option<String> {
 }
 pub fn is_objects(text: &str) -> bool {
     text.lines().any(|l| l.trim() == "[[object]]")
+}
+pub fn paste_below(ed: &mut Editor, parent: Item) {
+    let (file, parts) = (ed.stage_file(), crate::edits::clip::pieces(&ed.clip));
+    let new = ed.edit("Paste as child", |p| {
+        let (_, to) = named(p, parent)?;
+        let new = put(p, &file, &parts)?;
+        let answer = run(p, "object.move", &new, json!({ "to": to, "keep": "local" }))?;
+        Ok(found(p, &file, &answer))
+    });
+    if let Some(new) = new.filter(|new| !new.is_empty()) {
+        ed.select.set(new);
+    }
 }
 pub fn paste(ed: &mut Editor) -> bool {
     let file = ed.stage_file();

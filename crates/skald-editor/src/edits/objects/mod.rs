@@ -5,7 +5,7 @@ mod library;
 mod map;
 mod place;
 
-pub use clip::{copy, paste};
+pub use clip::{copy, is_objects, paste, paste_below};
 pub use commands::{
     MAKE, add_free, delete, group, is_copy, named, others, own_name, prefab, rename, select_all, twice, unpack,
 };

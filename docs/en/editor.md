@@ -169,7 +169,8 @@ A scene made of objects shows them as a tree, each below its parent. Scenes in t
 | Do | With |
 |---|---|
 | make an empty object, an empty child | Ctrl+Shift+N, Alt+Shift+N |
-| put the selection below a new object | Ctrl+G |
+| put the selection below a new object | Ctrl+Shift+G or Ctrl+G |
+| paste below the selected object | Ctrl+Shift+V |
 | give it another parent | drag it onto the parent. It stays where it stands, with Alt it keeps its numbers instead |
 | change the order | drag it between two rows |
 | copy with everything below, delete, rename | Ctrl+D, Delete, F2 |
@@ -199,7 +200,7 @@ At the top are the check mark, the name and what the object belongs to, `in taxi
 
 A field for an object takes one that you drag there from the tree, the crosshairs next to it open a list. With several objects selected you see the components they share. A dash means different values, a number you drag moves all of them by the same amount, and `+1` or `*2` in a field reckons with each.
 
-*Component* at the bottom lists what an object can have, with a search. Some need something first, a model its file, and ask for it. *New script …* there writes a script for a component of your own, adds it and opens it. A script dragged from the files onto an object does the same as choosing it in the list.
+*Component* at the bottom lists what an object can have, with a search. Some need something first, a model its file, and ask for it. *New script …* there writes a script for a component of your own, adds it and opens it. A script dragged from the files onto an object does the same as choosing it in the list. So does the menu *Component* at the top.
 
 A copy of a prefab that differs from it has one more line at the very bottom: *3 differences* lists them, each can be applied to the prefab or taken back. *Apply all* gives them to the prefab and with it to every copy, *Take all back* makes this copy like the prefab again.
 

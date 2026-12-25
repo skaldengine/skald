@@ -18,10 +18,17 @@ use crate::{
     editor::Cx,
     theme::{self, icons, widgets},
 };
-use egui::{RichText, ScrollArea, Ui};
+use egui::{Context, Id, RichText, ScrollArea, Ui};
 use sheet::Sheet;
 use skald_edit::Item;
 use std::sync::Arc;
+
+fn asked() -> Id {
+    Id::unique("a component to add")
+}
+pub fn ask_for(ctx: &Context, component: String) {
+    ctx.data_mut(|d| d.insert_temp(asked(), component));
+}
 
 #[derive(Default)]
 pub struct Form {
@@ -36,6 +43,10 @@ impl Form {
         }
         self.sheet = Sheet::read(&mut cx.ed.docs, items, self.sheet.take());
         let Some(sheet) = self.sheet.clone() else { return };
+        if let Some(word) = ui.data_mut(|d| d.remove_temp::<String>(asked())) {
+            filter.clear();
+            self.draft = add::begin(cx, &sheet, &word);
+        }
         head::ui(ui, cx, &sheet);
         ui.add_space(4.0);
         widgets::search(ui, filter, "Filter the fields");
