@@ -1,11 +1,9 @@
-//! `fx:bolt`: Blitz zwischen zwei Punkten, mit Seitenästen und eigenem Licht.
 use super::ribbon::{Glow, Kind, Quad, Ribbon, hue};
 use crate::scene::Rng;
 use glam::Vec3;
 use serde::Deserialize;
 use skald_render::Shade;
 
-/// Blitz zwischen zwei Punkten
 #[derive(Clone, Deserialize, Debug)]
 #[serde(default, deny_unknown_fields)]
 pub struct BoltDesc {
@@ -15,11 +13,8 @@ pub struct BoltDesc {
     pub color: [f32; 4],
     pub width: f32,
     pub life: f32,
-    /// Wie weit er in Metern ausschlägt
     pub jag: f32,
-    /// Wie stark er seine Umgebung beleuchtet, 0 = gar nicht
     pub light: f32,
-    /// Shader des Spiels statt des Aussehens der Engine, und seine Werte
     pub shader: String,
     pub values: Shade,
 }
@@ -43,13 +38,11 @@ pub(super) struct Bolt {
     t: f32,
     seed: u64,
 }
-/// Ein Ast: gezackte Linie von `from` nach `to`
 struct Branch {
     from: Vec3,
     to: Vec3,
     jag: f32,
     width: f32,
-    /// Helligkeit im Verhältnis zum Hauptast
     bright: f32,
 }
 impl Bolt {
@@ -61,7 +54,6 @@ impl Bolt {
         self.t += dt;
         self.t < self.d.life
     }
-    /// Eines am Einschlag, eines weiter oben
     pub fn lights(&self) -> Option<[Glow; 2]> {
         let d = &self.d;
         let ((c, p), k) = (hue(d.color), (1.0 - self.t / d.life).max(0.0) * d.light);
@@ -71,7 +63,6 @@ impl Bolt {
     pub fn draw(&self, out: &mut Ribbon, cam: Vec3) {
         let d = &self.d;
         out.wear(&d.shader, &d.values);
-        // Alle paar hundertstel Sekunden springt der Blitz in eine neue Form
         let mut r = Rng(self.seed.wrapping_add((self.t / 0.045) as u64 * 7919) | 1);
         let main = Branch { from: d.from, to: d.to, jag: d.jag, width: d.width, bright: 1.0 };
         let main = self.branch(out, cam, main, &mut r);
@@ -87,7 +78,6 @@ impl Bolt {
             self.branch(out, cam, Branch { from, to, jag: d.jag * 0.45, width: d.width * 0.5, bright: 0.45 }, &mut r);
         }
     }
-    /// Zeichnet einen Ast und gibt seine Punkte zurück.
     fn branch(&self, out: &mut Ribbon, cam: Vec3, b: Branch, r: &mut Rng) -> Vec<Vec3> {
         let p = b.zigzag(r);
         let fade = (1.0 - self.t / self.d.life).clamp(0.0, 1.0);
@@ -113,7 +103,6 @@ impl Bolt {
     }
 }
 impl Branch {
-    /// Immer wieder in der Mitte knicken, jedes Mal schwächer
     fn zigzag(&self, r: &mut Rng) -> Vec<Vec3> {
         let mut p = vec![self.from, self.to];
         let mut j = self.jag;

@@ -1,7 +1,3 @@
-"""Writes the model as .glb into art/blender/ of the game and lets skald import it beside Blender's own work.
-
-A running `skald dev` or `skald edit` watches the folder of the game and shows the new model by itself."""
-
 import os
 import subprocess
 import tempfile
@@ -13,13 +9,10 @@ from bpy.app.handlers import persistent
 
 from . import settings, where
 
-# Where the .glb files go. Skald neither watches nor ships the folder art of a game
 FOLDER = ("art", "blender")
 
 
 class Status:
-    """What the panel shows"""
-
     text, lines, good = "", [], True
 
 
@@ -30,7 +23,6 @@ class Order:
 
     def start(self):
         self.output = tempfile.TemporaryFile()
-        # On Windows a console window would open for every import
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
         self.process = subprocess.Popen(
             self.call, stdin=subprocess.DEVNULL, stdout=self.output, stderr=subprocess.STDOUT, creationflags=flags
@@ -46,12 +38,10 @@ class Order:
         tell()
 
 
-# Orders, and what became of them since the last save
 waiting, running, done = [], [], []
 
 
 def tell():
-    """A failure among many models must not be hidden by the one that came after it"""
     bad = [d for d in done if not d[1]]
     names = ", ".join(d[0] for d in bad or done)
     front = (lambda n: f"{n}: ") if len(done) > 1 else (lambda _: "")
@@ -67,13 +57,11 @@ def say(text, good=True, lines=()):
                 a.tag_redraw()
 
 
-# ---- What becomes of the file
 def meshes(objects):
     return [o for o in objects if o.type == "MESH" and o.visible_get()]
 
 
 def plan(scene):
-    """Name of the file, objects in it, options for the exporter and for skald"""
     s = scene.skald
     blend = os.path.splitext(os.path.basename(bpy.data.filepath))[0]
     name = where.file_name(s.name or blend)
@@ -90,8 +78,6 @@ def plan(scene):
 
 
 def export(context, path, objects, more):
-    """Returns what has to be said about it"""
-    # With shape keys the exporter cannot apply modifiers: it would lose the shapes
     shaped = next((o.name for o in objects if o.data.shape_keys), None)
     kept = shaped and any(m.type != "ARMATURE" and m.show_viewport for o in objects for m in o.modifiers)
     want = {
@@ -109,10 +95,8 @@ def export(context, path, objects, more):
         raise RuntimeError("Turn on the add-on 'glTF 2.0 format' in the preferences, Skald needs it") from e
     if lost := [k for k in more if k not in known]:
         raise RuntimeError(f"The glTF add-on of this Blender is too old, it does not know {', '.join(lost)}")
-    # The exporter leaves edit mode. Who saves in the middle of their work wants to go on there
     active = context.view_layer.objects.active
     mode = active.mode if active else "OBJECT"
-    # The old file stays until the new one is complete
     side = os.path.join(os.path.dirname(path), f".{os.path.basename(path)}")
     try:
         bpy.ops.export_scene.gltf(filepath=side, **{k: v for k, v in want.items() if k in known})
@@ -125,9 +109,7 @@ def export(context, path, objects, more):
     return [f"Modifiers are not applied, because {shaped} has shape keys"] if kept else []
 
 
-# ---- Into the game
 def send(context):
-    """Raises an error with a sentence that says what is missing"""
     s = context.scene.skald
     if not bpy.data.filepath:
         raise RuntimeError("Save this file first, the model gets its name from it")
@@ -147,7 +129,6 @@ def send(context):
         path = os.path.join(folder, f"{name}.glb")
         notes = export(context, path, objects, more)
         call = [program, "--game", str(game), "import", path, *call, *where.words(s.options)]
-        # Saved twice in a row: the older order has nothing to do any more
         waiting[:] = [w for w in waiting if w.name != name]
         waiting.append(Order(name, call, notes))
     say(f"Importing {todo[0][0] if len(todo) == 1 else f'{len(todo)} models'} …")
@@ -159,7 +140,6 @@ def send(context):
 
 
 def tick():
-    """One import after the other. Returns when to look again, None if everything is done"""
     if running:
         if running[0].process.poll() is None:
             return 0.2

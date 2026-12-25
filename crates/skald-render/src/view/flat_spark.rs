@@ -1,5 +1,3 @@
-//! Teilchen einer 2D-Szene. Das Spiel nennt nur die Stöße, wo jedes Teilchen gerade ist, rechnet die Karte aus der
-//! Zeit. Gegenstück: shaders/flat_spark.slang
 use super::effects::{EffectBatch, EffectKind, HIT_DIE, LOOK_SMOKE, PALETTE, STEPS};
 use bytemuck::{Pod, Zeroable};
 
@@ -12,7 +10,6 @@ pub struct SparkKind {
     pub palette_n: u32,
     pub look: u32,
     pub hit: u32,
-    /// Leuchtet selbst, verdeckt nichts und liegt nicht im Licht der Szene
     pub hot: u32,
     pub gravity: f32,
     pub drag: f32,
@@ -30,7 +27,6 @@ impl SparkKind {
             palette: k.palette,
             palette_n: k.palette_n.min(PALETTE as u32),
             look: k.look,
-            // Darüber liegen Schalter für Wasser und Kinder
             hit: Some(k.flags & 7).filter(|h| *h <= HIT_DIE).unwrap_or(0),
             hot: (k.lit < 0.5 && k.look != LOOK_SMOKE) as u32,
             gravity: k.gravity,
@@ -42,7 +38,6 @@ impl SparkKind {
             bounce: k.bounce,
         }
     }
-    /// Fällt es irgendwann auf den Boden?
     pub fn lands(&self) -> bool {
         self.hit > 0 && self.gravity > 0.0
     }
@@ -52,12 +47,9 @@ impl SparkKind {
 pub struct SparkBurst {
     pub rot: [f32; 4],
     pub tint: [f32; 4],
-    /// Ab der Bildmitte
     pub pos: [f32; 3],
-    /// Nummer seines ersten Teilchens in diesem Bild
     pub first: u32,
     pub step: [f32; 3],
-    /// Stelle in [`SparkView::kinds`]
     pub kind: u32,
     pub area: [f32; 3],
     pub shape: u32,
@@ -69,11 +61,9 @@ pub struct SparkBurst {
     pub span: f32,
     pub outward: f32,
     pub seed: u32,
-    /// Höhe des Bodens darunter, ab der Bildmitte
     pub low: f32,
 }
 impl SparkBurst {
-    /// `age`: Sekunden seit der Entstehung
     pub fn new(b: &EffectBatch, age: f32) -> Self {
         Self {
             rot: b.rot,
@@ -96,14 +86,11 @@ impl SparkBurst {
         }
     }
 }
-/// Alles, was in einem Bild fliegt
 #[derive(Clone, Debug, Default)]
 pub struct SparkView {
     pub kinds: Vec<SparkKind>,
     pub bursts: Vec<SparkBurst>,
-    /// Zahl aller Teilchen
     pub count: u32,
-    /// Ebene, auf der sie liegen
     pub layer: u32,
 }
 

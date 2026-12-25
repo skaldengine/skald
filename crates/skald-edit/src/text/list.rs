@@ -1,7 +1,5 @@
-//! Einträge in eine Liste einfügen, ohne ihre Form zu ändern: eine Zeile je Eintrag bleibt eine Zeile je Eintrag.
 use toml_edit::{Array, Decor, InlineTable, RawString, Value};
 
-/// `v` wird der Eintrag Nummer `i`. Kommentare bleiben hinter dem Eintrag, hinter dem sie stehen
 pub fn insert(a: &mut Array, i: usize, mut v: Value) {
     let n = a.len();
     if let Some(t) = v.as_inline_table_mut() {
@@ -9,7 +7,6 @@ pub fn insert(a: &mut Array, i: usize, mut v: Value) {
     }
     let prefix = |v: &Value| v.decor().prefix().and_then(|p| p.as_str()).unwrap_or_default().to_string();
     let suffix = |v: &Value| v.decor().suffix().and_then(|p| p.as_str()).unwrap_or_default().to_string();
-    // Einrückung wie bei den anderen: ab dem letzten Zeilenumbruch
     let lead = a.iter().last().map(&prefix).unwrap_or_default();
     let lead = lead.rfind('\n').map_or(String::from(if n == 0 { "" } else { " " }), |k| lead[k..].into());
     if i < n {
@@ -22,7 +19,6 @@ pub fn insert(a: &mut Array, i: usize, mut v: Value) {
         }
         return;
     }
-    // Hinter dem letzten: Was dort bis zur Klammer steht, bleibt am Ende
     let rest = a.trailing().as_str().unwrap_or_default().to_string();
     let last = a.iter().last().map(&suffix).unwrap_or_default();
     let tail = if last.contains('\n') { last.clone() } else { String::new() };
@@ -38,33 +34,25 @@ pub fn insert(a: &mut Array, i: usize, mut v: Value) {
     a.push_formatted(v);
     a.set_trailing(close);
 }
-/// Eintrag Nummer `i` herausnehmen, mit seinen Kommentaren. Die der anderen bleiben bei ihnen
 pub fn remove(a: &mut Array, i: usize) {
     let mut l = Items::take(a);
     l.all.remove(i);
     l.give(a);
 }
-/// Eintrag `from` ist danach Nummer `to`, seine Kommentare gehen mit
 pub fn shift(a: &mut Array, from: usize, to: usize) {
     let mut l = Items::take(a);
     let one = l.all.remove(from);
     l.all.insert(to, one);
     l.give(a);
 }
-/// Eine Liste in Einträge zerlegt: was über jedem steht, er selbst, und der Kommentar hinter ihm. Für `toml_edit` gehört
-/// der schon zum nächsten.
 struct Items {
-    /// Hinter der ersten Klammer in derselben Zeile
     open: String,
     all: Vec<(String, Value, String)>,
-    /// Abstand vor jeder Stelle, ohne Kommentare
     space: Vec<String>,
-    /// Vor der letzten Klammer
     close: String,
 }
 impl Items {
     fn take(a: &mut Array) -> Self {
-        // Bis zum Ende der Zeile gehört es zum Eintrag davor, danach zum nächsten
         let cut = |t: String| match t.find('\n') {
             Some(k) => (t[..k].to_string(), t[k..].to_string()),
             None => (String::new(), t),
@@ -87,14 +75,12 @@ impl Items {
         Self { open, all, space, close: lead }
     }
     fn give(self, a: &mut Array) {
-        // Hinter einem Kommentar muss eine neue Zeile kommen
         let join = |note: String, next: &str| {
             let gap = if note.contains('#') && !next.starts_with('\n') { "\n" } else { "" };
             note + gap + next
         };
         let mut before = self.open;
         for ((lead, mut v, note), space) in self.all.into_iter().zip(self.space) {
-            // Nur Abstand? Den bestimmt die Stelle, nicht der Eintrag
             let lead = if lead.contains('#') { lead } else { space };
             *v.decor_mut() = Decor::new(join(before, &lead), "");
             a.push_formatted(v);
@@ -104,7 +90,6 @@ impl Items {
         a.set_trailing(if a.is_empty() && end.trim().is_empty() { String::new() } else { end });
     }
 }
-/// Schlüssel wie beim Nachbarn, ohne einen steht vorn, woran man den Eintrag erkennt
 fn order(t: &mut InlineTable, like: Option<&InlineTable>) {
     const FIRST: [&str; 4] = ["t", "name", "kind", "sound"];
     let place = |k: &str| match like {

@@ -1,6 +1,3 @@
-"""Gemalte Hintergründe: Wald in mehreren Tiefen, jeder Streifen wiederholt sich waagerecht. Dunst kommt von der Ebene
-der Szene, hier liegt nur Form und ein wenig Licht von oben."""
-
 import numpy as np
 
 from brush import curve
@@ -8,7 +5,6 @@ from core import blend, cells, fbm, noise, ramp, smooth
 
 
 def wrap_strokes(w, h, lines):
-    """Größte Deckung vieler Striche auf einer Fläche, die sich nach `w` wiederholt. lines: (Punkte, Breiten)"""
     out = np.full((h, w), 40.0, np.float32)
     for pts, widths in lines:
         line = np.array(curve(pts, 8))
@@ -30,7 +26,6 @@ def wrap_strokes(w, h, lines):
 
 
 def tree(rng, x, base, tall, thick, reach):
-    """Stamm mit Ästen als Striche"""
     lean = rng.uniform(-0.12, 0.12) * tall
     crook = rng.uniform(-0.05, 0.05) * tall
     pts = [
@@ -41,7 +36,6 @@ def tree(rng, x, base, tall, thick, reach):
     ]
     out = [(pts, [thick * 1.7, thick, thick * 0.78, thick * 0.5])]
     for k in (-1, 1, -1, 1, 1):
-        # Wurzeln
         far = rng.uniform(1.6, 3.6) * thick
         out.append(
             (
@@ -81,7 +75,6 @@ def tree(rng, x, base, tall, thick, reach):
 
 
 def crowns(w, h, rng, count, size, low, high, base):
-    """Laub: Wolken aus vielen Blättern, deren Rand das Rauschen zerfranst"""
     y, x = np.mgrid[0:h, 0:w] + 0.5
     d = np.full((h, w), 99.0)
     for _ in range(count):
@@ -91,14 +84,12 @@ def crowns(w, h, rng, count, size, low, high, base):
         d = np.minimum(d, (np.hypot(dx / a, (y - cy) / b) - 1) * b)
     n = max(int(w / base), 1)
     leaf = fbm(x * n / w, y * n / w, 4, n, 3)
-    # Einzelne Blätter am Rand: kleine Zellen, die ganz dazugehören oder gar nicht
     m = max(int(w / 9), 1)
     near, _, ident = cells(x * m / w, y * m / w, m, 6)
     return d + (leaf - 0.5) * size * 0.95 + (ident - 0.5) * 16 + near * 5
 
 
 def strip(w, h, seed, trees, thick, reach, ground, colors, crown=None, light=0.35, fern=0):
-    """Ein Streifen Wald, Zeile 0 oben. ground: Höhe des Bodens am unteren Rand in Punkten"""
     rng = np.random.default_rng(seed)
     y, x = np.mgrid[0:h, 0:w] + 0.5
     lines = []
@@ -135,18 +126,15 @@ def strip(w, h, seed, trees, thick, reach, ground, colors, crown=None, light=0.3
         c = crowns(w, h, rng, count, size, low, high, size * 0.45)
         k = smooth(1.0, -1.0, c)
         a = np.maximum(a, k)
-        # Laub: helle Blätter obenauf, innen Schatten
         n = max(w // 16, 1)
         spots = fbm(x * n / w, y * n / w, 3, n, 11) - 0.5
         grain, rim = grain * (1 - k) + spots * 0.9 * k, rim * (1 - k * 0.7) + smooth(-14, -2, c) * k * 0.12
-    # Von oben fällt Licht herein, an den Stämmen läuft es als Rand herunter
     v = light * smooth(h, h * 0.1, y) + 0.25 + grain * 0.35 + rim
     v = v + smooth(6, 0, np.abs(y - hill - 2)) * 0.18
     return colors, v, a
 
 
 def moon(size=512):
-    """Mond mit weitem Hof, zum Aufhellen"""
     y, x = (np.mgrid[0:size, 0:size] + 0.5) / size * 2 - 1
     r = np.hypot(x, y)
     disc = smooth(0.305, 0.295, r)

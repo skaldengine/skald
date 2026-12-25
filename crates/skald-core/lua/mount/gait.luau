@@ -1,11 +1,8 @@
--- Reittiere am Boden: Es hat Schwung, wird in engen Bögen und an Hängen langsamer, springt über Hindernisse und
--- verweigert vor Wänden und Abgründen. Gehört zu skald/mount.
 local G = {}
-local STRIDE = 0.75 -- so weit liegen die Stellen auseinander, an denen es den Boden vor sich prüft
+local STRIDE = 0.75
 
 local function floor(p, y) return world:ground(p.x, p.z, y) end
 
--- Oberkante dessen, was der Strahl traf. nil: höher, als es springt
 local function top(h, hit, d, low, high)
     local best = low
     for _, k in { 0.04, 0.15, 0.32 } do
@@ -13,19 +10,15 @@ local function top(h, hit, d, low, high)
         best = math.max(best, floor(p, low + high + 0.2))
     end
     if best - low > 0.15 then return best - low end
-    -- Von oben war nichts zu finden: eine dünne Stange oder eine hohe Wand
     local over = world:ray(h.e.pos + UP * (high + 0.2), d, hit.dist + 1.2)
     return if over then nil else high * 0.85
 end
 
--- Was steht in Richtung `d` bis `look` Meter im Weg? nil, oder { kind, far } mit kind = "jump" (rise), "gap" (wide),
--- "drop" (deep), "water" oder "wall"
 function G.ahead(h, d, look)
     local e, o = h.e, h.o
     local p, high = e.pos, o.high
     local old = floor(p, p.y + 0.4)
     local rise = clamp((floor(p + d * look * 0.5, p.y + 1.5) - old) / (look * 0.5), -0.7, 0.7)
-    -- Knapp über dem, was es noch als Stufe nimmt
     local eye = p + UP * 0.37 * e.scale
     local hit = world:ray(eye, vector.normalize(d + UP * rise), look)
     local near = if hit and hit.normal.y < 0.6 then hit.dist else math.huge
@@ -53,19 +46,16 @@ function G.ahead(h, d, look)
     return { kind = "wall", far = near }
 end
 
--- Absprung mit `up` m/s nach oben
 local function leap(h, up)
     h.e.jump, h.s.hop, h.s.air = up, 0, 0.001
     h:tell("jump", { speed = h.s.speed })
 end
 local function lift(h, high) return math.sqrt(2 * h.e.gravity * high) end
 
--- Vor einem Hindernis: springen, darauf zu laufen oder anhalten. Gibt das neue Wunschtempo zurück
 local function meet(h, b, want, urged)
     local s, o, g = h.s, h.o, h.e.gravity
     local dares = urged and (o.auto or s.hop > 0) and not h.e.swimming
     if dares and b.kind == "jump" then
-        -- Schnell genug für diese Höhe? Der höchste Punkt liegt über dem Hindernis
         local up, need = lift(h, b.rise + 0.3), 1.6 + b.rise * 2.2
         if s.speed >= need * 0.95 then
             if b.far <= math.max(s.speed * up / g, 1.1) then leap(h, up) end
@@ -91,7 +81,6 @@ local function meet(h, b, want, urged)
     return math.min(want, most)
 end
 
--- So schnell will sein Reiter
 local function pace(h, push, c, dt)
     local s, o = h.s, h.o
     if c.rein then
@@ -114,7 +103,6 @@ function G.breathe(h, hard, dt)
     end
 end
 
--- Kam es wirklich voran? Wer im Galopp gegen etwas prallt, wird gestoppt
 local function bumped(h, dt)
     local s, e = h.s, h.e
     local gone = if s.was then vector.magnitude(flat(e.pos - s.was)) / dt else s.speed
@@ -126,7 +114,6 @@ local function bumped(h, dt)
     if speed > h.o.crash then h:crash(speed) end
 end
 
--- way: Richtung in der Welt, Länge 0 bis 1. c = { sprint, walk, jump, rein = { x, y } }
 function G.go(h, way, dt, c)
     local e, s, o = h.e, h.s, h.o
     local d = dir_of(e.yaw)
@@ -152,7 +139,6 @@ function G.go(h, way, dt, c)
     elseif push >= 0.1 then
         off = wrap(yaw_to(v3(), way) - e.yaw)
     end
-    -- Bergauf kostet es Kraft, steil bergab geht es vorsichtig
     local grade = (floor(e.pos + d * 1.6, e.pos.y + 1.2) - floor(e.pos - d, e.pos.y + 1.2)) / 2.6
     want *= if grade > 0 then clamp(1.05 - grade * 1.1, 0.3, 1) else clamp(1.25 + grade * 1.3, 0.4, 1)
     if e.swimming then want = math.min(want, o.swim) end
@@ -162,7 +148,6 @@ function G.go(h, way, dt, c)
     elseif turned > 50 then
         want *= 0.6
     end
-    -- Je schneller, desto weiter der Bogen
     local rate = math.min(o.turn, math.deg(o.agile / math.max(s.speed, 0.5)))
     if e.swimming then rate *= 0.6 end
     s.bend = damp(s.bend, clamp(off * 3, -rate, rate), 5, dt)
@@ -182,7 +167,6 @@ function G.go(h, way, dt, c)
             end
         end
     end
-    -- Zügel lang heißt auslaufen, ein Hindernis heißt bremsen
     local slow = if b or not urged then o.brake else o.brake * 0.6
     s.speed += clamp(want - s.speed, -slow * dt, o.push * dt)
     if want <= 0 and s.speed < 0.05 then s.speed = 0 end

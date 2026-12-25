@@ -1,9 +1,5 @@
-// Strömungsgitter, dritter Schritt: Der Druck gleicht aus, was sich staut. Dadurch rollt Rauch an Decken entlang, um
-// Hindernisse herum und durch Türen.
 #include "flow_types.slang"
 
-/// Abwechselnd die Hälfte der Zellen wie auf einem Schachbrett, an Ort und Stelle und ein Stück über das Ziel hinaus.
-/// pc.turn: welche Hälfte
 [shader("compute")] [numthreads(4, 4, 4)]
 void flow_press(uint3 id: SV_DispatchThreadID) {
     uint3 n = pc.g->n;
@@ -13,7 +9,6 @@ void flow_press(uint3 id: SV_DispatchThreadID) {
     uint row = n.x, slice = n.x * n.y, i = (c.z * n.y + c.y) * n.x + c.x;
     uint open = pc.g->walls[i] >> 8 & OPEN_ALL;
     float sum = 0, count = 0;
-    // Draußen ist der Druck null, und dorthin ist es offen
     if ((open & OPEN_W) != 0) {
         count++;
         if (c.x > 0) sum += press[i - 1];
@@ -41,7 +36,6 @@ void flow_press(uint3 id: SV_DispatchThreadID) {
     press[i] = count > 0 ? lerp(press[i], (sum - press[slice * n.z + i]) / count, 1.6) : 0;
 }
 
-/// Druck abziehen. a: Luft, b: Luft neu, in w der Druck fürs nächste Mal
 [shader("compute")] [numthreads(4, 4, 4)]
 void flow_settle(uint3 id: SV_DispatchThreadID) {
     uint3 n = pc.g->n;

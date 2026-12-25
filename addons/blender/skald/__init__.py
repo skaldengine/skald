@@ -1,5 +1,3 @@
-"""Skald: every save in Blender brings the model into the game. The panel is in the sidebar of the 3D view (N)."""
-
 import bpy
 
 from . import panel, send, settings

@@ -1,8 +1,4 @@
-"""Gegossene und getriebene Teile der Rüstung: Brustpanzer mit Drachenrelief, Tierkopf (Schulter, Knie, Gürtel), Arm-
-und Beinschienen, Handschuh, Stiefel.
-python art/held_ruestung.py <Teil aus KASTEN> [Raster]   zeichnet ein Teil nach cache/bilder/a.png"""
-
-import held_form  # zuerst: stellt ein, wie viel gerechnet wird, bevor numpy geladen ist
+import held_form
 
 import os
 import sys

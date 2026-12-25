@@ -1,4 +1,3 @@
-//! Knoten mit ihrer Lage, dazu Lampen, Kameras und die gröberen Fassungen einer Gruppe.
 use super::{Build, name, three};
 use anyhow::Result;
 use glam::{Quat, Vec3};
@@ -8,7 +7,6 @@ use ufbx::{ElementType, Exporter, Light, LightType, Node, ProjectionMode};
 impl<'a> Build<'a> {
     pub fn nodes(&mut self) -> Result<()> {
         let scene: &'a ufbx::Scene = self.scene;
-        // Die Nummer eines Knotens ist in Eingabe und Ausgabe dieselbe
         let mut all: Vec<Value> = vec![];
         for n in &scene.nodes {
             let mut j = node(n);
@@ -30,7 +28,6 @@ impl<'a> Build<'a> {
         let mut lights = vec![];
         for (i, n) in scene.nodes.iter().enumerate() {
             let Some(l) = n.light.as_ref().and_then(|l| self.lamp(l)) else { continue };
-            // Lampen scheinen in glTF nach −z, hier meistens nach −y
             let to = Vec3::from(three(&n.light.as_ref().map_or(ufbx::Vec3::default(), |l| l.local_direction)));
             let turn = Quat::from_rotation_arc(Vec3::NEG_Z, to.normalize_or(Vec3::NEG_Y));
             lights.push(l);
@@ -43,7 +40,6 @@ impl<'a> Build<'a> {
             let Some(c) = n.camera.as_ref().filter(|c| c.projection_mode == ProjectionMode::Perspective) else {
                 continue;
             };
-            // Kameras schauen in FBX nach +x
             let turn = Quat::from_rotation_y(-std::f32::consts::FRAC_PI_2);
             cameras.push(json!({"type": "perspective", "perspective": {"yfov": c.field_of_view_deg.y.to_radians()}}));
             let own = json!({"name": name(&n.element), "rotation": turn.to_array(), "camera": cameras.len() - 1});
@@ -59,7 +55,6 @@ impl<'a> Build<'a> {
     }
     fn lamp(&mut self, l: &Light) -> Option<Value> {
         let blender = matches!(self.scene.metadata.exporter, Exporter::BlenderBinary | Exporter::BlenderAscii);
-        // Blender schreibt Watt, das ist ein Vielfaches von Lumen. Andere schreiben Prozent von irgendetwas
         let candela = if blender { 683.0 / (4.0 * std::f64::consts::PI) } else { 100.0 };
         if !blender {
             self.note("FBX does not say how bright a lamp is in candela. Check the power of the lamps in the prefab");
@@ -80,7 +75,6 @@ impl<'a> Build<'a> {
         Some(j).filter(|_| l.intensity > 0.0 && l.cast_light)
     }
 }
-/// Ein neuer Knoten unter dem Knoten `at`
 fn hang(all: &mut Vec<Value>, at: usize, new: Value) {
     let own = all.len();
     all.push(new);

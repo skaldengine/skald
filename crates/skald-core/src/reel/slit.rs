@@ -1,11 +1,9 @@
-//! Risse im Band: welche Bindungen klafften und wie weit, ein Eintrag je Änderung. Vor dem ersten war alles heil.
 use crate::world::{hurt_of, levels};
 use std::{
     collections::{BTreeMap, VecDeque},
     iter::empty,
 };
 
-/// Die Risse eines Dings
 #[derive(Default)]
 pub(super) struct Slits(VecDeque<(f32, Box<[(u32, u8)]>)>);
 impl Slits {
@@ -19,7 +17,6 @@ impl Slits {
         let k = self.0.partition_point(|k| k.0 <= t);
         k.checked_sub(1).map_or(&[][..], |k| &self.0[k].1[..])
     }
-    /// Was nur noch vor `old` galt, wird nicht mehr gebraucht
     pub fn forget(&mut self, old: f32) {
         while self.0.get(1).is_some_and(|k| k.0 < old) {
             self.0.pop_front();
@@ -28,7 +25,6 @@ impl Slits {
             self.0.pop_front();
         }
     }
-    /// Was nach `t` kam, war falsch
     pub fn undo(&mut self, t: f32) {
         while self.0.back().is_some_and(|k| k.0 > t) {
             self.0.pop_back();
@@ -38,7 +34,6 @@ impl Slits {
         self.0.iter().map(|k| size_of_val(k) + size_of_val(&*k.1)).sum()
     }
 }
-/// Dinge, die noch ganz sind und doch schon klaffen, nach Nummer
 #[derive(Default)]
 pub(super) struct Cracks(BTreeMap<u32, Slits>);
 impl Cracks {
@@ -59,7 +54,6 @@ impl Cracks {
         self.0.values_mut().for_each(|s| s.forget(old));
         self.0.retain(|_, s| !s.0.is_empty());
     }
-    /// Schäden zur Zeit `t`, wie die Welt sie sich merkt
     pub fn at(&self, t: f32) -> BTreeMap<u32, Vec<f32>> {
         let one = |(id, s): (&u32, &Slits)| {
             let all = s.at(t);

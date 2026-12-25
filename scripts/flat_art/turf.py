@@ -1,6 +1,3 @@
-"""Gemalte Kacheln: dunkle Erde mit weichem Moos obenauf, für `auto = "blob"`. Nach innen wird alles ruhig und fast
-schwarz: Dort endet das Licht, und keine Fuge fällt auf."""
-
 import numpy as np
 
 from brush import circle, stroke
@@ -13,7 +10,6 @@ DARK = 0.10
 
 
 def edge(t, seed, amount):
-    """Unruhige Kante, nach einer Kachel dieselbe"""
     z = np.zeros_like(t) + 0.37
     a = noise(t / 24, z + seed, S // 24, seed) - 0.5
     b = noise(t / 8, z + seed * 2, S // 8, seed + 3) - 0.5
@@ -21,7 +17,6 @@ def edge(t, seed, amount):
 
 
 def solid(x, y, w, h):
-    """Tiefe unter der Oberfläche und Tiefe unter der oberen Kante"""
     left, right = x - 3 - edge(y, 1, 7), w - 3 - edge(y, 2, 7) - x
     top, low = y - 3 - edge(x, 3, 5), h - 4 - edge(x, 4, 9) - y
     dx, dy = np.minimum(left, right), np.minimum(top, low)
@@ -31,7 +26,6 @@ def solid(x, y, w, h):
 
 
 def earth(x, y, d, up, seed=0):
-    """Farbe und Höhe: am Rand Steine im Lehm, innen Ruhe"""
     near, gap, ident = cells(x / 24, y / 24, 4, seed)
     clay = fbm(x / 12, y / 12, 4, 8, seed + 1)
     fade = smooth(47, 16, d)
@@ -44,10 +38,8 @@ def earth(x, y, d, up, seed=0):
 
 
 def moss(x, y, top, d, c, h, seed=0):
-    """Polster auf der oberen Kante, das in Zotteln herunterhängt"""
     z = np.zeros_like(x) + 0.5
     long = 10 + 10 * noise(x / 16, z, S // 16, seed + 8) + 7 * noise(x / 6, z, S // 6, seed + 9)
-    # Zotteln: spitze Bögen
     lock = np.abs(((x + 6 * noise(x / 24, z + 4, S // 24, seed)) % 12) / 6 - 1)
     long = long + 9 * (1 - lock) ** 0.8 - 4
     k = smooth(1.5, -1.5, top - long)
@@ -88,7 +80,6 @@ def cell(w, h, kind, seed=0):
 
 
 def inside(n=4, seed=0):
-    """Tiefes Inneres: kaum sichtbare Brocken, am Rand wie die Kanten"""
     size = n * S
     y, x = np.mgrid[0:size, 0:size] + 0.5
     near, gap, ident = cells(x / 48, y / 48, size // 48, seed + 20)
@@ -103,7 +94,6 @@ def inside(n=4, seed=0):
 
 
 def grass(seed, blades=11, tall=(26, 66)):
-    """Büschel zum Aufsetzen, eine Kachel groß"""
     from brush import Sheet
 
     rng = np.random.default_rng(seed)
@@ -123,7 +113,6 @@ def grass(seed, blades=11, tall=(26, 66)):
 
 
 def planks():
-    """Durchlässiger Steg aus drei Kacheln: ein Ast mit Moos"""
     from brush import Sheet, limb
 
     s = Sheet(3 * S, S, 2)
@@ -140,7 +129,6 @@ def planks():
 
 
 def sheets():
-    """Alle Kacheln: 6 breit für Block und Inneres, darunter Schrägen, Steg und Gras"""
     c = np.zeros((6 * S, 6 * S, 4))
     n = np.zeros((6 * S, 6 * S, 4)) + [0.5, 0.5, 1, 1]
 

@@ -1,4 +1,3 @@
-//! Eine Stadt: Leben, Bücher, Wiederholbarkeit, Bauen, Speichern.
 use glam::Vec2;
 use skald_sim::{
     Flat, Sim, SimDesc,
@@ -74,7 +73,6 @@ fn again_and_from_a_save() {
     days(&mut c, 1.0);
     assert_eq!(a.checksum(), c.checksum(), "it goes on as if nothing had happened");
     assert!(Sim::load(a.desc.clone(), &Flat, &bytes[..bytes.len() / 2]).is_err());
-    // Ein neueres Spiel mit einer Hausart und einer Ware mehr, und ohne die Brauerei
     let t = text().replace("[building.brewery]", "[building.attic]").replace("\"brewery\", ", "")
         + "\n[goods.ale]\nprice = 2\n";
     let d = SimDesc::read(&[("hamlet.toml".into(), t)], &[]).unwrap();
@@ -94,7 +92,6 @@ fn building_and_taking_back() {
     let market = t.list.works.iter().position(|w| w.name == "market").unwrap();
     let f = t.fits(stage, market, Vec2::new(-290.0, -290.0), 0.0);
     assert!(f.why.contains("street"), "{}", f.why);
-    // Wo gerade niemand wohnt: neben den Höfen
     let lane = |x: f32| [Vec2::new(x, 0.0), Vec2::new(x, -150.0), Vec2::new(x + 40.0, -200.0)];
     let x = (0..30).map(|k| -280.0 + k as f32 * 4.0).find(|x| t.road(stage, 0, &lane(*x)).is_ok()).expect("no lane");
     let near = (0..40).flat_map(|k| [-12.0, 12.0].map(|d| Vec2::new(x + d, -10.0 - k as f32 * 3.0)));
@@ -108,20 +105,17 @@ fn building_and_taking_back() {
     assert_eq!((stage.tables[HOUSES].count(), stage.tables[HOUSES].at(id)), (houses, None));
     (0..2).for_each(|_| assert!(t.redo(stage).unwrap()));
     assert_eq!(stage.tables[HOUSES].count(), houses + 1);
-    // Abgerissen und zurückgenommen ist es dasselbe Haus: Auch der Schritt davor nimmt es noch zurück
     let at = t.fits(stage, market, spot, 0.0).at;
     let h = &stage.tables[HOUSES];
     let near = |r: &usize| Vec2::new(h.f(X)[*r], h.f(Z)[*r]).distance(at) < 1.0;
     let id = h.each().find(near).map(|r| h.id(r)).expect("the market is gone");
     t.demolish(stage, id).unwrap();
-    // Auch mit leerer Kasse: Bezahlt war es ja schon
     let had = std::mem::take(&mut t.books.money);
     assert!(t.undo(stage).unwrap());
     t.books.money += had;
     assert!(t.undo(stage).unwrap());
     assert_eq!(stage.tables[HOUSES].count(), houses);
     assert!(t.redo(stage).unwrap() && stage.tables[HOUSES].count() == houses + 1);
-    // Mitten durch die Stadt: Alle finden trotzdem weiter
     let seg = t.roads.nearest(Vec2::new(0.0, 50.0), 20.0).unwrap().spot.seg;
     t.demolish_road(stage, seg).unwrap();
     books(&s);
@@ -134,7 +128,6 @@ fn building_and_taking_back() {
     days(&mut s, 0.5);
     books(&s);
 }
-/// Was `fits` nennt, passt auch, wenn man genau dort noch einmal fragt: So bauen Skripte
 #[test]
 fn a_place_that_fits_stays() {
     let mut s = hamlet(3, &[]);
@@ -155,7 +148,6 @@ fn a_place_that_fits_stays() {
     }
     assert!(n > 100, "{n}");
 }
-/// Ein Speicher füllt sich, gibt ab, wenn niemand mehr etwas macht, und nichts verschwindet dabei
 #[test]
 fn a_granary_lasts_through_a_bad_week() {
     let barn = "\n[building.barn]\nsize = [9, 9]\nworkers = 2\npublic = true\nkeeps = [\"grain\"]\nstore = 300\n\
@@ -177,7 +169,6 @@ fn a_granary_lasts_through_a_bad_week() {
     assert!(most > 15.0 && gave, "{most}");
     books(&s);
 }
-/// Was am Anfang dasteht, hat niemand bezahlt, auch nicht mit Waren und auf besonderem Boden
 #[test]
 fn the_first_houses_cost_nothing() {
     let hut = "\n[building.hut]\nsize = [6, 6]\non = \"smoke < 1\"\ncost = { money = 1e9, wood = 5 }\n\
@@ -187,7 +178,6 @@ fn the_first_houses_cost_nothing() {
     let name = |h: usize| &s.town.as_ref().unwrap().works(&s.stage, h).name[..];
     assert_eq!(s.stage.tables[HOUSES].each().filter(|h| name(*h) == "hut").count(), 1);
 }
-/// Wen eine Regel fortnimmt, der fehlt danach auch zu Hause und bei der Arbeit, und das Geld stimmt noch
 #[test]
 fn what_a_rule_takes_is_gone_everywhere() {
     let rule = |what: &str| SimDesc::read(&[("hamlet.toml".into(), text() + what)], &[]).unwrap();
@@ -213,7 +203,6 @@ fn what_a_rule_takes_is_gone_everywhere() {
         assert!(format!("{e:#}").contains(part), "{e:#}");
     }
 }
-/// Ohne Mühlen kein Brot: Der Satz geht der Kette nach bis zu dem, was fehlt
 #[test]
 fn a_town_says_what_it_lacks() {
     let t = text().replace("\"mill\", ", "");
@@ -258,7 +247,6 @@ fn the_town_does_not_care_about_cores() {
     };
     assert_eq!(run(true), run(false));
 }
-/// Aufgeschrieben und wieder gelesen steht dieselbe Stadt da
 #[test]
 fn a_plan_builds_the_same_town() {
     let s = hamlet(4, &[]);

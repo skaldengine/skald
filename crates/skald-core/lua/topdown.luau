@@ -1,20 +1,15 @@
--- skald/topdown: wer in einer Szene von oben läuft, ausweicht und zuschlägt.
---   local hero = require("skald/topdown").new(world:find("hero"), { speed = 5 })
---   function tick(dt) hero:step(dt) end
--- Bilder heißen nach der Blickrichtung: run_down, run_up, run_side. Ohne diese genügt run.
 local players = require("skald/who")
 local topdown = {}
 
 topdown.defaults = {
-    speed = 5, -- m/s
+    speed = 5,
     accel = 45,
     brake = 55,
-    ways = 0, -- 8 oder 4: nur in diese Richtungen, 0 = in alle
-    -- Rolle, roll_speed = 0 schaltet sie ab
+    ways = 0,
     roll_speed = 11,
     roll_time = 0.22,
     roll_wait = 0.35,
-    safe = 0.2, -- s, in denen hero.safe gilt
+    safe = 0.2,
     squash = 1,
     clips = true,
 }
@@ -22,7 +17,6 @@ topdown.clips = { idle = { "idle" }, run = { "run", "walk", "idle" }, roll = { "
 
 local Hero = {}
 Hero.__index = Hero
--- Was zwischen zwei Schritten zählt, für net.keep
 Hero.kept = { "state", "dir", "way", "t", "safe" }
 
 function topdown.new(who, set)
@@ -34,30 +28,27 @@ function topdown.new(who, set)
     local hero = setmetatable({
         who = who,
         set = all,
-        state = "idle", -- idle, run, roll
-        dir = v2(0, -1), -- wohin er schaut
+        state = "idle",
+        dir = v2(0, -1),
         t = { roll = 0, wait = 0, safe = 0, busy = 0 },
-        safe = false, -- gerade nicht zu treffen
+        safe = false,
         listeners = {},
     }, Hero)
     players.movers[who] = hero
     return hero
 end
 
--- Es gibt: roll
 function Hero:on(name, f) table.insert(self.listeners, { name, f }) end
 function Hero:tell(name, value)
     for _, l in self.listeners do
         if l[1] == name then l[2](value) end
     end
 end
--- `from`: ein einzelnes Gerät, zum Beispiel p.input aus skald/players
 function topdown.input(from)
     local i = from or input
     return { x = i.x, y = i.y, roll = i:pressed("dodge") }
 end
 
--- Für Schläge: So lange läuft er nicht, `clip` bleibt stehen
 function Hero:hold(secs, clip)
     self.t.busy = secs
     if clip and self.who.alive then self:play({ clip }, 1, true) end
@@ -107,7 +98,6 @@ function Hero:step(dt, want)
     if t.busy == 0 then self:show() end
 end
 
--- Blick in vier Richtungen: "down", "up" oder "side"
 function Hero:side()
     if math.abs(self.dir.x) >= math.abs(self.dir.y) - 0.01 then return "side" end
     return if self.dir.y > 0 then "up" else "down"

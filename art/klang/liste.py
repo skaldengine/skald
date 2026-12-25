@@ -1,5 +1,3 @@
-"""Welche Klänge es gibt; jeder bekommt seinen eigenen Würfel"""
-
 import zlib
 
 import numpy as np
@@ -64,7 +62,6 @@ JOBS = {
 
 
 def job(k):
-    # Alle Module teilen sich den Würfel R, deshalb bekommt er hier nur einen neuen Stand
     R.bit_generator.state = np.random.default_rng(zlib.crc32(k.encode())).bit_generator.state
     f, i = JOBS[k]
     f(i) if i else f()

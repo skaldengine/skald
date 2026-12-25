@@ -1,5 +1,3 @@
-//! Übersichten einer Fabrik: wie viel jedes Teil arbeitet, bekommt oder weitergibt. Dazu die Umrisse von Ausgewähltem
-//! und von dem, was man gerade bauen will.
 use super::{moving::before, *};
 use crate::sim::report::ramp;
 use glam::Vec2;
@@ -11,15 +9,12 @@ use skald_sim::{
     table::{X, Z},
 };
 
-/// Übersichten, die jede Fabrik hat
 pub(in crate::sim) const SHOWS: [&str; 3] = ["work", "power", "flow"];
-/// So viele Umrisse zugleich: Jeder Strich kostet an jedem Bildpunkt
 const FRAMES: usize = 12;
 const GREY: [f32; 3] = [0.35, 0.35, 0.36];
 const BLUE: [f32; 3] = [0.2, 0.5, 1.0];
 
 impl Living {
-    /// Farbe eines Teils in der Übersicht, die gerade offen ist
     pub(super) fn part_tone(&self, table: usize, r: usize) -> Option<[f32; 3]> {
         let show = self.show.as_deref()?;
         let (f, s) = (self.sim.factory.as_ref()?, &self.sim.stage);
@@ -42,7 +37,6 @@ impl Living {
             _ => return None,
         })
     }
-    /// Umrisse am Boden: was ausgewählt ist, und was man gerade in der Hand hat, mit einem Strich nach vorn
     pub(in crate::sim) fn part_outlines(&self, out: &mut Vec<PlanLine>) {
         let Some(f) = &self.sim.factory else { return };
         let marked = self.marked.iter().map(|m| super::super::decode(*m)).filter(|m| (BELTS..=WAGONS).contains(&m.0));
@@ -65,7 +59,6 @@ impl Living {
         }
     }
 }
-/// Auf einem Rechner, der nur zusieht, kann die Liste kürzer sein
 fn net(all: &[u32], r: usize) -> u32 {
     all.get(r).copied().unwrap_or(0)
 }

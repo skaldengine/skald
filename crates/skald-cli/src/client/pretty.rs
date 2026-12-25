@@ -1,7 +1,5 @@
-//! Antworten lesbar ausgeben.
 use serde_json::{Map, Value, json};
 
-/// 0.6200000047683716 → 0.62: Rechengenauigkeit der Engine statt Nachkommarauschen
 fn tidy(v: &Value) -> Value {
     match v {
         Value::Number(n) if n.is_f64() => json!((n.as_f64().unwrap() * 1e5).round() / 1e5),
@@ -10,7 +8,6 @@ fn tidy(v: &Value) -> Value {
         v => v.clone(),
     }
 }
-/// JSON mit einer Zeile je Angabe: gut lesbar und trotzdem kurz.
 pub fn pretty(v: &Value) -> String {
     let v = &tidy(v);
     match v {

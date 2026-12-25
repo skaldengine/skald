@@ -1,10 +1,7 @@
-//! Grenzen für fremde Dateien. Wenige Bytes können Milliarden Dinge behaupten oder eine Kette aus Millionen Knoten
-//! bilden. Was darüber liegt, ist kein Modell, und es fliegt hier heraus, bevor jemand Speicher dafür holt.
 use super::{Doc, index};
 use anyhow::{Result, ensure};
 use serde_json::{Value, json};
 
-/// Liste der Datei, größte Zahl der Einträge und wie sie in der Meldung heißt
 const MOST: [(&str, usize, &str); 8] = [
     ("nodes", 200_000, "objects"),
     ("meshes", 100_000, "meshes"),
@@ -15,15 +12,11 @@ const MOST: [(&str, usize, &str); 8] = [
     ("scenes", 10_000, "scenes"),
     ("animations", 10_000, "animations"),
 ];
-/// So viele Knoten dürfen untereinander hängen
 pub(super) const DEEP: usize = 1000;
-/// Formziele eines Netzes. Gesichter haben um die 50, große Körper einige hundert
 pub(crate) const SHAPES: usize = 1024;
-/// So lang darf ein Name sein, in Zeichen
 const NAME: usize = 120;
 
 impl Doc {
-    /// Prüft Mengen und Tiefen und macht Namen druckbar
     pub(crate) fn guard(&mut self) -> Result<()> {
         for (list, most, name) in MOST {
             let n = self.list(list).len();
@@ -53,7 +46,6 @@ impl Doc {
         }
         Ok(())
     }
-    /// Namen stehen später in Meldungen und in Kommentaren. Steuerzeichen könnten dort etwas auslösen
     fn names(&mut self) {
         for list in ["nodes", "meshes", "materials", "images", "skins", "scenes", "animations", "cameras"] {
             for x in self.j[list].as_array_mut().into_iter().flatten() {
@@ -69,7 +61,6 @@ impl Doc {
         lamps.into_iter().flatten().for_each(|l| clean(l.get_mut("name")));
     }
 }
-/// Ältere Programme, vor allem für VRM 0, schreiben die Namen der Formziele zum Netzteil statt zum Netz
 fn lift(m: &mut Value) {
     if m["extras"]["targetNames"].is_array() {
         return;

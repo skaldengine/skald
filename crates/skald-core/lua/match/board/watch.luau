@@ -1,10 +1,6 @@
--- Anzeige für den, der zusieht: Leben und Waffe dessen, bei dem er ist, und für jemanden ohne eigene Figur alles
--- andere so, dass keine Seite die eigene ist.
 local watch = require("skald/match/watch")
 return function(B)
-    -- Für jemanden ohne Figur, von hinten nach vorn
     B.seen = { "marks", "pings", "watched", "ring", "score", "kills", "words", "honours", "lobby", "table" }
-    -- Von wem etwas zu sehen ist. `v`: Stand des Zuschauers, siehe `skald/match/watch`
     local function own(g, v)
         local q = watch.shown(v)
         if not q then return end
@@ -12,14 +8,12 @@ return function(B)
         B.life(g, q)
         B.weapon(g, q)
     end
-    -- Wer ausgeschieden ist
     function B.watched(g, p)
         local e = p.eyes
         if not e or not e.busy or e.film then return end
         own(g, e)
         if e.who then B.ring(g, e.who) end
     end
-    -- Bei wem er ist und welche Tasten es gibt
     function B.caption(e)
         if not e or not e.label then return end
         B.line(B.w / 2, B.h - 186, e.label, 26)

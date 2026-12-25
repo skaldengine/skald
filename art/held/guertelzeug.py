@@ -1,5 +1,3 @@
-"""Gürtel und was daran hängt"""
-
 import numpy as np
 
 from held_form import Form, spirale, spline
@@ -42,7 +40,6 @@ def guertel():
         ]
     out += gussteil(K, ((-0.24, 0.95, -0.2), (0.24, 1.05, 0.2)), 0.0008, 25000, {0: "h_bronze"}, w)
     out += setze(tiere()[1], V(0, 1.004, -0.147), (0, 0.06, -1), (0, 1, 0), 0.80, lambda P: fest(P, hips=1.0))
-    # Seil um die Hüfte mit Knoten und Enden
     th = np.linspace(0.5, 2 * np.pi + 0.42, 260)
     p = bauch_f(th, 0.967 + 0.010 * np.cos(th - 1.0), 0.046)
     out.append(seil(p, 0.0056, w))
@@ -86,7 +83,6 @@ def guertel():
 
 
 def quaste(p, L, n, r, w, seed, mat="h_quaste"):
-    """Troddel: gewickelter Kopf und hängende Fäden"""
     g = np.random.RandomState(seed)
     a = g.uniform(0, 2 * np.pi, n)
     q = np.sqrt(g.rand(n)) * r * 0.7
@@ -117,7 +113,6 @@ def quaste(p, L, n, r, w, seed, mat="h_quaste"):
 
 @baue
 def anhang():
-    """Beutel, Kürbisflasche, Gebetsperlen, Holztäfelchen"""
     out = []
     t = np.radians(104)
     p = schoss(np.array(t), 0.905, 0.034)
@@ -183,7 +178,6 @@ def anhang():
             am(p),
         )
     )
-    # Täfelchen an Schnüren
     for i, (a, L) in enumerate(((58, 0.115), (63.5, 0.150), (69, 0.095))):
         q0 = schoss(np.array(np.radians(a)), 0.965, 0.026)
         q1 = schoss(np.array(np.radians(a)), 0.965 - L, 0.020)

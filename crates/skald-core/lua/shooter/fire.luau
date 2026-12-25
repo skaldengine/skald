@@ -1,4 +1,3 @@
--- Was ein Schuss anrichtet: Strahlen, Geschosse, Klingen, Explosionen. Zeigen tut es `show`.
 local arms = require("skald/arms")
 local shell = require("skald/arms/shell")
 local blast = require("skald/arms/blast")
@@ -11,7 +10,6 @@ function F.setup(m)
     show = require("skald/shooter/show")
 end
 
--- Treffer eines Strahls auf Figuren. `sum` fasst die Kugeln einer Ladung zusammen
 local function wound(s, w, h, dir, sum)
     local t = shooter.of(h.entity)
     if not t then
@@ -40,8 +38,6 @@ local function settle(s, w, sum)
         })
     end
 end
--- Was ein Treffer an Dingen tut: Zerbrechliches bricht, Loses fliegt. `n`: Stoß in Ns. Über eine Leitung rechnet das
--- jeder selbst, denn überall fliegen dieselben Kugeln
 local function knock(h, dir, n)
     local e = h.entity
     if not e or h.zone or n <= 0 then return end
@@ -53,7 +49,6 @@ local function knock(h, dir, n)
     local used = e:smash(h.pos, dir * n, nil, 400)
     if used < 1 and e.alive and e.mass > 0 then e:kick(dir * (n * (1 - used)), h.pos) end
 end
--- Ein Fahrzeug nimmt Schaden, und dahinter kann noch jemand sitzen. Alles andere wird nur angestoßen
 local function strike(s, w, h, dir, n, sum)
     local r = ride.of(h.entity)
     if not r then
@@ -79,7 +74,6 @@ local function ray(s, w, ev, from)
     return all
 end
 
--- Explosion einer Waffe oder Fähigkeit: b = { radius, damage, edge, push, own }
 function F.blast(pos, b, by, weapon)
     show.blast(pos, b)
     local who = {}
@@ -87,7 +81,6 @@ function F.blast(pos, b, by, weapon)
         if not t:dead() then table.insert(who, t.e) end
     end
     blast.at(pos, b, who, function(e, k, dir, d)
-        -- Ein Treffer davor kann ihn entfernt haben
         local t = shooter.of(e)
         if not t then return end
         local n = b.damage * k
@@ -137,7 +130,6 @@ local function throw(s, w, ev, from)
         })
     end
 end
--- Klinge: ein Fächer kurzer Strahlen, jeder Gegner höchstens einmal
 local function slash(s, w)
     local from, sum, wall = s:eye() - v3(0, 0.12, 0), {}, nil
     local n = 5

@@ -1,4 +1,3 @@
-//! Gerechnetes Feuer und Rauch als Bilderfolgen von Volumen: `fire.vol` der Engine und `volumes/` eines Spiels.
 use super::Assets;
 use crate::{
     effects::EffectDesc,
@@ -11,21 +10,16 @@ use skald_asset::thin_volume;
 use skald_render::{MaterialDesc, On, OwnKind, OwnShader, Renderer, ShaderFile, Shelf, VolumeTex};
 use std::{borrow::Cow, collections::BTreeSet};
 
-/// Kopf einer Datei, als JSON
 #[derive(Deserialize)]
 struct VolHead {
     size: [u32; 3],
     frames: u32,
-    /// Kasten in Metern
     min: [f32; 3],
     max: [f32; 3],
-    /// Bilder je Sekunde
     #[serde(default = "film")]
     fps: f32,
-    /// So schnell steigt das Heiße im Mittel, in m/s: Damit wandert es zwischen zwei Bildern weiter
     #[serde(default)]
     rise: f32,
-    /// `smoke`: Hitze und Ruß. `gas`: brennbares Gas (Wurzel davon) und Hitze
     #[serde(default)]
     kind: VolKind,
 }
@@ -40,12 +34,10 @@ fn film() -> f32 {
     24.0
 }
 impl VolHead {
-    /// Größe eines der Volumen: je Punkt Hitze und Ruß
     fn bytes(&self) -> usize {
         self.size.iter().map(|n| *n as usize).product::<usize>() * 2
     }
 }
-/// Kopf und Volumen. Die Volumen dürfen mit zstd gepackt sein
 fn read(b: &[u8]) -> Result<(VolHead, Cow<'_, [u8]>)> {
     ensure!(b.len() > 8 && &b[..4] == b"SKVL", "this is no volume, it does not start with SKVL");
     let n = u32::from_le_bytes(b[4..8].try_into()?) as usize;
@@ -58,7 +50,6 @@ fn read(b: &[u8]) -> Result<(VolHead, Cow<'_, [u8]>)> {
     ensure!(h.frames > 0 && all.len() == h.bytes() * h.frames as usize, "the file is cut off");
     Ok((h, all))
 }
-/// Eine ganze Folge auf die Karte
 fn frames(r: &mut Renderer, name: &str, b: &[u8]) -> Result<VolumeTex> {
     let (h, b) = read(b)?;
     let len = h.bytes();
@@ -77,7 +68,6 @@ fn frames(r: &mut Renderer, name: &str, b: &[u8]) -> Result<VolumeTex> {
     })
 }
 
-/// Jedes `fire.volume` in einer Datei, wie tief es auch steht
 fn flames(t: &toml::Table, out: &mut BTreeSet<String>) {
     for (k, v) in t {
         let all = match v {
@@ -100,7 +90,6 @@ impl Assets {
                 let v = frames(r, "fire", &b).with_context(|| format!("{}, unpack Skald again", p.display()))?;
                 r.fire_tex = Some(v);
             }
-            // Ein fertiges Spiel ohne Feuer hat die Datei mit Absicht nicht
             Err(_) if self.burns() => {
                 log::warn!("The game has a fire, but fire.vol is missing: only its light is there. Unpack Skald again.")
             }
@@ -108,7 +97,6 @@ impl Assets {
         }
         Ok(())
     }
-    /// Volumen, die ein Effekt oder ein Feuer des Spiels nennt. Einmal geladen bleiben sie
     pub(super) fn upload_volumes(&self, r: &mut Renderer) -> Result<()> {
         for n in self.volumes()? {
             if r.res.volumes.contains_key(&n) {
@@ -126,7 +114,6 @@ impl Assets {
         }
         Ok(())
     }
-    /// Namen aller Volumen aus `effects/` und die der Feuer in Szenen und Bausteinen
     pub fn volumes(&self) -> Result<BTreeSet<String>> {
         let mut out: BTreeSet<_> = self.effects()?.into_iter().flat_map(|d| d.volume).map(|v| v.file).collect();
         for p in files::walk(&self.game).into_iter().filter(|p| Workspace::is_source(&self.game, p)) {
@@ -137,15 +124,12 @@ impl Assets {
         }
         Ok(out)
     }
-    /// Modelle, die Effekte des Spiels werfen
     pub(super) fn thrown_models(&self) -> Result<BTreeSet<String>> {
         let all = self.effects()?.into_iter().flat_map(|d| d.emitter).map(|e| e.model);
         Ok(all.filter(|m| !m.is_empty()).collect())
     }
-    /// Eigene Shader des Spiels und seiner Pakete, und worauf seine Materialien sie benutzen
     pub fn shaders(&self) -> Vec<ShaderFile> {
         let mut all = self.folder.shaders();
-        // Kaputte Materialien meldet, wer sie braucht
         if !all.is_empty()
             && let Ok(mats) = self.materials()
         {
@@ -153,12 +137,9 @@ impl Assets {
         }
         all
     }
-    /// Die Shader, mit denen [`MaterialDesc::every_set`] Textursätze von Bildern der Schritte unterscheidet. Nennt kein
-    /// Material etwas beim Namen, wird nichts gelesen
     pub fn shelf_for(&self, mats: &[(String, MaterialDesc)]) -> Shelf {
         if mats.iter().any(|(_, m)| m.has_names()) { Shelf::load(&self.shaders()) } else { Shelf::default() }
     }
-    /// Textursätze, die Shader des Spiels an Teilchen benutzen
     pub(super) fn effect_sets(&self) -> Result<BTreeSet<String>> {
         let all: Vec<_> = self.effects()?.into_iter().flat_map(|d| d.emitter).collect();
         if all.iter().all(|e| e.shader.is_empty()) {
@@ -167,7 +148,6 @@ impl Assets {
         let shelf = Shelf::load(&self.shaders());
         Ok(all.iter().flat_map(|e| shelf.sets(&e.shader, &e.values)).cloned().collect())
     }
-    /// Dazu die, die Schritte dieser Szene benutzen, ohne Namen die aller Szenen
     pub(super) fn shader_sets(&self, scene: Option<&str>) -> Result<BTreeSet<String>> {
         let mut out = self.effect_sets()?;
         let shelf = Shelf::load(&self.shaders());
@@ -179,7 +159,6 @@ impl Assets {
         let image = |s: &OwnShader| s.values.iter().any(|v| v.kind == OwnKind::Image);
         let wet = broken || shelf.shaders.iter().any(|s| s.does.water && image(s));
         for s in all {
-            // Gewässer stehen auch in anderen Dateien der Szene
             let d = if wet { self.scene(&s)? } else { SceneDesc::head(self, &s)? };
             let land = d.land.as_ref().filter(|_| wet).map(|n| self.land(n)).transpose()?;
             let waters = d.water.iter().chain(land.iter().flat_map(|l| l.waters.every()));
@@ -193,8 +172,6 @@ impl Assets {
     fn effects(&self) -> Result<Vec<EffectDesc>> {
         self.list("effects", "toml").iter().map(|n| self.toml(&format!("effects/{n}.toml"))).collect()
     }
-    /// Kann in diesem Spiel etwas mit der Flamme der Engine brennen? Lieber einmal zu oft ja: Es reicht ein Wort mit
-    /// `fire`, `flam` oder `burning` in einer Szene, einem Effekt oder einem Skript, oder eine Stadt, in der Häuser brennen können.
     pub fn burns(&self) -> bool {
         let word = |t: String| {
             let t = t.to_lowercase();
@@ -220,7 +197,6 @@ mod tests {
         let b = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../assets/fire.vol")).unwrap();
         let (h, all) = read(&b).unwrap();
         assert_eq!((h.size, h.frames, all.len()), ([56, 112, 56], 48, 33_718_272));
-        // Ungepackt geht dieselbe Datei auch, abgeschnitten nicht
         let n = 8 + u32::from_le_bytes(b[4..8].try_into().unwrap()) as usize;
         let raw = [&b[..n], &all[..]].concat();
         assert_eq!(read(&raw).unwrap().1, all);

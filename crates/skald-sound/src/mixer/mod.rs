@@ -1,5 +1,3 @@
-//! Der Mischer: nimmt Aufträge an und rechnet Block für Block, was zu hören ist. Er belegt dabei keinen Speicher
-//! und wartet auf niemanden, denn er läuft auf dem Thread des Ausgabegeräts.
 mod bus;
 mod feed;
 mod msg;
@@ -24,28 +22,19 @@ use score::Score;
 use space::Space;
 use voice::Desk;
 
-/// Mehr Klänge rechnet er nie zugleich
 const MOST: usize = 160;
 
-/// Was gerade zu hören ist
 #[derive(Clone, Debug, Default)]
 pub struct Report {
-    /// Je Bus: Pegel und Spitze in dB, Kompressor und Ausweichen in dB
     pub buses: Vec<[f32; 4]>,
-    /// Letzte 0,4 s, letzte 3 s, seit Beginn (LUFS)
     pub loudness: [f32; 3],
     pub peak: f32,
-    /// Wie stark der Begrenzer eingreift, in dB
     pub limited: f32,
     pub voices: usize,
     pub halls: usize,
-    /// Teil, Takt und Schlag der Musik
     pub music: Option<(usize, u32, u32)>,
-    /// So oft kam eine gepackte Datei nicht nach
     pub missed: u32,
-    /// Rechenzeit im Verhältnis zur Spieldauer
     pub load: f32,
-    /// Gerechnete Sekunden
     pub time: f64,
 }
 pub struct Mixer {
@@ -56,7 +45,6 @@ pub struct Mixer {
     levels: Vec<f32>,
     space: Space,
     score: Score,
-    /// Bus der Musik
     music: usize,
     speakers: Speakers,
     limiter: Limiter,
@@ -97,7 +85,6 @@ impl Mixer {
     pub fn set_speakers(&mut self, s: Speakers) {
         self.speakers = s;
     }
-    /// Füllt `out`, die Kanäle abwechselnd, `channels` je Abtastung
     pub fn render(&mut self, out: &mut [f32], channels: usize) {
         for part in out.chunks_mut(BLOCK * channels) {
             self.listen();
@@ -130,7 +117,6 @@ impl Mixer {
                     if let Some(b) = self.buses.get_mut(i)
                         && s.gain.is_finite()
                     {
-                        // Das Verhältnis zu 0 Hz gibt es nicht, und der Bus bliebe für immer dumpf
                         b.goal = BusSet { cutoff: s.cutoff.max(10.0), ..s };
                     }
                 }
@@ -147,7 +133,6 @@ impl Mixer {
             f(v);
         }
     }
-    /// Neues Mischpult. Kommt nur beim Laden und beim Ändern der Datei vor, deshalb darf es hier Speicher belegen
     fn rebuild(&mut self, d: Vec<BusDesc>) {
         let old = std::mem::take(&mut self.buses);
         self.music = d.iter().position(|b| b.name == "music").unwrap_or(MASTER);
@@ -202,7 +187,6 @@ impl Mixer {
         }
         self.count += n as u64;
     }
-    /// Was die Busse in den Raum schicken, mit der Lautstärke, die sie selbst haben
     fn reverb(&mut self, n: usize) {
         let mut x = [0.0; BLOCK];
         for b in &self.buses {
@@ -215,7 +199,6 @@ impl Mixer {
         self.buses[MASTER].run(n, self.speakers, &self.levels);
         let secs = n as f32 / RATE as f32;
         if let Some(aim) = self.aim.filter(|_| self.loudness.short() > -50.0) {
-            // Wie ein Tonmeister am Regler: langsam, und nie mehr als 6 dB
             let off = (aim - self.loudness.integrated()).clamp(-6.0, 6.0);
             self.rider += (crate::gain(off) - self.rider) * (1.0 - (-secs / 8.0).exp());
         }
@@ -229,7 +212,6 @@ impl Mixer {
             }
         }
         self.limiter.run(self.top, out, n);
-        // Der Basskanal zählt bei der Lautheit nicht mit
         const HEARD: [usize; 7] = [0, 1, 2, 4, 5, 6, 7];
         let heard: [&[f32]; 7] = HEARD.map(|i| out.get(i).map_or(&[][..], |b| &b[..n]));
         self.loudness.run(&heard[..if c == 2 { 2 } else { c - 1 }]);
@@ -243,7 +225,6 @@ impl Mixer {
         (r.music, r.missed) = (self.score.place(), self.missed);
         r.time = self.count as f64 / RATE as f64;
     }
-    /// Messung der Lautheit von vorn beginnen
     pub fn measure_again(&mut self) {
         self.loudness = Loudness::new(CHANNELS);
     }
@@ -255,7 +236,6 @@ mod tests {
     use crate::clip::Pcm;
     use rtrb::RingBuffer;
     use std::sync::Arc;
-    /// Ein Block Ton von rechts, dahinter so viel Stille in der Datei
     fn heard(rest: usize) -> Vec<f32> {
         let ((mut tx, rx), (back, _keep)) = (RingBuffer::new(8), RingBuffer::new(8));
         let mut m = Mixer::new(Speakers::Headphones, rx, back);

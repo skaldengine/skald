@@ -107,7 +107,7 @@ For a value that is hard to name, `skald set KEY` shows the current one, and a w
 A single picture does not show a movement. `strip` photographs several moments and rewinds:
 
 ```sh
-skald strip 0.1,0.2,0.3,0.4 --code "world:find('hero'):play('hieb1')" --at hero --side right
+skald strip 0.1,0.2,0.3,0.4 --code "world:find('hero'):play('slash')" --at hero --side right
 ```
 
 `skald strip --auto --at hero --code "…"` picks the moments itself and draws a time line, and `--versus` puts a second movement below the first. See [Judging a movement](seeing.md#judging-a-movement).

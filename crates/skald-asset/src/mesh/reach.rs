@@ -1,25 +1,18 @@
-//! Wie groß ein Netz seine Texturen zeigt: je Material die Fläche, die es in der Welt und in UV einnimmt, und wo.
 use super::Mesh;
 use glam::{Vec2, Vec3};
 
-/// Eine Stelle des Netzes: Quader und welche Materialien darin vorkommen
 #[derive(Clone, Debug)]
 pub struct Spot {
     pub min: Vec3,
     pub max: Vec3,
-    /// Platz in der Materialliste des Netzes
     pub material: u16,
 }
-/// Grundlage für die Frage, welche Texturstufen aus einer Entfernung zu sehen sind
 #[derive(Clone, Debug, Default)]
 pub struct Reach {
-    /// Meter je Einheit UV, für jedes Material
     pub uv: Vec<f32>,
     pub spots: Vec<Spot>,
 }
-/// Große Netze werden in Würfel zerlegt, so viele entlang der längsten Seite
 const CELLS: f32 = 12.0;
-/// Kleinere Würfel lohnen nicht
 const CELL: f32 = 3.0;
 
 impl Reach {
@@ -44,7 +37,6 @@ impl Reach {
         let uv = area.iter().zip(&flat).map(|(a, f)| if *f > 1e-9 { (a / f).sqrt() } else { 0.0 }).collect();
         Self { uv, spots: spots.into_values().collect() }
     }
-    /// Für die Datei: je Material eine Zahl, dann die Stellen
     pub(super) fn bytes(&self) -> Vec<u8> {
         let mut b = bytemuck::cast_slice(&self.uv).to_vec();
         for s in &self.spots {

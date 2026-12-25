@@ -1,4 +1,3 @@
-//! Alle Shader des Spiels und seiner Pakete, nach dem sortiert, was sie zeichnen.
 use super::{create, nodes};
 use crate::{
     data::row,
@@ -27,13 +26,11 @@ const GROUPS: [(&str, &str); 8] = [
 struct Entry {
     group: usize,
     name: String,
-    /// `shaders/rock.slang`, in einem Paket mit dessen Ordner davor
     label: String,
     about: String,
 }
 #[derive(Default)]
 pub struct List {
-    /// Stand des Textes und der Prüfung, zu dem `all` gehört
     seen: Option<(u64, usize, Instant)>,
     all: Vec<Entry>,
     broken: HashSet<String>,
@@ -49,12 +46,10 @@ impl List {
         self.seen = Some((now.0, now.1, Instant::now()));
         let mut all: BTreeMap<String, (String, String)> = BTreeMap::new();
         for (n, l, t) in s.all() {
-            // Ein zurückgenommener steht noch in der letzten Prüfung
             if !l.starts_with("shaders/") || p.has(l) {
                 all.insert(n.into(), (l.into(), p.text(l).unwrap_or_else(|| t.into())));
             }
         }
-        // Ein neuer noch nicht
         for f in p.files().filter(|f| p.has(f)) {
             let Some(n) = f.strip_prefix("shaders/").and_then(|f| f.strip_suffix(".slang")) else { continue };
             all.entry(n.into()).or_insert_with(|| (f.into(), p.text(f).unwrap_or_default()));
@@ -124,7 +119,6 @@ impl List {
             });
         }
     }
-    /// In einem schmalen Bereich
     pub fn choose(&self, ui: &mut Ui, cx: &mut Cx) {
         ui.horizontal(|ui| {
             let now = cx.ed.shaders.name.clone();
@@ -142,7 +136,6 @@ impl List {
         });
     }
 }
-/// Nach dem Text, so hat auch einer mit Fehlern seinen Platz
 fn group(t: &str) -> usize {
     let has = |all: &[&str]| all.iter().any(|w| t.contains(w));
     match () {

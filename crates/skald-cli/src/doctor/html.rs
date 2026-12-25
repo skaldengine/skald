@@ -1,5 +1,3 @@
-//! Der Bericht als eine einzige HTML-Datei, Bilder eingeschlossen. Wer sie verschickt, kann vorher alles ansehen.
-//! Dieselben Angaben stehen noch einmal als JSON darin, für Programme.
 use super::{scrub::scrub, trial::Trial};
 use anyhow::Result;
 use serde_json::Value;
@@ -48,12 +46,10 @@ pub fn page(v: &Value, trials: &[Trial]) -> Result<String> {
     if let Some(c) = v["last_crash"].as_str() {
         h += &format!("<h2>Last crash</h2><pre>{}</pre>", escape(c));
     }
-    // Ein schließendes Etikett im Text würde den Abschnitt beenden
     let json = scrub(&serde_json::to_string(v)?).replace("</", "<\\/");
     h += &format!("<script type=application/json id=report>{json}</script></html>");
     Ok(h)
 }
-/// Zeit je Bild und Durchlauf
 fn times(trials: &[Trial]) -> String {
     let mut h = "<h2>Time on the graphics card</h2><table><tr><th>view".to_string();
     trials.iter().for_each(|t| h += &format!("<th>{}", t.name));
@@ -67,7 +63,6 @@ fn times(trials: &[Trial]) -> String {
     }
     h + "</table>"
 }
-/// Je Ansicht eine Zeile mit den Bildern aller Durchläufe
 fn pictures(trials: &[Trial]) -> Result<String> {
     let mut h = "<h2>Pictures</h2>".to_string();
     let n = trials.iter().map(|t| t.shots.len()).max().unwrap_or(0);
@@ -84,7 +79,6 @@ fn pictures(trials: &[Trial]) -> Result<String> {
     Ok(h)
 }
 
-/// Text für die Seite, ohne Persönliches. Bilder gehen nicht hier durch: In base64 steht zufällig jeder kurze Name
 fn escape(s: &str) -> String {
     scrub(s).replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }

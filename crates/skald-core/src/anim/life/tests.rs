@@ -14,7 +14,6 @@ fn figure() -> Animator {
     (a.fresh, a.life.room) = (false, 1.0);
     a
 }
-/// Ein Bild mit diesem Weg. Gibt die Haltung zurück, die aus der Ruhelage wird
 fn go(a: &mut Animator, vel: Vec3, face: Option<f32>, stands: [bool; 2]) -> (BonePose, Posture) {
     let rig = a.rig.clone();
     let mut i = Input { scale: 1.0, vel, ..Input::default() };
@@ -25,7 +24,6 @@ fn go(a: &mut Animator, vel: Vec3, face: Option<f32>, stands: [bool; 2]) -> (Bon
     now.lay(&mut p);
     (p, now)
 }
-/// Wohin der Scheitel und wohin der Blick zeigt
 fn head(p: &BonePose) -> (Vec3, Vec3) {
     let q = [H::HIPS, H::SPINE, H::CHEST, H::NECK, H::HEAD].iter().fold(Quat::IDENTITY, |q, b| q * p.rot[*b]);
     (q * Vec3::Y, q * Vec3::NEG_Z)
@@ -49,7 +47,6 @@ fn a_stop_goes_into_the_knees_and_swings_out() {
     let mut low = [0.0f32; 2];
     let mut bow = 0.0f32;
     for k in 0..240 {
-        // Aus dem Lauf in einer Viertelsekunde zum Stehen
         let v = if k < 60 { 5.0 } else { (5.0 - (k - 60) as f32 * 0.33).max(0.0) };
         a.fresh = k == 0;
         let (p, now) = go(&mut a, Vec3::NEG_Z * v, None, [true; 2]);
@@ -68,7 +65,6 @@ fn from_far_away_nobody_sees_it_and_coming_closer_does_not_jump() {
     let rig = a.rig.clone();
     let mut last = Posture::default();
     for k in 0..240 {
-        // Läuft im Zickzack und will immer woandershin schauen, während die Kamera näher kommt
         let s = (k as f32 * 0.05).sin();
         let coarse = (1.5 - k as f32 / 120.0).clamp(0.0, 1.0);
         let mut i = Input { scale: 1.0, vel: Vec3::new(3.0 * s, 0.0, -3.0), coarse, ..Input::default() };
@@ -92,7 +88,6 @@ fn the_head_turns_first() {
     let mut a = figure();
     let mut p = BonePose::default();
     for _ in 0..12 {
-        // Links ist +90 Grad, also −x
         p = go(&mut a, Vec3::ZERO, Some(90.0), [true; 2]).0;
     }
     let (gaze, front) = (head(&p).1, p.rot[H::SPINE] * p.rot[H::CHEST] * Vec3::NEG_Z);
@@ -116,7 +111,6 @@ fn strain_shows_and_heals() {
     assert!(chest(&p).z < -0.12 && now.root.y < -0.01 && a.life.brisk() > 0.05, "{} {}", chest(&p), now.root);
     let ((p, _), _) = pose(&|s| (s.load, s.side) = (0.3, 1.0), [true; 2]);
     assert!(chest(&p).x < -0.03, "away from the bucket: {}", chest(&p));
-    // Hinken: auf dem wunden Bein kurz und mit dem Rumpf darüber, auf dem gesunden nicht
     let lame = |s: &mut Strain| s.set_sore(Area::Leg(1), 0.8);
     let ((p, _), a) = pose(&lame, [false, true]);
     assert!(chest(&p).x > 0.05 && a.life.brisk() > 0.3 && a.life.even() == 0.0, "{}", chest(&p));
@@ -150,7 +144,6 @@ fn a_blow_moves_what_it_hits() {
     assert!(head(&p).0.z > 0.12 && head(&p).0.z > 2.0 * chest(&p).z, "{} {}", head(&p).0, chest(&p));
     let (p, now) = hit("spine", Vec3::new(0.0, 0.05, -0.14), back);
     assert!(chest(&p).z < -0.05 && now.root.z > 0.01, "folds over the fist: {} {}", chest(&p), now.root);
-    // An der rechten Schulter dreht es sie nach rechts herum
     let (p, _) = hit("chest", Vec3::new(0.15, 0.12, -0.05), back);
     assert!((p.rot[H::SPINE] * p.rot[H::CHEST] * Vec3::NEG_Z).x > 0.03);
     let (p, now) = hit("shin_l", Vec3::ZERO, back);

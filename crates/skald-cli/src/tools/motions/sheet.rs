@@ -1,4 +1,3 @@
-//! Ein Streifen je Aufnahme: Figuren von der Seite und von vorne, wann welcher Fuß steht, Tempo und der Weg von oben.
 use super::canvas::{Canvas, Color};
 use crate::tools::motions::Shown;
 use glam::{Quat, Vec3};
@@ -6,7 +5,6 @@ use skald_asset::motion::{BonePose, Human as H, Spot};
 
 pub const WIDTH: u32 = 1900;
 pub const HEIGHT: u32 = 440;
-/// Pixel je Meter
 const SCALE: f32 = 88.0;
 const INK: Color = [44, 46, 52];
 const LEFT: Color = [32, 110, 200];
@@ -32,7 +30,6 @@ pub fn draw(c: &mut Canvas, y0: f32, s: &Shown, count: usize) {
         let t = len * i as f32 / count as f32;
         let (x, b) = (cell * (i as f32 + 0.5), at(s, t));
         let down = [0, 1].map(|k| human && take.down((t * take.rate).round() as usize, k));
-        // Von rechts gesehen läuft die Figur nach rechts, von vorne kommt sie auf uns zu
         figure(c, s, &b, down, |p| [x - p.z * SCALE, floor - p.y * SCALE], 1.0);
         figure(c, s, &b, down, |p| [x - p.x * SCALE * 0.78, front - p.y * SCALE * 0.78], 0.8);
         c.text([x - 14.0, front + 6.0], &format!("{t:.2}"), 2, LINE.map(|v| v - 60));
@@ -45,7 +42,6 @@ pub fn draw(c: &mut Canvas, y0: f32, s: &Shown, count: usize) {
     c.line([0.0, line], [WIDTH as f32, line], 0.5, LINE);
 }
 fn figure(c: &mut Canvas, s: &Shown, b: &[(Quat, Vec3)], down: [bool; 2], see: impl Fn(Vec3) -> [f32; 2], k: f32) {
-    // Die ferne Seite zuerst
     let mut order: Vec<usize> = (1..b.len()).collect();
     order.sort_by_key(
         |i| if s.skel.names[*i].ends_with("_l") { 0 } else { 1 + s.skel.names[*i].ends_with("_r") as i32 },
@@ -68,7 +64,6 @@ fn figure(c: &mut Canvas, s: &Shown, b: &[(Quat, Vec3)], down: [bool; 2], see: i
     c.dot(see(p + q * Vec3::Y * 0.10), 9.0 * k, INK);
     c.line(see(p + q * Vec3::Y * 0.09), see(p + q * Vec3::new(0.0, 0.09, -0.15)), 1.6 * k, INK);
     for (k_, col) in [LEFT, RIGHT].into_iter().enumerate() {
-        // Hand: wohin eine Klinge zeigen würde und wo der Daumen liegt
         let (q, p) = b[H::HAND[k_]];
         c.line(see(p), see(p + q * Vec3::NEG_Z * 0.16), 1.1 * k, col);
         if down[k_] {
@@ -76,7 +71,6 @@ fn figure(c: &mut Canvas, s: &Shown, b: &[(Quat, Vec3)], down: [bool; 2], see: i
         }
     }
 }
-/// Balken: linker und rechter Fuß am Boden, darunter das Tempo
 fn bars(c: &mut Canvas, s: &Shown, y: f32) {
     let (t, w) = (&s.take, WIDTH as f32 - 300.0);
     let x = |i: usize| w * i as f32 / (t.frames - 1) as f32;
@@ -97,7 +91,6 @@ fn bars(c: &mut Canvas, s: &Shown, y: f32) {
     }
     c.text([w + 6.0, y + 22.0], &format!("{top:.1} m/s"), 2, INK);
 }
-/// Der Weg von oben, vorne ist oben. Punkte: Ballen, die stehen
 fn above(c: &mut Canvas, s: &Shown, mid: [f32; 2], human: bool) {
     let t = &s.take;
     let step = (t.frames / 900).max(1);

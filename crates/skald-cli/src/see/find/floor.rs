@@ -1,12 +1,9 @@
-//! Boden, den man sieht, und Boden, der trägt: Beide sollen dort liegen, wo der Held geht.
 use super::{Finding, Ground};
 use crate::see::walk::{CELL, Walk};
 use glam::Vec3;
 use std::collections::BTreeMap;
 
-/// Bis `far` Meter vom Start: Dinge ohne Festkörper mitten im Weg, und tragende Flächen, unter denen man ins Leere sieht
 pub fn floor(g: &Ground, walk: &Walk, far: f32) -> Vec<Finding> {
-    /// Ab so vielen Quadratmetern ist es kein Zufall mehr
     const LEAST: f32 = 1.0;
     const LEAST_GAP: f32 = 2.0;
     const HIGH: f32 = 0.45;
@@ -17,7 +14,6 @@ pub fn floor(g: &Ground, walk: &Walk, far: f32) -> Vec<Finding> {
         if p.distance(walk.start) > far {
             continue;
         }
-        // Kniehoch und mehr, aber nichts, worunter man hindurchgeht
         let hit = g.space.ray(p + Vec3::Y * 1.2, Vec3::NEG_Y, 1.2 - HIGH, |b| b.soft || b.land());
         if let Some(b) = hit.and_then(|h| h.body) {
             let e = inside.entry(g.space.bodies[b].id).or_insert((0, p));
@@ -28,12 +24,10 @@ pub fn floor(g: &Ground, walk: &Walk, far: f32) -> Vec<Finding> {
         }
     }
     let m2 = |n: u32| n as f32 * CELL * CELL;
-    // Ein grober Festkörper darf ein wenig vom Modell abweichen
     let foot = |id: u32| g.space.body(id).map_or(0.0, |i| g.space.bodies[i].size().x * g.space.bodies[i].size().z);
     let mut out = vec![];
     for (id, (n, p)) in inside {
         let Some(e) = g.w.get(id) else { continue };
-        // Lose Teile rollen weg, was eine Figur trägt, geht mit
         let least = if e.body.is_some() { LEAST.max(foot(id) * 0.5) } else { LEAST };
         if m2(n) >= least && e.char.is_none() && !g.w.is_carried(e.id) && e.body.as_ref().is_none_or(|b| b.mass <= 0.0)
         {

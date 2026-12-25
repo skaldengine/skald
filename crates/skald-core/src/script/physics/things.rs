@@ -1,4 +1,3 @@
-//! Griffe für Gelenke und Räume: `joint:drive{…}`, `volume.wind = …`, `wagen.steer = …`.
 use super::super::{
     R,
     access::{V3, attempt, table_or, with},
@@ -29,13 +28,10 @@ impl UserData for JointU {
     fn add_fields<F: UserDataFields<Self>>(f: &mut F) {
         f.add_field_method_get("alive", |lua, t| with(lua, |w| w.phys.joint(t.0).is_some()));
         f.add_field_method_get("name", |lua, t| with(lua, |w| w.phys.joint(t.0).map(|j| j.name.clone())));
-        // Zug in N
         f.add_field_method_get("force", |lua, t| with(lua, |w| w.phys.joint(t.0).map_or(0.0, |j| j.force)));
-        // Winkel in Grad, bei Schiene und Seil Meter
         f.add_field_method_get("at", |lua, t| with(lua, |w| state(w, t.0).0));
         f.add_field_method_get("speed", |lua, t| with(lua, |w| state(w, t.0).1));
         f.add_field_method_set("strength", |lua, t, v: f32| with(lua, |w| w.phys.set_strength(t.0, v)));
-        // Winde: wie lang Seil oder Feder jetzt sind, bei anderen Gelenken nil
         f.add_field_method_get("length", |lua, t| with(lua, |w| w.phys.joint_length(t.0)));
         f.add_field_method_set("length", |lua, t, m: f32| {
             let ok = with(lua, |w| w.phys.joint(t.0).is_none() || w.phys.set_joint_length(t.0, m))?;

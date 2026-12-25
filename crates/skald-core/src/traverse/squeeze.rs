@@ -1,4 +1,3 @@
-//! Enge Spalten: seitwärts hindurch, die Brust zur einen Wand, die Hände an ihr.
 use super::{
     Ask, Go,
     ctx::{Ctx, Me, damp, level, yaw_of},
@@ -10,25 +9,19 @@ use crate::{
 };
 use glam::Vec3;
 
-/// So eng darf es sein, und ab hier geht sie wieder normal
 const TIGHT: f32 = 0.36;
 const WIDE: f32 = 0.74;
 const PACE: f32 = 0.75;
 
 #[derive(Clone, Debug)]
 pub struct Squeeze {
-    /// Längs durch die Spalte
     pub(super) dir: Vec3,
-    /// Von der Wand vor der Brust weg
     pub(super) n: Vec3,
     pub(super) v: f32,
     pub(super) t: f32,
-    /// Wand vor den Knien
     pub(super) front: Option<Vec3>,
-    /// Sekunden, seit es weit genug ist
     pub(super) wide: f32,
 }
-/// Spalte an einer Stelle: Mitte zwischen den Wänden, Breite, Normale der linken Wand
 struct Gap {
     mid: Vec3,
     width: f32,
@@ -39,7 +32,6 @@ impl Ctx<'_> {
         let s = self.s;
         let r = dir.cross(Vec3::Y);
         let mut best: Option<Gap> = None;
-        // Die engste Stelle zwischen Knie und Schulter zählt
         for y in [0.55, 1.0, 1.4] {
             let q = at + Vec3::Y * y * s;
             let a = self.feel.ray(q, -r, 0.75 * s)?;
@@ -64,12 +56,10 @@ impl Squeeze {
     }
     pub fn find(me: &Me, dir: Vec3, cx: &Ctx) -> Option<Self> {
         let s = cx.s;
-        // Nur wo der volle Leib anstößt und dahinter doch Platz ist
         let ahead = me.pos + dir * 0.42 * s;
         if cx.fits(&me.build, ahead + Vec3::Y * 0.02) {
             return None;
         }
-        // Ein wenig zur Seite tasten, die Spalte liegt selten genau in der Mitte
         let r = dir.cross(Vec3::Y);
         let g = [0.0, 0.12, -0.12, 0.24, -0.24].into_iter().find_map(|x| {
             let q = ahead + r * x * s + dir * 0.12 * s;
@@ -86,7 +76,6 @@ impl Squeeze {
     pub fn run(&mut self, me: &mut Me, limbs: &mut Limbs, ask: &Ask, cx: &Ctx) -> Option<Go> {
         let (s, dt) = (cx.s, cx.dt);
         self.t += dt;
-        // Erst seitwärts drehen, dann hinein
         let turn = super::ctx::wrap(yaw_of(-self.n) - me.yaw);
         let want = ask.way().dot(self.dir) * PACE * s * (1.3 - turn.abs() / 50.0).clamp(0.0, 1.0);
         self.v += (want - self.v) * damp(8.0, dt);
@@ -100,11 +89,9 @@ impl Squeeze {
             let along = Vec3::Y.cross(self.n);
             self.dir = if along.dot(self.dir) < 0.0 { -along } else { along };
             self.front = Some(g.mid - self.n * g.width * 0.5);
-            // Beim Hineindrehen kommt noch ein Knie nach vorn, dafür lehnt sie sich kurz an die Wand im Rücken
             let back = 0.05 * s * (1.4 - self.t).clamp(0.0, 1.0);
             side = (g.mid + self.n * back - me.pos) * damp(9.0, dt);
         }
-        // Noch vor dem Eingang: die Knie weichen schon der Wand aus, die gleich kommt
         if gap.is_none()
             && let Some(g) = cx.gap(me.pos + self.dir * 0.4 * s, self.dir).filter(|g| g.width < 1.2 * s)
         {
@@ -113,7 +100,6 @@ impl Squeeze {
         let old = me.pos;
         let (to, _) = cx.feel.drift(&slim, me.pos + up, self.dir * self.v * dt + side);
         me.pos = to - up;
-        // Der Boden trägt, Stufen bis zum Knie
         if let Some((p, _)) = cx.floor(me.pos + Vec3::Y * 0.45 * s, 1.0 * s) {
             me.pos.y += (p.y - me.pos.y) * damp(22.0, dt);
         } else {
@@ -123,7 +109,6 @@ impl Squeeze {
         me.yaw += turn * damp(12.0, dt);
         self.hands(me, limbs, cx);
         limbs.strain(me);
-        // Auch vor ihr muss es weit sein, sonst steht sie erst am Eingang
         let ahead = self.dir * if self.v < 0.0 { -0.5 } else { 0.5 } * s;
         let wide = |g: Option<Gap>| g.is_none_or(|g| g.width > WIDE * s);
         let free = wide(gap) && wide(cx.gap(me.pos + ahead, self.dir)) && cx.fits(&me.build, me.pos + Vec3::Y * 0.02);

@@ -1,9 +1,7 @@
-// Bänder, die ein Shader des Spiels zeichnet. Nur in den Fassungen mit OWN, siehe crates/skald-render/src/own.
 #pragma once
 #include "own_more.slang"
 #include "particles_types.slang"
 
-/// h: Zeile aus der Tabelle der Werte. room: Weg bis zur Fläche dahinter
 float4 own_band(float4 h, float2 uv, float way, float kind, float4 color, float3 at, float room) {
     Frame* f = pc.f;
     own::Ribbon r;

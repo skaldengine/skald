@@ -1,4 +1,3 @@
-//! Übersetzungen prüfen: Lücken, veraltete, Platzhalter, Auszeichnungen, Mehrzahlformen, Länge, fehlende Buchstaben.
 use super::{Source, file, table};
 use anyhow::{Context, Result};
 use serde::Deserialize;
@@ -18,7 +17,6 @@ pub enum Kind {
     Missing,
     Changed,
     Unused,
-    /// Käme falsch oder gar nicht auf den Schirm
     Broken,
     Long,
 }
@@ -38,11 +36,9 @@ impl fmt::Display for Issue {
         write!(f, "{}: {}", self.key, self.what)
     }
 }
-/// `texts/limits.toml`: `"menu.*" = { width = 300, style = "button", lines = 1 }`
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Limit {
-    /// Breite bei 1080 Zeilen
     width: f32,
     #[serde(default)]
     style: String,
@@ -56,7 +52,6 @@ fn limits(a: &Assets) -> Result<BTreeMap<String, Limit>> {
     let f = "texts/limits.toml";
     if files::exists(a.game.join(f)) { a.toml(f) } else { Ok(BTreeMap::new()) }
 }
-/// Die genaueste Angabe gewinnt
 fn limit<'a>(l: &'a BTreeMap<String, Limit>, key: &str) -> Option<&'a Limit> {
     let fits = |p: &str| p.strip_suffix('*').map_or(p == key, |p| key.starts_with(p));
     l.iter().filter(|(p, _)| fits(p)).max_by_key(|(p, _)| p.len()).map(|l| l.1)
@@ -74,7 +69,6 @@ fn tags(t: &str) -> Vec<String> {
     out.dedup();
     out
 }
-/// Der Text mit dem längsten Fall jeder Auswahl und Beispielen für Platzhalter
 fn longest(parts: &[Part]) -> String {
     let one = |p: &Part| match p {
         Part::Text(t) => t.clone(),

@@ -1,5 +1,3 @@
-"""Pixelkacheln: Fels mit Bewuchs für `auto = "blob"`, dazu Innenes, Rückwand, Schrägen, Bretter."""
-
 import numpy as np
 
 from core import cells, fbm, grid, image, noise, normals, pick, ramp, smooth
@@ -8,31 +6,26 @@ S = 16
 
 
 def wobble(t, seed, amount=1.6):
-    """Unruhige Kante, die sich nach einer Kachel wiederholt"""
     a = noise(t / 4, np.zeros_like(t) + seed * 3.1, S // 4, seed) - 0.5
     b = noise(t / 2, np.zeros_like(t) + seed * 1.7, S // 2, seed + 3) - 0.5
     return (a * 1.3 + b * 0.7) * amount
 
 
 def depth(x, y, w, h, seed):
-    """Tiefe unter der Oberfläche eines w × h großen Blocks, und wohin die Oberfläche zeigt"""
     left, right = x - 0.6 - wobble(y % S, seed + 1), w - 0.6 - wobble(y % S, seed + 2) - x
     top, low = y - 0.4 - wobble(x % S, seed + 3, 1.2), h - 0.6 - wobble(x % S, seed + 4) - y
     dx, dy = np.minimum(left, right), np.minimum(top, low)
-    # Runde Ecken
     r = 4.0
     d = np.where((dx < r) & (dy < r), r - np.hypot(r - dx, r - dy), np.minimum(dx, dy))
     return d, top - np.minimum(np.minimum(left, right), low) < 0, top
 
 
 def stone(x, y, d, colors, seed, dark):
-    """Farbe und Höhe des Gesteins: Brocken am Rand, nach innen ruhig und dunkel"""
     near, gap, ident = cells(x / 5.33, y / 5.33, 3, seed)
     h = smooth(0.0, 0.42, gap) * 2.2 - near * 0.8 + fbm(x / 4, y / 4, 2, 4, seed + 1) * 0.8
     fade = smooth(9.5, 4.5, d)
     light = 0.33 + ident * 0.2 + (0.35 - near) * 0.35 + (fbm(x / 2, y / 2, 2, 8, seed + 2) - 0.5) * 0.25
     light -= (gap < 0.13) * 0.26
-    # Obere Kante jedes Brockens heller
     light += smooth(0.35, 0.0, ((y / 5.33) % 1)) * 0.10
     light = light * fade + dark * (1 - fade)
     light += smooth(2.2, 0.8, d) * 0.12
@@ -41,7 +34,6 @@ def stone(x, y, d, colors, seed, dark):
 
 
 def moss(color, height, x, d, top, upward, colors, seed):
-    """Bewuchs auf allem, was nach oben zeigt, mit Zotteln nach unten"""
     long = 2.2 + 2.6 * noise((x % S) / 2, np.zeros_like(x) + 9.5, S // 2, seed + 8)
     long += (noise((x % S) / 1.0, np.zeros_like(x) + 3.5, S, seed + 9) > 0.62) * 2.0
     on = upward & (top < long) & (d > -0.5)
@@ -50,17 +42,14 @@ def moss(color, height, x, d, top, upward, colors, seed):
 
 
 def block(rock, green, seed=0, dark=0.12, bare=False):
-    """Bogen 2 × 3 Kacheln für auto = "blob": Farbe und Normale"""
     w, h = S * 2, S * 3
     x, y = grid(w, h)
     col = np.zeros((h, w, 3))
     hei, a = np.zeros((h, w)), np.zeros((h, w))
-    # Oben links: allein
     parts = [(0, 0, S, S, "alone"), (S, 0, S, S, "inner"), (0, S, 2 * S, 2 * S, "block")]
     for px, py, pw, ph, kind in parts:
         gx, gy = grid(pw, ph)
         if kind == "inner":
-            # In jeder Ecke fehlt der Nachbar: Tiefe ab dem Eckpunkt
             ex, ey = np.minimum(gx, S - gx), np.minimum(gy, S - gy)
             d = np.hypot(ex, ey) - 1.6 + (noise(gx, gy, S, seed) - 0.5)
             up = gy < S / 2
@@ -80,7 +69,6 @@ def block(rock, green, seed=0, dark=0.12, bare=False):
 
 
 def inside(rock, size=4, seed=0, dark=0.12):
-    """Zusammenhängendes Inneres, size × size Kacheln"""
     n = size * S
     x, y = grid(n, n)
     near, gap, ident = cells(x / 8, y / 8, n // 8, seed + 20)
@@ -90,7 +78,6 @@ def inside(rock, size=4, seed=0, dark=0.12):
 
 
 def wall(colors, size=4, seed=0):
-    """Rückwand aus groben Quadern, size × size Kacheln"""
     n = size * S
     x, y = grid(n, n)
     row = np.floor(y / 8)
@@ -107,7 +94,6 @@ def wall(colors, size=4, seed=0):
 
 
 def broken(colors, seed=0):
-    """Rand der Rückwand für auto = "blob": Am Ende fehlen halbe Quader, darunter liegt die Bruchkante"""
     whole, normal = wall(colors, 4, seed)
     w, h = S * 2, S * 3
     out, nor = whole[:h, :w].copy(), normal[:h, :w].copy()
@@ -119,7 +105,6 @@ def broken(colors, seed=0):
             d = np.maximum(np.minimum(gx, S - gx), np.minimum(gy, S - gy))
             gone = d < 3
         else:
-            # Je halbem Quader: fehlt er am Rand?
             miss = rng.random((ph // 8, pw // 8)) < 0.5
             miss[1:-1, 1:-1] = False
             gone = np.kron(miss, np.ones((8, 8), bool))
@@ -136,7 +121,6 @@ def broken(colors, seed=0):
 
 
 def ramps(rock, green, seed=0, dark=0.12):
-    """Schräge hinauf nach rechts und hinunter, zwei Kacheln nebeneinander"""
     out, nor = np.zeros((S, 2 * S, 4)), np.zeros((S, 2 * S, 4))
     for i in range(2):
         x, y = grid(S, S)
@@ -152,7 +136,6 @@ def ramps(rock, green, seed=0, dark=0.12):
 
 
 def planks(colors, seed=0):
-    """Durchlässiger Boden: links, Mitte, rechts"""
     x, y = grid(3 * S, S)
     grain = fbm(x / 5, y * 1.1, 3, 0, seed)
     light = 0.62 - y * 0.055 + (grain - 0.5) * 0.7
@@ -160,7 +143,6 @@ def planks(colors, seed=0):
     light = np.where(y < 1, light + 0.22, light)
     a = (y < 5) & (x > 1 + (y > 3)) & (x < 3 * S - 1 - (y > 3))
     light = np.where(y > 4, 0.1, light)
-    # Stützen an den Enden
     foot = (np.abs(x - 4.5) < 1.2) | (np.abs(x - (3 * S - 4.5)) < 1.2)
     a = a | (foot & (y < 9))
     light = np.where(foot & (y >= 5), 0.22, light)
@@ -169,7 +151,6 @@ def planks(colors, seed=0):
 
 
 def tufts(colors, seed=0, count=4):
-    """Grasbüschel zum Aufsetzen, count Kacheln nebeneinander"""
     out = np.zeros((S, count * S, 4))
     rng = np.random.default_rng(seed)
     for i in range(count):

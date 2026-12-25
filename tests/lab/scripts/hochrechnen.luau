@@ -39,7 +39,7 @@ local shots = {
 function start()
     world.fade = 1
     fx:emitter({
-        kind = "funke",
+        kind = "sparks",
         pos = brazier.pos + UP * 0.95,
         rate = 34,
         area = v3(0.16, 0.02, 0.16),
@@ -53,7 +53,7 @@ function start()
         color = { 5.0, 1.9, 0.5, 1 },
     })
     fx:emitter({
-        kind = "staub",
+        kind = "dust",
         pos = brazier.pos + UP * 1.35,
         rate = 9,
         area = v3(0.12, 0.05, 0.12),

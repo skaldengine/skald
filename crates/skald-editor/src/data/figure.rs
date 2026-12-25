@@ -1,5 +1,3 @@
-//! `sprites/<name>.toml`: Bögen, ihre Bewegungen und Figuren aus Teilen an Knochen. Was zur Wahl steht, sagt die Datei
-//! selbst: Knochen und Bewegungen. Dazu ein Regler, der die Figur im Bild an einer Stelle der Bewegung anhält.
 use super::{
     kinds::{Kind, part},
     list::{Entry, full, quoted},
@@ -34,29 +32,23 @@ pub const FIGURE: Kind = Kind {
     own: Some("sprites"),
 };
 
-/// Eine Stelle an der Figur oder im Bild, in Punkten
 const SPOT: Hint = Maybe(&Step(0.25, ""), "[0, 0]");
-/// Ganze Punkte im Bild
 const RECT: Hint = Maybe(&Whole(&Step(1.0, ""), 0), "[0, 0, 16, 16]");
 const CELL: Hint = Maybe(&Whole(&Step(1.0, ""), 1), "[32, 32]");
 const NINE: Hint = Maybe(&Whole(&Step(1.0, ""), 0), "[4, 4, 4, 4]");
-/// Auch für Kacheln
 pub const RELIEF: Hint = Maybe(&Free, r#"{ "bevel": 3, "depth": 1, "detail": 0.5 }"#);
 const TURN: Hint = Maybe(&Curve(&["second", "degrees"], &[[0.0, 0.0], [0.5, 10.0]]), "[[0, 0], [0.5, 10]]");
 const MOVE: Hint = Maybe(&Points(&["second", "to the right", "up"]), "[[0, 0, 0]]");
 const GROW: Hint = Maybe(&Points(&["second", "width", "height"]), "[[0, 1, 1]]");
-/// Tabellen einer Bewegung mit einem Eintrag je Knochen
 const TABLES: [(&str, Hint, &str); 3] = [
     ("turn", TURN, "Second and degrees against the standing figure, counter-clockwise"),
     ("move", MOVE, "Second, points to the right and up. What hangs on the bone comes along"),
     ("grow", GROW, "Second, width and height, 1 is as painted. What hangs on the bone comes along"),
 ];
 
-/// Was in dieser Datei einen Namen hat
 #[derive(Default)]
 struct Names {
     bones: Vec<String>,
-    /// Bewegungen, gemalte und solche aus Knochen
     moves: Vec<String>,
 }
 impl Names {
@@ -73,12 +65,10 @@ impl Names {
         n
     }
 }
-/// Eins davon. Leer steht vorn: keins
 fn one_of(all: &[String]) -> Hint {
     Choice(keep_list([""].into_iter().chain(all.iter().map(|t| keep(t))).collect()))
 }
 
-/// Die Felder aus der Anleitung um das ergänzen, was nur diese Datei weiß. `at`: Weg der Tabelle im Stück `i`
 pub fn refine(p: &Project, i: &Info, at: &str, out: &mut Vec<Field>) {
     if !i.file.starts_with(FIGURE.at) {
         return;
@@ -107,11 +97,9 @@ pub fn refine(p: &Project, i: &Info, at: &str, out: &mut Vec<Field>) {
         moving(at, &all, out);
     }
 }
-/// Je Knochen eine Zeile, auch wenn ihn die Bewegung noch nicht nennt
 fn moving(at: &str, all: &Names, out: &mut Vec<Field>) {
     for (table, hint, help) in TABLES {
         let below = full(at, table);
-        // Eine leere Tabelle steht sonst als Text da
         out.retain(|f| f.path != below);
         for b in &all.bones {
             let path = full(&below, &quoted(b));
@@ -132,7 +120,6 @@ fn moving(at: &str, all: &Names, out: &mut Vec<Field>) {
     };
     out.sort_by_key(place);
 }
-/// Womit eine neue Tabelle anfängt, damit die Figur sofort weiter zu lesen ist. `None`: wie überall sonst
 pub fn begin(p: &Project, file: &str, key: &str) -> Option<Value> {
     if !file.starts_with(FIGURE.at) {
         return None;
@@ -152,7 +139,6 @@ pub fn begin(p: &Project, file: &str, key: &str) -> Option<Value> {
     })
 }
 
-/// Was der Regler gerade zeigt
 #[derive(Clone)]
 struct Held {
     file: String,
@@ -166,7 +152,6 @@ fn pose(cx: &mut Cx, file: &str, motion: &str, at: f32) {
         cx.ed.sync.posed = true;
     }
 }
-/// Über den Feldern einer Bewegung: die Figuren der Szene an dieser Stelle zeigen. Die Szene selbst bleibt, wie sie ist
 pub fn preview(ui: &mut Ui, cx: &mut Cx, e: &Entry, file: &str) {
     let id = Id::unique("figure preview");
     let old: Option<Held> = ui.data(|d| d.get_temp(id));
@@ -180,7 +165,6 @@ pub fn preview(ui: &mut Ui, cx: &mut Cx, e: &Entry, file: &str) {
         h => (None, h),
     };
     if let Some(h) = other {
-        // Weiter zu etwas anderem: Alle stehen wieder da wie am Anfang
         ui.data_mut(|d| d.remove::<Held>(id));
         if still {
             pose(cx, &h.file, "", 0.0);
@@ -226,7 +210,6 @@ mod tests {
         p.open(FILE).unwrap();
         p
     }
-    /// Alle Felder von `[bone.head]`
     fn of(p: &Project, sort: &str, name: &str) -> Vec<Field> {
         let has = |i: &Info| i.key == sort && p.get(i.id, name).is_some();
         let i = p.list(FILE).into_iter().find(has).unwrap();
@@ -251,7 +234,6 @@ mod tests {
         let p = knight();
         let walk = of(&p, "motion", "walk");
         let turned = |b: &str| find(&walk, &format!("walk.turn.{b}"));
-        // Steht da, und steht noch nicht da
         assert_eq!((turned("thigh_r").hint, turned("cape").hint), (TURN, TURN));
         assert_eq!((turned("cape").section, turned("thigh_r").section), ("Turn", "Turn"));
         assert_eq!(turned("cape").part.as_deref(), Some("walk.turn"));

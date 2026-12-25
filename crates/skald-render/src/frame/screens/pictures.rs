@@ -1,5 +1,3 @@
-//! Eigene Bilder der Schritte, `picture` in der Szene. Jedes gibt es zweimal: Aus dem vorderen lesen alle, in das hintere
-//! schreibt der Schritt. Ist er fertig, liegt das Ergebnis vorn, auch noch im nächsten Bild.
 use super::watch::{Watch, title};
 use crate::{
     ScreenAt, View,
@@ -13,7 +11,6 @@ pub struct Picture {
     desc: PictureDesc,
     pub front: Image,
     pub back: Image,
-    /// Es steht noch nichts darin
     pub fresh: bool,
 }
 #[derive(Default)]
@@ -23,8 +20,6 @@ impl Pictures {
     pub fn get(&mut self, name: &str) -> Option<&mut Picture> {
         self.0.iter_mut().find(|p| p.name == name)
     }
-    /// Anlegen, was dieses Bild braucht, und seine Zeilen für die Tabelle der Werte eintragen. Was niemand mehr schreibt,
-    /// wird frei. `whole`: Größe des Bildes in Renderauflösung und am Ende
     pub fn plan(&mut self, cmd: &Cmd, v: &View, whole: [[u32; 2]; 2], watch: &Watch, rows: &mut Grids) -> Result<()> {
         self.0.retain(|p| v.screens.iter().any(|s| s.name == p.name && s.picture.is_some()));
         for s in v.screens.iter() {
@@ -47,7 +42,6 @@ impl Pictures {
                         fresh: true,
                     };
                     cmd.clear(&p.front);
-                    // Eine andere Auflösung ist kein Grund, alles zu vergessen
                     if let Some(o) = old.map(|k| self.0.swap_remove(k)).filter(|o| o.desc.format == d.format) {
                         cmd.blit(&o.front, &p.front);
                         p.fresh = o.fresh;
@@ -72,7 +66,6 @@ impl Picture {
     pub fn is_wide(&self) -> bool {
         self.desc.format.is_wide()
     }
-    /// Liegt nach diesen Durchgängen das Ergebnis hinten, kommt es nach vorn. Danach darf jeder wieder lesen
     pub fn settle(&mut self, cmd: &Cmd, turns: u32) {
         if turns % 2 == 1 {
             cmd.blit(&self.back, &self.front);

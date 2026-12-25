@@ -1,4 +1,3 @@
-//! Zu Fuß: vorausschauen und entscheiden, was vor der Figur liegt und wie sie darüberkommt.
 use super::{
     Frame, Free, Go, Travel,
     ctx::{Ctx, Me, damp, dir_of, level},
@@ -11,11 +10,9 @@ use super::{
 };
 use glam::Vec3;
 
-/// So hoch zieht sie sich ohne Sprung hinauf, und so hoch erreicht sie eine Kante im Sprung
 const LOW: f32 = 1.3;
 const HIGH: f32 = 2.3;
 const LEAP: f32 = 3.15;
-/// Ab hier hält sie nichts mehr auf, m/s abwärts
 const LOST: f32 = 13.0;
 
 impl Travel {
@@ -53,7 +50,6 @@ impl Travel {
         }
         self.in_air(me, cx)
     }
-    /// Fallhöhe mitschreiben und die Landung melden
     fn watch_fall(&mut self, me: &Me, _cx: &Ctx) {
         if me.grounded || me.sliding {
             if let Some(top) = self.top.take() {
@@ -65,7 +61,6 @@ impl Travel {
             self.speed_down = (-me.vel.y).max(0.0);
         }
     }
-    /// Wohin es gehen soll: Stick, sonst Blickrichtung
     fn heading(&self, me: &Me) -> Vec3 {
         let way = self.ask.way();
         if way.length() > 0.2 { way.normalize() } else { dir_of(me.yaw) }
@@ -92,7 +87,6 @@ impl Travel {
                 return Some(Go::Rope(r));
             }
         }
-        // Am Rand über einer Leiter dreht sie sich von selbst um und steigt hinunter
         if auto && speed < 3.0 * s && cx.floor(me.pos + dir * 0.45 * s + Vec3::Y * 0.3 * s, 1.2 * s).is_none() {
             if let Some(w) = Rungs::from_top(me, dir, cx) {
                 return Some(Go::Way(Box::new(w)));
@@ -107,7 +101,6 @@ impl Travel {
                 return Some(go);
             }
         }
-        // Bis zur Brust im Wasser: das Ufer ist hoch, aber das Wasser trägt mit
         if (ask.jump || auto)
             && let Some(w) = cx.w.wet(me.pos + Vec3::Y * 0.5 * s)
             && w.y - me.pos.y > 0.7 * s
@@ -115,7 +108,6 @@ impl Travel {
         {
             return Some(Go::Way(Box::new(w)));
         }
-        // Gegen eine Wand drücken, an der man klettern kann
         if ask.jump || auto {
             let wall = if self.opts.free == Free::None { None } else { Wall::find(me, dir, self.soil(), cx) };
             if let Some(w) = wall.filter(|w| ask.jump || w.plane.n.dot(dir) < -0.6) {
@@ -140,7 +132,6 @@ impl Travel {
     pub(super) fn soil(&self) -> bool {
         self.opts.free == Free::Soil
     }
-    /// Was sich mit dieser Kante machen lässt
     fn over(&self, me: &Me, l: &Lip, dir: Vec3, cx: &Ctx) -> Option<Go> {
         let (s, ask) = (cx.s, self.ask);
         let high = (l.p.y - me.pos.y) / s;
@@ -170,7 +161,6 @@ impl Travel {
         }
         if cx.dangles(l) { way(cx.leap(me, l, "leap")) } else { None }
     }
-    /// Hinab: an der Kante hängen, die Leiter hinunter
     fn downward(&mut self, me: &mut Me, dir: Vec3, cx: &Ctx) -> Option<Go> {
         if let Some(w) = Rungs::from_top(me, dir, cx) {
             return Some(Go::Way(Box::new(w)));
@@ -182,7 +172,6 @@ impl Travel {
         let l = around.into_iter().find_map(|d| cx.brink(me, d))?;
         Some(Go::Way(Box::new(cx.let_down(me, &l))))
     }
-    /// Im Sprung zugreifen
     fn in_air(&mut self, me: &mut Me, cx: &Ctx) -> Option<Go> {
         let s = cx.s;
         if let Some(r) = Swing::near(me, 0.75, cx) {
@@ -195,7 +184,6 @@ impl Travel {
         if let Some(r) = Rungs::near(me, dir, true, cx) {
             return Some(Go::Ladder(r));
         }
-        // Wo die Hände in diesem Bild hinkommen
         let base = me.pos + Vec3::Y * (me.vel.y * 0.06).min(0.0);
         let l = cx.lips(base, dir, 1.35 * s, 2.35 * s, 0.75 * s).into_iter().rfind(|l| l.n.dot(dir) < -0.45);
         if let Some(l) = l {

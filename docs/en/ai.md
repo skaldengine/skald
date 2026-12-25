@@ -196,7 +196,7 @@ Somebody who uses a spot has one of its places until they leave. [Residents](res
 | `clip` | none | Animation while it is used |
 | `begin`, `finish` | none | Animations before and after it, such as sitting down and getting up. Whoever is startled skips `finish` |
 | `tool` | none | Model they hold meanwhile. List it under `preload` in `game.toml` |
-| `bone` | `"hand"` | Where the tool is: the right hand, `hand_links` for the left one, or the name of a bone |
+| `bone` | `"hand"` | Where the tool is: the right hand, `hand_left` for the left one, or the name of a bone |
 | `open` | always | `[8, 19]`: nobody uses it outside these hours, also past midnight |
 | `only` | everybody | Names, minds or teams that may use it (texts) |
 | `inside` | false | It is behind a front door that does not open: whoever uses it cannot be seen until they come out |

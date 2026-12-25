@@ -1,4 +1,3 @@
-//! Der Text eines Skripts oder Shaders mit Zeilennummern, Suche und den Stellen, an denen etwas nicht stimmt.
 use super::{errors::Errors, ink::Ink};
 use crate::named::Named;
 use crate::{
@@ -12,11 +11,9 @@ use egui::{
     vec2,
 };
 
-/// Platz links für die Nummern
 const GUTTER: i8 = 50;
 const STEP: &str = "    ";
 
-/// Eine Stelle, gezählt in Zeichen, die gleich zu sehen sein soll
 struct Go {
     from: usize,
     to: usize,
@@ -27,12 +24,9 @@ pub struct Sheet {
     ink: Ink,
     errors: Errors,
     find: String,
-    /// Hinter dem letzten Fund, in Bytes
     found: usize,
     go: Option<Go>,
-    /// Zuletzt gesucht oder angesprungen
     mark: Option<(usize, usize)>,
-    /// Nur zum Lesen, z. B. aus einem Paket
     fixed: bool,
 }
 impl Sheet {
@@ -42,7 +36,6 @@ impl Sheet {
         let line = cx.ed.code.line.take();
         self.all(ui, cx, file, &before, line);
     }
-    /// Ein Shader. `wrong`: Zeile und Meldung, nach Zeilen sortiert. `fixed`: Er lässt sich hier nicht ändern
     pub fn shader(
         &mut self,
         ui: &mut Ui,
@@ -65,7 +58,6 @@ impl Sheet {
         if text != before && !self.fixed {
             self.mark = None;
             cx.ed.step(ui.ctx(), &format!("Edit {file}"), |p| p.set_text(file, &text));
-            // Solange der Cursor im Text steht, ist der Schritt offen und meldet sich noch nicht als Änderung
             if self.ink.slang {
                 cx.ed.shaders.proof.touch();
             }
@@ -124,7 +116,6 @@ impl Sheet {
         self.go = Some(Go { from, to, write: false });
         self.mark = Some((from, to));
     }
-    /// Die ersten Fehler als Zeilen, ein Klick führt hin
     fn wrong(&mut self, ui: &mut Ui, text: &str) {
         let mut go = None;
         for (n, t) in self.errors.all.iter().take(3) {
@@ -163,7 +154,6 @@ impl Sheet {
             if let Some(g) = &go {
                 ui.scroll_to_rect(at(g.from).union(at(g.to)), Some(Align::Center));
             }
-            // Nummern, und rot, wo etwas nicht stimmt
             let (left, seen) = (out.response.rect.left(), ui.clip_rect());
             let (mut n, mut begins) = (1, true);
             for row in &out.galley.rows {
@@ -199,7 +189,6 @@ fn put_cursor(ui: &Ui, id: egui::Id, to: usize) {
     s.cursor.set_char_range(Some(CCursorRange::one(CCursor::new(to))));
     s.store(ui.ctx(), id);
 }
-/// Anfang und Ende einer Zeile in Zeichen, ab 1 gezählt. Hinter dem Ende gilt die letzte
 fn span(text: &str, n: u32) -> (usize, usize) {
     let mut from = 0;
     let mut last = (0, 0);
@@ -209,7 +198,6 @@ fn span(text: &str, n: u32) -> (usize, usize) {
     }
     last
 }
-/// Nächste Stelle ab `from`, danach wieder von vorn. Groß und klein ist gleich
 fn seek(text: &str, what: &str, from: usize) -> Option<(usize, usize)> {
     if what.is_empty() {
         return None;
@@ -219,8 +207,6 @@ fn seek(text: &str, what: &str, from: usize) -> Option<(usize, usize)> {
     let a = later.or_else(|| hay.find(&want))?;
     Some((a, a + want.len()))
 }
-/// Nach der Eingabetaste rückt die neue Zeile ein wie die davor, in einem Block eine Stufe weiter. Tab sind vier
-/// Leerzeichen, außer der Text benutzt schon Tabulatoren. `at`: Zeichen hinter dem eben getippten
 fn help(before: &str, text: &str, at: usize, slang: bool) -> Option<(String, usize)> {
     if text.chars().count() != before.chars().count() + 1 {
         return None;
@@ -230,7 +216,6 @@ fn help(before: &str, text: &str, at: usize, slang: bool) -> Option<(String, usi
     if let Some(h) = head.strip_suffix('\t').filter(|_| !before.contains('\t')) {
         return Some((format!("{h}{STEP}{tail}"), at - 1 + STEP.len()));
     }
-    // Eine Klammer, die schließt, rückt wieder aus
     if slang && let Some(h) = head.strip_suffix('}').and_then(|h| h.strip_suffix(STEP)) {
         let alone = h.rsplit('\n').next().is_some_and(|l| l.trim().is_empty());
         return alone.then(|| (format!("{h}}}{tail}"), at - STEP.len()));
@@ -290,7 +275,6 @@ mod tests {
         assert_eq!(typed("x", '\t', "y"), Some(("x    y".into(), 5)));
         assert_eq!(typed("\tx", '\t', ""), None);
         assert_eq!(typed("\tx", 'y', ""), None);
-        // Eingefügt statt getippt
         assert_eq!(help("a", "a\n\n", 3, false), None);
         let slang = |a: &str, c: char| any(a, c, "", true);
         assert_eq!(slang("  for (;;i--) { // so", '\n'), Some(("  for (;;i--) { // so\n      ".into(), 28)));

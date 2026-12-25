@@ -1,5 +1,3 @@
-//! Was zum Spieler gehört und nicht zu einem Spielstand: Erfolge, gelesene Hinweise, freigespielte Bilder. Es liegt
-//! neben den Spielständen, ein neues Spiel lässt es stehen.
 use super::{
     file::{Slot, pack, read},
     slots::{Job, Saves},
@@ -10,7 +8,6 @@ use std::{
     sync::atomic::Ordering,
 };
 
-/// In einem eigenen Ordner, sonst hielte jemand die Datei für einen Spielstand
 fn file(dir: &Path) -> PathBuf {
     dir.join("profile").join("player.save")
 }
@@ -30,7 +27,6 @@ impl Saves {
     pub fn kept(&self, key: &str) -> Option<Value> {
         self.profile.lock().unwrap().get(key).cloned()
     }
-    /// Merken, `Null` vergisst. Geschrieben wird nur, was sich geändert hat, und auf einem eigenen Thread
     pub fn keep(&self, key: &str, v: Value) {
         let mut all = self.profile.lock().unwrap();
         if self.hush.load(Ordering::Relaxed) || all.get(key).unwrap_or(&Value::Null) == &v {
@@ -63,7 +59,6 @@ mod tests {
         s.keep("gone", json!(3));
         s.keep("gone", Value::Null);
         {
-            // Beim Nachspielen bleibt alles, wie es ist
             let _q = s.quiet();
             s.keep("feats", Value::Null);
         }

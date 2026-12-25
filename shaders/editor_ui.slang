@@ -1,4 +1,3 @@
-// Oberfläche des Editors: Dreiecke von egui mit ihrer Textur. Farben sind sRGB-kodiert und mit Alpha multipliziert.
 #include "common.slang"
 
 struct Corner {
@@ -9,7 +8,7 @@ struct Corner {
 struct Push {
     Corner* corners;
     uint* order;
-    float2 size; // Fenster in Punkten
+    float2 size;
     uint tex;
 };
 [[vk::push_constant]] Push pc;

@@ -1,4 +1,3 @@
-//! In einer anderen Szene oder Zone: was weiterklingt, was ausklingt und wo es jetzt ist.
 use super::{
     Audio,
     item::{Item, Owner, Place},
@@ -6,26 +5,21 @@ use super::{
 };
 use glam::Vec3;
 
-/// So lange hat die neue Szene Zeit, einen Dauerklang wieder zu nennen (s)
 const WAIT: f32 = 1.0;
 
 impl Audio {
-    /// Ihre Quellen und Grundgeräusche gibt es nicht mehr. Hat die nächste die gleichen, klingen sie ohne Lücke weiter
     pub(super) fn leave_scene(&mut self) {
         self.emit.clear();
         self.beds.clear();
         self.bodies.clear();
         self.let_go(|o| matches!(o, Owner::Spot(..) | Owner::Bed(..) | Owner::Body(_)));
     }
-    /// Diese klingen aus, wenn sie nicht bald wieder jemand nennt
     pub(super) fn let_go(&mut self, which: impl Fn(&Owner) -> bool) {
         self.items.iter_mut().filter(|i| i.looped && which(&i.owner)).for_each(|i| i.left = Some(WAIT));
     }
-    /// Von den Dauerklängen der Skripte darf bleiben, was das neue auch nennt
     fn let_scripts_go(&mut self) {
         self.let_go(|o| matches!(o, Owner::Key(_) | Owner::Air(..)));
     }
-    /// Nahtloser Wechsel: Alles steht jetzt um `shift` woanders, und die Figuren haben neue Nummern
     pub(super) fn pass(&mut self, shift: Vec3, ids: &[(u32, u32)]) {
         self.leave_scene();
         self.let_scripts_go();
@@ -41,8 +35,6 @@ impl Audio {
             }
         }
     }
-    /// Schnitt: Hinter jeder Nummer steckt jetzt ein anderes Ding. Nach dem Laden gilt auch von Musik, Mischpult und
-    /// Werten nichts mehr
     pub(super) fn cut(&mut self, loaded: bool) {
         self.leave_scene();
         self.let_scripts_go();
@@ -56,7 +48,6 @@ impl Audio {
     }
 }
 impl Item {
-    /// Sein Ding ist weg: Er verhallt, wo es war
     pub fn fall_off(&mut self) {
         self.place = self.at.map_or(Place::Flat, Place::At);
         if self.looped {

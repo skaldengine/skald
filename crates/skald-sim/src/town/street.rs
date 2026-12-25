@@ -1,4 +1,3 @@
-//! Straßen der Stadt: Wer an einer geteilten oder abgerissenen wohnt oder unterwegs ist, findet sich danach zurecht.
 use super::*;
 use crate::{
     ground::{STEEP, WATER},
@@ -6,18 +5,15 @@ use crate::{
     rule::CELLS,
 };
 
-/// Antwort auf die Frage nach einer Straße
 #[derive(Clone, Debug, Default)]
 pub struct Way {
     pub why: String,
     pub curve: Curve,
     pub money: f32,
 }
-/// Wer wohin unterwegs ist und von wo es weitergeht
 type Travelers = Vec<(usize, u32, Spot, Vec2)>;
 
 impl Town {
-    /// Geht hier eine Straße entlang?
     pub fn way(&self, s: &Stage, kind: usize, points: &[Vec2]) -> Way {
         let curve = self.roads.snapped(&Curve::through(points));
         let desc = &self.roads.kinds[kind];
@@ -54,7 +50,6 @@ impl Town {
         }
         w
     }
-    /// Ohne zu fragen und zu bezahlen
     pub(crate) fn pave(&mut self, s: &mut Stage, kind: usize, curve: &Curve) -> Result<Vec<u32>> {
         let on = self.stop_all(s);
         let done = self.roads.add(kind as u32, curve);
@@ -62,7 +57,6 @@ impl Town {
         self.after(s, on, &splits);
         done.map(|d| d.0)
     }
-    /// Mehrere auf einmal: So hält nur einmal alles an. Sagt zu jeder, ob es ging
     pub(super) fn pave_all(&mut self, s: &mut Stage, all: &[(usize, &Curve)]) -> Vec<bool> {
         if all.is_empty() {
             return vec![];
@@ -80,7 +74,6 @@ impl Town {
         self.after(s, on, &splits);
         done
     }
-    /// Der Bau einer Straße. Weniger als nichts: Das Geld kommt zurück
     pub(super) fn pay_road(&mut self, money: f32) {
         self.books.town("building", -money as f64);
         self.books.flow("built", -money);
@@ -90,7 +83,6 @@ impl Town {
         segs.iter().for_each(|g| self.roads.remove(*g));
         self.after(s, on, &[]);
     }
-    /// Alle, die auf Straßen sind, mit ihrer Stelle. Karren in der Reihenfolge, in der sie fahren
     fn stop_all(&mut self, s: &Stage) -> Travelers {
         let mut out = vec![];
         let mut one = |t: usize, r: u32| {
@@ -134,7 +126,6 @@ impl Town {
             match (p, to) {
                 (Some(p), Some(to)) => self.take_road(s, t, r as usize, p, to),
                 (None, Some(to)) => self.cross(s, t, r as usize, at, to),
-                // Das Ziel steht nicht mehr
                 (_, None) => {
                     s.tables[t].u_mut(EDGE)[r as usize] = DIRECT;
                     self.ring(s, t, r as usize, self.now.tick + 1);

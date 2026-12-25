@@ -1,4 +1,3 @@
-//! Die Anleitung im Editor: alle Seiten, Suche darin, Verweise führen weiter. F1 zeigt, was zur Auswahl gehört.
 pub mod page;
 pub mod parse;
 
@@ -30,7 +29,6 @@ pub const PANEL: PanelInfo = PanelInfo {
     .menu("Help")],
     make: || Box::new(Manual::default()),
 };
-/// Womit man anfängt, der Rest folgt dem Alphabet
 const FIRST: &[&str] = &["getting-started", "editor", "scene-format", "scripting", "materials", "lights", "animation"];
 
 struct Entry {
@@ -86,7 +84,6 @@ impl Panel for Manual {
     }
 }
 impl Manual {
-    /// `page#heading`
     fn go(&mut self, to: &str, keep: bool) {
         let (file, head) = to.split_once('#').unwrap_or((to, ""));
         let below = format!("/{file}");
@@ -114,7 +111,6 @@ impl Manual {
             let file = link.rsplit('/').next().unwrap_or(link);
             self.go(&file.replace(".md", ""), true);
         } else {
-            // Ein Verweis auf eine Quelldatei
             cx.ed.open_file(link.trim_start_matches("../"));
         }
     }
@@ -157,7 +153,6 @@ impl Manual {
         }
     }
 }
-/// Eine Überschrift, die mit dem Gesuchten beginnt, zählt auch: `entity` findet `[[entity]]: a thing`
 fn goal(parts: &[Part], head: &str) -> Option<String> {
     let all = parts.iter().filter_map(|p| if let Part::Head(_, t) = p { Some(anchor(t)) } else { None });
     let all: Vec<String> = all.collect();
@@ -200,10 +195,8 @@ fn read(dir: &Path, brought: Vec<Brought>) -> Vec<Entry> {
     });
     brought.chain(v).collect()
 }
-/// Jedes Wort muss in der Zeile stehen. Überschriften und kurze Zeilen zuerst
 fn find(all: &[Entry], q: &str) -> Vec<Hit> {
     let words: Vec<String> = q.to_lowercase().split_whitespace().map(String::from).collect();
-    // Das Suchfeld wurde gerade geleert
     let Some(first) = words.first() else { return vec![] };
     let mut out: Vec<(i32, Hit)> = vec![];
     for (file, e) in all.iter().enumerate() {
@@ -215,7 +208,6 @@ fn find(all: &[Entry], q: &str) -> Vec<Hit> {
             }
             let low = l.to_lowercase();
             if words.iter().all(|w| low.contains(w)) {
-                // `| \`fog\` | …`: der Eintrag selbst geht vor jeder Erwähnung
                 let own = low.trim_start_matches(['|', ' ', '`']).starts_with(first.as_str());
                 let score = is_head as i32 * 60 + own as i32 * 40 - (l.len() as i32 / 60).min(20);
                 let line: String = parse::bits(l.trim_matches(['|', ' ', '#'])).into_iter().map(|b| b.text).collect();
@@ -228,13 +220,11 @@ fn find(all: &[Entry], q: &str) -> Vec<Hit> {
     out.into_iter().map(|h| h.1).collect()
 }
 impl crate::Editor {
-    /// Anleitung an dieser Stelle öffnen: `scene-format#light`
     pub fn explain(&mut self, at: &str) {
         self.manual = Some(at.into());
         self.show.push("manual".into());
     }
 }
-/// Alle Überschriften für die Suche: Seite, ihr Titel, Überschrift
 pub fn headings(dir: &Path, brought: Vec<Brought>) -> Vec<(String, String, String)> {
     let mut out = vec![];
     for e in read(dir, brought) {

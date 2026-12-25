@@ -1,4 +1,3 @@
-//! Formziele eines Netzteils (glTF `targets`): Verschiebung und Normale je Ecke in Skald-Lage.
 use super::{fields::Fields, part::Shape};
 use anyhow::{Context, Result, ensure};
 use glam::{Mat3, Mat4, Vec3};
@@ -7,10 +6,8 @@ use skald_asset::{RawMorph, STILL};
 use skald_read::gltf::{Doc, index};
 use std::collections::HashMap;
 
-/// Bewegung unter dieser Länge in Metern zählt nicht
 const STILLNESS: f32 = 1e-6;
 
-/// Wird nach den Ecken angehängt. `source`: Ecke der Datei je neuer Ecke, `idx`: Dreiecke mit Ecken der Datei
 pub struct Part<'a> {
     pub doc: &'a Doc,
     pub mesh: &'a Value,
@@ -20,7 +17,6 @@ pub struct Part<'a> {
     pub idx: &'a [u32],
 }
 
-/// Skald verformt nur, was ein Skelett hat. Einem Modell ohne gibt `Skeleton::puppet` eins
 pub fn add(p: &Part, f: &Fields, out: &mut Shape) -> Result<()> {
     let m = &mut out.mesh;
     let Some(targets) = p.part["targets"].as_array().filter(|t| !t.is_empty()) else {
@@ -55,12 +51,10 @@ pub fn add(p: &Part, f: &Fields, out: &mut Shape) -> Result<()> {
     Ok(())
 }
 
-/// Name eines Formziels, in Skald derselbe wie in der Datei
 pub fn name(mesh: &Value, k: usize) -> String {
     mesh["extras"]["targetNames"][k].as_str().map_or_else(|| format!("morph{k}"), String::from)
 }
 
-/// Verschiebung und Änderung der Normale aller Ecken der Datei
 fn moves(p: &Part, f: &Fields, t: &Value) -> Result<(Vec<Vec3>, Vec<Vec3>)> {
     let read = |k: &str| -> Result<Option<Vec<Vec3>>> {
         let Some(a) = index(&t[k]) else { return Ok(None) };
@@ -71,7 +65,6 @@ fn moves(p: &Part, f: &Fields, t: &Value) -> Result<(Vec<Vec3>, Vec<Vec3>)> {
     };
     let pos = read("POSITION")?.unwrap_or_else(|| vec![Vec3::ZERO; f.n]);
     if let Some(n) = read("NORMAL")? {
-        // Die Größe der Szene darf die Normale nicht verändern
         let scale = p.place.first().map_or(1.0, |m| m.determinant().abs().cbrt());
         return Ok((pos, n.into_iter().map(|n| n / scale.max(1e-6)).collect()));
     }
@@ -81,7 +74,6 @@ fn moves(p: &Part, f: &Fields, t: &Value) -> Result<(Vec<Vec3>, Vec<Vec3>)> {
     Ok((pos, a.iter().zip(&b).map(|(a, b)| *b - *a).collect()))
 }
 
-/// Weiche Normalen. Ecken, die in Ruhe am selben Ort liegen, zählen als eine.
 fn smooth(rest: &[Vec3], now: &[Vec3], idx: &[u32]) -> Vec<Vec3> {
     let key = |i: usize| rest[i].to_array().map(|x| (x * 1e5).round() as i32);
     let mut sum: HashMap<[i32; 3], Vec3> = HashMap::new();

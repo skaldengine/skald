@@ -1,4 +1,3 @@
-//! Der Stand beim Server als ein paar Zahlen: Wer ihn annimmt, macht dort weiter, auch wenn er hier gerade losließ.
 use super::{
     super::{Seed, Travel},
     Probe,
@@ -11,7 +10,6 @@ use std::sync::Arc;
 fn travel(w: &World, id: u32) -> &Travel {
     w.get(id).unwrap().char.as_ref().unwrap().travel.as_ref().unwrap()
 }
-/// Loslassen und den Stand von eben wieder annehmen. Zurück kommt er selbst und was daraus wurde
 fn again(p: &Probe) -> [Seed; 2] {
     let mut w = p.l.g.world.borrow_mut();
     let id = w.find("held").unwrap();
@@ -32,7 +30,7 @@ fn same(p: &Probe) {
 #[test]
 fn a_climber_goes_on_where_the_server_has_him() {
     let mark = "for _, e in world:all() do if e.pos.y > 1.9 then e.climb = true end end";
-    let mut p = Probe::new("stand_wand", &[([0.0, 3.0, 4.0], [3.0, 3.0, 1.0])], mark);
+    let mut p = Probe::new("stand_wall", &[([0.0, 3.0, 4.0], [3.0, 3.0, 1.0])], mark);
     p.until(3.0, "y = 1,", "", "climb");
     let low = p.run(0.8, "y = 1,", "");
     same(&p);
@@ -41,7 +39,7 @@ fn a_climber_goes_on_where_the_server_has_him() {
 }
 #[test]
 fn whoever_hangs_on_an_edge_or_pulls_up_goes_on_there() {
-    let mut p = Probe::new("stand_kante", &[([0.0, 1.45, 5.0], [1.2, 1.45, 1.2])], "");
+    let mut p = Probe::new("stand_ledge", &[([0.0, 1.45, 5.0], [1.2, 1.45, 1.2])], "");
     p.run(0.55, "y = 1,", "");
     let at = p.until(2.0, "", "jump = true,", "hang");
     p.run(0.4, "", "");
@@ -55,7 +53,7 @@ fn whoever_hangs_on_an_edge_or_pulls_up_goes_on_there() {
 }
 #[test]
 fn a_swimmer_goes_on_where_the_server_has_him() {
-    let mut p = Probe::new("stand_becken", &[], "");
+    let mut p = Probe::new("stand_basin", &[], "");
     let lake = WaterDesc { pos: Vec3::new(0.0, 2.7, 0.0), size: [60.0, 60.0], ..Default::default() };
     p.l.g.world.borrow_mut().water = Arc::new(WaterSet::new(&[lake]));
     p.until(1.0, "", "", "dive");

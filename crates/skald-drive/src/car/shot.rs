@@ -1,12 +1,9 @@
-//! Ein Auto in einem Augenblick: klein genug, um ein ganzes Feld ein Rennen lang mitzuschreiben, genau genug, um es
-//! danach aus der Nähe zu zeigen. Gerechnet wird beim Zeigen nichts, alles stammt vom Band.
 use super::{Car, RPM};
 use crate::G;
 use glam::{Quat, Vec3};
 
 #[derive(Clone, Copy, Debug)]
 pub struct Shot {
-    /// Schwerpunkt
     pos: Vec3,
     rot: [i16; 4],
     vel: [i16; 3],
@@ -27,7 +24,6 @@ struct Roll {
     wet: u8,
     touching: bool,
 }
-/// Schritte je Einheit
 const TURN: f32 = 32767.0;
 const VEL: f32 = 200.0;
 const STEER: f32 = 20000.0;
@@ -41,7 +37,6 @@ fn mix(a: f32, b: f32, x: f32) -> f32 {
 }
 impl Shot {
     pub fn of(c: &Car) -> Self {
-        // `as` hält an den Grenzen an
         let wheel = |i: usize| {
             let (w, o) = (&c.s.wheels[i], &c.out.wheels[i]);
             Roll {
@@ -74,9 +69,7 @@ impl Shot {
     }
 }
 impl Car {
-    /// So aussehen wie zwischen `a` und `b`, die `gap` Sekunden auseinanderliegen. `dt`: So viel lief das Band weiter
     pub fn act(&mut self, a: &Shot, b: &Shot, x: f32, gap: f32, dt: f32) {
-        // Dazwischen umgesetzt: ohne Weg von hier nach dort
         let jump = a.pos.distance(b.pos) > 130.0 * gap + 2.0;
         let (a, b, x) = match (jump, x < 0.5) {
             (false, _) => (a, b, x),
@@ -85,7 +78,6 @@ impl Car {
         };
         let near = if x < 0.5 { a } else { b };
         let (from, to) = (a.vel(), b.vel());
-        // Kurve durch beide Orte mit beiden Geschwindigkeiten: Ein Band mit 30 Bildern ruckelt so auch in Zeitlupe nicht
         let (x2, x3) = (x * x, x * x * x);
         let pos = a.pos * (2.0 * x3 - 3.0 * x2 + 1.0)
             + from * (gap * (x3 - 2.0 * x2 + x))
@@ -140,7 +132,6 @@ mod tests {
         let (d, t) = CarDesc::preset("gt").unwrap();
         let mut c = Car::new(Arc::new(d), &t, Vec3::ZERO, Quat::IDENTITY);
         let mut film = c.clone();
-        // Ein Bogen mit 40 m/s auf 80 m Radius, geschrieben mit 30 Bildern
         let (speed, round, gap) = (40.0f32, 80.0f32, 1.0 / 30.0);
         let at = |t: f32| {
             let a = speed / round * t;
@@ -159,7 +150,6 @@ mod tests {
         assert!(film.s.pos.as_vec3().distance(mid) < 0.004, "{} {mid}", film.s.pos);
         assert!((film.speed() - speed).abs() < 0.1 && (film.s.steer + 0.05).abs() < 1e-3);
         assert!((film.s.wheels[1].travel - 0.03).abs() < 0.003 && (film.out.wheels[2].slip - 1.4).abs() < 0.02);
-        // Nach links: Die Kraft zeigt nach links, und oben bleibt ein g
         assert!((film.out.g.x + speed * speed / round / G).abs() < 0.1 && (film.out.g.y - 1.0).abs() < 0.05);
         let (far, _) = shot(9.0);
         film.act(&a, &far, 0.2, gap, 0.0);

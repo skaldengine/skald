@@ -1,5 +1,3 @@
-//! Die Gewässer einer Szene auf der Karte: Netze der Flüsse, Karte des Wasserstands, Wasserfälle. Entsteht auf Wunsch
-//! neben dem Spiel.
 use super::sight::Sight;
 use crate::water::{self, WaterGpu, WaterSet};
 use anyhow::Result;
@@ -17,7 +15,6 @@ pub struct Bed {
     pub falls: Buffer,
     pub falls_n: u32,
     pub fall_list: Vec<water::Fall>,
-    /// Wo jedes Gewässer liegt, um zu wissen, ob es im Blick ist
     pub sight: Vec<Sight>,
     verts: Vec<Buffer>,
 }

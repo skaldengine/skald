@@ -1,23 +1,19 @@
-//! Das Ende einer Verbindung: Das Spiel geht hier allein weiter, mit allem, was gerade dasteht.
 use super::{Deed, Net, Orphan, Player, Role, follow::weigh, stage::Stage};
 use crate::world::World;
 use skald_net::{door::LEFT, share::Birth};
 
-/// Wer das Fenster schließt, geht mit Absicht. Die anderen müssen nicht erst warten, ob er wiederkommt
 impl Drop for Net {
     fn drop(&mut self) {
         self.hang_up();
     }
 }
 impl Net {
-    /// Auflegen. Das Spiel geht hier allein weiter
     pub fn leave(&mut self) {
         self.hang_up();
         if !matches!(self.role, Role::Alone | Role::Roll(_)) {
             self.alone();
         }
     }
-    /// Sich von allen verabschieden, mit denen es eine Verbindung gibt
     fn hang_up(&mut self) {
         let now = self.now;
         self.memory.hold(None);
@@ -36,7 +32,6 @@ impl Net {
             _ => None,
         };
         let led = orphan.is_some();
-        // Wer nur zusah oder hier gar nicht mitspielte, bekommt jetzt den ersten Platz
         let stays = self.me.filter(|k| !self.is_watcher(*k));
         let here = self.locals();
         for k in 0..self.players.len() {
@@ -55,10 +50,8 @@ impl Net {
         self.settle_mates();
         self.orphan = orphan;
     }
-    /// Der Server ist weg: Was hier steht, gehört jetzt diesem Programm
     pub(super) fn inherit(&mut self, w: &mut World) {
         let Some(Orphan { kinds, heir }) = self.orphan.take() else { return };
-        // Auch was zuletzt zu fern war, um davon zu hören
         let far = std::mem::take(&mut self.stage.far);
         for (ent, h) in self.stage.live.iter().map(|(ent, l)| (*ent, l.heft)).chain(far) {
             w.lead2(ent, false);
@@ -90,7 +83,6 @@ impl Net {
             }
         }
     }
-    /// Bis die anderen wieder da sind, blicken sie dorthin, wohin ihre Figuren blicken
     fn turn_heads(&mut self, w: &World) {
         let Some(s) = self.role.serve() else { return };
         for (seat, p) in s.seats.iter_mut().zip(&self.players) {

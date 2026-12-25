@@ -1,4 +1,3 @@
-//! Anzeigen des Spiels: Schrift, Bilder, Flächen und Ringe über dem fertigen Bild.
 use super::{
     Ctx,
     pipes::{F16, overlay},
@@ -22,11 +21,8 @@ struct UiPush {
 
 pub struct Ui {
     pipe: Pipe,
-    /// Dasselbe in ein HDR-Bild
     wide: Pipe,
-    /// Bögen auf der Karte nach ihrer Kennung
     sheets: HashMap<u64, Image>,
-    /// Wie lange ein Bogen schon niemand braucht, in Bildern
     idle: HashMap<u64, u32>,
 }
 impl Ui {
@@ -35,7 +31,6 @@ impl Ui {
         let (pipe, wide) = (pipe("ui", vk::Format::R8G8B8A8_UNORM), pipe("ui hdr", F16));
         Self { pipe, wide, sheets: HashMap::new(), idle: HashMap::new() }
     }
-    /// Einmal je Bild vor [`Self::record`]: neue Bögen holen, alte freigeben
     pub fn renew(&mut self, cmd: &Cmd, v: &View) -> Result<()> {
         for s in &v.sheets {
             self.fetch(cmd, s)?;
@@ -45,7 +40,6 @@ impl Ui {
         }
         Ok(())
     }
-    /// `on`: das Bild, über dem die Anzeigen liegen
     pub fn record(&self, cmd: &Cmd, x: &Ctx, font: u32, on: &Image) {
         if x.v.ui.is_empty() {
             return;
@@ -70,7 +64,6 @@ impl Ui {
             c.draw(x.v.ui.len() as u32 * 6, 1);
         });
     }
-    /// Dasselbe ohne Welt dahinter, für 2D: Nichts kann eine Anzeige verdecken
     pub fn over(&self, cmd: &Cmd, pl: &Pipelines, v: &View, (font, f): (u32, u64), on: &Image, wide: bool) {
         if v.ui.is_empty() {
             return;
@@ -89,7 +82,6 @@ impl Ui {
             c.draw(v.ui.len() as u32 * 6, 1);
         });
     }
-    /// Einen Bogen auf die Karte bringen oder nachtragen, was sich an ihm geändert hat
     fn fetch(&mut self, cmd: &Cmd, s: &Sheet) -> Result<()> {
         let mut i = s.lock();
         let Some(img) = self.sheets.get(&s.id) else {
@@ -117,7 +109,6 @@ impl Ui {
         }
         Ok(())
     }
-    /// Bögen freigeben, die seit zehn Sekunden niemand zeigt: alte Vorschaubilder, neu geladene Bilder
     fn forget(&mut self, cmd: &Cmd, v: &View) {
         let used = |id: &u64| v.sheets.iter().any(|s| s.id == *id);
         let ids: Vec<u64> = self.sheets.keys().copied().collect();
@@ -130,8 +121,6 @@ impl Ui {
             }
         }
     }
-    /// Aus der Stelle in `View::sheets` wird die Nummer des Bildes auf der Karte, aus der in `View::ui_looks` eine Zeile
-    /// der Tabelle, in der sie bei `own` beginnen
     fn items(&self, cmd: &Cmd, v: &View, own: u32) -> u64 {
         let ids: Vec<u32> = v.sheets.iter().map(|s| self.sheets.get(&s.id).map_or(0, |i| i.tex)).collect();
         if ids.is_empty() && v.ui_looks.is_empty() {
@@ -142,7 +131,6 @@ impl Ui {
         cmd.data(&v.ui.iter().map(put).collect::<Vec<_>>())
     }
 }
-/// Rahmendaten für 2D, in denen nur steht, was ein Shader des Spiels in der Oberfläche liest. 0: Keiner ist zu sehen
 pub(crate) fn alone(cmd: &Cmd, res: &Resources, v: &View) -> u64 {
     if v.ui_looks.is_empty() {
         return 0;

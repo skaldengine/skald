@@ -1,9 +1,7 @@
-//! `[clip.<name>]` in `sprites/<name>.toml`: eine Bewegung aus einzelnen Bildern.
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-/// `"0-3"`, `"0-3, 2, 1"` oder `[0, 1, 2]`
 #[derive(Clone, Deserialize, Serialize, Debug)]
 #[serde(untagged)]
 pub enum Frames {
@@ -34,18 +32,12 @@ impl Frames {
 #[derive(Clone, Deserialize, Serialize, Debug)]
 #[serde(default, deny_unknown_fields)]
 pub struct ClipDesc {
-    /// Ohne Angabe die Bilder des Tags aus Aseprite, sonst das erste
     pub frames: Option<Frames>,
-    /// Zeile des Bogens, ab der `frames` zählt
     pub row: u32,
-    /// Bilder je Sekunde
     pub speed: f32,
-    /// Sekunden je Bild statt `speed`
     pub times: Vec<f32>,
-    /// Nur einmal, dann beim letzten Bild stehen bleiben oder mit `next` weiter
     pub once: bool,
     pub next: Option<String>,
-    /// Ereignis beim Erscheinen des wievielten Bildes, ab 0
     pub events: BTreeMap<String, String>,
 }
 impl Default for ClipDesc {
@@ -54,11 +46,9 @@ impl Default for ClipDesc {
     }
 }
 
-/// Eine Bewegung, bereit zum Abspielen
 #[derive(Clone, Debug, PartialEq)]
 pub struct Clip {
     pub name: String,
-    /// Bild und wie lange es zu sehen ist
     pub frames: Vec<(u32, f32)>,
     pub once: bool,
     pub next: Option<String>,
@@ -90,7 +80,6 @@ impl Clip {
         out.follow(d)?;
         Ok(out)
     }
-    /// Was nicht in den Bildern steht: Ereignisse, und wie es danach weitergeht
     pub fn follow(&mut self, d: &ClipDesc) -> Result<()> {
         let name = &self.name;
         for (at, what) in &d.events {
@@ -104,7 +93,6 @@ impl Clip {
         self.next.clone_from(&d.next);
         Ok(())
     }
-    /// Dauer eines Durchgangs
     pub fn len(&self) -> f32 {
         self.frames.iter().map(|f| f.1).sum()
     }

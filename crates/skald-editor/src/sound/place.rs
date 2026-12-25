@@ -1,4 +1,3 @@
-//! Was in dieser Szene zu hören ist: Quellen, Grundgeräusche und Türen, `[sound]` in der Szene.
 use super::{list, within};
 use crate::named::Named;
 use crate::{
@@ -11,7 +10,6 @@ use skald_edit::{Project, ThingId};
 
 mod one;
 
-/// Liste, Name, Symbol, was dort steht
 const LISTS: &[(&str, &str, &str, &str)] = &[
     ("emitter", "Things that sound", icons::SPEAKER_HIGH, "A source: a point, a river, a waterfall"),
     ("ambience", "What the place sounds like", icons::WIND, "A loop around the listener"),
@@ -24,7 +22,6 @@ fn file(cx: &Cx) -> String {
 fn things(p: &Project, file: &str) -> Vec<ThingId> {
     p.list(file).into_iter().filter(|i| i.key == "sound").map(|i| i.id).collect()
 }
-/// Das Stück Text, in dem diese Liste steht, sonst irgendeines von `[sound]`
 fn holder(p: &Project, file: &str, l: &str) -> Option<ThingId> {
     let all = things(p, file);
     all.iter().copied().find(|i| p.get(*i, l).is_some()).or(all.first().copied())
@@ -33,7 +30,6 @@ fn entries(p: &Project, file: &str, l: &str) -> Vec<Value> {
     let v = holder(p, file, l).and_then(|i| p.get(i, l));
     v.and_then(|v| v.as_array().cloned()).unwrap_or_default()
 }
-/// Wohin die Kamera schaut, auf Zentimeter
 fn looked_at(cx: &Cx) -> Value {
     let c = cx.ed.look.cam.pivot();
     let v = [c.x, c.y, c.z].map(|x| crate::inspector::value::tidy((x as f64 * 100.0).round() / 100.0));
@@ -111,7 +107,6 @@ fn row(ui: &mut Ui, cx: &mut Cx, l: &'static str, k: usize, v: &Value) {
     if resp.clicked() {
         cx.ed.sound.at = if on { None } else { Some((l, k)) };
     }
-    // Ein Doppelklick bringt die Kamera hin
     if resp.double_clicked()
         && let Some(p) = v["pos"].as_array()
     {

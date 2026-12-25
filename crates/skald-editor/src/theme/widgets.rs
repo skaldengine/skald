@@ -1,4 +1,3 @@
-//! Kleine Bausteine, die überall gleich aussehen: Werkzeugknöpfe, Suchfelder, leere Flächen, Überschriften.
 use super::{
     ACCENT, BRIGHT, EDGE, FAINT, HOVER, LINE, ON_ACCENT, PRESSED, RAISED, TEXT, WEAK, WELL, icon, icons, strong,
 };
@@ -9,7 +8,6 @@ use egui::{
     vec2,
 };
 
-/// Knopf nur aus einem Symbol. `down`: eingeschaltet
 pub fn tool(ui: &mut Ui, on: bool, down: bool, i: RichText, tip: &str, width: f32) -> Response {
     let sense = if on { Sense::click() } else { Sense::hover() };
     let (r, resp) = ui.allocate_exact_size(vec2(width, 26.0), sense);
@@ -40,12 +38,10 @@ pub fn tool(ui: &mut Ui, on: bool, down: bool, i: RichText, tip: &str, width: f3
     }
     resp.on_hover_text(tip)
 }
-/// Kleiner Knopf in Kopfzeilen
 pub fn mini(ui: &mut Ui, i: &str, tip: &str) -> Response {
     tool(ui, true, false, icon(i).color(WEAK), tip, 26.0)
 }
 
-/// Suchfeld mit Lupe und Kreuz zum Leeren. Rückgabe: Text geändert
 pub fn search(ui: &mut Ui, text: &mut String, hint: &str) -> bool {
     let before = text.clone();
     field(ui, text, hint);
@@ -57,7 +53,6 @@ pub fn line(ui: &mut Ui, title: &str, text: &mut String, hint: &str) -> bool {
     let field = ui.add(field).labelled_by(label);
     field.lost_focus() && ui.input(|i| i.key_pressed(Key::Enter))
 }
-/// Dasselbe, für alle, die ihm den Fokus geben wollen
 pub fn field(ui: &mut Ui, text: &mut String, hint: &str) -> Response {
     let f = Frame::new().fill(WELL).stroke(Stroke::new(1.0, LINE)).corner_radius(5);
     f.inner_margin(Margin { left: 7, right: 4, top: 1, bottom: 1 })
@@ -86,7 +81,6 @@ pub fn field(ui: &mut Ui, text: &mut String, hint: &str) -> Response {
         })
         .inner
 }
-/// Pfeil rechts in Auswahlfeldern
 pub fn caret(ui: &Ui, r: egui::Rect, v: &egui::style::WidgetVisuals, _open: bool) {
     let font = FontId::proportional(10.5);
     ui.painter().text(
@@ -113,13 +107,11 @@ pub fn pair(ui: &mut Ui, title: &str, below: &str, open: bool) -> Response {
     ui.painter().galley(r.min + vec2(26.0, 20.0), below, WEAK);
     resp
 }
-/// Eine Zeile Text, zu lange endet mit drei Punkten
 pub fn cut(ui: &Ui, text: &str, size: f32, color: Color32, width: f32) -> std::sync::Arc<egui::Galley> {
     let mut job = LayoutJob::simple_singleline(text.into(), FontId::proportional(size), color);
     job.wrap = TextWrapping::truncate_at_width(width.max(10.0));
     ui.painter().layout_job(job)
 }
-/// Fläche ohne Inhalt erklärt, was hierher gehört
 pub fn empty(ui: &mut Ui, i: &str, title: &str, more: &str) {
     let r = ui.available_rect_before_wrap();
     let p = ui.painter();
@@ -129,16 +121,13 @@ pub fn empty(ui: &mut Ui, i: &str, title: &str, more: &str) {
     p.galley(r.center() + vec2(-job.size().x / 2.0, 22.0), job, FAINT);
     ui.allocate_rect(r, Sense::hover()).says(&format!("{title}. {more}"));
 }
-/// Einen Abschnitt auf- oder zuklappen
 pub fn open_section(ui: &mut Ui, title: &str, open: bool) {
     let id = ui.make_persistent_id(("section", title));
     ui.data_mut(|d| d.insert_persisted(id, open));
 }
-/// Kopf eines Abschnitts, der sich zuklappen lässt. Rückgabe: offen
 pub fn section(ui: &mut Ui, title: &str, i: &str, open: bool, right: impl FnOnce(&mut Ui)) -> bool {
     section_as(ui, title, title, i, open, right)
 }
-/// `key` merkt sich offen und zu, auch wenn sich der Titel ändert
 pub fn section_as(ui: &mut Ui, key: &str, title: &str, i: &str, open: bool, right: impl FnOnce(&mut Ui)) -> bool {
     let id = ui.make_persistent_id(("section", key));
     let mut open = ui.data_mut(|d| *d.get_persisted_mut_or(id, open));

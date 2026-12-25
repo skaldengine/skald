@@ -1,7 +1,4 @@
-# What the laboratory borrows, and who makes it. art/lab/lager.py puts these files into cache/lager, and only from
-# there the scripts of the topics take them. A texture set comes along with the model that uses it.
-
-[scans]            # Poly Haven, CC0: python art/lab/lager.py --scans downloads what is missing
+[scans]
 sky = "4k"
 textures = "4k"
 [scans.models]
@@ -29,7 +26,7 @@ shrub_sorrel_01 = "2k"
 tree_small_02 = "2k"
 tree_stump_01 = "2k"
 weed_plant_02 = "2k"
-[scans.renamed]    # texture sets with a name of their own
+[scans.renamed]
 hoehle_marble_cliff_05 = { from = "marble_cliff_05", size = "4k" }
 hoehle_rock_2 = { from = "rock_2", size = "2k" }
 hoehle_rock_boulder_dry = { from = "rock_boulder_dry", size = "2k" }

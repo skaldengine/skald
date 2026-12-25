@@ -1,4 +1,3 @@
-//! `skald net find`: offene Spiele im eigenen Netz und im Verzeichnis.
 use anyhow::{Context, Result};
 use serde_json::json;
 use skald_core::assets::Folder;

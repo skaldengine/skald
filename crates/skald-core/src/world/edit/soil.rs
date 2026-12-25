@@ -1,4 +1,3 @@
-//! Ein geändertes Land in der laufenden Welt.
 use super::{super::World, Follow};
 use crate::{
     assets::{Assets, Height},
@@ -8,7 +7,6 @@ use anyhow::Result;
 use std::sync::Arc;
 
 impl World {
-    /// Ein geänderter Boden hebt alles neu, was auf ihm steht, auch in den Zonen
     pub(super) fn follow_land(&mut self, a: &Assets, f: &mut Follow) -> Result<()> {
         let old = self.height.as_ref().and_then(|h| h.soil::<Country>());
         let new = self.scene.land.as_ref().map(|n| a.land(n)).transpose()?;
@@ -20,7 +18,6 @@ impl World {
             return Ok(());
         }
         self.height = match new {
-            // Gegraben bleibt gegraben
             Some(c) => Some(Arc::new(Height::of_land(c).with_dug(self.dug().cloned()))),
             None => a.height.clone(),
         };

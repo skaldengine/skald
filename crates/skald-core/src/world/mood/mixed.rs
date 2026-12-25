@@ -1,5 +1,3 @@
-//! Die zuletzt gemischte Stimmung. Wer in einer Höhle steht, mischt sonst jedes Bild dasselbe über den Text beider
-//! Stimmungen, und jede Frage eines Skripts nach `world:env_here` noch einmal.
 use serde_json::Value;
 use skald_render::Env;
 use std::{
@@ -7,7 +5,6 @@ use std::{
     sync::{Mutex, PoisonError},
 };
 
-/// Gehört zu den Dateien aus `moods/`, die eine Welt gerade hat. Eine Kopie der Welt fängt leer an
 #[derive(Default)]
 pub(super) struct Mixed(Mutex<Option<Box<Last>>>);
 struct Last {
@@ -22,7 +19,6 @@ impl Clone for Mixed {
     }
 }
 impl Mixed {
-    /// Was `mix` aus genau diesen Zutaten macht, neu gerechnet nur, wenn sich eine geändert hat
     pub fn get(
         &self,
         base: &Env,

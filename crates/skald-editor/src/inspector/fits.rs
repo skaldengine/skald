@@ -1,8 +1,6 @@
-//! Welche Felder zur gewählten Form passen: Eine Kugel hat keinen Kegel, ein Netz keine Größe.
 use skald_edit::Project;
 use skald_edit::{Item, Value};
 
-/// Tabelle, ihr Schlüssel für die Form, Feld, und die Formen, die es benutzen
 const RULES: &[(&str, &str, &str, &[&str])] = &[
     ("light", "kind", "dir", &["spot", "rect", "disc", "tube"]),
     ("light", "kind", "target", &["spot", "rect", "disc", "tube"]),
@@ -25,12 +23,9 @@ const RULES: &[(&str, &str, &str, &[&str])] = &[
     ("joint", "kind", "damping", &["hinge", "slider", "spring"]),
     ("collider", "shape", "size", &["box", "sphere", "capsule", "cylinder"]),
 ];
-/// Anderes im Text, das ein Feld auch bei fremder Form braucht: Bilder und Kegel zielen immer
 const ALSO: &[(&str, &[&str])] =
     &[("dir", &["texture", "inner"]), ("target", &["texture", "inner"]), ("roll", &["texture"]), ("outer", &["inner"])];
 
-/// Gehört das Feld zu dem, was dort steht? Was jemand selbst gesetzt hat, bleibt immer zu sehen.
-/// `kind`: Art des Dings, eine Lampe für sich hat ihre Schlüssel ohne `light.` davor
 pub fn fits(p: &Project, i: Item, kind: &str, path: &str) -> bool {
     let (table, last) = path.rsplit_once('.').unwrap_or((kind, path));
     let name = table.rsplit('.').next().unwrap_or(table);

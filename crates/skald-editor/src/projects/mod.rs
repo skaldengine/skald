@@ -1,5 +1,3 @@
-//! Projekte: das Startfenster des Editors, solange keines offen ist, und seine Teile für den laufenden Editor.
-//! Anlegen, öffnen, zuletzt benutzte. Weiß nichts von der Grafikkarte, ein Projekt öffnet das Programm.
 mod cards;
 pub mod folder;
 pub mod form;
@@ -32,7 +30,6 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// So oft wird nachgesehen, ob die Projekte noch da sind
 const AGAIN: Duration = Duration::from_secs(3);
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -40,7 +37,6 @@ enum Page {
     Recent,
     New,
 }
-/// Das Startfenster
 pub struct Projects {
     pub ctx: Context,
     pub place: Place,
@@ -50,13 +46,10 @@ pub struct Projects {
     pick: Option<Pick>,
     seen: Vec<Known>,
     read: Instant,
-    /// So lange gilt es
     rest: Duration,
     pictures: Pictures,
-    /// Warum sich das letzte Projekt nicht öffnen ließ
     pub problem: Option<String>,
     chosen: Option<PathBuf>,
-    /// Es steht schon da, dass es sich öffnet: Danach steht das Bild, bis es so weit ist
     told: bool,
     texts: Texts,
     tree: Option<egui::accesskit::TreeUpdate>,
@@ -66,7 +59,6 @@ impl Projects {
         let ctx = Context::default();
         theme::apply(&ctx);
         let seen = shelf.known();
-        // Wer noch keines hat, will eines anlegen
         let page = if seen.is_empty() { Page::New } else { Page::Recent };
         Self {
             ctx,
@@ -86,11 +78,9 @@ impl Projects {
             tree: None,
         }
     }
-    /// Dieses Projekt soll sich jetzt öffnen
     pub fn chosen(&mut self) -> Option<PathBuf> {
         self.chosen.take_if(|_| std::mem::take(&mut self.told))
     }
-    /// Als hätte es jemand ausgesucht
     pub fn choose(&mut self, dir: PathBuf) {
         if is_game(&dir) {
             (self.chosen, self.problem) = (Some(dir), None);
@@ -99,15 +89,12 @@ impl Projects {
             self.problem = Some(format!("There is no game.toml in {}, so it is no project", dir.display()));
         }
     }
-    /// Entsteht gerade ein Projekt, oder öffnet es sich gleich?
     pub fn creating(&self) -> bool {
         self.form.busy() || self.chosen.is_some()
     }
-    /// Hat das Fenster noch etwas zu tun?
     pub fn busy(&self) -> bool {
         self.creating() || self.pictures.busy()
     }
-    /// Wo dieser Text gerade steht
     pub fn find_text(&self, t: &str) -> Option<egui::Rect> {
         self.texts.find(t)
     }
@@ -136,7 +123,6 @@ impl Projects {
     fn look(&mut self) {
         let t = Instant::now();
         self.seen = self.shelf.known();
-        // Ein Ordner im Netz, der nicht antwortet, hält das Fenster sonst alle drei Sekunden an
         self.rest = AGAIN.max(t.elapsed() * 30);
         self.read = Instant::now();
     }
@@ -177,7 +163,6 @@ impl Projects {
         if let Some(d) = folder::ui(ui.ctx(), &mut self.pick) {
             self.choose(d);
         }
-        // Ein Ordner aus dem Dateimanager
         if let Some(f) = ui.ctx().input(|i| i.raw.dropped_files.first().cloned()) {
             let p = f.path().to_path_buf();
             self.choose(if p.ends_with("game.toml") { p.parent().map(Into::into).unwrap_or(p) } else { p });
@@ -258,8 +243,6 @@ impl Projects {
         }
     }
 }
-/// Über allem, denn während sich ein Projekt öffnet, entsteht kein neues Bild. Kein Fenster von egui: Das wäre in seinem
-/// ersten Bild noch unsichtbar
 fn opening(ctx: &Context, title: &str) {
     let (r, layer) = (ctx.content_rect(), LayerId::new(Order::Tooltip, Id::unique("opening")));
     let p = ctx.layer_painter(layer);

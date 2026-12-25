@@ -1,4 +1,3 @@
-//! Fenster für Dinge vom Lager: Art, Alter und Maße aussuchen, den Rest macht `skald model new`.
 use super::{Task, field, window};
 use crate::{
     editor::Cx,
@@ -12,7 +11,6 @@ pub struct Stock {
     search: String,
     kind: &'static Prop,
     name: String,
-    /// Wer selbst einen Namen tippt, behält ihn auch bei einer anderen Art
     named: bool,
     seed: u32,
     wear: f32,
@@ -23,7 +21,6 @@ enum Hit {
     Make,
     Close,
 }
-/// Name, unter dem noch nichts im Spiel steht
 fn free(game: &Path, base: &str) -> String {
     let taken = |n: &str| {
         game.join("prefabs").join(format!("{n}.toml")).exists()
@@ -53,7 +50,6 @@ impl Stock {
             self.name = free(game, kind.name);
         }
     }
-    /// Der Auftrag, wie er in der Kommandozeile stünde
     fn task(&self) -> Task {
         let mut args: Vec<String> = ["model", "new", &self.name, "--like", self.kind.name].map(String::from).into();
         let size = self.size.map(|x| x.to_string()).join(",");
@@ -71,7 +67,6 @@ impl Stock {
         ui.add_space(4.0);
         ui.add(field(&mut self.search).hint_text("Search: barrel, stone, roof …"));
         ui.add_space(4.0);
-        // Die Knöpfe darunter müssen auch in einem niedrigen Fenster zu sehen sein
         let high = (ui.ctx().content_rect().height() - 300.0).clamp(120.0, 320.0);
         let word = self.search.trim().to_lowercase();
         ScrollArea::vertical().max_height(high).auto_shrink(false).show(ui, |ui| {

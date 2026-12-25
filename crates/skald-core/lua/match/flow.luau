@@ -1,4 +1,3 @@
--- Ablauf einer Partie: Aufwärmen, Stillstand, Runde, Pause, Ende. Dazu Zeichen für die eigenen Leute.
 local shooter = require("skald/shooter")
 local ride = require("skald/shooter/ride")
 local bounds = require("skald/match/bounds")
@@ -34,9 +33,7 @@ return function(G, M)
             p.s.held = c.freeze > 0
         end
     end
-    -- Nach einem Wechsel der Partie gibt es ihre Zonen und Fahnen erst mit dem nächsten `begin`
     function G:opened() return self.mode.begin == nil or self.s.opened == true end
-    -- In den Vorraum: alle stehen an ihrem Platz und warten, siehe `lobby`
     function G:gather()
         self.s.honours = nil
         loot.clear(self)
@@ -46,7 +43,6 @@ return function(G, M)
             p.s.held = true
         end
     end
-    -- `p`: Wer vor diesem Bildschirm, ohne Angabe der erste
     function G:ready(on, p)
         if self.ask then return self.ask("ready", on) end
         require("skald/match/lobby").ready(p or self.me, on)
@@ -55,7 +51,6 @@ return function(G, M)
         if self.ask then return self.ask("vote", i) end
         require("skald/match/lobby").vote(p or self.me, i)
     end
-    -- Auch nach dem Ende einer Partie: fängt mit denselben Leuten von vorn an
     function G:begin()
         self:prune()
         local s = self.s
@@ -67,7 +62,6 @@ return function(G, M)
             p.kills, p.deaths, p.assists, p.damage, p.points, p.streak = 0, 0, 0, 0, 0, 0
         end
         if self.cfg.warmup > 0 then
-            -- Auch beim Aufwärmen gibt es schon Zonen und Fahnen, nur zählen sie nicht
             open(self)
             go(self, "warmup", self.cfg.warmup)
             for _, p in self.players do
@@ -78,7 +72,6 @@ return function(G, M)
             new_round(self)
         end
     end
-    -- Der wievielte seiner Seite, ab 1. So teilen sich Testspieler Aufgaben, auf beiden Seiten gleich
     function G:rank(p)
         local n = 1
         for _, q in self.players do
@@ -87,7 +80,6 @@ return function(G, M)
         end
         return n
     end
-    -- Eine Seite gewinnt die Runde, nil = unentschieden
     function G:win(side, why)
         local s, c = self.s, self.cfg
         if s.phase ~= "live" then return end
@@ -97,7 +89,6 @@ return function(G, M)
         go(self, if over then "over" else "after", if over and c.ending >= 0 then c.ending else c.pause)
         emit("match:win", { team = side, why = why, over = over })
     end
-    -- Wer vorn liegt, nil bei Gleichstand
     function G:leader()
         local best, n, tie
         for _, side in self:sides() do
@@ -125,7 +116,6 @@ return function(G, M)
         elseif c.time > 0 and s.clock <= 0 then
             local first
             if g.mode.time then first = g.mode.time(g) else first = g:leader() end
-            -- false: Die Spielart ist noch nicht fertig
             if first == false then return end
             if first == nil and c.overtime and not g.mode.once then
                 s.overtime = true
@@ -135,9 +125,7 @@ return function(G, M)
             end
         end
     end
-    -- Jemand spielt ab jetzt für die andere Mannschaft. Falsch, wenn das gerade nicht geht
     function G:switch(p, team) return require("skald/match/crew").switch(self, p, team) end
-    -- Wessen Figur verschwunden ist, der spielt nicht mehr mit. Erst danach darf jemand fragen, wo er steht
     function G:prune()
         for i = #self.players, 1, -1 do
             local p = self.players[i]
@@ -180,7 +168,6 @@ return function(G, M)
         if self.eyes then self.eyes.update(self, dt) end
     end
 
-    -- Zeichen: "go", "danger", "enemy", "item"
     function G:ping(p, pos, kind)
         if self.ask then return self.ask("ping", pos, kind or "go") end
         local s = self.s
@@ -196,7 +183,6 @@ return function(G, M)
         })
         emit("match:ping", { p = p, pos = pos, kind = kind or "go" })
     end
-    -- Was der Spieler anvisiert, wird zum Zeichen: Gegner, Ding am Boden oder Stelle
     function G:point(p)
         local s = p.s
         local cam = s.seat and s.seat.cam or cam
@@ -216,7 +202,6 @@ return function(G, M)
         end
     end
 
-    -- Ziel eines Testspielers: erst ein frisches Zeichen eines Menschen, dann das der Spielart
     local function goal(g, p)
         for _, x in g.s.pings do
             if x.kind == "go" and x.team == p.team and p.team ~= "" and time.now - x.at < 6 then
@@ -237,7 +222,6 @@ return function(G, M)
         if not g or not p or not p.alive then return nil end
         return bounds.keep(g, p, ring.keep(g, p, goal(g, p)))
     end
-    -- Ohne Ziel: ungefähr dorthin, wo Gegner sind, damit Runden nicht im Suchen enden
     function M.search(g, p)
         if not p.seek or time.now > p.seek.till or dist(p.seek.pos, p.e.pos) < 3 then
             local foes = {}
@@ -252,7 +236,6 @@ return function(G, M)
         return { pos = p.seek.pos, radius = 2, why = "looks for a fight" }
     end
 
-    -- Wer nur zusieht, zählt nicht mit
     on("down", function(ev)
         local g = shooter.decides and M.now
         local p = g and ev.s and g:of(ev.s)
@@ -263,7 +246,6 @@ return function(G, M)
         local by = g and g.s.phase == "live" and ev.s and ev.by and ev.by ~= ev.s and g:of(ev.by)
         if by then by.damage += ev.amount + (ev.armour or 0) end
     end)
-    -- Auch Kämpfer ohne Schusswaffen können mitspielen
     on("death", function(ev)
         local g = shooter.decides and M.now
         if not g or shooter.of(ev.f.e) then return end
@@ -277,7 +259,6 @@ return function(G, M)
             end
         end
     end)
-    -- Wer vor diesem Bildschirm sitzt: `locals`, der erste davon ist `me`
     function G:sits(p)
         if not p.player then return end
         table.insert(self.locals, p)
@@ -287,6 +268,5 @@ return function(G, M)
     function G:draw()
         require("skald/match/board").draw(self)
     end
-    -- Zuschauen: einem anderen oder frei, siehe `replay`
     function G:watch(p) require("skald/match/replay").watch(self, p) end
 end

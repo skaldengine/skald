@@ -1,4 +1,3 @@
-//! Bilder aufbereiten: Textursätze der Materialien und Himmel.
 use super::{Cooker, stamp};
 use crate::files;
 use anyhow::{Result, bail, ensure};
@@ -13,19 +12,14 @@ use std::{
     time::Instant,
 };
 
-/// Bis zu dieser Kante entsteht ein Satz beim ersten Mal sofort, der Rest nebenher
 const SOON: u32 = 512;
-/// Zu einem Satz, von dem es erst die kleinen Stufen gibt
 #[derive(Default)]
 pub(super) struct Turn {
-    /// Fertig macht ihn nur einer
     work: Mutex<()>,
-    /// Lesen und Austauschen der drei Dateien. Wer liest, schlägt sie zweimal auf und braucht zweimal dieselbe
     files: RwLock<()>,
 }
 
 impl Cooker {
-    /// Himmel: Rohbild `skies/<name>.hdr` und aufbereitete Datei
     pub fn sky_files(&self, name: &str) -> (PathBuf, PathBuf) {
         let raw = self.source(&format!("skies/{name}.hdr"));
         let out = files::place(&self.target(&raw), &format!("{name}.sky.skt"));
@@ -49,7 +43,6 @@ impl Cooker {
         Ok(t)
     }
 
-    /// Einzelnes Bild ohne Stufen, das jedes Spiel braucht: blaues Rauschen und Schrift
     pub fn table(&self, name: &str, f: Format) -> Result<Texture> {
         let (raw, out) = (self.source(&format!("{name}.png")), self.cooked.join(format!("{name}.skt")));
         let key = stamp(&raw).map(|s| format!("{TEX_VERSION}-{s}"));
@@ -65,7 +58,6 @@ impl Cooker {
     pub fn set(&self, name: &str) -> Result<[Texture; 3]> {
         Ok(self.set_fit(name, u32::MAX)?.0)
     }
-    /// Woraus ein Satz entsteht, wohin er kommt und die Kennung dazu. `None`: Es gibt ihn nur noch aufbereitet
     fn set_source(&self, name: &str) -> Result<(PathBuf, [PathBuf; 3], Option<String>)> {
         files::check_name(name)?;
         self.packs.allows(&format!("textures/{name}_base.png"))?;
@@ -82,7 +74,6 @@ impl Cooker {
         }
         Ok((dir, outs, (!st.is_empty()).then(|| format!("{TEX_VERSION}-{}", st.join("-")))))
     }
-    /// Textursatz ohne die Stufen, die breiter als `top` Punkte sind, und die Kante des ganzen Bildes
     pub fn set_fit(&self, name: &str, top: u32) -> Result<([Texture; 3], u32)> {
         let (dir, outs, key) = self.set_source(name)?;
         let Some(key) = key.filter(|k| !(self.fresh(&outs[0], k) && outs[2].exists())) else { return fit(&outs, top) };
@@ -102,9 +93,6 @@ impl Cooker {
         s.par_iter().zip(outs).try_for_each(|(s, o)| s.save(o))?;
         self.done(&outs[0], key)
     }
-    /// Wie [`Self::set_fit`], aber ein Satz, der noch nicht aufbereitet ist, kommt beim ersten Mal nur mit den Stufen bis
-    /// [`SOON`]. Das dauert einen Bruchteil und reicht für das erste Bild. Wer danach mehr verlangt, bekommt alles, und
-    /// [`Self::unfinished`] nennt, was noch fehlt
     pub fn set_soon(&self, name: &str, top: u32) -> Result<([Texture; 3], u32)> {
         let (dir, outs, key) = self.set_source(name)?;
         let Some(key) = key.filter(|k| !self.fresh(&outs[0], k)) else { return self.set_fit(name, top) };
@@ -118,7 +106,6 @@ impl Cooker {
             return self.set_fit(name, top);
         }
         let turn = self.begun().entry(name.into()).or_default().clone();
-        // Mit dieser Kennung gilt für alle anderen der Satz als veraltet
         let part = format!("{key} up to {SOON}");
         if !(self.fresh(&outs[0], &part) && outs[2].exists()) && !self.fresh(&outs[0], &key) {
             let t = Instant::now();
@@ -133,25 +120,20 @@ impl Cooker {
     fn begun(&self) -> MutexGuard<'_, BTreeMap<String, Arc<Turn>>> {
         self.begun.lock().unwrap_or_else(PoisonError::into_inner)
     }
-    /// Sätze, von denen es erst die kleinen Stufen gibt
     pub fn unfinished(&self) -> Vec<String> {
         self.begun().keys().cloned().collect()
     }
-    /// Den Rest eines solchen Satzes aufbereiten, damit der nächste Start alles vorfindet
     pub fn finish_set(&self, name: &str) -> Result<()> {
         let Some(turn) = self.begun().get(name).cloned() else { return Ok(()) };
-        // Wer denselben Satz gerade will, wartet hier, statt ihn ein zweites Mal zu packen
         let _work = turn.work.lock().unwrap_or_else(PoisonError::into_inner);
         let done = self.set_source(name).and_then(|(dir, outs, key)| match key {
             Some(k) if !self.fresh(&outs[0], &k) => self.whole(name, &dir, &outs, &k, Some(&turn)),
             _ => Ok(()),
         });
-        // Geht es schief, versucht es niemand in jedem Bild noch einmal
         self.begun().remove(name);
         done
     }
 }
-/// Farbe, Normale, ORM laden
 fn fit(f: &[PathBuf; 3], top: u32) -> Result<([Texture; 3], u32)> {
     let (a, full) = Texture::fit(&f[0], top)?;
     Ok(([a, Texture::fit(&f[1], top)?.0, Texture::fit(&f[2], top)?.0], full))
@@ -161,7 +143,6 @@ fn fit(f: &[PathBuf; 3], top: u32) -> Result<([Texture; 3], u32)> {
 mod tests {
     use crate::assets::Assets;
     use skald_asset::make::save_png;
-    /// Das erste Bild bekommt nur kleine Stufen. Danach ist alles da, und wer alles will, bekommt nie nur einen Teil
     #[test]
     fn a_new_set_comes_small_first_and_whole_afterwards() {
         let cook = Assets::bare().cook;
@@ -175,13 +156,11 @@ mod tests {
         let edge = |t: &([skald_asset::Texture; 3], u32)| (t.0.each_ref().map(|t| t.size[0]), t.1);
         assert_eq!(edge(&cook.set_soon("soon", 2048).unwrap()), ([512; 3], 1024));
         assert_eq!(cook.unfinished(), ["soon"]);
-        // Beim nächsten Start weiß davon niemand mehr, nur die Datei
         let next = Assets::bare().cook;
         assert_eq!(edge(&next.set_soon("soon", 256).unwrap()), ([256; 3], 1024));
         assert_eq!(next.unfinished(), ["soon"]);
         assert_eq!(edge(&next.set_soon("soon", 2048).unwrap()), ([1024; 3], 1024));
         assert!(next.unfinished().is_empty());
-        // Der erste findet jetzt alles vor
         cook.finish_set("soon").unwrap();
         assert!(cook.unfinished().is_empty());
         assert_eq!(edge(&cook.set_fit("soon", 512).unwrap()), ([512; 3], 1024));

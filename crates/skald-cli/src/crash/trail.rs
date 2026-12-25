@@ -1,5 +1,3 @@
-//! Die Eingaben dieses Laufs, alle paar Sekunden an eine Datei angehängt. Nach einem Absturz liegt dort alles bis
-//! kurz davor, egal wie das Programm endete.
 use skald_core::script::Game;
 use std::{
     fs::File,
@@ -12,13 +10,10 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// So viel Spielzeit fehlt nach einem Absturz höchstens
 const EVERY: Duration = Duration::from_secs(1);
 
-/// Schreibt dieser Lauf mit? Sonst stammt die Datei von einem anderen
 static RUNS: AtomicBool = AtomicBool::new(false);
 
-/// Die Aufzeichnung dieses Laufs, falls es eine gibt
 pub fn now(dir: &Path) -> Option<PathBuf> {
     RUNS.load(Relaxed).then(|| file(dir))
 }
@@ -26,16 +21,13 @@ fn file(dir: &Path) -> PathBuf {
     dir.join("running.replay")
 }
 
-/// Was der Schreiber tun soll
 enum Page {
     Fresh(String),
     More(String),
 }
 pub struct Trail {
     to: Sender<Page>,
-    /// Bis zu diesem Bild steht alles in der Datei
     written: usize,
-    /// Kennzeichen der Aufzeichnung: Kopf und Zahl der Texte
     head: String,
     last: Instant,
 }
@@ -63,7 +55,6 @@ impl Trail {
         RUNS.store(true, Relaxed);
         Self { to, written: 0, head: String::new(), last: Instant::now() }
     }
-    /// Einmal je Bild
     pub fn follow(&mut self, g: &Game) {
         if self.last.elapsed() < EVERY {
             return;
@@ -71,7 +62,6 @@ impl Trail {
         self.last = Instant::now();
         let r = &g.replay;
         let (now, head) = (r.frames.len(), r.head());
-        // Zurückgespult oder neu begonnen: Das Alte gilt nicht mehr
         let page = if head != self.head || now < self.written {
             self.head = head;
             Page::Fresh(self.head.clone() + &r.lines(0, now))
@@ -83,7 +73,6 @@ impl Trail {
     }
 }
 
-/// Nur für die Prüfung: Stückweise geschrieben ist dasselbe wie am Stück
 #[cfg(test)]
 mod tests {
     use skald_core::input::{Input, Replay};

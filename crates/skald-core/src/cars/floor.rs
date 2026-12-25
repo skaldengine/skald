@@ -1,4 +1,3 @@
-//! Boden unter den Rädern: die gerechnete Straße, feste Dinge oder das Gelände, je nachdem, was oben liegt.
 use super::soil::{Beds, Names};
 use crate::{assets::Height, land::Country, phys::Phys};
 use glam::{Vec3, Vec3Swizzles};
@@ -13,29 +12,20 @@ use std::{
 };
 
 pub struct Floor<'a> {
-    /// Straße, die sich selbst trägt. Eine, die ein Land gebaut hat, gehört zu seinem Boden
     pub road: Option<&'a Road>,
-    /// Wo entlang der Straße das letzte Rad stand, `NAN` am Anfang eines Bildes
     pub last: Cell<f32>,
     pub phys: &'a Phys,
     pub height: Option<&'a Height>,
-    /// Nummern der Beläge fester Dinge
     pub known: &'a std::collections::BTreeMap<u32, u8>,
-    /// Land unter allem und was über seine Böden schon gemerkt ist
     pub land: Option<&'a Country>,
     pub beds: &'a RefCell<Beds>,
     pub names: Names<'a>,
-    /// Wie weit Schnee die Straße und das Gelände bedeckt, und seine Nummer
     pub snow: [f32; 2],
     pub white: u8,
-    /// Dinge, deren Belag noch niemand nachgesehen hat
     pub asked: &'a RefCell<BTreeSet<u32>>,
-    /// Liegt überhaupt etwas Festes in der Nähe?
     pub solid: bool,
-    /// Nässe und stehendes Wasser
     pub wet: f32,
     pub puddles: f32,
-    /// Wo sie trocken gefahren ist
     pub damp: Option<&'a Damp>,
 }
 impl Floor<'_> {
@@ -43,11 +33,9 @@ impl Floor<'_> {
         if self.puddles <= 0.0 {
             return self.wet;
         }
-        // Pfützen sammeln sich in Mulden: dieselben Stellen in jeder Runde
         let low = skald_drive::smooth(0.25, 0.7, bumps(p.x * 0.21, p.z * 0.21));
         self.wet + self.puddles * low * 2.2
     }
-    /// Wie viel vom Wasser die Reifen hier schon verdrängt haben. Nur gleich nach `cast_near` fragen, das weiß, wo
     fn driven(&self, p: Vec3) -> f32 {
         let (Some(d), Some(r), s) = (self.damp, self.road, self.last.get()) else { return 0.0 };
         if s.is_nan() {
@@ -75,7 +63,6 @@ impl Floor<'_> {
                 break;
             }
         }
-        // Der Eingang einer Höhle ist ein Loch im Boden
         let p = from + dir * dist;
         ((0.0..=max).contains(&dist) && !h.open(p.x, p.z)).then_some(Spot {
             dist,
@@ -88,7 +75,6 @@ impl Floor<'_> {
             vel: Vec3::ZERO,
         })
     }
-    /// Was auf dem Boden liegt: der Belag des Landes, darüber Schnee
     fn cover(&self, b: &mut Spot, p: Vec3, road: bool) {
         if let Some(c) = self.land.filter(|_| !road) {
             let bed = self.beds.borrow_mut().at(c, self.height.and_then(|h| h.dug()), &self.names, p.xz());

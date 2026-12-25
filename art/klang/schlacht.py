@@ -1,5 +1,3 @@
-"""Musik im Kampf"""
-
 import numpy as np
 
 from .instrumente import MIDI, choir, drum, horn, level, pan, stick, strings
@@ -7,7 +5,6 @@ from .werkzeug import R, addw, hall, n, save
 
 
 def takte(phase, b, bars, dr, st, root, low, mid, tick, cells):
-    """Trommeln und treibende Streicher, Takt für Takt"""
     for i in range(bars):
         a = i * 4 * b
         sec = i // 8
@@ -42,7 +39,6 @@ def takte(phase, b, bars, dr, st, root, low, mid, tick, cells):
 
 
 def thema(phase, b, bars, br, root):
-    """Hornthema und darüber der Chor"""
     th = (
         [
             (0, 62, 2),
@@ -85,7 +81,6 @@ def thema(phase, b, bars, br, root):
 
 
 def kampf(name, phase):
-    """Kampf: Trommeln, treibende Streicher, Hörner. Phase 2 schneller Puls, Chor, mehr Reibung"""
     bpm = 112 if phase == 1 else 126
     b = 60 / bpm
     bars = 32

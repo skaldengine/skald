@@ -1,14 +1,9 @@
-//! Eine Aufnahme und einen geplanten Weg im Gleichtakt halten: Zieht sich die Figur gerade hinauf, soll auch die Aufnahme
-//! beim Hinaufziehen sein, auch wenn das eine doppelt so hoch ist und schneller geht.
 use super::super::clip::Clip;
 use skald_asset::motion::BonePose;
 
-/// So viele Schritte hat eine Tabelle
 const N: usize = 32;
-/// So viel zählt die Höhe, der Rest ist die Zeit: Auch wo nichts steigt, geht es weiter
 const HEIGHT: f32 = 0.75;
 
-/// Welcher Anteil der Arbeit bis zu jeder Stelle getan ist, 0..1
 fn work(high: &[f32]) -> Vec<f32> {
     let mut sum = 0.0;
     let up: Vec<f32> = high
@@ -18,12 +13,10 @@ fn work(high: &[f32]) -> Vec<f32> {
             sum
         })
         .collect();
-    // Wer kaum steigt, richtet sich allein nach der Zeit
     let k = if sum > 0.15 { HEIGHT } else { 0.0 };
     let at = |i: usize| k * up[i] / sum.max(1e-3) + (1.0 - k) * (i + 1) as f32 / up.len() as f32;
     std::iter::once(0.0).chain((0..up.len()).map(at)).collect()
 }
-/// Sekunden in `c` zu jedem Anteil des Wegs. `high`: Höhe des Wegs an diesem Anteil
 pub fn beat(c: &Clip, high: impl Fn(f32) -> f32) -> Vec<f32> {
     let part = |k: usize| k as f32 / N as f32;
     let mut p = BonePose::default();
@@ -44,7 +37,6 @@ pub fn beat(c: &Clip, high: impl Fn(f32) -> f32) -> Vec<f32> {
         })
         .collect()
 }
-/// Aus der Tabelle ablesen, `x` = Anteil des Wegs
 pub fn beat_at(all: &[f32], x: f32) -> f32 {
     let Some(last) = all.len().checked_sub(1).filter(|n| *n > 0) else { return 0.0 };
     let x = x.clamp(0.0, 1.0) * last as f32;

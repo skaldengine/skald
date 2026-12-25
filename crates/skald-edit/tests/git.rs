@@ -1,8 +1,8 @@
-mod hilfe;
-use hilfe::Place;
+mod support;
 use serde_json::{Value, json};
 use skald_edit::Project;
 use std::process::Command;
+use support::Place;
 
 const LAMP: &str = "[[entity]]\nname = \"lamp\"\nmodel = \"lamp\"\nglow = 1\n";
 const BOX: &str = "\n[[entity]]\nname = \"box\"\nmodel = \"box\"\n";

@@ -1,21 +1,13 @@
-//! Verbrennungsmotoren und Elektromotoren. Jede Zündung ist ein Druckstoß im Krümmer ihrer Zylinderbank, dahinter ein
-//! Rohr, das ihn zurückwirft, und ein Topf, der die Höhen schluckt. Was einen V8 blubbern und einen Zwölfzylinder
-//! singen lässt, folgt aus der Zündfolge, nicht aus Aufnahmen.
-//! Werte: [Last 0..1, Drehzahl in 1000/min, Rauheit, Auspuff]
 use super::{Moving, PART, Synth, Values};
 use crate::dsp::{Delay, Noise, Shape};
 
 pub struct Kind {
-    /// Zündungen in zwei Umdrehungen: Stelle 0..1 und Bank
     fire: &'static [(f32, u8)],
-    /// Länge der Rohre in Metern, je Bank
     pipe: [f32; 2],
-    /// Klang: Höhen im Auspuff, Mechanik, Nageln, Turbolader
     bright: f32,
     gears: f32,
     knock: f32,
     turbo: f32,
-    /// Lautstärke, damit alle gleich laut sind
     level: f32,
 }
 const fn kind(fire: &'static [(f32, u8)], pipe: [f32; 2], bright: f32, gears: f32, level: f32) -> Kind {
@@ -38,17 +30,14 @@ pub const I3: Kind = kind(even!(3: 0 0 0), [1.9, 1.9], 0.8, 0.5, 1.0);
 pub const I4: Kind = Kind { turbo: 0.35, ..kind(even!(4: 0 0 0 0), [2.3, 2.3], 0.75, 0.5, 0.9) };
 pub const I5: Kind = Kind { turbo: 0.5, ..kind(even!(5: 0 0 0 0 0), [2.4, 2.4], 1.0, 0.5, 0.85) };
 pub const I6: Kind = kind(even!(6: 0 0 0 1 1 1), [2.2, 2.35], 0.9, 0.6, 0.8);
-/// Boxer: ungleich lange Krümmer, daher das Poltern
 pub const F4: Kind = Kind { turbo: 0.35, ..kind(even!(4: 0 1 1 0), [1.5, 3.1], 0.6, 0.5, 0.95) };
 pub const F6: Kind = kind(even!(6: 0 1 0 1 0 1), [1.7, 1.85], 1.25, 1.0, 0.75);
 pub const V6: Kind = kind(even!(6: 0 1 0 1 0 1), [2.1, 2.5], 0.85, 0.6, 0.8);
-/// Kreuzebene: Auf jeder Seite kommen zwei Zündungen kurz hintereinander
 pub const V8: Kind = kind(even!(8: 0 1 1 0 1 0 0 1), [2.6, 2.9], 0.7, 0.4, 0.8);
 pub const V8FLAT: Kind = kind(even!(8: 0 1 0 1 0 1 0 1), [1.6, 1.68], 1.3, 0.9, 0.7);
 pub const V10: Kind = kind(even!(10: 0 1 0 1 0 1 0 1 0 1), [1.5, 1.6], 1.4, 1.0, 0.68);
 pub const V12: Kind = kind(even!(12: 0 1 0 1 0 1 0 1 0 1 0 1), [1.35, 1.42], 1.35, 0.9, 0.65);
 pub const DIESEL: Kind = Kind { knock: 1.0, turbo: 1.0, ..kind(even!(6: 0 0 0 0 0 0), [3.6, 3.6], 0.32, 0.7, 1.05) };
-/// Zweitakter mit einem Zylinder: zündet bei jeder Umdrehung
 pub const KART: Kind = kind(even!(2: 0 0), [0.85, 0.85], 1.8, 0.8, 0.85);
 
 const RATE: f32 = 48000.0;
@@ -57,12 +46,10 @@ pub struct Engine {
     k: &'static Kind,
     v: Values,
     r: Noise,
-    /// Stand in zwei Umdrehungen
     turn: f32,
     next: usize,
     rpm: f32,
     load: f32,
-    /// Druckstoß je Bank: schnell und langsam fallend
     burst: [[f32; 2]; 2],
     pipe: [Delay; 2],
     back: [f32; 2],
@@ -73,7 +60,6 @@ pub struct Engine {
     whine: f32,
     spool: f32,
     dc: [f32; 2],
-    /// Nachbrenner beim Gaswegnehmen
     pop: f32,
 }
 impl Engine {
@@ -111,7 +97,6 @@ impl Synth for Engine {
         let k = self.k;
         for part in out.chunks_mut(PART) {
             let ease = part.len() as f32 / RATE;
-            // Bilder kommen 60-mal je Sekunde, die Drehzahl steigt trotzdem ohne Stufen
             self.rpm += (rpm.max(0.2) * 1000.0 - self.rpm) * (ease / 0.022).min(1.0);
             self.load += (load - self.load) * (ease / 0.03).min(1.0);
             let fast = (self.rpm / 7000.0).min(1.6);
@@ -123,7 +108,6 @@ impl Synth for Engine {
             self.body.c = crate::dsp::Coef::new(Shape::Peak, 95.0 + 70.0 * fast, 0.9, 5.0);
             self.spool += (self.load * fast.min(1.0) - self.spool) * (ease / 0.35).min(1.0);
             let step = self.rpm / 120.0 / RATE;
-            // Ein Stoß dauert einen Teil der Umdrehung, nicht eine feste Zeit
             let (rise, fall) = ((-1.0 / (RATE * 0.00035)).exp(), (-step * 11.0 - 1.0 / (RATE * 0.004)).exp());
             let whine_step = self.rpm / 60.0 * 23.0 / RATE;
             for o in part {
@@ -138,7 +122,6 @@ impl Synth for Engine {
                     let uneven = 1.0 + (self.r.unit() - 0.5) * (0.14 + 0.75 * rough * (1.0 - 0.6 * fast.min(1.0)));
                     let a = push * uneven;
                     self.burst[bank] = [self.burst[bank][0] + a, self.burst[bank][1] + a];
-                    // Unverbranntes knallt im Auspuff, wenn das Gas zugeht
                     if self.load < 0.06 && self.rpm > 2600.0 && self.r.unit() < 0.05 * loud * rough {
                         self.pop = 0.5 + self.r.unit();
                     }
@@ -150,7 +133,6 @@ impl Synth for Engine {
                     (e[0], e[1]) = (e[0] * fall, e[1] * rise);
                     let gas = e[0] - e[1];
                     let x = gas * (1.0 + white * (0.12 + 0.5 * self.load * k.bright.min(1.0)));
-                    // Offenes Ende: Der Stoß kommt umgekehrt und dumpfer zurück
                     let d = (k.pipe[b] / 343.0 * 2.0 * RATE) as usize;
                     let r = self.pipe[b].get(d);
                     self.back[b] += (r - self.back[b]) * 0.42;
@@ -162,13 +144,11 @@ impl Synth for Engine {
                     self.pop *= 0.9988;
                     y += white * self.pop * self.pop * 1.4;
                 }
-                // Gleichanteil weg
                 self.dc[1] = y - self.dc[0] + 0.996 * self.dc[1];
                 self.dc[0] = y;
                 let y = self.body.tick(self.dc[1]);
                 let drive = 0.9 + 1.7 * loud * push;
                 let exhaust = (y * drive).tanh() / drive.sqrt();
-                // Ansaugen rauscht, Ventile und Ketten rasseln, Zahnräder heulen
                 let gas = self.burst[0][0] + self.burst[1][0];
                 let intake = self.hiss.tick(white) * gas * 0.26 * push;
                 let rattle = self.metal.tick(white) * (0.02 + 0.05 * fast) * k.gears * (0.4 + gas);
@@ -185,7 +165,6 @@ impl Synth for Engine {
     }
 }
 
-/// Elektromotor: drei Ordnungen der Drehzahl, dazu das Zirpen des Wechselrichters
 pub struct Electric {
     v: Values,
     r: Noise,
