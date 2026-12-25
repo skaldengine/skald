@@ -83,11 +83,11 @@ float3 surface(Scene f, Pixel s) {
     float3 f0 = lerp(float3(.04), s.albedo, s.metal);
     float3 alb = s.albedo * (1 - s.metal);
     float3 di = s.diff;
-    bool blatt = abs(s.special - LEAF) < .02;
+    bool foliage = abs(s.special - LEAF) < .02;
     // Vertiefungen der Textur liegen bei flachem Licht im Schatten
     float3 sun = f.sun_color * s.sun * saturate(abs(nl) * 1.35 + 2.1 * s.ao * s.ao - 1);
     float3 c;
-    if (blatt) {
+    if (foliage) {
         c = leaf(f, s, alb, nl);
     } else if (s.sss > 0 && !is_kind(s.special, K_PANE)) {
         c = snow(f, s, alb, nl, sun);
@@ -108,7 +108,7 @@ float3 surface(Scene f, Pixel s) {
     if (nl > 0) {
         float3 h = normalize(s.v + f.sun_dir);
         float as = max(a, .012);
-        c += sun * (blatt ? .3 : gloss) * nl * d_ggx(saturate(dot(s.n, h)), as) * v_smith(nv, nl, as)
+        c += sun * (foliage ? .3 : gloss) * nl * d_ggx(saturate(dot(s.n, h)), as) * v_smith(nv, nl, as)
             * f_schlick(f0, dot(s.v, h));
     }
     if (s.special > .5) c += crystals(f, s, di, sun);
