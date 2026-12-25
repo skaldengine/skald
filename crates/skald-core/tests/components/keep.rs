@@ -16,10 +16,7 @@ fn what_saves_names_comes_back_before_start() {
          b.active = false",
     );
     p.steps(2);
-    let store = {
-        p.g.script.settle().unwrap();
-        p.g.world.borrow().kept(true)
-    };
+    let store = p.save();
     let mut g = Game::new(&p.a, "s", store).unwrap();
     assert_eq!(g.world.borrow().log, ["a 3"], "b was off and has not started yet");
     let look = "local a, b = world:find('a'):get('tank'), world:find('b'):get('tank')\n\
@@ -31,10 +28,7 @@ fn what_cannot_be_saved_is_named() {
     let mut p = Play::new("saves_not", &[("scenes/s.toml", SCENE), ("scripts/components/tank.luau", CAR)]);
     p.eval("world:find('a'):get('tank').log = { print }");
     p.steps(1);
-    p.g.script.settle().unwrap();
-    p.g.world.borrow().kept(true);
-    p.eval("emit('saving')");
-    p.steps(1);
+    p.save();
     let all = p.faults();
     assert!(all.iter().any(|f| f.contains("tank.log.1 cannot be saved: only numbers, texts")), "{all:?}");
 }

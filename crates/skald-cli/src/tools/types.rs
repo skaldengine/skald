@@ -1,7 +1,7 @@
 use anyhow::{Context, Result};
 use serde_json::{Value, json};
 use skald_core::{
-    assets::Assets,
+    assets::Folder,
     files::Workspace,
     script::{aliases, types},
 };
@@ -11,7 +11,7 @@ const FILE: &str = "types/skald.d.luau";
 const ALIASES: &str = ".luaurc";
 
 pub fn run(root: &Workspace, game: &str) -> Result<Value> {
-    let a = Assets::open(root, game)?;
+    let a = Folder::open(root, game)?;
     let changed = write(&a)?;
     Ok(json!({
         "file": a.game.join(FILE),
@@ -23,10 +23,10 @@ pub fn run(root: &Workspace, game: &str) -> Result<Value> {
         ),
     }))
 }
-pub fn renew(a: &Assets) -> Result<bool> {
+pub fn renew(a: &Folder) -> Result<bool> {
     if a.game.join(FILE).is_file() { write(a) } else { Ok(false) }
 }
-fn write(a: &Assets) -> Result<bool> {
+fn write(a: &Folder) -> Result<bool> {
     let new = put(&a.game.join(FILE), &types(&a.packs)?)?;
     let at = a.game.join(ALIASES);
     let known = fs::read_to_string(&at).ok();
@@ -62,7 +62,7 @@ mod tests {
         fs::write(dir.join("game.toml"), "title = \"T\"\nstart = \"start\"\n").unwrap();
         fs::write(dir.join("materials.toml"), "").unwrap();
         let (root, game) = Workspace::of(&dir, &dir);
-        let a = Assets::open(&root, &game).unwrap();
+        let a = Folder::open(&root, &game).unwrap();
         assert!(!renew(&a).unwrap() && !dir.join("types").exists());
         assert_eq!(run(&root, &game).unwrap()["changed"], true);
         assert_eq!(run(&root, &game).unwrap()["changed"], false);

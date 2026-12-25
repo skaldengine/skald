@@ -37,6 +37,11 @@ impl Play {
             Err(e) => format!("{e:#}"),
         }
     }
+    pub fn save(&mut self) -> serde_json::Map<String, serde_json::Value> {
+        self.eval("emit('saving')");
+        self.g.script.settle().unwrap();
+        self.g.world.borrow().kept(true)
+    }
     pub fn said(&mut self) -> Vec<String> {
         std::mem::take(&mut self.g.world.borrow_mut().log)
     }

@@ -66,8 +66,7 @@ fn a_lever_opens_a_door_and_both_are_saved() {
         p.eval("return require('skald/parts').of('gate', 'door').open, #require('skald/parts').all('door')"),
         "true 1"
     );
-    p.g.script.settle().unwrap();
-    let store = p.g.world.borrow().kept(true);
+    let store = p.save();
     let mut g = skald_core::script::Game::new(&p.a, "s", store).unwrap();
     assert_eq!(g.eval(look).unwrap(), "4 true true");
     super::run(&mut g, &p.a, 5);
