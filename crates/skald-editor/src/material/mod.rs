@@ -152,7 +152,7 @@ fn head(ui: &mut Ui, cx: &mut Cx) {
         let w = (ui.available_width() - 60.0).clamp(80.0, 320.0);
         let new = ui.scope(|ui| {
             ui.set_width(w);
-            pick::one(ui, cx, AssetKind::Material, &now, true)
+            ui.name_inputs("Material", |ui| pick::one(ui, cx, AssetKind::Material, &now, true))
         });
         if let Some(n) = new.inner {
             cx.ed.material = Open { name: n, thing: None };

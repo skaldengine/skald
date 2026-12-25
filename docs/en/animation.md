@@ -193,8 +193,10 @@ A clip that does not loop returns to the resting pose by itself and then sends `
 
 | | |
 |---|---|
-| `e.clip`, `e.clip_time` | Name of the clip that plays, or nil, and its second. Read only |
+| `e.clip` | Name of the clip that plays, or nil. Read only |
+| `e.clip_time` | Its second. Can be set, for a clip that follows a count of your own: it stays between 0 and the end of the clip, and markers in between are not reported |
 | `e.clip_speed` | Its speed, can be changed while it plays: 0 holds it still, for a blow that hits a wall |
+| `e.mirrored` | true exchanges left and right in every pose from `anims/`, so that a figure seen from the side shows the camera the same side in both directions. Recorded motion stays as it is, and what hangs on a hand stays on that hand |
 | `e.base_clip` | Name of the resting pose. Read only |
 | `e.root_scale` | Factor for the distance of `move`, 1. With 0 every clip stays on the spot |
 | `e.frozen` | true stops the character and its clip where they are |

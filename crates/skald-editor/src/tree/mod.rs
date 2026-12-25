@@ -6,6 +6,7 @@ mod words;
 
 pub use words::{Words, bright, describe};
 
+use crate::named::Named;
 use crate::{
     action,
     editor::Cx,
@@ -94,6 +95,7 @@ impl Tree {
                 }
             }
         });
+        b.response.named(egui::Role::Button, "How the outline is ordered");
         b.response.on_hover_text("How the outline is ordered");
     }
     /// Alles zuklappen. Ist schon alles zu, alles auf
@@ -142,6 +144,7 @@ impl Tree {
         let rest = out.inner_rect.with_min_y(used.bottom().min(out.inner_rect.bottom()));
         if rest.height() > 1.0 {
             let r = ui.interact(rest, ui.scope_id().with("rest"), egui::Sense::click());
+            r.named(egui::Role::Canvas, "Free space below");
             if r.clicked() {
                 cx.ed.select.clear();
             }

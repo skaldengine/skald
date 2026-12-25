@@ -1,0 +1,246 @@
+source = "https://vulkan.gpuinfo.org/displayreport.php?id=54417 (CC BY 4.0)"
+name = "Intel(R) HD Graphics 620"
+kind = "integrated"
+vendor = 0x8086
+device = 0x5916
+driver = "Intel Corporation 101.2145"
+vulkan = "1.3.215"
+heaps = [[4225878016, true]]
+queues = [[1, "graphics+compute+transfer"]]
+present = ["IMMEDIATE", "FIFO"]
+subgroup = [8, 32]
+least = true
+group = [1024, 1024, 64]
+extensions = [
+  "VK_EXT_4444_formats", "VK_EXT_buffer_device_address", "VK_EXT_calibrated_timestamps", "VK_EXT_color_write_enable",
+  "VK_EXT_conditional_rendering", "VK_EXT_conservative_rasterization", "VK_EXT_custom_border_color",
+  "VK_EXT_depth_clip_control", "VK_EXT_depth_clip_enable", "VK_EXT_descriptor_indexing",
+  "VK_EXT_extended_dynamic_state", "VK_EXT_extended_dynamic_state2", "VK_EXT_external_memory_host",
+  "VK_EXT_fragment_shader_interlock", "VK_EXT_full_screen_exclusive", "VK_EXT_global_priority",
+  "VK_EXT_global_priority_query", "VK_EXT_hdr_metadata", "VK_EXT_host_query_reset", "VK_EXT_image_2d_view_of_3d",
+  "VK_EXT_image_robustness", "VK_EXT_index_type_uint8", "VK_EXT_inline_uniform_block", "VK_EXT_line_rasterization",
+  "VK_EXT_memory_budget", "VK_EXT_memory_priority", "VK_EXT_multi_draw", "VK_EXT_pipeline_creation_cache_control",
+  "VK_EXT_pipeline_creation_feedback", "VK_EXT_post_depth_coverage", "VK_EXT_primitive_topology_list_restart",
+  "VK_EXT_private_data", "VK_EXT_provoking_vertex", "VK_EXT_robustness2", "VK_EXT_sample_locations",
+  "VK_EXT_sampler_filter_minmax", "VK_EXT_scalar_block_layout", "VK_EXT_separate_stencil_usage",
+  "VK_EXT_shader_atomic_float", "VK_EXT_shader_atomic_float2", "VK_EXT_shader_demote_to_helper_invocation",
+  "VK_EXT_shader_stencil_export", "VK_EXT_shader_subgroup_ballot", "VK_EXT_shader_subgroup_vote",
+  "VK_EXT_shader_viewport_index_layer", "VK_EXT_subgroup_size_control", "VK_EXT_texel_buffer_alignment",
+  "VK_EXT_transform_feedback", "VK_EXT_vertex_attribute_divisor", "VK_EXT_vertex_input_dynamic_state",
+  "VK_EXT_ycbcr_2plane_444_formats", "VK_INTEL_performance_query", "VK_KHR_16bit_storage", "VK_KHR_8bit_storage",
+  "VK_KHR_bind_memory2", "VK_KHR_buffer_device_address", "VK_KHR_copy_commands2", "VK_KHR_create_renderpass2",
+  "VK_KHR_dedicated_allocation", "VK_KHR_depth_stencil_resolve", "VK_KHR_descriptor_update_template",
+  "VK_KHR_device_group", "VK_KHR_draw_indirect_count", "VK_KHR_driver_properties", "VK_KHR_dynamic_rendering",
+  "VK_KHR_external_fence", "VK_KHR_external_fence_win32", "VK_KHR_external_memory", "VK_KHR_external_memory_win32",
+  "VK_KHR_external_semaphore", "VK_KHR_external_semaphore_win32", "VK_KHR_format_feature_flags2",
+  "VK_KHR_get_memory_requirements2", "VK_KHR_global_priority", "VK_KHR_image_format_list",
+  "VK_KHR_imageless_framebuffer", "VK_KHR_maintenance1", "VK_KHR_maintenance2", "VK_KHR_maintenance3",
+  "VK_KHR_maintenance4", "VK_KHR_multiview", "VK_KHR_performance_query", "VK_KHR_pipeline_executable_properties",
+  "VK_KHR_push_descriptor", "VK_KHR_relaxed_block_layout", "VK_KHR_sampler_mirror_clamp_to_edge",
+  "VK_KHR_separate_depth_stencil_layouts", "VK_KHR_shader_clock", "VK_KHR_shader_draw_parameters",
+  "VK_KHR_shader_float16_int8", "VK_KHR_shader_float_controls", "VK_KHR_shader_integer_dot_product",
+  "VK_KHR_shader_non_semantic_info", "VK_KHR_shader_subgroup_extended_types",
+  "VK_KHR_shader_subgroup_uniform_control_flow", "VK_KHR_shader_terminate_invocation", "VK_KHR_spirv_1_4",
+  "VK_KHR_storage_buffer_storage_class", "VK_KHR_swapchain", "VK_KHR_swapchain_mutable_format",
+  "VK_KHR_synchronization2", "VK_KHR_timeline_semaphore", "VK_KHR_uniform_buffer_standard_layout",
+  "VK_KHR_variable_pointers", "VK_KHR_vulkan_memory_model", "VK_KHR_win32_keyed_mutex",
+  "VK_KHR_workgroup_memory_explicit_layout", "VK_KHR_zero_initialize_workgroup_memory",
+  "VK_NV_device_diagnostic_checkpoints"
+]
+features = [
+  "alpha_to_one", "bresenham_lines", "buffer_device_address", "buffer_device_address_capture_replay",
+  "buffer_device_address_multi_device", "color_write_enable", "compute_full_subgroups", "conditional_rendering",
+  "custom_border_color_without_format", "custom_border_colors", "depth_bias_clamp", "depth_clamp",
+  "depth_clip_control", "depth_clip_enable", "descriptor_binding_inline_uniform_block_update_after_bind",
+  "descriptor_binding_partially_bound", "descriptor_binding_sampled_image_update_after_bind",
+  "descriptor_binding_storage_buffer_update_after_bind", "descriptor_binding_storage_image_update_after_bind",
+  "descriptor_binding_storage_texel_buffer_update_after_bind", "descriptor_binding_uniform_buffer_update_after_bind",
+  "descriptor_binding_uniform_texel_buffer_update_after_bind", "descriptor_binding_update_unused_while_pending",
+  "descriptor_binding_variable_descriptor_count", "descriptor_indexing", "draw_indirect_count",
+  "draw_indirect_first_instance", "dual_src_blend", "dynamic_rendering", "extended_dynamic_state",
+  "extended_dynamic_state2", "extended_dynamic_state2_logic_op", "fill_mode_non_solid", "format_a4_r4_g4_b4",
+  "fragment_shader_pixel_interlock", "fragment_shader_sample_interlock", "fragment_stores_and_atomics",
+  "full_draw_index_uint32", "geometry_shader", "geometry_streams", "global_priority_query", "host_query_reset",
+  "image2_dview_of3_d", "image_cube_array", "imageless_framebuffer", "independent_blend", "index_type_uint8",
+  "inherited_conditional_rendering", "inherited_queries", "inline_uniform_block", "large_points", "logic_op",
+  "maintenance4", "memory_priority", "multi_draw", "multi_draw_indirect", "multi_viewport", "multiview",
+  "multiview_geometry_shader", "multiview_tessellation_shader", "null_descriptor", "occlusion_query_precise",
+  "performance_counter_query_pools", "pipeline_creation_cache_control", "pipeline_executable_info",
+  "pipeline_statistics_query", "primitive_topology_list_restart", "primitive_topology_patch_list_restart",
+  "private_data", "provoking_vertex_last", "robust_buffer_access", "robust_buffer_access2", "robust_image_access",
+  "robust_image_access2", "runtime_descriptor_array", "sample_rate_shading", "sampler2_dview_of3_d",
+  "sampler_anisotropy", "sampler_filter_minmax", "sampler_mirror_clamp_to_edge", "scalar_block_layout",
+  "separate_depth_stencil_layouts", "shader_buffer_float32_atomic_min_max", "shader_buffer_float32_atomics",
+  "shader_clip_distance", "shader_cull_distance", "shader_demote_to_helper_invocation", "shader_draw_parameters",
+  "shader_float16", "shader_float64", "shader_image_float32_atomics", "shader_image_gather_extended",
+  "shader_input_attachment_array_dynamic_indexing", "shader_int16", "shader_int64", "shader_int8",
+  "shader_integer_dot_product", "shader_output_layer", "shader_output_viewport_index", "shader_resource_residency",
+  "shader_sampled_image_array_dynamic_indexing", "shader_sampled_image_array_non_uniform_indexing",
+  "shader_shared_float32_atomic_min_max", "shader_shared_float32_atomics",
+  "shader_storage_buffer_array_dynamic_indexing", "shader_storage_buffer_array_non_uniform_indexing",
+  "shader_storage_image_array_dynamic_indexing", "shader_storage_image_array_non_uniform_indexing",
+  "shader_storage_image_extended_formats", "shader_storage_image_multisample",
+  "shader_storage_image_write_without_format", "shader_storage_texel_buffer_array_dynamic_indexing",
+  "shader_storage_texel_buffer_array_non_uniform_indexing", "shader_subgroup_clock", "shader_subgroup_extended_types",
+  "shader_subgroup_uniform_control_flow", "shader_terminate_invocation",
+  "shader_tessellation_and_geometry_point_size", "shader_uniform_buffer_array_dynamic_indexing",
+  "shader_uniform_buffer_array_non_uniform_indexing", "shader_uniform_texel_buffer_array_dynamic_indexing",
+  "shader_uniform_texel_buffer_array_non_uniform_indexing", "shader_zero_initialize_workgroup_memory",
+  "sparse_binding", "sparse_image_float32_atomics", "sparse_residency16_samples", "sparse_residency2_samples",
+  "sparse_residency4_samples", "sparse_residency8_samples", "sparse_residency_aliased", "sparse_residency_buffer",
+  "sparse_residency_image2_d", "sparse_residency_image3_d", "stippled_bresenham_lines", "storage_buffer16_bit_access",
+  "storage_buffer8_bit_access", "storage_input_output16", "storage_push_constant16", "storage_push_constant8",
+  "subgroup_broadcast_dynamic_id", "subgroup_size_control", "synchronization2", "tessellation_shader",
+  "texel_buffer_alignment", "texture_compression_astc_ldr", "texture_compression_bc", "texture_compression_etc2",
+  "timeline_semaphore", "transform_feedback", "transform_feedback_preserves_provoking_vertex",
+  "uniform_and_storage_buffer16_bit_access", "uniform_and_storage_buffer8_bit_access",
+  "uniform_buffer_standard_layout", "variable_multisample_rate", "variable_pointers",
+  "variable_pointers_storage_buffer", "vertex_attribute_instance_rate_divisor",
+  "vertex_attribute_instance_rate_zero_divisor", "vertex_input_dynamic_state", "vertex_pipeline_stores_and_atomics",
+  "vulkan_memory_model", "vulkan_memory_model_availability_visibility_chains", "vulkan_memory_model_device_scope",
+  "wide_lines", "workgroup_memory_explicit_layout", "workgroup_memory_explicit_layout16_bit_access",
+  "workgroup_memory_explicit_layout8_bit_access", "workgroup_memory_explicit_layout_scalar_block_layout",
+  "ycbcr2plane444_formats"
+]
+
+[limits]
+max_push_constants_size = 256
+max_image_dimension1_d = 16384
+max_image_dimension2_d = 16384
+max_image_dimension3_d = 2048
+max_image_array_layers = 2048
+max_storage_buffer_range = 1073741820
+max_memory_allocation_count = 2063417
+max_compute_work_group_invocations = 1024
+max_compute_shared_memory_size = 32768
+max_sampler_anisotropy = 16
+max_memory_allocation_size = 4225878016
+max_buffer_size = 4294967296
+
+[formats]
+A1R5G5B5_UNORM_PACK16 = "SLCB"
+A2B10G10R10_UINT_PACK32 = "SWC"
+A2B10G10R10_UNORM_PACK32 = "SLWCB"
+A2R10G10B10_UNORM_PACK32 = "SLCB"
+A8B8G8R8_SINT_PACK32 = "SWC"
+A8B8G8R8_SNORM_PACK32 = "SLWCB"
+A8B8G8R8_SRGB_PACK32 = "SLCB"
+A8B8G8R8_UINT_PACK32 = "SWC"
+A8B8G8R8_UNORM_PACK32 = "SLWCB"
+ASTC_10x10_SRGB_BLOCK = "SL"
+ASTC_10x10_UNORM_BLOCK = "SL"
+ASTC_10x5_SRGB_BLOCK = "SL"
+ASTC_10x5_UNORM_BLOCK = "SL"
+ASTC_10x6_SRGB_BLOCK = "SL"
+ASTC_10x6_UNORM_BLOCK = "SL"
+ASTC_10x8_SRGB_BLOCK = "SL"
+ASTC_10x8_UNORM_BLOCK = "SL"
+ASTC_12x10_SRGB_BLOCK = "SL"
+ASTC_12x10_UNORM_BLOCK = "SL"
+ASTC_12x12_SRGB_BLOCK = "SL"
+ASTC_12x12_UNORM_BLOCK = "SL"
+ASTC_4x4_SRGB_BLOCK = "SL"
+ASTC_4x4_UNORM_BLOCK = "SL"
+ASTC_5x4_SRGB_BLOCK = "SL"
+ASTC_5x4_UNORM_BLOCK = "SL"
+ASTC_5x5_SRGB_BLOCK = "SL"
+ASTC_5x5_UNORM_BLOCK = "SL"
+ASTC_6x5_SRGB_BLOCK = "SL"
+ASTC_6x5_UNORM_BLOCK = "SL"
+ASTC_6x6_SRGB_BLOCK = "SL"
+ASTC_6x6_UNORM_BLOCK = "SL"
+ASTC_8x5_SRGB_BLOCK = "SL"
+ASTC_8x5_UNORM_BLOCK = "SL"
+ASTC_8x6_SRGB_BLOCK = "SL"
+ASTC_8x6_UNORM_BLOCK = "SL"
+ASTC_8x8_SRGB_BLOCK = "SL"
+ASTC_8x8_UNORM_BLOCK = "SL"
+B10G11R11_UFLOAT_PACK32 = "SLWCB"
+B4G4R4A4_UNORM_PACK16 = "SLCB"
+B5G5R5A1_UNORM_PACK16 = "SL"
+B5G6R5_UNORM_PACK16 = "SL"
+B8G8R8A8_SRGB = "SLCB"
+B8G8R8A8_UNORM = "SLWCB"
+BC1_RGBA_SRGB_BLOCK = "SL"
+BC1_RGBA_UNORM_BLOCK = "SL"
+BC1_RGB_SRGB_BLOCK = "SL"
+BC1_RGB_UNORM_BLOCK = "SL"
+BC2_SRGB_BLOCK = "SL"
+BC2_UNORM_BLOCK = "SL"
+BC3_SRGB_BLOCK = "SL"
+BC3_UNORM_BLOCK = "SL"
+BC4_SNORM_BLOCK = "SL"
+BC4_UNORM_BLOCK = "SL"
+BC5_SNORM_BLOCK = "SL"
+BC5_UNORM_BLOCK = "SL"
+BC6H_SFLOAT_BLOCK = "SL"
+BC6H_UFLOAT_BLOCK = "SL"
+BC7_SRGB_BLOCK = "SL"
+BC7_UNORM_BLOCK = "SL"
+D16_UNORM = "SLD"
+D24_UNORM_S8_UINT = "SLD"
+D32_SFLOAT = "SLD"
+D32_SFLOAT_S8_UINT = "SLD"
+E5B9G9R9_UFLOAT_PACK32 = "SL"
+EAC_R11G11_SNORM_BLOCK = "SL"
+EAC_R11G11_UNORM_BLOCK = "SL"
+EAC_R11_SNORM_BLOCK = "SL"
+EAC_R11_UNORM_BLOCK = "SL"
+ETC2_R8G8B8A1_SRGB_BLOCK = "SL"
+ETC2_R8G8B8A1_UNORM_BLOCK = "SL"
+ETC2_R8G8B8A8_SRGB_BLOCK = "SL"
+ETC2_R8G8B8A8_UNORM_BLOCK = "SL"
+ETC2_R8G8B8_SRGB_BLOCK = "SL"
+ETC2_R8G8B8_UNORM_BLOCK = "SL"
+R16G16B16A16_SFLOAT = "SLWCB"
+R16G16B16A16_SINT = "SWC"
+R16G16B16A16_SNORM = "SLWCB"
+R16G16B16A16_UINT = "SWC"
+R16G16B16A16_UNORM = "SLWCB"
+R16G16B16_SFLOAT = "SL"
+R16G16B16_SNORM = "SL"
+R16G16B16_UNORM = "SL"
+R16G16_SFLOAT = "SLWCB"
+R16G16_SINT = "SWC"
+R16G16_SNORM = "SLWCB"
+R16G16_UINT = "SWC"
+R16G16_UNORM = "SLWCB"
+R16_SFLOAT = "SLWCB"
+R16_SINT = "SWC"
+R16_SNORM = "SLWCB"
+R16_UINT = "SWC"
+R16_UNORM = "SLWCB"
+R32G32B32A32_SFLOAT = "SLWCB"
+R32G32B32A32_SINT = "SWC"
+R32G32B32A32_UINT = "SWC"
+R32G32B32_SFLOAT = "S"
+R32G32B32_SINT = "S"
+R32G32B32_UINT = "S"
+R32G32_SFLOAT = "SLWCB"
+R32G32_SINT = "SWC"
+R32G32_UINT = "SWC"
+R32_SFLOAT = "SLWACB"
+R32_SINT = "SWAC"
+R32_UINT = "SWAC"
+R4G4B4A4_UNORM_PACK16 = "SLCB"
+R5G5B5A1_UNORM_PACK16 = "SLCB"
+R5G6B5_UNORM_PACK16 = "SLCB"
+R8G8B8A8_SINT = "SWC"
+R8G8B8A8_SNORM = "SLWCB"
+R8G8B8A8_SRGB = "SLCB"
+R8G8B8A8_UINT = "SWC"
+R8G8B8A8_UNORM = "SLWCB"
+R8G8B8_SINT = "S"
+R8G8B8_SNORM = "SL"
+R8G8B8_SRGB = "S"
+R8G8B8_UINT = "S"
+R8G8B8_UNORM = "SL"
+R8G8_SINT = "SWC"
+R8G8_SNORM = "SLWCB"
+R8G8_UINT = "SWC"
+R8G8_UNORM = "SLWCB"
+R8_SINT = "SWC"
+R8_SNORM = "SLWCB"
+R8_UINT = "SWC"
+R8_UNORM = "SLWCB"
+X8_D24_UNORM_PACK32 = "SLD"

@@ -1,5 +1,6 @@
 //! Die Teile eines Effekts untereinander: Quellen, Rauch, Druckwelle, Licht und Klang.
 use super::{Sheet, presets::PRESETS};
+use crate::named::Named;
 use crate::{
     asset::AssetKind,
     editor::Cx,
@@ -128,6 +129,7 @@ pub(super) fn ui(ui: &mut Ui, cx: &mut Cx, sheet: &mut Sheet, all: &[Part]) {
 fn row(ui: &mut Ui, sheet: &Sheet, p: &Part) -> Option<Do> {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 25.0), Sense::click());
     let on = p.id.is_some() && sheet.pick == p.id;
+    resp.named(egui::Role::Row, &p.title()).on(on);
     let fill = match (on, resp.hovered()) {
         (true, _) => theme::ACCENT_DIM,
         (_, true) => theme::HOVER,

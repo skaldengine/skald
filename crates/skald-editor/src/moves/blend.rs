@@ -1,5 +1,6 @@
 //! Mischraum: Aufnahmen stehen als Punkte auf einer Fläche, die Zahlen der Figur sagen, zwischen welchen gemischt wird.
 use super::{motion, read::State};
+use crate::named::Named;
 use crate::{
     editor::Cx,
     inspector::value::tidy,
@@ -24,6 +25,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &State, now: Option<[f32; 2]>) {
     let far = [far(0), far(1)];
     let side = ui.available_width().min(320.0);
     let (r, back) = ui.allocate_exact_size(vec2(side, if flat { side * 0.8 } else { 64.0 }), Sense::click());
+    back.named(egui::Role::Canvas, "Blend");
     let g = ui.painter().with_clip_rect(r);
     g.rect(r, 5.0, theme::WELL, Stroke::new(1.0, theme::LINE), egui::StrokeKind::Inside);
     let inner = r.shrink(16.0);
@@ -43,6 +45,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &State, now: Option<[f32; 2]>) {
     for (i, v) in all.iter().enumerate() {
         let c = to(at(v));
         let hit = ui.interact(Rect::from_center_size(c, vec2(18.0, 18.0)), id.with(i), Sense::click_and_drag());
+        hit.named(egui::Role::GraphicsSymbol, v["motion"].as_str().unwrap_or_default()).on(i == pick);
         if hit.clicked() || hit.drag_started() {
             pick = i;
         }

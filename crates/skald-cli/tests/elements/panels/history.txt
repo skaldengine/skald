@@ -1,0 +1,7 @@
+bar "History"
+  button "Outline"
+  button "Close"
+  button "History" on
+  button "Close"
+panel "History"
+  text "No steps yet. Everything you change appears here. A click goes back to that moment"

@@ -3,6 +3,7 @@
 //! schreibt [`crate::together::Past`] sie mit.
 mod grant;
 mod parts;
+mod real;
 
 use crate::{Id, Sim, rule::CELLS, share::Wish, table::Data, town::col::HOUSES};
 use anyhow::{Context, Result, bail, ensure};
@@ -85,6 +86,7 @@ impl Sim {
         if self.same(&d) {
             return Ok(Done::Yes);
         }
+        self.real(&d)?;
         let done = self.act(&d);
         // Auch was misslang: Beim Nachmachen misslingt es genauso, und manches geschah schon davor
         // Das Tempo ändert nichts daran, was geschieht, nur wann

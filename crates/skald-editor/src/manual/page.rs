@@ -1,5 +1,6 @@
 //! Eine Seite der Anleitung zeichnen. Was nicht zu sehen ist, wird übersprungen: Manche Seiten haben tausend Zeilen.
 use super::parse::{Bit, Part, Style, anchor};
+use crate::named::Named;
 use crate::theme::{self, icons, widgets};
 use egui::{
     Align, Color32, CursorIcon, FontId, Frame, Margin, Rect, ScrollArea, Sense, Stroke, TextFormat, Ui, pos2,
@@ -96,7 +97,8 @@ fn part(ui: &mut Ui, p: &Part, hit: &mut Option<String>) {
                 ui.set_width(w - 26.0);
                 let job = |ui: &Ui| ui.fonts_mut(|f| f.layout_job(code(t, w - 60.0)));
                 let g = job(ui);
-                let (r, _) = ui.allocate_exact_size(g.size(), Sense::hover());
+                let (r, resp) = ui.allocate_exact_size(g.size(), Sense::hover());
+                resp.says(g.text());
                 ui.painter().galley(r.min, g, theme::TEXT);
             });
             let at = Rect::from_min_size(r.response.rect.right_top() + vec2(-32.0, 5.0), vec2(26.0, 26.0));
@@ -182,6 +184,7 @@ fn text(ui: &mut Ui, bits: &[Bit], w: f32, ink: Color32, head: bool, hit: &mut O
     let links = bits.iter().any(|b| b.link.is_some());
     let g = ui.fonts_mut(|f| f.layout_job(job));
     let (r, resp) = ui.allocate_exact_size(g.size(), if links { Sense::click() } else { Sense::hover() });
+    resp.says(g.text());
     ui.painter().galley(r.min, g.clone(), ink);
     let Some(p) = resp.hover_pos().filter(|_| links) else { return };
     let mut at = g.cursor_from_pos(p - r.min).index.0;

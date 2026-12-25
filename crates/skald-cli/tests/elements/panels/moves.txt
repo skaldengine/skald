@@ -1,0 +1,32 @@
+bar "Movement"
+  button "Scroll tabs right"
+  button "Scroll tabs left"
+  button "Library" hidden
+  button "Console" hidden
+  button "Find" hidden
+  button "Sequencer"
+  button "Close"
+  button "Story"
+  button "Close"
+  button "Files"
+  button "Close"
+  button "Scripts"
+  button "Close"
+  button "Sound"
+  button "Close"
+  button "Keys and options"
+  button "Close"
+  button "Tests"
+  button "Close"
+  button "Profiler"
+  button "Close"
+  button "Shaders"
+  button "Close"
+  button "Movement" on
+  button "Close"
+  button "Animation"
+  button "Close" hidden
+panel "Movement"
+  choice "Choose a movement graph" = "Choose a movement graph"
+  button "New movement graph"
+  text "No movement graph is open. They need recorded motion: skald import brings it in, skald docs motion e…"

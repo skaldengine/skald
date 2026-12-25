@@ -1,0 +1,19 @@
+bar "Material"
+  button "Scroll tabs right"
+  button "Inspector"
+  button "Close"
+  button "Environment"
+  button "Close"
+  button "Material" on
+  button "Close"
+  button "Effects"
+  button "Close" hidden
+  button "Review" hidden
+panel "Material"
+  choice "Material" = ""
+  button "New material"
+  text "Selected:"
+  button "wood_wren"
+  button "joint"
+  button "cloak_wren"
+  text "No material is open. Choose one above, or click a thing in the picture and take one of its materials"

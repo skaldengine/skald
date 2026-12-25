@@ -1,15 +1,16 @@
 //! Bauteile an Dingen (`parts.door = …`): Was in der Szene steht, bekommt das Skript mit lua/parts.luau. Ohne Bauteile
 //! wird der Baustein nie geladen.
-use super::{R, access::with, entity::handle};
+use super::{R, access::with, entity::handle, files::all_std};
 use crate::files;
 use mlua::{Function, Lua, LuaSerdeExt, Table, Value, serde::DeserializeOptions};
 use serde_json::Map;
 use skald_packages::Packages;
 use std::{collections::BTreeMap, path::PathBuf};
 
-/// `_parts()`: Bauteile des Spiels und seiner Pakete, Name → was `require` dafür bekommt
+/// `_parts()`: Bauteile der Engine, des Spiels und seiner Pakete, Name → was `require` dafür bekommt
 pub(super) fn register(lua: &Lua, packs: &Packages) -> R<()> {
-    let mut all: BTreeMap<String, String> = BTreeMap::new();
+    let engine = all_std().filter_map(|(n, _)| Some((n.strip_prefix("skald/parts/")?.to_string(), n.to_string())));
+    let mut all: BTreeMap<String, String> = engine.collect();
     let names = |d: PathBuf| {
         let own = files::list(d).into_iter().filter(|f| f.extension().is_some_and(|x| x == "luau"));
         own.filter_map(|f| Some(f.file_stem()?.to_str()?.to_string())).collect::<Vec<_>>()
@@ -56,9 +57,10 @@ pub(super) fn wire(lua: &Lua, own: Option<(u32, Table)>) -> R<()> {
     }
     let require: Function = lua.globals().get("require")?;
     let give: Function = require.call::<Table>("skald/parts")?.get("_give")?;
+    let mut done = Ok(());
     for id in new {
         let raw = own.as_ref().filter(|o| o.0 == id).map(|o| o.1.clone());
-        give.call::<()>((handle(lua, id)?, raw))?;
+        done = done.and(handle(lua, id).and_then(|h| give.call::<()>((h, raw))));
     }
-    Ok(())
+    done
 }

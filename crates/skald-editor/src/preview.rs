@@ -1,5 +1,6 @@
 //! Vorschau in voller Grafik: Das Studio zeigt ein Modell, ein Material oder ein Prefab, die Maus dreht es.
 //! Gezeichnet wird mit derselben Engine wie das Spiel, neben ihm und nur, solange es jemand ansieht.
+use crate::named::Named;
 use crate::{
     asset::{Asset, AssetKind},
     editor::Cx,
@@ -165,6 +166,7 @@ fn show(ui: &mut Ui, cx: &mut Cx, want: Want, rect: Rect) -> Rect {
     let rect = Rect::from_center_size(rect.center(), Vec2::splat(rect.width().min(rect.height())));
     let id = ui.scope_id().with(("preview", &asset.name));
     let r = ui.interact(rect, id, Sense::click_and_drag());
+    r.named(egui::Role::Canvas, &format!("Preview of {}", asset.name));
     // Figuren blicken nach −z, man will ihr Gesicht sehen
     let yaw = if asset.kind == AssetKind::Character { 148.0 } else { -32.0 };
     let usual = Turn { yaw, pitch: if asset.kind == AssetKind::Effect { 10.0 } else { 18.0 }, zoom: 1.0 };

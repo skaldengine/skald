@@ -4,6 +4,7 @@ use super::{
     read::{Clip, time},
     round,
 };
+use crate::named::Named;
 use crate::{
     editor::Cx,
     theme::{self, icons},
@@ -65,6 +66,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, others: &[Clip], c: &Clip, secs: f32) {
     name(0, icons::DIAMOND, if c.motion().is_some() { "Recording" } else { "Poses" });
     name(1, icons::FLAG, "Markers");
     let clock = ui.interact(area.with_max_y(all.top() + HEAD), ui.scope_id().with("clock"), Sense::click_and_drag());
+    clock.named(egui::Role::Slider, "Time").holds(&format!("{:.2} s", cx.ed.clips.time));
     if let Some(m) = clock.interact_pointer_pos().filter(|_| clock.dragged() || clock.clicked()) {
         (cx.ed.clips.time, cx.ed.clips.playing) = (t_of(m.x).min(secs), false);
     }
@@ -72,6 +74,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, others: &[Clip], c: &Clip, secs: f32) {
     for (i, list) in ["key", "event"].into_iter().enumerate() {
         let r = row(i).with_min_x(area.left());
         let back = ui.interact(r, ui.scope_id().with(("back", i)), Sense::click());
+        back.named(egui::Role::Row, ["Poses", "Markers"][i]);
         if back.double_clicked()
             && let Some(m) = back.interact_pointer_pos()
         {
@@ -111,6 +114,8 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, others: &[Clip], c: &Clip, secs: f32) {
             let q = pos2(x(time(v)), y);
             let hit = Rect::from_center_size(q, vec2(13.0, 17.0));
             let resp = ui.interact(hit, ui.scope_id().with(("mark", list, nr)), Sense::click_and_drag());
+            let what = v["name"].as_str().unwrap_or(if list == "key" { "Pose" } else { "Marker" });
+            resp.named(egui::Role::GraphicsSymbol, what).holds(&format!("{} s", time(v)));
             let on = cx.ed.clips.pick == Some(p);
             let s = if on || resp.hovered() { 6.5 } else { 5.0 };
             let ink = match (on, list) {

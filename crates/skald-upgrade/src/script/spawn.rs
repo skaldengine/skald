@@ -8,11 +8,11 @@ use anyhow::Result;
 const LOOKS: [&str; 5] = ["model", "character", "sprite", "car", "prefab"];
 const HAVE: [&str; 7] = ["pos", "parts", "collider", "mass", "body", "light", "name"];
 
-struct Field<'t> {
-    key: &'t str,
-    from: usize,
-    value: usize,
-    end: usize,
+pub struct Field<'t> {
+    pub key: &'t str,
+    pub from: usize,
+    pub value: usize,
+    pub end: usize,
 }
 struct Desc<'t> {
     open: usize,
@@ -37,14 +37,13 @@ pub fn spawn(page: &mut Page) -> Result<()> {
             s.edits.cut(code.span(i + 1, i + 3));
             s.rename(i + 4);
         }
-        s.hands(i);
     }
     let Spawn { edits, told, .. } = s;
     told.into_iter().for_each(|(at, why)| page.note(at, why));
     page.apply(edits)
 }
 
-fn fields<'t>(code: &Code<'t>, open: usize) -> Vec<Field<'t>> {
+pub fn fields<'t>(code: &Code<'t>, open: usize) -> Vec<Field<'t>> {
     let one = |(from, end): (usize, usize)| {
         if code.word(from) == "[" && code.is(from + 2, &["]", "="]) {
             return Some(Field { key: code.string(from + 1)?, from, value: from + 4, end });
@@ -88,19 +87,6 @@ impl Spawn<'_> {
         if new != old {
             let quoted = self.code.string(i).is_some();
             self.edits.put(self.code.all[i].at.clone(), if quoted { format!("\"{new}\"") } else { new });
-        }
-    }
-    fn hands(&mut self, i: usize) {
-        if !self.code.is(i, &["attach", "("]) {
-            return;
-        }
-        for k in i + 2..self.code.all[i + 1].pair {
-            let new = match self.code.string(k) {
-                Some("hand") => "\"hand_r\"",
-                Some("hand_links") => "\"hand_l\"",
-                _ => continue,
-            };
-            self.edits.put(self.code.all[k].at.clone(), new);
         }
     }
     fn drop_field(&mut self, f: &Field, lone: bool) {

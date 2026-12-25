@@ -17,6 +17,11 @@ pub struct Marks {
     owed: std::collections::BTreeMap<(u32, u8), f32>,
 }
 
+impl Marks {
+    pub(super) fn forget(&mut self, car: u32) {
+        self.owed.retain(|k, _| k.0 != car);
+    }
+}
 impl Garage {
     pub(super) fn trace(&mut self, w: &mut World) {
         // Der Würfel fällt in jedem Schritt, auch beim Nachrechnen: Aus ihm kommen Fehler der Fahrer und wohin Teile
