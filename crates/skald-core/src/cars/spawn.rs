@@ -149,6 +149,7 @@ impl World {
             lies: false,
             through: false,
             sent: (pos, rot, Vec3::ZERO, Vec3::ZERO),
+            rest: Default::default(),
             since_crash: 1.0,
             aground: 0.0,
             bang: 0.0,

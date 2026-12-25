@@ -54,6 +54,7 @@ pub struct Scape {
     /// Wo jede Kamera ist
     places: Vec<Place>,
     tick: u32,
+    ask_all: bool,
     region_tick: u32,
 }
 impl Scape {
@@ -64,6 +65,9 @@ impl Scape {
     /// So weit weg von jeder Kamera, dass dort kein Wasser in der Welt steht
     pub(super) fn is_far(&self, p: Vec2) -> bool {
         self.centers.iter().all(|c| (p - *c).abs().max_element() > REACH)
+    }
+    pub(super) fn eyes(&self) -> &[Vec2] {
+        &self.centers
     }
     pub fn new(h: Option<&Arc<Height>>) -> Option<Box<Self>> {
         let country = h?.soil::<Country>()?;
@@ -82,6 +86,7 @@ impl Scape {
             next: 0,
             places: vec![],
             tick: 0,
+            ask_all: false,
             region_tick: 0,
         }))
     }

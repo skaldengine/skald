@@ -82,9 +82,16 @@ pub fn write(p: &Path, t: &str) -> std::io::Result<()> {
     f.write_all(t.as_bytes())?;
     f.sync_all()?;
     drop(f);
-    // Nur einen heilen Stand als Rückhalt behalten
-    if std::fs::read_to_string(p).is_ok_and(|t| unpack(&t).is_ok()) {
-        skald_files::replace(p, &backup(p))?;
+    match std::fs::read(p) {
+        Ok(old) if std::str::from_utf8(&old).is_ok_and(|t| unpack(t).is_ok()) => {
+            skald_files::replace(p, &backup(p))?;
+        }
+        Ok(old) => {
+            let kept = skald_files::keep_copy(p, &old)?;
+            log::warn!("{} could not be read and is kept as {}", p.display(), kept.display());
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(e),
     }
     skald_files::replace(&tmp, p)
 }
@@ -99,5 +106,19 @@ mod tests {
         let of = |n: u32| t.replace(&format!("\"skald\":{FORMAT}"), &format!("\"skald\":{n}"));
         assert_eq!([1, FORMAT].map(|n| unpack(&of(n)).unwrap().store["gold"].clone()), [3, 3].map(Value::from));
         assert!(unpack(&of(FORMAT + 1)).is_err_and(|e| e.to_string().contains("newer")));
+    }
+    #[test]
+    fn a_file_of_a_newer_version_is_kept() {
+        let d = std::env::temp_dir().join(format!("skald_newer_{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let (p, t) = (d.join("one.save"), pack(&Slot::default()).unwrap());
+        let newer = t.replace(&format!("\"skald\":{FORMAT}"), &format!("\"skald\":{}", FORMAT + 1));
+        std::fs::write(&p, &newer).unwrap();
+        write(&p, &t).unwrap();
+        write(&p, &t).unwrap();
+        assert_eq!(std::fs::read_to_string(&p).unwrap(), t);
+        assert_eq!(std::fs::read_to_string(d.join("one.kept")).unwrap(), newer);
+        assert!(backup(&p).exists() && !d.join("one.kept2").exists());
+        std::fs::remove_dir_all(d).unwrap();
     }
 }

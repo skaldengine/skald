@@ -133,8 +133,16 @@ packages/lanterns/
   materials.toml        materials
   models/, textures/, sounds/
   characters/, anims/
+  effects/              fx:play("lanterns_glow")
   scenes/, bots/        examples, playable on their own
+  check.luau            finds mistakes in the files of a game that uses it
+  folders.toml          "lanterns/*.toml are mine, this is their form"
+  docs/lanterns.md      skald docs lanterns
+  net/lanterns.toml     with = ["lanterns"] in net.toml
+  texts/, input.toml, settings.toml      defaults the game can change
 ```
+
+Only `package.toml` has to be there. What the last five do is under [What a package adds to the engine](#what-a-package-adds-to-the-engine).
 
 ```toml
 # package.toml
@@ -179,9 +187,11 @@ So raise the third number for a repair, the second for something new, and the fi
 
 A file is looked for in the game, then in its packages in the order of `game.toml`, then in `cache/art`. So a game can replace every file of a package by one of the same name, and a material in its own `materials.toml` replaces that of a package.
 
+A file of a package replaces one of the engine in the same way: an effect `effects/bullet.toml` in a package counts instead of the built-in one, and one in the game counts instead of both.
+
 Two packages with the same model, material or part are an error that names both.
 
-This holds for everything that is addressed without the name of the package: models, textures, sounds, parts, characters, clips, materials, moods and lights. It is why the generated package puts its own name in front of its models and its part, `lanterns_lantern` and `lanterns_glow`. Do the same with the textures it brings (`cobble`, `steel`, `stone`, `paint`) and its materials, before a second generated package comes into the same game: both would bring them under the same names. If you cannot change either package, put the one that should count into the game itself: then the clash is settled.
+This holds for everything that is addressed without the name of the package: models, textures, sounds, parts, characters, clips, materials, moods, lights, effects, rules for the network, folders in `folders.toml`, texts, actions and options. It is why the generated package puts its own name in front of its models and its part, `lanterns_lantern` and `lanterns_glow`. Do the same with the textures it brings (`cobble`, `steel`, `stone`, `paint`) and its materials, before a second generated package comes into the same game: both would bring them under the same names. If you cannot change either package, put the one that should count into the game itself: then the clash is settled.
 
 Scripts, prefabs and scenes carry the name of the package in front. Inside a package they do too: `require("@lanterns/night")`.
 
@@ -202,6 +212,115 @@ The names of files stay inside the game and its packages, see [Names of files](s
 Files and folders whose names begin with a dot are not part of a package. No game loads them.
 
 Scenes and bots of a package are examples. They can be loaded by name, but `skald test` of the game does not play them, and they are not among the scenes of the game.
+
+## What a package adds to the engine
+
+The engine asks every package for these files. None of them needs a line of Rust, and the game has the last word on each.
+
+| In the package | What it does | How the game changes it |
+|---|---|---|
+| `net/<name>.toml` | [Rules for the network](#rules-for-the-network), named in `with` | A `net/<name>.toml` of its own, or single entries in `net.toml` |
+| `check.luau` | [Checks its files](#a-check-of-its-own) in `skald check` | – |
+| `folders.toml` | [The form of its files](#folders-of-its-own), for the check and the editor | The same folder in a `folders.toml` of its own |
+| `docs/<page>.md` | [Pages](#pages-of-its-own) for `skald docs` and the manual of the editor | A page of the same name in its own `docs/` |
+| `texts/`, `input.toml`, `settings.toml`, `effects/` | [Defaults](#texts-keys-options-and-effects) | The same key, action, option or effect in its own files |
+
+### Rules for the network
+
+`net/lanterns.toml` holds what the scripts of the package share. It has the same `[thing.…]`, `[state]` and `[message.…]` as [`net.toml`](networking.md), and nothing else: how many can play and how often the server sends is up to the game.
+
+```toml
+# packages/lanterns/net/lanterns.toml
+[state]
+night = "yes/no"
+[message.lantern_switch]
+from = "client"
+args = ["entity"]
+```
+
+```toml
+# net.toml of the game
+with = ["lanterns"]
+```
+
+What stands in `net.toml` replaces an entry of the same name. A part with the name of one of the engine, `match` or `goods`, replaces that. Two parts in `with` that bring the same entry are an error, unless the game has the entry itself. A package with `format = 2` also needs `uses = ["network"]`.
+
+### A check of its own
+
+`skald check` runs `check.luau` of every package the game uses. The script reads the files of the package's kind, from the game and from the package, and returns what is wrong and what they need:
+
+```lua
+-- packages/lanterns/check.luau
+local out = { wrong = {}, models = {}, sounds = {}, effects = {} }
+for _, name in folder("lanterns") do
+    local at = `lanterns/{name}.toml`
+    local lantern = data(`lanterns/{name}`)
+    if lantern.power == 0 then
+        table.insert(out.wrong, `{at}: power = 0 gives no light, write at least 1`)
+    end
+    if lantern.model then table.insert(out.models, { lantern.model, at }) end
+end
+return out
+```
+
+| Key | |
+|---|---|
+| `wrong` | Sentences for the list of mistakes. Say which file, what is wrong and how to fix it |
+| `models`, `sounds`, `effects` | What has to be there, each as `{ name, file that names it }`. `skald check` looks for them and reports what is missing |
+
+All four can be left out. The script runs in an empty world, for 3 seconds at most. It cannot write or load a save, and it has no network, so it can only `require` modules that do without `skald/net`. Keep the numbers that both need in a script of their own.
+
+### Folders of its own
+
+`folders.toml` says which folder belongs to the package and what may stand in its files. `skald check` then finds unknown keys, missing ones and values that do not fit, and the editor shows the files with fields, choices and explanations.
+
+```toml
+# packages/lanterns/folders.toml
+[lanterns]                    # lanterns/*.toml
+title = "Lanterns"
+page = "lanterns"             # docs/lanterns.md, for the question mark in the editor
+[lanterns.keys]               # at the top of the file
+place = { type = "text", need = true, help = "Where it hangs" }
+power = { default = 40, range = [0, 100], help = "Watts" }
+mood = { default = "warm", choice = ["warm", "cold"] }
+[lanterns.table.flicker]      # [flicker]
+speed = { default = 1.5, help = "Times per second" }
+[lanterns.list.step]          # [[step]]
+at = { type = "number", need = true }
+[lanterns.named.part]         # [part.left], [part.right]
+on = { default = true }
+```
+
+| Of a folder | |
+|---|---|
+| `title` | Heading in the editor. Without it the name of the folder |
+| `page` | Page of the package that explains the files |
+| `open` | `true`: other keys and tables are no mistake |
+| `keys`, `table.<name>`, `list.<name>`, `named.<name>` | The keys at the top, in `[name]`, in every `[[name]]` and in every `[name.…]` |
+
+| Of a key | |
+|---|---|
+| `default` | What counts without the key. It also says the type. The scripts of the package have to use the same number, nothing puts it in for them |
+| `type` | Without a default: `"number"`, `"text"`, `"yes/no"`, `"list"`, `"table"` or `"any"` |
+| `need` | `true`: the file does not work without it |
+| `help` | A sentence for the editor |
+| `choice` | The words that are possible |
+| `range` | Least and most of a number |
+
+A game can describe folders of its own in the same way, in `folders.toml` beside `game.toml`. The folders `scenes`, `scripts`, `prefabs`, `screens`, `bots` and `packages` belong to the engine.
+
+### Pages of its own
+
+`skald docs lanterns` prints `docs/lanterns.md`, and the search of `skald docs` and of the manual in the editor goes through the pages of all packages the game uses. The pages of the game in `docs/` count first, then those of the packages, then those of Skald. The full name always works: `skald docs lanterns/lanterns` for a page of the package, `skald docs engine/racing` for the one of Skald. A package without a page of its name shows its `README.md`.
+
+### Texts, keys, options and effects
+
+- `texts/<language>.toml` holds the [texts](texts.md) of the package. A game that is written in another language gets them in that language, else in English. If the game changes a text in its own language, the translation of the package no longer counts for it, because it says something else. Which languages there are is up to the game, and `skald text export` lists only the texts of a package that the game has changed.
+- `input.toml` adds [actions](settings.md#keys-inputtoml) with their keys, or gives other keys to the built-in ones. `only` and `fixed` are up to the game. `only` in the game does not take away actions of a package: give them `keys = []` for that.
+- `settings.toml` adds [options](settings.md#a-games-own-options-settingstoml) and their groups. The game changes a default under `[defaults]`, or replaces the option by an `[[option]]` with the same key.
+- `effects/<name>.toml` adds an [effect](effects.md).
+
+Put the name of the package in front here too: `lanterns.on`, `lanterns_switch`, `lanterns.glow`.
 
 ## Words for texts
 
@@ -259,7 +378,7 @@ All answer with JSON. `add`, `remove`, `update`, `own` and `fetch` take `--dry`:
 
 `clean` knows the games of the workspace and those that were opened in the editor. A game that it does not know loads its packages again with `skald package fetch`.
 
-`skald check` also checks every package a game uses: version, needs, clashes, unknown keys, scripts that do not compile. `skald build` packs only what the game uses.
+`skald check` also checks every package a game uses: version, needs, clashes, unknown keys, scripts that do not compile, and what its [`check.luau`](#a-check-of-its-own) finds. `skald build` packs only what the game uses.
 
 `package check` makes a small game in `cache/package/<name>/` out of the package and its first scene, runs `skald check --all` there and then its bots, two at a time. What the package needs is loaded for it if it is not there. So it also finds what only works because your game happens to have a texture of that name. A package without an example is refused: `packages/lanterns/scenes has no example. Without one nobody sees what it does`.
 
@@ -296,6 +415,15 @@ Then write into `README.md` what there is and which options it takes, and into `
 | `…: the name is '…', but the folder is '…'` | Both have to be the same |
 | `'…' is not a version, write three numbers: "1.2.0"` | `version` always has three, a wish in `[packages]` one to three |
 | `the packages '…' and '…' both bring the model '…'. Rename one, or put the one that counts into models/ of the game` | See [Which file counts](#which-file-counts) |
+| `the packages '…' and '…' both bring the text '…' in texts/en.toml. …` | The same for a text, an action, an option or a folder. Write the one that counts into the file of the game |
+| `with: the packages '…' and '…' both bring net/….toml. …` | Copy the one that counts into `net/` of the game |
+| `with: '…' and '…' both bring [thing.…]. …` | Write the entry into `net.toml` yourself, or leave out one of the two parts |
+| `with: the package '…' brings net/….toml without saying that it uses the network. …` | Write the line into `package.toml`, see [A package that uses the network](#a-package-that-uses-the-network) |
+| `packages/…/check.luau has to return a table …` | `return` is missing at its end, or one of the lists has another form, see [A check of its own](#a-check-of-its-own) |
+| `check.luau cannot use the network. …` | A module that it requires brings `skald/net`. Put what the check needs into a script without it |
+| `…/….toml: there is no key '…', …` | A mistake in the key, or `folders.toml` of the package does not know it |
+| `the package '…' and the package '…' both have a page '…'. …` | Use one of the two names in the message |
+| `a package cannot say only, …`, `… cannot say fixed, …`, `… cannot set languages, …` | These are up to the game. Take the line out of the package |
 | `'…' cannot be a package. A name has only a-z, 0-9 and _, and is not 'skald', 'engine', 'game' or a word that Windows keeps, such as 'con'` | No capital letters and no hyphen, in `package.toml`, `[packages]` and `[needs]`. A name counts exactly like the one of the folder |
 | `game.toml already names '…'. 'skald package update …' takes a newer version` | Another version or place: write it out, `skald package add racing@2` |
 | `there is no package '…' in the list of Skald, did you mean '…'?` | Look at the name, or search for it: `skald package search` |

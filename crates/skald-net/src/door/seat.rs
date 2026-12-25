@@ -45,7 +45,7 @@ impl Seat {
     }
 }
 /// Wer dieselbe hat, gilt als einer. Bei IPv6 bekommt jeder Anschluss ein ganzes /64
-pub(crate) fn home(ip: IpAddr) -> IpAddr {
+pub fn home(ip: IpAddr) -> IpAddr {
     match ip.to_canonical() {
         IpAddr::V6(v) if !v.is_loopback() => Ipv6Addr::from_bits(v.to_bits() & !(u64::MAX as u128)).into(),
         v => v,
