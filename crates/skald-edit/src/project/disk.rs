@@ -172,6 +172,9 @@ impl Project {
                     }
                     return;
                 }
+                if d.as_ref().is_some_and(|d| d.written(&d.text) == t) {
+                    return;
+                }
                 match Disk::read(file, &t, || ThingId(u32::MAX)) {
                     Ok(theirs) => {
                         self.merge(file, theirs);

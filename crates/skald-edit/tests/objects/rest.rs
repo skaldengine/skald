@@ -23,7 +23,7 @@ fn copies_have_their_own_names_and_know_their_own_parts() {
     let below = trip(&place, &mut p, "object.copy", json!({"what": ["bus", "crate#1"], "to": "hall"}));
     assert_eq!(below.more["paths"], json!(["hall/bus", "hall/crate"]));
     let world = act(&mut p, "object.get", json!({"what": "hall/bus"})).more["objects"][0]["world"]["pos"].clone();
-    assert_eq!(world, json!([1, 0, 0]));
+    assert_eq!(world, json!([1.0, 0.0, 0.0]));
     let many = fails(&mut p, "object.copy", json!({"what": "bus", "count": 0}));
     assert!(many.contains("between 1 and 1000"), "{many}");
 }

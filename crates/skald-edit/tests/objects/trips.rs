@@ -116,6 +116,23 @@ fn there_and_back(form: &str, text: &str, name: &str, args: &Value) {
 }
 
 #[test]
+fn line_ends_never_double_when_the_rest_of_a_mixed_file_goes() {
+    let mixed = "[[object]]\r\nname = \"one\"\r\n\r\n[[object]]\nname = \"two\"\n";
+    let (place, mut p) = game("mixed", &[("scenes/s.toml", mixed)]);
+    p.open_scene("s").unwrap();
+    trip(&place, &mut p, "object.delete", json!({"what": "two"}));
+    assert!(p.refresh().unwrap().files.is_empty());
+    place.write("scenes/s.toml", "[[object]]\r\nname = \"one\"\r\nglow = 2\r\n");
+    assert_eq!(p.refresh().unwrap().files, ["scenes/s.toml"]);
+    for _ in 0..2 {
+        p.undo().unwrap();
+        p.save().unwrap();
+        assert!(!place.read("scenes/s.toml").contains("\r\r"), "{:?}", place.read("scenes/s.toml"));
+    }
+    assert_eq!(place.read("scenes/s.toml").replace("\r\n", "\n"), mixed.replace("\r\n", "\n"));
+}
+
+#[test]
 fn many_steps_come_back_one_by_one() {
     let (place, mut p) = odd("steps", ODD);
     p.open_scene("s").unwrap();
