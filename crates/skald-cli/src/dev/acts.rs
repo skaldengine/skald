@@ -182,7 +182,7 @@ mod tests {
     #[test]
     fn a_child_is_found_by_its_path_and_keeps_its_place_below_the_parent() {
         let place = Place::new("keep");
-        fs::write(place.0.join("scenes/bare.toml"), "").unwrap();
+        ["scenes/bare.toml", "materials.toml"].map(|file| fs::write(place.0.join(file), "").unwrap());
         let (root, game) = place.open();
         let mut w = Game::world(&Assets::open(&root, &game).unwrap(), "bare").unwrap();
         let [car, lamp] = ["car", "lamp"].map(|name| {

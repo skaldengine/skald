@@ -87,5 +87,4 @@ fn commands_that_miss_a_place_are_listed() {
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../target");
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("commands-gaps.md"), &text).unwrap();
-    std::io::Write::write_all(&mut std::io::stderr(), text.as_bytes()).unwrap();
 }
