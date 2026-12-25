@@ -126,7 +126,7 @@ scripts/check_shaders.sh         # after changes to shaders: translates every en
 python scripts/check_guides.py   # after changes to a guide or a kind of game: does what the guides say
 ```
 
-None of these needs a graphics card. GitHub runs all but the last one, see [Tests on GitHub](#tests-on-github).
+None of these needs a graphics card. GitHub runs all of them, see [Tests on GitHub](#tests-on-github).
 
 Three more, if you have a card and your change is about them:
 

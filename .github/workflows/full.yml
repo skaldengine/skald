@@ -60,6 +60,12 @@ jobs:
         run: >
           python scripts/ci/step.py Doctests --after Compile --
           cargo test --doc --locked --release --workspace --no-fail-fast
+      - name: The guides do what they say
+        if: runner.os == 'Linux'
+        run: |
+          python scripts/ci/step.py Program --after Compile -- cargo build --locked --release --workspace --bins
+          python scripts/ci/step.py Guides --after Compile -- \
+            python scripts/check_guides.py --skald "$PWD/target/release/skald"
       - name: Result
         run: python scripts/ci/summary.py
       - name: The cache holds only crates of others
