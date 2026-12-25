@@ -55,7 +55,7 @@ impl Layer {
             let whole = f.blocks.len() as u64 == f.size.div_ceil(f.block_size());
             ensure!(whole, "The rest of {n} is missing. {}", packs.first().map_or("", |p| p.help));
         }
-        let named = |there| files.iter().filter(move |f| f.1.is_some() == there).map(|f| f.0);
+        let named = |there: bool| files.iter().filter(move |f| f.1.is_some() == there).map(|f| f.0);
         let lower = named(false).chain(named(true)).map(|k| (k.to_lowercase(), k.clone())).collect();
         Ok(Self { packs, files, lower, next: OnceLock::new() })
     }

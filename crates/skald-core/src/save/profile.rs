@@ -5,7 +5,9 @@ use super::{
     slots::{Job, Saves},
 };
 use serde_json::Value;
+use skald_files::user;
 use std::{
+    io::ErrorKind,
     path::{Path, PathBuf},
     sync::atomic::Ordering,
 };
@@ -20,7 +22,7 @@ impl Saves {
         *self.profile.lock().unwrap() = match read(&p) {
             Ok(s) => s.store,
             Err(e) => {
-                if p.exists() {
+                if !user::read(&p).is_err_and(|e| e.kind() == ErrorKind::NotFound) {
                     log::warn!("{e:#}");
                 }
                 Default::default()

@@ -46,7 +46,7 @@ pub use walk::{Hush, Job};
 use crate::{scene::EntityDesc, world::World};
 use follow::Follow;
 use mates::Mates;
-use memory::Memory;
+pub use memory::Memory;
 use serve::Serve;
 use skald_net::line::Time;
 use std::{

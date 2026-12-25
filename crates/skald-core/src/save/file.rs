@@ -3,6 +3,7 @@
 use anyhow::{Context, Result, ensure};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, value::RawValue};
+use skald_files::user;
 use std::path::{Path, PathBuf};
 
 /// Was die Auswahl eines Spielstands zeigt
@@ -68,7 +69,7 @@ pub fn backup(p: &Path) -> PathBuf {
 }
 /// Datei lesen, ist sie beschädigt, die Fassung davor
 pub fn read(p: &Path) -> Result<Slot> {
-    let one = |p: &Path| unpack(&std::fs::read_to_string(p)?);
+    let one = |p: &Path| unpack(&user::read_to_string(p)?);
     one(p).or_else(|e| {
         let old = one(&backup(p)).with_context(|| format!("{}: {e:#}, and there is no good copy", p.display()))?;
         log::warn!("{}: {e:#}. Using the version before it.", p.display());
@@ -76,15 +77,11 @@ pub fn read(p: &Path) -> Result<Slot> {
     })
 }
 pub fn write(p: &Path, t: &str) -> std::io::Result<()> {
-    use std::io::Write;
     let tmp = p.with_extension("tmp");
-    let mut f = std::fs::File::create(&tmp)?;
-    f.write_all(t.as_bytes())?;
-    f.sync_all()?;
-    drop(f);
-    match std::fs::read(p) {
+    user::write(&tmp, t)?;
+    match user::read(p) {
         Ok(old) if std::str::from_utf8(&old).is_ok_and(|t| unpack(t).is_ok()) => {
-            skald_files::replace(p, &backup(p))?;
+            user::rename(p, backup(p))?;
         }
         Ok(old) => {
             let kept = skald_files::keep_copy(p, &old)?;
@@ -93,7 +90,7 @@ pub fn write(p: &Path, t: &str) -> std::io::Result<()> {
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
         Err(e) => return Err(e),
     }
-    skald_files::replace(&tmp, p)
+    user::rename(&tmp, p)
 }
 
 #[cfg(test)]
