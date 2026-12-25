@@ -62,7 +62,7 @@ local function resume(t, ...)
         local text = debug.traceback(t.co, tostring(kind))
         if t.of then
             t.dead = true
-            now.failed(t.of, "go", text)
+            now.failed(t.of, t.what or "go", text)
             return
         end
         error(text, 0)

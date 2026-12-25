@@ -6,7 +6,7 @@ local Door = component({
     turn = 0,
     secs = 0.8,
     open = false,
-    needs = {},
+    needs = may("list"),
     any = false,
     stay = false,
     use = "",
@@ -66,7 +66,7 @@ function Door:place()
     if self.turn ~= 0 then self.object.local_yaw = self.yaw + self.turn * k end
 end
 function Door:tick(dt)
-    if #self.needs > 0 then
+    if self.needs then
         local ready = signals.ready(self)
         if ready or not (self.stay and self.open) then self.open = ready end
     elseif self.near > 0 then

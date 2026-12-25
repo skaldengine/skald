@@ -56,7 +56,7 @@ function S.is_on(name, near)
     return S.on_object(e) or false, true
 end
 function S.ready(c)
-    if #c.needs == 0 then return true end
+    if not c.needs or #c.needs == 0 then return true end
     local n = 0
     for _, name in c.needs do
         local on, known = S.is_on(name, c.object)

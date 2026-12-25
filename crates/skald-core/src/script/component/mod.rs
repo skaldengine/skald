@@ -81,7 +81,7 @@ fn tell(lua: &Lua, what: &str, with: impl IntoLuaMulti) -> R<()> {
 pub(super) fn send(lua: &Lua, to: Vec<u32>, what: String, more: MultiValue) -> R<usize> {
     let Some(m) = loaded(lua) else { return Ok(0) };
     let mut all: Vec<Value> =
-        vec![Value::Table(lua.create_sequence_from(handles(lua, to)?)?), lua.create_string(what)?.into()];
+        vec![Value::Table(lua.create_sequence_from(handles(lua, to)?)?), Value::String(lua.create_string(what)?)];
     all.extend(more);
     m.get::<Function>("send")?.call(MultiValue::from_iter(all))
 }

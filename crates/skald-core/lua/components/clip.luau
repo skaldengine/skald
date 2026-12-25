@@ -12,7 +12,7 @@ local Clip = component({
     wait = false,
     use = "",
     near = slider(0, 0, 20, "m"),
-    needs = {},
+    needs = may("list"),
     any = false,
 })
 Clip.main = "clip"
@@ -51,7 +51,7 @@ function Clip:start()
     local e = self.object
     self.home = self.home or e.local_pos
     if self.on == nil then
-        self.on = not (self.wait or self.use ~= "" or self.near > 0 or #self.needs > 0)
+        self.on = not (self.wait or self.use ~= "" or self.near > 0 or self.needs ~= nil)
     end
     if self.use ~= "" then
         local use = e:get("use") or e:add("use", { text = self.use })
@@ -118,7 +118,7 @@ function Clip:act()
     end
 end
 function Clip:tick(dt)
-    if #self.needs > 0 then
+    if self.needs then
         self.on = signals.ready(self)
     elseif self.near > 0 then
         local _, far = who.near(self.object.pos)

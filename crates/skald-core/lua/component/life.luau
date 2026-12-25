@@ -15,6 +15,7 @@ end
 local function fail(c, what, text)
     local l = c._
     if l.over then return end
+    if l.starting then what = "start" end
     l.on, l.over, l.broken, stale = false, true, what, true
     silence(c)
     _objects.fault(c.object, l.kind.word, what, text)
@@ -45,9 +46,10 @@ local function start(c)
     local f = c._.kind.class.start
     if not f then return end
     local before = now.of
-    now.of = c
-    go(f, c)
-    now.of = before
+    now.of, c._.starting = c, true
+    local flow = go(f, c)
+    flow.what = "start"
+    now.of, c._.starting = before, false
 end
 function L.settle(c)
     local l = c._
