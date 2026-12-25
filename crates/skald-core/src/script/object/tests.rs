@@ -8,8 +8,6 @@ const GATE: &str = r#"
 local ease = require("skald/ease")
 local SLOW = ease.slow
 
--- Opens when somebody
--- comes near
 local Gate = component({
     speed = slider(1.5, 0, 6, "m/s"), -- how fast -- it opens
     label = "a--b",                   -- text on the sign

@@ -176,7 +176,7 @@ mod tests {
     }
     #[test]
     fn short_rows_keep_the_values_of_the_table() {
-        let p = place(COLUMNS, "1 2 3\n\n# leer\n4 5 6 90 0 0 2 0.25 # groß\n").unwrap();
+        let p = place(COLUMNS, "1 2 3\n\n# empty\n4 5 6 90 0 0 2 0.25 # groß\n").unwrap();
         assert_eq!(p.rows.len(), 2);
         assert_eq!((p.rows[0].pos, p.rows[0].scale, p.rows[0].snow), (Vec3::new(1.0, 2.0, 3.0), Vec3::ONE, 0.3));
         let r = p.rows[1];

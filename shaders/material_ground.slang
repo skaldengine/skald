@@ -10,26 +10,26 @@ void ground_base(inout Work w, float2 p, float2 px, float2 py, float3 vt) {
     w.s.n = normalize(w.s.n);
     w.s.base *= .94 + .12 * fbm3(float3(p * .9, 9), 2);
 }
-void ground_weather(inout Work w, float2 p, bool schnee) {
+void ground_weather(inout Work w, float2 p, bool snow) {
     if (w.m.wear <= 0) return;
     float alt = fbm3(float3(p * .045, 1), 3), fl = fbm3(float3(p * .19, 5), 4);
-    float3 fleck = lerp(schnee ? float3(.74, .80, .90) : float3(.86, .80, .72),
-        schnee ? float3(1.03, 1.01, .98) : float3(1.08, 1.05, .96), smoothstep(.30, .62, alt * .6 + fl * .4));
-    w.s.base *= lerp(float3(1), fleck, w.m.wear);
-    float harsch = !schnee ? 0 : smoothstep(.50, .60, fbm3(float3(p * .13 + 7, 2), 4) + (fl - .5) * .25) * w.m.wear;
-    if (harsch > .01) {
+    float3 patch = lerp(snow ? float3(.74, .80, .90) : float3(.86, .80, .72),
+        snow ? float3(1.03, 1.01, .98) : float3(1.08, 1.05, .96), smoothstep(.30, .62, alt * .6 + fl * .4));
+    w.s.base *= lerp(float3(1), patch, w.m.wear);
+    float crust = !snow ? 0 : smoothstep(.50, .60, fbm3(float3(p * .13 + 7, 2), 4) + (fl - .5) * .25) * w.m.wear;
+    if (crust > .01) {
         float2 wd = float2(.93, .37);
         float ph = dot(p, wd) * 21 + fbm3(float3(p * 1.3, 4), 3) * 13, sharp = sin(ph + .7 * sin(ph));
-        float fade = smoothstep(38, 9, w.dist) * harsch;
+        float fade = smoothstep(38, 9, w.dist) * crust;
         w.s.n.xy += wd * sharp * .20 * fade;
         w.s.base *= 1 - .10 * fade * (.5 - .5 * sin(ph + 1.2));
-        w.s.rough = lerp(w.s.rough, .46, harsch * .6);
-        w.sparkle *= 1 - harsch * .6;
+        w.s.rough = lerp(w.s.rough, .46, crust * .6);
+        w.sparkle *= 1 - crust * .6;
     }
-    float eis = !schnee ? 0 : smoothstep(.605, .66, fbm3(float3(p * .33 + 23, 3), 4));
-    eis *= smoothstep(.80, .93, w.n.y) * w.m.wear;
-    if (eis > .01) {
-        float g = eis * smoothstep(.65, .35, w.s.height);
+    float ice = !snow ? 0 : smoothstep(.605, .66, fbm3(float3(p * .33 + 23, 3), 4));
+    ice *= smoothstep(.80, .93, w.n.y) * w.m.wear;
+    if (ice > .01) {
+        float g = ice * smoothstep(.65, .35, w.s.height);
         w.s.base = lerp(w.s.base, float3(.50, .63, .74), g * .75);
         w.s.rough = lerp(w.s.rough, .16, g);
         w.s.n = normalize(lerp(w.s.n, float3(0, 0, 1), g * .7));
@@ -43,7 +43,7 @@ void ground_packed(inout Work w, float2 p, float2 px, float2 py, float pack) {
     w.s = mix_surf(w.s, q, k);
     w.sparkle *= 1 - k * .7;
 }
-void ground_second(inout Work w, VOut v, float2 p, float2 px, float2 py, float3 vt, bool schnee) {
+void ground_second(inout Work w, VOut v, float2 p, float2 px, float2 py, float3 vt, bool snow) {
     float under = w.s.height * .7 + .3, k = 0;
     Surf q = w.s;
     if (peeks(under, v.color.g, 4)) {
@@ -51,8 +51,8 @@ void ground_second(inout Work w, VOut v, float2 p, float2 px, float2 py, float3 
         k = height_blend(under, q.height, v.color.g, 4);
     }
     float wet = saturate(v.color.g * 2.2) * (1 - k);
-    w.s.base *= lerp(float3(1), schnee ? float3(.62, .70, .80) : float3(.72, .66, .58), wet);
-    w.s.rough = lerp(w.s.rough, schnee ? .22 : .6, wet * .8);
+    w.s.base *= lerp(float3(1), snow ? float3(.62, .70, .80) : float3(.72, .66, .58), wet);
+    w.s.rough = lerp(w.s.rough, snow ? .22 : .6, wet * .8);
     w.s = mix_surf(w.s, q, k);
     w.sss *= 1 - k;
     w.sparkle *= 1 - k;
@@ -78,7 +78,7 @@ void ground_moss(inout Work w, VOut v) {
         w.s.n = normalize(lerp(w.s.n, float3(dot(md, mx), dot(md, cross(mx, w.n)), max(dot(q.n, w.n), .1)), k));
     }
 }
-void ground_rock(inout Work w, VOut v, bool schnee, float steep) {
+void ground_rock(inout Work w, VOut v, bool snow, float steep) {
     if (!peeks(w.s.height, steep, 3)) return;
     Surf q = biplanar(w.m.c, v.place, w.n, w.wx, w.wy);
     if (w.dist < 38) {
@@ -86,11 +86,11 @@ void ground_rock(inout Work w, VOut v, bool schnee, float steep) {
         l.tile *= 3.7;
         detail(q, l, v.place + 5, w.n, w.wx, w.wy, w.dist, 1);
     }
-    float bahn = smoothstep(.52, .70, fbm_seen(v.place * float3(.9, .07, .9), 3, foot_of(w.wx, w.wy) * .9));
-    q.base *= lerp(1, .52, bahn * .8);
-    q.rough = lerp(q.rough, .5, bahn * .5);
+    float streak = smoothstep(.52, .70, fbm_seen(v.place * float3(.9, .07, .9), 3, foot_of(w.wx, w.wy) * .9));
+    q.base *= lerp(1, .52, streak * .8);
+    q.rough = lerp(q.rough, .5, streak * .5);
     if (w.m.moss > 0 && w.dist < 160)
-        grow(w.f, q, v.place, w.n, w.wx, w.wy, lerp(.8, v.color.r, .2), w.m.moss, w.dist, schnee ? .75 : .12,
+        grow(w.f, q, v.place, w.n, w.wx, w.wy, lerp(.8, v.color.r, .2), w.m.moss, w.dist, snow ? .75 : .12,
             smoothstep(160, 110, w.dist));
     float ledge = smoothstep(.62, .80, q.n.y + (q.height - .5) * -.3);
     float k = height_blend(w.s.height, q.height, steep, 3) * (1 - ledge * .92);
@@ -111,21 +111,21 @@ void ground(inout Work w, VOut v) {
     float3 vt = float3(w.view.x, w.view.z, w.view.y);
     ground_base(w, p, px, py, vt);
     w.sparkle = w.m.sparkle * w.s.mask;
-    bool schnee = w.m.sparkle > 0;
-    ground_weather(w, p, schnee);
-    float pack = schnee ? max(tr.y, v.color.b) : 0;
+    bool snow = w.m.sparkle > 0;
+    ground_weather(w, p, snow);
+    float pack = snow ? max(tr.y, v.color.b) : 0;
     if (pack > .01) ground_packed(w, p, px, py, pack);
     ground_plan(w, v);
-    if (v.color.g > .01) ground_second(w, v, p, px, py, vt, schnee);
+    if (v.color.g > .01) ground_second(w, v, p, px, py, vt, snow);
     w.s.height = lerp(w.s.height, .5, smoothstep(.93, .74, w.n.y));
-    if (!schnee && v.color.b > .02) ground_moss(w, v);
+    if (!snow && v.color.b > .02) ground_moss(w, v);
     w.s.n = normalize(w.s.n);
     float3 tx = normalize(float3(1, 0, 0) - w.n * w.n.x), bz = cross(tx, w.n);
     w.s.n = normalize(tx * w.s.n.x + bz * w.s.n.y + w.n * w.s.n.z);
     float steep = 0;
     if (w.m.c.tile > 0)
         steep = smoothstep(.86, .60, w.n.y + (fbm_seen(v.place * .55, 3, foot_of(w.wx, w.wy) * .55) - .5) * .22);
-    if (steep > .01) ground_rock(w, v, schnee, steep);
+    if (steep > .01) ground_rock(w, v, snow, steep);
     w.s.ao *= v.color.r;
     ground_colors(w, v);
     w.s.base *= lerp(1, .9, tr.y);

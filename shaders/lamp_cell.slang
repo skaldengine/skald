@@ -36,8 +36,8 @@ float reach(Light l, float3 mid, float size) {
     float ball = half + wide;
     if (d > ball) {
         float c = dot(v, l.dir) / d, open = ball / d;
-        float rand = sqrt(max(1 - open * open, 0)), near = c * rand + sqrt(max(1 - c * c, 0)) * open;
-        if (c >= rand) near = 1;
+        float rim = sqrt(max(1 - open * open, 0)), near = c * rim + sqrt(max(1 - c * c, 0)) * open;
+        if (c >= rim) near = 1;
         if (l.cone > -1.5 && near < l.cone) return 0;
         if ((l.kind == L_RECT || l.kind == L_DISC) && (l.flags & LF_BOTH) == 0) {
             if (near <= 0) return 0;

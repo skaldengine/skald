@@ -38,7 +38,7 @@ impl World {
             }
             None => AttachTo::Root,
             Some("hand") => AttachTo::Hand(1),
-            Some("hand_links") => AttachTo::Hand(0),
+            Some("hand_left") => AttachTo::Hand(0),
             Some(b) => {
                 let bone = self.get(parent).and_then(|e| e.char.as_ref()).and_then(|c| c.anim.rig.bone(b));
                 AttachTo::Bone(bone.with_context(|| format!("there is no bone '{b}'"))?)

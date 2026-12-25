@@ -1,4 +1,4 @@
-use super::{Lage, Weather, WeatherDesc, storm::Storm};
+use super::{Outlook, Weather, WeatherDesc, storm::Storm};
 use crate::world::{MOST, World};
 use anyhow::Result;
 
@@ -15,13 +15,13 @@ impl Weather {
             self.views.push(own);
         }
     }
-    pub(crate) fn change_of(&mut self, k: usize, name: &str, to: Lage, seconds: f32) {
+    pub(crate) fn change_of(&mut self, k: usize, name: &str, to: Outlook, seconds: f32) {
         match k.checked_sub(1) {
             Some(k) => self.views.get_mut(k).into_iter().for_each(|v| v.change(name, to, seconds)),
             None => self.change(name, to, seconds),
         }
     }
-    pub(super) fn change_all(&mut self, name: &str, to: Lage, seconds: f32) {
+    pub(super) fn change_all(&mut self, name: &str, to: Outlook, seconds: f32) {
         self.views.iter_mut().for_each(|v| v.change(name, to, seconds));
         self.change(name, to, seconds);
     }
@@ -59,7 +59,7 @@ mod tests {
     #[test]
     fn a_second_camera_has_its_own_rain() {
         let mut w = Weather::default();
-        let rain = Lage { rain: 0.7, lightning: 3.0, ..Lage::default() };
+        let rain = Outlook { rain: 0.7, lightning: 3.0, ..Outlook::default() };
         w.part(2);
         w.change_of(1, "rain", rain, 0.0);
         assert_eq!((w.of(0).now.rain, w.of(1).now.rain, w.of(2).now.rain), (0.0, 0.7, 0.0));

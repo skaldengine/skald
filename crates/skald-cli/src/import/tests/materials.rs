@@ -57,21 +57,21 @@ fn materials_become_sets_and_toml() {
     let game = root.game("probe");
     std::fs::create_dir_all(&game).unwrap();
     std::fs::write(game.join("game.toml"), "").unwrap();
-    std::fs::write(game.join("materials.toml"), "[alt]\nwear = 1").unwrap();
-    std::fs::write(root.join("Mein Ding.glb"), b).unwrap();
-    let o = Opts { file: root.join("Mein Ding.glb"), ..opts() };
+    std::fs::write(game.join("materials.toml"), "[old]\nwear = 1").unwrap();
+    std::fs::write(root.join("My Thing.glb"), b).unwrap();
+    let o = Opts { file: root.join("My Thing.glb"), ..opts() };
     run(&root, "probe", &o).unwrap();
     run(&root, "probe", &o).unwrap();
     let t: toml::Table = std::fs::read_to_string(game.join("materials.toml")).unwrap().parse().unwrap();
-    assert_eq!(t.keys().collect::<Vec<_>>(), ["alt", "mein_ding"], "a second import must not add anything twice");
-    let d: skald_render::MaterialDesc = t["mein_ding"].clone().try_into().unwrap();
+    assert_eq!(t.keys().collect::<Vec<_>>(), ["old", "my_thing"], "a second import must not add anything twice");
+    let d: skald_render::MaterialDesc = t["my_thing"].clone().try_into().unwrap();
     assert_eq!(
         (d.a.set.as_str(), d.a.uv, d.a.tint, d.a.rough, d.a.metal, d.a.bump),
-        ("mein_ding", true, [0.5, 1.0, 1.0], 0.7, 0.25, 0.8)
+        ("my_thing", true, [0.5, 1.0, 1.0], 0.7, 0.25, 0.8)
     );
     assert_eq!((d.two_sided, d.emissive, d.glow_mask), (true, [0.0, 3.0, 0.0], 1.0));
     let px = |k: &str| {
-        let i = image::open(game.join(format!("textures/mein_ding_{k}.png"))).unwrap().into_rgb8();
+        let i = image::open(game.join(format!("textures/my_thing_{k}.png"))).unwrap().into_rgb8();
         assert_eq!(i.dimensions(), (16, 16), "power of two");
         i.get_pixel(7, 9).0
     };
@@ -79,9 +79,9 @@ fn materials_become_sets_and_toml() {
         (px("base"), px("norm"), px("orm"), px("mask")),
         ([200, 100, 50], [128, 55, 230], [178, 60, 90], [255; 3])
     );
-    skald_asset::cook_set(&game.join("textures"), "mein_ding").unwrap();
-    let m = RawMesh::load(&game.join("models/mein_ding.skraw")).unwrap();
-    assert_eq!((m.tri_material.len(), m.cook(&[], &[]).unwrap().info.materials), (2, vec!["mein_ding".to_string()]));
+    skald_asset::cook_set(&game.join("textures"), "my_thing").unwrap();
+    let m = RawMesh::load(&game.join("models/my_thing.skraw")).unwrap();
+    assert_eq!((m.tri_material.len(), m.cook(&[], &[]).unwrap().info.materials), (2, vec!["my_thing".to_string()]));
     std::fs::remove_dir_all(&*root).ok();
 }
 #[test]

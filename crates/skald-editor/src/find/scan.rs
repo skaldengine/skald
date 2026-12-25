@@ -125,10 +125,10 @@ mod tests {
     }
     #[test]
     fn a_long_line_is_cut_around_the_hit() {
-        let l = format!("    {}näher am Ziel {}", "ä".repeat(200), "x".repeat(900));
-        let (a, b) = find(&l, &q("ziel", false, false)).unwrap();
+        let l = format!("    {}closer to the Goal {}", "ä".repeat(200), "x".repeat(900));
+        let (a, b) = find(&l, &q("goal", false, false)).unwrap();
         let (t, at) = cut(&l, (a, b));
-        assert_eq!(&t[at.0..at.1], "Ziel");
+        assert_eq!(&t[at.0..at.1], "Goal");
         assert!(t.starts_with('…') && t.len() < 400);
         let (t, at) = cut("  pos = 1", (2, 5));
         assert_eq!((t.as_str(), &t[at.0..at.1]), ("pos = 1", "pos"));

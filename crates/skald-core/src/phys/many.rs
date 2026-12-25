@@ -13,7 +13,7 @@ const GOOD: u32 = 240;
 
 type Pool = Option<Arc<ThreadPool>>;
 fn pool(threads: usize) -> Pool {
-    let name = |k| format!("physik {k}");
+    let name = |k| format!("physics {k}");
     ThreadPoolBuilder::new().num_threads(threads).thread_name(name).build().map(Arc::new).ok()
 }
 fn pools() -> &'static [Pool; 2] {

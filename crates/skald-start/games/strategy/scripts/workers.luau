@@ -72,7 +72,7 @@ DOES["home"] = function(e, w)
     score.add("ore", w.load)
     w.load = 0
     core.glow = 3
-    fx:burst({ kind = "funke", pos = core.pos, count = 8, vel = UP, spread = 2, size = 0.02, life = 0.5,
+    fx:burst({ kind = "sparks", pos = core.pos, count = 8, vel = UP, spread = 2, size = 0.02, life = 0.5,
         color = { 6, 3, 0.8, 1 } })
     go_dig(e, w)
 end

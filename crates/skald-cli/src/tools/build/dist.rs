@@ -94,33 +94,33 @@ mod tests {
     }
     #[test]
     fn deletes_only_its_own() {
-        let d = folder("own", &["S.exe", "shaders/a.slang", "shaders/meins.txt", "notiz.txt", "fremd.skp"]);
+        let d = folder("own", &["S.exe", "shaders/a.slang", "shaders/mine.txt", "note.txt", "foreign.skp"]);
         pack(&d, "base");
         pack(&d, "patch1");
         let files = ["S.exe", "shaders/a.slang"].map(String::from).into();
         Manifest { files, ..Default::default() }.write(&d).unwrap();
         clear(&d, "S.exe").unwrap();
-        assert_eq!(left(&d), ["fremd.skp", "notiz.txt", "shaders/meins.txt"]);
+        assert_eq!(left(&d), ["foreign.skp", "note.txt", "shaders/mine.txt"]);
         assert!(clear(&d, "S.exe").unwrap_err().to_string().contains("contains other files"));
         assert_eq!(left(&d).len(), 3);
         std::fs::remove_dir_all(d).unwrap();
     }
     #[test]
     fn old_and_broken_builds() {
-        let d = folder("old", &["S.exe", "games/x/game.toml", "cache/cooked/a.skm", "bild.png"]);
+        let d = folder("old", &["S.exe", "games/x/game.toml", "cache/cooked/a.skm", "picture.png"]);
         std::fs::write(d.join(MANIFEST), r#"{"game":"x"}"#).unwrap();
         clear(&d, "S.exe").unwrap();
-        assert_eq!(left(&d), ["bild.png"]);
+        assert_eq!(left(&d), ["picture.png"]);
         assert!(!d.join("games").exists() && !d.join("cache").exists());
         std::fs::remove_dir_all(d).unwrap();
     }
     #[test]
     fn an_interrupted_build_is_in_nobodys_way() {
-        let d = folder("half", &["S.exe", "base.skp", "bild.png"]);
+        let d = folder("half", &["S.exe", "base.skp", "picture.png"]);
         Manifest { building: true, files: vec!["S.exe".into()], ..Default::default() }.write(&d).unwrap();
         clear(&d, "S.exe").unwrap();
-        assert_eq!(left(&d), ["bild.png"]);
-        std::fs::remove_file(d.join("bild.png")).unwrap();
+        assert_eq!(left(&d), ["picture.png"]);
+        std::fs::remove_file(d.join("picture.png")).unwrap();
         let mut w = Writer::new(&d, "patch1", None);
         w.add("a", b"a").unwrap();
         drop(w);

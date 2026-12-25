@@ -13,7 +13,7 @@ where = { slope = [0, 40] }
 collide = 0.3
 far = 2000
 [[plant]]
-name = "fern"
+name = "far"
 models = ["c"]
 spacing = 1
 of = "fir"

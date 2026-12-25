@@ -91,7 +91,7 @@ impl Clip {
         let mut out = json!({ "t": super::round(t) });
         let (Some(a), Some(b)) = (nr.checked_sub(1).and_then(|i| keys.get(i)), keys.get(nr)) else { return (nr, out) };
         let u = ((t - time(a)) / (time(b) - time(a)).max(1e-4)).clamp(0.0, 1.0);
-        let u = ease(b["ease"].as_str().unwrap_or("weich"), u);
+        let u = ease(b["ease"].as_str().unwrap_or("smooth"), u);
         for (k, to) in b.as_object().into_iter().flatten().filter(|k| k.0 != "t" && k.0 != "ease") {
             out[k] = mix(&self.before(nr, k), to, u);
         }
@@ -110,10 +110,10 @@ fn mix(a: &Value, b: &Value, u: f32) -> Value {
 }
 fn ease(name: &str, u: f32) -> f32 {
     match name {
-        "rein" => u.powf(2.5),
-        "raus" => 1.0 - (1.0 - u).powf(2.5),
+        "in" => u.powf(2.5),
+        "out" => 1.0 - (1.0 - u).powf(2.5),
         "linear" => u,
-        "halt" => 0.0,
+        "hold" => 0.0,
         _ => u * u * (3.0 - 2.0 * u),
     }
 }
@@ -127,7 +127,7 @@ fn neutral(key: &str) -> Value {
         "foot_r" => json!([0.11, 0, 0, -8]),
         "knees" | "move" => json!([0, 0]),
         "elbow_l" | "elbow_r" | "roll" | "two" | "exact" => json!(0),
-        "ease" => json!("weich"),
+        "ease" => json!("smooth"),
         _ => json!([0, 0, 0]),
     }
 }
