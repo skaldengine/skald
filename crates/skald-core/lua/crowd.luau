@@ -1,7 +1,7 @@
 -- Belebte Orte: Figuren laufen Wege ab, bleiben stehen, weichen einander aus.
 -- crowd.walk(figur, { punkte = {v3…}, speed = 1.3, ring = true, start = 0.4, halt = { [3] = { secs = 4, clip = "winken"
 -- } } })
-local M = { list = {}, linse = 2.6 } -- linse: so viel Platz bleibt um die Kamera, 0 = keiner
+local M = { list = {}, linse = 2.6, cell = 2.6 } -- linse: so viel Platz bleibt um die Kamera, 0 = keiner
 
 -- Punkte zu einer weichen Kurve mit gleichmäßigen Schritten von etwa 0,4 m machen
 local function curve(p, ring)
@@ -67,10 +67,45 @@ function M.drop(e)
     end
 end
 
+local function key(x, z) return x * 1048576 + z end
+
+local function places()
+    local seen = { pos = {}, cells = {} }
+    for k, w in M.list do
+        if not w.e.alive then continue end
+        local p = w.e.pos
+        local at = key(p.x // M.cell, p.z // M.cell)
+        if at ~= at then continue end
+        seen.pos[k] = p
+        local cell = seen.cells[at]
+        if cell then
+            table.insert(cell, k)
+        else
+            seen.cells[at] = { k }
+        end
+    end
+    return seen
+end
+
+local function near(seen, p)
+    local all = {}
+    local x, z = p.x // M.cell, p.z // M.cell
+    if x - x ~= 0 or z - z ~= 0 then return all end
+    for i = x - 1, x + 1 do
+        for j = z - 1, z + 1 do
+            local cell = seen.cells[key(i, j)]
+            if cell then table.move(cell, 1, #cell, #all + 1, all) end
+        end
+    end
+    table.sort(all)
+    return all
+end
+
 function M.update(dt)
     for k = #M.list, 1, -1 do
         if not M.list[k].e.alive then table.remove(M.list, k) end
     end
+    local seen = nil
     for _, w in M.list do
         local e = w.e
         if not e.alive then continue end
@@ -89,7 +124,10 @@ function M.update(dt)
             if w.ring then
                 w.i = (n - 1) % #w.pts + 1
             elseif n < 1 or n > #w.pts then
-                if w.ende then w.ende(w) end
+                if w.ende then
+                    w.ende(w)
+                    seen = nil
+                end
                 -- Wer am Ende seines Weges verschwindet, geht nicht weiter
                 if not e.alive then break end
                 w.dir, w.last = -w.dir, nil
@@ -115,9 +153,11 @@ function M.update(dt)
         way = vector.normalize(way + right * clamp(w.side - vector.dot(p - goal, right), -0.5, 0.5) * 0.35)
         -- Entgegenkommenden rechts ausweichen, hinter Langsameren zurückbleiben
         local speed = w.speed
-        for _, o in M.list do
-            if o == w or not o.e.alive then continue end
-            local d = flat(o.e.pos - p)
+        seen = seen or places()
+        for _, k in near(seen, p) do
+            local o = M.list[k]
+            if o == w then continue end
+            local d = flat(seen.pos[k] - p)
             local l = vector.magnitude(d)
             if l < 2.6 and l > 0.01 then
                 local ahead = vector.dot(d / l, way)

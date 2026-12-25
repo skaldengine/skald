@@ -53,8 +53,12 @@ impl Belts {
             };
             let out = if side == 0 { Quat::from_rotation_y(std::f32::consts::PI) } else { Quat::IDENTITY };
             let put = |w: &mut World, thing: u32, at: Vec3, turn: Quat| {
+                let (at, turn) = (pos + rot * at, rot * turn);
+                if !jumped && w.stands(thing, at, turn, seen) {
+                    return;
+                }
                 let Some(e) = w.get_mut(thing) else { return };
-                (e.pos, e.rot, e.visible) = (pos + rot * at, rot * turn, seen);
+                (e.pos, e.rot, e.visible) = (at, turn, seen);
                 if jumped {
                     e.prev = e.xform();
                 }
