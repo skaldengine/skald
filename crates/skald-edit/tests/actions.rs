@@ -26,6 +26,7 @@ fn every_command_can_be_shown_everywhere() {
     assert_eq!(names.len(), ALL.len());
     for a in ALL {
         assert!(a.name.split('.').count() == 2 && !a.help.is_empty(), "{}", a.name);
+        assert!(a.run.is_some(), "{} does nothing", a.name);
         let args: Vec<&Arg> = a.all_args().collect();
         let own: BTreeSet<&str> = args.iter().map(|a| a.name).collect();
         assert_eq!(own.len(), args.len(), "{}", a.name);
@@ -50,7 +51,10 @@ fn wrong_arguments_are_named() {
         ),
         (json!({"what": 3}), "object.move: what has to be the address of an object"),
         (json!({"what": "car", "keep": "both"}), "object.move: keep has to be one of world, local"),
-        (json!({"what": "car", "to": "bus", "dry": true}), "'object.move' is not built yet"),
+        (
+            json!({"what": "car", "to": "bus", "dry": true}),
+            "say which scene you mean with scene, game.toml names no start",
+        ),
     ];
     for (with, expected) in wrong {
         assert_eq!(says(&mut p, "object.move", with), expected);

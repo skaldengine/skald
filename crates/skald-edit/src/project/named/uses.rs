@@ -103,17 +103,18 @@ impl Project {
         self.now(&own).is_some() && says.is_none_or(|s| s == own)
     }
     /// Text einer Datei, ob offen oder nicht. `None`: gibt es nicht
-    pub(super) fn now(&self, file: &str) -> Option<String> {
+    pub(in crate::project) fn now(&self, file: &str) -> Option<String> {
         match self.files.get(file) {
             Some(f) => (!f.is_gone()).then(|| f.text()),
             None => {
                 let path = within(&self.game, file).ok()?;
-                Some(std::fs::read_to_string(path).ok()?.replace("\r\n", "\n"))
+                let text = std::fs::read_to_string(path).ok()?;
+                Some(text.strip_prefix('\u{feff}').unwrap_or(&text).replace("\r\n", "\n"))
             }
         }
     }
     /// Alle Dateien des Spiels, in denen ein Name stehen kann, sortiert
-    fn every_text(&self) -> Vec<String> {
+    pub(in crate::project) fn every_text(&self) -> Vec<String> {
         let mut all: Vec<String> = self.files().map(String::from).collect();
         walk(&self.game, "", &mut all);
         all.sort();

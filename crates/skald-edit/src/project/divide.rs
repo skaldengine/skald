@@ -65,6 +65,8 @@ impl Project {
         let mut stay = vec![];
         let mut out: BTreeMap<String, Vec<Arc<Block>>> = BTreeMap::new();
         let mut part: Target = None;
+        let folders: BTreeSet<&str> =
+            blocks.iter().filter(|b| text(b, "name").contains('/')).filter_map(tree).collect();
         for b in &blocks {
             if let Some((short, full)) = heading(b).filter(|_| !head(b, main)) {
                 // „Arena“ und „Arena: Bewuchs“ sind zwei Abschnitte
@@ -74,12 +76,13 @@ impl Project {
                     continue;
                 }
             }
-            let to = if head(b, main) { None } else { target(b, &soil, &part, sections) };
+            let to = if head(b, main) { None } else { target(b, &soil, &part, sections, &folders) };
             match to {
                 Some(t) => out.entry(t).or_default().push(b.clone()),
                 None => stay.push(b.clone()),
             }
         }
+        keep_trees(&blocks, &mut stay, &mut out);
         small_ones(&mut out, &soil);
         self.touch(file);
         self.files.get_mut(file).unwrap().blocks = stay;
@@ -93,11 +96,16 @@ impl Project {
     fn lay_out(&mut self, dir: &str, name: &str, all: Vec<Arc<Block>>, max: usize) -> Result<()> {
         let mut parts: Vec<Vec<Arc<Block>>> = vec![vec![]];
         let mut n = 0;
-        for b in all {
+        let last: BTreeMap<String, usize> =
+            all.iter().enumerate().filter_map(|(i, b)| Some((tree(b)?.to_string(), i))).collect();
+        let mut whole = 0;
+        for (i, b) in all.into_iter().enumerate() {
             // Die Leerzeile dahinter kommt erst beim Hineinlegen dazu
             let gap = !b.to_text().ends_with("\n\n") as usize;
             let lines = b.lines() + gap - b.rows().map_or(0, |r| r.count());
-            if n + lines > max && n > 0 {
+            let cut = i > whole;
+            whole = tree(&b).and_then(|t| last.get(t)).map_or(whole, |l| whole.max(*l));
+            if n + lines > max && n > 0 && cut {
                 parts.push(vec![]);
                 n = 0;
             }
@@ -148,7 +156,48 @@ pub(super) fn grown_on(b: &Block, soil: &[BTreeSet<String>]) -> Option<usize> {
 fn head(b: &Block, main: bool) -> bool {
     b.key.is_empty() && b.is_thing() || (main && (kind(b) == Kind::Table || kind(b) == Kind::Thing(ThingKind::Zone)))
 }
-fn target(b: &Block, soil: &[BTreeSet<String>], part: &Target, sections: bool) -> Target {
+fn tree(b: &Arc<Block>) -> Option<&str> {
+    let name = text(b, "name");
+    (b.key == "object" && !name.is_empty()).then(|| name.split('/').next().unwrap_or(name))
+}
+fn keep_trees(before: &[Arc<Block>], stay: &mut Vec<Arc<Block>>, out: &mut BTreeMap<String, Vec<Arc<Block>>>) {
+    let mut home: BTreeMap<String, Target> = BTreeMap::new();
+    let lists = std::iter::once((None, &*stay)).chain(out.iter().map(|(name, all)| (Some(name.clone()), all)));
+    for (place, b) in lists.flat_map(|(place, all)| all.iter().map(move |b| (place.clone(), b))) {
+        let Some(top) = tree(b) else { continue };
+        if text(b, "name") == top {
+            home.insert(top.into(), place);
+        } else {
+            home.entry(top.into()).or_insert(place);
+        }
+    }
+    let mut away: Vec<(Target, Arc<Block>)> = vec![];
+    let lists = std::iter::once((None, &mut *stay)).chain(out.iter_mut().map(|(name, all)| (Some(name.clone()), all)));
+    for (place, all) in lists {
+        all.retain(|b| {
+            let to = tree(b).and_then(|top| home.get(top)).filter(|to| **to != place);
+            away.extend(to.map(|to| (to.clone(), b.clone())));
+            to.is_none()
+        });
+    }
+    let order: BTreeMap<*const Block, usize> = before.iter().enumerate().map(|(i, b)| (Arc::as_ptr(b), i)).collect();
+    for (to, b) in away {
+        let all = match to {
+            Some(name) => out.entry(name).or_default(),
+            None => &mut *stay,
+        };
+        all.push(b);
+        all.sort_by_key(|b| order.get(&Arc::as_ptr(b)).copied());
+    }
+    out.retain(|_, all| !all.is_empty());
+}
+fn target(
+    b: &Arc<Block>,
+    soil: &[BTreeSet<String>],
+    part: &Target,
+    sections: bool,
+    folders: &BTreeSet<&str>,
+) -> Target {
     let group = text(b, "group");
     if !group.is_empty() {
         return Some(group.split('/').map(slug).collect::<Vec<_>>().join("/"));
@@ -156,7 +205,10 @@ fn target(b: &Block, soil: &[BTreeSet<String>], part: &Target, sections: bool) -
     if sections {
         return part.clone();
     }
-    if !b.is_thing() || (b.key == "entity" && !text(b, "name").is_empty()) {
+    if let Some(top) = tree(b).filter(|top| folders.contains(top)) {
+        return Some(slug(top)).filter(|s| !s.is_empty()).or(Some(REST.into()));
+    }
+    if !b.is_thing() || (["entity", "object"].contains(&b.key.as_str()) && !text(b, "name").is_empty()) {
         return None;
     }
     if let Some(i) = grown_on(b, soil) {
@@ -169,6 +221,7 @@ fn target(b: &Block, soil: &[BTreeSet<String>], part: &Target, sections: bool) -
         ("water" | "mist", _) => "water".into(),
         ("scatter", _) => "plants".into(),
         ("prefab", _) => "prefabs".into(),
+        ("object", _) if !text(b, "prefab").is_empty() => "prefabs".into(),
         _ => REST.into(),
     };
     Some(name)
@@ -218,11 +271,13 @@ impl Project {
             let ids: Vec<ThingId> = p.things(file);
             for id in ids {
                 let (k, key) = p.block(id).map(|b| (kind(b), b.key.clone())).unwrap();
+                let own = matches!(key.as_str(), "object" | "root");
                 let plain: Vec<String> = p
                     .values(id)
                     .and_then(|v| v.as_object())
                     .into_iter()
                     .flatten()
+                    .filter(|_| !own)
                     .filter(|(n, v)| crate::schema::default(k, &key, n).is_some_and(|d| crate::schema::equal(&d, v)))
                     .map(|v| v.0.clone())
                     .collect();

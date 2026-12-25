@@ -66,7 +66,7 @@ fn names_a_file(action: &Action, args: &Args) -> bool {
     }
     let addresses = action.all_args().filter(|a| matches!(a.kind, Kind::Address | Kind::Addresses));
     addresses.filter_map(|a| args.get(a.name)).any(|v| {
-        let one = |v: &Value| v.as_str().is_some_and(|text| text.contains(".toml:"));
+        let one = |v: &Value| v.as_str().is_some_and(|text| text.contains('/') && text.contains(".toml:"));
         one(v) || v.as_array().is_some_and(|all| all.iter().any(one))
     })
 }
@@ -100,5 +100,6 @@ fn a_file_in_an_address_says_where_it_is() {
     assert!(of("object.move", json!({"what": ["car", "scenes/s/more.toml:12"], "root": true})));
     assert!(of("object.list", json!({"scene": "prefabs/lamp"})));
     assert!(!of("object.get", json!({"what": "car/lamp"})));
+    assert!(!of("object.get", json!({"what": "more.toml:3"})));
     assert!(!of("object.get", json!({"what": "scenes/s.toml:3", "scene": "s"})));
 }
