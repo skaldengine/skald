@@ -1,6 +1,3 @@
-//! Das zweite Modell: Alle rechnen dasselbe Spiel in festen Schritten und schicken einander nur Eingaben. Was noch nicht
-//! da ist, wird angenommen. War es falsch, spult das Spiel zurück und rechnet neu (`script/roll.rs`). Auch wer allein
-//! spielt, rechnet so, dann ist nur immer alles schon da.
 mod facts;
 mod mail;
 
@@ -23,7 +20,6 @@ pub enum Way {
     Host(Box<Host>),
     Guest(Box<Guest>),
 }
-/// Runde, in die ein Gast gleich einsteigt
 pub struct Coming {
     session: u64,
     epoch: u8,
@@ -39,45 +35,32 @@ pub struct Round {
     pub roll: Roll,
     session: u64,
     epoch: u8,
-    /// Womit die Runde begann
     seed: u64,
     store: String,
     coming: Option<Coming>,
-    /// Gast: Er rechnet die Runde des Gastgebers
     here: bool,
     seat: usize,
-    /// Wem schon gesagt wurde, dass er anders rechnet
     told: Vec<bool>,
-    /// Stände an jedem [`CHECK`]. Schritt
     sums: BTreeMap<u32, Vec<Fact>>,
     pub desyncs: u32,
-    /// So oft in dieser Runde. Eine neue fängt neu an
     tries: u32,
-    /// Der letzte Unterschied in Worten
     pub fault: Option<String>,
-    /// Name dieses Spielers
     pub name: String,
-    /// Schritte, die noch einmal gerechnet wurden
     pub again: u32,
-    /// Angefangene Schritte
     part: f64,
     sent: Time,
 }
-/// Sinus und Verwandte rechnet Windows auf neueren Prozessoren anders als auf alten. Ab jetzt überall gleich.
 fn same_rounding() {
     #[cfg(all(windows, target_env = "msvc", target_arch = "x86_64"))]
     {
         unsafe extern "C" {
             fn _set_FMA3_enable(on: i32) -> i32;
         }
-        // Nur ein Schalter der C-Bibliothek, er berührt keinen Speicher
         unsafe { _set_FMA3_enable(0) };
     }
 }
-/// Alle so viele Schritte wird verglichen
 pub const CHECK: u32 = 60;
 
-/// Was vom Netz zu einem Stand des Spiels gehört
 pub struct Kept {
     players: Vec<Option<Player>>,
     parted: Vec<(usize, Player)>,
@@ -118,12 +101,10 @@ impl Round {
     pub fn is_guest(&self) -> bool {
         matches!(self.way, Way::Guest(_)) && self.here
     }
-    /// Sitzt dort nach allem, was feststeht, jemand?
     fn sits(&self, k: usize) -> bool {
         let t = &self.roll.tracks[k];
         t.have.checked_sub(1).is_some_and(|s| t.at(s).here)
     }
-    /// Wie viele Schritte in diesem Bild zu rechnen sind. `true`: Er holt auf und rechnet, so schnell es geht
     pub fn due(&mut self, dt: f32, now: Time, rate: f64) -> (u32, bool) {
         if self.is_guest() {
             let b = self.roll.behind(now, rate).unwrap_or(0.0);
@@ -136,7 +117,6 @@ impl Round {
         self.part -= n as f64;
         (n.min(4), false)
     }
-    /// Wie weit das Bild zwischen den letzten beiden Schritten steht
     pub fn part(&self) -> f32 {
         self.part as f32
     }
@@ -145,7 +125,6 @@ impl Net {
     pub fn round(&mut self) -> Option<&mut Round> {
         self.role.roll()
     }
-    /// Die Szene steht, ihr Skript läuft noch nicht: Eine neue Runde beginnt
     pub(super) fn enter_round(&mut self, w: &mut World) {
         self.scene = w.scene_name.clone();
         self.stage = Stage::new(&self.rules, w, true);
@@ -179,7 +158,6 @@ impl Net {
         r.roll.say(r.name.clone().into_bytes());
         self.begin_round_all();
     }
-    /// Die Runde, die hier läuft, für andere öffnen. `player`: So heißt der Spieler hier, `None`: Hier spielt niemand
     pub(super) fn host_round(&mut self, mut door: Host, line: Box<dyn Line>, player: Option<String>) {
         let me = self.me.take().unwrap_or(0);
         let Some(r) = self.role.roll() else { return };
@@ -197,17 +175,14 @@ impl Net {
         r.open(Way::Host(Box::new(door)), line);
         self.awake = true;
     }
-    /// Szene und Anfang der Runde, in die dieser Gast einsteigen soll
     pub fn coming(&self) -> Option<&Coming> {
         if let super::Role::Roll(r) = &self.role { r.coming.as_ref() } else { None }
     }
-    /// Zufall, mit dem die nächste Szene entsteht
     pub fn set_seed(&mut self, seed: u64) {
         if let Some(r) = self.role.roll() {
             r.seed = seed;
         }
     }
-    /// Eigene Eingabe für den nächsten Schritt
     pub fn press_step(&mut self, input: &Input, w: &World) {
         let (rate, delay) = (self.rules.desc.tick as f32, self.rules.desc.delay);
         let mut i = input.clone();
@@ -220,7 +195,6 @@ impl Net {
             r.roll.press(Beat { here: true, press, talk: vec![] }, delay);
         }
     }
-    /// Beginn eines Schritts: wer kommt und geht, wer was drückt, wer was sagt
     pub fn turn(&mut self, w: &mut World, t: u32) {
         let Some(r) = self.role.roll() else { return };
         let beats = r.roll.step(t);
@@ -256,7 +230,6 @@ impl Net {
             }
         }
     }
-    /// Figuren, für die jetzt `net.move` an der Reihe ist
     pub fn walkers(&self, w: &World) -> Vec<(usize, u32)> {
         let one = |(k, p): (usize, &Player)| Some((k, p.figure?));
         self.seats().filter(|p| !p.1.bot).filter_map(one).filter(|p| w.get(p.1).is_some()).collect()
@@ -268,7 +241,6 @@ impl Net {
         (self.players, self.parted, self.stage) = (k.players.clone(), k.parted.clone(), k.stage.clone());
         self.deeds.clear();
     }
-    /// Stand vor dem Schritt `t` merken, um ihn zu vergleichen
     pub fn check(&mut self, w: &World, t: u32) {
         if !t.is_multiple_of(CHECK) {
             return;
@@ -280,13 +252,11 @@ impl Net {
             r.sums.pop_first();
         }
     }
-    /// Nachricht dieses Spielers. Sie gilt bei allen im selben Schritt
     pub fn say_all(&mut self, message: usize, args: Vec<Shared>) -> bool {
         let b = Letter::Say { message, at: 0, args }.write(&self.rules);
         self.replaying || self.role.roll().is_none_or(|r| r.roll.say(b))
     }
 }
-/// Zwischen zwei Lagen
 pub fn between(a: (glam::Quat, Vec3), b: (glam::Quat, Vec3), k: f32) -> (glam::Quat, Vec3) {
     (a.0.slerp(b.0, k), a.1.lerp(b.1, k))
 }

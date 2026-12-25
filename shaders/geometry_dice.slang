@@ -1,16 +1,13 @@
-// Nahe Cluster mit Relief zerlegen: Welche Dreiecke, wie fein, und ihre Teile zeichnen. Siehe relief.slang
 #pragma once
 #include "geometry_cull.slang"
 #include "geometry_draw.slang"
 #include "relief.slang"
 
-/// Schaut das Dreieck so weit weg, dass auch sein Relief nicht mehr hervorsieht?
 bool behind(Frame* f, float3 w[3], bool both) {
     if (both) return false;
     float3 n = cross(w[1] - w[0], w[2] - w[0]), v = w[0] - f->cam;
     return dot(n, v) > .4 * length(n) * length(v);
 }
-/// Ein Dreieck des Clusters in Teile zerlegen und die im Bild vormerken
 void dice_tri(uint2 v, Instance* i, Mesh* m, Slab s, uint t) {
     Frame* f = pc.f;
     Material* mt = f->materials + i->materials[s.c.counts >> 16];
@@ -72,7 +69,6 @@ void ms_patch(uint3 g: SV_GroupID, uint t: SV_GroupIndex, out OutputVertices<Bum
     uint nt = uint(p.n * p.n);
     SetMeshOutputCounts(uint((p.n + 1) * (p.n + 2) / 2), nt);
     if (t < uint((p.n + 1) * (p.n + 2) / 2)) {
-        // Ecken Reihe für Reihe: vor Reihe r stehen r(r+1)/2
         int r = int((sqrt(8 * float(t) + 1) - 1) * .5 + 1e-4);
         float3 w, wp;
         Point c = patch_corner(p, int2(r, int(t) - r * (r + 1) / 2), w, wp);
@@ -96,11 +92,11 @@ uint fs_patch(Bump v, uint tri: SV_PrimitiveID, bool front: SV_IsFrontFace): SV_
     Frame* f = pc.f;
     uint2 c = pc.w->visible[v.id];
     Instance* i = f->instances + thing_of(c);
-    bool weg = dissolved(f, i, v.local, v.pos.xy);
+    bool gone = dissolved(f, i, v.local, v.pos.xy);
     bool both = (f->materials[i->materials[slab(f, f->meshes + i->mesh, c.y & 0x80ffffff).c.counts >> 16]].flags
         & M_TWO_SIDED) != 0;
-    if ((i->flags & I_HOLES) != 0 && see_through(f, i, both, v.world, v.pos.xy, front)) weg = true;
-    if (level_hides(patch_state(f, c), dither(f, v.pos.xy))) weg = true;
-    if (weg) discard;
+    if ((i->flags & I_HOLES) != 0 && see_through(f, i, both, v.world, v.pos.xy, front)) gone = true;
+    if (level_hides(patch_state(f, c), dither(f, v.pos.xy))) gone = true;
+    if (gone) discard;
     return (v.id << 7 | tri) + 1;
 }

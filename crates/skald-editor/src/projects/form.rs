@@ -1,4 +1,3 @@
-//! Neues Projekt: Art, Name, Ordner. Angelegt wird auf einem Thread mit dem, was auch `skald new` benutzt.
 use super::{
     Shelf,
     cards::{self, Tile},
@@ -15,23 +14,19 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// So oft wird auf der Platte nachgesehen, ob der Name noch frei ist
 const AGAIN: Duration = Duration::from_millis(700);
 
 pub struct Form {
     kind: usize,
     name: String,
-    /// Ordner, in den der des Projekts kommt
     at: String,
     pick: Option<Pick>,
     run: Option<Run>,
-    /// Was an Name und Ordner nicht geht, für welchen Stand und wann nachgesehen
     checked: Option<(String, Result<PathBuf, String>, Instant)>,
     problem: Option<String>,
     fresh: bool,
 }
 struct Run {
-    /// Zähler beim Start, Schritte bis zum Ende
     from: usize,
     all: usize,
     title: String,
@@ -53,15 +48,12 @@ impl Form {
             fresh: true,
         }
     }
-    /// Entsteht gerade eines?
     pub fn busy(&self) -> bool {
         self.run.is_some()
     }
-    /// Sucht gerade jemand den Ordner aus?
     pub fn picking(&self) -> bool {
         self.pick.is_some()
     }
-    /// Rückgabe: das fertige Projekt
     pub fn ui(&mut self, ui: &mut Ui) -> Option<PathBuf> {
         let made = self.finish(ui);
         let low = 132.0;
@@ -75,7 +67,6 @@ impl Form {
         self.foot(ui);
         made
     }
-    /// Das Fenster zum Aussuchen liegt über allem und kommt deshalb zuletzt
     pub fn over(&mut self, ctx: &egui::Context) {
         if let Some(d) = folder::ui(ctx, &mut self.pick) {
             self.at = d.to_string_lossy().into_owned();
@@ -125,7 +116,6 @@ impl Form {
             }
         });
     }
-    /// Unter den Feldern: was entsteht oder was nicht geht, und der Knopf
     fn foot(&mut self, ui: &mut Ui) {
         ui.horizontal(|ui| {
             if let Some(r) = &self.run {
@@ -151,7 +141,6 @@ impl Form {
             ui.add(egui::Label::new(RichText::new(text).size(12.0).color(ink)).wrap());
         });
     }
-    /// Ordner des neuen Projekts, oder warum es so nicht geht
     fn target(&mut self) -> Result<PathBuf, String> {
         let key = format!("{}\n{}", self.at, self.name);
         if let Some((k, r, t)) = &self.checked
@@ -201,7 +190,6 @@ impl Form {
         None
     }
 }
-/// Vor dem Anlegen: Geht das, und welcher Ordner entsteht?
 fn check(at: &str, name: &str) -> Result<PathBuf, String> {
     if name.is_empty() {
         return Err("The project needs a name".into());
@@ -228,7 +216,6 @@ fn label(ui: &mut Ui, t: &str) -> egui::Id {
 fn field(ui: &mut Ui, t: &mut String, w: f32) -> Response {
     ui.add(TextEdit::singleline(t).desired_width(w).margin(Margin::symmetric(8, 6)))
 }
-/// Statt eines Bildes, solange es zu einer Art keines gibt
 fn icon(kind: &str) -> &'static str {
     match kind {
         "cards" => icons::CARDS,

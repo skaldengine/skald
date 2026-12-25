@@ -1,5 +1,3 @@
-"""Woraus die Klänge der Arena bestehen: Knall, Klicken, Blech, Stoff"""
-
 import os
 import sys
 
@@ -25,7 +23,6 @@ def ab(n, tau, ein=0.0004):
 
 
 def dazu(spur, t, x, db=0.0):
-    """x bei t Sekunden in die Spur legen"""
     i = int(t * R)
     n = min(len(x), len(spur) - i)
     if n > 0:
@@ -34,7 +31,6 @@ def dazu(spur, t, x, db=0.0):
 
 
 def platte(r, f, sek, zahl=14, hell=0.6, tau=0.05, streu=0.06):
-    """Schlag auf ein Stück Metall: viele unharmonische Töne, die hohen klingen kürzer"""
     t = zeit(sek)
     x = np.zeros(len(t))
     for k in range(zahl):
@@ -47,7 +43,6 @@ def platte(r, f, sek, zahl=14, hell=0.6, tau=0.05, streu=0.06):
 
 
 def klick(r, f=1900, sek=0.12, tau=0.012, hart=0.8):
-    """Kurzes Einrasten: Stoß aus Rauschen und ein wenig Metall"""
     x = platte(r, f, sek, 12, 0.78, tau)
     n = band(rausch(r, sek), 1200, 11000) * ab(int(sek * R), 0.0035)
     k = band(rausch(r, sek), 180, 900) * ab(int(sek * R), 0.010)
@@ -56,7 +51,6 @@ def klick(r, f=1900, sek=0.12, tau=0.012, hart=0.8):
 
 
 def schieb(r, sek, lo=1400, hi=7500, rau=70):
-    """Metall gleitet auf Metall: Rauschen, das im Takt der Riefen schwankt"""
     t = zeit(sek)
     x = band(rausch(r, sek), lo, hi)
     m = np.abs(band(rausch(r, sek), None, rau)) + 0.02
@@ -73,11 +67,8 @@ def stoff(r, sek, hell=3000):
 
 
 def knall(r, sek, stoss, tief, koerper, hall, schaerfe=1.0, druck=2.6):
-    """Schuss. stoss: Dauer des Knalls (s), tief: (Hz oben, Hz unten, Abklingen, Stärke) des Drucks in der Brust,
-    koerper: (von Hz, bis Hz, Abklingen, Stärke), hall: (Abklingen, Stärke, Grenze Hz)"""
     n = int(sek * R)
     t = zeit(sek)
-    # Druckwelle: hoch, unter null, zurück
     u = (t - 0.0006) / stoss
     welle = np.where(t < 0.0006, t / 0.0006, (1 - u) * np.exp(-u * 1.1))
     hoch = band(rausch(r, sek), 1800, 15000) * ab(n, stoss * 3.4, 0.0001)
@@ -90,7 +81,6 @@ def knall(r, sek, stoss, tief, koerper, hall, schaerfe=1.0, druck=2.6):
     x += k / np.abs(k).max() * st
     tau, st, gr = hall
     h = band(rausch(r, sek), 90, gr, 1) * np.exp(-t / tau) * (1 - np.exp(-t / 0.022))
-    # Der Raum wirft einzelne Stücke zurück
     for _ in range(7):
         s = int(r.uniform(0.012, 0.09) * R)
         h[s:] += (k[: n - s] / np.abs(k).max()) * r.uniform(0.15, 0.5) * np.exp(-s / R / 0.05)

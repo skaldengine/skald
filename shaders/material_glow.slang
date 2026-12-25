@@ -1,10 +1,8 @@
-// Was von selbst leuchtet: Runen, Glut und Edelsteine.
 #pragma once
 #include "material_pixel.slang"
 #include "math.slang"
 #include "noise.slang"
 
-/// Gravur: Maske steckt im zweiten Satz, Glühen läuft die Klinge entlang
 void runes(inout Work w, VOut v) {
     float4 e = image(w.m.b.base).SampleGrad(S_ANISO, v.uv, w.ux, w.uy);
     w.s.base = lerp(w.s.base, float3(.95, .66, .28), e.r);
@@ -16,12 +14,10 @@ void runes(inout Work w, VOut v) {
     float pul = .75 + .25 * sin(w.f.time * 2.4 - v.uv.x * 14);
     w.emissive += float3(.10, .62, 1.7) * e.g * run * pul * 16;
 }
-/// Glut: Flecken, die langsam wandern
 void ember(inout Work w, VOut v) {
     float e = pow(saturate(fbm3(v.local * 60 + float3(0, w.f.time * .25, 0), 4) * 1.9 - .55), 2) * v.color.b;
     w.emissive += float3(8, 1.55, .12) * e * w.i.glow * 2.4;
 }
-/// Edelstein: gebrochene Farbtiefe und innere Flächen
 void gem(inout Work w, VOut v) {
     float3 r = refract(-w.view, w.s.n, 1 / 1.7);
     float3 q = v.local * 420 + r * 3.1;

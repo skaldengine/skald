@@ -1,16 +1,12 @@
-//! Instrumente für Spiele im Takt. Gestimmt sind sie auf A, andere Töne macht `pitch`: skald/beat.
 use super::{Low, TAU, Tone, make, noise};
 
-/// Glockenspiel, A4 = 440 Hz
 pub fn chime() -> Vec<f32> {
     make(1.5, |t, _| {
         let part = |k: f32, loud: f32, fade: f32| (t * 440.0 * k * TAU).sin() * loud * (-t * fade).exp();
         let bar = part(1.0, 1.0, 3.2) + part(2.0, 0.30, 5.0) + part(3.93, 0.34, 11.0) + part(9.2, 0.10, 30.0);
-        // Ein leichtes Schweben macht es weicher
         0.30 * (bar + 0.35 * part(1.004, 1.0, 2.6)) * (t * 1200.0).min(1.0)
     })
 }
-/// Gezupfter Bass, A2 = 110 Hz
 pub fn bass() -> Vec<f32> {
     let (mut a, mut b, mut l) = (Tone(0.0), Tone(0.0), Low(0.0));
     make(0.9, |t, _| {

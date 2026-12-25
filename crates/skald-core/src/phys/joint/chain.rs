@@ -1,11 +1,9 @@
-//! Seile zur Laufzeit: länger und kürzer werden, durchtrennen, in zwei Hälften fallen.
 use super::{LIN, Phys};
 use crate::phys::seg_seg;
 use glam::{Quat, Vec3};
 use rapier3d::prelude::*;
 
 impl Phys {
-    /// Diese Gelenke sind Glieder eines Seils, `whole` hält dessen Enden zusammen, 0 = nichts hält sie
     pub fn tie_rope(&mut self, joints: &[u32], whole: u32) {
         for id in joints {
             if let Some(l) = self.joints.list.get_mut(id) {
@@ -13,19 +11,16 @@ impl Phys {
             }
         }
     }
-    /// Ist ein Glied ab, hält auch vom Anfang zum Ende nichts mehr
     pub(super) fn part_rope(&mut self, rope: Option<u32>) {
         if let Some(whole) = rope.filter(|w| *w != 0) {
             self.unjoin(whole);
         }
     }
-    /// Länge von Seil oder Feder in Metern, andere Gelenke haben keine
     pub fn joint_length(&self, id: u32) -> Option<f32> {
         let j = &self.w.impulse_joints.get(self.joints.list.get(&id)?.joint)?.data;
         if !j.coupled_axes.contains(LIN) {
             return None;
         }
-        // Eine Feder zieht mit einem Motor, ein Seil hat eine Grenze
         let spring = j.motor(JointAxis::LinX).map(|m| m.target_pos);
         spring.or_else(|| j.limits(JointAxis::LinX).map(|l| l.max))
     }
@@ -43,12 +38,10 @@ impl Phys {
         }
         true
     }
-    /// Eine Klinge von `a` nach `b` trennt alle Glieder, die sie berührt. Gibt zurück, wie viele Gelenke ab sind.
     pub fn cut_ropes(&mut self, a: Vec3, b: Vec3, r: f32) -> usize {
         let hit = |l: &super::Link| {
             let j = self.w.impulse_joints.get(l.joint)?;
             let link = *self.w.bodies.get(j.body2())?.position();
-            // Vom Gelenk bis ans andere Ende seines Glieds. Das letzte Gelenk sitzt schon dort, da zählt nur sein Ort
             let on = super::g(j.data.local_frame2.translation);
             let end = Vec3::new(on.x.abs(), on.y, on.z);
             let at = |p: Vec3| super::g((link * super::pose(p, Quat::IDENTITY)).translation);

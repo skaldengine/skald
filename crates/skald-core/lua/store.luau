@@ -1,25 +1,16 @@
--- `store`: der Spielstand. Was man daraus liest, ist lebendig: `store.run.number += 1` und
--- `table.insert(store.run.cards, "cut")` wirken wie bei jeder anderen Tabelle, auch wenn ein Skript `store.run` behält.
--- Der Stand selbst liegt in der Welt, denn Spielstände, Netz und Zurückspulen brauchen ihn ohne Skript. Hier liegt zu
--- jeder gelesenen Tabelle eine Abschrift: Am Ende eines Bildes zeigt ein Vergleich, was neu ist, und nur das geht in
--- die Welt. Zuweisen kopiert, wie seit jeher: `store.run = t` macht `t` nicht zum Teil des Spielstands.
 local get, put = _store.get, _store.put
-local live, copies, sizes = {}, {}, {} -- Name → Tabelle, Abschrift, Zahl der Einträge
-local order, listed = {}, {} -- alle Namen mit einer lebenden Tabelle, der Reihe nach
+local live, copies, sizes = {}, {}, {}
+local order, listed = {}, {}
 local touched, told = {}, {}
 local at, credit = 1, 0
--- So viele Einträge vergleicht ein Bild auf Verdacht. Was in diesem Bild gelesen wurde, kommt immer dran
 local BUDGET = 512
 local PLAIN = { number = true, string = true, boolean = true }
 
--- Was die Engine selbst führt, bleibt eine Kopie: Ihre Bausteine weisen es zu, die Tatsachen schreibt die Welt, und
--- die Runden der Geister sind groß
 local function own(k) return k == "facts" or string.byte(k) == 95 or string.sub(k, 1, 6) == "ghost/" end
 
 local KEYS = "has keys that are neither 1, 2, 3 … without a gap nor all names"
 local DEEPEST = 100
 local count, busy, wrong = 0, {}, nil
--- nil, wenn ein Spielstand etwas darin nicht genauso behielte. `wrong` sagt, was
 local function copy(t, depth)
     if busy[t] or getmetatable(t) then
         wrong = { at = "", what = if busy[t] then "contains itself" else "has a metatable" }
@@ -62,7 +53,6 @@ local function same(t, c)
         if type(v) == "table" then
             if type(w) ~= "table" or not same(v, w) then return false end
         elseif v ~= w and (v == v or w == w) then
-            -- Was keine Zahl ist, gleicht nicht einmal sich selbst
             return false
         end
         n += 1
@@ -81,7 +71,6 @@ local function hold(k, t, c)
         table.insert(order, k)
     end
 end
--- Hat sich diese Tabelle geändert? Dann in die Welt damit
 local function settle(k)
     local t = live[k]
     if not t or same(t, copies[k]) then return end
@@ -91,7 +80,6 @@ local function settle(k)
         put(k, t, true)
         return
     end
-    -- Sie soll so sein, wie sie nach dem Laden wäre: Das nächste Lesen baut sie neu. Was gar nicht geht, bleibt weg
     local no = wrong
     drop(k)
     local kept = not no.deep and pcall(put, k, t)
@@ -118,7 +106,6 @@ store = setmetatable({}, {
     __newindex = function(_, k, v)
         if type(k) ~= "string" then k = tostring(k) end
         if v ~= nil and live[k] == v then
-            -- Gelesen, geändert und zurückgelegt: Sie bleibt dieselbe
             if same(v, copies[k]) then return end
             local c = take(v)
             if c then
@@ -133,8 +120,6 @@ store = setmetatable({}, {
     __metatable = false,
 })
 
--- Nach jedem Bild: alles, was gelesen wurde, und reihum ein Teil dessen, was ein Skript noch festhalten könnte. Bei
--- gewöhnlichen Spielständen ist das jedes Mal alles
 function _store.turn()
     for k in touched do
         settle(k)
@@ -156,7 +141,6 @@ function _store.turn()
     end
     credit = 0
 end
--- Vor allem, was den Stand als Ganzes braucht: speichern, Szenenwechsel
 function _store.settle()
     for k in live do
         settle(k)

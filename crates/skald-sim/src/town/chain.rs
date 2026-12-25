@@ -1,4 +1,3 @@
-//! Von einer fehlenden Ware rückwärts durch die Betriebe bis zu dem, an dem es wirklich hängt. Gehört zu `stuck.rs`.
 use super::{
     depot::Short,
     stuck::{Cause, many, more, plural},
@@ -7,11 +6,9 @@ use super::{
 };
 
 enum Link {
-    /// Es liegt an einer anderen Ware
     On(usize, String),
     Ends(Cause),
 }
-/// `a, b and c`
 pub(crate) fn listed(v: &[String]) -> String {
     match v {
         [all @ .., last] if !all.is_empty() => format!("{} and {last}", all.join(", ")),
@@ -22,13 +19,11 @@ fn ends(why: impl Into<String>, help: impl Into<String>) -> Link {
     Link::Ends((why.into(), help.into()))
 }
 impl Town {
-    /// Fehlt diesem Betrieb gerade diese Zutat?
     pub(super) fn waits_for(&self, s: &Stage, h: usize, g: usize) -> bool {
         let t = &s.tables[HOUSES];
         let Some(r) = (t.u(RECIPE)[h] as usize).checked_sub(1) else { return false };
         self.list.recipes[r].from.iter().any(|(f, n)| *f == g && t.f(self.list.stock(g))[h] < n * 0.2)
     }
-    /// Die Glieder der Kette und was am letzten hilft
     pub(super) fn trace(&self, s: &Stage, mut g: usize) -> (Vec<String>, String) {
         let (mut seen, mut chain) = (vec![], vec![]);
         loop {
@@ -38,7 +33,6 @@ impl Town {
                     chain.push(why);
                     g = next;
                 }
-                // Im Kreis: Einer braucht, was der andere erst daraus macht
                 Link::On(next, why) => {
                     chain.push(why);
                     return (
@@ -53,7 +47,6 @@ impl Town {
             }
         }
     }
-    /// Warum gibt es von dieser Ware zu wenig?
     fn link(&self, s: &Stage, g: usize) -> Link {
         let (l, t, good) = (&self.list, &s.tables[HOUSES], &self.list.goods[g]);
         let miss = self.shortage(s, s.tables[PEOPLE].count() as f32);
@@ -78,10 +71,8 @@ impl Town {
         let Some(first) = all.first() else {
             return ends(format!("nobody makes {good}"), format!("build {}", many(lacks, name)));
         };
-        // Wie die Häuser heißen, um die es geht
         let same = all.iter().all(|h| t.u(KIND)[*h] == t.u(KIND)[*first]);
         let they = if same { plural(&self.works(s, *first).name) } else { format!("makers of {good}") };
-        // Was mindestens die Hälfte betrifft, ist der Grund
         let half = |f: &dyn Fn(usize) -> bool| all.iter().filter(|h| f(**h)).count() * 2 >= all.len();
         let price = format!("a higher price of {good} or a lower wage in [people] would help");
         for f in (0..l.goods.len()).filter(|f| *f != g) {
@@ -135,10 +126,8 @@ impl Town {
         };
         ends(why, format!("build {}", more(lacks, name)))
     }
-    /// Ein Bedürfnis nach Waren: Fehlt der Laden, das Geld oder die Ware?
     pub(super) fn not_sold(&self, s: &Stage, n: &Need) -> Cause {
         let (l, t, p) = (&self.list, &s.tables[HOUSES], &s.tables[PEOPLE]);
-        // Jede davon genügt. Die, von der am meisten da ist, hilft am ehesten
         let Some(g) = n.goods.iter().copied().max_by(|a, b| self.books.stock[*a].total_cmp(&self.books.stock[*b]))
         else {
             return ("no goods are named for it".into(), "list some under goods".into());
@@ -172,7 +161,6 @@ impl Town {
         let (why, help) = self.trace(s, g);
         (listed(&why), help)
     }
-    /// Ein Bedürfnis nach einem Haus, in das man geht
     pub(super) fn no_seat(&self, s: &Stage, n: &Need) -> Cause {
         let (l, t) = (&self.list, &s.tables[HOUSES]);
         let kinds = (0..l.works.len()).filter(|k| l.works[*k].is_a(&n.desc.at));

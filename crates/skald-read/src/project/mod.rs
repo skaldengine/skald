@@ -1,5 +1,3 @@
-//! Was Projekte anderer Engines gemeinsam haben: viele Dateien, die aufeinander zeigen. Alles kommt in ein einziges
-//! [`Doc`]. Was fehlt oder nicht mitkommt, wird gesammelt und am Ende in wenigen Sätzen gesagt.
 mod body;
 pub mod shapes;
 
@@ -13,29 +11,21 @@ use std::{
     rc::Rc,
 };
 
-/// So viele Dinge dürfen in einer Szene stehen
 pub const MOST: usize = 200_000;
-/// Bilder, die der Import liest
 const PICTURES: [&str; 8] = ["png", "jpg", "jpeg", "tga", "webp", "bmp", "dds", "ktx2"];
-/// So viele Beispiele nennt ein Satz
 const SHOWN: usize = 6;
 
-/// Ein Modell aus dem Projekt
 pub struct Model {
     pub doc: Doc,
     pub taken: Taken,
 }
-/// Alles, was schon da ist
 pub struct Stage {
     pub doc: Doc,
     models: HashMap<PathBuf, Option<Rc<Model>>>,
     pictures: HashMap<PathBuf, Option<usize>>,
-    /// Bild → Textur
     textures: HashMap<usize, usize>,
     dressed: HashMap<(usize, Vec<Option<usize>>), usize>,
-    /// Prüfsumme einer Form und Material → Netz
     shapes: HashMap<(u64, Option<usize>), usize>,
-    /// Was nicht mitkommt → wo
     lost: BTreeMap<String, BTreeSet<String>>,
 }
 
@@ -51,11 +41,9 @@ impl Stage {
             lost: BTreeMap::new(),
         }
     }
-    /// Etwas kommt nicht mit. `what` ist ein ganzer Satz, `at` ein Beispiel dafür
     pub fn lose(&mut self, what: impl Into<String>, at: impl Into<String>) {
         self.lost.entry(what.into()).or_default().insert(at.into());
     }
-    /// Ein Modell in einem der gewöhnlichen Formate, nur einmal gelesen
     pub fn model(&mut self, p: &Path) -> Option<Rc<Model>> {
         if let Some(m) = self.models.get(p) {
             return m.clone();
@@ -73,11 +61,9 @@ impl Stage {
         self.models.insert(p.into(), new.clone());
         new
     }
-    /// Ein Modell hinstellen. Zurück kommen seine obersten Knoten
     pub fn stand(&mut self, m: &Model) -> Vec<usize> {
         self.doc.stand(&m.doc, &m.taken, true)
     }
-    /// Ein Netz mit anderen Materialien, für dieselben nur einmal
     pub fn dress(&mut self, mesh: usize, look: Vec<Option<usize>>) -> usize {
         if look.iter().all(Option::is_none) {
             return mesh;
@@ -85,7 +71,6 @@ impl Stage {
         let doc = &mut self.doc;
         *self.dressed.entry((mesh, look)).or_insert_with_key(|(m, l)| doc.dress(*m, l))
     }
-    /// Nummer eines Bilds in `images`. `None`: Es fehlt, oder niemand hier kann es lesen
     pub fn picture(&mut self, p: &Path) -> Option<usize> {
         if let Some(i) = self.pictures.get(p) {
             return *i;
@@ -106,18 +91,15 @@ impl Stage {
         self.pictures.insert(p.into(), new);
         new
     }
-    /// Ein Bild als Textur
     pub fn texture(&mut self, image: usize) -> usize {
         let doc = &mut self.doc;
         *self.textures.entry(image).or_insert_with(|| doc.add("textures", json!({"source": image})))
     }
-    /// Ein Knoten mehr. `at`: Lage zum Elternknoten
     pub fn node(&mut self, name: &str, at: Mat4) -> usize {
         let n = self.doc.add("nodes", json!({"name": name, "children": []}));
         self.place(n, at);
         n
     }
-    /// Lage eines Knotens zu seinem Elternknoten. Als Matrix nur, wenn es anders nicht zu sagen ist
     pub fn place(&mut self, node: usize, at: Mat4) {
         let at = if at.is_finite() { at } else { Mat4::IDENTITY };
         let (s, r, t) = at.to_scale_rotation_translation();
@@ -137,7 +119,6 @@ impl Stage {
             None => *c = json!([child]),
         }
     }
-    /// Ein Knoten. Aus einer kaputten Datei kann dort auch etwas anderes stehen
     fn whole(&mut self, node: usize) -> &mut Value {
         let n = &mut self.doc.j["nodes"][node];
         if !n.is_object() {
@@ -145,7 +126,6 @@ impl Stage {
         }
         n
     }
-    /// Eine Angabe eines Knotens
     pub fn at(&mut self, node: usize, key: &str) -> &mut Value {
         &mut self.whole(node)[key]
     }
@@ -163,13 +143,11 @@ impl Stage {
         let i = self.doc.add_lamp(lamp);
         self.extend(node, "KHR_lights_punctual", json!({"light": i}));
     }
-    /// `fov`: senkrechter Blickwinkel in Grad
     pub fn camera(&mut self, node: usize, fov: f32) {
         let own = json!({"type": "perspective", "perspective": {"yfov": fov.clamp(1.0, 170.0).to_radians()}});
         let i = self.doc.add("cameras", own);
         *self.at(node, "camera") = i.into();
     }
-    /// Eine einfache Form als Netz, für gleiche nur einmal
     pub fn shape(&mut self, name: &str, s: &shapes::Shape, look: Option<usize>) -> usize {
         let mut h = DefaultHasher::new();
         s.pos.iter().chain(&s.nor).for_each(|p| p.to_array().map(f32::to_bits).hash(&mut h));
@@ -191,11 +169,9 @@ impl Stage {
         self.shapes.insert(key, m);
         m
     }
-    /// Nummern der Kinder eines Knotens
     pub fn below(&self, node: usize) -> Vec<usize> {
         self.doc.children(node)
     }
-    /// Alles, was wegblieb, in ganzen Sätzen
     pub fn missing(&self) -> Vec<String> {
         let say = |(what, at): (&String, &BTreeSet<String>)| {
             let some = at.iter().take(SHOWN).cloned().collect::<Vec<_>>().join(", ");
@@ -206,7 +182,6 @@ impl Stage {
         };
         self.lost.iter().map(say).collect()
     }
-    /// Fertig: `root` ist der oberste Knoten
     pub fn done(mut self, name: &str, root: usize) -> anyhow::Result<Doc> {
         self.doc.j["scenes"] = json!([{"name": name, "nodes": [root]}]);
         self.doc.notes.extend(self.missing());
@@ -214,7 +189,6 @@ impl Stage {
         Ok(self.doc)
     }
 }
-/// Ist es ein Bild mit einer Größe, die geht? Nur der Anfang wird gelesen, wo das reicht
 fn seen(p: &Path, end: &str) -> anyhow::Result<()> {
     if end == "dds" || end == "ktx2" {
         return crate::picture::read(&crate::load(p)?, end).map(drop);
@@ -232,14 +206,12 @@ pub fn stem(p: &Path) -> String {
 pub fn short(p: &Path) -> String {
     p.file_name().unwrap_or_default().to_string_lossy().into_owned()
 }
-/// Ein Weg im Projekt. Was daraus hinausführt, gibt es nicht
 pub fn inside(root: &Path, way: &str) -> Option<PathBuf> {
     let way = way.replace('\\', "/");
     let plain = |c: Component| matches!(c, Component::Normal(_) | Component::CurDir);
     let near = !way.is_empty() && !way.contains(':') && Path::new(&way).components().all(plain);
     near.then(|| root.join(way))
 }
-/// Farbe, wie man sie auf dem Bildschirm auswählt, als Lichtmenge
 pub fn linear(c: f32) -> f32 {
     let c = c.max(0.0);
     if c <= 0.040_45 { c / 12.92 } else { ((c + 0.055) / 1.055).powf(2.4) }

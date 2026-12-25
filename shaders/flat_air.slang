@@ -1,12 +1,9 @@
-// `[[air]]`: Nebel, Regen, Schnee, Staub, Sporen und Laub über das ganze Bild, ohne ein einziges Teilchen.
 #include "flat_types.slang"
 
 struct Air {
     float3 color;
     float amount;
-    /// Bildmitte in der Welt, Wind in m/s
     float2 at, wind;
-    /// Nur zwischen diesen Höhen
     float low, high;
     float size, lit;
     uint kind, sheets;
@@ -21,7 +18,6 @@ struct V { float4 pos: SV_Position; };
 [shader("vertex")]
 V vs(uint vi: SV_VertexID) {
     float2 q = float2(vi == 1 || vi == 4 || vi == 5 ? 1 : -1, vi == 2 || vi == 3 || vi == 5 ? 1 : -1);
-    // Nur der Streifen, in dem etwas sein kann
     if (pc.air->high > pc.air->low)
         q.y = clamp(((q.y > 0 ? pc.air->high : pc.air->low) - pc.air->at.y) / pc.f->half_size.y, -1, 1);
     V o;
@@ -35,7 +31,6 @@ float fog(float2 p, float t) {
     float b = value2(q * .6 - w * .5 + 31);
     return smoothstep(.32, .85, a * .7 + b * .5);
 }
-/// Mehrere Lagen: Die hinteren ziehen langsamer am Bild vorbei als das Spiel, die vorderen schneller und größer
 float fogs(float2 p, float t) {
     uint n = max(pc.air->sheets, 1);
     float clear = 1;
@@ -46,7 +41,6 @@ float fogs(float2 p, float t) {
     }
     return 1 - clear;
 }
-/// Zufall je Fach und Lage
 float4 dice(float2 c, float k) {
     return float4(hash12(c + k * 17.1), hash12(c + 40.7 + k), hash12(c + 91.3 - k), hash12(c * 1.7 + 13.9 + k));
 }
@@ -58,7 +52,6 @@ float rain(float2 p, float t) {
         q.x -= pc.air->wind.x / fast * p.y;
         q.y += t * fast;
         float2 cell = float2(.34, 3.2) / k * lerp(1, pc.air->size, .5), c = floor(q / cell), r = q - c * cell;
-        // Jede Spalte in ihrem eigenen Takt
         float s = hash12(float2(c.x, i * 9.7)) * cell.y;
         c.y = floor((q.y + s) / cell.y);
         r.y = q.y + s - c.y * cell.y;
@@ -71,13 +64,11 @@ float rain(float2 p, float t) {
     }
     return o;
 }
-/// Runde Punkte in Fächern, die mit dem Wind ziehen. `cell`: Größe eines Fachs, `r`: Größe eines Punkts
 float dots(float2 p, float t, float cell, float r, float fall, float swing, float k) {
     float2 off = float2(0, fall * t) - pc.air->wind * t * (1 + k * .15), q = (p + off) / cell, c = floor(q);
     float4 d = dice(c, k);
     if (d.x > pc.air->amount) return 0;
     float s = r * (.45 + d.w * d.w);
-    // So weit darf sich der Punkt aus der Mitte entfernen, ohne am Rand des Fachs abgeschnitten zu werden
     float2 m = .5 + (d.yz - .5) * max(1 - 2 * swing - 3.4 * s / cell, 0);
     float ph = d.w * 6.3 + t * (.6 + d.y);
     m += float2(sin(ph), cos(ph * .73)) * swing;
@@ -86,7 +77,6 @@ float dots(float2 p, float t, float cell, float r, float fall, float swing, floa
         at = (floor(at * pc.f->texels) + .5) / pc.f->texels;
         return length(p - at) < max(s, .6 / pc.f->texels) ? 1 : 0;
     }
-    // Kleiner als ein Bildpunkt flackerte es beim Ziehen: Dann bleibt es so groß und wird dafür schwächer
     float dist = length(p - at), w = max(s, .7 / pc.f->texels);
     return smoothstep(w * 1.6, w * .4, dist) * sq(s / w);
 }
@@ -136,7 +126,6 @@ float4 fs(V v): SV_Target {
         if (a->kind != 3) l += pc.f->ambient;
         l = lerp(1, l, a->lit);
     }
-    // Nebel im Pixelstil in wenigen Stufen, gegeneinander versetzt
     if (pc.f->pixel && a->kind == 0) {
         float d = odd_at(pc.f, v.pos.xy) ? .25 : -.25;
         o = max(floor(o * 9 + .5 + d), 0) / 9;

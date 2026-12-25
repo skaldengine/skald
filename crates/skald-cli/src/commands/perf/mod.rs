@@ -1,4 +1,3 @@
-//! `perf`: wo die Zeit eines Bildes bleibt, auf Karte und Prozessor, dazu Speicher, Grenzen und Verlauf.
 mod budget;
 mod cpu;
 mod gpu;

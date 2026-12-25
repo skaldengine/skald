@@ -1,16 +1,13 @@
-// Was weit weg niemand mehr einzeln zeichnet, malt der Boden: die Kronen der Wälder und das Wasser.
 #pragma once
 #include "land_types.slang"
 #include "material_pixel.slang"
 #include "noise.slang"
 
-/// Eine Krone im Wald von oben
 struct Crown {
-    float2 lean; // wohin sie sich hier wölbt, am Rand 1 lang
-    float2 dice; // eigener Zufall
-    float edge; // 0 in der Mitte, ab 1 Lücke
+    float2 lean;
+    float2 dice;
+    float edge;
 };
-/// Die Krone über dieser Stelle. `p` in Kronenbreiten
 Crown crown_at(float2 p) {
     int2 c = int2(floor(p));
     Crown best = {};
@@ -30,12 +27,10 @@ Crown crown_at(float2 p) {
     }
     return best;
 }
-/// Wald: Kronen, solange ein Bildpunkt sie trennt, danach nur noch ihr Mittel und die Farbe der Bestände
 void far_wood(inout Work w, VOut v, View<LandLook> l, float wood) {
     float far = smoothstep(.75, 1.25, w.dist / l.wood_from) * smoothstep(.12, .5, wood);
     if (far <= .01) return;
     float3 p = v.place;
-    // Quer zum Blick ist ein Bildpunkt am kleinsten: Der längs gestreckte verwischt sonst alles
     float px = min(length(v.dwx), length(v.dwy)) + .25 * max(length(v.dwx), length(v.dwy));
     float big = vnoise(float3(p.xz * .021, 3)), one = vnoise_seen(float3(p.xz * .19, 5), px * .19);
     far *= smoothstep(.25, .55, wood + (one - .5) * .7 * smoothstep(5000, 1200, w.dist));
@@ -50,7 +45,6 @@ void far_wood(inout Work w, VOut v, View<LandLook> l, float wood) {
         hue.y = lerp(.5, c.dice.y, sharp);
         lean = c.lean / max(1, length(c.lean)) * sharp;
     }
-    // Bestände sind gelber oder blauer, darin jeder Baum noch einmal für sich
     float warm = (hue.x - .5) * .7 + (hue.y - .5) * .5;
     float3 tone = float3(1 + .55 * warm, 1 + .12 * warm, 1 - .5 * warm) * lerp(.8, 1.3, big);
     w.s.base = lerp(w.s.base, l.wood * tone * light, far);

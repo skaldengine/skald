@@ -1,4 +1,3 @@
-//! Alle Skripte des Spiels, nach dem sortiert, was sie sind.
 use crate::{
     data::row,
     editor::Cx,
@@ -19,12 +18,10 @@ const GROUPS: [(&str, &str); 4] = [
 #[derive(Default)]
 pub struct Shelf {
     read: Option<Instant>,
-    /// Gruppe aus [`GROUPS`] und Datei
     all: Vec<(usize, String)>,
     find: String,
 }
 impl Shelf {
-    /// Höchstens alle paar Sekunden
     pub fn scan(&mut self, cx: &Cx) {
         if self.read.is_some_and(|t| t.elapsed() < Duration::from_secs(2)) {
             return;
@@ -87,7 +84,6 @@ impl Shelf {
             cx.ed.open_script(&f, None);
         }
     }
-    /// In einem schmalen Bereich
     pub fn choose(&mut self, ui: &mut Ui, cx: &mut Cx) {
         let now = cx.ed.code.file.clone();
         let shown = if now.is_empty() { "Choose a script" } else { &now };
@@ -106,7 +102,6 @@ impl Shelf {
         }
     }
 }
-/// Das Skript einer Szene geht nur mit ihr. Testspieler haben kein eigenes Fenster dafür
 fn named(cx: &Cx, file: &str) -> Option<(Named, String)> {
     let (what, name) = Named::of_file(file)?;
     let scene = cx.ed.docs.p.has(&format!("scenes/{name}.toml"));

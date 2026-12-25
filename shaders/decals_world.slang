@@ -1,7 +1,6 @@
 #pragma once
 #include "common.slang"
 
-/// Nummern der Aufkleber an einem Ort in der Welt, unterste zuerst
 uint decals_at(Scene f, float3 p, out uint id[STACK]) {
     id = {};
     uint n = 0;
@@ -15,7 +14,6 @@ uint decals_at(Scene f, float3 p, out uint id[STACK]) {
     while (q.Proceed()) {
         uint k = q.CandidateInstanceID();
         if (n == STACK) {
-            // Voll: der unterste weicht
             if (k <= id[0]) continue;
             for (uint i = 1; i < STACK; i++) id[i - 1] = id[i];
             n--;

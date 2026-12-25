@@ -1,4 +1,3 @@
-//! Gewachsenes: Stumpf, liegender Stamm, Laub- und Nadelbaum, toter Baum, Busch, Schilf.
 use crate::{
     form::curve,
     kit::{Kit, Solid},
@@ -14,7 +13,6 @@ use std::f32::consts::TAU;
 
 const V: fn(f32, f32, f32) -> Vec3 = Vec3::new;
 
-/// Wurzelanläufe: am Boden breit und gelappt, darüber rund
 fn roots(turn: f32, r: f32) -> impl Fn(f32, f32) -> f32 + Sync {
     move |a, y| {
         let foot = st(r * 4.5, 0.0, y);
@@ -22,7 +20,6 @@ fn roots(turn: f32, r: f32) -> impl Fn(f32, f32) -> f32 + Sync {
         1.0 + foot * foot * (0.35 + 0.75 * lobes) + 0.05 * (a * 3.0 + turn).sin()
     }
 }
-/// Schnittfläche mit Jahresringen, quer zu `way`
 fn rings(k: &mut Kit, at: Vec3, way: Vec3, r: f32) {
     let (n, side) = (28, way.any_orthonormal_vector());
     let (up, mut m) = (way.cross(side), RawMesh::default());
@@ -48,7 +45,6 @@ fn rings(k: &mut Kit, at: Vec3, way: Vec3, r: f32) {
     }
     k.add(m);
 }
-/// Baumstumpf mit Wurzeln und Jahresringen
 pub fn stump(k: &mut Kit) {
     let (r, y) = (k.size.x * 0.27, k.size.y);
     let c = k.wood().dull().rough(0.02 * r / 0.2).cell(k.cell.min(0.035)).round(0.012);
@@ -62,7 +58,6 @@ pub fn stump(k: &mut Kit) {
     rings(k, lean + V(0.0, y + 0.004, 0.0), way, r * 0.90);
     k.solid(Solid::Round(V(0.0, y * 0.5, 0.0), r * 1.1, y * 0.5));
 }
-/// Liegender Stamm an x entlang
 pub fn log(k: &mut Kit) {
     let (h, r) = (k.size.x * 0.5, k.size.y * 0.47);
     let c = k.wood().dull().rough(0.05 * r).cell(k.cell.min(0.06)).round(0.012);
@@ -71,7 +66,6 @@ pub fn log(k: &mut Kit) {
     k.rod("bark", &curve(&[(a, r), mid, (b, r * 0.86)], 5), c);
     rings(k, a - V(0.004, 0.0, 0.0), Vec3::NEG_X, r * 0.95);
     rings(k, b + V(0.004, 0.0, 0.0), Vec3::X, r * 0.81);
-    // Aststummel
     for _ in 0..(k.size.x * 1.5) as usize {
         let (x, a) = (k.s() * h * 0.85, k.s() * 1.9);
         let way = V(0.35 * k.s(), a.cos(), a.sin()).normalize();
@@ -82,7 +76,6 @@ pub fn log(k: &mut Kit) {
     k.solid_box(V(0.0, r * 0.9, 0.0), V(h, r * 0.9, r * 0.85));
 }
 
-/// Ast von `from` in Richtung `way`, der sich zum Licht biegt. Liefert seine Punkte
 fn branch(k: &mut Kit, from: Vec3, way: Vec3, long: f32, r: f32, rise: f32) -> Vec<(Vec3, f32)> {
     let side = V(k.s(), k.s() * 0.5, k.s()) * long * 0.10;
     let mid = from + way * long * 0.5 + side;
@@ -96,7 +89,6 @@ fn along(p: &[(Vec3, f32)], t: f32) -> Vec3 {
     let x = t.clamp(0.0, 0.999) * (p.len() - 1) as f32;
     p[x as usize].0.lerp(p[x as usize + 1].0, x.fract())
 }
-/// Stamm mit Ästen und Zweigen. Liefert die Zweige und die Mitte der Krone
 fn skeleton(k: &mut Kit, bare: bool) -> (Vec<Vec<(Vec3, f32)>>, Vec3) {
     let (tall, wide) = (k.size.y, k.size.x.min(k.size.z) * 0.5);
     let (r, turn) = (tall * 0.026, k.r() * TAU);
@@ -119,7 +111,6 @@ fn skeleton(k: &mut Kit, bare: bool) -> (Vec<Vec<(Vec3, f32)>>, Vec3) {
         let t = i as f32 / (n - 1) as f32;
         let from = along(&trunk, 0.36 + 0.56 * t);
         let a = i as f32 * 2.4 + turn + 0.5 * k.s();
-        // Unten weit und flach, oben kurz und steil, so wird die Krone rund
         let dome = (1.0 - (t * 1.15 - 0.30).powi(2)).max(0.1).sqrt();
         let long = wide * dome * k.vary(0.86, 0.16);
         let way = V(a.cos(), 0.15 + 0.75 * t, a.sin()).normalize();
@@ -138,7 +129,6 @@ fn skeleton(k: &mut Kit, bare: bool) -> (Vec<Vec<(Vec3, f32)>>, Vec3) {
     }
     (twigs, V(b3.x, tall * 0.60, b3.z))
 }
-/// Laub an Zweigen. `n`: Blätter insgesamt, `long`: Länge eines Blatts, `loose`: so weit stehen sie vom Zweig ab
 fn foliage(k: &mut Kit, twigs: &[Vec<(Vec3, f32)>], mid: Vec3, n: usize, long: f32, loose: f32) {
     let far = twigs.iter().flatten().map(|p| p.0.distance(mid)).fold(0.1, f32::max);
     for _ in 0..n {
@@ -147,21 +137,18 @@ fn foliage(k: &mut Kit, twigs: &[Vec<(Vec3, f32)>], mid: Vec3, n: usize, long: f
         let out = (at - mid).normalize_or(Vec3::Y);
         let way = (out * 0.6 + V(k.s(), k.s() * 0.6 - 0.35, k.s())).normalize_or(Vec3::X);
         let own = long * (0.7 + 0.6 * k.r());
-        // Innen dunkel, außen hell: das gibt der Krone Tiefe
         let light = 0.40 + 0.60 * (at.distance(mid) / far).clamp(0.0, 1.0);
         let nrm = (out + Vec3::Y * 0.5).normalize_or(Vec3::Y);
         k.blade("leaf", at, way, nrm, (own, own * 0.58), light);
     }
 }
 impl Kit {
-    /// Blatt, Nadel oder Halm: fünf Ecken, in der Mitte geknickt. `light` 0..1, 0 heißt: aus dem Bestand gerechnet
     pub fn blade(&mut self, mat: &str, at: Vec3, way: Vec3, nrm: Vec3, size: (f32, f32), light: f32) {
         let (long, wide) = size;
         let roll = V(self.s(), self.s(), self.s()) * 0.8;
         let across = way.cross(nrm + roll).normalize_or(Vec3::X) * wide * 0.5;
         let fold = across.cross(way).normalize_or(Vec3::Y) * wide * 0.18;
         let (tone, light) = (self.r(), if light > 0.0 { light } else { 0.85 });
-        // Loses Laub zittert für sich, der ganze Baum wiegt sich von selbst
         let color = |s: f32, sway: f32| [light * s, 0.0, tone, sway];
         let m = &mut self.parts.last_mut().unwrap().mesh;
         let (from, id) = (m.vertices.len() as u32, m.material(mat));
@@ -195,13 +182,11 @@ pub fn tree_dead(k: &mut Kit) {
     skeleton(k, true);
     trunk(k);
 }
-/// Nadelbaum: derselbe wie in den Startspielen, in jeder Größe
 pub fn conifer(k: &mut Kit) {
     let mut m = tree::tree(k.seed(), k.size.y);
     let bark = m.materials.iter().position(|n| n == "bark").unwrap_or(0) as u32;
     let own: Vec<u32> =
         m.indices.chunks_exact(3).zip(&m.tri_material).filter(|t| *t.1 == bark).flat_map(|t| t.0.to_vec()).collect();
-    // Beim Stamm steht dort Moos, mit `wind` hieße das: Er weht davon
     own.iter().for_each(|i| m.vertices[*i as usize].color[3] = 0);
     let reach = m.vertices.iter().map(|v| v.pos[0].abs().max(v.pos[2].abs())).fold(0.1, f32::max);
     let s = V(k.size.x * 0.5 / reach, 1.0, k.size.z * 0.5 / reach);
@@ -212,7 +197,6 @@ pub fn conifer(k: &mut Kit) {
     k.add(m);
     trunk(k);
 }
-/// Busch: viele dünne Ruten aus einem Punkt, dicht belaubt
 pub fn bush(k: &mut Kit) {
     let (h, tall) = (k.size * 0.5, k.size.y);
     let mut twigs = vec![];
@@ -227,7 +211,6 @@ pub fn bush(k: &mut Kit) {
     foliage(k, &twigs, V(0.0, tall * 0.35, 0.0), n, 0.055 + 0.03 * tall, 0.09 * tall.max(h.x));
     k.key("wind = true");
 }
-/// Schilf und hohes Gras in einem Büschel
 pub fn reeds(k: &mut Kit) {
     let (h, tall, seed) = (k.size * 0.5, k.size.y, k.seed());
     let n = (420.0 * k.size.x.max(k.size.z)).clamp(60.0, 2500.0) as usize;

@@ -1,4 +1,3 @@
-//! Bilder und Lichtprofile für Lampen aus `lights/`.
 use super::{Cooker, stamp};
 use crate::{assets::Assets, files};
 use anyhow::{Result, ensure};
@@ -9,7 +8,6 @@ use std::path::PathBuf;
 const END: &str = ".lamp.skt";
 
 impl Cooker {
-    /// Rohdatei `lights/<name>.png` oder `.ies` und die aufbereitete
     pub fn lamp_files(&self, name: &str) -> (PathBuf, PathBuf) {
         let find = |x: &str| self.source(&format!("lights/{name}.{x}"));
         let raw = Some(find("ies")).filter(|p| files::exists(p)).unwrap_or_else(|| find("png"));

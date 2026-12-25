@@ -1,4 +1,3 @@
-// Prüfungen der Auswahl: Detailgrad, Blickfeld, Verdeckung.
 #pragma once
 #ifdef RASTER
 #include "raster_lists.slang"
@@ -6,10 +5,8 @@
 #include "geometry_lists.slang"
 #endif
 
-/// Figuren können sich strecken und drehen: großzügigere Hülle. Halme und Spuren im Schnee bewegen sich ein wenig
 float slack(InstanceView i, MeshView m) {
 #ifdef OWN_ROOM
-    // Ein Shader des Spiels darf Ecken verschieben, siehe own_cull.slang
     float more = i.reach;
 #else
     const float more = 0;
@@ -17,21 +14,17 @@ float slack(InstanceView i, MeshView m) {
     if (given(i.skinned)) return m.sphere.w * i.scale * 1.2 + more;
     return ((i.flags & (I_TERRAIN | I_WIND)) != 0 ? .25 : 0) + more;
 }
-/// Projizierter Fehler in Pixeln, konservativ aus dem nächsten Punkt der Hüllkugel. Eine Gruppe und ihr Ersatz rechnen
-/// mit denselben Zahlen und müssen auf dasselbe Ergebnis kommen, sonst reißt die Fläche auf
 float err_px(InstanceView i, float4 sphere, float err) {
     precise float3 c = obj_center(i, sphere);
     precise float d = max(length(c - here().cam) - sphere.w * i.scale, here().near);
     precise float e = err * i.scale * here().lod_px * i.lod_bias / d;
     return e;
 }
-/// Liegt die Kugel im Blickfeld?
 bool in_frustum(float3 c, float r) {
     for (int k = 0; k < 5; k++)
         if (dot(here().frustum[k].xyz, c) + here().frustum[k].w < -r) return false;
     return true;
 }
-/// true = verdeckt. Prüft die Hüllkugel gegen die Tiefenpyramide (kleinster Wert = am weitesten weg).
 bool occluded(float3 c, float r, bool prev) {
     float4x4 vp = prev ? here().vp_prev : here().vp_clean;
     float3 cam = prev ? here().cam_prev : here().cam;
@@ -51,7 +44,6 @@ bool occluded(float3 c, float r, bool prev) {
     float z = farthest(lo, hi, mip);
     return here().near / max(q.w - r, here().near) < z;
 }
-/// Im letzten Bild verdeckt, dort, wo das Ding damals stand?
 bool was_hidden(InstanceView i, float4 s, float r) {
     return here().reset == 0 && !given(i.skinned) && occluded(xform(i.p0, i.p1, i.p2, s.xyz), r, true);
 }

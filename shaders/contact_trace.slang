@@ -1,4 +1,3 @@
-// Die Karten des Bodens nachführen: neue Ränder sofort, das Übrige reihum mit einem Strahl von oben.
 #include "cluster.slang"
 #include "contact_map.slang"
 #include "math.slang"
@@ -10,19 +9,18 @@ struct Push {
     uint height;
     uint color;
     uint tilt;
-    uint n; // Zellen je Kante
+    uint n;
     float size;
-    uint all; // 1 = alles neu
-    float2 old; // Mitte im letzten Bild
+    uint all;
+    float2 old;
     float2 now;
 };
 [[vk::push_constant]] Push pc;
 
-static const uint GROUND = 64; // so meldet world.rs das Gelände an
-static const uint THINGS = 8; // alles Feste außer Figuren und Pflanzen
-static const float AROUND = .55; // so weit wirkt ein Stein auf den Boden neben sich, in Metern
+static const uint GROUND = 64;
+static const uint THINGS = 8;
+static const float AROUND = .55;
 
-/// Wie nah das Nächste steht, das nicht selbst Boden ist: sechs kurze Strahlen knapp über dem Boden
 float nearby(Frame* f, float3 p, float3 n, float turn) {
     float best = 0;
     for (int k = 0; k < 6; k++) {
@@ -47,13 +45,11 @@ float nearby(Frame* f, float3 p, float3 n, float turn) {
 void contact_trace(uint3 id: SV_DispatchThreadID) {
     Frame* f = pc.f;
     float cell = pc.size / pc.n;
-    // Welche Stelle der Welt diese Zelle gerade vertritt: die nächste an der Mitte
     float2 u = (float2(id.xy) + .5) * cell, xz = u + round((pc.now - u) / pc.size) * pc.size;
     float2 o = abs(xz - pc.old);
     bool fresh = pc.all != 0 || max(o.x, o.y) >= pc.size * .5;
     uint turn = (id.x * 5 + id.y * 11 + (id.y >> 2)) & 63;
     if (!fresh && turn != (f->number & 63)) return;
-    // Liegen mehrere Böden übereinander, etwa ein Gang im Berg, zählt der in Höhe der Kamera
     float want = f->cam.y - 1.6, top = f->cam.y + 120, best = 1e9;
     float3 at = float3(xz.x, NO_GROUND, xz.y), n = float3(0, 1, 0);
     float4 color = 0;
@@ -70,7 +66,7 @@ void contact_trace(uint3 id: SV_DispatchThreadID) {
         if (abs(y - want) >= best) continue;
         Instance* i = f->instances + q.CandidateInstanceID();
         Mesh* m = f->meshes + i->mesh;
-        if ((i->flags & I_LAND) != 0) continue; // seine Ecken tragen keine Farbe
+        if ((i->flags & I_LAND) != 0) continue;
         uint4 t = ray_tri(i, m, q.CandidatePrimitiveIndex());
         uint id_m = i->materials[t.w];
         if ((f->materials[id_m].flags & M_TERRAIN) == 0) continue;
@@ -78,7 +74,6 @@ void contact_trace(uint3 id: SV_DispatchThreadID) {
         float3 w = float3(1 - bc.x - bc.y, bc);
         Point a = ray_point(i, m, t.x), b = ray_point(i, m, t.y), c = ray_point(i, m, t.z);
         best = abs(y - want);
-        // Das Strahlennetz liegt um seinen Fehler tiefer, siehe rays.rs
         at.y = y + ray_error(i);
         n = xform_n(i->m0, i->m1, i->m2, a.normal * w.x + b.normal * w.y + c.normal * w.z);
         color = unpack_u8(a.color) * w.x + unpack_u8(b.color) * w.y + unpack_u8(c.color) * w.z;

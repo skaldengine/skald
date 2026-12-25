@@ -1,4 +1,3 @@
-// Zeitliche Kantenglättung und Hochskalieren: aus kleiner Renderauflösung wird ein scharfes Vollbild.
 #include "bicubic.slang"
 #include "taa_color.slang"
 #include "view.slang"
@@ -6,12 +5,10 @@
 struct Push {
     Frame* f;
     uint color, depth, motion, hist, out_, mask, old_depth, old_lock, lock;
-    uint fresh; // 1 = kein altes Bild, 2 = nur die alte Tiefe fehlt
+    uint fresh;
 };
 [[vk::push_constant]] Push pc;
 
-/// War hier vorhin etwas Näheres als das, was jetzt da ist? Dann gehört das alte Bild nicht hierher.
-/// Nur wenn alle vier Nachbarn es sagen: Ein Halm, den der Versatz mal trifft und mal nicht, verdeckt nichts.
 bool uncovered(Frame* f, float2 uv, float2 pu, float z) {
     float4 was = T2[pc.old_depth].GatherRed(S_POINT, pu);
     float far = min(min(was.x, was.y), min(was.z, was.w));
@@ -19,7 +16,6 @@ bool uncovered(Frame* f, float2 uv, float2 pu, float z) {
     float w = mul(f->vp_prev, float4(p, 1)).w;
     return far > 0 && f->near / far < w * .96 - .08;
 }
-/// Ist der mittlere Punkt ein dünner Grat (Halm, Draht, Funke)? Kein Viertel seiner Nachbarn sieht aus wie er
 bool ridge(float n[9]) {
     float c = n[4], lo = 1, hi = 0;
     uint like = 16;
@@ -35,13 +31,11 @@ bool ridge(float n[9]) {
     return true;
 }
 
-/// Ein Punkt des kleinen Bildes: Farbe gestaucht als Helligkeit und Farbdifferenzen, Maske, Tiefe
 struct Dot {
     float3 c;
     float2 mask;
     float z;
 };
-/// Größer wird die Umgebung einer Kachel nie: acht Punkte, einer für den Versatz und je einer ringsum
 static const uint WIDE = 11;
 groupshared Dot DOTS[WIDE * WIDE];
 Dot dot_at(Frame* f, int2 q) {
@@ -52,14 +46,12 @@ Dot dot_at(Frame* f, int2 q) {
     o.z = T2[pc.depth].Load(int3(q, 0)).x;
     return o;
 }
-/// Punkt im kleinen Bild, der einem Punkt der Ausgabe am nächsten liegt
 int2 nearest(Frame* f, uint2 px) { return int2(floor((float2(px) + .5) / f->out_res * f->res + f->jitter)); }
 
 [shader("compute")] [numthreads(8, 8, 1)]
 void taa(uint3 id: SV_DispatchThreadID, uint3 tile: SV_GroupID, uint index: SV_GroupIndex) {
     Frame* f = pc.f;
     bool pooled = saves(f, T_UPSCALE_GROUP);
-    // Linke obere Ecke der Umgebung und so viel davon, wie diese Vergrößerung braucht
     int2 first = nearest(f, tile.xy * 8) - 1;
     uint2 size = min(uint2(floor(7 * f->res / f->out_res)) + 4, uint2(WIDE));
     if (pooled)
@@ -70,7 +62,6 @@ void taa(uint3 id: SV_DispatchThreadID, uint3 tile: SV_GroupID, uint index: SV_G
     float2 uv = (float2(id.xy) + .5) / f->out_res;
     float2 sp = uv * f->res;
     int2 c = nearest(f, id.xy);
-    // Proben liegen durch den Jitter versetzt, Gewicht nach Abstand zum Zielpixel
     float3 sum = 0, m1 = 0, m2 = 0, lo = 1e9, hi = -1e9;
     float ws = 0, wn = 0, best = 0, bz = -1, lums[9];
     int2 bp = c;
@@ -88,7 +79,7 @@ void taa(uint3 id: SV_DispatchThreadID, uint3 tile: SV_GroupID, uint index: SV_G
             float3 s = o.c;
             float2 d = (float2(q) + .5 - f->jitter) - sp;
             float w = lanczos2(dot(d, d) * k * k);
-            if (f->reference == 2) w = all(abs(d) <= .5) ? 1 : 0; // Vergleichsbild: Mittel über den Bildpunkt
+            if (f->reference == 2) w = all(abs(d) <= .5) ? 1 : 0;
             sum += s * w;
             ws += w;
             best = max(best, w);
@@ -107,7 +98,6 @@ void taa(uint3 id: SV_DispatchThreadID, uint3 tile: SV_GroupID, uint index: SV_G
         }
     m1 /= wn;
     m2 /= wn;
-    // Weit weg von jeder Probe taugt der scharfe Kern nicht
     float3 cur = ws > .05 ? clamp(sum / ws, lo, hi) : m1;
     float3 sd = sqrt(max(m2 - m1 * m1, 0));
     float2 pu = uv + T2[pc.motion].Load(int3(bp, 0)).xy;
@@ -124,8 +114,6 @@ void taa(uint3 id: SV_DispatchThreadID, uint3 tile: SV_GroupID, uint index: SV_G
     float2 lock = ok ? T2[pc.old_lock].SampleLevel(S_LINEAR, pu, 0).xy : 0;
     float3 hc = ycc(tm(h.rgb));
     float spd = length((pu - uv) * f->out_res);
-    // Dünnes, das nicht jedes Bild trifft, bleibt eine Runde des Versatzes lang stehen. Es zählt erst beim zweiten
-    // Mal. Ändert sich ringsum die Helligkeit, etwa weil ein Schatten kommt, gilt es sofort nicht mehr.
     float round = .5 / (8 * scale * scale + 2);
     lock.x = max(lock.x - round, 0) * (1 - mask.x);
     if (abs(m1.x - lock.y) > .4 * max(m1.x, lock.y)) lock.x = 0;
@@ -134,7 +122,6 @@ void taa(uint3 id: SV_DispatchThreadID, uint3 tile: SV_GroupID, uint index: SV_G
         lock.x = min(lock.x + .5, 1);
     }
     float hold = saturate(lock.x * 2 - 1) * saturate(1 - spd / 20);
-    // Verlauf auf die Farbnachbarschaft begrenzen (Kegel statt harter Schnitt)
     float g = lerp(1.5, 1.0, saturate(max(spd / 12, mask.x * 2)));
     float3 a = max(m1 - sd * g, lo), b = min(m1 + sd * g, hi);
     float3 cen = (a + b) * .5, ext = (b - a) * .5 + 1e-4;
@@ -144,7 +131,6 @@ void taa(uint3 id: SV_DispatchThreadID, uint3 tile: SV_GroupID, uint index: SV_G
     float n = min(h.a, lerp(lerp(24, 10, saturate(spd / 30)), 5, saturate(max(mask.x, mask.y) * 1.5)));
     float al = ok ? saturate(best / (n * .55 + best)) : 1;
     al = max(al, mx > 1 ? .07 * best * (1 - hold) : 0);
-    // Funken und Rauch haben keine Bewegung im Bild: Dort zählt vor allem das neue Bild
     al = max(al, mask.x * .5);
     cur = lerp(cur, m1, saturate((al - .4) * 1.6) * saturate(1.2 - best));
     float3 r = itm(rgb(lerp(hc, cur, al)));

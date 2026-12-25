@@ -1,4 +1,3 @@
--- Eine Zeile sprechen: Untertitel, Stimme, Blicke, Geste und Einstellung, dann warten.
 local logic = require("skald/logic")
 local subtitles = require("skald/subtitles")
 local voice = require("skald/voice")
@@ -18,7 +17,6 @@ local function frame(t, line, e, other, secs)
     local last = view.current()
     local blend = nil
     if not last then
-        -- Erste Einstellung: weich aus dem Spiel heraus
         want = want or "over"
         blend = if vector.magnitude(cam.pos - view.head(e)) < 7 then 1.1 else nil
     elseif not want then
@@ -42,7 +40,6 @@ local function frame(t, line, e, other, secs)
 end
 local function act(t, line, e, other)
     if not e then return end
-    -- Wer redet, sieht den anderen an und wird angesehen
     if line.tags.look then
         e:look(stage.thing(line.tags.look))
     elseif other then
@@ -59,7 +56,6 @@ local function act(t, line, e, other)
     if clip then
         e:play(c and c.anim[clip] or clip, { fade = 0.35 })
     elseif c and #c.gestures > 0 and rand() < 0.55 then
-        -- Nicht zweimal dieselbe Geste hintereinander
         local g = c.gestures[math.random(#c.gestures)]
         if g ~= t.gesture then
             t.gesture = g
@@ -72,7 +68,6 @@ return function(t, line)
     local text = tr("talk." .. t.file .. "." .. line.key, logic.lookup, line.text)
     local e, name = D.thing(line.who), D.name(line.who)
     if e and not table.find(t.cast, e) then table.insert(t.cast, e) end
-    -- Angesprochen ist, wer zuletzt etwas gesagt hat, sonst der Spieler
     local other = if e and t.last and t.last ~= e and t.last.alive then t.last else t.with
     if other == e or other and not other.alive then
         other = nil
@@ -97,7 +92,6 @@ return function(t, line)
         who = name, key = line.who, text = text, secs = secs, color = c and c.color, quiet = t.quiet,
         voiced = secs ~= stands,
     })
-    -- #cut: Der Nächste fällt ins Wort
     local cut = line.tags.cut
     local stop_at = if cut then secs - (tonumber(cut) or 0.35) else secs
     local wait_key = line.tags.hold or not (D.options.auto or t.quiet)
@@ -108,11 +102,9 @@ return function(t, line)
         if t.stopped then break end
         if stage.fast and at > 0.05 then break end
         if t.next and at > 0.15 then
-            -- Wird die Zeile noch geschrieben, zeigt die Taste erst einmal den Rest
             if not (display.rush and display.rush(shown)) then break end
             t.next = false
         end
-        -- Lange Rede: einmal kurz auf den Zuhörer
         if t.camera and not looked and secs > 6 and at > secs * 0.55 and other and not line.tags.cam then
             looked = true
             local s = view.current()
@@ -126,7 +118,6 @@ return function(t, line)
         end
     end
     t.back, t.next = nil, false
-    -- Spricht schon jemand anderes, gehört die Stimme ihm
     if voice.turn == turn and (not t.quiet or not D.active) then voice.stop() end
     display.clear(shown)
 end

@@ -12,7 +12,7 @@ local CREDIT = "Made with Skald" -- shown in the pause menu. We are glad if you 
 
 local B = data("balance")
 local hero = world:find("hero")
-local gun = world:find("hero_waffe") -- the engine calls it that: the weapon of "hero"
+local gun = world:find("hero_weapon") -- the engine calls it that: the weapon of "hero"
 local me = player.new(hero, {
     kind = "top",
     view = { dist = 11.5, pitch = 54, fov = 44 },
@@ -83,16 +83,17 @@ local function shoot()
     local to = from + dir * far
     if e then
         health.hurt(e, B.gun.damage, { by = hero, pos = to, dir = dir, push = B.gun.push, kind = "bullet" })
-        fx:burst({ kind = "brocken", pos = to, count = 6, vel = dir * 3, spread = 2, size = 0.03, life = 0.5 })
+        fx:burst({ kind = "chunks", pos = to, count = 6, vel = dir * 3, spread = 2, size = 0.03, life = 0.5 })
         hit = 0.12
     elseif wall then
-        fx:burst({ kind = "funke", pos = to, count = 9, vel = wall.normal * 2.5, spread = 2.5, size = 0.008, life = 0.3,
+        fx:burst({ kind = "sparks", pos = to, count = 9, vel = wall.normal * 2.5,
+            spread = 2.5, size = 0.008, life = 0.3,
             gravity = 8, color = { 8, 4, 1.4, 1 } })
         if wall.entity then health.hurt(wall.entity, B.gun.damage, { by = hero, pos = to, dir = dir }) end
     end
     -- Tracer, flash and noise
     fx:bolt({ from = from, to = to, color = { 6, 3.6, 1.6, 1 }, width = 0.018, life = 0.06, jag = 0, light = 0 })
-    fx:burst({ kind = "funke", pos = from, count = 5, vel = dir * 6, spread = 1.5, size = 0.01, life = 0.1,
+    fx:burst({ kind = "sparks", pos = from, count = 5, vel = dir * 6, spread = 1.5, size = 0.01, life = 0.1,
         color = { 12, 6, 2, 1 } })
     gun:light({ color = { 1, 0.6, 0.3 }, power = 30, radius = 0.1, range = 9 })
     audio:play("shot", { pos = from, vol = 0.45, pitch = rand(0.94, 1.06) })
@@ -122,11 +123,11 @@ local function blast(e)
     e:remove()
     audio:play("boom", { pos = pos })
     cam:shake(0.8)
-    fx:burst({ kind = "flamme", pos = pos, count = 60, vel = UP * 4, spread = 6, size = 0.4, grow = 2, life = 0.5,
+    fx:burst({ kind = "flames", pos = pos, count = 60, vel = UP * 4, spread = 6, size = 0.4, grow = 2, life = 0.5,
         color = { 5, 2.2, 0.6, 1 } })
-    fx:burst({ kind = "funke", pos = pos, count = 90, vel = UP * 5, spread = 8, size = 0.02, life = 1.1, gravity = 9,
+    fx:burst({ kind = "sparks", pos = pos, count = 90, vel = UP * 5, spread = 8, size = 0.02, life = 1.1, gravity = 9,
         color = { 9, 4, 1, 1 } })
-    fx:burst({ kind = "staub", pos = pos, count = 30, vel = UP * 2, spread = 3, size = 0.6, grow = 3, life = 1.8,
+    fx:burst({ kind = "dust", pos = pos, count = 30, vel = UP * 2, spread = 3, size = 0.6, grow = 3, life = 1.8,
         color = { 0.05, 0.045, 0.04, 0.6 } })
     fx:ring({ pos = v3(pos.x, 0.05, pos.z), from = 0.5, to = B.barrel.radius, width = 0.3, life = 0.35,
         color = { 4, 1.6, 0.5, 1 } })

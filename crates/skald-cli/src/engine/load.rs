@@ -1,4 +1,3 @@
-//! Alles laden, bevor das erste Bild entsteht: Shader, Welt, Modelle und Texturen nebeneinander.
 use super::{
     Engine,
     ahead::{Ahead, Found, aside, wait},
@@ -21,7 +20,6 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// Alles, was vor dem ersten Bild fertig sein muss. Entsteht auf einem eigenen Thread.
 pub struct Loaded {
     pub(super) a: Assets,
     pub(super) r: Renderer,
@@ -37,8 +35,6 @@ impl Loaded {
 }
 
 impl Engine {
-    /// Shader, Texturen und Modelle laden. Läuft auf einem eigenen Thread, während das Fenster den Ladebalken zeigt.
-    /// `limit`: So lange werden Texturen noch verfeinert, wenn alles andere da ist. Der Rest kommt neben dem Spiel.
     pub fn load(gpu: &Arc<Gpu>, root: &Workspace, ahead: Ahead, size: [u32; 2], limit: Duration) -> Result<Loaded> {
         skald_work::begin(Clock::Wall);
         let (mut r, mut pipes) = {
@@ -50,7 +46,6 @@ impl Engine {
             }
             (r, pipes)
         };
-        // Die Shader brauchen nichts vom Spiel und das Spiel nichts von ihnen, erst das erste Bild braucht beide
         let shaders = aside("shaders", move || {
             let t = Instant::now();
             pipes.refresh()?;
@@ -59,7 +54,6 @@ impl Engine {
         })?;
         let rest = Self::stock_up(gpu, &mut r, ahead, size, limit, &|| !shaders.is_finished());
         LOAD.begin(4, 1);
-        // Fehlt etwas, gehen die Shader trotzdem zu Ende: Sie benutzen die Karte
         r.pipelines = {
             part!("shaders");
             wait(shaders)?
@@ -78,7 +72,6 @@ impl Engine {
         );
         Ok(Loaded { a, r, world, stock, base })
     }
-    /// Alles außer den Shadern. `busy`: Sie sind noch nicht fertig, so lange kosten feinere Texturen keine Zeit
     fn stock_up(
         gpu: &Arc<Gpu>,
         r: &mut Renderer,
@@ -93,7 +86,6 @@ impl Engine {
             ahead.found()?
         };
         if lenient {
-            // Beim Entwickeln wartet nur das erste Laden auf Fernsichten
             a.far = Far::Later;
         }
         let mut stock = Stock::new(gpu, &a)?;
@@ -123,7 +115,6 @@ impl Engine {
         stock.load_sets(r, &world, &gaze, limit, busy)?;
         Ok((a, world, stock, base))
     }
-    /// Kleine Engine für Vorschaubilder: nur diese eine Szene aus schon geöffneten Dateien
     #[cfg(feature = "dev")]
     pub fn studio(gpu: &Arc<Gpu>, root: &Workspace, mut a: Assets, scene: &str) -> Result<Loaded> {
         let mut r = boot::renderer(gpu, root)?;

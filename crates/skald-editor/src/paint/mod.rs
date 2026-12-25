@@ -1,4 +1,3 @@
-//! Zeichnet die Oberfläche mit unserem eigenen Renderer: ein Fenster nach dem anderen in sein eigenes Bild.
 mod canvas;
 mod textures;
 mod top;
@@ -25,17 +24,13 @@ struct Push {
     pad: u32,
 }
 
-/// Was ein Fenster in diesem Bild zeigt
 pub struct Drawing {
     pub shapes: Vec<ClippedPrimitive>,
     pub textures: egui::TexturesDelta,
-    /// Pixel je Punkt
     pub scale: f32,
-    /// Größe in Pixeln
     pub size: [u32; 2],
 }
 
-/// Die Pipeline für alle Fenster. Eigene Pipelines, damit die Oberfläche schon steht, während das Spiel noch lädt.
 pub struct Painter {
     pub pipelines: Pipelines,
     pipe: Pipe,
@@ -48,7 +43,6 @@ impl Painter {
         pipelines.refresh()?;
         Ok(Self { pipelines, pipe })
     }
-    /// `p`: Bilder der Engine, für [`PICTURE`] und [`PREVIEW`]
     pub fn draw(&self, cmd: &Cmd, c: &mut Canvas, d: &Drawing, p: Pictures) -> Result<()> {
         c.prepare(cmd, d)?;
         for p in p.iter().flatten() {
@@ -91,7 +85,6 @@ fn desc() -> PipeDesc {
     }
 }
 
-/// Ausschnitt in Pixeln, `None` außerhalb des Fensters
 fn scissor(r: egui::Rect, d: &Drawing) -> Option<vk::Rect2D> {
     let at = |v: f32, max: u32| ((v * d.scale).round().max(0.0) as u32).min(max);
     let (x0, y0) = (at(r.min.x, d.size[0]), at(r.min.y, d.size[1]));

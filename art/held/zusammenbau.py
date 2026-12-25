@@ -1,5 +1,3 @@
-"""Verdeckung über alle Teile, Halt für den Stoff, Schreiben des Modells"""
-
 import os
 import pickle
 import time
@@ -18,7 +16,6 @@ ZIEL = os.path.join(ROOT, "cache", "art", "models", "held.skraw")
 
 
 def verdecken(L):
-    """Verdeckung über alle Teile: nah und kräftig, dazu weiter und schwach. Haare zählen nur halb"""
     P = np.concatenate([p.pos for p in L])
     o = np.cumsum([0] + [len(p.pos) for p in L])
     T = np.concatenate([p.tris.astype(np.int64) + a for p, a in zip(L, o)])
@@ -45,9 +42,6 @@ NADELN = {
 
 
 def nadeln(L):
-    """Hält Stoff im groben Strahlennetz an seinen Falten fest. Die Maschine rührt Ecken nicht an, die zwei Materialien
-    teilen:
-    in regelmäßigem Abstand bekommt je eine Stoffecke ein winziges, verdecktes Dreieck aus einem anderen Material"""
     out = []
     for p in L:
         if p.mat not in NADELN or len(p.tris) < 3000:

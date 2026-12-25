@@ -1,11 +1,9 @@
--- Die Karte zeichnen: ein Ausschnitt mit Nebel und allem, was darauf steht. Und die kleine runde in der Ecke.
 local U = require("skald/ui")
 local M = require("skald/motion")
 local Q = require("skald/quests")
 local C = U.color
 
 return function(X)
-    -- Alles, was auf der Karte steht: { pos, icon, color, name, far = klebt am Rand, turn }
     local function marks()
         local out = {}
         for _, p in X.places() do
@@ -25,7 +23,6 @@ return function(X)
         if e then table.insert(out, { pos = e.pos, icon = "arrow", color = { 1, 1, 1, 1 }, turn = -e.yaw }) end
         return out
     end
-    -- Ausschnitt `uv` = { links, oben, rechts, unten } in den Kasten. o: round, icon (Größe), names
     function X.paint(x, y, w, h, uv, o)
         local r = if o.round then w / 2 else 3
         local look = { uv = uv, radius = r }
@@ -48,7 +45,6 @@ return function(X)
             end
             if out and not m.far then continue end
             local s = o.icon * (if m.icon == "pin" then 1.2 else 1)
-            -- Die Spitze der Nadel steht auf der Stelle
             local up = if m.icon == "pin" then s * 0.42 else 0
             ui:push({ pivot = { px, py }, turn = m.turn or 0 })
             ui:icon(m.icon, px - s / 2, py - s / 2 - up, s, m.color, 1)
@@ -65,7 +61,6 @@ return function(X)
         if not e or a < 0.01 then return end
         local d, s = X.desc(), o.size
         local sx, sz = d.to[1] - d.from[1], d.to[2] - d.from[2]
-        -- Am Rand der Karte bleibt der Ausschnitt stehen, und die Figur geht aus der Mitte
         local span = math.min(o.span, sx, sz) / 2
         local hu, hv = span / sx, span / sz
         local u, v = X.uv(e.pos)

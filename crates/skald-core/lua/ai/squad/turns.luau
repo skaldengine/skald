@@ -1,25 +1,17 @@
--- Marken: Nicht alle greifen zugleich an. Wer zuschlagen will, braucht eine, und von jeder Art gibt es je Ziel nur
--- wenige. Ein Trupp, der auf seine Flanke wartet, bekommt so lange keine.
--- gap: Sekunden zwischen den Schlägen zweier Angreifer gegen denselben, damit man beiden ausweichen kann
 local M = {
     limit = { melee = 2, ranged = 2, charge = 1 }, gap = { melee = 0.6, ranged = 0.5 }, asks = {}, held = {}, last = {},
 }
--- Öfter als so werden keine vergeben: Gefragt wird auch nur ein paar Mal in der Sekunde
 local EACH = 0.1
 local due = 0
 
--- Wartet sein Trupp noch, bis alle an ihrem Platz sind? Siehe `skald/ai/squad/roles`
 local function waits(me)
     local s = me.squad
     return s ~= nil and s.wait ~= nil and time.now < s.wait
 end
--- Warum er nicht darf
 function M.why(me) return if waits(me) then "waits until everybody is in place" else "waits for a turn" end
 
--- Wer weit weg ist, denkt seltener nach und darf sie deshalb länger behalten, ohne nachzufragen
 local function till(me) return time.now + math.max(1.2, (me.pause or 0) * 1.6) end
 
--- Um eine bitten. true, sobald und solange er sie hat. `prio`: höher kommt eher dran
 function M.ask(me, foe, kind, prio)
     local h = M.held[foe.id]
     local mine = h and h[me]
@@ -34,15 +26,12 @@ function M.ask(me, foe, kind, prio)
     return false
 end
 
--- Er ist mitten im Schlag: Die Marke bleibt seine, bis er sie mit `free` zurückgibt, auch wenn es länger dauert
 function M.hold(me)
     for _, h in M.held do
         if h[me] then h[me].till = math.huge end
     end
 end
--- Dieser Angriff zählt. Wer danach kommt, wartet `gap`
 function M.struck(me, foe, kind) M.last[`{foe.id} {kind}`] = { by = me, t = time.now } end
--- Warten, bis der Schlag eines anderen lange genug her ist. Läuft in einem Ablauf
 function M.space(me, foe, kind)
     local key = `{foe.id} {kind}`
     local function free()
@@ -101,7 +90,6 @@ local function hand_out(id, asks)
     end
 end
 
--- Freie Marken an die geben, die am besten stehen und am längsten warten
 function M.update()
     if time.now < due then return end
     due = time.now + EACH

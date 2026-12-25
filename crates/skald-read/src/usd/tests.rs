@@ -1,4 +1,3 @@
-//! Kleine Dateien in der Textform, von Hand geschrieben.
 use super::{open, read, zip::tests::pack};
 use crate::gltf::{Doc, Node, index};
 use glam::{Mat4, Vec3};
@@ -9,7 +8,6 @@ mod binary;
 
 const HEAD: &str =
     "#usda 1.0\n(\n\t\"Made by hand\"\n\tdefaultPrim = \"World\"\n\tmetersPerUnit = 1\n\tupAxis = \"Z\"\n)\n";
-/// Zwei Quadrate nebeneinander, einen Meter hoch, das zweite mit eigenem Material
 const BOARD: &str = r#"def Xform "World" {
     def Mesh "Board" (prepend apiSchemas = ["MaterialBindingAPI"]) {
         uniform bool doubleSided = 1
@@ -71,7 +69,6 @@ const BOARD: &str = r#"def Xform "World" {
 }
 "#;
 
-/// Dateien in einem eigenen Ordner, die erste davon gelesen
 fn folder(name: &str, files: &[(&str, &[u8])]) -> Doc {
     let dir = std::env::temp_dir().join(format!("skald_usd_{name}_{}", std::process::id()));
     for (n, b) in files {
@@ -80,7 +77,6 @@ fn folder(name: &str, files: &[(&str, &[u8])]) -> Doc {
         std::fs::write(p, b).unwrap();
     }
     let d = open(&dir.join(files[0].0));
-    // Bilder liest erst, wer sie braucht
     let d = d.inspect(|d| (0..d.list("textures").len()).for_each(|i| drop(d.image(i).unwrap())));
     std::fs::remove_dir_all(dir).unwrap();
     d.unwrap_or_else(|e| panic!("{e:#}"))
@@ -99,7 +95,6 @@ fn field<const N: usize>(d: &Doc, part: usize, k: &str) -> Vec<[f32; N]> {
 fn board(d: &Doc) -> Node {
     d.nodes().into_iter().find(|n| n.mesh.is_some()).unwrap()
 }
-/// Punkte eines Teils in der Welt und seine Dreiecke
 fn world(d: &Doc, part: usize) -> (Vec<Vec3>, Vec<usize>) {
     let n = board(d);
     let pos = field::<3>(d, part, "POSITION").into_iter().map(|p| n.global.transform_point3(p.into())).collect();
@@ -127,7 +122,6 @@ fn a_board_with_two_materials() {
     let (w, r) = (&looks[0]["pbrMetallicRoughness"], &looks[1]);
     assert!(w["metallicFactor"] == 0.25 && w["roughnessFactor"] == 1.0 && looks[0]["doubleSided"] == true, "{w}");
     let at = &w["baseColorTexture"]["extensions"]["KHR_texture_transform"];
-    // Unten links bleibt unten links: v = 1 wird zu 1
     assert!(at["offset"][1] == -1.0 && at["scale"][1] == 2.0, "{at}");
     let mixed = d.image(index(&w["metallicRoughnessTexture"]["index"]).unwrap());
     assert!(mixed.is_err(), "the folder is gone, the picture was only read when needed");
@@ -267,7 +261,6 @@ fn lamps_cameras_and_swarms() {
     let all: Vec<&Node> = nodes.iter().filter(|n| n.mesh.is_some()).collect();
     assert_eq!(all.len(), 2, "one is switched off, and the pattern itself does not stand there");
     assert!(near(all[1].global.w_axis.truncate(), [3.0, 0.0, 0.0]));
-    // Die Säule steht in der Datei um z, und das zeigt nach oben
     let top = field::<3>(&d, 0, "POSITION").into_iter().map(|p| all[0].global.transform_point3(p.into()).y);
     assert!((top.fold(0.0, f32::max) - 2.0).abs() < 1e-4);
 }

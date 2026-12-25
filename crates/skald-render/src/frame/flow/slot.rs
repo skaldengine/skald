@@ -1,16 +1,12 @@
-//! Ein Strömungsgitter auf der Karte: seine Bilder, und wie es mit dem Feuer wandert.
 use crate::{EffectGust, FLOW_TALL, FlowSource, FlowView, Tread, quality::Level};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
 use glam::Vec3;
 use skald_gpu::{Buffer, Cmd, Gpu, Image, ImageDesc, vk};
 
-/// Länger als so ein Schritt springt der Rauch. Was darüber hinausgeht, fehlt ihm
 const LONGEST: f32 = 0.05;
-/// So viele Leute und Flügel rühren zugleich in einem Kasten
 const TREADS: usize = 12;
 
-/// Gegenstück: `FlowGrid` in shaders/flow_grid.slang
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 pub struct GridGpu {
@@ -49,17 +45,14 @@ pub struct GridGpu {
     light: u32,
 }
 
-/// Zellen auf jeder Achse. Teilbar durch acht, in der Höhe durch vier
 pub fn cells(level: Level) -> [u32; 3] {
     let wide = level.of([32, 32, 40, 56, 72]);
     [wide, (wide as f32 * FLOW_TALL) as u32, wide]
 }
 
 pub struct Slot {
-    /// Welcher Rauch, 0 = keiner
     pub id: u64,
     pub n: [u32; 3],
-    /// Von jedem zwei: die Hälfte `at` gilt, in die andere wird gerechnet
     pub vel: [Image; 2],
     pub stuff: [Image; 2],
     pub light: [Image; 2],
@@ -67,15 +60,12 @@ pub struct Slot {
     pub at: usize,
     walls: Buffer,
     press: Buffer,
-    /// Wo das Gitter stehen soll, und wo es stand, als zuletzt gerechnet wurde
     lo: Vec3,
     cell: f32,
     was: Vec3,
     was_cell: f32,
-    /// 1 = noch leer, 2 = weitergerückt
     fresh: u32,
     turn: u32,
-    /// Sekunden seit dem letzten Schritt
     pub owed: f32,
 }
 impl Slot {
@@ -104,13 +94,10 @@ impl Slot {
             owed: 0.0,
         })
     }
-    /// Von vorn, für anderen Rauch
     pub fn begin(&mut self, f: &FlowView) {
         (self.id, self.fresh, self.turn, self.cell) = (f.id, 1, 0, 0.0);
-        // Ein Feuer, das gerade ausbricht, wartet nicht
         self.owed = 1.0 / 60.0;
     }
-    /// Dem Feuer nach, in ganzen Zellen: So bleibt der Rauch dabei scharf, und der Boden liegt weiter zwischen zweien
     pub fn follow(&mut self, f: &FlowView, dt: f32) {
         self.owed += dt;
         let cell = f.wide / self.n[0] as f32;
@@ -130,17 +117,14 @@ impl Slot {
         self.lo += by;
         self.was += by;
     }
-    /// Gibt es schon etwas zu sehen?
     pub fn is_ready(&self) -> bool {
         self.fresh != 1
     }
-    /// Ein Schritt ist gerechnet
     pub fn stepped(&mut self) {
         (self.was, self.was_cell, self.fresh, self.owed) = (self.lo, self.cell, 0, 0.0);
         self.turn += 1;
         self.at = 1 - self.at;
     }
-    /// Alles für einen Rechenschritt
     pub fn to_step(&self, cmd: &Cmd, f: &FlowView, treads: &[Tread]) -> GridGpu {
         let near = self.near(treads);
         GridGpu {
@@ -157,7 +141,6 @@ impl Slot {
             ..self.to_see(f)
         }
     }
-    /// Alles zum Ansehen, dort, wo es zuletzt gerechnet wurde
     pub fn to_see(&self, f: &FlowView) -> GridGpu {
         let l = &f.look;
         GridGpu {
@@ -189,7 +172,6 @@ impl Slot {
             ..Zeroable::zeroed()
         }
     }
-    /// Wer im Kasten geht. Gras, das eine Druckwelle umlegt, zählt dort nicht
     fn near(&self, treads: &[Tread]) -> Vec<Tread> {
         let size = Vec3::from(self.n.map(|n| n as f32)) * self.cell;
         let inside = |t: &&Tread| {
@@ -199,7 +181,6 @@ impl Slot {
         treads.iter().filter(inside).take(TREADS).copied().collect()
     }
 }
-/// Eine leere Liste hat keine Adresse
 fn list<T: Pod>(cmd: &Cmd, v: &[T]) -> u64 {
     if v.is_empty() { cmd.data(&[T::zeroed()]) } else { cmd.data(v) }
 }

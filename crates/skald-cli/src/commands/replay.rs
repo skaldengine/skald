@@ -1,4 +1,3 @@
-//! `replay`: Aufzeichnung der Eingaben sichern oder abspielen.
 use super::{
     Command,
     args::{Args, Kind::*, must},

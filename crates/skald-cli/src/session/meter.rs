@@ -1,9 +1,7 @@
-//! Messwerte der letzten Bilder: Mittel und Ausreißer.
 use std::collections::VecDeque;
 
 #[derive(Default)]
 pub struct Meter {
-    /// Bildabstand, Rechenzeit CPU, Zeit GPU (ms)
     pub frames: VecDeque<[f32; 3]>,
 }
 impl Meter {
@@ -21,7 +19,6 @@ impl Meter {
         }
         s
     }
-    /// Bildabstand, den nur 1 % der Bilder überschreiten
     pub fn worst(&self) -> f32 {
         let mut v: Vec<f32> = self.frames.iter().map(|f| f[0]).collect();
         v.sort_by(f32::total_cmp);

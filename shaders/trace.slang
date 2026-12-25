@@ -1,5 +1,3 @@
-// Strahlen verfolgen und Treffer beleuchten. Genutzt von rt.slang (Licht) und water_light.slang (Spiegelbild im
-// Wasser).
 #pragma once
 #include "ambient.slang"
 #include "cache_cell.slang"
@@ -16,37 +14,32 @@
 #include "rays.slang"
 #include "sky.slang"
 
-/// Letztes Bild und seine Tiefe, vom Einstieg gesetzt
 static uint PREV_HDR, PREV_DEPTH;
-/// Hat der letzte Aufruf von shade() den Treffer selbst beleuchtet? Sonst kam er aus dem letzten Bild
 static bool FRESH;
 
 struct Hit {
     float3 pos, n, albedo, emissive;
     float rough, metal, t;
-    float pane; // trübe Scheibe: Anteil des Lichts von hinten
+    float pane;
     bool sky;
-    bool back; // Rückseite: Der Strahl kommt aus dem Inneren
-    bool lamp; // gehört zu einer Lampe, siehe I_LAMP
+    bool back;
+    bool lamp;
     uint channels;
 };
-/// Der Strahl hat nichts getroffen
 Hit nothing(float tmax) {
     Hit h = {};
     h.sky = true;
     h.t = tmax;
     return h;
 }
-/// Zweite und dritte Lage: ihre Farbe in 16 × 16 Punkten
 float3 blurred(Layer l, float2 uv) {
     let level = tex_level(l.base, 16);
     return T2[NonUniformResourceIndex(l.base)].SampleLevel(S_REPEAT, uv * l.tile, level).rgb * l.tint.rgb;
 }
-/// Was ein Strahl als Erstes trifft, noch ohne Netz und Material
 struct Struck {
     uint thing, prim;
     float2 bc;
-    float t; // < 0: nichts
+    float t;
 };
 Struck first_hit(Frame* f, float3 o, float3 d, float tmax) {
     RayQuery<RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> q;
@@ -70,7 +63,6 @@ Hit trace(Frame* f, float3 o, float3 d, float tmax, float cone) {
     if (k.t < 0) return nothing(tmax);
     return hit_at(f, k.thing, k.prim, k.bc, o, d, k.t, cone);
 }
-/// Was an einem getroffenen Dreieck ist
 Hit hit_at(Frame* f, uint inst, uint prim, float2 bc, float3 o, float3 d, float t, float cone) {
     Hit h = {};
     h.t = t;
@@ -89,10 +81,8 @@ Hit hit_at(Frame* f, uint inst, uint prim, float2 bc, float3 o, float3 d, float 
     bool land = (i->flags & I_LAND) != 0;
     Material mt = f->materials[i->materials[land ? land_first(a.color) : ix.w]];
     float4 vc = unpack_u8(a.color) * w.x + unpack_u8(b.color) * w.y + unpack_u8(c.color) * w.z;
-    // Bei einer Landschaft stehen dort die Anteile der Böden
     if (land) vc = float4(float(m->verts[ix.x].tangent & 255) / 255, 0, 0, 0);
     float3 lp = a.pos * w.x + b.pos * w.y + c.pos * w.z;
-    // Eine Texturprobe in grober Stufe genügt für Spiegelbild und Farbabgabe
     float3 an = abs(a.normal);
     float2 uv = (mt.flags & M_UV_A) != 0 ? a.uv * w.x + b.uv * w.y + c.uv * w.z
         : (mt.flags & M_TERRAIN) != 0    ? h.pos.xz - f->origin.xz
@@ -140,9 +130,7 @@ Hit hit_at(Frame* f, uint inst, uint prim, float2 bc, float3 o, float3 d, float 
     return h;
 }
 
-/// Was an einem Treffer außer Sonne und Lampen ankommt. Ohne Lichtfeld eine grobe Schätzung
 float3 guess(Frame* f, Hit h) { return ambient_at(f, h.pos, h.n) * (f->indirect->on != 0 ? 1 : .6); }
-/// Eine Lampe auswählen, Beleuchtung / PI. shade: mit Schatten, fresh: wie sehr sie sich gerade ändert
 float3 lamp_at(Frame* f, float3 p, float3 n, float3 o, uint channels, uint shade, inout uint s, out float fresh) {
     fresh = 0;
     Light l;
@@ -153,7 +141,6 @@ float3 lamp_at(Frame* f, float3 p, float3 n, float3 o, uint channels, uint shade
     return shade != 0 && shadowed(f, o, ld, .0005, free_way(l, di), 1) ? float3(0) : e / PI;
 }
 
-/// Trübe Scheibe: ausgelost von der anderen Seite ansehen. Liefert, wie viel das Licht dort zählt
 float pane_side(inout Hit h, inout uint s) {
     if (h.pane <= 0) return 1;
     if (rnd(s) < .5) return 2;
@@ -161,7 +148,6 @@ float pane_side(inout Hit h, inout uint s) {
     h.n = -h.n;
     return 2 * h.pane;
 }
-/// Stand dieser Ort schon im letzten Bild? Dann ist c seine Farbe, mit allen weiteren Abprallern
 bool last_seen(Frame* f, float3 p, out float3 c) {
     c = 0;
     if (f->reset != 0) return false;
@@ -171,13 +157,10 @@ bool last_seen(Frame* f, float3 p, out float3 c) {
     if (any(uv <= .01) || any(uv >= .99)) return false;
     float z = T2[PREV_DEPTH].SampleLevel(S_POINT, uv, 0).x;
     if (abs(f->near / max(z, 1e-7) - q.w) >= q.w * .015 + .01) return false;
-    // Deckkraft 0: Davor leuchtet eine Lampe, die nicht im Tiefenbild steht
     float4 last = T2[PREV_HDR].SampleLevel(S_LINEAR, uv, 0);
     c = last.rgb;
     return last.a > .9;
 }
-/// Wie trace() und shade() hintereinander. Was im letzten Bild steht, kostet hier weder Netz noch Material: Dann hat h
-/// nur Ort und Abstand, und FRESH ist false. Trifft der Strahl nichts, ist die Farbe 0
 float3 trace_lit(Frame* f, float3 o, float3 d, float tmax, float cone, float own, bool sharp, inout uint s,
     out Hit h) {
     FRESH = false;
@@ -196,9 +179,6 @@ float3 trace_lit(Frame* f, float3 o, float3 d, float tmax, float cone, float own
     h = hit_at(f, k.thing, k.prim, k.bc, o, d, k.t, cone);
     return shade(f, h, d, s, own, sharp, true);
 }
-/// Farbe eines getroffenen Punkts. Nutzt wenn möglich das letzte Bild. asked: Dort steht er nicht, das ist geprüft.
-/// own: Anteil, zu dem das Leuchten von Lampen zählt. 0, wenn ihr Licht schon direkt gerechnet ist
-/// sharp: Spiegelbild, dort zählt jede Schattenkante. Alles andere fragt den Lichtspeicher
 float3 shade(Frame* f, Hit h, float3 d, inout uint s, float own = 1, bool sharp = false, bool asked = false) {
     FRESH = false;
     if (h.sky) return sky_map(f, d, 1);
@@ -213,7 +193,6 @@ float3 shade(Frame* f, Hit h, float3 d, inout uint s, float own = 1, bool sharp 
     float3 o = h.pos + h.n * (.004 + h.t * .001);
     float nl = dot(h.n, f->sun_dir);
 #ifdef ONE_LIGHT
-    // Sonne oder Lampe, nach Stärke gewürfelt: ein Schattenstrahl statt zweier
     Light l;
     float3 ld, e, sun = nl > 0 ? f->sun_color * cloud_shade(f, h.pos) * nl : float3(0);
     float di;
@@ -234,7 +213,6 @@ float3 shade(Frame* f, Hit h, float3 d, inout uint s, float own = 1, bool sharp 
     float fresh;
     c += lamp_at(f, h.pos, h.n, o, h.channels, f->hit_shadows, s, fresh);
 #endif
-    // Rest: das Licht der Umgebung
     c += guess(f, h);
     return c * body + glow;
 }
@@ -242,7 +220,6 @@ float3 shade(Frame* f, Hit h, float3 d, inout uint s, float own = 1, bool sharp 
 #ifdef RAYS_PIPELINE
 #include "rays_pipe.slang"
 #else
-/// Ein Strahl und das Licht, das er zurückbringt. t: wie weit er kam. Mit eigener Strahlen-Pipeline: rays_pipe.slang
 float3 bounce(Frame* f, float3 o, float3 d, float tmax, float cone, inout uint s, out float t) {
     Hit h = trace(f, o, d, tmax, cone);
     t = h.t;

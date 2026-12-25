@@ -1,23 +1,17 @@
-//! Zahlen über die Zeit. Wird es viel, bleibt nur noch jede zweite: Ein Jahrhundert braucht nicht mehr Platz als ein
-//! Jahr.
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
-/// So viele Werte hat eine Reihe höchstens
 const MOST: usize = 2048;
-/// So viele der letzten bekommt, wer neu dazukommt
 const SENT: usize = 512;
 
 #[derive(Clone, Debug, Default)]
 pub struct Series {
     all: BTreeMap<String, Vec<f32>>,
-    /// Einträge je Wert und wie viele seit dem letzten kamen
     every: u32,
     since: u32,
     pub len: usize,
 }
 impl Series {
-    /// Ein neuer Zeitpunkt mit allen seinen Werten
     pub fn add(&mut self, now: impl IntoIterator<Item = (String, f32)>) {
         self.every = self.every.max(1);
         self.since += 1;
@@ -27,9 +21,7 @@ impl Series {
         self.since = 0;
         for (n, v) in now {
             let list = self.all.entry(n).or_default();
-            // Was erst später dazukommt, war davor null
             list.resize(self.len, 0.0);
-            // Was keine Zahl ist, stünde als null im Spielstand und ließe sich nicht mehr laden
             list.push(if v.is_finite() { v } else { 0.0 });
         }
         self.len += 1;
@@ -40,7 +32,6 @@ impl Series {
                 l.retain(|_| (k += 1, k % 2 == 1).1);
             }
             self.len = self.len.div_ceil(2);
-            // Der letzte fiel weg, seit dem davor ist schon ein Abstand vergangen
             self.since = self.every;
             self.every *= 2;
         }
@@ -54,7 +45,6 @@ impl Series {
     pub fn names(&self) -> impl Iterator<Item = &String> {
         self.all.keys()
     }
-    /// So viele Stunden liegen zwischen zwei Werten
     pub fn hours(&self) -> u32 {
         self.every.max(1)
     }
@@ -64,7 +54,6 @@ impl Series {
     pub(crate) fn from_parts(every: u32, since: u32, len: usize, all: BTreeMap<String, Vec<f32>>) -> Self {
         Self { all, every, since, len }
     }
-    /// Was jemand noch nicht hat, der bei Abstand `every` und Länge `len` stand
     pub(crate) fn tail(&self, known: Option<(u32, usize)>) -> Option<Tail> {
         let every = self.hours();
         let from = match known {
@@ -80,7 +69,6 @@ impl Series {
         let new = self.all.iter().map(|(n, v)| (n.clone(), v[from.min(v.len())..].to_vec())).collect();
         Some(Tail { every, from, new })
     }
-    /// Ein Stück anhängen. `cut`: So viele ältere fehlen hier
     pub(crate) fn follow(&mut self, t: Tail, cut: &mut usize) {
         if self.len == 0 {
             (self.every, *cut) = (t.every.max(1), t.from);
@@ -103,11 +91,9 @@ impl Series {
         self.all.values_mut().for_each(|l| l.resize(self.len, 0.0));
     }
 }
-/// Das Ende aller Reihen
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub(crate) struct Tail {
     every: u32,
-    /// Der wievielte der erste neue ist
     from: usize,
     new: BTreeMap<String, Vec<f32>>,
 }
@@ -140,7 +126,6 @@ mod tests {
         let (mut s, mut g, mut cut, mut known) = (Series::default(), Series::default(), 0, None);
         for i in 0..9000 {
             s.add([("a".to_string(), if i == 700 { f32::NAN } else { i as f32 })]);
-            // Erst spät dazu, dann in ungleichen Abständen
             if i > 1200 && i % 7 < 2 {
                 if let Some(t) = s.tail(known) {
                     g.follow(t, &mut cut);

@@ -1,12 +1,9 @@
-//! Ereignisse aus der Physik als Tabellen: `touch`, `enter`, `leave`, `break`, `collapse`, `crack`, `rip`, `snap`, `bump`, `drop`,
-//! `fall`, `rest`, `rise`.
 use super::{R, access::V3, entity::handle};
 use crate::{phys::is_thing, world::Stir};
 use mlua::{Lua, Table};
 
 pub(super) fn describe(lua: &Lua, s: Stir) -> R<(&'static str, Table)> {
     let t = lua.create_table()?;
-    // Gelände, Pflanzen, Häuser einer Simulation und Druckwellen sind kein Ding, dort bleibt das Feld leer
     let put = |k: &str, id: u32| if is_thing(id) { t.set(k, handle(lua, id)?) } else { Ok(()) };
     let kind = match s {
         Stir::Touch { a, b, bodies, kinds: [ma, mb], pos, normal, speed, impulse } => {

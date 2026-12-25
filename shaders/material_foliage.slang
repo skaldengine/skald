@@ -1,24 +1,18 @@
-// Nadeln und Halme aus der Ferne sind schmaler als ein Pixel: eine Projektion, ein Bild, Schnee im Mittel.
-// Davon gibt es Millionen, deshalb zählt hier jede Texturabfrage.
 #pragma once
 #include "material_pixel.slang"
 #include "noise.slang"
 
-/// Die beiden Achsen, auf die projiziert wird: von oben, von der Seite oder von vorn
 float2 plane(float3 a, bool top, bool side) { return top ? a.xz : side ? a.yz : a.xy; }
 
-/// Kein Stein gleicht dem anderen: heller oder dunkler, wärmer oder kühler
 float3 varied(Work w) {
     float a = w.i.variation, b = frac(a * 7.31), k = w.m.vary;
     return (1 + (a - .5) * .8 * k) * lerp(float3(1), float3(1.10, 1, .88), (b - .5) * 2 * max(k - .2, 0));
 }
-/// k: so viel davon liegt unter Schnee
 void snow_mean(inout Work w, float k) {
     w.s.base = lerp(w.s.base, map(w.f.snow_base).SampleLevel(S_REPEAT, float2(.5), 12).rgb, k);
     w.s.rough = lerp(w.s.rough, .8, k);
     w.sss = max(w.sss * (1 - k), .55 * k);
 }
-/// Schnee im Mittel, ohne seine Struktur
 void foliage_snow(inout Work w, VOut v) {
     float cover = w.i.snow * w.m.snow_scale;
     if (cover > 0 && (w.m.flags & M_NO_SNOW) == 0) {

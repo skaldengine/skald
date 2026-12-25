@@ -1,9 +1,7 @@
-//! Um wen es geht: die Hauptfigur der Szene.
 use super::name::find;
 use anyhow::{Context, Result};
 use skald_core::world::{Entity, World};
 
-/// Die genannte Figur, sonst die, an der die Kamera des Spiels hängt
 pub fn hero<'a>(w: &'a World, named: Option<&str>) -> Result<Option<&'a Entity>> {
     if let Some(n) = named {
         return find(w, n).map(Some).with_context(|| format!("hero: '{n}' does not exist"));

@@ -1,7 +1,6 @@
 #pragma once
 #include "decals.slang"
 
-/// Vereinfacht für Treffer von Strahlen und für Glas
 struct Flat {
     float3 base, glow;
     float rough, metal;
@@ -15,7 +14,6 @@ void press(inout Flat s, Dab o, Decal d) {
     s.cover = lerp(s.cover, 1, o.a * d.color);
 }
 #ifdef OWN_DECALS
-/// Dasselbe wie in `stick`, so genau, wie es ein Strahl braucht. i: das Ding, an dem er haftet, oder null
 void under_ray(Scene f, Instance* i, Decal d, float3 p, float3 n, float px) {
     if (d.own == 0) return;
     float3 x = normalize(d.m0.xyz), y = normalize(d.m1.xyz), t, b;
@@ -30,7 +28,6 @@ void under_ray(Scene f, Instance* i, Decal d, float3 p, float3 n, float px) {
     UNDER = u;
 }
 #endif
-/// p, n: Welt, lp, ln: im Modell. px: Breite eines Bildpunkts an der Stelle
 void decals_flat(Scene f, Instance* i, float3 p, float3 n, float3 lp, float3 ln, float px, inout Flat s) {
     Dab o;
     float3 t, b;

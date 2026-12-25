@@ -1,4 +1,3 @@
-//! Zeitleiste des laufenden Spiels: zurück und vor in der Aufzeichnung, in Scheiben, damit die Oberfläche nicht steht.
 use super::desk::Desk;
 use crate::session::Session;
 use anyhow::Result;
@@ -9,22 +8,17 @@ use skald_core::{
 use skald_editor::{Editor, play::Mode};
 use std::time::Duration;
 
-/// Rechenzeit je Bild der Oberfläche
 const SLICE: Duration = Duration::from_millis(14);
 
 #[derive(Default)]
 pub struct Rewind {
-    /// Die ganze Aufzeichnung, solange das Spiel nicht an ihrem Ende steht
     tape: Option<Replay>,
-    /// Neu aufgebautes Spiel, das noch nicht so weit ist. Ohne eines holt das gezeigte selbst auf
     fresh: Option<Game>,
     to: Option<usize>,
-    /// Vergangene Zeit nach jedem Bild der Aufzeichnung
     ends: Vec<f32>,
 }
 
 impl Desk {
-    /// An diese Stelle der Aufzeichnung, in Sekunden seit dem Start. Das Spiel steht danach
     pub(super) fn rewind(&mut self, t: f32) {
         self.pause(true);
         let ed = &mut self.shell.ed;
@@ -38,7 +32,6 @@ impl Rewind {
     fn aim(&mut self, s: &mut Session, t: f32) -> Result<()> {
         self.time(s);
         let now = s.e.game.replay.frames.len();
-        // Ein Hauch Spielraum: die Leiste schickt gerundete Zeiten
         let to = self.ends.partition_point(|e| *e <= t + 1e-4);
         if to == now && self.to.is_none() {
             return Ok(());
@@ -60,7 +53,6 @@ impl Rewind {
         self.to = Some(to);
         Ok(())
     }
-    /// Endzeiten der Bilder nachführen
     fn time(&mut self, s: &Session) {
         let f = self.tape.as_ref().map_or(&s.e.game.replay.frames, |t| &t.frames);
         self.ends.truncate(f.len());
@@ -70,7 +62,6 @@ impl Rewind {
             self.ends.push(t);
         }
     }
-    /// Einmal je Bild vor dem Spiel: aufholen und wählen, womit es weitergeht
     pub(super) fn step(&mut self, s: &mut Session, ed: &mut Editor, keys: Input, single: bool) -> Result<Input> {
         self.work(s)?;
         let k = s.e.game.replay.frames.len();
@@ -86,10 +77,8 @@ impl Rewind {
                     s.e.game.eval(&e.1)?;
                 }
             }
-            // Selbst weiterspielen: Was danach kam, ist damit Vergangenheit, die es nie gab
             _ if runs => {
                 if ed.play.again {
-                    // Am Ende der Aufzeichnung stehen bleiben
                     (ed.play.again, ed.play.mode) = (false, Mode::Paused);
                 }
                 if self.tape.take().is_some() {
@@ -115,7 +104,6 @@ impl Rewind {
         let g = self.fresh.as_mut().unwrap_or(&mut s.e.game);
         let r = g.replay_to(&s.e.a, tape, to, SLICE);
         if self.fresh.is_none() {
-            // Spuren im Schnee und Boden nicht verlieren
             s.e.backlog.append(&mut s.e.game.world.borrow_mut().stamps);
         }
         if matches!(r, Ok(false)) {
@@ -126,7 +114,6 @@ impl Rewind {
             s.e.exchange(g)?;
         }
         s.e.game.world.borrow_mut().cut = true;
-        // Ein Skriptfehler von damals gehört zu diesem Augenblick
         s.error = r.err().map(|e| format!("{e:#}"));
         Ok(())
     }

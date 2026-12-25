@@ -1,12 +1,9 @@
-//! Straßen bauen und abreißen. Wo eine neue eine alte trifft, entsteht eine Kreuzung.
 use super::{Curve, Node, Roads, Seg};
 use anyhow::{Result, bail, ensure};
 use glam::Vec2;
 
-/// Näher als das an einer Kreuzung oder Straße: Man meint sie
 pub const SNAP: f32 = 4.0;
 
-/// Ein altes Stück wurde geteilt: Was hinter `at` lag, liegt jetzt auf `new`
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Split {
     pub seg: u32,
@@ -14,7 +11,6 @@ pub struct Split {
     pub new: u32,
 }
 impl Roads {
-    /// Neue Stücke und was dabei geteilt wurde
     pub fn add(&mut self, kind: u32, line: &Curve) -> Result<(Vec<u32>, Vec<Split>)> {
         let mut splits = vec![];
         let line = self.snapped(line);
@@ -24,7 +20,6 @@ impl Roads {
         for (_, s) in self.live() {
             cuts.extend(s.curve.crossings(&line).into_iter().map(|c| (c.1, line.at(c.1))));
         }
-        // Auch wo sie eine Kreuzung nur streift
         for n in self.nodes.iter().filter(|n| !n.out.is_empty()) {
             let (s, d) = line.nearest(n.at.into());
             if d < SNAP * 0.6 {
@@ -33,7 +28,6 @@ impl Roads {
         }
         cuts.sort_by(|a, b| a.0.total_cmp(&b.0));
         cuts.dedup_by(|b, a| b.0 - a.0 < SNAP * 0.6);
-        // Neue Kreuzungen haben noch keine Straße und sehen darum aus wie freie Plätze
         let mut mine = vec![];
         let nodes: Vec<u32> = cuts.iter().map(|c| self.node(c.1, &mut mine, &mut splits)).collect();
         let mut new = vec![];
@@ -56,7 +50,6 @@ impl Roads {
         self.version += 1;
         Ok((new, splits))
     }
-    /// Enden auf vorhandene Straßen gezogen
     pub fn snapped(&self, line: &Curve) -> Curve {
         let mut c = line.clone();
         let last = c.pts.len() - 1;
@@ -79,7 +72,6 @@ impl Roads {
             self.head(*e) == b && near
         })
     }
-    /// Kreuzung an dieser Stelle: vorhandene, ein geteiltes Stück oder eine neue
     fn node(&mut self, p: Vec2, mine: &mut Vec<usize>, splits: &mut Vec<Split>) -> u32 {
         let near = |n: &Node| !n.out.is_empty() && p.distance(n.at.into()) < SNAP * 0.6;
         if let Some(i) = self.nodes.iter().position(near) {

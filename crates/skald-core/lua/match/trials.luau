@@ -1,12 +1,9 @@
--- Zweikämpfe für `skald balance`: Testspieler gegeneinander, ohne Bild und so schnell es geht. Läuft statt des Skripts
--- der Szene. Auftrag in `store.trial`, Ergebnis in `store.result`, fertig bei `store.finished`.
 local shooter = require("skald/shooter")
 local gunner = require("skald/ai/gunner")
 local arms = require("skald/arms")
 local T = store.trial
 shooter.quiet = true
 
--- Geänderte Werte: { weapon, path = { "spread", "aim" }, value }
 for _, x in T.change or {} do
     local raw = data(`weapons/{x.weapon}`)
     local at = raw
@@ -18,7 +15,6 @@ for _, x in T.change or {} do
     arms.define(x.weapon, raw)
 end
 
--- Ganze Partien ------------------------------------------------------------
 local game
 local function start_match()
     local match = require("skald/match")
@@ -67,16 +63,13 @@ on("match:win", function(ev)
     tally.wins[k] = (tally.wins[k] or 0) + 1
 end)
 
--- Zweikämpfe --------------------------------------------------------------
 local a, b
 local places = {}
--- Zwei Stellen, die sich sehen, ungefähr so weit auseinander wie verlangt
 local function find_places(d)
     local list = {}
     local mid = T.mid and v3(table.unpack(T.mid)) or v3()
     for _ = 1, 1500 do
         local p = nav:random(mid, 60)
-        -- Nicht jeder Wurf trifft das Netz
         local q = p and nav:random(p, d * 1.15)
         if q and math.abs(dist(p, q) - d) < math.max(0.8, d * 0.12) and math.abs(p.y - q.y) < 2.5 then
             if nav:sees(p + v3(0, 1.5, 0), q + v3(0, 1.5, 0)) then table.insert(list, { p, q }) end
@@ -122,7 +115,6 @@ local function next_duel()
     place(a, p, q, rand(-25, 25))
     place(b, q, p, rand(-25, 25))
     began, first_shot = time.now, nil
-    -- Beide wissen voneinander, sonst misst man das Suchen
     a.e:tell(b.e, b.e.pos, 0.5)
     b.e:tell(a.e, a.e.pos, 0.5)
 end
@@ -148,7 +140,6 @@ local function duel()
     end
 end
 
--- Nur aus den Dateien: Sekunden bis zum Sieg, wenn alles trifft. −1 = so weit reicht sie nicht
 local function table_only()
     local far, rows = { 2, 5, 10, 15, 25, 40, 60 }, {}
     for _, n in arms.all() do

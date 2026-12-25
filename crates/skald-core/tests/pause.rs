@@ -1,8 +1,8 @@
 #[allow(dead_code)]
-mod hilfe;
+mod support;
 
-use hilfe::{frame, game, run};
 use skald_core::{assets::Assets, script::Game};
+use support::{frame, game, run};
 
 const TALK: &str = "== start\nWren: The lamp went out.\n+ I will look.\n    -> end\n";
 const CAST: &str = "[Wren]\nname = \"Wren\"\nentity = \"wren\"\n[Hero]\nplayer = true\nentity = \"hero\"\n";

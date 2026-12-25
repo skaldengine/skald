@@ -1,5 +1,3 @@
-"""Knochen von Umhang und Rock und die Gewichte aller Teile"""
-
 import os
 
 import numpy as np
@@ -11,7 +9,6 @@ from sdf import F, st
 DIR = held_tuch.DIR
 
 
-# ---------------- Skelett: Umhang nach der Simulation, Rock nach den Beintaschen
 def tuch(n):
     d = np.load(os.path.join(DIR, "tuch_%s.npz" % n))
     return d["P"].astype(F)
@@ -19,7 +16,7 @@ def tuch(n):
 
 def schoss_r(y):
     v = (0.985 - y) / 0.42
-    return 0.196 + 0.066 * v, 0.172 + 0.050 * v  # Halbachsen der Beintaschen auf Höhe y
+    return 0.196 + 0.066 * v, 0.172 + 0.050 * v
 
 
 def schoss(th, y, off=0.0):
@@ -60,9 +57,7 @@ def skelett():
 skelett()
 
 
-# ---------------------------------------------------------------- Gewichte
 def fest(P, **k):
-    """feste Mischung: fest(P, clav_r=.4, arm_r=.6)"""
     J = np.zeros((len(P), 4), np.uint8)
     W = np.zeros((len(P), 4), F)
     for i, (n, w) in enumerate(k.items()):
@@ -73,13 +68,10 @@ def fest(P, **k):
 
 def starr(c, n, namen, k=0.05):
     J, W = R.weights(np.atleast_2d(c).astype(F), namen, k)
-    return np.repeat(J, n, 0), np.repeat(W, n, 0)  # je Platte (Mitte c) ein Satz für n Ecken
+    return np.repeat(J, n, 0), np.repeat(W, n, 0)
 
 
 def rock_w(P):
-    """Beintaschen, Rock und was daran hängt: oben an der Hüfte, darunter am Oberschenkel der eigenen Seite, vorn und
-    hinten in der Mitte weich gemischt.
-    Der Stoff der Maschine schwingt höchstens gut 40 Grad aus, im Sprint stieße der Schenkel hindurch"""
     P = np.atleast_2d(P)
     n = len(P)
     t = 0.88 * st(0.955, 0.74, P[:, 1])
@@ -90,7 +82,6 @@ def rock_w(P):
 
 
 def schurz_w(P):
-    """Schurz: geht mit dem Rock, sein freies Ende schwingt am Stoff (vordere Knochenreihe)"""
     P = np.atleast_2d(P)
     J, W = rock_w(P)
     JS, WS = R.sheet_weights("skirt", np.zeros(len(P), F), np.clip((0.985 - P[:, 1]) / 0.50, 0, 1), True)
@@ -98,7 +89,6 @@ def schurz_w(P):
 
 
 def am(p):
-    """starres Teil: überall die Gewichte seiner Mitte"""
     J, W = rock_w(np.asarray(p, F))
     return lambda P: (np.repeat(J, len(P), 0), np.repeat(W, len(P), 0))
 

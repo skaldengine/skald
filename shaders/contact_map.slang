@@ -1,29 +1,23 @@
-// Karte des Bodens rund um die Kamera: Höhe, Neigung, Mischung der Lagen und wie nah etwas darauf steht.
-// Zwei Karten, nah und fern, liegen wie der Regenschutz (roof.slang) als endlose Kacheln in der Welt.
-// Gegenstück: crates/skald-render/src/frame/contact.rs
 #pragma once
 #include "common.slang"
 
 static const float NO_GROUND = -1e4;
 
-/// Was an einer Stelle der Boden ist
 struct Foot {
     float y;
-    float near; // 1 = hier steht etwas, 0 = nichts im Umkreis
+    float near;
     float3 n;
-    float4 color; // Mischung der Lagen, wie die Ecken des Geländes sie tragen
+    float4 color;
     uint mat;
 };
 bool contact_covers(Scene f, float2 xz, float size) {
     float2 d = abs(xz - f.cam.xz);
     return max(d.x, d.y) < size * .47;
 }
-/// Wie viel eine Karte dieser Kante hier zählt: Sie wandert mit der Kamera, deshalb läuft sie am Rand aus
 float contact_share(Scene f, float2 xz, float size) {
     float2 d = abs(xz - f.cam.xz);
     return smoothstep(size * .47, size * .40, max(d.x, d.y));
 }
-/// Nur Höhe und Nähe, für die billige erste Frage. x = NO_GROUND: kein Boden bekannt
 float2 contact_height(Scene f, float2 xz) {
     View<Contact> c = view(f.contact);
     float k = contact_share(f, xz, c.size.x);
@@ -34,11 +28,9 @@ float2 contact_height(Scene f, float2 xz) {
         if (k <= 0) return h;
     }
     float2 n = map(c.height).SampleLevel(S_REPEAT, xz / c.size.x, 0).xy;
-    // Mit „kein Boden“ mischt sich nichts
     if (k < 1 && min(h.x, n.x) <= NO_GROUND * .5) return k > .5 ? n : h;
     return lerp(h, n, k);
 }
-/// Alles über den Boden an dieser Stelle. Nur dort fragen, wo contact_height etwas fand
 Foot contact_foot(Scene f, float2 xz, float2 h) {
     View<Contact> c = view(f.contact);
     bool near = contact_covers(f, xz, c.size.x);
@@ -50,7 +42,6 @@ Foot contact_foot(Scene f, float2 xz, float2 h) {
     float2 e = image(tilt).SampleLevel(S_REPEAT, u, 0).xy * 2 - 1;
     o.n = normalize(float3(e.x, sqrt(saturate(1 - dot(e, e))), e.y));
     o.color = image(near ? c.color : c.far_color).SampleLevel(S_REPEAT, u, 0);
-    // Nummern mischen sich nicht: genau eine Zelle lesen
     float2 id = image(tilt).SampleLevel(S_POINT, frac(u), 0).zw * 255 + .5;
     o.mat = uint(id.x) | uint(id.y) << 8;
     return o;

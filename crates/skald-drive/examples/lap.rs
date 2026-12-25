@@ -1,4 +1,3 @@
-//! Ein Fahrer allein auf einer Strecke, zum Nachsehen: `cargo run --example lap -- tests/ring.toml gt 1.0 [ab bis]`
 use skald_drive::{
     Air, Car, CarDesc, Surfaces,
     car::Help,
@@ -40,7 +39,6 @@ fn main() {
     car.help = Help { abs: 1.0, traction: 1.0, stability: 0.4, steer: 0.0 };
     let mut pilot = Pilot::new(mood, 1);
     let (mut way, mut was) = (0.0, None::<f32>);
-    // Was Fahrer und Auto je Bild kosten
     let (mut think, mut roll, mut n) = (Duration::ZERO, Duration::ZERO, 0);
     for k in 0..60 * 240 {
         let t = Instant::now();

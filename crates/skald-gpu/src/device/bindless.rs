@@ -1,4 +1,3 @@
-//! Ein Descriptor-Set für alles: Plätze für Bilder, feste Sampler und die Raytracing-Welt.
 use super::{Gpu, Image};
 use anyhow::{Result, ensure};
 use ash::vk;
@@ -35,7 +34,6 @@ impl Room {
     }
 }
 
-/// Freie Nummern in einem der beiden Bilder-Felder
 pub(super) struct Slots {
     pub free: Vec<u32>,
     next: u32,
@@ -52,7 +50,6 @@ impl Slots {
             None => self.row(1),
         }
     }
-    /// So viele hintereinander
     fn row(&mut self, n: u32) -> Result<u32> {
         ensure!(n <= self.most - self.next, "{}", self.full);
         self.next += n;
@@ -66,7 +63,6 @@ pub(super) struct Bindless {
     pub set: vk::DescriptorSet,
 }
 impl Bindless {
-    /// `world`: mit Platz für die Raytracing-Welt
     pub fn new(dev: &ash::Device, room: Room, world: bool) -> Result<Self> {
         let all = vk::ShaderStageFlags::ALL;
         let mut bindings = vec![
@@ -122,8 +118,6 @@ impl Bindless {
         }
     }
 
-    /// Feste Sampler. Reihenfolge muss zu shaders/common.slang passen.
-    /// Den kleinsten statt des mittleren Werts gibt es nur mit `minmax`
     pub fn samplers(&self, dev: &ash::Device, minmax: bool) -> Result<()> {
         let lin = vk::Filter::LINEAR;
         let near = vk::Filter::NEAREST;
@@ -175,11 +169,9 @@ impl Bindless {
 }
 
 impl Gpu {
-    /// Zusammenhängende Nummern, auch wenn andere Threads gleichzeitig Bilder anlegen.
     pub fn reserve_images(&self, n: u32) -> Result<u32> {
         self.sampled.lock().row(n)
     }
-    /// Ein Bild zusätzlich unter einer festen Nummer eintragen: 0 oder aus `reserve_images`.
     pub fn fixed_image(&self, img: &Image, slot: u32) {
         let layout = vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL;
         self.write_image(0, slot, vk::DescriptorType::SAMPLED_IMAGE, img.view, layout);

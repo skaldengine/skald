@@ -1,7 +1,7 @@
-mod hilfe;
+mod support;
 
-use hilfe::game;
 use skald_core::{assets::Assets, script::Game};
+use support::game;
 
 const WHY: &str = "does not name a file of the game";
 const SCRIPT: &str = r#"

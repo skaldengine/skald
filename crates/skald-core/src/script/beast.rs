@@ -1,4 +1,3 @@
-//! Tiere für Skripte: Gangart, Füße, Reiten. Dazu das Sitzen in Fahrzeugen.
 use super::{
     R,
     access::{V3, attempt, with},
@@ -12,7 +11,6 @@ use crate::{
 use glam::Vec3;
 use mlua::{Table, UserDataFields, UserDataMethods, Value};
 
-/// `nil`: das des Autos, `false`: keines, oder `{ at, tilt, radius, round }`
 fn wheel(v: Value) -> R<Wheel> {
     match v {
         Value::Nil | Value::Boolean(true) => Ok(Wheel::Own),
@@ -27,16 +25,13 @@ fn wheel(v: Value) -> R<Wheel> {
     }
 }
 pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
-    // "stand", "walk", "amble", "trot", "canter", "gallop", "air", bei anderen Figuren nil
     info(f, "pace", |e| {
         e.and_then(|e| e.char.as_ref()).filter(|c| c.anim.rig.beast.is_some()).map(|c| c.anim.beast.pace())
     });
-    // Kanter und Galopp: Greift das linke Vorderbein zuletzt vor?
     info(f, "lead", |e| {
         let c = e.and_then(|e| e.char.as_ref()).filter(|c| c.anim.rig.beast.is_some());
         c.map(|c| if c.anim.beast.left_lead() { "left" } else { "right" })
     });
-    // Was es trägt: Schwimmt es gerade, und kann es das?
     info(f, "swimming", |e| e.and_then(|e| e.char.as_ref()).is_some_and(|c| c.stance.float));
     info(f, "swims", |e| e.and_then(|e| e.char.as_ref().and_then(|c| c.draft(e.scale.x))).is_some());
     info(f, "winged", |e| {
@@ -44,20 +39,17 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
         beast.is_some_and(|p| p.wings.is_some())
     });
     info(f, "stride", |e| e.and_then(|e| e.char.as_ref()).map_or(0.0, |c| c.anim.beast.phase()));
-    // Tier, auf dem die Figur sitzt, auch schon beim Aufsteigen
     f.add_field_method_get("mounted", |lua, t| {
         let id = with(lua, |w| w.get(t.0).and_then(|e| e.char.as_ref()).and_then(|c| c.mount).map(|m| m.on))?;
         id.map_or(Ok(Value::Nil), |id| handle(lua, id))
     });
     f.add_field_method_get("rider", |lua, t| with(lua, |w| w.rider(t.0))?.map_or(Ok(Value::Nil), |id| handle(lua, id)));
-    // Wo ein Reiter säße, nil ohne Sattel
     info(f, "saddle", |e| {
         let (e, c) = e.and_then(|e| Some((e, e.char.as_ref()?)))?;
         let (bone, d) = c.saddle()?;
         let (q, p) = c.anim.global[bone];
         Some(V3(p + q * (d.at * e.scale.x)))
     });
-    // 0 = steht daneben, 1 = sitzt fest im Sattel
     info(f, "seated", |e| e.and_then(|e| e.char.as_ref()).and_then(|c| c.mount).map_or(0.0, |m| m.k));
 }
 pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
@@ -65,7 +57,6 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
         let on = on.borrow::<Ent>()?.0;
         attempt(lua, |w| w.mount(t.0, on, seconds.unwrap_or(1.7)).map_err(err))
     });
-    // In ein Ding setzen: { at, yaw, legs = { vor, unter }, out, seconds, wheel = { at, tilt, radius, round } }
     m.add_method("sit", |lua, t, (on, o): (mlua::AnyUserData, Option<Table>)| {
         let on = on.borrow::<Ent>()?.0;
         let o = o.map_or_else(|| lua.create_table(), Ok)?;
@@ -86,7 +77,6 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
         let seconds = o.get::<Option<f32>>("seconds")?.unwrap_or(0.9);
         attempt(lua, |w| w.sit(t.0, on, chair, seconds).map_err(err))
     });
-    // Wer sitzt, hält seine Waffe dorthin. nil: Hände ans Lenkrad
     m.add_method("sit_aim", |lua, t, dir: Option<V3>| {
         with(lua, |w| {
             let c = w.get_mut(t.0).and_then(|e| e.char.as_mut());
@@ -103,9 +93,7 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
         };
         with(lua, |w| w.dismount(t.0, seconds.unwrap_or(1.3), side))
     });
-    // Aus dem Sattel springen oder fliegen, mit dem Schwung des Tiers und dazu `push`
     m.add_method("unseat", |lua, t, push: Option<V3>| with(lua, |w| w.unseat(t.0, push.map_or(Vec3::ZERO, |p| p.0))));
-    // Welche Hände an den Zügeln bleiben, während eine Animation den Oberkörper führt
     m.add_method("reins", |lua, t, hands: String| {
         let hands = match &hands[..] {
             "both" => Reins::Both,
@@ -119,7 +107,6 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
             }
         })
     });
-    // Alle Füße: wo die Zehen wirklich sind und ob der Fuß gerade steht. Damit misst man Rutschen und Einsinken.
     m.add_method("feet", |lua, t, ()| {
         let feet = attempt(lua, |w| match w.get(t.0).and_then(|e| e.char.as_ref().map(|c| (c, e.scale.x))) {
             Some((c, s)) => Ok(c.anim.soles(s)),

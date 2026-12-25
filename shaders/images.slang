@@ -68,7 +68,6 @@ uint2 image_size(uint id) { return 512u << (id >> 16); }
 [ForceInline] Texture2D<float4> image(uint id) { return T2[NonUniformResourceIndex(id)]; }
 [ForceInline] Texture2D<float4> map(uint id) { return T2[id]; }
 [ForceInline] Texture3D<float4> noise_volume() { return T3[0]; }
-/// Kante einer Textur in Punkten. Feine Stufen können fehlen, deshalb steht die Größe nirgends fest
 float tex_size(uint id) {
     uint w, h;
     T2[NonUniformResourceIndex(id)].GetDimensions(w, h);
@@ -81,5 +80,4 @@ uint2 image_size(uint id) {
 }
 #include "image_access.slang"
 #endif
-/// Stufe, in der die Textur etwa so viele Punkte breit ist
 float tex_level(uint id, float px) { return max(0, log2(tex_size(id) / px)); }

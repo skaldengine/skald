@@ -1,7 +1,3 @@
-"""Rechnet Rauch, Brand und Explosion mit Mantaflow und schreibt sie als Bilderfolge von Volumen.
--> cache/effekte_sim/<name>.vol, dieselbe Form wie assets/fire.vol: je Punkt Hitze und Ruß, je 1 Byte
-blender -b --python art/lab/effekte/volumen.py -- <explosion|smoke|blaze> [Auflösung]"""
-
 import json, os, struct, sys
 import bpy
 import numpy as np
@@ -10,7 +6,6 @@ import openvdb as vdb
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../.."))
 art = sys.argv[sys.argv.index("--") + 1 :]
 name, res = art[0], int(art[1]) if len(art) > 1 else 96
-# Kasten in Metern (Breite, Höhe), Bilder: erstes, Anzahl, Schritt, Überblendung für die Schleife, Punkte im Ergebnis
 ARTEN = {
     "explosion": dict(kasten=(2.4, 2.1), bilder=(2, 48, 1, 0), punkte=(72, 64)),
     "smoke": dict(kasten=(1.6, 4.2), bilder=(110, 48, 2, 14), punkte=(48, 128)),
@@ -95,7 +90,6 @@ def quellen():
 
 
 def laden():
-    """Bilder × (x, y, z) × 2: Hitze, Ruß. Fehlt ein Gitter in einem Bild, ist dort nichts"""
     bilder = [F0 + (i - X) * SCHRITT for i in range(N + X)]
     aus, klein = [], (A["punkte"][0], A["punkte"][0], A["punkte"][1])
     for b in bilder:
@@ -106,12 +100,11 @@ def laden():
         for k, g in enumerate(("flame", "density")):
             if g in gitter:
                 gitter[g].copyToArray(v[k], ijk=(0, 0, 0))
-        aus.append(kleiner(v, klein).astype(np.float32))  # gleich hier, sonst reicht der Speicher nicht
+        aus.append(kleiner(v, klein).astype(np.float32))
     return np.stack(aus)
 
 
 def kleiner(v, ziel):
-    """Mittelt ein Volumen (…, x, y, z) auf die gewünschte Größe"""
     for achse, n in zip((-3, -2, -1), ziel):
         alt = v.shape[achse]
         rand = np.linspace(0, alt, n + 1)
@@ -127,14 +120,13 @@ def schreiben():
     v = laden()
     print("Hitze max", v[:, 0].max(), "Ruß p99.9", np.percentile(v[:, 1], 99.9), v.shape, flush=True)
     schleife = v[X:].copy()
-    for k in range(X):  # das Ende geht in die Bilder vor dem Anfang über
+    for k in range(X):
         t = (k + 1) / (X + 1)
         w = np.sqrt([1 - t, t])
         w /= w.sum()
         schleife[N - X + k] = schleife[N - X + k] * w[0] + v[k] * w[1]
     schleife[:, 0] = np.clip(schleife[:, 0] / max(np.percentile(schleife[:, 0], 99.95), 1e-3), 0, 1)
     schleife[:, 1] = np.clip(schleife[:, 1] / max(np.percentile(schleife[:, 1], 99.8), 1e-3), 0, 1) ** 0.75
-    # nach Engine-Achsen: Vulkan liest (z, y, x), y oben, z = −y von Blender
     e = np.transpose(schleife, (0, 3, 4, 2, 1))[:, ::-1]
     b, h = B / 2, H
     kopf = json.dumps(dict(size=[A["punkte"][0], A["punkte"][1], A["punkte"][0]], frames=N, loop=X > 0,

@@ -1,6 +1,3 @@
-//! Strömendes Feuer und Rauch in der Nähe, siehe shaders/flow_*.slang: Ein kleines Gitter je Brand rechnet Luft, Hitze
-//! und Rauch, die Wände darin finden Strahlen. Ohne Feuer in der Nähe kostet es nichts. Auf einem geteilten Bildschirm
-//! rechnet es einmal und wird für jede Kamera gezeichnet.
 mod budget;
 mod slot;
 
@@ -16,10 +13,8 @@ use glam::Vec3;
 use skald_gpu::{Cmd, Image, ImageDesc, Pipe, Pipelines};
 use slot::{GridGpu, Slot, cells};
 
-/// Wie viele Sekunden ohne Feuer die Bilder noch bleiben
 const KEEP: f32 = 20.0;
 
-/// Gegenstück: `Push` in shaders/flow_types.slang
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct Push {
@@ -32,7 +27,6 @@ struct Push {
     n: u32,
     turn: u32,
     depth: u32,
-    /// Siehe `Glass::side`
     pane: u32,
     size: [u32; 2],
     every: u32,
@@ -51,7 +45,6 @@ struct Pipes {
     view: Pipe,
     draw: Pipe,
 }
-/// Ein Bild an einem der vier Plätze eines Rechenschritts
 #[derive(Clone, Copy)]
 enum Arg<'a> {
     No,
@@ -79,9 +72,7 @@ pub struct Flow {
     level: Level,
     budget: Budget,
     slots: Vec<Slot>,
-    /// Platz und Stelle in der Liste des Spiels für alles, was in diesem Bild strömt
     now: Vec<(usize, usize)>,
-    /// Dasselbe auf der Karte, nur was schon zu sehen ist
     seen: (u64, u32),
     img: Option<Image>,
     idle: f32,
@@ -119,11 +110,9 @@ impl Flow {
     pub fn any(&self) -> bool {
         self.seen.1 > 0
     }
-    /// Adresse der Gitter und ihre Zahl, für Teilchen, die darin mitziehen
     pub fn air(&self) -> (u64, u32) {
         self.seen
     }
-    /// Ein Bild weiter. `dt`: Sekunden für die Teilchen, `fresh`: eine andere Welt
     pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, how: (Level, bool), dt: f32, fresh: bool) -> Result<()> {
         let (level, live) = how;
         if level != self.level {
@@ -176,7 +165,6 @@ impl Flow {
         }
         Ok(())
     }
-    /// Bildpunkte je Kante, die sich einen Blick durch den Rauch teilen, und die Größe des Bildes dafür
     fn grain(&self, x: &Ctx) -> (u32, [u32; 2]) {
         let every = if self.level == Level::Ultra { 1 } else { 2 };
         (every, x.t.res.map(|r| r.div_ceil(every)))
@@ -190,7 +178,6 @@ impl Flow {
         }
         Ok(())
     }
-    /// Die Gitter `turn` rechnen nebeneinander, damit sie sich das Warten zwischen den Schritten teilen
     fn step(&mut self, cmd: &mut Cmd, x: &Ctx, turn: &[usize]) {
         let v = x.v;
         cmd.scope("flow", |cmd| {
@@ -227,7 +214,6 @@ impl Flow {
                 let (a, b) = (s.at, 1 - s.at);
                 [Read(&s.light[a]), Write(&s.light[b]), Read(&s.stuff[b]), No]
             });
-            // Lesen darf danach jeder: die Teilchen, der Blick hindurch
             for (k, _) in &todo {
                 let s = &self.slots[*k];
                 cmd.sampled(&[&s.vel[1 - s.at], &s.stuff[1 - s.at], &s.light[1 - s.at]]);
@@ -267,7 +253,6 @@ impl Flow {
         let depth = x.t.depth[x.cur].tex;
         Push { f: x.f, g, n, depth, pane, size, every, fine: self.budget.fine, ..Zeroable::zeroed() }
     }
-    /// Der Blick durch den Rauch, bevor die Teilchen gezeichnet werden
     pub fn view(&self, cmd: &mut Cmd, x: &Ctx, pane: u32) {
         let Some(img) = self.img.as_ref().filter(|_| self.any()) else { return };
         cmd.scope("smoke", |cmd| {
@@ -278,7 +263,6 @@ impl Flow {
             cmd.sampled(&[img]);
         });
     }
-    /// Läuft mitten im Zeichnen der Teilchen
     pub fn draw(&self, c: &Cmd, x: &Ctx, pane: u32) {
         let Some(img) = self.img.as_ref().filter(|_| self.any()) else { return };
         c.bind(x.pl.get(self.pipes.draw), &Push { a: img.tex, ..self.push(x, pane) });

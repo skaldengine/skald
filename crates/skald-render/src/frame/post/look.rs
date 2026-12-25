@@ -1,4 +1,3 @@
-//! Geschmack des Spielers für die Karte. Gegenstück: shaders/post_look.slang
 use crate::{Look, Vision};
 use bytemuck::{Pod, Zeroable};
 use skald_gpu::HdrSpace;
@@ -20,7 +19,6 @@ pub struct LookGpu {
     paper: f32,
 }
 impl LookGpu {
-    /// `backdrop`: wie matt das Bild hinter einem Menü liegt, 0..1
     pub fn new(l: &Look, backdrop: f32, hdr: Option<HdrSpace>) -> Self {
         Self {
             bloom: l.bloom.max(0.0),
@@ -37,7 +35,6 @@ impl LookGpu {
             paper: l.hdr.paper.max(40.0),
         }
     }
-    /// Braucht das fertige Bild noch den letzten Schritt?
     pub fn last_step(&self) -> bool {
         self.vision != Vision::Off as u32 || self.hdr != 0 || self.gamma != 1.0
     }

@@ -1,22 +1,17 @@
-//! Welche Stücke gerade zu sehen sind: um die Kamera die feinen, nach außen immer gröbere. Wie bei einer Landschaft
-//! bleibt das grobe stehen, bis alle acht feineren da sind.
 use crate::{cell::Key, desc::BlocksDesc};
 use glam::{IVec3, Vec3};
 use std::collections::HashSet;
 
-/// Stücke, deren Netz schon da ist, auch die leeren
 pub type Known = HashSet<Key>;
 
 #[derive(Clone, Debug)]
 pub struct Ring {
-    /// Bis hierher reicht die feinste Stufe, jede weitere doppelt so weit
     pub near: f32,
     pub far: f32,
     pub top: u8,
     height: i32,
 }
 impl Ring {
-    /// `quality`: 1 = wie in der Datei
     pub fn new(d: &BlocksDesc, quality: f32) -> Self {
         let near = d.near * quality.clamp(0.5, 2.0);
         let far = d.far.max(near);
@@ -51,7 +46,6 @@ impl Ring {
         let one = move |i: i32| Key::new(k.level - 1, k.at() * 2 + IVec3::new(i & 1, i >> 1 & 1, i >> 2));
         (0..8).map(one).filter(|k| self.is_in(*k))
     }
-    /// `draw`: was zu zeichnen ist, lückenlos und ohne Überlappung. `want`: was fehlt, Wichtigstes zuerst
     pub fn select(&self, eye: Vec3, known: &Known, draw: &mut Vec<Key>, want: &mut Vec<Key>) {
         draw.clear();
         let mut miss: Vec<(f32, Key)> = vec![];
@@ -71,12 +65,10 @@ impl Ring {
             }
             draw.push(k);
         }
-        // Grob vor fein, dann nah vor fern
         miss.sort_by(|a, b| b.1.level.cmp(&a.1.level).then(a.0.total_cmp(&b.0)).then(a.1.cmp(&b.1)));
         want.clear();
         want.extend(miss.iter().map(|m| m.1));
     }
-    /// Stücke, die bleiben sollen, obwohl sie gerade niemand zeichnet: Eltern von etwas und alles knapp außerhalb
     pub fn keep(&self, k: Key, eye: Vec3) -> bool {
         if k.level == self.top {
             k.away(eye) <= self.far * 1.2

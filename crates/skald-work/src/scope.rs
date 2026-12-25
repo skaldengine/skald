@@ -1,22 +1,14 @@
-//! Wo die Zeit eines Bildes bleibt: benannte Abschnitte, ineinander geschachtelt. Jeder Thread misst für sich, und nur,
-//! wenn ihn jemand beobachtet (`begin`). Ein Abschnitt kostet zwei Blicke auf die Uhr, rund 60 ns.
 use crate::{Clock, alloc::seen, lanes};
 use std::cell::{Cell, RefCell};
 
-/// Ein Abschnitt eines Bildes
 #[derive(Clone, Debug, PartialEq)]
 pub struct Part {
     pub name: &'static str,
-    /// Wie tief er in anderen steckt, 0 = ganz außen. Seine Teile folgen direkt auf ihn
     pub depth: usize,
     pub calls: u32,
-    /// Zeit samt seiner Teile
     pub ms: f32,
-    /// Zeit ohne seine Teile
     pub own_ms: f32,
-    /// Was andere Threads währenddessen für ihn rechneten, zusammen
     pub helped_ms: f32,
-    /// Angeforderter Speicher samt seiner Teile
     pub allocs: u32,
     pub bytes: u64,
 }
@@ -39,9 +31,7 @@ struct Open {
 #[derive(Default)]
 struct Book {
     clock: Clock,
-    /// Das wievielte Bild. Ein Abschnitt aus einem früheren schließt hier nichts mehr
     frame: u32,
-    /// Der erste ist das ganze Bild
     nodes: Vec<Node>,
     open: Vec<Open>,
 }
@@ -50,16 +40,13 @@ thread_local! {
     static BOOK: RefCell<Book> = RefCell::default();
 }
 
-/// Wird dieser Thread gerade beobachtet?
 #[inline]
 pub fn watching() -> bool {
     ON.with(Cell::get)
 }
-/// Ab hier zählt alles auf diesem Thread zu einem neuen Bild
 pub fn begin(clock: Clock) {
     begin_as("frame", clock);
 }
-/// Dasselbe mit einem anderen Namen für das Ganze
 pub fn begin_as(name: &'static str, clock: Clock) {
     BOOK.with_borrow_mut(|b| {
         b.clock = clock;
@@ -69,7 +56,6 @@ pub fn begin_as(name: &'static str, clock: Clock) {
             b.nodes.push(Node::default());
         }
         b.nodes[0].name = name;
-        // Die Knoten bleiben, so fordert ein eingespieltes Bild keinen Speicher an
         for n in &mut b.nodes {
             (n.calls, n.ns, n.helped, n.allocs, n.bytes) = (0, 0, 0, 0, 0);
         }
@@ -78,13 +64,11 @@ pub fn begin_as(name: &'static str, clock: Clock) {
     });
     ON.set(true);
 }
-/// Das Bild ist zu Ende. Seine Abschnitte in der Reihenfolge, in der sie zum ersten Mal vorkamen, `[0]` ist das Ganze
 pub fn end() -> Vec<Part> {
     let mut out = vec![];
     end_into(&mut out);
     out
 }
-/// Dasselbe in eine Liste, die es schon gibt. Ihr alter Inhalt geht
 pub fn end_into(out: &mut Vec<Part>) {
     out.clear();
     if ON.replace(false) {
@@ -96,17 +80,14 @@ pub fn end_into(out: &mut Vec<Part>) {
         });
     }
 }
-/// Einen Abschnitt betreten, er endet mit dem Wert
 #[must_use = "the part ends when this value is dropped"]
 #[inline]
 pub fn enter(name: &'static str) -> Scope {
     Scope(watching().then(|| BOOK.with_borrow_mut(|b| b.enter(name))))
 }
-/// Der Abschnitt, in dem dieser Thread gerade steckt
 pub(crate) fn current() -> Option<&'static str> {
     watching().then(|| BOOK.with_borrow(|b| b.open.last().map(|o| b.nodes[o.node].name))).flatten()
 }
-/// Andere Threads haben gerade so lange für den laufenden Abschnitt gerechnet
 pub(crate) fn helped(ns: u64) {
     if watching() {
         BOOK.with_borrow_mut(|b| {
@@ -120,7 +101,6 @@ pub struct Scope(Option<u32>);
 impl Drop for Scope {
     #[inline]
     fn drop(&mut self) {
-        // Zwischendurch kann das Bild geendet haben, dann ist der Abschnitt schon zu
         if let Some(f) = self.0
             && watching()
         {
@@ -153,7 +133,6 @@ impl Book {
         self.frame
     }
     fn leave(&mut self) {
-        // Außen bleibt offen, bis das Bild endet
         let Some(o) = self.open.pop() else { return };
         let (now, mem) = (self.clock.now(), seen());
         let ns = now.saturating_sub(o.at);

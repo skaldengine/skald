@@ -1,11 +1,7 @@
-//! Eine Straße sucht sich ihren Weg: am Hang entlang, in Kehren hinauf, um Seen herum. A* auf einem groben Raster. Zum
-//! Zustand gehört die Richtung: So kostet eine Kurve etwas, und keine ist enger als eine Kehre. Und wie hoch die Straße
-//! über oder unter dem Boden liegt: In der Kehre darf sie kurz zurückbleiben, einen Berg hinauf nicht.
 use glam::Vec2;
 use rayon::prelude::*;
 use std::{cmp::Reverse, collections::BinaryHeap};
 
-/// Züge wie beim Springer im Schach, der Reihe nach im Kreis: 16 Richtungen
 const MOVES: [(i32, i32); 16] = [
     (1, 0),
     (2, 1),
@@ -24,29 +20,19 @@ const MOVES: [(i32, i32); 16] = [
     (1, -1),
     (2, -1),
 ];
-/// Höchstens so viele Punkte je Seite
 const MOST: f32 = 180.0;
-/// Was ein Meter Straße zusätzlich kostet, die einen Meter über oder unter dem Boden liegt. Wächst mit dem Quadrat
 const EARTH: f32 = 0.07;
-/// Mehr Einschnitt oder Damm als so viele Meter gibt es nur, wenn es sonst keinen Weg gibt
 const DEEPEST: f32 = 16.0;
-/// Stufen dieses Abstands, nach oben und unten je drei, gelten als verschiedene Zustände
 const LAYER: f32 = 4.0;
 const LAYERS: usize = 7;
 const STATES: usize = MOVES.len() * LAYERS;
-/// Ein Meter Brücke
 const BRIDGE: f32 = 7.0;
-/// Kurven um eine und um zwei Richtungen, in Schritten des Rasters
 const BENDS: [f32; 3] = [0.0, 0.12, 0.7];
 
-/// Wonach sie sucht
 pub(crate) struct Seek<'a> {
-    /// Höhe des Bodens, Abstand der Punkte
     pub height: &'a (dyn Fn(Vec2, f32) -> f32 + Sync),
     pub wet: &'a (dyn Fn(Vec2) -> bool + Sync),
-    /// Halbe Kante des Landes: Weiter hinaus geht sie nur, wo ihre Punkte liegen
     pub half: f32,
-    /// Größte Steigung als Anteil
     pub grade: f32,
     pub width: f32,
 }
@@ -56,13 +42,11 @@ struct Map {
     nx: usize,
     nz: usize,
     h: Vec<f32>,
-    /// Kosten je Meter: steiler Boden und Wasser
     dear: Vec<f32>,
 }
 #[derive(Clone, Copy)]
 struct State {
     cost: f32,
-    /// Höhe der Straße
     y: f32,
     back: u32,
     done: bool,
@@ -77,7 +61,6 @@ impl Map {
     }
 }
 impl Seek<'_> {
-    /// Punkte zwischen `a` und `b`, ohne diese beiden. `dir`: Richtung, aus der sie kommt, danach die, in der sie ankommt
     pub fn leg(&self, a: Vec2, b: Vec2, dir: &mut Option<usize>) -> Vec<Vec2> {
         let m = self.map(a, b);
         let (from, to) = (m.cell(a), m.cell(b));
@@ -87,8 +70,6 @@ impl Seek<'_> {
         let mut p: Vec<Vec2> = run.iter().map(|s| m.place(s / STATES)).collect();
         let last = p.len() - 1;
         (p[0], p[last]) = (a, b);
-        // Das Raster kennt nur 16 Richtungen: Dazwischen läuft sie in Zacken, die glättet das. Der erste Punkt bleibt
-        // liegen, wenn sie schon eine Richtung hat, sonst zöge ihn die Kurve danach wieder zurück
         let first = if dir.is_some() { 2 } else { 1 };
         for _ in 0..2 {
             let old = p.clone();
@@ -98,7 +79,6 @@ impl Seek<'_> {
         }
         p.truncate(last);
         p.drain(..1);
-        // Zu nah an den Enden knickt die Kurve
         p.retain(|q| q.distance(a).min(q.distance(b)) > m.step * 0.9);
         *dir = Some(facing(b - *p.last().unwrap_or(&a)));
         p
@@ -125,14 +105,12 @@ impl Seek<'_> {
             .collect();
         m
     }
-    /// Ein Zustand ist Punkt × [`STATES`] + Richtung × [`LAYERS`] + Stufe
     fn search(&self, m: &Map, from: usize, to: usize, dir: Option<usize>, deepest: f32) -> Option<Vec<usize>> {
         if from == to {
             return None;
         }
         let grade = self.grade.clamp(0.02, 1.0);
         let goal = m.place(to);
-        // So viel kostet der Rest mindestens
         let rest = |i: usize, y: f32| m.place(i).distance(goal).max((y - m.h[to]).abs() / grade);
         let layer = |off: f32| ((off / LAYER).round() + 3.0).clamp(0.0, (LAYERS - 1) as f32) as usize;
         let mut all = vec![State { cost: f32::MAX, y: 0.0, back: u32::MAX, done: false }; m.h.len() * STATES];
@@ -159,7 +137,6 @@ impl Seek<'_> {
                 return Some(run);
             }
             let (x, z) = ((i % m.nx) as i32, (i / m.nx) as i32);
-            // Aus einem Punkt der Datei geht sie so hinaus, wie sie hineinkam
             let bends = if back == u32::MAX && dir.is_some() { 3 } else { 5 };
             for by in [0, 1, 15, 2, 14].into_iter().take(bends) {
                 let e = (d + by) % MOVES.len();
@@ -191,12 +168,10 @@ impl Seek<'_> {
         None
     }
 }
-/// Die Richtung, die am besten passt
 fn facing(v: Vec2) -> usize {
     let fit = |d: &usize| Vec2::new(MOVES[*d].0 as f32, MOVES[*d].1 as f32).normalize().dot(v);
     (0..MOVES.len()).max_by(|a, b| fit(a).total_cmp(&fit(b))).unwrap_or(0)
 }
-/// So viele Richtungen liegen dazwischen
 fn turn(a: usize, b: usize) -> usize {
     let d = (a + MOVES.len() - b) % MOVES.len();
     d.min(MOVES.len() - d)
@@ -220,14 +195,11 @@ mod tests {
     }
     #[test]
     fn it_climbs_a_slope_in_bends() {
-        // 47 Prozent bergauf, erlaubt sind zehn
         let hill = |p: Vec2, _: f32| (p.x * 0.47).clamp(-50.0, 50.0);
         let (a, b) = (Vec2::new(-170.0, 0.0), Vec2::new(170.0, 0.0));
         let p = seek(&hill, &|_| false).leg(a, b, &mut None);
         let all: Vec<Vec2> = [a].into_iter().chain(p).chain([b]).collect();
-        // Hundert Meter Höhe brauchen einen Kilometer
         assert!(length(&all) > 950.0, "{}", length(&all));
-        // Nirgends muss sie tief in den Berg
         let d = crate::desc::SplineDesc {
             kind: crate::desc::SplineKind::Road,
             rows: all.iter().map(|p| format!("{} {}\n", p.x, p.y)).collect(),

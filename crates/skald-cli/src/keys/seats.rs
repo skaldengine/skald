@@ -1,4 +1,3 @@
-//! Dieselben Eingaben noch einmal je Gerät: Tastatur, ihre zweite Hälfte und bis zu vier Controller.
 use super::Keys;
 use glam::Vec2;
 use skald_core::{
@@ -11,7 +10,6 @@ impl Keys {
     fn on(&self, taps: &HashSet<String>, key: &str) -> bool {
         self.held.contains(key) || taps.contains(key)
     }
-    /// Alle Plätze. Dass eine Taste einrastet, gibt es hier nicht: Das wäre für jeden Spieler etwas anderes
     pub(super) fn seats(&self, taps: &HashSet<String>, s: &Settings, dt: f32) -> Arc<[Seat; SEATS.len()]> {
         let mut all = [Seat::default(); SEATS.len()];
         let second: HashSet<&str> = s.actions.list.iter().flat_map(|a| &a.keys2).map(|k| &k[..]).collect();
@@ -20,7 +18,6 @@ impl Keys {
         for b in self.map.binds.iter().filter(|b| b.device == Device::Keys && !second.contains(&b.key[..])) {
             first.press(b.bit, b.pull, self.on(taps, &b.key) as u32 as f32);
         }
-        // Gehen heißt halten: ein kurzer Drücker zählt nicht als Schritt
         let held = |bit: Bits| {
             let mut l = self.map.binds.iter().filter(|b| b.device == Device::Keys && !second.contains(&b.key[..]));
             l.any(|b| b.bit == bit && self.held.contains(&b.key))
@@ -51,7 +48,6 @@ impl Keys {
         }
         Arc::new(all)
     }
-    /// Die Tasten aus `keys2`
     fn half(&self, taps: &HashSet<String>, s: &Settings, seat: &mut Seat) {
         for (k, a) in s.actions.list.iter().enumerate() {
             for key in &a.keys2 {
@@ -61,7 +57,6 @@ impl Keys {
         let held = |n: &str| s.actions.get(n).is_some_and(|a| a.keys2.iter().any(|k| self.held.contains(k)));
         seat.mv = way(["left", "right", "up", "down"].map(held));
     }
-    /// Für alle zusammen zählt auch die zweite Hälfte der Tastatur
     pub(super) fn second(&self, taps: &HashSet<String>, s: &Settings, i: &mut Input) {
         let mut seat = Seat::default();
         self.half(taps, s, &mut seat);

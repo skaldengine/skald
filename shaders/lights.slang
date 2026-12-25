@@ -1,4 +1,3 @@
-// Lampen auswählen: Aus der Liste der Zelle ziehen einige Lampen Lose, eine davon gewinnt nach ihrem Beitrag am Ort.
 #pragma once
 #include "common.slang"
 #include "lamp_cell.slang"
@@ -6,12 +5,10 @@
 #include "math.slang"
 #include "noise.slang"
 
-/// Lose aus der Liste einer Zelle: `n` Stück, gleichmäßig über die Stärke verteilt. Kurze Listen kommen ganz dran
 struct Draw {
-    uint at, most, i, k, n; // Anfang und Länge der Liste, Stelle darin, Los, Zahl der Lose
+    uint at, most, i, k, n;
     float from, u;
     bool all;
-    /// lots: Lose, r: Zufall
     __init(Cell cell, uint lots, float r) {
         at = cell.at;
         most = cell.n;
@@ -22,7 +19,6 @@ struct Draw {
         from = 0;
         u = r;
     }
-    /// Nächste Lampe und wofür sie steht (1 / Wahrscheinlichkeit)
     [mutating]
     bool next(LampsView g, out uint light, out float weight) {
         light = 0;
@@ -48,7 +44,6 @@ struct Draw {
     }
 };
 
-/// Ein Licht nach Stärke auswählen, dessen Beitrag hochrechnen. e: Beleuchtung der Fläche, noch ohne Schatten
 bool pick_light(Scene f, float3 p, float3 n, inout uint s, out Light l, out float3 dir, out float dist, out float3 e,
     float2 u, uint channels = 255) {
     l = {};
@@ -80,7 +75,6 @@ bool pick_light(Scene f, float3 p, float3 n, inout uint s, out Light l, out floa
     e *= sum / best;
     return true;
 }
-/// So weit muss der Weg zur Lampe frei sein. dist: Entfernung aus pick_light
 float free_way(Light l, float dist) {
     return (l.flags & LF_BARE) != 0 ? 0 : dist - max(max(.03, l.radius * 1.2), l.gap);
 }

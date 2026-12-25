@@ -1,4 +1,3 @@
-//! Szenenwechsel: mit Schnitt und kurzem Warten, oder nahtlos in eine Szene, die schon bereitliegt.
 use super::{Engine, detail::Gaze};
 use anyhow::Result;
 use skald_core::assets::Needs;
@@ -10,9 +9,7 @@ use std::{
 };
 
 impl Engine {
-    /// Was die Szene, ihre Zonen und die nächste Szene brauchen, neu zusammenstellen, wenn sich daran etwas ändert.
     pub(super) fn follow_needs(&mut self) {
-        // Nur Neues melden: Wer den Renderer anfasst, wartet auf das Bild, das vielleicht nebenher entsteht
         if let Some(w) = self.game.water_ahead()
             && !self.flood.as_ref().is_some_and(|f| Arc::ptr_eq(f, &w))
         {
@@ -41,20 +38,16 @@ impl Engine {
         {
             log::warn!("The zones have no far view: {e:#}");
         }
-        // Die Kamera ist zu etwas gesprungen, das noch nicht da ist: lieber kurz warten als Löcher zeigen
         if self.gentle && w.cut && self.stock.lacks(&self.r) {
             self.waiting = Some(Instant::now());
             self.stock.calm(false);
         }
     }
-    /// Die Szene hat neue Dateien oder ist eine andere
     pub(super) fn renew_needs(&mut self, base: Needs) {
         self.base = base;
         self.key = Default::default();
         self.follow_needs();
     }
-    /// Bevor eine Welt mit diesen Modellen entsteht: ihre Maße. Beim Entwickeln kommen Modelle und Bruchstücke nach dem
-    /// Start dazu, oder sie entstehen neu
     #[cfg(feature = "dev")]
     pub fn know(&mut self, models: &std::collections::BTreeSet<String>) -> Result<()> {
         for n in self.a.recut() {
@@ -62,7 +55,6 @@ impl Engine {
         }
         self.a.load_infos(models)
     }
-    /// Hat die Szene gewechselt, alles nachziehen, was auf der Karte liegt. Angekündigtes schon einmal holen.
     pub(super) fn follow_scene(&mut self) -> Result<()> {
         let (now, moved) = {
             let mut w = self.game.world.borrow_mut();
@@ -73,7 +65,6 @@ impl Engine {
             self.backlog.clear();
         }
         if now == self.scene && moved.is_none() {
-            // Dieselbe Szene von vorn: Alles liegt schon auf der Karte, nur Spuren und Figuren sind noch die von eben
             if changed {
                 self.slots.clear(&self.r);
                 self.r.trail_fresh = true;
@@ -110,13 +101,11 @@ impl Engine {
         }
         Ok(())
     }
-    /// Steht die Zeit, holt sonst niemand den Nachschub. Rückgabe: Es ist alles da
     #[cfg(feature = "dev")]
     pub fn arrive(&mut self, limit: Duration) -> Result<bool> {
         self.wait(limit)?;
         Ok(self.waiting.is_none())
     }
-    /// Nachschub für die neue Szene holen, höchstens so lange. Ist alles da, beginnt sie mit einem Schnitt.
     pub(super) fn wait(&mut self, limit: Duration) -> Result<()> {
         let Some(begin) = self.waiting else { return Ok(()) };
         let done = {
@@ -139,7 +128,6 @@ impl Engine {
         let (used, total) = self.gpu.memory();
         log::info!("{what}, graphics memory {} of {} MB", used >> 20, total >> 20);
     }
-    /// Schwarzbild mit einem schmalen Balken, die alte Szene gibt es nicht mehr
     pub(super) fn draw_waiting(
         &mut self,
         begin: Instant,

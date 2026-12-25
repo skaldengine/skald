@@ -1,5 +1,3 @@
-//! `skald example`: die großen Beispielspiele. Die Engine kennt keines davon, was es gibt, steht in `examples.toml`
-//! neben ihr.
 use anyhow::{Context, Result};
 use serde::Deserialize;
 use std::path::Path;
@@ -16,13 +14,10 @@ struct List {
 struct Example {
     name: String,
     about: String,
-    /// Was es auf der Platte braucht
     size: String,
-    /// Wie man es bekommt
     get: String,
 }
 
-/// `home`: Ordner der Engine
 pub fn example(home: &Path) -> Result<String> {
     let f = home.join(FILE);
     let t = std::fs::read_to_string(&f).with_context(|| format!("{} is missing. Unpack Skald again.", f.display()))?;

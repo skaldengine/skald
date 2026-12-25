@@ -1,5 +1,3 @@
-"""Leute von schräg oben in drei Richtungen: stehen, gehen, zuschlagen, rollen. Dazu ihre Köpfe groß für Gespräche."""
-
 import numpy as np
 
 from core import noise, ramp, rgb, sheet
@@ -11,7 +9,6 @@ BLADE = ramp("6f86a8 b9d4e6 ffffff")
 BOOT = ramp("1d1826 3a2c38 5c4444")
 DARK = "160f24"
 
-# style: short, bun oder bald. apron, skirt, scarf, tabard, helm: Farbleiter oder nichts
 PEOPLE = {
     "hero": {
         "skin": SKIN["fair"],
@@ -60,7 +57,6 @@ PEOPLE = {
 
 
 def person(o, way="down", step=0.0, bob=0.0, swing=None, roll=None, lean=0.0, k=1, blink=False):
-    """way: down, up oder side (nach rechts). step: −1 bis 1, swing: 0 bis 1 durch einen Hieb, roll: 0 bis 1"""
     p = Paper(W * k, H * k)
     size = o.get("size", 1.0)
     x, y = (p.x / k - FOOT[0]) / size + FOOT[0], (p.y / k - FOOT[1]) / size + FOOT[1]
@@ -74,7 +70,6 @@ def person(o, way="down", step=0.0, bob=0.0, swing=None, roll=None, lean=0.0, k=
         p.put((r < 1) & (np.sin(a) > 0.45), o["hair"], 0.75 - r * 0.2 - (y - cy) * 0.03, 5 - r * 4)
         p.put((r < 0.8) & (np.abs(np.sin(a - 0.2)) < 0.16), o.get("scarf", legs), 0.8, 5)
         return p.done(0.55, DARK)
-    # Beine
     for n in (-1, 1):
         lift = max(step * n, 0) * 2.0
         fx = mx + (step * n * 3.2 if side else n * 2.5 * wide)
@@ -87,10 +82,8 @@ def person(o, way="down", step=0.0, bob=0.0, swing=None, roll=None, lean=0.0, k=
     by = low - 11.5 + bob
     cx = mx + lean * 0.5
     half = (3.8 if side else 5.0) * wide
-    # Hinterer Arm
     if side:
         arm(p, x, y, o, cx - 0.5 - step * 3.0, by + 2.0, 0.3)
-    # Rumpf, unten etwas weiter
     t = np.clip((y - by + 5) / 10, 0, 1)
     u = (x - cx) / (half * (0.86 + 0.18 * t))
     body = (np.abs(u) < 1) & (y > by - 5) & (y < by + 5)
@@ -108,7 +101,6 @@ def person(o, way="down", step=0.0, bob=0.0, swing=None, roll=None, lean=0.0, k=
         on = (np.abs(x - cx - side * 1.6) < (2.4 if side else 3.4)) & (y > by - 2.6) & (y < by + 7.5)
         p.put(on, o["apron"], 0.62 - (x - cx) * 0.05 - (np.abs(y - by - 2.5) < 0.5) * 0.25, 6)
     p.put(body & (np.abs(y - by - 3.4) < 0.7), BOOT, 0.75, 6)
-    # Arme: beim Hieb zeigt der vordere mit
     if side:
         if swing is None:
             arm(p, x, y, o, cx + 0.5 + step * 3.0, by + 2.4, 0.62)
@@ -147,7 +139,6 @@ def head(p, x, y, o, way, hx, hy, blink):
     p.put(r < 1, skin, shade, 9 - r * 5)
     if side:
         p.put(oval(x, y, hx + 5.8, hy + 1.6, 1.2, 1.1) < 1, skin, 0.7, 7)
-    # Haar: oben eine Kappe mit Stirnfransen, hinten alles
     strand = (noise(x / 1.3, y / 4, 0, 5) - 0.5) * 0.3
     big = oval(x, y, hx - side * 0.6, hy - 0.5, 6.7, 6.3)
     line = hy - 1.4 + np.abs(np.sin((x - hx) * 1.1)) * 1.3
@@ -180,7 +171,6 @@ def head(p, x, y, o, way, hx, hy, blink):
 
 
 def blade(p, x, y, way, swing, mx, by):
-    """Klinge: ein Bogen, der hinter ihr ausläuft"""
     base = {"side": 0.0, "down": np.pi / 2, "up": -np.pi / 2}[way]
     a0 = base - 1.9 + 3.6 * swing
     cx, cy = mx + np.cos(base) * 1.5, by + np.sin(base) * 1.5
@@ -192,7 +182,6 @@ def blade(p, x, y, way, swing, mx, by):
 
 
 def walks(o, ways=("down", "side", "up")):
-    """Stehen und Gehen in jede Richtung, als Liste von Bildern und als Beschreibung"""
     frames, clips = [], {}
 
     def clip(name, some, **more):
@@ -224,7 +213,6 @@ def folk(name):
 
 
 def face(name, k=3):
-    """Kopf und Schultern in doppelter Feinheit auf dunklem Grund, für das Fenster eines Gesprächs"""
     c = person(PEOPLE[name], "down", k=k)[0]
     size = PEOPLE[name].get("size", 1.0)
     n, top = 20 * k, int((FOOT[1] - 30 * size) * k) + 1
@@ -238,7 +226,6 @@ def face(name, k=3):
 
 
 if __name__ == "__main__":
-    # Zum Ansehen: python scripts/flat_art/folk.py aus.png
     import sys
 
     from core import save_color

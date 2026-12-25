@@ -1,10 +1,8 @@
-//! Bilder umrechnen: Deckkraft hinein, Rauheit und Metall zusammen, Höhen zu Normalen.
 use image::{Rgba, RgbaImage, imageops};
 
 fn fit(i: &RgbaImage, w: u32, h: u32) -> RgbaImage {
     if i.dimensions() == (w, h) { i.clone() } else { imageops::resize(i, w, h, imageops::FilterType::Triangle) }
 }
-/// Farbbild mit der Deckkraft aus einem zweiten: aus dessen Durchsichtigkeit, sonst aus der Helligkeit, weiß deckt
 pub fn opaque(base: Option<&RgbaImage>, mask: &RgbaImage) -> RgbaImage {
     let size = |i: &RgbaImage| i.width() as u64 * i.height() as u64;
     let (w, h) = base.filter(|b| size(b) >= size(mask)).unwrap_or(mask).dimensions();
@@ -16,7 +14,6 @@ pub fn opaque(base: Option<&RgbaImage>, mask: &RgbaImage) -> RgbaImage {
     }
     out
 }
-/// Rauheit in Grün und Metall in Blau, wie glTF es will. `flip`: Das erste Bild zeigt Glätte
 pub fn orm(rough: Option<&RgbaImage>, flip: bool, metal: Option<&RgbaImage>) -> RgbaImage {
     let edge = |k: fn(&RgbaImage) -> u32| [rough, metal].into_iter().flatten().map(k).max().unwrap_or(1);
     let (w, h) = (edge(|i| i.width()), edge(|i| i.height()));
@@ -27,11 +24,9 @@ pub fn orm(rough: Option<&RgbaImage>, flip: bool, metal: Option<&RgbaImage>) -> 
         Rgba([255, if flip { 255 - g } else { g }, b, 255])
     })
 }
-/// Höhen statt Normalen: alle Kanäle gleich
 pub fn is_grey(i: &RgbaImage) -> bool {
     i.pixels().all(|p| p[0].abs_diff(p[1]) < 6 && p[1].abs_diff(p[2]) < 6)
 }
-/// Normalen aus Höhen, grün nach oben wie in glTF
 pub fn relief(i: &RgbaImage) -> RgbaImage {
     let (w, h) = i.dimensions();
     let at = |x: u32, y: u32| i.get_pixel(x % w, y % h)[0] as f32 / 255.0;

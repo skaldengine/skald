@@ -1,4 +1,3 @@
-//! Sprünge von selbst finden: von Kanten hinunter, über Lücken, auf niedrige Absätze und über Brüstungen.
 use super::{
     Frame,
     floor::{Cell, Floor},
@@ -10,7 +9,6 @@ use crate::{
 };
 use glam::Vec3;
 
-/// Abstand zweier Sprünge an derselben Kante, und wie viele eine Kachel höchstens hat
 const APART: f32 = 1.4;
 const MOST: usize = 96;
 
@@ -53,18 +51,15 @@ impl Probe<'_> {
     fn cells(&self, k: usize) -> &[Cell] {
         &self.fl.cells[self.fl.column(k)]
     }
-    /// Höchstes Hindernis der Säule zwischen `lo` und `hi`
     fn block(&self, k: usize, lo: f32, hi: f32) -> Option<f32> {
         self.cols.at(k).iter().filter(|s| s.lo < hi && s.hi > lo).map(|s| s.hi).reduce(f32::max)
     }
-    /// Von der Kante `from` nach außen: hinunter oder hinauf, und außerdem hinüber
     fn jump(&self, from: Vec3, away: Vec3) -> [Option<(JumpKind, Vec3)>; 2] {
         let (b, y) = (self.b, from.y);
         let mut down = None;
         let Some(home) = self.column(from) else { return [None; 2] };
         let roof = self.cells(home).iter().filter(|c| (c.y - y).abs() < 0.6).map(|c| c.top).fold(y, f32::max);
         let reach = b.leap.max(if b.drop > 0.0 || b.climb > 0.0 { 1.0 + 2.0 * b.radius } else { 0.0 });
-        // Höchster Punkt, über den der Weg bisher führte
         let mut crest = y;
         let mut gap = false;
         for s in 1..=(reach / self.f.cell) as usize {

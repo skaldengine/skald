@@ -1,11 +1,9 @@
--- Möglichkeiten im Kampf: heran, zuschlagen, umkreisen, zurückweichen
 local squad = require("skald/ai/squad")
 local M = {}
 
 local function foe_dist(me) return if me.foe then dist(me.foe.pos, me.e.pos) else math.huge end
 M.foe_dist = foe_dist
 
--- Auf jemanden zugehen, bis er in Reichweite ist
 function M.close_in(o)
     return {
         name = "close in",
@@ -16,7 +14,6 @@ function M.close_in(o)
         end,
         run = function(me)
             while me.foe do
-                -- Wer ihn sieht, läuft zu ihm, wer nicht, zur letzten Stelle
                 local goal = if me.foe.seen then me.foe.who else me.foe.pos
                 me.e:look(me.foe.who)
                 local fast = foe_dist(me) > (o.walk_below or 5)
@@ -31,7 +28,6 @@ function M.close_in(o)
     }
 end
 
--- Mit Marke zuschlagen. attacks = { { clip, damage, reach = {von, bis}, … }, … } wie bei skald/combat
 function M.strike(attacks, o)
     o = o or {}
     local longest = 0
@@ -46,7 +42,6 @@ function M.strike(attacks, o)
             if not me.foe.seen or d > longest or not f:ready() then return 0 end
             if time.now < (me.rest or 0) then return 0, "catching breath" end
             local prio = 3 - d - (if f.hp < f.max_hp * 0.3 then 1 else 0)
-            -- Wer drängen soll oder schon in der Flanke steht, kommt eher dran
             if me.role == "press" or me.role == "flank" then prio += 1.5 end
             if o.prio then prio += o.prio(me) end
             if not squad.ask(me, me.foe.who, "melee", prio) then return 0, squad.why(me) end
@@ -73,7 +68,7 @@ function M.strike(attacks, o)
                 f:attack(a)
                 me:note("act", a.clip, string.format("%.1f m", d))
                 wait_for(function() return f:ready() or f:dead() end, 4)
-                if f.state == "taumeln" or f:dead() then break end
+                if f.state == "stagger" or f:dead() then break end
             end
             squad.free(me)
             local r = o.rest or { 0.8, 2.2 }
@@ -83,7 +78,6 @@ function M.strike(attacks, o)
     }
 end
 
--- Ohne Marke: den Gegner umkreisen, Abstand halten, ihm in die Seite kommen
 function M.circle(o)
     o = o or {}
     local from, to = (o.range or { 2.8, 4.6 })[1], (o.range or { 2.8, 4.6 })[2]
@@ -112,7 +106,6 @@ function M.circle(o)
                     count = 3,
                 })
                 local p = list[1] and list[math.random(1, #list)]
-                -- Wer auf seine Suche warten musste, hat ihn vielleicht inzwischen verloren
                 if p and foe.alive then
                     me.taken = p.pos
                     e:go_to(p.pos, { speed = o.speed or 1.5, near = 0.3, face = foe })
@@ -127,7 +120,6 @@ function M.circle(o)
     }
 end
 
--- Verletzt: Abstand gewinnen, möglichst hinter etwas
 function M.retreat(o)
     return {
         name = "retreat",
@@ -140,7 +132,6 @@ function M.retreat(o)
         end,
         run = function(me)
             local foe = me.foe.who
-            -- Immer ein Stück weiter weg als jetzt, sonst bliebe er stehen, wenn er gerade weit genug weg ist
             local far = math.max(8, foe_dist(me) + 4)
             local list = me:seek({
                 at = me.e.pos,

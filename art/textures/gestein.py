@@ -1,5 +1,3 @@
-"""Fels, Granit, Mauerwerk und Eis"""
-
 import numpy as np
 
 from .muster import Tile, lerp, rng01, st
@@ -7,7 +5,6 @@ from .speichern import save
 
 
 def rock():
-    """Gebrochener Fels: schräge Bruchflächen in drei Größen, Schichtung, wenige Risse, Flechten in Mulden"""
     T = Tile(4096, 5)
     u, v = T.warp(3, 0.10, 0, 5)
     a, ea, ca = T.facetten(4, 6, 1, 0.9, u, v)
@@ -48,7 +45,6 @@ def rock():
 
 
 def granit():
-    """verwitterter Granit: Korn aus Quarz, Feldspat und Glimmer, Abplatzungen, wenige Risse, Flechten"""
     T = Tile(4096, 31)
     u, v = T.warp(3, 0.05)
     big = T.fbm(3, 6, 0.58, 1)
@@ -88,7 +84,6 @@ def granit():
     streak = st(0.05, 0.45, T.fbm((26, 3), 5, 0.6, 21))
     col = lerp(col, (0.050, 0.052, 0.056), 0.38 * streak)
     col = lerp(col, (0.020, 0.020, 0.022), 0.85 * crack + 0.4 * hair + 0.55 * hole)
-    # Flechten: runde, vom Rand her wachsende Rosetten in zwei Arten
     li = 0
     for n, sd, thr, a, b in (
         (9, 50, 0.86, (0.17, 0.19, 0.145), (0.33, 0.35, 0.28)),
@@ -122,7 +117,6 @@ def granit():
 
 
 def ruin():
-    """behauene, verwitterte Steinquader mit Fugen und eingeritzten Bändern"""
     T = Tile(4096, 6)
     rows = 6
     y = T.v * rows

@@ -1,7 +1,5 @@
-//! Was an diesem Rechner auffällt, in je einem Satz mit dem, was hilft.
 use skald_gpu::{CardInfo, missing_words};
 
-/// So viel Grafikspeicher brauchen die Beispielspiele
 const MEMORY: u64 = 6 << 30;
 
 pub fn warnings(all: &[CardInfo], best: Option<&CardInfo>) -> Vec<String> {

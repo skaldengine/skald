@@ -1,4 +1,3 @@
-//! Baukasten für Hallen: Boden, Wand, Tür, Treppe, Laufsteg, Knöpfe. Raster 4 m, Wände 4 m hoch.
 use super::parts::{ring, slab, tube, turned};
 use glam::{Mat3, Vec3};
 use skald_asset::RawMesh;
@@ -10,7 +9,6 @@ fn mesh(f: impl Fn(&mut RawMesh)) -> RawMesh {
     f(&mut m);
     m
 }
-/// Boden 4 × 4 m aus vier Platten, Oberkante bei 0
 pub fn floor() -> RawMesh {
     mesh(|m| {
         slab(m, "seam", V(0.0, -0.15, 0.0), V(2.0, 0.13, 2.0), 0.01);
@@ -19,7 +17,6 @@ pub fn floor() -> RawMesh {
         }
     })
 }
-/// Wand 4 m breit und hoch, 0,3 m dick, steht auf z = 0
 pub fn wall() -> RawMesh {
     mesh(|m| {
         slab(m, "seam", V(0.0, 2.0, 0.0), V(1.99, 1.99, 0.12), 0.01);
@@ -37,7 +34,6 @@ pub fn wall() -> RawMesh {
         }
     })
 }
-/// Wand mit Durchgang, 1,8 m breit und 2,6 m hoch
 pub fn gate() -> RawMesh {
     mesh(|m| {
         for s in [-1.0, 1.0] {
@@ -51,7 +47,6 @@ pub fn gate() -> RawMesh {
         }
     })
 }
-/// Türblatt für `gate`, zwei Lagen mit Streifen
 pub fn door() -> RawMesh {
     mesh(|m| {
         slab(m, "steel", V(0.0, 1.31, 0.0), V(0.92, 1.31, 0.05), 0.012);
@@ -73,14 +68,12 @@ pub fn pillar() -> RawMesh {
         }
     })
 }
-/// Leuchtband, 2 m lang, zum Aufhängen und Anlegen
 pub fn strip() -> RawMesh {
     mesh(|m| {
         slab(m, "steel", V(0.0, 0.0, 0.0), V(1.0, 0.05, 0.09), 0.012);
         slab(m, "lit", V(0.0, -0.045, 0.0), V(0.95, 0.018, 0.06), 0.01);
     })
 }
-/// Acht Stufen entlang −z, 1,6 m hoch und 2,4 m lang, 2 m breit
 pub fn steps() -> RawMesh {
     mesh(|m| {
         for k in 0..8 {
@@ -90,7 +83,6 @@ pub fn steps() -> RawMesh {
         }
     })
 }
-/// Laufsteg aus Gitter, 4 m lang und 1,6 m breit, Oberkante bei 0
 pub fn grate() -> RawMesh {
     mesh(|m| {
         for k in 0..27 {
@@ -104,7 +96,6 @@ pub fn grate() -> RawMesh {
         }
     })
 }
-/// Geländer für den Laufsteg, 4 m
 pub fn rail() -> RawMesh {
     mesh(|m| {
         for z in [-1.9, 0.0, 1.9] {
@@ -115,7 +106,6 @@ pub fn rail() -> RawMesh {
         }
     })
 }
-/// Wand zum Entlanglaufen: helle Tafeln mit Pfeilen, 4 m breit, 3 m hoch, Mitte bei 0
 pub fn runwall() -> RawMesh {
     mesh(|m| {
         slab(m, "steel", V(0.0, 0.0, 0.0), V(2.0, 1.5, 0.10), 0.02);
@@ -132,7 +122,6 @@ pub fn runwall() -> RawMesh {
         }
     })
 }
-/// Kiste, 1 m
 pub fn crate_() -> RawMesh {
     mesh(|m| {
         slab(m, "steel", V(0.0, 0.5, 0.0), V(0.44, 0.44, 0.44), 0.01);
@@ -151,7 +140,6 @@ pub fn crate_() -> RawMesh {
         }
     })
 }
-/// Ständer mit Knopf
 pub fn button() -> RawMesh {
     mesh(|m| {
         slab(m, "steel", V(0.0, 0.03, 0.0), V(0.20, 0.03, 0.20), 0.012);
@@ -160,11 +148,9 @@ pub fn button() -> RawMesh {
         ring(m, "seam", V(0.0, 1.066, 0.0), Vec3::Y, 0.085, 0.012, 32);
     })
 }
-/// Knopf, der auf dem Ständer sitzt
 pub fn knob() -> RawMesh {
     mesh(|m| tube(m, "lit", V(0.0, 1.05, 0.0), V(0.0, 1.11, 0.0), 0.072, 0.066, 32))
 }
-/// Druckplatte
 pub fn plate() -> RawMesh {
     mesh(|m| {
         tube(m, "paint", V(0.0, 0.0, 0.0), V(0.0, 0.075, 0.0), 0.62, 0.60, 48);
@@ -174,7 +160,6 @@ pub fn plate() -> RawMesh {
 pub fn plate_rim() -> RawMesh {
     mesh(|m| ring(m, "steel", V(0.0, 0.02, 0.0), Vec3::Y, 0.68, 0.045, 48))
 }
-/// Sprungfeder: Teller auf einer Spirale
 pub fn spring() -> RawMesh {
     mesh(|m| {
         tube(m, "steel", V(0.0, 0.0, 0.0), V(0.0, 0.06, 0.0), 0.62, 0.60, 40);
@@ -185,7 +170,6 @@ pub fn spring() -> RawMesh {
         ring(m, "lit", V(0.0, 0.384, 0.0), Vec3::Y, 0.42, 0.016, 48);
     })
 }
-/// Schwebende Plattform, 2 × 2 m, Oberkante bei 0
 pub fn lift() -> RawMesh {
     mesh(|m| {
         slab(m, "steel", V(0.0, -0.10, 0.0), V(1.0, 0.10, 1.0), 0.02);
@@ -199,7 +183,6 @@ pub fn lift() -> RawMesh {
         ring(m, "lit", V(0.0, -0.30, 0.0), Vec3::Y, 0.24, 0.018, 32);
     })
 }
-/// Träger unter der Decke: I-Profil, 8 m entlang x
 pub fn girder() -> RawMesh {
     mesh(|m| {
         for y in [-0.24, 0.24] {
@@ -212,7 +195,6 @@ pub fn girder() -> RawMesh {
         }
     })
 }
-/// Rohrbündel mit Schellen, 4 m entlang x
 pub fn pipes() -> RawMesh {
     mesh(|m| {
         for (y, z, r, mat) in [(0.0, 0.0, 0.11, "paint"), (0.24, 0.02, 0.07, "steel"), (-0.21, 0.02, 0.05, "steel")] {
@@ -223,7 +205,6 @@ pub fn pipes() -> RawMesh {
         }
     })
 }
-/// Stacheln auf einer Platte, 1 × 1 m
 pub fn spikes() -> RawMesh {
     mesh(|m| {
         for x in 0..4 {
@@ -243,7 +224,6 @@ pub fn spike_base() -> RawMesh {
         }
     })
 }
-/// Münze: Scheibe mit Rand und erhabener Raute
 pub fn coin() -> RawMesh {
     mesh(|m| {
         tube(m, "gold", V(0.0, 0.0, -0.022), V(0.0, 0.0, 0.022), 0.20, 0.20, 48);
@@ -252,7 +232,6 @@ pub fn coin() -> RawMesh {
         turned(m, "gold", Vec3::ZERO, V(0.07, 0.07, 0.040), 0.012, t);
     })
 }
-/// Zielring: ein stehendes Tor
 pub fn goal() -> RawMesh {
     mesh(|m| {
         ring(m, "steel", V(0.0, 1.5, 0.0), Vec3::Z, 1.42, 0.10, 72);
@@ -260,7 +239,6 @@ pub fn goal() -> RawMesh {
         slab(m, "steel", V(0.0, 0.06, 0.0), V(0.9, 0.06, 0.4), 0.02);
     })
 }
-/// Lichtstrahl zwischen zwei Haltern, 2,4 m entlang x
 pub fn ray() -> RawMesh {
     mesh(|m| {
         tube(m, "beam", V(-1.15, 0.0, 0.0), V(1.15, 0.0, 0.0), 0.016, 0.016, 12);
@@ -270,7 +248,6 @@ pub fn ray() -> RawMesh {
         }
     })
 }
-/// Pfosten, der einen Zwischenpunkt zeigt
 pub fn beacon() -> RawMesh {
     mesh(|m| {
         tube(m, "steel", V(0.0, 0.0, 0.0), V(0.0, 0.12, 0.0), 0.26, 0.22, 32);

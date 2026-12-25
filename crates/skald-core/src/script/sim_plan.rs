@@ -1,4 +1,3 @@
-//! `sim`: vorher zeigen, was man bauen will, und ganze Stücke der Stadt kopieren und einfügen.
 use super::{
     R,
     access::V3,
@@ -16,11 +15,9 @@ use skald_sim::{
     town::{Piece, Trial},
 };
 
-/// So viele Striche zeigen die Straßen der Vorschau höchstens
 const LINES: usize = 200;
 
 pub(super) fn methods<M: UserDataMethods<SimU>>(m: &mut M) {
-    // Durchsichtig zeigen, was man bauen will. Ohne Angabe verschwindet es
     m.add_method("ghost", |lua, _, (kind, p, yaw, ok): (Option<String>, Option<V3>, Option<f32>, Option<bool>)| {
         living(lua, |l, _| {
             (l.ghosts, l.ghost_lines) = (vec![], vec![]);
@@ -82,7 +79,6 @@ pub(super) fn methods<M: UserDataMethods<SimU>>(m: &mut M) {
         Ok(out)
     });
 }
-/// Häuser durchsichtig, Straßen als Striche. Grün ist, was passt, und alles rot, wenn es so nicht geht
 fn preview(l: &mut Living, t: &Trial) {
     let good = |why: &str| t.ok() && why.is_empty();
     l.ghosts = t.houses.iter().map(|f| Ghost { kind: f.kind, at: f.at, yaw: f.yaw, ok: good(&f.why) }).collect();
@@ -97,7 +93,6 @@ fn preview(l: &mut Living, t: &Trial) {
         let some: Vec<[f32; 2]> = w.curve.pts.iter().copied().step_by(step).chain(last).collect();
         out.extend(some.windows(2).map(|e| PlanLine { a: e[0], b: e[1], width, color }));
     }
-    // Jeder Strich kostet an jedem Bildpunkt darunter
     out.truncate(LINES);
     l.ghost_lines = out;
 }

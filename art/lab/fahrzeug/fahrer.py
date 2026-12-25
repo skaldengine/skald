@@ -1,5 +1,3 @@
-"""Die Person am Steuer: Anzug, Helm, Hände am Lenkrad. Fahrerplatz links."""
-
 import numpy as np
 from form import Mesh
 from spline import A
@@ -10,8 +8,6 @@ WHEEL_AT, WHEEL_TILT = A([-0.37, 0.715, -0.335]), 24
 
 
 def person():
-    """Mensch im Overall mit Helm, sitzend"""
-
     def limb(p, r, n=16):
         return tube(bend(p, 6), np.interp(np.linspace(0, 1, len(bend(p, 6))), np.linspace(0, 1, len(r)), r), n)
 

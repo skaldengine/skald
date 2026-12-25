@@ -1,4 +1,3 @@
-//! `rewind`: in der Zeit zurück, indem dieselben Eingaben bis dahin noch einmal laufen.
 use super::{
     Command,
     args::{Args, Kind::*, may},

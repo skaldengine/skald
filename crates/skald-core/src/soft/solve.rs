@@ -1,13 +1,10 @@
-//! Ein Bild Stoff rechnen: viele kleine Schritte mit je einem Durchlauf sind genauer als wenige mit vielen.
 use super::{Air, Cloth, Limb};
 use glam::Vec3;
 use std::cell::RefCell;
 
 const STEPS: usize = 8;
-/// Schneller wird kein Punkt, m/s
 const FAST: f32 = 30.0;
 
-/// Listen, die nur während eines Schritts gelten: Wind je Punkt, und welcher Punkt welchen Körperteil treffen könnte
 type Room = (Vec<Vec3>, Vec<(u32, u32)>);
 thread_local! {
     static ROOM: RefCell<Room> = RefCell::default();
@@ -65,7 +62,6 @@ impl Cloth {
         self.rip();
         self.show();
     }
-    /// Punkt um `n` aus einem Körper schieben. Reibung nimmt ihn mit
     fn rub(&mut self, k: usize, n: Vec3, with: Vec3, grip: f32) {
         self.p[k] += n;
         let slip = self.p[k] - self.old[k] - with;
@@ -73,7 +69,6 @@ impl Cloth {
         let side = slip - dir * slip.dot(dir);
         self.p[k] -= side.clamp_length_max(n.length() * grip + side.length() * grip * 0.35);
     }
-    /// Kanten auf Länge halten
     fn pull(&mut self, h: f32) {
         for e in &self.edges {
             let (a, b) = (e.a as usize, e.b as usize);
@@ -96,7 +91,6 @@ impl Cloth {
             }
         }
     }
-    /// Wind auf jedes Dreieck: Er drückt quer zur Fläche, und Wirbel laufen mit ihm am Stoff entlang
     fn gusts(&self, a: &Air, out: &mut Vec<Vec3>) {
         out.clear();
         out.resize(self.p.len(), Vec3::ZERO);
@@ -122,12 +116,10 @@ impl Cloth {
             let f = n * (u.dot(n) * u.length() * area * sail / 3.0);
             for k in t {
                 let k = *k as usize;
-                // Nie stärker, als dass er mit der Luft mitginge
                 out[k] += (f * self.w[k]).clamp_length_max(u.length() * 0.3 / a.dt);
             }
         }
     }
-    /// Punkte und Körperteile, die sich in diesem Bild berühren könnten
     fn near(&self, limbs: &[Limb], dt: f32, out: &mut Vec<(u32, u32)>) {
         out.clear();
         for (k, p) in self.p.iter().enumerate().filter(|(k, _)| self.w[*k] > 0.0) {
@@ -140,7 +132,6 @@ impl Cloth {
             }
         }
     }
-    /// Überdehnte Kanten reißen
     fn rip(&mut self) {
         if self.tear <= 0.0 {
             return;
@@ -151,7 +142,6 @@ impl Cloth {
             self.kill(|t, _| over.iter().any(|(a, b)| t.contains(a) && t.contains(b)));
         }
     }
-    /// Dreiecke auflösen, die `hit` meint, und alle Kanten, die danach zu keinem mehr gehören
     pub(super) fn kill(&mut self, hit: impl Fn(&[u32; 3], [Vec3; 3]) -> bool) {
         let n = self.weave.tris.len();
         self.torn.resize(n.div_ceil(32), 0);
@@ -174,7 +164,6 @@ impl Cloth {
                 alive.extend((0..3).map(|k| (t[k].min(t[(k + 1) % 3]), t[k].max(t[(k + 1) % 3]))));
             }
         }
-        // Knicke über einen Riss hinweg halten auch nichts mehr: Sie brauchen eine gemeinsame Kante
         let mut wings = std::collections::HashMap::new();
         for (i, t) in self.weave.tris.iter().enumerate().filter(|(i, _)| !self.is_torn(*i)) {
             for k in 0..3 {
@@ -189,7 +178,6 @@ impl Cloth {
         });
         self.tie();
     }
-    /// Mit einer Klinge von `a` nach `b` durchtrennen, `r` dick
     pub fn slash(&mut self, a: Vec3, b: Vec3, r: f32) -> usize {
         let before = self.rips.len();
         self.kill(|_, c| {
@@ -198,7 +186,6 @@ impl Cloth {
         });
         self.rips.len() - before
     }
-    /// Stoß auf alle Punkte im Umkreis, `dv` in der Mitte in m/s
     pub fn shove(&mut self, at: Vec3, r: f32, dv: impl Fn(Vec3) -> Vec3) {
         for k in (0..self.p.len()).filter(|k| self.w[*k] > 0.0) {
             let d = self.p[k].distance(at) / r;
@@ -208,7 +195,6 @@ impl Cloth {
         }
     }
 }
-/// Weg aus einer Kapsel heraus, dazu die Stelle auf ihrer Achse
 fn out_of(p: Vec3, a: Vec3, b: Vec3, r: f32) -> (Option<Vec3>, f32) {
     let ab = b - a;
     let t = ((p - a).dot(ab) / ab.length_squared().max(1e-8)).clamp(0.0, 1.0);

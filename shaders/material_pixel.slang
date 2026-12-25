@@ -1,24 +1,17 @@
-// Was ein Material über seinen Bildpunkt weiß, was es daraus macht, und der Arbeitsstand dazwischen.
 #pragma once
 #include "common.slang"
 #include "geometry_triangle.slang"
 
-/// Ob dieser Durchgang Lack, `fabric` und weitere Lagen kennt. Fest je Einstieg (geometry_resolve.slang): Allein dass
-/// der Code dasteht, kostete 0,2 ms, auch wo ihn kein Material braucht
 static bool RICH = false;
-/// Ob er Aufkleber und den Übergang zum Boden (`[env.contact]`) kennt. Auch fest je Einstieg: Beide
-/// zusammen kosteten 1,2 ms, auch wo es keines davon gab. Wer nichts sagt, kennt sie
 static bool STUCK = true;
-/// Was an diesem Bildpunkt gespart wird, setzt spare(). Nicht jeder Aufrufer der Schritte rechnet ein ganzes Material
-static bool SPARE_HIDDEN = false; // T_MATERIALS_HIDDEN
-static bool SPARE_SIDE = false; // T_MATERIALS_SIDE
-static bool SPARE_DRY = false; // T_MATERIALS_DRY
+static bool SPARE_HIDDEN = false;
+static bool SPARE_SIDE = false;
+static bool SPARE_DRY = false;
 void spare(Scene f) {
     SPARE_HIDDEN = saves(f, T_MATERIALS_HIDDEN);
     SPARE_SIDE = saves(f, T_MATERIALS_SIDE);
     SPARE_DRY = saves(f, T_MATERIALS_DRY);
 }
-/// Oberfläche an einer Stelle: Farbe, Höhe im Relief, Normale, Verdeckung, Rauheit, Metall und freie Maske
 struct Surf {
     float3 base;
     float height;
@@ -26,36 +19,33 @@ struct Surf {
     float ao, rough, metal, mask;
 };
 
-/// Arbeitsstand, den die Schritte eines Materials weiterreichen
 struct Work {
     Scene f;
     InstanceView i;
     Material m;
-    float3 n, t, b; // Fläche: Normale und Tangenten
-    float3 view; // zur Kamera
+    float3 n, t, b;
+    float3 view;
     float dist;
-    float bias; // schärfere Texturen beim Hochskalieren
-    float3 wx, wy; // Zuwachs je Pixel für Texturen: Welt, Modell, UV
+    float bias;
+    float3 wx, wy;
     float3 lx, ly;
     float2 ux, uy;
     Surf s;
     float3 emissive;
-    float3 geo; // geometrische Normale fürs Licht, bei Haut und Haar anders belegt, siehe face.slang
+    float3 geo;
     float sparkle, sss, special;
-    float snowed; // so viel davon hat schon der Schnee bedeckt
+    float snowed;
 };
 
 struct GOut {
-    float4 albedo; // rgb, Verdeckung
-    float4 normal; // Oktaeder
-    float4 material; // Rauheit, Metall, Durchscheinen, Sonderform
+    float4 albedo;
+    float4 normal;
+    float4 material;
     float2 motion;
     float4 emissive;
 };
 
-/// Bis hierhin lohnt ein Relief dieser Höhe: Dann ist es im Bild noch zwei Pixel hoch
 float relief_end(Scene f, float height) { return min(height * f.lod_px * .5, 45); }
-/// 1 = volles Relief, 0 = flach
 float relief_fade(Scene f, float height, float dist) {
     float end = relief_end(f, height);
     return smoothstep(end, end * .55, dist);

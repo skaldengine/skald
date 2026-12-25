@@ -1,5 +1,3 @@
-// Boden einer Landschaft, je Bildpunkt einmal: Dreieck suchen, die stärksten Böden mischen, Spuren, Ferne, Wetter.
-// Eigener Einstieg neben resolve(), damit Spiele ohne Landschaft nichts davon merken und kein Shader zu groß wird.
 #include "geometry_lists.slang"
 #include "land_shade.slang"
 

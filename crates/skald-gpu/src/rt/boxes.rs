@@ -1,11 +1,9 @@
-//! Ein Würfel von −1 bis 1 als Raytracing-Netz: Strahlen finden damit, in welchen Quadern ein Punkt liegt.
 use super::Accel;
 use crate::Gpu;
 use anyhow::Result;
 use ash::vk;
 
 impl Gpu {
-    /// Nur beim Start aufrufen, wartet auf die Karte
     pub fn box_blas(&self) -> Result<Accel> {
         let Some(rt) = &self.accel else { return Ok(Accel::none(&self.garbage)) };
         let (ty, flags) =

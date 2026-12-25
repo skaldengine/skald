@@ -1,5 +1,3 @@
-//! Alles, was handelt, ins Bild stellen: je Ding eine Kopie eines Modells, Gehende in der Pose, die zu ihrer Strecke
-//! passt. Orte werden hier aus dem Weg gerechnet, nicht in jedem Schritt der Simulation.
 mod folk;
 
 use super::{Living, look::Look};
@@ -17,7 +15,6 @@ use std::collections::HashMap;
 
 type Mesh<'a> = &'a HashMap<String, u32>;
 
-/// Posen eines Aussehens als Nummern von Netzen
 struct Pose<'a> {
     look: &'a Look,
     model: Vec<u32>,
@@ -30,7 +27,6 @@ impl<'a> Pose<'a> {
         let get = |v: &[String]| v.iter().filter_map(|n| mesh.get(n).copied()).collect();
         Self { look: l, model: get(&l.model), walk: get(&l.walk), idle: get(&l.idle), load: get(&l.load) }
     }
-    /// Netz nach `way` Metern oder `time` Sekunden
     fn at(&self, way: Option<f32>, time: f32, loaded: bool) -> Option<u32> {
         let d = &self.look.desc;
         let of =
@@ -41,7 +37,6 @@ impl<'a> Pose<'a> {
         step.or_else(rest).or_else(|| of(&self.model, 0.0)).or_else(|| of(walk, 0.0))
     }
 }
-/// Wo etwas steht
 struct Stand {
     mesh: u32,
     id: u64,
@@ -51,25 +46,19 @@ struct Stand {
     luck: u32,
     near: bool,
 }
-/// So viele Zeilen sieht ein Kern am Stück durch
 pub(super) const GRAIN: usize = 512;
-/// So weit werfen kleine Dinge Schatten
 pub(super) const SHADE: f32 = 110.0;
 
-/// Ein Mensch, wie er aussieht
 pub(super) struct Figure {
-    /// Platz unter den Erwachsenen, dahinter unter den Kindern
     pub look: usize,
     pub luck: u32,
     pub size: f32,
 }
 impl Figure {
-    /// Nicht alle treten zugleich auf: so viele Meter voraus
     pub fn lag(&self) -> f32 {
         (self.luck >> 12 & 63) as f32 * 0.03
     }
 }
-/// Zufall eines Dings ohne eigenen
 pub(super) fn luck(row: usize) -> u32 {
     (row as u32).wrapping_mul(0x9E37_79B1)
 }
@@ -105,20 +94,17 @@ impl Living {
         if self.is_marked(s.id) {
             i.glow = 2.0;
         }
-        // Schatten wirft, was nah genug ist, damit man ihn sieht. Weiter weg kostet es nur
         i.rt = s.near;
         i
     }
     pub(super) fn shade(luck: u32) -> f32 {
         (luck >> 8 & 1023) as f32 / 1023.0
     }
-    /// Aussehen, Zufall und Größe eines Menschen
     pub(super) fn figure(&self, p: &Table, r: usize) -> Figure {
         let (big, small) = (self.looks.people.len(), self.looks.children.len());
         let (age, luck) = (p.f(AGE)[r], p.u(LUCK)[r]);
         let k = luck as usize;
         let look = if age < 14.0 && small > 0 { big + k % small } else { k % big };
-        // Kinder ohne eigenes Modell sind kleine Erwachsene
         let grown = if age < 17.0 && (small == 0 || age >= 14.0) { 0.45 + 0.55 * (age / 17.0) } else { 1.0 };
         let size = Self::size(&self.looks.figure(look).desc, luck.rotate_left(9)) * grown.max(0.5);
         Figure { look, luck, size }
@@ -181,7 +167,6 @@ impl Living {
         };
         out.append(&mut gather(h.rows(), GRAIN, |r, out| out.extend(r.filter(|r| h.is_live(*r)).filter_map(one))));
     }
-    /// Licht in den Fenstern: wenn es dunkel ist und jemand wach. Nicht alle machen es zugleich an
     fn lit(&self, t: &Town, house: usize) -> f32 {
         let (hour, p) = (self.sim.clock.hour(), &self.sim.stage.tables[PEOPLE]);
         let own = luck(house) >> 24;
@@ -193,10 +178,8 @@ impl Living {
         let q = Quat::from_rotation_y(yaw.to_radians());
         Mat4::from_rotation_translation(q, Vec3::new(p.x, w.ground(p.x, p.y), p.y))
     }
-    /// Die Häuser, die man gerade setzen will
     fn preview(&self, w: &World, t: &Town, mesh: Mesh, out: &mut Vec<Instance>) {
         for g in &self.ghosts {
-            // Nach einem Neuladen kann es diese Art nicht mehr geben
             let looks = t.list.works.get(g.kind).map_or(&[][..], |w| &w.desc.looks);
             let Some(m) = looks.iter().find_map(|n| mesh.get(n)) else { continue };
             let mut i = Instance::new(*m, self.house_at(w, g.at, g.yaw));
@@ -209,7 +192,6 @@ impl Living {
     fn wagons(&self, w: &World, t: &Town, mesh: Mesh, part: f32, out: &mut Vec<Instance>) {
         let Some(l) = &self.looks.cart else { return };
         let (pose, c) = (Pose::new(l, mesh), &self.sim.stage.tables[CARTS]);
-        // Beide Male stehen dieselben Karren in derselben Reihe
         let was = t.wagons(&self.sim.stage, part - self.moved);
         let now = t.wagons(&self.sim.stage, part);
         let one = |((r, p, d, way), (_, q, e, _)): ((u32, Vec2, Vec2, f32), (u32, Vec2, Vec2, f32))| {
@@ -239,7 +221,6 @@ fn ids(v: &[String], mesh: Mesh) -> Vec<u32> {
 pub(super) fn turn(d: Vec2) -> f32 {
     (-d.x).atan2(-d.y).to_degrees()
 }
-/// Karren folgen der Steigung des Weges
 pub(super) fn tilt(w: &World, m: Mat4, p: Vec2, d: Vec2) -> Mat4 {
     let (a, b) = (p + d * 1.2, p - d * 1.2);
     let up = ((w.ground(a.x, a.y) - w.ground(b.x, b.y)) / 2.4).atan();

@@ -1,17 +1,11 @@
-// Autolack beleuchten. Oben liegt der Klarlack: Er bekommt den Spiegelstrahl und spiegelt scharf. Was er durchlässt,
-// trifft den Grundlack: Dessen weicher Schein kommt mit dem Streulicht (rt_parts.slang), die Sonne rechnet
-// diese Datei. Flocken sind kleine Spiegel mit eigener Neigung.
 #pragma once
 #include "surface_light.slang"
 
-/// e: Normale der Flocke, oktaedrisch in x und y, und wie deutlich sie sich abhebt, siehe paint_done()
 float3 paint(Scene f, Pixel s, float3 e) {
     float nv = max(dot(s.n, s.v), .02), nl = dot(s.n, f.sun_dir);
     float3 fn = oct_dec(e.xy * 2 - 1);
     float base_a = max(s.sss * s.sss, .02), coat_a = max(s.rough * s.rough, .010);
-    // Der Klarlack nimmt beim Hinein und beim Hinaus etwas weg
     float through = 1 - f_schlick(float3(.04), nv).x;
-    // Im Schatten sieht jede Flocke ein anderes Stück Himmel
     float up = reflect(-s.v, fn).y - reflect(-s.v, s.n).y;
     float3 c = s.albedo * s.diff * lerp(float3(s.ao), float3(1), s.albedo * .45 * (1 - s.ao)) * through
         * (1 + e.z * clamp(up * 2.2, -.65, 1.4));

@@ -1,5 +1,3 @@
-//! Große Schritte, die nur manche Spiele brauchen: An jedem übersetzt der Treiber beim ersten Start viele Sekunden. Was
-//! ein Spiel zeigen kann, entsteht mit allem anderen hinter dem Ladebalken. Den Rest baut das Bild, das ihn zuerst zeigt.
 use super::{Passes, raster::Kinds};
 use crate::{MaterialDesc, Quality, Renderer, View};
 use anyhow::Result;
@@ -7,20 +5,14 @@ use skald_gpu::Pipe;
 
 #[derive(Clone, Copy, Default, Debug, PartialEq)]
 pub struct Rare {
-    /// Aufkleber auf Dingen
     pub decals: bool,
-    /// Boden und Dinge verwachsen, `[env.contact]`
     pub contact: bool,
-    /// Stoff, Lack, Haut mit Poren, Lagen
     pub rich: bool,
-    /// Dasselbe zusammen mit einem Shader des Spiels
     pub own_rich: bool,
-    /// Glas und Schleier
     pub clear: bool,
     pub water: bool,
 }
 impl Rare {
-    /// Was diese Materialien zeigen können. Lieber einmal zu oft: Fehlt etwas, stockt das Spiel, wo es zuerst auftaucht
     pub fn of(mats: &[(String, MaterialDesc)]) -> Self {
         let any = |f: fn(&MaterialDesc) -> bool| mats.iter().any(|m| f(&m.1));
         Self {
@@ -33,7 +25,6 @@ impl Rare {
     }
 }
 impl Passes {
-    /// Die Schritte dafür
     pub(crate) fn rare(&self, r: Rare) -> impl Iterator<Item = Pipe> + use<> {
         let marked = r.decals || r.contact;
         let mut all: Vec<Pipe> = vec![];
@@ -46,10 +37,8 @@ impl Passes {
     }
 }
 impl Renderer {
-    /// Alles, was dieses Bild braucht und nicht jedes Spiel hat, auch was die Einstellungen verlangen
     pub(super) fn want(&mut self, v: &View) -> Result<()> {
         let res = &self.res;
-        // Wer einen eigenen Boden hat, bekommt ihn gleich beim ersten Bild und nicht erst mitten im Spiel
         if v.land.is_some() || res.own.grounds() {
             let (stuck, own) = (res.has_decals() || v.plan.is_some(), res.own.grounds() || res.own.stickers());
             if let Some(r) = &mut self.passes.rays {
@@ -74,8 +63,6 @@ impl Renderer {
         if !self.live {
             return pl.wake(light);
         }
-        // Im laufenden Spiel leuchtet so lange die große Fassung. Eine für schwächere Karten soll bereitliegen, bevor
-        // jemand sie einstellt
         let low = Quality { shadows: crate::Rays::Half, ..Quality::default() };
         pl.beside(light.chain(p.light(&low, need.decals || need.clear)));
         pl.tend();
@@ -91,10 +78,8 @@ fn materials_tell_what_a_game_can_show() {
     assert!(of(r#"{"a": {"set": "wall"}, "fabric": {}}"#).rich);
     assert!(of(r#"{"a": {"set": "wall", "depth": 0.03}}"#).rich);
     assert!(!of(r#"{"a": {"set": "wall", "depth": 0.03, "uv": true}}"#).rich);
-    // Was ein Shader des Spiels ausrechnet, zeichnet ein eigener Schritt
     assert!(!of(r#"{"a": {"set": "wall"}, "fabric": {}, "shader": "x"}"#).rich);
     assert!(of(r#"{"a": {"set": "wall"}, "fabric": {}, "shader": "x"}"#).own_rich);
-    // Ohne Texturen rechnet er alles selbst, dafür genügt die kleine Fassung
     assert!(!of(r#"{"a": {"set": ""}, "shader": "x"}"#).own_rich);
     assert!(of(r#"{"a": {"set": "moss"}, "decal": {}}"#).decals);
 }

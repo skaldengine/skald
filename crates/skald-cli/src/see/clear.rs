@@ -1,9 +1,7 @@
-//! Freie Sicht: eine Kamera so weit um ihr Ziel drehen, bis nichts mehr davorsteht.
 use super::space::Space;
 use crate::engine::Eye;
 use glam::{Quat, Vec3};
 
-/// `own`: das Ding im Ziel, es verdeckt sich nicht selbst. Ist keine Richtung frei, gewinnt die freieste.
 pub fn clear(space: &Space, eye: Eye, own: u32) -> Eye {
     let (Some(pos), Some(target)) = (eye.pos, eye.target) else { return eye };
     let arm = pos - target;
@@ -14,7 +12,6 @@ pub fn clear(space: &Space, eye: Eye, own: u32) -> Eye {
         let free = goals.iter().filter(|g| {
             let way = p - **g;
             let d = way.length();
-            // Vom Ziel zur Kamera. Was unmittelbar am Ziel liegt, gehört dazu
             let from = **g + way * 0.15;
             space.ray(from, way / d, d * 0.85, |b| b.id == own).is_none()
         });

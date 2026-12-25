@@ -1,6 +1,3 @@
-"""Was im Berg haust und was dort verloren ging: Schreiber aus Knochen, bissige Geldkassetten, der Eintreiber, eine
-Gans. Alle von schräg oben, das Licht kommt von links oben."""
-
 import numpy as np
 
 from core import ramp
@@ -26,7 +23,6 @@ def eyes(p, x, y, spots, r=0.7, color=COLD, glow=0.9):
 
 
 def clerk(way="down", step=0.0, bob=0.0, throw=None):
-    """Schreiber: Schädel mit Augenschirm, Ärmelschoner, eine Feder in der Hand"""
     p = Paper(32, 40)
     x, y, mx, low = p.x, p.y, 16, 36
     side, up = way == "side", way == "up"
@@ -47,7 +43,6 @@ def clerk(way="down", step=0.0, bob=0.0, throw=None):
         ax, ay = mx + n * (half + 1.2) + side * -2.4, by + 1.5 - (lift if n > 0 else 0)
         p.put(oval(x, y, ax, ay, 1.3, 3.4) < 1, CLOTH, 0.55, 5)
         p.put(oval(x, y, ax, ay + 3.4, 1.2, 1.2) < 1, BONE, 0.8, 6)
-    # Die Feder
     fx, fy = (mx + half + 1.6 - side * 1.2), by + 4 - lift
     quill = (np.abs(x - fx - (fy - y) * 0.35) < 1.0 - np.abs(y - fy + 5) * 0.08) & (y < fy) & (y > fy - 10)
     p.put(quill, PLUME, 0.7 - (x - fx) * 0.1, 7)
@@ -62,7 +57,6 @@ def clerk(way="down", step=0.0, bob=0.0, throw=None):
             p.put(oval(x, y, ex, ey, 1.7, 1.8) < 1, ramp(f"{DARK} 2a2440"), 0.2, 4)
         eyes(p, x, y, spots)
         p.put(jaw & (y > hy + 4.2) & (np.floor(x) % 2 == 0), BONE, 0.2, 5)
-    # Augenschirm
     p.put(oval(x, y, hx + side * 1.4, hy - 2.0, 6.4, 1.7) < 1, ramp("0e3c30 1c7050 44b070"), 0.65 - (x - hx) * 0.05, 11)
     return p.done(0.55, DARK)
 
@@ -84,7 +78,6 @@ def clerks():
 
 
 def coffer(k=0, up=0.0, mouth=0.0, squash=0.0):
-    """Geldkassette mit Zähnen. mouth: 0 zu bis 1 weit offen"""
     p = Paper(28, 32)
     x, y, mx, low = p.x, p.y, 14, 29 - up
     wide, high = 9 + squash, 7.5 - squash
@@ -125,7 +118,6 @@ def coffers():
 
 
 def goose(way="side", step=0.0, neck=0.0, wing=0.0):
-    """Bischof, die Gans. neck: gereckt, wing: schlägt"""
     p = Paper(28, 28)
     x, y, mx, low = p.x, p.y, 13, 25
     side, up = way == "side", way == "up"
@@ -172,7 +164,6 @@ def geese():
 
 
 def collector(bob=0.0, arm=0.0, book=0.0, lean=0.0, hurt=0.0, kneel=0.0):
-    """Der Eintreiber: hoch, in rotem Amtsrock, Kette aus Münzen, Hauptbuch. arm: erhobene Hand, book: Buch über Kopf"""
     p = Paper(64, 72)
     x, y, mx, low = p.x, p.y, 32 + lean, 67
     x = x - (low - y) * hurt * 0.12
@@ -189,7 +180,6 @@ def collector(bob=0.0, arm=0.0, book=0.0, lean=0.0, hurt=0.0, kneel=0.0):
     )
     p.put((np.abs(u) < 1) & (y > hem - 3.5) & (y < hem - 1), GOLD, 0.55 - u * 0.2, 9)
     p.put((np.abs(x - mx) < 1.3) & (y > by - 8) & (y < hem - 3), GOLD, 0.42, 10)
-    # Kette aus Münzen
     for i in range(9):
         a = np.pi * (i + 0.5) / 9
         cx, cy = mx - np.cos(a) * 9.5, by - 7 + np.sin(a) * 9
@@ -202,13 +192,11 @@ def collector(bob=0.0, arm=0.0, book=0.0, lean=0.0, hurt=0.0, kneel=0.0):
         hand = ay + 8 - up * 0.72
         p.put(oval(x, y, ax, ay + (7 if up < 8 else -7), 3.4, 2.0) < 1, GOLD, 0.6, 12)
         p.put(oval(x, y, ax + n * 0.4, hand if up < 8 else ay - 10, 2.6, 2.8) < 1, BONE, 0.82, 13)
-    # Hauptbuch, unter dem Arm oder über dem Kopf
     bx, bz = (mx - 13, by + 5) if book < 0.3 else (mx, by - 36 + (1 - book) * 24)
     w, h = (5.5, 7) if book < 0.3 else (12, 6)
     p.put((np.abs(x - bx) < w) & (np.abs(y - bz) < h), ramp("142c34 1e4c4c 34786a 60a888"), 0.6 - (y - bz) * 0.03, 14)
     p.put((np.abs(x - bx) < w - 1.5) & (np.abs(y - bz - h + 1.4) < 1), BONE, 0.9, 13)
     p.put(oval(x, y, bx, bz, 2, 2) < 1, GOLD, 0.8, 15)
-    # Schädel mit Perücke und Hut
     hx, hy = mx + lean * 0.3, by - 21
     for n in (-1, 1):
         for i in range(4):

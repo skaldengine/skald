@@ -1,4 +1,3 @@
-//! Verformbare Figuren: Knochen und Raytracing-Netze jeder einzelnen.
 use super::{Resources, face::Face};
 use anyhow::{Result, ensure};
 use glam::{Quat, Vec3};
@@ -6,25 +5,18 @@ use skald_asset::weave::Weave;
 use skald_gpu::{Accel, BlasGeo, Buffer};
 use std::sync::Arc;
 
-/// Verformbare Figur. Ihre Ecken liegen jedes Bild woanders im gemeinsamen Speicher `pool`.
 pub struct Skinned {
     pub mesh: u32,
-    /// Raytracing-Netze: grob für die Ferne, fein erst, wenn die Figur einmal nah war
     pub far: Option<Accel>,
     pub near: Option<Accel>,
-    /// Schon gebaut: grob, fein
     pub built: [bool; 2],
     pub bones: Vec<[[f32; 4]; 3]>,
     pub prev: Vec<[[f32; 4]; 3]>,
     pub fresh: bool,
-    /// Erlaubter Fehler am Anfang und am Ende des laufenden Übergangs, siehe `frame/levels.rs`
     pub level: [f32; 2],
-    /// Stoff, der nicht an den Knochen hängt, sondern an gerechneten Punkten
     pub cloth: Option<Drape>,
-    /// Nur bei Netzen mit Formzielen oder wenn das Spiel ein Gesicht vorgibt
     pub face: Option<Face>,
 }
-/// Stoff einer Figur
 pub struct Drape {
     weave: Arc<Weave>,
     pub threads: Buffer,
@@ -34,24 +26,19 @@ pub struct Drape {
     pub torn: Vec<u32>,
 }
 impl Drape {
-    /// Fäden an den ersten `verts` Ecken, mehr zeichnet dieses Bild nicht
     pub fn threads(&self, verts: u32) -> u32 {
         self.weave.threads.partition_point(|t| t.vertex < verts) as u32
     }
 }
-/// Größter Platz für verformte Ecken aller Figuren eines Bildes, in Bytes: 5 Millionen Ecken
 const POOL: u64 = 5_000_000 * 32;
-/// Er wächst in solchen Schritten
 const STEP: u64 = 4 << 20;
 
-/// So groß wird der neue Platz, wenn `need` Bytes in einen von `have` passen sollen. `None`: Sie passen schon
 fn grown(have: u64, need: u64) -> Option<u64> {
     let need = need.min(POOL);
     (need > have).then(|| (need + need / 2).next_multiple_of(STEP).min(POOL))
 }
 
 impl Resources {
-    /// Verformbare Instanz eines Netzes anlegen.
     pub fn add_skinned(&mut self, mesh: u32, bones: usize) -> Result<u32> {
         ensure!(self.meshes[mesh as usize].skin != 0, "mesh '{}' has no skeleton", self.meshes[mesh as usize].name);
         let far = self.gpu.dynamic_blas(&self.skin_geo(mesh, true, 0))?;
@@ -70,7 +57,6 @@ impl Resources {
             cloth: None,
             face,
         };
-        // Plätze weggeworfener Figuren wieder benutzen
         let i = self.skinned.iter().position(|s| s.far.is_none()).unwrap_or(self.skinned.len());
         self.undrape(i as u32);
         if i == self.skinned.len() {
@@ -80,8 +66,6 @@ impl Resources {
         }
         Ok(i as u32)
     }
-    /// Platz für die verformten Ecken dieses Bildes schaffen. Darin steht nie etwas aus dem vorigen. Rückgabe: So viele
-    /// Bytes sind es, weniger als `need`, wenn der Grafikspeicher voll ist
     pub fn skin_room(&mut self, need: u64) -> u64 {
         let have = self.pool.as_ref().map_or(0, |p| p.size);
         let Some(size) = grown(have, need) else { return have };
@@ -92,7 +76,6 @@ impl Resources {
         }
         self.pool.as_ref().map_or(0, |p| p.size)
     }
-    /// Stoff einer Figur in diesem Bild. `torn`: ein Bit je zerrissenem Dreieck
     pub fn drape(&mut self, s: u32, w: &Arc<Weave>, bones: &[[[f32; 4]; 3]], torn: &[u32]) -> Result<()> {
         if !self.skinned[s as usize].cloth.as_ref().is_some_and(|c| Arc::ptr_eq(&c.weave, w)) {
             self.undrape(s);
@@ -113,8 +96,6 @@ impl Resources {
             self.gpu.destroy_buffer(c.threads);
         }
     }
-    /// Merkposten aller Figuren nach einem nahtlosen Szenenwechsel verschieben. Ihre Raytracing-Netze liegen in der
-    /// Welt und müssen neu gebaut werden.
     pub fn shift_skinned(&mut self, by: Vec3) {
         for s in &mut self.skinned {
             s.built = [false; 2];
@@ -125,7 +106,6 @@ impl Resources {
             });
         }
     }
-    /// Figuren mit diesem Netz wegwerfen, weil es von der Karte geht. Ihre Nummern werden frei.
     pub(super) fn drop_skinned_of(&mut self, mesh: u32) {
         for s in self.skinned.iter_mut().filter(|s| s.mesh == mesh) {
             s.mesh = u32::MAX;
@@ -134,7 +114,6 @@ impl Resources {
             s.cloth.take().into_iter().for_each(|c| self.gpu.destroy_buffer(c.threads));
         }
     }
-    /// Raytracing-Geometrie einer Figur, deren Ecken bei `at` liegen
     pub fn skin_geo(&self, mesh: u32, far: bool, at: u64) -> BlasGeo {
         let m = &self.meshes[mesh as usize];
         let first = m.info.rt_far;
@@ -150,7 +129,6 @@ impl Resources {
         }
     }
 
-    /// Alle verformbaren Instanzen wegwerfen, z. B. weil ihr Netz ausgetauscht wurde.
     pub fn drop_skinned(&mut self) {
         for mut s in self.skinned.drain(..) {
             s.face.take().into_iter().for_each(|mut f| f.free(&self.gpu));

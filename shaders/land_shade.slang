@@ -8,13 +8,11 @@
 #include "material_weather.slang"
 #include "material_wet.slang"
 
-/// Was die Ecken über diese Stelle sagen
 struct Spot {
     float w[8];
     float light, moist, wood, water;
 };
 
-/// Böden und Eigenschaften einer Ecke mit Gewicht `w` dazuzählen
 void ink(inout Spot s, uint ground, uint facts, float w) {
     for (uint n = 0; n < 8; n++) s.w[n] += land_part(ground, n) * w;
     float4 g = unpack_u8(facts) * w;
@@ -23,7 +21,6 @@ void ink(inout Spot s, uint ground, uint facts, float w) {
     s.wood += g.z;
     s.water += g.w;
 }
-/// Dreieck und Stelle darin. Wie resolve() in geometry_resolve.slang, nur ohne alles, was der Boden nicht braucht
 void find(Scene f, uint2 id, uint n, uint2 c, out VOut v, out Spot s) {
     InstanceView i = view(f.instances, c.x);
     MeshView m = view(f.meshes, i.mesh);
@@ -74,14 +71,12 @@ void find(Scene f, uint2 id, uint n, uint2 c, out VOut v, out Spot s) {
     for (uint n1 = 0; n1 < 3; n1++) {
         ink(s, e[n1].color, e[n1].tangent, w[n1] * (1 - k));
         if (k <= 0) continue;
-        // Auch die Farbe nimmt schon vor dem Wechsel die der gröberen Kachel an: Die hat nur jede zweite Ecke
         uint2 c2 = land_even(at[n1]);
         MeshRef<Vertex> v0 = m.verts;
         ink(s, v0[c2.x].color, v0[c2.x].tangent, w[n1] * k * .5);
         ink(s, v0[c2.y].color, v0[c2.y].tangent, w[n1] * k * .5);
     }
 }
-/// Spuren von Füßen, Körpern und Rädern: ihre Wände und ihr festgetretener Grund
 void tracks(inout Work w, VOut v) {
     float2 p = v.world.xz, tr = trail(w.f, p);
     if (tr.y <= .004 && abs(tr.x) <= .001) return;

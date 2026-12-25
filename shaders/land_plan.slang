@@ -1,5 +1,3 @@
-// Straßen, Höfe, Erz und Farbkarten einer Simulation auf dem Boden einer Landschaft. Gegenstück für Netze mit
-// special = "terrain": ground_plan() und ground_second() in material_ground.slang
 #pragma once
 #include "ground_plan.slang"
 #include "land_ground.slang"

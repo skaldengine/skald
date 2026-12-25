@@ -1,18 +1,12 @@
--- Rangliste über Partien hinweg: Wertung nach Elo, auch für Mannschaften und jeden gegen jeden, dazu Siege, Abschüsse
--- und Serien. Liegt in `store.ranks`, dort wo entschieden wird. Beschreibung in docs/en/matches.md#a-ranking
 local shooter = require("skald/shooter")
 local match = require("skald/match")
 local R = {}
 local DEFAULT = {
-    -- Name der Liste, höchster Gewinn einer Partie, Wertung am Anfang. Die ersten `new` Partien zählen doppelt
     board = "all", k = 32, first = 1000, new = 10,
-    -- Zählen Siege gegen Testspieler? Wie viel der Partie jemand dabei sein muss, wie viele die Liste behält
     bots = true, least = 0.35, most = 1000,
 }
--- Was Testspieler wert sind
 R.levels = { easy = 800, normal = 1000, hard = 1200, master = 1400 }
 
--- Woran jemand wiedererkannt wird. nil: zählt nicht
 function R.who(p) return if p.bot then nil else p.name end
 
 local function lists(board)
@@ -20,7 +14,6 @@ local function lists(board)
     all[board] = all[board] or { matches = 0, people = {} }
     return all, all[board]
 end
--- Nur nachsehen: Eine Liste, die es noch nicht gibt, entsteht davon nicht
 local function people(board)
     local all = store.ranks
     return all and all[board] and all[board].people or {}
@@ -30,7 +23,6 @@ local function better(a, b)
     if a.wins ~= b.wins then return a.wins > b.wins end
     return a.name < b.name
 end
--- Alle der Liste, der Beste zuerst: place, name, rating, best, games, wins, kills, deaths, assists, run
 function R.top(n, board)
     local out = {}
     for name, x in people(board or "all") do
@@ -51,16 +43,13 @@ function R.of(name, board)
     end
     return nil
 end
--- Einen vergessen, oder ohne Namen die ganze Liste
 function R.forget(name, board)
     local all, l = lists(board or "all")
     if name then l.people[name] = nil else all[board or "all"] = nil end
     store.ranks = all
 end
 
--- Rechnen --------------------------------------------------------------------
 local function expect(own, other) return 1 / (1 + 10 ^ ((other - own) / 400)) end
--- Seiten { rating, wins, score, won } → Gewinn je Seite zwischen −1 und 1, jede gegen jede
 function R.gains(sides)
     local out = {}
     for i, a in sides do
@@ -94,7 +83,6 @@ local function look(g, p)
     p.rating = x and x.rating or g.ranks.first
 end
 
--- Eine Partie ist zu Ende
 local function book(g, l, id, gain, won, p)
     local r = g.ranks
     local x = l.people[id]
@@ -124,7 +112,6 @@ local function shorten(l, most)
         l.people[all[i].name] = nil
     end
 end
--- Alle Gegner sind fort: Ihre Seiten zählen als die letzten, sonst schützte Gehen vor der Niederlage
 local function deserted(g, sides)
     local r, by = g.ranks, {}
     for _, x in r.gone do
@@ -175,7 +162,6 @@ local function finish(g, winner)
             table.insert(out, book(g, l, x.id, gain, sides[i].won, x.p))
         end
     end
-    -- Wer vorher ging, hat verloren, gleich wie es für die anderen ausging
     for id, x in r.gone do
         local sum, n = 0, 0
         for _, o in sides do
@@ -193,7 +179,6 @@ local function finish(g, winner)
     emit("match:ranked", { changes = out, board = r.board })
 end
 
--- Ab jetzt zählen die Partien dieses Spiels. o: { board, k, first, new, bots, least, most }
 function R.start(g, o)
     local r = table.clone(DEFAULT)
     for k, v in o or {} do
@@ -220,7 +205,6 @@ on("match:leave", function(ev)
     local g = now()
     local id = g and R.who(ev.p)
     if not id or not table.find({ "freeze", "live", "after" }, g.s.phase) then return end
-    -- Nur kurz hereingesehen
     local r = g.ranks
     if g.s.ran - math.max(r.at[ev.p.key] or 0, r.began) < 20 then return end
     r.gone[id] = { p = ev.p, side = g:side(ev.p) }

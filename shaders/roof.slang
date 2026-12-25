@@ -1,21 +1,15 @@
-// Schutz vor Regen und Schnee: die höchste Fläche über jedem Ort, in Richtung des fallenden Regens gesehen.
-// Zwei Karten, nah und fern, liegen als endlose Kacheln in der Welt und wandern mit der Kamera.
 #pragma once
 #include "common.slang"
 
-/// Entlang des Regens auf die Ebene y = 0 geschoben, und zurück
 float2 roof_plane(AirView a, float3 p) { return p.xz - a.rain_dir.xz / a.rain_dir.y * p.y; }
 float3 roof_place(AirView a, float2 q, float y) {
     float2 s = a.rain_dir.xz / a.rain_dir.y * y;
     return float3(q.x + s.x, y, q.y + s.y);
 }
-/// Wie viel eine Karte dieser Kante an der Stelle q zählt. Sie wandert mit der Kamera: An ihrem Rand läuft sie aus,
-/// sonst liefe dort eine Kante über den Boden mit
 float roof_share(Scene f, float2 q, float size) {
     float2 d = abs(q - roof_plane(view(f.air), f.cam));
     return smoothstep(size * .47, size * .41, max(d.x, d.y));
 }
-/// Höhe der obersten Fläche an der Stelle q der Ebene
 float roof_top(AirView a, float2 q) { return map(a.roof).SampleLevel(S_REPEAT, q / a.roof_size, 0).x; }
 
 float roof_open(AirView a, float2 q, float y, bool near) {
@@ -26,7 +20,6 @@ float roof_open(AirView a, float2 q, float y, bool near) {
     float4 o = 1 - smoothstep(slack, slack * 2.6, h - y);
     return lerp(lerp(o.w, o.z, r.x), lerp(o.x, o.y, r.x), r.y);
 }
-/// 1 = freier Himmel, 0 = etwas liegt darüber
 float open_sky(Scene f, float3 p) {
     AirView a = view(f.air);
     float2 q = roof_plane(a, p);

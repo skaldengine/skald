@@ -1,4 +1,3 @@
-//! Woraus ein fertiges Spiel besteht: wie viel Platz Texturen, Modelle, Klänge und der Rest belegen.
 use serde::Serialize;
 use skald_core::files::{Entry, Pack};
 use std::{
@@ -10,17 +9,14 @@ use std::{
 pub struct Kind {
     pub name: &'static str,
     pub files: usize,
-    /// Platz in den Paketen
     pub stored: u64,
 }
 
-/// Die größte Art zuerst
 pub fn sum<'a>(entries: impl IntoIterator<Item = &'a Entry>) -> Vec<Kind> {
     let mut all: BTreeMap<&'static str, (usize, u64)> = BTreeMap::new();
     let mut seen = BTreeSet::new();
     for e in entries.into_iter().filter(|e| !e.gone) {
         let k = all.entry(of(&e.path)).or_default();
-        // Stücke derselben Datei zählen einmal, und gleicher Inhalt liegt nur einmal da
         k.0 += (e.at == 0) as usize;
         k.1 += if e.blocks.is_empty() || seen.insert(e.offset) { e.stored() } else { 0 };
     }
@@ -28,7 +24,6 @@ pub fn sum<'a>(entries: impl IntoIterator<Item = &'a Entry>) -> Vec<Kind> {
     v.sort_by_key(|k| std::cmp::Reverse(k.stored));
     v
 }
-/// Aus mehreren Paketdateien. Was sich nicht lesen lässt, fehlt in der Summe
 pub fn inside<'a>(packs: impl Iterator<Item = &'a Path>) -> Vec<Kind> {
     let mut all: Vec<Kind> = vec![];
     for k in packs.filter_map(|p| Pack::open(p).ok()).flat_map(|(_, e)| sum(&e)) {

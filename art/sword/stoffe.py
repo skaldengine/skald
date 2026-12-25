@@ -1,5 +1,3 @@
-"""Materialien: altes Gold mit Email, Klingenstahl, Leder, Edelstein"""
-
 from lib import Sh
 
 
@@ -24,7 +22,6 @@ def gold_mat():
     )
     rough = s.m("ADD", s.ramp(s.noise(o, 140, 5, 0.65), 0.3, 0.7, 0.17, 0.36), s.m("MULTIPLY", dirt, 0.35))
     rough = s.m("SUBTRACT", rough, s.m("MULTIPLY", wear, 0.07))
-    # enamel: deep blue vitreous glass with darker rims and tiny flecks
     ecol = s.mix(s.ramp(s.noise(o, 220, 4, 0.6), 0.35, 0.7), (0.007, 0.032, 0.15), (0.02, 0.10, 0.34))
     ecol = s.mix(s.ramp(s.voro(o, 2600), 0.10, 0.05), ecol, (0.10, 0.26, 0.5))
     e = s.ramp(en, 0.35, 0.65)
@@ -57,7 +54,6 @@ def steel_mat(img):
     g, hh, dk = sp.outputs
     brush = s.noise(s.map(o, (6, 900, 900)), 1.0, 4, 0.6)
     brush2 = s.noise(s.map(o, (30, 3500, 900)), 1.0, 2, 0.6)
-    # pattern-welded folds, faint
     dam = s.n(
         "TexWave",
         dict(wave_type="BANDS", bands_direction="Y"),
@@ -94,7 +90,6 @@ def steel_mat(img):
     h1 = s.m("ADD", h1, s.m("MULTIPLY", fold, 0.25))
     b = s.bump(h1, 0.000028)
     b = s.bump(hh, 0.00042, 1, b)
-    # magic: the engraved grooves light up from the guard towards the tip (animated value nodes)
     fr = s.N.new("ShaderNodeValue")
     fr.name = "RuneFront"
     fr.outputs[0].default_value = 0

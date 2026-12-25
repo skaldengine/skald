@@ -1,55 +1,50 @@
-// Was alle Schritte der Geometrie teilen: Warteschlangen mit ihren indirekten Befehlen und ihre Grenzen.
 #pragma once
 #include "geometry_shared.slang"
 #include "portrait_types.slang"
 
-/// Warteschlange: x, y, z sind zugleich der indirekte Befehl für den Schritt, der sie abarbeitet
 struct Queue {
     uint x, y, z;
     uint n;
 };
 struct Lists {
     Queue q[41];
-    // Ausgeschnittene Cluster je Entfernung: wie viele, und wo in der Liste sie beginnen, siehe geometry_order.slang
     uint bins[64];
     uint starts[64];
 };
-/// Felder unbewegter Kopien, siehe fields.slang. Gegenstück: crates/skald-render/src/fields
 struct Seed {
     float3 pos;
     float scale;
     int16_t rot[4];
     uint16_t kind;
     uint16_t variation;
-    uint paint; // halbe Farbe und halbe Breite, 0 = unverändert
+    uint paint;
 };
 struct Kind {
     uint mesh;
     uint flags;
     float lod_bias;
-    float far; // eigene Sichtweite, 0 = die des Felds
-    float limit; // bis zu diesem Teil davon steht in diesem Bild etwas
-    float amount; // ab 0: nach außen hin dünner, und nur dieser Anteil
-    float reach; // siehe Instance.reach
-    uint paint; // Stelle in Field::paints, um 1 höher. 0 = Materialien des Netzes
-    uint sheet; // sein Bogen in Sieve::portraits, NONE = keiner
+    float far;
+    float limit;
+    float amount;
+    float reach;
+    uint paint;
+    uint sheet;
 };
-/// Eine Kopie auf dem Weg von a nach b und die Posen, die sie dabei zeigt. Gegenstück: fields/crowd.rs
 struct Walker {
     float3 a;
-    float phase; // Runden durch die Posen bei a
+    float phase;
     float3 b;
-    float pace; // Runden bis b
-    int16_t yaw[2]; // 65536 ist eine Drehung
+    float pace;
+    int16_t yaw[2];
     float scale;
     uint16_t gait;
     uint16_t variation;
-    uint tint; // 0 = keine Farbe
+    uint tint;
 };
 struct Gait {
     uint first;
     uint count;
-    float rate; // Runden je Sekunde für alle, die stehen
+    float rate;
     uint pad;
 };
 struct Field {
@@ -61,18 +56,18 @@ struct Field {
     float snow;
     float far;
     uint rt;
-    float least; // so hoch liegt echter Schnee mindestens
-    float fewer; // Anteil, der auf schwachen Karten fehlt
-    float reach; // so weit verschiebt ein Shader des Spiels die Ecken höchstens
-    Walker* walkers; // statt seeds, wenn die Kopien gehen
+    float least;
+    float fewer;
+    float reach;
+    Walker* walkers;
     Gait* gaits;
-    float part; // Anteil des Wegs in diesem Bild
-    float was; // und im vorigen
+    float part;
+    float was;
     float time;
     uint pad_w;
-    uint* paints; // eigene Materialtabellen, siehe Kind::paint
-    float2* marks; // je Block eigene Sichtweite, negativ bei Gras, und seit wann er wächst. Fehlt oft
-    float2 limit; // Teil davon, bis zu dem in diesem Bild etwas steht: Gras, alles andere
+    uint* paints;
+    float2* marks;
+    float2 limit;
 };
 
 struct Sieve {
@@ -83,33 +78,33 @@ struct Sieve {
     uint2* retry;
     uint2* late_nodes;
     uint* late_things;
-    uint2* answer; // Seite und Dringlichkeit, liest die CPU
+    uint2* answer;
     uint max_nodes;
     uint max_clusters;
-    uint max_solid; // dahinter stehen in derselben Liste die mit Löchern, von hinten
+    uint max_solid;
     uint max_answer;
     uint hzb;
     uint hzb_mips;
     uint2 hzb_size;
     Field* fields;
-    uint2* blocks; // Feld und Block darin
-    uint2* late_seeds; // Feld und Kopie
-    uint first_row; // ab hier gehören die Zeilen der Instanztabelle den Kopien
+    uint2* blocks;
+    uint2* late_seeds;
+    uint first_row;
     uint max_rows;
     uint max_late;
     uint max_dice;
     uint2* dice;
-    uint max_patches; // stehen in `visible` hinter den Clustern
-    uint max_portraits; // stehen in `visible` hinter den Teilen
-    Portrait* portraits; // Bögen mit Bildern ferner Bäume
-    float far_px; // so viele Bildpunkte breit ist ein Baum, der gerade ganz zum Bild wird
-    float lit; // bis hierhin finden Strahlen die Bäume
-    uint* own_px; // x und y in je 16 Bit
+    uint max_patches;
+    uint max_portraits;
+    Portrait* portraits;
+    float far_px;
+    float lit;
+    uint* own_px;
 };
 struct Push {
     Frame* f;
     Sieve* w;
-    uint phase; // 1 = zweiter Durchgang, 2 = ausgeschnittene Cluster
+    uint phase;
     uint level;
     uint vis;
     uint2 size;
@@ -117,8 +112,6 @@ struct Push {
 };
 [[vk::push_constant]] Push pc;
 
-/// Plätze am Ende einer Schlange belegen. Zähler über die ganze Welle zusammenfassen: feste Adressen, ein Zugriff statt
-/// vieler. `per`: Einträge je Rechengruppe
 uint append(uint q, uint n, uint per) {
     uint all = WaveActiveSum(n), at = 0;
     Queue* k = &pc.w->l->q[q];

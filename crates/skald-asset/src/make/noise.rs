@@ -1,4 +1,3 @@
-//! Zufall und Rauschen aus Rechenregeln: in der Ebene, im Raum und kachelnd.
 use glam::{Vec2, Vec3};
 
 pub fn hash(x: i32, y: i32, s: u32) -> u32 {
@@ -8,7 +7,6 @@ pub fn hash(x: i32, y: i32, s: u32) -> u32 {
     h = (h ^ h >> 12).wrapping_mul(0x297a_2d39);
     h ^ h >> 15
 }
-/// Zufallszahl 0..1 zu zwei ganzen Zahlen
 pub fn rnd(x: i32, y: i32, s: u32) -> f32 {
     (hash(x, y, s) >> 8) as f32 / (1 << 24) as f32
 }
@@ -16,7 +14,6 @@ pub fn st(a: f32, b: f32, x: f32) -> f32 {
     let t = ((x - a) / (b - a)).clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
 }
-/// Perlin-Rauschen, −1..1. `wrap` > 0: kachelt nach so vielen Zellen
 fn perlin(x: f32, y: f32, wrap: [i32; 2], s: u32) -> f32 {
     let (i, j) = (x.floor(), y.floor());
     let (f, g) = (x - i, y - j);
@@ -30,7 +27,6 @@ fn perlin(x: f32, y: f32, wrap: [i32; 2], s: u32) -> f32 {
     let l = |a: f32, b: f32, t: f32| a + (b - a) * t;
     l(l(c(0, 0), c(1, 0), u), l(c(0, 1), c(1, 1), u), v) * 1.55
 }
-/// Mehrere Schichten Rauschen in der Ebene, −1..1
 pub fn fbm(x: f32, y: f32, oct: u32, s: u32) -> f32 {
     let (mut p, mut a, mut r, mut t) = (Vec2::new(x, y), 1.0, 0.0, 0.0);
     for o in 0..oct {
@@ -41,7 +37,6 @@ pub fn fbm(x: f32, y: f32, oct: u32, s: u32) -> f32 {
     }
     r / t
 }
-/// Räumliches Rauschen, −1..1
 pub fn fbm3(p: Vec3, oct: u32, s: u32) -> f32 {
     let (mut p, mut a, mut r, mut t) = (p, 1.0, 0.0, 0.0);
     for o in 0..oct {
@@ -60,18 +55,15 @@ pub fn fbm3(p: Vec3, oct: u32, s: u32) -> f32 {
     r / t * 1.4
 }
 
-/// Kachelndes Rauschen auf dem Einheitsquadrat
 #[derive(Clone, Copy)]
 pub struct Tile(pub u32);
 impl Tile {
     pub fn fbm(self, p: Vec2, f: [i32; 2], oct: u32, gain: f32, s: u32) -> f32 {
         self.layers(p, f, oct, gain, s, |x| x)
     }
-    /// Scharfe Grate
     pub fn ridge(self, p: Vec2, f: [i32; 2], oct: u32, gain: f32, s: u32) -> f32 {
         self.layers(p, f, oct, gain, s, |x| 1.0 - 2.0 * x.abs())
     }
-    /// Rundliche Klumpen
     pub fn billow(self, p: Vec2, f: [i32; 2], oct: u32, gain: f32, s: u32) -> f32 {
         self.layers(p, f, oct, gain, s, |x| 2.0 * x.abs() - 0.5)
     }
@@ -85,7 +77,6 @@ impl Tile {
         }
         r / t
     }
-    /// Zellen: Abstand zur nächsten und zweitnächsten Mitte in Zellgrößen, Zufallswert der Zelle
     pub fn cells(self, p: Vec2, f: i32, s: u32) -> (f32, f32, f32) {
         let q = p * f as f32;
         let (i, j) = (q.x.floor() as i32, q.y.floor() as i32);

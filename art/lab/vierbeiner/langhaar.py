@@ -1,5 +1,3 @@
-"""Langes Haar: Mähne, Schopf und Schweif als Bänder, die an Knochenketten hängen und mit ihnen schwingen."""
-
 import numpy as np
 import sdf as S
 from fell import einheit
@@ -9,14 +7,12 @@ STUFEN = np.array([0.0, 0.14, 0.32, 0.52, 0.76, 1.0], F)
 
 
 def baender(weg, normale, gewicht, breite, art, stoff, rng, wind=0.4):
-    """`weg` (n, 6, 3): Stützen von der Wurzel zur Spitze. `gewicht`: (Knochen (n, 6, 4), Anteil (n, 6, 4))"""
     n, k = weg.shape[:2]
     lauf = einheit(np.gradient(weg, axis=1).reshape(-1, 3)).reshape(n, k, 3)
     eigen = rng.normal(size=(n, 1, 3)).astype(F)
     quer = einheit(np.cross(lauf, normale + 0.8 * eigen).reshape(-1, 3)).reshape(n, k, 3)
     b = breite[:, None] * np.array([0.8, 1.0, 1.0, 0.85, 0.55, 0.0], F)
     p = np.stack([weg - quer * b[..., None] / 2, weg + quer * b[..., None] / 2], 2)
-    # Je Band fünf Paare und eine Spitze
     pos = np.concatenate([p[:, :5].reshape(n, 10, 3), weg[:, 5:6]], 1)
     zwei = lambda x: np.concatenate([np.repeat(x[:, :5], 2, 1), x[:, 5:6]], 1)
     nrm = einheit((normale + 0.35 * eigen).reshape(-1, 3)).reshape(n, k, 3)
@@ -46,7 +42,6 @@ def baender(weg, normale, gewicht, breite, art, stoff, rng, wind=0.4):
 
 
 def an_ketten(SK, lage, ketten, hals):
-    """Gewichte: `lage` 0 … Zahl der Ketten − 1 quer, längs nach STUFEN. `hals`: Knochen der Wurzel je Kette"""
     n, m = len(lage), len(ketten)
     a = np.clip(np.floor(lage).astype(int), 0, m - 1)
     b = np.minimum(a + 1, m - 1)
@@ -61,7 +56,6 @@ def an_ketten(SK, lage, ketten, hals):
 
 
 def heraus(weg, form, luft):
-    """Aus dem Körper schieben: jeder Punkt behält `luft` Abstand zur Haut"""
     p = weg.reshape(-1, 3).copy()
     luft = np.broadcast_to(luft, weg.shape[:2]).reshape(-1)
     for _ in range(4):

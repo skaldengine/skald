@@ -1,4 +1,3 @@
-//! Alle Dateien, die ein fertiges Spiel braucht: woher sie kommen und wie sie dort heißen.
 mod server;
 
 use super::texts::{of_scene, shipped};
@@ -18,16 +17,13 @@ use std::{
     path::{Path, PathBuf},
 };
 
-/// Name im Spiel → Datei auf der Platte. Sortiert, damit derselbe Stand immer dieselben Pakete ergibt
 #[derive(Default)]
 pub struct Items(BTreeMap<String, PathBuf>);
 
 impl Items {
-    /// Alles aufbereiten, was noch nicht im Cache liegt, und auflisten, was das Spiel wirklich benutzt.
     pub fn collect(root: &Workspace, game: &str, a: &mut Assets, r: &mut Renderer) -> Result<Vec<Item>> {
         let mut need = a.needs(None)?;
         cook_models(a, &need)?;
-        // Erst die fertigen Modelle sagen, welche Materialien sie tragen
         need.sets = a.shipped_sets(&need)?;
         cook_art(a, &need)?;
         a.upload_tables(r)?;
@@ -52,21 +48,18 @@ impl Items {
     pub(super) fn add(&mut self, from: PathBuf, to: String) {
         self.0.insert(to, from);
     }
-    /// Alles aus einem Ordner, unter denselben Namen
     fn all(&mut self, files: Vec<PathBuf>, dir: &str) {
         for f in files {
             let to = format!("{dir}/{}", f.file_name().unwrap().to_string_lossy());
             self.add(f, to);
         }
     }
-    /// Szenen, Skripte und Werte des Spiels
     fn texts(&mut self, game: &str, a: &Assets) -> Result<()> {
         let out = |f: &Path| a.left_out.iter().any(|s| of_scene(&a.game, s, f));
         for f in shipped(&a.game).into_iter().filter(|f| !out(f)) {
             let to = format!("games/{game}/{}", f.strip_prefix(&a.game)?.to_string_lossy().replace('\\', "/"));
             self.add(f, to);
         }
-        // Benutzte Pakete liegen im fertigen Spiel immer beim Spiel. Ihre Beispiele bleiben draußen
         for p in a.packs.list.iter() {
             let stays = ["scenes", "check.luau", "folders.toml"].map(|n| p.dir.join(n));
             for f in shipped(&p.dir).into_iter().filter(|f| !stays.iter().any(|s| f.starts_with(s))) {
@@ -76,21 +69,17 @@ impl Items {
         }
         Ok(())
     }
-    /// Quelltexte und fertig übersetzte Shader
     fn shaders(&mut self, root: &Workspace, r: &mut Renderer) -> Result<()> {
-        // Der Editor bleibt draußen
         let own = |v: Vec<PathBuf>| v.into_iter().filter(|p| !editor(p)).collect();
         self.all(own(list(root.engine("shaders"))), "shaders");
         self.all(own(r.shader_files()?), "cache/shaders");
         Ok(())
     }
-    /// Bruchstücke, Dicken und Stoff, die neben einem Modell liegen
     pub(super) fn beside(&mut self, a: &Assets, model: &str) {
         for (f, to) in a.cook.beside_mesh(model) {
             self.add(f, format!("cache/cooked/{to}"));
         }
     }
-    /// Aufbereitete Modelle, Himmel und Texturen
     fn art(&mut self, a: &Assets, need: &Needs) -> Result<()> {
         let ck = &a.cook;
         self.models(a, need);
@@ -104,7 +93,6 @@ impl Items {
         self.all(["font.skt", "blue.skt"].map(|f| ck.cooked.join(f)).into(), "cache/cooked");
         Ok(())
     }
-    /// Schrift, Höhenkarten und, wenn es im Spiel brennt, das Feuer liegen unverändert bei
     fn sources(&mut self, a: &Assets) -> Result<()> {
         let own = a.list("scenes", "toml").into_iter().filter_map(|s| SceneDesc::head(a, &s).ok()?.height);
         let all = ["font.json", a.info.height.as_str()].map(String::from);
@@ -112,14 +100,12 @@ impl Items {
         let smoke = a.volumes()?.into_iter().map(|v| format!("volumes/{v}.vol"));
         for f in all.into_iter().chain(fire).chain(own).chain(smoke) {
             let p = a.cook.source(&f);
-            // Ohne Höhenkarte ist der Name leer und zeigt auf den Ordner
             if p.is_file() {
                 self.add(p, source(&f));
             }
         }
         Ok(())
     }
-    /// Wegenetze der Szenen mit `[nav]`. Fehlt eines, entsteht es beim Aufbau der Welt
     fn nets(&mut self, a: &Assets) -> Result<()> {
         for s in a.list("scenes", "toml") {
             if SceneDesc::load(a, &s)?.nav.is_none() {
@@ -131,7 +117,6 @@ impl Items {
         }
         Ok(())
     }
-    /// Gerechnete Raster der Landschaften und Bilder echter Höhen
     fn lands(&mut self, a: &Assets) -> Result<()> {
         let used = a.list("scenes", "toml").into_iter().filter_map(|s| SceneDesc::head(a, &s).ok()?.land);
         for n in used {
@@ -143,7 +128,6 @@ impl Items {
         }
         Ok(())
     }
-    /// Bibliotheken aufgenommener Bewegungen und fertige Suchtabellen
     fn motions(&mut self, game: &str, a: &Assets) {
         for n in a.libs.names() {
             if let Some(f) = a.libs.file(&n) {
@@ -152,7 +136,6 @@ impl Items {
         }
         self.all(list(&a.libs.cooked), &format!("cache/cooked/{game}/moves"));
     }
-    /// Nur Schriften, die `ui.toml` nennt
     fn fonts(&mut self, a: &Assets) {
         for f in a.kit.desc.font.values().flat_map(|d| d.files.iter().chain(d.language.values().flatten())) {
             let p = a.cook.source(&format!("fonts/{f}"));
@@ -161,23 +144,19 @@ impl Items {
             }
         }
     }
-    /// Klänge aus dem Spiel, seinen Paketen und cache/art
     fn sounds(&mut self, a: &Assets) -> Result<()> {
         for (from, name) in super::sound::cook(a)? {
-            // Derselbe Klang liegt manchmal in zwei Formaten im Ordner, einer genügt
             let stem = format!("cache/cooked/sounds/{}.", name.rsplit_once('.').map_or(&*name, |n| n.0));
             self.0.retain(|to, _| !to.starts_with(&stem));
             self.add(from, format!("cache/cooked/sounds/{name}"));
         }
         Ok(())
     }
-    /// Sprachaufnahmen und ihre Lippen
     fn speech(&mut self, game: &str, a: &Assets) -> Result<()> {
         a.speech()?;
         for t in a.takes()? {
             let lips = a.cook.lips_file(&t);
             if t.line.is_some() {
-                // Der Klang selbst liegt schon bei den Texten
                 self.add(lips, format!("cache/cooked/{game}/speech/{}.lips", t.name));
             } else {
                 self.all(vec![lips, t.sound], "cache/cooked/speech");
@@ -191,7 +170,6 @@ fn editor(p: &Path) -> bool {
     p.file_name().is_some_and(|n| n.to_string_lossy().starts_with("editor_"))
 }
 
-// Wo Aufbereitetes im fertigen Spiel liegt
 pub fn mesh(n: &str) -> String {
     format!("cache/cooked/{n}.skm")
 }
@@ -205,19 +183,15 @@ pub fn source(n: &str) -> String {
     format!("cache/cooked/{}", n.replace('\\', "/"))
 }
 
-/// Aufbereiten, was im Cache fehlt oder veraltet ist, auch wenn der Dev-Modus noch nie lief
 fn cook_models(a: &mut Assets, need: &Needs) -> Result<()> {
-    // Immer nur wenige zugleich im Speicher
     for c in need.models.iter().collect::<Vec<_>>().chunks(6) {
         apart(c, |m| match a.cook.mesh_info(m)?.bones.is_empty() {
             true => Ok(()),
             false => a.cook.girth(m).map(drop),
         })?;
     }
-    // Wegenetze entstehen in einer Welt, und deren Figuren brauchen die Maße ihrer Modelle
     a.load_infos(&need.models)
 }
-/// Dasselbe für Texturen, Bilder der Lampen und Himmel
 fn cook_art(a: &Assets, need: &Needs) -> Result<()> {
     for c in need.sets.iter().collect::<Vec<_>>().chunks(4) {
         apart(c, |s| a.cook.set(s).map(drop))?;

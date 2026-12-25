@@ -1,5 +1,3 @@
-//! Licht aus der Umgebung: wo drinnen ist, der Lichtspeicher für alles, was die Kamera nicht sieht (`cache_*.slang`),
-//! und das Lichtfeld für die freie Luft (`volume.slang`). Beide hängen an der Welt und ziehen mit ihr um.
 mod data;
 mod sudden;
 mod volume;
@@ -20,7 +18,6 @@ pub struct Indirect {
     update: Pipe,
     volume: [Pipe; 2],
     store: Option<Store>,
-    /// Alles vergessen: andere Szene
     fresh: bool,
     sudden: Sudden,
 }
@@ -29,7 +26,6 @@ struct Store {
     seen: Buffer,
     cells: Buffer,
     list: Buffer,
-    /// Zwei Zählwerke, für dieses und das letzte Bild
     counts: Buffer,
     volume: Volume,
 }
@@ -44,15 +40,12 @@ impl Indirect {
             sudden: Sudden::default(),
         }
     }
-    /// Beim nächsten Bild von vorn beginnen
     pub fn forget(&mut self) {
         self.fresh = true;
     }
-    /// Speicher freigeben, solange niemand hinsieht. Die Karte muss damit fertig sein
     pub fn rest(&mut self, gpu: &Gpu) {
         self.store.take().into_iter().for_each(|s| s.free(gpu));
     }
-    /// Platz schaffen oder freigeben. `at`: Kamera ab dem Ursprung der Welt, `n`: Nummer des Bildes
     pub fn prepare(&mut self, gpu: &Gpu, on: bool, (v, at): (&View, Vec3), n: u64) -> Result<()> {
         if !on {
             self.rest(gpu);
@@ -66,7 +59,6 @@ impl Indirect {
         self.store.iter_mut().for_each(|s| s.volume.plan(at, n, self.fresh));
         Ok(())
     }
-    /// Adresse von allem, was die Shader über das Licht der Umgebung wissen
     pub fn data(&self, cmd: &Cmd, v: &View, cam: Vec3, n: u64) -> u64 {
         let mut g = indoors(cmd, v, cam);
         if let Some(s) = &self.store {
@@ -77,13 +69,11 @@ impl Indirect {
         }
         cmd.data(&[g])
     }
-    /// Sobald die Strahlenwelt steht, vor allem, was Licht braucht
     pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, n: u64) {
         let Some(s) = &self.store else { return };
         cmd.scope("light cache", |cmd| {
             if self.fresh {
                 cmd.fill(&s.keys, 0, s.keys.size, 0);
-                // Wer eine Zelle liest, die ein anderer gerade erst belegt, fände sonst, was vorher im Speicher lag
                 cmd.fill(&s.cells, 0, s.cells.size, 0);
             }
             let all = if self.fresh { (0, 32) } else { ((n & 1) * 16, 16) };

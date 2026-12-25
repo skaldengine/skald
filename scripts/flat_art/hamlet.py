@@ -1,5 +1,3 @@
-"""Häuser und Dinge eines Dorfes von schräg oben. Was leuchten kann, hat zwei Bilder: dunkel und an."""
-
 import numpy as np
 
 from core import cells, noise, ramp
@@ -28,7 +26,6 @@ def window(p, x, y, cx, cy, lit, w=4.5, h=5.0):
 
 
 def house(roof="red", lit=False, wide=88, seed=0, shop=False):
-    """Fachwerk unter Schindeln. Unten stehen Wand und Tür, das Dach verdeckt, wer dahinter geht"""
     w, h = 112, 112
     p = Paper(w, h)
     x, y, mx, low = p.x, p.y, w / 2, h - 4
@@ -48,7 +45,6 @@ def house(roof="red", lit=False, wide=88, seed=0, shop=False):
     for s in (-1, 1):
         a = s * (x - mx) - half * 0.36
         p.put(wall & (np.abs(a * 0.55 - (low - 5 - y)) < 1.2) & (a > 0) & (y > low - 11), BEAM, 0.5, 5)
-    # Tür
     door = (np.abs(x - mx) < 7) & (y > low - 19) & (y < low)
     p.put(door | ((np.abs(x - mx) < 8.6) & (y > low - 21) & (y < low)), BEAM, 0.4, 5)
     p.put(door, PLANK, 0.52 - (np.floor(x - mx + 20) % 4 < 1) * 0.25 - (x - mx) * 0.012, 4)
@@ -56,7 +52,6 @@ def house(roof="red", lit=False, wide=88, seed=0, shop=False):
     p.put(oval(x, y, mx, low + 0.5, 9, 2.4) < 1, STONE, 0.66, 3)
     for s in (-1, 1):
         window(p, x, y, mx + s * half * 0.63, low - 18.5, lit)
-    # Dach: unten breiter, Schindel für Schindel
     ridge = eave - 48
     t = (y - ridge) / (eave - ridge)
     span = half - 5 + t * 7
@@ -73,7 +68,6 @@ def house(roof="red", lit=False, wide=88, seed=0, shop=False):
     p.put((np.abs(x - mx) > span - 2.2) & on, ROOFS[roof], 0.16, 9)
     moss = on & (noise(x / 5, y / 3, 0, seed + 8) > 0.80) & (t > 0.55)
     p.put(moss, GREEN, 0.62 - (fy > 4.4) * 0.3 - (x - mx) / half * 0.1, 14)
-    # Gaube mit Fenster
     gx, gy = mx, ridge + 27
     p.put((np.abs(x - gx) < 9.5) & (y > gy - 4) & (y < gy + 13), WALL, 0.60 - (x - gx) * 0.015, 14)
     window(p, x, y, gx, gy + 5.5, lit, 3.6, 4)
@@ -81,13 +75,11 @@ def house(roof="red", lit=False, wide=88, seed=0, shop=False):
     p.put(
         (np.abs(x - gx) < 14) & (y > top) & (y < top + 6.5), ROOFS[roof], 0.80 - (y - top) * 0.07 - (x > gx) * 0.2, 19
     )
-    # Schornstein
     cx = mx + half * 0.56
     on = (np.abs(x - cx) < 5) & (y > ridge - 9) & (y < ridge + 13)
     p.put(on, STONE, 0.56 - (x - cx) * 0.05 - ((y - ridge) % 5 < 1) * 0.2, 20)
     p.put((np.abs(x - cx) < 6.4) & (np.abs(y - ridge + 9) < 1.8), STONE, 0.8 - (x - cx) * 0.03, 22)
     if shop:
-        # Vordach und Schild mit Hammer
         p.put((np.abs(x - mx + half * 0.63) < 0.8) & (y > eave + 1) & (y < eave + 5), IRON, 0.5, 22)
         c = oval(x, y, mx - half * 0.63, eave + 9, 6, 5)
         p.put(c < 1, PLANK, 0.8 - c * 0.3, 22)
@@ -97,7 +89,6 @@ def house(roof="red", lit=False, wide=88, seed=0, shop=False):
 
 
 def beacon(lit=False):
-    """Die große Lampe des Dorfs: Sockel, Eisenarm, Glashaus mit Dach"""
     p = Paper(48, 88)
     x, y, mx, low = p.x, p.y, 24, 83
     for r, top, v in ((15, 0, 0.42), (12, 4, 0.56), (8.5, 8, 0.66)):
@@ -135,7 +126,6 @@ def beacon(lit=False):
 
 
 def lamp(lit=False):
-    """Laterne am Pfosten"""
     p = Paper(20, 44)
     x, y, mx, low = p.x, p.y, 10, 41
     p.put((np.abs(x - mx) < 1.6) & (y > low - 24) & (y < low), PLANK, 0.52 - (x - mx) * 0.14, 3)
@@ -154,7 +144,6 @@ def lamp(lit=False):
 
 
 def pair(f):
-    """Dunkel und an nebeneinander"""
     return merge([f(False), f(True)])
 
 
@@ -226,7 +215,6 @@ def barrel():
 
 
 def fence(kind="mid"):
-    """Zaun, ein Meter je Bild: zwei Latten zwischen Pfosten"""
     p = Paper(16, 24)
     x, y, low = p.x, p.y, 21
     for k in (6, 11):
@@ -234,7 +222,6 @@ def fence(kind="mid"):
     p.put((np.abs(x - 8) < 2.0) & (y > low - 14) & (y < low), PLANK, 0.7 - (x - 8) * 0.12, 5)
     p.put((np.abs(x - 8) < 2.0) & (y > low - 15) & (y < low - 13), PLANK, 0.95, 5)
     c, n, g = p.done(0.6, DARK)
-    # Links und rechts geht es weiter: dort kein Rand
     return c, n, g
 
 
@@ -254,7 +241,6 @@ def sign():
 
 
 def reeds(seed=0):
-    """Schilf mit Kolben für das Ufer"""
     p = Paper(24, 32)
     x, y, rng = p.x, p.y, np.random.default_rng(seed)
     for _ in range(13):
@@ -270,7 +256,6 @@ def reeds(seed=0):
 
 
 def gate():
-    """Tor in den Berg: Rahmen aus Quadern, Wappen, dahinter die Treppe"""
     p = Paper(72, 72)
     x, y, mx, low = p.x, p.y, 36, 69
     near, gap, ident = cells(x / 7, y / 6, 0, 3)

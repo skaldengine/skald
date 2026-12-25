@@ -1,4 +1,3 @@
-//! Miteinander reden: Der Server reicht gepackte Stücke weiter, ohne hineinzuhören, und entscheidet, wer wen hört.
 use super::{
     Net, Role,
     letters::{VOICE, mark},
@@ -12,7 +11,6 @@ use skald_net::{
 use skald_sound::talk::LARGEST;
 use std::collections::BTreeSet;
 
-/// Wer jemanden hört, der redet
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum To {
@@ -20,7 +18,6 @@ pub enum To {
     #[default]
     All,
     Team,
-    /// Wer nahe genug steht, und zwar von dort
     Near,
 }
 impl To {
@@ -34,16 +31,12 @@ impl To {
         })
     }
 }
-/// `[voice]` in `net.toml`
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct VoiceDesc {
     pub to: To,
-    /// Meter
     pub range: f32,
-    /// kbit/s
     pub rate: f32,
-    /// Auch wer nur zusieht, darf reden
     pub watchers: bool,
 }
 impl Default for VoiceDesc {
@@ -51,27 +44,18 @@ impl Default for VoiceDesc {
         Self { to: To::All, range: 25.0, rate: 24.0, watchers: false }
     }
 }
-/// So viele hört einer zugleich, mehr versteht niemand
 const MOST: usize = 8;
-/// Stücke je Sekunde, etwas mehr als die 50 eines Redners, und so viele auf einmal, wenn seine Leitung stockte
 const RATE: f32 = 60.0;
 const BURST: f32 = 25.0;
-/// Mehr als so viele warten nie, auch wenn der Server sie schickt
 const WAITING: usize = 512;
-/// So viele bleiben liegen, wo niemand sie abholt, weil es keinen Ton gibt
 const UNHEARD: usize = 100;
-/// Im Byte mit dem Platz: Die Stimme kommt von seiner Figur
 const PLACED: u8 = 1 << 6;
 
-/// Was der Server über das Reden und Hören eines Platzes weiß
 #[derive(Default)]
 pub struct Phone {
-    /// Noch erlaubte Stücke, und wann das zuletzt gezählt wurde
     left: f32,
     at: Time,
-    /// Wen er gerade hört und seit wann nicht mehr
     ears: Vec<(usize, Time)>,
-    /// Seit dem letzten Stand an ihn verschickt
     pub bytes: usize,
 }
 impl Phone {
@@ -82,7 +66,6 @@ impl Phone {
         self.left -= ok as u8 as f32;
         ok
     }
-    /// Hört er den noch, neben allen anderen?
     fn takes(&mut self, from: usize, now: Time) -> bool {
         self.ears.retain(|e| now.saturating_sub(e.1) < SEC / 2);
         if let Some(e) = self.ears.iter_mut().find(|e| e.0 == from) {
@@ -94,7 +77,6 @@ impl Phone {
         room
     }
 }
-/// Ein Stück auf seinem Weg
 pub struct Piece {
     seat: usize,
     placed: bool,
@@ -106,7 +88,6 @@ fn piece(data: &[u8]) -> Option<(u16, &[u8])> {
     (1..=LARGEST).contains(&b.len()).then_some((u16::from_le_bytes(*n), b))
 }
 impl Net {
-    /// Stück von einem Gast. `None`: Unsinn
     pub(super) fn spoken(&mut self, k: usize, data: &[u8]) -> Option<()> {
         let v = self.rules.desc.voice?;
         let (n, b) = piece(data)?;
@@ -124,7 +105,6 @@ impl Net {
         }
         Some(())
     }
-    /// Stück, das der Server weiterreicht
     pub(super) fn overheard(&mut self, data: &[u8]) -> Option<()> {
         self.rules.desc.voice?;
         let (seat, data) = data.split_first()?;
@@ -135,7 +115,6 @@ impl Net {
         }
         Some(())
     }
-    /// Einmal je Bild, nach der Post: verteilen, was gesagt wurde
     pub(super) fn voices(&mut self, w: &mut World) {
         let Some(v) = self.rules.desc.voice else { return };
         let may = self.online() && self.me.is_some_and(|k| v.watchers || !self.is_watcher(k));
@@ -166,17 +145,13 @@ impl Net {
             self.relay(p, v.range, w);
         }
     }
-    /// Für die Ohren hier
     fn call(&self, p: Piece, range: f32, w: &World) -> Option<Call> {
         let who = self.players.get(p.seat)?.as_ref().filter(|q| !q.muted)?;
         let from = who.figure.or(who.watching).filter(|e| p.placed && w.get(*e).is_some());
-        // Steht er in einem Teil der Welt, den es hier nicht gibt, ist er auch nicht zu hören
         (from.is_some() || !p.placed).then_some(Call { seat: p.seat, n: p.n, data: p.data, from, range })
     }
-    /// An alle, die ihn hören sollen
     fn relay(&mut self, mut p: Piece, range: f32, w: &mut World) {
         let k = p.seat;
-        // Hat der Server eben aufgelegt, kann noch ein Stück von ihm daliegen, mit einem Platz, den es hier nicht gibt
         if self.players.get(k).and_then(|q| q.as_ref()).is_none_or(|q| q.muted) {
             return;
         }
@@ -190,7 +165,6 @@ impl Net {
             To::Team => side.is_some() && team(j) == side,
             To::Near => here.zip(at(j)).is_some_and(|(a, b)| a.distance(b) <= range),
         };
-        // Vor einem Bildschirm hört man alles einmal, und sich gegenseitig ohnehin
         let mut ears = BTreeSet::new();
         for j in (0..self.players.len()).filter(|j| *j != k && self.players[*j].is_some() && hears(*j)) {
             ears.insert(self.first_of(j));
@@ -229,7 +203,6 @@ mod tests {
         let mut p = Phone::default();
         let t = 100 * SEC;
         assert_eq!((0..200).filter(|_| p.may(t)).count(), 25);
-        // Eine Sekunde lang doppelt so viel, wie einer reden kann
         assert!((55..=65).contains(&(1..=100).filter(|i| p.may(t + i * SEC / 100)).count()));
         assert_eq!((0..20).filter(|k| p.takes(*k, t)).count(), MOST);
         assert!(p.takes(0, t + SEC / 4) && !p.takes(9, t + SEC / 4));
