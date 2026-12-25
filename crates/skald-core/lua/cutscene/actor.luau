@@ -91,7 +91,7 @@ function A.start(tr)
     local list, turns, tilts, sizes = ways(tr, e), has(tr, "yaw"), has(tr, "rot"), has(tr, "size")
     local was = {
         pos = e.pos, yaw = e.yaw, visible = e.visible, size = e.scale, base = e.base_clip,
-        held = false, gesture = false, face = false, hands = {},
+        held = false, gesture = false, face = false, hung = false, hands = {},
     }
     local seen = nil -- der Abschnitt, in dem sie gerade ist
     local r = {}
@@ -168,6 +168,7 @@ function A.start(tr)
             local at = if k.offset then vec(k.offset) else nil
             local rot = if k.tilt then vec(k.tilt) else nil
             e:attach(shots.thing(name), if bone == "" then nil else bone, at, rot)
+            was.hung = true
         end
     end
     -- Was der Rest der Spur nach dem Überspringen noch bewirkt
@@ -180,6 +181,7 @@ function A.start(tr)
     -- Alles wie vor der Szene
     function r.undo()
         if not e.alive then return end
+        if was.hung then e:detach() end
         if walks then
             e:teleport(was.pos, was.yaw)
         else

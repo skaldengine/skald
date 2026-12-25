@@ -61,14 +61,15 @@ impl Folder {
     }
     /// Text aus dem Spielordner, Fehler nennen die Datei.
     pub fn text(&self, rel: &str) -> Result<String> {
+        let path = self.packs.path(rel)?;
         match self.unsaved.text(rel) {
             Some(t) => Ok(t.to_string()),
-            None => Ok(files::read_to_string(self.packs.path(rel)?)?),
+            None => Ok(files::read_to_string(path)?),
         }
     }
     /// Gibt es diese Datei im Spielordner?
     pub fn has(&self, rel: &str) -> bool {
-        self.unsaved.text(rel).is_some() || self.packs.path(rel).is_ok_and(files::exists)
+        self.packs.path(rel).is_ok_and(|p| self.unsaved.text(rel).is_some() || files::exists(p))
     }
     pub fn toml<T: serde::de::DeserializeOwned>(&self, rel: &str) -> Result<T> {
         let at = self.packs.path(rel)?;

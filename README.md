@@ -14,7 +14,7 @@ A free game engine for 3D and 2D. Work in the editor, in text files or with a co
   <img src="docs/media/river.webp" alt="A flight up a turquoise river between mossy cliffs, towards two waterfalls" width="840">
 </picture>
 
-<sub>Klamm, an example game made with Skald. Drawn frame by frame with <code>skald film</code>.</sub>
+<sub><a href="https://github.com/skaldengine/klamm">Klamm</a>, an example game made with Skald. Drawn frame by frame with <code>skald film</code>.</sub>
 
 </div>
 
@@ -130,7 +130,7 @@ Skald is open source under the [Apache License 2.0](LICENSE). You can use it for
 <summary>Sources and credits</summary>
 
 <!-- LICENSE -->
-Skald is licensed under the [Apache License 2.0](LICENSE). This covers the engine, the demo games and the scripts in `art/` with the models, textures and sounds they generate. The scanned rocks, plants, ground textures and the sky of Klamm come from [Poly Haven](https://polyhaven.com), the sculptures in its temple from 3D scans of the [Smithsonian](https://www.si.edu/openaccess). Both are in the public domain (CC0). Some sounds and pieces of music in Klamm are under CC BY, among them music by Kevin MacLeod, and its titles use the font Cinzel under the SIL Open Font License. Authors and links are listed in [`games/klamm/lizenzen`](games/klamm/lizenzen). The shaders of FSR 3.1 are a port of AMD's FidelityFX SDK under the [MIT licence](docs/licences/fidelityfx.txt). None of these files except the font and the shaders are part of the repository. The filters for headphones in `crates/skald-sound/data` are computed from the [SADIE II database](https://www.york.ac.uk/sadie-project/database.html) of the University of York (Apache License 2.0). The website uses the fonts Archivo, Grenze and Source Sans 3 under the SIL Open Font License.
+Skald is licensed under the [Apache License 2.0](LICENSE). This covers the engine, the laboratory and the scripts in `art/` with the models, textures and sounds they generate. The repositories of the demo games name their own sources. The shaders of FSR 3.1 are a port of AMD's FidelityFX SDK under the [MIT licence](docs/licences/fidelityfx.txt). The filters for headphones in `crates/skald-sound/data` are computed from the [SADIE II database](https://www.york.ac.uk/sadie-project/database.html) of the University of York (Apache License 2.0). The website uses the fonts Archivo, Grenze and Source Sans 3 under the SIL Open Font License.
 
 If you make a game with Skald, we would be glad to find “Made with Skald” in its credits. This is a request, not a condition.
 <!-- /LICENSE -->

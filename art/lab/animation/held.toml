@@ -1,0 +1,564 @@
+# Motions for a human hero: walking, running, sprinting, sideways, turns, stops, standing, sword, hits, getting up.
+# Build: skald --game lab import art/lab/animation/held.toml   -> motions/held.skmo of the game
+# Origin and licences of the sources: LICENCES.md. Look at the result: skald motions held/walk* -o sheet.png
+library = "held"
+folder = "cache/art/mocap"
+
+[source.walk_start]
+file = "accad/files/Male2_B1_StandToWalk.bvh"
+ref_file = "accad/files/Male2_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.walk_stop]
+file = "accad/files/Male2_B2_WalkToStand.bvh"
+ref_file = "accad/files/Male2_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.walk_long]
+file = "accad/files/Male2_B3_Walk.bvh"
+ref_file = "accad/files/Male2_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.walk_l90]
+file = "accad/files/Male2_B9_WalkTurnLeft90.bvh"
+ref_file = "accad/files/Male2_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.walk_l45]
+file = "accad/files/Male2_B10_WalkTurnLeft45.bvh"
+ref_file = "accad/files/Male2_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.walk_l135]
+file = "accad/files/Male2_B11_WalkTurnLeft135.bvh"
+ref_file = "accad/files/Male2_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.walk_r90]
+file = "accad/files/Male2_B12_WalkTurnRight90.bvh"
+ref_file = "accad/files/Male2_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.walk_r45]
+file = "accad/files/Male2_B14_WalkTurnRight45.bvh"
+ref_file = "accad/files/Male2_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.walk_r135]
+file = "accad/files/Male2_B13_WalkTurnRight135.bvh"
+ref_file = "accad/files/Male2_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.walk_l180]
+file = "accad/files/Male2_B15_WalkTurnAround.bvh"
+ref_file = "accad/files/Male2_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.walk2_start]
+file = "accad/files/Male1_B1_StandToWalk.bvh"
+ref_file = "accad/files/Male1_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.walk2_stop]
+file = "accad/files/Male1_B2_WalkToStand.bvh"
+ref_file = "accad/files/Male1_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.walk2_l90]
+file = "accad/files/Male1_B9_WalkToTurnLeft90.bvh"
+ref_file = "accad/files/Male1_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.walk2_l135]
+file = "accad/files/Male1_B11_WalkTurnLeft135.bvh"
+ref_file = "accad/files/Male1_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.walk2_r90]
+file = "accad/files/Male1_B12_WalkTurnRight90.bvh"
+ref_file = "accad/files/Male1_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.walk2_r135]
+file = "accad/files/Male1_B14_WalkTurnRight135.bvh"
+ref_file = "accad/files/Male1_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.walk2_r180]
+file = "accad/files/Male1_B15_WalkTurnAround.bvh"
+ref_file = "accad/files/Male1_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.run_long]
+file = "accad/files/Male1_C03_Run.bvh"
+ref_file = "accad/files/Male1_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.run_start]
+file = "accad/files/Male1_C01_StandToRun.bvh"
+ref_file = "accad/files/Male1_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.run_stop]
+file = "accad/files/Male1_C02_RunToStand.bvh"
+ref_file = "accad/files/Male1_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.run_to_walk]
+file = "accad/files/Male1_C04_RunToWalk.bvh"
+ref_file = "accad/files/Male1_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.walk_to_run]
+file = "accad/files/Male1_C05_WalkToRun.bvh"
+ref_file = "accad/files/Male1_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.run_l90]
+file = "accad/files/Male1_C11_RunTurnLeft90.bvh"
+ref_file = "accad/files/Male1_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.run_l45]
+file = "accad/files/Male1_C12_RunTurnLeft45.bvh"
+ref_file = "accad/files/Male1_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.run_l135]
+file = "accad/files/Male1_C13_RunTurnLeft135.bvh"
+ref_file = "accad/files/Male1_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.run_r90]
+file = "accad/files/Male1_C14_RunTurnRight90.bvh"
+ref_file = "accad/files/Male1_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.run_r45]
+file = "accad/files/Male1_C15_RunTurnRight45.bvh"
+ref_file = "accad/files/Male1_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.run_r135]
+file = "accad/files/Male1_C16_RunTurnRight135.bvh"
+ref_file = "accad/files/Male1_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.run_r180]
+file = "accad/files/Male1_C17_RunTurnAround.bvh"
+ref_file = "accad/files/Male1_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.run_change]
+file = "accad/files/Male1_C18_RunTurnChangeDirection.bvh"
+ref_file = "accad/files/Male1_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.run2_start]
+file = "accad/files/Male2_C1_StandToRun.bvh"
+ref_file = "accad/files/Male2_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.run2_stop]
+file = "accad/files/Male2_C2_RunToStand.bvh"
+ref_file = "accad/files/Male2_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.run2_long]
+file = "accad/files/Male2_C3_Run.bvh"
+ref_file = "accad/files/Male2_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.run2_to_walk]
+file = "accad/files/Male2_C4_RunToWalk.bvh"
+ref_file = "accad/files/Male2_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.walk2_to_run]
+file = "accad/files/Male2_C5_WalkToRun.bvh"
+ref_file = "accad/files/Male2_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.run2_l90]
+file = "accad/files/Male2_C11_RunTurnLeft90.bvh"
+ref_file = "accad/files/Male2_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.run2_l135]
+file = "accad/files/Male2_C13_RunTurnLeft135.bvh"
+ref_file = "accad/files/Male2_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.run2_r90]
+file = "accad/files/Male2_C14_RunTurnRight90.bvh"
+ref_file = "accad/files/Male2_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.idle_long]
+file = "accad/files/Male1_A2_Sway.bvh"
+ref_file = "accad/files/Male1_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.look_long]
+file = "accad/files/Male1_A4_LookAround.bvh"
+ref_file = "accad/files/Male1_A1_Stand.bvh"
+credit = "ACCAD Motion Lab, The Ohio State University, CC BY 3.0"
+
+[source.guard_f]
+file = "style/Rushed_FW.bvh"
+credit = "100STYLE by Mason, Starke, Komura, CC BY 4.0"
+[source.guard_b]
+file = "style/Rushed_BW.bvh"
+credit = "100STYLE by Mason, Starke, Komura, CC BY 4.0"
+[source.guard_l]
+file = "style/Rushed_SW.bvh"
+credit = "100STYLE by Mason, Starke, Komura, CC BY 4.0"
+[source.sprint]
+file = "ual1/files/AnimationLibrary_Godot_Standard.glb"
+clip = "Sprint_Loop"
+credit = "Universal Animation Library 1 by Quaternius, CC0 1.0"
+[source.strike1]
+file = "ual2/files/UAL2_Standard.glb"
+clip = "Sword_Regular_A"
+credit = "Universal Animation Library 2 by Quaternius, CC0 1.0"
+[source.strike1_end]
+file = "ual2/files/UAL2_Standard.glb"
+clip = "Sword_Regular_A_Rec"
+credit = "Universal Animation Library 2 by Quaternius, CC0 1.0"
+[source.strike2]
+file = "ual2/files/UAL2_Standard.glb"
+clip = "Sword_Regular_B"
+credit = "Universal Animation Library 2 by Quaternius, CC0 1.0"
+[source.strike2_end]
+file = "ual2/files/UAL2_Standard.glb"
+clip = "Sword_Regular_B_Rec"
+credit = "Universal Animation Library 2 by Quaternius, CC0 1.0"
+[source.strike3]
+file = "ual2/files/UAL2_Standard.glb"
+clip = "Sword_Regular_C"
+credit = "Universal Animation Library 2 by Quaternius, CC0 1.0"
+[source.dash]
+file = "ual2/files/UAL2_Standard.glb"
+clip = "Sword_Dash_RM"
+credit = "Universal Animation Library 2 by Quaternius, CC0 1.0"
+[source.block]
+file = "ual2/files/UAL2_Standard.glb"
+clip = "Sword_Block"
+credit = "Universal Animation Library 2 by Quaternius, CC0 1.0"
+[source.roll]
+file = "ual1/files/AnimationLibrary_Godot_Standard.glb"
+clip = "Roll_RM"
+credit = "Universal Animation Library 1 by Quaternius, CC0 1.0"
+[source.knocked]
+file = "ual2/files/UAL2_Standard.glb"
+clip = "Hit_Knockback_RM"
+credit = "Universal Animation Library 2 by Quaternius, CC0 1.0"
+[source.rise]
+file = "ual2/files/UAL2_Standard.glb"
+clip = "LayToIdle"
+credit = "Universal Animation Library 2 by Quaternius, CC0 1.0"
+[source.hit_chest]
+file = "ual1/files/AnimationLibrary_Godot_Standard.glb"
+clip = "Hit_Chest"
+credit = "Universal Animation Library 1 by Quaternius, CC0 1.0"
+[source.hit_head]
+file = "ual1/files/AnimationLibrary_Godot_Standard.glb"
+clip = "Hit_Head"
+credit = "Universal Animation Library 1 by Quaternius, CC0 1.0"
+[source.death]
+file = "ual1/files/AnimationLibrary_Godot_Standard.glb"
+clip = "Death01"
+credit = "Universal Animation Library 1 by Quaternius, CC0 1.0"
+[source.climb_1m]
+file = "ual2/files/UAL2_Standard.glb"
+clip = "ClimbUp_1m_RM"
+credit = "Universal Animation Library 2 by Quaternius, CC0 1.0"
+[source.torch]
+file = "ual1/files/AnimationLibrary_Godot_Standard.glb"
+clip = "Idle_Torch_Loop"
+credit = "Universal Animation Library 1 by Quaternius, CC0 1.0"
+[source.guard_idle]
+file = "touche/bvh/sword_01.bvh"
+credit = "Touche, University of Bath and Ninja Theory, CC BY 4.0"
+[source.cut_low]
+file = "touche/bvh/sword_02_C.bvh"
+credit = "Touche, University of Bath and Ninja Theory, CC BY 4.0"
+[source.parry_l]
+file = "touche/bvh/sword_04.bvh"
+credit = "Touche, University of Bath and Ninja Theory, CC BY 4.0"
+
+[[take]]
+name = "walk_start"
+source = "walk_start"
+[[take]]
+name = "walk_stop"
+source = "walk_stop"
+[[take]]
+name = "walk_long"
+source = "walk_long"
+[[take]]
+name = "walk_l90"
+source = "walk_l90"
+[[take]]
+name = "walk_l45"
+source = "walk_l45"
+[[take]]
+name = "walk_l135"
+source = "walk_l135"
+[[take]]
+name = "walk_r90"
+source = "walk_r90"
+[[take]]
+name = "walk_r45"
+source = "walk_r45"
+[[take]]
+name = "walk_r135"
+source = "walk_r135"
+[[take]]
+name = "walk_l180"
+source = "walk_l180"
+[[take]]
+name = "walk2_start"
+source = "walk2_start"
+[[take]]
+name = "walk2_stop"
+source = "walk2_stop"
+[[take]]
+name = "walk2_l90"
+source = "walk2_l90"
+[[take]]
+name = "walk2_l135"
+source = "walk2_l135"
+[[take]]
+name = "walk2_r90"
+source = "walk2_r90"
+[[take]]
+name = "walk2_r135"
+source = "walk2_r135"
+[[take]]
+name = "walk2_r180"
+source = "walk2_r180"
+[[take]]
+name = "run_long"
+source = "run_long"
+[[take]]
+name = "run_start"
+source = "run_start"
+[[take]]
+name = "run_stop"
+source = "run_stop"
+[[take]]
+name = "run_to_walk"
+source = "run_to_walk"
+[[take]]
+name = "walk_to_run"
+source = "walk_to_run"
+[[take]]
+name = "run_l90"
+source = "run_l90"
+[[take]]
+name = "run_l45"
+source = "run_l45"
+[[take]]
+name = "run_l135"
+source = "run_l135"
+[[take]]
+name = "run_r90"
+source = "run_r90"
+[[take]]
+name = "run_r45"
+source = "run_r45"
+[[take]]
+name = "run_r135"
+source = "run_r135"
+[[take]]
+name = "run_r180"
+source = "run_r180"
+[[take]]
+name = "run_change"
+source = "run_change"
+[[take]]
+name = "run2_start"
+source = "run2_start"
+[[take]]
+name = "run2_stop"
+source = "run2_stop"
+[[take]]
+name = "run2_long"
+source = "run2_long"
+[[take]]
+name = "run2_to_walk"
+source = "run2_to_walk"
+[[take]]
+name = "walk2_to_run"
+source = "walk2_to_run"
+[[take]]
+name = "run2_l90"
+source = "run2_l90"
+[[take]]
+name = "run2_l135"
+source = "run2_l135"
+[[take]]
+name = "run2_r90"
+source = "run2_r90"
+[[take]]
+name = "idle_long"
+source = "idle_long"
+[[take]]
+name = "look_long"
+source = "look_long"
+[[take]]
+name = "guard_f"
+source = "guard_f"
+frames = [493, 733]
+loop = true
+lap = [0.55, 1.7]
+heading = 0
+speed = 1.9
+[[take]]
+name = "guard_b"
+source = "guard_b"
+frames = [489, 729]
+loop = true
+lap = [0.55, 1.7]
+heading = 180
+speed = 1.6
+[[take]]
+name = "guard_l"
+source = "guard_l"
+frames = [812, 1052]
+loop = true
+lap = [0.55, 1.7]
+heading = 90
+speed = 1.5
+[[take]]
+name = "sprint"
+source = "sprint"
+loop = true
+lap = [0.6, 0.7]
+treadmill = true
+heading = 0
+speed = 6.6
+rate = 60
+[[take]]
+name = "strike1"
+source = "strike1"
+rate = 60
+face = "file"
+marks = { an = 0.2, aus = 0.3, frei = 0.36 }
+[[take]]
+name = "strike1_end"
+source = "strike1_end"
+rate = 60
+face = "file"
+[[take]]
+name = "strike2"
+source = "strike2"
+rate = 60
+face = "file"
+marks = { an = 0.15, aus = 0.26, frei = 0.36 }
+[[take]]
+name = "strike2_end"
+source = "strike2_end"
+rate = 60
+face = "file"
+[[take]]
+name = "strike3"
+source = "strike3"
+rate = 60
+face = "file"
+marks = { an = 0.56, aus = 0.68, frei = 1.25 }
+[[take]]
+name = "dash"
+source = "dash"
+rate = 60
+face = "file"
+[[take]]
+name = "block"
+source = "block"
+face = "file"
+[[take]]
+name = "roll"
+source = "roll"
+rate = 60
+face = "file"
+marks = { frei = 0.95 }
+[[take]]
+name = "knocked"
+source = "knocked"
+rate = 60
+face = "file"
+[[take]]
+name = "rise"
+source = "rise"
+face = "file"
+marks = { frei = 1.2 }
+[[take]]
+name = "hit_chest"
+source = "hit_chest"
+rate = 60
+face = "file"
+[[take]]
+name = "hit_head"
+source = "hit_head"
+rate = 60
+face = "file"
+[[take]]
+name = "death"
+source = "death"
+face = "file"
+[[take]]
+name = "climb_1m"
+source = "climb_1m"
+rate = 60
+face = "file"
+[[take]]
+name = "torch"
+source = "torch"
+loop = true
+lap = [1.0, 1.3]
+still = true
+[[take]]
+name = "guard_idle"
+source = "guard_idle"
+range = [11.9, 14.3]
+loop = true
+lap = [1.4, 2.3]
+still = true
+[[take]]
+name = "cut_low"
+source = "cut_low"
+range = [1.1, 4.2]
+face = "first"
+[[take]]
+name = "parry_l"
+source = "parry_l"
+range = [2.0, 5.0]
+face = "first"
+[[take]]
+name = "walk"
+source = "walk_long"
+loop = true
+lap = [0.8, 1.4]
+heading = 0
+speed = 1.7
+[[take]]
+name = "run"
+source = "run_long"
+loop = true
+lap = [0.5, 0.9]
+heading = 0
+speed = 4.5
+[[take]]
+name = "jog"
+source = "run2_long"
+loop = true
+lap = [0.5, 0.9]
+heading = 0
+speed = 3.6
+[[take]]
+name = "idle"
+source = "idle_long"
+loop = true
+lap = [4.0, 8.5]
+still = true

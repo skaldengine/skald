@@ -74,7 +74,7 @@ pub fn read(p: &Project, name: &str) -> Result<Set> {
     let tiles = desc.tile.iter().filter_map(tile).collect();
     let (dir, own) = name.rsplit_once('/').map_or((String::new(), name), |(d, n)| (format!("{d}/"), n));
     let image = if desc.image.is_empty() { own } else { &desc.image };
-    let mut names = ENDINGS.iter().map(|e| p.game().join(format!("tiles/{dir}{image}.{e}")));
+    let mut names = ENDINGS.iter().filter_map(|e| files::within(p.game(), &format!("tiles/{dir}{image}.{e}")).ok());
     let picture = names.find(|f| files::exists(f));
     Ok(Set { root: p.root(&file).context("the file is gone")?, desc, grid, tiles, picture })
 }
@@ -152,7 +152,7 @@ impl Set {
 mod tests {
     use super::*;
     fn cave() -> Set {
-        let game = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../games/labor");
+        let game = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../tests/lab");
         let mut p = Project::new(game);
         p.open("tiles/cave.toml").unwrap();
         read(&p, "cave").unwrap()

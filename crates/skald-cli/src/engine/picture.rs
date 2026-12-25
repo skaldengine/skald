@@ -66,10 +66,15 @@ impl Engine {
             (desk.fewer, desk.crowd) = ([1.0 - q.plants, 1.0 - q.particles], q.crowd);
             desk.flows = q.smoke.of(FLOWS);
         }
-        self.game.world.borrow_mut().reel_in();
-        let w = self.game.world.borrow();
-        let mut cam = w.cam;
+        let mut cam = {
+            let mut w = self.game.world.borrow_mut();
+            w.reel_in();
+            w.cam
+        };
         eye.turn(&mut cam);
+        let seen = self.r.contrast.filter(|_| !self.r.quality.reference);
+        self.game.world.borrow_mut().step_keys(&cam, seen);
+        let w = self.game.world.borrow();
         let g = Gaze::new(&cam, self.size[1], self.r.quality.textures).all(&w);
         self.r.live = self.gentle && !std::mem::take(&mut self.fresh);
         {

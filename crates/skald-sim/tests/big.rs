@@ -29,7 +29,7 @@ fn plan() -> String {
 #[test]
 #[ignore = "takes a minute, only for measuring"]
 fn a_hundred_thousand() {
-    let rules = concat!(env!("CARGO_MANIFEST_DIR"), "/../../games/labor/sims/simulation.toml");
+    let rules = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/lab/sims/simulation.toml");
     let files = [("rules.toml".to_string(), std::fs::read_to_string(rules).unwrap()), ("plan.toml".into(), plan())];
     let wide = HALF + 30;
     let set = [

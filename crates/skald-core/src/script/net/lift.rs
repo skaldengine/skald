@@ -16,7 +16,7 @@ pub(in crate::script) fn lift_alone(a: &Assets, l: &mut Lasting) -> Result<()> {
         return Ok(());
     }
     let lua = Lua::new();
-    require::register(&lua, &a.packs, &Read::default()).and_then(|_| lift(&lua, l)).map_err(clean)
+    require::register(&lua, &a.packs, &a.unsaved, &Read::default()).and_then(|_| lift(&lua, l)).map_err(clean)
 }
 pub(super) fn lift(lua: &Lua, l: &mut Lasting) -> R<()> {
     if !l.is_old() {

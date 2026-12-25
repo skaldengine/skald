@@ -73,7 +73,7 @@ The dev mode starts even if a file is broken and waits for its repair. `skald pl
 |---|---|
 | `error in scenes/start.toml: TOML parse error at line …` | The lines below it show the place with a mark. `unknown field` means that the key does not exist there, and the message lists those that do. `[[scene]]` names several files: the right one is in the message |
 | `… characters/….toml is missing. Available: …` | A scene or a script names a character that has no file |
-| `Model '…' does not exist. Expected: …`, `Texture set '…' does not exist. Expected: …`, `Sky '…' does not exist. Expected: …` | The message names the file that is looked for. Demo games need [their downloads](demos.md#assets) |
+| `Model '…' does not exist. Expected: …`, `Texture set '…' does not exist. Expected: …`, `Sky '…' does not exist. Expected: …` | The message names the file that is looked for. Demo games need [their downloads](demos.md#when-a-file-is-missing) |
 | `the height map … is missing in …` | `height` in `game.toml` names a file that is not there. For flat ground write `height = ""` |
 | `env.… does not exist. Available: …`, `this scene has no [sky] table` | See [the scene file](scene-format.md#env-light-weather-look) |
 

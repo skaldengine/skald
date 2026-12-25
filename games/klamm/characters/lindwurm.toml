@@ -1,5 +1,0 @@
-# Geflügelter Drache, Bewegung aus scripts/lindwurm.luau
-model = "lindwurm"
-body = "spine"
-radius = 1.2
-height = 2.4

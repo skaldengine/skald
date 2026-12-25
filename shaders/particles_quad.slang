@@ -23,6 +23,7 @@ float3 light_at(Frame* f, float3 p) {
     for (uint k = 0; k < min(cell.n, 10u); k++) {
         Entry e = f->lamps->entries[cell.at + k];
         Light l = f->lights[e.light & 0xffff];
+        if ((l.flags & LF_KEYED) != 0) continue;
         float3 q = p - l.pos;
         float d2 = dot(q, q);
         c += l.color * beam(l, q / sqrt(max(d2, 1e-6)), .2) * fade_out(d2, l.range) * e.weight

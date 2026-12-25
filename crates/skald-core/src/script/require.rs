@@ -1,5 +1,5 @@
 use super::{R, code, error::bad, files::all_std};
-use crate::files;
+use crate::{assets::Unsaved, files};
 use mlua::{Lua, LuaSerdeExt, Table, Value};
 use skald_packages::Packages;
 use std::{
@@ -16,7 +16,7 @@ struct Loaded(Table);
 pub(super) fn loaded(lua: &Lua) -> Option<Table> {
     lua.app_data_ref::<Loaded>().map(|l| l.0.clone())
 }
-pub(super) fn register(lua: &Lua, packs: &Packages, seen: &Read) -> R<()> {
+pub(super) fn register(lua: &Lua, packs: &Packages, unsaved: &Unsaved, seen: &Read) -> R<()> {
     let (g, loaded) = (lua.globals(), lua.create_table()?);
     lua.set_app_data(Loaded(loaded.clone()));
     let (dir, read) = (packs.clone(), seen.clone());
@@ -29,8 +29,8 @@ pub(super) fn register(lua: &Lua, packs: &Packages, seen: &Read) -> R<()> {
         Ok(text.map_or(vec![], |s| code::lines(&s, &key)))
     };
     g.set("_lines", lua.create_function(lines)?)?;
-    let (dir, read) = (packs.clone(), seen.clone());
-    g.set("data", lua.create_function(move |lua, n: String| data(lua, &n, &dir, &read))?)
+    let (dir, new, read) = (packs.clone(), unsaved.clone(), seen.clone());
+    g.set("data", lua.create_function(move |lua, n: String| data(lua, &n, &dir, &new, &read))?)
 }
 fn require(lua: &Lua, n: String, loaded: &Table, packs: &Packages, seen: &Read) -> R<Value> {
     let have: Value = loaded.get(n.as_str())?;
@@ -90,12 +90,13 @@ fn folder(n: &str, packs: &Packages) -> R<Vec<String>> {
     }
     Ok(Vec::from_iter(names))
 }
-fn data(lua: &Lua, n: &str, packs: &Packages, seen: &Read) -> R<Value> {
-    let p = match packs.path(&format!("{n}.toml")) {
+fn data(lua: &Lua, n: &str, packs: &Packages, unsaved: &Unsaved, seen: &Read) -> R<Value> {
+    let rel = format!("{n}.toml");
+    let p = match packs.path(&rel) {
         Ok(p) => p,
         Err(e) => return bad(format!("data(\"{n}\"): {e}")),
     };
-    let Ok(s) = code::read(&p) else {
+    let Some(s) = unsaved.text(&rel).map(|s| s.to_string()).or_else(|| code::read(&p).ok()) else {
         return bad(format!("data(\"{n}\"): {} is missing", p.display()));
     };
     seen.borrow_mut().push(p);

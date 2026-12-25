@@ -31,7 +31,7 @@ use crate::{ThingId, text::Block};
 use anyhow::{Context, Result, ensure};
 use file::File;
 use history::History;
-use skald_core::files::within;
+use skald_core::{files::within, scene::object::Components};
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
@@ -51,6 +51,7 @@ pub struct Project {
     shown: link::Shown,
     conflicts: Vec<Conflict>,
     index: index::Index,
+    pub components: Components,
 }
 
 impl Project {
@@ -66,6 +67,7 @@ impl Project {
             shown: Default::default(),
             conflicts: vec![],
             index: Default::default(),
+            components: Components::engine(),
         }
     }
     pub fn game(&self) -> &Path {

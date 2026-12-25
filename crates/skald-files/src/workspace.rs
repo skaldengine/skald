@@ -11,7 +11,7 @@ use std::{
 /// Liegt diese Datei in einem Ordner, teilen sich die Spiele darunter Cache, Pakete und Vorrat.
 pub const MARK: &str = "skald.toml";
 /// In diesen Ordnern stehen die Spiele eines Arbeitsordners
-const SHELVES: [&str; 2] = ["games", "examples"];
+const SHELVES: [&str; 3] = ["games", "examples", "tests"];
 
 /// Wie ein Pfad benutzbar: `root.join("cache/dev")` liegt immer beim Benutzer.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -74,7 +74,7 @@ impl Workspace {
             return self.dir.join(rel);
         }
         let all = SHELVES.map(|s| self.dir.join(s).join(name));
-        let [first, _] = &all;
+        let first = &all[0];
         all.iter().find(|d| is_game(d)).unwrap_or(first).clone()
     }
     /// Namen aller Spiele
@@ -102,7 +102,7 @@ impl Workspace {
 pub fn is_game(dir: &Path) -> bool {
     exists(dir.join("game.toml"))
 }
-/// Spiele in `games/` und `examples/` unter diesem Ordner, sortiert
+/// Spiele in [`SHELVES`] unter diesem Ordner, sortiert
 pub fn games(dir: &Path) -> Vec<String> {
     let all: BTreeSet<String> = SHELVES.iter().flat_map(|s| children(&dir.join(s))).collect();
     all.into_iter().collect()
@@ -143,10 +143,14 @@ mod tests {
         std::fs::remove_dir_all(d).ok();
     }
     #[test]
-    fn games_are_found_in_both_folders() {
-        let d = folder("both", &["games/b/game.toml", "examples/a/game.toml", "games/c/x.txt", "skald.toml"]);
+    fn games_are_found_in_all_folders() {
+        let d = folder(
+            "both",
+            &["games/b/game.toml", "examples/a/game.toml", "tests/d/game.toml", "games/c/x.txt", "skald.toml"],
+        );
         let w = Workspace::shared("engine", &d);
-        assert_eq!(w.games(), ["a", "b"]);
+        assert_eq!(w.games(), ["a", "b", "d"]);
+        assert_eq!(w.game("d"), d.join("tests/d"));
         assert_eq!(w.game("a"), d.join("examples/a"));
         assert_eq!(w.game("b"), d.join("games/b"));
         assert_eq!(w.game("new"), d.join("games/new"));

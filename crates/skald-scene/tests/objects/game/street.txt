@@ -1,0 +1,19 @@
+taxi | car | 4 0 -12 | body collider driver model vehicle | scenes/street.toml:6
+taxi/flag | | 4 1.4 -12 | model | scenes/street.toml:1
+taxi/wheel_fl | | 3.2 0.35 -13.3 | model wheel | prefabs/car.toml:8
+taxi/wheel_fr | | 4.8 0.35 -13.3 | model wheel | prefabs/car.toml:14
+taxi/wheel_bl | | 3.2 0.35 -10.7 | model wheel | prefabs/car.toml:21
+taxi/wheel_br | | 4.8 0.35 -10.7 | model wheel | prefabs/car.toml:27
+taxi/lamp_l | | 3.38 0.66 -14.05 | light | prefabs/car.toml:34
+taxi/lamp_r | | 4.62 0.66 -14.05 | light | prefabs/car.toml:39
+taxi/driver_cam | | 3.64 1.21 -11.7 | camera | prefabs/car.toml:44
+patrol | police | 0 0 5 | body collider driver model vehicle | scenes/street.toml:12
+patrol/wheel_fl | | -1.3 0.35 5.8 | model wheel | prefabs/car.toml:8
+patrol/wheel_fr | | -1.3 0.35 4.2 | model wheel | prefabs/car.toml:14
+patrol/wheel_bl | | 1.3 0.35 5.8 | model wheel | prefabs/car.toml:21
+patrol/wheel_br | | 1.3 0.35 4.2 | model wheel | prefabs/car.toml:27
+patrol/lamp_l | | -2.05 0.66 5.62 | light | prefabs/car.toml:34
+patrol/lamp_r | | -2.05 0.66 4.38 | light | prefabs/car.toml:39
+patrol/siren | | 0 1.5 5 | light | prefabs/police.toml:7
+crate#1 | | 1 0 0 | model | scenes/street.toml:18
+crate#2 | | 2 0 0 | model | scenes/street.toml:22

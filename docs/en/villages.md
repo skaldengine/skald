@@ -32,7 +32,7 @@ pos = [0, 0, 3]
 parts.mind = { is = "farmer", set = { plan = [[6, "work"], [21, "sleep", "bed_ada"]] } }
 ```
 
-`day = 1200` under `[nav]` makes a day last 20 minutes, and with `[sky]` they live by the sun, see [The clock](residents.md#the-clock). From a script a villager is `ai.villager(e, { … })` with the same keys. The game `labor` has a village of thirty: `skald --game labor play --scene koepfe_dorf`.
+`day = 1200` under `[nav]` makes a day last 20 minutes, and with `[sky]` they live by the sun, see [The clock](residents.md#the-clock). From a script a villager is `ai.villager(e, { … })` with the same keys. The game `lab` has a village of thirty: `skald --game lab play --scene koepfe_dorf`.
 
 Use villagers when people should live side by side and react to each other. For a crowd that only fills a street a [simulation](simulation.md) costs far less, and for one person with a script of their own the [parts](building-blocks.md) are enough.
 

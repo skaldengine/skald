@@ -1,6 +1,7 @@
 //! Eine Szene aus ihren Dateien zusammensetzen: `scenes/<name>.toml`, dann alles in `scenes/<name>/` nach Namen sortiert.
 use super::{
-    AcceptDesc, CamDesc, FireDesc, FlatDesc, MoodDesc, NavDesc, PhysicsDesc, SceneDesc, SceneSound, ThingKind,
+    AcceptDesc, CamDesc, FireDesc, FlatDesc, KeyLightDesc, MoodDesc, NavDesc, PhysicsDesc, SceneDesc, SceneSound,
+    ThingKind,
     file::{Changes, File, things},
     flat::MORE,
     prefab::Prefabs,
@@ -31,6 +32,7 @@ struct Head {
     weather: Option<WeatherDesc>,
     camera: CamDesc,
     fire: Option<FireDesc>,
+    key_light: KeyLightDesc,
     physics: PhysicsDesc,
     mood: Vec<MoodDesc>,
     script: Option<String>,
@@ -54,10 +56,35 @@ struct Head {
     compute: Vec<ComputeDesc>,
     screen: Vec<ScreenDesc>,
 }
-pub const HEAD: [&str; 27] = [
-    "env", "sky", "weather", "camera", "fire", "physics", "mood", "script", "height", "land", "preload", "remember",
-    "nav", "sound", "accept", "track", "assist", "canvas", "layer", "map", "link", "pool", "air", "sim", "compute",
-    "screen", "traffic",
+pub const HEAD: [&str; 28] = [
+    "env",
+    "sky",
+    "weather",
+    "camera",
+    "fire",
+    "physics",
+    "mood",
+    "script",
+    "height",
+    "land",
+    "preload",
+    "remember",
+    "nav",
+    "sound",
+    "accept",
+    "track",
+    "assist",
+    "canvas",
+    "layer",
+    "map",
+    "link",
+    "pool",
+    "air",
+    "sim",
+    "compute",
+    "screen",
+    "traffic",
+    "key_light",
 ];
 
 impl SceneDesc {
@@ -141,7 +168,7 @@ impl SceneDesc {
         self.road = h.track.as_deref().map(model_of).unwrap_or_default();
         (self.track, self.assist, self.sim, self.compute) = (h.track, h.assist, h.sim, h.compute);
         (self.remember, self.nav, self.sound, self.land) = (h.remember, h.nav, h.sound, h.land);
-        (self.screen, self.traffic) = (h.screen, h.traffic);
+        (self.screen, self.traffic, self.key_light) = (h.screen, h.traffic, h.key_light);
         let flat =
             FlatDesc { layers: h.layer, maps: h.map, joints: h.link, pools: h.pool, airs: h.air, ..Default::default() };
         self.flat = FlatDesc::new(h.canvas, flat).with_context(|| format!("error in {}", f.name))?;
@@ -153,6 +180,7 @@ impl SceneDesc {
             w.check().with_context(|| format!("scenes/{name}.toml"))?;
         }
         self.check_physics().with_context(|| format!("scenes/{name}.toml"))?;
+        self.key_light.check().with_context(|| format!("scenes/{name}.toml"))?;
         self.nav.iter().try_for_each(|n| n.check(name))?;
         self.traffic.iter().try_for_each(|t| t.check()).with_context(|| format!("scenes/{name}.toml"))?;
         ComputeDesc::check_all(&self.compute).with_context(|| format!("scenes/{name}.toml, [[compute]]"))?;
