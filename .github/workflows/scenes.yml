@@ -5,48 +5,15 @@ on:
 permissions:
   contents: read
 jobs:
-  measure:
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
+  same:
+    name: The same bits on ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-          filter: blob:none
-      - id: tools
-        uses: ./.github/actions/setup
-        with:
-          sound: true
-      - uses: actions/cache/restore@v6
-        with:
-          path: |
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            target
-          key: tests-Linux-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
-          restore-keys: |
-            tests-Linux-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-
-            tests-Linux-${{ steps.tools.outputs.rust }}-
-      - run: python3 scripts/ci/stamp.py restore
-      - name: Build before and after
-        run: |
-          build() {
-            cargo test --no-run --locked --profile fast -p skald-cli --test scenes --message-format json > built.json
-            cp "$(jq -r 'select(.executable != null and .target.name == "scenes") | .executable' built.json | tail -1)" "$1"
-          }
-          mkdir -p "$RUNNER_TEMP/m"
-          build "$RUNNER_TEMP/m/new"
-          git checkout --quiet origin/main -- crates/skald-core/src
-          touch crates/skald-core/src/lib.rs
-          build "$RUNNER_TEMP/m/old"
-          git checkout --quiet HEAD -- crates/skald-core/src
-      - name: Measure
-        working-directory: crates/skald-cli
-        run: |
-          for turn in 1 2; do
-            for how in main all hot 0; do
-              which=new; if [ $how = main ]; then which=old; fi
-              SKALD_JIT=$how "$RUNNER_TEMP/m/$which" --ignored --nocapture --test-threads 1 2>&1 \
-                | grep -E "MEASURED|PARTS|panicked|error|test result" | sed "s/^/$turn /"
-            done
-          done
+      - uses: ./.github/actions/setup
+      - run: cargo test --locked --profile fast -p skald-core --lib script::hot
