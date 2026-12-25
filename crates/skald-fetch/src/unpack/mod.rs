@@ -1,4 +1,5 @@
 mod name;
+mod whole;
 
 use crate::{
     disk::{Mode, Open, folder_of},
@@ -14,6 +15,7 @@ use std::{
     io::{BufReader, Read},
     path::Path,
 };
+use whole::Whole;
 use zip::ZipArchive;
 
 const MOST_FILES: usize = 20_000;
@@ -81,6 +83,7 @@ impl Order<'_> {
             return Err(broken(format!("it has {} files, {MOST_FILES} are allowed", zip.len())));
         }
         let (mut plan, mut top) = (vec![], None);
+        let (mut whole, mut bent) = (Whole::default(), false);
         for index in 0..zip.len() {
             tell(self.watch, Stage::Checking, index as u64, zip.len() as u64)?;
             let mut entry = zip.by_index(index).map_err(broken)?;
@@ -95,12 +98,9 @@ impl Order<'_> {
             if self.from == From::GitHub && name.rsplit('/').next() == Some(".gitattributes") {
                 let mut rules = String::new();
                 let read = entry.by_ref().take(MOST_RULES + 1).read_to_string(&mut rules);
-                if read.is_err() || rules.len() as u64 > MOST_RULES || bends(&rules) {
-                    let text = "its .gitattributes changes files, so it can only be loaded with the program Git. \
-                                Install it first";
-                    return Err(Fail::new(Code::NoGit, text));
-                }
+                bent |= read.is_err() || rules.len() as u64 > MOST_RULES || bends(&rules);
             }
+            whole.see(name);
             if name.is_empty() || is_hidden(name) {
                 continue;
             }
@@ -110,7 +110,19 @@ impl Order<'_> {
             if entry.is_dir() || name.ends_with('/') {
                 continue;
             }
-            plan.push(Planned { index, name: name.into(), size: entry.size() });
+            let size = entry.size();
+            if self.from != From::List {
+                whole::check_file(name, size, &mut entry)?;
+            }
+            plan.push(Planned { index, name: name.into(), size });
+        }
+        if self.from != From::List {
+            whole.check()?;
+        }
+        if bent {
+            let text = "its .gitattributes changes files, so it can only be loaded with the program Git. \
+                        Install it first";
+            return Err(Fail::new(Code::NoGit, text));
         }
         let problems = contents::problems(plan.iter().map(|p| (p.name.as_str(), p.size)));
         if !problems.is_empty() {

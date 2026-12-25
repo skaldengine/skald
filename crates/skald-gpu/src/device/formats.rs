@@ -1,5 +1,6 @@
 use super::role::Role;
 use ash::vk::{self, Format as F, FormatFeatureFlags as Can};
+use std::collections::BTreeMap;
 
 const ABILITIES: [(char, Can, &str); 7] = [
     ('S', Can::SAMPLED_IMAGE, "read"),
@@ -38,6 +39,9 @@ const USED: [F; 22] = [
 pub(super) fn flags(letters: &str) -> Can {
     ABILITIES.iter().filter(|a| letters.contains(a.0)).fold(Can::empty(), |all, a| all | a.1)
 }
+fn letters(can: Can) -> String {
+    ABILITIES.iter().filter(|a| can.contains(a.1)).map(|a| a.0).collect()
+}
 fn words(can: Can) -> String {
     let all: Vec<_> = ABILITIES.iter().filter(|a| can.contains(a.1)).map(|a| a.2).collect();
     if all.is_empty() { "nothing".into() } else { all.join(", ") }
@@ -48,6 +52,11 @@ pub(super) fn abilities(instance: &ash::Instance, phys: vk::PhysicalDevice, f: F
 }
 pub(super) fn list(instance: &ash::Instance, phys: vk::PhysicalDevice, role: Option<&Role>) -> Vec<(String, String)> {
     USED.iter().map(|f| (format!("{f:?}"), words(abilities(instance, phys, *f, role)))).collect()
+}
+pub(super) fn all(instance: &ash::Instance, phys: vk::PhysicalDevice) -> BTreeMap<String, String> {
+    let every = (F::R4G4_UNORM_PACK8.as_raw()..=F::ASTC_12X12_SRGB_BLOCK.as_raw()).map(F::from_raw);
+    let rows = every.map(|f| (format!("{f:?}"), letters(abilities(instance, phys, f, None))));
+    rows.filter(|r| !r.1.is_empty()).collect()
 }
 pub(super) fn finds_least(instance: &ash::Instance, phys: vk::PhysicalDevice, role: Option<&Role>) -> bool {
     role.is_none_or(|r| r.least)
@@ -61,10 +70,11 @@ mod tests {
     fn letters_and_words_say_the_same() {
         assert_eq!(words(flags("SLC")), "read, smooth, draw");
         assert_eq!(words(flags("")), "nothing");
+        assert_eq!(letters(flags("CLS")), "SLC");
     }
     #[test]
     fn the_old_cards_can_read_every_format() {
-        for name in ["hd620", "gtx1060"] {
+        for name in ["hd620", "gtx1060", "uhd"] {
             let r = Role::named(name).unwrap();
             for f in USED {
                 let can = r.format(f, flags("SLWACBD"));

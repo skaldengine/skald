@@ -119,34 +119,35 @@ SKALD_AS=hd620 skald play                                # everything an Intel H
 ```sh
 SKALD_AS=hd620 skald doctor        # Intel HD Graphics 620, the chip in many laptops from 2016
 SKALD_AS=gtx1060 skald play        # NVIDIA GeForce GTX 1060 with 6 GB
+SKALD_AS=uhd skald play            # Intel UHD Graphics, the chip in many laptops from 2021
 ```
 
 The name of the card is then `Intel(R) HD Graphics 620 (played by …)`, so no measurement can be mistaken for one of the real card. A name Skald does not know ends the program and lists the known ones. Your own card can only lose something: where it has less than the old one, it keeps its own number. Only `queues` and `heaps` in `skald doctor` are shown as the old card has them, even if yours has fewer.
 
-Both cards draw 3D scenes in the [simple way](architecture.md#drawing-without-mesh-shaders), which shows shapes and colours but no shadows yet.
+All three cards draw 3D scenes in the [simple way](architecture.md#drawing-without-mesh-shaders), which shows shapes and colours but no shadows yet.
 
-The numbers come from two reports that owners of these cards sent to [vulkan.gpuinfo.org](https://vulkan.gpuinfo.org), whose data is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Skald keeps the part it needs, in `crates/skald-gpu/cards/`.
+The numbers of the first two come from reports that their owners sent to [vulkan.gpuinfo.org](https://vulkan.gpuinfo.org), whose data is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The third card [described itself](#describe-your-own-card). Skald keeps the part it needs, in `crates/skald-gpu/cards/`.
 
-| | `hd620` | `gtx1060` | Name in the report |
-|---|---|---|---|
-| Source | [report 54417](https://vulkan.gpuinfo.org/displayreport.php?id=54417) | [report 52505](https://vulkan.gpuinfo.org/displayreport.php?id=52505) | |
-| Driver, Vulkan | Intel 101.2145, 1.3.215 | NVIDIA 582.78, 1.4.312 | `driverVersion`, `apiVersion` |
-| Memory | 4,225,878,016 bytes, shared with the computer | 6,323,961,856 bytes of its own | *Memory*, heaps |
-| Queues | 1, for everything | 16 for everything, 8 that compute beside them, 4 that copy | *Queue families* |
-| Showing pictures | `IMMEDIATE`, `FIFO` | these, `MAILBOX` and `FIFO_RELAXED` | *Surface*, present modes |
-| Mesh shaders | no | no | `VK_EXT_mesh_shader` |
-| Ray queries | no | no | `VK_KHR_ray_query` |
-| Acceleration structures | no | yes | `VK_KHR_acceleration_structure` |
-| 16 bit numbers in shaders | yes | no | `shaderFloat16` |
-| Reading pictures without a format in the shader | no | yes | `shaderStorageImageReadWithoutFormat` |
-| Largest picture | 16,384, in 3D 2,048 | 32,768, in 3D 16,384 | `maxImageDimension2D`, `maxImageDimension3D` |
-| Layers of a picture | 2,048 | 2,048 | `maxImageArrayLayers` |
-| Largest buffer | 4,225,878,016 bytes | 4,292,870,144 bytes | the smaller one of `maxBufferSize` and `maxMemoryAllocationSize` |
-| Compute group | 1,024 × 1,024 × 64, together 1,024 | 1,536 × 1,024 × 64, together 1,536 | `maxComputeWorkGroupSize`, `maxComputeWorkGroupInvocations` |
-| Shared memory of a group | 32,768 bytes | 49,152 bytes | `maxComputeSharedMemorySize` |
-| Places in the table of pictures | 6,160 | 4,294,967,295 | `maxPerSetDescriptors` |
-| Points computed side by side | 8 to 32 | 32 | `minSubgroupSize`, `maxSubgroupSize` |
-| Extensions, features, formats | 109, 169, 126 | 186, 273, 111 | *Extensions*, *Features*, *Formats* |
+| | `hd620` | `gtx1060` | `uhd` | Name in the report |
+|---|---|---|---|---|
+| Source | [report 54417](https://vulkan.gpuinfo.org/displayreport.php?id=54417) | [report 52505](https://vulkan.gpuinfo.org/displayreport.php?id=52505) | `skald doctor --card` | |
+| Driver, Vulkan | Intel 101.2145, 1.3.215 | NVIDIA 582.78, 1.4.312 | Intel 101.7095, 1.4.323 | `driverVersion`, `apiVersion` |
+| Memory | 4,225,878,016 bytes, shared with the computer | 6,323,961,856 bytes of its own | 4,187,648,000 bytes, shared with the computer | *Memory*, heaps |
+| Queues | 1, for everything | 16 for everything, 8 that compute beside them, 4 that copy | 1, for everything | *Queue families* |
+| Showing pictures | `IMMEDIATE`, `FIFO` | these, `MAILBOX` and `FIFO_RELAXED` | `FIFO`, the others were not asked | *Surface*, present modes |
+| Mesh shaders | no | no | no | `VK_EXT_mesh_shader` |
+| Ray queries | no | no | no | `VK_KHR_ray_query` |
+| Acceleration structures | no | yes | no | `VK_KHR_acceleration_structure` |
+| 16 bit numbers in shaders | yes | no | yes | `shaderFloat16` |
+| Reading pictures without a format in the shader | no | yes | no | `shaderStorageImageReadWithoutFormat` |
+| Largest picture | 16,384, in 3D 2,048 | 32,768, in 3D 16,384 | 16,384, in 3D 2,048 | `maxImageDimension2D`, `maxImageDimension3D` |
+| Layers of a picture | 2,048 | 2,048 | 2,048 | `maxImageArrayLayers` |
+| Largest buffer | 4,225,878,016 bytes | 4,292,870,144 bytes | 4,187,648,000 bytes | the smaller one of `maxBufferSize` and `maxMemoryAllocationSize` |
+| Compute group | 1,024 × 1,024 × 64, together 1,024 | 1,536 × 1,024 × 64, together 1,536 | 1,024 × 1,024 × 64, together 1,024 | `maxComputeWorkGroupSize`, `maxComputeWorkGroupInvocations` |
+| Shared memory of a group | 32,768 bytes | 49,152 bytes | 32,768 bytes | `maxComputeSharedMemorySize` |
+| Places in the table of pictures | 6,160 | 4,294,967,295 | 6,159 | `maxPerSetDescriptors` |
+| Points computed side by side | 8 to 32 | 32 | 8 to 32 | `minSubgroupSize`, `maxSubgroupSize` |
+| Extensions, features, formats | 109, 169, 126 | 186, 273, 111 | 148, 121, 126 | *Extensions*, *Features*, *Formats* |
 
 The file of each card lists all of them. Three places use them: the choice of the card and its features at the start, every picture and buffer when it is created, and every shader when its pipeline is built. A shader that needs what the old card lacks is an error that names the shader and the feature.
 
@@ -159,7 +160,26 @@ What `SKALD_AS` cannot show:
 - **Alignments, the tick of the clock, and the formats of the window**, HDR among them. Those stay those of your card.
 - **XeSS and DLSS** are off, because these libraries would see the real card.
 
-To add a card, take a report from vulkan.gpuinfo.org with a current driver and let `scripts/card_from_report.py` write the file. Its first lines show the call. Then add a line to `CARDS` in `crates/skald-gpu/src/device/role.rs` and a column to this table.
+To add a card, let its owner [describe it](#describe-your-own-card), or take a report from vulkan.gpuinfo.org with a current driver and let `scripts/card_from_report.py` write the file. Its first lines show the call. Then add a line to `CARDS` in `crates/skald-gpu/src/device/role.rs` and a column to this table.
+
+### Describe your own card
+
+```sh
+skald doctor --card              # writes skald-card.toml
+skald doctor --card D:/old.toml
+```
+
+This takes a second, needs no game and draws nothing. The file has the form that `SKALD_AS` plays, so Skald can be tested for this card on other computers. It lists every extension, every limit of the core of Vulkan, the descriptors among them, every picture format with what the card can do with it, and the features of the core, of mesh shaders and of rays. The lines at the top add what `SKALD_AS` does not play: what the card lacks, what subgroups can do, the clock and the kinds of memory.
+
+**Nothing is sent**, and the file names neither you nor your computer. With several cards it describes the one Skald would use, [`SKALD_CARD`](#which-card-is-used) chooses another. How the card can show pictures needs a window and is not asked: the file says `FIFO`, which every card has. Features of other extensions are left out.
+
+Somebody without Skald can use a small program instead. It does the same on a double click and writes the file beside itself:
+
+```sh
+cargo build --release -p skald-gpu --example skald-card    # target/release/examples/skald-card
+```
+
+GitHub builds it for Windows and Linux in the workflow *Card*, as the files `skald-card-windows` and `skald-card-linux` of the run.
 
 ## What a card must have
 

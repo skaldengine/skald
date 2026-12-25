@@ -71,9 +71,9 @@ pub(super) unsafe extern "system" fn properties(_: vk::PhysicalDevice, out: *mut
     unsafe { *out = about() };
 }
 pub(super) unsafe extern "system" fn properties2(_: vk::PhysicalDevice, out: *mut vk::PhysicalDeviceProperties2<'_>) {
+    let mut at = out.cast::<vk::BaseOutStructure<'_>>();
     unsafe {
         (*out).properties = about();
-        let mut at = out.cast::<vk::BaseOutStructure<'_>>();
         while !at.is_null() {
             if (*at).s_type == vk::StructureType::PHYSICAL_DEVICE_VULKAN_1_1_PROPERTIES {
                 (*at.cast::<vk::PhysicalDeviceVulkan11Properties<'_>>()).max_per_set_descriptors = PLACES;

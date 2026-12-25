@@ -1,13 +1,16 @@
 use super::formats::flags;
 use anyhow::{Context, Result};
 use ash::vk;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::{collections::BTreeMap, ffi::CStr};
 
-const CARDS: [(&str, &str); 2] =
-    [("hd620", include_str!("../../cards/hd620.toml")), ("gtx1060", include_str!("../../cards/gtx1060.toml"))];
+const CARDS: [(&str, &str); 3] = [
+    ("hd620", include_str!("../../cards/hd620.toml")),
+    ("gtx1060", include_str!("../../cards/gtx1060.toml")),
+    ("uhd", include_str!("../../cards/uhd.toml")),
+];
 
-#[derive(Clone, Debug, Deserialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Role {
     pub source: String,
@@ -19,14 +22,14 @@ pub(crate) struct Role {
     pub vulkan: String,
     pub heaps: Vec<(u64, bool)>,
     pub queues: Vec<(u32, String)>,
-    present: Vec<String>,
+    pub present: Vec<String>,
     pub subgroup: [u32; 2],
     pub least: bool,
     pub group: [u32; 3],
-    extensions: Vec<String>,
-    features: Vec<String>,
-    limits: BTreeMap<String, u64>,
-    formats: BTreeMap<String, String>,
+    pub extensions: Vec<String>,
+    pub features: Vec<String>,
+    pub limits: BTreeMap<String, u64>,
+    pub formats: BTreeMap<String, String>,
 }
 impl Role {
     pub fn wanted() -> Result<Option<Self>> {
@@ -97,6 +100,15 @@ mod tests {
         assert!(hd.source.contains("54417") && gtx.source.contains("52505"));
     }
     #[test]
+    fn a_file_a_card_wrote_about_itself_can_be_played() {
+        let r = Role::named("uhd").unwrap();
+        assert!(r.source.starts_with("skald doctor --card"));
+        assert_eq!((r.device, r.subgroup, r.side_queues(), r.vram()), (0x9a78, [8, 32], 0, 4187648000));
+        assert_eq!((r.limit("max_per_set_descriptors"), r.limit("max_push_constants_size")), (6159, 256));
+        assert!(r.can("shader_float16") && r.can("timeline_semaphore") && r.shows(vk::PresentModeKHR::FIFO));
+        assert!(!r.knows(c"VK_EXT_mesh_shader") && !r.knows(c"VK_KHR_acceleration_structure"));
+    }
+    #[test]
     fn a_card_hides_what_the_real_one_lacks() {
         let [hd, gtx] = both();
         assert!(!hd.can("shader_storage_image_read_without_format") && hd.can("shader_float16"));
@@ -121,6 +133,6 @@ mod tests {
     #[test]
     fn a_card_nobody_described_is_an_error() {
         let e = Role::named("riva128").unwrap_err().to_string();
-        assert_eq!(e, "SKALD_AS asks for the card 'riva128', but Skald can only play these: hd620, gtx1060.");
+        assert_eq!(e, "SKALD_AS asks for the card 'riva128', but Skald can only play these: hd620, gtx1060, uhd.");
     }
 }
