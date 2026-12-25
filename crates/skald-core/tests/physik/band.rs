@@ -162,3 +162,17 @@ fn the_tape_shows_cracks_only_while_they_were_there() {
     }
     assert!(!cracked(&y), "the present is not back");
 }
+#[test]
+fn both_words_for_a_hand_mean_its_grip() {
+    let one = "[[entity]]\nname = \"held\"\ncharacter = \"mensch\"\n";
+    let mut y = Yard::new("grip", one);
+    y.eval(
+        "for _, n in { 'hand_r', 'hand', 'hand_l', 'hand_links' } do\n\
+         world:spawn({ name = n, model = 'jar', pos = { 0, 0, 0 } }):attach(held, n, v3(0, 0, -0.1)) end",
+    );
+    y.run(0.2);
+    let mut away =
+        |a: &str, b: &str| y.num(&format!("vector.magnitude(world:find('{a}').pos - world:find('{b}').pos)"));
+    assert_eq!([away("hand_r", "hand"), away("hand_l", "hand_links")], [0.0, 0.0]);
+    assert!(away("hand_r", "hand_l") > 0.1);
+}

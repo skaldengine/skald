@@ -48,7 +48,7 @@ impl World {
             log::warn!("this weapon stays where it is: {e:#}");
         }
     }
-    /// `item` an `parent` hängen, an einen Knochen, `hand`, `hand_links` oder als `weapon`, mit Versatz und Drehung in
+    /// `item` an `parent` hängen, an einen Knochen, `hand_r`, `hand_l` oder als `weapon`, mit Versatz und Drehung in
     /// Grad
     pub fn hang_on(&mut self, item: u32, parent: u32, bone: Option<&str>, off: Vec3, rot: Vec3) -> Result<()> {
         ensure!(item != parent, "e:attach: an entity cannot hang on itself, name another one");
@@ -58,8 +58,8 @@ impl World {
                 return Ok(());
             }
             None => AttachTo::Fixed,
-            Some("hand") => AttachTo::Hand(1),
-            Some("hand_links") => AttachTo::Hand(0),
+            Some("hand_r" | "hand") => AttachTo::Hand(1),
+            Some("hand_l" | "hand_links") => AttachTo::Hand(0),
             Some(b) => {
                 let bone = self.get(parent).and_then(|e| e.char.as_ref()).and_then(|c| c.anim.rig.bone(b));
                 AttachTo::Bone(bone.with_context(|| format!("there is no bone '{b}'"))?)
