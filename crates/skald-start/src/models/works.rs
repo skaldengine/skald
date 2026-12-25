@@ -1,5 +1,3 @@
-//! Fabrik, was seinen eigenen Platz braucht: Maschinen, Haltestellen, Verladung, Strom. Alle stehen auf 0, vorn ist −z.
-//! `lit` leuchtet nur, solange die Maschine arbeitet.
 use super::lanes::{V, mesh};
 use super::parts::{ring, slab, tube, turned};
 use glam::{Mat3, Vec3};
@@ -8,11 +6,9 @@ use std::f32::consts::FRAC_PI_2;
 
 const CORNERS: [(f32, f32); 4] = [(-1.0, -1.0), (1.0, -1.0), (-1.0, 1.0), (1.0, 1.0)];
 
-/// Dasselbe an allen vier Seiten
 fn sides(mut f: impl FnMut(Mat3)) {
     (0..4).for_each(|k| f(Mat3::from_rotation_y(k as f32 * FRAC_PI_2)));
 }
-/// Bohrer auf vier Beinen, 2 × 2 m
 pub fn digger() -> RawMesh {
     mesh(|m| {
         for (x, z) in CORNERS {
@@ -21,7 +17,6 @@ pub fn digger() -> RawMesh {
         }
         slab(m, "paint", V(0.0, 1.48, 0.0), V(0.66, 0.09, 0.66), 0.03);
         slab(m, "steel", V(0.0, 0.62, 0.0), V(0.60, 0.04, 0.60), 0.012);
-        // Das Gestänge: ein Kegel, darüber Windungen
         tube(m, "steel", V(0.0, 0.0, 0.0), V(0.0, 0.40, 0.0), 0.03, 0.30, 24);
         tube(m, "steel", V(0.0, 0.40, 0.0), V(0.0, 1.45, 0.0), 0.13, 0.13, 18);
         for k in 0..4 {
@@ -33,7 +28,6 @@ pub fn digger() -> RawMesh {
         slab(m, "lit", V(0.40, 1.80, 0.215), V(0.09, 0.05, 0.008), 0.003);
     })
 }
-/// Schmelzofen, 2 × 2 m. Vorn und hinten glüht er
 pub fn furnace() -> RawMesh {
     mesh(|m| {
         slab(m, "concrete", V(0.0, 0.08, 0.0), V(0.96, 0.08, 0.96), 0.02);
@@ -53,7 +47,6 @@ pub fn furnace() -> RawMesh {
         ring(m, "steel", V(0.30, 3.00, 0.30), Vec3::Y, 0.19, 0.035, 22);
     })
 }
-/// Montagehalle, 3 × 3 m, mit Fenstern an allen Seiten
 pub fn fitter() -> RawMesh {
     mesh(|m| {
         slab(m, "concrete", V(0.0, 0.07, 0.0), V(1.46, 0.07, 1.46), 0.02);
@@ -81,7 +74,6 @@ pub fn fitter() -> RawMesh {
         }
     })
 }
-/// Dampfmaschine mit Kessel, 2 × 3 m
 pub fn boiler() -> RawMesh {
     mesh(|m| {
         slab(m, "concrete", V(0.0, 0.08, 0.0), V(0.96, 0.08, 1.46), 0.02);
@@ -96,13 +88,11 @@ pub fn boiler() -> RawMesh {
         slab(m, "lit", V(0.0, 0.62, -1.258), V(0.19, 0.12, 0.010), 0.005);
         tube(m, "steel", V(0.0, 1.50, -0.80), V(0.0, 2.85, -0.80), 0.19, 0.16, 20);
         ring(m, "seam", V(0.0, 2.85, -0.80), Vec3::Y, 0.17, 0.03, 20);
-        // Hinten steht der Generator
         slab(m, "yellow", V(0.0, 0.62, 1.05), V(0.56, 0.46, 0.34), 0.05);
         tube(m, "steel", V(0.0, 0.92, 0.55), V(0.0, 0.92, 0.76), 0.16, 0.16, 18);
         slab(m, "lit", V(0.0, 0.86, 1.395), V(0.34, 0.06, 0.010), 0.004);
     })
 }
-/// Pumpe über einem Brunnen, 2 × 2 m
 pub fn pump() -> RawMesh {
     mesh(|m| {
         tube(m, "concrete", V(0.0, 0.0, 0.0), V(0.0, 0.34, 0.0), 0.86, 0.82, 40);
@@ -118,14 +108,12 @@ pub fn pump() -> RawMesh {
         slab(m, "lit", V(0.0, 1.36, -0.325), V(0.10, 0.05, 0.012), 0.004);
     })
 }
-/// Verladung, 3 × 3 m: Hier geht alles auf Lastwagen, die man nie sieht
 pub fn dock() -> RawMesh {
     mesh(|m| {
         slab(m, "concrete", V(0.0, 0.09, 0.0), V(1.48, 0.09, 1.48), 0.02);
         slab(m, "paint", V(0.0, 1.20, 0.0), V(1.14, 0.98, 1.14), 0.03);
         sides(|t| {
             let m = &mut *m;
-            // Eine Luke für ein Band
             turned(m, "steel", t * V(0.0, 0.52, -1.25), V(0.52, 0.34, 0.12), 0.02, t);
             turned(m, "seam", t * V(0.0, 0.48, -1.375), V(0.42, 0.24, 0.012), 0.004, t);
             for x in [-0.95, -0.57, 0.57, 0.95] {
@@ -139,7 +127,6 @@ pub fn dock() -> RawMesh {
         slab(m, "yellow", V(0.0, 2.21, 0.0), V(1.22, 0.05, 1.22), 0.015);
     })
 }
-/// Haltestelle, 2 × 2 m. Zum Laden steht vorn ein hoher Trichter, zum Ausladen eine Rinne nach hinten
 fn stop(loads: bool) -> RawMesh {
     mesh(|m| {
         slab(m, "concrete", V(0.0, 0.07, 0.0), V(0.97, 0.07, 0.97), 0.02);
@@ -152,7 +139,6 @@ fn stop(loads: bool) -> RawMesh {
         for s in [-1.0, 1.0] {
             slab(m, "paint", V(0.84 * s, high + 0.32, 0.12), V(0.03, 0.10, 0.76), 0.01);
         }
-        // Die Rinne reicht über die Schiene davor, 1 m vor der Mitte
         let lean = Mat3::from_rotation_x(turn);
         turned(m, "steel", V(0.0, high - 0.36, -0.90), V(0.28, 0.02, 0.34), 0.006, lean);
         for s in [-1.0, 1.0] {
@@ -168,7 +154,6 @@ pub fn stop_load() -> RawMesh {
 pub fn stop_unload() -> RawMesh {
     stop(false)
 }
-/// Umspanner, 2 × 2 m: der Anschluss an das Netz draußen
 pub fn mains() -> RawMesh {
     mesh(|m| {
         slab(m, "concrete", V(0.0, 0.08, 0.0), V(0.96, 0.08, 0.96), 0.02);
@@ -188,7 +173,6 @@ pub fn mains() -> RawMesh {
         slab(m, "yellow", V(0.0, 0.90, -0.765), V(0.13, 0.13, 0.008), 0.003);
     })
 }
-/// Sonnenfeld, 3 × 3 m, nach Süden geneigt
 pub fn panel() -> RawMesh {
     mesh(|m| {
         let lean = Mat3::from_rotation_x(0.42);

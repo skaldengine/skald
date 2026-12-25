@@ -1,4 +1,3 @@
-//! Lose Dinge tragen: Sie folgen einer Hand oder einem Punkt vor der Figur, so stark, wie sie heben kann.
 use super::{Stir, join::end_in};
 use crate::{
     phys::End,
@@ -11,13 +10,10 @@ use glam::{Quat, Vec3};
 pub struct Hold {
     pub who: u32,
     pub item: u32,
-    /// Knochen, ohne ihn ein Punkt in den Achsen der Figur
     pub bone: Option<usize>,
     pub at: Vec3,
     pub turn: Quat,
-    /// N
     pub force: f32,
-    /// So lange ist es schon zu weit weg
     pub lost: f32,
 }
 
@@ -35,7 +31,6 @@ impl World {
         self.yard.holds.push(Hold { who, item, bone, at, turn, force, lost: 0.0 });
         Ok(())
     }
-    /// Loslassen, mit `vel` werfen
     pub fn release(&mut self, item: u32, vel: Option<Vec3>) -> bool {
         let n = self.yard.holds.len();
         self.yard.holds.retain(|h| h.item != item);
@@ -51,7 +46,6 @@ impl World {
     pub fn held_by(&self, who: u32) -> Option<u32> {
         self.yard.holds.iter().find(|h| h.who == who).map(|h| h.item)
     }
-    /// Wohin die Hand ein Ding hält
     fn hand(&self, who: u32, bone: Option<usize>, at: Vec3) -> (Vec3, Quat) {
         let (p, q) = end_in(&self.entities, End { id: who, bone }).unwrap_or_default();
         let s = self.get(who).map_or(1.0, |e| e.scale.x);
@@ -64,7 +58,6 @@ impl World {
             let there = self.get(h.who).is_some() && self.get(h.item).is_some();
             let far = if there { self.phys.carry(h.item, p, q * h.turn, h.force, self.dt.max(1e-3)) } else { f32::MAX };
             h.lost = if far > 0.8 { h.lost + self.dt } else { 0.0 };
-            // Hängt es irgendwo fest, rutscht es aus der Hand
             if far < 3.0 && h.lost < 0.6 {
                 keep.push(h);
             } else {

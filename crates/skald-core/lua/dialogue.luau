@@ -1,5 +1,3 @@
--- Gespräche aus dialogue/*.talk. In go(): D.play("camp") wartet bis zum Ende, D.start("camp") läuft nebenher.
--- Untertitel, Stimme, Blicke, Gesten und Kamera kommen von selbst, Kennzeichen in der Datei greifen ein.
 local subtitles = require("skald/subtitles")
 local voice = require("skald/voice")
 local view = require("skald/dialogue/camera")
@@ -17,9 +15,7 @@ local function any(list)
     return false
 end
 
--- Beginn und Ende ---------------------------------------------------------------
 local function finish(t)
-    -- Abgebrochen kommt der Ablauf selbst noch einmal hier vorbei
     if t.over then return end
     t.over = true
     if D.now == t then
@@ -43,7 +39,6 @@ local function run(t)
     while not t.stopped do
         count += 1
         local before = time.now
-        -- Geht ein Schritt schief, darf das Spiel nicht mit fester Kamera und ohne Tasten stehen bleiben
         local ok, more = pcall(step, t)
         if not ok then
             finish(t)
@@ -58,7 +53,6 @@ local function run(t)
     end
     finish(t)
 end
--- file: "camp" oder "camp/knoten". o: with (Ding, das zuhört, sonst der Spieler), camera, back (Sekunden zurück)
 function D.start(file, o)
     o = o or {}
     local name, node = string.match(file, "^(.-)/([^/]+)$")
@@ -69,13 +63,11 @@ function D.start(file, o)
     local t = { file = name, talk = talk, stack = o.stack or {}, cast = {}, cuts = 0 }
     t.pc = o.pc or D.node_of(talk, node)
     t.o, t.with = o, with
-    -- In einem flachen Bild gibt es keine Einstellungen, dort bleibt die Kamera des Spiels
     t.camera = o.camera ~= false and D.options.camera and not canvas.active
     if with then table.insert(t.cast, with) end
     D.now, D.active = t, true
     D.pause_banter(true)
     save.hold(true)
-    -- Kamera auf den, der als Erster spricht
     local first
     for i = t.pc, #talk.ops do
         local op = talk.ops[i]
@@ -101,7 +93,6 @@ function D.play(file, o)
         wait_real(0)
     end
 end
--- Abbrechen, etwa weil ein Kampf beginnt
 function D.stop()
     local t = D.now
     if not t then return end
@@ -112,14 +103,10 @@ function D.stop()
     choices.cancel()
     finish(t)
 end
--- Für Bots und eigene Anzeigen: was gerade zur Wahl steht, und die Wahl selbst (Nummer oder Anfang des Texts)
 function D.choices() return choices.list() end
 function D.choose(what) return choices.pick(what) end
 function D.next() if D.now then D.now.next = true end end
 
--- Nebenbei --------------------------------------------------------------------
--- D.bark("guard/greet"): kurze Zeile ohne Kamera, fällt weg, solange ein Gespräch läuft.
--- D.banter("road/talk"): Unterhaltung unterwegs, hält bei einem Gespräch an und geht danach weiter
 local banter = nil
 local function aside(file, o, paused)
     local name, node = string.match(file, "^(.-)/([^/]+)$")
@@ -142,7 +129,6 @@ local function aside(file, o, paused)
                 error(more, 0)
             end
             if not more then break end
-            -- Unterbrochen: die Zeile kommt noch einmal
             if t.again then
                 t.pc, t.again = at, false
             end
@@ -171,7 +157,6 @@ function D.pause_banter(on)
     end
 end
 
--- Speichern mitten im Gespräch
 on("saving", function()
     local t = D.now
     store._talk = if t
@@ -189,7 +174,6 @@ local function resume()
     if not s or not world.restored then return end
     local talk = _story("talk", s.file)
     if not talk then return end
-    -- Hat sich der Text geändert, beginnt der Knoten von vorn
     if talk.stamp ~= s.stamp then
         local node, best = "start", 0
         for n, pc in talk.nodes do

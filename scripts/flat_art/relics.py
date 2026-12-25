@@ -1,5 +1,3 @@
-"""Gemaltes aus Stein und Holz: Torbogen mit Runen, Säule, Findling, alter Baum, dunkle Zweige ganz vorn."""
-
 import numpy as np
 
 from brush import Sheet, area, circle, limb, oval, rough, stroke
@@ -10,7 +8,6 @@ MOSS = "93dc97 2f8f74 14565a"
 
 
 def block(s, pts, seed, tone=1.0, bulge=9):
-    """Behauener Stein mit abgestoßenen Kanten"""
     d = rough(s.x, s.y, area(s.x, s.y, pts) + 2.5, 2.2, 13, seed) - 1.5
     c = np.stack([rgb(c) * tone for c in STONE.split()])
     s.lay(
@@ -27,7 +24,6 @@ def block(s, pts, seed, tone=1.0, bulge=9):
 
 
 def cushion(s, d, seed, thick=9, where=True):
-    """Moos auf allem, was nach oben zeigt. `d`: die Form darunter"""
     up = np.gradient(d, axis=0) * s.ss
     long = thick * (0.4 + 1.1 * noise(s.x / 13, s.y * 0 + seed, 0, seed))
     m = np.maximum(-d - long, d - 2.5)
@@ -35,7 +31,6 @@ def cushion(s, d, seed, thick=9, where=True):
 
 
 def gate(w=336, h=416):
-    """Torbogen, 3,5 m breit. Die Runen leuchten im Leuchtbild, das Spiel regelt ihre Stärke"""
     s = Sheet(w, h, 2)
     x, y, m = s.x, s.y, w / 2
     base, spring = h, 178.0
@@ -64,7 +59,6 @@ def gate(w=336, h=416):
         d = block(s, q, 30 + i, 0.85 + 0.1 * (i % 2))
         if 1 < i < n - 2:
             cushion(s, d, 40 + i, 8)
-    # Runen: kurze Striche auf Keilsteinen und Pfeilern
     rng = np.random.default_rng(5)
     spots = [(m - np.cos(np.pi * (i + 0.5) / n) * 118, spring - np.sin(np.pi * (i + 0.5) / n) * 118) for i in range(n)]
     spots += [(m + k * 118, base - z) for k in (-1, 1) for z in (90, 145)]
@@ -78,7 +72,6 @@ def gate(w=336, h=416):
 
 
 def raft(w=300, h=96):
-    """Schwebender Stein mit Moos, leuchtet von unten"""
     s = Sheet(w, h, 2)
     pts = [(14, 16), (w - 14, 16), (w - 22, 40), (w * 0.72, 58), (w * 0.52, 84), (w * 0.34, 60), (24, 42)]
     d = rough(s.x, s.y, area(s.x, s.y, pts), 4, 17, 4)
@@ -98,7 +91,6 @@ def raft(w=300, h=96):
 
 
 def pillar(w=112, h=300, seed=2, broken=True):
-    """Säule, oben abgebrochen"""
     s = Sheet(w, h, 2)
     m = w / 2
     d = block(s, [(m - 40, h), (m + 40, h), (m + 40, h - 30), (m - 40, h - 30)], seed, 0.8)
@@ -143,7 +135,6 @@ def boulder(w=208, h=128, seed=3):
 
 
 def trunk(w=256, h=560, seed=6):
-    """Alter Baum hinter der Spielebene, oben geht er aus dem Bild"""
     s = Sheet(w, h, 2)
     x, y, m = s.x, s.y, w / 2
     d = stroke(x, y, [(m - 6, h + 20), (m + 12, h * 0.62), (m - 14, h * 0.28), (m + 6, -30)], [66, 44, 40, 38, 42])
@@ -154,7 +145,6 @@ def trunk(w=256, h=560, seed=6):
         )
     d = rough(x, y, d, 5, 24, seed)
     s.lay(d, "4f5674 3a3c5c 2a2844", 46, 1, dry=0.2, seed=seed, rim="7f8db0", rim_width=2)
-    # Rinde: lange Furchen, die dem Stamm folgen
     bark = fbm(x / 9 + noise(x / 60, y / 90, 0, 3) * 5, y / 70, 4, 0, seed) - 0.5
     s.high += bark * 26 * smooth(0, -10, d)
     s.color *= (1 + bark * 0.9)[..., None]
@@ -163,13 +153,11 @@ def trunk(w=256, h=560, seed=6):
     s.lay(hole, "0a0a18", 4, -10, dry=0, soft=1.5)
     for k in (-1, 1):
         s.lay(oval(x, y, m + 4 + k * 5, h * 0.47 - 2, 2.2, 3.4), "fff0a0", 1, -8, glow=1.2, dry=0)
-    # Moos nur auf den Wurzeln, in Flecken
     cushion(s, d, seed, 11, (stem > -3) & (fbm(x / 26, y / 26, 2, 0, 4) > 0.42))
     return s.out(0.6)
 
 
 def front(w=720, h=300, seed=8):
-    """Dunkle Zweige und Blätter, die ganz nah vorbeiziehen. Hängt von oben, umgedreht wächst es von unten"""
     rng = np.random.default_rng(seed)
     s = Sheet(w, h, 1)
     x, y = s.x, s.y

@@ -1,4 +1,3 @@
-//! Ein Land aus seinen Dateien. Dasselbe rechnet niemand zweimal.
 use super::{Country, Waters, keep::Shelf, material, model};
 use crate::{assets::Assets, files, scene::SceneDesc};
 use anyhow::{Context, Result, ensure};
@@ -14,41 +13,32 @@ use std::{
     time::Instant,
 };
 
-/// Ein Shader des Spiels auf einem Boden, steht in dessen `material`
 #[derive(serde::Deserialize, Default)]
 #[serde(default)]
 struct GroundShader {
     shader: Option<String>,
     values: Shade,
 }
-/// So viel Speicher dürfen die Raster von Ländern belegen, auf denen gerade niemand ist: Wer zurückkommt, ist gleich da
 const IDLE: usize = 256 << 20;
 
-/// Ein fertiges Land
 struct Kept {
-    /// Kennung dessen, woraus es entstand
     key: u64,
-    /// Wann zuletzt jemand danach fragte
     last: u64,
     land: Arc<Country>,
 }
 #[derive(Default)]
 pub struct Table {
     done: HashMap<String, Kept>,
-    /// Daran rechnet gerade jemand
     busy: HashSet<u64>,
-    /// Zählt die Fragen
     turn: u64,
 }
 impl Table {
-    /// Ein fertiges Land, wenn es noch das richtige ist
     fn find(&mut self, name: &str, key: u64) -> Option<Arc<Country>> {
         self.turn += 1;
         let k = self.done.get_mut(name).filter(|k| k.key == key)?;
         k.last = self.turn;
         Some(k.land.clone())
     }
-    /// Ein neues Land aufnehmen. Zurück kommen alle, die dafür gehen: aus der Hand legen erst ohne das Schloss
     fn keep(&mut self, name: &str, key: u64, land: Arc<Country>) -> Vec<Kept> {
         self.turn += 1;
         let old = self.done.insert(name.into(), Kept { key, last: self.turn, land });
@@ -58,7 +48,6 @@ impl Table {
         old.into_iter().chain(gone).collect()
     }
 }
-/// Wer gehen muss, damit der Rest in `room` passt: Wonach zuletzt jemand fragte, bleibt zuerst
 fn surplus(mut idle: Vec<(u64, usize, String)>, room: usize) -> Vec<String> {
     idle.sort_by_key(|i| std::cmp::Reverse(i.0));
     let mut sum = 0;
@@ -69,9 +58,7 @@ fn surplus(mut idle: Vec<(u64, usize, String)>, room: usize) -> Vec<String> {
     };
     idle.into_iter().filter(over).map(|i| i.2).collect()
 }
-/// Länder, die schon jemand gerechnet hat, für alle Kopien der Dateien dieselben
 pub type Lands = Arc<(Mutex<Table>, Condvar)>;
-/// Solange es das gibt, rechnet jemand an diesem Land
 struct Busy<'a>(&'a Lands, u64);
 impl Drop for Busy<'_> {
     fn drop(&mut self) {
@@ -81,7 +68,6 @@ impl Drop for Busy<'_> {
 }
 
 impl Assets {
-    /// Eine Szene mit allem, was ihr Land in sie stellt: Straßen, Brücken und was an ihnen steht
     pub fn scene(&self, name: &str) -> Result<SceneDesc> {
         let mut s = SceneDesc::load(self, name)?;
         if let Some(n) = s.land.clone() {
@@ -91,7 +77,6 @@ impl Assets {
         }
         Ok(s)
     }
-    /// Dateien eines Landes, die wichtigste zuerst, Pfade im Ordner des Spiels
     pub fn land_files(&self, name: &str) -> Vec<String> {
         let mut v = vec![format!("lands/{name}.toml")];
         v.extend(self.below(&format!("lands/{name}"), "toml"));
@@ -107,7 +92,6 @@ impl Assets {
         let texts = self.land_files(name).into_iter().map(|f| Ok((f.clone(), self.text(&f)?)));
         LandDesc::parse(&texts.collect::<Result<Vec<_>>>()?)
     }
-    /// Ein Land, fertig gerechnet. Beim ersten Mal dauert das
     pub fn land(&self, name: &str) -> Result<Arc<Country>> {
         let d = self.land_desc(name)?;
         let key = self.land_key(&d);
@@ -117,15 +101,12 @@ impl Assets {
                 if let Some(c) = t.find(name, key) {
                     return Ok(c);
                 }
-                // Welt und Bedarf einer Szene fragen zugleich: Der Zweite wartet, statt dasselbe zu rechnen. Ein Faden
-                // von rayon darf das nicht, vielleicht braucht ihn der Erste
                 if t.busy.insert(key) || rayon::current_thread_index().is_some() {
                     break Busy(&self.lands, key);
                 }
                 t = self.lands.1.wait(t).unwrap_or_else(PoisonError::into_inner);
             }
         };
-        // Ohne das Schloss zu halten: Wer rechnet, benutzt alle Kerne
         let c = Arc::new(self.make_land(name, d).with_context(|| format!("lands/{name}.toml"))?);
         let mut t = self.lands.0.lock().unwrap_or_else(PoisonError::into_inner);
         let gone = t.keep(name, key, c.clone());
@@ -133,8 +114,6 @@ impl Assets {
         drop(gone);
         Ok(c)
     }
-    /// Modelle, die auf einem Land wachsen und an seinen Straßen stehen. Dafür rechnet niemand: Es steht in den Dateien.
-    /// Was erst beim Rechnen entsteht, Fahrbahnen und Höhlen, kommt aus [`Country::parts`]
     pub(crate) fn land_models(&self, name: &str) -> Result<Vec<String>> {
         let d = self.land_desc(name)?;
         let along = d.spline.iter().flat_map(|s| &s.place).map(|p| &p.model).filter(|m| !m.is_empty());
@@ -173,7 +152,6 @@ impl Assets {
         let waters = Waters::new(&land)?;
         Ok(Country::new(name, land, flora, parts, shells, waters))
     }
-    /// Materialien der Böden aller Länder
     pub(crate) fn land_materials(&self) -> Result<Vec<(String, MaterialDesc)>> {
         let mut out = vec![];
         for n in self.list("lands", "toml") {
@@ -183,13 +161,11 @@ impl Assets {
                 let own = ["shader", "values"].into_iter().filter_map(|k| Some((k.to_string(), layer.remove(k)?)));
                 let own: toml::Table = own.collect();
                 let GroundShader { shader, values } = toml::Value::Table(own).try_into().with_context(at)?;
-                // Wer keine Textur nennt und selbst malt, bekommt keine
                 let plain = shader.is_some() && !layer.contains_key("set");
                 let mut a: LayerDesc = toml::Value::Table(layer).try_into().with_context(at)?;
                 if plain {
                     a.set.clear();
                 }
-                // Ohne sichtbare Wiederholung. Fels wird kaum gedreht, seine Schichten liegen
                 a.hex.get_or_insert(if g.sides { 0.12 } else { 1.0 });
                 let m = MaterialDesc { a, shader, values, ground: true, ..Default::default() };
                 out.push((material(&n, &g.name), m));

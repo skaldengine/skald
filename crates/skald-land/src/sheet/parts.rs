@@ -1,4 +1,3 @@
-//! Die einzelnen Körper: was wo welchen Querschnitt hat.
 use super::{
     PIECE, PLAIN, Sheet, pieces,
     stones::Wall,
@@ -12,26 +11,21 @@ use crate::{
 };
 use glam::{Vec2, Vec3};
 
-/// Stelle des Querschnitts neben der Mitte: `y` zählt ab der Fläche, auch wenn sie sich neigt
 pub(super) fn beside(l: &Line, s: f32, c: Cut) -> Vec3 {
     let p = l.way.at(s);
     let half = p.width * 0.5;
     let right = Vec3::new(-p.dir.z, 0.0, p.dir.x).normalize_or(Vec3::X);
-    // Vor dem Anfang und nach dem Ende geradeaus weiter
     let over = if l.way.closed() { 0.0 } else { s - l.way.wrap(s) };
     p.pos + p.dir * over + right * c.x + Vec3::Y * (c.y + lean(&p, l.desc.crown(), c.x.clamp(-half, half)))
 }
-/// Die Fahrbahn
 pub fn surface(l: &Line, out: &mut Vec<Sheet>) {
     let d = &l.desc;
     if d.surface.is_empty() || l.widest <= 0.0 {
         return;
     }
-    // Gerade viele Streifen, damit die Mitte eine Ecke hat
     let n = ((l.widest / 2.4).ceil() as usize * 2).clamp(2, 12);
     let section = |s: f32| {
         let half = l.way.at(s).width * 0.5;
-        // Die Textur läuft über die Kante weiter, sonst zöge sich ihr Rand dort zu Streifen
         let over = 0.15 / (half * 2.0).max(0.1);
         let mut v = vec![cut(-half - 0.12, -0.09, -over)];
         v.extend((0..=n).map(|k| k as f32 / n as f32).map(|u| cut(half * (u * 2.0 - 1.0), 0.0, u)));
@@ -42,16 +36,13 @@ pub fn surface(l: &Line, out: &mut Vec<Sheet>) {
     let ends: Vec<f32> = l.bridges.iter().flat_map(|b| [b[0] - BANK, b[1] + BANK]).collect();
     for (k, [a, b]) in pieces(0.0, l.way.length(), &ends).into_iter().enumerate() {
         let mut o = Sheet { name: format!("{}_road_{k}", l.name), material: d.surface.clone(), ..Default::default() };
-        // Auf Brücken trägt das Band selbst, sonst der Boden darunter
         o.solid = wet(a + 0.01, b - 0.01);
         sweep(&mut o, [a, b], d.tile, section, |s, c| beside(l, s, c));
         out.push(o);
     }
 }
-/// So weit reicht eine Brücke auf festen Boden
 const BANK: f32 = 2.5;
 
-/// Randsteine in engen Kurven
 pub fn kerbs(l: &Line, out: &mut Vec<Sheet>) {
     let Some(k) = &l.desc.kerb else { return };
     let points: Vec<_> = l.way.points().collect();
@@ -73,7 +64,6 @@ pub fn kerbs(l: &Line, out: &mut Vec<Sheet>) {
                 i += 1;
             }
             let [a, b] = [from, i - 1].map(|i| i as f32 * l.way.step());
-            // Die Steine beginnen vor der Kurve und hören nach ihr auf
             let (a, b) = ((a - 3.0).max(0.0), (b + 3.0).min(l.way.length()));
             if b - a < 9.0 {
                 continue;
@@ -104,7 +94,6 @@ pub fn kerbs(l: &Line, out: &mut Vec<Sheet>) {
         }
     }
 }
-/// Mauern, Leitplanken, Seile
 pub fn profile(l: &Line, out: &mut Vec<Sheet>) {
     let d = &l.desc;
     let own: Vec<[f32; 2]> = match l.kind {
@@ -147,11 +136,9 @@ pub fn profile(l: &Line, out: &mut Vec<Sheet>) {
     }
 }
 
-/// Länger trägt eine Brücke nicht ohne Pfeiler
 const SPAN: f32 = 16.0;
 
 impl Land {
-    /// Der Körper einer Brücke: Platte mit Brüstung, zu den Ufern hin dicker, bei langen mit Pfeilern
     pub(super) fn bridge(&self, l: &Line, nr: usize, b: [f32; 2]) -> Sheet {
         let d = &l.desc;
         let [a, b] = [(b[0] - BANK).max(0.0), (b[1] + BANK).min(l.way.length())];
@@ -192,7 +179,6 @@ impl Land {
         let mut o = Sheet { name: format!("{}_bridge_{nr}", l.name), material, solid: true, ..Default::default() };
         let place = |s, c| beside(l, s, c);
         sweep(&mut o, [a, b], d.tile, section, place);
-        // Zwischen den Brüstungen nur bis zur Fahrbahn, sonst stünde dort eine Schwelle quer über die Straße
         for (s, end) in [(a, false), (b, true)] {
             let (half, low) = (l.way.at(s).width * 0.5, -deep(s));
             for (from, to, top) in [(-half - wide, -half, high), (-half, half, -0.03), (half, half + wide, high)] {
@@ -213,7 +199,6 @@ impl Land {
         let flat = Vec3::new(p.dir.x, 0.0, p.dir.z).normalize_or(Vec3::NEG_Z);
         let right = flat.cross(Vec3::Y);
         let at = |x: f32, z: f32, y: f32| p.pos + right * x + flat * z + Vec3::Y * y - o.origin;
-        // Nach unten etwas breiter, gegen die Strömung angespitzt
         let ring: [[f32; 2]; 6] = [[-1.0, -1.0], [0.0, -2.0], [1.0, -1.0], [1.0, 1.0], [0.0, 2.0], [-1.0, 1.0]];
         let corner = |k: usize, y: f32, wide: f32| {
             let [z, x] = ring[k % 6];

@@ -112,7 +112,6 @@ fn a_list_for_one_game_takes_no_other() {
     }
     assert_eq!(d.games().map(|g| (g.0, g.1)).collect::<Vec<_>>(), [(at(7), 7)]);
 }
-/// Wer nur die Adresse des Verzeichnisses fälscht, kann einen Server zu nichts bewegen
 #[test]
 fn a_false_directory_is_not_heard() {
     let (mut l, a) = (Listing::new(at(1)), at(9));

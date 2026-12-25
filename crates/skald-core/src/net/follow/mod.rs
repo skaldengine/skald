@@ -1,5 +1,3 @@
-//! Beim Mitspieler: Der Spiegel wird zur Welt. Andere stehen dort, wo sie vor einem Augenblick waren, dafür geht alles
-//! gleichmäßig.
 mod draw;
 mod hang;
 mod marks;
@@ -32,7 +30,6 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 struct Held {
     at: u32,
     since: Time,
-    /// Für wen vor diesem Bildschirm
     to: Option<usize>,
     message: usize,
     args: Vec<Value>,
@@ -42,44 +39,28 @@ pub struct Follow {
     pub line: Box<dyn Line>,
     pub mirror: Mirror,
     pub clock: Clock,
-    /// Beschreibungen, wie der Server sie schickte
     pub kinds: Vec<Option<EntityDesc>>,
-    /// Lauf und Szene des Servers, die hier gerade gelten
     pub here: Option<(u64, u8)>,
-    /// Was er spielt, solange es hier noch lädt
     pub next: Option<(u64, u8, String)>,
     pub seat: usize,
-    /// Noch nicht hingestellt: Die Beschreibung fehlt
     waiting: BTreeSet<u16>,
-    /// Aus einer Zone, die hier gerade nicht da ist
     away: BTreeSet<u16>,
-    /// Fehlt seit einer Unterbrechung und bleibt bis zu diesem Augenblick stehen
     absent: BTreeMap<u16, Birth>,
     patience: Time,
-    /// Gemeldet und noch nicht in der Welt
     hurts: Vec<Hurt>,
     felled: Vec<u64>,
     soil: Vec<Soil>,
-    /// Pakete über die Simulation der Szene, der Reihe nach
     sims: Vec<Vec<u8>>,
-    /// Wann er zuletzt um etwas darin bat
     wished: Time,
-    /// Alles, was zerbrochen ist
     scars: BTreeMap<Name, Hurt>,
-    /// Nachrichten, die von etwas sprechen, das noch nicht da ist
     held: VecDeque<Held>,
     pub own: Own,
-    /// Gezeigter Augenblick in Schritten des Regals
     pub shown: f64,
     sent: Time,
-    /// Wann er zuletzt um alles von vorn bat
     asked: Time,
-    /// Er will nicht weitermachen, wenn der Server geht
     pub declines: bool,
-    /// Schlüssel, unter dem ihn die anderen dann finden, und wer sie sind
     pub pair: Option<Pair>,
     pub peers: Vec<Peer>,
-    /// Er ist es, der weitermacht
     pub succeeds: bool,
 }
 impl Follow {
@@ -116,15 +97,12 @@ impl Follow {
             succeeds: false,
         }
     }
-    /// Er sitzt auf diesem Platz. War sein alter schon vergeben, ist er dort für alle ein Neuer: Dann beginnt auch hier
-    /// die Szene von vorn, sonst spielte er weiter mit einer Figur, die es nicht mehr gibt
     fn seated(&mut self, seat: usize, again: bool) {
         if let Some(h) = self.here.as_mut().filter(|_| !again || seat != self.seat) {
             h.0 = !h.0;
         }
         self.seat = seat;
     }
-    /// Alles, was an der Welt hing, gilt nicht mehr
     pub fn fresh(&mut self) {
         self.mirror.reset();
         self.mirror.came.clear();
@@ -143,7 +121,6 @@ impl Follow {
         self.own.reset();
         self.clock.reset();
     }
-    /// Eine Nachricht wartet, bis hier steht, wovon sie spricht. Mehr nimmt von einem Server niemand an
     pub fn hold(&mut self, at: u32, since: Time, to: Option<usize>, message: usize, args: Vec<Value>) {
         if self.held.len() < post::MOST {
             self.held.push_back(Held { at, since, to, message, args });
@@ -151,14 +128,12 @@ impl Follow {
     }
 }
 impl Net {
-    /// Szene, die der Server spielt und die hier noch fehlt
     pub fn wanted(&self) -> Option<&str> {
         match &self.role {
             Role::Follow(f) => f.next.as_ref().map(|n| &n.2[..]),
             _ => None,
         }
     }
-    /// Sie steht: Ab jetzt gilt, was der Server sagt
     pub(super) fn arrive(&mut self) {
         let Some(f) = self.role.follow() else { return };
         let Some((session, epoch, _)) = f.next.take_if(|n| n.2 == self.scene) else { return };
@@ -171,7 +146,6 @@ impl Net {
             self.seat_mates();
         }
     }
-    /// Post lesen
     pub(super) fn hear_host(&mut self) {
         let now = self.now;
         let Some(f) = self.role.follow() else { return };
@@ -223,7 +197,6 @@ impl Net {
         let (tick, mine) = match f.mirror.read(data) {
             Ok(all) => all,
             Err(e) => {
-                // Quittiert ist das Paket trotzdem. Was jetzt fehlt, käme nie mehr, also alles noch einmal
                 if now.saturating_sub(f.asked) > SEC / 2 {
                     log::warn!("net: a state from the server cannot be read, asking for all of it again: {e}");
                     f.asked = now;
@@ -241,11 +214,9 @@ impl Net {
         }
         Some(())
     }
-    /// Eingaben und Nachrichten verschicken
     pub(super) fn send(&mut self, w: &World) {
         let (now, view) = (self.now, self.mates.first.view);
         let Some(f) = self.role.follow() else { return };
-        // Auch bei 240 Bildern genügen 60 Pakete
         if let (Some((_, epoch)), true) = (f.here, now.saturating_sub(f.sent) >= 15 * MS)
             && let Some(c) = f.door.conn()
         {
@@ -255,7 +226,6 @@ impl Net {
         f.door.flush(&mut *f.line, now);
         self.send_mates(w);
     }
-    /// Nachricht an den Server von dem auf Platz `by`, der hier sitzt
     pub fn ask(&mut self, by: usize, message: usize, args: Vec<Value>) {
         let m = &self.rules.messages[message];
         if !m.watchers && self.is_watcher(by) {

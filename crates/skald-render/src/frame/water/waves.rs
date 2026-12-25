@@ -1,4 +1,3 @@
-//! Windwellen: drei Felder verschiedener Wellenlänge, im Frequenzraum gerechnet und zurückverwandelt.
 use super::{
     super::{Ctx, mips::mips},
     WaterPush,
@@ -38,7 +37,6 @@ impl Waves {
         let all: Vec<&Image> = lake.maps.iter().flatten().collect();
         cmd.sampled(&all);
     }
-    /// Aus dem Frequenzraum zurück, an Ort und Stelle: erst alle Zeilen, dann alle Spalten
     pub fn back(&self, cmd: &Cmd, x: &Ctx, work: &[[Image; 2]]) {
         for dir in 0..2 {
             cmd.barrier();

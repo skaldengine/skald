@@ -1,32 +1,25 @@
-//! Eine Straße im Gelände: Einschnitt, Damm und die Böschungen daneben.
 use super::Use;
 use crate::{line::Line, noise::smooth, way::Near};
 use glam::Vec2;
 
-/// Weiter als so viele `blend` reicht keine Böschung
 pub(crate) const SPREAD: f32 = 2.5;
-/// So steil steht ein Einschnitt, so steil liegt ein Damm. Je höher, desto steiler: unten Erde, oben Fels
 const CUT: f32 = 1.1;
 const FILL: f32 = 0.7;
 const STEEPER: f32 = 0.05;
-/// Erst so viele Meter weiter auf der Linie gilt sie als eine andere Strecke: der Bogen einer Kehre
 const TURN: f32 = 8.0;
 
 impl Line {
-    /// Höhe des Bodens, den diese Straße aus `h` macht
     pub fn shape(&self, p: Vec2, h: f32, least: f32, to: Use) -> f32 {
         let Some(n) = self.way.within(p, self.reach()) else { return h };
         let own = self.bed(&n, h, least, to);
         if !self.folds {
             return own;
         }
-        // Zwischen zwei Armen einer Kehre treffen sich ihre Böschungen in der Mitte, sonst stünde dort eine Stufe
         let Some(m) = self.way.again(p, n.s, TURN, self.reach()) else { return own };
         let mine = smooth(0.0, 0.5, (m.away - n.away) / (m.away + n.away + 0.01));
         let other = smooth(TURN, TURN * 2.0, self.way.ahead(n.s, m.s).abs());
         own + (self.bed(&m, h, least, to) - own) * 0.5 * (1.0 - mine) * other
     }
-    /// Gibt es Kehren, deren Arme sich nahe kommen?
     pub(super) fn turns_back(&self) -> bool {
         let count = (self.way.length() / 4.0) as usize;
         (0..count).any(|k| {
@@ -52,9 +45,6 @@ impl Line {
         h + (new - h) * k
     }
 }
-/// Der Boden `over` Meter neben einer Fläche der Höhe `y`, wo er vorher auf `h` lag. Kleine Unterschiede verlieren sich
-/// weich über `blend`. Große bekommen eine Böschung fester Neigung, die dort endet, wo sie den Hang trifft: Sonst
-/// räumte eine Straße im Steilhang dreißig Meter Berg weg
 fn slope(h: f32, y: f32, over: f32, blend: f32) -> f32 {
     let blend = blend.max(0.05);
     let soft = y + (h - y) * smooth(0.0, 1.0, over / blend);
@@ -66,14 +56,11 @@ fn slope(h: f32, y: f32, over: f32, blend: f32) -> f32 {
     let end = blend * SPREAD;
     h + (new - h) * (1.0 - smooth(end * 0.6, end, over))
 }
-/// Das Kleinere von beiden, wo sie sich treffen über `r` gerundet
 fn least_of(a: f32, b: f32, r: f32) -> f32 {
     let k = (r - (a - b).abs()).max(0.0) / r;
     a.min(b) - k * k * r * 0.25
 }
-/// Höhe quer zur Fahrbahn gegenüber ihrer Mitte
 pub fn lean(s: &crate::way::Spot, crown: f32, side: f32) -> f32 {
-    // In der Kurve verschwindet die Wölbung zugunsten der Neigung
     let crown = crown * (1.0 - (s.bank.abs() / 3.0).min(1.0));
     -side * s.bank.to_radians().tan() - side.abs() * crown
 }
@@ -94,7 +81,6 @@ mod tests {
     }
     #[test]
     fn a_road_in_a_steep_slope_takes_only_what_it_needs() {
-        // 40 Grad quer zur Straße
         let hill = |x: f32, _: f32| x * 0.84;
         let l = road("0 0\n0 -200", hill);
         assert!(!l.folds);

@@ -1,4 +1,3 @@
-//! Dünnes behält auf groben Stufen seine Dicke, und nichts wächst über seine Schranken, siehe `fill`.
 use super::{cut, errors};
 use crate::mesh::{
     Mesh, RawMesh, Vertex,
@@ -12,15 +11,12 @@ use std::collections::{HashMap, HashSet};
 const ROWS: u32 = 12;
 type Tris = Vec<[Vec3; 3]>;
 
-/// Halm mit seinen drei Richtungen: entlang, quer, durch die Dicke
 struct Blade {
     axes: [Vec3; 3],
-    /// Aus einer Lage statt aus drei Seiten
     sheet: bool,
     bent: bool,
 }
 
-/// 40 Büschel zu je fünf Halmen: zu wenige, um als lose Halme zu verschmelzen
 fn grass() -> (RawMesh, Vec<Blade>) {
     let mut m = RawMesh { materials: vec!["grass".into()], ..Default::default() };
     let mut blades = vec![];
@@ -75,7 +71,6 @@ fn grass() -> (RawMesh, Vec<Blade>) {
     (m, blades)
 }
 
-/// Alle Stufen, einmal ohne und einmal mit Ausgleich
 fn both(raw: &RawMesh) -> [Mesh; 2] {
     let vd = VertexDataAdapter::new(bytemuck::cast_slice(&raw.vertices), size_of::<Vertex>(), 0).unwrap();
     let pos_id = meshopt::generate_position_remap(&vd);
@@ -97,7 +92,6 @@ fn area(t: &[[Vec3; 3]]) -> f32 {
     t.iter().map(|v| (v[1] - v[0]).cross(v[2] - v[0]).length() * 0.5).sum()
 }
 
-/// Was von jedem Halm auf dieser Stufe steht
 fn standing(m: &Mesh, error: f32) -> HashMap<usize, Tris> {
     let mut out: HashMap<usize, Tris> = HashMap::new();
     for c in m.clusters.iter().filter(|c| c.in_cut(error)) {
@@ -136,7 +130,6 @@ fn blades_never_outgrow_the_original() {
             assert!(grown(0) < 1.01, "error {e}, blade {b}: {} times as long", grown(0));
             assert!(grown(1) < 1.505, "error {e}, blade {b}: {} times as wide", grown(1));
             assert!(blade.bent || blade.sheet || grown(2) < 1.505, "error {e}, blade {b}: {} times as thick", grown(2));
-            // Einer darf für seine Nachbarn mitstehen, die ganze Wiese deckt kaum je mehr als vorher
             whole = (whole.0 + area(&now), whole.1 + area(was));
             let (lo, hi) = points(was).into_iter().fold((Vec3::MAX, Vec3::MIN), |(l, h), p| (l.min(p), h.max(p)));
             let mid = (lo + hi) * 0.5;
@@ -148,7 +141,6 @@ fn blades_never_outgrow_the_original() {
     }
 }
 
-/// Ein langes, gebogenes Rohr mit Deckeln
 fn rail() -> RawMesh {
     let mut m = RawMesh { materials: vec!["iron".into()], ..Default::default() };
     let (rings, sides) = (240u32, 12u32);

@@ -1,10 +1,8 @@
-//! Glieder schlaffer Figuren als Körper: aufstellen, verbinden, von Muskeln bewegen lassen.
 use super::{End, Phys, Tag, g, layer::*, pose, v};
 use crate::anim::{Form, Socket};
 use glam::{Quat, Vec3};
 use rapier3d::prelude::*;
 
-/// Neues Glied
 pub struct LimbDesc<'a> {
     pub id: u32,
     pub bone: usize,
@@ -16,10 +14,8 @@ pub struct LimbDesc<'a> {
     pub vel: Vec3,
     pub spin: Vec3,
     pub kind: u16,
-    /// Folgt der Animation, statt zu fallen
     pub led: bool,
 }
-/// Bewegung eines Gliedes
 #[derive(Clone, Copy, Debug)]
 pub struct Motion {
     pub at: (Vec3, Quat),
@@ -36,7 +32,6 @@ impl Phys {
         let shape = match *d.form {
             Form::Capsule { a, b, r } => ColliderBuilder::capsule_from_endpoints(v(a * s), v(b * s), r * s),
             Form::Box { mid, half } => {
-                // Runde Kanten gleiten über Stufen, statt an ihnen hängen zu bleiben
                 let r = half.min_element() * 0.35 * s;
                 let h = half * s - r;
                 ColliderBuilder::round_cuboid(h.x, h.y, h.z, r).translation(v(mid * s))
@@ -62,7 +57,6 @@ impl Phys {
         self.others += 1;
         h
     }
-    /// Zwei Glieder verbinden
     pub fn tie_limb(&mut self, parent: LimbId, child: LimbId, s: &Socket, scale: f32) -> TieId {
         let mut j = GenericJoint::new(JointAxesMask::LIN_AXES);
         j.set_local_frame1(pose(s.on * scale, s.parent));
@@ -73,7 +67,6 @@ impl Phys {
         j.set_contacts_enabled(false);
         self.w.insert_impulse_joint(parent, child, j)
     }
-    /// Muskeln eines Gelenks: Drehung des Kindes gegen das Elternteil in dessen Achsen, höchstens `torque` Nm
     pub fn flex(&mut self, j: TieId, s: &Socket, turn: Vec3, torque: f32) {
         let Some(j) = self.w.impulse_joints.get_mut(j, false) else { return };
         let w = s.parent.inverse() * turn;
@@ -92,20 +85,17 @@ impl Phys {
             asleep: b.is_sleeping(),
         })
     }
-    /// Geführtes Glied zur Haltung der Animation ziehen
     pub fn lead(&mut self, h: LimbId, at: (Vec3, Quat)) {
         if let Some(b) = self.w.bodies.get_mut(h) {
             b.set_next_kinematic_position(pose(at.0, at.1));
         }
     }
-    /// Glied loslassen oder wieder führen
     pub fn let_go(&mut self, h: LimbId, free: bool) {
         if let Some(b) = self.w.bodies.get_mut(h) {
             let t = if free { RigidBodyType::Dynamic } else { RigidBodyType::KinematicPositionBased };
             b.set_body_type(t, true);
         }
     }
-    /// Stoß in Ns an einem Punkt eines Gliedes, höchstens `most` m/s
     pub fn hit_limb(&mut self, h: LimbId, j: Vec3, at: Vec3, most: f32) {
         if let Some(b) = self.w.bodies.get_mut(h) {
             b.apply_impulse_at_point(v(j.clamp_length_max(b.mass() * most)), v(at), true);
@@ -118,7 +108,6 @@ impl Phys {
             b.set_angvel(v(a), true);
         }
     }
-    /// Alle Glieder einer Figur entfernen. Was an ihnen hing, hängt wieder an den Knochen der Animation.
     pub fn drop_limbs(&mut self, id: u32) {
         let mine: Vec<_> = self.limbs.range((id, 0)..=(id, usize::MAX)).map(|(k, h)| (*k, *h)).collect();
         for (k, _) in &mine {
@@ -130,7 +119,6 @@ impl Phys {
         }
         self.others -= mine.len();
     }
-    /// Gelenke an Knochen dieser Figur an ihre Glieder umhängen, oder zurück, wenn es keine mehr gibt
     pub fn rebind(&mut self, id: u32) {
         let hang: Vec<(End, ImpulseJointHandle, bool)> = self.joints.ends_of(id);
         for (e, j, first) in hang {

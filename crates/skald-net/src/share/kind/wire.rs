@@ -1,8 +1,6 @@
-//! Werte auf der Leitung: nur Unterschiede zu dem, was der Empfänger schon hat.
 use super::{super::Texts, Kind, around};
 use crate::bits::{Bad, Got, Reader, Writer, width};
 
-/// Bits für Unterschiede: so viele folgen auf die Klasse
 const DELTA: [u32; 4] = [0, 6, 11, 32];
 
 fn delta(w: &mut Writer, d: i32) {
@@ -18,7 +16,6 @@ fn read_delta(r: &mut Reader) -> Got<i32> {
 }
 
 impl Kind {
-    /// Neuen Wert schreiben. `old` kennt der Empfänger
     pub fn write(&self, w: &mut Writer, old: &[i32], new: &[i32], texts: &Texts) {
         match self {
             Self::Grid(_) => new.iter().zip(old).for_each(|(n, o)| delta(w, n.wrapping_sub(*o))),
@@ -41,7 +38,6 @@ impl Kind {
             _ => new.iter().for_each(|n| w.put(*n as u32, self.bits())),
         }
     }
-    /// Bits einer Zelle bei allen, die nicht nach Unterschied gehen
     fn bits(&self) -> u32 {
         match self {
             Self::Bool => 1,
@@ -64,7 +60,6 @@ impl Kind {
                 out[0] = r.get(2)? as i32;
                 let same = r.bit()?;
                 for k in 1..4 {
-                    // Zwölf Bits mit Vorzeichen
                     let v = if same { old[k].wrapping_add(read_delta(r)?) } else { (r.get(12)? as i32) << 20 >> 20 };
                     out[k] = v.clamp(-2048, 2047);
                 }

@@ -16,7 +16,6 @@ def rabe(mund=True, federn=True, auge="schlitz"):
     t = laenge(p)
     t /= t[-1]
     w = np.interp(t, [0, 0.12, 0.34, 0.6, 0.85, 1], [47, 46, 38, 42, 49, 50])
-    # weich machen
     w = np.convolve(np.pad(w, 20, "edge"), np.ones(41) / 41, "valid")
     k = band(p, w)
     a = math.radians(-58)

@@ -1,4 +1,3 @@
-//! Tastatur, Maus und Controller zu Spieleingaben machen. Welche Taste was tut, sagen die Einstellungen.
 mod names;
 mod pads;
 mod seats;
@@ -14,47 +13,35 @@ use skald_core::{
 use std::collections::HashSet;
 use winit::{event::MouseButton, keyboard::KeyCode};
 
-/// Eine Taste und das Bit ihrer Handlung
 struct Bind {
     device: Device,
     key: String,
     bit: Bits,
-    /// Platz in `Input::pull`
     pull: Option<usize>,
 }
-/// Aus den Einstellungen abgeleitet
 #[derive(Default)]
 struct Map {
     from: Option<Saved>,
     binds: Vec<Bind>,
-    /// Handlungen, die einrasten statt gehalten zu werden
     toggles: Bits,
-    /// Rennen endet, sobald die Figur steht
     sprint: Bits,
-    /// links, rechts, vorn, hinten
     walk: [Bits; 4],
-    /// Das Steuerkreuz geht mit, weil das Spiel es für nichts anderes braucht
     cross: bool,
     mouse: Vec2,
 }
 #[derive(Default)]
 pub struct Keys {
     held: HashSet<String>,
-    /// Kurze Drücker, die zwischen zwei Bildern anfangen und enden
     taps: HashSet<String>,
     mouse: Vec2,
     wheel: f32,
-    /// Mauszeiger im Fenster, bei 1080 Zeilen
     at: Vec2,
     pads: Pads,
     pad: bool,
     map: Map,
-    /// Eingerastete Handlungen und was im letzten Bild gedrückt war
     latched: Bits,
     before: Bits,
-    /// Auf die nächste Taste dieses Geräts wird gewartet
     listen: Option<Device>,
-    /// Das Spiel will jedes Gerät einzeln
     apart: bool,
     pub heard: Option<String>,
 }
@@ -77,7 +64,6 @@ impl Keys {
             return;
         }
         self.pad = false;
-        // Escape bricht das Warten auf eine Taste ab, auch wenn ein Knopf gemeint war
         if self.listen.is_some() && (self.listen == Some(Device::Keys) || n == "Escape") {
             self.listen = None;
             self.heard = Some(if n == "Escape" { String::new() } else { n });
@@ -96,7 +82,6 @@ impl Keys {
         self.held.remove(n);
     }
     pub fn pointed(&mut self, at: Vec2) {
-        // Ein Zittern der Maus beendet das Spielen mit dem Controller nicht
         self.pad &= self.at.distance(at) < 3.0;
         self.at = at;
     }
@@ -107,7 +92,6 @@ impl Keys {
     pub fn playstation(&self) -> bool {
         self.pads.playstation
     }
-    /// Vibration und das Warten auf eine Taste, wie das Skript es will
     pub fn serve(&mut self, d: &mut Desk) {
         let k = d.settings.get("controls.vibration").num() / 100.0;
         self.apart = d.apart;
@@ -120,7 +104,6 @@ impl Keys {
             self.pads.seen.clear();
         }
     }
-    /// Eingabe für ein Bild abholen. `cursor`: der Zeiger ist zu sehen und die Maus dreht nicht
     pub fn take(&mut self, dt: f32, s: &Settings, cursor: bool) -> Input {
         self.map.follow(s);
         self.pads.poll();
@@ -149,7 +132,6 @@ impl Keys {
                 i.pull[p] = i.pull[p].max(on);
             }
         }
-        // Gehen mit den Tasten, und mit dem Steuerkreuz, wo es frei ist
         let keys = |bit: Bits| {
             let mut l = self.map.binds.iter().filter(|b| b.bit == bit);
             l.any(|b| match b.device {
@@ -178,7 +160,6 @@ impl Keys {
         self.latch(&mut i);
         i
     }
-    /// Umschalten statt halten
     fn latch(&mut self, i: &mut Input) {
         let t = self.map.toggles;
         self.latched = (self.latched ^ i.down & !self.before) & t;

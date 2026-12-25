@@ -1,5 +1,3 @@
-"""Langhaar des Pferds: Mähne, Schopf, Schweif, Wimpern."""
-
 import numpy as np
 import pferd_form as W
 import sdf as S
@@ -18,7 +16,6 @@ def maehne(rng, zahl=6500):
     i = np.minimum(t.astype(int), len(K) - 2)
     r = K[i] + (K[i + 1] - K[i]) * (t - i)[:, None]
     lang = (0.30 + 0.05 * np.sin(t * 1.9)) * rng.uniform(0.72, 1.1, zahl).astype(F)
-    # Büschel: Nachbarn laufen zusammen
     b = np.sin(np.floor(t * 9) * 12.9) * 43758.5
     b = (b - np.floor(b) - 0.5).astype(F)
     x, luft = rng.normal(size=(2, zahl)).astype(F)
@@ -105,7 +102,6 @@ def schweif(rng, zahl=6500):
 
 
 def wimpern(rng):
-    """Obere Lidkante, an beiden Augen"""
     teile = []
     for v in (-1, 1):
         n = 90

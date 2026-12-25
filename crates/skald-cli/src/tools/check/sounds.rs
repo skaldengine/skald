@@ -1,4 +1,3 @@
-//! Welche Klänge es gibt und ob ein genannter dabei ist.
 use super::Errors;
 use skald_core::{assets::Assets, audio::book::Book, files, scene::SceneDesc};
 use skald_sound::{clip, synth};
@@ -6,7 +5,6 @@ use std::collections::BTreeSet;
 
 pub struct Sounds(BTreeSet<String>);
 impl Sounds {
-    /// Jeder Name zählt auch ohne die Nummer am Ende: `schritt_1` und `schritt_2` heißen im Skript `schritt`
     pub fn find(a: &Assets) -> Self {
         let mut all = BTreeSet::new();
         for d in a.sounds() {
@@ -21,7 +19,6 @@ impl Sounds {
         }
         Self(all)
     }
-    /// Alle Klänge, die `sound.toml`, `music/` und die Szenen nennen
     pub fn named(&self, a: &Assets, err: &mut Errors) {
         let book = match Book::load(a) {
             Ok(b) => b,
@@ -43,11 +40,9 @@ impl Sounds {
             }
         }
     }
-    /// Hat das Spiel Klänge, aber diesen nicht? Gerechnete gibt es immer
     pub fn lacks(&self, n: &str) -> bool {
         !n.starts_with(synth::PREFIX) && !self.0.is_empty() && !self.0.contains(n)
     }
-    /// `at`: wo der Klang genannt wird. Ganz ohne Klänge wird nichts gemeldet.
     pub fn check(&self, n: &str, at: &str, err: &mut Errors) {
         if let Some(k) = n.strip_prefix(synth::PREFIX) {
             if !synth::names().any(|n| n == k) {

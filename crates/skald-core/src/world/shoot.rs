@@ -1,4 +1,3 @@
-//! `world:shoot`: ein Schuss durch Wände und Körper, mit getroffener Stelle, Oberfläche und Restkraft.
 use super::{CHAR, Char, Entity, World};
 use crate::{
     phys::{Bore, hit_ground, ray_capsule},
@@ -8,20 +7,14 @@ use glam::Vec3;
 use skald_render::{GlassDesc, MaterialDesc};
 use std::collections::BTreeSet;
 
-/// Was ein Schuss darf
 #[derive(Clone, Debug)]
 pub struct Shot {
     pub from: Vec3,
-    /// Länge 1
     pub dir: Vec3,
     pub range: f32,
-    /// Diese Dinge trifft er nie
     pub skip: Vec<u32>,
-    /// Halbe Dicke gegen Figuren
     pub width: f32,
-    /// So viele Meter Holz durchschlägt er
     pub pierce: f32,
-    /// Durch so viele Figuren
     pub bodies: u32,
 }
 #[derive(Clone, Debug)]
@@ -31,20 +24,14 @@ pub struct Struck {
     pub normal: Vec3,
     pub dist: f32,
     pub surface: String,
-    /// Nur bei Figuren: head, body, arm, leg oder ein eigener Name
     pub zone: Option<String>,
-    /// Anteil der Kraft, die hier ankommt
     pub left: f32,
-    /// Wo er wieder herauskommt
     pub out: Option<Vec3>,
     pub depth: f32,
 }
-/// Mehr Dinge hintereinander durchschlägt nichts
 const MOST: usize = 8;
-/// So viel Kraft bleibt hinter einer Figur
 const BEHIND: f32 = 0.7;
 
-/// Ein Meter davon hält so viel ab wie so viele Meter Holz
 fn hardness(surface: &str, strike: &str) -> f32 {
     match surface {
         "cloth" | "snow" | "leaves" => 0.3,
@@ -63,7 +50,6 @@ fn hardness(surface: &str, strike: &str) -> f32 {
         },
     }
 }
-/// Welche Stelle ein Knochen ist
 fn zone_of(bone: &str) -> &'static str {
     let b = bone.to_ascii_lowercase();
     let any = |w: &[&str]| w.iter().any(|w| b.contains(w));
@@ -75,7 +61,6 @@ fn zone_of(bone: &str) -> &'static str {
     }
 }
 impl Char {
-    /// Erste getroffene Stelle auf dem Weg: Strecke und Nummer
     fn struck(&self, s: &Shot, scale: f32, limit: f32) -> Option<(f32, usize)> {
         let at = |i: usize| self.anim.global[i].1;
         let spots = self.hurt.iter().enumerate();
@@ -89,27 +74,22 @@ impl Char {
     }
 }
 
-/// Sieht man durch dieses Glas noch, wer dahinter steht?
 fn clear(g: &GlassDesc) -> bool {
     g.rough < 0.25 && g.haze < 0.4
 }
-/// Namen der Materialien, durch die man sieht
 pub(super) fn clear_ones(mats: &[(String, MaterialDesc)]) -> BTreeSet<String> {
     mats.iter().filter(|m| m.1.glass.as_ref().is_some_and(clear)).map(|m| m.0.clone()).collect()
 }
 
 impl World {
-    /// Ist dieses Ding eine klare Scheibe? Nur, wenn alles daran aus klarem Glas ist
     pub(crate) fn is_clear(&self, id: u32) -> bool {
         let Some(e) = self.get(id).filter(|_| !self.clear_materials.is_empty()) else { return false };
         let all = self.materials_of(&e.model);
         let glass = |m: &String| self.clear_materials.contains(e.paint.as_ref().and_then(|p| p.get(m)).unwrap_or(m));
         !all.is_empty() && all.iter().all(glass)
     }
-    /// Alles, was ein Schuss der Reihe nach trifft
     pub fn shoot(&self, s: &Shot) -> Vec<Struck> {
         let mut out: Vec<Struck> = vec![];
-        // `range` kommt aus dem Skript: ohne Länge trifft er nichts
         if s.range.is_nan() || s.range < 0.0 {
             return out;
         }
@@ -161,13 +141,11 @@ impl World {
         }
         out
     }
-    /// Figuren auf dem Weg, die nächsten zuerst
     fn bodies_on(&self, s: &Shot, limit: f32) -> Vec<(f32, u32, usize)> {
         let near = |e: &Entity, c: &Char| {
             let (h, k) = (c.desc.height * e.scale.y, 0.9);
             let m = e.pos + Vec3::Y * h * 0.5 - s.from;
             let t = m.dot(s.dir).clamp(0.0, limit);
-            // Lange Leiber liegen nicht um ihren Ursprung
             c.anim.rig.free.is_some() || m.distance_squared(s.dir * t) < (h * k + s.width + 0.4).powi(2)
         };
         let mut v: Vec<_> = self
@@ -200,7 +178,6 @@ impl World {
             depth: 0.0,
         }
     }
-    /// Treffer auf Festem und was es kostet, hindurchzukommen
     fn wall(&self, s: &Shot, w: &Bore, left: f32) -> (Struck, f32) {
         let known = &self.book.surfaces;
         let is = self.get(w.entity).and_then(|e| self.surface_of(known, e)).map(|i| known.get(i));

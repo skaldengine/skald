@@ -1,4 +1,3 @@
--- Fahnen holen: die der anderen nach Hause tragen, die eigene bewachen.
 local thing = require("skald/match/thing")
 return function(modes)
     local F = { title = "Capture the flag", hint = "Bring their flag to yours", needs = "flag" }
@@ -22,7 +21,6 @@ return function(modes)
         end
         return nil
     end
-    -- Beim Mitspieler, wo niemand `tick` rechnet
     function F.show(g)
         for _, p in g.players do
             p.s.carries = nil
@@ -93,7 +91,6 @@ return function(modes)
             end
         end
         if p.s.carries and base then
-            -- Ohne die eigene Fahne zählt es nicht: Dann wartet er in der Nähe und wehrt sich
             if own.state ~= "home" then
                 return { pos = base, radius = 5, why = "waits for the own flag", hold = true }
             end
@@ -102,7 +99,6 @@ return function(modes)
         if own and own.state == "lost" then
             return { pos = own.pos, radius = 0.6, why = "returns the flag", urgent = true }
         end
-        -- Tragen beide Seiten eine Fahne, kommt keine nach Hause, bis einer der Träger fällt: Alle suchen den ihren
         local both = own and theirs and own.state == "carried" and theirs.state == "carried"
         if own and own.state == "carried" and (both or rank % 4 ~= 1) then
             return { pos = own.pos, radius = 2, why = "hunts the carrier", urgent = true }

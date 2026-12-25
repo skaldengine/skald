@@ -1,4 +1,3 @@
-//! Zustand eines Dings, soweit er in den Spielstand gehört. Gespeichert wird nur der Unterschied zum Anfang.
 use super::{body::Made, look::lamp};
 use crate::{
     scene::{
@@ -14,30 +13,24 @@ use serde_json::{Map, Value, json};
 use skald_render::Shade;
 use std::{collections::BTreeMap, sync::Arc};
 
-/// Das Bild eines Dings in 2D
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Paint {
     pub image: String,
     pub clip: String,
-    /// Die Bewegung ist zu Ende und bleibt so stehen
     pub done: bool,
     pub flip: bool,
     pub flop: bool,
     pub alpha: f32,
-    /// Was ein Skript an den Knochen einer Figur geändert hat
     #[serde(default, skip_serializing_if = "Marks::is_empty")]
     pub bones: Marks,
-    /// Alles Weitere aus `sprite`, wenn ein Skript daran etwas geändert hat: Reihenfolge, Rand, Werte des Shaders …
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rest: Option<Box<SpriteDesc>>,
 }
-/// Ohne das, was in `Paint` schon einzeln steht
 fn rest(d: &SpriteDesc) -> Box<SpriteDesc> {
     let (image, clip) = (String::new(), String::new());
     Box::new(SpriteDesc { image, clip, flip: false, flop: false, alpha: 1.0, ..d.clone() })
 }
 impl World {
-    /// Bild und Bewegung wie im Spielstand. Was zu Ende war, bleibt zu Ende
     pub(super) fn redraw(&mut self, id: u32, p: Paint) -> Result<()> {
         let old = self.get(id).and_then(|e| e.sprite.as_ref()).map(|s| s.desc.clone());
         let Some(old) = old else { return Ok(()) };
@@ -60,7 +53,6 @@ impl World {
         Ok(())
     }
 }
-/// Form eines Festkörpers und seine Masse in kg
 type Solid = (Arc<ColliderDesc>, f32);
 
 #[derive(Clone, Debug, PartialEq)]
@@ -68,7 +60,6 @@ pub struct Thing {
     pub(super) pos: Vec3,
     pub(super) rot: Quat,
     pub(super) scale: Vec3,
-    /// Blickrichtung von Figuren
     yaw: Option<f32>,
     visible: bool,
     model: String,
@@ -88,16 +79,13 @@ pub struct Thing {
     fire_tint: Option<[f32; 3]>,
     paint: Option<Arc<BTreeMap<String, String>>>,
     lamp: Option<Value>,
-    /// Festkörper an
     solid: Option<bool>,
     body: Option<Solid>,
     pub(super) link: Link,
     pub(super) follows: bool,
     sprite: Option<Paint>,
-    /// Anteil der Schwere in 2D
     gravity: Option<f32>,
 }
-/// Kleinere Verschiebungen sind nur das Zittern der Physik
 const NEAR: f32 = 0.02;
 
 fn round(v: f32) -> Value {
@@ -158,10 +146,8 @@ impl Thing {
             gravity: e.body2.as_ref().map(|b| b.desc.gravity),
         }
     }
-    /// Was seit `base` anders ist
     pub fn since(&self, base: &Self) -> Map<String, Value> {
         let mut m = Map::new();
-        // Das meiste steht noch da wie am Anfang
         if self == base {
             return m;
         }
@@ -202,7 +188,6 @@ impl Thing {
         put("paint", self.paint != base.paint, json!(self.paint.as_deref()));
         put("lamp", self.lamp.is_some() && self.lamp != base.lamp, json!(self.lamp));
         put("solid", self.solid != base.solid, json!(self.solid));
-        // Ein Gast macht lose Dinge fest, das ist keine Änderung am Ding
         let other = |new: &Solid, old: &Solid| new.0 != old.0 || new.1 > 0.0 && apart(new.1, old.1);
         let made = self.body.as_ref().filter(|b| base.body.as_ref().is_none_or(|o| other(b, o)));
         let made = made.map(|(d, mass)| Made { desc: (**d).clone(), mass: *mass });
@@ -214,7 +199,6 @@ impl Thing {
         m
     }
 }
-/// Gespeicherte Werte auf das Ding übertragen, ohne den Festkörper. Unlesbares bleibt beim Anfangswert
 pub fn put_on(e: &mut Entity, m: &Map<String, Value>) {
     let num = |k: &str| m.get(k).and_then(Value::as_f64).map(|v| v as f32).filter(|v| v.is_finite());
     if let Some(p) = m.get("pos").and_then(floats::<3>) {

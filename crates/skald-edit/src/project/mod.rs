@@ -1,4 +1,3 @@
-//! Geöffnete Dateien eines Spiels und alles, was man mit ihnen tun kann.
 mod address;
 mod carry;
 mod disk;
@@ -38,16 +37,13 @@ use std::{
     sync::Arc,
 };
 
-/// Alle geöffneten Dateien eines Spiels. Pfade gelten ab dem Spielordner und benutzen `/`: `scenes/valley/rocks.toml`.
 pub struct Project {
     game: PathBuf,
     files: BTreeMap<String, File>,
-    /// Geöffnete Szenen, damit neue Dateien in ihrem Ordner auffallen
     scenes: Vec<String>,
     history: History,
     next: u32,
     revision: u64,
-    /// Stand, aus dem die laufende Welt entstand
     shown: link::Shown,
     conflicts: Vec<Conflict>,
     index: index::Index,
@@ -55,7 +51,6 @@ pub struct Project {
 }
 
 impl Project {
-    /// `game` ist der Ordner des Spiels, `mygame`. Gelesen wird noch nichts.
     pub fn new(game: impl AsRef<Path>) -> Self {
         Self {
             game: game.as_ref().into(),
@@ -73,7 +68,6 @@ impl Project {
     pub fn game(&self) -> &Path {
         &self.game
     }
-    /// Alle Dateien einer Szene öffnen, dazu die Prefabs, die sie benutzt. Schon Geöffnetes bleibt, wie es ist.
     pub fn open_scene(&mut self, name: &str) -> Result<()> {
         let main = format!("scenes/{name}.toml");
         self.open(&main)?;
@@ -85,7 +79,6 @@ impl Project {
         }
         self.open_prefabs()
     }
-    /// Eine einzelne Datei öffnen: `materials.toml`, `characters/held.toml`, `prefabs/house.toml`, …
     pub fn open(&mut self, file: &str) -> Result<()> {
         if let Some(f) = self.files.get(file) {
             if !f.is_gone() {
@@ -93,7 +86,6 @@ impl Project {
             }
             let back = f.disk.is_none() && !self.is_open() && self.game.join(file).exists();
             ensure!(back, "{file} is deleted, the next save removes it");
-            // Hier gelöscht, und danach hat sie jemand neu angelegt
             self.refresh()?;
             ensure!(self.files.get(file).is_some_and(|f| !f.is_gone()), "{file} cannot be read");
             return Ok(());
@@ -104,13 +96,11 @@ impl Project {
         self.files.insert(file.into(), f);
         Ok(())
     }
-    /// Alle Dateien eines Ordners öffnen, z. B. `materials`. Rückgabe: ihre Pfade
     pub fn open_folder(&mut self, dir: &str) -> Result<Vec<String>> {
         let all = self.below(dir);
         all.iter().try_for_each(|f| self.open(f))?;
         Ok(all)
     }
-    /// Neue, leere Datei. Auf der Platte entsteht sie beim Speichern.
     pub fn create(&mut self, file: &str) -> Result<()> {
         let known = [".toml", ".talk", ".luau", ".slang"].iter().any(|e| file.ends_with(e));
         ensure!(known && !file.contains(['\\', ':']), "'{file}' has to be a path like scenes/x/rocks.toml");
@@ -127,16 +117,13 @@ impl Project {
             Ok(())
         })
     }
-    /// Öffnen, oder anlegen, wenn es sie nicht gibt
     pub fn open_or_create(&mut self, file: &str) -> Result<()> {
         let gone = self.files.get(file).map_or_else(|| !self.game.join(file).exists(), |f| f.is_gone());
         if gone { self.create(file) } else { self.open(file) }
     }
-    /// Steigt mit jeder Änderung
     pub fn revision(&self) -> u64 {
         self.revision
     }
-    /// Prefabs öffnen, die in geöffneten Dateien vorkommen, auch verschachtelte
     fn open_prefabs(&mut self) -> Result<()> {
         loop {
             let used = self.used_prefabs();
@@ -152,7 +139,6 @@ impl Project {
         let all = self.files.values().flat_map(|f| f.blocks.iter()).filter(|b| b.list && b.key == "prefab");
         all.filter_map(|b| Some(format!("prefabs/{}.toml", b.values().get("prefab")?.as_str()?))).collect()
     }
-    /// Alle `.toml` unter einem Ordner, in der Reihenfolge der Engine, ohne die, die beim Speichern verschwinden
     fn below(&self, dir: &str) -> Vec<String> {
         let all = skald_core::files::walk(self.game.join(dir)).into_iter();
         let mut v: Vec<String> = all

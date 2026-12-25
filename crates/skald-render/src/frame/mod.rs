@@ -1,4 +1,3 @@
-//! Ein Bild von Anfang bis Ende: welche Schritte in welcher Reihenfolge laufen. Jeder Schritt hat seine eigene Datei.
 mod bend;
 mod beside;
 mod cards;

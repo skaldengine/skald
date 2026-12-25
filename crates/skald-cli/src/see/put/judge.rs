@@ -1,9 +1,7 @@
-//! Taugt ein Platz? Harte Gründe dagegen und Punkte dafür.
 use super::{On, Spot, Wish};
 use crate::see::{name::label, space::Body};
 use glam::Vec3;
 
-/// So viel darf eine Ecke über oder im Boden stehen, in Metern
 const UNEVEN: f32 = 0.12;
 
 pub fn judge(q: &Wish, mut s: Spot) -> Result<Spot, String> {
@@ -23,11 +21,9 @@ pub fn judge(q: &Wish, mut s: Spot) -> Result<Spot, String> {
         s.why.push("reachable".into());
     }
     s.score += seen(q, &b, &mut s);
-    // Näher am gewünschten Ort ist besser
     s.score -= s.pos.distance(q.near) / q.far.max(1.0) * 0.5;
     Ok(s)
 }
-/// Trägt der Boden an allen Ecken? Rückgabe: So weit muss es herunter, damit keine schwebt
 fn even(q: &Wish, b: &Body, s: &mut Spot) -> Result<f32, String> {
     let (lo, hi) = (q.shape.min, q.shape.max);
     let inset = |a: f32, z: f32, k: f32| a + (z - a) * k;
@@ -45,17 +41,14 @@ fn even(q: &Wish, b: &Body, s: &mut Spot) -> Result<f32, String> {
         };
         (least, most) = (least.min(y - p.y), most.max(y - p.y));
     }
-    // Große Dinge vertragen mehr Unebenheit
     let limit = UNEVEN + b.size().with_y(0.0).length() * 0.06;
     if most - least > limit {
         return Err("the ground was too uneven".into());
     }
     s.score += 0.6 * (1.0 - (most - least) / limit);
     s.why.push(format!("ground even to {:.0} cm", (most - least) * 100.0));
-    // Lieber etwas im Boden als eine Ecke in der Luft
     Ok(least)
 }
-/// Steckt es in etwas, und wie viel Platz bleibt?
 fn free(q: &Wish, b: &Body, s: &mut Spot) -> Result<(), String> {
     const ROOM: f32 = 0.6;
     let grow = Vec3::splat(ROOM);
@@ -68,7 +61,6 @@ fn free(q: &Wish, b: &Body, s: &mut Spot) -> Result<(), String> {
         }
         let bears = o.id == s.on || Some(o.id) == q.against;
         for (p, _) in &points {
-            // Auf der Unterlage steht es, an der Wand lehnt es: Dort zählt nur, was tief darin steckt
             if bears && (p.y < b.lo.y + b.size().y * 0.15 || Some(o.id) == q.against) {
                 continue;
             }
@@ -79,8 +71,6 @@ fn free(q: &Wish, b: &Body, s: &mut Spot) -> Result<(), String> {
                 room = d;
             }
         }
-        // Dünnes und Großes fällt zwischen die Punkte: umgekehrt noch einmal
-        // Was nur unten hineinreicht, ist Boden
         let low = b.lo.y + b.size().y * 0.15;
         if !bears && o.samples(60).iter().any(|(p, _)| p.y > low && b.holds(*p)) {
             return Err(way(o));
@@ -101,12 +91,10 @@ fn free(q: &Wish, b: &Body, s: &mut Spot) -> Result<(), String> {
     s.why.push(if room >= ROOM { "free all around".into() } else { format!("{room:.2} m to the next thing") });
     Ok(())
 }
-/// Sieht die Kamera es?
 fn seen(q: &Wish, b: &Body, s: &mut Spot) -> f32 {
     let mid = b.lo.midpoint(b.hi);
     let (way, ahead) = (mid - q.cam.pos, (q.cam.target - q.cam.pos).normalize_or(Vec3::NEG_Z));
     let d = way.length().max(0.1);
-    // Halber Bildwinkel, das Bild ist breiter als hoch
     let side = way / d;
     let inside = side.dot(ahead) > (q.cam.fov.to_radians() * 0.5 * 1.4).cos();
     let clear = q.space.ray(q.cam.pos, side, d - b.size().length() * 0.5, |o| o.id == q.own || o.soft).is_none();

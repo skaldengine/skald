@@ -1,6 +1,3 @@
-//! Was in der Welt anders ist als am Anfang: aufschreiben und nach dem Laden wiederherstellen.
-//! Im Spielstand steht es unter `_world.<szene oder zone>`, je Ding ein Eintrag mit den geänderten Werten, und unter
-//! `_doors.<szene oder zone>` je Tür.
 use super::{
     Remember,
     flat::{LINKS, MAPS},
@@ -22,24 +19,16 @@ use std::{
     sync::Arc,
 };
 
-/// Wie die Dinge einer Szene oder Zone am Anfang waren
 #[derive(Default)]
 pub struct Memory {
-    /// Szene oder Zone → Dinge mit Nummer, Schlüssel und Anfang
     pub(crate) base: BTreeMap<String, Vec<(u32, String, Thing)>>,
-    /// Szene oder Zone → ihre Gelenke, Seile und Wagen
     pub(crate) lines: BTreeMap<String, Vec<Line>>,
     pub(crate) spaces: BTreeMap<String, Vec<Space>>,
-    /// Geladener Spielstand: die Kamera und was sonst nur für diesen Augenblick galt
     pub restored: Option<Value>,
     pub remember: Remember,
-    /// Welche Musik läuft
     pub(crate) tunes: Tunes,
-    /// Ein neues Spiel beginnt: Beim Verlassen der Szene bleibt nichts von ihr und den anderen
     pub fresh: bool,
-    /// Stimmung, Himmel, Feuer und Wetter, wie die Szenendatei sie nennt
     scene: Value,
-    /// Szenen und Zonen, deren Aufgeschriebenes sich geändert hat, seit jemand den Spielstand sah, und ob überhaupt
     pub(super) touched: BTreeSet<String>,
     pub(super) told: bool,
 }
@@ -49,11 +38,8 @@ impl Memory {
     }
 }
 impl World {
-    /// Nach dem Aufbau: Dinge, die in einer Szenendatei stehen, von jetzt an im Auge behalten, auch die Glieder ihrer
-    /// Seile
     pub(crate) fn watch(&mut self, place: &str, mut born: Vec<(u32, String)>) {
         born.extend(self.line_things(place));
-        // Auch wer hier `save = true` schreibt, steht in der Datei. Als Erzeugtes gäbe es ihn nach dem Laden zweimal
         for (id, _) in &born {
             if self.get(*id).is_some_and(|e| e.saved.is_some()) {
                 self.get_mut(*id).unwrap().saved = None;
@@ -66,19 +52,16 @@ impl World {
             self.memory.scene = self.setting();
         }
     }
-    /// Was ein Skript hinstellte und in den Spielstand soll. Es gehört zur Szene und heißt der Reihe nach
     pub(super) fn made(&self) -> impl Iterator<Item = (String, &Entity, &Arc<(EntityDesc, Thing)>)> {
         let all = self.entities.iter().filter_map(|e| Some((e, e.saved.as_ref()?)));
         all.enumerate().map(|(n, (e, s))| (format!("+{}", n + 1), e, s))
     }
-    /// Unterschiede einer Szene oder Zone aufschreiben
     pub(super) fn note(&self, place: &str) -> Noted {
         let Some(base) = self.memory.base.get(place) else { return Noted::default() };
         let own = place == self.scene_name;
         let made: Vec<_> = if own { self.made().collect() } else { vec![] };
         let mut keys: HashMap<u32, &str> = base.iter().map(|(id, k, _)| (*id, &k[..])).collect();
         keys.extend(made.iter().map(|(k, e, _)| (e.id, &k[..])));
-        // Am Träger zählt nur die Lage zu ihm. Er kann auch aus der Szene oder einer anderen Zone sein
         let key = |id: u32| keys.get(&id).copied().or_else(|| Some(&self.base(id)?.1.1[..]));
         let since = |e: &Entity, was: &Thing| {
             let now = self.thing(e);
@@ -147,30 +130,24 @@ impl World {
     pub(super) fn base(&self, id: u32) -> Option<(&str, &(u32, String, Thing))> {
         self.memory.base.iter().find_map(|(p, l)| Some((&p[..], l.iter().find(|b| b.0 == id)?)))
     }
-    /// Szene oder Zone, in deren Datei dieses Ding steht
     pub(crate) fn place_of(&self, id: u32) -> Option<&str> {
         self.base(id).map(|b| b.0)
     }
-    /// Bleibt in dieser Szene, was geschah, wenn man sie verlässt?
     pub(crate) fn keeps_scene(&self) -> bool {
         !self.memory.fresh
             && !self.others.follows()
             && self.scene.remember.unwrap_or(self.memory.remember == Remember::All)
     }
-    /// Und in ihren Zonen?
     pub(crate) fn keeps_zones(&self) -> bool {
         !self.memory.fresh && !self.others.follows() && self.memory.remember != Remember::None
     }
-    /// Dinge aus den Dateien der Szene und ihrer Zonen, die es nicht mehr gibt
     pub(crate) fn missing(&self) -> Vec<u32> {
         let all = self.memory.base.values().flatten().map(|b| b.0);
         all.filter(|id| self.get(*id).is_none()).collect()
     }
-    /// Lage, in der es dort steht
     pub(crate) fn began(&self, id: u32) -> Option<(Vec3, Quat)> {
         self.base(id).map(|b| b.1.2.stand())
     }
-    /// Unter diesem Namen findet ein Spielstand es wieder
     pub(crate) fn key_of(&self, id: u32) -> Option<String> {
         let named = || self.get(id).filter(|e| !e.name.is_empty()).map(|e| e.name.clone());
         self.base(id).map(|b| b.1.1.clone()).or_else(named)
@@ -178,7 +155,6 @@ impl World {
     pub(super) fn here_now(&self) -> Value {
         self.here(&self.memory.scene)
     }
-    /// Alles aufschreiben, um genau hier weiterzuspielen
     pub fn capture(&mut self) {
         let places: Vec<String> = self.memory.base.keys().cloned().collect();
         places.iter().for_each(|p| self.write_down(p));
@@ -188,7 +164,6 @@ impl World {
         self.keep_ground();
         self.store_dirty = true;
     }
-    /// Spielstand dieses Augenblicks, wie ihn eine Datei hätte. `all`: auch, was in der Szene geschah
     pub fn kept(&mut self, all: bool) -> Map<String, Value> {
         if all {
             self.capture();
@@ -203,13 +178,11 @@ impl World {
         }
         s
     }
-    /// Die Szene wird verlassen: behalten oder vergessen, was in ihr geschah
     pub(crate) fn leave(&mut self) {
         self.store.remove("_here");
         if self.memory.fresh {
             return self.forget_past();
         }
-        // Was in der Welt eines Servers geschah, gehört nicht in den eigenen Spielstand
         if self.others.follows() {
             return;
         }
@@ -237,9 +210,7 @@ impl World {
         self.memory.lines.remove(zone);
         self.memory.spaces.remove(zone);
     }
-    /// Vor dem Skript: Welt so herrichten, wie der Spielstand sie beschreibt
     pub(crate) fn restore(&mut self) -> Result<()> {
-        // Was in der Welt eines Servers geschah, erzählt er. Der eigene Spielstand weiß nur von einer anderen
         if self.others.follows() {
             return Ok(());
         }
@@ -251,7 +222,6 @@ impl World {
         }
         self.restore_sim();
         self.recall_doors();
-        // Was fehlt, umfiel oder woanders steht, ändert die Wege, noch bevor das Skript nach einem fragt
         self.settle_nav();
         let Some(h) = self.store.remove("_here") else { return Ok(()) };
         if h.get("scene").and_then(Value::as_str) != Some(&self.scene_name) {
@@ -261,7 +231,6 @@ impl World {
         self.memory.restored = Some(h);
         Ok(())
     }
-    /// Vom Skript erzeugt mit `save = true`: kommt mit der Beschreibung in den Spielstand
     pub(crate) fn remember_spawned(&mut self, id: u32, d: &EntityDesc) {
         if let Some(e) = self.get(id).filter(|_| d.save) {
             let d = EntityDesc { ground: false, pos: e.pos, ..d.clone() };

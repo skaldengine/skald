@@ -1,4 +1,3 @@
-//! Schlagzeug und seine Muster.
 use crate::{
     buf::{Buf, hit},
     kit::Kit,
@@ -12,14 +11,11 @@ pub enum Drum {
     Hat,
     Open,
     Tom,
-    /// Große Trommel, die im ganzen Raum steht
     Taiko,
     Shaker,
     Stick,
-    /// Tamburin
     Bells,
 }
-/// Ein Takt je Zeile, ein Zeichen je Sechzehntel: `x` kräftig, `o` leise, `.` nichts. Kürzere Zeilen wiederholen sich
 pub type Beat = &'static [(Drum, &'static str)];
 
 pub const CALM: Beat = &[(Drum::Shaker, "o.x.o.x.o.x.o.x."), (Drum::Kick, "x.......o.......")];
@@ -92,7 +88,6 @@ impl Drum {
             }
         }
     }
-    /// Wie laut im Verhältnis zu den anderen
     pub fn share(self) -> f32 {
         match self {
             Self::Kick | Self::Taiko => 1.0,
@@ -103,7 +98,6 @@ impl Drum {
             Self::Open => 0.18,
         }
     }
-    /// Links −1, rechts 1
     pub fn side(self) -> f32 {
         match self {
             Self::Hat | Self::Open => 0.35,

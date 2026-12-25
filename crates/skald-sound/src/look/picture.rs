@@ -1,4 +1,3 @@
-//! Bild einer Aufnahme: oben die Wellen je Kanal mit der Lautheit, darunter das Spektrum über der Zeit.
 use super::{mono, text};
 use crate::{
     RATE,
@@ -18,7 +17,6 @@ const HIGH: f32 = 20000.0;
 const GREY: [u8; 3] = [150, 156, 168];
 const LINE: [u8; 3] = [44, 48, 58];
 
-/// Farbe für 0..1, von Schwarz über Violett und Orange nach Hellgelb
 fn heat(k: f32) -> [u8; 3] {
     const C: [[f32; 3]; 6] = [
         [6.0, 7.0, 14.0],
@@ -35,7 +33,6 @@ fn heat(k: f32) -> [u8; 3] {
 fn hz_at(row: u32) -> f32 {
     LOW * (HIGH / LOW).powf(1.0 - (row as f32 + 0.5) / SPEC as f32)
 }
-/// Spektrum einer Spalte: tiefe Töne mit langem Fenster, hohe mit kurzem, damit Schläge scharf bleiben
 fn column(m: &[f32], at: usize, fft: &[Fft; 3]) -> Vec<f32> {
     const N: [usize; 3] = [8192, 2048, 512];
     let l: [Vec<f32>; 3] = std::array::from_fn(|i| {
@@ -54,7 +51,6 @@ fn column(m: &[f32], at: usize, fft: &[Fft; 3]) -> Vec<f32> {
             };
             let bin = |hz: f32| hz * N[i] as f32 / RATE as f32;
             let (a, b) = (bin(lo), bin(hi));
-            // Zwischen zwei Fächern überblenden, über mehrere das lauteste
             if b - a < 1.0 {
                 let k = a.floor();
                 let v = |k: usize| l[i].get(k).copied().unwrap_or(0.0);
@@ -68,7 +64,6 @@ fn column(m: &[f32], at: usize, fft: &[Fft; 3]) -> Vec<f32> {
 fn seconds(step: f32, t: f32) -> String {
     if step < 1.0 { format!("{t:.2}s") } else { format!("{t:.0}s") }
 }
-/// `x`: Kanäle abwechselnd. `title` steht oben links
 pub fn picture(x: &[f32], channels: usize, title: &str, width: u32) -> RgbImage {
     let shown = channels.min(8) as u32;
     let wave = if shown > 2 { WAVE / 2 } else { WAVE };
@@ -135,7 +130,6 @@ fn axes(img: &mut RgbImage, top: u32, w: u32, secs: f32) {
         i += 1;
     }
 }
-/// Lautheit der letzten 0,4 s als Linie über den Wellen, -60 bis 0 LUFS
 fn curve(img: &mut RgbImage, x: &[f32], channels: usize, w: u32, base: u32) {
     let c2 = channels.min(2);
     let own: Vec<Vec<f32>> = (0..c2).map(|c| x.iter().skip(c).step_by(channels).copied().collect()).collect();

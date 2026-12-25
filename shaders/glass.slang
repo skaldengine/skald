@@ -1,5 +1,4 @@
-// Durchsichtiges im Bild: finden, durchleuchten, farbiges Sonnenlicht und Lichtbündel dahinter.
-#define ONE_LIGHT // siehe shade() in trace.slang
+#define ONE_LIGHT
 #include "glass_beams.slang"
 #include "glass_find.slang"
 #include "glass_shade.slang"

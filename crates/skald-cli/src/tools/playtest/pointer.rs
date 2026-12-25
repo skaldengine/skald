@@ -1,22 +1,17 @@
-//! Zielen auf dem Bild statt mit der Kamera: Mauszeiger oder rechter Stick, in Spielen von oben. `aim = "pointer"`
 use super::{fight::Act, plan::Plan, sight::Sight, style::Style};
 use glam::{Vec2, Vec3};
 use skald_core::{input::Input, scene::Rng, world::Entity};
 
-/// Näher lässt er niemanden an sich heran, Meter
 const SPACE: f32 = 5.0;
-/// Rechter Stick am Anschlag, Grad in der Sekunde
 const FULL: f32 = 150.0;
 
 #[derive(Default)]
 pub struct Pointer {
-    /// Worauf er gerade zeigt. Die Hand braucht einen Moment bis zum nächsten Ziel
     mark: Option<Vec3>,
     side: f32,
     turn: f32,
 }
 impl Pointer {
-    /// Schießen und Abstand halten: seitlich um den Gegner, rückwärts, wenn er nah ist, und nicht in die Ecke
     pub fn fight(&mut self, s: &Sight, foe: &Entity, home: Vec3, plan: &Plan, st: &Style, r: &mut Rng) -> Act {
         let flat = |v: Vec3| Vec3::new(v.x, 0.0, v.z);
         let to = flat(foe.pos - s.pos);
@@ -34,7 +29,6 @@ impl Pointer {
         let press = Some("dodge").filter(|_| d < 1.7 && r.f() < 0.06 * st.skill);
         Act { way, press, hold: Some("attack"), ..Default::default() }
     }
-    /// Zeiger oder Stick stellen. `to`: Gegner, `off`: Grad, um die er danebenliegt
     pub fn point(&mut self, i: &mut Input, s: &Sight, to: Option<Vec3>, off: f32, stick: impl Fn(Vec3) -> Vec2) {
         i.look = Vec2::ZERO;
         let Some(to) = to else {
@@ -47,7 +41,6 @@ impl Pointer {
         self.mark = Some(mark);
         let way = Vec3::new(mark.x - s.pos.x, 0.0, mark.z - s.pos.z);
         if i.pad {
-            // `stick` bringt seinen Fehlwinkel schon mit
             let v = stick(way.normalize_or(Vec3::NEG_Z));
             i.look = Vec2::new(v.x, -v.y) * FULL * i.dt;
         } else {

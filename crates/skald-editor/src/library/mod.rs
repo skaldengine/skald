@@ -1,4 +1,3 @@
-//! Die Bibliothek: alles, was es im Spiel gibt, als Bilder. Von hier zieht man es in Bild und Felder.
 mod flat;
 mod looks;
 mod scan;
@@ -32,18 +31,14 @@ pub const PANEL: PanelInfo = PanelInfo {
     actions: &[],
     make: || Box::new(Shelf { size: 104.0, ..Default::default() }),
 };
-/// Davor im Suchfeld: nach Aussehen statt nach Namen
 pub const LIKE: &str = "like:";
 
 #[derive(Default)]
 struct Shelf {
     search: String,
-    /// `None`: alles
     kind: Option<AssetKind>,
     size: f32,
-    /// Groß in der Vorschau rechts
     picked: Option<Asset>,
-    /// Treffer und wofür sie gelten
     hits: Vec<Entry>,
     of: Option<(u64, u64, String, Option<AssetKind>)>,
 }
@@ -75,7 +70,6 @@ impl Panel for Shelf {
     }
 }
 impl Shelf {
-    /// Das Angeklickte groß und drehbar, wenn Platz dafür ist
     fn preview(&mut self, ui: &mut Ui, cx: &mut Cx, area: &mut Rect) {
         let turns = |a: &&Asset| a.kind.stands() && a.kind != AssetKind::Sprite || a.kind == AssetKind::Material;
         let Some(a) = self.picked.clone().filter(|a| turns(&a)) else { return };
@@ -149,7 +143,6 @@ impl Shelf {
             .flat_map(|(_, m)| m.values())
             .filter_map(|e| Some((fuzzy::score(&self.search, &e.asset.name)?, e)))
             .collect();
-        // Eigenes vor dem gemeinsamen Vorrat
         hits.sort_by_key(|(s, e)| (-s, !e.own));
         self.hits = hits.into_iter().map(|(_, e)| e.clone()).collect();
         self.of = now;
@@ -187,7 +180,6 @@ impl Shelf {
         tile::ghost(ui, cx);
     }
 }
-/// Alles derselben Art, das Ähnlichste zuerst. Ohne Bild steht es am Ende
 fn similar(l: &mut Library, name: &str, kind: Option<AssetKind>) -> Vec<Entry> {
     let known = |k: &AssetKind| l.all.get(k).and_then(|m| m.get(name));
     let Some(to) = kind.iter().chain(&AssetKind::ALL).find_map(known).cloned() else { return vec![] };

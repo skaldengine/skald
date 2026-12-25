@@ -1,5 +1,3 @@
-//! Gerechnete Klänge: Wind, Feuer, Wasser, Rollen, Gleiten, Stoff, Rüstung, Schläge. Sie wiederholen sich nie und
-//! folgen dem Spiel stufenlos. Namen im Spiel: `synth:wind` usw.
 mod air;
 mod engine;
 mod fire;
@@ -9,13 +7,11 @@ mod water;
 
 use crate::dsp::{Biquad, Coef, Shape};
 
-/// Werte: [Kraft oder Tempo 0..1, Tonhöhe (1 = normal), Körnung 0..1, Eigenes]
 pub type Values = [f32; 4];
 pub const START: Values = [0.5, 1.0, 0.5, 0.5];
 
 pub trait Synth: Send {
     fn set(&mut self, v: Values);
-    /// Beide Kanäle gleich. `false`: Der Klang ist zu Ende
     fn fill(&mut self, out: &mut [[f32; 2]]) -> bool;
 }
 type Make = fn(u32, Values) -> Box<dyn Synth>;
@@ -50,22 +46,18 @@ const KINDS: [(&str, Make); 29] = [
     ("engine_electric", |s, v| Box::new(engine::Electric::new(s, v))),
     ("tyre", |s, v| Box::new(tyre::Tyre::new(s, v))),
 ];
-/// Vorsilbe im Namen
 pub const PREFIX: &str = "synth:";
 
 pub fn names() -> impl Iterator<Item = &'static str> {
     KINDS.iter().map(|k| k.0)
 }
-/// Endet von selbst, gehört also nicht in eine Schleife
 pub fn ends(name: &str) -> bool {
     ["wood", "stone", "metal", "glass", "clap"].contains(&name)
 }
-/// `name` ohne Vorsilbe
 pub fn make(name: &str, seed: u32, v: Values) -> Option<Box<dyn Synth>> {
     KINDS.iter().find(|k| k.0 == name).map(|k| k.1(seed, v))
 }
 
-/// Filter, dessen Frequenz wandert
 struct Moving {
     s: Shape,
     q: f32,
@@ -83,7 +75,6 @@ impl Moving {
         self.z.tick(&self.c, x)
     }
 }
-/// So oft wandern die Filter (Abtastungen)
 const PART: usize = 32;
 
 #[cfg(test)]
@@ -93,11 +84,9 @@ mod tests {
     fn every_sound_is_audible_and_in_bounds() {
         let mut bad = vec![];
         for n in names() {
-            // Bei Motoren ist der zweite Wert die Drehzahl in Tausend
             let turn = if n.starts_with("engine") { 5.0 } else { 1.0 };
             let mut s = make(n, 5, [0.8, turn, 0.6, 0.5]).unwrap();
             let (mut e, mut most, mut count, mut over) = (0.0, 0.0f32, 0, false);
-            // Metall klingt sechs Sekunden
             for _ in 0..if ends(n) { 1400 } else { 400 } {
                 let mut x = [[0.0; 2]; 240];
                 let go = s.fill(&mut x);

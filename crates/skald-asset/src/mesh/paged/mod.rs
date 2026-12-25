@@ -1,5 +1,3 @@
-//! Netze in Seiten: Die Karte hält von einem Netz nur, was zu sehen ist. Grobe Cluster liegen immer dort, feine kommen
-//! und gehen in Seiten zu höchstens [`PAGE`] Bytes.
 mod blob;
 mod build;
 mod groups;
@@ -28,35 +26,25 @@ use std::{
 };
 use table::Head;
 
-/// Platz einer Seite auf der Karte
 pub const PAGE: usize = 128 << 10;
 
-/// Ein Netz, wie es in der Datei steht. Seiten und Strahlenteile werden einzeln nachgelesen.
 #[derive(Default, Clone, Debug)]
 pub struct Model {
     pub info: MeshInfo,
     pub grid: Grid,
     pub nodes: Vec<Node>,
-    /// Schritte von der Wurzel des Baums bis zu den Gruppen
     pub depth: u32,
-    /// Was immer auf der Karte liegt
     pub root: Blob,
     pub pages: Vec<PageInfo>,
-    /// Voraussetzungen aller Seiten hintereinander, siehe [`PageInfo::needs`]
     pub needs: Vec<u32>,
-    /// Stufen für Raytracing, von fein nach grob
     pub levels: Vec<RayLevel>,
     pub parts: Vec<PartInfo>,
     pub reach: Reach,
-    /// Nur Figuren, sonst leer: gemeinsame Ecken, die sich verformen
     pub figure: Figure,
-    /// Weitere Daten mit eigenem Namen, etwa für Gesichter. Unbekannte stören niemanden
     pub extra: BTreeMap<String, Vec<u8>>,
     path: PathBuf,
-    /// Hier beginnen in der Datei die Daten hinter dem Kopf
     start: u64,
 }
-/// Netz einer Figur: Listen über gemeinsame Ecken
 #[derive(Default, Clone, Debug)]
 pub struct Figure {
     pub vertices: Vec<Vertex>,
@@ -66,7 +54,6 @@ pub struct Figure {
     pub cluster_tris: Vec<u32>,
     pub rt_indices: Vec<u32>,
     pub rt_materials: Vec<u32>,
-    /// Formziele: Platz je Ecke, dann alle Ziele hintereinander
     pub morph_of: Vec<u32>,
     pub morphs: Vec<MorphEntry>,
 }
@@ -88,7 +75,6 @@ impl Figure {
 }
 
 impl Mesh {
-    /// Aufteilen und schreiben. Liest sich danach mit [`Model::open`]
     pub fn save(&self, path: &Path) -> Result<Model> {
         let mut m = Model { info: self.info.clone(), reach: Reach::new(self), ..Default::default() };
         m.extra.clone_from(&self.extra);
@@ -117,20 +103,17 @@ impl Mesh {
 }
 
 impl Model {
-    /// Nur die Kopfdaten: Maße, Materialien, Knochen
     pub fn info(path: &Path) -> Result<MeshInfo> {
         Ok(Head::read(path)?.0.info)
     }
     pub fn open(path: &Path) -> Result<Self> {
         Self::read(path).with_context(|| format!("{} cannot be used", path.display()))
     }
-    /// Nur behalten, was zum Nachlesen von Seiten und Strahlenteilen nötig ist
     pub fn slim(mut self) -> Self {
         (self.nodes, self.root, self.reach) = Default::default();
         (self.figure, self.extra) = Default::default();
         self
     }
-    /// Seite holen und auspacken
     pub fn page(&self, n: usize) -> Result<Blob> {
         let p = &self.pages[n];
         let b = skald_files::read_range(&self.path, self.start + p.at, p.len as usize)?;

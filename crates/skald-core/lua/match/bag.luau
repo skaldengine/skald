@@ -1,6 +1,3 @@
--- Rucksack eines Spielers: was er trägt, wie viel hineingeht, benutzen und ablegen. Nur wo entschieden wird, ein
--- Mitspieler bekommt seinen als Nachricht. `p.bag` = { items = { Name → Stück }, extra = Plätze dazu, pack = woher,
--- found = { Waffe → true }, using = { item, left, whole } }. Beschreibung in docs/en/matches.md#a-backpack
 local arms = require("skald/arms")
 local items = require("skald/match/items")
 local gear = require("skald/match/gear")
@@ -14,7 +11,6 @@ local function add(p, name, n)
     all[name] = if n > 0 then n else nil
 end
 
--- Munition im Rucksack ist der Vorrat der Waffen, zu denen sie passt. Was inzwischen geladen wurde, fehlt danach dort
 function B.sync(g, p)
     local a, b = p.s.arms, p.bag
     if b.arms ~= a then
@@ -32,7 +28,6 @@ function B.sync(g, p)
             end
         end
     end
-    -- Zwei Waffen können aus demselben Vorrat laden
     for i, name in a.list do
         local feeds = items.ammo(g.cfg, name)
         if #feeds == 0 or arms.load(name).reserve < 0 then continue end
@@ -44,7 +39,6 @@ function B.sync(g, p)
     end
 end
 
--- Ein neues Leben: die Ausrüstung aus der Partie-Datei und was [bag] start sagt
 function B.fresh(g, p)
     if p.bag and (p.bag.lost or next(p.bag.found)) then g:dress(p, p.loadout) end
     local s, c = p.s, g.cfg.bag
@@ -56,7 +50,6 @@ function B.fresh(g, p)
     end
     B.sync(g, p)
 end
--- Gefundene Waffen, nach ihrer Stelle in der Hand
 function B.found(p)
     local out = {}
     for i, name in p.s.arms.list do
@@ -64,14 +57,11 @@ function B.found(p)
     end
     return out
 end
--- Schießt sie, oder ist es nur eine Klinge?
 function B.gun(name)
     local w = arms.load(name)
     return w.kind ~= "blade" and w.kind ~= "none"
 end
 
--- Nehmen ----------------------------------------------------------------------
--- Wie viel von `n` Stück er davon nehmen kann. `asked`: Er hat die Taste gedrückt, sonst nur, was er brauchen kann
 function B.takes(g, p, name, n, asked)
     local x = g.cfg.items[name]
     if x.kind == "weapon" then
@@ -88,7 +78,6 @@ function B.takes(g, p, name, n, asked)
     end
     return math.min(n, items.space(g.cfg, p.bag.items, B.room(g, p), name))
 end
--- Nimmt `n` Stück, bei einer Waffe mit so viel im Magazin. Gibt zurück, was er dafür hergibt: { name, n, mag } oder nil
 function B.take(g, p, name, n, mag)
     local x, b, a = g.cfg.items[name], p.bag, p.s.arms
     if x.kind == "room" then
@@ -103,27 +92,22 @@ function B.take(g, p, name, n, mag)
     end
     local mine, old, at = B.found(p), nil, nil
     if #mine >= g.cfg.bag.places then
-        -- Getauscht wird, was er in der Hand hat, wenn er es gefunden hat, sonst die letzte
         at = if table.find(mine, a.at) then a.at else mine[#mine]
         old = B.give_up(g, p, a.list[at], true)
     end
     gear.put(p.s, at, x.weapon, mag)
     b.found[x.weapon] = true
     B.sync(g, p)
-    -- Mit leeren Händen oder nur einer Klinge: gleich in die Hand
     if not B.gun(a.list[a.at]) and B.gun(x.weapon) then p.s:take(arms.load(x.weapon).slot) end
     return old
 end
 
--- Hergeben ----------------------------------------------------------------------
--- Der Gegenstand zu einer Waffe
 local function item_of(g, weapon)
     for name, x in g.cfg.items do
         if x.kind == "weapon" and x.weapon == weapon then return name end
     end
     return nil
 end
--- Eine gefundene Waffe. `stays`: An ihre Stelle kommt gleich eine andere
 function B.give_up(g, p, weapon, stays)
     local a, i = p.s.arms, table.find(p.s.arms.list, weapon)
     local name = item_of(g, weapon)
@@ -133,7 +117,6 @@ function B.give_up(g, p, weapon, stays)
     if not stays then p.s:drop(weapon) end
     return out
 end
--- `n` Stück von etwas, oder die Waffe dieses Namens. Gibt zurück, was dann daliegt
 function B.toss(g, p, name, n)
     local x = g.cfg.items[name]
     if not x then return nil end
@@ -147,7 +130,6 @@ function B.toss(g, p, name, n)
     B.sync(g, p)
     return { name = name, n = n }
 end
--- Alles, wenn jemand fällt oder geht
 function B.empty(g, p)
     local out = {}
     B.sync(g, p)
@@ -155,7 +137,6 @@ function B.empty(g, p)
         table.insert(out, { name = name, n = n })
     end
     for weapon in table.clone(p.bag.found) do
-        -- Gefallen: Die Liste bleibt bis zum nächsten Leben, wie sie ist
         local w = B.give_up(g, p, weapon, true)
         if w then table.insert(out, w) end
         p.bag.lost = true
@@ -166,8 +147,6 @@ function B.empty(g, p)
     return out
 end
 
--- Benutzen ----------------------------------------------------------------------
--- Hilft es ihm gerade?
 function B.helps(g, p, name)
     local x, s = g.cfg.items[name], p.s
     if not x or B.count(p, name) < 1 or not p.alive or s.held then return false end
@@ -191,7 +170,6 @@ local function using(g, p, dt)
     local b, s = p.bag, p.s
     local u = b.using
     if not u then return end
-    -- Wer schießen will, bricht ab
     if s.arms.held or s.u:has("stun") or B.count(p, u.item) < 1 then return B.stop(p) end
     u.left -= dt
     if u.left > 0 then return end

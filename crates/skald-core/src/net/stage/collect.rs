@@ -1,4 +1,3 @@
-//! Der Stand aller Dinge kommt ins Regal. Was stillsteht und nichts Neues hat, wird dabei nur kurz angesehen.
 use super::{FINE, JUMP, Live, Name, Stage, zones};
 use crate::{
     net::{
@@ -12,7 +11,6 @@ use glam::Vec3;
 use skald_net::share::Value;
 use std::cell::OnceCell;
 
-/// Alles, was sich an einem Ding ohne eigene Werte ändern kann. Figuren ruhen nie, auch nicht die aus Teilen
 #[derive(Clone, Debug, PartialEq)]
 pub struct Look {
     at: Place,
@@ -20,7 +18,6 @@ pub struct Look {
     shine: (f32, f32, [f32; 4], Option<f32>),
     on: (bool, bool),
     whose: (Option<usize>, bool),
-    /// Sein Bild in 2D
     art: Option<Art>,
 }
 impl Look {
@@ -36,28 +33,22 @@ impl Look {
         })
     }
 }
-/// Wie es im letzten Stand war
 #[derive(Clone, Default)]
 pub struct Rest {
     look: Option<Look>,
-    /// Schon zweimal gleich, also steht auch das Tempo null im Regal
     calm: bool,
-    /// Ein eigener Wert ist neu
     pub new: bool,
 }
 impl Stage {
-    /// Wert des Feldes `team` dieses Dings
     pub fn team(&self, ent: u32) -> Option<&Value> {
         let l = self.live.get(&ent)?;
         Some(&l.own[self.rules.sorts[l.sort].team? - self.rules.sorts[l.sort].own])
     }
-    /// `figures`: Figur je Platz, bei Zuschauern die, der sie zusehen
     pub fn collect(&mut self, w: &World, figures: &[(usize, u32)]) {
         self.shelf.now = (self.secs * FINE).round() as u32 + 2;
         let dt = (self.secs - std::mem::replace(&mut self.taken, self.secs)).max(1e-3) as f32;
         let teams: Vec<(usize, Value)> =
             figures.iter().filter_map(|(k, e)| Some((*k, self.team(*e)?.clone()))).collect();
-        // Wer zusieht, erfährt auch, was nur der Besitzer wissen darf
         let whose = |e: u32| self.live.get(&e).and_then(|l| l.owner);
         let sees: Vec<(usize, usize)> = figures.iter().filter_map(|(k, e)| Some((*k, whose(*e)?))).collect();
         let nets: &dyn Fn(u32) -> Option<u16> = &|id| self.live.get(&id).map(|l| l.net);
@@ -76,7 +67,6 @@ impl Stage {
             let tie = Tie::of((link, follows), self.homes.get(ent).copied(), name);
             let look = Look::of(e, l, tie, self.secs);
             let same = look.is_some() && look == l.rest.look;
-            // Wer zu einer Gruppe gehört, kann sich ändern, ohne dass sich hier etwas tut
             if same && l.rest.calm && !l.rest.new && sort.whom == Whom::All {
                 if e.pos != l.last {
                     self.shelf.place(l.net, e.pos, u64::MAX, l.owner);
@@ -89,7 +79,6 @@ impl Stage {
             let vel = if leap { Vec3::ZERO } else { way / dt };
             let count = (l.leap + leap as u8) % 16;
             let mut c = t.now().to_vec();
-            // Bewegungen: wo ihr Beginn und ihr Name stehen, und wie beide im letzten Stand waren
             let at = |f: F| sort.parts[f as usize].map(|k| plan.fields[k].at);
             let old = [(F::Since, F::Clip), (F::OverSince, F::Over)]
                 .map(|(a, b)| at(a).zip(at(b)).map(|(a, b)| (a, b, c[a], c[b])));
@@ -99,7 +88,6 @@ impl Stage {
             for f in F::ALL {
                 let Some(k) = sort.parts[f as usize] else { continue };
                 if let Some(v) = value(f, e, &tie, (vel, count), self.secs, nets) {
-                    // Ein Wert der Engine passt immer in sein Feld
                     let f = &plan.fields[k];
                     let _ = f.kind.pack(&v, &mut self.shelf.texts, &mut c[f.span()]);
                 }

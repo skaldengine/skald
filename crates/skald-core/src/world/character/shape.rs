@@ -1,11 +1,9 @@
-//! Welches Netz eine Figur trägt und welche Aufnahmen sie kennt.
 use super::super::World;
 use crate::anim::Clip;
 use anyhow::{Context, Result, ensure};
 use std::sync::Arc;
 
 impl World {
-    /// Anderes Netz für ein Ding, etwa die zweite Gestalt eines Gegners. Eine Figur behält Haltung und Bewegung.
     pub fn set_model(&mut self, id: u32, name: &str) -> Result<()> {
         let new = self.models.get(name).with_context(|| {
             format!("The model '{name}' is not loaded. List it under preload in the scene or in game.toml.")
@@ -21,15 +19,12 @@ impl World {
             );
         }
         if e.model != name {
-            // Die Risse gehören zu den Bindungen des alten, und sein Umhang zu seinem Netz. Hat das neue einen, zieht die
-            // Figur ihn noch in diesem Bild an
             self.wrecks.dents.remove(&id);
             if e.char.is_some() {
                 self.cloths.list.remove(&id);
             }
         }
         e.model = name.into();
-        // Hülle und Dreiecke gehören zum Modell
         if let Some(b) = e.body.as_ref().filter(|b| b.on && b.mass <= 0.0)
             && matches!(&b.desc.shape[..], "hull" | "mesh")
         {
@@ -39,7 +34,6 @@ impl World {
     }
     pub fn clip(&self, id: u32, name: &str) -> Result<Arc<Clip>> {
         let c = self.get(id).and_then(|e| e.char.as_ref()).context("only characters can play animations")?;
-        // Ein Mitspieler klettert mit den eingebauten Haltungen
         crate::traverse::pose(&c.clips, name).with_context(|| {
             format!(
                 "Animation '{name}' is missing in anims/{}.toml. Available: {:?}",

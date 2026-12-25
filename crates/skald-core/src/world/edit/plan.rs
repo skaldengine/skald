@@ -1,26 +1,19 @@
-//! Alte und neue Beschreibungen einander zuordnen: gleich, geändert, neu oder weg.
 use std::{
     collections::HashMap,
     fmt::{Debug, Write},
     hash::{DefaultHasher, Hash, Hasher},
 };
 
-/// Eine Beschreibung und die Dinge, die aus ihr entstanden
 #[derive(Default)]
 pub struct Own {
-    /// Inhalt ohne Herkunft: Zeilennummern verschieben sich, ohne dass sich etwas ändert
     pub key: u64,
     pub ids: Vec<u32>,
 }
 
-/// Welche alte Beschreibung zu welcher neuen gehört
 pub struct Plan {
     old: Vec<Option<Own>>,
-    /// Neue Stelle → alte Stelle mit demselben Inhalt
     same: Vec<Option<usize>>,
-    /// Alte ohne Gegenstück, der Reihe nach
     rest: Vec<usize>,
-    /// So viele neue ohne Gegenstück gibt es
     open: usize,
 }
 pub fn pair(old: Vec<Own>, new: &[u64]) -> Plan {
@@ -35,7 +28,6 @@ pub fn pair(old: Vec<Own>, new: &[u64]) -> Plan {
     Plan { old: old.into_iter().map(Some).collect(), same, rest, open }
 }
 impl Plan {
-    /// Dinge ohne Zukunft. Nur wenn gleich viele neue wie alte offen sind, gelten sie paarweise als geändert
     pub fn gone(&mut self) -> Vec<u32> {
         if self.open == self.rest.len() {
             return vec![];
@@ -53,10 +45,8 @@ impl Plan {
         self.old[self.rest.remove(0)].take().map_or(Was::Nothing, Was::Other)
     }
 }
-/// Was an dieser Stelle bisher war
 pub enum Was {
     Same(Own),
-    /// Vermutlich dasselbe Ding, aber geändert
     Other(Own),
     Nothing,
 }
@@ -69,7 +59,6 @@ impl Was {
     }
 }
 
-/// Inhalt einer Beschreibung als Zahl
 pub fn hash(v: &impl Debug) -> u64 {
     struct Sink(DefaultHasher);
     impl Write for Sink {

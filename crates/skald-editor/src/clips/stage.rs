@@ -1,4 +1,3 @@
-//! Die Figur in der Mitte: das Bild aus dem Studio, darüber Umrisse, Wege und Griffe, darunter die Knöpfe zum Abspielen.
 use super::{compare, doll, gear, grips, onion, play, read::Clip};
 use crate::{
     asset::{Asset, AssetKind},
@@ -50,7 +49,6 @@ fn picture(ui: &mut Ui, cx: &mut Cx, all: &[Clip], c: &Clip, (secs, who): (f32, 
     let k = &cx.ed.clips;
     let (grips, gear) = (k.over.grips && !k.playing, k.gear);
     let idle = k.over.ghosts == 0 && !k.over.trails && k.other.is_none() && !grips && !gear;
-    // Wer nur zusieht, braucht keine Knochen
     let Some(l) = lens.filter(|_| !idle) else { return };
     let Some(p) = doll::ready(cx) else { return };
     let g = ui.painter_at(l.rect);
@@ -63,7 +61,6 @@ fn picture(ui: &mut Ui, cx: &mut Cx, all: &[Clip], c: &Clip, (secs, who): (f32, 
         grips::show(ui, cx, &l, &p, c, t);
     }
 }
-/// Was über der Figur liegt
 fn over(ui: &mut Ui, cx: &mut Cx) {
     let k = &mut cx.ed.clips;
     let tip = "Handles on the character: drag hands, feet, hips and the weapon";

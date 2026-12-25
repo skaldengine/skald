@@ -205,20 +205,20 @@ key = [
 upper = true                # only from the hips up: the legs go on walking
 key = [
   { t = 0.0, spine = [0, -14, 0], chest = [0, -12, 0] },
-  { t = 0.20, ease = "raus", spine = [-22, 0, 0], chest = [-24, 4, 0], hand_r = [0.40, 0.12, 0.05], elbow_r = 40 },
-  { t = 0.32, ease = "rein", spine = [16, -22, 0], chest = [22, -18, 0], hand_r = [-0.06, -0.24, -0.58] },
+  { t = 0.20, ease = "out", spine = [-22, 0, 0], chest = [-24, 4, 0], hand_r = [0.40, 0.12, 0.05], elbow_r = 40 },
+  { t = 0.32, ease = "in", spine = [16, -22, 0], chest = [22, -18, 0], hand_r = [-0.06, -0.24, -0.58] },
   { t = 0.75, spine = [0, -14, 0], chest = [0, -12, 0], hand_r = [0.24, -0.34, -0.30] },
 ]
 [fall]
 key = [
   { t = 0.0 },
-  { t = 0.22, ease = "raus", hips = [0, -0.10, 0.12], spine = [0, 16, 0], chest = [6, 20, 0], head = [0, 20, 0], hand_l = [-0.42, -0.10, -0.16], hand_r = [0.44, -0.06, -0.12] },
-  { t = 0.62, ease = "rein", hips = [0, -0.76, 0.30], hips_rot = [8, 78, 0], spine = [0, 4, 0], chest = [4, 4, 0], head = [14, 4, 0], hand_l = [-0.52, -0.10, 0.06], hand_r = [0.56, 0.02, 0.04], exact = 1, foot_l = [-0.16, 0.05, -0.52, 14], foot_r = [0.20, 0.03, -0.46, -20] },
+  { t = 0.22, ease = "out", hips = [0, -0.10, 0.12], spine = [0, 16, 0], chest = [6, 20, 0], head = [0, 20, 0], hand_l = [-0.42, -0.10, -0.16], hand_r = [0.44, -0.06, -0.12] },
+  { t = 0.62, ease = "in", hips = [0, -0.76, 0.30], hips_rot = [8, 78, 0], spine = [0, 4, 0], chest = [4, 4, 0], head = [14, 4, 0], hand_l = [-0.52, -0.10, 0.06], hand_r = [0.56, 0.02, 0.04], exact = 1, foot_l = [-0.16, 0.05, -0.52, 14], foot_r = [0.20, 0.03, -0.46, -20] },
   { t = 0.74, hips = [0, -0.79, 0.32] },
 ]
 ```
 
-`raus` and `rein` are two of the [German words](getting-started.md#german-words-you-will-meet) in the formats: ease out and ease in.
+`out` and `in` are ease out and ease in.
 
 The shade is the same model as the hero:
 
@@ -293,7 +293,7 @@ local function strike()
             local hit = { by = hero, dir = dir, push = 4 }
             if health.hurt(e, BLOW.damage, hit) > 0 then
                 cam:shake(0.15)
-                fx:burst({ kind = "funke", pos = e.pos + UP * 1.2, count = 20, vel = dir * 3, spread = 2.5,
+                fx:burst({ kind = "sparks", pos = e.pos + UP * 1.2, count = 20, vel = dir * 3, spread = 2.5,
                     size = 0.012, life = 0.5, gravity = 6, color = { 8, 3, 1, 1 } })
             end
         end

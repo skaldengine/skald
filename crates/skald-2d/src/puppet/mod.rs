@@ -1,5 +1,3 @@
-//! Figuren aus Teilen: Bilder hängen an Knochen, Bewegungen drehen und schieben die Knochen. Alles in Punkten, y nach
-//! oben, ab dem Fußpunkt. Steht die Figur still, liegt jeder Knochen wie im Text und ist nicht gedreht.
 mod desc;
 mod marks;
 mod motion;
@@ -22,7 +20,6 @@ use std::collections::BTreeMap;
 #[derive(Clone, Debug)]
 pub struct Bone {
     pub name: String,
-    /// Steht immer vor ihm in der Liste
     pub on: Option<usize>,
     pub at: Vec2,
     pub to: Vec2,
@@ -32,9 +29,7 @@ pub struct Bone {
 pub struct Part {
     pub name: String,
     pub bone: usize,
-    /// Zelle im Bogen
     pub cell: usize,
-    /// Mitte des Bildes ab dem Anfang des Knochens, halbe Größe und Drehung im Bogenmaß
     pub mid: Vec2,
     pub half: Vec2,
     pub angle: f32,
@@ -50,23 +45,17 @@ pub struct Reach {
 #[derive(Clone, Debug, Default)]
 pub struct Puppet {
     pub bones: Vec<Bone>,
-    /// Von hinten nach vorn
     pub parts: Vec<Part>,
     pub reaches: Vec<Reach>,
-    /// In der Reihenfolge der Bewegungen des Bogens
     pub motions: Vec<Motion>,
 }
-/// Ein Teil, das schon weiß, wo es an der stehenden Figur liegt: eine Ebene aus Aseprite
 #[derive(Clone, Debug)]
 pub struct Piece {
     pub name: String,
-    /// Ausschnitt im Bogen
     pub rect: [u32; 4],
-    /// Linke obere Ecke im ganzen Bild
     pub at: [f32; 2],
     pub hidden: bool,
 }
-/// Was der Text einer Figur sagt
 #[derive(Clone, Copy)]
 pub struct Texts<'a> {
     pub bones: &'a BTreeMap<String, BoneDesc>,
@@ -79,7 +68,6 @@ fn names<'a>(all: impl Iterator<Item = &'a String>) -> String {
     all.map(String::as_str).collect::<Vec<_>>().join(", ")
 }
 impl Puppet {
-    /// Zurück kommen auch die Ausschnitte des Bogens und die Bewegungen zum Abspielen. `foot`: Fußpunkt im ganzen Bild
     pub fn build(t: Texts, pieces: &[Piece], foot: [f32; 2]) -> Result<(Self, Vec<[u32; 4]>, Vec<Clip>)> {
         let mut p = Self { bones: bones(t.bones)?, ..Default::default() };
         let bone = |n: &str| {
@@ -109,7 +97,6 @@ impl Puppet {
             reaches.push(reach(n, d, &bone, &p.bones).with_context(|| format!("[reach.{n}]"))?);
         }
         let (mut motions, mut clips) = (vec![], vec![]);
-        // Die darüberliegenden zuletzt, damit die erste eine ist, in der die Figur stehen kann
         let (still, name) = (MotionDesc { secs: 1.0, ..Default::default() }, "still".to_string());
         let (over, mut all): (Vec<_>, Vec<_>) = t.motions.iter().partition(|m| m.1.over);
         if all.is_empty() {
@@ -131,7 +118,6 @@ impl Puppet {
     pub fn part(&self, name: &str) -> Option<usize> {
         self.parts.iter().position(|p| p.name == name)
     }
-    /// Links, unten, rechts, oben der stehenden Figur
     pub fn bounds(&self) -> [f32; 4] {
         let mut r = [f32::MAX, f32::MAX, f32::MIN, f32::MIN];
         for p in self.parts.iter().filter(|p| !p.hidden) {
@@ -143,7 +129,6 @@ impl Puppet {
         if r[0] > r[2] { [-0.5, 0.0, 0.5, 1.0] } else { r }
     }
 }
-/// Knochen so ordnen, dass jeder nach dem kommt, an dem er hängt
 fn bones(all: &BTreeMap<String, BoneDesc>) -> Result<Vec<Bone>> {
     let mut out: Vec<Bone> = vec![];
     while out.len() < all.len() {
@@ -190,7 +175,6 @@ fn part(
             ensure!(pieces.is_empty(), "leave out rect, the parts are the layers of the file");
             let (w, h) = (r[2] as f32, r[3] as f32);
             let pin = d.pin.unwrap_or([w * 0.5, 0.0]);
-            // Um den Anfang des Knochens drehen, dort steckt die Nadel
             let mid = Vec2::new(w * 0.5 - pin[0], pin[1] - h * 0.5);
             (r, Vec2::from_angle(d.angle.to_radians()).rotate(mid))
         }

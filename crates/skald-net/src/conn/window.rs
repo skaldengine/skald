@@ -1,34 +1,27 @@
-//! Welche Paketnummern schon da waren: gegen doppelte und wieder eingespielte Pakete und für die Bestätigung.
-
 const WORDS: usize = 16;
 const WIDTH: u64 = (WORDS * 64) as u64;
 
 #[derive(Default)]
 pub(super) struct Window {
-    /// Größte Nummer + 1
     top: u64,
     bits: [u64; WORDS],
 }
 impl Window {
-    /// Volle Nummer zu ihren unteren 16 Bits: die nächste an dem, was erwartet wird
     pub fn full(&self, low: u16) -> Option<u64> {
         let near = self.top as i64;
         let d = (low as i64 - near).rem_euclid(1 << 16);
         let d = if d >= 1 << 15 { d - (1 << 16) } else { d };
         u64::try_from(near + d).ok()
     }
-    /// Neu und nicht zu alt?
     pub fn is_new(&self, n: u64) -> bool {
         n >= self.top || (self.top - n <= WIDTH && !self.has(n))
     }
     fn has(&self, n: u64) -> bool {
         self.bits[(n / 64) as usize % WORDS] >> (n % 64) & 1 == 1
     }
-    /// Erst merken, wenn das Paket echt ist. Gibt zurück, ob es das neueste war
     pub fn add(&mut self, n: u64) -> bool {
         let newest = n >= self.top;
         if newest {
-            // Übersprungene Nummern gelten als nicht gesehen
             let from = self.top.max((n + 1).saturating_sub(WIDTH));
             for k in from..n {
                 self.bits[(k / 64) as usize % WORDS] &= !(1 << (k % 64));
@@ -38,7 +31,6 @@ impl Window {
         self.bits[(n / 64) as usize % WORDS] |= 1 << (n % 64);
         newest
     }
-    /// Neueste Nummer und je ein Bit für die 32 davor
     pub fn report(&self) -> Option<(u16, u32)> {
         let last = self.top.checked_sub(1)?;
         let bits = (0..32).filter(|k| last > *k && self.has(last - 1 - k));

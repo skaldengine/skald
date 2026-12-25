@@ -1,22 +1,18 @@
-"""Bausteine für Gebäude: Kästen mit gefasten Kanten, Wände mit Öffnungen, Wellblech, Rohre. Dazu die Hülle,
-an der man sich stößt. Alles sammelt sich je Stoff in einem `Bau`."""
-
 import os
 
 import numpy as np
 
-import mensch  # noqa: F401  (setzt den Pfad zu art/)
+import mensch  # noqa: F401
 import skraw
 from orte import ROOT
 
 OUT = os.path.join(ROOT, "tests", "lab", "models")
 F = np.float32
-OBEN = np.array([3.0, 4.0])  # y, oktaedrisch, wie art/maserung.py
+OBEN = np.array([3.0, 4.0])
 ECKE = np.array([[x, y, z] for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)], float)
 
 
 def _kasten():
-    """24 Ecken: je Würfelecke drei, eine je Fläche. Fasen und Eckdreiecke verbinden sie"""
     n = np.zeros((24, 3))
     for i, e in enumerate(ECKE):
         for a in range(3):
@@ -64,12 +60,10 @@ class Bau:
         if col is None:
             col = np.tile(np.array([1, 0, 0.45, 0], F), (len(p), 1))
         if uv is None:
-            # Ziegel liegen: `grain` im Material dreht die Textur nach dieser Richtung, hier nach oben
             uv = np.tile(OBEN if stoff == "pvp_ziegel" else np.zeros(2), (len(p), 1))
         s.t.setdefault(stoff, []).append((p, np.asarray(n, float), np.asarray(t, int), col, uv))
 
     def kasten(s, stoff, lo, hi, fase=0.008, R=None, um=None, var=0.45):
-        """lo, hi: Ecken. R dreht um `um` (Vorgabe Mitte)"""
         lo, hi = np.asarray(lo, float), np.asarray(hi, float)
         c, h = (lo + hi) / 2, np.abs(hi - lo) / 2
         f = min(fase, h.min() * 0.45)
@@ -86,7 +80,6 @@ class Bau:
         s.netz(stoff, p, n, KT, col)
 
     def balken(s, stoff, a, b, breit, hoch, fase=0.004, oben=(0, 1, 0), var=0.45):
-        """Kasten entlang einer Strecke"""
         a, b = np.asarray(a, float), np.asarray(b, float)
         d = b - a
         l = np.linalg.norm(d)
@@ -101,7 +94,6 @@ class Bau:
         s.kasten(stoff, m - [l / 2, hoch / 2, breit / 2], m + [l / 2, hoch / 2, breit / 2], fase, R, var=var)
 
     def traeger(s, stoff, a, b, breit=0.2, hoch=0.3, dick=0.014, oben=(0, 1, 0)):
-        """Doppel-T"""
         a, b = np.asarray(a, float), np.asarray(b, float)
         x = (b - a) / np.linalg.norm(b - a)
         o = np.asarray(oben, float)
@@ -133,8 +125,6 @@ class Bau:
         s.netz(stoff, np.concatenate(P), np.concatenate(N), t)
 
     def gitter(s, stoff, o, u, v, n, zelle, offen=(), farbe=None, versatz=None):
-        """Ebene mit feinem Raster ab o entlang u und v. offen: Rechtecke (u0, v0, u1, v1) in Metern.
-        farbe(P, u, v) → Eckfarben, versatz(P, u, v) → Meter entlang n"""
         o, u, v, n = (np.asarray(x, float) for x in (o, u, v, n))
         lu, lv = np.linalg.norm(u), np.linalg.norm(v)
         a = {0.0, lu} | {x for r in offen for x in (r[0], r[2])}
@@ -170,7 +160,6 @@ class Bau:
         s.netz(stoff, P, N, t, col)
 
     def blech(s, stoff, o, u, v, n, welle=0.076, tief=0.018, reihen=1, var=0.45, beule=0.0, saat=0):
-        """Wellblechtafel, die Wellen laufen entlang v"""
         o, u, v, n = (np.asarray(x, float) for x in (o, u, v, n))
         lu = np.linalg.norm(u)
         k = max(4, int(lu / welle * 6)) + 1
@@ -180,7 +169,7 @@ class Bau:
         w = np.sin(A / welle * 2 * np.pi)
         P = (o + A[..., None] * u / lu + B[..., None] * v + (w * tief / 2)[..., None] * n).reshape(-1, 3)
         if beule:
-            from sdf import noise  # zieht numba nach, das lädt lange
+            from sdf import noise
 
             P = P + n * (noise((P + saat).astype(F), 1.3, 2, seed=saat % 50) * beule)[:, None]
         st = np.cos(A / welle * 2 * np.pi) * tief * np.pi / welle
@@ -191,12 +180,10 @@ class Bau:
         t = np.concatenate([np.stack([i, i + r, i + r + 1], 1), np.stack([i, i + r + 1, i + 1], 1)])
         if np.cross(u, v) @ n < 0:
             t = t[:, ::-1]
-        # Von beiden Seiten zu sehen
         col = np.tile(np.array([1, 0, var, 0], F), (len(P), 1))
         s.netz(stoff, P, N, t, col)
         s.netz(stoff, P - n * 0.0015, -N, t[:, ::-1], col)
 
-    # ---- Woran man sich stößt
     def fest(s, art, lo, hi, R=None, um=None):
         b = Bau()
         b.kasten("x", lo, hi, 0.0005, R, um)
@@ -207,7 +194,6 @@ class Bau:
         s.kasten(stoff, lo, hi, fase, R, um, var)
         s.fest(art, lo, hi, R, um)
 
-    # ---- Schreiben
     def schreibe(s, name):
         teile = []
         for stoff, l in s.t.items():

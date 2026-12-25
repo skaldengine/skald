@@ -1,14 +1,11 @@
-//! Umrisse der Flächen: erst genau an den Zellen entlang, dann so gerade wie möglich.
 use super::{
     Frame,
     floor::{Cell, Floor, NO, WAYS},
 };
 
-/// Hinter der Kante liegt nichts. Sonst die Nummer der Nachbarfläche oder `GATE` + Seite der Kachel.
 pub(super) const WALL: u32 = 0;
 pub(super) const GATE: u32 = 0x1_0000;
 
-/// Ecke in Zellen ab der Ecke der Kachel. `label` gehört zur Kante, die hier beginnt.
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Pt {
     pub x: i32,
@@ -16,10 +13,8 @@ pub(super) struct Pt {
     pub y: f32,
     pub label: u32,
 }
-/// Alle Umrisse je Fläche. Außen läuft gegen den Uhrzeigersinn (x rechts, z oben), Löcher mit ihm.
 pub(super) fn trace(fl: &Floor, f: &Frame, count: u16) -> Vec<Vec<Vec<Pt>>> {
     let mut out = vec![vec![]; count as usize];
-    // Bit je Seite: dort endet die Fläche
     let mut edge: Vec<u8> = fl.cells.iter().map(|c| ends(fl, c)).collect();
     for k in 0..f.w * f.w {
         for i in fl.column(k) {
@@ -72,7 +67,6 @@ fn label(fl: &Floor, i: usize, d: usize) -> u32 {
         (_, r) => r as u32,
     }
 }
-/// Höhe an der Ecke zwischen den Seiten `d` und `d + 1`: Mittel der Zellen ringsum
 fn corner(fl: &Floor, i: usize, d: usize) -> f32 {
     let e = (d + 1) & 3;
     let c = &fl.cells[i];
@@ -92,10 +86,7 @@ fn corner(fl: &Floor, i: usize, d: usize) -> f32 {
     y / n
 }
 
-/// Erlaubte Abweichung in der Höhe, Meter
 const RISE: f32 = 0.3;
-/// Nur so viele Ecken behalten, dass keine Wand weiter als `wall` Zellen abweicht. Grenzen zwischen zwei Flächen
-/// fallen von beiden Seiten gleich aus.
 pub(super) fn simplify(raw: &[Pt], wall: f32) -> Vec<Pt> {
     let n = raw.len();
     let mut keep: Vec<usize> = (0..n).filter(|k| raw[(k + n - 1) % n].label != raw[*k].label).collect();

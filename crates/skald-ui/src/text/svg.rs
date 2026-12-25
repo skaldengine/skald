@@ -1,10 +1,8 @@
-//! Zeichen aus Pfaden, wie sie in SVG-Dateien im Attribut `d` stehen: `M12 2 L22 22 H2 Z`.
 use super::outline::Outline;
 use anyhow::{Result, bail};
 use glam::Vec2;
 use skrifa::PathSink;
 
-/// Pfad lesen. `size`: Kante des Kastens, in dem er gezeichnet ist, `px`: Kante auf dem Bogen. y zeigt danach nach oben
 pub fn outline(d: &str, size: f32, px: f32) -> Result<Outline> {
     let mut o = Outline::default();
     let k = px / size;
@@ -23,7 +21,6 @@ pub fn outline(d: &str, size: f32, px: f32) -> Result<Outline> {
         }
         let base = if cmd.is_ascii_lowercase() { at } else { Vec2::ZERO };
         let kind = cmd.to_ascii_uppercase();
-        // Spiegelpunkt für S und T, nur nach einer Kurve gleicher Art
         let mirror = |a: &[u8]| if a.contains(&before) { at * 2.0 - last } else { at };
         match kind {
             b'M' => {
@@ -77,7 +74,6 @@ pub fn outline(d: &str, size: f32, px: f32) -> Result<Outline> {
     }
     Ok(o)
 }
-/// Ellipsenbogen nach der Vorschrift der SVG-Beschreibung, Anhang B.2.4
 fn arc(a: Vec2, b: Vec2, r: Vec2, turn: f32, large: bool, sweep: bool, mut to: impl FnMut(Vec2)) {
     let mut r = r.abs();
     if r.min_element() < 1e-4 || a == b {
@@ -152,7 +148,6 @@ impl Words<'_> {
     fn point(&mut self) -> Result<Vec2> {
         Ok(Vec2::new(self.number()?, self.number()?))
     }
-    /// Schalter eines Bogens. Sie dürfen ohne Abstand stehen: `a4 4 0 012 2`
     fn flag(&mut self) -> Result<bool> {
         self.skip();
         self.i += 1;

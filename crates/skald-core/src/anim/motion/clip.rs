@@ -1,4 +1,3 @@
-//! Ein Stück einer Aufnahme als Animation: Ausschnitt, Spiegelung, Körperteil, Aufsatz auf andere Haltungen.
 use super::{Mask, SoleState};
 use glam::Vec3;
 use skald_asset::motion::{BonePose, Human as H, Skeleton, Spot, Take};
@@ -8,19 +7,13 @@ use std::sync::Arc;
 pub struct BoneClip {
     pub take: Arc<Take>,
     pub skel: Arc<Skeleton>,
-    /// Ausschnitt in Sekunden der Aufnahme
     pub from: f32,
     pub to: f32,
     pub mask: Mask,
-    /// Nur die Abweichung von dieser Haltung auftragen
     pub base: Option<Arc<BonePose>>,
-    /// Links und rechts vertauscht
     pub mirror: Option<Arc<Vec<usize>>>,
-    /// Linke Hand greift mit an die Waffe
     pub two: f32,
-    /// Füße am Boden festhalten
     pub plant: bool,
-    /// Die Figur dreht sich mit der Aufnahme
     pub turn: bool,
 }
 impl BoneClip {
@@ -50,7 +43,6 @@ impl BoneClip {
             *out = out.minus(b);
         }
     }
-    /// Weg von `a` bis `b`, gesehen von der Stelle zur Zeit `a`
     pub fn travel(&self, a: f32, b: f32) -> Spot {
         let s = self.take.travel(self.from + a, self.from + b);
         if self.mirror.is_some() { flip(s) } else { s }
@@ -65,7 +57,6 @@ const SIDE: Vec3 = Vec3::new(-1.0, 1.0, 1.0);
 pub fn flip(s: Spot) -> Spot {
     Spot { pos: s.pos * SIDE, yaw: -s.yaw }
 }
-/// Beide Füße einer menschlichen Aufnahme zur Zeit `t`: wer steht, wann und wo der andere aufsetzt
 pub fn soles(take: &Take, s: &Skeleton, t: f32) -> [SoleState; 2] {
     [0, 1].map(|k| {
         let Some((past, left)) = take.swing(t, k) else { return SoleState { down: true, ..Default::default() } };
@@ -80,7 +71,6 @@ pub fn soles(take: &Take, s: &Skeleton, t: f32) -> [SoleState; 2] {
         }
     })
 }
-/// Ort eines Ballens in einer Haltung
 pub fn ball(s: &Skeleton, p: &BonePose, k: usize) -> Vec3 {
     let (mut q, mut at) = (p.rot[H::HIPS], p.root);
     for i in [H::LEG[k], H::SHIN[k], H::FOOT[k], H::TOE[k]] {

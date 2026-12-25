@@ -1,10 +1,8 @@
--- Was alle Ansichten gemeinsam haben: Angaben, Ziel, Hindernisse, Rückstoß, weiche Übergänge.
 local camera = require("skald/camera")
 local moves = require("skald/camera/moves")
 local B = {}
 B.__index = B
 
--- Gemeinsame Angaben jeder Ansicht. false: ohne Vorgabe
 local SHARED = { yaw = false, cam = false, height = 0, fov = 50 }
 
 function B.options(k, raw)
@@ -25,12 +23,10 @@ function B.options(k, raw)
     end
     return o
 end
--- Ohne Angabe schaut sie, wohin die Figur schaut
 function B:face()
     local t = self.target
     if self.o.yaw == false and type(t) == "userdata" then self.yaw = t.yaw end
 end
--- Figuren, um die es geht
 function B:list()
     local t = self.target
     if type(t) ~= "table" then return if t and t.alive then { t } else {} end
@@ -40,7 +36,6 @@ function B:list()
     end
     return out
 end
--- Mitte aller Ziele, `height` über ihren Füßen, und wie weit sie auseinander sind
 function B:center(height)
     local l = self:list()
     if #l == 0 then return self.mid or v3(), 0 end
@@ -51,22 +46,18 @@ function B:center(height)
     self.mid = (low + high) * 0.5 + UP * height * l[1].scale
     return self.mid, vector.magnitude(high - low)
 end
--- Bis wohin die Sicht von `from` in Richtung `back` frei ist
 function B:free(from, back, want, dt)
     local right = vector.cross(UP, back)
     local free, t = want, self.target
-    -- Was man ansieht, steht nicht im Weg
     local past = if type(t) == "userdata" and t.alive then { ignore = t } else nil
     for _, o in { v3(), right * 0.25, right * -0.25, UP * 0.2 } do
         local hit = world:ray(from + o, back, want + 0.3, past)
         if hit then free = math.min(free, math.max(hit.dist - 0.3, 0.45)) end
     end
-    -- Sofort heran, langsam zurück
     local now = self.now or want
     self.now = math.min(free, damp(now, free, if free < now then 30 else 3, dt))
     return self.now
 end
--- Weich hinterher: seitlich schnell, in der Höhe ruhig. Nach einem weiten Sprung gleich dorthin
 function B:ease(p, side, up, dt)
     local s = self.soft
     if not s or vector.magnitude(s - p) > 8 then
@@ -78,7 +69,6 @@ function B:ease(p, side, up, dt)
     return self.soft
 end
 function B:look(input, dt)
-    -- Eine Zwischenszene ist vorbei und sagt, wohin es danach geht
     if camera.turn and self.cam == cam then
         local yaw, pitch = camera.turned(self.target)
         self.yaw, self.pitch = yaw or self.yaw, clamp(pitch or self.pitch, self.o.low, self.o.high)
@@ -87,12 +77,10 @@ function B:look(input, dt)
     self.yaw -= input.look_x
     self.pitch = clamp(self.pitch + input.look_y, self.o.low, self.o.high)
 end
--- Rad und Zoom: `rate` je Raste
 function B:zooms(input, v, rate)
     if not input or input.wheel == 0 then return v end
     return clamp(v * rate ^ input.wheel, self.o.zoom[1], self.o.zoom[2])
 end
--- Blickrichtung. Neigung nach unten ist positiv
 function B.aim(yaw, pitch)
     local r = math.rad(pitch)
     return dir_of(yaw) * math.cos(r) - UP * math.sin(r)
@@ -115,17 +103,14 @@ function B:blend(secs)
     local c = self.cam
     if c then self.from = { pos = c.pos, target = c.target, fov = c.fov, roll = c.roll, t = 0, s = secs or 0.8 } end
 end
--- Was ein Gespräch oder eine Zwischenszene mit der Kamera des Spiels vorhat. true: Sie gehört noch ihnen
 function B:yield()
     if self.cam ~= cam then return false end
     if camera.held then return true end
     if camera.from then self.from, camera.from = camera.from, nil end
     if camera.fresh then self.fresh, camera.fresh = true, false end
-    -- Wer den Blick nicht dreht, braucht auch keinen neuen
     camera.turn = nil
     return false
 end
--- Kamera setzen
 function B:put(pos, target, fov, roll, dt)
     local k = math.exp(-9 * dt)
     self.kick_up *= k
@@ -146,7 +131,6 @@ function B:put(pos, target, fov, roll, dt)
     if p.aperture then c.aperture = p.aperture end
     if p.sway then c.sway = p.sway end
 end
--- Diese Ansicht wird nicht mehr gebraucht
 function B:stop() end
 
 return B

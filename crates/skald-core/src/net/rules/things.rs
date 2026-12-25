@@ -1,4 +1,3 @@
-//! `[thing.…]`: welche Dinge geteilt werden und welche Felder jede Sorte auf der Leitung hat.
 use super::{
     super::cells::{F, PARTS},
     kind,
@@ -25,14 +24,11 @@ pub(super) struct ThingDesc {
     whom: Whom,
     #[serde(default = "fine")]
     step: f32,
-    /// Wer es nicht sehen kann, erfährt nicht, wo es ist
     #[serde(default)]
     pub sight: Sight,
-    /// Eigene Felder, die trotzdem jeder erfährt
     #[serde(default)]
     open: Vec<String>,
 }
-/// `sight`: ja, nein, oder ja und höchstens so weit, Meter
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(untagged)]
 pub(super) enum Sight {
@@ -58,7 +54,6 @@ fn far() -> f32 {
 fn fine() -> f32 {
     0.004
 }
-/// Wer ein Ding sieht
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum Whom {
@@ -95,14 +90,11 @@ impl Fit {
         }
     }
 }
-/// Was für ein Ding es ist. Jede Art hat nur die Felder, die sie braucht
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Make {
     Figure,
     Thing,
-    /// In 2D
     Picture,
-    /// Ein Bild aus Teilen an Knochen
     Puppet,
 }
 impl Make {
@@ -116,19 +108,14 @@ impl Make {
         }
     }
 }
-/// Wie eine Sorte Ding auf der Leitung aussieht. Gehört zum Plan mit derselben Nummer
 #[derive(Clone, Debug)]
 pub struct Sort {
     fit: Fit,
     pub make: Make,
     pub whom: Whom,
-    /// Feld jedes Teils der Engine
     pub parts: [Option<usize>; PARTS],
-    /// Erstes eigenes Feld
     pub own: usize,
-    /// Eigenes Feld `team`
     pub team: Option<usize>,
-    /// Weiter ist es nicht zu sehen, Meter. 0 = so weit der Blick reicht
     pub sight: f32,
 }
 impl Sort {

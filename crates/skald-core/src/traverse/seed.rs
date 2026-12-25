@@ -1,5 +1,3 @@
-//! Stand der Fortbewegung in wenigen Zahlen: genug, um beim Mitspieler dort weiterzumachen, wo die Figur beim Server ist.
-//! Griffe stehen nicht darin. Wer im selben Zustand war, behält seine, sonst greifen Hände und Füße neu.
 use super::{
     Mode, Travel, clips,
     ctx::{Ctx, Me},
@@ -18,9 +16,7 @@ use glam::Vec3;
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub(crate) struct Seed {
-    /// Zustand, 0 = auf eigenen Füßen
     pub tag: u8,
-    /// Ding, an dem sie hängt, 0 = Gelände
     pub on: u32,
     pub at: Vec<f32>,
 }
@@ -34,7 +30,6 @@ const DIVE: u8 = 6;
 const SQUEEZE: u8 = 7;
 const WAY: u8 = 8;
 const MODES: [&str; 8] = ["foot", "hang", "climb", "ladder", "rope", "swim", "dive", "squeeze"];
-/// Wege und ihre Haltung
 const WAYS: [(&str, &str); 12] = [
     ("vault", "tr_vault"),
     ("step_up", "tr_mantle"),
@@ -50,14 +45,11 @@ const WAYS: [(&str, &str); 12] = [
     ("catch", "tr_leap"),
 ];
 impl Seed {
-    /// So viele Zustände gibt es, und mehr Zahlen braucht keiner
     pub const TAGS: u8 = WAY + WAYS.len() as u8;
     pub const MOST: usize = 16;
 }
-/// So weit darf ein Weg anderswo enden und ist doch derselbe, Meter
 const NEAR: f32 = 0.25;
 
-/// Zahlen der Reihe nach
 #[derive(Default)]
 struct Out(Vec<f32>);
 impl Out {
@@ -96,7 +88,6 @@ impl Travel {
             Mode::Squeeze(_) => SQUEEZE,
         }
     }
-    /// Was ein Skript über sie erfährt. `far`: Zustand, den nur der Server kennt
     pub(crate) fn doing(&self, far: u8) -> &'static str {
         match far {
             FOOT => self.mode.name(),
@@ -140,7 +131,6 @@ impl Travel {
         };
         Seed { tag: self.tag(), on, at: o.0 }
     }
-    /// Diesen Stand annehmen. `false`: Woran sie hängt, gibt es hier nicht
     fn resume(&mut self, s: &Seed, me: &Me, cx: &Ctx) -> bool {
         let mut n = In(&s.at);
         if self.tag() != s.tag {
@@ -213,7 +203,6 @@ impl Travel {
         }
         ok
     }
-    /// Der Rest eines Wegs. War es hier derselbe, geht er mit allen Griffen weiter, sonst nur an sein Ende
     fn way(&self, name: &'static str, clip: &'static str, on: u32, n: &mut In, me: &Me) -> Mode {
         let (t, left, end, face) = (n.one(), n.one(), n.three(), n.one());
         if let Mode::Way(w) = &self.mode
@@ -235,20 +224,17 @@ impl Travel {
             _ => Then::Rope(on, n.one()),
         };
         let mut w = Way::new(name, clip, me, face, then).to(left.clamp(0.03, 5.0), end, 0.0);
-        // Führt er über etwas, das sich bewegt, fährt er weiter mit
         (w.floor, w.on) = (f32::MIN, on);
         Mode::Way(Box::new(w))
     }
 }
 impl World {
-    /// Dort weitermachen, wo die Figur beim Server ist. `None`: Dort klettert sie nie
     pub(crate) fn resume(&mut self, id: u32, s: Option<&Seed>) {
         let Some(i) = self.index(id) else { return };
         let foot = Seed::default();
         let s = s.unwrap_or(&foot);
         let Some(c) = &mut self.entities[i].char else { return };
         let Some(mut t) = c.travel.take() else {
-            // Hier lässt sie das Skript nicht klettern
             c.marks.far = s.tag;
             return;
         };

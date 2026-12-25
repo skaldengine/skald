@@ -1,9 +1,7 @@
-//! Woran ein Spielstand ein Ding wiedererkennt.
 use crate::scene::EntityDesc;
 use glam::Vec3;
 use std::collections::{BTreeSet, HashMap};
 
-/// Name, sonst Modell und Ort: bleibt gleich, wenn in der Szene etwas dazukommt
 pub fn key(d: &EntityDesc) -> String {
     if !d.name.is_empty() {
         return d.name.clone();
@@ -14,8 +12,6 @@ pub fn key(d: &EntityDesc) -> String {
 pub fn key_at(what: &str, p: Vec3) -> String {
     format!("{what}@{:.2},{:.2},{:.2}", p.x, p.y, p.z)
 }
-/// Dinge aus Prefabs ohne eigenen Namen heißen alle gleich. Dann gehört ihr Ort zum Schlüssel, und stehen sie auch noch
-/// an derselben Stelle, eine Zahl
 pub fn tell_apart(born: &mut [(u32, String)], at: impl Fn(u32) -> Vec3) {
     let twice: Vec<bool> = {
         let mut n: HashMap<&str, u32> = HashMap::new();

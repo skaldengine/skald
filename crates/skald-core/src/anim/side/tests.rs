@@ -1,10 +1,8 @@
-//! Ein Mensch mit allem, was Skelette aus anderen Programmen mitbringen.
 use super::{twist::angle, *};
 use crate::anim::{Clip, Input};
 use skald_asset::{Bone, motion::Skeleton};
 use std::{collections::BTreeMap, sync::Arc};
 
-/// Richtung des linken Unterarms in Ruhe
 const DOWN: Vec3 = Vec3::new(-0.6, -0.8, 0.0);
 
 fn bones() -> Vec<Bone> {
@@ -16,7 +14,6 @@ fn bones() -> Vec<Bone> {
         let up = if s.parent[i] < 0 { String::new() } else { s.names[s.parent[i] as usize].clone() };
         let mut parent = if up.is_empty() { -1 } else { find(&v, &up) };
         if n == "chest" {
-            // Ein Wirbel mehr
             pos *= 0.5;
             v.push(Bone { name: "x_spine_02".into(), parent, pos, rot: Quat::IDENTITY });
             parent = v.len() as i32 - 1;
@@ -43,7 +40,6 @@ fn bones() -> Vec<Bone> {
     add("x_hair_2", "x_hair_1", Vec3::NEG_Y * 0.1);
     v
 }
-/// Lage aller Knochen, wenn `change` die der Haltung gesetzt hat
 fn posed(rig: Rig, change: impl Fn(&Rig, &mut Animator)) -> (Arc<Rig>, Vec<(Quat, Vec3)>) {
     let rig = Arc::new(rig);
     let mut a = Animator::new(rig.clone(), Arc::new(Clip::empty()));
@@ -62,7 +58,6 @@ fn turn(rig: &Rig, a: &mut Animator, n: &str, q: Quat) {
 fn a_fist_closes_every_finger() {
     let (rig, g) = posed(Rig::new(&bones()).unwrap(), |_, a| a.side.fists.own[0] = Some(1.0));
     let at = |n: &str| g[rig.bone(n).unwrap()].1;
-    // Die Handfläche zeigt zum Körper
     let palm = Vec3::new(0.8, -0.6, 0.0);
     for f in ["index", "middle", "ring", "pinky"] {
         let d = at(&format!("x_lefthand{f}3")) - at(&format!("x_lefthand{f}1"));
@@ -90,7 +85,6 @@ fn twist_is_spread_along_the_arm() {
     assert!(q("x_spine_02").angle_between(Quat::from_rotation_x(0.3)) < 0.01);
     let own = Vec3::new(-0.174, -0.232, 0.0).normalize();
     let (rig, g) = posed(Rig::new(&bones()).unwrap(), |r, a| turn(r, a, "arm_l", Quat::from_axis_angle(own, 0.8)));
-    // An der Schulter dreht sich nichts mit
     assert!(angle(g[rig.bone("x_upperarm_twist_01_l").unwrap()].0, own).abs() < 0.01);
 }
 #[test]

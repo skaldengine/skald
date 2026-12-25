@@ -1,5 +1,3 @@
-"""What can be set: per scene, saved in the .blend file, and once for this computer in the preferences"""
-
 import bpy
 from bpy.props import BoolProperty, EnumProperty, StringProperty
 

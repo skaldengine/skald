@@ -1,5 +1,3 @@
-"""Bausteine: Röhren, gewundene Wege, Blätter und Kugeln, gesammelt in einem Netz"""
-
 import numpy as np
 
 import skraw
@@ -11,8 +9,6 @@ nrm = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
 
 
 class Netz:
-    """sammelt gleichartige Teile und macht daraus ein Part"""
-
     def __init__(s, mat):
         s.mat = mat
         s.P, s.N, s.T, s.U, s.C, s.n = [], [], [], [], [], 0
@@ -41,7 +37,6 @@ class Netz:
 
 
 def rohr(net, Q, R, seg=5, col=(1, 0, 0.5, 0), wind=None, rauh=0.0, rng=None, uv=False):
-    """Röhre entlang Q (M,3), Radien R (M)"""
     Q = np.asarray(Q, float)
     M = len(Q)
     d = nrm(np.gradient(Q, axis=0))
@@ -80,7 +75,6 @@ def rohr(net, Q, R, seg=5, col=(1, 0, 0.5, 0), wind=None, rauh=0.0, rng=None, uv
 
 
 def weg(rng, p, d, L, n, krumm=0.25, zug=(0, 0, 0)):
-    """gewundener Pfad ab p in Richtung d; zug = Kraft (Schwerkraft, Licht)"""
     q = [np.array(p, float)]
     d = nrm(np.array(d, float))
     w = rng.normal(size=3) * krumm
@@ -93,7 +87,6 @@ def weg(rng, p, d, L, n, krumm=0.25, zug=(0, 0, 0)):
 
 
 def blatt(net, p, d, up, L, W, seg=3, bogen=0.5, col=(1, 0, 0.5, 0.3), rng=None, form=None):
-    """schmales Blatt als Streifen: Wurzel p, Richtung d, Flächennormale up, hängt um bogen"""
     d = nrm(np.array(d, float))
     s = nrm(np.cross(d, up))
     u = np.linspace(0, 1, seg + 1)

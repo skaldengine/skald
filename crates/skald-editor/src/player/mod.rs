@@ -1,4 +1,3 @@
-//! Was der Spieler einstellen kann: Handlungen mit ihren Tasten (`input.toml`) und Optionen (`settings.toml`).
 mod keys;
 mod listen;
 mod options;
@@ -42,19 +41,13 @@ const ACTIONS: &[Action] = &[
 
 #[derive(Default)]
 pub struct Player {
-    /// Optionen statt Tasten
     pub options: bool,
-    /// Diese Taste wird gerade neu belegt
     pub listen: Option<Listen>,
-    /// Handlung oder Option, deren Angaben rechts stehen
     pub pick: String,
     find: String,
-    /// Die Zeile von `pick` in Sicht rollen
     reveal: bool,
-    /// Zuletzt lesbarer Stand und was am jetzigen nicht stimmt
     read: Option<(u64, Settings, String)>,
 }
-/// Wort in der Sprache des Editors
 fn word(w: &Words, else_: &str) -> String {
     let t = w.get("en");
     if t.is_empty() { else_.into() } else { t.into() }
@@ -98,7 +91,6 @@ impl Panel for Panels {
         if cx.ed.player.options { options::ui(ui, cx, &s) } else { keys::ui(ui, cx, &s) }
     }
 }
-/// Beide Dateien, mit dem, was jedes Spiel von sich aus hat
 fn read(cx: &mut Cx) -> (Settings, String) {
     let r = cx.ed.docs.stamp();
     if let Some((_, s, bad)) = cx.ed.player.read.as_ref().filter(|s| s.0 == r) {
@@ -111,14 +103,11 @@ fn read(cx: &mut Cx) -> (Settings, String) {
     let old = cx.ed.player.read.take().map(|r| r.1);
     let (s, bad) = match Settings::with_packages(&packs, &keys, &options) {
         Ok(s) => (s, String::new()),
-        // Ein halb fertiger Eintrag soll sich hier auch wieder richten lassen
         Err(e) => (old.unwrap_or_else(Settings::builtin), format!("{e:#}")),
     };
-    // Das Öffnen selbst kann den Stand erhöhen
     cx.ed.player.read = Some((cx.ed.docs.stamp(), s.clone(), bad.clone()));
     (s, bad)
 }
-/// Beschriftung in allen Sprachen des Spiels, sonst nur eine
 fn label(name: &str) -> Value {
     let mut c = name.replace('_', " ").chars().collect::<Vec<_>>();
     if let Some(f) = c.first_mut() {
@@ -126,7 +115,6 @@ fn label(name: &str) -> Value {
     }
     json!(c.into_iter().collect::<String>())
 }
-/// Zwei Spalten: links die Liste, rechts die Angaben zum Gewählten
 fn halves(ui: &Ui, wide: bool) -> (egui::Rect, egui::Rect) {
     let all = ui.available_rect_before_wrap();
     let right = if wide { (all.width() * 0.36).clamp(240.0, 420.0) } else { 0.0 };

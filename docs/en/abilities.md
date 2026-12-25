@@ -68,7 +68,7 @@ amount = 25
 area = { radius = 4, sight = false }
 [[effect]]
 kind = "fx"
-fx = { kind = "funke", count = 60, spread = 7, size = 0.02, life = 0.6, color = [2, 5, 8, 1] }
+fx = { kind = "sparks", count = 60, spread = 7, size = 0.02, life = 0.6, color = [2, 5, 8, 1] }
 ```
 
 ```lua

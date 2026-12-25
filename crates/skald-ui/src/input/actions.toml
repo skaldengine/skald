@@ -1,6 +1,3 @@
-# Handlungen, die jedes Spiel hat. `input.toml` im Spielordner ändert sie oder fügt eigene hinzu.
-# Tasten heißen nach ihrem Ort auf einer US-Tastatur (KeyZ liegt links unten), Knöpfe nach der Himmelsrichtung.
-
 [[group]]
 name = "move"
 label = { en = "Movement", de = "Bewegung" }
@@ -116,7 +113,6 @@ group = "move"
 keys = ["AltLeft"]
 hold = true
 
-# Menüs: immer erreichbar, deshalb nicht belegbar
 [[action]]
 name = "menu_up"
 group = "menu"

@@ -1,4 +1,3 @@
-//! Übersetzen: Namen auflösen, Arten prüfen, gleiche Teile nur einmal rechnen, Festes gleich ausrechnen.
 use super::{
     math::{One, Two},
     parse::{Bin, Ex, Node, parse},
@@ -10,13 +9,10 @@ use std::sync::Arc;
 
 mod call;
 
-/// Tabelle der Zellen
 pub const CELLS: usize = 0;
 
-/// Was Formeln kennen
 pub struct Scope<'a> {
     pub tables: &'a [Table],
-    /// Tabelle, deren Zeilen gerechnet werden
     pub own: usize,
     pub params: &'a [(String, f32)],
     pub goals: &'a [String],
@@ -33,7 +29,6 @@ impl<'a> Compiler<'a> {
     pub fn done(self) -> Program {
         self.p
     }
-    /// Eine Zahl oder Bedingung
     pub fn number(&mut self, text: &str) -> Result<Reg> {
         self.with(text, |c, n| c.num(n))
     }
@@ -43,11 +38,9 @@ impl<'a> Compiler<'a> {
             _ => bail!("a direction belongs here, such as toward(…), way(…) or vec(x, z)"),
         })
     }
-    /// Ein Bezug auf irgendein Ding, dazu seine Tabelle
     pub fn target(&mut self, text: &str) -> Result<(Reg, usize)> {
         self.with(text, |c, n| c.who(n))
     }
-    /// Passend für eine Spalte dieser Art
     pub fn fitting(&mut self, text: &str, kind: &Type) -> Result<Val> {
         self.with(text, |c, n| match kind {
             Type::Ref(t) => match c.value(n)? {
@@ -58,7 +51,6 @@ impl<'a> Compiler<'a> {
             _ => Ok(Val::Num(c.num(n)?)),
         })
     }
-    /// Für eine Auswahl: eines ihrer Wörter, auch hinter `if … then … else`, oder dessen Nummer
     fn word(&mut self, n: &Node, list: &[String]) -> Result<Reg> {
         match &n.ex {
             Ex::Name(w) if list.contains(w) => {
@@ -71,7 +63,6 @@ impl<'a> Compiler<'a> {
             _ => self.num(n).with_context(|| format!("one of {} belongs here", list.join(", "))),
         }
     }
-    /// Die Wörter der Auswahl, die hier gelesen wird: `state` oder `prey.state`
     fn words(&mut self, n: &Node) -> Option<Arc<[String]>> {
         let (t, f) = match &n.ex {
             Ex::Name(f) => (self.s.own, f),
@@ -111,7 +102,6 @@ impl<'a> Compiler<'a> {
     fn bin(&mut self, f: Bin, a: Reg, b: Reg) -> Reg {
         self.two(Two::Bin(f), a, b)
     }
-    /// Zelle unter der Zeile
     pub fn place(&mut self) -> Reg {
         self.cell()
     }
@@ -228,7 +218,6 @@ impl<'a> Compiler<'a> {
         })
     }
     fn binary(&mut self, o: Bin, a: &Node, b: &Node, at: usize) -> Result<Val> {
-        // `state == asleep`: Namen einer Auswahl gelten nur neben ihrer Spalte
         for (col, word) in [(a, b), (b, a)] {
             let Ex::Name(w) = &word.ex else { continue };
             let Some(list) = self.words(col) else { continue };

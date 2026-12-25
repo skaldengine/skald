@@ -1,4 +1,3 @@
-//! Der Spiegel wird zur Welt: hinstellen, was der Server kennt, und fortnehmen, was es dort nicht mehr gibt.
 use super::super::{
     Net,
     stage::{Heft, Name, thing_of, zone_of},
@@ -9,11 +8,9 @@ use glam::Vec3;
 use skald_net::share::Birth;
 
 impl Net {
-    /// Dinge der Szene, die der Server entfernt hat
     pub(super) fn bury_dead(&mut self, w: &mut World) {
         for n in std::mem::take(&mut self.lost) {
             if let Some((zone, 0)) = zone_of(n) {
-                // Beim Server kam die Zone neu, alles darin lebt wieder
                 self.dead.retain(|d| zone_of(*d).is_none_or(|z| z.0 != zone));
                 self.heal_zone(zone);
                 continue;
@@ -30,7 +27,6 @@ impl Net {
             w.remove(id);
         }
     }
-    /// Zonen kommen und gehen hier nicht genau dann, wenn sie es beim Server tun
     fn follow_zones(&mut self, w: &mut World) {
         let zones = w.others.zones.as_mut().map(std::mem::take).unwrap_or_default();
         self.stage.learn_homes(w, &zones);
@@ -62,7 +58,6 @@ impl Net {
         if now < f.patience {
             f.absent.extend(went.drain(..));
         }
-        // Dasselbe Ding ist wieder da, ein anderes trägt seine Nummer, oder es kommt nicht mehr
         f.absent.retain(|net, birth| match f.mirror.get(*net) {
             None if now < f.patience => true,
             Some(c) if c.birth == *birth => false,
@@ -75,11 +70,9 @@ impl Net {
             f.waiting.remove(&net);
             f.away.remove(&net);
             let Some(ent) = self.stage.nets.get(&net).copied() else { continue };
-            // Nach einer Unterbrechung ist dasselbe Ding oft schon wieder da
             if f.mirror.get(net).is_some_and(|c| c.birth == birth) {
                 continue;
             }
-            // War es verborgen, stünde es sonst bei seiner Rückkehr da wie Luft
             self.stage.veil(w, ent, false);
             let heft = self.stage.forget(ent).map_or(Heft::default(), |l| l.heft);
             match birth {
@@ -87,7 +80,6 @@ impl Net {
                     spare(w, &self.stage, ent);
                     w.remove(ent);
                 }
-                // Nur zu weit weg
                 _ => {
                     self.stage.far.insert(ent, heft);
                     self.stage.hide(w, ent);
@@ -126,16 +118,13 @@ impl Net {
             if let Birth::Made(_) = birth {
                 w.others.made(ent);
             }
-            // Zerbrach es, bevor es hier ankam?
             f.hurts.extend(f.scars.get(&Name::Net(net)).cloned());
             let new = rest(w, ent);
-            // Wer schon einmal da war, steht seitdem still. Sein Gewicht ist das von damals
             let heft = self.stage.far.remove(&ent).unwrap_or(new);
             self.stage.live.entry(ent).and_modify(|l| l.heft = heft);
         }
     }
 }
-/// Einen losen Körper stilllegen: Hier bewegt ihn nur der Server. Rückgabe: wie er davor war
 fn rest(w: &mut World, ent: u32) -> Heft {
     if let Some(v) = w.car_mut(ent) {
         v.led = true;
@@ -148,12 +137,10 @@ fn rest(w: &mut World, ent: u32) -> Heft {
     let mut falls = 0.0;
     if let Some(e) = w.get_mut(ent) {
         e.visible = true;
-        // Ob es fällt, sagt dort der Server
         falls = std::mem::take(&mut e.falls);
     }
     Heft { mass, falls }
 }
-/// Einem Körper eine andere Masse geben, 0 = er steht fest
 pub fn weigh(w: &mut World, ent: u32, mass: f32) {
     let on = w.get(ent).and_then(|e| e.body.as_ref()).is_some_and(|b| b.on);
     let _ = w.collider(ent, false);

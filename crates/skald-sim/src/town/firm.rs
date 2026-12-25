@@ -1,4 +1,3 @@
-//! Betriebe, jede Stunde einmal: das einträglichste Rezept, bestellen, was fehlt, und einmal am Tag abrechnen.
 use super::{home::MARGIN, *};
 
 impl Town {
@@ -30,13 +29,11 @@ impl Town {
             self.settle_up(s, h, &w);
         }
     }
-    /// Was ein Rezept je Durchgang einbringt
     pub(crate) fn margin(&self, r: usize) -> f32 {
         let sum = |v: &[(usize, f32)], k: f32| v.iter().map(|(g, n)| self.books.prices[*g] * n * k).sum::<f32>();
         let r = &self.list.recipes[r];
         sum(&r.makes, 1.0 - MARGIN) - sum(&r.from, 1.0 - MARGIN)
     }
-    /// So viele Durchgänge gehen mit dem, was da ist, und bis die Lager voll sind
     fn possible(&self, s: &Stage, h: usize, w: &Works, r: usize) -> f32 {
         let (t, r) = (&s.tables[HOUSES], &self.list.recipes[r]);
         let from = r.from.iter().map(|(g, n)| t.f(self.list.stock(*g))[h] / n.max(1e-6));
@@ -47,7 +44,6 @@ impl Town {
         let t = &s.tables[HOUSES];
         let hands = if w.desc.workers == 0 { 1.0 } else { t.u(PRESENT)[h] as f32 / w.desc.workers as f32 };
         let power = hands.min(1.0) * t.f(SERVED)[h];
-        // Einträglich je Stunde, und nur, was gerade geht
         let mut best: Option<(f32, usize, f32)> = None;
         for r in &w.recipes {
             let (can, gain) = (self.possible(s, h, w, *r), self.margin(*r) / self.list.recipes[*r].hours);
@@ -80,18 +76,15 @@ impl Town {
             self.books.made[*g] += (n * run) as f64;
         }
     }
-    /// Vorräte auffüllen
     fn order(&mut self, s: &mut Stage, h: usize, w: &Works) {
         for g in w.buys.iter().copied() {
             let t = &s.tables[HOUSES];
             let have = t.f(self.list.stock(g))[h] + t.f(self.list.coming(g))[h];
             let want = w.store[g] * 0.8 - have;
             let load = self.holds();
-            // Erst wenn es sich lohnt, dafür einen Karren zu schicken
             if want < (w.store[g] * 0.3).min(load * 0.5) {
                 continue;
             }
-            // Für alle Zutaten soll Geld bleiben
             let cash = t.f(CASH)[h] / w.buys.len() as f32;
             let price = self.books.prices[g] * (1.0 - MARGIN);
             let n = want.min(load).min(cash.max(0.0) / price * 1.5);
@@ -100,7 +93,6 @@ impl Town {
             }
         }
     }
-    /// Waren nach draußen, wenn dort mehr gezahlt wird
     fn export(&mut self, s: &mut Stage, h: usize, _: &Works) {
         let most = self.desc.trade.as_ref().map_or(0.0, |t| t.most);
         for g in 0..self.list.goods.len() {
@@ -108,7 +100,6 @@ impl Town {
             if price <= 0.0 || self.books.prices[g] * (1.0 - MARGIN) > price {
                 continue;
             }
-            // So viele Karren, wie der Handel des Tages in einer Stunde braucht
             let mut left = (most - self.books.traded[g]).min(most / 8.0);
             while left > 1.0 {
                 let n = left.min(self.holds());
@@ -120,7 +111,6 @@ impl Town {
             }
         }
     }
-    /// Einmal am Tag: Unterhalt, Gewinn, und ob es sich noch lohnt
     fn settle_up(&mut self, s: &mut Stage, h: usize, w: &Works) {
         let d = &w.desc;
         if d.public {
@@ -137,7 +127,6 @@ impl Town {
         t.f_mut(CASH)[h] -= rent;
         self.books.town("ground rent", rent as f64);
         let cash = t.f(CASH)[h];
-        // Was nicht für Löhne und Zutaten gebraucht wird, bekommen die, die hier arbeiten
         let goods = w.buys.iter().chain(&w.keeps);
         let store: f32 = goods.map(|g| self.books.prices[*g] * w.store[*g] * 0.8).sum();
         let keep = wages * 6.0 + store + d.upkeep * 3.0;
@@ -150,7 +139,6 @@ impl Town {
             let each = (gain - tax) / staff.len() as f32;
             staff.iter().for_each(|r| s.tables[PEOPLE].f_mut(MONEY)[*r as usize] += each);
         }
-        // Volle Lager: weniger Leute. Kein Geld: nur noch die nötigsten
         let t = &s.tables[HOUSES];
         let full = !w.makes.is_empty() && w.makes.iter().all(|g| t.f(self.list.stock(*g))[h] > w.store[*g] * 0.93);
         let poor = cash < wages * 0.5;
@@ -172,7 +160,6 @@ impl Town {
             self.rescue(s, h, w, keep);
         }
     }
-    /// Seit Tagen kein Geld: Wer noch Gewinn verspricht, findet jemanden, der etwas hineinsteckt. Sonst ist Schluss
     fn rescue(&mut self, s: &mut Stage, h: usize, w: &Works, keep: f32) {
         s.tables[HOUSES].u_mut(BROKE)[h] = 1;
         let wages = self.books.wage * w.desc.workers as f32 / 10.0;
@@ -190,7 +177,6 @@ impl Town {
             self.take_down(s, h);
         }
     }
-    /// Geld, mit dem ein Betrieb anfängt
     pub(crate) fn capital(&self, w: &Works) -> f32 {
         if w.desc.public || !w.trades() {
             return 0.0;
@@ -199,7 +185,6 @@ impl Town {
         let store: f32 = goods.map(|g| self.books.prices[*g] * w.store[*g]).sum();
         self.books.wage * w.desc.workers as f32 * 6.0 + store
     }
-    /// Lage: wie gern man hier wäre
     fn worth(&mut self, s: &mut Stage, h: usize, w: &Works) {
         if w.likes.is_empty() {
             return;
@@ -209,7 +194,6 @@ impl Town {
         let v: f32 = w.likes.iter().map(|(l, k)| s.ground.smooth(c.f(*l), p) * k).sum();
         s.tables[HOUSES].f_mut(VALUE)[h] = v;
     }
-    /// Was Häuser an ihre Umgebung abgeben. Jedes kommt alle acht Schritte dran
     pub(super) fn smoke(&mut self, s: &mut Stage) {
         if self.list.works.iter().all(|w| w.spreads.is_empty()) {
             return;
@@ -221,7 +205,6 @@ impl Town {
                 continue;
             }
             let w = &self.list.works[t.u(KIND)[h] as usize];
-            // Ein Betrieb raucht, wenn darin gearbeitet wird
             let on = if w.desc.workers > 0 && !w.desc.public { (t.u(PRESENT)[h] > 0) as u32 as f32 } else { 1.0 };
             let p = Vec2::new(t.f(X)[h], t.f(Z)[h]);
             for (l, much, r) in w.spreads.iter().copied() {

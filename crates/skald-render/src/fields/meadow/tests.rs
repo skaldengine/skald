@@ -67,7 +67,6 @@ fn a_block_knows_how_far_it_is_seen() {
     let s = Soil::new(&[sort(60.0, true), sort(300.0, false), sort(90.0, false)]);
     assert_eq!(s.far(&[one(0), one(0)]), -60.0);
     assert_eq!(s.far(&[one(2), one(1), one(2)]), 300.0);
-    // Woher das kommt, weiß niemand: dann gilt keine Grenze
     assert!(Soil::default().far(&[one(1)]) > 1e9);
 }
 #[test]
@@ -82,7 +81,6 @@ fn a_late_piece_grows_before_rays_see_it() {
     assert!(!s.beds[&2].ripe);
     s.grow(0.4);
     assert!(s.beds[&2].ripe && s.age() > old && s.young.is_empty());
-    // Was ging, bevor es gewachsen war, hält niemanden auf
     s.put(3, seeds(10), true, true);
     s.take(3);
     s.put(4, seeds(10), true, true);

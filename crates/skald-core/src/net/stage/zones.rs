@@ -1,5 +1,3 @@
-//! Geteilte Dinge in Zonen. Ihre Nummern in der Welt sind bei jedem andere, deshalb heißen sie auf der Leitung nach
-//! ihrer Zone und ihrer Stelle in deren Datei.
 use super::Stage;
 use crate::world::World;
 use skald_net::{
@@ -9,18 +7,14 @@ use skald_net::{
 use std::collections::HashMap;
 
 const MARK: u32 = 1 << 31;
-/// Bits für die Stelle in der Datei
 const PLACE: u32 = 20;
 
-/// Name eines Dings auf der Leitung. `None`: Dafür sind es zu viele
 fn key(zone: usize, place: u32) -> Option<u32> {
     (zone < 1 << (31 - PLACE) && place < 1 << PLACE).then_some(MARK | (zone as u32) << PLACE | place)
 }
-/// Zone und Stelle, `None`: aus der Szene selbst. Stelle 0 meint die ganze Zone
 pub fn zone_of(key: u32) -> Option<(usize, u32)> {
     (key & MARK != 0).then_some((((key & !MARK) >> PLACE) as usize, key & ((1 << PLACE) - 1)))
 }
-/// Ein Ding aus der Szene oder einer Zone, falls es gerade da ist
 pub fn thing_of(w: &World, key: u32) -> Option<u32> {
     let id = match zone_of(key) {
         None => key,
@@ -32,12 +26,9 @@ pub fn thing_of(w: &World, key: u32) -> Option<u32> {
     };
     w.get(id).map(|e| e.id)
 }
-/// Ein Ding, das jeder hat, auch wenn es sonst nicht geteilt wird
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Name {
-    /// Aus der Szene oder einer Zone
     Scene(u32),
-    /// Geteilt und erst im Spiel entstanden
     Net(u16),
 }
 impl Name {
@@ -54,13 +45,10 @@ impl Name {
         Ok(if net { Name::Net(n as u16) } else { Name::Scene(n) })
     }
 }
-/// Name jedes Dings aus einer Zone, die da ist
 pub(super) fn names(w: &World) -> HashMap<u32, u32> {
     let all = (0..w.zones.len()).flat_map(|z| w.zone_things(z).iter().map(move |t| (z, *t)));
-    // Stelle 0: Räder und Seile, sie stehen in keiner Zeile
     all.filter(|t| t.1.1 > 0).filter_map(|(z, (id, place))| Some((id, key(z, place)?))).collect()
 }
-/// Namen dessen, was aus der Szene und ihren Zonen schon fehlt. Die anderen haben es noch
 pub(super) fn missing(w: &World, first: u32) -> Vec<u32> {
     let names = names(w);
     let name = |id: u32| names.get(&id).copied().or((id < first).then_some(id));
@@ -70,12 +58,10 @@ impl Stage {
     pub fn names(&self, w: &World) -> HashMap<u32, u32> {
         names(w)
     }
-    /// `names`: aus [`Stage::names`]
     pub fn name(&self, names: &HashMap<u32, u32>, id: u32) -> Option<Name> {
         let scene = names.get(&id).copied().or((id < self.first).then_some(id));
         scene.map(Name::Scene).or_else(|| self.live.get(&id).map(|l| Name::Net(l.net)))
     }
-    /// Name eines einzelnen Dings, ohne alle Zonen durchzugehen, wenn es ohne geht
     pub fn name_of(&self, w: &World, id: u32) -> Option<Name> {
         if id < self.first {
             return Some(Name::Scene(id));
@@ -89,7 +75,6 @@ impl Stage {
             Name::Net(n) => self.nets.get(&n).copied(),
         }
     }
-    /// Auf der Seite, die entscheidet: Was mit einer Zone kommt, wird geteilt, was mit ihr geht, ist nicht tot
     pub(super) fn tend_zones(&mut self, w: &mut World) {
         let zones = w.others.zones.as_mut().map(std::mem::take).unwrap_or_default();
         self.learn_homes(w, &zones);
@@ -98,12 +83,10 @@ impl Stage {
                 self.leave_zone(zone);
                 continue;
             }
-            // Alles darin lebt wieder
             self.gone.extend(key(zone, 0));
             for (id, place) in w.zone_things(zone).to_vec() {
                 let Some(n) = key(zone, place).filter(|_| place > 0) else { continue };
                 let Some(e) = w.get(id) else {
-                    // Der Spielstand hat es schon wieder fortgenommen
                     self.gone.push(n);
                     continue;
                 };
@@ -125,12 +108,10 @@ impl Stage {
             }
         }
     }
-    /// Geteilte Dinge dieser Zone
     pub fn in_zone(&self, zone: usize) -> Vec<u32> {
         let of = |b: Birth| if let Birth::Scene(n) = b { zone_of(n).map(|z| z.0) } else { None };
         self.live.iter().filter(|l| of(l.1.birth) == Some(zone)).map(|l| *l.0).collect()
     }
-    /// Die Liste der Toten kürzen: Was vor der Rückkehr seiner Zone starb, lebt längst wieder
     pub fn tidy_gone(&mut self) {
         let mut back = std::collections::HashSet::new();
         let mut list: Vec<u32> = vec![];

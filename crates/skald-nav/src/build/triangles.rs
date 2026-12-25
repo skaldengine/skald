@@ -1,4 +1,3 @@
-//! Umriss mit Löchern in Dreiecke teilen. Ecken liegen auf ganzen Zahlen, darum entscheidet nie ein Rundungsfehler.
 use std::collections::HashMap;
 
 pub(super) type P = (i32, i32);
@@ -27,7 +26,6 @@ fn cross(a: P, b: P, c: P, d: P) -> bool {
 fn touch(a: P, b: P, c: P, d: P) -> bool {
     cross(a, b, c, d) || between(a, b, c) || between(a, b, d) || between(c, d, a) || between(c, d, b)
 }
-/// Zeigt die Strecke von der Ecke `k` nach `to` ins Innere?
 fn in_cone(v: &[P], k: usize, to: P) -> bool {
     let n = v.len();
     let (p, before, next) = (v[k], v[(k + n - 1) % n], v[(k + 1) % n]);
@@ -45,7 +43,6 @@ fn free(v: &[P], a: P, b: P) -> bool {
     })
 }
 
-/// Löcher mit doppelten Kanten an den Umriss hängen
 fn join(mut out: Vec<P>, mut holes: Vec<Vec<P>>) -> Option<Vec<P>> {
     holes.sort_by_key(|h| h.iter().min().copied());
     while !holes.is_empty() {
@@ -71,7 +68,6 @@ fn join(mut out: Vec<P>, mut holes: Vec<Vec<P>>) -> Option<Vec<P>> {
     Some(out)
 }
 
-/// Dreiecke, gegen den Uhrzeigersinn. `None`: der Umriss schneidet sich selbst.
 pub(super) fn triangulate(outline: Vec<P>, holes: Vec<Vec<P>>) -> Option<Vec<[P; 3]>> {
     let mut v = join(outline, holes)?;
     let mut out = Vec::with_capacity(v.len());
@@ -83,7 +79,6 @@ pub(super) fn triangulate(outline: Vec<P>, holes: Vec<Vec<P>>) -> Option<Vec<[P;
     let mut good: Vec<bool> = (0..v.len()).map(|k| ear(&v, k)).collect();
     while v.len() > 3 {
         let n = v.len();
-        // Doppelte und gerade Ecken kosten nichts
         if let Some(k) = (0..n).find(|k| v[*k] == v[(k + 1) % n]) {
             v.remove(k);
             good = (0..v.len()).map(|k| ear(&v, k)).collect();
@@ -108,7 +103,6 @@ pub(super) fn triangulate(outline: Vec<P>, holes: Vec<Vec<P>>) -> Option<Vec<[P;
     smooth(&mut out);
     Some(out)
 }
-/// Kanten umlegen, bis kein Dreieck unnötig spitz ist (Delaunay)
 fn smooth(t: &mut [[P; 3]]) {
     let mut at: HashMap<(P, P), usize> = HashMap::new();
     for (i, q) in t.iter().enumerate() {
@@ -138,7 +132,6 @@ fn smooth(t: &mut [[P; 3]]) {
         }
     }
 }
-/// Liegt `d` im Umkreis von a b c?
 fn in_circle(a: P, b: P, c: P, d: P) -> bool {
     let m = [a, b, c].map(|p| {
         let (x, z) = ((p.0 - d.0) as i128, (p.1 - d.1) as i128);

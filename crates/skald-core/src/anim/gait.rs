@@ -1,4 +1,3 @@
-//! Der Gang: Schrittlänge und Takt aus der Geschwindigkeit, dadurch rutschen die Füße nicht. Dazu wiegt der Körper.
 use super::{
     animator::{Animator, Frame},
     math::{damp, mix, smooth},
@@ -8,42 +7,31 @@ use crate::scene::quat_deg;
 use glam::Vec3;
 use std::f32::consts::{PI, TAU};
 
-/// Der Gang in diesem Bild
 pub(super) struct Gait {
-    /// Richtung in Figurachsen und Tempo je Körpergröße
     pub dir: Vec3,
     speed: f32,
-    /// 0 = Gehen, 1 = Rennen
     pub run: f32,
-    /// Dauer eines Doppelschritts in Sekunden und der Anteil, den ein Fuß am Boden ist
     cycle: f32,
     duty: f32,
-    /// Wie stark der Gang die Haltung bestimmt, 0..1
     pub w: f32,
     phase: f32,
     old_phase: f32,
 }
-/// Wo ein Fuß in seinem Schritt gerade ist
 pub(super) struct Swing {
-    /// Ort entlang der Laufrichtung, Anteil der Schrittlänge
     pub along: f32,
     pub lift: f32,
     pub pitch: f32,
-    /// Setzt in diesem Bild auf
     pub lands: bool,
-    /// In der Luft: Anteil des Schwungs und Sekunden, bis er aufsetzt
     pub air: f32,
     pub left: f32,
 }
 
 impl Animator {
-    /// Takt weiterdrehen. `full`: wie stark eine Animation die Beine führt.
     pub(super) fn step_gait(&mut self, f: &Frame, full: f32) -> Gait {
         let lv = f.ry.inverse() * f.i.vel;
         let sp = Vec3::new(lv.x, 0.0, lv.z).length() / f.u;
         let goes = if sp > 0.25 && !f.i.airborne { 1.0 } else { 0.0 };
         if self.air && !f.i.airborne {
-            // Aus dem Flug sofort in den Lauf, die Füße gleiten hinein
             (self.walk, self.gait, self.lands) = (goes, lv / f.u, 0.3);
         }
         self.lands -= f.dt;
@@ -53,7 +41,6 @@ impl Animator {
         let speed = self.gait.length().max(0.01);
         let run = ((speed - 2.4) / 2.2).clamp(0.0, 1.0);
         let cycle = mix(1.12 / (0.55 + 0.32 * speed).max(0.6), 0.70 / (0.72 + 0.055 * speed), run);
-        // Auf Treppen werden die Schritte kürzer, sonst hängt die Hüfte zwischen drei Stufen
         let cycle = cycle * (1.0 - 0.55 * self.steepness(f).min(0.6));
         let cycle = cycle / (1.0 + self.life.even());
         let old_phase = self.phase;
@@ -73,11 +60,9 @@ impl Animator {
     }
 }
 impl Gait {
-    /// Meter, die ein Fuß am Boden zurückbleibt, bei Größe 1
     pub fn stride(&self) -> f32 {
         self.speed * self.cycle * self.duty
     }
-    /// Auf und ab, Gewicht über dem Standbein, Gegendrehung von Hüfte und Brust, pendelnde Arme
     pub fn sway(&self, pose: &mut Pose, act: f32) {
         let (w, run) = (self.w, self.run);
         if w <= 0.0 {
@@ -102,7 +87,6 @@ impl Gait {
             pose.hand[k].y += w * up * (mix(0.01, 0.10, run) - a.abs() * 0.03);
         }
     }
-    /// Lage des linken (0) oder rechten (1) Fußes im Schritt
     pub fn swing(&self, foot: usize) -> Swing {
         let half = if foot == 0 { 0.0 } else { 0.5 };
         let (p, old) = ((self.phase + half).fract(), (self.old_phase + half).fract());

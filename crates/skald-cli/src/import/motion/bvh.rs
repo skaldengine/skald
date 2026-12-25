@@ -1,4 +1,3 @@
-//! BVH lesen: das übliche Textformat für aufgenommene Bewegungen.
 use super::source::{Place, Source};
 use anyhow::{Context, Result, bail, ensure};
 use glam::{Quat, Vec3};
@@ -6,7 +5,6 @@ use glam::{Quat, Vec3};
 #[derive(Default)]
 struct Joint {
     offset: Vec3,
-    /// 0–2 Verschiebung x, y, z, 3–5 Drehung um x, y, z
     channels: Vec<usize>,
 }
 const CHANNELS: [&str; 6] = ["xposition", "yposition", "zposition", "xrotation", "yrotation", "zrotation"];
@@ -26,7 +24,6 @@ pub fn parse(text: &str) -> Result<Source> {
     }
     let dt: f32 = rest.next().and_then(|x| x.parse().ok()).context("the frame time is missing")?;
     ensure!(dt > 0.0, "the frame time has to be greater than 0");
-    // 0.016667 meint 60 Bilder je Sekunde
     let rate = 1.0 / dt;
     s.rate = if (rate - rate.round()).abs() < 0.02 { rate.round() } else { rate };
     let width: usize = joints.iter().map(|j| j.channels.len()).sum();
@@ -36,7 +33,6 @@ pub fn parse(text: &str) -> Result<Source> {
     ensure!(v.len() >= width, "the file has no frames");
     ensure!(v.len() / width * joints.len() < 1 << 25, "it has too many joints for its length");
     s.rest = place(&s, &joints, &vec![0.0; width]);
-    // Manche Dateien nennen mehr Bilder, als sie haben
     s.frames = v.chunks_exact(width).take(n).map(|v| place(&s, &joints, v)).collect();
     s.check()?;
     Ok(s)
@@ -54,7 +50,6 @@ fn hierarchy(text: &str) -> Result<(Source, Vec<Joint>)> {
         match first.to_ascii_uppercase().as_str() {
             "HIERARCHY" => {}
             "ROOT" | "JOINT" => add(rest.trim().into()),
-            // Das Ende eines Glieds hat keinen Namen, zeigt aber, wohin es weist
             "END" => {
                 let up = open.last().map_or("", |p| &s.names[*p]).to_string();
                 s.parent.push(open.last().map_or(-1, |p| *p as i32));
@@ -96,7 +91,6 @@ fn place(s: &Source, joints: &[Joint], v: &[f32]) -> Vec<Place> {
                 _ => q *= Quat::from_axis_angle(Vec3::AXES[c - 3], x.to_radians()),
             }
         }
-        // Kanäle für den Ort ersetzen den festen Abstand, bei der Wurzel wie bei jedem Gelenk
         let at = if own { at } else { j.offset };
         out.push(match s.parent[i] {
             p if p < 0 => (q, at),
@@ -122,7 +116,6 @@ mod tests {
         .unwrap();
         assert_eq!((s.names.join(" ").as_str(), s.rate), ("Hips Leg Leg_end", 60.0));
         assert!(s.frames[0][2].1.distance(Vec3::ZERO) < 1e-5);
-        // Hüfte um z gedreht: das Bein zeigt nach +x, um x gedreht zeigt sein Ende nach −z
         assert!(s.frames[1][1].1.distance(Vec3::new(2.0, 2.0, 0.0)) < 1e-5, "{:?}", s.frames[1]);
         assert!(s.frames[1][2].1.distance(Vec3::new(2.0, 2.0, -1.0)) < 1e-5, "{:?}", s.frames[1]);
         assert!(parse("HIERARCHY").is_err());
