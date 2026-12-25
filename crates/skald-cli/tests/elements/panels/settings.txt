@@ -1,5 +1,5 @@
 bar "Settings"
-  button "Viewport"
+  button "Scene"
   button "Close"
   button "Settings" on
   button "Close"
@@ -16,7 +16,12 @@ panel "Settings"
   text "Text editor"
   field "Text editor" = "code --goto {file}:{line}"
   section "Shortcuts" open
-  button "All shortcuts back to the usual ones"
+  button "All shortcuts back to those of the profile"
+  text "Profile"
+  choice "Profile" = "Unity"
+  button "Save as …"
+  text "Window"
+  choice "Window" = "All"
   field "Search the commands" = ""
   row "New project …"
   button "Usual keys of New project …"
@@ -50,12 +55,12 @@ panel "Settings"
   button "Usual keys of Show the project folder"
   row "Next open scene" = "Ctrl+Tab"
   button "Usual keys of Next open scene"
-  row "Close this scene" = "Ctrl+W"
-  button "Usual keys of Close this scene"
-  row "Quit" = "Ctrl+Q"
-  button "Usual keys of Quit"
-  row "Search everything" = "Ctrl+P"
-  button "Usual keys of Search everything"
+  row "Close this scene" = "Ctrl+W" hidden
+  button "Usual keys of Close this scene" hidden
+  row "Quit" = "Ctrl+Q" hidden
+  button "Usual keys of Quit" hidden
+  row "Search everything" = "Ctrl+K" hidden
+  button "Usual keys of Search everything" hidden
   row "Undo" = "Ctrl+Z" hidden
   button "Usual keys of Undo" hidden
   row "Redo" = "Ctrl+Y" hidden
@@ -72,7 +77,7 @@ panel "Settings"
   button "Usual keys of Delete" hidden
   row "Rename …" = "F2" hidden
   button "Usual keys of Rename …" hidden
-  row "Put into a group …" = "Ctrl+G" hidden
+  row "Put into a group …" = "Ctrl+Shift+G, Ctrl+G" hidden
   button "Usual keys of Put into a group …" hidden
   row "Make a prefab …" hidden
   button "Usual keys of Make a prefab …" hidden
@@ -90,8 +95,10 @@ panel "Settings"
   button "Usual keys of Show only the selection" hidden
   row "Show everything again" = "Ctrl+H" hidden
   button "Usual keys of Show everything again" hidden
-  row "Lock against clicks" = "Ctrl+L" hidden
+  row "Lock against clicks" = "L" hidden
   button "Usual keys of Lock against clicks" hidden
+  row "Paste as child" = "Ctrl+Shift+V" hidden
+  button "Usual keys of Paste as child" hidden
   row "Open the prefab in place" = "P" hidden
   button "Usual keys of Open the prefab in place" hidden
   row "Back out of the prefab" = "Shift+P" hidden
@@ -194,13 +201,27 @@ panel "Settings"
   button "Usual keys of Size each at random" hidden
   row "Select everything of the same kind" hidden
   button "Usual keys of Select everything of the same kind" hidden
-  row "Play from the start" = "F5" hidden
+  row "Pivot or centre" = "Z" hidden
+  button "Usual keys of Pivot or centre" hidden
+  row "Smaller grid" = "Ctrl+[" hidden
+  button "Usual keys of Smaller grid" hidden
+  row "Larger grid" = "Ctrl+]" hidden
+  button "Usual keys of Larger grid" hidden
+  row "Push to the grid" = "Ctrl+\\" hidden
+  button "Usual keys of Push to the grid" hidden
+  row "Move to the view" = "Ctrl+Alt+F" hidden
+  button "Usual keys of Move to the view" hidden
+  row "Align with the view" = "Scene: Ctrl+Shift+F" hidden
+  button "Usual keys of Align with the view" hidden
+  row "Follow the selection" = "Shift+F" hidden
+  button "Usual keys of Follow the selection" hidden
+  row "Play from the start" = "Ctrl+P, F5" hidden
   button "Usual keys of Play from the start" hidden
   row "Play from the camera" = "Alt+F5" hidden
   button "Usual keys of Play from the camera" hidden
-  row "Pause" = "F6" hidden
+  row "Pause" = "Ctrl+Shift+P, F6" hidden
   button "Usual keys of Pause" hidden
-  row "Next frame" = "F7" hidden
+  row "Next frame" = "Ctrl+Alt+P, F7" hidden
   button "Usual keys of Next frame" hidden
   row "Previous frame" = "Shift+F7" hidden
   button "Usual keys of Previous frame" hidden
@@ -222,9 +243,35 @@ panel "Settings"
   button "Usual keys of Larger interface" hidden
   row "Smaller interface" = "Ctrl+Minus" hidden
   button "Usual keys of Smaller interface" hidden
+  row "Go to the scene" = "Ctrl+1" hidden
+  button "Usual keys of Go to the scene" hidden
+  row "Go to the game" = "Ctrl+2" hidden
+  button "Usual keys of Go to the game" hidden
+  row "Go to the inspector" = "Ctrl+3" hidden
+  button "Usual keys of Go to the inspector" hidden
+  row "Go to the hierarchy" = "Ctrl+4" hidden
+  button "Usual keys of Go to the hierarchy" hidden
+  row "Go to the files" = "Ctrl+5" hidden
+  button "Usual keys of Go to the files" hidden
+  row "Go to the animation" = "Ctrl+6" hidden
+  button "Usual keys of Go to the animation" hidden
+  row "Go to the profiler" = "Ctrl+7" hidden
+  button "Usual keys of Go to the profiler" hidden
+  row "Go to the versions" = "Ctrl+0" hidden
+  button "Usual keys of Go to the versions" hidden
+  row "Go to the console" = "Ctrl+Shift+C" hidden
+  button "Usual keys of Go to the console" hidden
+  row "Fill the screen with this window" = "Shift+Space" hidden
+  button "Usual keys of Fill the screen with this window" hidden
+  row "Layout with scene and game side by side" hidden
+  button "Usual keys of Layout with scene and game side by side" hidden
+  row "Layout for a small screen" hidden
+  button "Usual keys of Layout for a small screen" hidden
   row "First steps" hidden
   button "Usual keys of First steps" hidden
-  row "Select" = "Q" hidden
+  row "Hand" = "Q" hidden
+  button "Usual keys of Hand" hidden
+  row "Select" hidden
   button "Usual keys of Select" hidden
   row "Move" = "W" hidden
   button "Usual keys of Move" hidden
@@ -232,19 +279,23 @@ panel "Settings"
   button "Usual keys of Rotate" hidden
   row "Scale" = "R" hidden
   button "Usual keys of Scale" hidden
+  row "Rectangle" = "T" hidden
+  button "Usual keys of Rectangle" hidden
+  row "Move, rotate and scale in one" = "Y" hidden
+  button "Usual keys of Move, rotate and scale in one" hidden
   row "World or local axes" = "X" hidden
   button "Usual keys of World or local axes" hidden
   row "Paint with models" = "B" hidden
   button "Usual keys of Paint with models" hidden
-  row "Build blocks" = "N" hidden
+  row "Build blocks" hidden
   button "Usual keys of Build blocks" hidden
-  row "Shape the landscape" = "L" hidden
+  row "Shape the landscape" hidden
   button "Usual keys of Shape the landscape" hidden
-  row "Paint tiles" = "T" hidden
+  row "Paint tiles" hidden
   button "Usual keys of Paint tiles" hidden
   row "Measure" = "M" hidden
   button "Usual keys of Measure" hidden
-  row "Snapping" = "G" hidden
+  row "Snapping" = "\\, G" hidden
   button "Usual keys of Snapping" hidden
   row "Snap to the sides of neighbours" = "Shift+G" hidden
   button "Usual keys of Snap to the sides of neighbours" hidden
@@ -258,6 +309,8 @@ panel "Settings"
   button "Usual keys of Front" hidden
   row "Right" = "Alt+K" hidden
   button "Usual keys of Right" hidden
+  row "Light only" hidden
+  button "Usual keys of Light only" hidden
   row "Grid" = "Alt+R" hidden
   button "Usual keys of Grid" hidden
   row "Icons of lights, sounds and zones" = "Alt+I" hidden
@@ -266,14 +319,24 @@ panel "Settings"
   button "Usual keys of Solid tiles and bodies" hidden
   row "Move wind, water and effects while editing" hidden
   button "Usual keys of Move wind, water and effects while editing" hidden
-  row "Remember camera 1" = "Ctrl+1" hidden
+  row "Remember camera 1" = "Ctrl+Alt+1" hidden
   button "Usual keys of Remember camera 1" hidden
-  row "Remember camera 2" = "Ctrl+2" hidden
+  row "Remember camera 2" = "Ctrl+Alt+2" hidden
   button "Usual keys of Remember camera 2" hidden
-  row "Remember camera 3" = "Ctrl+3" hidden
+  row "Remember camera 3" = "Ctrl+Alt+3" hidden
   button "Usual keys of Remember camera 3" hidden
-  row "Remember camera 4" = "Ctrl+4" hidden
+  row "Remember camera 4" = "Ctrl+Alt+4" hidden
   button "Usual keys of Remember camera 4" hidden
+  row "Remember camera 5" = "Ctrl+Alt+5" hidden
+  button "Usual keys of Remember camera 5" hidden
+  row "Remember camera 6" = "Ctrl+Alt+6" hidden
+  button "Usual keys of Remember camera 6" hidden
+  row "Remember camera 7" = "Ctrl+Alt+7" hidden
+  button "Usual keys of Remember camera 7" hidden
+  row "Remember camera 8" = "Ctrl+Alt+8" hidden
+  button "Usual keys of Remember camera 8" hidden
+  row "Remember camera 9" = "Ctrl+Alt+9" hidden
+  button "Usual keys of Remember camera 9" hidden
   row "Go to camera 1" = "1" hidden
   button "Usual keys of Go to camera 1" hidden
   row "Go to camera 2" = "2" hidden
@@ -282,16 +345,16 @@ panel "Settings"
   button "Usual keys of Go to camera 3" hidden
   row "Go to camera 4" = "4" hidden
   button "Usual keys of Go to camera 4" hidden
-  row "New text file …" hidden
-  button "Usual keys of New text file …" hidden
-  row "New folder …" hidden
-  button "Usual keys of New folder …" hidden
-  row "Rename the chosen file …" hidden
-  button "Usual keys of Rename the chosen file …" hidden
-  row "Move the chosen files …" hidden
-  button "Usual keys of Move the chosen files …" hidden
-  row "Delete the chosen files …" hidden
-  button "Usual keys of Delete the chosen files …" hidden
+  row "Go to camera 5" = "5" hidden
+  button "Usual keys of Go to camera 5" hidden
+  row "Go to camera 6" = "6" hidden
+  button "Usual keys of Go to camera 6" hidden
+  row "Go to camera 7" = "7" hidden
+  button "Usual keys of Go to camera 7" hidden
+  row "Go to camera 8" = "8" hidden
+  button "Usual keys of Go to camera 8" hidden
+  row "Go to camera 9" = "9" hidden
+  button "Usual keys of Go to camera 9" hidden
   row "Find in all files" = "Ctrl+Shift+F" hidden
   button "Usual keys of Find in all files" hidden
   row "Find where its name is used" hidden
@@ -314,6 +377,8 @@ panel "Settings"
   button "Usual keys of New quest …" hidden
   row "New fact …" hidden
   button "Usual keys of New fact …" hidden
+  row "New text file …" hidden
+  button "Usual keys of New text file …" hidden
   row "New script …" hidden
   button "Usual keys of New script …" hidden
   row "New mixer channel …" hidden
@@ -384,4 +449,7 @@ panel "Settings"
   button "Usual keys of Take back everything others changed" hidden
   row "Explain the selection" = "F1" hidden
   button "Usual keys of Explain the selection" hidden
-  text "Stored in cache/editor/keys.toml and prefs.toml, for all games of this folder" hidden
+  row "Empty object" = "Ctrl+Shift+N" hidden
+  button "Usual keys of Empty object" hidden
+  row "Empty child" = "Shift+Alt+N" hidden
+  button "Usual keys of Empty child" hidden

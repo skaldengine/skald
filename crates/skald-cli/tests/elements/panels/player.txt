@@ -1,8 +1,11 @@
 bar "Keys and options"
-  button "Scroll tabs right"
+  button "Library"
+  button "Close"
   button "Files"
   button "Close"
   button "Console"
+  button "Close"
+  button "Animation"
   button "Close"
   button "Find"
   button "Close"
@@ -16,14 +19,6 @@ bar "Keys and options"
   button "Close"
   button "Keys and options" on
   button "Close"
-  button "Tests"
-  button "Close"
-  button "Profiler"
-  button "Close"
-  button "Shaders"
-  button "Close" hidden
-  button "Movement" hidden
-  button "Animation" hidden
 panel "Keys and options"
   button "Keys" on
   button "Options"

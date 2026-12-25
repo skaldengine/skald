@@ -1,34 +1,20 @@
 bar "Console"
-  button "Scroll tabs right"
+  button "Library"
+  button "Close"
   button "Files"
   button "Close"
   button "Console" on
   button "Close"
-  button "Find"
+  button "Animation"
   button "Close"
-  button "Sequencer"
-  button "Close"
-  button "Story"
-  button "Close"
-  button "Scripts"
-  button "Close"
-  button "Sound"
-  button "Close"
-  button "Keys and options"
-  button "Close"
-  button "Tests"
-  button "Close"
-  button "Profiler"
-  button "Close"
-  button "Shaders"
-  button "Close" hidden
-  button "Movement" hidden
-  button "Animation" hidden
 panel "Console"
   field "Search the messages" = ""
-  text "0 errors"
-  text "0 warnings"
-  button "Infos" on
+  button "0 errors" on
+  button "0 warnings" on
+  button "0 info" on
+  button "Only messages of" = "Everybody"
+  button "Put equal messages into one line"
+  button "Pause the game on an error"
   button "Clear"
   field "Luau, for example: return world:find('hero').pos" = ""
   text "No messages. Errors in scripts and scenes appear here"

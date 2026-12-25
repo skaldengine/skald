@@ -89,6 +89,10 @@ fn a_model_goes_from_the_files_into_the_scene_and_back_as_a_prefab() {
     Project::cellar("carry").run("carry.json", &[]);
 }
 #[test]
+fn the_tools_and_layouts_answer_to_their_keys() {
+    Project::cellar("tools").run("tools.json", &[]);
+}
+#[test]
 fn every_panel_shows_what_it_did() {
     Project::new("panels", "story").run("panels.json", &[]);
 }

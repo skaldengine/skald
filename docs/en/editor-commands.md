@@ -107,8 +107,9 @@ Button::new("object.delete", "Delete")
 ```
 
 - `fill` turns the selection into arguments. `None` means that the button is grey.
+- `.id("make.empty")` gives a button a name of its own. It needs one if two buttons call the same command, or if a [profile](#profiles) has a key for it. Otherwise it is called like its command.
 - `.gap()` draws a line above it in the menu, `.toggle(f)` shows a check mark.
-- `run` may also name one of the older actions of the editor (`crates/skald-editor/src/action.rs`), such as `play.start`, as long as those exist.
+- `run` may also name one of the older actions of the editor (`crates/skald-editor/src/action.rs`), such as `play.start`, as long as those exist. A button with the name of such an action gives it keys that count in one window only.
 - A module lists its buttons as `BUTTONS`, and `LISTS` in `crates/skald-editor/src/buttons/mod.rs` names the modules. A test finds buttons whose command does not exist and keys that are taken twice.
 
 ### Contexts
@@ -127,6 +128,30 @@ The window with the focus is asked first whether a key means something to it, th
 | `game` | the picture of the running game |
 
 `cx.ed.keys.context` is the context of the window with the focus.
+
+### Profiles
+
+A profile says which keys count. `crates/skald-editor/src/keys/unity.toml` is the usual one. Your own are in the folder `keys` beside your other settings of Skald, one file each:
+
+```toml
+title = "My keys"
+
+[keys.global]
+"palette" = "Ctrl+K"
+"play.start" = ["Ctrl+P", "F5"]
+"tool.select" = ""
+
+[keys.scene]
+"edit.like_view" = "Ctrl+Shift+F"
+```
+
+Below `keys.<context>` stands the id of a button or command and its keys: one, several or none. What a profile does not name keeps the keys it has in the code. A test finds names that do not exist, keys used twice in one context, and commands that lose their key to another without getting a new one.
+
+| File | |
+|---|---|
+| `cache/editor/keys.toml` | the profile chosen and what was changed on top of it, in this project |
+| `cache/editor/windows.json` | how the windows stand right now |
+| `editor/layouts/<name>.json` in the game | layouts for everybody who works on it |
 
 ## Windows
 

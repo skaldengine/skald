@@ -1,8 +1,10 @@
 bar "Movement"
-  button "Scroll tabs right"
   button "Scroll tabs left"
+  button "Library" hidden
   button "Files" hidden
   button "Console" hidden
+  button "Animation"
+  button "Close"
   button "Find"
   button "Close"
   button "Sequencer"
@@ -23,8 +25,6 @@ bar "Movement"
   button "Close"
   button "Movement" on
   button "Close"
-  button "Animation"
-  button "Close" hidden
 panel "Movement"
   choice "Choose a movement graph" = "Choose a movement graph"
   button "New movement graph"
