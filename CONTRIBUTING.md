@@ -147,7 +147,7 @@ Whoever may push to the repository can let GitHub build and test, without a comp
 | What you do | What runs | Workflow |
 |---|---|---|
 | Push a branch `ci-<topic>` | **Fast**, on Linux with an ARM processor: format, sizes of files, the links of the website, a first look of the compiler that ends the run after a few minutes if there is a mistake, the tests of every crate that is changed or depends on a changed one, shaders if they are concerned. A new push cancels the run before | `fast.yml` |
-| Push a branch `full-<topic>`, open a pull request, or push to `main` | **Full**: every test on Windows and on Linux, all shaders, the [guides](#change-the-documentation) followed to the letter, and on Windows the engine is packed and a game is made, checked and played with it outside of the repository | `full.yml` |
+| Push a branch `full-<topic>` or open a pull request. For `main`, once an hour if it has changed, and before every nightly | **Full**: every test on Windows and on Linux, all shaders, the [guides](#change-the-documentation) followed to the letter, and on Windows the engine is packed and a game is made, checked and played with it outside of the repository | `full.yml` |
 | Nothing, once a night | **Packages**: the finished engine and the servers for Windows and Linux, each tried out. If all is green, the full run too, they become the prerelease [`nightly`](https://github.com/skaldengine/skald/releases/tag/nightly). Nothing runs if nothing has changed | `packages.yml` |
 | `gh workflow run full.yml --ref BRANCH`, also with `packages.yml` | The same by hand. Only `main` becomes a nightly | |
 | `gh workflow run pictures.yml --ref BRANCH` | Pictures of small games, drawn by the processor instead of a graphics card. `-f as=hd620` plays an [old card](docs/en/graphics-cards.md#play-an-old-card), `-f validate=true` lists the messages of the validation layer | `pictures.yml` |
@@ -165,9 +165,11 @@ gh run view NUMBER --log-failed          # only what failed
 
 If *Format* failed, run `cargo fmt --all`. If only the full run fails, look whether it is the job on Windows: paths, line ends and open files behave differently there.
 
+**Try the engine of a commit.** Every full run keeps the packed engine for Windows for five days, also if a test failed: `gh run download NUMBER --name skald-windows-COMMIT`, or at the bottom of the page of the run. It is a build for tests, not a release.
+
 **Why it is fast.** After every push to `main` the workflow `cache.yml` compiles all tests and keeps them, and the fast runs of all branches begin with them. The less your branch lags behind `main`, the less is compiled: merge `main` into it now and then. Cargo takes a file for changed when it is newer than the build, and on GitHub every file is new. `scripts/ci/stamp.py` therefore gives each file whose content is still the same an old date, and only changed crates and those that depend on them are compiled again. The kept files also hold what the compiler needs to build only the changed functions of a crate. The profile `fast` in `Cargo.toml` is `release` without debug information. `skald-read` is always among the tested crates: its tests ask a crate of others for more than the engine does, and without it Cargo would build that crate once more. A new version of Rust makes the first run after it slow, and so does a new dependency of a crate that many others need. `scripts/ci/tests.py` runs several test programs at the same time, and the result names the slowest tests.
 
-**A red full run gives way.** Only one full run of `main` runs at a time. As soon as one of its jobs has failed and a newer commit waits, `scripts/ci/give_way.py` stops it.
+**A red full run gives way.** `main` is not tested after every push but once an hour, so that branches get the machines. `gh workflow run full.yml --ref main` does it at once. Only one full run of `main` runs at a time. As soon as one of its jobs has failed and a newer commit waits, `scripts/ci/give_way.py` stops it.
 
 ## Change the documentation
 

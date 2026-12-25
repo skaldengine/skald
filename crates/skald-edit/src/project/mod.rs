@@ -111,7 +111,7 @@ impl Project {
         Ok(all)
     }
     pub fn create(&mut self, file: &str) -> Result<()> {
-        let known = [".toml", ".talk", ".luau", ".slang"].iter().any(|e| file.ends_with(e));
+        let known = [".toml", ".talk", ".luau", ".slang", ".lock"].iter().any(|e| file.ends_with(e));
         ensure!(known && !file.contains(['\\', ':']), "'{file}' has to be a path like scenes/x/rocks.toml");
         ensure!(!file.split('/').any(|p| p.is_empty() || p == ".."), "'{file}' has to stay inside the game folder");
         within(&self.game, file)?;

@@ -3,6 +3,7 @@ name: Website
 on:
   push:
     branches: [main]
+    paths: ["docs/**", "site/**", "scripts/site*.py", README.md, .github/workflows/pages.yml]
   workflow_dispatch:
 
 permissions:
