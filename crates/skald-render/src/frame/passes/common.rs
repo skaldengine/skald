@@ -4,7 +4,6 @@ use skald_gpu::{Gpu, Pipelines};
 use std::sync::Arc;
 
 pub struct Common {
-    pub(crate) geometry: geometry::Geometry,
     pub(crate) figures: figures::Figures,
     pub(crate) lamps: Store,
     pub(crate) sky: sky::Sky,
@@ -34,7 +33,6 @@ pub struct Common {
 impl Common {
     pub fn new(gpu: &Arc<Gpu>, pl: &mut Pipelines) -> Result<Self> {
         Ok(Self {
-            geometry: geometry::Geometry::new(gpu, pl)?,
             figures: figures::Figures::new(pl),
             lamps: Store::new(gpu, pl)?,
             sky: sky::Sky::new(gpu, pl)?,

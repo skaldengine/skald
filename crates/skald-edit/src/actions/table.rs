@@ -1,8 +1,9 @@
-use super::{Action, Arg, Effect, Kind, history, known};
+use super::{Action, Arg, Effect, Kind, component, history, known, object, prefab, scene};
 use Effect::{Changes, Reads};
 
 const ADDRESS: &str = "An object: its path, car/*, car/**, tag:tree, model:lamp, has:light or file.toml:12";
 const WHAT: Arg = Arg::must("what", Kind::Address, ADDRESS);
+const SOME: Arg = Arg::must("what", Kind::Addresses, ADDRESS);
 const WITH: Arg = Arg::may("with", Kind::Pairs, "Keys and their values");
 
 pub static ALL: &[Action] = &[
@@ -13,9 +14,10 @@ pub static ALL: &[Action] = &[
             Arg::may("what", Kind::Address, ADDRESS),
             Arg::flag("depth", Kind::Number, "How many levels deep"),
             Arg::flag("limit", Kind::Number, "At most this many"),
+            Arg::flag("full", Kind::YesNo, "Also the parts of prefabs"),
         ],
         effect: Reads,
-        run: None,
+        run: Some(object::list),
     },
     Action {
         name: "object.get",
@@ -26,7 +28,7 @@ pub static ALL: &[Action] = &[
             Arg::flag("world", Kind::YesNo, "Places in the world instead of below the parent"),
         ],
         effect: Reads,
-        run: None,
+        run: Some(object::get),
     },
     Action {
         name: "object.add",
@@ -40,7 +42,7 @@ pub static ALL: &[Action] = &[
             Arg::flag("after", Kind::Address, "Directly after this sibling"),
         ],
         effect: Changes,
-        run: None,
+        run: Some(object::add),
     },
     Action {
         name: "object.set",
@@ -52,27 +54,27 @@ pub static ALL: &[Action] = &[
             WITH,
         ],
         effect: Changes,
-        run: None,
+        run: Some(object::set),
     },
     Action {
         name: "object.unset",
         help: "Take a key away, so that its default or the value of the prefab counts again",
         args: &[WHAT, Arg::must("key", Kind::Text, "For example light.power")],
         effect: Changes,
-        run: None,
+        run: Some(object::unset),
     },
     Action {
         name: "object.rename",
         help: "Rename an object and adapt the keys that name it",
         args: &[WHAT, Arg::must("name", Kind::Text, "The new name without the path")],
         effect: Changes,
-        run: None,
+        run: Some(object::rename),
     },
     Action {
         name: "object.move",
         help: "Put objects below another one, to another position or into another file",
         args: &[
-            WHAT,
+            SOME,
             Arg::flag("to", Kind::Address, "The new parent"),
             Arg::flag("root", Kind::YesNo, "Take it out of its parent"),
             Arg::flag("before", Kind::Address, "Directly before this sibling"),
@@ -81,19 +83,19 @@ pub static ALL: &[Action] = &[
             Arg::flag("file", Kind::Text, "Another file of the same scene"),
         ],
         effect: Changes,
-        run: None,
+        run: Some(object::shift),
     },
     Action {
         name: "object.copy",
         help: "Copy objects with everything below them",
         args: &[
-            WHAT,
+            SOME,
             Arg::flag("count", Kind::Number, "How many copies"),
             Arg::flag("step", Kind::Vector, "From one copy to the next, in metres"),
             Arg::flag("to", Kind::Address, "The parent of the copies"),
         ],
         effect: Changes,
-        run: None,
+        run: Some(object::copy),
     },
     Action {
         name: "object.group",
@@ -103,21 +105,21 @@ pub static ALL: &[Action] = &[
             Arg::must("name", Kind::Text, "The name of the new parent"),
         ],
         effect: Changes,
-        run: None,
+        run: Some(object::group),
     },
     Action {
         name: "object.delete",
         help: "Delete objects with everything below them",
-        args: &[WHAT],
+        args: &[SOME],
         effect: Changes,
-        run: None,
+        run: Some(object::delete),
     },
     Action {
         name: "object.keep",
         help: "Write values of the running game into the file",
-        args: &[WHAT, Arg::may("with", Kind::Pairs, "The running values, filled in by the editor and the dev mode")],
+        args: &[SOME, Arg::may("with", Kind::Pairs, "The running values, filled in by the editor and the dev mode")],
         effect: Changes,
-        run: None,
+        run: Some(object::keep),
     },
     Action {
         name: "component.list",
@@ -131,14 +133,14 @@ pub static ALL: &[Action] = &[
         help: "Give objects a component",
         args: &[WHAT, Arg::must("name", Kind::Text, "The component"), WITH],
         effect: Changes,
-        run: None,
+        run: Some(component::add),
     },
     Action {
         name: "component.remove",
         help: "Take a component away from objects",
         args: &[WHAT, Arg::must("name", Kind::Text, "The component")],
         effect: Changes,
-        run: None,
+        run: Some(component::remove),
     },
     Action {
         name: "component.new",
@@ -148,14 +150,14 @@ pub static ALL: &[Action] = &[
             Arg::flag("like", Kind::Text, "Start with a copy of this component"),
         ],
         effect: Changes,
-        run: None,
+        run: Some(component::new),
     },
     Action {
         name: "prefab.make",
         help: "Turn an object into a prefab and leave an instance in its place",
         args: &[WHAT, Arg::must("name", Kind::Text, "The name of the prefab")],
         effect: Changes,
-        run: None,
+        run: Some(prefab::make),
     },
     Action {
         name: "prefab.variant",
@@ -165,14 +167,14 @@ pub static ALL: &[Action] = &[
             Arg::must("name", Kind::Text, "The name of the new one"),
         ],
         effect: Changes,
-        run: None,
+        run: Some(prefab::variant),
     },
     Action {
         name: "prefab.changes",
         help: "Show in what an instance differs from its prefab",
         args: &[WHAT],
         effect: Reads,
-        run: None,
+        run: Some(prefab::changes),
     },
     Action {
         name: "prefab.apply",
@@ -183,21 +185,21 @@ pub static ALL: &[Action] = &[
             Arg::flag("to", Kind::Text, "A prefab farther up instead of the next one"),
         ],
         effect: Changes,
-        run: None,
+        run: Some(prefab::apply),
     },
     Action {
         name: "prefab.revert",
         help: "Take back what differs from the prefab",
         args: &[WHAT, Arg::may("key", Kind::Text, "Only this key")],
         effect: Changes,
-        run: None,
+        run: Some(prefab::revert),
     },
     Action {
         name: "prefab.unpack",
         help: "Replace an instance by its objects",
         args: &[WHAT, Arg::flag("all", Kind::YesNo, "Also the prefabs inside")],
         effect: Changes,
-        run: None,
+        run: Some(prefab::unpack),
     },
     Action {
         name: "edit.undo",
@@ -218,20 +220,23 @@ pub static ALL: &[Action] = &[
         help: "Put the files of a scene into one order: children behind their parents",
         args: &[Arg::may("name", Kind::Text, "The scene")],
         effect: Changes,
-        run: None,
+        run: Some(scene::format),
     },
     Action {
         name: "scene.split",
         help: "Spread a long scene over several files",
-        args: &[Arg::may("name", Kind::Text, "The scene")],
+        args: &[
+            Arg::may("name", Kind::Text, "The scene"),
+            Arg::flag("lines", Kind::Number, "A file longer than this is split, usually 500"),
+        ],
         effect: Changes,
-        run: None,
+        run: Some(scene::split),
     },
     Action {
         name: "scene.list",
         help: "List the files of a scene",
         args: &[Arg::may("name", Kind::Text, "The scene")],
         effect: Reads,
-        run: None,
+        run: Some(scene::list),
     },
 ];

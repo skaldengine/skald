@@ -57,6 +57,7 @@ impl Script {
         component::register(&lua, &a.packs, &files)?;
         lua.globals().set_safeenv(true);
         lua.set_compiler(code::plain());
+        #[cfg(not(target_family = "wasm"))]
         lua.enable_jit(std::env::var_os("SKALD_JIT").is_none_or(|v| v != "0"));
         let watch = Watch::new(&lua);
         lua.globals().raw_set("_late", watch.late(&lua)?)?;

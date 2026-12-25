@@ -27,9 +27,10 @@ impl Rare {
 impl Passes {
     pub(crate) fn rare(&self, r: Rare) -> impl Iterator<Item = Pipe> + use<> {
         let marked = r.decals || r.contact;
-        let mut all = vec![];
-        all.extend(self.geometry.rare(marked, r.rich));
-        all.extend(self.rays.iter().flat_map(|p| p.lighting.rare()).filter(|_| r.decals || r.clear));
+        let mut all: Vec<Pipe> = vec![];
+        let Some(p) = &self.rays else { return all.into_iter() };
+        all.extend(p.geometry.rare(marked, r.rich));
+        all.extend(p.lighting.rare().filter(|_| r.decals || r.clear));
         all.extend(self.glass.rare().into_iter().filter(|_| r.clear));
         all.extend(self.water.rare().filter(|_| r.water));
         all.into_iter()
@@ -40,9 +41,14 @@ impl Renderer {
         let res = &self.res;
         if v.land.is_some() || res.own.grounds() {
             let (stuck, own) = (res.has_decals() || v.plan.is_some(), res.own.grounds() || res.own.stickers());
-            self.passes.geometry.want_land(&mut self.pipelines, stuck, own)?;
+            if let Some(r) = &mut self.passes.rays {
+                r.geometry.want_land(&mut self.pipelines, stuck, own)?;
+            }
         }
         self.passes.want_own(&mut self.pipelines, v, res)?;
+        if self.passes.rays.is_none() {
+            return Ok(());
+        }
         let need = Rare {
             decals: res.has_decals() || !v.decals.is_empty() || v.instances.iter().any(|i| i.decals.is_some()),
             contact: v.env.contact.is_some(),
