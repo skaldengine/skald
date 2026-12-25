@@ -1,6 +1,7 @@
 //! Fertig Geschriebenes an die Stelle der alten Datei setzen: Spielstände und Einstellungen.
 use std::{
-    io::{ErrorKind, Result},
+    fs::File,
+    io::{ErrorKind, Result, Write},
     path::Path,
     time::Duration,
 };
@@ -15,6 +16,18 @@ pub fn replace(from: &Path, to: &Path) -> Result<()> {
         }
     }
     std::fs::rename(from, to)
+}
+pub fn save(p: &Path, b: &[u8]) -> Result<()> {
+    p.parent().map_or(Ok(()), std::fs::create_dir_all)?;
+    let tmp = p.with_extension("tmp");
+    let write = || {
+        let mut f = File::create(&tmp)?;
+        f.write_all(b)?;
+        f.sync_all()?;
+        drop(f);
+        replace(&tmp, p)
+    };
+    write().inspect_err(|_| drop(std::fs::remove_file(&tmp)))
 }
 
 #[cfg(test)]
@@ -31,6 +44,20 @@ mod tests {
         replace(&new, &old).unwrap();
         assert!(std::fs::read_to_string(&old).unwrap() == "2" && !new.exists());
         assert_eq!(replace(&new, &old).unwrap_err().kind(), ErrorKind::NotFound);
+        std::fs::remove_dir_all(d).unwrap();
+    }
+    #[test]
+    fn a_file_is_saved_whole_or_the_old_one_stays() {
+        let d = std::env::temp_dir().join(format!("skald-save-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        let p = d.join("deeper/a.json");
+        save(&p, b"1").unwrap();
+        save(&p, b"22").unwrap();
+        assert_eq!(std::fs::read(&p).unwrap(), b"22");
+        assert_eq!(std::fs::read_dir(d.join("deeper")).unwrap().count(), 1);
+        std::fs::create_dir(p.with_extension("tmp")).unwrap();
+        assert!(save(&p, b"333").is_err());
+        assert_eq!(std::fs::read(&p).unwrap(), b"22");
         std::fs::remove_dir_all(d).unwrap();
     }
 }

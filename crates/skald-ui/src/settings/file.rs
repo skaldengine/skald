@@ -66,12 +66,7 @@ impl Settings {
     }
     /// Erst daneben schreiben, dann umbenennen: ein Absturz lässt die alte Datei stehen
     pub fn write(&self, p: &Path) -> Result<()> {
-        if let Some(d) = p.parent() {
-            std::fs::create_dir_all(d)?;
-        }
-        let tmp = p.with_extension("tmp");
-        std::fs::write(&tmp, self.text()?)?;
-        Ok(skald_files::replace(&tmp, p)?)
+        Ok(skald_files::save(p, self.text()?.as_bytes())?)
     }
     pub(super) fn text(&self) -> Result<String> {
         let mut t = Table::new();
