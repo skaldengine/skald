@@ -53,11 +53,12 @@ impl Renderer {
     /// Zwischenbilder des letzten Bildes holen. Wartet auf die Karte.
     pub fn seen(&self) -> Result<Seen> {
         let t = self.t.as_ref().context("no frame has been rendered yet")?;
+        let g = t.rays.as_ref().context("this frame has no images of surfaces")?;
         let cur = (self.n.wrapping_sub(1) & 1) as usize;
         let [w, h] = t.res;
         let n = (w * h) as usize;
         let images: [(&Image, usize); 5] =
-            [(&t.vis, 4), (&t.depth[cur], 4), (&t.normal[cur], 8), (&t.albedo, 4), (&t.work[1][2], 4)];
+            [(&t.vis, 4), (&t.depth[cur], 4), (&g.normal[cur], 8), (&g.albedo, 4), (&g.work[1][2], 4)];
         let list = self.passes.visible();
         let cmd = self.gpu.begin()?;
         let hold = |size: usize| self.gpu.buffer("seen", size as u64, gpu_location_readback());

@@ -8,7 +8,7 @@ mod plan;
 mod rows;
 mod shade;
 
-use super::{Ctx, eye::Eye, figures::Skins, pipes::meshed};
+use super::{Ctx, RayImages, eye::Eye, figures::Skins, pipes::meshed};
 use crate::{GroomDesc, I_UNSEEN, Instance, Level, Resources, View};
 use anyhow::Result;
 use coat::Wardrobe;
@@ -242,13 +242,13 @@ impl Hair {
         Ok(())
     }
     /// Nach der Geometrie, vor dem Licht
-    pub fn record(&mut self, cmd: &mut Cmd, gpu: &Gpu, x: &Ctx) -> Result<()> {
+    pub fn record(&mut self, cmd: &mut Cmd, gpu: &Gpu, x: &Ctx, g: &RayImages) -> Result<()> {
         let (Some(job), t) = (&self.job, x.t) else { return Ok(()) };
         if self.ids.as_ref().is_none_or(|i| [i.w(), i.h()] != t.res) {
             self.ids = Some(gpu.image(&ImageDesc::d2("hair", vk::Format::R32_UINT, t.res[0], t.res[1]).color())?);
         }
         let (Some(ids), Some(args)) = (&self.ids, &job.args) else { return Ok(()) };
-        let push = HairPush::new(x, job.all, ids.tex, self.shade.tex());
+        let push = HairPush::new(x, g, job.all, ids.tex, self.shade.tex());
         let (p, pl) = (&self.pipes, x.pl);
         let run = |cmd: &Cmd, pipe: Pipe, n: usize, first: u32, count: u32| {
             let q = HairPush { n: n as u32, first, count, ..push };
@@ -286,15 +286,15 @@ impl Hair {
                 }
             });
             cmd.sampled(&[ids, &t.depth[x.cur]]);
-            cmd.storage(&[&t.albedo, &t.normal[x.cur], &t.material, &t.motion, &t.emissive]);
+            cmd.storage(&g.surface(&t.motion, x.cur));
             cmd.dispatch_px(pl.get(p.resolve), &push, t.res[0], t.res[1]);
             self.shade.draw(cmd, x, job, &push);
         });
         Ok(())
     }
     /// Nach dem Entrauschen: Schatten der Haare aufeinander und auf der Haut
-    pub fn shade(&self, cmd: &mut Cmd, x: &Ctx) {
+    pub fn shade(&self, cmd: &mut Cmd, x: &Ctx, g: &RayImages) {
         let Some(job) = &self.job else { return };
-        self.shade.apply(cmd, x, job, &HairPush::new(x, job.all, 0, self.shade.tex()));
+        self.shade.apply(cmd, x, g, job, &HairPush::new(x, g, job.all, 0, self.shade.tex()));
     }
 }
