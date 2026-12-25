@@ -46,8 +46,7 @@ pub fn run(p: &mut Project, name: &str, items: &[Item], more: Value) -> Result<A
     args.0.insert("scene".into(), file.into());
     let one = ["prefab.", "object.rename"].iter().any(|n| name.starts_with(n));
     ensure!(!one || words.len() == 1, "select one object for this");
-    let what = if one { words.into_iter().next().unwrap_or_default().into() } else { Value::from(words) };
-    args.0.insert("what".into(), what);
+    args.0.insert("what".into(), words.join(",").into());
     p.act(name, &args)
 }
 pub fn found(p: &Project, file: &str, answer: &Answer) -> Vec<Item> {
