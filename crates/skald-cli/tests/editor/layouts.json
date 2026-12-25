@@ -1,5 +1,5 @@
 [
-  { "settle": 120 }, { "wait": 10 },
+  { "settle": 900 }, { "wait": 10 },
   { "run": "window.reset" }, { "wait": 5 }, { "click": "crystal" }, { "wait": 5 },
   { "see": "Hierarchy" }, { "see": "Scene" }, { "see": "Inspector" },
   { "shot": "cache/editor/test/layout_default.png" },

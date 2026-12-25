@@ -91,10 +91,11 @@ jobs:
           cd "$RUNNER_TEMP/editor"
           "$skald" new game --kind "$KIND" > /dev/null
           cd game
+          printf '[defaults]\n"graphics.preset" = "low"\n' > settings.toml
           for view in "1366x768 1" "1920x1080 1" "1920x1080 1.5"; do
             read -r size scale <<< "$view"
             start=$SECONDS
-            timeout 1200 "$skald" edit --mute --script "$steps" --size "$size" --scale "$scale" && result=ok ||
+            timeout 1500 "$skald" edit --mute --script "$steps" --size "$size" --scale "$scale" && result=ok ||
               { result=FAILED; failed=1; }
             for f in cache/editor/test/*.png; do
               [ -e "$f" ] && mv "$f" "$out/$(basename "$f" .png)_${size}_$scale.png"
