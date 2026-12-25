@@ -165,6 +165,8 @@ gh run view NUMBER --log-failed          # only what failed
 
 If *Format* failed, run `cargo fmt --all`. If only the full run fails, look whether it is the job on Windows: paths, line ends and open files behave differently there.
 
+**Try the engine of a commit.** Every full run keeps the packed engine for Windows for five days, also if a test failed: `gh run download NUMBER --name skald-windows-COMMIT`, or at the bottom of the page of the run. It is a build for tests, not a release.
+
 **Why it is fast.** After every push to `main` the workflow `cache.yml` compiles all tests and keeps them, and the fast runs of all branches begin with them. The less your branch lags behind `main`, the less is compiled: merge `main` into it now and then. Cargo takes a file for changed when it is newer than the build, and on GitHub every file is new. `scripts/ci/stamp.py` therefore gives each file whose content is still the same an old date, and only changed crates and those that depend on them are compiled again. The kept files also hold what the compiler needs to build only the changed functions of a crate. The profile `fast` in `Cargo.toml` is `release` without debug information. `skald-read` is always among the tested crates: its tests ask a crate of others for more than the engine does, and without it Cargo would build that crate once more. A new version of Rust makes the first run after it slow, and so does a new dependency of a crate that many others need. `scripts/ci/tests.py` runs several test programs at the same time, and the result names the slowest tests.
 
 **A red full run gives way.** Only one full run of `main` runs at a time. As soon as one of its jobs has failed and a newer commit waits, `scripts/ci/give_way.py` stops it.
