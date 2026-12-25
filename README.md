@@ -108,7 +108,7 @@ Save either file and the running game shows it. Misspell a key and Skald names t
 
 ## Quick start
 
-**1. Get the engine.** Unpack [skald-0.2.1-windows-x86_64.zip](https://github.com/vibec-studios/skald/releases/download/v0.2.1/skald-0.2.1-windows-x86_64.zip) anywhere and leave its files together. It needs no installation, no Rust and no Vulkan SDK. The program is not signed, so Windows may warn at the first start: choose "More info", then "Run anyway".
+**1. Get the engine.** Unpack [skald-0.2.2-windows-x86_64.zip](https://github.com/vibec-studios/skald/releases/download/v0.2.2/skald-0.2.2-windows-x86_64.zip) anywhere and leave its files together. It needs no installation, no Rust and no Vulkan SDK. The program is not signed, so Windows may warn at the first start: choose "More info", then "Run anyway".
 
 Prefer a mouse? Double-click `skald.exe`: the editor opens, and **New project** sets up a game. Everything below also works from a terminal.
 

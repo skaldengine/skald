@@ -2,4 +2,4 @@
 # Every `now` has to stand in its file exactly once, CI checks it. Whoever changes such a sentence changes it here too.
 version = "0.3.0"
 what = "release 0.3.0"
-old = '(?<![\d.])0\.2\.1\b|next version'
+old = '(?<![\d.])0\.2\.2\b|next version'
