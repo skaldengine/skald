@@ -239,6 +239,12 @@ fn a_new_folder_and_notes_about_what_nobody_can_see() {
     assert!(p.make_folder("prefabs/Town").is_err());
     p.undo().unwrap();
     assert_eq!(all(&g), before);
+    p.rename_asset(skald_edit::Named::Prefab, "yard/cart", "yard/wagon", &[]).unwrap();
+    p.save().unwrap();
+    assert!(!p.unsaved().contains_key("prefabs/yard/cart.toml"));
+    p.undo().unwrap();
+    p.save().unwrap();
+    assert_eq!(all(&g), before);
     let plan = to(&p, "sounds/step_1.wav", "sounds/boot_1.wav");
     assert!(plan.notes[0].contains("versions of the sound step"));
 }

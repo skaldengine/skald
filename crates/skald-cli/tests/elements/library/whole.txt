@@ -1,0 +1,67 @@
+bar "Library"
+  button "Scroll tabs right"
+  button "Library" on
+  button "Close"
+  button "Console"
+  button "Close"
+  button "Find"
+  button "Close"
+  button "Sequencer"
+  button "Close"
+  button "Story"
+  button "Close"
+  button "Files"
+  button "Close"
+  button "Scripts"
+  button "Close"
+  button "Sound"
+  button "Close"
+  button "Keys and options"
+  button "Close"
+  button "Tests"
+  button "Close"
+  button "Profiler"
+  button "Close" hidden
+  button "Shaders" hidden
+  button "Movement" hidden
+  button "Animation" hidden
+panel "Library"
+  row "Everything" = "148" on
+  row "Models" = "2"
+  row "Sprites" = "0"
+  row "Prefabs" = "1"
+  row "Characters" = "0"
+  row "Materials" = "2"
+  row "Textures" = "3"
+  row "Effects" = "140"
+  row "Sounds" = "0"
+  row "Skies" = "0"
+  field "Search the library" = ""
+  slider "Size of the pictures" = "104"
+  tile "cube"
+  tile "plain"
+  tile "shelf"
+  tile "cube"
+  tile "ground"
+  tile "paint"
+  tile "steel"
+  tile "ash"
+  tile "aura"
+  tile "blood"
+  tile "brazier"
+  tile "brocken"
+  tile "bubbles"
+  tile "bullet"
+  tile "burning"
+  tile "candle"
+  tile "casing"
+  tile "charge"
+  tile "chimney" hidden
+  tile "crash" hidden
+  tile "crumble" hidden
+  tile "drip" hidden
+  tile "embers" hidden
+  tile "exhaust" hidden
+  tile "flamme" hidden
+  tile "flies" hidden
+  tile "forge" hidden

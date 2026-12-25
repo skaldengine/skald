@@ -20,7 +20,7 @@ impl Project {
     }
     /// Texte aller Dateien, die anders sind als auf der Platte
     pub fn unsaved(&self) -> BTreeMap<String, Arc<str>> {
-        let dirty = self.files.iter().filter(|(_, f)| f.dirty());
+        let dirty = self.files.iter().filter(|(_, f)| f.dirty() && !(f.is_gone() && f.disk.is_none()));
         dirty.map(|(n, f)| (n.clone(), f.text().into())).collect()
     }
     /// Das Ding im Text zu einer Herkunft aus der Welt, auch wenn es seither bewegt wurde. `row` ist `Entity::row`.
