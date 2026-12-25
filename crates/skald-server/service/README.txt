@@ -15,4 +15,4 @@ In a container
   docker compose up -d
 
 Open UDP port {port} in the firewall. Everything step by step:
-https://vibec-studios.github.io/skald/docs/your-own-server.html
+https://skaldengine.github.io/skald/docs/your-own-server.html

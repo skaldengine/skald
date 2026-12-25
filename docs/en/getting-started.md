@@ -20,7 +20,7 @@ Some names in the file formats and the scripting API are German. This documentat
 
 ## Get Skald
 
-The engine is one folder. Unpack [skald-0.2.1-windows-x86_64.zip](https://github.com/vibec-studios/skald/releases/download/v0.2.1/skald-0.2.1-windows-x86_64.zip) anywhere and leave its files together. It contains everything, also the shader compiler and the program for finished games.
+The engine is one folder. Unpack [skald-0.2.1-windows-x86_64.zip](https://github.com/skaldengine/skald/releases/download/v0.2.1/skald-0.2.1-windows-x86_64.zip) anywhere and leave its files together. It contains everything, also the shader compiler and the program for finished games.
 
 In Windows: right click on the ZIP, *Extract All …*. In the new folder is a folder `skald-0.2.1-windows-x86_64`. Move it to a place where it can stay and give it a short name. This page takes `C:\Skald`, so that the program is `C:\Skald\skald.exe`. Do not start it from inside the ZIP.
 
@@ -354,7 +354,7 @@ Skald is written in Rust. You need this only to change the engine itself, or to 
 On Windows, in PowerShell:
 
 ```powershell
-git clone https://github.com/vibec-studios/skald
+git clone https://github.com/skaldengine/skald
 cd skald
 powershell -ExecutionPolicy Bypass -File scripts/setup.ps1
 cargo build --release

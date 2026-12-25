@@ -9,8 +9,8 @@ from pathlib import Path
 from site_markdown import esc, highlight, markdown
 
 ROOT = Path(__file__).resolve().parent.parent
-REPO = "https://github.com/vibec-studios/skald"
-URL = "https://vibec-studios.github.io/skald/"
+REPO = "https://github.com/skaldengine/skald"
+URL = "https://skaldengine.github.io/skald/"
 NAV = [
     ("Begin", [
         "getting-started", "kinds-of-games", "first-place", "first-3d-game", "first-character", "first-story-game",

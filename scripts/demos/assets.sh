@@ -6,7 +6,7 @@ cd "$(dirname "$0")/../.."
 case "$(uname -s)" in
     MINGW*|MSYS*|CYGWIN*) exec powershell -NoProfile -ExecutionPolicy Bypass -File scripts/demos/assets.ps1 ;;
 esac
-base=https://github.com/vibec-studios/skald/releases/download/v0.0.1
+base=https://github.com/skaldengine/skald/releases/download/v0.0.1
 command -v unzip >/dev/null || { echo "unzip is missing" >&2; exit 1; }
 mkdir -p cache/download
 curl -fL --retry 5 -o cache/download/SHA256SUMS "$base/SHA256SUMS"

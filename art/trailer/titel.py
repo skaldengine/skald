@@ -111,7 +111,7 @@ TEXTE = [  # Name, Beginn, Ende, Zeilen, x, y, mittig
         104.0,
         [
             ("SKALD", 210, "titel", 40, HELL, 0),
-            ("0.0.1  ·  github.com/vibec-studios/skald", 58, "text", 2, HELL, 118),
+            ("0.0.1  ·  github.com/skaldengine/skald", 58, "text", 2, HELL, 118),
             ("Rendered in engine, frame by frame, above real-time settings.", 38, "text", 1, GRAU, 86),
         ],
         W // 2,

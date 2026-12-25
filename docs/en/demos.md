@@ -16,8 +16,8 @@ What `skald example` prints for each of them: the name, the space it takes, one 
 ```text
 winterwacht (its texts 15 MB, models and textures 5 GB together with weltenflug)
   A short story with one boss fight in the snow
-    To play:   skald-winterwacht.zip from https://github.com/vibec-studios/skald/releases/tag/v0.0.1
-    To change: clone https://github.com/vibec-studios/skald and run scripts/demos/assets.ps1 (Linux: assets.sh) there
+    To play:   skald-winterwacht.zip from https://github.com/skaldengine/skald/releases/tag/v0.0.1
+    To change: clone https://github.com/skaldengine/skald and run scripts/demos/assets.ps1 (Linux: assets.sh) there
 ```
 
 | You want to | Do this | On the disk |
@@ -30,7 +30,7 @@ winterwacht (its texts 15 MB, models and textures 5 GB together with weltenflug)
 
 ## Only play
 
-Download `skald-winterwacht.zip`, or both parts of `skald-weltenflug`, from the [release](https://github.com/vibec-studios/skald/releases/tag/v0.0.1). Unpack both parts into the same folder. The games run without Rust and without the repository. Klamm is newer than the release.
+Download `skald-winterwacht.zip`, or both parts of `skald-weltenflug`, from the [release](https://github.com/skaldengine/skald/releases/tag/v0.0.1). Unpack both parts into the same folder. The games run without Rust and without the repository. Klamm is newer than the release.
 
 ## Run from the repository
 
@@ -124,7 +124,7 @@ Its bots are worth reading too, because each of them guards something that broke
 `winterwacht` and `weltenflug` share their models, textures and sounds in `cache/art`. These files are too large for the repository. Without them the demos cannot start.
 
 <!-- ASSETS -->
-The [release](https://github.com/vibec-studios/skald/releases/tag/v0.0.1) contains them, and a script downloads and unpacks them into `cache/art` (3.2 GB to download, 5 GB unpacked):
+The [release](https://github.com/skaldengine/skald/releases/tag/v0.0.1) contains them, and a script downloads and unpacks them into `cache/art` (3.2 GB to download, 5 GB unpacked):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/demos/assets.ps1     # Linux: scripts/demos/assets.sh

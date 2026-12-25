@@ -6,7 +6,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for reporting this. One problem per report, please. A crash, a black picture or anything to do with the graphics card has [its own form](https://github.com/vibec-studios/skald/issues/new?template=2-graphics.yml).
+        Thank you for reporting this. One problem per report, please. A crash, a black picture or anything to do with the graphics card has [its own form](https://github.com/skaldengine/skald/issues/new?template=2-graphics.yml).
   - type: textarea
     id: what
     attributes:
@@ -89,5 +89,5 @@ body:
       options:
         - label: I looked for an open issue about the same thing
           required: true
-        - label: It is not in the [known limitations](https://vibec-studios.github.io/skald/docs/limitations.html)
+        - label: It is not in the [known limitations](https://skaldengine.github.io/skald/docs/limitations.html)
           required: true

@@ -8,7 +8,7 @@ body:
     attributes:
       label: Page
       description: The address of the page and the heading, or what you searched for without finding it
-      placeholder: https://vibec-studios.github.io/skald/docs/lights.html
+      placeholder: https://skaldengine.github.io/skald/docs/lights.html
     validations:
       required: true
   - type: dropdown

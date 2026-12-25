@@ -3,7 +3,7 @@
 # Usage: powershell -ExecutionPolicy Bypass -File scripts/demos/assets.ps1
 $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
-$base = "https://github.com/vibec-studios/skald/releases/download/v0.0.1"
+$base = "https://github.com/skaldengine/skald/releases/download/v0.0.1"
 $root = Split-Path (Split-Path $PSScriptRoot -Parent) -Parent
 $tmp = Join-Path $root "cache\download"
 New-Item -ItemType Directory -Force $tmp | Out-Null

@@ -336,6 +336,6 @@ The port has to be open for **UDP**, not TCP. Most tests in a browser look at TC
 2. Make it small. `skald new trial --kind empty`, add only what is needed to see the problem. Half of all problems are gone before the last step.
 3. `skald rewind 3` and `skald replay` show the same moment as often as you like.
 4. Look into [Known limitations](limitations.md). It may be missing on purpose.
-5. Report it. `skald doctor --report` writes [one file](graphics-cards.md#a-report-from-somebody-elses-computer) with everything about the card and the last crash, without your name. Nothing is sent. [CONTRIBUTING.md](https://github.com/vibec-studios/skald/blob/main/CONTRIBUTING.md) says what else helps.
+5. Report it. `skald doctor --report` writes [one file](graphics-cards.md#a-report-from-somebody-elses-computer) with everything about the card and the last crash, without your name. Nothing is sent. [CONTRIBUTING.md](https://github.com/skaldengine/skald/blob/main/CONTRIBUTING.md) says what else helps.
 
 The words of the engine are explained in the [glossary](glossary.md).

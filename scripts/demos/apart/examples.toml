@@ -23,6 +23,6 @@ name = "labor"
 about = "The laboratory: one scene for every feature, for tests and measurements"
 size = "8 GB with its models"
 get = """
-Its texts are the recipes, read them with 'skald recipe'. To run it, clone https://github.com/vibec-studios/skald
+Its texts are the recipes, read them with 'skald recipe'. To run it, clone https://github.com/skaldengine/skald
 and make its models as its README.md says.
 """

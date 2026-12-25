@@ -2,7 +2,7 @@
 
 Skald is an early version, tested on one computer. The most useful thing you can give it is a report from yours, whether something broke or not. After that come ideas, corrections of the documentation, and code. Before a large change open an issue and say what you plan, so that nobody spends a week on something that does not fit.
 
-Everything happens in the [issues](https://github.com/vibec-studios/skald/issues) and pull requests of the [repository](https://github.com/vibec-studios/skald). English is the language of both.
+Everything happens in the [issues](https://github.com/skaldengine/skald/issues) and pull requests of the [repository](https://github.com/skaldengine/skald). English is the language of both.
 
 | I want to | |
 |---|---|
@@ -74,7 +74,7 @@ Good to know before:
 | Python 3 | Only for the scripts in `scripts/` |
 
 ```sh
-git clone https://github.com/vibec-studios/skald
+git clone https://github.com/skaldengine/skald
 cd skald
 scripts/setup.sh                 # once: the shader compiler. In PowerShell: scripts/setup.ps1
 cargo build --release            # target/release/skald

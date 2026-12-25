@@ -10,7 +10,7 @@ Three games show what Skald can do. Each has a repository of its own, with its t
 
 To change one of them, clone it, unpack its archives as its README says, and run `skald dev` in its folder. Everything on these pages applies to it like to a game of your own.
 
-The [release 0.0.1](https://github.com/vibec-studios/skald/releases/tag/v0.0.1) has Winterwacht and Weltenflug as finished programs that run without Skald.
+The [release 0.0.1](https://github.com/skaldengine/skald/releases/tag/v0.0.1) has Winterwacht and Weltenflug as finished programs that run without Skald.
 
 ## The laboratory
 

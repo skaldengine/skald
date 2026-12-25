@@ -22,7 +22,7 @@ import needs  # noqa: E402
 import paths  # noqa: E402
 from closure import closure, imports, tracked  # noqa: E402
 
-SOURCE = "https://github.com/vibec-studios/skald"
+SOURCE = "https://github.com/skaldengine/skald"
 TEXT = (".toml", ".luau", ".py", ".md", ".txt", ".json")
 # Was im Ordner eines Spiels liegen darf und zu groß für git ist
 LARGE = ("models", "textures", "sounds", "skies", "motions")

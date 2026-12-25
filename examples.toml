@@ -5,8 +5,8 @@ name = "winterwacht"
 about = "A short story with one boss fight in the snow"
 size = "its texts 15 MB, models and textures 5 GB together with weltenflug"
 get = """
-To play:   skald-winterwacht.zip from https://github.com/vibec-studios/skald/releases/tag/v0.0.1
-To change: clone https://github.com/vibec-studios/skald and run scripts/demos/assets.ps1 (Linux: assets.sh) there
+To play:   skald-winterwacht.zip from https://github.com/skaldengine/skald/releases/tag/v0.0.1
+To change: clone https://github.com/skaldengine/skald and run scripts/demos/assets.ps1 (Linux: assets.sh) there
 """
 
 [[example]]
@@ -14,8 +14,8 @@ name = "weltenflug"
 about = "A camera flight through a valley, a village and a castle, with 31 people and a dragon"
 size = "its texts 9 MB, models and textures 5 GB together with winterwacht"
 get = """
-To play:   both parts of skald-weltenflug from https://github.com/vibec-studios/skald/releases/tag/v0.0.1
-To change: clone https://github.com/vibec-studios/skald and run scripts/demos/assets.ps1 (Linux: assets.sh) there
+To play:   both parts of skald-weltenflug from https://github.com/skaldengine/skald/releases/tag/v0.0.1
+To change: clone https://github.com/skaldengine/skald and run scripts/demos/assets.ps1 (Linux: assets.sh) there
 """
 
 [[example]]
@@ -24,7 +24,7 @@ about = "A small game: a gorge, a passage behind a waterfall, a temple with a bo
 size = "2 GB"
 get = """
 Newer than the last release, so there is nothing to download yet. Its texts are in the repository:
-https://github.com/vibec-studios/skald, what else it needs is in docs/en/demos.md
+https://github.com/skaldengine/skald, what else it needs is in docs/en/demos.md
 """
 
 [[example]]
@@ -32,6 +32,6 @@ name = "labor"
 about = "The laboratory: one scene for every feature, for tests and measurements"
 size = "8 GB"
 get = """
-Its texts are the recipes, read them with 'skald recipe'. To run it, clone https://github.com/vibec-studios/skald
+Its texts are the recipes, read them with 'skald recipe'. To run it, clone https://github.com/skaldengine/skald
 and make its models as its README.md says.
 """

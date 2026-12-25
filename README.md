@@ -11,7 +11,7 @@ Ray traced light without baking · every change visible the moment you save · b
 
 ![Status: early alpha](https://img.shields.io/badge/status-early%20alpha-e5534b) ![Rust](https://img.shields.io/badge/Rust-1.88%2B-F2A541) ![Vulkan 1.3](https://img.shields.io/badge/Vulkan-1.3-F2A541) ![Windows](https://img.shields.io/badge/Windows-11-F2A541) [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-F2A541)](LICENSE)
 
-**[Website](https://vibec-studios.github.io/skald/)** · **[Documentation](https://vibec-studios.github.io/skald/docs/getting-started.html)** · **[Quick start](#quick-start)** · **[Known limitations](docs/en/limitations.md)**
+**[Website](https://skaldengine.github.io/skald/)** · **[Documentation](https://skaldengine.github.io/skald/docs/getting-started.html)** · **[Quick start](#quick-start)** · **[Known limitations](docs/en/limitations.md)**
 
 </div>
 
@@ -24,7 +24,7 @@ Ray traced light without baking · every change visible the moment you save · b
 > - **Expect bugs:** crashes, stutters, flickering in the distance and visible jumps in detail. Some automatic tests fail at times.
 > - **Tested on a single computer:** Intel Arc A750, Windows 11. NVIDIA and AMD cards are untested. Linux compiles, but nobody has run it there with a graphics card.
 > - **3D needs a modern graphics card** with mesh shaders and ray tracing (RTX 20, RX 6000, Arc A or newer). There is no fallback.
-> - **Most of it is new.** The releases [0.2.0](https://github.com/vibec-studios/skald/releases/tag/v0.2.0) and [0.2.1](https://github.com/vibec-studios/skald/releases/tag/v0.2.1) brought nearly everything this page describes, and much of it has barely been tried. `main` moves on every day.
+> - **Most of it is new.** The releases [0.2.0](https://github.com/skaldengine/skald/releases/tag/v0.2.0) and [0.2.1](https://github.com/skaldengine/skald/releases/tag/v0.2.1) brought nearly everything this page describes, and much of it has barely been tried. `main` moves on every day.
 >
 > Keep backups, and read the [known limitations](docs/en/limitations.md) before you plan anything.
 
@@ -108,7 +108,7 @@ Save either file and the running game shows it. Misspell a key and Skald names t
 
 ## Quick start
 
-**1. Get the engine.** Unpack [skald-0.2.1-windows-x86_64.zip](https://github.com/vibec-studios/skald/releases/download/v0.2.1/skald-0.2.1-windows-x86_64.zip) anywhere and leave its files together. It needs no installation, no Rust and no Vulkan SDK. The program is not signed, so Windows may warn at the first start: choose "More info", then "Run anyway".
+**1. Get the engine.** Unpack [skald-0.2.1-windows-x86_64.zip](https://github.com/skaldengine/skald/releases/download/v0.2.1/skald-0.2.1-windows-x86_64.zip) anywhere and leave its files together. It needs no installation, no Rust and no Vulkan SDK. The program is not signed, so Windows may warn at the first start: choose "More info", then "Run anyway".
 
 Prefer a mouse? Double-click `skald.exe`: the editor opens, and **New project** sets up a game. Everything below also works from a terminal.
 
@@ -172,7 +172,7 @@ Measured with example games on an Intel Arc A750 (8 GB) with an i5-12600K under 
 
 ## Documentation
 
-All pages are on the [website](https://vibec-studios.github.io/skald/docs/getting-started.html), in [`docs/en`](docs/en) and in the program: `skald docs topics` lists them, `skald docs fog density` searches them, `skald recipe water` prints a working example.
+All pages are on the [website](https://skaldengine.github.io/skald/docs/getting-started.html), in [`docs/en`](docs/en) and in the program: `skald docs topics` lists them, `skald docs fog density` searches them, `skald recipe water` prints a working example.
 
 | Start | Build | Look up |
 |---|---|---|
@@ -195,7 +195,7 @@ The examples *Winterwacht*, *Weltenflug* and *Klamm* are there to look at and to
 
 ## Try it and tell us
 
-Reports from other computers help most right now, above all from NVIDIA and AMD cards. Run [`skald doctor --report`](docs/en/graphics-cards.md#a-report-from-somebody-elses-computer) in the folder of a game: it writes one file with your hardware, times and pictures. Open an [issue](https://github.com/vibec-studios/skald/issues) and tell us what went wrong, or what worked. Source comments and a few names in the file formats are German, the [glossary](docs/en/getting-started.md#german-words-you-will-meet) translates them.
+Reports from other computers help most right now, above all from NVIDIA and AMD cards. Run [`skald doctor --report`](docs/en/graphics-cards.md#a-report-from-somebody-elses-computer) in the folder of a game: it writes one file with your hardware, times and pictures. Open an [issue](https://github.com/skaldengine/skald/issues) and tell us what went wrong, or what worked. Source comments and a few names in the file formats are German, the [glossary](docs/en/getting-started.md#german-words-you-will-meet) translates them.
 
 ## License
 
