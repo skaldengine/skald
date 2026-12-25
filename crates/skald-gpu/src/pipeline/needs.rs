@@ -1,17 +1,24 @@
 const HEADER_WORDS: usize = 5;
 const OP_CAPABILITY: u32 = 17;
-const STORAGE_IMAGE_READ_WITHOUT_FORMAT: u32 = 55;
+const REFUSED: [(u32, &str); 2] = [
+    (
+        55,
+        "It reads a storage image without stating its format, which older graphics cards cannot do. Declare the image \
+         as WTexture2D and read it with rw_load().",
+    ),
+    (9, "It computes with 16 bit floats, which a GTX 1060 cannot do. Use float instead of half and float16_t."),
+];
 
-pub(super) fn reads_without_format(code: &[u8]) -> bool {
+pub(super) fn refused(code: &[u8]) -> Option<&'static str> {
     let word = |i: usize| Some(u32::from_le_bytes(code.get(i * 4..i * 4 + 4)?.try_into().ok()?));
     let mut at = HEADER_WORDS;
     while let Some(first) = word(at).filter(|w| w & 0xffff == OP_CAPABILITY) {
-        if word(at + 1) == Some(STORAGE_IMAGE_READ_WITHOUT_FORMAT) {
-            return true;
+        if let Some((_, why)) = REFUSED.iter().find(|r| Some(r.0) == word(at + 1)) {
+            return Some(why);
         }
         at += (first >> 16).max(1) as usize;
     }
-    false
+    None
 }
 
 #[cfg(test)]
@@ -26,9 +33,10 @@ mod tests {
     }
     #[test]
     fn finds_the_capability_among_others() {
-        assert!(reads_without_format(&module(&[1, 56, STORAGE_IMAGE_READ_WITHOUT_FORMAT])));
-        assert!(!reads_without_format(&module(&[1, 56])));
-        assert!(!reads_without_format(&module(&[])));
-        assert!(!reads_without_format(&[3, 2, 0x23, 7]));
+        assert!(refused(&module(&[1, 56, 55])).unwrap().contains("rw_load()"));
+        assert!(refused(&module(&[1, 9, 56])).unwrap().contains("16 bit floats"));
+        assert_eq!(refused(&module(&[1, 56])), None);
+        assert_eq!(refused(&module(&[])), None);
+        assert_eq!(refused(&[3, 2, 0x23, 7]), None);
     }
 }

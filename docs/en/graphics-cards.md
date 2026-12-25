@@ -136,7 +136,7 @@ The numbers come from two reports that owners of these cards sent to [vulkan.gpu
 | Mesh shaders | no | no | `VK_EXT_mesh_shader` |
 | Ray queries | no | no | `VK_KHR_ray_query` |
 | Acceleration structures | no | yes | `VK_KHR_acceleration_structure` |
-| 16 bit numbers in shaders | yes | no | `shaderFloat16` |
+| 16 bit floats in shaders, which Skald does not use | yes | no | `shaderFloat16` |
 | Reading pictures without a format in the shader | no | yes | `shaderStorageImageReadWithoutFormat` |
 | Largest picture | 16,384, in 3D 2,048 | 32,768, in 3D 16,384 | `maxImageDimension2D`, `maxImageDimension3D` |
 | Layers of a picture | 2,048 | 2,048 | `maxImageArrayLayers` |
@@ -169,7 +169,7 @@ What Skald asks for is sorted into four lists. A list that is not complete switc
 | base | Every game | Vulkan 1.3 and common features, such as compressed textures and addresses of buffers | GTX 900, RX 400, HD 620 |
 | solid | Every 3D scene | Small numbers in shaders, indirect drawing with a count, the smallest value of a texture | HD 620 and GTX 1060, by their reports |
 | mesh | Drawing 3D scenes so far | `VK_EXT_mesh_shader` | RTX 20, RX 6000, Arc A |
-| rays | Light in 3D scenes so far | `VK_KHR_ray_query`, `VK_KHR_acceleration_structure`, `VK_KHR_deferred_host_operations`, 16 bit numbers in shaders | RTX 20, RX 6000, Arc A |
+| rays | Light in 3D scenes so far | `VK_KHR_ray_query`, `VK_KHR_acceleration_structure`, `VK_KHR_deferred_host_operations` | RTX 20, RX 6000, Arc A |
 
 The lists are in `crates/skald-gpu/src/device/demands.rs`. `missing_for_2d` in `skald doctor` is the first list, `missing_by_part` has the other three.
 
@@ -186,7 +186,7 @@ Everything in this table is a bonus. Skald uses it where the card has it, and do
 | `async_compute` | A second queue family that can compute | Ray tracing structures [beside drawing](#work-beside-drawing) | One pass after the other. This is the default, see below |
 | `ray_pipeline` | `VK_KHR_ray_tracing_pipeline` | Light with one shader per hit | Ray queries in a compute shader. This is the default, see below |
 | `mesh` | `VK_EXT_mesh_shader` | Drawing every 3D scene | Only 2D scenes run. A 3D scene ends with a message that says so |
-| `rays` | `VK_KHR_ray_query`, `VK_KHR_acceleration_structure`, 16 bit numbers in shaders | Light, shadows and reflections of every 3D scene | The same |
+| `rays` | `VK_KHR_ray_query`, `VK_KHR_acceleration_structure` | Light, shadows and reflections of every 3D scene | The same |
 | `reorder` | `VK_EXT_ray_tracing_invocation_reorder` or the NV version | Not used yet. Would sort rays by what they hit | |
 | `opacity_micromap` | `VK_EXT_opacity_micromap` | Not used yet. Would trace leaves without looking into their texture | |
 | `position_fetch` | `VK_KHR_ray_tracing_position_fetch` | Not used yet. Would read the corners of a hit triangle without the vertex buffer | |

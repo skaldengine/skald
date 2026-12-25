@@ -86,7 +86,6 @@ demand!(
         vulkan_memory_model_device_scope,
         sampler_filter_minmax,
     ],
-    rays [shader_float16],
 );
 demand!(
     V13,
@@ -178,13 +177,11 @@ mod tests {
             assert_eq!(l.mesh, ["mesh_shader", "task_shader"], "{name}");
             assert!(l.rays.iter().any(|r| r == "ray_query"), "{name}: {l:?}");
         }
-        assert_eq!(played("gtx1060").rays, ["shader_float16", "ray_query"]);
-        assert!(!played("hd620").rays.iter().any(|r| r == "shader_float16"));
+        assert_eq!(played("gtx1060").rays, ["ray_query"]);
     }
     #[test]
     fn a_part_that_is_off_asks_for_nothing() {
         let want = Parts { base: true, solid: true, ..Default::default() };
-        assert_eq!(V12::on(&want).shader_float16, 0);
         assert_eq!((V12::on(&want).shader_int8, V12::on(&want).timeline_semaphore), (1, 1));
         assert_eq!((Mesh::on(&want).mesh_shader, Query::on(&want).ray_query), (0, 0));
         assert!(extensions(&want).is_empty());
@@ -194,7 +191,7 @@ mod tests {
     #[test]
     fn says_what_a_device_was_not_given() {
         let want = Parts { base: true, solid: true, mesh: true, rays: false };
-        assert!(is_off("ray_query", &want) && is_off("shader_float16", &want));
+        assert!(is_off("ray_query", &want) && is_off("acceleration_structure", &want));
         assert!(!is_off("shader_int64", &want) && !is_off("mesh_shader", &want) && !is_off("logic_op", &want));
     }
 }
