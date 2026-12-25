@@ -11,6 +11,7 @@ Take the smallest tool that does the job:
 | Quests, messages, a compass, the journal | [`skald/hud` and `skald/journal`](quests.md#display) |
 | What people say | [`skald/dialogue`](dialogue.md) and `skald/subtitles` |
 | A window, a list, a shop, a board of your own | `skald/ui`, this page |
+| The same as a file, without calculating anything | [Screens as files](screens.md) |
 
 ```lua
 local U = require("skald/ui")
@@ -444,4 +445,4 @@ end
 | A text runs out of its box | It has no width to break at. Give it `w = "grow"`, or `wrap = false` and a smaller `size` |
 | Lower-case letters look like small capitals | The game has no font. Put one into [`fonts/`](texts.md#fonts) |
 
-Next: [Texts and languages](texts.md), [Settings, menus and input](settings.md), [Story: facts, quests, belongings](quests.md), [Dialogue](dialogue.md).
+Next: [Screens as files](screens.md), [Texts and languages](texts.md), [Settings, menus and input](settings.md), [Story: facts, quests, belongings](quests.md), [Dialogue](dialogue.md).
