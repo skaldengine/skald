@@ -5,6 +5,7 @@ use std::{
 };
 use symphonia::core::{
     codecs::audio::AudioDecoder,
+    errors::Error,
     formats::{FormatReader, SeekMode, SeekTo, TrackType},
     io::{MediaSource, MediaSourceStream},
     units::Timestamp,
@@ -45,6 +46,8 @@ impl MediaSource for Shared {
     }
 }
 
+const MOST_BROKEN: u32 = 50;
+
 pub struct Decoder {
     f: Box<dyn FormatReader>,
     d: Box<dyn AudioDecoder>,
@@ -53,6 +56,7 @@ pub struct Decoder {
     rate: u32,
     drop: usize,
     flat: Vec<f32>,
+    broken: u32,
 }
 impl Decoder {
     pub fn new(c: Arc<super::Coded>) -> Result<Self> {
@@ -67,7 +71,7 @@ impl Decoder {
         let d = symphonia::default::get_codecs().make_audio_decoder(p, &Default::default())?;
         let rate = p.sample_rate.context("the sample rate is missing")?;
         let channels = p.channels.as_ref().map_or(2, |c| c.count());
-        Ok(Self { track: t.id, channels, rate, d, f, drop: 0, flat: vec![] })
+        Ok(Self { track: t.id, channels, rate, d, f, drop: 0, flat: vec![], broken: 0 })
     }
     pub fn seek(&mut self, frame: usize) -> Result<()> {
         let to = SeekTo::Timestamp { ts: Timestamp::new(frame as i64), track_id: self.track };
@@ -81,7 +85,15 @@ impl Decoder {
         if p.track_id != self.track {
             return Ok(true);
         }
-        let b = self.d.decode(&p)?;
+        let b = match self.d.decode(&p) {
+            Ok(b) => b,
+            Err(Error::DecodeError(_)) if self.broken < MOST_BROKEN => {
+                self.broken += 1;
+                return Ok(true);
+            }
+            Err(e) => return Err(e.into()),
+        };
+        self.broken = 0;
         self.flat.clear();
         b.copy_to_vec_interleaved(&mut self.flat);
         let n = self.flat.len() / self.channels;
@@ -98,4 +110,33 @@ pub fn all(b: Vec<u8>) -> Result<(usize, u32, Vec<[f32; 2]>)> {
     while d.more(&mut out)? {}
     ensure!(!out.is_empty(), "the file is empty");
     Ok((d.channels, d.rate, out))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const LONG: usize = 1152;
+
+    fn silent_mp3(frames: usize, broken: impl Fn(usize) -> bool) -> Vec<u8> {
+        let one = |k: usize| {
+            let mut f = vec![0u8; 417];
+            f[..4].copy_from_slice(&[0xff, 0xfb, 0x90, 0]);
+            if broken(k) {
+                f[8..10].fill(0xff);
+            }
+            f
+        };
+        (0..frames).flat_map(one).collect()
+    }
+    #[test]
+    fn one_damaged_packet_costs_only_itself() {
+        let (channels, rate, whole) = all(silent_mp3(8, |_| false)).unwrap();
+        assert_eq!((channels, rate, whole.len()), (2, 44100, 8 * LONG));
+        assert_eq!(all(silent_mp3(8, |k| k == 3)).unwrap().2.len(), 7 * LONG);
+    }
+    #[test]
+    fn nothing_but_damage_is_an_error() {
+        assert!(all(silent_mp3(200, |k| k > 0)).is_err());
+    }
 }

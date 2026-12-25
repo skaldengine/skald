@@ -114,7 +114,6 @@ pub struct Rules {
     pub plans: Vec<Plan>,
     pub sorts: Vec<Sort>,
     pub messages: Vec<Message>,
-    parts: String,
 }
 fn kind(t: &str, at: &str) -> Result<Kind> {
     Kind::parse(t).map_err(|e| anyhow!("{at}: {e}"))
@@ -132,8 +131,8 @@ impl Rules {
     }
     pub fn with_packages(t: &str, packs: &Packages) -> Result<Self> {
         let mut desc: NetDesc = toml::from_str(t)?;
-        let parts = parts::add(&mut desc, packs)?;
-        Ok(Self { parts, ..Self::of(desc)? })
+        parts::add(&mut desc, packs)?;
+        Self::of(desc)
     }
     fn of(desc: NetDesc) -> Result<Self> {
         let most = if desc.model == Model::Rollback { 8 } else { 64 };
@@ -197,7 +196,7 @@ impl Rules {
         if let Some(m) = messages.iter().find(|m| TAKEN.contains(&&m.name[..])) {
             anyhow::bail!("[message.{}]: '{0}' is already an event of the engine, choose another name", m.name);
         }
-        Ok(Self { desc, plans, sorts, messages, parts: String::new() })
+        Ok(Self { desc, plans, sorts, messages })
     }
     pub fn state(&self) -> &Plan {
         &self.plans[self.plans.len() - 1]
@@ -211,9 +210,6 @@ impl Rules {
     }
     pub fn seats(&self) -> usize {
         self.desc.players + self.desc.watchers
-    }
-    pub fn edition(&self) -> String {
-        format!("{}{}", self.desc.version, self.parts)
     }
     pub fn roll(&self) -> bool {
         self.desc.model == Model::Rollback

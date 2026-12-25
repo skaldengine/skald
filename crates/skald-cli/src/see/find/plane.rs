@@ -18,7 +18,7 @@ pub fn z_fighting(g: &Ground) -> Vec<Finding> {
     }
     let row = |((a, b), (m2, p)): ((u32, u32), (f32, Vec3))| {
         let (a, b) = if land(g, b) { (b, a) } else { (a, b) };
-        let (e, other) = (g.w.get(b)?, g.w.get(a).map(label)?);
+        let (e, other) = (g.w.get(b)?, g.w.get(a).map(|a| label(g.w, a))?);
         let text = format!("{m2:.2} m² of it lie in the same plane as {other}");
         Some(Finding::new("z_fighting", e, m2, LEAST, text).at(p).fix(format!("move it 5 mm away from {other}")))
     };

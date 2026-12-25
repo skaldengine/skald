@@ -1,3 +1,4 @@
+mod acts;
 mod apply;
 mod cook;
 mod files;
@@ -9,9 +10,11 @@ mod reload;
 mod server;
 mod world;
 
+pub use acts::running;
 pub use headless::headless;
-pub use link::{Line, ask, begin, ensure};
+pub use link::{Line, ask, begin, ensure, runs};
 pub use lock::By;
+pub use server::Request;
 
 use crate::{
     commands,
@@ -22,9 +25,9 @@ use crate::{
 use anyhow::{Context, Result};
 use cook::Kitchen;
 use files::{Files, Kind};
-use serde_json::{Value, json};
-use server::Request;
+use serde_json::Value;
 use skald_core::files::Workspace;
+use skald_edit::Project;
 use skald_render::MaterialDesc;
 use std::{
     path::{Path, PathBuf},
@@ -48,6 +51,9 @@ pub struct Dev {
     files: Files,
     kitchen: Kitchen,
     requests: Receiver<Request>,
+    held: Vec<Request>,
+    game: String,
+    project: Option<Project>,
 }
 
 impl Dev {
@@ -79,6 +85,9 @@ impl Dev {
             files: Files::watch(root, game)?,
             kitchen: Kitchen::new(),
             requests: server::serve(root, game, by)?,
+            held: vec![],
+            game: game.into(),
+            project: None,
         })
     }
     pub fn touched(&mut self) -> bool {
@@ -99,17 +108,17 @@ impl Dev {
             self.mats = s.e.a.materials()?;
         }
         self.reload(s)?;
-        while let Ok(r) = self.requests.try_recv() {
-            let t = Instant::now();
-            let v = match commands::run(self, s, &r.cmd, &r.args) {
-                Ok(v) => json!({"ok": v}),
-                Err(e) => json!({"error": format!("{e:#}")}),
-            };
-            if r.cmd != "debug" || r.args.get("do") != Some(&json!("where")) {
-                let ms = t.elapsed().as_secs_f32() * 1000.0;
-                log::info!("Command {} {} ({ms:.0} ms)", r.cmd, Value::Object(r.args));
+        if !self.light {
+            for r in self.asked() {
+                let t = Instant::now();
+                let answer = self.act(Some(s), &r);
+                r.answer(answer, t);
             }
-            r.reply.send(v).ok();
+        }
+        for r in self.others() {
+            let t = Instant::now();
+            let answer = commands::run(self, s, &r.cmd, &r.args);
+            r.answer(answer, t);
         }
         Ok(self.quit)
     }
