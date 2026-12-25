@@ -338,7 +338,7 @@ hieb = "swing"
 '"Ziel"' = '"Goal"'
 
 [texts."crates/skald-cli/src/tools/docs.rs"]
-"        assert_eq!(docs(Some(\"skripte\")).unwrap(), docs(Some(\"scripting\")).unwrap());\n" = ""
+"        assert_eq!(docs(Some(\"skripte\"), &[]).unwrap(), docs(Some(\"scripting\"), &[]).unwrap());\n" = ""
 "    \"architecture\",\n    \"limitations\"\n" = "    \"architecture\",\n    \"limitations\",\n    \"changed-names\"\n"
 "    (\"skripte\", \"scripting\"),\n    (\"formate\", \"scene-format\"),\n    (\"grafik\", \"performance\"),\n    (\"befehle\", \"commands\"),\n" = ""
 "    (\"hochrechnen\", \"upscaling\"),\n" = ""
