@@ -27,7 +27,7 @@ function march(cell)
     for k = 0, 199 do
         local e = walker(k)
         local way = v3(k % 2 * 40 - 20, 0, k % 3 * 20 - 20)
-        crowd.walk(e, { punkte = { e.pos, e.pos + way }, side = 0, speed = 1 + k % 5 * 0.2 })
+        crowd.walk(e, { points = { e.pos, e.pos + way }, side = 0, speed = 1 + k % 5 * 0.2 })
     end
     asked = 0
     for _ = 1, 60 do
