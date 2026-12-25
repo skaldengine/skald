@@ -242,7 +242,9 @@ impl Renderer {
             self.exchange(k);
             let n = self.clock - (count - k) as u64;
             self.res.stream.answers(self.passes.geometry.sieve.answers(n), self.clock);
+            let seen = self.passes.geometry.sieve.counts(n).copies;
             self.exchange(k);
+            self.filled |= self.fields.cramped(seen);
             self.filled |= self.res.stream_all(self.clock)?;
         }
         Ok(())

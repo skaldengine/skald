@@ -74,6 +74,16 @@ const THINGS: u32 = 2048;
 /// Der ganze Platz vor den sichtbaren Kopien wächst in solchen
 const FRONT: u32 = 1 << 15;
 
+/// So viele Zeilen braucht es, wenn ein Bild `seen` Kopien zeigen will. Jede kostet 240 Bytes: lieber einmal öfter
+/// wachsen als gleich doppelt so viele
+fn enough(rows: u32, seen: u32) -> u32 {
+    let mut rows = rows.max(ROWS);
+    while seen > rows / 4 * 3 && rows < MOST_ROWS {
+        rows = (rows + (rows / 4).next_multiple_of(ROWS)).min(MOST_ROWS);
+    }
+    rows
+}
+
 struct Bed {
     buf: Buffer,
     /// Beginn der Blöcke
@@ -147,11 +157,7 @@ impl Fields {
     ) -> Result<(u64, [u32; 2])> {
         let n = things.len() as u32;
         let Some(seen) = seen else { return self.lay_things(gpu, cmd, things) };
-        self.rows = self.rows.max(ROWS);
-        while seen > self.rows / 4 * 3 && self.rows < MOST_ROWS {
-            // Jede kostet 240 Bytes: lieber einmal öfter wachsen als gleich doppelt so viele
-            self.rows = (self.rows + (self.rows / 4).next_multiple_of(ROWS)).min(MOST_ROWS);
-        }
+        self.rows = enough(self.rows, seen);
         if n + 2 * THINGS >= self.first {
             self.tight = now;
         }
@@ -172,6 +178,12 @@ impl Fields {
         cmd.barrier();
         self.near.rays(at, rays);
         Ok((addr, [free, self.rows]))
+    }
+    /// So viele Kopien wollte ein Bild zeigen. Fehlten welche, weil die Tabelle zu kurz war? Das nächste hat Platz dafür
+    pub fn cramped(&mut self, seen: u32) -> bool {
+        let old = self.rows.max(ROWS);
+        self.rows = enough(old, seen);
+        seen > old && self.rows > old
     }
     fn lay_things(&mut self, gpu: &Gpu, cmd: &Cmd, things: &[InstanceGpu]) -> Result<(u64, [u32; 2])> {
         let n = things.len() as u32;
@@ -257,5 +269,19 @@ impl Fields {
         }
         let own = res.own.any() && has_own(res, v);
         Ok(FieldSet { at: if all.is_empty() { 0 } else { cmd.data(&all) }, blocks, own })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn a_picture_that_lacks_copies_is_drawn_again() {
+        let mut f = Fields::default();
+        assert!(!f.cramped(0) && !f.cramped(ROWS));
+        // Der erste Blick in einen dichten Wald: Danach reicht der Platz, und noch einmal wächst er nicht
+        assert!(f.cramped(180_000) && !f.cramped(180_000) && f.rows > 180_000);
+        // Mehr als alles geht nicht, dann wäre auch jedes weitere Bild umsonst
+        assert!(f.cramped(MOST_ROWS * 2) && !f.cramped(MOST_ROWS * 2));
     }
 }
