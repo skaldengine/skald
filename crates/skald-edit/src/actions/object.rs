@@ -1,7 +1,9 @@
 use super::{Answer, Args};
 use crate::{
-    Project, Value, json,
-    project::{Aim, Moved, New, Spread, Twins},
+    Project, Value,
+    arrange::Edge,
+    json,
+    project::{Aim, Chance, Moved, New, Order, Twins},
 };
 use anyhow::{Result, bail};
 use serde_json::Map;
@@ -103,9 +105,39 @@ pub(super) fn copy(p: &mut Project, args: &Args) -> Result<Answer> {
 pub(super) fn vary(p: &mut Project, args: &Args) -> Result<Answer> {
     let what = what(args);
     let number = |name: &str| args.number(name).unwrap_or(0.0);
-    let by = Spread { turn: number("turn"), scale: number("scale"), seed: number("seed").max(0.0) as u64 };
+    let by = Chance { turn: number("turn"), scale: number("scale"), seed: number("seed").max(0.0) as u64 };
     let stage = p.stage(args.text("scene"), first(&what))?;
     p.vary_objects(&stage, &what, &by).map(|()| Answer::default())
+}
+impl Project {
+    pub fn models_to_measure(&mut self, name: &str, args: &Args) -> Result<Vec<String>> {
+        if !matches!(name, "object.align" | "object.spread") {
+            return Ok(vec![]);
+        }
+        let what = what(args);
+        let stage = self.stage(args.text("scene"), first(&what))?;
+        self.models_in(&stage, &what)
+    }
+}
+fn axis(args: &Args) -> usize {
+    ["x", "y", "z"].iter().position(|a| args.text("axis") == Some(*a)).unwrap_or_default()
+}
+fn arrange(p: &mut Project, args: &Args, order: &Order) -> Result<Answer> {
+    let what = what(args);
+    let stage = p.stage(args.text("scene"), first(&what))?;
+    let warnings = p.arrange_objects(&stage, &what, axis(args), order)?;
+    Ok(Answer { warnings, ..Answer::default() })
+}
+pub(super) fn align(p: &mut Project, args: &Args) -> Result<Answer> {
+    let edge = match args.text("to") {
+        Some("low") => Edge::Low,
+        Some("high") => Edge::High,
+        _ => Edge::Mid,
+    };
+    arrange(p, args, &Order::Line(edge))
+}
+pub(super) fn spread(p: &mut Project, args: &Args) -> Result<Answer> {
+    arrange(p, args, &args.number("gap").map_or(Order::Even, |gap| Order::Gap(gap as f32)))
 }
 pub(super) fn group(p: &mut Project, args: &Args) -> Result<Answer> {
     let what = what(args);

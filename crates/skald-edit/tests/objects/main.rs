@@ -1,3 +1,4 @@
+mod arrange;
 mod merge;
 mod order;
 mod prefabs;

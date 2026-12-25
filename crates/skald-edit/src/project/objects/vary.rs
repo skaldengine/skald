@@ -5,14 +5,14 @@ use super::{
 use crate::{Value, project::Project};
 use anyhow::{Result, ensure};
 
-pub(crate) struct Spread {
+pub(crate) struct Chance {
     pub turn: f64,
     pub scale: f64,
     pub seed: u64,
 }
 
 impl Project {
-    pub(crate) fn vary_objects(&mut self, stage: &Stage, what: &Value, by: &Spread) -> Result<()> {
+    pub(crate) fn vary_objects(&mut self, stage: &Stage, what: &Value, by: &Chance) -> Result<()> {
         ensure!(by.turn != 0.0 || by.scale != 0.0, "say what may differ: --turn 180, --scale 0.2 or both");
         ensure!(
             (0.0..1.0).contains(&by.scale),

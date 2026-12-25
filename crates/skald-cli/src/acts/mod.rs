@@ -2,6 +2,7 @@
 mod gaps;
 pub mod help;
 mod line;
+mod measure;
 mod on;
 #[cfg(test)]
 mod real;

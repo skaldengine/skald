@@ -1,4 +1,4 @@
-use super::checked;
+use super::{checked, measure::measured};
 use anyhow::{Result, bail, ensure};
 use serde_json::{Value, json};
 use skald_core::{
@@ -28,7 +28,12 @@ pub fn act(p: &mut Project, folder: &Folder, shown: Option<&str>, name: &str, ar
     if action.group() == "edit" {
         only_own_steps(p, action, &args)?;
     }
+    let unmeasured = match p.models_to_measure(name, &args)? {
+        all if all.is_empty() => None,
+        all => measured(folder, &all).map(|sizes| p.sizes = sizes).err(),
+    };
     let mut answer = p.act(name, &args)?;
+    answer.warnings.extend(unmeasured.map(|e| format!("the models cannot be measured: {e:#}")));
     if action.group() == "component" {
         answer.warnings.extend(found.failed);
     }

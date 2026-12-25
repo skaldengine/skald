@@ -4,6 +4,20 @@ use skald_edit::actions::ALL;
 use std::collections::{BTreeMap, BTreeSet};
 
 const SAME: &[(&str, &str)] = &[
+    ("arrange.back", "object align"),
+    ("arrange.bottom", "object align"),
+    ("arrange.front", "object align"),
+    ("arrange.left", "object align"),
+    ("arrange.right", "object align"),
+    ("arrange.size", "object vary"),
+    ("arrange.spread_x", "object spread"),
+    ("arrange.spread_y", "object spread"),
+    ("arrange.spread_z", "object spread"),
+    ("arrange.stack", "object spread"),
+    ("arrange.top", "object align"),
+    ("arrange.turn", "object vary"),
+    ("arrange.x", "object align"),
+    ("arrange.z", "object align"),
     ("bots.all", "test"),
     ("edit.delete", "object delete"),
     ("edit.group", "object group"),

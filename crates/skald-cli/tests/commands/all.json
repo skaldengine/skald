@@ -13,6 +13,8 @@
     "object set crate#1 glow 2 --scene street",
     "object set crate#1 glow *2 --scene street",
     "object unset crate#1 glow --scene street",
+    "object align crate#1 crate#2 x --scene street",
+    "object spread crate#1 crate#2 x --gap 1 --scene street",
     "object add --parent taxi --name roof light.power=5 --scene street",
     "object rename taxi/roof top --scene street",
     "object move taxi/top --root --scene street",

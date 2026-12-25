@@ -1,5 +1,6 @@
 mod add;
 mod apply;
+mod arrange;
 mod component;
 mod copy;
 mod differs;
@@ -22,11 +23,12 @@ mod values;
 mod vary;
 
 pub(crate) use add::New;
+pub(crate) use arrange::Order;
 pub(crate) use copy::Twins;
 pub(crate) use outline::{Entry, Layer, Outline};
 pub(crate) use relocate::{Aim, Moved};
 pub(crate) use stage::Stage;
-pub(crate) use vary::Spread;
+pub(crate) use vary::Chance;
 
 pub(in crate::project) use outline::join;
 pub(in crate::project) use values::own_field;

@@ -28,7 +28,7 @@ pub use divide::{LONG, Split};
 pub use driver::{Merged, merge_texts};
 pub use history::Changes;
 pub use named::{Named, Use, Uses};
-pub(crate) use objects::{Aim, Moved, New, Spread, Twins};
+pub(crate) use objects::{Aim, Chance, Moved, New, Order, Twins};
 pub use query::{Info, Sort};
 pub use review::{Foreign, KeyChange};
 
@@ -54,6 +54,7 @@ pub struct Project {
     conflicts: Vec<Conflict>,
     index: index::Index,
     pub components: Components,
+    pub sizes: BTreeMap<String, [[f64; 3]; 2]>,
 }
 
 impl Project {
@@ -69,6 +70,7 @@ impl Project {
             conflicts: vec![],
             index: Default::default(),
             components: Components::engine(),
+            sizes: BTreeMap::new(),
         }
     }
     pub fn game(&self) -> &Path {

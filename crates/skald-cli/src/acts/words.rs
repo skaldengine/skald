@@ -216,6 +216,7 @@ mod tests {
             ),
             ("object.group", vec!["a", "b", "c", "crew"], json!({"what": ["a", "b", "c"], "name": "crew"})),
             ("object.group", vec!["a", "b", "--name", "crew"], json!({"what": ["a", "b"], "name": "crew"})),
+            ("object.align", vec!["a", "b", "x", "--to", "low"], json!({"what": ["a", "b"], "axis": "x", "to": "low"})),
             ("object.delete", vec!["a", "b"], json!({"what": ["a", "b"]})),
             ("object.move", vec!["a", "b", "--to", "c"], json!({"what": ["a", "b"], "to": "c"})),
             ("object.keep", vec!["a", "pos=1;0;2"], json!({"what": "a", "with": {"pos": [1, 0, 2]}})),

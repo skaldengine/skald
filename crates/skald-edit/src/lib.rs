@@ -1,4 +1,5 @@
 pub mod actions;
+pub mod arrange;
 pub mod effect;
 mod project;
 pub mod schema;

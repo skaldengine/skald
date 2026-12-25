@@ -5,6 +5,7 @@ const ADDRESS: &str = "An object: its path, car/*, car/**, tag:tree, model:lamp,
 const WHAT: Arg = Arg::must("what", Kind::Address, ADDRESS);
 const SOME: Arg = Arg::must("what", Kind::Addresses, ADDRESS);
 const WITH: Arg = Arg::may("with", Kind::Pairs, "Keys and their values");
+const AXIS: Arg = Arg::must("axis", Kind::Choice(&["x", "y", "z"]), "x is to the right, y up, z to the back");
 
 pub static ALL: &[Action] = &[
     Action {
@@ -96,6 +97,32 @@ pub static ALL: &[Action] = &[
         ],
         effect: Changes,
         run: Some(object::copy),
+    },
+    Action {
+        name: "object.align",
+        help: "Line objects up with the first one, by the real sizes of their models",
+        args: &[
+            SOME,
+            AXIS,
+            Arg::flag("to", Kind::Choice(&["low", "middle", "high"]), "Which side of them, usually the middle"),
+        ],
+        effect: Changes,
+        run: Some(object::align),
+    },
+    Action {
+        name: "object.spread",
+        help: "Leave equal gaps between objects of any size, the two outer ones stay",
+        args: &[
+            SOME,
+            AXIS,
+            Arg::flag(
+                "gap",
+                Kind::Number,
+                "Metres between them: the first stays, the others follow as named. 0 stacks",
+            ),
+        ],
+        effect: Changes,
+        run: Some(object::spread),
     },
     Action {
         name: "object.vary",
