@@ -13,7 +13,7 @@ Skald is written in Rust, Slang and Luau. It is made for games of every kind and
 |---|---|
 | `skald-files` | The one way to read files: loose in the project, from pack files in a finished game. Also writes the packs. |
 | `skald-work` | The processor: measures parts of a frame, spreads work over the cores, holds limits and the history of measurements. Knows nothing about games. |
-| `skald-gpu` | A thin Vulkan 1.3 layer over `ash`: memory, bindless resources, automatic image transitions, acceleration structures, pipelines with hot reload, GPU timing |
+| `skald-gpu` | A thin Vulkan 1.3 layer over `ash`: [what a card must have](graphics-cards.md#what-a-card-must-have), memory, bindless resources, automatic image transitions, acceleration structures, pipelines with hot reload, GPU timing |
 | `skald-asset` | Cooks source meshes and PNG textures into GPU-ready files |
 | `skald-sim` | [Simulations](simulation.md): tables, formulas, layers, flow fields, streets and the town. Knows nothing about graphics |
 | `skald-render` | The frame: resources, passes, limits, quality settings |

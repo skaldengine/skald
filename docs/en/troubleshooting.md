@@ -38,8 +38,8 @@ If `skald check` reports something, begin there. One mistake often causes severa
 |---|---|
 | `No suitable graphics card found. 3D games need Vulkan 1.3 with mesh shaders and ray queries (RTX 20, RX 6000, Arc A or newer), 2D games Vulkan 1.3 (GTX 900, RX 400 or newer). …` | The end of the message says what is missing on each card. The lines below are such ends |
 | `… Vulkan finds no card at all here: install or update the graphics driver.` | Take the driver from the maker of the card. The one that Windows installs by itself is often without Vulkan |
-| `… lacks Vulkan 1.3, a newer driver may bring it.` | Update the driver. If that does not help, the card is too old |
-| `This scene is 3D, and … cannot draw it: that needs mesh shaders and ray queries (RTX 20, RX 6000, Arc A or newer). 2D scenes run. …` | There is no replacement for this in the engine. [2D scenes](2d.md) run on this card |
+| `… lacks Vulkan 1.3: install the newest driver from …, and if that does not help, it is too old.` | Do that. The one that Windows installs by itself is often older |
+| `This scene is 3D, and … cannot draw it because it lacks …: update the graphics driver, and if that does not help, use a computer with an RTX 20, RX 6000, Arc A or newer.` | If the newest driver does not help: there is no replacement for this in the engine. [2D scenes](2d.md) run on this card |
 | `Vulkan is not installed. Update the graphics driver` | The same. On Linux: `Vulkan is not installed. It needs a graphics driver and libvulkan.so.1, often a package libvulkan1` |
 | `Vulkan could not be started. Install or update the graphics driver` | The same |
 | `SKALD_CARD asks for '…', but this computer has: ….` | Take a name from the list, or remove the variable |
