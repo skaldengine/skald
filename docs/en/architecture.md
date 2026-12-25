@@ -204,7 +204,7 @@ SKALD_FRAMES=new cargo test -p skald-render paper
 git diff crates/skald-render/tests/frames
 ```
 
-With `SKALD_FRAMES_FULL=FOLDER` the tests also write everything they saw there, with push constants, addresses and stages of the barriers. Two versions of the engine whose folders are equal give the card the same commands. The list says nothing about what a shader computes, for that there is `skald compare`.
+With `SKALD_FRAMES_FULL=FOLDER` the tests also write everything they saw there, with push constants, addresses and stages of the barriers. Two versions of the engine whose folders are equal give the card the same commands. After a change of the size two buffers of equal size may swap their addresses by chance, then record once more. The list says nothing about what a shader computes, for that there is `skald compare`.
 
 ### Rays
 
