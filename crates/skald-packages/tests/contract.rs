@@ -126,6 +126,15 @@ fn the_list_names_every_version() {
     assert_eq!(Index::parse(&serde_json::to_string(&index).unwrap()).unwrap(), index);
 }
 #[test]
+fn the_list_of_the_repository_is_read() {
+    assert!(Index::parse(include_str!("files/index_empty.json")).unwrap().packages.is_empty());
+    let index = Index::parse(include_str!("files/index_one.json")).unwrap();
+    let [version] = index.get("test_package").unwrap().versions.as_slice() else { panic!("one version") };
+    assert_eq!((version.version, &version.needs["skald"]), (Version([0, 1, 0]), &wish("0.3")));
+    assert!(version.official && version.works.is_empty() && version.uses.is_empty());
+    assert_eq!((version.brings["scripts"], version.archive.size), (2, 5710));
+}
+#[test]
 fn an_older_skald_reads_a_list_with_new_things_in_it() {
     let text = INDEX.replace("\"kind\": \"example\"", "\"kind\": \"mod\", \"stars\": 5");
     assert_eq!(Index::parse(&text).unwrap().get("kart_race").unwrap().kind, Kind::Other("mod".into()));
@@ -145,6 +154,11 @@ fn a_record_of_the_registry_is_checked() {
     let index = Index::parse(INDEX).unwrap();
     let same = |n: usize| index.get("racing").unwrap().versions[n].sum == r.version[n].sum;
     assert!(same(0) && same(1));
+    assert!(r.version[0].works.is_empty() && !toml::to_string(&r).unwrap().contains("works"));
+    let tried = REGISTRY.replacen("source = \"official\"", "source = \"official\"\nworks = [\"0.3\", \"0.4\"]", 1);
+    let tried = Record::parse(&tried).unwrap();
+    assert_eq!(tried.version[0].works, index.get("racing").unwrap().versions[0].works);
+    assert_eq!(Record::parse(&toml::to_string(&tried).unwrap()).unwrap(), tried);
     assert!(said(Record::parse(&REGISTRY.replace("1.0.0", "1.1.0"))).contains("is there twice"));
     assert!(said(Record::parse(&REGISTRY.replace("official", "http://a.b"))).contains("neither official"));
 }

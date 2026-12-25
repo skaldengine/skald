@@ -151,9 +151,9 @@ impl World {
             return;
         }
         // Was an anderem hängt, muss schon dort sein, wo ein Skript dieses hingestellt hat
-        self.follow();
+        self.carry();
         self.step_bodies();
-        self.follow();
+        self.carry();
         self.play_sprites();
         self.move_eye();
         self.step_shocks();

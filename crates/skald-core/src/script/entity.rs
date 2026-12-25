@@ -54,11 +54,11 @@ pub(super) fn info<F: UserDataFields<Ent>, T: IntoLua + 'static>(
 pub(super) fn field<F: UserDataFields<Ent>, T: FromLua + IntoLua + 'static>(
     f: &mut F,
     name: &'static str,
-    get: impl Fn(&mut Entity) -> R<T> + 'static,
+    get: impl Fn(&Entity) -> R<T> + 'static,
     set: impl Fn(&mut Entity, T) -> R<()> + 'static,
 ) {
     f.add_field_method_get(name, move |lua, t| {
-        attempt(lua, |w| match w.get_mut(t.0) {
+        attempt(lua, |w| match w.get(t.0) {
             Some(e) => get(e),
             None => bad(format!("'{name}' cannot be read: the entity no longer exists")),
         })
@@ -181,7 +181,7 @@ impl UserData for Ent {
         super::shade::thing(m);
         lamp::methods(m);
         super::decals::wiper(m);
-        m.add_method("detach", |lua, t, ()| edit(lua, t, |e| e.attach = None));
+        m.add_method("detach", |lua, t, ()| with(lua, |w| w.let_go(t.0)));
         super::water::boat(m);
         flat_thing::methods(m);
         flat_puppet::methods(m);

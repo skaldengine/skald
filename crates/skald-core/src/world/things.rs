@@ -1,7 +1,8 @@
 //! Alle Dinge der Welt, geordnet nach ihrer Nummer. Die meisten stehen nur da: Gras, Steine, Mauern. Zu jedem steht
-//! daneben in zwei Bytes, was es ist und ob es gerade jemand angefasst hat. Wer nur Figuren sucht oder nur wissen will,
+//! daneben in drei Bytes, was es ist und ob es gerade jemand angefasst hat. Wer nur Figuren sucht oder nur wissen will,
 //! was sich bewegt hat, sieht diese Bytes durch statt zehntausender Dinge. Auch die Nummern stehen dicht beieinander.
 mod list;
+mod ties;
 mod words;
 
 use super::Entity;
@@ -11,8 +12,6 @@ use words::Words;
 pub type What = u16;
 /// Figur
 pub const CHAR: What = 1;
-/// Hängt an einem anderen
-pub const HANGS: What = 2;
 /// Loser Körper
 pub const LOOSE: What = 4;
 /// Trägt eine Lampe oder brennt
@@ -52,7 +51,6 @@ pub(super) fn touched(m: What) -> bool {
 fn what(e: &Entity) -> What {
     let bit = |on: bool, b: What| if on { b } else { 0 };
     bit(e.char.is_some(), CHAR)
-        | bit(e.attach.is_some(), HANGS)
         | bit(e.body.as_ref().is_some_and(|b| b.mass > 0.0), LOOSE)
         | bit(e.light.is_some() || e.fire.is_some(), SHINES)
         | bit(!e.name.is_empty(), NAMED)
@@ -73,9 +71,7 @@ pub struct Things {
     mark: Vec<What>,
     ids: Vec<u32>,
     words: Words,
-    /// Seit dem letzten Bildbeginn zog mit, was an anderem hängt / davor fiel das einmal aus, siehe [`Self::following`]
-    followed: bool,
-    missed: bool,
+    ties: Vec<u8>,
 }
 impl Things {
     /// Stelle des Dings mit dieser Nummer
@@ -102,7 +98,6 @@ impl Things {
     /// Beginn eines Bildes. Was seit dem letzten angefasst wurde, war bis eben in Bewegung
     pub(crate) fn begin(&mut self) {
         self.rest();
-        self.missed |= !std::mem::take(&mut self.followed);
         let old = NOW | BEFORE;
         let mut k = 0;
         while let Some(i) = self.scan(k, old) {
@@ -122,7 +117,7 @@ impl Things {
         let mut k = 0;
         while let Some(i) = self.scan(k, NOW) {
             let e = &mut self.all[i];
-            (e.prev, e.shown) = (e.xform(), e.visible);
+            (e.prev, e.shown) = (e.xform(), e.is_drawn());
             k = i + 1;
         }
     }
@@ -166,24 +161,13 @@ impl Things {
     pub(crate) fn next_touched(&self, from: usize) -> Option<usize> {
         self.scan(from, NOW | BEFORE)
     }
-    /// Hat es in diesem oder dem letzten Bild jemand angefasst?
-    #[inline]
-    pub(crate) fn is_touched(&self, i: usize) -> bool {
-        self.mark[i] & (NOW | BEFORE) != 0
-    }
-    /// Jetzt zieht mit, was an anderem hängt. Gibt zurück, ob dabei jedes zählt: Die Marken sagen es nur, solange kein
-    /// Bild ausfiel
-    pub(crate) fn following(&mut self) -> bool {
-        self.followed = true;
-        std::mem::take(&mut self.missed)
-    }
     /// Ab hier zählt, wer angefasst wird
     pub(super) fn begin_round(&mut self) {
         self.mark.iter_mut().for_each(|m| *m &= !ROUND);
     }
     /// Das nächste ab `from`, das sich in der Runde bewegt haben kann. Was sich von selbst bewegt, zählt immer
     pub(super) fn next_in_round(&self, from: usize) -> Option<usize> {
-        self.scan(from, ROUND | NOW | CHAR | HANGS | LOOSE | CLIMB | BOAT)
+        self.scan(from, ROUND | NOW | CHAR | LOOSE | CLIMB | BOAT)
     }
     pub(super) fn touched_in_round(&self, i: usize) -> bool {
         touched(self.mark[i])
@@ -191,6 +175,7 @@ impl Things {
 
     pub fn push(&mut self, e: Entity) {
         self.mark.push(what(&e) | NOW | ROUND);
+        self.ties.push(ties::fresh(&e));
         self.words.push(&e);
         self.ids.push(e.id);
         self.all.push(e);
@@ -198,6 +183,7 @@ impl Things {
     /// Eines, das schon so dastand, mit seiner alten Marke
     pub(super) fn push_as(&mut self, e: Entity, mark: What) {
         self.mark.push(mark);
+        self.ties.push(ties::known(&e));
         self.words.push(&e);
         self.ids.push(e.id);
         self.all.push(e);
@@ -205,15 +191,16 @@ impl Things {
     pub fn reserve(&mut self, n: usize) {
         self.all.reserve(n);
         self.mark.reserve(n);
+        self.ties.reserve(n);
         self.ids.reserve(n);
     }
     pub fn retain(&mut self, mut keep: impl FnMut(&Entity) -> bool) {
         let (mut i, mut kept) = (0, 0);
-        let (mark, ids, words) = (&mut self.mark, &mut self.ids, &mut self.words);
+        let (mark, ids, words, ties) = (&mut self.mark, &mut self.ids, &mut self.words, &mut self.ties);
         self.all.retain(|e| {
             let on = keep(e);
             if on {
-                (mark[kept], ids[kept]) = (mark[i], ids[i]);
+                (mark[kept], ids[kept], ties[kept]) = (mark[i], ids[i], ties[i]);
                 words.shift(i, kept);
                 kept += 1;
             }
@@ -221,17 +208,20 @@ impl Things {
             on
         });
         mark.truncate(kept);
+        ties.truncate(kept);
         ids.truncate(kept);
         words.truncate(kept);
     }
     pub fn remove(&mut self, i: usize) -> Entity {
         self.mark.remove(i);
+        self.ties.remove(i);
         self.ids.remove(i);
         self.words.remove(i);
         self.all.remove(i)
     }
     pub fn last_mut(&mut self) -> Option<&mut Entity> {
         *self.mark.last_mut()? |= NOW | ROUND;
+        self.ties.last_mut().into_iter().for_each(ties::spoil);
         self.all.last_mut()
     }
     /// Diese zugleich, zum Ändern auf mehreren Kernen. `places` steigt auf
@@ -240,6 +230,7 @@ impl Things {
         let mut out = vec![];
         for i in places {
             self.mark[i] |= NOW | ROUND;
+            ties::spoil(&mut self.ties[i]);
             let Some((e, after)) = std::mem::take(&mut rest).get_mut(i - from..).and_then(|r| r.split_first_mut())
             else {
                 break;
@@ -252,6 +243,7 @@ impl Things {
     /// Alle, zum Ändern. Danach gelten alle als angefasst: in jedem Bild also besser `next`
     pub fn iter_mut(&mut self) -> std::slice::IterMut<'_, Entity> {
         self.mark.iter_mut().for_each(|m| *m |= NOW | ROUND);
+        self.ties.iter_mut().for_each(ties::spoil);
         self.all.iter_mut()
     }
     /// Alle geliehen, ohne dass es jemand merkt: nur für den, der sie danach wieder genauso hinstellt
@@ -261,12 +253,14 @@ impl Things {
     pub(crate) fn truncate(&mut self, n: usize) {
         self.all.truncate(n);
         self.mark.truncate(n);
+        self.ties.truncate(n);
         self.ids.truncate(n);
         self.words.truncate(n);
     }
     /// Alle mit ihren Marken herausnehmen
     pub(super) fn take(&mut self) -> impl Iterator<Item = (Entity, What)> + use<> {
         self.ids.clear();
+        self.ties.clear();
         self.words.truncate(0);
         std::mem::take(&mut self.all).into_iter().zip(std::mem::take(&mut self.mark))
     }

@@ -4,8 +4,9 @@ use crate::{
     scene::{
         ColliderDesc,
         flat2d::{SpriteDesc, puppet::Marks},
+        object::Place,
     },
-    world::{Attach, AttachTo, Entity, World},
+    world::{AttachTo, Entity, Link, World},
 };
 use anyhow::Result;
 use glam::{Mat4, Quat, Vec3};
@@ -139,7 +140,7 @@ impl Thing {
             paint: e.paint.clone(),
             lamp: lamp(e),
             solid: e.body.as_ref().map(|b| b.on).or(e.body2.as_ref().map(|b| b.on)),
-            hung: e.attach.is_some(),
+            hung: e.is_child(),
             body: e.body.as_ref().map(|b| (b.desc.clone(), b.mass)),
             sprite: e.sprite.as_ref().map(|s| Paint {
                 image: s.desc.image.clone(),
@@ -264,20 +265,24 @@ pub fn put_on(e: &mut Entity, m: &Map<String, Value>) {
     e.prev = e.xform();
 }
 /// Woran etwas hängt: Schlüssel des Trägers, Stelle, Lage daran
-pub fn hold(a: &Attach, by: &str) -> Value {
-    let at = match a.to {
-        AttachTo::Root => json!("root"),
+pub fn hold(a: &Link, by: &str) -> Value {
+    let at = match a.socket {
+        AttachTo::Root => json!("below"),
+        AttachTo::Fixed => json!("root"),
         AttachTo::Hand(i) => json!(format!("hand{i}")),
         AttachTo::Bone(i) => json!(i),
     };
-    json!({"by": by, "at": at, "local": list(&a.local.to_cols_array())})
+    let local = Mat4::from_scale_rotation_translation(a.local.scale, a.local.rot, a.local.pos);
+    json!({"by": by, "at": at, "local": list(&local.to_cols_array())})
 }
-pub fn held(v: &Value, parent: impl Fn(&str) -> Option<u32>) -> Option<Attach> {
-    let to = match v.get("at")? {
-        Value::String(s) if s == "root" => AttachTo::Root,
+pub fn held(v: &Value, parent: impl Fn(&str) -> Option<u32>) -> Option<Link> {
+    let socket = match v.get("at")? {
+        Value::String(s) if s == "below" => AttachTo::Root,
+        Value::String(s) if s == "root" => AttachTo::Fixed,
         Value::String(s) => AttachTo::Hand(s.strip_prefix("hand")?.parse().ok().filter(|i| *i < 2)?),
         n => AttachTo::Bone(n.as_u64()? as usize),
     };
-    let local = Mat4::from_cols_array(&floats::<16>(v.get("local")?)?);
-    Some(Attach { parent: parent(v.get("by")?.as_str()?)?, to, local })
+    let (scale, rot, pos) = Mat4::from_cols_array(&floats::<16>(v.get("local")?)?).to_scale_rotation_translation();
+    let parent = Some(parent(v.get("by")?.as_str()?)?);
+    Some(Link { parent, local: Place { pos, rot, scale }, socket, active: true })
 }

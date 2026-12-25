@@ -16,6 +16,7 @@ impl World {
             return Ok(());
         }
         self.tree.switch(id, on);
+        self.settle();
         for id in self.tree.stretch(id) {
             if !on && self.get(id).and_then(|e| e.char.as_ref()).is_some_and(|c| c.doll.is_some()) {
                 self.stand(id);
@@ -24,6 +25,7 @@ impl World {
         let done = self.seat_below(id);
         if done.is_err() {
             self.tree.switch(id, !on);
+            self.settle();
             self.seat_below(id)?;
         }
         self.start_carts();
@@ -37,7 +39,7 @@ impl World {
             return Ok(());
         }
         let below = self.tree.children(id).iter().filter(|c| self.tree.link(**c).socket.is_root());
-        below.copied().try_for_each(|c| self.may_join(c, Stage::place(&self.entities, c)))
+        below.copied().try_for_each(|c| self.may_join(c, self.place_now(c)))
     }
     fn may_join(&self, top: u32, place: Place) -> Result<()> {
         for id in self.tree.stretch(top) {
@@ -166,7 +168,7 @@ impl World {
         Some((End { id: host, bone: None }, self.place_in(host, e.id)))
     }
     pub(crate) fn teleport(&mut self, id: u32, set: impl Fn(&mut Entity, Option<Vec3>)) {
-        let was = Stage::place(&self.entities, id);
+        let was = self.place_now(id);
         let mut free = self.tree.stretch(id);
         free.retain(|c| *c != id && self.entities.is_free(*c));
         let seen = |c: u32| Stage::place(&self.entities, c).seen_from(was);

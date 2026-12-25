@@ -272,7 +272,7 @@ A seamless scene change moves the coordinates of everything that lasts from fram
 
 ## The simulation
 
-One simulation step runs in this order: waiting script coroutines, the script's `tick`, ways and avoidance, moved platforms with whoever stands on them, characters with movement and animation, loose bodies, attached objects, blade hits, particles. Then the events of that step are delivered to the script and its `draw` builds the interface.
+One simulation step runs in this order: waiting script coroutines, the script's `tick`, children of what the script moved, ways and avoidance, moved platforms with whoever stands on them, characters with movement and animation, loose bodies, attached objects, blade hits, particles. Then the events of that step are delivered to the script and its `draw` builds the interface.
 
 In a window a step is as long as a frame, averaged over the last four and limited to 1/20 s. Without a window, and in tests, bots and pictures, it is exactly 1/60 s.
 
@@ -284,10 +284,10 @@ The navigation mesh is built from the same colliders and height maps, in tiles o
 
 Animation clips describe where hands, feet, hips and blade are. The engine solves arms and legs with inverse kinematics, puts feet on the ground, and adds walking, breathing, leaning, looking and hit reactions procedurally. Cloaks and skirts are cloth simulations on bone chains, or on the triangles of the model if it is listed in `fabrics.toml`. When a character falls, a body per limb takes over, and motors in the joints pull towards the animation. See [Physics](physics.md) and [Animation](animation.md).
 
-Most of the tens of thousands of entities of a scene are plants and stones that never change. So `world.entities` keeps two bytes beside each of them: what it is (a character, attached, a loose body, a light, named, something to climb), and whether it was touched in this frame or the last. A loop asks for what it needs and only visits that, everything else costs a glance at two bytes:
+Most of the tens of thousands of entities of a scene are plants and stones that never change. So `world.entities` keeps three bytes beside each of them: two for what it is (a character, a loose body, a light, named, something to climb), and whether it was touched in this frame or the last, one for its place in the [tree](#the-tree-of-objects). A loop asks for what it needs and only visits that, everything else costs a glance at these bytes:
 
 ```rust
-for e in w.entities.of(CHAR) { … }                 // or LOOSE | HANGS, several at once
+for e in w.entities.of(CHAR) { … }                 // or LOOSE | SHINES, several at once
 let mut k = 0;
 while let Some(i) = w.entities.next(k, CHAR) {     // when the loop changes the world meanwhile
     k = i + 1;
@@ -295,7 +295,18 @@ while let Some(i) = w.entities.next(k, CHAR) {     // when the loop changes the 
 }
 ```
 
-`entities[i]` for writing and `iter_mut()` set the mark, so `iter_mut()` over all makes everything count as moved: it belongs into rare events, not into a frame. Previous positions for motion blur, ground effects and the snapshots of [rollback](#playing-together) all read these marks.
+`entities[i]` for writing and `iter_mut()` set the mark, so `iter_mut()` over all makes everything count as moved: it belongs into rare events, not into a frame. Previous positions for motion blur, ground effects and the snapshots of [rollback](#playing-together) all read these marks. Reading must not set them: a script field reads through `get`, never through `get_mut`.
+
+### The tree of objects
+
+`world.tree` knows which object is below which. It lies in one list in depth-first order, so everything below an object stands right behind it in one stretch, however deep it goes. Whoever writes to an object that has a parent or children marks it. `settle` collects these marks, sorts them by their place in the list and goes through each stretch once, from the front to the back:
+
+- What rests is not visited. Of 50,000 objects in 6,250 cars, one car that moves costs its 8 objects.
+- The place of a child is always calculated from its parent and its own `local` place, never from its last place in the world. So nothing drifts, and the same moves give the same bits on every machine.
+- If the parent of an object changes, only the tree it now belongs to is laid out again, at the end of the list. The gap closes when gaps take up half of the list.
+- On the way down the pass also carries whether something above is switched off or invisible. `is_drawn()` of an entity answers for all its parents, pictures and lamps ask it.
+
+An object below `Root` follows its parent unless it moves by itself, as a figure or a loose body does. Then its `local` place follows it instead. `Hand` and `Bone` follow the pose of a figure, and `Fixed` takes along everything, that is what `e:attach` without a bone does. `place_object` puts an object somewhere in the world and `place_now` reads where it is, both also between two passes. `let_go` takes it out of its parent and leaves it where it is.
 
 ## Playing together
 

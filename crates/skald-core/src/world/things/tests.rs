@@ -1,10 +1,10 @@
 use super::*;
 use crate::{
     assets::Assets,
-    scene::SceneDesc,
-    world::{Attach, AttachTo, World},
+    scene::{SceneDesc, object::Place},
+    world::{AttachTo, World},
 };
-use glam::{Mat4, Vec3};
+use glam::Vec3;
 /// Welt mit `n` leeren Dingen, jedes zehnte heißt wie seine Stelle
 fn world(n: usize) -> World {
     let mut w = World::new(&Assets::bare(), "bare", SceneDesc::default(), 7).unwrap();
@@ -54,20 +54,20 @@ fn only_what_was_touched_is_looked_at() {
 #[test]
 fn what_hangs_on_something_still_is_left_alone() {
     let mut w = world(10);
-    let parent = w.entities[2].id;
-    w.entities[5].attach = Some(Attach { parent, to: AttachTo::Root, local: Mat4::from_translation(Vec3::Y) });
+    let (parent, child) = (w.entities[2].id, w.entities[5].id);
+    w.hang_below(child, Some(parent), Place::at(Vec3::Y), AttachTo::Root).unwrap();
     for _ in 0..4 {
         w.entities.begin();
-        w.follow();
+        w.settle();
     }
     assert_eq!((w.entities[5].pos, w.entities.next_touched(0)), (Vec3::Y, None));
     w.entities[2].pos = Vec3::X;
-    w.follow();
+    w.settle();
     assert_eq!(w.entities[5].pos, Vec3::X + Vec3::Y);
     // Nach dem Schritt versetzt, und dann vergehen Bilder ohne einen
     w.entities[2].pos = Vec3::Z;
     (0..3).for_each(|_| w.entities.begin());
-    w.follow();
+    w.settle();
     assert_eq!(w.entities[5].pos, Vec3::Z + Vec3::Y);
 }
 #[test]

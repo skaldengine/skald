@@ -70,14 +70,11 @@ impl World {
         self.may_carry(id)?;
         let dt = self.dt.max(1e-3);
         let Some(i) = self.index(id) else { return Ok(()) };
+        self.let_go(id);
         self.phys.remove(id);
         let e = &mut self.entities[i];
-        e.attach = None;
         let vel = (e.pos - e.prev.w_axis.truncate()) / dt;
         e.body = Some(Body { desc: Arc::new(desc), mass, on: false, at: Default::default(), rode: Default::default() });
-        if self.tree.parent(id).is_some() {
-            self.hang_in_place(id, None)?;
-        }
         self.collider(id, true)?;
         self.phys.impulse(id, vel.clamp_length_max(12.0), Vec3::ZERO);
         Ok(())

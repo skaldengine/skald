@@ -1,14 +1,28 @@
+mod order;
+mod settle;
 mod world;
 
 #[cfg(test)]
+mod counts;
+#[cfg(test)]
+mod equal;
+#[cfg(test)]
+mod living;
+#[cfg(test)]
+mod simple;
+#[cfg(test)]
 mod tests;
+
+pub(super) use settle::{Seat, Stage, Stood};
 
 use super::AttachTo;
 use crate::scene::object::{DEPTH, Place};
 use anyhow::{Result, ensure};
-use std::collections::HashMap;
+use order::Ids;
 
-#[derive(Clone, Copy, Debug)]
+const NONE: u32 = u32::MAX;
+
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Link {
     pub parent: Option<u32>,
     pub local: Place,
@@ -21,28 +35,61 @@ impl Default for Link {
     }
 }
 
-pub trait Stage {
-    fn place(&self, id: u32) -> Place;
-    fn put(&mut self, id: u32, place: Place);
-    fn is_free(&self, id: u32) -> bool;
-    fn socket(&self, id: u32, socket: AttachTo) -> Place;
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Bond {
+    pub linked: bool,
+    pub parent: Option<u32>,
+    pub off: bool,
+    pub veiled: bool,
 }
 
-#[derive(Default)]
+#[derive(Clone, Copy)]
+struct Node {
+    id: u32,
+    parent: u32,
+    end: u32,
+    depth: u8,
+    active: bool,
+    off: bool,
+    veils: bool,
+    socket: AttachTo,
+    local: Place,
+}
+impl Node {
+    fn up(&self) -> Option<u32> {
+        (self.parent != NONE).then_some(self.parent)
+    }
+}
+
+#[derive(Clone, Default)]
 pub struct Tree {
-    links: HashMap<u32, Link>,
-    below: HashMap<u32, Vec<u32>>,
-    tops: Vec<u32>,
+    nodes: Vec<Node>,
+    slot: Ids<u32>,
+    below: Ids<Vec<u32>>,
+    loose: Vec<u32>,
+    touched: Vec<u32>,
+    open: Vec<(u32, u8)>,
+    hands: Vec<u32>,
+    gaps: usize,
+    changes: u64,
 }
 impl Tree {
     pub fn is_empty(&self) -> bool {
-        self.links.is_empty()
+        self.slot.is_empty()
+    }
+    pub fn has(&self, id: u32) -> bool {
+        self.slot.contains_key(&id)
     }
     pub fn link(&self, id: u32) -> Link {
-        self.links.get(&id).copied().unwrap_or_default()
+        self.node(id).map_or_else(Link::default, |n| Link {
+            parent: n.up(),
+            local: n.local,
+            socket: n.socket,
+            active: n.active,
+        })
     }
     pub fn parent(&self, id: u32) -> Option<u32> {
-        self.link(id).parent
+        self.node(id)?.up()
     }
     pub fn children(&self, id: u32) -> &[u32] {
         self.below.get(&id).map_or(&[], Vec::as_slice)
@@ -51,6 +98,11 @@ impl Tree {
         std::iter::successors(self.parent(id), |up| self.parent(*up))
     }
     pub fn stretch(&self, id: u32) -> Vec<u32> {
+        let Some(at) = self.slot.get(&id).map(|at| *at as usize) else { return vec![id] };
+        if self.loose.is_empty() {
+            let all = &self.nodes[at..self.nodes[at].end as usize];
+            return all.iter().map(|n| n.id).filter(|id| *id != NONE).collect();
+        }
         let (mut all, mut open) = (vec![], vec![id]);
         while let Some(id) = open.pop() {
             all.push(id);
@@ -61,75 +113,102 @@ impl Tree {
     pub fn is_active(&self, id: u32) -> bool {
         self.link(id).active && self.above(id).all(|up| self.link(up).active)
     }
+    pub(super) fn changes(&self) -> u64 {
+        self.changes
+    }
+    pub(crate) fn hands(&self) -> &[u32] {
+        &self.hands
+    }
     pub fn hang(&mut self, id: u32, parent: Option<u32>, local: Place, socket: AttachTo) -> Result<()> {
         if let Some(up) = parent {
             ensure!(up != id && !self.above(up).any(|a| a == id), "an object cannot hang below itself");
             let depth = 1 + self.above(up).count() + self.height(id);
             ensure!(depth <= DEPTH, "objects can hang below each other {DEPTH} levels deep, not {depth}");
         }
-        let active = self.link(id).active;
+        let (known, was) = (self.has(id), self.parent(id));
         self.cut(id);
-        self.links.insert(id, Link { parent, local, socket, active });
         if let Some(up) = parent {
-            if !self.links.contains_key(&up) {
-                self.links.insert(up, Link::default());
-                self.tops.push(up);
-            }
-            self.below.entry(up).or_default().push(id);
-        } else {
-            self.tops.push(id);
+            self.enter(up);
         }
-        Ok(())
-    }
-    pub fn set_local(&mut self, id: u32, local: Place) {
-        if let Some(link) = self.links.get_mut(&id) {
-            link.local = local;
-        }
-    }
-    pub fn switch(&mut self, id: u32, on: bool) {
-        if !self.links.contains_key(&id) {
-            self.links.insert(id, Link::default());
-            self.tops.push(id);
-        }
-        if let Some(link) = self.links.get_mut(&id) {
-            link.active = on;
-        }
-    }
-    pub fn remove(&mut self, id: u32) -> Vec<u32> {
-        let all = self.stretch(id);
-        self.cut(id);
-        for id in &all {
-            self.links.remove(id);
-            self.below.remove(id);
-        }
-        all
-    }
-    pub fn settle(&mut self, stage: &mut dyn Stage) -> usize {
-        let mut seen = 0;
-        for top in self.tops.clone() {
-            for id in self.stretch(top) {
-                seen += 1;
-                let link = self.link(id);
-                let Some(up) = link.parent else { continue };
-                let carrier = stage.socket(up, link.socket);
-                if link.socket.is_root() && stage.is_free(id) {
-                    self.set_local(id, stage.place(id).seen_from(carrier));
-                } else {
-                    stage.put(id, carrier.below(link.local));
+        match parent.filter(|up| !known && self.is_last(*up)) {
+            Some(up) => self.append(id, up),
+            None => {
+                self.enter(id);
+                if parent.is_some() || was.is_some() {
+                    self.loose.push(id);
                 }
             }
         }
-        seen
+        if let Some(n) = self.node_mut(id) {
+            (n.parent, n.local, n.socket) = (parent.unwrap_or(NONE), local, socket);
+        }
+        if let Some(up) = parent {
+            self.below.entry(up).or_default().push(id);
+        }
+        self.touched.push(id);
+        self.changes += 1;
+        Ok(())
+    }
+    pub(super) fn refit(&mut self, id: u32, local: Place, socket: AttachTo) {
+        if let Some(n) = self.node_mut(id) {
+            (n.local, n.socket) = (local, socket);
+            self.touched.push(id);
+            self.changes += 1;
+        }
+    }
+    pub fn set_local(&mut self, id: u32, local: Place) {
+        self.refit(id, local, self.link(id).socket);
+    }
+    pub fn switch(&mut self, id: u32, on: bool) {
+        if on && !self.has(id) {
+            return;
+        }
+        self.enter(id);
+        if let Some(n) = self.node_mut(id) {
+            n.active = on;
+        }
+        self.touched.push(id);
+        self.changes += 1;
+    }
+    pub(super) fn is_idle(&self) -> bool {
+        self.slot.is_empty() && self.touched.is_empty()
+    }
+    pub fn touch(&mut self, id: u32) {
+        self.touched.push(id);
+    }
+    pub fn remove(&mut self, id: u32) -> Vec<u32> {
+        let all = self.stretch(id);
+        let Some(at) = self.slot.get(&id).map(|at| *at as usize) else { return all };
+        let last = self.is_last(id);
+        if last && let Some(up) = self.parent(id) {
+            self.widen(up, at as u32);
+        }
+        self.cut(id);
+        for id in &all {
+            self.drop_node(*id);
+        }
+        if last {
+            self.gaps -= self.nodes.len() - at;
+            self.nodes.truncate(at);
+        }
+        self.changes += 1;
+        all
+    }
+    fn node(&self, id: u32) -> Option<&Node> {
+        self.slot.get(&id).map(|at| &self.nodes[*at as usize])
+    }
+    fn node_mut(&mut self, id: u32) -> Option<&mut Node> {
+        self.slot.get(&id).map(|at| &mut self.nodes[*at as usize])
     }
     fn height(&self, id: u32) -> usize {
         1 + self.children(id).iter().map(|c| self.height(*c)).max().unwrap_or(0)
     }
     fn cut(&mut self, id: u32) {
-        self.tops.retain(|top| *top != id);
-        if let Some(up) = self.parent(id)
-            && let Some(list) = self.below.get_mut(&up)
-        {
-            list.retain(|child| *child != id);
+        let Some(up) = self.parent(id) else { return };
+        let Some(list) = self.below.get_mut(&up) else { return };
+        list.retain(|child| *child != id);
+        if list.is_empty() {
+            self.touched.push(up);
         }
     }
 }
