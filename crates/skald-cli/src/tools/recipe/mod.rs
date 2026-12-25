@@ -129,3 +129,15 @@ fn cost(root: &Path, name: &str) -> Option<Cost> {
 fn first(t: &str) -> &str {
     t.split_once(". ").map_or(t, |p| p.0).trim_end_matches('.')
 }
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn every_scene_of_the_laboratory_is_a_recipe() {
+        let home = crate::boot::home().unwrap();
+        let all = super::recipe(&home, None).unwrap();
+        assert!(all.lines().count() > 50, "{all}");
+        let one = super::recipe(&home, Some("animation")).unwrap();
+        assert!(one.contains("tests/lab/") || one.contains("tests\\lab"), "{one}");
+    }
+}
