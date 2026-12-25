@@ -7,23 +7,24 @@ permissions:
 concurrency:
   group: try-lab
 jobs:
-  keep:
-    name: Keep the program from before the tree
+  make:
+    name: What the scripts make and how long they take
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 75
     steps:
-      - uses: actions/cache/restore@v6
-        with:
-          path: |
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            target
-          key: tests-Linux-1.101.0-7013893a045cb772fdba62b500c7773b4b638549afdec8d0fc9076b95bbf3b8d-a2d1386506c19f442482feab1d3e3f093b55a81a
-          fail-on-cache-miss: true
-      - run: ls -la target/fast | head -40
+      - uses: actions/checkout@v7
+      - run: sudo apt-get install -y --no-install-recommends python3-numpy python3-scipy python3-pil
+      - run: python3 scripts/ci/lab_make.py --limit 1200
+      - if: always()
+        run: |
+          mkdir -p out
+          for d in tests/lab cache/art cache/lager; do [ -d $d ] && find $d -type f -newer scripts/ci/lab.toml -printf '%s %p\n'; done | sort -k2 > out/files.txt || true
+          cp -r target/lab out/logs
+          git status --short | head -50 > out/changed.txt
+          df -h / > out/disk.txt
       - uses: actions/upload-artifact@v7
+        if: always()
         with:
-          name: skald-a2d138650
-          path: target/fast/skald
-          if-no-files-found: error
-          retention-days: 14
+          name: made
+          path: out
+          retention-days: 7
