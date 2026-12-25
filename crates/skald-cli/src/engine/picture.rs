@@ -72,7 +72,8 @@ impl Engine {
             w.cam
         };
         eye.turn(&mut cam);
-        self.game.world.borrow_mut().step_keys(&cam, self.r.contrast);
+        let seen = self.r.contrast.filter(|_| !self.r.quality.reference);
+        self.game.world.borrow_mut().step_keys(&cam, seen);
         let w = self.game.world.borrow();
         let g = Gaze::new(&cam, self.size[1], self.r.quality.textures).all(&w);
         self.r.live = self.gentle && !std::mem::take(&mut self.fresh);

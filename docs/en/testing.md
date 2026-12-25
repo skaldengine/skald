@@ -228,6 +228,28 @@ Randomness (`rand`, `math.random`), time (`time.now`, `os.clock`) and `wait` bel
 
 `python scripts/eyes/run.py` measures how well an agent solves twenty fixed tasks with and without these commands.
 
+## Checking the denoiser
+
+Light is traced with few rays per pixel and then cleaned. `skald compare --reference 1000` says how close that comes to the truth. It draws each view of `pictures.toml` as the player sees it, then averages 1000 frames of the same moment without the denoiser, and compares the two:
+
+```sh
+skald compare gate --reference 1000
+```
+
+| Column | Meaning | Good |
+|---|---|---|
+| `error` | Difference from the averaged picture, in steps of brightness from 0 to 255 | small |
+| `detail` | The same for fine structure only, smaller than three pixels | small |
+| `sharp` | Fine structure as a share of what the averaged picture has | near 1. Below it is blurred, above it is noisy |
+| `flicker` | Difference between two frames in a row while nothing moves | small |
+| `cut` | `error` five frames after a cut, when there is no history yet | near `error` |
+| `moving` | `error` at the end of half a second of moving sideways | near `error` |
+| `light`, `denoise`, `total` | Milliseconds of the graphics card for these two passes and for the frame | |
+
+The last line is the average of all views. The four pictures of each view are in `cache/compare/reference/`: `gate.png`, `gate_cut.png`, `gate_moving.png` and `gate_reference.png`. Nothing is stored in the game and no view can fail: the numbers are there to compare two states of a shader, on the same card.
+
+The averaged picture still has the noise of its own number of frames. If more of them change `error`, take more. The game stands still meanwhile, so water and fire are compared at one moment. For flicker while the camera moves there is [`skald calm`](calm.md).
+
 ## Comparing pictures
 
 `pictures.toml` lists views that should not change by accident:
