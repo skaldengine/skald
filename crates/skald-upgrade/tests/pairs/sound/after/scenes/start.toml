@@ -1,0 +1,36 @@
+[[object]]
+name = "stove"
+model = "stove"
+# It crackles
+sound = { sound = "fire", vol = 0.5 }
+[[object]]
+name = "clock"
+model = "box"
+sound = "tick"
+[[object]]
+name = "torch"
+model = "stick"
+[[object]]
+name = "drum"
+model = "drum"
+[[object]]
+prefab = "wall"
+[[object]]
+name = "tree"
+model = "tree"
+tags = ["tree"]
+[sound]
+space = true
+[[sound.emitter]]
+sound = "wind"
+on = "tree"
+[[sound.emitter]]
+sound = "fire"
+on = "torch"
+[[sound.emitter]]
+sound = "boom"
+on = "drum"
+[[sound.emitter]]
+name = "brook"
+sound = "water"
+pos = [1, 2, 3]

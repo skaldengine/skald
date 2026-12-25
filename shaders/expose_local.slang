@@ -21,7 +21,8 @@ void local_start(uint3 id: SV_DispatchThreadID) {
 }
 float3 half_of(uint img, uint2 p, uint2 last) {
     uint2 a = min(p * 2, last), b = min(p * 2 + 1, last);
-    return (RW[img][a].rgb + RW[img][b].rgb + RW[img][uint2(a.x, b.y)].rgb + RW[img][uint2(b.x, a.y)].rgb) * .25;
+    float4 s = rw_load(img, a) + rw_load(img, b) + rw_load(img, uint2(a.x, b.y)) + rw_load(img, uint2(b.x, a.y));
+    return s.rgb * .25;
 }
 /// Beide Pyramiden eine Stufe gröber. src → dst, aux → dst2
 [shader("compute")] [numthreads(8, 8, 1)]
@@ -35,8 +36,8 @@ void local_down(uint3 id: SV_DispatchThreadID) {
 float3 coarse(uint img, float2 uv, float2 size) {
     float2 p = clamp(uv * size - .5, 0, size - 1), f = frac(p);
     uint2 a = uint2(p), b = min(a + 1, uint2(size) - 1);
-    return lerp(lerp(RW[img][a].rgb, RW[img][uint2(b.x, a.y)].rgb, f.x),
-        lerp(RW[img][uint2(a.x, b.y)].rgb, RW[img][b].rgb, f.x), f.y);
+    return lerp(lerp(rw_load(img, a).rgb, rw_load(img, uint2(b.x, a.y)).rgb, f.x),
+        lerp(rw_load(img, uint2(a.x, b.y)).rgb, rw_load(img, b).rgb, f.x), f.y);
 }
 /// Eine Stufe mischen: Einzelheiten dieser Stufe (src, Gewichte in aux) auf das Gemischte der gröberen (extra).
 /// dst2: gröbere Stufe der Belichtungen. mode 0: gröbste Stufe, 1: dazwischen. amount: Stärke der Einzelheiten
@@ -44,7 +45,7 @@ float3 coarse(uint img, float2 uv, float2 size) {
 void local_blend(uint3 id: SV_DispatchThreadID) {
     if (any(float2(id.xy) >= pc.size)) return;
     float2 uv = (float2(id.xy) + .5) / pc.size;
-    float3 l = RW[pc.src][id.xy].rgb, w = RW[pc.aux][id.xy].rgb;
+    float3 l = rw_load(pc.src, id.xy).rgb, w = rw_load(pc.aux, id.xy).rgb;
     float r;
     if (pc.mode == 0)
         r = dot(l, w);
@@ -64,7 +65,7 @@ void local_line(uint3 id: SV_DispatchThreadID) {
     for (int y = -2; y <= 2; y++)
         for (int x = -2; x <= 2; x++) {
             int2 q = clamp(int2(id.xy) + int2(x, y), int2(0), last);
-            float a = RW[pc.src][q].y, b = RW[pc.extra][q].x, k = exp(-(x * x + y * y) * .35);
+            float a = rw_load(pc.src, q).y, b = rw_load(pc.extra, q).x, k = exp(-(x * x + y * y) * .35);
             s += float4(a, b, a * a, a * b) * k;
             w += k;
         }

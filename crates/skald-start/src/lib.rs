@@ -22,6 +22,7 @@ use std::path::Path;
 
 /// Ohne Angabe
 pub const DEFAULT: &str = "thirdperson";
+const ENGINE: &str = concat!("engine = \"", env!("CARGO_PKG_VERSION"), "\"\n");
 
 /// Figur und Haltung für ein mitgebrachtes Modell: `characters/…` und `anims/…`
 pub const FIGURE: [&str; 2] = [
@@ -63,7 +64,11 @@ pub fn fill(dir: &Path, name: &str, kind: &Kind) -> Result<()> {
         let p = dir.join(f);
         std::fs::create_dir_all(p.parent().unwrap())?;
         match std::str::from_utf8(t) {
-            Ok(t) => std::fs::write(p, word(&word(&t.replace("\r\n", "\n"), "TITLE", &title), "NAME", name))?,
+            Ok(t) => {
+                let head = if *f == "game.toml" { ENGINE } else { "" };
+                let text = word(&word(&t.replace("\r\n", "\n"), "TITLE", &title), "NAME", name);
+                std::fs::write(p, format!("{head}{text}"))?
+            }
             // Bilder bleiben, wie sie sind
             Err(_) => std::fs::write(p, t)?,
         }

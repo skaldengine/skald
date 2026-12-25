@@ -109,7 +109,7 @@ local WHITE, DIM, RED = { 1, 1, 1, 0.95 }, { 1, 1, 1, 0.45 }, { 1, 0.24, 0.16, 1
 function Seat:hud()
     local f = self.e.alive and self.e.flight
     if not f then return end
-    local hud = require("skald/drive/hud")
+    local hud = require("skald/ui/gauge")
     hud.pane(self.pane, function(wide, high)
         local p, x, y = self.e.pos, wide / 2, high - 90
         local above = math.max(p.y - world:ground(p.x, p.z), 0)
