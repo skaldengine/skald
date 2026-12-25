@@ -332,7 +332,7 @@ Read only:
 
 | Method | Effect |
 |---|---|
-| `e:remove()` | |
+| `e:remove()` | Take it away, with every [object below it](objects.md#objects-in-scripts) |
 | `e:rotate(yaw, pitch, roll)` | Set the rotation |
 | `e:teleport(pos, yaw)` | Move without a trace of motion; characters stop and settle, and let go of what they hang on |
 | `e:push(velocity, spin)` | Add to the velocity of a loose body |
