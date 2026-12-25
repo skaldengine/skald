@@ -7,7 +7,7 @@ use std::{
 use toml::{Table, Value};
 
 /// Ordner und wie das heißt, was darin liegt
-const KINDS: [(&str, &str); 11] = [
+const KINDS: [(&str, &str); 12] = [
     ("models", "model"),
     ("textures", "texture"),
     ("sounds", "sound"),
@@ -19,6 +19,7 @@ const KINDS: [(&str, &str); 11] = [
     ("lights", "light"),
     ("effects", "effect"),
     ("net", "rule file"),
+    ("screens", "screen"),
 ];
 impl Packages {
     /// Was doppelt ist, als Meldungen. Was das Spiel selbst hat, zählt nicht: Das gilt dann

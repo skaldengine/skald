@@ -42,8 +42,8 @@ fn text(a: &Assets, language: &str, key: &str) -> String {
     a.texts.select(language, &[]).unwrap();
     a.texts.raw(key, None).unwrap_or_default()
 }
-fn shared(g: &Game) -> usize {
-    g.net.as_ref().unwrap().borrow().rules.state().fields.len()
+fn shares(g: &Game, name: &str) -> bool {
+    g.net.as_ref().unwrap().borrow().rules.state().fields.iter().any(|f| f.name == name)
 }
 
 #[test]
@@ -52,7 +52,7 @@ fn everything_a_package_brings_works_in_a_game() {
     let (a, mut g) = place.play("plain");
     assert_eq!(g.eval("return lamps.power('hall'), lamps.least").unwrap(), "60 1");
     assert_eq!(g.eval("lamps.night(true) return lamps.night()").unwrap(), "true");
-    assert_eq!(shared(&g), 1);
+    assert!(shares(&g, "lamps_night") && !shares(&g, "lamps_own"));
     assert_eq!(g.eval("return input:pressed('lamp')").unwrap(), "false");
     assert_eq!(g.eval("return settings:get('lamps.glow')").unwrap(), "5");
     assert_eq!(
@@ -73,7 +73,7 @@ fn a_game_overrides_every_default() {
     let place = Place::new("own");
     let (a, mut g) = place.play("own");
     assert_eq!(g.eval("return lamps.power('hall')").unwrap(), "5");
-    assert_eq!(shared(&g), 2);
+    assert!(shares(&g, "lamps_night") && shares(&g, "lamps_own"));
     assert_eq!(a.desk.settings.actions.get("lamp").unwrap().keys, ["KeyK"]);
     assert_eq!(g.eval("return settings:get('lamps.glow')").unwrap(), "8");
     assert_eq!((text(&a, "en", "lamp.on"), text(&a, "en", "lamp.off")), ("Bright".into(), "The lamp is off".into()));
