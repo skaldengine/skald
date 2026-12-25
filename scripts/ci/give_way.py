@@ -17,7 +17,8 @@ def red():
 
 def newer():
     runs = ask(f"workflows/full.yml/runs?branch={os.environ['GITHUB_REF_NAME']}&per_page=10").get("workflow_runs", ())
-    return any(run["id"] > OWN and run["status"] in WAITING for run in runs)
+    other = (run for run in runs if run["head_sha"] != os.environ["GITHUB_SHA"])
+    return any(run["id"] > OWN and run["status"] in WAITING for run in other)
 
 
 def main():
