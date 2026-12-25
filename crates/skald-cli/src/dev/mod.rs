@@ -1,4 +1,3 @@
-//! Dev-Modus: Dateien beobachten, sofort neu laden, vorher und nachher vergleichen, Befehle annehmen.
 mod apply;
 mod cook;
 mod files;
@@ -35,24 +34,16 @@ use std::{
 
 pub struct Dev {
     pub root: Workspace,
-    /// Ausgaben: Bilder, Berichte
     pub dir: PathBuf,
-    /// Ansicht für Bilder und Vergleiche. Leer = Spielkamera
     pub eye: Eye,
     pub mats: Vec<(String, MaterialDesc)>,
-    /// Bericht zur letzten Änderung
     pub last: Option<Value>,
     pub quit: bool,
-    /// Im Editor: Änderungen ohne Bilder davor und danach einspielen, er zeigt sie ohnehin sofort
     pub light: bool,
-    /// Im Editor steht beim Bearbeiten eine Welt ohne Skript
     pub still: bool,
-    /// Geänderte Dateien, für den Editor
     pub changed: Vec<PathBuf>,
-    /// Ein Modell ist fertig aufbereitet, die Welt des Editors hat noch seine alten Maße
     pub remade: bool,
     pub heard: bool,
-    /// Oberflächen der Modelle für `describe` und `inspect`
     pub shelf: Shelf,
     id: u64,
     files: Files,
@@ -92,18 +83,15 @@ impl Dev {
             requests: server::serve(root, game, by)?,
         })
     }
-    /// Hat sich irgendeine Datei geändert? Für den Neustart nach einem Ladefehler.
     pub fn touched(&mut self) -> bool {
         self.files.touched()
     }
     pub fn waits(&self) -> bool {
         !self.files.is_idle() || !self.kitchen.is_idle()
     }
-    /// Weg dieser Datei im Spiel oder in einem seiner Pakete
     pub fn within<'a>(&self, p: &'a Path) -> Option<&'a Path> {
         self.files.within(p)
     }
-    /// Geht es um ein Modell oder eine Textur? Ins Spiel kommt so etwas erst, wenn es aufbereitet ist
     pub fn is_art(&self, p: &Path) -> bool {
         matches!(self.files.kind(p), Some(Kind::Art(_) | Kind::Fabrics))
     }
@@ -111,7 +99,6 @@ impl Dev {
         self.files.kind(p) == Some(Kind::Shader)
     }
 
-    /// Einmal je Bild: Dateien und Befehle abarbeiten. Rückgabe: beenden.
     pub fn pump(&mut self, s: &mut Session) -> Result<bool> {
         if self.mats.is_empty() {
             self.mats = s.e.a.materials()?;
@@ -130,10 +117,8 @@ impl Dev {
         Ok(self.quit)
     }
 
-    /// Bild vom jetzigen Moment, unabhängig vom Verlauf davor.
     pub fn picture(&mut self, s: &mut Session, frames: u32, ui: bool) -> Result<Img> {
         let mut keep = std::mem::take(&mut s.e.game.world.borrow_mut().ui.items);
-        // Dev-Anzeige gehört nicht ins Bild
         keep.truncate(s.game_ui(keep.len()));
         if ui {
             s.e.game.world.borrow_mut().ui.items.clone_from(&keep);

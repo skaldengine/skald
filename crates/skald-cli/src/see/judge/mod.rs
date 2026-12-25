@@ -1,4 +1,3 @@
-//! Urteil über zwei Bilder derselben Ansicht: sieht man den Unterschied, wo ist er am größten, und woran liegt er?
 mod cause;
 mod paint;
 mod spots;
@@ -11,24 +10,16 @@ use crate::engine::{Img, measure::r2};
 use serde_json::{Value, json};
 use spots::Spot;
 
-/// Ab diesem FLIP-Wert fällt ein Feld auf, wenn man zwischen den Bildern umschaltet
 const SEEN: f32 = 0.12;
-/// Kantenlänge der Felder in Bildpunkten
 const CELL: usize = 16;
 
 pub struct Verdict {
-    /// Mittlerer FLIP-Wert, 0 = gleich, 1 = größtmöglicher Unterschied
     pub flip: f32,
-    /// Anteil des Bildes, in dem der Unterschied auffällt, 0 bis 1
     pub seen: f32,
-    /// Die auffälligsten Stellen, die stärkste zuerst
     pub spots: Vec<Spot>,
-    /// Ursache für das ganze Bild, falls es eine gemeinsame gibt
     pub cause: Option<Cause>,
-    /// Karte: dunkles Graubild, Unterschiede leuchten
     pub map: Img,
 }
-/// Alt gegen neu
 pub fn judge(a: &Img, b: &Img) -> Verdict {
     let f = flip(a, b);
     let (cells, w) = cells(&f);
@@ -38,7 +29,6 @@ pub fn judge(a: &Img, b: &Img) -> Verdict {
     let cause = (seen > 0.0).then(|| cause::find(a, b, [0, 0, a.w, a.h]));
     Verdict { flip: f.mean(), seen, spots, cause, map: paint::map(a, &f) }
 }
-/// Mittel je Feld und Felder je Zeile
 fn cells(f: &Flip) -> (Vec<f32>, usize) {
     let (cw, ch) = (f.w / CELL, f.h / CELL);
     let one = |i: usize| {
@@ -48,7 +38,6 @@ fn cells(f: &Flip) -> (Vec<f32>, usize) {
     ((0..cw * ch).map(one).collect(), cw)
 }
 impl Verdict {
-    /// Größe des Unterschieds in einem Wort
     pub fn word(&self) -> &'static str {
         match (self.seen, self.flip) {
             (0.0, _) => "not visible",
@@ -77,7 +66,6 @@ fn round3(v: f32) -> f64 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    /// Fleckiges Bild, für jede Stelle fest
     fn sample(w: u32, h: u32, f: impl Fn(u32, u32) -> [f32; 3]) -> Img {
         let px = (0..w * h).flat_map(|i| {
             let c = f(i % w, i / w).map(|v| v.clamp(0.0, 255.0) as u8);
@@ -119,7 +107,6 @@ mod tests {
         let r = v.spots[0].rect;
         assert!(r[0] >= 470 && r[1] <= 40 && r[2] <= 120 && v.spots[0].at == "right, top", "{r:?} {}", v.spots[0].at);
         assert!(matches!(v.spots[0].cause, Cause::Content));
-        // Dasselbe in neuem Licht: Die Kiste bleibt die Stelle, das Licht die Ursache
         let dark = sample(640, 384, |x, y| {
             let thing = (500..560).contains(&x) && (40..110).contains(&y);
             let v = blobs(x as f32, y as f32);

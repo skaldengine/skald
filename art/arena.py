@@ -1,7 +1,4 @@
-"""Arena von Winterwacht: Steinkreis, gepflasterter Platz mit Bannkreis, Tor, Mauern, Feuerschalen, Relikte.  python
-art/arena.py [Name …]"""
-
-import figure  # zuerst: stellt ein, wie viel gerechnet wird, bevor numpy geladen ist
+import figure
 
 import sys
 

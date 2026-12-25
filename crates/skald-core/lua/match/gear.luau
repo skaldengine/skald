@@ -1,9 +1,7 @@
--- Welche Waffen jemand trägt, wenn er unterwegs welche findet: Der Server ändert die Liste, die anderen ziehen nach.
 local arms = require("skald/arms")
 local E = {}
 
 function E.text(s) return table.concat(s.arms.list, ",") end
--- Eine Waffe an die Stelle `i` der Liste, ohne `i` dahinter. Die anderen behalten ihre Nummer
 function E.put(s, i, name, mag, stock)
     local a, w = s.arms, arms.load(name)
     i = i or #a.list + 1
@@ -11,7 +9,6 @@ function E.put(s, i, name, mag, stock)
     if a.at == i then a.equip, a.reload, a.left, a.aim = w.equip, 0, 0, 0 end
     return i
 end
--- Dieselbe Liste wie auf dem Server. Was bleibt, behält sein Magazin. Gibt zurück, ob sich etwas änderte
 function E.wear(s, text)
     local a = s.arms
     if text == "" or text == a.wears then return false end
@@ -29,7 +26,6 @@ function E.wear(s, text)
     a.list, a.mags, a.stock = list, mags, stock
     local at = held and table.find(list, held)
     if not at then
-        -- Was er in der Hand hatte, gibt es nicht mehr: Was jetzt an der Stelle steht, muss er erst ziehen
         a.reload, a.left, a.aim = 0, 0, 0
         at = math.clamp(a.at, 1, math.max(#list, 1))
         a.equip = if list[at] then arms.load(list[at]).equip else 0

@@ -1,5 +1,3 @@
-"""Großschwert "Gletscher" des Frostwächters: Klinge entlang +x, flach nach oben"""
-
 import numpy as np
 
 from figure import part, solid
@@ -35,7 +33,6 @@ def klinge():
         r = (np.abs(((x * 13) % 1) - 0.5) < 0.16) | (np.abs(((x * 13 + z * 22) % 1) - 0.5) < 0.10)
         d = d + 0.0025 * r * g
         d = d + noise(p, 22, 3) * 0.0022 * (1 - g) - 0.004 * np.clip(noise(p, V(30, 8, 30), 1, seed=3) - 0.5, 0, 1)
-        # Parierstange aus Stahlhaken
         for s in (-1, 1):
             d = smin(
                 d,

@@ -1,6 +1,3 @@
-//! Szenen aus einem Projekt von Godot (`.tscn`), mit allem, worauf sie zeigen: andere Szenen, Modelle, Materialien,
-//! Bilder, Lampen, Kameras und Körper. Das Format ist Text und steht in der Anleitung von Godot unter „TSCN file
-//! format“. Skripte kommen nicht mit, dafür steht am Ende, was fehlt.
 mod file;
 mod look;
 mod mesh;
@@ -22,17 +19,13 @@ use std::{
 use text::Part;
 
 struct Project {
-    /// Ordner mit `project.godot`. Alle Wege beginnen dort
     root: PathBuf,
     stage: Stage,
     files: HashMap<PathBuf, Option<Rc<File>>>,
     looks: HashMap<(PathBuf, usize), Option<usize>>,
     meshes: HashMap<(PathBuf, usize), Option<Body>>,
-    /// Knoten → seine Art in Godot
     kinds: HashMap<usize, String>,
-    /// Lampe oder Kamera → alle ihre Angaben, auch die aus einer Szene weiter innen
     values: HashMap<usize, Part>,
-    /// Knoten, an denen Körper zum Dagegenstoßen hängen
     bodies: Vec<usize>,
 }
 pub fn open(path: &Path) -> Result<Doc> {

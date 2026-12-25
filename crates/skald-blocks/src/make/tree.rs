@@ -1,4 +1,3 @@
-//! Bäume und was sonst auf dem Boden wächst.
 use super::{Grid, Maker, Sheet};
 use crate::{
     cell::{AIR, Cell, EDGE},
@@ -8,11 +7,8 @@ use crate::{
 };
 use glam::{DVec2, IVec2, IVec3};
 
-/// In jedem Feld dieser Kante steht höchstens ein Baum
 const FIELD: i32 = 6;
-/// So weit reicht ein Baum zur Seite und nach oben
 pub const REACH: IVec3 = IVec3::new(check::CROWN, check::TALL + check::CROWN, check::CROWN);
-/// So breit ist ein Fleck mit Blumen, in Metern
 const PATCH: f64 = 9.0;
 
 pub struct Tree {
@@ -24,7 +20,6 @@ impl Tree {
     pub fn new(d: &TreeDesc, stock: &Stock) -> Self {
         Self { log: stock.or_air(&d.log), leaves: stock.or_air(&d.leaves), desc: d.clone() }
     }
-    /// `foot`: der unterste Block des Stamms
     fn grow(&self, g: &mut Grid, foot: IVec3, dice: &mut Dice) {
         let d = &self.desc;
         let (tall, r) = (dice.between(d.tall[0], d.tall[1]), d.crown);
@@ -36,7 +31,6 @@ impl Tree {
             TreeForm::Round => {
                 let wide = r as f32 + 0.35;
                 for o in ball(r) {
-                    // Außen fehlt hier und da ein Blatt
                     let far = o.as_vec3().length();
                     if far <= wide && (far < wide - 0.9 || dice.next() < 0.75) {
                         leaf(g, top + o);
@@ -52,7 +46,6 @@ impl Tree {
                 }
             }
             TreeForm::Cone => {
-                // Von oben nach unten breiter, jede zweite Schicht springt zurück
                 for k in 0..tall - 1 {
                     let w = ((k + 1) / 2 - k % 2 * (k / 4).min(1)).clamp(0, r);
                     for o in ball(w).filter(|o| o.y == 0 && o.x.abs() + o.z.abs() <= w + w / 2) {
@@ -90,7 +83,6 @@ impl Maker {
             }
         }
     }
-    /// Gras, Blumen, Pilze auf jedem Block, der noch Boden ist
     pub(super) fn strew(&self, g: &mut Grid, land: &Sheet) {
         for z in 0..EDGE {
             for x in 0..EDGE {
@@ -101,7 +93,6 @@ impl Maker {
                     continue;
                 }
                 let ground = p - IVec3::Y;
-                // Liegt der Boden im Stück darunter, steht er hier nicht: dann noch einmal fragen, ob er offen ist
                 let there = g.get(ground).map_or_else(|| !self.is_open(ground, c), |b| b == soil.top);
                 if !there {
                     continue;

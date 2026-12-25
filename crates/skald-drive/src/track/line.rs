@@ -1,32 +1,23 @@
-//! Ideallinie: der Weg zwischen den Rändern mit der kleinsten Krümmung. Ein konvexes Problem mit Grenzen, gelöst mit
-//! einer Barriere und Newton-Schritten. Jeder Schritt ist ein Bandgleichungssystem, das dauert Mikrosekunden.
 use super::road::Road;
 use glam::{Vec2, Vec3};
 
-/// Punkte der Linie, gleich weit auseinander entlang der Mittellinie
 #[derive(Clone, Debug, Default)]
 pub struct Line {
     pub step: f32,
-    /// Meter neben der Mitte
     pub t: Vec<f32>,
     pub p: Vec<Vec3>,
-    /// Krümmung der Linie, rechts positiv
     pub k: Vec<f32>,
-    /// Krümmung nach oben: in einer Senke positiv
     pub up: Vec<f32>,
     pub bank: Vec<f32>,
     pub slope: Vec<f32>,
-    /// Weg auf der Linie bis zum nächsten Punkt
     pub dist: Vec<f32>,
     pub closed: bool,
 }
 
-/// `half`: halbe Breite des Autos mit Sicherheit
 pub fn best(r: &Road, half: f32) -> Line {
     let m = (r.len / 4.0).round().max(8.0) as usize;
     let step = r.len / m as f32;
     let closed = r.desc.closed;
-    // Ein Rundkurs wird mit Überlappung gelöst, der Rand fällt dann weg
     let more = if closed { m.min(110) } else { 0 };
     let n = m + 2 * more + if closed { 0 } else { 1 };
     let at: Vec<_> = (0..n).map(|i| r.at(r.wrap((i as f32 - more as f32) * step))).collect();
@@ -44,7 +35,6 @@ pub fn best(r: &Road, half: f32) -> Line {
     let mut t = vec![0.0f64; n];
     for round in 0..4 {
         let place = |i: usize, t: &[f64]| c[i] + right[i] * t[i] as f32;
-        // Rest der Krümmung je Punkt: a·t[i−1] − 2·t[i] + b·t[i+1] + d, mal Gewicht
         let mut rows = vec![[0.0f64; 5]; n];
         for i in 1..n - 1 {
             let ds = (place(i + 1, &t) - place(i - 1, &t)).length() as f64 * 0.5 / step as f64;
@@ -60,7 +50,6 @@ pub fn best(r: &Road, half: f32) -> Line {
 }
 fn solve(t: &mut [f64], rows: &[[f64; 5]], ends: &[[f64; 2]], start: f64) {
     let n = t.len();
-    // Etwas Zug zur kürzeren Linie hält lange Geraden ruhig
     const PULL: f64 = 2e-5;
     let mut mu = start * 1e-2;
     while mu > 2e-8 {
@@ -91,7 +80,6 @@ fn solve(t: &mut [f64], rows: &[[f64; 5]], ends: &[[f64; 2]], start: f64) {
                 h[i][0] += mu * (1.0 / (a * a) + 1.0 / (b * b)) + 1e-12;
             }
             let d = band(&mut h, &g);
-            // Nicht bis an den Rand
             let mut far = 1.0f64;
             for i in 0..n {
                 let room = if d[i] > 0.0 { ends[i][1] - t[i] } else { t[i] - ends[i][0] };
@@ -105,7 +93,6 @@ fn solve(t: &mut [f64], rows: &[[f64; 5]], ends: &[[f64; 2]], start: f64) {
         mu *= 0.2;
     }
 }
-/// Löst H·x = −g für ein symmetrisches Band aus Diagonale und zwei Nebendiagonalen
 fn band(h: &mut [[f64; 3]], g: &[f64]) -> Vec<f64> {
     let n = g.len();
     let mut x: Vec<f64> = g.iter().map(|g| -g).collect();
@@ -144,7 +131,6 @@ fn finish(r: &Road, t: Vec<f32>, step: f32) -> Line {
         l.bank.push(c.bank);
         l.slope.push(c.slope);
     }
-    // Einzelne Punkte zittern, gefahren wird über mehrere
     let blur = |v: &Vec<f32>| -> Vec<f32> {
         let at = |i: isize| {
             if closed { v[i.rem_euclid(n as isize) as usize] } else { v[i.clamp(0, n as isize - 1) as usize] }
@@ -156,7 +142,6 @@ fn finish(r: &Road, t: Vec<f32>, step: f32) -> Line {
     l
 }
 impl Line {
-    /// Zahl und Anteil zum nächsten Punkt an der Stelle `s`
     pub fn index(&self, s: f32) -> (usize, usize, f32) {
         let (n, x) = (self.t.len(), (s / self.step).max(0.0));
         let i = (x as usize) % n;

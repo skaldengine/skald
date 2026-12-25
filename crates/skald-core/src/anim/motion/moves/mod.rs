@@ -1,5 +1,3 @@
-//! `moves/<name>.toml`: wie sich eine Figur mit aufgenommenen Bewegungen fortbewegt. Zustände, jeder mit einer
-//! Bewegungssuche, einem Mischraum oder einer einzelnen Aufnahme, und Bedingungen für den Wechsel.
 mod blend;
 mod desc;
 mod events;
@@ -36,7 +34,6 @@ enum Body {
     Single(BoneClip),
     Rest,
 }
-/// Ausweg in einen anderen Zustand
 struct Edge {
     to: usize,
     when: When,
@@ -45,7 +42,6 @@ struct Edge {
 struct State {
     name: String,
     body: Body,
-    /// Name der Suchtabelle
     table: Option<String>,
     upper: Option<(BoneClip, f32)>,
     hips: f32,
@@ -63,18 +59,15 @@ impl State {
         if self.hips > 0.0 { Box::new(Hips::new(s, self.hips)) } else { s }
     }
 }
-/// Fertig geladen, von allen Figuren dieser Art gemeinsam benutzt
 pub struct Moves {
     start: usize,
     states: Vec<State>,
-    /// Auswege aus jedem Zustand
     always: Vec<Edge>,
     layers: Vec<Layer>,
     cues: Vec<Cue>,
     params: BTreeMap<String, f32>,
     pub body: BodyDesc,
 }
-/// Was beim Laden der Zustände gebraucht wird
 struct Load<'a> {
     a: &'a Assets,
     clips: &'a ClipSet,
@@ -144,7 +137,6 @@ impl Moves {
         let cues = d.event.iter().map(Cue::new).collect::<Result<_>>().with_context(|| file.clone())?;
         Ok(Self { start, states, always, layers, cues, body: d.body, params: d.param })
     }
-    /// Neue Figur, die sich so bewegt
     pub fn start(self: &Arc<Self>) -> Box<dyn PoseSource> {
         Box::new(Machine::new(self.clone()))
     }

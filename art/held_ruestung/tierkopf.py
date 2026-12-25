@@ -1,5 +1,3 @@
-"""Tierkopf mit Schneckenmähne für Schulter, Knie und Gürtel"""
-
 import numpy as np
 
 from held_form import Form, spirale
@@ -8,8 +6,6 @@ from sdf import V, rot
 
 
 def tier():
-    """Tierkopf mit Schneckenmähne auf gewölbtem Grund, Mitte im Nullpunkt, blickt nach vorn (f). Etwa 15 cm breit.
-    Marken: 0 Bronze, 1 Zahn, 3 Mähne, 4 innen"""
     S = Form()
     M = V(0, 0, 0)
     P, E, K, haft = werkzeug(S, M)
@@ -17,10 +13,10 @@ def tier():
     E(0, 0, -3.2, 7.6, 7.8, 6.6)
     E(0, -1.8, 2.6, 4.0, 2.9, 3.2, 1.8)
     E(0, -2.6, 4.4, 3.2, 1.9, 2.5, 1.2)
-    E(3.9, -1.2, 2.0, 1.9, 1.6, 1.8, 0.8)  # Wangen
+    E(3.9, -1.2, 2.0, 1.9, 1.6, 1.8, 0.8)
     E(2.35, 1.35, 3.6, 1.7, 1.25, 1.6, 0.7, rot("z", 14), mode=1)
     E(2.25, 1.15, 2.75, 1.12, 1.05, 1.05, 0.1, tag=0)
-    S.ell(P(2.35, 1.10, 3.75), (0.0040, 0.0040, 0.004), 0.0008, mode=1, tag=4)  # Augäpfel mit gebohrter Pupille
+    S.ell(P(2.35, 1.10, 3.75), (0.0040, 0.0040, 0.004), 0.0008, mode=1, tag=4)
     K([(1.0, 0.75, 3.6), (1.7, 1.95, 3.9), (2.7, 2.2, 3.6), (3.6, 1.7, 2.7)], [0.18, 0.30, 0.30, 0.12], 0.15, form=1.5)
     K([(1.0, 0.70, 3.6), (1.8, 0.22, 3.9), (2.8, 0.30, 3.6), (3.6, 0.95, 2.7)], [0.14, 0.24, 0.24, 0.1], 0.15, form=1.5)
     K([(0, 1.9, 3.4), (0, 0.6, 4.2), (0, -0.6, 5.6)], [0.62, 0.60, 0.8], 0.5, form=1.6)
@@ -35,7 +31,6 @@ def tier():
             0.12,
             form=1.35,
         )
-    # Brauen aus drei Flammen, Stirnwolke
     for x0, y0, w, L, r in (
         (0.7, 1.9, 72, 2.4, 0.50),
         (1.6, 2.45, 55, 2.7, 0.55),
@@ -72,7 +67,6 @@ def tier():
         tag=3,
         sp=False,
     )
-    # Oberlippe mit Schnurrbartschnecken, Zähne
     S.auf()
     E(0, -4.9, 5.0, 3.7, 1.75, 4.6, tag=4)
     E(2.4, -4.2, 4.0, 1.7, 1.2, 4.2, 0.4, rot("z", 20), tag=4)

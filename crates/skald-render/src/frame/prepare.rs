@@ -20,18 +20,15 @@ pub(super) struct Ready {
 
 impl Renderer {
     pub(super) fn prepare(&mut self, cmd: &mut Cmd, v: &View) -> Result<Ready> {
-        // Was kommt und geht, zählt nach dieser Uhr: `n` darf zurückspringen, siehe `steady`
         let now = self.clock;
         if self.live {
             self.res.stream.answers(self.passes.geometry.sieve.answers(now), now);
         }
         let t = self.t.as_ref().context("there are no render targets")?;
-        // 1 = alles neu, 2 = nur die Verläufe in Renderauflösung (dynamische Auflösung)
         let reset = if v.cut { 1 } else { self.reset_next };
         self.reset_next = 0;
         let lod = self.quality.lod * self.res.stream.rough();
         let eye = Eye::new(&v.cam, t, lod, self.n, if self.reference == 2 { 64 } else { 8 });
-        // Mehrere Kameras teilen sich die Seiten: Dort wechseln Stufen auf einmal
         let fade = if self.is_shared() { 0.0 } else { self.quality.fade };
         self.levels.step(&eye, v.dt, fade, reset == 1, &self.stats);
         self.res.stream(cmd, now, self.levels.turn)?;
@@ -60,7 +57,6 @@ impl Renderer {
         let skins = figures::place(cmd, &mut self.res, things, (&eye, self.levels.turn), &hairy, self.n)?;
         let rich = self.res.is_rich(things, v);
         let mut grids = self.passes.compute.plan(&self.gpu, v)?;
-        // Auch ohne Schritt: Eigene Bilder, die niemand mehr schreibt, werden dabei frei
         let whole = [&t.hdr[cur], &t.full.ldr].map(|i| [i.w(), i.h()]);
         self.passes.screens.plan(cmd, v, whole, self.live, &mut grids)?;
         let own = self.own.build(&self.res, v, things, &grids, self.n);

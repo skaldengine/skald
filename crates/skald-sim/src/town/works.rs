@@ -1,4 +1,3 @@
-//! Häuser, Rezepte, Bedürfnisse und Pläne mit Nummern statt Namen.
 use super::col::STOCK;
 use crate::{
     desc::{BuildingDesc, NeedDesc, PlanDesc, RecipeDesc, SicknessDesc, SimDesc, ZoneDesc},
@@ -20,30 +19,23 @@ pub struct Works {
     pub desc: BuildingDesc,
     pub recipes: Vec<usize>,
     pub sells: Vec<usize>,
-    /// Zutaten und Waren, die es bestellt
     pub buys: Vec<usize>,
     pub makes: Vec<usize>,
-    /// Was es nur für andere bereithält
     pub keeps: Vec<usize>,
     pub cost: Vec<(usize, f32)>,
     pub uses: Vec<(usize, f32)>,
     pub gives: Vec<(usize, f32)>,
-    /// Spalte der Zellen, Menge je Sekunde, Umkreis
     pub spreads: Vec<(usize, f32, f32)>,
     pub likes: Vec<(usize, f32)>,
-    /// Zellen, auf denen es stehen darf
     pub on: Option<Ask>,
     pub carts: u32,
-    /// Platz je Ware
     pub store: Vec<f32>,
-    /// Hier geht es nach draußen
     pub gate: bool,
 }
 impl Works {
     pub fn is_a(&self, tag: &str) -> bool {
         !tag.is_empty() && (self.name == tag || self.desc.tags.iter().any(|t| t == tag))
     }
-    /// Ein Betrieb, Laden oder Speicher, kein reines Wohnhaus
     pub fn trades(&self) -> bool {
         self.desc.workers > 0 || !self.sells.is_empty() || !self.keeps.is_empty()
     }
@@ -56,16 +48,13 @@ pub struct Need {
     pub name: String,
     pub desc: NeedDesc,
     pub goods: Vec<usize>,
-    /// Nummer in [`Lists::tags`]
     pub at: Option<usize>,
 }
-/// Alles Übersetzte
 #[derive(Clone, Debug, Default)]
 pub struct Lists {
     pub goods: Vec<String>,
     pub base: Vec<f32>,
     pub spoils: Vec<f32>,
-    /// Geteilt, denn jedes Haus nimmt sie jede Stunde in die Hand
     pub recipes: Vec<Arc<Recipe>>,
     pub works: Vec<Arc<Works>>,
     pub needs: Vec<Need>,
@@ -73,11 +62,9 @@ pub struct Lists {
     pub sick: Vec<(String, SicknessDesc, Option<usize>)>,
     pub zones: Vec<(String, ZoneDesc, Vec<usize>)>,
     pub supplies: Vec<String>,
-    /// Kennwörter, nach denen jemand sucht
     pub tags: Vec<String>,
     pub likes: Vec<usize>,
     pub fire: Option<usize>,
-    /// Preise draußen, 0 = wird nicht gehandelt
     pub buys_out: Vec<f32>,
     pub sells_out: Vec<f32>,
 }
@@ -111,7 +98,6 @@ impl Lists {
             let at = l.tag(&p.at);
             l.plans.push((p.clone(), at));
         }
-        // Wer nur für einen Teil gilt, wird zuerst gefragt
         l.plans.sort_by_key(|p| p.0.share >= 1.0);
         for (n, s) in &d.sickness {
             let at = l.tag(&s.at);
@@ -138,7 +124,6 @@ impl Lists {
     pub fn good(&self, n: &str) -> Option<usize> {
         self.goods.iter().position(|g| g == n)
     }
-    /// Erst wenn es die Spalten des Bodens gibt
     pub fn houses(&mut self, d: &SimDesc, s: &Stage) -> Result<()> {
         let trade = d.trade.as_ref().map_or("", |t| &t.at[..]);
         for (n, b) in &d.building {

@@ -1,4 +1,3 @@
-//! Schläge und Druckwellen: Welche Bindungen reißen, und was danach noch zusammenhängt.
 use super::{
     Grip, Lump, NONE,
     gape::{OPEN, wider},
@@ -9,22 +8,15 @@ use glam::{Quat, Vec3};
 use skald_asset::shatter::{Bond, Stuff};
 use std::collections::VecDeque;
 
-/// Ein Schlag auf ein zerbrechliches Ding
 #[derive(Clone, Copy, Debug)]
 pub struct Smash {
     pub at: Vec3,
-    /// Ns
     pub impulse: Vec3,
-    /// So weit reicht er in m, 0 = wie es dem Stoff und der Wucht entspricht
     pub radius: f32,
-    /// Tempo des Treffers in m/s, 0 = unbekannt. Schnelles schlägt durch, Langsames schiebt nur
     pub speed: f32,
-    /// Vom Rechnen der Körper gemeldet: welches Stück er traf, 0 = das ganze Ding. Der Stoß steckt dann schon in der
-    /// Bewegung von allem, was lose war
     pub felt: Option<u32>,
 }
 impl Smash {
-    /// Was der Stoß im Stoff anrichtet, Ns
     fn bite(&self) -> f32 {
         self.impulse.length() * self.edge()
     }
@@ -32,25 +24,18 @@ impl Smash {
         (self.speed / 12.0).clamp(1.0, 9.0).sqrt()
     }
 }
-/// Eine gerissene Bindung
 #[derive(Clone, Copy)]
 pub(super) struct Tear {
     pub at: Vec3,
     pub area: f32,
     pub kind: Stuff,
 }
-/// Ein Schlag, der nicht reicht, hinterlässt diesen Anteil als Schaden
 const LASTING: f32 = 0.5;
-/// So viel vom Stoß geht höchstens in Risse, der Rest bewegt weiter
 const SPENT: f32 = 0.6;
-/// So viele Bilder rechnet ein Trümmerfeld seine Last nach
 const BUSY: u32 = 150;
 
-/// Entlang der Fasern läuft ein Riss in Holz so viel weiter
 const RUN: f32 = 2.6;
 
-/// Schaden an einer Bindung `b`, 1 = sie reißt. Weit weg vom Schlag spürt sie nichts. `turn`: Drehung des Dings,
-/// `tough`: was sie aushält
 fn harm(s: &Smash, reach: f32, (at, area): (Vec3, f32), b: &Bond, turn: Quat, (g, tough): (&Grip, f32)) -> f32 {
     let (way, grain) = (at - s.at, turn * b.grain);
     let d = (way - grain * way.dot(grain) * (1.0 - 1.0 / RUN)).length() / reach;
@@ -58,7 +43,6 @@ fn harm(s: &Smash, reach: f32, (at, area): (Vec3, f32), b: &Bond, turn: Quat, (g
 }
 
 impl World {
-    /// Zuschlagen. Gibt zurück, wie viel vom Schwung das Zerbrechen verbraucht hat: 0 = es hielt, 1 = alles
     pub fn smash(&mut self, id: u32, s: &Smash) -> f32 {
         let Some(shards) = self.wrecks.list.get(&id).map(|w| w.shards.clone()).or_else(|| self.breakable(id).cloned())
         else {
@@ -69,19 +53,16 @@ impl World {
         let reach = if s.radius > 0.0 { s.radius } else { g.reach * (1.0 + (1.0 + j / 60.0).ln() * 0.55) };
         let whole = !self.wrecks.list.contains_key(&id);
         if self.others.leads(self, id) {
-            // Was bricht, sagt der Server. Was hier schon lose liegt, fliegt trotzdem gleich
             let push = vec![(0.7, 0.35); shards.pieces.len()];
             self.shove_chips(id, s, reach, &push);
             return 0.0;
         }
         if whole {
-            // Erst nachsehen, ob überhaupt etwas reißt: Ein Kratzer zerlegt noch keine Mauer
             let e = self.get(id).unwrap();
             let (at, turn, size) = (e.xform(), e.rot, (e.scale.x * e.scale.y * e.scale.z).powf(2.0 / 3.0));
             let spot = |b: &Bond| (at.transform_point3(b.at), b.area * size);
             let one = |b: &Bond| harm(s, reach, spot(b), b, turn, (&g, holds(&shards, b).0));
             let new: Vec<f32> = shards.bonds.iter().map(one).collect();
-            // Ganz schwache Stöße ermüden nichts, sonst zerfiele alles, was lange rollt
             if !self.wrecks.dents.contains_key(&id) && !new.iter().any(|h| *h > 0.15) {
                 return 0.0;
             }
@@ -108,8 +89,6 @@ impl World {
             }
         }
         let w = self.wrecks.list.get_mut(&id).unwrap();
-        // Das nächste Stück zuerst mit all seinen Bindungen, dann das übernächste, bis der Stoß verbraucht ist:
-        // So schlägt eine Kugel ein Loch, statt die ganze Mauer zu lockern
         let mut hit: Vec<(f32, usize)> = vec![];
         for (k, b) in w.bonds.iter().enumerate() {
             let (spot, of) = ((w.bond_at(b), w.area(b.of)), &shards.bonds[b.of as usize]);
@@ -138,8 +117,6 @@ impl World {
             }
         }
         w.bonds.retain(|b| b.hurt < f32::MAX);
-        // Ein Brocken, der irgendwo aufschlägt, spränge sonst mit demselben Schwung noch einmal hoch. Was eben noch
-        // heil war, birst zur Seite
         let loose = |c: &super::Chip| w.lump(c).is_some_and(|l| !l.fixed);
         let landed = s.felt.is_some_and(|k| k > 0 && w.chips.get(k as usize - 1).is_some_and(loose));
         let push = |c: &super::Chip| match s.felt {
@@ -163,10 +140,8 @@ impl World {
         self.tell_break(id, &tears);
         ((1.0 - (left + j * (1.0 - SPENT)) / j.max(1e-3)) / s.edge()).clamp(0.12, 1.0)
     }
-    /// Stoß auf die losen Klumpen in der Nähe verteilen. `push`: Anteil nach vorn und zur Seite für jedes Stück
     pub(super) fn shove_chips(&mut self, id: u32, s: &Smash, reach: f32, push: &[(f32, f32)]) {
         let Some(w) = self.wrecks.list.get(&id) else { return };
-        // Ein Treffer nimmt mit, was vor ihm liegt. Verteilt auf die halbe Wand bliebe er darin stecken
         let wide = reach * if s.speed > 0.0 { 0.6 } else { 1.4 };
         let mut near: Vec<(usize, usize, f32, f32, Vec3)> = vec![];
         for (k, c) in w.chips.iter().enumerate().filter(|(_, c)| c.lump != NONE) {
@@ -180,13 +155,11 @@ impl World {
         let j = s.impulse;
         for (of, l, k, mass, p) in near {
             let (ahead, aside) = push[of];
-            // Nahe Stücke fliegen auch zur Seite weg, nicht nur nach vorne
             let out = (p - s.at).normalize_or_zero() * j.length() * aside;
             let share = (j * ahead + out) * (k * mass / all.max(1e-3));
             self.phys.push_clump(w.clumps[l].body, share, p, 16.0);
         }
     }
-    /// Nach gerissenen Bindungen: Was nicht mehr zusammenhängt, wird ein eigener Klumpen
     pub(super) fn part(&mut self, id: u32) {
         let now = self.time;
         let Some(w) = self.wrecks.list.get_mut(&id) else { return };
@@ -225,7 +198,6 @@ impl World {
                 continue;
             }
             let mut mine: Vec<&(u32, Vec<usize>, bool)> = groups.iter().filter(|g| g.0 == old).collect();
-            // Der alte Körper bleibt bei dem, was steht. Bei losen Klumpen behält ihn der größte Rest
             mine.sort_by_key(|g| std::cmp::Reverse((g.2, g.1.len())));
             let stay = if l.fixed { mine.iter().filter(|g| g.2).count() } else { 1 };
             for g in mine.iter().skip(stay) {
@@ -257,14 +229,12 @@ impl World {
         w.truss.stir(1);
         self.wrecks.patience(id, &self.scene.physics, &mut self.rng);
     }
-    /// Aufpralle des letzten Rechenschritts auf Zerbrechliches
     pub(crate) fn feel_wrecks(&mut self, touches: &[Contact]) {
         if self.wrecks.kinds.is_empty() {
             return;
         }
         self.feel_falls(touches);
         for t in touches.iter().flat_map(|t| [*t, t.flip()]) {
-            // Trümmer desselben Dings zerreiben sich nicht gegenseitig
             if t.a.id == t.b.id || t.speed < 1.2 || self.grind(&t) {
                 continue;
             }
@@ -272,7 +242,6 @@ impl World {
                 Smash { at: t.pos, impulse: -t.normal * t.impulse, radius: 0.0, speed: t.speed, felt: Some(t.a.part) };
             let used = self.smash(t.a.id, &s);
             if used > 0.0 {
-                // Die Wand gab nach: Was sie traf, fliegt mit dem Rest seines Schwungs weiter
                 self.phys.go_on(t.b, t.a.id, -t.normal, t.speed * (1.0 - used) * 0.9);
             }
         }

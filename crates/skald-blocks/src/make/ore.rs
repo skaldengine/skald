@@ -1,9 +1,7 @@
-//! Erze: runde Nester im Fels.
 use super::{Grid, Maker};
 use crate::{cell::Cell, desc::OreDesc, noise::Dice, stock::Stock};
 use glam::IVec3;
 
-/// Kante eines Würfels, in dem die Nester gezählt werden, und so weit reicht eines höchstens
 const CUBE: i32 = 16;
 const REACH: i32 = 3;
 
@@ -11,13 +9,11 @@ pub struct Ore {
     cell: Cell,
     within: Cell,
     desc: OreDesc,
-    /// Halbmesser zum Quadrat
     wide: f32,
 }
 impl Ore {
     pub fn new(d: &OreDesc, stock: &Stock, rock: Cell) -> Self {
         let within = if d.within.is_empty() { rock } else { stock.or_air(&d.within) };
-        // Kugel mit so vielen Blöcken: 4/3 π r³. Nur bis zu 2,5 m, dann passt sie in ihren Rand
         let mut r = 0.5;
         while r < 2.5 && 4.189 * r * r * r < d.size as f32 {
             r += 0.05;
@@ -58,7 +54,6 @@ fn nest(g: &mut Grid, o: &Ore, at: IVec3, skew: f32) {
             for x in -REACH..=REACH {
                 let d = IVec3::new(x, y, z);
                 let v = d.as_vec3();
-                // Etwas schief, damit nicht jedes gleich aussieht
                 let far = v.length_squared() + (skew - 0.5) * v.x * v.z * 0.8;
                 if far <= o.wide {
                     g.put(at + d, o.cell, |c| c == o.within);

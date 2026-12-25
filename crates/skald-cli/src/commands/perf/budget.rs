@@ -1,4 +1,3 @@
-//! `perf budget`: die laufende Szene messen und mit `budget.toml` vergleichen.
 use super::cpu::run;
 use crate::{
     dev::Dev,
@@ -11,13 +10,11 @@ use serde_json::{Value, json};
 use skald_work::Measured;
 use std::fmt::Write;
 
-/// So viel Luft lassen neue Grenzen über dem, was gerade gemessen wurde
 const AIR: f32 = 1.5;
 
 pub fn budget(d: &mut Dev, s: &mut Session, frames: u32, write: bool) -> Result<Value> {
     let t = run(s, frames)?;
     let mut got = t.measured("cpu");
-    // Das Warten auf die Karte gehört nicht zur Arbeit
     let of = |k: &str| got.parts.get(k).copied().unwrap_or(0.0);
     let (step, draw) = (of("step"), of("draw") - of("wait for the card"));
     let gpu = measure(&mut s.e, &d.eye, 60)?.total;
@@ -46,7 +43,6 @@ pub fn budget(d: &mut Dev, s: &mut Session, frames: u32, write: bool) -> Result<
         "hint": (!table.cares(&scene)).then_some("No limits for this scene yet: skald perf budget --write 1"),
     }))
 }
-/// Grenzen für diese Szene ans Ende der Datei. Vorhandene ändert nur ein Mensch
 fn write(s: &Session, scene: &str, got: &Measured) -> Result<()> {
     let p = s.e.a.game.join(BUDGET);
     let mut text = if s.e.a.has(BUDGET) { s.e.a.text(BUDGET)? } else { INTRO.into() };
@@ -55,13 +51,11 @@ fn write(s: &Session, scene: &str, got: &Measured) -> Result<()> {
         "{} already has limits for '{scene}'. Change them there",
         p.display()
     );
-    // Namen mit Punkten oder Leerzeichen brauchen Anführungszeichen
     let plain = scene.chars().all(|c| c.is_alphanumeric() || c == '_' || c == '-');
     let name = if plain { scene.to_string() } else { format!("{scene:?}") };
     write!(text, "\n[scene.{name}]\n")?;
     for (k, v) in &got.values {
         let v = v * AIR;
-        // Gerundet liest es sich besser, genauer war die Messung ohnehin nicht
         let v = if v >= 10.0 { v.ceil() } else { (v * 10.0).ceil() / 10.0 };
         writeln!(text, "{k} = {v}")?;
     }

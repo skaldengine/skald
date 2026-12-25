@@ -1,5 +1,3 @@
-//! `imports.toml` im Ordner des Spiels: was aus welcher Datei kam, mit welchen Angaben, und was der Import damals in
-//! die Materialien schrieb. Daran sieht der nächste Import, was seitdem jemand von Hand geändert hat.
 use super::Opts;
 use crate::names::name_ok;
 use anyhow::{Context, Result, ensure};
@@ -16,28 +14,22 @@ const HEAD: &str = "# Written by `skald import`: what came from which file. It k
 
 #[derive(Default, Serialize, Deserialize)]
 pub struct Record {
-    /// Vom Ordner des Spiels aus. Liegt die Datei ganz woanders, nur ihr Name: Der Pfad ginge andere nichts an
     pub file: String,
-    /// Liegt sie ganz woanders, eine Prüfsumme ihres Ordners: Zwei Dateien `chair.glb` sind nicht dieselbe
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub place: String,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub args: Vec<String>,
-    /// Modelle in `models/`, die von hier sind
     #[serde(default, skip_serializing_if = "BTreeSet::is_empty")]
     pub models: BTreeSet<String>,
-    /// Material → Werte aus der Datei
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub materials: BTreeMap<String, toml::Table>,
 }
 pub type All = BTreeMap<String, Record>;
 
 impl Record {
-    /// Von jetzt an gilt diese Datei mit diesen Angaben
     pub fn set(&mut self, dir: &Path, o: &Opts) {
         (self.file, self.place, self.args) = (way(dir, &o.file), place(dir, &o.file), o.args(dir));
     }
-    /// Kam es aus dieser Datei? Dasselbe daneben in einem anderen Format zählt, auch eine, die umgezogen ist
     pub fn is_from(&self, dir: &Path, file: &Path) -> bool {
         let (new, at) = (way(dir, file), place(dir, file));
         let same = stem(&self.file) == stem(&new);
@@ -46,13 +38,11 @@ impl Record {
             false => same && (at.is_empty() || at == self.place),
         }
     }
-    /// Die Datei, wie eine Meldung sie nennt
     pub fn whence(&self) -> String {
         let far = if self.place.is_empty() { "" } else { " in another folder" };
         format!("{}{far}", self.file)
     }
 }
-/// Ohne Endung. Windows kennt keine großen und kleinen Buchstaben
 fn stem(way: &str) -> String {
     let s = Path::new(way).with_extension("").to_string_lossy().into_owned();
     if cfg!(windows) { s.to_lowercase() } else { s }
@@ -72,13 +62,11 @@ pub fn save(dir: &Path, all: &All) -> Result<()> {
 fn whole(p: &Path) -> PathBuf {
     std::path::absolute(p).unwrap_or(p.into())
 }
-/// Was zwei Wege am Anfang gemeinsam haben. `None`: nichts als das Laufwerk
 fn shared<'a>(a: &'a Path, b: &Path) -> Option<Vec<Component<'a>>> {
     let same = a.components().zip(b.components()).take_while(|(x, y)| x == y);
     let v: Vec<Component> = same.map(|s| s.0).collect();
     v.iter().any(|c| matches!(c, Component::Normal(_))).then_some(v)
 }
-/// Prüfsumme des Ordners einer Datei, zu der kein Weg vom Spiel führt, sonst leer
 fn place(dir: &Path, file: &Path) -> String {
     let file = whole(file);
     if shared(&whole(dir), &file).is_some() {
@@ -88,7 +76,6 @@ fn place(dir: &Path, file: &Path) -> String {
     let at = if cfg!(windows) { at.to_lowercase() } else { at.into_owned() };
     super::ours::sum(&at)[..8].to_string()
 }
-/// Von `dir` nach `file`, mit `/`
 pub fn way(dir: &Path, file: &Path) -> String {
     let (a, b) = (whole(dir), whole(file));
     let Some(shared) = shared(&a, &b) else {
@@ -104,7 +91,6 @@ struct Line {
     #[command(flatten)]
     o: Opts,
 }
-/// `skald import chair` ohne Endung: denselben Auftrag wie beim letzten Mal. Was diesmal dabeisteht, geht vor
 pub fn again(dir: &Path, o: &Opts) -> Result<Option<Opts>> {
     let name = o.file.to_string_lossy();
     if o.file.exists() || !name_ok(&name) {
@@ -112,7 +98,6 @@ pub fn again(dir: &Path, o: &Opts) -> Result<Option<Opts>> {
     }
     repeat(dir, &name, o).map(Some)
 }
-/// Den Import `name` noch einmal, mit den Angaben von damals und denen aus `o`
 pub fn repeat(dir: &Path, name: &str, o: &Opts) -> Result<Opts> {
     let all = load(dir)?;
     let known = || all.keys().map(String::as_str).collect::<Vec<_>>().join(", ");
@@ -133,7 +118,6 @@ pub fn repeat(dir: &Path, name: &str, o: &Opts) -> Result<Opts> {
         .with_context(|| format!("{FILE}: the arguments of '{name}' are not valid"))?
         .o;
     all.bones = all.bones.map(|b| dir.join(b));
-    // Steht nicht in der Liste, denn nur Modelle werden eingetragen
     if o.motions {
         (all.motions, all.no_motions) = (true, false);
     }
@@ -141,7 +125,6 @@ pub fn repeat(dir: &Path, name: &str, o: &Opts) -> Result<Opts> {
     Ok(all)
 }
 impl Opts {
-    /// Angaben, die nicht der Vorgabe entsprechen, ohne Datei und Namen
     pub fn args(&self, dir: &Path) -> Vec<String> {
         let values = [
             ("scale", self.scale.map(|s| s.to_string())),
@@ -187,7 +170,6 @@ mod tests {
         assert!(is(&r, "a/chair.fbx") && is(&r, "a/chair.glb") && !is(&r, "b/chair.fbx") && !is(&r, "a/sofa.fbx"));
         r.file = "gone/chair.fbx".into();
         assert!(is(&r, "b/chair.fbx"), "it moved");
-        // Von einem anderen Laufwerk bleiben nur Name und Prüfsumme
         (r.file, r.place) = ("chair.glb".into(), "0123abcd".into());
         assert!(is(&r, "chair.glb") && !is(&r, "sofa.glb") && r.whence() == "chair.glb in another folder");
         std::fs::remove_dir_all(at).unwrap();
@@ -214,7 +196,6 @@ mod tests {
         assert_eq!((back.name.as_deref(), back.credit.as_deref()), (Some("chair"), Some("me, CC0")));
         assert_eq!((back.up.as_deref(), back.file_scene.as_deref()), (Some("z"), Some("roof")));
         assert!(back.file.ends_with("a.fbx") && of("chair.glb").unwrap().is_none());
-        // Neue Angaben kommen dazu oder ersetzen die alten
         let more = Opts { file: "chair".into(), scale: Some(2.0), split: true, ..opts() };
         let back = again(&at, &more).unwrap().unwrap();
         assert_eq!((back.scale, back.turn, back.calm, back.split), (Some(2.0), Some(-90.0), true, true));

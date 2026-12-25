@@ -1,5 +1,3 @@
-"""Umhang, rechter Ärmel und Halstuch"""
-
 import numpy as np
 
 from held_form import Form, nz
@@ -10,14 +8,13 @@ from .simulation import sim
 
 
 def umhang():
-    """Schwerer Wollumhang: oben in Falten gelegt, hängt frei hinter Schultern und Rücken"""
     n, m = 190, 170
     u, v = np.meshgrid(np.linspace(-1, 1, n), np.linspace(0, 1, m), indexing="ij")
     u = u.ravel()
     v = v.ravel()
     L = 1.20
     b = 0.37 + 0.50 * v
-    S = np.stack([u * b, 0 * u, v * L + 0.10 * u * u * v], 1)  # Schnitt: unten doppelt so weit
+    S = np.stack([u * b, 0 * u, v * L + 0.10 * u * u * v], 1)
     th = u * 1.36 - 0.10
     w = np.pi * (9 * u + 1.1 * np.sin(u * 2.3 + 0.7) + 0.45 * np.sin(u * 7.1 + 2))
     hub = 0.55 + 0.45 * np.sin(u * 5.3 + 1) * np.sin(u * 11.7)
@@ -55,7 +52,6 @@ def umhang():
 
 
 def aermel():
-    """Rechter Ärmel, zu lang und zu weit geschnitten, an beiden Enden gehalten: staucht sich am Ellbogen"""
     n, m = 110, 130
     w, v = np.meshgrid(np.arange(n) / n * 2 * np.pi, np.linspace(0, 1, m), indexing="ij")
     w = w.ravel()
@@ -97,7 +93,6 @@ def aermel():
 
 
 def halstuch(innen=True):
-    """Halstuch in zwei Lagen: weiter Schlauch, etwas zu groß geschnitten, der auf Kragen und Brust in Falten sackt"""
     for k, (nm, r0, r1, y0, y1, L) in enumerate(
         (("halstuch", 0.084, 0.150, 1.545, 1.425, 0.185), ("halstuch2", 0.080, 0.122, 1.578, 1.485, 0.135))
     ):

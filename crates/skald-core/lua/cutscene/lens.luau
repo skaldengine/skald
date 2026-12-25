@@ -1,5 +1,3 @@
--- Spur der Kamera: Was über dem Bild der Einstellung liegt, auch über Schnitte hinweg.
--- Linse, Schärfe, Handkamera, Erschütterung, Versatz
 local ease = require("skald/cutscene/ease")
 local shots = require("skald/cutscene/shots")
 local L = {}

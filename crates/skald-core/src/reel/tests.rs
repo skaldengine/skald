@@ -30,14 +30,12 @@ fn bones_survive_packing_and_mixing() {
         let d = Quat::from_xyzw(t.x, t.y, t.z, 0.0) * q * 0.5;
         ([q.into(), d.into(), [1.1, 0.0, 0.0, 0.0]], t)
     };
-    // Wo ein dualer Quaternion hinschiebt
     let place = |m: [[f32; 4]; 3]| 2.0 * (Quat::from_array(m[1]) * Quat::from_array(m[0]).conjugate()).xyz();
     let ((a, ta), (b, tb)) = (bone(10.0, 20.0), bone(30.0, 20.4));
     let (pa, mut pb) = (pack(&[a])[0], pack(&[b])[0]);
     assert!(place(pa.rows()).distance(ta) < 2e-3);
     let mid = |b| pa.mix(&b, 0.5).rows();
     assert!(place(mid(pb)).distance((ta + tb) * 0.5) < 0.05);
-    // Dieselbe Drehung mit umgekehrtem Vorzeichen
     pb = pack(&[[b[0].map(|x| -x), b[1].map(|x| -x), b[2]]])[0];
     assert!(place(mid(pb)).distance((ta + tb) * 0.5) < 0.05);
 }
@@ -48,6 +46,5 @@ fn slow_motion() {
     while p.turn(99.0, 0.01) {
         n += 1;
     }
-    // 0,5 s werden immer langsamer, danach geht der Rest mit 0,2
     assert!((390..410).contains(&n), "{n}");
 }

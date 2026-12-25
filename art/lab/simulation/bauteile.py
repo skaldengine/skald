@@ -1,5 +1,3 @@
-"""Kleine Teile, die mehrere Häuser brauchen: Fass, Zaun, Holzstapel, Scheune, Feld, Schild."""
-
 import numpy as np
 from fachwerk import dach, wand
 
@@ -16,7 +14,6 @@ def fass(f, x, z, y=0.0, k=1.0):
 
 
 def zaun(f, pts, hoch=1.0, alle=2.2):
-    """Koppelzaun aus Pfosten und zwei Latten"""
     for a, b in zip(pts[:-1], pts[1:]):
         a, b = np.array([a[0], 0, a[1]], float), np.array([b[0], 0, b[1]], float)
         l = np.linalg.norm(b - a)
@@ -31,7 +28,6 @@ def zaun(f, pts, hoch=1.0, alle=2.2):
 
 
 def scheune(f, b, t, x=0, z=0, hoch=3.4, mat="reet", steil=48, yaw=0, seed=1):
-    """Bretterscheune mit großem Tor vorn"""
     alt = f.stelle(x, 0, z, yaw)
     X, Z = b / 2, t / 2
     f.kasten("mauer", (0, -0.5, 0), (X + 0.05, 0.75, Z + 0.05), ohne="y")
@@ -59,7 +55,6 @@ def scheune(f, b, t, x=0, z=0, hoch=3.4, mat="reet", steil=48, yaw=0, seed=1):
 
 
 def korn(f, x0, x1, z0, z1, hoch=0.95, reihen=0.85, mat="korn", seed=1):
-    """Feld: Reihen mit welliger Krone"""
     r = np.random.default_rng(seed)
     n = max(int((z1 - z0) / reihen), 1)
     m = max(int((x1 - x0) / 0.9), 2)

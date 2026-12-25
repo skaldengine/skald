@@ -1,10 +1,8 @@
-//! Zahlen einer Figur und Bedingungen damit: `speed > 0.3 and grounded or done`.
 use crate::anim::motion::Drive;
 use anyhow::{Context, Result, bail, ensure};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
-/// Eine Zahl, einmal beim Laden nachgeschlagen
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Slot {
     Speed,
@@ -20,7 +18,6 @@ pub enum Slot {
     Grounded,
     Time,
     Done,
-    /// Aus `[param]`, der wievielte
     Own(usize),
 }
 const KNOWN: [(&str, Slot); 13] = [
@@ -38,11 +35,9 @@ const KNOWN: [(&str, Slot); 13] = [
     ("time", Slot::Time),
     ("done", Slot::Done),
 ];
-/// Namen aus `[param]`, nach dem Alphabet
 pub type Names = BTreeMap<String, f32>;
 
 impl Slot {
-    /// Alle eingebauten
     pub fn all() -> impl Iterator<Item = Self> {
         KNOWN.into_iter().map(|k| k.1)
     }
@@ -63,12 +58,9 @@ impl Slot {
         }
     }
 }
-/// Zahlen eines Bildes, auch für Mischräume und Ebenen
 pub struct Facts<'a> {
     pub drive: &'a Drive,
-    /// Sekunden in diesem Zustand
     pub time: f32,
-    /// Seine Aufnahme ist zu Ende
     pub done: bool,
     pub own: &'a [f32],
 }
@@ -96,7 +88,6 @@ impl Facts<'_> {
 #[derive(Clone, Debug, PartialEq)]
 struct Term {
     slot: Slot,
-    /// `>`, `<` oder `=`
     op: char,
     x: f32,
 }
@@ -107,7 +98,6 @@ impl Term {
         let at = t.find(['>', '<', '=']);
         let slot = Slot::parse(t[..at.unwrap_or(t.len())].trim(), own)?;
         let Some(i) = at else {
-            // Nur ein Name: wahr, wenn er nicht null ist
             return Ok(Self { slot, op: if not { '<' } else { '>' }, x: 0.5 });
         };
         ensure!(!not, "'not' goes with a name alone, for example: not grounded");
@@ -124,7 +114,6 @@ impl Term {
         }
     }
 }
-/// Eins davon muss ganz stimmen
 #[derive(Clone, Debug, PartialEq)]
 pub struct When {
     any: Vec<Vec<Term>>,
@@ -139,7 +128,6 @@ impl When {
     pub fn holds(&self, f: &Facts) -> bool {
         self.any.iter().any(|a| a.iter().all(|t| t.holds(f)))
     }
-    /// Was noch nicht stimmt, in dem Teil zwischen `or`, dem am wenigsten fehlt. Leer, wenn sie gilt
     pub fn missing(&self, f: &Facts) -> Vec<&str> {
         let parts = self.any.iter().zip(self.text.split(" or "));
         let short = parts.map(|(all, text)| {
@@ -148,12 +136,10 @@ impl When {
         });
         short.min_by_key(Vec::len).unwrap_or_default()
     }
-    /// Alle Zahlen, auf die sie schaut
     pub fn slots(&self) -> impl Iterator<Item = Slot> {
         self.any.iter().flatten().map(|t| t.slot)
     }
 }
-/// Feste Zahl oder der Name einer veränderlichen
 #[derive(Clone, Debug, Deserialize)]
 #[serde(untagged)]
 pub enum NumDesc {

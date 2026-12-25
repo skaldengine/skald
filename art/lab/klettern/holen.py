@@ -1,7 +1,3 @@
-"""Pflanzen, Steine, Bäume, Texturen und die Hauptfigur aus dem Lager, unter eigenem Namen `klettern_…`. Herkunft:
-LICENCES.md. Die Stoffe stehen in materials/klettern_fremd.toml.
-python art/lab/klettern/holen.py      vorher: python art/lab/lager.py"""
-
 import os
 import sys
 
@@ -14,7 +10,6 @@ grass_medium_02_b grass_medium_02_c grass_medium_02_e weed_plant_02_a weed_plant
 rock_moss_set_01_rock01 rock_moss_set_01_rock02 rock_moss_set_01_rock04 rock_moss_set_02_rock07
 rock_moss_set_02_rock10 namaqualand_boulder_02 island_tree_02 tree_stump_01 wiese0
 wiese1 wiese2 kraut0 kraut1 hoch0 held sword""".split()
-# Was die Modelle brauchen, dazu die Böden und Felsen des Parcours
 SAETZE = """fern_02 grass_medium_01 grass_medium_02 weed_plant_02 shrub_01 rock_moss_set_01 rock_moss_set_02
 namaqualand_boulder_02 island_tree_02 island_tree_02_leaves island_tree_02_branches tree_stump_01 celandine_01
 dandelion_01 shrub_sorrel_01 mossy_rock rock_pitted_mossy hoehle_rock_2 hoehle_rock_boulder_dry hoehle_marble_cliff_05

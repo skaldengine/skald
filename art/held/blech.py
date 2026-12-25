@@ -1,5 +1,3 @@
-"""Maske, Helm, Brust, Schultern, Schienen, Hände und Stiefel"""
-
 import os
 import pickle
 
@@ -46,7 +44,6 @@ def helm_():
 
 @baue
 def gesicht():
-    """Dunkler Kopf hinter der Maske, in den Augenhöhlen zwei schwach glimmende Augen"""
     S = Form()
     S.ell((0, 1.672, -0.004), (0.074, 0.098, 0.080))
     S.ell((0, 1.62, -0.03), (0.052, 0.07, 0.055), 0.03)
@@ -63,7 +60,7 @@ def gesicht():
     E.ell(c(3.0, 0.95, 7.7), (0.0135,) * 3)
     b = gussteil(E, ((-0.06, 1.65, -0.10), (0.06, 1.70, -0.05)), 0.0009, 2500, {0: "h_auge"}, KOPF)
     for p in b:
-        p.col[:, 2] = np.exp(-(((1 + p.nrm[:, 2]) / 0.055) ** 2))  # nur die Iris glimmt (glow_mask = -1)
+        p.col[:, 2] = np.exp(-(((1 + p.nrm[:, 2]) / 0.055) ** 2))
     return a + b
 
 
@@ -92,7 +89,6 @@ def tiere():
 
 
 def setze(L, mitte, vorn, oben, sc, w):
-    """Tierkopf mit Blickrichtung vorn an einen Ort setzen"""
     z = -np.asarray(vorn, float)
     z /= np.linalg.norm(z)
     x = np.cross(np.asarray(oben, float), z)
@@ -115,7 +111,6 @@ def schultern():
     out = setze(G, SB + v * 0.090 + V(0, 0.004, 0), v, (-0.26, 0.96, 0.06), 0.98, w) + gussteil(
         schulterblech(), KASTEN["schulterblech"], 0.0009, 42000, {0: "h_eisen", 1: "h_bronze"}, w
     )
-    # Kappe darunter und Lamellenreihen am Oberarm
     ax = R.d
     o = -R.inw
     f = V(0, 0, -1)
@@ -139,7 +134,6 @@ def schultern():
             )
         )(i)
         out += lamellen(C, Xx, Y, 0.036, 0.052, rr, 20 + i, w=w, oben=i == 0)
-    # Stoffpolster unter den Lamellen, Bronzekante unten
     th = np.radians(np.linspace(-118, 118, 40))
     D = np.cos(th)[:, None] * o + np.sin(th)[:, None] * f
     out.append(band(A + ax * 0.238 + D * 0.0675, D, 0.012, 0.0035, lambda P: fest(P, arm_r=1.0), "h_leder"))

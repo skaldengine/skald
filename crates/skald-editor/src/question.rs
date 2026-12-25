@@ -1,4 +1,3 @@
-//! Fragen, die eine Entscheidung brauchen: beenden ohne zu speichern, Verlorenes zurückholen.
 use crate::{
     editor::{Ask, Cx, Editor},
     theme::{self, strong},
@@ -11,11 +10,9 @@ type Answer = (&'static str, fn(&mut Cx));
 pub struct Question {
     pub title: String,
     pub text: String,
-    /// Der erste Knopf ist das Übliche, der letzte gilt auch für Escape
     pub answers: Vec<Answer>,
 }
 
-/// Dahinter ist erst einmal nichts zu klicken. Das Fenster davor braucht [`Order::Tooltip`]
 pub fn shade(ctx: &Context, name: &str) {
     shade_at(ctx, name, Order::Foreground);
 }
@@ -67,7 +64,6 @@ fn go(cx: &mut Cx) {
     cx.ed.ask(then);
 }
 impl Editor {
-    /// Was noch nicht gespeichert ist, so kurz, dass die Knöpfe darunter immer zu sehen sind
     pub fn unsaved_text(&self) -> String {
         const SHOWN: usize = 6;
         let all = self.docs.p.unsaved_files();
@@ -75,7 +71,6 @@ impl Editor {
         let list = all.iter().take(SHOWN).map(String::as_str).collect::<Vec<_>>().join(", ");
         format!("Not saved yet: {list}{}", if more > 0 { format!(" and {more} more") } else { String::new() })
     }
-    /// Dieses Projekt verlassen, danach kommt `then`. Ungespeichertes geht nur auf ausdrücklichen Wunsch verloren
     pub fn leave_for(&mut self, then: Ask) {
         if self.play.on() {
             self.play.leave = Some(then);
@@ -86,7 +81,6 @@ impl Editor {
         }
         let title = if then == Ask::Quit { "Save before quitting?" } else { "Save before this project closes?" };
         self.projects.going = Some(then);
-        // Mit Alt+F4 mitten im Spiel: Die Maus gehört jetzt der Frage
         self.play.captured = false;
         self.question = Some(Question {
             title: title.into(),
@@ -106,7 +100,6 @@ impl Editor {
             ],
         });
     }
-    /// Beim Start: Der Editor ist beim letzten Mal mit Ungespeichertem abgestürzt
     pub fn offer_lost(&mut self) {
         self.docs.set_aside();
         self.offer_changes();
@@ -136,7 +129,6 @@ impl Editor {
                     cx.ed.docs.forget_lost();
                     cx.ed.ask_lost();
                 }),
-                // Auch für Escape: Wer nur wegdrückt, verliert nichts
                 ("Ask next time", |_| {}),
             ],
         });

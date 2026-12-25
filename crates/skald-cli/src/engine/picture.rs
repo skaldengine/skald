@@ -1,4 +1,3 @@
-//! Den jetzigen Moment zeichnen und aufnehmen, auf Wunsch mit einer anderen Kamera.
 use super::{Engine, Img, beside::Beside, detail::Gaze, land, marks};
 use anyhow::Result;
 use glam::Vec3;
@@ -8,7 +7,6 @@ use skald_render::{Camera, FLOWS, I_HELD, I_UNSEEN, Overlay, View};
 use skald_work::part;
 use std::time::Duration;
 
-/// Andere Ansicht für eine Aufnahme, ohne die Kamera des Spiels anzufassen.
 #[derive(Clone, Copy, Default, Debug)]
 pub struct Eye {
     pub pos: Option<Vec3>,
@@ -27,9 +25,7 @@ impl Eye {
     }
 }
 
-/// Für ein weiteres Bild noch einmal ausleihen
 impl Engine {
-    /// Zonen dorthin holen, wohin eine freie Ansicht blickt, auch wenn das Spiel gerade woanders spielt.
     fn visit(&mut self, eye: &Eye) -> Result<()> {
         let old = self.game.world.borrow().seen_from;
         if eye.pos == old {
@@ -43,11 +39,9 @@ impl Engine {
         self.follow_needs();
         Ok(())
     }
-    /// Aktuellen Moment zeichnen. Rückgabe: Fenster muss neu angelegt werden.
     pub fn draw(&mut self, swap: Option<&Swapchain>, eye: &Eye) -> Result<bool> {
         self.draw_with(swap, eye, None)
     }
-    /// Dasselbe, `top` darf die Ansicht noch ändern und zeichnet danach weiter.
     pub fn draw_with(&mut self, swap: Option<&Swapchain>, eye: &Eye, top: Option<&mut dyn Overlay>) -> Result<bool> {
         self.collect()?;
         let old = self.stale();
@@ -91,7 +85,6 @@ impl Engine {
             if self.gentle {
                 self.stock.frame(&mut self.r, &w, &g)?;
             } else {
-                // Einzelbilder warten auf jede Textur, damit sie immer gleich aussehen
                 self.stock.fill(&mut self.r, &w, &g, Duration::MAX)?;
             }
         }
@@ -105,10 +98,8 @@ impl Engine {
         if eye.free() {
             v.cam.aperture = 0.0;
             (v.cam.see_through, v.cam.see_plants) = (0.0, 0.0);
-            // Freie Ansichten zeigen die Szene auch, wenn das Spiel gerade abgeblendet hat
             v.fade = 1.0;
             v.cam.roll = 0.0;
-            // Von außen gesehen hat die Figur einen Körper und nichts vor dem Auge
             v.instances.retain(|i| i.flags & I_HELD == 0);
             v.instances.iter_mut().for_each(|i| i.flags &= !I_UNSEEN);
             w.ui.hand_over(&mut v, [0.0, 0.0, w.ui.width, 1080.0], 0);
@@ -146,12 +137,10 @@ impl Engine {
             let own = (views[0].cam.pos, views[0].cam.target);
             t.view(&mut views[0]);
             if (views[0].cam.pos, views[0].cam.target) != own {
-                // Der Editor sieht sich selbst um, und Bilder in 3D drehen sich zu ihm
                 views.truncate(1);
                 views[0].cards = self.game.world.borrow().cards(&views[0].cam);
             }
         }
-        // Bild für einen Spielstand: entsteht nebenher, sobald wieder die Ansicht des Spiels zu sehen ist
         if !single && let Some(slot) = self.game.world.borrow_mut().snap.take() {
             self.snapping = Some(slot);
             self.r.snap();
@@ -159,7 +148,6 @@ impl Engine {
         part!("render");
         self.render(views, swap, top)
     }
-    /// Das fertige Bild für einen Spielstand abholen
     pub(super) fn snapped(&mut self) {
         if self.snapping.is_some()
             && let Some(px) = self.r.snapped()
@@ -168,14 +156,12 @@ impl Engine {
             self.a.saves.set_picture(&slot, skald_render::SNAP, px);
         }
     }
-    /// Geteilter Bildschirm: was die anderen Kameras sehen. `first` ist die Ansicht der ersten
     fn other_views(&self, first: &View) -> Vec<View> {
         let mut w = self.game.world.borrow_mut();
         let count = w.panes.count();
         let one = |k| {
             w.look_through(k);
             let mut v = match w.is_flat() {
-                // Alles Übrige gibt es nur in 3D, und Anzeigen zeichnet die erste Ansicht für alle
                 true => View { flat: w.flat_view(None, 1.0, w.pane_size(k, self.size)), ..flat_like(first, w.cam) },
                 false => w.view(&self.r.res.mesh_ids, &self.slots.map),
             };
@@ -186,18 +172,15 @@ impl Engine {
         };
         (1..count).map(one).collect()
     }
-    /// Denselben Moment mehrfach zeichnen, bis Licht und Kanten ruhig sind.
     pub fn settle(&mut self, eye: &Eye, frames: u32, cut: bool) -> Result<Img> {
         self.note_moving();
         let old = self.game.world.borrow().cut;
         if cut {
-            // Immer dieselben Zufallszahlen: Zwei Aufnahmen desselben Moments sind gleich, egal was davor war
             self.r.steady();
         }
         for i in 0..frames.max(1) {
             self.game.world.borrow_mut().cut_all(cut && i == 0);
             self.draw(None, eye)?;
-            // Nur beim ersten Mal bewegt: danach steht die Szene
             for s in &mut self.r.res.skinned {
                 s.prev.clone_from(&s.bones);
             }
@@ -208,7 +191,6 @@ impl Engine {
         self.game.world.borrow_mut().cut = old;
         self.capture()
     }
-    /// Danach steht alles: Wer sich bewegt hat, muss man sich vorher merken
     fn note_moving(&mut self) {
         let w = self.game.world.borrow();
         if w.time != self.moving.0 || w.time == 0.0 {
@@ -217,7 +199,6 @@ impl Engine {
             self.moving = (time, on);
         }
     }
-    /// Dinge, die im letzten Schritt des Spiels nicht stillstanden
     pub fn in_motion(&self) -> impl Iterator<Item = u32> + use<> {
         let w = self.game.world.borrow();
         let on =
@@ -229,7 +210,6 @@ impl Engine {
         let (w, h, px) = self.r.capture()?;
         Ok(Img { w, h, px })
     }
-    /// Beschriftung unten links ins nächste Bild.
     pub fn label(&self, t: &str) {
         let mut w = self.game.world.borrow_mut();
         let k = w.ui.font.width(t, 34.0, 1.0);
@@ -237,7 +217,6 @@ impl Engine {
         w.ui.text(40.0, 1043.0, t, Text { size: 34.0, spacing: 1.0, ..Default::default() });
     }
 }
-/// Dieselbe Zeit und Blende für ein weiteres Bild einer 2D-Szene
 fn flat_like(v: &View, cam: Camera) -> View {
     View { cam, time: v.time, dt: v.dt, fade: v.fade, backdrop: v.backdrop, ..Default::default() }
 }

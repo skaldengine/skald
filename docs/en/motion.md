@@ -166,7 +166,7 @@ In `anims/<name>.toml`, `motion` takes the place of `key`:
 motion = "hero/slash_1"
 from = 0.2
 to = 1.1
-event = [{ t = 0.31, name = "an" }, { t = 0.46, name = "aus" }, { t = 0.6, name = "frei" }]
+event = [{ t = 0.31, name = "on" }, { t = 0.46, name = "off" }, { t = 0.6, name = "free" }]
 ```
 
 | Key | Default | |
@@ -189,7 +189,7 @@ A good fighter has five ways to dodge and a dozen to be hit. You do not have to 
 
 ```lua
 hero:act("dodge", { way = right * 2.5 })                             -- from all clips with "dodge" in the name
-hero:act("slash", { to = boss.pos + away * 1.3, until = "an" })      -- the slash that gets there
+hero:act("slash", { to = boss.pos + away * 1.3, until = "on" })      -- the slash that gets there
 guard:act("hit", { push = ev.dir * 1.2, at = ev.pos })               -- thrown the way it was pushed
 ```
 
@@ -249,11 +249,11 @@ skald import sidestep.fbx --motions --library hero
 # anims/hero.toml, add at the end
 [dodge_roll]
 motion = "hero/roll"
-event = [{ t = 0.62, name = "frei" }]        # from here the next action may begin
+event = [{ t = 0.62, name = "free" }]        # from here the next action may begin
 
 [dodge_side]
 motion = "hero/sidestep"
-event = [{ t = 0.40, name = "frei" }]
+event = [{ t = 0.40, name = "free" }]
 ```
 
 ```toml
@@ -303,7 +303,7 @@ If a direction looks wrong, its `cost` in the first answer is high. Then a recor
 
 ```lua
 -- The hit lands on the opponent, however far away it was
-hero:play("slash", { to = boss.pos + away * 1.3, yaw = yaw_to(hero.pos, boss.pos), until = "an" })
+hero:play("slash", { to = boss.pos + away * 1.3, yaw = yaw_to(hero.pos, boss.pos), until = "on" })
 ```
 
 | Option | Default | |
@@ -330,13 +330,13 @@ A clip that is only played, not searched, costs about the same as one made of po
 | `no motion fits. 'skald motions' lists all; 'skald import' creates them` | The name is wrong. Put `*` after its beginning |
 | `has a motion, so it cannot have keys or a base` | A clip is either a recording or poses. For poses on top of a recording use [`e:overlay`](#in-scripts) |
 | `from and to must lie within 0 and 1.4 s` | The part is outside of the recording. The message has its length |
-| `event 'an' is at 1.6 s, but the animation ends at 0.9 s` | Markers count from `from`, not from the beginning of the file |
+| `event 'on' is at 1.6 s, but the animation ends at 0.9 s` | Markers count from `from`, not from the beginning of the file |
 | `the bone 'fore_l' was not recognised. Name it under [bones], …` | Write `fore_l = "MyElbowL"` into a file and pass it with `--bones` |
 | `the reference pose is not upright. Choose one with 'ref' where the figure stands` | No moment was found in which the source stands. Name one in a [recipe](#recipes) |
 | `no loop between 0 and 2.1 s found. Give the range and 'lap' by hand` | The recording never comes back to a similar pose. Take a longer part |
 | `'climb' does not move, 'speed' cannot be reached` | `speed` needs a motion with a way. Use `tempo`, or `treadmill = true` if it walks on the spot |
 | `'wolf/run' is not a human motion` | Recordings of animals only work for the animal, see [Animals](beasts.md#an-animal-from-an-asset-pack) |
-| `'dodge_side' has no event 'an'` | `until`, `from` and `meet` need a marker of the clip that is played |
+| `'dodge_side' has no event 'on'` | `until`, `from` and `meet` need a marker of the clip that is played |
 | `'hero' has nothing to play for 'dodge'. Name clips under [act.dodge] …` | No clip of the character has this word in its name |
 | `play: yaw needs 'to', the place where the character should arrive` | Turn the figure with `turn()` instead, or give the place as well |
 | Arms or feet are twisted in every motion of a file | The moment the import took for standing was a wrong one. It prints which one it took |

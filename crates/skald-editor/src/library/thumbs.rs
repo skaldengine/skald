@@ -1,5 +1,3 @@
-//! Vorschaubilder. Modelle, Materialien, Prefabs und Figuren zeichnet das Studio mit der Engine selbst, alles andere
-//! entsteht auf einem Thread. Fertige liegen in cache/editor und gelten, bis sich die Quelle ändert.
 use super::{
     flat,
     looks::{self, Look},
@@ -18,24 +16,18 @@ use std::{
     },
 };
 
-/// Kante eines Vorschaubilds
 pub const SIZE: u32 = 192;
 
 enum Job {
-    /// Suchen oder ausrechnen
     Find(Entry),
-    /// Vom Studio gezeichnet, nur noch ablegen
     Keep(Entry, Arc<ColorImage>),
-    /// Nur wissen, wie es aussieht. Was noch kein Bild hat, bleibt unbekannt
     Look(Entry),
 }
 enum Answer {
-    /// `None`: Das muss das Studio zeichnen
     Image(Entry, Result<Option<Arc<ColorImage>>, String>),
     Look(Asset, Look),
 }
 enum State {
-    /// Nach dieser Fassung ist gefragt
     Asked(u64),
     Ready(Arc<ColorImage>, u64),
     Failed,
@@ -45,26 +37,20 @@ pub struct Thumbs {
     dir: PathBuf,
     have: HashMap<Asset, State>,
     line: Option<(Sender<Job>, Receiver<Answer>)>,
-    /// Für das Studio, das Neueste zuletzt
     wanted: Vec<Entry>,
-    /// Im letzten Bild gesehen: Nur das lohnt sich zu zeichnen
     seen: HashSet<Asset>,
     count: u64,
-    /// Aussehen in Zahlen, `None`: gefragt
     looks: HashMap<Asset, Option<Look>>,
-    /// Zählt neue davon
     pub known: u64,
 }
 impl Thumbs {
     pub fn new(dir: PathBuf) -> Self {
         Self { dir, ..Default::default() }
     }
-    /// Bild zu einem Eintrag, sobald es da ist
     pub fn get(&mut self, ctx: &Context, e: &Entry) -> Option<TextureHandle> {
         self.seen.insert(e.asset.clone());
         match self.have.get(&e.asset) {
             Some(State::Ready(img, n)) => {
-                // Texturen gehören einem Fenster, das Bild dazu allen
                 let id = Id::unique(("thumb", n));
                 let old = ctx.data(|d| d.get_temp::<TextureHandle>(id));
                 Some(old.unwrap_or_else(|| {
@@ -92,7 +78,6 @@ impl Thumbs {
                     crate::wake::draw();
                     heard
                 };
-                // Hört niemand mehr zu, ist Schluss
                 let _ = jobs.iter().all(|j| work(&dir, j).is_none_or(send));
             };
             if let Err(e) = std::thread::Builder::new().name("thumbs".into()).spawn(work) {
@@ -102,7 +87,6 @@ impl Thumbs {
         });
         let _ = to.send(j);
     }
-    /// Wartet noch jemand genau darauf? Änderte sich die Quelle inzwischen, zeigt das Bild, was es nicht mehr gibt
     fn wants(&self, e: &Entry) -> bool {
         matches!(self.have.get(&e.asset), Some(State::Asked(s)) if *s == e.stamp)
     }
@@ -126,7 +110,6 @@ impl Thumbs {
         self.looks.insert(a, Some(l));
         self.known += 1;
     }
-    /// Wie sehr sich zwei gleichen, 0 = gleich. `None`: Eines davon hat noch kein Bild
     pub fn distance(&mut self, a: &Entry, b: &Entry) -> Option<f32> {
         for e in [a, b] {
             if !self.looks.contains_key(&e.asset) {
@@ -142,7 +125,6 @@ impl Thumbs {
         self.learn(a.clone(), looks::of(&img));
         self.have.insert(a, State::Ready(img, self.count));
     }
-    /// Nächster Auftrag für das Studio. Was gerade niemand mehr sieht, wird erst wieder gefragt, wenn es auftaucht
     pub fn next(&mut self) -> Option<Entry> {
         while let Some(e) = self.wanted.pop() {
             if !self.wants(&e) {
@@ -155,22 +137,18 @@ impl Thumbs {
         }
         None
     }
-    /// Das Studio musste diesen Auftrag liegen lassen, er kommt als Nächstes wieder dran
     pub fn again(&mut self, e: Entry) {
         self.wanted.push(e);
     }
     pub fn waiting(&self) -> usize {
         self.wanted.len()
     }
-    /// Fehlt noch ein Bild, nach dem jemand gefragt hat?
     pub fn missing(&self) -> bool {
         self.have.values().any(|s| matches!(s, State::Asked(_)))
     }
-    /// Nach jedem Bild
     pub fn forget_seen(&mut self) {
         self.seen.clear();
     }
-    /// Das Studio ist fertig. `px`: RGBA, quadratisch
     pub fn finish(&mut self, e: Entry, px: Result<(usize, Vec<u8>), String>) {
         if !self.wants(&e) {
             return;
@@ -187,7 +165,6 @@ impl Thumbs {
             }
         }
     }
-    /// Geändertes neu zeichnen
     pub(super) fn outdated(
         &mut self,
         old: &BTreeMap<AssetKind, BTreeMap<String, Entry>>,
@@ -206,7 +183,6 @@ impl Thumbs {
 fn file(dir: &Path, e: &Entry) -> PathBuf {
     dir.join(format!("{:?}", e.asset.kind).to_lowercase()).join(format!("{}.png", e.asset.name))
 }
-/// Zweite Zahl: Aussehen der Bilder. Erhöhen, wenn das Studio anders beleuchtet
 fn key(e: &Entry) -> String {
     format!("{}-5", e.stamp)
 }
@@ -239,13 +215,11 @@ fn work(dir: &Path, j: Job) -> Option<Answer> {
         }
     }
 }
-/// Der Ordner des Spiels liegt so weit oben, wie der Name Ordner hat, und über `sprites/`
 fn sprite(e: &Entry) -> anyhow::Result<ColorImage> {
     let up = e.asset.name.matches('/').count() + 2;
     let game = e.file.ancestors().nth(up).context("this file is not in sprites/")?;
     sprites::picture(game, &e.asset.name)
 }
-/// Früher gezeichnet und noch gültig
 fn old(dir: &Path, e: &Entry) -> Option<ColorImage> {
     let p = file(dir, e);
     std::fs::read_to_string(p.with_extension("key")).ok().filter(|k| *k == key(e))?;
@@ -272,7 +246,6 @@ mod tests {
         let mut t = Thumbs::default();
         t.have.insert(asset.clone(), State::Asked(1));
         t.seen.insert(asset.clone());
-        // Während das Studio daran zeichnet, ändert jemand das Material
         t.outdated(&all(1), &all(2));
         t.finish(entry(1), Ok((1, vec![255; 4])));
         assert!(t.have.is_empty(), "the next look asks for the new one");

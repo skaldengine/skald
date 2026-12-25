@@ -1,4 +1,3 @@
-//! Kurze Hinweise unten rechts, die von selbst verschwinden.
 use crate::theme::{self, icons};
 use egui::{Align2, Color32, Context, Frame, Id, Margin, Order, Stroke, vec2};
 
@@ -7,7 +6,6 @@ pub enum Tone {
     Good,
     Info,
     Bad,
-    /// Ein Agent oder ein anderes Programm hat etwas geändert
     Agent,
 }
 struct Toast {

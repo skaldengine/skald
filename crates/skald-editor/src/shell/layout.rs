@@ -1,4 +1,3 @@
-//! Anordnung der Fenster und Bereiche: laden, speichern, wiederherstellen. Steht in cache/editor/layout.json
 use super::{
     Shell, Win,
     dock::{self, Pane},
@@ -8,7 +7,6 @@ use egui_tiles::{Tile, Tiles, Tree};
 use serde::{Deserialize, Serialize};
 use std::{path::PathBuf, time::Duration};
 
-/// Lage eines Fensters auf dem Bildschirm, in Pixeln
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
 #[serde(default)]
 pub struct Place {
@@ -43,14 +41,12 @@ impl Shell {
         if !all.is_empty() && all.iter().all(known) {
             return all.into_iter().map(|s| Win::new(s.tree, s.place)).collect();
         }
-        // Zum ersten Mal hier: mit der Startseite beginnen
         if !self.fixed {
             self.ed.show.push("start".into());
         }
         let place = Place { size: [1920, 1080], maximized: true, ..Default::default() };
         vec![Win::new(dock::standard("main"), place)]
     }
-    /// Höchstens alle zwei Sekunden und nur, wenn sich etwas geändert hat. `now`: sofort
     pub fn store(&mut self, now: bool) {
         if self.fixed || !now && self.stored.elapsed() < Duration::from_secs(2) {
             return;

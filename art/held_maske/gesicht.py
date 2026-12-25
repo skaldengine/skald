@@ -1,12 +1,9 @@
-"""Affengesicht: Schädel, Nase, Maul, Zähne, Lippen, Falten, Lider"""
-
 import numpy as np
 
 from sdf import rot
 
 
 def grundform(E):
-    """Grundform: Schädel, vorgewölbte Schnauze mit langer Oberlippe, Wangenbeine"""
     E(0, 0.8, -0.6, 8.7, 11.0, 10.0)
     E(0, -4.9, 6.2, 5.9, 4.7, 7.0, 2.6)
     E(0, -3.0, 9.4, 4.3, 2.5, 4.2, 1.8)
@@ -16,14 +13,11 @@ def grundform(E):
 
 
 def augenhoehlen(E):
-    """Augenhöhlen: tief, schräg, dicht beieinander"""
     E(3.0, 1.10, 11.8, 2.55, 1.55, 3.9, 0.8, rot("z", 17), mode=1)
     E(2.0, 0.3, 11.8, 1.3, 0.9, 2.6, 0.8, rot("z", 40), mode=1)
 
 
 def stirn_nase(E, K):
-    """Brauenbogen als überhängender Wulst, breite Nase, Wangenfalten um die Schnauze"""
-    # Brauenbogen: überhängender Wulst, über der Nase tief gezogen
     K(
         [(0, 2.25, 9.9), (1.5, 2.30, 11.0), (3.3, 3.25, 10.7), (5.2, 4.35, 8.8), (6.8, 5.2, 6.2)],
         [1.0, 1.25, 1.2, 1.0, 0.6],
@@ -31,12 +25,10 @@ def stirn_nase(E, K):
         form=1.7,
     )
     E(0, 5.6, 7.6, 4.6, 2.6, 2.0, 2.0)
-    # Nase: flacher Sattel, breite geblähte Flügel
     K([(0, 2.7, 9.9), (0, 1.0, 10.4), (0, -0.3, 12.0)], [0.62, 0.55, 0.85], 0.7, form=1.6)
     E(0, -0.75, 12.75, 1.25, 0.85, 1.0, 0.6)
     E(1.75, -0.85, 12.15, 1.15, 0.92, 1.25, 0.45, rot("z", -24))
     E(1.15, -1.35, 13.4, 0.62, 0.42, 1.2, 0.25, rot("z", 28), mode=1, tag=4)
-    # Wangenfalten um die Schnauze, kantig geschnitten
     K(
         [(2.5, 0.1, 11.2), (3.9, -0.6, 10.8), (5.3, -2.3, 9.5), (6.0, -4.5, 7.9), (5.6, -7.0, 7.3), (4.3, -9.0, 7.8)],
         [0.30, 0.62, 0.75, 0.72, 0.60, 0.2],
@@ -52,8 +44,6 @@ def stirn_nase(E, K):
 
 
 def maul(S, P, E, K):
-    """Maul, aufgerissen, Winkel hochgezogen; Zahnfleisch und Zähne auf dem Kieferbogen"""
-    # Maul: aufgerissen, Winkel hochgezogen
     S.auf()
     for i, (x, y, a, b, w) in enumerate(
         [(0, -5.75, 2.4, 1.62, 0), (2.4, -5.35, 2.0, 1.55, 13), (4.1, -4.65, 1.35, 1.20, 32)]
@@ -90,7 +80,6 @@ def maul(S, P, E, K):
 
 
 def reisszaehne(K, R):
-    """Oberer und unterer Reißzahn"""
     x, f = R(0.56, 0.30)
     K(
         [(x, -3.9, f - 0.1), (x + 0.16, -5.2, f + 0.62), (x + 0.12, -6.2, f + 0.85), (x - 0.02, -7.05, f + 0.75)],
@@ -108,7 +97,6 @@ def reisszaehne(K, R):
 
 
 def lippen(K):
-    """Lippen: scharf aufgerollt, über den Fangzähnen hochgezogen"""
     K(
         [
             (0, -4.05, 14.0),
@@ -138,7 +126,6 @@ def lippen(K):
 
 
 def falten(K, haft):
-    """Geschnitzte Falten: Nasenrücken, Oberlippe, Stirn"""
     for y, w in ((2.15, 1.25), (1.45, 1.30), (0.75, 1.30), (0.05, 1.4)):
         K(
             haft([(0, y - 0.35, 11), (w * 0.5, y - 0.10, 11), (w, y + 0.42, 10.5)], 0.02),
@@ -189,7 +176,6 @@ def falten(K, haft):
 
 
 def lider(S, E, K):
-    """Augenlider und Sehschlitz"""
     K(
         [
             (1.45, 0.15, 9.35),

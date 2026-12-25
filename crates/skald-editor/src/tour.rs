@@ -1,4 +1,3 @@
-//! Erste Schritte: eine Karte über dem Bild, die eine Sache nach der anderen zeigt und merkt, wenn sie gelungen ist.
 use crate::{
     action::{self, Action},
     editor::{Ask, Cx},
@@ -7,7 +6,6 @@ use crate::{
 use egui::{Align, Align2, Button, Context, Frame, Id, Layout, Margin, Order, RichText, Stroke, vec2};
 use glam::Vec3;
 
-/// Stand zu Beginn eines Schritts
 #[derive(Clone, Copy, Default)]
 pub struct Before {
     cam: Vec3,
@@ -17,13 +15,11 @@ pub struct Before {
 pub struct Tour {
     step: usize,
     before: Before,
-    /// Gelungen, seit so vielen Sekunden
     done: Option<f32>,
 }
 struct Step {
     title: &'static str,
     text: &'static str,
-    /// Befehl, dessen Taste darunter steht
     key: &'static str,
     done: fn(&Cx, &Before) -> bool,
 }
@@ -105,7 +101,6 @@ pub fn ui(ctx: &Context, cx: &mut Cx) {
         t.done = Some(0.0);
     }
     if let Some(d) = &mut t.done {
-        // Kurz stehen lassen, damit man sieht, dass es gelungen ist
         *d += ctx.input(|i| i.stable_dt).min(0.1);
         ctx.request_repaint();
         if *d > 0.9 {
@@ -132,7 +127,6 @@ pub fn ui(ctx: &Context, cx: &mut Cx) {
         cx.ed.tour = Some(t);
     }
 }
-/// Rückgabe: beenden
 fn card(ui: &mut egui::Ui, cx: &mut Cx, t: &mut Tour) -> bool {
     let s = &STEPS[t.step];
     let mut end = false;

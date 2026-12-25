@@ -1,4 +1,3 @@
-//! Tasten und Maus, solange das Spiel im Editor sie hat. Umschalt+F1 gibt sie frei.
 use super::desk::Desk;
 use crate::keys::Keys;
 use anyhow::Result;
@@ -14,12 +13,9 @@ use winit::{
 pub struct Pad {
     keys: Keys,
     held: ModifiersState,
-    /// Das Spiel zeigt seinen Mauszeiger, die Maus bleibt frei
     pub cursor: bool,
-    /// Mauszeiger im Fenster und Punkte des Bildschirms je Punkt des Editors
     at: Pos2,
     scale: f32,
-    /// Wo im Fenster das Spiel zu sehen ist
     view: Option<Rect>,
     shares: bool,
 }
@@ -38,13 +34,11 @@ impl Pad {
     fn ctrl(&self) -> bool {
         self.held.control_key()
     }
-    /// Rückgabe: gehört dem Spiel, der Editor sieht es nicht
     pub fn event(&mut self, e: &WindowEvent, captured: &mut bool) -> bool {
         match e {
             WindowEvent::KeyboardInput { event, .. } => {
                 let PhysicalKey::Code(k) = event.physical_key else { return true };
                 let down = event.state == ElementState::Pressed;
-                // Die Tasten zum Anhalten und Beenden bleiben beim Editor
                 let play = matches!(k, KeyCode::F5 | KeyCode::F6 | KeyCode::F7) || k == KeyCode::KeyP && self.ctrl();
                 if down && (play || k == KeyCode::F1 && self.held.shift_key()) {
                     *captured = false;
@@ -55,7 +49,6 @@ impl Pad {
                 if down && self.shares && held && !is_modifier(k) {
                     return false;
                 }
-                // Zum nächsten Mitspieler: Dort geht es sofort weiter
                 if k == KeyCode::F9 {
                     return false;
                 }
@@ -66,7 +59,6 @@ impl Pad {
             }
             WindowEvent::MouseInput { state, button, .. } => {
                 let down = *state == ElementState::Pressed;
-                // Mit sichtbarem Zeiger neben das Spiel geklickt: Der Editor ist gemeint
                 if down && self.cursor && self.view.is_some_and(|v| !v.contains(self.at)) {
                     *captured = false;
                     self.clear();
@@ -89,13 +81,11 @@ impl Pad {
                     let at = (self.at - v.min) * (1080.0 / v.height().max(1.0));
                     self.keys.pointed(Vec2::new(at.x, at.y));
                 }
-                // Der Editor muss wissen, wo der Zeiger ist, wenn er ihn zurückbekommt
                 !self.cursor
             }
             _ => false,
         }
     }
-    /// Eingabe für ein Bild. `scale`: Punkte des Bildschirms je Punkt des Editors
     pub fn take(&mut self, dt: f32, d: &mut Desk, scale: f32) -> Result<Input> {
         let dt = dt.clamp(1.0 / 500.0, 1.0 / 20.0);
         let idle = Input { dt, ..Default::default() };

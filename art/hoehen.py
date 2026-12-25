@@ -1,5 +1,3 @@
-"""Rauschen für Gelände: perlin, fbm mit wahlweise scharfen Graten, ss als weiche Stufe. Immer dieselben Zahlen."""
-
 import numpy as np
 
 rs = np.random.RandomState(3)

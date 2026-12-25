@@ -1,5 +1,3 @@
-"""Netze entlang von Linien: Schläuche, Seile, Drehkörper"""
-
 import numpy as np
 
 
@@ -16,7 +14,6 @@ def grid_faces(nu, nv, wrap_v=False, wrap_u=False, off=0, flip=False):
 
 
 def frames(path):
-    """parallel transport frames for polyline"""
     p = np.asarray(path, float)
     t = np.gradient(p, axis=0)
     t /= np.linalg.norm(t, axis=1)[:, None]
@@ -31,7 +28,6 @@ def frames(path):
 
 
 def tube(path, r, seg=12, closed=False, cap=True):
-    """returns verts, faces. r scalar, (n,) or (n,seg)"""
     p, t, n, b = frames(path)
     N = len(p)
     th = np.linspace(0, 2 * np.pi, seg, endpoint=False)
@@ -60,7 +56,6 @@ def resample(path, step, closed=False):
 
 
 def spline(pts, n=200):
-    """Catmull-Rom"""
     p = np.asarray(pts, float)
     p = np.vstack([2 * p[0] - p[1], p, 2 * p[-1] - p[-2]])
     o = []
@@ -73,7 +68,6 @@ def spline(pts, n=200):
 
 
 def rope(path, r, strands=2, pitch=0.6, closed=False, seg=10, step=None):
-    """twisted wire; returns merged verts, faces"""
     path = resample(path, step or r * 0.6, closed)
     p, t, n, b = frames(path)
     L = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))])
@@ -105,7 +99,6 @@ def merge(parts):
 
 
 def lathe_x(s, prof, seg, xdir=1, x0=0, sy=1, sz=1):
-    """surface around X axis. s (n,), prof (n,seg)"""
     th = np.linspace(0, 2 * np.pi, seg, endpoint=False)
     x = np.broadcast_to((x0 + xdir * s)[:, None], prof.shape)
     v = np.stack([x, prof * np.cos(th) * sy, prof * np.sin(th) * sz], -1).reshape(-1, 3)

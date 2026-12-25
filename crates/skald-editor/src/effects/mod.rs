@@ -1,5 +1,3 @@
-//! Effekte: Vorschau, die läuft, darunter ihre Teile und die Felder des gewählten. Alles steht in `effects/<name>.toml`.
-//! Was die Engine mitbringt, lässt sich ansehen und mit einem Knopf für dieses Spiel übernehmen.
 mod fields;
 mod parts;
 mod presets;
@@ -56,23 +54,17 @@ const ACTIONS: &[Action] = &[
 
 #[derive(Default)]
 pub struct Open {
-    /// Leer: keiner
     pub name: String,
-    /// Er liegt im Spiel und lässt sich ändern
     own: bool,
-    /// Seine Datei gibt es, sie lässt sich aber nicht lesen
     wrong: Option<String>,
-    /// Stand des Textes, zu dem das gilt
     seen: Option<u64>,
 }
 impl Open {
-    /// Kann gerade jemand an ihm ziehen?
     pub fn held(&self) -> bool {
         self.own
     }
 }
 impl crate::Editor {
-    /// Diesen Effekt zeigen
     pub fn open_effect(&mut self, name: &str) {
         self.effects = Open { name: name.into(), ..Default::default() };
         self.show.push("effects".into());
@@ -81,7 +73,6 @@ impl crate::Editor {
 fn file(name: &str) -> String {
     format!("effects/{name}.toml")
 }
-/// Sein Text, ob er im Spiel, in einem Paket oder in der Engine steht
 fn source(cx: &Cx, name: &str) -> Option<String> {
     let f = file(name);
     let own = cx.ed.docs.p.text(&f).filter(|t| !t.trim().is_empty());
@@ -100,7 +91,6 @@ fn check(cx: &mut Cx) {
     let wrong = open.err().filter(|_| there).map(|e| format!("{e:#}"));
     cx.ed.effects = Open { name, own, wrong, seen: Some(r) };
 }
-/// Leerer oder kopierter Effekt unter einem neuen Namen
 fn create(cx: &mut Cx, name: &str, from: Option<String>) {
     let Some(name) = file_name(name) else { return };
     if source(cx, &name).is_some() {
@@ -121,7 +111,6 @@ fn write(cx: &mut Cx, name: &str, text: &str, label: &str) -> bool {
     });
     done.is_some()
 }
-/// Den ausgewählten Dingen diesen Effekt geben
 pub fn give(cx: &mut Cx, name: &str) {
     let can = |i: &Item| cx.ed.docs.p.sort(i.thing).is_some_and(|i| ["entity", "place"].contains(&i.key));
     let items: Vec<ThingId> = cx.ed.select.items().iter().filter(|i| can(i)).map(|i| i.thing).collect();
@@ -135,7 +124,6 @@ pub fn give(cx: &mut Cx, name: &str) {
         })
     });
 }
-/// Einmal in der Szene abspielen, ohne dass etwas im Text steht
 fn set_off(cx: &mut Cx) {
     let d = EffectAt {
         name: cx.ed.effects.name.clone(),
@@ -149,18 +137,13 @@ fn set_off(cx: &mut Cx) {
     }
 }
 
-/// Was nur dieser Bereich weiß
 #[derive(Default)]
 struct Sheet {
-    /// Dazu gehört der Rest
     name: String,
     pick: Option<ThingId>,
-    /// Nur diese Quelle in der Vorschau
     only: Option<usize>,
-    /// So oft begann er von vorn
     nr: u32,
     paused: bool,
-    /// Bruchteil der Zeit, in dem er läuft: 0 = ganz
     slow: usize,
 }
 const SPEEDS: [(f32, &str); 4] = [(1.0, "1×"), (0.5, "½×"), (0.2, "⅕×"), (0.05, "1⁄20×")];
@@ -181,7 +164,6 @@ impl Panel for Sheet {
             return widgets::empty(ui, icons::SPARKLE, "No effect is open", more);
         };
         let asset = Asset { kind: AssetKind::Effect, name: name.clone() };
-        // Breit: Vorschau daneben, sonst darüber
         let all = ui.available_rect_before_wrap();
         let wide = all.width() > 620.0;
         let side =

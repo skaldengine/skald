@@ -1,4 +1,3 @@
-//! Befehle, die die Szene ändern: rückgängig, kopieren, löschen, ordnen, speichern.
 mod clip;
 
 use crate::{
@@ -121,7 +120,6 @@ pub const EDIT: &[Action] = &[
         let keep: std::collections::HashSet<ThingId> = cx.ed.select.things().into_iter().collect();
         let all = cx.ed.docs.list();
         let rest = all.iter().filter(|i| matches!(i.kind, Kind::Thing(_)) && !keep.contains(&i.id)).map(|i| i.id);
-        // Noch einmal gedrückt: alles wieder da
         let rest: std::collections::HashSet<ThingId> = rest.collect();
         cx.ed.select.hidden = if cx.ed.select.hidden == rest { Default::default() } else { rest };
     })
@@ -146,7 +144,6 @@ fn is(p: &Project, t: ThingId, k: ThingKind) -> bool {
 }
 
 impl Editor {
-    /// Ein Schritt für Rückgängig. Geht etwas schief, bleibt alles, wie es war, und der Benutzer erfährt den Grund
     pub fn edit<T>(&mut self, label: &str, f: impl FnOnce(&mut Project) -> Result<T>) -> Option<T> {
         match self.docs.p.transact(label, f) {
             Ok(v) => Some(v),
@@ -182,7 +179,6 @@ impl Editor {
         let r = self.docs.keep_now();
         self.kept(r);
     }
-    /// Einmal je Bild: das Ungespeicherte neben die Dateien sichern, wenn es Zeit ist
     pub fn back_up(&mut self) {
         let r = self.docs.keep(self.prefs.autosave);
         self.kept(r);
@@ -228,7 +224,6 @@ fn prefab(cx: &mut Cx, text: &str) {
         cx.ed.select.only(id);
     }
 }
-/// Senkrecht nach unten, bis es aufsetzt
 fn settle(cx: &mut Cx) {
     let items = cx.ed.select.items().to_vec();
     let mut moves = vec![];

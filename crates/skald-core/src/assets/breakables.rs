@@ -1,5 +1,3 @@
-//! `breakables.toml` und `fabrics.toml`: welche Modelle brechen können und welche Stoff sind. Wer ein zerbrechliches
-//! Modell braucht, braucht auch seine Bruchstücke.
 use super::{
     Assets,
     cooker::{fabrics, shard_name, whole},
@@ -17,7 +15,6 @@ use std::{
 };
 
 impl Assets {
-    /// Aus `breakables.toml` und allen Dateien in `breakables/`, beides ist freiwillig
     pub fn breakables(&self) -> Result<BTreeMap<String, BreakDesc>> {
         let mut all: BTreeMap<String, BreakDesc> = BTreeMap::new();
         let more = self.list("breakables", "toml").into_iter().map(|f| format!("breakables/{f}.toml"));
@@ -31,7 +28,6 @@ impl Assets {
         }
         Ok(all)
     }
-    /// Zu den Modellen, die brechen können, die Namen ihrer Bruchstücke
     pub(super) fn add_shards(&self, models: &mut BTreeSet<String>) -> Result<()> {
         let all = self.breakables()?;
         let here: Vec<_> = all.iter().filter(|(n, _)| models.contains(*n)).collect();
@@ -43,14 +39,11 @@ impl Assets {
         }
         Ok(())
     }
-    /// Bruchstücke aller geladenen Modelle
     pub fn shards(&self) -> Result<BTreeMap<String, Arc<Shards>>> {
         let here = |n: &String| self.models.contains_key(&shard_name(n, 0));
         let all = self.breakables()?.into_iter().filter(|(n, _)| here(n));
         all.map(|(n, d)| self.cook.shards(&n, &d).map(|s| (n, Arc::new(s)))).collect()
     }
-    /// Nach [`Self::needs`]: Sind Bruchstücke seit dem Laden neu entstanden, heißen sie wie die alten. Deren Maße gelten
-    /// nicht mehr. Rückgabe: ihre Namen, auch auf der Karte liegen noch die alten
     pub fn recut(&mut self) -> Vec<String> {
         let old: Vec<String> =
             self.pieces.iter().filter(|(n, from)| self.cook.cut_from(n) != **from).map(|(n, _)| n.clone()).collect();
@@ -60,11 +53,9 @@ impl Assets {
         gone.iter().for_each(|m| drop(self.models.remove(m)));
         gone
     }
-    /// Modelle, die Stoff sind
     pub fn fabric_names(&self) -> Result<BTreeSet<String>> {
         Ok(fabrics(&self.game)?.into_keys().collect())
     }
-    /// Gewebe aller geladenen Modelle, die Stoff haben
     pub fn fabrics_loaded(&self) -> Result<BTreeMap<String, Arc<Weave>>> {
         let all = fabrics(&self.game)?;
         if let Some(n) = all.keys().find(|n| !self.cook.has_mesh(n)) {

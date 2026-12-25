@@ -1,4 +1,3 @@
-//! `e:strain{…}`: wie müde, beladen und verletzt eine Figur ist. Man sieht es an ihrer Haltung und ihrem Schritt.
 use super::{R, access::attempt, character::figure, entity::Ent, error::bad};
 use crate::anim::{Area, Strain};
 use mlua::{Lua, LuaSerdeExt, Table, UserDataMethods, Value};
@@ -8,9 +7,7 @@ use serde::Deserialize;
 #[serde(default, deny_unknown_fields)]
 struct Opts {
     tired: Option<f32>,
-    /// kg
     load: Option<f32>,
-    /// −1 = linke Hand, 0 = Rücken, 1 = rechte
     side: Option<f32>,
     head: Option<f32>,
     chest: Option<f32>,
@@ -21,14 +18,11 @@ struct Opts {
     leg_r: Option<f32>,
 }
 impl Opts {
-    /// `weight`: Gewicht der Figur in kg
     fn put(&self, s: &mut Strain, weight: f32) {
-        // 0 / 0 aus einem Skript bliebe sonst für immer in der Haltung
         let known = |v: f32| if v.is_nan() { 0.0 } else { v };
         s.tired = self.tired.map_or(s.tired, |v| known(v).clamp(0.0, 1.0));
         s.load = self.load.map_or(s.load, |v| known(v).max(0.0) / weight);
         s.side = self.side.map_or(s.side, |v| known(v).clamp(-1.0, 1.0));
-        // In der Reihenfolge von `Area::ALL`
         let sore = [self.head, self.chest, self.belly, self.arm_l, self.arm_r, self.leg_l, self.leg_r];
         for (a, v) in Area::ALL.into_iter().zip(sore) {
             if let Some(v) = v {
@@ -39,7 +33,6 @@ impl Opts {
 }
 
 pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
-    // Nur die genannten Werte ändern sich, `false` nimmt alles weg. Gibt zurück, was jetzt gilt
     m.add_method("strain", |lua: &Lua, t, o: Value| -> R<Table> {
         let (o, clear) = match o {
             Value::Nil => (Opts::default(), false),

@@ -1,4 +1,3 @@
-//! Der Bildbereich: das Spiel in voller Grafik, darüber Werkzeuge, Griffe und Symbole.
 mod aim;
 mod bar;
 pub mod cam;
@@ -95,7 +94,6 @@ impl Panel for Viewport {
         crate::play::screen::edge(ui, cx, rect);
     }
 }
-/// Die Szene passt nicht zum Text: sagen, warum
 fn problem(ui: &Ui, cx: &mut Cx, r: Rect) {
     let Some(t) = &cx.ed.problem else { return };
     let place = crate::console::place(t);
@@ -115,7 +113,6 @@ fn problem(ui: &Ui, cx: &mut Cx, r: Rect) {
         }
     }
 }
-/// Erste Fläche senkrecht unter einem Punkt
 pub fn below(cx: &Cx, p: glam::Vec3, own: &std::collections::HashSet<u32>) -> Option<glam::Vec3> {
     surface::ray(cx, p, glam::Vec3::NEG_Y, own).map(|h| h.pos)
 }

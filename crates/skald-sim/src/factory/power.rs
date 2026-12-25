@@ -1,25 +1,19 @@
-//! Strom: Masten bilden Netze, jedes hat Erzeuger und Verbraucher. Reicht er nicht, läuft alles darin langsamer.
 use super::{Factory, List, col::*, grid::Grid};
 use crate::{desc::PartIs, rule::Stage, table::Table};
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Net {
-    /// Was ohne Brennstoff kommt, und was die anderen höchstens machen
     pub free: f32,
     pub burnt: f32,
     pub demand: f32,
-    /// Anteil, den Verbraucher bekommen
     pub share: f32,
-    /// So stark laufen die Erzeuger mit Rezept
     pub load: f32,
 }
 #[derive(Clone, Debug, Default)]
 pub struct Power {
     pub nets: Vec<Net>,
-    /// Netz plus eins, je Greifer und je Maschine
     pub arms: Vec<u32>,
     pub machines: Vec<u32>,
-    /// Zeilen zweier Masten, zwischen denen eine Leitung hängt
     pub wires: Vec<(u32, u32)>,
 }
 fn root(up: &mut [u32], mut r: usize) -> usize {
@@ -44,7 +38,6 @@ impl Power {
         let poles: Vec<usize> = t.each().filter(|r| is_pole(*r)).collect();
         let part = |r: usize| &list.parts[t.u(KIND)[r] as usize];
         let cell = |r: usize| t.u(CELL)[r] as usize;
-        // Je zwei in Reichweite, kurze Leitungen zuerst: So hängt keine zu viel
         let mut near: Vec<(u32, u32, u32)> = vec![];
         for r in &poles {
             let far = part(*r).desc.far();
@@ -89,7 +82,6 @@ impl Power {
         poles.iter().for_each(|r| t.u_mut(NET)[*r] = own[*r]);
         p
     }
-    /// Anteil des Stroms in diesem Netz, 0 ohne Anschluss
     #[inline]
     pub fn share(&self, net: u32) -> f32 {
         self.nets.get((net as usize).wrapping_sub(1)).map_or(0.0, |n| n.share)
@@ -97,14 +89,12 @@ impl Power {
     pub fn load(&self, net: u32) -> f32 {
         self.nets.get((net as usize).wrapping_sub(1)).map_or(0.0, |n| n.load)
     }
-    /// Angebot, Bedarf und was davon ankommt, über alle Netze
     pub fn sum(&self) -> (f32, f32, f32) {
         self.nets
             .iter()
             .fold((0.0, 0.0, 0.0), |a, n| (a.0 + n.free + n.burnt, a.1 + n.demand, a.2 + n.demand * n.share))
     }
 }
-/// Alle Felder in diesem Umkreis um einen Teil, eckig, samt seinen eigenen
 fn around(g: &Grid, cell: usize, size: [u32; 2], n: u32) -> impl Iterator<Item = usize> + use<> {
     let (w, h, n) = (g.g.w as i64, g.g.h as i64, n as i64);
     let (x, z) = (cell as i64 % w, cell as i64 / w);
@@ -113,13 +103,10 @@ fn around(g: &Grid, cell: usize, size: [u32; 2], n: u32) -> impl Iterator<Item =
     zs.flat_map(move |z| xs.clone().map(move |x| (z * w + x) as usize))
 }
 impl Factory {
-    /// Wie hell es ist: Strom von der Sonne, 0 bis 1
     pub(super) fn sun(hour: f32) -> f32 {
-        // Von sechs bis achtzehn Uhr, mittags am meisten
         let x = ((hour - 6.0) / 12.0).clamp(0.0, 1.0);
         4.0 * x * (1.0 - x)
     }
-    /// Vor allem anderen: Wer möchte in diesem Schritt Strom, und wie viel gibt es?
     pub(super) fn share_power(&mut self, s: &Stage) {
         let sun = Self::sun(s.now.hour);
         let nets = &mut self.power.nets;

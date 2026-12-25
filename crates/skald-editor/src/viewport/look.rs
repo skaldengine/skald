@@ -1,4 +1,3 @@
-//! Zustand des Bildbereichs: Kamera, Werkzeug, was angezeigt wird. Wird je Szene gemerkt.
 use super::{Cam, Proj, Side, flat};
 use crate::{files, inside::Frame, theme::icons};
 use egui::Rect;
@@ -14,15 +13,10 @@ pub enum Tool {
     Move,
     Rotate,
     Scale,
-    /// Strecken und Winkel messen
     Measure,
-    /// Modelle verteilen
     Brush,
-    /// Einfache Körper aufziehen
     Block,
-    /// Höhe, Boden und Bewuchs einer Landschaft malen
     Land,
-    /// Kacheln einer 2D-Szene malen
     Tiles,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
@@ -31,7 +25,6 @@ pub enum Space {
     World,
     Local,
 }
-/// Kontrollansichten des Renderers, Nummer wie bei `skald look --debug`
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub struct Shade {
     pub debug: u32,
@@ -61,14 +54,12 @@ struct Stored {
     space: Space,
     craft: super::craft::Set,
 }
-/// Was über dem Bild liegt
 #[derive(Clone, Copy, Serialize, Deserialize, PartialEq, Debug)]
 #[serde(default)]
 pub struct Show {
     pub grid: bool,
     pub icons: bool,
     pub outline: bool,
-    /// Was in einer 2D-Szene fest ist
     pub solid: bool,
     pub times: bool,
 }
@@ -80,42 +71,28 @@ impl Default for Show {
 
 pub struct Look {
     pub cam: Cam,
-    /// Eine 2D-Szene: immer gerade von vorn
     pub flat: bool,
-    /// Ansicht von der Seite statt mit Fluchtpunkt
     pub side: Option<Side>,
     pub debug: u32,
     pub show: Show,
     pub tool: Tool,
     pub space: Space,
-    /// Einstellungen von Pinsel und Körpern
     pub craft: super::craft::Set,
     pub marks: [Option<Cam>; 9],
-    /// Rechte Maustaste gedrückt: WASD fliegt
     pub flying: bool,
-    /// Gerade wird gezogen: Escape bricht das ab und gilt nicht als Befehl
     pub busy: bool,
-    /// Gewünschte Größe des Spielbildes in Pixeln
     pub size: [u32; 2],
-    /// Fläche des Bildes im Fenster
     pub rect: Rect,
     pub at: Option<usize>,
     pub window: usize,
-    /// Achsen des offenen Prefabs, sonst die der Welt
     pub frame: Frame,
-    /// Werkzeuge über dem Bild, zuletzt gezeichnet: Was dahinter liegt, ist nicht unter der Maus
     pub over: Vec<Rect>,
-    /// Frage an den Renderer für das nächste Bild
     pub pick: Option<Pick>,
-    /// Zuletzt aufgezogener Rahmen, die Antwort darauf kommt erst später
     pub framed: Option<Rect>,
     pub hint: Option<String>,
-    /// Die Kamera gleitet dorthin
     pub goal: Option<Cam>,
     pub breath: Option<std::time::Instant>,
-    /// Statt der eigenen Kamera: Blick durch die einer Zwischenszene
     pub film: Option<crate::sequence::eval::Film>,
-    /// Figuren und Dinge stehen für dieses Bild, wo die Zwischenszene sie hat
     pub stage: Option<crate::sequence::stage::Rehearsal>,
     scene: String,
     all: Stored,
@@ -157,13 +134,11 @@ impl Default for Look {
 impl Look {
     pub fn load(dir: &Path) -> Self {
         let all: Stored = files::read_json(&dir.join("views.json"));
-        // Man kommt zum Auswählen zurück, nicht mit dem Pinsel in der Hand
         let stays = matches!(all.tool, Tool::Select | Tool::Move | Tool::Rotate | Tool::Scale);
         let tool = if stays { all.tool } else { Tool::Select };
         let (show, space, craft) = (all.show, all.space, all.craft.clone());
         Self { show, tool, space, craft, saved: all.clone(), all, ..Default::default() }
     }
-    /// Szene gewechselt: ihre letzte Ansicht, sonst die Kamera der Szene
     pub fn enter(&mut self, scene: &str, w: &World) {
         let c = &w.cam;
         self.flat = w.is_flat();
@@ -175,7 +150,6 @@ impl Look {
         self.goal = None;
         self.own_view();
     }
-    /// Die Szene heißt jetzt anders, ihre Kameras bleiben
     pub(crate) fn renamed(&mut self, from: &str, to: &str) {
         if let Some(c) = self.all.cams.remove(from) {
             self.all.cams.insert(to.into(), c);
@@ -204,29 +178,24 @@ impl Look {
             self.saved = self.all.clone();
         }
     }
-    /// Kamera, mit der gezeichnet wird
     pub fn view(&self) -> Cam {
         match &self.film {
             Some(f) => f.cam,
             None => self.side.map_or(self.cam, |s| s.of(&self.cam)),
         }
     }
-    /// Zurück zur eigenen Kamera. Eine 2D-Szene sieht man auch dann gerade von vorn
     pub fn own_view(&mut self) {
         self.side = self.flat.then_some(Side::Front);
     }
     pub fn framed(&self, p: egui::Pos2) -> bool {
         self.framed.is_none_or(|r| r.contains(p))
     }
-    /// Zwischen Bildschirm und den Achsen, in denen gearbeitet wird: denen der Zahlen im Text
     pub fn proj(&self) -> Proj {
         Proj::within(&self.view(), self.rect, &self.frame)
     }
-    /// Zwischen Bildschirm und Welt, für die Kamera und alles, was in der Welt steht
     pub fn world(&self) -> Proj {
         Proj::new(&self.view(), self.rect)
     }
-    /// Zeile unten im Fenster
     pub fn hint(&self) -> String {
         self.hint.clone().unwrap_or_else(|| {
             let t = if self.flat {

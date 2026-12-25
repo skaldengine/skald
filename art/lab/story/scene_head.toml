@@ -1,5 +1,3 @@
-# A conversation at a camp fire. What is said there changes the camp, and a save keeps all of it.
-# Written by art/lab/story/scene.py: the first part comes from scene_head.toml, change it there.
 height = "story.hgt"
 
 [env]
@@ -46,7 +44,6 @@ pos = [1.55, 0, 35.0]
 rot = [205, 0, 0]
 ground = true
 
-# ---------------- The camp
 [[entity]]
 name = "campfire"
 model = "story_campfire"
@@ -119,7 +116,6 @@ rot = [14, 0, 0]
 ground = true
 snow = 0.7
 collider = { shape = "mesh" }
-# Runa's lantern: next to the fire once Ketil has it
 [[entity]]
 name = "lantern"
 model = "story_lantern"
@@ -130,7 +126,6 @@ visible = false
 snow = 0
 light = { pos = [0, 0.2, 0], color = [1.0, 0.55, 0.22], power = 0, range = 6 }
 
-# ---------------- Wood to collect
 [[entity]]
 name = "bundle0"
 model = "story_bundle"
@@ -156,7 +151,6 @@ ground = true
 snow = 0.35
 tags = ["bundle"]
 
-# ---------------- The beacon and its answer
 [[entity]]
 name = "beacon"
 model = "story_beacon"
@@ -177,4 +171,3 @@ glow = 0
 rt = false
 fire = { pos = [0, 1.05, 0], scale = 4.5, power = 0 }
 light = { pos = [0, 2.5, 0], color = [1.0, 0.45, 0.14], power = 0, range = 60, flicker = 1 }
-

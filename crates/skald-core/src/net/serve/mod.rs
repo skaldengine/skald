@@ -1,4 +1,3 @@
-//! Die Seite, die entscheidet, sobald sie jemanden hereinlässt: Eingaben annehmen, Stände verschicken.
 mod around;
 mod out;
 mod post;
@@ -28,34 +27,22 @@ use std::collections::BTreeMap;
 pub struct Seat {
     pub queue: Queue,
     pub view: Option<View>,
-    /// Kamera, solange er keine Figur hat
     eye: Vec3,
-    /// Seine Szene steht
     pub ready: bool,
-    /// Er war schon einmal da
     pub met: bool,
     kinds: usize,
     gone: usize,
-    /// Er sitzt neben dem auf diesem Platz und sieht die Welt durch dessen Leitung
     pub with: Option<usize>,
-    /// Er weiß, was zerbrochen und gefällt ist
     told: bool,
-    /// Er könnte weitermachen, wenn dieser Server geht: sein Schlüssel dafür
     pub able: Option<Key>,
-    /// Er weiß, wer es wird
     pub heired: bool,
-    /// Noch erlaubte Nachrichten je Sorte
     purse: Vec<f32>,
-    /// Nachrichten, für die nichts mehr darin war
     pub(super) refused: u32,
     pub(super) phone: Phone,
-    /// Augenblick der anderen, den er zuletzt sah
     pub seen: u32,
-    /// Wie weit er gewöhnlich zurück ist, Sekunden
     pub(super) lag: Option<f64>,
 }
 impl Seat {
-    /// Bei dieser Eingabe, `dt` Sekunden lang, sah er diesen Augenblick. `now`: Sekunden der Stage
     pub fn saw(&mut self, at: u32, now: f64, dt: f32) {
         self.seen = at;
         let Some(t) = meant(at, now * super::FINE) else { return };
@@ -65,7 +52,6 @@ impl Seat {
     }
 }
 impl Seat {
-    /// Bekommt er über seine Leitung, was in der Welt geschieht?
     pub fn reads(&self) -> bool {
         self.ready && self.with.is_none()
     }
@@ -76,30 +62,22 @@ pub struct Serve {
     pub seats: Vec<Seat>,
     pub session: u64,
     pub epoch: u8,
-    /// Wann der nächste Stand fällig ist, Sekunden der Stage
     due: f64,
     pub past: Past,
     pub veil: veil::Veil,
     pinged: f64,
-    /// Zerbrochenes, das erst im Spiel entstand
     wounds: BTreeMap<u32, Name>,
-    /// Wer nach diesem Server weitermacht und was er schon über die anderen weiß
     pub heir: Option<Heir>,
     pub will: Option<Vec<Peer>>,
-    /// Verworfene Nachrichten
     pub refused: u32,
-    /// Die Liste der Mitspieler ist neu. Kommen viele zugleich, geht sie trotzdem nur einmal hinaus
     changed: bool,
     sim: sim::Asked,
     pub(super) cost: Cost,
 }
-/// Was der Server in dieser Szene für die anderen tat, Sekunden für alle zusammen
 #[derive(Default)]
 pub(super) struct Cost {
     pub steps: u32,
-    /// Nachsehen, wer wen sieht
     pub sight: f64,
-    /// Stände packen und verschicken
     pub send: f64,
 }
 impl Serve {
@@ -125,7 +103,6 @@ impl Serve {
             cost: Cost::default(),
         }
     }
-    /// Andere Szene: Alle müssen sie erst laden
     pub fn fresh(&mut self) {
         self.epoch = self.epoch.wrapping_add(1);
         (self.due, self.pinged) = (0.0, 0.0);
@@ -135,7 +112,6 @@ impl Serve {
         self.sim = sim::Asked::default();
         self.cost = Cost::default();
         for s in &mut self.seats {
-            // Auch das Skript der neuen Szene hat noch niemanden begrüßt
             (s.ready, s.met, s.lag) = (false, false, None);
         }
     }
@@ -170,7 +146,6 @@ impl Net {
             }
         }
     }
-    /// Post lesen
     pub(super) fn hear_guests(&mut self, dt: f32) {
         let now = self.now;
         let Some(s) = self.role.serve() else { return };
@@ -188,27 +163,21 @@ impl Net {
         for n in std::mem::take(&mut s.door.news) {
             self.news(n);
         }
-        // Noch bevor ein Skript jemandem von den Neuen erzählt
         if self.role.serve().is_some_and(|s| s.changed) {
             self.tell_roster();
         }
     }
-    /// Wie weit `k` hinter dem Server zurück sieht, Sekunden der Stage
     pub fn sees(&mut self, k: usize) -> Option<f64> {
         let (secs, here) = (self.stage.secs, self.is_local(k));
         let most = self.rules.desc.rewind as f64 / 1000.0;
         let s = self.role.serve()?;
         let seat = s.seats.get(k)?;
         let at = meant(seat.seen, secs * super::FINE)? / super::FINE;
-        // Eine Leitung schwankt etwas. Wer sich für jeden Schuss einen Augenblick aussucht, trifft daneben
         let at = seat.lag.map_or(at, |l| at.clamp(secs - l - SWAY, secs - l + SWAY));
-        // Älter als erlaubt gilt nicht, und niemand sieht die Zukunft
         (!here).then_some(at.clamp(secs - most, secs))
     }
 }
-/// So weit darf der Augenblick, den jemand gesehen haben will, vom gewohnten abweichen, Sekunden
 const SWAY: f64 = 0.1;
-/// Geduld, bis ein Platz verfällt
 pub fn grace(secs: f32) -> u64 {
     (secs.max(0.0) as f64 * SEC as f64) as u64
 }

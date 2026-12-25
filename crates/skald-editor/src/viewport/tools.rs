@@ -1,10 +1,8 @@
-//! Arbeiten im Bild: anklicken, mit einem Rahmen auswählen, an Griffen ziehen.
 use super::{craft::Craft, dots::Dots, drop::Drop, flat::grips::Grips, gizmo, shapes, signs::Signs};
 use crate::{editor::Cx, theme::ACCENT};
 use egui::{Key, PointerButton, Pos2, Rect, Response, Stroke, StrokeKind, Ui};
 use skald_render::Pick;
 
-/// Wozu ein Bildpunkt gefragt wurde, steht in [`Pick::tag`]
 pub const HOVER: u32 = 1;
 pub const CLICK: u32 = 2;
 pub const MORE: u32 = 3;
@@ -15,12 +13,10 @@ pub const BOX_MORE: u32 = 5;
 pub struct Tools {
     signs: Signs,
     drag: Option<gizmo::Drag>,
-    /// Hier begann der Rahmen
     corner: Option<Pos2>,
     drop: Drop,
     craft: Craft,
     dots: Dots,
-    /// Dasselbe in 2D
     grips: Grips,
     last: Option<Pos2>,
 }
@@ -105,7 +101,6 @@ impl Tools {
             cx.ed.select.hover = None;
         }
     }
-    /// Was liegt unter der Maus? Nur fragen, wenn sie sich bewegt hat
     fn hover(&mut self, cx: &mut Cx, mouse: Option<Pos2>) {
         let Some(m) = mouse.filter(|m| self.last != Some(*m)) else { return };
         self.last = mouse;
@@ -116,7 +111,6 @@ impl Tools {
             None => {}
         }
     }
-    /// An einem Griff ziehen. Rückgabe: Die Maus ist damit beschäftigt
     fn pull(&mut self, ui: &Ui, cx: &mut Cx, p: &super::Proj, mouse: Option<Pos2>) -> bool {
         let Some(d) = &mut self.drag else { return false };
         let g = ui.painter().with_clip_rect(p.rect);
@@ -137,7 +131,6 @@ impl Tools {
         ui.ctx().request_repaint();
         true
     }
-    /// Rahmen aufziehen. Rückgabe: gerade dabei
     fn frame(
         &mut self,
         ui: &Ui,
@@ -168,7 +161,6 @@ impl Tools {
         true
     }
 }
-/// Frage an den Renderer, die Antwort kommt über [`crate::Editor::picked`]
 fn ask(cx: &mut Cx, tag: u32, a: Pos2, b: Pos2) {
     let l = &mut cx.ed.look;
     let k = l.size[0] as f32 / l.rect.width().max(1.0);

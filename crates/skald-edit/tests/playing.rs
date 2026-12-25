@@ -1,19 +1,19 @@
-mod hilfe;
+mod support;
 
-use hilfe::Place;
 use skald_edit::{PlayChange, Played, Project, ThingId, ThingKind, What, json};
+use support::Place;
 
 const SCENE: &str = "[env]\nfog = 0.01\n\n[[entity]]\nname = \"lamp\" # by the door\nmodel = \"lamp\"\npos = [0, 1, 2]\nlight = { power = 3, range = 4 }\n\n[[entity]]\nname = \"box\"\nmodel = \"box\"\npos = [1, 0, 0]\n\n[[place]]\nmodel = \"stone\"\nrows = \"\"\"\n1 0 1\n2 0 2\n\"\"\"\n";
-const FILE: &str = "scenes/tal.toml";
+const FILE: &str = "scenes/valley.toml";
 
 fn open(name: &str) -> (Place, Project) {
-    let g = Place::new(&format!("play_{name}"), &[(FILE, SCENE), ("scripts/tal.luau", "print(1)\n")]);
+    let g = Place::new(&format!("play_{name}"), &[(FILE, SCENE), ("scripts/valley.luau", "print(1)\n")]);
     let mut p = Project::new(g.game());
-    p.open_scene("tal").unwrap();
+    p.open_scene("valley").unwrap();
     (g, p)
 }
 fn find(p: &Project, name: &str) -> ThingId {
-    p.find("tal", name).unwrap()
+    p.find("valley", name).unwrap()
 }
 fn text(p: &Project) -> String {
     p.text(FILE).unwrap()
@@ -71,7 +71,7 @@ fn everything_kept_is_the_text_that_was_played() {
     p.begin_trial();
     p.delete(&[object.into()]).unwrap();
     p.unset(lamp, "light").unwrap();
-    let place = p.scene("tal").into_iter().find(|t| !p.rows(*t).is_empty()).unwrap();
+    let place = p.scene("valley").into_iter().find(|t| !p.rows(*t).is_empty()).unwrap();
     let first = p.rows(place)[0];
     p.delete(&[skald_edit::Item::row(place, first)]).unwrap();
     let after = text(&p);
@@ -137,14 +137,14 @@ fn scripts_written_while_playing_are_saved_and_the_scene_is_not() {
     let (g, mut p) = open("scripts");
     let lamp = find(&p, "lamp");
     p.begin_trial();
-    p.open("scripts/tal.luau").unwrap();
-    p.set_text("scripts/tal.luau", "print(2)\n").unwrap();
+    p.open("scripts/valley.luau").unwrap();
+    p.set_text("scripts/valley.luau", "print(2)\n").unwrap();
     p.set(lamp, "glow", json!(2)).unwrap();
-    assert_eq!(p.save().unwrap().files, ["scripts/tal.luau"]);
-    assert_eq!((g.read(FILE).as_str(), g.read("scripts/tal.luau").as_str()), (SCENE, "print(2)\n"));
+    assert_eq!(p.save().unwrap().files, ["scripts/valley.luau"]);
+    assert_eq!((g.read(FILE).as_str(), g.read("scripts/valley.luau").as_str()), (SCENE, "print(2)\n"));
     let played = p.end_trial().unwrap();
     assert_eq!(played.changes.len(), 1);
-    assert_eq!(p.text("scripts/tal.luau").as_deref(), Some("print(2)\n"));
+    assert_eq!(p.text("scripts/valley.luau").as_deref(), Some("print(2)\n"));
     assert!(!p.is_dirty());
 }
 #[test]
@@ -152,15 +152,15 @@ fn a_new_file_and_what_moved_into_it_are_lines() {
     let (_g, mut p) = open("files");
     let object = find(&p, "box");
     p.begin_trial();
-    p.create("scenes/tal/more.toml").unwrap();
-    p.move_to(&[object], "scenes/tal/more.toml", None).unwrap();
+    p.create("scenes/valley/more.toml").unwrap();
+    p.move_to(&[object], "scenes/valley/more.toml", None).unwrap();
     let played = p.end_trial().unwrap();
-    assert!(!p.has("scenes/tal/more.toml"));
-    let moved = What::Moved("scenes/tal/more.toml".into());
+    assert!(!p.has("scenes/valley/more.toml"));
+    let moved = What::Moved("scenes/valley/more.toml".into());
     let ticked: Vec<bool> = played.changes.iter().map(|c| c.what == moved).collect();
     assert_eq!(ticked.iter().filter(|t| **t).count(), 1, "{:?}", played.changes);
     p.keep_played(&played, &ticked).unwrap();
-    assert_eq!(p.info(object).unwrap().file, "scenes/tal/more.toml");
+    assert_eq!(p.info(object).unwrap().file, "scenes/valley/more.toml");
     assert!(!text(&p).contains("box"));
 }
 #[test]
@@ -177,7 +177,7 @@ fn a_crash_while_playing_loses_nothing() {
     assert!(side.exists() && !unsaved.exists());
 
     let mut p = Project::new(g.game());
-    p.open_scene("tal").unwrap();
+    p.open_scene("valley").unwrap();
     let (played, missed) = p.read_trial(&side).unwrap();
     assert!(missed.is_empty(), "{missed:?}");
     assert_eq!((text(&p).as_str(), played.changes.len(), key(&played.changes[0])), (SCENE, 1, "pos"));
@@ -186,7 +186,7 @@ fn a_crash_while_playing_loses_nothing() {
 
     let mut p = Project::new(g.game());
     g.write(FILE, &SCENE.replace("fog = 0.01", "fog = 0.2"));
-    p.open_scene("tal").unwrap();
+    p.open_scene("valley").unwrap();
     let (played, missed) = p.read_trial(&side).unwrap();
     assert!(played.changes.is_empty() && missed.len() == 1 && missed[0].contains("changed since then"));
 }
@@ -196,7 +196,7 @@ fn a_change_at_a_part_goes_into_this_copy_or_into_the_prefab() {
     let scene = "[[prefab]]\nname = \"a\"\nprefab = \"hut\"\npos = [0, 0, 0]\n\n[[prefab]]\nname = \"b\"\nprefab = \"hut\"\npos = [9, 0, 0]\n";
     let g = Place::new("play_spread", &[(FILE, scene), ("prefabs/hut.toml", hut)]);
     let mut p = Project::new(g.game());
-    p.open_scene("tal").unwrap();
+    p.open_scene("valley").unwrap();
     let a = find(&p, "a");
     p.begin_trial();
     p.set_part(a, "lamp", "light.power", json!(9)).unwrap();

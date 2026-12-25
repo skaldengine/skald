@@ -1,4 +1,3 @@
-//! Funktionen in Formeln: Rechnen, Zufall, Nachbarn, Richtungen.
 use super::{CELLS, Compiler};
 use crate::rule::{
     math::{One, Two},
@@ -128,7 +127,6 @@ impl Compiler<'_> {
             _ => bail!("column {}: write rand(), rand(from, to) or chance(p)", at + 1),
         })
     }
-    /// Richtungen
     fn steer(&mut self, f: &str, a: &[Node], at: usize) -> Result<Val> {
         Ok(match (f, a) {
             ("vec", [x, z]) => Val::Dir(self.num(x)?, self.num(z)?),
@@ -155,7 +153,6 @@ impl Compiler<'_> {
                 let Some(c) = own.col("heading") else { bail!("column {}: '{}' has no heading", at + 1, own.name) };
                 let mut h = self.push(Op::Own(c));
                 if f == "wander" {
-                    // Ein wenig neben der eigenen Richtung: ergibt weiche Bögen
                     self.luck += 1;
                     let (r, half, wide) =
                         (self.push(Op::Rand(self.luck)), self.push(Op::Num(0.5)), self.push(Op::Num(150.0)));

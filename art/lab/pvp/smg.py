@@ -1,5 +1,3 @@
-"""Maschinenpistole: gestanztes Blech, Klappschulterstütze aus Stangen. Gebaut von waffen.py"""
-
 import numpy as np
 
 from formen import rund
@@ -20,7 +18,6 @@ def smg_verschluss(w, zu=(0, 0, 0)):
 
 
 def smg_magazin(w, zu=(0, 0, 0)):
-    """Ursprung am oberen Ende, nach vorn gebogen"""
     t = np.linspace(0, 1, 14)
     y = -t * 0.176
     bug = -0.030 * t**2
@@ -38,7 +35,6 @@ SMG_VERSCHLUSS, SMG_MAGAZIN = (0, 0.062, -0.082), (0, 0.020, -0.100)
 
 def smg(w):
     A = (0, 0.062)
-    # Gehäuse als Rohr mit Fenster: vor und hinter dem Fenster rund, dazwischen offen
     w.dreh(
         STAHL,
         [
@@ -56,7 +52,6 @@ def smg(w):
     w.dreh(STAHL, [(-0.112, 0.019), (-0.172, 0.019), (-0.172, 0.0205), (-0.182, 0.0205), (-0.182, 0.0)], A)
     for k in range(7):
         w.dreh(STAHL, [(0.107 - k * 0.0021, 0.0204), (0.1065 - k * 0.0021, 0.0211), (0.106 - k * 0.0021, 0.0204)], A)
-    # Fensterbereich: Schale links und unten, rechts frei
     a = np.radians(np.linspace(62, 332, 25))
     ring = np.concatenate(
         [np.stack([np.cos(a), np.sin(a)], 1) * 0.019, (np.stack([np.cos(a), np.sin(a)], 1) * 0.0168)[::-1]]
@@ -72,9 +67,7 @@ def smg(w):
         A,
     )
     w.dreh(SCHWARZ, [(-0.1125, 0.0165), (-0.1115, 0.0)], A)
-    # Schlitz des Spannhebels
     kasten(w, SCHWARZ, 0.0168, 0.01925, 0.0585, 0.0655, -0.056, 0.004, 0.0003)
-    # Laufmantel mit Langlöchern, darin der Lauf
     for z in (-0.182, -0.214, -0.247, -0.280, -0.313):
         w.dreh(STAHL, [(z, 0.0135), (z, 0.0172), (z - 0.009, 0.0172), (z - 0.009, 0.0135)], A)
     for k in range(8):
@@ -104,7 +97,6 @@ def smg(w):
         A,
     )
     w.dreh(SCHWARZ, [(-0.356, 0.0053), (-0.340, 0.0048), (-0.340, 0)], A)
-    # Abzugskasten, Magazinschacht, Griff
     w.stanze(
         STAHL,
         rund(
@@ -175,7 +167,6 @@ def smg(w):
             )
     buegel(w, STAHL, -0.014, -0.074, 0.028, 0.034)
     abzug(w, BLANK, -0.036, 0.028)
-    # Kimme und Korn
     kasten(w, STAHL, -0.010, 0.010, 0.079, 0.086, 0.052, 0.082, 0.0015)
     for v in (-1, 1):
         kasten(w, STAHL, *sorted((v * 0.0022, v * 0.0095)), 0.084, 0.1005, 0.054, 0.0575, 0.0006)
@@ -187,7 +178,6 @@ def smg(w):
         )
     kasten(w, STAHL, -0.0084, 0.0084, 0.076, 0.081, -0.326, -0.304, 0.0008)
     kasten(w, BLANK, -0.0011, 0.0011, 0.080, 0.1000, -0.3165, -0.3135, 0.0003)
-    # Klappstütze: zwei Stangen, Schulterplatte, mit Leder umwickelt
     for v in (-1, 1):
         w.rohr(
             STAHL,
@@ -230,7 +220,6 @@ def smg(w):
             (0.255, 0.056, 0.0232, 0.0090, 3),
         ],
     )
-    # Riemenbügel, Band um den Mantel
     w.rohr(
         STAHL,
         [(-0.0205, 0.060 + 0.010 * np.sin(t), -0.150 + 0.013 * np.cos(t)) for t in np.linspace(0, 2 * np.pi, 17)],

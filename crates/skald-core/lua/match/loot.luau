@@ -1,6 +1,3 @@
--- Beute: was herumliegt, hinlegen, aufheben, fallen lassen, und wohin Testspieler dafür gehen. Entschieden wird es beim
--- Server, die Dinge selbst sind geteilte Figuren mit der Marke `match_loot`. Was jemand trägt, steht in `bag`.
--- Beschreibung in docs/en/matches.md#loot
 local shooter = require("skald/shooter")
 local items = require("skald/match/items")
 local bag = require("skald/match/bag")
@@ -9,7 +6,6 @@ local bots = require("skald/match/loot/bots")
 local hand = require("skald/match/loot/hand")
 local wire = require("skald/match/wire")
 local L = {
-    -- Sekunden zwischen zwei Blicken auf den Boden, so nah hebt man im Gehen auf, so viel Hingeworfenes bleibt liegen
     beat = 0.15, touch = 1.1, most = 200,
 }
 
@@ -17,8 +13,6 @@ function L.on(g) return items.on(g.cfg) end
 function L.title(weapon) return shooter.arms.load(weapon).title end
 local function decides(g) return shooter.decides and items.on(g.cfg) end
 
--- Was herumliegt ------------------------------------------------------------
--- x: { name, n, mag }. Gibt den Eintrag zurück: { e, name, n, mag, pos, shy, dropped }
 function L.put(g, x, pos, o)
     o = o or {}
     local d = g.cfg.items[x.name]
@@ -28,13 +22,11 @@ function L.put(g, x, pos, o)
         model = d.model, scale = d.scale, pos = pos + UP * d.up, glow = d.glow, tags = { "match_loot" },
         rot = { r[1] + rand(0, 360), r[2], r[3] },
     })
-    -- Ohne net.toml gibt es keine Felder, dann braucht sie auch niemand
     pcall(function() e.net.item, e.net.n = x.name, x.n end)
     local lie = { e = e, name = x.name, n = x.n, mag = x.mag, pos = pos, shy = o.shy, dropped = o.dropped }
     table.insert(g.lies, lie)
     if o.dropped then
         g.tossed = (g.tossed or 0) + 1
-        -- Wo man wieder aufsteht, läge sonst bald alles voll
         for i, y in if g.tossed > L.most then g.lies else {} do
             if y.dropped then
                 L.gone(g, i)
@@ -56,7 +48,6 @@ function L.clear(g)
     end
     g.lies, g.tossed = {}, 0
 end
--- Eine freie Stelle im Umkreis. Weit herum muss man von den Ankunftsorten aus hinkommen
 local function spot(g, x, i)
     if x.radius <= 0 then return if i == 1 then x.pos else x.pos + dir_of(i * 137) * 0.5 end
     for _ = 1, 12 do
@@ -72,7 +63,6 @@ local function spot(g, x, i)
     end
     return x.pos
 end
--- Mit jeder Runde neu
 function L.begin(g)
     L.clear(g)
     if not decides(g) then return end
@@ -81,7 +71,6 @@ function L.begin(g)
             local name = items.draw(g.cfg, x.of, rand())
             local d, pos = g.cfg.items[name], spot(g, x, i)
             L.put(g, { name = name, n = d.n }, pos)
-            -- Zu einer Waffe die Munition gleich daneben
             local feeds = if d.kind == "weapon" then items.ammo(g.cfg, d.weapon) else {}
             for k = 1, if #feeds > 0 then d.with else 0 do
                 local f = g.cfg.items[feeds[1]]
@@ -90,7 +79,6 @@ function L.begin(g)
         end
     end
 end
--- Alles, was in der Nähe liegt, das Nächste zuerst: { e, name, n, pos, far }. Auch bei einem Mitspieler
 function L.around(g, pos, r)
     local out = {}
     local function add(e, name, n, at)
@@ -112,7 +100,6 @@ function L.around(g, pos, r)
     return out
 end
 
--- Aufheben und hergeben --------------------------------------------------------
 local function throw(g, p, x, a, far, shy)
     local from = if p.e.alive then p.e.pos else p.bag.pos
     local to = from + dir_of(a) * far
@@ -129,12 +116,10 @@ local function pick(g, p, i, n)
 end
 local function gather(g, p)
     local pos = p.e.pos
-    -- Rückwärts, weil dabei etwas verschwinden kann
     for i = #g.lies, 1, -1 do
         local x = g.lies[i]
         if not x then continue end
         local far = dist(x.pos, pos)
-        -- Was er hinwarf, hebt er erst wieder auf, wenn er weg war
         if x.shy == p.key and far > 2.5 then x.shy = nil end
         if far > L.touch or x.shy == p.key or math.abs(x.pos.y - pos.y) > 1.5 then continue end
         local n = bag.takes(g, p, x.name, x.n, false)
@@ -142,7 +127,6 @@ local function gather(g, p)
     end
 end
 bots.pick = pick
--- Das Nächste, das er mit der Taste nehmen kann
 local function nearest(g, p)
     local best, near
     for i, x in g.lies do
@@ -167,7 +151,6 @@ function L.toss(g, p, name, n)
     emit("match:loot", { p = p, item = x.name, n = x.n, what = "dropped" })
     return true
 end
--- Wer fällt oder geht, lässt alles liegen
 local function spill(g, p)
     if not p.bag then return end
     local all = bag.empty(g, p)
@@ -176,7 +159,6 @@ local function spill(g, p)
     end
 end
 
--- Für die Leitung: als Text, und noch einmal ohne, was sich von selbst ändert, damit nur Neues geschickt wird
 function L.pack(p)
     local b, a = p.bag, p.s.arms
     local guns = {}
@@ -191,7 +173,6 @@ function L.pack(p)
 end
 function L.use(g, p, name) return p.bag ~= nil and decides(g) and bag.use(g, p, name) end
 
--- Jeden Schritt -------------------------------------------------------------------
 function L.step(g, dt)
     if not items.on(g.cfg) or dt <= 0 then return end
     for _, p in g.locals do
@@ -214,10 +195,8 @@ function L.step(g, dt)
     end
 end
 
--- Ziel eines Testspielers, nil = er braucht nichts von hier
 function L.goal(g, p) return if decides(g) and g.lies then bots.goal(g, p) else nil end
 
--- Für `game:use("bandage")` und `game:toss("bandage", 1)`, auch über die Leitung. `p`: wer vor diesem Bildschirm
 function L.setup(G)
     function G:use(name, p)
         if self.ask then return self.ask("use", name) end
@@ -238,7 +217,6 @@ on("match:spawn", function(ev)
     local g = now()
     if g then bag.fresh(g, ev.p) end
 end)
--- Wer dazukommt, steht schon
 on("match:join", function(ev)
     local g = now()
     if g and ev.p.alive then bag.fresh(g, ev.p) end

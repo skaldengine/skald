@@ -1,16 +1,13 @@
--- Anzeige am Rand der Karte: davor eine Linie auf dem Boden, dahinter die Zeit und der Weg zurück.
 local bounds = require("skald/match/bounds")
 
 return function(B)
     local L, text, with = B.look, B.text, B.with
-    local NEAR, STEP = 14, 2 -- Meter: ab wann man die Linie sieht, und die Länge ihrer Stücke
+    local NEAR, STEP = 14, 2
 
     local function floor(x, z, y)
         local h = world:ground(x, z)
-        -- In Häusern und Hallen zählt der Boden, auf dem man steht
         return v3(x, (if math.abs(h - y) < 5 then h else y) + 0.06, z)
     end
-    -- Ein Stück des Rands: Pfosten und eine Linie dazwischen, nur wo nichts davorsteht
     local function line(a, b, p, long)
         local last
         local own = p.s.ride and p.s.ride.e or p.e
@@ -38,7 +35,6 @@ return function(B)
             if math.abs((if along then pos.x else pos.z) - at) > NEAR then continue end
             local lo, hi = if along then a[2] else a[1], if along then a[4] else a[3]
             local mid = if along then pos.z else pos.x
-            -- Auf ganze Stücke gerundet, damit die Pfosten stehen bleiben, wenn man geht
             local from = math.max(lo, lo + ((mid - NEAR - lo) // STEP) * STEP)
             local to = math.min(hi, from + NEAR * 2 + STEP)
             if to - from < 0.1 then continue end
@@ -52,7 +48,6 @@ return function(B)
         fence(g, p)
         if not p.out or not bounds.past(g.cfg, p.e.pos) then return end
         local over = p.out <= 0
-        -- Je weniger Zeit, desto röter der Rand des Bilds
         local k = (if over then 0.8 + 0.2 * math.sin(time.now * 9) else 1 - p.out / math.max(b.seconds, 0.1)) * 0.6
         local c, none = { 0.5, 0.02, 0, k }, { 0.5, 0.02, 0, 0 }
         ui:gradient(0, 0, B.w, 220, c, none, true)
@@ -64,7 +59,6 @@ return function(B)
         else
             text(x, y + 42, string.format("%.1f", p.out), 46, L.ink, 0.5, { number = true, shadow = 0.9 })
         end
-        -- Pfeil um die Mitte: dort ist drinnen
         local home = bounds.inside(g.cfg, p.e.pos, 2)
         local a = math.rad(wrap(yaw_to(p.e.pos, home) - yaw_to(B.cam.pos, B.cam.target)))
         local cx, cy, r = B.w / 2, B.h / 2, 150

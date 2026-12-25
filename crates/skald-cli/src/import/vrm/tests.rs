@@ -1,4 +1,3 @@
-//! Beide Fassungen von VRM sagen dasselbe, nur anders. Gebaut sind die Dateien von Hand.
 use super::*;
 use serde_json::json;
 use skald_asset::{RawMesh, RawMorph, motion::Human as H};
@@ -37,7 +36,6 @@ fn springs_of_both_versions() {
     }
 }
 
-/// Formziele eines gezeichneten Gesichts: Freude schließt die Augen und öffnet den Mund. Jedes bewegt andere Ecken
 const TARGETS: [(&str, &[u32]); 6] =
     [("Joy", &[0, 1, 2, 3]), ("Shut", &[0, 1]), ("Ah", &[2, 3]), ("Oo", &[4]), ("Cross", &[5]), ("Rest", &[])];
 
@@ -52,7 +50,6 @@ fn mesh() -> RawMesh {
     m.morphs.targets = TARGETS.iter().map(one).collect();
     m
 }
-/// Dasselbe Gesicht in Fassung 0 und 1
 fn figures() -> [Doc; 2] {
     let names: Vec<&str> = TARGETS.iter().map(|t| t.0).collect();
     let part = json!({"targets": vec![json!({}); names.len()], "attributes": {}});
@@ -66,13 +63,13 @@ fn figures() -> [Doc; 2] {
         "firstPerson": {"lookAtTypeName": "Bone", "lookAtHorizontalInner": far(8.0),
             "lookAtHorizontalOuter": far(12.0), "lookAtVerticalUp": far(9.0), "lookAtVerticalDown": far(7.0)},
         "blendShapeMaster": {"blendShapeGroups": [old("Joy", "joy", 0), old("Blink", "blink", 1), old("A", "a", 2),
-            old("U", "u", 3), old("Angry", "angry", 4), old("Neutral", "neutral", 5), old("Böse!", "unknown", 4)]}}});
+            old("U", "u", 3), old("Angry", "angry", 4), old("Neutral", "neutral", 5), old("Hostile!", "unknown", 4)]}}});
     let x1 = json!({"VRMC_vrm": {
         "humanoid": {"humanBones": {"leftEye": {"node": 1}, "rightEye": {"node": 2}}},
         "lookAt": {"type": "bone", "rangeMapHorizontalInner": out(8.0), "rangeMapHorizontalOuter": out(12.0),
             "rangeMapVerticalUp": out(9.0), "rangeMapVerticalDown": out(7.0)},
         "expressions": {"preset": {"happy": new(0), "blink": new(1), "aa": new(2), "ou": new(3), "angry": new(4),
-            "neutral": new(5)}, "custom": {"Böse!": new(4)}}}});
+            "neutral": new(5)}, "custom": {"Hostile!": new(4)}}}});
     [x0, x1].map(|x| {
         let mut j = base.clone();
         j["extensions"] = x;
@@ -84,7 +81,6 @@ fn a_drawn_face_blinks_speaks_and_laughs() {
     for d in figures() {
         let m = mesh();
         let f = face(&d, &m, |k| Some(format!("x_eye_{k}"))).unwrap();
-        // So liest es die Engine
         let names = || Controls::new(m.morphs.targets.iter().map(|t| t.name.as_str()));
         let kind = FaceKind::new(FaceDesc::parse(&f.text).unwrap(), names()).unwrap();
         let e = &kind.desc.eyes;
@@ -99,13 +95,12 @@ fn a_drawn_face_blinks_speaks_and_laughs() {
         };
         assert_eq!(moved(&["eyeBlinkLeft", "eyeBlinkRight"]), [0.0, 1.0, 0.0, 0.0, 0.0, 0.0]);
         assert_eq!(moved(&["jawOpen", "mouthPucker"]), [0.0, 0.0, 1.0, 1.0, 0.0, 0.0]);
-        // Freude hat Augen und Mund schon, Zorn nicht
         let (joy, cross) = (&kind.desc.expressions["happy"], &kind.desc.expressions["angry"]);
         assert_eq!((joy.shape["Joy"], joy.blink, joy.talk), (1.0, Some(100.0), Some(0.3)));
         assert!(cross.blink.is_none_or(|b| b < 2.0) && cross.talk.is_none());
         assert_eq!(kind.desc.expressions["stern"].shape["Cross"], 0.4, "mixed from what is there");
-        assert!(kind.expressions.contains_key("boese") && !kind.expressions.contains_key("neutral"));
-        assert!(f.notes.iter().any(|n| n.contains("happy") && n.contains("boese")), "{:?}", f.notes);
+        assert!(kind.expressions.contains_key("hostile") && !kind.expressions.contains_key("neutral"));
+        assert!(f.notes.iter().any(|n| n.contains("happy") && n.contains("hostile")), "{:?}", f.notes);
     }
 }
 #[test]

@@ -1,12 +1,8 @@
-//! Prüft, dass Rust und Slang dasselbe Speicherlayout meinen. Gelesen werden die Quelltexte: So geht es ohne
-//! Grafikkarte und auch für Strukturen, die nur ihr eigenes Modul kennt. Die Shader rechnen mit skalarer Ausrichtung,
-//! jedes Feld liegt also dort, wo es auch bei `repr(C)` liegt.
 pub(crate) mod read;
 
 use crate::gpu_types::{FrameGpu, InstanceGpu, MaterialGpu};
 use read::{Cell, Code};
 
-/// Datei und Struktur in Rust, Datei und Struktur in Slang
 const PAIRS: &str = "
 gpu_types.rs MeshGpu mesh_types.slang Mesh
 gpu_types.rs PagesGpu mesh_types.slang Pages
@@ -97,10 +93,8 @@ water/live.rs Hull water_live.slang Hull
 water/sea/wind.rs Bin water_ocean.slang OceanBin
 water/mod.rs WaterGpu water_types.slang Water
 ";
-/// Mehr Bytes für Push-Konstanten sagt Vulkan nicht zu
 const PUSH: usize = 128;
 
-/// Größe der ganzen Struktur
 fn size(all: &[Cell]) -> usize {
     let end = all.iter().fold(0usize, |at, c| at.next_multiple_of(c.size) + c.size);
     end.next_multiple_of(all.iter().map(|c| c.size).max().unwrap_or(1))
@@ -123,7 +117,6 @@ fn shaders_read_every_field_where_it_was_written() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
-    // Liest dieser Test überhaupt richtig?
     let sizes = ["FrameGpu", "InstanceGpu", "MaterialGpu"].map(|n| size(&rust.cells("gpu_types.rs", n)));
     assert_eq!(sizes, [size_of::<FrameGpu>(), size_of::<InstanceGpu>(), size_of::<MaterialGpu>()]);
 }
@@ -136,7 +129,6 @@ fn flags_mean_the_same_on_both_sides() {
     for (n, a, b) in both {
         assert_eq!(a, b, "{n}");
     }
-    // In Instance.flags stehen außerdem die Arten von Glas ab Bit 8 und die Zahl der Aufkleber ab Bit 16
     let mut used: u32 = 7 << 8 | 31 << 16;
     let mut all = slang;
     all.extend(rust);

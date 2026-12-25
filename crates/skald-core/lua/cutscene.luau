@@ -1,6 +1,3 @@
--- Zwischenszenen aus cutscenes/*.toml: Einstellungen der Reihe nach, dazu Spuren auf einer Zeitachse.
--- X.play("ankunft") in go() wartet bis zum Ende. X.play("wache", { background = true }) spielt nur die Spuren.
--- Weiteres: from = 12.5 beginnt dort, to = 20 hört dort auf.
 local camera = require("skald/camera")
 local logic = require("skald/logic")
 local moves = require("skald/camera/moves")
@@ -9,17 +6,15 @@ local shots = require("skald/cutscene/shots")
 local tracks = require("skald/cutscene/tracks")
 local X = { hooks = {}, active = false, clock = 0 }
 X.lens = shots.lens
-local now = nil -- was gerade läuft
-local undo = nil -- stellt wieder her, was die letzte Szene geändert hat
+local now = nil
+local undo = nil
 
--- Ein Lauf durch eine Szene. clock: Sekunden seit ihrem Anfang, jobs: ihre laufenden Spuren
 local function fresh(name, o)
     local story = require("skald/story")
     local run = { name = name, clock = 0, from = o.from or 0, to = o.to, jobs = {} }
     run.say = story.speak
     return run
 end
--- of: Name der Einstellung, mit der sie beginnen, nil = die der ganzen Szene
 local function begin(run, list, of)
     for _, tr in list or {} do
         if tr.shot == of then
@@ -35,7 +30,6 @@ local function tick(run)
         j.tick(run.clock - j.at)
     end
 end
--- Ein Bild weiter. Bis `from` geht es ohne zu warten voran, höchstens um `left`
 local function step(run, left)
     local behind = run.from - run.clock
     local d = if behind > 1e-4 then math.min(behind, left) else wait_real(0)
@@ -50,7 +44,6 @@ local function last_key(run)
     end
     return t
 end
--- Nur die Spuren, bis die letzte zu Ende ist
 local function alone(run)
     local ends = last_key(run)
     while true do
@@ -60,7 +53,6 @@ local function alone(run)
     end
 end
 
--- Listen einer Einstellung sind Spuren, die mit ihr beginnen
 local function own(s)
     local out = {}
     for _, kind in { "anim", "face", "sound", "line" } do
@@ -86,7 +78,6 @@ local function call(run, s, i)
     end
     go(function() f(s) end)
 end
--- Eine Einstellung zeigen. was: das Bild davor, von dem aus es bei `blend` weich hierher geht
 local function show(run, d, s, was)
     local blend = s.blend or (if was.first then d.blend_in else nil)
     if s.on and s.cut == false and s.key and not blend then blend = s.key[1].t end
@@ -102,7 +93,6 @@ local function show(run, d, s, was)
             local p = f.at(math.min(t, f.secs))
             p.sway = p.sway or sway
             if blend and t < blend then
-                -- Die vorige Kamera fährt dabei weiter
                 local a = if was.at then was.at(was.t + t) else start
                 p = moves.mix(a, p, smooth(t / blend))
             end
@@ -124,7 +114,6 @@ local function show(run, d, s, was)
     if not over(run) then
         if tail > 0 then world.fade = 0 elseif s.fade_in and s.fade_in > f.secs then world.fade = 1 end
     end
-    -- Eine Linse, die zu dieser Einstellung gehört, geht mit ihr
     for _, j in run.jobs do
         if j.shot and j.shot == s.name then j.over = nil end
     end
@@ -165,8 +154,6 @@ local function film(run, d)
         end
     end
 end
--- Wie hell das Bild wäre, hätte man nicht übersprungen: Nach einer schwarzen Stelle macht es eine spätere
--- Einstellung wieder hell
 local function brightness(run, d)
     if world.fade > 0.01 then return 1 end
     for k = run.shot or 1, #(d.shot or {}) do
@@ -185,7 +172,6 @@ local function finish(run, skipped)
         end
     end
 end
--- Nach einem dunklen Augenblick wieder hell, es sei denn, ein Skript hat inzwischen selbst etwas mit dem Bild vor
 local function brighten(goal)
     go(function()
         local t, last = 0, world.fade
@@ -198,7 +184,6 @@ local function brighten(goal)
     end)
 end
 
--- Ergebnis: true = bis zum Ende gesehen. Mit `background` sofort ein Griff, dessen stop() die Spuren beendet
 function X.play(name, o)
     o = o or {}
     local d = data("cutscenes/" .. name)
@@ -221,11 +206,9 @@ function X.play(name, o)
     save.hold(true)
     local mood, lens, before = world.mood_name, cam.lens, moves.now()
     cam.sway, cam.squeeze = 0, d.squeeze or cam.squeeze
-    -- Geht etwas schief, darf das Spiel nicht mit fester Kamera und Balken stehen bleiben
     local ok, why = pcall(film, run, d)
     local skipped, dark = camera.skip, false
     if skipped and not run.stop then
-        -- Kurz dunkel, damit niemand sieht, wie alles an seinen Platz springt
         local goal, secs = brightness(run, d), d.skip_fade or 0.2
         dark = goal > 0 and secs > 0
         if dark then fade_to(0, secs) end
@@ -236,7 +219,6 @@ function X.play(name, o)
     if skipped then emit("skipped", { name = name }) end
     camera.skip, camera.held, story.active, X.active = false, false, false, false
     story.silence()
-    -- Was die Szene an Stimmung und Objektiv geändert hat, gilt nur in ihr
     if world.mood_name ~= mood then world:mood(mood, 1) end
     cam.lens = lens
     if seen then
@@ -259,8 +241,6 @@ function X.play(name, o)
     if not ok then error(why, 0) end
     return not skipped and not run.stop
 end
--- Noch einmal von `o.from` an, auch mitten darin: Was die Spuren geändert haben, steht vorher wieder wie am Anfang.
--- Für den Editor und jeden, der an einer Szene arbeitet. loop = true: immer wieder
 function X.again(name, o)
     if now then
         now.stop = true

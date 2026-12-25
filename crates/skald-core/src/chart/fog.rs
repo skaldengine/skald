@@ -1,13 +1,10 @@
-//! Nebel über einer Karte: verdeckt, was noch niemand gesehen hat. Jeder Buchstabe einer Zeile steht für vier Felder.
 use super::Charts;
 use anyhow::{Context, Result, ensure};
 use skald_render::Sheet;
 use std::sync::Arc;
 
-/// So viele Punkte je Feld: Der Rand des Nebels soll weich sein und keine Treppe
 const FINE: usize = 4;
 
-/// Den Nebel neu malen. `rows`: je Zeile Sechzehnerziffern, jedes gesetzte Bit ist ein aufgedecktes Feld
 pub fn fog(all: &mut Charts, name: &str, rows: &[String], color: [f32; 4]) -> Result<()> {
     let high = rows.len();
     let wide = rows.first().map_or(0, |r| r.len() * 4);
@@ -22,7 +19,6 @@ pub fn fog(all: &mut Charts, name: &str, rows: &[String], color: [f32; 4]) -> Re
     }
     let px = paint(&soften(&seen, wide, high), wide, high, color);
     let size = [(wide * FINE) as u32, (high * FINE) as u32];
-    // Dasselbe Bild behalten, dann geht nur sein Inhalt noch einmal auf die Karte
     let sheet = match all.get(name) {
         Some(s) if s.size == size => s.clone(),
         _ => {
@@ -34,7 +30,6 @@ pub fn fog(all: &mut Charts, name: &str, rows: &[String], color: [f32; 4]) -> Re
     sheet.put([0, 0, size[0], size[1]], &px);
     Ok(())
 }
-/// Jedes Feld nimmt etwas von seinen Nachbarn an
 fn soften(v: &[f32], wide: usize, high: usize) -> Vec<f32> {
     let at =
         |x: isize, y: isize| v[y.clamp(0, high as isize - 1) as usize * wide + x.clamp(0, wide as isize - 1) as usize];
@@ -46,7 +41,6 @@ fn soften(v: &[f32], wide: usize, high: usize) -> Vec<f32> {
     };
     (0..v.len()).map(one).collect()
 }
-/// Wolkiges Rauschen, das sich nirgends wiederholt
 fn cloud(x: f32, y: f32) -> f32 {
     let hash = |x: i32, y: i32| {
         let h = (x as u32).wrapping_mul(0x9e37_79b9) ^ (y as u32).wrapping_mul(0x85eb_ca6b);
@@ -65,7 +59,6 @@ fn paint(v: &[f32], wide: usize, high: usize, c: [f32; 4]) -> Vec<u8> {
     let mut px = Vec::with_capacity(w * h * 4);
     for y in 0..h {
         for x in 0..w {
-            // Zwischen den Mitten der Felder
             let (fx, fy) = ((x as f32 + 0.5) / FINE as f32 - 0.5, (y as f32 + 0.5) / FINE as f32 - 0.5);
             let (x0, y0) = (fx.max(0.0) as usize, fy.max(0.0) as usize);
             let (x1, y1) = ((x0 + 1).min(wide - 1), (y0 + 1).min(high - 1));
@@ -74,7 +67,6 @@ fn paint(v: &[f32], wide: usize, high: usize, c: [f32; 4]) -> Vec<u8> {
             let seen = row(y0) + (row(y1) - row(y0)) * ty;
             let (cx, cy) = (x as f32 * 0.06, y as f32 * 0.06);
             let n = cloud(cx, cy) * 0.65 + cloud(cx * 2.7 + 9.0, cy * 2.7) * 0.35;
-            // Die Wolken fransen den Rand aus
             let k = (seen * 1.7 - 0.35 + (n - 0.5) * 0.5).clamp(0.0, 1.0);
             let shade = 0.82 + n * 0.36;
             px.extend(
@@ -96,7 +88,6 @@ mod tests {
         let s = all["a"].clone();
         let alpha = |x: usize| s.lock().px[(16 * 64 + x) * 4 + 3];
         assert_eq!((alpha(8), alpha(60)), (0, 255));
-        // Beim nächsten Mal ist es dasselbe Bild
         fog(&mut all, "a", &rows("ffff"), [0.5, 0.5, 0.5, 1.0]).unwrap();
         assert_eq!((all["a"].id, alpha(60)), (s.id, 0));
         assert!(fog(&mut all, "a", &["f0".into(), "f".into()], [0.0; 4]).is_err());

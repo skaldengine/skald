@@ -1,4 +1,3 @@
-//! Das Netz einer Szene: je Größe eins, dazu Türen, eigene Flächen und Sprünge.
 use super::{
     air::Sky,
     bake::{Quarry, Store},
@@ -23,49 +22,36 @@ use std::{
     sync::{Arc, OnceLock},
 };
 
-/// Netz für eine Größe
 pub struct Net {
     pub desc: AgentDesc,
     pub mesh: Mesh,
-    /// Wandert das Netz durch eine Landschaft: ihr grober Plan
     pub(super) far: Option<Arc<Far>>,
 }
 pub struct Nav {
     pub desc: NavDesc,
     pub nets: Vec<Net>,
     pub doors: Vec<Door>,
-    /// Abgeschlossene Türen, in derselben Reihenfolge
     pub shut: Vec<bool>,
-    /// Eingeschlagene und entfernte Türen, ebenso
     pub(super) gone: Vec<bool>,
-    /// Kosten je Meter der Flächen aus `[[nav.zone]]`
     pub costs: Vec<f32>,
     pub(super) marks: Arc<Vec<Mark>>,
     pub(super) store: Arc<Store>,
-    /// Inhalt jeder Kachel, wie er gerade im Netz steht
     pub(super) keys: BTreeMap<(usize, (i32, i32)), u128>,
-    /// Kacheln, die neu müssen, und die Bilder, seit denen dort Ruhe ist
     pub(super) dirty: BTreeMap<(i32, i32), u32>,
     pub(super) job: Option<Job>,
-    /// Abbild der Kacheln, wie sie gerade sind, sobald jemand eins wollte
     pub(super) shelf: OnceLock<Arc<Shelf>>,
-    /// Das Netz wandert mit. `None`: Es liegt auf einer festen Fläche
     pub(super) roam: Option<Roam>,
     pub(super) land: Option<Arc<Height>>,
     pub(super) wet: Arc<skald_render::WaterSet>,
-    /// Die davon, die zu einer Landschaft gehören
     pub(super) lakes: Vec<skald_render::WaterDesc>,
     pub(super) grove: Option<Arc<Grove>>,
     pub scratch: Scratch,
     pub sky: Option<Sky>,
-    /// Deckung an den Rändern des ersten Netzes, sobald jemand danach fragt
     pub(super) covers: Covers,
-    /// Zeit des ersten Baus in Millisekunden und wie viele Kacheln aus dem Speicher kamen
     pub built: (f32, usize),
 }
 
 impl World {
-    /// Netz der Szene bauen oder aus dem Speicher holen
     pub(crate) fn plan_nav(&mut self, a: &Assets) -> Result<()> {
         let Some(d) = self.scene.nav.clone() else { return Ok(()) };
         self.phys.listen();
@@ -73,14 +59,11 @@ impl World {
         let mut nav = Nav::new(d, self);
         nav.link_doors(self);
         let file = a.cook.nav_files(&self.scene_name);
-        // Ein anderer Prozessor rundet manche Höhe anders und baut diese Kacheln selbst, die übrigen bringt das fertige
-        // Spiel mit. Jede heißt nach ihrem Inhalt, also passt zusammen, was in beiden steht
         nav.store = Arc::new(file.iter().filter_map(|f| read(f)).flatten().collect());
         let fresh = nav.build_all(self);
         nav.built = (start.elapsed().as_secs_f32() * 1000.0, nav.keys.len() - fresh);
         let old = || nav.store.len() != nav.keys.values().collect::<BTreeSet<_>>().len();
         if fresh > 0 || !crate::files::finished() && old() {
-            // Schreibgeschützt oder schon belegt: Dann baut sie eben der nächste Start noch einmal
             if let Err(e) = nav.write(&file[0]) {
                 let f = file[0].display();
                 log::warn!("the navigation mesh could not be stored in {f}, so every start builds it again: {e:#}");
@@ -138,7 +121,6 @@ impl Nav {
         n.travel(w, true);
         n
     }
-    /// Wandert das Netz durch eine Landschaft, braucht jede Größe einen Plan von ihr. Gleiche teilen ihn sich
     fn chart(&mut self) {
         let Some(g) = self.grove.as_ref().filter(|_| self.roam.is_some()) else { return };
         for k in 0..self.nets.len() {
@@ -148,7 +130,6 @@ impl Nav {
             self.nets[k].far = same.or_else(|| Some(Arc::new(chart(&g.country.land, d))));
         }
     }
-    /// Sprünge der Szene und alle Leitern, die in ihr stehen
     fn links(&self, w: &World) -> Vec<Jump> {
         let one = |h: &crate::scene::HopDesc| {
             let kind = if h.kind == "ladder" { JumpKind::Ladder } else { JumpKind::Given };
@@ -162,7 +143,6 @@ impl Nav {
         });
         self.desc.link.iter().flat_map(one).chain(rungs).collect()
     }
-    /// Feste Dinge, die im Netz zählen. Türen nicht, durch sie führt der Weg.
     fn counts(&self, w: &World, id: u32) -> bool {
         let Some(e) = w.get(id) else { return true };
         let skip = |n: &String| *n == e.name || *n == e.model || e.tags.contains(n);
@@ -182,7 +162,6 @@ impl Nav {
             store: self.store.clone(),
         }
     }
-    /// Alle Kacheln auf allen Kernen. Rückgabe: So viele waren neu.
     fn build_all(&mut self, w: &World) -> usize {
         let q = self.quarry(w);
         let tiles = self.roam.as_ref().map_or_else(|| self.nets[0].mesh.tiles(), |r| r.list.clone());
@@ -197,7 +176,6 @@ impl Nav {
         self.shelf.take();
         let mut by: Vec<Vec<_>> = self.nets.iter().map(|_| vec![]).collect();
         for (n, key, tile) in made {
-            // Inzwischen kann jeder dort weggegangen sein
             let Some(t) = tile.filter(|t| self.roam.as_ref().is_none_or(|r| r.has(&t.at))) else { continue };
             self.keys.insert((n, t.at), key);
             by[n].push(t);
@@ -220,7 +198,6 @@ impl Nav {
         std::fs::write(&tmp, zstd::encode_all(&b[..], 3)?)?;
         Ok(std::fs::rename(tmp, f)?)
     }
-    /// Kleinstes Netz, auf dem jemand mit diesem Radius Platz hat
     pub fn fit(&self, radius: f32) -> usize {
         let wide = |n: &usize| self.nets[*n].desc.radius + 0.08 >= radius;
         let all = 0..self.nets.len();
@@ -231,7 +208,6 @@ impl Nav {
     pub fn net(&self, name: &str) -> Option<usize> {
         self.nets.iter().position(|n| n.desc.name == name)
     }
-    /// Kosten aus der Szene. `costs`: andere für diese Figur, nach Namen
     pub fn filter<'a>(&'a self, costs: &BTreeMap<String, f32>) -> Filter<'a> {
         let mut f = Filter { shut: &self.shut, gone: &self.gone, ..Default::default() };
         self.costs.iter().enumerate().for_each(|(i, c)| f.cost[OWN as usize + i] = *c);
@@ -246,7 +222,6 @@ impl Nav {
                     if let Some(i) = self.desc.zone.iter().position(|z| z.name == n) {
                         f.cost[OWN as usize + i] = *c;
                     }
-                    // Der Name einer Tür: Er hat den Schlüssel
                     if let Some(k) = self.door(n) {
                         f.key(k);
                     }
@@ -255,7 +230,6 @@ impl Nav {
         }
         f
     }
-    /// Stelle auf dem Netz bei `p`, großzügig gesucht
     pub fn spot(&self, net: usize, p: Vec3) -> Option<Spot> {
         let m = &self.nets[net].mesh;
         m.nearest(p, 0.8, 1.2).or_else(|| m.nearest(p, 3.0, 3.0))
@@ -266,14 +240,12 @@ impl Nav {
             + self.sky.as_ref().map_or(0, |s| s.air.bytes())
     }
 }
-/// Welche Kacheln es überhaupt gibt: das Rechteck der Szene oder alles Feste samt Zonen
 fn extent(d: &NavDesc, w: &World, r: &Raster) -> ((i32, i32), (i32, i32)) {
     let (mut lo, mut hi) = (Vec3::splat(f32::MAX), Vec3::splat(f32::MIN));
     if let [a, b, c, e] = d.area[..] {
         (lo, hi) = (Vec3::new(a.min(c), 0.0, b.min(e)), Vec3::new(a.max(c), 0.0, b.max(e)));
     } else {
         let mut take = |a: Vec3, b: Vec3| (lo, hi) = (lo.min(a), hi.max(b));
-        // Straßen eines Landes führen bis an seinen Rand, dorthin soll das Netz nicht von selbst reichen
         let road = |id: u32| w.scene.land.is_some() && w.get(id).is_some_and(|e| e.tags.iter().any(|t| t == "land"));
         w.phys
             .rocks()
@@ -291,7 +263,6 @@ fn extent(d: &NavDesc, w: &World, r: &Raster) -> ((i32, i32), (i32, i32)) {
         (lo, hi) = (Vec3::ZERO, Vec3::ONE);
     }
     let (a, b) = ((r.tile(lo.x), r.tile(lo.z)), (r.tile(hi.x - 0.01), r.tile(hi.z - 0.01)));
-    // Nummern der Kacheln haben 20 Bit, vorher wird der Bau zu lang
     let most = |n: i32| n.clamp(1, 256);
     (a, (most(b.0 - a.0 + 1), most(b.1 - a.1 + 1)))
 }

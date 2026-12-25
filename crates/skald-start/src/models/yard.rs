@@ -1,4 +1,3 @@
-//! Ebene, Hof und Werkzeug: Boden bis zum Horizont, Laterne, Fass, Mauer, Gewehr, Geschütz.
 use super::{
     mesh::{grid, vert},
     parts::{ring, slab, tube, turned},
@@ -17,7 +16,6 @@ fn mesh(f: impl Fn(&mut RawMesh)) -> RawMesh {
     f(&mut m);
     m
 }
-/// Ebener Boden, 240 × 240 m, Oberkante bei 0. Die Maske für Lage b wechselt in großen Flecken
 pub fn plain() -> RawMesh {
     mesh(|m| {
         grid(m, "ground", 240, 240, false, |u, v| {
@@ -25,13 +23,11 @@ pub fn plain() -> RawMesh {
             let big = fbm(p.x * 0.055 + 3.0, p.z * 0.055, 4, 12);
             let fine = fbm(p.x * 0.45, p.z * 0.45 + 9.0, 4, 13);
             let mask = st(0.02, 0.42, big + 0.45 * fine);
-            // Der Körper liegt genau bei 0, das Bild darf kaum davon abweichen
             let y = 0.008 * fine - 0.006 * mask;
             vert(p.with_y(y), Vec3::Y, [0.94 + 0.06 * fine, 0.0, 0.5 + 0.5 * big, mask])
         });
     })
 }
-/// Dieselbe Ebene für ein Material mit special = "terrain", auf das Straßen gemalt werden. Dort ist Grün die Lage b
 pub fn pasture() -> RawMesh {
     mesh(|m| {
         grid(m, "ground", 240, 240, false, |u, v| {
@@ -43,13 +39,10 @@ pub fn pasture() -> RawMesh {
         });
     })
 }
-/// Dieselbe Ebene als Lichtung: um die Mitte und auf Wegen, die von dort ausgehen, ist das Gras zertreten
 pub fn clearing() -> RawMesh {
-    /// Wohin die Wege führen (x, z) und wie breit der Platz am Ende ist
     const WAYS: [(f32, f32, f32); 5] =
         [(10.4, -5.3, 2.6), (-11.1, -6.9, 2.6), (3.0, 13.8, 2.6), (-60.0, 15.0, 0.0), (60.0, 22.0, 0.0)];
     mesh(|m| {
-        // Innen alle 27 cm eine Ecke
         let warp = |t: f32| {
             let s = t * 2.0 - 1.0;
             120.0 * s * (0.34 + 0.66 * s * s)
@@ -63,7 +56,6 @@ pub fn clearing() -> RawMesh {
             for (x, z, r) in WAYS {
                 let to = V(x, 0.0, z);
                 let t = (p.dot(to) / to.length_squared()).clamp(0.0, 1.0);
-                // Ein Weg schlängelt sich ein wenig
                 let bend = V(-z, 0.0, x).normalize() * (t * to.length() * 0.35).sin() * 0.7 * st(0.0, 0.15, t);
                 let d = (p - to * t - bend).length() + 1.1 * ragged;
                 trod = trod.max(0.92 * st(1.35, 0.35, d));
@@ -77,11 +69,9 @@ pub fn clearing() -> RawMesh {
         });
     })
 }
-/// Würfel, 1 m, steht auf 0
 pub fn cube() -> RawMesh {
     mesh(|m| slab(m, "cube", V(0.0, 0.5, 0.0), V(0.5, 0.5, 0.5), 0.04))
 }
-/// Straßenlaterne, 3,6 m
 pub fn lantern() -> RawMesh {
     mesh(|m| {
         slab(m, "stone", V(0.0, 0.12, 0.0), V(0.24, 0.13, 0.24), 0.035);
@@ -98,7 +88,6 @@ pub fn lantern() -> RawMesh {
         tube(m, "iron", V(0.0, 3.55, 0.0), V(0.0, 3.68, 0.0), 0.022, 0.008, 12);
     })
 }
-/// Fass aus Blech, 0,9 m
 pub fn barrel() -> RawMesh {
     mesh(|m| {
         tube(m, "drum", V(0.0, 0.02, 0.0), V(0.0, 0.88, 0.0), 0.285, 0.285, 48);
@@ -109,7 +98,6 @@ pub fn barrel() -> RawMesh {
         tube(m, "iron", V(0.12, 0.88, 0.05), V(0.12, 0.90, 0.05), 0.04, 0.038, 18);
     })
 }
-/// Niedrige Mauer aus Quadern mit Deckplatten, 4 m entlang x, 1,15 m hoch
 pub fn parapet() -> RawMesh {
     mesh(|m| {
         let mut seed = 70;
@@ -128,7 +116,6 @@ pub fn parapet() -> RawMesh {
         }
     })
 }
-/// Pfeiler für die Ecken der Mauer, 1,9 m
 pub fn post() -> RawMesh {
     mesh(|m| {
         for k in 0..3 {
@@ -138,7 +125,6 @@ pub fn post() -> RawMesh {
         block(m, "stone", V(0.41, 0.10, 0.41), 0.045, 26, 120, 0.8, |p| p + V(0.0, 1.79, 0.0));
     })
 }
-/// Gewehr. Liegt in der Hand: der Lauf zeigt nach +x, der Griff sitzt bei 0
 pub fn gun() -> RawMesh {
     mesh(|m| {
         slab(m, "iron", V(0.13, 0.045, 0.0), V(0.20, 0.035, 0.022), 0.008);
@@ -151,7 +137,6 @@ pub fn gun() -> RawMesh {
         tube(m, "lit", V(0.06, 0.088, 0.0), V(0.10, 0.088, 0.0), 0.007, 0.007, 10);
     })
 }
-/// Sockel des Geschützes, 1 m hoch
 pub fn turret() -> RawMesh {
     mesh(|m| {
         tube(m, "steel", V(0.0, 0.0, 0.0), V(0.0, 0.10, 0.0), 0.75, 0.70, 48);
@@ -164,7 +149,6 @@ pub fn turret() -> RawMesh {
         ring(m, "lit", V(0.0, 0.96, 0.0), Vec3::Y, 0.25, 0.018, 48);
     })
 }
-/// Kopf dazu, dreht sich um die Hochachse und schießt nach −z
 pub fn turret_head() -> RawMesh {
     mesh(|m| {
         slab(m, "paint", V(0.0, 0.18, 0.05), V(0.28, 0.17, 0.36), 0.05);
@@ -176,7 +160,6 @@ pub fn turret_head() -> RawMesh {
         slab(m, "lit", V(0.0, 0.24, -0.315), V(0.06, 0.018, 0.008), 0.005);
     })
 }
-/// Flacher Ring auf dem Boden, Halbmesser 0,6: zeigt, wer gewählt ist
 pub fn mark() -> RawMesh {
     mesh(|m| ring(m, "lit", V(0.0, 0.02, 0.0), Vec3::Y, 0.60, 0.018, 64))
 }

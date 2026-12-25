@@ -1,20 +1,16 @@
-//! Texturen der Oberfläche: Schriftbild und eigene Bilder von egui, dazu fremde Bilder über ihre Nummer.
 use super::FORMAT;
 use anyhow::Result;
 use egui::{TextureId, TexturesDelta, epaint::ImageData};
 use skald_gpu::{Cmd, Gpu, Image, ImageDesc};
 use std::collections::HashMap;
 
-/// Das Bild des Spiels, egal in welchem Bild des Renderers es gerade liegt
 pub const PICTURE: TextureId = TextureId::User(u64::MAX);
 
-/// Das Bild des Studios, siehe [`crate::preview`]
 pub const PREVIEW: TextureId = TextureId::User(u64::MAX - 1);
 pub const GAME: TextureId = TextureId::User(u64::MAX - 2);
 
 pub type Pictures<'a> = [Option<&'a Image>; 3];
 
-/// Ein Bild des Renderers in der Oberfläche zeigen, `tex` ist [`Image::tex`]
 pub fn bindless(tex: u32) -> TextureId {
     TextureId::User(tex as u64)
 }
@@ -24,7 +20,6 @@ pub struct Textures {
     own: HashMap<u64, Image>,
 }
 impl Textures {
-    /// Neues und Geändertes auf die Karte bringen
     pub fn update(&mut self, cmd: &Cmd, d: &TexturesDelta) -> Result<()> {
         for (id, parts) in &d.set {
             let TextureId::Managed(id) = id else { continue };
@@ -60,7 +55,6 @@ impl Textures {
             TextureId::Managed(n) => self.own.get(&n).map(|i| i.tex),
         }
     }
-    /// Was dieses Bild noch gebraucht hat, danach nicht mehr
     pub fn free(&mut self, gpu: &Gpu, d: &TexturesDelta) {
         for id in &d.free {
             if let TextureId::Managed(id) = id {

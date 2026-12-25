@@ -1,4 +1,3 @@
-//! Eine Welt aus ihrer Szene aufbauen: Figuren laden, Boden und Wände anlegen, Dinge hinstellen, Bewuchs verteilen (`scatter.rs`).
 use super::{Cloths, Moods, Scape, World, Wrecks, Yard};
 use crate::{
     acoustics::Acoustics,
@@ -25,8 +24,6 @@ use std::{
     sync::Arc,
 };
 
-/// Alle Modelle, auch die Straßen und Höhlen des Landes, die erst mit ihm entstanden. Wer nur aus einem Material mit
-/// special = "terrain" besteht, ist Gelände
 pub(super) fn grounds(
     a: &Assets,
     mats: &[(String, MaterialDesc)],
@@ -81,7 +78,6 @@ impl World {
             w.phys.step(1.0 / 60.0, |_, _, _| {});
         }
         w.begin_water();
-        // Vor dem Netz der Wege: Es führt um ihre Häuser herum
         w.plan_sim(a)?;
         part!("ways");
         w.plan_nav(a)?;
@@ -90,7 +86,6 @@ impl World {
     pub fn first_camera(&self) -> Camera {
         self.flat.as_ref().map_or_else(|| camera(&self.scene.camera), |p| p.eye.camera(&p.desc.canvas))
     }
-    /// Stimmungen laden, Namen prüfen und die Schärfe auf ihr Ding stellen
     pub(super) fn set_the_mood(&mut self, a: &Assets) -> Result<()> {
         let file = format!("scenes/{}.toml", self.scene_name);
         self.moods = Moods::load(a)?;
@@ -104,7 +99,6 @@ impl World {
         }
         Ok(())
     }
-    /// Alles aufstellen, was in der Szene steht. Nummern und Schlüssel der einzelnen Dinge, ohne den Bewuchs
     pub(super) fn furnish_scene(&mut self, a: &Assets) -> Result<Vec<(u32, String)>> {
         let mut born = vec![];
         let w = self;
@@ -124,7 +118,6 @@ impl World {
         for p in w.scene.place.clone() {
             let first = w.entities.len();
             w.place(&p).with_context(|| format!("{}, [[place]]", p.origin().map_or("".into(), |o| o.to_string())))?;
-            // Der Ort aus der Datei, wie bei `[[entity]]`: Ein Spielstand passt auch noch, wenn der Boden sich hebt
             let rows = w.entities.iter().skip(first).zip(&p.rows);
             born.extend(rows.map(|(e, r)| (e.id, key_at(&e.model, r.pos))));
         }
@@ -144,7 +137,6 @@ impl World {
         tell_apart(&mut born, |id| w.get(id).map_or(Vec3::ZERO, |e| e.pos));
         Ok(born)
     }
-    /// Die Welt vor dem ersten Ding
     pub(crate) fn empty(a: &Assets, name: &str, scene: SceneDesc, seed: u64) -> Result<Self> {
         let flat = scene.flat.as_ref().map(|f| Box::new(Plane::new(a, f)));
         let height = a.soil_of(name, &scene)?;
@@ -253,7 +245,6 @@ impl World {
             scene,
         })
     }
-    /// Dreiecke für Wände, an denen Sehstrahlen und Figuren hängen bleiben, gleichzeitig laden
     pub(super) fn load_walls(&mut self, a: &Assets) -> Result<()> {
         let solid: BTreeSet<String> = self.scene.walls().filter(|m| !self.phys.has_mesh(m)).cloned().collect();
         let solid: Vec<_> = solid.into_iter().collect();
@@ -271,7 +262,6 @@ impl World {
         Ok(())
     }
 }
-/// Kamera beim Start der Szene
 fn camera(c: &CamDesc) -> Camera {
     Camera {
         pos: c.pos,

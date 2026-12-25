@@ -1,4 +1,3 @@
-//! Ringe auf dem Wasser, von Schritten, Körpern und Tropfen.
 use super::{
     super::Ctx,
     WaterPush,

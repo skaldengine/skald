@@ -1,24 +1,18 @@
--- Welche Taste was tut, als Zeile am Rand, und die eine Taste, auf die es gerade ankommt. Gezeichnet wird, womit
--- gerade gespielt wird: Tasten und Maus oder der Controller, so wie sie belegt sind. Aufruf über skald/board:
---   board.keys({ { "move", "Walk" }, { "look", "Look around" }, { "attack", "Strike" } }, { secs = 14 })
---   board.press("use", "Play again")
 local B = require("skald/board")
 local G = require("skald/glyphs")
 local K = {}
 
--- Was keine Handlung ist, sondern ein Stick, die Maus oder mehrere Tasten
 local AXES = {
     move = { keys = { "up", "left", "down", "right" }, pad = "LeftThumb" },
     sides = { keys = { "left", "right" }, pad = "LeftThumb" },
     look = { keys = {}, mouse = "Mouse", pad = "RightThumb" },
-    wheel = { keys = {}, mouse = "MouseMiddle" }, -- auf dem Controller gibt es keins
+    wheel = { keys = {}, mouse = "MouseMiddle" },
 }
 
 local function on_pad(device)
     if type(device) == "string" then return device == "pad" end
     return (device or input).pad
 end
--- Namen der Tasten für eine Handlung oder eine Liste davon
 function K.names(what, device)
     local out = {}
     for _, w in if type(what) == "table" then what else { what } do
@@ -60,7 +54,6 @@ local function back(x, y, w, h, a)
     ui:rect(x, y, w, h, { c[1], c[2], c[3], c[4] * a }, B.style.radius)
 end
 
--- list: { Handlung oder Liste davon, Text }. o: secs, a, size, at, x, y, view, device. true, solange etwas dasteht
 function K.row(list, o)
     o = o or {}
     local a = o.a or 1
@@ -71,7 +64,6 @@ function K.row(list, o)
         local _, _, w = ui:view(o.view)
         wide = w
     end
-    -- Was nicht mehr in die Zeile passt, beginnt die nächste
     local lines, line, most = {}, nil, 0
     for _, r in list do
         local it = item(r[1], r[2], h, o.device)
@@ -98,7 +90,6 @@ function K.row(list, o)
     return true
 end
 
--- Eine Taste und was sie jetzt tut, unten in der Mitte. o: a, size, at, x, y, view, device
 function K.press(what, text, o)
     o = o or {}
     local h, a = o.size or 36, o.a or 1

@@ -1,37 +1,23 @@
-//! Wer selbst läuft: ein Kasten, der genau bis an Wände rückt, Schrägen hinauf und hinunter geht, auf bewegten Böden
-//! mitfährt und an Ecken nicht hängen bleibt. Kein Stoß, kein Rutschen, immer dasselbe Ergebnis.
 use crate::solid::{Form, Solid, Solids};
 use glam::Vec2;
 
-/// Luft zwischen Kasten und Wand
 pub(crate) const SKIN: f32 = 1e-3;
 
 #[derive(Clone, Debug)]
 pub struct Mover {
-    /// Halbe Breite und halbe Höhe
     pub half: Vec2,
     pub vel: Vec2,
-    /// Von oben gesehen: keine Schwere, kein Boden, dafür gleitet er um Ecken
     pub top_down: bool,
-    /// So weit schiebt ihn eine Ecke zur Seite, statt ihn aufzuhalten
     pub corner: f32,
-    /// Stufen bis zu dieser Höhe nimmt er im Gehen
     pub step: f32,
-    /// Durchlässige Böden gerade nicht beachten
     pub drop: bool,
     pub ground: bool,
-    /// Er steht auf einem durchlässigen Boden
     pub thin: bool,
-    /// Worauf er steht: Nummer des Dings, 0 = die Karte
     pub on: u32,
-    /// Steigung unter ihm, Höhe je Meter nach rechts
     pub slope: f32,
-    /// −1 Wand links, 1 Wand rechts
     pub wall: f32,
     pub ceiling: bool,
-    /// Zwischen zwei festen Dingen eingeklemmt
     pub crushed: bool,
-    /// Was ihn beim letzten Gehen aufhielt und wie schnell er dorthin wollte, waagerecht und senkrecht. 0 = die Karte
     pub against: [(u32, f32); 2],
 }
 impl Mover {
@@ -62,19 +48,16 @@ impl Mover {
         near.retain(|s| s.owner == 0 || s.owner != me);
         near
     }
-    /// Ein Schritt. `at` ist die Mitte des Kastens, zurück kommt die neue
     pub fn step(&mut self, all: &Solids, at: Vec2, me: u32, dt: f32) -> Vec2 {
         let by = self.vel * dt;
         let near = self.around(all, at, me, by);
         let at = self.ride(&near, at);
         self.go(near, at, by)
     }
-    /// Nur mitfahren und sich schieben lassen, einmal je Bild. Das Gehen dazu ist [`Self::walk`]
     pub fn carry(&mut self, all: &Solids, at: Vec2, me: u32) -> Vec2 {
         let near = self.around(all, at, me, Vec2::ZERO);
         self.ride(&near, at)
     }
-    /// Nur gehen, so oft in einem Bild, wie Eingaben da sind
     pub fn walk(&mut self, all: &Solids, at: Vec2, me: u32, dt: f32) -> Vec2 {
         let by = self.vel * dt;
         let near = self.around(all, at, me, by);
@@ -85,7 +68,6 @@ impl Mover {
             if self.top_down {
                 return self.glide(&near, at, by);
             }
-            // Von der Seite zählt das ganze Rechteck
             near.iter_mut().filter(|s| s.is_cell()).for_each(|s| s.form = Form::Box);
         }
         let was = self.ground;
@@ -93,12 +75,10 @@ impl Mover {
         at = self.across(&near, at, by, was);
         self.vertical(&near, at, by, was)
     }
-    /// Bewegte Dinge: Wer darauf steht, fährt mit, wer im Weg steht, wird geschoben
     fn ride(&mut self, near: &[Solid], mut at: Vec2) -> Vec2 {
         self.crushed = false;
         let still: Vec<Solid> = near.iter().filter(|s| s.drift == Vec2::ZERO).copied().collect();
         for s in near.iter().filter(|s| s.drift != Vec2::ZERO) {
-            // `s` ist schon dort, wo es in diesem Schritt hinkommt
             let ridden = self.ground && self.on == s.owner && s.owner != 0;
             if ridden {
                 at = shove(&still, self.half, at, s.drift);
@@ -108,10 +88,8 @@ impl Mover {
             if s.one_way || !s.meets(a, b) {
                 continue;
             }
-            // Auf dem kürzesten Weg hinaus, den die Bewegung des Dings erlaubt
             let x = if s.drift.x > 0.0 { s.max.x - a.x + SKIN } else { s.min.x - b.x - SKIN };
             let y = if s.drift.y > 0.0 { s.max.y - a.y } else { s.min.y - b.y - SKIN };
-            // Fährt es schräg, landet mancher gerade darauf: Den hebt es, statt ihn bis an sein Ende zu schieben
             let aside = s.drift.y == 0.0 || s.drift.x != 0.0 && x.abs() < y.abs();
             let out = if aside { Vec2::X * x } else { Vec2::Y * y };
             let to = shove(&still, self.half, at, out);
@@ -120,10 +98,8 @@ impl Mover {
         }
         at
     }
-    /// Waagerecht
     fn across(&mut self, near: &[Solid], at: Vec2, by: Vec2, grounded: bool) -> Vec2 {
         let (lo, hi) = self.bounds(at);
-        // Wie hoch er im Gehen kommt: Stufen, und neben einer Schräge das Stück bis zu ihrem Ende
         let slope = self.slope.abs() * (self.half.x + by.x.abs());
         let climb = if grounded && !self.top_down { self.step + slope + 0.03 } else { 0.0 };
         let (mut dx, mut stop) = (by.x, None);
@@ -137,7 +113,6 @@ impl Mover {
                 stop = Some(*s);
             }
         }
-        // Senkrechte Seite einer Schräge
         for s in near.iter().filter(|s| s.is_slope() && !s.one_way) {
             let side = s.top(if by.x > 0.0 { s.min.x } else { s.max.x });
             let room = if by.x > 0.0 { s.min.x - hi.x } else { lo.x - s.max.x };
@@ -160,7 +135,6 @@ impl Mover {
         }
         at
     }
-    /// An einer Ecke vorbeirutschen. `dir`: wohin er wollte, `left`: was vom Weg übrig ist
     fn round(&self, near: &[Solid], at: Vec2, s: Solid, dir: Vec2, left: f32) -> Option<Vec2> {
         if self.corner <= 0.0 || (!self.top_down && dir.y <= 0.0) {
             return None;
@@ -171,7 +145,6 @@ impl Mover {
             false => [Vec2::X * (s.max.x - lo.x + SKIN), Vec2::X * (s.min.x - hi.x - SKIN)],
         };
         options.into_iter().filter(|o| o.length() <= self.corner).find_map(|o| {
-            // Beim Springen sofort, von oben gesehen so schnell, wie er geht
             let part = if self.top_down { o.clamp_length_max(left.max(1e-4)) } else { o };
             let free = |p: Vec2| {
                 let (a, b) = self.bounds(p);
@@ -209,11 +182,9 @@ impl Mover {
         }
         self.settle(near, at, by, was)
     }
-    /// Nach unten: aufkommen, auf Schrägen bleiben, auf Stufen steigen
     fn settle(&mut self, near: &[Solid], at: Vec2, by: Vec2, was: bool) -> Vec2 {
         let (lo, hi) = self.bounds(at);
         let feet = lo.y;
-        // Wer schon stand, haftet auch, wenn der Boden unter ihm wegsinkt
         let stick = if was { by.x.abs() * 1.5 + 0.03 } else { 0.0 };
         let climb = if was { self.step + (by.x.abs() + self.half.x) * 1.05 + 0.03 } else { 0.05 };
         let mut best: Option<(f32, Solid)> = None;
@@ -222,7 +193,6 @@ impl Mover {
                 best = Some((y, *s));
             }
         };
-        // Mitte über einer Schräge: Der Boden daneben, aus dem sie kommt, trägt ihn nicht mehr
         let below = |s: &Solid| at.x > s.min.x + 1e-4 && at.x < s.max.x - 1e-4 && was;
         let ramp =
             near.iter().filter(|s| s.is_slope() && below(s)).find(|s| (s.top(at.x) - feet).abs() < stick + climb);
@@ -233,7 +203,6 @@ impl Mover {
             match s.form {
                 Form::Box if on && !left(s) => {
                     let y = s.max.y;
-                    // Mit der Mitte darüber darf er die Stufe hinauf, die er im Gehen übersehen hat
                     let high = if s.one_way {
                         1e-3
                     } else if mid && was {
@@ -271,7 +240,6 @@ impl Mover {
         Vec2::new(at.x, y + self.half.y)
     }
 }
-/// Verschieben, höchstens bis zur nächsten Wand
 fn shove(near: &[Solid], half: Vec2, at: Vec2, by: Vec2) -> Vec2 {
     let mut out = at;
     for axis in [Vec2::X, Vec2::Y] {

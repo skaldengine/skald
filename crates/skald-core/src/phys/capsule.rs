@@ -1,4 +1,3 @@
-//! Figuren als Kapsel durch die Welt schieben: an Wänden entlang, unter Decken, von Kanten herunter.
 use super::{Moved, Phys, ask::Ask, g, layer::*, pose, v};
 use glam::{Quat, Vec3};
 use rapier3d::{
@@ -9,13 +8,10 @@ use rapier3d::{
     prelude::*,
 };
 
-/// So viel Luft bleibt zu jedem Hindernis
 const GAP: f32 = 0.02;
 
-/// Umriss einer Figur in Metern. Unter `foot` stößt sie nirgends an, darüber hebt sie der Boden.
 #[derive(Clone, Copy, Debug)]
 pub struct Build {
-    /// Ihr eigenes Ding, dessen Körper nicht zählt
     pub id: u32,
     pub radius: f32,
     pub height: f32,
@@ -32,7 +28,6 @@ impl Build {
         pose(feet + Vec3::Y * (self.foot + self.half() + self.radius), Quat::IDENTITY)
     }
 }
-/// Ein fester Körper, der in diesem Bild umzog, und wie weit er reicht
 pub struct Pusher {
     id: u32,
     handle: ColliderHandle,
@@ -40,10 +35,8 @@ pub struct Pusher {
 }
 
 impl Phys {
-    /// Erstes Hindernis auf dem Weg: Strecke bis dorthin und seine Normale
     pub(super) fn sweep(&self, b: &Build, feet: Vec3, way: Vec3) -> Option<(f32, Vec3, ColliderHandle)> {
         let len = way.length();
-        // Kein Weg oder keine Zahl: Es gibt keine Richtung, in die etwas liegen könnte
         if len < 1e-9 || !len.is_finite() {
             return None;
         }
@@ -56,7 +49,6 @@ impl Phys {
         };
         q.cast_shape(&b.at(feet), v(way / len), &b.shape(0.0), o).map(|(c, h)| (h.time_of_impact, g(h.normal1), c))
     }
-    /// Waagrecht verschieben und an Hindernissen entlanggleiten. Zwei Wände zugleich halten auf, statt zu zittern.
     pub fn slide(&self, b: &Build, feet: Vec3, mv: Vec3) -> Vec3 {
         let (mut at, mut rest) = (feet, Vec3::new(mv.x, 0.0, mv.z));
         let mut wall: Option<Vec3> = None;
@@ -73,11 +65,9 @@ impl Phys {
             rest -= step;
             let side = Vec3::new(n.x, 0.0, n.z);
             if n.y > 0.6 {
-                // Sanfte Schräge vor der Brust: darüber hinweg, den Rest macht der Boden
                 at.y += rest.length() * side.length() / n.y + 1e-3;
                 continue;
             }
-            // Fast waagrechte Decke: kein Weg zur Seite, also anhalten
             let n = side.normalize_or(-rest.normalize());
             rest -= n * rest.dot(n).min(0.0);
             if let Some(w) = wall
@@ -90,22 +80,17 @@ impl Phys {
         }
         Vec3::new(at.x, feet.y, at.z)
     }
-    /// So weit kommt die Figur nach oben, bis ihr Kopf anstößt
     pub fn headroom(&self, b: &Build, feet: Vec3, up: f32) -> f32 {
         self.sweep(b, feet, Vec3::Y * up).filter(|h| h.1.y < -0.1).map_or(up, |h| h.0)
     }
-    /// Fallend mit dem Leib auf einer Kante: wie tief es noch geht und wohin sie abrutscht
     pub fn edge(&self, b: &Build, feet: Vec3, down: f32) -> Option<(f32, Vec3)> {
-        // An einer glatten Wand entlang fällt sie einfach weiter
         let (d, n, _) = self.sweep(b, feet, Vec3::NEG_Y * down).filter(|h| h.1.y > 0.15)?;
         Some((d, Vec3::new(n.x, 0.0, n.z).normalize_or_zero()))
     }
-    /// Passt sie hierher, ohne in etwas zu stecken?
     pub fn fits(&self, b: &Build, feet: Vec3) -> bool {
         let q = self.w.query_pipeline_with_filter(Self::solid(self.fixed.get(&b.id).copied()));
         q.intersect_shape(b.at(feet), &b.shape(0.03)).next().is_none()
     }
-    /// Was in diesem Bild umzog. Einmal je Bild, damit nicht jede Figur jede Hülle vermisst
     pub fn pushers(&self) -> Vec<Pusher> {
         let of = |m: &Moved| {
             let reach = self.w.colliders.get(m.handle)?.compute_aabb();
@@ -113,7 +98,6 @@ impl Phys {
         };
         self.moved.iter().filter_map(of).collect()
     }
-    /// Körper, die in diesem Bild umgezogen sind, schieben die Figur vor sich her. Gibt den Weg hinaus zurück.
     pub fn shove(&self, b: &Build, feet: Vec3, by: &[Pusher]) -> Vec3 {
         let (shape, at) = (b.shape(0.0), b.at(feet));
         let mine = shape.compute_aabb(&at);
@@ -123,7 +107,6 @@ impl Phys {
         let q = self.w.query_pipeline_with_filter(f);
         self.push_out(b, feet, fixed.chain(q.intersect_shape(at, &shape)))
     }
-    /// Steckt sie in etwas fest, weil ein Skript sie dorthin gesetzt hat: Weg hinaus, höchstens 10 cm je Bild
     pub fn free(&self, b: &Build, feet: Vec3) -> Vec3 {
         if self.fits(b, feet) {
             return Vec3::ZERO;
@@ -134,7 +117,6 @@ impl Phys {
     fn push_out<'a>(&self, b: &Build, feet: Vec3, from: impl Iterator<Item = (ColliderHandle, &'a Collider)>) -> Vec3 {
         let (shape, at) = (b.shape(0.0), b.at(feet));
         let mut out = Vec3::ZERO;
-        // Die Reihenfolge aus dem Suchbaum ist nicht verlässlich, die der Nummern schon
         let mut from: Vec<_> = from.collect();
         from.sort_by_key(|(h, _)| h.into_raw_parts());
         for (_, c) in from {
@@ -166,7 +148,6 @@ mod tests {
         }
         assert!(at.x < 1.25 && at.z > 1.5, "{at}");
         assert_eq!(p.ray(Vec3::new(0.0, 1.0, 0.0), Vec3::X, 9.0, None).unwrap().entity, 1);
-        // Auch ein riesiger Schritt bleibt vor der Wand
         assert!(p.slide(&MAN, Vec3::ZERO, Vec3::X * 30.0).x < 1.25);
     }
     #[test]

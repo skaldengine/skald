@@ -1,5 +1,3 @@
-// Staub in der Luft: Körnchen, die nur aufleuchten, wo Licht hinfällt. Ihr Licht kommt aus dem Volumennebel und kennt
-// deshalb Schatten und Lichtkegel.
 #include "mask.slang"
 #include "math.slang"
 #include "mist_shape.slang"
@@ -8,9 +6,9 @@
 
 struct Push {
     Frame* f;
-    uint fog; // Licht je Nebelzelle
+    uint fog;
     uint depth;
-    float dust; // überall in der Luft
+    float dust;
 };
 [[vk::push_constant]] Push pc;
 
@@ -27,7 +25,6 @@ V motes_vs(uint vi: SV_VertexID) {
     uint n = vi / 6, s = pcg(n * 6151 + 29);
     float3 r = float3(rnd(s), rnd(s), rnd(s));
     float grain = rnd(s), ph = rnd(s) * 6.28, t = f->time;
-    // Drei Kästen um die Kamera, damit nahe Körner nicht zu dicht und ferne nicht zu dünn stehen
     float box = n % 4 == 0 ? 3 : n % 4 == 1 ? 7 : 16;
     float2 way = f->air->drift * float2(.0375, .04689);
     float3 p = r * box + float3(way.x, -(.012 + .02 * grain) * t, way.y);
@@ -50,7 +47,6 @@ V motes_vs(uint vi: SV_VertexID) {
     float size = lerp(.0006, .0022, grain * grain), px = size / (pixel_size(f) * q.w);
     float seen = saturate(px / 1.2);
     size *= max(1, 1.2 / max(px, .01));
-    // Körner drehen sich: Mal blitzt eine Fläche, mal nur die Kante
     float turn = .35 + .65 * sq(.5 + .5 * sin(t * (1 + 3 * grain) + ph * 5));
     float edge = smoothstep(box * .5, box * .34, length(p - f->cam)) * smoothstep(.2, .7, q.w);
     o.color = float4(light.rgb / max(light.a, 1e-5) * 4 * turn, seen * edge);

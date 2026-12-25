@@ -1,16 +1,8 @@
--- Bauen mit Vorschau: Häuser, Straßen, Zonen, Abriss, kopieren, zurücknehmen. Setzt auf skald/overview auf.
---   local build = require("skald/builder")
---   build.use("house")  build.use("road:lane")  build.use("zone:homes")  build.use("demolish")  build.use(nil)
---   build.use("belt")       -- in einer Fabrik: Linien zieht man, alles andere wird gesetzt
---   build.use("copy")       -- ein Viereck aufziehen, dann einfügen, sooft man will
---   build.use("pick")       -- ein Haus oder eine Straße anklicken und gleich so etwas bauen
---   function tick(dt) view.tick(dt) build.tick(dt) end      -- und build.draw() in draw()
 local V = require("skald/overview")
 local L = require("skald/lines")
 local B = { tool = nil, what = nil, note = nil, curve = false, again = true, keys = { turn = "heal", stop = "heavy" } }
--- B.piece: was zuletzt kopiert wurde. Ein Skript darf es aufheben und wieder hineinlegen
 local yaw, points, from, plan, victim = 0, {}, nil, nil, nil
-local about = nil -- was das Haus in der Hand kostet
+local about = nil
 
 local GOOD, BAD, SOFT = v3(0.45, 1, 0.55), v3(1, 0.32, 0.22), v3(1, 0.85, 0.5)
 
@@ -31,7 +23,7 @@ function B.use(what)
         B.tool, B.what = kind, name
     else
         B.tool, B.what = "house", what
-        about = sim:about(what) -- meldet einen falschen Namen gleich
+        about = sim:about(what)
         if about.line then B.tool = "run" end
     end
 end
@@ -43,14 +35,11 @@ function B.redo()
     local ok, why = sim:redo()
     if not ok then B.say(why or "There is nothing to do again") end
 end
--- Kurze Meldung am Zeiger
 function B.say(text) B.note = { text = text, t = time.now } end
--- Mit anderen zusammen entscheidet der Server, und seine Antwort kommt etwas später
 on("refused", function(e)
     if B.tool then B.say(e.why) end
 end)
 
--- "12 wood, 3 stone, 10 a day", nil ohne beides
 local function extras(goods, upkeep)
     local all = {}
     for g, n in goods do
@@ -67,14 +56,12 @@ local function house(at, click)
     plan = { ok = f.ok, why = f.why, cost = f.cost, more = about and extras(about.cost, about.upkeep) }
     if not click then return end
     local id, why = sim:build(B.what, at, yaw)
-    -- Weder noch: Der Server ist gefragt
     if id or not why then
         if not B.again then B.use(nil) end
     else
         B.say(why)
     end
 end
--- Klick für Klick weiter: gerade, oder mit `B.curve` über einen Punkt in der Mitte
 local function road(at, click)
     local r = sim:nearest_road(at, 7)
     if r then at = r.pos end
@@ -98,7 +85,6 @@ local function road(at, click)
     local done = sim:road(B.what, all)
     if done.built then points = { at } else B.say(done.why) end
 end
--- Ein Viereck aufziehen. Gibt seine Ecken zurück, sobald losgelassen wird
 local function frame(at, click)
     if click then from = at end
     if not from then
@@ -134,7 +120,6 @@ local function copy(at, click)
 end
 local function paste(at, click)
     if input:pressed(B.keys.turn) then yaw = wrap(yaw + 90) end
-    -- Mit einer krummen Drehung passte keine Zone mehr auf ihre Zellen
     yaw = math.round(yaw / 90) * 90
     local t = sim:paste(B.piece, at, yaw, { try = true, show = true })
     plan = { ok = t.ok, why = t.why, cost = t.cost, more = extras(t.goods, t.upkeep) }
@@ -150,14 +135,12 @@ local function paste(at, click)
         B.use(nil)
     end
 end
--- Haus unter dem Zeiger
 local function under()
     local x, y = V.pointer()
     if not x then return nil end
     local from, dir = ui:ray(x, y)
     return from and sim:pick(from, dir, "buildings")
 end
--- Pipette: dasselbe noch einmal bauen
 local function pick(at, click)
     local id = if sim.factory then L.under(V) else under()
     local r = if id or sim.factory then nil else sim:nearest_road(at, 4)
@@ -194,7 +177,6 @@ end
 function B.tick(_)
     if not B.tool or not V.on then return end
     if input:pressed(B.keys.stop) then
-        -- Erst die angefangene Straße loslassen, dann das Werkzeug
         if #points > 0 then points = {} else B.use(nil) end
         return
     end
@@ -223,7 +205,6 @@ function B.tick(_)
         demolish(at, click)
     end
 end
--- Preis oder Grund am Zeiger
 function B.draw()
     local x, y = V.pointer()
     if not x then return end

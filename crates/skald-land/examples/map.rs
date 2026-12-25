@@ -1,5 +1,3 @@
-//! Ein Land ohne die Engine ansehen: `cargo run --release -p skald-land --example map -- lands/tal.toml out.png [x z
-//! size] [slope|moist|light|ground|plants]`
 use skald_land::{
     Flora, Land, LandDesc, Sources,
     tools::{MapDesc, Show, describe, map},
@@ -54,7 +52,6 @@ fn main() -> anyhow::Result<()> {
         std::hint::black_box(land.tile(k, false));
     }
     println!("tile {:.2} ms", t.elapsed().as_secs_f32() * 125.0);
-    // Was eine Stelle kostet
     let spots: Vec<_> = (0..20000).map(|k| d.at + glam::Vec2::new((k % 141) as f32, (k / 141) as f32) * 0.1).collect();
     let time = |what: &str, f: &dyn Fn(glam::Vec2) -> f32| {
         let t = Instant::now();

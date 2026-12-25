@@ -1,5 +1,3 @@
-//! Der Editor von Skald: eigenes Fenster, das Spiel in voller Grafik in der Mitte, Bereiche darum.
-//! Er schreibt dieselben Textdateien wie jeder andere. Anleitung für neue Bereiche: docs/en/editor.md
 pub mod action;
 pub mod actions;
 pub mod arrange;

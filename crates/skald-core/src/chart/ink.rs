@@ -1,8 +1,6 @@
-//! Aus dem, was an jedem Punkt ist, wird Farbe: Schatten an den Hängen, Höhenlinien, Ufer, Grundrisse.
 use super::{ChartDesc, Color, Ground, Raster};
 use rayon::prelude::*;
 
-/// Feine Linien, jede fünfte ist kräftig
 const STRONG: i32 = 5;
 
 pub(super) struct Ink<'a> {
@@ -11,19 +9,16 @@ pub(super) struct Ink<'a> {
     g: &'a Ground,
     low: f32,
     range: f32,
-    /// Meter zwischen zwei Höhenlinien, `None` = das Land ist zu flach
     step: Option<f32>,
 }
 fn mix(a: [f32; 3], b: Color, k: f32) -> [f32; 3] {
     [0, 1, 2].map(|i| a[i] + (b[i] - a[i]) * (k * b[3]).clamp(0.0, 1.0))
 }
-/// Papier ist nie ganz gleichmäßig. Immer dieselben Körner an derselben Stelle
 fn grain(i: usize) -> f32 {
     let h = (i as u32).wrapping_mul(0x9e37_79b9);
     let h = (h ^ (h >> 15)).wrapping_mul(0x85eb_ca6b);
     ((h >> 16) & 0xff) as f32 / 255.0 - 0.5
 }
-/// Etwa zehn Linien über die ganze Höhe, in runden Schritten
 fn step(range: f32) -> Option<f32> {
     let want = range / 10.0;
     [0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0].into_iter().find(|s| *s >= want).filter(|_| range > 1.5)
@@ -39,7 +34,6 @@ impl<'a> Ink<'a> {
     }
     pub fn paint(&self) -> Vec<u8> {
         let one = |i: usize| {
-            // Ein durchsichtiger Rand, damit außerhalb des Bildes nichts verschmiert
             let (x, y) = (i % self.r.wide, i / self.r.wide);
             let edge = x == 0 || y == 0 || x + 1 == self.r.wide || y + 1 == self.r.high;
             let c = self.at(i);
@@ -59,7 +53,6 @@ impl<'a> Ink<'a> {
         let h = g.height[i];
         let t = (h - self.low) / self.range.max(1.0);
         let slope = |a: usize, b: usize| (g.height[b] - g.height[a]) / (2.0 * self.r.cell);
-        // Licht von links oben, wie auf jeder Karte
         let light = slope(near(-1, 0), near(1, 0)) + slope(near(0, -1), near(0, 1));
         let light = 1.0 + (light * 0.55).clamp(-0.42, 0.30);
         let mut c = mix([d.land[0], d.land[1], d.land[2]], d.high, t);
@@ -75,7 +68,6 @@ impl<'a> Ink<'a> {
             let shore = [(1, 0), (-1, 0), (0, 1), (0, -1)].iter().any(|(x, y)| self.depth(near(*x, *y)) <= 0.03);
             c = [0, 1, 2].map(|k| d.water[k] * if shore { 0.55 } else { deep });
         } else if self.under_wall(i) {
-            // Wände werfen einen kurzen Schatten, dadurch heben sie sich ab
             c = c.map(|v| v * 0.80);
         }
         c.map(|v| v * (1.0 + grain(i) * 0.05))
@@ -86,7 +78,6 @@ impl<'a> Ink<'a> {
     fn under_wall(&self, i: usize) -> bool {
         self.g.wall[self.r.beside(i, -1, -1)] || self.g.wall[self.r.beside(i, -2, -2)]
     }
-    /// Wie kräftig hier eine Höhenlinie ist
     fn contour(&self, i: usize, h: f32) -> Option<f32> {
         let s = self.step?;
         let of = |h: f32| (h / s).floor() as i32;

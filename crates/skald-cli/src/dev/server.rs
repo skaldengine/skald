@@ -1,4 +1,3 @@
-//! Nimmt Befehle über eine Verbindung an, nur von diesem Rechner und nur mit dem Schlüssel aus `cache/dev.json`.
 use super::{link::info, lock::By};
 use anyhow::Result;
 use serde_json::{Map, Value, json};
@@ -37,14 +36,12 @@ fn token() -> String {
         .for_each(|b| *b = std::hash::BuildHasher::hash_one(&std::hash::RandomState::new(), Instant::now()) as u8);
     key.iter().map(|b| format!("{b:02x}")).collect()
 }
-/// Eine Verbindung: je Zeile ein Befehl und eine Antwort
 fn talk(s: TcpStream, tx: Sender<Request>, token: &str) -> Option<()> {
     let mut out = s.try_clone().ok()?;
     let mut r = BufReader::new(std::io::Read::take(s, 16 << 20));
     let mut line = String::new();
     while r.read_line(&mut line).ok()? > 0 {
         let j: Value = serde_json::from_str(&line).ok()?;
-        // Falscher Schlüssel oder etwas anderes als unser Protokoll: sofort auflegen
         if j["token"].as_str()? != token {
             return None;
         }

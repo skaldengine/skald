@@ -9,7 +9,6 @@ fn torch(rate: f32) -> Source {
     let e = EmitterDesc { rate, life: [1.0, 1.0], ..Default::default() };
     Source::new(1, Arc::new(EffectDesc { emitter: vec![e], ..Default::default() }), Vec3::ZERO)
 }
-/// Alle Dinge sind zu sehen, ihre Zeile ist ihre Nummer
 fn seen(fx: &Fx) -> EffectsView {
     fx.view(&Scenery { cams: &[Vec3::ZERO], share: 1.0, wind: Vec3::ZERO, row: &|id| id })
 }
@@ -61,7 +60,6 @@ fn the_card_gets_every_burst_once() {
     assert!((v.batches[0].age - 0.5).abs() < 1e-5, "unseen time has to be caught up");
     fx.step(&l, DT);
     assert_eq!(total(&fx), 0);
-    // Was niemand sah, bevor es verging, kommt nie auf die Karte
     fx.burst(&l, &FxDesc::default(), 5).unwrap();
     (0..120).for_each(|_| fx.step(&l, DT));
     assert_eq!(total(&fx), 0);
@@ -95,7 +93,6 @@ fn a_corrected_step_shows_only_what_was_missing() {
     shot(&mut fx, 0.0);
     (0..6).for_each(|_| fx.step(&l, DT));
     assert_eq!(count(&fx), 1);
-    // Zurück: Der alte Schuss fällt etwas daneben, ein zweiter kam zu spät an
     fx.go_back(kept, 6.0 * DT);
     fx.muted = true;
     shot(&mut fx, 0.1);
@@ -107,7 +104,6 @@ fn a_corrected_step_shows_only_what_was_missing() {
     let v = seen(&fx);
     assert_eq!((v.batches.len(), v.batches[0].pos[0]), (1, 9.0));
     assert!((v.batches[0].age - 5.0 * DT).abs() < 1e-3, "{}", v.batches[0].age);
-    // Ohne Weg zurück bleibt alles Wiederholte still
     fx.step(&l, DT);
     count(&fx);
     fx.muted = true;
@@ -126,7 +122,6 @@ fn particles_know_where_their_source_went() {
     (fx.sources[0].pos, fx.sources[0].rot) = (Vec3::Y, Quat::from_rotation_y(1.0));
     fx.step(&l, DT);
     assert_eq!((seen(&fx).homes[1].pos, seen(&fx).homes[1].nr), (Vec3::Y, v.homes[1].nr));
-    // Sind alle ihre Teilchen vergangen, bekommt eine andere Quelle den Platz
     fx.stop(7);
     (0..60).for_each(|_| fx.step(&l, DT));
     let e = EmitterDesc { burst: 1, follow: 1.0, ..Default::default() };
@@ -202,7 +197,6 @@ fn a_flash_that_is_only_a_light_ends_with_it() {
 #[test]
 fn a_burst_comes_once_however_the_steps_fall() {
     let l = Library::plain();
-    // Genau auf die Schrittgrenze, dazwischen und sofort
     for delay in [0.5, 0.6, 0.0] {
         let mut fx = Fx::default();
         let e = EmitterDesc { burst: 5, delay, ..Default::default() };
@@ -229,7 +223,6 @@ fn numbers_that_are_none_reach_no_picture() {
     fx.step(&l, DT);
     assert!(seen(&fx).batches.is_empty() && seen(&fx).kinds.is_empty() && fx.count() == 0);
     assert!(fx.lights(&|_, _| 0.0).is_empty() && fx.ribbons(Vec3::ZERO, &|_, _| 0.0).0.is_empty());
-    // Steht die Quelle wieder irgendwo, geht es weiter
     fx.sources[0].pos = Vec3::X;
     fx.step(&l, 0.5);
     assert!(!seen(&fx).batches.is_empty());
@@ -254,7 +247,6 @@ fn of_many_pushes_the_nearest_count() {
     let v = seen(&fx).gusts;
     assert!(v.len() == 16 && v.iter().all(|g| g.pos[0] < 16.0), "{v:?}");
 }
-/// Licht und Druck eines Schlags kommen erst nach dem Anlauf, und so lange lebt auch die Quelle
 #[test]
 fn light_and_wave_can_wait() {
     let light = Some(GlowDesc { life: 0.2, delay: 0.5, ..Default::default() });

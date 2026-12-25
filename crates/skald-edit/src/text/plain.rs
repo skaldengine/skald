@@ -1,13 +1,9 @@
-//! Texte, die kein TOML sind: Gespräche (`.talk`) zerfallen in ihre Knoten, alles andere (`.luau`) bleibt ein Stück.
-//! Damit gelten auch für sie Rückgängig, fremde Änderungen und das Zusammenführen.
 use super::Block;
 use crate::ThingId;
 
-/// Wird diese Datei als TOML gelesen?
 pub fn is_toml(file: &str) -> bool {
     file.ends_with(".toml")
 }
-/// `next` vergibt Nummern. Das erste Stück ist wie bei TOML die Wurzel: alles über dem ersten Knoten
 pub fn sections(file: &str, text: &str, mut next: impl FnMut() -> ThingId) -> Vec<Block> {
     let mut marks: Vec<(usize, String)> = vec![(0, String::new())];
     let (mut at, mut above) = (0, None);
@@ -15,7 +11,6 @@ pub fn sections(file: &str, text: &str, mut next: impl FnMut() -> ThingId) -> Ve
         if let Some(name) = l.strip_prefix("==") {
             marks.push((above.unwrap_or(at), name.trim_matches(['=', ' ', '\n']).to_string()));
         }
-        // Kommentare direkt über einem Knoten gehören zu ihm
         above = if l.starts_with("//") { above.or(Some(at)) } else { None };
         at += l.len();
     }

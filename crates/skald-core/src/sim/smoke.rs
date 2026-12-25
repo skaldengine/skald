@@ -1,5 +1,3 @@
-//! Rauch aus den Schornsteinen, solange jemand wach ist oder arbeitet, und Feuer auf Häusern, die brennen. Nur im
-//! Bild und in der Nähe, je Haus ein paar Mal in der Sekunde, reihum.
 use super::Living;
 use crate::{fx::FxDesc, world::World};
 use glam::{Quat, Vec3};
@@ -10,14 +8,11 @@ use skald_sim::{
 };
 use std::iter::once;
 
-/// So oft in der Sekunde kommt eine Gruppe von Häusern dran, und so viele Gruppen gibt es
 const TURNS: f32 = 60.0;
 const GROUPS: usize = 15;
 const FAR: f32 = 620.0;
-/// So weit leuchtet ein Brand
 const GLARE: f32 = 55.0;
 
-/// Wo in der Runde und wie viel Zeit noch offen ist
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct Turn {
     at: usize,
@@ -43,13 +38,10 @@ impl Living {
             fall(w, at);
         }
     }
-    /// Ort im Haus zu Ort in der Welt und wie weit die nächste Kamera weg ist, die es sieht. `None` = keine: zu weit weg
-    /// oder hinter ihr. Bis `near` gilt auch, was hinter ihr ist
     fn on_house(&self, w: &World, r: usize, p: [f32; 3], near: f32) -> Option<(Vec3, f32)> {
         let h = &self.sim.stage.tables[HOUSES];
         let (x, z) = (h.f(X)[r], h.f(Z)[r]);
         let at = Vec3::new(x, w.ground(x, z), z);
-        // Auf einem geteilten Bildschirm raucht es für jeden
         let seen = |c: &Camera| {
             let way = at - c.pos;
             let far = way.length();
@@ -71,7 +63,6 @@ impl Living {
         let Some(p) = all.get(look).or(all.last()) else { return };
         let people = &self.sim.stage.tables[PEOPLE];
         let awake = || t.inside[r].iter().any(|p| people.u(DOING)[*p as usize] != SLEEPS);
-        // In jedem zweiten Haus ist gerade kein Feuer im Herd, das wechselt mit den Stunden
         let hour = self.sim.clock.hour() as u32 / 2;
         let lit = skald_sim::chance::mix((r as u64) << 8 | hour as u64) % 5 < 3;
         let busy = works.desc.workers > 0 && h.u(PRESENT)[r] > 0;
@@ -79,7 +70,6 @@ impl Living {
             return;
         }
         let Some((pos, far)) = self.on_house(w, r, *p, 40.0) else { return };
-        // Fern genügen weniger, dafür größere Wolken
         let few = (90.0 / far).powi(2).clamp(0.04, 1.0);
         if w.fx.chance() > few {
             return;
@@ -99,21 +89,18 @@ impl Living {
         };
         w.puff(&desc, 1);
     }
-    /// Höhe, in der Flammen aus dem Dach schlagen: knapp unter dem Schornstein, sonst im oberen Drittel
     fn roof(&self, w: &World, t: &Town, r: usize) -> f32 {
         let all = &t.works(&self.sim.stage, r).desc;
         let look = self.sim.stage.tables[HOUSES].u(LOOK)[r] as usize % all.looks.len().max(1);
         let top = || all.looks.get(look).map_or(5.5, |m| (w.top_of(m) * 0.7).max(0.6));
         all.chimneys.get(look).or(all.chimneys.last()).map_or_else(top, |p| (p[1] - 1.8).max(2.0))
     }
-    /// Der Schein der Brände auf den Häusern ringsum
     pub(crate) fn glare(&self, w: &World) -> Vec<Lamp> {
         let Some(town) = &self.sim.town else { return vec![] };
         let h = &self.sim.stage.tables[HOUSES];
         let one = |r: &u32| {
             let r = *r as usize;
             let f = h.f(BURNING)[r];
-            // Der Schein reicht vor die Kamera, auch wenn das Feuer hinter ihr brennt
             let up = self.roof(w, town, r) + 3.0;
             let (pos, _) = self.on_house(w, r, [0.0, up, 0.0], GLARE * 2.0).filter(|_| f > 0.0)?;
             let t = w.time as f32 + r as f32 * 1.7;
@@ -141,7 +128,7 @@ impl Living {
         some(
             70.0 * f,
             FxDesc {
-                kind: "flamme".into(),
+                kind: "flames".into(),
                 color: [5.0, 1.5, 0.28, 0.9],
                 vel: Vec3::Y * 3.2,
                 spread: 0.7,
@@ -155,7 +142,7 @@ impl Living {
         some(
             9.0 * f,
             FxDesc {
-                kind: "glut".into(),
+                kind: "cinders".into(),
                 vel: Vec3::Y * 5.0,
                 spread: 2.0,
                 wind: 0.8,
@@ -180,7 +167,6 @@ impl Living {
         );
     }
 }
-/// Ein ausgebranntes Haus stürzt zusammen: eine Wolke, die am Boden entlangrollt, und Funken
 fn fall(w: &mut World, at: Vec3) {
     if at.distance(w.eye_near(at)) > FAR {
         return;
@@ -200,7 +186,7 @@ fn fall(w: &mut World, at: Vec3) {
     };
     w.puff(&dust, 40);
     let sparks = FxDesc {
-        kind: "glut".into(),
+        kind: "cinders".into(),
         vel: Vec3::Y * 7.0,
         spread: 4.0,
         life: 3.5,

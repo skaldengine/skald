@@ -1,11 +1,8 @@
--- Rand der Karte: Wer ihn überschreitet, hat ein paar Sekunden, um umzukehren, danach nimmt er Schaden.
--- `[bounds]` in der Partie-Datei, Beschreibung in docs/en/matches.md#the-edge-of-the-map
 local shooter = require("skald/shooter")
 local E = {}
-local BEAT = 0.5 -- Sekunden zwischen zwei Verletzungen
-E.weapon = "left the area" -- steht in der Liste der Besiegten statt einer Waffe
+local BEAT = 0.5
+E.weapon = "left the area"
 
--- Fehler in der Partie-Datei. `list`: alles, was darin eine Stelle hat
 function E.check(c, at, bad, list)
     local a = c.bounds.area
     if #a == 0 then return end
@@ -23,20 +20,17 @@ function E.check(c, at, bad, list)
     end
 end
 
--- Die nächste Stelle, die um `m` Meter innerhalb liegt
 function E.inside(c, pos, m)
     local a = c.bounds.area
     if #a == 0 then return pos end
     m = math.min(m or 0, (a[3] - a[1]) / 2, (a[4] - a[2]) / 2)
     return v3(clamp(pos.x, a[1] + m, a[3] - m), pos.y, clamp(pos.z, a[2] + m, a[4] - m))
 end
--- Meter jenseits des Rands, nil = drinnen
 function E.past(c, pos)
     local d = dist(E.inside(c, pos), pos)
     return if d > 0 then d else nil
 end
 
--- Jeden Schritt. Schaden gibt es nur, wo entschieden wird. Ein Mitspieler zählt hier für seine Anzeige mit
 function E.step(g, dt)
     local b = g.cfg.bounds
     if #b.area == 0 or dt <= 0 then return end
@@ -57,7 +51,6 @@ function E.step(g, dt)
                 end
             end
         elseif p.out then
-            -- Kurz hinein und wieder hinaus schenkt keine neue Zeit
             p.out += dt * 2
             if p.out >= b.seconds then p.out = nil end
         end
@@ -65,7 +58,6 @@ function E.step(g, dt)
     end
 end
 
--- Ein Testspieler sucht sich nichts jenseits des Rands, und wer hinausgeriet, kommt zurück
 function E.keep(g, p, goal)
     if #g.cfg.bounds.area == 0 then return goal end
     if E.past(g.cfg, p.e.pos) then

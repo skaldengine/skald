@@ -1,4 +1,3 @@
-//! Der Himmel als Rundumbild mit Mip-Stufen, für Hintergrund, Spiegelungen und Umgebungslicht.
 use super::{
     Ctx,
     mips::mips,
@@ -22,7 +21,6 @@ impl Sky {
     }
     pub fn record(&self, cmd: &Cmd, x: &Ctx) {
         cmd.storage(&[&self.img]);
-        // Plätze wie in `composite::numbers`, der Shader liest dieselbe Struktur
         let mut a = [0u32; 19];
         a[15] = self.img.rw[0];
         (a[16], a[17]) = (SIZE[0], SIZE[1]);

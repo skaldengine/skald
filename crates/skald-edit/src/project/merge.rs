@@ -1,4 +1,3 @@
-//! Zwei Stände einer Datei zusammenführen, Ding für Ding und Schlüssel für Schlüssel. Beide gehen vom selben alten aus.
 use super::{
     Conflict, Project,
     file::{Blocks, Disk, File, same},
@@ -20,7 +19,6 @@ impl Project {
         self.touch(file);
         let f = self.files[file].clone();
         let base = f.disk.as_ref().map(|d| d.blocks.clone()).unwrap_or_default();
-        // Wer schon früher einmal dabei war, bekommt seine Nummer wieder
         self.number(&base, &mut theirs.blocks);
         let (f, conflicts) = weave(file, f, theirs);
         self.add_conflicts(conflicts);
@@ -32,7 +30,6 @@ impl Project {
             self.conflicts.push(c);
         }
     }
-    /// Stücken von der Platte die Nummern der Dinge geben, die sie einmal waren
     pub(super) fn number(&mut self, base: &Blocks, new: &mut Blocks) {
         let mut open: HashMap<String, Vec<usize>> = HashMap::new();
         for (i, b) in base.iter().enumerate().rev().filter(|b| b.1.is_thing()) {
@@ -95,7 +92,6 @@ pub(super) fn weave(file: &str, f: File, theirs: Disk) -> (File, Vec<Conflict>) 
             before = Some(b.id);
         }
     }
-    // Hier gelöscht und dort weitergeschrieben: Jede Datei beginnt mit ihrer Wurzel
     if m.out.first().is_some_and(|b| !b.is_thing() || !b.key.is_empty()) {
         m.out.insert(0, theirs.blocks[0].clone());
     }
@@ -117,7 +113,6 @@ impl Merge<'_> {
         let theirs = theirs.map(|t| t.to_text());
         self.conflicts.push(Conflict { file: self.file.into(), thing, keys, theirs });
     }
-    /// Ein Ding, das es im alten Stand gab
     fn thing(&mut self, old: &Arc<Block>, theirs: Option<&Arc<Block>>) {
         let mine = self.at(old.id);
         let kept = mine.is_some_and(|i| alike(&self.out[i], old));
@@ -139,7 +134,6 @@ impl Merge<'_> {
     }
     fn insert(&mut self, after: Option<ThingId>, b: Arc<Block>) {
         let mut at = after.and_then(|a| self.at(a)).map_or(self.out.len(), |i| i + 1);
-        // Mehrere Neue an derselben Stelle bleiben in ihrer Reihenfolge
         while after.is_some() && self.out.get(at).is_some_and(|x| !x.is_thing()) && !b.is_thing() {
             at += 1;
         }
@@ -149,12 +143,9 @@ impl Merge<'_> {
 fn by_id(b: &Blocks) -> BTreeMap<ThingId, &Arc<Block>> {
     b.iter().filter(|b| b.is_thing()).map(|b| (b.id, b)).collect()
 }
-/// Gleich bis auf Leerzeilen am Rand
 pub(super) fn alike(a: &Block, b: &Block) -> bool {
     a.same(b) || a.to_text().trim_matches('\n') == b.to_text().trim_matches('\n')
 }
-/// Beide haben dieses Ding geändert. Rückgabe: der eigene Stand mit allem Fremden, das ihm nicht widerspricht, und die
-/// Schlüssel, bei denen es das tut
 fn keys(mine: &Block, old: &Block, theirs: &Block) -> (Block, Vec<String>) {
     let (mut out, mut bad) = (mine.clone(), vec![]);
     if mine.is_plain() {
@@ -182,7 +173,6 @@ fn keys(mine: &Block, old: &Block, theirs: &Block) -> (Block, Vec<String>) {
             bad.push("rows".into());
         }
     }
-    // Wurden hier nur Werte anders, gilt der fremde Text mit diesen Werten: So bleiben auch fremde Kommentare
     let rows_of = |b: &Block, from: &Block| {
         let mut b = b.clone();
         from.rows().into_iter().for_each(|r| b.set_rows(r.clone()));
@@ -197,7 +187,6 @@ fn keys(mine: &Block, old: &Block, theirs: &Block) -> (Block, Vec<String>) {
     }
     (out, bad)
 }
-/// `on` mit allen Werten, die in `new` anders sind als in `old`. Jeder wird so weit innen gesetzt wie möglich
 fn carried(on: &Block, old: &Block, new: &Block) -> Option<Block> {
     fn walk(b: &mut Block, path: &str, old: &Value, new: &Value) -> Option<()> {
         let to = |k: &str| if path.is_empty() { k.to_string() } else { format!("{path}.{k}") };
@@ -219,7 +208,6 @@ fn carried(on: &Block, old: &Block, new: &Block) -> Option<Block> {
     Some(out)
 }
 fn rows(mine: &Rows, old: &Rows, theirs: &Rows) -> (Rows, bool) {
-    // Hier unverändert: Es gelten ihre, auch deren Kommentare und Reihenfolge
     if mine.lines().map(|l| &l.text).eq(old.lines().map(|l| &l.text)) {
         return (theirs.clone(), false);
     }
@@ -244,7 +232,6 @@ fn rows(mine: &Rows, old: &Rows, theirs: &Rows) -> (Rows, bool) {
     (out, clash)
 }
 impl Project {
-    /// Den Stand `text`, der aus `old` entstand, in eine geöffnete Datei bringen
     pub(super) fn bring(&mut self, file: &str, text: &str, old: Option<&str>) -> anyhow::Result<()> {
         let none = || ThingId(u32::MAX);
         let disk = self.files[file].disk.clone();
@@ -263,7 +250,6 @@ impl Project {
         let f = self.files.get_mut(file).unwrap();
         f.blocks = mine;
         if let Some(now) = disk {
-            // So tun, als käme das Heutige gerade erst dazu
             f.disk = Some(Disk { blocks: base, ..now.clone() });
             self.merge(file, now);
         }

@@ -1,4 +1,3 @@
-//! `bot`: einen Testspieler im laufenden Spiel ans Steuer lassen.
 use super::{
     Command,
     args::{Args, Kind::*, must},

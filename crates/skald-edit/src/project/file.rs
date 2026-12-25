@@ -1,4 +1,3 @@
-//! Eine geöffnete Datei: ihre Stücke und der Stand, den sie zuletzt auf der Platte hatte.
 use crate::{
     ThingId,
     text::{Block, is_toml, pieces, sections},
@@ -11,14 +10,12 @@ pub type Blocks = Vec<Arc<Block>>;
 #[derive(Clone)]
 pub struct File {
     pub blocks: Blocks,
-    /// Zuletzt gelesen oder gespeichert, `None`: gibt es auf der Platte nicht
     pub disk: Option<Disk>,
 }
 #[derive(Clone)]
 pub struct Disk {
     pub blocks: Blocks,
     pub text: Arc<str>,
-    /// Zeilenenden wie unter Windows
     pub crlf: bool,
 }
 impl File {
@@ -38,7 +35,6 @@ impl File {
     }
     pub fn dirty(&self) -> bool {
         match &self.disk {
-            // Verglichen wird nur, was zwischen gleichen Stücken liegt: Danach wird in jedem Bild gefragt
             Some(d) => {
                 let (a, b) = (&d.blocks[..], &self.blocks[..]);
                 let at = a.iter().zip(b).take_while(|(a, b)| Arc::ptr_eq(a, b)).count();
@@ -52,11 +48,9 @@ impl File {
     pub fn is_unsaved(&self) -> bool {
         self.dirty() && (self.disk.is_some() || !self.is_blank())
     }
-    /// Es gibt sie nicht mehr, nur auf der Platte vielleicht noch
     pub fn is_gone(&self) -> bool {
         self.blocks.is_empty()
     }
-    /// Nichts mehr darin, nicht einmal ein Kommentar
     pub fn is_blank(&self) -> bool {
         self.blocks.iter().all(|b| b.to_text().trim().is_empty())
     }

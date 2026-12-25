@@ -1,4 +1,3 @@
-//! Hände und Füße am Seil: Hand über Hand, die Füße klemmen es oder gehen an der Wand.
 use super::{APART, Swing};
 use crate::{
     anim::Grip,
@@ -17,11 +16,9 @@ impl Swing {
         let p = if a <= self.s { self.hand + along * (self.s - a) } else { self.hand - self.up * (a - self.s) };
         let right = self.face.cross(Vec3::Y).normalize_or(Vec3::X);
         let out = if k == 0 { -right } else { right };
-        // Die Faust schließt sich um das Seil, der Daumen zeigt hinauf
         let ahead = (self.face - along * self.face.dot(along)).normalize_or(self.face);
         Grip { at: p + ahead * 0.012 + out * 0.012, out, up: ahead, bend: 118.0, round: 0.018, w: 1.0 }
     }
-    /// Hand über Hand, mit dem Seil mitgehend
     pub(super) fn hands(&mut self, limbs: &mut Limbs, anchor: Vec3, moved: Vec3, s: f32) {
         for k in [0, 1] {
             limbs.0[k].carry(moved);
@@ -43,7 +40,6 @@ impl Swing {
     pub(super) fn feet(&mut self, me: &Me, limbs: &mut Limbs, body: Quat, moved: Vec3, cx: &Ctx) {
         let s = cx.s;
         let r = body * Vec3::X;
-        // Zwischen Wand und Seil setzen die Füße neu an, statt hinüberzurutschen
         let new = std::mem::replace(&mut self.treads, self.wall.is_some()) != self.wall.is_some();
         if new {
             limbs.0[FOOT..].iter_mut().for_each(|l| l.free(0.12));
@@ -78,7 +74,6 @@ impl Swing {
                 l.free(0.25);
                 continue;
             }
-            // Das Seil läuft zwischen den Füßen hindurch
             let side = if k == 0 { -0.045 } else { 0.045 };
             let at = self.hand - self.up * (self.long() + if k == 0 { 0.05 } else { 0.0 } * s) + r * side * s;
             let tip = (self.up + body * Vec3::NEG_Z * 0.8).normalize_or(self.up);

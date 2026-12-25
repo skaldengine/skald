@@ -1,4 +1,3 @@
-//! Alles Feste als Dreiecke, für das Netz der Wege. Wer zuhört, erfährt auch, wo sich etwas geändert hat.
 use super::{Phys, Stone, ask::Ask};
 use crate::scene::ColliderDesc;
 use glam::{Quat, Vec3};
@@ -11,7 +10,6 @@ use rapier3d::{
     prelude::*,
 };
 
-/// Fester Körper an seinem Ort. Kopieren kostet nichts, die Form ist geteilt
 #[derive(Clone)]
 pub struct Rock {
     pub id: u32,
@@ -20,7 +18,6 @@ pub struct Rock {
     shape: SharedShape,
     at: Pose,
 }
-/// Änderung an einem festen Körper: Ding und der Raum, den er einnahm oder einnimmt
 pub type Moving = (u32, Vec3, Vec3);
 
 fn bounds(b: &Aabb) -> (Vec3, Vec3) {
@@ -31,7 +28,6 @@ impl Rock {
         let (low, high) = bounds(&c.compute_aabb());
         Self { id, low, high, shape: c.shared_shape().clone(), at: *c.position() }
     }
-    /// Dreiecke, die in diesen Quader reichen
     pub fn tris(&self, low: Vec3, high: Vec3, out: &mut Vec<[Vec3; 3]>) {
         let put = |t: [V; 3], out: &mut Vec<[Vec3; 3]>| {
             let t = t.map(|p| super::g(self.at * p));
@@ -69,11 +65,9 @@ impl Rock {
             _ => {}
         }
     }
-    /// Ein Quader der Welt, vom Körper aus gesehen
     fn within(&self, low: Vec3, high: Vec3) -> Aabb {
         Aabb::new(super::v(low), super::v(high)).transform_by(&self.at.inverse())
     }
-    /// Berührt dieser Würfel den Körper?
     pub fn meets(&self, mid: Vec3, half: f32) -> bool {
         if (mid + half).cmplt(self.low).any() || (mid - half).cmpgt(self.high).any() {
             return false;
@@ -85,7 +79,6 @@ impl Rock {
 }
 type V = rapier3d::math::Vector;
 
-/// Ein Körper, den es in der Welt gerade nicht gibt
 pub fn mold(d: &ColliderDesc, mesh: Option<&super::Faces>, p: Vec3, q: Quat, scale: Vec3) -> Option<Rock> {
     let shape = super::shape::builder(d, scale, mesh).ok()??.shape;
     let at = super::pose(p + q * (d.offset * scale), q);
@@ -94,7 +87,6 @@ pub fn mold(d: &ColliderDesc, mesh: Option<&super::Faces>, p: Vec3, q: Quat, sca
 }
 
 impl Phys {
-    /// Alle festen Körper, nach Nummer geordnet
     pub fn rocks(&self) -> Vec<Rock> {
         let mut all: Vec<Rock> = self.fixed.keys().filter_map(|id| self.rock(*id)).collect();
         all.sort_unstable_by_key(|r| r.id);
@@ -105,7 +97,6 @@ impl Phys {
     pub fn rock(&self, id: u32) -> Option<Rock> {
         Some(Rock::of(id, self.w.colliders.get(*self.fixed.get(&id)?)?))
     }
-    /// Ab jetzt merken, wo sich Festes ändert
     pub fn listen(&mut self) {
         self.stirred.get_or_insert_default();
     }
@@ -130,7 +121,6 @@ mod tests {
         assert_eq!((t[0].1, t[0].2), (Vec3::new(4.0, -1.0, -1.0), Vec3::new(6.0, 1.0, 1.0)));
         let mut tris = vec![];
         p.rocks()[0].tris(Vec3::splat(-9.0), Vec3::splat(9.0), &mut tris);
-        // Zwölf Dreiecke, alle zeigen nach außen
         let out = |t: &[Vec3; 3]| (t[1] - t[0]).cross(t[2] - t[0]).dot(t[0] - Vec3::X * 5.0) > 0.0;
         assert!(tris.len() == 12 && tris.iter().all(out));
     }

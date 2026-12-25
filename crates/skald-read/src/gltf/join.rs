@@ -1,9 +1,6 @@
-//! Eine Datei in eine andere aufnehmen: Ein Spielprojekt besteht aus vielen Modellen, daraus wird hier eines. Alles
-//! außer den Knoten kommt nur einmal dazu, gleich wie oft das Modell dasteht.
 use super::{Doc, index};
 use serde_json::{Value, json};
 
-/// Um so viel verschieben sich die Nummern einer aufgenommenen Datei
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Taken {
     fields: usize,
@@ -13,7 +10,6 @@ pub(crate) struct Taken {
     lamps: usize,
 }
 impl Taken {
-    /// Nummer hier zu einem Netz der aufgenommenen Datei
     pub fn mesh(&self, i: usize) -> usize {
         self.meshes + i
     }
@@ -21,12 +17,10 @@ impl Taken {
         self.materials + i
     }
 }
-/// Bilder, die es statt des gewöhnlichen gibt
 const OTHER: [&str; 3] = ["EXT_texture_webp", "MSFT_texture_dds", "KHR_texture_basisu"];
 const LIGHTS: &str = "/extensions/KHR_lights_punctual/lights";
 
 impl Doc {
-    /// Alles aus `o` übernehmen außer dem, was in der Szene steht
     pub(crate) fn take(&mut self, o: &Doc) -> Taken {
         let n = |k: &str| self.list(k).len();
         let (views, images, textures) = (n("bufferViews"), n("images"), n("textures"));
@@ -80,7 +74,6 @@ impl Doc {
                 shift(p.get_mut("material"), t.materials);
                 all(p.get_mut("attributes"), t.fields);
                 each(p, "targets").for_each(|m| all(Some(m), t.fields));
-                // Was dort gepackt war, ist schon ausgepackt
                 if let Some(p) = p.as_object_mut() {
                     p.remove("extensions");
                 }
@@ -95,8 +88,6 @@ impl Doc {
         }
         t
     }
-    /// Die Knoten aus `o` dazustellen, nachdem `take` den Rest geholt hat. `moves`: mit ihren Animationen. Zurück
-    /// kommen die obersten. Sie hängen noch an nichts
     pub(crate) fn stand(&mut self, o: &Doc, t: &Taken, moves: bool) -> Vec<usize> {
         let (nodes, skins) = (self.list("nodes").len(), self.list("skins").len());
         for mut v in o.list("nodes").to_vec() {
@@ -125,7 +116,6 @@ impl Doc {
         }
         o.roots().into_iter().map(|r| r + nodes).collect()
     }
-    /// Eine Lampe mehr. Zurück kommt ihre Nummer
     pub(crate) fn add_lamp(&mut self, v: Value) -> usize {
         if self.j.pointer(LIGHTS).is_none_or(|l| !l.is_array()) {
             self.j["extensions"] = json!({"KHR_lights_punctual": {"lights": []}});
@@ -134,7 +124,6 @@ impl Doc {
         l.push(v);
         l.len() - 1
     }
-    /// Dasselbe Netz mit anderen Materialien. Wo `None` steht, bleibt seines
     pub(crate) fn dress(&mut self, mesh: usize, look: &[Option<usize>]) -> usize {
         let Some(mut m) = self.list("meshes").get(mesh).cloned() else { return mesh };
         for (p, l) in each(&mut m, "primitives").zip(look) {
@@ -151,7 +140,6 @@ fn shift(v: Option<&mut Value>, by: usize) {
         *v = json!(i + by);
     }
 }
-/// Alle Zahlen eines Objekts
 fn all(v: Option<&mut Value>, by: usize) {
     let v = v.and_then(Value::as_object_mut);
     v.into_iter().flat_map(|o| o.values_mut()).for_each(|x| shift(Some(x), by));
@@ -162,7 +150,6 @@ fn each<'a>(v: &'a mut Value, k: &str) -> impl Iterator<Item = &'a mut Value> + 
 fn each_at<'a>(v: &'a mut Value, at: &str) -> impl Iterator<Item = &'a mut Value> + use<'a> {
     v.pointer_mut(at).and_then(Value::as_array_mut).into_iter().flatten()
 }
-/// Verweise eines Materials auf Bilder, auch die in Erweiterungen: Sie stehen unter Namen wie `normalTexture`
 fn links(v: &mut Value, by: usize) {
     for (k, x) in v.as_object_mut().into_iter().flatten() {
         if k.ends_with("Texture") {
@@ -178,7 +165,6 @@ mod tests {
     use super::*;
     use crate::gltf::place;
     use std::path::Path;
-    /// Ein Dreieck mit Bild an einem Knoten unter einem anderen
     fn chair() -> Doc {
         let mut d = Doc::fresh();
         d.dir = "models".into();

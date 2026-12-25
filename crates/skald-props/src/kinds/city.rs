@@ -1,4 +1,3 @@
-//! Straße heute: Betonsperre, Poller, Straßenlaterne, Müllbehälter.
 use crate::{
     form::{arc, curve},
     kit::{Kit, Solid, row},
@@ -7,14 +6,12 @@ use glam::{Affine3A, Quat, Vec3};
 
 const V: fn(f32, f32, f32) -> Vec3 = Vec3::new;
 
-/// Betonsperre einer Straße, unten breit
 pub fn barrier(k: &mut Kit) {
     let (h, y) = (k.size * 0.5, k.size.y);
     let c = k.stone().round(0.02).rough(0.003 + 0.008 * k.wear).moss(0.0).cell(k.cell.min(0.045));
     let at = Affine3A::from_translation(V(0.0, h.y, 0.0));
     k.body("concrete", V(h.x, h.y, h.z), c, at, |p| {
         let t = p.y / y + 0.5;
-        // Fuß, flache Schräge, steile Schräge
         let wide = if t < 0.10 {
             1.0
         } else if t < 0.40 {
@@ -22,7 +19,6 @@ pub fn barrier(k: &mut Kit) {
         } else {
             0.58 - (t - 0.40) / 0.60 * 0.22
         };
-        // Zwei Taschen für den Stapler
         let slot = (p.x.abs() - h.x * 0.45).abs() < h.x * 0.10 && t < 0.02;
         V(p.x, p.y + if slot { y * 0.09 } else { 0.0 }, p.z * wide)
     });
@@ -33,7 +29,6 @@ pub fn barrier(k: &mut Kit) {
     k.solid_box(V(0.0, y * 0.2, 0.0), V(h.x, y * 0.2, h.z * 0.9));
     k.solid_box(V(0.0, h.y, 0.0), V(h.x, h.y, h.z * 0.5));
 }
-/// Poller aus Gusseisen
 pub fn bollard(k: &mut Kit) {
     let (r, y) = (k.size.x * 0.5, k.size.y);
     let line = [
@@ -55,7 +50,6 @@ pub fn bollard(k: &mut Kit) {
     k.spin("iron", &line.map(|(a, t)| (a * r, t * y)), c);
     k.solid(Solid::Round(V(0.0, y * 0.5, 0.0), r * 0.8, y * 0.5));
 }
-/// Straßenlaterne mit Ausleger nach −z, ihr Licht fällt nach unten
 pub fn street_lamp(k: &mut Kit) {
     let (y, c) = (k.size.y, k.iron());
     let (z, out) = (k.size.z * 0.5 - 0.12, k.size.z - 0.35);
@@ -83,7 +77,6 @@ pub fn street_lamp(k: &mut Kit) {
         "light = {{ kind = \"spot\", pos = {pos}, dir = [0, -1, 0], kelvin = 3000, power = 60, outer = 70, range = 24 }}"
     ));
 }
-/// Müllbehälter mit Rollen und schrägem Deckel
 pub fn dumpster(k: &mut Kit) {
     let (h, c, w) = (k.size * 0.5, k.iron().round(0.012), 0.10);
     let (lo, back) = (w * 2.0 + 0.02, k.size.y - 0.05);
@@ -92,7 +85,6 @@ pub fn dumpster(k: &mut Kit) {
     k.body("steel_paint", V(h.x - 0.03, (back - lo) * 0.5, h.z - 0.03), c, Affine3A::IDENTITY, |p| {
         let t = p.y / (back - lo) + 0.5;
         let slope = front + (back - front) * (p.z / h.z * 0.5 + 0.5);
-        // Unten schmaler, oben schräg abgeschnitten
         V(p.x, lo + t * (slope - lo), p.z * (0.86 + 0.14 * t))
     });
     for x in row(5, h.x - 0.12) {

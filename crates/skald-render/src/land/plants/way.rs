@@ -1,25 +1,20 @@
-//! Eine Stadt auf dem Land: Wo Straßen, Höfe und Häuser liegen, macht der Bewuchs Platz und kommt wieder, wenn sie gehen.
 use super::{Key, Plants, RINGS};
 use crate::{Plan, fields::Soil};
 use glam::Vec2;
 
 impl Key {
-    /// Liegt etwas von diesem Stück in dem Rechteck?
     pub(super) fn meets(self, lo: Vec2, hi: Vec2) -> bool {
-        // An einer Wand zählt auch, was von nebenan hineinragt
         let (a, b) = (self.lo() - 2.0, self.lo() + RINGS[self.ring as usize].0 + 2.0);
         b.cmpge(lo).all() && a.cmple(hi).all()
     }
 }
 impl Plants {
-    /// Nur die Stücke um etwas Neues werden durchgesehen
     pub(super) fn give_way(&mut self, plan: Option<&Plan>) {
         let of = |p: Option<&Plan>| p.map(|p| (p.id, p.version));
         let (old, now) = (of(self.plan.as_ref()), of(plan));
         if now == old {
             return;
         }
-        // `None`: ein anderer Plan, oder zu lange her
         let new = plan.zip(old).filter(|(p, o)| p.id == o.0).and_then(|(p, o)| p.opened(o.1));
         self.plan = plan.cloned();
         let mut soil = self.soil.lock().unwrap();
@@ -29,7 +24,6 @@ impl Plants {
             }
         }
     }
-    /// Verbergen, was in diesem Stück gefällt ist oder im Weg steht, und zeigen, was wieder stehen darf
     pub(super) fn weed(&self, soil: &mut Soil, k: Key) {
         let gaps = self.gaps.get(&k).map_or(&[][..], |g| g);
         soil.weed(k.number(), |s| {
