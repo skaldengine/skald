@@ -6,7 +6,7 @@ docs/media/site and its films from docs/media/films. Without the films the page 
 import argparse, html, json, re, shutil, sys
 from pathlib import Path
 
-from site_home import landing, measured
+from site_home import landing
 from site_markdown import esc, markdown
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -130,8 +130,7 @@ def build(out, media):
     (out / "docs/index.html").write_text(first, "utf8")
 
     page = landing((site / "index.html").read_text("utf8"), media)
-    table = measured(between((docs / "performance.md").read_text("utf8"), "PERF"), lambda u: u)
-    page = fill(page, logo=logo, download=DOWNLOAD, measured=table, license=license, repo=REPO, url=URL)
+    page = fill(page, logo=logo, download=DOWNLOAD, license=license, repo=REPO, url=URL)
     (out / "index.html").write_text(page, "utf8")
     for file in sorted(set(re.findall(r"media/[\w./-]+", page))):
         (out / file).parent.mkdir(parents=True, exist_ok=True)

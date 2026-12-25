@@ -1,6 +1,6 @@
 import re
 
-from site_markdown import cells, esc, highlight, inline, jpeg_size
+from site_markdown import esc, highlight, jpeg_size
 
 AV1 = "video/mp4; codecs=&quot;av01.0.08M.08&quot;"
 PHONE = "(max-width: 40rem)"
@@ -38,15 +38,6 @@ def film(media, name, alt, size, eager=False):
         return f'<div class="film">{still}</div>'
     video = '<video muted loop playsinline preload="none" aria-hidden="true" tabindex="-1">'
     return f'<div class="film">{still}{video}{"".join(sources)}</video></div>'
-
-
-def measured(text, link):
-    rows = [cells(line) for line in text.splitlines() if line.startswith("|")]
-    head, body = rows[0], rows[2:]
-    keep = [head.index(name) for name in ("Scene", "Output", "Frames per second", "Slowest 1 %")]
-    top = "".join(f'<th scope="col">{esc(head[k])}</th>' for k in keep)
-    lines = "".join("<tr>" + "".join(f"<td>{inline(row[k], link)}</td>" for k in keep) + "</tr>" for row in body)
-    return f"<table><thead><tr>{top}</tr></thead><tbody>{lines}</tbody></table>"
 
 
 def landing(text, media):

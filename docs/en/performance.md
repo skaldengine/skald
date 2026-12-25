@@ -37,7 +37,6 @@ Ten more values exist only for trying things out, through `skald set`. They last
 
 ## Measured frame rates
 
-<!-- PERF -->
 Measured with example games on an Intel Arc A750 (8 GB) with an i5-12600K under Windows 11, in a window without vertical sync, with version 0.2.0 on 24 December 2026.
 
 | Scene | Output | Frames per second | Slowest 1 % | GPU per frame | Drawn at |
@@ -51,7 +50,6 @@ Measured with example games on an Intel Arc A750 (8 GB) with an i5-12600K under 
 "Drawn at" is the share of the output resolution, per axis, that the engine really draws. It adjusts this share to hold 60 frames per second and reconstructs the rest over several frames. The slowest frames are a known weakness of this version: now and then one takes twice as long as the others, although neither the processor nor the graphics card has more to do. Klamm needs 5.8 GB of graphics memory and is loaded after 3 seconds. All light is ray traced in every row.
 
 `skald play --no-vsync --bench 88` in the folder of [Weltenflug](https://github.com/skaldengine/weltenflug) repeats the second row on your machine.
-<!-- /PERF -->
 
 ## Reading `skald perf`
 
