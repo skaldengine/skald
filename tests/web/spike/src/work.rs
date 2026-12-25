@@ -51,6 +51,15 @@ pub fn threads() -> Value {
         "rayon_spawn_ran_after_join": at_once || ear.try_recv().is_ok(), "rayon_threads": rayon::current_num_threads() })
 }
 
+pub fn unpacking() -> bool {
+    let corners: Vec<[f32; 4]> = (0..5000).map(|k| [k as f32, (k % 7) as f32, 0.5, 1.0]).collect();
+    let packed = meshopt::encode_vertex_buffer(&corners).expect("a buffer to pack");
+    let small = zstd::encode_all(&packed[..], 3).expect("zstd packs");
+    let back = zstd::decode_all(&small[..]).expect("zstd unpacks");
+    let again: Vec<[f32; 4]> = meshopt::decode_vertex_buffer(&back, corners.len()).expect("a buffer to unpack");
+    again == corners && small.len() < corners.len() * 16
+}
+
 fn boxes() -> PhysicsWorld {
     let mut w = PhysicsWorld::default();
     w.colliders.insert(ColliderBuilder::cuboid(50.0, 0.5, 50.0).build());
@@ -90,6 +99,7 @@ pub fn speed(lua: &Lua) -> Result<Value> {
 pub fn everything(jit: bool) -> Result<([f64; 3], Value)> {
     let lua = lua(jit)?;
     let c = colour(&lua)?;
-    let said = json!({ "colour": c, "refusals": refusals(&lua)?, "threads": threads(), "speed": speed(&lua)? });
+    let said = json!({ "colour": c, "refusals": refusals(&lua)?, "threads": threads(), "unpacking": unpacking(),
+        "speed": speed(&lua)? });
     Ok((c, said))
 }

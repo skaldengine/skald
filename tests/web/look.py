@@ -7,12 +7,13 @@ FOLDER = Path(sys.argv[1]).resolve()
 OUT = Path("cache/web")
 DRIVER = "http://127.0.0.1:9515"
 WANTED = [51, 153, 255]
-ALWAYS = ["--headless=new", "--no-sandbox", "--window-size=640,480", "--force-color-profile=srgb"]
+ALSOFT = ["--enable-unsafe-webgpu", "--enable-unsafe-swiftshader", "--use-webgpu-adapter=swiftshader"]
+VULKAN = ["--enable-features=Vulkan", "--use-vulkan=swiftshader"]
 WAYS = [
-    ["--enable-unsafe-webgpu", "--use-webgpu-adapter=swiftshader"],
-    ["--enable-unsafe-webgpu", "--enable-unsafe-swiftshader", "--use-webgpu-adapter=swiftshader",
-     "--enable-features=Vulkan", "--use-vulkan=swiftshader", "--disable-vulkan-surface"],
-    ["--enable-unsafe-webgpu", "--enable-features=Vulkan", "--use-angle=vulkan", "--disable-vulkan-surface"],
+    [*SOFT, *VULKAN, "--use-angle=vulkan", "--disable-vulkan-surface"],
+    [*SOFT, *VULKAN, "--use-angle=swiftshader"],
+    [*SOFT, *VULKAN, "--use-angle=vulkan"],
+    [*SOFT, *VULKAN, "--disable-vulkan-surface"],
 ]
 PIXEL = """
 const [png, x, y, done] = arguments;
@@ -62,6 +63,10 @@ def visit(url, way):
         ask("DELETE", base)
 
 
+def like(pixel):
+    return isinstance(pixel, list) and all(abs(a - b) <= 2 for a, b in zip(pixel, WANTED))
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     serve = functools.partial(Quiet, directory=str(FOLDER))
@@ -71,7 +76,7 @@ def main():
     found = []
     for way in WAYS:
         got, png = visit(url, way)
-        near = isinstance(got["pixel"], list) and all(abs(a - b) <= 2 for a, b in zip(got["pixel"], WANTED))
+        near = like(got["pixel"]) and like((got["seen"] or {}).get("read"))
         errors = [c for c in got["console"] if c.startswith("SEVERE")]
         got |= {"flags": way, "yes": bool(near and not errors and got["seen"] and got["seen"]["stage"] == "done")}
         found.append(got)

@@ -1,24 +1,28 @@
-"""Which crates of a running game compile for a browser? python3 tests/web/crates.py"""
+"""Which crates of a running game compile for a browser? python3 tests/web/crates.py [TITLE]"""
 
-import json, os, subprocess
+import json, os, subprocess, sys
 from pathlib import Path
 
 CRATES = ("work packages files 2d blocks body drive nav land sim net asset sound scene ui render gpu core").split()
-SHOWN = 4
+SHOWN = 6
+TITLE = sys.argv[1] if len(sys.argv) > 1 else "today"
 
 
 def check(name):
     plain = ["--no-default-features"] if name == "sound" else []
-    call = ["cargo", "check", *plain, "--locked", "--lib", "--keep-going", "--message-format=json", "-p", f"skald-{name}"]
+    call = ["cargo", "check", *plain, "--lib", "--keep-going", "--message-format=json"]
+    call += ["-p", f"skald-{name}", "--target", "wasm32-unknown-unknown"]
     env = os.environ | {"LUAU_CXXFLAGS": os.environ.get("WEB_LUAU_CXXFLAGS", "")}
-    r = subprocess.run([*call, "--target", "wasm32-unknown-unknown"], capture_output=True, text=True, env=env)
+    r = subprocess.run(call, capture_output=True, text=True, env=env)
     errors = {}
     for line in filter(lambda l: l.startswith("{"), r.stdout.splitlines()):
         m = json.loads(line)
         if m["reason"] == "compiler-message" and m["message"]["level"] == "error" and m["message"]["spans"]:
             at = next((s for s in m["message"]["spans"] if s["is_primary"]), m["message"]["spans"][0])
             text = f"{Path(at['file_name']).name}:{at['line_start']} {m['message']['message']}"
-            errors.setdefault(m["target"]["name"], []).append(text)
+            found = errors.setdefault(m["target"]["name"], [])
+            if text not in found:
+                found.append(text)
     lines = r.stderr.splitlines()
     for k, line in enumerate(lines):
         if "failed to run custom build command for" in line:
@@ -37,9 +41,9 @@ def main():
         print(rows[-1], flush=True)
         logs.append(f"===== {name}\n{log}\n{json.dumps(errors, indent=1)}")
     Path("cache/web").mkdir(parents=True, exist_ok=True)
-    Path("cache/web/crates.log").write_text("\n".join(logs), "utf8")
+    Path(f"cache/web/crates-{TITLE}.log").write_text("\n".join(logs), "utf8")
     if out := os.environ.get("GITHUB_STEP_SUMMARY"):
-        Path(out).open("a", encoding="utf8").write("\n".join(rows) + "\n")
+        Path(out).open("a", encoding="utf8").write("\n".join([f"### Crates, {TITLE}", "", *rows, ""]))
 
 
 main()
