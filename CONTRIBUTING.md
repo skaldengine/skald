@@ -126,7 +126,7 @@ scripts/check_shaders.sh         # after changes to shaders: translates every en
 python scripts/check_guides.py   # after changes to a guide or a kind of game: does what the guides say
 ```
 
-None of these needs a graphics card. The automatic build runs all but the last one, on Windows and on Linux, and then packs the engine and makes, checks and plays a game with it outside of the repository.
+None of these needs a graphics card. GitHub runs all but the last one, see [Tests on GitHub](#tests-on-github).
 
 Three more, if you have a card and your change is about them:
 
@@ -139,6 +139,32 @@ Three more, if you have a card and your change is about them:
 A good pull request does one thing. In its text say what was wrong or missing, what it does now, and how you tried it, with card and system if it is about the picture. If you could not test something, say so.
 
 If a [coding agent](docs/en/agents.md) wrote the change, read it yourself before you send it. You answer for it like for any other code.
+
+## Tests on GitHub
+
+Whoever may push to the repository can let GitHub build and test, without a computer that is fast enough for it. The name of the branch decides what happens:
+
+| What you do | What runs | Workflow |
+|---|---|---|
+| Push a branch `ci-<topic>` | **Fast**, on Linux: format, sizes of files, compiling, the tests of every crate that is changed or depends on a changed one, shaders if they are concerned. A new push cancels the run before | `fast.yml` |
+| Push a branch `full-<topic>`, open a pull request, or push to `main` | **Full**: every test on Windows and on Linux, optimised as in the working profile, and on Windows the engine is packed and a game is made, checked and played with it outside of the repository | `full.yml` |
+| Nothing, once a night | **Packages**: the finished engine and the servers for Windows and Linux, each tried out. If all is green, the full run too, they become the prerelease [`nightly`](https://github.com/skaldengine/skald/releases/tag/nightly). Nothing runs if nothing has changed | `packages.yml` |
+| `gh workflow run full.yml --ref BRANCH`, also with `packages.yml` | The same by hand. Only `main` becomes a nightly | |
+| `gh workflow run pictures.yml --ref BRANCH` | Pictures of small games, drawn by the processor instead of a graphics card | `pictures.yml` |
+
+Begin with `ci-`. Take `full-` when a change is done, or when it concerns Windows. The fast run compares with the point where your branch left `main`, so it tests the whole branch and not only the last push.
+
+**Read a failure.** Every job ends with the step *Result*. It is the only one that turns red, and it says in a few lines what is wrong: the errors of the compiler, or each failed test with its message and the command that repeats it. The same text stands on the page of the run.
+
+```sh
+gh run list --branch ci-mytopic          # the number of the run
+gh run watch NUMBER --exit-status        # wait for it
+gh run view NUMBER --log-failed          # only what failed
+```
+
+If *Format* failed, run `cargo fmt --all`. A test that fails only in the full run fails with full optimisation or on Windows.
+
+**Why it is fast.** After each push to `main`, `cache.yml` compiles all tests and keeps the result. Cargo takes a file for changed when it is newer than the build, and on GitHub every file is new. `scripts/ci/stamp.py` therefore gives each file whose content is still the same an old date, and only changed crates and those that depend on them are compiled again. The profile `fast` in `Cargo.toml` optimises our own crates less and leaves out debug information. A new version of Rust or a changed `Cargo.lock` makes the first run after it slow.
 
 ## Change the documentation
 

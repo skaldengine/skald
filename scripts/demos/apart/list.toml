@@ -73,8 +73,8 @@ now = "what they show, their files, how to run them"
 then = "what they show and where they are"
 
 [[text]]
-file = ".github/workflows/ci.yml"
-now = "          python scripts/next_release.py scripts/demos/apart/list.toml --check\n"
+file = "scripts/ci/texts.sh"
+now = "\"$python\" scripts/next_release.py scripts/demos/apart/list.toml --check\n"
 then = ""
 
 [[text]]

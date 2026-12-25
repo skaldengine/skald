@@ -1,0 +1,52 @@
+name: Cache
+on:
+  push:
+    branches: [main]
+    paths: ["crates/**", "Cargo.*", ".cargo/**", "scripts/ci/**", ".github/workflows/cache.yml"]
+  workflow_dispatch:
+permissions:
+  actions: write
+  contents: read
+concurrency:
+  group: cache-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_TERM_COLOR: never
+jobs:
+  fast:
+    name: Compiled tests for the fast run
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+      - id: tools
+        uses: ./.github/actions/setup
+        with:
+          tests: "true"
+          shaders: "false"
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            target
+          key: fast-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: fast-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-
+      - run: python3 scripts/ci/stamp.py restore
+      - run: cargo nextest run --no-run --locked --cargo-profile fast --workspace
+      - run: python3 scripts/ci/stamp.py save
+      - uses: actions/cache/save@v6
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            target
+          key: fast-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+      - name: Only the two newest are kept
+        run: |
+          gh cache list --ref "$GITHUB_REF" --key fast- --sort created_at --order desc --limit 100 --json id --jq '.[2:][].id' |
+            xargs -r -n 1 gh cache delete
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}

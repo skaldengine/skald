@@ -1,0 +1,84 @@
+name: Fast
+on:
+  push:
+    branches: ["ci-*"]
+permissions:
+  contents: read
+concurrency:
+  group: fast-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CARGO_INCREMENTAL: 0
+  CARGO_TERM_COLOR: never
+jobs:
+  look:
+    name: Format, sizes, shaders
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - id: affected
+        run: python3 scripts/ci/affected.py
+      - uses: ./.github/actions/setup
+        with:
+          components: rustfmt
+          sound: "false"
+          shaders: ${{ steps.affected.outputs.shaders }}
+      - name: Format
+        run: python3 scripts/ci/step.py Format -- cargo fmt --all --check
+      - name: Sizes
+        run: python3 scripts/ci/step.py Sizes -- python3 scripts/check_size.py
+      - name: Texts
+        run: python3 scripts/ci/step.py Texts -- bash scripts/ci/texts.sh
+      - name: Shaders
+        if: steps.affected.outputs.shaders == 'true'
+        run: python3 scripts/ci/step.py Shaders -- bash scripts/check_shaders.sh
+      - name: Result
+        run: python3 scripts/ci/summary.py
+  test:
+    name: Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          filter: blob:none
+      - id: affected
+        run: python3 scripts/ci/affected.py
+      - id: tools
+        if: steps.affected.outputs.crates != ''
+        uses: ./.github/actions/setup
+        with:
+          tests: "true"
+      - uses: actions/cache/restore@v6
+        if: steps.affected.outputs.crates != ''
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            target
+          key: fast-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            fast-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-
+            fast-${{ steps.tools.outputs.rust }}-
+      - name: Dates
+        if: steps.affected.outputs.crates != ''
+        run: python3 scripts/ci/stamp.py restore
+      - name: Compile
+        if: steps.affected.outputs.crates != ''
+        run: >
+          python3 scripts/ci/step.py Compile --
+          cargo nextest run --no-run --locked --cargo-profile fast --workspace
+      - name: Tests
+        if: steps.affected.outputs.crates != ''
+        run: >
+          python3 scripts/ci/step.py Tests --after Compile --
+          cargo nextest run --locked --cargo-profile fast --profile ci --workspace -E "$FILTER"
+        env:
+          FILTER: ${{ steps.affected.outputs.filter }}
+      - name: Result
+        run: python3 scripts/ci/summary.py

@@ -144,3 +144,12 @@ lto = "thin"
 strip = true
 [profile.dist.package.skald-asset]
 codegen-units = 1
+[profile.fast]
+inherits = "release"
+debug = false
+incremental = false
+opt-level = 1
+codegen-units = 16
+[profile.fast.package."*"]
+opt-level = 3
+codegen-units = 16

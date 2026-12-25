@@ -1,0 +1,36 @@
+import argparse, json, os, subprocess, sys, time
+from pathlib import Path
+
+
+def folder():
+    path = Path(os.environ.get("RUNNER_TEMP", "target")) / "steps"
+    path.mkdir(parents=True, exist_ok=True)
+    return path
+
+
+def main():
+    ask = argparse.ArgumentParser(description="Runs a command and keeps answer and time for summary.py. Never fails")
+    ask.add_argument("name")
+    ask.add_argument("--after", help="do nothing if this earlier step failed")
+    ask.epilog = "The command follows after --"
+    split = sys.argv.index("--")
+    args, command = ask.parse_args(sys.argv[1:split]), sys.argv[split + 1 :]
+    if args.after and json.loads((folder() / f"{args.after}.json").read_text("utf8"))["code"]:
+        print(f"{args.name}: left out, because {args.after} failed")
+        return
+    start = time.monotonic()
+    log = folder() / f"{args.name}.log"
+    with log.open("wb") as out:
+        run = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        for line in run.stdout:
+            out.write(line)
+            sys.stdout.buffer.write(line)
+            sys.stdout.buffer.flush()
+        code = run.wait()
+    result = {"command": " ".join(command), "code": code, "seconds": round(time.monotonic() - start)}
+    log.with_suffix(".json").write_text(json.dumps(result), "utf8")
+    print(f"{args.name}: exit code {code} after {result['seconds']} s")
+
+
+if __name__ == "__main__":
+    main()

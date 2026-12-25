@@ -6,8 +6,8 @@ Without a graphics card, so it also runs in CI.
 
 OUT         default dist/engine
 --zip       also write OUT/skald-<version>-<system>.zip, on Linux a .tar.gz
---servers=FOLDER  add the skald-server-<system> of other systems from there, see .github/workflows/linux.yml. With
-            them, 'skald build --server linux' works on Windows without a download
+--servers=FOLDER  add the skald-server-<system> of other systems from there, see .github/workflows/packages.yml.
+            With them, 'skald build --server linux' works on Windows without a download
 --no-build  take the programs of the last run from target/spiel/engine
 --draft     for a test: programs of the working profile, quickly built. Folders of this computer are in them"""
 
