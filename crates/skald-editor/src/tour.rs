@@ -36,7 +36,7 @@ const STEPS: &[Step] = &[
     ),
     step(
         "Pick something",
-        "Click a thing in the picture. The outline on the left shows it too, and the inspector on the right shows \
+        "Click a thing in the picture. The hierarchy on the left shows it too, and the inspector on the right shows \
          everything it is made of.",
         "",
         |cx, _| !cx.ed.select.is_empty(),

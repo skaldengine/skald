@@ -697,7 +697,7 @@ for _, e in world:all("guard") do e.mark = if alarm then 3 else 0 end
 
 `skald recipe outline --save` draws a line around everything with a mark, in one of three colours. A scene can set `mark` as well, and what hangs on an entity, like a sword, takes its mark.
 
-In the [editor](editor.md), **Create** › **Shaders of the game** adds any of them to the scene. The inspector shows the shaders that fit and a field for each value, there as well as for materials. The panel [*Shaders*](editor.md#shaders) is for writing them: the text with its errors, a picture on a ball or on a thing of the scene, and buttons to use it.
+In the [editor](editor.md), **Object** › **Shaders of the game** adds any of them to the scene. The inspector shows the shaders that fit and a field for each value, there as well as for materials. The panel [*Shaders*](editor.md#shaders) is for writing them: the text with its errors, a picture on a ball or on a thing of the scene, and buttons to use it.
 
 ## Several steps
 

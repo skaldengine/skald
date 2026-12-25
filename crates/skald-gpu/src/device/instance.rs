@@ -30,18 +30,23 @@ unsafe extern "system" fn debug_cb(
 pub fn has_validation(more: &std::path::Path) -> bool {
     let known = |e: ash::Entry| unsafe { e.enumerate_instance_layer_properties() };
     more.join("VkLayer_khronos_validation.json").exists()
-        || unsafe { ash::Entry::load() }
+        || load()
             .ok()
             .and_then(|e| known(e).ok())
             .is_some_and(|v| v.iter().any(|l| l.layer_name_as_c_str() == Ok(LAYER)))
 }
 const LAYER: &CStr = c"VK_LAYER_KHRONOS_validation";
 
+#[cfg(not(target_family = "wasm"))]
 pub(super) fn load() -> Result<ash::Entry> {
     unsafe { ash::Entry::load() }.context(match std::env::consts::OS {
         "linux" => "Vulkan is not installed. It needs a graphics driver and libvulkan.so.1, often a package libvulkan1",
         _ => "Vulkan is not installed. Update the graphics driver",
     })
+}
+#[cfg(target_family = "wasm")]
+pub(super) fn load() -> Result<ash::Entry> {
+    anyhow::bail!("There is no Vulkan here")
 }
 pub(super) fn open(
     entry: ash::Entry,

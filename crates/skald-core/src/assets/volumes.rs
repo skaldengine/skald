@@ -53,7 +53,8 @@ fn read(b: &[u8]) -> Result<(VolHead, Cow<'_, [u8]>)> {
 fn frames(r: &mut Renderer, name: &str, b: &[u8]) -> Result<VolumeTex> {
     let (h, b) = read(b)?;
     let len = h.bytes();
-    let all = (0..h.frames as usize).map(|i| thin_volume(h.size, &b[i * len..(i + 1) * len]));
+    let thin = thin_volume(h.size)?;
+    let all = (0..h.frames as usize).map(|i| thin(&b[i * len..(i + 1) * len]));
     let first = r.res.sequence(name, all)?;
     let size = std::array::from_fn(|i| h.max[i] - h.min[i]);
     Ok(VolumeTex {

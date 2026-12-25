@@ -7,7 +7,7 @@ use super::{
 };
 use crate::{
     door::greet::read_head,
-    line::{Line, MTU, SEC, Time, Udp},
+    line::{Line, MTU, SEC, Time, own_ip},
     secret::{Key, random},
 };
 use std::{collections::BTreeMap, net::SocketAddr};
@@ -52,7 +52,7 @@ impl Bridge {
     }
     fn new(line: Box<dyn Line>, relay: SocketAddr, code: Code, key: Option<Key>, lead: bool, direct: bool) -> Self {
         let key = key.unwrap_or_else(|| code.key());
-        let near = line.port().filter(|_| direct).and_then(|p| Some(SocketAddr::new(Udp::own_ip()?, p)));
+        let near = line.port().filter(|_| direct).and_then(|p| Some(SocketAddr::new(own_ip()?, p)));
         let me = u64::from_le_bytes(random());
         let sit = Sit { room: code.room, gate: gate(&key), me, lead, direct, near, was: None };
         Self {
