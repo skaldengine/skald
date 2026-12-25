@@ -1,7 +1,7 @@
 mod common;
 
 use common::{Plain, case};
-use skald_screen::{Look, Screen, Size, Stage, read};
+use skald_screen::{Screen, Size, Stage, read};
 use toml::Table;
 
 fn faults(text: &str) -> Vec<String> {

@@ -79,7 +79,7 @@ end)
 | `wait_for(f, max)` | Wait until `f()` is true, at most `max` seconds. Returns the value or nil. |
 | `tween(s, f)` | Call `f(k)` every frame while `k` runs smoothly from 0 to 1 |
 | `tween_real(s, f)` | The same in real time |
-| `freeze(on)` | Hold everything that runs so far, `wait_real` included. For menus. |
+| `freeze(on)` | Hold everything that runs so far, `wait_real` included. Meanwhile the functions of `on_tick` get 0 as the real time that passed. For menus. |
 
 `wait` and its relatives only work inside `go` or `start`.
 
@@ -399,6 +399,7 @@ Further fields of entities with a `character`:
 | `sinks` | Without `solid`: only the terrain carries it, everything else it falls through. For a leap through rocks or somebody who vanishes into the floor. False |
 | `hurtable` | Can be hit |
 | `frozen` | Stop all movement and animation |
+| `key_light` | Share of its [light like on a film set](picture.md#key_light-light-that-follows-a-figure), 1 = as in its file, 0 = off |
 | `root_scale` | Scales the distance clips travel |
 | `clip`, `clip_time` | Current clip and its time, read only |
 | `clip_speed` | Speed of the current clip, 1 if none is playing |

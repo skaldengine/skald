@@ -1,0 +1,47 @@
+# What the players of `skald --game lab playtest --scene spieltest` know. All keys: skald docs playtest
+hero = "hero"
+
+[limits]
+quiet = 200                 # nothing happens on this bridge but its mistakes
+
+[[goal]]
+name = "shrine"
+scene = "spieltest"
+entity = "shrine"
+radius = 1.0
+do = "use"
+done = "store.shrine"
+[[goal]]
+name = "bowl"
+scene = "spieltest"
+entity = "bowl"
+do = "use"
+done = "store.bowl"
+[[goal]]
+name = "beacon"
+scene = "spieltest"
+entity = "beacon"
+do = "use"
+done = "store.beacon"
+within = 240
+
+# The three mistakes that are built in. They do not count as failures, but the playtest fails if one is not found.
+[[known]]
+kind = "unreachable"
+scene = "spieltest"
+at = [-3, 11, 23]
+must = true
+why = "the stairs to the shrine have lost their lowest steps"
+[[known]]
+kind = "fell-out"
+scene = "spieltest"
+at = [0, 9, 8]
+radius = 5
+must = true
+why = "a hole in the way without anything that catches"
+[[known]]
+kind = "softlock"
+scene = "spieltest"
+at = [0, 7, -3]
+must = true
+why = "the basin has no way out"

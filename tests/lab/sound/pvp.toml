@@ -1,0 +1,156 @@
+# Sound of the arena: what the things there are made of, and what shots and boots sound like on them
+[surface.stone]
+names = ["pvp_fest_stein", "pvp_beton", "pvp_boden", "pvp_barrier*"]
+[surface.brick]
+names = ["pvp_fest_ziegel", "pvp_ziegel"]
+[surface.metal]
+names = [
+    "pvp_fest_metall", "pvp_stahl", "pvp_barrel*", "pvp_generator*", "pvp_compressor*", "pvp_covered_car*",
+    "pvp_tool_chest", "pvp_rack", "pvp_power_box", "pvp_utility_box", "pvp_propane_tank", "pvp_trash_can*",
+    "pvp_drill_press", "pvp_welding_cart*", "pvp_overhead_crane*",
+]
+[surface.wood]
+names = ["pvp_fest_holz", "pvp_crate", "pvp_militarybox", "pvp_ammo_box"]
+[surface.cloth]
+names = ["pvp_cement_bag", "pvp_trashbag", "pvp_cardboard_box"]
+
+# ---------------- Weapons. Everything is computed by art/lab/pvp/klaenge.py
+[sound.pvp_smg]
+size = 3.2
+vary = 0.8
+[sound.pvp_pistole]
+size = 3.4
+vary = 0.8
+[sound.pvp_flinte]
+size = 5
+vary = 0.8
+[sound.pvp_gewehr]
+size = 6
+vary = 0.6
+[sound.pvp_fern]
+size = 5
+vary = 2
+vary_pitch = 0.05
+[sound.pvp_huelse]
+size = 0.35
+vary = 3
+max = 6
+# The hull of the pump gun: the same, lower and duller
+[sound.pvp_patrone]
+files = ["pvp_huelse"]
+size = 0.3
+volume = -4
+pitch = 0.6
+max = 3
+# What passes the ear: the swing of a blade, much faster
+[sound.pvp_zischen]
+files = ["pvp_hieb"]
+size = 1
+pitch = 1.9
+vary_pitch = 0.08
+every = 0.05
+max = 4
+[sound.pvp_querschlaeger]
+size = 0.8
+vary = 3
+every = 0.15
+max = 3
+[sound.ui_pvp_treffer]
+volume = -3
+[sound.pvp_leer]
+size = 0.35
+[sound.pvp_leder]
+size = 0.4
+vary = 1.5
+[sound.pvp_cloth]
+size = 0.4
+[sound.pvp_magazin_raus]
+size = 0.5
+vary_pitch = 0.03
+[sound.pvp_magazin_rein]
+size = 0.6
+vary_pitch = 0.03
+[sound.pvp_durchladen]
+size = 0.6
+vary_pitch = 0.03
+[sound.pvp_schlitten]
+size = 0.5
+vary_pitch = 0.03
+[sound.pvp_pumpe]
+size = 0.8
+[sound.pvp_patrone_rein]
+size = 0.5
+vary_pitch = 0.04
+[sound.pvp_riegel_auf]
+size = 0.6
+vary_pitch = 0.02
+[sound.pvp_riegel_zu]
+size = 0.6
+vary_pitch = 0.02
+[sound.pvp_ladestreifen]
+size = 0.5
+[sound.pvp_hieb]
+size = 0.6
+vary_pitch = 0.05
+[sound.pvp_schnitt]
+size = 0.9
+vary_pitch = 0.05
+# The name every explosion plays
+[sound.blast]
+files = ["pvp_blast"]
+size = 9
+[sound.pvp_satz]
+size = 0.8
+
+# ---------------- What a bullet sounds like on arrival
+[sound.pvp_treffer_stein]
+size = 0.7
+vary = 2
+vary_pitch = 0.08
+[sound.pvp_treffer_metall]
+size = 1.0
+vary = 2
+vary_pitch = 0.09
+[sound.pvp_treffer_holz]
+size = 0.7
+vary = 2
+vary_pitch = 0.08
+[sound.pvp_treffer_koerper]
+size = 0.8
+vary = 1.5
+vary_pitch = 0.06
+[sound.pvp_granate_stein]
+size = 0.6
+vary_pitch = 0.05
+[sound.pvp_granate_metall]
+size = 0.7
+vary_pitch = 0.05
+[sound.pvp_schritt_blech]
+size = 0.7
+vary = 2
+vary_pitch = 0.05
+[[pair."bullet/*"]]
+sound = "pvp_treffer_stein"
+[[pair."bullet/metal"]]
+sound = "pvp_treffer_metall"
+[[pair."bullet/wood"]]
+sound = "pvp_treffer_holz"
+[[pair."bullet/cloth"]]
+sound = "pvp_treffer_koerper"
+volume = -6
+[[pair."bullet/flesh"]]
+sound = "pvp_treffer_koerper"
+[[pair."blade/*"]]
+sound = "pvp_treffer_stein"
+volume = -4
+[[pair."blade/metal"]]
+sound = "pvp_treffer_metall"
+volume = -3
+[[pair."blade/wood"]]
+sound = "pvp_treffer_holz"
+[[pair."grenade/*"]]
+sound = "pvp_granate_stein"
+[[pair."grenade/metal"]]
+sound = "pvp_granate_metall"
+[[pair."boot/metal"]]
+sound = "pvp_schritt_blech"

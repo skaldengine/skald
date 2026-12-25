@@ -79,7 +79,7 @@ impl Store {
                 let r = Vec3::new(g.size[0], g.size[1], g.radius).length();
                 shown.push((r / l.pos.distance(cam).max(0.1), s));
             }
-            channels |= (l.channels != u8::MAX) as u32;
+            channels |= (l.channels != u8::MAX as u16) as u32;
             first.get_or_insert(s);
             table[s as usize] = g;
             count += 1;

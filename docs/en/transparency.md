@@ -110,7 +110,7 @@ To find a colour, begin with `color` and leave `depth` at the thickness of the t
 
 ### Values to begin with
 
-From the scenes of the game `labor`:
+From the scenes of the game `lab`:
 
 | | |
 |---|---|
@@ -149,7 +149,7 @@ Panes and bottles whose model is listed in [`breakables.toml`](physics.md#panes)
 | Bottle, tumbler | Closed body with an inner and an outer wall | `color`, `depth` about twice the wall |
 | Ice, crystal, cut stone | Closed body | `flaws`, `haze`, for stones `dispersion` and `bounces = 12` |
 
-`scenes/glas.toml` and `scenes/glas_regen.toml` of the game `labor` show all of these.
+`scenes/glas.toml` and `scenes/glas_regen.toml` of the game `lab` show all of these.
 
 ## `veil`
 
@@ -175,7 +175,7 @@ A layer `a` colours the veil. Smoke and cloth are lit by the scene. `dissolve` a
 hero:paint { skin = "ghost", tunic = "ghost" }  -- names of the materials in its model
 ```
 
-Values to begin with, again from `labor`:
+Values to begin with, again from `lab`:
 
 | | |
 |---|---|

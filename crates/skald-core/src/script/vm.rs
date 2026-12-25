@@ -55,7 +55,7 @@ impl Script {
         }
         TOPICS.iter().try_for_each(|register| register(&lua))?;
         let files = Read::default();
-        files::register(&lua, &a.packs, &files)?;
+        files::register(&lua, &a.packs, &a.unsaved, &files)?;
         parts::register(&lua, &a.packs)?;
         // Rechnet mit den Funktionen von `math` und `vector` ohne Umweg, siehe `code`. SKALD_JIT=0 zum Vergleichen
         lua.globals().set_safeenv(true);

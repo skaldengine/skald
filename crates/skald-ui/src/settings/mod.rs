@@ -38,6 +38,8 @@ pub struct Saved {
     /// `keys.dodge` oder `pad.dodge` und die Tasten dazu
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub binds: BTreeMap<String, Vec<String>>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub welcomed: bool,
 }
 impl Saved {
     pub fn is_empty(&self) -> bool {

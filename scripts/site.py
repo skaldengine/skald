@@ -13,6 +13,7 @@ ROOT = Path(__file__).resolve().parent.parent
 REPO = "https://github.com/skaldengine/skald"
 URL = "https://skaldengine.github.io/skald/"
 DOWNLOAD = f"{REPO}/releases/download/v0.2.1/skald-0.2.1-windows-x86_64.zip"
+DRAFTS = {"objects", "screens"}
 NAV = [
     ("Begin", [
         "getting-started", "kinds-of-games", "first-place", "first-3d-game", "first-character", "first-story-game",
@@ -58,7 +59,7 @@ def build(out, media):
     for d in ["fonts", "icon.svg", "logo.svg", "raven.svg", *pages]:
         (shutil.copytree if (site / d).is_dir() else shutil.copy)(site / d, out / d)
     order = [p for _, g in NAV for p in g]
-    have = {p.stem for p in docs.glob("*.md")} - {"screens"}
+    have = {p.stem for p in docs.glob("*.md")} - DRAFTS
     assert have == set(order), f"NAV and docs/en differ: {have ^ set(order)}"
 
     def link(u):

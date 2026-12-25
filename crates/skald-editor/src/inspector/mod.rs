@@ -179,6 +179,7 @@ fn kind_name(i: &Info) -> &'static str {
             "env" => "Light, weather and look",
             "camera" => "Camera at the start",
             "fire" => "The fire of the scene",
+            "key_light" => "Light that follows the figures",
             "physics" => "Rules for loose bodies",
             "traffic" => "Cars on the roads",
             "compute" => "Step with a memory, from a shader of the game",

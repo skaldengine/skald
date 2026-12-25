@@ -180,7 +180,7 @@ The picture is multiplied with the colour of the lamp, so a coloured window want
 
 ## Channels
 
-Numbers from 1 to 8 decide which lamp lights which thing. An entity listens to `channels = [1]` unless it says otherwise, and a lamp without `channels` lights everything. So a rim light for the hero alone has `channels = [2]`, and the hero `channels = [1, 2]`. Lamps with channels still appear in fog. Switch that off with `fog = 0`. Skin and hair always listen to channel 1 only.
+Numbers from 1 to 8 decide which lamp lights which thing. An entity listens to `channels = [1]` unless it says otherwise, and a lamp without `channels` lights everything. So a rim light for the hero alone has `channels = [2]`, and the hero `channels = [1, 2]`. Lamps with channels still appear in fog. Switch that off with `fog = 0`. Skin and hair always listen to channel 1 only. For a light that goes with a figure there is [`[key_light]`](picture.md#key_light-light-that-follows-a-figure).
 
 ```toml
 [[entity]]                      # hears both channels
@@ -315,8 +315,8 @@ What makes light cheap and quiet:
 To judge noise, compare with a picture that is not denoised but averaged over many frames:
 
 ```sh
-skald --game labor shot --scene licht --at 1 -o a.png                    # as the player sees it
-skald --game labor shot --scene licht --at 1 --reference 2000 -o ref.png # the same moment without noise
+skald --game lab shot --scene licht --at 1 -o a.png                    # as the player sees it
+skald --game lab shot --scene licht --at 1 --reference 2000 -o ref.png # the same moment without noise
 ```
 
 In dev mode `skald set quality.reference true` and `skald look --frames 2000` do the same. The average starts again whenever the camera moves.
@@ -378,7 +378,7 @@ curve = "broken"
 
 One strong direction, one warm and one cold colour, darkness between them. A room in which every corner is lit looks flat, however good the lamps are. If a corner is too dark to play in, put a weak lamp there that has a reason: a candle, a gap in the door.
 
-The scene `licht` of the game `labor` in the repository of the engine shows every kind of lamp of this page in one hall, with a stained glass projector, measured profiles and a lantern in the hand.
+The scene `licht` of the game `lab` in the repository of the engine shows every kind of lamp of this page in one hall, with a stained glass projector, measured profiles and a lantern in the hand.
 
 ## Check your lamps
 

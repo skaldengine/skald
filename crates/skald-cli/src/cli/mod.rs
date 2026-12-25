@@ -103,6 +103,9 @@ enum Cmd {
         /// Accept the current pictures as correct
         #[arg(long)]
         accept: bool,
+        /// Compare with the average of so many frames instead, to see what the denoiser gets wrong. 1000 is a good start
+        #[arg(long, value_name = "FRAMES", conflicts_with = "accept", value_parser = clap::value_parser!(u32).range(1..))]
+        reference: Option<u32>,
     },
     /// Say what this computer can do, and write a report for somebody who looks for a mistake on it
     Doctor(doctor::Opts),

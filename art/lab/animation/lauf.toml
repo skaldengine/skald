@@ -1,0 +1,76 @@
+# Long recordings of running for motion matching: forward up to 2.9 m/s, sideways and backward up to 2.1, with every change of pace.
+# Build: skald --game lab import art/lab/animation/lauf.toml   -> tests/lab/motions/lauf.skmo
+# Origin and licences of the sources: LICENCES.md. Look at the result: skald motions lauf/* -o sheet.png
+library = "lauf"
+folder = "cache/art/mocap"
+
+[source.vor_eilig]
+file = "style/Rushed_FR.bvh"
+ref_file = "style/Rushed_ID.bvh"
+ref = 20
+credit = "100STYLE by Mason, Starke, Komura, CC BY 4.0"
+[source.seit_eilig]
+file = "style/Rushed_SR.bvh"
+ref_file = "style/Rushed_ID.bvh"
+ref = 20
+credit = "100STYLE by Mason, Starke, Komura, CC BY 4.0"
+[source.rueck_eilig]
+file = "style/Rushed_BR.bvh"
+ref_file = "style/Rushed_ID.bvh"
+ref = 20
+credit = "100STYLE by Mason, Starke, Komura, CC BY 4.0"
+[source.vor_zornig]
+file = "style/Angry_FR.bvh"
+ref_file = "style/Angry_ID.bvh"
+ref = 15
+credit = "100STYLE by Mason, Starke, Komura, CC BY 4.0"
+[source.seit_zornig]
+file = "style/Angry_SR.bvh"
+ref_file = "style/Angry_ID.bvh"
+ref = 15
+credit = "100STYLE by Mason, Starke, Komura, CC BY 4.0"
+[source.rueck_zornig]
+file = "style/Angry_BR.bvh"
+ref_file = "style/Angry_ID.bvh"
+ref = 15
+credit = "100STYLE by Mason, Starke, Komura, CC BY 4.0"
+[source.seit_ruhig]
+file = "style/Neutral_SR.bvh"
+ref_file = "style/Neutral_ID.bvh"
+ref = 15
+credit = "100STYLE by Mason, Starke, Komura, CC BY 4.0"
+
+[[take]]
+name = "vor_eilig"
+source = "vor_eilig"
+frames = [399, 2724]
+
+[[take]]
+name = "seit_eilig"
+source = "seit_eilig"
+frames = [329, 1673]
+
+[[take]]
+name = "rueck_eilig"
+source = "rueck_eilig"
+frames = [546, 3059]
+
+[[take]]
+name = "vor_zornig"
+source = "vor_zornig"
+frames = [443, 3013]
+
+[[take]]
+name = "seit_zornig"
+source = "seit_zornig"
+frames = [520, 2309]
+
+[[take]]
+name = "rueck_zornig"
+source = "rueck_zornig"
+frames = [440, 3102]
+
+[[take]]
+name = "seit_ruhig"
+source = "seit_ruhig"
+frames = [340, 3066]

@@ -6,7 +6,7 @@ use skald_core::{
     phys::{BoatDesc, PlaneDesc},
     scene::{
         COLUMNS, CamDesc, ChainDesc, ClothDesc, DecalDesc, EffectAt, EntityDesc, FireDesc, IndoorDesc, JointDesc,
-        LightDesc, MistDesc, PhysicsDesc, ScatterDesc, TrafficDesc, VehicleDesc, VolumeDesc,
+        KeyLightDesc, LightDesc, MistDesc, PhysicsDesc, ScatterDesc, TrafficDesc, VehicleDesc, VolumeDesc,
     },
     traverse::{LadderDesc, RopeDesc},
     weather::{SkyDesc, WeatherDesc},
@@ -60,6 +60,7 @@ pub fn defaults(kind: Kind, key: &str) -> &'static Value {
         v.push(("env".into(), plain(&skald_render::Env::default())));
         v.push(("camera".into(), plain(&CamDesc::default())));
         v.push(("fire".into(), plain(&FireDesc::default())));
+        v.push(("key_light".into(), plain(&KeyLightDesc::default())));
         v.push(("compute".into(), plain(&skald_render::ComputeDesc::default())));
         v.push(("screen".into(), plain(&skald_render::ScreenDesc::default())));
         v.push(("physics".into(), plain(&PhysicsDesc::default())));
