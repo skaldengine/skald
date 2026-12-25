@@ -29,9 +29,10 @@ jobs:
         run: |
           cargo build --release --locked --bin native --features jit \
             --config 'profile.release.panic="unwind"'
-          for way in jit plain jit plain; do
-            said=$(target/release/native $way)
-            echo "$way: $said" | tee -a "$GITHUB_STEP_SUMMARY"
+          for way in "jit 0" "plain 0" "jit 1" "plain 1" "jit 1" "plain 1"; do
+            read -r mode threads <<< "$way"
+            said=$(RAYON_NUM_THREADS=$threads target/release/native $mode)
+            echo "$mode, threads $threads: $said" | tee -a "$GITHUB_STEP_SUMMARY"
           done
       - run: bash tests/web/spike.sh
       - name: In Chrome

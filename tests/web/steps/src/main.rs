@@ -13,6 +13,7 @@ fn make(home: &Path, kinds: &[String]) -> Result<()> {
 }
 
 fn play(home: &Path, kind: &str, bot: &str, most: usize) -> Result<Value> {
+    let begun = Instant::now();
     let (root, name) = Workspace::of(home, &home.join("cache/web/games").join(kind));
     let mut a = Assets::open(&root, &name)?;
     let m = a.all_models()?;
@@ -20,6 +21,7 @@ fn play(home: &Path, kind: &str, bot: &str, most: usize) -> Result<Value> {
     a.load_infos(&m)?;
     a.saves = Default::default();
     let mut g = Game::new(&a, "start", Default::default())?;
+    let load = begun.elapsed().as_secs_f64() * 1000.0;
     g.set_bot(&a, Some(bot))?;
     let (mut all, mut settle, mut scene, mut said) = (vec![], SETTLE, String::new(), Value::Null);
     while all.len() < most {
@@ -47,7 +49,7 @@ fn play(home: &Path, kind: &str, bot: &str, most: usize) -> Result<Value> {
     all.sort_by(f64::total_cmp);
     let at = |part: f64| all[((all.len() - 1) as f64 * part) as usize];
     Ok(json!({ "kind": kind, "bot": bot, "steps": all.len(), "said": said, "hands": skald_work::hands(),
-        "mean": sum / all.len() as f64, "p50": at(0.5), "p95": at(0.95), "p99": at(0.99), "worst": at(1.0) }))
+        "load": load, "mean": sum / all.len() as f64, "p50": at(0.5), "p95": at(0.95), "p99": at(0.99), "worst": at(1.0) }))
 }
 
 fn main() -> Result<()> {

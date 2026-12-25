@@ -6,7 +6,13 @@ from pathlib import Path
 PROGRAM = Path(sys.argv[1]).resolve()
 ROUNDS = int(sys.argv[2]) if len(sys.argv) > 2 else 5
 STEPS = 3000
-GAMES = [("topdown2d", "finish"), ("thirdperson", "climb"), ("survival", "keeper"), ("town", "mayor")]
+CLOSE = [("topdown2d", "finish"), ("thirdperson", "climb"), ("survival", "keeper"), ("town", "mayor")]
+MORE = [
+    ("arena", "play"), ("cards", "player"), ("factory", "foreman"), ("firstperson", "run"), ("football", "play"),
+    ("metroidvania", "play"), ("platformer", "play"), ("platformer2d", "finish"), ("puzzle", "solve"),
+    ("racing", "drive"), ("rhythm", "pianist"), ("rpg2d", "play"), ("story", "story"), ("strategy", "command"),
+    ("tactics", "command"), ("topdown", "hold"), ("wildlife", "ranger"),
+]
 HANDS, JIT, RAYON = {"SKALD_HANDS": "0"}, {"SKALD_JIT": "0"}, {"RAYON_NUM_THREADS": "1"}
 WAYS = {
     "normal": ({}, False),
@@ -17,7 +23,8 @@ WAYS = {
     "all three": (HANDS | JIT | RAYON, False),
     "one core": (HANDS | JIT | RAYON, True),
 }
-VALUES = ("mean", "p50", "p95", "p99", "worst")
+FEW = ("normal", "one core")
+VALUES = ("load", "mean", "p50", "p95", "p99", "worst")
 
 
 def play(kind, bot, way):
@@ -31,13 +38,14 @@ def play(kind, bot, way):
 
 
 def main():
-    subprocess.run([PROGRAM, "make", *[k for k, _ in GAMES]], check=True)
+    subprocess.run([PROGRAM, "make", *[k for k, _ in CLOSE + MORE]], check=True)
     rows, everything = [], []
-    for kind, bot in GAMES:
+    for kind, bot in CLOSE + MORE:
         play(kind, bot, "normal")
-        got = {w: [] for w in WAYS}
-        for k in range(ROUNDS):
-            for way in list(WAYS)[:: 1 if k % 2 == 0 else -1]:
+        ways, rounds = (list(WAYS), ROUNDS) if (kind, bot) in CLOSE else (list(FEW), 3)
+        got = {w: [] for w in ways}
+        for k in range(rounds):
+            for way in ways[:: 1 if k % 2 == 0 else -1]:
                 got[way].append(play(kind, bot, way))
                 everything.append({"way": way, "round": k} | got[way][-1])
         for way, runs in got.items():
@@ -49,8 +57,8 @@ def main():
     Path("cache/web").mkdir(parents=True, exist_ok=True)
     Path("cache/web/steps.json").write_text(json.dumps(everything, indent=1), "utf8")
     head = "| Game | Switches | Steps | " + " | ".join(VALUES) + " | Mean compared with normal |"
-    text = "\n".join([f"Milliseconds a step, middle of {ROUNDS} runs, on {os.cpu_count()} cores", "", head,
-                      "|" + "---|" * 9, *rows, ""])
+    text = "\n".join([f"Milliseconds a step, middle of {ROUNDS} runs or 3, on {os.cpu_count()} cores", "", head,
+                      "|" + "---|" * 10, *rows, ""])
     if out := os.environ.get("GITHUB_STEP_SUMMARY"):
         Path(out).open("a", encoding="utf8").write(text)
 
