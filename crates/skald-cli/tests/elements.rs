@@ -109,6 +109,10 @@ fn everything_is_found() {
     Project::cellar("search").run("search.json", &[]);
 }
 #[test]
+fn the_tools_and_layouts_answer_to_their_keys() {
+    Project::cellar("tools").run("tools.json", &[]);
+}
+#[test]
 fn every_panel_shows_what_it_did() {
     Project::new("panels", "story").run("panels.json", &[]);
 }

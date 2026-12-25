@@ -10,7 +10,7 @@
   {"await": "Nothing has changed"},
   {"check": {"element": "The first version", "kind": "row", "inside": "Versions", "open": false}},
   {"file": {"path": ".gitignore", "has": ["/cache", "/dist"]}},
-  {"click": {"element": "crate", "kind": "row", "inside": "Outline"}},
+  {"click": {"element": "crate", "kind": "row", "inside": "Hierarchy"}},
   {"key": "Delete"},
   {"wait": 5},
   {"key": "Ctrl+S"},
@@ -24,7 +24,7 @@
   {"click": "Keep this version"},
   {"await": "Nothing has changed"},
   {"file": {"path": "scenes/start.toml", "lacks": ["name = \"crate\""]}},
-  {"click": {"element": "barrel", "kind": "row", "inside": "Outline"}},
+  {"click": {"element": "barrel", "kind": "row", "inside": "Hierarchy"}},
   {"key": "Delete"},
   {"wait": 5},
   {"click": {"element": "The first version", "kind": "row", "inside": "Versions"}},
@@ -39,6 +39,6 @@
   {"check": {"element": "Before going back to \"The first version\"", "kind": "row", "inside": "Versions"}},
   {"check": {"element": "The crate is gone", "kind": "row", "inside": "Versions"}},
   {"settle": 60},
-  {"check": {"element": "crate", "kind": "row", "inside": "Outline"}},
+  {"check": {"element": "crate", "kind": "row", "inside": "Hierarchy"}},
   {"eval": {"code": "return world:find('crate') ~= nil and world:find('barrel') ~= nil", "is": true}}
 ]
