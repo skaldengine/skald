@@ -4,6 +4,7 @@ mod kind;
 mod scenes;
 
 use super::build;
+use crate::named::Named;
 use crate::{
     action::Action,
     editor::Cx,
