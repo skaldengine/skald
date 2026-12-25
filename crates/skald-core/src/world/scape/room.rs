@@ -58,7 +58,7 @@ impl Scape {
 impl World {
     fn houses(&self) -> Vec<House> {
         let one = |e: &crate::world::Entity| {
-            let fixed = e.visible && e.char.is_none() && e.held.is_none() && !e.is_child();
+            let fixed = e.visible && e.char.is_none() && e.held.is_none() && !self.is_carried(e.id);
             let firm = e.body.as_ref().is_some_and(|b| b.on && b.mass <= 0.0);
             // Straßen, Mauern und Zäune des Landes räumen selbst
             if !fixed || !firm || e.tags.iter().any(|t| t == "land") {
@@ -142,6 +142,47 @@ fn lots(c: &Country, all: &[House]) -> Vec<Lot> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{
+        assets::{Assets, Height},
+        scene::{ColliderDesc, EntityDesc, SceneDesc},
+    };
+    use skald_asset::MeshInfo;
+
+    #[test]
+    fn a_house_in_a_folder_makes_room_and_one_on_a_cart_does_not() {
+        let a = Assets::bare();
+        let files = [
+            (
+                "lands/clearing.toml",
+                "size = 64\nbase = 2\n[[ground]]\nname = \"meadow\"\n[[biome]]\nfile = \"grove\"\n",
+            ),
+            ("biomes/grove.toml", "[[plant]]\nname = \"fir\"\nmodels = [\"fir\"]\nspacing = 3\nfar = 2000\n"),
+        ];
+        for (name, text) in files {
+            let f = a.game.join(name);
+            std::fs::create_dir_all(f.parent().unwrap()).unwrap();
+            std::fs::write(f, text).unwrap();
+        }
+        let mut w = World::new(&a, "bare", SceneDesc::default(), 7).unwrap();
+        w.height = Some(Arc::new(Height::of_land(a.land("clearing").unwrap())));
+        w.scape = Scape::new(w.height.as_ref());
+        let info = MeshInfo { min: Vec3::new(-5.0, 0.0, -5.0), max: Vec3::new(5.0, 4.0, 5.0), ..Default::default() };
+        w.models.insert("house".into(), Arc::new(info));
+        let mut spawn = |model: &str, mass: f32| {
+            let collider = Some(ColliderDesc { shape: "box".into(), size: vec![5.0; 3], ..Default::default() });
+            w.spawn(&EntityDesc { model: model.into(), pos: Vec3::Y * 2.0, mass, collider, ..Default::default() })
+        };
+        let (house, cart) = (spawn("house", 0.0).unwrap(), spawn("", 50.0).unwrap());
+        let folder = w.add("", "");
+        let mut missing = |up: Option<u32>| {
+            w.hang_in_place(house, up).unwrap();
+            w.make_room(true);
+            w.scape.as_ref().unwrap().built.clone()
+        };
+        let (top, inside, carried) = (missing(None), missing(Some(folder)), missing(Some(cart)));
+        assert!(top.len() > 3, "{} plants make room", top.len());
+        assert!(inside == top && carried.is_empty(), "{} and {} plants make room", inside.len(), carried.len());
+    }
     #[test]
     fn a_house_knows_its_walls() {
         // Um 90 Grad gedreht: lang von Nord nach Süd

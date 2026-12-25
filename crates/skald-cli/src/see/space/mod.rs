@@ -199,7 +199,9 @@ impl Body {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::see::find::{Ground, stand::floats};
     use glam::{Quat, Vec3};
+    use skald_core::scene::{ColliderDesc, EntityDesc, SceneDesc};
     fn at(id: u32, p: Vec3, s: f32) -> Body {
         let m = Mat4::from_scale_rotation_translation(Vec3::splat(s), Quat::from_rotation_y(0.4), p);
         Body::new(id, Arc::new(shape::tests::cube(0.5)), m)
@@ -214,5 +216,32 @@ mod tests {
         assert!((s.bodies[1].distance(Vec3::new(0.0, 5.0, 0.0), 2.0).unwrap() - 0.5).abs() < 1e-4);
         assert_eq!(s.near(Vec3::new(-0.1, 0.8, -0.1), Vec3::new(0.1, 3.0, 0.1)), [0]);
         assert_eq!(s.body(5), Some(1));
+    }
+    #[test]
+    fn what_floats_in_a_folder_is_reported_and_what_is_carried_is_not() {
+        let dir = std::env::temp_dir().join(format!("skald-floats-{}", std::process::id()));
+        let font = r#"{"x0":0,"y0":0,"h":1,"glyphs":{}}"#;
+        let game = "title = \"t\"\nstart = \"s\"\n";
+        for (f, t) in [("games/t/game.toml", game), ("games/t/materials.toml", ""), ("cache/cooked/font.json", font)] {
+            std::fs::create_dir_all(dir.join(f).parent().unwrap()).unwrap();
+            std::fs::write(dir.join(f), t).unwrap();
+        }
+        let a = Assets::open(&skald_core::files::Workspace::flat(dir.clone()), "t").unwrap();
+        let mut w = World::new(&a, "s", SceneDesc::default(), 7).unwrap();
+        let mut spawn = |name: &str, mass: f32| {
+            let collider = Some(ColliderDesc { shape: "box".into(), size: vec![0.5; 3], ..Default::default() });
+            let pos = Vec3::Y * 4.0;
+            w.spawn(&EntityDesc { name: name.into(), pos, mass, collider, ..Default::default() }).unwrap()
+        };
+        let (lamp, folder, cart) = (spawn("lamp", 0.0), spawn("folder", 0.0), spawn("cart", 5.0));
+        let space = Space::of(vec![at(lamp, Vec3::Y * 4.0, 1.0)], None);
+        let mut found = |up: u32| -> Vec<(&'static str, u32)> {
+            w.hang_in_place(lamp, Some(up)).unwrap();
+            let g = Ground { w: &w, space: &space, moving: &BTreeSet::new() };
+            floats(&g).iter().map(|f| (f.kind, f.thing)).collect()
+        };
+        assert_eq!(found(folder), [("floats", lamp)]);
+        assert!(found(cart).is_empty());
+        std::fs::remove_dir_all(dir).ok();
     }
 }
