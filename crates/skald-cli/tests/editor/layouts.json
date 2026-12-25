@@ -1,6 +1,7 @@
 [
-  { "settle": 900 }, { "wait": 10 },
-  { "run": "window.reset" }, { "wait": 5 }, { "click": "crystal" }, { "wait": 5 },
+  { "wait": 60 },
+  { "run": "window.reset" }, { "wait": 5 },
+  { "click": { "element": "crystal", "kind": "row", "inside": "Hierarchy" } }, { "wait": 5 },
   { "see": "Hierarchy" }, { "see": "Scene" }, { "see": "Inspector" },
   { "shot": "cache/editor/test/layout_default.png" },
   { "run": "window.side_by_side" }, { "wait": 10 },
@@ -10,7 +11,7 @@
   { "see": "Hierarchy" }, { "see": "Scene" }, { "see": "Inspector" },
   { "shot": "cache/editor/test/layout_small.png" },
   { "run": "window.reset" }, { "wait": 5 },
-  { "click": "Object" }, { "wait": 5 }, { "see": "Empty object" },
+  { "click": { "element": "Object", "kind": "button" } }, { "wait": 5 }, { "see": "Empty object" },
   { "shot": "cache/editor/test/menu_object.png" },
   { "key": "Escape" }, { "wait": 5 },
   { "run": "window.settings" }, { "wait": 10 }, { "see": "Profile" },

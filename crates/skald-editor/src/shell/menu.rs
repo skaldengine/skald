@@ -7,7 +7,7 @@ use crate::{
     theme::{self, icons},
     toast::Tone,
 };
-use egui::{Button, RichText, Ui};
+use egui::{Button, RichText, ScrollArea, Ui};
 use serde_json::json;
 
 const MENUS: &[&str] = &["File", "Edit", "Object", "Component", "View", "Tools", "Window", "Help"];
@@ -17,13 +17,19 @@ pub fn bar(ui: &mut Ui, cx: &mut Cx) {
         ui.menu_button(*name, |ui| {
             ui.set_min_width(230.0);
             let own = targets().map(|t| (t.menu().into_owned(), t));
-            let list: Vec<(String, Target)> = own.filter(|(m, _)| m.split('/').next() == Some(*name)).collect();
-            items(ui, cx, name, &list);
-            match *name {
-                "Component" => components(ui, cx),
-                "Window" => windows(ui, cx),
-                _ => {}
+            let mut list: Vec<(String, Target)> = own.filter(|(m, _)| m.split('/').next() == Some(*name)).collect();
+            if *name == "Object" {
+                list.sort_by_key(|(_, t)| t.rank());
             }
+            let high = (ui.ctx().content_rect().height() - 64.0).max(120.0);
+            ScrollArea::vertical().max_height(high).show(ui, |ui| {
+                items(ui, cx, name, &list);
+                match *name {
+                    "Component" => components(ui, cx),
+                    "Window" => windows(ui, cx),
+                    _ => {}
+                }
+            });
         });
     }
 }

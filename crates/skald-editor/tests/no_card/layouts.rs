@@ -1,5 +1,5 @@
 use super::Hand;
-use skald_editor::egui::{Rect, pos2, vec2};
+use skald_editor::egui::{Event, Modifiers, MouseWheelSource, MouseWheelUnit, Rect, TouchPhase, pos2, vec2};
 
 const SIZES: [([u32; 2], f32); 3] = [([1366, 768], 1.0), ([1920, 1080], 1.0), ([1920, 1080], 1.5)];
 const LAYOUTS: [&str; 3] = ["window.reset", "window.side_by_side", "window.small"];
@@ -56,4 +56,32 @@ fn a_window_fills_the_screen_and_goes_back() {
     assert!(h.sees("Hierarchy") && !h.sees("Inspector"));
     h.key("Shift+Space");
     assert!(h.sees("Hierarchy") && h.sees("Inspector"));
+}
+#[test]
+fn the_object_menu_begins_with_an_empty_object_and_fits_the_smallest_window() {
+    let mut h = at([1366, 768], 1.0);
+    h.click("Object");
+    let [first, second, files, last] =
+        ["Empty object", "Empty child", "New file", "Align with the view"].map(|t| h.at(t).y);
+    assert!(first < second && second < files && files < last);
+    assert!(first < h.at("New model from stock").y && last < 768.0);
+    assert!(!h.sees("New quest"), "files belong into a menu of their own");
+    let files = h.at("New file");
+    h.events.push(Event::PointerMoved(files));
+    h.frames(30);
+    assert!(h.sees("New quest") && h.sees("New sound from stock"));
+}
+#[test]
+fn a_menu_that_is_higher_than_the_window_can_be_scrolled() {
+    let mut h = at([1366, 400], 1.0);
+    h.click("Window");
+    let list = h.at("Layouts") + vec2(0.0, 120.0);
+    h.events.push(Event::PointerMoved(list));
+    for _ in 0..40 {
+        let (unit, delta, phase) = (MouseWheelUnit::Line, vec2(0.0, -3.0), TouchPhase::Move);
+        let (source, modifiers) = (MouseWheelSource::Wheel, Modifiers::NONE);
+        h.events.push(Event::MouseWheel { unit, delta, phase, source, modifiers });
+        h.frames(2);
+    }
+    assert!(!h.sees("Layouts"));
 }

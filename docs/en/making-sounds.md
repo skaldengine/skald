@@ -51,7 +51,7 @@ skald sound new step --like steps                     # steps on twelve grounds 
 skald sound new theme --like adventure                # music for calm and for the fight
 ```
 
-The [editor](editor.md#sound) has the same under *Object, New sound from stock …*.
+The [editor](editor.md#sound) has the same under *Object → New file → New sound from stock …*.
 
 ## What arrives in the game
 
