@@ -1,7 +1,4 @@
-"""Alle Oberflächen von Skald/Winterwacht, komplett aus Mathematik erzeugt (keine Fotos, keine KI-Bilder). Jeder
-Satz: Farbe, Höhe, Normale, Verdeckung/Rauheit/Metall, optional Maske. Alles kachelt nahtlos."""
-
-import leise  # zuerst: stellt ein, wie viel gerechnet wird, bevor numpy geladen ist
+import leise
 
 from .muster import F, Tile, lerp, rng01, st
 from .speichern import OUT, save, srgb

@@ -1,5 +1,3 @@
-//! Nachladen neben dem laufenden Spiel: eigener Befehlspuffer und fester Zwischenspeicher für einen Hintergrund-Thread.
-//! Mit `calm` geht je gezeichnetem Bild nur ein Stück auf die Karte, damit kein Bild darauf warten muss.
 use super::{Buffer, Gpu, Image, ImageDesc, Use, gpu_location_transit};
 use crate::cmd::{ANY, SIDE, transition_on};
 use anyhow::Result;
@@ -9,25 +7,19 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// Größtes Stück, das auf einmal kopiert wird
 const PIECE: usize = 8 << 20;
 
 pub struct Loader {
     pub gpu: Arc<Gpu>,
-    /// Zwischen zwei Stücken ein Bild abwarten
     pub calm: bool,
-    /// Was gerade geladen wird, für die Suche nach Rucklern
     pub what: String,
     pool: vk::CommandPool,
     cmd: vk::CommandBuffer,
     fence: vk::Fence,
-    /// Entsteht mit dem ersten Stück
     staging: Option<Buffer>,
 }
-// Der Zwischenspeicher gehört nur diesem Loader, und der gehört immer nur einem Thread
 unsafe impl Send for Loader {}
 
-/// Ein Stück eines Bildes: Mip, erste Zeile, Zeilen, Bereich in den Daten
 struct Strip {
     mip: u32,
     y: u32,
@@ -54,18 +46,15 @@ impl Loader {
         }
     }
 
-    /// Zwischenspeicher anlegen, falls er gerade fehlt
     fn unpack(&mut self) -> Result<()> {
         if self.staging.is_none() {
             self.staging = Some(self.gpu.buffer("loader staging", PIECE as u64, gpu_location_transit())?);
         }
         Ok(())
     }
-    /// Länger nichts zu tun: den Zwischenspeicher zurückgeben. Alles Kopierte ist längst angekommen
     pub fn rest(&mut self) {
         self.staging.take().into_iter().for_each(|b| self.gpu.destroy_buffer(b));
     }
-    /// GPU-Buffer mit Startinhalt.
     pub fn buffer(&mut self, name: &str, data: &[u8]) -> Result<Buffer> {
         self.unpack()?;
         let b = self.gpu.gpu_buffer(name, data.len() as u64)?;
@@ -76,7 +65,6 @@ impl Loader {
         }
         Ok(b)
     }
-    /// Mehrere Stücke an ihre Plätze in einem Buffer, möglichst alle auf einmal. Keines darf größer als 8 MB sein
     pub fn fill(&mut self, parts: &[(vk::Buffer, u64, &[u8])]) -> Result<()> {
         self.unpack()?;
         let mut rest = parts;
@@ -97,7 +85,6 @@ impl Loader {
         }
         Ok(())
     }
-    /// Mehrere Buffer mit Startinhalt. Kleine reisen zusammen
     pub fn buffers(&mut self, name: &str, all: &[&[u8]]) -> Result<Vec<Buffer>> {
         self.unpack()?;
         let mut out = Vec::with_capacity(all.len());
@@ -129,18 +116,15 @@ impl Loader {
         }
         Ok(out)
     }
-    /// Sofort freigeben: nur, was kein Bild je sah
     pub fn free(&self, b: Buffer) {
         self.gpu.free_buffer(b);
     }
-    /// Fertiges Bild. `offsets`: Beginn jeder Mip-Stufe in den Daten
     pub fn image(&mut self, d: &ImageDesc, data: &[u8], offsets: &[u64]) -> Result<Image> {
         self.unpack()?;
         let img = self.gpu.image(d)?;
         let all = strips(&img, data.len(), offsets);
         let mut rest = &all[..];
         while !rest.is_empty() {
-            // Kleine Stufen reisen zusammen
             let (mut n, mut sum) = (0, 0);
             while n < rest.len() && (n == 0 || sum + rest[n].len <= PIECE) {
                 sum += rest[n].len.next_multiple_of(16);
@@ -173,7 +157,6 @@ impl Loader {
         }
         Ok(img)
     }
-    /// Befehle abschicken, warten, und danach dem Spiel ein Bild lang die Karte lassen.
     pub fn run(&self, f: impl FnOnce(&ash::Device, vk::CommandBuffer)) -> Result<()> {
         let d = &self.gpu.dev;
         let before = self.gpu.frame.load(Ordering::Relaxed);
@@ -217,7 +200,6 @@ impl Loader {
             self.gpu.load_side().iter().for_each(|o| o.arrived(sent));
         }
         crate::mark("copying to the graphics card", self.what.as_str(), begin, 0);
-        // Zeichnet gerade niemand, geht es bald weiter
         let t = Instant::now();
         while self.calm && self.gpu.frame.load(Ordering::Relaxed) == before && t.elapsed() < Duration::from_millis(12) {
             std::thread::sleep(Duration::from_micros(500));
@@ -242,16 +224,13 @@ impl Drop for Loader {
     }
 }
 
-/// Alle Stufen in Streifen zerlegen, von denen jeder in den Zwischenspeicher passt.
 fn strips(img: &Image, total: usize, offsets: &[u64]) -> Vec<Strip> {
-    // BC-Formate liegen in Blöcken zu 4×4 Punkten
     let block = if (131..=146).contains(&img.format.as_raw()) { 4 } else { 1 };
     let mut out = vec![];
     for (m, o) in offsets.iter().enumerate() {
         let (from, end) = (*o as usize, offsets.get(m + 1).map_or(total, |o| *o as usize));
         let h = (img.size[1] >> m).max(1);
         let lines = h.div_ceil(block);
-        // Kleine Stufen sind auf 16 Bytes aufgefüllt und werden nie geteilt
         if end - from <= PIECE || img.size[2] > 1 {
             out.push(Strip { mip: m as u32, y: 0, rows: h, from, len: end - from });
             continue;

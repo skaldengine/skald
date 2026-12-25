@@ -1,8 +1,5 @@
--- Bewegungen der Kamera als Funktion der Zeit. `at(t)` gibt ein Bild zurück: Ort, Blickziel, Winkel, Schärfe. Wer es
--- zeigt, kann vorher noch etwas daran ändern oder zwei Bilder ineinander übergehen lassen.
 local M = {}
 
--- Was die Kamera gerade zeigt
 function M.now()
     return {
         pos = cam.pos, target = cam.target, fov = cam.fov, roll = cam.roll,
@@ -15,10 +12,8 @@ function M.show(p)
     if p.focus then cam.focus = p.focus end
     if p.sway then cam.sway = p.sway end
 end
--- Schärferinge drehen nach dem Kehrwert der Entfernung
 function M.pull(a, b, k) return 1 / lerp(1 / math.max(a, 0.02), 1 / math.max(b, 0.02), k) end
 
--- Bild zwischen a und b. Der Blick schwenkt gleichmäßig, auch wenn die Blickziele verschieden weit weg sind
 function M.mix(a, b, q)
     if q >= 1 then return b end
     local p, dir = table.clone(b), a.target - a.pos
@@ -31,12 +26,10 @@ function M.mix(a, b, q)
     if a.sway then p.sway = lerp(a.sway, b.sway or 0, q) end
     return p
 end
--- Auf dem Weg von `from` (ein Bild mit `t` und `s` Sekunden) zu p. Das zweite: angekommen
 function M.back(from, p, dt)
     from.t += dt
     local q = smooth(from.t / math.max(from.s, 0.001))
     local m = M.mix(from, p, q)
-    -- Am Ziel gilt genau, was vor der Fahrt galt
     if q >= 1 then
         m = table.clone(p)
         m.aperture = p.aperture or from.rest or from.aperture
@@ -45,8 +38,6 @@ function M.back(from, p, dt)
     return m, q >= 1
 end
 
--- Glatte Kurve durch Werte zu festen Zeiten (natürlicher kubischer Spline): kein Ruck, weder im Tempo noch in der
--- Beschleunigung
 function M.spline(t, y)
     local n = #t
     if n < 2 then
@@ -75,7 +66,6 @@ function M.spline(t, y)
     end
 end
 
--- Fahrt so weit um `mid` drehen, bis nichts mehr zwischen Kamera und Geschehen steht.
 local function open_view(p0, p1, mid)
     local best, low = 0, math.huge
     local turn = function(p, a)
@@ -100,13 +90,11 @@ local function open_view(p0, p1, mid)
     return turn(p0, best), turn(p1, best)
 end
 
--- Von A nach B: { from, to, look, look_to, fov, fov_to, time, linear, clear, roll, aperture, focus, pull }.
--- `look` und `focus` sind Stellen, Dinge oder Funktionen
 function M.line(s)
     local p0, p1 = s.from or cam.pos, s.to or s.from or cam.pos
     local l0, l1 = s.look, s.look_to or s.look
     local f0, f1 = s.fov or cam.fov, s.fov_to or s.fov or cam.fov
-    local last = {} -- wo ein Ding zuletzt war, falls es während der Fahrt verschwindet
+    local last = {}
     local at = function(l)
         if type(l) == "function" then return l() end
         if type(l) ~= "userdata" then return l end
@@ -143,7 +131,6 @@ local function track(keys, name, make)
 end
 local function vec(p) return if type(p) == "table" then v3(p[1], p[2], p[3]) else p end
 local function num(v) return v end
--- Nennt b etwas nicht, bleibt es wie in a
 local function mix(a, b, k)
     if b == nil then return a end
     if type(a) == "number" then return a + (b - a) * k end
@@ -155,8 +142,6 @@ local function mix(a, b, k)
     return o
 end
 local function stay(v, to) return if type(v) == "table" then to(vec(v)) else v end
--- Ziele, die sich bewegen, liegen auf keiner festen Kurve: Zwischen zweien geht es weich vom einen zum anderen.
--- `find` macht aus dem Namen eines Dings eine Funktion, `blend` mischt zwei Werte
 local function chase(keys, name, find, blend, to)
     local list, moves = {}, false
     for _, k in keys do
@@ -185,7 +170,6 @@ local function sharp(a, b, k, pos)
     return if b then M.pull(far(a), far(b), k) else far(a)
 end
 
--- Der jetzige Blick als erster Punkt eines Flugs. Der Blickpunkt liegt so weit weg wie beim ersten gegebenen Punkt
 local function from_here(keys)
     local first, far = keys[1], 10
     if first.pos and first.look and type(first.look) ~= "string" then far = dist(vec(first.pos), vec(first.look)) end
@@ -196,8 +180,6 @@ local function from_here(keys)
     end
     return all
 end
--- Flug durch viele Punkte. o.cut = false mit einem ersten Punkt nach t = 0: vom jetzigen Blick aus. o.find: macht aus
--- einem Namen in `look` oder `focus` eine Stelle, o.to: rechnet Punkte in die Welt um
 function M.flight(keys, o)
     if o.cut == false and keys[1].t > 0 then keys = from_here(keys) end
     local to = o.to or function(p) return p end
@@ -231,7 +213,6 @@ function M.flight(keys, o)
                 sway = if sway then math.max(sway(t), 0) else nil,
             }
         end,
-        -- Was sonst noch an den Punkten hängt. `last`: Zeit des vorigen Aufrufs, zu Beginn -1
         side = function(t, last)
             for n, l in env do
                 local i = 1

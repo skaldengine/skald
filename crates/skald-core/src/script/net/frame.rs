@@ -1,4 +1,3 @@
-//! Wann in einem Bild was an der Reihe ist: Meldungen, dann die Figuren der Spieler, dann das Skript wie immer.
 use super::{
     super::{
         R, Script,
@@ -17,11 +16,9 @@ use crate::net::Deed;
 use anyhow::{Context, Result};
 use mlua::{Function, IntoLua, MultiValue, Value};
 
-/// So viele Meldungen in einem Bild sind keine Absicht mehr
 const FLOOD: usize = 20_000;
 
 impl Script {
-    /// Vor dem Skript
     pub fn net_begin(&self, n: &SharedNet, w: &Shared) -> Result<()> {
         let _call = self.watch.call();
         n.borrow_mut().before(&mut w.borrow_mut());
@@ -30,7 +27,6 @@ impl Script {
         self.walk(n, w).map_err(clean)?;
         self.deliver(n).map_err(clean)
     }
-    /// Nach dem Skript: Was es geändert und geschickt hat, erfährt es noch im selben Bild
     pub fn net_end(&self, n: &SharedNet) -> Result<()> {
         let _call = self.watch.call();
         self.deliver(n).map_err(clean)
@@ -46,7 +42,6 @@ impl Script {
             n.borrow_mut().moved(j, &mut w.borrow_mut());
         }
     }
-    /// Ein Schritt im Modell `rollback`: Nur wohin sagt das Skript hier, gegangen wird mit allen anderen
     pub fn net_turn(&self, n: &SharedNet, w: &Shared, t: u32) -> Result<()> {
         let _call = self.watch.call();
         n.borrow_mut().turn(&mut w.borrow_mut(), t);
@@ -62,7 +57,6 @@ impl Script {
         }
         self.deliver(n).map_err(clean)
     }
-    /// Alles, was dieses Skript sich gemerkt hat
     pub fn net_heap(&self) -> Result<Heap> {
         let roots = self.lua.create_table().and_then(|t| {
             t.push(self.lua.globals())?;
@@ -109,7 +103,6 @@ impl Script {
         };
         let watches = |k: usize| n.borrow().is_watcher(k);
         match d {
-            // Wer zusieht, will keine Figur und fehlt niemandem
             Deed::Join(k) if watches(k) => f.call(("watch", sit(k)?)),
             Deed::Join(k) => {
                 f.call::<()>(("join", sit(k)?))?;
@@ -120,7 +113,6 @@ impl Script {
             Deed::Back(k) => f.call(("back", sit(k)?)),
             Deed::Leave(k, why, serial) => {
                 let p = who(lua, k, serial)?;
-                // Das Skript räumt seine Figur vielleicht gleich weg, und in `leave` ändert es noch, was von ihm bleibt
                 let figure = n.borrow().known(k, serial).and_then(|p| p.figure);
                 let spot = lasting::spot(lua, n, figure);
                 let told = if watches(k) {

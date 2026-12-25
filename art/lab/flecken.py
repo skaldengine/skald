@@ -1,7 +1,3 @@
-"""Grasbüschel und Kräuter aus dem Lager zu Flecken von gut einem Meter zusammengefasst: dichter Bewuchs mit wenigen
-Dingen in der Szene. python art/lab/flecken.py      vorher: python art/lab/lager.py --scans
--> cache/lager/models/{wiese0,wiese1,wiese2,hoch0,hoch1,kraut0,kraut1}.skraw"""
-
 import sys
 from pathlib import Path
 
@@ -19,7 +15,6 @@ TEILE = {}
 
 
 def lade(name):
-    """Ort, Normale, uv, Farbe, Dreiecke, Material je Dreieck, Namen der Materialien"""
     p = LAGER / "models" / f"{name}.skraw"
     if not p.exists():
         sys.exit(f"{p} fehlt. Zuerst: python art/lab/lager.py --scans")

@@ -1,13 +1,9 @@
-//! Den Stand aller Körper festhalten und zurückholen, damit ein Spiel ein paar Schritte zurückspulen kann.
 use super::{Contact, Moved, Moving, Phys, cart::Cart, flesh::Flesh, heap::Heap, hull::Hull, joint};
 use crate::apace::{CROWD, Later, both};
 use glam::Vec3;
 use rapier3d::prelude::*;
 use std::collections::{BTreeMap, HashMap};
 
-/// Stand in einem Augenblick. Rechnet man von hier aus weiter, kommt immer dasselbe heraus. Nicht dabei sind die Formen
-/// der Modelle, die sich nie ändern, und was Wasser noch neu abtasten muss: Es spult nicht mit zurück, erfährt aber, wo
-/// es noch einmal nachsehen muss.
 #[derive(Clone)]
 pub struct Kept {
     heavy: Later<Heavy>,
@@ -29,7 +25,6 @@ pub struct Kept {
     heaps: BTreeMap<(u32, u32), Heap>,
     flesh: BTreeMap<u32, Flesh>,
     shaken: Vec<(Vec3, Vec3)>,
-    /// Was das Netz der Wege noch nicht weiß
     stirred: Option<Vec<Moving>>,
     heard: Vec<Contact>,
     moved: Vec<Moved>,
@@ -38,9 +33,7 @@ pub struct Kept {
     gravity: Vec3,
     told: u64,
 }
-/// So viele Änderungen an Festem bleiben gemerkt, weit mehr als in ein paar Schritten geschehen
 const PAST: usize = 4096;
-/// Was mit der Zahl der Körper wächst: etwa 4 kB je Körper
 struct Heavy {
     islands: IslandManager,
     broad: BroadPhaseBvh,
@@ -69,18 +62,14 @@ impl Clone for Heavy {
     }
 }
 impl Phys {
-    /// Ab hier wird vielleicht zurückgespult: Jedes Bild muss auch beim zweiten Mal auf das letzte Bit gleich ausgehen
     pub fn begin_round(&mut self) {
         self.again = true;
     }
-    /// Rapier behält die Reihenfolge, in der es Gelenke löst, solange sie noch geht, und die hängt von früher ab. Wer
-    /// zurückspult, hat kein Früher: Er stellt sie in jedem Bild neu auf. Eine Nummer, die es nicht gibt, genügt dafür
     pub(super) fn forget_order(&mut self) {
         if self.again {
             let _ = self.w.impulse_joints.get_unknown_gen_mut(u32::MAX);
         }
     }
-    /// Etwas Festes kam, ging oder zog um: Wasser, Wege und was darauf steht, sehen dort nach
     pub(super) fn mark(&mut self, id: u32, low: Vec3, high: Vec3) {
         self.touched.push((low, high));
         self.shaken.push((low, high));
@@ -95,7 +84,6 @@ impl Phys {
             self.told += 1;
         }
     }
-    /// Was sich seit `told` änderte, ist nun doch nicht geschehen: Wer nicht mit zurückspult, sieht noch einmal nach
     fn untell(&mut self, told: u64) {
         let new = (self.told.saturating_sub(told) as usize).min(self.past.len());
         let mut all: BTreeMap<u32, (Vec3, Vec3)> = BTreeMap::new();
@@ -139,7 +127,6 @@ impl Phys {
             told: self.told,
         }
     }
-    /// Zurück zu einem gemerkten Stand. Er bleibt erhalten und lässt sich mehrmals holen
     pub fn go_back(&mut self, k: &Kept) {
         let (k, w) = (k.clone(), &mut self.w);
         let mut h = k.heavy;
@@ -158,7 +145,6 @@ impl Phys {
         (self.moved, self.rolled, self.span) = (k.moved, k.rolled, k.span);
         (self.rules.gravity, self.shaken, self.stirred) = (k.gravity, k.shaken, k.stirred);
         self.dozing.clear();
-        // Was der Löser und die Suche nach schnellen Körpern sich gemerkt haben, gehört zu dem, was nun nie geschah
         let pool = w.thread_pool();
         w.physics_pipeline = PhysicsPipeline::new();
         w.set_thread_pool(pool);
@@ -222,15 +208,12 @@ mod tests {
         p.go_back(&kept);
         let told: Vec<u32> = p.take_touched().iter().map(|t| t.0).collect();
         assert_eq!((told, p.touched.len()), (vec![4], 2));
-        // Beim nächsten Mal ist seitdem nichts geschehen
         let kept = p.keep();
         p.touched.clear();
         p.go_back(&kept);
         assert!(p.touched.is_empty() && p.take_touched().is_empty());
         assert!(p.rock(1).is_some() && p.rock(3).is_none());
     }
-    /// Ketten, die in einen Haufen fallen. Was nach dem Festhalten geschah, darf keine Spur hinterlassen: Dort reißt ein
-    /// Gelenk, ein Körper verschwindet und einer kommt dazu
     #[test]
     fn chains_go_on_the_same_whatever_happened_in_between() {
         let mut p = Phys::default();

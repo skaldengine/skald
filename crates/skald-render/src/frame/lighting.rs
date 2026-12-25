@@ -1,5 +1,3 @@
-//! Licht mit Strahlen: Lichtgitter, erste Wahl der Lampen, dann Sonne, Lampen, Umgebung und Spiegelungen, noch
-//! verrauscht.
 use super::{Ctx, glass::Glass};
 use crate::{Quality, lamps::Store};
 use anyhow::Result;
@@ -9,17 +7,12 @@ use skald_gpu::{Cmd, Extra, Gpu, Image, Kind, Pipe, PipeDesc, Pipelines, vk};
 pub struct Lighting {
     first: Pipe,
     pipe: Pipe,
-    /// `pipe` und `sparse` mit allem, was Glas und Aufkleber an Strahlen ändern. Ohne sie zahlt niemand dafür
     clear: [Pipe; 2],
     pub(crate) lamps: Store,
-    /// Weniger als ein Strahl je Punkt
     sparse: Pipe,
-    /// Mehrere, ohne und mit Glas. Gebaut wird das erst, wenn es jemand einstellt
     many: [Pipe; 2],
-    /// Dasselbe Licht wie `pipe` mit einer Strahlen-Pipeline, wo sie eingeschaltet ist
     rays: Pipe,
 }
-/// Adressen und Nummern, wie `Push` in lamp_first.slang und rt.slang sie erwartet
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct Push {
@@ -53,7 +46,6 @@ impl Lighting {
             rays: pl.add(PipeDesc { name: "lighting_rays", file, entries, kind: Kind::Rays { depth: 1 } }),
         })
     }
-    /// Welche Fassung zu diesen Einstellungen gehört. `clear`: Glas oder Aufkleber ändern das Licht
     fn fit(&self, q: &Quality, clear: bool) -> Pipe {
         match clear {
             clear if q.samples > 1 => self.many[clear as usize],
@@ -62,16 +54,12 @@ impl Lighting {
             false => self.pipe,
         }
     }
-    /// Alles, was mit diesen Einstellungen drankommen kann
     pub fn wanted(&self, q: &Quality, clear: bool) -> impl Iterator<Item = Pipe> + use<> {
         [Some(self.fit(q, false)), clear.then(|| self.fit(q, true))].into_iter().flatten()
     }
-    /// Was für die übrigen Einstellungen einspringt, solange ihre Fassung noch entsteht
     pub fn rare(&self) -> impl Iterator<Item = Pipe> + use<> {
         std::iter::once(self.clear[0])
     }
-    /// `visible`: Liste der gezeichneten Cluster. `glass`: ob es Glas oder Aufkleber gibt. `was`: Tiefe des
-    /// letzten Bildes ohne Bilder, die in der Welt stehen
     pub fn record(&self, cmd: &mut Cmd, x: &Ctx, q: &Quality, visible: u64, glass: &Glass, was: &Image) {
         let (t, cur, old) = (x.t, x.cur, x.old);
         let last_hdr = glass.clean(x).unwrap_or(&t.hdr[old]);
@@ -89,7 +77,6 @@ impl Lighting {
             was,
             &t.hist[old][2],
         ];
-        // `now` lebt nur in diesem Bild, `last` trägt die Wahl ins nächste
         let [now, last] = [t.pool[0].addr, t.pool[1].addr];
         let plain = q.reference as u32;
         cmd.anew(&t.noisy.each_ref()).sampled(&g).storage(&t.noisy.each_ref());

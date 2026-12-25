@@ -1,5 +1,3 @@
-"""Alle Klänge und die Musik von Winterwacht, komplett berechnet. Ausgabe: cache/art/sounds/*.wav"""
-
 from .werkzeug import (
     OUT,
     R,

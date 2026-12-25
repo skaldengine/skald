@@ -1,4 +1,3 @@
-//! Köpfe nach dem Laden: Jeder weiß noch, was er wusste, und niemand merkt etwas zum zweiten Mal.
 mod hilfe;
 
 use hilfe::{game, run};
@@ -30,7 +29,6 @@ what = "play"
 sends = "ping"
 when = ["combat"]
 "#;
-/// Zählt, was der Kopf meldet, und kann fragen, wie es ihm geht
 const SCRIPT: &str = r#"
 ai = require("skald/ai")
 n = { spotted = 0, death = 0, ["ai:fallen"] = 0, ["ai:level"] = 0 }
@@ -41,7 +39,6 @@ function of(name) return ai.of(world:find(name)) end
 function knows(name) return world:find(name):knows(world:find("hero")) end
 "#;
 
-/// Wie ein geschriebener und wieder geladener Spielstand
 fn again(g: &mut Game, a: &Assets) -> Game {
     g.eval("emit('saving', {})").unwrap();
     let store = g.world.borrow_mut().kept(true);
@@ -85,14 +82,12 @@ fn minds_go_on_after_loading() {
         assert!((was..was + 0.3).contains(&now), "{code}: {was} became {now}");
     }
     assert_eq!(text(g, "knows('guard').pos.z"), "4");
-    // Noch einmal gespeichert, bevor jemand nachgesehen hat: Nichts geht verloren
     let mut soon = again(g, a);
     let mut late = again(&mut soon, a);
     for g in [&mut soon, &mut late] {
         run(g, a, 6);
         assert_eq!(text(g, "of('guard').level .. of('guard').data.coins"), "combat3");
     }
-    // Der Tote liegt schon da, der dritte weiß von nichts
     assert_eq!(text(g, "of('fallen').gone and of('fallen'):dead() and of('fallen').f.state"), "tot");
     assert_eq!(text(g, "of('idler').level == 'calm' and knows('idler') == nil and of('idler').f.hp"), "50");
     run(g, a, 30);
@@ -101,7 +96,6 @@ fn minds_go_on_after_loading() {
     assert_eq!(text(g, "store._minds == nil"), "true");
 }
 
-/// Köpfe gehören zum Augenblick. Wer eine Szene neu betritt, trifft sie ahnungslos an
 #[test]
 fn a_new_game_starts_without_memories() {
     let a = fort("koepfe_neu");
@@ -110,14 +104,12 @@ fn a_new_game_starts_without_memories() {
     g.eval("world:find('guard'):tell(world:find('hero'), nil, 1)").unwrap();
     run(&mut g, &a, 60);
     g.eval("emit('saving', {})").unwrap();
-    // Nur der Inhalt, nicht der Augenblick: So beginnt die Szene von vorn
     let store = g.world.borrow_mut().kept(false);
     let mut g = Game::new(&a, "s", store).unwrap();
     run(&mut g, &a, 30);
     assert_eq!(text(&mut g, "of('guard').level == 'calm' and knows('guard') == nil"), "true");
 }
 
-/// Wer mit seiner Zone geht und wiederkommt, ist derselbe: verletzt, wenn er es war, und tot, wenn er tot war
 #[test]
 fn minds_come_back_with_their_zone() {
     let world = r#"
@@ -131,7 +123,6 @@ near = 60
 [[entity]]
 name = "hero"
 "#;
-    // Alles außer dem Helden steht in der Zone
     let yard = &SCENE[SCENE.rfind("[[entity]]\nname = \"guard\"").unwrap()..];
     let files = [
         ("scenes/s.toml", world),
@@ -144,11 +135,9 @@ name = "hero"
     run(&mut g, &a, 5);
     g.eval("of('guard').f.hp = 20 of('guard').data.coins = 3 of('fallen').f.hp = 0").unwrap();
     run(&mut g, &a, 60);
-    // Ein Sprung der Kamera: Die Zone geht und kommt sofort
     g.eval("cam.pos = v3(400, 2, 0)").unwrap();
     run(&mut g, &a, 30);
     assert_eq!(text(&mut g, "world:find('guard') == nil and #ai.list == 0"), "true");
-    // Auch ein Spielstand aus der Ferne vergisst sie nicht
     let mut far = again(&mut g, &a);
     for g in [&mut g, &mut far] {
         g.eval("cam.pos = v3(0, 2, 0)").unwrap();

@@ -1,4 +1,3 @@
-//! Zwei Leute vor einem Bildschirm in einem Spiel über das Netz: eine Welt, zwei Figuren, beide gehen sofort los.
 use super::{NET, SCENE, SCRIPT};
 use super::{Party, hilfe, opts, run, say, world_of};
 
@@ -7,7 +6,6 @@ whom = 0
 net.on("cheer", function() whom = net.hearer and net.hearer.id end)
 net.on("denied", function(n, why) table.insert(log, `denied {n} {why}`) end)
 "#;
-/// Die Tastatur geht vor, der Controller zurück
 const BOT: &str = r#"
 return function() return { y = 1, keys = { y = 1 }, pad1 = { y = -1 } } end
 "#;
@@ -36,7 +34,6 @@ fn two_people_at_one_computer_join_a_server() {
     let both = "return #net.persons, net.person(2).id, net.person(2).figure ~= nil, #world:all('player')";
     assert_eq!(say(&mut p.guests[0], both), "2 3 true 3");
     assert_eq!(say(&mut p.guests[1], "return #net.persons, #world:all('player')"), "1 3");
-    // Jeder mit seinem Gerät, und beide sind hier schon weiter als beim Server
     p.guests[0].game.set_bot(&a, Some("paar")).unwrap();
     run(&mut p, &a, 1.5);
     let far = |m: &mut super::Member, k: usize| {
@@ -51,7 +48,6 @@ fn two_people_at_one_computer_join_a_server() {
         let (there, here) = (far(&mut p.host, k), far(&mut p.guests[0], k));
         assert!((there - here).abs() < 0.05, "{k}: {there} {here}");
     }
-    // Eine Nachricht an ihn kommt zu ihm, eine an alle nur einmal vor diesen Bildschirm
     say(&mut p.host, "net.send_to(net.players[3], 'cheer', 'psst')");
     run(&mut p, &a, 1.0);
     assert_eq!(say(&mut p.guests[0], "return whom, log[#log]"), "3 psst nil nil");
@@ -60,12 +56,10 @@ fn two_people_at_one_computer_join_a_server() {
     run(&mut p, &a, 1.0);
     let count = "local n = 0; for _, l in log do if l == 'hello nil nil' then n += 1 end end; return n, whom";
     assert_eq!(say(&mut p.guests[0], count), "1 1");
-    // Er selbst kann auch etwas sagen
     say(&mut p.host, "net.on('throw', function(p) thrower = p.name end)");
     say(&mut p.guests[0], "net.send_as(net.person(2), 'throw', v3(0, 1, 0))");
     run(&mut p, &a, 1.0);
     assert_eq!(say(&mut p.host, "return thrower"), "Anna");
-    // Die nächste Szene
     say(&mut p.host, "world:load('zwei')");
     run(&mut p, &a, 4.0);
     assert_eq!(say(&mut p.guests[0], both), "2 3 true 3");
@@ -73,7 +67,6 @@ fn two_people_at_one_computer_join_a_server() {
     run(&mut p, &a, 1.0);
     assert_eq!(say(&mut p.host, "return #net.players, #world:all('player'), log[#log]"), "2 2 leave Anna left");
     assert_eq!(say(&mut p.guests[0], "return #net.persons, #world:all('player')"), "1 2");
-    // Legt der erste auf, geht der zweite mit, und hier spielen beide weiter
     say(&mut p.guests[0], SIT);
     run(&mut p, &a, 3.0);
     say(&mut p.guests[0], "net.leave()");
@@ -104,7 +97,6 @@ fn at_home_everybody_has_a_place_of_their_own() {
     hilfe::run(&mut g, &a, 3);
     assert_eq!(g.eval("return #net.players, #world:all('player'), #net.persons").unwrap(), "1 1 1");
 }
-/// Auf dem Platz dessen, der ging, sitzt der Nächste. Wer den Alten meint, trifft nicht ihn
 #[test]
 fn who_left_is_not_the_next_one_in_this_seat() {
     let a = world("netz_paar_platz", NET);

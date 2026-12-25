@@ -1,4 +1,3 @@
-# Eingebaute Reifen. grip: Reibung bei normaler Last auf trockenem Asphalt, wet und loose: Anteil davon auf anderem Grund.
 [road]
 grip = 1.13
 peak = [8.0, 0.11]
@@ -107,7 +106,6 @@ wet = 0.74
 loose = 0.9
 spring = 950
 roll = 0.007
-# Für Motorräder: runder Querschnitt, deshalb hält er in jeder Schräglage gleich
 [bike]
 grip = 1.32
 peak = [6.5, 0.11]
@@ -121,7 +119,6 @@ loose = 0.85
 spring = 95
 roll = 0.014
 round = 1.0
-# Schmal, hart aufgepumpt, rund wie der eines Motorrads
 [bicycle]
 grip = 0.98
 peak = [6.5, 0.10]
@@ -135,7 +132,6 @@ loose = 0.8
 spring = 55
 roll = 0.005
 round = 1.0
-# Eine Kette: Stollen im Boden, auf Asphalt nur Gummipolster. Rollt schwer und trägt überall
 [belt]
 grip = 0.78
 peak = [12.0, 0.14]

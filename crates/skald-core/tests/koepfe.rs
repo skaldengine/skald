@@ -1,5 +1,3 @@
-//! Verhalten aus Textdateien, soweit es ohne Figur und ohne Wegenetz auskommt: Vorbilder, Bausteine, Bedingungen,
-//! Fehlermeldungen. Alles andere prüft der Testspieler `ki` im Labor.
 #[allow(dead_code)]
 mod hilfe;
 
@@ -63,7 +61,6 @@ fn a_mind_builds_on_another() {
     run(&mut g, &a, 1);
 }
 
-/// Ein Ding aus der Szene, das nur aus Bausteinen besteht: ruft alle halbe Sekunde, wenn der Schalter an ist
 #[test]
 fn blocks_run_under_their_conditions() {
     let scene = r#"
@@ -98,7 +95,6 @@ fn blocks_run_under_their_conditions() {
     run(&mut g, &a, 60);
     assert_eq!((n(&mut g, "pings"), n(&mut g, "world:find('beacon').team")), ("0".into(), "sea".into()));
     assert!(n(&mut g, "ai.who('beacon').options[1].why").contains("lamp is off"));
-    // Datei und Zeile: Beide Regeln nennen ihre, und von der, die läuft, steht sie auch oben
     let at =
         "local t = {} for _, o in ai.who('beacon').options do t[o.name] = o.at end return t.call .. ' ' .. t.night";
     assert_eq!(g.eval(at).unwrap(), "minds/beacon.toml:2 minds/beacon.toml:8");
@@ -115,7 +111,6 @@ fn blocks_run_under_their_conditions() {
     assert_eq!(n(&mut g, "ai.of(world:find('beacon')) == nil and #ai.list == 0"), "true");
 }
 
-/// Kämpfer werden über ein Verzeichnis gefunden. Es muss auch stimmen, wenn jemand die Liste selbst ändert
 #[test]
 fn fighters_are_found_whatever_happens_to_the_list() {
     let s = r#"
@@ -138,7 +133,6 @@ fn fighters_are_found_whatever_happens_to_the_list() {
     run(&mut g, &a, 1);
 }
 
-/// Drei wollen zuschlagen, zwei dürfen, und ein Schlag dauert länger, als eine Marke ohne Nachfragen gilt
 #[test]
 fn a_turn_lasts_as_long_as_the_blow() {
     let one = |n: u32| format!("[[entity]]\nname = \"m{n}\"\n");
@@ -197,7 +191,6 @@ fn mistakes_in_minds_name_the_file() {
     }
 }
 
-/// Ein Gegner, der mitten im Ablauf verschwindet, bricht das Spiel nicht ab. Ein Fehler im Skript tut es weiterhin
 #[test]
 fn a_foe_may_vanish_at_any_moment() {
     let s = r#"

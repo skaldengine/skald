@@ -1,22 +1,16 @@
-//! Umbau: Teile und Abstimmung sind Änderungen an der fertigen Beschreibung eines Autos. Danach wird sie geprüft wie eine
-//! Datei, und die Physik rechnet mit dem Ergebnis, ohne etwas von Teilen zu wissen.
 use super::{CarDesc, TyreDesc, finite};
 use anyhow::{Context, Result, bail, ensure};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use toml::{Table, Value};
 
-/// Gilt für beide Achsen: `axles.spring` meint `front.spring` und `rear.spring`
 const BOTH: &str = "axles.";
 
-/// Ein Teil oder ein Regler. Schlüssel sind Wege in der Datei des Autos, etwa `engine.torque`
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Tune {
     pub set: BTreeMap<String, Value>,
-    /// Mal so viel. Bei `[[U/min, Nm], …]` nur die zweite Spalte, bei einer Liste jede Zahl
     pub scale: BTreeMap<String, f32>,
-    /// So viel dazu, mit denselben Regeln
     pub add: BTreeMap<String, f32>,
 }
 impl Tune {
@@ -25,7 +19,6 @@ impl Tune {
     }
 }
 
-/// Die Tabelle, in der das letzte Stück des Wegs steht, und dieses Stück
 fn walk<'a, 'b>(t: &'a mut Table, path: &'b str) -> Result<(&'a mut Table, &'b str)> {
     let Some((first, rest)) = path.split_once('.') else { return Ok((t, path)) };
     let known = t.keys().cloned().collect::<Vec<_>>().join(", ");
@@ -34,7 +27,6 @@ fn walk<'a, 'b>(t: &'a mut Table, path: &'b str) -> Result<(&'a mut Table, &'b s
         _ => bail!("'{first}' is no table of a car. There are: {known}"),
     }
 }
-/// Beide Achsen oder nur der eine Weg
 fn paths(path: &str) -> Vec<String> {
     match path.strip_prefix(BOTH) {
         Some(rest) => vec![format!("front.{rest}"), format!("rear.{rest}")],
@@ -52,7 +44,6 @@ fn change(v: &mut Value, f: &dyn Fn(f64) -> f64) -> Result<()> {
     let Value::Array(all) = v else { bail!("is not a number") };
     for v in all {
         match v {
-            // Eine Kurve: Die erste Spalte ist die Drehzahl
             Value::Array(pair) if pair.len() == 2 => change(&mut pair[1], f)?,
             v => change(v, f)?,
         }
@@ -73,14 +64,12 @@ fn each(t: &mut Table, all: &BTreeMap<String, f32>, f: fn(f64, f64) -> f64) -> R
 }
 
 impl CarDesc {
-    /// Der Wert an einem Weg, etwa `front.spring`. Was es bei diesem Auto nicht gibt, ist ein Fehler
     pub fn value(&self, path: &str) -> Result<Value> {
         let mut t = Table::try_from(self).context("the car cannot be read")?;
         let (t, last) = walk(&mut t, path)?;
         let known = t.keys().cloned().collect::<Vec<_>>().join(", ");
         t.get(last).cloned().with_context(|| format!("{path} does not exist. There are: {known}"))
     }
-    /// Dasselbe Auto mit diesen Änderungen, der Reihe nach. `tyres` liefert Reifen des Spiels nach Namen
     pub fn tuned(&self, all: &[Tune], tyres: &dyn Fn(&str) -> Option<Table>) -> Result<(Self, [TyreDesc; 2])> {
         let mut t = Table::try_from(self).context("the car cannot be changed")?;
         for c in all {
@@ -96,7 +85,6 @@ impl CarDesc {
         finite(&t)?;
         let d: Self = Value::Table(t).try_into()?;
         d.check()?;
-        // Hülle, Dinge und Zahl der Räder stehen schon in der Welt
         let shell = |d: &Self| (d.size, d.clearance, d.wheelbase, d.model.clone(), d.lean.is_some(), d.belts.clone());
         let things = d.part == self.part && d.wiper == self.wiper && d.cabin == self.cabin && d.lamps == self.lamps;
         ensure!(

@@ -1,20 +1,15 @@
-//! Was in einer 2D-Szene fest ist, so wie es die Physik kennt: Kacheln, Schrägen, Böden, die nur von oben tragen, und
-//! die Körper der Dinge.
 use crate::{theme, viewport::Proj};
 use egui::{Painter, Pos2, Shape, Stroke, pos2, vec2};
 use glam::Vec2;
 use skald_core::{scene::flat2d::solid::Solid, world::World};
 
-/// Mehr Flächen auf einmal liest niemand
 const MOST: usize = 4000;
 
-/// `lo`, `hi`: was gerade zu sehen ist
 pub fn draw(g: &Painter, p: &Proj, w: &World, lo: Vec2, hi: Vec2) {
     let Some(f) = &w.flat else { return };
     for s in f.stage.solids.near(lo, hi).iter().take(MOST) {
         one(g, p, s);
     }
-    // Körper bewegen sich, sie stehen nicht im Raster
     for (a, b) in w.entities.iter().filter_map(|e| e.box2()).filter(|(a, b)| b.cmpge(lo).all() && a.cmple(hi).all()) {
         let ring = [a, Vec2::new(b.x, a.y), b, Vec2::new(a.x, b.y)];
         let ring: Option<Vec<Pos2>> = ring.iter().map(|v| p.at(v.extend(0.0))).collect();
@@ -29,7 +24,6 @@ fn one(g: &Painter, p: &Proj, s: &Solid) {
         g.add(Shape::convex_polygon(ring, ink.gamma_multiply(0.22), Stroke::new(1.0, ink.gamma_multiply(0.8))));
         return;
     }
-    // Von unten geht man hindurch: nur die Oberkante ist kräftig, Pfeile zeigen den Weg
     g.add(Shape::convex_polygon(ring, ink.gamma_multiply(0.08), Stroke::NONE));
     let top = |x: f32| p.at(Vec2::new(x, s.top(x)).extend(0.0));
     let (Some(a), Some(b)) = (top(s.min.x), top(s.max.x)) else { return };

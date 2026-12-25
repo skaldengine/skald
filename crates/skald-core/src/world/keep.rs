@@ -1,6 +1,3 @@
-//! Den Stand der Welt festhalten und zurückholen: Rechnen alle Mitspieler dasselbe Spiel, muss es ein paar Schritte
-//! zurückkönnen. Teilchen, Klang und Oberfläche gehören nicht dazu, sie ändern nichts am Spiel. Gerechnetes Wasser
-//! und nachgeladene Zonen bleiben, wie sie sind.
 use super::{
     CHAR, Entity, Sight, Tree, World, Yard,
     decals::Thrown,
@@ -27,14 +24,12 @@ use skald_render::{Camera, Env};
 use skald_work::gather;
 use std::collections::BTreeMap;
 
-/// Womit die Runde begann. Was seitdem niemand anfasste, steht noch genauso da und wird nicht jedes Mal kopiert
 pub struct Base {
     all: Vec<Entity>,
     next: u32,
     tree: Tree,
 }
 impl Base {
-    /// Wer sich von selbst bewegt oder seit Beginn der Runde angefasst wurde
     fn moves(&self, e: &Entity, touched: bool) -> bool {
         let busy = e.char.is_some() || e.rope.is_some() || e.boat.is_some();
         busy || touched || e.id >= self.next || e.body.as_ref().is_some_and(|b| b.mass > 0.0)
@@ -43,7 +38,6 @@ impl Base {
         self.all.binary_search_by_key(&id, |e| e.id).ok().map(|k| &self.all[k])
     }
 }
-/// Dinge, die heute anders dastehen können als zu Beginn der Runde. Ohne Runde: alle
 fn moving<'a>(all: &'a Things, base: Option<&'a Base>) -> impl Iterator<Item = &'a Entity> {
     let mut k = 0;
     std::iter::from_fn(move || {
@@ -52,7 +46,6 @@ fn moving<'a>(all: &'a Things, base: Option<&'a Base>) -> impl Iterator<Item = &
         Some(&all[i])
     })
 }
-/// Das erste davon ab dieser Stelle
 fn next_moving(all: &Things, base: Option<&Base>, mut from: usize) -> Option<usize> {
     let Some(b) = base else { return (from < all.len()).then_some(from) };
     loop {
@@ -63,14 +56,12 @@ fn next_moving(all: &Things, base: Option<&Base>, mut from: usize) -> Option<usi
         from = i + 1;
     }
 }
-/// Dinge kopieren, viele auf mehreren Kernen. Die Reihenfolge bleibt
 fn copy(many: bool, all: &[&Entity]) -> Vec<Entity> {
     match many {
         true => gather(all.len(), 64, |r, out| out.extend(all[r].iter().map(|e| (*e).clone()))),
         false => all.iter().map(|e| (*e).clone()).collect(),
     }
 }
-/// Felder, die einfach kopiert werden
 macro_rules! plain {
     ($($f:ident: $t:ty,)*) => {
         struct Plain { $($f: $t,)* }
@@ -90,7 +81,6 @@ plain! {
     store: Map<String, Value>, next: u32, weather: Weather, seat_last: [Bits; SEATS.len()],
 }
 pub struct Kept {
-    /// Nummern von … bis …, die es gab
     runs: Vec<(u32, u32)>,
     tree: Option<Tree>,
     things: Later<Vec<Entity>>,
@@ -113,14 +103,11 @@ pub struct Kept {
     rooted: Option<Rooted>,
     dug: Option<std::sync::Arc<skald_land::Dug>>,
     water: basin::Kept,
-    /// Was Skripte und die Uhr an der Szene ändern
     scene: (Env, Option<SkyDesc>, Option<FireDesc>),
     flat: Option<flat::Kept>,
 }
 impl World {
-    /// Ab hier wird festgehalten, wer sich ändert, und nichts hängt mehr davon ab, wohin die Kamera dieses Spielers sieht
     pub fn begin_round(&mut self) {
-        // Was am Netz der Wege noch fehlt, ist auf jedem Rechner etwas anderes
         self.settle_nav();
         self.entities.begin_round();
         self.phys.begin_round();
@@ -132,11 +119,9 @@ impl World {
             );
         }
     }
-    /// Dinge, die heute anders dastehen können als zu Beginn der Runde. Ohne Runde: alle
     pub(super) fn moving(&self) -> impl Iterator<Item = &Entity> {
         moving(&self.entities, self.base.as_deref())
     }
-    /// Von hier wird gemessen, was fern genug ist, um es grob zu rechnen. In einer Runde ist nichts fern
     pub(crate) fn eye(&self, p: glam::Vec3) -> glam::Vec3 {
         match &self.base {
             Some(_) => p,
@@ -144,8 +129,6 @@ impl World {
             None => self.eye_near(p),
         }
     }
-    /// Hier ist man, wenn es für alle derselbe Ort sein muss: Wo die Kamera steht, ist in einer Runde bei jedem anders.
-    /// Dann gilt die Figur, die es am längsten gibt
     pub(crate) fn common_eye(&self) -> glam::Vec3 {
         match &self.base {
             Some(_) => self.entities.of(CHAR).next().map_or(glam::Vec3::ZERO, |e| e.pos),
@@ -187,11 +170,9 @@ impl World {
             flat: self.flat.as_ref().map(|p| p.keep()),
         }
     }
-    /// Alle Dinge wie damals. `things` sind Abbilder derer, die sich bewegten
     fn put_things(&mut self, k: &Kept, things: Vec<Entity>, many: bool) {
         let mut gone = Later::new(many, vec![]);
         if self.entities.runs() == k.runs {
-            // Keines kam dazu, keines ging: nur zurückstellen, was sich bewegt
             let (mut lost, mut from) = (vec![], 0);
             while let Some(i) = next_moving(&self.entities, self.base.as_deref(), from) {
                 from = i + 1;
@@ -226,7 +207,6 @@ impl World {
             } else if let Some((e, m)) = old.filter(|(e, m)| base.is_none_or(|b| !b.moves(e, touched(*m)))) {
                 self.entities.push_as(e, m);
             } else if let Some(e) = base.and_then(|b| b.find(id)) {
-                // Damals hatte es noch niemand angefasst
                 self.entities.push(e.clone());
             }
         }

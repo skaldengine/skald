@@ -1,4 +1,3 @@
-//! Raytracing-Netze verformbarer Figuren: jedes Bild angepasst oder neu gebaut.
 use super::{Accel, BlasGeo};
 use crate::{Buffer, Cmd, Gpu};
 use anyhow::Result;
@@ -10,17 +9,13 @@ const DYNAMIC: vk::BuildAccelerationStructureFlagsKHR = vk::BuildAccelerationStr
 );
 
 impl Gpu {
-    /// BLAS für verformbare Netze: wird jeden Frame mit [`Cmd::build_dynamic`] angepasst.
     pub fn dynamic_blas(&self, g: &BlasGeo) -> Result<Accel> {
         self.accel_new(vk::AccelerationStructureTypeKHR::BOTTOM_LEVEL, &[g.vk()], g.tris, DYNAMIC)
     }
 }
 
 impl Cmd {
-    /// Der dritte Wert je Eintrag: ganz neu bauen. Sonst nur anpassen, das kostet einen Bruchteil,
-    /// setzt aber einen früheren Bau voraus und wird bei großen Bewegungen mit der Zeit ungenauer.
     pub fn build_dynamic(&self, items: &[(&Accel, BlasGeo, bool)], scratch: &Buffer) {
-        // Was nicht auf einmal in den Zwischenspeicher passt, läuft in mehreren Schüben
         let (al, base) = (self.gpu.limits.scratch_align, scratch.addr.next_multiple_of(self.gpu.limits.scratch_align));
         let mut rest = items;
         if !items.is_empty() {

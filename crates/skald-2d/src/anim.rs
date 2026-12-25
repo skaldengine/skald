@@ -1,15 +1,11 @@
-//! Eine Bewegung abspielen und melden, was dabei geschieht.
 use crate::Clip;
 
-/// Wo ein Bild gerade in seiner Bewegung steht
 #[derive(Clone, Debug, PartialEq)]
 pub struct Player {
     pub clip: usize,
-    /// Das wievielte Bild der Bewegung, und wie lange es schon zu sehen ist
     pub frame: usize,
     pub t: f32,
     pub speed: f32,
-    /// Am Ende angekommen und stehen geblieben
     pub done: bool,
     fresh: bool,
 }
@@ -17,18 +13,15 @@ impl Player {
     pub fn new(clip: usize) -> Self {
         Self { clip, frame: 0, t: 0.0, speed: 1.0, done: false, fresh: true }
     }
-    /// Wechseln. Läuft sie schon, läuft sie weiter, außer mit `again`
     pub fn play(&mut self, clip: usize, again: bool) {
         if clip != self.clip || again || self.done {
             *self = Self { speed: self.speed, ..Self::new(clip) };
         }
     }
-    /// Ans Ende springen, ohne etwas zu melden
     pub fn finish(&mut self, clips: &[Clip]) {
         self.frame = clips.get(self.clip).map_or(0, |c| c.frames.len().saturating_sub(1));
         (self.t, self.done, self.fresh) = (0.0, true, false);
     }
-    /// An diese Sekunde der Bewegung springen. Was dabei übergangen wird, meldet sich nicht
     pub fn seek(&mut self, clips: &[Clip], at: f32) {
         let Some(c) = clips.get(self.clip).filter(|c| !c.is_empty()) else { return };
         let (len, last) = (c.len(), c.frames.len() - 1);
@@ -41,23 +34,19 @@ impl Player {
         (self.t, self.done) = (at, false);
         self.fresh &= self.frame == 0;
     }
-    /// Bliebe bei jedem weiteren Schritt dasselbe Bild zu sehen, ohne dass sich etwas meldet?
     pub fn is_still(&self, clips: &[Clip]) -> bool {
         let one = |c: &Clip| c.frames.len() < 2 && !c.once && c.events.is_empty();
         !self.fresh && (self.done || self.speed <= 0.0 || clips.get(self.clip).is_none_or(one))
     }
-    /// Zelle des Bogens, die gerade zu sehen ist
     pub fn cell(&self, clips: &[Clip]) -> u32 {
         clips.get(self.clip).and_then(|c| c.frames.get(self.frame)).map_or(0, |f| f.0)
     }
-    /// Zeit seit dem Anfang der Bewegung
     pub fn time(&self, clips: &[Clip]) -> f32 {
         clips
             .get(self.clip)
             .map_or(0.0, |c| c.frames[..self.frame.min(c.frames.len())].iter().map(|f| f.1).sum::<f32>())
             + self.t
     }
-    /// `dt` weiter. `on` bekommt den Namen der Bewegung und jedes Ereignis, am Ende einer einmaligen `"end"`
     pub fn step(&mut self, clips: &[Clip], dt: f32, mut on: impl FnMut(&str, &str)) {
         let Some(mut c) = clips.get(self.clip) else { return };
         self.frame = self.frame.min(c.frames.len() - 1);
@@ -71,7 +60,6 @@ impl Player {
             return;
         }
         self.t += dt * self.speed.max(0.0);
-        // Eine lange Pause des Rechners darf nicht hundert Runden nachholen
         for _ in 0..64 {
             let len = c.frames[self.frame].1;
             if self.t < len {

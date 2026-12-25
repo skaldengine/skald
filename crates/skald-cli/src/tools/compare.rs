@@ -1,4 +1,3 @@
-//! `skald compare`: feste Ansichten aus `pictures.toml` mit den gespeicherten Bildern vergleichen.
 use crate::{
     engine::{Engine, Img, measure::measure},
     see::judge::judge,
@@ -7,13 +6,11 @@ use crate::{
 use anyhow::Result;
 use skald_core::files::Workspace;
 
-/// Rückgabe: alle Bilder stimmen
 pub fn compare(root: &Workspace, game: &str, accept: bool, only: Option<&str>, validate: bool) -> Result<bool> {
     let mut e = Engine::headless(root, game, None, [1280, 720], validate)?;
     let gold = e.a.game.join("pictures");
     let mut good = true;
     for p in &views::some(&e.a, only)? {
-        // Ein Bild, das nicht zustande kommt, hält die anderen nicht auf
         let (img, eye) = match p.shoot(&mut e) {
             Ok(x) => x,
             Err(x) => {
@@ -23,7 +20,6 @@ pub fn compare(root: &Workspace, game: &str, accept: bool, only: Option<&str>, v
             }
         };
         let ms = measure(&mut e, &eye, 20)?.total;
-        // Die Prüfschicht bremst, ihre Zeiten sagen nichts
         let slow = !validate && p.max_ms > 0.0 && ms > p.max_ms;
         let note = if slow { format!(", too slow: limit {} ms", p.max_ms) } else { String::new() };
         good &= !slow;

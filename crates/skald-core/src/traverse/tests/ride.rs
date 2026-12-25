@@ -1,4 +1,3 @@
-//! An etwas, das fährt.
 use super::Probe;
 
 #[test]
@@ -16,7 +15,6 @@ fn what_moves_carries_those_who_hang_on_it() {
     }
     assert!((at.x - from.x - 2.4).abs() < 0.05 && (at.y - from.y).abs() < 0.03, "{from} {at} {:?}", p.seen);
     p.clean();
-    // Wer loslässt, behält den Schwung
     p.l.eval(drive);
     p.run(1.0 / 60.0, "", "drop = true,");
     let far = p.run(0.3, "", "");

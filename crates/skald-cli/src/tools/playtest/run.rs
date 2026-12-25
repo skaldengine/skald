@@ -1,4 +1,3 @@
-//! Ein Lauf: ein Spiel, ein Testspieler, ein Aufpasser. Gleicher Same, gleicher Lauf.
 use super::{
     cover::Cover,
     detect::Watch,
@@ -16,7 +15,6 @@ use std::{
     time::Instant,
 };
 
-/// Abstand der Samen, wenn ein Lauf neu beginnt
 const AGAIN: u64 = 1_000_000;
 
 pub struct Order<'a> {
@@ -24,9 +22,7 @@ pub struct Order<'a> {
     pub seed: u64,
     pub style: Style,
     pub scene: &'a str,
-    /// Sekunden Spielzeit
     pub time: f32,
-    /// Luau vor dem ersten Bild und nach jedem Szenenwechsel, für `--vary`
     pub before: Option<String>,
     pub variant: String,
     pub past: &'a Cover,
@@ -35,13 +31,9 @@ pub struct Order<'a> {
 #[serde(rename_all = "lowercase")]
 pub enum Outcome {
     Won,
-    /// Alle Ziele erreicht
     Goals,
-    /// Zeit um
     Time,
-    /// Wegen eines Befunds abgebrochen
     Broken,
-    /// Das Spiel hat sich beendet
     Quit,
 }
 pub struct Run {
@@ -58,17 +50,13 @@ pub struct Run {
     pub deaths: Vec<(String, glam::Vec3, f32)>,
     pub hurt: f32,
     pub healed: f32,
-    /// So viel Leben hatte der Gegner im besten Versuch noch, 0 bis 1
     pub foe: Option<f32>,
-    /// Ziel → Sekunde, in der es erreicht war
     pub goals: BTreeMap<String, f32>,
-    /// Rechenzeit je Bild ohne Zeichnen, Millisekunden: Mitte, 99 %, längstes und wo das war
     pub cost: [f32; 3],
     pub slow: (String, f32),
     pub secs: f32,
 }
 
-/// Wer im Titelbild auf „Beenden“ gerät, fängt mit anderem Zufall noch einmal an: davon lernt niemand etwas
 pub fn run(a: &Assets, plan: &Plan, o: &Order, seat: &mut Seat) -> Run {
     let mut seed = o.seed;
     loop {
@@ -81,7 +69,6 @@ pub fn run(a: &Assets, plan: &Plan, o: &Order, seat: &mut Seat) -> Run {
 }
 fn attempt(a: &Assets, plan: &Plan, o: &Order, seat: &mut Seat) -> Run {
     let begun = Instant::now();
-    // Jeder mit eigenen Spielständen, sonst setzt einer das Spiel des anderen fort
     let mut a = a.clone();
     a.saves = Default::default();
     let a = &a;
@@ -90,7 +77,6 @@ fn attempt(a: &Assets, plan: &Plan, o: &Order, seat: &mut Seat) -> Run {
     let mut cost = vec![];
     let mut slow = (String::new(), 0.0, 0.0f32);
     let mut game = None;
-    // Auch ein Absturz ist ein Ergebnis
     let end = catch_unwind(AssertUnwindSafe(|| {
         play(a, plan, o, &mut game, (&mut p, &mut s, &mut watch, &mut cover), &mut |ms, s| {
             seat.loaded();
@@ -101,7 +87,6 @@ fn attempt(a: &Assets, plan: &Plan, o: &Order, seat: &mut Seat) -> Run {
         })
     }));
     let mut fail = |kind, text: String| {
-        // Die erste Zeile sagt, was los ist, und macht zwei gleiche Fehler vergleichbar
         let about = text.lines().next().unwrap_or("").to_string();
         let (scene, at, frame, t) = (s.scene.clone(), s.pos, s.frame, s.t);
         watch.found.push(Finding { kind, scene, at, hero: at, text, frame, show: frame, t, about });
@@ -155,12 +140,10 @@ fn play(
     while s.t < o.time {
         let new = g.world.borrow().scene_name.clone();
         if new != scene {
-            // Jede Szene hat ihre eigenen Skripte und damit ihre eigenen Zahlen
             scene = new;
             varied = false;
         }
         if let Some(c) = o.before.as_ref().filter(|_| !varied || s.frame % 30 == 0) {
-            // Nach dem Neustart einer Szene ist die Marke weg, dann gilt es von vorn. Nur was wirkt, wird aufgezeichnet
             varied = true;
             if g.script.ask(c)? == true {
                 g.replay.evals.push((g.replay.frames.len(), c.clone()));
@@ -185,7 +168,6 @@ fn play(
             p.style.died();
         }
         for e in w.witness.iter().flatten() {
-            // Wer ihn trifft, ist ein Gegner, auch wenn ihn niemand genannt hat
             if let skald_core::world::Event::Hit { entity, target, .. } = e
                 && Some(*target) == s.hero
                 && *entity != *target

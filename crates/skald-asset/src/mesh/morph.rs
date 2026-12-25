@@ -1,15 +1,11 @@
-//! Formziele (Morph Targets): Gesichter und alles, was sich ohne Knochen verformt. Gespeichert wird nur, was sich
-//! bewegt. Mehrere Ecken können sich einen Platz teilen: ein Haar hängt so an der Haut unter seiner Wurzel.
 use super::{Mesh, RawMesh};
 use anyhow::{Result, ensure};
 use bytemuck::{Pod, Zeroable};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 
-/// Ecke, die kein Ziel bewegt
 pub const STILL: u32 = u32::MAX;
 
-/// Ein Ziel im Rohnetz: Verschiebung und Änderung der Normale je Platz
 #[derive(Clone, Default, Debug, PartialEq)]
 pub struct RawMorph {
     pub name: String,
@@ -18,21 +14,17 @@ pub struct RawMorph {
     pub normal: Vec<[f32; 3]>,
 }
 
-/// Alle Ziele eines Rohnetzes
 #[derive(Clone, Default, Debug, PartialEq)]
 pub struct RawMorphs {
-    /// Platz je Ecke oder [`STILL`]. Leer, wenn es keine Ziele gibt.
     pub of: Vec<u32>,
     pub targets: Vec<RawMorph>,
 }
 
-/// Ein Ziel im fertigen Netz
 #[derive(Clone, Serialize, Deserialize, Debug, Default, PartialEq)]
 pub struct MorphTarget {
     pub name: String,
     pub first: u32,
     pub count: u32,
-    /// Größte Verschiebung einer Achse in Metern, darauf beziehen sich die gespeicherten Zahlen
     pub reach: f32,
 }
 
@@ -42,8 +34,6 @@ pub struct MorphInfo {
     pub targets: Vec<MorphTarget>,
 }
 
-/// Ein bewegter Platz eines Ziels, Gegenstück in `shaders/morph.slang`:
-/// Platz (22 Bit) und Normale x (10), Ort x und y (16, 16), Ort z (12), Normale y und z (10, 10)
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, Default, Debug, PartialEq)]
 pub struct MorphEntry(pub [u32; 3]);
@@ -92,7 +82,6 @@ impl RawMorphs {
     fn slots(&self) -> usize {
         self.of.iter().filter(|s| **s != STILL).max().map_or(0, |m| *m as usize + 1)
     }
-    /// Plätze mit gleicher Bewegung zusammenlegen, reglose Ecken freigeben
     pub(super) fn tidy(&mut self) {
         let mut moves: Vec<Vec<u32>> = vec![vec![]; self.slots()];
         for (k, t) in self.targets.iter().enumerate() {
@@ -123,8 +112,6 @@ impl RawMorphs {
             *t = new;
         }
     }
-    /// Je Ecke `K` Zahlen, deren Unterschied zeigt, wie verschieden sich zwei Ecken bewegen: die Bewegungen aller
-    /// Ziele auf zufällige Richtungen projiziert. Der Vereinfacher erhält damit Lidfalten und Mundwinkel.
     pub(super) fn features<const K: usize>(&self) -> Vec<[f32; K]> {
         let mut sum = vec![[0f32; K]; self.slots()];
         let mut seed = 0x9e37_79b9u32;
@@ -154,7 +141,6 @@ impl RawMorphs {
                 count: t.slots.len() as u32,
                 reach,
             });
-            // Nach Platz geordnet, damit der Schreibzugriff auf der Karte zusammenhängt
             let mut order: Vec<usize> = (0..t.slots.len()).collect();
             order.sort_by_key(|i| t.slots[*i]);
             data.extend(order.iter().map(|i| MorphEntry::pack(t.slots[*i], t.pos[*i], t.normal[*i], reach)));
@@ -164,7 +150,6 @@ impl RawMorphs {
 }
 
 impl Mesh {
-    /// Ziele aus dem Rohnetz übernehmen. Danach wandern die Plätze in `morph_of` mit ihren Ecken mit.
     pub(super) fn take_morphs(&mut self, raw: &mut RawMesh) -> Option<MorphInfo> {
         if raw.morphs.targets.is_empty() {
             return None;
@@ -202,7 +187,6 @@ mod tests {
         };
         m.check(5).unwrap();
         m.tidy();
-        // 0 und 1 bewegen sich gleich, 3 gar nicht
         assert_eq!(m.of, [0, 0, 1, STILL, STILL]);
         assert_eq!((m.targets[0].slots.len(), m.targets[1].slots.len()), (2, 1));
         let f = m.features::<4>();

@@ -1,8 +1,6 @@
-// Einstieg für die Rechenschritte des Spiels: eine Zelle rechnen und ablegen. Nur in den Fassungen mit OWN.
 #pragma once
 #include "own_cell.slang"
 
-/// Gegenstück: `Push` in crates/skald-render/src/frame/compute.rs
 struct Push {
     Frame* f;
     float4* from;
@@ -14,7 +12,7 @@ struct Push {
     int number;
     float time;
     float dt;
-    uint sight; // Die Welt des letzten Bildes steht noch
+    uint sight;
 };
 [[vk::push_constant]] Push pc;
 

@@ -1,5 +1,3 @@
--- Begleiter gehen zu Boden, statt zu sterben: [down] in `minds/<name>.toml`. Wer bei ihnen stehen bleibt, hilft ihnen
--- auf. Kommt lange niemand, sterben sie. Dazu alles, was sie heilt.
 local mind = require("skald/ai/mind")
 local combat = require("skald/combat")
 local health = require("skald/health")
@@ -9,19 +7,15 @@ local P = require("skald/parts")
 local D = {}
 
 local may = P.may
--- help: Sekunden bis er wieder steht. share: mit so viel Leben. bleeds: Sekunden bis zum Tod, 0 = nie
 local KEYS = { clip = may("string"), up = may("string"), aid = may("string"), help = 3, share = 0.4, bleeds = 60 }
--- So nah muss ein Helfer stehen
 local NEAR = 1.8
 
 function D.read(raw, where) return P.options({ keys = KEYS }, raw, where .. ".down") end
 
--- Unverwundbar und ohne Schlag, bis er wieder steht. "szene": Kein Ende eines Clips macht ihn wieder frei
 local function helpless(f)
     f.e:attack_end()
     f.hp, f.invuln, f.state, f.act, f.free = 1, math.huge, "szene", nil, false
 end
--- Statt zu sterben, aufgerufen von `skald/combat`. Rückgabe: true, wenn er nur zu Boden geht
 function D.fall(me, by)
     if me.down then return true end
     me:quit()
@@ -32,7 +26,6 @@ function D.fall(me, by)
     return true
 end
 
--- Niemand achtet auf ihn, niemand stößt sich an ihm
 local function lie(me, on)
     local e, d = me.e, me.down
     e.hurtable, e.solid = not on, not on
@@ -48,7 +41,6 @@ end
 local function helper(me)
     local lead = orders.lead(me)
     if lead and not mind.dead(lead) and dist(lead.pos, me.e.pos) < NEAR then
-        -- Nur wer stehen bleibt, nicht wer vorbeiläuft
         if vector.magnitude(orders.vel(lead)) < 0.6 then return lead end
     end
     for _, m in orders.list do
@@ -72,14 +64,12 @@ local function rise(me)
     emit("ai:up", { me = me, who = me.e, by = s.who })
 end
 
--- Liegen, bis jemand hilft. c: die Angaben aus [down]
 function D.lies(c)
     return {
         name = "down",
         lock = true,
         want = function(me) return if me.data.down then 2 else 0, "is down" end,
         run = function(me)
-            -- Aus einem Spielstand liegt er schon
             me.down = me.down or { help = 0, bled = 0 }
             local s, last = me.down, time.now
             helpless(me.f)
@@ -111,7 +101,6 @@ function D.lies(c)
     }
 end
 
--- Ist es ruhig, helfen sie auch einander
 function D.aids(c)
     local function mate(me)
         for _, m in orders.list do
@@ -153,8 +142,6 @@ function D.aids(c)
     }
 end
 
--- Heilen, wer auch immer es ist: Kämpfer oder Bauteil `health`. Wer am Boden liegt, steht davon auf.
--- Rückgabe: wie viel davon ankam
 function D.heal(e, amount)
     if amount <= 0 or not world.decides then return 0 end
     local me, f, n = mind.of(e), combat.of(e), nil

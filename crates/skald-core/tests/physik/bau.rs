@@ -1,10 +1,8 @@
-//! Bauwerke: Was seine Last kennt, steht mit einem Kratzer, und stürzt ein, wenn eine Stütze fehlt.
 use super::hilfe::Yard;
 use glam::Vec3;
 
 const BRIDGE: &str = "[[entity]]\nname = \"bridge\"\nmodel = \"bridge\"\n\
                       collider = { shape = \"box\", size = [3, 0.2, 1], offset = [0, 3.2, 0] }\n";
-/// Den zweiten Würfel des rechten Pfeilers herausschlagen
 const PIER: &str = "world:find('bridge'):smash(v3(2.5, 0.75, 0.3), v3(0, 0, -6000), 0.4)";
 
 fn places(y: &Yard) -> Vec<Vec3> {
@@ -22,7 +20,6 @@ fn a_bridge_comes_down_when_one_of_its_piers_is_gone() {
     let left = y.num("world:find('bridge').standing");
     assert!(left < 0.6, "{left} of the bridge still stands");
     assert!(y.num("log.collapse") >= 1.0);
-    // Was fiel, bleibt liegen, auch nach langer Zeit
     let many = places(&y).len();
     y.run(60.0);
     assert_eq!(places(&y).len(), many, "rubble of a building disappeared");

@@ -1,4 +1,3 @@
-//! `[[light]]` und `light = {…}` an einem Ding: Form, Farbe, Stärke, Verlauf und wen sie beleuchtet.
 use super::Curve;
 use anyhow::{Result, ensure};
 use glam::Vec3;
@@ -6,7 +5,6 @@ use serde::{Deserialize, Serialize};
 use skald_render::Shape;
 use std::{collections::BTreeSet, f32::consts::PI};
 
-/// Form der Lampe
 #[derive(Clone, Copy, Deserialize, Serialize, Debug, Default, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum Kind {
@@ -16,21 +14,15 @@ pub enum Kind {
     Rect,
     Disc,
     Tube,
-    /// Die leuchtenden Teile des Modells, an dem sie hängt
     Mesh,
 }
-/// Maß für `power`
 #[derive(Clone, Copy, Deserialize, Serialize, Debug, Default, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum Unit {
-    /// Beleuchtung in einem Meter Abstand, 1 entspricht 10 Candela
     #[default]
     Power,
-    /// Lichtstrom in Lumen, wie er auf Glühlampen steht
     Lm,
-    /// Lichtstärke in Candela
     Cd,
-    /// Leuchtdichte der Fläche in Candela je m²
     Nits,
 }
 
@@ -38,40 +30,26 @@ pub enum Unit {
 #[serde(default, deny_unknown_fields)]
 pub struct LightDesc {
     pub kind: Kind,
-    /// In 2D zwei Zahlen, die dritte ist dort die Höhe vor der Ebene
     #[serde(deserialize_with = "skald_2d::de::point")]
     pub pos: Vec3,
-    /// Wohin sie leuchtet. An einem Ding dreht sich die Richtung mit ihm
     pub dir: Vec3,
-    /// Statt `dir`: ein Punkt in der Welt, auf den sie zeigt
     pub target: Option<Vec3>,
-    /// Drehung um die eigene Achse in Grad, für Flächen und Projektorbilder
     pub roll: f32,
     pub color: Option<[f32; 3]>,
-    /// Farbtemperatur in Kelvin statt einer Farbe, `color` tönt sie dann. 0 = nur `color`
     pub kelvin: f32,
     pub power: Option<f32>,
     pub unit: Unit,
-    /// Größe der Lichtquelle in Metern: größer = weichere Schatten
     pub radius: f32,
     pub range: f32,
-    /// Kegel in Grad, von der Mitte zur Kante: bis `inner` volles Licht, ab `outer` keines
     pub inner: Option<f32>,
     pub outer: f32,
-    /// Fläche: Breite und Höhe. Scheibe: Durchmesser. Röhre: Länge
     pub size: [f32; 2],
-    /// Projektorbild oder Profil (`.ies`) aus `lights/`
     pub texture: String,
-    /// Lichtkanäle 1 bis 8, leer = beleuchtet alles
     pub channels: Vec<u8>,
-    /// Flächen: leuchtet nach vorn und hinten
     pub two_sided: bool,
-    /// Die leuchtende Fläche selbst zeichnen. Ohne Angabe nur bei Flächen, Scheiben und Röhren
     pub visible: Option<bool>,
     pub shadow: bool,
-    /// So nah an der Quelle wirft nichts Schatten, für Lampen in einem Gehäuse
     pub gap: f32,
-    /// Stärke im Nebel, 0 = kein Lichtkegel
     pub fog: f32,
     pub flicker: f32,
     pub curve: Option<Curve>,
@@ -107,8 +85,6 @@ impl Default for LightDesc {
 }
 
 impl LightDesc {
-    /// Angaben, die nicht zusammenpassen. `at`: wo sie stehen, `carried`: hängt an einem Ding mit Modell, `pics`: alle
-    /// Bilder in `lights/`
     pub fn check(&self, at: &str, carried: bool, pics: &BTreeSet<String>) -> Result<()> {
         ensure!(
             self.texture.is_empty() || pics.contains(&self.texture),
@@ -132,7 +108,6 @@ impl LightDesc {
         channels(&self.channels, at)?;
         self.curve.as_ref().map_or(Ok(()), |c| c.check(at))
     }
-    /// Wert von `power`, wie er in der Szene steht
     pub fn strength(&self) -> f32 {
         self.power.unwrap_or(if self.kind == Kind::Mesh { 1.0 } else { 10.0 })
     }
@@ -156,7 +131,6 @@ impl LightDesc {
     pub fn seen(&self) -> bool {
         self.visible.unwrap_or(matches!(self.kind, Kind::Rect | Kind::Disc | Kind::Tube))
     }
-    /// Farbe mal Lichtstärke in Richtung der Achse
     pub fn light(&self) -> Vec3 {
         let own = match self.kind {
             _ if self.kelvin > 0.0 => [1.0; 3],
@@ -168,12 +142,10 @@ impl LightDesc {
             c *= black_body(self.kelvin);
         }
         if self.unit != Unit::Power {
-            // Lumen und Candela meinen die Helligkeit fürs Auge
             c /= c.dot(Vec3::new(0.2126, 0.7152, 0.0722)).max(1e-3);
         }
         c * self.strength() * self.scale()
     }
-    /// Umrechnung von `unit` in Beleuchtung bei einem Meter Abstand
     fn scale(&self) -> f32 {
         let [w, h] = self.size;
         let sides = if self.two_sided { 2.0 } else { 1.0 };
@@ -192,13 +164,10 @@ impl LightDesc {
     }
 }
 
-/// Raumwinkel eines Kegels mit weichem Rand, gewichtet wie in lamp_shape.slang
 fn solid([inner, outer]: [f32; 2]) -> f32 {
     let (a, b) = (outer.to_radians().cos(), inner.to_radians().cos());
-    // Mittel von smoothstep² über den Rand: 13/35
     2.0 * PI * ((1.0 - b) + (b - a) * 13.0 / 35.0)
 }
-/// Kanäle als Bits
 pub fn bits(c: &[u8]) -> u8 {
     c.iter().filter(|k| (1..=8).contains(*k)).fold(0, |m, k| m | 1 << (k - 1))
 }
@@ -206,7 +175,6 @@ pub fn channels(c: &[u8], at: &str) -> Result<()> {
     ensure!(c.iter().all(|k| (1..=8).contains(k)), "{at}: channels are numbers from 1 to 8");
     Ok(())
 }
-/// Farbe eines glühenden Körpers, hellster Anteil 1. Näherung der Planckschen Kurve nach Kang u. a. 2002
 pub fn black_body(t: f32) -> Vec3 {
     let k = 1000.0 / t.clamp(1000.0, 20000.0);
     let x = if t < 4000.0 {
@@ -244,7 +212,6 @@ mod tests {
     fn units_agree() {
         let lm = LightDesc { unit: Unit::Lm, power: Some(800.0), color: Some([1.0; 3]), ..Default::default() };
         assert!((lm.light().x - 800.0 / (4.0 * PI) / 10.0).abs() < 1e-3);
-        // Dieselben Lumen im engen Kegel sind heller
         let spot = LightDesc { kind: Kind::Spot, outer: 20.0, ..lm.clone() };
         assert!(spot.light().x > lm.light().x * 20.0);
         let rect = LightDesc { kind: Kind::Rect, size: [2.0, 0.5], unit: Unit::Nits, power: Some(500.0), ..lm };

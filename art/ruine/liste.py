@@ -1,5 +1,3 @@
-"""Baut ein Modell der Liste und schreibt es"""
-
 import os
 import time
 

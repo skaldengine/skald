@@ -1,16 +1,13 @@
-//! `fx:decal`, `fx:fade_decal` und `fx:clear_decals`: Blut, Ruß, Risse, Runen auf Boden, Wänden und Figuren.
 use super::{access::attempt, access::with, entity::Ent, error::err};
 use crate::scene::DecalDesc;
 use mlua::{LuaSerdeExt, Table, UserData, UserDataMethods, Value};
 
-/// Was ein Wischer braucht
 #[derive(serde::Deserialize)]
 #[serde(deny_unknown_fields)]
 struct Sweep {
     reach: [f32; 2],
     swing: [f32; 2],
 }
-/// `blade:wiper(pane, { reach, swing })`, ohne Scheibe hört er auf
 pub(super) fn wiper<M: UserDataMethods<Ent>>(m: &mut M) {
     m.add_method("wiper", |lua, t, (pane, v): (Option<Ent>, Option<Value>)| {
         let Some(pane) = pane else { return with(lua, |w| w.stop_wiper(t.0)) };

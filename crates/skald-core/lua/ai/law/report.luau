@@ -1,11 +1,8 @@
--- Hilfe holen: Mit `reports = true` ruft ein Zeuge nicht, sondern läuft zum nächsten seiner Leute, der kämpfen kann,
--- oder zu einem Ort der Art "alarm". Bis er dort ist, weiß sonst niemand, wer es war.
 local mind = require("skald/ai/mind")
 local memory = require("skald/ai/memory")
 local spots = require("skald/ai/spots")
 local R = {}
 
--- So weit läuft er dafür, und so lange nimmt er es sich vor
 local FAR, PATIENCE = 120, 60
 
 local function fights(me)
@@ -17,11 +14,8 @@ local function fights(me)
     end
     return me.fights
 end
--- Läuft er damit zu einem anderen?
 function R.runs(me) return me.o.reports == true and not fights(me) end
--- r: { by, what, tell = function(), known = function() }
 function R.send(me, r)
-    -- Das Schlimmere geht vor
     local old = me.report
     if old and memory.deeds.get(old.what, true).worth < memory.deeds.get(r.what, true).worth then return end
     r.till, r.tries = time.now + PATIENCE, 0
@@ -69,7 +63,6 @@ function R.parts.report(o)
             end
             if me.report ~= r then return end
             r.tries += 1
-            -- Kommt er nicht hin, ruft er eben
             if not there and r.tries < 3 then return end
             if there and me.clips and me.clips.talk then e:play(me.clips.talk, { fade = 0.2 }) end
             wait(0.8)

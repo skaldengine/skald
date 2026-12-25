@@ -1,21 +1,16 @@
-//! Gelenke, Seile, Stoffe und Räume mit einem Teil der Welt an ihren Platz bringen: große Welten und Prefabs.
 use crate::{Origin, SceneDesc};
 use glam::{Quat, Vec3};
 use std::sync::Arc;
 
-/// Wohin ein Prefab seine Dinge stellt
 pub(crate) struct Move<'a> {
     pub point: &'a dyn Fn(Vec3) -> Vec3,
     pub turn: &'a dyn Fn([f32; 3]) -> [f32; 3],
-    /// Name eines Dings darin, wie er in der Welt heißt
     pub name: &'a dyn Fn(&str) -> String,
-    /// Wer den Prefab hingestellt hat
     pub by: Option<&'a Arc<Origin>>,
     pub scale: f32,
 }
 
 impl SceneDesc {
-    /// Was in der Welt festgemacht ist, an einen anderen Ort
     pub fn shift_yard(&mut self, by: Vec3) {
         self.volume.iter_mut().for_each(|v| v.pos += by);
         self.cloth.iter_mut().for_each(|c| c.pos += by);
@@ -27,11 +22,8 @@ impl SceneDesc {
             j.to.iter_mut().for_each(|t| *t += by);
         }
     }
-    /// Alles aus einem Prefab anhängen
     pub(crate) fn put_yard(&mut self, p: &SceneDesc, m: &Move) {
-        // Punkte an einem Ding zählen in dessen Achsen, freie Punkte in der Welt
         let end = |of: &str, at: Vec3| if of.is_empty() { (m.point)(at) } else { at * m.scale };
-        // `name/knochen` behält den Knochen
         let known = |n: &str| p.entity.iter().any(|e| !e.name.is_empty() && e.name == n);
         let inner = |n: &str| known(n) || n.rsplit_once('/').is_some_and(|(n, _)| known(n));
         let name = |n: &str| if inner(n) { (m.name)(n) } else { n.to_string() };
@@ -67,7 +59,6 @@ impl SceneDesc {
             });
             self.cloth.push(c);
         }
-        // Wind und Schwerkraft zählen in den Achsen der Welt: Sie drehen sich mit, aber unten bleibt unten
         let level = Quat::from_rotation_y((m.turn)([0.0; 3])[0].to_radians());
         for v in &p.volume {
             let mut v = v.clone();

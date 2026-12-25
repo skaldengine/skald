@@ -1,5 +1,3 @@
-"""Innenraum: Wanne, Armaturenbrett, Lenkrad, Schalensitze, Käfig und eine Person am Steuer. Fahrerplatz links."""
-
 import numpy as np
 from form import Mesh
 from spline import A
@@ -9,17 +7,14 @@ from koerper import bend, box, join, loft, revolve, rounded, tube, turn
 
 
 def rows(stations):
-    """Ringe quer zur Fahrt aus (z, x-Mitte, y unten, y oben, Breite, Radius)"""
     return [np.c_[rounded(w, t - b, r, 5) + [x, (t + b) / 2], np.full(24, z)] for z, x, b, t, w, r in stations]
 
 
 def shell(m):
-    """Von innen gesehen"""
     return Mesh(m.pos, -m.nrm, m.tri[:, ::-1], m.uv)
 
 
 def tub():
-    """Boden, Wände und Schottwand als Kasten von innen"""
     r = [
         (-1.02, 0, 0.13, 0.66, 1.30, 0.05),
         (-0.60, 0, 0.13, 0.74, 1.50, 0.05),
@@ -27,7 +22,6 @@ def tub():
         (0.80, 0, 0.13, 0.80, 1.44, 0.05),
     ]
     k = shell(loft(rows(r), 50))
-    # Oben offen
     up = k.nrm[k.tri].sum(1)[:, 1] > -1.2
     k.tri = k.tri[up | (k.pos[k.tri][:, :, 1].min(1) < 0.55)]
     tunnel = loft(
@@ -48,7 +42,6 @@ def tub():
 def dash():
     top = []
     for x in np.linspace(-0.76, 0.76, 33):
-        # Hutze über den Instrumenten
         b = np.exp(-(((x + 0.37) / 0.20) ** 4))
         y = 0.800 - 0.05 * (x / 0.76) ** 2 + 0.035 * b
         z = -0.50 - 0.035 * b + 0.05 * (x / 0.76) ** 2
@@ -104,7 +97,6 @@ def dash():
 
 
 def steering():
-    """Lenkrad um den Ursprung, dreht sich um z. Oben und unten abgeflacht"""
     t = np.linspace(0, 2 * np.pi, 73)
     rx, ry = 0.168, 0.158
     p = np.c_[
@@ -149,7 +141,6 @@ def steering():
 
 
 def seat():
-    """Schale mit Flügeln, Gurte"""
     line = bend(
         [
             (0.36, -0.30),
@@ -168,7 +159,7 @@ def seat():
     wing = np.interp(t, [0, 0.15, 0.40, 0.55, 0.78, 0.88, 1.0], [0.03, 0.10, 0.12, 0.11, 0.12, 0.10, 0.09])
     d = np.gradient(line, axis=0)
     d /= np.linalg.norm(d, axis=1, keepdims=True)
-    up = np.c_[-d[:, 1], d[:, 0]] * -1  # zur Person hin
+    up = np.c_[-d[:, 1], d[:, 0]] * -1
     outer, inner = [], []
     for (y, z), h, w, (ny, nz) in zip(line, half, wing, up):
         x = np.linspace(-1, 1, 25)
@@ -278,7 +269,6 @@ def build():
         ("visor", visor.moved(SEAT)),
     ]
     ring, pad, paddles, mark, buttons = steering()
-    # Dreht sich, steht deshalb um den Ursprung
     round_ = [("seat", ring), ("dash", pad), ("carbon", paddles), ("belt", mark), ("lamp_red", buttons)]
     pedals = [
         box((0.055, 0.09, 0.008), 0.003, 2).moved((-0.37 + x, 0.26, -0.965), turn("x", -30))

@@ -1,4 +1,3 @@
-//! `skald land`: Landschaften beschreiben, zeichnen und aus einem Satz anfangen. Ohne Grafikkarte und Dev-Modus.
 use anyhow::{Context, Result, ensure};
 use clap::{Subcommand, ValueEnum};
 use glam::Vec2;
@@ -11,77 +10,74 @@ use std::sync::Arc;
 mod sketch;
 mod start;
 
-/// Kommandozeile und MCP lesen dieselbe Beschreibung.
 #[derive(Subcommand, Deserialize, Debug)]
+#[command(about = "Kommandozeile und MCP lesen dieselbe Beschreibung")]
 #[serde(tag = "do", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Cmd {
-    /// Heights, rivers, lakes, roads, ground and plants in numbers, and everything that looks wrong
+    #[command(about = "Heights, rivers, lakes, roads, ground and plants in numbers, and everything that looks wrong")]
     Describe {
-        /// Same as --land
+        #[arg(help = "Same as --land")]
         #[serde(default)]
         name: Option<String>,
     },
-    /// A picture with contour lines, water, roads, woods and names: cache/land/<name>.png
+    #[command(about = "A picture with contour lines, water, roads, woods and names: cache/land/<name>.png")]
     Map {
-        /// Same as --land
+        #[arg(help = "Same as --land")]
         #[serde(default)]
         name: Option<String>,
-        /// Middle of the picture: x,z
-        #[arg(long, allow_hyphen_values = true)]
+        #[arg(long, allow_hyphen_values = true, help = "Middle of the picture: x,z")]
         #[serde(default)]
         at: Option<String>,
-        /// Edge in metres, default is the whole land
-        #[arg(long)]
+        #[arg(long, help = "Edge in metres, default is the whole land")]
         size: Option<f32>,
         #[arg(long, value_enum, default_value = "map")]
         #[serde(default)]
         show: What,
-        /// Edge of the picture in pixels
-        #[arg(long, default_value_t = 1200)]
+        #[arg(long, default_value_t = 1200, help = "Edge of the picture in pixels")]
         #[serde(default = "pixels")]
         pixels: u32,
     },
-    /// Everything about one place, and why the ground and the plants there are what they are
+    #[command(about = "Everything about one place, and why the ground and the plants there are what they are")]
     At {
         #[arg(allow_hyphen_values = true)]
         x: f32,
         #[arg(allow_hyphen_values = true)]
         z: f32,
     },
-    /// A cut through the land from one place to another, as a picture and in numbers
+    #[command(about = "A cut through the land from one place to another, as a picture and in numbers")]
     Section {
-        /// x,z
-        #[arg(allow_hyphen_values = true)]
+        #[arg(allow_hyphen_values = true, help = "x,z")]
         from: String,
-        /// x,z
-        #[arg(allow_hyphen_values = true)]
+        #[arg(allow_hyphen_values = true, help = "x,z")]
         to: String,
     },
-    /// Where flat ground of this size is, best first
+    #[command(about = "Where flat ground of this size is, best first")]
     Flat {
-        /// Metres
+        #[arg(help = "Metres")]
         width: f32,
         depth: f32,
         #[arg(long, default_value_t = 6)]
         #[serde(default = "six")]
         limit: usize,
     },
-    /// Write a land file from a sentence: "river from the north, village on the plateau, forest in the west"
+    #[command(
+        about = "Write a land file from a sentence: \"river from the north, village on the plateau, forest in the west\""
+    )]
     Sketch {
         sentence: String,
-        /// Edge in metres
-        #[arg(long, default_value_t = 2048.0)]
+        #[arg(long, default_value_t = 2048.0, help = "Edge in metres")]
         #[serde(default = "size")]
         size: f32,
         #[arg(long, default_value_t = 1)]
         #[serde(default = "one")]
         seed: u32,
-        /// Replace a land of this name that is already there
-        #[arg(long)]
+        #[arg(long, help = "Replace a land of this name that is already there")]
         #[serde(default)]
         replace: bool,
-        /// Also write a scene and a script of this name, with a character that walks there. Existing ones stay
-        #[arg(long)]
+        #[arg(
+            long,
+            help = "Also write a scene and a script of this name, with a character that walks there. Existing ones stay"
+        )]
         #[serde(default)]
         scene: bool,
     },
@@ -111,8 +107,7 @@ fn one() -> u32 {
 }
 #[derive(clap::Args)]
 pub struct Opts {
-    /// Name of the land, default is that of the start scene, or the only one
-    #[arg(long, global = true)]
+    #[arg(long, global = true, help = "Name of the land, default is that of the start scene, or the only one")]
     land: Option<String>,
     #[command(subcommand)]
     cmd: Cmd,
@@ -121,7 +116,6 @@ pub struct Opts {
 pub fn run(root: &Workspace, game: &str, o: Opts) -> Result<Value> {
     act(root, game, o.land, o.cmd)
 }
-/// Aufruf über MCP: `{"do": "map", "land": "valley", …}`
 pub fn call(root: &Workspace, game: &str, mut args: Map<String, Value>) -> Result<Value> {
     let land = args.remove("land").and_then(|s| s.as_str().map(String::from));
     act(root, game, land, serde_json::from_value(args.into())?)
@@ -131,7 +125,6 @@ fn point(s: &str) -> Result<Vec2> {
     ensure!(v.len() == 2, "'{s}': expected a place as x,z, for example -120,40");
     Ok(Vec2::new(v[0], v[1]))
 }
-/// Das Land, das gemeint ist
 fn which(a: &Assets, name: Option<String>) -> Result<String> {
     if let Some(n) = name {
         return Ok(n);

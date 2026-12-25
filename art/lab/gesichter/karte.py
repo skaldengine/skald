@@ -1,5 +1,3 @@
-"""Karten im UV-Raum: Für jeden Bildpunkt der Textur steht hier, wo er auf dem Kopf liegt. Dazu Rauschen im Raum."""
-
 import numba as nb
 import numpy as np
 from scipy import ndimage as nd
@@ -31,8 +29,6 @@ def _fill(uv, a, t, n):
 
 
 class Karte:
-    """kachel: 0 = Gesicht, 1 = Kopf und Hals. Zeile 0 ist oben (v = 0 der Engine)"""
-
     def __init__(s, k, kachel, n):
         s.n = n
         q = k["quads"]
@@ -48,20 +44,18 @@ class Karte:
         c[:, 1] = n - c[:, 1]
         a, da = _fill(c, np.c_[p[i], nr[i]].astype(np.float64), np.arange(len(i)).reshape(-1, 3), n)
         s.da = da > 0
-        # Rand auffüllen, damit kleinere Stufen nicht ins Leere greifen
         s.zu = nd.distance_transform_edt(~s.da, return_distances=False, return_indices=True)
         a = a[tuple(s.zu)]
         s.p, s.nr = a[..., :3], a[..., 3:]
         s.x, s.y, s.z = s.p[..., 0], s.p[..., 1], s.p[..., 2]
         du, dv = np.gradient(s.p, axis=1), np.gradient(s.p, axis=0)
         s.lu, s.lv = (np.clip(np.linalg.norm(d, axis=2), 1e-4, 0.2) for d in (du, dv))
-        s.cm = float(np.median(np.sqrt(s.lu * s.lv)[s.da]))  # Zentimeter je Bildpunkt
+        s.cm = float(np.median(np.sqrt(s.lu * s.lv)[s.da]))
 
     def rand(s, a):
         return a[tuple(s.zu)]
 
     def normale(s, h):
-        """Normalenkarte (0..1) aus einem Relief in Zentimetern"""
         gx, gy = np.gradient(h, axis=1) / s.lu, np.gradient(h, axis=0) / s.lv
         q = np.stack([-gx, -gy, np.ones_like(h)], 2)
         q /= np.linalg.norm(q, axis=2, keepdims=True)
@@ -82,7 +76,6 @@ def _h(x, y, z, k):
 
 @nb.njit(parallel=True, cache=True, fastmath=True)
 def zellen(p, f, s, seed):
-    """Nächste und zweitnächste Zelle im Raum, dazu eine Zufallszahl der nächsten. s: Streckung je Achse"""
     h, w, _ = p.shape
     out = np.zeros((h, w, 3), np.float32)
     for y in nb.prange(h):
@@ -109,7 +102,6 @@ def zellen(p, f, s, seed):
 
 @nb.njit(parallel=True, cache=True, fastmath=True)
 def rausch(p, f, okt, seed):
-    """Weiches Rauschen im Raum, −1 bis 1"""
     h, w, _ = p.shape
     out = np.zeros((h, w), np.float32)
     for y in nb.prange(h):

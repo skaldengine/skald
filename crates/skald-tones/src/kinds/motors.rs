@@ -1,16 +1,12 @@
-//! Maschinen, die laufen. Ihre Töne gehen in der Schleife genau auf. Autos, deren Drehzahl dem Spiel folgt, rechnet die
-//! Engine selbst (`synth:engine_v8` und andere), diese hier sind für alles, was nur dasteht oder vorbeifährt.
 use crate::{
     buf::{Buf, hit, sine},
     kit::{Kit, times},
 };
 use std::f32::consts::TAU;
 
-/// Kolbenmotor: `turn` Arbeitsspiele je Sekunde mit `n` Zündungen, `rough`: wie ungleich sie sind, `body`: Rohr
 fn pistons(k: &mut Kit, turn: f32, n: usize, rough: f32, body: [f32; 3], air: f32) -> Buf {
     let secs = k.all();
     let hz = k.even(turn);
-    // Jede Zündung hat ihre Kraft und ihren Versatz, das macht den Klang aus
     let fire: Vec<[f32; 2]> = (0..n).map(|_| [k.rnd(1.0 - rough, 1.0), k.rnd(-0.12, 0.12) * rough]).collect();
     let pulse = move |p: f32| {
         let at = p * n as f32;
@@ -26,7 +22,6 @@ fn pistons(k: &mut Kit, turn: f32, n: usize, rough: f32, body: [f32; 3], air: f3
         o.lay(0.0, 0.8 / (1.0 + i as f32 * 0.6), raw.clone().band(*f, 1.6));
     }
     let mut o = o.drive(1.4);
-    // Ansaugen im Takt der Zündungen
     let beat = k.wave(secs, |_| hz * n as f32, |p| 0.6 + 0.5 * sine(p));
     o.lay(0.0, air, times(k.noise(secs).band(1500.0, 0.5), &beat));
     o
@@ -36,7 +31,6 @@ pub fn engine(k: &mut Kit) -> Buf {
 }
 pub fn truck(k: &mut Kit) -> Buf {
     let mut o = pistons(k, 6.0, 6, 0.55, [62.0, 170.0, 420.0], 0.10);
-    // Diesel nagelt
     let hz = k.even(36.0);
     let secs = k.all();
     let knock = k.wave(secs, |_| hz, |p| (-p * 26.0).exp());
@@ -56,7 +50,6 @@ pub fn electric(k: &mut Kit) -> Buf {
     o.lay(0.0, 0.3, k.noise(secs).band(1100.0, 0.6));
     o
 }
-/// Blätter, die durch die Luft schlagen: `hz` je Sekunde
 fn blades(k: &mut Kit, hz: f32, sharp: f32, band: f32) -> Buf {
     let (secs, hz) = (k.all(), k.even(hz));
     let chop = k.wave(secs, |_| hz, move |p| 0.15 + (0.5 + 0.5 * (p * TAU).cos()).powf(sharp));
@@ -90,7 +83,6 @@ pub fn jet(k: &mut Kit) -> Buf {
     }
     o
 }
-/// Trafo, Kühlschrank, Neonröhre
 pub fn hum(k: &mut Kit) -> Buf {
     let secs = k.all();
     let mut o = k.still(secs);
@@ -108,7 +100,6 @@ pub fn fan(k: &mut Kit) -> Buf {
     o.lay(0.0, 0.3 * top, k.wave(secs, |_| hz, |p| sine(p) + 0.4 * sine((2.0 * p).fract())));
     o
 }
-/// Räder und Zahnräder einer Werkhalle: ein Takt, der stampft
 pub fn factory(k: &mut Kit) -> Buf {
     let mut o = k.still(k.all());
     let beats = (k.secs / 0.75).round().max(1.0);

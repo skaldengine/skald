@@ -1,4 +1,3 @@
-//! Eine Frage nach einem Wort: umbenennen, neue Szene, Gruppe.
 use crate::{
     editor::Cx,
     theme::{self, strong},

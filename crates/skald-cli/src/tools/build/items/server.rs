@@ -1,5 +1,3 @@
-//! Dasselbe für einen Server ohne Bild und Ton. Er rechnet die ganze Welt, also braucht er alles, woran man sich stößt und
-//! was etwas dauert. Was man nur sieht oder hört, bleibt weg, und dafür braucht der Bau auch keine Grafikkarte.
 use super::{Items, cook_models, mesh};
 use anyhow::{Context, Result};
 use skald_asset::apart;
@@ -13,7 +11,6 @@ use skald_sound::clip::KINDS;
 use std::path::{Path, PathBuf};
 
 impl Items {
-    /// `bare`: Ordner für die gekürzten Dateien. Er muss bleiben, bis alles geschrieben ist
     pub fn for_server(game: &str, a: &mut Assets, bare: &Path) -> Result<Vec<Item>> {
         let need = a.needs(None)?;
         cook_models(a, &need)?;
@@ -31,7 +28,6 @@ impl Items {
         i.hush(a, bare)?;
         Ok(i.list())
     }
-    /// Von jedem Modell nur, was ein Hindernis daraus macht
     fn solid(&mut self, a: &Assets, need: &Needs, bare: &Path) -> Result<()> {
         let all: Vec<&String> = need.models.iter().collect();
         for c in all.chunks(6) {
@@ -47,8 +43,6 @@ impl Items {
         }
         Ok(())
     }
-    /// Skripte fragen, ob es ein Bild für eine Lampe gibt und wie lange eine Aufnahme dauert. Beides wissen auch Dateien,
-    /// in denen sonst nichts steht
     fn hush(&mut self, a: &Assets, bare: &Path) -> Result<()> {
         let nothing = place(bare, "nothing")?;
         std::fs::write(&nothing, b"")?;
@@ -69,7 +63,6 @@ impl Items {
         Ok(())
     }
 }
-/// Eine Datei unter `bare`, ihr Ordner ist danach da
 fn place(bare: &Path, name: &str) -> Result<PathBuf> {
     let p = bare.join(name);
     let dir = p.parent().context("no folder")?;

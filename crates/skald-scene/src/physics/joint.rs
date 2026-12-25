@@ -1,4 +1,3 @@
-//! `[[joint]]`: zwei Dinge beweglich verbinden, oder ein Ding mit der Welt.
 use anyhow::{Result, ensure};
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
@@ -9,37 +8,22 @@ pub const KINDS: [&str; 6] = ["hinge", "slider", "ball", "fixed", "spring", "rop
 #[serde(default, deny_unknown_fields)]
 pub struct JointDesc {
     pub name: String,
-    /// "hinge", "slider", "ball", "fixed", "spring", "rope"
     pub kind: String,
-    /// Das Ding, das sich bewegt: sein Name oder `name/knochen`
     pub a: String,
-    /// Woran es hängt, leer = an der Welt
     pub b: String,
-    /// Drehpunkt in den Achsen von `a`, Meter
     pub at: Vec3,
-    /// Bei Feder und Seil: das andere Ende in den Achsen von `b`, ohne `b` in der Welt
     pub to: Option<Vec3>,
-    /// Achse von Scharnier und Schiene in den Achsen von `a`
     pub axis: Vec3,
-    /// Bereich: Grad beim Scharnier, Meter bei der Schiene, Verdrehung bei der Kugel
     pub limit: Option<[f32; 2]>,
-    /// Kugel: so weit darf sie kippen, Grad
     pub swing: Option<f32>,
-    /// Länge von Seil und Feder, ohne Angabe der Abstand beim Aufstellen
     pub length: Option<f32>,
-    /// Motor: Ziel in Grad oder Metern
     pub target: Option<f32>,
-    /// Motor: Geschwindigkeit in Grad/s oder m/s
     pub speed: Option<f32>,
     pub stiffness: f32,
     pub damping: f32,
-    /// Stärker zieht der Motor nicht, Nm oder N. 0 = unbegrenzt
     pub force: f32,
-    /// Reibung im Gelenk, Nm oder N
     pub friction: f32,
-    /// Reißt bei dieser Kraft in N, 0 = nie
     pub strength: f32,
-    /// Stoßen die beiden Dinge weiterhin zusammen?
     pub contacts: bool,
 }
 impl Default for JointDesc {

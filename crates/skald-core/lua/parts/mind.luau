@@ -1,4 +1,3 @@
--- Eine Figur mit eigenem Kopf: Verhalten aus minds/<is>.toml oder ein eingebautes, siehe docs/en/ai.md
 local P = require("skald/parts")
 local ai = require("skald/ai")
 local minds = require("skald/ai/minds")
@@ -14,7 +13,6 @@ function Mind.new(_, o, p)
     for k, v in o do
         if k ~= "is" and k ~= "set" then more[k] = v end
     end
-    -- Schon jetzt prüfen, gebaut wird im ersten Bild: Dann stehen auch die Dinge, die er beim Namen nennt
     minds.merged(o.is, more, p.where)
     return { more = more }
 end

@@ -1,5 +1,3 @@
-//! Den Stand der Animationen merken und zurückholen. Damit rechnet ein Mitspieler Eingaben noch einmal, ohne dass die
-//! Haltung springt: Knochen, Stoff und Füße machen dabei nicht mit.
 use super::{animator::Animator, clip::Clip, layers::Playing, motion::Warp};
 use glam::Vec3;
 use std::sync::Arc;
@@ -35,7 +33,6 @@ impl Animator {
     }
 }
 impl Kept {
-    /// Name und Zeit der laufenden Animation
     pub fn running(&self) -> Option<(&str, f32)> {
         self.layers.last().filter(|l| !l.out).map(|l| (&l.clip.name[..], l.t))
     }

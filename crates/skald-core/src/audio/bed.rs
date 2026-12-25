@@ -1,4 +1,3 @@
-//! `[[sound.ambience]]`: Grundgeräusche nach Ort und Umständen, dazu zufällige Einzelheiten in der Umgebung.
 use super::{
     Audio,
     item::{Owner, Place},
@@ -14,7 +13,6 @@ use std::{collections::HashMap, iter::once};
 pub(super) struct Beds {
     all: Vec<AmbienceDesc>,
     key: u64,
-    /// Zeit bis zur nächsten Einzelheit: Grundgeräusch, Nummer
     next: HashMap<(usize, usize), f32>,
 }
 impl Beds {
@@ -22,7 +20,6 @@ impl Beds {
         *self = Self::default();
     }
 }
-/// 1 im Gebiet, zum Rand hin weich weniger
 fn share(d: &AmbienceDesc, p: Vec3) -> f32 {
     if d.size == Vec3::ZERO {
         return 1.0;
@@ -35,7 +32,6 @@ impl Audio {
         if self.beds.key != w.zone_key() {
             self.beds.key = w.zone_key();
             self.beds.all = w.places().flat_map(|s| s.sound.ambience.clone()).collect();
-            // Mit einer Zone gehen ihre Grundgeräusche. Was es noch gibt, nennt sich gleich wieder
             self.beds.next.clear();
             self.let_go(|o| matches!(o, Owner::Bed(..)));
         }
@@ -44,7 +40,6 @@ impl Audio {
         }
         let mut beds = std::mem::take(&mut self.beds);
         for (k, d) in beds.all.iter().enumerate() {
-            // Auf einem geteilten Bildschirm zählt, wer am weitesten drinnen ist
             let ears = once(self.ear.pos).chain(w.other_ears().map(|o| o.0)).enumerate();
             let part = |(k, p)| if self.values.hold(&d.when, k) { share(d, p) } else { 0.0 };
             let here = ears.map(part).fold(0.0, f32::max);
@@ -78,9 +73,7 @@ impl Audio {
         let [own, _] = own;
         if vol > 0.0 { self.keep(own, &d.sound, vol, d.fade, &how, w) } else { self.stop(&own, d.fade) }
     }
-    /// Was draußen überall klingt: rundherum, wo der Himmel offen ist, und drinnen aus den Öffnungen
     pub(super) fn surround(&mut self, own: [Owner; 2], name: &str, vol: f32, fade: f32, how: &Ring, w: &World) {
-        // Ohne Raum gibt es nur den Anteil rundherum
         let room = w.acoustics.is_some();
         let parts = own.into_iter().zip([Place::Flat, Place::Outside]);
         for (owner, place) in parts.take(1 + room as usize) {
@@ -95,7 +88,6 @@ impl Audio {
             }
         }
     }
-    /// Ohr eines Spielers, für den diese Einzelheit gilt. Sind es mehrere, trifft es mal den einen, mal den anderen
     fn someone_in(&mut self, d: &AmbienceDesc, x: &DetailDesc, w: &World) -> Option<Vec3> {
         let ears = once(self.ear.pos).chain(w.other_ears().map(|o| o.0)).enumerate();
         let here = |k: usize, p: Vec3| p.is_finite() && share(d, p) > 0.0 && self.values.hold(&d.when, k);
@@ -103,7 +95,6 @@ impl Audio {
         let k = if all.len() > 1 { (self.rng.f() * all.len() as f32) as usize } else { 0 };
         all.get(k.min(all.len().saturating_sub(1))).copied()
     }
-    /// Irgendwo in der Umgebung dieses Ohrs, aber nie im Boden
     fn detail(&mut self, d: &DetailDesc, vol: f32, ear: Vec3, w: &World) {
         let mut any = |r: [f32; 2]| self.rng.range(r[0], r[1]);
         let (a, l, up) = (any([0.0, std::f32::consts::TAU]), any(d.distance), any(d.height));

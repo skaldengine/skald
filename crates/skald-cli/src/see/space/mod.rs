@@ -1,5 +1,3 @@
-//! Alle Dinge der Welt mit ihrer sichtbaren Oberfläche, auf der CPU. Fragen wie „liegt etwas darunter?“ und „steckt es
-//! in etwas?“ beantwortet so das Bild selbst und nicht der Festkörper, der oft gröber ist oder fehlt.
 mod bvh;
 mod shape;
 
@@ -19,11 +17,9 @@ use std::{
     sync::Arc,
 };
 
-/// Oberflächen, die schon geladen sind. Bleiben, bis sich das Modell ändert.
 #[derive(Default)]
 pub struct Shelf {
     shapes: HashMap<String, (f32, Arc<Shape>)>,
-    /// Kantenlängen der Textursätze in Punkten
     edges: HashMap<String, u32>,
 }
 impl Shelf {
@@ -31,7 +27,6 @@ impl Shelf {
         *self.edges.entry(set.into()).or_insert_with(|| a.set(set).map_or(1024, |t| t[0].size[0]))
     }
     fn fill(&mut self, a: &Assets, names: BTreeSet<String>) -> Result<()> {
-        // Ein neu aufbereitetes Modell hat praktisch immer einen anderen Umkreis oder eine andere Dreieckszahl
         let key = |n: &String| a.models.get(n).map_or(0.0, |m| m.radius + m.source_tris as f32);
         let new: Vec<_> = names.into_iter().filter(|n| self.shapes.get(n).is_none_or(|s| s.0 != key(n))).collect();
         let made: Vec<_> = new
@@ -43,7 +38,6 @@ impl Shelf {
     }
 }
 
-/// Ein Ding mit seiner Oberfläche
 pub struct Body {
     pub id: u32,
     pub shape: Arc<Shape>,
@@ -51,9 +45,7 @@ pub struct Body {
     inv: Mat4,
     pub lo: Vec3,
     pub hi: Vec3,
-    /// Größte Streckung
     pub scale: f32,
-    /// Pflanzen: bewegen sich im Wind, man geht hindurch, ihre Flächen sind dünn und offen
     pub soft: bool,
 }
 pub struct Space {
@@ -62,14 +54,12 @@ pub struct Space {
     height: Option<Arc<Height>>,
 }
 pub struct Hit {
-    /// Platz in `bodies`, `None` = Höhenkarte
     pub body: Option<usize>,
     pub tri: u32,
     pub dist: f32,
 }
 
 impl Space {
-    /// Figuren fehlen, ihre Oberfläche verformt sich. Von anderem zählt, was im Umkreis `far` um `mid` liegt.
     pub fn new(a: &Assets, w: &World, shelf: &mut Shelf, mid: Vec3, far: f32) -> Result<Self> {
         let wanted = |e: &&Entity| {
             let r = a.models.get(&e.model).map_or(0.0, |m| m.radius + m.center.length()) * e.scale.abs().max_element();
@@ -84,7 +74,6 @@ impl Space {
         let bodies = all.iter().map(body).collect();
         Ok(Self::of(bodies, w.height.clone()))
     }
-    /// Eine Welt ohne Modelle: 2D
     pub fn empty() -> Self {
         Self::of(vec![], None)
     }
@@ -93,10 +82,8 @@ impl Space {
         Self { bvh: Bvh::new(&boxes), bodies, height }
     }
     pub fn body(&self, id: u32) -> Option<usize> {
-        // Kennungen steigen wie in der Welt
         self.bodies.binary_search_by_key(&id, |b| b.id).ok()
     }
-    /// Erste Fläche auf dem Weg. `d` hat die Länge 1, `skip` wird durchdrungen.
     pub fn ray(&self, o: Vec3, d: Vec3, max: f32, skip: impl Fn(&Body) -> bool) -> Option<Hit> {
         let (best, found) = (Cell::new(max), Cell::new(None));
         let back = d.recip();
@@ -115,7 +102,6 @@ impl Space {
         );
         found.get().map(|(body, tri)| Hit { body: Some(body), tri, dist: best.get() })
     }
-    /// Abstand von `p` nach unten bis zur ersten Fläche oder dem Gelände. Negativ: `p` liegt unter dem Gelände
     pub fn drop(&self, p: Vec3, max: f32, skip: impl Fn(&Body) -> bool) -> Option<f32> {
         let soil = self.height.as_ref().map(|h| p.y - h.at(p.x, p.z)).filter(|d| *d < max);
         let solid = self.ray(p, Vec3::NEG_Y, max, skip).map(|h| h.dist);
@@ -124,7 +110,6 @@ impl Space {
             (a, b) => a.or(b),
         }
     }
-    /// Dinge, deren Quader diesen berührt
     pub fn near(&self, lo: Vec3, hi: Vec3) -> Vec<usize> {
         let touches = |a: Vec3, b: Vec3| a.cmple(hi).all() && b.cmpge(lo).all();
         let mut out = vec![];
@@ -158,15 +143,12 @@ impl Body {
     pub fn size(&self) -> Vec3 {
         self.hi - self.lo
     }
-    /// Gelände, Berge, ganze Höhlen: Sie sind die Umgebung und kein Ding darin
     pub fn land(&self) -> bool {
         self.size().max_element() > 40.0
     }
     pub fn ray(&self, o: Vec3, d: Vec3, max: f32) -> Option<(f32, u32)> {
-        // Ungekürzte Richtung: So bleibt die Strecke im Modell dieselbe wie in der Welt
         self.shape.ray(self.inv.transform_point3(o), self.inv.transform_vector3(d), max)
     }
-    /// Liegt `p` innen? Drei Strahlen stimmen ab, falls die Oberfläche kleine Löcher hat.
     pub fn holds(&self, p: Vec3) -> bool {
         const WAYS: [Vec3; 3] =
             [Vec3::new(0.31, 0.92, 0.17), Vec3::new(-0.77, 0.21, 0.58), Vec3::new(0.12, -0.66, -0.74)];
@@ -175,15 +157,12 @@ impl Body {
             && q.cmple(self.shape.max).all()
             && WAYS.iter().filter(|d| self.shape.crossings(q, **d) % 2 == 1).count() >= 2
     }
-    /// Abstand zur Oberfläche in Metern, bei ungleicher Streckung etwas zu groß
     pub fn distance(&self, p: Vec3, max: f32) -> Option<f32> {
         self.shape.distance(self.inv.transform_point3(p), max / self.scale).map(|d| d * self.scale)
     }
-    /// Ecken eines Dreiecks in der Welt
     pub fn tri(&self, i: u32) -> [Vec3; 3] {
         self.shape.tris[i as usize].map(|p| self.m.transform_point3(p))
     }
-    /// Bis zu `n` Stellen, gleichmäßig über die Dreiecke verteilt: Mitte und Normale
     pub fn samples(&self, n: usize) -> Vec<(Vec3, Vec3)> {
         let step = (self.shape.tris.len() / n.max(1)).max(1);
         (0..self.shape.tris.len())
@@ -207,7 +186,6 @@ mod tests {
     #[test]
     fn finds_what_is_below_and_inside() {
         let s = Space::of(vec![at(3, Vec3::ZERO, 2.0), at(5, Vec3::new(0.0, 4.0, 0.0), 1.0)], None);
-        // Vom unteren Rand des oberen Würfels bis zum Deckel des unteren
         let p = Vec3::new(0.0, 3.5, 0.0);
         assert!((s.drop(p, 9.0, |b| b.id == 5).unwrap() - 2.5).abs() < 1e-4);
         assert!(s.bodies[0].holds(Vec3::new(0.2, 0.1, 0.3)) && !s.bodies[0].holds(p));

@@ -1,4 +1,3 @@
-//! Umhang und Röcke: Knochen, Körper und Umgebung für `skald_body::cloth` und wieder zurück.
 use super::{
     animator::{Animator, Frame},
     math::turn_to,
@@ -7,29 +6,22 @@ use super::{
 use glam::{Quat, Vec3, Vec3A};
 use skald_body::cloth::{Cloth, ClothDesc, Cone, Env, Net};
 
-/// Bewegter Zustand einer Haarkette an Tieren und freien Körpern
 #[derive(Clone, Debug, Default)]
 pub(super) struct SheetSim {
-    /// Lage des Elternknochens im letzten Bild
     pub at: (Quat, Vec3),
     pub p: Vec<Vec3>,
     pub old: Vec<Vec3>,
 }
-/// Eine Stoffbahn dieser Figur: wie sie ist und wo sie hängt
 #[derive(Clone, Debug, Default)]
 pub(super) struct Drape {
     pub desc: ClothDesc,
     pub cloth: Cloth,
-    /// Siehe `Env::lifted`
     lifted: Vec<Vec3A>,
 }
-/// Körperteile, an denen Stoff anliegt
 const PARTS: usize = 10;
-/// Ab hier sind es die Arme
 const ARMS: usize = 6;
 
 impl Sheet {
-    /// Zuschnitt aus der Ruhelage der Knochen, unten mit einer Reihe mehr
     pub(super) fn cut(&mut self, bind: &[Vec3], body: &[Cone; PARTS]) {
         let at = |c: usize, r: usize| {
             let b = |r: usize| bind[self.bones[c * self.rows + r]];
@@ -55,12 +47,9 @@ impl Sheet {
         self.net = Net::new(rest, self.cols, self.rows + 1, self.closed).into();
     }
 }
-/// Liegt der Stoff in Ruhe enger an, als der Körper hier dick geschätzt ist, gilt der Stoff: So viel dünner ist der Teil
-/// mit dem Radius `r`, wenn in Ruhe `gap` Meter Luft bleiben. Auch ein dicker Stoff steht dann nicht von ihm ab.
 fn slimmer(r: f32, gap: f32, thick: f32) -> f32 {
     (1.0 + (gap - 0.01 - (thick - 0.015).max(0.0)).min(0.0) / r.max(1e-3)).max(0.45)
 }
-/// Rumpf, Beine und Arme. `at`: Ort und Drehung eines Knochens, `u`: Meter je Meter bei 1,80 m
 pub(super) fn body(rig: &Rig, at: impl Fn(usize) -> (Quat, Vec3), u: f32) -> [Cone; PARTS] {
     let [hi, _, ci, ni, _] = rig.spine;
     let p = |b: usize| at(b).1;
@@ -72,15 +61,12 @@ pub(super) fn body(rig: &Rig, at: impl Fn(usize) -> (Quat, Vec3), u: f32) -> [Co
     let trunk = Cone::new(low, p(ci), 0.165 * u, 0.168 * u);
     [trunk, part(ci, ni, 0.17, 0.15), a, b, c, d, e, f, g, h]
 }
-/// Halb aufgerichtet, sobald der Körper sich über etwa 30° neigt. Die Blickrichtung bleibt.
 fn half_upright(q: Quat) -> Quat {
     let turn = Quat::from_xyzw(0.0, q.y, 0.0, q.w);
-    // cos² der halben Neigung: 1 = aufrecht, 0.5 = waagrecht, 0 = kopfüber. Dort gibt es keine Blickrichtung mehr.
     let l = turn.length_squared();
     let part = 0.5 * ((0.93 - l) / 0.25).clamp(0.0, 1.0) * ((l - 0.2) / 0.2).clamp(0.0, 1.0);
     if part > 0.0 { q.slerp(turn.normalize(), part) } else { q }
 }
-/// Drehungen der Knochen aus der Lage der Punkte ablesen
 fn write(s: &Sheet, p: &[Vec3A], global: &mut [(Quat, Vec3)]) {
     let (cols, rows) = (s.cols, s.rows + 1);
     for c in 0..cols {
@@ -98,14 +84,12 @@ fn write(s: &Sheet, p: &[Vec3A], global: &mut [(Quat, Vec3)]) {
     }
 }
 
-/// Wohin die Oberarme die Ruhelage der Punkte tragen, die auf ihnen liegen, gegenüber dem Knochen, an dem alles hängt
 fn lift(s: &Sheet, rig: &Rig, global: &[(Quat, Vec3)], (scale, share): (f32, f32), out: &mut Vec<Vec3A>) {
     out.clear();
     if share <= 0.0 {
         return;
     }
     let (at, home) = (global[s.parent], rig.bind[s.parent]);
-    // Dreht sich der Arm nur um sich selbst, dreht sich der Stoff nicht mit
     let turned = [0, 1].map(|k| {
         let Limb { a, b, .. } = rig.arm[k];
         let dir = at.0.inverse() * (global[b].1 - global[a].1);
@@ -124,7 +108,6 @@ fn lift(s: &Sheet, rig: &Rig, global: &[(Quat, Vec3)], (scale, share): (f32, f32
 }
 
 impl Animator {
-    /// `[cloth.<name>]` aus der Datei der Figur, ein Eintrag je Bahn
     pub fn dress(&mut self, desc: &std::collections::BTreeMap<String, ClothDesc>) {
         for (s, d) in self.rig.sheets.iter().zip(&mut self.drapes) {
             d.desc = desc.get(&s.name).copied().unwrap_or_default();
@@ -135,7 +118,6 @@ impl Animator {
             return;
         }
         if f.i.bare {
-            // Sieht später doch jemand hin, fängt der Stoff dort an, wo der Körper dann steht
             self.drapes.iter_mut().for_each(|d| d.cloth.reset());
             return;
         }
@@ -152,7 +134,6 @@ impl Animator {
                 let k = slimmer(b.ra.max(b.rb) / big, *gap, thick / big);
                 (b.ra, b.rb) = (b.ra * k, b.rb * k);
             }
-            // Arme hängen neben einem Rock, nie darunter
             body[ARMS..].iter_mut().for_each(|b| b.outside = s.closed);
             lift(s, f.rig, &self.global, (f.i.scale, d.desc.arms), &mut d.lifted);
             let e = Env {

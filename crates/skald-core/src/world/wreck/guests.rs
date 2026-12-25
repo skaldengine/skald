@@ -1,15 +1,11 @@
-//! Was auf einem Bauwerk lastet: Loses, das darauf liegt, und Dinge mit `falls`, die darauf stehen, auch übereinander.
 use crate::world::{World, things::FALLS};
 use glam::Vec3;
 use std::collections::BTreeMap;
 
-/// So weit neben dem Haus zählt noch, was mit einem Ende darauf liegt, m
 const BESIDE: f32 = 2.0;
-/// Mehr Dinge übereinander fragt niemand
 const MOST: usize = 64;
 
 impl World {
-    /// kg auf jedem Stück
     pub(super) fn guests(&self, id: u32) -> Vec<f32> {
         let Some(w) = self.wrecks.list.get(&id) else { return vec![] };
         let mut out = vec![0.0; w.chips.len()];
@@ -28,7 +24,6 @@ impl World {
                 upon.push((e.id, a.y, e.falls * self.wrecks.of(e).map_or(1.0, |w| w.standing())));
             }
         }
-        // Von oben nach unten: Jedes gibt weiter, was es selbst trägt
         upon.sort_by(|a, b| b.1.total_cmp(&a.1).then(a.0.cmp(&b.0)));
         let mut carried: BTreeMap<u32, f32> = BTreeMap::new();
         for (e, _, kg) in upon {

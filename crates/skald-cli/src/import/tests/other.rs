@@ -1,4 +1,3 @@
-//! Ein OBJ mit Material und Bild geht denselben Weg wie eine glTF-Datei, bis in den Ordner des Spiels.
 use super::*;
 use crate::import::run;
 use skald_asset::RawMesh;
@@ -17,7 +16,6 @@ fn an_obj_arrives_with_its_picture() {
     std::fs::write(game.join("game.toml"), "").unwrap();
     std::fs::write(root.join("sign.obj"), SIGN).unwrap();
     std::fs::write(root.join("sign.mtl"), LOOKS).unwrap();
-    // Oben rot, unten blau
     let of = |_: u32, y: u32| image::Rgb(if y < 16 { [255, 0, 0] } else { [0, 0, 255] });
     image::RgbImage::from_fn(32, 32, of).save(root.join("pictures/wood.png")).unwrap();
     run(&root, "probe", &Opts { file: root.join("sign.obj"), ..opts() }).unwrap();
@@ -31,11 +29,9 @@ fn an_obj_arrives_with_its_picture() {
     let d = material();
     assert_eq!((d.a.set.as_str(), d.a.tint, d.a.rough), ("sign", [1.0; 3], 0.5));
     let m = RawMesh::load(&game.join("models/sign.skraw")).unwrap();
-    // Die obere Kante zeigt den oberen Rand des Bilds
     let top = m.vertices.iter().filter(|v| v.pos[1] > 1.9);
     assert!(m.tri_material.len() == 2 && top.clone().count() == 2 && top.clone().all(|v| v.uv[1].abs() < 1e-3));
 
-    // Jemand macht es von Hand glatter, danach ändert sich die Datei. Der Name genügt, um sie noch einmal zu holen
     let text = std::fs::read_to_string(game.join("materials.toml")).unwrap();
     std::fs::write(
         game.join("materials.toml"),
@@ -61,7 +57,6 @@ fn a_folder_arrives_as_a_whole() {
     std::fs::write(pack.join("sign.obj"), SIGN).unwrap();
     std::fs::write(pack.join("inside/broken.glb"), "nothing").unwrap();
     std::fs::write(pack.join("inside/sign.obj"), SIGN).unwrap();
-    // Die kaputte Datei steht in der Meldung, die anderen sind trotzdem da
     let e = run(&root, "probe", &Opts { file: pack, ..opts() }).unwrap_err();
     assert!(e.to_string().contains("inside/broken.glb"), "{e:#}");
     assert!(["sign", "inside_sign"].iter().all(|n| game.join(format!("models/{n}.skraw")).exists()));

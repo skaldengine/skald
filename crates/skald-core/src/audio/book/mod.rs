@@ -1,5 +1,3 @@
-//! `sound.toml`: das Mischpult eines Spiels, seine Klänge und Oberflächen. Ohne die Datei gelten die Vorgaben hier.
-//! Alle Lautstärken stehen in Dezibel, 0 = wie aufgenommen.
 mod bus;
 mod music;
 mod sound;
@@ -24,17 +22,11 @@ use std::{
 #[derive(Clone, Debug, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Master {
-    /// Ziel der Lautheit in LUFS, zu dem der Mischer langsam hinregelt. Ohne Angabe bleibt alles, wie es ist
     pub loudness: Option<f32>,
-    /// Höchste Spitze in dB
     pub peak: f32,
-    /// So viele Klänge werden zugleich gerechnet, die übrigen laufen stumm mit
     pub voices: usize,
-    /// So viele davon mit Kopfhörerfilter und Hindernissen in jedem Bild
     pub fine: usize,
-    /// stereo, headphones, 5.1, 7.1. Ohne Angabe passend zum Gerät
     pub output: Option<Speakers>,
-    /// Kilobit je Sekunde und Kanal im fertigen Spiel
     pub quality: u32,
 }
 impl Default for Master {
@@ -42,7 +34,6 @@ impl Default for Master {
         Self { loudness: None, peak: -1.0, voices: 56, fine: 24, output: None, quality: 64 }
     }
 }
-/// Die Datei, wie sie dasteht
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 struct File {
@@ -77,13 +68,11 @@ impl File {
         all("pair", &mut self.pair, o.pair)
     }
 }
-/// Die TOML-Dateien eines Ordners
 fn tomls(dir: PathBuf) -> Vec<PathBuf> {
     let mut v = files::list(dir);
     v.retain(|p| p.extension().is_some_and(|x| x == "toml"));
     v
 }
-/// Fertig zum Benutzen
 #[derive(Clone, Debug)]
 pub struct Book {
     pub master: Master,
@@ -92,7 +81,6 @@ pub struct Book {
     pub sound: BTreeMap<String, SoundRule>,
     pub pair: BTreeMap<String, Vec<Pair>>,
     pub music: BTreeMap<String, Music>,
-    /// Fingerabdruck der Dateien, daran ist eine Änderung zu erkennen
     pub print: u64,
 }
 impl Default for Book {
@@ -101,13 +89,11 @@ impl Default for Book {
     }
 }
 impl Book {
-    /// Auch, was im Editor noch nicht gespeichert ist
     pub fn load(a: &Assets) -> Result<Self> {
         let all = |dir: &str| a.list(dir, "toml").into_iter().map(|n| a.game.join(format!("{dir}/{n}.toml"))).collect();
         let text = |p: &Path| a.text(&p.strip_prefix(&a.game)?.to_string_lossy().replace('\\', "/"));
         Self::from(&a.game, a.has("sound.toml"), all("sound"), all("music"), text)
     }
-    /// `dir`: Ordner des Spiels
     pub fn read(dir: &Path) -> Result<Self> {
         let one = files::exists(dir.join("sound.toml"));
         Self::from(dir, one, tomls(dir.join("sound")), tomls(dir.join("music")), |p| Ok(files::read_to_string(p)?))
@@ -119,11 +105,9 @@ impl Book {
         mut pieces: Vec<PathBuf>,
         text: impl Fn(&Path) -> Result<String>,
     ) -> Result<Self> {
-        // Gleiche Reihenfolge, gleicher Fingerabdruck
         own.sort();
         pieces.sort();
         let mut print = DefaultHasher::new();
-        // `sound.toml` und alles in `sound/` zählen zusammen
         let mut f = File::default();
         for p in one.then(|| dir.join("sound.toml")).into_iter().chain(own) {
             f.join(parse(&p, &text(&p)?, &mut print)?).with_context(|| format!("error in {}", p.display()))?;
@@ -156,7 +140,6 @@ impl Book {
         let surfaces = Arc::new(surfaces);
         Ok(Self { master: f.master.unwrap_or_default(), desk, surfaces, sound: f.sound, pair: f.pair, music, print: 0 })
     }
-    /// Alle Klänge, die hier genannt sind, und wo
     pub fn named(&self) -> Vec<(String, String)> {
         let mut v = vec![];
         for (n, s) in &self.sound {
@@ -170,7 +153,6 @@ impl Book {
         }
         v
     }
-    /// Was beim Auftreffen von `a` auf `b` klingt
     pub fn meet(&self, a: &str, b: &str) -> Option<&[Pair]> {
         let k = [format!("{a}/{b}"), format!("{b}/{a}"), format!("{a}/*"), format!("*/{b}"), "*/*".into()];
         k.iter().find_map(|k| self.pair.get(k)).map(|v| v.as_slice())

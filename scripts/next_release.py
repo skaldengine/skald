@@ -1,12 +1,3 @@
-"""Puts texts that were written ahead into README, documentation and website.
-
-python scripts/next_release.py [LIST] --check   only see whether every text it would replace is still there
-python scripts/next_release.py [LIST]           replace them, and name lines that may be out of date now
-python scripts/next_release.py LIST NAME=value  fills in a word of [words]. A - means no address: links to it go
-
-LIST is next_release.toml if none is named. Afterwards the entries that were used are gone from the
-list. Nothing is committed."""
-
 import re, subprocess, sys, tomllib
 from pathlib import Path
 
@@ -28,7 +19,6 @@ def write(p, t, end):
 def main():
     raw, end = read(LIST)
     o = tomllib.loads(raw)
-    # Platzhalter in den neuen Texten: VERSION und was unter [words] steht
     given = dict(a.split("=", 1) for a in sys.argv[1:] if "=" in a)
     if unknown := given.keys() - o.get("words", {}).keys():
         sys.exit(f"{LIST.name} has no such word under [words]: {', '.join(sorted(unknown))}")
@@ -65,7 +55,6 @@ def main():
         print("changed", p.relative_to(ROOT).as_posix())
     write(LIST, re.split(r"\[\[(?:text|page)\]\]", raw)[0].rstrip() + "\n", end)
     old = re.compile(o["old"], re.I)
-    # What a release changes besides, a person has to decide
     print("\nThese lines may still speak of what was before. Look at each of them:")
     known = subprocess.run(["git", "ls-files", "*.md", "site", "examples.toml", "Cargo.toml"], cwd=ROOT, check=True,
                            capture_output=True, encoding="utf8").stdout.splitlines()

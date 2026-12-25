@@ -1,9 +1,7 @@
-//! Was die Werte bedeuten: für den Renderer, den Ton und die Eingabe.
 use super::Settings;
 use glam::Vec2;
 use skald_render::{Hdr, Level, Look, Quality, Rays, Upscaling, Vision};
 
-/// Lautstärken, 0 bis 1
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Volumes {
     pub master: f32,
@@ -13,19 +11,16 @@ pub struct Volumes {
     pub voice: f32,
     pub interface: f32,
 }
-/// Stick: tote Mitte, Verlauf danach
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Deadzone {
     pub inner: f32,
     pub power: f32,
 }
 impl Deadzone {
-    /// Rund, damit schräge Richtungen nicht einrasten. Ab 96 % gilt der Stick als ganz geneigt
     pub fn apply(&self, v: Vec2) -> Vec2 {
         let l = v.length();
         if l <= self.inner { Vec2::ZERO } else { v / l * ((l - self.inner) / (0.96 - self.inner)).min(1.0) }
     }
-    /// Kennlinie für den Blick
     pub fn curve(&self, v: Vec2) -> Vec2 {
         v * v.length().max(1e-6).powf(self.power - 1.0)
     }
@@ -35,7 +30,6 @@ impl Settings {
     fn share(&self, key: &str) -> f32 {
         self.get(key).num() / 100.0
     }
-    /// Was die Karte rechnet. Jede Option übernimmt ihre Felder aus der Stufe, die so heißt wie ihr Wert
     pub fn quality(&self) -> Quality {
         let from = |key: &str| Quality::preset(self.get(key).text()).unwrap_or_default();
         let (s, i, r) = (from("graphics.shadows"), from("graphics.indirect"), from("graphics.reflections"));
@@ -66,7 +60,6 @@ impl Settings {
             ..Quality::preset(self.base()).unwrap_or_default()
         }
     }
-    /// Hochskalierer und Stufe. Fester Anteil bei `custom`
     pub fn upscaling(&self) -> (Upscaling, Option<f32>) {
         let t = |k: &str| self.get(k).text().to_string();
         let mode = t("graphics.upscale_mode");
@@ -74,7 +67,6 @@ impl Settings {
         let frames = t("graphics.frame_generation").parse().unwrap_or(0);
         (Upscaling { name: t("graphics.upscaler"), mode, frames }, own)
     }
-    /// Was am fertigen Bild geschieht. `plain`: für Aufnahmen gilt nur, was ausdrücklich gewählt ist
     pub fn look(&self, plain: bool) -> Look {
         let get = |k: &str| match self.catalog.get(k).and_then(|o| o.plain.clone()) {
             Some(p) if plain && !self.chosen(k) => p,
@@ -105,7 +97,6 @@ impl Settings {
             },
         }
     }
-    /// Lautstärken so, wie das Ohr sie hört: 50 % klingt halb so laut
     pub fn volumes(&self) -> Volumes {
         let v = |k: &str| self.share(k).powf(1.7);
         Volumes {
@@ -117,7 +108,6 @@ impl Settings {
             interface: v("sound.interface"),
         }
     }
-    /// Linker und rechter Stick
     pub fn sticks(&self) -> [Deadzone; 2] {
         let power = match self.get("controls.pad_curve").text() {
             "linear" => 1.0,
@@ -126,7 +116,6 @@ impl Settings {
         };
         ["controls.deadzone_left", "controls.deadzone_right"].map(|k| Deadzone { inner: self.share(k), power })
     }
-    /// Grad je Mausschritt und Grad je Sekunde des Sticks, mit Vorzeichen für die senkrechte Richtung
     pub fn look_speed(&self) -> (Vec2, Vec2) {
         let l = self.actions.look;
         let sign = |k: &str| if self.get(k).on() { -1.0 } else { 1.0 };

@@ -1,9 +1,7 @@
-//! Wie viel Himmel ein Punkt sieht: 1 = freie Ebene, 0 = Grund einer engen Schlucht.
 use super::Field;
 use glam::Vec2;
 
 pub fn open_sky(f: &Field) -> Field {
-    // Fein genug für Täler und Wände, mehr sieht niemand
     let small = if f.n > 520 { f.resized(513) } else { f.clone() };
     let mut out = small.like(vec![0.0; small.v.len()]);
     const DIRS: usize = 12;
@@ -18,7 +16,6 @@ pub fn open_sky(f: &Field) -> Field {
                     up = up.max((small.linear(p + *d * r) - h) / r);
                     r *= 1.35;
                 }
-                // Anteil des Himmels über diesem Horizont, nach Kosinus gewichtet
                 1.0 / (1.0 + up * up)
             })
             .sum();

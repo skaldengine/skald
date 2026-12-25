@@ -1,12 +1,9 @@
-//! Ausprobierte Werte in den Text des Shaders schreiben: Sie werden seine Vorgaben in `struct Values`.
 use super::role::Table;
 use serde_json::Value;
 use skald_render::{OwnKind, OwnValue};
 
-/// Neuer Text. Was sich so nicht schreiben lässt, z. B. ein Bild, bleibt
 pub fn write(text: &str, all: &[OwnValue], values: &Table) -> String {
     let mut out = String::with_capacity(text.len() + 64);
-    // 0: noch nicht da, 1: in `struct Values`, 2: dahinter
     let (mut place, mut deep) = (0, 0);
     for l in text.split_inclusive('\n') {
         let code = l.find("//").unwrap_or(l.len());
@@ -34,12 +31,10 @@ pub fn write(text: &str, all: &[OwnValue], values: &Table) -> String {
     }
     out
 }
-/// Von hinter dem Namen bis zum Ende seiner Vorgabe
 fn spot(code: &str, name: &str) -> Option<(usize, usize)> {
     let word = |c: Option<char>| c.is_some_and(|c| c.is_ascii_alphanumeric() || c == '_');
     let at = code.match_indices(name).map(|m| m.0).find(|i| {
         let (before, after) = (code[..*i].chars().next_back(), code[i + name.len()..].chars().next());
-        // Davor steht seine Art oder ein Komma, nie der Anfang der Zeile
         !word(before) && !word(after) && !code[..*i].trim().is_empty()
     })?;
     let from = at + name.len();
@@ -67,7 +62,6 @@ fn literal(v: &OwnValue, new: &Value) -> Option<String> {
         _ => None,
     }
 }
-/// `0.5` und `3`, nie `0.30000001`
 pub(super) fn short(v: f64) -> String {
     let t = format!("{v:.4}");
     let t = t.trim_end_matches('0').trim_end_matches('.');

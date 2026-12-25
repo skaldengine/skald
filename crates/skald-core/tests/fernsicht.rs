@@ -1,4 +1,3 @@
-//! Zonen mit `stand_in = "auto"`: Aus dem Ort selbst entsteht das Netz, das ihn von weitem zeigt.
 mod hilfe;
 
 use glam::{Vec3, Vec3Swizzles};
@@ -41,7 +40,6 @@ ziel = nil
 function tick() if ziel then cam.pos = v3(math.clamp(ziel, cam.pos.x - 2, cam.pos.x + 2), 2, 0) end end
 "#;
 
-/// Ein Würfel von sechs Metern
 fn house() -> RawMesh {
     let mut m = RawMesh { materials: vec!["putz".into()], ..Default::default() };
     for k in 0..6 {
@@ -85,7 +83,6 @@ fn begin(a: &Assets) -> Game {
     a.load_infos(&["haus".to_string()].into()).unwrap();
     Game::new(&a, "s", Default::default()).unwrap()
 }
-/// Name, Deckung und Sichtbarkeit der Fernsichten
 fn faces(g: &Game) -> Vec<(String, f32, bool)> {
     let w = g.world.borrow();
     let all = w.entities.iter().filter(|e| is_outlook(&e.model));
@@ -103,18 +100,15 @@ fn a_zone_becomes_its_own_far_view() {
     assert!(need.models.contains(&name) && need.sets.contains(&name), "{need:?}");
     let m = a.cook.mesh_info(&name).unwrap();
     assert_eq!(m.materials, [name.clone()]);
-    // Zwei Häuser, das zweite steht zwölf Meter weiter
     assert!(m.max.x > 14.0 && m.min.x < -2.5 && (m.max.y - 6.0).abs() < 0.3, "{:?} {:?}", m.min, m.max);
     let set = a.cook.set(&name).unwrap();
     let c = set[0].mean;
     assert!(c[0] > c[2], "the plaster is warm: {c:?}");
     assert_eq!(a.outlook_materials([&name].into_iter())[0].1.a.set, name);
-    // Beim zweiten Mal liegt sie schon da
     let old = std::fs::metadata(a.cook.mesh_files(&name).1).unwrap().modified().unwrap();
     let b = open("fernsicht", Far::Later);
     assert_eq!(faces(&begin(&b))[0].0, name);
     assert_eq!(std::fs::metadata(b.cook.mesh_files(&name).1).unwrap().modified().unwrap(), old);
-    // Steht dort etwas anderes, ist es eine andere
     std::fs::write(a.game.join("scenes/hof.toml"), FARM.replace("12 0 5", "15 0 5")).unwrap();
     assert_ne!(faces(&begin(&open("fernsicht", Far::Now)))[0].0, name);
 }
@@ -140,7 +134,6 @@ fn it_fades_when_the_real_zone_is_there_and_is_back_before_it_goes() {
         n += 1;
         assert!(n < 2000);
     }
-    // Die Häuser stehen noch, solange die Fernsicht zurückkommt
     let houses = |g: &Game| g.world.borrow().entities.iter().filter(|e| e.model == "haus").count();
     run(&mut g, &a, 10);
     assert!(houses(&g) == 2 && faces(&g)[0].2);

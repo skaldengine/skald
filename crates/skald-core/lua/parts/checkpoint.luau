@@ -1,10 +1,8 @@
--- Hier geht es nach dem Tod weiter
 local P = require("skald/parts")
 local who = require("skald/who")
 local Point = {
     keys = { radius = 2, glow = P.may("list"), offset = v3(), sound = "", save = false, order = 0 },
 }
--- Aus einem Spielstand: gilt für alle, die erst danach dazukommen, bis jemand einen neuen Punkt erreicht
 local back = nil
 local function give(self, p)
     p.point = self
@@ -19,7 +17,6 @@ function Point:tick(dt)
     for _, p in who.all() do
         if back == self and not p.point then give(self, p) end
         if p.dead or p.point == self or not who.touches(p.e, self.home, o.radius) then continue end
-        -- Zurücklaufen setzt keinen früheren Punkt
         if p.point and o.order > 0 and p.point.o.order > o.order then continue end
         back = nil
         give(self, p)

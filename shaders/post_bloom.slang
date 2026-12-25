@@ -1,9 +1,7 @@
-// Lichthof: das Bild stufenweise verkleinern und weich wieder vergrößern.
 #pragma once
 #include "math.slang"
 #include "post_types.slang"
 
-/// Verkleinern. mode 1: erste Stufe, einzelne sehr helle Punkte zählen weniger
 [shader("compute")] [numthreads(8, 8, 1)]
 void down(uint3 id: SV_DispatchThreadID) {
     if (any(float2(id.xy) >= pc.size)) return;
@@ -29,7 +27,6 @@ void down(uint3 id: SV_DispatchThreadID) {
     RW[pc.dst][id.xy] = float4(c / w, 1);
 }
 
-/// Vergrößern und mit der nächstfeineren Stufe mischen
 [shader("compute")] [numthreads(8, 8, 1)]
 void up(uint3 id: SV_DispatchThreadID) {
     if (any(float2(id.xy) >= pc.size)) return;
@@ -42,7 +39,6 @@ void up(uint3 id: SV_DispatchThreadID) {
             + 2 * s.SampleLevel(S_LINEAR, uv + (i < 2 ? float2(o.x, 0) : float2(0, o.x)) * t, 0).rgb;
     }
     c /= 16;
-    // Anamorphotische Linse: Helles zieht waagrechte, bläuliche Streifen
     float wide = pc.f->squeeze - 1;
     if (wide > 0) {
         float3 s0 = 0;

@@ -1,6 +1,3 @@
-"""Rückt geholte Modelle, deren Ursprung irgendwo liegt, auf die Mitte ihres Fußes. Zweimal schadet nicht
-python art/lab/pvp/mitte.py"""
-
 import json
 import os
 import struct

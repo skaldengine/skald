@@ -1,5 +1,3 @@
--- Wiederholung: Das Programm schreibt mit, wo alle Autos waren, hier läuft das Band noch einmal, und eine Regie sucht
--- die Kameras aus. `race.start{ replay = true }` schreibt mit, `race.replay.play()` zeigt es.
 local drive = require("skald/drive")
 local camera = require("skald/drive/camera")
 local hud = require("skald/drive/hud")
@@ -9,26 +7,22 @@ local OPTIONS = {
     views = { "tv", "heli", "tv", "wheel", "side", "tv", "back", "chase", "nose", "tv", "bumper" },
 }
 local cars, writing = {}, false
--- Wer zuletzt vor wem lag, und wann wieder nachgesehen wird
 local lead, look = {}, 0
 local o, clips, clip = nil, {}, 1
 local seat = { view = "tv", now = {}, device = { look_x = 0 }, cam = cam }
 local shot = { left = 0, n = 0, who = nil }
 
--- Ab jetzt mitschreiben. `keep`: Sekunden, die das Band behält
 function X.record(list, keep)
     if X.on then X.stop() end
     world:record_cars(if type(keep) == "number" then keep else 600)
     cars, writing, X.moments = table.clone(list), true, {}
     lead, look = {}, 0
 end
--- Das nächste Rennen will keine. Was ein Spiel selbst mit `world:record_cars` schreibt, geht weiter
 function X.forget()
     if not writing then return end
     world:record_cars(0)
     cars, writing, X.moments, lead = {}, false, {}, {}
 end
--- Augenblicke, die man noch einmal sehen will
 local function moment(kind, who, with)
     local last = X.moments[#X.moments]
     if last and time.now - last.t < 2.5 and last.kind == kind then return end
@@ -41,7 +35,6 @@ end)
 on("race_finish", function(e)
     if writing and not X.on and e.place == 1 then moment("finish", e.who) end
 end)
--- Überholt hat, wer eben noch hinter jemandem lag und beide fahren
 function X.watch(dt)
     if not writing or X.on then return end
     look -= dt
@@ -64,7 +57,6 @@ function X.watch(dt)
     end
 end
 
--- Auf wen die Regie jetzt sieht: das Auto des Augenblicks, das gewünschte, oder das mit dem nächsten Verfolger
 local function subject()
     local c = clips[clip]
     if c.who and c.who.alive then return c.who end
@@ -80,7 +72,6 @@ local function subject()
     end
     return best or cars[1]
 end
--- Nach hinten zu sehen lohnt sich nur, wenn dort jemand ist
 local function chased(e)
     if not (e and e.alive) then return false end
     for _, b in cars do
@@ -91,7 +82,6 @@ local function chased(e)
     end
     return false
 end
--- Nächste Einstellung
 function X.next()
     if not X.on then return end
     shot.who = subject()
@@ -109,7 +99,6 @@ end
 local function open(n)
     local c = clips[n]
     local shown = world:replay_cars(c.from)
-    -- Liegt der Anfang in einer Lücke und kam das Band von weiter hinten, hielt es davor an
     if shown < c.from - 0.001 then shown = world:replay_cars(c.from) end
     clip, X.t, c.from = n, shown, shown
     X.next()
@@ -145,13 +134,11 @@ function X.stop()
     world:replay_cars(nil)
     cam:cut()
 end
--- So viele Sekunden weiter oder zurück
 function X.skip(seconds)
     if not X.on then return end
     X.t = clamp(X.t + seconds, clips[clip].from, clips[clip].to)
     camera.cut(seat)
 end
--- Bedienung mit einem Gerät: rechts und links spult, `use` hält an, `camera` wechselt die Einstellung
 function X.input(device)
     if not X.on then return end
     local by = device.x
@@ -162,7 +149,6 @@ end
 function X.step(dt)
     if not X.on then return end
     local c = clips[clip]
-    -- Um einen Aufprall herum läuft das Band langsamer
     local slow = if c.kind == "crash" then lerp(0.3, 1, smooth(clamp(math.abs(X.t - c.at) - 0.3, 0, 1))) else 1
     if not X.paused then X.t += dt * X.speed * slow end
     shot.left -= dt
@@ -181,7 +167,6 @@ function X.step(dt)
         X.next()
     end
     X.t = math.max(X.t, clips[clip].from)
-    -- Während einer früheren Wiederholung schrieb niemand mit: Dort springt das Band weiter
     local shown = world:replay_cars(X.t)
     local jump = math.abs(shown - X.t)
     if jump > 0.001 then X.t = shown end

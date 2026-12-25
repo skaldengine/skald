@@ -1,4 +1,3 @@
-//! Bauen, abreißen, einstellen. Alles geht durch [`Factory::exchange`]: Etwas verschwindet, etwas anderes kommt.
 use super::{
     undo::{Kept, Step},
     *,
@@ -19,12 +18,10 @@ impl Factory {
         let (table, cell) = (self.list.parts[kind].table, f.cell as u32);
         self.put_all(s, vec![f]);
         let t = &s.tables[table];
-        // Das neueste steht nicht immer hinten, aber immer auf diesem Feld
         let here = |r: &usize| t.u(CELL)[*r] == cell && t.u(KIND)[*r] == kind as u32;
         let Some(r) = t.each().find(here) else { bail!("there are too many parts") };
         Ok((table, t.id(r)))
     }
-    /// Alles auf einmal, als ein Schritt. Gibt zurück, wie vieles es war
     pub(super) fn put_all(&mut self, s: &mut Stage, fits: Vec<Fit>) -> usize {
         let money = fits.iter().map(|f| f.money).sum();
         let mut out: Vec<Kept> = vec![];
@@ -38,7 +35,6 @@ impl Factory {
             cell: f.cell as u32,
             turn: f.turn,
             recipe: f.recipe,
-            // Ein besseres Teil behält, was am alten eingestellt war
             only: match f.takes.first() {
                 Some((t, r)) if f.only == 0 => s.tables[*t].u(ONLY)[*r],
                 _ => f.only,
@@ -72,7 +68,6 @@ impl Factory {
         self.take_all(s, vec![(table, r)]);
         Ok(())
     }
-    /// Was auf diesem Feld steht, zuerst der Wagen
     pub fn find(&self, s: &Stage, at: Vec2) -> Option<(usize, usize)> {
         if !self.grid.g.inside(at) {
             return None;
@@ -82,13 +77,11 @@ impl Factory {
         let wagon = t.each().find(|r| t.u(CELL)[*r] as usize == cell).map(|r| (WAGONS, r));
         wagon.or_else(|| self.grid.at(cell))
     }
-    /// Alles, dessen Mitte in dieser Fläche liegt
     pub fn within(&self, s: &Stage, area: &[Vec2]) -> Vec<(usize, usize)> {
         let all = (BELTS..=WAGONS).flat_map(|t| s.tables[t].each().map(move |r| (t, r)));
         let at = |(t, r): &(usize, usize)| Vec2::new(s.tables[*t].f(X)[*r], s.tables[*t].f(Z)[*r]);
         all.filter(|h| crate::town::undo::inside(area, at(h))).collect()
     }
-    /// Alles in dieser Fläche abreißen
     pub fn clear(&mut self, s: &mut Stage, area: &[Vec2]) -> usize {
         self.fresh(s);
         let all = self.within(s, area);
@@ -109,7 +102,6 @@ impl Factory {
         ensure!(t.ok(), "{}", t.why);
         Ok(self.put_all(s, t.parts.into_iter().filter(Fit::ok).collect()))
     }
-    /// Rezept und Ware einstellen. Was fehlt, bleibt, wie es ist. Ein leerer Name nimmt es weg
     pub fn tune(
         &mut self,
         s: &mut Stage,
@@ -145,14 +137,12 @@ impl Factory {
         }
         if now != [old.recipe, old.only] {
             if table != WAGONS {
-                // Ein Wagen ist beim Zurücknehmen längst woanders
                 self.undo.add(Step::Tune { table: table as u32, cell: old.cell, was: [old.recipe, old.only], now });
             }
             self.set_up(s, table, r, now[0], now[1]);
         }
         Ok(())
     }
-    /// Mit einem anderen Rezept fängt eine Maschine leer an
     pub(super) fn set_up(&mut self, s: &mut Stage, table: usize, r: usize, recipe: u32, only: u32) {
         let t = &mut s.tables[table];
         if table == MACHINES && t.u(RECIPE)[r] != recipe {
@@ -164,7 +154,6 @@ impl Factory {
         }
         t.u_mut(ONLY)[r] = only;
         if table == LINKS && self.part(s, table, r).is == PartIs::Pipe {
-            // Das ganze Netz wird geleert und nimmt danach nur noch dieses
             let t = &mut s.tables[LINKS];
             let net = t.u(NET)[r];
             for o in (0..t.rows()).filter(|o| net > 0 && t.is_live(*o) && t.u(NET)[*o] == net).collect::<Vec<_>>() {
@@ -174,8 +163,6 @@ impl Factory {
             self.fresh(s);
         }
     }
-    /// Was in `out` steht, verschwindet, was in `put` steht, kommt. Steht danach auf demselben Feld etwas in derselben
-    /// Tabelle, behält es seinen Inhalt. Zurück kommen Wagen, die ihre Schiene verloren
     pub(super) fn exchange(&mut self, s: &mut Stage, out: &[Kept], put: &[Kept]) -> Vec<Kept> {
         let mut inside: HashMap<(usize, u32), Vec<u32>> = HashMap::new();
         for k in out {
@@ -183,7 +170,6 @@ impl Factory {
             let table = p.table;
             let t = &mut s.tables[table];
             let row = if table == WAGONS {
-                // Er ist längst woanders: einer dieser Art, am liebsten der auf diesem Feld
                 let mine = |r: &usize| t.u(KIND)[*r] == k.part;
                 let here = t.each().filter(mine).find(|r| t.u(CELL)[*r] == k.cell);
                 here.or_else(|| t.each().find(mine))
@@ -211,7 +197,6 @@ impl Factory {
         self.stale = true;
         self.strand(s)
     }
-    /// Ein Teil hinstellen, wenn dort nichts steht
     fn raise(&mut self, s: &mut Stage, k: &Kept, old: Option<&Vec<u32>>) {
         let p = &self.list.parts[k.part as usize];
         let (cell, table) = (k.cell as usize, p.table);
@@ -231,7 +216,6 @@ impl Factory {
             _ => 0,
         };
         if let Some(old) = old {
-            // Zutaten für ein anderes Rezept nützen nichts
             let same = was == recipe || table != MACHINES;
             for (c, v) in t.cols.iter_mut().zip(old).skip(ONLY + 1).filter(|_| same) {
                 match &mut c.data {
@@ -256,7 +240,6 @@ impl Factory {
             cells.for_each(|c| self.grid.set(c, Some((table, r))));
         }
     }
-    /// Wagen ohne Schiene gehen mit ihr
     fn strand(&mut self, s: &mut Stage) -> Vec<Kept> {
         let t = &s.tables[WAGONS];
         let rail = |r: &usize| {

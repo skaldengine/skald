@@ -1,5 +1,3 @@
-"""Legt einen Textursatz ab: Farbe, Normale, Verdeckung/Rauheit/Metall, Höhe"""
-
 import os
 
 import numpy as np
@@ -12,7 +10,6 @@ OUT = os.path.join(ROOT, "cache", "art", "textures")
 
 
 def bild(a, pfad):
-    """Neben die Datei schreiben und umbenennen: eine zweite Verknüpfung auf das alte Bild behält ihren Inhalt"""
     Image.fromarray(a).save(pfad + ".tmp", "PNG", compress_level=1)
     os.replace(pfad + ".tmp", pfad)
 
@@ -23,7 +20,6 @@ def srgb(c):
 
 
 def save(name, T, col, h, rough, metal=0.0, size=1.0, depth=0.01, ao=1.0, mask=None, extra_n=None):
-    """h: 0..1, depth: Höhenunterschied in Metern bei Kachelgröße `size`. Wer woandershin will, setzt speichern.OUT"""
     n = T.n
     h = np.broadcast_to(h, (n, n)).astype(F)
     k = depth / size * n / 2
@@ -35,7 +31,6 @@ def save(name, T, col, h, rough, metal=0.0, size=1.0, depth=0.01, ao=1.0, mask=N
         ny = ny + extra_n[1]
     l = 1 / np.sqrt(nx * nx + ny * ny + 1)
     nx, ny = nx * l, ny * l
-    # Verdeckung aus der Höhe auf mehreren Größen
     occ = 0
     for r, w in ((3, 0.8), (10, 0.9), (32, 0.8), (90, 0.5)):
         occ = occ + w * np.clip((T.blur(h, r) - h) * depth / size * 2048 / (r * 1.6), 0, 1)

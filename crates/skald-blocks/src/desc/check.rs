@@ -1,11 +1,8 @@
-//! Prüfen, ob alles zusammenpasst: Namen zeigen auf Blöcke, die es gibt, Zahlen liegen im Möglichen.
 use super::{BlocksDesc, BuildDesc, ShapeDesc};
 use crate::cell::EDGE;
 use anyhow::{Context, Result, ensure};
 
-/// Höher und tiefer als so viele Blöcke ist kein Bauwerk, und nicht breiter
 pub const BUILD: usize = 32;
-/// Größer ist keine Krone und kein Stamm höher
 pub const CROWN: i32 = 6;
 pub const TALL: i32 = 24;
 
@@ -73,7 +70,6 @@ impl BlocksDesc {
         ensure!(fine, "[cave]: tunnels and halls go from 0 to 1, wide is at least 8 metres");
         self.build.iter().try_for_each(|b| self.build(b).with_context(|| format!("[[build]] '{}'", b.name)))
     }
-    /// Ein leerer Name ist erlaubt: Dann gilt die Vorgabe
     fn known(&self, at: &str, n: &str) -> Result<()> {
         ensure!(
             n.is_empty() || self.block.contains_key(n),
@@ -107,7 +103,6 @@ impl BlocksDesc {
         Ok(())
     }
 }
-/// Zeilen einer Schicht. Die erste nach `"""` ist leer und zählt nicht
 pub fn rows(layer: &str) -> impl Iterator<Item = &str> {
     layer.strip_prefix('\n').unwrap_or(layer).lines()
 }

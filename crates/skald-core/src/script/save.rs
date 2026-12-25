@@ -1,4 +1,3 @@
-//! `_saves`: Spielstände schreiben, auflisten und laden. Skripte benutzen den Baustein `skald/save`, der darauf aufbaut.
 use super::{
     R,
     access::{attempt, table_or, with},
@@ -16,7 +15,6 @@ struct WriteOpts {
     info: serde_json::Value,
     auto: bool,
     played: f64,
-    /// Bild des Augenblicks daneben ablegen
     picture: bool,
 }
 
@@ -30,7 +28,6 @@ pub(super) fn register(lua: &Lua) -> R<()> {
     t.set("picture", lua.create_function(|lua, n: String| with(lua, |w| w.saves.picture(&n).is_some()))?)?;
     t.set("forget", lua.create_function(|lua, ()| with(lua, |w| w.forget_all()))?)?;
     t.set("read", lua.create_function(read)?)?;
-    // Bleibt, was in der Szene und was in ihren Zonen geschieht, wenn sie gehen?
     t.set("keeps", lua.create_function(|lua, ()| with(lua, |w| (w.keeps_scene(), w.keeps_zones())))?)?;
     t.set("load", lua.create_function(load)?)?;
     t.set("kept", lua.create_function(kept)?)?;
@@ -48,14 +45,11 @@ pub(super) fn register(lua: &Lua) -> R<()> {
     )?;
     lua.globals().set("_saves", t)
 }
-/// Leeres kommt als nil an
 fn plain() -> SerializeOptions {
     SerializeOptions::new().serialize_none_to_null(false).serialize_unit_to_null(false)
 }
-/// Was der Spieler über alle Spielstände hinweg behält, nil = nichts
 fn kept(lua: &Lua, key: String) -> R<Value> {
     let v = with(lua, |w| w.saves.kept(&key))?;
-    // Ohne Kennzeichen für Listen, damit `table.clone` damit geht
     v.map_or(Ok(Value::Nil), |v| lua.to_value_with(&v, plain().set_array_metatable(false)))
 }
 fn keep(lua: &Lua, (key, v): (String, Value)) -> R<()> {
@@ -80,7 +74,6 @@ fn write(lua: &Lua, (slot, o): (String, Option<Table>)) -> R<()> {
             ..Default::default()
         };
         w.saves.write(&slot, head, w.store.clone()).map_err(err)?;
-        // Nur für den Spielstand, nicht für die laufende Szene
         w.store.remove("_here");
         w.forget_sim();
         w.forget_ground();
@@ -90,12 +83,10 @@ fn write(lua: &Lua, (slot, o): (String, Option<Table>)) -> R<()> {
         Ok(())
     })
 }
-/// Kopf und Inhalt, um ältere Fassungen anzuheben
 fn read(lua: &Lua, slot: String) -> R<(Value, Value)> {
     let (head, store) = attempt(lua, |w| w.saves.load(&slot).map_err(err))?;
     Ok((lua.to_value_with(&head, plain())?, lua.to_value(&store)?))
 }
-/// `store`: angehobener Inhalt, sonst der aus der Datei
 fn load(lua: &Lua, (slot, store): (String, Option<Table>)) -> R<()> {
     let (head, saved) = attempt(lua, |w| w.saves.load(&slot).map_err(err))?;
     let store = store.map(|t| lua.from_value(Value::Table(t))).transpose()?.unwrap_or(saved);

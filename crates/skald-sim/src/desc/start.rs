@@ -1,4 +1,3 @@
-//! `[[start.…]]`: was am Anfang steht.
 use super::SimDesc;
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
@@ -9,11 +8,9 @@ pub struct StartDesc {
     pub road: Vec<StartRoad>,
     pub building: Vec<StartBuilding>,
     pub zone: Vec<StartZone>,
-    /// Teile einer Fabrik, einzeln und als Linie
     pub part: Vec<StartPart>,
     pub run: Vec<StartRoad>,
     pub town: Option<StartTown>,
-    /// Geld der Stadt
     pub money: Option<f32>,
 }
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
@@ -27,7 +24,6 @@ pub struct StartRoad {
 pub struct StartBuilding {
     pub kind: String,
     pub pos: [f32; 2],
-    /// Fehlt sie, rückt das Haus an die nächste Straße. Sonst steht es genau hier
     pub yaw: Option<f32>,
 }
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize)]
@@ -45,7 +41,6 @@ pub struct StartPart {
     pub yaw: f32,
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub recipe: String,
-    /// Nur diese Ware
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub only: String,
 }
@@ -55,7 +50,6 @@ fn is_zero(v: &f32) -> bool {
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct StartTown {
-    /// In den Zonen bauen, bis dieser Anteil der Menschen eine Wohnung hat
     pub fill: f32,
 }
 impl StartDesc {

@@ -1,8 +1,6 @@
-//! Die erlaubten Geschwindigkeiten sind ein Vieleck aus Halbebenen. Gesucht ist darin die beste.
 use super::{Mate, Ways};
 use glam::Vec2;
 
-/// Erlaubt ist alles links von der Geraden
 #[derive(Clone, Copy)]
 struct Line {
     at: Vec2,
@@ -12,7 +10,6 @@ fn det(a: Vec2, b: Vec2) -> f32 {
     a.x * b.y - a.y * b.x
 }
 
-/// Neue Geschwindigkeit. `walls` sind Strecken, das Freie liegt links von a → b, der Körper zählt darin schon mit.
 pub fn avoid(w: &Ways, mates: &[Mate], walls: &[(Vec2, Vec2)], dt: f32) -> Vec2 {
     let mut lines: Vec<Line> = walls.iter().filter_map(|(a, b)| wall(w, *a, *b)).collect();
     let fixed = lines.len();
@@ -46,14 +43,12 @@ fn mate(w: &Ways, m: &Mate, dt: f32) -> Line {
         let c = vel - rel * inv;
         let (c2, dot) = (c.length_squared(), c.dot(rel));
         if dot < 0.0 && dot * dot > r * r * c2 {
-            // Vor dem Kegel: die runde Kappe
             let l = c2.sqrt().max(1e-6);
             let n = c / l;
             dir = Vec2::new(n.y, -n.x);
             u = n * (r * inv - l);
         } else {
             let leg = (d2 - r * r).sqrt();
-            // Genau geradeaus aufeinander zu: beide nach rechts, sonst zögern sie voreinander
             dir = if det(rel, c) > -1e-3 * d2.sqrt() {
                 Vec2::new(rel.x * leg - rel.y * r, rel.x * r + rel.y * leg) / d2
             } else {
@@ -62,7 +57,6 @@ fn mate(w: &Ways, m: &Mate, dt: f32) -> Line {
             u = dir * vel.dot(dir) - vel;
         }
     } else {
-        // Schon ineinander: sanft auseinander, nicht in einem Schritt
         let inv = 1.0 / dt.max(0.15);
         let c = vel - rel * inv;
         let l = c.length();
@@ -72,7 +66,6 @@ fn mate(w: &Ways, m: &Mate, dt: f32) -> Line {
     }
     Line { at: w.vel + u * m.share, dir }
 }
-/// Beste Stelle auf der Geraden `k`, die alle davor einhält
 fn line(lines: &[Line], k: usize, top: f32, want: Vec2, toward: bool) -> Option<Vec2> {
     let l = lines[k];
     let dot = l.at.dot(l.dir);
@@ -106,7 +99,6 @@ fn line(lines: &[Line], k: usize, top: f32, want: Vec2, toward: bool) -> Option<
     };
     Some(l.at + l.dir * t)
 }
-/// Rückgabe: erste Gerade, die sich nicht einhalten ließ, und die beste Geschwindigkeit bis dahin
 fn plane(lines: &[Line], top: f32, want: Vec2, toward: bool) -> (usize, Vec2) {
     let mut v = if toward { want * top } else { want };
     for (k, l) in lines.iter().enumerate() {
@@ -119,7 +111,6 @@ fn plane(lines: &[Line], top: f32, want: Vec2, toward: bool) -> (usize, Vec2) {
     }
     (lines.len(), v)
 }
-/// Zu eng: Wände gelten weiter, bei den anderen so wenig verletzen wie möglich
 fn least(lines: &[Line], fixed: usize, from: usize, top: f32, mut v: Vec2) -> Vec2 {
     let mut far = 0.0;
     for i in from.max(fixed)..lines.len() {
@@ -152,7 +143,6 @@ fn least(lines: &[Line], fixed: usize, from: usize, top: f32, mut v: Vec2) -> Ve
 mod tests {
     use super::{super::Jam, *};
 
-    /// Schritte aller zusammen, Rückgabe: kleinster Abstand je Summe der Radien
     fn walk(at: &mut [Vec2], goal: &[Vec2], steps: usize) -> f32 {
         let mut vel = vec![Vec2::ZERO; at.len()];
         let mut jam = vec![Jam::default(); at.len()];

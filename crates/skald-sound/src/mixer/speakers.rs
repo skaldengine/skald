@@ -1,4 +1,3 @@
-//! Woher der Klang kommt: welche Lautsprecher es gibt und wer wie viel davon spielt.
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
 
@@ -9,16 +8,12 @@ pub const CHANNELS: usize = 8;
 pub enum Speakers {
     #[default]
     Stereo,
-    /// Zwei Kanäle, für jedes Ohr so gefiltert, wie ein Kopf es tut
     Headphones,
-    /// 5.1: vorn links, rechts, Mitte, Bass, hinten links, rechts
     #[serde(rename = "5.1")]
     Five,
-    /// 7.1: wie 5.1, dazu Seite links und rechts
     #[serde(rename = "7.1")]
     Seven,
 }
-/// Winkel nach rechts in Grad und Kanal, einmal herum
 const FIVE: &[(f32, usize)] = &[(-110.0, 4), (-30.0, 0), (0.0, 2), (30.0, 1), (110.0, 5)];
 const SEVEN: &[(f32, usize)] = &[(-150.0, 4), (-90.0, 6), (-30.0, 0), (0.0, 2), (30.0, 1), (90.0, 7), (150.0, 5)];
 
@@ -30,11 +25,8 @@ impl Speakers {
             Self::Seven => 8,
         }
     }
-    /// Anteil jedes Kanals für eine Richtung aus Sicht des Kopfes (x rechts, y oben, -z vorn).
-    /// `spread` 0 = ein Punkt, 1 = von überall. Die Energie ist immer 1.
     pub fn pan(self, dir: Vec3, spread: f32) -> [f32; CHANNELS] {
         let mut g = [0.0; CHANNELS];
-        // Was über oder unter dem Kopf ist, hat keine Seite mehr
         let wide = 1.0 - (1.0 - spread.clamp(0.0, 1.0)) * (1.0 - dir.y.abs().powi(3));
         let ring = match self {
             Self::Five => FIVE,

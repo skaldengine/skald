@@ -1,6 +1,3 @@
--- Diebstahl und Überfall: Wer `law = 60` hat, ist Zeuge und merkt es sich. Kommt ein Zeuge dazu, zu rufen, gilt der
--- Täter bei allen Mannschaften, die ihn vorher in Ruhe ließen, als Feind, bis es verjährt.
---   ai.crime(hero, { what = "theft", of = "village" })      ai.pardon(hero)      ai.settle(hero)
 local mind = require("skald/ai/mind")
 local memory = require("skald/ai/memory")
 local report = require("skald/ai/law/report")
@@ -8,11 +5,8 @@ local orders = require("skald/ai/companion/orders")
 local who = require("skald/who")
 local L = { wanted = {} }
 
--- Diese Mannschaft hat keine Freunde
 local OUTLAW = "outlaw"
--- So weit hört man einen Zeugen rufen
 local CALL = 40
--- Wann wem zuletzt ein Überfall angerechnet wurde
 local last = {}
 
 local function fit(me) return me.o.law and memory.awake(me) end
@@ -23,7 +17,6 @@ local function named(key)
     return world:find(key)
 end
 
--- Zu wem er gehört. Wer am Boden liegt, trägt es gerade nicht und bekommt es zurück, wenn er aufsteht
 local function down(e)
     local me = mind.of(e)
     return me and me.down and me.down.team and me.down
@@ -41,19 +34,16 @@ memory.team_of = function(e)
     return if w then w.was else team_of(e)
 end
 
--- Er wird gesucht, `secs` Sekunden von jetzt an. Was er vorher war, wird er wieder
 function L.want(e, secs, team, what, was)
     local w = L.wanted[e.id]
     if not w then
         w = { e = e, was = was or team_of(e), till = 0 }
         L.wanted[e.id] = w
         put_team(e, OUTLAW)
-        -- Seine eigenen Leute halten zu ihm
         if w.was ~= "" then nav:friends(OUTLAW, w.was) end
     end
     w.till, w.secs, w.team, w.what = math.max(w.till, time.now + secs), secs, team, what
 end
--- Den Streit mit diesen vergessen, mitten im Schlag
 local function calm(me, whom)
     for _, x in whom do
         me.e:forget(x)
@@ -68,14 +58,12 @@ local function calm(me, whom)
         end
     end
 end
--- Er und wer ihm folgt, und die, die ihm vorher nichts taten: Alle lassen voneinander ab
 local function peace(e, was)
     local side = { e }
     for _, me in orders.company(e) do
         table.insert(side, me.e)
     end
     for _, x in side do
-        -- Was schon in der Luft ist, zählt nicht mehr
         last[x.id] = time.now
     end
     for _, me in mind.list do
@@ -91,7 +79,6 @@ local function peace(e, was)
         end
     end
 end
--- Vergeben: Niemand sucht ihn mehr. Rückgabe: ob ihn jemand suchte
 function L.pardon(e)
     local w = L.wanted[e.id]
     if not w then return false end
@@ -104,11 +91,9 @@ function L.pardon(e)
     return true
 end
 
--- Der Zeuge ruft, und alle in der Nähe wissen es
 local function raise(me, by, what, pos, n)
     L.want(by, me.o.law, me.team, what)
     emit("ai:crime", { me = me, who = me.e, by = by, what = what, pos = pos })
-    -- Das Spiel darf ihn dafür gleich fortschaffen
     if not by.alive or not me.e.alive then return end
     for _, m in mind.list do
         if fit(m) and m.team == me.team and dist(m.e.pos, me.e.pos) < CALL then
@@ -119,8 +104,6 @@ local function raise(me, by, what, pos, n)
     end
 end
 
--- Etwas Verbotenes. o: { what = "theft", pos = wo, of = wessen Mannschaft es angeht, whom = wem es geschah }. Rückgabe:
--- wie viele es sahen
 function L.crime(by, o)
     if not world.decides or not by or not by.alive then return 0 end
     o = o or {}
@@ -128,10 +111,8 @@ function L.crime(by, o)
     for _, me in mind.list do
         local t = me.team
         if me.e == by or not fit(me) or t == "" or o.of and t ~= o.of or t == by.team then continue end
-        -- Ein Feind braucht nichts anzustellen
         if nav:foes(t, by.team) and not L.wanted[by.id] then continue end
         if memory.sees(me, pos) then table.insert(seen, me) end
-        -- Drei genügen, jeder weitere kostet nur
         if #seen >= 3 then break end
     end
     if #seen == 0 then return 0 end
@@ -143,8 +124,6 @@ function L.crime(by, o)
     go(function()
         wait(rand(0.6, 1.1))
         if not by.alive then return end
-        -- Wer inzwischen liegt, ruft nicht mehr. Mit `reports` läuft er zu einem, der kämpfen kann, und erst
-        -- der weiß es
         for _, me in seen do
             if fit(me) and not report.runs(me) then
                 raise(me, by, what, pos, n)
@@ -164,9 +143,7 @@ function L.crime(by, o)
     return #seen
 end
 
--- Wer jemanden angreift, der ihm nichts tat, begeht einen Überfall. Für einen Begleiter steht der gerade, dem er folgt
 local function assault(victim, by)
-    -- Ein anderer kann ihn für denselben Treffer schon entfernt haben
     if not victim.alive then return end
     local me, mate = mind.of(victim), by and mind.of(by)
     if mate and mate.company and mate.lead and mate.lead.alive then by = mate.lead end
@@ -180,7 +157,6 @@ end
 on("damage", function(ev) assault(ev.f.e, ev.by and ev.by.e) end)
 on("hurt", function(ev) assault(ev.who, ev.by) end)
 
--- Aufgehoben, was jemandem gehört: Das Ding trägt den Namen der Mannschaft als Tag
 on("picked", function(ev)
     if not ev.by or not ev.who.alive then return end
     local done = {}
@@ -191,11 +167,9 @@ on("picked", function(ev)
         if table.find(ev.who.tags, t) then L.crime(ev.by, { what = "theft", of = t }) end
     end
 end)
--- Damit ist es gesühnt
 on("death", function(ev) L.pardon(ev.f.e) end)
 on("died", function(ev) L.pardon(ev.who) end)
 
--- Verbrechen, von denen in dieser Mannschaft jemand weiß und die nicht gesühnt sind. team: nil = in allen
 local function owed(who, team, f)
     local key = memory.key_of(who)
     for _, me in mind.list do
@@ -206,7 +180,6 @@ local function owed(who, team, f)
         end
     end
 end
--- Was es kostet, dass sie vergeben sind
 function L.fine(who, team)
     local sum, seen = 0, {}
     owed(who, team, function(m, d)
@@ -215,7 +188,6 @@ function L.fine(who, team)
     end)
     return sum
 end
--- Er hat gebüßt: Niemand sucht ihn mehr, und die Erinnerung zählt nur noch wenig. Rückgabe: was es kostete
 function L.settle(who, team)
     local sum = L.fine(who, team)
     owed(who, team, function(m) m.paid = true end)
@@ -223,7 +195,6 @@ function L.settle(who, team)
     return sum
 end
 
--- Zweimal in der Sekunde: Verjährt es? Solange ihn jemand sieht, nicht
 local next_look, loaded = 0, false
 function L.update()
     if not loaded then
@@ -253,7 +224,6 @@ function L.update()
     end
 end
 on("saving", function()
-    -- Gleich nach dem Laden gespeichert: Dann gilt noch, was dort stand
     if not loaded then return end
     local out = {}
     for _, w in L.wanted do

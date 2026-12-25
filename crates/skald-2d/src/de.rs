@@ -1,5 +1,3 @@
-//! Zahlen, wie man sie in 2D schreibt: Orte mit zwei Werten, Drehungen mit einem. Mit drei Werten geht es weiter wie
-//! in 3D, deshalb benutzen die gemeinsamen Beschreibungen in `skald-scene` dieselben Funktionen.
 use glam::Vec3;
 use serde::{
     Deserialize, Deserializer,
@@ -8,9 +6,7 @@ use serde::{
 use std::fmt;
 
 struct Few {
-    /// So viele Werte dürfen es mindestens sein
     least: usize,
-    /// Eine Zahl allein bedeutet diesen Platz
     single: Option<usize>,
 }
 impl<'de> Visitor<'de> for Few {
@@ -47,16 +43,13 @@ impl<'de> Visitor<'de> for Few {
         if n < self.least { Err(A::Error::invalid_length(n, &self)) } else { Ok(a) }
     }
 }
-/// `[x, y]` oder `[x, y, z]`
 pub fn point<'de, D: Deserializer<'de>>(d: D) -> Result<Vec3, D::Error> {
     d.deserialize_any(Few { least: 2, single: None }).map(Vec3::from)
 }
-/// Drei Winkel, oder ein einziger: gegen den Uhrzeiger in der Bildebene
 pub fn turn<'de, D: Deserializer<'de>>(d: D) -> Result<[f32; 3], D::Error> {
     d.deserialize_any(Few { least: 3, single: Some(2) })
 }
 
-/// Eine Farbe aus drei Zahlen oder vier. Ohne die vierte wirkt sie ganz
 pub fn color<'de, D: Deserializer<'de>>(d: D) -> Result<[f32; 4], D::Error> {
     #[derive(serde::Deserialize)]
     #[serde(untagged)]

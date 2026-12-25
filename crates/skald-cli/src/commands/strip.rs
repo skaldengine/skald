@@ -1,5 +1,3 @@
-//! `strip`: eine Bewegung als Bogen aus mehreren Aufnahmen, danach zurück zum Anfang.
-//! Mit `--auto` sucht sie die Augenblicke selbst, mit `--versus` steht eine zweite Bewegung daneben.
 use super::{
     Command,
     args::{Args, Kind::*, may},
@@ -43,7 +41,6 @@ pub const STRIP: Command = Command::new(
 )
 .with_view();
 
-/// Was für beide Bewegungen gleich ist
 struct Plan {
     start: usize,
     evals: Vec<(usize, String)>,
@@ -111,7 +108,6 @@ fn strip(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
     }
     Ok(v)
 }
-/// Die Bewegung einmal ohne Bilder ansehen
 fn watch(s: &mut Session, p: &Plan, code: Option<&str>, frames: usize) -> Result<Track> {
     let mut t = Track::default();
     begin(s, code)?;
@@ -133,7 +129,6 @@ fn back(s: &mut Session, p: &Plan) -> Result<()> {
     let g = s.e.game.resimulate(&s.e.a, p.start, Duration::from_secs(60))?;
     s.e.replace(g)
 }
-/// Bis zu jedem Zeitpunkt weiterrechnen und ihn beschriftet aufnehmen
 fn shoot(s: &mut Session, p: &Plan, code: Option<&str>, moments: &[Moment], row: usize) -> Result<Vec<Img>> {
     let (mut now, mut pics) = (0u32, vec![]);
     let e = p.eye.unwrap_or_default();
@@ -152,7 +147,6 @@ fn shoot(s: &mut Session, p: &Plan, code: Option<&str>, moments: &[Moment], row:
     }
     Ok(pics)
 }
-/// Die Zahlen hinter der Zeitleiste
 fn summary(t: &Track) -> Value {
     let b = &t.beats;
     let n = b.len().max(1) as f32;

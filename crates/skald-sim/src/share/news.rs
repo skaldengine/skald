@@ -1,4 +1,3 @@
-//! Was es in einer Stadt nur einmal gibt und sich selten ändert: Straßen, Zonen und die Bücher.
 use super::DAMAGED;
 use crate::{
     Sim,
@@ -8,14 +7,12 @@ use crate::{
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
 
-/// So viele Kreuzungen und Stücke Straße nimmt ein Gast höchstens an
 const MOST: usize = 1 << 15;
 
 #[derive(Debug, Default, Serialize, Deserialize)]
 pub(super) struct TownNews {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     roads: Option<RoadNews>,
-    /// Zone und wie viele Zellen am Stück
     #[serde(default, skip_serializing_if = "Option::is_none")]
     zones: Option<Vec<(u8, u32)>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -24,12 +21,10 @@ pub(super) struct TownNews {
 #[derive(Debug, Serialize, Deserialize)]
 struct RoadNews {
     version: u32,
-    /// So viele gibt es jetzt
     count: [u32; 2],
     nodes: Vec<(u32, Node)>,
     segs: Vec<(u32, Seg)>,
 }
-/// Wann sich beim Server etwas davon zuletzt änderte
 #[derive(Default)]
 pub(super) struct Watch {
     version: Option<u32>,
@@ -42,7 +37,6 @@ fn number(all: impl Iterator<Item = u32>) -> u32 {
     let h = all.fold(1, |h: u64, v| (h ^ v as u64).wrapping_mul(0x9E37_79B9_7F4A_7C15).rotate_left(29));
     (h ^ h >> 32) as u32
 }
-/// Alles, was an einer Kreuzung und an einem Stück Straße anders werden kann
 fn node(n: &Node) -> u32 {
     number(n.at.iter().map(|v| v.to_bits()).chain(n.out.iter().copied()))
 }
@@ -50,7 +44,6 @@ fn seg(g: &Seg) -> u32 {
     let own = [g.kind, g.ends[0], g.ends[1], g.live as u32, g.curve.step.to_bits()];
     number(own.into_iter().chain(g.curve.pts.iter().flatten().map(|v| v.to_bits())))
 }
-/// Fingerabdruck und Zeit nachführen
 fn mark<T>(marks: &mut Vec<(u32, u32)>, all: &[T], frame: u32, print: fn(&T) -> u32) {
     marks.resize(all.len(), (0, 0));
     for (m, v) in marks.iter_mut().zip(all) {
@@ -65,7 +58,6 @@ fn since<T: Clone>(marks: &[(u32, u32)], all: &[T], seen: u32) -> Vec<(u32, T)> 
     new.map(|(k, (_, v))| (k as u32, v.clone())).collect()
 }
 impl Watch {
-    /// `slow`: Auch in die Bücher sehen, dort ändert sich immer etwas
     pub fn look(&mut self, t: &Town, frame: u32, slow: bool) {
         if self.version != Some(t.roads.version) {
             self.version = Some(t.roads.version);
@@ -82,7 +74,6 @@ impl Watch {
             }
         }
     }
-    /// Alles, was jemand noch nicht weiß, der zuletzt bei `seen` dran war
     pub fn news(&self, t: &Town, seen: u32) -> Option<TownNews> {
         let (nodes, segs) = (since(&self.nodes, &t.roads.nodes, seen), since(&self.segs, &t.roads.segs, seen));
         let count = [t.roads.nodes.len() as u32, t.roads.segs.len() as u32];
@@ -101,13 +92,11 @@ impl Watch {
     }
 }
 impl TownNews {
-    /// Beim Gast
     pub fn take(self, s: &mut Sim) -> Result<()> {
         let cells = s.stage.ground.cells();
         let Some(t) = &mut s.town else { return Ok(()) };
         if let Some(r) = self.roads {
             let [nodes, segs] = r.count.map(|n| n as usize);
-            // Weniger werden es nie: Auf jedes kann noch jemand unterwegs sein
             let (mut ends, mut all) = (t.roads.nodes.clone(), t.roads.segs.clone());
             ensure!((ends.len()..=MOST).contains(&nodes) && (all.len()..=MOST).contains(&segs), DAMAGED);
             ends.resize(nodes, Node::default());
@@ -129,13 +118,11 @@ impl TownNews {
             t.zones.resize(cells, 0);
         }
         if let Some(b) = self.books {
-            // Das bringt auch jede Reihe auf ihre Länge
             t.books = b.sorted(&t.list.goods, &t.list);
         }
         Ok(())
     }
 }
-/// Zeigt alles auf etwas, das es gibt?
 fn sound(nodes: &[Node], segs: &[Seg], kinds: usize) -> Result<()> {
     let (ends, edges) = (nodes.len() as u32, segs.len() as u32 * 2);
     for n in nodes {

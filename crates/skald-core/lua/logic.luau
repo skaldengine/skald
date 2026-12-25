@@ -1,8 +1,5 @@
--- Bedingungen und Anweisungen aus Textdateien (Gespräche, Aufgaben, Wissen). Sie sehen alle Tatsachen aus facts.toml
--- als einfache Namen, dazu has(), give(), quest(), seen() … und alles, was Skripte mit logic.add anmelden.
 local L = {}
 local extra, code = {}, {}
--- Namen, die ein Baustein mitbringt. Er wird erst geladen, wenn ein Text ihn braucht
 local HOME = {
     has = "skald/bag",
     count = "skald/bag",
@@ -39,7 +36,6 @@ local HOME = {
     has_feat = "skald/feats",
 }
 
--- Wörter, die ein Spiel schon selbst als Tatsache haben kann. Seine gilt dann
 local SOFT = { level = true, xp = true, recipe = true, status = true, cure = true, hint = true, feat = true }
 
 function L.add(name, f) extra[name] = f end
@@ -72,13 +68,10 @@ local function get(text, where)
     end
     return f
 end
--- Für `skald check`: gibt es diesen Namen auch ohne Tatsache?
 function L.knows(name) return extra[name] ~= nil or HOME[name] ~= nil or _G[name] ~= nil end
--- Wert eines Ausdrucks
 function L.value(text, where) return get(text, where)() end
 function L.check(text, where) return not not get(text, where)() end
 function L.run(text, where) get(text, where)() end
--- Wert für einen Platzhalter im Text: {wood}, {mara.trust}
 function L.lookup(name)
     local ok, v = pcall(get, name, "text")
     if not ok then return nil end

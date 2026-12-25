@@ -1,5 +1,3 @@
-//! NVIDIA DLSS über Streamline. UNGEPRÜFT: Nach der Anleitung gebaut, aber nie auf einer NVIDIA-Karte gelaufen.
-//! Jeder Fehler endet beim eigenen Verfahren. Dateien: sl.interposer.dll und ihre Zusätze, siehe dll.rs
 use super::{
     super::{Ctx, Targets},
     Upscaler, dll,
@@ -21,7 +19,6 @@ pub struct DlssLib {
     need: Requirements,
     _lib: libloading::Library,
 }
-// Die Zeiger darin gehören der Bibliothek und ändern sich nicht mehr
 unsafe impl Send for DlssLib {}
 unsafe impl Sync for DlssLib {}
 
@@ -53,7 +50,6 @@ impl DlssLib {
         Ok(Self { api, version: "Streamline 2".into(), refused: None, need, _lib: lib })
     }
 }
-/// Fähigkeiten nach Namen anschalten. Rückgabe: Namen, die wir nicht kennen
 macro_rules! switch {
     ($f:expr, $all:expr, $($rust:ident = $vk:literal),* $(,)?) => {{
         let mut left = vec![];
@@ -120,7 +116,6 @@ impl Guest for DlssLib {
         Ok(chain)
     }
     fn hook(&self) -> Option<vk::PFN_vkGetDeviceProcAddr> {
-        // Nur wenn DLSS mitkommt: Es zählt an den Fensterfunktionen die Bilder mit
         self.refused.is_none().then(|| unsafe {
             std::mem::transmute::<*const c_void, vk::PFN_vkGetDeviceProcAddr>(self.api.device_proc as *const c_void)
         })
@@ -135,7 +130,6 @@ pub struct Dlss {
     gpu: Arc<Gpu>,
     lib: &'static DlssLib,
     set: SetOptions,
-    /// Damit wurde zuletzt gerechnet: Ausgabegröße und Stufe
     now: ([u32; 2], u32),
 }
 impl Dlss {
@@ -162,7 +156,6 @@ impl Dlss {
         start().inspect_err(|e| log::warn!("DLSS stays off: {e:#}")).ok()
     }
 }
-/// Stufe von Streamline zu einem Verhältnis: 6 = DLAA, 3 = Quality, 2 = Balanced, 1 = Performance, 4 = Ultra Performance
 fn mode(scale: f32) -> u32 {
     [(0.99, 6), (0.62, 3), (0.54, 2), (0.42, 1)].iter().find(|m| scale > m.0).map_or(4, |m| m.1)
 }
@@ -200,7 +193,6 @@ impl Upscaler for Dlss {
 fn layout(tag: u32) -> Use {
     if tag == TAGS[3] { Use::Storage } else { Use::Sampled }
 }
-/// Die Kamera, zeilenweise für Zeilenvektoren. Das sind dieselben Zahlen wie unsere spaltenweisen
 fn constants(x: &Ctx, reset: bool) -> Constants {
     let (e, inv) = (x.eye, x.eye.view.inverse());
     let proj = e.vp_clean * inv;

@@ -1,4 +1,3 @@
-//! Miteinander reden: Wer hört wen? Statt eines Mikrofons spricht hier die Prüfung, statt der Lautsprecher zählt sie.
 use super::{BOT, NET, SCENE, SCRIPT, opts, run, say, world_of};
 use skald_core::{assets::Assets, net::Party};
 
@@ -13,7 +12,6 @@ fn begin(name: &str) -> (Assets, Party) {
     run(&mut p, &a, 1.0);
     (a, p)
 }
-/// Der Erste redet eine Sekunde. Wie viele Stücke kommen bei jedem an, und tragen sie einen Ort?
 fn talk(a: &Assets, p: &mut Party, size: usize, per_step: usize) -> Vec<(usize, bool)> {
     let mut got = vec![(0, false); p.guests.len()];
     for n in 0..75u16 {
@@ -35,10 +33,8 @@ fn talk(a: &Assets, p: &mut Party, size: usize, per_step: usize) -> Vec<(usize, 
 fn the_server_decides_who_hears_whom() {
     let (a, mut p) = begin("netz_stimme");
     assert_eq!(say(&mut p.guests[0], "net.talk(true) return net.can_talk"), "false");
-    // Die Figuren stehen 10 m auseinander
     let r = talk(&a, &mut p, 60, 1);
     assert!(r[0].0 == 0 && r[1].0 > 40 && r[1].1 && r[2].0 == 0, "{r:?}");
-    // Rot sind der Erste und der Dritte
     say(&mut p.host, "net.voice_to('team')");
     let r = talk(&a, &mut p, 60, 1);
     assert!(r[1].0 == 0 && r[2].0 > 40 && !r[2].1, "{r:?}");
@@ -55,7 +51,6 @@ fn nobody_can_flood_the_others_with_speech() {
     let (a, mut p) = begin("netz_stimmenflut");
     say(&mut p.host, "net.voice_to('all')");
     let r = talk(&a, &mut p, 60, 8);
-    // Eine Sekunde: 60 und der Vorrat
     assert!((50..=95).contains(&r[1].0), "{r:?}");
     assert_eq!(p.lost(), None);
 }

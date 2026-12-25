@@ -1,11 +1,9 @@
-//! Holz und Stoff.
 use glam::{Vec2, Vec3};
 use skald_asset::make::{Surface, Texel, Tile, mix, rnd, st};
 use std::f32::consts::TAU;
 
 pub fn wood() -> Surface {
     let v = Vec3::new;
-    // Fasern laufen in v-Richtung, so erwartet es `grain = true`
     let t = Tile(11);
     Surface::new(1024, 0.5, 0.004, |p| {
         let q = t.warp(p, 3, 0.02, 0);
@@ -21,7 +19,6 @@ pub fn wood() -> Surface {
     })
 }
 pub fn cloth() -> Surface {
-    // Leinwandbindung
     let t = Tile(13);
     Surface::new(512, 0.16, 0.0016, |p| {
         let q = (p + 0.0012 * Vec2::new(t.fbm(p, [20; 2], 3, 0.5, 1), t.fbm(p, [20; 2], 3, 0.5, 2))) * 64.0;

@@ -1,6 +1,3 @@
-"""Kirchenfenster als Textur: Jeder Punkt gehört zu einem Stück Glas, wo zwei Stücke sich treffen, liegt Blei.
-base: Farbe des Lichts dahinter, norm: gewelltes Glas und runde Bleiruten, orm: Metall = Blei."""
-
 import os
 
 import numpy as np
@@ -8,14 +5,12 @@ from formen import ZIEL
 from PIL import Image
 from scipy import ndimage as nd
 
-# Mittelalterliche Farben, so wie Licht durch sie fällt (linear)
 RUBIN, KOBALT, SMARAGD, GOLD = (0.62, 0.012, 0.010), (0.015, 0.060, 0.60), (0.02, 0.36, 0.09), (0.86, 0.43, 0.035)
 PURPUR, HELL, HIMMEL, ROSE = (0.26, 0.015, 0.23), (0.80, 0.76, 0.60), (0.12, 0.38, 0.72), (0.74, 0.27, 0.20)
 
 
 class Bild:
     def __init__(s, w, h, breite, hoehe, seed):
-        """w, h: Bildpunkte, breite, hoehe: Meter"""
         s.w, s.h, s.m, s.my = w, h, breite / w, hoehe / h
         y, x = np.mgrid[0:h, 0:w]
         s.x, s.y = (x + 0.5) * s.m - breite / 2, (h - y - 0.5) * s.my
@@ -25,7 +20,6 @@ class Bild:
         s.strich = np.zeros((h, w), np.float32)
 
     def stueck(s, maske, nummer, farbe):
-        """maske einfärben. nummer: je Punkt eine Nummer, damit benachbarte Stücke Blei bekommen"""
         nummer = np.broadcast_to(np.asarray(nummer), maske.shape)
         s.id[maske] = (nummer[maske].astype(np.int64) * 7919 + s.rng.randint(1, 1 << 40, dtype=np.int64)) & (
             (1 << 50) - 1
@@ -38,7 +32,6 @@ class Bild:
         return lambda n: t[(n.astype(np.int64) * 2654435761 >> 7) & 4095]
 
     def fertig(s, name, blei=0.0045):
-        """Blei ziehen, Glas ungleich machen, schreiben"""
         k = np.zeros((s.h, s.w), bool)
         k[:, 1:] |= s.id[:, 1:] != s.id[:, :-1]
         k[1:] |= s.id[1:] != s.id[:-1]
@@ -49,7 +42,6 @@ class Bild:
         wolke = r(24, 0.55) + r(7, 0.18)
         zug = nd.gaussian_filter1d(nd.gaussian_filter1d(s.rng.standard_normal((s.h, s.w)), 34, 0), 2.2, 1) * 6
         hell = je * np.clip(1 + 0.30 * wolke + 0.10 * zug, 0.3, 1.7)
-        # Am Blei sammelt sich Schmutz, dort ist es dunkler
         rand = np.clip((d - blei) / 0.012, 0, 1)
         c = s.farbe * (hell * (0.45 + 0.55 * rand))[..., None]
         c = c * (1 - 0.92 * np.clip(s.strich, 0, 1))[..., None]
@@ -77,7 +69,6 @@ class Bild:
 
 
 def ring(b, cx, cy, radien, teile, farben, dreh=0.0):
-    """Konzentrische Ringe aus Keilen. radien von innen nach außen"""
     x, y = b.x - cx, b.y - cy
     r, a = np.hypot(x, y), np.arctan2(y, x) / (2 * np.pi)
     for k in range(len(radien) - 1):
@@ -88,7 +79,6 @@ def ring(b, cx, cy, radien, teile, farben, dreh=0.0):
 
 
 def bluete(b, cx, cy, r, blaetter, innen, aussen, kern=GOLD):
-    """Vielpass: Blütenblätter in einem Kreis"""
     x, y = b.x - cx, b.y - cy
     q, a = np.hypot(x, y), np.arctan2(y, x)
     b.stueck(q < r, np.floor((a / (2 * np.pi) + 1) * blaetter + 0.5).astype(np.int64) % blaetter, aussen)
@@ -96,23 +86,19 @@ def bluete(b, cx, cy, r, blaetter, innen, aussen, kern=GOLD):
     m = q < r * (0.34 + 0.58 * w**0.7)
     b.stueck(m, np.floor((a / (2 * np.pi) + 1) * blaetter + 0.5).astype(np.int64) % blaetter, innen)
     b.stueck(q < r * 0.30, 0, kern)
-    # Aufgemalte Adern
     ader = np.abs(((a * blaetter / (2 * np.pi)) % 1) - 0.0)
     ader = np.minimum(ader, 1 - ader) * q * 2 * np.pi / blaetter
     b.strich = np.maximum(b.strich, m * (q > r * 0.36) * np.clip(1.6 - ader / 0.0016, 0, 1) * 0.8)
 
 
 def lanzette(name, seed, grund, akzent):
-    """Spitzbogenfenster 1,4 m × 4,2 m: Rand aus Rechtecken, Rautengrund, fünf Medaillons"""
     W, H = 1.4, 4.2
     b = Bild(1024, 2048, W, H, seed)
-    # Rautengrund
     u, v = b.x / 0.115 + b.y / 0.17, -b.x / 0.115 + b.y / 0.17
     i, j = np.floor(u).astype(np.int64), np.floor(v).astype(np.int64)
     b.stueck(np.ones_like(b.x, bool), i * 131 + j, b.palette(grund))
     m = np.hypot(((u % 1) - 0.5) * 0.115, ((v % 1) - 0.5) * 0.115) < 0.019
     b.stueck(m, i * 131 + j + 77777, akzent[0])
-    # Rand folgt dem Bogen
     oben = H - 1.094
     R = W / 2 * 1.72
     k = np.where(b.y > oben, R - np.hypot(np.abs(b.x) + R - W / 2, b.y - oben), W / 2 - np.abs(b.x))
@@ -123,7 +109,6 @@ def lanzette(name, seed, grund, akzent):
     b.stueck(k < 0.105, 5, HELL)
     b.stueck((k < 0.092) & (k > 0.030), s, lambda n: np.array([akzent[1], akzent[2]], np.float32)[n % 2])
     b.stueck(k < 0.030, 6 + s // 3, akzent[3])
-    # Medaillons
     for n, y in enumerate((0.62, 1.36, 2.10, 2.84)):
         ring(
             b,
@@ -137,14 +122,12 @@ def lanzette(name, seed, grund, akzent):
         for x in (-1, 1):
             ring(b, x * 0.47, y + 0.37, (0, 0.030, 0.072, 0.086), (1, 6, 1), (akzent[0], (akzent[2], HELL), akzent[3]))
     ring(b, 0, 3.46, (0, 0.05, 0.13, 0.15, 0.20), (1, 8, 24, 1), (GOLD, (akzent[1], HELL), HELL, akzent[2]))
-    # Windeisen tragen die Scheiben
     for y in np.arange(0.99, H, 0.74):
         b.stueck(np.abs(b.y - y) < 0.007, 1, (0.02, 0.02, 0.02))
     b.fertig(name)
 
 
 def rose():
-    """Rosenfenster, 3,4 m"""
     b = Bild(2048, 2048, 3.4, 3.4, 11)
     b.y = b.y - 1.7
     x, y = b.x, b.y
@@ -166,7 +149,6 @@ def rose():
         w = 2 * np.pi * (k + 0.5) / 12
         c, s = np.cos(w), np.sin(w)
         l, q = x * c + y * s, -x * s + y * c
-        # Blatt: Tropfen vom Kern nach außen
         t = np.clip((l - 0.36) / 0.72, 0, 1)
         breit = 0.175 * np.sin(np.pi * t**0.8) ** 0.75
         m = (l > 0.36) & (l < 1.08) & (np.abs(q) < breit)

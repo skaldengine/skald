@@ -1,9 +1,7 @@
-//! Welche Schlüssel jede Art von Schicht kennt und welche sie braucht.
 use super::{LayerDesc, LayerKind, StrokeMode};
 use anyhow::{Context, Result, ensure};
 
 impl LayerDesc {
-    /// Schlüssel, die diese Art nicht kennt, und solche, die ihr fehlen
     pub fn check(&self) -> Result<()> {
         use LayerKind::*;
         let (uses, needs): (&[&str], &[&str]) = match self.kind {

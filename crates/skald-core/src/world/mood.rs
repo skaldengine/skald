@@ -1,4 +1,3 @@
-//! Stimmungen überblenden: Bereiche der Szene und was Skripte verlangen, beides über `[env]` gelegt.
 mod mixed;
 
 use super::World;
@@ -14,13 +13,11 @@ use std::{
     sync::Arc,
 };
 
-/// Alles aus `moods/` und die Überblendungen, die gerade laufen
 #[derive(Default, Clone)]
 pub struct Moods {
     files: Arc<BTreeMap<String, Value>>,
     luts: Arc<BTreeSet<String>>,
     layers: Vec<Layer>,
-    /// Von Hand gesetzte Werte, die keine Stimmung überdeckt: Pfad wie `grade.tint` und was vorher dort stand
     pins: BTreeMap<String, Value>,
     mixed: Mixed,
 }
@@ -28,7 +25,6 @@ pub struct Moods {
 struct Layer {
     name: String,
     weight: f32,
-    /// Änderung je Sekunde, negativ = geht
     speed: f32,
 }
 impl Moods {
@@ -47,7 +43,6 @@ impl Moods {
         }
         Ok(Self { files: Arc::new(files), luts: Arc::new(luts), ..Self::default() })
     }
-    /// Eine Stimmung ohne das, was von Hand gesetzt ist
     fn unpinned<'a>(&self, m: &'a Value) -> Cow<'a, Value> {
         let mut m = Cow::Borrowed(m);
         for p in self.pins.keys() {
@@ -68,11 +63,9 @@ impl Moods {
         );
         Ok(())
     }
-    /// Kennt das Spiel die Farbtabelle dieser Stimmung?
     pub fn check_env(&self, e: &Env) -> Result<()> {
         lut(&self.luts, e)
     }
-    /// In `secs` Sekunden zu dieser Stimmung, ohne Namen zurück zu der der Szene
     fn go(&mut self, name: &str, secs: f32) {
         let speed = 1.0 / secs.max(1e-3);
         if name.is_empty() {
@@ -86,7 +79,6 @@ impl Moods {
             self.step(1.0);
         }
     }
-    /// Die Stimmung, zu der es gerade geht oder die gilt
     fn now(&self) -> &str {
         self.layers.last().filter(|l| l.speed >= 0.0).map_or("", |l| &l.name)
     }
@@ -94,13 +86,11 @@ impl Moods {
         for l in &mut self.layers {
             l.weight = (l.weight + l.speed * dt).clamp(0.0, 1.0);
         }
-        // Was ganz oben voll gilt, deckt alles darunter zu
         if let Some(k) = self.layers.iter().rposition(|l| l.weight >= 1.0) {
             self.layers.drain(..k);
         }
         self.layers.retain(|l| l.weight > 0.0 || l.speed > 0.0);
     }
-    /// Für den Spielstand: was gilt und kommt, und was von Hand gesetzt ist
     pub fn note(&self) -> Option<Value> {
         let any = !self.layers.is_empty() || !self.pins.is_empty();
         any.then(|| json!({"layers": self.layers, "pins": self.pins}))
@@ -110,7 +100,6 @@ impl Moods {
         self.layers = layers.unwrap_or_default().into_iter().filter(|l| self.files.contains_key(&l.name)).collect();
         self.pins = v.get("pins").and_then(|p| BTreeMap::deserialize(p).ok()).unwrap_or_default();
     }
-    /// Von einer Szene zur nächsten mitnehmen, was es dort auch gibt
     pub fn inherit(&mut self, old: &Self) {
         self.layers = old.layers.iter().filter(|l| self.files.contains_key(&l.name)).cloned().collect();
     }
@@ -124,7 +113,6 @@ impl World {
         self.moods.go(name, secs);
         Ok(())
     }
-    /// Einen Wert der Szene setzen und festhalten, auch gegen Stimmungen. Der alte Wert löst ihn wieder
     pub fn pin_env(&mut self, path: &str, v: Value) -> Result<()> {
         let all = serde_json::to_value(&self.scene.env)?;
         let now =
@@ -142,7 +130,6 @@ impl World {
     pub fn mood(&self) -> &str {
         self.moods.now()
     }
-    /// Stimmung dort, wo die Kamera steht
     pub fn env(&self) -> Env {
         let at = self.seen_from.unwrap_or(self.cam.pos);
         let zones = self.places().flat_map(|s| &s.mood).map(|m| (m.mood.as_str(), m.weight(at)));
@@ -182,13 +169,11 @@ fn lut(have: &BTreeSet<String>, e: &Env) -> Result<()> {
     );
     Ok(())
 }
-/// Zwei verschiedene Farbtabellen laufen beide mit, bis die Überblendung fertig ist
 fn tables(now: &Value, m: &Value, k: f32, next: &mut Option<(String, f32)>) {
     let name = |v: &Value| v.pointer("/grade/lut").and_then(Value::as_str).map(String::from);
     if let (Some(a), Some(b)) = (name(now), name(m))
         && a != b
     {
-        // `blend` wechselt den Namen bei der Hälfte, danach zählt der Weg von der anderen Seite
         *next = Some(if k < 0.5 { (b, k) } else { (a, 1.0 - k) });
     }
 }
@@ -198,7 +183,6 @@ fn same(a: &Value, b: &Value) -> bool {
         _ => a == b || a.as_f64().zip(b.as_f64()).is_some_and(|(a, b)| (a - b).abs() <= 1e-6 * a.abs().max(1.0)),
     }
 }
-/// Nur Genanntes ändern, auch in Tabellen in Tabellen
 pub fn merge(a: &mut Value, b: Value) {
     match (a, b) {
         (Value::Object(a), Value::Object(b)) => {
@@ -220,7 +204,6 @@ fn blend(a: &mut Value, b: &Value, k: f32) {
         }
         (Value::Number(x), Value::Number(y)) => {
             let (x0, y0) = (x.as_f64().unwrap_or(0.0), y.as_f64().unwrap_or(0.0));
-            // Ganze Zahlen bleiben ganz
             *a = if x.is_f64() || y.is_f64() { (x0 + (y0 - x0) * k as f64).into() } else { whole(x0, y0, k) };
         }
         (Value::Array(x), Value::Array(y)) if x.len() == y.len() => {
@@ -236,7 +219,6 @@ fn whole(a: f64, b: f64, k: f32) -> Value {
 fn is_curve(a: &Map<String, Value>, n: &str) -> bool {
     ["curve", "red", "green", "blue"].contains(&n) && a.contains_key(n) && a.contains_key("lut")
 }
-/// Kurven mit verschieden vielen Punkten: beide an denselben Stellen lesen und dort mischen
 fn bend(a: &mut Map<String, Value>, n: &str, to: &Value, k: f32) {
     let points = |v: &Value| serde_json::from_value::<Vec<[f32; 2]>>(v.clone()).unwrap_or_default();
     let (x, y) = (skald_render::curve(&points(&a[n])), skald_render::curve(&points(to)));

@@ -1,4 +1,3 @@
-//! Haut: Knochen als Knoten in ihrer Grundhaltung und die Gewichte der Punkte.
 use super::{
     Prim,
     nodes::{Build, Thing},
@@ -8,37 +7,25 @@ use glam::DMat4;
 use serde_json::{Value, json};
 use std::{collections::HashMap, rc::Rc};
 
-/// Gewichte je Punkt, in Gruppen zu vier
 const MOST: usize = 8;
 
-/// Ein Skelett in der Ausgabe
 pub struct Bones {
-    /// Ganze Namen, `Hips/Spine`
     pub names: Vec<String>,
     pub nodes: Vec<usize>,
-    /// Lage zum Elternknochen: Ort, Drehung, Größe
     pub rest: Vec<([f32; 3], [f32; 4], [f32; 3])>,
-    /// Lage im Skelett, als die Haut daran kam
     bind: Vec<DMat4>,
 }
-/// Woran ein Netz hängt
 pub struct Hold {
-    /// Pfad des Skeletts
     pub path: String,
     bones: Rc<Bones>,
-    /// Lage des Netzes, als es an die Knochen kam
     geometry: DMat4,
-    /// Knochen des Netzes → Knochen des Skeletts
     map: Vec<u32>,
     ids: Vec<usize>,
     weights: Vec<f64>,
-    /// So viele Gewichte je Punkt
     each: usize,
-    /// Ein Satz gilt für alle Punkte
     one: bool,
 }
 impl Hold {
-    /// Knochen und Gewichte eines Punkts, das größte zuerst, zusammen 1
     fn at(&self, point: usize) -> [(u32, f32); MOST] {
         let from = if self.one { 0 } else { point.saturating_mul(self.each) };
         let to = from.saturating_add(self.each);
@@ -48,7 +35,6 @@ impl Hold {
         all.sort_by(|a, b| b.1.total_cmp(&a.1));
         all.truncate(MOST);
         let sum: f64 = all.iter().map(|w| w.1).sum();
-        // Ein Punkt ohne Gewicht geht mit dem ersten Knochen, statt stehen zu bleiben
         let mut out = [(0, 0.0); MOST];
         out[0].1 = 1.0;
         out.iter_mut().zip(&all).for_each(|(o, w)| *o = (w.0, (w.1 / sum) as f32));
@@ -56,7 +42,6 @@ impl Hold {
     }
 }
 impl<'a> Build<'a> {
-    /// Die Knochen eines Skeletts. Ihre Knoten entstehen beim ersten Mal
     pub fn bones(&mut self, path: &str) -> Option<Rc<Bones>> {
         if let Some(b) = self.bones.get(path) {
             return b.clone();
@@ -99,7 +84,6 @@ impl<'a> Build<'a> {
         }
         Some(Bones { names, nodes, rest: local.iter().map(parts).collect(), bind })
     }
-    /// Pfad des Skeletts, an dem etwas hängt: genannt, oder das einzige in derselben Figur
     fn skeleton(&self, path: &str) -> Option<String> {
         if let Some(l) = self.above(path).find_map(|(_, p)| p.link("skel:skeleton")) {
             return Some(l.into());
@@ -124,7 +108,6 @@ impl<'a> Build<'a> {
         let ids_all = ids.now()?.ids();
         let one = ids.spread == "constant";
         let points = p.value("points").map_or(0, |v| v.nums.len() / 3);
-        // Ohne Angabe sagt die Menge, wie viele es je Punkt sind
         let each = if one { ids_all.len() } else { ids.each.max(ids_all.len() / points.max(1)) };
         let geometry = p.value("primvars:skel:geomBindTransform").and_then(|v| matrix(&v.nums));
         let geometry = geometry.unwrap_or(DMat4::IDENTITY);
@@ -140,7 +123,6 @@ impl<'a> Build<'a> {
         let bind = self.out.doc.add_floats(16, &bind);
         self.out.doc.add("skins", json!({"joints": h.bones.nodes, "inverseBindMatrices": bind}))
     }
-    /// Gewichte zu den Ecken eines Teils, `points` sind ihre Punkte
     pub fn weights(&mut self, h: &Hold, points: impl Iterator<Item = usize>, to: &mut Value) {
         let all: Vec<[(u32, f32); MOST]> = points.map(|p| h.at(p)).collect();
         let sets = if all.iter().any(|w| w[4].1 > 0.0) { 2 } else { 1 };
@@ -153,7 +135,6 @@ impl<'a> Build<'a> {
         }
     }
 }
-/// Wer über wem steht, nach den ganzen Namen. Eltern kommen vor ihren Kindern. Wo nicht, fängt eine neue Wurzel an
 fn parents(names: &[String]) -> Vec<Option<usize>> {
     let place: HashMap<&str, usize> = names.iter().enumerate().map(|(k, n)| (n.as_str(), k)).collect();
     let up = |k: usize| {

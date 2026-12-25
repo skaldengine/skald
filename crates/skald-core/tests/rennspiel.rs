@@ -1,4 +1,3 @@
-//! Was aus Rennen ein Rennspiel macht: Werkstatt, Meisterschaft, Wetterplan, Driftpunkte, Gegner, die sich anpassen.
 mod hilfe;
 
 use hilfe::{game, run};
@@ -45,7 +44,6 @@ to = 1.5
 needs = "springs"
 "#;
 
-/// Teile kosten Geld, ändern die Physik und lassen sich wieder ausbauen
 #[test]
 fn a_part_costs_money_and_changes_the_car() {
     let script = r#"
@@ -61,7 +59,6 @@ fn a_part_costs_money_and_changes_the_car() {
     run(&mut g, &a, 2);
     assert_eq!(g.eval("return shop.fit('gt', 'light')").unwrap(), "false too expensive");
     assert_eq!(g.eval("return shop.fit('gt', 'chip'), shop.money()").unwrap(), "true 400");
-    // Ohne das Teil, das er braucht, wirkt ein Regler nicht
     g.eval("shop.tune('gt', 'bar', 1.5)").unwrap();
     assert_eq!(g.eval("return #shop.build('gt'), shop.dials('gt')[1].missing").unwrap(), "1 needs springs");
     g.eval("shop.fit('gt', 'springs') shop.apply(e.car)").unwrap();
@@ -70,17 +67,14 @@ fn a_part_costs_money_and_changes_the_car() {
                near(e.car:spec('rear.bar'), e.car:spec('rear.bar', true) * 1.5), \
                shop.rate('gt').kw > world:rate_car('gt').kw * 1.1";
     assert_eq!(g.eval(ask).unwrap(), "true true true true");
-    // Ausgebaut fährt es wieder wie ab Werk, und das Teil gehört ihm noch
     g.eval("shop.remove('gt', 'Engine') shop.remove('gt', 'Chassis') shop.apply(e.car)").unwrap();
     run(&mut g, &a, 2);
     assert_eq!(g.eval("return e.car.built, shop.fit('gt', 'chip'), shop.money()").unwrap(), "false true 350");
-    // Ein Gegner bleibt unter der Grenze
     let ask = "local base = world:rate_car('gt').points local _, p = shop.rival('gt', base + 5, 0.3) \
                return p >= base and p <= base + 5";
     assert_eq!(g.eval(ask).unwrap(), "true");
 }
 
-/// Eine Runde nach der anderen: Punkte, Preisgeld, Endstand, und danach ist sie vorbei
 #[test]
 fn a_championship_ends_and_pays() {
     let cup = "title = \"Cup\"\nprize = [10, 5]\nbonus = [100, 50]\n[[rounds]]\nscene = \"s\"\nlaps = 9\n\
@@ -108,7 +102,6 @@ fn a_championship_ends_and_pays() {
     let ask = "return race.state, race.laps, #race.order(), string.format('%.1f', world:find('Ada').car.driver.level)";
     assert_eq!(g.eval(ask).unwrap(), "racing 9 2 0.4");
     assert_eq!(g.eval("return series.list()[1].title, series.now(), series.won('cup')").unwrap(), "Cup cup nil");
-    // Als wäre es im Ziel
     g.eval("race.options.on_finish({ { car = e, place = 1 }, { car = world:find('Ada'), place = 2 } })").unwrap();
     run(&mut g, &a, 2);
     let ask =
@@ -116,7 +109,6 @@ fn a_championship_ends_and_pays() {
     assert_eq!(g.eval(ask).unwrap(), "1 110 1 nil 110 true");
 }
 
-/// Der Regen kommt, wenn der Erste so weit ist, und ein Tippfehler im Plan sagt, was es gibt
 #[test]
 fn rain_comes_in_the_lap_it_was_planned_for() {
     let script = r#"
@@ -139,7 +131,6 @@ fn rain_comes_in_the_lap_it_was_planned_for() {
     assert!(g.eval("race.start({ cars = { e }, weather = { { at = 1, sate = 'rain' } } })").is_err());
 }
 
-/// Wer gewinnt, bekommt schnellere Gegner, wer hinterherfährt, langsamere, und nie mit einem Sprung
 #[test]
 fn opponents_follow_the_pace_of_the_player() {
     let script = r#"
@@ -155,7 +146,6 @@ fn opponents_follow_the_pace_of_the_player() {
     let mut g = Game::new(&a, "s", Default::default()).unwrap();
     assert_eq!(g.eval("return lap(50, 60, 61, 62)").unwrap(), "0.62");
     assert_eq!(g.eval("return lap(90, 60, 61, 62)").unwrap(), "0.50");
-    // Ohne gültige Runde war es zu schwer
     assert_eq!(g.eval("return lap(nil, 60, 61, 62) < '0.50'").unwrap(), "true");
     assert_eq!(g.eval("adapt.reset() return adapt.level()").unwrap(), "0.5");
 }

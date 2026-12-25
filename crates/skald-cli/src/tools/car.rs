@@ -1,4 +1,3 @@
-//! `skald car`: Autos auflisten, auf dem Prüffeld messen und vergleichen, ohne Grafikkarte.
 use super::motions::Canvas;
 use anyhow::{Result, ensure};
 use serde_json::{Value, json};
@@ -8,24 +7,24 @@ use std::path::PathBuf;
 
 #[derive(clap::Subcommand)]
 pub enum Cmd {
-    /// All cars of the game and the presets, with power, weight and drive
+    #[command(about = "All cars of the game and the presets, with power, weight and drive")]
     List,
-    /// Drive a car over a test field: acceleration, top speed, braking distance, cornering, roll, balance
+    #[command(
+        about = "Drive a car over a test field: acceleration, top speed, braking distance, cornering, roll, balance"
+    )]
     Test {
-        /// File in cars/ or a preset
+        #[arg(help = "File in cars/ or a preset")]
         name: String,
-        /// Draw speed and gears over time and the steering over the cornering into this picture
-        #[arg(long)]
+        #[arg(long, help = "Draw speed and gears over time and the steering over the cornering into this picture")]
         chart: Option<PathBuf>,
     },
-    /// The numbers of several cars side by side
+    #[command(about = "The numbers of several cars side by side")]
     Compare {
         #[arg(num_args = 1..)]
         names: Vec<String>,
     },
 }
 
-/// Das Auto, das gemeint ist, wenn niemand eines nennt: das einzige des Spiels, sonst `gt`
 pub(super) fn usual(a: &Assets) -> String {
     match &a.list("cars", "toml")[..] {
         [one] => one.clone(),
@@ -37,7 +36,6 @@ fn numbers(a: &Assets, name: &str) -> Result<(Value, measure::Trace)> {
     let (sheet, trace) = measure::sheet((*m.desc).clone(), &m.tyres);
     Ok((rounded(serde_json::to_value(sheet)?), trace))
 }
-/// Was die Zahlen nicht selbst sagen: warum eine fehlt und was am Auto noch fehlt
 fn notes(d: &CarDesc, v: &Value) -> Vec<String> {
     let mut out = vec![];
     let top = v["top_kmh"].as_f64().unwrap_or(0.0) as f32;
@@ -47,7 +45,6 @@ fn notes(d: &CarDesc, v: &Value) -> Vec<String> {
              'final' in [gearbox] turn it into more pull"
         ));
     }
-    // So schnell drehen die Räder, wenn der letzte Gang am Begrenzer ist
     let front = d.drive.share();
     let radius = d.front.radius * front + d.rear.radius * (1.0 - front);
     let ratio = d.gearbox.ratio(d.gearbox.gears.len() as i32).max(0.01);
@@ -68,7 +65,6 @@ fn notes(d: &CarDesc, v: &Value) -> Vec<String> {
     }
     out
 }
-/// Zwei Stellen genügen zum Lesen
 fn rounded(v: Value) -> Value {
     match v {
         Value::Object(o) => Value::Object(o.into_iter().map(|(k, v)| (k, rounded(v))).collect()),
@@ -127,7 +123,6 @@ const INK: [u8; 3] = [214, 219, 226];
 fn draw(name: &str, t: &measure::Trace) -> Canvas {
     let mut c = Canvas::new(1500, 620, PAPER);
     c.text([30.0, 22.0], name, 4, INK);
-    // Links: Tempo und Gang über der Zeit
     let end = t.run.last().map_or(1.0, |p| p[0]).clamp(1.0, 60.0);
     let top = t.run.iter().map(|p| p[1]).fold(100.0, f32::max);
     let at = |x: f32, y: f32| [70.0 + x / end * 860.0, 560.0 - y / top * 470.0];
@@ -149,7 +144,6 @@ fn draw(name: &str, t: &measure::Trace) -> Canvas {
             c.dot(at(w[1][0], w[1][1]), 5.0, INK);
         }
     }
-    // Rechts: Lenkwinkel über der Querbeschleunigung
     let (g, deg) = t.turn.iter().fold((1.0f32, 4.0f32), |m, p| (m.0.max(p[1]), m.1.max(p[0])));
     let at = |x: f32, y: f32| [1010.0 + x / g * 440.0, 560.0 - y / deg * 470.0];
     for k in 0..=(g * 5.0) as i32 {

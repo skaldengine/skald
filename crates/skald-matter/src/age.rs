@@ -1,23 +1,14 @@
-//! Was eine Oberfläche erlebt hat. Die Form kommt aus ihrer eigenen Regel, das hier legt sich danach über alle gleich:
-//! Flecken in drei Größen (halber Meter, Handbreit, Korn), Schmutz in den Vertiefungen, Läufer, blanke Kanten. Es liest
-//! die Höhe, deshalb passen Farbe, Rauheit und Relief zusammen. Alles kachelt.
 use crate::{Look, Surface};
 use glam::{Vec2, Vec3};
 use rayon::prelude::*;
 use skald_asset::make::{Tile, mix, st};
 
-/// Wie viel wovon, je 0 bis 1
 #[derive(Clone, Copy)]
 pub struct Age {
-    /// Unruhe in Farbe und Rauheit, auch an Neuem
     pub tone: f32,
-    /// Schmutz in den Vertiefungen, wächst mit der Abnutzung wie alles Weitere
     pub dirt: f32,
-    /// Läufer von oben nach unten
     pub runs: f32,
-    /// Abgeriebene Kanten: heller und glatter
     pub rub: f32,
-    /// Farbe von Schmutz und Läufern
     pub soil: Vec3,
 }
 const SOOT: Vec3 = Vec3::new(0.070, 0.062, 0.052);
@@ -33,22 +24,17 @@ impl Age {
     pub const GROUND: Age = Age { tone: 0.6, dirt: 0.0, runs: 0.0, rub: 0.0, soil: EARTH };
 }
 
-/// So stark wird Helligkeit ausgeglichen, die breiter ist als etwa ein Fünftel der Kachel. Ein einzelner dunkler Winkel
-/// ist genau das, woran man die Wiederholung auf einer langen Wand erkennt
 const EVEN: f32 = 0.6;
 
-/// `salt`: Jedes Material bekommt eigene Flecken
 pub(crate) fn live(mut s: Surface, l: &Look, a: &Age, salt: u32) -> Surface {
     let n = s.n;
     let t = Tile(l.seed.wrapping_mul(97).wrapping_add(salt % 9973));
-    // Größen in Metern, auf einem kleinen Stück Stoff rücken sie zusammen
     let per = |m: f32| (s.size / m).round() as i32;
     let broad = per(0.7).max(2);
     let mid = per(0.09).max(broad * 4);
     let fine = per(0.008).max(mid * 4).min(n as i32 / 8).max(2);
     let streak = per(0.08).max(4);
 
-    // Dieselben Grenzen wie beim Schreiben der Höhe: Ausreißer zählen nicht
     let h: Vec<f32> = s.px.iter().map(|p| p.h).collect();
     let mut order: Vec<f32> = h.iter().step_by(7).copied().collect();
     order.sort_by(f32::total_cmp);
@@ -65,7 +51,6 @@ pub(crate) fn live(mut s: Surface, l: &Look, a: &Age, salt: u32) -> Surface {
         let p = Vec2::new((i % n) as f32 + 0.5, (i / n) as f32 + 0.5) / n as f32;
         let (b, m) = (t.fbm(p, [broad; 2], 4, 0.55, 1), t.fbm(p, [mid; 2], 4, 0.6, 2));
         let (g, hue) = (t.fbm(p, [fine; 2], 3, 0.6, 3), t.fbm(p, [broad; 2], 3, 0.5, 4));
-        // Wie tief die Stelle gegen ihre Nachbarn liegt, gemessen am ganzen Relief
         let deep = (near[i] + wide[i] - 2.0 * h[i]) / span;
         let (hollow, edge) = (st(0.05, 0.60, deep), st(0.05, 0.50, -deep));
 
@@ -74,7 +59,6 @@ pub(crate) fn live(mut s: Surface, l: &Look, a: &Age, salt: u32) -> Surface {
         col *= Vec3::new(1.0 + 0.10 * a.tone * hue, 1.0, 1.0 - 0.16 * a.tone * hue);
         let mut rough = x.rough + a.tone * (0.06 * b + 0.07 * m + 0.03 * g);
 
-        // Gerieben wird, wo etwas vorsteht, und nie überall
         let rub = a.rub * wear * edge * st(-0.30, 0.30, m);
         col *= 1.0 + 0.30 * rub;
         rough -= 0.16 * rub;
@@ -90,7 +74,6 @@ pub(crate) fn live(mut s: Surface, l: &Look, a: &Age, salt: u32) -> Surface {
             rough += (0.93 - rough) * 0.8 * dirt;
             x.metal *= 1.0 - 0.8 * dirt;
             x.mask *= 1.0 - dirt;
-            // Er füllt auf, was er bedeckt
             x.h += 0.35 * dirt * (near[i] - h[i]).max(0.0);
         }
         x.col = col.clamp(Vec3::ZERO, Vec3::ONE);
@@ -104,7 +87,6 @@ mod tests {
     use super::*;
     use skald_asset::make::Texel;
 
-    /// Eine Rille in heller Fläche
     fn groove() -> Surface {
         Surface::new(128, 1.0, 0.01, |p| {
             Texel::new(Vec3::splat(0.5), if (p.x - 0.5).abs() < 0.02 { 0.0 } else { 1.0 }, 0.3)
@@ -124,7 +106,6 @@ mod tests {
         let s = live(groove(), &Look { wear: 0.0, ..Default::default() }, &a, 5);
         assert!(s.px.iter().all(|t| (t.col.y - 0.5).abs() < 0.01 && t.h <= 1.0 && t.rough == 0.3));
     }
-    /// Eine Hälfte dunkel, eine hell: Danach unterscheiden sie sich weniger
     #[test]
     fn broad_shades_are_evened_out() {
         let half =

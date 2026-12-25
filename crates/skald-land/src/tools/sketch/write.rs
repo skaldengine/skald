@@ -1,4 +1,3 @@
-//! Dinge als Schichten, Linien und Gegenden aufschreiben, jede mit einem Kommentar, woher sie kommt.
 use super::{
     Stock,
     words::{Thing, What},
@@ -12,11 +11,9 @@ pub(super) struct Paper<'a> {
     out: String,
 }
 const NORTH: Vec2 = Vec2::new(0.0, -1.0);
-/// Woher eine Linie kommt. "through the middle" sagt nur, wo sie vorbeikommt, aber keine Seite
 fn source(t: &Thing, or: Vec2) -> Vec2 {
     t.from.or(t.at.filter(|d| *d != Vec2::ZERO)).unwrap_or(or)
 }
-/// Die Seite gegenüber. Die Mitte hat keine, von dort geht es nach `or`
 fn across(d: Vec2, or: Vec2) -> Vec2 {
     if d == Vec2::ZERO { or } else { -d }
 }
@@ -30,10 +27,8 @@ impl Paper<'_> {
     fn first(&self, w: What) -> Option<&Thing> {
         self.all.iter().find(|t| t.what == w)
     }
-    /// Wo ein Ding liegt. Ohne Angabe je Art woanders, damit nicht alles in der Mitte steht
     pub(super) fn spot(&self, thing: &Thing) -> Vec2 {
         let mut t = thing;
-        // Dorf am Hügel, Hügel am See, See am Dorf: Das dreht sich im Kreis, also höchstens so viele Schritte wie Dinge
         for _ in 0..self.all.len() {
             if let Some(d) = t.at {
                 return (d * self.half * 0.55).round();
@@ -47,7 +42,6 @@ impl Paper<'_> {
     pub(super) fn say(&mut self, text: &str) {
         let _ = writeln!(self.out, "{text}");
     }
-    /// Nur in einer Himmelsrichtung, wenn der Satz eine nennt
     fn side(&self, t: &Thing) -> String {
         t.at.map_or(String::new(), |d| {
             format!(
@@ -61,7 +55,6 @@ impl Paper<'_> {
     fn edge(&self, d: Vec2) -> Vec2 {
         self.border(d, 0.18)
     }
-    /// Eine Stelle am Rand, um `aside` neben der Mitte: Wege kommen anderswo herein als das Wasser
     fn border(&self, d: Vec2, aside: f32) -> Vec2 {
         let m = d.abs().max_element().max(0.1);
         let side = d.perp() * self.half * aside;
@@ -152,7 +145,6 @@ impl Paper<'_> {
             let to = match (t.to_thing.and_then(|w| self.first(w)), t.to) {
                 (Some(o), _) => format!("to = {}\n", list(self.spot(o))),
                 (None, Some(d)) => format!("to = {}\n", list(self.edge(d))),
-                // Ein Meer nimmt ihn auf, wo er es findet. Sonst quer durchs Land, der nächste Rand wäre keine Reise
                 _ if self.has(What::Sea) || self.has(What::Island) => String::new(),
                 _ => format!("to = {}\n", list(self.edge(across(d, -NORTH)))),
             };
@@ -174,7 +166,6 @@ impl Paper<'_> {
         let b = match (t.to_thing.and_then(|w| self.first(w)), t.to) {
             (Some(o), _) => self.spot(o),
             (None, Some(d)) => self.border(d, -0.18),
-            // "road from the village": Dort fängt sie schon an, also führt sie hinaus
             _ => village.filter(|v| *v != a).unwrap_or(away),
         };
         let (kind, name) = (if t.what == What::Path { "path" } else { "road" }, &t.word);
@@ -194,7 +185,6 @@ pub(super) fn write(sentence: &str, all: &[Thing], size: f32, seed: u32, stock: 
         p.say("sea = 0");
     }
     let raised = [What::Mountains, What::Hills, What::Plain, What::Peak, What::Meadow, What::Desert];
-    // Was nur auf einer Seite liegt, lässt den Rest flach wie ein Brett
     if !all.iter().any(|t| raised.contains(&t.what) && t.at.is_none() && t.what != What::Peak) {
         p.say("\n[[layer]]                      # some ground to stand on\nkind = \"hills\"\nheight = 45\nsize = 480");
     }
@@ -207,7 +197,6 @@ pub(super) fn write(sentence: &str, all: &[Thing], size: f32, seed: u32, stock: 
             to.x.atan2(-to.y).to_degrees().rem_euclid(360.0)
         ));
     }
-    // Erst Berge, dann was in sie hineinschneidet, dann der Regen, dann das Wasser
     let first = |w: What| raised.contains(&w);
     all.iter().filter(|t| first(t.what)).for_each(|t| p.shape(t));
     all.iter().filter(|t| !first(t.what) && t.what != What::Rocks).for_each(|t| p.shape(t));
@@ -223,7 +212,6 @@ pub(super) fn write(sentence: &str, all: &[Thing], size: f32, seed: u32, stock: 
         p.say(&format!("\n[[layer]]                      # even ground for \"{}\"\nkind = \"plateau\"\nat = {}\nradius = {r:.0}\nsoft = 45\nstrength = 0.85", t.word, list(p.spot(t))));
     }
     p.say("\n[[layer]]                      # bumps under the feet\nkind = \"rough\"\nheight = 0.4\nsize = 7");
-    // Rippen im Fels sind feiner als das Raster, auf dem der Regen rechnet
     all.iter().filter(|t| t.what == What::Rocks).for_each(|t| p.shape(t));
     p.clearings(stock);
     let ways = |t: &&Thing| matches!(t.what, What::Road | What::Path);
@@ -233,7 +221,6 @@ pub(super) fn write(sentence: &str, all: &[Thing], size: f32, seed: u32, stock: 
     p.growth(stock);
     p.out
 }
-/// Wo das Dorf des Satzes steht
 pub(super) fn home(all: &[Thing], size: f32) -> Option<Vec2> {
     let p = Paper { all, half: size * 0.5, out: String::new() };
     p.first(What::Village).map(|v| p.spot(v))

@@ -1,4 +1,3 @@
-//! Zwei Importe überschreiben sich nicht still: Vor dem Schreiben steht fest, welches Modell von welchem kam.
 use super::{Job, Opts, record};
 use anyhow::{Result, bail};
 use std::{
@@ -9,18 +8,14 @@ use std::{
 
 #[derive(Default)]
 pub struct Owners {
-    /// Modell eines anderen Imports → dessen Name und Datei
     others: BTreeMap<String, (String, String)>,
-    /// Unter diesem Namen kam noch nichts
     fresh: bool,
-    /// Was dieser Import geschrieben hat
     made: RefCell<BTreeSet<String>>,
 }
 fn there(dir: &Path, model: &str) -> bool {
     dir.join("models").join(format!("{model}.skraw")).exists()
 }
 impl Owners {
-    /// Ein Fehler, wenn unter `name` schon etwas aus einer anderen Datei kam
     pub fn read(dir: &Path, name: &str, o: &Opts) -> Result<Self> {
         let all = record::load(dir)?;
         let own = all.get(name);
@@ -34,7 +29,6 @@ impl Owners {
         let mut others = BTreeMap::new();
         let of = |k: &String, r: &record::Record| (k.clone(), r.whence());
         for (k, r) in all.iter().filter(|(k, _)| k.as_str() != name) {
-            // Ältere Einträge nennen ihre Modelle nicht. Dann gehört ihnen, was so heißt wie sie
             others.entry(k.clone()).or_insert_with(|| of(k, r));
         }
         for (k, r) in all.iter().filter(|(k, _)| k.as_str() != name) {
@@ -43,7 +37,6 @@ impl Owners {
         others.retain(|m, _| there(dir, m) && !own.is_some_and(|r| r.models.contains(m)));
         Ok(Self { others, fresh: own.is_none(), made: RefCell::default() })
     }
-    /// Darf dieser Import das Modell schreiben?
     pub fn check(&self, model: &str, o: &Opts) -> Result<()> {
         match self.others.get(model) {
             Some((name, file)) if !o.replace => bail!(
@@ -53,7 +46,6 @@ impl Owners {
             _ => Ok(()),
         }
     }
-    /// Am Ende: in `imports.toml` steht, welche Modelle von hier sind
     pub fn note(&self, dir: &Path, name: &str) -> Result<()> {
         let made = self.made.take();
         if made.is_empty() {
@@ -65,7 +57,6 @@ impl Owners {
                 r.models.retain(|m| !made.contains(m));
             }
         }
-        // Brach der Import früh ab, gibt es ihn dort noch nicht
         let Some(own) = all.get_mut(name) else { return Ok(()) };
         own.models.retain(|m| there(dir, m));
         own.models.extend(made);
@@ -73,7 +64,6 @@ impl Owners {
     }
 }
 impl Job<'_> {
-    /// Gleich wird `models/<model>.skraw` geschrieben
     pub fn own(&self, model: &str) -> Result<()> {
         let whole = self.whole();
         let w = &whole.owners;

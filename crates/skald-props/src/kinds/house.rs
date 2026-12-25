@@ -1,4 +1,3 @@
-//! Gebäude zum Hineingehen: Blockhütte, runder Turm, Ruine. Der Eingang liegt bei −z.
 use super::masonry::{courses, spans};
 use crate::{
     cut::Cut,
@@ -10,10 +9,8 @@ use std::f32::consts::{PI, TAU};
 
 const V: fn(f32, f32, f32) -> Vec3 = Vec3::new;
 
-/// Offen gelassene Rechtecke einer Wand: Mitte in x, halbe Breite, unten, oben
 type Holes = [(f32, f32, f32, f32)];
 
-/// Wand aus liegenden Stämmen an x entlang. `over`: so weit stehen sie an den Ecken über
 fn logs(k: &mut Kit, half: f32, over: f32, y: (f32, f32), r: f32, holes: &Holes) {
     let n = times(y.1 - y.0, r * 1.84);
     let step = (y.1 - y.0) / n as f32;
@@ -29,13 +26,11 @@ fn logs(k: &mut Kit, half: f32, over: f32, y: (f32, f32), r: f32, holes: &Holes)
                 &[(V(a, mid, dz), ra), (V((a + b) * 0.5, mid, -dz), (ra + rb) * 0.5), (V(b, mid, dz), rb)],
                 c,
             );
-            // Lehm zwischen den Stämmen
             let clay = k.stone().moss(0.0).cell(0.2);
             k.bar("plaster", V((a + b) * 0.5, mid, 0.0), V((b - a) * 0.5 - 0.02, step * 0.5, r * 0.55), clay);
         }
     }
 }
-/// Rahmen um ein Loch in einer Wand
 fn trim(k: &mut Kit, h: (f32, f32, f32, f32), deep: f32, sill: bool) {
     let (c, (x, half, lo, hi)) = (k.wood(), h);
     for s in [-1.0, 1.0] {
@@ -46,10 +41,8 @@ fn trim(k: &mut Kit, h: (f32, f32, f32, f32), deep: f32, sill: bool) {
         k.bar("timber", V(x, lo - 0.035, 0.0), V(half + 0.10, 0.04, deep + 0.03), c);
     }
 }
-/// Blockhütte mit Reetdach und einem Kamin. In die Öffnung vorne passt die Tür `door`
 pub fn hut(k: &mut Kit) {
     let (h, r) = (k.size * 0.5, 0.105);
-    // Das Dach steht ringsum einen halben Meter über
     let (x, z, eave) = (h.x - 0.45, h.z - 0.55, (k.size.y * 0.56).max(2.35));
     let rise = k.size.y - eave - 0.12;
     let floor = 0.14;
@@ -93,12 +86,10 @@ pub fn hut(k: &mut Kit) {
     });
     k.solid(Solid::Mesh);
 }
-/// Seitenwand mit Giebel
 fn gable(k: &mut Kit, z: f32, eave: f32, rise: f32, r: f32) {
     logs(k, z, 0.22, (0.05, eave), r, &[]);
     let n = times(rise, r * 1.84);
     for j in 0..n {
-        // Nach oben kürzer, dem Dach nach
         let t = (j as f32 + 0.5) / n as f32;
         let half = z * (1.0 - t);
         if half > 0.12 {
@@ -107,7 +98,6 @@ fn gable(k: &mut Kit, z: f32, eave: f32, rise: f32, r: f32) {
         }
     }
 }
-/// Reetdach mit First an x entlang, darunter Sparren
 fn roof(k: &mut Kit, x: f32, z: f32, eave: f32, rise: f32) {
     let (seed, wood) = (k.seed(), k.wood());
     let a = rise.atan2(z);
@@ -118,7 +108,6 @@ fn roof(k: &mut Kit, x: f32, z: f32, eave: f32, rise: f32) {
         let turn = Quat::from_rotation_x(s * a);
         let at = V(0.0, eave + rise, 0.0) + turn * V(0.0, thick + 0.05, s * long * 0.5);
         k.body("reed_roof", V(x, thick, long * 0.5 + 0.02), reed, Affine3A::from_rotation_translation(turn, at), |p| {
-            // Zur Traufe hin dicker, der First sinkt mit den Jahren ein
             let t = (s * p.z / long + 0.5).clamp(0.0, 1.0);
             let sag = 0.10 * (1.0 - (p.x / x).powi(2)) * (1.0 - t);
             V(p.x, p.y * (0.85 + 0.35 * t) - sag + 0.03 * fbm(p.x * 0.8, p.z * 0.8 + s * 7.0, 3, seed), p.z)
@@ -139,7 +128,6 @@ fn roof(k: &mut Kit, x: f32, z: f32, eave: f32, rise: f32) {
     k.beam("timber", V(-x + 0.1, eave + rise - 0.08, 0.0), V(x - 0.1, eave + rise - 0.08, 0.0), 0.10, 0.12, wood);
 }
 
-/// Quader in einer runden Mauer: Winkel und halber Winkel, Halbmesser innen und außen, unten und oben
 fn block(k: &mut Kit, a: f32, each: f32, r: (f32, f32), y: (f32, f32)) {
     let (c, dr) = (k.stone().tight(2.2, 2.2, 2.2), k.s() * 0.02);
     let (mid, half) = ((r.0 + r.1) * 0.5 + dr, V(each * r.1 - 0.002, (y.1 - y.0) * 0.5 - 0.002, (r.1 - r.0) * 0.5));
@@ -148,7 +136,6 @@ fn block(k: &mut Kit, a: f32, each: f32, r: (f32, f32), y: (f32, f32)) {
         V(s * at, (y.0 + y.1) * 0.5 + p.y, co * at)
     });
 }
-/// Runder Wehrturm: Tor, Schießscharten, Wendeltreppe an der Wand, Plattform mit Zinnen
 pub fn tower(k: &mut Kit) {
     let (out, c) = (k.size.x * 0.5 - 0.05, k.stone());
     let wall = (out * 0.24).clamp(0.35, 0.7);
@@ -158,7 +145,6 @@ pub fn tower(k: &mut Kit) {
     let gate = (0.62 / out).min(0.8);
     for j in 0..rows {
         let (lo, hi) = (j as f32 * high, (j + 1) as f32 * high);
-        // Das Tor liegt bei −z, also bei 180 Grad. Jede dritte Lage hat Scharten
         let from = if hi < 2.35 { gate } else { 0.0 };
         let arc = TAU - 2.0 * from;
         let n = times(arc * out, 0.85);
@@ -173,7 +159,6 @@ pub fn tower(k: &mut Kit) {
                 });
             let each = PI / n as f32 * arc / TAU;
             if slit {
-                // Zwei schmale Steine lassen eine Scharte frei
                 let half = each * 0.40;
                 block(k, a - each + half, half, (inner, out), (lo, hi));
                 block(k, a + each - half, half, (inner, out), (lo, hi));
@@ -182,7 +167,6 @@ pub fn tower(k: &mut Kit) {
             }
         }
     }
-    // Sockel, Kranz und Zinnen stehen vor
     let n = times(TAU * out, 0.95);
     for i in 0..n {
         let a = PI + TAU * (i as f32 + 0.5) / n as f32;
@@ -193,7 +177,6 @@ pub fn tower(k: &mut Kit) {
         let merlon = if i % 2 == 0 { 0.75 } else { 0.32 };
         block(k, a, PI / n as f32, (out - 0.33, out + 0.03), (top + 0.2, top + 0.2 + merlon));
     }
-    // Sturz und Wangen des Tors
     for s in [-1.0, 1.0] {
         let x = s * (out * gate.sin() - 0.10);
         k.bar("stone", V(x, 1.05, -out * gate.cos() + wall * 0.35), V(0.13, 1.05, wall * 0.62), c);
@@ -202,14 +185,12 @@ pub fn tower(k: &mut Kit) {
     k.bar("stone", lintel, V(out * gate.sin() + 0.12, 0.15, wall * 0.64), c);
     let deck = top + 0.12;
     let (steps, wide) = (times(deck, 0.21), (inner * 0.42).clamp(0.6, 1.1));
-    // So weit reicht die Treppe herum, dass über jeder Stufe zwei Meter frei bleiben
     let turn = (0.46 / inner).min(0.36);
     let start = 0.9;
     for i in 0..steps {
         let (a, y) = (start + i as f32 * turn, (i + 1) as f32 * deck / steps as f32);
         block(k, a, turn * 0.62, (inner - wide, inner + 0.08), (y - 0.20, y - 0.015));
     }
-    // In der Plattform bleibt offen, was über den letzten Stufen liegt
     let end = start + steps as f32 * turn;
     let hole = |x: f32, z: f32| {
         let back = (end - x.atan2(z)).rem_euclid(TAU);
@@ -230,11 +211,9 @@ pub fn tower(k: &mut Kit) {
     }
     k.solid(Solid::Mesh);
 }
-/// Reste eines Hauses: drei Mauern, oben ausgebrochen, ein Fenster, Trümmer
 pub fn ruin(k: &mut Kit) {
     let (h, half, seed) = (k.size * 0.5, 0.24, k.seed());
     let tall = k.size.y;
-    // Zu den freien Enden hin bricht die Mauer ab
     let edge = move |x: f32, w: f32, keep: f32| {
         let n = fbm(x * 0.7 + w * 5.0, w * 3.0, 4, seed);
         tall * (keep + (1.0 - keep) * st(0.45, -0.25, n + 0.2 * (x * 2.0).sin()))
@@ -254,7 +233,6 @@ pub fn ruin(k: &mut Kit) {
     for (s, keep) in [(-1.0, 0.45), (1.0, 0.18)] {
         k.moved(V(s * x, 0.0, -half), |k| {
             k.turned(90.0, |k| {
-                // Entlang der Mauer zählt x nach vorne
                 courses(k, z - half, half, (0.0, tall), 0.26, |x, y| {
                     let fall = 1.0 - 0.75 * st(-0.2, 1.0, x / z);
                     y < edge(x, 2.0 + s, keep) * fall
@@ -264,7 +242,6 @@ pub fn ruin(k: &mut Kit) {
     }
     let c = k.stone();
     for _ in 0..(k.size.x * k.size.z * 1.1) as usize {
-        // Am meisten liegt vor den Mauern
         let (a, own) = (k.r() * TAU, 0.10 + 0.16 * k.r().powi(2));
         let far = 0.55 + 0.38 * k.r();
         let at = V(a.sin() * h.x * far, own * 0.45, a.cos() * h.z * far);

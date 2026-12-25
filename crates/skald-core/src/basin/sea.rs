@@ -1,35 +1,27 @@
-//! Der Rand zum offenen Wasser: Ein Streifen, in dem das Raster allmählich in das übergeht, was draußen gilt. Gezeiten
-//! und Dünung kommen so herein, zurücklaufende Wellen verschwinden darin.
 use super::grid::Grid;
 use glam::Vec2;
 use rayon::prelude::*;
 use skald_render::{Sea, Swell};
 use skald_work::chunks3;
 
-/// Breite des Streifens in Metern
 pub const BELT: f32 = 14.0;
 
-/// Drehung einer Welle von Zelle zu Zelle, erspart Sinus und Kosinus je Zelle
 #[derive(Clone, Copy)]
 struct Turn {
     sin: f32,
     cos: f32,
-    /// Sinus und Kosinus eines Schritts
     step: (f32, f32),
     amp: f32,
     dir: Vec2,
 }
 
-/// Anteil des offenen Wassers in dieser Zelle: 1 am Rand, 0 im Innern
 pub fn share(d: f32) -> f32 {
     let t = (1.0 - d / BELT).clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
 }
 
-/// Wellen des offenen Wassers: Züge einer Dünung und der Seegang aus dem Wind
 type Waves<'a> = (Option<&'a Swell>, Option<&'a Sea>);
 
-/// `level`: Stand des offenen Wassers. `x`, `z`: Grenzen der Umgebung, in der gerechnet wird
 pub fn meet(g: &mut Grid, (swell, sea): Waves, level: f32, dt: f32, x: (usize, usize), z: (usize, usize)) {
     let (nx, nz, cell, corner) = (g.nx, g.nz, g.cell, g.corner);
     let wide = ((BELT / cell).ceil() as usize).min(nx / 3).min(nz / 3).max(2);
@@ -55,7 +47,6 @@ pub fn meet(g: &mut Grid, (swell, sea): Waves, level: f32, dt: f32, x: (usize, u
                 if deep <= 0.0 {
                     continue;
                 }
-                // Im Flachen gilt die Dünung des tiefen Wassers nicht mehr
                 let calm = (deep / 3.0).min(1.0);
                 let d = dz.min(i).min(nx - 1 - i) as f32 * cell;
                 let r = share(d);
@@ -68,7 +59,6 @@ pub fn meet(g: &mut Grid, (swell, sea): Waves, level: f32, dt: f32, x: (usize, u
         }
     });
 }
-/// Das ganze Becken so, als liefe die Dünung schon lange herein. Zum Ufer hin läuft sie aus
 pub fn roll(g: &mut Grid, swell: Option<&Swell>, sea: Option<&Sea>, level: f32) {
     let (nx, cell, corner) = (g.nx, g.cell, g.corner);
     let Grid { bed, h, u, w, .. } = g;
@@ -89,7 +79,6 @@ pub fn roll(g: &mut Grid, swell: Option<&Swell>, sea: Option<&Sea>, level: f32) 
         }
     });
 }
-/// Zur Dünung kommt, was der Wind am Ort `p` aufwirft
 #[inline]
 fn both((y, v): (f32, Vec2), sea: Option<&Sea>, p: Vec2) -> (f32, Vec2) {
     sea.map_or((y, v), |s| {
@@ -97,7 +86,6 @@ fn both((y, v): (f32, Vec2), sea: Option<&Sea>, p: Vec2) -> (f32, Vec2) {
         (y + h, v + w)
     })
 }
-/// Auslenkung und Strömung aller Wellen in dieser Zelle, danach eine Zelle weiter
 fn sum(waves: &mut [Turn]) -> (f32, Vec2) {
     let (mut y, mut v) = (0.0, Vec2::ZERO);
     for t in waves {
@@ -112,7 +100,6 @@ fn turn(t: &skald_render::Train, at: Vec2, cell: f32) -> Turn {
     let (sin, cos) = (k.dot(at) + t.shift).sin_cos();
     Turn { sin, cos, step: (k.x * cell).sin_cos(), amp: t.amp, dir: k / k.length() }
 }
-/// Über den Rand läuft alles davon
 pub fn leave(g: &mut Grid) {
     let (nx, nz) = (g.nx, g.nz);
     for i in 0..nx {

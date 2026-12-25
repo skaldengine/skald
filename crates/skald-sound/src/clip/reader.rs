@@ -1,4 +1,3 @@
-//! Eine gepackte Datei der Reihe nach entpacken, umgerechnet auf 48 kHz, auf Wunsch in Schleife.
 use super::{Coded, Kind, opus, vorbis};
 use crate::{RATE, dsp::Resample};
 use anyhow::Result;
@@ -27,7 +26,6 @@ impl Reader {
         let resample = (c.rate != RATE).then(|| Resample::new(c.rate, RATE));
         Ok(Self { c, d, resample, looped: false, raw: vec![], done: false })
     }
-    /// An diese Stelle springen (48 kHz)
     pub fn seek(&mut self, frame: usize) -> Result<()> {
         self.done = false;
         if let Some(r) = &mut self.resample {
@@ -45,7 +43,6 @@ impl Reader {
         }
         Ok(())
     }
-    /// Das nächste Stück anhängen. `false`, wenn nichts mehr kommt
     pub fn more(&mut self, out: &mut Vec<[f32; 2]>) -> Result<bool> {
         if self.done {
             return Ok(false);
@@ -78,7 +75,6 @@ impl Reader {
             _ => Ok(false),
         }
     }
-    /// Alles bis zum Ende
     pub fn rest(mut self) -> Result<Vec<[f32; 2]>> {
         let mut out = vec![];
         self.looped = false;
@@ -86,7 +82,6 @@ impl Reader {
         Ok(out)
     }
 }
-/// Auf 48 kHz umrechnen
 pub fn convert(rate: u32, x: Vec<[f32; 2]>) -> Vec<[f32; 2]> {
     if rate == RATE {
         return x;

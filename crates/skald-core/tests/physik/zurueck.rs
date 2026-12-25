@@ -1,4 +1,3 @@
-//! Zurückspringen und noch einmal rechnen, wie es ein Netzspiel tut.
 use super::hilfe::Yard;
 
 #[test]
@@ -23,7 +22,6 @@ fn a_wall_that_was_put_back_breaks_the_same_way_again() {
     assert!(!first.is_empty());
     assert!(first == once(), "it breaks differently the second time");
 }
-/// Lage von allem, was sich bewegen kann, auf das letzte Bit
 fn all(y: &Yard) -> String {
     let w = y.g.world.borrow();
     let things: Vec<_> = w.entities.iter().map(|e| (e.id, e.pos, e.rot)).collect();
@@ -39,7 +37,6 @@ fn same(a: &str, b: &str, what: &str) {
 }
 #[test]
 fn everything_loose_can_go_back_in_the_middle_of_a_fall() {
-    // Eine Mauer bricht, eine Lampe reißt mit, ein Mensch liegt, ein Sack wird gestaucht, ein Wagen rollt
     let wheel = |x: f32, z: f32| format!("{{ at = [{x}, 0.1, {z}], radius = 0.35 }}");
     let scene = format!(
         "[[entity]]\nname = \"held\"\ncharacter = \"mensch\"\npos = [1, 0, 2]\n\
@@ -79,7 +76,6 @@ fn everything_loose_can_go_back_in_the_middle_of_a_fall() {
 }
 #[test]
 fn cars_go_back_with_everything_they_were_doing() {
-    // Einer fährt in eine Mauer aus losen Kisten, einer schleudert hinter ihm her
     let scene = "[[entity]]\nname = \"one\"\ncar = \"gt\"\npos = [0, 0.05, 20]\n\
                  [[entity]]\nname = \"two\"\ncar = \"rally\"\npos = [2.4, 0.05, 24]\n\
                  [[entity]]\nname = \"box\"\npos = [0.3, 0.6, -2]\nmass = 80\n\
@@ -94,7 +90,6 @@ fn cars_go_back_with_everything_they_were_doing() {
          a.throttle = 1; b.steer = -1; b.handbrake = 1",
     );
     y.run(0.4);
-    // Reifen, Motor, Gang, Schrammen, Schäden: alles, was ein Auto über sich weiß
     let cars = |y: &Yard| {
         let w = y.g.world.borrow();
         let g = w.garage.as_ref().unwrap();
@@ -116,7 +111,6 @@ fn cars_go_back_with_everything_they_were_doing() {
 }
 #[test]
 fn fixed_things_ropes_and_what_stands_on_them_come_back() {
-    // Ein Pfeiler trägt einen Balken mit `falls`, daran hängt an einer Kette eine Lampe
     let part = |name: &str, at: &str, size: &str, more: &str| {
         format!("[[entity]]\nname = \"{name}\"\npos = {at}\n{more}collider = {{ shape = \"box\", size = {size} }}\n")
     };
@@ -138,7 +132,6 @@ fn fixed_things_ropes_and_what_stands_on_them_come_back() {
         let after = all(&y);
         y.g.world.borrow_mut().go_back(&kept);
         same(&all(&y), &before, "are not back in their place");
-        // Der Pfeiler ist wieder fest
         assert!(y.num("world:ray(v3(-3, 1, 0), v3(1, 0, 0), 9).dist") < 2.8, "the post is air");
         after
     };

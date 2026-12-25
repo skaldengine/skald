@@ -1,4 +1,3 @@
-//! Gelenke halten, reißen und erreichen ihr Ziel.
 use super::*;
 use crate::scene::ColliderDesc;
 fn ball(p: &mut Phys, id: u32, at: Vec3, mass: f32) {

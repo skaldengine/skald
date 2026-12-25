@@ -1,5 +1,3 @@
-"""Blockwände, Giebel mit Ortgang, Sockel und Kamin"""
-
 import numpy as np
 from sdf import F, noise, poly, smax, smin
 from werkstoff import hsh, quader, rau
@@ -9,8 +7,6 @@ from .umriss import Umriss
 
 
 class Waende(Umriss):
-    """Blockwände, Giebel, Sockel und Kamin"""
-
     def balken(s, p):
         x, y, z = X(p)
         h = 0.265
@@ -43,7 +39,6 @@ class Waende(Umriss):
         return s.ortgang(p, d)
 
     def ortgang(s, p, d):
-        """Ortgang, gekreuzt über dem First und als Tierkopf geschnitzt, dazu die Köpfe der Pfetten"""
         x, y, z = X(p)
         w = s.L / 2 + s.vor * 0.8
         for sg in (-1, 1):

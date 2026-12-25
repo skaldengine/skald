@@ -1,4 +1,3 @@
-//! Was von einer Stadt nicht in Spalten steht, und wie sie nach dem Laden weiterlebt.
 use crate::{
     Clock,
     ground::Ground,
@@ -13,31 +12,25 @@ use serde::{Deserialize, Serialize};
 #[derive(Serialize, Deserialize)]
 pub(super) struct TownHead {
     goods: Vec<String>,
-    /// Arten der Straßen in der Reihenfolge, nach der `roads` sie zählt
     #[serde(default)]
     road_names: Vec<String>,
-    /// Ohne ihre Punkte, die stehen am Ende in zwei Spalten. Bis Format 2 waren sie hier
     roads: Roads,
-    /// Punkte je Straße
     #[serde(default)]
     pub points: Vec<u32>,
     traffic: Traffic,
     books: Books,
-    /// Wo die Wege Staus schon kennen, und die offenen Stellen der letzten Zählung
     #[serde(default)]
     round: Round,
     #[serde(default)]
     vacant: Vec<u32>,
     zones: Vec<(u8, u32)>,
     zone_names: Vec<String>,
-    /// Was sich zurücknehmen lässt, und die Arten der Häuser, von denen dort nur Nummern stehen
     #[serde(default)]
     undo: Log,
     #[serde(default)]
     works: Vec<String>,
 }
 impl TownHead {
-    /// Der Kopf und die Punkte aller Straßen, x und z
     pub fn of(t: &Town) -> (Self, [Vec<f32>; 2]) {
         let mut roads = t.roads.clone();
         let (mut points, mut at) = (vec![], [vec![], vec![]]);
@@ -62,7 +55,6 @@ impl TownHead {
         };
         (head, at)
     }
-    /// Die Punkte wieder an ihre Straßen
     pub fn lay(&mut self, x: &[u32], z: &[u32]) -> Result<()> {
         let mut at = 0;
         for (g, n) in self.roads.segs.iter_mut().zip(&self.points) {
@@ -75,14 +67,12 @@ impl TownHead {
         ensure!(self.roads.segs.iter().all(|g| !g.live || g.curve.pts.len() > 1), "the saved streets are damaged");
         Ok(())
     }
-    /// `was`: der Boden von damals. Was es nicht mehr gibt, kommt nach `lost`
     pub fn enter(mut self, t: &mut Town, s: &mut Stage, clock: &Clock, was: Option<Ground>, lost: &mut Vec<String>) {
         let served = s.tables[col::HOUSES].f(col::SERVED).to_vec();
         for g in self.goods.iter().filter(|g| t.list.good(g).is_none()) {
             lost.push(format!("everything of '{g}': there is no [goods.{g}] any more"));
         }
         t.books = self.books.sorted(&self.goods, &t.list);
-        // Länge der Karren und Dauer eines Schrittes stehen in der Beschreibung von heute
         let now = (t.traffic.length, t.traffic.tick);
         t.traffic = self.traffic;
         (t.traffic.length, t.traffic.tick) = now;
@@ -93,7 +83,6 @@ impl TownHead {
         }
         let mut old = unruns(&self.zones);
         if was.is_none() && old.len() != s.ground.cells() {
-            // Ein alter Stand sagt nicht, wo seine Zellen lagen
             old.clear();
         }
         let old = |c: usize| old.get(c).and_then(|z| zones.get(*z as usize)).copied().unwrap_or(0);
@@ -120,20 +109,17 @@ impl TownHead {
     }
 }
 impl Town {
-    /// Was nur jede Stunde gezählt wird, gilt weiter bis zur nächsten vollen: Sonst ginge es anders aus als ohne Laden
     fn go_on_as_before(&mut self, s: &mut Stage, round: Round, vacant: Vec<u32>, served: Vec<f32>) {
         self.routes.resume(&self.roads, round);
         self.set_vacant(s, vacant);
         s.tables[col::HOUSES].f_mut(col::SERVED).copy_from_slice(&served);
     }
-    /// Nach dem Laden: Listen, Wecker und Wege aus den Spalten
     fn wake_up(&mut self, s: &mut Stage, clock: &Clock, goods: &[String]) {
         self.reset(s, clock);
         let new: Vec<u32> = goods.iter().map(|g| self.list.good(g).map_or(0, |g| g as u32 + 1)).collect();
         for g in s.tables[col::CARTS].u_mut(col::GOOD).iter_mut().filter(|g| **g > 0) {
             *g = new.get(*g as usize - 1).copied().unwrap_or(0);
         }
-        // Rezepte und Bedürfnisse, die es nicht mehr gibt. Beides wird bald neu gewählt
         for h in s.tables[col::HOUSES].each().collect::<Vec<_>>() {
             let r = s.tables[col::HOUSES].u(col::RECIPE)[h] as usize;
             if r > 0 && !self.works(s, h).recipes.contains(&(r - 1)) {
@@ -150,7 +136,6 @@ impl Town {
             }
         }
     }
-    /// Wer unterwegs war, geht von dort quer hinüber
     fn without_roads(&mut self, s: &mut Stage, now: u32) {
         for t in [col::PEOPLE, col::CARTS] {
             let t = &mut s.tables[t];
@@ -192,7 +177,6 @@ mod tests {
         h.lay(&x, &z).unwrap();
         assert!(h.roads.segs.iter().map(|g| &g.curve).eq(&was));
         assert_eq!((unruns(&h.zones), runs(&[0, 0, 0, 2])), (vec![0, 0, 0, 2], h.zones.clone()));
-        // Abgeschnitten
         assert!(h.lay(&x[..9], &z).is_ok());
         h.roads.segs.iter_mut().for_each(|g| g.curve.pts.clear());
         assert!(h.lay(&x[..9], &z).is_err());

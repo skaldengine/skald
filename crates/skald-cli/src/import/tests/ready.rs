@@ -1,4 +1,3 @@
-//! Ein Modell kommt so an, dass man es gleich hinstellen kann.
 use super::*;
 use crate::import::run;
 use skald_core::scene::EntityDesc;
@@ -20,7 +19,6 @@ fn a_model_brings_its_collider_and_its_size() {
     let game = root.game("probe");
     std::fs::create_dir_all(&game).unwrap();
     std::fs::write(game.join("game.toml"), "").unwrap();
-    // Eine Kiste in Zentimetern, Mitte im Ursprung, dazu eine grobe Fassung und ein eigener Körper
     let mut crate_obj = "o Crate_LOD0\n".to_string();
     cube(&mut crate_obj, 0, [0.0; 3], 50.0);
     std::fs::write(root.join("box.obj"), &crate_obj).unwrap();
@@ -45,7 +43,6 @@ fn a_model_brings_its_collider_and_its_size() {
     assert!(m.tri_material.len() == 12 && m.vertices.iter().all(|v| v.pos[0].abs() < 0.501), "only the finest version");
     assert!(game.join("models/crate_solid.skraw").exists());
 
-    // Aus dem Würfel wird eine flache Platte: Ihr Körper folgt, bis jemand die Datei ändert
     let flat = |h: f32| {
         let mut m = "o Box\n".to_string();
         cube(&mut m, 0, [0.0; 3], 50.0);

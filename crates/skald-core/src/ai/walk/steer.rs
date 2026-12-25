@@ -1,4 +1,3 @@
-//! Dem Weg folgen: in Bögen um Ecken, langsamer vor engen, sanft ankommen, anderen und Wänden ausweichen.
 use super::{Flight, Goal, Mover, Phase, Walk, flat};
 use crate::{
     ai::Nav,
@@ -7,9 +6,7 @@ use crate::{
 use glam::{Vec2, Vec3};
 use skald_nav::{DOOR, Jam, Mate, Mesh, Spot, Ways, avoid};
 
-/// Weiter weg von jeder Kamera und jedem Spieler genügt es, seltener nachzudenken
 const FAR: f32 = 55.0;
-/// So stark bremst jemand, m/s²
 const BRAKE: f32 = 3.2;
 
 fn wrap(a: f32) -> f32 {
@@ -53,7 +50,6 @@ impl Walk {
         };
         let turn = to.map_or(0.0, |t| {
             let d = wrap(t - yaw);
-            // Kleine Winkel sanfter, sonst zappelt der Kopf
             let rate = (m.order.turn * (d.abs() / 25.0).clamp(0.12, 1.0) * dt).max(0.0);
             d.clamp(-rate, rate)
         });
@@ -65,14 +61,12 @@ impl Walk {
         let c = w.get_mut(id).and_then(|e| e.char.as_mut()).unwrap();
         (c.want, c.yaw) = (vel, yaw + turn);
     }
-    /// Gewünschte Geschwindigkeit entlang des Wegs
     fn course(&mut self, m: &mut Mover, nav: &Nav, p: Vec3, dt: f32, w: &World) -> Vec2 {
         let rest = |v: Vec2| v * (1.0 - 9.0 * dt).max(0.0);
         let Some(goal) = self.target(m, w) else { return rest(m.vel) };
         let net = &nav.nets[m.net].mesh;
         let near = flat(goal - p).length() < m.order.near + 0.05 && (goal.y - p.y).abs() < 1.6;
         if m.phase == Phase::There {
-            // Wer beiseite ging, kommt zurück
             let away = flat(goal - p).length() > m.order.near + if m.order.hold { 0.25 } else { 0.9 };
             if !away {
                 return rest(m.vel);
@@ -88,7 +82,6 @@ impl Walk {
         if m.phase != Phase::Going {
             return rest(m.vel);
         }
-        // Wo auf dem Weg? Meist im selben oder einem der nächsten Vielecke
         let on = |i: &usize| path.legs.get(*i).is_some_and(|l| l.poly == spot.poly);
         let leg = (m.leg..m.leg + 10).find(on).or_else(|| (m.leg.saturating_sub(4)..m.leg).rev().find(on));
         match leg {
@@ -113,7 +106,6 @@ impl Walk {
             return m.vel;
         }
         if last && !path.whole && d < 0.35 {
-            // Ein Zwischenziel ist nicht das Ende: gleich nachsehen, wie weit das Netz inzwischen reicht
             if m.part {
                 m.asks = m.asks.or(Some(0));
             } else {
@@ -123,7 +115,6 @@ impl Walk {
         }
         self.along(m, p, (d, last), dt)
     }
-    /// Richtung und Tempo zur nächsten Ecke, mit Blick auf die übernächste
     fn along(&self, m: &mut Mover, p: Vec3, (d, last): (f32, bool), dt: f32) -> Vec2 {
         let c = &m.corners;
         let to = flat(c[0].at - p);
@@ -133,7 +124,6 @@ impl Walk {
         if let Some(n) = c.get(1).filter(|_| c[0].jump.is_none()) {
             let next = flat(n.at - c[0].at);
             let bend = dir.angle_to(next.normalize_or(dir)).abs();
-            // Weit ausholen, wie man es um eine Hausecke tut
             let wide = to - flat(n.at - p).normalize_or_zero() * d * 0.42 * (bend / 1.6).min(1.0);
             dir = wide.normalize_or(dir);
             let slow = m.order.speed * (1.0 - 0.62 * (bend / 2.2).min(1.0));
@@ -146,7 +136,6 @@ impl Walk {
         let want = m.jam.turn(m.vel, dir * top, m.crowded, dt);
         m.vel + (want - m.vel).clamp_length_max(m.order.accel * dt)
     }
-    /// Türen auf den nächsten Metern anklopfen und davor warten
     fn doors(&self, m: &Mover, nav: &mut Nav, p: Vec3, want: &mut Vec2) {
         if nav.doors.is_empty() || m.phase != Phase::Going {
             return;
@@ -168,7 +157,6 @@ impl Walk {
         let (id, p, radius, height) = me;
         let still = want.length() < 0.05 && m.vel.length() < 0.05;
         if still && m.order.hold {
-            // Er rührt sich nicht, egal wer kommt
             m.crowded = false;
             return want;
         }
@@ -198,13 +186,11 @@ impl Walk {
             m.walls = (p, lines.iter().map(|(a, b)| (flat(*a), flat(*b))).collect());
         }
         let top = want.length().max(m.order.speed * 0.5) * 1.2;
-        // Wer steht und nur Platz macht, tut es gemächlich
         let top = if still { 0.7 } else { top };
         let ways = Ways { at: flat(p), vel: m.vel, want, radius, top, ahead, wall: 0.25 };
         m.crowded = Jam::crowded(&ways, &self.mates);
         avoid(&ways, &self.mates, &m.walls.1, dt)
     }
-    /// Kommt er voran? Sonst anderen Weg suchen und irgendwann aufgeben.
     fn pace(&mut self, m: &mut Mover, p: Vec3, want: f32, dt: f32, frame: u32) {
         if m.phase != Phase::Going || want < 0.25 {
             m.pace = (0.0, 0.0, p);
@@ -222,7 +208,6 @@ impl Walk {
         }
         let mut crowd = 0;
         self.grid.near(flat(p), 1.4, |_, _| crowd += 1);
-        // Im Gedränge ist Warten normal
         m.slow += if crowd > 3 { 0.15 } else { 0.5 };
         let due = [1.0, 2.5, 4.5];
         if m.slow >= due[(m.tries as usize).min(2)] {
@@ -233,7 +218,6 @@ impl Walk {
             }
         }
     }
-    /// Angekommen oder gescheitert? Einmal melden.
     fn tell(&mut self, m: &mut Mover, id: u32, p: Vec3) -> Option<Event> {
         let kind = match m.phase {
             Phase::There => "arrived",
@@ -254,7 +238,6 @@ impl Walk {
         })
     }
 }
-/// Beim Drehen geht niemand schräg: Je weiter der Weg vom Blick abweicht, desto kürzer der Schritt.
 fn stride(off: f32, speed: f32) -> f32 {
     let free = if speed < 0.5 { 70.0 } else { 40.0 };
     (1.0 - (off.abs() - free) / 70.0).clamp(0.05, 1.0)

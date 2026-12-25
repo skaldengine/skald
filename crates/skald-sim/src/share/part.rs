@@ -1,5 +1,3 @@
-//! Was zusammen über die Leitung geht: ein paar Spalten einer Tabelle, ein Stück einer Schicht oder die Zahlen der
-//! Straßen. Jeder Teil weiß, wie genau und wie dringend er ist.
 use crate::{
     Sim,
     factory::col as part,
@@ -8,16 +6,12 @@ use crate::{
 };
 use glam::Vec2;
 
-/// Kante eines Stücks einer Schicht in Zellen
 const PATCH: usize = 8;
 
-/// Wie eine Zahl zu 32 Bit wird
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum As {
     Same,
-    /// In Schritten
     Step(f32),
-    /// Auf etwa ein halbes Prozent
     Rough,
 }
 impl As {
@@ -42,31 +36,23 @@ impl As {
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum Of {
-    /// Zeilen einer Tabelle. `first`: samt der Auskunft, ob es sie gibt
     Rows { table: usize, first: bool },
-    /// Stücke dieser Spalte der Zellen
     Patch(usize),
-    /// Kanten der Straßen: Verkehr und Stau
     Edges,
 }
 #[derive(Clone, Debug)]
 pub(super) struct Part {
     pub of: Of,
     cols: Vec<(usize, As)>,
-    /// Menschen und Karren: Ohne Kante sagt der Rest des Weges nichts, und niemand soll sich dafür melden
     pub way: bool,
     pub weight: f32,
-    /// Jedes wievielte Mal der Server nachsieht
     pub every: u32,
-    /// So viele Spalten am Ende gehen nur mit, wenn sich davor etwas ändert
     quiet: usize,
 }
-/// Stellen in den Spalten eines Weges
 pub(super) const W_EDGE: usize = 1;
 pub(super) const W_SINCE: usize = 4;
 const WAY: [usize; 8] = [PLACE, EDGE, FROM, TO, SINCE, PREV, NEXT, OUT];
 
-/// Alle Teile. Häuser stehen vorn: Auf sie zeigen die anderen
 pub(super) fn parts(s: &Sim) -> Vec<Part> {
     let mut all = vec![];
     let rows = |table: usize, first: bool, cols: Vec<(usize, As)>, weight: f32, every: u32, quiet: usize| Part {
@@ -78,7 +64,6 @@ pub(super) fn parts(s: &Sim) -> Vec<Part> {
         quiet,
     };
     let same = |all: &[usize]| all.iter().map(|c| (*c, As::Same)).collect::<Vec<_>>();
-    // Was noch in keinem Teil steht, und am Ende das Alter
     let rest = |table: usize, from: usize, have: &[usize]| {
         let n = s.stage.tables[table].cols.len();
         let left = (from..n).filter(|c| !have.contains(c)).map(|c| (c, As::Rough));
@@ -111,7 +96,6 @@ pub(super) fn parts(s: &Sim) -> Vec<Part> {
     if s.factory.is_some() {
         for t in part::BELTS..=part::WAGONS {
             let first = [part::KIND, X, Z, HEADING, part::CELL, part::TURN, part::ONLY];
-            // Was sich bewegt, muss zusammen ankommen
             let hot = part::seen(t);
             all.push(rows(t, true, same(&[&first[..], hot].concat()), 6.0, 1, 0));
             all.push(rows(t, false, rest(t, OWN, &[&first[..], hot].concat()), 0.3, 4, 1));
@@ -148,11 +132,9 @@ impl Part {
     pub fn is_first(&self) -> bool {
         matches!(self.of, Of::Rows { first: true, .. })
     }
-    /// Steht danach jemand woanders in den Listen der Stadt?
     pub fn lists(&self) -> bool {
         self.way || self.table() == Some(PEOPLE) && self.cols.first().is_some_and(|c| c.0 == HOME)
     }
-    /// Ort und Richtung einer Zeile, die gleich geschrieben würde
     pub fn place(&self, vals: &[u32]) -> (Vec2, f32) {
         let at = |k: usize| self.cols[k].1.unpack(vals[k]);
         (Vec2::new(at(0), at(1)), at(2))
@@ -165,7 +147,6 @@ impl Part {
             Of::Edges => s.town.as_ref().map_or(0, |t| t.traffic.jam.len()),
         }
     }
-    /// Bytes einer Zeile, ehe man es besser weiß
     pub fn cost(&self) -> f32 {
         let each = if self.table().is_some() { 1.5 } else { 0.7 };
         2.0 + self.cols.len() as f32 * each
@@ -173,14 +154,12 @@ impl Part {
     pub fn is_live(&self, s: &Sim, row: usize) -> bool {
         self.table().is_none_or(|t| s.stage.tables[t].is_live(row))
     }
-    /// Zelle Nummer `k` in Stück `row`, `None` = liegt schon außerhalb
     fn cell(&self, s: &Sim, k: usize, row: usize) -> Option<usize> {
         let g = &s.stage.ground;
         let wide = g.w.div_ceil(PATCH);
         let (i, j) = (row % wide * PATCH + k % PATCH, row / wide * PATCH + k / PATCH);
         (i < g.w && j < g.h).then_some(j * g.w + i)
     }
-    /// Wo es liegt, für die Reihenfolge
     pub fn at(&self, s: &Sim, row: usize) -> Vec2 {
         let g = &s.stage.ground;
         match self.of {
@@ -196,7 +175,6 @@ impl Part {
             }
         }
     }
-    /// Ob es sie gibt und die wievielte Belegung sie ist
     pub fn own(&self, s: &Sim, row: usize) -> u32 {
         self.table().map_or(1, |t| {
             let t = &s.stage.tables[t];
@@ -223,7 +201,6 @@ impl Part {
             }),
         }
     }
-    /// Woran man merkt, dass sich etwas geändert hat
     pub fn hash(&self, s: &Sim, row: usize) -> u32 {
         let mut h = if self.is_first() { self.own(s, row) as u64 } else { 1 };
         for k in 0..self.cols.len() - self.quiet {
@@ -255,7 +232,6 @@ impl Part {
         }
     }
 }
-/// Was von draußen kommt, darf auf nichts zeigen, das es nicht gibt: Damit wird später gerechnet
 fn fits(s: &Sim, table: usize, c: usize, v: u32) -> u32 {
     if let Some(f) = s.factory.as_ref().filter(|_| table <= part::WAGONS) {
         return f.sound(&s.stage, table, c, v);

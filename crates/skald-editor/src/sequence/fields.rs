@@ -1,4 +1,3 @@
-//! Felder für Einstellungen, Schlüssel und Spuren.
 use super::{
     add,
     cut::{Cut, LISTS, Pick, Shot, text},
@@ -201,7 +200,6 @@ fn track_key(kind: &str, key: &Value) -> Vec<Row> {
         _ => vec![ease],
     });
     if kind == "env" {
-        // Dieselben Regler wie im Bereich für die Umgebung
         let env = crate::inspector::schema::fields(skald_edit::Kind::Table, "env");
         for n in names(std::slice::from_ref(key)) {
             if let Some(f) = env.iter().find(|f| f.path == n) {

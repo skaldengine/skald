@@ -1,11 +1,9 @@
-//! Das Bauteil `clip`: Dinge bewegen sich, wie sie in einem anderen Programm animiert wurden.
 #[allow(dead_code)]
 mod hilfe;
 
 use hilfe::{game, run};
 use skald_core::script::Game;
 
-/// Aufgenommene Bewegungen: Ein Rad läuft rund, eine Klappe wartet auf ihren Schalter und geht wieder zurück
 #[test]
 fn things_move_as_they_were_animated() {
     let scene = r#"
@@ -39,7 +37,6 @@ fn things_move_as_they_were_animated() {
     let n = |g: &mut Game, code: &str| g.eval(&format!("return {code}")).unwrap();
     g.eval("parts.signal('power', false)").unwrap();
     run(&mut g, &a, 60);
-    // Eine Sekunde, ein Viertel herum. Nach vorne heißt für das gedrehte Rad: nach −x
     assert_eq!(n(&mut g, "math.abs(world:find('wheel').pos.x - 4.5) < 0.02"), "true");
     assert_eq!(n(&mut g, "math.abs(world:find('wheel').up.y) < 0.05"), "true");
     assert_eq!(n(&mut g, "world:find('flap').pos.y"), "2");

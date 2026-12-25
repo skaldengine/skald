@@ -1,5 +1,3 @@
-//! Was von einer Fabrik nicht in Spalten steht, und wie sie nach dem Laden weiterläuft: Nummern von Waren und Teilen
-//! dürfen heute andere sein.
 use crate::{
     Factory,
     factory::{
@@ -20,7 +18,6 @@ pub(super) struct FactoryHead {
     parts: Vec<String>,
     recipes: Vec<String>,
     goods: Vec<String>,
-    /// Ecke, Kantenlänge und Breite des Rasters
     grid: ([f32; 2], f32, usize, usize),
     books: Books,
     #[serde(default)]
@@ -42,7 +39,6 @@ impl FactoryHead {
             undo: f.undo.clone(),
         }
     }
-    /// Was es nicht mehr gibt, kommt nach `lost`
     pub fn enter(mut self, f: &mut Factory, s: &mut Stage, lost: &mut Vec<String>) {
         let l = &f.list;
         for g in self.goods.iter().filter(|g| l.good(g).is_none()) {
@@ -54,7 +50,6 @@ impl FactoryHead {
             goods: number(&self.goods, l.goods.iter()),
         };
         let old: Vec<Option<usize>> = l.goods.iter().map(|g| self.goods.iter().position(|o| o == g)).collect();
-        // Ob in dieser Fabrik gerechnet wird, sagt die Datei von heute
         let money = f.books.money.and(self.books.money).or(f.books.money);
         f.books = self.books.sorted(&old);
         f.books.money = money;
@@ -73,7 +68,6 @@ impl FactoryHead {
         f.fresh(s);
     }
 }
-/// Alle Spalten, in denen Waren als Nummern stehen
 fn rename(s: &mut Stage, goods: &[Option<u32>]) {
     let next = |v: u32| Renumber::next(goods, v).unwrap_or(0);
     let t = &mut s.tables[BELTS];
@@ -83,13 +77,11 @@ fn rename(s: &mut Stage, goods: &[Option<u32>]) {
     for (table, c) in all.into_iter().chain(more) {
         s.tables[table].u_mut(c).iter_mut().for_each(|v| *v = next(*v));
     }
-    // Leere Hände und Wagen ohne Ware
     for table in [LINKS, WAGONS] {
         let t = &mut s.tables[table];
         (0..t.rows()).filter(|r| t.u(GOOD)[*r] == 0).collect::<Vec<_>>().iter().for_each(|r| t.u_mut(AMOUNT)[*r] = 0);
     }
 }
-/// Jedes Teil auf sein Feld. Was heute größer ist, etwas anderes tut oder außerhalb liegt, muss weichen
 fn place(f: &mut Factory, s: &mut Stage, same: bool, lost: &mut Vec<String>) {
     let mut gone: BTreeMap<String, usize> = BTreeMap::new();
     f.grid.clear();

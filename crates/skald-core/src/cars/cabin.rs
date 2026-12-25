@@ -1,4 +1,3 @@
-//! Lenkrad, Mensch am Steuer, Wischer und Leuchten: eigene Dinge, die am Auto hängen.
 use super::wipers::Wipers;
 use crate::{
     anim::Rim,
@@ -16,35 +15,26 @@ pub struct Cabin {
     driver: u32,
     pub(super) glass: u32,
     crank: u32,
-    /// So weit ist die Kurbel gedreht, Bogenmaß
     pub crank_turn: f32,
     brake: u32,
     front: u32,
     reverse: u32,
-    /// Der Mensch am Steuer fehlt, weil dort jemand anders sitzt oder niemand
     pub empty: bool,
-    /// Welche Kameras im Auto sitzen, je Bild ein Bit
     pub inside: u8,
-    /// Was davon den Bildern eines geteilten Bildschirms schon gesagt ist
     told: u8,
-    /// Licht an, 0 bis 1
     pub lights: f32,
-    /// Glühfäden sind träge
     warm: f32,
     pub wipers: Wipers,
     pub broken: Broken,
 }
-/// Was ein Aufprall zerschlagen hat
 #[derive(Clone, Copy, Debug, Default, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Broken {
     pub glass: bool,
     pub front: bool,
     pub rear: bool,
-    /// Aus einem Spielstand: Auch die Splitter der Scheiben sind weg
     #[serde(skip)]
     pub swept: bool,
 }
-/// Ein Kegel für beide Scheinwerfer: Aus der Ferne sind es ohnehin nicht zwei
 fn beam(d: &CarDesc, share: f32) -> LightDesc {
     LightDesc {
         kind: Kind::Spot,
@@ -62,12 +52,10 @@ fn beam(d: &CarDesc, share: f32) -> LightDesc {
         ..Default::default()
     }
 }
-/// So weit ist das Lenkrad nach rechts gedreht, Bogenmaß
 pub(super) fn turned(d: &CarDesc, car: &Car) -> f32 {
     car.s.steer / d.steering.lock.to_radians().max(0.01) * d.steering.turns * std::f32::consts::PI
 }
 impl World {
-    /// Das Lenkrad eines Autos in der Welt, wenn jemand auf dem Platz `seat` es vor sich hat
     pub(crate) fn helm(&self, id: u32, seat: Vec3) -> Option<Rim> {
         let (v, e) = (self.car(id)?, self.get(id)?);
         let d = &v.make.desc.cabin;
@@ -79,7 +67,6 @@ impl World {
     }
 }
 impl Cabin {
-    /// Ein Aufprall mit `hard` m/s auf dieser Seite. Zurück kommen die Lampen, die dabei erloschen, mit ihrem Ding
     pub(super) fn strike(&mut self, d: &CarDesc, hard: f32, side: Side) -> Option<(&'static str, u32)> {
         let over = d.lamps.breaks > 0.0 && hard >= d.lamps.breaks;
         let (out, name, thing) = match side {
@@ -91,7 +78,6 @@ impl Cabin {
         *out |= new;
         new.then_some((name, thing))
     }
-    /// Leuchten und Scheiben: Sie sitzen außen und werden schmutzig
     pub(super) fn outside(&self) -> [u32; 4] {
         [self.brake, self.front, self.reverse, self.glass]
     }
@@ -116,7 +102,6 @@ impl Cabin {
         let fixed = [self.wheel, self.driver, self.glass, self.crank, self.brake, self.front, self.reverse];
         fixed.into_iter().chain(self.wipers.blades.iter().copied())
     }
-    /// Wischer an die Scheibe setzen, einmal, wenn beide am Auto sind
     pub(super) fn fit(&self, w: &mut World, d: &CarDesc, car: &Car) -> Result<()> {
         self.wipers.fit(w, &d.wiper, self.glass, (car.origin(), car.s.rot))
     }
@@ -124,7 +109,6 @@ impl Cabin {
         let bit = 1u8 << view.min(MOST - 1);
         self.inside = if on { self.inside | bit } else { self.inside & !bit };
     }
-    /// Sitzt der eine im Auto und der andere sieht es von außen, fehlt der Mensch nur im Bild des einen
     fn veil(&mut self, w: &mut World, clear: bool) -> bool {
         let shared = w.panes.count() > 1;
         let mask = if shared { self.inside } else { 0 };
@@ -137,11 +121,9 @@ impl Cabin {
         }
         !shared && self.inside & 1 == 1
     }
-    /// Nur ein Stoß des Autos bricht die Scheiben. Bräche sie etwas anderes, blieben die Splitter in der Luft stehen
     pub(super) fn guard(&self, w: &mut World) {
         w.get_mut(self.glass).into_iter().for_each(|e| e.breaks = false);
     }
-    /// Alle Scheiben bersten und fliegen mit dem Tempo weiter, das der Wagen vor dem Stoß hatte. true: gerade eben
     pub(super) fn burst(&mut self, w: &mut World, id: u32, car: &Car, vel: Vec3) -> bool {
         if self.broken.glass {
             return false;
@@ -153,7 +135,6 @@ impl Cabin {
             self.guard(w);
             return false;
         }
-        // Was an etwas hing, ist danach lose. Sein Tempo steckt im Weg seit dem letzten Bild
         if let Err(e) = w.hang_in_place(self.glass, Some(id)) {
             log::debug!("{e:#}");
         }
@@ -174,7 +155,6 @@ impl Cabin {
         self.warm += (on - self.warm) * 0.45;
         let turn = turned(d, car);
         let [calm, full] = d.lamps.glow;
-        // Rollt es nur, stehen die Pedale still
         if car.pedals.throttle > 0.02 && car.s.gear > 0 {
             self.crank_turn = (self.crank_turn + car.s.engine * w.dt) % std::f32::consts::TAU;
         }

@@ -1,16 +1,12 @@
-"""Augapfel mit gewölbter Hornhaut und seine Textur: graublaue Iris mit Altersring, Weiß mit Adern.
-Die Textur zeigt das Auge von vorn, 36 mm im Quadrat (siehe EYE_SIZE in shaders/material_face.slang)."""
-
 import numpy as np
 
 from karte import rausch
 from kopf import KUGEL, MITTE, weich
 
-LIMBUS, HORNHAUT, PUPILLE, BREIT = 5.9, 9.5, 1.9, 36.0  # Millimeter
+LIMBUS, HORNHAUT, PUPILLE, BREIT = 5.9, 9.5, 1.9, 36.0
 
 
 def netz(seite, ringe=44, n=72):
-    """Netz in Zentimetern wie kopf.py. Kugel bis hinter den Rand der Lider, vorn die Hornhaut"""
     R = KUGEL * 10
     r = np.r_[
         np.linspace(0, LIMBUS + 0.6, 22),
@@ -30,7 +26,6 @@ def netz(seite, ringe=44, n=72):
     nr = np.cross(dr, da)
     nr[0] = [0, 0, 1]
     nr /= np.linalg.norm(nr, axis=2, keepdims=True).clip(1e-9)
-    # In der Engine zeigt x andersherum, deshalb das Minus bei u
     uv = np.stack([0.5 - p[..., 0] / BREIT, 0.5 - p[..., 1] / BREIT], -1)
     i = np.arange((len(r) - 1) * (n + 1)).reshape(len(r) - 1, n + 1)[:, :-1].ravel()
     t = np.concatenate([np.stack([i, i + n + 1, i + n + 2], 1), np.stack([i, i + n + 2, i + 1], 1)])
@@ -45,7 +40,6 @@ def textur(n=2048):
     X, Y = np.meshgrid(g, g)
     r, a = np.hypot(X, Y), np.arctan2(Y, X)
     P = np.stack([X, Y, 0 * X], 2).astype(np.float32)
-    # Fasern laufen vom Rand zur Pupille und verzweigen sich
     kreis = lambda f, s, dr, okt=3: rausch(
         np.stack([np.cos(a) * f, np.sin(a) * f, r * dr], 2).astype(np.float32), 1.0, okt, s
     )
@@ -65,7 +59,6 @@ def textur(n=2048):
     c = c * (1 - 0.45 * alt[..., None]) + np.float32([0.42, 0.45, 0.43]) * 0.45 * alt[..., None]
     pup = weich((PUPILLE + 0.05 * kreis(12, 9, 0) - r) / 0.10)
     c = c * (1 - pup[..., None]) + 0.004 * pup[..., None]
-    # Weiß: elfenbein, zum Rand rosiger, mit gewundenen Adern
     w = np.float32([0.66, 0.60, 0.52]) * (1 + 0.06 * rausch(P, 0.3, 3, 10)[..., None])
     aussen = weich((r - 6.6) / 7)
     q = P + 0.9 * np.stack([rausch(P, 0.45, 3, 11 + k) for k in range(3)], 2)

@@ -1,38 +1,25 @@
-//! `glass` und `veil` eines Materials: was Licht hindurchlässt. Glas bricht, ein Schleier überblendet nur.
 use crate::gpu_types::GlassGpu;
 use anyhow::{Result, ensure};
 use bytemuck::Zeroable;
 use serde::{Deserialize, Serialize};
 
-/// Glas, Eis, Kristall, Bernstein, Flüssigkeit in einer Flasche
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct GlassDesc {
-    /// Was von weißem Licht nach `depth` Metern übrig ist
     pub color: [f32; 3],
     pub depth: f32,
-    /// Brechzahl: Wasser 1.33, Glas 1.5, Diamant 2.4
     pub ior: f32,
-    /// Dicke einer Scheibe in Metern. 0 = das Netz ist ein geschlossener Körper
     pub thin: f32,
-    /// Milchglas, 0 = klar
     pub rough: f32,
-    /// Farbzerlegung, 0.02 = Bleikristall, 0.05 = Diamant
     pub dispersion: f32,
-    /// Trübung: Anteil des Lichts, der nach `depth` Metern gestreut ist, und in welcher Farbe
     pub haze: f32,
     pub haze_color: [f32; 3],
-    /// Staub und Fingerabdrücke, Kratzer
     pub dirt: f32,
     pub scratches: f32,
-    /// Risse und Blasen im Inneren
     pub flaws: f32,
-    /// Größe der Risse in Metern
     pub flaw_size: f32,
-    /// Unebenheit der Oberfläche: altes Fensterglas, geschmolzenes Eis
     pub wavy: f32,
     pub wave_size: f32,
-    /// So viele Grenzflächen verfolgt ein Blick höchstens
     pub bounces: u32,
 }
 impl Default for GlassDesc {
@@ -57,31 +44,20 @@ impl Default for GlassDesc {
     }
 }
 
-/// Geister, Schutzschilde, Rauch, dünner Stoff, Hitzeflimmern
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct VeilDesc {
-    /// Deckkraft beim Blick geradeaus, und was am Rand dazukommt
     pub opacity: f32,
     pub rim: f32,
-    /// Wie schmal der Rand ist
     pub rim_power: f32,
-    /// Nur Licht hinzufügen (`emissive`), nichts verdecken
     pub add: bool,
-    /// So weit vor festen Dingen läuft der Schleier weich aus, in Metern
     pub soft: f32,
-    /// Leuchten an der Linie, an der er feste Dinge berührt
     pub edge: f32,
-    /// Verzerrt das Bild dahinter
     pub distort: f32,
-    /// Fransen: 0 = gleichmäßig, 1 = zerrissen
     pub ragged: f32,
-    /// Läuft zum Rand der Textur hin aus: Anteil des Halbmessers, 0 = bis zum Rand voll
     pub fade: f32,
-    /// Größe des Musters in Metern und wie schnell es wandert, m/s
     pub scale: f32,
     pub flow: [f32; 3],
-    /// Muster: "smoke", "cells" (Waben), "bands" (Streifen)
     pub pattern: String,
 }
 impl Default for VeilDesc {
@@ -103,12 +79,10 @@ impl Default for VeilDesc {
     }
 }
 
-/// Arten von Durchsichtigem, zugleich Maske für Strahlen. Gegenstück: shaders/glass_mat.slang
 pub const SOLID: u32 = 1;
 pub const PANE: u32 = 2;
 pub const VEIL: u32 = 4;
 
-/// `textured`: Die erste Lage des Materials liefert Farbe, Rauheit und Relief
 pub(super) fn glass(name: &str, g: &GlassDesc, textured: bool) -> Result<GlassGpu> {
     ensure!(g.ior >= 1.0 && g.ior < 4.0, "Material '{name}': glass.ior must be between 1 and 4, it is {}", g.ior);
     ensure!(g.depth > 0.0, "Material '{name}': glass.depth must be greater than 0");

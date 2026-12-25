@@ -1,4 +1,3 @@
-//! Angriffe: scharfe Klingen und Glieder, und wen sie zwischen zwei Bildern treffen.
 use crate::{
     phys::seg_seg,
     world::{Attack, Char, Entity, Event, World},
@@ -6,11 +5,9 @@ use crate::{
 use anyhow::{Context, Result};
 use glam::{Mat4, Vec3};
 
-/// Strecke: Anfang und Ende
 type Seg = (Vec3, Vec3);
 
 impl World {
-    /// Klinge oder Glied scharf machen. Gibt die Nummer zurück, die im Treffer wiederkommt.
     pub fn start_attack(&mut self, id: u32, radius: Option<f32>, bone: Option<&str>) -> Result<u32> {
         let key = self.new_id();
         let e = self.get_mut(id).context("the character no longer exists")?;
@@ -36,7 +33,6 @@ impl World {
         c.attack = Some(Attack { key, from, to, radius: r, bone: b, last: None, done: vec![id] });
         Ok(key)
     }
-    /// Klinge einer Figur in der Welt: Anfang und Spitze
     pub fn blade(&self, id: u32) -> Option<(Vec3, Vec3)> {
         let e = self.get(id)?;
         let c = e.char.as_ref()?;
@@ -54,7 +50,6 @@ impl World {
         if armed.is_empty() {
             return;
         }
-        // In einer Schlacht stehen die meisten weit weg. Ein Kasten um jeden sagt das schneller als alle seine Glieder
         let boxed = |i: &usize| bounds(&self.entities[*i]).map(|(lo, hi)| (lo, hi, *i));
         let targets: Vec<(Vec3, Vec3, usize)> = chars.iter().filter_map(boxed).collect();
         for i in armed {
@@ -83,7 +78,6 @@ impl World {
         }
     }
 }
-/// Kasten um alles, woran man eine Figur treffen kann. `None`: Sie ist gerade nicht zu treffen
 fn bounds(e: &Entity) -> Option<Seg> {
     let c = e.char.as_ref().filter(|c| c.hurtable && e.visible && !c.hurt.is_empty())?;
     let mut all = (Vec3::MAX, Vec3::MIN);
@@ -96,7 +90,6 @@ fn bounds(e: &Entity) -> Option<Seg> {
     Some(all)
 }
 impl Attack {
-    /// Lage der Schneide oder des Glieds in der Welt
     fn edge(&self, e: &Entity, c: &Char) -> Seg {
         match self.bone {
             Some(b) => {
@@ -109,8 +102,6 @@ impl Attack {
             }
         }
     }
-    /// Klingen zwischen zwei Bildern als überstrichene Fläche prüfen, damit schnelle Hiebe nichts überspringen.
-    /// Gibt Ort und Richtung des ersten Treffers zurück. `from`: Standort des Angreifers.
     fn sweep(&self, last: Seg, now: Seg, from: Vec3, t: &Entity) -> Option<(Vec3, Vec3)> {
         let c = t.char.as_ref().unwrap();
         if !c.hurtable || !t.visible {

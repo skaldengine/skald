@@ -1,5 +1,3 @@
-//! Karten des Bodens rund um die Kamera, damit Dinge mit ihm verwachsen: Höhe, Neigung und Mischung der Lagen, mit
-//! Strahlen von oben gemessen. Sie wandern mit der Kamera wie der Regenschutz in `weather/roof.rs`.
 use super::Ctx;
 use crate::{ContactGpu, Env};
 use anyhow::Result;
@@ -7,16 +5,12 @@ use bytemuck::{Pod, Zeroable};
 use glam::Vec2;
 use skald_gpu::{Cmd, Gpu, Image, ImageDesc, Pipe, Pipelines, vk};
 
-/// Kante der nahen und der fernen Karte in Metern
 const SIZE: [f32; 2] = [64.0, 256.0];
-/// Zellen je Kante: nah 12,5 cm, fern 50 cm
 const CELLS: u32 = 512;
 
 pub struct Contact {
     pipe: Pipe,
-    /// Je Karte Höhe, Lagen, Neigung
     img: Option<[[Image; 3]; 2]>,
-    /// Mitte, für die die Karten gelten
     at: Option<Vec2>,
 }
 #[repr(C)]
@@ -34,7 +28,6 @@ impl Contact {
     pub fn new(pl: &mut Pipelines) -> Self {
         Self { pipe: pl.compute("contact_trace.slang", "contact_trace"), img: None, at: None }
     }
-    /// Bilder anlegen, sobald eine Szene sie braucht
     pub fn prepare(&mut self, gpu: &Gpu, e: &Env) -> Result<()> {
         if e.contact.is_none() || self.img.is_some() {
             return Ok(());
@@ -51,7 +44,6 @@ impl Contact {
         self.at = None;
         Ok(())
     }
-    /// Die Welt ist umgezogen: Kacheln liegen jetzt woanders, also neu
     pub fn shift(&mut self) {
         self.at = None;
     }
@@ -59,7 +51,6 @@ impl Contact {
         let i = self.img.as_ref()?;
         Some(e.contact.as_ref()?.gpu(i.each_ref().map(|m| m.each_ref().map(|i| i.tex)), SIZE))
     }
-    /// Sobald die Strahlenwelt steht
     pub fn record(&mut self, cmd: &Cmd, x: &Ctx) {
         let Some(img) = self.img.as_ref().filter(|_| x.v.env.contact.is_some()) else {
             self.at = None;

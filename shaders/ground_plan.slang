@@ -1,13 +1,10 @@
-// Straßen, Höfe und Farbkarten auf dem Boden, siehe plan_types.slang.
 #pragma once
 #include "material_pixel.slang"
 
-/// Die vier Punkte des Gitters um diese Stelle
 uint4 plan_quad(uint* g, uint w, uint2 c) {
     uint i = c.y * w + c.x;
     return uint4(g[i], g[i + 1], g[i + w], g[i + w + 1]);
 }
-/// Abstand zum Rand in Metern, innen negativ, und welche Straße. Weit weg: 8
 float plan_edge(Plan* q, float2 xz, out uint strip) {
     strip = 0;
     float2 g = (xz - q->from) * q->per_m;
@@ -20,7 +17,6 @@ float plan_edge(Plan* q, float2 xz, out uint strip) {
     strip = (d[a.y] < d[b.y] ? a.x : b.x) >> 12;
     return lerp(lerp(d.x, d.y, t.x), lerp(d.z, d.w, t.x), t.y);
 }
-/// Straße oder Hof statt der zweiten Lage. Ändert die Lage und ihre Menge, malen tut sie `ground_second`
 void ground_plan(inout Work w, inout VOut v) {
     if (w.f->plan == nullptr) return;
     uint id;
@@ -29,7 +25,6 @@ void ground_plan(inout Work w, inout VOut v) {
     if (d > .8) return;
     Strip s = w.f->plan->strips[id];
     if (s.material == NONE) return;
-    // Kein Rand ist gerade
     float rag = fbm3(float3(p * .55, 3), 3) - .5;
     float k = smoothstep(.55, -.45, d + rag * 1.5);
     if (k < .01) return;
@@ -46,7 +41,6 @@ void ground_plan(inout Work w, inout VOut v) {
     v.color.b *= 1 - k;
     v.color.a *= 1 - k;
 }
-/// Farbkarte der Übersicht, Farben der Straßen darin, dann Linien
 void ground_colors(inout Work w, VOut v) {
     Plan* q = w.f->plan;
     if (q == nullptr) return;
@@ -63,7 +57,6 @@ void ground_colors(inout Work w, VOut v) {
         c = lerp(c, road, road.a * smoothstep(.3, -.3, d));
     }
     if (q->lines_n > 0 && all(p > q->lines_box.xy) && all(p < q->lines_box.zw)) {
-        // So breit, dass man sie auch von oben sieht
         float thin = max(.12, w.dist * .0022);
         for (uint i = 0; i < q->lines_n; i++) {
             PlanLine l = q->lines[i];
@@ -80,7 +73,6 @@ void ground_colors(inout Work w, VOut v) {
     float grey = dot(w.s.base, float3(.3, .6, .1));
     w.s.base = lerp(w.s.base, c.rgb * (.55 + grey), c.a * .8);
     w.s.rough = lerp(w.s.rough, .9, c.a);
-    // Auch bei Nacht zu erkennen
     w.emissive += c.rgb * c.a * dot(w.f->ambient, float3(.12));
     w.sparkle *= 1 - c.a;
 }

@@ -1,4 +1,3 @@
-//! Ein Programm für einen Block von Zeilen ausführen.
 use super::{
     math::{Lane, N, select, select_bits},
     program::{Clock, Op, Program, Reg},
@@ -13,12 +12,10 @@ use crate::{
 use bytemuck::Zeroable;
 use glam::Vec2;
 
-/// Was Formeln lesen dürfen. Während sie laufen, ändert sich davon nichts
 pub struct Env<'a> {
     pub tables: &'a [Table],
     pub own: usize,
     pub ground: Ground,
-    /// Je Tabelle, wer wo ist. Leer, wo keiner sucht
     pub spots: &'a [Spots],
     pub flows: &'a [Flow],
     pub params: &'a [(String, f32)],
@@ -26,7 +23,6 @@ pub struct Env<'a> {
     pub dt: f32,
     pub seed: u64,
 }
-/// Die Uhr, wie Formeln sie sehen
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Now {
     pub tick: u32,
@@ -35,10 +31,8 @@ pub struct Now {
     pub hour: f32,
     pub year: f32,
 }
-/// Welche Zeilen in einem Block stehen
 #[derive(Clone, Copy)]
 pub enum Rows<'a> {
-    /// Lückenlos ab hier
     From(usize, usize),
     List(&'a [u32]),
 }
@@ -57,7 +51,6 @@ impl Rows<'_> {
         }
     }
 }
-/// Register eines Threads
 #[derive(Default)]
 pub struct Regs(Vec<Lane>);
 impl Regs {
@@ -65,7 +58,6 @@ impl Regs {
     pub fn get(&self, r: Reg) -> &Lane {
         &self.0[r as usize]
     }
-    /// Ziel und Quellen zugleich: Ein Schritt schreibt nie, was er liest, denn jedes Register wird einmal beschrieben
     fn split(&mut self, d: Reg) -> (&[Lane], &mut [Lane]) {
         let (a, b) = self.0.split_at_mut(d as usize);
         (a, b)
@@ -92,7 +84,6 @@ fn nums(d: &mut Lane, rows: Rows, f: impl Fn(usize) -> f32) {
     let n = rows.len();
     d.0[..n].iter_mut().enumerate().for_each(|(k, v)| *v = f(rows.row(k)));
 }
-/// Eigene Spalte lesen
 fn own(d: &mut Lane, rows: Rows, c: &Data) {
     match (c, rows) {
         (Data::F(v), Rows::From(a, n)) => d.0[..n].copy_from_slice(&v[a..a + n]),
@@ -104,7 +95,6 @@ fn own(d: &mut Lane, rows: Rows, c: &Data) {
 fn place(t: &Table, row: usize) -> Vec2 {
     Vec2::new(t.f(X)[row], t.f(Z)[row])
 }
-/// Summe oder Größtes der acht Nachbarn einer Zelle
 fn around(g: &Ground, v: &[f32], c: usize, mut f: impl FnMut(f32)) {
     let (i, j) = ((c % g.w) as i32, (c / g.w) as i32);
     for dj in -1..=1 {
@@ -116,12 +106,10 @@ fn around(g: &Ground, v: &[f32], c: usize, mut f: impl FnMut(f32)) {
         }
     }
 }
-/// Richtung, in die eine Schicht steigt, höchstens 1 lang
 pub fn slope(g: &Ground, v: &[f32], p: Vec2) -> Vec2 {
     let e = g.cell;
     let at = |dx, dz| g.smooth(v, p + Vec2::new(dx, dz));
     let s = Vec2::new(at(e, 0.0) - at(-e, 0.0), at(0.0, e) - at(0.0, -e));
-    // Schon ein schwacher Anstieg gibt eine deutliche Richtung
     s / (s.length() + 0.02)
 }
 
@@ -130,7 +118,6 @@ fn step(op: &Op, e: &Env, rows: Rows, old: &[Lane], d: &mut Lane, more: &mut [La
     let r = |r: &Reg| &old[*r as usize];
     let n = rows.len();
     let cells = &e.tables[super::CELLS];
-    // Wohin ein Bezug führt
     let goes = |who: &Reg, table: usize, k: usize| e.tables[table].at(Id(r(who).bits()[k]));
     match op {
         Op::Num(v) => d.0.fill(*v),

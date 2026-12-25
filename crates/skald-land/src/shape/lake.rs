@@ -1,4 +1,3 @@
-//! Seen: eine Senke bis zu ihrem niedrigsten Rand füllen, oder eine graben.
 use crate::{
     desc::LayerDesc,
     field::{Field, flood},
@@ -12,15 +11,12 @@ pub struct Lake {
     pub name: String,
     pub level: f32,
     pub deepest: f32,
-    /// Quadratmeter
     pub area: f32,
     pub lo: Vec2,
     pub hi: Vec2,
-    /// Nummer der Ebene in der Datei
     pub layer: usize,
 }
 
-/// `mark` bekommt an allen Punkten des Sees seine Nummer
 pub(crate) fn fill(f: &mut Field, d: &LayerDesc, layer: usize, mark: &mut [u8], id: u8) -> Result<Lake> {
     let at = Vec2::from(d.at.context("at")?);
     ensure!(f.covers(at), "'at' lies outside the land");
@@ -28,7 +24,6 @@ pub(crate) fn fill(f: &mut Field, d: &LayerDesc, layer: usize, mark: &mut [u8], 
     if let Some(depth) = d.depth {
         dig(f, at, d.radius.unwrap_or(60.0).max(f.step * 2.0), depth, d.level);
     }
-    // Der tiefste Punkt in der Nähe: Niemand trifft ihn genau
     let near = (f.step * 6.0).max(25.0);
     let low = (0..n * n)
         .filter(|i| f.place(i % n, i / n).distance_squared(at) < near * near)
@@ -64,7 +59,6 @@ pub(crate) fn fill(f: &mut Field, d: &LayerDesc, layer: usize, mark: &mut [u8], 
     }
     Ok(lake)
 }
-/// Eine Schüssel mit unregelmäßigem Rand, der nirgends tiefer liegt als das Wasser
 fn dig(f: &mut Field, at: Vec2, radius: f32, depth: f32, level: Option<f32>) {
     let rim = (0..24).map(|k| f.linear(at + Vec2::from_angle(k as f32 * 0.2618) * radius)).fold(f32::MAX, f32::min);
     let level = level.unwrap_or(rim - 0.5);
@@ -73,17 +67,13 @@ fn dig(f: &mut Field, at: Vec2, radius: f32, depth: f32, level: Option<f32>) {
         let bend = 1.0 + crate::noise::fbm(p / (radius * 0.9), seed, 3, 0.5, 0.0) * 0.45;
         let out = p.distance(at) - radius * bend;
         let t = 1.0 + out / (radius * bend);
-        // Am Hang steigt das Ufer erst flach an und wird nach oben steiler, bis es ihn trifft
         let far = out.max(0.0);
         let bank = level + 0.7 + far * 0.16 + far * far * 0.4 / radius;
         if t < 1.0 {
-            // Flaches Ufer, dann tiefer
             let s = 1.0 - t;
             let bowl = level + 0.6 - (depth + 0.6) * (s * s * (3.0 - 2.0 * s) * 1.1).min(1.0);
-            // Auch bergab reicht das Ufer von innen bis an den Damm
             return h.max(bowl - s * depth * 6.0).min(bowl);
         }
-        // Damm, wo der Boden draußen tiefer wäre
         let dam = level + 0.7 - (out - radius * 0.12).max(0.0) * 0.45;
         h.max(dam).min(bank.max(dam))
     });

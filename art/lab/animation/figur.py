@@ -1,7 +1,3 @@
-"""Die Hauptfigur und ihr Schwert als eigene Kopie für die Laborszene, mit eigenen Stoffnamen.
-python art/lab/animation/figur.py      vorher: python art/lab/lager.py
--> tests/lab/models/animation_{held,schwert}.skraw. Die Stoffe stehen in materials/animation_held.toml"""
-
 import os
 import sys
 

@@ -1,5 +1,3 @@
-"""Mauern der kleinen Festung: Stück, Bresche, Eckbastion, Torbau, Treppe. Wehrgang auf 3,6 m, außen ist +z"""
-
 import numpy as np
 from sdf import F, V, box, noise, rot, st
 from werkstoff import ab, hsh, quader, rau, tl
@@ -12,14 +10,12 @@ def X(p):
 
 
 def moos(P, N, C):
-    """Verdeckung bleibt, die Maske für Moos steckt im letzten Wert"""
     C[:, 1] = 0
     n = noise(P, 0.9, 4, seed=4)
     C[:, 3] = np.clip(st(-0.1, 0.45, n + 0.35 * N[:, 1] - 0.16 * P[:, 1] + 0.10), 0, 1)
 
 
 def zinnen(u, y, v, lang, s, fuss=GANG):
-    """Brustwehr entlang u bei v = 0 (Mitte), 0.45 dick, mit Lücken zum Schießen"""
     d = np.maximum(np.maximum(ab(u) - lang, ab(v) - 0.225), np.maximum(fuss - 0.3 - y, y - fuss - 1.62))
     luecke = np.maximum(ab(np.mod(u + 1.0, 2.0) - 1.0) - 0.36, fuss + 0.92 - y)
     d = np.maximum(d, -luecke)
@@ -30,7 +26,6 @@ def zinnen(u, y, v, lang, s, fuss=GANG):
 
 
 def leib(p, s, lang=3.0, tief=-1.6):
-    """Mauer mit leichtem Anlauf, oben Platten als Weg"""
     x, y, z = X(p)
     an = 0.10 * np.clip(1.6 - y, 0, 4)
     d = np.maximum(np.maximum(ab(x) - lang, ab(z) - 1.1 - an), np.maximum(tief - y, y - GANG + 0.02))
@@ -55,7 +50,6 @@ def mauer(s):
 
 
 def brocken(p, liste):
-    """Heruntergefallene Quader"""
     d = np.full(len(p), 9.0, F)
     for c, h, w, q in liste:
         nah = ab(p - V(*c)).max(1) < 1.4
@@ -79,9 +73,7 @@ def schutt(seed, zahl, breit, lang):
 
 
 def bresche():
-    """Eingestürztes Stück: unten 2,4 m frei, nach oben weiter"""
     B = schutt(5, 60, 1.5, 2.6)
-    # In der Mitte bleibt ein Durchgang ohne hohe Steine
     B = [b for b in B if ab(b[0][0]) > 0.95 or b[1][1] < 0.11]
 
     def f(p):
@@ -97,8 +89,6 @@ def bresche():
 
 
 def ecke():
-    """Bastion 5,4 x 5,4 m, Zinnen nach +x und +z, auf den beiden anderen Seiten schließen die Mauern an"""
-
     def f(p):
         x, y, z = X(p)
         an = 0.10 * np.clip(1.6 - y, 0, 6)
@@ -109,7 +99,6 @@ def ecke():
         d = np.minimum(d, kragen)
         d = np.minimum(d, zinnen(x, y, z - 2.5, 2.72, 42))
         d = np.minimum(d, zinnen(z, y, x - 2.5, 2.72, 43))
-        # Auf den Innenseiten nur dort Brustwehr, wo kein Wehrgang ankommt
         innen = np.maximum(ab(x + 2.05) - 0.65, ab(z + 2.5) - 0.2)
         innen = np.minimum(innen, np.maximum(ab(z + 2.05) - 0.65, ab(x + 2.5) - 0.2))
         return rau(np.minimum(d, np.maximum(innen, ab(y - GANG - 0.35) - 0.55)), p, 44, 0.018)
@@ -118,8 +107,6 @@ def ecke():
 
 
 def torbau():
-    """7 x 5 m, Durchfahrt 3,2 m breit, Bogen bis 3,1 m"""
-
     def f(p):
         x, y, z = X(p)
         an = 0.09 * np.clip(1.6 - y, 0, 6)
@@ -144,7 +131,6 @@ def torbau():
 
 
 def treppe():
-    """18 Stufen nach +x auf 3,6 m, oben ein Absatz. 1,4 m breit, lehnt mit +z an der Mauer"""
     n = 18
 
     def f(p):

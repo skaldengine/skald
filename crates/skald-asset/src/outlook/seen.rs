@@ -1,15 +1,10 @@
-//! Was sieht jemand, der rings um einen Ort steht oder über ihm fliegt? Innenwände, Böden unter Dächern und alles
-//! Verdeckte brauchen in der Fernsicht weder Dreiecke noch Textur.
 use super::{Tri, raster::raster};
 use glam::{Vec2, Vec3};
 use rayon::prelude::*;
 
-/// Höhe über dem Horizont in Grad, und aus wie vielen Richtungen ringsum
 const VIEWS: [(f32, usize); 4] = [(4.0, 12), (28.0, 12), (58.0, 6), (90.0, 1)];
-/// Mehr Felder hat kein Bild an einer Kante
 const MOST: f32 = 2048.0;
 
-/// Blickrichtung, rechts und oben im Bild
 struct View([Vec3; 3]);
 impl View {
     fn all() -> Vec<Self> {
@@ -28,7 +23,6 @@ impl View {
     }
 }
 
-/// Je Dreieck: Ist es von irgendwo dort zu sehen? `step`: Kante eines Feldes in Metern
 pub(super) fn seen(tris: &[Tri], step: f32) -> Vec<bool> {
     let none = || vec![false; tris.len()];
     let either = |mut a: Vec<bool>, b: Vec<bool>| {
@@ -59,7 +53,6 @@ fn from(tris: &[Tri], v: &View, step: f32) -> Vec<bool> {
         });
     }
     near.iter().filter(|n| n.1 != u32::MAX).for_each(|n| found[n.1 as usize] = true);
-    // Was kleiner ist als ein Feld, trifft vielleicht keine Mitte: Dann zählt, ob an seiner Stelle etwas davor steht
     for (t, f) in tris.iter().zip(&mut found).filter(|(t, f)| !**f && t.face().dot(v.0[0]) < 0.0) {
         let mid = t.middle();
         let c = (v.flat(mid) - low) / step;
@@ -77,7 +70,6 @@ mod tests {
         let outer = all.len();
         all.extend(block(Vec3::ZERO, 4.0, 1));
         let s = seen(&all, 0.25);
-        // Den Boden sieht auch niemand
         let below = |t: &Tri| t.face().y < -0.9;
         for (k, (t, s)) in all.iter().zip(&s).enumerate() {
             assert_eq!(*s, k < outer && !below(t), "triangle {k}");
