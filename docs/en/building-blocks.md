@@ -190,7 +190,7 @@ Packages bring parts in the same way, see [Packages](packages.md).
 | `needs` | `[]` | Names of switches or triggers. The door is open while all of them are on. `any = true`: one is enough |
 | `stay` | false | With `needs`: once open it stays open |
 | `use` | `""` | A text such as `"Open"`: the player opens and closes it by hand |
-| `key` | `""` | Item from [`skald/bag`](quests.md) that `use` asks for. `locked` = text shown without it |
+| `key` | `""` | What the player has to [carry](#skaldcarry) for `use`. `locked` = text shown without it |
 | `near` | 0 | Opens by itself when a player is this close |
 | `auto` | 0 | Closes after so many seconds |
 | `sound` | `""` | Played when it starts to move |
@@ -247,7 +247,7 @@ A trigger needs no model: an entity with `parts` alone is fine.
 | Key | Default | |
 |---|---|---|
 | `score` | `""` | Counter in [`skald/score`](#skaldscore) that goes up. `worth` = by how much, 1 |
-| `item` | `""` | Item for [`skald/bag`](quests.md). `count` = 1 |
+| `item` | `""` | What the player [carries](#skaldcarry) from then on. `count` = 1 |
 | `heal` | 0 | Health it gives back. It stays where it is while nobody needs it |
 | `reach` | 0.9 | |
 | `pull` | 0 | Flies to a player who is this close |
@@ -788,6 +788,21 @@ Who counts as a player. [`skald/player`](#skaldplayer) enters its figures here, 
 | `who.within(what, pos, radius)` | Things that are meant by a word and stand near: `"player"`, a tag, a name or `"any"` |
 | `who.touches(e, pos, radius, half, yaw)` | Does the outline of this thing touch a ball, or a box with the half extents `half` that is turned by `yaw`? |
 | `who.add(entry)`, `who.drop(entry)` | For a way to control a figure of your own. The entry needs `e`, `input` and `pane` |
+
+## skald/carry
+
+What a player has with them: the key for a [door](#door), what a [pickup](#pickup) gives. If the game has an [`items.toml`](quests.md#belongings), it is the bag with its limits. Without that file any name will do, and the numbers are in `store.carried`, so they are saved.
+
+```lua
+local carry = require("skald/carry")
+if carry.has(hero, "iron_key") then door:open() end
+```
+
+| | |
+|---|---|
+| `carry.has(who, item, n)` | Whether this figure has it, `n` = 1 |
+| `carry.count(who, item)` | How many |
+| `carry.give(who, item, n)` | Returns how many fitted |
 
 ## For role-playing games
 

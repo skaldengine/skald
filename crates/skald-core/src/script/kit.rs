@@ -5,7 +5,7 @@ macro_rules! kit {
 }
 #[rustfmt::skip]
 pub(super) const KIT: &[(&str, &str)] = kit![
-    "ui/spoken" "bag/pieces"
+    "carry" "ui/spoken" "bag/pieces"
     "who" "parts" "parts/door" "parts/switch" "parts/use" "parts/trigger" "parts/pickup" "parts/health" "parts/hurt"
     "parts/checkpoint" "parts/spawn" "parts/mover" "parts/spin" "parts/bounce" "parts/clip" "parts/offer"
     "parts/mind" "ai/acts" "ai/report" "ai/tactics" "ai/team" "ai/keep" "ai/frame" "ai/ranged" "ai/wild" "ai/trade"
