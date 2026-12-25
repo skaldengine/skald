@@ -58,13 +58,13 @@ impl Project {
                     continue;
                 }
                 let (file, _) = p.need(i.thing)?;
-                let mut b = p.block(i.thing).unwrap().clone();
+                let b = p.block(i.thing).unwrap().clone();
                 ensure!(b.list, "[{}] can exist only once", b.key);
-                let all = b.to_text();
-                b.renew(without_heading(&all));
                 let id = fresh(&mut p.next);
+                let mut copy = b.with_id(id);
+                copy.renew(without_heading(&b.to_text()));
                 let name = p.free_name(&file, text(&b, "name"));
-                p.put(&file, Some(i.thing), vec![Arc::new(b.with_id(id))])?;
+                p.put(&file, Some(i.thing), vec![Arc::new(copy)])?;
                 if !name.is_empty() {
                     p.set(id, "name", json!(name))?;
                 }
