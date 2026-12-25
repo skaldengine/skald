@@ -3,11 +3,13 @@ use serde_json::{Map, Value};
 
 #[derive(Clone, PartialEq, Debug, Default, Serialize)]
 pub struct Change {
+    #[serde(skip_serializing_if = "String::is_empty")]
     pub object: String,
     pub key: String,
     pub old: Value,
     pub new: Value,
     pub file: String,
+    #[serde(skip_serializing_if = "is_unknown")]
     pub line: u32,
 }
 
@@ -20,6 +22,9 @@ pub struct Answer {
     pub warnings: Vec<String>,
     #[serde(flatten)]
     pub more: Map<String, Value>,
+}
+fn is_unknown(line: &u32) -> bool {
+    *line == 0
 }
 impl Answer {
     pub fn with(key: &str, value: Value) -> Self {
