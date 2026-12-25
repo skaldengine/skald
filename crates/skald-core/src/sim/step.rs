@@ -13,12 +13,15 @@ impl World {
         let before = l.sim.clock.tick as f32 + l.sim.clock.part();
         let follows = l.follows(self);
         l.share.advance(&mut l.sim, follows, self.dt);
+        if l.share.broke() {
+            l.anew(self);
+        }
         l.moved = (l.sim.clock.tick as f32 + l.sim.clock.part() - before).max(0.0);
         l.bridges.fit(&l.sim, self);
         l.settle(self);
         let new = l.paint.as_mut().map_or(vec![], |p| p.fit(&l.sim));
         self.clear_plants(&mut l, &new);
-        l.recolor(self.time);
+        l.recolor(self.time as f32);
         l.smoke(self);
         l.part_crowd(self);
         let all: Vec<Happening> = l.sim.events.drain(..).collect();

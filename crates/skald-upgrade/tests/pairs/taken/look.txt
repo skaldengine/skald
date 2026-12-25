@@ -1,0 +1,7 @@
+scripts/components/drum.luau:1: 'beat' is a key and a function of this part at once, rename one of them
+scripts/components/drum.luau:2: every component has its own 'start' now, give this one another name wherever it is used
+scripts/components/drum.luau:3: every component has its own 'touched' now, give this one another name wherever it is used
+scripts/components/drum.luau:9: runs as before through old_part, write it anew as a component when you can
+scripts/components/mover.luau:1: runs as before through old_part, write it anew as a component when you can
+scripts/components/mover.luau:2: every component has its own 'start' now, give this one another name wherever it is used
+scripts/components/mover.luau:4: every component has its own 'disable' now, give this one another name wherever it is used

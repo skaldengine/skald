@@ -43,6 +43,7 @@ struct Note {
 }
 pub struct Reel {
     secs: f32,
+    zero: f64,
     figs: BTreeMap<u32, VecDeque<(f32, Fig)>>,
     things: BTreeMap<u32, Track>,
     ruins: Ruins,
@@ -59,9 +60,10 @@ pub struct Reel {
     show: Option<Play>,
 }
 impl Reel {
-    fn new(secs: f32, first: u32) -> Self {
+    fn new(secs: f32, first: u32, zero: f64) -> Self {
         Self {
             secs,
+            zero,
             figs: BTreeMap::new(),
             things: BTreeMap::new(),
             ruins: Ruins::default(),
@@ -80,6 +82,9 @@ impl Reel {
         let figs = self.figs.values().flatten().map(|f| size_of::<(f32, Fig)>() + size_of_val(&*f.1.skin));
         let things: usize = self.things.values().map(Track::bytes).sum();
         figs.sum::<usize>() + things + self.ruins.bytes() + self.cracks.bytes() + self.sheets.bytes()
+    }
+    pub fn clock(&self, time: f64) -> f32 {
+        (time - self.zero) as f32
     }
     fn record(&mut self, now: f32, all: &[Entity], wrecks: &Wrecks, cloths: &BTreeMap<u32, Cloth>) {
         let (old, broken) = (now - self.secs - 1.0, &wrecks.list);
@@ -159,20 +164,21 @@ impl World {
             // Auch was keine Zahl ist: Damit würde nie etwas vergessen
             _ if secs.is_nan() || secs <= 0.0 => self.reel = None,
             Some(r) => r.secs = secs,
-            None => self.reel = Some(Box::new(Reel::new(secs, self.edge()))),
+            None => self.reel = Some(Box::new(Reel::new(secs, self.edge(), self.time))),
         }
     }
     /// Am Ende eines Schritts: aufnehmen und die Vorführung weiterdrehen
     pub(crate) fn turn_reel(&mut self) {
         let Some(mut r) = self.reel.take() else { return };
-        if self.time - r.last >= 1.0 / RATE - 1e-4 {
-            r.record(self.time, &self.entities, &self.wrecks, &self.cloths.list);
+        let now = r.clock(self.time);
+        if now - r.last >= 1.0 / RATE - 1e-4 {
+            r.record(now, &self.entities, &self.wrecks, &self.cloths.list);
         } else {
-            r.glimpse(self.time, &self.entities);
+            r.glimpse(now, &self.entities);
         }
         if let Some(mut p) = r.show.take() {
             let was = p.at;
-            let on = p.turn(self.time, self.dt);
+            let on = p.turn(now, self.dt);
             for n in r.notes.iter().filter(|n| n.t > was && n.t <= p.at) {
                 self.events.push(crate::world::Event::Tape { name: n.name.clone(), data: n.data.clone() });
             }
@@ -189,15 +195,15 @@ impl World {
         self.reel = Some(r);
     }
     pub fn note_tape(&mut self, name: String, data: serde_json::Value) {
-        let t = self.time;
         if let Some(r) = &mut self.reel {
+            let t = r.clock(self.time);
             r.notes.push_back(Note { t, name, data });
         }
     }
     /// Vorführung beginnen. Liegt der Anfang vor der Aufnahme, beginnt sie später. `hide`: Diese Figuren fehlen darin
     pub fn play_tape(&mut self, ago: f32, secs: f32, speed: Speed, hide: Vec<u32>) -> bool {
-        let now = self.time;
         let Some(r) = &mut self.reel else { return false };
+        let now = r.clock(self.time);
         let first = r.since.max(now - r.secs - 1.0).min(now);
         r.show = Some(Play::new((now - ago).max(first), secs, speed, hide));
         self.cut = true;
@@ -208,9 +214,9 @@ impl World {
             self.cut = true;
         }
     }
-    /// Was gerade vorgeführt wird, `None` in der Gegenwart
-    pub fn tape_time(&self) -> Option<f32> {
-        self.reel.as_ref().and_then(|r| r.show.as_ref()).map(|p| p.at)
+    /// Vor wie vielen Sekunden war, was gerade vorgeführt wird, `None` in der Gegenwart
+    pub fn tape_ago(&self) -> Option<f32> {
+        self.reel.as_ref().and_then(|r| Some(r.clock(self.time) - r.show.as_ref()?.at))
     }
     /// Teilchen in die Vorführung statt in die Gegenwart: tauscht beide, `false` ohne Vorführung
     pub fn swap_fx(&mut self) -> bool {
@@ -218,9 +224,10 @@ impl World {
         std::mem::swap::<Fx>(&mut self.fx, &mut p.fx);
         true
     }
-    /// Ort und Drehung einer Figur oder eines Dings zur Zeit `t`
-    pub fn tape_pose(&self, id: u32, t: f32) -> Option<(Vec3, f32)> {
+    /// Ort und Drehung einer Figur oder eines Dings vor `ago` Sekunden
+    pub fn tape_pose(&self, id: u32, ago: f32) -> Option<(Vec3, f32)> {
         let r = self.reel.as_ref()?;
+        let t = r.clock(self.time) - ago;
         if let Some(q) = r.figs.get(&id) {
             let k = q.partition_point(|f| f.0 <= t);
             let (a, b) = (q.get(k.saturating_sub(1))?, q.get(k).or(q.back())?);

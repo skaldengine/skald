@@ -38,7 +38,7 @@ impl Phys {
     /// Wie schnell sich die Stelle `p` eines Dings gerade bewegt
     pub fn speed_of(&self, id: u32, p: Vec3) -> Vec3 {
         let fixed = self.moved.iter().find(|m| m.id == id).map(|m| (m.carry(p) - p) / self.span);
-        let loose = || Some(g(self.w.bodies.get(*self.bodies.get(&id)?)?.velocity_at_point(v(p))));
+        let loose = || Some(g(self.w.bodies.get(self.trunk(id)?)?.velocity_at_point(v(p))));
         fixed.or_else(loose).unwrap_or(Vec3::ZERO)
     }
 }
