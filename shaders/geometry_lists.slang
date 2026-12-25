@@ -1,7 +1,5 @@
 #pragma once
-#include "cluster.slang"
-#include "common.slang"
-#include "math.slang"
+#include "geometry_shared.slang"
 #include "portrait_types.slang"
 
 struct Queue {
@@ -13,28 +11,6 @@ struct Lists {
     uint bins[64];
     uint starts[64];
 };
-static const uint Q_NODES = 0;
-static const uint Q_CLUSTERS = 16;
-static const uint Q_SOLID = 18;
-static const uint Q_CUT = 20;
-static const uint Q_RETRY = 22;
-static const uint Q_LATE_NODES = 23;
-static const uint Q_LATE_THINGS = 24;
-static const uint Q_PAGES = 25;
-static const uint Q_BLOCKS = 26;
-static const uint Q_LATE_SEEDS = 27;
-static const uint Q_ROWS = 28;
-static const uint Q_LATE_BLOCKS = 29;
-static const uint Q_BLOCKS_AGAIN = 30;
-static const uint Q_TRIS = 31;
-static const uint Q_DICE = 32;
-static const uint Q_PATCH = 34;
-static const uint Q_LEAVING = 36;
-static const uint Q_PORTRAIT = 37;
-static const uint Q_ORDER = 39;
-static const uint Q_OWN = 40;
-static const uint WIDE = 256;
-
 struct Seed {
     float3 pos;
     float scale;
@@ -149,6 +125,25 @@ uint append(uint q, uint n, uint per) {
     return at + WavePrefixSum(n);
 }
 
-float3 obj_center(Instance* i, float4 s) {
-    return i->skinned != nullptr ? i->origin.xyz + s.xyz * i->origin.w : xform(i->m0, i->m1, i->m2, s.xyz);
+[ForceInline] Scene here() { return scene(pc.f); }
+[ForceInline] uint count_of(uint q) { return pc.w->l->q[q].n; }
+[ForceInline] uint node_room() { return pc.w->max_nodes; }
+[ForceInline] uint cluster_room() { return pc.w->max_clusters; }
+[ForceInline] uint2 node_at(uint list, uint k) { return pc.w->nodes[list][k]; }
+[ForceInline] void put_node(uint list, uint k, uint2 v) { pc.w->nodes[list][k] = v; }
+[ForceInline] uint2 late_node_at(uint k) { return pc.w->late_nodes[k]; }
+[ForceInline] void put_late_node(uint k, uint2 v) { pc.w->late_nodes[k] = v; }
+[ForceInline] uint late_thing_at(uint k) { return pc.w->late_things[k]; }
+[ForceInline] void put_late_thing(uint k, uint v) { pc.w->late_things[k] = v; }
+[ForceInline] uint2 cluster_entry(uint k) { return pc.w->clusters[k]; }
+[ForceInline] void put_cluster(uint k, uint2 v) { pc.w->clusters[k] = v; }
+[ForceInline] uint2 retry_at(uint k) { return pc.w->retry[k]; }
+[ForceInline] void put_retry(uint k, uint2 v) { pc.w->retry[k] = v; }
+[ForceInline] uint page_entry(uint id) { return pc.f->pages->table[id]; }
+[ForceInline] uint2 pyramid_size() { return pc.w->hzb_size; }
+[ForceInline] uint pyramid_mips() { return pc.w->hzb_mips; }
+[ForceInline] float farthest(float2 lo, float2 hi, float mip) {
+    Texture2D<float4> h = T2[pc.w->hzb];
+    return min(min(h.SampleLevel(S_MIN, lo, mip).x, h.SampleLevel(S_MIN, hi, mip).x),
+        min(h.SampleLevel(S_MIN, float2(lo.x, hi.y), mip).x, h.SampleLevel(S_MIN, float2(hi.x, lo.y), mip).x));
 }

@@ -46,7 +46,7 @@ pub use words::missing_words;
 
 use anyhow::{Context, Result};
 use ash::{ext, khr, vk};
-use bindless::{Bindless, MAX_SAMPLED, MAX_STORAGE, Slots};
+use bindless::{Bindless, Room, Slots};
 use card::Card;
 use gpu_allocator::{
     AllocationSizes,
@@ -72,7 +72,7 @@ pub struct Gpu {
     pub(crate) side: Option<Side>,
     pub(crate) hooked: ash::Instance,
     pub(crate) mesh: Option<ext::mesh_shader::Device>,
-    accel: Option<khr::acceleration_structure::Device>,
+    pub(crate) accel: Option<khr::acceleration_structure::Device>,
     pub rays: Option<khr::ray_tracing_pipeline::Device>,
     pub extras: Extras,
     pub limits: Limits,
@@ -137,7 +137,10 @@ impl Gpu {
             buffer_device_address: true,
             allocation_sizes: AllocationSizes::new(64 << 20, 16 << 20),
         })?;
-        let all = Bindless::new(&dev, extras.has(Extra::Rays))?;
+        let whole = extras.has(Extra::Mesh) && extras.has(Extra::Rays);
+        let room = if whole { Room::FULL } else { Room::within(limits.places) };
+        let [sampled, storage] = room.slots(&limits.name);
+        let all = Bindless::new(&dev, room, extras.has(Extra::Rays))?;
         all.samplers(&dev, extras.parts().solid)?;
         let mut gpu = Self {
             timeline: timeline(&dev)?,
@@ -165,8 +168,8 @@ impl Gpu {
             layout: all.layout,
             set: all.set,
             alloc: Mutex::new(alloc),
-            sampled: Mutex::new(Slots::from(1, MAX_SAMPLED)),
-            storage: Mutex::new(Slots::from(0, MAX_STORAGE)),
+            sampled: Mutex::new(sampled),
+            storage: Mutex::new(storage),
             submitted: AtomicU64::new(0),
             frames: vec![],
             frame: AtomicU64::new(0),
