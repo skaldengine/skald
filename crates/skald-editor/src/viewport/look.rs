@@ -55,7 +55,7 @@ pub struct Shade {
 impl Shade {
     pub const ALL: &'static [Shade] = &[
         Shade { debug: 0, name: "Lit", icon: icons::SUN },
-        Shade { debug: 4, name: "Lighting only", icon: icons::LIGHTBULB },
+        Shade { debug: 4, name: "Light only", icon: icons::LIGHTBULB },
         Shade { debug: 1, name: "Base colour", icon: icons::PALETTE },
         Shade { debug: 2, name: "Normals", icon: icons::COMPASS_TOOL },
         Shade { debug: 3, name: "Roughness, metal, snow", icon: icons::CIRCLE_HALF },

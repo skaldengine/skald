@@ -1,6 +1,10 @@
 //! Woraus die Suche schöpft und wie sie ordnet.
+use super::{
+    filter::{self, Filter},
+    line::{self, Known, Line},
+};
 use crate::{
-    action,
+    action, buttons,
     editor::Cx,
     fuzzy,
     inspector::schema::{self, Field},
@@ -14,6 +18,7 @@ use skald_edit::{Item, Kind as Sort};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Kind {
+    Saved,
     Command,
     Thing,
     Library,
@@ -27,6 +32,7 @@ impl Kind {
         [Self::Command, Self::Thing, Self::Library, Self::Setting, Self::Scene, Self::File, Self::Manual];
     pub fn title(self) -> &'static str {
         match self {
+            Self::Saved => "Saved searches",
             Self::Command => "Commands",
             Self::Thing => "In the scene",
             Self::Library => "Library",
@@ -38,6 +44,9 @@ impl Kind {
     }
 }
 pub enum Act {
+    Write(String),
+    Line(Line),
+    Nothing,
     Run(&'static str),
     Show(&'static str),
     Scene(String),
@@ -96,18 +105,28 @@ fn hit(kind: Kind, icon: &'static str, title: impl Into<String>, act: Act) -> Hi
 }
 
 pub fn find(cx: &mut Cx, src: &Sources, q: &str, only: Option<Kind>) -> Vec<Hit> {
-    let mut b = Bag { q, all: vec![] };
-    let want = |k: Kind| only.is_none_or(|o| o == k);
+    let filter = Filter::read(q);
+    let (plain, unsaved) = (filter.is_empty(), cx.ed.docs.p.unsaved_files());
+    let mut b = Bag { q: if plain { q } else { &filter.words }, all: vec![] };
+    let want = |k: Kind| {
+        let knows_filters = matches!(k, Kind::Thing | Kind::File | Kind::Library);
+        only.is_none_or(|o| o == k) && (plain || knows_filters)
+    };
     if want(Kind::Command) {
+        if let Some(h) = written(q) {
+            return vec![h];
+        }
+        saved(cx, &mut b);
         commands(cx, &mut b);
     }
     // Ohne Frage nur Befehle und Szenen, sonst stünde hier die halbe Welt
     let some = !q.trim().is_empty() || only.is_some();
     if want(Kind::Thing) && some {
-        things(cx, &mut b);
+        things(cx, &mut b, &filter, &unsaved);
     }
     if want(Kind::Library) && some {
-        for e in cx.ed.library.all.values().flat_map(|m| m.values()) {
+        let all = cx.ed.library.all.values().flat_map(|m| m.values());
+        for e in all.filter(|e| filter.fits(|k, w| asset(e.asset.kind.title(), &e.asset.name, k, w))) {
             let act = Act::Seek("library", e.asset.name.clone());
             let mut h = hit(Kind::Library, e.asset.kind.icon(), &e.asset.name, act);
             h.tail = e.asset.kind.title().into();
@@ -124,7 +143,7 @@ pub fn find(cx: &mut Cx, src: &Sources, q: &str, only: Option<Kind>) -> Vec<Hit>
         }
     }
     if want(Kind::File) && some {
-        for f in &src.files {
+        for f in src.files.iter().filter(|f| filter.fits(|k, w| filter::file(&unsaved, f, k, w))) {
             let icon = if f.ends_with(".luau") { icons::FILE_CODE } else { icons::FILE_TEXT };
             b.add(-10, "", hit(Kind::File, icon, f, Act::File(f.clone())));
         }
@@ -137,8 +156,8 @@ pub fn find(cx: &mut Cx, src: &Sources, q: &str, only: Option<Kind>) -> Vec<Hit>
             b.add(if head == title { 10 } else { 0 }, title, h);
         }
     }
-    let mut all = order(b.all, only.is_none());
-    if want(Kind::File) && some && !q.trim().is_empty() {
+    let mut all = order(b.all, only.is_none() && plain);
+    if plain && want(Kind::File) && some && !q.trim().is_empty() {
         let title = format!("Find \"{}\" in all files", q.trim());
         all.push(hit(Kind::File, icons::LIST_MAGNIFYING_GLASS, title, Act::Seek("find", q.trim().into())));
     }
@@ -165,7 +184,40 @@ fn order(mut all: Vec<(i32, Hit)>, mixed: bool) -> Vec<Hit> {
     }
     lists.into_iter().flatten().collect()
 }
+fn asset(kind: &str, name: &str, key: &str, word: &str) -> bool {
+    match key {
+        "name" => name.to_lowercase().contains(word),
+        "kind" => kind.to_lowercase().contains(word),
+        "model" => kind.eq_ignore_ascii_case("models") && name.to_lowercase().contains(word),
+        _ => false,
+    }
+}
+fn written(q: &str) -> Option<Hit> {
+    let (known, line) = line::read(q)?;
+    let fault = match &line {
+        Err(e) => Some(format!("{e:#}")),
+        Ok(_) if !buttons::is_built(known.name) => Some("is not built yet".into()),
+        Ok(_) => None,
+    };
+    let mut h = hit(Kind::Command, icons::TERMINAL, q.trim(), line.map_or(Act::Nothing, Act::Line));
+    if let Some(fault) = fault {
+        (h.more, h.tint, h.act) = (fault, theme::WARN, Act::Nothing);
+    } else {
+        (h.more, h.tail) = (known.help.into(), "Enter".into());
+    }
+    Some(h)
+}
+fn saved(cx: &Cx, b: &mut Bag) {
+    for q in &cx.ed.prefs.searches {
+        b.add(15, "", hit(Kind::Saved, icons::STAR, q, Act::Write(q.clone())));
+    }
+}
 fn commands(cx: &Cx, b: &mut Bag) {
+    for k in Known::all().filter(|k| buttons::is_built(k.name) && !b.q.trim().is_empty()) {
+        let mut h = hit(Kind::Command, icons::TERMINAL, k.words(), Act::Write(format!("{} ", k.words())));
+        (h.more, h.tail) = (k.help.into(), k.usage());
+        b.add(0, k.help, h);
+    }
     for a in action::all().iter().filter(|a| (a.on)(cx)) {
         let icon = if a.icon.is_empty() { icons::COMMAND } else { a.icon };
         let keys = cx.ed.keys.text(a);
@@ -179,9 +231,9 @@ fn commands(cx: &Cx, b: &mut Bag) {
         b.add(12, p.help, h);
     }
 }
-fn things(cx: &mut Cx, b: &mut Bag) {
+fn things(cx: &mut Cx, b: &mut Bag, filter: &Filter, unsaved: &[String]) {
     let list = cx.ed.docs.list();
-    for i in list.iter() {
+    for i in list.iter().filter(|i| filter.fits(|k, w| filter::object(cx, unsaved, i, k, w))) {
         let s = tree::describe(i, cx.ed.docs.p.values(i.id));
         let mut h = hit(Kind::Thing, s.icon, s.title, Act::Thing(i.id.into()));
         h.tint = s.tint.unwrap_or(theme::WEAK);

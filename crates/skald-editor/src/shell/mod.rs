@@ -87,6 +87,7 @@ impl Shell {
             cx.shortcuts(ui.ctx());
             if main {
                 crate::bots::step(ui.ctx(), &mut cx);
+                crate::console::watch(&mut cx);
                 crate::sequence::render::step(&mut cx);
                 topbar::ui(ui, &mut cx);
                 status::ui(ui, &mut cx);

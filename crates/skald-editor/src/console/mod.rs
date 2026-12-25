@@ -1,16 +1,19 @@
 //! Die Konsole: alle Meldungen, mit Suche. Ein Klick auf `datei:zeile` öffnet die Stelle.
 mod line;
+mod pick;
 
 use crate::{
-    editor::Cx,
-    log::{Level, Line},
+    editor::{Ask, Cx},
+    log::{Level, Line, Origin},
     panel::{Home, Panel, PanelInfo},
+    play::Mode,
     theme::{self, icons, widgets},
 };
 use egui::{
     Align2, Color32, FontId, Frame, Margin, RichText, ScrollArea, Sense, TextFormat, Ui, UiBuilder, text::LayoutJob,
     vec2,
 };
+use pick::Want;
 use serde_json::{Value, json};
 use std::time::UNIX_EPOCH;
 
@@ -21,13 +24,20 @@ pub const PANEL: PanelInfo = PanelInfo {
     help: "Messages of the engine, the scripts and the editor",
     home: Home::Bottom,
     actions: &[],
-    make: || Box::new(Console { search: String::new(), info: true, input: Default::default() }),
+    make: || Box::new(Console::default()),
 };
+#[derive(Default)]
 struct Console {
-    search: String,
-    info: bool,
+    want: Want,
+    of: Option<(Want, u64, usize)>,
+    hits: Vec<(usize, u32)>,
     input: line::Input,
 }
+const LEVELS: [(Level, &str, &str); 3] = [
+    (Level::Error, "errors", icons::X_CIRCLE),
+    (Level::Warn, "warnings", icons::WARNING),
+    (Level::Info, "info", icons::INFO),
+];
 const HIGH: f32 = 19.0;
 
 impl Panel for Console {
@@ -35,23 +45,28 @@ impl Panel for Console {
         0
     }
     fn state(&self) -> Value {
-        json!({ "info": self.info })
+        let shown = LEVELS.map(|(l, name, _)| (name.to_string(), json!(!self.want.hide.contains(&l))));
+        Value::Object(shown.into_iter().collect())
     }
     fn restore(&mut self, v: &Value) {
-        self.info = v["info"].as_bool().unwrap_or(true);
+        let hidden = LEVELS.iter().filter(|(_, name, _)| v[name] == json!(false));
+        self.want.hide = hidden.map(|l| l.0).collect();
     }
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
         Frame::new().inner_margin(Margin { left: 8, right: 8, top: 6, bottom: 4 }).show(ui, |ui| self.head(ui, cx));
-        let q = self.search.to_lowercase();
-        let info = self.info;
-        let want = |l: &Line| (info || l.level != Level::Info) && (q.is_empty() || l.text.to_lowercase().contains(&q));
+        self.want.merge = cx.ed.prefs.merge;
+        let now = Some((self.want.clone(), cx.ed.log.count, cx.ed.log.lines.len()));
+        if self.of != now {
+            self.hits = self.want.pick(&cx.ed.log.lines);
+            self.of = now;
+        }
         let all = ui.available_rect_before_wrap();
         let foot = all.with_min_y(all.bottom() - 31.0);
         ui.scope_builder(UiBuilder::new().max_rect(foot), |ui| self.input.ui(ui, cx));
         let body = UiBuilder::new().max_rect(all.with_max_y(foot.top()));
         let mut open = None;
         let lines = &cx.ed.log.lines;
-        let hits: Vec<usize> = (0..lines.len()).filter(|i| want(&lines[*i])).collect();
+        let hits = &self.hits;
         if hits.is_empty() {
             let more = "Errors in scripts and scenes appear here";
             ui.scope_builder(body, |ui| widgets::empty(ui, icons::CHECK_CIRCLE, "No messages", more));
@@ -62,7 +77,7 @@ impl Panel for Console {
             let area = ScrollArea::vertical().auto_shrink(false).stick_to_bottom(true);
             area.show_rows(ui, HIGH, hits.len(), |ui, range| {
                 for i in range {
-                    open = row(ui, &lines[hits[i]], i % 2 == 1).or(open.take());
+                    open = row(ui, &lines[hits[i].0], hits[i].1, i % 2 == 1).or(open.take());
                 }
             });
         });
@@ -75,25 +90,74 @@ impl Console {
     fn head(&mut self, ui: &mut Ui, cx: &mut Cx) {
         ui.horizontal(|ui| {
             ui.scope(|ui| {
-                ui.set_width((ui.available_width() - 210.0).clamp(80.0, 420.0));
-                widgets::search(ui, &mut self.search, "Search the messages");
+                ui.set_width((ui.available_width() - 330.0).clamp(80.0, 420.0));
+                widgets::search(ui, &mut self.want.search, "Search the messages");
             });
-            let l = &mut cx.ed.log;
-            count(ui, icons::X_CIRCLE, l.errors, theme::BAD);
-            count(ui, icons::WARNING, l.warnings, theme::WARN);
-            ui.toggle_value(&mut self.info, RichText::new("Infos").size(12.0));
+            let l = &cx.ed.log;
+            for ((level, name, icon), n) in LEVELS.into_iter().zip([l.errors, l.warnings, l.infos]) {
+                self.count(ui, level, name, icon, n);
+            }
+            self.who(ui, cx);
+            let p = &mut cx.ed.prefs;
+            let merge = theme::icon(icons::STACK_SIMPLE);
+            if widgets::tool(ui, true, p.merge, merge, "Put equal messages into one line", 26.0).clicked() {
+                p.merge ^= true;
+            }
+            let pause = theme::icon(icons::PAUSE_CIRCLE);
+            if widgets::tool(ui, true, p.pause_on_error, pause, "Pause the game on an error", 26.0).clicked() {
+                p.pause_on_error ^= true;
+            }
             if widgets::mini(ui, icons::TRASH, "Clear").clicked() {
-                l.clear();
+                cx.ed.log.clear();
             }
         });
     }
+    fn count(&mut self, ui: &mut Ui, level: Level, name: &str, icon: &str, n: usize) {
+        let hidden = self.want.hide.iter().position(|l| *l == level);
+        let ink = match level {
+            _ if n == 0 || hidden.is_some() => theme::FAINT,
+            Level::Error => theme::BAD,
+            Level::Warn => theme::WARN,
+            Level::Info => theme::TEXT,
+        };
+        let text = RichText::new(format!("{icon} {n}")).size(12.5).color(ink);
+        let tip = format!("{} the {name}", if hidden.is_some() { "Show" } else { "Hide" });
+        if ui.selectable_label(hidden.is_none(), text).on_hover_text(tip).clicked() {
+            match hidden {
+                Some(k) => {
+                    self.want.hide.remove(k);
+                }
+                None => self.want.hide.push(level),
+            }
+        }
+    }
+    fn who(&mut self, ui: &mut Ui, cx: &Cx) {
+        let title = self.want.who.as_ref().map_or("Everybody", Origin::title).to_string();
+        let b = ui.menu_button(RichText::new(format!("{}  {title}", icons::USER)).size(12.0), |ui| {
+            let mut all: Vec<Option<Origin>> = cx.ed.log.lines.iter().map(|l| Some(l.who.clone())).collect();
+            all.push(None);
+            all.sort();
+            all.dedup();
+            for who in all {
+                let name = who.as_ref().map_or("Everybody", Origin::title).to_string();
+                if ui.selectable_label(self.want.who == who, name).clicked() {
+                    self.want.who = who;
+                    ui.close();
+                }
+            }
+        });
+        b.response.on_hover_text("Only messages of");
+    }
 }
-fn count(ui: &mut Ui, icon: &str, n: usize, c: Color32) {
-    let c = if n > 0 { c } else { theme::FAINT };
-    ui.label(RichText::new(format!("{icon} {n}")).size(12.5).color(c));
+pub fn watch(cx: &mut Cx) {
+    let failed = std::mem::take(&mut cx.ed.log.failed);
+    if failed && cx.ed.prefs.pause_on_error && cx.ed.play.mode == Mode::Running {
+        cx.ed.ask(Ask::Pause(true));
+        cx.ed.bring(&["console"]);
+    }
 }
 /// Rückgabe: Stelle, die jemand sehen will
-fn row(ui: &mut Ui, l: &Line, odd: bool) -> Option<String> {
+fn row(ui: &mut Ui, l: &Line, times: u32, odd: bool) -> Option<String> {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), HIGH), Sense::click());
     let (icon, ink) = match l.level {
         Level::Error => (icons::X_CIRCLE, theme::BAD),
@@ -115,7 +179,7 @@ fn row(ui: &mut Ui, l: &Line, odd: bool) -> Option<String> {
     g.text(r.left_center() + vec2(28.0, 0.0), left, time, FontId::monospace(11.0), theme::FAINT);
     let place = place(&l.text);
     let body = if l.level == Level::Info { theme::TEXT } else { ink };
-    let t = ui.fonts_mut(|f| f.layout_job(job(l, place.as_deref(), body)));
+    let t = ui.fonts_mut(|f| f.layout_job(job(l, times, place.as_deref(), body)));
     g.galley(egui::pos2(r.left() + 92.0, r.center().y - t.size().y / 2.0), t, body);
     let hit = resp.clicked();
     resp.context_menu(|ui| {
@@ -130,7 +194,7 @@ fn row(ui: &mut Ui, l: &Line, odd: bool) -> Option<String> {
     place.filter(|_| hit)
 }
 /// Eine Zeile, die Stelle darin farbig
-fn job(l: &Line, place: Option<&str>, body: Color32) -> LayoutJob {
+fn job(l: &Line, times: u32, place: Option<&str>, body: Color32) -> LayoutJob {
     let text = l.text.replace('\n', "  ");
     let mut job = LayoutJob::default();
     let form = |c| TextFormat { font_id: FontId::monospace(11.5), color: c, ..Default::default() };
@@ -142,8 +206,8 @@ fn job(l: &Line, place: Option<&str>, body: Color32) -> LayoutJob {
         }
         None => job.append(&text, 0.0, form(body)),
     }
-    if l.times > 1 {
-        job.append(&format!("  ×{}", l.times), 0.0, form(theme::ACCENT));
+    if times > 1 {
+        job.append(&format!("  ×{times}"), 0.0, form(theme::ACCENT));
     }
     job.wrap = egui::text::TextWrapping::no_max_width();
     job

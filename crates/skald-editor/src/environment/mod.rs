@@ -1,4 +1,5 @@
 //! Licht, Wetter und Bild der Szene. Alles wirkt sofort.
+mod lamps;
 mod sun;
 
 use crate::{
@@ -22,10 +23,13 @@ pub const PANEL: PanelInfo = PanelInfo {
 #[derive(Default)]
 struct Environment {
     filter: String,
+    lamps: lamps::Lamps,
 }
 impl Panel for Environment {
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
         let Some(env) = table(&cx.ed.docs, "env") else {
+            self.lamps.ui(ui, cx);
+            ui.add_space(6.0);
             ui.label(RichText::new("This scene has no light of its own yet, it uses the defaults.").color(theme::WEAK));
             if ui.add(Button::new(format!("{}   Set light and weather here", icons::PLUS))).clicked() {
                 let main = cx.ed.docs.main();
@@ -38,6 +42,8 @@ impl Panel for Environment {
         }
         ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
             sun::ui(ui, cx, env);
+            ui.add_space(6.0);
+            self.lamps.ui(ui, cx);
             ui.add_space(6.0);
             widgets::search(ui, &mut self.filter, "Filter the fields");
             ui.add_space(4.0);

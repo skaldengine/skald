@@ -123,9 +123,24 @@ Whoever knows Unity knows these keys. *Settings* › *Shortcuts* changes them, s
 
 Ctrl+K searches commands, things of the scene, models, materials, sounds, settings, files and the manual at once. Tab stays with one of these. Escape closes it, as it closes every menu.
 
+Filters leave only what they fit, and they can stand beside words: `lamp has:light -tag:night`.
+
+| Filter | Fits |
+|---|---|
+| `kind:light` | things of this kind, also models, sounds, … of the library |
+| `has:light.power` | things that have this key |
+| `model:pine`, `prefab:hut`, `tag:tree`, `group:hall`, `name:gate` | what is made of it, marked with it, inside of it, called like it |
+| `file:harbour` | things and files with this in the path |
+| `is:selected`, `is:hidden`, `is:locked`, `is:changed` | the state in the editor. *Changed* is what is not saved yet |
+| `by:agent` | what others changed and nobody has looked at yet |
+
+The same filter twice means *or*, two different ones mean *and*, a minus means *not*. The star keeps a search, and it stands there again when the field is empty.
+
+Commands can be written with their values, and Enter runs them: `edit undo --count 3`. While something is missing or wrong, the line says what. `selected` stands for the things that are selected.
+
 The panel *Find* looks through the lines of all scenes, prefabs, scripts, dialogues, tables and shaders of the game, also those not saved yet. A click selects the thing the line belongs to, in another scene after opening that one, or opens the panel for this kind of file. Scripts open in the panel [*Scripts*](#scripts) at the line, shaders in [*Shaders*](#shaders). A text in quotes finds only what has exactly this name, `"altar"` also finds `'altar'` in a script but not `altar_2`. *Find where its name is used* in the menu of a thing and *Find it in all files* in that of the library do this for you.
 
-The menu above the picture switches between the finished picture, lighting only, base colour, normals, roughness, occlusion, distance and clusters.
+The menu above the picture switches between the finished picture, light only, base colour, normals, roughness, occlusion, distance and clusters.
 
 The menu *Object* makes what is no model: lights, fire, mist, wind, triggers, rooms, water, a scatter, joints, ropes, cloth and wheels. It appears where the camera looks. Joints and ropes connect the two things you selected (first what it hangs from, then what moves), wheels go under the selected thing, a scatter uses the selected models. *Shaders of the game* adds a [`[[screen]]` or `[[compute]]`](shaders.md#the-whole-picture) with a shader from `shaders/` that the scene does not use yet; it stands at the top of the hierarchy, with a field for each of its values. Signs in the picture stand for what has no model, a click on one selects it.
 
@@ -177,6 +192,17 @@ What is not saved yet has a dot. The script of the open scene plays as you see i
 
 For longer work the arrow at the top right opens the file in your own text editor: Visual Studio Code if it is installed, otherwise the program your system uses for such files. The row *Text editor* in *Edit* › *Settings and shortcuts* takes another one. Both can be open, what is saved there appears here.
 
+## Console
+
+Everything the engine, the scripts and the editor report. A click on a place such as `scripts/start.luau:12` opens it.
+
+- The numbers of errors, warnings and infos are buttons that hide and show them.
+- *Everybody* shows only the messages of the scripts, of Skald itself or of what you typed.
+- The stack puts equal messages into one line with a count, the last one stays.
+- The pause sign stops the game at the first error, so that you can look at it as it was.
+
+The line at the bottom runs Luau in the world you see: `return world:find('hero').pos`.
+
 ## Building by hand
 
 **Several things at once**: the inspector changes everything selected. Where they differ, a slider shows a stroke for each and the range, and dragging keeps the differences. If the selection has things of several kinds, the row at the top chooses one kind, or *All* for what they have in common, such as their place. Every field of a number can reckon, for one thing or for many:
@@ -206,6 +232,10 @@ A right click on the name of a field copies its value or everything set in that 
 **Prefabs** (menu *Edit → Make a prefab*) are groups that stand in several places. The inspector lists the parts of the selected copy. Click one, or click a second time in the picture. *Only this copy* writes the difference into this `[[prefab]]` as `set.<part>.<key>`, *All copies* changes the file of the prefab, and every copy in every scene follows. The arrow behind a changed value brings back what the prefab says. The eye leaves a part out of this copy. A part that is itself a prefab opens in the same way, as deep as they are nested.
 
 To build on the prefab itself, open it where it stands: P, a double click on a copy, or *Open a copy in the scene* in its menu in the library. The picture stays the whole scene, but the hierarchy shows only the parts, and every tool works on them: move, copy, delete, drag in new ones, brush, blocks, lights, ropes. All of it goes into the file of the prefab, and every copy follows. Numbers and the grid count from the zero point of the prefab, along its axes. The line above the picture says how many copies change, and warns if this one says something else itself. Escape leads back out, one level at a time, as does a double click beside it. What you copy inside and paste outside, or the other way round, stays where it was in the world.
+
+## Light
+
+*Environment* has the sun, the sky, fog and weather. *Lamps* lists all lamps of the scene: colour, power, how far each one reaches, how many things stand within that range, and whether it throws a shadow. The one that reaches the most things stands at the top. A click selects it. *Light only* in the menu *View* shows the picture without colours, so that you see what the light does.
 
 ## Finding things in a long scene
 

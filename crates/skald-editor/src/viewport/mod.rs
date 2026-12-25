@@ -22,6 +22,7 @@ pub mod tools;
 mod ways;
 
 pub use cam::{Cam, Side};
+pub use commands::LIGHT;
 pub use dots::turned;
 pub use gizmo::world as place_of;
 pub use look::{Look, Pivot, Shade, Space, Tool};

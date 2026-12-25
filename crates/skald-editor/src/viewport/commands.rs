@@ -15,6 +15,7 @@ const fn view(id: &'static str, title: &'static str, keys: &'static str, run: fn
     Action::new(id, title, keys, run).menu("View")
 }
 
+pub const LIGHT: u32 = 4;
 pub const ACTIONS: &[Action] = &[
     tool("tool.hand", "Hand", "", icons::HAND, |cx| cx.ed.look.tool = Tool::Hand),
     tool("tool.select", "Select", "Q", icons::CURSOR, |cx| cx.ed.look.tool = Tool::Select),
@@ -57,6 +58,10 @@ pub const ACTIONS: &[Action] = &[
         .toggle(|cx| cx.ed.look.side == Some(Side::Front)),
     view("view.right", "Right", "Alt+K", |cx| fly::side(&mut cx.ed.look, Some(Side::Right)))
         .toggle(|cx| cx.ed.look.side == Some(Side::Right)),
+    view("view.light", "Light only", "", |cx| cx.ed.look.debug = if cx.ed.look.debug == LIGHT { 0 } else { LIGHT })
+        .icon(icons::LIGHTBULB)
+        .when(|cx| !cx.ed.look.flat)
+        .toggle(|cx| cx.ed.look.debug == LIGHT),
     view("view.grid", "Grid", "Alt+R", |cx| cx.ed.look.show.grid ^= true)
         .icon(icons::GRID_FOUR)
         .toggle(|cx| cx.ed.look.show.grid)

@@ -1,7 +1,7 @@
 //! Eingabezeile der Konsole: Luau in der Welt, die gerade zu sehen ist.
 use crate::{
     editor::Cx,
-    log::{Level, Line},
+    log::{Level, Line, Origin},
     theme::{self, icons},
 };
 use egui::{FontId, Frame, Key, Margin, RichText, Stroke, TextEdit, Ui};
@@ -59,5 +59,5 @@ fn run(cx: &mut Cx, code: &str) {
         Ok(t) => (Level::Info, format!("> {code}   {t}")),
         Err(e) => (Level::Error, format!("{e:#}")),
     };
-    cx.ed.log.push(Line { level, text, at: SystemTime::now(), times: 1 });
+    cx.ed.log.push(Line { level, text, at: SystemTime::now(), times: 1, who: Origin::You });
 }
