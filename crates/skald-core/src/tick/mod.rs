@@ -137,7 +137,7 @@ impl World {
         self.push_matter();
         self.sink_in();
         let ents = &mut self.entities;
-        self.phys.step(self.dt.max(1e-4), |id, p, q| {
+        self.phys.step(self.dt, |id, p, q| {
             let Some(i) = ents.at(id) else { return };
             let e = &ents[i];
             // Was schläft, liegt noch genauso da und gilt nicht als angefasst

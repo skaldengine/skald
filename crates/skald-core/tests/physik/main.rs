@@ -6,6 +6,7 @@ mod gelenke;
 mod gleich;
 mod hilfe;
 mod menge;
+mod still;
 mod stuecke;
 mod waffe;
 mod wege;

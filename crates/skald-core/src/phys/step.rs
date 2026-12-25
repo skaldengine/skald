@@ -15,10 +15,10 @@ impl Phys {
             return;
         }
         // Lange Bilder in Stücken rechnen, sonst rutschen Stapel und Ketten reißen
-        let n = self.rules.steps * (dt * 60.0 / 1.25).ceil().clamp(1.0, 4.0) as u32;
+        let n = if dt > 0.0 { self.rules.steps * (dt * 60.0 / 1.25).ceil().clamp(1.0, 4.0) as u32 } else { 1 };
         self.w.gravity = v(self.rules.gravity);
         self.w.integration_parameters.num_solver_iterations = self.rules.iterations;
-        self.w.integration_parameters.dt = (dt / n as f32).max(1e-4);
+        self.w.integration_parameters.dt = if dt > 0.0 { (dt / n as f32).max(1e-4) } else { 0.0 };
         let awake = self.share_out();
         self.forget_order();
         let t = Instant::now();
