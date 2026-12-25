@@ -72,6 +72,27 @@ fn two_packages_with_the_same_things_are_named() {
     assert!(found.contains("with: the packages 'lamps' and 'lights' both bring net/lamps.toml"), "{found}");
 }
 #[test]
+fn components_of_a_package_are_checked() {
+    let place = Place::new("components");
+    let file = "packages/lamps/components/lamp_flicker.luau";
+    place.put(file, "return component({ speed = need(\"speed\") })");
+    let found = place.mistakes("plain");
+    assert!(found.contains("lamps/components/lamp_flicker.luau:1: there is no kind 'speed'"), "{found}");
+    place.put(file, "return component({ speed = 1 })");
+    place.put("packages/lamps/components/pos.luau", "return component({ speed = 1 })");
+    let found = place.mistakes("plain");
+    assert!(found.contains("'pos' cannot be a component"), "{found}");
+}
+#[test]
+fn a_line_that_replaces_nothing_is_found() {
+    let place = Place::new("replaces");
+    let game = fs::read_to_string(place.0.join("games/plain/game.toml")).unwrap();
+    place.put("games/plain/game.toml", &format!("{game}\n[replaces]\n\"effects/confetti\" = \"lamps\"\n"));
+    let says = "game.toml, [replaces] \"effects/confetti\": the package 'lamps' brings nothing with this name";
+    let found = place.mistakes("plain");
+    assert!(found.starts_with(says) && found.lines().count() == 1, "{found}");
+}
+#[test]
 fn check_luau_only_reads() {
     let place = Place::new("reads");
     let file = "packages/lamps/check.luau";

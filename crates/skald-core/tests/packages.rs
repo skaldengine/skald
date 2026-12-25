@@ -3,11 +3,15 @@ mod support;
 
 use skald_core::{
     assets::Assets,
+    effects::Library,
     script::{Game, aliases},
 };
 use support::{game, run};
 
 const GAME: &str = "title = \"t\"\nstart = \"lamps\"\n[packages]\nlamps = \"1\"\nempty = \"1\"\n";
+const REPLACES: &str = "title = \"t\"\nstart = \"lamps\"\n[packages]\nlamps = \"1\"\nempty = \"1\"\n\
+                        [replaces]\n\"words/status\" = \"lamps\"\n\"parts/door\" = \"lamps\"\n\
+                        \"effects/confetti\" = \"lamps\"\n";
 const FILES: [(&str, &str); 8] = [
     ("game.toml", GAME),
     ("scenes/lamps.toml", ""),
@@ -88,7 +92,11 @@ const GLOW: &str =
 
 #[test]
 fn a_package_brings_words_for_texts() {
-    let more = [("packages/lamps/scripts/words.luau", WORDS), ("packages/lamps/scripts/glow.luau", GLOW)];
+    let more = [
+        ("game.toml", REPLACES),
+        ("packages/lamps/scripts/words.luau", WORDS),
+        ("packages/lamps/scripts/glow.luau", GLOW),
+    ];
     let (_, mut g) = play("package_words", &more);
     assert_eq!(g.eval("return require('skald/logic').knows('glow')").unwrap(), "true");
     assert_eq!(g.eval("return require('skald/logic').knows('gloom')").unwrap(), "false");
@@ -98,16 +106,44 @@ fn a_package_brings_words_for_texts() {
 #[test]
 fn a_fact_of_the_game_goes_before_a_soft_word() {
     let facts = ("facts.toml", "glow = 3\n");
-    let more = [facts, ("packages/lamps/scripts/words.luau", WORDS), ("packages/lamps/scripts/glow.luau", GLOW)];
+    let more = [
+        ("game.toml", REPLACES),
+        facts,
+        ("packages/lamps/scripts/words.luau", WORDS),
+        ("packages/lamps/scripts/glow.luau", GLOW),
+    ];
     let (_, mut g) = play("package_soft", &more);
     assert_eq!(g.eval("require('@lamps/glow') return require('skald/logic').value('glow')").unwrap(), "3");
 }
 #[test]
 fn two_packages_with_the_same_word_are_named() {
-    let more = [("packages/lamps/scripts/words.luau", WORDS), ("packages/empty/scripts/words.luau", WORDS)];
+    let more = [
+        ("game.toml", REPLACES),
+        ("packages/lamps/scripts/words.luau", WORDS),
+        ("packages/empty/scripts/words.luau", "return { words = { glow = \"@empty/glow\" } }"),
+    ];
     let (_, mut g) = play("package_words_twice", &more);
     let e = says(&mut g, "return require('skald/logic').knows('nothing')");
     assert!(e.contains("lamps/words.luau") && e.contains("empty/words.luau") && e.contains("both bring"), "{e}");
+}
+#[test]
+fn a_package_replaces_what_the_engine_has_only_if_the_game_says_so() {
+    let words = [("packages/lamps/scripts/words.luau", WORDS), ("packages/lamps/scripts/glow.luau", GLOW)];
+    let (_, mut g) = play("package_words_replace", &words);
+    let e = says(&mut g, "return require('skald/logic').knows('glow')");
+    assert!(e.contains("the package 'lamps' and the engine both have the word 'status'"), "{e}");
+
+    let door = ("packages/lamps/parts/door.luau", "return { keys = {} }");
+    let confetti = ("packages/lamps/effects/confetti.toml", "range = 3\n[light]\npower = 1\nrange = 2\n");
+    for (file, what) in [(door, "part 'door'"), (confetti, "effect 'confetti'")] {
+        let files: Vec<_> = FILES.iter().copied().chain([file]).collect();
+        let a = game("package_replace", &files);
+        let e = Game::new(&a, "lamps", Default::default()).err().map(|e| format!("{e:#}")).unwrap_or_default();
+        assert!(e.contains(&format!("the package 'lamps' and the engine both have the {what}")), "{what}: {e}");
+    }
+    let (a, mut g) = play("package_replaces", &[("game.toml", REPLACES), door, confetti]);
+    assert_eq!(Library::load(&a).unwrap().get("confetti").unwrap().range, 3.0);
+    assert_eq!(g.eval("return _parts().door").unwrap(), "lamps/parts/door");
 }
 #[test]
 fn every_word_of_the_engine_is_there_after_its_module() {
