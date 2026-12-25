@@ -4,6 +4,7 @@ use super::{
     edit,
     line::{Axis, mark, name, snap},
 };
+use crate::named::Named;
 use crate::{
     editor::Cx,
     theme::{self, icons},
@@ -26,6 +27,8 @@ pub fn shots(ui: &mut Ui, cx: &mut Cx, c: &Cut, ax: Axis) {
         let on = cx.ed.sequence.pick.is_some_and(|p| p.thing == s.id);
         let id = base.with(("shot", s.id));
         let resp = ui.interact(seen, id, Sense::click());
+        let shown = if s.name.is_empty() { (i + 1).to_string() } else { s.name.clone() };
+        resp.named(egui::Role::Cell, &format!("Shot {shown}")).on(on).holds(&format!("{} s", s.secs));
         let g = ui.painter_at(area);
         let fill =
             if s.desc.is_err() { theme::BAD.gamma_multiply(0.35) } else { theme::ACCENT_DIM.gamma_multiply(0.45) };
@@ -91,6 +94,7 @@ fn edge(ui: &mut Ui, cx: &mut Cx, c: &Cut, ax: Axis, base: Id, id: ThingId, b: R
         return;
     }
     let resp = ui.interact(r, base.with("edge"), Sense::drag()).on_hover_cursor(CursorIcon::ResizeHorizontal);
+    resp.named(egui::Role::GraphicsSymbol, "End of the shot");
     if resp.hovered() || resp.dragged() {
         ui.painter_at(ax.rect).vline(b.right() - 1.0, b.y_range(), Stroke::new(2.0, theme::ACCENT));
     }

@@ -58,31 +58,34 @@ fn add(ui: &mut Ui, cx: &mut Cx, bones: bool) {
             }
         }
     });
+    crate::named::Named::named(&menu.response, egui::Role::Button, "Add to this figure");
     menu.response.on_hover_text("Add to this figure");
 }
 fn choose(ui: &mut Ui, cx: &mut Cx) {
     let now = cx.ed.flat.figs.file.clone();
     let shown = if now.is_empty() { "Choose a sprite" } else { &now };
     let (mut open, mut new) = (None, None);
-    ComboBox::from_id_salt("figs").width(170.0).selected_text(shown).icon(widgets::caret).show_ui(ui, |ui| {
-        let p = &cx.ed.docs.p;
-        let own = names(p, |e| e == "toml");
-        for n in &own {
-            if ui.selectable_label(*n == now, n).clicked() {
-                open = Some(n.clone());
+    let list =
+        ComboBox::from_id_salt("figs").width(170.0).selected_text(shown).icon(widgets::caret).show_ui(ui, |ui| {
+            let p = &cx.ed.docs.p;
+            let own = names(p, |e| e == "toml");
+            for n in &own {
+                if ui.selectable_label(*n == now, n).clicked() {
+                    open = Some(n.clone());
+                }
             }
-        }
-        // `hero_n` sind Normalen, `hero_g` leuchtet
-        let beside = |n: &String| ["_n", "_g", "_glow"].iter().any(|e| n.ends_with(e)) || own.contains(n);
-        for n in names(p, |e| ENDINGS.contains(&e)).into_iter().filter(|n| !beside(n)) {
-            if ui.selectable_label(false, format!("{}  New from the picture {n}", icons::PLUS)).clicked() {
-                new = Some(n);
+            // `hero_n` sind Normalen, `hero_g` leuchtet
+            let beside = |n: &String| ["_n", "_g", "_glow"].iter().any(|e| n.ends_with(e)) || own.contains(n);
+            for n in names(p, |e| ENDINGS.contains(&e)).into_iter().filter(|n| !beside(n)) {
+                if ui.selectable_label(false, format!("{}  New from the picture {n}", icons::PLUS)).clicked() {
+                    new = Some(n);
+                }
             }
-        }
-        if ui.selectable_label(false, format!("{}  New sprite …", icons::PLUS)).clicked() {
-            cx.ed.run("sprites.new");
-        }
-    });
+            if ui.selectable_label(false, format!("{}  New sprite …", icons::PLUS)).clicked() {
+                cx.ed.run("sprites.new");
+            }
+        });
+    crate::named::Named::named(&list.response, egui::Role::ComboBox, "Sprite");
     if let Some(n) = open {
         cx.ed.flat.figs.open(&n);
     }

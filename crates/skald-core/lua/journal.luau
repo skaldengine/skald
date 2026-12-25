@@ -149,7 +149,7 @@ local function turn(by)
 end
 local FEET = {
     bag = function() return require("skald/bag/page").foot() end,
-    craft = function() return P.refusal() or P.load(require("skald/bag").mine) end,
+    craft = function() return P.refusal() or require("skald/bag/pieces").load(require("skald/bag").mine) end,
     skills = function() return require("skald/skills/page").foot() end,
     map = function() return require("skald/map/page").foot() end,
 }

@@ -44,7 +44,7 @@ impl Bindless {
     pub fn new(dev: &ash::Device, world: bool) -> Result<Self> {
         let all = vk::ShaderStageFlags::ALL;
         let mut bindings = vec![
-            (vk::DescriptorType::SAMPLED_IMAGE, MAX_SAMPLED),
+            (vk::DescriptorType::SAMPLED_IMAGE, MAX_SAMPLED + MAX_STORAGE),
             (vk::DescriptorType::STORAGE_IMAGE, MAX_STORAGE),
             (vk::DescriptorType::SAMPLER, 16),
             (vk::DescriptorType::ACCELERATION_STRUCTURE_KHR, 4),
@@ -157,6 +157,11 @@ impl Gpu {
         let layout = vk::ImageLayout::SHADER_READ_ONLY_OPTIMAL;
         self.write_image(0, slot, vk::DescriptorType::SAMPLED_IMAGE, img.view, layout);
     }
+    pub(super) fn write_storage(&self, slot: u32, view: vk::ImageView) {
+        let layout = vk::ImageLayout::GENERAL;
+        self.write_image(1, slot, vk::DescriptorType::STORAGE_IMAGE, view, layout);
+        self.write_image(0, MAX_SAMPLED + slot, vk::DescriptorType::SAMPLED_IMAGE, view, layout);
+    }
     pub(super) fn write_image(
         &self,
         binding: u32,
@@ -190,5 +195,10 @@ mod tests {
         assert!(s.get().is_err() && s.row(1).is_err());
         s.free.push(3);
         assert_eq!(s.get().unwrap(), 3);
+    }
+    #[test]
+    fn shaders_know_where_storage_images_are_read() {
+        let text = include_str!("../../../../shaders/image_access.slang");
+        assert!(text.contains(&format!("RW_READS = {MAX_SAMPLED};")));
     }
 }

@@ -57,6 +57,7 @@ pub fn button(ui: &mut Ui, cx: &mut Cx, secs: f32) {
         return;
     }
     let r = ui.menu_button(RichText::new(icons::FILM_REEL).size(15.0), |ui| menu(ui, cx, secs));
+    crate::named::Named::named(&r.response, egui::Role::Button, "Render as a film");
     r.response.on_hover_text("Render as a film file");
 }
 fn menu(ui: &mut Ui, cx: &mut Cx, secs: f32) {

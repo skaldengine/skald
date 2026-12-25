@@ -8,5 +8,6 @@ edition.workspace = true
 anyhow.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
 skald-files.workspace = true
 toml.workspace = true

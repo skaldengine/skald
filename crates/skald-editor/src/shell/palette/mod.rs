@@ -2,6 +2,7 @@
 //! Enter führt aus, Tab wechselt den Bereich.
 mod find;
 
+use crate::named::Named;
 use crate::{
     editor::{Ask, Cx},
     theme::{self, icons},
@@ -41,6 +42,7 @@ pub fn ui(ctx: &Context, cx: &mut Cx) {
     let mut open = !ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape));
     let area = egui::Area::new(Id::unique("palette")).order(egui::Order::Foreground);
     let r = area.anchor(Align2::CENTER_TOP, vec2(0.0, 76.0)).show(ctx, |ui| {
+        ui.named(egui::Role::Dialog, "Search everything");
         let f = Frame::new().fill(theme::POPUP).corner_radius(10).stroke(Stroke::new(1.0, theme::EDGE));
         f.shadow(ui.visuals().window_shadow).inner_margin(Margin::same(8)).show(ui, |ui| {
             ui.set_width(680.0);
@@ -165,6 +167,7 @@ impl Palette {
 }
 fn row(ui: &mut Ui, h: &Hit, on: bool, jump: bool) -> bool {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 27.0), Sense::click());
+    resp.named(egui::Role::Row, &h.title).on(on).holds(&h.tail);
     if on || resp.hovered() {
         ui.painter().rect_filled(r, 5.0, if on { theme::SELECT } else { theme::HOVER });
     }

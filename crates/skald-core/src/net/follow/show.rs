@@ -7,6 +7,7 @@ use super::super::{
 use super::{Held, draw::draw};
 use crate::{
     anim::Clip,
+    scene::object::Place,
     world::{Char, Entity, World},
 };
 use glam::Vec3;
@@ -65,11 +66,13 @@ impl Net {
             let rides = sort.make == Make::Figure && Seat::put(s.seat(nets), w, ent);
             let Some(e) = w.get_mut(ent) else { continue };
             dress(e, &s);
+            let size = e.scale;
             match on {
-                Some(p) => e.attach = s.attach(p, e.scale),
-                None if e.attach.as_ref().is_some_and(|a| self.stage.live.contains_key(&a.parent)) => e.attach = None,
+                Some(p) => fasten(w, ent, p, size, &s),
+                None if held_by(w, ent).is_some_and(|p| self.stage.live.contains_key(&p)) => w.let_go(ent),
                 None => {}
             }
+            let Some(e) = w.get_mut(ent) else { continue };
             if let Some(q) = s.turn().filter(|_| !own && e.char.is_none() && on.is_none()) {
                 e.rot = q;
             }
@@ -171,6 +174,21 @@ impl Net {
                 self.deeds.push(Deed::Say { message, from: None, to, args });
             }
         }
+    }
+}
+fn held_by(w: &World, ent: u32) -> Option<u32> {
+    w.hung(ent)?.parent
+}
+fn fasten(w: &mut World, ent: u32, on: u32, scale: Vec3, s: &Seen) {
+    let size = |scale: Vec3| Place { scale, ..Place::default() };
+    let up = w.get(on).map_or(Vec3::ONE, |p| p.scale);
+    let Some(l) = s.attach(on, size(scale).seen_from(size(up)).scale) else { return w.let_go(ent) };
+    let was = w.tree.link(ent);
+    if (was.parent, was.local, was.socket) == (l.parent, l.local, l.socket) {
+        return;
+    }
+    if let Err(e) = w.hang_below(ent, l.parent, l.local, l.socket) {
+        log::debug!("{e:#}");
     }
 }
 /// Aussehen

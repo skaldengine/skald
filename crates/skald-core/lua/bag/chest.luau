@@ -2,6 +2,7 @@
 -- fragt, wie viele.
 local U = require("skald/ui")
 local P = require("skald/ui/pieces")
+local goods = require("skald/bag/pieces")
 local bag = require("skald/bag")
 local act = require("skald/act")
 local logic = require("skald/logic")
@@ -40,7 +41,7 @@ local function about()
     local at = P.chosen("chest")
     local id = at and string.sub(at, 2)
     if not id or not _story("item", id) then return P.detail({}, "grow", HIGH) end
-    return P.detail(P.about(id, bag.mine), "grow", HIGH)
+    return P.detail(goods.about(id, bag.mine), "grow", HIGH)
 end
 function X.title(id)
     local d = bag.rules.box[id]
@@ -65,7 +66,7 @@ function X.open(id)
     U.show("chest", function()
         return P.page({
             title = X.title(id),
-            foot = P.refusal() or P.load(bag.mine),
+            foot = P.refusal() or goods.load(bag.mine),
             hints = {
                 { "menu_ok", ok },
                 { "menu_more", tr("ui.amount", nil, "Amount") },

@@ -1,5 +1,6 @@
 //! Listen von Punkten: eine Zeile je Punkt mit seinen Zahlen, dazu anhängen und entfernen.
 use super::{form::Change, value::tidy};
+use crate::named::Named;
 use crate::theme::{self, ROW, icons, widgets};
 use egui::{DragValue, Sense, Ui, vec2};
 use skald_edit::{Value, json};
@@ -22,6 +23,7 @@ pub fn ui(ui: &mut Ui, v: &Value, names: &'static [&'static str], same: bool) ->
                 (_, n) => format!("{n} points"),
             };
             let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width() - 24.0, ROW), Sense::click());
+            resp.named(egui::Role::DisclosureTriangle, &n).unfolds(open);
             let ink = if resp.hovered() { theme::BRIGHT } else { theme::WEAK };
             let caret = if open { icons::CARET_DOWN } else { icons::CARET_RIGHT };
             let font = egui::FontId::proportional(12.0);

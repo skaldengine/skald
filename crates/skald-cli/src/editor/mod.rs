@@ -2,11 +2,16 @@
 mod acts;
 mod again;
 mod app;
+mod bare;
+mod checks;
 mod desk;
 mod draw;
 mod front;
+mod hands;
 mod headless;
 mod input;
+mod pace;
+mod perform;
 mod play;
 mod rewind;
 mod script;
@@ -48,6 +53,12 @@ pub struct Opts {
     /// Without a window: picture of the whole editor after the steps
     #[arg(long, value_name = "FILE")]
     pub shot: Option<PathBuf>,
+    /// With --script: without a graphics card too. Pictures are left out, everything else runs
+    #[arg(long, requires = "script", conflicts_with = "shot")]
+    pub no_gpu: bool,
+    /// With --script: write the files that the steps compare with instead of comparing
+    #[arg(long, requires = "script")]
+    pub accept: bool,
     /// Size of the editor without a window
     #[arg(long, default_value = "1920x1080", value_parser = crate::cli::values::size)]
     pub size: [u32; 2],
@@ -70,6 +81,9 @@ pub fn open(home: &Path, found: Result<Project>, named: bool, validate: bool, o:
 /// `project`: `None` beginnt mit dem Startfenster
 fn run(home: &Path, project: Option<Project>, validate: bool, o: Opts) -> Result<()> {
     skald_editor::log::Log::listen();
+    if o.no_gpu {
+        return bare::run(home, project, &o);
+    }
     if o.script.is_some() || o.shot.is_some() {
         return headless::run(home, project, validate, &o);
     }

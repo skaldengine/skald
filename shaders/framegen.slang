@@ -62,7 +62,7 @@ void fg_fill(uint3 id: SV_DispatchThreadID) {
     } else {
         uint2 last = max(size * 2, 1) - 1;
         for (int i = 0; i < 4; i++)
-            v[i] = RW[pc.old_depth][min(id.xy * 2 + uint2(i & 1, i >> 1), last)]; // dort steht die Stufe davor
+            v[i] = rw_load(pc.old_depth, min(id.xy * 2 + uint2(i & 1, i >> 1), last)); // dort steht die Stufe davor
         RW[pc.dst][id.xy] = behind(v, 4);
     }
 }
