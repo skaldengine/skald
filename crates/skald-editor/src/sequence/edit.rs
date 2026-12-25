@@ -1,4 +1,3 @@
-//! Änderungen an einer Zwischenszene: Schlüssel setzen, schieben, löschen, Länge einer Einstellung.
 use super::cut::{Cut, Pick, t};
 use crate::{
     editor::{Cx, Editor},
@@ -8,14 +7,12 @@ use crate::{
 use egui::Context;
 use skald_edit::{ThingId, Value, json};
 
-/// Kürzer wird keine Einstellung, näher rücken keine zwei Schlüssel eines Flugs
 const LEAST: f32 = 0.05;
 
 pub fn secs(v: f32) -> Value {
     let v = (v as f64 * 100.0).round() / 100.0;
     if v == v.trunc() { json!(v as i64) } else { json!(v) }
 }
-/// Der Blick des Editors wird zum Schlüssel an dieser Stelle der Zeit
 pub fn key_here(cx: &mut Cx) {
     let c = cx.ed.cut();
     let time = cx.ed.sequence.time;
@@ -24,7 +21,6 @@ pub fn key_here(cx: &mut Cx) {
         ed.toasts.add(Tone::Info, "Add a shot first".to_string());
         return;
     };
-    // Durch die Kamera geschaut: Es gilt, was zu sehen ist
     let cam = ed.look.view();
     let (id, local) = (s.id, (time - s.start).clamp(0.0, s.secs));
     let (pos, look) = (pose::round(cam.pos, 100.0), pose::round(cam.pivot(), 100.0));
@@ -34,12 +30,10 @@ pub fn key_here(cx: &mut Cx) {
         return;
     }
     if !s.flies() {
-        // Zwei Punkte: Die erste Hälfte meint den Anfang
         let first = local <= s.secs * 0.5;
         let names = if first { ["from", "look", "fov"] } else { ["to", "look_to", "fov_to"] };
         ed.edit(if first { "Set the start of the shot" } else { "Set the end of the shot" }, |p| {
             p.set(id, names[0], pos)?;
-            // Wer auf ein Ding blickt, blickt weiter darauf
             if !s.values.get("look").is_some_and(|l| l.is_string()) {
                 p.set(id, names[1], look)?;
             }
@@ -62,7 +56,6 @@ pub fn key_here(cx: &mut Cx) {
         ed.sequence.pick = Some(Pick { thing: id, list: "key", nr });
     }
 }
-/// Einen Eintrag auf der Zeitachse schieben. `to`: Sekunden auf der ganzen Achse
 pub fn shift(ed: &mut Editor, ctx: &Context, c: &Cut, k: Pick, to: f32) {
     let (start, times) = c.times(k.thing, k.list);
     let mut lo = k.nr.checked_sub(1).map_or(0.0, |i| times[i]);
@@ -70,13 +63,11 @@ pub fn shift(ed: &mut Editor, ctx: &Context, c: &Cut, k: Pick, to: f32) {
     if k.list == "key" {
         (lo, hi) = (if k.nr > 0 { lo + LEAST } else { 0.0 }, hi - LEAST);
     } else if c.shot(k.thing).is_some() && k.list != "focus_pull" {
-        // Diese Listen dürfen in jeder Reihenfolge stehen
         (lo, hi) = (0.0, f32::MAX);
     }
     let v = secs((to - start).clamp(lo, hi.max(lo)));
     ed.step(ctx, "Move a key", |p| p.set(k.thing, &format!("{}.{}.t", k.list, k.nr), v));
 }
-/// Rechte Kante einer Einstellung: ihre Länge, bei einem Flug werden alle Schlüssel gestreckt
 pub fn stretch(ed: &mut Editor, ctx: &Context, c: &Cut, id: ThingId, to: f32) {
     let Some(s) = c.shot(id) else { return };
     let new = (to - s.start).max(LEAST * 4.0);
@@ -94,7 +85,6 @@ pub fn delete(ed: &mut Editor) {
     let Some(k) = ed.sequence.pick else { return };
     let c = ed.cut();
     let n = c.times(k.thing, k.list).1.len();
-    // Ein Flug braucht zwei Punkte, eine Spur einen Schlüssel: Danach geht das Ganze
     let least = if c.shot(k.thing).is_some() { if k.list == "key" { 2 } else { 0 } } else { 1 };
     let done = if k.list.is_empty() || n <= least {
         if k.list == "key" && c.shot(k.thing).is_some() {

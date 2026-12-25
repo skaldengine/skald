@@ -1,20 +1,12 @@
-//! Die Laute des Deutschen und Englischen: Klang (Formanten, Rauschen), Dauer und Stellung von Mund und Zunge.
-//! Zeichen nach X-SAMPA. Dieselbe Tabelle dient dem Erkennen, dem Ausrichten am Text, den Lippen und der Stimme.
-
-/// Kanäle der Lippen: Kiefer, breit, rund, geschlossen, Zähne auf Unterlippe, Zähne sichtbar, Zungenspitze oben,
-/// Zunge zwischen den Zähnen
 pub const LIPS: usize = 8;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Kind {
     Pause,
     Vowel,
-    /// l, j, w und r: klingen wie Vokale, nur leiser
     Glide,
     Nasal,
-    /// Reibelaut, stimmhaft oder nicht
     Fric(bool),
-    /// Verschlusslaut, stimmhaft oder nicht
     Stop(bool),
 }
 
@@ -22,20 +14,15 @@ pub enum Kind {
 pub struct Phone {
     pub sym: &'static str,
     pub kind: Kind,
-    /// Formanten einer tiefen Stimme in Hz
     pub f: [f32; 3],
-    /// Rauschen: Mitte, Breite in Hz, Stärke 0..1
     pub noise: [f32; 3],
-    /// Übliche Dauer in ms
     pub ms: f32,
-    /// Lautstärke gegen einen offenen Vokal in dB
     pub level: f32,
     pub lips: [f32; LIPS],
 }
 
 const fn v(sym: &'static str, f: [f32; 3], ms: f32, jaw: f32, wide: f32, round: f32, show: f32) -> Phone {
     let lips = [jaw, wide, round, 0.0, 0.0, show, 0.0, 0.0];
-    // Offene Vokale sind lauter
     Phone { sym, kind: Kind::Vowel, f, noise: [0.0; 3], ms, level: -7.0 + jaw * 8.0, lips }
 }
 const fn c(sym: &'static str, kind: Kind, f: [f32; 3], noise: [f32; 3], ms: f32, level: f32, lips: [f32; 8]) -> Phone {
@@ -46,7 +33,6 @@ use Kind::*;
 
 pub const PHONES: &[Phone] = &[
     c("_", Pause, [500.0, 1500.0, 2500.0], NO, 120.0, -45.0, [0.02, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
-    // Vokale: Kiefer, breit, rund, Zähne
     v("a", [750.0, 1350.0, 2500.0], 85.0, 0.72, 0.12, 0.0, 0.1),
     v("a:", [780.0, 1250.0, 2550.0], 165.0, 0.86, 0.12, 0.0, 0.1),
     v("A:", [730.0, 1100.0, 2450.0], 170.0, 0.85, 0.05, 0.05, 0.05),
@@ -70,7 +56,6 @@ pub const PHONES: &[Phone] = &[
     v("@", [450.0, 1450.0, 2450.0], 55.0, 0.28, 0.12, 0.0, 0.08),
     v("6", [600.0, 1300.0, 2450.0], 80.0, 0.48, 0.08, 0.0, 0.05),
     v("3:", [480.0, 1350.0, 1750.0], 150.0, 0.33, 0.0, 0.36, 0.05),
-    // Gleitlaute
     c("l", Glide, [360.0, 1150.0, 2700.0], NO, 65.0, -7.0, [0.26, 0.15, 0.0, 0.0, 0.0, 0.1, 1.0, 0.0]),
     c(
         "R",
@@ -84,11 +69,9 @@ pub const PHONES: &[Phone] = &[
     c("r", Glide, [340.0, 1150.0, 1600.0], NO, 70.0, -7.0, [0.2, 0.0, 0.5, 0.0, 0.0, 0.12, 0.3, 0.0]),
     c("j", Glide, [290.0, 2150.0, 2900.0], NO, 60.0, -7.0, [0.15, 0.62, 0.0, 0.0, 0.0, 0.25, 0.0, 0.0]),
     c("w", Glide, [310.0, 700.0, 2250.0], NO, 65.0, -8.0, [0.12, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0]),
-    // Nasale
     c("m", Nasal, [270.0, 1050.0, 2200.0], NO, 75.0, -9.0, [0.06, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0]),
     c("n", Nasal, [270.0, 1550.0, 2500.0], NO, 65.0, -9.0, [0.2, 0.18, 0.0, 0.0, 0.0, 0.18, 1.0, 0.0]),
     c("N", Nasal, [270.0, 1950.0, 2600.0], NO, 75.0, -10.0, [0.26, 0.12, 0.0, 0.0, 0.0, 0.05, 0.0, 0.0]),
-    // Reibelaute
     c(
         "f",
         Fric(false),
@@ -188,7 +171,6 @@ pub const PHONES: &[Phone] = &[
         -20.0,
         [0.36, 0.08, 0.0, 0.0, 0.0, 0.05, 0.0, 0.0],
     ),
-    // Verschlusslaute: das Rauschen ist der Knall danach
     c(
         "p",
         Stop(false),
@@ -245,7 +227,6 @@ pub const PHONES: &[Phone] = &[
     ),
 ];
 
-/// Nummer eines Lauts in [`PHONES`]
 pub fn phone(sym: &str) -> Option<u8> {
     PHONES.iter().position(|p| p.sym == sym).map(|i| i as u8)
 }

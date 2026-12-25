@@ -1,17 +1,13 @@
--- Etwas Kurzes eintippen: eine Adresse, eine Zahl, einen Code. Auf der Tastatur, oder mit Maus und Controller auf
--- den Feldern, die dazu auf dem Bildschirm stehen.
 local B = require("skald/menu/base")
 local D = require("skald/menu/dialog")
 local E = {}
 
--- Diese Tasten heißen nicht wie ihr Zeichen, oder das Zeichen hängt an der Umschalttaste
 local SIGNS = { Period = ".", Comma = ".", NumpadDecimal = ".", NumpadComma = ".", Semicolon = ":", Minus = "-" }
 for i = 0, 9 do
     SIGNS[`Digit{i}`], SIGNS[`Numpad{i}`] = tostring(i), tostring(i)
 end
 local WAYS = { ArrowLeft = { -1, 0 }, ArrowRight = { 1, 0 }, ArrowUp = { 0, -1 }, ArrowDown = { 0, 1 } }
 
--- Welches Zeichen eine Taste schreibt, nil wenn keines. `raised`: kurz davor wurde die Umschalttaste gedrückt
 function E.sign(key, raised, allowed)
     local c = if raised and key == "Period" then ":" else SIGNS[key]
     if not c then
@@ -24,13 +20,11 @@ function E.sign(key, raised, allowed)
     return nil
 end
 
--- o: { title, text, value, keys = "1234567890.:", most = 40, done = f(text), back = f }
 function E.open(o)
     local allowed = o.keys or "1234567890.:"
     local most = o.most or 40
     local wide = if #allowed > 14 then 10 else 6
     local p = { raw = true, value = o.value or "", at = 1, raised = false }
-    -- Felder: die Zeichen, dahinter löschen und fertig
     local fields = {}
     for i = 1, #allowed do
         table.insert(fields, string.sub(allowed, i, i))
@@ -69,7 +63,6 @@ function E.open(o)
             add(fields[i])
         end
     end
-    -- Von Feld zu Feld. Unter den Zeichen liegen die zwei breiten
     local function step(x, y)
         local i = p.at
         if i > signs then
@@ -114,7 +107,6 @@ function E.open(o)
         local name = settings:heard()
         if name then
             key(name)
-            -- Eine Taste, dann hört das Fenster auf zu lauschen
             if B.top() == p then settings:listen("keys") end
             return
         end
@@ -123,7 +115,6 @@ function E.open(o)
             p.x, p.y = x, y
             p.at = under() or p.at
         end
-        -- Der Controller, und was zwischen zwei Tasten hindurchrutscht
         if n.x ~= 0 or n.y ~= 0 then step(n.x, n.y) end
         if n.click then
             click()
@@ -147,7 +138,6 @@ function E.open(o)
         if o.text then
             B.text(ui.width / 2, y + 74 * z, o.text, 15 * z, { align = 0.5, a = a, color = "dim", max = w - 60 })
         end
-        -- Die Zeile mit einem Strich, der blinkt
         local line = y + top - 48 * z
         ui:rect(x + 50 * z, line - 25 * z, w - 100 * z, 50 * z, B.col("text", 0.07 * a), B.look.round)
         local wrote = B.text(ui.width / 2, line, p.value, 26 * z, { align = 0.5, a = a, max = w - 150 * z })

@@ -1,10 +1,7 @@
-"""Grundkörper als (pos, nrm, tris): Drehkörper, Quader mit Fase, Reif. Nur numpy."""
-
 import numpy as np
 
 
 def glatt(pos, tris):
-    """Normalen aus den Flächen, gleiche Orte gemittelt"""
     n = np.zeros_like(pos)
     f = np.cross(pos[tris[:, 1]] - pos[tris[:, 0]], pos[tris[:, 2]] - pos[tris[:, 0]])
     for k in range(3):
@@ -26,7 +23,6 @@ def zusammen(teile):
 
 
 def gitter(p, zu_u=False, zu_v=False):
-    """p (U, V, 3) -> Dreiecke. Mit zu_u/zu_v hängt das Ende am Anfang"""
     u, v = p.shape[:2]
     i, j = np.meshgrid(np.arange(u - (not zu_u)), np.arange(v - (not zu_v)), indexing="ij")
     i2, j2 = (i + 1) % u, (j + 1) % v
@@ -35,8 +31,6 @@ def gitter(p, zu_u=False, zu_v=False):
 
 
 def drehen(profil, n=64, kantig=None):
-    """Profil [(r, y), …] von unten nach oben um y. kantig = Zahl der Seiten, sonst rund.
-    Jeder Abschnitt bekommt eigene Ecken, damit Kanten scharf bleiben; Fasen stehen im Profil"""
     r, y = np.array(profil, float).T
     w = np.linspace(0, 2 * np.pi, n, endpoint=False)
     k = np.ones(n)
@@ -48,12 +42,10 @@ def drehen(profil, n=64, kantig=None):
     pos[..., 1] = y[:, None]
     t = gitter(pos, zu_v=True)
     pos = pos.reshape(-1, 3)
-    # weich über alles, die Fasen halten die Kanten
     return pos, glatt(pos, t), t
 
 
 def quader(mitte, halb, fase, rng=None, wackeln=0.0):
-    """Quader mit Fase. wackeln = zufällig verschobene Ecken (m), damit nichts gestanzt aussieht"""
     h, f = np.array(halb, float), fase
     ecken, flaechen = [], []
     v = np.array([[sx, sy, sz] for sx in (-1, 1) for sy in (-1, 1) for sz in (-1, 1)], float)
@@ -61,7 +53,6 @@ def quader(mitte, halb, fase, rng=None, wackeln=0.0):
         v_ab = rng.uniform(-wackeln, wackeln, (8, 3))
     else:
         v_ab = np.zeros((8, 3))
-    # drei Punkte je Ecke, einer je anliegender Fläche
     for i, s in enumerate(v):
         for a in range(3):
             p = s * (h - f)
@@ -79,7 +70,6 @@ def quader(mitte, halb, fase, rng=None, wackeln=0.0):
                 z[a], z[b], z[c] = s, sb, sc
                 q.append(nr(ix(*z), a))
             flaechen.append(q if s > 0 else q[::-1])
-        # Fasen entlang der Kanten in Richtung a
         for sb in (-1, 1):
             for sc in (-1, 1):
                 z0, z1 = [0, 0, 0], [0, 0, 0]
@@ -95,12 +85,10 @@ def quader(mitte, halb, fase, rng=None, wackeln=0.0):
         q = [nr(i, 0), nr(i, 1), nr(i, 2)]
         t.append(q if s.prod() > 0 else q[::-1])
     t = np.array(t, np.uint32)
-    # nach außen drehen
     m = e[t].mean(1)
     nf = np.cross(e[t[:, 1]] - e[t[:, 0]], e[t[:, 2]] - e[t[:, 0]])
     dreh = (nf * m).sum(1) < 0
     t[dreh] = t[dreh][:, ::-1]
-    # flache Flächen: jede Seite mit eigenen Ecken
     pos = e[t].reshape(-1, 3)
     n = np.repeat(np.cross(pos[1::3] - pos[::3], pos[2::3] - pos[::3]), 3, axis=0)
     n /= np.linalg.norm(n, axis=1, keepdims=True).clip(1e-12)
@@ -108,7 +96,6 @@ def quader(mitte, halb, fase, rng=None, wackeln=0.0):
 
 
 def reif(r, breit, dick, fase=0.006, n=160, kerben=0, tief=0.004):
-    """Band wie bei einer Armillarsphäre: liegt in der xz-Ebene, `breit` entlang y. Kerben = Gradteilung oben"""
     b, d, f = breit / 2, dick / 2, fase
     q = [(d, -b + f), (d, b - f), (d - f, b), (-d + f, b), (-d, b - f), (-d, -b + f), (-d + f, -b), (d - f, -b)]
     w = np.linspace(0, 2 * np.pi, n, endpoint=False)

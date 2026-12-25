@@ -1,6 +1,3 @@
-//! Ein Regal geht in ein anderes über. In der nächsten Szene beginnt es neu. Und ein Mitspieler wird zu dem, der
-//! entscheidet: Aus dem, was er gespiegelt hat, wird ein eigenes. Alles behält darin seine Nummer, damit bei den anderen
-//! nichts verschwindet und neu entsteht.
 use super::{FINE, Rest, Stage};
 use crate::{scene::EntityDesc, world::World};
 use glam::Vec3;
@@ -8,9 +5,7 @@ use skald_net::share::{Birth, Shelf};
 use std::collections::HashSet;
 
 impl Stage {
-    /// Weiter in der nächsten Szene. `lead`: Hier wird entschieden
     pub fn go_on(&self, w: &mut World, lead: bool) -> Self {
-        // Was ohne Schnitt mitkam und erst im Spiel entstand, kennt dort noch niemand
         let told = |(from, to): &(u32, u32)| match self.live.get(from)?.birth {
             Birth::Made(n) => {
                 let d: EntityDesc = serde_json::from_str(self.kinds.get(n as usize)?).ok()?;
@@ -25,26 +20,22 @@ impl Stage {
         }
         new
     }
-    /// Außer Sicht, aber nicht tot
     pub fn hide(&mut self, w: &mut World, ent: u32) {
         if let Some(e) = w.get_mut(ent) {
             self.hidden.entry(ent).or_insert(e.visible);
             e.visible = false;
         }
     }
-    /// Vergessen, was es nicht mehr gibt: Was fern war, kann mit seiner Zone gegangen sein
     pub fn tidy_far(&mut self, w: &World) {
         self.far.retain(|id, _| w.get(*id).is_some());
         self.hidden.retain(|id, _| w.get(*id).is_some());
     }
-    /// Wieder in Sicht
     fn unveil(&mut self, w: &mut World, ent: u32) {
         if let (Some(was), Some(e)) = (self.hidden.remove(&ent), w.get_mut(ent)) {
             e.visible = was;
             e.char.iter_mut().for_each(|c| c.solid = true);
         }
     }
-    /// Beim Mitspieler: Solange niemand sagt, wo es ist, ist es nirgends. Zurück kommt `on`
     pub fn veil(&mut self, w: &mut World, ent: u32, on: bool) -> bool {
         let Some(l) = self.live.get_mut(&ent) else { return on };
         let was = std::mem::replace(&mut l.veiled, on);
@@ -60,7 +51,6 @@ impl Stage {
         }
         on
     }
-    /// Hier entscheidet kein anderer mehr, wie weit man sieht
     pub fn unhide(&mut self, w: &mut World) {
         let veiled: Vec<u32> = self.live.iter().filter(|l| l.1.veiled).map(|l| *l.0).collect();
         for ent in veiled {
@@ -72,7 +62,6 @@ impl Stage {
             }
         }
     }
-    /// `kinds`: Beschreibungen des alten Servers, `dead`: Dinge aus Zonen, die es nicht mehr gibt
     pub fn succeed(&mut self, w: &mut World, kinds: &[Option<EntityDesc>], dead: HashSet<u32>) {
         let mut shelf = Shelf::new(self.rules.plans.clone(), FINE);
         self.state_id = shelf.add(self.rules.plans.len() - 1, Birth::State).unwrap_or(0);
@@ -82,7 +71,6 @@ impl Stage {
         let text = |d: &Option<EntityDesc>| serde_json::to_string(d).unwrap_or_else(|_| "null".into());
         self.kinds = kinds.iter().map(text).collect();
         self.known = self.kinds.iter().enumerate().map(|(n, t)| (t.clone(), n as u32)).collect();
-        // Wer später kommt, hat noch alles aus der Szene
         self.gone = (1..self.first).filter(|id| w.get(*id).is_none()).chain(dead).collect();
         self.taken = self.secs;
         for (ent, l) in &mut self.live {

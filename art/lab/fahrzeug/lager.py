@@ -1,13 +1,8 @@
-"""Was Zuschauer und Mannschaften mitbringen: Fußgängerbrücke, Zelte, Wohnmobile und Lastzug.
-Vorn ist -z, der Boden liegt bei 0. `python lager.py`"""
-
-
 import numpy as np
 from bau import Bau, front, turn
 
 
 def wheel(b, x, y, z, r, wide, g):
-    """Rad an der Seite `g` (−1 oder 1 in x)"""
     b.tube("fahrzeug_tyre", (x - wide / 2, y, z), (x + wide / 2, y, z), r, 22)
     b.tube("fahrzeug_tyre", (x + wide / 2, y, z), (x - wide / 2, y, z), r, 22)
     f = x + g * (wide / 2 + 0.004)
@@ -19,12 +14,10 @@ def both(b, mat, a, c, r, n=8):
 
 
 def back(p):
-    """Dieselbe Tafel von hinten: um die Hochachse gedreht"""
     return [(-x, y, -z) for x, y, z in p]
 
 
 def bruecke(W=12.6, H=5.7):
-    """Fußgängerbrücke quer über die Straße: Fachwerk, Laufsteg mit Geländer, Treppentürme"""
     b = Bau()
     for z in (-1.15, 1.15):
         for y in (H, H + 1.35):
@@ -55,7 +48,6 @@ def bruecke(W=12.6, H=5.7):
             for z in (-1.1, 1.1):
                 both(b, "fahrzeug_weiss", (x0 - 0.5 * f, y, z), (x0 + 0.5 * f, y + 1.35, z), 0.025, 6)
         b.box("fahrzeug_beton", (x0 - 0.9, -1.4, -1.5), (x0 + 0.9, 0.12, 1.5), 0.03)
-        # Treppe nach außen, zwei Läufe mit Absatz
         n = 30
         for i in range(n):
             y, x = H - (i + 1) * H / n, x0 + g * (0.7 + i * 0.30)
@@ -74,14 +66,12 @@ def bruecke(W=12.6, H=5.7):
 
 
 def zelt(name, tint, L=3.0, H=2.35, top=1.35):
-    """Spitzzelt mit Volant"""
     b = Bau()
     h = L / 2
     for x in (-h, h):
         for z in (-h, h):
             b.tube("fahrzeug_weiss", (x, -0.4, z), (x, H, z), 0.035, 8)
             b.box("fahrzeug_beton", (x - 0.2, 0, z - 0.2), (x + 0.2, 0.18, z + 0.2), 0.02)
-    # Dach: vier durchhängende Seiten, von beiden Seiten zu sehen
     n = 7
     prof = [(1 - t, H + top * (t**1.7)) for t in np.linspace(0, 1, n)]
     for k in range(4):
@@ -97,7 +87,6 @@ def zelt(name, tint, L=3.0, H=2.35, top=1.35):
         v = [m @ np.array(p) for p in ((-e, H - 0.28, -e), (e, H - 0.28, -e), (e, H + 0.01, -e), (-e, H + 0.01, -e))]
         b.quad("fahrzeug_weiss", v[::-1]), b.quad("fahrzeug_weiss", v)
     b.tube("fahrzeug_stahl", (0, H + top - 0.1, 0), (0, H + top + 0.25, 0), 0.02, 6)
-    # Tisch und Bank darunter
     b.box("fahrzeug_dach", (-1.0, 0.72, -0.3), (1.0, 0.76, 0.3), 0.008)
     for x in (-0.85, 0.85):
         b.box("fahrzeug_stahl", (x - 0.02, 0, -0.26), (x + 0.02, 0.72, 0.26), 0.004)
@@ -106,7 +95,6 @@ def zelt(name, tint, L=3.0, H=2.35, top=1.35):
 
 
 def wohnmobil():
-    """Kasten mit Alkoven, 6,2 m lang. Fährt nach -z"""
     b, w = Bau(), 1.08
     b.box("fahrzeug_weiss", (-w, 0.55, -1.2), (w, 2.95, 3.1), 0.09)
     b.box("fahrzeug_weiss", (-w, 1.95, -2.35), (w, 2.95, -1.1), 0.16)
@@ -125,7 +113,6 @@ def wohnmobil():
         b.box("fahrzeug_lens", (g * 0.62 - 0.17, 0.78, -3.13), (g * 0.62 + 0.17, 0.98, -3.06), 0.02)
         for z in (-2.15, 1.9):
             wheel(b, g * 0.88, 0.34, z, 0.34, 0.22, g)
-    # Markise
     b.box("fahrzeug_sitz_b", (w, 2.32, -0.9), (w + 2.1, 2.35, 2.9), 0.004, turn("z", -7))
     for z in (-0.85, 2.85):
         b.tube("fahrzeug_stahl", (w + 2.0, 0, z), (w + 2.0, 2.25, z), 0.018, 6)
@@ -134,7 +121,6 @@ def wohnmobil():
 
 
 def lastzug():
-    """Lastzug einer Mannschaft, 13 m. Fährt nach -z"""
     b, w = Bau(), 1.25
     b.box("fahrzeug_schwarz", (-0.5, 0.75, -6.2), (0.5, 1.05, 6.6), 0.02)
     b.box("fahrzeug_weiss", (-w, 1.1, -3.6), (w, 4.0, 6.8), 0.05)

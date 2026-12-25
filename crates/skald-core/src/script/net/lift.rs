@@ -1,5 +1,3 @@
-//! Eine Welt, die bleibt, überdauert auch neue Fassungen des Spiels: `scripts/migrate.luau` hebt sie an wie jeden
-//! Spielstand, dazu unter `people`, was von jedem ihrer Leute bleibt.
 use super::super::{
     R,
     error::{bad, clean},
@@ -10,7 +8,6 @@ use anyhow::Result;
 use mlua::{Function, Lua, LuaSerdeExt, Table, Value};
 use serde::{Serialize, de::DeserializeOwned};
 
-/// Vor dem ersten Skript, das etwas davon sieht
 pub(in crate::script) fn lift_alone(a: &Assets, l: &mut Lasting) -> Result<()> {
     if !l.is_old() {
         return Ok(());
@@ -32,7 +29,6 @@ pub(super) fn lift(lua: &Lua, l: &mut Lasting) -> R<()> {
             *store = step(lua, &f, &*store)?;
         }
     }
-    // Wer länger nicht da war, ist vielleicht älter als die Welt
     let people: Option<Table> = steps.get("people")?;
     for p in l.people.old(to) {
         for v in p.version + 1..=to {
@@ -44,7 +40,6 @@ pub(super) fn lift(lua: &Lua, l: &mut Lasting) -> R<()> {
     }
     Ok(())
 }
-/// Der Schritt darf die Tabelle ändern oder eine neue zurückgeben
 fn step<T: Serialize + DeserializeOwned>(lua: &Lua, f: &Function, old: &T) -> R<T> {
     let t = match lua.to_value(old)? {
         Value::Table(t) => t,
@@ -80,7 +75,6 @@ mod tests {
         assert_eq!((store["coins"].as_f64(), store["list"].as_array().map(Vec::len)), (Some(20.0), Some(2)));
         let n = |who: u8| l.people.get(&[who; 16]).unwrap().kept["n"].as_f64().unwrap();
         assert_eq!((n(1), n(2), n(3)), (20.0, 10.0, 1.0));
-        // Ein Schritt fehlt: lieber gar nicht als halb
         (l.version, l.edition.0) = (Some(3), 4);
         assert!(lift(&lua, &mut l).unwrap_err().to_string().contains("no step [4]"));
         drop(l);

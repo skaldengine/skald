@@ -1,4 +1,3 @@
--- Wasser und Staub an kletternden und schwimmenden Figuren, Teil von skald/traverse.
 local S = {}
 
 function S.drops(p, n, up, wide, size)
@@ -32,7 +31,6 @@ function S.dust(p, n)
     })
 end
 
--- Blasen beim Tauchen, Gischt an den Händen, Tropfen aus nassen Kleidern. b = Körper aus skald/traverse
 function S.tick(b, dt, m)
     b.cast -= dt
     if b.cast > 0 then return end

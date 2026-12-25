@@ -1,5 +1,3 @@
-//! Schlüssel einer Tabelle, wie sie in der Anleitung stehen: Name, Vorgabe, Bedeutung. Daraus werden Felder, ohne dass
-//! jemand sie für den Editor noch einmal aufschreibt. Wer in der Anleitung eine Tabelle ergänzt, ergänzt auch hier.
 use super::cells;
 use crate::inspector::help::plain;
 use skald_edit::Value;
@@ -8,7 +6,6 @@ use std::{
     sync::{Mutex, OnceLock},
 };
 
-/// Seiten mit Tabellen für Dateien, die keine Szenen sind
 const PAGES: &[(&str, &str)] = &[
     ("scene-format", include_str!("../../../../docs/en/scene-format.md")),
     ("beasts", include_str!("../../../../docs/en/beasts.md")),
@@ -39,18 +36,13 @@ const PAGES: &[(&str, &str)] = &[
 #[derive(Clone, Debug, PartialEq)]
 pub struct Word {
     pub key: String,
-    /// `Null`: In der Anleitung steht kein Wert, sondern ein Wort oder ein Strich
     pub default: Value,
-    /// Ohne ihn liest die Engine die Datei nicht
     pub need: bool,
     pub help: &'static str,
-    /// Werte in Anführungszeichen, die in der Erklärung stehen
     pub choice: &'static [&'static str],
-    /// Eine Liste von Texten
     pub texts: bool,
 }
 
-/// `sound#bus.<name>`: die Schlüssel dieser Tabelle in ihrer Reihenfolge. Leer: steht nicht in der Anleitung
 pub fn table(at: &str) -> &'static [Word] {
     static ALL: OnceLock<BTreeMap<String, Vec<Word>>> = OnceLock::new();
     let all = ALL.get_or_init(|| {
@@ -60,7 +52,6 @@ pub fn table(at: &str) -> &'static [Word] {
     });
     all.get(at).map_or(&[], |v| v)
 }
-/// Texte, die es nur einmal gibt und die bleiben. So kosten Erklärungen aus Kommentaren nicht bei jedem Bild neu
 pub fn keep(t: &str) -> &'static str {
     static ALL: OnceLock<Mutex<HashSet<&'static str>>> = OnceLock::new();
     let mut all = ALL.get_or_init(Default::default).lock().unwrap();
@@ -73,7 +64,6 @@ pub fn keep(t: &str) -> &'static str {
         }
     }
 }
-/// Eine Auswahl, die es nur einmal gibt und die bleibt
 pub fn keep_list(new: Vec<&'static str>) -> &'static [&'static str] {
     static ALL: Mutex<BTreeSet<&'static [&'static str]>> = Mutex::new(BTreeSet::new());
     let mut have = ALL.lock().unwrap();
@@ -88,7 +78,6 @@ fn read(page: &str, text: &str, m: &mut BTreeMap<String, Vec<Word>>) {
     let mut at = String::new();
     let trim = |t: &str| t.trim_start_matches('[').trim_end_matches(']').to_lowercase();
     let mut code = false;
-    // Eine Tabelle, die Arten aufzählt: `| `kind` | Makes | Its keys |`. Jede Art hat eigene Schlüssel
     let mut sorts: Vec<&'static str> = vec![];
     for l in text.lines() {
         if !l.starts_with('|') && !sorts.is_empty() {
@@ -109,7 +98,6 @@ fn read(page: &str, text: &str, m: &mut BTreeMap<String, Vec<Word>>) {
             at = if first.is_empty() { l.trim_matches(['#', ' ']).to_lowercase() } else { trim(first) };
         } else if l.starts_with("| Key of `") || l.starts_with("`[") {
             at = trim(first);
-            // `[canvas.look]`: `exposure` 1, `contrast` 1
             if let Some((_, all)) = l.split_once("]`: `") {
                 add(m, format!("{page}#{at}"), cells::keys(&format!("`{all}")));
             }
@@ -120,7 +108,6 @@ fn read(page: &str, text: &str, m: &mut BTreeMap<String, Vec<Word>>) {
         let l = l.replace("| |", "|  |");
         let cells: Vec<&str> = l.trim().trim_start_matches('|').trim_end_matches('|').split(" | ").collect();
         let cells: Vec<&str> = cells.iter().map(|c| c.trim()).collect();
-        // Kopf einer Tabelle, die ihren Namen selbst nennt: | `[limits]` | Default | |
         if first.starts_with('[') {
             let last = cells[cells.len() - 1];
             if cells.get(1) == Some(&"Default") {
@@ -159,7 +146,6 @@ fn read(page: &str, text: &str, m: &mut BTreeMap<String, Vec<Word>>) {
         }
     }
 }
-/// Was schon ausführlicher dasteht, bleibt
 fn add(m: &mut BTreeMap<String, Vec<Word>>, at: String, all: Vec<Word>) {
     let of = m.entry(at).or_default();
     all.into_iter().for_each(|w| {
@@ -168,7 +154,6 @@ fn add(m: &mut BTreeMap<String, Vec<Word>>, at: String, all: Vec<Word>) {
         }
     });
 }
-/// Vorgabe je Schlüssel: `0.35, 1.85` für zwei, sonst dieselbe für alle. Dahinter, was sich nicht als Wert lesen lässt
 fn defaults(cell: &str, n: usize) -> Vec<(Value, String)> {
     let one = |t: &str| {
         let t = t.trim().trim_matches('`').replace('−', "-");
@@ -181,7 +166,6 @@ fn defaults(cell: &str, n: usize) -> Vec<(Value, String)> {
     let parts: Vec<&str> = cell.split(", ").collect();
     if n > 1 && parts.len() == n { parts.into_iter().map(one).collect() } else { vec![one(cell); n] }
 }
-/// Zwei oder mehr Werte wie `"stereo"`: Dann wählt man aus
 fn choice(said: &str, default: &Value) -> &'static [&'static str] {
     let mut all: Vec<&'static str> = vec![];
     for t in said.split('`').skip(1).step_by(2) {

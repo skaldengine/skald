@@ -1,7 +1,5 @@
--- Waffen lesen: `weapons/<name>.toml` mit allen Vorgaben, geprüft. Eine Datei nennt nur, was anders ist.
 local M = { sheets = {}, dir = "weapons" }
 
--- Vorgaben. NONE: Der Schlüssel darf fehlen und hat keine Vorgabe
 local NONE = {}
 local ANY = {}
 local HEAD = {
@@ -56,7 +54,6 @@ local function names(t)
     return table.concat(out, ", ")
 end
 
--- Gewöhnliche Tabellen: was aus einer Datei kommt, ist für `table.clone` gesperrt
 local function plain(v)
     if type(v) ~= "table" then return v end
     local out = {}
@@ -65,7 +62,6 @@ local function plain(v)
     end
     return out
 end
--- Werte aus `t` über die Vorgaben legen. `bad(text)` sammelt Fehler, `choice` nennt erlaubte Worte
 local function fill(t, defaults, at, bad, choice)
     local out = {}
     for k, d in defaults do
@@ -87,7 +83,6 @@ local function fill(t, defaults, at, bad, choice)
 end
 M.fill = fill
 
--- Eine Tabelle zu einer Waffe machen
 function M.make(name, raw, bad)
     local at = `{M.dir}/{name}.toml`
     local head = {}
@@ -105,11 +100,9 @@ function M.make(name, raw, bad)
         z[k] = v
     end
     w.zones = z
-    -- Ohne jede Zeit würde nie geladen: Das Magazin füllt sich auf dem Weg
     w.reload.secs = math.max(w.reload.secs, 0.01)
     if w.reload.empty <= 0 then w.reload.empty = w.reload.secs end
     if w.shot.blast then w.shot.blast = fill(w.shot.blast, BLAST, `{at}: [shot] blast`, bad) end
-    -- Ein Geschoss aus einer Pistole hat etwa 3 Ns
     if w.force < 0 then w.force = w.damage * 0.12 end
     if w.view.model == "" then w.view.model = w.hold.model end
     if w.kind == "blade" or w.kind == "none" then w.magazine, w.reserve = 0, 0 end
@@ -150,7 +143,6 @@ function M.load(name)
     M.sheets[name] = w
     return w
 end
--- Eine Waffe ohne Datei anmelden oder Werte ändern: `skald balance --weapon smg.damage=19`
 function M.define(name, raw)
     M.sheets[name] = M.make(name, raw, function(t) error(t, 0) end)
     return M.sheets[name]

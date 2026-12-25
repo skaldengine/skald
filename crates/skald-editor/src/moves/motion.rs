@@ -1,4 +1,3 @@
-//! Eine Aufnahme aus `motions/` wählen: `held/run`, oder mit `*` alle, die so beginnen.
 use crate::{
     editor::Cx,
     fuzzy,
@@ -7,7 +6,6 @@ use crate::{
 use egui::{Button, Id, Key, Popup, RichText, ScrollArea, TextEdit, Ui, vec2};
 use std::sync::Arc;
 
-/// Alle Namen. Sie werden nur neu gelesen, wenn sich eine Bibliothek ändert: Das merkt, wer den Bereich neu öffnet
 pub fn names(ui: &Ui, cx: &Cx) -> Arc<Vec<String>> {
     let id = Id::unique("motion names");
     if let Some(v) = ui.data(|d| d.get_temp::<Arc<Vec<String>>>(id)) {
@@ -26,7 +24,6 @@ pub fn names(ui: &Ui, cx: &Cx) -> Arc<Vec<String>> {
     ui.data_mut(|d| d.insert_temp(id, all.clone()));
     all
 }
-/// Knopf mit Liste. `many`: auch Muster mit `*`. Rückgabe: ein anderer Name
 pub fn one(ui: &mut Ui, cx: &mut Cx, now: &str, many: bool, width: f32) -> Option<String> {
     let all = names(ui, cx);
     let hits = |n: &str| match n.strip_suffix('*') {

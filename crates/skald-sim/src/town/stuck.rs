@@ -1,15 +1,11 @@
-//! Woran hakt es gerade am meisten? Ein Satz: der Engpass, seine Ursache und was helfen würde. Für die Befehlszeile,
-//! Agenten und Spiele. Rechnet nur, wenn jemand fragt.
 use super::{chain::listed, *};
 use crate::table::AGE;
 use std::fmt;
 
-/// Ab diesem Mittel fehlt den Leuten nichts Nennenswertes
 const ENOUGH: f32 = 0.4;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Stuck {
-    /// 0 = kaum der Rede wert, 1 = daran geht alles zugrunde
     pub much: f32,
     pub what: String,
     pub why: String,
@@ -20,17 +16,14 @@ impl fmt::Display for Stuck {
         write!(f, "{} because {}: {}", self.what, self.why, self.help)
     }
 }
-/// Ursache und Vorschlag
 pub(crate) type Cause = (String, String);
 
 fn stuck(much: f32, what: String, (why, help): Cause) -> Option<Stuck> {
     (much > 0.0).then_some(Stuck { much, what, why, help })
 }
-/// `3 bakeries`, `1 mill`
 pub(crate) fn many(n: usize, name: &str) -> String {
     format!("{n} {}", if n == 1 { name.replace('_', " ") } else { plural(name) })
 }
-/// `3 more bakeries`, `1 more mill`
 pub(crate) fn more(n: usize, name: &str) -> String {
     format!("{n} more {}", if n == 1 { name.replace('_', " ") } else { plural(name) })
 }
@@ -44,7 +37,6 @@ pub(crate) fn plural(name: &str) -> String {
     }
 }
 impl Town {
-    /// Das Schlimmste zuerst. `None` = nichts hält diese Stadt auf
     pub fn stuck(&self, s: &Stage) -> Option<Stuck> {
         if s.tables[PEOPLE].count() == 0 {
             let help = "build homes beside a street, or set start in [people]".into();
@@ -61,7 +53,6 @@ impl Town {
         ];
         all.into_iter().flatten().max_by(|a, b| a.much.total_cmp(&b.much))
     }
-    /// Das Bedürfnis, das am schlechtesten gestillt wird
     fn lacking(&self, s: &Stage) -> Option<Stuck> {
         let t = &s.tables[PEOPLE];
         let mean = |k: usize, n: &works::Need| {
@@ -80,30 +71,24 @@ impl Town {
         let what = if mean < ENOUGH { "People lack" } else { "People will soon lack" };
         stuck(much, format!("{what} {} ({:.0} % on average)", n.name, mean * 100.0), cause)
     }
-    /// Lebenswichtiges geht aus: Nichts liegt mehr da, und was entsteht, reicht nicht. Wer das erst am Hunger merkt,
-    /// merkt es zu spät, denn eine Mühle steht nicht an einem Tag
     fn running_out(&self, s: &Stage, n: &works::Need) -> f32 {
         let l = &self.list;
-        // Was von draußen kommt, liegt oft nicht lange
         if n.goods.is_empty() || n.desc.deadly <= 0.0 || n.goods.iter().any(|g| l.sells_out[*g] > 0.0) {
             return 0.0;
         }
         let (t, p) = (&s.tables[HOUSES], &s.tables[PEOPLE]);
         let who = p.each().filter(|r| (n.desc.from..n.desc.until).contains(&p.f(AGE)[*r])).count();
         let day = who as f32 * n.desc.amount;
-        // Was die Leute schon zu Hause haben, zählt nicht: Es täuscht über leere Läden hinweg, bis alle zugleich hungern
         let shops: Vec<usize> = t.each().filter(|h| self.works(s, *h).trades()).collect();
         let left: f32 = n.goods.iter().map(|g| shops.iter().map(|h| t.f(l.stock(*g))[*h]).sum::<f32>()).sum();
         let pace: f32 = n.goods.iter().map(|g| self.pace(s, *g)).sum();
         if day <= 0.0 || left > day * 0.25 || pace > day * 0.6 { 0.0 } else { 0.9 * (1.0 - pace / day) }
     }
-    /// Was davon gerade an einem Tag entsteht
     fn pace(&self, s: &Stage, g: usize) -> f32 {
         let t = &s.tables[HOUSES];
         let one = |h: usize| {
             let r = &self.list.recipes[(t.u(RECIPE)[h] as usize).checked_sub(1)?];
             let n = r.makes.iter().find(|m| m.0 == g)?.1 / r.hours;
-            // `BUSY` ist ein Mittel über Stunden. Wem gerade eine Zutat ausging, der hat nur noch zu tun gehabt
             if r.from.iter().any(|f| self.waits_for(s, h, f.0)) {
                 return None;
             }
@@ -113,7 +98,6 @@ impl Town {
         };
         t.each().filter_map(one).sum()
     }
-    /// Betriebe, die auf eine Zutat warten
     fn standing_still(&self, s: &Stage) -> Option<Stuck> {
         let t = &s.tables[HOUSES];
         let shops: Vec<usize> = t.each().filter(|h| t.u(RECIPE)[*h] > 0).collect();
@@ -139,7 +123,6 @@ impl Town {
         let come = self.people.arrive > 0.0 && self.books.mood > 0.45;
         stuck(if come { 0.25 } else { 0.0 }, "Nobody can move in".into(), cause)
     }
-    /// Der Vorschlag, der Betten für so viele mehr schafft
     fn more_homes(&self, s: &Stage, people: f32) -> String {
         let all = self.list.works.iter().filter(|w| w.desc.homes > 0 && w.desc.workers == 0);
         let Some(w) = all.min_by(|a, b| a.desc.cost.money().total_cmp(&b.desc.cost.money())) else {
@@ -179,7 +162,6 @@ impl Town {
             Some((gain, k)) if gain > self.books.wage => {
                 let w = &self.list.works[k];
                 let all = (idle - open).div_ceil(w.desc.workers.max(1));
-                // Mehr, als die Stadt davon braucht, nähmen einander die Arbeit weg
                 let need = self.shortage(s, s.tables[PEOPLE].count() as f32)[k].ceil().max(1.0) as u32;
                 let whom = if need < all { "some of them" } else { "them" };
                 format!("{} would hire {whom} and earn their wages", more(need.min(all) as usize, &w.name))

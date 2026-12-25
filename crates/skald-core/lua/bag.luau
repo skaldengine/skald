@@ -1,6 +1,3 @@
--- Tasche, Ausrüstung, Truhen und Werte aus items.toml und bag.toml. Die eigene Tasche steht in
--- store.bag = { items = { [id] = zahl }, worn = { [platz] = id } }, wo die anderen stehen, weiß skald/whose.
--- bag.give("wood") meint die eigene, bag.of("chest"):give("wood") eine andere. Seiten dazu: skald/bag/page.
 local logic = require("skald/logic")
 local whose = require("skald/whose")
 local B = { rules = _story("bag"), fresh = {}, droppable = false }
@@ -19,11 +16,9 @@ B.item = item
 function B.name(id) return tr("item." .. id .. ".name", nil, item(id).name) end
 function B.text(id) return tr("item." .. id .. ".text", nil, item(id).text) end
 
--- Taschen --------------------------------------------------------------------
 local function make(name, rules, saved)
     local p = setmetatable({ name = name, rules = rules, free = name ~= "" }, Pack)
     p.items, p.worn = {}, {}
-    -- Ein Spielstand kann Dinge kennen, die es nicht mehr gibt
     for id, n in (saved or { items = rules.items }).items do
         if _story("item", id) then p.items[id] = n end
     end
@@ -33,10 +28,8 @@ local function make(name, rules, saved)
     packs[name] = p
     return p
 end
--- Die eigene heißt "", eine Truhe wie in bag.toml. Jeder andere Name legt eine neue an, `rules` = { weight, places }
 function B.of(name, rules)
     if packs[name] then return packs[name] end
-    -- Ein Mitspieler hat dieselben Regeln wie man selbst, seine Tasche heißt "p:Name"
     local player = string.sub(name, 1, 2) == "p:"
     rules = rules or (if player then B.rules else B.rules.box[name]) or {}
     rules = { weight = rules.weight or 0, places = rules.places or 0, items = rules.items or {} }
@@ -46,7 +39,6 @@ function B.of(name, rules)
 end
 local mine = make("", B.rules, store.bag)
 B.mine = mine
--- Auf welche sich give(), has() und die Bedingungen in Texten gerade beziehen
 local function now() return packs[whose.now] or B.of(whose.now) end
 B.now = now
 
@@ -73,18 +65,15 @@ function Pack:weight()
     end
     return w
 end
--- Was man tragen kann, 0 = beliebig viel. Der Wert `carry` an Ausrüstung und Fähigkeiten hebt es an
 function Pack:limit()
     local w = self.rules.weight
     if w <= 0 or self.free then return w end
     if #_story("skill") > 0 then w += whose.as(self.name, require("skald/skills").stat, "carry") end
     return w + self:stat("carry")
 end
--- Wie viele davon noch hineinpassen, und was sie aufhält: "stack", "places" oder "weight"
 function Pack:room(id)
     if id == B.rules.money then return 1e6 end
     local d, have = item(id), self:count(id)
-    -- Eine Truhe nimmt mehr, als man bei sich trägt
     local n, why = if self.free then 1e6 else math.max(d.stack - have, 0), "stack"
     local places, limit = self.rules.places, self:limit()
     if places > 0 and have == 0 then
@@ -102,7 +91,6 @@ function Pack:room(id)
     end
     return n, why
 end
--- Gibt zurück, wie viele hineingepasst haben, und was den Rest aufhielt
 function Pack:give(id, n)
     n = n or 1
     local room, why = self:room(id)
@@ -113,7 +101,6 @@ function Pack:give(id, n)
     end
     return new, if new < n then why else nil
 end
--- Alles oder nichts
 function Pack:take(id, n)
     n = n or 1
     local have = self:count(id)
@@ -127,7 +114,6 @@ function Pack:take(id, n)
     put(self, id, -n)
     return true
 end
--- In eine andere Tasche, höchstens so viele, wie dort Platz haben. Gibt zurück, wie viele es waren
 function Pack:move(to, id, n)
     n = math.min(n or 1, self:count(id))
     if n <= 0 then return 0 end
@@ -139,7 +125,6 @@ function Pack:move(to, id, n)
     to:give(id, go)
     return go, if go < n then why else nil
 end
--- Passt das alles auf einmal hinein, nachdem `out` heraus ist? Für Tausch und Herstellen
 function Pack:fits(add, out)
     local was = self.items
     self.items = table.clone(was)
@@ -169,7 +154,6 @@ function Pack:use(id)
     emit("item_used", { id = id, bag = self.name })
     return true
 end
--- Anlegen, noch einmal legt es wieder ab
 function Pack:wear(id)
     local d = item(id)
     if not d.slot or not self:has(id) then return false end
@@ -185,7 +169,6 @@ function Pack:drop(id, n)
     emit("dropped", { id = id, count = n, bag = self.name })
     return true
 end
--- Summe eines Werts über alles, was man trägt
 function Pack:stat(name)
     local v = 0
     for _, id in self.worn do
@@ -193,7 +176,6 @@ function Pack:stat(name)
     end
     return v
 end
--- { id, name, text, count, kind, worn, icon }, nach Gruppe und Name
 function Pack:list(kind)
     local out = {}
     for id, n in self.items do
@@ -208,7 +190,6 @@ function Pack:list(kind)
     table.sort(out, function(a, b) return if a.kind == b.kind then a.name < b.name else a.kind < b.kind end)
     return out
 end
--- Alles auf einmal ersetzen, ohne Meldung für jedes Ding: was der Server schickt
 function Pack:set(items, worn)
     local was = self.items
     self.items, self.worn = items, worn
@@ -223,7 +204,6 @@ function Pack:set(items, worn)
     end
 end
 
--- Die gewohnten Aufrufe meinen die Tasche, um die es gerade geht ---------------
 for _, k in {
     "count", "has", "weight", "limit", "room", "give", "take", "use", "wear", "drop", "stat", "list", "fits",
 } do
@@ -233,7 +213,6 @@ for _, k in {
     end
 end
 function B.worn(slot) return now().worn[slot] end
--- Plätze für Ausrüstung: die aus bag.toml, sonst alle, für die es ein Ding gibt
 function B.slots()
     if #B.rules.slots > 0 then return B.rules.slots end
     local out = {}

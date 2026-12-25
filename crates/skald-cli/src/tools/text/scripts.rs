@@ -1,7 +1,5 @@
-//! Texte, die in Skripten stehen: `tr("schlüssel", werte, "Ausgangstext")`, auch in den Bausteinen, die sie benutzen.
 use skald_core::{assets::Assets, files, script::all_std};
 
-/// Schlüssel, Skript und Text
 pub fn texts(a: &Assets) -> Vec<(String, String, String)> {
     let dir = a.game.join("scripts");
     let read = |p: std::path::PathBuf| {
@@ -25,7 +23,6 @@ pub fn texts(a: &Assets) -> Vec<(String, String, String)> {
     };
     all.iter().flat_map(of).collect()
 }
-/// Was nach jedem `name(` steht
 fn calls<'a>(t: &'a str, name: &'a str) -> impl Iterator<Item = &'a str> {
     let apart = |c: char| !c.is_alphanumeric() && !"_.:".contains(c);
     t.match_indices(name).filter_map(move |(i, _)| {
@@ -33,7 +30,6 @@ fn calls<'a>(t: &'a str, name: &'a str) -> impl Iterator<Item = &'a str> {
         t[i + name.len()..].strip_prefix('(').map(str::trim_start)
     })
 }
-/// Zeichenkette am Anfang und was danach kommt
 fn string(t: &str) -> Option<(String, &str)> {
     let q = t.chars().next().filter(|q| "\"'".contains(*q))?;
     let (mut out, mut c) = (String::new(), t[1..].char_indices());
@@ -49,7 +45,6 @@ fn string(t: &str) -> Option<(String, &str)> {
     }
     None
 }
-/// `"schlüssel", …, "text")`. Zusammengesetzte Schlüssel und Texte zählen nicht
 fn literal(t: &str) -> Option<(String, String)> {
     let (key, rest) = string(t)?;
     let mut rest = rest.strip_prefix(',')?;

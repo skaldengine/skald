@@ -1,6 +1,3 @@
-"""Haut des Mönchs: Relief aus Falten, Hautlinien und Poren, Farbe aus Melanin und Blut, dazu die Faltenkarten.
-python platz.py cpu -- python art/lab/gesichter/haut.py [Größe]"""
-
 import os, sys
 import numpy as np
 from PIL import Image
@@ -24,7 +21,6 @@ def png(name, a):
 
 
 def fleck(m, x, y, z, r, beide=True):
-    """Weicher Fleck im Raum, links und rechts"""
     d = ((np.abs(m.x) if beide else m.x) - x) ** 2 + (m.y - y) ** 2 + (m.z - z) ** 2
     return np.exp(-0.5 * d / r**2)
 
@@ -49,7 +45,6 @@ def zonen(m):
 
 
 def fein(m, z):
-    """Hautlinien und Poren: Rautenmuster, auf Nase und Wangen große Poren. Zentimeter"""
     p = m.p
     warp = np.stack([rausch(p, 2.1, 2, 60 + k) for k in range(3)], 2) * 0.10
     q = p + warp
@@ -57,7 +52,6 @@ def fein(m, z):
     b = zellen(q, 31.0, (1.35, 1.0, 1.0), 9)
     linien = lambda c, w: -np.exp(-(((c[..., 1] - c[..., 0]) / w) ** 2))
     h = 0.0042 * linien(a, 0.20) + 0.0022 * linien(b, 0.22)
-    # Alte Haut ist quer zur Spannung gefältelt wie Pergament
     r = rausch(p * [0.9, 5.5, 1.5], 1.6, 3, 21)
     h += 0.006 * (np.abs(r) - 0.3) * (0.5 + z["auge"])
     c = zellen(q, 8.5, (1, 1, 1), 33)
@@ -68,27 +62,22 @@ def fein(m, z):
     )
     pore = np.exp(-((c[..., 0] / (0.12 + 0.13 * c[..., 2])) ** 2)) * (c[..., 2] > 0.25)
     h -= 0.012 * pore * wo
-    # Stirn und Schläfen: feine Querlinien zwischen den großen Falten
     r = rausch(p * [0.5, 6.0, 0.8], 0.9, 4, 23)
     h -= 0.010 * np.exp(-((r / 0.07) ** 2)) * np.clip(z["stirn"] + 0.5 * z["auge"], 0, 1)
-    # Lippen: senkrechte Rillen
     l = rausch(p * [7.0, 1.1, 2.0], 1.4, 3, 40)
     h = h * (1 - 0.6 * z["lippe"]) - 0.020 * z["lippe"] * np.exp(-((l / 0.16) ** 2))
     return h.astype(np.float32), pore * wo
 
 
 def farbe(m, z, h, pore):
-    """Grundton, darüber Melanin (braun) und Blut (rot)"""
     p, n = m.p, lambda f, o, s: rausch(p, f, o, s)
     mel = 0.16 + 0.10 * n(0.35, 3, 1) + 0.09 * n(2.6, 4, 2) + 0.05 * n(9, 3, 3)
     blut = 0.30 + 0.16 * n(0.5, 3, 4) + 0.20 * n(3.4, 4, 5) + 0.10 * n(14, 2, 6)
     blut += 0.55 * z["nase"] + 0.42 * z["wange"] + 0.45 * z["ohr"] + 0.20 * z["auge"] - 0.12 * z["stirn"]
-    # Altersflecken und Sommersprossen
     for f, s, r, k in ((0.55, 71, 0.30, 0.26), (1.3, 72, 0.30, 0.24), (3.6, 73, 0.24, 0.16)):
         c = zellen(p + 0.24 / f**0.5 * np.stack([n(2.4, 4, s + a) for a in range(3)], 2), f, (1, 1, 1), s)
         da = weich((r * (0.4 + c[..., 2]) - c[..., 0]) / 0.16) * (c[..., 2] > 0.70)
         mel += k * da * (0.35 + 0.65 * weich((m.y - 1.5) / 3)) * (1 - z["auge"]) * (0.8 + 0.4 * n(6, 2, s + 9))
-    # Äderchen auf Nase und Wangen
     v = np.abs(rausch(p + 0.25 * np.stack([n(1.6, 2, 80 + a) for a in range(3)], 2), 2.2, 2, 84))
     w = np.abs(rausch(p + 0.12 * np.stack([n(3, 2, 87 + a) for a in range(3)], 2), 4.6, 2, 90))
     ader = np.exp(-((v / 0.012) ** 2)) + 0.7 * np.exp(-((w / 0.016) ** 2))
@@ -99,7 +88,6 @@ def farbe(m, z, h, pore):
     c = np.float32([0.76, 0.55, 0.45]) * np.exp(
         -mel[..., None] * [0.55, 1.05, 1.60] - blut[..., None] * [0.12, 0.64, 0.54]
     )
-    # Dünne Lider schimmern violett, Bartschatten ist kühl
     c *= 1 - z["auge"][..., None] * [0.16, 0.24, 0.14]
     c = c * (1 - 0.55 * z["lippe"][..., None]) + 0.55 * z["lippe"][..., None] * np.float32([0.42, 0.185, 0.16]) * (
         1 + 0.25 * n(5, 3, 97)[..., None]
@@ -130,7 +118,6 @@ def haut(name, kachel, gr, k, f):
         w = np.zeros_like(h)
         h *= 0.6
     h += 0.030 * rausch(m.p, 1.3, 3, 55) * (1 - z["lippe"])
-    # Grobes geht in die Ecken des Netzes, nur der Rest in die Normalenkarte
     grob = m.weich(h, 0.13)
     base = farbe(m, z, h, pore)
     hohl = np.clip(1 + (h - m.weich(h, 0.06)) / 0.030, 0.35, 1) * np.clip(1 + (h - m.weich(h, 0.30)) / 0.12, 0.45, 1)
@@ -152,7 +139,6 @@ def haut(name, kachel, gr, k, f):
 
 
 def faltenkarten(gr, k, f):
-    """Zwei Sätze mit je vier Masken, siehe docs/en/faces.md"""
     m = Karte(k, 0, gr)
     z, rng, rel = zonen(m), np.random.default_rng(8), fa.Relief(m, f)
     G = weich
@@ -191,7 +177,6 @@ def faltenkarten(gr, k, f):
 
 
 def traenen(m, f):
-    """Laufbahn der Tränen: 1 am Lid, 0 am Bart"""
     from scipy.spatial import cKDTree
     from kopf import bogen
 

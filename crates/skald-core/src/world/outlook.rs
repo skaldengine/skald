@@ -1,4 +1,3 @@
-//! Eine Zone aufbauen, nur um zu sehen, was in ihr steht: Daraus entsteht ihre Fernsicht.
 use super::{Entity, plot::built};
 use crate::{
     assets::{Assets, Height},
@@ -11,10 +10,8 @@ use std::{
     sync::Arc,
 };
 
-/// Ein Feld aus mehr Kopien ist Gras oder Kies: Das fehlt von weitem niemandem
 const MANY: usize = 20_000;
 
-/// Ein Ding, das man auch von weitem sieht. Der Ort zählt ab dem Nullpunkt der Zone
 pub(crate) struct Stood {
     pub model: String,
     pub at: Mat4,
@@ -24,7 +21,6 @@ pub(crate) struct Stood {
 }
 pub(crate) fn stood(a: &Assets, z: &ZoneDesc, land: Option<&Height>) -> Result<Vec<Stood>> {
     let mut d = a.scene(&z.scene)?;
-    // Wer geht, steht nicht immer dort
     d.entity.retain(|e| e.character.is_none());
     d.place.retain(|p| p.base.character.is_none());
     let (w, _) = built(a, z, d, HashMap::new(), land)?;
@@ -34,7 +30,6 @@ pub(crate) fn stood(a: &Assets, z: &ZoneDesc, land: Option<&Height>) -> Result<V
         there && alone && !(e.far > 0.0 && e.far <= z.near)
     };
     let one = |e: &Entity| {
-        // Wie varied() in material.slang, mit der üblichen Streuung
         let light = 1.0 + (e.variation - 0.5) * 0.16;
         let tint = [0, 1, 2].map(|k| (1.0 + (e.tint[k] - 1.0) * e.tint[3]) * light);
         Stood { model: e.model.clone(), at: e.xform(), paint: e.paint.clone(), tint, glow: e.glow }
@@ -42,7 +37,6 @@ pub(crate) fn stood(a: &Assets, z: &ZoneDesc, land: Option<&Height>) -> Result<V
     let mut all: Vec<Stood> = w.entities.iter().filter(far).map(one).collect();
     let fields = w.fields.iter().map(|f| (&f.looks, &f.seeds));
     for (l, seeds) in fields.filter(|(l, s)| (l.far <= 0.0 || l.far > z.near) && s.len() <= MANY) {
-        // Verborgene haben eine negative Größe
         all.extend(seeds.iter().filter(|s| s.scale > 0.0).map(|s| {
             let (tint, light) = (s.tint(), 1.0 + (s.variation() - 0.5) * 0.16);
             let tint = [0, 1, 2].map(|k| (1.0 + (tint[k] - 1.0) * tint[3]) * light);

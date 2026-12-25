@@ -1,11 +1,8 @@
-"""Maße der Arena in Metern und was Wände und Dach gemeinsam brauchen: Putzflecken, Fenster"""
-
 import numpy as np
 
 from sdf import noise
 
 F = np.float32
-# Länge halb, Rückwand, Stützenreihe, Außenwand des Seitenschiffs, Traufe, First
 X, ZR, ZS, ZA, TRAUFE, FIRST = 22.0, -13.0, 8.5, 13.0, 8.7, 11.7
 ACHSEN = [-16.5, -11.0, -5.5, 0.0, 5.5, 11.0, 16.5]
 GRUBE = (-7.0, 1.7, 7.0, 3.1, 1.25)
@@ -13,8 +10,6 @@ rng = np.random.default_rng(7)
 
 
 def putzmaske(hoehe, saat):
-    """Alpha der Ecken: wie viel Putz über den Ziegeln hängt. Unten ganz, zum Rand hin abgeplatzt"""
-
     def f(P, a, b):
         n = noise((P + saat).astype(F), 0.8, 4, seed=saat)
         m = np.clip((hoehe - b) / 0.6 + n * 2.6, 0, 1) * np.clip(0.9 + n * 3.0, 0, 1)
@@ -28,7 +23,6 @@ def putzmaske(hoehe, saat):
 
 
 def fenster(b, o, u, n, breit, hoch, sp, ze, dreck, saat, glas="pvp_scheibe"):
-    """Eisenfenster mit Sprossen. o: untere Ecke, u: Richtung, n: nach innen. dreck: Anteil heiler Scheiben"""
     r = np.random.default_rng(saat)
     o, u, n = (np.asarray(x, float) for x in (o, u, n))
     y = np.array([0, 1.0, 0])
@@ -55,7 +49,6 @@ def fenster(b, o, u, n, breit, hoch, sp, ze, dreck, saat, glas="pvp_scheibe"):
                 b.netz(glas, p, np.tile(n, (4, 1)), q, col)
                 b.netz(glas, p - n * 0.003, np.tile(-n, (4, 1)), q[:, ::-1], col)
             elif w < dreck + 0.16:
-                # Zerbrochen: Zacken am Rand
                 e = np.array([[0, 0], [a, 0], [a, c], [0, c]])
                 m = np.array([a, c]) * (0.35 + 0.3 * r.random(2))
                 for k in range(4):
@@ -70,7 +63,6 @@ def fenster(b, o, u, n, breit, hoch, sp, ze, dreck, saat, glas="pvp_scheibe"):
                                 q = q[:, ::-1]
                             b.netz(glas, P, np.tile(n, (3, 1)), q, col[:3])
                             b.netz(glas, P - n * 0.003, np.tile(-n, (3, 1)), q[:, ::-1], col[:3])
-    # Bank und Sturz
     m = o + u * breit / 2
     q = np.abs(u) * (breit / 2 + 0.12) + np.abs(n) * 0.20
     b.kasten("pvp_beton", m - q - [0, 0.12, 0], m + q, 0.012)

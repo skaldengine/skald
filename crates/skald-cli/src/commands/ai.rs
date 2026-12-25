@@ -1,4 +1,3 @@
-//! `ai`: Warum tut diese Figur das? Dazu Netz, Wege und Sinne im Bild zeigen.
 use super::{
     Command,
     args::{Args, Kind::*, may},
@@ -49,7 +48,6 @@ fn ai(_: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
         x => bail!("ai: '{x}' is unknown. Allowed: list, why, who, squads, opinions, load, show, mesh"),
     }
 }
-/// Zahlen zum Netz der Szene
 fn mesh(s: &Session) -> Result<Value> {
     let w = s.e.game.world.borrow();
     let Some(n) = &w.ai.nav else { bail!("this scene has no navigation mesh. Add a [nav] table to the scene file") };

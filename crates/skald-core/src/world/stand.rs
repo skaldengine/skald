@@ -1,9 +1,6 @@
-//! Was keinen Halt mehr hat, stürzt nach: Ein Ding mit `falls` steht fest, solange es unter sich etwas Festes hat.
 use super::{World, things::FALLS};
 
 impl World {
-    /// Nach dem Rechenschritt, sobald sich irgendwo Festes geändert hat. Fällt etwas, sieht das nächste Bild nach, was
-    /// darauf stand
     pub(crate) fn tend_stand(&mut self) {
         let shaken = std::mem::take(&mut self.phys.shaken);
         if shaken.is_empty() {

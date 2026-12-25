@@ -1,5 +1,3 @@
-"""Umhang, Fellkragen und Fell am Stiefel"""
-
 import numpy as np
 
 import skraw

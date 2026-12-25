@@ -109,7 +109,7 @@ Most of them stand in [AGENTS.md](AGENTS.md) too, and the first is checked by a 
 - **Numbers belong into TOML, logic into scripts.** Unknown keys are errors.
 - **Randomness and time come from the engine** (`rand`, `time.now`, `wait`), so that a recording plays the same again. Nothing in a step of the game may depend on the clock of the computer or on the order of threads.
 - **Messages say what is wrong and how to fix it**, in one plain English sentence. A list of what would have been right helps more than the word *invalid*.
-- **Program output and documentation are English, comments in the source are German.** English comments are fine if you do not speak German.
+- **Everything is English, and the code has no comments.** Say it with names. What the code cannot show, a measured value or a reason, belongs into `docs/en/internals/`. `scripts/check_size.py` checks both.
 - **The server stays small.** Below `crates/skald-server` there is no window, no sound and no gamepad.
 - **A new thing comes with its page.** Who adds a key, a function or a command describes it in `docs/en/`.
 - **A new thing costs nothing while it is not used**, neither time nor memory.

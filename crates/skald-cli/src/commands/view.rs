@@ -1,4 +1,3 @@
-//! Angaben zur Kamera, die mehrere Befehle gemeinsam haben, und die Ansicht, die daraus entsteht.
 use super::args::{Arg, Args, Kind::*, may};
 use crate::{
     engine::{Engine, Eye},
@@ -33,7 +32,6 @@ pub const VIEW: &[Arg] = &[
     ),
 ];
 
-/// Kamera aus den Angaben. `None`: nichts angegeben.
 pub fn view(e: &Engine, a: &Args) -> Result<Option<Eye>> {
     let mut o = Eye {
         pos: a.floats("cam")?.map(Vec3::from),
@@ -50,19 +48,16 @@ pub fn view(e: &Engine, a: &Args) -> Result<Option<Eye>> {
     Ok((o.free() || o.debug != 0).then_some(o))
 }
 
-/// Ansicht schräg von vorn auf ein Ding, `dist` mal so weit weg, wie es groß ist
 pub fn frame(e: &Engine, at: &str, dist: f32) -> Result<Eye> {
     let (s, fov) = (sight(e, at)?, 32.0);
     Ok(Eye { pos: Some(s.camera(e, "drei", fov, dist)?), target: Some(s.center), fov: Some(fov), debug: 0 })
 }
 
-/// Was ins Bild soll: Mitte, Umkreis und Blickrichtung des Dings in Grad
 struct Sight {
     center: Vec3,
     radius: f32,
     yaw: f32,
 }
-/// `name` oder `name:knochen` in der Szene suchen
 fn sight(e: &Engine, at: &str) -> Result<Sight> {
     let w = e.game.world.borrow();
     let (name, bone) = at.split_once(':').map_or((at, None), |(n, b)| (n, Some(b)));
@@ -83,11 +78,9 @@ fn sight(e: &Engine, at: &str) -> Result<Sight> {
         radius *= 0.22;
     }
     if let (Some(s), None) = (&x.sprite, bone) {
-        // Die Mitte des Bildes statt der eines Modells
         let sheet = &s.drawn.sheet;
         let texels = sheet.texels.unwrap_or(w.texels2());
         let size = s.desc.size.unwrap_or(sheet.size.map(|v| v / texels));
-        // In 3D dreht es sich um seinen Fußpunkt zur Kamera, dort zählt nur die Höhe
         let side = if w.is_flat() { 0.5 - sheet.foot[0] / sheet.size[0] } else { 0.0 };
         let up = Vec3::new(side, sheet.foot[1] / sheet.size[1] - 0.5, 0.0);
         center = x.pos + up * Vec3::new(size[0], size[1], 0.0) * x.scale;
@@ -97,7 +90,6 @@ fn sight(e: &Engine, at: &str) -> Result<Sight> {
     Ok(Sight { center, radius, yaw })
 }
 impl Sight {
-    /// Platz der Kamera, von dem aus alles ins Bild passt, nie unter dem Boden
     fn camera(&self, e: &Engine, side: &str, fov: f32, dist: f32) -> Result<Vec3> {
         let (turn, up) = match side {
             "front" => (0.0, 0.08),
@@ -109,7 +101,6 @@ impl Sight {
             s => (s.parse::<f32>().context("side: expected front, back, left, right, top, drei or degrees")?, 0.15),
         };
         if e.game.world.borrow().is_flat() {
-            // Nur von vorn, und nie so nah, dass man nichts mehr drumherum sieht
             let high = (self.radius * 4.0 * dist).max(1.0);
             return Ok(self.center + Vec3::Z * (high * 0.5 / (fov.to_radians() * 0.5).tan()));
         }

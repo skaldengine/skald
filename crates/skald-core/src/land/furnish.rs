@@ -1,5 +1,3 @@
-//! Was ein Land in eine Szene stellt: Fahrbahnen, Brücken, Mauern, Dinge an Straßen. Bewuchs steht nicht darin, davon
-//! gibt es zu viel.
 use super::{Country, material};
 use crate::{
     assets::Assets,
@@ -10,7 +8,6 @@ use crate::{
 use anyhow::{Context, Result, bail};
 use glam::Vec3;
 
-/// Festkörper für ein Modell: seine Dreiecke oder der Quader darum
 fn solid(a: &Assets, shape: &str, model: &str) -> Result<Option<ColliderDesc>> {
     let of = |size, offset| Ok(Some(ColliderDesc { shape: shape.into(), size, offset, ..Default::default() }));
     match shape {
@@ -24,7 +21,6 @@ fn solid(a: &Assets, shape: &str, model: &str) -> Result<Option<ColliderDesc>> {
     }
 }
 impl Country {
-    /// Das Wetter der Gegenden als eigene Lagen der Szene: was sie nicht nennen, bleibt wie in ihr
     fn climate(&self, s: &mut SceneDesc) -> Result<()> {
         let Some(w) = &mut s.weather else { return Ok(()) };
         for r in &self.land.desc.region {
@@ -41,7 +37,6 @@ impl Country {
         }
         Ok(())
     }
-    /// Flüsse klingen an ihrem ganzen Lauf, in Stücken, damit die Quelle fein genug ist
     fn murmur(&self, s: &mut SceneDesc) {
         for l in &self.land.lines {
             let Some(r) = &l.river else { continue };
@@ -61,7 +56,6 @@ impl Country {
             }
         }
     }
-    /// Dinge mit dem Tag "land" ans Ende der Szene hängen
     pub(crate) fn furnish(&self, a: &Assets, s: &mut SceneDesc) -> Result<()> {
         let base = || EntityDesc { tags: vec!["land".into()], snow: -1.0, ..Default::default() };
         for p in &self.parts {

@@ -1,4 +1,3 @@
-//! Was der Server über den sicheren Strom schickt.
 use super::{
     super::{Deed, Net, Player, letters::Letter, stage::led},
     Follow,
@@ -10,15 +9,11 @@ use skald_net::{
     secret::Pair,
 };
 
-/// Mehr Beschreibungen, Wunden und wartende Nachrichten nimmt hier niemand von einem Server an
 pub(super) const MOST: usize = 1 << 16;
-/// Pakete über die Simulation zwischen zwei Bildern
 const SIMS: usize = 4096;
-/// So lange bleibt nach einer Unterbrechung stehen, was der Server noch nicht wieder genannt hat
 const PATIENCE: Time = 2 * SEC;
 
 impl Follow {
-    /// Der Server schickt gleich alles noch einmal
     pub(super) fn again(&mut self, now: Time) {
         self.mirror.reset();
         self.clock.reset();
@@ -32,7 +27,6 @@ impl Net {
         match l {
             Letter::Begin { session, epoch, scene } => {
                 if f.here == Some((session, epoch)) {
-                    // Nur die Leitung war weg. Der Server schickt alles neu
                     f.kinds.clear();
                     f.again(now);
                     f.next = None;
@@ -66,7 +60,6 @@ impl Net {
                     self.players.get_mut(k).into_iter().flatten().for_each(|p| p.ping = ping as f32);
                 }
             }
-            // Wer neu anfing, bekommt manche noch einmal
             Letter::Kind(n, t) if n as usize == f.kinds.len() && f.kinds.len() < MOST => f.kinds.push(led(&t)),
             Letter::Gone(ids) => self.lost.extend(ids),
             Letter::Hurt(h) if f.hurts.len() + f.scars.len() < MOST => f.hurts.push(h),
@@ -90,7 +83,6 @@ impl Net {
             Letter::Kind(..) | Letter::Ready { .. } | Letter::Round { .. } | Letter::Facts { .. } => {}
         }
     }
-    /// Die Welt steht, ab jetzt will er Stände
     pub(in crate::net) fn tell_ready(&mut self) {
         let plays = !self.me.is_some_and(|k| self.is_watcher(k));
         if let Some(f) = self.role.follow()
@@ -104,7 +96,6 @@ impl Net {
         }
     }
 }
-/// Ein Name, der aus dem Ordner des Spiels nicht hinausführt
 pub fn plain(t: &str) -> bool {
     !t.contains("..") && !t.contains([':', '\\']) && !t.starts_with('/')
 }

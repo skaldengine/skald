@@ -1,4 +1,3 @@
-//! Wasser: Beschreibung in der Szene. Lauf der Flüsse, Karte des Wasserstands und Wellen liegen daneben.
 mod course;
 mod level;
 mod live;
@@ -22,54 +21,33 @@ use glam::Vec3;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
-/// Ein Gewässer: Fluss mit `path` oder See mit `size`. Das Ufer entsteht von selbst, wo der Boden durch den Spiegel
-/// stößt.
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct WaterDesc {
     pub name: String,
-    /// Fluss: Punkte [x, y, z, breite] auf der Oberfläche, in Fließrichtung. Steile Strecken werden zum Wasserfall
     pub path: Vec<[f32; 4]>,
-    /// See: Mitte des Spiegels
     pub pos: Vec3,
-    /// See: Kanten in x und z
     pub size: [f32; 2],
-    /// Fließgeschwindigkeit in m/s, in steilen Strecken von selbst schneller
     pub flow: f32,
-    /// Wellen: 0 = Spiegel, 0.4 = Teich, 1 = Wind auf dem See, 2 = Sturm
     pub waves: f32,
-    /// Sichttiefe in Metern
     pub clear: f32,
-    /// Farbe des tiefen Wassers
     pub color: [f32; 3],
     pub foam: f32,
-    /// Shader des Spiels mit einer Funktion `water`, und seine Werte
     pub shader: String,
     pub values: crate::Shade,
-    /// Regen: 0 = keiner, 1 = Wolkenbruch
     pub rain: f32,
-    /// Fluss: Kubikmeter je Sekunde, die er an seinem Anfang aus gerechnetem Wasser holt und am Ende hineingießt
     pub volume: f32,
-    /// See: Stand wird gerechnet
     pub sim: Option<SimDesc>,
-    /// Lange Wellen
     pub swell: Option<SwellDesc>,
-    /// Offenes Meer: Der Wind macht die Wellen
     pub sea: Option<SeaDesc>,
-    /// Zuläufe und Abflüsse
     pub springs: Vec<SpringDesc>,
-    /// Punkte auf der Oberfläche von Räumen, die am Anfang anders hoch gefüllt sind als `pos`
     pub fill: Vec<Vec3>,
-    /// Nur zwischen diesen Höhen liegt dieses Wasser. Für Gewässer übereinander und unter Dächern
     pub top: Option<f32>,
     pub bottom: Option<f32>,
-    /// See einer Landschaft: Nur innerhalb dieses Ufers steht Wasser
     #[serde(skip)]
     pub shore: Option<Arc<Shore>>,
-    /// Stück eines längeren Flusses: So weit ist das Muster an seinem Anfang schon gewandert
     #[serde(skip)]
     pub begin: f32,
-    /// Teil einer Landschaft: Es rückt mit der Kamera nach und bleibt dabei dasselbe Gewässer
     #[serde(skip)]
     pub land: bool,
 }
@@ -119,15 +97,12 @@ pub struct WaterGpu {
     pub absorb: [f32; 3],
     pub speed: f32,
     pub rain: f32,
-    /// 1: Nur wo die Karte des Wasserstands diesen See zeigt
     pub bound: f32,
 }
-/// Raster des Sees unter der Kamera
 pub const GRID: u32 = 200;
 
 impl WaterDesc {
     pub fn gpu(&self, verts: u64, count: usize) -> WaterGpu {
-        // Rot verschwindet zuerst, Blaugrün reicht am weitesten
         let k = 1.6 / self.clear.max(0.05);
         let river = verts != 0;
         WaterGpu {

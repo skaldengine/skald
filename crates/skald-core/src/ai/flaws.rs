@@ -1,14 +1,10 @@
-//! Fehler in `[nav]`, die erst die fertige Szene zeigt: Türen ohne Ding, Leitern abseits des Netzes. Plätze prüft
-//! `Nav::doubt`.
 use super::Nav;
 use crate::world::World;
 use glam::Vec3;
 
 impl Nav {
-    /// Jeder Fehler als Satz für `skald check`
     pub fn flaws(&self, w: &World) -> Vec<String> {
         let mut out = vec![];
-        // Zonen können noch bringen, was jetzt fehlt
         if !w.scene.zone.is_empty() {
             return out;
         }

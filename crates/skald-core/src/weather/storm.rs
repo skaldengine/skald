@@ -1,4 +1,3 @@
-//! Gewitter: wann und wo es blitzt, wie das Licht flackert, und der Donner, der später ankommt.
 use super::{Weather, WeatherDesc};
 use crate::{
     fx::BoltDesc,
@@ -8,17 +7,13 @@ use crate::{
 use glam::Vec3;
 use skald_render::{Camera, Lamp};
 
-/// Schallgeschwindigkeit in m/s
 const SOUND: f32 = 343.0;
 const COLOR: Vec3 = Vec3::new(0.72, 0.82, 1.0);
-/// Wo er einschlägt, brennt, was brennen kann: Umkreis in Metern und wie viele Sekunden an einer Flamme er zählt
 const STRIKE: (f32, f32) = (2.5, 30.0);
 
 #[derive(Clone, Default)]
 pub struct Storm {
-    /// Sekunden bis zum nächsten Blitz, gerechnet für einen Blitz je Minute
     wait: f32,
-    /// Der letzte Blitz: Ort in der Wolke, Alter, Zeitpunkt und Stärke seiner Entladungen
     at: Vec3,
     age: f32,
     strokes: Vec<(f32, f32)>,
@@ -39,19 +34,15 @@ impl Storm {
         self.at += by;
         self.thunder.iter_mut().for_each(|t| t.pos += by);
     }
-    /// Helligkeit jetzt: jede Entladung springt auf und verlischt in Hundertsteln
     fn glow(&self) -> f32 {
         let one = |&(t, k): &(f32, f32)| if self.age < t { 0.0 } else { k * (-(self.age - t) / 0.055).exp() };
         self.strokes.iter().map(one).sum()
     }
 }
-/// Der Donner klingt aus der Wolke, aber nah genug, dass Felsen und Wände der Umgebung ihn zurückwerfen und dämpfen.
-/// Entfernung und Laufzeit stecken schon in `vol` und `after`
 fn roll(ear: Vec3, t: &Thunder, vol: f32) -> Ring {
     let to = t.pos + Vec3::Y * 900.0 - ear;
     Ring {
         pos: Some(ear + to.normalize_or(Vec3::Y) * 40.0),
-        // Kilometerlang, also breit
         size: Some(60.0),
         range: Some(500.0),
         vol: Some(vol),
@@ -81,7 +72,6 @@ impl Weather {
             w.events.push(Event::Thunder { pos: t.pos, distance: t.dist, volume: vol });
         }
     }
-    /// Meist vor dieser Kamera, selten nah. In einer Runde schaut jeder woandershin, dann irgendwo um die erste Figur
     fn aim(&mut self, w: &World, cam: &Camera) -> Vec3 {
         let r = &mut self.rng;
         let common = w.base.is_some();
@@ -91,7 +81,6 @@ impl Weather {
         let p = eye + Vec3::new(a.cos(), 0.0, a.sin()) * (700.0 + 5200.0 * r.f().powf(1.4));
         Vec3::new(p.x, w.ground(p.x, p.z), p.z)
     }
-    /// Blitz über `at`. `ground`: schlägt dort ein, sonst leuchtet nur die Wolke
     pub(super) fn strike(&mut self, w: &mut World, d: &WeatherDesc, at: Vec3, ground: bool) {
         let r = &mut self.rng;
         let high = d.top() - d.cloud_base;
@@ -120,7 +109,6 @@ impl Weather {
                 from,
                 to: at,
                 color: [26.0, 32.0, 46.0, 1.0],
-                // In der Ferne bliebe er dünner als ein Bildpunkt
                 width: (far * 0.0004).max(0.10),
                 life: t + 0.16,
                 jag: (from.y - at.y) * 0.11,
@@ -136,7 +124,6 @@ impl Weather {
         }
         w.events.push(Event::Lightning { pos: at, distance: dist, ground });
     }
-    /// Der Blitz beleuchtet das Land wie eine ferne, sehr starke Lampe
     pub fn flash_light(&self) -> Option<Lamp> {
         let k = self.storm.glow();
         (k > 0.02).then(|| Lamp {
@@ -148,7 +135,6 @@ impl Weather {
             ..Default::default()
         })
     }
-    /// Ort, Stärke und Farbe für die Wolken
     pub(super) fn flash(&self) -> ([f32; 3], f32, [f32; 3]) {
         (self.storm.at.into(), self.storm.glow(), (COLOR * 26.0).into())
     }

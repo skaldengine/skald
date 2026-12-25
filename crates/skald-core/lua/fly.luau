@@ -1,7 +1,3 @@
--- Fliegen: Knüppel, Gashebel, Klappen, Räder, eine Kamera dahinter und Anzeigen für ein Ding mit `plane = { … }`.
---   local fly = require("skald/fly")
---   local me = fly.seat(world:find("plane"), { wheels = world:vehicle("gear") })
---   function tick(dt) me:drive(dt) me:look(dt) end      -- und me:hud() in draw()
 local F = {}
 local Seat = {}
 Seat.__index = Seat
@@ -25,17 +21,14 @@ function F.seat(e, o)
     return setmetatable(s, Seat)
 end
 
--- Knüppel, Seitenruder und Hebel eines Geräts auf das Flugzeug geben
 function Seat:drive(dt)
     local e, own = self.e, self.device
     local f = e.alive and e.flight
     if not f then return end
     local function pull(name) return if has(name) then own:value(name) else 0 end
-    -- Nach vorn drücken senkt die Nase. Mit `invert` hebt sie sie
     local want = v3(clamp(own.x, -1, 1), clamp(own.y, -1, 1) * (if self.invert then 1 else -1), 0)
     want = v3(want.x, want.y, clamp(pull("rudder_right") - pull("rudder_left"), -1, 1))
     self.stick = self.stick + (want - self.stick) * (1 - math.exp(-(if own.pad then 18 else 7) * dt))
-    -- Ohne eigene Handlungen: `sprint` schiebt den Hebel vor, `jump` zieht ihn zurück
     local more, less = pull("throttle"), pull("brake")
     if not has("throttle") then more = own:value("sprint") end
     if not has("brake") then less = own:value("jump") end
@@ -43,7 +36,6 @@ function Seat:drive(dt)
     if has("flaps") and own:pressed("flaps") then self.flaps = (math.floor(self.flaps * 2 + 0.5) + 1) % 3 / 2 end
     local stop = less > 0.3 and self.lever <= 0
     e:fly({
-        -- Am Boden bremst auch der Schub
         throttle = if stop and f.grounded then -0.3 * less else self.lever,
         pitch = self.stick.y,
         roll = self.stick.x,
@@ -52,13 +44,11 @@ function Seat:drive(dt)
     })
     local w = self.wheels
     if w and w.alive then
-        -- Am Boden lenkt auch, wer rollen will
         w.steer = clamp(self.stick.z + self.stick.x, -1, 1)
         w.brake = if stop then less else 0
     end
 end
 
--- Die Kamera kommt erst nach dem Schritt an ihren Platz, wenn das Flugzeug dort ist, wo das Bild es zeigt
 local wants = {}
 local function follow(s, dt)
     local e, now, eye = s.e, s.now, s.cam
@@ -76,7 +66,6 @@ local function follow(s, dt)
         now.idle += dt
         if now.idle > 0.8 then now.look = damp(now.look, 0, 4, dt) end
     end
-    -- Senkrecht nach oben gibt es kein Links und Rechts: So steil sieht sie nie
     local d = v3(now.dir.x, clamp(now.dir.y, -0.85, 0.85), now.dir.z)
     if math.abs(d.x) + math.abs(d.z) < 0.02 then d = v3(0, d.y, -1) end
     local a = math.rad(now.look)
@@ -99,7 +88,6 @@ on_draw(function()
 end, -100)
 function Seat:look(dt) wants[self] = dt end
 function Seat:cut() self.now = {} end
--- Ein anderes Bild, wenn jemand dazukam oder ging. Das ruft `skald/players`
 function Seat:place(n, view)
     self.pane, self.cam = n, view
     self:cut()

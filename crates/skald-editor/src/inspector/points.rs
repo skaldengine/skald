@@ -1,13 +1,10 @@
-//! Listen von Punkten: eine Zeile je Punkt mit seinen Zahlen, dazu anhängen und entfernen.
 use super::{form::Change, value::tidy};
 use crate::theme::{self, ROW, icons, widgets};
 use egui::{DragValue, Sense, Ui, vec2};
 use skald_edit::{Value, json};
 
-/// Mehr Zeilen stehen in einem Kasten, durch den man rollt
 const SHOWN: usize = 8;
 
-/// `names`: was die Zahlen eines Punktes bedeuten. Zahlen dahinter, die nicht dastehen müssen, stehen mit in der Zeile
 pub fn ui(ui: &mut Ui, v: &Value, names: &'static [&'static str], same: bool) -> Option<Change> {
     let all: Vec<Value> = v.as_array().cloned().unwrap_or_default();
     let id = ui.scope_id().with("points");
@@ -50,7 +47,6 @@ pub fn ui(ui: &mut Ui, v: &Value, names: &'static [&'static str], same: bool) ->
     });
     out.map(|v| Change::All(Value::Array(v)))
 }
-/// Ein neuer Punkt geht in der Richtung der letzten beiden weiter
 fn next(all: &[Value], k: usize) -> Value {
     let n = |p: &Value, i: usize| p[i].as_f64().unwrap_or(0.0);
     let k = all.last().and_then(|p| p.as_array()).map_or(k, |p| p.len());

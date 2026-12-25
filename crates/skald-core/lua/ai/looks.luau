@@ -1,4 +1,3 @@
--- Haltung und Tod für Figuren, denen niemand ein Skript schreibt: clips = { calm, combat, hurt, death }
 local mind = require("skald/ai/mind")
 
 on("ai:level", function(ev)
@@ -26,6 +25,5 @@ local function fall(e, o)
 end
 on("death", function(ev) fall(ev.f.e, { hold = true, fade = 0.08 }) end)
 on("died", function(ev) fall(ev.who, { hold = true, fade = 0.08 }) end)
--- Aus einem Spielstand: Er lag schon da
 on("ai:fallen", function(ev) fall(ev.who, { hold = true, fade = 0, speed = 50 }) end)
 return true

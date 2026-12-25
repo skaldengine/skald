@@ -1,10 +1,8 @@
-//! Verkehr in der Welt: Autos auf ihren Spuren, vor einem Hindernis, beim Zusammenstoß und in fremder Hand.
 mod hilfe;
 
 use hilfe::{game, run};
 use skald_core::script::Game;
 
-/// Zwei Straßen über Kreuz auf einer Platte, mit einer Ampel in der Mitte
 const SCENE: &str = r#"
 preload = ["gt"]
 [camera]
@@ -32,7 +30,6 @@ points = [[0, 0, -300], [0, 0, 300]]
 name = "middle"
 rule = "lights"
 "#;
-/// Was alle Prüfungen fragen
 const ASK: &str = r#"
 traffic = world:traffic()
 function worst()
@@ -76,14 +73,12 @@ fn cars_keep_to_their_lanes_and_away_from_each_other() {
         run(&mut g, &a, 60);
         fast = fast.max(get(&mut g, "return fastest()"));
         let off = get(&mut g, "return off()");
-        // An der Kreuzung liegt die nächste Spur ein paar Meter weit weg
         assert!(off < 9.0, "{off} m from the nearest lane");
     }
     assert!(fast > 8.0, "{fast}");
     assert_eq!(get(&mut g, "return worst()"), 0.0, "somebody crashed");
 }
 
-/// Ein parkendes Auto auf der Spur: Alle warten oder fahren vorbei, keiner fährt auf
 #[test]
 fn a_parked_car_is_passed_and_not_hit() {
     let script = r#"
@@ -107,7 +102,6 @@ fn a_parked_car_is_passed_and_not_hit() {
     assert!(get(&mut g, "return most") > 0.0, "nobody got past it");
 }
 
-/// Wer in eines hineinrast, trifft ein echtes Auto. Danach sind es immer noch so viele
 #[test]
 fn a_crash_is_a_real_one() {
     let script = r#"
@@ -135,7 +129,6 @@ fn a_crash_is_a_real_one() {
     assert_eq!(get(&mut g, "return traffic.count"), 16.0);
 }
 
-/// Ein Weg um die Ecke, und ein Auto, das ab jetzt dem Skript gehört
 #[test]
 fn a_script_finds_its_way_and_takes_a_car() {
     let script = r#"
@@ -153,7 +146,6 @@ fn a_script_finds_its_way_and_takes_a_car() {
     assert_eq!(g.eval("return take()").unwrap(), "true false false");
     run(&mut g, &a, 60 * 3);
     assert_eq!(g.eval("return there(), mine.car ~= nil, traffic.count").unwrap(), "false true 16");
-    // Rot, Grün und wieder von vorn: Quer dazu ist es nie dasselbe Grün
     let both = "local a, b = traffic:light(v3(-20, 0, 2), v3(1, 0, 0)), traffic:light(v3(-2, 0, -20), v3(0, 0, 1)) \
                 return a == \"green\" and b == \"green\"";
     for t in 0..40 {

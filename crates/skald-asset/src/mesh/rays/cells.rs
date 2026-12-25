@@ -1,5 +1,3 @@
-//! Netz in Zellen schneiden, alle Stufen an denselben Ebenen. Dreiecke auf einer Grenze werden zerteilt: Es fehlt
-//! nirgends etwas, und nichts ragt in die Nachbarzelle.
 use crate::mesh::{Vertex, pack_normal, unpack_normal};
 use glam::Vec3;
 
@@ -8,26 +6,20 @@ pub struct Tri {
     pub v: [u32; 3],
     pub m: u32,
 }
-/// So viele Dreiecke haben auch ohne gemeinsame Ecken nie mehr als 65.536
 const SAFE: usize = 65536 / 3;
 
 pub struct Cells<'a> {
-    /// Schnittpunkte kommen hinten dazu
     pub verts: &'a mut Vec<Vertex>,
-    /// Näher an der Ebene zählt als darauf
     pub eps: f32,
     pub most: usize,
-    /// Je Zelle ihre Dreiecke in jeder Stufe
     pub out: Vec<Vec<Vec<Tri>>>,
 }
 
 impl Cells<'_> {
     pub fn split(&mut self, levels: Vec<Vec<Tri>>, depth: u32) {
-        // Meist entscheidet die feinste Stufe. Die gröberen können in einer Zelle aber auch mehr Dreiecke haben
         let full = levels.iter().find(|l| l.len() > self.most).filter(|_| depth < 32);
         let plane = full.and_then(|l| self.plane(l));
         let Some((axis, at)) = plane else {
-            // Alles auf einem Fleck: Dann eben nach der Reihe, sonst passen die Nummern nicht in 16 Bit
             if levels.iter().any(|l| l.len() > SAFE) {
                 let half = |l: &Vec<Tri>| (l[..l.len() / 2].to_vec(), l[l.len() / 2..].to_vec());
                 let (a, b) = levels.iter().map(half).unzip();
@@ -52,7 +44,6 @@ impl Cells<'_> {
         self.split(a, depth + 1);
         self.split(b, depth + 1);
     }
-    /// Quer zur längsten Seite durch die Mitte der Dreiecke
     fn plane(&self, tris: &[Tri]) -> Option<(usize, f32)> {
         let mid = |t: &Tri| t.v.map(|i| Vec3::from(self.verts[i as usize].pos)).iter().sum::<Vec3>() / 3.0;
         let (lo, hi) = tris.iter().map(mid).fold((Vec3::MAX, Vec3::MIN), |(l, h), p| (l.min(p), h.max(p)));
@@ -95,7 +86,6 @@ impl Cells<'_> {
                 b.push(i);
             }
             if x * y < 0.0 {
-                // Beide Nachbarn an dieser Kante bekommen dieselbe Ecke
                 let key = (i.min(j), i.max(j));
                 let n = *cuts.entry(key).or_insert_with(|| {
                     let (p, q) = (self.verts[key.0 as usize], self.verts[key.1 as usize]);

@@ -1,7 +1,3 @@
-//! Vorrat an Oberflächen aus Rechenregeln: Ziegel, Asphalt, Rost, Leder und vieles mehr, ohne Vorlagen, ohne Lizenzen.
-//! `skald material new wall --like brick` schreibt eine davon als gewöhnlichen Textursatz ins Spiel. Jede Regel steht in
-//! einer Datei nach Themen und nimmt nur ein [`Look`]: gleicher Wunsch, gleiches Bild, auf jedem Rechner. `stock` ist die
-//! Liste, `age` legt über jede Form, was sie erlebt hat.
 mod age;
 mod bare;
 mod cloth;
@@ -32,15 +28,11 @@ pub use stock::{ALL, Preset, find};
 use glam::Vec3;
 use skald_asset::make::Tile;
 
-/// Was der Besteller wünscht
 #[derive(Clone, Copy, Debug)]
 pub struct Look {
-    /// Kante des Bildes in Punkten
     pub px: usize,
     pub seed: u32,
-    /// Abnutzung: 0 = neu, 1 = am Ende
     pub wear: f32,
-    /// Hauptfarbe, linear. Ohne Angabe die übliche
     pub color: Option<Vec3>,
 }
 impl Default for Look {
@@ -75,8 +67,6 @@ mod tests {
             }
         }
     }
-    /// Links und rechts, oben und unten müssen aneinander passen: Der Sprung über den Rand ist nicht größer als der an
-    /// der stärksten Linie im Bild. Fugen und Stufen dürfen auf dem Rand liegen, neue Kanten nicht
     #[test]
     fn every_surface_tiles() {
         for p in ALL {
@@ -84,7 +74,6 @@ mod tests {
             let s = p.surface(&Look { px: n, ..Default::default() });
             let step = |a: usize, b: usize| (s.px[a].col - s.px[b].col).length() + (s.px[a].h - s.px[b].h).abs() * 0.3;
             let next = |i: usize| (i + 1) % n;
-            // Summe aller Sprünge von einer Spalte (Zeile) zur nächsten, die letzte ist die über den Rand
             let across: Vec<f32> = (0..n).map(|x| (0..n).map(|y| step(y * n + x, y * n + next(x))).sum()).collect();
             let down: Vec<f32> = (0..n).map(|y| (0..n).map(|x| step(y * n + x, next(y) * n + x)).sum()).collect();
             for (way, v) in [("left to right", across), ("top to bottom", down)] {
@@ -93,7 +82,6 @@ mod tests {
             }
         }
     }
-    /// Wer in der Anleitung sucht, muss alles finden
     #[test]
     fn every_surface_is_documented() {
         let page = include_str!("../../../docs/en/materials.md");

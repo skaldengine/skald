@@ -1,4 +1,3 @@
-//! Wer weitermacht, wenn der Server geht.
 use skald_net::{
     bits::{Bad, Got, Reader, Writer},
     directory::{read_addr, write_addr},
@@ -6,7 +5,6 @@ use skald_net::{
 };
 use std::net::SocketAddr;
 
-/// Der Nachfolger, so wie ihn alle kennen
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Heir {
     pub seat: usize,
@@ -23,7 +21,6 @@ impl Heir {
         Ok(Self { seat: r.get(6)? as usize, at: read_addr(r)?, key: key(r)? })
     }
 }
-/// Jemand, der dann zu ihm kommt. Mit dem Geheimnis bekommt er seinen Platz wieder
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Peer {
     pub seat: usize,

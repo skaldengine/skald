@@ -1,5 +1,3 @@
-//! Lampen einer 2D-Szene: dieselben Beschreibungen wie in 3D, nur dass die dritte Zahl von `pos` die Höhe vor der Ebene
-//! ist.
 use super::{Plane, angle};
 use crate::{
     scene::{Kind, LightDesc},
@@ -8,11 +6,9 @@ use crate::{
 use glam::{Quat, Vec2, Vec3};
 use skald_render::{G_SHADOW, G_SUN, GlimGpu};
 
-/// Ohne Angabe: so stark und so hoch vor der Ebene
 const POWER: f32 = 1.5;
 const HIGH: f32 = 1.0;
 
-/// `at`: Mitte des Bildes, `half`: halbe sichtbare Fläche
 pub(super) fn glims(w: &World, p: &Plane, at: Vec2, half: Vec2) -> Vec<GlimGpu> {
     let t = w.clock();
     let mut out = vec![];
@@ -50,7 +46,6 @@ pub(super) fn glims(w: &World, p: &Plane, at: Vec2, half: Vec2) -> Vec<GlimGpu> 
     }
     out
 }
-/// `k`: eigene Zahl für ihr Flackern
 fn glim(l: &LightDesc, pos: Vec3, rot: Quat, t: f32, k: f32, at: Vec2) -> GlimGpu {
     let mut gain = 1.0 + l.flicker * ((t * 11.0 + k).sin() * 0.6 + (t * 23.0 + k * 2.0).sin() * 0.4);
     let mut p = pos;
@@ -58,7 +53,6 @@ fn glim(l: &LightDesc, pos: Vec3, rot: Quat, t: f32, k: f32, at: Vec2) -> GlimGp
         gain *= c.at(t, k);
         p += c.sway(t, k);
     }
-    // `light()` rechnet mit der Stärke für 3D, wenn keine dasteht
     let known = if l.power.is_none() && l.kind != Kind::Mesh { POWER / l.strength() } else { 1.0 };
     let dir = l.target.map_or(rot * l.dir, |t| t - pos).truncate().normalize_or(Vec2::NEG_Y);
     let cone = l.cone().map_or([-2.0; 2], |c| c.map(|d| d.to_radians().cos()));
@@ -74,10 +68,8 @@ fn glim(l: &LightDesc, pos: Vec3, rot: Quat, t: f32, k: f32, at: Vec2) -> GlimGp
     }
 }
 
-/// So weit außerhalb des Bildes wirft noch etwas seinen Schatten hinein, wie in shaders/flat_light.slang
 const REACH: f32 = 14.0;
 
-/// Kanten für die Schatten: Umrisse der Karten und Körper mit `shadow`
 pub(super) fn walls(w: &World, p: &Plane, at: Vec2, half: Vec2) -> Vec<[f32; 4]> {
     let near = |a: Vec2, b: Vec2| {
         let (lo, hi) = (a.min(b) - at, a.max(b) - at);
@@ -100,7 +92,6 @@ pub(super) fn walls(w: &World, p: &Plane, at: Vec2, half: Vec2) -> Vec<[f32; 4]>
     }
     out
 }
-/// Dreiecke der festen Flächen, die zu sehen sind
 pub(super) fn mass(p: &Plane, at: Vec2, half: Vec2) -> Vec<[f32; 2]> {
     let seen = |t: &&[Vec2]| {
         let (lo, hi) = (t[0].min(t[1]).min(t[2]) - at, t[0].max(t[1]).max(t[2]) - at);

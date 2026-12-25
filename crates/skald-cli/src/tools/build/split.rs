@@ -1,4 +1,3 @@
-//! In welches Paket eine Datei kommt.
 use super::items::{mesh, set, sky, source};
 use anyhow::Result;
 use skald_core::{
@@ -8,10 +7,8 @@ use skald_core::{
 use std::collections::BTreeMap;
 
 pub const BASE: &str = "base";
-/// Welche Szene diese Datei braucht, `None` = mehrere
 type Users = BTreeMap<String, Option<String>>;
 
-/// Name des Pakets → sein Inhalt. `base` steht immer vorn.
 pub fn split(a: &Assets, way: Split, items: Vec<Item>) -> Result<Vec<(String, Vec<Item>)>> {
     let users = if way == Split::Scenes { users(a)? } else { Users::new() };
     let mut v: Vec<(String, Vec<Item>)> = vec![(BASE.into(), vec![])];
@@ -32,7 +29,6 @@ pub fn split(a: &Assets, way: Split, items: Vec<Item>) -> Result<Vec<(String, Ve
     Ok(v)
 }
 fn kind(path: &str) -> &'static str {
-    // Schrift und Rauschen gehören zu jedem Start
     if path.starts_with("cache/cooked/sounds/") {
         "sounds"
     } else if path.ends_with(".skm") {
@@ -52,7 +48,6 @@ fn users(a: &Assets) -> Result<Users> {
             u.entry(f).and_modify(|x| *x = None).or_insert_with(|| Some(s.clone()));
         }
     }
-    // Ohne eigene Höhenkarte gilt die des Spiels
     u.remove(&source(&a.info.height));
     Ok(u)
 }

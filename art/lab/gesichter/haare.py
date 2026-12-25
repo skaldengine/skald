@@ -1,6 +1,3 @@
-"""Bart, Brauen, Wimpern und Haarkranz als schmale Karten, die auf der Haut wachsen, fallen und Büschel bilden.
-Maße wie in kopf.py. Jede Karte merkt sich die Ecke der Haut unter ihrer Wurzel: Mit ihr bewegt sie sich."""
-
 import numpy as np
 from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
 from scipy.spatial import cKDTree
@@ -27,7 +24,6 @@ class Haut:
         s.nr = np.flatnonzero(aussen)
 
     def saat(s, dichte, je_cm2):
-        """Zufällige Wurzeln, wo dichte(Orte, Normalen) groß ist"""
         w = s.flaeche * dichte(s.mitte, s.n[s.t[:, 0]])
         n = int(w.sum() * je_cm2)
         i = rng.choice(len(w), n, p=w / w.sum())
@@ -38,7 +34,6 @@ class Haut:
         return mix(s.p), eins(mix(s.n)), s.t[i, g.argmax(1)]
 
     def hinaus(s, q, abstand):
-        """Punkte, die in der Haut stecken, davor setzen"""
         d, i = s.baum.query(q)
         i = s.nr[i]
         tief = ((q - s.p[i]) * s.n[i]).sum(1)
@@ -49,7 +44,6 @@ class Haut:
 def wachsen(
     h, p, n, kamm, lang, glieder=9, steif=0.75, fall=0.25, kraus=0.15, bueschel=0.6, je=14, start=0.35, dick=0.12
 ):
-    """Linien (N, glieder+1, 3). kamm: Richtung je Wurzel, fall: Schwerkraft, je: Haarkarten je Büschel"""
     l = (lang / glieder)[:, None]
     d = eins(n * start + kamm * (1 - start))
     q, out = p.copy(), [p]
@@ -62,7 +56,6 @@ def wachsen(
         q = h.hinaus(q, dick * (0.6 + t))
         out.append(q)
     out = np.stack(out, 1)
-    # Büschel: Nachbarn laufen zur Spitze hin zusammen
     fuehrer = rng.choice(len(p), max(1, len(p) // je), replace=False)
     f = fuehrer[cKDTree(p[fuehrer]).query(p)[1]]
     t = np.linspace(0, 1, glieder + 1)[None, :, None]
@@ -71,7 +64,6 @@ def wachsen(
 
 
 def karten(h, linien, wurzel, n, breit, spalten=range(7), dreh=0.6, spitz=0.30, voll=None):
-    """Bänder aus den Linien: Ort, Normale, UV, Farbe (Verdeckung, 0, Zufall, 0), Dreiecke, Wurzelecke"""
     N, G = linien.shape[:2]
     d = eins(np.gradient(linien, axis=1))
     aus = eins(linien - linien.mean((0, 1)) * [1, 0.6, 1])
@@ -117,7 +109,6 @@ def richtung(p, x, y, z):
 
 
 def einzelne(h, wo, je_cm2, kamm, lang):
-    """Haare, die sich keinem Büschel fügen: je eines auf einer hauchdünnen Karte"""
     p, n, w = h.saat(wo, je_cm2)
     k = eins(richtung(p, *kamm) + rng.normal(0, 0.16, (len(p), 3)))
     l = wachsen(h, p, n, k, rng.uniform(*lang, len(p)), 7, 0.8, 0.4, 0.45, 0.35, 12, 0.3, 0.2)
@@ -127,7 +118,6 @@ def einzelne(h, wo, je_cm2, kamm, lang):
 def bart(h):
     def wo(p, n):
         x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]
-        # Obere Kante von den Koteletten zum Mundwinkel, unten bis an den Hals
         kante = np.interp(x, [0, 2.4, 3.2, 5.0, 6.4, 7.1, 7.6], [-4.95, -4.8, -3.3, -2.6, -0.9, 2.2, 3.4])
         a = weich((kante - y) / 0.55) * weich((y + 9.6) / 1.2) * (z > 1.9 - 0.25 * np.clip(-y - 2, 0, 9)) * (z > -0.5)
         ohr = (x > 7.3) & (z < 2.6)
@@ -159,8 +149,6 @@ def schnurrbart(h):
 
 
 def fliege(h):
-    """Haare unter der Unterlippe"""
-
     def wo(p, n):
         return np.exp(-(((np.abs(p[:, 0])) / 1.3) ** 4)) * (p[:, 1] < -4.75) * (p[:, 1] > -5.6) * (p[:, 2] > 8.5)
 
@@ -187,11 +175,9 @@ def brauen(h):
 
 
 def kranz(h):
-    """Haarkranz um die Glatze, hinter den Ohren und im Nacken"""
-
     def wo(p, n):
         x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]
-        winkel = np.degrees(np.arctan2(x, -(z + 0.5)))  # 0 = hinten, 90 = Seite
+        winkel = np.degrees(np.arctan2(x, -(z + 0.5)))
         oben = np.interp(winkel, [0, 50, 85, 105, 118], [7.4, 7.0, 5.9, 5.2, 4.4])
         unten = np.interp(winkel, [0, 50, 80, 95, 118], [-5.4, -5.0, 3.4, 3.8, 2.0])
         ohr = ((x > 7.55) & (y < 3.9) & (z > -2.2) & (z < 2.8)) | ((z > 0.2) & (y < 4.6))
@@ -206,14 +192,13 @@ def kranz(h):
 
 
 def wimpern(k):
-    """Einzelne Wimpern entlang der Wimpernbögen von ICT-FaceKit. wurzel zählt hier in `rest`"""
     H, r, t, uv = 14062, k["rest"], k["rest_t"], k["rest_uv"]
     out = []
     for a, b, s in ((25351 - H, 26035 - H, "l"), (26035 - H, 26719 - H, "r")):
         m = ((t >= a) & (t < b)).all(1)
         T, U = t[m] - a, uv[m]
         eltern = np.arange(b - a)
-        for _ in range(60):  # Zusammenhang
+        for _ in range(60):
             for i in range(3):
                 j = T[:, (i + 1) % 3]
                 lo = np.minimum(eltern[T[:, i]], eltern[j])
@@ -227,7 +212,7 @@ def wimpern(k):
             d = np.linalg.norm(p - MITTE[s], axis=1)
             u = (u - u.min(0)) / np.ptp(u, axis=0).clip(1e-6)
             c = [np.corrcoef(u[:, j], d)[0, 1] for j in (0, 1)]
-            q = int(np.abs(c[1]) > np.abs(c[0]))  # Achse von der Wurzel zur Spitze
+            q = int(np.abs(c[1]) > np.abs(c[0]))
             v = np.stack([u[:, 1 - q], u[:, q] if c[q] > 0 else 1 - u[:, q]], 1)
             lin, nah = LinearNDInterpolator(v, p), NearestNDInterpolator(v, i)
             oben = p[:, 1].mean() > MITTE[s][1] - 0.15

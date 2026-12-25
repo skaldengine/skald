@@ -1,4 +1,3 @@
-//! Die Bilder des Fensters: anlegen und bei neuer Größe ersetzen.
 mod acquire;
 mod pacer;
 mod surface;
@@ -12,20 +11,14 @@ use ash::{khr, vk};
 use parking_lot::Mutex;
 use std::sync::{Arc, atomic::AtomicU32};
 
-/// Mehr, als je zugleich geholt und noch nicht verbraucht sind
 const SEMS: usize = 8;
 
-/// Wie Bilder auf den Bildschirm warten
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum Sync {
-    /// Jedes Bild wartet auf den Bildschirm
     #[default]
     On,
-    /// Wie `On`, aber ein verspätetes Bild erscheint sofort
     Adaptive,
-    /// Ungebremst rechnen, zeigen, was zuletzt fertig wurde
     Fast,
-    /// Sofort zeigen, auch mitten im Bildaufbau
     Off,
 }
 impl Sync {
@@ -39,12 +32,9 @@ impl Sync {
         }
     }
 }
-/// Farbraum eines Bildschirms mit hohem Kontrast
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum HdrSpace {
-    /// Linear, 1.0 = 80 cd/m²
     Linear = 1,
-    /// Rec. 2020 mit der Kurve PQ
     Pq = 2,
 }
 
@@ -57,18 +47,14 @@ pub struct Swapchain {
     pub(crate) raw: vk::SwapchainKHR,
     pub images: Vec<Image>,
     pub(crate) done: Vec<vk::Semaphore>,
-    /// Meldungen, dass ein geholtes Bild frei ist, reihum
     sems: Vec<vk::Semaphore>,
     turn: AtomicU32,
     early: Mutex<Option<Shot>>,
     pub(crate) lock: Arc<Mutex<()>>,
-    /// Je gezeichnetem Bild zwei zeigen, siehe [`Self::twice`]
     pub(crate) pacer: Option<Pacer>,
     pub sync: Sync,
-    /// HDR, falls der Bildschirm es gerade kann. Gilt ab dem nächsten [`Self::resize`]
     pub want_hdr: bool,
     pub hdr: Option<HdrSpace>,
-    /// Kann der Bildschirm gerade HDR?
     pub can_hdr: bool,
 }
 
@@ -106,7 +92,6 @@ impl Swapchain {
         Ok(s)
     }
 
-    /// Platz für zwei Bilder je gezeichnetem Bild schaffen oder aufgeben. Rückgabe: ob es sie jetzt gibt
     pub fn twice(&mut self, on: bool) -> Result<bool> {
         let on = on && self.side().is_some();
         if on != self.pacer.is_some() {
@@ -118,15 +103,12 @@ impl Swapchain {
     pub fn shows_twice(&self) -> bool {
         self.pacer.is_some()
     }
-    /// Abstände der seit dem letzten Aufruf gezeigten Bilder (ms). Leer, solange es keine errechneten gibt
     pub fn gaps(&self) -> Vec<f32> {
         self.pacer.as_ref().map(Pacer::gaps).unwrap_or_default()
     }
-    /// Warten, bis alles vor dem letzten Bild angezeigt ist
     pub fn catch_up(&self) {
         self.pacer.iter().for_each(Pacer::catch_up);
     }
-    /// Die zweite Warteschlange, falls sie in dieses Fenster zeigen darf
     fn side(&self) -> Option<(vk::Queue, u32)> {
         let (g, s) = (&self.gpu, self.gpu.side.as_ref()?);
         let may = unsafe { self.sl.get_physical_device_surface_support(g.phys, s.family, self.surface) };
@@ -137,7 +119,6 @@ impl Swapchain {
         self.build(size, twice)
     }
     fn build(&mut self, size: (u32, u32), twice: bool) -> Result<()> {
-        // Erst zu Ende zeigen, was noch unterwegs ist
         self.pacer = None;
         *self.early.lock() = None;
         let side = self.side().filter(|_| twice);
@@ -151,7 +132,6 @@ impl Swapchain {
             self.can_hdr = wide.is_some();
             let wide = wide.filter(|_| self.want_hdr);
             self.hdr = wide.map(|w| w.1);
-            // UNORM: die Tonkurve schreibt bereits sRGB-kodiert.
             let plain = |f: &&vk::SurfaceFormatKHR| {
                 matches!(f.format, vk::Format::B8G8R8A8_UNORM | vk::Format::R8G8B8A8_UNORM)
                     && f.color_space == vk::ColorSpaceKHR::SRGB_NONLINEAR
@@ -169,13 +149,11 @@ impl Swapchain {
                 return Ok(());
             }
             let mode = *self.sync.modes().iter().find(|m| modes.contains(m)).unwrap_or(&vk::PresentModeKHR::FIFO);
-            // Undurchsichtig, wo es das gibt. Sonst das Erste, was der Treiber kann: Das Bild ist überall deckend
             use vk::CompositeAlphaFlagsKHR as Alpha;
             let opaque = [Alpha::OPAQUE, Alpha::INHERIT, Alpha::PRE_MULTIPLIED, Alpha::POST_MULTIPLIED];
             let opaque = opaque.into_iter().find(|a| caps.supported_composite_alpha.contains(*a));
             let max = if caps.max_image_count == 0 { 8 } else { caps.max_image_count };
             let old = self.raw;
-            // Eins ist zu sehen, je zwei gehören zum vorigen und zum nächsten gezeichneten Bild
             let count = if twice { (caps.min_image_count + 3).max(5) } else { (caps.min_image_count + 1).max(3) };
             let (sharing, families) = if twice {
                 (vk::SharingMode::CONCURRENT, &families[..])
@@ -247,7 +225,6 @@ impl Swapchain {
     }
 }
 
-/// Bestes Format für HDR, das der Bildschirm in diesem Moment anbietet
 fn hdr_format(all: &[vk::SurfaceFormatKHR]) -> Option<(vk::SurfaceFormatKHR, HdrSpace)> {
     use vk::{ColorSpaceKHR as C, Format as F};
     let find = |f: F, c: C| all.iter().find(|x| x.format == f && x.color_space == c).copied();

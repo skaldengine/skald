@@ -1,4 +1,3 @@
-//! Oben im Panel: die Datei, und welche Figur sie vormacht. Wer eine Figur wählt, bekommt ihre Datei.
 use crate::{
     editor::Cx,
     graph::sheet::choose,
@@ -6,10 +5,8 @@ use crate::{
 };
 use egui::{ComboBox, RichText, Ui};
 
-/// Wer welche Datei in `anims/` benutzt
 #[derive(Default)]
 pub struct Cast {
-    /// Stand des Textes und dessen, was davon schon ankam
     seen: Option<(u64, u64)>,
     all: Vec<One>,
 }
@@ -25,7 +22,6 @@ fn read(cx: &mut Cx) {
     let p = &cx.ed.docs.p;
     let one = |name: &String| {
         let file = format!("characters/{name}.toml");
-        // Offene Texte sind neuer als das, was die Welt kennt
         let t: toml::Table = match p.text(&file) {
             Some(t) => toml::from_str(&t).ok()?,
             None => l.a.toml(&file).ok()?,

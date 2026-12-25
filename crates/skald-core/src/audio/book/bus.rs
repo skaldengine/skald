@@ -1,4 +1,3 @@
-//! `[bus]` und `[snapshot]`: das Mischpult und seine gespeicherten Stellungen.
 use anyhow::{Context, Result, bail};
 use serde::Deserialize;
 use skald_sound::{
@@ -12,13 +11,11 @@ use std::collections::BTreeMap;
 #[serde(default, deny_unknown_fields)]
 pub struct BusToml {
     pub volume: Option<f32>,
-    /// Bus, in den dieser mündet
     pub parent: Option<String>,
     pub eq: Vec<EqDesc>,
     pub compress: Option<Squeeze>,
     pub duck: Vec<DuckToml>,
 }
-/// Leiser, solange `by` spielt
 #[derive(Clone, Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct DuckToml {
@@ -59,7 +56,6 @@ impl Default for SnapBus {
 #[serde(default, deny_unknown_fields)]
 pub struct Snapshot {
     pub bus: BTreeMap<String, SnapBus>,
-    /// Übergang in Sekunden
     pub fade: f32,
 }
 impl Default for Snapshot {
@@ -67,7 +63,6 @@ impl Default for Snapshot {
         Self { bus: BTreeMap::new(), fade: 0.5 }
     }
 }
-/// Name, Eltern, dB, was mit `slow` und `water` dumpf wird
 const BUILT_IN: [(&str, &str, bool); 6] = [
     ("space", "master", true),
     ("effects", "master", true),
@@ -76,7 +71,6 @@ const BUILT_IN: [(&str, &str, bool); 6] = [
     ("music", "master", false),
     ("interface", "master", false),
 ];
-/// Das ganze Pult, Eltern vor Kindern
 #[derive(Clone, Debug, Default)]
 pub struct Desk {
     pub buses: Vec<BusDesc>,
@@ -96,7 +90,6 @@ impl Desk {
         }
         let master = own.remove("master").unwrap_or_default();
         let space = own.remove("space").unwrap_or_default();
-        // Der Raumklang sammelt von allen anderen, er steht deshalb gleich hinter dem Ausgang
         let mut order = vec![("master".to_string(), master), ("space".to_string(), space)];
         while !own.is_empty() {
             let ready: Vec<String> = own

@@ -1,4 +1,3 @@
-//! `[fire]`: Feuer. Lampen stehen in `lamp`, Dunst in `mist`.
 use crate::lamp::bits;
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
@@ -8,32 +7,20 @@ use serde::{Deserialize, Serialize};
 pub struct FireDesc {
     pub pos: Vec3,
     pub scale: f32,
-    /// Breite und Höhe der Flamme, beides mal `scale`
     pub wide: f32,
     pub tall: f32,
-    /// Form: 0 = wie aufgenommen, 1 = läuft oben spitz zu
     pub taper: f32,
-    /// So weit bläst Wind sie zur Seite, je Meter Höhe, in x und z der Welt. Sie bleibt so lang, wie sie ist
     pub lean: [f32; 2],
-    /// Eigene Aufnahme aus `volumes/<name>.vol`, leer = die der Engine
     pub volume: String,
-    /// Helligkeit der Flamme. Ohne Angabe folgt sie aus `power`
     #[serde(skip_serializing_if = "Option::is_none")]
     pub bright: Option<f32>,
-    /// [1,1,1] = echte Flammenfarbe, sonst Geisterfeuer in dieser Farbe
     pub tint: [f32; 3],
-    /// Leuchtkraft, 0 = aus
     pub power: f32,
-    /// Farbe des Lichts. Ohne Angabe folgt sie aus `tint`
     #[serde(skip_serializing_if = "Option::is_none")]
     pub color: Option<[f32; 3]>,
-    /// So hoch über `pos` sitzt es, mal `scale` und `tall`
     pub light_at: f32,
-    /// So weit reicht das Licht, in Metern
     pub range: f32,
-    /// Wie sehr es den Nebel erhellt, 1 = wie alles andere
     pub fog: f32,
-    /// Welche Lichtkanäle es erhellt, leer = alle
     pub channels: Vec<u8>,
 }
 impl Default for FireDesc {
@@ -58,14 +45,12 @@ impl Default for FireDesc {
     }
 }
 impl FireDesc {
-    /// So hell ist die Flamme selbst, 0 bis 1 und darüber
     pub fn heat(&self) -> f32 {
         self.bright.unwrap_or((self.power / 6.0).min(1.0)).max(0.0)
     }
     pub fn mask(&self) -> u8 {
         if self.channels.is_empty() { u8::MAX } else { bits(&self.channels) }
     }
-    /// Farbe des Lichts, das sie wirft
     pub fn light(&self) -> [f32; 3] {
         self.color.unwrap_or(if self.tint == [1.0; 3] { [1.0, 0.42, 0.12] } else { self.tint })
     }

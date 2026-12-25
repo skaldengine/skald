@@ -1,7 +1,5 @@
-# Luau und die anderen C++-Teile sonst mit allen inneren Prüfungen: langsamer, und jede Prüfung nennt den Pfad der Quelldatei
 [env]
 CFLAGS = "-DNDEBUG"
 CXXFLAGS = "-DNDEBUG"
-# Der Binder von Rust selbst: schneller als der von Microsoft, liegt jeder Installation mit rustup bei
 [target.x86_64-pc-windows-msvc]
 linker = "rust-lld"

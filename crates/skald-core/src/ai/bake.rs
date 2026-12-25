@@ -1,30 +1,23 @@
-//! Kacheln bauen, auf welchem Thread auch immer: Abzug der Welt nehmen, Zutaten sammeln, nachsehen, ob es das Ergebnis
-//! schon gibt.
 use crate::{assets::Height, phys::Rock, world::Grove};
 use glam::{Vec2, Vec3, Vec3Swizzles};
 use skald_nav::{Body, Key, Mark, Raster, Shape, Site, Tile};
 use skald_render::{WaterDesc, WaterSet};
 use std::{collections::BTreeMap, sync::Arc};
 
-/// Früher gebaute Kacheln nach ihrem Inhalt
 pub(super) type Store = BTreeMap<u128, Arc<Tile>>;
 
-/// Abzug der Welt, aus dem Kacheln entstehen
 #[derive(Clone)]
 pub(super) struct Quarry {
     pub rocks: Vec<Rock>,
     pub height: Option<Arc<Height>>,
     pub water: Arc<WaterSet>,
-    /// Bäume, Felsen und Wasser einer Landschaft, auch wo gerade niemand ist
     pub grove: Option<Grove>,
     pub marks: Arc<Vec<Mark>>,
     pub bodies: Arc<Vec<Body>>,
     pub raster: Raster,
     pub store: Arc<Store>,
 }
-/// Auftrag: Netz, Kachel und der Inhalt, den sie bisher hatte
 pub(super) type Want = (usize, (i32, i32), u128);
-/// Fertig: Netz, Inhalt, Kachel. Fehlt sie, hat sich nichts geändert.
 pub(super) type Made = (usize, u128, Option<Arc<Tile>>);
 
 impl Quarry {
@@ -41,7 +34,6 @@ impl Quarry {
             .filter(|r| r.low.x <= high.x && r.high.x >= low.x && r.low.z <= high.z && r.high.z >= low.z)
             .map(|r| {
                 let mut tris = vec![];
-                // Eine Kugel um den Ursprung hat keine unendlichen Ecken, der Quader schon
                 r.tris(low.with_y(r.low.y - 1.0), high.with_y(r.high.y + 1.0), &mut tris);
                 Shape { tris }
             })
@@ -72,10 +64,8 @@ impl Quarry {
         };
         (net, key, Some(self.store.get(&key).cloned().unwrap_or_else(build)))
     }
-    /// Das Wasser einer Landschaft liegt nur um die Kamera, das Netz braucht es überall
     fn wet(&self, x: f32, z: f32) -> Option<f32> {
         let land = self.grove.as_ref().and_then(|g| g.country.land.water(Vec2::new(x, z)));
-        // Die Karte kennt es auch, mit etwas breiterem Ufer und nur bei der Kamera: Davon darf keine Kachel abhängen
         let own = |w: &&WaterDesc| self.grove.is_some() && w.land;
         let scene = || {
             let level = self.water.at(x, z)?.y;

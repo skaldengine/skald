@@ -1,5 +1,3 @@
-//! Himmel und Wetter: Tabellen der Luft, Wolken, Schutz unter Dächern, Regen, Sterne. Nichts davon belegt Speicher,
-//! bevor eine Szene es braucht.
 mod clouds;
 mod data;
 mod luts;
@@ -21,7 +19,6 @@ pub struct Weather {
     rain: rain::Rain,
     stars: stars::Stars,
     soil: Option<(Arc<Soil>, Image)>,
-    /// `Quality::weather`
     pub fine: f32,
 }
 impl Weather {
@@ -37,7 +34,6 @@ impl Weather {
         }
     }
 
-    /// Bilder anlegen, die diese Szene braucht. `out`: Größe der Ausgabe
     pub fn prepare(&mut self, gpu: &Arc<Gpu>, a: &AirView, out: [u32; 2]) -> Result<()> {
         if a.gpu.on & AIR_SKY != 0 {
             self.luts.prepare(gpu)?;
@@ -62,7 +58,6 @@ impl Weather {
         self.roof.shift(by);
     }
 
-    /// Vor allem anderen: Luft, Rauschen, Wolkenschatten, Wolken ringsum
     pub fn before(&mut self, cmd: &mut Cmd, x: &Ctx) {
         let on = x.v.air.gpu.on;
         if on & AIR_SKY != 0 {
@@ -72,13 +67,11 @@ impl Weather {
             cmd.scope("cloud maps", |cmd| self.clouds.maps(cmd, x));
         }
     }
-    /// Sobald der Himmel ringsum steht: sein Licht ausmessen
     pub fn ambient(&self, cmd: &Cmd, x: &Ctx) {
         if x.v.air.gpu.on & (AIR_SKY | AIR_CLOUDS) != 0 {
             self.luts.ambient(cmd, x);
         }
     }
-    /// Zählt in diesem Bild, was unter einem Dach liegt? Nur, wenn etwas fällt, nass ist oder Schnee trägt
     pub fn needs_roof(&mut self, v: &View, things: &[Instance]) -> bool {
         let a = &v.air.gpu;
         let weather =
@@ -90,11 +83,9 @@ impl Weather {
         }
         on
     }
-    /// Sobald die Strahlenwelt steht: was über jedem Ort liegt
     pub fn shelter(&mut self, cmd: &mut Cmd, x: &Ctx, res: &Resources, s: &Scene) {
         cmd.scope("shelter", |cmd| self.roof.record(cmd, x, res, s));
     }
-    /// Sobald die Tiefe steht: Wolken und Luft im Bild
     pub fn view(&mut self, cmd: &mut Cmd, x: &Ctx) {
         let on = x.v.air.gpu.on;
         if on & AIR_CLOUDS != 0 {
@@ -109,7 +100,6 @@ impl Weather {
             cmd.scope("stars", |cmd| self.stars.record(cmd, x));
         }
     }
-    /// Regen, Schnee und Sand. Läuft mitten im Zeichnen der Partikel.
     pub fn draw_fall(&self, cmd: &Cmd, x: &Ctx, pane: u32) {
         if x.v.air.gpu.on & AIR_WEATHER != 0 {
             self.rain.draw(cmd, x, self.fine.min(1.5), pane);

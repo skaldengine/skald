@@ -1,4 +1,3 @@
-//! Skelette: welche Knochen Wirbelsäule, Arme, Beine und Stoffbahnen sind und wie sie in Ruhe liegen.
 use super::{
     beast::{BeastDesc, Plan, Tree},
     side::{Helper, Springs},
@@ -18,10 +17,8 @@ pub(super) struct Limb {
     pub la: f32,
     pub lb: f32,
 }
-/// Stoffbahnen: Spalten × Reihen von Knochen, z. B. `cape_0_0` … `cape_4_5`.
 #[derive(Clone, Debug)]
 pub(super) struct Sheet {
-    /// `cape`, `skirt` …
     pub name: String,
     pub parent: usize,
     pub cols: usize,
@@ -29,16 +26,13 @@ pub(super) struct Sheet {
     pub bones: Vec<usize>,
     pub closed: bool,
     pub net: Arc<Net>,
-    /// Luft zwischen jedem Körperteil und diesem Stoff in Ruhe, negativ, wo er enger anliegt als der Teil dick ist
     pub snug: [f32; 10],
-    /// Wie sehr jeder Punkt in Ruhe auf dem linken oder rechten Oberarm liegt. Leer, wo keiner es tut
     pub on_arm: Vec<[f32; 2]>,
 }
 #[derive(Clone, Debug)]
 pub struct Rig {
     pub names: Vec<String>,
     pub parent: Vec<i32>,
-    /// Ruhelage im Modell. Alle Knochen sind dort unverdreht.
     pub bind: Vec<Vec3>,
     pub(super) spine: [usize; 5],
     pub(super) clav: [usize; 2],
@@ -46,29 +40,21 @@ pub struct Rig {
     pub(super) leg: [Limb; 2],
     pub(super) toe: [Option<usize>; 2],
     pub(super) sheets: Vec<Sheet>,
-    /// Knochen, die starr an ihren Eltern hängen: Weder Pose noch Schritt noch Stoff bestimmen sie
     pub(super) loose: Vec<usize>,
-    /// Die davon, die der Haltung folgen: Verdrehknochen, Wirbel, Finger
     pub(super) helpers: Vec<Helper>,
-    /// Und die, die nachfedern (`[spring.…]`)
     pub(super) springs: Vec<Springs>,
-    /// Knochen, die sich von selbst bewegen, und die starr an einem davon hängen, wenn Finger und Haare ruhen
     pub(super) core: Vec<usize>,
     pub(super) tips: Vec<(usize, usize)>,
     pub ankle: f32,
-    /// Kein Mensch: Knochenketten statt Arme und Beine, der Körper folgt einer Linie (`e:body`)
     pub free: Option<Free>,
-    /// Tier mit Beinen (`[beast]`)
     pub beast: Option<Arc<Plan>>,
 }
-/// Schlangen, Drachen, Fische: `body` ist die Wirbelsäule vom Hals zum Schwanz, `hair` weht von selbst mit.
 #[derive(Clone, Debug, Default)]
 pub struct Free {
     pub(super) body: Vec<usize>,
     pub(super) hair: Vec<Vec<usize>>,
 }
 
-/// Namen, Eltern und Ruhelage aller Knochen
 struct Bones {
     names: Vec<String>,
     parent: Vec<i32>,
@@ -98,7 +84,6 @@ impl Bones {
         let long = |p: usize, q: usize| self.bind[p].distance(self.bind[q]);
         Ok(Limb { a, b, c, end: self.find(e), la: long(a, b), lb: long(b, c) })
     }
-    /// Kette `name_0, name_1 …` oder `name_00, name_01 …`
     fn chain(&self, n: &str) -> Result<Vec<usize>> {
         let c: Vec<usize> = (0..)
             .map_while(|k| self.names.iter().position(|x| *x == format!("{n}_{k}") || *x == format!("{n}_{k:02}")))
@@ -128,20 +113,17 @@ impl Bones {
 }
 
 impl Rig {
-    /// Skelett ohne Menschenform. Ketten heißen `name_0, name_1 …` oder `name_00, name_01 …`.
     pub fn creature(bones: &[Bone], body: &str, hair: &[String]) -> Result<Self> {
         let b = Bones::new(bones)?;
         let free = Free { body: b.chain(body)?, hair: hair.iter().map(|h| b.chain(h)).collect::<Result<_>>()? };
         Ok(Self { free: Some(free), ..Self::plain(b) }.done())
     }
-    /// Skelett eines Tiers. Was Beine, Hals und Schwanz sind, findet der Plan selbst heraus.
     pub fn beast(bones: &[Bone], desc: &BeastDesc, hair: &[String]) -> Result<Self> {
         let b = Bones::new(bones)?;
         let hair = hair.iter().map(|h| b.chain(h)).collect::<Result<_>>()?;
         let plan = Plan::new(desc, &Tree { names: &b.names, parent: &b.parent, bind: &b.bind }, hair)?;
         Ok(Self { beast: Some(Arc::new(plan)), ..Self::plain(b) }.done())
     }
-    /// Knochen ohne Rollen
     fn plain(b: Bones) -> Self {
         let limb = Limb { a: 0, b: 0, c: 0, end: None, la: 0.0, lb: 0.0 };
         Self {
@@ -164,7 +146,6 @@ impl Rig {
             beast: None,
         }
     }
-    /// Menschliches Skelett
     pub fn new(bones: &[Bone]) -> Result<Self> {
         let b = Bones::new(bones)?;
         let sheets = b.sheets()?;
@@ -189,7 +170,6 @@ impl Rig {
         }
         .done())
     }
-    /// Was sich ein für alle Mal ausrechnen lässt
     fn done(mut self) -> Self {
         self.loose = (0..self.bind.len()).filter(|b| !self.posed(*b)).collect();
         if self.human() {
@@ -204,18 +184,15 @@ impl Rig {
         }
         self
     }
-    /// Namen der Stoffbahnen
     pub fn cloths(&self) -> Vec<&String> {
         self.sheets.iter().map(|s| &s.name).collect()
     }
-    /// Zwei Beine, zwei Arme, Namen wie bei einem Menschen
     pub fn human(&self) -> bool {
         self.free.is_none() && self.beast.is_none()
     }
     pub fn bone(&self, n: &str) -> Option<usize> {
         self.names.iter().position(|x| x == n)
     }
-    /// Alles auf eine Figur von 1,80 m bezogen: Posen passen dadurch auch auf Riesen.
     pub fn unit(&self) -> f32 {
         if self.free.is_some() {
             return 1.0;
@@ -225,7 +202,6 @@ impl Rig {
         }
         self.bind[self.spine[0]].y / 0.96
     }
-    /// Striche von Gelenk zu Gelenk, ohne Stoff, Finger und Haare: So zeichnet der Editor den Umriss einer Haltung
     pub fn limbs(&self) -> Vec<(usize, usize)> {
         let cloth = |b: usize| self.sheets.iter().any(|s| s.bones.contains(&b));
         let shown = |b: usize| self.free.is_some() || self.posed(b) && !cloth(b);
@@ -233,7 +209,6 @@ impl Rig {
         let limb = |b: usize| Some((std::iter::successors(above(b), |p| above(*p)).find(|p| shown(*p))?, b));
         (0..self.bind.len()).filter(|b| shown(*b)).filter_map(limb).collect()
     }
-    /// Bestimmen Pose, Schritt oder Stoff diesen Knochen? Alle anderen hängen starr an ihren Eltern.
     fn posed(&self, b: usize) -> bool {
         if let Some(p) = &self.beast {
             return p.poses(b);

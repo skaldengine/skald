@@ -1,7 +1,3 @@
-"""Häuser der Laborszene `umlicht`: ein Raum hinter 10 cm dicken Bohlen, ohne Fenster, daneben eine gekalkte Stube mit
-drei Fenstern (Mitte der Wand, eines ohne Scheibe), und ihre Tür.
-Prüfstein für Licht, das durch dünne Wände dringt. Aufruf im Projektordner: python art/lab/umlicht/haus.py"""
-
 import os, sys
 
 HIER = os.path.dirname(os.path.abspath(__file__))
@@ -12,9 +8,9 @@ import skraw
 from formen import quader, zusammen
 
 ZIEL = os.path.join(HIER, "..", "..", "..", "tests", "lab", "models")
-LANG, TIEF, HOCH, DICK = 6.4, 5.2, 2.7, 0.1  # innen x, z, Höhe der Wand; Dicke
-TUER, TUER_H = 1.15, 2.1  # Öffnung in der Wand bei −x
-FENSTER = [1.3, 0.95, 2.05]  # Breite, Unterkante, Oberkante
+LANG, TIEF, HOCH, DICK = 6.4, 5.2, 2.7, 0.1
+TUER, TUER_H = 1.15, 2.1
+FENSTER = [1.3, 0.95, 2.05]
 
 
 def teil(stoff, koerper, rng, moos=0.0):
@@ -28,7 +24,6 @@ def teil(stoff, koerper, rng, moos=0.0):
 
 
 def bohlen(rng, a, b, fest, achse, unten, oben):
-    """Stehende Bohlen von a bis b, sie greifen 2 cm übereinander. `achse`: 0 = Wand läuft in x, 2 = in z"""
     out, s = [], a
     while s < b - 1e-6:
         w = min(rng.uniform(0.2, 0.32), b - s)
@@ -45,7 +40,6 @@ def bohlen(rng, a, b, fest, achse, unten, oben):
 
 
 def mit_fenster(rng, halb, fest, achse):
-    """Wand von −halb bis halb mit einem Fenster in der Mitte"""
     b, unten, oben = FENSTER
     out = bohlen(rng, -halb, -b / 2, fest, achse, 0, HOCH) + bohlen(rng, b / 2, halb, fest, achse, 0, HOCH)
     return out + bohlen(rng, -b / 2, b / 2, fest, achse, 0, unten) + bohlen(rng, -b / 2, b / 2, fest, achse, oben, HOCH)
@@ -75,7 +69,6 @@ def haus(name="umlicht_haus", holz="umlicht_bohle", stube=False):
     wand = seite(x, -z, 0) + seite(x, z, 0) + seite(z, x, 2)
     wand += bohlen(rng, -z, -TUER / 2, -x, 2, 0, HOCH) + bohlen(rng, TUER / 2, z, -x, 2, 0, HOCH)
     wand += bohlen(rng, -TUER / 2, TUER / 2, -x, 2, TUER_H, HOCH)
-    # Giebel bis unters Dach
     for s in (-1, 1):
         for k in range(12):
             y = HOCH + k * 0.17
@@ -94,7 +87,6 @@ def haus(name="umlicht_haus", holz="umlicht_bohle", stube=False):
     balken.append(quader([-x, TUER_H + 0.07, 0], [0.11, 0.08, TUER / 2 + 0.22], 0.015, rng, 0.008))
     if stube:
         balken += rahmen(rng, -z, 0, True) + rahmen(rng, z, 0, True) + rahmen(rng, x, 2, False)
-    # Dach: Bretterlagen von der Traufe zum First, jede deckt die untere
     dach, reihen = [], 11
     hoch = 12 * 0.17 + 0.12
     laenge = np.hypot(z + 0.45, hoch)
@@ -134,7 +126,6 @@ def haus(name="umlicht_haus", holz="umlicht_bohle", stube=False):
 
 
 def tuer():
-    """Hängt am Nullpunkt, reicht nach +z"""
     rng = np.random.default_rng(8)
     b = (TUER - 0.02) / 4
     brett, quer = [0.028, TUER_H / 2 - 0.01, b / 2 + 0.004], [0.022, 0.07, TUER / 2 - 0.06]
@@ -148,7 +139,6 @@ def tuer():
 
 
 def fackel():
-    """Stab mit Pechkopf, der Griff liegt am Nullpunkt"""
     rng = np.random.default_rng(3)
     stab = [quader([0, 0.16, 0], [0.018, 0.30, 0.018], 0.008, rng, 0.004)]
     dick = [0.036, 0.030, 0.024]
@@ -160,7 +150,6 @@ def fackel():
 
 
 def tuch():
-    """Rotes Tuch an der Wand: Seine Farbe muss auf die Wand daneben fallen, auch wenn niemand hinsieht"""
     rng = np.random.default_rng(4)
     skraw.write(
         os.path.join(ZIEL, "umlicht_tuch.skraw"),

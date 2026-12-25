@@ -1,4 +1,3 @@
-//! `place` in 2D: Stellen auf dem Boden oder an einer freien Stelle der Ebene suchen, bewerten und in die Szene schreiben.
 use super::middle;
 use crate::{
     commands::Args,
@@ -15,14 +14,12 @@ use serde_json::{Value, json};
 use skald_core::world::{Entity, World};
 use std::path::Path;
 
-/// Ein Vorschlag
 struct Spot {
     pos: Vec2,
     on: String,
     score: f32,
     why: Vec<String>,
 }
-/// Breite und Höhe dessen, was hingestellt wird, und ob es ein Prefab ist
 struct Thing<'a> {
     name: &'a str,
     size: Vec2,
@@ -109,7 +106,6 @@ fn spots(w: &World, a: &Args, t: &Thing, gravity: bool, most: usize) -> Result<V
     let gap = a.num("gap").unwrap_or(0.3);
     let own = t.own.map_or(0, |e| e.id);
     let half = t.size * 0.5;
-    // Abstand der Mitten, wenn beide Kanten um `gap` auseinanderliegen
     let next = beside.map(|b| middle(b).map_or(0.5, |b| b.1.x) + half.x + gap);
     let (mut out, mut blocked) = (vec![], 0);
     let step = 0.25;
@@ -170,13 +166,11 @@ fn spots(w: &World, a: &Args, t: &Thing, gravity: bool, most: usize) -> Result<V
     ensure!(!best.is_empty(), "place: no place fits, {why}. Try a larger --far, another side or less");
     Ok(best)
 }
-/// Jeder Boden unter und über einer Stelle, auf dem man stehen kann
 fn floors(w: &World, from: Vec2, far: f32, own: u32) -> Vec<(Vec2, u32)> {
     let mut out = vec![];
     let (mut y, low) = (from.y + far.min(6.0), from.y - far.min(6.0));
     while y > low && out.len() < 6 {
         let Some(h) = w.ray2(Vec2::new(from.x, y), Vec2::NEG_Y, y - low, own) else { break };
-        // Steckt der Anfang in etwas Festem, geht es darunter weiter
         if h.2 > 0.05 {
             out.push((h.0, h.3));
         }

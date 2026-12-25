@@ -1,4 +1,3 @@
-//! Startseite: der Rabe, das Spiel, seine Szenen mit Bild, erste Schritte und die wichtigsten Tasten.
 use crate::{
     action,
     editor::{Ask, Cx},
@@ -24,7 +23,6 @@ pub const PANEL: PanelInfo = PanelInfo {
     make: || Box::new(Start::default()),
 };
 const CARD: f32 = 232.0;
-/// Was man in der ersten Stunde braucht. Mit Kennung: die Taste aus der Belegung
 const KEYS: &[(&str, &str)] = &[
     ("right mouse + W A S D", "Fly, the wheel changes the speed"),
     ("click, drag a frame", "Select, with Ctrl more"),
@@ -40,7 +38,6 @@ const KEYS: &[(&str, &str)] = &[
 
 struct Scene {
     name: String,
-    /// Erste Zeile der Datei, wenn sie ein Kommentar ist
     about: String,
     picture: Option<PathBuf>,
     written: Option<SystemTime>,
@@ -102,7 +99,6 @@ impl Start {
                 let name = p.file_stem()?.to_str()?.to_string();
                 let text = std::fs::read_to_string(&p).unwrap_or_default();
                 let about = text.lines().next().and_then(|l| l.strip_prefix('#')).unwrap_or_default();
-                // Das eigene Bild ist neuer als das Prüfbild, denn es entsteht bei jedem Verlassen der Szene
                 let shot = shots.get(&name).map(|s| dir.join("pictures").join(format!("{s}.png")));
                 let picture = [Some(own.join(format!("{name}.png"))), shot].into_iter().flatten().find(|p| p.is_file());
                 Some(Scene { about: about.trim().into(), picture, written: pictures::written(&p), name })
@@ -119,7 +115,6 @@ impl Start {
             ui.vertical(|ui| {
                 ui.add_space(8.0);
                 ui.label(theme::strong(&self.title).size(28.0).color(theme::BRIGHT));
-                // Ein Spiel für sich ist selbst der Arbeitsordner, dann hilft nur der ganze Weg
                 let dir = cx.ed.root.game(&self.game);
                 let short = dir.strip_prefix(&*cx.ed.root).ok().filter(|p| !p.as_os_str().is_empty());
                 let at = short.unwrap_or(&dir).to_string_lossy().replace('\\', "/");
@@ -211,14 +206,12 @@ fn keys(ui: &mut Ui, cx: &Cx, wide: f32) {
         });
     }
 }
-/// Großer Knopf mit Symbol
 pub fn main_button(ui: &mut Ui, icon: &str, text: &str, first: bool) -> egui::Response {
     let ink = if first { theme::ON_ACCENT } else { theme::TEXT };
     let b = egui::Button::new(RichText::new(format!("{icon}   {text}")).size(13.5).color(ink));
     let b = if first { b.fill(theme::ACCENT).stroke(Stroke::new(1.0, Color32::TRANSPARENT)) } else { b };
     ui.add(b.min_size(vec2(0.0, 30.0)))
 }
-/// Szene → erstes Prüfbild davon
 fn shots(t: &toml::Table) -> HashMap<String, String> {
     let mut out = HashMap::new();
     for p in t.get("picture").and_then(|p| p.as_array()).into_iter().flatten() {
@@ -229,7 +222,6 @@ fn shots(t: &toml::Table) -> HashMap<String, String> {
     }
     out
 }
-/// `5 min ago`
 pub fn ago(secs: u64) -> String {
     match secs {
         0..60 => "just now".into(),

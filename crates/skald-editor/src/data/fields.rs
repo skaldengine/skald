@@ -1,5 +1,3 @@
-//! Felder einer Tabelle, die der Editor nicht einzeln kennt: aus dem, was dasteht, und dem, was die Anleitung nennt.
-//! Erklärungen kommen von dort oder aus dem Kommentar neben dem Schlüssel.
 use super::{
     canvas, figure, kinds,
     list::{self, quoted},
@@ -14,10 +12,8 @@ use crate::{
 use skald_edit::{Info, Kind, Project, ThingId, Value};
 use std::collections::HashMap;
 
-/// Mehr Einträge einer Liste stehen nicht als Felder da
 const MOST: usize = 40;
 
-/// `at`: nur diese Tabelle im Stück, `music` in `[bus.music]`, leer: alles
 pub fn fields(p: &Project, i: &Info, at: &str) -> Vec<schema::Field> {
     let part = kinds::of(&i.file).part(&list::full(&i.key, at));
     if part.is_some_and(|p| p.at == "env") {
@@ -32,7 +28,6 @@ pub fn fields(p: &Project, i: &Info, at: &str) -> Vec<schema::Field> {
     canvas::refine(p, i, &mut m.out);
     m.out
 }
-/// Stimmungen haben die Felder der Umgebung. `[grade]` ist hier eine eigene Tabelle
 fn mood(key: &str) -> Vec<schema::Field> {
     let all = schema::fields(Kind::Table, "env").iter();
     let own = all.filter_map(|f| {
@@ -44,7 +39,6 @@ fn mood(key: &str) -> Vec<schema::Field> {
     });
     own.collect()
 }
-/// Eine andere Art, etwa einer Schicht der Landschaft: Was nur die alte kannte, nähme die Engine nicht mehr an
 pub fn strip(p: &mut Project, id: ThingId) -> anyhow::Result<()> {
     let Some(i) = p.info(id) else { return Ok(()) };
     let at = kinds::of(&i.file).part(&i.key).map_or("", |p| p.at);
@@ -57,23 +51,18 @@ pub fn strip(p: &mut Project, id: ThingId) -> anyhow::Result<()> {
     let bad = v.as_object().into_iter().flatten().filter(|(k, _)| !good(k));
     bad.into_iter().try_for_each(|(k, _)| p.unset(id, &quoted(k)))
 }
-/// Zahlen, die nur ganz etwas bedeuten. Alle anderen dieser Seiten ziehen sich fein
 const WHOLE: [&str; 8] = ["seed", "octaves", "slots", "lanes", "sectors", "order", "light_steps", "texels"];
-/// Was nicht aus einer leeren Tabelle entsteht: Listen von Tabellen, und Tabellen, in denen etwas stehen muss
 const LISTS: [&str; 4] = ["place", "fill", "rule", "deco"];
 static NONE: Value = Value::Null;
 
 struct Make<'a> {
     file: &'a str,
-    /// `spline`
     key: &'a str,
-    /// Weg der gezeigten Tabelle, er steht in keiner Überschrift
     base: &'a str,
     said: HashMap<String, String>,
     out: Vec<schema::Field>,
 }
 impl Make<'_> {
-    /// `[[pair."boot/stone"]]` ist selbst schon eine Liste
     fn top(&mut self, path: &str, v: &Value, at: &str) {
         match v.as_array() {
             Some(a) => a.iter().enumerate().take(MOST).for_each(|(i, v)| {
@@ -83,10 +72,8 @@ impl Make<'_> {
             None => self.walk(path, v, at, None),
         }
     }
-    /// `at`: Tabelle der Anleitung. `part`: Diese Tabelle lässt sich als Ganzes entfernen
     fn walk(&mut self, path: &str, v: &Value, at: &str, part: Option<&str>) {
         let join = |k: &str| if path.is_empty() { k.to_string() } else { format!("{path}.{k}") };
-        // Arten derselben Tabelle haben eigene Schlüssel: `land#layers:hills`
         let sort = v.get("kind").and_then(|k| k.as_str()).map_or(&[][..], |k| words::table(&format!("{at}:{k}")));
         let known = || words::table(at).iter().chain(sort);
         let below = path.strip_prefix(self.base).unwrap_or(path).trim_start_matches('.');
@@ -99,7 +86,6 @@ impl Make<'_> {
             let (table, sure) = self.below(at, &join(k), k);
             match v {
                 Some(v) if nested(v) || sure && v.is_object() => deep.push((k, v, table)),
-                // Fehlt, steht aber in der Anleitung: eine Überschrift mit einem Plus
                 None if sure && w.is_some() && !LISTS.contains(&k.as_str()) => deep.push((k, &NONE, table)),
                 _ => self.out.push(self.field(join(&quoted(k)), section, part, w, v)),
             }
@@ -115,14 +101,12 @@ impl Make<'_> {
             }
         }
     }
-    /// Tabelle der Anleitung für eine Tabelle in dieser, und ob sie dort unter ihrem ganzen Weg steht
     fn below(&self, at: &str, path: &str, k: &str) -> (String, bool) {
         let page = at.split_once('#').map_or("", |a| a.0);
         let way: Vec<&str> = path.split('.').filter(|p| p.parse::<usize>().is_err()).collect();
         let whole = format!("{page}#{}", list::full(self.key, &way.join(".")));
         let near = format!("{page}#{k}");
         let known = |t: &str| !words::table(t).is_empty();
-        // `[[tile.rock.deco]]` steht dort als `[[tile.x.deco]]`
         let own = format!("{at}.{k}");
         match page {
             "land" | "racing" | "2d" if known(&whole) => (whole, true),
@@ -162,7 +146,6 @@ impl Make<'_> {
         schema::Field { title, section, part, shown: default.clone(), default, help, hint, path }
     }
 }
-/// Tabellen und Listen von Tabellen werden zu eigenen Abschnitten
 fn nested(v: &Value) -> bool {
     match v {
         Value::Object(o) => !o.is_empty(),
@@ -170,7 +153,6 @@ fn nested(v: &Value) -> bool {
         _ => false,
     }
 }
-/// `duck.1` wird `Duck 2`, dahinter sein Name, wenn es einen hat
 fn section(path: &str, v: &Value) -> String {
     let words: Vec<String> =
         path.split('.').map(|p| p.parse::<usize>().map_or(p.into(), |n| (n + 1).to_string())).collect();
@@ -181,7 +163,6 @@ fn section(path: &str, v: &Value) -> String {
         None => name,
     }
 }
-/// Wie ein Wert aussieht, nach dem Namen, dem Wert selbst und dem, was die Anleitung sagt
 pub fn hint(file: &str, key: &str, v: &Value, help: &str) -> Hint {
     let numbers = |a: &[Value]| a.iter().all(|x| x.is_number());
     let last = |ends: &[&str]| ends.iter().any(|e| key == *e || key.strip_suffix(e).is_some_and(|k| k.ends_with('_')));
@@ -192,10 +173,8 @@ pub fn hint(file: &str, key: &str, v: &Value, help: &str) -> Hint {
         Value::Array(a) if a.is_empty() => Hint::Free,
         Value::Array(a) if a.iter().all(|w| w.as_str().is_some_and(|w| !w.contains([' ', ',']))) => Hint::Words,
         Value::Array(_) if ramp::fits(v) => Hint::Ramp,
-        // Kennlinie: Die ersten Zahlen steigen
         Value::Array(a) if a.len() > 1 && pairs(a) => Hint::Curve(&["at", "value"], &[[0.0, 0.0], [1.0, 1.0]]),
         Value::Array(a) => match a.first().and_then(|p| p.as_array()).map(|p| p.len()) {
-            // Zeilen gleich vieler Zahlen: `[[0, 1], [0.5, 2]]`
             Some(n @ 1..=6) if a.iter().all(|p| p.as_array().is_some_and(|p| p.len() == n && numbers(p))) => {
                 Hint::Points(&["1", "2", "3", "4", "5", "6"][..n])
             }
@@ -203,7 +182,6 @@ pub fn hint(file: &str, key: &str, v: &Value, help: &str) -> Hint {
         },
         Value::String(t) if t.contains('\n') || t.len() > 60 => Hint::Text,
         Value::Number(_) if ["0 to 1", "0–1", "0-1"].iter().any(|t| help.contains(t)) => Hint::Range(0.0, 1.0, ""),
-        // Große Zahlen in größeren Schritten
         Value::Number(n) => Hint::Step((n.as_f64().unwrap_or(0.0).abs() as f32 * 0.005).clamp(0.005, 5.0), unit(help)),
         _ => match key {
             "model" => Hint::Asset(AssetKind::Model),
@@ -218,7 +196,6 @@ fn pairs(a: &[Value]) -> bool {
     let two = |p: &Value| p.as_array().is_some_and(|p| p.len() == 2 && p.iter().all(|x| x.is_number()));
     a.iter().all(two) && a.windows(2).all(|w| w[0][0].as_f64() < w[1][0].as_f64())
 }
-/// Einheit aus der Erklärung
 fn unit(help: &str) -> &'static str {
     let h = format!(" {} ", help.to_lowercase());
     let has = |all: &[&str]| all.iter().any(|t| h.contains(t));

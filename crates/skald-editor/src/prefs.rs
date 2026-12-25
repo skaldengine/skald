@@ -1,35 +1,24 @@
-//! Einstellungen des Benutzers in cache/editor/prefs.toml.
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 
 #[derive(Clone, PartialEq, Serialize, Deserialize, Debug)]
 #[serde(default)]
 pub struct Prefs {
-    /// Vergrößerung der Oberfläche, zusätzlich zur Einstellung des Systems
     pub zoom: f32,
-    /// Auch ohne Änderung laufend zeichnen: Wind, Wasser und Rauch bewegen sich beim Bearbeiten
     pub realtime: bool,
-    /// Bilder je Sekunde beim Bearbeiten
     pub fps: u32,
-    /// Meter je Sekunde beim Fliegen
     pub fly_speed: f32,
-    /// Grad je Pixel
     pub turn: f32,
     pub invert_y: bool,
-    /// Raster beim Bewegen, Drehen, Vergrößern
     pub snap_move: f32,
     pub snap_turn: f32,
     pub snap_scale: f32,
     pub snap: bool,
-    /// An den Seiten und Mitten der Nachbarn einrasten
     pub snap_sides: bool,
-    /// Zusammen spielen: wie viele, an welcher Leitung, und was die anderen tun, siehe [`crate::together`]
     pub players: usize,
     pub line: String,
     pub others: String,
-    /// Sekunden zwischen zwei Sicherungen
     pub autosave: f32,
-    /// Programm für Textdateien, `{file}` und `{line}` werden ersetzt
     pub opener: String,
     #[serde(skip)]
     file: PathBuf,
@@ -65,7 +54,6 @@ impl Prefs {
         let (own, stored): (Self, String) = crate::files::read_toml(&file);
         Self { file, stored, ..own }
     }
-    /// Nur wenn sich etwas geändert hat
     pub fn save(&mut self) {
         let text = toml::to_string(self).unwrap_or_default();
         if text != self.stored {

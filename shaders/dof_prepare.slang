@@ -1,8 +1,6 @@
-// Unschärfe vorbereiten: halbe Auflösung mit Unschärfekreis, grobe Stufen, Kacheln mit den größten Kreisen.
 #pragma once
 #include "dof_types.slang"
 
-/// Bild halbieren. Farbe und Kreis gehören zusammen: Nur was ähnlich unscharf ist wie das Schärfste, wird gemittelt
 [shader("compute")] [numthreads(8, 8, 1)]
 void dof_half(uint3 id: SV_DispatchThreadID) {
     if (any(float2(id.xy) >= pc.size)) return;
@@ -23,7 +21,6 @@ void dof_half(uint3 id: SV_DispatchThreadID) {
     }
     RW[pc.dst][id.xy] = float4(r / w, c);
 }
-/// Gröbere Stufe für große Kreise, wieder ohne Scharfes und Unscharfes zu mischen
 [shader("compute")] [numthreads(8, 8, 1)]
 void dof_coarse(uint3 id: SV_DispatchThreadID) {
     if (any(float2(id.xy) >= pc.size)) return;
@@ -43,7 +40,6 @@ void dof_coarse(uint3 id: SV_DispatchThreadID) {
     }
     RW[pc.dst][id.xy] = r / w;
 }
-/// Je Kachel: größter Kreis vorn und hinten, kleinster überhaupt
 [shader("compute")] [numthreads(8, 8, 1)]
 void dof_tiles(uint3 id: SV_DispatchThreadID) {
     if (any(float2(id.xy) >= pc.size)) return;
@@ -56,7 +52,6 @@ void dof_tiles(uint3 id: SV_DispatchThreadID) {
         }
     RW[pc.dst][id.xy] = float4(m, 0, 0);
 }
-/// Vorn Unscharfes reicht über seinen Rand hinaus: Kachel weiß von allen, deren Kreis sie erreicht
 [shader("compute")] [numthreads(8, 8, 1)]
 void dof_spread(uint3 id: SV_DispatchThreadID) {
     if (any(float2(id.xy) >= pc.size)) return;

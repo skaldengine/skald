@@ -1,9 +1,7 @@
-//! Inhalt einer Kachel als Zahl: Gleiche Zutaten, gleiche Zahl, dann muss sie niemand neu bauen.
 use crate::{Body, Mark, Raster};
 use glam::Vec3;
 use twox_hash::XxHash3_128;
 
-/// Zählt hoch, wenn derselbe Ort ein anderes Netz ergeben würde als bisher
 const VERSION: u32 = 1;
 
 pub struct Key(XxHash3_128);

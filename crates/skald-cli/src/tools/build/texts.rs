@@ -1,9 +1,6 @@
-//! Welche Texte aus dem Ordner eines Spiels ins fertige Spiel kommen.
 use skald_core::files::{Workspace, walk};
 use std::path::{Path, PathBuf};
 
-/// Texte, die das fertige Spiel braucht, dazu Bilder der Anzeige und Sprachaufnahmen, samt Unterordnern: alles außer
-/// Testspielern, Vergleichsbildern und dem Zettel von `skald import`. `pictures.toml` geht mit, daraus macht `--report` seine Bilder.
 pub fn shipped(game: &Path) -> Vec<PathBuf> {
     let mut v = walk(game);
     v.retain(|p| Workspace::is_source(game, p));
@@ -18,7 +15,6 @@ pub fn shipped(game: &Path) -> Vec<PathBuf> {
             pictures.iter().chain([&lands]).any(|d| p.starts_with(d))
         }
         "ogg" | "wav" => p.starts_with(&voice),
-        // Echte Höhen. Ihre Prüfsumme gehört zum Namen des Rasters
         "r16" | "r32" | "hgt" | "asc" => p.starts_with(&lands),
         _ => false,
     });
@@ -26,7 +22,6 @@ pub fn shipped(game: &Path) -> Vec<PathBuf> {
     v
 }
 
-/// `scenes/<s>.toml` und was in `scenes/<s>/` liegt. Ihr Skript bleibt, eine andere Szene darf es benutzen
 pub fn of_scene(game: &Path, s: &str, f: &Path) -> bool {
     let d = game.join("scenes");
     *f == d.join(format!("{s}.toml")) || f.starts_with(d.join(s))

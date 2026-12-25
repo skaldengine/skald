@@ -1,4 +1,3 @@
-//! Ein Satz Kacheln in seinem Bild: welche Stelle wozu gehört, was fest ist, und ein Stück Karte zum Ausprobieren.
 mod details;
 mod firm;
 mod read;
@@ -31,7 +30,6 @@ pub const PANEL: PanelInfo = PanelInfo {
     title: "Tile set",
     icon: icons::GRID_FOUR,
     help: "The tiles of a 2D map in their picture: which place is what, what is solid, and a piece of map to try them",
-    // Neben dem Bild: Ein Spiel in 3D braucht ihn nie, und er braucht Platz
     home: Home::Hidden,
     actions: ACTIONS,
     make: || Box::new(Panels),
@@ -50,21 +48,15 @@ const ACTIONS: &[Action] = &[
     .icon(icons::PLUS)
     .when(|cx| !cx.ed.flat.sets.file.is_empty()),
 ];
-/// So lange zählt es, wenn das Spiel einen Satz nicht lesen konnte. Jeder Versuch liest sein ganzes Bild
 const AGAIN: Duration = Duration::from_secs(1);
 
 #[derive(Default)]
 pub struct Sets {
-    /// Datei ohne Ordner und Endung
     file: String,
-    /// Gewählte Kachel, leer: der ganze Satz
     tile: String,
     view: View,
-    /// Zuletzt angeklickte Spalte und Reihe
     cell: Option<[u32; 2]>,
-    /// Ein Klick auf eine andere Kachel gibt ihr die Form der gewählten
     copy: bool,
-    /// Ohne feste Flächen über dem Bild
     bare: bool,
     trial: trial::Trial,
     find: String,
@@ -84,7 +76,6 @@ impl Sets {
     }
 }
 impl crate::Editor {
-    /// `tiles/cave.toml` hier zeigen, mit dieser Kachel. `false`: gehört nicht hierher
     pub fn open_tiles(&mut self, file: &str, tile: &str) -> bool {
         let Some(n) = file.strip_prefix("tiles/").and_then(|f| f.strip_suffix(".toml")) else { return false };
         self.flat.sets.open(n, tile);
@@ -118,13 +109,11 @@ fn create_tile(cx: &mut Cx, name: &str) {
         cx.ed.flat.sets.tile = name;
     }
 }
-/// Bilder in `tiles/`, die noch niemand benutzt: `rocks` für `tiles/rocks.png`
 fn loose(p: &Project, sets: &[String]) -> Vec<String> {
     let dir = p.game().join("tiles");
     let good = |f: &std::path::PathBuf| f.extension().is_some_and(|e| ENDINGS.iter().any(|k| e == *k));
     let name = |f: std::path::PathBuf| Some(f.strip_prefix(&dir).ok()?.with_extension("").to_str()?.replace('\\', "/"));
     let mut v: Vec<String> = files::walk(&dir).into_iter().filter(good).filter_map(name).collect();
-    // `cave_n` sind Normalen
     v.retain(|n| !sets.contains(n) && !n.ends_with("_n") && !n.ends_with("_glow"));
     v.sort();
     v.dedup();
@@ -172,7 +161,6 @@ impl Panel for Panels {
         part(ui, right.shrink2(vec2(8.0, 6.0)), &mut |ui| details::ui(ui, cx, &s, art.as_ref()));
     }
 }
-/// Der Satz, neu gelesen nach jeder Änderung
 fn set(cx: &mut Cx) -> Result<Arc<Set>, String> {
     let (at, p) = (cx.ed.docs.p.revision(), &cx.ed.docs.p);
     let s = &mut cx.ed.flat.sets;
@@ -181,7 +169,6 @@ fn set(cx: &mut Cx) -> Result<Arc<Set>, String> {
     }
     s.read.as_ref().unwrap().1.clone()
 }
-/// Der Satz, wie ihn das Spiel zeichnet
 fn laid(cx: &mut Cx) -> Result<Arc<TileSet>, String> {
     let (at, s) = (cx.ed.docs.p.revision(), &mut cx.ed.flat.sets);
     let Some(l) = &cx.live else { return Err("The game is still loading".into()) };

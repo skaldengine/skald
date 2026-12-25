@@ -1,5 +1,3 @@
-// Stürzendes Wasser: ein Volumen hinter der gezeichneten Hülle. Der Strahl geht hindurch, Wasser sammelt Licht und
-// verdeckt, was dahinter liegt.
 #pragma once
 #include "noise.slang"
 #include "rays.slang"
@@ -7,18 +5,14 @@
 #include "water_dress.slang"
 #include "water_spot.slang"
 
-/// Dichte. q: quer in Metern, Laufzeit, Tiefe hinter der Hülle in Metern; e: 1 = Rand; h: gefallene Meter; lauf: wie
-/// weit das Muster gewandert ist; fern: 0 = nah und fein, 1 = weit weg
 float fall_rho(float3 q, float e, float h, float lauf, float seed, float fern) {
     bool fein = fern < .1;
     float auf = smoothstep(.2, 7, h), y = q.y - lauf;
     q.x += (vnoise(float3(q.x * .55, y * .16, seed)) - .5) * .9 * auf;
-    // Der Fall teilt sich an der Kante in Stränge, die bis unten bestehen bleiben
     float strang = smoothstep(.22, .62,
         vnoise(float3(q.x * .95 + seed * 7, q.y * .035, seed)) * .75
             + vnoise(float3(q.x * 2.7 + seed * 3, q.y * .06, seed + 5)) * .25);
-    float gross = vnoise(float3(q.x * 1.5, y * .42, q.z * 1.6 + seed)); // Pakete, die gemeinsam fallen
-    // Vorn steil, hinten lang auslaufend: Koordinate mit sich selbst verschoben
+    float gross = vnoise(float3(q.x * 1.5, y * .42, q.z * 1.6 + seed));
     float v = y + gross * 1.9;
     float mitte = vnoise(float3(q.x * 3.6, v * .95, q.z * 3.4 + 9));
     float klein = vnoise(float3(q.x * 9.5, v * 2.1, q.z * 8 + 3));
@@ -28,7 +22,6 @@ float fall_rho(float3 q, float e, float h, float lauf, float seed, float fern) {
         ? vnoise(float3(q.x * 31, v * 1.5, q.z * 14 + 21)) * .6 + vnoise(float3(q.x * 64, v * 3.6, q.z * 25)) * .4
         : .5;
     faden = lerp(faden, .5, saturate(fern * 10));
-    // Der Vorhang wird nach unten dicker und löst sich von der Wand
     float w0 = lerp(.16, .52, smoothstep(0, 2.5, h)) + (vnoise(float3(q.x * .8, y * .25, seed + 31)) - .5) * .5 * auf;
     float dick = lerp(.07, .36, auf) * (.55 + .75 * strang);
     float schicht = exp(-sq((q.z - w0) / dick));
@@ -41,7 +34,6 @@ float fall_rho(float3 q, float e, float h, float lauf, float seed, float fern) {
     return d * lerp(7, 6, auf);
 }
 
-/// Wie weit ist es bis zum nächsten Stein? tmax, wenn keiner da ist
 float free_way(Frame* f, float3 o, float3 d, float tmax) {
     RayQuery<RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> q;
     RayDesc r;
@@ -54,12 +46,11 @@ float free_way(Frame* f, float3 o, float3 d, float tmax) {
     return q.CommittedStatus() == COMMITTED_NOTHING ? tmax : q.CommittedRayT();
 }
 
-/// Ein Fall an einem Bildpunkt: seine Richtungen und sein Takt
 struct Curtain {
     float3 across, down, out_;
-    float h; // gefallene Meter
-    float shift; // wie weit das Muster gewandert ist
-    float stretch; // Laufzeit je Meter
+    float h;
+    float shift;
+    float stretch;
     float seed;
 };
 Curtain curtain_at(Spot s, float speed, float t) {
@@ -77,7 +68,6 @@ Curtain curtain_at(Spot s, float speed, float t) {
     return c;
 }
 
-/// Steine im Fall: darunter reißt der Vorhang auf, darüber staut und spritzt er. Ergebnis: Lücke, Prall
 float2 stones_in_fall(Frame* f, Spot s, Curtain c) {
     float2 suv = s.place.xy;
     float3 mitte = s.p - c.out_ * .42 + c.across * (vnoise(float3(suv.x * 3, suv.y * .8 - c.shift, 4)) - .5) * .35;
@@ -87,7 +77,6 @@ float2 stones_in_fall(Frame* f, Spot s, Curtain c) {
     return float2(luecke, smoothstep(.9, .05, ab));
 }
 
-/// Licht aus dem Volumen. sun: Sonnenlicht an der Hülle, lamps: Lampen und Feuer, tr: wie viel vom Hintergrund bleibt
 float3 march_fall(Frame* f, Spot s, Curtain c, float2 stones, float3 sun, float3 lamps, out float tr) {
     float3 ld = float3(dot(f->sun_dir, c.across), dot(f->sun_dir, c.down) * c.stretch, -dot(f->sun_dir, c.out_)) * .16;
     float dw = -dot(s.d, c.out_);
@@ -116,13 +105,10 @@ float3 march_fall(Frame* f, Spot s, Curtain c, float2 stones, float3 sun, float3
     return ls;
 }
 
-/// c: Farbe der Oberfläche, under: was dahinter liegt, look: Farbe des Schaums, k: wie sehr es ein Fall ist
 float3 falling_water(Frame* f, Spot s, Water* w, float3 c, float3 under, float3 sun, Dress look, float k,
     inout uint r, float2 bl) {
     Curtain v = curtain_at(s, w->speed, f->time);
     float2 stones = stones_in_fall(f, s, v);
-    // Lampen und Feuer: ein ausgewähltes Licht je Bildpunkt, wie beim Schaum. Ohne das steht ein Fall in Höhlen und
-    // bei Nacht schwarz da
     float3 lamps = 0;
     Light l;
     float3 ld, e;
@@ -130,7 +116,6 @@ float3 falling_water(Frame* f, Spot s, Water* w, float3 c, float3 under, float3 
     if (pick_light(f, s.p, -s.d, r, l, ld, di, e, bl)) lamps = min(e / PI * .38, 3);
     float tr;
     float3 weiss = dyed(look, march_fall(f, s, v, stones, sun, lamps, tr) * float3(.88, .92, .94));
-    // An der Kante ist das Wasser noch glatt und durchsichtig, erst im Fall wird es weiß
     float unruhe = (vnoise(float3(s.place.x * 2.2, s.place.y * .6 - v.shift, 8)) - .5) * 1.6;
     float glas = smoothstep(1.3, .05, v.h + unruhe) * smoothstep(1.02, .90, abs(s.edge));
     float3 hinten = lerp(under * lerp(1, .82, smoothstep(1.1, .7, abs(s.edge)) * .6), c, glas);

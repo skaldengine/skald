@@ -1,4 +1,3 @@
-//! Ein Kanal des Mischpults: wohin er läuft, Filter, Kompressor und für wen er leiser wird.
 use super::{BUILT_IN, find, quoted, set};
 use crate::{
     editor::Cx,
@@ -9,13 +8,11 @@ use egui::{ComboBox, RichText, Ui};
 use serde_json::{Value, json};
 use skald_edit::ThingId;
 
-/// Was alle Teile brauchen
 struct Channel<'a> {
     files: &'a [String],
     name: &'a str,
     all: &'a [String],
     own: Option<ThingId>,
-    /// Name, wie er in einem Weg steht
     at: String,
 }
 pub fn ui(ui: &mut Ui, cx: &mut Cx, files: &[String], all: &[String]) {
@@ -113,7 +110,6 @@ fn compress(ui: &mut Ui, cx: &mut Cx, c: &Channel) {
     ];
     rows(&path, v).iter().for_each(|f| form::row(ui, cx, &[i.into()], f));
 }
-/// Überschrift einer Liste mit Plus. Rückgabe, wenn sie offen ist: wo sie steht und wie viele es sind
 fn part(ui: &mut Ui, cx: &mut Cx, c: &Channel, key: &str, title: &str, new: Value) -> Option<(ThingId, usize)> {
     let path = format!("{}.{key}", c.at);
     let list = c.own.and_then(|i| cx.ed.docs.p.get(i, &path));
@@ -132,7 +128,6 @@ fn part(ui: &mut Ui, cx: &mut Cx, c: &Channel, key: &str, title: &str, new: Valu
     }
     c.own.filter(|_| open).map(|i| (i, len))
 }
-/// Einen anderen Kanal wählen
 fn other(ui: &mut Ui, salt: &str, c: &Channel, now: &str) -> Option<String> {
     let mut out = None;
     ComboBox::from_id_salt(salt).width(130.0).selected_text(now).icon(widgets::caret).show_ui(ui, |ui| {

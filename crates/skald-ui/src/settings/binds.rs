@@ -1,8 +1,6 @@
-//! Tastenbelegung: Tasten einer Handlung ändern, und wer sich dabei in die Quere kommt.
 use super::Settings;
 use crate::input::{Action, Device, button};
 
-/// Eine Handlung, die dieselbe Taste schon benutzt
 #[derive(Clone, Debug, PartialEq)]
 pub struct Clash {
     pub action: String,
@@ -13,7 +11,6 @@ fn key(d: Device, action: &str) -> String {
     format!("{}.{action}", d.name())
 }
 impl Settings {
-    /// Tasten einer Handlung auf diesem Gerät
     pub fn bound<'a>(&'a self, a: &'a Action, d: Device) -> &'a [String] {
         self.saved.binds.get(&key(d, &a.name)).map(Vec::as_slice).unwrap_or_else(|| a.on(d))
     }
@@ -21,7 +18,6 @@ impl Settings {
         let a = self.actions.get(name).ok_or_else(|| format!("Unknown action '{name}'"))?;
         if a.fixed { Err(format!("The keys of '{name}' cannot be changed")) } else { Ok(a.clone()) }
     }
-    /// Eine Taste an die Stelle `slot` (ab 0) setzen
     pub fn bind(&mut self, name: &str, d: Device, slot: usize, input: &str) -> Result<(), String> {
         let a = self.action(name)?;
         button::check(d, input).map_err(|e| e.to_string())?;
@@ -29,7 +25,6 @@ impl Settings {
         if v.get(slot).is_some_and(|x| x == input) {
             return Ok(());
         }
-        // Dieselbe Taste zweimal bei einer Handlung wäre verschenkt. Die alte an dieser Stelle weicht
         if slot < v.len() {
             v[slot] = String::new();
         } else {
@@ -40,7 +35,6 @@ impl Settings {
         self.store(&a, d, v);
         Ok(())
     }
-    /// Eine Taste wegnehmen
     pub fn unbind(&mut self, name: &str, d: Device, slot: usize) -> Result<(), String> {
         let a = self.action(name)?;
         let mut v = self.bound(&a, d).to_vec();
@@ -60,8 +54,6 @@ impl Settings {
             self.saved.binds.insert(key(d, &a.name), v);
         }
     }
-    /// Wer benutzt diese Taste noch? Handlungen, die sie schon in der Vorgabe teilen oder nie zugleich gelten,
-    /// stören sich nicht
     pub fn clashes(&self, name: &str, d: Device, input: &str) -> Vec<Clash> {
         let Some(me) = self.actions.get(name) else { return vec![] };
         let alone = |a: &Action| self.actions.groups.iter().any(|g| g.name == a.group && g.alone);

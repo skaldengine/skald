@@ -1,4 +1,3 @@
-//! Was die Stimmung eines Bildes ausmacht, in wenigen Zahlen: Helligkeiten, Farbstich je Bereich, Sättigung, Dunst.
 use crate::engine::Img;
 use serde_json::{Value, json};
 
@@ -6,12 +5,9 @@ pub const N: usize = 13;
 
 #[derive(Clone, Debug)]
 pub struct Traits {
-    /// Helligkeit (L* von 0 bis 1), unter der 5, 25, 50, 75 und 95 % des Bildes liegen
     pub light: [f32; 5],
-    /// Farbstich in Schatten, Mitten und Lichtern: grün–rot, blau–gelb
     pub cast: [[f32; 2]; 3],
     pub chroma: f32,
-    /// Schleier: wie hell die dunkelsten Stellen jeder Gegend sind
     pub haze: f32,
 }
 impl Traits {
@@ -34,7 +30,6 @@ impl Traits {
             haze: haze(&i),
         }
     }
-    /// Als Liste, so gewichtet, dass ein Unterschied von 1 deutlich sichtbar ist
     pub fn list(&self) -> [f32; N] {
         let mut v = [0.0; N];
         for (i, l) in self.light.iter().enumerate() {
@@ -46,7 +41,6 @@ impl Traits {
         (v[11], v[12]) = (self.chroma * 22.0, self.haze * 14.0);
         v
     }
-    /// Mittlerer Abstand, 0 = gleiche Stimmung
     pub fn distance(&self, b: &Self) -> f32 {
         let d: f32 = self.list().iter().zip(b.list()).map(|(a, b)| (a - b) * (a - b)).sum();
         (d / N as f32).sqrt()
@@ -61,7 +55,6 @@ impl Traits {
         })
     }
 }
-/// Mittel der dunkelsten Stelle je Feld (Dark Channel, He 2009). Oben im Bild liegt meist die Ferne
 fn haze(i: &Img) -> f32 {
     const K: u32 = 8;
     let (cw, ch) = (i.w / K, i.h / K);
@@ -81,7 +74,6 @@ fn haze(i: &Img) -> f32 {
     }
     s / f32::max(n, 1.0)
 }
-/// sRGB nach CIE L*a*b*, alles durch 100 geteilt
 fn lab(c: [u8; 3]) -> [f32; 3] {
     let [r, g, b] = c.map(|v| {
         let v = v as f32 / 255.0;

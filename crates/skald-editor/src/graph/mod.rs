@@ -1,12 +1,9 @@
-//! Ein Graph aus Kästen und Linien: Gespräche, Aufgaben, Bewegungen. Wo die Kästen stehen, rechnet `layout` aus, denn
-//! in den Textdateien steht davon nichts. Verschieben und Zoomen gilt für alle gleich.
 mod draw;
 mod layout;
 pub mod sheet;
 
 use egui::{Color32, Pos2, Rect, Sense, Ui, Vec2, pos2, vec2};
 
-/// Breite eines Kastens und Höhe seiner Zeilen
 pub const WIDTH: f32 = 230.0;
 const HEAD: f32 = 25.0;
 const ROW: f32 = 18.0;
@@ -15,11 +12,8 @@ const ROW: f32 = 18.0;
 pub enum Mood {
     #[default]
     Plain,
-    /// Steht woanders, z. B. in einer anderen Datei
     Ghost,
-    /// War im laufenden Spiel schon dran
     Seen,
-    /// Gerade jetzt
     Live,
     Bad,
 }
@@ -31,11 +25,9 @@ pub struct Row {
 }
 #[derive(Clone, Debug, Default)]
 pub struct Node {
-    /// Woran man ihn wiederfindet
     pub key: String,
     pub icon: &'static str,
     pub title: String,
-    /// Rechts im Kopf, z. B. ein Zähler
     pub tail: String,
     pub rows: Vec<Row>,
 }
@@ -43,20 +35,15 @@ pub struct Node {
 pub struct Edge {
     pub from: usize,
     pub to: usize,
-    /// Zeile, aus der die Linie kommt. `None`: aus dem Kopf
     pub row: Option<usize>,
-    /// Zeile, in der sie ankommt. `None`: am Kopf
     pub into: Option<usize>,
-    /// Nur vielleicht: gestrichelt
     pub maybe: bool,
 }
 #[derive(Clone, Debug, Default)]
 pub struct Graph {
     pub nodes: Vec<Node>,
     pub edges: Vec<Edge>,
-    /// Aus einem Kasten lässt sich eine Linie ziehen, siehe [`Did::link`]
     pub wires: bool,
-    /// Linke obere Ecken
     at: Vec<Pos2>,
 }
 impl Graph {
@@ -82,35 +69,26 @@ impl Node {
     }
 }
 
-/// Ausschnitt. `zoom` 0: der Anfang, groß genug zum Lesen
 #[derive(Clone, Copy, Debug, Default)]
 pub struct View {
     pub pan: Vec2,
     pub zoom: f32,
-    /// Diesen Kasten in die Mitte holen
     pub seek: Option<usize>,
-    /// Diese Linie leuchtet: der Weg, der zuletzt genommen wurde
     pub lit: Option<usize>,
 }
 impl View {
-    /// Alles auf einmal, notfalls klein
     pub fn whole() -> Self {
         Self { zoom: -1.0, ..Self::default() }
     }
 }
-/// Was die Maus getan hat
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Did {
-    /// Kasten und Zeile
     pub click: Option<(usize, Option<usize>)>,
     pub double: Option<usize>,
-    /// Eine Linie wurde gezogen: von hier, bis hier. Jeweils Kasten und Zeile
     pub link: Option<[(usize, Option<usize>); 2]>,
-    /// Klick ins Leere
     pub away: bool,
 }
 
-/// `mood` färbt jeden Kasten, `pick` ist gewählt
 pub fn show(ui: &mut Ui, g: &Graph, v: &mut View, pick: Option<usize>, mood: impl Fn(usize) -> Mood) -> Did {
     let area = ui.available_rect_before_wrap();
     let back = ui.interact(area, ui.scope_id().with("graph"), Sense::click_and_drag());
@@ -125,7 +103,6 @@ pub fn show(ui: &mut Ui, g: &Graph, v: &mut View, pick: Option<usize>, mood: imp
         let part = v.zoom == 0.0 && fit < 0.6;
         v.zoom = if part { 0.75 } else { fit.clamp(0.2, 1.0) };
         let left = (area.width() / v.zoom - all.width()).max(40.0) / 2.0;
-        // Passt nicht alles hinein, zählt der Anfang
         let mid = if part { g.rect(0).center().y } else { all.center().y };
         v.pan = vec2(all.left() - left, mid - area.height() / v.zoom / 2.0);
     }
@@ -183,7 +160,6 @@ pub fn show(ui: &mut Ui, g: &Graph, v: &mut View, pick: Option<usize>, mood: imp
     }
     did
 }
-/// Umrechnung zwischen Blatt und Fenster
 #[derive(Clone, Copy)]
 struct Screen {
     area: Rect,

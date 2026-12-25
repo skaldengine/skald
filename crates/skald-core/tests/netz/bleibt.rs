@@ -1,4 +1,3 @@
-//! Eine Welt, die bleibt: Der Server fängt neu an oder stürzt ab, und alle finden wieder, was sie hatten.
 use super::{BOT, NET, SCENE, SCRIPT, opts, run, say, world_of};
 use skald_core::{
     assets::Assets,
@@ -18,7 +17,6 @@ function who(name)
     end
 end
 "#;
-/// Ein leerer Ordner und ein Spiel, das jede Sekunde sichert
 fn begin(name: &str, players: usize, relay: bool) -> (Assets, PartyOpts, Party) {
     let dir: PathBuf = std::env::temp_dir().join(format!("skald_{name}_{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
@@ -41,7 +39,6 @@ fn end(o: &PartyOpts, p: Party) {
     drop(p);
     let _ = std::fs::remove_dir_all(o.world.as_ref().unwrap());
 }
-/// Ein Befehl, und was der Server darauf sagt
 fn order(p: &mut Party, a: &Assets, k: usize, text: &str) -> String {
     say(&mut p.guests[k], &format!("said = nil; net.command([[{text}]])"));
     run(p, a, 0.5);
@@ -51,7 +48,6 @@ fn order(p: &mut Party, a: &Assets, k: usize, text: &str) -> String {
 fn a_restart_costs_nobody_anything() {
     let (a, o, mut p) = begin("netz_bleibt", 2, false);
     assert_eq!(say(&mut p.host, "return net.world.new, net.world.people, who('Player 1').kept.visits"), "true 2 1");
-    // Etwas in einer Szene, die danach niemand mehr sieht, und etwas in der, in der es weitergeht
     say(&mut p.host, "world:find('tor').pos += UP * 3; store.gate = 'open'; world:load('zwei')");
     run(&mut p, &a, 2.0);
     say(&mut p.host, "world:find('tor').pos += UP * 5; who('Player 1').kept.gold = 7");
@@ -80,12 +76,10 @@ fn a_restart_costs_nobody_anything() {
 fn a_crash_costs_at_most_what_came_after_the_last_save() {
     let (a, o, mut p) = begin("netz_bleibt_absturz", 2, false);
     say(&mut p.host, "store.chest = 3; who('Player 2').kept.gold = 7");
-    // Die Uhr der Runde läuft schneller als die Platte, und gesichert wird erst, wenn die letzte Sicherung fertig ist
     for _ in 0..5 {
         std::thread::sleep(std::time::Duration::from_millis(150));
         run(&mut p, &a, 1.1);
     }
-    // Das steht noch nirgends
     say(&mut p.host, "store.chest = 0; who('Player 2').kept.gold = 10");
     p.restart(&a, &o, true).unwrap();
     run(&mut p, &a, 15.0);
@@ -110,7 +104,6 @@ fn a_host_may_do_everything_and_somebody_banned_stays_out() {
     let e = format!("{:#}", p.enter(&a, &o, 1).unwrap_err());
     assert!(e.contains("does not let you in: rude"), "{e}");
     p.guests.remove(1);
-    // Beides überdauert einen Neustart
     p.restart(&a, &o, false).unwrap();
     run(&mut p, &a, 5.0);
     assert_eq!(say(&mut p.host, "return who('Player 1').rank"), "host");

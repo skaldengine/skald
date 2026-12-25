@@ -1,32 +1,21 @@
-//! Wetterlagen: die mitgelieferten und wie eine in die andere übergeht.
 use serde::{Deserialize, Serialize};
 
-/// Eine Lage. `[weather.states.<name>]` ändert daran nur, was von der Vorlage abweicht.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Lage {
-    /// Anteil des Himmels mit Wolken, 0 bis 1
     pub clouds: f32,
-    /// 0 geschlossene Schicht, 0.5 Haufenwolken, 1 Gewittertürme
     pub kind: f32,
     pub density: f32,
-    /// Schleierwolken in großer Höhe
     pub cirrus: f32,
-    /// Stärke dessen, was fällt oder weht, 0 bis 1
     pub rain: f32,
     pub snow: f32,
     pub hail: f32,
     pub sand: f32,
-    /// m/s, dazu der Anteil der Böen
     pub wind: f32,
     pub gust: f32,
-    /// Dunst der Atmosphäre im Verhältnis zu `[sky]`
     pub haze: f32,
-    /// Kommt zum Nebel aus `[env]` dazu
     pub fog: f32,
-    /// Dichte der Nebelbank im Tal
     pub bank: f32,
-    /// Blitze je Minute
     pub lightning: f32,
 }
 impl Default for Lage {
@@ -86,8 +75,6 @@ pub fn smooth(a: f32, b: f32, x: f32) -> f32 {
     t * t * (3.0 - 2.0 * t)
 }
 impl Lage {
-    /// Wetter am Ort der Kamera, während die Front vorbeizieht: Erst kommt der Wind, dann die Wolken, zuletzt fällt
-    /// etwas. Umgekehrt hört zuerst der Regen auf, dann reißt der Himmel auf.
     pub fn toward(&self, b: &Lage, t: f32) -> Lage {
         let at = |x: f32, y: f32, k: f32| x + (y - x) * k;
         let (sky, air, blow) = (smooth(0.25, 0.85, t), smooth(0.0, 0.8, t), smooth(0.05, 0.6, t));

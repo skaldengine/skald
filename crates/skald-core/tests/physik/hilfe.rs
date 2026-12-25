@@ -1,4 +1,3 @@
-//! Ein kleiner Hof ohne Grafikkarte: ein Mensch, eine Mauer aus einem Stück, ein Krug.
 use glam::Vec3;
 use skald_asset::{RawMesh, Vertex, pack_normal};
 use skald_core::{assets::Assets, input::Input, script::Game};
@@ -42,7 +41,6 @@ fn bones() -> Vec<skald_asset::Bone> {
 pub fn block(min: Vec3, max: Vec3) -> RawMesh {
     blocks(&[(min, max)])
 }
-/// Mehrere Quader in einem Netz
 fn blocks(all: &[(Vec3, Vec3)]) -> RawMesh {
     let mut m = RawMesh { materials: vec!["stone".into()], ..Default::default() };
     all.iter().for_each(|(min, max)| add(*min, *max, &mut m));
@@ -62,7 +60,6 @@ fn add(min: Vec3, max: Vec3, m: &mut RawMesh) {
         m.tri_material.extend([0, 0]);
     }
 }
-/// Eine Brücke: sechs Platten von 1 m auf zwei Pfeilern aus je sechs Würfeln, 3 m hoch
 fn bridge() -> RawMesh {
     let deck = (0..6).map(|k| (Vec3::new(k as f32 - 3.0, 3.0, -1.0), Vec3::new(k as f32 - 2.005, 3.4, 1.0)));
     let piers = (0..12).map(|k| {
@@ -87,10 +84,8 @@ fn models(dir: &std::path::Path) {
     man.bones = bones();
     man.skin = vec![skald_asset::Skin { joints: [0; 4], weights: [255, 0, 0, 0] }; man.vertices.len()];
     man.save(&dir.join("mensch.skraw")).unwrap();
-    // Derselbe Leib noch einmal, ohne Eintrag in fabrics.toml
     man.save(&dir.join("mensch_kahl.skraw")).unwrap();
 }
-/// Alle Höfe liegen in einem Ordner: Bruchstücke und Gewebe werden nur einmal aufbereitet, das dauert am längsten
 static ROOT: std::sync::Mutex<Option<std::path::PathBuf>> = std::sync::Mutex::new(None);
 
 fn own_root() -> std::path::PathBuf {
@@ -101,7 +96,6 @@ fn own_root() -> std::path::PathBuf {
 }
 
 impl Yard {
-    /// `scene` kommt zu einem Boden dazu. `held` heißt der Mensch darin, wenn es einen gibt
     pub fn new(name: &str, scene: &str) -> Self {
         let mut lock = ROOT.lock().unwrap_or_else(|e| e.into_inner());
         let first = lock.is_none();
@@ -146,7 +140,6 @@ impl Yard {
         for (f, t) in files {
             let p = root.join(f);
             std::fs::create_dir_all(p.parent().unwrap()).unwrap();
-            // Ein anderer Test liest vielleicht gerade: Gleiches nicht noch einmal schreiben
             if std::fs::read(&p).ok().as_deref() != Some(t.as_bytes()) {
                 std::fs::write(&p, t).unwrap();
             }
@@ -168,7 +161,6 @@ impl Yard {
         let t = self.eval(&format!("return {code}"));
         t.parse().unwrap_or_else(|_| panic!("{code} = {t}"))
     }
-    /// Speichern und gleich wieder laden
     pub fn reload(&mut self) {
         let (name, store) = {
             let mut w = self.g.world.borrow_mut();

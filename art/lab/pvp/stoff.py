@@ -1,5 +1,3 @@
-"""Aus einem groben Netz der Haut wird Kleidung: verfeinern, Falten legen, Schmutz und Schatten in die Ecken"""
-
 import numpy as np
 
 import mensch
@@ -12,7 +10,6 @@ F = np.float32
 
 
 def falten(p, n, arm, taille):
-    """Falten der Jacke: quer zum Arm, um den Ellbogen dichter, an der Taille gestaucht"""
     f = np.zeros(len(p))
     for m in (-1, 1):
         d = mensch.ARM * [m, 1, 1]
@@ -33,7 +30,6 @@ def falten(p, n, arm, taille):
 
 
 def haut(stoff, p, q, w, mitte=None, uv=None, tq=None, runden=2, rauh=0.3, tun=None):
-    """Netz aus Vierecken verfeinern und zu einem fertigen Teil machen"""
     for _ in range(runden):
         p, q, (w,) = netz.fein(p, q, (w,))
         if uv is not None:

@@ -1,4 +1,3 @@
--- Alle Erfolge: geschaffte, offene mit ihrem Stand und geheime.
 local U = require("skald/ui")
 local P = require("skald/ui/pieces")
 local feats = require("skald/feats")

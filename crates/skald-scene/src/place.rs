@@ -1,15 +1,11 @@
-//! `[[place]]`: viele gleiche Dinge, eins je Zeile. Die Tabelle sagt, was sie gemeinsam haben, die Zeilen, wo sie stehen.
 use super::{EntityDesc, Origin, Scale};
 use anyhow::{Result, anyhow, bail, ensure};
 use glam::Vec3;
 use std::sync::Arc;
 
-/// Spalten, wenn `columns` fehlt. Kürzere Zeilen lassen sie von hinten weg.
 pub const COLUMNS: &str = "x y z yaw pitch roll scale variation";
-/// Dasselbe in 2D: wenn die Dinge ein Bild haben oder einen Körper der Ebene
 pub const FLAT: &str = "x y roll scale";
 
-/// Eine Spalte der Zeilen
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Column {
     Model,
@@ -47,7 +43,6 @@ impl Column {
     pub fn name(self) -> &'static str {
         Self::ALL.iter().find(|c| c.1 == self).unwrap().0
     }
-    /// Namen durch Leerzeichen getrennt, x y z müssen dabei sein, in 2D nur x y, auf dem Boden nur x z
     pub fn list(text: &str, flat: bool, ground: bool) -> Result<Vec<Self>> {
         let one = |n: &str| Self::ALL.iter().find(|c| c.0 == n).map(|c| c.1);
         let mut v = vec![];
@@ -67,7 +62,6 @@ impl Column {
         Ok(v)
     }
 }
-/// Eine Zeile: ein Ding
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Row {
     pub pos: Vec3,
@@ -76,21 +70,16 @@ pub struct Row {
     pub variation: f32,
     pub snow: f32,
     pub glow: f32,
-    /// Nummer in `PlaceDesc::models`
     pub model: u16,
-    /// Zeile in der Datei
     pub line: u32,
 }
-/// Viele gleiche Dinge
 #[derive(Clone, Debug)]
 pub struct PlaceDesc {
-    /// Was alle gemeinsam haben. Lage und Modell stehen in den Zeilen.
     pub base: EntityDesc,
     pub models: Vec<String>,
     pub rows: Vec<Row>,
 }
 impl PlaceDesc {
-    /// `first` ist die Zeile in der Datei, in der `text` beginnt
     pub(super) fn new(base: EntityDesc, columns: Option<&str>, text: &str, first: u32) -> Result<Self> {
         let flat = base.sprite.is_some() || base.body.is_some();
         let columns = Column::list(columns.unwrap_or(if flat { FLAT } else { COLUMNS }), flat, base.ground)?;
@@ -160,7 +149,6 @@ impl PlaceDesc {
         }
         Ok(r)
     }
-    /// Meist dasselbe Modell wie in der Zeile davor, deshalb von hinten suchen
     fn number(&mut self, model: &str) -> Result<u16> {
         if let Some(i) = self.models.iter().rposition(|m| m == model) {
             return Ok(i as u16);
@@ -169,13 +157,11 @@ impl PlaceDesc {
         self.models.push(model.into());
         Ok(self.models.len() as u16 - 1)
     }
-    /// Diese Zeile als einzelnes Ding, so wie ein `[[entity]]` es beschriebe
     pub fn single(&self, r: &Row) -> EntityDesc {
         let (pos, rot, scale) = (r.pos, r.rot, Scale::Each(r.scale.to_array()));
         let model = self.models[r.model as usize].clone();
         EntityDesc { model, pos, rot, scale, snow: r.snow, glow: r.glow, ..self.base.clone() }
     }
-    /// Zeile einer Datei zu einem Ding
     pub fn origin(&self) -> Option<&Arc<Origin>> {
         self.base.origin.as_ref()
     }

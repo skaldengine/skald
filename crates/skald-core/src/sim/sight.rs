@@ -1,5 +1,3 @@
-//! Was von der Simulation nah ist. Danach richtet sich, wie fein ihre Texturen geladen werden: Häuser und Leute sind
-//! keine Dinge der Welt, sonst sähe niemand nach ihnen.
 use super::{
     Living,
     look::{Look, Paint},
@@ -11,23 +9,19 @@ use skald_sim::{
     town::col::*,
 };
 
-/// Die nächste Kopie eines Modells
 pub struct Sight<'a> {
     pub model: &'a str,
     pub pos: Vec3,
     pub rot: Quat,
-    /// Was es statt seiner eigenen Materialien tragen kann
     pub paints: &'a [Paint],
 }
 #[derive(Default)]
 pub struct Sights<'a> {
     pub things: Vec<Sight<'a>>,
-    /// Materialien, die auf den Boden gemalt sind, und wie weit sie weg sind
     pub ground: Vec<(&'a str, f32)>,
 }
 
 impl World {
-    /// `eyes`: alle Kameras
     pub fn sim_sights(&self, eyes: &[Vec3]) -> Sights<'_> {
         let mut out = Sights::default();
         if let Some(l) = &self.sim {
@@ -53,7 +47,6 @@ impl Living {
             out.things.push(Sight { model, pos, rot: Quat::from_rotation_y(yaw.to_radians()), paints: &[] });
         }
         if self.sim.factory.is_some() {
-            // Erz liegt überall, wo gebaut wird
             for e in eyes {
                 let d = (e.y - w.ground(e.x, e.z)).max(1.0);
                 out.ground.extend(self.paint.iter().flat_map(|p| &p.plan.looks).map(|m| (&m[..], d)));
@@ -62,7 +55,6 @@ impl Living {
         let Some(t) = &self.sim.town else { return };
         let h = &tables[HOUSES];
         let (x, z) = (h.f(X), h.f(Z));
-        // Je Modell das nächste Haus
         let mut best: Vec<_> = t.list.works.iter().map(|k| vec![(f32::MAX, 0); k.desc.looks.len()]).collect();
         for r in h.each() {
             let all = &mut best[h.u(KIND)[r] as usize];
@@ -84,7 +76,6 @@ impl Living {
         if town == f32::MAX {
             return;
         }
-        // Leute, Karren und Straßen sind überall zwischen den Häusern. Genauer nachzusehen lohnt nicht
         let away = (town.sqrt() - 40.0).max(0.0);
         for e in eyes {
             let p = high(e.x + away + 1.5, e.z);
@@ -97,7 +88,6 @@ impl Living {
         }
     }
 }
-/// Alle Posen tragen dasselbe, eine von jeder Art genügt
 fn poses<'a>(l: &'a Look, pos: Vec3, out: &mut Sights<'a>) {
     let first = [&l.model, &l.walk, &l.idle, &l.load].into_iter().filter_map(|v| v.first());
     out.things.extend(first.map(|m| Sight { model: m, pos, rot: Quat::IDENTITY, paints: &l.paints }));

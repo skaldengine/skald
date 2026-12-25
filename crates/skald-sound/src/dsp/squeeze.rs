@@ -1,20 +1,14 @@
-//! Lautes zähmen: Kompressor für einen Bus, Begrenzer für den Ausgang.
 use crate::{BLOCK, RATE, db, gain};
 use serde::Deserialize;
 
-/// Kompressor. Zeiten in Sekunden, Pegel in dB
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct Squeeze {
-    /// Ab diesem Pegel wird leiser gemacht
     pub over: f32,
-    /// 4 = von 4 dB darüber bleibt 1 dB
     pub ratio: f32,
-    /// Weicher Übergang um `over`
     pub knee: f32,
     pub attack: f32,
     pub release: f32,
-    /// Danach lauter
     pub makeup: f32,
 }
 impl Default for Squeeze {
@@ -23,7 +17,6 @@ impl Default for Squeeze {
     }
 }
 impl Squeeze {
-    /// Änderung in dB bei diesem Pegel
     fn change(&self, level: f32) -> f32 {
         let (x, k) = (level - self.over, self.knee.max(0.01));
         let over = if x <= -k / 2.0 {
@@ -41,12 +34,10 @@ const PART: usize = 16;
 #[derive(Default)]
 pub struct Squeezer {
     power: f32,
-    /// Jetzige Änderung in dB
     pub by: f32,
     last: f32,
 }
 impl Squeezer {
-    /// Alle Kanäle gemeinsam, damit die Mitte in der Mitte bleibt
     pub fn run(&mut self, s: &Squeeze, x: &mut [[f32; BLOCK]], n: usize) {
         let k = |t: f32| 1.0 - (-(PART as f32) / (RATE as f32 * t.max(1e-4))).exp();
         let (up, down, rms) = (k(s.attack), k(s.release), k(0.004));
@@ -69,13 +60,10 @@ impl Squeezer {
     }
 }
 
-/// Vorausschau in Abtastungen (1,5 ms)
 const AHEAD: usize = 72;
 
-/// Begrenzer: schaut voraus und ist schon leiser, wenn die Spitze kommt. Nichts übersteigt die Grenze.
 pub struct Limiter {
     line: Vec<[f32; AHEAD]>,
-    /// Nötige Verstärkung und ihr gehaltenes Minimum, je Abtastung
     need: [f32; AHEAD],
     held: [f32; AHEAD],
     sum: f64,
@@ -103,7 +91,6 @@ impl Limiter {
         for i in 0..n {
             let mut p = 0.0f32;
             for (c, b) in x.iter().zip(&mut self.before) {
-                // Auch zwischen zwei Abtastungen kann die Welle höher sein
                 p = p.max(c[i].abs()).max(((c[i] + *b) * 0.5).abs() * 1.15);
                 *b = c[i];
             }

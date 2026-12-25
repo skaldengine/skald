@@ -1,8 +1,6 @@
-//! Dasselbe Ding in zwei Paketen: Niemand könnte sagen, welches gilt.
 use super::{Packages, files};
 use std::collections::BTreeMap;
 
-/// Ordner und wie das heißt, was darin liegt
 const KINDS: [(&str, &str); 9] = [
     ("models", "model"),
     ("textures", "texture"),
@@ -15,7 +13,6 @@ const KINDS: [(&str, &str); 9] = [
     ("lights", "light"),
 ];
 impl Packages {
-    /// Was doppelt ist, als Meldungen. Was das Spiel selbst hat, zählt nicht: Das gilt dann
     pub fn clashes(&self) -> Vec<String> {
         let mut out = vec![];
         for (dir, what) in KINDS {

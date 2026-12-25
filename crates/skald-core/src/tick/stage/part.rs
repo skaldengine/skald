@@ -1,4 +1,3 @@
-//! Wie etwas in einer Zwischenszene dasteht, und was dafür ein Bild lang anders ist.
 use crate::{
     scene::{FireDesc, LightDesc},
     world::{Attach, Entity, Look},
@@ -6,34 +5,26 @@ use crate::{
 use glam::{Quat, Vec3};
 use serde_json::{Value, json};
 
-/// Eine Aufnahme auf der Zeitachse
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Act {
     pub name: String,
-    /// Sekunde der Zwischenszene, in der sie begann: Daran ist zu erkennen, ob es noch dieselbe ist
     pub since: f32,
-    /// So weit ist sie inzwischen
     pub t: f32,
     pub fade: f32,
     pub speed: f32,
     pub hold: bool,
 }
-/// Woran ein Ding hängt
 #[derive(Clone, Debug, PartialEq)]
 pub struct Hang {
     pub on: u32,
-    /// Leer = am Ding selbst
     pub bone: String,
     pub at: Vec3,
-    /// Drehen, neigen, rollen in Grad
     pub tilt: Vec3,
 }
-/// So steht ein Ding zu einem Zeitpunkt da. `None` heißt: wie in der Szene
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Staged {
     pub id: u32,
     pub pos: Option<Vec3>,
-    /// So schnell geht eine Figur gerade
     pub vel: Vec3,
     pub yaw: Option<f32>,
     pub rot: Option<[f32; 3]>,
@@ -42,17 +33,13 @@ pub struct Staged {
     pub clip: Option<Act>,
     pub gesture: Option<Act>,
     pub base: Option<String>,
-    /// Ein Ding oder eine Stelle
     pub look: Option<Result<u32, Vec3>>,
     pub mood: Option<(String, f32)>,
     pub hang: Option<Hang>,
-    /// Aussehen und Licht: `snow`, `power`, `color`, …
     pub values: Vec<(String, Value)>,
 }
-/// Schritte bis zum gezeigten Augenblick: Sekunden seit dem davor und wie dann alles steht
 pub type Steps = Vec<(f32, Vec<Staged>)>;
 
-/// Was ein Bild lang anders ist
 pub(super) struct Was {
     pub id: u32,
     at: (Vec3, Quat, Vec3),
@@ -100,7 +87,6 @@ impl Was {
         }
     }
 }
-/// Ein Wert des Aussehens oder des Lichts
 pub(super) fn dress(e: &mut Entity, name: &str, v: &Value) {
     let one = v.as_f64().unwrap_or(0.0) as f32;
     let three = || serde_json::from_value::<[f32; 3]>(v.clone()).unwrap_or([1.0; 3]);
@@ -117,7 +103,6 @@ pub(super) fn dress(e: &mut Entity, name: &str, v: &Value) {
         _ => {
             let mut l = serde_json::to_value(e.light.clone().unwrap_or_default()).unwrap_or(json!({}));
             l[name] = v.clone();
-            // Ein unbekannter Name ist hier kein Fehler, den meldet `skald check`
             e.light = serde_json::from_value(l).ok().or(e.light.take());
         }
     }

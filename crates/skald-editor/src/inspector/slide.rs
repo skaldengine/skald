@@ -1,22 +1,17 @@
-//! Regler und Zahl in einem: Ziehen ändert den Wert, ein Klick lässt ihn eintippen. Umschalt zieht feiner. Mehrere
-//! Dinge mit verschiedenen Werten behalten beim Ziehen ihre Unterschiede.
 use super::sum;
 use crate::theme::{self, ROW};
 use egui::{Align2, CursorIcon, FontId, Id, Rect, Sense, Stroke, StrokeKind, TextEdit, Ui, pos2, vec2};
 use std::sync::Arc;
 
-/// Weg der Maus am Regler und die Werte, bei denen das Ziehen begann
 type Held = (f64, Arc<Vec<f64>>);
 
 pub struct Slide<'a> {
     pub lo: f64,
     pub hi: f64,
-    /// Unten feiner als oben
     pub log: bool,
     pub unit: &'a str,
 }
 impl Slide<'_> {
-    /// Anteil am Regler, 0 bis 1
     fn share(&self, v: f64) -> f64 {
         let w = self.hi - self.lo;
         let x = ((v - self.lo) / w).max(0.0);
@@ -26,14 +21,11 @@ impl Slide<'_> {
         let w = self.hi - self.lo;
         self.lo + w * if self.log { ((t * (1.0 + K).ln()).exp() - 1.0) / K } else { t }
     }
-    /// So viele Stellen, dass ein Bildpunkt Weg noch etwas ändert
     fn round(&self, v: f64) -> f64 {
         let near = if self.log { v.abs().max(self.hi * 1e-5) } else { self.hi - self.lo };
         let step = 10f64.powf((near * 0.003).log10().floor());
         (v / step).round() * step
     }
-    /// Wohin ein Wert kommt, wenn der erste von `a` nach `b` geht: um denselben Weg, bei einem Regler, der unten feiner
-    /// ist, im selben Verhältnis
     fn follow(&self, v: f64, a: f64, b: f64) -> f64 {
         if v == a {
             return b;
@@ -41,7 +33,6 @@ impl Slide<'_> {
         let new = if self.log && a > 0.0 { v * b / a } else { v + b - a };
         self.round(new.clamp(self.lo.min(v), self.hi.max(v)))
     }
-    /// `vals`: ein Wert je Ding. Rückgabe: die neuen
     pub fn ui(&self, ui: &mut Ui, vals: &[f64]) -> Option<Vec<f64>> {
         let v = vals[0];
         let mixed = mixed(vals);
@@ -54,7 +45,6 @@ impl Slide<'_> {
         let held = id.with("drag");
         let mut out = None;
         if resp.dragged() {
-            // Der Weg der Maus zählt, nicht der gerundete Wert, sonst klebt der Regler
             let old = ui.data(|d| d.get_temp::<Held>(held)).filter(|h| h.1.len() == vals.len());
             let (t, from) = old.unwrap_or_else(|| (self.share(v), Arc::new(vals.to_vec())));
             let fine = if ui.input(|i| i.modifiers.shift) { 0.1 } else { 1.0 };
@@ -80,7 +70,6 @@ impl Slide<'_> {
         let place = |v: f64| r.left() + r.width() * self.share(v).clamp(0.0, 1.0) as f32;
         g.rect_filled(r, 4.0, theme::WELL);
         if mixed {
-            // Jedes Ding ein Strich
             for v in vals.iter().take(200) {
                 let x = place(*v).clamp(r.left() + 1.0, r.right() - 1.0);
                 g.vline(x, r.shrink(4.0).y_range(), Stroke::new(1.5, theme::ACCENT.gamma_multiply(0.7)));
@@ -108,7 +97,6 @@ impl Slide<'_> {
         let edit = TextEdit::singleline(&mut t).id(id.with("text")).margin(vec2(6.0, 2.0));
         let r = ui.add_sized(vec2(ui.available_width(), ROW), edit.align(Align2::RIGHT_CENTER));
         if !r.lost_focus() {
-            // Verlangt wurde der Fokus schon im Bild davor, `gained_focus` meldet ihn deshalb nicht mehr
             if ui.data_mut(|d| d.remove_temp::<bool>(id.with("new"))).is_some() {
                 select_all(ui, r.id, t.chars().count());
             }
@@ -117,7 +105,6 @@ impl Slide<'_> {
         }
         ui.data_mut(|d| d.remove::<String>(id));
         let esc = ui.input(|i| i.key_pressed(egui::Key::Escape));
-        // Nur angeklickt und nichts getippt: Sonst ginge verloren, was hinter der vierten Stelle steht
         let same = !mixed(vals) && t == trim(vals[0]);
         if esc || same { None } else { sum::apply(&t, self.unit, vals, ui.ctx().cumulative_pass_nr()) }
     }
@@ -125,7 +112,6 @@ impl Slide<'_> {
 fn mixed(vals: &[f64]) -> bool {
     vals.iter().any(|v| *v as f32 != vals[0] as f32)
 }
-/// Verhältnis zwischen dem größten und dem kleinsten Schritt eines logarithmischen Reglers
 const K: f64 = 400.0;
 
 fn select_all(ui: &Ui, id: Id, n: usize) {
@@ -135,7 +121,6 @@ fn select_all(ui: &Ui, id: Id, n: usize) {
         s.store(ui.ctx(), id);
     }
 }
-/// Vier Stellen, ohne Nullen am Ende
 pub fn trim(v: f64) -> String {
     let t = format!("{v:.4}");
     let t = t.trim_end_matches('0').trim_end_matches('.');

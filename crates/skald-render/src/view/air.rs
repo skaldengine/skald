@@ -1,23 +1,18 @@
-//! Himmel, Wolken und Wetter eines Bildes. Gegenstück: `Air` in shaders/air_types.slang
 use bytemuck::{Pod, Zeroable};
 use glam::Vec2;
 use std::sync::Arc;
 
-/// Teile, die eine Szene braucht, siehe [`AirGpu::on`]
 pub const AIR_SKY: u32 = 1;
 pub const AIR_CLOUDS: u32 = 2;
 pub const AIR_WEATHER: u32 = 4;
 pub const AIR_SOIL: u32 = 8;
 
-/// Das Spiel füllt die Zustände, der Renderer die Nummern der Bilder
 #[derive(Clone, Default)]
 pub struct AirView {
     pub gpu: AirGpu,
-    /// Die Szene hat Wetter: Was fällt, trifft nicht, was unter einem Dach liegt
     pub shelter: bool,
     pub soil: Option<Arc<Soil>>,
 }
-/// Boden aus der Höhenkarte der Szene: je Zelle Höhe und wie sehr sich dort Wasser sammelt
 pub struct Soil {
     pub n: u32,
     pub corner: Vec2,
@@ -29,7 +24,6 @@ pub struct Soil {
 #[derive(Clone, Copy, Debug, Pod, Zeroable)]
 pub struct AirGpu {
     pub on: u32,
-    /// Nummern der Tabellen und Bilder in der Reihenfolge des Shaders, siehe `frame/weather/data.rs`
     pub img: [u32; 15],
     pub sun_dir: [f32; 3],
     pub haze: f32,
@@ -76,7 +70,6 @@ pub struct AirGpu {
     pub snow_line: f32,
     pub autumn: f32,
     pub drip: f32,
-    /// Sinus der wahren Höhe von Sonne oder Mond, je nachdem, wer leuchtet
     pub key_y: f32,
     pub melt: f32,
     pub wind: [f32; 2],
@@ -96,12 +89,10 @@ pub struct AirGpu {
     pub pad3: [f32; 2],
 }
 impl Default for AirGpu {
-    /// Ohne Himmel und Wetter: Wind weht wie früher, nichts fällt
     fn default() -> Self {
         Self { rain_dir: [0.0, -1.0, 0.0], sand_color: [1.0; 3], ..Zeroable::zeroed() }
     }
 }
-/// Vektoren liegen im Shader auf 16 Byte: Ein Feld zu viel verschiebt sonst still alles dahinter
 const _: () = {
     assert!(std::mem::offset_of!(AirGpu, sun_dir) == 64);
     assert!(std::mem::offset_of!(AirGpu, front) == 224);

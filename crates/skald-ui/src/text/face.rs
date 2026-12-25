@@ -1,4 +1,3 @@
-//! Eine Schriftdatei in einer bestimmten Stärke.
 use super::{
     desc::FontDesc,
     outline::{Field, Outline},
@@ -16,17 +15,13 @@ use std::{
 
 pub struct Face {
     pub font: Font,
-    /// Punkte je Geviert auf dem Bogen
     px: f32,
-    /// Höhe der Großbuchstaben als Teil des Gevierts
     pub cap: f32,
 }
-/// Schrift, die erst gelesen wird, wenn ein Text sie braucht: Chinesisch und Japanisch wiegen je 20 MB
 pub struct Slot {
     path: PathBuf,
     weight: Option<f32>,
     face: OnceLock<Option<Face>>,
-    /// Springt ein, wenn die Datei nichts taugt
     spare: Option<Arc<Slot>>,
 }
 impl Slot {
@@ -51,14 +46,12 @@ impl Deref for Slot {
         }
     }
 }
-/// Beim Laden: jede Datei nur einmal je Stärke
 #[derive(Default)]
 pub struct Slots {
     pub list: Vec<Arc<Slot>>,
     known: HashMap<(String, Option<u32>), u16>,
 }
 impl Slots {
-    /// `spare`: jetzt nur nachsehen, ob es die Dateien gibt
     pub fn add(&mut self, a: &Folder, d: &FontDesc, l: &[String], spare: Option<&Arc<Slot>>) -> Result<Vec<u16>> {
         let mut out = vec![];
         for f in l {
@@ -68,7 +61,6 @@ impl Slots {
                 continue;
             }
             let p = a.raw_or_cooked(&format!("fonts/{f}"));
-            // Schriften sind nicht Teil der Versionsverwaltung. Ohne sie läuft das Spiel mit der eingebauten
             if !files::exists(&p) {
                 log::warn!("ui.toml: the font fonts/{f} is missing");
                 continue;
@@ -83,14 +75,12 @@ impl Slots {
         Ok(out)
     }
 }
-/// Reichweite des Abstandsfelds in Versalhöhen, nach innen und außen zusammen
 pub const REACH: f32 = 0.32;
 
 impl Face {
     pub fn new(data: Vec<u8>, weight: Option<f32>) -> Result<Self> {
         let f = Font::new(data, 0).context("this is not a TrueType or OpenType font")?;
         let font = weight.map_or_else(|| f.clone(), |w| f.instance_builder().variations([("wght", w)]).build());
-        // Chinesisch und Japanisch haben Tausende Zeichen, die aus feinen Strichen bestehen, aber keine Ecken wie Titel
         let px = if font.num_glyphs() > 6000 { 72.0 } else { 96.0 };
         let mut f = Self { font, px, cap: 0.7 };
         if let Some(h) = f.has('H') {
@@ -100,7 +90,6 @@ impl Face {
         }
         Ok(f)
     }
-    /// Buchstabe für ein Zeichen, wenn die Schrift ihn hat
     pub fn has(&self, c: char) -> Option<GlyphId> {
         self.font.charmap().map_unicode(c).filter(|g| g.to_u32() != 0)
     }
@@ -115,7 +104,6 @@ impl Face {
         self.draw(GlyphId::new(g), &mut o);
         o.field(REACH * 0.5 * self.cap * self.px)
     }
-    /// Maß des Bogens: so viele Versalhöhen ist ein Punkt groß
     pub fn unit(&self) -> f32 {
         1.0 / (self.px * self.cap)
     }

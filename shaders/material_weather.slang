@@ -1,4 +1,3 @@
-// Was das Wetter mit Oberflächen macht: Nässe, Pfützen, Rinnsale, Schnee auf Wiesen, Laub im Herbst.
 #pragma once
 #include "ground_maps.slang"
 #include "material_drops.slang"
@@ -8,7 +7,6 @@
 #include "road_dry.slang"
 #include "roof.slang"
 
-/// Boden aus der Höhenkarte: x Höhe, y wie sehr sich dort Wasser sammelt (0 bis 1)
 float2 soil_at(Frame* f, float2 xz) {
     Air* a = f->air;
     float2 u = (xz - a->soil_corner) * a->soil_scale;
@@ -16,23 +14,18 @@ float2 soil_at(Frame* f, float2 xz) {
     return T2[a->soil].SampleLevel(S_LINEAR, u, 0).xy;
 }
 
-/// Nass wird, was nach oben zeigt oder dem Regen entgegen. Unterseiten bleiben trocken
 float facing_rain(Air* a, float3 n) { return smoothstep(-.45, .20, n.y - dot(n.xz, a->rain_dir.xz) * 1.4); }
 
-/// Wasser füllt Poren: dunkler, satter, glatter (nach Lagarde)
 void soak(inout Work w, float nass) {
     float poren = saturate((w.s.rough - .38) / .42) * (1 - w.s.metal);
-    // Stoff, Moos und Laub saugen: Zwischen den Fasern steht kein glatter Film, sie werden dunkel und satt statt blank
     float faser = smoothstep(.70, .90, w.s.rough) * (1 - w.s.metal);
     float3 satt = w.s.base * lerp(float3(1), w.s.base / max(lum(w.s.base), .02), lerp(.22, .34, faser));
     w.s.base = lerp(w.s.base, satt * lerp(lerp(.86, .44, poren), .66, faser), nass);
-    // Ferne Hänge haben Unebenheiten, die hier niemand mehr rechnet: Sie glänzen matt
     float fern = smoothstep(40, 400, w.dist);
     float blank = w.s.rough * lerp(lerp(.46, .84, faser), .84, fern);
     w.s.rough = lerp(w.s.rough, min(w.s.rough, max(blank, lerp(.09, .5, fern))), nass * .92);
     w.sparkle *= 1 - nass;
 }
-/// Rinnsale an Wänden und Felsen, sie folgen dem Relief der Textur
 void trickles(inout Work w, VOut v, float nass) {
     float3 n = w.n;
     float steil = smoothstep(.86, .55, abs(n.y));
@@ -49,18 +42,15 @@ void trickles(inout Work w, VOut v, float nass) {
     w.s.rough = lerp(w.s.rough, .06, f * k * .9);
     w.s.base *= 1 - .22 * f * k;
 }
-/// Pfützen sammeln sich in Mulden des Geländes und in den Tiefen der Textur
 float puddle(inout Work w, VOut v, float open) {
     Air* a = w.f->air;
     if (a->pool <= .01 || w.n.y < .90) return 0;
     float2 s = soil_at(w.f, v.world.xz);
     float mulde = abs(v.world.y - s.x) < .6 ? s.y : .28;
-    // Im Gras versickert das meiste
     if ((w.m.flags & M_TERRAIN) != 0) mulde *= lerp(.55, 1, v.color.g);
     float px = foot_of(w.wx, w.wy), fleck = fbm_seen(float3(v.place.xz * .42, 4), 4, px * .42);
     float tief = mulde * .75 + (fleck - .5) * .95 + (.5 - w.s.height) * .30 + smoothstep(.96, 1, w.n.y) * .18;
     float voll = tief - (1.02 - a->pool * .72);
-    // Unter einem Dach bleibt der Boden trocken
     float k = smoothstep(0, .07, voll) * smoothstep(.05, .5, open);
     if (k <= .003) return 0;
     float3 trueb = float3(.060, .052, .040);
@@ -70,7 +60,6 @@ float puddle(inout Work w, VOut v, float open) {
     w.s.ao = lerp(w.s.ao, 1, k);
     w.sss *= 1 - k;
     float2 ring = a->rain > .01 ? rain_rings(v.place.xz, w.f->time, saturate(a->rain * 1.3), w.dist) * open * .16 : 0;
-    // Wind kräuselt die Fläche
     float2 q = v.place.xz * 7 - a->drift * .35;
     float2 ripple = float2(vnoise_seen(float3(q, 1), px * 7), vnoise_seen(float3(q, 9), px * 7)) - .5;
     ring += ripple * .018 * length(a->wind);
@@ -79,7 +68,6 @@ float puddle(inout Work w, VOut v, float open) {
     return k;
 }
 
-/// Schnee auf Wiese und Erde. Nach dem ersten Hauch sind nur die Mulden der Textur weiß, dann alles
 void snowed_ground(inout Work w, VOut v, float open) {
     Air* a = w.f->air;
     float tiefe = a->snow_depth * open * lerp(1, 0, smoothstep(.80, .58, w.n.y));
@@ -104,7 +92,6 @@ void snowed_ground(inout Work w, VOut v, float open) {
     if (k > .5) w.special = 0;
 }
 
-/// Laub färbt sich: erst Gelb, dann Rot und Braun, jeder Baum zu seiner Zeit
 void autumn_leaves(inout Work w, VOut v) {
     float h = w.f->air->autumn;
     if (h <= 0 || (w.i->flags & I_WIND) == 0 || (w.m.flags & M_EVERGREEN) != 0) return;
@@ -125,7 +112,6 @@ void weathered(inout Work w, VOut v) {
     if (a->wet <= .004 && rained(w.i) <= .004 && a->pool <= .01 && !(terrain && a->snow_depth > .0008)) return;
     bool figur = w.i->skinned != nullptr;
     float px = foot_of(w.wx, w.wy), hit = figur ? 0 : a->wet * facing_rain(a, w.n), open = 1;
-    // Ob etwas darüber liegt, ändert nur dort etwas, wo Regen hinkommt, Schnee oder eine Pfütze liegen kann
     if (!SPARE_DRY || terrain || hit > 0 || (!figur && a->pool > .01 && w.n.y >= .90)) {
         float3 q = v.place * 3.1, rand;
         rand.x = vnoise_seen(q, px * 3.1) - .5;
@@ -135,13 +121,11 @@ void weathered(inout Work w, VOut v) {
     }
     if (terrain) snowed_ground(w, v, open);
     float nass = figur ? rained(w.i) : hit * open;
-    // Auf einer Rennstrecke trocknet zuerst die Spur, die alle fahren
     if ((w.m.flags & M_ROAD) != 0) {
         float dry = driven_dry(f, v.uv);
         nass *= 1 - dry;
         open *= 1 - dry;
     }
-    // Fleckig trocknen: Was tief liegt, bleibt länger nass
     if (SPARE_DRY && nass <= 0 && w.s.height >= .5) {
         if (!figur) puddle(w, v, open);
         return;

@@ -1,4 +1,3 @@
-//! Rechtsklick auf den Namen eines Feldes: zurück zur Vorgabe, Werte kopieren und bei anderen Dingen einsetzen.
 use super::{
     form::{put, reset},
     schema::{self, Field},
@@ -46,14 +45,12 @@ pub fn menu(ui: &mut Ui, cx: &mut Cx, items: &[Item], f: &Field, own: bool) {
         ui.close();
     }
 }
-/// Was in diesem Abschnitt im Text steht
 fn section(cx: &Cx, i: Item, f: &Field) -> Vec<(String, Value)> {
     let p = &cx.ed.docs.p;
     let Some(info) = p.info(i.thing) else { return vec![] };
     let all = schema::fields(info.kind, &info.key).iter().filter(|x| x.section == f.section && x.path != "name");
     all.filter_map(|x| Some((x.path.clone(), p.get(i, &x.path)?))).collect()
 }
-/// Was vom Kopierten hier ein Feld hat
 fn apt(cx: &Cx, i: Item, f: &Field) -> Vec<(String, Value)> {
     let Some(info) = cx.ed.docs.p.info(i.thing) else { return vec![] };
     let all = schema::fields(info.kind, &info.key);

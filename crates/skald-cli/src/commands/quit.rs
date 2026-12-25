@@ -1,4 +1,3 @@
-//! `quit`: Dev-Modus beenden.
 use super::{Command, args::Args};
 use crate::{dev::Dev, session::Session};
 use anyhow::Result;

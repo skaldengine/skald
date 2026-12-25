@@ -1,17 +1,9 @@
--- Oberflächen aus Bausteinen, die sich selbst anordnen:
---   local U = require("skald/ui")
---   U.show("shop", function()
---       return U.column({ pad = 30, gap = 10, U.text("Shop", "title"), U.button("Leave", U.close) })
---   end, { modal = true })
--- Der Baum entsteht in jedem Bild neu, deshalb zeigt er immer den jetzigen Stand. Tasten: skald/ui/focus.
 local L = require("skald/ui/layout")
 local M = require("skald/motion")
 local F = require("skald/ui/focus")
 local look = ui:theme()
--- Farben und Kästen aus ui.toml: U.color.accent, U.theme.panel
 local U = { motion = M, focus = F, scale = 1, theme = look.box, color = look.color }
 
--- Bausteine ------------------------------------------------------------------
 for _, kind in { "row", "column", "stack", "grid", "scroll", "image", "icon", "rule", "bar", "space", "custom" } do
     U[kind] = function(n)
         n = n or {}
@@ -19,7 +11,6 @@ for _, kind in { "row", "column", "stack", "grid", "scroll", "image", "icon", "r
         return n
     end
 end
--- U.text("Hallo", "title", { align = "center" }) oder U.text({ text = "Hallo", style = "title" })
 function U.text(t, style, more)
     local n = if type(t) == "table" then t else more or {}
     if type(t) ~= "table" then
@@ -29,12 +20,10 @@ function U.text(t, style, more)
     n.kind = "text"
     return n
 end
--- Füllt den Rest einer Zeile oder Spalte
 function U.fill() return { kind = "space", w = "grow", h = "grow" } end
 
 local function faded(c, a) return { c[1], c[2], c[3], c[4] * a } end
 U.faded = faded
--- Der Akzent färbt auch, was gerade gewählt ist
 local ACCENT = U.color.accent
 local FOCUS = { fill = faded(ACCENT, 0.16), line = faded(ACCENT, 0.85), color = M.mix(ACCENT, { 1, 1, 1, 1 }, 0.6) }
 local BUTTON = { pad = { 13, 26 }, fill = { 1, 1, 1, 0 }, edge = 1, line = { 1, 1, 1, 0.10 }, radius = 2 }
@@ -43,7 +32,6 @@ for k, v in U.theme.button or {} do
 end
 BUTTON.focus = FOCUS
 U.theme.button = BUTTON
--- Was dem Baustein fehlt, kommt von [box.<name>] in ui.toml
 local function themed(name, n)
     for k, v in U.theme[name] or error(`ui.toml has no [box.{name}]`, 3) do
         if n[k] == nil then n[k] = v end
@@ -51,13 +39,11 @@ local function themed(name, n)
     return n
 end
 U.themed = themed
--- Ecke eines Kastens auf dem Schirm: U.corner("top right", w, h, abstand)
 U.corner = L.anchor
 function U.panel(n)
     n.kind = n.kind or "column"
     return themed("panel", n)
 end
--- Knopf mit Text oder Kindern. f läuft beim Bestätigen
 function U.button(text, f, n)
     n = themed("button", n or {})
     n.kind, n.on = "row", f
@@ -65,12 +51,10 @@ function U.button(text, f, n)
     n.align = n.align or "center"
     return n
 end
--- Taste mit Beschriftung, z. B. U.hint("use", "Talk")
 function U.hint(action, text, style)
     return U.text("<key:" .. action .. "> " .. text, style or "small", { wrap = false })
 end
 
--- Zeichnen -------------------------------------------------------------------
 local paint
 local function backdrop(n, x, y, w, h, k)
     local fill, line = n.fill, n.line
@@ -82,7 +66,6 @@ local function backdrop(n, x, y, w, h, k)
         ui:image(n.back, x, y, w, h, { slice = n.slice, color = n.tint, radius = n.radius })
     end
     if n.fade then
-        -- Läuft zum Ende hin aus, wie ein Lesezeichen
         local a, b = fill or { 0, 0, 0, 0 }, faded(fill or { 0, 0, 0, 0 }, 0)
         if ui.rtl then
             a, b = b, a
@@ -123,7 +106,6 @@ local function leaf(n, x, y, w, h, color)
         n.draw(x, y, w, h)
     end
 end
--- key: Weg im Baum, damit Bewegung und Auswahl denselben Baustein wiederfinden
 function paint(n, x, y, w, h, key, color)
     if n.hidden then return end
     key = if n.id then n._layer .. "/" .. n.id else key
@@ -182,7 +164,6 @@ function paint(n, x, y, w, h, key, color)
         ui:pop()
     end
 end
--- Einen Baum sofort zeichnen, für draw(). o: anchor, margin, x, y, w, layer
 function U.draw(n, o)
     o = o or {}
     local K = U.scale * settings:get("access.text_size") / 100
@@ -204,11 +185,7 @@ function U.draw(n, o)
     return x, y, w * K, h * K
 end
 
--- Ebenen ---------------------------------------------------------------------
--- show(name, build, o): build() gibt den Baum. o: modal (nimmt dem Spiel alle Tasten), pause (hält die Zeit an),
--- order, anchor, margin, x, y, w, dim (Abdunkeln dahinter), back (bei Zurück, sonst schließen), time (Blende)
 local layers = {}
--- Wie viele Ebenen die Zeit anhalten, und wie schnell sie vor der ersten lief
 local pausing, was = 0, 1
 
 function U.show(name, build, o)
@@ -241,13 +218,10 @@ function U.hide(name)
     if l.o.closed then l.o.closed() end
 end
 function U.shown(name) return layers[name] ~= nil and not layers[name].leaving end
--- Schließt die oberste Ebene, die die Tasten hat
 function U.close()
     if F.top() then U.hide(F.top().name) end
 end
--- Hat gerade eine Oberfläche die Tasten?
 function U.busy() return F.top() ~= nil end
--- In go(): warten, bis die Ebene zu ist
 function U.wait(name)
     while U.shown(name) do
         wait_real(0)
@@ -271,7 +245,6 @@ on_draw(function()
             layers[l.name] = nil
             continue
         end
-        -- Beim Ausblenden steht noch einmal der letzte Stand
         if not l.leaving then l.tree = l.build() end
         if l.tree then
             local a = smooth(l.k)

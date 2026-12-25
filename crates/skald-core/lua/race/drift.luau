@@ -1,16 +1,8 @@
--- Driften nach Punkten: Winkel mal Tempo mal Kette. Wer abkommt oder anstößt, verliert, was noch nicht sicher war.
---   local drift = require("skald/race/drift")
---   drift.watch(player)
---   function draw() drift.hud(player) end
 local D = {}
 local OPTIONS = {
-    -- Grad, ab denen es zählt, und ab denen es sich nicht weiter lohnt
     from = 12, best = 48,
-    -- m/s, unter denen nichts zählt, und Sekunden, in denen die nächste Kurve die Kette fortsetzt
     slow = 9, hold = 1.3,
-    -- Punkte je Sekunde bei 30 m/s und bestem Winkel
     worth = 300,
-    -- Strecken entlang der Bahn, in denen es zählt: { { from, to, title, stars = { 3000, 6000, 9000 } } }
     zones = false,
 }
 local all, order = {}, {}
@@ -34,7 +26,6 @@ function D.stop(e)
     local i = table.find(order, e)
     if i then table.remove(order, i) end
 end
--- { total, now, chain, best, angle, zones, zone }: `now` ist noch nicht sicher
 function D.see(e) return all[e] end
 function D.reset(e)
     local s = all[e]
@@ -54,7 +45,6 @@ local function finish(e, s, kept)
     end
     s.now, s.chain, s.rest, s.secs, s.side = 0, 1, 0, 0, nil
 end
--- In welchem Abschnitt der Strecke, auch über die Startlinie hinweg
 local function zone_at(s, along)
     for _, z in s.zones do
         local inside = if z.from <= z.to then along >= z.from and along <= z.to else along >= z.from or along <= z.to
@@ -92,14 +82,12 @@ on_tick(function(dt)
         if #s.zones > 0 then zoned(e, s, c) end
         local angle = math.abs(c.angle)
         s.angle = angle
-        -- Auf dem Dach, in der Luft, rückwärts: kein Drift
         local slides = angle >= r.from and angle < 100 and vector.magnitude(c.vel) > r.slow and c.airborne < 0.3
         local counts = slides and not c.off_track and (#s.zones == 0 or s.zone ~= nil)
         if slides and c.off_track and s.now > 0 then
             finish(e, s, false)
         elseif counts then
             local side = c.angle > 0
-            -- Von einer Seite auf die andere, ohne dazwischen aufzuhören: Die Kette wächst
             if s.side ~= nil and s.side ~= side then s.chain = math.min(s.chain + 0.5, 5) end
             local good = clamp((angle - r.from) / (r.best - r.from), 0, 1)
             s.now += r.worth * (0.25 + 0.75 * good) * vector.magnitude(c.vel) / 30 * dt
@@ -117,7 +105,6 @@ on("crash", function(e)
 end)
 
 local WHITE, GOLD, RED = { 1, 1, 1, 0.95 }, { 1, 0.78, 0.25, 1 }, { 1, 0.3, 0.2, 1 }
--- o: { pane } auf einem geteilten Bildschirm
 function D.hud(e, o)
     local s = all[e]
     if not s or not e.alive then return end

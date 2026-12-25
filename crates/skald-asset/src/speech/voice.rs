@@ -1,5 +1,3 @@
-//! Eigene Stimme: ein Formant-Synthesizer nach Klatt. Sie klingt künstlich, gehört aber niemandem und taugt für
-//! Platzhalter und Geister. Ihre Laute kommen aus derselben Tabelle, mit der das Erkennen arbeitet.
 use super::{
     align::Seg,
     phones::{Kind, Phone, get},
@@ -8,21 +6,15 @@ use super::{
 use std::f32::consts::{PI, TAU};
 
 pub const RATE: f32 = 32_000.0;
-/// Fenster der Steuerung in Sekunden
 const TICK: f32 = 0.004;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Voice {
-    /// Tonhöhe in Hz
     pub pitch: f32,
-    /// Sprechtempo, 1 = normal
     pub speed: f32,
-    /// Höhe der Formanten: unter 1 großer Mensch, über 1 kleiner
     pub size: f32,
-    /// Hauch und Rauheit, 0..1
     pub breath: f32,
     pub rough: f32,
-    /// Lebhaftigkeit der Satzmelodie
     pub tune: f32,
 }
 impl Default for Voice {
@@ -31,7 +23,6 @@ impl Default for Voice {
     }
 }
 
-/// Laute mit Dauern: betonte länger, vor Pausen gedehnt
 pub(super) fn timeline(words: &[Word], v: &Voice) -> Vec<Seg> {
     let mut out = vec![Seg { phone: silence(), from: 0.0, to: 0.12, stress: 0.0 }];
     let mut t = 0.12;
@@ -59,10 +50,8 @@ pub(super) fn timeline(words: &[Word], v: &Voice) -> Vec<Seg> {
     out
 }
 
-/// Melodie: fällt im Satz ab, hebt betonte Silben, geht am Ende hinunter oder bei Fragen hinauf
 struct Tune {
     peaks: Vec<(f32, f32)>,
-    /// Anfang, Ende und Zeichen jedes Abschnitts
     parts: Vec<(f32, f32, char)>,
 }
 impl Tune {
@@ -79,7 +68,6 @@ impl Tune {
         parts.push((a, segs.last().unwrap().to, '.'));
         Self { peaks, parts }
     }
-    /// Halbtöne über der Grundhöhe
     fn at(&self, t: f32) -> f32 {
         let (a, b, m) = self.parts.iter().find(|p| t < p.1).copied().unwrap_or((0.0, 1.0, '.'));
         let x = ((t - a) / (b - a).max(0.1)).clamp(0.0, 1.0);
@@ -102,7 +90,6 @@ impl Tune {
     }
 }
 
-/// Zweiter Ordnung: ein Formant, oder umgedreht eine Lücke im Spektrum
 #[derive(Default, Clone, Copy)]
 struct Res {
     a: f32,
@@ -123,11 +110,9 @@ impl Res {
         y
     }
 }
-/// Stellung der Stimme in einem Augenblick
 #[derive(Clone, Copy, Default)]
 struct Pose {
     f: [f32; 3],
-    /// Stimme, Hauch, Rauschen
     amp: [f32; 3],
     noise: [f32; 2],
     nasal: f32,
@@ -141,7 +126,6 @@ fn pose(p: &Phone, part: f32) -> Pose {
         Kind::Nasal => [0.5, 0.0, 0.0],
         Kind::Fric(v) if p.sym == "h" => [if v { 0.4 } else { 0.0 }, 0.45, 0.0],
         Kind::Fric(v) => [if v { 0.42 } else { 0.0 }, 0.0, p.noise[2]],
-        // Verschluss, Knall, Hauch
         Kind::Stop(v) if part < 0.62 => [if v { 0.2 } else { 0.0 }, 0.0, 0.0],
         Kind::Stop(v) if part < 0.78 => [if v { 0.35 } else { 0.0 }, 0.0, p.noise[2] * 1.5],
         Kind::Stop(v) => [if v { 0.6 } else { 0.0 }, if v { 0.05 } else { 0.3 }, 0.0],
@@ -150,7 +134,6 @@ fn pose(p: &Phone, part: f32) -> Pose {
     o
 }
 
-/// Einen Text sprechen. Liefert Mono mit [`RATE`] Hz und die Laute mit ihren wahren Zeiten.
 pub fn speak(text: &str, lang: Lang, v: &Voice) -> (Vec<f32>, Vec<Seg>) {
     let words = parse(text, lang);
     let segs = timeline(&words, v);
@@ -166,7 +149,6 @@ pub fn speak(text: &str, lang: Lang, v: &Voice) -> (Vec<f32>, Vec<Seg>) {
         }
         let s = &segs[k];
         let want = pose(get(s.phone), (t - s.from) / (s.to - s.from));
-        // Formanten laufen dem nächsten Laut schon entgegen
         let next = segs.get(k + 1).map_or(want.f, |n| get(n.phone).f);
         let ahead = (1.0 - (s.to - t) / 0.045).clamp(0.0, 1.0) * 0.5;
         let goal: [f32; 3] = std::array::from_fn(|j| want.f[j] + (next[j] - want.f[j]) * ahead);
@@ -187,16 +169,13 @@ pub fn speak(text: &str, lang: Lang, v: &Voice) -> (Vec<f32>, Vec<Seg>) {
     (out, segs)
 }
 
-/// Kehlkopf und Mundraum
 struct Mouth {
     v: Voice,
     form: [Res; 5],
-    /// Resonanz und Gegenresonanz der Nase
     nose: Res,
     fric: [Res; 2],
     tilt: f32,
     phase: f32,
-    /// Schwankungen der laufenden Schwingung
     wobble: [f32; 2],
     time: f32,
     last: f32,
@@ -236,14 +215,12 @@ impl Mouth {
         self.fric[1].tune((c * 1.12).min(RATE * 0.45), (w * 0.8).max(300.0));
         for _ in 0..(TICK * RATE) as usize {
             self.time += 1.0 / RATE;
-            // Alte Stimmen zittern langsam
             let shake = 1.0 + v.rough * 0.02 * (self.time * 5.1 * TAU).sin();
             self.phase += hz * shake * self.wobble[0] / RATE;
             if self.phase >= 1.0 {
                 self.phase -= 1.0;
                 self.wobble = [1.0 + self.noise() * v.rough * 0.03, 1.0 + self.noise() * v.rough * 0.35];
             }
-            // Luftstrom durch die Stimmlippen, zwei Drittel der Zeit offen, schließt abrupt
             const OPEN: f32 = 0.62;
             let x = self.phase / OPEN;
             let flow = if x < 1.0 { 6.75 * x * x * (1.0 - x) } else { 0.0 };
@@ -266,7 +243,6 @@ impl Mouth {
         }
     }
 }
-/// Gleichstrom weg, sanft begrenzen, auf übliche Lautstärke bringen
 fn finish(x: &mut [f32]) {
     let (mut low, mut top) = (0.0, 1e-6f32);
     for v in x.iter_mut() {

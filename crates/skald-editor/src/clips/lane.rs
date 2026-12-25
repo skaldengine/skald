@@ -1,4 +1,3 @@
-//! Zeitachse einer Animation: oben die Uhr, Haltungen als Rauten, darunter je Körperteil, wo er sich ändert, und Marker.
 use super::{
     Clips, Pick, compare, marks,
     read::{Clip, time},
@@ -15,11 +14,9 @@ const LEFT: f32 = 108.0;
 const HEAD: f32 = 20.0;
 const ROW: f32 = 19.0;
 
-/// Zeit und Ort auf der Achse
 pub struct Scale {
     left: f32,
     width: f32,
-    /// Sekunden über die ganze Breite
     span: f32,
 }
 impl Scale {
@@ -33,11 +30,9 @@ impl Scale {
 pub fn height(c: &Clip) -> f32 {
     HEAD + ROW * (2.0 + if c.motion().is_some() { 0.0 } else { c.parts().len() as f32 })
 }
-/// `secs`: Dauer der Animation
 pub fn ui(ui: &mut Ui, cx: &mut Cx, others: &[Clip], c: &Clip, secs: f32) {
     let all = ui.available_rect_before_wrap();
     let area = all.with_min_x(all.left() + LEFT).shrink2(vec2(10.0, 0.0));
-    // Etwas Luft hinter dem Ende, dorthin lassen sich neue Haltungen setzen
     let span = (secs * 1.12).max(0.3);
     let scale = Scale { left: area.left(), width: area.width().max(1.0), span };
     let (x, t_of) = (|t: f32| scale.x(t), |x: f32| scale.t(x));
@@ -68,7 +63,6 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, others: &[Clip], c: &Clip, secs: f32) {
     if let Some(m) = clock.interact_pointer_pos().filter(|_| clock.dragged() || clock.clicked()) {
         (cx.ed.clips.time, cx.ed.clips.playing) = (t_of(m.x).min(secs), false);
     }
-    // Ein Doppelklick auf eine Zeile setzt etwas an diese Stelle
     for (i, list) in ["key", "event"].into_iter().enumerate() {
         let r = row(i).with_min_x(area.left());
         let back = ui.interact(r, ui.scope_id().with(("back", i)), Sense::click());
@@ -138,7 +132,6 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, others: &[Clip], c: &Clip, secs: f32) {
     let three = vec![tip, tip - vec2(5.0, 8.0), tip + vec2(5.0, -8.0)];
     g.add(Shape::convex_polygon(three, theme::ACCENT, Stroke::NONE));
 }
-/// Haltungen und Marker der Animation, mit der verglichen wird, blass am unteren Rand der Zeilen
 fn ghosts(g: &Painter, cx: &Cx, all: &[Clip], s: &Scale, secs: f32, rows: [Rect; 2]) {
     let Some((o, long, _)) = compare::other(cx, all, (secs, 0.0)) else { return };
     let share = cx.ed.clips.other.as_ref().is_some_and(|o| o.share);
@@ -150,11 +143,9 @@ fn ghosts(g: &Painter, cx: &Cx, all: &[Clip], s: &Scale, secs: f32, rows: [Rect;
         }
     }
 }
-/// Auf Hundertstel, mit Alt frei
 pub fn snap(ui: &Ui, t: f32) -> f32 {
     if ui.input(|i| i.modifiers.alt) { t } else { (t * 100.0).round() / 100.0 }
 }
-/// Ein Schlüssel bleibt zwischen seinen Nachbarn, der erste bleibt bei 0
 fn shift(ui: &Ui, cx: &mut Cx, c: &Clip, p: Pick, t: f32) {
     let all = if p.list == "key" { c.keys() } else { c.events() };
     let lo = p.nr.checked_sub(1).map_or(0.0, |i| time(&all[i]) + 0.01);

@@ -1,6 +1,3 @@
-"""Rechnet leise: nur auf den sparsamen Kernen und mit niedriger Priorität. Kindprozesse erben das. LAUT=1 schaltet es
-ab."""
-
 import os, sys
 
 if sys.platform == "win32" and os.environ.get("LAUT") != "1":
@@ -12,11 +9,10 @@ if sys.platform == "win32" and os.environ.get("LAUT") != "1":
     k.SetProcessAffinityMask.argtypes = [w.HANDLE, ctypes.c_size_t]
     k.SetPriorityClass.argtypes = [w.HANDLE, w.DWORD]
     n = os.cpu_count() or 4
-    m = max(n // 4, 2)  # die letzten Kerne sind bei Intel die Effizienzkerne
+    m = max(n // 4, 2)
     k.SetProcessAffinityMask(k.GetCurrentProcess(), ((1 << m) - 1) << (n - m))
     k.SetPriorityClass(k.GetCurrentProcess(), 0x40)
 elif sys.platform == "win32":
-    # Windows drosselt Hintergrundarbeit auf die sparsamen Kerne; mit LAUT=1 gelten alle freigegebenen Kerne
     import ctypes
 
     k = ctypes.WinDLL("kernel32")

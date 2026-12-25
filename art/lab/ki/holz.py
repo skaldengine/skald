@@ -1,5 +1,3 @@
-"""Zimmerwerk der Festung: Brücke, Torflügel, Dach über den Bastionen, Pult für das Siegel"""
-
 import numpy as np
 from sdf import V, ball, box, cone, cyl, noise, rot, torus
 from werkstoff import ab, bx, fuge, hsh, maser, tl, varia
@@ -10,8 +8,6 @@ def X(p):
 
 
 def steg():
-    """Brücke entlang z, 12 m lang, 3,2 m breit, Bohlen auf Höhe 0"""
-
     def f(p):
         x, y, z = X(p)
         i = np.floor(z / 0.30)
@@ -37,8 +33,6 @@ def steg():
 
 
 def fluegel():
-    """Torflügel: Angel bei x = 0, reicht bis x = 1,6, 3,05 m hoch"""
-
     def f(p):
         x, y, z = X(p)
         d = bx(p, (0.0, 0.03, -0.045), (1.6, 3.05, 0.045), 0.008) + 0.012 * fuge(x, 0.2, 0.006)
@@ -64,8 +58,6 @@ def fluegel():
 
 
 def dach():
-    """Offenes Dach über einer Bastion: vier Pfosten auf 3,6 m, Schindeln"""
-
     def f(p):
         d = np.full(len(p), 9.0)
         for a in (-1, 1):
@@ -97,8 +89,6 @@ def dach():
 
 
 def pult():
-    """Steinsockel für den Siegelstein"""
-
     def f(p):
         x, y, z = X(p)
         q = np.maximum(ab(x), ab(z))
@@ -111,8 +101,6 @@ def pult():
 
 
 def siegelstein():
-    """Was alle bewachen. Mitte im Ursprung"""
-
     def g(p):
         q = p @ rot("y", 30)
         x, y, z = X(q)

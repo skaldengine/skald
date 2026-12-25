@@ -1,17 +1,14 @@
-//! Wie jeder Laut klingen soll: Vorlagen aus der Tabelle und ihr Abstand zum gehörten Klang.
 use super::{
     dsp::{BANDS, Frame, STEP, edges, shape},
     phones::{Kind, Phone, get},
 };
 
-/// Teil eines Lauts: Verschlusslaute sind erst still, dann knallen sie
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub(super) enum Part {
     All,
     Shut,
     Burst,
 }
-/// Vorlage: Form des Spektrums, Lautstärke, stimmhaft
 #[derive(Clone)]
 pub(super) struct Model {
     pub band: [f32; BANDS],
@@ -23,12 +20,10 @@ pub(super) struct Model {
 pub(super) struct State {
     pub phone: u8,
     pub part: Part,
-    /// Darf fehlen: Pausen zwischen Wörtern
     pub skip: bool,
     pub stress: f32,
 }
 
-/// Verstärkung einer Reihe von Formanten in dB
 fn formants(p: &Phone, f: f32) -> f32 {
     let all = [(p.f[0], 80.0), (p.f[1], 110.0), (p.f[2], 160.0), (3500.0, 250.0), (4500.0, 300.0)];
     let gain = |(c, b): (f32, f32)| {
@@ -37,7 +32,6 @@ fn formants(p: &Phone, f: f32) -> f32 {
     };
     20.0 * all.into_iter().map(gain).product::<f32>().max(1e-6).log10() - 6.0 * (f / 120.0).max(1.0).log2()
 }
-/// `warp`: Länge des Rachens, über 1 = höhere Formanten
 pub(super) fn model(p: &Phone, part: Part, warp: f32) -> Model {
     let e = edges();
     let voice = |f: f32| {
@@ -73,12 +67,10 @@ pub(super) fn parts(p: u8) -> &'static [Part] {
     if matches!(get(p).kind, Kind::Stop(_)) { &[Part::Shut, Part::Burst] } else { &[Part::All] }
 }
 
-/// Der Klang mit seinen Bezugsgrößen: lauteste Vokale und Grundrauschen
 pub(super) struct Sound<'a> {
     pub f: &'a [Frame],
     pub top: f32,
     pub floor: f32,
-    /// Klangfarbe von Stimme und Mikrofon, wird beim ersten Durchgang gelernt
     pub bias: [f32; BANDS],
 }
 impl<'a> Sound<'a> {
@@ -93,7 +85,6 @@ impl<'a> Sound<'a> {
         let f = &self.f[i];
         let level = f.level - self.top;
         if quiet {
-            // Stille: nur die Lautstärke zählt. Das Rauschen darunter klingt überall anders
             let line = (self.floor - self.top + 9.0).max(m.level);
             return ((level - line).max(0.0) / 5.0).powi(2).min(30.0) + f.voiced * 1.5;
         }
@@ -103,10 +94,8 @@ impl<'a> Sound<'a> {
             + ((f.voiced - m.voiced) / 0.4).powi(2) * 0.8
     }
 }
-/// Ein Zustand mit aufsummierten Kosten
 pub(super) struct Row {
     pub sum: Vec<f32>,
-    /// Übliche, kürzeste und längste Dauer in Fenstern
     pub len: f32,
     pub min: usize,
     pub max: usize,

@@ -1,4 +1,3 @@
-//! `world`: Dinge finden und erzeugen, Boden und Wasser, Sehstrahlen, Szenenwechsel.
 use super::{
     R,
     access::{V3, attempt, with},
@@ -21,7 +20,6 @@ pub(super) fn register(lua: &Lua) -> R<()> {
     lua.globals().set("world", WorldU)
 }
 pub(super) struct WorldU;
-/// Zweite Angabe von `world:load`
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 struct LoadOpts {
@@ -42,11 +40,9 @@ impl UserData for WorldU {
         f.add_field_method_get("arrival", |lua, _| {
             with(lua, |w| w.arrival.as_ref().map_or(Ok(Value::Nil), |v| lua.to_value(v)))?
         });
-        // Aus einem Spielstand geladen: start() soll nicht von vorn erzählen
         f.add_field_method_get("restored", |lua, _| with(lua, |w| w.memory.restored.is_some()));
         f.add_field_method_get("scene", |lua, _| with(lua, |w| w.scene_name.clone()));
         f.add_field_method_get("version", |lua, _| with(lua, |w| w.game_version.clone()));
-        // Falsch auf dem Rechner eines Gasts: Was hier geschieht, bestimmt der Server
         f.add_field_method_get("decides", |lua, _| with(lua, |w| !w.panes.follows));
         f.add_field_method_get("mood_name", |lua, _| with(lua, |w| w.mood().to_string()));
         f.add_field_method_get("fire_power", |lua, _| with(lua, |w| w.scene.fire.as_ref().map_or(0.0, |f| f.power)));
@@ -67,7 +63,6 @@ impl UserData for WorldU {
                 }
             })
         });
-        // 0 = schwarz, 1 = normal
         f.add_field_method_get("show_physics", |lua, _| with(lua, |w| w.yard.sketch));
         f.add_field_method_set("show_physics", |lua, _, v: bool| with(lua, |w| w.yard.sketch = v));
         f.add_field_method_get("fade", |lua, _| with(lua, |w| w.fade));
@@ -80,12 +75,10 @@ impl UserData for WorldU {
         super::shade::world(m);
         physics::world(m);
         super::fire::world(m);
-        // Stimmung aus moods/, überblenden in Sekunden. Ohne Namen zurück zu der der Szene
         m.add_method("mood", |lua, _, (n, secs): (Option<String>, Option<f32>)| {
             attempt(lua, |w| w.set_mood(n.as_deref().unwrap_or(""), secs.unwrap_or(0.0)).map_err(err))
         });
         m.add_method("env_here", |lua, _, k: BorrowedStr| super::env::here(lua, &k));
-        // Für `skald set`: gilt auch dort, wo eine Stimmung denselben Wert nennt
         m.add_method("env_pin", |lua, _, (path, v): (String, Value)| {
             let v = lua.from_value(v)?;
             attempt(lua, |w| w.pin_env(&path, v).map_err(err))
@@ -101,7 +94,6 @@ impl UserData for WorldU {
             let seam = seam.map(|o| Seam { shift: o.shift, carry: o.carry, data: o.data });
             with(lua, |w| w.goto = Some(Goto { scene, seam, store: None }))
         });
-        // Ist diese Zone gerade da?
         m.add_method("zone", |lua, _, n: String| {
             let z = with(lua, |w| w.zones.iter().find(|z| z.desc.scene == n).map(|z| z.is_here()))?;
             z.map_or_else(|| bad(format!("world:zone: this scene has no zone '{n}'")), Ok)
@@ -110,7 +102,6 @@ impl UserData for WorldU {
         m.add_method("random", |lua, _, (a, b): (f32, f32)| with(lua, |w| w.rng.range(a, b)));
     }
 }
-/// Dinge finden und erzeugen
 fn things<M: UserDataMethods<WorldU>>(m: &mut M) {
     m.add_method("find", |lua, _, n: BorrowedStr| {
         with(lua, |w| w.find(&n))?.map_or(Ok(Value::Nil), |i| handle(lua, i))
@@ -124,11 +115,9 @@ fn things<M: UserDataMethods<WorldU>>(m: &mut M) {
         })?;
         ids.into_iter().map(|i| handle(lua, i)).collect::<R<Vec<_>>>()
     });
-    // Streugut ohne Kollision ist kein Ding, zählen lässt es sich trotzdem
     m.add_method("copies", |lua, _, (model, at, radius): (Option<String>, Option<V3>, Option<f32>)| {
         with(lua, |w| w.copies(model.as_deref(), at.map(|v| v.0), radius.unwrap_or(f32::MAX)))
     });
-    // Alles in der Nähe, das Nächste zuerst: mit diesem Tag, Modell oder Namen, ohne Angabe was sich bewegen kann
     m.add_method("near", |lua, _, (at, far, what): (V3, f32, Option<String>)| {
         let ids = with(lua, |w| {
             if what.is_some() {
@@ -153,16 +142,13 @@ fn things<M: UserDataMethods<WorldU>>(m: &mut M) {
         handle(lua, id)
     });
 }
-/// Boden, Wasser, Sehstrahlen
 fn places<M: UserDataMethods<WorldU>>(m: &mut M) {
-    // Ohne Höhe das Gelände, mit Höhe auch feste Körper in dieser Höhe oder darunter
     m.add_method("ground", |lua, _, (x, z, y): (f32, f32, Option<f32>)| {
         with(lua, |w| y.map_or_else(|| w.ground(x, z), |y| w.below(x, z, y).y))
     });
     super::water::places(m);
     super::shoot::methods(m);
     m.add_method("track", |lua, _, ()| super::car::track(lua));
-    // Nässe auf der Ideallinie und daneben
     m.add_method("track_wet", |lua, _, ()| {
         with(lua, |w| {
             let line = w.garage.as_ref().and_then(|g| g.damp.as_ref()).map_or(0.0, |d| d.line);
@@ -182,7 +168,6 @@ fn places<M: UserDataMethods<WorldU>>(m: &mut M) {
     });
     m.add_method("ray", |lua, _, (from, dir, max, o): (V3, V3, f32, Option<Value>)| {
         let table = match o {
-            // Kurz für { ignore = ding }
             Some(Value::UserData(u)) => Some(lua.create_table_from([("ignore", u)])?),
             Some(Value::Table(t)) => Some(t),
             None | Some(Value::Nil) => None,
@@ -193,7 +178,6 @@ fn places<M: UserDataMethods<WorldU>>(m: &mut M) {
             return super::flat_map::ray(lua, from, dir, max, sight.ignore);
         }
         let cast = |w: &mut World| {
-            // Ohne Höhenkarte ist der Boden eben
             let ground = w.height.as_deref().unwrap_or(Height::flat());
             w.phys.look(from.0, dir.0, max, Some(ground).filter(|_| soil), &sight)
         };

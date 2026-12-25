@@ -1,4 +1,3 @@
-//! Warum sieht die Figur gerade so aus? In der Reihenfolge, in der ihre Haltung entstand. Für `skald anim` und den Editor.
 use super::super::animator::Animator;
 use glam::Vec3;
 use serde_json::{Value, json};
@@ -8,7 +7,6 @@ fn two(x: f32) -> Value {
     json!((f64::from(x) * 100.0).round() / 100.0)
 }
 impl Animator {
-    /// Eine Zeile je Figur
     pub fn summary(&self) -> Value {
         let mut j = json!({});
         if let Some(b) = self.motion.as_ref().and_then(|m| m.base.as_ref()) {
@@ -67,11 +65,9 @@ impl Animator {
         }
         j
     }
-    /// Zustände, Wege und Ebenen mit den Zahlen von jetzt
     pub fn graph(&self) -> Option<Value> {
         self.motion.as_ref()?.base.as_ref()?.graph()
     }
-    /// Die Ballen beider Füße in der Welt
     pub fn balls(&self) -> Option<[Vec3; 2]> {
         let map = &self.motion.as_ref()?.map;
         let at = |k: usize| map.bone[H::TOE[k]].or(map.bone[H::FOOT[k]]).map(|b| self.global[b].1);

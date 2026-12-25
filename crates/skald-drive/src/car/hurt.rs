@@ -1,26 +1,18 @@
-//! Schäden, die man spürt: weniger Kraft, mehr Luftwiderstand, weniger Abtrieb und eine Lenkung, die zieht. Wer sie will,
-//! setzt [`Car::hurt`](super::Car::hurt), sonst fährt ein zerbeultes Auto wie ein neues.
 use super::Car;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Hurt {
-    /// So viel fehlt vom Moment des Motors, 0 bis 1
     pub power: f32,
-    /// So viel mehr Luftwiderstand, 0.3 = drei Zehntel mehr
     pub drag: f32,
-    /// So viel fehlt vom Abtrieb vorn und hinten, 0 bis 1
     pub down: [f32; 2],
-    /// Verbogene Spurstange: So weit zeigen die Vorderräder nach rechts, Bogenmaß
     pub pull: f32,
 }
 impl Hurt {
-    /// Anteil der Kurventempi, den ein Fahrer sich noch zutraut
     pub fn trust(&self) -> f32 {
         1.0 - 0.06 * (self.down[0] + self.down[1]) - (self.pull.abs() * 2.0).min(0.1)
     }
 }
 impl Car {
-    /// Einschlag, den die verbogene Achse dazugibt. Fahrer des Rechners halten fast ganz dagegen
     pub(super) fn bent(&self) -> f32 {
         self.hurt.pull * if self.pedals.pilot { 0.2 } else { 1.0 }
     }

@@ -1,10 +1,7 @@
-//! Wann steht welcher Fuß? Sein Ballen oder seine Ferse ist dann unten und bewegt sich kaum.
 use glam::Vec3;
 
-/// Höhe des Ballens über dem Boden, solange er steht
 pub const REST: f32 = 0.03;
 
-/// `ball`: Ort beider Ballen je Bild in der Welt, `heel`: beider Fersen, `speed`: Tempo der Figur
 pub fn steps(ball: &[[Vec3; 2]], heel: &[[Vec3; 2]], rate: f32, speed: &[f32], round: bool) -> Vec<[bool; 2]> {
     let n = ball.len();
     let mut out = vec![[false; 2]; n];
@@ -15,7 +12,6 @@ pub fn steps(ball: &[[Vec3; 2]], heel: &[[Vec3; 2]], rate: f32, speed: &[f32], r
         };
         for i in 0..n {
             let slow = (0.2 * speed[i]).max(0.4);
-            // Einmal unten darf er etwas schneller werden, bis er als abgehoben gilt
             let was = i > 0 && out[i - 1][k];
             let (slow, high) = if was { (slow * 1.5, REST + 0.05) } else { (slow, REST + 0.035) };
             let on = |p: &[[Vec3; 2]], slow: f32, high: f32| v(p, i) < slow && p[i][k].y < high;
@@ -27,7 +23,6 @@ pub fn steps(ball: &[[Vec3; 2]], heel: &[[Vec3; 2]], rate: f32, speed: &[f32], r
     }
     out
 }
-/// Zu kurze Stücke gehören zu ihrer Umgebung. `fill`: Lücken im Stand schließen, sonst kurzes Aufsetzen streichen
 fn clean(d: &mut [[bool; 2]], k: usize, fill: bool, least: usize, round: bool) {
     let n = d.len();
     let mut i = 0;
@@ -36,7 +31,6 @@ fn clean(d: &mut [[bool; 2]], k: usize, fill: bool, least: usize, round: bool) {
         while i < n && d[i][k] != fill {
             i += 1;
         }
-        // Ganz am Rand weiß man nicht, wie lang es wirklich war
         let edge = !round && (a == 0 || i == n);
         if i > a && i - a <= least && !edge {
             d[a..i].iter_mut().for_each(|d| d[k] = fill);
@@ -49,7 +43,6 @@ mod tests {
     use super::*;
     #[test]
     fn finds_steps() {
-        // Ein Fuß steht eine halbe Sekunde, dann schwingt er eine halbe
         let at = |i: usize| {
             let t = i as f32 / 30.0 % 1.0;
             let lap = (i / 30) as f32;

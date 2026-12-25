@@ -1,9 +1,6 @@
-//! Fäden zu vieren: Keine zwei in einem Bündel teilen sich einen losen Punkt, deshalb rechnet sie der Prozessor in einem
-//! Zug. Die Reihenfolge der Bündel ist die der Fäden, der Zug der Naht kommt also weiter in einer Runde bis zum Saum.
 use super::net::{Thread, Tie};
 use glam::Vec3A;
 
-/// So viele angefangene Bündel zurück darf ein Faden noch einsteigen
 const BACK: usize = 6;
 type Four = [f32; 4];
 
@@ -11,7 +8,6 @@ type Four = [f32; 4];
 pub(super) struct Quad {
     a: [u16; 4],
     b: [u16; 4],
-    /// Beweglichkeit der Enden und ihre Summe. Leere Plätze zeigen auf den ersten, angenähten Punkt
     fa: Four,
     fb: Four,
     len: Four,
@@ -24,7 +20,6 @@ pub(super) fn bundle(threads: &[Thread]) -> Vec<Quad> {
             let loose = |i: u16, free: f32| free > 0.0 && (q.0.a[..q.1].contains(&i) || q.0.b[..q.1].contains(&i));
             loose(t.a, t.free[0]) || loose(t.b, t.free[1])
         };
-        // Nicht an einem Bündel vorbei, das denselben Punkt bewegt
         let mut at = None;
         for k in (0..out.len()).rev().take(BACK) {
             if out[k].0.tie != t.tie || shares(&out[k]) {
@@ -45,13 +40,10 @@ pub(super) fn bundle(threads: &[Thread]) -> Vec<Quad> {
     }
     out.into_iter().map(|q| q.0).collect()
 }
-/// Vier Fäden auf ihre Länge bringen. `soft`: Nachgiebigkeit durch das Quadrat der Schrittlänge, bei Bahnen und
-/// Querfäden je Meter Faden. `wide`: So viel ihrer Länge behalten Querfäden, wenn sie zusammengeschoben werden
 #[inline(always)]
 pub(super) fn pull(p: &mut [Vec3A], q: &Quad, scale: f32, soft: f32, wide: f32) {
     let d = [0, 1, 2, 3].map(|k| p[q.b[k] as usize] - p[q.a[k] as usize]);
     let mut l = [0.0; 4];
-    // Kleine Schleifen über vier Zahlen: Daraus macht der Übersetzer je einen Befehl
     for k in 0..4 {
         l[k] = d[k].length_squared();
     }
@@ -64,7 +56,6 @@ pub(super) fn pull(p: &mut [Vec3A], q: &Quad, scale: f32, soft: f32, wide: f32) 
     match q.tie {
         Tie::Warp => {}
         Tie::Weft => (0..4).for_each(|k| want[k] = more(less(l[k], want[k]), want[k] * wide)),
-        // Knicken heißt, dass zwei Punkte über den mittleren hinweg näher rücken
         Tie::Bend => (0..4).for_each(|k| want[k] = more(l[k], want[k])),
     }
     let mut s = [0.0; 4];
@@ -77,7 +68,6 @@ pub(super) fn pull(p: &mut [Vec3A], q: &Quad, scale: f32, soft: f32, wide: f32) 
         p[q.b[k] as usize] -= s * q.fb[k];
     }
 }
-// Wie `min` und `max`, aber ohne die Rücksicht auf NaN: ein Befehl statt fünf
 #[inline(always)]
 fn less(a: f32, b: f32) -> f32 {
     if a < b { a } else { b }

@@ -1,5 +1,3 @@
-"""Feine Netze aus simuliertem Stoff, Stickerei und Fransen"""
-
 import os
 
 import numpy as np
@@ -11,7 +9,6 @@ from .schnur import schnuere
 
 
 def stoffnetz(q, fein, zu, uvm, mat, w, dicke=0.0, hem=None, A=None, maske=None):
-    """Simuliertes Gitter fein unterteilen (glatte Kurven), Ausschnitte entfernen, feine Knitter zugeben"""
     from scipy.ndimage import map_coordinates
 
     n, m = q.shape[:2]
@@ -53,12 +50,10 @@ def stoffnetz(q, fein, zu, uvm, mat, w, dicke=0.0, hem=None, A=None, maske=None)
 
 
 def aussen(P, N, T, mitte):
-    """Wicklung so drehen, dass die Normalen von der Körpermitte weg zeigen"""
     return (P, N, T) if (N * (P - mitte)).sum() > 0 else (P, -N, T[:, ::-1])
 
 
 def relief(satz, uv):
-    """Höhe einer gekachelten Oberfläche an den Ecken: Stickerei bekommt echte Dicke"""
     from PIL import Image, ImageFilter
     from scipy.ndimage import map_coordinates
 
@@ -78,7 +73,6 @@ def relief(satz, uv):
 
 
 def fransen(P, T, u, v, w, mat, seed, L, wo, dicht=700):
-    """Ausgefranste Fäden an der offenen Kante"""
     e = np.sort(np.r_[T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]], 1)
     k, i, c_ = np.unique(e[:, 0].astype(np.int64) * len(P) + e[:, 1], return_index=True, return_counts=True)
     e = e[i[c_ == 1]]

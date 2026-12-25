@@ -1,10 +1,9 @@
-# Ore and coal become iron, iron becomes gears, and gears are sold
 [time]
-tick = 0.125                    # short enough for the speed of the belts
+tick = 0.125
 [ground]
 area = [-20, -20, 20, 20]
 
-[layer.ore]                     # what lies in the ground, pieces per cell
+[layer.ore]
 start = "if x < -12 and z < 0 then 800 else 0"
 max = 800
 [layer.coal]
@@ -16,7 +15,7 @@ max = 800
 [goods.iron]
 [goods.gear]
 
-[recipe.ore]                    # one run: whole numbers, and how long it takes
+[recipe.ore]
 makes = { ore = 1 }
 seconds = 1
 [recipe.coal]
@@ -30,20 +29,20 @@ seconds = 2
 from = { iron = 2 }
 makes = { gear = 1 }
 seconds = 4
-[recipe.steam]                  # makes nothing but the power of the boiler
+[recipe.steam]
 from = { coal = 1 }
 seconds = 4
 
 [part.belt]
 is = "belt"
-speed = 2                       # metres per second
+speed = 2
 cost = 1
 [part.drill]
 size = [2, 2]
-digs = { ore = "ore", coal = "coal" }   # goods and the layer they come from
+digs = { ore = "ore", coal = "coal" }
 recipes = ["ore", "coal"]
 power = 10
-open = true                     # belts run in and out without arms
+open = true
 cost = 20
 [part.furnace]
 size = [2, 2]
@@ -57,7 +56,7 @@ recipes = ["gear"]
 power = 15
 open = true
 cost = 40
-[part.windmill]                 # gives power without fuel, so that everything can start
+[part.windmill]
 gives = 25
 cost = 50
 [part.boiler]
@@ -68,8 +67,8 @@ open = true
 cost = 60
 [part.pole]
 is = "pole"
-reach = 7                       # to the next pole
-around = 4                      # cells it supplies
+reach = 7
+around = 4
 cost = 2
 [part.shop]
 is = "store"
@@ -102,7 +101,7 @@ pos = [-7, 4]
 [[start.part]]
 kind = "windmill"
 pos = [-9.5, 0.5]
-[[start.run]]                   # belts run from the first point to the last
+[[start.run]]
 kind = "belt"
 points = [[-13.5, -3.5], [-8.5, -3.5]]
 [[start.run]]

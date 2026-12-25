@@ -1,4 +1,3 @@
-//! Löcher: Himmel, wo Boden sein sollte, und Modelle, in die man von hinten hineinsieht.
 use super::{Finding, Ground, noise};
 use crate::see::scan::Scan;
 use skald_render::MaterialDesc;
@@ -9,7 +8,6 @@ pub fn holes(g: &Ground, s: &Scan, mats: &[(String, MaterialDesc)]) -> Vec<Findi
     out.extend(inside(g, s, mats));
     out
 }
-/// Himmel unterhalb des Horizonts. Ohne Gelände endet die Welt gewollt irgendwo, dann zählt nur, was umschlossen ist
 fn below(s: &Scan) -> Vec<Finding> {
     const LEAST: f32 = 0.0004;
     const DOWN: f32 = -0.06;
@@ -28,7 +26,6 @@ fn below(s: &Scan) -> Vec<Finding> {
     }
     out
 }
-/// Rückseiten geschlossener Modelle
 fn inside(g: &Ground, s: &Scan, mats: &[(String, MaterialDesc)]) -> Vec<Finding> {
     const LEAST: f32 = 0.002;
     const STEP: u32 = 8;
@@ -41,7 +38,6 @@ fn inside(g: &Ground, s: &Scan, mats: &[(String, MaterialDesc)]) -> Vec<Finding>
             let Some(hit) = g.space.ray(s.seen.cam, way, d.min(80.0) + 0.05, |b| b.soft) else { continue };
             let b = &g.space.bodies[hit.body.unwrap_or(0)];
             let [p, q, r] = b.tri(hit.tri);
-            // Gespiegelte Dinge drehen den Umlauf um
             let front = (q - p).cross(r - p).dot(way) * b.m.determinant().signum() < 0.0;
             let part = &b.shape.materials[b.shape.mat[hit.tri as usize] as usize];
             let open = mats.iter().find(|m| m.0 == *part).is_some_and(|m| m.1.two_sided || m.1.cutout || m.1.cloth);

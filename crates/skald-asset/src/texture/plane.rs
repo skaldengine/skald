@@ -1,10 +1,8 @@
-//! Bilder im Speicher: laden, verkleinern, mitteln.
 use crate::color::linear;
 use anyhow::{Context, Result};
 use rayon::prelude::*;
 use std::{path::Path, sync::OnceLock};
 
-/// Gleitkomma-Bild mit vier Kanälen, linear.
 #[derive(Clone)]
 pub struct Plane {
     pub w: usize,
@@ -22,16 +20,13 @@ fn decode(path: &Path) -> Result<image::DynamicImage> {
 }
 
 impl Plane {
-    /// Breite und Höhe, ohne das Bild zu lesen
     pub(crate) fn size(path: &Path) -> Result<[usize; 2]> {
         let (w, h) = open(path)?.into_dimensions().with_context(|| format!("{} cannot be read", path.display()))?;
         Ok([w as usize, h as usize])
     }
     pub fn load(path: &Path, srgb: bool) -> Result<Self> {
-        // 16 Bit fassen auch jedes Bild mit 8 Bit genau und brauchen nur halb so viel Platz wie Gleitkomma
         Ok(Self::from(decode(path)?.into_rgba16(), srgb))
     }
-    /// Mit dem ersten Kanal eines anderen, gleich großen Bildes im vierten. Beide werden zugleich gelesen
     pub(super) fn load_with(path: &Path, srgb: bool, alpha: &Path) -> Result<Self> {
         fn read(p: &Path) -> Result<image::ImageBuffer<image::Rgba<u16>, Vec<u16>>> {
             Ok(decode(p)?.into_rgba16())
@@ -44,7 +39,6 @@ impl Plane {
     fn from(img: image::ImageBuffer<image::Rgba<u16>, Vec<u16>>, srgb: bool) -> Self {
         let (w, h) = (img.width() as usize, img.height() as usize);
         let part = |v: u16| v as f32 / 65535.0;
-        // Für jeden möglichen Wert einmal gerechnet statt für jeden Bildpunkt dreimal
         static LINEAR: OnceLock<Vec<f32>> = OnceLock::new();
         let table = srgb.then(|| LINEAR.get_or_init(|| (0..=u16::MAX).map(|v| linear(part(v))).collect()));
         let color = |v: u16| table.map_or_else(|| part(v), |t| t[v as usize]);
@@ -55,7 +49,6 @@ impl Plane {
     pub(super) fn each(&mut self, f: impl Fn(&mut [f32; 4]) + Sync + Send) {
         self.px.par_iter_mut().for_each(f);
     }
-    /// Halb so groß, je vier Bildpunkte gemittelt
     fn half(&self) -> Self {
         let (w, h) = ((self.w / 2).max(1), (self.h / 2).max(1));
         let px = (0..w * h)
@@ -74,11 +67,9 @@ impl Plane {
             .collect();
         Self { w, h, px }
     }
-    /// Alle Mip-Stufen, das Bild selbst zuerst
     pub(crate) fn chain(self) -> Vec<Self> {
         self.chain_to(u32::MAX)
     }
-    /// Nur die Stufen, die höchstens `top` Punkte breit und hoch sind. Die größeren liegen nie zugleich im Speicher
     pub(super) fn chain_to(mut self, top: u32) -> Vec<Self> {
         while self.w.max(self.h) > top as usize && self.w > 4 && self.h > 4 {
             self = self.half();
@@ -92,7 +83,6 @@ impl Plane {
     }
     pub(super) fn mean(&self) -> [f32; 4] {
         let add = |s: [f64; 4], p: [f64; 4]| -> [f64; 4] { std::array::from_fn(|k| s[k] + p[k]) };
-        // Feste Stücke, der Reihe nach zusammengezählt: So kommt auf jedem Rechner dasselbe heraus
         let parts: Vec<[f64; 4]> =
             self.px.par_chunks(1 << 16).map(|c| c.iter().fold([0.0; 4], |s, p| add(s, p.map(f64::from)))).collect();
         let s = parts.into_iter().fold([0.0; 4], add);

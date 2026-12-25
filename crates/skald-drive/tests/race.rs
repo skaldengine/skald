@@ -1,4 +1,3 @@
-//! Fahrer auf einer Strecke: Runde schaffen, auf der Straße bleiben, überholen.
 use glam::{Quat, Vec2, Vec3};
 use skald_drive::{
     Air, Car, CarDesc, Surfaces,
@@ -69,7 +68,6 @@ fn every_car_gets_round() {
         let should = c[0].pace.lap;
         run(&mut c, &r, &l, should * 2.6 + 12.0);
         println!("{name}: {} m, planned {should:.2} s, driven {:?}, off by {:.2} m", r.len, c[0].laps, c[0].off);
-        // Der Plan kennt keine Schaltpausen, und davon hat der Lkw mit zwölf Gängen viele
         let slack = if name == "truck" { 1.12 } else { 1.08 };
         if c[0].laps.len() < 2 || c[0].off > 1.0 || c[0].laps[1] > should * slack {
             wrong.push(name);
@@ -112,7 +110,6 @@ fn the_faster_one_overtakes() {
     println!("{:?} {:?}", c.each_ref().map(|c| c.lap.total), c.each_ref().map(|c| c.off));
     assert!(c[1].lap.total > c[0].lap.total + 50.0);
 }
-/// Einer steht dicht vor ihm im Weg und fährt nie wieder: Er wartet nicht, sondern kommt daran vorbei
 #[test]
 fn a_standing_car_is_driven_round() {
     let all = Surfaces::default();
@@ -137,7 +134,6 @@ fn a_standing_car_is_driven_round() {
     println!("past after {past:?} s, touched: {hit}");
     assert!(past.is_some() && !hit, "{past:?} {hit}");
 }
-/// Zwei Runden auf zwei Rädern, ohne zu fallen und fast nur auf der Straße
 #[test]
 fn a_motorcycle_gets_round() {
     let all = Surfaces::default();
@@ -153,7 +149,6 @@ fn a_motorcycle_gets_round() {
         if fell || c[0].off > 2.0 {
             continue;
         }
-        // Was in der letzten Sekunde war, bevor es fiel oder von der Straße kam: Stelle, Tempo, Neigung, Pedale, Räder
         let p = r.place(car.origin()).unwrap_or_default();
         let (o, w) = (&car.out, &car.out.wheels);
         last.push_back(format!(

@@ -1,4 +1,3 @@
-// Wellenfelder: Spektrum in der Zeit weiterdrehen, dann mit einer FFT in Auslenkung und Steigung umrechnen.
 #pragma once
 #include "math.slang"
 #include "water_types.slang"
@@ -14,7 +13,6 @@ void spectrum(uint3 id: SV_DispatchThreadID) {
     uint2 q = (N - id.xy) & (N - 1);
     float2 b = pc.h0[q.y * N + q.x];
     b.y = -b.y;
-    // Tiefes Wasser, kleine Wellen von der Oberflächenspannung getrieben
     float w = sqrt(9.81 * l + 7.4e-5 * l * l * l) * pc.f->time;
     float2 e = float2(cos(w), sin(w));
     float2 h = cmul(a, e) + cmul(b, float2(e.x, -e.y)), i = float2(-h.y, h.x);
@@ -23,7 +21,7 @@ void spectrum(uint3 id: SV_DispatchThreadID) {
         h = 0;
         i = 0;
     }
-    float2 dx = -i * u.x, dz = -i * u.y; // Verschiebung zur Seite: spitze Kämme
+    float2 dx = -i * u.x, dz = -i * u.y;
     float2 lap = -h * l * l, sx = i * k.x, sz = i * k.y, dxx = h * k.x * u.x, dzz = h * k.y * u.y;
 #define PACK(a, b) (a + float2(-(b).y, (b).x))
     RW[pc.src][id.xy] = float4(PACK(dx, dz), PACK(h, lap));

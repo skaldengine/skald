@@ -1,4 +1,3 @@
-//! `balance/<name>.toml`: was gegeneinander antritt, und was dabei herauskommen soll.
 use super::Opts;
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
@@ -9,17 +8,13 @@ use std::fmt;
 #[derive(Clone, Copy, Deserialize, PartialEq, Debug)]
 #[serde(rename_all = "lowercase")]
 pub enum Each {
-    /// Jede Waffe gegen jede andere, zu zweit
     Weapon,
-    /// Ganze Partien
     Match,
 }
 #[derive(Clone, Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Wish {
-    /// Anteil gewonnener Kämpfe einer Waffe, bei Partien einer Mannschaft
     pub win: Option<[f32; 2]>,
-    /// Sekunden vom ersten Schuss bis zum Ende
     pub kill_time: Option<[f32; 2]>,
 }
 #[derive(Clone, Deserialize)]
@@ -35,10 +30,8 @@ pub struct Plan {
     pub level: Value,
     pub distance: Vec<f32>,
     pub weapons: Vec<String>,
-    /// Figur für Zweikämpfe
     pub character: String,
     pub stats: Value,
-    /// Andere Regeln für Partien, etwa `score = 40`
     pub rules: Value,
     pub limit: f32,
     pub wish: Wish,
@@ -87,7 +80,6 @@ impl Plan {
     pub fn duels(&self) -> bool {
         self.each == Each::Weapon
     }
-    /// Auftrag für eine Welt
     pub fn task(&self, rounds: usize, c: Option<&Change>) -> Value {
         let change: Vec<_> = c.map(Change::task).into_iter().collect();
         if !self.duels() {
@@ -108,7 +100,6 @@ impl Plan {
     }
 }
 
-/// Ein anderer Wert zum Ausprobieren: `smg.damage=20`
 #[derive(Clone, Debug, PartialEq)]
 pub struct Change {
     pub weapon: String,
@@ -116,7 +107,6 @@ pub struct Change {
     pub value: f64,
 }
 impl Change {
-    /// Mehrere Werte mit Komma ergeben mehrere Läufe
     pub fn parse(s: &str) -> Result<Vec<Self>> {
         let help = || format!("--weapon {s}: has to look like smg.damage=19,20,21");
         let (key, values) = s.split_once('=').with_context(help)?;

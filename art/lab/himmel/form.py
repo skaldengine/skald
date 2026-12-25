@@ -1,5 +1,3 @@
-"""Form des Bergtals im Wetterlabor: Berge aus Abtrag durch Bäche, in der Mitte See, Weg und Wiese."""
-
 import os
 import sys
 
@@ -33,7 +31,6 @@ PFAD = weg_punkte()
 
 
 def weg(x, z):
-    """Abstand zum Weg und Seite"""
     from scipy.spatial import cKDTree
 
     q = np.stack([np.ravel(x), np.ravel(z)], 1)
@@ -45,13 +42,11 @@ def weg(x, z):
 
 
 def see(x, z):
-    """Unter 1: im See"""
     r = np.hypot((x - SEE[0]) / SEE[2], (z - SEE[1]) / SEE[3])
     return r * (1 + 0.24 * fbm(x * 0.018 + 4, z * 0.018, 4)) + 0.02 * fbm(x * 0.16, z * 0.16, 3)
 
 
 def mitte(x, z):
-    """Talboden ohne Kleinkram"""
     y = 2.6 * fbm(x * 0.010 + 3, z * 0.010, 4) + 0.7 * fbm(x * 0.035, z * 0.035 + 8, 4)
     y = y + 3.2 * np.exp(-(((x - 6) / 34) ** 2) - ((z - 30) / 30) ** 2)
     y = y + 0.055 * np.clip(np.abs(x) - 60, 0, 400) + 0.012 * np.clip(-z - 120, 0, 400)
@@ -62,7 +57,6 @@ def mitte(x, z):
 
 @njit(cache=True)
 def abtrag(h, schutz, dx, runden, k, dt, hebung):
-    """Bäche graben sich ein: Gefälle mal Einzugsgebiet (implizit nach Braun und Willett)"""
     n = h.shape[0]
     nn = n * n
     hf = h.ravel().copy()
@@ -102,7 +96,6 @@ def abtrag(h, schutz, dx, runden, k, dt, hebung):
 
 @njit(cache=True)
 def rutschen(h, dx, runden, steil):
-    """Zu steile Hänge geben nach"""
     n = h.shape[0]
     for _ in range(runden):
         d = np.zeros_like(h)
@@ -121,14 +114,12 @@ def rutschen(h, dx, runden, steil):
 
 
 def talboden(Y, X, Z, achse):
-    """Der Abtrag zieht im flachen Tal gerade Rillen. Dort liegt in Wirklichkeit Geröll: glatt, mit sanften Buckeln"""
     k = ss(330, 90, np.abs(X - achse) + 110 * fbm(X * 0.0023 + 7, Z * 0.0023, 4))
     glatt = gaussian_filter(Y, 9) + 5 * fbm(X * 0.0045, Z * 0.0045 + 3, 5) * ss(350, 700, np.hypot(X, Z))
     return Y + (glatt - Y) * k
 
 
 def berge():
-    """Höhenfeld 12 km × 12 km, einmal gerechnet und gemerkt"""
     datei = os.path.join(ROOT, "cache", "himmel_berge.npy")
     if os.path.exists(datei):
         return np.load(datei)
@@ -136,7 +127,7 @@ def berge():
     X, Z = np.meshgrid(a, a, indexing="ij")
     achse = 260 * np.sin(Z / 1500 + 0.6) * ss(150, 1500, np.abs(Z))
     u = np.abs(X - achse) + 190 * fbm(X * 0.0011, Z * 0.0011 + 5, 4)
-    weit = 1 + 1.7 * ss(300, 4500, Z)  # nach Westen öffnet sich das Tal
+    weit = 1 + 1.7 * ss(300, 4500, Z)
     hang = ss(130, 2300 * weit, u)
     kette = np.clip(0.55 + 0.75 * fbm(X * 0.00042 + 2, Z * 0.00042, 5, 0.5, True), 0.05, 1.4)
     Y = 1500 * hang**0.85 * kette * (1 - 0.62 * ss(700, 4500, Z)) + ss(400, 5500, -Z) * 560
@@ -163,7 +154,6 @@ def grob(x, z):
 
 
 def hoehe(x, z):
-    """Höhe und Masken: Erde, Kies am Ufer"""
     r = np.hypot(x, z * 0.95)
     nah = ss(470, 270, r)
     y = grob(x, z) * (1 - nah) + mitte(x, z) * nah
@@ -178,7 +168,6 @@ def hoehe(x, z):
     tritt = np.maximum(ss(1.9, 0.7, d + wob), 0.8 * ss(7.6, 5.2, platz + 2 * wob))
     spur = np.exp(-(((np.abs(seite + 0.2 * fbm(x * 0.15, z * 0.15, 3)) - 0.66) / 0.20) ** 2)) * ss(2.2, 1.2, d)
     y = y - 0.10 * tritt - 0.085 * spur * (0.65 + 0.7 * fbm(x * 0.35, z * 0.35, 4))
-    # Löcher im Weg: Hier steht nach dem Regen das Wasser
     y = y - 0.11 * tritt * ss(0.14, 0.42, fbm(x * 0.42 + 9, z * 0.42, 3))
     y = y + 0.014 * tritt * fbm(x * 3, z * 3, 4)
     ufer = ss(1.16, 1.02, s)

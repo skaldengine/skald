@@ -1,4 +1,3 @@
-//! Wohin ein neues Spiel kommt, und was jedes unabhängig von seiner Art mitbekommt.
 use crate::{Kind, free, names::check};
 use anyhow::Result;
 use skald_files::{Workspace, is_game};
@@ -10,11 +9,9 @@ const AGENTS: &str = include_str!("../../skald-cli/template/AGENTS.md");
 pub struct NewGame {
     pub dir: PathBuf,
     name: String,
-    /// Kommt in einen Arbeitsordner mit mehreren Spielen
     shared: bool,
 }
 impl NewGame {
-    /// `at`: Ordner, in dem der Befehl steht. Das Spiel kommt direkt hinein, in einem Arbeitsordner nach `games/`.
     pub fn at(at: &Path, name: &str) -> Result<Self> {
         check(name)?;
         let shared = Workspace::above(at);
@@ -26,7 +23,6 @@ impl NewGame {
         free(&dir)?;
         Ok(Self { dir, name: name.into(), shared: shared.is_some() })
     }
-    /// Alles anlegen. Geht etwas schief, bleibt kein halbes Spiel liegen
     pub fn create(&self, kind: &Kind) -> Result<()> {
         crate::create(&self.dir, &self.name, kind)?;
         let r = self.extras();
@@ -35,13 +31,11 @@ impl NewGame {
         }
         r
     }
-    /// Notizen für Agenten, und was nicht in die Versionsverwaltung gehört
     fn extras(&self) -> Result<()> {
         std::fs::write(self.dir.join(".gitignore"), GITIGNORE)?;
         std::fs::write(self.dir.join("AGENTS.md"), AGENTS.replace("\r\n", "\n"))?;
         Ok(())
     }
-    /// `scene`: Startszene, mit der man am besten anfängt. `skald`: so ruft man das Programm von dort aus auf
     pub fn next_steps(&self, scene: &str, skald: &str) -> String {
         let n = &self.name;
         let (go, game) =

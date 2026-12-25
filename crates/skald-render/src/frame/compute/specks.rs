@@ -1,12 +1,9 @@
-//! Teilchen, die ein Rechenschritt des Spiels bewegt, `specks` in `[[compute]]`: je eines für eine Spalte seines
-//! Speichers. Gezeichnet werden sie mit allem anderen, was fliegt.
 use super::Compute;
 use crate::frame::{Ctx, pipes::veil};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
 use skald_gpu::{Cmd, Pipe, Pipelines};
 
-/// Gegenstück: `Push` in shaders/own_specks_step.slang
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct Push {
@@ -15,7 +12,6 @@ struct Push {
     row: u32,
     count: u32,
     depth: u32,
-    /// Siehe `Glass::side`
     pane: u32,
 }
 pub(super) fn pipe(pl: &mut Pipelines) -> Option<Pipe> {
@@ -23,7 +19,6 @@ pub(super) fn pipe(pl: &mut Pipelines) -> Option<Pipe> {
     pl.own().made.contains_key(file).then(|| pl.add(veil("specks of the game", file, ["speck_vs", "speck_fs"])))
 }
 impl Compute {
-    /// Das Spiel hat inzwischen einen Shader mit `speck` bekommen
     pub(super) fn want_specks(&mut self, pl: &mut Pipelines) -> Result<()> {
         if self.specks.is_none() {
             self.specks = pipe(pl);
@@ -33,11 +28,9 @@ impl Compute {
         }
         Ok(())
     }
-    /// Ist in diesem Bild etwas davon zu sehen?
     pub fn has_specks(&self, x: &Ctx) -> bool {
         self.specks.is_some() && self.pool.is_some() && x.v.compute.iter().any(|d| d.specks > 0)
     }
-    /// In einem Durchgang, der auf das Bild und seine Maske zeichnet
     pub fn draw(&self, c: &Cmd, x: &Ctx, pane: u32) {
         let Some(p) = self.specks.filter(|_| self.has_specks(x)) else { return };
         for (k, (g, d)) in self.all.iter().zip(x.v.compute.iter()).enumerate().filter(|(_, s)| s.1.specks > 0) {

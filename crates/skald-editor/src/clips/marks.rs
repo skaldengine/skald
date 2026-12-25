@@ -1,4 +1,3 @@
-//! Marker auf der Zeitachse: das Fenster, in dem die Klinge trifft, als Balken, und ein Menü mit den üblichen Namen.
 use super::{
     Pick,
     lane::{Scale, snap},
@@ -12,7 +11,6 @@ use crate::{
 use egui::{Color32, Rect, Response, RichText, Sense, Stroke, StrokeKind, Ui, vec2};
 use serde_json::json;
 
-/// Name, Symbol und was der Kampf daraus macht. Alle anderen Namen kennt nur das Spiel
 pub const KNOWN: &[(&str, &str, &str)] = &[
     ("an", icons::SWORD, "The blade does damage from here"),
     ("aus", icons::SHIELD, "The blade stops doing damage"),
@@ -28,12 +26,10 @@ pub fn ink(name: &str) -> Color32 {
         _ => theme::CODE,
     }
 }
-/// Von `an` bis `aus`
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Window {
     pub from: f32,
     pub to: f32,
-    /// Nummern der beiden Marker
     pub marks: (usize, usize),
 }
 pub fn windows(c: &Clip) -> Vec<Window> {
@@ -52,7 +48,6 @@ pub fn windows(c: &Clip) -> Vec<Window> {
     }
     out
 }
-/// Balken von `an` bis `aus`. Ziehen verschiebt beide Enden, die Rauten darauf nur eines
 pub fn bars(ui: &mut Ui, cx: &mut Cx, (c, all): (&Clip, &[Clip]), s: &Scale, row: Rect) {
     for (i, w) in windows(c).into_iter().enumerate() {
         let r = Rect::from_x_y_ranges(s.x(w.from)..=s.x(w.to), row.y_range()).shrink2(vec2(0.0, 3.5));
@@ -68,7 +63,6 @@ pub fn bars(ui: &mut Ui, cx: &mut Cx, (c, all): (&Clip, &[Clip]), s: &Scale, row
             Stroke::new(1.0, theme::BAD.gamma_multiply(0.7)),
             StrokeKind::Inside,
         );
-        // Wo die Maus zufasste, bleibt sie
         if let Some(m) = resp.interact_pointer_pos() {
             if resp.drag_started() {
                 ui.data_mut(|d| d.insert_temp(id, m.x - s.x(w.from)));
@@ -86,7 +80,6 @@ pub fn bars(ui: &mut Ui, cx: &mut Cx, (c, all): (&Clip, &[Clip]), s: &Scale, row
         resp.on_hover_text(tip);
     }
 }
-/// Marker `a` bis `b` zusammen verschieben, ohne die Nachbarn zu überholen
 fn slide(ui: &Ui, cx: &mut Cx, c: &Clip, (a, b): (usize, usize), by: f32) {
     let all = c.events();
     let lo = a.checked_sub(1).map_or(0.0, |i| time(&all[i]) + 0.01) - time(&all[a]);
@@ -102,7 +95,6 @@ fn slide(ui: &Ui, cx: &mut Cx, c: &Clip, (a, b): (usize, usize), by: f32) {
         (a..=b).try_for_each(|i| p.set(c.thing, &format!("event.{i}.t"), round(time(&all[i]) + by)))
     });
 }
-/// Rechte Maustaste auf der Zeile. Das Menü bleibt bei der Stelle, an der es aufging
 pub fn offer(ui: &Ui, cx: &mut Cx, r: &Response, (c, all): (&Clip, &[Clip]), s: &Scale) {
     let id = r.id.with("at");
     if r.secondary_clicked()
@@ -116,7 +108,6 @@ pub fn offer(ui: &Ui, cx: &mut Cx, r: &Response, (c, all): (&Clip, &[Clip]), s: 
         menu(ui, cx, c, all, t);
     });
 }
-/// Einen Marker mit einem üblichen Namen setzen, oder mit einem, den die Datei schon kennt
 fn menu(ui: &mut Ui, cx: &mut Cx, c: &Clip, all: &[Clip], t: f32) {
     ui.label(theme::small(format!("Marker at {t:.2} s")));
     let known = KNOWN.iter().map(|(n, i, tip)| (n.to_string(), *i, *tip));

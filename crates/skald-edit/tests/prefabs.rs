@@ -1,4 +1,3 @@
-//! Aus einer Auswahl wird ein Prefab und wieder zurück, und die Welt bleibt dieselbe.
 mod hilfe;
 
 use hilfe::{Place, world};
@@ -51,7 +50,6 @@ fn a_selection_becomes_a_prefab_and_back() {
     assert_eq!(world(&g.assets(), "s"), before);
     assert!(g.read("prefabs/hof.toml").contains("name = \"haus\"\nmodel = \"haus\"\nrot = [90, 0, 0]"));
 
-    // Ein Exemplar anders als das andere
     let two = p.duplicate(&[i.into()]).unwrap()[0].thing;
     p.set(two, "pos", json!([100, 0, 0])).unwrap();
     p.set(two, "rot", json!([90, 0, 0])).unwrap();
@@ -69,16 +67,13 @@ fn a_selection_becomes_a_prefab_and_back() {
         (lamp.light.as_ref().unwrap().power, e("lampe").unwrap().light.as_ref().unwrap().power),
         (Some(9.0), Some(3.0))
     );
-    // (2, 2, 2) im Prefab, doppelt so groß und um 90 Grad gedreht
     assert!(lamp.pos.distance(glam::Vec3::new(104.0, 4.0, -4.0)) < 1e-4, "{}", lamp.pos);
-    // Ein Klick findet das Exemplar und das Teil
     let o = lamp.origin.as_ref().unwrap();
     assert_eq!(p.resolve(o.root(), None).unwrap().thing, two);
     let part = p.resolve(o, None).unwrap().thing;
     assert_eq!(p.info(part).unwrap().file, "prefabs/hof.toml");
     assert_eq!(p.part_name(part).unwrap(), "lampe");
 
-    // Aufgelöst steht dasselbe da
     let whole = world(&a, "s");
     p.unpack(two).unwrap();
     p.unpack(i).unwrap();
@@ -109,7 +104,6 @@ fn a_large_map_has_its_own_file() {
     assert_eq!(f.maps.iter().map(|m| m.tiles.as_str()).collect::<Vec<_>>(), ["grass", "stone"]);
     assert_eq!((f.pools.len(), s.entity.len()), (1, 1));
     let bad = |s: &str| format!("{:#}", skald_core::scene::SceneDesc::load(&a, s).unwrap_err());
-    // Ohne [canvas] gibt es keine Karten
     assert!(bad("deep").contains("scenes/deep/cave.toml:1: 'map' belongs into"), "{}", bad("deep"));
     assert!(bad("bad").contains("scenes/bad/cave.toml") && bad("bad").contains("nowhere"), "{}", bad("bad"));
 }
@@ -142,13 +136,11 @@ fn prefabs_hold_prefabs() {
     p.open_scene("s").unwrap();
     assert_eq!(p.files().count(), 3);
 
-    // Vom Exemplar über das innere Prefab bis zum Ofen
     let i = p.things("scenes/s.toml").into_iter().find(|t| p.get(*t, "prefab").is_some()).unwrap();
     let corner = p.parts(i)[0];
     let chain = [corner, p.parts(corner)[0]];
     assert_eq!(p.part_path(&chain, "glow").as_deref(), Some("set.eck.set.ofen.glow"));
     assert_eq!(p.part_value(&chain, "pos"), Some(json!([0, 2, 0])));
-    // Was ein Prefab dazwischen sagt, geht vor
     p.set(corner, "set.ofen.glow", json!(2)).unwrap();
     assert_eq!(p.part_value(&chain, "glow"), Some(json!(2)));
     p.leave_out(i, &chain, true).unwrap();

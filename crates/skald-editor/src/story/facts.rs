@@ -1,4 +1,3 @@
-//! Tatsachen als Tabelle: Wert zu Beginn, Wert im laufenden Spiel, Notiz, und wo sie vorkommen.
 use super::live;
 use crate::{
     editor::Cx,
@@ -15,15 +14,12 @@ pub const FILE: &str = "facts.toml";
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Fact {
-    /// `mara.trust`
     pub name: String,
     pub thing: ThingId,
-    /// Weg im Ding: `trust`
     path: String,
     pub value: Value,
     note: String,
     range: [Option<f64>; 2],
-    /// Als `{ value = …, note = … }` geschrieben
     table: bool,
 }
 pub fn all(p: &Project) -> Vec<Fact> {
@@ -51,7 +47,6 @@ fn walk(thing: ThingId, over: &str, path: &str, v: &Value, out: &mut Vec<Fact>) 
         }),
     }
 }
-/// Neue Tatsache `gruppe.name`, zu Beginn falsch
 pub fn create(cx: &mut Cx, name: &str) {
     let name = name.trim().replace([' ', '-'], "_");
     let ok = |c: char| c.is_alphanumeric() || c == '_' || c == '.';
@@ -195,9 +190,7 @@ fn field(ui: &mut Ui, r: Rect, salt: &str, f: &Fact, v: &Value) -> Option<Value>
     })
     .inner
 }
-/// Datei, Zeile, Text
 type Use = (String, usize, String);
-/// Erst beim Öffnen gesucht, danach merkt es sich das Menü
 fn uses(ui: &mut Ui, cx: &mut Cx, name: &str) {
     let id = ui.scope_id().with("uses");
     let known: Option<std::sync::Arc<Vec<Use>>> = ui.data(|d| d.get_temp(id));
@@ -232,7 +225,6 @@ fn search(game: &Path, name: &str) -> Vec<Use> {
     }
     out
 }
-/// `mara.met` steckt nicht in `mara.metal`
 fn whole(line: &str, name: &str) -> bool {
     let part = |c: Option<char>| c.is_some_and(|c| c.is_alphanumeric() || c == '_');
     line.match_indices(name)

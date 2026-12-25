@@ -1,5 +1,3 @@
-//! `require("skald/net")`: zusammen spielen. Hier steht, was der Baustein `net.luau` von der Engine braucht, und wann
-//! in einem Bild seine Funktionen an der Reihe sind.
 mod frame;
 mod heap;
 mod lasting;
@@ -31,7 +29,6 @@ use value::{StateU, take};
 
 pub type SharedNet = Rc<RefCell<Net>>;
 
-/// Funktionen des Bausteins: etwas melden, eine Figur bewegen
 struct Hooks {
     hear: Function,
     walk: Function,
@@ -51,14 +48,12 @@ fn net<T>(lua: &Lua, f: impl FnOnce(&mut Net) -> R<T>) -> R<T> {
         None => bad("this game has no net.toml"),
     }
 }
-/// Platz und Nummer eines Mitspielers, für `who`
 fn seat(n: &Net, k: usize) -> Option<(usize, u32)> {
     Some((k, n.players.get(k)?.as_ref()?.serial))
 }
 fn someone(lua: &Lua, p: Option<(usize, u32)>) -> R<Value> {
     p.map_or(Ok(Value::Nil), |(k, s)| who(lua, k, s))
 }
-/// Nummer einer Nachricht
 fn message(n: &Net, name: &str) -> R<usize> {
     let all = &n.rules.messages;
     match all.iter().position(|m| m.name == name) {
@@ -69,7 +64,6 @@ fn message(n: &Net, name: &str) -> R<usize> {
         }
     }
 }
-/// Werte aus dem Skript, so gerundet, wie sie überall ankommen
 fn pack(lua: &Lua, n: &mut Net, m: &Message, args: MultiValue) -> R<Vec<V>> {
     if args.len() > m.args.len() {
         return bad(format!("message '{}' has {} args in net.toml, not {}", m.name, m.args.len(), args.len()));
@@ -84,17 +78,13 @@ fn pack(lua: &Lua, n: &mut Net, m: &Message, args: MultiValue) -> R<Vec<V>> {
     };
     m.args.iter().enumerate().map(one).collect()
 }
-/// Schicken, und zwar auch an sich selbst, wenn beide Seiten hier sind. `to`: Plätze, ohne sie alle
-/// `by`: wer vor diesem Bildschirm es schickt
 fn send(lua: &Lua, name: &str, by: Option<usize>, to: Option<Vec<usize>>, args: MultiValue) -> R<()> {
     net(lua, |n| {
-        // In `net.move` spricht der, dessen Figur gerade geht
         let walks = || n.moving.and_then(|e| n.player_of(e)).filter(|k| n.is_local(*k));
         let by = by.or_else(walks).or(n.me);
         let k = message(n, name)?;
         let m = n.rules.messages[k].clone();
         if n.leads() && args.iter().any(Value::is_userdata) {
-            // Etwas, das eben erst entstand, braucht noch seine Nummer
             with(lua, |w| n.stage.adopt(w))?;
         }
         let args = pack(lua, n, &m, args)?;
@@ -123,7 +113,6 @@ fn send(lua: &Lua, name: &str, by: Option<usize>, to: Option<Vec<usize>>, args: 
             n.deeds.push(Deed::Say { message: k, from: by, to: None, args });
             return Ok(());
         }
-        // Hier hört es einer für alle, die es angeht
         let hears = |k: &usize| to.as_ref().is_none_or(|t| t.contains(k));
         if let Some(me) = n.locals().into_iter().map(|l| l.0).find(hears) {
             n.deeds.push(Deed::Say { message: k, from: None, to: Some(me), args: args.clone() });
@@ -137,20 +126,16 @@ impl UserData for NetU {
     fn add_fields<F: UserDataFields<Self>>(f: &mut F) {
         f.add_field_method_get("server", |lua, _| net(lua, |n| Ok(n.leads())));
         f.add_field_method_get("online", |lua, _| net(lua, |n| Ok(n.online())));
-        // Wird in `net.move` gerade etwas wiederholt?
         f.add_field_method_get("again", |lua, _| net(lua, |n| Ok(n.repeats())));
         f.add_field_method_get("me", |lua, _| {
             let me = net(lua, |n| Ok(n.me.and_then(|k| seat(n, k))))?;
             someone(lua, me)
         });
-        // Alle vor diesem Bildschirm, der erste zuerst
         f.add_field_method_get("persons", |lua, _| {
             let all: Vec<_> = net(lua, |n| Ok(n.locals().into_iter().filter_map(|l| seat(n, l.0)).collect()))?;
             all.into_iter().map(|(k, s)| who(lua, k, s)).collect::<R<Vec<_>>>()
         });
-        // Code des Raums, mit dem andere hierher finden
         f.add_field_method_get("room", |lua, _| net(lua, |n| Ok(n.room_code())));
-        // Vermittler aus `net.toml`: Nur mit ihm hat ein Menü Räume anzubieten
         f.add_field_method_get("relay", |lua, _| {
             net(lua, |n| Ok(Some(n.rules.desc.relay.trim().to_string()).filter(|r| !r.is_empty())))
         });
@@ -185,7 +170,6 @@ impl UserData for NetU {
                 Ok(())
             })
         });
-        // Fehler, wenn es diese Nachricht nicht gibt
         m.add_method("knows", |lua, _, n: String| net(lua, |net| message(net, &n).map(drop)));
         m.add_method("send", |lua, _, (n, args): (String, MultiValue)| send(lua, &n, None, None, args));
         m.add_method("send_as", |lua, _, (p, n, args): (PlayerU, String, MultiValue)| {
@@ -194,13 +178,11 @@ impl UserData for NetU {
             }
             send(lua, &n, Some(p.seat), None, args)
         });
-        // An einen oder an eine Liste: Eingepackt wird auch dann nur einmal
         m.add_method("send_to", |lua, _, (p, n, args): (Value, String, MultiValue)| {
             let all = match &p {
                 Value::Table(t) => t.sequence_values::<PlayerU>().collect::<R<Vec<_>>>()?,
                 p => vec![PlayerU::from_lua(p.clone(), lua)?],
             };
-            // Wer ging, hört nichts mehr. Auf seinem Platz sitzt vielleicht schon jemand anders
             let to = net(lua, |n| Ok(all.iter().filter(|p| p.stays(n)).map(|p| p.seat).collect()))?;
             send(lua, &n, None, Some(to), args)
         });
@@ -208,7 +190,6 @@ impl UserData for NetU {
             let near = net(lua, |n| {
                 with(lua, |w| {
                     let pos = |p: &Player| p.figure.and_then(|f| w.get(f)).map(|e| e.pos);
-                    // Wer zusieht, ist dort, wohin er blickt
                     let eye = |k: usize| n.eye_of(w, k).filter(|_| n.is_watcher(k)).map(|e| e.0);
                     let near =
                         n.crowd().filter(|(k, p)| pos(p).or_else(|| eye(*k)).is_some_and(|p| p.distance(at.0) <= r));
@@ -256,7 +237,6 @@ impl UserData for NetU {
             let t = lua.create_table()?;
             let all = net(lua, |n| {
                 Ok(match p {
-                    // Wer ging, von dem gibt es nichts mehr zu sagen
                     Some(p) if !p.stays(n) => vec![],
                     Some(p) => n.stats_of(p.seat),
                     None => n.stats(),

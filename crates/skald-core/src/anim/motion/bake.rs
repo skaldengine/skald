@@ -1,5 +1,3 @@
-//! Eine Text-Animation in Knochen umrechnen, damit sie überall liegen kann, wo Aufnahmen liegen: über laufenden Beinen,
-//! als Ebene auf einem Arm.
 use super::{
     super::{Animator, Clip, Input, Rig},
     BoneClip, RigMap,
@@ -15,7 +13,6 @@ use std::sync::Arc;
 
 const RATE: f32 = 30.0;
 
-/// Aufnahme einer Animation auf dem Körper, für den alle Aufnahmen gelten. Hat sie schon Knochen, bleibt sie, wie sie ist
 pub fn bake(c: &Arc<Clip>) -> Result<BoneClip> {
     if let Some(b) = &c.bones {
         return Ok(b.clone());
@@ -31,7 +28,6 @@ pub fn bake(c: &Arc<Clip>) -> Result<BoneClip> {
     let n = ((c.len * RATE).ceil() as usize).max(1) + 1;
     let mut poses = vec![];
     for k in 0..n {
-        // Jedes Bild für sich, sonst schwingt noch etwas vom vorigen nach
         let mut a = Animator::new(rig.clone(), c.clone());
         a.advance(k as f32 / RATE);
         a.solve(&i, 1.0 / RATE, &flat, None);

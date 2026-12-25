@@ -1,5 +1,3 @@
-"""Rost, Gold, Stahl, Eisen, Kettenhemd und Email"""
-
 import numpy as np
 
 from .muster import F, Tile, lerp, rng01, st
@@ -7,7 +5,6 @@ from .speichern import save
 
 
 def rost():
-    """altes Eisen: Schmiedehaut, Rostblüten, tiefe Narben"""
     T = Tile(2048, 33)
     u, v = T.warp(6, 0.04)
     big = T.fbm(4, 6, 0.6, 1)
@@ -59,7 +56,6 @@ def gold():
 
 
 def steel():
-    """geschliffene Klinge, Schliff entlang U"""
     T = Tile(2048, 12)
     br = T.fbm((6, 380), 3, 0.65, 1)
     br2 = T.fbm((3, 90), 3, 0.6, 2)
@@ -83,7 +79,6 @@ def steel():
 
 
 def iron():
-    """dunkles, geschmiedetes Rüstungseisen mit Rost und Schrammen"""
     T = Tile(4096, 13)
     u, v = T.warp(6, 0.02)
     ham, _, hc = T.worley(20, seed=1, u=u, v=v)
@@ -130,7 +125,6 @@ def enamel():
 
 
 def chain():
-    """Kettenhemd: verschränkte Ringe mit echter Tiefe"""
     T = Tile(2048, 20)
     k = 18
     H = np.zeros((T.n, T.n), F)
