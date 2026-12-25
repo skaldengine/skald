@@ -1,6 +1,6 @@
 //! `world:shoot`: ein Schuss durch Wände und Körper, mit getroffener Stelle, Oberfläche und Restkraft.
 use super::{Char, Entity, World};
-use crate::phys::{Bore, ray_capsule};
+use crate::phys::{Bore, hit_ground, ray_capsule};
 use glam::Vec3;
 use skald_render::{GlassDesc, MaterialDesc};
 use std::collections::BTreeSet;
@@ -112,7 +112,7 @@ impl World {
         }
         let (mut force, mut at) = (s.pierce.max(0.0), 0.0);
         let mut left = 1.0;
-        let ground = self.phys.ray(s.from, s.dir, s.range, self.height.as_deref()).filter(|h| h.entity == 0);
+        let ground = self.height.as_deref().and_then(|h| hit_ground(s.from, s.dir.normalize_or_zero(), s.range, h));
         let limit = ground.as_ref().map_or(s.range, |g| g.dist);
         let mut bodies = self.bodies_on(s, limit).into_iter().peekable();
         let mut through = 0;

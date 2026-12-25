@@ -2,58 +2,44 @@
 -- als einfache Namen, dazu has(), give(), quest(), seen() … und alles, was Skripte mit logic.add anmelden.
 local L = {}
 local extra, code = {}, {}
--- Namen, die ein Baustein mitbringt. Er wird erst geladen, wenn ein Text ihn braucht
-local HOME = {
-    has = "skald/bag",
-    count = "skald/bag",
-    give = "skald/bag",
-    take = "skald/bag",
-    worn = "skald/bag",
-    quest = "skald/quests",
-    begin = "skald/quests",
-    step = "skald/quests",
-    done = "skald/quests",
-    fail_quest = "skald/quests",
-    seen = "skald/dialogue",
-    visits = "skald/dialogue",
-    learn = "skald/codex",
-    knows = "skald/codex",
-    skill = "skald/skills",
-    points = "skald/skills",
-    opinion = "skald/ai/memory/words",
-    standing = "skald/ai/memory/words",
-    wanted = "skald/ai/memory/words",
-    fine_of = "skald/ai/memory/words",
-    settle = "skald/ai/memory/words",
-    level = "skald/level",
-    xp = "skald/level",
-    recipe = "skald/craft",
-    status = "skald/status",
-    cure = "skald/status",
-    suffers = "skald/status",
-    discover = "skald/map",
-    discovered = "skald/map",
-    hint = "skald/hints",
-    knows_hint = "skald/hints",
-    feat = "skald/feats",
-    has_feat = "skald/feats",
-}
+local homes, soft = nil, {}
 
--- Wörter, die ein Spiel schon selbst als Tatsache haben kann. Seine gilt dann
-local SOFT = { level = true, xp = true, recipe = true, status = true, cure = true, hint = true, feat = true }
+local function learn()
+    if homes then return end
+    local all, by, gentle = {}, {}, {}
+    for _, from in _words() do
+        local own = require(from)
+        if type(own) ~= "table" or type(own.words) ~= "table" then
+            error(`{from}.luau has to return a table with words = \{ … }, see packages.md`, 0)
+        end
+        for word, module in own.words do
+            local other = by[word]
+            if other and not other:find("^skald/") then
+                error(`{other}.luau and {from}.luau both bring the word '{word}'. Use only one of these packages`, 0)
+            end
+            all[word], by[word], gentle[word] = module, from, nil
+        end
+        for _, word in own.soft or {} do
+            gentle[word] = true
+        end
+    end
+    homes, soft = all, gentle
+end
 
 function L.add(name, f) extra[name] = f end
 function L.wake(name)
-    if HOME[name] then require(HOME[name]) end
+    learn()
+    if homes[name] then require(homes[name]) end
 end
 
 local env = setmetatable({}, {
     __index = function(_, k)
+        learn()
         local v = extra[k]
-        if v ~= nil and not (SOFT[k] and facts:has(k)) then return v end
+        if v ~= nil and not (soft[k] and facts:has(k)) then return v end
         if facts:has(k) then return facts[k] end
-        if HOME[k] then
-            require(HOME[k])
+        if homes[k] then
+            require(homes[k])
             return extra[k]
         end
         v = _G[k]
@@ -73,7 +59,10 @@ local function get(text, where)
     return f
 end
 -- Für `skald check`: gibt es diesen Namen auch ohne Tatsache?
-function L.knows(name) return extra[name] ~= nil or HOME[name] ~= nil or _G[name] ~= nil end
+function L.knows(name)
+    learn()
+    return extra[name] ~= nil or homes[name] ~= nil or _G[name] ~= nil
+end
 -- Wert eines Ausdrucks
 function L.value(text, where) return get(text, where)() end
 function L.check(text, where) return not not get(text, where)() end

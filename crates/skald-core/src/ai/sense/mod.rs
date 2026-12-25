@@ -64,7 +64,7 @@ pub struct Track {
     /// Letzter bekannter Ort und Richtung, in die er ging
     pub at: Vec3,
     pub vel: Vec3,
-    pub time: f32,
+    pub time: f64,
     /// Zuletzt gemessen: Licht und sichtbarer Anteil des Körpers
     pub light: f32,
     pub part: f32,
@@ -90,7 +90,7 @@ pub struct Heard {
     /// Von hier scheint es zu kommen
     pub from: Vec3,
     pub loud: f32,
-    pub time: f32,
+    pub time: f64,
 }
 #[derive(Clone, Default)]
 pub struct Senses {
@@ -158,7 +158,7 @@ impl Senses {
         self.judge(w);
     }
     /// Etwas über einen anderen erfahren: Aufmerksamkeit und Ort nachführen
-    pub fn learn(&mut self, who: u32, of: u32, aware: f32, at: Vec3, how: &'static str, now: f32) {
+    pub fn learn(&mut self, who: u32, of: u32, aware: f32, at: Vec3, how: &'static str, now: f64) {
         let new =
             Track { aware: 0.0, seen: false, at, vel: Vec3::ZERO, time: now, light: 0.0, part: 0.0, how, level: 0 };
         let t = self.tracks.entry((who, of)).or_insert(new);
@@ -178,7 +178,7 @@ impl Senses {
         let (now, dt) = (w.time, w.dt);
         let mut last = (0, 10.0);
         for ((who, of), t) in &mut self.tracks {
-            let since = now - t.time;
+            let since = (now - t.time) as f32;
             if last.0 != *who {
                 last = (*who, self.list.get(who).map_or(10.0, |d| d.memory));
             }

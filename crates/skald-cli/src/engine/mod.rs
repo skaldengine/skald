@@ -78,7 +78,7 @@ pub struct Engine {
     /// Seitdem wartet das Spiel auf seine neue Szene
     waiting: Option<Instant>,
     /// Zeitpunkt des letzten Einzelbilds, und welche Dinge da gerade in Bewegung waren
-    pub moving: (f32, std::collections::BTreeSet<u32>),
+    pub moving: (f64, std::collections::BTreeSet<u32>),
     pub applied: Applied,
     /// Im Fenster läuft das Laden nebenher weiter, sonst wartet der Schritt darauf
     pub gentle: bool,

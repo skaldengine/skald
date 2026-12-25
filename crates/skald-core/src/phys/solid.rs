@@ -15,6 +15,28 @@ pub struct Solid {
     groups: InteractionGroups,
 }
 impl Phys {
+    /// Alles, was zu diesem Ding gehört, auch seine schlaffen Glieder
+    pub fn remove(&mut self, id: u32) {
+        self.drop_limbs(id);
+        self.clear(id);
+    }
+    /// Nur der Körper des Dings. Fällt es gerade als Figur, liegen seine Glieder weiter da
+    pub fn clear(&mut self, id: u32) {
+        if let Some(h) = self.men.remove(&id) {
+            self.w.remove_body(h);
+        }
+        self.touch(id);
+        self.drop_flesh(id);
+        self.hulls.remove(&id);
+        if let Some(h) = self.bodies.remove(&id) {
+            self.w.remove_body(h);
+        }
+        self.apart.belts.remove(&id);
+        if let Some(h) = self.fixed.remove(&id) {
+            self.w.remove_collider(h);
+        }
+        self.leave(id);
+    }
     pub fn solid_of(&self, id: u32) -> Option<Solid> {
         let c = self.w.colliders.get(*self.fixed.get(&id)?)?;
         Some(Solid { shape: c.shared_shape().clone(), at: *c.position(), groups: c.collision_groups() })

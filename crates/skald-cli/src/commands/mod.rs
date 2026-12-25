@@ -134,5 +134,5 @@ fn moment(s: &Session) -> Result<Value> {
         bail!("{e}");
     }
     let w = s.e.game.world.borrow();
-    Ok(json!({"scene": w.scene_name, "time": w.time, "frames": s.e.game.replay.frames.len(), "paused": s.paused}))
+    Ok(json!({"scene": w.scene_name, "time": w.seconds(), "frames": s.e.game.replay.frames.len(), "paused": s.paused}))
 }

@@ -20,6 +20,7 @@ impl Gpu {
         let a = self.accel_new(ty, &geo, 1, flags)?;
         let scratch = self.gpu_buffer("box scratch", a.scratch)?;
         let at = scratch.addr.next_multiple_of(self.limits.scratch_align);
+        let rt = self.rt()?;
         self.immediate(|_, c| unsafe {
             let info = vk::AccelerationStructureBuildGeometryInfoKHR::default()
                 .ty(ty)
@@ -29,7 +30,7 @@ impl Gpu {
                 .dst_acceleration_structure(a.raw)
                 .scratch_data(vk::DeviceOrHostAddressKHR { device_address: at });
             let r = [vk::AccelerationStructureBuildRangeInfoKHR::default().primitive_count(1)];
-            self.accel.cmd_build_acceleration_structures(c, &[info], &[&r]);
+            rt.cmd_build_acceleration_structures(c, &[info], &[&r]);
         })?;
         self.destroy_buffer(scratch);
         self.destroy_buffer(b);
