@@ -8,6 +8,9 @@ on:
       size:
         description: "Size of the pictures. 3D takes about four times as long at 1920x1080"
         default: "960x540"
+      editor:
+        description: "Kind of game to photograph the editor with, in its three layouts at three sizes. none: no pictures of it"
+        default: "thirdperson"
       as:
         description: "Old card to play, as in SKALD_AS: hd620 or gtx1060"
         default: ""
@@ -27,7 +30,7 @@ jobs:
   lavapipe:
     name: Drawn by the processor
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v7
       - id: tools
@@ -68,6 +71,7 @@ jobs:
           skald=$PWD/target/fast/skald out=$PWD/pictures failed=
           mkdir "$out" "$RUNNER_TEMP/games"
           for kind in $KINDS; do
+            [ "$kind" = none ] && continue
             cd "$RUNNER_TEMP/games"
             "$skald" new "$kind" --kind "$kind" > /dev/null
             cd "$kind"
@@ -79,6 +83,30 @@ jobs:
         env:
           KINDS: ${{ inputs.kinds || 'topdown2d empty thirdperson' }}
           SIZE: ${{ inputs.size || '960x540' }}
+          SKALD_AS: ${{ inputs.as }}
+      - name: Pictures of the editor
+        if: ${{ !cancelled() && inputs.editor != 'none' }}
+        run: |
+          skald=$PWD/target/fast/skald steps=$PWD/crates/skald-cli/tests/editor/layouts.json
+          out=$PWD/pictures/editor failed=
+          mkdir -p "$out" "$RUNNER_TEMP/editor"
+          cd "$RUNNER_TEMP/editor"
+          "$skald" new game --kind "$KIND" > /dev/null
+          cd game
+          printf '[defaults]\n"graphics.preset" = "low"\n' > settings.toml
+          for view in "1366x768 1" "1920x1080 1" "1920x1080 1.5"; do
+            read -r size scale <<< "$view"
+            start=$SECONDS
+            timeout 1500 "$skald" edit --mute --script "$steps" --size "$size" --scale "$scale" && result=ok ||
+              { result=FAILED; failed=1; }
+            for f in cache/editor/test/*.png; do
+              [ -e "$f" ] && mv "$f" "$out/$(basename "$f" .png)_${size}_$scale.png"
+            done
+            echo "- editor $size at $scale: $result, $((SECONDS - start)) s" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          [ -z "$failed" ]
+        env:
+          KIND: ${{ inputs.editor || 'thirdperson' }}
           SKALD_AS: ${{ inputs.as }}
       - uses: actions/upload-artifact@v7
         if: always()

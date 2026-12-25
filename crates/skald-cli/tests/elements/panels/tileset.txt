@@ -1,5 +1,5 @@
 bar "Tile set"
-  button "Viewport"
+  button "Scene"
   button "Close"
   button "Tile set" on
   button "Close"
