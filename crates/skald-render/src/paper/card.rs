@@ -117,7 +117,7 @@ pub(super) unsafe extern "system" fn families(
         min_image_transfer_granularity: vk::Extent3D { width: 1, height: 1, depth: 1 },
     };
     let side = Q::COMPUTE | Q::TRANSFER;
-    unsafe { give(&[one(Q::GRAPHICS | side, 1), one(side, 3)], count, out) };
+    let _ = unsafe { give(&[one(Q::GRAPHICS | side, 1), one(side, 3)], count, out) };
 }
 pub(super) unsafe extern "system" fn format(_: vk::PhysicalDevice, _: vk::Format, out: *mut vk::FormatProperties) {
     let all = vk::FormatFeatureFlags::from_raw(!0);

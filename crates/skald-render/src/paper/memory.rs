@@ -42,6 +42,7 @@ pub(super) unsafe extern "system" fn map(
     unsafe { *out = (state().blocks[&raw(m)].at + offset as usize) as *mut c_void };
     vk::Result::SUCCESS
 }
+pub(super) unsafe extern "system" fn unmap(_: vk::Device, _: vk::DeviceMemory) {}
 pub(super) unsafe extern "system" fn buffer(
     _: vk::Device,
     info: *const vk::BufferCreateInfo<'_>,

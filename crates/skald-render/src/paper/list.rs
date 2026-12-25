@@ -15,7 +15,7 @@ fn text(f: &Frame, whole: bool) -> String {
                 put(depth, &f.scopes.get(q).map_or(format!("[query {q}]"), |n| format!("[{n}]")));
                 depth += 1;
             }
-            Line::End(_) => depth = depth.saturating_sub(1),
+            Line::End => depth = depth.saturating_sub(1),
             Line::Work { text, more } if whole => put(depth, &format!("{text}{more}")),
             Line::Work { text, .. } => put(depth, text),
             Line::Fine(text) if whole => put(depth, text),

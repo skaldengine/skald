@@ -10,7 +10,7 @@ use std::{
 #[derive(Clone)]
 pub(super) enum Line {
     Begin(u32),
-    End(u32),
+    End,
     Work { text: String, more: String },
     Fine(String),
 }

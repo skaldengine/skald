@@ -204,5 +204,5 @@ pub(super) unsafe extern "system" fn timestamp(
     _: vk::QueryPool,
     query: u32,
 ) {
-    note(c, |_| if query.is_multiple_of(2) { Line::Begin(query) } else { Line::End(query - 1) });
+    note(c, |_| if query.is_multiple_of(2) { Line::Begin(query) } else { Line::End });
 }

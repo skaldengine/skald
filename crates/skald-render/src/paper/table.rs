@@ -41,6 +41,7 @@ fn find(name: &str) -> vk::PFN_vkVoidFunction {
         PFN_vkAllocateMemory = memory::allocate,
         PFN_vkFreeMemory = memory::free,
         PFN_vkMapMemory = memory::map,
+        PFN_vkUnmapMemory = memory::unmap,
         PFN_vkCreateBuffer = memory::buffer,
         PFN_vkGetBufferMemoryRequirements = memory::buffer_needs,
         PFN_vkBindBufferMemory = memory::bind_buffer,
