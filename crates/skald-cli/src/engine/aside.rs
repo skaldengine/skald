@@ -87,7 +87,7 @@ fn drawn(
         all => r.render_split(all, &s.rects, size, swap, again(&mut top)),
     };
     let mut out = once(r, s);
-    for _ in 0..4 {
+    for _ in 0..8 {
         if out.is_err() || !s.views.iter().any(|v| v.cut) || !r.filled {
             break;
         }
