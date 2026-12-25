@@ -36,11 +36,11 @@ pub struct Profile {
     pub by: By,
     pub names: Vec<String>,
     pub awake: u8,
-    since: u64,
-    count: u64,
-    found: u32,
-    usual_ms: f32,
-    target: Option<f32>,
+    pub(super) since: u64,
+    pub(super) count: u64,
+    pub(super) found: u32,
+    pub(super) usual_ms: f32,
+    pub(super) target: Option<f32>,
 }
 impl Profile {
     pub fn wants(&self) -> bool {
