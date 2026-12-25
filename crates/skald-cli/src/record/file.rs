@@ -2,24 +2,11 @@ use crate::commands::Args;
 use anyhow::{Context, Result};
 use serde_json::Value;
 use skald_profile::{Recording, compare, frame, short};
-use std::path::{Path, PathBuf};
+pub use skald_profile::{place, read, write};
+use std::path::Path;
 
 pub const ANSWERS: [&str; 3] = ["stutters", "frame", "compare"];
 
-pub fn place(root: &Path, game: &str, name: &str) -> PathBuf {
-    root.join(format!("cache/perf/{game}/{name}.json"))
-}
-pub fn write(p: &Path, r: &Recording) -> Result<()> {
-    if let Some(d) = p.parent() {
-        std::fs::create_dir_all(d).with_context(|| format!("{} cannot be created", d.display()))?;
-    }
-    std::fs::write(p, r.text()?).with_context(|| format!("{} cannot be written", p.display()))
-}
-pub fn read(p: &Path) -> Result<Recording> {
-    let hint = "'skald perf record --out FILE' makes a recording";
-    let text = std::fs::read_to_string(p).with_context(|| format!("{} cannot be read. {hint}", p.display()))?;
-    Recording::parse(&text).with_context(|| p.display().to_string())
-}
 pub fn answer(what: &str, a: &Args, now: impl FnOnce() -> Result<Recording>) -> Result<Value> {
     let was = match (what, a.text("before")) {
         ("compare", None) => {

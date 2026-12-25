@@ -300,6 +300,8 @@ A game stutters when one picture takes much longer than the pictures before it. 
 
 **1. Play** until it stutters. Start the game with `skald dev`, or press play in the [editor](editor.md#where-the-time-goes).
 
+In the editor you need no terminal: open the panel [Profiler](editor.md#where-the-time-goes) and press *Show the next stutter*. It shows the same as the commands below.
+
 **2. Ask** in a second terminal, while the game is still running:
 
 ```sh

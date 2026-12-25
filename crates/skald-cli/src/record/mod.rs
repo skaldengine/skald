@@ -51,6 +51,11 @@ impl Recorder {
         self.begun = None;
         self.tape.rest();
     }
+    #[cfg(feature = "dev")]
+    pub fn fresh(&mut self) {
+        self.tape.clear();
+        self.rest();
+    }
     pub fn look(&mut self, e: &Engine) {
         if self.looks.is_multiple_of(SOMETIMES) {
             self.memory = memory(e);

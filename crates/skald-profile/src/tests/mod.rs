@@ -1,6 +1,7 @@
 mod causes;
 mod files;
 mod tables;
+mod view;
 
 use crate::{Frame, Pass, Rule, Section, Tape};
 

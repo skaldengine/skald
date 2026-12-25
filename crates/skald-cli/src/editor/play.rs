@@ -3,7 +3,7 @@ use super::{
     rewind::Rewind,
     sound,
 };
-use crate::{engine::Engine, session::Session};
+use crate::{engine::Engine, record::Recorder, session::Session};
 use anyhow::Result;
 use skald_core::{assets::Assets, input::Input, script::Game, tick::Stage, world::World};
 use skald_editor::{
@@ -13,7 +13,7 @@ use skald_editor::{
     together,
     viewport::Cam,
 };
-use skald_gpu::Swapchain;
+use skald_gpu::{FRAMES, Swapchain};
 use skald_render::Overlay;
 use std::{mem::take, path::PathBuf};
 
@@ -134,6 +134,8 @@ impl Desk {
             s.e.audio = sound::open(s);
         }
         (s.paused, s.error) = (false, None);
+        s.record.iter_mut().for_each(Recorder::fresh);
+        self.shell.ed.profile.begin();
         self.dev.still = self.together.is_some();
         playing(&mut self.shell.ed, &s.e.game.world.borrow(), from);
         self.rewind = Rewind::default();
@@ -150,6 +152,9 @@ impl Desk {
     }
     pub(super) fn stop(&mut self) {
         let (true, Some(s)) = (self.shell.ed.play.on(), &mut self.game) else { return };
+        if let (Some(r), true) = (&s.record, self.parked.is_some()) {
+            self.shell.ed.profile.end(&r.tape, FRAMES);
+        }
         let r = match (self.together.take(), self.parked.take()) {
             (Some(t), _) => t.leave(s),
             (_, Some(old)) => s.e.exchange(old).map(drop),

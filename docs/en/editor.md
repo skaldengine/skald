@@ -462,11 +462,42 @@ The panel *Tests* lists the [bots](testing.md) of the game with what each of the
 
 ## Where the time goes
 
-The panel *Profiler* measures while it is visible. The curve shows the last 600 frames, the slowest stand out. Click one to stop there. Below it are the parts of this frame one after another, for the processor and for the graphics card. *waiting for the card* is no work: the processor has time left. The table on the right shows the mean and the longest time of every part.
+The panel *Profiler* answers two questions: where does the time of a frame go, and [why does my game stutter](performance.md#why-does-my-game-stutter)?
 
-*Compare from now on* keeps the present times. Change something, and the table shows what became faster and what became slower.
+A game that shows 60 pictures a second has 16.7 ms for each. Such a picture is called a *frame*. If one of them takes 50 ms, you see a jerk: a stutter.
 
-The numbers come from the editor with its interface around the picture. The finished game is faster: `skald perf` and `skald play --bench` measure that.
+**Find a stutter**
+
+1. Open *Profiler* and press Play. Play until it stutters, then stop.
+2. The curve shows the last 600 frames, about ten seconds. The green line is your target. A red dot at the top marks a stutter.
+3. Press *Show the next stutter*. Above the curve you now read what happened in this frame and what helps. If the text is underlined, click it: the script opens at that line.
+
+You can also click any frame in the curve. *Continue* goes back to all of them.
+
+**Read a frame**
+
+- The bars below the curve are the parts of the frame. A long bar took long. What stands below a bar happened inside it. *Processor* is the game itself, *Beside it* what another core did at the same time, *Card* the work of the graphics card.
+- *wait for the card* is no work. The processor was done and waited for the graphics card.
+- The list on the right has the same parts, the most expensive first. *own* is the time of the part alone, *whole* includes everything inside it, *longest* is its slowest frame. Click one of the three words to sort by it. Lines of your scripts stand below *script*, a click opens them.
+
+**See whether a change helped**
+
+1. Play, stop, and choose *Last play* under *Compare with*.
+2. Change something and play the same place again.
+3. The list now has a column *change*. Green became faster, red became slower. The grey curve is the old one.
+
+*Save this recording as a file* keeps a recording for later. It then stands in the lists *Recording* and *Compare with*. The files are in `cache/perf/<game>/`, and `skald perf record` puts its own there too, so you can look at what an agent recorded. *Open a recording from a file* takes any path. Compare only recordings from the same computer.
+
+| Button | |
+|---|---|
+| *Stop and look at this frame* | Stops the curve, *Continue* lets it run again |
+| *Show the next stutter* | Goes to the next red dot, after the last to the first |
+| *Remember these times …* | Compares everything from now on with everything until now, without stopping the game |
+| *Target* | 60 or 30 pictures a second. At first it is what `fps` in `game.toml` says |
+
+Ctrl+K finds all of them by name as well.
+
+After a play the panel stays at *Last play*, until you play again or choose *Now* under *Recording*. *Now* shows your game while you play, and the editor at work while you edit, in a few large parts only. The interface of the editor also takes time, so the finished game is faster: `skald perf` and `skald play --bench` measure that. With [several players](networking.md) in one editor there are only the large parts.
 
 ## 2D scenes
 

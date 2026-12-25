@@ -66,7 +66,7 @@ Read it once from top to bottom and keep the table for later. To see the engine 
 | Package Manager | [`packages/`](packages.md): a folder and one line. No registry |
 | Addressables, scene streaming | [Zones](scene-format.md#zone-parts-of-a-large-world), `world:prepare(scene)` |
 | Test Framework, Play Mode tests | [`bots/<name>.luau`](testing.md) |
-| Profiler, Frame Debugger | [`skald perf`](performance.md), `skald look --debug N` with the [views](cli.md#views) of normals, light, depth and movement |
+| Profiler, Frame Debugger | the panel [Profiler](editor.md#where-the-time-goes), [`skald perf`](performance.md), `skald look --debug N` with the [views](cli.md#views) of normals, light, depth and movement |
 | Gizmos, `Debug.DrawRay` | `world.show_physics = true` draws colliders and joints, `skald ai show paths,senses` what characters see and where they go |
 | Console, `Debug.Log` | `print(…)`, seen in `skald state` and in the terminal of `skald dev` |
 | Play Mode changes that are lost | `skald set` is lost as well. What you write into the file stays, and the running game takes it over |
