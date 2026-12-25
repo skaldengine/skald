@@ -1,35 +1,7 @@
 use super::{R, error::bad, require::owner};
 use mlua::Lua;
-use skald_packages::{Package, Packages};
+use skald_packages::{Package, Packages, contents::NETWORK};
 use std::{borrow::Cow, fmt};
-
-static MODULES: [&str; 25] = [
-    "goods",
-    "match",
-    "match/board",
-    "match/board/bag",
-    "match/board/hall",
-    "match/board/heard",
-    "match/client",
-    "match/crew",
-    "match/drive",
-    "match/fair",
-    "match/flow",
-    "match/hits",
-    "match/honours",
-    "match/lobby",
-    "match/loot",
-    "match/news",
-    "match/online",
-    "match/places",
-    "match/ranks",
-    "match/replay",
-    "match/server",
-    "match/trials",
-    "match/veil",
-    "net",
-    "race/online",
-];
 
 struct Limited(Packages);
 
@@ -39,7 +11,7 @@ pub(super) fn register(lua: &Lua, packs: &Packages) {
     }
 }
 pub(super) fn brings(module: &str) -> bool {
-    module.strip_prefix("skald/").is_some_and(|m| MODULES.contains(&m))
+    module.strip_prefix("skald/").is_some_and(|m| NETWORK.contains(&m))
 }
 pub(super) fn allow(lua: &Lua, call: fmt::Arguments) -> R<()> {
     let limited = lua.app_data_ref::<Limited>();
@@ -63,7 +35,7 @@ fn caller(lua: &Lua) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::{super::files::all_std, MODULES, brings};
+    use super::{super::files::all_std, NETWORK, brings};
     use std::collections::BTreeSet;
 
     const ONLY_ASK: [&str; 3] = ["skald/players", "skald/mount", "skald/traverse"];
@@ -84,7 +56,7 @@ mod tests {
             }
             found.extend(new);
         }
-        let listed: BTreeSet<_> = MODULES.iter().map(|m| format!("skald/{m}")).collect();
+        let listed: BTreeSet<_> = NETWORK.iter().map(|m| format!("skald/{m}")).collect();
         assert_eq!(found.iter().map(|m| m.to_string()).collect::<BTreeSet<_>>(), listed);
         assert!(brings("skald/match") && !brings("skald/players") && !brings("match"));
     }

@@ -1,7 +1,7 @@
 //! `game.toml`: Titel, erste Szene, Bildrate und was wann geladen wird.
 use crate::{BuildInfo, SaveInfo};
 use serde::Deserialize;
-use skald_packages::{Version, Wish};
+use skald_packages::{Version, choose::Allowed, source::Asked};
 use std::collections::BTreeMap;
 
 /// `game.toml`
@@ -41,7 +41,9 @@ pub struct GameInfo {
     pub save: SaveInfo,
     /// Pakete und die Fassung, die das Spiel verlangt
     #[serde(default)]
-    pub packages: BTreeMap<String, Wish>,
+    pub packages: BTreeMap<String, Asked>,
+    #[serde(default)]
+    pub allow_blocked: Vec<Allowed>,
     /// Wie `skald build` das Spiel verpackt
     #[serde(default)]
     pub build: BuildInfo,

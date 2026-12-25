@@ -76,6 +76,8 @@ pub fn build(root: &Workspace, game: &str, o: Opts) -> Result<()> {
     ensure!(err.is_empty(), "Fix these errors first:\n{}", err.join("\n"));
     println!("Checked ({:.0} s).", t.elapsed().as_secs_f32());
     let mut a = Assets::open(root, game)?;
+    let changes = a.packs.changes();
+    ensure!(changes.is_empty(), "{}", changes.join("\n"));
     leave_out(&mut a)?;
     let own = &a.info.build.icon;
     let icon = if own.is_empty() { None } else { Some(icon::make(&a.game, own)?) };

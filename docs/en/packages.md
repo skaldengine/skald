@@ -41,13 +41,24 @@ Look whether it is well, then take it into the game:
 
 ```console
 $ skald package check lanterns
-lanterns 1.0.0: files and example scenes are fine
-OK      demo             …
+{
+  "bots": ["demo"],
+  "brings": {"models":2,"scripts":2,…},
+  "fine": ["files","example scenes"],
+  "package": "lanterns 1.0.0",
+  "uses": []
+}
 $ skald package add lanterns
-village now uses lanterns 1.0.0. What it brings: …/packages/lanterns/README.md
+{
+  "changed": [
+    {"file":"game.toml","key":"packages.lanterns","new":"1.0","old":null}
+  ],
+  "read": "…/packages/lanterns/README.md",
+  "undo": "Add lanterns"
+}
 ```
 
-`add` wrote two lines into `game.toml`, `[packages]` and `lanterns = "1.0"`. Now put one into a scene:
+`add` wrote two lines into `game.toml`, `[packages]` and `lanterns = "1.0"`, and the file `packages.lock` beside it. Now put one into a scene:
 
 ```toml
 # scenes/start.toml, at the end
@@ -64,9 +75,49 @@ With `skald dev` running, the lantern stands there as soon as the file is saved,
 set.lantern.parts.lanterns_glow = { reach = 9, power = 80 }
 ```
 
+## Taking a package from somebody else
+
+```sh
+skald package search street lamp
+skald package show racing
+skald package add racing
+```
+
+`search` looks through the list of Skald and shows only what suits your version. The list is still empty: the packages of Skald move there one after the other. `add` takes the newest version that suits and everything it needs, and names in `read` the text that says how to use it. In a terminal it first says what is about to come:
+
+```text
+racing 1.1.0 by Skald (official)
+  brings   15 scripts, 0 shaders, 0 models, 0.4 MB
+  also     cars 1.2.3
+  uses     network
+  licence  Apache-2.0
+```
+
+`uses     network` means that the package may talk to other computers, see [A package that uses the network](#a-package-that-uses-the-network). If the package is not one of Skald, `add` asks before it loads anything from the list. An update asks again only when it brings shaders or uses something that the version before did not. Without a terminal, for example for an agent, the answer has the same facts under `ask`, nothing is changed, and the command does it when it is called again with `--yes`. A package from Git has to be loaded before Skald can say what is in it. It lies in the shared folder then, but no game uses it yet. A folder on your computer is never asked about.
+
+A package may come from four places:
+
+| | In `[packages]` of `game.toml` | Command |
+|---|---|---|
+| The list of Skald | `cars = "1.2"` | `skald package add cars`, `cars@1.2` for a certain version |
+| A list of your own | `kit = { version = "2", from = "studio" }` | `skald package add kit --from studio` |
+| Git | `fog = { git = "https://github.com/mira/fog", tag = "v0.4.0" }`, or `rev = "4be1c07f"` | `skald package add https://github.com/mira/fog --tag v0.4.0` |
+| A folder | `tools = { path = "../shared/tools" }` | `skald package add ../shared/tools` |
+
+The path begins at the folder of the game.
+
 ## Where packages are
 
-First in the folder `packages/<name>/` of the game. In a [workspace](cli.md#which-game), a folder with several games, then in `packages/<name>/` beside `games/`, which all of them share. Copying a folder is installing it, deleting it and its line in `game.toml` is removing it. There is no server and nothing is downloaded. If you keep your game in git, the package belongs to it like every other file.
+Skald looks in this order:
+
+1. `packages/<name>/` of the game.
+2. In a [workspace](cli.md#which-game), a folder with several games, `packages/<name>/` beside `games/`, which all of them share.
+3. The folder that `path` names.
+4. The shared folder of this computer, for everything that was loaded: `%LOCALAPPDATA%\Skald\packages` on Windows, on Linux `$XDG_CACHE_HOME/skald/packages` or `~/.cache/skald/packages`. Change nothing in there: a game starts without looking, but `skald build` and `skald package check` compare the checksum of every package with `packages.lock` and refuse one that was changed. Deleting it is allowed, also a single folder, `skald package fetch` loads again what is missing.
+
+So you can still install a package by copying its folder into `packages/`, and take it away again by deleting the folder and its line in `game.toml`.
+
+`packages.lock` beside `game.toml` holds the exact version of each package and a checksum of what is in it. Only Skald writes it. It belongs into git, so that everybody gets the same packages. Whoever clones the game runs `skald package fetch` once. A game that is started never loads anything itself: if a package is missing, it says so and names this command. If git leaves both sides of a conflict in `packages.lock`, delete the file and run `skald package fetch`.
 
 ## The folder
 
@@ -86,12 +137,13 @@ packages/lanterns/
 
 ```toml
 # package.toml
+format = 2
 name = "lanterns"
 version = "1.2.0"
 about = "Street lamps that light up in the evening"
 licence = "MIT"
 [needs]
-skald = "0.1"
+skald = "0.2"
 weather_tools = "2"
 ```
 
@@ -101,7 +153,7 @@ weather_tools = "2"
 | `version` | Three numbers. The first one goes up when something no longer works as before |
 | `format` | `2` for a new package. Without it the file has the first format, which goes on working. The differences: what `skald` under `[needs]` means, and that a package has to say that it [uses the network](#a-package-that-uses-the-network) |
 | `about`, `licence`, `authors` | What it is for in one sentence, under which terms others may use it, who made it |
-| `title`, `tags`, `home` | The name for people, words to search for, the address of its page. Nothing shows them yet, they are for the list under [What is planned](#what-is-planned) |
+| `title`, `tags`, `home` | The name for people, words to search for, the address of its page, for `skald package search` and `show` |
 | `native` | Reserved for parts of the engine that a package switches on. Skald 0.2.1 has none of them, so every entry is an error |
 | `uses` | `["network"]` if the package [uses the network](#a-package-that-uses-the-network). There is no other word yet |
 | `[needs]` | Other packages, and the engine as `skald` |
@@ -146,6 +198,8 @@ A script of a package is required with `@` and the name of the package. `require
 
 The names of files stay inside the game and its packages, see [Names of files](scripting.md#names-of-files).
 
+Files and folders whose names begin with a dot are not part of a package. No game loads them.
+
 Scenes and bots of a package are examples. They can be loaded by name, but `skald test` of the game does not play them, and they are not among the scenes of the game.
 
 ## A package that uses the network
@@ -162,6 +216,8 @@ Without this line its scripts do not get at the network. `require("skald/net")` 
 require("skald/match"): the package 'lamps' uses the network without saying so. Write uses = ["network"] above [needs] in …/package.toml
 ```
 
+`skald package check` compares both. If something in the package uses the network and the line is missing, that is a mistake. If the line is there and nothing uses the network, it is only a hint, because a name can be put together while the game runs.
+
 The scripts of the game are not limited, also not one that replaces a script of the package. A package without `format = 2` runs as before. Modules that only ask whether a game is played together, such as `skald/players` and `skald/mount`, need no line.
 
 This is there so that nobody forgets the line. It is no wall against a package that wants to hide something: all scripts share one memory. What the game hands over, for example the table `net` in a global or as an argument, the package can use. The same goes for the values under `e.net`, and for text that a script compiles under the name of another file. Only install packages from people you trust.
@@ -170,22 +226,26 @@ This is there so that nobody forgets the line. It is no wall against a package t
 
 | | |
 |---|---|
-| `skald package list` | The packages there are and who uses them |
-| `skald package new <name>` | A small package that works, to begin from |
-| `skald package add <name>` | Write it into `game.toml` |
-| `skald package check <name>` | Check it alone, with its example scenes |
+| `skald package search TEXT…` | Find packages that suit this Skald. `--tag`, `--from LIST`, `--kind example`, and `--all` for those that do not suit, with the reason |
+| `skald package show NAME` | What it brings, needs and uses, its versions, and where its text to read lies |
+| `skald package list` | The packages of the game with version, place and newer versions, and the folders in `packages/` with the games that use them |
+| `skald package why NAME` | Which package or line brings it into the game |
+| `skald package add WHAT…` | Take one or more into the game |
+| `skald package remove NAME` | Take it out, and what only it needed. If the game still uses something of it, the answer names the files and lines, and nothing is changed without `--anyway` |
+| `skald package update [NAME]` | Take the newest versions that `game.toml` allows. `--major` also goes beyond that and writes the new number there |
+| `skald package fetch` | Load what `packages.lock` names and this computer does not have |
+| `skald package own NAME` | Copy it into `packages/` of the game to change it there. `--back` takes the published one again, as long as nothing was changed |
+| `skald package clean` | List the versions in the shared folder that no known game uses. `--apply` deletes them |
+| `skald package new NAME` | A small package that works, to begin from |
+| `skald package check NAME` | Check it alone, with its example scenes |
+
+All answer with JSON. `add`, `remove`, `update`, `own` and `fetch` take `--dry`: then they only say what would change. For an address that includes loading it, otherwise nobody could say what is in it.
+
+`clean` knows the games of the workspace and those that were opened in the editor. A game that it does not know loads its packages again with `skald package fetch`.
 
 `skald check` also checks every package a game uses: version, needs, clashes, unknown keys, scripts that do not compile. `skald build` packs only what the game uses.
 
-`package list` prints name, version, what it is for, and who uses it:
-
-```console
-$ skald package list
-lanterns         1.0.0    Lanterns that light up when somebody comes near
-                          used by village
-```
-
-`package check` makes a small game in `cache/package/<name>/` out of the package and its first scene, runs `skald check --all` there and then its bots, two at a time. So it also finds what only works because your game happens to have a texture of that name. A package without an example is refused: `packages/lanterns/scenes has no example. Without one nobody sees what it does`.
+`package check` makes a small game in `cache/package/<name>/` out of the package and its first scene, runs `skald check --all` there and then its bots, two at a time. What the package needs is loaded for it if it is not there. So it also finds what only works because your game happens to have a texture of that name. A package without an example is refused: `packages/lanterns/scenes has no example. Without one nobody sees what it does`.
 
 ## Taking something out of a game
 
@@ -204,7 +264,13 @@ Then write into `README.md` what there is and which options it takes, and into `
 
 | Message | What to do |
 |---|---|
-| `game.toml needs '…': the package '…' is missing. Put it into … or …` | The folder is not there. The message names both places |
+| `game.toml needs '…': the package '…' is missing. Run 'skald package fetch', or put it into …` | It is not on this computer yet |
+| `packages.lock has … …, which is not what game.toml says now. Run 'skald package fetch'` | Somebody changed `game.toml` by hand. `fetch` chooses a version that suits |
+| `error in packages.lock, which only Skald writes` | Often a conflict that git left in the file. Delete it and run `skald package fetch` |
+| `there is no package.toml in …, which game.toml names for …` | The folder after `path` is wrong. It begins at the folder of the game |
+| `… is not the one in packages.lock, its sum is another. …` | A published version was changed. Do not use it before its author has explained this |
+| `the game still uses …: …. Change that first, or say --anyway` | The files and lines that name something of the package |
+| `… may use the network, but its list does not say so. …` | `package.toml` says more than the list. Tell whoever keeps the list |
 | `the package '…' needs '…' …, but … is …` | The version there does not suit. Take a newer one of the folder it names |
 | `the package '…' needs skald …, this is 0.1.0` | `[needs]` names a version of the engine. Write `skald = "0.1"`, or `format = 2` above if the version of Skald is meant |
 | `the package '…' needs skald …, this is …` with the version of Skald at the end | The package has `format = 2` and was made for another Skald. Take a version of it that suits yours |
@@ -212,64 +278,47 @@ Then write into `README.md` what there is and which options it takes, and into `
 | `this file has the format …, this Skald reads up to 2. Take a newer Skald` | The package was made with a newer Skald |
 | `this Skald does not know packages of the kind '…', take a newer Skald` | Leave `kind` out, it is only for what comes later |
 | `…: the name is '…', but the folder is '…'` | Both have to be the same |
-| `…: a package name has only a-z, 0-9 and _, and is not 'skald'` | No capital letters, no hyphen |
 | `'…' is not a version, write three numbers: "1.2.0"` | `version` always has three, a wish in `[packages]` one to three |
 | `the packages '…' and '…' both bring the model '…'. Rename one, or put the one that counts into models/ of the game` | See [Which file counts](#which-file-counts) |
-| `'…' cannot be a package, a name has only a-z, 0-9 and _, and is not 'skald'` | A mistake in `[packages]` or `[needs]`. Write the name of the folder |
-| `… already names '…'` | It is in `game.toml` already |
-| `There is no package '…'. Put it into packages/…/, or create one: skald package new …` | |
+| `'…' cannot be a package. A name has only a-z, 0-9 and _, and is not 'skald', 'engine', 'game' or a word that Windows keeps, such as 'con'` | No capital letters and no hyphen, in `package.toml`, `[packages]` and `[needs]`. A name counts exactly like the one of the folder |
+| `game.toml already names '…'. 'skald package update …' takes a newer version` | Another version or place: write it out, `skald package add racing@2` |
+| `there is no package '…' in the list of Skald, did you mean '…'?` | Look at the name, or search for it: `skald package search` |
 | `require("@…"): this game does not use a package '…'. …` | It is not under `[packages]`. Add it, or leave out the `@` if a script of the game is meant |
 | `require("@…"): the package '…' has no scripts/….luau in …` | The name after `/` is wrong. Without one it is `scripts/init.luau`, which not every package has |
 | `…: the package '…' uses the network without saying so. …` | Write the line into `package.toml`, see [A package that uses the network](#a-package-that-uses-the-network) |
 | `this Skald does not know uses = ["…"], only network` | A mistake in the word, or the package was made for a newer Skald |
 | `… mistakes in the package …` | The lines above it name them |
 
-## What is planned
-
-**Nothing in this section works yet.** It says where packages are going, so that a package made today fits.
-
-- Packages of Skald come from a list and are installed with `skald package add`, a window in the editor does the same. A folder `packages/<name>/` in the game always counts before one from the list.
-- `packages.lock` beside `game.toml` holds the exact version of each package and a checksum of what is in it. Only Skald writes it, and it belongs into git, so that everybody gets the same packages.
-- Besides `"1.2"`, `[packages]` takes a package from Git or from another folder:
-
-```toml
-[packages]
-cars = "1.2"
-lanterns = { git = "https://github.com/mira/lanterns", tag = "v0.4.0" }
-tools = { path = "../shared/tools" }
-```
-
-Today only the version is allowed there, the rest is an error. Copy the folder into `packages/` instead.
-
-### Which version a game will get
+## Which version a game gets
 
 - What is in `packages.lock` stays as long as it suits. A new package changes others only if there is no other way, `skald package update` takes the newest that suit.
-- The newest version for this Skald is taken, not the newest of all, and the answer names the newer one: `racing 2.0.0 exists, but needs Skald 0.4`. If two do not go together, an older one of them is tried. If that does not help either, the message names both.
+- The newest version for this Skald is taken, not the newest of all, and `newer` in the answer names the newer one: `racing 2.0.0 exists, but needs Skald 0.4`. If two do not go together, an older one of them is tried. If that does not help either, the message names both.
 - What a package needs comes from the same list as the package. If it is to come from another one, `[packages]` of the game says so. Nothing is ever taken from the list of Skald because a private list does not have it.
 - A version that was made for an older Skald and that nobody has tried with this one is taken only with `--untested`. In the lock it stays, with a warning.
 - A withdrawn version is never chosen anew. A game that has it in the lock keeps it, with a warning. A blocked one is refused there as well, unless `game.toml` has `allow_blocked = ["racing 1.1.0"]` at the top.
 
-A private list has a name and an address. The name has `a-z 0-9 _` and is not `skald`, `folder` or `git`. A login does not belong into the address but into an environment variable, here `SKALD_TOKEN_STUDIO`:
+## A list of your own
+
+A private list has a name and an address. The name has `a-z 0-9 _` and is not `skald`, `engine`, `game`, `folder` or `git`. A login does not belong into the address but into an environment variable, here `SKALD_TOKEN_STUDIO`:
 
 ```toml
 [registries]
 studio = "https://packages.example.com/index.json"
 ```
 
-### What the checksum covers
+This stands in one of two files. `skald.toml` of the workspace counts for everybody who works on it. `%APPDATA%\Skald\settings.toml`, on Linux `~/.local/share/Skald/settings.toml`, counts for you alone.
+
+## What the checksum covers
 
 The checksum covers the names and the bytes of all files, exactly as they lie there. A script with CRLF at the ends of its lines has another checksum than the same one with LF, so Git should not change them: `* -text` in `.gitattributes` of the package. Links are refused.
 
-Files and folders whose names begin with a dot are not part of a package. An archive may not have any. In a folder, Skald names those that it could read, for example `parts/.old.luau`. What an archive may not have is listed under [How packages will be loaded](#how-packages-will-be-loaded).
+Files and folders whose names begin with a dot are not part of a package. An archive may not have any. In a folder, `skald package check` names those that Skald could read otherwise, for example `parts/.old.luau`. What else an archive may not have is listed under [How packages are loaded](#how-packages-are-loaded).
 
-### How packages will be loaded
+## How packages are loaded
 
-The part that loads is there (`crates/skald-fetch`), but no command uses it yet.
-
-- **Where they stay:** once for all games in `%LOCALAPPDATA%\Skald\packages`, on Linux in `$XDG_CACHE_HOME/skald/packages` or `~/.cache/skald/packages`. Change nothing in there, it would not be noticed. Deleting it is allowed, Skald loads again what is missing.
 - **Whole or not at all:** size and checksum of the archive are checked before it is unpacked, the checksum of the content before the folder gets its name. What was loaded once works without a connection, and so does the last good list.
 - **A private list** gets its login from the environment variable `SKALD_TOKEN_` and its name in capitals, `SKALD_TOKEN_STUDIO` for `studio`. It is sent as `Authorization: Bearer …`, only to the host of that list and never on to another one. It is sent only if the address of the list stands in your own settings. If a project names another address for `studio`, it is loaded without the login, and a sentence says so.
-- **Git** uses the installed program with the login it already has. It asks for nothing: if a login is missing, the message says so. Hooks, submodules and Git LFS are left out. The files come as they are in the repository: neither `.gitattributes` nor your own settings change the ends of lines or leave something out. A public address of GitHub also works without Git, unless a `.gitattributes` there changes files.
+- **Git** uses the installed program with the login it already has. It asks for nothing: if a login is missing, the message says so. Hooks do not run. A repository with a submodule, or with files that lie in Git LFS, is refused, because half of the package would be missing. The files come as they are in the repository: neither `.gitattributes` nor your own settings change the ends of lines or leave something out. A public address of GitHub also works without Git, unless a `.gitattributes` there changes files.
 - `tag` is the name of a tag, `rev` a commit with 7 to 64 digits. The lock holds the whole commit, so a tag that moves later changes nothing. It holds the tag as well.
 
 An archive is refused as a whole if it has one of these:
@@ -286,6 +335,14 @@ An archive is refused as a whole if it has one of these:
 | More than 20,000 files, more than 512 MB unpacked, or far more than its size suggests | |
 
 The same holds for a repository. If yours has tools that a game does not need, put them into a folder whose name begins with a dot, such as `.tools`.
+
+## What is planned
+
+**Nothing in this section works yet.**
+
+- A window of the editor finds, adds and updates packages.
+- `skald package publish` puts a package into the list.
+- `skald check` warns when a version in `packages.lock` was withdrawn or blocked. Today only the commands of `skald package` do.
 
 ## What it costs
 
