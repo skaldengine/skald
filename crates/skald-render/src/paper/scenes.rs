@@ -3,7 +3,7 @@ use crate::{
     AIR_CLOUDS, AIR_SKY, AIR_WEATHER, AirGpu, AirView, Decal, FOREVER, Fit, FlatLook, FlatView, I_TERRAIN, Lamp,
     LayerGpu, MistGpu, Quality, RibbonVert, SparkView, Stamp, Tread, UiItem, View, WaterDesc, WaterSet,
 };
-use anyhow::Result;
+use anyhow::{Context, Result};
 use bytemuck::Zeroable;
 use glam::{Mat4, Vec3};
 use skald_gpu::Extra;
@@ -184,4 +184,17 @@ fn a_flat_scene_before_and_after_a_solid_one() -> Result<()> {
     s.view().flat = Some(flat);
     s.frames(2)?;
     s.check("flat", &[])
+}
+#[test]
+fn a_frame_is_prepared_without_anything_for_rays() -> Result<()> {
+    let mut s = Stage::plain()?;
+    s.figure("skin", Vec3::new(-1.0, 1.0, 2.0))?;
+    s.figure("fur", Vec3::new(1.0, 1.0, 3.0))?;
+    fill(s.view());
+    s.r.ready_3d()?;
+    s.r.passes.rays = None;
+    let e = s.frames(1).err().context("the frame was drawn")?;
+    assert_eq!(e.to_string(), "there is no way to draw a 3D scene");
+    assert!(s.r.t.as_ref().context("there are no images")?.rays.is_none());
+    Ok(())
 }
