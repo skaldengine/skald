@@ -160,7 +160,7 @@ mod tests {
             ("[[track]]\nkind = 'fade'\nkey = [{ t = 0, value = 1, ease = 'bouncy' }]", "smooth, linear"),
             ("[[track]]\nkind = 'fade'\nkey = [{ t = 0, value = 1, ease = [2, 0, 1, 1] }]", "between 0 and 1"),
             ("[[track]]\nkind = 'fx'\nkey = [{ t = 0, at = 'l' }]", "name or effect"),
-            ("[[track]]\nkind = 'fx'\nkey = [{ t = 0, name = 'staub' }]", "at or pos"),
+            ("[[track]]\nkind = 'fx'\nkey = [{ t = 0, name = 'dust' }]", "at or pos"),
             ("[[track]]\nkind = 'camera'\nkey = [{ t = 0, lens = 35, fov = 40 }]", "both lens and fov"),
             ("[[shot]]\ntime = 1\nfrom = [0, 0, 0]\nlook = 'a'\nblend = 1\ncut = false", "both blend and cut"),
         ] {

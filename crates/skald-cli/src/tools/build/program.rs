@@ -53,7 +53,7 @@ fn fits(exe: &[u8], on: System) -> Result<()> {
     Ok(())
 }
 fn compile(root: &Path, name: &str, what: &[&str]) -> Result<PathBuf> {
-    let target = root.join("target/spiel");
+    let target = root.join("target/game");
     let home = std::env::home_dir().unwrap_or_default();
     let remap: Vec<_> = [(home.as_path(), "~"), (root, "skald")]
         .iter()

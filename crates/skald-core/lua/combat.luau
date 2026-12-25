@@ -13,7 +13,7 @@ function M.fighter(e, o)
         max_poise = o.poise or 20,
         poise_regen = o.poise_regen or 8,
         team = o.team or "",
-        state = "frei",
+        state = "free",
         t = 0,
         invuln = 0,
         shown = o.hp,
@@ -47,11 +47,11 @@ end
 function M.clear() M.list = {} end
 
 function F:attack(a)
-    self.state, self.act, self.free, self.queued, self.turning = "angriff", a, false, nil, a.turn or 0
+    self.state, self.act, self.free, self.queued, self.turning = "attack", a, false, nil, a.turn or 0
     self.t = 0
     self.e.vel = v3()
     if a.act then
-        self.e:act(a.act, { to = a.to, yaw = a.yaw, most = a.most, ["until"] = "an", fade = a.fade, speed = a.speed })
+        self.e:act(a.act, { to = a.to, yaw = a.yaw, most = a.most, ["until"] = "on", fade = a.fade, speed = a.speed })
     else
         self.e:play(a.clip, { fade = a.fade or 0.12, speed = a.speed or 1 })
     end
@@ -77,12 +77,12 @@ function F:choose(name, what, o)
 end
 
 function F:reset()
-    self.state, self.act, self.free = "frei", nil, true
+    self.state, self.act, self.free = "free", nil, true
     self.e:attack_end()
 end
 
 function F:dead() return self.hp <= 0 or not self.e.alive end
-function F:ready() return self.free and not self:dead() and self.state ~= "taumeln" end
+function F:ready() return self.free and not self:dead() and self.state ~= "stagger" end
 function F:heal(n) self.hp = math.min(self.max_hp, self.hp + n) end
 
 function F:update(dt, target)
@@ -105,15 +105,15 @@ end
 on("anim", function(ev)
     local f = M.of(ev.who)
     if not f or not f.e.alive then return end
-    if ev.name == "an" and f.act and f.act.damage then
+    if ev.name == "on" and f.act and f.act.damage then
         local key = f.e:attack({ radius = f.act.radius, bone = f.act.bone })
         f.hits[key] = f.act
-        audio:play(f.act.swing or "hieb", { pos = f.e.pos, pitch = (f.act.pitch or 1) * rand(0.94, 1.06), vol = 0.8 })
-    elseif ev.name == "aus" then
+        audio:play(f.act.swing or "swing", { pos = f.e.pos, pitch = (f.act.pitch or 1) * rand(0.94, 1.06), vol = 0.8 })
+    elseif ev.name == "off" then
         f.e:attack_end()
-    elseif ev.name == "frei" then
+    elseif ev.name == "free" then
         f.free = true
-    elseif ev.name == "drehen_aus" then
+    elseif ev.name == "turn_off" then
         f.turning = 0
     end
     emit("clip:" .. ev.name, { f = f, value = ev.value })
@@ -121,7 +121,7 @@ end)
 
 on("done", function(ev)
     local f = M.of(ev.who)
-    if f and not f:dead() and f.state ~= "szene" then f:reset() end
+    if f and not f:dead() and f.state ~= "scene" then f:reset() end
 end)
 
 function M.damage(f, by, act, pos, dir)
@@ -143,7 +143,7 @@ function M.damage(f, by, act, pos, dir)
     if f.hp <= 0 and f.dying and f.dying(f, by) then return end
     if f.hp <= 0 then
         if f.e.alive then f.e:attack_end() end
-        f.state, f.free = "tot", false
+        f.state, f.free = "dead", false
         emit("death", { f = f, by = by })
     elseif f.poise <= 0 then
         f.poise = f.max_poise

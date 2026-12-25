@@ -268,7 +268,7 @@ end
 on("stagger", function(ev)
     local w, p = member(ev.f)
     if w and not ev.f:dead() then
-        w.f:action("taumeln", p.clips.hurt, { fade = 0.06 })
+        w.f:action("stagger", p.clips.hurt, { fade = 0.06 })
         change(w, "back")
     end
 end)

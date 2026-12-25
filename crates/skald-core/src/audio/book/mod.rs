@@ -197,7 +197,7 @@ mod tests {
             "#,
         )
         .unwrap();
-        assert_eq!(b.surfaces.find(["klamm_wand"]), b.surfaces.index("stone"));
+        assert_eq!(b.surfaces.find(["klamm_wall"]), b.surfaces.index("stone"));
         let at = |n: &str| b.desk.bus(n).unwrap();
         assert!(at("steps") > at("effects"));
         assert_eq!(b.desk.buses[at("music")].duck[0].by, at("voice"));

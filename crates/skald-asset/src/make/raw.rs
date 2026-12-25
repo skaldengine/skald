@@ -87,7 +87,7 @@ mod tests {
         }
         m.indices = vec![0, 1, 2];
         m.tri_material = vec![mat];
-        m.bones = vec![Bone { name: "wurzel".into(), parent: -1, pos: Vec3::ZERO, rot: glam::Quat::IDENTITY }];
+        m.bones = vec![Bone { name: "root".into(), parent: -1, pos: Vec3::ZERO, rot: glam::Quat::IDENTITY }];
         m.morphs.of = vec![0, STILL, 1];
         let (slots, pos, normal) = (vec![0, 1], vec![[0.1; 3], [0.2; 3]], vec![[0.0; 3]; 2]);
         m.morphs.targets = vec![RawMorph { name: "jawOpen".into(), slots, pos, normal }];

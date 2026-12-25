@@ -53,6 +53,6 @@ fn no_demo_is_named_in_the_engine() {
 }
 #[test]
 fn only_whole_words_count() {
-    assert!(has("Szenen in Klamm: 3", "klamm") && has("klamm_wand", "klamm") && has("games/labor/x", "labor"));
+    assert!(has("Szenen in Klamm: 3", "klamm") && has("klamm_wall", "klamm") && has("games/labor/x", "labor"));
     assert!(!has("in Klammern", "klamm") && !has("Laboratory", "labor"));
 }

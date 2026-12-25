@@ -113,24 +113,24 @@ mod tests {
     }
     #[test]
     fn colours_of_a_scene_are_colours() {
-        let c = of("flach_pixel", "canvas");
+        let c = of("flat_pixel", "canvas");
         assert_eq!((find(&c, "ambient").hint, find(&c, "sun.color").hint), (Color, Color));
         assert_eq!((find(&c, "haze").hint, &find(&c, "haze").default), (Color, &json!([0.05, 0.07, 0.1])));
         assert_ne!(find(&c, "back").hint, Color);
         assert_eq!(find(&c, "look.lights").hint, Color);
         assert_eq!(find(&c, "follow.who").hint, Thing);
         assert_eq!(find(&c, "light_steps").default, json!(0));
-        let pool = of("flach_wasser", "pool");
+        let pool = of("flat_water", "pool");
         assert_eq!((find(&pool, "deep").hint, find(&pool, "foam").hint), (Color, Color));
     }
     #[test]
     fn a_map_offers_layers_and_tile_sets() {
-        let m = of("flach_pixel", "map");
+        let m = of("flat_pixel", "map");
         assert!(matches!(find(&m, "layer").hint, Choice(c) if c.contains(&"wall") && c.contains(&"main")));
         assert!(matches!(find(&m, "tiles").hint, Choice(c) if c.contains(&"cave")));
         assert_eq!((&find(&m, "layer").default, &find(&m, "name").default), (&json!("main"), &json!("")));
         assert_eq!(find(&m, "pos").hint, METRES);
-        let l = of("flach_pixel", "layer");
+        let l = of("flat_pixel", "layer");
         assert!(find(&l, "haze").default.is_number() && find(&l, "haze").hint != Color);
         assert_eq!(find(&l, "tint").hint, Tint);
     }

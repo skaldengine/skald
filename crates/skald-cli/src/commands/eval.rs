@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 pub const EVAL: Command = Command::new(
     "eval",
-    "Run Luau in the game and return the result. Example: world:find('held'):play('hieb1')",
+    "Run Luau in the game and return the result. Example: world:find('hero'):play('slash')",
     &[must("code", Text, "Luau code")],
     eval,
 );

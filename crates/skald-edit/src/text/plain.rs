@@ -23,16 +23,16 @@ mod tests {
     use super::*;
     #[test]
     fn a_conversation_falls_into_its_nodes() {
-        let t = "// Halm\n== start\nHalm: Hallo.\n-> ende\n\n// der Schluss\n== ende ==\n: Er geht.\n";
+        let t = "// Halm\n== start\nHalm: Hallo.\n-> finish\n\n// der Schluss\n== finish ==\n: Er walks.\n";
         let mut n = 0;
         let v = sections("dialogue/a.talk", t, || {
             n += 1;
             ThingId(n)
         });
         let keys: Vec<&str> = v.iter().map(|b| b.key.as_str()).collect();
-        assert_eq!(keys, ["", "start", "ende"]);
+        assert_eq!(keys, ["", "start", "finish"]);
         assert_eq!(v.iter().map(|b| b.to_text()).collect::<String>(), t);
-        assert_eq!((v[2].to_text(), v[2].above()), ("// der Schluss\n== ende ==\n: Er geht.\n".into(), 1));
+        assert_eq!((v[2].to_text(), v[2].above()), ("// der Schluss\n== finish ==\n: Er walks.\n".into(), 1));
         assert_eq!(sections("scripts/a.luau", "local a == b\n== x\n", || ThingId(1)).len(), 1);
     }
 }

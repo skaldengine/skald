@@ -92,11 +92,11 @@ uint fs_patch(Bump v, uint tri: SV_PrimitiveID, bool front: SV_IsFrontFace): SV_
     Frame* f = pc.f;
     uint2 c = pc.w->visible[v.id];
     Instance* i = f->instances + thing_of(c);
-    bool weg = dissolved(f, i, v.local, v.pos.xy);
+    bool gone = dissolved(f, i, v.local, v.pos.xy);
     bool both = (f->materials[i->materials[slab(f, f->meshes + i->mesh, c.y & 0x80ffffff).c.counts >> 16]].flags
         & M_TWO_SIDED) != 0;
-    if ((i->flags & I_HOLES) != 0 && see_through(f, i, both, v.world, v.pos.xy, front)) weg = true;
-    if (level_hides(patch_state(f, c), dither(f, v.pos.xy))) weg = true;
-    if (weg) discard;
+    if ((i->flags & I_HOLES) != 0 && see_through(f, i, both, v.world, v.pos.xy, front)) gone = true;
+    if (level_hides(patch_state(f, c), dither(f, v.pos.xy))) gone = true;
+    if (gone) discard;
     return (v.id << 7 | tri) + 1;
 }

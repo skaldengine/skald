@@ -1,13 +1,13 @@
 #[allow(dead_code)]
-mod hilfe;
+#[path = "steps/support.rs"]
+mod body;
 #[allow(dead_code)]
-#[path = "laufen/hilfe.rs"]
-mod leib;
+mod support;
 
-use hilfe::{game, run};
 use skald_asset::MeshInfo;
 use skald_core::{assets::Assets, script::Game};
 use std::sync::Arc;
+use support::{game, run};
 
 const BOSS: &str = r#"like = "boss"
 hp = 100
@@ -20,13 +20,13 @@ memory = 60
 least = 0.4
 [[attacks]]
 name = "hit"
-clip = "hieb"
+clip = "swing"
 bone = "hand_r"
 damage = 1
 reach = [0.2, 3]
 [[attacks]]
 name = "big"
-clip = "hieb"
+clip = "swing"
 bone = "hand_r"
 damage = 1
 reach = [0.2, 3]
@@ -44,7 +44,7 @@ name = "calm"
 [[phase]]
 name = "fury"
 below = 0.5
-clip = "ruf"
+clip = "call"
 sends = "roar"
 power = 2
 [[react]]
@@ -57,11 +57,11 @@ pos = [0, -0.5, 0]
 collider = { shape = "box", size = [20, 0.5, 20] }
 [[entity]]
 name = "hero"
-character = "mensch"
+character = "man"
 pos = [0, 0, -2]
 [[entity]]
 name = "boss"
-character = "mensch"
+character = "man"
 parts.mind = { is = "boss", team = "temple" }
 "#;
 const SCRIPT: &str = r#"
@@ -91,29 +91,29 @@ on("ai:phase", function(ev)
 end)
 "#;
 const CLIPS: &str = r#"
-[steht]
+[stands]
 loop = true
 key = [{ t = 0, hips = [0, -0.02, 0] }, { t = 2 }]
-[hieb]
+[swing]
 key = [{ t = 0, hips = [0, -0.02, 0] }, { t = 0.8 }]
-event = [{ t = 0.2, name = "an" }, { t = 0.4, name = "aus" }, { t = 0.5, name = "frei" }]
-[ruf]
+event = [{ t = 0.2, name = "on" }, { t = 0.4, name = "off" }, { t = 0.5, name = "free" }]
+[call]
 key = [{ t = 0, hips = [0, -0.02, 0] }, { t = 0.8 }]
 "#;
 
 fn temple(name: &str) -> Assets {
-    let who = "model = \"mensch\"\nanims = \"a\"\nidle = \"steht\"\nradius = 0.3\nheight = 1.8\n";
+    let who = "model = \"man\"\nanims = \"a\"\nidle = \"stands\"\nradius = 0.3\nheight = 1.8\n";
     let files = [
         ("scenes/s.toml", SCENE),
         ("scripts/s.luau", SCRIPT),
         ("minds/boss.toml", BOSS),
-        ("characters/mensch.toml", who),
+        ("characters/man.toml", who),
         ("anims/a.toml", CLIPS),
     ];
     let mut a = game(name, &files);
     let mut m = MeshInfo::default();
-    m.bones = leib::bones();
-    a.models.insert("mensch".into(), Arc::new(m));
+    m.bones = body::bones();
+    a.models.insert("man".into(), Arc::new(m));
     a
 }
 fn text(g: &mut Game, code: &str) -> String {
@@ -156,7 +156,7 @@ fn blows_can_be_read_and_phases_follow_health() {
 
 #[test]
 fn it_answers_a_player_who_heals() {
-    let a = temple("boss_heilt");
+    let a = temple("boss_heals");
     let g = &mut fight(&a);
     g.eval("hero.hp = 50").unwrap();
     run(g, &a, 60);
@@ -169,7 +169,7 @@ fn it_answers_a_player_who_heals() {
 #[test]
 fn a_fast_boss_can_still_be_read() {
     let quick = BOSS.replace("least = 0.4", "least = 0.8").replace("name = \"calm\"", "name = \"calm\"\nspeed = 1.5");
-    let a = temple("boss_flink");
+    let a = temple("boss_nimble");
     std::fs::write(a.game.join("minds/boss.toml"), quick).unwrap();
     let g = &mut fight(&a);
     run(g, &a, 120);

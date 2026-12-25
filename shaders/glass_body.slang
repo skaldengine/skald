@@ -80,11 +80,11 @@ float3 flaws(Glass g, float3 lp, float3 ld, float t, float j, int n) {
             float w = last / (last - v);
             float3 c = lerp(q, e, w);
             float patch = smoothstep(.62 - .28 * g.flaws, .86 - .2 * g.flaws, vnoise(c * 1.3 + 40));
-            float fein = .35 + .65 * smoothstep(.35, .75, vnoise(c * 9));
-            float o = patch * fein * .8 * saturate(g.flaws * 1.4);
+            float fine = .35 + .65 * smoothstep(.35, .75, vnoise(c * 9));
+            float o = patch * fine * .8 * saturate(g.flaws * 1.4);
             float2 z = float2(c.x * .8 - c.z * .6, c.x * .6 + c.z * .8);
-            float fleck = vnoise(c * 21 + 3) * .5 + vnoise(float3(z.x, c.y * .9 + z.y * .4, z.y) * 34) * .5;
-            glint += (1 - a) * o * smoothstep(.66, .8, fleck);
+            float speck = vnoise(c * 21 + 3) * .5 + vnoise(float3(z.x, c.y * .9 + z.y * .4, z.y) * 34) * .5;
+            glint += (1 - a) * o * smoothstep(.66, .8, speck);
             at += (1 - a) * o * (k + w) * dt;
             a += (1 - a) * o;
         }
