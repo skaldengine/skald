@@ -28,8 +28,9 @@ impl Line {
             ..Default::default()
         };
         let folder = EntityDesc { name: "folder".into(), ..Default::default() };
-        let scene =
-            SceneDesc { entity: [folder].into_iter().chain((0..COUNT).map(one)).collect(), ..Default::default() };
+        let mut scene = SceneDesc::default();
+        scene.entity.push(folder);
+        scene.entity.extend((0..COUNT).map(one));
         let mut w = World::new(&Assets::bare(), "bare", scene, 7).unwrap();
         let folder = w.find("folder").unwrap();
         let parts: Vec<u32> = (0..COUNT).map(|k| w.find(&format!("part{k}")).unwrap()).collect();
