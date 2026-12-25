@@ -120,7 +120,7 @@ fn two_packages_with_the_same_word_are_named() {
     let more = [
         ("game.toml", REPLACES),
         ("packages/lamps/scripts/words.luau", WORDS),
-        ("packages/empty/scripts/words.luau", WORDS),
+        ("packages/empty/scripts/words.luau", "return { words = { glow = \"@empty/glow\" } }"),
     ];
     let (_, mut g) = play("package_words_twice", &more);
     let e = says(&mut g, "return require('skald/logic').knows('nothing')");

@@ -26,6 +26,9 @@ impl Path {
         parts.push(if quoted { part } else { part.trim().into() });
         Ok(Self(parts))
     }
+    pub fn below(front: &[&str], rest: &[String]) -> Self {
+        Self(front.iter().map(|p| p.to_string()).chain(rest.iter().cloned()).collect())
+    }
     pub fn first(&self) -> &str {
         &self.0[0]
     }
@@ -38,6 +41,12 @@ impl Path {
     pub fn split(&self) -> (&[String], &str) {
         let (last, rest) = self.0.split_last().unwrap();
         (rest, last)
+    }
+}
+
+impl From<&[String]> for Path {
+    fn from(parts: &[String]) -> Self {
+        Self(parts.to_vec())
     }
 }
 

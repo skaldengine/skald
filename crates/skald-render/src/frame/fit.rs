@@ -16,9 +16,6 @@ impl Passes {
         self.fog.fit(gpu, r.quality.fog, n, live)?;
         self.post.fit(gpu, v, r, live)
     }
-    pub fn visible(&self) -> &skald_gpu::Buffer {
-        self.geometry.clusters()
-    }
     pub fn shift(&mut self, by: Vec3) {
         self.tracks.map.center += Vec2::new(by.x, by.z);
         self.water.shift(Vec2::new(by.x, by.z));
