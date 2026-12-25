@@ -1,0 +1,2 @@
+art/start.py:2: this file still has the old form, change it by hand
+scenes/start.toml:1: a program writes this file, change that program as well
