@@ -30,16 +30,22 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v7
+      - name: Give way to a newer commit once something has failed
+        if: github.workflow == 'Full' && github.ref == 'refs/heads/main'
+        run: python scripts/ci/give_way.py
+        env:
+          GH_TOKEN: ${{ github.token }}
       - id: tools
         uses: ./.github/actions/setup
         with:
           components: rustfmt
-      - name: Format, sizes, texts, shaders
+      - name: Format, sizes, texts, website, shaders
         if: runner.os == 'Linux'
         run: |
           python scripts/ci/step.py Format -- cargo fmt --all --check
           python scripts/ci/step.py Sizes -- python scripts/check_size.py
           python scripts/ci/step.py Texts -- bash scripts/ci/texts.sh
+          python scripts/ci/step.py Website -- python scripts/site.py
           python scripts/ci/step.py Shaders -- bash scripts/check_shaders.sh
       - name: No folder of this computer belongs into a finished game
         if: runner.os == 'Windows'
@@ -58,14 +64,6 @@ jobs:
           python scripts/ci/stamp.py restore
           python scripts/ci/step.py Compile -- cargo test --no-run --locked --profile fast --workspace
           python scripts/ci/stamp.py save
-      - name: There is room for one cache of each system
-        if: github.ref == 'refs/heads/main' && steps.compile.outputs.ok == 'true'
-        continue-on-error: true
-        run: |
-          gh cache list --ref "$GITHUB_REF" --key "tests-$RUNNER_OS-" --limit 100 --json id --jq '.[].id' |
-            xargs -r -n 1 gh cache delete
-        env:
-          GH_TOKEN: ${{ github.token }}
       - uses: actions/cache/save@v6
         if: github.ref == 'refs/heads/main' && steps.compile.outputs.ok == 'true'
         continue-on-error: true
@@ -75,10 +73,18 @@ jobs:
             ~/.cargo/registry/cache
             target
           key: tests-${{ matrix.system }}-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+      - name: One cache of each system is enough
+        if: github.ref == 'refs/heads/main' && steps.compile.outputs.ok == 'true'
+        continue-on-error: true
+        run: |
+          gh cache list --ref "$GITHUB_REF" --key "tests-$RUNNER_OS-" --sort created_at --json id --jq '.[1:][].id' |
+            xargs -r -n 1 gh cache delete
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: Tests
         run: |
           python scripts/ci/step.py Tests --after Compile -- \
-            cargo test --locked --profile fast --workspace --no-fail-fast
+            python scripts/ci/tests.py -- cargo test --locked --profile fast --workspace
       - name: The guides do what they say
         if: runner.os == 'Linux'
         run: |
@@ -95,6 +101,11 @@ jobs:
         shell: bash
     steps:
       - uses: actions/checkout@v7
+      - name: Give way to a newer commit once something has failed
+        if: github.workflow == 'Full' && github.ref == 'refs/heads/main'
+        run: python scripts/ci/give_way.py
+        env:
+          GH_TOKEN: ${{ github.token }}
       - id: tools
         uses: ./.github/actions/setup
       - name: No folder of this computer belongs into a finished game

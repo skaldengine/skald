@@ -71,8 +71,10 @@ fn corners(v: Vec<u32>, stride: usize) -> Vec<u8> {
 /// Punkte auspacken und danach den Filter zurückrechnen, der sie klein gemacht hat
 fn points(data: &[u8], count: usize, stride: usize, filter: &str) -> Result<Vec<u8>> {
     let mut o = vec![0u32; count * stride / 4];
-    // SAFETY: `o` fasst genau count * stride Bytes, stride ist ein Vielfaches von 4 bis 256, `data` wird nur gelesen.
-    // Den Inhalt prüft meshopt selbst, der Entpacker ist für fremde Daten gemacht
+    #[allow(
+        unsafe_code,
+        reason = "o holds count * stride bytes, stride is a multiple of 4 up to 256, meshopt checks foreign data itself"
+    )]
     let ok = unsafe {
         meshopt::ffi::meshopt_decodeVertexBuffer(o.as_mut_ptr().cast(), count, stride, data.as_ptr(), data.len())
     };

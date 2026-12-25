@@ -80,6 +80,25 @@ fn what_cannot_be_kept_is_named() {
     assert!(g.eval("store.run = { who = world:find('tor') }").is_err());
 }
 #[test]
+fn a_store_nested_too_deep_is_refused_before_it_is_saved() {
+    let chain = "local function chain(n) local t = {}; for _ = 2, n do t = { t } end; return t end ";
+    let (a, mut g) = world("nested", "store.run = { gold = 5 }");
+    g.eval(&format!("{chain} store.list = chain(100)")).unwrap();
+    for n in [101, 100_000] {
+        let e = g.eval(&format!("{chain} store.list = chain({n})")).unwrap_err().to_string();
+        assert!(e.contains("store.list is nested more than 100 tables deep"), "{e}");
+    }
+    let e = g.eval("local t = {}; t.a = t; t.b = t; store.list = t").unwrap_err().to_string();
+    assert!(e.contains("store.list contains itself"), "{e}");
+    g.eval(&format!("{chain} store.run.list = chain(100_000)")).unwrap();
+    run(&mut g, &a, 2);
+    let log = g.world.borrow().log.join("\n");
+    assert!(log.contains("store.run is nested more than 100 tables deep") && log.contains("is lost"), "{log}");
+    assert_eq!((number(&g, "run.gold"), g.eval("return store.run.list").unwrap()), (Some(5.0), "nil".into()));
+    let text = serde_json::to_string(&g.world.borrow().store).unwrap();
+    serde_json::from_str::<serde_json::Value>(&text).unwrap();
+}
+#[test]
 fn saving_and_leaving_take_the_last_change_along() {
     let (a, mut g) = world("gehen", "store.run = { gold = 1 }");
     let code = "store.run.gold = 2; _saves.write('one'); local _, s = _saves.read('one'); return s.run.gold";

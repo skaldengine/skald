@@ -50,7 +50,7 @@ end
 
 Walk somewhere, press Escape, *Save*, walk on, press Escape, *Load*: the hero stands where the save was made, and `store.steps` has its value of that time. A small sign appears in the upper right corner whenever the game saves by itself.
 
-`store` holds numbers, texts, true, false and tables of them, see [`store`](scripting.md#store). A local variable of a script is not in the save. If something was forgotten after loading, it was a local variable.
+`store` holds numbers, texts, true, false and tables of them, at most 100 tables inside each other, see [`store`](scripting.md#store). A local variable of a script is not in the save. If something was forgotten after loading, it was a local variable.
 
 ## What is in a save
 
@@ -184,12 +184,13 @@ With `remember`, a zone that is unloaded and comes back looks the way it was lef
 
 ## Files
 
-Saves are in the folder of the player, `<slot>.save` with a head, a checksum and the content. A file is written beside the old one and then takes its place, and the last one stays as `.bak`: a crash or a full disk costs at most the newest save. A damaged file is reported and the older one is used. Each slot is one file, so cloud services can copy it.
+Saves are in the folder of the player, `<slot>.save` with a head, a checksum and the content. A file is written beside the old one and then takes its place, and the last one stays as `.bak`: a crash or a full disk costs at most the newest save. A damaged file is reported and the older one is used. Before the game replaces a file that it cannot read, because it is damaged or was written by a newer version, it keeps a copy as `<slot>.kept`, and a later one as `<slot>.kept2`. Each slot is one file, so cloud services can copy it.
 
 | File | |
 |---|---|
 | `<slot>.save` | Text: a head for the list, a checksum, and `store` as JSON |
 | `<slot>.bak` | The one before |
+| `<slot>.kept` | Only if a file could not be read when the slot was written again: that file as it was |
 | `<slot>.png` | The small picture |
 | `profile/player.save` | What belongs to the player and not to a save: [achievements](quests.md#achievements) and [hints](quests.md#hints) that were understood. `save.fresh` leaves it alone |
 | `player.key` | How [servers recognise](worlds.md#who-somebody-is) this player: keep it when you tidy up |
@@ -268,12 +269,14 @@ end
 | Message or what one sees | Why, and what to do |
 |---|---|
 | `save slot 'my save': use up to 40 letters, digits, - and _` | The name of a slot is the name of a file. Put the text for the player into `name` |
+| `save slot 'anna': there is 'Anna' already. …` | Two slots may not differ only in capital letters. If players name their slots, turn the names into small letters first: `string.lower(name)` |
 | `there is no save 'slot2'. Available: …` | Ask `save.exists(slot)` first |
 | `save 'slot1' comes from a newer version of the game` | `version` in `[save]` was lowered, or the save is from a newer build |
 | `scripts/migrate.luau has no step [3] for save 'slot1'` | Every version needs its step, also one that does nothing: `[3] = function(store) end` |
 | `the checksum does not match, the file is damaged` … `Using the version before it.` | The `.bak` was loaded. Whoever changes a save by hand gets the same message. Use `skald eval` and `skald save write` instead |
 | `written by a newer version of the engine` | The save was made with a newer Skald |
 | `store.run.hero is a userdata. A saved game holds numbers, texts, true, false and tables of them.` | An entity or a vector was put into `store`. Keep its name, or `{ pos.x, pos.y, pos.z }` |
+| `store.list is nested more than 100 tables deep` | Every entry holds the next one. Keep a list and let its entries name each other by number |
 | Something stands there twice after loading | `start()` makes it again. Leave early with `if world.restored then return end` |
 | Something is missing after loading | It came from `world:spawn` without `save = true`, or was a local variable |
 | The automatic save never comes | `save.hold(true)` without `false`, a conversation that does not end, or `world.fade` at 0.5 or below |
