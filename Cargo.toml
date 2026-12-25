@@ -50,6 +50,7 @@ serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["raw_value", "float_roundtrip"] }
 toml = "1"
 toml_edit = "0.25"
+sha2 = "0.11"
 rayon = "1.12"
 parking_lot = "0.12"
 meshopt = "0.7"

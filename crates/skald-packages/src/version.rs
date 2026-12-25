@@ -1,5 +1,5 @@
 //! Fassungen aus drei Zahlen und die Frage, ob eine zu dem passt, was jemand verlangt.
-use serde::{Deserialize, Deserializer, de::Error};
+use serde::{Deserialize, Deserializer, Serialize, Serializer, de::Error};
 use std::fmt;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -38,6 +38,16 @@ impl fmt::Display for Version {
 impl fmt::Display for Wish {
     fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
         write!(f, "{}", self.0.iter().map(u32::to_string).collect::<Vec<_>>().join("."))
+    }
+}
+impl Serialize for Version {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.collect_str(self)
+    }
+}
+impl Serialize for Wish {
+    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        s.collect_str(self)
     }
 }
 impl<'de> Deserialize<'de> for Version {

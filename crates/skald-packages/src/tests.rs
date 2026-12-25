@@ -85,3 +85,16 @@ fn two_packages_may_not_bring_the_same_thing() {
     d.put("games/g/models/box.skraw", "");
     assert!(p.clashes().is_empty());
 }
+#[test]
+fn the_format_decides_what_skald_means() {
+    let d = Dir::new("format");
+    let [a, b, _] = manifest::skald().0;
+    package(&d, "packages", "old", "1.0.0", "[needs]\nskald='0.1'");
+    package(&d, "packages", "new", "1.0.0", &format!("format=2\n[needs]\nskald='{a}.{b}'"));
+    package(&d, "packages", "late", "1.0.0", "format=2\n[needs]\nskald='900.1'");
+    package(&d, "packages", "parts", "1.0.0", "format=2\nnative=['wings']");
+    assert_eq!(d.load("old='1'\nnew='1'").unwrap().list.len(), 2);
+    let say = |wanted: &str| format!("{:#}", d.load(wanted).unwrap_err());
+    assert!(say("late='1'").contains("the package 'late' needs skald 900.1, this is"));
+    assert!(say("parts='1'").contains("switches on 'wings' with native"));
+}
