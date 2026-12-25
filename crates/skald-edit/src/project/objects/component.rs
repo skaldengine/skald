@@ -115,10 +115,7 @@ impl Project {
                 let text = self.now(&old.file).with_context(|| format!("{} cannot be read", old.file))?;
                 named(&text.replace("\r\n", "\n"), &title(name))
             }
-            None => format!(
-                "local {0} = component({{}})\n\nfunction {0}:start()\nend\n\nfunction {0}:tick(dt)\nend\n\nreturn {0}\n",
-                title(name)
-            ),
+            None => template(name),
         };
         self.create(&file)?;
         self.set_text(&file, &text)?;
@@ -153,6 +150,12 @@ fn near(old: &Value, new: &Value, turns: bool) -> bool {
 fn title(name: &str) -> String {
     let word = |w: &str| w.chars().take(1).flat_map(char::to_uppercase).chain(w.chars().skip(1)).collect::<String>();
     name.split('_').map(word).collect()
+}
+fn template(name: &str) -> String {
+    let kind = title(name);
+    format!(
+        "local {kind} = component({{}})\n\nfunction {kind}:start()\nend\n\nfunction {kind}:tick(dt)\nend\n\nreturn {kind}\n"
+    )
 }
 fn named(text: &str, new: &str) -> String {
     let is_word = |c: char| c.is_alphanumeric() || c == '_';
