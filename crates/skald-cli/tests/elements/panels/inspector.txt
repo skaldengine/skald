@@ -1,13 +1,10 @@
 bar "Inspector"
-  button "Scroll tabs right"
   button "Inspector" on
   button "Close"
   button "Environment"
   button "Close"
-  button "Material"
+  button "Review"
   button "Close"
-  button "Effects" hidden
-  button "Review" hidden
 panel "Inspector"
   text "wren"
   text "Thing"

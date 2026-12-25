@@ -1,13 +1,17 @@
 use crate::{
     editor::{Ask, Cx},
     named::Named,
-    panel::{self, Home, PANELS, Panel},
+    panel::{self, Home, Panel},
+    shell::Order,
     theme,
 };
-use egui::{Color32, CornerRadius, Frame, Margin, Response, Stroke, Ui, WidgetText};
-use egui_tiles::{Behavior, Container, TabState, Tile, TileId, Tiles, Tree, UiResponse};
+use egui::{
+    Align, Color32, CornerRadius, Frame, Layout, Margin, Rect, Response, Stroke, Ui, UiBuilder, WidgetText, vec2,
+};
+use egui_tiles::{Behavior, Container, EditAction, TabState, Tile, TileId, Tiles, Tree, UiResponse};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::collections::HashMap;
 
 #[derive(Serialize, Deserialize)]
 pub struct Pane {
@@ -48,12 +52,14 @@ pub fn store(t: &mut Tree<Pane>) {
 pub struct Dock<'a, 'b> {
     pub cx: &'a mut Cx<'b>,
     pub main: bool,
+    pub under: Option<String>,
 }
 impl Behavior<Pane> for Dock<'_, '_> {
     fn pane_ui(&mut self, ui: &mut Ui, _: TileId, pane: &mut Pane) -> UiResponse {
         let r = ui.max_rect();
         ui.painter().rect_filled(r, CornerRadius { nw: 0, ne: 0, sw: 6, se: 6 }, theme::PANEL);
         let id = pane.id.clone();
+        self.watch(ui, r, &id);
         ui.push_id(&id, |ui| match pane.panel() {
             Some(p) => {
                 ui.named(egui::Role::TabPanel, panel::find(&id).map_or("", |p| p.title));
@@ -81,6 +87,9 @@ impl Behavior<Pane> for Dock<'_, '_> {
         {
             r.scroll_to_me_animation(None, egui::style::ScrollAnimation::none());
         }
+        if r.clicked() {
+            self.cx.ed.keys.focus(&id);
+        }
         r.context_menu(|ui| {
             if ui.button(format!("{}  Open in its own window", theme::icons::ARROW_SQUARE_OUT)).clicked() {
                 self.cx.ed.ask(Ask::NewWindow(id.clone()));
@@ -90,6 +99,11 @@ impl Behavior<Pane> for Dock<'_, '_> {
         match panel::find(&id) {
             Some(p) => r.on_hover_text(p.help),
             None => r,
+        }
+    }
+    fn on_edit(&mut self, edit: EditAction) {
+        if matches!(edit, EditAction::TileDropped | EditAction::TileResized) {
+            self.cx.ed.prefs.layout_free = false;
         }
     }
     fn top_bar_right_ui(&mut self, tiles: &Tiles<Pane>, ui: &mut Ui, _: TileId, tabs: &egui_tiles::Tabs, _: &mut f32) {
@@ -147,25 +161,54 @@ impl Behavior<Pane> for Dock<'_, '_> {
     }
 }
 
-pub fn standard(id: &str) -> Tree<Pane> {
-    let mut t = Tiles::default();
-    let mut tabs = |h: Home| {
-        let all: Vec<_> = PANELS.iter().filter(|p| p.home == h).map(|p| t.insert_pane(Pane::new(p.id))).collect();
-        (!all.is_empty()).then(|| t.insert_tab_tile(all))
-    };
-    let [left, mid, down, right] = [Home::Left, Home::Centre, Home::Bottom, Home::Right].map(&mut tabs);
-    let mut column = egui_tiles::Linear::new(egui_tiles::LinearDir::Vertical, mid.into_iter().chain(down).collect());
-    mid.into_iter().for_each(|m| column.shares.set_share(m, 0.72));
-    down.into_iter().for_each(|m| column.shares.set_share(m, 0.28));
-    let column = t.insert_container(Container::Linear(column));
-    let row: Vec<TileId> = left.into_iter().chain([column]).chain(right).collect();
-    let mut row = egui_tiles::Linear::new(egui_tiles::LinearDir::Horizontal, row);
-    left.into_iter().for_each(|m| row.shares.set_share(m, 0.17));
-    row.shares.set_share(column, 0.62);
-    right.into_iter().for_each(|m| row.shares.set_share(m, 0.21));
-    let root = t.insert_container(Container::Linear(row));
-    Tree::new(egui::Id::unique(id), root, t)
+impl Dock<'_, '_> {
+    fn watch(&mut self, ui: &Ui, r: Rect, id: &str) {
+        if ui.rect_contains_pointer(r) {
+            self.under = Some(id.into());
+            if ui.input(|i| i.pointer.any_pressed()) {
+                self.cx.ed.keys.focus(id);
+            }
+        }
+        if self.cx.ed.keys.window == id {
+            ui.painter().hline(r.x_range().shrink(6.0), r.top(), Stroke::new(1.0, theme::ACCENT_DIM));
+        }
+    }
 }
+pub fn alone(t: &mut Tree<Pane>, id: &str, dock: &mut Dock, ui: &mut Ui) -> bool {
+    let Some(tile) = t.tiles.iter().find_map(|(i, x)| matches!(x, Tile::Pane(p) if p.id == id).then_some(*i)) else {
+        return false;
+    };
+    let Some(Tile::Pane(pane)) = t.tiles.get_mut(tile) else { return false };
+    let all = ui.max_rect();
+    let head = all.with_max_y(all.top() + 29.0);
+    ui.painter().rect_filled(head, CornerRadius { nw: 6, ne: 6, sw: 0, se: 0 }, theme::PANEL);
+    let row = UiBuilder::new().max_rect(head.shrink2(vec2(10.0, 0.0))).layout(Layout::left_to_right(Align::Center));
+    ui.scope_builder(row, |ui| {
+        ui.named(egui::Role::Toolbar, panel::find(id).map_or("", |p| p.title));
+        ui.label(dock.tab_title_for_pane(pane));
+        ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
+            if theme::widgets::mini(ui, theme::icons::ARROWS_IN, "Show the other windows again").clicked() {
+                dock.cx.ed.order(Order::Full);
+            }
+            if let Some(p) = &pane.panel {
+                p.bar(ui, dock.cx);
+            }
+        });
+    });
+    let body = UiBuilder::new().max_rect(all.with_min_y(head.bottom()));
+    ui.scope_builder(body, |ui| dock.pane_ui(ui, tile, pane));
+    true
+}
+pub fn adopt(t: &mut Tree<Pane>, old: &mut HashMap<String, Pane>) {
+    for x in t.tiles.tiles_mut() {
+        if let Tile::Pane(p) = x
+            && let Some(own) = old.remove(&p.id)
+        {
+            *p = own;
+        }
+    }
+}
+
 pub fn focus(t: &mut Tree<Pane>, id: &str) -> bool {
     for x in t.tiles.tiles_mut() {
         if let Tile::Pane(p) = x {
