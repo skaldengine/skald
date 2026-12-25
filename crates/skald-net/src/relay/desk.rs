@@ -7,12 +7,12 @@ use super::{
 };
 use crate::{
     bits::{Bad, Got},
-    door::{Gate, greet::read_head},
+    door::{Gate, greet::read_head, home},
     line::{Line, MTU, SEC, Time},
     secret::{Key, random, same, seal},
 };
 use std::{
-    collections::{BTreeMap, HashMap},
+    collections::{BTreeMap, HashMap, HashSet},
     net::{IpAddr, SocketAddr},
 };
 
@@ -51,6 +51,7 @@ pub struct Relay {
     asks: Gate,
     proven: Gate,
     rate: Bucket,
+    owners: HashMap<IpAddr, Bucket>,
     tidied: Time,
     /// Weitergereichte Bytes, und die, für die kein Platz war
     pub passed: u64,
@@ -66,6 +67,7 @@ impl Relay {
             asks: Gate::default(),
             proven: Gate::default(),
             rate: Bucket::FULL,
+            owners: HashMap::new(),
             tidied: 0,
             passed: 0,
             dropped: 0,
@@ -148,7 +150,7 @@ impl Relay {
             Some(r) if !same(&r.gate, &s.gate) => return Err(if s.lead { No::Taken } else { No::Unknown }),
             Some(_) => {}
             None if !s.lead => return Err(No::Unknown),
-            None => self.open(&s, from.ip(), now)?,
+            None => self.open(&s, home(from.ip()), now)?,
         }
         // Dort saß vorher ein anderes Programm, oder dieses in einem anderen Raum
         if self.chairs.get(&from).is_some_and(|c| c.0 != s.room) || self.member(from).is_some_and(|m| m.sit.me != s.me)
@@ -228,7 +230,12 @@ impl Relay {
             return None;
         }
         let size = data.len() + crate::line::HEAD;
-        if !r.rate.take(size, self.limits.room_rate, now) || !self.rate.take(size, self.limits.rate, now) {
+        let (all, each) = (self.limits.rate, self.limits.room_rate);
+        let mut fair = || {
+            let share = self.owners.entry(r.owner).or_insert(Bucket::FULL).take(size, each.max(all / 4.0), now);
+            share || r.owner.is_loopback() || !self.rate.is_low(all)
+        };
+        if !r.rate.take(size, each, now) || !fair() || !self.rate.take(size, all, now) {
             self.dropped += size as u64;
             return Some(());
         }
@@ -273,5 +280,7 @@ impl Relay {
             }
             now.saturating_sub(r.seen) < EMPTY
         });
+        let owners: HashSet<IpAddr> = self.rooms.values().map(|r| r.owner).collect();
+        self.owners.retain(|a, _| owners.contains(a));
     }
 }

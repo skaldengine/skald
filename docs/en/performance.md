@@ -311,7 +311,7 @@ skald perf hitches 3     # one of them with every frame and everything that ran 
 
 `causes` names what was slower than in the frames before: script, preparing the picture, or passes of the graphics card. Then comes what happened at the same moment on other threads: models and textures being loaded or copied to the card, pipelines being built, zones that came or left, a change of scene. That is a hint, not a proof. In the folder, `picture.png` is the picture shortly after, `skald replay load game.replay` goes back to the moment. The 20 newest are in `cache/hitches/`.
 
-Commands, saved files, loading screens and resizing the window do not count. A finished game records only when it is started with `--hitches`, into `%APPDATA%/<game>/hitches/`.
+Commands, saved files, loading screens and resizing the window do not count. A finished game records only when it is started with `--hitches`, into `%APPDATA%/<id>/hitches/`.
 
 With [low latency](upscaling.md#latency) on, the engine sleeps before each frame, and a hitch can come from there. `low_latency` in `hitch.json`, and with every frame under `slowest` in `--bench`, says what happened in the wait that belongs to this frame:
 

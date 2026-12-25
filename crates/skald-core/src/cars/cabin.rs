@@ -3,7 +3,7 @@ use super::wipers::Wipers;
 use crate::{
     anim::Rim,
     scene::{Kind, LightDesc},
-    world::{MOST, World},
+    world::{Entity, MOST, World},
 };
 use anyhow::Result;
 use glam::{Quat, Vec3};
@@ -193,8 +193,15 @@ impl Cabin {
             (self.reverse, Vec3::ZERO, rot, seen, Some(if car.s.gear < 0 { 1.0 } else { 0.0 })),
         ];
         for (thing, at, turn, seen, glow) in all.into_iter().filter(|a| a.0 > 0) {
+            let at = pos + rot * at;
+            let shines = thing == self.front && d.lamps.beam > 0.0 && lights > 0.0;
+            let lit =
+                |e: &Entity| glow.is_none_or(|g| e.glow == g) && (thing != self.front || e.light.is_some() == shines);
+            if !jumped && w.stands(thing, at, turn, seen) && w.get(thing).is_none_or(lit) {
+                continue;
+            }
             let Some(e) = w.get_mut(thing) else { continue };
-            (e.pos, e.rot, e.visible) = (pos + rot * at, turn, seen);
+            (e.pos, e.rot, e.visible) = (at, turn, seen);
             glow.into_iter().for_each(|g| e.glow = g);
             if jumped {
                 e.prev = e.xform();

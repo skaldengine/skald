@@ -91,7 +91,7 @@ Without a computer of your own: push a branch named `ci-<topic>`, GitHub then te
 
 | Path | |
 |---|---|
-| `tests/lab/` | A game with a scene for every feature: `game.toml`, `materials.toml`, `scenes/`, `scripts/`, `characters/`, `anims/`, `cutscenes/`, `bots/`, `pictures.toml`, optional `minds/`, `effects/`, `lands/`, `biomes/`, `sims/`, `dialogue/`, `quests/`, `texts/`, `facts.toml`, `ui.toml`, `settings.toml`, `input.toml`, `playtest.toml`, `calm.toml` |
+| `tests/lab/` | A game with a scene for every feature: `game.toml`, `materials.toml`, `scenes/`, `scripts/`, `characters/`, `anims/`, `cutscenes/`, `bots/`, `pictures.toml`, optional `minds/`, `effects/`, `lands/`, `biomes/`, `sims/`, `dialogue/`, `quests/`, `texts/`, `screens/`, `facts.toml`, `ui.toml`, `settings.toml`, `input.toml`, `playtest.toml`, `calm.toml` |
 | `shaders/` | Slang shaders, reloaded while running |
 | `crates/skald-core/lua/` | Luau modules: building blocks for any game (`skald/player`, `move`, `view`, `parts`, `health`, `spawn`, `phase`, `score`, `grid`, `players`, … see `docs/en/building-blocks.md`), then `skald/combat`, `camera`, `story`, `crowd`, `creature`, `beast`, `pack`, `mount`, `menu`, `glyphs`, `traverse`, `ai`, `drive`, `race`, `fly`, `overview`, `builder`, `charts`, for 2D `platformer`, `topdown` |
 | `crates/skald-2d/`, `crates/skald-core/src/flat/`, `skald-render/src/frame/flat/` | 2D scenes (`[canvas]`): data and rules, world side, frame. `docs/en/2d.md`. Their pictures come from `scripts/flat_art/` |
@@ -103,6 +103,7 @@ Without a computer of your own: push a branch named `ci-<topic>`, GitHub then te
 | `crates/skald-ui/src/` | Fonts, texts, dialogues, input, settings, and `Folder`: `game.toml` with the texts of a game. From outside `skald_core::text`, `skald_core::input`, … |
 | `crates/skald-ui/src/settings/` | Options of the player (`options/*.toml`), key bindings, `settings.toml`. What a quality means is in `skald-render/src/quality/` |
 | `crates/skald-scene/src/` | All scene keys and their defaults, one file per topic. `[env]` and `[[water]]` are in `skald-render` |
+| `crates/skald-screen/` | Menus and displays as files, `docs/en/screens.md`: reading, checking, changing, arranging without a window |
 | `crates/skald-edit/` | Editing scene and other TOML files without losing comments. `src/lib.rs` explains it |
 | `crates/skald-editor/` | The editor: panels, viewport, inspector. `docs/en/editor.md` explains how to add a panel |
 | `crates/skald-net/`, `crates/skald-core/src/net/` | Connections, snapshots, rollback; what is shared, prediction. `net.toml` of a game, module `skald/net` |
@@ -114,10 +115,12 @@ Without a computer of your own: push a branch named `ci-<topic>`, GitHub then te
 | `crates/skald-tones/` | Sounds and music from rules, without the engine: `skald sound new`. A new kind is a function in `src/kinds/` and a line in `src/stock.rs`, pieces are in `src/song/`. `docs/en/making-sounds.md` |
 | `crates/skald-read/` | Files of other programs: glTF, FBX, USD, OBJ, pictures. Everything comes out as `gltf::Doc`, `skald import` and *Import models* in the editor (`skald-editor/src/import/`) do the rest |
 | `crates/skald-packages/`, `crates/skald-cli/src/tools/package/` | Packages: `packages/<name>/`, versions, `skald package`. The forms of `package.toml`, `packages.lock` and the list are in `manifest.rs`, `lock.rs`, `index.rs`, examples of each in `tests/files/` |
+| `crates/skald-render/src/frame/draw/` | The frame, pass by pass. What comes before is in `frame/prepare.rs` |
+| `crates/skald-render/src/paper/`, `crates/skald-render/tests/frames/` | Runs the renderer without a card and compares the list of its commands, *The list of a frame* in `docs/en/architecture.md` |
 | `crates/skald-draw/`, `crates/skald-gpu/src/steps/` | Passes of the light way to draw as data, checked against the limits of browsers and old cards, and the machine that carries them out. `docs/en/architecture.md`, *Describing a pass* |
-| `crates/skald-render/src/frame/mod.rs` | The frame, pass by pass |
 | `crates/skald-render/src/own/`, `shaders/own_*.slang` | Shaders of a game in 3D: reading, checking, generated text, values. `docs/en/shaders.md` |
 | `addons/blender/` | The add-on that `skald blender` writes, built into the program. `where.py` needs no Blender: `python addons/blender/test_where.py` |
+| `docs/en/internals/` | Why the code is the way it is: bugs of drivers, measured values, failed attempts, usage of the scripts. Read the page of an area before you change it, and write there what you found out. Not part of `skald docs` |
 | `docs/en/` | Reference, embedded in `skald docs`, source of the website (`python scripts/site.py`) |
 | `cache/` | Generated, not in the repository |
 

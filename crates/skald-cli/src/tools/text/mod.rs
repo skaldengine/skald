@@ -7,6 +7,7 @@ mod scripts;
 
 pub use check::{Kind, issues};
 
+use super::check::screens;
 use anyhow::{Context, Result, bail, ensure};
 use file::Entry;
 use skald_core::files::Workspace;
@@ -77,6 +78,10 @@ pub fn sources(a: &Assets) -> Result<Vec<Source>> {
     for (k, t) in a.texts.base() {
         put(k.clone(), "text".into(), t.clone());
     }
+    let tables = a.texts.languages.iter().map(|l| table(a, l)).collect::<Result<Vec<_>>>()?;
+    for (k, t) in a.texts.brought().iter().filter(|(k, _)| tables.iter().any(|t| t.contains_key(*k))) {
+        put(k.clone(), "text".into(), t.clone());
+    }
     for (key, note, text) in a.kit.desc.loading.texts() {
         put(key, note, text);
     }
@@ -94,6 +99,10 @@ pub fn sources(a: &Assets) -> Result<Vec<Source>> {
                 put(format!("cutscene.who.{}", line_key("", who)), "name".into(), who.into());
             }
         }
+    }
+    for f in screens::files(a) {
+        let Some(s) = a.text(&f).ok().and_then(|t| skald_screen::read(&f, &t).ok()) else { continue };
+        s.phrases().into_iter().for_each(|p| put(p.key, f.clone(), p.text));
     }
     for (key, script, text) in scripts::texts(a) {
         put(key, script, text);

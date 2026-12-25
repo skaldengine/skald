@@ -5,12 +5,7 @@ use std::{path::Path, process::Command};
 
 /// Ganz oder gar nicht
 pub fn write(p: &Path, b: &[u8]) -> Result<()> {
-    if let Some(d) = p.parent() {
-        std::fs::create_dir_all(d)?;
-    }
-    let tmp = p.with_extension("tmp");
-    let done = std::fs::write(&tmp, b).and_then(|_| skald_files::replace(&tmp, p));
-    done.inspect_err(|_| drop(std::fs::remove_file(&tmp))).with_context(|| format!("{} cannot be written", p.display()))
+    skald_files::save(p, b).with_context(|| format!("{} cannot be written", p.display()))
 }
 /// Einstellungen lesen, die auch von Hand geschrieben sein können. Ein Tippfehler darin darf sie nicht kosten: Gleich
 /// schreibt der Editor seinen Stand darüber, deshalb bleibt eine Kopie

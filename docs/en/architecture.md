@@ -1,6 +1,6 @@
 # Architecture
 
-Skald is written in Rust, Slang and Luau. It is made for games of every kind and for authors who work through text files and commands, people as well as coding agents. It began with story-driven third-person action, which is why that part is the most complete. The Rust part knows things, characters, light, sound and input. What a race, a round or a quest is stands in [building blocks](building-blocks.md) written in Luau, and a scene that does not ask for one never loads it. Most design decisions follow from this.
+Skald is written in Rust, Slang and Luau. It is made for games of every kind and for authors who work through text files and commands, people as well as coding agents. It began with story-driven third-person action, which is why that part is the most complete. The Rust part knows things, characters, light, sound and input. What a race, a round or a quest is stands in [building blocks](building-blocks.md) written in Luau, and a scene that does not ask for one never loads it. Most design decisions follow from this. Why single places are the way they are, with bugs of drivers and measured values, is in the [internals](internals/README.md).
 
 - **One path per problem.** One renderer, one lighting method, one level-of-detail system. There is no fallback for older hardware.
 - **Nothing is baked.** No lightmaps, probes or navigation meshes. A saved file is visible as soon as it is loaded.
@@ -13,7 +13,7 @@ Skald is written in Rust, Slang and Luau. It is made for games of every kind and
 |---|---|
 | `skald-files` | The one way to read files: loose in the project, from pack files in a finished game. Also writes the packs. |
 | `skald-work` | The processor: measures parts of a frame, spreads work over the cores, holds limits and the history of measurements. Knows nothing about games. |
-| `skald-gpu` | A thin Vulkan 1.3 layer over `ash`: memory, bindless resources, automatic image transitions, acceleration structures, pipelines with hot reload, GPU timing |
+| `skald-gpu` | A thin Vulkan 1.3 layer over `ash`: [what a card must have](graphics-cards.md#what-a-card-must-have), memory, bindless resources, automatic image transitions, acceleration structures, pipelines with hot reload, GPU timing |
 | `skald-draw` | [Describes a pass](#describing-a-pass) of the light way to draw as data and checks the limits of browsers and old cards. Knows no graphics interface |
 | `skald-asset` | Cooks source meshes and PNG textures into GPU-ready files |
 | `skald-sim` | [Simulations](simulation.md): tables, formulas, layers, flow fields, streets and the town. Knows nothing about graphics |
@@ -25,7 +25,9 @@ Skald is written in Rust, Slang and Luau. It is made for games of every kind and
 | `skald-net` | Playing together: connections over UDP, encryption, channels, compressed snapshots, rollback, a simulated bad line. Knows nothing about games and reads no clock, time comes from outside. |
 | `skald-core` | The game: scenes, world, scripting, animation, physics, sound, particles, interface, input. Knows nothing about Vulkan. |
 | `skald-server` | A server without a window, the relay and the list of open games, as a library for `skald host` and as [a program of its own](your-own-server.md). Knows neither a window nor a sound device nor a gamepad |
+| `skald-screen` | Reads, checks and changes [screens](screens.md), and arranges them without a window with the Luau modules of the engine. Not part of a finished game |
 | `skald-packages` | Reads [packages](packages.md) and says which file counts |
+| `skald-fetch` | Loads packages: lists, archives, Git, and the folder on the computer where they stay. Only with the feature `dev`, a finished game does not contain it. Nothing calls it yet |
 | `skald-start` | The games of [`skald new`](kinds-of-games.md): their text files, and the generators for their models and textures |
 | `skald-read` | Reads files of other programs for `skald import`: models, figures, motions and pictures, all handed on in the form of glTF. Not part of a finished game |
 | `skald-edit` | Edits the text files of a game without touching what nobody changed: things with stable numbers, undo, merging with changes from outside. Used by `skald scene`, not part of a finished game. |
@@ -177,9 +179,36 @@ These are the passes in order. The names in the first column are the ones `skald
 
 Everything up to `particles` runs at the internal resolution, by default 67 % of the output per axis. The last passes run at full resolution.
 
-Three groups of images lie in the same memory, because no two are needed at the same time: the noisy light with the first half of `denoise`, the images of `water`, and depth of field with the glow of `post`. Each group begins with `cmd.anew(…)`, which says that the old content is worthless and waits until the group before is done (`targets.rs`, `Gpu::images_in_turn`). An image whose content the next frame reads must never go in there.
+Three groups of images lie in the same memory, because no two are needed at the same time: the noisy light with the first half of `denoise`, the images of `water`, and depth of field with the glow of `post`. Each group begins with `cmd.anew(…)`, which says that the old content is worthless and waits until the group before is done (`targets/mod.rs`, `Gpu::images_in_turn`). An image whose content the next frame reads must never go in there.
 
 `world (rt)` needs nothing that `select` to `materials` draw, so it runs at the same time on a second queue that can only compute, if the card has one. `light (rt)` waits for it. Models and textures are uploaded on another queue of that kind. For this a frame is recorded into several command buffers, and timeline semaphores say who waits for whom. With a single queue the same commands run one after the other. See [Work beside drawing](graphics-cards.md#work-beside-drawing).
+
+### Preparing and drawing
+
+`Renderer::record` has two halves. `frame/prepare.rs` brings scene, characters, scattered fields and lamps onto the card and hands over a `Ready`. `frame/draw/` turns it into a picture. What only rays need is kept apart, so that another way to draw can stand beside it:
+
+| | For every way to draw | Only for rays |
+|---|---|---|
+| Steps | `Common` in `frame/passes/common.rs`: choosing, geometry, sky, fog, water, glass, particles, everything after upscaling | `RayPasses` in `frame/passes/rays.rs`: acceleration structures, light, denoising, `composite`, hair, skin |
+| Images | `Inner` in `frame/targets/mod.rs`: depth, visibility, motion, the picture | `RayImages` in `frame/targets/rays.rs`: the G-buffer and all images of the light |
+| Order | `frame/draw/mod.rs`: `below`, then one way to draw, then `above` and `finish` | `frame/draw/rays.rs` |
+
+`Passes::rays` and `Inner::rays` are empty when nothing traces rays, and then none of it is allocated. `solid` in `sides.rs` decides which steps a renderer gets. A step that cannot work without the images of the rays takes them as an argument. One that only reads them if they are there asks `Inner::read`, which gives zeros otherwise.
+
+### The list of a frame
+
+The tests in `crates/skald-render/src/paper/` run the whole renderer without a graphics card. In place of the driver stands a card made of paper that only writes down what it is told: every pass, the images it draws into and every barrier, in order. `crates/skald-render/tests/frames/` holds the lists of a few frames, and a test fails when a frame asks for something else.
+
+If you meant to change a frame, the test prints a patch for `git apply`. Or write the lists anew and read the difference:
+
+```sh
+SKALD_FRAMES=new cargo test -p skald-render paper
+git diff crates/skald-render/tests/frames
+```
+
+With `SKALD_FRAMES_FULL=FOLDER` the tests also write everything they saw there, with push constants, addresses and stages of the barriers. Two versions of the engine whose folders are equal give the card the same commands. After a change of the size two buffers of equal size may swap their addresses by chance, then record once more. The list says nothing about what a shader computes, for that there is `skald compare`.
+
+### Rays
 
 Rays are traced with queries inside compute shaders. `bounce` in `trace.slang` is the one function for a ray that comes back with light, and `rt_rays.slang` holds the same pass as a ray tracing pipeline, for [cards where that is faster](graphics-cards.md#optional-features).
 

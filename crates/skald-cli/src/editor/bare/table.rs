@@ -124,7 +124,7 @@ impl Table {
         }
         let mut w = self.game.world.borrow_mut();
         w.audio.clear();
-        p.time = w.time;
+        p.time = w.time as f32;
     }
     fn answer(&mut self, a: Ask) {
         self.busy = 60;

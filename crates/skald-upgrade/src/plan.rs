@@ -1,5 +1,7 @@
 use crate::{
+    hands::hands,
     head::{FORMAT, Head, stamp},
+    keys::keys,
     scene::{self, Pages},
     script,
     text::{Page, notes},
@@ -78,16 +80,18 @@ pub fn plan(files: &Files, engine: &str, objects: bool) -> Result<Plan> {
 
 fn everything(files: &Files) -> Result<Plan> {
     let mut plan = Plan::default();
-    let (mut tables, mut codes) = (Pages::new(), Pages::new());
+    let (mut tables, mut cuts, mut codes) = (Pages::new(), Pages::new(), Pages::new());
     for (file, bytes) in files {
-        let table = file.ends_with(".toml") && (file.starts_with("scenes/") || file.starts_with("prefabs/"));
+        let cut = file.starts_with("cutscenes/");
+        let table = file.ends_with(".toml") && (cut || file.starts_with("scenes/") || file.starts_with("prefabs/"));
         if file.starts_with("packages/") {
             continue;
         }
         if table {
             let (text, _) = open(file, bytes)?;
             text.parse::<toml::Table>().map_err(|e| anyhow!("error in {file}: {e}"))?;
-            tables.insert(file.clone(), Page::new(&text));
+            let pages = if cut { &mut cuts } else { &mut tables };
+            pages.insert(file.clone(), Page::new(&text));
         } else if file.ends_with(".luau") {
             codes.insert(file.clone(), Page::new(&open(file, bytes)?.0));
         }
@@ -96,6 +100,10 @@ fn everything(files: &Files) -> Result<Plan> {
     let old = tables.clone();
     let used: Vec<String> = codes.values().flat_map(|page| script::strings(&page.text)).collect();
     let vehicles = scene::convert(&mut tables, &used)?;
+    let own: Vec<String> = codes.keys().filter_map(|f| script::part(f)).map(Into::into).collect();
+    tables.values_mut().try_for_each(|page| keys(page, &own))?;
+    tables.append(&mut cuts);
+    tables.values_mut().try_for_each(hands)?;
     for (file, page) in &tables {
         page.text.parse::<toml::Table>().map_err(|e| {
             anyhow!("The upgrade of {file} went wrong, nothing was changed. Please report this with the file: {e}")
@@ -106,7 +114,7 @@ fn everything(files: &Files) -> Result<Plan> {
         codes.into_iter().map(|(f, page)| (f.clone(), (script::moved(&f).unwrap_or(f), page))).collect();
     for (file, (_, page)) in &mut codes {
         let old = Pages::from([(file.clone(), page.clone())]);
-        script::convert(file, page, &vehicles).with_context(|| format!("error in {file}"))?;
+        script::convert(file, page, &vehicles, &own).with_context(|| format!("error in {file}"))?;
         plan.lost(&old, &Pages::from([(file.clone(), page.clone())]), script::comments);
     }
     let mut tables = tables.into_iter().map(|(f, page)| (f.clone(), (f, page))).collect();

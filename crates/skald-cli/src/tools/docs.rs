@@ -1,6 +1,7 @@
 //! Die eingebaute Anleitung: Themen ausgeben und durchsuchen. Neue Seiten kommen in `DOCS`.
 use crate::commands::{COMMANDS, help};
-use anyhow::Result;
+use anyhow::{Result, bail, ensure};
+use skald_packages::docs::Page;
 
 macro_rules! pages { ($($n:literal),*) => { &[$(($n, include_str!(concat!("../../../../docs/en/", $n, ".md")))),*] } }
 /// Die englische Anleitung aus `docs/en`, fest eingebaut
@@ -70,6 +71,7 @@ pub const DOCS: &[(&str, &str)] = pages!(
     "quests",
     "texts",
     "ui",
+    "screens",
     "saving",
     "networking",
     "worlds",
@@ -144,23 +146,25 @@ const ALIAS: &[(&str, &str)] = &[
     ("regions", "land"),
     ("splines", "land"),
 ];
-fn topics() -> String {
+fn topics(own: &[Page]) -> String {
     let list: String = DOCS
         .iter()
         .map(|(n, t)| format!("  {n:<17} {}\n", t.lines().next().unwrap_or("").trim_start_matches("# ")))
         .collect();
+    let brought: String = own.iter().map(|p| format!("  {:<17} {}\n", p.address(), p.title())).collect();
+    let brought = if own.is_empty() { brought } else { format!("Pages of this game and its packages:\n{brought}") };
     format!(
-        "Topics for 'skald docs <topic>':\n{list}  {:<17} All live commands with their arguments\n\
+        "Topics for 'skald docs <topic>':\n{list}  {:<17} All live commands with their arguments\n{brought}\
          Any other word is searched for in all of them.\n",
         "commands"
     )
 }
 /// Ein Thema ausgeben oder, wenn es keins ist, alle Zeilen mit diesen Wörtern
-pub fn docs(topic: Option<&str>) -> Result<String> {
+pub fn docs(topic: Option<&str>, own: &[Page]) -> Result<String> {
     let t = topic.unwrap_or("getting-started").trim().to_lowercase();
     let name = ALIAS.iter().find(|a| a.0 == t).map_or(t.as_str(), |a| a.1);
     if name == "topics" || name.is_empty() {
-        return Ok(topics());
+        return Ok(topics(own));
     }
     if name == "commands" {
         return Ok(format!(
@@ -168,17 +172,41 @@ pub fn docs(topic: Option<&str>) -> Result<String> {
             COMMANDS.iter().map(help).collect::<Vec<_>>().join("\n")
         ));
     }
+    if topic.is_some()
+        && let Some(page) = brought(&t, own)?
+    {
+        let shadows = DOCS.iter().any(|d| d.0 == t);
+        let more = format!("\nThis page comes from {}. The one of Skald: skald docs engine/{t}\n", of(page));
+        return Ok(format!("{}\n{}", page.text.trim_end(), if shadows { more.as_str() } else { "" }));
+    }
+    let name = name.strip_prefix("engine/").unwrap_or(name);
     if let Some(d) = DOCS.iter().find(|d| d.0 == name) {
         let text: String = d.1.lines().filter(|l| !l.starts_with("<!--")).flat_map(|l| [l, "\n"]).collect();
-        return Ok(if topic.is_none() { format!("{text}\n{}", topics()) } else { text });
+        return Ok(if topic.is_none() { format!("{text}\n{}", topics(own)) } else { text });
     }
-    search(&t)
+    search(&t, own)
+}
+fn of(page: &Page) -> String {
+    page.from.as_ref().map_or_else(|| "the game".into(), |p| format!("the package '{p}'"))
+}
+fn brought<'a>(t: &str, own: &'a [Page]) -> Result<Option<&'a Page>> {
+    if let Some(page) = own.iter().find(|p| p.address().to_lowercase() == t) {
+        return Ok(Some(page));
+    }
+    let same: Vec<&Page> = own.iter().filter(|p| p.name.to_lowercase() == t).collect();
+    if let [a, b, ..] = same[..] {
+        let (one, two) = (a.address(), b.address());
+        bail!("{} and {} both have a page '{t}'. Read one of them: skald docs {one}, skald docs {two}", of(a), of(b));
+    }
+    Ok(same.first().copied())
 }
 /// Alle Zeilen, in denen jedes der Wörter vorkommt, nach Seite und Abschnitt
-fn search(t: &str) -> Result<String> {
+fn search(t: &str, own: &[Page]) -> Result<String> {
     let words: Vec<&str> = t.split_whitespace().collect();
     let (mut out, mut n) = (String::new(), 0);
-    for (page, text) in DOCS {
+    let own: Vec<(String, &str)> = own.iter().map(|p| (p.address(), p.text.as_str())).collect();
+    let own = own.iter().map(|(page, text)| (page.as_str(), *text));
+    for (page, text) in own.chain(DOCS.iter().copied()) {
         let (mut section, mut shown) = ("", "");
         for l in text.lines() {
             if l.starts_with('#') {
@@ -200,7 +228,7 @@ fn search(t: &str) -> Result<String> {
             }
         }
     }
-    anyhow::ensure!(n > 0, "'{t}' is neither a topic nor found in the documentation.\n{}", topics().trim_end());
+    ensure!(n > 0, "'{t}' is neither a topic nor found in the documentation.\n{}", topics(&[]).trim_end());
     Ok(out.trim_start().into())
 }
 
@@ -209,10 +237,35 @@ mod tests {
     use super::*;
     #[test]
     fn docs_by_topic_and_word() {
-        assert!(docs(None).unwrap().starts_with("# Getting started"));
-        assert_eq!(docs(Some("skripte")).unwrap(), docs(Some("scripting")).unwrap());
-        assert!(docs(Some("commands")).unwrap().contains("skald variants"));
-        assert!(docs(Some("sun_angle")).unwrap().contains("scene-format: "));
-        assert!(docs(Some("nosuchword")).is_err());
+        assert!(docs(None, &[]).unwrap().starts_with("# Getting started"));
+        assert_eq!(docs(Some("skripte"), &[]).unwrap(), docs(Some("scripting"), &[]).unwrap());
+        assert!(docs(Some("commands"), &[]).unwrap().contains("skald variants"));
+        assert!(docs(Some("sun_angle"), &[]).unwrap().contains("scene-format: "));
+        assert!(docs(Some("nosuchword"), &[]).is_err());
+    }
+    #[test]
+    fn a_package_brings_pages() {
+        let page = |from: Option<&str>, name: &str, text: &str| Page {
+            from: from.map(String::from),
+            name: name.into(),
+            text: text.into(),
+        };
+        let own = [
+            page(Some("lamps"), "lamps", "# Lamps\n\nA lamp glimmers."),
+            page(Some("lamps"), "racing", "# Racing with lamps"),
+            page(Some("lamps"), "care", "# Care of lamps"),
+            page(Some("lights"), "care", "# Care of lights"),
+            page(None, "story", "# The story"),
+        ];
+        let read = |t: &str| docs(Some(t), &own).unwrap();
+        assert!(read("lamps").starts_with("# Lamps") && read("lamps/lamps").starts_with("# Lamps"));
+        assert!(read("story").starts_with("# The story"));
+        assert!(read("racing").contains("skald docs engine/racing") && read("racing").contains("the package 'lamps'"));
+        assert_eq!(read("engine/racing"), docs(Some("racing"), &[]).unwrap());
+        assert!(read("glimmers").starts_with("lamps/lamps: Lamps"));
+        assert!(read("topics").contains("lamps/care") && !docs(Some("topics"), &[]).unwrap().contains("packages:"));
+        let e = docs(Some("care"), &own).unwrap_err().to_string();
+        assert!(e.contains("'lamps'") && e.contains("'lights'") && e.contains("skald docs lights/care"), "{e}");
+        assert!(read("lights/care").starts_with("# Care of lights"));
     }
 }

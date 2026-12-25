@@ -1,0 +1,12 @@
+place = "hall"
+power = 60
+
+[flicker]
+speed = 2
+
+[[step]]
+at = 22
+power = 10
+
+[part.left]
+on = false

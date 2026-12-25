@@ -79,7 +79,7 @@ impl Living {
                 let o = q.transform_vector3(Vec3::new(s[0], 0.0, s[1]));
                 let at = Vec3::new(mid.x + o.x, w.ground(mid.x + o.x, mid.y + o.z), mid.y + o.z);
                 let yaw = h.f(HEADING)[k] + s[2] + ((luck >> 6 & 31) as f32 - 15.0);
-                let Some(m) = pose.at(None, w.time + (luck >> 10 & 255) as f32 * 0.1, false) else { continue };
+                let Some(m) = pose.at(None, w.time as f32 + (luck >> 10 & 255) as f32 * 0.1, false) else { continue };
                 let id = code(PEOPLE, p.id(*r as usize));
                 let near = at.distance_squared(w.cam.pos) < SHADE * SHADE;
                 v.push(self.put(pose.look, Stand { mesh: m, id, now: (at, yaw), was: (at, yaw), size, luck, near }));

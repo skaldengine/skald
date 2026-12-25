@@ -2,6 +2,7 @@
 mod arms;
 mod cars;
 mod cutscenes;
+mod folders;
 mod ground;
 mod hooks;
 mod lands;
@@ -9,6 +10,7 @@ mod length;
 mod modules;
 mod places;
 mod scenes;
+pub mod screens;
 mod sims;
 mod sounds;
 mod story;
@@ -57,6 +59,9 @@ pub fn check(root: &Workspace, game: &str, all: bool) -> Result<Vec<String>> {
     cutscenes::cutscenes(&a, &sounds, hooks.map(|h| h.concat()).as_deref(), &mut err);
     lands::lands(&a, &mut err);
     sims::sims(&a, &mut err);
+    folders::folders(&a, &mut err);
+    arms::packages(&a, &sounds, &mut err);
+    screens::screens(&a, &mut err);
     // Ohne vollständige Modelle lässt sich keine Szene starten
     if scenes::models(&mut a, all, &mut err) {
         scenes::scenes(&a, &sounds, &mut err);
@@ -96,3 +101,6 @@ pub fn hints(root: &Workspace, game: &str) -> Result<Vec<String>> {
     );
     Ok(v)
 }
+
+#[cfg(test)]
+mod tests;

@@ -52,7 +52,7 @@ impl World {
             // Ein Tuch ohne Halt und ein weicher Körper sind frei wie jeder lose Körper
             let solid = self.cloths.list.get(&id).is_none_or(|c| c.weave.desc.solid);
             if !solid && !c.pin.is_empty() {
-                self.hang_in_place(id, Some(root))?;
+                self.hang_as_one(id, root)?;
             }
         }
         Ok(())

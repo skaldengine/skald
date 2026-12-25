@@ -7,12 +7,12 @@ use std::collections::{BTreeMap, HashMap};
 /// Alles Licht der Szene, höchstens zehnmal in der Sekunde gesammelt
 #[derive(Clone, Default)]
 pub(super) struct Lamps {
-    time: Option<f32>,
+    time: Option<f64>,
     day: Day,
     /// Ort, Stärke, Reichweite, Richtung, Kosinus am Rand des Kegels
     list: Vec<(Vec3, f32, f32, Vec3, f32)>,
     /// Zuletzt gemessen: Zeit, Ort, Helligkeit
-    known: BTreeMap<u32, (f32, Vec3, f32)>,
+    known: BTreeMap<u32, (f64, Vec3, f32)>,
 }
 fn lum(c: Vec3) -> f32 {
     c.dot(Vec3::new(0.2126, 0.7152, 0.0722))

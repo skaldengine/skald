@@ -2,7 +2,7 @@
 use super::{BOT, NET, SCENE, SCRIPT, opts, run, say, world_of};
 use skald_core::{
     assets::Assets,
-    net::{Party, PartyOpts},
+    net::{Halt, Party, PartyOpts},
 };
 use std::path::PathBuf;
 
@@ -91,6 +91,21 @@ fn a_crash_costs_at_most_what_came_after_the_last_save() {
     run(&mut p, &a, 15.0);
     assert_eq!(p.lost(), None);
     assert_eq!(say(&mut p.host, "return store.chest, who('Player 2').kept.gold, #net.players"), "3 7 2");
+    end(&o, p);
+}
+#[test]
+fn a_last_save_that_fails_is_told() {
+    let (a, o, mut p) = begin("netz_full", 1, false);
+    let block = o.world.as_ref().unwrap().join("world.tmp");
+    say(&mut p.host, "store.gold = 7");
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    std::fs::create_dir(&block).unwrap();
+    let e = format!("{:#}", p.host.game.close_world(Halt::Stop).unwrap_err());
+    assert!(e.contains("The world could not be saved") && e.contains("world.save"), "{e}");
+    std::fs::remove_dir(&block).unwrap();
+    p.restart(&a, &o, true).unwrap();
+    run(&mut p, &a, 1.0);
+    p.host.game.close_world(Halt::Stop).unwrap();
     end(&o, p);
 }
 #[test]

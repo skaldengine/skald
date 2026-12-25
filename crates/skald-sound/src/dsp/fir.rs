@@ -24,10 +24,10 @@ fn wide(h: &[f32; TAPS], x: &[f32], out: &mut [f32]) {
 }
 /// Addiert `h * x` auf `out`. `x` beginnt mit den `TAPS - 1` Werten vor dem Block.
 /// Mit und ohne breite Rechenwerke kommt dasselbe heraus, Bit für Bit.
+#[allow(unsafe_code, reason = "avx2 is only called after asking for it")]
 pub fn convolve(h: &[f32; TAPS], x: &[f32], out: &mut [f32]) {
     #[cfg(target_arch = "x86_64")]
     if std::arch::is_x86_feature_detected!("avx2") {
-        // SAFETY: eben geprüft
         return unsafe { wide(h, x, out) };
     }
     body(h, x, out);

@@ -16,7 +16,9 @@ pub fn steps(o: &Opts) -> Result<Vec<Step>> {
 pub fn hand(o: &Opts, own: &Path) -> Hand {
     let here = std::env::current_dir().unwrap_or_default();
     let names = [(own, "OWN"), (here.as_path(), "HERE")].map(|(p, n)| (p.to_string_lossy().into_owned(), n));
-    let names = names.into_iter().chain([(env!("CARGO_PKG_VERSION").into(), "VERSION")]).collect();
+    let shown = names.clone().map(|(p, n)| (p.replace('\\', "/"), n));
+    let version = [(env!("CARGO_PKG_VERSION").into(), "VERSION")];
+    let names = names.into_iter().chain(shown).chain(version).collect();
     let dir = o.script.as_deref().and_then(Path::parent).unwrap_or(Path::new("")).into();
     Hand { notes: Notes { dir, accept: o.accept, names, ..Notes::default() }, ..Hand::default() }
 }
