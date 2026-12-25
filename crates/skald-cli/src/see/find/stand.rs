@@ -47,7 +47,7 @@ fn group(g: &Ground, all: &[usize], probes: &[Vec<Vec3>]) -> Option<Finding> {
     let free = |i: &usize| {
         let e = g.w.get(s.bodies[*i].id);
         e.is_none_or(|e| {
-            g.moving.contains(&e.id) || e.attach.is_some() || e.body.as_ref().is_some_and(|b| b.mass > 0.0)
+            g.moving.contains(&e.id) || g.w.is_carried(e.id) || e.body.as_ref().is_some_and(|b| b.mass > 0.0)
         })
     };
     if all.iter().any(free) {
@@ -143,7 +143,7 @@ pub fn figures(g: &Ground) -> Vec<Finding> {
     for e in g.w.entities.iter().filter(|e| e.visible) {
         let Some(c) = &e.char else { continue };
         // Drachen und Schlangen folgen einer Linie, Schwebende bewegt ein Skript
-        if c.anim.rig.free.is_some() || !c.grounded || c.frozen || e.attach.is_some() || super::feet::held(c) {
+        if c.anim.rig.free.is_some() || !c.grounded || c.frozen || g.w.hung(e.id).is_some() || super::feet::held(c) {
             continue;
         }
         let build = c.build(e.id, e.scale.x);

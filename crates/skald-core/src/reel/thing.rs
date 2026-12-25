@@ -10,7 +10,7 @@ use crate::world::{Entity, Things, World};
 const MANY: usize = 256;
 
 fn lay(e: &Entity) -> Lay {
-    Lay { pos: e.pos, rot: e.rot, scale: e.scale, visible: e.visible && e.dissolve < 1.0 }
+    Lay { pos: e.pos, rot: e.rot, scale: e.scale, visible: e.is_drawn() && e.dissolve < 1.0 }
 }
 fn track(e: &Entity, now: f32, born: bool, keys: Keys) -> Track {
     Track {
@@ -20,7 +20,7 @@ fn track(e: &Entity, now: f32, born: bool, keys: Keys) -> Track {
         born: born.then_some(now),
         gone: None,
         since: now,
-        on: e.attach.as_ref().map_or(0, |a| a.parent),
+        on: e.parent().unwrap_or(0),
         keys,
     }
 }

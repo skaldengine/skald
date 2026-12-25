@@ -32,6 +32,10 @@ impl World {
             "'{}' has falls, but a mesh cannot fall: give its collider the shape hull, box, sphere, capsule or cylinder",
             if e.name.is_empty() { &e.model } else { &e.name }
         );
+        if on && b.mass > 0.0 {
+            self.may_carry(id)?;
+        }
+        let e = &self.entities[i];
         match on {
             false if e.boat.is_some() => self.phys.strip_deck(id),
             false => self.phys.clear(id),
@@ -63,16 +67,14 @@ impl World {
     /// Ein Ding, das irgendwo hing, wird ein loser Körper und behält seinen Schwung.
     pub fn loosen(&mut self, id: u32, desc: ColliderDesc, mass: f32) -> Result<()> {
         ensure!(mass > 0.0, "a loose thing needs a mass in kg");
+        self.may_carry(id)?;
         let dt = self.dt.max(1e-3);
         let Some(i) = self.index(id) else { return Ok(()) };
+        self.let_go(id);
         self.phys.remove(id);
         let e = &mut self.entities[i];
-        e.attach = None;
         let vel = (e.pos - e.prev.w_axis.truncate()) / dt;
         e.body = Some(Body { desc: Arc::new(desc), mass, on: false, at: Default::default(), rode: Default::default() });
-        if self.tree.parent(id).is_some() {
-            self.hang_in_place(id, None)?;
-        }
         self.collider(id, true)?;
         self.phys.impulse(id, vel.clamp_length_max(12.0), Vec3::ZERO);
         Ok(())

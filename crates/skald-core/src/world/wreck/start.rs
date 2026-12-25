@@ -29,9 +29,10 @@ impl World {
         let i = self.index(id).unwrap();
         let host = self.phys.core(id);
         let motion = self.phys.motion(host);
+        let carried = self.is_carried(id);
         let e = &mut self.entities[i];
         // Ein Boot hat keinen Fuß, auf dem es stehen bliebe
-        let free = e.attach.is_some() || e.boat.is_some() || host != id;
+        let free = carried || e.boat.is_some();
         let loose = free || e.body.as_ref().is_some_and(|b| b.mass > 0.0);
         let vel = motion.map_or((e.pos - e.prev.w_axis.truncate()) / dt, |m| m.0).clamp_length_max(20.0);
         let spin = motion.map_or(Vec3::ZERO, |m| m.1);
@@ -42,9 +43,11 @@ impl World {
         let real: f32 = (0..shards.pieces.len()).map(|k| shards.weight(k)).sum::<f32>() * volume(e.scale);
         let share = e.body.as_ref().filter(|b| b.mass > 0.0).map_or(1.0, |b| b.mass / real.max(1e-4));
         let (at, scale) = ((e.pos, e.rot), e.scale);
-        e.attach = None;
         if let Some(b) = &mut e.body {
             b.on = false;
+        }
+        if carried {
+            self.let_go(id);
         }
         let hung = self.phys.unhang(id);
         self.phys.remove(id);

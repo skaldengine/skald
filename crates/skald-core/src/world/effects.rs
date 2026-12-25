@@ -94,7 +94,7 @@ impl World {
         if !s.name.is_empty() {
             s.rot = e.rot * s.turn;
         }
-        s.hidden = !e.visible;
+        s.hidden = !e.is_drawn();
         if s.effect.flow.as_ref().is_some_and(|f| f.shape == Shape::Surface) {
             s.body = self.bulk(e);
         }

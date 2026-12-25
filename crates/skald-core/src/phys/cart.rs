@@ -90,6 +90,15 @@ impl Phys {
     pub fn drop_cart(&mut self, id: u32) {
         self.carts.retain(|c| c.id != id);
     }
+    pub fn cart_below(&self, id: u32) -> Vec<(Vec3, Quat)> {
+        let c = self.carts.iter().find(|c| c.id == id);
+        let at = c.into_iter().flat_map(|c| c.ctl.wheels()).map(|w| {
+            let down = w.direction_cs * w.raycast_info().suspension_length;
+            let turn = Quat::from_rotation_y(w.steering) * Quat::from_rotation_x(-w.rotation % TAU);
+            (g(w.chassis_connection_point_cs + down), turn)
+        });
+        at.collect()
+    }
     pub(super) fn sweep_carts(&mut self) {
         let b = &self.w.bodies;
         self.carts.retain(|c| b.contains(c.ctl.chassis));

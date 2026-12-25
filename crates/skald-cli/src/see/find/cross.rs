@@ -33,7 +33,7 @@ pub fn doubled(g: &Ground) -> Vec<Finding> {
 pub fn overlaps(g: &Ground) -> Vec<Finding> {
     const MOST: f32 = 0.7;
     let one = |a: &Body| {
-        let e = g.w.get(a.id).filter(|e| e.attach.is_none())?;
+        let e = g.w.get(a.id).filter(|e| !g.w.is_carried(e.id))?;
         let points = a.samples(120);
         if points.is_empty() || a.soft || a.land() {
             return None;

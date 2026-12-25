@@ -108,7 +108,8 @@ fn a_joint_finds_both_bodies_by_their_paths() {
     w.phys.impulse(car, Vec3::Z * 2.0, Vec3::ZERO);
     run(&mut w, 60);
     let ends = w.phys.joint_ends(j).unwrap();
-    assert!(pos(&w, load).z > 0.5 && ends[0].distance(ends[1]) < 0.05, "{ends:?}");
+    let arm = pos(&w, load).distance(ends[0]);
+    assert!(ends[0].z > 1.0 && ends[0].distance(ends[1]) < 0.05 && (arm - 1.5).abs() < 0.05, "{ends:?} {arm}");
     let same = JointDesc { a: "car".into(), b: "car/hook".into(), ..Default::default() };
     assert!(w.join(&same).unwrap_err().to_string().contains("one body"));
 }
@@ -163,15 +164,64 @@ fn without_its_collider_the_body_gives_its_shapes_back() {
     assert!(pos(&w, car).y < 2.9 && pos(&w, hand).y == 3.0);
 }
 #[test]
+fn only_what_moves_carries() {
+    let mut w = world();
+    let folder = thing(&mut w, "folder", Vec3::ZERO, 0.0, None);
+    let wall = cube(&mut w, "wall", Vec3::ZERO, 0.0);
+    hang(&mut w, wall, folder, Vec3::X * 5.0);
+    assert!(!w.is_carried(wall) && !w.is_carried(folder));
+    let car = cube(&mut w, "car", Vec3::Y * 3.0, 100.0);
+    hang(&mut w, folder, car, Vec3::ZERO);
+    assert!(w.is_carried(wall) && w.is_carried(folder) && !w.is_carried(car));
+    w.let_go(folder);
+    w.hang_on(wall, folder, None, Vec3::X, Vec3::ZERO).unwrap();
+    assert!(w.is_carried(wall) && !w.is_carried(folder));
+}
+#[test]
 fn a_mesh_below_a_body_says_what_to_do() {
     let mut w = world();
     let car = cube(&mut w, "car", Vec3::Y * 3.0, 100.0);
     let hand = cube(&mut w, "hand", Vec3::ZERO, 0.0);
     let shape = ColliderDesc { shape: "mesh".into(), ..Default::default() };
     w.get_mut(hand).unwrap().body.as_mut().unwrap().desc = std::sync::Arc::new(shape);
-    let e = w.hang_below(hand, Some(car), Place::default(), AttachTo::Root).unwrap_err();
-    let text = format!("{e:#}");
-    assert!(text.contains("'hand'") && text.contains("give it a hull"), "{text}");
+    let shelf = thing(&mut w, "shelf", Vec3::X * 5.0, 0.0, None);
+    let nail = cube(&mut w, "nail", Vec3::ZERO, 0.0);
+    hang(&mut w, hand, shelf, Vec3::Z);
+    hang(&mut w, nail, shelf, Vec3::X);
+    run(&mut w, 1);
+    for id in [hand, shelf] {
+        let link = w.tree.link(id);
+        let e = w.hang_below(id, Some(car), Place::default(), AttachTo::Root).unwrap_err();
+        let text = format!("{e:#}");
+        assert!(text.contains("'hand'") && text.contains("give it a hull"), "{text}");
+        assert_eq!((w.tree.parent(id), w.tree.link(id).local), (link.parent, link.local));
+        assert_eq!((w.tree.children(shelf), w.tree.children(car)), (&[hand, nail][..], &[][..]));
+    }
+    assert_eq!((pos(&w, hand), pos(&w, shelf)), (Vec3::new(5.0, 0.0, 1.0), Vec3::X * 5.0));
+    assert_eq!((w.phys.seat(hand), w.phys.seat(nail)), (Seat::Own, Seat::Own));
+}
+#[test]
+fn a_body_that_cannot_carry_a_mesh_stays_off_as_a_whole() {
+    let mut w = world();
+    let car = cube(&mut w, "car", Vec3::Y * 3.0, 100.0);
+    let (hand, foot) = (cube(&mut w, "hand", Vec3::ZERO, 0.0), cube(&mut w, "foot", Vec3::ZERO, 0.0));
+    hang(&mut w, foot, car, Vec3::NEG_X * 3.0);
+    hang(&mut w, hand, car, Vec3::X * 3.0);
+    let shape = ColliderDesc { shape: "mesh".into(), ..Default::default() };
+    let mesh = |w: &mut World| w.get_mut(hand).unwrap().body.as_mut().unwrap().desc = shape.clone().into();
+    w.activate(car, false).unwrap();
+    mesh(&mut w);
+    assert!(w.activate(car, true).is_err() && !w.tree.is_active(car));
+    assert_eq!([car, foot, hand].map(|id| w.phys.seat(id)), [Seat::Out; 3]);
+
+    let mut w = world();
+    let car = cube(&mut w, "car", Vec3::Y * 3.0, 100.0);
+    let hand = cube(&mut w, "hand", Vec3::ZERO, 0.0);
+    hang(&mut w, hand, car, Vec3::X * 3.0);
+    w.collider(car, false).unwrap();
+    w.get_mut(hand).unwrap().body.as_mut().unwrap().desc = shape.clone().into();
+    assert!(w.collider(car, true).is_err() && !w.get(car).unwrap().body.as_ref().unwrap().on);
+    assert_eq!((w.phys.seat(car), w.phys.seat(hand)), (Seat::Out, Seat::Own));
 }
 #[test]
 fn a_touch_reaches_the_shape_and_the_body() {

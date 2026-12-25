@@ -41,11 +41,10 @@ impl World {
     /// Figuren gegen lose Teile: wegstoßen, schieben, belasten, getroffen werden
     fn brace(&mut self) {
         let dt = self.dt.max(1e-3);
-        let Self { phys, entities, events, tree, .. } = self;
+        let Self { phys, entities, events, .. } = self;
         let (mut keep, mut fell) = (BTreeSet::new(), vec![]);
         for e in entities.of(CHAR) {
-            let Some(c) = e.char.as_ref().filter(|c| e.stands() && c.anim.rig.free.is_none() && tree.is_active(e.id))
-            else {
+            let Some(c) = e.char.as_ref().filter(|c| e.stands() && c.anim.rig.free.is_none() && !e.is_off()) else {
                 continue;
             };
             // Wer in einem Auto sitzt, den schützt es
