@@ -1,5 +1,3 @@
-//! Raster einer Karte: Quadrate, Rauten oder Sechsecke. Wo eine Zelle liegt, wer neben ihr liegt und welche Form sie
-//! hat. Reihen zählen von unten, Orte in Metern ab der linken unteren Ecke der ganzen Karte.
 use glam::Vec2;
 use serde::Deserialize;
 
@@ -8,23 +6,16 @@ use serde::Deserialize;
 pub enum GridKind {
     #[default]
     Square,
-    /// Rauten: Spalten laufen nach rechts unten, Reihen nach links unten
     Iso,
-    /// Rauten, jede zweite Reihe um eine halbe Zelle versetzt: Die Karte bleibt ein Rechteck
     Stagger,
-    /// Sechsecke mit der Spitze nach oben, jede zweite Reihe versetzt
     Hex,
-    /// Sechsecke mit einer Seite nach oben, jede zweite Spalte versetzt
     HexFlat,
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Grid {
     pub kind: GridKind,
-    /// Breite und Höhe einer Zelle
     pub cell: Vec2,
-    /// Sechseck: Länge der senkrechten oder waagerechten Seite
     pub side: f32,
-    /// Versetzt ist die zweite Reihe von oben oder Spalte von links und jede zweite danach, sonst die erste
     pub second: bool,
 }
 impl Default for Grid {
@@ -32,14 +23,12 @@ impl Default for Grid {
         Self { kind: GridKind::Square, cell: Vec2::ONE, side: 0.0, second: true }
     }
 }
-/// Nachbarn einer Zelle, so viele wie die Zahl sagt
 pub type Around = ([(i32, i32); 8], usize);
 
 impl GridKind {
     pub fn is_hex(self) -> bool {
         matches!(self, Self::Hex | Self::HexFlat)
     }
-    /// Maske, bei der alle Nachbarn dazugehören
     pub fn full(self) -> u8 {
         if self.is_hex() { 63 } else { 255 }
     }
@@ -48,11 +37,9 @@ impl Grid {
     pub fn is_square(&self) -> bool {
         self.kind == GridKind::Square
     }
-    /// In einem anderen Maß, etwa Meter statt Punkte
     pub fn scaled(self, k: f32) -> Self {
         Self { cell: self.cell * k, side: self.side * k, ..self }
     }
-    /// So viel fehlt an jeder Ecke des Rechtecks um die Zelle
     pub fn cut(&self) -> Vec2 {
         match self.kind {
             GridKind::Square => Vec2::ZERO,
@@ -61,7 +48,6 @@ impl Grid {
             GridKind::HexFlat => Vec2::new(self.cell.x - self.side, self.cell.y) * 0.5,
         }
     }
-    /// So weit rückt eine Karte, wenn links und unten je eine Zelle dazukommt
     pub fn stride(&self) -> Vec2 {
         match self.kind {
             GridKind::Square | GridKind::Iso => self.cell,
@@ -69,12 +55,10 @@ impl Grid {
             GridKind::HexFlat => Vec2::new(self.cell.x - self.cut().x, self.cell.y),
         }
     }
-    /// Ist diese Zelle nach rechts oder nach unten versetzt? `h`: Reihen der Karte
     fn shifted(&self, x: i32, y: i32, h: i32) -> bool {
         let n = if self.kind == GridKind::HexFlat { x } else { h - 1 - y };
         (n.rem_euclid(2) == 1) == self.second
     }
-    /// Mitte einer Zelle in einer Karte mit `w` Spalten und `h` Reihen
     pub fn middle(&self, x: i32, y: i32, [w, h]: [i32; 2]) -> Vec2 {
         let (fx, fy, step) = (x as f32, y as f32, self.stride());
         let late = || if self.shifted(x, y, h) { 0.5 } else { 0.0 };
@@ -87,7 +71,6 @@ impl Grid {
             GridKind::HexFlat => Vec2::new(self.cell.x * 0.5 + fx * step.x, (fy + 1.0 - late()) * self.cell.y),
         }
     }
-    /// Breite und Höhe der ganzen Karte
     pub fn extent(&self, [w, h]: [i32; 2]) -> Vec2 {
         let (fw, fh, step) = (w as f32, h as f32, self.stride());
         match self.kind {
@@ -97,7 +80,6 @@ impl Grid {
             GridKind::HexFlat => Vec2::new(self.cell.x + (fw - 1.0) * step.x, (fh + 0.5) * self.cell.y),
         }
     }
-    /// Zelle an einer Stelle, auch außerhalb der Karte
     pub fn find(&self, p: Vec2, size: [i32; 2]) -> (i32, i32) {
         let (q, half) = (p / self.cell, self.cell * 0.5);
         let guess = match self.kind {
@@ -115,20 +97,16 @@ impl Grid {
             }
             GridKind::HexFlat => (((p.x - half.x) / self.stride().x).round() as i32, q.y.floor() as i32),
         };
-        // Von den Zellen ringsum die, in der sie am weitesten innen liegt
         let near = (-1..=1).flat_map(|y| (-1..=1).map(move |x| (guess.0 + x, guess.1 + y)));
         let deep = |c: &(i32, i32)| self.gauge(p - self.middle(c.0, c.1, size));
         near.min_by(|a, b| deep(a).total_cmp(&deep(b))).unwrap_or(guess)
     }
-    /// Wie weit draußen eine Stelle liegt: 0 = Mitte, 1 = am Rand
     fn gauge(&self, q: Vec2) -> f32 {
         let (q, half, c) = (q.abs(), self.cell * 0.5, self.cut());
         let slant = q.x * c.y + q.y * c.x;
         let edge = half.x * c.y + (half.y - c.y) * c.x;
         (q / half).max_element().max(if edge > 0.0 { slant / edge } else { 0.0 })
     }
-    /// Nachbarn im Uhrzeigersinn. Acht bei Quadraten und Rauten: Seite, Ecke, Seite, …, beginnend mit der Reihe
-    /// darüber. Sechs bei Sechsecken: beginnend oben, bei einer Spitze oben rechts davon
     pub fn around(&self, x: i32, y: i32, h: i32) -> Around {
         let s = self.shifted(x, y, h) as i32;
         let mut n = [(0, 0); 8];
@@ -152,12 +130,10 @@ impl Grid {
         };
         (n.map(|(dx, dy)| (x + dx, y + dy)), count)
     }
-    /// Ecken einer Zelle um ihre Mitte, gegen den Uhrzeiger
     pub fn outline(&self) -> Vec<Vec2> {
         corners(self.cell * 0.5, self.cut())
     }
 }
-/// Ecken eines Rechtecks mit abgeschnittenen Ecken, gegen den Uhrzeiger. Was zusammenfällt, steht nur einmal da
 pub fn corners(half: Vec2, cut: Vec2) -> Vec<Vec2> {
     let (a, b) = (half - cut, half);
     let all = [(b.x, -a.y), (b.x, a.y), (a.x, b.y), (-a.x, b.y), (-b.x, a.y), (-b.x, -a.y), (-a.x, -b.y), (a.x, -b.y)];
@@ -212,7 +188,6 @@ mod tests {
                 let (back, count) = g.around(there.0, there.1, SIZE[1]);
                 assert!(back[..count].contains(&(2, 3)), "{g:?} {i}");
             }
-            // Im Uhrzeigersinn, der erste zeigt nach oben
             let dirs: Vec<Vec2> = n[..count].iter().map(|c| g.middle(c.0, c.1, SIZE) - m).collect();
             assert!(dirs[0].y > 0.0 && dirs[0].x >= 0.0, "{g:?}");
             for i in 0..count {

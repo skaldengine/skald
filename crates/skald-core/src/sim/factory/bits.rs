@@ -1,4 +1,3 @@
-//! Aus Teilen werden Modelle: gerade oder gebogen, mit Stutzen zu den Nachbarn, Leitungen von Mast zu Mast.
 use super::*;
 use glam::{Mat4, Quat, Vec2};
 use skald_sim::{
@@ -8,26 +7,21 @@ use skald_sim::{
     table::{HEADING, X, Z},
 };
 
-/// Ein Modell, das steht
 pub(super) struct Bit {
     pub model: u16,
     pub table: u8,
     pub row: u32,
     pub at: Mat4,
-    /// Wirft es Schatten?
     pub shade: bool,
 }
-/// Dasselbe, bevor feststeht, wer es zeichnet
 struct Piece {
     model: u16,
     row: u32,
     pos: Vec3,
     yaw: f32,
-    /// Größer als ein Feld: Das sieht man von weiter weg
     large: bool,
 }
 impl Plant {
-    /// Wer ist nah, wer fern?
     pub(super) fn sort_out(&mut self, l: &Living, w: &World, gait: Option<usize>) {
         let Some(f) = &l.sim.factory else { return };
         let tables = &l.sim.stage.tables;
@@ -73,7 +67,6 @@ impl Plant {
         self.belts = close(BELTS, if gait.is_some() { ITEMS } else { ITEMS_ALONE });
         self.arms = close(ARMS, if gait.is_some() { NEAR } else { f32::MAX.sqrt() * 0.5 });
         self.wires(l, w, f);
-        // Waren und Arme sind dort, wo die Bänder sind
         let belt = closest_belt(l, w, f);
         for (k, b) in best.iter().enumerate() {
             let near = (b.0 < f32::MAX).then_some((b.1, b.2)).or(belt.map(|p| (p, 0.0)));
@@ -96,12 +89,10 @@ impl Plant {
                 let from = if table == BELTS { t.u(FROM)[r] } else { t.u(JOINS)[r] };
                 match Factory::bend(from) {
                     LEFT if curve.is_some() => put(curve, pos, yaw),
-                    // Dieselbe Biegung, nur anders herum durchfahren
                     RIGHT if curve.is_some() => put(curve, pos, yaw - 90.0),
                     _ => put(model, pos, yaw),
                 }
             }
-            // Der Ausgang ist ein Eingang von der anderen Seite
             PartIs::Tunnel => put(model, pos, if t.u(PAIR)[r] & 1 == 1 { yaw + 180.0 } else { yaw }),
             PartIs::Pipe => {
                 put(model, pos, yaw);
@@ -115,7 +106,6 @@ impl Plant {
             _ => put(model, pos, yaw),
         }
     }
-    /// Leitungen: ein Modell von einem Meter nach vorn, so lang gezogen, wie es sein muss. Nur in der Nähe zu sehen
     fn wires(&mut self, l: &Living, w: &World, f: &Factory) {
         let t = &l.sim.stage.tables[LINKS];
         let top = |r: usize| top(l, w, f, LINKS, r);
@@ -137,7 +127,6 @@ impl Plant {
         }
     }
 }
-/// Ort eines Teils in der Höhe, in der Waren liegen oder Leitungen hängen
 fn top(l: &Living, w: &World, f: &Factory, table: usize, r: usize) -> Vec3 {
     let t = &l.sim.stage.tables[table];
     let (x, z) = (t.f(X)[r], t.f(Z)[r]);

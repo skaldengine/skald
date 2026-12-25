@@ -1,4 +1,3 @@
-//! Vor und auf der Kreuzung: Ampel, Vorfahrt, und ob dahinter Platz ist.
 use super::{
     agent::{Agent, NONE},
     cross::{Duty, Foe},
@@ -8,20 +7,13 @@ use super::{
     net::{Link, LinkKind},
 };
 
-/// So viel Zeit lässt er zwischen sich und dem, der Vorfahrt hat, s
 const SURE: f32 = 1.2;
-/// Früher muss er nicht hinsehen, m
 const SOON: f32 = 25.0;
-/// Weiter weg kommt keiner rechtzeitig, m
 const FAR: f32 = 110.0;
-/// So nah an der Linie entscheidet er sich, m
 const NEAR: f32 = 5.0;
-/// So lange wartet er auf jemanden, der selbst nur wartet, s
 const PATIENCE: f32 = 2.5;
 
 impl Flow {
-    /// Fährt er jetzt über die Kreuzung vor ihm? Wer sich einmal entschieden hat, zögert nicht mehr, außer etwas hält
-    /// ihn an der Linie fest
     pub(super) fn goes(&self, i: usize, gate: Option<(f32, f32)>) -> bool {
         let a = &self.agents[i];
         let link = &self.net.links[a.link as usize];
@@ -30,7 +22,6 @@ impl Flow {
         let held = a.v < 0.1 && gate.is_some_and(|g| g.0 < 3.5);
         near && !held && (a.goes || gate.is_none_or(|g| g.0 > front + 1.5))
     }
-    /// Wo er wegen der Kreuzung halten muss: Meter bis dorthin und das Tempo dessen, dem er folgt
     pub(super) fn gate(&self, i: usize) -> Option<(f32, f32)> {
         let a = &self.agents[i];
         let (net, long) = (&*self.net, self.kind(a).long);
@@ -45,7 +36,6 @@ impl Flow {
         let turn = &net.links[a.next as usize];
         let LinkKind::Turn { node, from, .. } = turn.kind else { return None };
         let before = a.s - link.path.len;
-        // Mit der Nase schon darauf: Zurück kann er nicht mehr
         if front < 0.0 {
             return self.beside(i, a, turn, before);
         }
@@ -75,19 +65,16 @@ impl Flow {
         }
         self.beside(i, a, turn, before)
     }
-    /// Hinter der Kreuzung steht noch jemand: Wer jetzt fährt, versperrt sie
     fn full(&self, a: &Agent, turn: &Link) -> bool {
         let Some(to) = turn.next.first() else { return false };
         let need = self.kind(a).long * 2.0 + 1.5;
         self.on(*to).next().is_some_and(|(_, b)| b.v < 1.0 && b.s - self.kind(b).long < need)
     }
-    /// Muss er den anderen auf dem Weg `f` vorlassen? `front`: Meter bis zur Haltelinie
     fn first(&self, i: usize, a: &Agent, f: &Foe, front: f32) -> bool {
         if f.duty == Duty::Behind {
             return false;
         }
         let long = self.kind(a).long;
-        // Wer schon auf der Kreuzung ist, räumt sie erst
         let here = (front + f.mine[0]) / a.v.max(3.0);
         for (_, b) in self.on(f.link) {
             let left = f.theirs[1] + self.kind(b).long - b.s;
@@ -99,7 +86,6 @@ impl Flow {
         if f.duty == Duty::Go {
             return false;
         }
-        // Bis dahin ist er selbst wieder herunter
         let gone = (front + f.mine[1] + long * 2.0) / (a.v * 0.5 + 4.0);
         let len = self.net.links[f.from as usize].path.len;
         for (j, b) in self.on(f.from).rev() {
@@ -124,15 +110,12 @@ impl Flow {
             if blocks {
                 return true;
             }
-            // An dem, der an der Linie steht, kommt von hinten keiner vorbei
             if waits {
                 break;
             }
         }
         false
     }
-    /// Auf dem Weg über die Kreuzung: Wer von derselben Spur woandershin abbiegt, ist anfangs noch vor ihm, und wer quer
-    /// darin steht, versperrt sie. `at`: seine Mitte auf diesem Weg, davor negativ
     fn beside(&self, i: usize, a: &Agent, turn: &Link, at: f32) -> Option<(f32, f32)> {
         let long = self.kind(a).long;
         let mut out: Option<(f32, f32)> = None;
@@ -143,7 +126,6 @@ impl Flow {
                     continue;
                 }
                 let gap = if f.duty == Duty::Behind {
-                    // Ist er auf seinem Weg weiter als ich auf meinem?
                     if (b.s, j) <= (at, i) {
                         continue;
                     }

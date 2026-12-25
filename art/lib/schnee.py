@@ -1,5 +1,3 @@
-"""Schneeschicht auf der Oberseite eines Netzes"""
-
 import numpy as np
 
 from .netze import smooth_v, vnormals
@@ -7,7 +5,6 @@ from .rauschen import fbm, sstep
 
 
 def snow_cap(v, n, thick, seed=0, lo=0.35, hi=0.85, fq=9, minz=-9, mask=1.0):
-    """snow layer sitting on the upward facing part of a mesh; dives inside of the object where there is no snow"""
     nz = n[:, 2] + 0.28 * fbm(v * fq + seed, 4) + 0.12 * fbm(v * fq * 5 + seed, 3)
     m = sstep(lo, hi, nz) * sstep(minz, minz + 0.05, v[:, 2]) * mask
     h = (
@@ -20,6 +17,5 @@ def snow_cap(v, n, thick, seed=0, lo=0.35, hi=0.85, fq=9, minz=-9, mask=1.0):
 
 
 def capped(v, f, thick, seed=0, it=40, **kw):
-    """smooth, soft snow cap for a rough object"""
     q = smooth_v(v, f, it)
     return snow_cap(q, vnormals(q, f), thick, seed, **kw)

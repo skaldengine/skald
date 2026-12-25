@@ -1,39 +1,26 @@
-//! Weicher Boden: Was auf dem Gelände liegt, sinkt nach seinem Gewicht je Fläche ein und kommt darin schwer voran.
 use super::{Phys, g, layer::CAR, v};
 use glam::{Vec2, Vec3};
 use rapier3d::prelude::*;
 use std::collections::{HashMap, HashSet};
 
-/// Mit so vielen kg je m² sinkt etwas so tief ein, wie der Boden sagt
 const LOAD: f32 = 400.0;
-/// So schnell sinkt es, je Sekunde
 const PACE: f32 = 8.0;
-/// So sehr bremst Boden, in den etwas so tief eingesunken ist, wie es breit ist, je Sekunde
 const DRAG: f32 = 14.0;
 
-/// Wie eine Stelle nachgibt, in Metern
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Give {
-    /// So tief sinkt ein, was darauf liegt
     pub soil: f32,
-    /// So tief reicht der Schnee darüber. Er trägt nichts, hält aber auf und behält Spuren
     pub snow: f32,
 }
-/// Etwas, das den Boden gerade berührt und nachgeben lässt
 #[derive(Clone, Copy, Debug)]
 pub struct Press {
-    /// Wer es ist, solange er da ist
     pub key: u32,
     pub pos: Vec3,
-    /// Halbe Breite entlang x und z
     pub half: Vec2,
-    /// Tiefe des Abdrucks
     pub deep: f32,
 }
 
 impl Phys {
-    /// Vor dem Rechenschritt: Was wach auf dem Gelände liegt, sinkt ein Stück weiter ein. `give` sagt, wie die Stelle
-    /// nachgibt. Was schläft, bleibt so tief, wie es ist
     pub fn mire(&mut self, dt: f32, mut give: impl FnMut(Vec3) -> Give) -> Vec<Press> {
         let old = std::mem::take(&mut self.apart.sink);
         let (mut on, mut seen, mut under) = (vec![], HashSet::new(), HashMap::<RigidBodyHandle, f32>::new());
@@ -43,7 +30,6 @@ impl Phys {
                 let Some(c) = self.w.colliders.get(h) else { continue };
                 let body = c.parent().and_then(|b| Some((b, self.w.bodies.get(b)?)));
                 let Some((b, body)) = body.filter(|b| b.1.is_dynamic()) else { continue };
-                // Autos fühlen den Boden selbst, und an der Grenze zweier Kacheln zählt jeder einmal
                 if c.collision_groups().memberships.contains(CAR) || !seen.insert(h) {
                     continue;
                 }
@@ -67,7 +53,6 @@ impl Phys {
             }
             let (c, body) = (&self.w.colliders[h], &mut self.w.bodies[b]);
             let weight = (body.mass() / under[&b].max(1e-4) / LOAD).sqrt().clamp(0.2, 1.4);
-            // Dünnes fiele sonst durch die Fläche, die es trägt
             let thin = g(c.shape().compute_local_aabb().extents()).min_element() * 0.25;
             let goal = (to.soil * weight).min(thin);
             let sunk = was + (goal - was) * (1.0 - (-PACE * dt).exp());
@@ -94,7 +79,6 @@ impl Phys {
         }
         out
     }
-    /// Der Boden ist überall fest
     pub fn firm(&mut self) {
         self.apart.sink.clear();
     }
@@ -106,7 +90,6 @@ mod tests {
     use crate::{assets::Height, scene::ColliderDesc};
     use glam::Quat;
 
-    /// Eine Kiste mit 1 m Kante gleitet mit 4 m/s über ebenen Boden. Höhe ihrer Mitte und Weg danach
     fn slide(kg: f32, give: Give) -> (f32, f32) {
         let h = Height::new(65, -32.0, 1.0, vec![0.0; 65 * 65]);
         let (mut p, mut at) = (Phys::default(), Vec3::ZERO);

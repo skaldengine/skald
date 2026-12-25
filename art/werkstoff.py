@@ -1,7 +1,4 @@
-"""Bausteine für Modelle aus Stein und Holz, die in jedem Spiel gehen: Verwitterung, Mauerfugen, Quader, Fasern,
-Farbunterschiede und fertige Teile ohne Knochen. Gerechnet wird mit Abstandsfeldern, siehe sdf.py."""
-
-import figure  # noqa: F401  zuerst: stellt ein, wie viel gerechnet wird, bevor numpy geladen ist
+import figure  # noqa: F401
 import numpy as np
 from figure import solid
 from sdf import F, V, box, ln, noise, smin, st
@@ -15,7 +12,6 @@ def hsh(*a):
 
 
 def rau(d, p, s, a=0.03):
-    """Verwitterung: große Dellen, Schieferung, Abplatzungen, Korn"""
     n = noise(p, 1.3, 3, seed=s)
     w = p + 0.12 * np.stack(
         [noise(p, 2.1, 2, seed=s + 1), noise(p, 2.1, 2, seed=s + 2), noise(p, 2.1, 2, seed=s + 3)], 1
@@ -33,7 +29,6 @@ def rau(d, p, s, a=0.03):
 
 
 def quader(d, u, y, s, cu=0.62, cy=0.36, tief=0.030):
-    """Fugen und je Stein eigener Versatz. u läuft entlang der Mauer"""
     j = np.floor(y / cy)
     uu = u / cu + 0.5 * (j % 2) + 0.23 * np.sin(j * 7.3 + s)
     i = np.floor(uu)
@@ -50,7 +45,6 @@ def schnee(lo=0.45, hi=0.85, s=0.9):
 
 
 def tube(P, R_, n, u0=0.0):
-    """Schlauch entlang von Punkten P (M,3) mit Radien"""
     d = np.gradient(P, axis=0)
     d /= ln(d)[:, None]
     s = np.cross(d, V(0.3, 0.1, 1.0))
@@ -72,7 +66,6 @@ def tube(P, R_, n, u0=0.0):
     return q.astype(F), m.astype(F), T, uv.reshape(-1, 2).astype(F)
 
 
-# ---------------------------------------------------------------- Holz
 ab = np.abs
 N9 = lambda p: np.full(len(p), 9.0, F)
 
@@ -82,13 +75,11 @@ def X(p):
 
 
 def bx(p, lo, hi, r=0.0):
-    """Quader zwischen zwei Ecken"""
     lo, hi = V(*lo), V(*hi)
     return box(p, (lo + hi) / 2, (hi - lo) / 2 - r, r)
 
 
 def maser(p, ax, s=0, a=0.004):
-    """Holzfasern entlang einer Achse"""
     k = [34.0, 34.0, 34.0]
     k[ax] = 1.6
     g = [120.0, 120.0, 120.0]
@@ -97,7 +88,6 @@ def maser(p, ax, s=0, a=0.004):
 
 
 def fuge(u, b, w=0.005):
-    """Rille alle b Meter, 1 in der Fuge"""
     g = np.mod(u, b)
     return np.exp(-((np.minimum(g, b - g) / w) ** 2))
 

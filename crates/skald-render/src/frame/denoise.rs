@@ -1,4 +1,3 @@
-//! Entrauschen: erst über die Zeit sammeln, dann in vier immer weiteren Runden glätten.
 use super::{
     Ctx, DENOISE_GROUP, RayImages,
     pipes::{Ids, ids},
@@ -8,7 +7,6 @@ use skald_gpu::{Cmd, Image, Pipe, Pipelines};
 pub struct Denoise {
     temporal: Pipe,
     atrous: Pipe,
-    /// Dasselbe für die erste Runde: Die Kachel liest ihre Umgebung gemeinsam
     near: Pipe,
 }
 impl Denoise {
@@ -20,8 +18,6 @@ impl Denoise {
             near: pl.compute("denoise_near.slang", "atrous_near"),
         }
     }
-    /// Das Ergebnis liegt in `work[1]`. `rounds`: wie oft geglättet wird, 2 bis 4. `was`: Tiefe des letzten
-    /// Bildes, siehe `Cards::behind`
     pub fn record(&self, cmd: &mut Cmd, x: &Ctx, g: &RayImages, rounds: u32, was: &Image) {
         let (t, cur, old) = (x.t, x.cur, x.old);
         let [w, h] = t.res;
@@ -31,7 +27,6 @@ impl Denoise {
             let q = numbers((x, g), [&g.noisy, &g.hist[old], &g.work[0]], [&g.len[old], &g.len[cur], was], 0);
             cmd.dispatch_px(x.pl.get(self.temporal), &q, w, h);
             cmd.sampled(&[&g.len[cur]]);
-            // Erste Glättung wird zum Verlauf für den nächsten Frame
             let [a, b] = [&g.work[0], &g.work[1]];
             let order: &[(&[Image; 3], &[Image; 3], u32)] = match rounds {
                 0..=2 => &[(a, &g.hist[cur], 1), (&g.hist[cur], b, 2)],
@@ -48,8 +43,6 @@ impl Denoise {
     }
 }
 
-/// `[input, hist, out]`: Licht hinein, Verlauf, Licht heraus. `len`: Länge des Verlaufs, hinein und heraus,
-/// dahinter `was`
 fn numbers(
     (x, g): (&Ctx, &RayImages),
     [input, hist, out]: [&[Image; 3]; 3],

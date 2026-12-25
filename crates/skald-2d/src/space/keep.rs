@@ -1,9 +1,7 @@
-//! Den Stand aller losen Körper festhalten und zurückholen, damit ein Spiel ein paar Schritte zurückspulen kann.
 use super::{Link, One, Space, V};
 use rapier2d::prelude::*;
 use std::collections::BTreeMap;
 
-/// Stand in einem Augenblick. Rechnet man von hier aus weiter, kommt immer dasselbe heraus
 #[derive(Clone)]
 pub struct KeptSpace {
     islands: IslandManager,
@@ -35,12 +33,10 @@ impl Space {
             gravity: w.gravity,
         }
     }
-    /// Zurück zu einem gemerkten Stand. Er bleibt erhalten und lässt sich mehrmals holen
     pub fn go_back(&mut self, k: &KeptSpace) {
         let (k, w) = (k.clone(), &mut self.w);
         (w.islands, w.broad_phase, w.narrow_phase) = (k.islands, k.broad, k.narrow);
         (w.bodies, w.colliders, w.impulse_joints) = (k.bodies, k.shapes, k.links);
-        // Sonst weckte `set_gravity` gleich alles, was schon liegt
         w.gravity = k.gravity;
         (self.all, self.loose, self.ground, self.joints) = (k.all, k.loose, k.ground, k.joints);
     }
@@ -70,7 +66,6 @@ mod tests {
         run(&mut s);
         let kept = s.keep();
         let first = run(&mut s);
-        // Was danach geschah, ist mit zurückgenommen
         s.remove(3);
         s.set_gravity(3.0);
         s.add(40, &BodyDesc::default(), Vec2::new(0.0, 9.0), 0.0, Vec2::ONE, true);

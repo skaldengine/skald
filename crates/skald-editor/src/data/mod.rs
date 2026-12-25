@@ -1,5 +1,3 @@
-//! Alle Textdateien des Spiels, die keine Szenen sind: links die Dateien, in der Mitte ihre Tabellen, rechts Felder.
-//! Was ein Schlüssel bedeutet, kommt aus der Anleitung oder aus dem Kommentar daneben, siehe `words` und `fields`.
 mod canvas;
 mod cells;
 mod edit;
@@ -25,28 +23,21 @@ use list::Entry;
 use skald_edit::{Info, ThingId};
 use std::sync::Arc;
 
-/// Felder der gewählten Tabelle, neu nach jeder Änderung
 struct Shown {
     entry: (ThingId, String),
     at: u64,
-    /// Kommentar über der Tabelle
     said: String,
     all: Vec<Field>,
 }
 #[derive(Default)]
 pub struct Data {
-    /// `characters/wolf.toml`, leer: keine
     pub file: String,
-    /// Gewählte Tabelle der Datei, siehe [`list::Entry`]
     pub pick: Option<(ThingId, String)>,
-    /// Suche in den Tabellen
     seek: String,
     fields: Option<Arc<Shown>>,
-    /// Tabelle, deren Name gerade erfragt wird: `[bus.*]`
     asked: &'static str,
 }
 impl crate::Editor {
-    /// Eine Textdatei als Felder zeigen. `false`: keine Tabellen darin, oder eine Szene
     pub fn open_data(&mut self, file: &str) -> bool {
         let scene = file.starts_with("scenes/") || file.starts_with("prefabs/");
         if scene || !file.ends_with(".toml") {
@@ -66,12 +57,10 @@ impl crate::Editor {
     }
 }
 
-/// Felder einer Tabelle, deren Typ der Inspektor nicht kennt, aus der Anleitung. Leer: Auch die kennt sie nicht
 pub fn manual(p: &skald_edit::Project, i: &Info) -> Vec<Field> {
     let known = kinds::of(&i.file).part(&i.key).is_some_and(|p| !words::table(p.at).is_empty());
     if known { fields::fields(p, i, "") } else { vec![] }
 }
-/// Felder der Tabelle `at` im Stück `i`, für Bereiche, die sie neben einem Bild zeigen: `rock` in `[tile.rock]`
 pub fn below(p: &skald_edit::Project, i: &Info, at: &str) -> Vec<Field> {
     fields::fields(p, i, at)
 }
@@ -103,7 +92,6 @@ pub(crate) fn ui(ui: &mut Ui, cx: &mut Cx) {
     let kind = kinds::of(&file);
     let infos = cx.ed.docs.p.list(&file);
     let all = list::entries(&cx.ed.docs.p, kind, &infos);
-    // Verschwindet die gewählte Tabelle, zählt die erste
     let own = cx.ed.data.pick.as_ref().and_then(|p| all.iter().find(|e| e.id == p.0 && e.at == p.1));
     let now = own.or(all.first());
     let area = ui.available_rect_before_wrap();
@@ -119,13 +107,11 @@ pub(crate) fn ui(ui: &mut Ui, cx: &mut Cx) {
             widgets::empty(ui, icons::FILE_TEXT, "This file is empty", "The plus on the left adds what may stand in it")
         });
     };
-    // Eben erst angelegt oder gewählt: Beim nächsten Bild steht es in der Liste
     if cx.ed.data.pick.as_ref().is_none_or(|p| !infos.iter().any(|i| i.id == p.0)) {
         cx.ed.data.pick = Some((e.id, e.at.clone()));
     }
     part(ui, right, |ui| values(ui, cx, &all, e, i));
 }
-/// Rechts: die Felder einer Tabelle, darunter ihr Text
 fn values(ui: &mut Ui, cx: &mut Cx, all: &[Entry], e: &Entry, i: &Info) {
     head(ui, cx, all, e, i);
     let r = cx.ed.docs.p.revision();
@@ -192,7 +178,6 @@ fn head(ui: &mut Ui, cx: &mut Cx, all: &[Entry], e: &Entry, i: &Info) {
     }
     ui.add_space(3.0);
 }
-/// Der Text dieser Tabelle. Er gilt, sobald man das Feld verlässt
 fn text(ui: &mut Ui, cx: &mut Cx, i: &Info) {
     let now = cx.ed.docs.p.source(i.id).unwrap_or_default();
     let id = ui.scope_id().with(("source", i.id));

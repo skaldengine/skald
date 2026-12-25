@@ -1,4 +1,3 @@
-//! Aussehen der Schlüssel von `[[decal]]`, siehe `docs/en/transparency.md`.
 use super::Hint::{self, *};
 use crate::asset::AssetKind;
 

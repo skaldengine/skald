@@ -1,6 +1,4 @@
-"""Blockhäuser und Kleinkram des Dorfs von Weltenflug."""
-
-import figure  # zuerst: stellt ein, wie viel gerechnet wird, bevor numpy geladen ist
+import figure
 
 from .holz import N9, X, ab, bx, fuge, maser, tl, varia
 from .umriss import Umriss

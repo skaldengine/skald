@@ -1,5 +1,3 @@
-"""Mittelblock der Parierstange mit Zierrändern und dem Edelstein"""
-
 import bmesh
 import bpy
 import numpy as np
@@ -25,14 +23,14 @@ def inset(d):
     return np.array(pts)
 
 
-GC = np.array([0.35, 0.0])  # gem centre
+GC = np.array([0.35, 0.0])
 
 
 def ztop(s):
     st = lambda a: sstep(a - 0.045, a + 0.045, s)
     z = 1.05 * np.ones_like(s)
-    z = z - 0.13 * st(0.26) + 0.36 * st(0.70)  # rim | channel 1 | ridge
-    z = z - 0.13 * st(0.92) + 0.36 * st(1.32)  # channel 2 | ridge
+    z = z - 0.13 * st(0.26) + 0.36 * st(0.70)
+    z = z - 0.13 * st(0.92) + 0.36 * st(1.32)
     z = z - 0.10 * st(1.52) + 0.0 * s
     return z
 
@@ -42,13 +40,12 @@ def enam_of(s):
 
 
 def block(gold):
-    """Block aus einem Abstandsfeld, Email in den Rillen"""
     h = 0.022
     ax = [np.arange(a, b, h, dtype=np.float32) for a, b in ((-3.95, 6.45), (-3.6, 3.6), (-0.02, 2.0))]
     GX, GY = np.meshgrid(ax[0], ax[1], indexing="ij")
     Lp = np.max([nr[i, 0] * GX + nr[i, 1] * GY - cs[i] for i in range(len(poly))], 0)
     s = -Lp
-    gr = np.hypot((GX - GC[0]) / 1.42, GY / 1.06)  # gem bezel (oval)
+    gr = np.hypot((GX - GC[0]) / 1.42, GY / 1.06)
     Z2 = ztop(s)
     bez = 1.72 - 0.12 * sstep(1.0, 0.9, gr)
     Z2 = np.where(gr < 1.22, np.maximum(Z2, bez * sstep(1.24, 1.16, gr) + Z2 * (1 - sstep(1.24, 1.16, gr))), Z2)
@@ -77,7 +74,6 @@ def block(gold):
 
 
 def zierrand(gold):
-    """Seile, Perlen und Krallen um den Stein"""
     parts = []
     for sg in (1, -1):
         q = inset(0.80)
@@ -102,7 +98,7 @@ def zierrand(gold):
                 np.stack([GC[0] + 1.33 * 1.42 * np.cos(t), 1.33 * 1.06 * np.sin(t), np.full(60, sg * 1.56)], 1), 0.075
             )
         )
-        for a in np.radians([35, 90, 145, 215, 270, 325]):  # claws
+        for a in np.radians([35, 90, 145, 215, 270, 325]):
             d = np.array([np.cos(a) * 1.42, np.sin(a) * 1.06])
             pth = spline(
                 [
@@ -118,7 +114,6 @@ def zierrand(gold):
 
 
 def stein(stoff):
-    """Geschliffener Edelstein auf beiden Seiten, dahinter Folie"""
     for sg in (1, -1):
         n = 12
         pts = []
@@ -156,7 +151,6 @@ def stein(stoff):
 
 
 def ausduennen():
-    """Der Block hat viel mehr Dreiecke, als seine Form braucht"""
     gb = bpy.data.objects["GuardBlock"]
     dm = gb.modifiers.new("d", "DECIMATE")
     dm.ratio = 0.38

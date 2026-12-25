@@ -1,4 +1,3 @@
-//! Klänge der Startspiele aus Schwingungen und Rauschen. Mono, 48 kHz, 16 Bit.
 use anyhow::{Context, Result};
 use rayon::prelude::*;
 use skald_asset::make::rnd;
@@ -59,7 +58,6 @@ pub fn write(dir: &Path, names: &[impl AsRef<str> + Sync]) -> Result<()> {
         Ok(())
     })
 }
-/// Klänge vom Lager der Engine, dieselben wie mit `skald sound new NAME --like ART`
 pub fn stock(dir: &Path, all: &BTreeMap<String, String>) -> Result<()> {
     if all.is_empty() {
         return Ok(());
@@ -89,16 +87,13 @@ fn wav(a: &[f32]) -> Vec<u8> {
     a.iter().for_each(|v| o.extend(((v.clamp(-1.0, 1.0) * 32_000.0) as i16).to_le_bytes()));
     o
 }
-/// `secs` lang, `f` bekommt Sekunden und Nummer
 fn make(secs: f32, mut f: impl FnMut(f32, i32) -> f32) -> Vec<f32> {
     let n = (secs * RATE) as i32;
-    // Die letzten 5 ms laufen aus, damit nichts knackt
     (0..n).map(|i| f(i as f32 / RATE, i) * ((n - i) as f32 / 240.0).min(1.0)).collect()
 }
 fn noise(i: i32, s: u32) -> f32 {
     rnd(i, 0, s) * 2.0 - 1.0
 }
-/// Tiefpass, der seine Grenze mitbekommt
 struct Low(f32);
 impl Low {
     fn run(&mut self, x: f32, hz: f32) -> f32 {
@@ -106,7 +101,6 @@ impl Low {
         self.0
     }
 }
-/// Ton mit gleitender Höhe: sammelt die Phase
 struct Tone(f32);
 impl Tone {
     fn run(&mut self, hz: f32) -> f32 {
@@ -222,7 +216,6 @@ fn build() -> Vec<f32> {
         0.6 * (knock(0.0, 210.0) + knock(0.13, 245.0) + knock(0.25, 180.0)) + dust
     })
 }
-/// Eine Gans: zwei Silben, die zweite tiefer und länger
 fn honk() -> Vec<f32> {
     let (mut a, mut l) = (Tone(0.0), Low(0.0));
     make(0.42, |t, i| {
@@ -232,7 +225,6 @@ fn honk() -> Vec<f32> {
         0.5 * on * l.run((x * 4.0).tanh() + 0.5 * x * x + 0.15 * noise(i, 13), 2600.0)
     })
 }
-/// Schleife ohne hörbare Naht: Anfang und Ende laufen ineinander
 fn lap(secs: f32, f: impl FnMut(f32, i32) -> f32) -> Vec<f32> {
     let a = make(secs + 1.0, f);
     let (n, x) = ((secs * RATE) as usize, RATE as usize);
@@ -266,14 +258,13 @@ mod tests {
     #[test]
     fn stock_sounds_arrive_in_all_versions() {
         let dir = std::env::temp_dir().join(format!("skald-stock-{}", std::process::id()));
-        stock(&dir, &BTreeMap::from([("hieb".into(), "swing".into())])).unwrap();
-        let names: Vec<_> = (1..5).map(|i| dir.join(format!("hieb_{i}.wav"))).collect();
+        stock(&dir, &BTreeMap::from([("swing".into(), "swing".into())])).unwrap();
+        let names: Vec<_> = (1..5).map(|i| dir.join(format!("swing_{i}.wav"))).collect();
         assert!(names.iter().all(|p| p.metadata().is_ok_and(|m| m.len() > 5000)), "{names:?}");
         std::fs::remove_dir_all(&dir).unwrap();
         assert!(stock(&dir, &BTreeMap::from([("x".into(), "nothing".into())])).is_err());
         std::fs::remove_dir_all(&dir).ok();
     }
-    /// Laut genug zum Hören, nie übersteuert
     #[test]
     fn sounds_have_a_sane_level() {
         for (n, f) in ALL {

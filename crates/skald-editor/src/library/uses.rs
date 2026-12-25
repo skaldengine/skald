@@ -6,10 +6,8 @@ use skald_core::assets::Assets;
 use skald_edit::{Item, Value};
 use std::collections::{BTreeMap, HashSet};
 
-/// Alle Dinge der Szene, in deren Text der Name vorkommt
 pub fn uses(cx: &mut Cx, a: &Asset) -> Vec<Item> {
     let is = |v: &Value| v.as_str() == Some(&a.name);
-    // Ein Material hängt auch an jedem Modell, das es mitbringt
     let made: HashSet<String> = match &cx.live {
         Some(l) if a.kind == AssetKind::Material => {
             let all = l.a.models.iter().filter(|m| m.1.materials.contains(&a.name));
@@ -45,7 +43,6 @@ pub fn uses(cx: &mut Cx, a: &Asset) -> Vec<Item> {
     }
     out
 }
-/// Sieht ein Ding mit diesem Modell und diesem Tausch nach `name` aus?
 pub fn wears(a: &Assets, model: &str, paint: Option<&BTreeMap<String, String>>, name: &str) -> bool {
     let Some(m) = a.models.get(model) else { return false };
     m.materials.iter().any(|m| paint.and_then(|p| p.get(m)).unwrap_or(m) == name)

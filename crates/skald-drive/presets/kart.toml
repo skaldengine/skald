@@ -1,4 +1,3 @@
-# Rennkart mit 125 cm³ und einem Gang. Ohne Federung: der Rahmen selbst gibt nach
 preset = "kart"
 title = "Kart"
 mass = 165

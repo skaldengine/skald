@@ -1,4 +1,3 @@
-//! Ein Bild der Bibliothek: ziehen, doppelt klicken, Angaben.
 use super::{
     Entry,
     cards::{Card, last},
@@ -106,7 +105,6 @@ fn picture(ui: &Ui, cx: &mut Cx, e: &Entry, r: Rect) {
     let r = Rect::from_center_size(r.center(), r.size() * (k / k.max_elem()));
     ui.painter().add(egui::epaint::RectShape::filled(r, round, Color32::WHITE).with_texture(t.id(), uv));
 }
-/// Name auf diese Breite gekürzt, in der Mitte: Am Ende stehen oft die Nummern
 fn fitting(ui: &Ui, t: &str, w: f32) -> String {
     let wide = |t: &str| ui.painter().layout_no_wrap(t.into(), FontId::proportional(11.5), theme::TEXT).size().x;
     if wide(t) <= w {
@@ -151,7 +149,6 @@ fn facts(ui: &mut Ui, cx: &Cx, e: &Entry) {
     };
     ui.label(RichText::new(what).size(11.0).color(theme::FAINT));
 }
-/// Was gezogen wird, hängt klein an der Maus, solange es nicht schon im Bild steht
 pub fn ghost(ui: &Ui, cx: &mut Cx) {
     let Some(m) = ui.ctx().pointer_latest_pos() else { return };
     let many = match drag::held(ui.ctx()) {

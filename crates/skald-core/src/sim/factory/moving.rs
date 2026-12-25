@@ -1,5 +1,3 @@
-//! Was sich in einer Fabrik bewegt: Waren auf Bändern, Arme, Wagen. Nahes ist in jedem Bild ein Ding, fernes rechnet
-//! die Karte zwischen zwei Schritten der Simulation selbst.
 use super::*;
 use crate::sim::draw::{tilt, turn};
 use glam::{Mat4, Quat, Vec2};
@@ -14,7 +12,6 @@ type Ids<'a> = &'a [Option<u32>];
 fn stand(pos: Vec3, yaw: f32) -> Mat4 {
     Mat4::from_rotation_translation(Quat::from_rotation_y(yaw.to_radians()), pos)
 }
-/// In Ruhe vor einem Rand kleiner werden, statt auf einmal weg zu sein
 fn left(d: f32) -> f32 {
     ((1.0 - d / GONE) * 8.0).clamp(0.0, 1.0)
 }
@@ -36,7 +33,6 @@ impl Living {
     fn good_at(&self, w: &World, at: Vec2, dir: Vec2, height: f32) -> (Vec3, f32) {
         (Vec3::new(at.x, w.ground(at.x, at.y) + height, at.y), turn(dir))
     }
-    /// Jede Ware auf diesem Band als eigenes Ding
     fn goods_on(&self, w: &World, f: &Factory, ids: Ids, (r, part): (usize, f32), out: &mut Vec<Instance>) {
         let s = &self.sim.stage;
         if !s.tables[BELTS].is_live(r) {
@@ -56,7 +52,6 @@ impl Living {
                 i
             }));
         });
-        // Beide Male liegen dieselben Waren auf denselben Plätzen
         f.items(s, r, part - self.moved, |_, x| {
             if let Some((_, at)) = look(&x)
                 && let Some(i) = out.get_mut(k)
@@ -111,7 +106,6 @@ impl Living {
         }
         let good = (t.u(GOOD)[r] as usize).checked_sub(1).filter(|_| t.u(AMOUNT)[r] > 0 && far < GONE);
         let Some(mesh) = good.and_then(|g| get(self.plant.goods.get(g).copied().flatten())) else { return };
-        // Eins vorn, eins hinten und eins in der Mitte, je nachdem, wie voll er ist
         let d = &f.list.parts[kind].desc;
         let n = (t.u(AMOUNT)[r] * 3).div_ceil(d.holds.max(1)).clamp(1, 3);
         for k in 0..n {
@@ -122,7 +116,6 @@ impl Living {
             out.push(i);
         }
     }
-    /// Ferne Waren und Arme als Zeilen für die Karte
     pub(in crate::sim) fn far_goods(&self, w: &World, gait: usize, out: &mut Vec<Walker>) {
         let (Some(f), s) = (&self.sim.factory, &self.sim.stage) else { return };
         let p = &self.plant;
@@ -163,14 +156,11 @@ impl Living {
             Some(walker.looks(Self::shade(luck(r)), self.part_tone(ARMS, r)))
         };
         all.append(&mut gather(a.rows(), GRAIN, |rows, out| out.extend(rows.filter_map(arm))));
-        // Was nicht mehr hineinpasst, fehlt lieber als alles andere
         all.truncate(skald_render::MOST_WALKERS.saturating_sub(out.len()));
         out.append(&mut all);
     }
-    /// Was man gerade bauen will, durchsichtig
     pub(super) fn plant_ghosts(&self, w: &World, f: &Factory, ids: Ids, out: &mut Vec<Instance>) {
         for g in &self.ghosts {
-            // Nach einem Neuladen kann es diese Art nicht mehr geben
             let Some(looks) = self.plant.parts.get(g.kind).filter(|_| g.kind < f.list.parts.len()) else { continue };
             let pos = Vec3::new(g.at.x, w.ground(g.at.x, g.at.y), g.at.y);
             for m in [looks[0], looks[2]].into_iter().flatten().filter_map(|m| ids[m as usize]) {
@@ -179,11 +169,9 @@ impl Living {
                 (i.dissolve, i.rt) = (0.35, false);
                 out.push(i);
             }
-            // Ein Pfeil vor dem Teil zeigt, wohin es geht, siehe `tone.rs`
         }
     }
 }
-/// Einen Schritt nach vorn auf dem Boden
 pub(super) fn before(at: Vec2, turn: u32, much: f32) -> Vec2 {
     at + ahead(turn) * much
 }

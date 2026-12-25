@@ -1,4 +1,3 @@
-//! Geld und Waren: Was da ist, muss gleich dem sein, was entstand, minus dem, was verging.
 use super::table::{grid, number};
 use anyhow::{Result, ensure};
 use skald_sim::Sim;
@@ -13,7 +12,6 @@ pub fn books(s: &Sim) -> Result<String> {
     rows.extend(all.iter().map(|f| {
         vec![f.name.clone(), number(f.have as f32), number(f.should as f32), number((f.should - f.have) as f32)]
     }));
-    // Spalten sind einfach genau, über Jahre sammelt sich ein kleiner Rest
     let bad: Vec<_> = all
         .iter()
         .filter(|f| (f.have - f.should).abs() > f.have.abs().max(f.should.abs()) * 0.005 + 1.0)
@@ -23,8 +21,6 @@ pub fn books(s: &Sim) -> Result<String> {
     let flows: Vec<_> = t.books.flows.iter().map(|(n, v)| format!("{n} {}", number(*v as f32))).collect();
     Ok(format!("\nBooks\n{}Nothing appears or vanishes. Money in and out: {}\n", grid(&rows), flows.join(", ")))
 }
-/// Was auf Bändern, in Maschinen, Rohren und Wagen liegt, gegen das, was entstand und verging. Weniger darf es sein:
-/// Wer etwas abreißt, verliert, was darin war
 fn factory(s: &Sim) -> Result<String> {
     let all = s.factory.as_ref().map(|f| f.balance(&s.stage)).unwrap_or_default();
     let mut rows = vec![["", "there", "expected", "gone"].map(String::from).to_vec()];

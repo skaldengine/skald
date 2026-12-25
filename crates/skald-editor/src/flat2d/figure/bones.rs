@@ -1,5 +1,3 @@
-//! Eine Figur aus Teilen auf der Bühne: ihre Teile, darüber die Knochen. Ein Knochen lässt sich an seinem Ende drehen,
-//! das schreibt einen Schlüssel in die Bewegung.
 use super::{
     keys,
     read::{Doc, Sort},
@@ -24,16 +22,13 @@ use skald_core::{
 };
 use skald_edit::json;
 
-/// So nah muss die Maus einem Knochen kommen
 const NEAR: f32 = 9.0;
 
-/// Platz für die Figur, auch mit ausgestreckten Armen
 pub fn room(p: &Puppet) -> Rect {
     let [l, b, r, t] = p.bounds();
     let m = Rect::from_min_max(pos2(l, -t), pos2(r, -b));
     m.expand(m.size().max_elem() * 0.15)
 }
-/// Die Figur zählt nach oben, das Bild nach unten
 fn flip(v: Vec2) -> Pos2 {
     pos2(v.x, -v.y)
 }
@@ -96,7 +91,6 @@ pub fn ui(ui: &Ui, cx: &mut Cx, doc: &Doc, d: &Drawn, art: &Art, (v, r, g): (&Sc
         turn(ui, cx, doc, p, i, (v, g, &places));
     }
 }
-/// Ecken eines Teils, von links oben im Uhrzeigersinn. `shown`: das Teil, dessen Bild dort zu sehen ist
 fn corners(p: &Puppet, i: usize, shown: usize, places: &[Place]) -> [Vec2; 4] {
     let (q, b) = (&p.parts[shown], &places[p.parts[i].bone]);
     let m = b.m * Mat2::from_angle(q.angle);
@@ -119,7 +113,6 @@ fn nearest(m: Pos2, ends: &[[Pos2; 2]]) -> Option<usize> {
     let all = ends.iter().enumerate().map(|(i, e)| (i, far(*e))).filter(|e| e.1 < NEAR);
     all.min_by(|a, b| a.1.total_cmp(&b.1)).map(|e| e.0)
 }
-/// Vorn dick, hinten spitz: So sieht man, wo er hängt
 fn bone(g: &Painter, [a, b]: [Pos2; 2], ink: Color32, own: bool) {
     let way = b - a;
     let side = way.rot90().normalized() * (way.length() * 0.09).clamp(2.0, 7.0);
@@ -128,7 +121,6 @@ fn bone(g: &Painter, [a, b]: [Pos2; 2], ink: Color32, own: bool) {
     g.add(Shape::convex_polygon(vec![a, knee + side, b, knee - side], fill, Stroke::new(1.0, ink)));
     g.circle_filled(a, 2.5, ink);
 }
-/// Griff am Ende des gewählten Knochens
 fn turn(ui: &Ui, cx: &mut Cx, doc: &Doc, p: &Puppet, i: usize, (v, g, places): (&Screen, &Painter, &[Place])) {
     let figs = &cx.ed.flat.figs;
     let (name, clip, at) = (&p.bones[i].name, figs.run.play.clip, figs.run.time());
@@ -148,14 +140,12 @@ fn turn(ui: &Ui, cx: &mut Cx, doc: &Doc, p: &Puppet, i: usize, (v, g, places): (
         return;
     }
     g.circle(r.rect.center(), 5.0, theme::shade(170), Stroke::new(1.8, ink));
-    // Was die Bewegung hier sagt, und um wie viel die Maus daneben liegt
     let mut all = vec![Local::default(); p.bones.len()];
     p.motions[clip].apply(at, 1.0, &mut all);
     let now = all[i].turn.to_degrees();
     let m = r.interact_pointer_pos().filter(|_| r.dragged()).map(|m| v.back(m));
     let from = places[i].at;
     if let Some(way) = m.map(|m| Vec2::new(m.x, -m.y) - from).filter(|w| w.length() > 1e-3) {
-        // An einem gespiegelten Knochen dreht sich alles andersherum
         let side = if places[i].m.determinant() < 0.0 { -1.0 } else { 1.0 };
         let k = if ui.input(|i| i.modifiers.alt) { 10.0 } else { 1.0 };
         let to = ((now + (end - from).angle_to(way).to_degrees() * side) * k).round() / k;

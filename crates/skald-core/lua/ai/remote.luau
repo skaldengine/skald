@@ -1,20 +1,13 @@
--- Wer weit weg ist, lebt weiter, ohne dass sein Körper etwas kostet: Mit `far = 200` in seinen Angaben verschwindet er
--- in dieser Entfernung von jeder Kamera, und es wird nur noch gerechnet, wo er nach seinem Tageslauf wäre. Kommt jemand
--- näher, steht er genau dort und macht weiter. Ebenso am Anfang der Szene, wenn seine Zone wiederkommt, und wenn
--- jemand die Uhr vorstellt.
 local mind = require("skald/ai/mind")
 local spots = require("skald/ai/spots")
 local body = require("skald/ai/spots/body")
 local R = {}
 
--- So viel näher muss jemand sein, damit er aufwacht: Sonst ginge es am Rand hin und her
 local NEARER = 0.85
--- So oft sieht jeder nach, so viele Wege werden dafür in einem Bild gesucht
 local STEP, PATHS = 1, 2
 local WALK = 1.3
 local any, at, paths, leapt = false, 0, 0, nil
 
--- Was wäre jetzt dran? Rückgabe: Art, eigener Ort, seit wie vielen Stunden
 local function aim(me)
     local shop = me.stall
     if shop and spots.between(shop.open) then
@@ -23,15 +16,12 @@ local function aim(me)
     if me.plan then return spots.now(me.plan, me) end
     return if me.route then "patrol" else nil
 end
--- Der Ort dafür, und ob er dort bleibt, bis etwas anderes dran ist
 local function place(me, kind, own)
     local s = own and spots.find(me, own, 500)
     if s then return s, true end
     return spots.find(me, kind), kind == "sleep"
 end
 
--- Weg von a nach b: Ecken, Länge, und ob er nur grob ist. Ein Netz, das mitwandert, reicht nicht bis zu ihm: Dann gilt
--- der Plan des Landes, und ohne den geht er geradeaus
 local function way(me, a, b)
     local costs = {}
     for _, door in me.keys or {} do
@@ -56,7 +46,6 @@ local function way(me, a, b)
     end
     return line, len, rough
 end
--- Wo ist er nach so vielen Metern, und wohin schaut er?
 local function along(line, gone)
     for k = 2, #line do
         local a, b = line[k - 1], line[k]
@@ -67,12 +56,10 @@ local function along(line, gone)
     return line[#line], nil
 end
 
--- Zwischen zwei Stellen eines groben Wegs: auf den Boden, oder auf die Brücke, wenn dort eine ist
 local function stand(p)
     return v3(p.x, math.max(world:ground(p.x, p.z), world:ground(p.x, p.z, p.y + 2)), p.z)
 end
 
--- Loslaufen zu dem, was jetzt dran ist
 local function set_out(me, t, kind, own)
     t.kind, t.own, t.line, t.there, t.s, t.stays = kind, own, nil, false, nil, false
     if kind == "patrol" then
@@ -83,7 +70,6 @@ local function set_out(me, t, kind, own)
     end
     if kind then t.s, t.stays = place(me, kind, own) end
     if not t.s then
-        -- Nichts frei: Er wartet, wo er ist, und fragt später noch einmal
         spots.leave(me)
         t.there, t.till = true, time.now + 15
         return
@@ -100,7 +86,6 @@ local function arrive(me, t)
 end
 local function go_on(me, t)
     local kind, own = aim(me)
-    -- Jemand hat die Uhr vorgestellt: Unterwegs ist er dann nicht mehr
     local skipped = t.leapt ~= spots.leapt
     t.leapt = spots.leapt
     local over = t.there and not t.stays and time.now >= t.till
@@ -124,7 +109,6 @@ local function go_on(me, t)
     end
 end
 
--- Darf er? Nur wer nichts vorhat als seinen Tag
 local function idle(me)
     if me.level ~= "calm" or me.foe or me.chat or me.report or me.gone or me.company or me.boss or me.down then
         return false
@@ -144,17 +128,14 @@ local function doze(me)
     me:note("choice", "far away", "only where it would be is worked out")
     if kind == "patrol" then t.pos = me.route[me.data.leg or 0] end
     if not c or not kind or kind == "patrol" then
-        -- Beim ersten Mal sucht er sich etwas
         if kind and not t.pos then t.kind = "" end
         return
     end
-    -- Was er gerade tat, tut er weiter
     spots.claim(me, c.s, c.k)
     t.s, t.k, t.there, t.till = c.s, c.k, s ~= nil, till or time.now + 5
     t.stays = kind == "sleep" or own ~= nil and c.s.name == own
     t.pos, t.yaw = spots.seat(c.s, c.k)
 end
--- Aufwachen, wo er gerade wäre
 local function wake(me)
     local t = me.trip
     me.trip, me.asleep = nil, nil
@@ -164,7 +145,6 @@ local function wake(me)
     me.next = 0
 end
 
--- Ihn dorthin stellen, wo er zu dieser Stunde wäre, oder auf den Weg dorthin
 function R.arrange(me)
     if me.trip or me.gone or me.company or not me.e.alive or not nav.ready then return end
     local kind, own, since = aim(me)
@@ -187,7 +167,6 @@ function R.arrange(me)
     end
     me.e:teleport(pos, yaw)
 end
--- Alle, die nach der Uhr leben. Am besten, während das Bild dunkel ist
 function R.arrange_all()
     leapt = spots.leapt
     for _, me in mind.list do
@@ -195,13 +174,11 @@ function R.arrange_all()
     end
 end
 
--- Es ist auf einmal so spät, und jeder ist, wo er dann wäre
 function R.skip_to(hour)
     spots.skip(hour)
     R.arrange_all()
 end
 
--- Für einen Spielstand: Wo ist er gerade, und wie lange noch?
 function R.state(me)
     local c, t = me.claim, me.trip
     local n = c and spots.number(c.s)
@@ -214,12 +191,10 @@ function R.state(me)
 end
 function R.restore(me, a)
     local s = spots.at(a.n)
-    -- Der Ort heißt heute anders, oder ein anderer war schneller
     if not s or s.kind ~= a.kind or a.k > s.places or s.used[a.k] and s.used[a.k] ~= me then return end
     spots.claim(me, s, a.k)
     me.resume = { s = s, k = a.k, there = a.there, till = time.now + a.left }
 end
--- Ein neuer Kopf. recalled: Ein Spielstand weiß schon, wo er war
 function R.start(me, recalled)
     if not me.o.far then return end
     any = true
@@ -233,7 +208,6 @@ table.insert(mind.left, function(me)
     body.show(me)
 end)
 
--- Einmal je Bild, vor allen Köpfen. Jeder kommt etwa zweimal in der Sekunde dran
 function R.update()
     if not any or not world.decides then return end
     paths = 0

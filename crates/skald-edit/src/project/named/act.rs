@@ -1,4 +1,3 @@
-//! Umbenennen, kopieren, verschieben, löschen.
 use super::{super::Project, Named, Use, script_of};
 use crate::{
     Item, ThingId, json,
@@ -8,15 +7,12 @@ use anyhow::{Context, Result, bail, ensure};
 use std::sync::Arc;
 
 impl Project {
-    /// `uses`: die Stellen aus [`Self::uses`], an denen danach der neue Name stehen soll. Mit einem `/` im Namen kommt
-    /// es in einen Ordner. Dinge in den Dateien behalten ihre Nummern
     pub fn rename_asset(&mut self, what: Named, from: &str, to: &str, uses: &[Use]) -> Result<()> {
         what.check(to)?;
         ensure!(from != to, "The {} has this name already", what.title());
         self.may_move(what, from)?;
         self.edit(&format!("Rename {from} to {to}"), |p| {
             p.is_free(what, to)?;
-            // Was zu ihm gehört, steht fest, bevor sich darin etwas ändert
             let files = p.files_of(what, from)?;
             p.say(what, to, uses)?;
             if what == Named::Material {
@@ -25,7 +21,6 @@ impl Project {
             files.iter().try_for_each(|f| p.shift(f, &moved(what, f, from, to)))
         })
     }
-    /// Eine Kopie. Wer das Vorbild benutzt, bleibt bei ihm
     pub fn copy_asset(&mut self, what: Named, from: &str, to: &str) -> Result<()> {
         what.check(to)?;
         self.edit(&format!("Copy {from} to {to}"), |p| {
@@ -47,14 +42,12 @@ impl Project {
             Ok(())
         })
     }
-    /// Löschen. `instead`: was an den Stellen `uses` danach stehen soll, sonst nennen sie etwas, das es nicht gibt
     pub fn delete_asset(&mut self, what: Named, name: &str, instead: Option<&str>, uses: &[Use]) -> Result<()> {
         self.may_move(what, name)?;
         self.edit(&format!("Delete the {} {name}", what.title()), |p| {
             let files = p.files_of(what, name)?;
             if let Some(to) = instead {
                 ensure!(to != name, "Choose another {} to use instead", what.title());
-                // Am Modell heißt es weiter so, gleich womit man es anstreicht
                 let uses: Vec<Use> = uses.iter().filter(|u| !u.is_slot()).cloned().collect();
                 p.say(what, to, &uses)?;
             }
@@ -77,7 +70,6 @@ impl Project {
             Ok(())
         })
     }
-    /// Ein Material in eine andere Datei bringen: `materials.toml` oder `materials/<name>.toml`
     pub fn move_material(&mut self, name: &str, file: &str) -> Result<()> {
         let good = file == "materials.toml" || file.starts_with("materials/") && file.ends_with(".toml");
         ensure!(good, "Materials stand in materials.toml or in a file like materials/walls.toml");
@@ -88,7 +80,6 @@ impl Project {
             p.move_to(&ids, file, None)
         })
     }
-    /// Datei eines Materials und seine Stücke darin. Meist ist es eines
     pub fn material(&mut self, name: &str) -> Result<(String, Vec<ThingId>)> {
         for f in self.material_files() {
             if !self.now(&f).is_some_and(|t| t.contains(name)) {
@@ -103,7 +94,6 @@ impl Project {
         }
         bail!("No materials file of this game has a table [{name}]")
     }
-    /// Alle Dateien mit Materialien, die es gibt, `materials.toml` zuerst
     pub fn material_files(&self) -> Vec<String> {
         let mut all = self.below("materials");
         all.extend(self.files().filter(|f| f.starts_with("materials/")).map(String::from));
@@ -113,7 +103,6 @@ impl Project {
         std::iter::once(main).filter(|f| self.now(f).is_some()).chain(all).collect()
     }
 
-    /// Ein Skript, das zu einer Szene gehört, geht nur mit ihr
     pub(in crate::project) fn may_move(&self, what: Named, name: &str) -> Result<()> {
         let bound =
             what == Named::Script && self.now(&format!("scenes/{name}.toml")).is_some() && self.brings_script(name);
@@ -140,7 +129,6 @@ impl Project {
         all.dedup();
         all
     }
-    /// Alle Dateien, die dazugehören. Bei einem Material keine: Es teilt sich seine
     fn files_of(&self, what: Named, name: &str) -> Result<Vec<String>> {
         let Some(main) = what.file(name) else { return Ok(vec![]) };
         ensure!(self.now(&main).is_some(), "There is no {} called {name}", what.title());
@@ -161,7 +149,6 @@ impl Project {
         }
         Ok(())
     }
-    /// Eine Datei unter anderem Namen, mit denselben Dingen
     fn shift(&mut self, from: &str, to: &str) -> Result<()> {
         self.open(from)?;
         self.create(to)?;
@@ -169,7 +156,6 @@ impl Project {
         self.files.get_mut(to).context("not open")?.blocks = blocks;
         Ok(())
     }
-    /// Eine einzelne Datei löschen, z. B. einen Shader. Wer sie noch nennt, meldet danach einen Fehler
     pub fn remove_file(&mut self, file: &str) -> Result<()> {
         self.edit(&format!("Delete {file}"), |p| {
             p.open(file)?;
@@ -177,7 +163,6 @@ impl Project {
             Ok(())
         })
     }
-    /// Von einer Datei nichts übrig lassen. Von der Platte verschwindet sie beim Speichern
     fn empty(&mut self, file: &str) -> Vec<Arc<Block>> {
         self.touch(file);
         let Some(f) = self.files.get_mut(file) else { return vec![] };
@@ -188,7 +173,6 @@ impl Project {
         blocks
     }
 }
-/// Wohin diese Datei mitzieht
 fn moved(what: Named, file: &str, from: &str, to: &str) -> String {
     if what == Named::Scene && file == script_of(from) {
         return script_of(to);
@@ -196,7 +180,6 @@ fn moved(what: Named, file: &str, from: &str, to: &str) -> String {
     let part = file.strip_prefix(&format!("scenes/{from}/")).filter(|_| what == Named::Scene);
     part.map(|p| format!("scenes/{to}/{p}")).or_else(|| what.file(to)).unwrap_or_else(|| file.into())
 }
-/// Text eines Materials mit einem anderen Namen in `[gold]`, `[gold.a]`, …
 fn renamed(text: &str, from: &str, to: &str) -> Result<String> {
     let (mut out, mut at) = (String::with_capacity(text.len()), 0);
     while at < text.len() {

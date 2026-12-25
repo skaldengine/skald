@@ -1,8 +1,6 @@
-//! Namen von Tasten und Knöpfen. Sie nennen den Ort auf der Tastatur, nicht das aufgedruckte Zeichen.
 use super::Device;
 use anyhow::{Result, bail};
 
-/// Tasten ohne Muster im Namen und ihre Beschriftung auf Englisch und Deutsch
 const KEYS: [(&str, &str, &str); 65] = [
     ("Space", "Space", "Leertaste"),
     ("Enter", "Enter", "Enter"),
@@ -70,7 +68,6 @@ const KEYS: [(&str, &str, &str); 65] = [
     ("BrowserBack", "Browser back", "Browser back"),
     ("BrowserForward", "Browser fwd", "Browser fwd"),
 ];
-/// Knöpfe nach ihrem Ort, dazu die Beschriftung bei Xbox und PlayStation
 const PAD: [(&str, &str, &str); 25] = [
     ("South", "A", "Cross"),
     ("East", "B", "Circle"),
@@ -99,7 +96,6 @@ const PAD: [(&str, &str, &str); 25] = [
     ("RightStickRight", "Right stick right", "Right stick right"),
 ];
 
-/// Beschriftung, `None` = gibt es nicht
 pub fn label(d: Device, n: &str, playstation: bool, lang: &str) -> Option<String> {
     if d == Device::Pad {
         return PAD.iter().find(|p| p.0 == n).map(|p| if playstation { p.2 } else { p.1 }.into());
@@ -117,7 +113,6 @@ pub fn label(d: Device, n: &str, playstation: bool, lang: &str) -> Option<String
         .or_else(|| by("F").and_then(f))
         .or_else(|| KEYS.iter().find(|k| k.0 == n).map(|k| if lang == "de" { k.2 } else { k.1 }.into()))
 }
-/// Gibt es diese Taste?
 pub fn check(d: Device, n: &str) -> Result<()> {
     if label(d, n, false, "en").is_some() {
         return Ok(());
@@ -130,11 +125,9 @@ pub fn check(d: Device, n: &str) -> Result<()> {
         ),
     }
 }
-/// Alle Knöpfe und Richtungen eines Controllers
 pub fn pad() -> Vec<String> {
     PAD.iter().map(|p| p.0.into()).collect()
 }
-/// Alle Tasten der Tastatur, ohne Maus
 pub fn keyboard() -> Vec<String> {
     let mut v: Vec<String> = ('A'..='Z').map(|c| format!("Key{c}")).collect();
     v.extend((0..10).flat_map(|k| [format!("Digit{k}"), format!("Numpad{k}")]));

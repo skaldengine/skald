@@ -1,4 +1,3 @@
-//! `skald check` und `skald test`: Ergebnis zeigen und sagen, ob es reicht.
 use crate::tools;
 use anyhow::{Result, ensure};
 use skald_core::files::Workspace;

@@ -1,4 +1,3 @@
-//! Verlauf: alle Schritte, hin und zurück mit einem Klick, dazu Konflikte mit anderen, die dieselbe Datei ändern.
 mod album;
 pub use album::Album;
 
@@ -58,7 +57,6 @@ impl Panel for History {
         }
     }
 }
-/// Rückgabe: angeklickt
 fn row(ui: &mut Ui, text: &str, foreign: bool, [i, at, n]: [usize; 3], picture: Option<TextureHandle>) -> bool {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), HIGH), Sense::click());
     resp.named(egui::Role::Row, text).on(i == at);
@@ -69,7 +67,6 @@ fn row(ui: &mut Ui, text: &str, foreign: bool, [i, at, n]: [usize; 3], picture: 
         _ => Color32::TRANSPARENT,
     };
     g.rect_filled(r, 0.0, fill);
-    // Schiene mit einem Punkt je Schritt
     let mid = r.left_center() + vec2(17.0, 0.0);
     let done = i <= at;
     let rail = |on: bool| Stroke::new(1.5, if on { theme::ACCENT_DIM } else { theme::LINE });
@@ -90,7 +87,6 @@ fn row(ui: &mut Ui, text: &str, foreign: bool, [i, at, n]: [usize; 3], picture: 
         (_, true) => theme::TEXT,
         _ => theme::FAINT,
     };
-    // Der Platz bleibt frei, auch wenn das Bild noch fehlt
     let frame = Rect::from_min_size(pos2(mid.x + 13.0, r.top() + 3.0), vec2(57.0, HIGH - 6.0));
     g.rect_filled(frame, 3.0, theme::WELL);
     if let Some(p) = &picture {
@@ -108,7 +104,6 @@ fn row(ui: &mut Ui, text: &str, foreign: bool, [i, at, n]: [usize; 3], picture: 
     let tip = if foreign { "Changed from outside, e.g. by an agent. Undo works on it, too" } else { text };
     resp.on_hover_text(tip).clicked()
 }
-/// Beide haben dasselbe geändert: Der Benutzer entscheidet
 fn conflicts(ui: &mut Ui, cx: &mut Cx) {
     let all = cx.ed.docs.p.conflicts().to_vec();
     let mut settle = vec![];
@@ -123,7 +118,6 @@ fn conflicts(ui: &mut Ui, cx: &mut Cx) {
             }
         });
     }
-    // Mehr passen nicht über den Verlauf. Die übrigen rücken nach
     for c in all.iter().take(4) {
         let f = Frame::new().fill(theme::BAD.gamma_multiply(0.10)).inner_margin(Margin::same(9)).corner_radius(6);
         f.outer_margin(Margin::same(6)).stroke(Stroke::new(1.0, theme::BAD.gamma_multiply(0.5))).show(ui, |ui| {

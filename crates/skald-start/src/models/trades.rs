@@ -1,4 +1,3 @@
-//! Was in einer kleinen Stadt gearbeitet wird: Hof, Mühle, Bäckerei, Holzplatz, Markt, Wirtshaus, Zollhaus.
 use super::{
     parts::{ring, tube},
     town::site,
@@ -9,7 +8,6 @@ use std::f32::consts::FRAC_PI_2;
 
 const V: fn(f32, f32, f32) -> Vec3 = Vec3::new;
 
-/// Bauernhof, 14 × 20 m: vorne die Scheune, dahinter Reihen von Korn
 pub fn farm() -> RawMesh {
     site(|s| {
         s.put("stone", V(0.0, 0.12, -5.5), V(5.1, 0.16, 3.7));
@@ -36,7 +34,6 @@ pub fn farm() -> RawMesh {
         }
     })
 }
-/// Windmühle, 10 × 10 m, 10,6 m hoch. Die Flügel sind ein eigenes Modell, ihre Nabe sitzt bei (0, 8, −3)
 pub fn mill() -> RawMesh {
     site(|s| {
         tube(s.m, "stone", V(0.0, 0.0, 0.0), V(0.0, 2.6, 0.0), 3.2, 2.95, 40);
@@ -45,7 +42,6 @@ pub fn mill() -> RawMesh {
             ring(s.m, "timber", V(0.0, y, 0.0), Vec3::Y, r, 0.10, 40);
         }
         for k in 0..6 {
-            // Schindelringe, jeder etwas kleiner
             let (y, r) = (7.9 + 0.46 * k as f32, 2.62 - 0.42 * k as f32);
             tube(s.m, "roof", V(0.0, y, 0.0), V(0.0, y + 0.56, 0.0), r, r - 0.50, 40);
         }
@@ -56,7 +52,6 @@ pub fn mill() -> RawMesh {
         s.side(3).window(0.0, 6.2, 2.36);
     })
 }
-/// Flügel dazu, um die Nabe bei 0, drehen sich um z
 pub fn sails() -> RawMesh {
     site(|s| {
         s.pole("timber", V(0.0, 0.0, 0.10), V(0.0, 0.0, -0.28), 0.24);
@@ -70,7 +65,6 @@ pub fn sails() -> RawMesh {
         }
     })
 }
-/// Bäckerei, 9 × 9 m: ein Haus mit dickem Ofen an der Seite, vorne die Theke
 pub fn bakery() -> RawMesh {
     site(|s| {
         s.plinth(3.1, 3.5);
@@ -90,7 +84,6 @@ pub fn bakery() -> RawMesh {
         s.sign(0.55, 3.15, 3.5);
     })
 }
-/// Holzplatz, 10 × 10 m: offener Schuppen, Stämme, Hackklotz
 pub fn woodyard() -> RawMesh {
     site(|s| {
         for x in [-3.4, 3.4] {
@@ -116,7 +109,6 @@ pub fn woodyard() -> RawMesh {
         }
     })
 }
-/// Markt, 12 × 12 m: vier Stände unter bunten Tüchern um einen Brunnen
 pub fn market() -> RawMesh {
     site(|s| {
         for (k, (x, z)) in [(-3.5, -3.6), (3.5, -3.6), (-3.5, 3.4), (3.5, 3.4)].into_iter().enumerate() {
@@ -146,7 +138,6 @@ pub fn market() -> RawMesh {
         s.pole("timber", V(-0.95, 1.9, 0.0), V(0.95, 1.9, 0.0), 0.09);
     })
 }
-/// Wirtshaus, 10 × 11 m: breit, zwei Stockwerke, Tische vor der Tür
 pub fn tavern() -> RawMesh {
     site(|s| {
         let mut b = s.moved(V(0.0, 0.0, 1.2));
@@ -179,7 +170,6 @@ pub fn tavern() -> RawMesh {
         }
     })
 }
-/// Zollhaus, 8 × 7 m: ein kurzer Turm mit Fahne. Hier kommen Leute und Waren an
 pub fn tollhouse() -> RawMesh {
     site(|s| {
         s.put("stone", V(0.0, 1.9, 0.0), V(2.2, 1.9, 2.2));

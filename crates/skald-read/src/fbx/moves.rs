@@ -1,18 +1,13 @@
-//! Animationen: `ufbx` rechnet Schichten, Drehreihenfolgen und Drehpunkte zu Lagen je Knoten aus, hier entstehen
-//! daraus Kurven.
 use super::{Build, name, room, three};
 use serde_json::{Value, json};
 use ufbx::BakeOpts;
 
-/// Längste Aufnahme in Sekunden
 const LONGEST: f64 = 3600.0;
 
-/// Kurven einer Aufnahme
 #[derive(Default)]
 struct Take {
     channels: Vec<Value>,
     samplers: Vec<Value>,
-    /// Bewegt sich überhaupt etwas?
     alive: bool,
 }
 impl Build<'_> {
@@ -54,7 +49,6 @@ impl Build<'_> {
                 self.track(&mut t, n.typed_id, "rotation", turned, still);
                 self.track(&mut t, n.typed_id, "scale", sized, three(&rest.scale));
             }
-            // Viele Programme legen eine leere Aufnahme dazu. In einer Datei ohne Modell ist sie eine Haltung
             if !t.channels.is_empty() && (t.alive || scene.meshes.count == 0) {
                 self.doc.add("animations", json!({"name": own, "channels": t.channels, "samplers": t.samplers}));
             }

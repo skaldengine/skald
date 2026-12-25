@@ -1,14 +1,10 @@
-//! Dinge, deren Lage eine Aufnahme mitbringt: die Waffe, die in der Hand rollt, und die Scheide, die sie verlässt.
 use super::pose::nlerp;
 use glam::{Quat, Vec3};
 
-/// Waffe in der rechten Hand, Scheide
 pub const THINGS: [&str; 2] = ["weapon", "sheath"];
 
-/// Ort und Drehung der Waffe von der rechten Hand aus, der Scheide von der Brust aus, in deren Achsen
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Things {
-    /// Wie sehr sie aus einer Aufnahme kommen, 0..1
     pub known: [f32; 2],
     pub at: [(Vec3, Quat); 2],
 }

@@ -1,4 +1,3 @@
-//! Landschaften prüfen, auch die, die noch in keiner Szene stehen: Dateien, Bewuchs, Namen, die auf anderes zeigen.
 use super::Errors;
 use skald_core::assets::Assets;
 use skald_land::desc::BiomeDesc;

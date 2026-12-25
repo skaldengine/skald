@@ -1,5 +1,3 @@
--- Partie über die Leitung, die Seite, die zusieht: baut aus Figuren und Nachrichten des Servers dieselbe Partie auf,
--- damit Anzeige, Zeichen, Zuschauen und Skripte des Spiels nichts davon merken.
 local net = require("skald/net")
 local shooter = require("skald/shooter")
 local drive = require("skald/match/drive")
@@ -15,7 +13,6 @@ local C = {}
 local game, opts
 local who = {}
 local view, left, table_in = nil, nil, 0
--- Was jemand tat, dessen Ort gleich ankommt: Der Server verrät ihn mit derselben Tat { e, f, till }
 local soon = {}
 
 local function follows() return game ~= nil and not net.server end
@@ -38,7 +35,6 @@ function C.start(g, o)
     g.ask = function(what, ...) net.send(`match_{what}`, ...) end
 end
 
--- Leute ---------------------------------------------------------------------
 local function enter(p, e)
     local f, mine = e.net, p == net.me
     local q = game:join({
@@ -74,7 +70,6 @@ local function people()
     end
 end
 
--- Jedes Bild ------------------------------------------------------------------
 function C.before(dt)
     people()
     local me = game.me
@@ -114,13 +109,11 @@ function C.after(dt)
     end
     table_in -= dt
     for _, q in game.players do
-        -- Wann er zuletzt verborgen war: Davor weiß hier niemand, wo er stand
         if q.e.net.hidden then q.unseen = time.now end
         q.alive = not q.s:dead()
         if not q.alive and q.back < 599 then q.back = math.max(0, q.back - dt) end
         if table_in <= 0 then
             local f = q.e.net
-            -- Der Server hat ihn in die andere Mannschaft gesetzt
             if f.team and f.team ~= q.team then crew.switch(game, q, f.team) end
             q.kills, q.deaths, q.assists, q.points, q.damage = f.kills, f.deaths, f.assists, f.points, f.damage
             q.rating, q.gain = if f.rating > 0 then f.rating else nil, f.gain
@@ -134,7 +127,6 @@ function C.after(dt)
     if game.eyes then game.eyes.update(game, dt) end
 end
 
--- Nachrichten -------------------------------------------------------------------
 local function hear(name, f)
     net.on(`match_{name}`, function(_, ...)
         if follows() then f(...) end
@@ -149,15 +141,12 @@ hear("state", function(text)
         x.till, x.at = time.now + x.left, time.now - x.age
     end
     s.ran = 0
-    -- Der Server spielt schon die nächste Partie der Reihe, oder eine andere als hier im Skript steht
     if s.plays ~= game.cfg.name and s.plays ~= "match" then game:change(s.plays) end
     game.s = s
 end)
--- Der eigene Rucksack, dazu Magazin und Vorrat der Waffen, die er gerade nicht in der Hand hat
 hear("bag", function(text)
     local p, b = game.me, wire.unpack(text)
     if not p or not loot.on(game) then return end
-    -- Die Zeit läuft hier von selbst weiter
     p.bag = b
     local a = p.s.arms
     for name, x in b.guns or {} do

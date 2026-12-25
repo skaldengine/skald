@@ -1,4 +1,3 @@
-//! Figuren verformen: ihre Ecken aus Knochen, Stoff und Formzielen berechnen.
 mod need;
 
 use super::Ctx;
@@ -8,21 +7,15 @@ pub use need::place;
 use skald_gpu::{Cmd, Pipe, Pipelines};
 use std::collections::BTreeMap;
 
-/// Platz und Aufwand einer Figur in diesem Bild
 pub struct Skin {
     pub at: u64,
-    /// 0 = kein Platz mehr, sie fehlt in diesem Bild
     pub count: u32,
-    /// Erlaubter Fehler am Anfang und am Ende des Übergangs, siehe `levels.rs`
     pub error: [f32; 2],
     pub near: bool,
     pub build: bool,
-    /// Kann im Bild sein. Sonst sind nur die Ecken für das Raytracing berechnet, zeichnen darf man sie nicht.
     pub seen: bool,
-    /// So weit (m) kann ihr Raytracing-Netz vom gezeichneten abstehen, 0 = nicht der Rede wert
     pub lift: f32,
 }
-/// Nummer der Figur → ihr Platz in diesem Bild
 pub type Skins = BTreeMap<u32, Skin>;
 
 #[repr(C)]
@@ -52,7 +45,6 @@ struct DrapePush {
     pad: u32,
 }
 
-/// Gegenstück zu `Fur` in skin.slang
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct Fur {
@@ -68,7 +60,6 @@ pub struct Figures {
     morph: Pipe,
 }
 
-/// Ein Formziel, siehe shaders/morph.slang
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct MorphPush {
@@ -91,7 +82,6 @@ impl Figures {
         self.faces(cmd, x, res, skins);
         let pool = res.pool.as_ref().map_or(0, |b| b.addr);
         let (dt, wind) = (x.last.passed(x.v), x.v.env.wind);
-        // Dieselbe Richtung wie bei Pflanzen und Schnee
         let fur = Fur { wind: [0.9 * wind, 0.0, 0.4 * wind], now: x.v.time, before: x.v.time - dt, dt };
         let mut blows = 0;
         for (&s, p) in skins {
@@ -100,7 +90,6 @@ impl Figures {
             if m.blows && blows == 0 {
                 blows = cmd.data(&[fur]);
             }
-            // Wer stillhält oder fern ist und in diesem Bild keine neue Haltung bekam, stand im vorigen genauso da
             let bones = cmd.data(&k.bones);
             let push = SkinPush {
                 src: m.gpu.verts,
@@ -118,7 +107,6 @@ impl Figures {
         cmd.barrier();
         self.drape(cmd, x, res, skins);
     }
-    /// Ecken aus Stoff liegen auf ihrem Rechennetz statt an den Knochen
     fn drape(&self, cmd: &Cmd, x: &Ctx, res: &Resources, skins: &Skins) {
         let pool = res.pool.as_ref().map_or(0, |b| b.addr);
         let mut any = false;
@@ -145,7 +133,6 @@ impl Figures {
             cmd.barrier();
         }
     }
-    /// Formziele aller nahen Gesichter summieren. Nur was sich bewegt, kostet etwas.
     fn faces(&self, cmd: &Cmd, x: &Ctx, res: &Resources, skins: &Skins) {
         let all = || {
             skins.keys().filter_map(|s| {
@@ -171,7 +158,6 @@ impl Figures {
     }
 }
 
-/// Vor der Instanztabelle: jedem Gesicht seine Daten für dieses Bild geben. Auf große Entfernung ruht die Mimik.
 fn faces(cmd: &Cmd, res: &mut Resources, skins: &Skins, n: u64) {
     for (s, p) in skins {
         let k = &mut res.skinned[*s as usize];
@@ -181,8 +167,6 @@ fn faces(cmd: &Cmd, res: &mut Resources, skins: &Skins, n: u64) {
     }
 }
 
-/// Nach dem Bau der Raytracing-Netze: Haltung merken, für Bewegung im nächsten Bild. `more`: Derselbe Augenblick wird
-/// noch einmal gezeichnet
 pub fn settle(res: &mut Resources, skins: &Skins, more: bool) {
     for (s, p) in skins.iter().filter(|(_, p)| p.build) {
         res.skinned[*s as usize].built[p.near as usize] = true;

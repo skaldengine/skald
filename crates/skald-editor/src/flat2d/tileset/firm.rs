@@ -1,4 +1,3 @@
-//! Was an einer Kachel fest ist: ihr Umriss über dem Bild, und die Knöpfe und Griffe, die ihn ändern.
 use super::read::{One, Set};
 use crate::named::Named;
 use crate::{
@@ -12,17 +11,13 @@ use glam::Vec2;
 use skald_core::scene::flat2d::tiles::{Shape, TileDesc};
 use skald_edit::{Value, json};
 
-/// Kantenlänge des großen Bildes
 const SIDE: f32 = 132.0;
 
-/// Mitte der Zelle und Größe eines Punktes, wenn das ganze Bild der Kachel bei `r` steht. Hohe Bilder ragen über ihre
-/// Zelle hinaus
 fn cell(s: &Set, r: Rect) -> (Pos2, f32) {
     let ([w, h], [x, y]) = (s.desc.size.map(|v| v as f32), s.desc.offset.map(|v| v as f32));
     let k = r.width() / w;
     (r.left_top() + vec2(w * 0.5 - x, h + y - s.grid.cell.y * 0.5) * k, k)
 }
-/// Ecken um die Mitte der Zelle, y nach oben
 fn corners(s: &Set, shape: Shape) -> Vec<Vec2> {
     let (half, high) = (s.grid.cell * 0.5, s.grid.cell.y);
     match shape {
@@ -31,12 +26,10 @@ fn corners(s: &Set, shape: Shape) -> Vec<Vec2> {
         Shape::Slope(l, r) => {
             let at = |x: f32, y: f32| Vec2::new(x, y * high - half.y);
             let all = [at(-half.x, 0.0), at(half.x, 0.0), at(half.x, r), at(-half.x, l)];
-            // Eine Seite ohne Höhe ist nur eine Ecke
             all.into_iter().enumerate().filter(|(i, _)| [1.0, 1.0, r, l][*i] > 0.0).map(|a| a.1).collect()
         }
     }
 }
-/// `r`: Bild der Kachel im Fenster
 pub fn draw(g: &Painter, s: &Set, d: &TileDesc, r: Rect, strong: bool) {
     let all = corners(s, d.solid);
     if all.len() < 3 {
@@ -47,7 +40,6 @@ pub fn draw(g: &Painter, s: &Set, d: &TileDesc, r: Rect, strong: bool) {
     let ink = if d.one_way { theme::GOOD } else { theme::LINK };
     let line = Stroke::new(if strong { 2.0 } else { 1.0 }, ink);
     if d.one_way {
-        // Trägt nur von oben: eine Linie, darunter ein Hauch
         let top = match d.solid {
             Shape::Slope(l, r) => [l, r],
             _ => [1.0, 1.0],
@@ -59,7 +51,6 @@ pub fn draw(g: &Painter, s: &Set, d: &TileDesc, r: Rect, strong: bool) {
     let edge = if d.one_way { Stroke::NONE } else { line };
     g.add(Ink::convex_polygon(all.into_iter().map(at).collect(), fill, edge));
 }
-/// So steht es im Text
 fn said(l: f32, r: f32) -> Value {
     match (l, r) {
         _ if l <= 0.0 && r <= 0.0 => json!(false),
@@ -76,11 +67,9 @@ fn heights(s: Shape) -> [f32; 2] {
         Shape::Slope(l, r) => [l, r],
     }
 }
-/// `false` ist die Vorgabe und steht nicht da
 fn put(p: &mut skald_edit::Project, t: &One, key: &str, v: Value) -> anyhow::Result<()> {
     if v == false { p.unset(t.id, &t.path(key)) } else { p.set(t.id, &t.path(key), v) }
 }
-/// Einer Kachel dieselbe Form geben wie einer anderen
 pub fn copy(cx: &mut Cx, from: &One, to: &One) {
     let [l, r] = heights(from.d.solid);
     let one_way = from.d.one_way;
@@ -109,7 +98,6 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &Set, t: &One, art: Option<&Art>) {
     let right = all.with_min_x(field.right() + 10.0);
     ui.scope_builder(UiBuilder::new().max_rect(right), |ui| buttons(ui, cx, s, t));
 }
-/// Ein Griff links und einer rechts: So hoch steht dort der Boden
 fn grips(ui: &mut Ui, cx: &mut Cx, s: &Set, t: &One, r: Rect) {
     let ((mid, k), half) = (cell(s, r), s.grid.cell * 0.5);
     let now = heights(t.d.solid);
@@ -125,7 +113,6 @@ fn grips(ui: &mut Ui, cx: &mut Cx, s: &Set, t: &One, r: Rect) {
         ui.painter().circle(q, 5.0, ink, Stroke::new(1.5, theme::WELL));
         if let Some(m) = resp.interact_pointer_pos().filter(|_| resp.dragged()) {
             let h = ((y(0.0) - m.y) / (s.grid.cell.y * k)).clamp(0.0, 1.0);
-            // Auf ganze Punkte, mit Alt frei
             let free = ui.input(|i| i.modifiers.alt);
             let h = if free { h } else { (h * s.grid.cell.y).round() / s.grid.cell.y };
             let mut new = now;
@@ -148,7 +135,6 @@ fn buttons(ui: &mut Ui, cx: &mut Cx, s: &Set, t: &One) {
             (Shape::None, theme::icon(icons::PROHIBIT), "Nothing stops at this tile"),
             (Shape::Full, theme::icon(icons::SQUARE), "The whole tile is solid"),
         ];
-        // Schrägen gibt es nur auf dem quadratischen Raster
         if s.grid.is_square() {
             let sign = |t: &str| RichText::new(t).size(16.0).strong();
             all.push((Shape::Slope(0.0, 1.0), sign("/"), "A slope up to the right"));

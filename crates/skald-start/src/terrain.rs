@@ -1,13 +1,10 @@
-//! Form des Geländes: Höhe und Steigung an jeder Stelle. Netze und Höhenkarte fragen beide hier.
 use glam::{Vec2, Vec3};
 use skald_asset::make::{fbm, st};
 
-/// Abstand vom Weg, der von Süden zum Steinkreis führt
 pub fn way(x: f32, z: f32) -> f32 {
     let c = 2.2 * (z * 0.16).sin() * st(9.0, 18.0, z);
     (x - c).abs().hypot((z - 40.0).max(0.0)).hypot((2.0 - z).max(0.0))
 }
-/// Ebener Platz östlich des Wegs für Treppe, Brücke und Steine: 1 = ganz eben
 fn yard(x: f32, z: f32) -> f32 {
     st(12.0, 8.5, (x - 13.0).hypot(z - 18.5))
 }

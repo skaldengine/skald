@@ -1,4 +1,3 @@
-//! Etwas aus der Bibliothek ins Bild ziehen: Es steht schon beim Ziehen in voller Grafik auf der Fläche unter der Maus.
 use super::{
     Proj,
     gizmo::{on_plane, step},
@@ -20,16 +19,13 @@ use std::collections::HashSet;
 
 #[derive(Default)]
 pub struct Drop {
-    /// Steht zur Probe in der Welt, der Schritt ist noch offen
     ghost: Option<(Asset, ThingId)>,
-    /// Es ist schon in der Welt und steht bei `at`. Vorher steht es am Nullpunkt
     shown: bool,
     at: Vec3,
     up: Vec3,
     stick: Stick,
 }
 impl Drop {
-    /// Rückgabe: Gerade wird etwas hereingezogen
     pub fn ui(&mut self, ui: &Ui, cx: &mut Cx, p: &Proj, r: &Response) -> bool {
         let load = drag::asset(ui.ctx());
         let mouse = ui.ctx().pointer_latest_pos().filter(|m| r.rect.contains(*m));
@@ -98,7 +94,6 @@ impl Drop {
         }
         let Some(l) = &cx.live else { return };
         let mut w = l.game.world.borrow_mut();
-        // Teile eines Prefabs wandern gemeinsam
         let f = cx.ed.look.frame;
         let by = f.out(self.at) - f.out(if self.shown { old } else { Vec3::ZERO });
         self.shown = !own.is_empty();
@@ -147,19 +142,16 @@ impl Drop {
         }
     }
 }
-/// Fläche, auf die die Kamera blickt, sonst sechs Meter vor ihr
 pub fn ahead(cx: &Cx) -> Vec3 {
     let p = cx.ed.look.proj();
     let (o, d) = p.ray(p.rect.center());
     facing(cx).map_or(o + d * 6.0, |h| h.pos)
 }
-/// Die Fläche, auf die sie blickt, wenn sie nah genug ist
 pub(super) fn facing(cx: &Cx) -> Option<surface::Hit> {
     let p = cx.ed.look.proj();
     let (o, d) = p.ray(p.rect.center());
     surface::ray(cx, o, d, &HashSet::new()).filter(|h| h.dist < 60.0)
 }
-/// Dorthin stellen, wohin die Kamera blickt
 pub fn place(cx: &mut Cx, a: &Asset) {
     if let Err(t) = fits(cx, a) {
         cx.ed.toasts.add(Tone::Info, t);
@@ -182,19 +174,16 @@ pub fn place(cx: &mut Cx, a: &Asset) {
         }
     }
 }
-/// Ein Bild steht nur in 2D. Sonst kommt zurück, warum es hier nicht geht
 fn fits(cx: &Cx, a: &Asset) -> Result<(), String> {
     if a.kind == AssetKind::Sprite && !cx.ed.look.flat {
         return Err("Sprites stand in 2D scenes, those with a [canvas]. This scene is 3D".into());
     }
     Ok(())
 }
-/// Wie es im Text steht: in 2D zwei Zahlen
 fn spot(cx: &Cx, at: Vec3) -> Value {
     let v = crate::pose::round(at, 1000.0);
     if cx.ed.look.flat { json!([v[0], v[1]]) } else { v }
 }
-/// Neues Ding am Nullpunkt
 fn create(cx: &mut Cx, a: &Asset) -> Result<ThingId> {
     let pos = spot(cx, Vec3::ZERO);
     let docs = &mut cx.ed.docs;
@@ -207,14 +196,12 @@ fn create(cx: &mut Cx, a: &Asset) -> Result<ThingId> {
         _ => (ThingKind::Entity, "model"),
     };
     let mut v = json!({ "pos": pos });
-    // Als Tabelle, damit seine Felder gleich im Inspektor stehen
     v[key] = if a.kind == AssetKind::Effect { json!({ "name": a.name }) } else { a.name.as_str().into() };
     if a.kind == AssetKind::Character {
         v["name"] = docs.p.free_name(&file, &a.name).into();
     }
     docs.p.add(&file, kind, v, after)
 }
-/// Material auf das Ding unter der Maus
 fn paint(ui: &Ui, cx: &mut Cx, a: &Asset, m: Pos2, done: bool) {
     let g = ui.painter();
     let target = cx.ed.select.hover;
@@ -228,7 +215,6 @@ fn paint(ui: &Ui, cx: &mut Cx, a: &Asset, m: Pos2, done: bool) {
         cx.ed.toasts.add(Tone::Bad, format!("{e:#}"));
     }
 }
-/// Alle Materialien des Modells gegen dieses tauschen
 pub fn put_on(cx: &mut Cx, i: Item, name: &str) -> Result<()> {
     let ids = cx.ed.docs.map.ids(i);
     let mut from = vec![];
@@ -253,7 +239,6 @@ pub fn put_on(cx: &mut Cx, i: Item, name: &str) -> Result<()> {
         Ok(())
     })
 }
-/// Schild neben der Maus
 pub fn label(g: &egui::Painter, at: Pos2, text: &str) {
     let job = g.layout_no_wrap(text.into(), FontId::proportional(12.5), theme::BRIGHT);
     let r = Align2::LEFT_TOP.anchor_size(at, job.size() + egui::vec2(16.0, 8.0));

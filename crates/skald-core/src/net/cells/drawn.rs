@@ -1,6 +1,3 @@
-//! Das Bild eines Dings in 2D auf der Leitung: welches, welche Bewegung seit wann, und was ein Skript an den Knochen
-//! einer Figur gedreht, gezielt und getauscht hat. Knochen und Teile sind hier Nummern: Beide Seiten lesen dieselbe
-//! Datei.
 use super::{F, FINE, Seen, TURN, same_since};
 use crate::flat::Sprite;
 use glam::{Vec2, Vec3};
@@ -8,13 +5,9 @@ use skald_net::share::Value;
 use skald_scene::flat2d::{Clip, Player, puppet::Rig};
 use std::sync::{Arc, Once};
 
-/// Ein gedrehter Knochen je Feld: seine Nummer ab 1 und Grad
 pub const BONES: [F; 6] = [F::Bone1, F::Bone2, F::Bone3, F::Bone4, F::Bone5, F::Bone6];
-/// Das Ziel des wievielten `[reach.x]`: Ort und ob es eines gibt
 pub const REACHES: [F; 4] = [F::Reach1, F::Reach2, F::Reach3, F::Reach4];
 
-/// Sekunde des Servers, in der die Bewegung bei 0 war. Bei einer, die sich wiederholt, zählt eine Runde wie die andere,
-/// sonst wäre jede eine Nachricht wert. Was stillsteht, sagt stattdessen, wo
 fn since(p: &Player, clips: &[Clip], now: f64) -> f64 {
     let (t, speed) = (p.time(clips) as f64, p.speed as f64);
     let Some(c) = clips.get(p.clip).filter(|_| speed > 0.0) else { return (t * FINE).round() };
@@ -22,7 +15,6 @@ fn since(p: &Player, clips: &[Clip], now: f64) -> f64 {
     let begun = if c.once { begun } else { begun.rem_euclid(c.len() as f64 / speed) };
     ((begun * FINE).round() as i64).rem_euclid(TURN) as f64
 }
-/// Gegenstück dazu: Wo in der Bewegung ist man zur Sekunde `now`? Einmalige können schon vorbei sein
 fn second(c: &Clip, since: f64, rate: f32, now: f64) -> f32 {
     if rate <= 0.0 {
         return (since / FINE) as f32;
@@ -38,7 +30,6 @@ fn second(c: &Clip, since: f64, rate: f32, now: f64) -> f32 {
 fn over(s: &Sprite) -> Option<&Player> {
     s.rig.as_deref().filter(|r| !r.leaves())?.over.as_ref()
 }
-/// Mehr Knochen, als auf die Leitung passen: einmal sagen
 fn too_many(what: &str, most: usize) {
     static TOLD: Once = Once::new();
     TOLD.call_once(|| {
@@ -77,16 +68,13 @@ fn mark(f: F, r: &Rig) -> Option<Value> {
     }
     Some(Value::Vector(r.targets.get(k).copied().flatten().map_or(Vec3::ZERO, |t| t.extend(1.0))))
 }
-/// Dieselbe Drehung zwischen -180 und 180 Grad
 fn short(a: f32) -> f32 {
     (a + 180.0).rem_euclid(360.0) - 180.0
 }
-/// Getauschte Teile, je zwei Zahlen: welches, und ab 1, wessen Bild. 0 = keines
 fn worn(r: &Rig) -> String {
     let all = r.worn.iter().enumerate().filter_map(|(i, w)| Some(format!("{i} {}", (*w)?.map_or(0, |n| n + 1))));
     all.collect::<Vec<_>>().join(" ")
 }
-/// Alles, was sich an einem Bild ohne Knochen von selbst ändern kann
 #[derive(Clone, Debug, PartialEq)]
 pub struct Art {
     drawn: usize,
@@ -94,7 +82,6 @@ pub struct Art {
     start: Start,
     look: (bool, bool, bool, f32, f32),
 }
-/// Nur gerundet dasselbe ist auch dasselbe
 #[derive(Clone, Debug)]
 struct Start(i32);
 impl PartialEq for Start {
@@ -114,7 +101,6 @@ impl Art {
     }
 }
 
-/// Eine Bewegung, wie sie beim Server läuft
 struct Run {
     clip: usize,
     at: f32,
@@ -123,17 +109,14 @@ struct Run {
     rate: f32,
 }
 impl Run {
-    /// Gleich oder schon vorbei. Wer hier schon fertig ist, fängt nicht noch einmal an
     fn ends(&self) -> bool {
         self.once && self.at > self.len - 0.1
     }
-    /// Läuft `p` hier genauso? Sonst dorthin springen. `true`: Beim Server begann sie von vorn
     fn tune(&self, p: &mut Player, clips: &[Clip]) -> bool {
         p.speed = self.rate;
         let d = (p.time(clips) - self.at.min(self.len)).abs();
         let d = if self.once { d } else { d.min(self.len - d) };
         let anew = self.once && d > 0.35;
-        // Was angehalten ist, steht auf den Punkt genau
         let most = if self.rate > 0.0 { 0.1 } else { 0.01 };
         if !anew && d > most {
             p.seek(clips, self.at);
@@ -142,7 +125,6 @@ impl Run {
     }
 }
 impl Seen<'_> {
-    /// Ohne Mischen, wie Zahlen und Texte daneben, die sich nicht mischen lassen
     fn held(&self, f: F) -> Option<Value> {
         let at = &self.mirror.plans[self.copy.plan].fields[self.parts[f as usize]?];
         let c = if self.span.k >= 1.0 { self.span.b } else { self.span.a };
@@ -154,7 +136,6 @@ impl Seen<'_> {
     fn held_number(&self, f: F) -> Option<f64> {
         self.held(f).and_then(|v| if let Value::Number(n) = v { Some(n) } else { None })
     }
-    /// Beide Stände eines Felds, dazwischen liegt der Augenblick
     fn pair(&self, f: F) -> Option<(Vec3, Vec3)> {
         let at = &self.mirror.plans[self.copy.plan].fields[self.parts[f as usize]?];
         let of = |c: &[i32]| at.kind.unpack(&c[at.span()], &self.mirror.texts);
@@ -163,7 +144,6 @@ impl Seen<'_> {
     pub fn image(&self) -> Option<String> {
         self.held_text(F::Image).filter(|t| !t.is_empty())
     }
-    /// `None`: wird nicht geteilt. `Some(None)`: keine
     fn run(&self, [name, since, rate]: [F; 3], clips: &[Clip], now: f64) -> Option<Option<Run>> {
         let name = self.held_text(name)?;
         let (since, rate) = (self.held_number(since)?, self.held_number(rate)? as f32);
@@ -171,8 +151,6 @@ impl Seen<'_> {
         let c = &clips[i];
         Some(Some(Run { clip: i, at: second(c, since, rate, now), len: c.len(), once: c.once, rate }))
     }
-    /// Alles außer dem Bild selbst. `now`: gezeigter Augenblick in Sekunden. `own`: Seine Bewegung, seine Richtung und
-    /// seine Knochen bestimmt hier das Skript
     pub fn paint(&self, s: &mut Sprite, now: f64, own: bool) {
         if let Some(a) = self.number(F::Alpha) {
             s.alpha = a as f32;
@@ -192,7 +170,6 @@ impl Seen<'_> {
         match self.run([F::Over, F::OverSince, F::OverRate], clips, now) {
             Some(Some(r)) => play_over(rig, clips, &r),
             Some(None) => {
-                // Eine einmalige, die hier gleich von selbst endet, meldet das noch
                 let ends = |o: &Player| clips[o.clip].once && o.time(clips) > clips[o.clip].len() - 0.3;
                 if rig.over.as_ref().is_some_and(|o| !ends(o)) {
                     rig.play_over(None, false);
@@ -238,11 +215,9 @@ impl Seen<'_> {
         }
     }
 }
-/// Dieselbe Bewegung an derselben Stelle wie beim Server
 fn play(s: &mut Sprite, clips: &[Clip], r: &Run, hold: bool) {
     let same = s.play.clip == r.clip;
     if hold {
-        // Endet sie hier gleich von selbst, meldet sie das noch
         let soon = same && s.play.time(clips) > r.len - 0.3;
         if !s.play.done && !soon || !same {
             let _ = s.go(&clips[r.clip].name, Some(r.rate), true);

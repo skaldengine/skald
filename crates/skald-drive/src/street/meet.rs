@@ -1,18 +1,13 @@
-//! Wo sich Straßen treffen: kreuzen oder eine an der anderen endet. Was nah beieinanderliegt, ist eine Kreuzung.
 use super::net::Lay;
 use glam::{Vec2, Vec3, Vec3Swizzles};
 
-/// Höher liegt nur eine Brücke über der anderen Straße, m
 const LEVEL: f32 = 3.0;
-/// Punkte, die zusammen einen Kasten bekommen, damit nicht jeder mit jedem verglichen wird
 const PART: usize = 24;
 
-/// Ein Treffpunkt: Ort und die Straßen dort mit den Metern von ihrem Anfang
 #[derive(Clone, Debug)]
 pub(super) struct Meet {
     pub pos: Vec3,
     pub roads: Vec<(usize, f32)>,
-    /// So weit reicht die Fläche der Kreuzung
     pub radius: f32,
 }
 struct Box2(Vec2, Vec2);
@@ -24,7 +19,6 @@ impl Box2 {
         self.0.cmple(o.1 + by).all() && o.0.cmple(self.1 + by).all()
     }
 }
-/// Teile einer Straße, die sich um einen Punkt überlappen, damit keine Strecke dazwischen fehlt
 fn parts(n: usize) -> impl Iterator<Item = std::ops::Range<usize>> {
     (0..n.saturating_sub(1)).step_by(PART).map(move |a| a..(a + PART + 1).min(n))
 }
@@ -39,7 +33,6 @@ fn cross(a: [Vec3; 2], b: [Vec3; 2]) -> Option<(f32, f32)> {
     let on = 0.0..1.0;
     (on.contains(&t) && on.contains(&u)).then_some((t, u))
 }
-/// So viel Platz braucht eine Kreuzung um ihre Mitte: Je spitzer der Winkel, desto mehr
 fn reach(a: &Lay, b: &Lay, angle: f32) -> f32 {
     let half = a.width.max(b.width) * 0.5;
     (half / angle.sin().abs().max(0.4) + 4.0).min(40.0)
@@ -88,7 +81,6 @@ pub(super) fn meets(all: &[Lay]) -> Vec<Meet> {
     ends(all, &boxes, &along, &mut out);
     merge(out)
 }
-/// Eine Straße endet an einer anderen, oder zwei Enden stoßen aneinander
 fn ends(all: &[Lay], boxes: &[Vec<(std::ops::Range<usize>, Box2)>], along: &[Vec<f32>], out: &mut Vec<Meet>) {
     for (i, l) in all.iter().enumerate().filter(|(_, l)| !l.closed) {
         let n = l.points.len();
@@ -118,7 +110,6 @@ fn ends(all: &[Lay], boxes: &[Vec<(std::ops::Range<usize>, Box2)>], along: &[Vec
         }
     }
 }
-/// Treffpunkte, deren Flächen sich berühren, sind eine Kreuzung
 fn merge(mut all: Vec<Meet>) -> Vec<Meet> {
     loop {
         let pair = (0..all.len()).find_map(|i| {

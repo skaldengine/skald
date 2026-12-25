@@ -1,8 +1,8 @@
-mod hilfe;
+mod support;
 
-use hilfe::Place;
 use skald_edit::{Plan, Project, Value, json};
 use std::{collections::BTreeMap, path::PathBuf};
+use support::Place;
 
 const START: &str = "# the yard\n[env]\nsky_image = \"dusk\"   # soft\n\n[[entity]]\nname = \"rock\"\nmodel = \"rock\"\n\
                      collider = { shape = \"box\" }\n\n[[scatter]]\nmodels = [\"rock\", \"fir\"]\n\n[[emitter]]\n\

@@ -1,6 +1,3 @@
-//! Szenen, Skripte, Materialien und Prefabs umbenennen, verschieben, kopieren und löschen. Ein Fenster zeigt vorher
-//! jede Stelle, die sie beim Namen nennt, siehe [`skald_edit::Project::uses`]. Danach wird gespeichert, denn Skripte
-//! liest das Spiel von der Platte.
 mod window;
 
 pub use window::{Window, ui};
@@ -18,7 +15,6 @@ use skald_edit::Named;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Way {
-    /// Auch in einen anderen Ordner, ein Material in eine andere Datei
     Rename,
     Copy,
     Delete,
@@ -28,17 +24,14 @@ pub struct Naming {
     pub window: Option<Window>,
     done: Vec<Done>,
 }
-/// Schritt im Verlauf, nach dem hier etwas anders heißt
 struct Done {
     step: u64,
     what: Named,
     way: Way,
     from: String,
-    /// Neuer Name, beim Löschen der Ersatz
     to: String,
 }
 
-/// Fragen, wie es weitergehen soll
 pub fn open(cx: &mut Cx, what: Named, name: &str, way: Way) {
     if cx.ed.play.on() {
         return cx.ed.toasts.add(Tone::Info, "Stop playing first");
@@ -53,7 +46,6 @@ pub fn open(cx: &mut Cx, what: Named, name: &str, way: Way) {
     }
     cx.ed.naming.window = Some(Window::new(cx, what, name, way, all));
 }
-/// Die drei Zeilen eines Kontextmenüs
 pub fn menu(ui: &mut Ui, cx: &mut Cx, what: Named, name: &str) {
     let move_too = if what == Named::Scene { "Rename …" } else { "Rename or move …" };
     let rows = [
@@ -69,7 +61,6 @@ pub fn menu(ui: &mut Ui, cx: &mut Cx, what: Named, name: &str) {
         }
     }
 }
-/// `n` Schritte zurück oder vor. Was danach anders heißt, bleibt offen. Rückgabe: Name des letzten Schritts
 pub fn turn(cx: &mut Cx, forward: bool, n: usize) -> Result<Option<String>> {
     let clean = !cx.ed.docs.p.is_dirty();
     let (mut last, mut named, mut trouble) = (None, false, None);
@@ -99,7 +90,6 @@ pub fn turn(cx: &mut Cx, forward: bool, n: usize) -> Result<Option<String>> {
         }
         stay(cx, &[&to, &from]);
     }
-    // Vorher lag alles auf der Platte, also liegt es auch danach dort
     if named && clean {
         cx.ed.save();
     }
@@ -108,7 +98,6 @@ pub fn turn(cx: &mut Cx, forward: bool, n: usize) -> Result<Option<String>> {
     }
     trouble.map_or(Ok(last), |t| Err(anyhow!(t)))
 }
-/// Eben hieß es noch `from`: Was hier offen ist, zeigt es weiter
 pub(crate) fn follow(cx: &mut Cx, what: Named, from: &str, to: &str) {
     match what {
         Named::Scene => {
@@ -119,7 +108,6 @@ pub(crate) fn follow(cx: &mut Cx, what: Named, from: &str, to: &str) {
                 show(cx, to);
             }
         }
-        // Ein Skript kann auch bleiben, wenn seine Szene geht
         Named::Script => {
             let file = |n: &str| format!("scripts/{n}.luau");
             if !cx.ed.docs.p.has(&file(from)) {
@@ -136,7 +124,6 @@ pub(crate) fn follow(cx: &mut Cx, what: Named, from: &str, to: &str) {
         _ => {}
     }
 }
-/// Gibt es die offene Szene nicht mehr, kommt die erste von diesen, die es gibt
 pub(crate) fn stay(cx: &mut Cx, next: &[&str]) {
     let all = cx.ed.docs.p.named(Named::Scene);
     let there = |s: &str| all.iter().any(|a| a == s);
@@ -150,7 +137,6 @@ pub(crate) fn stay(cx: &mut Cx, next: &[&str]) {
         show(cx, &s);
     }
 }
-/// Gleich, damit in diesem Bild niemand mehr nach der alten fragt. Die Welt dazu entsteht nach der Oberfläche
 fn show(cx: &mut Cx, scene: &str) {
     match cx.ed.docs.open(scene) {
         Ok(()) => cx.ed.ask(Ask::Scene(scene.into())),

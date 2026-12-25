@@ -1,4 +1,3 @@
-//! Neues in der Landschaft und an der Strecke der Szene: Straßen, Flüsse, Berge, Gegenden, Kerbs und Wände.
 use super::{new, run};
 use crate::{action::Action, beside, editor::Cx, theme::icons, viewport, viewport::short};
 use anyhow::{Context, Result, ensure};
@@ -47,20 +46,16 @@ pub const ACTIONS: &[Action] = &[
     }),
 ];
 
-/// x und z auf Dezimeter
 fn xz(p: Vec3) -> Value {
     let r = |v: f32| (v as f64 * 10.0).round() / 10.0;
     json!([r(p.x), r(p.z)])
 }
-/// Punkte als Text, jeder in seiner Zeile
 fn rows(all: &[Vec3]) -> String {
     let tenth = |v: f32| short((v * 10.0).round() / 10.0);
     all.iter().map(|p| format!("{:>7} {:>7}\n", tenth(p.x), tenth(p.z))).collect()
 }
-/// Links, rechts und Mitte: quer zum Blick, so liegt das Neue ganz im Bild
 fn ends(cx: &Cx) -> [Vec3; 3] {
     let m = viewport::ahead(cx);
-    // Je weiter man weg ist, desto länger
     let l = (cx.ed.look.cam.pos.distance(m) * 0.5).clamp(10.0, 300.0);
     let side = cx.ed.look.cam.right().with_y(0.0).normalize_or(Vec3::X) * l;
     [m - side, m + side, m]
@@ -76,7 +71,6 @@ fn layer(cx: &mut Cx, name: &str, f: impl FnOnce(Vec3, Vec3, Vec3) -> Value) {
 fn spline(cx: &mut Cx, kind: &str) -> Result<ThingId> {
     let [a, b, m] = ends(cx);
     let mut v = json!({ "name": free(cx, kind), "kind": kind, "rows": rows(&[a, m, b]) });
-    // Sie sieht aus wie die letzte ihrer Art
     let list = cx.ed.docs.list();
     let p = &cx.ed.docs.p;
     let same = |i: &&skald_edit::Info| beside::land(i) && i.key == "spline" && p.get(i.id, "kind") == Some(json!(kind));
@@ -99,7 +93,6 @@ fn spline(cx: &mut Cx, kind: &str) -> Result<ThingId> {
 fn cave(cx: &mut Cx) -> Result<ThingId> {
     let m = viewport::ahead(cx);
     let into = cx.ed.look.cam.forward().with_y(0.0).normalize_or(Vec3::NEG_Z);
-    // Vorn halb im Freien, hinten tief im Berg
     let one = |k: usize| {
         let q = m + into * (k as f32 * 8.0);
         let n = [q.x, m.y + 1.0 - k as f32 * 0.5, q.z, 3.0 + k as f32 * 0.5];
@@ -109,7 +102,6 @@ fn cave(cx: &mut Cx) -> Result<ThingId> {
     let name = free(cx, "cave");
     land(cx, "volume", json!({ "name": name, "kind": "cave", "rows": rows }))
 }
-/// Ein Name, den im Land noch nichts hat
 fn free(cx: &mut Cx, base: &str) -> String {
     let list = cx.ed.docs.list();
     let had: HashSet<&str> = list.iter().filter(|i| beside::land(i)).map(|i| i.name.as_str()).collect();
@@ -121,7 +113,6 @@ fn land(cx: &mut Cx, key: &str, v: Value) -> Result<ThingId> {
     ensure!(!files.is_empty(), "This scene has no landscape. Write land = \"name\" into it and make lands/name.toml");
     Ok(beside::add(&mut cx.ed.docs.p, &files, key, v)?.thing)
 }
-/// Auf dieser Länge neben der Straße, wo man gerade hinsieht
 fn track(cx: &mut Cx, key: &str, length: f32, mut v: Value) {
     run(cx, &format!("Create a {key}"), |cx| {
         let files = cx.ed.docs.beside_files("track");

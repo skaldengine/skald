@@ -1,10 +1,7 @@
-//! Griffe und Tritte im Fels: Rund um den Ort, an den ein Glied will, werden Strahlen in die Wand geschickt, und der
-//! beste Vorsprung gewinnt. Nichts davon steht in der Szene, es zählt nur das Netz.
 use super::{ctx::Ctx, way::sole_grip};
 use crate::anim::Grip;
 use glam::Vec3;
 
-/// Ebene, in der geklettert wird
 #[derive(Clone, Copy, Debug)]
 pub struct Plane {
     pub p: Vec3,
@@ -18,15 +15,12 @@ impl Plane {
         self.n.cross(self.right())
     }
 }
-/// Zwei Ringe um die Mitte
 const RINGS: [(f32, usize); 3] = [(0.0, 1), (0.09, 6), (0.18, 10)];
 
 impl Ctx<'_> {
-    /// Darf hier frei geklettert werden?
     pub fn rough(&self, id: u32, soil: bool) -> bool {
         self.climb(id).unwrap_or(id == 0 && soil)
     }
-    /// Die Wand um `at` herum im Großen: fünf bis neun Strahlen, daraus eine Ebene. `n`: bisherige Normale
     pub fn plane(&self, at: Vec3, n: Vec3, soil: bool) -> Option<Plane> {
         let old = Plane { p: at, n };
         let (r, u, s) = (old.right(), old.up(), self.s);
@@ -46,7 +40,6 @@ impl Ctx<'_> {
         let n = (m / k).normalize_or(n);
         Some(Plane { p: p / k, n })
     }
-    /// Ist hier noch Fels? Meist genügt ein Strahl. Er kann zerbrechen oder verschwinden, während jemand an ihm hängt
     pub fn rocky(&self, pl: &Plane, soil: bool) -> bool {
         let (r, u, s) = (pl.right(), pl.up(), self.s);
         let spots = [(0.0, 0.0), (0.0, 0.15), (0.0, -0.15), (-0.3, 0.0), (0.3, 0.0), (0.0, 0.45), (0.0, -0.45)];
@@ -55,7 +48,6 @@ impl Ctx<'_> {
             self.feel.ray(from, -pl.n, 1.5 * s).is_some_and(|h| self.rough(h.entity, soil))
         })
     }
-    /// Bester Griff (`hand`) oder Tritt um `want`
     pub fn hold(&self, want: Vec3, pl: &Plane, hand: bool, soil: bool) -> Option<(Grip, u32)> {
         let (r, u, s) = (pl.right(), pl.up(), self.s);
         let mut best: Option<(f32, crate::phys::Hit)> = None;
@@ -70,7 +62,6 @@ impl Ctx<'_> {
                 if h.dist < 0.05 * s {
                     continue;
                 }
-                // Vorspringend und nach oben gewandt ist gut, weit weg ist schlecht
                 let ledge = h.normal.dot(u).clamp(-0.4, 0.8);
                 let out = ((h.pos - pl.p).dot(pl.n) / s).clamp(-0.15, 0.15);
                 let score = ledge * if hand { 0.9 } else { 1.3 } + out * 1.5 - radius * 2.2;
@@ -82,7 +73,6 @@ impl Ctx<'_> {
         let h = best?.1;
         Some((if hand { self.finger(&h, pl) } else { self.toe(&h, pl) }, h.entity))
     }
-    /// Kleine Leiste gleich über der Stelle? Dann liegen die Finger oben auf, sonst drückt die Hand flach an.
     fn finger(&self, h: &crate::phys::Hit, pl: &Plane) -> Grip {
         let (u, s) = (pl.up(), self.s);
         let from = h.pos - pl.n * 0.03 * s + u * 0.13 * s;

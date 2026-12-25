@@ -1,16 +1,12 @@
-//! Übergänge mit Trägheit: Statt zwei Bewegungen zu mischen, läuft sofort nur die neue. Was sie im Moment des Wechsels
-//! von der alten trennt, klingt samt Schwung aus (nach Bollo, „Inertialization“, GDC 2018).
 use glam::{Quat, Vec3};
 use skald_asset::motion::BonePose;
 
-/// Abweichung und ihr Tempo
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct Off {
     pub x: Vec3,
     pub v: Vec3,
 }
 impl Off {
-    /// Kritisch gedämpft gegen null. `half`: Sekunden, bis die Hälfte weg ist
     pub fn decay(&mut self, half: f32, dt: f32) {
         let y = std::f32::consts::LN_2 * 2.0 / half.max(1e-4);
         let j = self.v + self.x * y;
@@ -29,27 +25,22 @@ pub(super) struct Inertia {
     root: Off,
     rot: Vec<Off>,
     half: f32,
-    /// Letzte gezeigte Haltung und ihr Tempo
     last: BonePose,
     speed: Vec<Vec3>,
     root_speed: Vec3,
-    /// Vorige Haltung der Quelle: Ihr Tempo ist erst ein Bild nach dem Wechsel bekannt
     raw: BonePose,
     late: bool,
 }
 impl Inertia {
-    /// Ungefähr so viele Sekunden, bis vom letzten Wechsel nichts mehr zu sehen ist
     pub fn left(&self) -> f32 {
         let far = self.rot.iter().map(|o| o.x.length()).fold(self.root.x.length(), f32::max);
         if self.half > 0.0 && far > 0.02 { self.half * (far / 0.02).log2() } else { 0.0 }
     }
-    /// Haltung vorgeben, von der es weitergeht, etwa nach einem Sturz
     pub fn adopt(&mut self, p: &BonePose) {
         self.last.copy(p);
         self.speed.clear();
         self.root_speed = Vec3::ZERO;
     }
-    /// Die zuletzt gezeigte Haltung und die `dt` Sekunden davor
     pub fn recent(&self, dt: f32) -> Option<[BonePose; 2]> {
         let n = self.last.rot.len();
         if n == 0 || self.speed.len() != n {
@@ -60,7 +51,6 @@ impl Inertia {
         let root = self.last.root - self.root_speed * dt;
         Some([BonePose { root, rot, ..BonePose::default() }, self.last.clone()])
     }
-    /// `cut`: Die Quelle hat gewechselt, in so vielen Sekunden ist davon nichts mehr zu sehen
     pub fn smooth(&mut self, p: &mut BonePose, cut: Option<f32>, dt: f32) {
         let n = p.rot.len();
         self.speed.resize(n, Vec3::ZERO);
@@ -68,7 +58,6 @@ impl Inertia {
         let known = self.last.rot.len() == n;
         if known && let Some(fade) = cut {
             self.half = (fade * 0.42).max(0.012);
-            // Wo die alte Bewegung jetzt wäre
             self.root = Off { x: self.last.root + self.root_speed * dt - p.root, v: self.root_speed };
             for i in 0..n {
                 let was = Quat::from_scaled_axis(self.speed[i] * dt) * self.last.rot[i];
@@ -120,7 +109,6 @@ mod tests {
         let (mut i, dt) = (Inertia::default(), 1.0 / 60.0);
         let mut last = 0.0;
         for k in 0..60 {
-            // Erst dreht es sich gleichmäßig, dann springt die Quelle um ein Radiant weiter
             let a = k as f32 * dt + if k >= 20 { 1.0 } else { 0.0 };
             let mut p = pose(a);
             i.smooth(&mut p, (k == 20).then_some(0.2), dt);

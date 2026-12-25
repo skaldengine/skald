@@ -212,7 +212,7 @@ mod tests {
         assert_eq!(split("models/rock.skraw"), Some(("model", ("rock", ".skraw"))));
         assert_eq!(split("textures/wall_norm.png"), Some(("texture", ("wall", "_norm.png"))));
         assert_eq!(split("sprites/cave/city_n.png"), Some(("sprite", ("cave/city", "_n.png"))));
-        assert_eq!(split("sprites/cave/fern_n.png"), Some(("sprite", ("cave/fern_n", ".png"))));
+        assert_eq!(split("sprites/cave/far_n.png"), Some(("sprite", ("cave/far_n", ".png"))));
         assert_eq!(split("prefabs/yard/cart.toml"), Some(("prefab", ("yard/cart", ".toml"))));
         assert_eq!(split("models/old/rock.skraw"), None);
         assert_eq!(split("models/rock.blend"), None);

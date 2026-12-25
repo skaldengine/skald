@@ -1,5 +1,3 @@
-"""Einrichtung des Kellers und alles, was man aufhebt, wirft oder abbekommt. Von schräg oben, Licht von links oben."""
-
 import numpy as np
 
 from core import noise, ramp
@@ -19,7 +17,6 @@ INK = ramp("0a0820 1c1448 3c2c8c 7c6cdc")
 
 
 def flame(p, x, y, cx, cy, k=0, size=1.0):
-    """Kerzenflamme, k wackelt sie"""
     lean = np.sin(k * 1.6) * (cy - y) * 0.09
     on = oval(x - lean, y, cx, cy, 1.5 * size, (2.9 + 0.4 * np.sin(k * 2.3)) * size) < 1
     p.put(on, AMBER, 0.98 - (cy - y) * 0.06, 9)
@@ -27,7 +24,6 @@ def flame(p, x, y, cx, cy, k=0, size=1.0):
 
 
 def candles(frames=4):
-    """Ständer mit drei Kerzen"""
     out = []
     for k in range(frames):
         p = Paper(24, 40)
@@ -49,7 +45,6 @@ def candles(frames=4):
 
 
 def shelf(seed=0):
-    """Regal voller Hauptbücher, zwei Meter breit"""
     p = Paper(40, 48)
     x, y, mx, low = p.x, p.y, 20, 45
     body = (np.abs(x - mx) < 17) & (y > low - 38) & (y < low)
@@ -72,7 +67,6 @@ def shelf(seed=0):
 
 
 def desk(k=0):
-    """Schreibtisch mit Büchern, Tinte und einer Kerze"""
     p = Paper(40, 36)
     x, y, mx, low = p.x, p.y, 20, 33
     p.put(
@@ -94,7 +88,6 @@ def desk(k=0):
 
 
 def banner(seed=0):
-    """Wappen des Königs für die Wand"""
     p = Paper(24, 40)
     x, y, mx = p.x, p.y, 12
     p.put((np.abs(x - mx) < 10.5) & (np.abs(y - 4) < 1.2), GOLD, 0.6 - (x - mx) * 0.02, 6)
@@ -110,7 +103,6 @@ def banner(seed=0):
 
 
 def vault_door(open_=False):
-    """Tresortür in der Wand, drei Meter breit. Offen: nur der Rahmen"""
     p = Paper(56, 56)
     x, y, mx, low = p.x, p.y, 28, 53
     p.put(
@@ -138,7 +130,6 @@ def vault_door(open_=False):
 
 
 def stairs():
-    """Treppe hinauf ins Tageslicht"""
     p = Paper(48, 56)
     x, y, mx, low = p.x, p.y, 24, 53
     p.put((np.abs(x - mx) < 21) & (y > low - 46) & (y < low), SLATE, 0.45 - ((y - low) % 8 < 1) * 0.2, 5)
@@ -173,7 +164,6 @@ def chest(open_=False):
 
 
 def heap(seed=1):
-    """Haufen Münzen"""
     p = Paper(32, 24)
     rng = np.random.default_rng(seed)
     for _ in range(70):
@@ -231,7 +221,6 @@ def key():
 
 
 def light(frames=6):
-    """Das Licht von Tallow: ein Tropfen Gold, der atmet"""
     out = []
     for i in range(frames):
         p = Paper(20, 24)
@@ -246,7 +235,6 @@ def light(frames=6):
 
 
 def blot(frames=4):
-    """Tintenklecks im Flug"""
     out = []
     for i in range(frames):
         p = Paper(16, 16)

@@ -1,5 +1,3 @@
-"""Wo was steht: (Modell, x, y, z, Drehung, Streckung in x). Quelle für die Szene und für den Festkörper"""
-
 STUECKE = [
     ("mauer0", -12.35, 0, 14, 0, 1),
     ("mauer1", -6.45, 0, 14, 0, 1),

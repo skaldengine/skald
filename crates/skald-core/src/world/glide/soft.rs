@@ -1,4 +1,3 @@
-//! Zwischen zwei Schritten: Trümmer und Stoffe, die keine eigenen Dinge sind.
 use super::JUMP;
 use crate::{
     soft::{Cloth, Dq},
@@ -7,13 +6,10 @@ use crate::{
 use glam::Vec3;
 use std::collections::BTreeMap;
 
-/// Punkte aller Stoffe an einem Schritt
 pub(super) type Folds = Vec<(u32, Vec<Vec3>)>;
 
-/// Wie es wirklich ist, solange etwas anderes zu sehen ist
 #[derive(Default)]
 pub(super) struct Loose {
-    /// Ding und Klumpen, dazu wo er gerade zu sehen ist
     blocks: Vec<(u32, Block, crate::world::Lie)>,
     cloths: Vec<(u32, Vec<Vec3>, Vec<Dq>)>,
 }
@@ -21,7 +17,6 @@ pub(super) fn folds(list: &BTreeMap<u32, Cloth>) -> Folds {
     list.iter().map(|(id, c)| (*id, c.p.clone())).collect()
 }
 impl World {
-    /// Trümmer wissen selbst, wo sie einen Schritt vorher waren, Stoffe stehen in `from`
     pub(super) fn glide_loose(&mut self, from: &Folds, k: f32, last: Option<&Loose>) -> Loose {
         let mut out = Loose::default();
         for (id, w) in &mut self.wrecks.list {

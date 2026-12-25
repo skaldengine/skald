@@ -1,11 +1,8 @@
-// Farbtabelle backen: Weißabgleich, Schatten/Mitten/Lichter, Tonkurve, Kontrast, Kurven und LUT in einem Schritt.
-// Läuft nur, wenn sich etwas daran geändert hat. Das fertige Bild schlägt einmal nach.
 #pragma once
 #include "develop_types.slang"
 #include "grade_table.slang"
 #include "math.slang"
 
-/// Tonkurve AgX (Troy Sobotka), Näherung von Benjamin Wrensch, mit kräftigerem Look
 float3 agx(float3 c) {
     c = float3(dot(c, float3(.842479062253094, .0784335999999992, .0792237451477643)),
         dot(c, float3(.0423282422610123, .878468636469772, .0791661274605434)),
@@ -26,7 +23,6 @@ float3 toned(float3 c, Tone t) {
     float l = lum(c);
     return max(l + (c - l) * t.v.w, 0);
 }
-/// Schatten, Mitten und Lichter gehen über je drei Blendenstufen ineinander über
 float3 split_tone(Develop* d, float3 c) {
     float e = log2(max(lum(c), 1e-6) / .18);
     float lo = 1 - smoothstep(d->split.x - 1.5, d->split.x + 1.5, e);
@@ -38,7 +34,6 @@ float curve(Develop* d, uint k, float x) {
     uint i = min(uint(p), CURVE - 2);
     return lerp(d->curves[k * CURVE + i], d->curves[k * CURVE + i + 1], p - i);
 }
-/// Farbtabelle einer Datei, Eingabe sind fertige Farben
 float3 file_table(uint t, float3 c) {
     if (t == NONE) return c;
     uint w, h, n;
@@ -54,7 +49,6 @@ void grade_bake(uint3 id: SV_DispatchThreadID) {
     c = agx(split_tone(d, c));
     if (d->contrast != 1) c = min(pow(max(c / .42, 1e-5), d->contrast) * .42, lerp(c, 1, .35));
     float l = lum(c);
-    // Blasses gewinnt mehr als ohnehin Kräftiges
     float s = (max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b))) / max(max(c.r, max(c.g, c.b)), 1e-4);
     c = l + (c - l) * d->saturation * (1 + d->vibrance * sq(1 - saturate(s)));
     c = saturate(c + d->lift * (1 - c) * (1 - c) * .5);

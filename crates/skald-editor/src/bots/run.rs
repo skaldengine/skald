@@ -1,22 +1,16 @@
-//! Einen Testspieler in einem eigenen Prozess spielen lassen: `skald test <name>`. Einer nach dem anderen, denn jeder
-//! hält seine Szene im Speicher.
 use crate::job::Job;
 use egui::Context;
 use serde::{Deserialize, Serialize};
 use std::path::Path;
 
-/// Alle Dateien und Szenen prüfen statt eines Testspielers
 pub const CHECK: &str = "";
 
-/// Was zuletzt herauskam
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Verdict {
     pub ok: bool,
     pub text: String,
-    /// Spielzeit und echte Zeit in Sekunden
     pub game: f32,
     pub took: f32,
-    /// Sekunden seit 1970
     pub at: u64,
 }
 pub struct Running {
@@ -31,7 +25,6 @@ impl Running {
     pub fn secs(&self) -> f32 {
         self.job.since.elapsed().as_secs_f32()
     }
-    /// Urteil, sobald es eines gibt
     pub fn done(&mut self) -> Option<Verdict> {
         let (good, out) = self.job.done()?;
         Some(if self.name == CHECK { checked(&out, good, self.secs()) } else { judged(&out, good, self.secs()) })
@@ -41,7 +34,6 @@ fn now() -> u64 {
     let t = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
     t.map_or(0, |t| t.as_secs())
 }
-/// `OK      walk     12.0 s game time in   3.1 s   at the crystal`
 fn judged(out: &str, good: bool, took: f32) -> Verdict {
     let at = out.find(" s game time in ");
     let line = at.map_or(out, |k| &out[out[..k].rfind('\n').map_or(0, |n| n + 1)..]);
@@ -73,7 +65,6 @@ mod tests {
             "FAILED  walk                 0.1 s game time in   0.2 s   no\n        Recording: skald replay load a\n";
         let v = judged(t, false, 9.0);
         assert!(!v.ok && v.text.starts_with("no") && v.text.contains("Recording"));
-        // Es kam gar nicht so weit
         let v = judged("error: scenes/a.toml: unknown key", false, 2.0);
         assert_eq!((v.took, &v.text[..]), (2.0, "error: scenes/a.toml: unknown key"));
     }

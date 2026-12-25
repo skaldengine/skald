@@ -1,8 +1,6 @@
-//! `[[rule]]`, wie sie in der Datei steht.
 use serde::{Deserialize, Deserializer, de::Error};
 use std::collections::BTreeMap;
 
-/// Eine Formel. In der Datei darf sie auch einfach eine Zahl sein
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Formula(pub String);
 impl<'de> Deserialize<'de> for Formula {
@@ -22,7 +20,6 @@ pub struct RuleDesc {
     pub r#for: String,
     #[serde(default)]
     pub name: String,
-    /// Sekunden, 0 = in jedem Schritt
     #[serde(default)]
     pub every: f32,
     pub when: Option<Formula>,
@@ -48,7 +45,6 @@ pub struct SpawnDesc {
     pub count: Formula,
     #[serde(default)]
     pub set: BTreeMap<String, Formula>,
-    /// Bis zu so weit daneben
     #[serde(default)]
     pub around: f32,
 }

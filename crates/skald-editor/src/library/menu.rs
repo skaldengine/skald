@@ -57,7 +57,6 @@ fn row(ui: &mut Ui, on: bool, icon: &str, text: &str) -> bool {
 fn shows_values(path: &str) -> bool {
     path.ends_with(".toml") && !path.starts_with("scenes/") && !path.starts_with("prefabs/")
 }
-/// Das Naheliegende: hinstellen, anstreichen, anhören
 pub fn run(cx: &mut Cx, a: &Asset) {
     match a.kind {
         AssetKind::Material if viewport::stick::sticks(cx, &a.name) => viewport::stick::stick(cx, &a.name),
@@ -98,7 +97,6 @@ fn thing(ui: &mut Ui, cx: &mut Cx, e: &Entry) {
             cx.ed.open_effect(&e.asset.name);
         }
     }
-    // Ein Bild ohne Text daneben hat noch keine Bewegungen
     let moves = k == AssetKind::Sprite && e.file.extension().is_some_and(|x| x == "toml");
     if moves && row(ui, true, icons::SLIDERS_HORIZONTAL, "Show it in motion") {
         cx.ed.open_figure(&format!("sprites/{}.toml", e.asset.name), "", "");

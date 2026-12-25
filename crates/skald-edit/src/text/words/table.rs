@@ -1,4 +1,3 @@
-//! Texte in TOML, mit den Schlüsseln, an denen sie hängen.
 use super::{Word, quoted_all};
 use anyhow::{Result, anyhow};
 use toml_edit::{Document, Item, Key, Value};
@@ -38,7 +37,6 @@ impl Walk<'_> {
         match v {
             Value::String(s) => {
                 let Some(at) = v.span() else { return };
-                // Luau in einem Text, `eval = "world:load('mill')"`
                 if !self.names.contains(&s.value().as_str()) {
                     self.out.extend(quoted_all(&self.text[at.clone()], at.start, self.names));
                 }

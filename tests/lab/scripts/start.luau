@@ -50,9 +50,9 @@ function tick(dt)
     if hint > 0.5 and input:pressed("use") then
         store.touched = math.min((store.touched or 0) + 1, 5) -- stays saved
         cam:shake(0.15)
-        -- "funke" is the particle kind for sparks
+        -- "sparks" is the particle kind for sparks
         fx:burst({
-            kind = "funke",
+            kind = "sparks",
             pos = crystal.pos,
             count = 60,
             vel = UP * 1.5,

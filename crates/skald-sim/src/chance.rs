@@ -1,7 +1,3 @@
-//! Zufall ohne Zustand: eine Zahl aus Saat, Schritt, Zweck und Zeile. Wer zuerst rechnet, spielt keine Rolle, darum
-//! dürfen alle Kerne zugleich würfeln.
-
-/// Gründlich gemischt (splitmix64)
 #[inline]
 pub fn mix(mut x: u64) -> u64 {
     x = x.wrapping_add(0x9E37_79B9_7F4A_7C15);
@@ -9,7 +5,6 @@ pub fn mix(mut x: u64) -> u64 {
     x = (x ^ (x >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
     x ^ (x >> 31)
 }
-/// Würfel für einen Zweck in einem Schritt
 #[derive(Clone, Copy, Debug)]
 pub struct Dice(u32);
 impl Dice {
@@ -17,7 +12,6 @@ impl Dice {
     pub fn new(seed: u64, tick: u32, salt: u32) -> Self {
         Self((mix(seed ^ mix((tick as u64) << 32 | salt as u64)) >> 32) as u32)
     }
-    /// 32 zufällige Bits für diese Zeile. Kurz genug, dass die Vektoreinheit acht Zeilen zugleich schafft
     #[inline]
     pub fn bits(self, row: u32) -> u32 {
         let mut x = self.0 ^ row.wrapping_mul(0x9E37_79B1);
@@ -25,7 +19,6 @@ impl Dice {
         x = (x ^ (x >> 15)).wrapping_mul(0x846C_A68B);
         x ^ (x >> 16)
     }
-    /// 0 ≤ x < 1
     #[inline]
     pub fn f(self, row: u32) -> f32 {
         (self.bits(row) >> 8) as f32 * (1.0 / 16_777_216.0)
@@ -34,18 +27,15 @@ impl Dice {
     pub fn range(self, row: u32, a: f32, b: f32) -> f32 {
         a + (b - a) * self.f(row)
     }
-    /// Ganze Zahl von 0 bis n - 1
     #[inline]
     pub fn pick(self, row: u32, n: usize) -> usize {
         ((self.bits(row) as u64 * n as u64) >> 32) as usize
     }
-    /// Ein anderer Würfel, der von diesem abhängt
     #[inline]
     pub fn then(self, salt: u32) -> Self {
         Self(self.bits(salt ^ 0x5bd1_e995))
     }
 }
-/// Glattes Rauschen von 0 bis 1 mit Flecken von `size` Metern, zwei Schichten
 pub fn noise(x: f32, z: f32, size: f32, seed: u64) -> f32 {
     let one = |x: f32, z: f32, salt: u32| {
         let (i, j) = (x.floor(), z.floor());

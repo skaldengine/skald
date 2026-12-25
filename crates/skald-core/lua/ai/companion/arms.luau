@@ -1,8 +1,6 @@
--- Womit ein Begleiter kämpft. Dem, dem er folgt, schießt er nicht in den Rücken.
 local parts = require("skald/ai/parts")
 local frame = require("skald/ai/frame")
 
--- Steht der Anführer zwischen ihm und dem Ziel?
 local function clear(me)
     local lead = me.lead
     if not lead or not lead.alive then return true end
@@ -12,7 +10,6 @@ local function clear(me)
     local t = vector.dot(a, d) / far
     return t < 0 or t > far or vector.magnitude(a - d * (t / far)) > 0.6
 end
--- Was er kann: mit der Klinge, mit dem Bogen oder beides, dann der Bogen auf Entfernung
 return function(o)
     if not o.bow then return if o.attacks then frame.blades(o) else {} end
     local both, near = o.attacks ~= nil, (o.bow.range or { 7, 32 })[1]

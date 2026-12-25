@@ -1,24 +1,16 @@
-//! Kacheln für Seen und Meere, die sich bewegen: nahe der Kamera klein, zum Horizont hin immer größer. Alle haben
-//! gleich viele Ecken. Gegenstück: shaders/water_sea.slang
 use crate::Camera;
 use glam::{Vec2, Vec3};
 
-/// Kante der kleinsten Kachel in Metern
 const LEAST: f32 = 2.0;
-/// Näher als das Vielfache ihrer Kante wird eine Kachel geteilt. Muss zu `RANGE` im Shader passen
 const RANGE: f32 = 2.4;
-/// Vierecke je Kante
 pub const QUADS: u32 = 16;
-/// Mehr Kacheln zeichnet kein Gewässer. Bei 40 km Kante sind es ringsum knapp 1200
 const MOST: usize = 1600;
 
-/// Ecke x und z, Kante und Höhe der Kamera über dem Wasser. `lo`, `hi`: Rechteck des Gewässers
 pub fn tiles(eye: Vec3, level: f32, lo: Vec2, hi: Vec2) -> Vec<[f32; 4]> {
     let size = (hi - lo).max_element().max(LEAST);
     let top = (size / LEAST).log2().ceil().exp2() * LEAST;
     let mut out = vec![];
     let h = eye.y - level;
-    // Das Raster hängt an der Welt, nicht an der Kamera: Ecken wandern nicht
     let first = (lo / top).floor() * top;
     let last = (hi / top).ceil() * top;
     let (nx, nz) = (((last.x - first.x) / top) as usize, ((last.y - first.y) / top) as usize);
@@ -44,14 +36,11 @@ fn split(at: Vec2, size: f32, eye: Vec2, h: f32, area: (Vec2, Vec2), out: &mut V
     }
 }
 
-/// Nur Kacheln behalten, die im Blickkegel liegen können. `wide`: Tangens des Winkels bis in die Bildecke.
-/// `high`: Höhe der Wellen des offenen Meeres
 pub fn seen(list: &mut Vec<[f32; 4]>, cam: &Camera, level: f32, wide: f32, high: f32) {
     let ahead = (cam.target - cam.pos).normalize_or(Vec3::NEG_Z);
     let cone = wide.atan();
     list.retain(|t| {
         let mid = Vec3::new(t[0] + t[2] * 0.5, level, t[1] + t[2] * 0.5) - cam.pos;
-        // Halbe Diagonale und Platz für hohe Wellen
         let (far, r) = (mid.length(), t[2] * 0.75 + 8.0 + high);
         far <= r || mid.dot(ahead) / far >= (cone + (r / far).asin()).min(3.1).cos()
     });
@@ -71,7 +60,6 @@ mod tests {
         };
         let sum: f64 = t.iter().map(area).sum();
         assert!((sum - 4000.0 * 2500.0).abs() < 10.0, "{sum}");
-        // Nachbarn sind höchstens doppelt so groß, sonst klafften Risse
         for a in &t {
             for b in &t {
                 let (pa, pb) = (Vec2::new(a[0], a[1]), Vec2::new(b[0], b[1]));
@@ -83,7 +71,6 @@ mod tests {
         let mut few = t.clone();
         seen(&mut few, &cam, 0.0, 1.2, 0.0);
         assert!(few.len() < t.len() / 2, "{}", few.len());
-        // Was genau vor der Kamera liegt, bleibt
         assert!(few.iter().any(|t| t[0] <= 10.0 && t[0] + t[2] > 10.0 && t[1] <= -900.0 && t[1] + t[2] > -900.0));
     }
 }

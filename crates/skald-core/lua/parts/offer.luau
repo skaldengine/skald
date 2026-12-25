@@ -1,5 +1,3 @@
--- Öffnet jemandem, der es benutzt, eine Truhe, einen Händler oder eine Werkstatt: box = "cellar", shop = "mara" oder
--- craft = "forge". Bringt `use` selbst mit, wenn das Ding keines hat.
 local P = require("skald/parts")
 local act = require("skald/act")
 local listening = false
@@ -22,7 +20,6 @@ function Offer.new(e, o)
             if p then act.open(p.kind, p.id, ev.by, ev.who.pos) end
         end)
     end
-    -- Ein eigenes `use` am selben Ding kommt nach diesem hier und geht vor
     if not P.of(e, "use") then P.add(e, "use", { text = text, reach = o.reach }) end
     return { kind = kind, id = id }
 end

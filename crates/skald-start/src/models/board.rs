@@ -1,4 +1,3 @@
-//! Steine für Rätsel auf Feldern von 1,2 m: Fliese, Block, Platte, Spiegel, Lichtquelle, Empfänger, Pfeiler.
 use super::{
     parts::{ring, slab, tube, turned},
     solid::block,
@@ -13,18 +12,15 @@ fn mesh(f: impl Fn(&mut RawMesh)) -> RawMesh {
     f(&mut m);
     m
 }
-/// Fliese, Oberkante bei 0
 pub fn tile() -> RawMesh {
     mesh(|m| block(m, "tile", V(0.592, 0.2, 0.592), 0.028, 30, 5, 0.35, |p| p - Vec3::Y * 0.2))
 }
-/// Pfeiler am Rand, 1,3 m hoch
 pub fn bollard() -> RawMesh {
     mesh(|m| {
         block(m, "stone", V(0.585, 0.56, 0.585), 0.05, 34, 21, 0.9, |p| p + Vec3::Y * 0.56);
         block(m, "stone", V(0.55, 0.09, 0.55), 0.05, 30, 23, 0.9, |p| p + Vec3::Y * 1.21);
     })
 }
-/// Stein zum Schieben, mit Bändern aus Metall und einem Zeichen, das leuchten kann
 pub fn stone() -> RawMesh {
     mesh(|m| {
         block(m, "block", V(0.50, 0.47, 0.50), 0.06, 40, 31, 0.5, |p| p + Vec3::Y * 0.49);
@@ -41,7 +37,6 @@ pub fn stone() -> RawMesh {
         }
     })
 }
-/// Platte, auf die ein Stein gehört
 pub fn socket() -> RawMesh {
     mesh(|m| {
         slab(m, "brass", V(0.0, 0.006, 0.0), V(0.50, 0.012, 0.50), 0.006);
@@ -49,7 +44,6 @@ pub fn socket() -> RawMesh {
         ring(m, "rune", V(0.0, 0.022, 0.0), Vec3::Y, 0.24, 0.014, 48);
     })
 }
-/// Spiegel auf einem Schlitten. Er steht schräg: Licht von −x geht nach −z
 pub fn mirror() -> RawMesh {
     mesh(|m| {
         tube(m, "brass", V(0.0, 0.0, 0.0), V(0.0, 0.10, 0.0), 0.50, 0.46, 48);
@@ -63,7 +57,6 @@ pub fn mirror() -> RawMesh {
         }
     })
 }
-/// Lichtquelle, strahlt nach −z
 pub fn source() -> RawMesh {
     mesh(|m| {
         block(m, "stone", V(0.44, 0.20, 0.44), 0.04, 26, 41, 0.8, |p| p + Vec3::Y * 0.20);
@@ -73,7 +66,6 @@ pub fn source() -> RawMesh {
         tube(m, "light", V(0.0, 0.56, -0.39), V(0.0, 0.56, -0.415), 0.19, 0.18, 36);
     })
 }
-/// Sockel, auf dem der Kristall schwebt, der das Licht empfängt
 pub fn altar() -> RawMesh {
     mesh(|m| {
         block(m, "stone", V(0.42, 0.10, 0.42), 0.04, 26, 51, 0.8, |p| p + Vec3::Y * 0.10);
@@ -81,7 +73,6 @@ pub fn altar() -> RawMesh {
         ring(m, "brass", V(0.0, 0.27, 0.0), Vec3::Y, 0.21, 0.022, 40);
     })
 }
-/// Lichtstrahl, 1 m entlang −z, Mitte des Anfangs bei 0
 pub fn beam() -> RawMesh {
     mesh(|m| tube(m, "light", Vec3::ZERO, V(0.0, 0.0, -1.0), 0.022, 0.022, 12))
 }

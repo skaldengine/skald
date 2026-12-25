@@ -1,4 +1,3 @@
-//! Lage eines Prefabs in der Welt: Orte wandern und drehen sich mit ihm, Maße wachsen.
 use super::{EntityDesc, PrefabDesc, Scale, quat_deg};
 use glam::{EulerRot, Quat, Vec2, Vec3, Vec3Swizzles};
 use skald_render::WaterDesc;
@@ -16,13 +15,11 @@ impl Spot {
     pub fn point(&self, p: Vec3) -> Vec3 {
         self.pos + self.rot * (p * self.scale)
     }
-    /// In der Ebene, nur um die Senkrechte gedreht
     pub fn flat(&self, p: Vec2) -> Vec2 {
         let q = Quat::from_rotation_y(self.deg[0].to_radians()) * Vec3::new(p.x, 0.0, p.y);
         self.pos.xz() + q.xz() * self.scale
     }
     pub fn turn(&self, r: [f32; 3]) -> [f32; 3] {
-        // Um die Senkrechte gedreht bleibt jede Zahl genau, wie sie im Text steht
         if self.deg[1] == 0.0 && self.deg[2] == 0.0 {
             return [r[0] + self.deg[0], r[1], r[2]];
         }
@@ -36,7 +33,6 @@ impl Spot {
             Scale::Each(s) => Scale::Each(s.map(|s| s * self.scale)),
         }
     }
-    /// Kanten in x und z von etwas, das immer gerade in der Welt liegt: Eine Vierteldrehung vertauscht sie
     fn sides(&self, [x, z]: [f32; 2]) -> [f32; 2] {
         let quarter = (self.deg[0] / 90.0).round();
         let across = (self.deg[0] - quarter * 90.0).abs() < 1.0 && quarter as i32 % 2 != 0;
@@ -65,7 +61,6 @@ impl Spot {
     }
 }
 impl EntityDesc {
-    /// Orte in der Welt, die ein Ding nennt, ohne dort zu stehen: das Ziel seiner Lampe, das andere Ende seines Seils
     pub(super) fn aims(&mut self) -> impl Iterator<Item = &mut Vec3> {
         let light = self.light.iter_mut().filter_map(|l| l.target.as_mut());
         light.chain(self.rope.iter_mut().filter_map(|r| r.end.as_mut()))
@@ -111,7 +106,6 @@ mod tests {
         let d = PrefabDesc { prefab: "camp".into(), name: String::new(), pos, rot, scale: 2.0, ground: true };
         s.put(&camp(), &d, None);
         assert!(s.settle(|x, _| x));
-        // Der Boden ist bei x = 10 zehn Meter hoch. x zeigt nach der Drehung nach -z, z nach x
         let x = Vec3::new(10.0, 11.0, -2.0);
         let e = &s.entity[0];
         assert!(near(e.light.as_ref().unwrap().target.unwrap(), x) && near(s.light[0].target.unwrap(), x));
@@ -124,7 +118,6 @@ mod tests {
         assert!(near(Vec3::new(cx, 0.0, cz), Vec3::new(10.0, 0.0, -2.0)) && sim.size == Some([2.0, 4.0]));
         assert_eq!(s.mist[0].rot, [100.0, 0.0, 0.0]);
         assert_eq!([s.cloth[0].pos.y, s.volume[0].pos.y], [11.0; 2]);
-        // Ein Ende an einem Ding zählt in dessen Achsen, das freie steht in der Welt
         assert!(near(s.rope[0].from, Vec3::X * 2.0) && near(s.rope[0].to, x), "{:?}", s.rope[0]);
     }
 }

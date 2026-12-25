@@ -1,5 +1,3 @@
-//! Eine Datei mit Dingen lesen: die Szene selbst, einen Teil aus ihrem Ordner oder ein Prefab. Jedes Ding merkt sich,
-//! aus welcher Zeile es stammt, und Fehler nennen Datei und Zeile.
 use super::{EntityDesc, Origin, PlaceDesc, SceneDesc, ThingKind, prefab::Prefabs};
 use anyhow::{Result, anyhow, bail, ensure};
 use serde::de::DeserializeOwned;
@@ -9,10 +7,8 @@ use toml::{
     de::{DeTable, DeValue, ValueDeserializer},
 };
 
-/// Schlüssel, die nur der Ordnung dienen. Die Welt kennt sie nicht.
 const GROUP: &str = "group";
 
-/// Änderungen an Dingen eines Prefabs, nach Namen
 #[derive(Default)]
 pub(super) struct Changes<'t> {
     pub set: BTreeMap<String, DeTable<'t>>,
@@ -24,11 +20,9 @@ impl Changes<'_> {
     }
 }
 
-/// Text einer Datei, mit Namen für Meldungen
 pub(super) struct File<'t> {
     pub name: Arc<str>,
     text: &'t str,
-    /// Anfang jeder Zeile
     starts: Vec<usize>,
 }
 impl<'t> File<'t> {
@@ -46,7 +40,6 @@ impl<'t> File<'t> {
     pub fn table(&self) -> Result<DeTable<'t>> {
         DeTable::parse(self.text).map(|t| t.into_inner()).map_err(|e| self.error(e))
     }
-    /// Rest der Datei, nachdem alle Dinge herausgenommen sind
     pub fn rest<T: DeserializeOwned>(&self, t: DeTable<'t>) -> Result<T> {
         self.typed(Spanned::new(0..0, DeValue::Table(t)))
     }
@@ -55,14 +48,11 @@ impl<'t> File<'t> {
     }
 }
 
-/// Ein Ding, wie es in der Datei steht
 struct Item<'t> {
     at: std::ops::Range<usize>,
     table: DeTable<'t>,
-    /// Nur zum Finden, für Arten ohne eigenen Namen
     name: String,
     origin: Origin,
-    /// Hat ein `[[prefab]]` etwas daran geändert? Dann passt die Stelle eines Fehlers nicht zur Datei
     changed: bool,
 }
 impl<'t> Item<'t> {
@@ -71,10 +61,8 @@ impl<'t> Item<'t> {
         let s = v.get_ref().as_str().map(String::from);
         s.map(Some).ok_or_else(|| anyhow!("{}: {key} has to be a text", self.origin))
     }
-    /// Der Text von `rows` und die Zeile der Datei, in der er beginnt
     fn rows(&mut self, f: &File) -> Result<Option<(String, u32)>> {
         let start = self.table.get("rows").map_or(0, |r| r.span().start);
-        // Der Umbruch gleich hinter `"""` zählt nicht zum Text
         let raw = f.text.get(start..).unwrap_or_default();
         let skip = ["\"\"\"\n", "\"\"\"\r\n", "'''\n", "'''\r\n"].iter().any(|q| raw.starts_with(q));
         Ok(self.text("rows")?.map(|t| (t, f.line(start) + skip as u32)))
@@ -96,7 +84,6 @@ impl<'t> Item<'t> {
     }
 }
 
-/// Alle Dinge aus `t` nehmen und an `out` anhängen. Was übrig bleibt, gehört nicht zu ihnen.
 pub(super) fn things<'t>(
     f: &File<'t>,
     t: &mut DeTable<'t>,
@@ -146,7 +133,6 @@ pub(super) fn things<'t>(
         None => Ok(()),
     }
 }
-/// Ein Ding verstehen
 fn take(f: &File, mut i: Item, out: &mut SceneDesc, pre: &mut Prefabs) -> Result<()> {
     match i.origin.kind {
         ThingKind::Entity => {
@@ -211,7 +197,6 @@ fn take(f: &File, mut i: Item, out: &mut SceneDesc, pre: &mut Prefabs) -> Result
     }
     Ok(())
 }
-/// `set.lamp.light.power = 3` und `without = ["chimney"]`
 fn changes<'t>(
     at: &Origin,
     set: Option<Spanned<DeValue<'t>>>,
@@ -238,7 +223,6 @@ fn changes<'t>(
     ensure!(!c.set.contains_key(""), "{at}: set needs the name of a thing");
     Ok(c)
 }
-/// Werte darüberlegen, Tabellen Schlüssel für Schlüssel
 fn merge<'t>(to: &mut DeTable<'t>, from: DeTable<'t>) {
     for (k, v) in from {
         let same = to.get_mut(k.get_ref().as_ref());

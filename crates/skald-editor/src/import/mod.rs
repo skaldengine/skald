@@ -1,6 +1,3 @@
-//! Modelle, Figuren und Bewegungen aus anderen Programmen holen: ins Fenster ziehen oder aussuchen. Die Arbeit macht
-//! `skald import` in einem eigenen Prozess, eine Datei nach der anderen. Was es schreibt, sieht der Editor von selbst.
-//! Dinge vom Lager (`skald model new`) gehen denselben Weg.
 mod pick;
 mod stock;
 
@@ -31,11 +28,9 @@ pub const ACTIONS: &[Action] = &[
     .menu("Create"),
 ];
 
-/// Ein Auftrag: wie er heißt und was hinter `skald` steht
 struct Task {
     name: String,
     args: Vec<String>,
-    /// Vom Lager gemacht, nicht aus einer Datei geholt
     made: bool,
 }
 #[derive(Default)]
@@ -44,15 +39,12 @@ pub struct Import {
     now: Option<(Task, Job)>,
     pick: Option<Pick>,
     stock: Option<Stock>,
-    /// Zuletzt besuchter Ordner
     last: Option<std::path::PathBuf>,
 }
-/// Kann `skald import` damit etwas anfangen? Ordner gehen immer
 pub fn known(p: &Path) -> bool {
     let end = p.extension().map(|e| e.to_string_lossy().to_lowercase()).unwrap_or_default();
     skald_read::MODELS.iter().chain(&skald_read::SCENES).chain(&skald_read::MOTIONS).any(|e| *e == end)
 }
-/// Einzelne Angaben. In Anführungszeichen darf eine Leerzeichen haben, etwa ein Pfad
 fn words(s: &str) -> Vec<String> {
     let (mut out, mut quoted, mut open) = (vec![], false, false);
     for c in s.chars() {
@@ -74,7 +66,6 @@ fn words(s: &str) -> Vec<String> {
 fn short(p: &str) -> String {
     Path::new(p).file_name().map_or(p.into(), |n| n.to_string_lossy().into_owned())
 }
-/// Fenster oben in der Mitte, über allem anderen
 fn window<T>(ctx: &Context, id: &'static str, add: impl FnOnce(&mut Ui) -> T) -> T {
     let area = egui::Area::new(Id::unique(id)).order(Order::Foreground).anchor(Align2::CENTER_TOP, vec2(0.0, 90.0));
     area.show(ctx, |ui| {
@@ -88,12 +79,10 @@ fn field(t: &mut String) -> TextEdit<'_> {
     TextEdit::singleline(t).desired_width(f32::INFINITY).margin(Margin::symmetric(8, 5))
 }
 impl Import {
-    /// Sucht gerade jemand etwas aus?
     pub fn open(&self) -> bool {
         self.pick.is_some() || self.stock.is_some()
     }
     fn add(&mut self, p: &Path, options: &str) {
-        // Eine Datei darf auch wie eine Angabe heißen, ihr Weg ist aber immer ganz
         let file = p.to_string_lossy().into_owned();
         let name = short(&file);
         let args = ["import".into(), file].into_iter().chain(words(options)).collect();
@@ -101,7 +90,6 @@ impl Import {
     }
 }
 
-/// In jedem Fenster: was hineingezogen wurde
 pub fn drops(ctx: &Context, cx: &mut Cx) {
     let (over, dropped) = ctx.input(|i| (!i.raw.hovered_files.is_empty(), i.raw.dropped_files.clone()));
     if over {
@@ -125,7 +113,6 @@ pub fn drops(ctx: &Context, cx: &mut Cx) {
         }
     }
 }
-/// Einmal je Bild im Hauptfenster
 pub fn step(ctx: &Context, cx: &mut Cx) {
     pick::ui(ctx, cx);
     stock::ui(ctx, cx);
@@ -152,7 +139,6 @@ pub fn step(ctx: &Context, cx: &mut Cx) {
         Err(e) => cx.ed.toasts.add(Tone::Bad, format!("{} could not be started: {e:#}", o.name)),
     }
 }
-/// Das neue Ding steht gleich in der Bibliothek, bereit zum Hineinziehen
 fn made(cx: &mut Cx, name: &str, good: bool, out: &str) {
     if good {
         cx.ed.toasts.add(Tone::Good, format!("Made {name}. Drag it from the files into the scene"));
@@ -165,7 +151,6 @@ fn made(cx: &mut Cx, name: &str, good: bool, out: &str) {
     post(Level::Error, text.clone());
     cx.ed.toasts.add(Tone::Bad, text);
 }
-/// Alles steht in der Konsole, das Wichtigste kurz im Bild
 fn told(cx: &mut Cx, name: &str, good: bool, out: &str) {
     let lines: Vec<&str> = out.lines().map(str::trim_end).filter(|l| !l.is_empty()).collect();
     for l in &lines {
@@ -174,7 +159,6 @@ fn told(cx: &mut Cx, name: &str, good: bool, out: &str) {
     }
     let notes = lines.iter().filter(|l| l.trim_start().starts_with("Note:")).count();
     let last = lines.last().copied().unwrap_or("no reason given");
-    // Bei einem Ordner kam vielleicht das meiste trotzdem an
     let some = lines.iter().rfind(|l| l.starts_with("Imported "));
     let (tone, text) = match (good, notes) {
         (false, _) if some.is_some() => (Tone::Bad, format!("{}. The console says why", some.unwrap_or(&""))),

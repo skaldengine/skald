@@ -1,8 +1,6 @@
-// Scharf zwischen Bildpunkten lesen.
 #pragma once
 #include "common.slang"
 
-/// Catmull-Rom mit fünf Zugriffen: Das alte Bild bleibt beim Verschieben scharf
 float4 bicubic(Texture2D<float4> t, float2 uv, float2 size) {
     float2 p = uv * size, c = floor(p - .5) + .5, f = p - c;
     float2 w0 = f * (-.5 + f * (1 - .5 * f));

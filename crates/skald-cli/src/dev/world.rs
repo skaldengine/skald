@@ -1,4 +1,3 @@
-//! Die Welt nach einer Änderung neu aufbauen und bis zum selben Moment nachspielen.
 use super::Dev;
 use crate::{engine::idle, session::Session};
 use anyhow::Result;
@@ -6,14 +5,12 @@ use skald_core::{script::Game, settings::Settings};
 use std::time::Duration;
 
 impl Dev {
-    /// Szene, Figuren und Skripte neu aufbauen und dieselben Eingaben bis zum selben Moment nachspielen.
     pub(super) fn world(&mut self, s: &mut Session) -> Result<()> {
         s.e.a.reread()?;
         let same_actions = options(s)?;
         s.e.a.refresh_words()?;
         let scene = s.e.game.world.borrow().scene_name.clone();
         if self.still {
-            // Der Editor führt seine Welt selbst nach
             return Ok(());
         }
         let models = s.e.a.all_models()?;
@@ -28,7 +25,6 @@ impl Dev {
             return s.e.replace(g);
         }
         if !same_actions {
-            // Die aufgezeichneten Tasten hießen anders
             let g = fresh(s, &scene)?;
             return s.e.replace(g);
         }
@@ -36,7 +32,6 @@ impl Dev {
         let g = match s.e.game.resimulate(&s.e.a, n, Duration::from_secs(5)) {
             Ok(g) => g,
             Err(e) => {
-                // Zu lang oder alte Eingaben passen nicht mehr: Szene frisch beginnen, wenn sie an sich läuft
                 let g = fresh(s, &scene)?;
                 if !format!("{e:#}").contains("takes longer than") {
                     return Err(e);
@@ -47,7 +42,6 @@ impl Dev {
         };
         s.e.replace(g)
     }
-    /// Eine Datei aus `sims/` ist anders: weiter wie nach einem geladenen Spielstand, mit den neuen Werten
     pub(super) fn sim(&mut self, s: &mut Session) -> Result<()> {
         if self.still || s.e.game.world.borrow().sim.is_none() {
             return self.world(s);
@@ -60,7 +54,6 @@ impl Dev {
         s.e.replace(g)
     }
 }
-/// `settings.toml` und `input.toml` des Spiels neu lesen. Rückgabe: es sind noch dieselben Handlungen
 fn options(s: &mut Session) -> Result<bool> {
     let mut new = Settings::new(&s.e.a)?;
     let old = &s.e.a.desk.settings;
@@ -69,15 +62,12 @@ fn options(s: &mut Session) -> Result<bool> {
     s.e.a.desk.settings = new;
     Ok(same)
 }
-/// Neues Spiel mit demselben Spielstand, eine halbe Sekunde weit gerechnet
 fn fresh(s: &Session, scene: &str) -> Result<Game> {
     s.e.game.script.settle()?;
     let store = {
         let mut w = s.e.game.world.borrow_mut();
-        // Eine Stadt, die Stunden gewachsen ist, fängt nicht von vorn an
         let keep = w.sim.is_some();
         let mut store = w.kept(keep);
-        // Himmel und Wetter gelten so, wie sie jetzt in der Datei stehen
         if let Some(h) = store.get_mut("_here").and_then(|h| h.as_object_mut()) {
             h.retain(|k, _| !["sky", "weather", "fire"].contains(&k.as_str()));
         }

@@ -1,4 +1,3 @@
-//! Was man mit Dateien und Tabellen tut: anlegen, umbenennen, verdoppeln, verschieben, löschen.
 use super::{
     figure, kinds,
     list::{self, Entry, full, quoted},
@@ -15,13 +14,11 @@ use anyhow::{Context, Result, ensure};
 use egui::Ui;
 use skald_edit::{Info, Project, ThingId, Value, json};
 
-/// Steht das Stück in doppelten Klammern? `[[pair."boot/stone"]]` ist nur eine Tabelle voller Listen
 pub fn is_list(p: &Project, id: ThingId) -> bool {
     let t = p.source(id).unwrap_or_default();
     let head = t.lines().find(|l| said::header(l).is_some()).map(str::trim).unwrap_or_default();
     head.starts_with("[[") && said::header(head).is_some_and(|h| list::rest(h).is_empty())
 }
-/// `characters/wolf`
 pub fn create(cx: &mut Cx, name: &str) {
     let name = name.trim().trim_end_matches(".toml").replace('\\', "/").replace(' ', "_");
     let good = |c: char| c.is_alphanumeric() || "_-/".contains(c);
@@ -35,7 +32,6 @@ pub fn create(cx: &mut Cx, name: &str) {
         cx.ed.open_data(&file);
     }
 }
-/// Knopf mit allem, was in dieser Datei stehen darf
 pub fn add(ui: &mut Ui, cx: &mut Cx, kind: &'static kinds::Kind) {
     let file = cx.ed.data.file.clone();
     let menu = ui.menu_button(icons::PLUS, |ui| {
@@ -84,7 +80,6 @@ fn add_named(cx: &mut Cx, name: &str) {
         insert(cx, &full(key.trim_end_matches(['*', '.']), &quoted(name)), false, v);
     }
 }
-/// Eine neue Tabelle beginnt mit dem, woran man sie erkennt, oder mit ihrem ersten Wert
 fn first(at: &str, name: &str) -> Value {
     let all = words::table(at);
     let mut v = json!({});
@@ -93,7 +88,6 @@ fn first(at: &str, name: &str) -> Value {
             v[&w.key] = json!(if name.is_empty() { "new" } else { name });
         }
     }
-    // Eine Art muss dastehen, welche, wählt man danach
     all.iter().filter(|w| w.need && !w.choice.is_empty()).for_each(|w| v[&w.key] = json!(w.choice[0]));
     let empty = v.as_object().is_some_and(|o| o.is_empty());
     if let Some(w) = all.iter().find(|w| empty && !w.default.is_null()) {
@@ -108,7 +102,6 @@ fn insert(cx: &mut Cx, key: &str, list: bool, v: Value) {
         cx.ed.data.pick = Some((id, below));
     }
 }
-/// Eine neue Tabelle `[key]`. `[bus.*]` kommt zu den anderen `[bus.…]`
 pub fn put(p: &mut Project, file: &str, key: &str, list: bool, v: Value) -> Result<ThingId> {
     ensure!(!key.is_empty(), "a table needs a name");
     let below = list::rest(key);
@@ -119,13 +112,11 @@ pub fn put(p: &mut Project, file: &str, key: &str, list: bool, v: Value) -> Resu
     ensure!(p.get(t, below).is_none(), "{key} already exists");
     let old = p.source(t).unwrap_or_default();
     let gap = if old.ends_with('\n') { "" } else { "\n" };
-    // Als Text, damit es wie die anderen eine eigene Überschrift bekommt
     p.set_source(t, &format!("{old}{gap}[{key}]\n"))?;
     let all = v.as_object().into_iter().flatten();
     all.into_iter().try_for_each(|(k, v)| p.set(t, &full(below, &quoted(k)), v.clone()))?;
     Ok(t)
 }
-/// Verdoppeln, umbenennen, verschieben, löschen. Die Leiste füllt sich von rechts
 pub fn tools(ui: &mut Ui, cx: &mut Cx, all: &[Entry], e: &Entry, i: &Info) {
     if i.key.is_empty() {
         return;
@@ -155,7 +146,6 @@ pub fn tools(ui: &mut Ui, cx: &mut Cx, all: &[Entry], e: &Entry, i: &Info) {
     if at + 1 < same.len() && widgets::mini(ui, icons::ARROW_DOWN, "Later").clicked() {
         to = Some((e.id, same[at + 1]));
     }
-    // Nach vorn heißt: Der davor kommt dahinter
     if at > 0 && widgets::mini(ui, icons::ARROW_UP, "Earlier").clicked() {
         to = Some((same[at - 1], e.id));
     }
@@ -205,7 +195,6 @@ fn rename(cx: &mut Cx, to: &str) {
         ensure!(!taken, "{to} already exists");
         headers(p, id, &old, &new)?;
         if !whole && p.get(id, &to).is_none() {
-            // Es steht als `music = { … }` in der Tabelle
             let v = p.get(id, &at).context("the table is gone")?;
             p.set(id, &to, v)?;
             p.unset(id, &at)?;
@@ -216,7 +205,6 @@ fn rename(cx: &mut Cx, to: &str) {
         cx.ed.data.pick = Some((id, to));
     }
 }
-/// Überschriften `[old]` und `[old.…]` heißen danach `new`
 fn headers(p: &mut Project, id: ThingId, old: &str, new: &str) -> Result<()> {
     let text = p.source(id).unwrap_or_default();
     let line = |l: &str| match said::header(l) {
@@ -227,7 +215,6 @@ fn headers(p: &mut Project, id: ThingId, old: &str, new: &str) -> Result<()> {
     };
     p.set_source(id, &text.split_inclusive('\n').map(line).collect::<String>())
 }
-/// `speed = 4.5` in die offene Tabelle
 pub fn value(cx: &mut Cx, t: &str) {
     let Some((id, at)) = cx.ed.data.pick.clone() else { return };
     let (k, v) = t.split_once('=').unwrap_or((t, "0"));
@@ -237,7 +224,6 @@ pub fn value(cx: &mut Cx, t: &str) {
         p.set(id, &k, typed(v.trim()))
     });
 }
-/// Je Liste von Tabellen ein Knopf für einen Eintrag mehr. Er beginnt wie der letzte
 pub fn lists(ui: &mut Ui, cx: &mut Cx, e: &Entry) {
     let v = values(&cx.ed.docs.p, e);
     let table = |v: &Value| v.as_array().is_some_and(|a| !a.is_empty() && a.iter().all(|v| v.is_object()));
@@ -258,7 +244,6 @@ pub fn lists(ui: &mut Ui, cx: &mut Cx, e: &Entry) {
         cx.ed.edit(&format!("Add to {k}"), |p| p.insert_table(e.id, &k, n, v));
     }
 }
-/// Dieselbe Datei in dem Bereich, der für sie gemacht ist
 pub fn elsewhere(cx: &mut Cx, own: &str, file: &str, e: &Entry) {
     let ed = &mut *cx.ed;
     match own {

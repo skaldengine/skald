@@ -1,5 +1,3 @@
-"""Schal, Kopf, Augen und Kapuze"""
-
 import numpy as np
 
 from figure import mirror, part, plate, solid
@@ -138,7 +136,6 @@ def kapuze():
         C[:, 1] = st(0.55, 0.95, N[:, 1] + noise(P, 18, 3, seed=5) * 0.5) * 0.55
 
     def wt(P):
-        # Kapuze folgt dem Kopf weich: Drehung verteilt sich über den ganzen Hals
         n = len(P)
         one = lambda b: (
             np.tile(np.array([R.i[b], 0, 0, 0], np.uint8), (n, 1)),
