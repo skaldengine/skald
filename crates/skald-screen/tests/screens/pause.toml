@@ -1,0 +1,84 @@
+[screen]
+modal = true
+pause = true
+dim = 0.55
+rise = 18
+order = 20
+margin = 24
+closed = "resumed"
+
+[[block]]
+name = "pause"
+kind = "panel"
+w = 420
+pad = [34, 40]
+gap = 12
+color = "text"
+narrow = { w = "grow", pad = 16 }
+
+[[block]]
+name = "pause/title"
+kind = "text"
+text = "Paused"
+style = "title"
+w = "grow"
+align = "center"
+
+[[block]]
+name = "pause/resume"
+kind = "button"
+text = "Continue"
+on = "close"
+w = "grow"
+first = true
+enter = { x = -40, time = 0.3 }
+
+[[block]]
+name = "pause/volume"
+kind = "button"
+turned = "volume"
+focused = "heard"
+w = "grow"
+gap = 16
+
+[[block]]
+name = "pause/volume/word"
+kind = "text"
+text = "Volume"
+style = "small"
+w = "grow"
+
+[[block]]
+name = "pause/volume/bar"
+kind = "bar"
+w = 160
+value = "{volume}"
+narrow = { w = 80 }
+
+[[block]]
+name = "pause/settings"
+kind = "button"
+text = "Settings"
+on = "settings"
+w = "grow"
+enter = { x = -40, time = 0.3, delay = 0.05 }
+
+[[block]]
+name = "pause/quit"
+kind = "button"
+text = "Quit"
+on = "quit"
+w = "grow"
+line = "bad 0.5"
+focus = { fill = "bad 0.2", line = "bad", scale = 1.03 }
+
+[[block]]
+name = "pause/keys"
+kind = "hint"
+action = "menu_ok"
+text = "Choose"
+style = "caption"
+at = "center"
+
+[preview]
+volume = 0.7

@@ -1,0 +1,159 @@
+[screen]
+modal = true
+margin = 20
+page = "turn"
+back = "leave"
+
+[[block]]
+name = "chest"
+kind = "column"
+box = "page"
+w = 900
+pad = [32, 46]
+gap = 18
+color = "text"
+narrow = { w = "grow", pad = 14 }
+
+[[block]]
+name = "chest/head"
+kind = "row"
+w = "grow"
+gap = 12
+align = "center"
+
+[[block]]
+name = "chest/head/sign"
+kind = "icon"
+icon = "bag"
+size = 28
+color = "accent"
+
+[[block]]
+name = "chest/head/title"
+kind = "text"
+text = "{owner}'s chest"
+style = "heading"
+w = "grow"
+
+[[block]]
+name = "chest/picture"
+kind = "stack"
+w = "grow"
+h = 90
+back = "wood"
+slice = 12
+tint = [1, 1, 1, 0.5]
+when = "{painted}"
+
+[[block]]
+name = "chest/picture/lid"
+kind = "image"
+image = "lid"
+h = 60
+at = "center"
+valign = "center"
+
+[[block]]
+name = "chest/picture/dust"
+kind = "custom"
+draw = "dust"
+w = 120
+h = 12
+left = 8
+top = 70
+
+[[block]]
+name = "chest/things"
+kind = "scroll"
+w = "grow"
+h = 240
+
+[[block]]
+name = "chest/things/all"
+kind = "list"
+each = "things"
+w = "grow"
+gap = 8
+
+[[block]]
+name = "chest/things/all/thing"
+kind = "button"
+on = "take"
+more = "look"
+other = "drop"
+w = "grow"
+gap = 14
+stay = true
+disabled = "{locked}"
+
+[[block]]
+name = "chest/things/all/thing/title"
+kind = "text"
+text = "{title}"
+w = "grow"
+
+[[block]]
+name = "chest/things/all/thing/count"
+kind = "text"
+text = "×{count}"
+style = "small"
+wrap = false
+when = "{many}"
+
+[[block]]
+name = "chest/note"
+kind = "slot"
+make = "note"
+w = "grow"
+
+[[block]]
+name = "chest/foot"
+kind = "row"
+w = "grow"
+gap = 28
+narrow = { kind = "column", gap = 8 }
+
+[[block]]
+name = "chest/foot/take"
+kind = "hint"
+action = "menu_ok"
+text = "Take"
+
+[[block]]
+name = "chest/foot/look"
+kind = "hint"
+action = "menu_more"
+text = "Look at"
+
+[preview]
+owner = "Runa"
+painted = true
+
+[[preview.things]]
+id = "rope"
+title = "Rope"
+many = true
+count = 3
+
+[[preview.things]]
+id = "key"
+title = "Rusty key"
+locked = true
+
+[[preview.things]]
+id = "lamp"
+title = "Oil lamp"
+
+[[preview.things]]
+id = "bread"
+title = "Bread"
+many = true
+count = 12
+
+[[preview.things]]
+id = "map"
+title = "Map of the gorge"
+
+[[preview.things]]
+id = "coat"
+title = "Warm coat"
