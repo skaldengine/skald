@@ -205,9 +205,36 @@ These are the passes in order. The names in the first column are the ones `skald
 
 Everything up to `particles` runs at the internal resolution, by default 67 % of the output per axis. The last passes run at full resolution.
 
-Three groups of images lie in the same memory, because no two are needed at the same time: the noisy light with the first half of `denoise`, the images of `water`, and depth of field with the glow of `post`. Each group begins with `cmd.anew(…)`, which says that the old content is worthless and waits until the group before is done (`targets.rs`, `Gpu::images_in_turn`). An image whose content the next frame reads must never go in there.
+Three groups of images lie in the same memory, because no two are needed at the same time: the noisy light with the first half of `denoise`, the images of `water`, and depth of field with the glow of `post`. Each group begins with `cmd.anew(…)`, which says that the old content is worthless and waits until the group before is done (`targets/mod.rs`, `Gpu::images_in_turn`). An image whose content the next frame reads must never go in there.
 
 `world (rt)` needs nothing that `select` to `materials` draw, so it runs at the same time on a second queue that can only compute, if the card has one. `light (rt)` waits for it. Models and textures are uploaded on another queue of that kind. For this a frame is recorded into several command buffers, and timeline semaphores say who waits for whom. With a single queue the same commands run one after the other. See [Work beside drawing](graphics-cards.md#work-beside-drawing).
+
+### Preparing and drawing
+
+`Renderer::record` has two halves. `frame/prepare.rs` brings scene, characters, scattered fields and lamps onto the card and hands over a `Ready`. `frame/draw/` turns it into a picture. What only rays need is kept apart, so that another way to draw can stand beside it:
+
+| | For every way to draw | Only for rays |
+|---|---|---|
+| Steps | `Common` in `frame/passes/common.rs`: choosing, geometry, sky, fog, water, glass, particles, everything after upscaling | `RayPasses` in `frame/passes/rays.rs`: acceleration structures, light, denoising, `composite`, hair, skin |
+| Images | `Inner` in `frame/targets/mod.rs`: depth, visibility, motion, the picture | `RayImages` in `frame/targets/rays.rs`: the G-buffer and all images of the light |
+| Order | `frame/draw/mod.rs`: `below`, then one way to draw, then `above` and `finish` | `frame/draw/rays.rs` |
+
+`Passes::rays` and `Inner::rays` are empty when nothing traces rays, and then none of it is allocated. `solid` in `sides.rs` decides which steps a renderer gets. A step that cannot work without the images of the rays takes them as an argument. One that only reads them if they are there asks `Inner::read`, which gives zeros otherwise.
+
+### The list of a frame
+
+The tests in `crates/skald-render/src/paper/` run the whole renderer without a graphics card. In place of the driver stands a card made of paper that only writes down what it is told: every pass, the images it draws into and every barrier, in order. `crates/skald-render/tests/frames/` holds the lists of a few frames, and a test fails when a frame asks for something else.
+
+If you meant to change a frame, the test prints a patch for `git apply`. Or write the lists anew and read the difference:
+
+```sh
+SKALD_FRAMES=new cargo test -p skald-render paper
+git diff crates/skald-render/tests/frames
+```
+
+With `SKALD_FRAMES_FULL=FOLDER` the tests also write everything they saw there, with push constants, addresses and stages of the barriers. Two versions of the engine whose folders are equal give the card the same commands. After a change of the size two buffers of equal size may swap their addresses by chance, then record once more. The list says nothing about what a shader computes, for that there is `skald compare`.
+
+### Rays
 
 Rays are traced with queries inside compute shaders. `bounce` in `trace.slang` is the one function for a ray that comes back with light, and `rt_rays.slang` holds the same pass as a ray tracing pipeline, for [cards where that is faster](graphics-cards.md#optional-features).
 

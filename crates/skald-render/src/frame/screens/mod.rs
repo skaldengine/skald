@@ -105,10 +105,14 @@ impl Screens {
         if draws && was.as_ref().is_none_or(|i| [i.w(), i.h()] != [w, h] || i.format != img.format) {
             *was = Some(cmd.gpu.image(&ImageDesc::d2("before screen", img.format, w, h).storage())?);
         }
-        let (depth, normals, t, lit) = (&x.t.depth[x.cur], &x.t.normal[x.cur], x.t, &x.t.work[1]);
+        let (depth, t, g) = (&x.t.depth[x.cur], x.t, x.t.read(x.cur));
         let things: Vec<u32> = x.v.instances.iter().take(MAX_INST as usize).map(known).collect();
         let list = if things.is_empty() { 0 } else { cmd.data(&things) };
-        cmd.sampled(&[&t.motion, &t.albedo, &t.material, &t.vis, depth, normals]).sampled(&lit.each_ref());
+        let mut read = vec![&t.motion];
+        read.extend(t.rays.iter().flat_map(|r| [&r.albedo, &r.material]));
+        read.extend([&t.vis, depth]);
+        read.extend(t.rays.iter().flat_map(|r| std::iter::once(&r.normal[x.cur]).chain(&r.work[1])));
+        cmd.sampled(&read);
         let push = |k: usize, s: &ScreenView| Push {
             f: x.f,
             expo: if after { 0 } else { x.expo },
@@ -117,10 +121,10 @@ impl Screens {
             image: img.tex,
             dest: img.rw[0],
             depth: depth.tex,
-            normals: normals.tex,
+            normals: g.normal,
             motion: t.motion.tex,
-            albedo: t.albedo.tex,
-            material: t.material.tex,
+            albedo: g.albedo,
+            material: g.material,
             vis: t.vis.tex,
             size: [w, h],
             row: x.looks[3] + k as u32,
@@ -128,9 +132,9 @@ impl Screens {
             count: things.len() as u32,
             flags: 0,
             mine: NONE,
-            sun: lit[2].tex,
-            around: lit[0].tex,
-            mirror: lit[1].tex,
+            sun: g.sun,
+            around: g.around,
+            mirror: g.mirror,
             turn: 0,
             turns: s.repeat.max(1),
         };

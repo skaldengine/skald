@@ -1,0 +1,507 @@
+frame 3
+== first queue
+[tracks+sky]
+  r16g16b16a16_sfloat 512x256 #1: read -> written
+  run 64x32x1 composite.slang:sky
+  r16g16b16a16_sfloat 512x256 #1: written -> copied to
+  r16g16b16a16_sfloat 512x256 #1 mip 0: copied to -> copied from
+  scale r16g16b16a16_sfloat 512x256 #1 into r16g16b16a16_sfloat 512x256 #1
+  r16g16b16a16_sfloat 512x256 #1 mip 0: copied from -> copied to
+  r16g16b16a16_sfloat 512x256 #1 mip 1: copied to -> copied from
+  scale r16g16b16a16_sfloat 512x256 #1 into r16g16b16a16_sfloat 512x256 #1
+  r16g16b16a16_sfloat 512x256 #1 mip 1: copied from -> copied to
+  r16g16b16a16_sfloat 512x256 #1 mip 2: copied to -> copied from
+  scale r16g16b16a16_sfloat 512x256 #1 into r16g16b16a16_sfloat 512x256 #1
+  r16g16b16a16_sfloat 512x256 #1 mip 2: copied from -> copied to
+  r16g16b16a16_sfloat 512x256 #1 mip 3: copied to -> copied from
+  scale r16g16b16a16_sfloat 512x256 #1 into r16g16b16a16_sfloat 512x256 #1
+  r16g16b16a16_sfloat 512x256 #1 mip 3: copied from -> copied to
+  r16g16b16a16_sfloat 512x256 #1 mip 4: copied to -> copied from
+  scale r16g16b16a16_sfloat 512x256 #1 into r16g16b16a16_sfloat 512x256 #1
+  r16g16b16a16_sfloat 512x256 #1 mip 4: copied from -> copied to
+  r16g16b16a16_sfloat 512x256 #1 mip 5: copied to -> copied from
+  scale r16g16b16a16_sfloat 512x256 #1 into r16g16b16a16_sfloat 512x256 #1
+  r16g16b16a16_sfloat 512x256 #1 mip 5: copied from -> copied to
+  r16g16b16a16_sfloat 512x256 #1 mip 6: copied to -> copied from
+  scale r16g16b16a16_sfloat 512x256 #1 into r16g16b16a16_sfloat 512x256 #1
+  r16g16b16a16_sfloat 512x256 #1 mip 6: copied from -> copied to
+[characters]
+[world (rt)]
+[light cache]
+  wait for buffers
+  r16g16b16a16_sfloat 512x256 #1: copied to -> read
+  fill 16 bytes
+  wait for buffers
+  run 4096x1x1 cache_list.slang:cache_list
+  wait for buffers
+  run 256x1x1 cache_update.slang:cache_update
+[light field]
+  wait for buffers
+  run 6x4x6 volume_update.slang:volume_update
+  wait for buffers
+  r16g16b16a16_sfloat 24x16x24 #1: read -> written
+  r16g16b16a16_sfloat 24x16x24 #2: read -> written
+  run 6x4x6 volume_update.slang:volume_show
+[select]
+  r16g16b16a16_sfloat 24x16x24 #1: written -> read
+  r16g16b16a16_sfloat 24x16x24 #2: written -> read
+  run 1x1x1 geometry.slang:reset
+  wait for buffers
+  run 1x1x1 geometry.slang:cull_things
+  wait for buffers
+  run counted geometry.slang:cull_nodes
+  wait for buffers
+  run counted geometry.slang:cull_clusters
+  wait for buffers
+  run counted geometry.slang:dice
+  run 1x1x1 geometry.slang:order_begin
+  wait for buffers
+  run counted geometry.slang:order_place
+[geometry]
+  wait for buffers
+  r32_uint 432x244 #1: read -> drawn
+  d32_sfloat 432x244 #1: read -> drawn
+  draw into r32_uint 432x244 #1 cleared, d32_sfloat 432x244 #1 cleared
+  draw meshes counted geometry.slang:ms + geometry.slang:fs
+  draw meshes counted geometry.slang:ms_cut + geometry.slang:fs_cut
+  draw meshes counted geometry.slang:ms_patch + geometry.slang:fs_patch
+  drawn
+[recheck]
+  d32_sfloat 432x244 #1: drawn -> read
+  r32_sfloat 256x128 #1: read -> written
+  run 32x16x1 hzb.slang:hzb
+  r32_sfloat 256x128 #1: written -> written
+  run 16x8x1 hzb.slang:hzb
+  r32_sfloat 256x128 #1: written -> written
+  run 8x4x1 hzb.slang:hzb
+  r32_sfloat 256x128 #1: written -> written
+  run 4x2x1 hzb.slang:hzb
+  r32_sfloat 256x128 #1: written -> written
+  run 2x1x1 hzb.slang:hzb
+  r32_sfloat 256x128 #1: written -> written
+  run 1x1x1 hzb.slang:hzb
+  r32_sfloat 256x128 #1: written -> written
+  run 1x1x1 hzb.slang:hzb
+  r32_sfloat 256x128 #1: written -> written
+  run 1x1x1 hzb.slang:hzb
+  r32_sfloat 256x128 #1: written -> written
+  run 1x1x1 hzb.slang:hzb
+  r32_sfloat 256x128 #1: written -> read
+  run counted geometry.slang:cull_things
+  run counted geometry.slang:cull_late
+  wait for buffers
+  run counted geometry.slang:cull_nodes
+  wait for buffers
+  run counted geometry.slang:cull_clusters
+  run counted geometry.slang:cull_again
+  wait for buffers
+  run counted geometry.slang:dice
+  wait for buffers
+  r32_uint 432x244 #1: drawn -> drawn
+  d32_sfloat 432x244 #1: read -> drawn
+  draw into r32_uint 432x244 #1, d32_sfloat 432x244 #1
+  draw meshes counted geometry.slang:ms + geometry.slang:fs
+  draw meshes counted geometry.slang:ms_cut + geometry.slang:fs_cut
+  draw meshes counted geometry.slang:ms_patch + geometry.slang:fs_patch
+  drawn
+  d32_sfloat 432x244 #1: drawn -> read
+  r32_sfloat 256x128 #1: read -> written
+  run 32x16x1 hzb.slang:hzb
+  r32_sfloat 256x128 #1: written -> written
+  run 16x8x1 hzb.slang:hzb
+  r32_sfloat 256x128 #1: written -> written
+  run 8x4x1 hzb.slang:hzb
+  r32_sfloat 256x128 #1: written -> written
+  run 4x2x1 hzb.slang:hzb
+  r32_sfloat 256x128 #1: written -> written
+  run 2x1x1 hzb.slang:hzb
+  r32_sfloat 256x128 #1: written -> written
+  run 1x1x1 hzb.slang:hzb
+  r32_sfloat 256x128 #1: written -> written
+  run 1x1x1 hzb.slang:hzb
+  r32_sfloat 256x128 #1: written -> written
+  run 1x1x1 hzb.slang:hzb
+  r32_sfloat 256x128 #1: written -> written
+  run 1x1x1 hzb.slang:hzb
+  r32_sfloat 256x128 #1: written -> written
+  run counted geometry.slang:gather
+  copy 1168 bytes
+[materials]
+  r32_uint 432x244 #1: drawn -> read
+  r8g8b8a8_srgb 432x244 #1: read -> written
+  r16g16b16a16_unorm 432x244 #1: read -> written
+  r8g8b8a8_unorm 432x244 #1: read -> written
+  r16g16_sfloat 432x244 #1: read -> written
+  b10g11r11_ufloat_pack32 432x244 #1: read -> written
+  run 54x31x1 geometry.slang:resolve
+[light (rt)]
+  r8g8b8a8_srgb 432x244 #1: written -> read
+  r16g16b16a16_unorm 432x244 #1: written -> read
+  r8g8b8a8_unorm 432x244 #1: written -> read
+  r16g16_sfloat 432x244 #1: written -> read
+  b10g11r11_ufloat_pack32 432x244 #1: written -> read
+  r32_sfloat 432x244 #1: written -> read
+  r16g16b16a16_sfloat 432x244 #1: empty -> written
+  r16g16b16a16_sfloat 432x244 #2: empty -> written
+  r16g16_sfloat 432x244 #2: empty -> written
+  run 54x31x1 rt_clear.slang:lighting_clear
+[denoise]
+  wait for buffers
+  r16g16b16a16_sfloat 432x244 #1: written -> read
+  r16g16b16a16_sfloat 432x244 #2: written -> read
+  r16g16_sfloat 432x244 #2: written -> read
+  r16g16b16a16_sfloat 432x244 #3: empty -> written
+  r16g16b16a16_sfloat 432x244 #4: empty -> written
+  r16g16_sfloat 432x244 #3: empty -> written
+  r8g8b8a8_unorm 432x244 #2: read -> written
+  run 54x31x1 denoise.slang:temporal
+  r8g8b8a8_unorm 432x244 #2: written -> read
+  r16g16b16a16_sfloat 432x244 #3: written -> read
+  r16g16b16a16_sfloat 432x244 #4: written -> read
+  r16g16_sfloat 432x244 #3: written -> read
+  r16g16b16a16_sfloat 432x244 #5: read -> written
+  r16g16b16a16_sfloat 432x244 #6: read -> written
+  r16g16_sfloat 432x244 #4: read -> written
+  run 54x31x1 denoise_near.slang:atrous_near
+  r16g16b16a16_sfloat 432x244 #5: written -> read
+  r16g16b16a16_sfloat 432x244 #6: written -> read
+  r16g16_sfloat 432x244 #4: written -> read
+  r16g16b16a16_sfloat 432x244 #7: read -> written
+  r16g16b16a16_sfloat 432x244 #8: read -> written
+  r16g16_sfloat 432x244 #5: read -> written
+  run 54x31x1 denoise.slang:atrous
+  r16g16b16a16_sfloat 432x244 #7: written -> read
+  r16g16b16a16_sfloat 432x244 #8: written -> read
+  r16g16_sfloat 432x244 #5: written -> read
+  r16g16b16a16_sfloat 432x244 #3: read -> written
+  r16g16b16a16_sfloat 432x244 #4: read -> written
+  r16g16_sfloat 432x244 #3: read -> written
+  run 54x31x1 denoise.slang:atrous
+  r16g16b16a16_sfloat 432x244 #3: written -> read
+  r16g16b16a16_sfloat 432x244 #4: written -> read
+  r16g16_sfloat 432x244 #3: written -> read
+  r16g16b16a16_sfloat 432x244 #7: read -> written
+  r16g16b16a16_sfloat 432x244 #8: read -> written
+  r16g16_sfloat 432x244 #5: read -> written
+  run 54x31x1 denoise.slang:atrous
+[glass light]
+  r16g16_sfloat 432x244 #5: written -> read
+  r8g8b8a8_unorm 432x244 #3: read -> written
+  run 54x31x1 glass.slang:tint
+[fog]
+  r8g8b8a8_unorm 432x244 #3: written -> read
+  r32_sfloat 256x128 #1: written -> read
+  r16g16b16a16_sfloat 160x90x72 #1: read -> written
+  run 40x23x18 composite.slang:fog_light
+  r16g16b16a16_sfloat 160x90x72 #1: written -> read
+  r16g16b16a16_sfloat 160x90x72 #2: read -> written
+  run 20x12x1 composite.slang:fog_sum
+[composite]
+  r16g16b16a16_sfloat 432x244 #7: written -> read
+  r16g16b16a16_sfloat 432x244 #8: written -> read
+  r16g16b16a16_sfloat 160x90x72 #2: written -> read
+  r16g16b16a16_sfloat 432x244 #9: read -> written
+  r16g16_sfloat 432x244 #1: read -> written
+  r8g8_unorm 432x244 #1: read -> written
+  run 54x31x1 composite.slang:composite
+[sprites]
+  r32_sfloat 432x244 #1: read -> written
+  run 54x31x1 bare.slang:bare
+  r16g16b16a16_sfloat 432x244 #9: written -> drawn
+  r8g8_unorm 432x244 #1: written -> drawn
+  r16g16_sfloat 432x244 #1: written -> drawn
+  d32_sfloat 432x244 #1: read -> drawn
+  draw into r16g16b16a16_sfloat 432x244 #9, r8g8_unorm 432x244 #1, r16g16_sfloat 432x244 #1, d32_sfloat 432x244 #1
+  draw 6x1 cards.slang:vs + cards.slang:fs
+  drawn
+  d32_sfloat 432x244 #1: drawn -> read
+  r16g16b16a16_sfloat 432x244 #9: drawn -> drawn
+  r8g8_unorm 432x244 #1: drawn -> drawn
+  draw into r16g16b16a16_sfloat 432x244 #9, r8g8_unorm 432x244 #1
+  draw 6x1 cards.slang:vs + cards.slang:add_fs
+  drawn
+[glass beams]
+  r16g16b16a16_sfloat 432x244 #9: drawn -> written
+  r16g16_sfloat 432x244 #1: drawn -> written
+  r8g8_unorm 432x244 #1: drawn -> written
+  run 13x13x1 glass.slang:trace_beams
+  wait for buffers
+  r16g16b16a16_sfloat 432x244 #9: written -> drawn
+  draw into r16g16b16a16_sfloat 432x244 #9
+  draw 55296x1 glass_net.slang:beams_vs + glass_net.slang:beams_fs
+  drawn
+[glass find]
+  wait for buffers
+  r8_unorm 432x244 #1: read -> written
+  copy 16 bytes
+  wait for buffers
+  r32_sfloat 432x244 #2: read -> written
+  run 54x31x1 glass.slang:find
+[flow]
+  wait for buffers
+  r32_sfloat 432x244 #2: written -> read
+  run 11x7x1 flow_walls.slang:flow_scan
+  wait for buffers
+  run 7x7x1 flow_walls.slang:flow_scan
+  wait for buffers
+  run 7x11x1 flow_walls.slang:flow_scan
+  wait for buffers
+  run 14x21x14 flow_walls.slang:flow_doors
+  wait for buffers
+  r16g16b16a16_sfloat 56x84x56 #1: read -> written
+  r16g16b16a16_sfloat 56x84x56 #2: read -> written
+  run 14x21x14 flow_move.slang:flow_move
+  wait for buffers
+  r16g16b16a16_sfloat 56x84x56 #1: written -> read
+  r16g16b16a16_sfloat 56x84x56 #3: read -> written
+  run 14x21x14 flow_force.slang:flow_spin
+  wait for buffers
+  r16g16b16a16_sfloat 56x84x56 #3: written -> read
+  r16g16b16a16_sfloat 56x84x56 #2: written -> read
+  r16g16b16a16_sfloat 56x84x56 #4: read -> written
+  run 14x21x14 flow_force.slang:flow_push
+  wait for buffers
+  r16g16b16a16_sfloat 56x84x56 #4: written -> read
+  run 14x21x14 flow_force.slang:flow_gap
+  wait for buffers
+  run 7x21x14 flow_press.slang:flow_press
+  wait for buffers
+  run 7x21x14 flow_press.slang:flow_press
+  wait for buffers
+  run 7x21x14 flow_press.slang:flow_press
+  wait for buffers
+  run 7x21x14 flow_press.slang:flow_press
+  wait for buffers
+  run 7x21x14 flow_press.slang:flow_press
+  wait for buffers
+  run 7x21x14 flow_press.slang:flow_press
+  wait for buffers
+  run 7x21x14 flow_press.slang:flow_press
+  wait for buffers
+  run 7x21x14 flow_press.slang:flow_press
+  wait for buffers
+  run 7x21x14 flow_press.slang:flow_press
+  wait for buffers
+  run 7x21x14 flow_press.slang:flow_press
+  wait for buffers
+  run 7x21x14 flow_press.slang:flow_press
+  wait for buffers
+  run 7x21x14 flow_press.slang:flow_press
+  wait for buffers
+  run 7x21x14 flow_press.slang:flow_press
+  wait for buffers
+  run 7x21x14 flow_press.slang:flow_press
+  wait for buffers
+  run 7x21x14 flow_press.slang:flow_press
+  wait for buffers
+  run 7x21x14 flow_press.slang:flow_press
+  wait for buffers
+  run 7x21x14 flow_press.slang:flow_press
+  wait for buffers
+  run 7x21x14 flow_press.slang:flow_press
+  wait for buffers
+  run 7x21x14 flow_press.slang:flow_press
+  wait for buffers
+  run 7x21x14 flow_press.slang:flow_press
+  wait for buffers
+  run 7x21x14 flow_press.slang:flow_press
+  wait for buffers
+  run 7x21x14 flow_press.slang:flow_press
+  wait for buffers
+  run 7x21x14 flow_press.slang:flow_press
+  wait for buffers
+  run 7x21x14 flow_press.slang:flow_press
+  wait for buffers
+  r16g16b16a16_sfloat 56x84x56 #1: read -> written
+  run 14x21x14 flow_press.slang:flow_settle
+  wait for buffers
+  r16g16b16a16_sfloat 28x42x28 #1: read -> written
+  run 7x11x7 flow_light.slang:flow_light
+[effects]
+  wait for buffers
+  r16g16b16a16_sfloat 56x84x56 #1: written -> read
+  r16g16b16a16_sfloat 28x42x28 #1: written -> read
+  run 1x1x1 effects.slang:fx_begin
+  wait for buffers
+  run counted effects.slang:fx_step
+  wait for buffers
+  run 2x1x1 effects.slang:fx_spawn
+  wait for buffers
+  run 1x1x1 effects.slang:fx_more
+  wait for buffers
+  run counted effects.slang:fx_children
+  wait for buffers
+  fill 4096 bytes
+  fill 3145728 bytes
+  run 1x1x1 effects.slang:fx_sort
+  wait for buffers
+  run counted effects.slang:fx_count
+  wait for buffers
+  run 1x1x1 effects.slang:fx_sum
+  wait for buffers
+  run counted effects.slang:fx_place
+  run counted effects.slang:fx_cast
+  wait for buffers
+  run counted effects.slang:fx_light
+[volumes]
+  wait for buffers
+  r8g8b8a8_unorm 32x40x256 #1: read -> written
+  run 8x10x8 effect_volume.slang:vol_light
+[smoke]
+  wait for buffers
+  r8g8b8a8_unorm 32x40x256 #1: written -> read
+  r16g16b16a16_sfloat 216x122 #1: read -> written
+  run 27x16x1 flow_look.slang:flow_view
+[particles]
+  r16g16b16a16_sfloat 216x122 #1: written -> read
+  r16g16b16a16_sfloat 432x244 #9: drawn -> drawn
+  r8g8_unorm 432x244 #1: written -> drawn
+  draw into r16g16b16a16_sfloat 432x244 #9, r8g8_unorm 432x244 #1
+  draw 84000x1 particles.slang:flakes_vs + particles.slang:fs
+  draw 36x1 effect_volume.slang:vol_vs + effect_volume.slang:vol_fs
+  draw 3x1 flow_look.slang:flow_vs + flow_look.slang:flow_fs
+  draw counted effects.slang:fx_vs + effects.slang:fx_fs
+  drawn
+[haze]
+  r16g16b16a16_sfloat 216x122 #2: read -> drawn
+  draw into r16g16b16a16_sfloat 216x122 #2 cleared
+  draw counted effects.slang:haze_vs + effects.slang:haze_fs
+  drawn
+  r16g16b16a16_sfloat 432x244 #9: drawn -> copied from
+  r16g16b16a16_sfloat 432x244 #10: read -> copied to
+  scale r16g16b16a16_sfloat 432x244 #9 into r16g16b16a16_sfloat 432x244 #10
+  r16g16b16a16_sfloat 432x244 #10: copied to -> read
+  r16g16b16a16_sfloat 216x122 #2: drawn -> read
+  r16g16b16a16_sfloat 432x244 #9: copied from -> written
+  run 54x31x1 effects.slang:haze_bend
+[glass]
+  r16g16b16a16_sfloat 432x244 #9: written -> copied from
+  r16g16b16a16_sfloat 432x244 #11: read -> copied to
+  scale r16g16b16a16_sfloat 432x244 #9 into r16g16b16a16_sfloat 432x244 #11
+  r16g16b16a16_sfloat 432x244 #11: copied to -> copied to
+  r16g16b16a16_sfloat 432x244 #11 mip 0: copied to -> copied from
+  scale r16g16b16a16_sfloat 432x244 #11 into r16g16b16a16_sfloat 432x244 #11
+  r16g16b16a16_sfloat 432x244 #11 mip 0: copied from -> copied to
+  r16g16b16a16_sfloat 432x244 #11 mip 1: copied to -> copied from
+  scale r16g16b16a16_sfloat 432x244 #11 into r16g16b16a16_sfloat 432x244 #11
+  r16g16b16a16_sfloat 432x244 #11 mip 1: copied from -> copied to
+  r16g16b16a16_sfloat 432x244 #11 mip 2: copied to -> copied from
+  scale r16g16b16a16_sfloat 432x244 #11 into r16g16b16a16_sfloat 432x244 #11
+  r16g16b16a16_sfloat 432x244 #11 mip 2: copied from -> copied to
+  r16g16b16a16_sfloat 432x244 #11 mip 3: copied to -> copied from
+  scale r16g16b16a16_sfloat 432x244 #11 into r16g16b16a16_sfloat 432x244 #11
+  r16g16b16a16_sfloat 432x244 #11 mip 3: copied from -> copied to
+  r16g16b16a16_sfloat 432x244 #11 mip 4: copied to -> copied from
+  scale r16g16b16a16_sfloat 432x244 #11 into r16g16b16a16_sfloat 432x244 #11
+  r16g16b16a16_sfloat 432x244 #11 mip 4: copied from -> copied to
+  r16g16b16a16_sfloat 432x244 #11 mip 5: copied to -> copied from
+  scale r16g16b16a16_sfloat 432x244 #11 into r16g16b16a16_sfloat 432x244 #11
+  r16g16b16a16_sfloat 432x244 #11 mip 5: copied from -> copied to
+  r16g16b16a16_sfloat 432x244 #11: copied to -> read
+  r16g16b16a16_sfloat 432x244 #12: written -> read
+  r16g16b16a16_sfloat 432x244 #9: copied from -> written
+  r16g16_sfloat 432x244 #1: written -> written
+  r8_unorm 432x244 #1: written -> written
+  r8g8_unorm 432x244 #1: drawn -> written
+  r16g16b16a16_sfloat 432x244 #13: read -> written
+  run counted glass.slang:shade_glass
+[smoke]
+  wait for buffers
+  r8_unorm 432x244 #1: written -> read
+  r16g16b16a16_sfloat 216x122 #1: read -> written
+  run 27x16x1 flow_look.slang:flow_view
+[particles]
+  r16g16b16a16_sfloat 216x122 #1: written -> read
+  r16g16b16a16_sfloat 432x244 #9: written -> drawn
+  r8g8_unorm 432x244 #1: written -> drawn
+  draw into r16g16b16a16_sfloat 432x244 #9, r8g8_unorm 432x244 #1
+  draw 84000x1 particles.slang:flakes_vs + particles.slang:fs
+  draw 36x1 effect_volume.slang:vol_vs + effect_volume.slang:vol_fs
+  draw 3x1 flow_look.slang:flow_vs + flow_look.slang:flow_fs
+  draw counted effects.slang:fx_vs + effects.slang:fx_fs
+  drawn
+[haze]
+  r16g16b16a16_sfloat 216x122 #2: read -> drawn
+  draw into r16g16b16a16_sfloat 216x122 #2 cleared
+  draw counted effects.slang:haze_vs + effects.slang:haze_fs
+  drawn
+  r16g16b16a16_sfloat 432x244 #9: drawn -> copied from
+  r16g16b16a16_sfloat 432x244 #10: read -> copied to
+  scale r16g16b16a16_sfloat 432x244 #9 into r16g16b16a16_sfloat 432x244 #10
+  r16g16b16a16_sfloat 432x244 #10: copied to -> read
+  r16g16b16a16_sfloat 216x122 #2: drawn -> read
+  r16g16b16a16_sfloat 432x244 #9: copied from -> written
+  run 54x31x1 effects.slang:haze_bend
+[upscale]
+  r16g16b16a16_sfloat 432x244 #9: written -> read
+  r8g8_unorm 640x360 #1: written -> read
+  r16g16_sfloat 432x244 #1: written -> read
+  r8g8_unorm 432x244 #1: drawn -> read
+  r16g16b16a16_sfloat 640x360 #1: read -> written
+  r8g8_unorm 640x360 #2: read -> written
+  run 80x45x1 taa.slang:taa
+[post]
+  r16g16b16a16_sfloat 640x360 #1: written -> read
+  r16g16b16a16_sfloat 320x180 #1: empty -> written
+  run 40x23x1 post.slang:down
+  r16g16b16a16_sfloat 320x180 #1: written -> read
+  r16g16b16a16_sfloat 160x90 #1: empty -> written
+  run 20x12x1 post.slang:down
+  r16g16b16a16_sfloat 160x90 #1: written -> read
+  r16g16b16a16_sfloat 80x45 #1: empty -> written
+  run 10x6x1 post.slang:down
+  r16g16b16a16_sfloat 80x45 #1: written -> read
+  r16g16b16a16_sfloat 40x22 #1: empty -> written
+  run 5x3x1 post.slang:down
+  r16g16b16a16_sfloat 40x22 #1: written -> read
+  r16g16b16a16_sfloat 20x11 #1: empty -> written
+  run 3x2x1 post.slang:down
+  r16g16b16a16_sfloat 20x11 #1: written -> read
+  r16g16b16a16_sfloat 10x5 #1: empty -> written
+  run 2x1x1 post.slang:down
+  [exposure]
+    r16g16b16a16_sfloat 10x5 #1: written -> read
+    run 1x1x1 develop.slang:meter
+    fill 16 bytes
+    wait for buffers
+    r16g16b16a16_sfloat 160x90 #2: written -> written
+    r16g16b16a16_sfloat 160x90 #3: written -> written
+    r16_sfloat 160x90 #1: written -> written
+    run 20x12x1 develop.slang:local_start
+    wait for buffers
+    run 10x6x1 develop.slang:local_down
+    wait for buffers
+    run 5x3x1 develop.slang:local_down
+    wait for buffers
+    run 3x2x1 develop.slang:local_down
+    wait for buffers
+    run 3x2x1 develop.slang:local_blend
+    wait for buffers
+    run 5x3x1 develop.slang:local_blend
+    wait for buffers
+    run 10x6x1 develop.slang:local_blend
+    wait for buffers
+    run 20x12x1 develop.slang:local_blend
+    wait for buffers
+    r16g16_sfloat 160x90 #1: read -> written
+    run 20x12x1 develop.slang:local_line
+  r16g16_sfloat 160x90 #1: written -> read
+  r16g16b16a16_sfloat 20x11 #2: empty -> written
+  run 3x2x1 post.slang:up
+  r16g16b16a16_sfloat 20x11 #2: written -> read
+  r16g16b16a16_sfloat 40x22 #2: empty -> written
+  run 5x3x1 post.slang:up
+  r16g16b16a16_sfloat 40x22 #2: written -> read
+  r16g16b16a16_sfloat 80x45 #2: empty -> written
+  run 10x6x1 post.slang:up
+  r16g16b16a16_sfloat 80x45 #2: written -> read
+  r16g16b16a16_sfloat 160x90 #4: empty -> written
+  run 20x12x1 post.slang:up
+  r16g16b16a16_sfloat 160x90 #4: written -> read
+  r16g16b16a16_sfloat 320x180 #2: empty -> written
+  run 40x23x1 post.slang:up
+  r16g16b16a16_sfloat 320x180 #2: written -> read
+  r8g8b8a8_unorm 640x360 #1: written -> written
+  run 80x45x1 post.slang:final
+[ui]
+wait for buffers

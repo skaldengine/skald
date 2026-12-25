@@ -29,7 +29,7 @@ impl Renderer {
     pub(crate) fn forget_light(&mut self) {
         self.each_pane(|r| {
             if r.is_3d() {
-                r.passes.indirect.forget();
+                r.passes.rays.iter_mut().for_each(|r| r.indirect.forget());
             }
         });
     }
