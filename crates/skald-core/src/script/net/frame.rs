@@ -66,7 +66,7 @@ impl Script {
     pub fn net_heap(&self) -> Result<Heap> {
         let roots = self.lua.create_table().and_then(|t| {
             t.push(self.lua.globals())?;
-            t.push(super::super::files::loaded(&self.lua))?;
+            t.push(super::super::require::loaded(&self.lua))?;
             t.push(data(&self.lua)?)?;
             Ok(t)
         });

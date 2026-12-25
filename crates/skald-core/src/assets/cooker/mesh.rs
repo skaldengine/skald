@@ -39,6 +39,7 @@ impl Cooker {
         if whole(name).is_some() {
             return self.shard(name);
         }
+        self.packs.allows(&format!("models/{name}.skraw"))?;
         let (raw, out) = self.mesh_files(name);
         let Some(st) = stamp(&raw) else {
             ensure!(files::exists(&out), "Model '{name}' does not exist. Expected: {}", raw.display());

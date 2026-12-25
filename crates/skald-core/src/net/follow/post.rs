@@ -106,5 +106,5 @@ impl Net {
 }
 /// Ein Name, der aus dem Ordner des Spiels nicht hinausführt
 pub fn plain(t: &str) -> bool {
-    !t.contains("..") && !t.contains([':', '\\']) && !t.starts_with('/')
+    crate::files::check_name(t).is_ok()
 }

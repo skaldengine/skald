@@ -28,10 +28,11 @@ impl Cooker {
     /// Himmel: Rohbild `skies/<name>.hdr` und aufbereitete Datei
     pub fn sky_files(&self, name: &str) -> (PathBuf, PathBuf) {
         let raw = self.source(&format!("skies/{name}.hdr"));
-        let out = self.target(&raw).join(format!("{name}.sky.skt"));
+        let out = files::place(&self.target(&raw), &format!("{name}.sky.skt"));
         (raw, out)
     }
     pub fn sky(&self, name: &str) -> Result<Texture> {
+        self.packs.allows(&format!("skies/{name}.hdr"))?;
         let (raw, out) = self.sky_files(name);
         let Some(st) = stamp(&raw) else {
             ensure!(files::exists(&out), "Sky '{name}' does not exist. Expected: {}", raw.display());
@@ -66,6 +67,8 @@ impl Cooker {
     }
     /// Woraus ein Satz entsteht, wohin er kommt und die Kennung dazu. `None`: Es gibt ihn nur noch aufbereitet
     fn set_source(&self, name: &str) -> Result<(PathBuf, [PathBuf; 3], Option<String>)> {
+        files::check_name(name)?;
+        self.packs.allows(&format!("textures/{name}_base.png"))?;
         let (dir, outs) = self.set_files(name);
         let st: Vec<_> = ["base", "norm", "orm", "height", "mask", "alpha"]
             .iter()

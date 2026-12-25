@@ -76,6 +76,10 @@ impl ShaderPaths {
             let src = self.text(&f)?;
             src.hash(&mut h);
             for l in src.lines() {
+                if let Some(n) = included(l).filter(|_| f.starts_with(OWN)) {
+                    let name = f.trim_start_matches(OWN);
+                    skald_files::check_name(n).with_context(|| format!("shaders/{name}: {}", l.trim()))?;
+                }
                 if let Some(r) = l.trim().strip_prefix("#include \"") {
                     let r = r.trim_end_matches('"');
                     // Eine Datei des Spiels bindet zuerst andere des Spiels ein, dann die der Engine
@@ -154,6 +158,16 @@ impl ShaderPaths {
         Ok(())
     }
 }
+fn included(line: &str) -> Option<&str> {
+    let line = line.trim_start();
+    let rest = match line.strip_prefix('#') {
+        Some(l) => l.trim_start().strip_prefix("include")?,
+        None => ["import", "__import", "__include"].iter().find_map(|k| line.strip_prefix(k))?,
+    };
+    let rest = rest.trim_start();
+    let end = if rest.starts_with('<') { '>' } else { '"' };
+    rest.strip_prefix(['"', '<'])?.split(end).next()
+}
 /// Was in einem Shader mit `[shader("…")]` beginnt: Stufe und Name
 pub(super) fn entries(src: &str) -> Vec<(vk::ShaderStageFlags, String)> {
     let name = |t: &str| {
@@ -182,6 +196,17 @@ const STAGES: [(&str, vk::ShaderStageFlags); 9] = [
     ("fragment", vk::ShaderStageFlags::FRAGMENT),
 ];
 
+#[test]
+fn included_files_are_found_in_every_spelling() {
+    for l in
+        ["#include \"a/b.slang\"", "  #  include <a/b.slang> // x", "import \"a/b.slang\";", "__include \"a/b.slang\";"]
+    {
+        assert_eq!(included(l), Some("a/b.slang"), "{l}");
+    }
+    for l in ["float a = importance;", "import noise;", "// #include \"a.slang\"", "#define A \"b\"", ""] {
+        assert_eq!(included(l), None, "{l}");
+    }
+}
 #[test]
 fn entries_are_found_behind_their_attributes() {
     let src = "// x\n[shader(\"compute\")]\n[numthreads(8, 8, 1)]\nvoid first(uint3 id: SV_X) { a[0](1); }\n\

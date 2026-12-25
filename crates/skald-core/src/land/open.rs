@@ -98,6 +98,7 @@ impl Assets {
         v
     }
     pub fn land_desc(&self, name: &str) -> Result<LandDesc> {
+        self.packs.allows(&format!("lands/{name}.toml"))?;
         ensure!(
             self.has(&format!("lands/{name}.toml")),
             "there is no land '{name}'. Available in lands/: {}",
@@ -153,14 +154,14 @@ impl Assets {
             self.text(&format!("biomes/{}.toml", b.file)).unwrap_or_default().hash(&mut h);
         }
         for l in d.layer.iter().filter(|l| l.kind == LayerKind::Image) {
-            crate::assets::stamp(&self.game.join("lands").join(&l.file)).hash(&mut h);
+            crate::assets::stamp(&files::place(&self.game.join("lands"), &l.file)).hash(&mut h);
         }
         h.finish()
     }
     fn make_land(&self, name: &str, d: LandDesc) -> Result<Country> {
         let t = Instant::now();
         let dir = self.game.join("lands");
-        let read = |f: &str| files::read(dir.join(f)).with_context(|| format!("lands/{f}"));
+        let read = |f: &str| files::within(&dir, f).and_then(files::read).with_context(|| format!("lands/{f}"));
         let all = self.list("lands", "toml");
         let shelf = Shelf::new(&self.cook, all.len());
         let mut land = Land::new(d, &Sources { read: &read, keep: Some(&shelf) })?;

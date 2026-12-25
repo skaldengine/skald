@@ -3676,6 +3676,7 @@ version = "0.2.1"
 dependencies = [
  "anyhow",
  "serde",
+ "serde_json",
  "skald-files",
  "toml",
 ]
