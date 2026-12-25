@@ -1,5 +1,3 @@
-"""Was um den Ritter aus knight.py herum steht: Stein, Irrlicht und ferner Bogengang."""
-
 import numpy as np
 
 from brush import Sheet, area, circle, limb, rough
@@ -7,7 +5,6 @@ from core import save_color, save_glow, save_normal
 
 
 def slab(folder):
-    """Behauener Stein mit Moos, dessen Mitte sich strecken lässt"""
     s = Sheet(220, 88, 2)
     d = rough(s.x, s.y, area(s.x, s.y, [(4, 6), (216, 5), (217, 84), (3, 85)]), 1.6, 14, 3)
     s.lay(d, "6d7688 474f63 2d3345", bulge=10, rim="aab6c8", dry=0.22, seed=4)
@@ -34,7 +31,6 @@ def slab(folder):
 
 
 def wisp(folder):
-    """Irrlicht: weicher Schein mit hellem Kern"""
     s = Sheet(64, 64, 2)
     r = np.hypot(s.x - 32, s.y - 32) / 32
     glow = np.clip(1 - r, 0, 1) ** 2.2
@@ -48,7 +44,6 @@ def wisp(folder):
 
 
 def arches(folder):
-    """Ferner Bogengang im Dunst, oben und unten offen"""
     s = Sheet(640, 340, 1)
     s.lay(area(s.x, s.y, [(-20, 60), (660, 60), (660, 360), (-20, 360)]), "34435f 53688a", bulge=6, dry=0.12, seed=2)
     for k in range(5):

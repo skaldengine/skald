@@ -1,5 +1,3 @@
-//! Figuren der Spieler bewegen: für jede Eingabe ruft das Skript seine Funktion aus `net.move` auf, dann geht die Figur
-//! ihr Stück.
 mod plan;
 
 use super::{Deed, Net, mates::own_of};
@@ -12,7 +10,6 @@ use crate::{
 use glam::{Quat, Vec3};
 use skald_net::share::{Press, Value};
 
-/// Ein Aufruf von `net.move`
 #[derive(Clone, Copy, Debug)]
 pub struct Job {
     pub player: usize,
@@ -23,18 +20,13 @@ pub struct Job {
 }
 pub enum Todo {
     Walk(Job),
-    /// Alle alten Eingaben dieses Spielers sind neu gegangen
     Settled(usize, Settled),
 }
-/// Wie es vor einer Berichtigung war
 pub struct Settled {
-    /// Von hier gleitet das Bild zur neuen Lage
     pub from: Option<(Vec3, Quat)>,
     pub own: Vec<Value>,
-    /// Nur in 2D: Dieselbe Bewegung läuft danach weiter, wo sie war
     pub sprite: Option<Box<Sprite>>,
 }
-/// Was ein Schritt an Klang und Funken auslöste, zählt beim zweiten Mal nicht
 pub struct Hush {
     audio: usize,
     events: usize,
@@ -46,7 +38,6 @@ pub struct Hush {
     shake: (f32, [f32; MOST]),
     rng: Rng,
     pub deeds: usize,
-    /// Wessen Schritte das sind und was er in diesem Bild schon gedrückt hatte
     player: usize,
     pub fresh: Bits,
 }
@@ -75,7 +66,6 @@ impl Hush {
         w.decals.go_back(&self.decals);
         ((w.shake, w.panes.shake), w.rng) = (self.shake, self.rng);
     }
-    /// Nur Klang und Spuren vergessen. Das Übrige soll gelten
     pub fn silence(&self, w: &mut World) {
         w.fx.muted = false;
         w.audio.truncate(self.audio);
@@ -88,11 +78,9 @@ impl Hush {
     }
 }
 impl Net {
-    /// Läuft gerade eine Wiederholung?
     pub fn repeats(&self) -> bool {
         self.hush.is_some()
     }
-    /// Der nächste Aufruf. Danach gehört [`Net::moved`] gerufen
     pub fn job(&mut self, w: &mut World) -> Option<Job> {
         loop {
             match self.todo.pop_front() {
@@ -105,7 +93,6 @@ impl Net {
                         self.speak(w);
                     }
                     let Some(e) = w.get_mut(j.ent) else { continue };
-                    // Lenkt sie das Skript gleich, klettert sie auch je Eingabe
                     if let Some(t) = e.char.as_mut().and_then(|c| c.travel.as_mut()) {
                         t.heard = false;
                     }
@@ -155,8 +142,6 @@ impl Net {
             h.end(w);
         }
     }
-    /// Ein Auto fährt je Eingabe, sobald das Skript für jede sagt, wohin: beim Server das eines Gastes, beim Gast das
-    /// eigene. Wer selbst der Server ist, fährt wie immer mit allen anderen
     fn drive_car(&self, j: Job, w: &mut World) {
         if self.leads() {
             let robot = w.car(j.ent).is_none_or(|v| v.driver.is_some());
@@ -165,11 +150,9 @@ impl Net {
             }
             w.car_ahead(j.ent, false);
         }
-        // Lose Teile stehen beim Gast fest, beim Server weichen sie aus
         let loose = |id: u32| self.stage.live.get(&id).is_some_and(|l| l.heft.mass > 0.0);
         w.drive_car(j.ent, j.dt, j.again, &loose);
     }
-    /// Ein Läufer in 2D geht je Eingabe wie ein Auto
     fn drive_flat(&self, j: Job, w: &mut World) {
         if self.leads() {
             if !self.moves || self.is_local(j.player) {
@@ -179,7 +162,6 @@ impl Net {
         }
         w.drive2(j.ent, j.dt);
     }
-    /// Das Skript hat gesagt, wohin. Jetzt geht die Figur
     pub fn moved(&mut self, j: Job, w: &mut World) {
         self.moving = None;
         if w.car(j.ent).is_some() {
@@ -195,7 +177,6 @@ impl Net {
             own.stepped(j.press, w, &self.stage, j.ent);
         }
         if j.again {
-            // Der Weg der Wiederholung ist nicht der Weg dieses Bildes
             if let Some(c) = w.get_mut(j.ent).and_then(|e| e.char.as_mut()) {
                 c.led = None;
             }

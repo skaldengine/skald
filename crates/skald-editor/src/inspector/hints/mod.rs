@@ -1,4 +1,3 @@
-//! Wie ein Schlüssel im Inspektor aussieht: Bereich, Einheit, Farbe, Auswahl. Was hier fehlt, richtet sich nach der Vorgabe.
 mod decal;
 mod effect;
 mod env;
@@ -18,64 +17,39 @@ use {
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Hint {
-    /// Aus dem Typ der Vorgabe schließen
     Auto,
-    /// Regler von, bis, Einheit. Eingetippt gehen auch andere Werte
     Range(f32, f32, &'static str),
-    /// Wie `Range`, unten feiner als oben
     Log(f32, f32, &'static str),
-    /// Zahl oder mehrere, Schritt je Pixel, Einheit
     Step(f32, &'static str),
     Color,
-    /// Farbe und dahinter ihre Stärke
     Tint,
-    /// Farbe, Helligkeit über 1, Deckung
     Bright,
-    /// Mehrere Farben
     Colors,
     Asset(AssetKind),
     Assets(AssetKind),
     Choice(&'static [&'static str]),
-    /// Punkte, jeder mit diesen Zahlen
     Points(&'static [&'static str]),
-    /// Kurve durch Punkte: was die beiden Zahlen heißen, und womit eine leere anfängt
     Curve(&'static [&'static str], &'static [[f32; 2]]),
-    /// Farbverlauf
     Ramp,
-    /// Name eines Dings der Szene
     Thing,
-    /// Stelle oder Name eines Dings
     Point,
-    /// Zahlen in Zeilen zu so vielen
     Grid(usize),
-    /// Nummern 1 bis 8 zum Ankreuzen
     Channels,
-    /// Worte mit Leerzeichen dazwischen
     Words,
-    /// Text über mehrere Zeilen
     Text,
-    /// Nur zeigen, wenn es im Text steht
     Rare,
-    /// Darf fehlen: das Aussehen, und womit es anfängt, wenn man es haben will
     Maybe(&'static Hint, &'static str),
-    /// Wie das andere, aber nur ganze Zahlen ab dieser: Punkte eines Bildes, Spalten und Reihen
     Whole(&'static Hint, i32),
-    /// Auswahl zwischen Werten verschiedener Art: wie er heißt und wie er im Text steht. Eine Liste zeigt ihre Zahlen
     Either(&'static [(&'static str, &'static str)]),
-    /// Shader des Spiels, seine Werte am Material und am Ding
     Shader,
     Values,
     Shade,
-    /// Dasselbe für die Teilchen seines Effekts
     Sparks,
-    /// Liste von Tabellen dieser Art, siehe `list`
     Tables(&'static str),
-    /// Niemand weiß, was hineingehört: Zahl, `true`, Liste, sonst ist es ein Text
     Free,
 }
 use Hint::*;
 
-/// Art, Weg, Abschnitt, Aussehen. Die Reihenfolge ist die im Inspektor. Ohne Abschnitt: der ihrer Tabelle aus `names`
 pub const HINTS: &[(&str, &str, &str, Hint)] = &[
     ("entity", "pos", "Transform", Step(0.01, " m")),
     ("entity", "rot", "Transform", Step(0.5, "°")),
@@ -268,7 +242,6 @@ pub const HINTS: &[(&str, &str, &str, Hint)] = &[
 ];
 
 pub fn find(kind: &str, path: &str) -> Option<(usize, &'static str, Hint)> {
-    // Ein `[[place]]` hat dieselben Schlüssel wie ein Ding, eine Lampe an einem Ding dieselben wie `[[light]]`
     let own = |k: &str, p: &str| {
         let mut all = HINTS
             .iter()

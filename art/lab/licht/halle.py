@@ -1,22 +1,17 @@
-"""Gotische Halle für die Lichtszene: fünf Joche mit Gewölbe, links Fenster, rechts Nischen, vorn und hinten Mauern.
-python art/lab/licht/halle.py"""
-
 from form import *
 
-W, L, N = 4.8, 6.0, 5  # halbe Breite, Länge eines Jochs, Zahl der Joche
-KAMPF, HOCH = 5.6, 5.2  # Höhe der Kapitelle, Stich des Gewölbes
+W, L, N = 4.8, 6.0, 5
+KAMPF, HOCH = 5.6, 5.2
 FEIN = 0.05
 STEIN, ZIER, BODEN = "licht_mauer", "licht_zier", "licht_boden"
 
 
 def bogen(x, a, hoch):
-    """Höhe eines Spitzbogens der halben Weite a"""
     r = (hoch * hoch + a * a) / (2 * a)
     return np.sqrt(np.clip(r * r - (np.abs(x) + r - a) ** 2, 0, None))
 
 
 def umriss(a, unten, kampf, hoch, n=40):
-    """Kontur einer spitzbogigen Öffnung, links unten beginnend, im Kreis"""
     x = np.sin(np.linspace(-np.pi / 2, 0, n)) * a
     links = np.stack([x, kampf + bogen(x, a, hoch)], 1)
     seite = np.stack([np.full(16, -a), np.linspace(unten, kampf, 16, endpoint=False)], 1)
@@ -31,7 +26,6 @@ def in_bogen(x, y, a, unten, kampf, hoch):
 
 
 def wand(breit, hoch, seed, loch, oben=None):
-    """Mauer in der Ebene z = 0, Blick nach +z. loch(x, y) → wo keine ist"""
     x, y = np.meshgrid(np.arange(-breit / 2, breit / 2 + FEIN, FEIN), np.arange(0, hoch + FEIN, FEIN))
     x = x.clip(-breit / 2, breit / 2)
     t, ao, zufall = mauer(x + breit / 2, y, seed)
@@ -44,7 +38,6 @@ def wand(breit, hoch, seed, loch, oben=None):
 
 
 def laibung(kontur, tief, wulst=0.09):
-    """Rahmen einer Öffnung: vorstehender Wulst, Kehle, dann die schräge Laibung in die Tiefe"""
     m = kontur.mean(0)
     t = np.gradient(kontur, axis=0)
     n = np.stack([t[:, 1], -t[:, 0]], 1)
@@ -58,19 +51,16 @@ def laibung(kontur, tief, wulst=0.09):
     p = np.stack([np.stack([*(kontur + n * a).T, np.full(len(kontur), z)], -1) for a, z in pr])
     ao = np.ones(p.shape[:2])
     c = np.stack([ao, 0 * ao, 0 * ao + 0.5, 0 * ao], -1).astype(np.float32)
-    # Zu sehen ist die Seite zur Öffnung hin, gleich in welcher Richtung die Kontur läuft
     x, y = kontur.T
     rechts = (x * np.roll(y, -1) - y * np.roll(x, -1)).sum() < 0
     return gitter(ZIER, p, col=c, dreh=bool(rechts))
 
 
 def sims(a, y, tief):
-    """Fensterbank"""
     return kasten(ZIER, (-a - 0.24, y - 0.16, -tief), (a + 0.24, y + 0.02, 0.10), 0.02)
 
 
 def masswerk(a, unten, kampf, hoch, z):
-    """Mittelpfosten, der sich oben teilt, mit einem Kreis in der Spitze"""
     pr = [(-0.05, 0.02), (-0.02, 0.07), (0.02, 0.07), (0.05, 0.02), (0.05, -0.05), (-0.05, -0.05)]
     vor = (0, 0, 1)
     out = [zug(ZIER, [(0, y, z) for y in np.linspace(unten, kampf, 12)], pr, vor)]
@@ -85,7 +75,6 @@ def masswerk(a, unten, kampf, hoch, z):
 
 
 def pfeiler():
-    """Bündel aus einem dicken und vier dünnen Diensten, mit Fuß und Kapitell"""
     ds = [(0, 0, 0.30)] + [(np.cos(w) * 0.29, np.sin(w) * 0.29, 0.115) for w in np.arange(8) * np.pi / 4]
 
     def lappen(w):
@@ -147,7 +136,7 @@ def gewoelbe():
 
 def boden():
     a, b = np.meshgrid(np.arange(-W - 1.3, W + 1.3, 0.04), np.arange(-L * N - 0.4, 0.4, 0.04))
-    s = 0.95  # Platten über Eck
+    s = 0.95
     u, v = (a + b) / np.sqrt(2) / s, (a - b) / np.sqrt(2) / s
     i, j = np.floor(u).astype(int), np.floor(v).astype(int)
     fu, fv = u - i, v - j
@@ -164,7 +153,7 @@ def halle():
     fen, nis = (1.05, 1.9, 5.2, 2.6), (1.75, -0.1, 3.0, 2.9)
     stuetze = pfeiler()
     schild = lambda x: KAMPF + bogen(x, L / 2, HOCH)
-    ru, rv = 2.1, KAMPF + 1.35  # Rosenfenster hinten
+    ru, rv = 2.1, KAMPF + 1.35
     for i in range(N):
         z = -L * (i + 0.5)
         links, rechts = drehung(90), drehung(-90)

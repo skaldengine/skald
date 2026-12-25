@@ -1,33 +1,24 @@
-//! Vorfahrt: welche Wege über eine Kreuzung sich kreuzen, wo, und wer wen vorlässt.
 use super::{
     desc::Rule,
     net::{Arm, LinkKind, Net},
 };
 use glam::Vec3Swizzles;
 
-/// Was einer dem anderen schuldet
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Duty {
-    /// Beide kommen von derselben Spur: Der hintere bleibt hinten
     Behind,
-    /// Den anderen vorlassen
     Yield,
-    /// Der andere wartet
     Go,
-    /// Wer zuerst da war
     Order,
 }
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Foe {
     pub link: u32,
-    /// Von welcher Spur er kommt
     pub from: u32,
-    /// Hier berühren sich die beiden, Meter auf meinem Weg und auf seinem
     pub mine: [f32; 2],
     pub theirs: [f32; 2],
     pub duty: Duty,
 }
-/// Näher kommen sich zwei Spuren nicht, ohne dass sich Autos berühren, m
 const WIDE: f32 = 2.5;
 
 struct Way {
@@ -36,7 +27,6 @@ struct Way {
     arm: usize,
     way: i8,
 }
-/// Rechts von dem, der aus `a` kommt: 90, gegenüber: 0
 fn side(a: &Arm, b: &Arm) -> f32 {
     let come = -a.dir;
     come.perp_dot(b.dir).atan2(come.dot(b.dir)).to_degrees()
@@ -49,7 +39,6 @@ fn duty(net: &Net, k: usize, a: &Way, b: &Way) -> Duty {
     let (x, y) = (&n.arms[a.arm], &n.arms[b.arm]);
     let first = if a.link < b.link { Duty::Go } else { Duty::Yield };
     let at = side(x, y);
-    // Wer abbiegt, lässt den Gegenverkehr durch
     let facing = match (a.way == 1, b.way == 1) {
         (true, false) => Duty::Yield,
         (false, true) => Duty::Go,
@@ -78,7 +67,6 @@ fn duty(net: &Net, k: usize, a: &Way, b: &Way) -> Duty {
         _ => right,
     }
 }
-/// Wer zusammen Grün hat: Arme, die sich gegenüberliegen
 fn phases(net: &mut Net, k: usize) {
     let n = &mut net.nodes[k];
     let mut left: Vec<usize> = (0..n.arms.len()).collect();
@@ -92,7 +80,6 @@ fn phases(net: &mut Net, k: usize) {
         }
         phase += 1;
     }
-    // Auf einer Straße ohne Querstraße hat dazwischen niemand Grün: Zeit für Leute zu Fuß
     n.phases = phase.max(2);
 }
 pub(super) fn foes(net: &mut Net, k: usize) {

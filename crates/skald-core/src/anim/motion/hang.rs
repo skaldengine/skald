@@ -1,5 +1,3 @@
-//! Ein Bild einer Figur, und wer es rechnet: die Aufnahmen, oder die Schlüssel. An Wänden, Seilen und im Wasser sind es
-//! immer die Schlüssel, denn nur sie kennen Halt für Hände und Füße und einen Leib, der nicht aufrecht steht.
 use super::{
     super::{
         animator::{Animator, Input},
@@ -11,15 +9,12 @@ use super::{
 use glam::{Quat, Vec3};
 use skald_asset::motion::Spot;
 
-/// So viele Sekunden braucht der Körper, bis er nach dem Klettern wieder in seiner Aufnahme steht
 const BACK: f32 = 0.35;
 
 impl Animator {
-    /// Pose berechnen. `ground(x, z)` liefert Höhe und Normale des Bodens, `probe` auch feste Körper darauf.
     pub fn solve(&mut self, i: &Input, dt: f32, ground: &dyn Fn(f32, f32) -> (f32, Vec3), probe: Option<Probe>) {
         self.falls.clear();
         self.past.clone_from(&self.global);
-        // Im Sattel führt das Tier den Leib, nicht die Aufnahme
         let Some(mut m) = self.motion.take_if(|_| self.saddle.is_none()) else {
             return self.solve_keyed(i, dt, ground, probe);
         };
@@ -35,7 +30,6 @@ impl Animator {
         }
         self.solve_bones(i, dt, ground, probe);
     }
-    /// Die Aufnahmen laufen weiter, aber niemand sieht sie. Im ersten Bild geht der Körper von dort aus, wo sie ihn ließen
     fn hold_on(&mut self, i: &Input, dt: f32, m: &mut Motion) {
         let u = self.rig.unit() * i.scale;
         self.impel(m, i, u, dt);
@@ -50,7 +44,6 @@ impl Animator {
         }
         self.settle.ask();
     }
-    /// Was zuletzt zu sehen war, gilt auch den Schlüsseln als ihr letztes Bild
     fn meet(&mut self, i: &Input) {
         let [hi, si, ci, ..] = self.rig.spine;
         let g = &self.global;
@@ -67,7 +60,6 @@ impl Animator {
         let body = i.hold.map_or(Quat::from_rotation_y(i.yaw.to_radians()), |h| h.body);
         self.last_pos = i.pos + body * (Vec3::Y * self.rig.bind[hi].y * i.scale);
     }
-    /// Wieder auf eigenen Füßen: Die Aufnahme setzt bei der Haltung an, in der die Schlüssel ihn ließen
     fn stand_up(&mut self, i: &Input) {
         self.layers.retain(|l| !l.out);
         if self.fresh {
@@ -77,7 +69,6 @@ impl Animator {
         self.adopt(&bones, i);
         self.motion().cut(BACK);
     }
-    /// Löst eine neue Bewegung die alte sofort ab, statt sie zu überblenden?
     pub(in super::super) fn whole(&self) -> bool {
         self.motion.as_ref().is_some_and(|m| !m.hung)
     }
@@ -93,7 +84,6 @@ mod tests {
     const DT: f32 = 1.0 / 60.0;
     const HIGH: f32 = 0.96;
 
-    /// Eine Figur, die aus einer Aufnahme steht
     fn figure() -> Animator {
         let s = Skeleton::human();
         let bone =
@@ -113,7 +103,6 @@ mod tests {
         let mut last = None;
         for k in 0..240 {
             let holds = (60..150).contains(&k);
-            // Bäuchlings, die Hüfte bleibt, wo sie war
             let body = if holds { Quat::from_rotation_x(-80f32.to_radians()) } else { Quat::IDENTITY };
             let hold = holds.then_some(Hold {
                 hand: [free; 2],

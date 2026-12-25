@@ -1,4 +1,3 @@
-//! Wie schnell es auf dem Weg zum nächsten Schlüssel geht. Dasselbe rechnet `lua/cutscene/ease.luau` im Spiel.
 use serde::Deserialize;
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq)]
@@ -7,18 +6,14 @@ pub enum Pace {
     #[default]
     Smooth,
     Linear,
-    /// Langsam los
     In,
-    /// Langsam an
     Out,
-    /// Bis zum Schlüssel bleibt alles, wie es ist
     Hold,
 }
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
 #[serde(try_from = "Raw")]
 pub enum Ease {
     Pace(Pace),
-    /// Kurve mit zwei Griffen: x1, y1, x2, y2. x ist die Zeit, y der Weg
     Curve([f32; 4]),
 }
 #[derive(Deserialize)]
@@ -43,7 +38,6 @@ impl Default for Ease {
     }
 }
 impl Ease {
-    /// Anteil des Wegs nach dem Anteil `k` der Zeit
     pub fn at(self, k: f32) -> f32 {
         let k = k.clamp(0.0, 1.0);
         match self {
@@ -78,10 +72,8 @@ mod tests {
         for e in all.into_iter().chain([Ease::Curve([0.4, 0.0, 0.6, 1.0]), Ease::Curve([0.0, 0.0, 1.0, 1.0])]) {
             assert_eq!((e.at(0.0), e.at(1.0)), (0.0, 1.0), "{e:?}");
         }
-        // Griffe auf der Diagonale sind eine Gerade
         let line = Ease::Curve([1.0 / 3.0, 1.0 / 3.0, 2.0 / 3.0, 2.0 / 3.0]);
         assert!((line.at(0.3) - 0.3).abs() < 1e-3, "{}", line.at(0.3));
-        // Über das Ziel hinaus und zurück
         assert!(Ease::Curve([0.3, 0.0, 0.6, 1.6]).at(0.8) > 1.0);
         assert_eq!(Ease::Pace(Pace::Hold).at(0.99), 0.0);
     }

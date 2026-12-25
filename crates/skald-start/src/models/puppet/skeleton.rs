@@ -1,10 +1,7 @@
-//! Gelenke der Puppe. Die Knochennamen erwartet die Engine genau so.
 use glam::{Quat, Vec3};
 use skald_asset::{Bone, RawMesh, Skin};
 
-/// Gelenke der rechten Seite, links ist gespiegelt
 pub struct Marks {
-    /// Richtung des hängenden Arms, dazu quer nach innen
     pub down: Vec3,
     pub inward: Vec3,
     pub shoulder: Vec3,
@@ -33,11 +30,9 @@ impl Marks {
         }
     }
 }
-/// Name, Stelle des Elternknochens (−1 = keiner), Ort in der Figur
 #[derive(Default)]
 pub struct Skeleton(Vec<(String, i32, Vec3)>);
 impl Skeleton {
-    /// Rumpf, Arme und Beine
     pub fn body(k: &Marks) -> Self {
         let (mut s, v) = (Self::default(), Vec3::new);
         for (n, p, at) in [
@@ -74,7 +69,6 @@ impl Skeleton {
     pub fn id(&self, name: &str) -> u8 {
         self.0.iter().position(|b| b.0 == name).unwrap() as u8
     }
-    /// Alle Ecken, die noch keinen Knochen haben, fest an diesen hängen
     pub fn hang(&self, m: &mut RawMesh, bone: &str) {
         m.skin.resize(m.vertices.len(), Skin { joints: [self.id(bone), 0, 0, 0], weights: [255, 0, 0, 0] });
     }

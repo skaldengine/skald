@@ -1,10 +1,8 @@
-//! Das fertige Bild auslesen, auch mit mehr als 8 Bit je Kanal und in HDR10.
 use crate::Renderer;
 use anyhow::{Context, Result};
 use skald_gpu::{HdrSpace, Image, gpu_location_readback};
 
 impl Renderer {
-    /// Letztes Bild als RGBA8 lesen.
     pub fn capture(&self) -> Result<(u32, u32, Vec<u8>)> {
         let picture = self.picture().context("no frame has been rendered yet")?;
         let flat = || self.flat.as_ref().is_some_and(|f| f.wide());
@@ -22,7 +20,6 @@ impl Renderer {
         self.gpu.destroy_buffer(b);
         Ok((img.w(), img.h(), d))
     }
-    /// Ein HDR-Bild steht in anderer Kurve da. Die Aufnahme zeigt nur ungefähr, was zu sehen war
     pub(crate) fn read_wide(&self, img: &Image) -> Result<(u32, u32, Vec<u8>)> {
         let size = img.w() as u64 * img.h() as u64 * 8;
         let b = self.gpu.buffer("capture", size, gpu_location_readback())?;
@@ -42,7 +39,6 @@ impl Renderer {
     }
 }
 
-/// Candela je Quadratmeter zu einem Wert der Kurve PQ
 fn from_pq(v: f32) -> f32 {
     let p = v.clamp(0.0, 1.0).powf(1.0 / 78.84375);
     10000.0 * ((p - 0.835_937_5).max(0.0) / (18.851_563 - 18.6875 * p)).powf(1.0 / 0.159_301_76)

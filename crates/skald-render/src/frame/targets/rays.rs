@@ -9,11 +9,9 @@ pub struct RayImages {
     pub material: Image,
     pub emissive: Image,
     pub noisy: [Image; 3],
-    /// Ping-Pong: diffus, Spiegelung, Sonne
     pub work: [[Image; 3]; 2],
     pub hist: [[Image; 3]; 2],
     pub len: [Image; 2],
-    /// Vorrat an Lampen je Pixel: erste Wahl, endgültige Wahl für das nächste Bild
     pub pool: [Buffer; 2],
 }
 #[derive(Clone, Copy, Default)]

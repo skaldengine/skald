@@ -1,6 +1,3 @@
-//! Was ein Spiel zum Erzählen braucht, aus Textdateien: Gespräche, Tatsachen, Aufgaben, Gegenstände, Wissen, Fähigkeiten.
-//! Hier wird gelesen und geprüft, den Ablauf machen die Bausteine `skald/dialogue`, `quests`, `bag`, `codex`, `skills`.
-//! Alles, was sich im Spiel ändert, steht in `store` und damit im Spielstand.
 mod desc;
 mod facts;
 mod kits;
@@ -69,13 +66,11 @@ impl Story {
         }
         Ok(s)
     }
-    /// Alle Sprecher, zuerst der Spieler
     pub fn speakers(&self) -> Vec<String> {
         let mut v: Vec<String> = self.cast.keys().cloned().collect();
         v.sort_by_key(|n| !self.cast[n].player);
         v
     }
-    /// Alle Texte zum Übersetzen außer denen aus `texts/`: Schlüssel, wer oder was, Text
     pub fn texts(&self) -> Vec<(String, String, String)> {
         let mut out: Vec<(String, String, String)> = vec![];
         let mut put = |key: String, what: &str, text: &str| {
@@ -99,7 +94,6 @@ impl Story {
         for (n, i) in &self.items {
             put(format!("item.{n}.name"), "item", &i.name);
             put(format!("item.{n}.text"), "item", &i.text);
-            // Überschriften der Tasche. Doppelte wirft der Aufrufer weg
             put(format!("ui.kind_{}", i.kind), "kind of item", &i.kind);
             i.stats.keys().for_each(|s| put(format!("ui.stat_{s}"), "value of an item", s));
             i.slot.iter().for_each(|s| put(format!("ui.slot_{s}"), "place for equipment", s));

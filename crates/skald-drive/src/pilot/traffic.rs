@@ -1,14 +1,10 @@
-//! Andere Autos: Lücke suchen, Abstand halten, Platz lassen.
 use super::{Other, Pilot};
 use crate::track::{Line, Pace, Road};
 
-/// Langsamer gilt ein anderes Auto als abgestellt, m/s
 const STILL: f32 = 0.5;
-/// So schnell geht es an einem vorbei, das im Weg steht
 const CREEP: f32 = 3.0;
 
 impl Pilot {
-    /// Querlage und Höchsttempo wegen anderer Autos
     #[allow(clippy::too_many_arguments)]
     pub(super) fn traffic(
         &mut self,
@@ -32,7 +28,6 @@ impl Pilot {
         }
         let brave = self.mood.brave;
         let here = line + self.aside;
-        // Nächster vor uns, der im Weg ist
         let ahead = near
             .iter()
             .map(|o| (r.gap(s, o.s) - long - o.half.x, o))
@@ -51,12 +46,10 @@ impl Pilot {
                     })
             };
             let sides = [o.t - clear, o.t + clear];
-            // Innen in der nächsten Kurve zählt, und wer schon neben ihm ist, bleibt dort
             let cost =
                 |x: f32| (x - here).abs() - 1.5 * (x - o.t).signum() * bend.signum() * (bend.abs() * 100.0).min(1.0);
             let best = sides.into_iter().filter(|x| free(*x)).min_by(|a, b| cost(*a).total_cmp(&cost(*b)));
             let blocked = (o.t - here).abs() < clear;
-            // Auf einer langen Geraden bleibt man im Windschatten, bis das Ausscheren gerade noch reicht
             let tow = v > 35.0 && gap > 6.0 + (v - o.v).max(0.0) * 1.2 && straight(l, r, s, v * 2.2, 0.003);
             match best {
                 _ if tow && o.t.abs() < room && (o.t - line).abs() < 5.0 => want = o.t,
@@ -64,20 +57,15 @@ impl Pilot {
                 Some(_) if !blocked && faster => want = if (o.t - line).abs() < clear { here } else { line },
                 _ => (),
             }
-            // Solange er nicht vorbei kann, Abstand halten
             if (o.t - t).abs() < half + o.half.y + 0.15 {
                 let safe = 1.2 + (1.0 - brave) * 2.5 + v * 0.05 * (1.4 - brave);
                 let left = gap - safe;
-                // Von weit her so, dass die Bremse reicht
                 let ends = o.v + if left < 0.0 { left * 1.6 } else { (left * 0.9).min((left * 14.0).sqrt()) };
-                // An einem, der steht, tastet er sich langsam vorbei, solange noch Platz zum Lenken ist, und so, dass er
-                // einen Meter davor noch halten kann
                 let creep = if o.v.abs() < STILL && best.is_some() { (gap - 1.0).max(0.0) * 4.0 } else { 0.0 };
                 let creep = creep.sqrt().min(CREEP);
                 most = most.min(ends.max(creep));
             }
         }
-        // Neben uns: Platz lassen
         for o in near {
             let d = r.gap(s, o.s).abs();
             if d < long + o.half.x + 0.8 {
@@ -87,12 +75,10 @@ impl Pilot {
         }
         (want.clamp(-room - 0.3, room + 0.3), most.max(0.0))
     }
-    /// Bremst ihn einer, der selbst nicht mehr weiterfährt? Darauf zu warten hilft nicht
     pub(super) fn jammed(&self, r: &Road, s: f32, long: f32, most: f32, near: &[Other]) -> bool {
         let close = |o: &Other| (0.0..long + o.half.x + 5.0).contains(&r.gap(s, o.s));
         most < CREEP + 0.1 && near.iter().any(|o| o.v.abs() < STILL && close(o))
     }
-    /// Abstand zum nächsten, der vor ihm oder neben ihm steht und ihm im Weg ist
     pub(super) fn standing(&self, r: &Road, s: f32, t: f32, long: f32, half: f32, near: &[Other]) -> Option<f32> {
         near.iter()
             .filter(|o| o.v.abs() < STILL && (o.t - t).abs() < half + o.half.y + 1.0)
@@ -100,8 +86,6 @@ impl Pilot {
             .filter(|d| (-2.0 * long - 1.0..long * 5.0).contains(d))
             .min_by(f32::total_cmp)
     }
-    /// Wer von hinten kommt: Dem Überrunder macht er Platz, gegen jeden anderen macht er vor der Kurve innen zu.
-    /// Einmal, dann bleibt er dort, bis die Kurve da ist
     #[allow(clippy::too_many_arguments)]
     fn behind(
         &mut self,
@@ -121,7 +105,6 @@ impl Pilot {
         let clear = |o: &Other| half + o.half.y + 0.6;
         if let Some((_, o)) = rear(35.0).filter(|(_, o)| r.desc.closed && o.lead > r.len * 0.5 && o.v > v - 3.0) {
             self.guard.0 = 0.0;
-            // In der Kurve bleibt er, wo man ihn erwartet
             if !straight(l, r, s, v * 0.8, 0.006) {
                 return None;
             }
@@ -129,7 +112,6 @@ impl Pilot {
             let to = [o.t + away * clear(o), o.t - away * clear(o)].into_iter().find(|x| x.abs() < room)?;
             return Some(Rear::Yield(to));
         }
-        // Zwei, die sich seit Langem folgen, fahren einfach: Nur wer aufholt, wird abgewehrt
         let chased = rear(16.0).is_some_and(|(d, o)| d < -half * 4.0 && o.v > v - 0.3 + (-d - 8.0).max(0.0) * 0.12);
         let here = l.read(&l.k, s).abs();
         if self.guard.0 != 0.0 {
@@ -139,7 +121,6 @@ impl Pilot {
             }
             return Some(Rear::Guard(self.guard.0 * self.cover(room)));
         }
-        // Zögerliche lassen es, und nach einem Mal ist eine Weile Ruhe
         if !chased || self.mood.brave < 0.35 || self.guard.1 < 4.0 || v < 20.0 || here > 0.003 {
             return None;
         }
@@ -147,17 +128,14 @@ impl Pilot {
         self.guard = (next.signum(), 0.0);
         Some(Rear::Guard(self.guard.0 * self.cover(room)))
     }
-    /// So weit innen, dass daneben keiner mehr hineinpasst
     fn cover(&self, room: f32) -> f32 {
         (room - 1.2).max(0.0) * (0.5 + 0.5 * self.mood.brave)
     }
 }
-/// Was der Verkehr hinter ihm verlangt: innen zu, oder zur Seite und etwas langsamer
 enum Rear {
     Guard(f32),
     Yield(f32),
 }
-/// Bleibt die Linie auf den nächsten Metern gerade?
 fn straight(l: &Line, r: &Road, s: f32, far: f32, much: f32) -> bool {
     (0..6).all(|i| l.read(&l.k, r.wrap(s + far * i as f32 / 5.0)).abs() < much)
 }
@@ -171,14 +149,12 @@ mod tests {
         track::{Skill, TrackDesc, line, pace},
     };
     use glam::Vec2;
-    /// Wunsch quer zur Straße auf einer Geraden vor einer Kurve, deren Seite, und das höchste Tempo
     fn asked(back: f32, v: f32, lead: f32) -> (f32, f32, f32, f32) {
         let text = include_str!("../../tests/ring.toml");
         let r = Road::new(&TrackDesc::parse(text).unwrap(), &Surfaces::default(), &|_, _| 0.0).unwrap();
         let l = line::best(&r, 1.25);
         let (d, t) = CarDesc::preset("gt").unwrap();
         let p = pace(&l, &Skill::of(&d, &t, 0.0), 0.9, &|_| 1.0);
-        // Gerade genug zum Ausweichen, und die nächste Kurve so nah, dass er sie bei diesem Tempo schon sieht
         let next = |s: f32| (2..16).map(|i| l.read(&l.k, r.wrap(s + 10.0 * i as f32))).find(|k| k.abs() > 0.008);
         let (s, side) = (0..r.len as usize)
             .map(|s| s as f32)

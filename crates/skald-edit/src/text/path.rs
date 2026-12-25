@@ -1,4 +1,3 @@
-//! Wege zu einem Wert: `light.power`, `path.2.0`, `set."inn/lamp".glow`.
 use anyhow::{Result, ensure};
 
 #[derive(Clone, Debug, PartialEq)]
@@ -10,7 +9,6 @@ impl Path {
         for c in text.chars() {
             match (quote, c) {
                 (None, '"' | '\'') => {
-                    // Leerzeichen vor dem Anführungszeichen gehören nicht zum Namen
                     part.truncate(part.trim_end().len());
                     (quote, quoted) = (Some(c), true);
                 }
@@ -40,7 +38,6 @@ impl Path {
     pub fn parts(&self) -> &[String] {
         &self.0
     }
-    /// Alles vor dem letzten Teil und der letzte
     pub fn split(&self) -> (&[String], &str) {
         let (last, rest) = self.0.split_last().unwrap();
         (rest, last)

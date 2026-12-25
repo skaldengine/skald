@@ -1,4 +1,3 @@
-//! Der erste Morgen: Straßen, Zonen, Häuser, Menschen und volle Lager.
 use super::*;
 use crate::roads::Curve;
 use anyhow::Context;
@@ -39,7 +38,6 @@ impl Town {
         self.feed(s);
         Ok(())
     }
-    /// Lager am ersten Tag: genug, bis alles läuft
     fn stock_up(&mut self, s: &mut Stage) {
         for h in s.tables[HOUSES].each().collect::<Vec<_>>() {
             let w = self.works_of(s, h);
@@ -65,7 +63,6 @@ impl Town {
                 if s.tables[PEOPLE].count() >= want {
                     break;
                 }
-                // Ein paar Betten bleiben am Anfang frei
                 if self.free_beds(s, h as usize) > 0 && dice.then(round).f(h) < 0.85 {
                     self.settle(s, h as usize, dice.then(round + 100).then(h), false);
                 }

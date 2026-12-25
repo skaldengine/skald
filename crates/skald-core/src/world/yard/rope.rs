@@ -1,4 +1,3 @@
-//! Seile, Ketten und Hängebrücken: eine Reihe von Gliedern, jedes ein eigenes Ding, mit Gelenken dazwischen.
 use crate::{
     phys::End,
     scene::{ChainDesc, ColliderDesc, EntityDesc, JointDesc, Scale},
@@ -7,11 +6,9 @@ use crate::{
 use anyhow::{Context, Result, ensure};
 use glam::{EulerRot, Quat, Vec3};
 
-/// So viele Glieder hat ein Seil höchstens
 const MOST: usize = 400;
 
 impl World {
-    /// Glieder und Gelenke anlegen. Gibt die Glieder vom Anfang zum Ende zurück.
     pub fn rope(&mut self, d: &ChainDesc) -> Result<Vec<u32>> {
         d.check()?;
         let (a, b) = (self.end(&d.a)?, self.end(&d.b)?);
@@ -43,7 +40,6 @@ impl World {
             let ball = JointDesc { kind: "ball".into(), a, b, at, friction, strength, name, ..Default::default() };
             joints.push(self.join(&ball)?);
         }
-        // Lange Ketten dehnen sich unter Last. Ein Seil vom Anfang zum Ende hält dagegen
         let mut whole = 0;
         if !d.loose && b != End::default() && a != b {
             whole = self.join(&JointDesc {
@@ -66,7 +62,6 @@ impl World {
         let dir = q - p;
         let long = dir.length();
         let flat = Vec3::new(dir.x, 0.0, dir.z).length();
-        // Bretter bleiben waagrecht zur Seite, Kettenglieder drehen sich abwechselnd
         let turn = if flat > 0.02 * long {
             Quat::from_rotation_y((-dir.z).atan2(dir.x)) * Quat::from_rotation_z(dir.y.atan2(flat))
         } else {
@@ -95,10 +90,8 @@ impl World {
         })
     }
 }
-/// Durchhängende Linie der Länge `len` mit `n` gleich langen Stücken
 fn sag(a: Vec3, b: Vec3, len: f32, n: usize) -> Vec<Vec3> {
     let arc = |h: f32| {
-        // Parabel mit Durchhang h
         let at = |t: f32| a.lerp(b, t) - Vec3::Y * (4.0 * h * t * (1.0 - t));
         let fine: Vec<Vec3> = (0..=256).map(|k| at(k as f32 / 256.0)).collect();
         let l: f32 = fine.windows(2).map(|w| w[0].distance(w[1])).sum();

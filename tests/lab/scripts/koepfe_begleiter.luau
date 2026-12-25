@@ -22,7 +22,7 @@ end
 
 function start()
     local runa = world:find("runa")
-    world:spawn({ model = "ki_bogen", pos = runa.pos }):attach(runa, "hand_links", v3(0, 0, 0))
+    world:spawn({ model = "ki_bogen", pos = runa.pos }):attach(runa, "hand_left", v3(0, 0, 0))
     go(function()
         wait(16)
         ai.order(ai.company(lead), "wait")

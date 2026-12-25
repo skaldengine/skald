@@ -4,7 +4,6 @@ use skald_asset::motion::{BonePose, Human as H, RawTake, Skeleton, Spot, Take};
 
 const LEN: f32 = 0.8;
 
-/// Eine Aufnahme aus einer Regel: Haltung und Weg zur Zeit `t`
 fn clip(name: &str, f: impl Fn(f32, &mut BonePose) -> Vec3) -> (String, Arc<Clip>) {
     let s = Skeleton::human();
     let n = (LEN * 30.0) as usize + 1;
@@ -20,24 +19,20 @@ fn clip(name: &str, f: impl Fn(f32, &mut BonePose) -> Vec3) -> (String, Arc<Clip
     let c = Clip { name: name.into(), looped: false, len: LEN, keys: vec![], bones: Some(b), ..Clip::empty() };
     (name.into(), Arc::new(c))
 }
-/// Zieht sich in `len` Sekunden gleichmäßig um `high` Meter hinauf
 pub(crate) fn climber(name: &str, high: f32, len: f32) -> (String, Arc<Clip>) {
     let (name, c) = clip(name, |t, p| {
         p.root.y += high * t / LEN;
         Vec3::ZERO
     });
-    // Dieselben Bilder, langsamer
     let mut b = c.bones.clone().unwrap();
     let mut t = (*b.take).clone();
     t.rate *= LEN / len;
     (b.take, b.to) = (Arc::new(t), len);
     (name, Arc::new(Clip { bones: Some(b), len, ..(*c).clone() }))
 }
-/// Weicht in diese Richtung aus
 fn dodge(name: &str, to: Vec3) -> (String, Arc<Clip>) {
     clip(name, move |t, _| to * (t / LEN))
 }
-/// Der Rücken biegt sich um `bend`, die Hüfte geht um `hips`
 fn blow(name: &str, bend: Vec3, hips: Vec3) -> (String, Arc<Clip>) {
     clip(name, move |t, p| {
         let w = (t / 0.3).min(1.0);

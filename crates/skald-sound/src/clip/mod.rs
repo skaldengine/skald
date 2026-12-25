@@ -1,5 +1,3 @@
-//! Klangdateien: WAV, Ogg Vorbis, Ogg Opus, FLAC und MP3. Kurzes liegt entpackt im Speicher, Langes bleibt gepackt
-//! und wird beim Spielen nach und nach entpackt.
 mod library;
 mod opus;
 mod reader;
@@ -17,23 +15,18 @@ use crate::RATE;
 use anyhow::{Result, bail};
 use std::sync::Arc;
 
-/// Was höchstens so lange dauert, liegt entpackt im Speicher (s)
 const SHORT: f32 = 6.0;
-/// Endungen, die gelesen werden. Gibt es einen Namen doppelt, zählt die vordere.
 pub const KINDS: [&str; 5] = ["wav", "opus", "ogg", "flac", "mp3"];
 
-/// Fertig entpackt, 48 kHz, die Kanäle abwechselnd
 pub struct Pcm {
     pub channels: usize,
     pub data: Vec<i16>,
 }
-/// Noch gepackt
 pub struct Coded {
     bytes: Vec<u8>,
     kind: Kind,
     channels: usize,
     rate: u32,
-    /// Länge in der eigenen Rate
     frames: usize,
 }
 enum Kind {
@@ -71,7 +64,6 @@ impl Coded {
     }
 }
 impl Source {
-    /// Aus dem Inhalt einer Datei
     pub fn new(bytes: Vec<u8>) -> Result<Self> {
         let whole = bytes.starts_with(b"fLaC") || bytes.starts_with(b"ID3") || bytes.starts_with(&[0xff]);
         if whole {
@@ -99,21 +91,18 @@ impl Source {
             Self::Coded(c) => c.channels,
         }
     }
-    /// Dauer in Sekunden
     pub fn secs(&self) -> f32 {
         match self {
             Self::Pcm(p) => (p.data.len() / p.channels) as f32 / RATE as f32,
             Self::Coded(c) => c.frames as f32 / c.rate as f32,
         }
     }
-    /// Platz im Speicher in Bytes
     pub fn size(&self) -> usize {
         match self {
             Self::Pcm(p) => p.data.len() * 2,
             Self::Coded(c) => c.bytes.len(),
         }
     }
-    /// Alles auf einmal, links und rechts, 48 kHz
     pub fn samples(&self) -> Result<Vec<[f32; 2]>> {
         match self {
             Self::Pcm(p) => {
@@ -148,7 +137,6 @@ mod tests {
     }
     #[test]
     fn long_clips_loop_without_a_gap() {
-        // 7 s, ganze Schwingungen: Hinter der Naht muss es weitergehen, als wäre nichts gewesen
         let x = tone(7.0);
         let Source::Coded(c) = Source::new(encode(&x, 2, 128_000).unwrap()).unwrap() else { panic!() };
         let mut r = Reader::new(c).unwrap();

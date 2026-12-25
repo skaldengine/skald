@@ -1,22 +1,15 @@
-//! Woran ein Unterschied wahrscheinlich liegt: Helligkeit, Farbe, Verschiebung, Rauschen, Schärfe oder etwas Neues.
 use crate::engine::Img;
 use std::fmt;
 
-/// Größte Verschiebung, nach der gesucht wird, in Bildpunkten
 const REACH: i32 = 40;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Cause {
-    /// Lichtmenge neu / alt
     Brighter(f32),
-    /// Änderung der Lichtmenge von Rot, Grün und Blau
     Colour([f32; 3]),
-    /// Rechts und unten in Bildpunkten
     Moved([i32; 2]),
     Noise,
-    /// Feine Zeichnung neu / alt
     Detail(f32),
-    /// Etwas ist da, das vorher nicht da war, oder umgekehrt
     Content,
 }
 impl fmt::Display for Cause {
@@ -46,12 +39,10 @@ impl fmt::Display for Cause {
     }
 }
 
-/// Ursache in einem Rechteck: links, oben, Breite, Höhe
 pub fn find(a: &Img, b: &Img, r: [u32; 4]) -> Cause {
     let (x, y) = (Cells::new(a, r), Cells::new(b, r));
     let fine = mean(x.luma.iter().zip(&y.luma).map(|(a, b)| (a - b).abs()));
     let coarse = mean(x.cell.iter().zip(&y.cell).map(|(a, b)| (0..3).map(|c| (a[c] - b[c]).abs()).sum::<f32>() / 3.0));
-    // Wie viel Unterschied bleibt, wenn man die drei Farben mit festen Faktoren angleicht?
     let gain = [0, 1, 2].map(|c| median(x.cell.iter().zip(&y.cell).map(|(a, b)| (b[c] + 2e-3) / (a[c] + 2e-3))));
     let rest =
         mean(x.cell.iter().zip(&y.cell).map(|(a, b)| (0..3).map(|c| (a[c] * gain[c] - b[c]).abs()).sum::<f32>() / 3.0));
@@ -68,7 +59,6 @@ pub fn find(a: &Img, b: &Img, r: [u32; 4]) -> Cause {
     if let Some(m) = moved(a, b, r) {
         return Cause::Moved(m);
     }
-    // Neues Licht trifft nicht alles gleich, Schatten bleiben dunkel. Aber es verschiebt nichts und geht in eine Richtung.
     if alike(&x.soft, &y.soft) > 0.93 && coarse > 1e-4 {
         let g = gain.iter().sum::<f32>() / 3.0;
         let same = x.soft.iter().zip(&y.soft).filter(|(a, b)| (*b - *a) * (g - 1.0) > 0.0).count();
@@ -89,7 +79,6 @@ pub fn find(a: &Img, b: &Img, r: [u32; 4]) -> Cause {
     Cause::Content
 }
 
-/// Rechteck eines Bildes: Helligkeit je Punkt, weich gezeichnet, und Farbe je Feld in linearem Licht
 struct Cells {
     luma: Vec<f32>,
     soft: Vec<f32>,
@@ -116,7 +105,6 @@ impl Cells {
         }
         Self { luma, soft, cell }
     }
-    /// Mittlere Abweichung der Punkte von ihrem Feld
     fn detail(&self) -> f32 {
         mean(self.luma.chunks(64).zip(&self.soft).flat_map(|(c, m)| c.iter().map(move |v| (v - m).abs())))
     }
@@ -140,13 +128,11 @@ fn median(v: impl Iterator<Item = f32>) -> f32 {
     let k = v.len() / 2;
     *v.select_nth_unstable_by(k, f32::total_cmp).1
 }
-/// Korrelation zweier Reihen: 1 = dieselbe Zeichnung, nur heller, dunkler oder kontrastreicher
 fn alike(a: &[f32], b: &[f32]) -> f32 {
     let (ma, mb) = (mean(a.iter().copied()), mean(b.iter().copied()));
     let sum = |x: &[f32], mx: f32, y: &[f32], my: f32| mean(x.iter().zip(y).map(|(x, y)| (x - mx) * (y - my)));
     sum(a, ma, b, mb) / (sum(a, ma, a, ma) * sum(b, mb, b, mb)).sqrt().max(1e-6)
 }
-/// Passt das neue Bild verschoben deutlich besser auf das alte? Erst grob, dann auf den Punkt genau.
 fn moved(a: &Img, b: &Img, [x0, y0, w, h]: [u32; 4]) -> Option<[i32; 2]> {
     let n = ((w * h) as f32 / 1500.0).sqrt().max(1.0);
     let points: Vec<[i32; 2]> = (0..(h as f32 / n) as u32)

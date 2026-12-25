@@ -1,5 +1,3 @@
-"""Alles, was am Auto außen sitzt: Leuchten, Gitter, Spiegel, Flügel, Splitter, Diffusor, Auspuff, Wischer, Schild."""
-
 import numpy as np
 import bleche
 from form import Mesh, cut
@@ -10,8 +8,6 @@ from koerper import bend, box, join, loft, revolve, rounded, tube, turn
 
 
 def comb(cell, bar, turned=lambda p: (p[:, 0], p[:, 1])):
-    """Waben als Region: innen negativ auf den Stegen. `turned` gibt die Ebene, in der sie regelmäßig sind"""
-
     def f(p, n):
         x, y = turned(p)
         q, r = 2 / 3 * x / cell, (-x / 3 + np.sqrt(3) / 3 * y) / cell
@@ -20,7 +16,6 @@ def comb(cell, bar, turned=lambda p: (p[:, 0], p[:, 1])):
         a = np.where((da > db) & (da > dc), -b - c, a)
         b = np.where((db >= da) & (db > dc), -a - c, b)
         u, v = x - 1.5 * cell * a, y - np.sqrt(3) * cell * (b + a / 2)
-        # Abstand zur nächsten Kante des Sechsecks
         k = np.max([abs(v), abs(v * 0.5 + u * 0.8660254), abs(v * 0.5 - u * 0.8660254)], 0)
         return 0.8660254 * cell - k - bar
 
@@ -28,8 +23,6 @@ def comb(cell, bar, turned=lambda p: (p[:, 0], p[:, 1])):
 
 
 def shaft(region, deep, grid=None, sunk=0.022, cell=0.0125, bar=0.0016):
-    """Öffnung im Blech: Wände nach innen, dunkler Grund und davor ein Wabengitter: (Wand und Grund, Gitter)"""
-    # Nur die umgelegte Kante ist die Wand, und man sieht sie von innen
     wall = cut(body.inner(0.001), region, 0.011, wrap=0.0005, depth=deep)
     n = len(cut(body.inner(0.001), region, 0.011, edge=False).pos)
     wall.tri = wall.tri[wall.tri.min(1) >= n]
@@ -37,14 +30,12 @@ def shaft(region, deep, grid=None, sunk=0.022, cell=0.0125, bar=0.0016):
     back = cut(body.inner(deep), region, 0.02, edge=False)
     if grid is None:
         return wall + back, None
-    # Grob gesucht wird die Öffnung, die feinen Stege fände das Übersichtsraster nicht
     lattice = comb(cell, bar, grid)
     bars = lambda p, n: np.where(len(p) == 271 * 166, region(p, n), np.maximum(region(p, n), lattice(p, n)))
     return wall + back, cut(body.inner(sunk), bars, 0.0025, wrap=0.0003, depth=0.007)
 
 
 def on(region, x, share, by):
-    """Punkt `by` Meter unter der Fläche bei x, `share` vom vorderen unteren zum hinteren oberen Rand der Region"""
     _, p, n = body.grid(((0, 1), (0, 1)), (540, 330))
     k = (region(p, n) < 0) & (np.abs(p[:, 0] - x) < 0.006)
     p, n = p[k], n[k]
@@ -54,8 +45,6 @@ def on(region, x, share, by):
 
 
 def headlamp():
-    """Gehäuse unter dem Glas, drei Linsen und ein Leuchtband am unteren Rand. Was leuchtet, liegt auf dem Glas,
-    solange es dunkel und undurchsichtig ist"""
     tray, _ = shaft(bleche.lamp, 0.075)
     lenses, rings, spots = [], [], []
     for x, share, r in ((0.655, 0.58, 0.026), (0.715, 0.60, 0.027), (0.770, 0.62, 0.025)):
@@ -121,7 +110,6 @@ def roof_y(x, z):
 
 
 def handles():
-    """Griffmulde und Griff, Tankdeckelring, Haubenbolzen, Abschleppöse, Antenne"""
     grip = []
     for t in np.linspace(0, 1, 13):
         z = 0.27 + 0.17 * t
@@ -133,7 +121,6 @@ def handles():
         .moved((x, float(body_top(A([x]), A([z]))[0]), z))
         for x, z in ((0.40, -1.80), (0.46, -0.98))
     ]
-    # Abschleppöse: steht mit einem Steg aus dem Blech, wo auch immer die Haut dort liegt
     _, p, _ = body.grid(((0, 1), (0, 1)), (540, 330))
     p = p[p[:, 2] < -1.5]
     x, y, z = p[np.argmin((p[:, 0] - 0.36) ** 2 + (p[:, 1] - 0.41) ** 2)]
@@ -152,7 +139,6 @@ def handles():
 
 def plate():
     b = box((0.50, 0.115, 0.006), 0.003, 2)
-    # Die Schrift ist die erste Bande aus schilder.py, eine Hälfte ohne ihren Rand
     p = A([(-0.24, -0.05, 0.0032), (0.24, -0.05, 0.0032), (0.24, 0.05, 0.0032), (-0.24, 0.05, 0.0032)])
     uv = A([(0.055, 0.083), (0.445, 0.083), (0.445, 0.0), (0.055, 0.0)])
     text = Mesh(p, [(0, 0, 1)] * 4, [(0, 1, 2), (0, 2, 3)], uv)
@@ -201,7 +187,6 @@ def build():
         ("trim", grid),
     ]
     right = [("paint", case), ("mirror", face), ("carbon", arm)]
-    # Was abgehen kann, ist ein Modell für sich
     return {
         "auto": auto,
         "bug": [("carbon", splitter()), ("under", dark_v), ("trim", grid_v), ("hook", hook)],

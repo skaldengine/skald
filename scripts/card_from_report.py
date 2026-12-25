@@ -1,12 +1,3 @@
-"""Turns a report of vulkan.gpuinfo.org into a card for SKALD_AS, see docs/en/graphics-cards.md.
-
-python scripts/card_from_report.py 54417.json --id 54417 --name "Intel(R) HD Graphics 620" --kind integrated \
-    --device 0x5916 --driver "Intel Corporation 101.2145" --heap 4225878016:card --present IMMEDIATE,FIFO
-
-54417.json comes from https://vulkan.gpuinfo.org/api/v3/getprofile.php?id=54417. The other values are missing in it and
-stand on the page of the report.
-"""
-
 import argparse
 import json
 import re

@@ -1,4 +1,3 @@
-//! Alle Autos fahren ihr Stück: Was unter den Rädern liegt, gilt für jedes in diesem Bild gleich.
 use super::{
     Garage, Track, Vehicle,
     damp::Drier,
@@ -14,10 +13,8 @@ use std::{
     sync::Arc,
 };
 
-/// So nah dürfen Autos an festen Dingen sein, bevor Räder danach tasten
 const REACH: f32 = 1.2;
 
-/// Boden und Luft eines Bildes
 pub(super) struct Way {
     wind: Vec3,
     surfaces: Arc<Surfaces>,
@@ -45,11 +42,9 @@ impl Way {
             surfaces,
         }
     }
-    /// Ein Auto fährt `dt` Sekunden, ohne auf Wände zu achten
     pub fn step(&self, v: &mut Vehicle, known: &BTreeMap<u32, u8>, w: &World, dt: f32) {
         v.feel();
         let c = &mut v.car;
-        // Ohne Ort lässt sich auch kein Boden suchen
         let ill = c.mend();
         let wanted = c.pedals;
         if v.held {
@@ -79,7 +74,6 @@ impl Way {
         c.out.mended |= ill;
         v.soil(&self.surfaces, dt);
     }
-    /// Was dabei gelernt wurde, gilt auch später
     pub fn done(self, g: &mut Garage, w: &World) {
         g.beds = self.beds.into_inner();
         g.damp = self.damp;
@@ -103,7 +97,6 @@ impl Garage {
             }
             let mid = v.make.desc.middle();
             if v.steps_ahead(dt) {
-                // Sein Weg steht schon fest. Andere stoßen auf das Stück, das es zuletzt fuhr
                 let s = &v.car.s;
                 let (vel, spin) = (s.vel, s.spin);
                 let turned = (Quat::from_scaled_axis(-spin * dt) * s.rot).normalize();
@@ -122,16 +115,13 @@ impl Garage {
             let (from, turned) = (v.car.s.pos, v.car.s.rot);
             tally::add("a car drives on", 1);
             way.step(v, &self.known, w, dt);
-            // Umgesetzt, nicht gefahren
             let (from, turned) = if v.car.out.mended { (v.car.s.pos, v.car.s.rot) } else { (from, turned) };
-            // Mittleres Tempo über die kleinen Schritte: Damit landet der Körper der Engine genau hier
             let vel = ((v.car.s.pos - from) / dt as f64).as_vec3();
             let spin = spin_between(turned, v.car.s.rot, dt);
             let origin = (from - (turned * mid).as_dvec3()).as_vec3();
             w.phys.car_send(*id, origin, turned, vel, spin);
             v.sent = (v.car.origin(), v.car.s.rot, vel, spin);
         }
-        // Gewicht auf losen Teilen und Belag neuer Dinge
         for (_, v) in self.cars.iter().filter(|(_, v)| v.car.out.wheels.iter().any(|o| o.who > 0)) {
             for o in v.car.out.wheels.iter().filter(|o| o.touching && o.who > 0) {
                 w.phys.load(o.who, o.at, -o.force * dt);

@@ -1,5 +1,3 @@
-//! Beste Wege: zu jedem Stück Straße ein Baum, der an jeder Kreuzung sagt, wohin es weitergeht. Ein Weg kostet
-//! danach nur noch einen Blick je Kreuzung, für einen Menschen wie für Hunderttausend.
 use super::{Roads, Spot};
 use serde::{Deserialize, Serialize};
 use skald_work::{each_with, gather};
@@ -10,43 +8,34 @@ const FAR: u16 = u16::MAX;
 
 #[derive(Clone, Debug, Default)]
 struct Tree {
-    /// Welche der Kanten einer Kreuzung
     next: Vec<u8>,
-    /// Meter bis zur Mitte des Ziels
     dist: Vec<u16>,
 }
-/// Wo das Auffrischen steht. Die Bäume vor `turn` kennen die Staus von `now`, die übrigen die der Runde davor. So
-/// lassen sich nach dem Laden dieselben Bäume bauen
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Round {
     turn: usize,
     now: Vec<f32>,
     old: Vec<f32>,
-    /// Die Staus der letzten Zählung: Damit wachsen alle Bäume neu, wenn jemand eine Straße baut
     #[serde(default)]
     last: Vec<f32>,
 }
 #[derive(Clone, Debug, Default)]
 pub struct Routes {
     trees: Vec<Tree>,
-    /// Zusätzliche Meter je Kante, weil dort Stau ist
     pub extra: Vec<f32>,
     pub version: u32,
     round: Round,
 }
 impl Routes {
-    /// Alles neu, nach einer Änderung der Straßen
     pub fn rebuild(&mut self, r: &Roads) {
         self.version = r.version;
         self.extra.resize(r.segs.len() * 2, 0.0);
         self.round = Round { turn: 0, now: self.extra.clone(), old: self.extra.clone(), last: vec![] };
         self.plant(r);
     }
-    /// Für den Spielstand
     pub fn round(&self) -> Round {
         Round { last: self.extra.clone(), ..self.round.clone() }
     }
-    /// Aus einem Spielstand
     pub fn resume(&mut self, r: &Roads, mut round: Round) {
         let n = r.segs.len() * 2;
         if round.last.len() == n {
@@ -62,7 +51,6 @@ impl Routes {
         let extra = |s: usize| if s < k.turn { &k.now } else { &k.old };
         self.trees = gather(r.segs.len(), 4, |some, out| out.extend(some.map(|s| Tree::new(r, extra(s), s))));
     }
-    /// Reihum `n` Bäume auffrischen, damit Staus umfahren werden
     pub fn refresh(&mut self, r: &Roads, n: usize) {
         let k = &mut self.round;
         if k.turn >= self.trees.len() {
@@ -76,24 +64,20 @@ impl Routes {
         let (now, first) = (&k.now, some.start);
         each_with(&mut self.trees[some], 1, |k, t| *t = Tree::new(r, now, first + k));
     }
-    /// Nächste Kante von einer Kreuzung zu einem Stück
     #[inline]
     pub fn next(&self, r: &Roads, node: u32, to: u32) -> Option<u32> {
         let k = *self.trees[to as usize].next.get(node as usize)?;
         (k != NONE).then(|| r.nodes[node as usize].out[k as usize])
     }
-    /// Meter zwischen zwei Stellen, `None` = kein Weg
     pub fn dist(&self, r: &Roads, a: Spot, b: Spot) -> Option<f32> {
         if a.seg == b.seg {
             return Some((a.s - b.s).abs());
         }
         self.sides(r, a, b).map(|s| s.0)
     }
-    /// Weg von einer Stelle in beide Richtungen: der kürzere und seine Kante
     fn sides(&self, r: &Roads, a: Spot, b: Spot) -> Option<(f32, u32)> {
         let (seg, t) = (&r.segs[a.seg as usize], &self.trees[b.seg as usize]);
         let k = 1.0 / r.desc(a.seg).speed.max(0.05);
-        // Der Baum rechnet bis zur Mitte des Ziels, das Ziel liegt an einem Ende
         let one = |node: u32, way: f32| {
             let d = *t.dist.get(node as usize)?;
             (d != FAR).then(|| d as f32 + way * k)
@@ -106,7 +90,6 @@ impl Routes {
             (None, None) => None,
         }
     }
-    /// Erste Kante von einer Stelle zu einer anderen
     pub fn first(&self, r: &Roads, a: Spot, b: Spot) -> Option<u32> {
         if a.seg == b.seg {
             return Some(a.seg * 2 + (b.s < a.s) as u32);
@@ -135,14 +118,12 @@ impl Tree {
                 heap.push(Reverse((d.to_bits(), node)));
             }
         }
-        // Abstände sind nie negativ, darum ordnen ihre Bits wie die Zahlen
         while let Some(Reverse((d, node))) = heap.pop() {
             let d = f32::from_bits(d);
             if d > dist[node as usize] {
                 continue;
             }
             for e in &r.nodes[node as usize].out {
-                // Rückwärts: Die Gegenkante führt hierher
                 let (back, from) = (e ^ 1, r.head(*e));
                 let new = d + r.cost(e / 2) + extra[back as usize];
                 if new < dist[from as usize] {

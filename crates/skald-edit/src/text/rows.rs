@@ -1,11 +1,8 @@
-//! Die Zeilen eines `[[place]]`. In Päckchen geteilt, damit auch bei hunderttausend Zeilen eine Änderung und der alte
-//! Stand für Rückgängig nur ein Päckchen kosten.
 use crate::RowId;
 use std::sync::Arc;
 
 const PACK: usize = 256;
 
-/// Eine Zeile Text. Kommentare und Leerzeilen haben die Nummer 0.
 #[derive(Clone, Debug)]
 pub struct Line {
     pub id: RowId,
@@ -15,11 +12,9 @@ impl Line {
     pub fn is_row(&self) -> bool {
         self.id.0 != 0
     }
-    /// Werte der Zeile, ohne Kommentar
     pub fn words(&self) -> impl Iterator<Item = &str> {
         self.text.split('#').next().unwrap_or_default().split_ascii_whitespace()
     }
-    /// Neue Werte, der Kommentar dahinter bleibt
     pub fn with(&self, words: &[String]) -> Self {
         let note = self.text.split_once('#').map(|n| format!("  #{}", n.1)).unwrap_or_default();
         Self { id: self.id, text: (words.join(" ") + &note).into() }
@@ -28,7 +23,6 @@ impl Line {
 #[derive(Clone, Default, Debug)]
 pub struct Rows {
     packs: Vec<Arc<Vec<Line>>>,
-    /// Höchste je vergebene Nummer
     last: u32,
 }
 impl Rows {
@@ -38,7 +32,6 @@ impl Rows {
         r.packs = lines.chunks(PACK).map(|c| Arc::new(c.to_vec())).collect();
         r
     }
-    /// Zeile mit neuer Nummer, noch nicht dabei
     pub fn line(&mut self, text: &str) -> Line {
         let l = Line { id: RowId(0), text: text.into() };
         if l.words().next().is_none() {
@@ -56,14 +49,12 @@ impl Rows {
     pub fn count(&self) -> usize {
         self.packs.iter().map(|p| p.len()).sum()
     }
-    /// Päckchen und Stelle darin
     fn at(&self, id: RowId) -> Option<(usize, usize)> {
         self.packs.iter().enumerate().find_map(|(i, p)| Some((i, p.iter().position(|l| l.id == id)?)))
     }
     pub fn get(&self, id: RowId) -> Option<&Line> {
         self.at(id).map(|(i, k)| &self.packs[i][k])
     }
-    /// Die wievielte Textzeile, ab 0
     pub fn index(&self, id: RowId) -> Option<usize> {
         let (i, k) = self.at(id)?;
         Some(self.packs[..i].iter().map(|p| p.len()).sum::<usize>() + k)
@@ -73,7 +64,6 @@ impl Rows {
             Arc::make_mut(&mut self.packs[i])[k] = l;
         }
     }
-    /// Viele auf einmal, `f` gibt zu jeder Zeile die neue oder `None` zum Löschen
     pub fn edit(&mut self, f: impl Fn(&Line) -> Option<Line>, touched: impl Fn(&Line) -> bool) {
         for p in &mut self.packs {
             if p.iter().any(&touched) {
@@ -100,7 +90,6 @@ impl Rows {
             out.push('\n');
         }
     }
-    /// Nummern aus `old` übernehmen, wo die Zeile dieselbe ist, sonst neue, die `old` nie vergeben hat
     pub fn adopt(&mut self, old: &Rows) {
         let mut ids: std::collections::HashMap<&str, Vec<RowId>> = Default::default();
         for l in old.lines().filter(|l| l.is_row()) {

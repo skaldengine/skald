@@ -1,4 +1,3 @@
-//! Speicherlayouts, die Shader und CPU teilen. Gegenstück: shaders/common.slang
 use bytemuck::{Pod, Zeroable};
 use glam::Mat4;
 
@@ -17,10 +16,8 @@ gpu! { pub struct MeshGpu {
     page_first: u32, page_count: u32, node_count: u32, rt_error: f32,
 } }
 gpu! {
-/// Speicher der Seiten, siehe `res/stream`
 pub struct PagesGpu { table: u64, feed: u64, asked: u64, chunks: [u64; 64] } }
 gpu! {
-/// Kopf eines Strahlenteils auf der Karte
 pub struct RayPartGpu { uv: [f32; 4], verts: u32, tris: u32, error: f32, pad: u32 } }
 gpu! { pub struct InstanceGpu {
     m: [[f32; 4]; 3], p: [[f32; 4]; 3], skinned: u64, mesh: u32, flags: u32,
@@ -39,7 +36,6 @@ gpu! { pub struct MaterialGpu {
     relief: f32, pane: f32, glass: GlassGpu, paint: PaintGpu,
 } }
 gpu! {
-/// `kind`: 0 undurchsichtig, 1 Körper, 2 Scheibe, 4 Schleier. Werte je Meter, siehe `res/glass.rs`
 pub struct GlassGpu {
     absorb: [f32; 3], kind: u32, haze_color: [f32; 3], haze: f32,
     ior: f32, rough: f32, dispersion: f32, thick: f32,
@@ -53,7 +49,6 @@ gpu! { pub struct PaintGpu {
     flip: [f32; 3], metal: f32, rough: f32, coat_rough: f32, flakes: f32, flake_size: f32, peel: f32,
 } }
 gpu! {
-/// Gegenstück zu `GroomDesc`, siehe `res/groom`
 pub struct GroomGpu {
     comb: [f32; 3], lift: f32, root: [f32; 3], length: f32, tip: [f32; 3], vary: f32,
     width: f32, taper: f32, bend: f32, fall: f32, curl: f32, turns: f32, clump: f32, clump_size: f32,
@@ -62,21 +57,15 @@ pub struct GroomGpu {
 } }
 gpu! { pub struct TermGpu { by: u32, from: f32, scale: f32, size: f32 } }
 gpu! {
-/// Eine Lage aus `res/stack.rs`. Liegt in einer Zeile der Materialtabelle und muss hineinpassen
 pub struct StackGpu {
     a: LayerGpu, sharp: f32, amount: f32, coat: f32, flags: u32, terms: u32, lip: f32,
     term: [TermGpu; 4],
 } }
 const _: () = assert!(size_of::<StackGpu>() <= size_of::<MaterialGpu>());
 gpu! {
-/// Ecke eines leuchtenden Bandes. `kind`: 0 Klingenspur, 1 Blitz, 2 Ring, 3 Warnkreis, 4 stehende Kante des Rings.
-/// `own`: Platz in [`crate::View::bands`] ab 1, 0 = keiner
 pub struct RibbonVert { pos: [f32; 3], kind: f32, color: [f32; 4], uv: [f32; 2], seed: f32, own: u32 } }
 gpu! { pub struct Stamp { pos: [f32; 2], dir: [f32; 2], len: f32, width: f32, depth: f32, pack: f32 } }
 gpu! {
-/// `kind`: 0 Rechteck, 1 Schrift, 2 Verlauf nach unten, 3 Ring, 4 Buchstabe vom Bogen, 5 Bild, 6 Strich, 7 Kasten mit
-/// Rand, 8 Shader des Spiels. `sheet`: Bogen aus `View::sheets`, `frame`: Rahmen aus `View::frames`, beides ab 1, 0 = keiner. `own`: Shader aus
-/// `View::ui_looks`, ab 0
 #[derive(Default)]
 pub struct UiItem {
     rect: [f32; 4], uv: [f32; 4], color: [f32; 4], color2: [f32; 4],
@@ -85,15 +74,11 @@ pub struct UiItem {
 } }
 
 gpu! {
-/// Rahmen für mehrere Zeichen der Oberfläche. `m`: Zeilen der Abbildung (x, y, 1) auf den Schirm, mit einer Tiefe in der
-/// dritten Zeile steht er im Raum. `hide`: weicher Rand in Metern, an dem die Welt ihn verdeckt, 0 = immer vorn.
-/// `clip`: sichtbar ist nur x0, y0 bis x1, y1, gemessen vor der Abbildung
 pub struct UiFrame {
     m: [[f32; 3]; 3], alpha: f32, hide: f32, pad: f32, clip: [f32; 4],
 } }
 
 gpu! {
-/// Eine Flamme: Kasten `lo`, `size` in der Welt, darin die Aufnahme ab Textur `first`
 #[derive(Default)]
 pub struct FireGpu {
     lo: [f32; 3], heat: f32, size: [f32; 3], taper: f32, tint: [f32; 3], scale: f32,
@@ -151,11 +136,8 @@ gpu! { pub struct DecalGpu {
     edge: f32, ragged: f32, born: f32, ends: f32, fade_in: f32, fade: f32, seed: f32, own: u32,
 } }
 gpu! {
-/// Drückt Pflanzen beiseite oder zaust sie, `vel` in m/s
 pub struct Tread { pos: [f32; 3], radius: f32, vel: [f32; 3], gust: f32 } }
 gpu! {
-/// `x`, `y`, `z`: Achsen des Körpers, durch seine halbe Ausdehnung geteilt. `kind`: 0 Ellipsoid, 1 Kasten, 2 Zylinder,
-/// 3 Kegel
 pub struct MistGpu {
     pos: [f32; 3], density: f32, x: [f32; 3], rise: f32, y: [f32; 3], kind: u32, z: [f32; 3], soft: f32,
     color: [f32; 3], clumps: f32, dust: f32, pad: [u32; 3],
@@ -168,7 +150,6 @@ gpu! { pub struct WaterSetGpu {
     tide: u64, lace: u32, eye_level: f32,
 } }
 
-/// Die drei Zeilen einer Matrix, die der Shader braucht
 pub fn rows(m: &Mat4) -> [[f32; 4]; 3] {
     let t = m.transpose();
     [t.x_axis.into(), t.y_axis.into(), t.z_axis.into()]

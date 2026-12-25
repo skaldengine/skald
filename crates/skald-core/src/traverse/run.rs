@@ -1,5 +1,3 @@
-//! Ein Schritt der Fortbewegung: der Zustand bewegt die Figur, entscheidet, womit es weitergeht, und sagt, welche Haltung
-//! dazu gehört.
 use super::{
     Frame, Go, Mode, Travel, clips,
     ctx::{self, Ctx, Me},
@@ -9,7 +7,6 @@ use crate::anim::Hold;
 use glam::{Quat, Vec3};
 
 impl Travel {
-    /// Ein Bild. `me` geht hinein und kommt am neuen Ort heraus
     pub(super) fn run(&mut self, me: &mut Me, cx: &Ctx) -> Frame {
         self.cool -= cx.dt;
         self.held += cx.dt;
@@ -20,7 +17,6 @@ impl Travel {
         }
         let f = self.step(me, cx);
         if walked && self.attached() {
-            // Vom Boden weg: der neue Zustand bewegt sie schon in diesem Bild
             return Frame { cut: true, ..self.step(me, &Ctx { new: true, ..*cx }) };
         }
         f
@@ -116,7 +112,6 @@ impl Travel {
         }
         f
     }
-    /// Neuen Zustand annehmen. Gibt die Geschwindigkeit zurück, wenn sie jetzt frei ist.
     pub(super) fn follow(&mut self, go: Go) -> Option<Vec3> {
         let (mode, out) = match go {
             Go::Walk(v) => (Mode::Foot, Some(v)),

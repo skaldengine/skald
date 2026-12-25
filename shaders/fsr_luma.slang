@@ -3,7 +3,6 @@
 #pragma once
 #include "fsr_types.slang"
 
-/// src: Bewegung, Masken, Helligkeit, Verlauf. Ausgaben: neuer Verlauf, 1 = flimmert
 [shader("compute")] [numthreads(8, 8, 1)]
 void fsr_luma(uint3 id: SV_DispatchThreadID) {
     int2 px = int2(id.xy);

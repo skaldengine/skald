@@ -1,4 +1,3 @@
-//! `e:light{ kind = "spot", outer = 30 }`: Lampen an Dingen anlegen, ändern, löschen, ablesen.
 use super::{
     access::{attempt, with},
     entity::Ent,
@@ -20,12 +19,10 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
             }
             Some(v) => return bad(format!("e:light: expected a table or false, got {}", v.type_name())),
         }
-        // Erst lesen, dann in Luau bauen: Die Welt darf dabei nicht belegt sein
         let now = with(lua, |w| w.get(t.0).and_then(|e| e.light.as_ref()).map(serde_json::to_value))?;
         now.map_or(Ok(Value::Nil), |j| lua.to_value(&j.map_err(mlua::Error::external)?))
     });
 }
-/// Nur die genannten Werte ersetzen
 fn change(w: &mut World, id: u32, v: Json) -> Result<()> {
     let Some(e) = w.get(id) else { return Ok(()) };
     let mut j = serde_json::to_value(e.light.clone().unwrap_or_default())?;

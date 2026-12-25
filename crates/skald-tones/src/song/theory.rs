@@ -1,24 +1,18 @@
-//! Tonarten, Akkorde, Melodien. Stufen zählen ab 0 (Grundton) und dürfen über die Oktave hinaus oder darunter gehen.
 use skald_sound::dsp::Noise;
 
 pub type Scale = [i32; 7];
 pub const MAJOR: Scale = [0, 2, 4, 5, 7, 9, 11];
 pub const MINOR: Scale = [0, 2, 3, 5, 7, 8, 10];
-/// Heller als Moll: Mittelalter, Dörfer, Abenteuer
 pub const DORIAN: Scale = [0, 2, 3, 5, 7, 9, 10];
-/// Düster: Der zweite Ton liegt gleich über dem ersten
 pub const PHRYGIAN: Scale = [0, 1, 3, 5, 7, 8, 10];
-/// Schwebend: Weltraum, Rätsel
 pub const LYDIAN: Scale = [0, 2, 4, 6, 7, 9, 11];
 
 pub fn hz(midi: f32) -> f32 {
     440.0 * 2f32.powf((midi - 69.0) / 12.0)
 }
-/// Halbtöne über dem Grundton
 pub fn semis(s: &Scale, step: i32) -> i32 {
     s[step.rem_euclid(7) as usize] + 12 * step.div_euclid(7)
 }
-/// Dreiklang auf `step`, jeder Ton in der Oktave um `centre`: So wandern die Stimmen kaum
 pub fn chord(s: &Scale, root: i32, step: i32, centre: i32) -> Vec<i32> {
     let mut v: Vec<i32> = [0, 2, 4]
         .iter()
@@ -30,7 +24,6 @@ pub fn chord(s: &Scale, root: i32, step: i32, centre: i32) -> Vec<i32> {
     v.sort_unstable();
     v
 }
-/// Eine Note: Beginn und Länge in Achteln seit Anfang des Teils, Tonhöhe, Stärke 0..1
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Note {
     pub at: f32,
@@ -41,7 +34,6 @@ pub struct Note {
 const FOUR: &[&[i32]] = &[&[3, 1, 2, 2], &[2, 2, 4], &[4, 2, 2], &[2, 1, 1, 4], &[6, 2], &[3, 3, 2], &[2, 2, 2, 2]];
 const THREE: &[&[i32]] = &[&[2, 2, 2], &[4, 2], &[3, 1, 2], &[2, 1, 1, 2], &[2, 4]];
 
-/// Ein Gedanke von einem Takt: Längen in Achteln und Schritte von Note zu Note
 struct Motif {
     long: &'static [i32],
     steps: Vec<i32>,
@@ -50,7 +42,6 @@ impl Motif {
     fn new(beats: u32, r: &mut Noise) -> Self {
         let all = if beats == 3 { THREE } else { FOUR };
         let long = all[pick(r, all.len())];
-        // Meist kleine Schritte, selten ein Sprung
         let steps = long.iter().map(|_| [-1, 1, -1, 1, 2, -2, 1, -1, 0, 4, -3][pick(r, 11)]).collect();
         Self { long, steps }
     }
@@ -58,8 +49,6 @@ impl Motif {
 pub fn pick(r: &mut Noise, n: usize) -> usize {
     ((r.unit() * n as f32) as usize).min(n - 1)
 }
-/// Melodie über den Akkorden, ein Akkord je Takt. Sie wiederholt ihre Gedanken, betont Töne des Akkords und kommt am
-/// Ende zur Ruhe
 pub fn melody(s: &Scale, root: i32, chords: &[i32], beats: u32, r: &mut Noise) -> Vec<Note> {
     let motifs: Vec<Motif> = (0..3).map(|_| Motif::new(beats, r)).collect();
     let order = [0, 1, 0, 2, 0, 1, 0, 2];
@@ -69,7 +58,6 @@ pub fn melody(s: &Scale, root: i32, chords: &[i32], beats: u32, r: &mut Noise) -
     for (i, c) in chords.iter().enumerate() {
         let from = (i as i32 * bar) as f32;
         if i + 1 == chords.len() || i % 8 == 7 {
-            // Letzter Takt der Zeile: ein langer Ton, dann Luft
             step = near(step, *c);
             out.push(Note { at: from, long: bar as f32 * 0.7, midi: root + semis(s, step), power: 0.8 });
             continue;
@@ -77,7 +65,6 @@ pub fn melody(s: &Scale, root: i32, chords: &[i32], beats: u32, r: &mut Noise) -
         let m = &motifs[order[i % 8]];
         let mut at = 0;
         for (long, d) in m.long.iter().zip(&m.steps) {
-            // Zurück, wenn es zu hoch oder zu tief wird
             step += if step + d > 9 || step + d < -3 { -d } else { *d };
             let strong = at % 4 == 0;
             if strong {
@@ -91,7 +78,6 @@ pub fn melody(s: &Scale, root: i32, chords: &[i32], beats: u32, r: &mut Noise) -
     }
     out
 }
-/// Nächste Stufe, die zum Akkord auf `c` gehört
 fn near(step: i32, c: i32) -> i32 {
     let fits = |x: i32| [0, 2, 4].contains(&(x - c).rem_euclid(7));
     (0..4).flat_map(|d| [step - d, step + d]).find(|x| fits(*x)).unwrap_or(step)

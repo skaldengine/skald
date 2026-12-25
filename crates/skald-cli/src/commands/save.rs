@@ -1,4 +1,3 @@
-//! `save`: Spielstände des laufenden Spiels ansehen, laden und schreiben.
 use super::{
     Command,
     args::{Args, Kind::*, may},
@@ -34,13 +33,11 @@ fn save(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
         }
         "load" => {
             s.e.game.eval(&call("load", ""))?;
-            // Der Wechsel geschieht am Ende des nächsten Schritts
             s.advance(idle(), 2, &d.eye)?;
             moment(s)
         }
         "write" => {
             s.e.game.eval(&call("write", &format!(", {{ name = {:?} }}", a.text("name").unwrap_or(""))))?;
-            // Zeichnen, damit das Bild dazu entsteht
             (0..4).try_for_each(|_| s.e.draw(None, &Default::default()).map(drop))?;
             saves.finish();
             Ok(json!({"saved": saves.list().into_iter().find(|h| h.slot == slot)}))

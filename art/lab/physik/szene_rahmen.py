@@ -1,5 +1,3 @@
-"""Himmel, Regeln und Landschaft um den Hof herum"""
-
 KOPF = """# Demolition yard: everything here is held, broken or thrown by physics. Written by art/lab/physik/szene.py,
 # but meant to be read and changed by hand. Keys: skald docs physics
 [env]

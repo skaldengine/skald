@@ -1,5 +1,3 @@
-"""Was an mehreren Waffen vorkommt: Stoffe, Abzug, Bügel, Schrotpatrone"""
-
 import numpy as np
 
 STAHL, BLANK, HOLZ = "pvp_waffe_stahl", "pvp_waffe_blank", "pvp_waffe_holz"
@@ -11,7 +9,6 @@ def kasten(w, stoff, x0, x1, y0, y1, z0, z1, fase=0.001, **k):
 
 
 def buegel(w, stoff, z0, z1, y, tief, breit=0.009, dick=0.0022):
-    """Abzugsbügel von z0 (hinten) bis z1 (vorn)"""
     t = np.linspace(0, np.pi, 22)
     m, h = (z0 + z1) / 2, abs(z1 - z0) / 2
     z = m + h * np.sign(np.cos(t)) * np.abs(np.cos(t)) ** 0.55

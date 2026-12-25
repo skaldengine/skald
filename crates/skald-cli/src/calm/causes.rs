@@ -1,4 +1,3 @@
-//! Woher die Unruhe kommt: Jede mögliche Ursache wird einzeln abgeschaltet. Was dadurch ruhiger wird, ist ihr Anteil.
 use crate::engine::Engine;
 use anyhow::{Result, ensure};
 use skald_render::{
@@ -9,9 +8,7 @@ use skald_render::{
 pub struct Cause {
     pub name: &'static str,
     pub text: &'static str,
-    /// Das Bild sieht ohne sie anders aus: Auch das Vergleichsbild muss ohne sie entstehen
     pub both: bool,
-    /// Bekommt den Geometriefehler des Vergleichsbilds dazu
     off: fn(&mut Engine, f32),
 }
 const fn only(name: &'static str, text: &'static str, off: fn(&mut Engine, f32)) -> Cause {
@@ -61,7 +58,6 @@ pub fn pick(names: &[String]) -> Result<Vec<&'static Cause>> {
     Ok(CAUSES.iter().filter(asked).collect())
 }
 
-/// Einstellungen des Renderers, die eine Messung ändert
 pub struct Before(Quality, Upscaling, u32, u64);
 impl Before {
     pub fn of(e: &Engine) -> Self {

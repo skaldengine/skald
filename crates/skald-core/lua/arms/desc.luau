@@ -1,9 +1,7 @@
--- Waffen lesen: `weapons/<name>.toml` mit allen Vorgaben, geprüft. Eine Datei nennt nur, was anders ist.
 local sheet = require("skald/sheet")
 local fill = sheet.fill
 local M = { sheets = {}, dir = "weapons", fill = fill }
 
--- Vorgaben. NONE: Der Schlüssel darf fehlen und hat keine Vorgabe
 local NONE, ANY = sheet.NONE, sheet.ANY
 local HEAD = {
     title = "", slot = 1, kind = "ray", mode = "auto", burst = 3, rate = 600, damage = 20, pellets = 1, range = 120,
@@ -48,7 +46,6 @@ local CHOICE = {
 }
 M.zones = { head = 2, arm = 0.85, leg = 0.85 }
 
--- Eine Tabelle zu einer Waffe machen
 function M.make(name, raw, bad)
     local at = `{M.dir}/{name}.toml`
     local head = {}
@@ -66,11 +63,9 @@ function M.make(name, raw, bad)
         z[k] = v
     end
     w.zones = z
-    -- Ohne jede Zeit würde nie geladen: Das Magazin füllt sich auf dem Weg
     w.reload.secs = math.max(w.reload.secs, 0.01)
     if w.reload.empty <= 0 then w.reload.empty = w.reload.secs end
     if w.shot.blast then w.shot.blast = fill(w.shot.blast, BLAST, `{at}: [shot] blast`, bad) end
-    -- Ein Geschoss aus einer Pistole hat etwa 3 Ns
     if w.force < 0 then w.force = w.damage * 0.12 end
     if w.view.model == "" then w.view.model = w.hold.model end
     if w.kind == "blade" or w.kind == "none" then w.magazine, w.reserve = 0, 0 end
@@ -111,7 +106,6 @@ function M.load(name)
     M.sheets[name] = w
     return w
 end
--- Eine Waffe ohne Datei anmelden oder Werte ändern: `skald balance --weapon smg.damage=19`
 function M.define(name, raw)
     M.sheets[name] = M.make(name, raw, function(t) error(t, 0) end)
     return M.sheets[name]

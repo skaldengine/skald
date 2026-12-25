@@ -1,10 +1,8 @@
-// Strahlen für Haut und Haar: Schatten der Lampen ohne ihren Glanz, Licht durch dünne Stellen, Umgebung.
 #pragma once
 #include "cloud_shade.slang"
 #include "face_light.slang"
 #include "trace.slang"
 
-/// Ist der Weg versperrt? Durch Haare kommt ein Teil des Lichts
 bool blocked(Frame* f, float3 o, float3 d, float tmax, inout uint s) {
     if (!(tmax > .0005)) return false;
     RayQuery<RAY_FLAG_ACCEPT_FIRST_HIT_AND_END_SEARCH | RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES> q;
@@ -26,7 +24,6 @@ bool blocked(Frame* f, float3 o, float3 d, float tmax, inout uint s) {
     return q.CommittedStatus() != COMMITTED_NOTHING;
 }
 
-/// Wie viel Licht aus Richtung d durch die Haut bis zu diesem Punkt dringt
 float3 behind(Frame* f, float3 p, float3 n, float3 d, float tmax, inout uint s) {
     RayQuery<RAY_FLAG_SKIP_PROCEDURAL_PRIMITIVES | RAY_FLAG_CULL_NON_OPAQUE> q;
     RayDesc r;
@@ -41,7 +38,6 @@ float3 behind(Frame* f, float3 p, float3 n, float3 d, float tmax, inout uint s) 
     return blocked(f, r.Origin + d * (t + .0015), d, tmax, s) ? float3(0) : through_skin(t * 1000 + 1.2);
 }
 
-/// Eine Lampe auswählen. e: ihr Licht mit Gewicht, hochgerechnet auf alle
 bool choose(Frame* f, float3 p, float3 n, float wrap, float2 u, inout uint s, out float3 dir, out float tmax,
     out float3 e) {
     float sum = 0, best = 1;
@@ -77,8 +73,6 @@ struct FaceRays {
     float3 diff, lit;
     float sun, hit;
 };
-/// diff: Licht der Umgebung und durch die Haut, lit: Lampen mit Schatten, siehe arrives() in face_light.slang
-/// away: so weit sollen die Strahlen mindestens von der Fläche weg beginnen, siehe Instance.lift
 FaceRays face_rays(Frame* f, uint2 px, float3 p, float3 n, float4 mt, bool hair, float away, bool gi,
     inout uint s) {
     FaceRays o = {};
@@ -91,7 +85,6 @@ FaceRays face_rays(Frame* f, uint2 px, float3 p, float3 n, float4 mt, bool hair,
     basis(f->sun_dir, t, b);
     float r = sqrt(u.x) * f->sun_radius, k = 2 * PI * u.y;
     float3 ds = normalize(f->sun_dir + t * r * cos(k) + b * r * sin(k));
-    // Unter einem berechneten Himmel werfen auch ferne Berge Schatten
     float far = (f->air->on & AIR_SKY) != 0 ? 7000 : 300;
     float through = cloud_shade(f, p);
     if (!sunny(f, through)) o.sun = 0;

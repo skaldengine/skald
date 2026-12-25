@@ -1,5 +1,3 @@
-//! `ui` mit Stilen: gesetzter Text, Bilder, Zeichen, Kästen, Striche, Rahmen und Tafeln in der Welt.
-//! Anders als bei `ui:text` ist `y` hier überall die Oberkante.
 use super::{
     R,
     access::{Ink, V3, attempt, table_or, with},
@@ -36,7 +34,6 @@ struct Label {
     mirror: Option<bool>,
     alpha: Option<f32>,
     shown: Option<f32>,
-    /// Erste Zeile, ab 1, und wie viele
     first: Option<u16>,
     rows: Option<u16>,
 }
@@ -52,7 +49,6 @@ impl Label {
         s.color = self.color.unwrap_or(s.color);
         s.font = self.font.clone().unwrap_or(s.font);
         let max = self.max.unwrap_or(f32::INFINITY);
-        // Deckkraft gehört nicht zum gemerkten Text, sonst entstünde beim Einblenden in jedem Bild ein neuer
         Ok((s, Flow { max, align: self.align, even: self.even, mirror: self.mirror.unwrap_or(false) }))
     }
 }
@@ -61,7 +57,6 @@ impl Label {
 struct Look {
     color: Color,
     radius: f32,
-    /// Rand in Punkten des Bildes: eine Zahl oder links, oben, rechts, unten
     slice: Option<Edge>,
     uv: [f32; 4],
 }
@@ -103,18 +98,12 @@ impl Default for Push {
 #[derive(Deserialize)]
 #[serde(default, deny_unknown_fields)]
 struct Board {
-    /// Drehung um die Hochachse in Grad, ohne Angabe schaut die Tafel zur Kamera
     yaw: Option<f32>,
-    /// Neigung nach hinten in Grad
     pitch: f32,
-    /// Drehung eines Dings, zu der `yaw` und `pitch` dazukommen: So fährt eine Tafel mit und legt sich mit in die Kurve
     turn: Option<[f32; 4]>,
-    /// Höhe von 100 Bildpunkten in Metern
     size: f32,
-    /// Immer gleich groß auf dem Schirm, `size` zählt dann nicht
     fixed: bool,
     hide: f32,
-    /// Nur für dieses Bild eines geteilten Bildschirms, ab 1
     view: Option<usize>,
 }
 impl Default for Board {
@@ -133,7 +122,6 @@ pub(super) fn methods<M: UserDataMethods<UiU>>(m: &mut M) {
     frames(m);
 }
 fn text<M: UserDataMethods<UiU>>(m: &mut M) {
-    // Zeichnen, gibt Breite und Höhe zurück
     m.add_method("label", |lua, _, (x, y, t, o): (f32, f32, BorrowedStr, Option<Table>)| {
         let o: Label = table_or(lua, o)?;
         attempt(lua, |w| {
@@ -146,7 +134,6 @@ fn text<M: UserDataMethods<UiU>>(m: &mut M) {
             Ok((l.w, l.h))
         })
     });
-    // Nur messen: Breite, Höhe, Zeilen, Zeichen
     m.add_method("size", |lua, _, (t, o): (BorrowedStr, Option<Table>)| {
         let o: Label = table_or(lua, o)?;
         attempt(lua, |w| {
@@ -155,7 +142,6 @@ fn text<M: UserDataMethods<UiU>>(m: &mut M) {
             Ok((l.w, l.h, l.lines.len(), l.count))
         })
     });
-    // Zeichen je Zeile
     m.add_method("rows", |lua, _, (t, o): (BorrowedStr, Option<Table>)| {
         let o: Label = table_or(lua, o)?;
         attempt(lua, |w| {
@@ -178,10 +164,8 @@ fn text<M: UserDataMethods<UiU>>(m: &mut M) {
         t.set("color", lua.to_value(&s.color)?)?;
         Ok(t)
     });
-    // Farben und Kästen aus ui.toml, für die Bausteine von `skald/ui`
     m.add_method("theme", |lua, _, ()| {
         let (color, boxes) = with(lua, |w| (w.ui.kit.desc.color.clone(), w.ui.kit.desc.boxes.clone()))?;
-        // Ohne Kennzeichen für Listen, sonst ließen sie sich nicht abwandeln
         let plain = mlua::serde::SerializeOptions::new().set_array_metatable(false);
         let t = lua.create_table()?;
         (t.set("color", lua.to_value_with(&color, plain)?)?, t.set("box", lua.to_value_with(&boxes, plain)?)?);
@@ -226,7 +210,6 @@ fn shapes<M: UserDataMethods<UiU>>(m: &mut M) {
         })
     });
 }
-/// Bild aus ui/, mit "save:platz" das eines Spielstands, mit "chart:name" eine Karte aus [`crate::chart`]
 pub(super) fn picture(w: &World, n: &str) -> R<std::sync::Arc<skald_render::Sheet>> {
     let have = || w.ui.kit.pictures.keys().map(String::as_str).collect::<Vec<_>>().join(", ");
     if let Some(name) = n.strip_prefix("chart:") {
@@ -272,14 +255,12 @@ impl Board {
             return Stands::Facing((!self.fixed).then_some(step));
         };
         let p = self.pitch.to_radians();
-        // Vorn ist −z: wer davorsteht, sieht rechts dort, wo für die Tafel links ist
         let front = Vec3::new(-y.sin(), 0.0, -y.cos());
         let q = own.unwrap_or(Quat::IDENTITY);
         let down = front * p.sin() - Vec3::Y * p.cos();
         Stands::Fixed { right: q * Vec3::Y.cross(front) * step, down: q * down * step }
     }
 }
-/// `ui:wrap` und `ui:measure`, mit den Schriften des Spiels, wenn es welche hat
 pub(super) fn wrap(lua: &Lua, t: &str, size: f32, max: f32) -> R<Vec<String>> {
     with(lua, |w| if w.ui.kit.has_fonts() { w.ui.kit.wrap(t, size, max) } else { w.ui.font.wrap(t, size, max) })
 }

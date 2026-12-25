@@ -1,5 +1,3 @@
--- Teile, aus denen Tasche, Truhe, Händler, Werkstatt und Fähigkeiten bestehen, damit alle gleich aussehen und sich
--- gleich bedienen. Farben und Kästen kommen aus ui.toml. Auch für eigene Seiten gedacht, siehe docs/en/ui.md.
 local U = require("skald/ui")
 local F = U.focus
 local C = U.color
@@ -7,7 +5,6 @@ local P = {}
 local FOCUS = U.theme.button.focus
 
 function P.count(n) return if n >= 10000 then `{math.floor(n / 1000)}k` else tostring(n) end
--- Farbe einer Seltenheit, nil = keine besondere
 local tones = {}
 function P.rare(name)
     if not name or name == "" then return nil end
@@ -16,8 +13,6 @@ function P.rare(name)
     end
     return tones[name] or nil
 end
--- Rahmen einer ganzen Seite: { title, tabs, note (rechts oben), hints = { { "menu_ok", "Take" }, … }, foot, w }
--- und der Inhalt an erster Stelle
 function P.page(n)
     local head = U.row({ w = "grow", align = "center", gap = 20 })
     if n.tabs then table.insert(head, n.tabs) end
@@ -42,8 +37,6 @@ function P.page(n)
         foot,
     })
 end
--- Ein Fach. e: { id, icon, picture, count, rare, worn, mark = "text", off } oder nil für ein leeres.
--- o: { id, on, more, other, first, size, item }. Was `item` ist, gibt P.chosen(seite) zurück
 function P.tile(e, o)
     o = o or {}
     local size = o.size or 84
@@ -78,7 +71,6 @@ function P.tile(e, o)
     end
     return n
 end
--- Regal aus Fächern, mit leeren bis `rows` Reihen voll sind. of(e) gibt die Angaben für P.tile
 function P.shelf(list, cols, rows, of, size)
     size = size or 84
     local grid = { cols = cols, gap = 8, w = cols * (size + 8) - 8 }
@@ -93,7 +85,6 @@ function P.shelf(list, cols, rows, of, size)
     local high = rows * (size + 8) - 8
     return U.scroll({ w = grid.w + 12, h = high, U.grid(grid) })
 end
--- Was auf dieser Seite gerade gewählt ist, auch während ein kleines Fenster darüberliegt
 local last = {}
 function P.chosen(page)
     local t = F.top()
@@ -105,7 +96,6 @@ function P.chosen(page)
 end
 function P.forget(page) last[page] = nil end
 
--- Kleines Wertepaar in einer Zeile: Name links, Wert rechts, `delta` grün oder rot dahinter
 function P.value(name, value, delta)
     local n = U.row({ w = "grow", gap = 10, U.text(name, "small", { color = C.dim, w = "grow" }) })
     table.insert(n, U.text(value, "small", { wrap = false }))
@@ -116,12 +106,10 @@ function P.value(name, value, delta)
     return n
 end
 function P.number(v) return if v == math.floor(v) then string.format("%d", v) else string.format("%.1f", v) end
--- Spalte mit Einzelheiten rechts auf der Seite
 function P.detail(rows, w, h)
     rows.w, rows.h, rows.gap = w, h, 12
     return U.scroll(rows)
 end
--- Wie viele? Links und rechts ändern die Zahl, bei Bestätigen läuft f(zahl). `line(n)`: Zeile darunter, etwa der Preis
 function P.amount(title, most, f, line, from)
     if most <= 1 then
         f(1)
@@ -129,7 +117,6 @@ function P.amount(title, most, f, line, from)
     end
     local n = from or most
     local step = function(by)
-        -- Am Ende geht es von vorn weiter
         n = if n + by < 1 then most elseif n + by > most then 1 else n + by
     end
     local function build()
@@ -150,7 +137,6 @@ function P.amount(title, most, f, line, from)
                 gap = 22,
                 justify = "center",
                 turned = step,
-                -- Zehn auf einmal, Rücktaste und Nord auf alle
                 more = function() n = math.min(n + 10, most) end,
                 other = function() n = if n == most then 1 else most end,
                 U.icon({ icon = "left", size = 20, at = "center" }),
@@ -164,7 +150,6 @@ function P.amount(title, most, f, line, from)
     end
     U.show("amount", build, { modal = true, dim = 0.35, order = 40, time = 0.12 })
 end
--- Ja oder nein: P.ask("Delete this?", "Delete", f)
 function P.ask(text, yes, f)
     U.show("ask", function()
         local answer = function(ok)
@@ -189,7 +174,6 @@ function P.ask(text, yes, f)
         })
     end, { modal = true, dim = 0.35, order = 40, time = 0.12 })
 end
--- Warum etwas nicht ging, unten auf der Seite: P.refusal() ist der Text der letzten 2,5 s oder nil
 local refused = nil
 on("refused", function(e)
     if e.text ~= "" then refused = { text = e.text, at = U.motion.now } end
@@ -198,7 +182,6 @@ function P.refusal()
     if not refused or U.motion.now - refused.at > 2.5 then return nil end
     return U.text(refused.text, "small", { color = C.bad, wrap = false })
 end
--- Ohne offene Seite steht es unten im Bild
 on_draw(function()
     if not refused or U.busy() then return end
     local t = U.motion.now - refused.at
@@ -211,7 +194,6 @@ function P.nothing(text, h)
     n[1] = U.text(text, "body", { color = C.dim })
     return U.column(n)
 end
--- Kleine Knöpfe in einer Reihe, einer ist an: { { "all", "All" }, … }
 function P.choice(list, now, f, id)
     local n = U.row({ gap = 8 })
     for _, e in list do

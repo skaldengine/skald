@@ -1,12 +1,8 @@
-//! Fertige Shader zum Mitnehmen: kleine Dateien in `shaders/` dieser Crate, fest eingebaut. `skald recipe hologram` und der
-//! Bereich „Shaders“ des Editors legen sie ins Spiel. Der Kopf jeder Datei sagt, was sie macht, und zeigt eingerückt die
-//! Zeilen, die in `materials.toml` oder in die Szene gehören. Eigene Shader dürfen das ebenso tun.
 use toml::{Table, Value};
 
 macro_rules! files {
     ($($n:literal),*) => { &[$(($n, include_str!(concat!("../shaders/", $n, ".slang")))),*] }
 }
-/// Name → Quelltext
 pub const READY: &[(&str, &str)] = files!(
     "afterimage",
     "bricks",
@@ -59,16 +55,13 @@ pub const READY: &[(&str, &str)] = files!(
     "xray"
 );
 
-/// Erste Zeile ohne Zeichen für den Kommentar
 pub fn about(t: &str) -> &str {
     let first = t.lines().next().unwrap_or_default();
     if first.starts_with("//") { first.trim_start_matches('/').trim() } else { "" }
 }
-/// Kommentar am Anfang
 pub fn head(t: &str) -> impl Iterator<Item = &str> {
     t.lines().take_while(|l| l.starts_with("//"))
 }
-/// Eingerückte Zeilen im Kopf, die mit einer Tabelle beginnen
 pub fn tables(t: &str) -> Vec<String> {
     let mut out = vec![String::new()];
     for l in head(t) {
@@ -80,8 +73,6 @@ pub fn tables(t: &str) -> Vec<String> {
     out.retain(|b| b.starts_with('['));
     out
 }
-/// Was der Kopf zu benutzen vorschlägt: `screen`, `water`, `compute` oder der Name eines Materials, und dessen Werte. Was
-/// sich nicht lesen lässt, fehlt
 pub fn usage(t: &str) -> Vec<(String, Table)> {
     let mut out = vec![];
     for (k, v) in tables(t).iter().filter_map(|t| t.parse::<Table>().ok()).flatten() {

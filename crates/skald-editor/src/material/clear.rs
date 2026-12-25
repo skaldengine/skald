@@ -1,4 +1,3 @@
-//! Felder von `glass`, `veil` und `decal`: Glas, Schleier und Aufkleber. Erklärt in `docs/en/transparency.md`.
 use crate::inspector::hints::Hint::{self, *};
 use serde_json::Value;
 use skald_render::{DecalDesc, GlassDesc, VeilDesc};
@@ -47,7 +46,6 @@ const DECAL: &[Row] = &[
     ("cells", "Shapes in the texture", Step(0.05, "")),
 ];
 
-/// Schlüssel der Tabelle, Abschnitt, Felder, Vorgaben
 pub fn tables() -> [(&'static str, &'static str, &'static [Row], Value); 3] {
     [
         ("glass", "Glass and liquids", GLASS, super::fields::plain(GlassDesc::default())),

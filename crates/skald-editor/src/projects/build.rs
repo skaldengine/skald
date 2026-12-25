@@ -1,4 +1,3 @@
-//! Das Spiel fertig packen: `skald build` in einem eigenen Prozess, mit Fortschritt und dem Ordner am Ende.
 use crate::{
     action::Action,
     editor::Cx,
@@ -10,7 +9,6 @@ use crate::{
 use egui::{Button, Context, RichText, Ui, vec2};
 use std::{path::PathBuf, time::Duration};
 
-/// Erstes Wort der Zeile, mit der ein Abschnitt anfängt, und was darin geschieht. Der letzte passende gilt
 const STAGES: [(&str, &str); 4] = [
     ("", "Checking every file and every scene"),
     ("Checked (", "Preparing models, textures, sounds and shaders"),
@@ -20,10 +18,8 @@ const STAGES: [(&str, &str); 4] = [
 
 #[derive(Default)]
 pub struct Build {
-    /// Beim nächsten Bild anfangen
     want: bool,
     now: Option<(Job, usize)>,
-    /// Ordner des fertigen Spiels und eine Zeile dazu, oder warum es keines gibt
     last: Option<Result<(PathBuf, String), String>>,
 }
 pub const BUILD: Action = Action::new("project.build", "Build the game", "", |cx| {
@@ -49,7 +45,6 @@ pub const BUILD: Action = Action::new("project.build", "Build the game", "", |cx
 .menu("File")
 .when(|cx| cx.ed.projects.build.now.is_none());
 
-/// Einmal je Bild im Hauptfenster, auch wenn niemand den Bereich sieht
 pub fn step(ctx: &Context, cx: &mut Cx) {
     if std::mem::take(&mut cx.ed.projects.build.want) && cx.ed.projects.build.now.is_none() {
         match Job::start(&cx.ed.root, &cx.ed.game, &["build"], ctx) {
@@ -58,7 +53,6 @@ pub fn step(ctx: &Context, cx: &mut Cx) {
         }
     }
     let Some((job, stage)) = &mut cx.ed.projects.build.now else { return };
-    // Die Uhr läuft auch, wenn lange keine Zeile kommt
     ctx.request_repaint_after(Duration::from_secs(1));
     *stage = reached(&job.line(), *stage);
     let Some((good, out)) = job.done() else { return };
@@ -82,21 +76,18 @@ pub fn step(ctx: &Context, cx: &mut Cx) {
 fn reached(line: &str, now: usize) -> usize {
     STAGES.iter().rposition(|(w, _)| !w.is_empty() && line.contains(w)).map_or(now, |n| n.max(now))
 }
-/// `Done in 63 s: C:/games/mill/dist/The Mill (1.23 GB, 12 files)`
 fn finished(out: &str) -> Option<(PathBuf, String)> {
     let line = out.lines().rfind(|l| l.starts_with("Done in "))?;
     let (took, rest) = line.split_once(": ")?;
     let (dir, size) = rest.trim_end().rsplit_once(" (")?;
     Some((dir.into(), format!("{took}, {}", size.trim_end_matches(')'))))
 }
-/// Der Fehler steht am Ende, davor vielleicht Warnungen
 fn reason(err: &str, out: &str) -> String {
     let e = err.rfind("Error: ").map(|k| &err[k + 7..]).unwrap_or(if err.trim().is_empty() { out } else { err });
     let e = e.trim();
     if e.is_empty() { "it ended without a reason".into() } else { e.into() }
 }
 
-/// Teil des Bereichs „Project“
 pub fn ui(ui: &mut Ui, cx: &mut Cx) {
     let mut stop = false;
     if let Some((job, stage)) = &cx.ed.projects.build.now {

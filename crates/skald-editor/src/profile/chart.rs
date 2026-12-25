@@ -1,4 +1,3 @@
-//! Die letzten Bilder nebeneinander: ganze Zeit als Balken, Prozessor und Grafikkarte als Linien.
 use super::{Frame, KEEP, Profile};
 use crate::named::Named;
 use crate::theme;
@@ -13,7 +12,6 @@ pub fn ui(ui: &mut Ui, p: &mut Profile) {
     resp.named(egui::Role::Canvas, "Time of every frame");
     let g = ui.painter_at(r);
     g.rect_filled(r, 4.0, theme::WELL);
-    // Einzelne Ausreißer sollen die Kurve nicht platt drücken
     let mut all: Vec<f32> = p.frames.iter().map(|f| f.ms.max(f.cpu_ms()).max(f.gpu_ms)).collect();
     all.sort_by(f32::total_cmp);
     let high = (all[all.len() * 98 / 100] * 1.25).clamp(20.0, 250.0);

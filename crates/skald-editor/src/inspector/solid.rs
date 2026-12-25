@@ -1,10 +1,8 @@
-//! Körper zum Anstoßen: ein neuer passt um sein Modell, und wechselt die Form, passt die Größe wieder dazu.
 use crate::{editor::Cx, pose};
 use anyhow::Result;
 use glam::Vec3;
 use skald_edit::{Project, ThingId, Value, json};
 
-/// Ein Kasten um das Modell, ohne Modell einer von einem Meter
 pub fn fresh(cx: &Cx, i: ThingId) -> Value {
     let name = cx.ed.docs.p.get(i, "model");
     let model = cx.live.as_ref().zip(name.as_ref().and_then(Value::as_str)).and_then(|(l, n)| l.a.models.get(n));
@@ -13,7 +11,6 @@ pub fn fresh(cx: &Cx, i: ThingId) -> Value {
     let mid = (m.max + m.min) * 0.5;
     json!({ "shape": "box", "size": pose::round(half, 1000.0), "offset": pose::round(mid, 1000.0) })
 }
-/// Nach einer Änderung an `path`: Eine Kugel hat eine Zahl als Größe, ein Kasten drei, ein Netz gar keine
 pub fn refit(p: &mut Project, i: ThingId, path: &str) -> Result<()> {
     let body = path == "collider.shape" || path.ends_with(".collider.shape");
     let volume = path == "shape" && p.info(i).is_some_and(|t| t.key == "volume");
@@ -22,7 +19,6 @@ pub fn refit(p: &mut Project, i: ThingId, path: &str) -> Result<()> {
     let (size, offset) = (format!("{at}size"), format!("{at}offset"));
     let old =
         p.get(i, &size).and_then(|v| v.as_array().map(|a| a.iter().filter_map(Value::as_f64).collect::<Vec<_>>()));
-    // Bei einem Teil eines Prefabs kann die Größe in dessen Datei stehen
     if old.is_none() && path != "collider.shape" {
         return Ok(());
     }
@@ -32,7 +28,6 @@ pub fn refit(p: &mut Project, i: ThingId, path: &str) -> Result<()> {
                 p.set(i, &size, json!(new))?;
             }
         }
-        // Modell und Netz liegen genau aufeinander, der Versatz galt dem Kasten
         (None, Some(_)) => {
             p.unset(i, &size)?;
             if p.get(i, &offset).is_some() {
@@ -43,13 +38,11 @@ pub fn refit(p: &mut Project, i: ThingId, path: &str) -> Result<()> {
     }
     Ok(())
 }
-/// Größe für diese Form, die von der alten behält, was passt. `None`: Sie hat keine
 fn sized(shape: &str, old: &[f64]) -> Option<Vec<f64>> {
     let first = old.first().copied().unwrap_or(0.5);
     let high = old.get(1).copied().unwrap_or(first);
     match shape {
         "box" if old.len() == 3 => Some(old.to_vec()),
-        // Aus Radius und halber Höhe
         "box" => Some(vec![first, high, first]),
         "sphere" => Some(vec![first]),
         "capsule" | "cylinder" => Some(vec![first, high]),

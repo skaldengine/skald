@@ -1,6 +1,3 @@
-//! Ein Stück Stadt oder Fabrik zum Mitnehmen: Straßen, Zonen, Häuser und Teile um eine Mitte, mit denselben Angaben
-//! wie `[[start.…]]`.
-//! Es besteht nur aus Namen und Orten, darum passt es in Spielstände, auf die Leitung und in jede andere Stadt.
 use super::{plan::corners, travel::ahead, undo::inside, *};
 use crate::{
     desc::{StartBuilding, StartPart, StartRoad, StartZone},
@@ -10,13 +7,9 @@ use crate::{
 use anyhow::ensure;
 use serde::{Deserialize, Serialize};
 
-/// So viele Häuser, Straßen und Zonen zusammen fasst eines höchstens
 const MOST: usize = 1000;
-/// So viele Teile einer Fabrik. Ein Meter Band ist schon eines
 const PARTS: usize = 8000;
-/// So viele Punkte hat eine Straße oder Fläche höchstens
 const POINTS: usize = 256;
-/// Kürzere Reste einer Straße am Rand bleiben weg, Meter
 const SHORT: f32 = 6.0;
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -35,7 +28,6 @@ impl Piece {
     pub fn is_empty(&self) -> bool {
         self.len() == 0
     }
-    /// Sind alle Zahlen darin Zahlen?
     pub fn is_real(&self) -> bool {
         let lines = self.roads.iter().map(|r| &r.points).chain(self.zones.iter().map(|z| &z.area));
         let one = |b: &StartBuilding| Vec2::from(b.pos).is_finite() && b.yaw.unwrap_or(0.0).is_finite();
@@ -43,7 +35,6 @@ impl Piece {
         let all = self.buildings.iter().all(one) && self.parts.iter().all(part);
         all && lines.flatten().flatten().all(|v| v.is_finite())
     }
-    /// Skripte und Gäste schicken, was sie wollen
     pub fn check(&self) -> Result<()> {
         ensure!(self.is_real(), "this is no place: something was divided by zero");
         let parts = self.parts.len();
@@ -57,7 +48,6 @@ impl Piece {
         ensure!(roads && zones, "a street takes 2 to {POINTS} points, an area at least 3");
         Ok(())
     }
-    /// Dasselbe Stück, jeder Ort durch `f` geschickt
     pub(crate) fn map(&self, f: impl Fn(Vec2) -> Vec2) -> Self {
         let mut p = self.clone();
         let to = |p: &mut [f32; 2]| *p = f(Vec2::from(*p)).into();
@@ -67,7 +57,6 @@ impl Piece {
         p.parts.iter_mut().for_each(|b| to(&mut b.pos));
         p
     }
-    /// Um seine Mitte gedreht und mit ihr nach `at` gelegt
     pub(crate) fn turned(&self, at: Vec2, yaw: f32) -> Self {
         let f = ahead(yaw);
         let right = Vec2::new(-f.y, f.x);
@@ -76,7 +65,6 @@ impl Piece {
         p.parts.iter_mut().for_each(|b| b.yaw = (b.yaw + yaw).rem_euclid(360.0));
         p
     }
-    /// In Stücken von etwa so vielen Bytes Text, Straßen zuerst: Häuser brauchen sie
     pub(crate) fn parts(&self, most: usize) -> Vec<Self> {
         let (mut out, mut size) = (vec![Self::default()], 0);
         let mut add = |bytes: usize, put: &dyn Fn(&mut Self)| {
@@ -102,7 +90,6 @@ impl Piece {
         }
         out
     }
-    /// Noch eines dazu, mit derselben Mitte. `false`: Das würde zu viel
     pub(crate) fn join(&mut self, o: &Self) -> bool {
         let parts = self.parts.len() + o.parts.len();
         let fits = parts <= PARTS && self.len() + o.len() - parts <= MOST;
@@ -116,7 +103,6 @@ impl Piece {
     }
 }
 impl Town {
-    /// Alles, was in dieser Fläche steht. Eine Straße, die hinausführt, endet am Rand
     pub fn copy(&self, s: &Stage, area: &[Vec2]) -> Piece {
         let mut out = Piece::default();
         if area.len() < 3 {
@@ -125,7 +111,6 @@ impl Town {
         let all = || area.iter().copied();
         let (lo, hi) = (all().fold(Vec2::MAX, Vec2::min), all().fold(Vec2::MIN, Vec2::max));
         let mid = ((lo + hi) * 0.5).round();
-        // Zentimeter reichen, und so bleibt der Text kurz
         let to = |p: Vec2| (((p - mid) * 100.0).round() / 100.0).to_array();
         for (_, g) in self.roads.live() {
             for part in within(&g.curve, area) {
@@ -153,7 +138,6 @@ impl Town {
         out
     }
 }
-/// Die Teile einer Straße in dieser Fläche
 fn within(c: &Curve, area: &[Vec2]) -> Vec<Curve> {
     let there: Vec<bool> = c.pts.iter().map(|p| inside(area, (*p).into())).collect();
     let (mut at, mut out) = (0, vec![]);
@@ -179,7 +163,6 @@ mod tests {
         let buildings = (0..40).map(|k| house(k as f32, 2.0)).collect();
         let p = Piece { roads: vec![road], buildings, ..Piece::default() };
         assert_eq!(p.turned(Vec2::ZERO, 0.0), p);
-        // Ein Haus, das nach vorn schaut, schaut danach dorthin, wohin sich auch sein Ort gedreht hat
         let (t, f) = (p.turned(Vec2::new(5.0, 5.0), 90.0), ahead(90.0));
         let front = ahead(0.0) * 3.0;
         let one = Piece { buildings: vec![house(front.x, front.y)], ..Piece::default() }.turned(Vec2::ZERO, 90.0);

@@ -1,4 +1,3 @@
-//! MCP über Standard-Ein- und Ausgabe: eine JSON-Nachricht je Zeile.
 mod groups;
 mod picture;
 mod tools;
@@ -23,7 +22,6 @@ pub fn serve(root: &Workspace, game: &str) -> Result<()> {
     let mut out = std::io::stdout();
     for l in std::io::stdin().lock().lines() {
         let Ok(j) = serde_json::from_str::<Value>(&l?) else { continue };
-        // Benachrichtigungen haben keine id und bekommen keine Antwort
         let Some(id) = j.get("id").filter(|i| !i.is_null()) else { continue };
         let method = j["method"].as_str().unwrap_or("");
         let a = match answer(root, game, method, &j["params"]) {
@@ -38,7 +36,6 @@ pub fn serve(root: &Workspace, game: &str) -> Result<()> {
     }
     Ok(())
 }
-/// `None`: diese Methode gibt es nicht
 fn answer(root: &Workspace, game: &str, method: &str, params: &Value) -> Option<Value> {
     Some(match method {
         "initialize" => json!({

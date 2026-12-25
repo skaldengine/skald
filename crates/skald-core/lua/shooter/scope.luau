@@ -1,7 +1,5 @@
--- Bild durch ein Zielfernrohr, gezeichnet über das ganze Bild eines Platzes.
 local arms = require("skald/arms")
 
--- s: Schütze, `wide` mal `high`: Größe des Bilds
 return function(s, wide, high)
     if not s or not s.first then return end
     local w = arms.now(s.arms)
@@ -15,7 +13,6 @@ return function(s, wide, high)
     ui:rect(cx + r, 0, cx - r, high, black)
     ui:rect(cx - r, 0, r * 2, cy - r, black)
     ui:rect(cx - r, cy + r, r * 2, cy - r, black)
-    -- Dicker Ring deckt die Ecken ab, ein weicher den Rand
     ui:ring(cx, cy, r + 380, 382, 1, black)
     ui:ring(cx, cy, r + 2, 16, 1, { 0, 0, 0, 0.55 * k })
     local ink = { 0.01, 0.01, 0.01, 0.9 * k }

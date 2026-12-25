@@ -1,5 +1,3 @@
-//! Spielstände: vorn, was es gibt, dahinter die Spalten. Ein neueres Spiel darf andere Felder und Häuser haben:
-//! Zugeordnet wird nach Namen, siehe `read.rs`.
 mod factory;
 pub(crate) mod pack;
 mod read;
@@ -17,29 +15,23 @@ use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use town::TownHead;
 
-/// Zählt hoch, wenn ältere Programme den Spielstand nicht mehr verstünden
 const FORMAT: u32 = 3;
 
 #[derive(Serialize, Deserialize)]
 struct Head {
-    /// Bis 2 stand hier nichts
     #[serde(default)]
     format: u32,
     tick: u32,
     clock: [f32; 3],
     seed: u64,
-    /// Sekunden je Schritt und je Tag
     #[serde(default)]
     time: Option<[f32; 2]>,
-    /// Ecke, Kantenlänge und Zahl der Zellen
     #[serde(default)]
     ground: Option<([f32; 2], f32, usize, usize)>,
     #[serde(default)]
     wind: Option<[f32; 2]>,
-    /// Nur was ein Skript geändert hat: Für alles andere gilt, was heute in der Datei steht
     params: BTreeMap<String, f32>,
     tables: Vec<Sheet>,
-    /// Ziel und Zahl je Befehl
     orders: Vec<Option<([f32; 2], u32)>>,
     series: (u32, u32, usize, BTreeMap<String, Vec<f32>>),
     town: Option<TownHead>,
@@ -57,12 +49,10 @@ impl Sim {
     pub fn save(&self) -> Result<Vec<u8>> {
         self.pack(false)
     }
-    /// Mit dem Boden, für einen anderen Rechner: Dessen Landschaft könnte in der letzten Stelle anders ausfallen
     pub(crate) fn save_whole(&self) -> Result<Vec<u8>> {
         self.pack(true)
     }
     fn pack(&self, whole: bool) -> Result<Vec<u8>> {
-        // Erst nur, wo alles liegt. Kopiert, sortiert und gepackt wird auf allen Kernen
         let mut body = vec![];
         let mut tables = vec![];
         for (i, t) in self.stage.tables.iter().enumerate() {
@@ -117,7 +107,6 @@ mod tests {
     use super::{pack::Body, *};
     use crate::{Flat, SimDesc};
     use serde_json::{Value, json};
-    /// Denselben Spielstand mit einem anderen Kopf
     fn again(b: &[u8], change: impl FnOnce(&mut Value)) -> Vec<u8> {
         let mut body = Body::unpack(b).unwrap();
         let n = u32::from_le_bytes(body.text(4).unwrap().try_into().unwrap()) as usize;

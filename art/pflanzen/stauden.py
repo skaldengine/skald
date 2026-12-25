@@ -1,5 +1,3 @@
-"""Beerenstrauch, Schilf und Farn"""
-
 import numpy as np
 
 from .netz import Netz, V, blatt, kugel, nrm, rohr, weg
@@ -67,7 +65,6 @@ def strauch(seed, H, beeren):
 
 
 def schilf(seed):
-    """Schilf und Rohrkolben, trocken, 1–1.9 m"""
     r = np.random.RandomState(seed)
     H, B, K = Netz("schilf"), Netz("schilf"), Netz("kolben")
     for k in range(64):

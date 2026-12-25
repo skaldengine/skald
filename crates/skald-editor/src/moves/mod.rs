@@ -1,5 +1,3 @@
-//! Bewegung einer Figur: `moves/<name>.toml` als Graph aus Zuständen, jeder mit einer Aufnahme, einem Mischraum oder
-//! einer Bewegungssuche. Im laufenden Spiel leuchtet der Zustand, in dem die Figur gerade ist.
 mod blend;
 mod change;
 mod motion;
@@ -55,7 +53,6 @@ const ACTIONS: &[Action] = &[
 ];
 
 impl crate::Editor {
-    /// `moves/held.toml` hier zeigen. `false`: gehört nicht hierher
     pub fn open_moves(&mut self, file: &str) -> bool {
         let Some(n) = file.strip_prefix("moves/").and_then(|f| f.strip_suffix(".toml")) else { return false };
         self.moves.open(n);
@@ -101,14 +98,11 @@ fn rename(cx: &mut Cx, new: &str) {
     }
 }
 
-/// Eine laufende Figur, die diese Zustände hat
 struct Now {
     who: String,
     state: String,
     take: String,
-    /// Tempo zur Seite und nach vorn
     at: [f32; 2],
-    /// Neue Auskunft, wenn die letzte alt ist
     why: Option<Value>,
 }
 fn now(cx: &Cx, m: &Machine, log: &why::Log, t: f64) -> Option<Now> {
@@ -129,7 +123,6 @@ fn now(cx: &Cx, m: &Machine, log: &why::Log, t: f64) -> Option<Now> {
 #[derive(Default)]
 struct Moves {
     log: why::Log,
-    /// Der Zustand der laufenden Figur bleibt gewählt
     follow: bool,
 }
 impl Panel for Moves {
@@ -199,7 +192,6 @@ impl Panel for Moves {
         let view = &mut cx.ed.moves.view;
         view.lit = self.log.edge(&g);
         let did = ui.scope_builder(UiBuilder::new().max_rect(left), |ui| graph::show(ui, &g, view, pick, mood)).inner;
-        // Wer selbst etwas wählt, will es auch behalten
         self.follow &= did.click.is_none() && !did.away;
         if let Some((i, _)) = did.click {
             cx.ed.moves.pick = Some(g.nodes[i].key.clone());

@@ -1,21 +1,15 @@
-//! `[surface]`: wie Oberflächen Schall schlucken und durchlassen und wie sie klingen, wenn etwas darauf trifft.
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
 #[derive(Clone, Debug, Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Surface {
-    /// Materialien und Modelle, die dazugehören, `*` am Anfang oder Ende steht für alles
     pub names: Vec<String>,
-    /// Anteil, den sie schluckt: tief, mittel, hoch
     pub absorb: Option<[f32; 3]>,
-    /// kg/m³. Schweres lässt weniger durch
     pub density: Option<f32>,
-    /// Woraus sie klingt, wenn es keine Aufnahme gibt: wood, stone, metal, glass
     pub strike: Option<String>,
 }
 impl Surface {
-    /// Namen aus mehreren Dateien zusammen, alles andere darf nur einmal dastehen
     pub(super) fn join(&mut self, o: Self) -> bool {
         fn one<T>(a: &mut Option<T>, b: Option<T>) -> bool {
             let ok = a.is_none() || b.is_none();
@@ -28,7 +22,6 @@ impl Surface {
         one(&mut self.strike, o.strike) && absorb && density
     }
 }
-/// Absorption bei 200, 1200 und 5500 Hz (nach den üblichen Tabellen der Raumakustik, Fels rau), Dichte
 type Row = (&'static str, [f32; 3], f32, &'static str, &'static [&'static str]);
 const BUILT_IN: &[Row] = &[
     ("stone", [0.05, 0.07, 0.11], 2500.0, "stone", &["stone*", "stein*", "rock*", "fels*", "cliff*", "cave*", "wall*"]),
@@ -46,13 +39,11 @@ const BUILT_IN: &[Row] = &[
     ("leaves", [0.08, 0.30, 0.60], 30.0, "", &["leaves*", "leaf*", "laub*", "blatt*", "foliage*", "nadel*"]),
     ("flesh", [0.20, 0.45, 0.50], 1050.0, "", &["flesh*", "fleisch*", "skin*", "haut*"]),
 ];
-/// Alle Oberflächen, die eingebauten und die eigenen
 #[derive(Clone, Debug)]
 pub struct Surfaces(Vec<Known>);
 #[derive(Clone, Debug)]
 pub struct Known {
     pub name: String,
-    /// Namen aus `sound.toml`. Sie gehen vor
     own: Vec<String>,
     names: &'static [&'static str],
     pub absorb: [f32; 3],
@@ -99,7 +90,6 @@ impl Surfaces {
     pub fn index(&self, name: &str) -> Option<usize> {
         self.0.iter().position(|s| s.name == name)
     }
-    /// Oberfläche nach Material- oder Modellnamen, der erste passende zählt
     pub fn find<'a>(&self, names: impl IntoIterator<Item = &'a str> + Clone) -> Option<usize> {
         let own = |s: &Known, n: &str| s.own.iter().any(|p| fits(p, n));
         let known = |s: &Known, n: &str| s.names.iter().any(|p| fits(p, n));

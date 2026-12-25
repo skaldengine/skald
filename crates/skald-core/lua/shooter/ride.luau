@@ -1,6 +1,3 @@
--- Fahrzeuge im Gefecht: einsteigen, fahren, vom Beifahrersitz schießen. Was ein Fahrzeug aushält, steht in
--- `rides/<name>.toml`, was ihm geschieht, in `skald/shooter/ride/harm`. Beschreibung in docs/en/weapons.md#vehicles
--- Ein Schütze trägt `ride`, sein Fahrzeug, und `place`, die Nummer des Platzes.
 local desc = require("skald/shooter/ride/desc")
 local R = { list = {}, load = desc.load, check = desc.check }
 local by_id = {}
@@ -12,7 +9,6 @@ function R.setup(m)
 end
 function R.of(e) return e and by_id[e.id] end
 
--- Aus einem Auto der Szene ein Fahrzeug für Schützen machen. `what`: Name einer Datei in rides/ oder eine Tabelle
 function R.new(e, what)
     if not e or not e.car then error("ride.new needs an entity with car = \"…\" in the scene", 0) end
     local d = if type(what) == "table"
@@ -21,10 +17,8 @@ function R.new(e, what)
     local r = {
         e = e, car = e.car, d = d, hp = d.hp, seats = {}, home = { pos = e.pos, yaw = e.yaw }, wreck = 0, idle = 0,
         tipped = 0, steer = 0, at = 0, fx = {}, ran = setmetatable({}, { __mode = "k" }), told = {},
-        -- Steht es in net.toml, erfahren alle, wie es ihm geht
         shared = (pcall(function() return e.net.hp end)),
     }
-    -- Am Steuer sitzt, wer einsteigt, und nicht das Modell eines Fahrers
     r.car.held, r.car.manned = true, false
     by_id[e.id] = r
     table.insert(R.list, r)
@@ -42,7 +36,6 @@ function R.remove(r)
     if i then table.remove(R.list, i) end
 end
 
--- Vor allen Schützen: Fahrzeuge vergessen, die es nicht mehr gibt
 function R.clean()
     for i = #R.list, 1, -1 do
         if not R.list[i].e.alive then R.remove(R.list[i]) end
@@ -50,26 +43,20 @@ function R.clean()
 end
 
 local function vec(t) return v3(t[1], t[2], t[3]) end
--- Eine Stelle neben dem Fahrzeug, in seinen Achsen, aber auf der Höhe seines Bodens
 local function beside(r, x, z) return r.e.pos + flat(r.e.right) * x - flat(r.e.forward) * z end
 
--- Wo man für diesen Platz einsteigt
 function R.door(r, i) return beside(r, r.d.seat[i].out[1], r.d.seat[i].out[3]) end
 
--- Sitze ---------------------------------------------------------------------
 function R.seat(s) return s.ride and s.ride.d.seat[s.place] end
 function R.drives(s)
     local q = R.seat(s)
     return q ~= nil and q.drives
 end
--- Kann er gerade schießen? Wer fährt oder noch einsteigt, hat keine Hand frei
 function R.armed(s)
     local q = R.seat(s)
     return not q or q.shoots and not q.drives and not s.leaving and s.e.seated >= 1
 end
--- Was seine Schüsse nicht aufhält
 function R.skip(s) return s.ride and { s.ride.e } or nil end
--- Augen: am Sitz, beim Ein- und Aussteigen auf dem Weg dorthin
 function R.eye(s)
     local q = R.seat(s)
     local inside = s.ride.e:spot(vec(q.at) + vec(q.eye))
@@ -89,7 +76,6 @@ local function free(r, s)
     end
     return best
 end
--- In welches Fahrzeug er von hier aus einsteigen könnte, und auf welchen Platz
 function R.near(s)
     if #R.list == 0 or s.ride or s.busy or s:dead() then return nil end
     for _, r in R.list do
@@ -97,7 +83,6 @@ function R.near(s)
         local d, half = s.e.pos - r.e.pos, r.car.size * 0.5
         if math.abs(d.y) > 2.5 or math.abs(vector.dot(d, r.e.right)) > half.x + r.d.reach then continue end
         if math.abs(vector.dot(d, r.e.forward)) > half.z + r.d.reach * 0.5 then continue end
-        -- Zu Gegnern steigt niemand ein
         local own = R.crew(r)
         if own and (s.team == "" or own.team ~= s.team) then continue end
         local i = free(r, s)
@@ -131,7 +116,6 @@ function R.enter(s, r, i, secs)
     end
     emit("ride", { s = s, ride = r, seat = i, on = true })
 end
--- Auf welcher Seite Platz ist, erst die eigene
 local function way(r, q)
     local x, z = q.out[1], q.out[3]
     local from = r.e.pos + UP * 0.9
@@ -145,7 +129,6 @@ end
 function R.leave(s, secs)
     local r, q = s.ride, R.seat(s)
     if not r or s.leaving and secs ~= 0 then return end
-    -- Das Fahrzeug ist fort: Es bleibt nur, aufzustehen
     if not r.e.alive then
         if s.e.alive then s.e:dismount(0) end
         emit("ride", { s = s, ride = r, seat = s.place, on = false })
@@ -169,20 +152,16 @@ local function toggle(s)
     local r, i = R.near(s)
     if r then R.enter(s, r, i) end
 end
--- Die Taste zählt, wenn sie heruntergeht
 function R.ask(s, c)
     local press = c.use and not s.pressed
     s.pressed = c.use or false
-    -- Testspieler brauchen die Taste nur für Ladungen
     if not press or #R.list == 0 or not shooter.decides or s.p and s.p.bot then return end
     if shooter.later then table.insert(shooter.later, function() toggle(s) end) else toggle(s) end
 end
--- Mitspieler: Der Server sagt, wer wo sitzt
 function R.follow(s)
     local f = s.e.net
     local r, i = R.of(f.ride), f.seat
     if r and not s:dead() then
-        -- Wer dort noch sitzt, steigt gerade aus: Das kann ein paar Pakete später ankommen
         local other = r.seats[i]
         if other and other ~= s and not other.leaving then return end
         if s.ride ~= r or s.place ~= i or s.leaving then R.enter(s, r, i) end
@@ -191,8 +170,6 @@ function R.follow(s)
     end
 end
 
--- Schritte -------------------------------------------------------------------
--- Tasten sind ganz oder gar nicht: Die Lenkung wandert, je schneller er fährt, desto ruhiger
 local function pedals(r, c, dt)
     local car = r.car
     local calm = 1 / (1 + math.max(car.speed, 0) / 38)
@@ -202,16 +179,13 @@ local function pedals(r, c, dt)
     car.steer, car.throttle, car.brake = r.steer, clamp(c.y, 0, 1), clamp(-c.y, 0, 1)
     car.handbrake = if c.jump then 1 else 0
 end
--- Statt zu gehen
 function R.step(s, c, dt)
     local st = s.s
     s.e.vel = v3()
     st.push, st.duck, st.runs, st.leapt, st.air = v3(), 0, false, c.jump or false, 0
     if not shooter.decides or not R.drives(s) or s.leaving then return end
-    -- Ein Testspieler hat einen Weg, den der Fahrer aus `car:course` fährt
     if s.course then s.course:drive(dt) else pedals(s.ride, c, dt) end
 end
--- Nach allen Schützen
 function R.update(dt)
     R.clean()
     for _, r in table.clone(R.list) do

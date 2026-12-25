@@ -1,5 +1,3 @@
-//! Ein Modell als Teil einer Szene. In Unity besteht es aus denselben Dingen wie alles andere, nur stehen sie in keiner
-//! Datei. Hier entstehen sie aus den Knoten des Modells, mit den Nummern, die Unity ihnen gäbe.
 use super::{Project, file::meta, ids::Meta, world::World, yaml::Thing};
 use crate::{
     gltf::{index, local},
@@ -14,35 +12,26 @@ use std::{
     rc::Rc,
 };
 
-/// Klasse und Nummer für das Modell selbst. Beide gibt es in Unity nicht
 pub const MODEL: u32 = u32::MAX;
 const OWN: i64 = 1;
 
-/// Ein Modell mit dem, was Unity darüber weiß
 pub struct Known {
     pub model: Rc<Model>,
     pub meta: Meta,
-    /// Oberste Knoten
     tops: Vec<usize>,
-    /// Es gibt nur einen obersten, und Unity macht keinen eigenen darüber
     pub single: bool,
-    /// Nummer in Unity → Netz und Material im Modell
     pub meshes: HashMap<i64, usize>,
     pub looks: HashMap<i64, usize>,
-    /// Von den Achsen der Datei zu denen, in denen das Modell jetzt liegt
     pub axes: Mat4,
-    /// Knoten, die eine Animation bewegt
     pub moving: HashSet<usize>,
 }
 impl Known {
-    /// Knoten, an dessen Stelle in Unity der oberste steht
     pub fn root(&self) -> Option<usize> {
         self.tops.first().copied().filter(|_| self.single)
     }
     pub fn is_top(&self, node: usize) -> bool {
         self.tops.contains(&node)
     }
-    /// Lage eines Knotens im Modell
     pub fn local(&self, node: usize) -> Mat4 {
         self.model.doc.list("nodes").get(node).map_or(Mat4::IDENTITY, local)
     }
@@ -67,7 +56,6 @@ impl Project {
         let nodes = doc.list("nodes");
         let fbx = way.extension().is_some_and(|e| e.eq_ignore_ascii_case("fbx") || e.eq_ignore_ascii_case("obj"));
         let mut tops = doc.roots();
-        // Darüber liegt in FBX immer noch einer ohne Namen
         if let ([one], true) = (&tops[..], fbx) {
             tops = doc.children(*one);
         }
@@ -84,7 +72,6 @@ impl Project {
         let mut looks = HashMap::new();
         for (i, m) in doc.list("materials").iter().enumerate() {
             looks.entry(meta.named(21, name(m))).or_insert(i);
-            // Ein Material des Projekts anstelle des eigenen: genannt, oder im Ordner daneben
             let given = meta.looks.get(name(m)).and_then(|g| self.guids.get(g)).cloned();
             let beside = || inside(&way.with_file_name("Materials"), &format!("{}.mat", name(m)));
             let file = given.or_else(|| beside().filter(|p| p.is_file()));
@@ -105,7 +92,6 @@ impl Project {
             looks,
         })
     }
-    /// Alles, woraus das Modell in Unity bestünde
     pub fn parts(&mut self, way: &Path) -> Option<World> {
         let k = self.known(way)?;
         let doc = &k.model.doc;
@@ -113,7 +99,6 @@ impl Project {
         let j = json!({"way": way.to_string_lossy()});
         w.add(Thing { class: MODEL, id: OWN, hollow: false, j });
         let link = |id: i64| json!({"fileID": id.to_string()});
-        // Knoten, sein Weg und sein Elternknoten. Ohne Knoten: der oberste, den Unity selbst macht
         let mut todo = vec![(k.root(), String::new(), 0)];
         let (mut seen, mut ways) = (HashSet::new(), HashMap::<String, usize>::new());
         while let Some((node, at, up)) = todo.pop() {
@@ -140,7 +125,6 @@ impl Project {
             let below = node.map_or_else(|| k.tops.clone(), |n| doc.children(n));
             for c in below {
                 let own = &doc.list("nodes")[c];
-                // Lampen und Kameras hängen hier an einem eigenen Knoten, den es in Unity nicht gibt
                 let n = name(own).replace('/', "_");
                 let long = format!("{at}/{n}");
                 let count = ways.entry(long.clone()).or_default();

@@ -1,18 +1,13 @@
-//! `[traffic]` einer Szene.
 use anyhow::{Result, ensure};
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
 
-/// Wer an einer Kreuzung zuerst fährt
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Rule {
-    /// Wer auf der größeren oder durchgehenden Straße kommt, sonst rechts vor links
     #[default]
     Priority,
-    /// Immer rechts vor links
     Right,
-    /// Alle halten an, dann der Reihe nach
     Stop,
     Lights,
 }
@@ -23,52 +18,39 @@ pub enum UseDesc {
     Right,
     Left,
 }
-/// Eine Sorte Autos im Verkehr
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SortDesc {
     pub car: String,
-    /// So oft kommt sie vor, gegen die anderen
     #[serde(default = "one")]
     pub share: f32,
-    /// Modell für die Ferne, ein Stück mit Rädern. Leer = der Wagenkasten
     #[serde(default)]
     pub far: String,
-    /// Materialien, aus denen jedes eines bekommt: Name im Modell und Auswahl
     #[serde(default)]
     pub paint: std::collections::BTreeMap<String, Vec<String>>,
 }
 fn one() -> f32 {
     1.0
 }
-/// Eine Straße des Landes mit eigenen Angaben, oder eine aus Punkten
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct LayDesc {
     pub name: String,
-    /// Nur ohne Land: die Mitte der Straße
     pub points: Vec<Vec3>,
     pub closed: bool,
-    /// Meter. Straßen eines Landes bringen ihre Breite mit
     pub width: Option<f32>,
-    /// km/h
     pub speed: Option<f32>,
-    /// Spuren je Richtung
     pub lanes: Option<u32>,
     pub one_way: bool,
-    /// Höher hat Vorfahrt
     pub priority: i32,
-    /// Hier fährt niemand
     pub off: bool,
 }
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct CrossDesc {
-    /// x und z, in der Nähe der Kreuzung
     pub at: [f32; 2],
     pub name: String,
     pub rule: Rule,
-    /// Sekunden
     pub green: f32,
     pub yellow: f32,
 }
@@ -77,7 +59,6 @@ impl Default for CrossDesc {
         Self { at: [0.0; 2], name: String::new(), rule: Rule::Priority, green: 14.0, yellow: 3.0 }
     }
 }
-/// Modelle der Ampeln: an jedem Arm eine, die Lampen schauen zu denen, die kommen
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct LampsDesc {
@@ -89,24 +70,18 @@ pub struct LampsDesc {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct TrafficDesc {
-    /// Autos auf jedem Kilometer Spur
     pub density: f32,
-    /// Oder so viele zusammen
     pub count: Option<u32>,
     pub side: UseDesc,
-    /// km/h, wo eine Straße nichts sagt
     pub speed: f32,
     pub seed: u64,
-    /// So nah sind sie echte Autos, und so weit sieht man sie, m
     pub near: f32,
     pub far: f32,
-    /// Straßen eines Landes, leer = alle
     pub roads: Vec<String>,
     pub car: Vec<SortDesc>,
     pub road: Vec<LayDesc>,
     pub junction: Vec<CrossDesc>,
     pub lamps: LampsDesc,
-    /// Klang der Hupe, leer = nur das Ereignis `honk`
     pub horn: String,
 }
 impl Default for TrafficDesc {
@@ -128,11 +103,9 @@ impl Default for TrafficDesc {
         }
     }
 }
-/// Mehr rechnet niemand gern
 const MOST: u32 = 5000;
 
 impl TrafficDesc {
-    /// Modelle, die nicht zu den Autos selbst gehören
     pub fn models(&self) -> impl Iterator<Item = &String> {
         let l = &self.lamps;
         self.car.iter().map(|c| &c.far).chain([&l.post, &l.red, &l.yellow, &l.green]).filter(|m| !m.is_empty())

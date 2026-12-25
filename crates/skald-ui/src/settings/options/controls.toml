@@ -1,4 +1,3 @@
-# Maus und Controller. Die Tasten selbst stehen in input/actions.toml.
 [[group]]
 name = "controls"
 label = { en = "Controls", de = "Steuerung" }

@@ -1,4 +1,3 @@
-//! Zwiebelhaut: die Haltungen davor und danach als Umrisse über der Figur, und der Weg, den Hände, Füße und Klinge nehmen.
 use super::{
     doll, marks,
     read::{Clip, time},
@@ -11,14 +10,10 @@ use skald_core::world::{Figure, Puppet};
 pub const BEFORE: Color32 = theme::LINK;
 pub const AFTER: Color32 = theme::ACCENT;
 
-/// Was über der Figur liegt. Bleibt, wenn eine andere Datei aufgeht
 #[derive(Clone, Copy, Debug)]
 pub struct Over {
-    /// So viele Haltungen davor und danach
     pub ghosts: usize,
-    /// Wege von Händen, Füßen und Klinge
     pub trails: bool,
-    /// Griffe zum Ziehen
     pub grips: bool,
 }
 impl Default for Over {
@@ -27,13 +22,10 @@ impl Default for Over {
     }
 }
 impl Over {
-    /// Eine Haltung mehr auf jeder Seite, nach der dritten keine mehr
     pub fn more(&mut self) {
         self.ghosts = (self.ghosts + 1) % 4;
     }
 }
-/// Augenblicke der Umrisse: Zeit, danach statt davor, der wievielte. Eine Aufnahme hat keine Haltungen, dort sind es
-/// gleiche Abstände
 pub fn times(c: &Clip, secs: f32, now: f32, n: usize) -> Vec<(f32, bool, usize)> {
     let all: Vec<f32> = match c.motion() {
         Some(_) => {
@@ -63,7 +55,6 @@ pub fn show(g: &Painter, cx: &mut Cx, l: &Lens, p: &Puppet, c: &Clip, (secs, t):
         trails(g, cx, l, p, c, secs);
     }
 }
-/// Was einen Weg zeigt: Name des Knochens, `` für die Spitze der Klinge
 const LINES: [(&str, Color32); 5] =
     [("", theme::BRIGHT), ("hand_r", AFTER), ("hand_l", BEFORE), ("foot_r", AFTER), ("foot_l", BEFORE)];
 
@@ -85,7 +76,6 @@ fn trails(g: &Painter, cx: &mut Cx, l: &Lens, p: &Puppet, c: &Clip, secs: f32) {
     }
     sweep(g, cx, l, p, c);
 }
-/// Die Fläche, die die Klinge überstreicht, solange sie trifft
 pub fn sweep(g: &Painter, cx: &mut Cx, l: &Lens, p: &Puppet, c: &Clip) {
     for w in marks::windows(c) {
         let n = (((w.to - w.from) * 60.0) as usize).clamp(2, 40);
@@ -98,7 +88,6 @@ pub fn sweep(g: &Painter, cx: &mut Cx, l: &Lens, p: &Puppet, c: &Clip) {
         let all: Vec<_> = (0..=n).map_while(edge).collect();
         for s in all.windows(2) {
             let [(a, b), (d, e)] = [s[0], s[1]];
-            // Zwei Dreiecke: Als Viereck wäre es nicht immer konvex
             for t in [vec![a, b, e], vec![a, e, d]] {
                 g.add(Shape::convex_polygon(t, theme::BAD.gamma_multiply(0.22), Stroke::NONE));
             }

@@ -1,5 +1,3 @@
-//! Formation: Jeder hat einen Platz neben oder hinter dem Anführer. Gemessen wird entlang seiner Spur, so geht die
-//! Kolonne um dieselben Ecken wie er und nicht durch die Wand.
 use super::{Goal, Mover, Walk, flat};
 use crate::world::World;
 use glam::{Vec2, Vec3};
@@ -9,7 +7,6 @@ const GAP: f32 = 0.3;
 const LONG: usize = 60;
 
 impl Walk {
-    /// Spuren aller Anführer weiterschreiben
     pub(super) fn follow_trails(&mut self, w: &World) {
         let lead = |m: &Mover| if let Goal::Slot(id, _) = m.order.goal { Some(id) } else { None };
         let all: BTreeSet<u32> = self.list.values().filter_map(lead).collect();
@@ -31,7 +28,6 @@ impl Walk {
             }
         }
     }
-    /// Platz im Raum: `off.x` nach rechts, `off.y` nach hinten
     pub(super) fn place(&self, w: &World, leader: u32, off: Vec2) -> Option<Vec3> {
         let e = w.get(leader)?;
         let ahead = e.rot * Vec3::NEG_Z;
@@ -54,13 +50,10 @@ impl Walk {
         let right = Vec3::new(-dir.z, 0.0, dir.x).normalize_or_zero();
         Some(at - dir * left + right * off.x)
     }
-    /// Wer seinem Platz hinterherhinkt, geht schneller, wer zu weit vorn ist, langsamer
     pub(super) fn haste(&self, m: &Mover, p: Vec3) -> f32 {
         let Goal::Slot(id, _) = m.order.goal else { return m.order.speed };
-        // Nach Nummern sortiert, wie die Dinge der Welt
         let lead = self.figs.binary_search_by_key(&id, |f| f.id).map_or(0.0, |k| self.figs[k].vel.length());
         let gap = m.corners.iter().fold((0.0, p), |(d, q), c| (d + flat(c.at - q).length(), c.at)).0;
-        // Kein `clamp`: Das befohlene Tempo darf unter 0,3 liegen
         (lead + (gap - m.order.near) * 1.1).max(0.3).min(m.order.speed.max(lead * 1.4))
     }
 }

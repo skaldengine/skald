@@ -1,7 +1,5 @@
--- Welche Taste was heißt, und aus einer Eingabe ein Befehl. `i` ist `input` oder die Eingabe eines Mitspielers.
 local arms = require("skald/arms")
 local K = {
-    -- Aktionen der Tasten: die erste, die es im Spiel gibt, zählt
     names = {
         fire = { "fire", "attack" }, aim = { "aim", "heavy" },
         reload = { "reload", "heal" }, jump = { "leap", "dodge" },
@@ -11,7 +9,6 @@ local K = {
 }
 local found = {}
 
--- Name der Aktion zu einem Wunsch, falsch wenn es keine gibt
 local function action(k)
     if found[k] == nil then
         found[k] = false
@@ -24,7 +21,6 @@ local function action(k)
     end
     return found[k]
 end
--- Name der Aktion, für `ui:key`
 function K.name(k) return action(k) or k end
 function K.down(i, k)
     local n = action(k)
@@ -51,7 +47,6 @@ local function spell(i, s)
     end
     return nil
 end
--- Alles außer dem Blick
 function K.read(i, s, yaw, pitch)
     return {
         x = i.x, y = i.y, yaw = yaw, pitch = pitch, fire = down(i, "fire"), aim = down(i, "aim"),

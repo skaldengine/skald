@@ -1,8 +1,3 @@
-"""Die Soldaten der Arena: Körper, Hose und Stiefel aus MakeHuman, Jacke und Handschuhe daraus gemacht, Gasmaske von
-Poly Haven, alles andere aus Abstandsfunktionen. Schreibt pvp_soldat.skraw, die Farbe der Mannschaft
-kommt mit `paint` dazu (pvp_team, pvp_farbe).
-python art/lab/pvp/soldat.py [--blick]"""
-
 import glob
 import os
 import sys
@@ -30,7 +25,6 @@ def bau():
     teile = []
 
     def voll(w):
-        """Gewichte je Knochen von Skald, alle Spalten"""
         W = np.zeros((len(w), len(K)))
         for i, z in enumerate(M.ziel):
             W[:, z] += w[:, i]
@@ -41,7 +35,6 @@ def bau():
         teile.append(t)
         return r
 
-    # ---- Haut als Grundlage
     B = M.biege(M.v, M.w)
     W = voll(M.w)
     q = M.g["body"][:, 0]
@@ -56,14 +49,12 @@ def bau():
     )
     kopf = W[:, idx["head"]] > 0.5
 
-    # Hose: MakeHumans Latzhose bis zum Gürtel
     p, w, t, g = M.kleid("male_worksuit01")
     p, w = M.biege(p, w), voll(w)
     m = (p[g[:, 0]][:, :, 1].max(1) < 1.06) & (np.abs(p[g[:, 0]][:, :, 0]).max(1) < 0.3)
     g = g[m]
     hq, (hp, hw) = netz.nur(g[:, 0], p, w)
     htq, (ht,) = netz.nur(g[:, 1], t)
-    # Unten in Gamaschen gesteckt
     for se, x in (("l", -1), ("r", 1)):
         u, o = lage("foot_" + se), lage("shin_" + se)
         t = np.clip((hp[:, 1] - u[1]) / (o[1] - u[1]), 0, 1)[:, None]
@@ -76,18 +67,15 @@ def bau():
         hp += v * ((ziel / r.clip(1e-6) - 1) * k)[:, None]
     hose = dazu("pvp_hose", hp, hq, hw, uv=ht, tq=htq, runden=2)
 
-    # Stiefel: Schuhe, darüber ein Schaft bis über die Hosenbeine
     p, w, t, g = M.kleid("shoes03")
     p, w = M.biege(p, w), voll(w)
     sq, (sp, sw) = netz.nur(g[:, 0], p, w)
     stq, (st,) = netz.nur(g[:, 1], t)
     dazu("pvp_stiefel", sp, sq, sw, uv=st, tq=stq, runden=1)
 
-    # Jacke: Rumpf und Arme der Haut, aufgedickt und in Falten gelegt
     taille = 1.05
     rumpf = (mitte[:, 1] > 0.90) & ~kopf[q].any(1) & (mitte[:, 1] < 1.60)
     rumpf &= ~((np.abs(mitte[:, 0]) > 0.3) & (lang(mitte) > 0.525))
-    # keine Hände und keine Beine
     rumpf &= hand[q].max(1) < 0.75
     jq, (jp, jn, jw) = netz.nur(q[rumpf], B, n, W)
     dick = 0.016 + 0.010 * np.clip((1.02 - jp[:, 1]) / 0.1, 0, 1) * (np.abs(jp[:, 0]) < 0.25)
@@ -95,13 +83,11 @@ def bau():
     jp = netz.glaetten(jp, jq, 6, 0.6) + jn * dick[:, None]
     jacke = dazu("pvp_jacke", jp, jq, jw, runden=2, tun=lambda p, n: p + n * falten(p, n, arm, taille)[:, None])
 
-    # Handschuhe
     h = (hand[q].min(1) > 0.35) | ((lang(mitte) > 0.505) & (np.abs(mitte[:, 0]) > 0.3))
     gq, (gp, gn, gw) = netz.nur(q[h], B, n, W)
     auf = 0.0022 + 0.016 * np.clip((0.555 - lang(gp)) / 0.04, 0, 1)
     dazu("pvp_handschuh", gp + gn * auf[:, None], gq, gw, runden=2)
 
-    # ---- Gasmaske mit Schlauch und Filter
     P, N, UV, T = [], [], [], []
     k = B[np.unique(q)]
     k = k[W[np.unique(q), idx["head"]] > 0.9]
@@ -111,7 +97,6 @@ def bau():
     mw = np.zeros((len(P), len(K)))
     y = P[:, 1]
     s = np.clip((-0.20 - y) / 0.60, 0, 1)
-    # Der Schlauch wird kürzer und biegt sich zum Filter an der linken Seite
     neu = P.copy()
     neu[:, 1] = np.where(y < -0.20, -0.20 - np.where(s < 1, s * 0.27, 0.27 + (-0.80 - y)), y)
     b = s * s * (3 - 2 * s)
@@ -125,7 +110,6 @@ def bau():
     C[:, 0], C[:, 2] = 1, 0.45
     teile.append(skraw.Part("pvp_maske", P, N, T, UV, C, *vier(mw)))
 
-    # ---- Ausrüstung
     voller = Leib(*[np.concatenate(x) for x in zip(jacke, hose)])
     L = Leib(*jacke)
     fest = lambda n: starr(vier(np.eye(len(K))[[idx[n]]]))
@@ -147,7 +131,6 @@ def bau():
     an(0.088, 1.315, -1, (0.070, 0.085, 0.024), 0.031, klappe=0.45)
     an(0.165, 0.975, 1, (0.105, 0.125, 0.06), 0.006, klappe=0.3)
     an(-0.150, 0.985, 1, (0.12, 0.11, 0.055), 0.006, klappe=0.32)
-    # Funkgerät mit Antenne auf der linken Brust
     c, n = L.stelle(-0.112, 1.335, -1)
     R = rahmen(n * [1, 0.3, 1], -6)
     c = c + R[:, 2] * 0.030
@@ -164,7 +147,6 @@ def bau():
     )
     teile.append(teil("pvp_blech", funk, c - 0.12, c + [0.12, 0.26, 0.12], 0.0025, starr(L.gewicht(np.array([c])))))
 
-    # Rucksack mit Deckenrolle
     c, n = L.stelle(0, 1.27, 1)
     c = c + [0, 0, 0.025]
     fal = lambda p: 0.004 * noise(p, 13, 3, seed=6)
@@ -187,7 +169,6 @@ def bau():
         a = r - 0.062 - 0.004 * noise(p * V(0.6, 1, 1), 22, 2, seed=7)
         for x in (-0.09, 0.09):
             a = a + 0.011 * np.exp(-(((q[:, 0] - x) / 0.016) ** 2))
-        # aufgerollt: Spirale an den Enden
         sp = np.abs(((r * 95 + np.arctan2(q[:, 1], q[:, 2]) / 6.283) % 1) - 0.5)
         e = np.abs(q[:, 0]) - 0.185 + 0.006 * (sp < 0.12)
         return smax(a, e, 0.012)
@@ -196,7 +177,6 @@ def bau():
     teile.append(teil("pvp_sack", sack, c - [0.18, 0.22, 0.04], c + [0.18, 0.22, 0.20], 0.0045, wr, L.d))
     teile.append(teil("pvp_team", rolle, c + [-0.22, 0.13, -0.02], c + [0.22, 0.31, 0.17], 0.0045, wr, sack))
 
-    # Binde am linken Oberarm, Knieschützer
     ar = lage("arm_l")
 
     def binde(p):
@@ -239,7 +219,6 @@ def bau():
             teil("pvp_leder", gamasche, m - [0.12, 0.13, 0.13], m + [0.12, 0.13, 0.13], 0.0040, HL.gewicht, HL.d)
         )
 
-    # Kopf
     haube, helm, band, lampe = kopfzeug(KO.astype(F))
     hg = np.array([0, KO[1] - 0.13, 0])
 

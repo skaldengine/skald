@@ -1,4 +1,3 @@
-//! `describe`: das Bild in Worten, gemessen und nicht geraten. Kostet einen Agenten weniger als das Bild selbst.
 use super::{
     Command,
     args::{Args, Kind::*, may},
@@ -59,7 +58,6 @@ fn describe(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
         "scene": w.scene_name, "time": (w.time * 100.0).round() / 100.0, "sky_percent": tell::percent(scan.sky()), "picture": tell::tone(&scan),
         "camera": {"pos": scan.seen.cam.to_array().map(tell::r1), "target": target.to_array().map(tell::r1)},
     });
-    // Das Spiel blendet gerade ab: Beschrieben wird trotzdem die Szene
     if eye.pos.is_none() && w.fade < 0.99 {
         out["fade"] = tell::r1(w.fade).into();
     }
@@ -89,7 +87,6 @@ fn describe(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
     fit(&mut out, a.num("budget").unwrap_or(500.0) as usize);
     Ok(out)
 }
-/// Eine 2D-Szene. Entfernungen zählen ab der Mitte des Bildes
 fn flat(d: &Dev, a: &Args, scan: &Scan, w: &World, me: Option<&Entity>, target: Vec2) -> Result<Value> {
     let only = a.text("only");
     let mut out = json!({
@@ -116,16 +113,15 @@ fn flat(d: &Dev, a: &Args, scan: &Scan, w: &World, me: Option<&Entity>, target: 
     fit(&mut out, a.num("budget").unwrap_or(500.0) as usize);
     Ok(out)
 }
-/// Kürzen, bis die Antwort in ihr Budget passt: reihum die unwichtigste Zeile der längsten Liste
 fn fit(v: &mut Value, budget: usize) {
     const LISTS: [(&str, usize); 4] = [("/visible", 3), ("/around/near", 2), ("/hidden", 1), ("/around/empty", 1)];
     let mut cut = 0;
     while cost::text(v) + 12 > budget {
         let size = |v: &Value, p: &str| v.pointer(p).and_then(|l| l.as_array()).map_or(0, |l| l.len());
-        let long = LISTS.iter().filter(|(p, least)| size(v, p) > *least).max_by_key(|(p, _)| {
-            // Sichtbares zählt doppelt so viel wie der Rest
-            if *p == "/visible" { size(v, p) } else { size(v, p) * 2 }
-        });
+        let long = LISTS
+            .iter()
+            .filter(|(p, least)| size(v, p) > *least)
+            .max_by_key(|(p, _)| if *p == "/visible" { size(v, p) } else { size(v, p) * 2 });
         let Some((p, _)) = long else { break };
         v.pointer_mut(p).and_then(|l| l.as_array_mut()).map(|l| l.pop());
         cut += 1;

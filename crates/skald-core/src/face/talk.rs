@@ -1,13 +1,9 @@
-//! Sprechen: die beim Aufbereiten berechneten Lippen eines Klangs abspielen.
 use skald_asset::speech::{LIPS, Lips, STRESS};
 use std::sync::Arc;
 
-/// Lippen eilen dem Klang voraus: man formt den Laut, bevor man ihn hört. Sekunden
 const AHEAD: f32 = 0.045;
-/// So lange klingt die Bewegung danach aus
 const TAIL: f32 = 0.18;
 
-/// Eine laufende Äußerung
 #[derive(Clone)]
 pub struct Talk {
     pub name: String,
@@ -16,12 +12,10 @@ pub struct Talk {
     speed: f32,
 }
 
-/// Was in diesem Bild zu sehen ist
 #[derive(Default)]
 pub(super) struct Said {
     pub lips: [f32; 8],
     pub stress: f32,
-    /// 1, solange sie spricht
     pub on: f32,
 }
 

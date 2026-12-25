@@ -1,35 +1,20 @@
-//! Welche Zonen als Nächste kommen: Wer schnell ist, dem kommen sie früher entgegen, wer durch ein Fernglas sieht, dem
-//! auch die fernen, und entsteht viel zugleich, zuerst das, worauf die Kamera zugeht. Alles hängt nur an der Kamera, also
-//! verläuft jeder Lauf gleich.
 use super::{SLACK, State, Turn, World, Zone};
 use crate::scene::ZoneDesc;
 use glam::Vec3;
 use skald_render::Camera;
 
-/// So viele Sekunden sieht die Welt voraus: länger, als eine Zone zum Entstehen braucht
 const AHEAD: f32 = 4.0;
-/// Und höchstens so viele Meter
 const REACH: f32 = 1200.0;
-/// Wer langsamer ist, in m/s, bei dem genügt `near`
 const SLOW: f32 = 4.0;
-/// So träge folgt das gemessene Tempo dem wirklichen, in Sekunden
 const LAG: f32 = 0.4;
-/// So viele Zonen entstehen zugleich
 const BUSY: usize = 4;
-/// Wer so nah ist, wartet auf keine andere, als Anteil von `near`
 const CLOSE: f32 = 0.4;
-/// So hoch über einer Zone zählt noch der Abstand am Boden
 const LOW: f32 = 60.0;
-/// So lange bleibt eine Zone mit Fernsicht noch, wenn sie zu weit weg ist: Wer das Fernglas kurz absetzt oder umkehrt,
-/// findet sie noch vor
 const LINGER: u32 = 240;
-/// Ein engerer Blick holt heran, in Grad
 const WIDE: f32 = 40.0;
-/// Weiter holt auch das stärkste Fernglas keine Zone heran
 const ZOOM: f32 = 8.0;
 
 impl Zone {
-    /// Ist die Kamera weit genug fort, und das lange genug?
     pub(super) fn is_left(&self, t: &Turn) -> bool {
         t.away > self.desc.near * SLACK + 20.0 && (t.now || !self.desc.is_auto() || self.face.idle > LINGER)
     }
@@ -43,7 +28,6 @@ impl World {
             *v += ((eye - self.eye) / self.dt - *v) * (1.0 - (-self.dt / LAG).exp());
         }
     }
-    /// Zu jeder Zone, wie weit sie weg ist und ob sie anfangen darf
     pub(super) fn turns(&mut self, now: bool) -> Vec<Turn> {
         let (eye, way) = (self.eye, way(self.horizon.speed));
         let mut all: Vec<Turn> = Vec::with_capacity(self.zones.len());
@@ -60,10 +44,8 @@ impl World {
         self.queue(&mut all);
         all
     }
-    /// Wollen mehr anfangen, als zugleich entstehen sollen, kommen die dringendsten zuerst
     fn queue(&self, all: &mut [Turn]) {
         if self.others.everywhere {
-            // Wohin die Kamera sieht, ist bei jedem Mitspieler anders
             return;
         }
         let coming = self.zones.iter().filter(|z| matches!(z.state, State::Coming(..))).count();
@@ -84,11 +66,9 @@ impl World {
         }
     }
 }
-/// Der Weg, den die Kamera bei diesem Tempo gleich nimmt
 fn way(speed: Vec3) -> Vec3 {
     if speed.length() < SLOW { Vec3::ZERO } else { (speed * AHEAD).clamp_length_max(REACH) }
 }
-/// Abstand, der für diese Zone zählt: der kleinste auf dem Weg, von oben und durch ein Fernglas gesehen
 fn seen(z: &ZoneDesc, cam: &Camera, eye: Vec3, way: Vec3) -> f32 {
     let d = nearest(z, eye, way);
     if !z.is_auto() {
@@ -97,10 +77,8 @@ fn seen(z: &ZoneDesc, cam: &Camera, eye: Vec3, way: Vec3) -> f32 {
     let high = (eye.y.min(eye.y + way.y) - z.pos.y - LOW).max(0.0);
     d.hypot(high) / zoom(z, cam, eye)
 }
-/// Kleinster Abstand zwischen `eye` und dem Ende von `way`. Er fällt erst und steigt dann, denn eine Zone ist ein Rechteck
 fn nearest(z: &ZoneDesc, eye: Vec3, way: Vec3) -> f32 {
     let (here, long) = (z.distance(eye), way.length());
-    // Auch am Ende des Wegs noch zu weit: Dann ist gleich, wie weit genau
     if long == 0.0 || here - long > z.near * SLACK + 20.0 {
         return here - long;
     }
@@ -112,7 +90,6 @@ fn nearest(z: &ZoneDesc, eye: Vec3, way: Vec3) -> f32 {
     }
     here.min(at((a + b) * 0.5)).min(at(1.0))
 }
-/// So viel näher zeigt die Kamera diese Zone, 1 = nicht näher als sonst
 fn zoom(z: &ZoneDesc, cam: &Camera, eye: Vec3) -> f32 {
     if cam.fov >= WIDE {
         return 1.0;
@@ -122,7 +99,6 @@ fn zoom(z: &ZoneDesc, cam: &Camera, eye: Vec3) -> f32 {
     let (to, size) = (z.pos - eye, z.size[0].hypot(z.size[1]) * 0.5);
     let along = to.dot(look);
     let beside = (to - look * along).length() - size;
-    // Ein Bild ist breiter als hoch, und gleich schwenkt die Kamera weiter
     let shown = along + size > 0.0 && beside < along.max(0.0) * half * 2.5;
     if shown { ((WIDE * 0.5).to_radians().tan() / half).min(ZOOM) } else { 1.0 }
 }

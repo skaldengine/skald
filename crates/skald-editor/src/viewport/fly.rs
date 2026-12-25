@@ -1,4 +1,3 @@
-//! Die Kamera bewegen: fliegen, kreisen, schieben, zoomen.
 use super::Side;
 use crate::editor::Cx;
 use egui::{Key, PointerButton, Response, Ui, vec2};
@@ -10,7 +9,6 @@ pub fn ui(ui: &Ui, cx: &mut Cx, r: &Response) {
         let m = i.pointer.motion().unwrap_or(i.pointer.delta());
         (i.stable_dt.min(0.1), i.modifiers.alt, m, i.smooth_scroll_delta().y)
     });
-    // Alt am Griff kopiert, statt zu kreisen
     let alt = alt && !cx.ed.look.busy;
     glide(ctx, cx, dt);
     let down = |b| r.is_pointer_button_down_on() && ctx.input(|i| i.pointer.button_down(b));
@@ -49,7 +47,6 @@ pub fn ui(ui: &Ui, cx: &mut Cx, r: &Response) {
         zoom(l, wheel * 0.0035, at);
     }
 }
-/// Wer sich bewegt, verlässt die Kamera der Zwischenszene und beginnt an ihrer Stelle
 fn leave_film(cx: &mut Cx, moves: bool) {
     let l = &mut cx.ed.look;
     if let Some(f) = l.film.take_if(|_| moves || l.goal.is_some()) {
@@ -58,24 +55,20 @@ fn leave_film(cx: &mut Cx, moves: bool) {
         }
         l.own_view();
         (cx.ed.sequence.through, cx.ed.sequence.playing) = (false, false);
-        // Die Figuren bleiben, wo sie in diesem Augenblick waren
         cx.ed.sequence.acts = true;
     }
 }
-/// Näher heran, `at`: Richtung zur Maus, auf die es zugeht
 fn zoom(l: &mut super::Look, by: f32, at: Option<Vec3>) {
     l.goal = None;
     let k = (-by).exp();
     let step = l.cam.dist * (1.0 - k);
     if l.side.is_some() {
-        // Der Drehpunkt bleibt, der Ausschnitt ändert sich
         let p = l.cam.pivot();
         l.cam.dist = (l.cam.dist * k).clamp(0.2, 5000.0);
         l.cam.pos = p - l.cam.forward() * l.cam.dist;
         return;
     }
     l.cam.pos += at.unwrap_or(l.cam.forward()) * step;
-    // Nicht am Drehpunkt hängen bleiben
     l.cam.dist = (l.cam.dist * k).max(1.2);
 }
 fn wish(ctx: &egui::Context, c: &super::Cam) -> Vec3 {
@@ -95,7 +88,6 @@ fn glide(ctx: &egui::Context, cx: &mut Cx, dt: f32) {
         ctx.request_repaint();
     }
 }
-/// Kamera auf die Auswahl richten, ohne Auswahl auf das, was unter der Bildmitte liegt
 pub fn focus(cx: &mut Cx) {
     let Some(l) = &cx.live else { return };
     let (mut lo, mut hi) = (Vec3::INFINITY, Vec3::NEG_INFINITY);
@@ -121,7 +113,6 @@ pub fn focus(cx: &mut Cx) {
         }
     }
     if lo.x > hi.x {
-        // Tabellen eines Landes sind kein Ding, haben aber Punkte
         let world = l.game.world.borrow();
         let w = crate::inside::View::new(&world, cx.ed);
         let dots = cx.ed.select.items().iter().flat_map(|i| super::dots::of(&w, &cx.ed.docs.p, *i, None));
@@ -136,9 +127,7 @@ pub fn focus(cx: &mut Cx) {
         l.goal = Some(l.cam.focus(mid, (hi - lo).length() * 0.5 / 3f32.sqrt()));
     }
 }
-/// Zur Ansicht von einer Seite wechseln oder zurück
 pub fn side(l: &mut super::Look, s: Option<Side>) {
-    // 2D hat nur eine Seite
     if !l.flat {
         l.side = if l.side == s { None } else { s };
     }

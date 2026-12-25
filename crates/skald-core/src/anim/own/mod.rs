@@ -1,6 +1,3 @@
-//! Aufnahmen für Skelette, die keine Menschen sind: Pferd, Drache, Roboter. Sie gelten nur für Modelle mit denselben
-//! Knochen. Was hier steht, entsteht einmal beim Laden: welcher Knochen welcher ist und wie schnell jede Gangart
-//! läuft. Was davon in einem Bild zu sehen ist, rechnet `play` und legt es über die errechnete Haltung.
 mod fit;
 mod pace;
 mod play;
@@ -20,25 +17,18 @@ use glam::{Quat, Vec3};
 use pace::Pace;
 use std::sync::Arc;
 
-/// Drehung und Ort eines Knochens
 type Place = (Quat, Vec3);
-/// So heißen Gangarten, wenn die Figur keine nennt
 const USUAL: [&str; 5] = ["walk", "trot", "canter", "run", "gallop"];
 
 #[derive(Debug)]
 pub struct Own {
-    /// Je Skelett, aus dem Aufnahmen stammen
     fits: Vec<Fit>,
-    /// Gangarten, die langsamste zuerst
     paces: Vec<Pace>,
     idle: String,
-    /// Hals, Kopf und was daran hängt. Nur das bewegen Animationen mit `upper`
     front: Vec<bool>,
-    /// Knochen, die einem Blick folgen, mit ihrem Anteil
     gaze: Vec<(usize, f32)>,
 }
 impl Own {
-    /// `gaits`: Namen aus der Datei der Figur. `None`: Es gibt keine Aufnahmen, dann kostet das alles nichts
     pub fn new(rig: &Rig, clips: &ClipSet, idle: &str, gaits: Option<&[String]>) -> Result<Option<Arc<Self>>> {
         let named = gaits.unwrap_or_default();
         let mut own = Self {
@@ -78,7 +68,6 @@ impl Own {
             })?);
         }
         if gaits.is_none() {
-            // Was keiner nennt, darf auch etwas anderes sein als eine Gangart
             for c in USUAL.iter().filter_map(|n| recorded(n)) {
                 let p = own.fit(c.bones.as_ref().unwrap()).and_then(|f| Pace::new(rig, plan, f, c));
                 own.paces.extend(p);
@@ -89,11 +78,9 @@ impl Own {
     }
     fn fit(&self, b: &BoneClip) -> Option<&Fit> {
         let same = self.fits.iter().find(|f| Arc::ptr_eq(&f.skel, &b.skel));
-        // Nach dem Neuladen läuft vielleicht noch eine Animation von vorher
         same.or_else(|| self.fits.iter().find(|f| f.skel == b.skel))
     }
 }
-/// Hals, Kopf, Kiefer, Ohren und alles, was daran hängt
 fn front(rig: &Rig) -> Vec<bool> {
     let Some(p) = &rig.beast else { return vec![false; rig.bind.len()] };
     let mut out: Vec<bool> = vec![];
@@ -103,11 +90,9 @@ fn front(rig: &Rig) -> Vec<bool> {
     }
     out
 }
-/// Stelle in der Animation zur Zeit `t`: im Kreis oder am Ende stehen bleiben
 fn moment(c: &Clip, t: f32) -> f32 {
     if c.looped { t.rem_euclid(c.len.max(1e-3)) } else { t.clamp(0.0, c.len) }
 }
-/// Ein Knochen, von seinem Elternknochen aus gesehen
 fn within(up: Place, b: Place) -> Place {
     let back = up.0.inverse();
     (back * b.0, back * (b.1 - up.1))

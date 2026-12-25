@@ -1,4 +1,3 @@
-// Licht an einem Teilchen: Sonne und Himmel mit je einem Strahl, die Lampen der Umgebung, die stärkste mit Schatten.
 #pragma once
 #include "cloud_shade.slang"
 #include "effect_shade.slang"
@@ -12,12 +11,10 @@ float3 somewhere(inout uint s) {
     float z = rnd(s) * 2 - 1, a = rnd(s) * 6.2832, r = sqrt(max(1 - z * z, 0));
     return float3(r * cos(a), z, r * sin(a));
 }
-/// r: Radius des Teilchens. first: noch kein Verlauf, an den es anschließen könnte
 void light_up(inout Part p, float r, bool first, inout uint s) {
     Frame* f = pc.f;
     float3 off = somewhere(s) * r * .5;
     if (lies(kind_of(p)->look)) {
-        // Knapp über der Ebene, sonst begänne die Hälfte der Strahlen im Boden
         float3 n = unpack_n(p.plane_n);
         off += n * (.04 - dot(off, n));
     }
@@ -39,7 +36,6 @@ void light_up(inout Part p, float r, bool first, inout uint s) {
         Light l = f->lights[id];
         if ((l.flags & LF_KEYED) != 0) continue;
         Ray2Lamp q = to_lamp(l, p.pos, any_centre(l));
-        // Ein Ballen ist kein Punkt: Eine Lampe in seiner Nähe trifft nur einen Teil von ihm
         float d2 = sq(q.dist);
         float3 c = q.e * w * (d2 / (d2 + sq(r) * 1.5 + .02));
         float g = lum(c);
@@ -60,7 +56,6 @@ void light_up(inout Part p, float r, bool first, inout uint s) {
     if (puff && best > 0) sum *= through_smoke(p.pos, top_d, r, max(top_t, .1), 6, s);
     float3 old = half4_of(p.lamp).rgb;
     float2 seen = unpack_u8(p.seen).xy;
-    // Ein Blitz ist nach zwei Bildern wieder fort, sonst wird nur das Rauschen geglättet
     float now = lum(sum), was = lum(old), mix = first ? 1 : now < was * .35 || now > was * 4 + .05 ? .75 : .3;
     seen = lerp(first ? float2(sun, lerp(.5, sky, .5)) : seen, float2(sun, sky), first ? 0 : .22);
     p.seen = uint(saturate(seen.x) * 255 + .5) | uint(saturate(seen.y) * 255 + .5) << 8;

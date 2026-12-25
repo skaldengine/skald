@@ -1,4 +1,3 @@
-//! Meldungen für die Konsole. Dieselben Zeilen, die auch im Terminal stehen, dazu die des Editors.
 use std::{
     collections::VecDeque,
     sync::{Mutex, OnceLock},
@@ -16,23 +15,19 @@ pub struct Line {
     pub level: Level,
     pub text: String,
     pub at: SystemTime,
-    /// So oft kam dieselbe Zeile hintereinander
     pub times: u32,
 }
-/// Mehr Zeilen merkt sich die Konsole nicht
 const MOST: usize = 5000;
 
 #[derive(Default)]
 pub struct Log {
     pub lines: VecDeque<Line>,
-    /// Zählt jede neue Zeile
     pub count: u64,
     pub errors: usize,
     pub warnings: usize,
 }
 static INBOX: OnceLock<Mutex<Vec<Line>>> = OnceLock::new();
 
-/// Eine Zeile von irgendeinem Thread
 pub fn post(level: Level, text: String) {
     if let Some(i) = INBOX.get()
         && let Ok(mut i) = i.lock()
@@ -42,11 +37,9 @@ pub fn post(level: Level, text: String) {
 }
 
 impl Log {
-    /// Ab jetzt mitschreiben
     pub fn listen() {
         INBOX.get_or_init(Default::default);
     }
-    /// Einmal je Bild
     pub fn pump(&mut self) {
         let Some(i) = INBOX.get() else { return };
         let new = i.lock().map(|mut l| std::mem::take(&mut *l)).unwrap_or_default();

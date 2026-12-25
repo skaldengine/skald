@@ -1,4 +1,3 @@
-//! Die Zwischenszene als Filmdatei: `skald film` in einem eigenen Prozess, Bild für Bild in voller Güte.
 use crate::{
     editor::Cx,
     job::Job,
@@ -20,7 +19,6 @@ pub struct Render {
 }
 struct Running {
     job: Job,
-    /// Datei ab der Wurzel des Projekts
     file: String,
     frames: f32,
 }
@@ -29,7 +27,6 @@ impl Default for Render {
         Self { size: 1, rate: 30, quality: 2, now: None }
     }
 }
-/// Einmal je Bild, auch wenn der Bereich zu ist
 pub fn step(cx: &mut Cx) {
     let r = &mut cx.ed.sequence.render;
     let Some((good, out)) = r.now.as_mut().and_then(|n| n.job.done()) else { return };
@@ -46,7 +43,6 @@ pub fn step(cx: &mut Cx) {
 }
 pub fn button(ui: &mut Ui, cx: &mut Cx, secs: f32) {
     if let Some(n) = &cx.ed.sequence.render.now {
-        // `120 frames, 4.0 s of film, rendering for 9 s`
         let line = n.job.line();
         let done = line.split_once(" frames").and_then(|(k, _)| k.parse::<f32>().ok()).unwrap_or(0.0);
         let t = format!("Rendering {:.0} %", (done / n.frames).min(1.0) * 100.0);

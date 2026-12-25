@@ -1,5 +1,3 @@
-//! Den Stand einer 2D-Szene festhalten und zurückholen, ohne ihre Dinge: die hält `world/keep.rs`. Karten und alles
-//! Feste teilen sich ihre großen Listen mit dem Original, solange kein Skript eine Kachel ändert.
 use super::{Eye2, Plane, Stage};
 use skald_scene::flat2d::{AirDesc, CanvasDesc, KeptSpace, LayerDesc, Pool};
 
@@ -31,7 +29,6 @@ impl Plane {
         self.desc.layers = k.layers.clone();
         self.desc.airs = k.airs.clone();
         (self.eye, self.stage, self.pools) = (k.eye.clone(), k.stage.clone(), k.pools.clone());
-        // Wie viele Bilder es gibt, gehört nicht zum Stand des Spiels
         self.others.iter_mut().zip(&k.others).for_each(|(o, k)| o.clone_from(k));
         self.space.go_back(&k.space);
     }

@@ -1,4 +1,3 @@
-//! Eine Spur: die Lagen eines Dings, nur dort, wo sich etwas ändert. Dazu Knochen in 28 statt 48 Byte.
 use super::RATE;
 use glam::{Quat, Vec3, Vec4};
 use std::collections::VecDeque;
@@ -12,16 +11,13 @@ pub(super) struct Lay {
 }
 #[derive(Default)]
 pub(super) struct Keys(VecDeque<(f32, Lay)>);
-/// Was von einem Ding bleibt, auch wenn es schon fort ist
 pub(super) struct Track {
     pub model: String,
     pub glow: f32,
     pub tint: [f32; 4],
     pub born: Option<f32>,
     pub gone: Option<f32>,
-    /// Wann die Spur begann. Ihr erster Eintrag ist älter: die Lage davor
     pub since: f32,
-    /// Woran es hing, etwa die Waffe in der Hand einer Figur, 0 = nirgends
     pub on: u32,
     pub keys: Keys,
 }
@@ -29,7 +25,6 @@ impl Track {
     pub fn bytes(&self) -> usize {
         size_of::<Self>() + self.keys.bytes()
     }
-    /// War es da?
     pub fn there(&self, t: f32) -> bool {
         self.born.is_none_or(|b| t >= b - 0.5 / RATE) && self.gone.is_none_or(|g| t < g)
     }
@@ -40,13 +35,11 @@ impl Keys {
             self.0.push_back((t, l));
         }
     }
-    /// Was nur noch vor `old` galt, wird nicht mehr gebraucht
     pub fn forget(&mut self, old: f32) {
         while self.0.get(1).is_some_and(|k| k.0 < old) {
             self.0.pop_front();
         }
     }
-    /// Was nach `t` kam, war falsch
     pub fn undo(&mut self, t: f32) {
         while self.0.back().is_some_and(|k| k.0 > t) {
             self.0.pop_back();
@@ -62,7 +55,6 @@ impl Keys {
         let k = self.0.partition_point(|f| f.0 <= t);
         let a = self.0.get(k.saturating_sub(1))?;
         let Some(b) = self.0.get(k).filter(|_| k > 0) else { return Some(a.1) };
-        // Lange nichts: Es lag still und zog erst im letzten Abschnitt los
         let from = a.0.max(b.0 - 1.5 / RATE);
         let u = ((t - from) / (b.0 - from).max(1e-5)).clamp(0.0, 1.0);
         let (a, b) = (a.1, b.1);
@@ -77,8 +69,6 @@ impl Keys {
         })
     }
 }
-/// Ein Knochen, wie ihn die Karte bekommt (`anim::animator::skin_bone`): Drehung, Verschiebung als dualer Teil, Größe.
-/// Die Drehung in Schritten von 1/32767
 #[derive(Clone, Copy)]
 pub(super) struct Bone {
     turn: [i16; 4],
@@ -99,7 +89,6 @@ impl Bone {
     }
     pub fn mix(&self, b: &Self, u: f32) -> Self {
         let (qa, qb) = (self.turn(), b.turn());
-        // q und −q sind dieselbe Drehung, gemischt wird auf dem kurzen Weg
         let s = if qa.dot(qb) < 0.0 { -1.0 } else { 1.0 };
         let q = qa.lerp(qb * s, u);
         let d = Vec4::from(self.dual).lerp(Vec4::from(b.dual) * s, u);

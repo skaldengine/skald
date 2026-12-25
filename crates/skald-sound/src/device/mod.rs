@@ -1,4 +1,3 @@
-//! Das Ausgabegerät: öffnen und wechseln, wenn ein anderes zum Standard wird oder seines verschwindet.
 mod out;
 
 use crate::{
@@ -24,12 +23,10 @@ struct State {
     name: String,
     now: Speakers,
     want: Option<Speakers>,
-    /// Gewünschtes Gerät, leer = das des Betriebssystems
     wish: String,
 }
 pub struct Device {
     state: Arc<Mutex<State>>,
-    /// Weckt den Thread, mit `None` endet er
     tx: Sender<Option<()>>,
 }
 impl Drop for Device {
@@ -66,7 +63,6 @@ impl Device {
     }
     pub fn want(&self, s: Option<Speakers>) {
         if let Ok(mut st) = self.state.lock() {
-            // Sonst risse der Ton bei jedem Speichern von `sound.toml` kurz ab
             if st.want == s {
                 return;
             }
@@ -75,24 +71,19 @@ impl Device {
         let _ = self.tx.send(Some(()));
     }
 }
-/// So oft sieht der Thread nach, ob das Gerät noch da ist
 const LOOK: Duration = Duration::from_millis(700);
-/// So oft rechnet er selbst, solange es keines gibt
 const ALONE: Duration = Duration::from_millis(20);
-/// So viele Runden ohne einen einzigen Ton, dann ist das Gerät weg, auch wenn es das nicht gemeldet hat
 const DEAD: u32 = 3;
 
 struct Open {
     id: String,
     lost: Arc<AtomicBool>,
-    /// Zählt, wie oft das Gerät nach Ton gefragt hat
     beat: Arc<AtomicU32>,
     last: u32,
     still: u32,
     _stream: cpal::Stream,
 }
 impl Open {
-    /// Einmal je Runde: Spielt es noch?
     fn plays(&mut self) -> bool {
         let n = self.beat.load(Ordering::Relaxed);
         self.still = if n == self.last { self.still + 1 } else { 0 };
@@ -100,7 +91,6 @@ impl Open {
         self.still < DEAD && !self.lost.load(Ordering::Relaxed)
     }
 }
-/// Ohne Gerät läuft alles stumm weiter. Sonst stauten sich die Aufträge, und später käme alles auf einmal
 struct Alone {
     since: Instant,
     buf: Vec<f32>,
@@ -118,8 +108,6 @@ impl Alone {
         }
     }
 }
-/// Hält das Gerät offen. Wechselt der Nutzer es oder zieht er den Stecker, geht es auf dem nächsten weiter, und gibt es
-/// keines, sobald wieder eines da ist
 fn watch(m: &Shared, s: &Mutex<State>, rx: &Receiver<Option<()>>, said: &Sender<()>) {
     let mut open: Option<Open> = None;
     let mut alone = Alone { since: Instant::now(), buf: vec![] };
@@ -144,7 +132,6 @@ fn watch(m: &Shared, s: &Mutex<State>, rx: &Receiver<Option<()>>, said: &Sender<
                 }
             }
         }
-        // Wer das Spiel öffnet, wartet auf den ersten Versuch
         let _ = said.send(());
         let end = Instant::now() + LOOK;
         loop {
@@ -155,7 +142,6 @@ fn watch(m: &Shared, s: &Mutex<State>, rx: &Receiver<Option<()>>, said: &Sender<
             match rx.recv_timeout(if open.is_some() { left } else { left.min(ALONE) }) {
                 Ok(None) | Err(RecvTimeoutError::Disconnected) => return,
                 Ok(Some(())) => {
-                    // Mehrere Wünsche kurz hintereinander: Nur der letzte Stand zählt
                     if rx.try_iter().any(|x| x.is_none()) {
                         return;
                     }
@@ -172,7 +158,6 @@ fn all() -> Vec<(String, cpal::Device)> {
     let all = cpal::default_host().output_devices().map(|d| d.collect::<Vec<_>>()).unwrap_or_default();
     all.into_iter().filter_map(|d| Some((d.description().ok()?.name().to_string(), d))).collect()
 }
-/// Namen aller Ausgabegeräte. Dauert ein paar Millisekunden
 pub fn names() -> Vec<String> {
     let mut v: Vec<String> = vec![];
     for (n, _) in all() {
@@ -182,12 +167,10 @@ pub fn names() -> Vec<String> {
     }
     v
 }
-/// Fehlt das gewünschte, so lange das des Betriebssystems, bis es wieder da ist
 fn find(name: &str) -> Option<cpal::Device> {
     let own = if name.is_empty() { None } else { all().into_iter().find(|d| d.0 == name) };
     own.map(|d| d.1).or_else(|| cpal::default_host().default_output_device())
 }
-/// Was zu Gerät und Wunsch passt
 fn choose(d: &cpal::Device, channels: usize, want: Option<Speakers>) -> Speakers {
     let phones = d.description().is_ok_and(|d| {
         let n = d.name().to_lowercase();

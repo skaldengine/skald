@@ -1,4 +1,3 @@
-//! Befehle von der Kommandozeile an den laufenden Dev-Modus.
 mod args;
 mod pretty;
 
@@ -12,7 +11,6 @@ use crate::{
 use anyhow::{Context, Result};
 use skald_core::files::Workspace;
 
-/// `words`: Name des Befehls und seine Angaben. `game` brauchen nur Befehle, die ohne laufendes Spiel gehen
 pub fn call(root: &Workspace, game: Option<&str>, words: &[String]) -> Result<()> {
     let c = find(&words[0])
         .with_context(|| format!("Unknown command '{}'. 'skald docs commands' lists all of them", words[0]))?;
@@ -21,7 +19,6 @@ pub fn call(root: &Workspace, game: Option<&str>, words: &[String]) -> Result<()
         return Ok(());
     }
     let a = args::args(c, &words[1..])?;
-    // Aufgezeichnete Ruckler und Messungen liegen auf der Platte, dafür muss kein Spiel laufen
     let text = |k: &str| a.get(k).and_then(|w| w.as_str());
     let v = match (c.name, text("what")) {
         ("perf", Some("hitches")) => hitch::list::list(&boot::notes_dir(root), Args(&a).num("nr").map(|n| n as u32))?,

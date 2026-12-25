@@ -1,5 +1,3 @@
-//! `skald`: ein Programm für alles. Spielen, entwickeln, prüfen, ausliefern.
-//! Ohne das Merkmal `dev` entsteht das reine Spielprogramm für `skald build`.
 #![cfg_attr(not(feature = "dev"), allow(dead_code))]
 #![cfg_attr(not(feature = "dev"), windows_subsystem = "windows")]
 mod alert;
@@ -63,7 +61,6 @@ use cli::run;
 #[cfg(not(feature = "dev"))]
 use packaged::run;
 
-/// Zählt, was jedes Bild an Speicher anfordert: `skald perf cpu`
 #[global_allocator]
 static MEMORY: skald_work::Counting = skald_work::Counting(std::alloc::System);
 

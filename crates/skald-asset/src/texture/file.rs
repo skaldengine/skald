@@ -1,6 +1,3 @@
-//! Fertige Texturen (`.skt`) schreiben und lesen. Jede Mip-Stufe ist ein eigener zstd-Block, die kleinste zuerst:
-//! So lassen sich grobe Stufen sofort und feine erst bei Bedarf holen.
-//! Aufbau: "SKT2", Länge des Kopfs, Kopf als JSON, dann die Blöcke.
 use super::{TEX_VERSION, Texture};
 use crate::packed;
 use anyhow::{Context, Result, ensure};
@@ -19,9 +16,7 @@ const MAGIC: &[u8; 4] = b"SKT2";
 struct Head {
     #[serde(flatten)]
     t: Texture,
-    /// Gepackte Länge je Stufe, die feinste zuerst
     packed: Vec<u64>,
-    /// Länge aller Stufen zusammen, ausgepackt
     bytes: u64,
 }
 impl Head {
@@ -45,8 +40,6 @@ impl Texture {
     pub fn save(&self, path: &Path) -> Result<()> {
         self.write(path, 3)
     }
-    /// Für das fertige Spiel: eine Kopie ohne die Stufen über `top` Punkte, dafür so fest gepackt, wie es geht.
-    /// `false`: Die Textur ist schon so klein, `to` entsteht nicht
     pub fn trim(from: &Path, to: &Path, top: u32) -> Result<bool> {
         renew(from)?;
         let (h, _) = Head::read(&mut open(from)?, from)?;
@@ -65,7 +58,6 @@ impl Texture {
         let packed = blocks.iter().map(|b| b.len() as u64).collect();
         let t = Texture { data: vec![], ..self.clone() };
         let head = serde_json::to_vec(&Head { t, packed, bytes: self.data.len() as u64 })?;
-        // Erst daneben schreiben, dann umbenennen: So sieht niemand eine halbe Datei
         let tmp = skald_files::beside(path);
         let mut f = std::io::BufWriter::new(File::create(&tmp)?);
         f.write_all(MAGIC)?;
@@ -78,11 +70,9 @@ impl Texture {
     pub fn load(path: &Path) -> Result<Self> {
         Self::part(path, 0)
     }
-    /// Ohne die `skip` feinsten Stufen. Größe und Stellen beziehen sich dann auf das kleinere Bild.
     pub fn part(path: &Path, skip: usize) -> Result<Self> {
         Ok(Self::read(path, |_| skip)?.0)
     }
-    /// Nur die Stufen, die höchstens `top` Punkte breit und hoch sind. Dazu die Kante des ganzen Bildes
     pub fn fit(path: &Path, top: u32) -> Result<(Self, u32)> {
         Self::read(path, |full| (0..).find(|k| full >> k <= top).unwrap_or(0))
     }
@@ -93,9 +83,7 @@ impl Texture {
         let full = h.t.size[0].max(h.t.size[1]);
         let skip = skip(full).min(h.t.offsets.len() - 1);
         let all = &h.packed[skip..];
-        // In einem Zug, statt Stück für Stück durch den Leser
         let raw = skald_files::read_range(path, at, all.iter().sum::<u64>() as usize)?;
-        // Die Blöcke liegen vom kleinsten zum größten, die Daten umgekehrt
         let mut data = vec![0u8; (h.bytes - h.t.offsets[skip]) as usize];
         let (mut from, mut to) = (&raw[..], &mut data[..]);
         let mut work = vec![];
@@ -122,7 +110,6 @@ fn open(path: &Path) -> Result<Stream<'static>> {
     Ok(skald_files::open(path)?)
 }
 
-/// Dateien aus der Zeit, als alle Stufen in einem Stück lagen, einmal umschreiben.
 fn renew(path: &Path) -> Result<()> {
     let mut b = [0; 4];
     open(path)?.read_exact(&mut b).with_context(|| format!("{} is damaged", path.display()))?;
@@ -160,7 +147,6 @@ mod tests {
         assert_eq!((part.size, part.offsets, &part.data[..]), ([2, 2, 1], vec![0, 16], &t.data[80..]));
         let (part, full) = Texture::fit(&p, 4).unwrap();
         assert_eq!((part.size, full), ([4, 4, 1], 8));
-        // Mehr weglassen, als es gibt: die kleinste Stufe bleibt
         assert_eq!(Texture::part(&p, 9).unwrap().size, [1, 1, 1]);
     }
     #[test]
@@ -173,7 +159,6 @@ mod tests {
         assert!(Texture::trim(&from, &to, 4).unwrap());
         let (part, all) = (Texture::load(&to).unwrap(), sample());
         assert_eq!((part.size, part.offsets, &part.data[..]), ([4, 4, 1], vec![0, 16, 32], &all.data[64..]));
-        // Wer mehr will, bekommt, was es gibt
         assert_eq!(Texture::fit(&to, 64).unwrap().1, 4);
     }
     #[test]

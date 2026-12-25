@@ -1,9 +1,7 @@
--- Die Zeit der Fähigkeiten: abkühlen, erholen, Zustände auslaufen lassen, Vorgemerktes ausführen.
 local desc = require("skald/ability/desc")
 local buffs = require("skald/ability/buffs")
 local kinds = require("skald/ability/kinds")
 local shell = require("skald/arms/shell")
--- M: das Modul `skald/ability`
 return function(M)
     local function step(u, dt)
         if not u.e.alive then return M.forget(u.e) end
@@ -42,12 +40,10 @@ return function(M)
             end
         end
     end
-    -- Einen einzelnen oder alle. `skald/shooter` rechnet seine selbst
     M.step = step
     function M.others(dt)
         M.at = time.now
         for _, u in table.clone(M.list) do
-            -- Mit dem Ding vergehen auch seine Zustände
             if not u.e.alive then M.forget(u.e) elseif not u.own then step(u, dt) end
         end
     end
@@ -55,7 +51,6 @@ return function(M)
         M.others(dt)
         M.world(dt)
     end
-    -- Zonen und Geschosse gehören niemandem
     function M.world(dt)
         kinds.step(dt)
         shell.update(dt)

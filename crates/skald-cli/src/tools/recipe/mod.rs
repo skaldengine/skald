@@ -1,6 +1,3 @@
-//! `skald recipe`: laufende Beispiele mit Bild und Kosten. Jede Szene zeigt ein Thema der Engine. Entsteht aus den
-//! Dateien selbst und ist deshalb nie veraltet. Im Repository gehören sie zu einem ganzen Spiel, eine installierte
-//! Engine hat nur ihre Texte.
 mod excerpt;
 mod measure;
 mod ready;
@@ -14,25 +11,20 @@ use serde::{Deserialize, Serialize};
 use skald_core::files::{MARK, Workspace};
 use std::path::{Path, PathBuf};
 
-/// Diese Szene ist die gemeinsame Grundlage. Was es schon in ihr gibt, ist keine Besonderheit
 const BASE: &str = "start";
 
-/// Was `skald recipe --measure` über eine Szene herausgefunden hat
 #[derive(Serialize, Deserialize)]
 struct Cost {
     gpu_ms: f32,
     vram_mb: f32,
     picture: PathBuf,
-    /// Teuerste Abschnitte des Bildes
     passes: Vec<(String, f32)>,
 }
 
-/// Wo die Beispiele stehen
 struct Kitchen {
     dir: PathBuf,
 }
 impl Kitchen {
-    /// `recipes/` neben der Engine, in ihrem Repository der Ordner, den `skald.toml` nennt
     fn find(home: &Path) -> Result<Self> {
         let mut dir = home.join("recipes");
         if let Ok(t) = std::fs::read_to_string(home.join(MARK)) {
@@ -51,13 +43,11 @@ impl Kitchen {
     fn game(&self, home: &Path) -> (Workspace, String) {
         Workspace::of(home, &self.dir)
     }
-    /// Sind auch die Modelle da?
     fn runs(&self) -> bool {
         self.dir.join("models").is_dir()
     }
 }
 
-/// `home`: Ordner der Engine. Ohne `topic`: alle Beispiele mit einem Satz dazu
 pub fn recipe(home: &Path, topic: Option<&str>) -> Result<String> {
     if let Some(t) = topic.and_then(ready::text) {
         return Ok(t);
@@ -125,7 +115,6 @@ fn names(home: &Path) -> Result<Vec<String>> {
 fn cost(root: &Path, name: &str) -> Option<Cost> {
     serde_json::from_slice(&std::fs::read(root.join(format!("cache/recipes/{name}.json"))).ok()?).ok()
 }
-/// Der erste Satz
 fn first(t: &str) -> &str {
     t.split_once(". ").map_or(t, |p| p.0).trim_end_matches('.')
 }

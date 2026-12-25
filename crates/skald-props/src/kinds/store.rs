@@ -1,4 +1,3 @@
-//! Behälter: Kiste, Truhe, Fass, Sack, Palette.
 use crate::{
     form::arc,
     kit::{Kit, Solid, row, times},
@@ -8,7 +7,6 @@ use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
 const V: fn(f32, f32, f32) -> Vec3 = Vec3::new;
 
-/// Runder Boden aus `n` Brettern, oben bei `y`
 pub fn lid(k: &mut Kit, mat: &str, y: f32, r: f32, thick: f32, n: usize) {
     let half = r / n as f32;
     for x in row(n, r) {
@@ -20,12 +18,10 @@ pub fn lid(k: &mut Kit, mat: &str, y: f32, r: f32, thick: f32, n: usize) {
         });
     }
 }
-/// Reifen aus Bandeisen: Halbmesser innen, Höhe der Mitte, Breite, Dicke
 pub fn hoop(k: &mut Kit, r: f32, y: f32, wide: f32, thick: f32) {
     let (h, c) = (wide * 0.5, k.iron());
     k.spin("iron", &[(r, y - h), (r + thick, y - h), (r + thick, y + h), (r, y + h), (r, y - h)], c);
 }
-/// Kiste aus Brettern mit Rahmen an jeder Seite
 pub fn crate_(k: &mut Kit) {
     let (h, t) = (k.size * 0.5, 0.012 + 0.008 * k.size.min_element());
     let rim = (h.min_element() * 0.17).clamp(0.02, 0.09);
@@ -59,10 +55,8 @@ pub fn crate_(k: &mut Kit) {
     }
     k.solid_box(V(0.0, h.y, 0.0), h);
 }
-/// Truhe mit gewölbtem Deckel und Eisenbändern
 pub fn chest(k: &mut Kit) {
     let (h, t) = (k.size * 0.5, 0.022);
-    // Der Deckel ist ein flacher Bogen über der Tiefe
     let (rise, c) = ((h.z * 0.55).min(h.y * 0.7), k.wood());
     let body = k.size.y - rise;
     let big = (h.z * h.z + rise * rise) / (2.0 * rise);
@@ -75,7 +69,6 @@ pub fn chest(k: &mut Kit) {
             k.bar("timber", V(0.0, y, s * (h.z - t)), V(h.x - 0.01, high, t), c);
             k.bar("timber", V(s * (h.x - t - 0.01), y, 0.0), V(t, high, h.z - 2.0 * t), c);
         }
-        // Stirn des Deckels, oben rund geschnitten
         let at = Affine3A::from_translation(V(s * (h.x - t - 0.012), 0.0, 0.0));
         k.body("timber", V(t, rise * 0.5, h.z - 0.02), c, at, |p| {
             let top = (big * big - p.z * p.z).sqrt() + low - t - body;
@@ -101,7 +94,6 @@ pub fn chest(k: &mut Kit) {
             V(x + p.x, low + c * (big + t + p.y), s * (big + t + p.y))
         });
     }
-    // Schloss vorne, Griffe an den Seiten
     k.bar("iron", V(0.0, body - 0.05, -h.z - 0.008), V(0.05, 0.065, 0.01), i);
     for s in [-90.0, 90.0] {
         k.turned(s, |k| {
@@ -111,7 +103,6 @@ pub fn chest(k: &mut Kit) {
     }
     k.solid_box(V(0.0, h.y, 0.0), h);
 }
-/// Fass: gebogene Dauben, Böden, vier Reifen
 pub fn barrel(k: &mut Kit) {
     let (big, tall, t) = (k.size.x * 0.5 - 0.006, k.size.y, 0.014 + 0.012 * k.size.x);
     let at = move |y: f32| big * (1.0 - 0.17 * (2.0 * y / tall - 1.0).powi(2));
@@ -133,7 +124,6 @@ pub fn barrel(k: &mut Kit) {
     }
     k.solid(Solid::Round(V(0.0, tall * 0.5, 0.0), big, tall * 0.5));
 }
-/// Sack aus grobem Leinen, oben zugebunden
 pub fn sack(k: &mut Kit) {
     let (r, h) = (k.size.x * 0.5, k.size.y);
     let line: Vec<_> = [
@@ -156,7 +146,6 @@ pub fn sack(k: &mut Kit) {
     let (flat, turn) = (k.size.z / k.size.x, k.r() * TAU);
     let c = k.wood().dull().rough(0.05 * r).cell(k.cell.min(r * 0.1));
     k.wheel("burlap", &line, c, |a, y| {
-        // Falten laufen zum Knoten zusammen, unten drückt das Korn den Stoff glatt
         let fold = (y / h - 0.35).max(0.0) * 0.30;
         let oval = 1.0 / (a.cos().powi(2) + (a.sin() / flat).powi(2)).sqrt();
         oval * (1.0 + fold * ((a * 9.0 + turn).sin() * 0.6 + (a * 5.0 + 2.0 * turn).sin() * 0.4))
@@ -169,7 +158,6 @@ pub fn sack(k: &mut Kit) {
     k.rod("rope", &tie.collect::<Vec<_>>(), c);
     k.solid(Solid::Round(V(0.0, h * 0.4, 0.0), r * 0.92, h * 0.4));
 }
-/// Palette: drei Kufen, Klötze, Decklage
 pub fn pallet(k: &mut Kit) {
     let (h, c) = (k.size * 0.5, k.wood());
     let (t, y) = (k.size.y * 0.075, k.size.y);

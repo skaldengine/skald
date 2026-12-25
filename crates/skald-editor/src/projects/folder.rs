@@ -1,4 +1,3 @@
-//! Einen Ordner aussuchen: ein Projekt zum Öffnen oder den Platz für ein neues.
 use crate::theme::{self, icons, strong};
 use egui::{
     Align, Align2, Button, Color32, Context, Frame, Id, Key, Layout, Margin, Order, RichText, ScrollArea, Stroke,
@@ -9,25 +8,17 @@ use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Goal {
-    /// Ein Ordner mit einer `game.toml`
     Project,
-    /// Irgendeiner
     Place,
 }
 pub struct Pick {
     goal: Goal,
-    /// Wie es im Feld steht, während jemand tippt
     path: String,
-    /// Ordner, dem die Liste gehört
     dir: PathBuf,
-    /// Name und ob er ein Projekt ist
     folders: Vec<(String, bool)>,
-    /// Warum die Liste leer ist
     problem: Option<String>,
-    /// Knöpfe zum Abkürzen
     marks: Vec<(String, PathBuf)>,
 }
-/// Womit das Fenster zugeht
 pub enum Hit {
     Take(PathBuf),
     Close,
@@ -71,10 +62,8 @@ impl Pick {
                 self.folders.push((n, is_game(&p)));
             }
         }
-        // Projekte zuerst
         self.folders.sort_by_key(|(n, game)| (!game, n.to_lowercase()));
     }
-    /// Was jemand eintippt oder aus einem anderen Programm einfügt, auch der Weg zur `game.toml` selbst
     fn typed(&mut self) -> Option<Hit> {
         let p = PathBuf::from(self.path.trim().trim_matches('"'));
         let p = if p.ends_with("game.toml") { p.parent().map(Path::to_path_buf).unwrap_or(p) } else { p };
@@ -108,7 +97,6 @@ impl Pick {
             hit = self.typed();
         }
         ui.add_space(4.0);
-        // Die Knöpfe darunter müssen auch in einem niedrigen Fenster zu sehen sein
         let high = (ui.ctx().content_rect().height() - 220.0).clamp(120.0, 340.0);
         ScrollArea::vertical().max_height(high).min_scrolled_height(high).auto_shrink(false).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 1.0;
@@ -163,7 +151,6 @@ fn row(ui: &mut Ui, icon: &str, text: &str, ink: Color32) -> bool {
     let t = RichText::new(format!("{icon}  {text}")).size(12.5).color(ink);
     ui.add(Button::new(t).frame(false).truncate()).clicked()
 }
-/// Das Fenster über allem anderen. Schließt sich selbst, wenn etwas entschieden ist
 pub fn ui(ctx: &Context, pick: &mut Option<Pick>) -> Option<PathBuf> {
     let p = pick.as_mut()?;
     let mut hit = ctx.input_mut(|i| i.consume_key(egui::Modifiers::NONE, Key::Escape)).then_some(Hit::Close);

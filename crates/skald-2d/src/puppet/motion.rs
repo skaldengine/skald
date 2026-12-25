@@ -1,10 +1,8 @@
-//! Werte über die Zeit und die Bewegung, die aus ihnen besteht.
 use super::{Ease, Local, MotionDesc};
 use crate::Clip;
 use anyhow::{Context, Result, ensure};
 use glam::Vec2;
 
-/// Verlauf eines Wertes: Zeiten und Werte
 #[derive(Clone, Debug, Default)]
 pub struct Track(Vec<(f32, Vec2)>);
 
@@ -15,7 +13,6 @@ impl Track {
         ensure!(keys[0].0 >= 0.0 && keys[keys.len() - 1].0 <= secs + 1e-4, "the seconds go from 0 to {secs}");
         Ok(Self(keys))
     }
-    /// Schlüssel Nummer `i`, bei einer Schleife auch vor dem ersten und nach dem letzten
     fn key(&self, i: i32, round: Option<f32>) -> (f32, Vec2) {
         let n = self.0.len() as i32;
         match round {
@@ -26,7 +23,6 @@ impl Track {
             }
         }
     }
-    /// `round`: Länge der Schleife
     pub fn at(&self, t: f32, ease: Ease, round: Option<f32>) -> Vec2 {
         let i = self.0.partition_point(|k| k.0 <= t) as i32 - 1;
         let k = [i - 1, i, i + 1, i + 2].map(|i| self.key(i, round));
@@ -44,7 +40,6 @@ impl Track {
         a.1 * (2.0 * x3 - 3.0 * x2 + 1.0) + p * (x3 - 2.0 * x2 + x) + b.1 * (3.0 * x2 - 2.0 * x3) + q * (x3 - x2)
     }
 }
-/// Steigung am mittleren von drei Schlüsseln. An Umkehrpunkten 0, sonst so flach, dass nichts überschießt
 fn slope(a: (f32, Vec2), b: (f32, Vec2), c: (f32, Vec2)) -> Vec2 {
     let (l, r) = (b.0 - a.0, c.0 - b.0);
     if l <= 1e-6 || r <= 1e-6 {
@@ -61,7 +56,6 @@ fn slope(a: (f32, Vec2), b: (f32, Vec2), c: (f32, Vec2)) -> Vec2 {
     Vec2::new(one(p.x, q.x), one(p.y, q.y))
 }
 
-/// Was ein Knochen tut
 #[derive(Clone, Copy, Debug, PartialEq)]
 enum Kind {
     Turn,
@@ -76,7 +70,6 @@ pub struct Motion {
     round: bool,
     ease: Ease,
     tracks: Vec<(usize, Kind, Track)>,
-    /// Teil, Zeiten und was es dann zeigt, `None` = nichts
     pub show: Vec<(usize, Vec<(f32, Option<usize>)>)>,
 }
 impl Motion {
@@ -110,7 +103,6 @@ impl Motion {
         let blend = d.blend.unwrap_or(0.1).max(0.0);
         Ok(Self { secs: d.secs, blend, over: d.over, round, ease: d.ease, tracks, show })
     }
-    /// Alle Knochen, die sie bewegt, auf ihre Werte zur Zeit `t` ziehen, mit dem Gewicht `w`
     pub fn apply(&self, t: f32, w: f32, all: &mut [Local]) {
         let round = self.round.then_some(self.secs);
         for (bone, kind, track) in &self.tracks {
@@ -122,8 +114,6 @@ impl Motion {
             }
         }
     }
-    /// Dieselbe Bewegung als Folge von Abschnitten, an deren Anfang je ein Ereignis liegt: So spielt sie jeder ab, der
-    /// Bilderfolgen kennt
     pub fn clip(name: &str, d: &MotionDesc) -> Result<Clip> {
         let mut events = d.events.clone();
         events.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -131,7 +121,6 @@ impl Motion {
         let mut starts = vec![0.0];
         let mut out = vec![];
         for (t, what) in events {
-            // Ganz am Ende hieße: am Anfang der nächsten Runde
             let t = t.min(d.secs - 1e-3).max(0.0);
             if t > starts[starts.len() - 1] + 1e-4 {
                 starts.push(t);
@@ -157,7 +146,6 @@ mod tests {
         let at = |x: f32| t.at(x, Ease::Smooth, Some(1.0)).x;
         assert!((at(0.1) - 10.0).abs() < 1e-4 && (at(0.8) - 12.0).abs() < 1e-4);
         assert!((0..100).all(|i| (-1e-3..=12.001).contains(&at(i as f32 / 100.0))));
-        // Die Schleife schließt sich ohne Sprung
         assert!((at(0.9999) - at(0.0)).abs() < 0.05);
     }
     #[test]
