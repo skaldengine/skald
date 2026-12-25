@@ -35,8 +35,9 @@ impl World {
         z.fields = p.fields.iter().map(|f| f.key).collect();
         self.fields.append(&mut p.fields);
         if let Some(h) = &z.height {
-            self.height = Some(Arc::new(self.height.as_ref().map_or_else(|| h.clone(), |old| old.with(h))));
-            self.phys.renew_soil();
+            let new = self.height.as_ref().map_or_else(|| h.clone(), |old| old.with(h));
+            self.phys.renew_soil_where(self.height.as_ref().and_then(|old| new.changes(old)));
+            self.height = Some(Arc::new(new));
         }
         if stuck {
             self.collect_decals();
@@ -51,8 +52,9 @@ impl World {
         self.fields.retain(|f| !gone.contains(&f.key));
         z.need = Default::default();
         if let (Some(h), Some(all)) = (z.height.take(), &self.height) {
-            self.height = Some(Arc::new(all.without(&h)));
-            self.phys.renew_soil();
+            let new = all.without(&h);
+            self.phys.renew_soil_where(new.changes(all));
+            self.height = Some(Arc::new(new));
         }
         if !old.decal.is_empty() {
             self.collect_decals();

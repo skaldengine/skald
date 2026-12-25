@@ -6,7 +6,7 @@ use super::{
 use crate::{
     Level,
     frame::{
-        Ctx,
+        Ctx, RayImages,
         pipes::{F16, meshed},
     },
 };
@@ -63,11 +63,11 @@ impl Shade {
         });
     }
     /// Nach dem Entrauschen: Was die Haare schlucken, fehlt im Licht der Sonne
-    pub fn apply(&self, cmd: &mut Cmd, x: &Ctx, job: &Job, push: &HairPush) {
+    pub fn apply(&self, cmd: &mut Cmd, x: &Ctx, g: &RayImages, job: &Job, push: &HairPush) {
         let Some(map) = self.map.as_ref().filter(|_| job.suns > 0) else { return };
         let t = x.t;
         cmd.scope("hair shadow", |cmd| {
-            cmd.sampled(&[map, &t.depth[x.cur], &t.material]).storage(&[&t.work[1][2]]);
+            cmd.sampled(&[map, &t.depth[x.cur], &g.material]).storage(&[&g.work[1][2]]);
             let push = HairPush { first: job.fields, count: job.suns, ..*push };
             cmd.dispatch_px(x.pl.get(self.apply), &push, t.res[0], t.res[1]);
         });

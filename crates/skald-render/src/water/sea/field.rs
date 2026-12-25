@@ -40,6 +40,10 @@ impl Field {
     pub fn offset(&self, p: Vec2) -> Vec3 {
         self.0.iter().fold(Vec3::ZERO, |o, l| o + Vec3::from(l.read([&l.side.0, &l.rise.0, &l.side.1], p)))
     }
+    pub fn most(&self) -> f32 {
+        const PEAK: f32 = 1.25 * 1.25;
+        self.0.iter().map(|l| l.rise.0.iter().fold(0.0f32, |m, y| m.max(y.abs()))).sum::<f32>() * PEAK
+    }
     /// Seine Geschwindigkeit
     pub fn speed(&self, p: Vec2) -> Vec3 {
         self.0.iter().fold(Vec3::ZERO, |o, l| o + Vec3::from(l.read([&l.run.0, &l.rise.1, &l.run.1], p)))

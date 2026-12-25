@@ -21,6 +21,7 @@ pub use value::Val;
 use crate::{Folder, input::Actions};
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
+use skald_packages::Packages;
 use skald_render::PRESETS;
 use std::{collections::BTreeMap, sync::Arc};
 
@@ -63,9 +64,15 @@ impl Settings {
     }
     /// Aus dem Text von `input.toml` und `settings.toml`
     pub fn of_text(keys: &str, options: &str) -> Result<Self> {
+        Self::with_packages(&Packages::default(), keys, options)
+    }
+    pub fn with_packages(packs: &Packages, keys: &str, options: &str) -> Result<Self> {
         let mut c = Catalog::builtin();
+        c.add_packages(packs)?;
         c.add(options).context("settings.toml")?;
-        Ok(Self::with(c, Actions::with(keys).context("input.toml")?))
+        let mut all = Actions::under(packs)?;
+        all.add(keys).context("input.toml")?;
+        Ok(Self::with(c, all))
     }
     /// Beide Dateien des Spiels neu lesen und behalten, was der Spieler eingestellt hat
     pub fn again(&self, a: &Folder) -> Result<Self> {

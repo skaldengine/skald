@@ -46,6 +46,22 @@ use pipes::Pipes;
 use rails::Rails;
 use undo::Log;
 
+const EVERYTHING: u8 = u8::MAX;
+
+fn bit(table: usize) -> u8 {
+    1 << table
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Derived {
+    pub ways: u32,
+    pub power: u32,
+    pub pipes: u32,
+    pub rails: u32,
+    pub hands: u32,
+    pub under: u32,
+}
+
 pub struct Factory {
     pub list: List,
     pub grid: Grid,
@@ -63,8 +79,8 @@ pub struct Factory {
     /// Steiler darf der Boden unter einem Teil nicht sein, und so viel vom Preis kommt zurück
     slope: f32,
     refund: f32,
-    /// Es wurde gebaut
-    stale: bool,
+    stale: u8,
+    pub derived: Derived,
     /// Zählt hoch, wenn etwas entsteht oder verschwindet
     pub changed: u32,
     /// Schritte zwischen zwei Zählungen
@@ -88,7 +104,8 @@ impl Factory {
             under: vec![],
             slope: d.ground().slope,
             refund: d.factory().refund,
-            stale: true,
+            stale: EVERYTHING,
+            derived: Derived::default(),
             changed: 0,
             every: ((2.0 / s.tick).round() as u32).max(1),
             spent: [0; 4],
@@ -116,21 +133,41 @@ impl Factory {
     }
     /// Beim nächsten Mal alles neu ableiten
     pub fn spoil(&mut self) {
-        self.stale = true;
+        self.stale = EVERYTHING;
     }
     /// Alles, was aus den Tabellen folgt. Es ändert nichts, wenn man es zweimal tut
     pub fn fresh(&mut self, s: &mut Stage) {
-        if !std::mem::take(&mut self.stale) {
+        let stale = std::mem::take(&mut self.stale);
+        if stale == 0 {
             return;
         }
+        let new = |tables: &[usize]| tables.iter().any(|t| stale & bit(*t) != 0);
         self.changed = self.changed.wrapping_add(1);
         self.map(s);
-        self.ways = Ways::new(&self.grid, &self.list, &mut s.tables);
-        self.power = Power::new(&self.grid, &self.list, &mut s.tables);
-        self.pipes = Pipes::new(&self.grid, &self.list, &mut s.tables);
-        self.rails = Rails::new(&self.grid, &self.list, &mut s.tables);
-        self.reach_out(s);
-        self.under = (0..s.tables[MACHINES].rows()).map(|r| self.beneath(s, r)).collect();
+        if new(&[BELTS, MACHINES]) {
+            self.derived.ways += 1;
+            self.ways = Ways::new(&self.grid, &self.list, &mut s.tables);
+        }
+        if new(&[ARMS, MACHINES, LINKS]) {
+            self.derived.power += 1;
+            self.power = Power::new(&self.grid, &self.list, &mut s.tables);
+        }
+        if new(&[MACHINES, LINKS]) {
+            self.derived.pipes += 1;
+            self.pipes = Pipes::new(&self.grid, &self.list, &mut s.tables);
+        }
+        if new(&[MACHINES, LINKS, WAGONS]) {
+            self.derived.rails += 1;
+            self.rails = Rails::new(&self.grid, &self.list, &mut s.tables);
+        }
+        if new(&[BELTS, ARMS, MACHINES]) {
+            self.derived.hands += 1;
+            self.reach_out(s);
+        }
+        if new(&[MACHINES]) {
+            self.derived.under += 1;
+            self.under = (0..s.tables[MACHINES].rows()).map(|r| self.beneath(s, r)).collect();
+        }
         self.share_power(s);
     }
     /// Wer wo steht

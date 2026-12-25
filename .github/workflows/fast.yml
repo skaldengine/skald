@@ -13,7 +13,7 @@ env:
 jobs:
   fast:
     name: What this branch changes
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04-arm
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
@@ -22,12 +22,13 @@ jobs:
           filter: blob:none
       - id: affected
         run: python3 scripts/ci/affected.py
-      - name: Format, sizes, texts
+      - name: Format, sizes, texts, website
         run: |
           rustup toolchain install stable --profile minimal --component rustfmt && rustup default stable
           python3 scripts/ci/step.py Format -- cargo fmt --all --check
           python3 scripts/ci/step.py Sizes -- python3 scripts/check_size.py
           python3 scripts/ci/step.py Texts -- bash scripts/ci/texts.sh
+          python3 scripts/ci/step.py Website -- python3 scripts/site.py
       - name: Result of the first look
         run: python3 scripts/ci/summary.py --quiet
       - id: tools
@@ -45,30 +46,29 @@ jobs:
             ~/.cargo/registry/index
             ~/.cargo/registry/cache
             target
-          key: tests-Linux-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          key: tests-ARM-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
           restore-keys: |
-            tests-Linux-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-
-            tests-Linux-${{ steps.tools.outputs.rust }}-
-      - name: Compile
+            tests-ARM-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-
+            tests-ARM-${{ steps.tools.outputs.rust }}-
+      - name: Compile and test
         if: steps.affected.outputs.crates != ''
         run: |
           python3 scripts/ci/stamp.py restore
-          python3 scripts/ci/step.py Compile -- cargo test --no-run --locked --profile fast $PACKAGES
-        env:
-          PACKAGES: ${{ steps.affected.outputs.packages }}
-      - name: Tests
-        if: steps.affected.outputs.crates != ''
-        run: |
+          python3 scripts/ci/step.py Check -- cargo check --tests --locked --profile fast $PACKAGES
+          python3 scripts/ci/step.py Compile --after Check -- cargo test --no-run --locked --profile fast $PACKAGES
           python3 scripts/ci/step.py Tests --after Compile -- \
-            cargo test --locked --profile fast --no-fail-fast $PACKAGES
+            python3 scripts/ci/tests.py -- cargo test --locked --profile fast $PACKAGES
         env:
           PACKAGES: ${{ steps.affected.outputs.packages }}
       - name: Tests with a single thread
         if: steps.affected.outputs.crates != ''
         run: |
           python3 scripts/ci/step.py Alone --after Compile -- \
-            bash scripts/ci/alone.sh cargo test --locked --profile fast $PACKAGES
+            python3 scripts/ci/tests.py --only skald-core skald-sound skald-sim -- \
+            cargo test --locked --profile fast $PACKAGES
         env:
+          SKALD_ALONE: 1
+          RAYON_NUM_THREADS: 1
           PACKAGES: ${{ steps.affected.outputs.packages }}
       - name: Result
         run: python3 scripts/ci/summary.py

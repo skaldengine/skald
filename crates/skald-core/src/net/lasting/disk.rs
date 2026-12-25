@@ -6,7 +6,7 @@
 //! und die Welt zuletzt. Was eine höhere Nummer hat als die Welt, wurde nicht mehr fertig, und seine Fassung davor gilt.
 use super::people::Person;
 use crate::save::{Album, Head, Shot, Slot, backup, pack, pack_raw, read, unpack, write};
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, anyhow, ensure};
 use skald_net::{
     door::Who,
     secret::{Key, Pair, spell, unspell, unspell_key},
@@ -76,7 +76,7 @@ impl Den {
             let begin = skald_work::Instant::now();
             let who: Vec<Who> = p.people.iter().map(|p| p.0).collect();
             let kept = catch_unwind(AssertUnwindSafe(|| desk.keep(p)));
-            let kept = kept.unwrap_or_else(|_| Err(anyhow::anyhow!("writing it crashed")));
+            let kept = kept.unwrap_or_else(|_| Err(anyhow!("writing it crashed")));
             let failed = kept.err().map(|e| (format!("{e:#}"), who));
             if let Some((e, _)) = &failed {
                 log::error!("The world could not be saved, it is tried again: {e}");
@@ -105,6 +105,10 @@ impl Den {
     pub fn send(&self, p: Parcel) {
         self.told().busy = true;
         self.to.send(p);
+    }
+    pub fn finish(&self) -> Result<()> {
+        self.wait();
+        self.failed().map_or(Ok(()), |f| Err(anyhow!(f.0)))
     }
     /// Warten, bis alles auf der Platte ist
     pub fn wait(&self) {
