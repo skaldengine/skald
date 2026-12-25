@@ -1,0 +1,15 @@
+bar "Effects"
+  button "Scroll tabs right"
+  button "Scroll tabs left"
+  button "Inspector" hidden
+  button "Environment"
+  button "Close"
+  button "Material"
+  button "Close"
+  button "Effects" on
+  button "Close"
+  button "Review" hidden
+panel "Effects"
+  choice "Effect" = ""
+  button "New effect"
+  text "No effect is open. Choose one above, or right click an effect in the library and take Change it"

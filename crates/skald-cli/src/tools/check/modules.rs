@@ -31,7 +31,7 @@ pub fn hints(a: &Assets, sounds: &Sounds) -> Vec<String> {
 fn used(own: &str) -> BTreeMap<&'static str, &'static str> {
     // In Kommentaren steht oft, zu welchem anderen Baustein etwas passt
     let code = |t: &str| t.lines().filter_map(|l| l.split("--").next()).collect::<Vec<_>>().join("\n");
-    let names = |t: &str, m: &str| t.contains(&format!("\"{m}\"")) || t.contains(&format!("'{m}'"));
+    let names = |t: &str, m: &str| ["\"", "\"@", "'", "'@"].iter().any(|q| t.contains(&format!("{q}{m}{}", &q[..1])));
     let (mut all, mut open) = (BTreeMap::new(), vec![code(own)]);
     while let Some(t) = open.pop() {
         for (m, text) in all_std().filter(|(m, _)| names(&t, m)) {
@@ -66,6 +66,7 @@ mod tests {
     #[test]
     fn follows_what_a_module_brings_along() {
         assert!(used("local s = require(\"skald/shooter\")").contains_key("skald/shooter/impact"));
+        assert!(used("local s = require('@skald/shooter')").contains_key("skald/shooter/impact"));
         assert!(used("print('nothing')").is_empty());
         assert!(!used("local m = require(\"skald/menu\")").contains_key("skald/combat"));
         assert!(used("-- goes with \"skald/shooter\"").is_empty());

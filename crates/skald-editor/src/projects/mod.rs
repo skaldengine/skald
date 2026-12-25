@@ -12,6 +12,7 @@ pub use menu::Menu;
 pub use recent::Shelf;
 
 use crate::{
+    elements::Elements,
     pictures::Pictures,
     shell::{Place, Shown, texts::Texts},
     start::main_button,
@@ -58,6 +59,7 @@ pub struct Projects {
     /// Es steht schon da, dass es sich öffnet: Danach steht das Bild, bis es so weit ist
     told: bool,
     texts: Texts,
+    tree: Option<egui::accesskit::TreeUpdate>,
 }
 impl Projects {
     pub fn new(shelf: Shelf) -> Self {
@@ -81,6 +83,7 @@ impl Projects {
             chosen: None,
             told: false,
             texts: Texts::default(),
+            tree: None,
         }
     }
     /// Dieses Projekt soll sich jetzt öffnen
@@ -108,12 +111,18 @@ impl Projects {
     pub fn find_text(&self, t: &str) -> Option<egui::Rect> {
         self.texts.find(t)
     }
+    pub fn watch(&self) {
+        self.ctx.enable_accesskit();
+    }
+    pub fn elements(&self) -> Elements {
+        Elements::read(&self.ctx, self.tree.as_ref())
+    }
     pub fn frame(&mut self, raw: RawInput, size: [u32; 2]) -> Shown {
         if self.read.elapsed() > self.rest {
             self.look();
         }
         let ctx = self.ctx.clone();
-        let o = ctx.run_ui(raw, |ui| {
+        let mut o = ctx.run_ui(raw, |ui| {
             self.told = self.chosen.is_some();
             self.ui(ui);
             if let Some(d) = self.chosen.as_ref().filter(|_| self.told) {
@@ -121,6 +130,7 @@ impl Projects {
             }
         });
         self.texts = Texts::collect(&o.shapes);
+        self.tree = o.platform_output.accesskit_update.take();
         crate::shell::finish(&ctx, o, size)
     }
     fn look(&mut self) {

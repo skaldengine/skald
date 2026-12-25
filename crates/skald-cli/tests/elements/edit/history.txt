@@ -1,0 +1,10 @@
+bar "History"
+  button "Outline"
+  button "Close"
+  button "History" on
+  button "Close"
+panel "History"
+  row "Opened"
+  row "Set position"
+  row "Duplicate"
+  row "Delete 1 thing" on

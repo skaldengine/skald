@@ -4,6 +4,7 @@ use super::{
     listen::{Heard, Listen, all, heard},
     word,
 };
+use crate::named::Named;
 use crate::{
     editor::Cx,
     fuzzy,
@@ -109,6 +110,7 @@ fn list(ui: &mut Ui, cx: &mut Cx, a: &Actions) {
 }
 fn one(ui: &mut Ui, cx: &mut Cx, all: &Actions, a: &Action) {
     let (r, back) = ui.allocate_exact_size(vec2(ui.available_width(), ROW + 4.0), Sense::click());
+    back.named(egui::Role::Row, &word(&a.label, &a.name)).on(cx.ed.player.pick == a.name);
     if cx.ed.player.pick == a.name {
         ui.painter().rect_filled(r, 0.0, theme::SELECT);
         if std::mem::take(&mut cx.ed.player.reveal) {
@@ -152,6 +154,7 @@ fn cap(ui: &mut Ui, cx: &mut Cx, all: &Actions, a: &Action, l: Listen, key: Opti
         Some(k) => button::label(l.device, k, false, "en").unwrap_or(k.clone()),
         None => icons::PLUS.into(),
     };
+    let plain = text.chars().any(char::is_alphanumeric);
     // Teilen sich zwei eine Taste, und das Spiel hat das selbst so gewollt oder übersehen?
     let same: Vec<_> = key.map_or(vec![], |k| {
         let others = all.list.iter().filter(|x| x.name != a.name && !x.fixed && x.on(l.device).contains(k));
@@ -168,6 +171,16 @@ fn cap(ui: &mut Ui, cx: &mut Cx, all: &Actions, a: &Action, l: Listen, key: Opti
     };
     let b = Button::new(RichText::new(text).size(11.5).color(if key.is_none() && !waits { theme::FAINT } else { ink }));
     let mut b = ui.add(b.min_size(vec2(22.0, ROW - 2.0)));
+    match key {
+        _ if waits => {}
+        Some(k) if !plain => {
+            b.named(egui::Role::Button, k);
+        }
+        Some(_) => {}
+        None => {
+            b.named(egui::Role::Button, &format!("One more for {}", word(&a.label, &a.name)));
+        }
+    }
     if !same.is_empty() {
         b = b.on_hover_text(format!("Also: {}", same.join(", ")));
     }

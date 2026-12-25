@@ -3495,6 +3495,7 @@ dependencies = [
  "skald-sound",
  "skald-start",
  "skald-tones",
+ "skald-upgrade",
  "skald-work",
  "toml",
  "winit",
@@ -3536,6 +3537,13 @@ dependencies = [
  "unicode-linebreak",
  "unicode-script",
  "zstd",
+]
+
+[[package]]
+name = "skald-draw"
+version = "0.2.1"
+dependencies = [
+ "anyhow",
 ]
 
 [[package]]
@@ -3619,6 +3627,7 @@ dependencies = [
  "parking_lot",
  "raw-window-handle",
  "rayon",
+ "skald-draw",
  "skald-files",
  "skald-work",
 ]
@@ -3724,6 +3733,7 @@ dependencies = [
  "serde_json",
  "skald-asset",
  "skald-blocks",
+ "skald-draw",
  "skald-files",
  "skald-gpu",
  "skald-land",
@@ -3855,6 +3865,21 @@ dependencies = [
  "unicode-bidi",
  "unicode-linebreak",
  "unicode-script",
+]
+
+[[package]]
+name = "skald-upgrade"
+version = "0.2.1"
+dependencies = [
+ "anyhow",
+ "glam 0.30.10",
+ "serde",
+ "serde_json",
+ "skald-files",
+ "skald-packages",
+ "skald-scene",
+ "skald-ui",
+ "toml",
 ]
 
 [[package]]

@@ -28,6 +28,10 @@ pub fn arms(a: &Assets, sounds: &Sounds, err: &mut Errors) -> Result<()> {
     }
     let f: Found = serde_json::from_value(v).context("skald/arms/check")?;
     err.extend(f.wrong);
+    if !a.list("matches", "toml").is_empty() {
+        let v = game.script.json("return { wrong = require('skald/match/desc').check() }")?;
+        err.extend(v["wrong"].as_array().into_iter().flatten().filter_map(|t| t.as_str().map(String::from)));
+    }
     for (m, at) in f.models {
         if !a.cook.has_mesh(&m) {
             err.insert(format!("{at}: there is no model '{m}' in models/"));

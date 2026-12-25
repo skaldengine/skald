@@ -5,6 +5,7 @@ use super::{
     read::{Clip, time},
     round,
 };
+use crate::named::Named;
 use crate::{
     editor::Cx,
     theme::{self, icons},
@@ -58,6 +59,7 @@ pub fn bars(ui: &mut Ui, cx: &mut Cx, (c, all): (&Clip, &[Clip]), s: &Scale, row
         let r = Rect::from_x_y_ranges(s.x(w.from)..=s.x(w.to), row.y_range()).shrink2(vec2(0.0, 3.5));
         let id = ui.scope_id().with(("window", i));
         let resp = ui.interact(r, id, Sense::click_and_drag());
+        resp.named(egui::Role::GraphicsSymbol, "From on to off").holds(&format!("{} s to {} s", w.from, w.to));
         offer(ui, cx, &resp, (c, all), s);
         let lit = resp.hovered() || resp.dragged();
         let g = ui.painter_at(row);

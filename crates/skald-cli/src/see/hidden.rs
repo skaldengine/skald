@@ -31,7 +31,7 @@ pub fn hidden(s: &Scan, space: &Space, w: &World, e: &Entity) -> Option<Hidden> 
     }
     let by = by.into_iter().max_by_key(|(id, n)| (*n, std::cmp::Reverse(*id))).map(|b| b.0);
     // Was an ihm hängt, verdeckt eine Figur nicht
-    let by = by.filter(|b| w.get(*b).and_then(|b| b.attach.as_ref()).is_none_or(|a| a.parent != e.id));
+    let by = by.filter(|b| w.tree.parent(*b) != Some(e.id));
     (all > 0).then(|| Hidden { share: lost as f32 / all as f32, by })
 }
 /// Stellen mit Normale und erlaubter Abstand. Figuren: ihre Gelenke, die haben keine
