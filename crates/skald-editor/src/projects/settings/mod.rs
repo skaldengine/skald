@@ -225,8 +225,9 @@ fn choice<'a>(ui: &mut Ui, title: &str, help: &str, all: &[&'a str], now: &str) 
             let (r, resp) = ui.allocate_exact_size(vec2(left, ROW), Sense::hover());
             let name = widgets::cut(ui, title, 12.0, theme::BRIGHT, left - 14.0);
             ui.painter().galley(r.left_center() + vec2(10.0, -name.size().y / 2.0), name, theme::BRIGHT);
-            resp.on_hover_text(help);
-            value::choice(ui, all, now, true)
+            resp.says(title);
+            let label = resp.on_hover_text(help).id;
+            ui.label_inputs_by(label, |ui| value::choice(ui, all, now, true))
         })
         .inner
     });

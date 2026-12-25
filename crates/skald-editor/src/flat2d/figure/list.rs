@@ -3,6 +3,7 @@ use super::{
     read::{Doc, Sort},
     stage,
 };
+use crate::named::Named;
 use crate::{
     editor::Cx,
     fuzzy,
@@ -59,6 +60,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, doc: &Doc, s: &Sheet) {
 }
 fn line(ui: &mut Ui, (name, icon): (&str, &str), deep: usize, more: &str, on: bool) -> bool {
     let (r, a) = ui.allocate_exact_size(vec2(ui.available_width(), 22.0), Sense::click());
+    a.named(egui::Role::Row, name).on(on).level(deep);
     let back = match (on, a.hovered()) {
         (true, _) => theme::SELECT,
         (_, true) => theme::HOVER,

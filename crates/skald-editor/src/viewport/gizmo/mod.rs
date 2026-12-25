@@ -2,11 +2,13 @@
 mod drag;
 mod draw;
 mod hit;
+mod names;
 mod settle;
 mod sides;
 mod snap;
 
 pub use drag::Drag;
+pub use names::ui as names;
 pub use snap::{on_plane, step};
 
 use super::{Proj, Space, Tool};

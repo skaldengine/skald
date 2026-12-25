@@ -2,6 +2,7 @@
 //! Enter führt aus, Tab wechselt den Bereich.
 mod find;
 
+use crate::named::Named;
 use crate::{
     editor::{Ask, Cx},
     theme::{self, icons},
@@ -165,6 +166,7 @@ impl Palette {
 }
 fn row(ui: &mut Ui, h: &Hit, on: bool, jump: bool) -> bool {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 27.0), Sense::click());
+    resp.named(egui::Role::Row, &h.title).on(on).holds(&h.tail);
     if on || resp.hovered() {
         ui.painter().rect_filled(r, 5.0, if on { theme::SELECT } else { theme::HOVER });
     }

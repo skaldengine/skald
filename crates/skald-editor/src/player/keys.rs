@@ -4,6 +4,7 @@ use super::{
     listen::{Heard, Listen, all, heard},
     word,
 };
+use crate::named::Named;
 use crate::{
     editor::Cx,
     fuzzy,
@@ -109,6 +110,7 @@ fn list(ui: &mut Ui, cx: &mut Cx, a: &Actions) {
 }
 fn one(ui: &mut Ui, cx: &mut Cx, all: &Actions, a: &Action) {
     let (r, back) = ui.allocate_exact_size(vec2(ui.available_width(), ROW + 4.0), Sense::click());
+    back.named(egui::Role::Row, &word(&a.label, &a.name)).on(cx.ed.player.pick == a.name);
     if cx.ed.player.pick == a.name {
         ui.painter().rect_filled(r, 0.0, theme::SELECT);
         if std::mem::take(&mut cx.ed.player.reveal) {

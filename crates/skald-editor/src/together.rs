@@ -195,6 +195,7 @@ pub fn seats(ui: &mut Ui, cx: &mut Cx, r: Rect) {
                         ui.close();
                     }
                 });
+                crate::named::Named::named(&more.response, egui::Role::Button, "The line of all players");
                 more.response.on_hover_text("The line of all players");
             });
         });

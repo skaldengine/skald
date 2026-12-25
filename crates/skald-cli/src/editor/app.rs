@@ -4,6 +4,7 @@ use super::{
     desk::Desk,
     front::{Front, nowhere},
     input::Pad,
+    pace::Pace,
     windows::{Pane, screen},
 };
 use crate::boot;
@@ -143,18 +144,9 @@ impl App {
         d.pump(false)?;
         let now = Instant::now();
         let ed = &d.shell.ed;
-        let alive = d.game.is_some() && (d.busy > 0 || ed.prefs.realtime || ed.play.on());
         let front = self.panes.iter().any(|p| p.win.has_focus());
-        // Im Hintergrund soll der Editor nicht heizen
-        let fps = if ed.play.on() {
-            1000
-        } else if front {
-            ed.prefs.fps.max(10)
-        } else {
-            8
-        };
-        let least = Duration::from_secs_f32(1.0 / fps as f32);
-        let due = alive && now - self.last >= least;
+        let pace = Pace::new(ed, d.game.is_some(), d.busy, front);
+        let due = pace.due(now, self.last);
         for i in 0..self.panes.len() {
             let p = &mut self.panes[i];
             if !(i == 0 && due) && p.due > now {
@@ -195,9 +187,7 @@ impl App {
             el.exit();
         }
         // Befehle von außen kommen ohne Ereignis: oft genug nachsehen
-        let soon = now + Duration::from_millis(12);
-        let next = if alive { (self.last + least).min(soon) } else { soon };
-        el.set_control_flow(ControlFlow::WaitUntil(next));
+        el.set_control_flow(ControlFlow::WaitUntil(pace.next(now, self.last)));
         Ok(())
     }
 }

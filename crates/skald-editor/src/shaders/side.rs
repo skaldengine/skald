@@ -167,7 +167,7 @@ impl Side {
             return say(ui, "No picture of this one", why);
         }
         // Die Engine zeichnet mit dem letzten guten Stand, und nur dessen Werte kennt sie
-        let shelf = cx.live.as_ref().map(|l| l.r.res.own.shelf.clone());
+        let shelf = cx.live.as_ref().and_then(|l| l.r.as_ref()).map(|r| r.res.own.shelf.clone());
         let Some((_, known)) = shelf.as_ref().and_then(|s| s.find(&o.name)) else {
             let more = if cx.live.is_none() { "The game is still loading" } else { "It is being translated" };
             return say(ui, "In a moment", more);

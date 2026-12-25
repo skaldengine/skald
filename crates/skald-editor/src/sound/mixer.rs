@@ -1,5 +1,6 @@
 //! Das Mischpult: ein Streifen je Kanal mit Regler und Pegel. Ein Klick zeigt rechts, was der Kanal noch tut.
 use super::{files, find, list, quoted, set, within};
+use crate::named::Named;
 use crate::{
     editor::Cx,
     graph::sheet::file_name,
@@ -65,6 +66,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx) {
 fn strip(ui: &mut Ui, cx: &mut Cx, files: &[String], n: &str, high: f32) {
     let on = cx.ed.sound.bus == n;
     let (r, back) = ui.allocate_exact_size(vec2(78.0, high), Sense::click());
+    back.named(egui::Role::Cell, n).on(on);
     ui.painter().rect_filled(r, 4.0, if on { theme::SELECT } else { theme::RAISED });
     if back.clicked() {
         cx.ed.sound.bus = if on { String::new() } else { n.into() };

@@ -90,7 +90,7 @@ impl Window {
             ui.label("Stands in");
             let w = ui.available_width() - 34.0;
             ui.add(TextEdit::singleline(&mut self.file).desired_width(w).margin(Margin::symmetric(8, 4)));
-            ui.menu_button(icons::CARET_DOWN, |ui| {
+            let menu = ui.menu_button(icons::CARET_DOWN, |ui| {
                 for f in &self.files {
                     if ui.button(f.as_str()).clicked() {
                         self.file = f.clone();
@@ -98,6 +98,7 @@ impl Window {
                     }
                 }
             });
+            crate::named::Named::named(&menu.response, egui::Role::Button, "Files with materials");
         });
         note(ui, theme::WEAK, "materials.toml, or a file of your own like materials/walls.toml");
     }

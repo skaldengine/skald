@@ -6,6 +6,7 @@ mod sheet;
 mod trial;
 
 use super::table::View;
+use crate::named::Named;
 use crate::{
     action::Action,
     data,
@@ -258,6 +259,7 @@ fn list(ui: &mut Ui, cx: &mut Cx, s: &Set, art: Option<&super::Art>) {
         ui.spacing_mut().item_spacing.y = 0.0;
         let mut row = |ui: &mut Ui, name: &str, shown: &str, sign: &str, draw: &dyn Fn(&Ui, Rect)| {
             let (r, a) = ui.allocate_exact_size(vec2(ui.available_width(), 26.0), Sense::click());
+            a.named(egui::Role::Row, shown).on(name == now);
             let back = match (name == now, a.hovered()) {
                 (true, _) => theme::SELECT,
                 (_, true) => theme::HOVER,

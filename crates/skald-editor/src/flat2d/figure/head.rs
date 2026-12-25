@@ -58,6 +58,7 @@ fn add(ui: &mut Ui, cx: &mut Cx, bones: bool) {
             }
         }
     });
+    crate::named::Named::named(&menu.response, egui::Role::Button, "Add to this figure");
     menu.response.on_hover_text("Add to this figure");
 }
 fn choose(ui: &mut Ui, cx: &mut Cx) {

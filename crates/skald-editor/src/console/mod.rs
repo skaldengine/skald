@@ -1,6 +1,7 @@
 //! Die Konsole: alle Meldungen, mit Suche. Ein Klick auf `datei:zeile` öffnet die Stelle.
 mod line;
 
+use crate::named::Named;
 use crate::{
     editor::Cx,
     log::{Level, Line},
@@ -95,11 +96,12 @@ fn count(ui: &mut Ui, icon: &str, n: usize, c: Color32) {
 /// Rückgabe: Stelle, die jemand sehen will
 fn row(ui: &mut Ui, l: &Line, odd: bool) -> Option<String> {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), HIGH), Sense::click());
-    let (icon, ink) = match l.level {
-        Level::Error => (icons::X_CIRCLE, theme::BAD),
-        Level::Warn => (icons::WARNING, theme::WARN),
-        Level::Info => (icons::INFO, theme::FAINT),
+    let (icon, ink, level) = match l.level {
+        Level::Error => (icons::X_CIRCLE, theme::BAD, "error"),
+        Level::Warn => (icons::WARNING, theme::WARN, "warning"),
+        Level::Info => (icons::INFO, theme::FAINT, "info"),
     };
+    resp.named(egui::Role::Row, &l.text).holds(level);
     let g = ui.painter().with_clip_rect(r.intersect(ui.clip_rect()));
     let fill = match (resp.hovered(), l.level, odd) {
         (true, ..) => theme::HOVER,

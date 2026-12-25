@@ -1,4 +1,5 @@
 //! Tasten und Einstellungen: jeder Befehl mit seiner Taste, ein Klick belegt sie neu.
+use crate::named::Named;
 use crate::{
     action,
     editor::Cx,
@@ -47,10 +48,11 @@ fn prefs(ui: &mut Ui, cx: &mut Cx) {
     let row = |ui: &mut Ui, name: &str, tip: &str, f: &mut dyn FnMut(&mut Ui)| {
         ui.horizontal(|ui| {
             let (r, resp) = ui.allocate_exact_size(vec2(190.0, theme::ROW), Sense::hover());
+            resp.says(name);
             let at = r.left_center() + vec2(10.0, 0.0);
             ui.painter().text(at, Align2::LEFT_CENTER, name, FontId::proportional(12.5), theme::TEXT);
-            resp.on_hover_text(tip);
-            f(ui);
+            let label = resp.on_hover_text(tip).id;
+            ui.label_inputs_by(label, f);
         });
     };
     row(ui, "Size of the interface", "On top of the scale of the system", &mut |ui| {
@@ -90,6 +92,7 @@ impl Settings {
             g.text(r.left_center() + vec2(10.0, 0.0), left, a.icon, FontId::proportional(14.0), theme::WEAK);
             g.text(r.left_center() + vec2(34.0, 0.0), left, a.title, FontId::proportional(12.5), theme::TEXT);
             let text = if waiting { "Press a key …".into() } else { cx.ed.keys.text(a) };
+            resp.named(egui::Role::Row, a.title).holds(&text);
             if !text.is_empty() {
                 let ink = if waiting { theme::ACCENT } else { theme::BRIGHT };
                 let job = g.layout_no_wrap(text, FontId::proportional(11.5), ink);
@@ -101,6 +104,7 @@ impl Settings {
             let own = cx.ed.keys.own.contains_key(a.id);
             let back = r.with_min_x(r.right() - 24.0);
             let b = ui.interact(back, ui.scope_id().with((a.id, "back")), Sense::click());
+            b.named(egui::Role::Button, &format!("Usual keys of {}", a.title));
             if own {
                 let font = FontId::proportional(12.5);
                 ui.painter().text(back.center(), Align2::CENTER_CENTER, icons::ARROW_U_UP_LEFT, font, theme::WEAK);

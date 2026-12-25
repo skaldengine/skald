@@ -121,11 +121,9 @@ pub(super) fn scale(ui: &mut Ui, f: &Field, vals: &[Value]) -> Option<Change> {
         ui.spacing_mut().item_spacing.x = 3.0;
         let (icon, tip) =
             if three { (icons::LINK_BREAK, "One size for all axes") } else { (icons::LINK, "Three separate sizes") };
-        if ui
-            .add_sized(vec2(20.0, 20.0), Button::new(RichText::new(icon).size(12.0)).frame(false))
-            .on_hover_text(tip)
-            .clicked()
-        {
+        let lock = ui.add_sized(vec2(20.0, 20.0), Button::new(RichText::new(icon).size(12.0)).frame(false));
+        crate::named::Named::named(&lock, egui::Role::Button, tip);
+        if lock.on_hover_text(tip).clicked() {
             let each = |v: &Value| match v.as_array() {
                 Some(a) if three => a[0].clone(),
                 Some(_) => v.clone(),

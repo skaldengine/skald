@@ -4,6 +4,7 @@ mod draw;
 mod layout;
 pub mod sheet;
 
+use crate::named::Named;
 use egui::{Color32, Pos2, Rect, Sense, Ui, Vec2, pos2, vec2};
 
 /// Breite eines Kastens und Höhe seiner Zeilen
@@ -114,6 +115,7 @@ pub struct Did {
 pub fn show(ui: &mut Ui, g: &Graph, v: &mut View, pick: Option<usize>, mood: impl Fn(usize) -> Mood) -> Did {
     let area = ui.available_rect_before_wrap();
     let back = ui.interact(area, ui.scope_id().with("graph"), Sense::click_and_drag());
+    back.named(egui::Role::Canvas, "Graph");
     let mut did = Did::default();
     if g.nodes.is_empty() {
         return did;

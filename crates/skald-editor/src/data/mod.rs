@@ -13,6 +13,7 @@ mod tiles;
 pub(crate) mod words;
 mod world;
 
+use crate::named::Named;
 use crate::{
     action::Action,
     editor::Cx,
@@ -207,6 +208,7 @@ fn head(ui: &mut Ui, cx: &mut Cx, all: &[Entry], e: &Entry, i: &Info) {
         let room = ui.available_width() - 190.0;
         let t = widgets::cut(ui, shown, 13.5, theme::BRIGHT, room.max(60.0));
         let (r, resp) = ui.allocate_exact_size(vec2(t.size().x + 8.0, 26.0), egui::Sense::hover());
+        resp.says(shown);
         ui.painter().galley(r.left_center() + vec2(2.0, -t.size().y / 2.0), t, theme::BRIGHT);
         resp.on_hover_text(format!("{}, line {}", i.file, i.line));
         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {

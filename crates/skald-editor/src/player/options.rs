@@ -1,5 +1,6 @@
 //! Was der Spieler wählen kann: die eingebauten Optionen mit ihrer Vorgabe in diesem Spiel, dazu die eigenen.
 use super::{halves, word};
+use crate::named::Named;
 use crate::{
     editor::Cx,
     fuzzy,
@@ -127,6 +128,7 @@ fn list(ui: &mut Ui, cx: &mut Cx, s: &Settings) {
 }
 fn one(ui: &mut Ui, cx: &mut Cx, s: &Settings, o: &Opt) {
     let (r, back) = ui.allocate_exact_size(vec2(ui.available_width(), ROW + 3.0), Sense::click());
+    back.named(egui::Role::Row, &word(&o.label, &o.key)).on(cx.ed.player.pick == o.key);
     if cx.ed.player.pick == o.key {
         ui.painter().rect_filled(r, 0.0, theme::SELECT);
     } else if back.hovered() {

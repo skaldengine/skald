@@ -1,4 +1,5 @@
 //! Felder, die etwas aus der Bibliothek nennen: Modell, Himmel, Materialien. Man sucht in einer Liste oder zieht es darauf.
+use crate::named::Named;
 use crate::{
     asset::{Asset, AssetKind},
     editor::Cx,
@@ -12,6 +13,7 @@ use skald_edit::{Item, Value, json};
 /// Ein Name mit Knopf. Rückgabe: ein anderer Name
 pub fn one(ui: &mut Ui, cx: &mut Cx, k: AssetKind, now: &str, same: bool) -> Option<String> {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), theme::ROW), Sense::click());
+    resp.named(egui::Role::ComboBox, "").holds(if same { now } else { "—" });
     let r = r.shrink2(vec2(0.0, 1.0));
     let drop = DragAndDrop::payload::<Asset>(ui.ctx()).filter(|a| a.kind == k);
     let hot = drop.is_some() && ui.rect_contains_pointer(r);

@@ -1,0 +1,119 @@
+use std::{
+    io::Write,
+    path::{Path, PathBuf},
+    process::Command,
+};
+
+struct Project(PathBuf);
+impl Project {
+    fn at(name: &str) -> PathBuf {
+        let top = std::env::temp_dir().join(format!("skald-elements-{}-{name}", std::process::id()));
+        std::fs::remove_dir_all(&top).ok();
+        std::fs::create_dir_all(&top).unwrap();
+        top.join("cellar")
+    }
+    fn new(name: &str, kind: &str) -> Self {
+        let dir = Self::at(name);
+        skald_start::create(&dir, "cellar", skald_start::kind(kind).unwrap()).unwrap();
+        Self(dir)
+    }
+    fn cellar(name: &str) -> Self {
+        let dir = Self::at(name);
+        skald_start::assets(&dir, skald_start::kind("empty").unwrap()).unwrap();
+        copy(&steps("game"), &dir);
+        Self(dir)
+    }
+    fn run(&self, file: &str, more: &[&str]) -> String {
+        let home = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let mut c = Command::new(env!("CARGO_BIN_EXE_skald"));
+        c.current_dir(&self.0)
+            .env("SKALD_HOME", home)
+            .args(["edit", "--no-gpu", "--script"])
+            .arg(steps(file))
+            .args(more);
+        if std::env::var_os("SKALD_ACCEPT").is_some() {
+            c.arg("--accept");
+        }
+        let out = c.output().unwrap();
+        let [said, wrong] = [&out.stdout, &out.stderr].map(|b| String::from_utf8_lossy(b).into_owned());
+        assert!(out.status.success(), "{file}\n{said}{wrong}");
+        said
+    }
+}
+impl Drop for Project {
+    fn drop(&mut self) {
+        std::fs::remove_dir_all(self.0.parent().unwrap()).ok();
+    }
+}
+fn steps(file: &str) -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/elements").join(file)
+}
+fn files(dir: &Path) -> Vec<PathBuf> {
+    let all = std::fs::read_dir(dir).unwrap().map(|e| e.unwrap().path());
+    all.flat_map(|p| if p.is_dir() { files(&p) } else { vec![p] }).collect()
+}
+fn copy(from: &Path, to: &Path) {
+    for f in files(from) {
+        let p = to.join(f.strip_prefix(from).unwrap());
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, std::fs::read_to_string(f).unwrap().replace("\r\n", "\n")).unwrap();
+    }
+}
+
+#[test]
+fn a_thing_is_moved_doubled_deleted_and_every_comment_stays() {
+    Project::cellar("edit").run("edit.json", &[]);
+}
+#[test]
+fn undo_goes_back_through_several_files() {
+    Project::cellar("files").run("files.json", &[]);
+}
+#[test]
+fn playing_leaves_the_scene_as_it_was() {
+    Project::cellar("play").run("play.json", &[]);
+}
+#[test]
+fn a_click_in_the_picture_selects_what_is_there() {
+    Project::cellar("pick").run("pick.json", &[]);
+}
+#[test]
+fn everything_is_found() {
+    Project::cellar("search").run("search.json", &[]);
+}
+#[test]
+fn every_panel_shows_what_it_did() {
+    Project::new("panels", "story").run("panels.json", &[]);
+}
+#[test]
+fn both_panels_for_2d_show_what_they_did() {
+    Project::new("flat", "platformer2d").run("flat.json", &[]);
+}
+#[test]
+fn a_project_opens_from_the_first_window() {
+    Project::cellar("front").run("front.json", &["--projects"]);
+}
+#[test]
+fn a_project_is_made_renamed_and_closed() {
+    Project::cellar("project").run("../editor/project.json", &["--projects"]);
+}
+#[test]
+fn frames_at_rest_are_counted() {
+    let said = Project::cellar("rest").run("rest.json", &[]);
+    let v: serde_json::Value = serde_json::from_str(&said).unwrap();
+    let all = v["rest"].as_array().unwrap();
+    assert_eq!(all.len(), 2, "{said}");
+    for r in all {
+        writeln!(std::io::stderr(), "The editor at rest: {r}").unwrap();
+        assert!(r["scene"].as_u64().unwrap() <= 610, "{r}");
+        assert!(r["surface"].as_u64().unwrap() <= 10, "{r}");
+    }
+}
+#[test]
+fn everything_that_can_be_clicked_has_a_name() {
+    let all = files(&steps("")).into_iter().filter(|p| p.extension().is_some_and(|x| x == "txt"));
+    for p in all {
+        let t = std::fs::read_to_string(&p).unwrap();
+        let bare: Vec<_> = t.lines().filter(|l| l.contains("(no name)")).collect();
+        assert!(bare.is_empty(), "{}:\n{}", p.display(), bare.join("\n"));
+    }
+}

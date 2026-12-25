@@ -4,6 +4,7 @@ use super::{
     cards::{self, Tile},
     folder::{self, Goal, Pick},
 };
+use crate::named::Named;
 use crate::theme::{self, icons, strong};
 use anyhow::{Context, Result};
 use egui::{Button, Key, Margin, ProgressBar, Response, RichText, ScrollArea, TextEdit, Ui, vec2};
@@ -218,7 +219,8 @@ fn check(at: &str, name: &str) -> Result<PathBuf, String> {
     NewGame::at(at, name).map(|n| n.dir).map_err(|e| e.to_string())
 }
 fn label(ui: &mut Ui, t: &str) {
-    let (r, _) = ui.allocate_exact_size(vec2(52.0, 28.0), egui::Sense::hover());
+    let (r, resp) = ui.allocate_exact_size(vec2(52.0, 28.0), egui::Sense::hover());
+    resp.says(t);
     let font = egui::FontId::proportional(13.0);
     ui.painter().text(r.left_center(), egui::Align2::LEFT_CENTER, t, font, theme::WEAK);
 }
