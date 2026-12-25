@@ -36,3 +36,5 @@ reads='
 find "$T" -name '*.spv' | sort | perl -lne "$reads" || touch "$T/failed"
 n=$(find "$T" -name '*.spv' | wc -l); echo "$n entry points ok"
 [ ! -e "$T/failed" ] && [ "$n" -gt 0 ]
+[ $? = 0 ] || exit 1
+[ "$(uname)" != Linux ] || python3 scripts/plain/strong.py af87695b14dfc09b05a0b9f1f0237ff4f51c354d
