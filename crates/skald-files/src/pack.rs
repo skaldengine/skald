@@ -24,7 +24,7 @@ pub trait Bytes: Send + Sync {
 pub struct Pack {
     pub path: PathBuf,
     bytes: Arc<dyn Bytes>,
-    help: &'static str,
+    pub(crate) help: &'static str,
     /// Prüfsumme des Verzeichnisses. Darin stehen die Prüfsummen aller Blöcke, also gilt sie für alles.
     pub id: u64,
     pub block: u32,
@@ -48,6 +48,9 @@ impl Pack {
     fn on(path: PathBuf, bytes: Arc<dyn Bytes>, help: &'static str) -> Result<(Self, Vec<Entry>)> {
         let (h, i) = index(&*bytes).map_err(|e| anyhow!("{} is damaged ({e}). {help}", file_name(&path)))?;
         Ok((Self { path, bytes, help, id: h.sum, block: i.block }, i.entries))
+    }
+    pub(crate) fn id(&self) -> String {
+        format!("{:016x}", self.id)
     }
     /// Inhalt eines Blocks prüfen, der schon an seinem Platz steht
     pub(crate) fn check(&self, b: &[u8], check: u64) -> io::Result<()> {

@@ -3,6 +3,7 @@
 //! Alles ist von beliebig vielen Threads zugleich benutzbar, beim Lesen wartet keiner auf einen anderen.
 mod disk;
 mod format;
+mod layer;
 mod manifest;
 mod names;
 mod pack;
@@ -10,6 +11,7 @@ mod packs;
 pub mod personal;
 mod replace;
 mod stream;
+pub mod user;
 mod workspace;
 mod write;
 
@@ -17,10 +19,11 @@ mod write;
 mod tests;
 
 pub use format::{BLOCK, Entry, is_pack};
+pub use layer::File;
 pub use manifest::{MANIFEST, Manifest, PackId, own_pack, seal};
 pub use names::{check_name, place, stays, within};
 pub use pack::{Bytes, Pack};
-pub use packs::{File, Packs};
+pub use packs::Packs;
 pub use replace::{keep_copy, replace, save};
 pub use stream::Stream;
 pub use workspace::{MARK, Workspace, children, games, is_game};
@@ -41,6 +44,13 @@ static FINISHED: AtomicBool = AtomicBool::new(false);
 /// Pakete eines fertigen Spiels einhängen. Ab jetzt kommt alles unter ihrem Ordner nur noch aus ihnen.
 pub fn mount(p: Packs) -> anyhow::Result<()> {
     PACKS.set(p).map_err(|_| anyhow::anyhow!("The game's pack files are already open"))
+}
+pub fn add(pack: (Pack, Vec<Entry>)) -> anyhow::Result<()> {
+    let packs = PACKS.get().ok_or_else(|| anyhow::anyhow!("The game's pack files are not open yet"))?;
+    packs.add(pack)
+}
+pub fn has_scene(name: &str) -> bool {
+    PACKS.get().is_none_or(|p| p.has_scene(name))
 }
 /// Ab jetzt läuft ein fertiges Spiel aus `skald build`, mit Paketen oder mit losen Dateien: Alles ist aufbereitet und
 /// geprüft, Werkzeuge dafür gibt es hier nicht
@@ -120,7 +130,8 @@ pub fn exists(p: impl AsRef<Path>) -> bool {
 /// nähmen zwei Spiele, die zugleich dasselbe aufbereiten, einander die Datei weg.
 pub fn beside(p: impl AsRef<Path>) -> PathBuf {
     static NEXT: AtomicU32 = AtomicU32::new(0);
-    p.as_ref().with_extension(format!("{}-{}.tmp", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)))
+    let own = if disk::HERE { std::process::id() } else { 0 };
+    p.as_ref().with_extension(format!("{own}-{}.tmp", NEXT.fetch_add(1, Ordering::Relaxed)))
 }
 /// Dateien direkt in diesem Ordner, sortiert. Leer, wenn es ihn nicht gibt.
 pub fn list(dir: impl AsRef<Path>) -> Vec<PathBuf> {

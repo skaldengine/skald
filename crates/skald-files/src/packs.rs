@@ -1,54 +1,40 @@
 //! Alle Pakete eines Spiels zusammen: Spätere gehen vor, und wer liest, merkt nichts von der Aufteilung.
 use crate::{
     Entry, Stream,
-    manifest::{Manifest, own_pack},
+    layer::{File, Layer},
+    manifest::{Manifest, PackId, own_pack},
     missing,
     pack::{Pack, file_name},
 };
 use anyhow::{Result, ensure};
 use rayon::prelude::*;
 use std::{
-    collections::{BTreeMap, HashMap},
+    collections::BTreeSet,
     io::{self, Error, ErrorKind},
     path::{Component, Path, PathBuf},
+    sync::{Mutex, PoisonError},
 };
 
 /// So viele Blöcke auf einmal von der Platte. Große Stücke liest sie viel schneller als viele kleine
 const RUN: usize = 64;
 
-struct At {
-    pack: u32,
-    offset: u64,
-    len: u32,
-    sum: u64,
-}
-/// Eine Datei in den Paketen
-pub struct File {
-    pub size: u64,
-    pub hash: String,
-    block: u32,
-    blocks: Vec<At>,
-}
-impl File {
-    pub(crate) fn block_size(&self) -> u64 {
-        self.block as u64
-    }
-    /// Inhalt eines Blocks in Bytes
-    fn len(&self, i: usize) -> usize {
-        (self.size - i as u64 * self.block_size()).min(self.block_size()) as usize
-    }
-    /// Platz in den Paketen
-    pub fn stored(&self) -> u64 {
-        self.blocks.iter().map(|b| b.len as u64).sum()
-    }
-}
+type Loaded = (Pack, Vec<Entry>);
 
+struct Wanted {
+    file: String,
+    group: String,
+    id: String,
+}
+impl Wanted {
+    fn new(p: &PackId) -> Self {
+        Self { file: p.file.clone(), group: group(&p.file).into(), id: p.id.clone() }
+    }
+}
 pub struct Packs {
     root: PathBuf,
-    pub packs: Vec<Pack>,
-    files: BTreeMap<String, File>,
-    /// Kleingeschrieben → richtiger Name: unter Windows darf ein Spiel seine Dateien auch anders schreiben
-    lower: HashMap<String, String>,
+    first: Layer,
+    wanted: Vec<Wanted>,
+    waiting: Mutex<Vec<Loaded>>,
 }
 impl Packs {
     /// Die Pakete des fertigen Spiels in diesem Ordner: erst die der Liste, dann `patch*.skp` nach Nummer.
@@ -61,7 +47,7 @@ impl Packs {
         for p in &m.packs {
             let k = Pack::open(&root.join(&p.file))?;
             ensure!(
-                format!("{:016x}", k.0.id) == p.id,
+                k.0.id() == p.id,
                 "{} belongs to another version of the game. Copy all files of the game again.",
                 p.file
             );
@@ -79,23 +65,51 @@ impl Packs {
         Ok(Some((Self::join(exe.parent().unwrap_or(Path::new(".")), vec![k])?, m)))
     }
     /// Spätere Pakete ersetzen Einträge der früheren. `root` ist der Ordner, für den sie stehen.
-    pub fn join(root: &Path, list: Vec<(Pack, Vec<Entry>)>) -> Result<Self> {
-        let (mut packs, mut files) = (vec![], BTreeMap::<String, File>::new());
-        for (k, entries) in list {
-            for e in entries {
-                add(&mut files, &k, packs.len() as u32, e)
-                    .ok_or_else(|| anyhow::anyhow!("{} does not fit the pack files before it", file_name(&k.path)))?;
-            }
-            packs.push(k);
+    pub fn join(root: &Path, list: Vec<Loaded>) -> Result<Self> {
+        Ok(Self { root: root.into(), first: Layer::new(list)?, wanted: vec![], waiting: Default::default() })
+    }
+    pub fn awaiting(root: &Path, m: &Manifest) -> Self {
+        let wanted = m.packs.iter().map(Wanted::new).collect();
+        Self { root: root.into(), first: Layer::default(), wanted, waiting: Default::default() }
+    }
+    pub fn add(&self, (pack, entries): Loaded) -> Result<()> {
+        let mut waiting = self.waiting.lock().unwrap_or_else(PoisonError::into_inner);
+        let name = file_name(&pack.path).into_owned();
+        let other = self.wanted.iter().any(|w| w.file == name) && !self.wanted.iter().any(|w| w.id == pack.id());
+        ensure!(!other, "{name} belongs to another version of the game. {}", pack.help);
+        if self.has(&pack.id()) || waiting.iter().any(|w| w.0.id == pack.id) {
+            return Ok(());
         }
-        for (n, f) in &files {
-            ensure!(
-                f.blocks.len() as u64 == f.size.div_ceil(f.block_size()),
-                "The rest of {n} is missing. Copy all files of the game again."
-            );
+        let group = self.wanted.iter().find(|w| w.id == pack.id()).map(|w| &w.group);
+        let parts: Vec<_> = self.wanted.iter().filter(|w| Some(&w.group) == group).map(|w| &w.id).collect();
+        waiting.push((pack, entries));
+        let place = |id: &String, all: &[Loaded]| all.iter().position(|w| w.0.id() == *id);
+        let list: Vec<Loaded> = if parts.is_empty() {
+            waiting.pop().into_iter().collect()
+        } else if parts.iter().all(|id| place(id, &waiting).is_some()) {
+            parts.iter().filter_map(|id| place(id, &waiting).map(|i| waiting.swap_remove(i))).collect()
+        } else {
+            return Ok(());
+        };
+        let layer = Layer::new(list)?;
+        if let Some(last) = self.layers().last() {
+            last.next.set(Box::new(layer)).ok();
         }
-        let lower = files.keys().map(|k| (k.to_lowercase(), k.clone())).collect();
-        Ok(Self { root: root.into(), packs, files, lower })
+        Ok(())
+    }
+    fn layers(&self) -> impl Iterator<Item = &Layer> {
+        std::iter::successors(Some(&self.first), |l| l.next.get().map(|n| &**n))
+    }
+    pub fn packs(&self) -> impl Iterator<Item = &Pack> {
+        self.layers().flat_map(|l| l.packs.iter())
+    }
+    fn has(&self, id: &str) -> bool {
+        self.packs().any(|p| p.id() == id)
+    }
+    pub fn has_scene(&self, name: &str) -> bool {
+        let own = format!("scene-{name}");
+        let needs = |w: &&Wanted| !w.group.starts_with("scene-") || w.group == own;
+        self.wanted.iter().filter(needs).all(|w| self.has(&w.id))
     }
 
     /// Name in den Paketen, `None` für Pfade außerhalb des Spielordners
@@ -111,13 +125,22 @@ impl Packs {
         Some(v.join("/"))
     }
     pub fn get(&self, n: &str) -> Option<&File> {
-        self.files.get(n).or_else(|| self.files.get(self.lower.get(&n.to_lowercase())?))
+        let known = self.layers().filter_map(|l| l.get(n)).last().flatten();
+        known.or_else(|| self.layers().filter_map(|l| l.any_case(n)).last().flatten())
     }
     fn find(&self, n: &str) -> io::Result<&File> {
         self.get(n).ok_or_else(|| missing(Path::new(n)))
     }
     pub fn iter(&self) -> impl Iterator<Item = (&String, &File)> {
-        self.files.iter()
+        self.under("").into_iter()
+    }
+    fn under(&self, pre: &str) -> Vec<(&String, &File)> {
+        let all = || self.layers().flat_map(|l| l.under(pre));
+        if self.first.next.get().is_none() {
+            return all().collect();
+        }
+        let names: BTreeSet<&String> = all().map(|f| f.0).collect();
+        names.into_iter().filter_map(|n| Some((n, self.get(n)?))).collect()
     }
     /// Namen der Dateien direkt in diesem Ordner
     pub fn list(&self, dir: &str) -> impl Iterator<Item = &str> {
@@ -126,13 +149,16 @@ impl Packs {
     /// Auch die in Unterordnern
     pub fn below(&self, dir: &str) -> impl Iterator<Item = &str> {
         let pre = if dir.is_empty() { String::new() } else { format!("{dir}/") };
-        let from = self.files.range(pre.clone()..);
-        from.map_while(move |(k, _)| k.strip_prefix(&pre))
+        let all = self.under(&pre).into_iter();
+        all.filter_map(move |(k, _)| k.strip_prefix(&pre))
     }
 
     pub fn read(&self, n: &str) -> io::Result<Vec<u8>> {
         let f = self.find(n)?;
-        let mut b = vec![0; f.size as usize];
+        let size = usize::try_from(f.size).map_err(|_| {
+            Error::new(ErrorKind::OutOfMemory, format!("{n} has {} bytes, that is too much for this computer", f.size))
+        })?;
+        let mut b = vec![0; size];
         self.range(f, 0, &mut b)?;
         Ok(b)
     }
@@ -175,7 +201,7 @@ impl Packs {
             // Hier geht es in der nächsten Paketdatei weiter
             return out.chunks_mut(b).enumerate().try_for_each(|(k, o)| self.piece(f, first + k, 0, o));
         }
-        let (p, start) = (&self.packs[v[0].pack as usize], v[0].offset);
+        let (p, start) = (&f.packs[v[0].pack as usize], v[0].offset);
         let stored: usize = v.iter().map(|a| a.len as usize).sum();
         if stored == out.len() {
             p.fetch(start, out)?;
@@ -191,7 +217,7 @@ impl Packs {
     /// Teil eines Blocks, ab `skip`
     fn piece(&self, f: &File, i: usize, skip: usize, out: &mut [u8]) -> io::Result<()> {
         let (a, mut b) = (&f.blocks[i], vec![0; f.len(i)]);
-        let p = &self.packs[a.pack as usize];
+        let p = &f.packs[a.pack as usize];
         if a.len as usize == b.len() {
             p.fetch(a.offset, &mut b)?;
             p.check(&b, a.sum)?;
@@ -204,26 +230,12 @@ impl Packs {
         Ok(())
     }
 }
-/// `None`: Der Eintrag setzt ein Stück fort, das es nicht gibt.
-fn add(files: &mut BTreeMap<String, File>, k: &Pack, pack: u32, e: Entry) -> Option<()> {
-    if e.gone {
-        files.remove(&e.path);
-        return Some(());
+fn group(file: &str) -> &str {
+    let stem = file.strip_suffix(".skp").unwrap_or(file);
+    match stem.rsplit_once('.') {
+        Some((name, part)) if part.parse::<u32>().is_ok() => name,
+        _ => stem,
     }
-    let mut offset = e.offset;
-    let new = e.blocks.iter().map(|&(len, sum)| {
-        let a = At { pack, offset, len, sum };
-        offset += len as u64;
-        a
-    });
-    if e.at > 0 {
-        let f = files.get_mut(&e.path)?;
-        let fits = f.hash == e.hash && f.block == k.block && f.blocks.len() as u64 * k.block as u64 == e.at;
-        return fits.then(|| f.blocks.extend(new));
-    }
-    let blocks = new.collect();
-    files.insert(e.path, File { size: e.size, hash: e.hash, block: k.block, blocks });
-    Some(())
 }
 /// `patch*.skp` im Ordner, kleine Nummern zuerst: `patch2` vor `patch10`, `patch1` vor `patch1.2`
 pub(crate) fn patches(root: &Path) -> Vec<PathBuf> {

@@ -1,7 +1,7 @@
 //! Fertig Geschriebenes an die Stelle der alten Datei setzen: Spielstände und Einstellungen.
+use crate::user;
 use std::{
-    fs::File,
-    io::{ErrorKind, Result, Write},
+    io::{ErrorKind, Result},
     path::{Path, PathBuf},
     time::Duration,
 };
@@ -11,23 +11,18 @@ use std::{
 pub fn replace(from: &Path, to: &Path) -> Result<()> {
     for wait in [5, 20, 60, 200] {
         match std::fs::rename(from, to) {
-            Err(e) if e.kind() != ErrorKind::NotFound => std::thread::sleep(Duration::from_millis(wait)),
+            Err(e) if !matches!(e.kind(), ErrorKind::NotFound | ErrorKind::Unsupported) => {
+                std::thread::sleep(Duration::from_millis(wait))
+            }
             r => return r,
         }
     }
     std::fs::rename(from, to)
 }
 pub fn save(p: &Path, b: &[u8]) -> Result<()> {
-    p.parent().map_or(Ok(()), std::fs::create_dir_all)?;
     let tmp = beside(p);
-    let write = || {
-        let mut f = File::create(&tmp)?;
-        f.write_all(b)?;
-        f.sync_all()?;
-        drop(f);
-        replace(&tmp, p)
-    };
-    write().inspect_err(|_| drop(std::fs::remove_file(&tmp)))
+    let done = user::write(&tmp, b).and_then(|()| user::rename(&tmp, p));
+    done.inspect_err(|_| drop(user::remove(&tmp)))
 }
 fn beside(p: &Path) -> PathBuf {
     let mut name = p.as_os_str().to_owned();
@@ -37,7 +32,7 @@ fn beside(p: &Path) -> PathBuf {
 pub fn keep_copy(p: &Path, old: &[u8]) -> Result<PathBuf> {
     for n in 1..100 {
         let to = p.with_extension(if n == 1 { "kept".into() } else { format!("kept{n}") });
-        match std::fs::read(&to) {
+        match user::read(&to) {
             Ok(b) if b == old => return Ok(to),
             Err(e) if e.kind() == ErrorKind::NotFound => return save(&to, old).map(|()| to),
             _ => {}
