@@ -131,7 +131,7 @@ pub fn run(cx: &mut Cx, line: &Line) {
         match buttons::run(cx, line.known.name, &args) {
             Ok(answer) => {
                 for text in &answer.warnings {
-                    cx.ed.toasts.add(Tone::Warn, text.clone());
+                    cx.ed.toasts.add(Tone::Info, text.clone());
                 }
                 if line.known.effect == Effect::Reads {
                     let text = serde_json::to_string_pretty(&answer.more).unwrap_or_default();

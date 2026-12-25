@@ -104,17 +104,17 @@ impl Palette {
             s.cursor.set_char_range(Some(CCursorRange::one(CCursor::new(self.query.chars().count()))));
             s.store(ui.ctx(), id);
         }
-        let edit = TextEdit::singleline(&mut self.query)
-            .id(id)
-            .hint_text("Commands, objects, files, settings, manual, or has:light, tag:tree, is:changed …")
-            .font(egui::FontId::proportional(16.0))
-            .frame(Frame::NONE)
-            .lock_focus(true)
-            .margin(Margin::symmetric(4, 6))
-            .desired_width(612.0);
         ui.horizontal(|ui| {
             ui.add_space(6.0);
             ui.label(egui::RichText::new(icons::MAGNIFYING_GLASS).size(17.0).color(theme::FAINT));
+            let edit = TextEdit::singleline(&mut self.query)
+                .id(id)
+                .hint_text("Commands, objects, files, settings, manual, or has:light, tag:tree, is:changed …")
+                .font(egui::FontId::proportional(16.0))
+                .frame(Frame::NONE)
+                .lock_focus(true)
+                .margin(Margin::symmetric(4, 6))
+                .desired_width(612.0);
             ui.add(edit).request_focus();
             star(ui, cx, self.query.trim());
         });
