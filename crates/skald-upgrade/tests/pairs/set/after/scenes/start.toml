@@ -17,3 +17,6 @@ set."kitchen/oven".use = { text = "Bake" }
 [[object]]
 prefab = "house"
 set.door.tint = [1, 0, 0]
+[[object]]
+prefab = "house"
+set."kitchen/oven".light.power = 2

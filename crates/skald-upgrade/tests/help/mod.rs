@@ -1,3 +1,4 @@
+#![allow(dead_code)]
 use skald_upgrade::{Files, Plan};
 use std::path::{Path, PathBuf};
 

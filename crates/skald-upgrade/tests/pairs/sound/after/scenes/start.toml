@@ -1,12 +1,17 @@
 [[object]]
 name = "stove"
-model = "stove"
+model = "oven"
 # It crackles
 sound = { sound = "fire", vol = 0.5 }
 [[object]]
 name = "clock"
-model = "clock"
+model = "box"
 sound = "tick"
+[[object]]
+name = "torch"
+model = "stick"
+[[object]]
+prefab = "wall"
 [[object]]
 name = "tree"
 model = "tree"
@@ -16,6 +21,9 @@ space = true
 [[sound.emitter]]
 sound = "wind"
 on = "tree"
+[[sound.emitter]]
+sound = "fire"
+on = "torch"
 [[sound.emitter]]
 name = "brook"
 sound = "water"

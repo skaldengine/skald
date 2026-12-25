@@ -40,6 +40,8 @@ pub fn convert(pages: &mut Pages) -> Result<Vec<(String, String)>> {
             None => index.scenes.insert(name.clone(), space),
         };
     }
+    let inside = pages.iter().filter(|(f, _)| f.starts_with("prefabs/"));
+    let many: Vec<String> = inside.flat_map(|(_, page)| join::words(page)).collect();
     let mut vehicles = vec![];
     for (name, files) in &groups {
         let space = name.strip_prefix("prefabs/").map_or_else(|| &index.scenes[name], |p| &index.prefabs[p]);
@@ -48,7 +50,7 @@ pub fn convert(pages: &mut Pages) -> Result<Vec<(String, String)>> {
             names::names(page, &index, space, nr)?;
             turn::turn(page, &index)?;
         }
-        vehicles.extend(join::join_up(&mut own)?);
+        vehicles.extend(join::join_up(&mut own, &many)?);
         pages.extend(files.iter().cloned().zip(own));
     }
     Ok(vehicles)

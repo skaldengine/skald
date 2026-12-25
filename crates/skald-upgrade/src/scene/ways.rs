@@ -116,6 +116,10 @@ impl Ways<'_> {
             _ => To::Never(format!("'{child}' in the prefab '{prefab}' is no object, a copy cannot change it")),
         }
     }
+    pub fn dark(&self, child: &str) -> bool {
+        let found = self.prefab.and_then(|p| self.index.prefabs.get(p)?.find(child));
+        found.is_some_and(|t| t.kind == Kind::Object && !t.shines)
+    }
     pub fn without(&self, prefab: &str, above: &str, old: &str) -> Option<String> {
         let found = self.index.prefabs.get(prefab)?.find(old).filter(|t| t.kind.is_object())?;
         Some(join(above, &found.new))

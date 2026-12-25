@@ -17,3 +17,6 @@ set = { oven = { glow = 1, parts = { use = { text = "Bake" } } }, fence = { mode
 prefab = "house"
 [prefab.set.door]
 tint = [1, 0, 0]
+[[prefab]]
+prefab = "house"
+set.oven.light.power = 2

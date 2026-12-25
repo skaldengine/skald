@@ -12,7 +12,22 @@ struct Found {
     inner: String,
 }
 
-pub fn join_up(pages: &mut [Page]) -> Result<Vec<(String, String)>> {
+pub fn words(page: &Page) -> Vec<String> {
+    let mut all = vec![];
+    for table in page.tables() {
+        for e in &table.entries {
+            let list = match e.names().last() {
+                Some("model") => vec![e.value.clone()],
+                Some("tags") => elements(&page.text, &e.value),
+                _ => continue,
+            };
+            all.extend(list.into_iter().filter_map(|w| plain(&page.text[w])));
+        }
+    }
+    all
+}
+
+pub fn join_up(pages: &mut [Page], many: &[String]) -> Result<Vec<(String, String)>> {
     let sheets: Vec<Sheet> = pages.iter().map(|p| Sheet { text: p.text.clone(), tables: p.tables() }).collect();
     let mut edits: Vec<Edits> = pages.iter().map(|_| Edits::default()).collect();
     let mut renamed = vec![];
@@ -34,7 +49,10 @@ pub fn join_up(pages: &mut [Page]) -> Result<Vec<(String, String)>> {
     for (file, sheet) in sheets.iter().enumerate() {
         for (nr, t) in sheet.tables.iter().enumerate() {
             let more = sheet.tables.get(nr + 1).is_some_and(|n| !n.list && n.head.len() > 2);
-            let Some(on) = lone(&sheets, &sheet.text, t).filter(|on| !more && !full.contains(on)) else { continue };
+            let Some(on) = lone(&sheets, &sheet.text, t).filter(|on| !more && !full.contains(on) && !many.contains(on))
+            else {
+                continue;
+            };
             let Some(found) = find(&sheets, &on).filter(|f| f.inner.is_empty()) else { continue };
             let from = above(&sheet.text, t.line.start);
             let told: String = lines(&sheet.text, &(from..t.end()));

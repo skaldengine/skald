@@ -83,9 +83,30 @@ impl<'t> Turned<'t> {
             self.moved += &format!("without = {list}\n");
         }
         b.subs.iter().for_each(|t| self.table(&ways, t, word));
+        self.new_lights(b, &ways);
         if !self.moved.is_empty() {
             let lines = std::mem::take(&mut self.moved);
             self.edits.add_lines(self.text, b.root.end(), &lines);
+        }
+    }
+    fn new_lights(&mut self, b: &Block, ways: &Ways) {
+        let mut done: Vec<Way> = vec![];
+        for (t, e) in b.all() {
+            let way = t.way(e);
+            if way.len() < 3 || way[0] != "set" || way[2] != "light" || !ways.dark(&way[1]) {
+                continue;
+            }
+            let pos = [&way[..3], &["pos".to_string()]].concat();
+            let given = b.all().any(|(t, e)| t.way(e) == pos) || self.raw(e).contains("pos");
+            if let To::Way(new) = ways.to(&pos, "")
+                && !given
+                && !done.contains(&new)
+            {
+                let line = keys(&new);
+                let why = format!("this light is new in the copy and stood 1 m higher, add {line} = {HIGH}");
+                self.told.push((e.lines.start, why));
+                done.push(new);
+            }
         }
     }
     fn high(&mut self, b: &Block) -> String {
