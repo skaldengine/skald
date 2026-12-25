@@ -69,3 +69,13 @@ vierbeiner_wiese = { run = "art/lab/vierbeiner/wiese.py", after = ["vierbeiner"]
 wasser_boot = { run = "art/lab/wasser/boot.py" }
 wasser_kueste = { run = "art/lab/wasser/kueste.py" }
 wasser_schleuse = { run = "art/lab/wasser/schleuse.py" }
+
+# Characters that move with recordings from downloads: motions/held.skmo, gang.skmo and pvp.skmo
+[characters]
+without = ["animation_held", "bewegung_held", "bewegung_wahl", "pvp_soldat"]
+
+# Bots or scenes that cannot be checked without the real files, and why
+[left_out]
+pvp = "its soldiers move with recordings that only exist as a download"
+pvp_beute = "its soldiers move with recordings that only exist as a download"
+pvp_dorf = "its soldiers move with recordings that only exist as a download"

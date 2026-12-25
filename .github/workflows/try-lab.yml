@@ -4,27 +4,74 @@ on:
     branches: [try-lab-bots]
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: try-lab
 jobs:
-  make:
-    name: What the scripts make and how long they take
+  lab:
+    name: Bots of the laboratory, now and before the tree
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v7
+      - id: tools
+        uses: ./.github/actions/setup
+        with:
+          shaders: "false"
       - run: pip install --break-system-packages numpy scipy pillow numba
-      - run: python3 scripts/ci/lab_make.py --limit 1200
-      - if: always()
+      - name: Models
+        run: python3 scripts/ci/lab_make.py --limit 1200
+      - name: What was made
+        if: always()
         run: |
           mkdir -p out
           for d in tests/lab cache/art cache/lager; do [ -d $d ] && find $d -type f -newer scripts/ci/lab.toml -printf '%s %p\n'; done | sort -k2 > out/files.txt || true
-          cp -r target/lab out/logs
+          cp -r target/lab out/logs || true
           git status --short | head -50 > out/changed.txt
           df -h / > out/disk.txt
       - uses: actions/upload-artifact@v7
-        if: always()
         with:
           name: made
           path: out
           retention-days: 7
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            target
+          key: none
+          restore-keys: tests-Linux-${{ steps.tools.outputs.rust }}-
+      - name: Programs
+        run: |
+          mkdir -p programs/new programs/old
+          python3 scripts/ci/stamp.py restore
+          cargo build --locked --profile fast --workspace --bin skald
+          cp target/fast/skald programs/new/
+          ls -la target/fast/examples | head -20
+          rm -rf target
+          gh run download 51844982626 --name skald-a2d138650 --dir programs/old
+          chmod +x programs/*/skald
+          git fetch -q --depth 1 origin a2d1386506c19f442482feab1d3e3f093b55a81a
+          git worktree add -q ../old a2d1386506c19f442482feab1d3e3f093b55a81a
+          rm -f tests/lab/budget.toml ../old/tests/lab/budget.toml
+          df -h /
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Bots before the tree
+        if: always()
+        run: |
+          git ls-files -o tests/lab cache | grep -v '\.toml$' > made.txt
+          xargs -d '\n' cp -l --parents -n -t ../old < made.txt
+          wc -l made.txt
+          git -C ../old status --short | head
+          python3 scripts/ci/lab_test.py --skald programs/old/skald --root ../old --out out/old.json --limit 600 || true
+      - name: Bots now
+        if: always()
+        run: python3 scripts/ci/lab_test.py --skald programs/new/skald --out out/new.json --limit 600 || true
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: played
+          path: out
+          retention-days: 14

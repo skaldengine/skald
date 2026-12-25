@@ -1,4 +1,4 @@
-import argparse, json, os, re, struct, subprocess, sys, time, tomllib, zlib
+import argparse, json, math, os, re, struct, subprocess, sys, time, tomllib, zlib
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -17,20 +17,47 @@ def picture(path):
     )
 
 
+def cross(a, b):
+    c = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+    return [v / math.hypot(*c) for v in c]
+
+
+def corners(d):
+    if d.get("points"):
+        return d["points"], []
+    points = [d["min"], d["max"], [d["max"][0], d["min"][1], d["max"][2]]]
+    joints, at, bones = [], [], d.get("bones", [])
+    for _, parent, pos, _, _ in bones:
+        above = at[parent] if parent >= 0 else (0, 0, 0)
+        at.append(tuple(a + p for a, p in zip(above, pos)))
+    for i, (*_, girth) in enumerate(bones):
+        kids = [b[2] for b in bones if b[1] == i]
+        axis = max(kids, key=lambda p: math.hypot(*p), default=(0, 1, 0))
+        axis = axis if math.hypot(*axis) > 1e-6 else (0, 1, 0)
+        side = cross(axis, (1, 0, 0) if abs(axis[0]) < 0.5 * math.hypot(*axis) else (0, 0, 1))
+        up = cross(axis, side)
+        for k in range(36 if girth else 0):
+            c, s = girth * math.cos(k * math.tau / 36), girth * math.sin(k * math.tau / 36)
+            point = [p + c * a + s * b for p, a, b in zip(at[i], side, up)]
+            points.append([min(max(p, a), b) for p, a, b in zip(point, d["min"], d["max"])])
+            joints.append(i)
+    return points, joints
+
+
 def model(path, d):
-    points = d.get("points") or [d["min"], d["max"], [d["max"][0], d["min"][1], d["max"][2]]]
-    bones, joints = d.get("bones", []), d.get("joints")
-    corners = len(points) // 3 * 3
-    faces = d.get("faces") or list(range(corners))
+    points, joints = corners(d)
+    bones = [{"name": b[0], "parent": b[1], "pos": b[2], "rot": b[3]} for b in d.get("bones", [])]
+    faces = list(range(len(points) // 3 * 3))
     more = [i % len(d["materials"]) for i in range(len(faces) // 3)]
     head = {"verts": len(points), "tris": len(more), "materials": d["materials"], "bones": bones}
-    text = json.dumps(head | {"skinned": bool(bones)}).encode()
+    text = json.dumps(head | {"skinned": bool(bones), "tangents": False}).encode()
     text += b" " * (-len(text) % 4)
     data = b"SKRW" + struct.pack("<I", len(text)) + text
     data += b"".join(struct.pack("<3f", *p) for p in points)
     data += struct.pack("<3f", 0, 1, 0) * len(points) + bytes(8 * len(points)) + b"\xff\0\x80\0" * len(points)
     if bones:
-        data += b"".join(bytes([j, 0, 0, 0]) for j in joints) + b"\xff\0\0\0" * len(points)
+        data += bytes(12) + b"".join(bytes([j, 0, 0, 0]) for j in joints)
+        data += b"\x80\x7f\0\0" * 3 + b"\xff\0\0\0" * len(joints)
     path.write_bytes(data + struct.pack(f"<{len(faces)}I", *faces) + struct.pack(f"<{len(more)}I", *more))
 
 
@@ -63,8 +90,24 @@ def shapes(node, found):
             shapes(value, found)
 
 
+def lone(game, names):
+    for name in names:
+        for folder in ("characters", "moves", "anims"):
+            (game / f"{folder}/{name}.toml").unlink(missing_ok=True)
+
+
+def files_of(game, scene):
+    return [game / f"scenes/{scene}.toml", *(game / f"scenes/{scene}").glob("**/*.toml")]
+
+
+def who(game, scene, gone):
+    files = [f for f in (*files_of(game, scene), game / f"scripts/{scene}.luau") if f.exists()]
+    text = "".join(f.read_text("utf8") for f in files)
+    return [n for n in gone if re.search(rf'character = "{n}"', text)]
+
+
 def wrong(game, scene, stand_ins):
-    files = [game / f"scenes/{scene}.toml", *(game / f"scenes/{scene}").glob("**/*.toml")]
+    files = files_of(game, scene)
     text = "".join(f.read_text("utf8") for f in files if f.exists())
     files += [f for f in (game / "prefabs").glob("*.toml") if f'"{f.stem}"' in text]
     found = set()
@@ -84,7 +127,8 @@ def play(skald, root, game, bot, limit):
     try:
         run = subprocess.run(
             [skald, "--game", str(game), "test", bot, "--jobs", "1"],
-            cwd=root, capture_output=True, text=True, encoding="utf8", errors="replace", timeout=limit,
+            cwd=root, env=os.environ | {"SKALD_HOME": str(root)}, timeout=limit,
+            capture_output=True, text=True, encoding="utf8", errors="replace",
         )  # fmt: skip
         code, text = run.returncode, run.stdout + run.stderr
     except subprocess.TimeoutExpired:
@@ -106,13 +150,18 @@ def main():
     root = args.root.resolve()
     game = root / "tests/lab"
     stand_ins = fill(game)
-    out = tomllib.loads((HERE / "lab.toml").read_text("utf8")).get("left_out", {})
+    print(f"{len(stand_ins)} stand-ins: {' '.join(sorted(stand_ins))}", flush=True)
+    plan = tomllib.loads((HERE / "lab.toml").read_text("utf8"))
+    out, gone = plan["left_out"], plan["characters"]["without"]
+    lone(game, gone)
     result, ready = {}, []
     for file in sorted((game / "bots").glob("*.luau")):
         name, scene = file.stem, scene_of(file)
         if args.bots and name not in args.bots:
             continue
         why = out.get(name) or out.get(scene)
+        if not why and (names := who(game, scene, gone)):
+            why = f"{', '.join(names)} moves with recordings that only exist as a download"
         if not why and (need := wrong(game, scene, stand_ins)):
             why = f"needs the real shape of {', '.join(need)}"
         if why:
