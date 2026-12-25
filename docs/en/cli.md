@@ -385,6 +385,7 @@ Surfaces made from rules: brick, asphalt, rust, leather and more. `skald materia
 | | `--wear` | 0.4 | 0 is new, 1 is worn out |
 | | `--seed` | 1 | Another number, another piece of the same surface |
 | `new` | `--px` | 1024 | 256, 512, 1024, 2048 or 4096 |
+| | `--replace` | off | Write over pictures of this name that this command did not make, or that you have changed |
 | `sheet` | `-o`, `--out` | `cache/materials.png` | |
 
 ```sh
@@ -739,6 +740,7 @@ Speaks a text with a synthetic voice and writes `speech/<name>.wav` and `.txt` i
 | `--size` | 1 | Below 1 a large person, above 1 a small one |
 | `--breath`, `--rough` | 0.25, 0.2 | 0 to 1 |
 | `-o`, `--out` | – | Write to this file instead |
+| `--replace` | off | Write over a recording or text of this name. Without it the command stops if there is one, except for `placeholder` |
 
 ```sh
 skald voice "The bridge is out. Take the ford." --name ford --pitch 130
