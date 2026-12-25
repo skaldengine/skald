@@ -5,7 +5,7 @@ mod trial;
 pub mod values;
 mod win;
 
-use crate::{boot, calm, client, doctor, editor, film, import, net, new, place, tools, upscale};
+use crate::{acts, boot, calm, client, doctor, editor, film, import, net, new, place, tools, upscale};
 use anyhow::Result;
 use clap::{Parser, Subcommand};
 use skald_core::{assets::Folder, files::Workspace};
@@ -17,9 +17,10 @@ use win::Win;
     name = "skald",
     version,
     about = "Skald: a game engine for 3D and 2D games of every kind, controlled entirely through text",
-    after_help = "Commands for the running dev mode (look, change, variants, set, query, eval, state, perf, press, \
+    after_help = format!("Objects of a scene, 'skald object' explains the first of them:\n{}\n\
+                  Commands for the running dev mode (look, change, variants, set, query, eval, state, perf, press, \
                   step, strip, rewind, …): skald docs commands\n\
-                  Sounds and music from stock: skald sound list, skald sound new"
+                  Sounds and music from stock: skald sound list, skald sound new", acts::help::overview())
 )]
 struct Cli {
     /// The game: its folder, or its name in a workspace. Default: the game you are in, else the only one here
@@ -38,10 +39,14 @@ enum Cmd {
     #[command(after_help = format!("Kinds of games:\n{}", new::list()))]
     New {
         /// Name of the new game and its folder: a–z, digits, _ and -
-        name: String,
+        #[arg(required_unless_present = "list")]
+        name: Option<String>,
         /// Which kind of game, see the list below
         #[arg(long, default_value = skald_start::DEFAULT)]
         kind: String,
+        /// List the kinds of games as JSON
+        #[arg(long)]
+        list: bool,
     },
     /// Bring a model (.glb, .gltf, .vrm, .fbx, .usdz, .obj) with materials, textures and skeleton into a game, or motions (also .bvh)
     Import(import::Opts),
@@ -70,6 +75,7 @@ enum Cmd {
     },
     /// Open the editor: the game in the middle, panels around it, writes the same text files. Outside of a game it
     /// begins with a window to create a project or to open one
+    #[command(after_help = "Steps of a running editor or dev mode: skald edit undo, skald edit redo")]
     Edit(editor::Opts),
     /// Render a picture without a window and without a running dev mode
     Shot(shot::Shot),
@@ -111,7 +117,11 @@ enum Cmd {
     /// Say what this computer can do, and write a report for somebody who looks for a mistake on it
     Doctor(doctor::Opts),
     /// Edit the text of a scene thing by thing: list, get, set, add, move, delete, split, … Answers with JSON
+    #[command(after_help = "Everything made of [[object]] is changed with 'skald object'. Files of one scene: \
+                            skald scene list NAME, skald scene format NAME, skald scene split NAME")]
     Scene(tools::scene::Opts),
+    /// Merge two versions of a scene object by object, for git: skald merge-file --install
+    MergeFile(tools::merge::Opts),
     /// Look at the landscapes in lands/, or start one from a sentence: describe, map, at, section, flat, sketch
     Land(tools::land::Opts),
     /// Simulations without graphics: run years, try values, measure. Also asks the running dev mode
@@ -184,6 +194,17 @@ enum Cmd {
     Live(Vec<String>),
 }
 
+#[cfg(test)]
+pub fn names() -> Vec<String> {
+    let all = <Cli as clap::CommandFactory>::command();
+    let visible = |c: &clap::Command| c.get_subcommands().filter(|c| !c.is_hide_set()).cloned().collect::<Vec<_>>();
+    let one = |c: &clap::Command| match visible(c) {
+        below if below.is_empty() => vec![c.get_name().to_string()],
+        below => below.iter().map(|b| format!("{} {}", c.get_name(), b.get_name())).collect(),
+    };
+    visible(&all).iter().flat_map(one).collect()
+}
+
 fn brought_pages(named: Option<&str>) -> Vec<Page> {
     let pages = || {
         let here = place::Place::find(boot::home()?, &std::env::current_dir()?, named)?;
@@ -196,6 +217,9 @@ pub fn run() -> Result<()> {
     // Doppelt angeklickt: der Editor mit seinen Projekten, ohne die Konsole
     if editor::double_clicked() {
         return editor::start(None, &[]);
+    }
+    if let Some(done) = acts::from_line() {
+        return done;
     }
     let c = Cli::parse();
     // Nachschlagen geht auch außerhalb eines Projekts
@@ -210,6 +234,11 @@ pub fn run() -> Result<()> {
     if let Cmd::Blender(o) = &c.cmd {
         return tools::blender::run(o);
     }
+    if let Cmd::MergeFile(o) = &c.cmd
+        && !o.install
+    {
+        return tools::merge::run(o);
+    }
     if let Cmd::Directory(o) = &c.cmd {
         return net::directory(o);
     }
@@ -217,8 +246,12 @@ pub fn run() -> Result<()> {
         return net::relay(o);
     }
     let (home, at) = (boot::home()?, std::env::current_dir()?);
-    if let Cmd::New { name, kind } = &c.cmd {
-        return new::create(&home, &at, name, kind);
+    if let Cmd::New { name, kind, list } = &c.cmd {
+        if let Some(name) = name.as_deref().filter(|_| !list) {
+            return new::create(&home, &at, name, kind);
+        }
+        println!("{}", client::pretty(&new::kinds()));
+        return Ok(());
     }
     let named = c.game.as_deref();
     match &c.cmd {

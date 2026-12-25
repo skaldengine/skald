@@ -48,7 +48,7 @@ pub struct Desk {
     pub(super) snap: Snap,
     pub(super) sound: Sound,
     pub(super) stage: Stage,
-    root: Workspace,
+    pub(super) root: Workspace,
     pub(super) mute: bool,
     /// Das Studio zeichnet gerade Vorschaubilder
     pub drawing: bool,
@@ -133,6 +133,7 @@ impl Desk {
     }
     /// Einmal je Runde: Geladenes übernehmen, Dateien und Befehle abarbeiten. `wait`: auf das Laden warten
     pub fn pump(&mut self, wait: bool) -> Result<()> {
+        self.obey();
         if let Some(j) = self.job.take_if(|j| wait || j.is_finished()) {
             let l = j.join().unwrap_or_else(|_| anyhow::bail!("Loading crashed"));
             match l.and_then(|l| Engine::still(self.gpu.clone(), l, SIZE)) {

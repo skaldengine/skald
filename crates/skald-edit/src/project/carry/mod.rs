@@ -230,11 +230,11 @@ impl Project {
         Ok(())
     }
 }
-fn turn(r: [f64; 3]) -> DQuat {
+pub(super) fn turn(r: [f64; 3]) -> DQuat {
     let [y, x, z] = r.map(f64::to_radians);
     DQuat::from_euler(EulerRot::YXZ, y, x, z)
 }
-fn degrees(q: DQuat) -> [f64; 3] {
+pub(super) fn degrees(q: DQuat) -> [f64; 3] {
     let (y, x, z) = q.to_euler(EulerRot::YXZ);
     [y, x, z].map(f64::to_degrees)
 }
@@ -244,11 +244,11 @@ pub(super) fn vec3(v: &Value) -> Option<DVec3> {
     Some(DVec3::new(n(0)?, n(1)?, n(2).unwrap_or(0.0)))
 }
 /// Drei Winkel, oder wie in 2D eine Zahl allein: um z
-fn angles(v: &Value) -> Option<DVec3> {
+pub(super) fn angles(v: &Value) -> Option<DVec3> {
     v.as_f64().map(|z| DVec3::new(0.0, 0.0, z)).or_else(|| vec3(v))
 }
-fn round(v: f64) -> f64 {
-    (v * 1e4).round() / 1e4
+pub(super) fn round(v: f64) -> f64 {
+    (v * 1e4).round() / 1e4 + 0.0
 }
 pub(super) fn short(v: DVec3) -> Value {
     json!(v.to_array().map(round))

@@ -577,7 +577,7 @@ What a panel paints itself needs a name, otherwise neither a test nor a screen r
 
 ### Without a graphics card
 
-`skald edit --no-gpu --script steps.json` runs the same editor and the same game without drawing them, in a few seconds and on any computer. A click into the picture is answered from the triangles of the models. `shot` is left out and listed under `skipped`. Rewinding, playing with several players on one computer, clicks into the picture of a 2D scene and previews need a graphics card.
+`skald edit --no-gpu --script steps.json` runs the same editor and the same game without drawing them, in a few seconds and on any computer. A click into the picture is answered from the triangles of the models. `shot` is left out and listed under `skipped`. Rewinding, playing with several players on one computer, clicks into the picture of a 2D scene and previews need a graphics card. While it runs it takes [the commands for objects](cli.md#skald-object-component-prefab-edit) from other programs, like the editor with a window. Other live commands such as `skald look` it refuses.
 
 ### A test of the editor
 

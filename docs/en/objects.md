@@ -253,4 +253,42 @@ A part whose name an object already uses gets `part_` in front: `parts.light` be
 
 ## Commands
 
-The editor, the command line and agents use the same commands: `skald object move flag --to taxi`. An address is a path, `car/*` (children), `car/**` (everything below), `tag:tree`, `model:lamp`, `has:light` or `file.toml:12`. Every command that changes something knows `--dry`, which only says what would change, and can be taken back with `skald edit undo`.
+The editor, the command line and agents use the same commands: `skald object move flag --to taxi`. Every command that changes something knows `--dry`, which only says what would change. While the editor or `skald dev` runs, `skald edit undo` takes it back. Before anything is written, the scene and everything that uses a changed prefab is read once with the change. If that gives an error, the files stay as they were.
+
+An address says which objects are meant:
+
+| Address | Means |
+|---|---|
+| `taxi/lamp_l`, `lamp_l` | This object. The end of a path is enough while only one object fits |
+| `taxi/*`, `taxi/**` | Its children, everything below it. `*` and `**` alone count from the top |
+| `tag:tree`, `model:lamp`, `has:light` | All with this tag, model or component |
+| `street.toml:12` | The object that is written in this line, also in a scene that does not load |
+
+`object move`, `copy`, `group` and `delete` take several addresses: `skald object delete lamp_1 lamp_2`. `object keep` takes one, since every object has its own place in the running game. They are looked up in the open scene, or in the one given with `--scene`. `--scene prefabs/car` changes the prefab itself, and `/` is its `[root]`.
+
+| Command | What it does |
+|---|---|
+| `object list [WHAT]` | Path, prefab, components, file and line. Parts of prefabs are only counted, `--full` lists them |
+| `object get WHAT [KEY]` | What is written, all values with the line they come from, the place below the parent and in the world |
+| `object add` | `--parent`, `--name`, `--prefab`, `KEY=VALUE …`. It stands behind the last child of the same parent |
+| `object set WHAT KEY VALUE` | Also `KEY=VALUE …`, `*2`, `+0.5`. A value that is the same as the default or the prefab is not written |
+| `object unset WHAT KEY` | The default or the value of the prefab counts again |
+| `object rename WHAT NAME` | Everything below and every key that names it follows. `scripts` lists the lines of scripts to look at |
+| `object move WHAT` | `--to PARENT`, `--root`, `--before`, `--after`, `--file`. It keeps its place in the world, with `--keep local` its numbers |
+| `object copy WHAT` | `--count 5 --step 1;0;0`, `--to PARENT`. The step is measured like `pos`. Copies name their own parts |
+| `object group WHAT NAME` | A new empty object at the origin of the common parent, with the objects below it |
+| `object delete WHAT` | With everything below. A part of a copy goes into `without`. `references` lists who still names it |
+| `object keep WHAT` | Writes place, turn and scale of the running game into the file |
+| `component list`, `add`, `remove` | `skald component add lamp light power=3` |
+| `component new NAME` | Writes `scripts/components/NAME.luau`, with `--like driver` a copy of that script |
+| `prefab make WHAT NAME` | Moves the object with everything below into `prefabs/NAME.toml`. The copy that stays keeps its name and place |
+| `prefab variant PREFAB NAME` | A prefab that starts as `[root]` with `prefab = "PREFAB"` |
+| `prefab changes WHAT` | Values, left out and added objects in which a copy differs. Its name, `pos`, `rot`, `at`, `ground` and `active` do not count |
+| `prefab apply WHAT [KEY]` | Writes them into the prefab, `--to` names one farther up. `instances` counts the copies that change with it |
+| `prefab revert WHAT [KEY]` | Takes them back |
+| `prefab unpack WHAT` | Puts the objects of the prefab in the place of the copy, `--all` also those of the prefabs inside |
+| `scene list`, `format`, `split` | The files of a scene. `format` puts children behind their parents, `split` keeps an object and everything below in one file |
+
+`changed` in the answer names every key with its old and new value, file and line. An empty `key` is a new or deleted object, `file` and `order` say that it was moved, `text` that only spaces or comments changed.
+
+`skald object` lists the commands, `skald object move --help` explains one, and agents find the same under the tools `object`, `component`, `prefab` and `edit`. `skald merge-file --install` lets git merge scenes object by object, see [Command line](cli.md#skald-merge-file).

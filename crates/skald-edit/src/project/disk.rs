@@ -1,5 +1,9 @@
 //! Speichern und Neuladen. Geschrieben wird erst daneben und dann in einem Zug umbenannt: Niemand liest je eine halbe Datei.
-use super::{Project, file::Disk, fresh};
+use super::{
+    Project,
+    file::{Disk, Form},
+    fresh,
+};
 use crate::ThingId;
 use anyhow::{Context, Result, bail, ensure};
 use serde::Serialize;
@@ -84,7 +88,6 @@ impl Project {
     fn put_down(&mut self, file: &str) -> Result<()> {
         let path = within(&self.game, file)?;
         let f = self.files.get_mut(file).context("not open")?;
-        let crlf = f.disk.as_ref().is_some_and(|d| d.crlf);
         if f.is_gone() || f.is_blank() && file.matches('/').count() > 1 {
             remove(&path)?;
             f.disk = None;
@@ -93,8 +96,9 @@ impl Project {
             }
         } else {
             let text = f.text();
-            write(&path, &if crlf { text.replace('\n', "\r\n") } else { text.clone() })?;
-            f.disk = Some(Disk { blocks: f.blocks.clone(), text: text.into(), crlf });
+            write(&path, &f.disk.as_ref().map_or_else(|| text.clone(), |d| d.written(&text)))?;
+            let (crlf, bom) = f.disk.as_ref().map_or((false, false), |d| (d.crlf, d.bom));
+            f.disk = Some(Disk { blocks: f.blocks.clone(), text: text.into(), crlf, bom });
         }
         Ok(())
     }
@@ -161,7 +165,14 @@ impl Project {
                 }
             }
             (d, Some(t)) => {
-                if d.as_ref().is_some_and(|d| *d.text == *t || (d.crlf && *d.text == t.replace("\r\n", "\n"))) {
+                let new = Form::of(&t);
+                if d.as_ref().is_some_and(|d| d.text == new.text) {
+                    if let Some(d) = self.files.get_mut(file).and_then(|f| f.disk.as_mut()) {
+                        (d.crlf, d.bom) = (new.crlf, new.bom);
+                    }
+                    return;
+                }
+                if d.as_ref().is_some_and(|d| d.written(&d.text) == t) {
                     return;
                 }
                 match Disk::read(file, &t, || ThingId(u32::MAX)) {

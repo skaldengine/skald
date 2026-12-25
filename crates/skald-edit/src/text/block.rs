@@ -119,7 +119,9 @@ impl Block {
             at = step(at, p).with_context(|| format!("'{}' has no value of its own to change", here()))?;
         }
         put(at, last, v).with_context(|| format!("'{}'", path.parts().join(".")))?;
-        self.renew(&doc.to_string());
+        let new = doc.to_string();
+        let open = !self.text.is_empty() && !self.text.ends_with('\n');
+        self.renew(new.strip_suffix('\n').filter(|_| open).unwrap_or(&new));
         Ok(())
     }
     /// Einen Eintrag in eine Liste einfügen, `nr` ist danach seine Nummer. Fehlt die Liste, entsteht sie
@@ -218,7 +220,7 @@ fn rows_in(text: &str) -> Option<(usize, usize)> {
         let end = value_end(l);
         let key = l.trim_start().strip_prefix("rows").map(str::trim_start);
         if let Some(v) = key.and_then(|k| k.strip_prefix('=')).map(str::trim_start) {
-            let quote = ["\"\"\"\n", "'''\n"].into_iter().find(|q| v.starts_with(q))?;
+            let quote = ["\"\"\"\n", "'''\n", "\"\"\"\r\n", "'''\r\n"].into_iter().find(|q| v.starts_with(q))?;
             let a = at + (l.len() - v.len()) + quote.len();
             let b = a + text[a..].find(&quote[..3])?;
             // Nur wenn die Anführungszeichen am Ende in einer eigenen Zeile stehen

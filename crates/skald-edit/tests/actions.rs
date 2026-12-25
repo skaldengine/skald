@@ -26,6 +26,7 @@ fn every_command_can_be_shown_everywhere() {
     assert_eq!(names.len(), ALL.len());
     for a in ALL {
         assert!(a.name.split('.').count() == 2 && !a.help.is_empty(), "{}", a.name);
+        assert!(a.run.is_some(), "{} does nothing", a.name);
         let args: Vec<&Arg> = a.all_args().collect();
         let own: BTreeSet<&str> = args.iter().map(|a| a.name).collect();
         assert_eq!(own.len(), args.len(), "{}", a.name);
@@ -48,9 +49,12 @@ fn wrong_arguments_are_named() {
             json!({"what": "car", "root": true, "kep": "world"}),
             "object.move has no argument 'kep', did you mean 'keep'?",
         ),
-        (json!({"what": 3}), "object.move: what has to be the address of an object"),
+        (json!({"what": 3}), "object.move: what has to be one or more addresses of objects"),
         (json!({"what": "car", "keep": "both"}), "object.move: keep has to be one of world, local"),
-        (json!({"what": "car", "to": "bus", "dry": true}), "'object.move' is not built yet"),
+        (
+            json!({"what": "car", "to": "bus", "dry": true}),
+            "say which scene you mean with scene, game.toml names no start",
+        ),
     ];
     for (with, expected) in wrong {
         assert_eq!(says(&mut p, "object.move", with), expected);
@@ -82,10 +86,15 @@ fn components_of_engine_and_game_are_one_list() {
         let all = p.act("component.list", &args(from)).unwrap().more["components"].clone();
         serde_json::from_value::<Vec<Component>>(all).unwrap()
     };
-    let (all, own) = (list(json!({})), list(json!({"from": "game"})));
+    let (all, own) = (list(json!({"full": true})), list(json!({"from": "game", "full": true})));
     assert_eq!((own.len(), own[0].name.as_str()), (1, "driver"));
-    assert_eq!(list(json!({"from": "engine"})).len() + 1, all.len());
+    assert_eq!(list(json!({"from": "engine", "full": true})).len() + 1, all.len());
     assert!(all.iter().any(|c| c.name == "light" && c.field("power").is_some()));
+    assert_eq!(list(json!({"name": "driver"})), own);
+    let short = p.act("component.list", &args(json!({"from": "game"}))).unwrap().more["components"].clone();
+    assert_eq!(short, json!([{"name": "driver", "from": "game", "help": own[0].help, "keys": "speed, lamps"}]));
+    let wrong = says(&mut p, "component.list", json!({"name": "ligt"}));
+    assert_eq!(wrong, "there is no component 'ligt', did you mean 'light'?");
 }
 
 #[test]
