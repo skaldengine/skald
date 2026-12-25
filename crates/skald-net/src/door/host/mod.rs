@@ -3,6 +3,7 @@ mod knock;
 mod seats;
 
 use super::{
+    Password,
     folk::Folk,
     greet::{ASK, Info, KNOCK, read_ask, tell},
     seat::{Bans, Gate, Seat},
