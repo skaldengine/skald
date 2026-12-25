@@ -5,7 +5,13 @@ mod grant;
 mod parts;
 mod real;
 
-use crate::{Id, Sim, rule::CELLS, share::Wish, table::Data, town::col::HOUSES};
+use crate::{
+    Id, Sim,
+    rule::CELLS,
+    share::Wish,
+    table::{Column, Data},
+    town::col::HOUSES,
+};
 use anyhow::{Context, Result, bail, ensure};
 use glam::Vec2;
 use serde::{Deserialize, Serialize};
@@ -123,10 +129,13 @@ impl Sim {
             Deed::Wish(w) => return self.grant_all(w),
             Deed::Set { table, row, col, v } => self.put_bits(*table, *col, *row, *v).context(NONE)?,
             Deed::Write { table, col, vals, .. } => {
-                let c = self.stage.tables.get_mut(*table as usize).and_then(|t| t.cols.get_mut(*col as usize));
-                match &mut c.context(NONE)?.data {
+                let c = self.open(*table, *col).context(NONE)?;
+                let most = c.words();
+                match &mut c.data {
                     Data::F(c) => c.iter_mut().zip(vals).for_each(|(c, v)| *c = f32::from_bits(*v)),
-                    Data::U(c) => c.iter_mut().zip(vals).for_each(|(c, v)| *c = *v),
+                    Data::U(c) => {
+                        c.iter_mut().zip(vals).filter(|(_, v)| (**v as u64) < most).for_each(|(c, v)| *c = *v)
+                    }
                 }
             }
             Deed::Spawn { table, at, yaw, vals } => {
@@ -149,8 +158,7 @@ impl Sim {
             }
             Deed::Paint { col, at, r, v } => {
                 let g = self.stage.ground;
-                let c = self.stage.tables[CELLS].cols.get_mut(*col as usize);
-                let Data::F(to) = &mut c.context(NONE)?.data else { bail!(NONE) };
+                let Data::F(to) = &mut self.open(CELLS as u32, *col).context(NONE)?.data else { bail!(NONE) };
                 let r = f32::from_bits(*r).max(g.cell * 0.71);
                 g.within(spot(*at), r).for_each(|(c, _)| to[c] = f32::from_bits(*v));
             }
@@ -189,10 +197,16 @@ impl Sim {
         self.stage.spotted.fill(u32::MAX);
         self.aim_all();
     }
+    fn open(&mut self, table: u32, col: u32) -> Option<&mut Column> {
+        self.stage.tables.get_mut(table as usize)?.cols.get_mut(col as usize).filter(|c| !c.fixed)
+    }
     fn put_bits(&mut self, table: u32, col: u32, row: u32, v: u32) -> Option<()> {
-        match &mut self.stage.tables.get_mut(table as usize)?.cols.get_mut(col as usize)?.data {
+        let c = self.open(table, col)?;
+        let most = c.words();
+        match &mut c.data {
             Data::F(c) => *c.get_mut(row as usize)? = f32::from_bits(v),
-            Data::U(c) => *c.get_mut(row as usize)? = v,
+            Data::U(c) if (v as u64) < most => *c.get_mut(row as usize)? = v,
+            Data::U(_) => return None,
         }
         Some(())
     }

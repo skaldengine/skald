@@ -31,6 +31,7 @@ pub enum Step {
 }
 /// Zonen liegen in Streifen: im Text eine Zeile je Streifen statt je Zelle
 mod runs {
+    use crate::Ground;
     use serde::{Deserialize, Deserializer, Serialize, Serializer};
     type Cells = Vec<(u32, u8, u8)>;
     pub fn serialize<S: Serializer>(v: &Cells, s: S) -> Result<S::Ok, S::Error> {
@@ -40,7 +41,8 @@ mod runs {
     }
     pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Cells, D::Error> {
         let all = Vec::<(u32, u32, u8, u8)>::deserialize(d)?;
-        Ok(all.into_iter().flat_map(|(c, n, a, b)| (c..c.saturating_add(n)).map(move |c| (c, a, b))).collect())
+        let each = all.into_iter().flat_map(|(c, n, a, b)| (c..c.saturating_add(n)).map(move |c| (c, a, b)));
+        Ok(each.take(Ground::MOST).collect())
     }
 }
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -113,6 +115,7 @@ impl Step {
     ) -> Option<()> {
         match self {
             Step::House { kind, .. } => *kind = work(*kind)?,
+            Step::Road { curve, .. } if !curve.is_sound() => return None,
             Step::Road { kind, .. } => *kind = road(*kind)?,
             Step::Zone(all) => {
                 for c in all {

@@ -1,0 +1,1 @@
+# Lamps as lights

@@ -761,7 +761,7 @@ Shows which sounds were recognised in `speech/<name>`, and when.
 
 ### `skald docs [topic or words]`
 
-Prints this documentation, which is part of the program. `skald docs topics` lists the topics: the pages by name, such as `scene-format`, and `commands` for all live commands. Anything else is a search: `skald docs fog density` shows the lines that contain both words. Without a topic it prints [Getting started](getting-started.md).
+Prints this documentation, which is part of the program. `skald docs topics` lists the topics: the pages by name, such as `scene-format`, and `commands` for all live commands. Anything else is a search: `skald docs fog density` shows the lines that contain both words. Without a topic it prints [Getting started](getting-started.md). In a game, its own pages in `docs/` and those of its [packages](packages.md#pages-of-its-own) are among the topics and in the search.
 
 ```sh
 skald docs weather          # a page

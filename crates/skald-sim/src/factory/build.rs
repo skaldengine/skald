@@ -170,7 +170,7 @@ impl Factory {
             for o in (0..t.rows()).filter(|o| net > 0 && t.is_live(*o) && t.u(NET)[*o] == net).collect::<Vec<_>>() {
                 (t.u_mut(GOOD)[o], t.u_mut(AMOUNT)[o]) = (only, 0);
             }
-            self.stale = true;
+            self.stale |= bit(LINKS);
             self.fresh(s);
         }
     }
@@ -208,8 +208,14 @@ impl Factory {
         for k in order {
             self.raise(s, k, inside.get(&(self.list.parts[k.part as usize].table, k.cell)));
         }
-        self.stale = true;
-        self.strand(s)
+        for k in out.iter().chain(put) {
+            self.stale |= bit(self.list.parts[k.part as usize].table);
+        }
+        let lost = self.strand(s);
+        if !lost.is_empty() {
+            self.stale |= bit(WAGONS);
+        }
+        lost
     }
     /// Ein Teil hinstellen, wenn dort nichts steht
     fn raise(&mut self, s: &mut Stage, k: &Kept, old: Option<&Vec<u32>>) {

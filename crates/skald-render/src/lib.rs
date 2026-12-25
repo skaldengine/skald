@@ -10,6 +10,8 @@ mod land;
 mod marks;
 mod overlay;
 mod own;
+#[cfg(test)]
+mod paper;
 mod probe;
 mod quality;
 mod renderer;

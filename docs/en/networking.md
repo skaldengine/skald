@@ -132,7 +132,7 @@ Without a connection the same script runs as if you were alone on your own serve
 | `directory` | `""` | Computer that keeps the list of open games, see [Hosting and finding games](#hosting-and-finding-games) |
 | `relay` | `""` | Computer that brings [rooms](#rooms) together, `name` or `name:port`. It is only asked when somebody opens a room or joins one |
 | `direct` | true | Whether two players in a room may learn each other's address to play without the relay in between |
-| `with` | none | Ready-made parts for modules of the engine: `["match"]` adds what [`skald/match/online`](matches.md#online) shares. An entry of the same name in your file replaces theirs |
+| `with` | none | Ready-made parts for modules of the engine: `["match"]` adds what [`skald/match/online`](matches.md#online) shares. An entry of the same name in your file replaces theirs. A part can also be a file of your own, `net/<name>.toml`, or come from a [package](packages.md#what-a-package-adds-to-the-engine) |
 
 ### `[thing.<name>]`: shared entities
 
