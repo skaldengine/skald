@@ -23,6 +23,7 @@ pub mod save;
 pub mod script;
 pub mod sim;
 pub mod soft;
+pub mod tally;
 pub mod tick;
 pub mod traverse;
 pub mod weather;
