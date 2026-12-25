@@ -941,6 +941,7 @@ Everything a player does with goods goes through one door, `act.ask`. Alone it h
 | `goods.key(p)`, `goods.reach` | The name under which the server keeps player `p`; from how far away a chest can be used, 6 m |
 | `whose.as(name, f, …)` | Run `f` for this player: `whose.as(goods.key(p), bag.give, "wood", 3)` |
 | `whose.of(e)`, `whose.figure(name)` | From the figure to the name and back |
+| `whose.shared()` | Whether a server keeps the goods. A page must not stop the time then |
 
 Alone there is one name, the empty one, and none of this has to be mentioned.
 
