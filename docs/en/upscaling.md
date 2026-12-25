@@ -196,7 +196,16 @@ Waiting happens before the input is read, not after it: the engine first waits f
 
 How much `display.low_latency` gains has not been measured reliably. In a light scene at 720p it was 7.9 instead of 8.3 ms, which is within the noise. It should matter most where the graphics card is the bottleneck.
 
-Waiting as long as possible is only safe if the operating system wakes the engine in time. When it does not, the graphics card runs out of work and that frame takes twice as long. So the engine starts a little earlier after every such frame, up to 8 ms, and takes that back over the next seconds. If a game still stutters now and then, try it without: `skald play --set display.low_latency=false`.
+Waiting as long as possible is only safe if the engine is ready in time. If the operating system wakes it too late, or a step takes longer than the one before, the graphics card runs out of work and the frame is late. So every frame is sent off a little earlier than necessary. This margin follows what really happened:
+
+- Every frame tells how much of the margin it needed. The next ones get the most that any frame of the last ten seconds needed, plus 0.3 ms. The margin is at least 1.5 ms and at most 9.5 ms.
+- One late frame is enough for the margin to grow. It shrinks only when ten seconds passed without a frame that needed it.
+- For the time of the graphics card the shortest of the last 16 frames counts. If a frame takes longer than that, it only waits a moment. If the engine expected too much, the card would stand still.
+- A late frame does not count if the screen or the desktop gave back the picture of the window too late, or if it was later than a whole frame, as after loading. An earlier start would not have helped.
+
+If frames are late five times within ten seconds all the same, low latency steps aside for a minute, as if it were off, and the log says so. If the trouble comes back within five minutes after that, the next pause is twice as long, up to 16 minutes. The setting itself stays as it is.
+
+The rule was tried on invented delays and not yet measured in a game. `SKALD_LATENCY=old` in the environment brings back the earlier one, which started 1 ms earlier after a late frame, took back 1 % with every good one and never stepped aside. `--bench` says under `low_latency` which rule was used and [what it did](performance.md#stutters).
 
 ## XeSS and DLSS
 

@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
   workflow_call:
 permissions:
+  actions: write
   contents: read
 concurrency:
   group: full-${{ github.workflow }}-${{ github.ref }}
@@ -14,22 +15,6 @@ env:
   CARGO_INCREMENTAL: 0
   CARGO_TERM_COLOR: never
 jobs:
-  look:
-    name: Format, sizes, shaders
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup
-        with:
-          components: rustfmt
-          sound: "false"
-      - run: python3 scripts/ci/step.py Format -- cargo fmt --all --check
-      - run: python3 scripts/ci/step.py Sizes -- python3 scripts/check_size.py
-      - run: python3 scripts/ci/step.py Texts -- bash scripts/ci/texts.sh
-      - run: python3 scripts/ci/step.py Shaders -- bash scripts/check_shaders.sh
-      - name: Result
-        run: python3 scripts/ci/summary.py
   test:
     name: Tests on ${{ matrix.system }}
     strategy:
@@ -39,6 +24,8 @@ jobs:
           - { system: Linux, runner: ubuntu-latest }
           - { system: Windows, runner: windows-latest }
     runs-on: ${{ matrix.runner }}
+    env:
+      CARGO_INCREMENTAL: ${{ matrix.system == 'Linux' && '1' || '0' }}
     timeout-minutes: 90
     defaults:
       run:
@@ -48,30 +35,59 @@ jobs:
       - id: tools
         uses: ./.github/actions/setup
         with:
-          tests: "true"
-      - uses: actions/cache@v6
+          components: rustfmt
+      - name: Format, sizes, texts, shaders
+        if: runner.os == 'Linux'
+        run: |
+          python scripts/ci/step.py Format -- cargo fmt --all --check
+          python scripts/ci/step.py Sizes -- python scripts/check_size.py
+          python scripts/ci/step.py Texts -- bash scripts/ci/texts.sh
+          python scripts/ci/step.py Shaders -- bash scripts/check_shaders.sh
+      - name: No folder of this computer belongs into a finished game
+        if: runner.os == 'Windows'
+        run: echo "RUSTFLAGS=--remap-path-prefix=$(cygpath -w "$HOME")=~" >> "$GITHUB_ENV"
+      - uses: actions/cache/restore@v6
         with:
           path: |
             ~/.cargo/registry/index
             ~/.cargo/registry/cache
             target
-          key: tests-${{ matrix.system }}-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}
+          key: tests-${{ matrix.system }}-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: tests-${{ matrix.system }}-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-
       - name: Compile
-        run: >
-          python scripts/ci/step.py Compile --
-          cargo nextest run --no-run --locked --release --workspace
+        id: compile
+        run: |
+          python scripts/ci/stamp.py restore
+          python scripts/ci/step.py Compile -- cargo test --no-run --locked --profile fast --workspace
+          python scripts/ci/stamp.py save
+      - uses: actions/cache/save@v6
+        if: github.ref == 'refs/heads/main' && steps.compile.outputs.ok == 'true'
+        continue-on-error: true
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            target
+          key: tests-${{ matrix.system }}-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+      - name: Only the newest is kept
+        if: github.ref == 'refs/heads/main'
+        continue-on-error: true
+        run: |
+          gh cache list --ref "$GITHUB_REF" --key "tests-$RUNNER_OS-" --sort created_at --order desc --limit 100 \
+            --json id --jq '.[1:][].id' | xargs -r -n 1 gh cache delete
+        env:
+          GH_TOKEN: ${{ github.token }}
       - name: Tests
-        run: >
-          python scripts/ci/step.py Tests --after Compile --
-          cargo nextest run --locked --release --profile ci --workspace
-      - name: Examples in the documentation of the code
-        run: >
-          python scripts/ci/step.py Doctests --after Compile --
-          cargo test --doc --locked --release --workspace --no-fail-fast
+        run: |
+          python scripts/ci/step.py Tests --after Compile -- \
+            cargo test --locked --profile fast --workspace --no-fail-fast
+      - name: The guides do what they say
+        if: runner.os == 'Linux'
+        run: |
+          python scripts/ci/step.py Guides --after Compile -- \
+            python scripts/check_guides.py --skald "$PWD/target/fast/skald"
       - name: Result
         run: python scripts/ci/summary.py
-      - name: The cache holds only crates of others
-        run: python scripts/ci/trim.py release
   engine:
     name: Engine on Windows
     runs-on: windows-latest
@@ -83,20 +99,25 @@ jobs:
       - uses: actions/checkout@v7
       - id: tools
         uses: ./.github/actions/setup
-      - uses: actions/cache@v6
+      - name: No folder of this computer belongs into a finished game
+        run: echo "RUSTFLAGS=--remap-path-prefix=$(cygpath -w "$HOME")=~" >> "$GITHUB_ENV"
+      - uses: actions/cache/restore@v6
         with:
           path: |
             ~/.cargo/registry/index
             ~/.cargo/registry/cache
             target
-          key: engine-Windows-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}
-      - run: echo "RUSTFLAGS=--remap-path-prefix=$(cygpath -w "$HOME")=~" >> "$GITHUB_ENV"
-      - run: python scripts/ci/step.py Shaders -- bash scripts/check_shaders.sh
-      - run: python scripts/ci/step.py Pack -- python scripts/pack_engine.py "$RUNNER_TEMP/engine" --draft
+          key: tests-Windows-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
+          restore-keys: tests-Windows-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-
+      - name: Shaders
+        run: python scripts/ci/step.py Shaders -- bash scripts/check_shaders.sh
+      - name: Pack the engine
+        run: |
+          python scripts/ci/stamp.py restore
+          python scripts/ci/step.py Pack -- python scripts/pack_engine.py "$RUNNER_TEMP/engine" --draft
       - name: Make, check and play a game with it outside of the repository
-        run: >
-          python scripts/ci/step.py Try --after Pack --
-          python scripts/try_engine.py "$RUNNER_TEMP"/engine/skald-* --no-gpu
+        run: |
+          python scripts/ci/step.py Try --after Pack -- \
+            python scripts/try_engine.py "$RUNNER_TEMP"/engine/skald-* --no-gpu
       - name: Result
         run: python scripts/ci/summary.py
-      - run: python scripts/ci/trim.py release

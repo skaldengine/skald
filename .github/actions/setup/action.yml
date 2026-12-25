@@ -1,12 +1,9 @@
 name: Tools
-description: Rust, the packages of the system, the shader compiler and the test runner
+description: Rust, the packages of the system and the shader compiler
 inputs:
   components:
     description: Further components of Rust
     default: ""
-  tests:
-    description: Is cargo-nextest needed?
-    default: "false"
   sound:
     description: Are the packages for sound, gamepads and window needed on Linux?
     default: "true"
@@ -34,14 +31,6 @@ runs:
       run: |
         sudo apt-get update
         sudo apt-get install -y --no-install-recommends build-essential pkg-config libasound2-dev libudev-dev
-    - if: inputs.tests == 'true'
-      shell: bash
-      run: |
-        system=$([ "$RUNNER_OS" = Windows ] && echo windows-tar || echo linux)
-        curl -fLsS --retry 3 "https://get.nexte.st/$NEXTEST/$system" | tar -xzf - -C "$HOME/.cargo/bin"
-        cargo nextest --version
-      env:
-        NEXTEST: 0.9.154
     - if: runner.os == 'Linux' && inputs.shaders == 'true'
       shell: bash
       run: scripts/setup.sh

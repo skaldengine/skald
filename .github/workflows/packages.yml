@@ -34,11 +34,16 @@ jobs:
     name: Full
     needs: plan
     if: needs.plan.outputs.build == 'true' && needs.plan.outputs.tested != 'true' && !inputs.tag
+    permissions:
+      actions: write
+      contents: read
     uses: ./.github/workflows/full.yml
   server:
     name: Server for ${{ matrix.system }}
-    needs: plan
-    if: needs.plan.outputs.build == 'true'
+    needs: [plan, full]
+    if: >
+      !cancelled() && needs.plan.outputs.build == 'true'
+      && (needs.full.result == 'success' || needs.full.result == 'skipped')
     strategy:
       fail-fast: false
       matrix:
@@ -90,6 +95,7 @@ jobs:
   engine:
     name: Engine for ${{ matrix.system }}
     needs: server
+    if: ${{ !cancelled() && needs.server.result == 'success' }}
     strategy:
       fail-fast: false
       matrix:
@@ -167,7 +173,7 @@ jobs:
   attach:
     name: Servers for ${{ inputs.tag }}
     needs: server
-    if: github.event_name == 'workflow_dispatch' && inputs.tag != ''
+    if: ${{ !cancelled() && inputs.tag && needs.server.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write

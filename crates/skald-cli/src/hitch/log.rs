@@ -1,10 +1,9 @@
 //! Jedes Bild mit seinen Zeiten: Grundlage für `--bench` und die Suche nach Rucklern.
 use crate::session::Session;
-use skald_gpu::FRAMES;
+use skald_gpu::{FRAMES, Hold};
 use skald_work::Part;
 use std::{
     collections::{HashMap, VecDeque},
-    sync::atomic::Ordering,
     time::Instant,
 };
 
@@ -24,6 +23,7 @@ pub struct Frame {
     /// Warten auf Karte, Treiber und Bildschirm
     pub wait: f32,
     pub gpu: f32,
+    pub hold: Hold,
     pub scale: f32,
     /// Spielzeit und Szene
     pub time: f32,
@@ -47,18 +47,21 @@ impl Log {
             f.gpu = s.e.gpu_ms();
             f.passes = passes;
         }
+        let hold = s.e.gpu.hold();
         if let Some(f) = self.frames.back_mut() {
             f.real = real;
+            f.wait += hold.wait();
+            f.hold = Hold { queue: f.hold.queue, ..hold };
         }
         let w = s.e.game.world.borrow();
-        let rest = s.e.gpu.rested.load(Ordering::Relaxed) as f32 / 1000.0;
         self.frames.push_back(Frame {
             at: Instant::now(),
             real: 0.0,
             step: s.spent[0],
             draw: s.spent[1],
-            wait: s.spent[2] + rest,
+            wait: s.spent[2],
             gpu: 0.0,
+            hold: Hold { queue: hold.queue, ..Hold::default() },
             scale: s.scale,
             time: w.time,
             scene: w.scene_name.clone(),
