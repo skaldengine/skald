@@ -16,6 +16,7 @@ fn games_are_listed_found_and_joined() {
     let mut h = Host::new(Rules {
         game: 7,
         version: 1,
+        packs: vec![],
         players: 4,
         watchers: 0..0,
         per_address: 0,
@@ -53,6 +54,7 @@ fn games_are_listed_found_and_joined() {
                 password: password(""),
                 game: 7,
                 version: 1,
+                packs: vec![],
                 name: "Ada".into(),
                 token: String::new(),
                 rate: 1e5,

@@ -1,10 +1,5 @@
 use super::{
-    Deed, Follow, Net, Player, Role, Serve, Watch,
-    address::{address, version},
-    mates::MATES,
-    port,
-    roll::Way,
-    serve::grace,
+    Deed, Follow, Net, Player, Role, Serve, Watch, address::address, mates::MATES, port, roll::Way, serve::grace,
 };
 use anyhow::{Result, bail};
 use skald_net::{
@@ -70,9 +65,7 @@ impl Net {
         if self.is_busy() {
             bail!("net.host: this game already has a connection, call net.leave() first");
         }
-        if self.version == 0 {
-            self.version = version(&self.dir, &self.rules.edition());
-        }
+        self.know_version();
         let relay = if o.room { Some(self.relay_for(o.relay, o.local)?) } else { None };
         let line: Box<dyn Line> = match o.line {
             Some(l) => l,
@@ -98,6 +91,7 @@ impl Net {
         let mut door = Host::new(House {
             game: number(&self.game),
             version: self.version,
+            packs: self.brought.clone(),
             players,
             watchers: most..self.rules.seats(),
             per_address: self.rules.desc.per_address,
@@ -153,9 +147,7 @@ impl Net {
         if self.is_busy() {
             bail!("net.join: this game already has a connection, call net.leave() first");
         }
-        if self.version == 0 {
-            self.version = version(&self.dir, &self.rules.edition());
-        }
+        self.know_version();
         let room = self.room_of(to, o.relay)?;
         let (to, key) = if room.is_some() { (HOST, None) } else { address(to)? };
         let first = room.map_or(to, |r| r.1);
@@ -179,6 +171,7 @@ impl Net {
             password: password(&o.password),
             game: number(&self.game),
             version: self.version,
+            packs: self.brought.clone(),
             name,
             token: o.token,
             rate: 64_000.0,
