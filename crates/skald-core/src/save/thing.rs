@@ -4,12 +4,11 @@ use crate::{
     scene::{
         ColliderDesc,
         flat2d::{SpriteDesc, puppet::Marks},
-        object::Place,
     },
-    world::{AttachTo, Entity, Link, World},
+    world::{Entity, Link, World},
 };
 use anyhow::Result;
-use glam::{Mat4, Quat, Vec3};
+use glam::{Quat, Vec3};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 use skald_render::Shade;
@@ -66,9 +65,9 @@ type Solid = (Arc<ColliderDesc>, f32);
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Thing {
-    pos: Vec3,
-    rot: Quat,
-    scale: Vec3,
+    pub(super) pos: Vec3,
+    pub(super) rot: Quat,
+    pub(super) scale: Vec3,
     /// Blickrichtung von Figuren
     yaw: Option<f32>,
     visible: bool,
@@ -92,8 +91,8 @@ pub struct Thing {
     /// Festkörper an
     solid: Option<bool>,
     body: Option<Solid>,
-    /// Hängt an etwas
-    hung: bool,
+    pub(super) link: Link,
+    pub(super) follows: bool,
     sprite: Option<Paint>,
     /// Anteil der Schwere in 2D
     gravity: Option<f32>,
@@ -107,13 +106,16 @@ fn round(v: f32) -> Value {
 fn list(v: &[f32]) -> Value {
     Value::Array(v.iter().map(|v| round(*v)).collect())
 }
-fn floats<const N: usize>(v: &Value) -> Option<[f32; N]> {
+pub(super) fn floats<const N: usize>(v: &Value) -> Option<[f32; N]> {
     let v: Vec<f32> = v.as_array()?.iter().filter_map(|v| v.as_f64().map(|v| v as f32)).collect();
     v.try_into().ok().filter(|v: &[f32; N]| v.iter().all(|v| v.is_finite()))
 }
 impl Thing {
     pub fn stand(&self) -> (Vec3, Quat) {
         (self.pos, self.rot)
+    }
+    pub(super) fn hanging(self, link: Link, follows: bool) -> Self {
+        Self { link, follows, ..self }
     }
     pub fn of(e: &Entity) -> Self {
         Self {
@@ -140,7 +142,8 @@ impl Thing {
             paint: e.paint.clone(),
             lamp: lamp(e),
             solid: e.body.as_ref().map(|b| b.on).or(e.body2.as_ref().map(|b| b.on)),
-            hung: e.is_child(),
+            link: Link::default(),
+            follows: false,
             body: e.body.as_ref().map(|b| (b.desc.clone(), b.mass)),
             sprite: e.sprite.as_ref().map(|s| Paint {
                 image: s.desc.image.clone(),
@@ -204,7 +207,6 @@ impl Thing {
         let made = self.body.as_ref().filter(|b| base.body.as_ref().is_none_or(|o| other(b, o)));
         let made = made.map(|(d, mass)| Made { desc: (**d).clone(), mass: *mass });
         put("body", made.is_some(), json!(made));
-        put("free", base.hung && !self.hung, json!(true));
         let usual = base.sprite.as_ref().and_then(|b| b.rest.as_ref());
         let sprite = self.sprite.clone().map(|s| Paint { rest: s.rest.filter(|r| Some(r) != usual), ..s });
         put("sprite", self.sprite != base.sprite, json!(sprite));
@@ -263,26 +265,4 @@ pub fn put_on(e: &mut Entity, m: &Map<String, Value>) {
         c.anim.reset();
     }
     e.prev = e.xform();
-}
-/// Woran etwas hängt: Schlüssel des Trägers, Stelle, Lage daran
-pub fn hold(a: &Link, by: &str) -> Value {
-    let at = match a.socket {
-        AttachTo::Root => json!("below"),
-        AttachTo::Fixed => json!("root"),
-        AttachTo::Hand(i) => json!(format!("hand{i}")),
-        AttachTo::Bone(i) => json!(i),
-    };
-    let local = Mat4::from_scale_rotation_translation(a.local.scale, a.local.rot, a.local.pos);
-    json!({"by": by, "at": at, "local": list(&local.to_cols_array())})
-}
-pub fn held(v: &Value, parent: impl Fn(&str) -> Option<u32>) -> Option<Link> {
-    let socket = match v.get("at")? {
-        Value::String(s) if s == "below" => AttachTo::Root,
-        Value::String(s) if s == "root" => AttachTo::Fixed,
-        Value::String(s) => AttachTo::Hand(s.strip_prefix("hand")?.parse().ok().filter(|i| *i < 2)?),
-        n => AttachTo::Bone(n.as_u64()? as usize),
-    };
-    let (scale, rot, pos) = Mat4::from_cols_array(&floats::<16>(v.get("local")?)?).to_scale_rotation_translation();
-    let parent = Some(parent(v.get("by")?.as_str()?)?);
-    Some(Link { parent, local: Place { pos, rot, scale }, socket, active: true })
 }

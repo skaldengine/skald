@@ -1,13 +1,15 @@
 //! Die geteilten Dinge einer Welt: welche es sind, wem sie gehören und welche eigenen Werte sie tragen. Gilt mit und
 //! ohne Verbindung, nur schickt ohne eine niemand etwas davon weg.
 mod collect;
+#[cfg(test)]
+mod cost;
 mod heir;
 mod zones;
 
 use super::{Deed, rules::Rules};
 use crate::{
     scene::{EntityDesc, Scale},
-    world::World,
+    world::{Link, World},
 };
 use collect::Rest;
 use glam::Vec3;
@@ -54,6 +56,7 @@ pub struct Stage {
     /// Nach Nummer in der Welt
     pub live: BTreeMap<u32, Live>,
     pub nets: HashMap<u16, u32>,
+    pub homes: HashMap<u32, (Link, bool)>,
     pub shelf: Shelf,
     pub state: Vec<Value>,
     state_id: u16,
@@ -87,6 +90,7 @@ impl Stage {
             rules,
             live: BTreeMap::new(),
             nets: HashMap::new(),
+            homes: w.first_links(),
             shelf,
             state,
             state_id,

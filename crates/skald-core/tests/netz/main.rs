@@ -21,6 +21,7 @@ mod rennen;
 mod sattel;
 mod stadt;
 mod stimme;
+mod tree;
 mod wagen;
 mod wand;
 mod weg;

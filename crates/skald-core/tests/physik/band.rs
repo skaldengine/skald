@@ -137,6 +137,47 @@ fn what_only_stood_there_is_on_the_tape_after_it_was_taken() {
     }
     assert_eq!(jars(&y), 0);
 }
+fn shown(y: &Yard, ago: f32, hide: Vec<u32>) -> usize {
+    y.g.world.borrow_mut().play_tape(ago, 1.0, vec![], hide);
+    y.g.world.borrow_mut().reel_in();
+    let count = jars(y);
+    y.g.world.borrow_mut().reel_out();
+    count
+}
+#[test]
+fn what_hung_below_somebody_hidden_is_hidden_also_after_it_is_gone() {
+    let one = "[[entity]]\nname = \"other\"\ncharacter = \"mensch\"\n";
+    let mut y = Yard::new("tape_below", one);
+    y.eval(
+        "tape:keep(12) other = world:find('other')\n\
+         gun = world:spawn({ model = 'jar', pos = { 0, 0, 0 } }) gun:attach(other, 'hand_r')\n\
+         scope = world:spawn({ model = 'jar', pos = { 0, 0, 0 } }) scope:attach(gun)",
+    );
+    y.run(1.0);
+    y.eval("gun:remove() if scope.alive then scope:remove() end");
+    y.run(0.5);
+    let other = y.g.world.borrow().find("other").unwrap();
+    assert_eq!((jars(&y), shown(&y, 1.0, vec![]), shown(&y, 1.0, vec![other])), (0, 2, 0));
+}
+#[test]
+fn the_tape_shows_everything_as_it_hung_then() {
+    let two = "[[entity]]\nname = \"pot\"\nmodel = \"jar\"\n\
+               [[entity]]\nname = \"cup\"\nmodel = \"jar\"\npos = [2, 0, 0]\nvisible = false\n\
+               [[entity]]\nname = \"off\"\nmodel = \"jar\"\npos = [4, 0, 0]\n";
+    let mut y = Yard::new("tape_tree", two);
+    let id = |y: &Yard, name: &str| y.g.world.borrow().find(name).unwrap();
+    let (pot, cup, off) = (id(&y, "pot"), id(&y, "cup"), id(&y, "off"));
+    y.g.world.borrow_mut().activate(off, false).unwrap();
+    y.run(0.1);
+    y.eval("tape:keep(12)");
+    y.run(1.0);
+    y.eval("world:find('cup').visible = true");
+    y.g.world.borrow_mut().hang_in_place(pot, Some(cup)).unwrap();
+    y.run(0.5);
+    assert_eq!((shown(&y, 1.0, vec![]), shown(&y, 0.2, vec![])), (1, 2));
+    let w = y.g.world.borrow();
+    assert!(w.get(off).unwrap().is_off() && w.get(pot).unwrap().is_child(), "the present is not back");
+}
 #[test]
 fn the_tape_shows_cracks_only_while_they_were_there() {
     let mut y = Yard::new("tape_crack", SCENE);

@@ -8,6 +8,7 @@ mod effect;
 mod file;
 mod flat;
 mod fresh;
+mod hang;
 mod here;
 mod key;
 mod line;
@@ -24,6 +25,7 @@ mod world;
 
 pub use file::Head;
 pub(crate) use file::{Slot, backup, pack, pack_raw, read, unpack, write};
+pub(crate) use hang::is_sound;
 pub use key::{key, key_at, tell_apart};
 pub(crate) use plain::{bytes, text};
 pub(crate) use shot::{Album, Shot};

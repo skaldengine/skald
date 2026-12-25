@@ -1,20 +1,22 @@
 //! Der Stand aller Dinge kommt ins Regal. Was stillsteht und nichts Neues hat, wird dabei nur kurz angesehen.
-use super::{FINE, JUMP, Live, Stage};
+use super::{FINE, JUMP, Live, Name, Stage, zones};
 use crate::{
     net::{
-        cells::{Art, F, is_solid, same_since, value},
+        cells::{Art, F, Tie, is_solid, same_since, value},
         rules::Whom,
     },
+    scene::object::Place,
     world::{Entity, World},
 };
-use glam::{Quat, Vec3};
+use glam::Vec3;
 use skald_net::share::Value;
+use std::cell::OnceCell;
 
-/// Alles, was sich an einem Ding ohne eigene Werte ändern kann. Figuren und Angehängtes ruhen nie, auch nicht die aus
-/// Teilen
+/// Alles, was sich an einem Ding ohne eigene Werte ändern kann. Figuren ruhen nie, auch nicht die aus Teilen
 #[derive(Clone, Debug, PartialEq)]
 pub struct Look {
-    at: (Vec3, Quat, Vec3),
+    at: Place,
+    tie: Tie,
     shine: (f32, f32, [f32; 4], Option<f32>),
     on: (bool, bool),
     whose: (Option<usize>, bool),
@@ -22,10 +24,11 @@ pub struct Look {
     art: Option<Art>,
 }
 impl Look {
-    fn of(e: &Entity, l: &Live, now: f64) -> Option<Self> {
+    fn of(e: &Entity, l: &Live, tie: Tie, now: f64) -> Option<Self> {
         let bones = e.sprite.as_ref().is_some_and(|s| s.rig.is_some());
-        (e.char.is_none() && !e.is_child() && !bones).then(|| Self {
-            at: (e.pos, e.rot, e.scale),
+        (e.char.is_none() && !bones).then(|| Self {
+            at: tie.place(e.world_place()),
+            tie,
             shine: (e.dissolve, e.glow, e.tint, e.light.as_ref().map(|l| l.strength())),
             on: (e.visible, is_solid(e).unwrap_or(false)),
             whose: (l.owner, l.figure),
@@ -58,18 +61,31 @@ impl Stage {
         let whose = |e: u32| self.live.get(&e).and_then(|l| l.owner);
         let sees: Vec<(usize, usize)> = figures.iter().filter_map(|(k, e)| Some((*k, whose(*e)?))).collect();
         let nets: &dyn Fn(u32) -> Option<u16> = &|id| self.live.get(&id).map(|l| l.net);
-        let mut puts = vec![];
+        let zones = OnceCell::new();
+        let name = |id: u32| match nets(id) {
+            _ if id < self.first => Some(Name::Scene(id)),
+            Some(net) => Some(Name::Net(net)),
+            None => zones.get_or_init(|| zones::names(w)).get(&id).copied().map(Name::Scene),
+        };
+        let (mut puts, mut carried) = (vec![], vec![]);
         for (ent, l) in &self.live {
             let (Some(e), Some(t)) = (w.get(*ent), self.shelf.get(l.net)) else { continue };
             let (plan, sort) = (&self.rules.plans[l.sort], &self.rules.sorts[l.sort]);
-            let look = Look::of(e, l, self.secs);
+            let link = w.tree.link(*ent);
+            let follows = link.parent.is_some() && w.hung(*ent).is_some();
+            let tie = Tie::of((link, follows), self.homes.get(ent).copied(), name);
+            let look = Look::of(e, l, tie, self.secs);
             let same = look.is_some() && look == l.rest.look;
             // Wer zu einer Gruppe gehört, kann sich ändern, ohne dass sich hier etwas tut
             if same && l.rest.calm && !l.rest.new && sort.whom == Whom::All {
+                if e.pos != l.last {
+                    self.shelf.place(l.net, e.pos, u64::MAX, l.owner);
+                    carried.push((*ent, e.pos));
+                }
                 continue;
             }
             let way = e.pos - l.last;
-            let leap = way.length() > (JUMP * dt).max(1.0);
+            let leap = !tie.follows() && way.length() > (JUMP * dt).max(1.0);
             let vel = if leap { Vec3::ZERO } else { way / dt };
             let count = (l.leap + leap as u8) % 16;
             let mut c = t.now().to_vec();
@@ -80,10 +96,9 @@ impl Stage {
             c[plan.fields[0].at] = l.owner.map_or(0, |k| k as i32 + 1);
             c[plan.fields[1].at] = l.figure as i32;
             puts.push((*ent, e.pos, count, Rest { look, calm: same, new: false }));
-            let link = w.hung(*ent);
             for f in F::ALL {
                 let Some(k) = sort.parts[f as usize] else { continue };
-                if let Some(v) = value(f, e, link, (vel, count), self.secs, nets) {
+                if let Some(v) = value(f, e, &tie, (vel, count), self.secs, nets) {
                     // Ein Wert der Engine passt immer in sein Feld
                     let f = &plan.fields[k];
                     let _ = f.kind.pack(&v, &mut self.shelf.texts, &mut c[f.span()]);
@@ -108,6 +123,11 @@ impl Stage {
             };
             self.shelf.put(l.net, &c);
             self.shelf.place(l.net, e.pos, who, l.owner);
+        }
+        for (ent, pos) in carried {
+            if let Some(l) = self.live.get_mut(&ent) {
+                l.last = pos;
+            }
         }
         for (ent, pos, count, rest) in puts {
             if let Some(l) = self.live.get_mut(&ent) {

@@ -31,6 +31,7 @@ impl Reel {
         let lay = lay(e);
         if let Some(t) = self.things.get_mut(&e.id) {
             t.keys.add(now, lay);
+            t.on = e.parent().unwrap_or(0);
             return;
         }
         let (born, turned) = (e.id >= self.first, shown.is_some_and(|s| s != lay.visible));

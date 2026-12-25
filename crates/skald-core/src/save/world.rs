@@ -7,7 +7,7 @@ use super::{
     line::{JOINTS, Line},
     room::{Space, VOLUMES},
     shot::Noted,
-    thing::{Thing, hold},
+    thing::Thing,
     tune::Tunes,
 };
 use crate::{
@@ -59,7 +59,7 @@ impl World {
                 self.get_mut(*id).unwrap().saved = None;
             }
         }
-        let of = |(id, key): (u32, String)| self.get(id).map(|e| (id, key, Thing::of(e)));
+        let of = |(id, key): (u32, String)| self.get(id).map(|e| (id, key, self.thing(e)));
         let list: Vec<_> = born.into_iter().filter_map(of).collect();
         self.memory.base.insert(place.into(), list);
         if place == self.scene_name {
@@ -79,19 +79,17 @@ impl World {
         let mut keys: HashMap<u32, &str> = base.iter().map(|(id, k, _)| (*id, &k[..])).collect();
         keys.extend(made.iter().map(|(k, e, _)| (e.id, &k[..])));
         // Am Träger zählt nur die Lage zu ihm. Er kann auch aus der Szene oder einer anderen Zone sein
-        let on = |e: &Entity, m: &mut Map<String, Value>| {
+        let key = |id: u32| keys.get(&id).copied().or_else(|| Some(&self.base(id)?.1.1[..]));
+        let since = |e: &Entity, was: &Thing| {
+            let now = self.thing(e);
+            let mut m = now.since(was);
             if let Some(on) = e.char.as_ref().and_then(|c| c.mount).filter(|m| m.chair.is_none() && m.rate > 0.0)
-                && let Some(by) = keys.get(&on.on).copied().or_else(|| Some(&self.base(on.on)?.1.1[..]))
+                && let Some(by) = key(on.on)
             {
                 m.insert("rides".into(), json!(by));
             }
-            if let Some(l) = self.hung(e.id)
-                && let Some(on) = l.parent
-                && let Some(by) = keys.get(&on).copied().or_else(|| Some(&self.base(on)?.1.1[..]))
-            {
-                m.retain(|k, _| k != "pos" && k != "rot");
-                m.insert("held".into(), hold(&l, by));
-            }
+            self.note_link((&now, was), key, &mut m);
+            m
         };
         let Noted { mut out, made: mut new } = Noted::default();
         for (id, k, was) in base {
@@ -99,8 +97,7 @@ impl World {
                 out.insert(k.clone(), json!({"gone": true}));
                 continue;
             };
-            let mut m = Thing::of(e).since(was);
-            on(e, &mut m);
+            let mut m = since(e, was);
             self.note_broken(*id, &mut m);
             self.note_burnt(*id, &mut m);
             self.note_effect(*id, &mut m);
@@ -111,8 +108,7 @@ impl World {
             }
         }
         for (k, e, s) in &made {
-            let mut m = Thing::of(e).since(&s.1);
-            on(e, &mut m);
+            let mut m = since(e, &s.1);
             self.note_broken(e.id, &mut m);
             self.note_burnt(e.id, &mut m);
             self.note_effect(e.id, &mut m);
@@ -267,11 +263,10 @@ impl World {
     }
     /// Vom Skript erzeugt mit `save = true`: kommt mit der Beschreibung in den Spielstand
     pub(crate) fn remember_spawned(&mut self, id: u32, d: &EntityDesc) {
-        if d.save
-            && let Some(e) = self.get_mut(id)
-        {
+        if let Some(e) = self.get(id).filter(|_| d.save) {
             let d = EntityDesc { ground: false, pos: e.pos, ..d.clone() };
-            e.saved = Some(Arc::new((d, Thing::of(e))));
+            let saved = Some(Arc::new((d, self.thing(e))));
+            self.get_mut(id).unwrap().saved = saved;
         }
     }
 }

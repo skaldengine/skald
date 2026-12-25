@@ -1,12 +1,14 @@
 //! Nach dem Laden: Dinge einer Szene oder Zone so hinstellen, wie der Spielstand sie beschreibt.
 use super::{
     flat::{LINKS, MAPS},
+    hang::{Entry, left_out},
     line::JOINTS,
     room::VOLUMES,
-    thing::{held, put_on},
+    thing::put_on,
 };
 use crate::{scene::EntityDesc, world::World};
-use serde_json::{Map, Value};
+use glam::Vec3;
+use serde_json::Value;
 use std::collections::HashMap;
 
 impl World {
@@ -31,30 +33,47 @@ impl World {
         if let Some(v) = saved.get(VOLUMES) {
             self.put_volumes(place, v);
         }
+        let mut known = self.carriers(&saved, &ids);
+        let lost = left_out(&saved, &known);
         // Zuerst alles, was fehlt: Es kann etwas anderes tragen
         for (k, d) in saved.iter().filter_map(|(k, v)| Some((k, v.get("new")?))) {
             if !ids.contains_key(k)
+                && !lost.contains(&k[..])
                 && let Some(id) = self.revive(d)
             {
                 ids.insert(k.clone(), id);
+                known.insert(k, id);
             }
         }
-        let (mut gone, mut riders) = (vec![], vec![]);
+        let (mut gone, mut todo) = (vec![], vec![]);
         for (k, v) in saved.iter().filter(|s| ![MAPS, LINKS, JOINTS, VOLUMES].contains(&&s.0[..])) {
             // Steht nicht mehr in der Szene, das Spiel ist neuer als der Spielstand
             let (Some(m), Some(id)) = (v.as_object(), ids.get(k).copied()) else { continue };
             if m.contains_key("gone") {
                 gone.push(id);
             } else {
-                self.put_back(id, m, &ids);
-                riders.extend(m.get("rides").and_then(Value::as_str).map(|on| (id, on)));
+                todo.push((id, &k[..], m));
+            }
+        }
+        let wants = self.wanted(&todo, &known);
+        self.unhang(&wants);
+        let had: Vec<(bool, Vec3)> = todo.iter().map(|(id, _, m)| self.put_values(*id, m)).collect();
+        self.hang_again(&wants);
+        self.settle();
+        for ((id, _, m), had) in todo.iter().zip(had) {
+            self.put_back(*id, m, had);
+        }
+        for (id, _, m) in &todo {
+            if let Some(on) = m.get("active").and_then(Value::as_bool)
+                && let Err(e) = self.activate(*id, on)
+            {
+                log::warn!("save: {e:#}");
             }
         }
         // Wer ritt, sitzt gleich wieder oben, sobald auch sein Tier steht
-        for (id, on) in riders {
-            let far = || self.memory.base.values().flatten().find(|b| b.1 == on).map(|b| b.0);
-            if let Some(on) = ids.get(on).copied().or_else(far)
-                && let Err(e) = self.mount(id, on, 0.0)
+        for (id, on) in todo.iter().filter_map(|(id, _, m)| Some((*id, m.get("rides")?.as_str()?))) {
+            if let Some(on) = known.get(on)
+                && let Err(e) = self.mount(id, *on, 0.0)
             {
                 log::warn!("save: {e:#}");
             }
@@ -69,7 +88,7 @@ impl World {
         let d: EntityDesc = serde_json::from_value(d.clone()).ok()?;
         self.spawn(&d).inspect_err(|e| log::warn!("a saved entity cannot be placed: {e:#}")).ok()
     }
-    fn put_back(&mut self, id: u32, m: &Map<String, Value>, ids: &HashMap<String, u32>) {
+    fn put_values(&mut self, id: u32, m: &Entry) -> (bool, Vec3) {
         if let Some(n) = m.get("model").and_then(Value::as_str)
             && let Err(e) = self.set_model(id, n)
         {
@@ -86,24 +105,15 @@ impl World {
         if let Some(b) = m.get("body") {
             self.regain_body(id, b);
         }
-        let known = |k: &str| {
-            let mut all = self.memory.base.values().flatten();
-            ids.get(k).copied().or_else(|| Some(all.find(|b| b.1 == k)?.0))
-        };
-        let on_it = m.get("held").map(|h| held(h, known)).or(m.contains_key("free").then_some(None));
-        if matches!(on_it, Some(None)) {
-            self.let_go(id);
-        }
-        let Some(e) = self.get_mut(id) else { return };
-        let (loose, boat) = (e.body.as_ref().is_some_and(|b| b.mass > 0.0), e.boat.is_some());
-        let resized = m.contains_key("scale");
+        let Some(e) = self.get_mut(id) else { return (on, Vec3::ONE) };
+        let size = e.scale;
         put_on(e, m);
-        let flat = e.body2.is_some();
-        if let Some(Some(l)) = on_it
-            && let Err(e) = self.hang_below(id, l.parent, l.local, l.socket)
-        {
-            log::warn!("save: {e:#}");
-        }
+        (on, size)
+    }
+    fn put_back(&mut self, id: u32, m: &Entry, (on, size): (bool, Vec3)) {
+        let Some(e) = self.get(id) else { return };
+        let (loose, boat) = (e.body.as_ref().is_some_and(|b| b.mass > 0.0), e.boat.is_some());
+        let (resized, flat) = (e.scale != size, e.body2.is_some());
         if flat {
             let on = m.get("solid").and_then(Value::as_bool).unwrap_or(true);
             self.body_on(id, on);

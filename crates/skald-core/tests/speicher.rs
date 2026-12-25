@@ -104,3 +104,42 @@ fn going_back_in_time_finds_the_same_store() {
     let back = g.resimulate(&a, 6, Duration::MAX).unwrap();
     assert_eq!(back.world.borrow().store, then);
 }
+#[test]
+fn what_a_script_made_below_a_parent_hangs_there_after_loading() {
+    let (a, mut g) = world("baum", "");
+    g.eval(
+        "for _, n in { 'leaf', 'twig' } do world:spawn({ name = n, pos = v3(3, 0, 0), save = true }) end
+        world:spawn({ name = 'ghost', pos = v3(5, 0, 0) })
+        world:spawn({ name = 'flag', pos = v3(5, 2, 0), save = true })",
+    )
+    .unwrap();
+    {
+        let mut w = g.world.borrow_mut();
+        for (child, up) in [("leaf", "twig"), ("twig", "tor"), ("flag", "ghost")] {
+            let (child, up) = (w.find(child), w.find(up));
+            w.hang_in_place(child.unwrap(), up).unwrap();
+        }
+    }
+    g.eval("world:find('tor').pos += UP").unwrap();
+    run(&mut g, &a, 2);
+    let look = |g: &Game| {
+        let w = g.world.borrow();
+        ["tor", "twig", "leaf", "flag"].map(|n| {
+            let e = w.get(w.find(n).unwrap()).unwrap();
+            let up = e.parent().and_then(|up| w.get(up)).map(|e| e.name.clone());
+            (up, (e.pos * 100.0).round().as_ivec3().to_array())
+        })
+    };
+    let mut then = look(&g);
+    assert_eq!((then[1].0.as_deref(), then[2].0.as_deref()), (Some("tor"), Some("twig")));
+    assert_eq!((then[2].1, then[3].1), ([300, 100, 0], [500, 200, 0]));
+    then[3].0 = None;
+    for _ in 0..2 {
+        let store = g.world.borrow_mut().kept(true);
+        g = Game::new(&a, "s", store).unwrap();
+        assert!(g.world.borrow().find("ghost").is_none());
+        assert_eq!(look(&g), then);
+        run(&mut g, &a, 2);
+        assert_eq!(look(&g), then);
+    }
+}
