@@ -90,7 +90,7 @@ fn two_games_can_load_the_same_package_at_once() {
         let running = others.map(|game| s.spawn(move || run(dir, game, "package.fetch", json!({}))));
         running.into_iter().map(|t| t.join().unwrap()).collect()
     });
-    assert!(all.iter().all(Result::is_ok), "{all:?}");
+    assert!(all.iter().all(|r| r.is_ok()), "{all:?}");
     assert!(kept(&b).1);
     let names = fs::read_dir(dir.join("store")).unwrap().flatten().map(|e| e.file_name());
     assert_eq!(names.filter(|n| !n.to_string_lossy().starts_with('.')).count(), 1);
