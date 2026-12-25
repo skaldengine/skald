@@ -124,7 +124,7 @@ void fsr_accumulate(uint3 id: SV_DispatchThreadID, uint3 tile: SV_GroupID, uint 
     // Dünne Linien halten: h.a zählt, wie lange der Punkt schon als Linie gilt
     float loss = max(m.z, max(m.x, m.y));
     float hold = max(0, h.a - loss * 2), keep = saturate(hold - 1);
-    hold = min(hold + RW[pc.dst[1]][px].x * (1 - m.x), 2);
+    hold = min(hold + rw_load(pc.dst[1], px).x * (1 - m.x), 2);
     hold = max(0, hold - .1 / pc.i->phases * (1 - loss));
     if (!inside(uv - mv)) hold = 0;
 

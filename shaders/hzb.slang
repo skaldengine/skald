@@ -24,7 +24,8 @@ void hzb(uint3 id: SV_DispatchThreadID) {
     } else {
         int2 p = int2(id.xy) * 2;
         z = min(
-            min(RW[hz.src][p].x, RW[hz.src][p + int2(1, 0)].x), min(RW[hz.src][p + int2(0, 1)].x, RW[hz.src][p + 1].x));
+            min(rw_load(hz.src, p).x, rw_load(hz.src, p + int2(1, 0)).x),
+            min(rw_load(hz.src, p + int2(0, 1)).x, rw_load(hz.src, p + 1).x));
     }
     RW[hz.dst][id.xy] = z;
 }

@@ -48,6 +48,6 @@ void hair_shade(uint3 id: SV_DispatchThreadID) {
         k *= through(h, p, glow);
     }
     if (k > .998) return;
-    float4 lit = RW[pc.sun_light][id.xy];
+    float4 lit = rw_load(pc.sun_light, id.xy);
     RW[pc.sun_light][id.xy] = float4(lit.x * k, lit.yzw);
 }
