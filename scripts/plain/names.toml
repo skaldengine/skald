@@ -420,6 +420,7 @@ hieb = "swing"
 [paths]
 "crates/skald-core/tests/anzeige.rs" = "crates/skald-core/tests/display.rs"
 "crates/skald-core/tests/auto.rs" = "crates/skald-core/tests/pit_stop.rs"
+"crates/skald-core/tests/spiegel.rs" = "crates/skald-core/tests/mirror.rs"
 "crates/skald-core/tests/bausteine.rs" = "crates/skald-core/tests/blocks.rs"
 "crates/skald-core/tests/begleiter.rs" = "crates/skald-core/tests/companion.rs"
 "crates/skald-core/tests/beute.rs" = "crates/skald-core/tests/loot.rs"
