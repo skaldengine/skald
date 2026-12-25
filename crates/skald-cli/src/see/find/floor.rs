@@ -35,7 +35,8 @@ pub fn floor(g: &Ground, walk: &Walk, far: f32) -> Vec<Finding> {
         let Some(e) = g.w.get(id) else { continue };
         // Lose Teile rollen weg, was eine Figur trägt, geht mit
         let least = if e.body.is_some() { LEAST.max(foot(id) * 0.5) } else { LEAST };
-        if m2(n) >= least && e.char.is_none() && !e.is_child() && e.body.as_ref().is_none_or(|b| b.mass <= 0.0) {
+        if m2(n) >= least && e.char.is_none() && !g.w.is_carried(e.id) && e.body.as_ref().is_none_or(|b| b.mass <= 0.0)
+        {
             out.push(
                 Finding::new("no_collider", e, m2(n), least, format!("characters walk through {:.1} m² of it", m2(n)))
                     .at(p)

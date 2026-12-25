@@ -21,7 +21,7 @@ fn state(d: &mut Dev, s: &mut Session, _: &Args) -> Result<Value> {
     let w = s.e.game.world.borrow();
     let n = w.log.len().saturating_sub(12);
     Ok(json!({
-        "game": s.e.a.info.title, "scene": w.scene_name, "time": w.time,
+        "game": s.e.a.info.title, "scene": w.scene_name, "time": w.seconds(),
         "frames": s.e.game.replay.frames.len(), "paused": s.paused, "bot": s.e.game.bot,
         "error": s.error, "file_error": s.banner,
         "fps": if m[0] > 0.0 { r2(1000.0 / m[0]) } else { 0.0 },

@@ -12,15 +12,24 @@ pub fn warnings(all: &[CardInfo], best: Option<&CardInfo>) -> Vec<String> {
              RTX 20, RX 6000, Arc A or newer, with a current driver. 2D games also run on GTX 900 and RX 400"
                 .into(),
         );
-        for c in all.iter().filter(|c| !c.lacks_2d.is_empty()) {
-            w.push(format!("{} lacks {}", c.name, missing_words(&c.lacks_2d)));
+        for c in all.iter().filter(|c| !c.lacks.base.is_empty()) {
+            w.push(format!("{} lacks {}", c.name, missing_words(&c.lacks.base)));
         }
         return w;
     };
-    if !best.lacks.is_empty() {
-        w.push(format!("{} runs 2D games only. For 3D it lacks {}", best.name, missing_words(&best.lacks)));
+    if best.plays.is_some() {
+        w.push(format!("SKALD_AS is set, so this is {}: remove that variable to use the real card", best.name));
     }
-    if best.vram < MEMORY && best.lacks.is_empty() {
+    let lacks = best.lacks.all();
+    if !lacks.is_empty() {
+        w.push(format!(
+            "{} runs 2D games only, because for 3D it lacks {}: update the graphics driver, and if that does not help, \
+             3D games need an RTX 20, RX 6000, Arc A or newer",
+            best.name,
+            missing_words(&lacks)
+        ));
+    }
+    if best.vram < MEMORY && lacks.is_empty() {
         w.push(format!(
             "{} has {} MB of graphics memory, large scenes want 6 GB or more. Textures will be coarser",
             best.name,
@@ -40,18 +49,21 @@ pub fn warnings(all: &[CardInfo], best: Option<&CardInfo>) -> Vec<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use skald_gpu::Lacks;
     fn card(name: &str, vram: u64, lacks: &[&str]) -> CardInfo {
         CardInfo {
             name: name.into(),
             used: false,
-            kind: "discrete",
+            kind: "discrete".into(),
             vendor: 0,
             device: 0,
             driver: String::new(),
             vulkan: "1.3.0".into(),
             vram,
-            lacks: lacks.iter().map(|s| s.to_string()).collect(),
-            lacks_2d: lacks.iter().map(|s| s.to_string()).collect(),
+            lacks: Lacks { base: lacks.iter().map(|s| s.to_string()).collect(), ..Default::default() },
+            plays: None,
+            heaps: vec![],
+            formats: vec![],
             extensions: vec![],
             limits: vec![("max_push_constants_size", 256)],
             queues: vec![],
@@ -66,5 +78,11 @@ mod tests {
         assert!(warnings(&good, good.first()).is_empty());
         let small = [card("Small", 4 << 30, &[])];
         assert!(warnings(&small, small.first())[0].contains("4096 MB"));
+        let mut flat = card("Flat", 8 << 30, &[]);
+        flat.lacks.rays = vec!["VK_KHR_ray_query".into()];
+        let w = warnings(&[], Some(&flat));
+        assert!(w.len() == 1 && w[0].contains("for 3D it lacks ray queries: update the graphics driver"), "{w:?}");
+        let played = CardInfo { plays: Some("a report".into()), ..card("Old (played by New)", 8 << 30, &[]) };
+        assert!(warnings(&[], Some(&played))[0].contains("SKALD_AS is set"));
     }
 }

@@ -55,8 +55,23 @@ impl World {
         if a == b {
             bail!("a joint cannot connect '{}' with itself", d.a);
         }
+        let mut d = std::borrow::Cow::Borrowed(d);
+        let (mut a, mut b) = (a, b);
+        if let Some((end, by)) = self.grip(a) {
+            let d = d.to_mut();
+            (a, d.at, d.axis) = (end, by.pos + by.rot * d.at, by.rot * d.axis);
+        }
+        if let Some((end, by)) = self.grip(b) {
+            b = end;
+            if let Some(to) = d.to {
+                d.to_mut().to = Some(by.pos + by.rot * to);
+            }
+        }
+        if a == b {
+            bail!("the joint connects '{}' with '{}', which are one body already", d.a, d.b);
+        }
         let gone = "the entity no longer exists";
         let (pa, pb) = (self.end_at(a).context(gone)?, self.end_at(b).context(gone)?);
-        Ok(self.phys.join(d, a, pa, b, pb))
+        Ok(self.phys.join(&d, a, pa, b, pb))
     }
 }

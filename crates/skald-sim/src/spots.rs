@@ -25,7 +25,8 @@ impl Spots {
     pub fn build_from(&mut self, live: &[u32], x: &[f32], z: &[f32], cell: f32) {
         let mut lo = Vec2::splat(f32::MAX);
         let mut hi = Vec2::splat(f32::MIN);
-        for r in (0..live.len()).filter(|r| live[*r] != 0) {
+        let here = |r: usize| live[r] != 0 && x[r].is_finite() && z[r].is_finite();
+        for r in (0..live.len()).filter(|r| here(*r)) {
             let p = Vec2::new(x[r], z[r]);
             (lo, hi) = (lo.min(p), hi.max(p));
         }
@@ -48,7 +49,7 @@ impl Spots {
             (p.y as i32 * self.w + p.x as i32) as u32
         };
         let own: Vec<u32> = gather(live.len(), 8192, |some, out| {
-            out.extend(some.map(|r| if live[r] != 0 { cell_of(r) } else { u32::MAX }));
+            out.extend(some.map(|r| if here(r) { cell_of(r) } else { u32::MAX }));
         });
         own.iter().filter(|c| **c != u32::MAX).for_each(|c| self.start[*c as usize + 1] += 1);
         for i in 0..n {
@@ -113,6 +114,20 @@ impl Spots {
 mod tests {
     use super::*;
     use crate::chance::Dice;
+    #[test]
+    fn who_stands_nowhere_does_not_stop_the_others_from_being_found() {
+        let mut t = Table::new("t");
+        for (x, z) in [(1.0, 2.0), (f32::NAN, 0.0), (0.0, f32::INFINITY), (3.0, f32::NAN), (4.0, 2.0)] {
+            let r = t.spawn().unwrap().row();
+            (t.f_mut(X)[r], t.f_mut(Z)[r]) = (x, z);
+        }
+        let mut s = Spots::default();
+        s.build(&t, 4.0);
+        let mut got = vec![];
+        s.each(Vec2::new(2.0, 2.0), 5.0, |k, _, _| got.push(k));
+        got.sort();
+        assert_eq!((got, s.nearest(Vec2::new(5.0, 2.0), 9.0, |_| true)), (vec![0, 4], Some((4, 1.0))));
+    }
     #[test]
     fn finds_what_a_plain_search_finds() {
         let mut t = Table::new("t");

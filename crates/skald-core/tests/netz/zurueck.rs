@@ -2,7 +2,7 @@
 use super::{Member, Party, SCENE, hilfe, opts, run, say, world_of};
 use skald_core::{script::Game, world::Goto};
 
-const NET: &str = r#"
+pub(super) const NET: &str = r#"
 model = "rollback"
 players = 4
 [thing.held]
@@ -19,7 +19,7 @@ args = ["text 20"]
 args = ["text"]
 "#;
 /// Zufall, Tabellen, Variablen in Funktionen, Physik, Entstehen und Vergehen: alles muss zurückkönnen
-const SCRIPT: &str = r#"
+pub(super) const SCRIPT: &str = r#"
 net = require("skald/net")
 log = {}
 local thrown = 0

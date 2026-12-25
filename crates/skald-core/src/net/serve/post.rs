@@ -26,7 +26,7 @@ impl Net {
             News::Joined { seat: k, again } => {
                 let name = s.door.name(k).unwrap_or("Player").to_string();
                 if !again {
-                    s.seats[k] = Seat::default();
+                    s.seats[k] = Seat { purse: vec![1.0; self.rules.messages.len()], ..Seat::default() };
                     self.players[k] = Some(Player { here: false, ..Player::new(&name) });
                     self.greet(k);
                 }
@@ -147,11 +147,11 @@ impl Net {
             // Noch aus der vorigen Szene, hier kennt ihn niemand. Oder er soll nur zusehen
             return;
         }
-        if seat.purse[message] < 1.0 {
+        let Some(purse) = seat.purse.get_mut(message).filter(|p| **p >= 1.0) else {
             (s.refused, seat.refused) = (s.refused + 1, seat.refused + 1);
             return self.strike(k, 0.5);
-        }
-        seat.purse[message] -= 1.0;
+        };
+        *purse -= 1.0;
         seat.saw(at, self.stage.secs, 0.0);
         // Von etwas zu sprechen, das er nicht sehen darf, verriete dem Skript mehr, als er wissen kann
         let seen = |n: u16| self.stage.shelf.get(n).is_some_and(|t| (t.who & !t.veiled) >> k & 1 == 1);

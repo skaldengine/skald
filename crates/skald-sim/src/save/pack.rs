@@ -95,21 +95,23 @@ pub struct Body {
 }
 impl Body {
     pub fn unpack(b: &[u8]) -> Result<Self> {
+        if b.starts_with(OLD) {
+            let size = b.get(8..16).context(CUT)?;
+            let size = u64::from_le_bytes(size.try_into()?).min(1 << 31) as usize;
+            let all = zstd::bulk::decompress(&b[16..], size).context(DAMAGED)?;
+            return Ok(Self { all, at: 0, rows: usize::MAX });
+        }
         Self::open(b, 1 << 31)
     }
     /// Höchstens `most` Bytes: Was über eine Leitung kam, darf nicht den Speicher füllen
     pub fn open(b: &[u8], most: usize) -> Result<Self> {
-        ensure!(b.len() > 16 && (b.starts_with(OLD) || b.starts_with(NEW)), "this is not a saved simulation");
-        if b.starts_with(OLD) {
-            let size = u64::from_le_bytes(b[8..16].try_into()?) as usize;
-            let all = zstd::bulk::decompress(&b[16..], size.min(most)).context(DAMAGED)?;
-            return Ok(Self { all, at: 0, rows: usize::MAX });
-        }
+        ensure!(b.len() > 16 && b.starts_with(NEW), "this is not a saved simulation");
         let number = |b: &[u8]| u32::from_le_bytes([b[0], b[1], b[2], b[3]]) as usize;
         let mut at = 12 + number(&b[8..12]) * 8;
         let mut loads = vec![];
         for e in b.get(12..at).context(CUT)?.chunks_exact(8) {
             let (raw, size) = (number(e), number(&e[4..]));
+            ensure!(raw <= LOAD + ROWS * 4, DAMAGED);
             loads.push((b.get(at..at + size).context(CUT)?, raw));
             at += size;
         }
@@ -119,10 +121,7 @@ impl Body {
             let one = |(z, raw): &(&[u8], usize)| zstd::bulk::decompress(z, *raw).ok().filter(|v| v.len() == *raw);
             out.extend(loads[some].iter().map(one));
         });
-        let mut all = Vec::with_capacity(size);
-        for p in parts {
-            all.extend(p.context(DAMAGED)?);
-        }
+        let all = parts.into_iter().collect::<Option<Vec<_>>>().context(DAMAGED)?.concat();
         Ok(Self { all, at: 0, rows: ROWS })
     }
     pub fn text(&mut self, n: usize) -> Result<&[u8]> {
