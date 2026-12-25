@@ -28,6 +28,11 @@ impl Editor {
     }
     /// Der Dateiwächter hat etwas gemeldet: Fremdes übernehmen, markieren und davon erzählen
     pub fn disk_changed(&mut self) {
+        self.projects.versions.again();
+        if self.projects.versions.holds() {
+            self.sync.outside = true;
+            return;
+        }
         self.library.again();
         self.sync.outside = self.docs.p.is_open();
         if self.sync.outside {

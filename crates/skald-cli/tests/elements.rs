@@ -28,6 +28,8 @@ impl Project {
         let mut c = Command::new(env!("CARGO_BIN_EXE_skald"));
         c.current_dir(&self.0)
             .env("SKALD_HOME", home)
+            .env("GIT_CONFIG_GLOBAL", if cfg!(windows) { "NUL" } else { "/dev/null" })
+            .env("GIT_CONFIG_NOSYSTEM", "1")
             .args(["edit", "--no-gpu", "--script"])
             .arg(steps(file))
             .args(more);
@@ -75,6 +77,10 @@ fn playing_leaves_the_scene_as_it_was() {
 #[test]
 fn a_click_in_the_picture_selects_what_is_there() {
     Project::cellar("pick").run("pick.json", &[]);
+}
+#[test]
+fn a_game_is_kept_changed_and_brought_back() {
+    Project::cellar("versions").run("versions.json", &[]);
 }
 #[test]
 fn everything_is_found() {

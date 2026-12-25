@@ -515,6 +515,21 @@ If a text editor or an agent changes a file that has unsaved changes here, both 
 
 `cache/editor/` also holds the arrangement of the windows (`layout.json`), preferences (`prefs.toml`), your shortcuts (`keys.toml`), previews and the cameras of each scene. Nothing of it belongs into the repository.
 
+## Versions
+
+A version is the whole game at one moment. *Window* › *Versions* keeps them, shows what changed and goes back. Behind it is [Git](https://git-scm.com), a free program that has to be installed. You need to know nothing about it, and whoever does can use any other Git program beside it.
+
+- **Begin.** *Keep the first version* prepares the folder of the game and leaves out `cache/` and `dist/`. If Git does not know your name yet, the panel asks for it. The name stands in every version, an e-mail address does not.
+- **What changed.** Above is what differs from the last version: files that are new, changed or gone, and which objects in them. A click on a file shows the values before and after, or the lines of a script. *Take back the changes in this file* brings back only this one.
+- **Keep.** Say in a few words what you changed, then *Keep this version*. What was not saved yet is saved before.
+- **Go back.** A click on a version shows what it changed, *Go back to this version* makes the game what it was then. What you had and had not kept becomes a version first, *Before going back to …*, and going back is a new version at the top of the list. So nothing is lost, and you can go back from going back.
+
+If the game is in a larger folder with one common history, versions hold only the game and show only what concerns it. A folder inside the game that has a history of its own, a package you are working on for example, is left out, and the panel says so.
+
+It refuses to go back if that would overwrite a file that no version holds, because `.gitignore` leaves it out today. And it leaves Git alone while that is in the middle of something, joining two branches for example, or shows an old version instead of a branch.
+
+Versions stay on this computer. The panel uploads nothing and never asks for a password. To keep a copy elsewhere or to work with others use a Git program such as GitHub Desktop.
+
 ## Windows
 
 Drag a tab to dock its panel somewhere else. Right click a tab to open it in a window of its own, for example on a second monitor. Close that window and its panels return. *Window → Default layout* starts over.

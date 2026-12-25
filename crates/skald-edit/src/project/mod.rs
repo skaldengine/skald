@@ -25,6 +25,7 @@ pub use divide::{LONG, Split};
 pub use history::Changes;
 pub use named::{Named, Use, Uses};
 pub use query::{Info, Sort};
+pub(crate) use review::between;
 pub use review::{Foreign, KeyChange};
 
 use crate::{ThingId, text::Block};

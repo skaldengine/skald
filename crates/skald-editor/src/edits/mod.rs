@@ -176,6 +176,7 @@ impl Editor {
                 self.toasts.add(Tone::Bad, format!("{e:#}. What is not saved is still open here"));
             }
         }
+        self.projects.versions.again();
         let r = self.docs.keep_now();
         self.kept(r);
     }

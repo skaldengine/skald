@@ -170,7 +170,7 @@ fn card(ui: &mut Ui, cx: &mut Cx, f: &Foreign) {
     });
 }
 /// Ein Wert auf einer halben Zeile
-fn short(v: &Option<Value>) -> String {
+pub fn short(v: &Option<Value>) -> String {
     let t = match v {
         None => return "–".into(),
         Some(Value::String(s)) => s.lines().next().unwrap_or_default().to_string(),

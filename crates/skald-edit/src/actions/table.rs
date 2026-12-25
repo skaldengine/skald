@@ -1,4 +1,5 @@
 use super::{Action, Arg, Effect, Kind, history, known};
+use crate::git;
 use Effect::{Changes, Reads};
 
 const ADDRESS: &str = "An object: its path, car/*, car/**, tag:tree, model:lamp, has:light or file.toml:12";
@@ -234,4 +235,11 @@ pub static ALL: &[Action] = &[
         effect: Reads,
         run: None,
     },
+    git::STATE,
+    git::CHANGES,
+    git::HISTORY,
+    git::KEEP,
+    git::BACK,
+    git::START,
+    git::WHO,
 ];
