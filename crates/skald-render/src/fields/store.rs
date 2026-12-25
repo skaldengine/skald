@@ -84,6 +84,7 @@ pub struct Fields {
     laid: Laid,
     pub near: super::near::Near,
 }
+#[derive(Default)]
 pub struct FieldSet {
     pub at: u64,
     pub blocks: Vec<u32>,

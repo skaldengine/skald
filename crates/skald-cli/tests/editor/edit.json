@@ -13,7 +13,7 @@
   { "key": "Ctrl+Z" },
   { "wait": 10 },
   { "miss": "pedestal_2" },
-  { "key": "Ctrl+P" },
+  { "key": "Ctrl+K" },
   { "type": "top" },
   { "wait": 5 },
   { "key": "Enter" },

@@ -3,10 +3,13 @@ use super::super::{
     cells::{F, Playing, Seat, Seen, is_solid},
     rules::{From, Make},
 };
-use super::{Held, draw::draw};
+use super::{
+    Held,
+    draw::draw,
+    hang::{Hold, follow_own_place, hang, keep_sound},
+};
 use crate::{
     anim::Clip,
-    scene::object::Place,
     world::{Char, Entity, World},
 };
 use glam::Vec3;
@@ -41,11 +44,12 @@ impl Net {
             let s = Seen { mirror: &f.mirror, copy: c, span: &span, parts: &sort.parts };
             let own = mine.contains(&ent);
             let veiled = !own && c.veiled(&f.mirror.plans[c.plan], &span);
-            if self.stage.veil(w, ent, veiled) {
+            let hold = if veiled { Hold::Waits } else { hang(w, &self.stage, ent, &s) };
+            if self.stage.veil(w, ent, hold == Hold::Waits && !own) {
                 continue;
             }
+            let free = hold == Hold::Free;
             let nets = |n: u16| self.stage.nets.get(&n).copied();
-            let on = s.thing(F::On).flatten().and_then(nets);
             let look = s.look(nets);
             let clip = (!own && sort.make == Make::Figure).then(|| s.clip(f.shown / FINE)).flatten();
             let clip = clip.map(|c| c.and_then(|p| Some((w.clip(ent, &p.name).ok()?, p))));
@@ -60,15 +64,8 @@ impl Net {
             }
             let rides = sort.make == Make::Figure && Seat::put(s.seat(nets), w, ent);
             let Some(e) = w.get_mut(ent) else { continue };
-            dress(e, &s);
-            let size = e.scale;
-            match on {
-                Some(p) => fasten(w, ent, p, size, &s),
-                None if held_by(w, ent).is_some_and(|p| self.stage.live.contains_key(&p)) => w.let_go(ent),
-                None => {}
-            }
-            let Some(e) = w.get_mut(ent) else { continue };
-            if let Some(q) = s.turn().filter(|_| !own && e.char.is_none() && on.is_none()) {
+            dress(e, &s, free);
+            if let Some(q) = s.turn().filter(|_| !own && e.char.is_none() && free) {
                 e.rot = q;
             }
             if let Some(c) = &mut e.char {
@@ -88,7 +85,7 @@ impl Net {
                     c.marks.lean = lean;
                 }
             }
-            if let Some((p, v)) = at.filter(|_| !own && !rides && on.is_none()) {
+            if let Some((p, v)) = at.filter(|_| !own && !rides && free) {
                 if let Some(c) = &mut e.char {
                     let yaw = yaw.unwrap_or(c.yaw);
                     c.slip *= ease;
@@ -106,6 +103,9 @@ impl Net {
                     }
                 }
             }
+            if free && !own && sort.make != Make::Figure {
+                follow_own_place(w, ent);
+            }
             if let Some(on) = s.flag(F::Solid)
                 && w.get(ent).is_some_and(|e| e.char.is_none() && is_solid(e).is_some_and(|b| b != on))
             {
@@ -113,6 +113,7 @@ impl Net {
                 let _ = w.collider(ent, on);
             }
         }
+        keep_sound(w, &self.stage);
     }
     fn values(&mut self) {
         let mine = self.own_things();
@@ -166,29 +167,14 @@ impl Net {
         }
     }
 }
-fn held_by(w: &World, ent: u32) -> Option<u32> {
-    w.hung(ent)?.parent
-}
-fn fasten(w: &mut World, ent: u32, on: u32, scale: Vec3, s: &Seen) {
-    let size = |scale: Vec3| Place { scale, ..Place::default() };
-    let up = w.get(on).map_or(Vec3::ONE, |p| p.scale);
-    let Some(l) = s.attach(on, size(scale).seen_from(size(up)).scale) else { return w.let_go(ent) };
-    let was = w.tree.link(ent);
-    if (was.parent, was.local, was.socket) == (l.parent, l.local, l.socket) {
-        return;
-    }
-    if let Err(e) = w.hang_below(ent, l.parent, l.local, l.socket) {
-        log::debug!("{e:#}");
-    }
-}
-fn dress(e: &mut Entity, s: &Seen) {
+fn dress(e: &mut Entity, s: &Seen, free: bool) {
     if let Some(v) = s.flag(F::Shown) {
         e.visible = v;
     }
     if let Some(v) = s.number(F::Fade) {
         e.dissolve = v as f32;
     }
-    if let Some(v) = s.vector(F::Scale) {
+    if let Some(v) = s.vector(F::Scale).filter(|_| free) {
         e.scale = v;
     }
     if let Some(v) = s.number(F::Glow) {

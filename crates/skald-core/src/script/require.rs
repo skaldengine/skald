@@ -1,4 +1,9 @@
-use super::{R, code, error::bad, files::all_std, network};
+use super::{
+    R, code,
+    error::{bad, err},
+    files::all_std,
+    network,
+};
 use crate::{assets::Unsaved, files};
 use mlua::{Lua, LuaSerdeExt, Table, Value};
 use skald_packages::{Package, Packages, moved};
@@ -34,6 +39,10 @@ pub(super) fn register(lua: &Lua, packs: &Packages, unsaved: &Unsaved, seen: &Re
     let from = words(packs);
     let list = move |lua: &Lua, ()| lua.create_sequence_from(from.iter().map(String::as_str));
     g.set("_words", lua.create_function(list)?)?;
+    let own = packs.clone();
+    let replaces =
+        move |_: &Lua, (kind, name, by): (String, String, String)| own.may_replace(&kind, &name, &by).map_err(err);
+    g.set("_replaces", lua.create_function(replaces)?)?;
     let (dir, new, read) = (packs.clone(), unsaved.clone(), seen.clone());
     g.set("data", lua.create_function(move |lua, n: String| data(lua, &n, &dir, &new, &read))?)
 }

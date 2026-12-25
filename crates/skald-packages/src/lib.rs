@@ -9,6 +9,7 @@ pub mod lock;
 pub mod manifest;
 pub mod moved;
 mod places;
+mod replaces;
 pub mod source;
 pub mod sum;
 mod tree;

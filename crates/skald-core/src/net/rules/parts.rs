@@ -31,11 +31,10 @@ fn labels<'a>(
     things.chain(states).chain(message.keys().map(|k| format!("[message.{k}]")))
 }
 
-pub(super) fn add(desc: &mut NetDesc, packs: &Packages) -> Result<String> {
+pub(super) fn add(desc: &mut NetDesc, packs: &Packages) -> Result<()> {
     let wanted: BTreeSet<String> = std::mem::take(&mut desc.with).into_iter().collect();
     let own: BTreeSet<String> = labels(&desc.thing, &desc.state, &desc.message).collect();
     let mut brought: BTreeMap<String, &str> = BTreeMap::new();
-    let mut texts = String::new();
     for name in &wanted {
         let (at, text) = find(name, packs)?;
         let wrong = || format!("error in {at}, which holds only [thing.…], [state] and [message.…]");
@@ -65,9 +64,8 @@ pub(super) fn add(desc: &mut NetDesc, packs: &Packages) -> Result<String> {
         part.message.into_iter().for_each(|(k, v)| {
             desc.message.entry(k).or_insert(v);
         });
-        texts.push_str(&text.replace('\r', ""));
     }
-    Ok(texts)
+    Ok(())
 }
 fn find(name: &str, packs: &Packages) -> Result<(String, String)> {
     let rel = format!("net/{name}.toml");
@@ -92,6 +90,9 @@ fn find(name: &str, packs: &Packages) -> Result<(String, String)> {
             p.info.name,
             p.dir.join("package.toml").display()
         );
+        if OF_ENGINE.iter().any(|part| part.0 == name) {
+            packs.may_replace("net", name, &p.info.name).context("with")?;
+        }
         let at = files::within(&p.dir, &rel)?;
         return Ok((at.display().to_string(), files::read_to_string(&at)?));
     }

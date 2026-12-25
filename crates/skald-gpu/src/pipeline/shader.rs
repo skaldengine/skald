@@ -1,4 +1,4 @@
-use super::{OWN, PipeDesc, Pipelines, ShaderPaths, needs::reads_without_format};
+use super::{OWN, PipeDesc, Pipelines, ShaderPaths, needs::refused};
 use anyhow::{Context, Result, anyhow, ensure};
 use ash::vk;
 use rayon::prelude::*;
@@ -138,12 +138,9 @@ impl ShaderPaths {
                 String::from_utf8_lossy(&r.stderr)
             ));
         }
-        if reads_without_format(&std::fs::read(&tmp)?) {
+        if let Some(why) = refused(&std::fs::read(&tmp)?) {
             std::fs::remove_file(&tmp).ok();
-            return Err(anyhow!(
-                "{file} [{entry}]\nIt reads a storage image without stating its format, which older graphics cards \
-                 cannot do. Declare the image as WTexture2D and read it with rw_load()."
-            ));
+            return Err(anyhow!("{file} [{entry}]\n{why}"));
         }
         if let Err(e) = std::fs::rename(&tmp, out) {
             std::fs::remove_file(&tmp).ok();

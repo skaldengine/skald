@@ -135,6 +135,7 @@ pub(super) fn things<'t>(
 }
 fn take(f: &File, mut i: Item, out: &mut SceneDesc, pre: &mut Prefabs) -> Result<()> {
     match i.origin.kind {
+        ThingKind::Object => bail!("{}: this Skald does not read [[object]] yet, write [[entity]]", i.origin),
         ThingKind::Entity => {
             let origin = i.origin.clone();
             out.entity.push(EntityDesc { origin: Some(Arc::new(origin)), ..i.typed(f)? });
