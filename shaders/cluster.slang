@@ -6,7 +6,7 @@ static const uint ROOT = 0x80000000;
 
 struct Slab {
     Cluster c;
-    uint* data;
+    MeshRef<uint> data;
     float grown;
 };
 struct Point {
@@ -26,7 +26,7 @@ uint thing_at(uint2* visible, uint n) {
     return thing_of(visible[(n - 1) >> 7]);
 }
 
-Cluster cluster_at(uint* d, uint block, uint nr) {
+Cluster cluster_at(MeshRef<uint> d, uint block, uint nr) {
     uint at = block + nr * 20;
     Cluster c;
     c.sphere = asfloat(uint4(d[at], d[at + 1], d[at + 2], d[at + 3]));
@@ -42,31 +42,31 @@ Cluster cluster_at(uint* d, uint block, uint nr) {
     c.grow = d[at + 19];
     return c;
 }
-Slab slab(Frame* f, Mesh* m, uint id) {
+Slab slab(Scene f, MeshView m, uint id) {
     Slab s;
     s.grown = 0;
     if ((id & ROOT) != 0) {
-        s.c = m->clusters[id & ~ROOT];
-        s.data = m->data;
+        s.c = m.clusters[id & ~ROOT];
+        s.data = m.data;
     } else {
         uint slot = id >> 8;
-        s.data = f->pages->chunks[slot >> 9];
+        s.data = pages(f).chunks[slot >> 9];
         s.c = cluster_at(s.data, (slot & 511) * 32768, id & 255);
     }
     return s;
 }
-Slab slab_drawn(Frame* f, Mesh* m, uint2 v) {
+Slab slab_drawn(Scene f, MeshView m, uint2 v) {
     Slab s = slab(f, m, v.y);
     if (s.c.grow != 0) s.grown = float(level_of(v)) / 255;
     return s;
 }
-uint figure_vertex(Mesh* m, Cluster c, uint k) { return m->cverts[c.vert_off + k]; }
+uint figure_vertex(MeshView m, Cluster c, uint k) { return m.cverts[c.vert_off + k]; }
 
-float3 corner_pos(Mesh* m, uint2 p) {
+float3 corner_pos(MeshView m, uint2 p) {
     int3 q = int3(p.x & 0x1fffff, (p.x >> 21 | p.y << 11) & 0x1fffff, p.y >> 10 & 0x1fffff);
-    return float3(q + m->grid_min) * m->grid;
+    return float3(q + m.grid_min) * m.grid;
 }
-MeshCorner corner_at(uint* d, uint at, uint k) {
+MeshCorner corner_at(MeshRef<uint> d, uint at, uint k) {
     at += k * 5;
     MeshCorner c;
     c.pos = uint2(d[at], d[at + 1]);
@@ -76,24 +76,24 @@ MeshCorner corner_at(uint* d, uint at, uint k) {
     return c;
 }
 float2 corner_uv(float4 range, uint uv) { return range.xy + float2(uv & 0xffff, uv >> 16) * range.zw; }
-float3 slab_pos(Mesh* m, Slab s, uint k, out uint color) {
-    if (m->verts != nullptr) {
-        Vertex* v = m->verts + figure_vertex(m, s.c, k);
-        color = v->color;
-        return v->pos;
+float3 slab_pos(MeshView m, Slab s, uint k, out uint color) {
+    if (given(m.verts)) {
+        VertexView v = view(m.verts, figure_vertex(m, s.c, k));
+        color = v.color;
+        return v.pos;
     }
     MeshCorner c = corner_at(s.data, s.c.vert_off, k);
     color = c.color;
     return corner_pos(m, c.pos);
 }
-float2 slab_uv(Mesh* m, Slab s, uint k) {
-    if (m->verts != nullptr) return m->verts[figure_vertex(m, s.c, k)].uv;
+float2 slab_uv(MeshView m, Slab s, uint k) {
+    if (given(m.verts)) return m.verts[figure_vertex(m, s.c, k)].uv;
     return corner_uv(s.c.uv, corner_at(s.data, s.c.vert_off, k).uv);
 }
-uint3 slab_tri(Mesh* m, Slab s, uint t) {
+uint3 slab_tri(MeshView m, Slab s, uint t) {
     uint w;
-    if (m->verts != nullptr)
-        w = m->ctris[s.c.tri_off + t];
+    if (given(m.verts))
+        w = m.ctris[s.c.tri_off + t];
     else {
         uint at = s.c.tri_off + (t * 3 >> 2), r = (t * 3 & 3) * 8;
         w = s.data[at] >> r;
@@ -103,7 +103,7 @@ uint3 slab_tri(Mesh* m, Slab s, uint t) {
 }
 
 float3 frame_normal(uint f) { return oct_dec(float2(f & 2047, f >> 11 & 2047) / 2047.0 * 2 - 1); }
-Point unpack(Mesh* m, MeshCorner c, float4 uv) {
+Point unpack(MeshView m, MeshCorner c, float4 uv) {
     Point p;
     p.pos = corner_pos(m, c.pos);
     p.normal = frame_normal(c.frame);
@@ -128,28 +128,28 @@ Point unpack(Vertex v) {
     p.fixed = 1;
     return p;
 }
-Point slab_point(Mesh* m, Slab s, uint k) {
-    if (m->verts != nullptr) return unpack(m->verts[figure_vertex(m, s.c, k)]);
+Point slab_point(MeshView m, Slab s, uint k) {
+    if (given(m.verts)) return unpack(m.verts[figure_vertex(m, s.c, k)]);
     return unpack(m, corner_at(s.data, s.c.vert_off, k), s.c.uv);
 }
 
 static const uint RAY_HEAD = 8;
-float4 ray_range(uint* r) { return asfloat(uint4(r[0], r[1], r[2], r[3])); }
-float ray_error(Instance* i) { return i->rays == nullptr ? 0 : asfloat(i->rays[6]); }
-uint4 ray_tri(Instance* i, Mesh* m, uint prim) {
-    if (i->rays == nullptr) {
-        uint k = prim + i->rt_first;
-        return uint4(m->rt_idx[k * 3], m->rt_idx[k * 3 + 1], m->rt_idx[k * 3 + 2], m->rt_mat[k]);
+float4 ray_range(MeshRef<uint> r) { return asfloat(uint4(r[0], r[1], r[2], r[3])); }
+float ray_error(InstanceView i) { return !given(i.rays) ? 0 : asfloat(i.rays[6]); }
+uint4 ray_tri(InstanceView i, MeshView m, uint prim) {
+    if (!given(i.rays)) {
+        uint k = prim + i.rt_first;
+        return uint4(m.rt_idx[k * 3], m.rt_idx[k * 3 + 1], m.rt_idx[k * 3 + 2], m.rt_mat[k]);
     }
-    uint* r = i->rays;
+    MeshRef<uint> r = i.rays;
     uint at = RAY_HEAD + r[4] * 5 + prim * 2, a = r[at], b = r[at + 1];
     return uint4(a & 0xffff, a >> 16, b & 0xffff, b >> 16);
 }
-Point ray_point(Instance* i, Mesh* m, uint k) {
-    if (i->rays == nullptr) return unpack(m->verts[k]);
-    return unpack(m, corner_at(i->rays, RAY_HEAD, k), ray_range(i->rays));
+Point ray_point(InstanceView i, MeshView m, uint k) {
+    if (!given(i.rays)) return unpack(m.verts[k]);
+    return unpack(m, corner_at(i.rays, RAY_HEAD, k), ray_range(i.rays));
 }
-float2 ray_uv(Instance* i, Mesh* m, uint k) {
-    if (i->rays == nullptr) return m->verts[k].uv;
-    return corner_uv(ray_range(i->rays), corner_at(i->rays, RAY_HEAD, k).uv);
+float2 ray_uv(InstanceView i, MeshView m, uint k) {
+    if (!given(i.rays)) return m.verts[k].uv;
+    return corner_uv(ray_range(i.rays), corner_at(i.rays, RAY_HEAD, k).uv);
 }
