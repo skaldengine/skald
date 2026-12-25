@@ -99,7 +99,8 @@ impl Folder {
     }
     pub fn below(&self, dir: &str, ext: &str) -> Vec<String> {
         let Ok(at) = self.packs.path(dir) else { return vec![] };
-        let v = files::walk(&at).into_iter();
+        let pack = self.packs.list.iter().find_map(|p| Some((p, at.strip_prefix(&p.dir).ok()?)));
+        let v = pack.map_or_else(|| files::walk(&at), |(p, rel)| p.walk(rel)).into_iter();
         let v = v
             .filter(|p| p.extension().is_some_and(|x| x == ext))
             .filter_map(|p| Some(format!("{dir}/{}", p.strip_prefix(&at).ok()?.to_str()?.replace('\\', "/"))))
