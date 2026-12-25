@@ -1,6 +1,3 @@
-"""Netze und Laufhöhen des Bergtals. -> games/labor/models/himmel_{wiese,tal,berge,ferne}.skraw,
-games/labor/himmel_tal.hgt. Je zwei Netze für nah und fern: Das Netz fürs Raytracing hat einen Fehler für alles."""
-
 import struct
 
 import numpy as np
@@ -34,7 +31,6 @@ def kachel(x0, z0, size, step):
     p = np.stack([X, Y, Z], -1).reshape(-1, 3)
     c = np.stack([ao, erde, bunt * 0, 0 * ao], -1).reshape(-1, 4)
     nr = np.stack([nx, np.ones_like(nx), nz], -1).reshape(-1, 3)
-    # Schürze: verdeckt Spalten zwischen verschieden feinen Kacheln
     i = np.arange(n * n).reshape(n, n)
     ring = np.concatenate([i[:-1, 0], i[-1, :-1], i[:0:-1, -1], i[0, :0:-1]])
     k = np.arange(len(ring))
@@ -63,12 +59,10 @@ def tal():
 
 
 def berge():
-    """Ringe um das Tal, nach außen gröber. Innen stoßen sie unter den Rand der Kacheln"""
     n, m = 620, 2400
     R = 250 * (5950 / 250) ** np.linspace(0, 1, n)
     T = np.linspace(0, 2 * np.pi, m, endpoint=False)
     RR, TT = np.meshgrid(R, T, indexing="ij")
-    # Der innerste Ring folgt dem Quadrat der Kacheln
     q = 1 / np.maximum(np.abs(np.cos(TT)), np.abs(np.sin(TT)))
     RR = RR * (1 + (q - 1) * ss(700, 260, RR))
     X, Z = RR * np.cos(TT), RR * np.sin(TT)

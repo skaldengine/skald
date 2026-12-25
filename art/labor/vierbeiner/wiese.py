@@ -1,6 +1,3 @@
-"""Wiesenstücke: viele Horste in einem Modell, sonst reicht die Zahl der Dinge nicht für dichtes Gras.
-LAUT=1 python art/labor/vierbeiner/wiese.py      nach landschaft.py -> games/labor/models/vierbeiner_wiese*.skraw"""
-
 import json
 import os
 import struct
@@ -32,7 +29,6 @@ def lesen(name):
 
 
 def stueck(name, sorten, zahl, radius, seed):
-    """`sorten`: [(Modell, Gewicht, Größe von, bis)]"""
     rng = np.random.default_rng(seed)
     quellen = [lesen(s[0]) for s in sorten]
     namen = sorted({n for q in quellen for n in q["namen"]})
@@ -41,7 +37,6 @@ def stueck(name, sorten, zahl, radius, seed):
     for i in range(zahl):
         s = rng.choice(len(sorten), p=w / w.sum())
         q, (_, _, von, bis) = quellen[s], sorten[s]
-        # Sonnenblume: gleichmäßig, aber nicht im Raster
         r, a = radius * np.sqrt((i + 0.5) / zahl) * rng.uniform(0.85, 1.12), i * 2.39996 + rng.uniform(-0.5, 0.5)
         d, g = rng.uniform(0, 2 * np.pi), rng.uniform(von, bis) * (1.1 - 0.35 * r / radius)
         R = np.array([[np.cos(d), 0, np.sin(d)], [0, 1, 0], [-np.sin(d), 0, np.cos(d)]], F)
@@ -56,7 +51,6 @@ def stueck(name, sorten, zahl, radius, seed):
         out["mat"].append(np.array([namen.index(n) for n in q["namen"]], np.uint32)[q["mat"]])
         basis += len(q["pos"])
     o = {k: np.concatenate(v) for k, v in out.items()}
-    # Dreiecke nach Material ordnen
     f = np.argsort(o["mat"], kind="stable")
     o["idx"], o["mat"] = o["idx"][f], o["mat"][f]
     k = json.dumps(

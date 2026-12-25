@@ -1,5 +1,3 @@
-"""Gewichte für Kopf und Rock"""
-
 import numpy as np
 from scipy.spatial import cKDTree
 
@@ -12,8 +10,6 @@ KOPF = lambda P: fest(P, head=1.0)
 
 
 def rock_uv(u, v):
-    """Rock: je Ecke drei Stoffknochen und das Schienbein ihrer Seite, das den Rock bei weitem Stand
-    mitnimmt; oben fest an der Hüfte"""
     v = np.clip(v, 0, 1)
     a = (u % 1) * SC
     a0 = np.floor(a).astype(int)

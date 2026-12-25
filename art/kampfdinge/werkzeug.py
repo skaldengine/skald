@@ -1,5 +1,3 @@
-"""Farben, Netze und der gemeinsame Würfel"""
-
 import os
 
 import numpy as np
@@ -26,7 +24,6 @@ def teil(f, lo, hi, h, mat, maske=0.0):
 
 
 def flach(P, T, mat, col=None):
-    """offenes, flaches Netz mit Normale nach oben"""
     P = np.asarray(P, F)
     T = np.asarray(T, np.uint32)
     n = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])[:, 1]

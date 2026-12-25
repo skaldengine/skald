@@ -1,4 +1,3 @@
--- Die Befehle, in die eine .talk-Datei übersetzt ist: Sprünge, Bedingungen, Wechselzeilen, Antworten.
 local logic = require("skald/logic")
 local subtitles = require("skald/subtitles")
 local view = require("skald/dialogue/camera")
@@ -19,14 +18,12 @@ function do_op.call(t, op)
     table.insert(t.stack, { file = t.file, pc = t.pc })
     if op.file then do_op.away(t, op) else t.pc = op.to end
 end
--- Kam niemand mit `-> knoten ->` hierher, geht es einfach weiter
 local function back(t)
     local s = table.remove(t.stack)
     if s then jump(t, s.file, s.pc) end
     return s ~= nil
 end
 function do_op.back(t) back(t) end
--- Am Ende eines aufgerufenen Knotens geht es zurück, sonst ist Schluss
 do_op.stop = back
 function do_op.test(t, op)
     if not logic.check(op.code, `dialogue/{t.file}.talk, line {op.at}`) then t.pc = op.to end
@@ -105,11 +102,9 @@ function do_op.choose(t, op)
     end
 end
 
--- Einen Schritt weiter. false: das Gespräch ist zu Ende
 return function(t)
     local op = t.talk.ops[t.pc]
     if not op then return false end
-    -- Wer inzwischen aus der Welt ist, hört nicht mehr zu
     if t.last and not t.last.alive then t.last = nil end
     if t.with and not t.with.alive then t.with = nil end
     t.pc += 1

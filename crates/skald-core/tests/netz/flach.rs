@@ -1,5 +1,3 @@
-//! Läufer in 2D: Die eigene Figur geht sofort los, springt und stößt beim Server genauso, und auf bewegten Dingen steht
-//! sie dort, wo der Server sie hat.
 use super::{Assets, Member, Party, hilfe::puppe, opts, run, say, world_of};
 
 const NET: &str = r#"
@@ -48,7 +46,6 @@ function tick()
 end
 function at(k) local p = net.players[k].figure.pos; return string.format("%.3f %.3f", p.x, p.y) end
 "#;
-/// Läuft hin und her, springt, rutscht an den Wänden und stößt durch die Luft
 const BOT: &str = r#"
 return function()
     local t = time.now * 1.1 + (net.me and net.me.id or 0)
@@ -94,7 +91,6 @@ fn the_own_figure_in_2d_runs_jumps_and_dashes_like_on_the_server() {
     }
     p.guests.iter_mut().for_each(|g| g.game.set_bot(&a, None).unwrap());
     run(&mut p, &a, 2.0);
-    // Ein Stoß, von dem nur der Server weiß
     say(&mut p.host, "for _, p in net.players do p.figure.vel = v3(3, 9, 0) end");
     run(&mut p, &a, 0.25);
     assert!((0..2).all(|k| at(&mut p.guests[k], k + 1)[1] > 0.3));

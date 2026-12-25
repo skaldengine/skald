@@ -1,4 +1,3 @@
-//! Was in der Bibliothek liegt und sich von dort in Bild, Baum und Felder ziehen lässt.
 use crate::theme::icons;
 use serde::{Deserialize, Serialize};
 
@@ -12,7 +11,6 @@ pub enum AssetKind {
     Sound,
     Sky,
     Effect,
-    /// Bild oder Figur für 2D
     Sprite,
 }
 impl AssetKind {
@@ -40,7 +38,6 @@ impl AssetKind {
             Self::Sprite => "Sprites",
         }
     }
-    /// Kann für sich in der Szene stehen
     pub fn stands(self) -> bool {
         matches!(self, Self::Model | Self::Prefab | Self::Character | Self::Effect | Self::Sprite)
     }
@@ -58,7 +55,6 @@ impl AssetKind {
         }
     }
 }
-/// Ein Eintrag der Bibliothek, zugleich das, was beim Ziehen an der Maus hängt
 #[derive(Clone, PartialEq, Eq, Hash, PartialOrd, Ord, Debug)]
 pub struct Asset {
     pub kind: AssetKind,

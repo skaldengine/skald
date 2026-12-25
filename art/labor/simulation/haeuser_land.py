@@ -1,5 +1,3 @@
-"""Häuser vor der Stadt: Höfe, Schäfer, Holzfäller, Mühle und ihre Flügel."""
-
 import numpy as np
 from bauteile import holzstapel, korn, scheune, zaun
 from fachwerk import haus
@@ -7,7 +5,6 @@ from form import Form
 
 
 def hof(seed):
-    """Bauernhof 16 × 34: Haus und Scheune vorn, dahinter das Feld"""
     f = Form(seed)
     alt = f.stelle(-3.6, 0, -11.8)
     haus(f, 7.6, 8, 1, False, "putz_" + "abf"[seed % 3], "reet", "laden_c", 50, 0, "putz", seed, 0, 0.35)
@@ -23,7 +20,6 @@ def hof(seed):
 
 
 def schaefer(seed):
-    """Schäferei 16 × 26"""
     f = Form(seed)
     scheune(f, 9, 7, -2.5, -8.4, 2.8, "reet", 46, 0, seed)
     zaun(f, [(-7.6, -4), (-7.6, 12.6), (7.6, 12.6), (7.6, -4), (1.4, -4)])
@@ -60,7 +56,6 @@ def holzfaeller(seed):
 
 
 def muehle(seed):
-    """Windmühle 12 × 12, die Flügel stehen als eigenes Modell davor"""
     f = Form(seed)
     f.dreher("putz_a", [(4.1, -1), (3.9, 0.6), (2.7, 9.2)], 20)
     f.dreher("mauer", [(4.25, -1), (4.2, 0.9), (3.95, 1.0)], 20, deckel=False)
@@ -87,7 +82,6 @@ def muehle(seed):
 
 
 def fluegel():
-    """Vier Flügel um die Achse z, Mitte im Ursprung"""
     f = Form(3)
     f.kasten("balken", (0, 0, 0.1), (0.3, 0.3, 0.35))
     for i in range(4):

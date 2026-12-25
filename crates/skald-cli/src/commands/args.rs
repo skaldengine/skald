@@ -1,4 +1,3 @@
-//! Angaben eines Befehls: wie sie beschrieben werden und wie ein Befehl sie aus dem JSON liest.
 use anyhow::{Context, Result};
 use serde_json::{Map, Value};
 use std::path::{Path, PathBuf};
@@ -9,7 +8,6 @@ pub enum Kind {
     Num,
     Bool,
     Vec3,
-    /// Mit Komma getrennt
     List,
 }
 #[derive(Clone, Copy)]
@@ -19,16 +17,13 @@ pub struct Arg {
     pub need: bool,
     pub help: &'static str,
 }
-/// Angabe, die fehlen darf
 pub const fn may(name: &'static str, kind: Kind, help: &'static str) -> Arg {
     Arg { name, kind, need: false, help }
 }
-/// Pflichtangabe
 pub const fn must(name: &'static str, kind: Kind, help: &'static str) -> Arg {
     Arg { name, kind, need: true, help }
 }
 
-/// Was der Aufrufer mitgeschickt hat
 pub struct Args<'a>(pub &'a Map<String, Value>);
 impl Args<'_> {
     pub fn get(&self, k: &str) -> Option<&Value> {
@@ -40,7 +35,6 @@ impl Args<'_> {
     pub fn text(&self, k: &str) -> Option<&str> {
         self.get(k).and_then(|v| v.as_str())
     }
-    /// Text einer Pflichtangabe
     pub fn need_text(&self, k: &str) -> Result<&str> {
         self.text(k).with_context(|| format!("{k}: expected text"))
     }
@@ -67,7 +61,6 @@ impl Args<'_> {
         };
         n.try_into().map(Some).map_err(|_| anyhow::anyhow!("{k}: expected {N} numbers"))
     }
-    /// Ausgabedatei aus `out`, sonst `name` im Ordner des Dev-Modus
     pub fn out(&self, dir: &Path, name: &str) -> PathBuf {
         self.text("out").map(PathBuf::from).unwrap_or_else(|| dir.join(name))
     }

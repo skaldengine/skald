@@ -1,5 +1,3 @@
-"""Schickt Schnitt und Körper an Blender und holt den gefallenen Stoff ab"""
-
 import os
 
 import numpy as np
@@ -29,7 +27,6 @@ def sim(
     zu=False,
     nach=24,
 ):
-    """P Anfangslage, S flacher Schnitt (beide (u·v, 3)), form = (u, v) Punkte, zu = Ring über u"""
     import subprocess
 
     n, m = form
@@ -43,7 +40,7 @@ def sim(
     else:
         KP, _, KT = netz(koerper[0], koerper[1], koerper[2], koerper[3])
         K = koerper[0]
-        P = P.astype(F)  # nichts darf im Körper anfangen, sonst zerreißt es den Stoff
+        P = P.astype(F)
         for _ in range(12):
             d = K(P)
             g = np.stack([K(P + e_) - K(P - e_) for e_ in np.eye(3, dtype=F) * 0.002], 1)

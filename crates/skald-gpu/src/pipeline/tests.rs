@@ -1,8 +1,6 @@
-//! Findet ein fertiges Spiel jeden übersetzten Shader wieder? Ohne Grafikkarte und ohne Übersetzer.
 use super::*;
 use std::{collections::BTreeMap, fs, path::Path};
 
-/// So viel, wie das Lesen verlangt: vier Bytes, mit denen SPIR-V beginnt
 const CODE: [u8; 4] = [3, 2, 0x23, 7];
 const C: vk::ShaderStageFlags = vk::ShaderStageFlags::COMPUTE;
 
@@ -10,7 +8,6 @@ fn write(p: &Path, text: &str) {
     fs::create_dir_all(p.parent().unwrap()).unwrap();
     fs::write(p, text).unwrap();
 }
-/// Shader der Engine und des Spiels unter diesem Ordner. Einen Übersetzer gibt es dort nicht
 fn paths(root: &Path) -> ShaderPaths {
     write(&root.join("shaders/a.slang"), "#include \"b.slang\"\nvoid first() {}\nvoid second() {}\n");
     write(&root.join("shaders/b.slang"), "float b;\n");
@@ -36,7 +33,6 @@ fn pipes() -> Vec<PipeDesc> {
         PipeDesc { name: "rays", file: "rays.slang", entries: rays, kind: Kind::Rays { depth: 1 } },
         PipeDesc::compute("ground.slang", "ground"),
         PipeDesc::compute("own/glow.slang", "fs"),
-        // Diesen Shader hat das Spiel nicht mehr
         PipeDesc::compute("own/old.slang", "fs"),
     ]
 }
@@ -46,10 +42,8 @@ fn a_finished_game_has_every_shader_and_needs_no_compiler() {
     let root = std::env::temp_dir().join(format!("skald_ship_{}", std::process::id()));
     fs::remove_dir_all(&root).ok();
     let (here, all) = (paths(&root.join("engine")), pipes());
-    // Was fehlt, fällt beim Bauen auf und nicht erst beim Spieler
     let e = format!("{:#}", here.ship(&all).unwrap_err());
     assert!(e.contains("shader compiler"), "{e}");
-    // Der Zwilling springt nur für seinen Einstieg ein
     let want = [
         ("own_a.slang", "first"),
         ("a.slang", "second"),
@@ -67,7 +61,6 @@ fn a_finished_game_has_every_shader_and_needs_no_compiler() {
     made.sort();
     let ship = here.ship(&all).unwrap();
     assert_eq!(ship, made);
-    // Zuerst kommt, was am längsten dauert, und Fehlendes vor allem anderen
     let hash = |f: &str| (f.to_string(), here.source_hash(f).unwrap());
     let hash: HashMap<_, _> = ["own_a.slang", "a.slang"].map(hash).into();
     let slow = here.spv("own_a.slang", "first", hash["own_a.slang"]);
@@ -75,7 +68,6 @@ fn a_finished_game_has_every_shader_and_needs_no_compiler() {
     assert!(here.weight(&all[0], &hash) > here.weight(&all[1], &hash));
     fs::write(&slow, CODE).unwrap();
     assert!(here.weight(&PipeDesc::compute("a.slang", "third"), &hash) > 1 << 30);
-    // An einem anderen Ort, nur mit dem, was eingepackt wurde
     let there = paths(&root.join("player"));
     fs::create_dir_all(&there.spirv).unwrap();
     for f in ship {

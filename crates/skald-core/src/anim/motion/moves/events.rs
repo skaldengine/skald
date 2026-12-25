@@ -1,4 +1,3 @@
-//! Marken in Aufnahmen melden: die aus dem Rezept und die aus `[[event]]`.
 use super::desc::EventDesc;
 use crate::anim::motion::{Playing, SoleState};
 use anyhow::{Result, bail};
@@ -10,7 +9,6 @@ enum At {
 }
 #[derive(Clone, Debug)]
 pub struct Cue {
-    /// `lauf*` nimmt alles, was so beginnt. Ohne den Namen der Bibliothek, die kennt eine laufende Aufnahme nicht
     motion: String,
     name: String,
     at: At,
@@ -30,7 +28,6 @@ impl Cue {
         self.motion.strip_suffix('*').map_or(self.motion == take, |m| take.starts_with(m))
     }
 }
-/// Was seit dem letzten Bild vorbeikam. `was`, `now`: Stand der Füße
 pub fn passed(
     p: &Playing,
     cues: &[Cue],
@@ -38,9 +35,7 @@ pub fn passed(
     now: Option<[SoleState; 2]>,
     out: &mut Vec<String>,
 ) {
-    // Über das Ende einer Runde hinweg sind es zwei Stücke
     let (a, b) = (p.clip.from + p.from, p.clip.from + p.to);
-    // Was genau am Anfang steht, gehört zum ersten Bild, das von dort weiterläuft
     let first = |t: f32| p.from == 0.0 && t == a && a < b;
     let hit = |t: f32| if a <= b { (t > a || first(t)) && t <= b } else { t > a || (t <= b && p.to > 0.0) };
     out.extend(p.clip.take.marks.iter().filter(|m| hit(m.t)).map(|m| m.name.clone()));
@@ -82,7 +77,6 @@ mod tests {
             passed(&Playing { clip: &clip, from, to }, &cues, None, None, &mut out);
         }
         assert_eq!(out, ["start", "end"]);
-        // In einer Runde, die genau am Anfang ankommt, auch nur einmal
         out.clear();
         for (from, to) in [(0.05, 0.0), (0.0, 0.05), (0.09, 0.01)] {
             passed(&Playing { clip: &clip, from, to }, &cues[..1], None, None, &mut out);

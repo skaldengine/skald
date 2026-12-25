@@ -1,4 +1,3 @@
-//! Was Räder hinterlassen: Rauch, Staub, Gischt, Funken und Gummi auf der Straße.
 use super::{Garage, crash::sparks};
 use crate::{fx::FxDesc, world::World};
 use glam::Vec3;
@@ -6,28 +5,21 @@ use skald_drive::smooth;
 use skald_render::Rubber;
 use std::sync::{Arc, RwLock};
 
-/// Weiter weg sieht niemand mehr hin
 const FAR: f32 = 160.0;
 
 #[derive(Default)]
 pub struct Marks {
-    /// Gummi auf der Strecke, erst da, wenn das erste Rad rutscht
     pub rubber: Option<Arc<RwLock<Rubber>>>,
-    /// Angefangene Teilchen je Rad, damit auch wenige gleichmäßig kommen
     owed: std::collections::BTreeMap<(u32, u8), f32>,
 }
 
 impl Garage {
     pub(super) fn trace(&mut self, w: &mut World) {
-        // Der Würfel fällt in jedem Schritt, auch beim Nachrechnen: Aus ihm kommen Fehler der Fahrer und wohin Teile
-        // fliegen, und die müssen auf jedem Rechner dieselben sein
         self.dice();
-        // Beim Nachrechnen eines Netzspiels liegt der Gummi schon auf der Straße
         if w.fx.muted {
             return;
         }
         self.steam(w);
-        // Auf dem Band rutscht, wer seinen Strich schon gezogen hat
         let film = self.plays();
         for (id, v) in &self.cars {
             let at = v.car.s.pos.as_vec3();
@@ -38,7 +30,6 @@ impl Garage {
                 let wet = o.wet.min(1.0);
                 let width = v.make.desc.axle(i).width;
                 let press = (o.load / (v.make.desc.mass * 2.45)).min(2.0);
-                // Gummi: nur was über die beste Haftung hinaus gleitet
                 let slip = smooth(0.95, 1.9, o.slip) * smooth(0.6, 3.5, o.slide) * press.min(1.3);
                 let dark = slip * s.mark * (1.0 - s.loose) * (1.0 - 0.8 * wet);
                 if dark > 0.02
@@ -60,7 +51,6 @@ impl Garage {
                     continue;
                 }
                 let near = 1.0 - smooth(FAR * 0.5, FAR, far);
-                // Rauch auf festem Boden, Staub auf losem, Gischt auf nassem
                 let smoke = (o.slide - 3.0).max(0.0) * slip * (1.0 - s.loose) * (1.0 - wet) * 2.6;
                 let dust = s.dust * (1.0 - 0.9 * wet) * (speed * 0.35 + o.slide * 2.2);
                 let spray = wet * smooth(6.0, 26.0, speed) * (12.0 + 26.0 * (o.wet - 1.0).clamp(0.0, 1.5));

@@ -1,9 +1,3 @@
-"""Lager des Labors: was es sich leiht, liegt in cache/lager, geordnet wie der Ordner eines Spiels. Die Programme der
-Themen nehmen es nur von dort, kein anderes Spiel muss da sein. Was dazugehört, steht in lager.toml.
-python art/labor/lager.py          füllt das Lager aus cache/art und den Demos, solange sie da sind
-python art/labor/lager.py --scans  lädt fehlende Scans von Poly Haven und baut sie ein
-Harte Verknüpfungen, das kostet keinen Platz. Darum: nie in eine Datei des Lagers schreiben."""
-
 import json
 import os
 import re
@@ -18,27 +12,24 @@ sys.path.insert(0, str(HIER.parent))
 from orte import ROOT  # noqa: E402
 
 LAGER = Path(ROOT, "cache", "lager")
-LABOR = Path(os.environ.get("LABOR") or Path(ROOT, "games", "labor"))  # zum Ausprobieren ein anderer Ordner
+LABOR = Path(os.environ.get("LABOR") or Path(ROOT, "games", "labor"))
 VON = [Path(ROOT, *p) for p in (("games", "klamm"), ("examples", "klamm"), ("cache", "art"))]
 TEILE = "base|norm|orm|height|alpha|mask"
 
 
 def kopf(p):
-    """Kopf eines Modells"""
     with open(p, "rb") as f:
         assert f.read(4) == b"SKRW", p
         return json.loads(f.read(struct.unpack("<I", f.read(4))[0]))
 
 
 def saetze_im_labor():
-    """Textursätze, die ein Stoff des Labors nennt. Was mehrere Themen brauchen, liegt nur einmal da: doppelt.py"""
     ordner = Path(ROOT, "games", "labor")
     texte = [ordner / "materials.toml", *(ordner / "materials").glob("*.toml")]
     return {n for p in texte for n in re.findall(r'\bset = "([^"]+)"', p.read_text(encoding="utf8"))}
 
 
 def umbenannt(quelle, ziel, stoff):
-    """Modell mit anderen Stoffnamen ablegen, der Rest bleibt Byte für Byte. Gibt die alten Namen zurück"""
     alt = kopf(quelle)
     neu = dict(alt, materials=[stoff(m) for m in alt["materials"]])
     b = json.dumps(neu).encode()
@@ -55,7 +46,6 @@ def umbenannt(quelle, ziel, stoff):
 
 
 def verknuepfen(quelle, ziel):
-    """Zweite Verknüpfung auf dieselbe Datei, auf einem anderen Laufwerk eine Kopie"""
     if Path(ziel).exists():
         return
     Path(ziel).parent.mkdir(parents=True, exist_ok=True)
@@ -66,7 +56,6 @@ def verknuepfen(quelle, ziel):
 
 
 def finden(ordner, muster):
-    """Alle Dateien, deren ganzer Name passt, aus dem ersten Ort, der welche hat"""
     for o in (LAGER, *VON):
         if (o / ordner).is_dir():
             if da := [p for p in (o / ordner).iterdir() if re.fullmatch(muster, p.name)]:
@@ -89,8 +78,6 @@ def modell(name):
 
 
 def leihen(modelle, vorsatz, saetze=()):
-    """Modelle {Name im Lager: Name im Labor} mit eigenen Stoffnamen. Sätze nur verknüpft und nur, wenn sie ein Stoff
-    nennt. Vorhandene Bilder bleiben"""
     for alt, neu in modelle.items():
         quelle = LAGER / "models" / f"{alt}.skraw"
         if not quelle.exists():
@@ -114,7 +101,6 @@ HOLEN = {
 
 
 def scans(liste):
-    """Laden und einbauen, was noch nicht im Lager liegt"""
     import scans as S
 
     LAGER.mkdir(parents=True, exist_ok=True)
@@ -148,7 +134,6 @@ def main():
     liste = tomllib.loads((HIER / "lager.toml").read_text(encoding="utf8"))
     if "--scans" in sys.argv:
         scans(liste)
-    # Die Teile eines Scans heißen fern_02_a, shrub_04_0, rock_moss_set_01_rock03 …
     offen = []
     for m in liste["scans"]["models"]:
         offen += [] if aufnehmen("models", rf"{m}(_[a-z]+\d*|_\d)*\.skraw") else [f"{m}: --scans"]

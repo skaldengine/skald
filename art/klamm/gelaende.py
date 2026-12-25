@@ -1,5 +1,3 @@
-"""Netz des Bodens in Kacheln und die Höhenkarte"""
-
 import struct
 
 import numpy as np

@@ -1,4 +1,3 @@
-//! In etwas sitzen, das fährt: einsteigen, mitfahren, Platz besetzt, aussteigen.
 use super::{
     hilfe::{Lauf, Quader, quader},
     near,
@@ -21,11 +20,9 @@ fn whoever_sits_goes_along() {
     let b = l.walk(0.0, 0.0, 0.5);
     assert!(l.eval("return held.seated == 1 and held.mounted.name == 'cart'") == "true", "{b:?}");
     assert!(near(b.pos.y, 0.35) && near(b.pos.x, 0.0) && b.hips > 0.6 && b.hips < 0.95, "{b:?}");
-    // Der Wagen fährt und dreht sich, der Sitz mit ihm
     l.eval("cart.pos = v3(5, 0.2, -3); cart.yaw = 90");
     let b = l.walk(0.0, 0.0, 0.1);
     assert!(near(b.pos.x, 5.0) && (b.yaw - 90.0).abs() < 0.5, "{b:?}");
-    // Eine Waffe im Anschlag ändert nichts am Sitz
     l.eval("held:sit_aim(v3(1, 0.2, 0))");
     let b = l.walk(0.0, 0.0, 0.1);
     assert!(near(b.pos.x, 5.0) && b.hips.is_finite(), "{b:?}");

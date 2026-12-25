@@ -1,4 +1,3 @@
-//! Grundtexturen, die der Renderer immer braucht, falls ein Spiel keine eigenen mitbringt.
 use super::{
     moss::moss,
     noise::{Tile, st},
@@ -8,7 +7,6 @@ use anyhow::Result;
 use glam::Vec3;
 use std::path::Path;
 
-/// Schnee, den der Renderer immer braucht, und Moos für Materialien mit `moss`. Gleichnamige Bilder im Spiel gehen vor.
 pub const BASIC: [&str; 3] = ["snow_fresh", "snow_packed", "moss"];
 
 pub fn basic_set(dir: &Path, name: &str) -> Result<bool> {

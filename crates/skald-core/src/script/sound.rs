@@ -1,4 +1,3 @@
-//! `audio` und `music`: einmalige Klänge, Dauerklänge, Mischpult, Raum und Musik.
 use super::{
     Ent, R,
     access::{V3, table_or, with},
@@ -17,16 +16,13 @@ use skald_sound::mixer::Grid;
 pub(super) fn register(lua: &Lua) -> R<()> {
     lua.globals().set("audio", AudioU)?;
     lua.globals().set("music", MusicU)?;
-    // Ein Klang als Musik, mit weicher Überblendung. Ohne Namen blendet sie aus
     let play = lua.create_function(|lua, (name, vol, fade): (Option<String>, Option<f32>, Option<f32>)| {
         with(lua, |w| w.play_song(name, vol.unwrap_or(0.7), fade.unwrap_or(2.5)))
     })?;
     lua.globals().set("play_music", play)
 }
-/// Angaben zu einem Klang. `on` ist ein Ding, der Rest sind Zahlen und Vektoren
 fn ring(lua: &Lua, o: Option<Table>) -> R<Ring> {
     let Some(t) = o else { return Ok(Ring::default()) };
-    // Die Tabelle gehört dem Skript, `on` wird deshalb in einer Kopie herausgenommen
     let on: Option<Ent> = t.get("on")?;
     let copy = lua.create_table()?;
     for p in t.pairs::<Value, Value>() {
@@ -42,7 +38,6 @@ fn ring(lua: &Lua, o: Option<Table>) -> R<Ring> {
 fn tell(lua: &Lua, c: AudioCmd) -> R<()> {
     with(lua, |w| w.audio.push(c))
 }
-/// Oberfläche unter einem Punkt oder von einem Ding
 fn surface(w: &World, at: Either<Ent, V3>) -> String {
     let s = &w.book.surfaces;
     let (id, spot) = match at {
@@ -87,7 +82,6 @@ impl UserData for AudioU {
             tell(lua, AudioCmd::Snapshot { name, weight: weight.unwrap_or(1.0), fade })
         });
         m.add_method("set", |lua, _, (name, value): (String, f32)| tell(lua, AudioCmd::Value { name, value }));
-        // Sprachaufnahme zu einem Schlüssel: ihre Länge, nil = es gibt keine
         m.add_method("voice", |lua, _, (key, pos, vol): (String, Option<V3>, Option<f32>)| {
             with(lua, |w| {
                 let (file, secs) = w.texts.voice(&key)?;
@@ -120,7 +114,6 @@ impl UserData for AudioU {
                 let a = w.acoustics.as_ref()?;
                 let mut r = Route::default();
                 let mut h = Default::default();
-                // Ein paar Anläufe, denn der Weg um die Ecke wird gesucht
                 for _ in 0..40 {
                     h = a.hear(w, None, pos.0, 0, size.unwrap_or(0.5), &mut r);
                 }
@@ -134,7 +127,6 @@ impl UserData for AudioU {
             }
             Ok(Value::Table(t))
         });
-        // Was in diesem Bild bisher zu hören ist, vom Ohr `at` aus, sonst von der Kamera
         m.add_method("heard", |lua, _, at: Option<V3>| {
             let all = with(lua, |w| signs(w, at.map_or_else(|| w.seen_from.unwrap_or(w.cam.pos), |p| p.0)))?;
             let list = lua.create_table_with_capacity(all.len(), 0)?;

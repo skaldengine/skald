@@ -1,5 +1,3 @@
-//! Karten einer 2D-Szene und alles Feste: Kacheln laden, Umrisse bilden und beides erneuern, wenn ein Skript an der
-//! Karte ändert.
 use super::{Plane, shelf::Laid};
 use crate::world::World;
 use anyhow::{Context, Result};
@@ -13,38 +11,31 @@ use skald_scene::{
 };
 use std::sync::Arc;
 
-/// Eine Karte an ihrem Platz
 #[derive(Clone)]
 pub struct Placed {
     pub map: TileMap,
-    /// Wie sie in der Datei steht, für den Spielstand. Kostet nichts, bis ein Skript eine Kachel ändert
     pub first: TileMap,
     pub laid: Arc<Laid>,
     pub layer: usize,
     pub order: f32,
     pub tint: [f32; 3],
 }
-/// Alles Feste aus den Karten. Kopien teilen sich, was groß ist
 #[derive(Clone, Default)]
 pub struct Stage {
     pub maps: Vec<Placed>,
     pub solids: Solids,
     pub edges: Arc<Vec<Edge>>,
     pub mass: Arc<Vec<Vec2>>,
-    /// Summe der Stände aller Karten, für die das hier gilt
     built: Option<u32>,
 }
-/// Was in einer Karte steht: Name eines Prefabs, Stelle, eigener Name
 pub(crate) type Guest = (String, Vec2, String);
 
 impl Stage {
-    /// Karten kamen oder gingen: Beim nächsten Mal alles Feste neu bilden
     pub(crate) fn forget(&mut self) {
         self.built = None;
     }
 }
 impl Plane {
-    /// Eine Karte laden und dazustellen. Zurück kommt, was in ihr stehen soll
     pub(crate) fn lay(&mut self, d: &MapDesc) -> Result<Vec<Guest>> {
         let texels = self.desc.canvas.texels;
         let tint = d.tint.unwrap_or([1.0; 3]);
@@ -52,10 +43,8 @@ impl Plane {
             let t = open(d, texels, &|n: &str| self.shelf.read(n))?;
             let mut sets: Vec<Arc<Laid>> = vec![];
             for l in t.layers {
-                // Was nur fest ist, gehört zur Spielebene
                 let name = if d.layer.is_empty() || l.map.hidden { &l.layer } else { &d.layer };
                 let layer = self.desc.layer(name)?;
-                // Ebenen mit demselben Satz teilen sich seine Bilder
                 let known = sets.iter().find(|s| Arc::ptr_eq(&s.set, &l.map.set)).cloned();
                 let laid = known.unwrap_or_else(|| self.shelf.wrap(l.map.set.clone()));
                 sets.push(laid.clone());
@@ -73,11 +62,9 @@ impl Plane {
         self.stage.maps.push(Placed { first: map.clone(), map, laid, layer, order: d.order, tint });
         Ok(spots.into_iter().map(|(c, p)| (d.things[&c.to_string()].clone(), p, String::new())).collect())
     }
-    /// Zieht diese Ebene mit der Kamera mit? Nur dort ist etwas fest
     fn is_ground(&self, layer: usize) -> bool {
         self.desc.layers[layer].parallax.both() == [1.0; 2]
     }
-    /// Festes neu bilden, wenn sich eine Karte geändert hat
     pub(crate) fn renew(&mut self) {
         let now = self.stage.maps.iter().fold(self.stage.maps.len() as u32, |n, m| n.wrapping_add(m.map.version));
         if self.stage.built == Some(now) {
@@ -99,13 +86,11 @@ impl Plane {
         (self.stage.edges, self.stage.mass) = (Arc::new(lines), Arc::new(mass));
         self.space.set_ground(self.stage.solids.still());
     }
-    /// Karten auf der Spielebene, die oberste zuerst
     pub fn grounds(&self) -> impl Iterator<Item = &Placed> {
         self.stage.maps.iter().rev().filter(|m| self.is_ground(m.layer))
     }
 }
 impl World {
-    /// Karten und Gelenke der Szene aufbauen, und was in den Karten steht
     pub(crate) fn lay_maps(&mut self, born: impl FnMut(u32, &EntityDesc)) -> Result<()> {
         let Some(p) = &mut self.flat else { return Ok(()) };
         let mut guests = vec![];
@@ -118,7 +103,6 @@ impl World {
         let joints = self.flat.as_ref().map(|p| p.desc.joints.clone()).unwrap_or_default();
         joints.iter().try_for_each(|j| self.join2(j))
     }
-    /// Was in Karten steht, an seinen Platz
     pub(crate) fn host(&mut self, guests: Vec<Guest>, mut born: impl FnMut(u32, &EntityDesc)) -> Result<()> {
         for (name, at, own) in guests {
             let put = || format!("'{name}' in a map at {}, {}", at.x, at.y);

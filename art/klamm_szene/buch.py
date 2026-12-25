@@ -1,5 +1,3 @@
-"""Kopf der Szene und das Buch, das ihre Einträge sammelt"""
-
 import numpy as np
 
 from gang.form import kammer
@@ -100,19 +98,15 @@ rt = false
 """
 
 
-# So viele Einträge der alten Grotte standen einmal davor. Ohne sie wüchse das ganze Tal anders
 SAAT = 40
 
 
 class Buch:
-    """Sammelt die Einträge der Szene als TOML"""
-
     def __init__(self):
         self.T = []
         self.geschnitten = {}
 
     def frei(self, model, pos, yaw, scale, nick, roll):
-        """Ragt ein Klippenscan in den Gang hinter dem Fall, kommt eine Fassung mit Loch zum Einsatz"""
         if not -115 < pos[2] < -30 or not -50 < pos[0] < 20:
             return model
         P, N, U, C, Tr, M, mats = lade(model)
@@ -142,7 +136,6 @@ class Buch:
     def ding(self, model, pos, yaw=0.0, scale=1.0, nick=0.0, roll=0.0, **k):
         if "fels" in k.get("tags", ""):
             model = self.frei(model, pos, yaw, scale, nick, roll)
-            # Wo der Spieler hinkommt, halten die Felsen Kamera und Funken auf
             if abs(pos[0]) < 34 and -72 < pos[2] < 96:
                 k = dict(k, collider='{ shape = "mesh" }')
         self.T.append(
@@ -152,7 +145,6 @@ class Buch:
         )
 
     def wand(self, model, seite, z, scale, y=-1.2, tief=1.5, dreh=0.0, **k):
-        """An die Talwand stellen. Die Scans blicken nach −z"""
         x0 = float(fluss_x(z))
         xs = x0 + seite * np.arange(4, 30, 0.1)
         x = xs[np.argmax(abstand(xs, np.full_like(xs, z))[0] > tief)]

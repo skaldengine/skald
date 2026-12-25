@@ -1,6 +1,3 @@
-"""Lädt die offenen Scans für die Höhle nach cache/quellen/<name>/.  python art/quellen_holen.py [name …]
-Smithsonian Open Access (CC0): das unkomprimierte 150k-Modell. Poly Haven (CC0): glTF mit 2k-Texturen."""
-
 import sys, json, os, urllib.request, urllib.parse
 
 H = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "cache", "quellen")

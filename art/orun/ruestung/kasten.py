@@ -1,5 +1,3 @@
-"""Raum und Vorschaufarben der Rüstungsteile"""
-
 KASTEN_R = {
     "brust": ((-0.22, 1.12, -0.20), (0.22, 1.50, 0.24)),
     "traufen": ((0.03, 1.36, -0.16), (0.40, 1.66, 0.24)),

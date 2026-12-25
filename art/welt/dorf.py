@@ -1,5 +1,3 @@
-"""Das Dorf: Tal, Häuser, Laternen, Platz, Kram an den Wänden und Zäune"""
-
 import numpy as np
 from plan import HAEUSER, WEG, spline
 
@@ -10,7 +8,6 @@ R = np.random.RandomState(12)
 
 
 def tal():
-    """Gelände, Eis, Berge und die Brücke"""
     titel("Tal")
     for n, m in (("boden", "tal"), ("eis", "flusseis"), ("berge", "talberge")):
         block("entity", name=n, model=m, snow=0.02 if m == "flusseis" else None)
@@ -18,7 +15,6 @@ def tal():
 
 
 def haeuser():
-    """Die Häuser mit Licht aus den Fenstern"""
     titel("Dorf")
     for i, (m, x, z, a) in enumerate(HAEUSER):
         L, W, H, t = GR[m]
@@ -44,7 +40,6 @@ def lampe(x, z, a, p=6.0):
 
 
 def laternen():
-    """Laternen am Weg, an der Brücke und an den Häusern"""
     W = spline(WEG, 0.5)
     T = np.gradient(W, axis=0)
     T /= np.linalg.norm(T, axis=1)[:, None]
@@ -62,7 +57,6 @@ def laternen():
 
 
 def platz():
-    """Feuer, Brunnen, Stände und Karren"""
     ent("campfire", px, pz, 20, name="feuer", glow=1, snow=0, fire=dict(pos=[0, 0.05, 0], scale=1.15, power=15))
     for a, d in ((25, 2.5), (150, 2.4), (262, 2.6)):
         ent("sitzstamm", px + d * np.cos(np.radians(a)), pz + d * np.sin(np.radians(a)), 90 - a, snow=0.4)
@@ -75,7 +69,6 @@ def platz():
 
 
 def kram():
-    """Fässer, Kisten und Brennholz an den Hauswänden"""
     KRAM = [
         ("fass", -9.0, 4.9),
         ("fass", -9.6, 4.4),
@@ -117,7 +110,6 @@ def zaun(P, luecke=()):
 
 
 def zaeune():
-    """Zäune: am Weg entlang, an den Höfen und am Ufer"""
     zaun([(17, 47.5), (9, 44.5), (6.8, 38), (3.6, 32)])
     zaun([(15.5, 22), (18, 12), (18.4, 3)])
     zaun([(-20.5, 24.5), (-28, 25.5), (-36, 24)])

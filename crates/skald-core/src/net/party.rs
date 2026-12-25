@@ -1,5 +1,3 @@
-//! Ein Server und seine Mitspieler in einem Programm, verbunden über eine gerechnete schlechte Leitung. Läuft schneller
-//! als die Uhr und jedes Mal gleich: für `skald net sim`, für Testspieler und für Prüfungen.
 mod report;
 mod server;
 mod table;
@@ -28,26 +26,19 @@ use std::{
 pub struct PartyOpts {
     pub scene: String,
     pub players: usize,
-    /// Dazu so viele, die nur zusehen
     pub watchers: usize,
     pub quality: Quality,
     pub seed: u64,
-    /// Testspieler, der bei jedem Mitspieler die Eingaben macht
     pub bot: Option<String>,
-    /// Alles geht über einen Vermittler, als ließe kein Router jemanden herein
     pub relay: bool,
-    /// Die Welt bleibt und liegt in diesem Ordner
     pub world: Option<PathBuf>,
 }
 pub struct Member {
     pub game: Game,
     pub at: SocketAddr,
-    /// Mikrosekunden je Bild. Nicht jeder hat denselben Bildschirm
     frame: Time,
     next: Time,
-    /// Abstand anderer Figuren und Dinge von dort, wo sie im gezeigten Augenblick wirklich waren
     off: (f64, u32, f32),
-    /// Erstes Urteil des Testspielers: `ok` und `text`. Was er danach noch sagt, zählt nicht mehr
     pub word: Option<Value>,
 }
 pub struct Party {
@@ -56,14 +47,10 @@ pub struct Party {
     pub guests: Vec<Member>,
     pub now: Time,
     desk: Option<(Relay, Wire)>,
-    /// Womit andere hierher finden: Adresse oder Code
     to: String,
-    /// Wo beim Server alles war
     trace: VecDeque<(f64, BTreeMap<u16, Vec3>)>,
-    /// Längster und gesamter Schritt des Servers, Sekunden, und ihre Zahl
     pub work: (f64, f64, u32),
 }
-/// Bilder je Sekunde der Mitspieler, reihum
 const RATES: [u64; 4] = [60, 75, 144, 40];
 const HD: [u32; 2] = [1920, 1080];
 const SERVER: &str = "10.0.0.1:7461";
@@ -72,7 +59,6 @@ const RELAY: &str = "10.0.0.2:7459";
 fn quiet(dt: f32) -> Input {
     Input { dt, ..Default::default() }
 }
-/// Verbindung eines Spiels
 fn net(g: &Game) -> Result<&RefCell<Net>> {
     g.net.as_deref().context("this game has no net.toml, there is nothing to play together")
 }
@@ -111,8 +97,6 @@ impl Party {
         }
         Ok(p)
     }
-    /// Ein Mitspieler mehr, auch mitten im Spiel. Einer nach dem anderen, damit jeder den Platz `k` bekommt.
-    /// Ab `o.players` sieht er nur zu
     pub fn enter(&mut self, a: &Assets, o: &PartyOpts, k: usize) -> Result<()> {
         let mut game = Game::new(a, &o.scene, Default::default())?;
         let at = SocketAddr::from(([10, 0, 1, k as u8 + 1], 5000));
@@ -120,7 +104,6 @@ impl Party {
             let mut n = net(&game)?.borrow_mut();
             n.set_time(self.now);
             let line = Some(Box::new(self.air.wire(at)) as _);
-            // Setzt sich hier noch jemand dazu, hat auch er seine Leitung
             let air = self.air.clone();
             n.mates.lines = Some(Box::new(move |i| -> Box<dyn Line> {
                 Box::new(air.wire(SocketAddr::new(at.ip(), at.port() + i as u16)))
@@ -140,7 +123,6 @@ impl Party {
         }
         Ok(())
     }
-    /// Hat er einen Platz? Ein Fehler sagt, warum er keinen bekommt
     fn sits(&self, k: usize) -> Result<bool> {
         let n = net(&self.guests[k].game)?.borrow();
         let phase = match &n.role {
@@ -157,7 +139,6 @@ impl Party {
             Some(p) => Ok(matches!(p, Phase::In(_))),
         }
     }
-    /// Sechzigstel Sekunde weiter. Ein Fehler nennt, bei wem er auftrat
     pub fn step(&mut self, a: &Assets) -> Result<()> {
         self.until(a, self.now + SEC / 60)
     }
@@ -188,7 +169,6 @@ impl Party {
     fn remember(&mut self) -> Result<()> {
         let n = net(&self.host.game)?.borrow();
         if !n.online() {
-            // Er ging, und was jetzt gilt, weiß ein anderer
             self.trace.clear();
             return Ok(());
         }
@@ -200,15 +180,12 @@ impl Party {
         }
         Ok(())
     }
-    /// Gespielte Zeit
     pub fn seconds(&self) -> f32 {
         (self.now - SEC) as f32 / SEC as f32
     }
-    /// Sind alle drin?
     pub fn ready(&self) -> bool {
         self.guests.iter().all(|g| g.game.net.as_ref().is_some_and(|n| n.borrow().online()))
     }
-    /// Ist jemand hinausgefallen? Sein Grund
     pub fn lost(&self) -> Option<String> {
         let gone = |k: usize, why: Option<&String>| match why {
             Some(why) => format!("player {}: {why}", k + 1),
@@ -225,14 +202,12 @@ impl Party {
                 Some(_) => None,
                 None => Some(gone(k, None)),
             },
-            // Er macht für den Server weiter
             Role::Serve(_) => None,
             Role::Alone => Some(gone(k, n.ended.as_ref())),
         })
     }
 }
 impl Member {
-    /// `heard`: Seine Klänge holt jemand ab
     fn tick(&mut self, a: &Assets, now: Time, keys: Input, out: [u32; 2], heard: bool) -> Result<()> {
         net(&self.game)?.borrow_mut().set_time(now);
         self.next = now + self.frame;
@@ -245,7 +220,6 @@ impl Member {
             self.word = w.store.get("_test").cloned();
         }
         drop(w);
-        // Nachspielen lässt sich hier nichts, und bei langen Läufen würde es viel
         self.game.replay.frames.clear();
         Ok(())
     }
@@ -262,7 +236,6 @@ impl Member {
         let (w, own) = (self.game.world.borrow(), n.own_things());
         for (id, l) in n.stage.live.iter().filter(|l| !own.contains(l.0)) {
             let (Some(p), Some(q), Some(e)) = (a.1.get(&l.net), b.1.get(&l.net), w.get(*id)) else { continue };
-            // Hängt es an etwas oder reitet es, folgt es dem, und ein Sprung hat kein Dazwischen
             let rides = e.char.as_ref().is_some_and(|c| c.mount.is_some());
             if !e.visible || e.attach.is_some() || rides || p.distance(*q) > 1.0 {
                 continue;

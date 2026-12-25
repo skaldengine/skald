@@ -1,4 +1,3 @@
-//! Hängt die Oberfläche an ein Bild des Spiels: erst die Ansicht des Editors einstellen, dann darüber zeichnen.
 use super::{Canvas, Drawing, Painter};
 use anyhow::Result;
 use skald_gpu::{Cmd, Image};
@@ -8,13 +7,9 @@ pub struct Top<'a> {
     pub painter: &'a Painter,
     pub canvas: &'a mut Canvas,
     pub drawing: &'a Drawing,
-    /// Bild des Studios
     pub preview: Option<&'a Image>,
-    /// Umrisse, Raster, Auswahl. `None` beim Spielen
     pub edit: Option<EditView>,
-    /// Blick durch die Kamera einer Zwischenszene
     pub film: Option<crate::sequence::eval::Film>,
-    /// Ansicht von der Seite: ohne Nebel, sonst läge auf dem weiten Weg nur Grau
     pub clear_air: bool,
 }
 impl Overlay for Top<'_> {

@@ -1,11 +1,9 @@
-//! Kopieren und Füllen: Buffer, Bilder und zwischen beiden.
 use super::Cmd;
 use crate::{Buffer, Image, Use};
 use ash::vk;
 use std::ops::Range;
 
 impl Cmd {
-    /// Quelle für Kopierbefehle aus dem Frame-Speicher.
     pub fn upload<T: bytemuck::NoUninit>(&self, dst: &Buffer, offset: u64, d: &[T]) {
         if d.is_empty() {
             return;
@@ -21,13 +19,11 @@ impl Cmd {
             )
         };
     }
-    /// Nur diese Stücke von `d` an ihre Plätze in `dst`: Sie reisen dicht gepackt und kommen mit einem Befehl an
     pub fn upload_parts<T: bytemuck::NoUninit>(&self, dst: &Buffer, d: &[T], parts: &[Range<usize>]) {
         let one = size_of::<T>() as u64;
         let (mut from, mut all) = (vk::Buffer::null(), Vec::with_capacity(parts.len()));
         for p in parts.iter().filter(|p| !p.is_empty()) {
             let src = self.put(&d[p.clone()]);
-            // Der Speicher des Bildes besteht aus mehreren, wenn einer nicht reicht
             if src.raw != from {
                 self.copy_all(from, dst, &all);
                 (from, all) = (src.raw, vec![]);
@@ -45,11 +41,9 @@ impl Cmd {
             unsafe { self.gpu.dev.cmd_copy_buffer(self.raw(), from, dst.raw, all) };
         }
     }
-    /// Unkomprimiertes Bild aus dem Frame-Speicher füllen.
     pub fn fill_image(&self, dst: &Image, d: &[u8]) {
         self.fill_part(dst, d, [0; 2], [dst.w(), dst.h()]);
     }
-    /// Ein Rechteck darin füllen
     pub fn fill_part(&self, dst: &Image, d: &[u8], at: [u32; 2], size: [u32; 2]) {
         let src = self.put(d);
         self.using(dst, Use::CopyDst);
@@ -71,7 +65,6 @@ impl Cmd {
     pub fn fill(&self, b: &Buffer, offset: u64, size: u64, v: u32) {
         unsafe { self.gpu.dev.cmd_fill_buffer(self.raw(), b.raw, offset, size, v) }
     }
-    /// Alles auf null, in allen Stufen
     pub fn clear(&self, img: &Image) {
         self.discard(img);
         self.using(img, Use::CopyDst);
@@ -85,7 +78,6 @@ impl Cmd {
     pub fn blit(&self, src: &Image, dst: &Image) {
         self.blit_to(src, dst, [0, 0], [dst.w(), dst.h()], false);
     }
-    /// In ein Rechteck von `dst`, mit `flip` seitenverkehrt wie in einem Spiegel
     pub fn blit_to(&self, src: &Image, dst: &Image, at: [u32; 2], size: [u32; 2], flip: bool) {
         self.using(src, Use::CopySrc);
         self.using(dst, Use::CopyDst);

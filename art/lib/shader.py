@@ -1,11 +1,7 @@
-"""Kurzschrift für Shader-Knoten"""
-
 import bpy
 
 
 class Sh:
-    """tiny DSL around shader nodes"""
-
     def __init__(s, name):
         s.mat = bpy.data.materials.new(name)
         s.mat.use_nodes = True

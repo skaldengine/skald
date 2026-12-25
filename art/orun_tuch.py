@@ -1,8 +1,4 @@
-"""Oruns Stoffe aus der Stoffsimulation von Blender: Untergewand, Obergewand mit Schleppe, Umhang, Stola, Ärmel.
-python art/orun_tuch.py [name …] baut Schnitt und Körper, ruft Blender ohne Fenster auf und legt
-cache/art/orun/tuch_<name>.npz ab."""
-
-import held_form  # zuerst: stellt ein, wie viel gerechnet wird, bevor numpy geladen ist
+import held_form
 
 import os
 import sys

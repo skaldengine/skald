@@ -1,5 +1,3 @@
-"""Alle Oberflächen des Helden"""
-
 from .borten import h_borte, h_brokat
 from .gewebe import h_haar, h_leinen, h_schnur, h_steppe, h_wolle
 from .lamelle import h_lamelle

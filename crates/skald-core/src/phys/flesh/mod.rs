@@ -1,5 +1,3 @@
-//! Weiche Körper: Kissen, Reifen, Gallert, Blech mit Beulen. Sie bestehen aus kleinen Zellen, die sich verformen,
-//! und stoßen, tragen und rollen wie alles andere.
 mod fill;
 mod firm;
 #[cfg(test)]
@@ -10,45 +8,34 @@ use anyhow::{Context, Result, ensure};
 use glam::{Quat, Vec3};
 use rapier3d::prelude::*;
 
-/// Neuer weicher Körper
 pub struct FleshDesc<'a> {
     pub id: u32,
-    /// Oberfläche in der Welt
     pub points: &'a [Vec3],
     pub tris: &'a [[u32; 3]],
-    /// Kantenlänge einer Zelle, m
     pub cell: f32,
-    /// kg/m³
     pub density: f32,
-    /// Festigkeit in Pa: 5e3 = Gallert, 2e4 = Kissen, 3e5 = Autoreifen
     pub firm: f32,
-    /// Ab dieser Dehnung bleibt eine Beule, 0 = springt immer zurück
     pub dent: f32,
     pub damping: f32,
     pub friction: f32,
     pub kind: u16,
 }
-/// Festgemachtes Teilchen
 #[derive(Clone, Copy, Debug)]
 struct Stitch {
     dot: u32,
     to: End,
-    /// Ort in den Achsen dessen, woran es hängt
     at: Vec3,
     group: u32,
-    /// Zieht das andere Ende mit, statt ihm nur zu folgen
     both: bool,
 }
 #[derive(Clone)]
 pub(super) struct Flesh {
     body: SoftBodyHandle,
-    /// Zelle und Anteile jedes Punktes der Oberfläche
     seats: Vec<([u32; 4], [f32; 4])>,
     stitches: Vec<Stitch>,
     pub mass: f32,
 }
 
-/// Anteile eines Punktes an den vier Ecken einer Zelle, außerhalb wird einer negativ
 fn share(p: Vec3, [a, b, c, d]: [Vec3; 4]) -> Option<[f32; 4]> {
     let m = glam::Mat3::from_cols(b - a, c - a, d - a);
     let w = (m.determinant().abs() > 1e-12).then(|| m.inverse() * (p - a))?;
@@ -58,7 +45,6 @@ fn share(p: Vec3, [a, b, c, d]: [Vec3; 4]) -> Option<[f32; 4]> {
 impl Phys {
     pub fn add_flesh(&mut self, d: &FleshDesc) -> Result<()> {
         ensure!(d.points.len() > 3, "it has too few points");
-        // Um einen Punkt in der Nähe gerechnet, weit weg vom Ursprung wäre der Rauminhalt ungenau
         let mid = d.points.iter().sum::<Vec3>() / d.points.len() as f32;
         let near: Vec<Vec3> = d.points.iter().map(|p| *p - mid).collect();
         let f = fill::fill(&near, d.tris, d.cell);
@@ -109,7 +95,6 @@ impl Phys {
             self.others -= 1;
         }
     }
-    /// Lage und Geschwindigkeit der Oberfläche. `None`: Er ruht, seit dem letzten Bild hat sich nichts geändert
     pub fn flesh_at(&self, id: u32) -> Option<(Vec<Vec3>, Vec<Vec3>)> {
         let f = self.flesh.get(&id)?;
         let b = self.w.soft_bodies.get(f.body).filter(|b| !b.is_sleeping())?;
@@ -122,7 +107,6 @@ impl Phys {
     pub(super) fn flesh_mid(&self, id: u32) -> Option<Vec3> {
         self.w.soft_bodies.get(self.flesh.get(&id)?.body).map(|b| g(b.center_of_mass()))
     }
-    /// Wie `motion`: mittlere Geschwindigkeit und Drehung, Masse, ob er ruht
     pub(super) fn flesh_motion(&self, id: u32) -> Option<(Vec3, Vec3, f32, bool)> {
         let f = self.flesh.get(&id)?;
         let b = self.w.soft_bodies.get(f.body)?;
@@ -138,11 +122,9 @@ impl Phys {
     pub fn flesh_mass(&self, id: u32) -> Option<f32> {
         self.flesh.get(&id).map(|f| f.mass)
     }
-    /// Punkte der Oberfläche festmachen. `at` ist die Lage dessen, woran sie hängen
     pub fn stitch_flesh(&mut self, id: u32, points: &[u32], to: End, at: (Vec3, Quat), group: u32) {
         let Some(f) = self.flesh.get_mut(&id) else { return };
         let Some(b) = self.w.soft_bodies.get_mut(f.body) else { return };
-        // Lose Körper hängen daran wie an einem Gelenk, alles andere führt
         let loose = if to.bone.is_none() { self.bodies.get(&to.id) } else { None };
         let mut dots: Vec<u32> = points.iter().flat_map(|k| f.seats[*k as usize].0).collect();
         dots.sort();
@@ -157,7 +139,6 @@ impl Phys {
             f.stitches.push(Stitch { dot, to, at, group, both: loose.is_some() });
         }
     }
-    /// Lösen, was `which` nennt. Gibt zurück, wie viele Teilchen jetzt frei sind
     pub fn unstitch_flesh(&mut self, id: u32, which: impl Fn(u32) -> bool) -> usize {
         let Some(f) = self.flesh.get_mut(&id) else { return 0 };
         let Some(b) = self.w.soft_bodies.get_mut(f.body) else { return 0 };
@@ -174,21 +155,18 @@ impl Phys {
         b.wake_up();
         n - f.stitches.len()
     }
-    /// Festgemachtes dorthin ziehen, wo sein Halt jetzt ist. `at` kennt Dinge und Knochen
     pub fn pull_flesh(&mut self, at: impl Fn(End) -> Option<(Vec3, Quat)>) {
         for f in self.flesh.values() {
             let Some(b) = self.w.soft_bodies.get_mut(f.body) else { continue };
             for s in f.stitches.iter().filter(|s| !s.both && s.to.id != 0) {
                 let Some((o, q)) = at(s.to) else { continue };
                 let p = v(o + q * s.at);
-                // Wer stillsteht, soll einschlafen dürfen
                 if (b.particle_position(s.dot as usize) - p).length_squared() > 1e-8 {
                     b.set_particle_kinematic_target(s.dot as usize, p);
                 }
             }
         }
     }
-    /// Jedes Teilchen um `dv` schneller machen, Druckwellen und Tritte
     pub fn shove_flesh(&mut self, id: u32, dv: impl Fn(Vec3) -> Vec3) {
         let Some(b) = self.flesh.get(&id).and_then(|f| self.w.soft_bodies.get_mut(f.body)) else { return };
         for k in 0..b.num_particles() {
@@ -199,7 +177,6 @@ impl Phys {
         }
         b.wake_up();
     }
-    /// Versetzen, ohne ihn zu verformen
     pub fn put_flesh(&mut self, id: u32, from: (Vec3, Quat), to: (Vec3, Quat)) {
         let Some(b) = self.flesh.get(&id).and_then(|f| self.w.soft_bodies.get_mut(f.body)) else { return };
         let m = pose(to.0, to.1) * pose(from.0, from.1).inverse();

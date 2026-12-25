@@ -1,4 +1,3 @@
-//! Autos einer Szene: `cars/<name>.toml` und `tyres/<name>.toml` lesen, `assist`, Name des Streckenmodells.
 use crate::SceneDesc;
 use anyhow::{Context, Result, bail};
 use skald_drive::{
@@ -11,20 +10,16 @@ use std::{
     sync::Arc,
 };
 
-/// So heißen die Modelle von Strecken
 pub const TRACK: &str = "track_";
 
-/// Bauplan eines Autos
 #[derive(Debug, Clone)]
 pub struct Make {
     pub name: String,
     pub desc: Arc<CarDesc>,
     pub tyres: [TyreDesc; 2],
-    /// Reifen des Spiels aus `tyres/`, für den Wechsel an der Box
     shelf: BTreeMap<String, toml::Table>,
 }
 impl Make {
-    /// Auto aus einer Datei. Eine Vorlage geht auch ohne Datei
     pub fn read(a: &Folder, name: &str) -> Result<Self> {
         let file = format!("cars/{name}.toml");
         let text = if a.has(&file) {
@@ -43,11 +38,9 @@ impl Make {
         let (desc, tyres) = CarDesc::parse(&text, &|n| shelf.get(n).cloned()).with_context(|| file)?;
         Ok(Self { name: name.into(), desc: Arc::new(desc), tyres, shelf })
     }
-    /// Reifen mit diesem Namen: einer des Autos, des Spiels oder ein eingebauter
     pub fn tyre(&self, name: &str) -> Result<TyreDesc> {
         TyreDesc::find(name, &|n| self.desc.tyre.get(n).or_else(|| self.shelf.get(n)).cloned())
     }
-    /// Dasselbe Auto mit Teilen und Abstimmung aus der Werkstatt
     pub fn tuned(&self, all: &[Tune]) -> Result<Self> {
         let (desc, tyres) = self.desc.tuned(all, &|n| self.shelf.get(n).cloned())?;
         Ok(Self { name: self.name.clone(), desc: Arc::new(desc), tyres, shelf: self.shelf.clone() })
@@ -55,7 +48,6 @@ impl Make {
     pub fn exists(a: &Folder, name: &str) -> bool {
         PRESETS.iter().any(|p| p.0 == name) || a.has(&format!("cars/{name}.toml"))
     }
-    /// Lenkrad, Mensch am Steuer, Scheiben, Kurbel, Bremslicht, Scheinwerfer, Rückfahrlicht
     pub fn cabin(d: &CarDesc) -> [&String; 7] {
         let (c, l) = (&d.cabin, &d.lamps);
         [&c.wheel, &c.driver, &c.glass, &c.crank, &l.brake, &l.front, &l.reverse]
@@ -69,7 +61,6 @@ impl Make {
         all.filter(|m| !m.is_empty())
     }
 }
-/// `assist` einer Szene
 #[derive(Clone, Copy, Debug, Default, serde::Deserialize, serde::Serialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum Assist {
@@ -87,24 +78,20 @@ impl Assist {
         }
     }
 }
-/// Name des Modells einer Strecke
 pub fn model_of(track: &str) -> String {
     format!("{TRACK}{track}")
 }
 
 impl SceneDesc {
-    /// Baupläne aller Autos dieser Szene lesen
     pub(crate) fn gather_cars(&mut self, a: &Folder) -> Result<()> {
         let mut names: BTreeSet<String> = self.descs().filter_map(|e| e.car.clone()).collect();
         names.extend(self.traffic.iter().flat_map(|t| &t.car).map(|c| c.car.clone()));
-        // Vorgemerkte, die nur das Skript hinstellt. Ein Modell gleichen Namens geht einer Vorlage vor
         let early = self.preload.iter().chain(&a.info.preload);
         let model = |n: &str| ["skraw", "glb"].iter().any(|x| a.has(&format!("models/{n}.{x}")));
         names.extend(early.filter(|n| Make::exists(a, n) && (a.has(&format!("cars/{n}.toml")) || !model(n))).cloned());
         for n in names {
             self.fleet.insert(n.clone(), Arc::new(Make::read(a, &n)?));
         }
-        // Eine Strecke auf der Straße eines Landes hat kein eigenes Modell
         let file =
             self.track.as_ref().and_then(|t| a.text(&format!("tracks/{t}.toml")).ok()?.parse::<toml::Table>().ok());
         if file.is_some_and(|t| t.contains_key("land")) {

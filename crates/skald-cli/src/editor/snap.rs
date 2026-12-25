@@ -1,5 +1,3 @@
-//! Kleine Bilder der Szene nebenbei: für die Startseite und für jeden Schritt im Verlauf. Niemand wartet darauf, die
-//! Karte verkleinert, und abgeholt wird, wenn sie fertig ist.
 use anyhow::Result;
 use skald_editor::{Editor, egui::ColorImage};
 use skald_gpu::{Buffer, Gpu, Image, ImageDesc, gpu_location_readback};
@@ -10,11 +8,9 @@ use std::{
 };
 
 const WIDTH: u32 = 384;
-/// So oft wird das Bild auf der Startseite höchstens erneuert
 const AGAIN: Duration = Duration::from_secs(25);
 
 struct Parts {
-    /// Halbe Verkleinerung, damit nichts flimmert, dann ganz
     mid: Image,
     small: Image,
     buf: Buffer,
@@ -27,17 +23,14 @@ struct Goal {
 pub struct Snap {
     gpu: Arc<Gpu>,
     parts: Option<Parts>,
-    /// Bild unterwegs: bis zu welchem Auftrag, wofür
     run: Option<(u64, Goal)>,
     last: Option<(Instant, PathBuf)>,
-    /// Skripte und Tests ändern die Bilder der Startseite nicht
     keeps: bool,
 }
 impl Snap {
     pub fn new(gpu: &Arc<Gpu>, keeps: bool) -> Self {
         Self { gpu: gpu.clone(), parts: None, run: None, last: None, keeps }
     }
-    /// Einmal je Bild, wenn die Szene ruhig dasteht
     pub fn step(&mut self, ed: &mut Editor, picture: Option<&Image>, calm: bool) -> Result<()> {
         if let Some((n, _)) = &self.run {
             if self.gpu.is_done(*n) {
@@ -49,7 +42,6 @@ impl Snap {
         let step = ed.docs.p.step_id();
         let to = ed.dir().join("scenes").join(format!("{}.png", ed.docs.scene));
         let due = self.last.as_ref().is_none_or(|(t, f)| *f != to || t.elapsed() > AGAIN);
-        // Eine Ansicht von oben ohne Himmel taugt nicht als Bild der Szene
         let due = self.keeps && due && ed.look.side.is_none() && ed.look.debug == 0;
         if !due && !ed.album.wants(step) {
             return Ok(());
@@ -87,7 +79,6 @@ impl Snap {
         if let Some(to) = goal.scene {
             let rgb: Vec<u8> = px.chunks_exact(4).flat_map(|c| [c[0], c[1], c[2]]).collect();
             ed.pictures.forget(&to);
-            // Auf der Platte ist es gleich, bis dahin zeigt die Startseite das alte
             std::thread::spawn(move || {
                 let save = || -> Result<()> {
                     std::fs::create_dir_all(to.parent().unwrap())?;
@@ -113,7 +104,6 @@ impl Drop for Snap {
         self.drop_parts();
     }
 }
-/// Je vier Bildpunkte werden einer
 fn half(px: &[u8], w: usize, h: usize) -> ColorImage {
     let (a, b) = (w / 2, h / 2);
     let at = |x: usize, y: usize, c: usize| px[(y * w + x) * 4 + c] as u32;

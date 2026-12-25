@@ -1,4 +1,3 @@
-//! Material und Zeiten, bedient wie von Hand.
 use super::Hand;
 use skald_editor::{
     egui::PointerButton,
@@ -79,7 +78,6 @@ fn a_prefab_is_opened_where_it_stands() {
     h.shell.ed.run("prefab.open");
     h.frames(4);
     assert_eq!(h.shell.ed.docs.way_in(), [new]);
-    // Der Baum zeigt nur seine Dinge, Neues kommt in seine Datei
     let part = h.named("pedestal").unwrap();
     assert_eq!(h.shell.ed.docs.list().len(), 1);
     assert_eq!(h.shell.ed.docs.target(None).0, "prefabs/stand.toml");
@@ -87,11 +85,9 @@ fn a_prefab_is_opened_where_it_stands() {
     h.shell.ed.run("edit.copy");
     h.frames(2);
     h.picture("prefab_offen");
-    // Einmal hebt Escape die Auswahl auf, das zweite Mal führt es hinaus
     h.key("Escape");
     h.key("Escape");
     assert!(h.shell.ed.docs.way_in().is_empty() && h.shell.ed.select.primary() == Some(new.into()));
-    // Eingefügt steht die Kopie in der Szene dort, wo das Teil im Prefab stand
     h.shell.ed.run("edit.paste");
     h.frames(2);
     let copy = h.shell.ed.select.primary().unwrap();
@@ -139,7 +135,6 @@ fn a_pose_moves_in_time_and_a_new_one_changes_nothing() {
     let id = h.shell.ed.docs.p.table("anims/ki_wache.toml", "wave_twice").unwrap();
     h.shell.ed.docs.p.set(id, "key.1.hand_r", json!([0.3, 0.2, 0])).unwrap();
     h.frames(3);
-    // Ein Doppelklick in die Zeile der Haltungen setzt eine dazwischen
     let at = h.at("Poses");
     let at = skald_editor::egui::pos2(at.x + 200.0, at.y);
     h.double(at);
@@ -165,11 +160,9 @@ fn an_action_gets_a_key_by_pressing_it() {
     h.frames(3);
     h.write("Open glider");
     h.key("Enter");
-    // Die Liste rollt bis zur neuen Zeile
     h.frames(60);
     h.picture("tasten");
     assert!(h.sees("Open glider"), "it is in the list");
-    // Das erste Plus in der Zeile der Handlung: eine Taste der Tastatur
     let row = h.shell.find_texts("Open glider").into_iter().find(|r| r.left() < 800.0).unwrap().center().y;
     let plus = h.shell.find_texts(skald_editor::theme::icons::PLUS);
     let plus = plus.into_iter().filter(|r| (r.center().y - row).abs() < 6.0);
@@ -177,14 +170,12 @@ fn an_action_gets_a_key_by_pressing_it() {
     h.click_at(plus, PointerButton::Primary);
     h.picture("taste_gesucht");
     assert!(h.sees("Press a key"));
-    // F6 hielte sonst das Spiel an, hier wird es die Taste der Handlung
     h.key("F6");
     let text = h.shell.ed.docs.p.text("input.toml").unwrap();
     assert!(text.contains("keys = [\"F6\"]"), "{text}");
     assert!(h.shell.ed.player.listen.is_none());
     h.shell.ed.run("player.option");
     h.frames(3);
-    // `game.` steht schon da
     h.write("difficulty");
     h.key("Enter");
     h.frames(6);
@@ -265,7 +256,6 @@ fn a_part_of_a_prefab_changes_in_one_copy_only() {
     p.set(b, &path, json!(9)).unwrap();
     assert_eq!((p.get(lamp, "light.power"), p.get(a, "set")), (Some(json!(3)), None));
     h.frames(3);
-    // Zurück zum Ganzen: Die Liste sagt, was hier anders ist
     h.click("editor_test_group");
     h.frames(3);
     h.shell.ed.parts.open(b, vec![]);

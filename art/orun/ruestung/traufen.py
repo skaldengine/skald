@@ -1,5 +1,3 @@
-"""Linke Schulter: drei geschobene Tempeldächer"""
-
 import numpy as np
 
 from held_form import Form, nz
@@ -7,17 +5,14 @@ from sdf import V
 from ..form import SB
 from ..kopf import Umbau
 
-# ---------------------------------------------------------------- linke Schulter (rechts gebaut, wird gespiegelt)
 TR = [
     (0.066, 1.562, 0.165, 0.072, 0.100),
     (0.098, 1.534, 0.200, 0.088, 0.122),
     (0.132, 1.498, 0.215, 0.100, 0.140),
-]  # Ansatz x, y, Länge, halbe Breite innen und außen
+]
 
 
 def dach(j, a, t):
-    """Punkt auf der Dachfläche j: a quer −1..1, t vom First 0 bis zur Traufe 1. Die Traufe schwingt auf, die
-    Ecken höher"""
     x0, y0, L, w0, w1 = TR[j]
     a, t = np.broadcast_arrays(np.asarray(a, float), np.maximum(np.asarray(t, float), 0))
     up = np.clip((t - 0.45) / 0.55, 0, 1) ** 2
@@ -39,7 +34,6 @@ def dach_n(j, a, t):
 
 
 def traufen():
-    """Drei geschobene Tempeldächer mit Ziegelreihen. Marken: 2 Bronze, 1 Gold, 5 Jade"""
     S = Form(False)
     g = np.random.RandomState(6)
     t = np.linspace(0, 1, 9)
@@ -78,7 +72,6 @@ def traufen():
             p = dach(j, a, 0.995)
             m = dach_n(j, a, 1.0)
             S.ell(p - m * 0.0065, (0.0030, 0.0085, br * 0.27), 0.0015, tag=1)
-        # First und Gratbalken mit aufgebogenen Enden
         a = np.linspace(-1, 1, 15)
         S.kurve(dach(j, a, 0.02) + dach_n(j, a, 0.02) * 0.004, 0.0085, 0.002, tag=2, form=2.8)
         S.kurve(dach(j, a, 0.02) + dach_n(j, a, 0.02) * 0.0125, 0.0038, 0.001, tag=1)
@@ -100,7 +93,6 @@ def traufen():
             S.ell(z + d * 0.010 + V(0, 0.010, s * 0.010), (0.0065,) * 3, 0.001, tag=5)
             S.ring(z + d * 0.006 - V(0, 0.010, 0), (0, 0, 1), 0.0062, 0.0014, 0.0008, tag=1)
         S.ell(dach(j, 0, 0.06) + V(-0.005, 0.020, 0), (0.012, 0.013, 0.012), 0.002, tag=5) if j == 0 else None
-    # Tragende Schale darunter
     S.auf()
     S.ell(SB + V(-0.004, -0.012, 0.0), (0.094, 0.068, 0.096), tag=2)
     S.auf()
@@ -108,7 +100,7 @@ def traufen():
     S.zu(0, 1)
     S.ebene(SB - V(0, 0.045, 0), (0.2, -1, 0), 0.003)
     S.zu(0.002)
-    c = SB + V(-0.004, -0.012, 0)  # Kuppel: Reifen, Rippen, Jadeknauf
+    c = SB + V(-0.004, -0.012, 0)
     for q, d, m in ((0.50, 0.0030, 1), (0.72, 0.0022, 2), (0.90, 0.0028, 1)):
         S.ring(c + V(0, 0.068 * q, 0), (0, 1, 0), 0.095 * np.sqrt(1 - q * q), d, 0.0012, tag=m)
     for a in np.linspace(0, 2 * np.pi, 15)[:-1]:

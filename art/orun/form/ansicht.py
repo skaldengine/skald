@@ -1,5 +1,3 @@
-"""Bilder aus drei Entfernungen und rundum"""
-
 import numpy as np
 
 from held_form import blatt, zeig
@@ -9,7 +7,6 @@ from sdf import V
 def drei(
     P, N, T, C, datei, ab=(16.3, 4.1, 1.7), hoehe=(1.15, 1.15, 1.35), fov=(9, 34, 46), richt=(0, 0, -1), B=640, H=900
 ):
-    """Blick aus drei Entfernungen (in Figurmaßen: 40 m, 10 m, 4 m im Spiel)"""
     n = []
     for i, (a, y, f) in enumerate(zip(ab, hoehe, fov)):
         d = V(*richt)

@@ -76,7 +76,6 @@ def build(out, media):
     readme = (ROOT / "README.md").read_text("utf8")
     license = markdown(between(readme, "LICENSE"), lambda u: u if ":" in u else f"{REPO}/blob/main/{u}")[0]
 
-    # Search: one entry per section
     index = [
         [f"{n}.html" + (f"#{a}" if lv > 1 else ""), title[n], "" if lv == 1 else t, re.sub(r"\s+", " ", x).strip()]
         for n in order

@@ -1,13 +1,9 @@
-"""Strähnen und Zufallspunkte auf einem Netz"""
-
 import numpy as np
 
 from sdf import F, V, ln
 
 
 def haare(p, d, n_, L, W, seed, k=5, fall=0.5, kraus=0.16, bueschel=None, spitze=0.12):
-    """Strähnen: jede folgt zur Spitze hin der Mitte ihres Büschels, dünn auslaufend. Liefert
-    Punkte (n, k+1, 3) und Dicken"""
     g = np.random.RandomState(seed)
     n = len(p)
     t = np.linspace(0, 1, k + 1)
@@ -36,7 +32,6 @@ def haare(p, d, n_, L, W, seed, k=5, fall=0.5, kraus=0.16, bueschel=None, spitze
 
 
 def zonen(P, N, T, n, seed, keep=None):
-    """Zufallspunkte auf einem Netz, nach Fläche und keep(Punkte) verteilt"""
     r = np.random.RandomState(seed)
     a, b, c = P[T[:, 0]], P[T[:, 1]], P[T[:, 2]]
     w = ln(np.cross(b - a, c - a)).astype(np.float64) * (1.0 if keep is None else np.maximum(keep((a + b + c) / 3), 0))

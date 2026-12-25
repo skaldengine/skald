@@ -1,6 +1,3 @@
-"""Kopf eines Erleuchteten: halb geschlossene Augen, Lockenhaar mit Scheitelwulst, lange Ohren. Kinn bei y −1, Scheitel
-bei 1, blickt nach −z"""
-
 import numpy as np
 
 from sdf import F, V, ball, ell, limb, ln, poly, rot, smax, smin, st
@@ -20,10 +17,10 @@ def gesicht(p):
     d = smin(d, ell(q, (0.36, -0.33, -0.44), (0.29, 0.33, 0.27)), 0.22)
     d = smin(
         d, limb(q, (0, -0.7, 0.12), (0, -1.75, 0.22), [(0, 0.44), (0.5, 0.42), (1, 0.58)]), 0.16
-    )  # Hals mit drei Falten
+    )
     for y in (-1.10, -1.24, -1.40):
         d = d + 0.030 * np.exp(-(((p[:, 1] - y - 0.10 * (p[:, 2] + 0.2)) / 0.022) ** 2)) * st(-0.9, -1.02, p[:, 1])
-    d = smax(d, -ell(q, (0.33, 0.055, -0.90), (0.27, 0.125, 0.20)), 0.15)  # Augenhöhlen
+    d = smax(d, -ell(q, (0.33, 0.055, -0.90), (0.27, 0.125, 0.20)), 0.15)
     d = smin(
         d, limb(q, (0, 0.20, -0.74), (0, -0.30, -0.97), [(0, 0.055), (0.55, 0.085), (0.88, 0.125), (1, 0.10)]), 0.13
     )
@@ -43,13 +40,12 @@ def gesicht(p):
             [0.018, 0.026, 0.028, 0.024, 0.012],
         ),
         0.055,
-    )  # Brauenbogen
-    d = smin(d, ell(q, (0.315, 0.015, -0.655), (0.215, 0.120, 0.155), rot("y", -20)), 0.035)  # gewölbtes Lid
+    )
+    d = smin(d, ell(q, (0.315, 0.015, -0.655), (0.215, 0.120, 0.155), rot("y", -20)), 0.035)
     lid = np.interp(q[:, 0], [0.10, 0.18, 0.30, 0.42, 0.53], [-0.030, -0.058, -0.075, -0.055, -0.005]).astype(F)
     vorn = st(-0.45, -0.6, p[:, 2]) * st(0.08, 0.13, q[:, 0]) * st(0.56, 0.50, q[:, 0])
     d = d + 0.030 * np.exp(-(((p[:, 1] - lid) / 0.011) ** 2)) * vorn
     d = d + 0.014 * np.exp(-(((p[:, 1] - lid - 0.135 + 0.35 * (q[:, 0] - 0.31) ** 2) / 0.014) ** 2)) * vorn
-    # Lippen: geschwungen, Mundwinkel leicht gehoben
     d = smin(
         d,
         poly(
@@ -72,7 +68,7 @@ def gesicht(p):
     d = d + 0.036 * np.exp(-(((p[:, 1] - mund) / 0.012) ** 2)) * st(-0.55, -0.66, p[:, 2]) * st(0.30, 0.25, q[:, 0])
     d = d + 0.022 * np.exp(-((q[:, 0] / 0.030) ** 2) - ((p[:, 1] + 0.425) / 0.035) ** 2) * (p[:, 2] < -0.6)
     d = d + 0.020 * np.exp(-(((p[:, 1] + 0.68) / 0.035) ** 2) - (q[:, 0] / 0.16) ** 2) * (p[:, 2] < -0.6)
-    d = smin(d, ball(q, (0, 0.29, -0.775), 0.042), 0.012)  # Mal zwischen den Brauen
+    d = smin(d, ball(q, (0, 0.29, -0.775), 0.042), 0.012)
     o = ell(q, (0.80, -0.02, 0.10), (0.085, 0.36, 0.21), rot("x", -8))
     o = smin(o, ell(q, (0.775, -0.52, 0.02), (0.070, 0.30, 0.115)), 0.10)
     o = smax(o, -ell(q, (0.90, 0.03, 0.06), (0.075, 0.24, 0.12)), 0.05)
@@ -96,7 +92,6 @@ def haar(p):
     sch = ell(p, (0, 1.10, 0.22), (0.36, 0.34, 0.38))
     d = smin(d, sch, 0.10)
 
-    # Locken: Reihen kleiner Schnecken auf der Kugel
     def locken(n, nr):
         b = np.arcsin(np.clip(n[:, 1], -1, 1))
         z = np.floor(b * nr + 0.5)

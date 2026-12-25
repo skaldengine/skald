@@ -1,5 +1,3 @@
-"""Ordner, Eckenfarben und das Schreiben großer Netze in Stücken"""
-
 import os
 
 import numpy as np
@@ -9,7 +7,7 @@ from skraw import Part, write
 
 SPIEL = ROOT + "/games/klamm/"
 M = SPIEL + "models/"
-GROB = float(os.environ.get("GROB", 1))  # 2 = halbe Auflösung für den Rohbau
+GROB = float(os.environ.get("GROB", 1))
 
 
 def farbe(ao, var=0.5, maske=0.0, n=None):
@@ -20,8 +18,6 @@ def farbe(ao, var=0.5, maske=0.0, n=None):
 
 
 def stuecke(T, m):
-    """Teilen, bis ein Stück unter 13 200 Dreiecke und 8,6 m Radius hat: nur dann nimmt die Engine es unverändert als
-    Strahlennetz (skald-asset/mesh.rs), sonst liegen falsche Schatten darauf"""
     if len(T) <= 13200 and np.linalg.norm(np.ptp(m, 0)) / 2 < 8.3:
         yield T
         return

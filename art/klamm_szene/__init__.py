@@ -1,5 +1,3 @@
-"""Szene der Klamm: Felswände, Wasser, Bewuchs."""
-
 from .buch import Buch, KOPF, f
 from .bausteine import FELS, FERN, GH, GR, M1, M2, by, ding_block
 from .felswaende import karstnadeln, rueckwand, talende, vorspruenge, waende

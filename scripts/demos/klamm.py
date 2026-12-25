@@ -1,6 +1,3 @@
-"""Bereitet das Spiel `klamm` vor: Scans aus cache/scans werden Modelle, Texturen und Himmel in games/klamm.
-Aufruf: python scripts/demos/fetch_scans.py && python scripts/demos/klamm.py [modelle|texturen|himmel] [Name ...]"""
-
 import sys
 from pathlib import Path
 import numpy as np
@@ -24,7 +21,6 @@ def texturen(nur):
 
 
 def hdr(p):
-    """Liest Radiance .hdr (RGBE, zeilenweise gepackt)"""
     d = p.read_bytes()
     k = d.index(b"\n\n") + 2
     e = d.index(b"\n", k)

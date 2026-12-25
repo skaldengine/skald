@@ -1,4 +1,3 @@
-//! Felder für eine Haltung, einen Marker und die Animation selbst.
 use super::read::Clip;
 use crate::inspector::{
     hints::Hint::*,
@@ -8,7 +7,6 @@ use serde_json::json;
 
 const EASE: &[&str] = &["weich", "rein", "raus", "linear", "halt"];
 
-/// Haltung Nummer `nr`. Was sie nicht nennt, zeigt der Wert davor
 pub fn pose(c: &Clip, nr: usize) -> Vec<Field> {
     let (m, deg, u) = (Step(0.005, " m"), Step(0.5, "°"), Range(0.0, 1.0, ""));
     let up = Range(-90.0, 120.0, "°");

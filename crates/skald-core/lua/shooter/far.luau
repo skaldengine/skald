@@ -1,5 +1,3 @@
--- Schützen, die jemand anders rechnet: Stellung und Bewegung kommen von der Engine, hier folgt der Rest, nämlich
--- Blick, Waffe, Nachladen, Leben. Der Zustand der Waffe wird nur so weit geführt, wie man ihn sieht.
 local arms = require("skald/arms")
 local ability = require("skald/ability")
 local ride = require("skald/shooter/ride")
@@ -11,7 +9,6 @@ function F.setup(m)
     show, fire = require("skald/shooter/show"), require("skald/shooter/fire")
 end
 
--- Leben nach dem Wort des Servers. Nachricht und Feld kommen nicht im selben Bild an: `sure` überbrückt das
 function F.vitals(s, dt)
     local f = s.e.net
     s.sure = math.max(0, (s.sure or 0) - dt)
@@ -73,7 +70,6 @@ function F.step(s, dt)
     fire.step(s, dt)
     show.tick(s, dt)
 end
--- Ein Schuss, den der Server gemeldet hat: dieselben Kugeln wie dort, aus Nummer und Achse
 function F.shot(s, slot, n, dir, spread)
     local a = s.arms
     if s:dead() or not a.list[slot] then return end

@@ -1,5 +1,3 @@
-"""Baut Kopf mit Formzielen und legt ihn als kopf.npz ab. python art/labor/gesichter/form.py"""
-
 import os, sys
 import numpy as np
 
@@ -11,10 +9,8 @@ ZW = "cache/gesichter/"
 
 
 def zunge(p):
-    """Zwei eigene Ziele: Zungenspitze an den Gaumen, Zunge zwischen die Zähne. p: alle Ecken von ICT"""
     a, b = 14062, 17039
     q = p[a:b]
-    # Die Zunge ist der Teil dieser Gruppe, der in der Mitte oben liegt
     t = (np.abs(q[:, 0]) < 1.75) & (q[:, 1] < -2.6) & (q[:, 1] > -5.2) & (q[:, 2] < 9.6)
     k = weich((q[:, 2] - 5.0) / 4.2) * t
     up, out = np.zeros_like(p), np.zeros_like(p)
@@ -25,7 +21,6 @@ def zunge(p):
     return up, out
 
 
-# Alte Haut ist weich und wandert weiter als die des jungen Modells
 MEHR = {"browDown": 1.45, "browInnerUp": 1.4, "browOuterUp": 1.3, "noseSneer": 1.2, "mouthFrown": 1.2}
 
 

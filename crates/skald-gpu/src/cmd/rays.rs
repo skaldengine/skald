@@ -1,10 +1,8 @@
-//! Strahlen über eine Strahlen-Pipeline losschicken.
 use super::Cmd;
 use crate::Rays;
 use ash::vk;
 
 impl Cmd {
-    /// Je Bildpunkt einen Strahl losschicken
     pub fn trace<P: bytemuck::NoUninit>(&self, r: &Rays, p: &P, w: u32, h: u32) {
         let Some(rt) = &self.gpu.rays else { return };
         self.push(p);

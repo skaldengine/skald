@@ -1,6 +1,3 @@
-"""Begehbare Strecke der Klamm: Mittellinie mit freiem Raum links und rechts, aus der fertigen Szene gemessen.
--> games/klamm/werte/weg.toml.  python art/klamm_weg.py"""
-
 import os
 
 import numpy as np
@@ -38,7 +35,7 @@ def messen():
             continue
         if not os.path.exists(SPIEL + f"models/{m}.skraw"):
             continue
-        if "tritt" in e.get("tags", []):  # darauf steigt der Held, sie engen den Weg nicht ein
+        if "tritt" in e.get("tags", []):
             continue
         C.setdefault(m, lade(m)[0][::2])
         a, b, c = np.radians(e.get("rot", [0, 0, 0]))

@@ -1,5 +1,3 @@
-"""Ärmel, Hose, Rock und Schurz"""
-
 import numpy as np
 
 from held_form import normalen, nz
@@ -175,7 +173,6 @@ def schurz():
                 0.8 * st(0.72, 1.02, v[i] + 0.16 * nz(P[i], 14, 4, s=2)),
             )
         )
-    # Eingeschlagene Kante: der Schurz ist ein doppelt gelegtes Stück Stoff, kein Blatt Papier
     e = np.sort(np.r_[T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]], 1)
     e, c_ = np.unique(e, axis=0, return_counts=True)
     e = e[c_ == 1]

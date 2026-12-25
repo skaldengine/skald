@@ -1,4 +1,3 @@
-//! Ein laufendes Spiel: Welt, Skript und Aufzeichnung, Bild für Bild.
 pub(super) use super::boot::{Running, build, load, run};
 use super::{Script, SharedNet, access::Shared, next::Next, roll::Rolled};
 use crate::{
@@ -12,10 +11,8 @@ use serde_json::{Map, Value};
 use skald_work::part;
 use std::{cell::RefCell, rc::Rc};
 
-/// Zufall eines neuen Spiels
 pub(super) const SEED: u64 = 7;
 
-/// Letzter Szenenwechsel. Von dort beginnt ein Neuaufbau.
 pub(super) struct Mark {
     pub frame: usize,
     pub scene: String,
@@ -29,26 +26,20 @@ pub struct Game {
     pub bot: Option<String>,
     pub(super) mark: Mark,
     pub(super) next: Option<Next>,
-    /// Nur mit einer `net.toml`
     pub net: Option<SharedNet>,
-    /// Nur im Modell `rollback`: was es zum Zurückspulen braucht
     pub(super) rolled: Box<Rolled>,
-    /// So oft wechselte die Szene, auch in dieselbe von vorn: Am Namen allein sieht das niemand
     pub changes: u32,
 }
 impl Game {
     pub fn new(a: &Assets, scene: &str, store: Map<String, Value>) -> Result<Self> {
         Self::start(a, Replay { scene: scene.into(), store, ..fresh(a) })
     }
-    /// Wie [`Self::new`], aber mit anderem Zufall
     pub fn seeded(a: &Assets, scene: &str, store: Map<String, Value>, seed: u64) -> Result<Self> {
         Self::start(a, Replay { seed, scene: scene.into(), store, ..fresh(a) })
     }
-    /// Die Welt einer Szene, noch ohne Skript. Geht auf jedem Thread
     pub fn world(a: &Assets, scene: &str) -> Result<World> {
         build(a, scene, SEED)
     }
-    /// Mit einer Welt aus [`Self::world`] beginnen
     pub fn with(a: &Assets, w: World, store: Map<String, Value>) -> Result<Self> {
         Self::begin(a, w, store, SEED)
     }
@@ -64,13 +55,11 @@ impl Game {
         let mark = Mark { frame: 0, scene, store, settings: replay.settings.clone() };
         Self { world, script, mark, replay, bot: None, next: None, net, rolled: Default::default(), changes: 0 }
     }
-    /// Eine Szene mit einem mitgelieferten Baustein statt ihres Skripts und eigenem Zufall, für `skald balance`
     pub fn drill(a: &Assets, scene: &str, module: &str, store: Map<String, Value>, seed: u64) -> Result<Self> {
         let mut w = build(a, scene, seed)?;
         w.scene.script = Some(module.into());
         Self::begin(a, w, store, seed)
     }
-    /// Eine Welt aus [`Self::world`] ohne ihr Skript: Es geschieht nichts von selbst. Für den Editor
     pub fn still(a: &Assets, w: World) -> Result<Self> {
         let scene = w.scene_name.clone();
         let world = Rc::new(RefCell::new(w));
@@ -80,7 +69,6 @@ impl Game {
         let rolled = Default::default();
         Ok(Self { world, script, mark, replay, bot: None, next: None, net: None, rolled, changes: 0 })
     }
-    /// Beginnen, wie es die Aufzeichnung vorgibt. Ihre Bilder kommen aus `run`.
     pub(super) fn start(a: &Assets, r: Replay) -> Result<Self> {
         let (world, script, net) = load(a, &r)?;
         let mark = Mark { frame: 0, scene: r.scene.clone(), store: r.store.clone(), settings: r.settings.clone() };
@@ -88,7 +76,6 @@ impl Game {
         let rolled = Default::default();
         Ok(Self { world, script, mark, replay: r, bot: None, next: None, net, rolled, changes: 0 })
     }
-    /// Eine Aufzeichnung, die beim letzten Szenenwechsel beginnt, noch ohne Bilder, und das Bild, ab dem sie gilt
     pub fn recording(&self) -> (Replay, usize) {
         let m = &self.mark;
         let evals = self.replay.evals.iter().filter(|e| e.0 >= m.frame).map(|e| (e.0 - m.frame, e.1.clone())).collect();
@@ -103,23 +90,19 @@ impl Game {
         };
         (r, m.frame)
     }
-    /// Testspieler übernehmen lassen, `None` beendet ihn.
     pub fn set_bot(&mut self, a: &Assets, name: Option<&str>) -> Result<()> {
         self.script.set_bot(a, name)?;
         self.bot = name.map(String::from);
         Ok(())
     }
-    /// Luau ausführen und fürs Nachspielen merken.
     pub fn eval(&mut self, code: &str) -> Result<String> {
         let r = self.script.eval(code)?;
         self.replay.evals.push((self.replay.frames.len(), code.into()));
         Ok(r)
     }
-    /// Ein Bild weiter. `out` ist die Bildgröße für die Oberfläche.
     pub fn tick(&mut self, a: &Assets, input: Input, out: [u32; 2]) -> Result<()> {
         let cells = input.cells.clone();
         let mut input = self.script.bot_input(input.dt, &self.replay.actions)?.unwrap_or(input);
-        // Was die Karte geantwortet hat, erfährt das Spiel auch, wenn ein Bot spielt
         input.cells = cells;
         self.replay.frames.push(input.clone());
         if self.net.as_ref().is_some_and(|n| n.borrow().awake && n.borrow().rules.roll()) {
@@ -173,7 +156,6 @@ impl Game {
         }
         goto.map_or(Ok(()), |g| self.enter(a, g))
     }
-    /// Ein Skript ohne `skald/net` merkt nichts davon, dass es eine `net.toml` gibt
     fn awake(&self, n: &SharedNet) -> bool {
         let on = n.borrow().awake;
         if !on {
@@ -181,12 +163,10 @@ impl Game {
         }
         on
     }
-    /// Als Mitspieler: Die Szene des Servers entsteht nebenher, hier geht es so lange weiter
     fn follow(&mut self, a: &Assets) -> Result<Option<Goto>> {
         let Some(n) = &self.net else { return Ok(None) };
         let n = n.borrow();
         if !n.leads() {
-            // Wohin es geht, sagt nur der Server
             let mut w = self.world.borrow_mut();
             if let Some(g) = w.goto.take() {
                 log::warn!("net: only the server changes the scene, world:load(\"{}\") is ignored", g.scene);
@@ -199,7 +179,6 @@ impl Game {
         self.prepare(a, &scene, self.replay.seed)?;
         Ok((now || self.is_prepared()).then_some(Goto { scene, seam: None, store: None }))
     }
-    /// Szene wechseln, der Spielstand kommt mit.
     pub(super) fn enter(&mut self, a: &Assets, g: Goto) -> Result<()> {
         let ready = self.next.take().filter(|n| n.scene == g.scene);
         let mut w = match ready {
@@ -216,7 +195,6 @@ impl Game {
                 self.script.settle()?;
                 let mut old = self.world.borrow_mut();
                 old.leave();
-                // Kopiert: Beginnt die neue Szene nicht, steht noch die alte da, und ihr Spielstand kommt auf die Platte
                 old.store.clone()
             }
         };
@@ -227,7 +205,6 @@ impl Game {
             w.memory.tunes = self.world.borrow().memory.tunes.passed(g.seam.is_some());
         }
         match &g.seam {
-            // Von hier aus ließe sich nichts nachspielen, das Mitgebrachte fehlte. Es gilt weiter der letzte Schnitt
             Some(s) => w.take_over(&mut self.world.borrow_mut(), s)?,
             None => {
                 w.hear_from(&mut self.world.borrow_mut(), loaded);
@@ -245,13 +222,11 @@ impl Game {
         self.script.set_bot(a, self.bot.as_deref())
     }
 }
-/// Eine große Welt abzuräumen dauert länger als ein Bild, das macht ein anderer Thread
 fn discard(w: Shared) {
     if let Ok(w) = Rc::try_unwrap(w).map(RefCell::into_inner) {
         let _ = std::thread::Builder::new().name("old scene".into()).spawn(move || drop(w));
     }
 }
-/// Aufzeichnung eines Spiels, das jetzt beginnt
 fn fresh(a: &Assets) -> Replay {
     let s = &a.desk.settings;
     Replay { seed: SEED, settings: s.saved.clone(), actions: s.actions.clone(), ..Default::default() }

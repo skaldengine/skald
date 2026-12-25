@@ -1,6 +1,3 @@
-//! Haare und Fell aus Materialien mit `groom`, siehe docs/en/hair.md. Sie wachsen auf der Karte aus der verformten Haut
-//! einer Figur: einmal gepflanzt (hair_seed.slang), je Bild bewegt (hair_comb.slang), ausgerechnet (hair_grow.slang) und
-//! als schmale Bänder in die Bilder für das Licht gezeichnet (hair_draw.slang, hair_resolve.slang).
 mod coat;
 mod gpu;
 mod limit;
@@ -21,28 +18,23 @@ use shade::{Shade, TILES};
 use skald_gpu::{Attach, Buffer, Cmd, Gpu, Image, ImageDesc, Pipe, PipeDesc, Pipelines, vk};
 use std::{collections::BTreeSet, sync::Arc};
 
-/// Mehr behaarte Flächen zeichnet kein Bild, die fernsten bleiben glatt. Ihre Nummer muss in ein Byte passen
 const MOST: usize = 200;
 
-/// Eine Fläche, deren Haare von hier aus zu sehen sind
 struct Near {
     thing: usize,
     skin: u32,
     slot: u32,
     material: u32,
     groom: GroomDesc,
-    /// Größe der Figur, Abstand, Bildpunkte je Meter
     scale: f32,
     dist: f32,
     px: f32,
 }
-/// Was dieses Bild zu tun hat. Die Liste auf der Karte: erst alles im Bild, dahinter dasselbe für die Sonne
 struct Job {
     all: u64,
     rows: Vec<HairGpu>,
     fields: u32,
     suns: u32,
-    /// Zeilen, deren Haare erst gepflanzt werden, und welche ihre Führungen suchen
     seed: Vec<u32>,
     bind: Vec<(u32, [u32; 2])>,
     args: Option<Arc<Buffer>>,
@@ -61,13 +53,11 @@ pub struct Hair {
     shade: Shade,
     kept: Wardrobe,
     near: Vec<Near>,
-    /// Zählt Bilder dieser Kamera
     turn: u64,
     quality: Level,
     limit: Limit,
     beads: Option<Buffer>,
     args: Option<Arc<Buffer>>,
-    /// Je Bildpunkt sein Haar
     ids: Option<Image>,
     job: Option<Job>,
 }
@@ -97,8 +87,6 @@ impl Hair {
             job: None,
         }
     }
-    /// Vor dem Verteilen der verformten Ecken: Wessen Haare sind in diesem Bild zu sehen? Diese Figuren brauchen die
-    /// Ecken ihres nahen Strahlennetzes
     pub fn begin(
         &mut self,
         pl: &mut Pipelines,
@@ -120,7 +108,6 @@ impl Hair {
         for (thing, i) in things.iter().enumerate().filter(|(_, i)| i.flags & I_UNSEEN == 0) {
             let (Some(skin), Some((pos, scale))) = (i.skinned, i.spot(eye.pos)) else { continue };
             let m = &res.meshes[i.mesh as usize];
-            // Eine Figur steht auf ihrem Ort, zu ihrem Kopf ist es oft näher
             let high = if i.body.is_empty() { (eye.pos.y - pos.y).max(0.0).min(m.max.y * scale) } else { 0.0 };
             let dist = (pos + Vec3::Y * high).distance(eye.pos);
             let px = plan::per_metre(eye.focal, dist, m.radius * scale);
@@ -139,8 +126,6 @@ impl Hair {
         }
         Ok(self.near.iter().map(|n| n.skin).collect())
     }
-    /// Haare verteilen und Platz schaffen. Liefert `Frame.hair`: 1 = in diesem Bild wachsen welche. `live`: Das Spiel
-    /// läuft und darf nicht stocken
     pub fn plan(
         &mut self,
         gpu: &Gpu,
@@ -189,7 +174,6 @@ impl Hair {
                 tris,
                 grown,
                 guides,
-                // Mehr sind noch nicht so weit
                 count: c.bound,
                 segs: plan::SEGS,
                 wider: 1.0,
@@ -223,11 +207,9 @@ impl Hair {
         self.job = Some(Job { all, rows, fields, suns, seed, bind, args: self.args.clone() });
         Ok(1.0)
     }
-    /// Jeder Zeile ihr Stück im Speicher für Punkte und Befehle
     fn place(&mut self, gpu: &Gpu, rows: &mut [HairGpu]) -> Result<()> {
         let need = rows.iter().map(|r| r.beads()).sum::<u64>().max(1) * BEAD;
         if self.beads.as_ref().is_none_or(|b| b.size < need) {
-            // Etwas Luft, sonst wächst er in jedem Bild, in dem eine Figur näher kommt
             self.beads = Some(gpu.gpu_buffer("hair points", (need + need / 2).next_multiple_of(1 << 20))?);
         }
         if self.args.is_none() {
@@ -241,7 +223,6 @@ impl Hair {
         }
         Ok(())
     }
-    /// Nach der Geometrie, vor dem Licht
     pub fn record(&mut self, cmd: &mut Cmd, gpu: &Gpu, x: &Ctx) -> Result<()> {
         let (Some(job), t) = (&self.job, x.t) else { return Ok(()) };
         if self.ids.as_ref().is_none_or(|i| [i.w(), i.h()] != t.res) {
@@ -292,7 +273,6 @@ impl Hair {
         });
         Ok(())
     }
-    /// Nach dem Entrauschen: Schatten der Haare aufeinander und auf der Haut
     pub fn shade(&self, cmd: &mut Cmd, x: &Ctx) {
         let Some(job) = &self.job else { return };
         self.shade.apply(cmd, x, job, &HairPush::new(x, job.all, 0, self.shade.tex()));

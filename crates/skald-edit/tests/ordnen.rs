@@ -1,11 +1,9 @@
-//! Teilen, zusammenfassen, in Form bringen, Dinge mit Worten finden. Die Welt bleibt dabei dieselbe.
 mod hilfe;
 
 use hilfe::{Place, world};
 use skald_edit::{Project, json};
 use std::fmt::Write;
 
-/// Felsen in zwei Sorten durcheinander, auf denen Moos wächst, dazu Kisten und Lampen
 fn long() -> String {
     let mut t =
         "height = \"\"\n[env]\nfog = 0.1\n[[scatter]]\nmodels = [\"moos\"]\non = [\"fels\"]\ncount = 3\n".to_string();
@@ -17,7 +15,6 @@ fn long() -> String {
     }
     t + "[[entity]]\nname = \"held\"\nmodel = \"mann\"\n"
 }
-/// Alle Felsen in der Reihenfolge, in der sie entstehen: Danach richtet sich, wo das Moos wächst
 fn rocks(g: &Place) -> Vec<f32> {
     let s = skald_core::scene::SceneDesc::load(&g.assets(), "s").unwrap();
     let one = s.entity.iter().filter(|e| e.tags == ["fels"]).map(|e| e.pos.x);
@@ -40,7 +37,6 @@ fn a_long_scene_becomes_many_files() {
     p.save().unwrap();
     assert_eq!(world(&g.assets(), "s"), before);
     assert_eq!(rocks(&g), order);
-    // Noch einmal ändert nichts, und ein Schritt zurück holt alles wieder
     p.split("s", 70).unwrap();
     assert!(!p.is_dirty());
     p.undo();
@@ -88,7 +84,6 @@ fn format_is_done_after_once() {
     p.format("scenes/s.toml").unwrap();
     assert_eq!(p.text("scenes/s.toml").unwrap(), once);
 }
-/// `remember`, `[sky]`, `[weather]` mit eigenen Lagen und das Gesicht einer Figur
 #[test]
 fn head_tables_keep_their_meaning() {
     let t = "remember = false\nheight = \"\"\n\n[sky]\nlatitude = 47   # wie hier\n\n\
@@ -102,7 +97,6 @@ fn head_tables_keep_their_meaning() {
     let mut p = Project::new(g.game());
     p.open_scene("s").unwrap();
     p.split("s", 70).unwrap();
-    // Alle Werte von [sky] sind Vorgaben, die leere Tabelle muss trotzdem bleiben
     p.format("scenes/s.toml").unwrap();
     p.save().unwrap();
     assert_eq!(head(), before);

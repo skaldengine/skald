@@ -1,4 +1,3 @@
--- Texte der mitgelieferten Menüs. Die Namen der Optionen stehen bei den Optionen.
 return {
     en = {
         settings = "Settings",

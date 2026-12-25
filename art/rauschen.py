@@ -1,5 +1,3 @@
-"""Weiches Rauschen für alle Generatoren, mit numba auf allen Kernen"""
-
 import numpy as np
 
 F = np.float32
@@ -11,7 +9,6 @@ try:
 
     @numba.njit(parallel=True, fastmath=True, cache=True)
     def schnell(q, T, o, g):
-        """Dasselbe wie _langsam, auf allen Kernen"""
         r = np.empty(len(q), np.float32)
         for k in numba.prange(len(q)):
             x, y, z = q[k, 0], q[k, 1], q[k, 2]
@@ -35,12 +32,11 @@ try:
             r[k] = s / t
         return r
 
-except ImportError:  # geht auch ohne, nur langsamer
+except ImportError:
     schnell = None
 
 
 def noise(p, f=1.0, o=1, g=0.5, seed=0):
-    """Weiches Rauschen −1..1, f = Wellen je Meter (Zahl oder Vektor), o = Stufen"""
     q = np.asarray(p, F) * np.asarray(f, F) + F(seed * 7.13)
     if schnell is not None:
         return schnell(q.astype(F), _T, o, F(g))

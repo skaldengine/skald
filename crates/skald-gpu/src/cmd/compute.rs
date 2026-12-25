@@ -1,4 +1,3 @@
-//! Rechenschritte starten.
 use super::Cmd;
 use crate::Buffer;
 use ash::vk;
@@ -12,7 +11,6 @@ impl Cmd {
             self.gpu.dev.cmd_dispatch(self.raw(), g[0], g[1], g[2]);
         }
     }
-    /// Dispatch über eine Pixelfläche mit 8×8-Gruppen.
     pub fn dispatch_px<P: bytemuck::NoUninit>(&self, pipe: vk::Pipeline, p: &P, w: u32, h: u32) {
         self.dispatch(pipe, p, [w.div_ceil(8), h.div_ceil(8), 1]);
     }

@@ -1,4 +1,3 @@
-//! Gespräche sind kein TOML, aber Rückgängig, Zusammenführen und Speichern gelten auch für sie.
 mod hilfe;
 
 use hilfe::Place;
@@ -36,7 +35,6 @@ fn two_people_write_different_nodes() {
     assert!(p.refresh().unwrap().conflicts.is_empty());
     let t = p.text(FILE).unwrap();
     assert!(t.contains("Wer da?") && t.contains("Befehl.") && p.exists(b), "{t}");
-    // Beide denselben: Niemandes Arbeit geht still verloren
     p.set_source(b, "== frage\n-> end\n").unwrap();
     g.write(FILE, &TALK.replace("Darum.", "Weil."));
     let r = p.refresh().unwrap();

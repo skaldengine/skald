@@ -1,5 +1,3 @@
-"""Banner und Gebetsfahnen"""
-
 import numpy as np
 
 from sdf import noise
@@ -9,7 +7,6 @@ from .lichter import M
 
 
 def banner():
-    """Banner: langes Tuch, ausgefranst, mit Löchern"""
     for k, mat in enumerate(("hoehle_tuch_rot", "hoehle_tuch_blau")):
         b, L = 1.1, 8.5 - 1.5 * k
         u, v = np.meshgrid(np.linspace(-1, 1, 72), np.linspace(0, 1, 300), indexing="ij")
@@ -56,7 +53,6 @@ def banner():
 
 
 def fahnen(r):
-    """Gebetsfahnen an durchhängender Schnur, entlang x von 0 bis L"""
     F5 = ["hoehle_tuch_blau", "hoehle_tuch_weiss", "hoehle_tuch_rot", "hoehle_tuch_gruen", "hoehle_tuch_gelb"]
     for k, (L, tief) in enumerate(((14.0, 1.9), (24.0, 3.6), (54.0, 7.5))):
         s = np.linspace(0, 1, 60)

@@ -1,5 +1,3 @@
-"""Schnee, Erde und Asche"""
-
 import numpy as np
 
 from .muster import F, Tile, lerp, rng01, st
@@ -20,7 +18,6 @@ def snow_fresh():
     col = lerp((0.80, 0.86, 0.94), (0.93, 0.95, 0.98), rng01(clump + 0.6 * big))
     col = lerp(col, (0.70, 0.79, 0.90), 0.45 * pits)
     col = lerp(col, (0.97, 0.98, 1.0), 0.4 * grain)
-    # Maske: einzelne spiegelnde Eiskristalle für das Glitzern
     save(
         "snow_fresh",
         T,
@@ -35,7 +32,6 @@ def snow_fresh():
 
 
 def snow_packed():
-    """festgetretener Schnee: überlagerte Mulden, Krümel, vereiste Stellen"""
     T = Tile(2048, 2)
     u, v = T.warp(5, 0.05)
     soft = T.fbm(6, 5, 0.52, 3)
@@ -66,7 +62,6 @@ def snow_packed():
 
 
 def soil():
-    """Aufgetaute Erde: Klumpen, Kiesel in vielen Größen, nasse Mulden, Nadeln, Halme"""
     T = Tile(4096, 3)
     u, v = T.warp(5, 0.05)
     kl, e, c = T.facetten(20, 20, 1, 0.7, u, v)

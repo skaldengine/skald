@@ -1,5 +1,3 @@
-"""Leib und Kopf mit Augen und Zähnen"""
-
 import numpy as np
 
 import sdf as S
@@ -36,7 +34,6 @@ def leib(teile):
     h, fuge, zuf = schuppen(p, groesse, 3)
     g = groesse(p)
     tief, na = narben(p, n)
-    # Bauchschilde: quer liegende Platten, hinten überlappend
     b = z / 0.26 + 0.10 * S.noise(p, 1.2, 2)
     fb = b - np.floor(b)
     platte = (0.35 + 0.65 * fb) * ss(0, 0.10, fb) * ss(1, 0.955, fb)
@@ -147,7 +144,6 @@ def auge(teile):
                 weights=w,
             )
         )
-        # Lider: zwei Wülste, das obere finster herabgezogen
         for hoch, r, w0 in ((1, 0.030, 1.25), (-1, 0.024, 1.15)):
             f = np.linspace(-w0, w0, 40)
             r0 = (

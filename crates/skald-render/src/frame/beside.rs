@@ -1,40 +1,29 @@
-//! Kurze Listen, auf die Zeilen der Instanztabelle zeigen: Materialien umgefärbter Dinge, ihre Aufkleber, der Boden einer
-//! Landschaft. Jede behält ihren Platz auf der Karte. Läge sie jedes Bild woanders, wäre auch jede Zeile, die auf sie
-//! zeigt, jedes Bild eine andere.
 use super::Mirror;
 use anyhow::Result;
 use bytemuck::{NoUninit, cast_slice, cast_slice_mut};
 use skald_gpu::{Buffer, Cmd};
 use std::collections::HashMap;
 
-/// Jede Liste beginnt auf so einer Zeile
 type Line = [u64; 8];
 const LINE: u64 = size_of::<Line>() as u64;
-/// Ab so vielen Zeilen wird aufgeräumt, wenn das meiste davon niemand mehr braucht
 const LOOSE: usize = 1024;
 
-/// Wem eine Liste gehört. Zahlen sind Adressen im Speicher des Prozessors: Liegt dort inzwischen etwas anderes, steht
-/// trotzdem das Richtige da, denn der Inhalt kommt in jedem Bild neu
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Of {
-    /// Netz und Umfärbung
     Paint(u32, usize),
     Stickers(usize),
     Land,
 }
-/// Erste Zeile und wie viele
 type Spot = (usize, usize);
 #[derive(Default)]
 pub struct Beside {
     lines: Vec<Line>,
     spots: HashMap<Of, Spot>,
-    /// So viele Zeilen braucht dieses Bild
     live: usize,
     buf: Option<Buffer>,
     card: Mirror<Line>,
 }
 impl Beside {
-    /// Vor dem ersten [`Self::put`] eines Bildes
     pub fn begin(&mut self) {
         if self.lines.len() > LOOSE && self.live * 4 < self.lines.len() {
             self.lines.clear();
@@ -42,7 +31,6 @@ impl Beside {
         }
         self.live = 0;
     }
-    /// Rückgabe: so viele Bytes hinter der Adresse, die [`Self::settle`] nennt
     pub fn put<T: NoUninit>(&mut self, of: Of, d: &[T]) -> u64 {
         let d: &[u8] = cast_slice(d);
         let n = d.len().div_ceil(LINE as usize);
@@ -59,7 +47,6 @@ impl Beside {
         self.live += n;
         at as u64 * LINE
     }
-    /// Geändertes hinauf. Rückgabe: Adresse, 0 = es gibt nichts
     pub fn settle(&mut self, cmd: &Cmd) -> Result<u64> {
         let need = self.lines.len() as u64 * LINE;
         if self.buf.as_ref().is_none_or(|b| b.size < need) {
@@ -92,7 +79,6 @@ mod tests {
         b.begin();
         assert_eq!(b.put(Of::Paint(4, 8), &[9u32; 2]), 192);
         assert_eq!(cast_slice::<Line, u32>(&b.lines[3..])[..3], [9, 9, 3]);
-        // Eine längere passt dort nicht mehr hinein
         assert_eq!(b.put(Of::Paint(4, 8), &[9u32; 17]), 256);
     }
     #[test]

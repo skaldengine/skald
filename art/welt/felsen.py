@@ -1,5 +1,3 @@
-"""Klippen, Wurzeln und Eis: Burgfelsen, Turmfelsen, Hänge, Ufer und Schlucht"""
-
 import numpy as np
 from plan import BRUECKE, EIS_Y, FLUSS_B, TURM, fluss_x
 
@@ -9,7 +7,6 @@ from .schreiber import frei, titel
 
 
 def burgfelsen():
-    """Zwei Kränze aus Klippen, dazwischen gefrorene Wasserfälle"""
     titel("Burgfelsen: Klippen in zwei Kränzen, dazwischen gefrorene Wasserfälle")
     for ring, (rr, sc, n) in enumerate(((43.5, 2.7, 15), (36.0, 1.75, 17))):
         for i in range(n):
@@ -45,7 +42,6 @@ def burgfelsen():
 
 
 def haenge():
-    """Klippen um den Turm und an den Hängen des Tals"""
     titel("Turmfelsen und Hänge")
     for i in range(9):
         g = np.radians(40 * i + u_(-9, 9))
@@ -90,7 +86,6 @@ def haenge():
 
 
 def ufer():
-    """Fels, Wurzeln und Schilf am Fluss"""
     titel("Ufer: Fels, Wurzeln, Schilf")
     for z in np.arange(-92, 146, 4.6):
         for s in (-1, 1):
@@ -139,7 +134,6 @@ def ufer():
 
 
 def schlucht():
-    """Schlucht am Tempel: hohe Wände mit Klippen und Eis, hinten versperrt ein gefrorener Fall den Fluss"""
     for z in np.arange(-154, -58, 5.2):
         for s in (-1, 1):
             zz = z + u_(-1.8, 1.8)

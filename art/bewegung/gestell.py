@@ -1,5 +1,3 @@
-"""Skelett wie in anim.rs: Gelenke aus dem Modell, Arme und Beine aus zwei Knochen, Rumpf und Schultern"""
-
 import json
 import math
 import os
@@ -51,8 +49,6 @@ def two_bone(a, t, la, lb, pole):
 
 
 class Lage:
-    """Rumpf und Schultern zu einer Pose"""
-
     def __init__(s, R, P):
         B = R.b
         s.rh = eu(P["hips_rot"])

@@ -1,5 +1,3 @@
-"""Marktstand ohne Waren: Stangen, Tisch, Nägel, Seile und die Plane mit Schnee"""
-
 import numpy as np
 from scipy.interpolate import RegularGridInterpolator
 
@@ -11,7 +9,6 @@ from .werkzeug import bretter, stange, strick, viele
 
 
 def tuchbahn(s, breit, tief, ho, hu, zug):
-    """Plane, die zwischen den Stangen durchhängt: Falten laufen zu den Bindestellen, Saum ist ausgefranst"""
     r = np.random.RandomState(s)
     a = r.uniform(0, 9, 8)
     knoten = [(0, 0), (0.33, 0), (0.66, 0), (1, 0), (0, 1), (0.33, 1), (0.66, 1), (1, 1)]
@@ -49,17 +46,16 @@ def tuchbahn(s, breit, tief, ho, hu, zug):
         cu, cv = r.uniform(0.1, 0.9), r.uniform(0.15, 0.85)
         m = np.maximum(ab((u - cu) * breit + 0.2 * (v - cv)), ab((v - cv) * tief)) - r.uniform(0.07, 0.14)
         C[m < 0, 2] = r.choice([0.05, 0.95])
-        C[ab(m) < 0.008, 0] = 0.35  # Flicken mit Naht
+        C[ab(m) < 0.008, 0] = 0.35
     c = P[T].mean(1)
     loch = noise(c, 4.2, 4, 0.6, seed=s + 3) > 0.47
     return pos, P, N, T[~loch], uv, C, u, v
 
 
-BREIT = 1.55  # halbe Breite des Gestells
+BREIT = 1.55
 
 
 def gestell(r):
-    """Maße: Pfosten, Querstangen, Tischbohlen, Latten der Schürze"""
     PF = [
         (
             (sx * BREIT + r.uniform(-0.05, 0.05), -0.35, sz * 0.88 + r.uniform(-0.04, 0.04)),
@@ -106,8 +102,6 @@ def gestell(r):
 
 
 def holzwerk(s, stangen, B, V_):
-    """Form aus allen Stangen, Tischbohlen und Latten"""
-
     def f(p):
         d = N9(p)
         for i, (a, b, q) in enumerate(stangen):
@@ -129,7 +123,6 @@ def holzwerk(s, stangen, B, V_):
 
 
 def naegel(B, V_):
-    """Form aller Nagelköpfe in Tisch und Latten"""
     return lambda p: viele(
         p,
         [
@@ -147,8 +140,6 @@ def naegel(B, V_):
 
 
 def seile(PF):
-    """Form der Stricke an den Pfosten und der beiden Abspannungen"""
-
     def f(p):
         d = N9(p)
         for (a, b, q), (sx, sz) in zip(PF, ((-1, 1), (-1, -1), (1, 1), (1, -1))):
@@ -181,7 +172,6 @@ def seile(PF):
 
 
 def plane(s):
-    """Plane mit dem Schnee, der in ihren Mulden liegt"""
     pos, P, N, T, uv, C, u, v = tuchbahn(s, 3.75, 2.75, 2.66, 2.24, 0.17)
     C[:, 1] = 0.75 * st(0.05, 0.55, noise(P, 1.3, 4, seed=s)) * (N[:, 1] > 0.2) * st(0.06, 0.2, v)
     gu, gv = np.meshgrid(np.linspace(0.02, 0.98, 60), np.linspace(0.09, 0.98, 44), indexing="ij")

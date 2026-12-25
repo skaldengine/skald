@@ -1,22 +1,16 @@
-"""Weiche Körper: Strohsack und Lederball. Geschlossene Häute, damit sich Zellen hineinlegen lassen"""
-
 from formen import *
 
 
 def strohsack():
-    """1,1 × 0,36 × 0,7 m, zugebunden bei +x, liegt mit der Unterseite auf y 0"""
     p, t = wuerfel(40)
     halb = np.array([0.5, 0.18, 0.34])
-    # Kissenform: zu den Rändern hin dünner, Ecken abgerundet
     q = p / (np.abs(p) ** 5).sum(1)[:, None] ** 0.2
     duenn = np.sqrt(np.clip(1 - 0.8 * np.maximum(np.abs(q[:, 0]) ** 3, np.abs(q[:, 2]) ** 4), 0.05, 1))
     p = q * halb
     p[:, 1] *= duenn
-    # Hals: vor dem Ende eingeschnürt, dahinter wieder aufgefächert
     hals = np.exp(-(((p[:, 0] - 0.40) / 0.05) ** 2))
     p[:, 2] *= 1 - 0.72 * hals
     p[:, 1] *= 1 - 0.55 * hals
-    # Falten strahlen vom Hals aus, Stroh beult die Haut
     nah = np.exp(-(((p[:, 0] - 0.40) / 0.22) ** 2))
     n = normalen(p, t)
     p = p + n * (np.sin(np.arctan2(p[:, 1], p[:, 2]) * 13 + noise(p, 3, 2) * 2) * 0.012 * nah)[:, None]
@@ -34,7 +28,6 @@ def strohsack():
 
 
 def reif(mitte, r, n=7):
-    """Geschlossene Schnur entlang eines Rings von Punkten"""
     m, a = len(mitte), np.arange(n) / n * 2 * np.pi
     kern = mitte.mean(0)
     aus = mitte - kern
@@ -47,7 +40,6 @@ def reif(mitte, r, n=7):
     t = np.concatenate(
         [np.stack([q(i, j), q(i + 1, j), q(i + 1, j + 1)], 1), np.stack([q(i, j), q(i + 1, j + 1), q(i, j + 1)], 1)]
     )
-    # Nach außen drehen
     f = np.cross(p[t[:, 1]] - p[t[:, 0]], p[t[:, 2]] - p[t[:, 0]])
     ring = mitte[(t[:, 0] // n)]
     if (f * (p[t[:, 0]] - ring)).sum() < 0:
@@ -56,7 +48,6 @@ def reif(mitte, r, n=7):
 
 
 def lederball():
-    """Halbmesser 0,3 m, zwölf Bahnen mit eingezogenen Nähten"""
     p, t = wuerfel(34)
     p = p / np.linalg.norm(p, axis=1)[:, None]
     lang = np.arctan2(p[:, 2], p[:, 0])

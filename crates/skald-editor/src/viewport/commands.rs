@@ -1,4 +1,3 @@
-//! Befehle des Bildbereichs.
 use super::{Side, Space, Tool, fly};
 use crate::{action::Action, editor::Cx, theme::icons, toast::Tone};
 

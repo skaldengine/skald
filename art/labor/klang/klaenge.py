@@ -1,16 +1,12 @@
-"""Einzelne Klänge der Klangszene: Schritte (aufbereitet), Vögel, Grillen, Tropfen, Tür, Becher (gerechnet)
-python art/labor/klang/klaenge.py"""
-
 import os
 import numpy as np
 from scipy.signal import resample_poly
 from ton import R, WURZEL, band, lesen, schreiben
 
-LAGER = os.path.join(WURZEL, "cache/lager/sounds")  # gefüllt von art/labor/lager.py
+LAGER = os.path.join(WURZEL, "cache/lager/sounds")
 
 
 def schritte():
-    """Aufnahmen aus dem Lager (Quellen in LICENCES.md): mono, Einsatz am Anfang, gleich laut"""
     for alt, neu, laut in (
         ("stein", "stone", -21),
         ("kies", "gravel", -23),
@@ -31,7 +27,6 @@ def schritte():
 
 
 def dielen():
-    """Schritt auf Bretterboden: Absatz regt Biegemoden der Dielen an, der Ballen folgt leiser"""
     for i in range(6):
         r = np.random.RandomState(40 + i)
         n = int(0.42 * R)
@@ -60,7 +55,6 @@ def dielen():
                 )
             y += an * laut * 0.5 * band(r.randn(n), 700, 4200, 1) * np.exp(-s / 0.006)
         if i % 3 == 1:
-            # Eine Diele knarrt leise
             f = np.cumsum(230 + 60 * np.sin(t * 9)) / R
             k = (np.sin(2 * np.pi * f) > 0.93) * np.exp(-(((t - 0.2) / 0.07) ** 2))
             y += 0.6 * band(k, 300, 2600, 1)
@@ -68,7 +62,6 @@ def dielen():
 
 
 def voegel():
-    """Rufe aus gleitenden Tönen: kurze Motive, jedes in Varianten"""
     arten = [
         [(0, 0.09, 3600, 4300), (0.13, 0.09, 3600, 4300), (0.27, 0.30, 4500, 3300)],
         [(k * 0.085, 0.055, 5200 - 90 * k, 6100 - 160 * k) for k in range(9)],
@@ -93,7 +86,6 @@ def voegel():
 
 
 def grillen():
-    """Schleife aus vielen Grillen, Stereo, 16 s"""
     n = 16 * R
     r = np.random.RandomState(7)
     y = np.zeros((n, 2))
@@ -109,7 +101,6 @@ def grillen():
 
 
 def tropfen():
-    """Tropfen in Wasser: Aufschlag und eine Luftblase, deren Ton steigt (Minnaert)"""
     for i in range(8):
         r = np.random.RandomState(60 + i)
         n = int(0.32 * R)
@@ -125,7 +116,6 @@ def tropfen():
 
 @__import__("numba").njit(cache=True)
 def _reibung(tempo, rau, f, d, a):
-    """Haftgleiten: die Angel ruckt, jeder Ruck regt die Moden des Türblatts an"""
     n, m = len(tempo), len(f)
     y = np.zeros(n)
     s1, s2 = np.zeros(m), np.zeros(m)
@@ -161,7 +151,6 @@ def tuer():
         ) * hoch
         y = _reibung(np.clip(z, 15, None) / R, r.rand(n), f, d, a) * np.sin(np.pi * t) ** 0.6
         y = band(y, lo=150) / (np.abs(y).max() + 1e-9) * 0.3
-        # Riegel, beim Schließen dazu der Anschlag im Rahmen
         for wann, laut, tief in ((0.0, 0.5, 0), *(((dauer - 0.03, 1.0, 1),) if name == "close" else ())):
             m = int(0.4 * R)
             s = np.arange(m) / R
@@ -181,7 +170,6 @@ def tuer():
 
 
 def becher():
-    """Schänke: Zinnbecher und Klopfen auf den Tisch"""
     for i in range(5):
         r = np.random.RandomState(80 + i)
         n = int(0.6 * R)

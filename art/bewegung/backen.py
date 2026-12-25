@@ -1,5 +1,3 @@
-"""Bäckt eine Bewegung: aus wenigen Schlüsselposen wird eine Pose je Bild"""
-
 from .drehung import nz
 from .felder import NEUTRAL, V4
 from .fuesse import alle_setzen, anzeige
@@ -11,7 +9,6 @@ from .pruefen import pose_pruefen, zusammenfassen
 
 
 def backen(fig, name, c, posen, clips, lint=None):
-    """Zeiten und Posen (Engine-Schlüssel) auf festem Raster; lint sammelt Auffälligkeiten"""
     l = Lauf(fig, name, c, posen, clips)
     nachfedern(l)
     zittern(l)

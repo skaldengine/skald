@@ -1,5 +1,3 @@
-"""Setzt die Szene zusammen"""
-
 import numpy as np
 
 import szenen
@@ -30,7 +28,6 @@ def szene():
     laternen(r, ding)
     inschriften(ding)
     wegsaum(r, ding)
-    # ---------------- Bewuchs
     lin = lambda fx: "[" + ", ".join(f([float(fx(z)), float(z)]) for z in range(-24, 77, 5)) + "]"
     FL = lin(fluss_x)
     PF = (

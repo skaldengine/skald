@@ -1,6 +1,3 @@
-"""Klänge des Abrisshofs, komplett berechnet: angeschlagene Körper klingen mit ihren Eigentönen, Bruch ist eine Wolke
-kleiner Schläge. python art/labor/physik/klaenge.py   schreibt games/labor/sounds/physik_*.wav"""
-
 import os
 import sys
 from pathlib import Path
@@ -16,7 +13,6 @@ R = np.random.default_rng(77)
 
 
 def toene(s, f0, verh, halt, dunkel=0.6, streu=0.02):
-    """Eigentöne: Grundton, Verhältnisse, Nachklang in s. Hohe Töne sterben früher"""
     x, y = t(s), np.zeros(n(s))
     for v in verh:
         f = f0 * v * (1 + R.uniform(-streu, streu))
@@ -62,7 +58,6 @@ def eisen(gross=1.0):
 
 
 def wolke(s, zahl, was, fall=0.3, spaet=0.0):
-    """Viele kleine Schläge, dicht am Anfang"""
     y = np.zeros(n(s))
     for _ in range(zahl):
         a = min(R.exponential(fall) + spaet, s - 0.2)
@@ -85,7 +80,6 @@ def bruch_stein(schwer):
 def bruch_holz(schwer):
     s = 1.6 if schwer else 0.9
     y = schlag(s, 500, 8000, 0.012) * 1.6 + schlag(s, 90, 700, 0.05) * 1.6
-    # Fasern reißen nacheinander: scharfe Knackse, die sich häufen und verebben
     for _ in range(90 if schwer else 34):
         a = min(R.exponential(0.16 if schwer else 0.07), s - 0.1)
         add(y, schlag(0.08, R.uniform(700, 2500), 9000, R.uniform(0.0015, 0.006)), a, R.uniform(0.1, 0.9))
@@ -101,7 +95,6 @@ def bruch_ton():
 def glocke():
     s = 7.0
     x, y = t(s), np.zeros(n(s))
-    # Unterton, Schlagton, Terz, Quinte, Oktave und darüber, jeder doppelt mit leichter Schwebung
     for v, g, h in (
         (0.5, 0.7, 5.5),
         (1, 1, 3.6),
@@ -135,7 +128,6 @@ def leib():
 
 
 def wurf():
-    """Katapult: Sperre schlägt aus, Arm rauscht, prallt an"""
     s = 1.6
     y = np.zeros(n(s))
     add(y, holz(0.8) + eisen(0.7)[: n(0.7)] * 0.5, 0.0, 0.8)
@@ -156,7 +148,6 @@ def knall():
 
 
 def riss():
-    """Stoff reißt: schnelle Folge feiner Knackse"""
     s = 0.55
     y = np.zeros(n(s))
     for a in np.sort(R.uniform(0, 0.4, 150)):

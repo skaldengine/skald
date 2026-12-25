@@ -1,14 +1,10 @@
-//! Licht in der Ebene: Rundblick jeder Lampe, dann ihr Licht in drei Bilder. Die Kosten hängen an der Zahl der Lampen und
-//! nicht daran, wie viele Bilder übereinanderliegen.
 use super::Ctx;
 use crate::frame::pipes::{F16, overlay};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
 use skald_gpu::{Attach, Blend, Buffer, Cmd, Gpu, Kind, Pipe, Pipelines, vk};
 
-/// Wie `RAYS` in flat_types.slang
 const RAYS: u32 = 2048;
-/// So viele Lampen brennen höchstens zugleich im Bild
 pub const MAX_GLIMS: usize = 256;
 
 #[repr(C)]

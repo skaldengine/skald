@@ -1,5 +1,3 @@
-//! Reiten in einem Spiel mit Server: Die Figur des Spielers ist sein Pferd. Es gehorcht sofort, und alle sehen, wer
-//! darauf sitzt.
 use super::{Party, hilfe::pferd, opts, run, say, world_of};
 
 const NET: &str = r#"
@@ -40,7 +38,6 @@ function rider(k)
     return r ~= nil and r.mounted == net.players[k].figure and r.seated == 1
 end
 "#;
-/// Reitet in Bögen, mal im Trab, mal im Galopp
 const BOT: &str = r#"
 return function()
     local a = time.now * 0.7 + (net.me and net.me.id or 0)
@@ -79,7 +76,6 @@ fn a_horse_answers_at_once_and_everybody_sees_the_rider() {
         let [there, here] = [&mut p.host, &mut p.guests[k]].map(|m| say(m, &at).parse::<f32>().unwrap());
         assert!((there - here).abs() < 0.2, "{there} {here}");
     }
-    // Abgeworfen: Auch die anderen sehen ihn liegen und dann wieder stehen
     say(&mut p.host, "local h = mount.of(net.players[1].figure); man = h.e.rider; h:throw({ rise = 0.5 })");
     run(&mut p, &a, 1.0);
     for g in &mut p.guests {

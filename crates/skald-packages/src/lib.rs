@@ -1,5 +1,3 @@
-//! Pakete: Ordner mit Bauteilen, Skripten, Modellen und Szenen, die mehrere Spiele benutzen. `game.toml` nennt sie
-//! unter `[packages]`. Hier steht, welche es sind und in welchem Ordner eine Datei wirklich liegt.
 mod clash;
 mod version;
 
@@ -14,12 +12,9 @@ use std::{
     sync::Arc,
 };
 
-/// Fassung der Schnittstelle, gegen die `needs.skald` geprüft wird
 pub const ENGINE: Version = Version([0, 1, 0]);
-/// In diesen Ordnern steht der Name des Pakets vor dem der Datei: `prefab = "lanterns/post"`
 const NAMED: [&str; 3] = ["scripts", "prefabs", "scenes"];
 
-/// `package.toml`
 #[derive(Clone, Deserialize, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct Manifest {
@@ -31,7 +26,6 @@ pub struct Manifest {
     pub licence: String,
     #[serde(default)]
     pub authors: Vec<String>,
-    /// Andere Pakete, und `skald` selbst
     #[serde(default)]
     pub needs: BTreeMap<String, Wish>,
 }
@@ -40,14 +34,12 @@ pub struct Package {
     pub info: Manifest,
     pub dir: PathBuf,
 }
-/// Ein Spiel mit seinen Paketen, in der Reihenfolge, in der gesucht wird
 #[derive(Clone, Debug, Default)]
 pub struct Packages {
     pub game: PathBuf,
     pub list: Arc<Vec<Package>>,
 }
 
-/// Ordner, in denen ein Paket liegen kann: beim Spiel, dann im Projekt
 pub fn homes(root: &Path, game: &Path) -> [PathBuf; 2] {
     [game.join("packages"), root.join("packages")]
 }
@@ -75,7 +67,6 @@ impl Package {
         bail!("the package '{name}' is missing. Put it into {places}")
     }
 }
-/// Alle Pakete eines Ordners
 pub fn all_in(home: &Path) -> Vec<Result<Package>> {
     let Ok(dirs) = std::fs::read_dir(home) else { return vec![] };
     let mut dirs: Vec<PathBuf> = dirs.flatten().map(|d| d.path()).collect();
@@ -84,7 +75,6 @@ pub fn all_in(home: &Path) -> Vec<Result<Package>> {
 }
 
 impl Packages {
-    /// Alle verlangten Pakete und was sie selbst brauchen. Wer etwas braucht, steht vor dem, was er braucht
     pub fn load(root: &Path, game: &Path, wanted: &BTreeMap<String, Wish>) -> Result<Self> {
         let homes = homes(root, game);
         let mut list: Vec<Package> = vec![];
@@ -121,7 +111,6 @@ impl Packages {
     pub fn dirs(&self) -> impl Iterator<Item = &Path> {
         self.list.iter().map(|p| p.dir.as_path())
     }
-    /// Wo eine Datei liegt: im Spiel, sonst im ersten Paket, das sie hat. Gibt es sie nirgends, der Ort im Spiel
     pub fn path(&self, rel: &str) -> PathBuf {
         let own = self.game.join(rel);
         if self.is_empty() || files::exists(&own) {
@@ -133,15 +122,11 @@ impl Packages {
         let (top, rest) = rel.split_once('/')?;
         if NAMED.contains(&top) {
             let (name, rest) = rest.split_once('/')?;
-            // Auch der Ordner mit den Teilen einer Szene
             let p = self.list.iter().find(|p| p.info.name == name)?.dir.join(top).join(rest);
             return (files::exists(&p) || p.is_dir()).then_some(p);
         }
         self.dirs().map(|d| d.join(rel)).find(|p| files::exists(p))
     }
-    /// Namen der Dateien mit dieser Endung direkt in `dir`, so wie man sie anspricht. Sortiert, jeder einmal.
-    /// Szenen und Testspieler eines Pakets sind Beispiele: Man lädt sie mit ihrem Namen, das Spiel zählt sie nicht
-    /// zu seinen
     pub fn list(&self, dir: &str, ext: &str) -> Vec<String> {
         let names = |d: &Path| {
             let all = files::list(d.join(dir)).into_iter().filter(|p| p.extension().is_some_and(|x| x == ext));

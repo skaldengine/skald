@@ -1,9 +1,6 @@
-//! Woran hakt es? Eine Stadt und eine Fabrik sagen es selbst. Ohne sie zählt, welche Art verschwindet
-//! oder an ihre Grenze stößt, und welche Regel das meiste davon tat.
 use super::tip;
 use crate::{Sim, sim::Kind};
 
-/// Ein Satz: Engpass, Ursache, Vorschlag. `None` = nichts fällt auf
 pub fn stuck(s: &Sim) -> Option<String> {
     let town = s.town.as_ref().and_then(|t| t.stuck(&s.stage)).map(|w| w.to_string());
     let factory = || s.factory.as_ref().and_then(|f| f.stuck(&s.stage)).map(|w| w.to_string());
@@ -24,7 +21,6 @@ fn fading(s: &Sim) -> Option<String> {
     let why = worst.map_or("a script removed them".into(), |r| {
         format!("the rule '{}' took {} of the {gone} that are gone, while {born} were born", r.name, r.gone)
     });
-    // Ein Wert, den es gibt, und seine Hälfte und sein Doppeltes: So lässt es sich gleich ausprobieren
     let (key, v) = match s.stage.params.first() {
         Some((p, v)) => (format!("param.{p}"), *v),
         None => (format!("kind.{n}.start"), k.desc.start.max(2) as f32),

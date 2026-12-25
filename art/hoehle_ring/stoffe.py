@@ -1,5 +1,3 @@
-"""Stein, Kratzer, Bronze und Normalen für die Texturen"""
-
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.ndimage import gaussian_filter
@@ -18,7 +16,6 @@ srgb = lambda c: np.where(c < 0.0031308, c * 12.92, 1.055 * np.clip(c, 1e-6, 1) 
 
 
 def steinboden(sb, sh, welt, rau):
-    """Stein aus zwei verdreht gekachelten Lagen, damit sich nichts wiederholt"""
     x, z = welt(1)
     n = sb.shape[0]
     holen = lambda B, w, g: B[
@@ -32,7 +29,6 @@ def steinboden(sb, sh, welt, rau):
 
 
 def kratzer(t, h, b, rund):
-    """Kratzer von Sohlen und Klingen"""
     k = Image.new("L", (b, h))
     D = ImageDraw.Draw(k)
     r_ = np.random.default_rng(8)
@@ -46,7 +42,6 @@ def kratzer(t, h, b, rund):
 
 
 def bronze(gr, fl, fein, H, tal, grat, kr):
-    """Bronze: Glanz, wo Füße gehen, Grünspan im Grund"""
     glanz = np.clip(0.30 + 0.55 * grat + 0.5 * gr + 0.35 * fl + 0.18 * fein + 0.5 * kr - 1.3 * tal, 0, 1) * st(
         0.15, 0.5, H
     )
@@ -62,7 +57,6 @@ def bronze(gr, fl, fein, H, tal, grat, kr):
 
 
 def normalen(t, h, rund, sth, fein, H, weg, metall, kr, nass):
-    """Höhe in Metern: was das Netz nicht trägt"""
     z_ = (
         0.042 * (H * (1 - 0.6 * weg) - gaussian_filter(H, 0.05 * t.k))
         + 0.010 * sth * (1 - metall)

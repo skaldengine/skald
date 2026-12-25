@@ -1,5 +1,3 @@
-"""Höhe des Geländes und die Masken darauf: Wege, Burg, Tempel, Fluss"""
-
 import numpy as np
 from hoehen import fbm, ss
 from plan import BRUECKE, BURG, EIS_Y, FLUSS_B, GASSE, HAEUSER, PLATZ, STEG, TEMPEL, TURM, WEG, fluss_x, pfade, spline
@@ -22,7 +20,6 @@ def wege(x, z):
 
 
 def grob(x, z):
-    """Große Formen ohne Kleinkram"""
     f = x - fluss_x(z)
     west = ss(-42, -150, x + 8 * fbm(x * 0.02, z * 0.02, 3))
     ost = ss(58, 165, x + 8 * fbm(x * 0.02 + 5, z * 0.02, 3))
@@ -49,13 +46,11 @@ def grob(x, z):
 
 
 def fields(x, z):
-    """Höhe und Masken (Erde, festgetreten, Glut)"""
     y, f = grob(x, z)
     d, d0, side = wege(x, z)
     wob = 0.7 * fbm(x * 0.35, z * 0.35, 4)
     nah = ss(13, 3, d)
     y = y * (1 - 0.0 * nah)
-    # Vom Wind geformter Schnee: lange Wellen mit scharfer Kante, Buckel über Steinen und Büschen
     g = PT.query(np.stack([x.ravel(), z.ravel()], 1))[0].reshape(x.shape)
     a, b = 0.93 * x + 0.37 * z, -0.37 * x + 0.93 * z
     frei = (
@@ -87,11 +82,9 @@ def fields(x, z):
     r = np.hypot(x - PLATZ[0], z - PLATZ[1])
     platz = ss(PLATZ[2] + 2.5, PLATZ[2] - 1.5, r + 1.5 * wob)
     y = y * (1 - 0.8 * platz) + 0.8 * platz * grob(x, z)[0]
-    # Flussbett mit Böschung, dahinter leicht aufgeworfener Uferschnee
     u = np.abs(f) + 1.1 * fbm(x * 0.13, z * 0.13, 4)
     y = y + 0.35 * np.exp(-(((u - FLUSS_B - 3.4) / 1.3) ** 2))
     y = y + (EIS_Y - 1.0 - y) * ss(FLUSS_B + 3.0, FLUSS_B - 0.8, u) * (z > -400)
-    # Brückenrampen
     bx = np.abs(x - BRUECKE[0])
     ramp = (
         ss(BRUECKE[2] + 9, BRUECKE[2] - 0.5, bx)
@@ -99,7 +92,6 @@ def fields(x, z):
         * ss(4.6, 2.3, np.abs(z - BRUECKE[1]))
     )
     y = y + (-0.12 - y) * ramp
-    # Fahrspuren: zwei Rinnen, dazwischen Schnee
     spur = (
         np.exp(-(((np.abs(side + 0.25 * fbm(x * 0.12, z * 0.12, 3)) - 0.62) / 0.17) ** 2))
         * ss(3, 1.2, d0)
@@ -107,7 +99,6 @@ def fields(x, z):
         * (0.7 + 0.5 * fbm(x * 0.7, z * 0.7, 3))
     )
     y = y - 0.055 * spur - 0.05 * ss(2.1, 0.5, d + wob * 0.5)
-    # Trampelpfade und unzählige alte Fußspuren
     tr = ss(0.95, 0.30, g + 0.35 * wob)
     y = y - 0.085 * tr
     tritt = np.maximum(tr, np.maximum(ss(2.7, 1.0, d + 0.6 * wob), 0.85 * platz))

@@ -1,4 +1,3 @@
-//! KTX2: Blöcke der Grafikkarte, lose oder mit Zstandard gepackt, und Basis Universal (ETC1S, UASTC).
 use super::blocks::{BGRA, Code, GREY, RGBA, TWO};
 use super::{size, word};
 use anyhow::{Context, Result, bail, ensure};
@@ -18,7 +17,6 @@ pub fn read(b: &[u8]) -> Result<RgbaImage> {
     match word(b, 44)? {
         0 => code.unpack(w, h, data),
         2 => {
-            // Mehrere Lagen stehen hintereinander, die erste gilt. Mehr als das braucht niemand auszupacken
             ensure!(full <= 1 << 30, "one of its levels claims to have {full} bytes");
             let data = zstd::bulk::decompress(data, full).context("its Zstandard data is damaged")?;
             code.unpack(w, h, &data)
@@ -26,7 +24,6 @@ pub fn read(b: &[u8]) -> Result<RgbaImage> {
         n => bail!("its KTX2 compression {n} is not supported. Save it with Zstandard or without"),
     }
 }
-/// Nummer aus der Liste der Formate von Vulkan
 fn code(n: u32) -> Option<Code> {
     Some(match n {
         9 | 15 => GREY,

@@ -1,5 +1,3 @@
-"""Steinbrücke über den Fluss"""
-
 import numpy as np
 from dorf import X, ab, fuge, tl
 from plan import BRUECKE, bruecke_y
@@ -7,7 +5,6 @@ from sdf import cone, noise, smin, st
 from werkstoff import hsh, quader, rau
 
 
-# ---------------- Brücke: Bogen über dem Eis, Länge entlang x, y = 0 auf Straßenhöhe
 def bruecke():
     Lh = BRUECKE[2] + 1.6
     deckh = lambda x: bruecke_y(x + BRUECKE[0])
@@ -33,7 +30,7 @@ def bruecke():
         for sx in (-1, 1):
             d = smin(
                 d, np.maximum((ab(x - sx * 6.6) + ab(z) * 0.62) - 2.75, np.maximum(y + 0.65, -4.2 - y)) * 0.8, 0.03
-            )  # Eisbrecher
+            )
         q = ab(z) - 2.06
         br = np.maximum(np.maximum(ab(q) - 0.19, hx), np.maximum(deck - 0.2 - y, y - deck - 0.72))
         br, _ = quader(br, x, y - deck, 9, 0.72, 0.36, 0.028)

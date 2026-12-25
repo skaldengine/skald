@@ -1,10 +1,8 @@
--- Möglichkeiten ohne Kampf: Runde, Posten, Nachsehen, Suchen, Fliehen, Tageslauf
 local spots = require("skald/ai/spots")
 local tactics = require("skald/ai/tactics")
 local hunt = require("skald/ai/squad/hunt")
 local M = {}
 
--- Runde gehen: route = { v3, … }, an jedem Punkt kurz stehen
 function M.patrol(route, o)
     o = o or {}
     if #route == 0 then error("a patrol needs a route with at least one place", 0) end
@@ -13,9 +11,7 @@ function M.patrol(route, o)
         want = function(me) return 0.3, "on duty" end,
         run = function(me)
             local d = me.data
-            -- Aus einem Spielstand kann er auf einer längeren Runde kommen
             if not d.leg or not route[d.leg] then
-                -- An der nächsten Stelle einsteigen, nicht am Anfang
                 local best = 1
                 for i, p in route do
                     if dist(p, me.e.pos) < dist(route[best], me.e.pos) then best = i end
@@ -36,7 +32,6 @@ function M.patrol(route, o)
     }
 end
 
--- Umherstreifen, nie weit weg von zu Hause
 function M.roam(o)
     o = o or {}
     return {
@@ -53,7 +48,6 @@ function M.roam(o)
     }
 end
 
--- Posten stehen. Ohne Angabe dort, wo er am Anfang stand
 function M.post(pos, yaw)
     return {
         name = "post",
@@ -71,7 +65,6 @@ function M.post(pos, yaw)
     }
 end
 
--- Etwas gehört oder gesehen: stehen bleiben, hinsehen, nachsehen gehen
 function M.investigate(o)
     o = o or {}
     return {
@@ -105,7 +98,6 @@ function M.investigate(o)
     }
 end
 
--- Verloren: jeder in einen anderen Bereich um die letzte Stelle, siehe `skald/ai/squad/hunt`
 function M.search(o)
     o = o or {}
     return {
@@ -116,7 +108,6 @@ function M.search(o)
         end,
         run = function(me)
             me.e:look(nil)
-            -- Zur ersten Stelle eilt er, danach geht er langsam und schaut
             local speed = o.speed or 3.2
             while true do
                 local h = hunt.of(me)
@@ -148,7 +139,6 @@ function M.search(o)
     }
 end
 
--- Fliehen, auch ohne je zu kämpfen. call: So weit hören ihn die eigenen Leute und kommen
 function M.flee(o)
     o = o or {}
     return {
@@ -185,8 +175,6 @@ function M.flee(o)
     }
 end
 
--- Tageslauf: zu jeder Stunde die passende Art von Ort. Wer dort einen eigenen Platz hat oder schläft, bleibt da, bis
--- etwas anderes dran ist
 function M.routine(plan)
     return {
         name = "routine",
@@ -197,7 +185,6 @@ function M.routine(plan)
         run = function(me)
             while true do
                 local kind, own = spots.now(plan, me)
-                -- Dorthin war er schon unterwegs, als niemand hinsah
                 local back = me.resume and me.resume.s
                 local s, keep
                 if own then s = if back and back.name == own then back else spots.find(me, own, 500) end
@@ -208,7 +195,6 @@ function M.routine(plan)
                     end
                 end
                 s = s or (if back and back.kind == kind then back else spots.find(me, kind))
-                -- Schlägt die Stunde, bleibt niemand sitzen, nur weil er sich gerade erst gesetzt hat
                 local function over() return (spots.now(plan, me)) ~= kind end
                 if not s or not spots.use(me, s, { keep = keep, over = over }) then
                     local p = nav:random(me.e.pos, 9)

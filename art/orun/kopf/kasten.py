@@ -1,5 +1,3 @@
-"""Raum, den jedes Teil des Kopfs einnimmt"""
-
 KASTEN_KOPF = {
     "maske": ((-0.085, 1.575, -0.175), (0.085, 1.815, 0.0)),
     "schaedel": ((-0.13, 1.68, -0.34), (0.13, 1.96, 0.14)),

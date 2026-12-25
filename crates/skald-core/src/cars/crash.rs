@@ -1,4 +1,3 @@
-//! Stöße: Was die Physik der Engine am Tempo geändert hat, geht zurück ins Auto. Harte Stöße hinterlassen Schäden.
 use super::{Garage, Vehicle, tick::SOFT};
 use crate::{
     fx::FxDesc,
@@ -8,19 +7,15 @@ use crate::{
 use glam::Vec3;
 use skald_drive::desc::Side;
 
-/// So lange liegt es auf etwas Losem, bis es darüber rutscht, s, und so schwer darf das sein, gemessen am Auto
 const AGROUND: (f32, f32) = (1.0, 0.3);
 
 impl Vehicle {
-    /// Räder spüren nur Festes. Liegt es mit dem Bauch auf einem abgerissenen Teil oder einem umgefahrenen Stamm, drehen
-    /// sie in der Luft, und von allein käme es nie weg. Will es fort, gibt das Ding nach einer Sekunde nach
     fn slide_off(&mut self, w: &mut World, all: &[Crash], cars: &[u32]) {
         let p = &self.car.pedals;
         let tries = !self.held && p.throttle.max(p.brake) > 0.2 && self.car.speed().abs() < 1.5;
         let hangs = self.car.out.wheels.iter().filter(|o| !o.touching).count() >= 2;
         let under = |c: &&Crash| c.normal.y > 0.5 && !cars.contains(&c.with);
         if !tries || !hangs || !all.iter().any(|c| under(&c)) {
-            // Es schaukelt darauf: Ein Augenblick ohne Berührung zählt noch nicht als frei
             self.aground = (self.aground - w.dt * 0.25).max(0.0);
             return;
         }
@@ -31,7 +26,6 @@ impl Vehicle {
             all.iter().filter(under).for_each(|c| w.phys.let_cars_over(c.with, most));
         }
     }
-    /// Ein Stoß ändert Tempo und Drehung. Mit Hilfen kippt er den Wagen weniger: Rennen enden selten auf dem Dach
     pub(super) fn knock(&mut self, dv: Vec3, dw: Vec3, help: f32) {
         let up = self.car.s.rot * Vec3::Y;
         let yaw = up * dw.dot(up);
@@ -57,16 +51,13 @@ impl Garage {
             v.slide_off(w, &all, &ids);
             let mut lost = 0.0;
             if !all.is_empty() || dv.length_squared() >= 1e-6 {
-                // Ein dünner Baum bricht und nimmt nur so viel Schwung mit, wie sein Stamm hielt
                 let push = dv.length() * v.make.desc.mass;
                 let held = all.iter().find_map(|c| w.break_plant(c.with, was, push)).unwrap_or(1.0);
                 v.knock(dv * held, dw * held, self.help);
                 lost = dv.length() * held;
                 let Some(e) = w.get(id) else { continue };
-                // Ort nach dem Stoß, wie ihn die Engine sieht
                 v.car.shift_to(e.pos, e.rot);
             }
-            // Wände, die es bei einzelnen Eingaben traf, hat es schon hinter sich
             if let Some(a) = &mut v.ahead {
                 all.append(&mut a.knocks);
                 all.sort_by(|a, b| b.impulse.total_cmp(&a.impulse));
@@ -74,11 +65,9 @@ impl Garage {
             }
             let rot = v.car.s.rot;
             let Some(c) = all.first().copied() else { continue };
-            // Was nachgab, etwa ein Zaun, tut weniger weh als eine Mauer: Es zählt, was das Auto an Tempo verlor
             let hard = (c.impulse / v.make.desc.mass).min(lost * 1.5 + 0.05);
             let at = rot.inverse() * (c.pos - v.car.s.pos.as_vec3());
             let side = Side::of(at, v.make.desc.half());
-            // Schleifen sprüht Funken. Es zählt nur, wie schnell beide aneinander vorbei gleiten
             let past = was - w.phys.velocity(c.with).map_or(Vec3::ZERO, |v| v.0);
             let flat = past - c.normal * past.dot(c.normal);
             let rub = flat.length();
@@ -120,7 +109,6 @@ impl Garage {
                 w.events.push(Event::Note { kind: "part", who: id, by: thing, pos: c.pos, name, value: hard });
             }
             let name = [c.normal.x, c.normal.y, c.normal.z].map(|x| format!("{x:.3}")).join(" ");
-            // Ein Baum ist kein Ding, das ein Skript anfassen könnte
             let by = if is_plant(c.with) { 0 } else { c.with };
             w.events.push(Event::Note { kind: "crash", who: id, by, pos: c.pos, name, value: hard });
             sparks(w, c.pos, c.normal, flat * 0.5, (hard / 8.0).min(1.0));
@@ -134,7 +122,6 @@ impl Garage {
         v.cabin.mend(w);
     }
 }
-/// Splitter der Lampen, die mit dem Auto weiterfliegen
 fn splinters(w: &mut World, at: Vec3, flow: Vec3) {
     let d = FxDesc {
         kind: "brocken".into(),

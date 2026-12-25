@@ -1,5 +1,3 @@
-"""Ansichten ohne Grafikkarte"""
-
 import os
 
 import numpy as np
@@ -26,13 +24,12 @@ FARBEN = {
 
 
 def vorschau(L, P, o):
-    """Drei Ansichten ohne Grafikkarte: ganz, Klinge, Kragen"""
     C = np.concatenate([np.broadcast_to(np.array(FARBEN[p.mat], F), p.pos.shape) for p in L])
     N = np.concatenate([p.nrm for p in L])
     T = np.concatenate([p.tris.astype(np.int64) + a for p, a in zip(L, o)])
     D = os.path.join(ROOT, "cache", "bilder")
     M = np.array([[1, 0, 0], [0, 0, 1], [0, -1, 0]], F)
-    P, N = P @ M.T, N @ M.T  # Schneide nach oben
+    P, N = P @ M.T, N @ M.T
     zeig(P, N, T, D + "/g0.png", (0.35, 0.1, 4.0), (0.35, 0, 0), 14, 1800, 460, C)
     zeig(P, N, T, D + "/g1.png", (0.72, 0.15, 0.95), (0.86, 0.01, 0), 37, 1800, 900, C)
     zeig(P, N, T, D + "/g2.png", (0.10, 0.10, 0.8), (0.30, -0.01, 0), 34, 1800, 700, C)

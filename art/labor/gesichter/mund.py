@@ -1,5 +1,3 @@
-"""Zähne, Zahnfleisch, Zunge und Tränenrand: Farbe und Relief nach dem Ort im Mund"""
-
 import numpy as np
 
 from karte import _fill, rausch, zellen
@@ -8,7 +6,6 @@ from scipy import ndimage as nd
 
 
 def raum(k, kachel, n):
-    """Orte im Mund je Bildpunkt, wie Karte, aber für die Teile neben der Haut"""
     m = np.floor(k["rest_uv"][..., 0].mean(1)) == kachel
     t, uv = k["rest_t"][m], k["rest_uv"][m].reshape(-1, 2) - [kachel, 0]
     i = t.ravel()

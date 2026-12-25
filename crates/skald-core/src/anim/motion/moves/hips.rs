@@ -1,19 +1,14 @@
-//! Hüfte und Beine in Laufrichtung drehen, während der Oberkörper nach vorn schaut. So läuft eine Figur schnell um einen
-//! Gegner herum, auch wenn nur Laufen geradeaus aufgenommen ist.
 use super::when::Facts;
 use crate::anim::motion::{Drive, Limb, Playing, PoseSource, Reach, Report, SoleState};
 use glam::{Quat, Vec3};
 use skald_asset::motion::{BonePose, Human as H, Spot};
 
-/// Darunter steht die Figur, m/s
 const STILL: f32 = 0.35;
-/// Sekunden, bis die halbe Drehung geschafft ist
 const HALF: f32 = 0.07;
 
 #[derive(Clone)]
 pub struct Hips {
     inner: Box<dyn PoseSource>,
-    /// Größte Drehung, Bogenmaß
     most: f32,
     yaw: f32,
 }
@@ -21,7 +16,6 @@ impl Hips {
     pub fn new(inner: Box<dyn PoseSource>, most: f32) -> Self {
         Self { inner, most: most.to_radians(), yaw: 0.0 }
     }
-    /// Gewünschte Drehung für eine Geschwindigkeit. Wer rückwärts geht, dreht sich nicht um
     fn goal(&self, v: Vec3) -> f32 {
         if v.length() < STILL {
             return 0.0;
@@ -106,7 +100,6 @@ impl PoseSource for Hips {
 #[cfg(test)]
 mod tests {
     use super::*;
-    /// Läuft, wie man es ihm sagt
     #[derive(Clone)]
     struct Echo(Vec3);
     impl PoseSource for Echo {

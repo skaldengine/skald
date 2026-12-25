@@ -1,4 +1,3 @@
-//! Zwei aufeinanderfolgende Bilder als Zeitleiste: oben eine Zeile je Thread, darunter eine je Kern.
 use crate::tools::motions::canvas::{Canvas, Color};
 use anyhow::Result;
 use skald_work::lanes::{Lanes, Span, flat, waits};
@@ -8,7 +7,6 @@ const PAPER: Color = [252, 252, 251];
 const GRID: Color = [225, 224, 220];
 const INK: Color = [40, 40, 38];
 const PALE: Color = [120, 119, 113];
-/// Die längsten Abschnitte haben eine eigene Farbe, alle anderen sind grau, und Warten fast wie Papier
 const COLORS: [Color; 8] = [
     [42, 120, 214],
     [235, 104, 52],
@@ -25,7 +23,6 @@ const W: f32 = 1800.0;
 const LEFT: f32 = 130.0;
 const ROW: f32 = 24.0;
 const TOP: f32 = 74.0;
-/// So lang ist der Ausschnitt ohne ein ganzes Bild darin (ns)
 const USUAL: u64 = 20_000_000;
 
 pub fn draw(l: &Lanes, to: &Path) -> Result<()> {
@@ -37,7 +34,6 @@ pub fn draw(l: &Lanes, to: &Path) -> Result<()> {
             rows.push((lane.name.clone(), flat(&near)));
         }
     }
-    // Der Thread des Spiels und der des Bildes stehen oben, dann die Helfer
     let rank = |n: &str| ["main", "picture"].iter().position(|k| *k == n).unwrap_or(2);
     rows.sort_by(|a, b| (rank(&a.0), &a.0).cmp(&(rank(&b.0), &b.0)));
     let mut cores: BTreeMap<u16, Vec<Span>> = BTreeMap::new();
@@ -62,7 +58,6 @@ pub fn draw(l: &Lanes, to: &Path) -> Result<()> {
                 Some(k) => COLORS[k],
                 None => REST,
             };
-            // Auch das kürzeste Stück bleibt zu sehen
             c.rect([a, y], [b.max(a + 1.0), y + ROW - 5.0], color);
             let wide = |k: f32| s.name.len() as f32 * 4.0 * k + 6.0 < b - a;
             let ink = if waits(s.name) { PALE } else { PAPER };
@@ -76,7 +71,6 @@ pub fn draw(l: &Lanes, to: &Path) -> Result<()> {
     }
     c.save(to)
 }
-/// Zwei Bilder hintereinander, das erste so lang wie die meisten
 fn window(l: &Lanes) -> (u64, u64) {
     let frames = |v: &[Span]| v.iter().copied().filter(|s| s.name == "frame").collect::<Vec<_>>();
     let mut all = l.all.iter().map(|l| frames(&l.spans)).max_by_key(Vec::len).unwrap_or_default();
@@ -88,7 +82,6 @@ fn window(l: &Lanes) -> (u64, u64) {
         None => (l.from, l.to.min(l.from + USUAL)),
     }
 }
-/// Die Abschnitte mit eigener Farbe
 fn longest<'a>(all: impl Iterator<Item = &'a Span>) -> Vec<&'static str> {
     let mut sum: BTreeMap<&'static str, u64> = BTreeMap::new();
     for s in all.filter(|s| !waits(s.name)) {
@@ -107,7 +100,6 @@ fn legend(c: &mut Canvas, names: &[&str]) {
         x += name.len() as f32 * 8.0 + 38.0;
     }
 }
-/// Senkrechte Linien im Abstand einer runden Zahl von Millisekunden
 fn grid(c: &mut Canvas, long: u64, bottom: f32, along: impl Fn(u64) -> f32) {
     let ms = long as f32 * 1e-6;
     let step = [0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0].into_iter().find(|s| ms / s <= 16.0).unwrap_or(100.0);

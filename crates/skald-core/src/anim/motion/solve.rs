@@ -1,4 +1,3 @@
-//! Ein Bild mit Knochenbewegungen: Grundbewegung, Aktionen, Ebenen, Übergang, Blick, Füße, Hände, Stoff.
 use super::{
     super::{
         animator::{Animator, Frame, Ground, Input},
@@ -15,17 +14,13 @@ use super::{
 use glam::{Quat, Vec3};
 use skald_asset::motion::{Human as H, Spot};
 
-/// Woher die Beine in diesem Bild kommen
 enum Legs {
-    /// Füße sind schon hingestellt
     Keys([Foot; 2]),
     Soles([SoleState; 2]),
-    /// Kein Boden
     Free,
 }
 
 impl Animator {
-    /// Wie `solve`, wenn die Figur Knochenbewegungen hat
     pub(in super::super) fn solve_bones(&mut self, i: &Input, dt: f32, ground: Ground, probe: Option<Probe>) {
         let Some(mut m) = self.motion.take() else { return };
         let rig = self.rig.clone();
@@ -38,10 +33,8 @@ impl Animator {
         }
         self.return_to_self();
         let settled = !self.fresh;
-        // Ab hier steht die Figur, wo man sie sieht
         let mut i = Input { pos: i.pos + m.drift.pos, yaw: i.yaw + m.drift.yaw.to_degrees(), ..i.clone() };
         let ry = Quat::from_rotation_y(i.yaw.to_radians());
-        // Aus der Ferne sieht niemand, wohin sie schaut, und andere schauen woandershin
         let look = i.look.take().filter(|_| key.is_none());
         let f = Frame { rig: &rig, i: &i, dt, ground, probe, u, ry };
         self.notice(&f);
@@ -104,7 +97,6 @@ impl Animator {
         }
         self.motion = Some(m);
     }
-    /// Grundbewegung ein Bild weiter
     pub(super) fn impel(&mut self, m: &mut Motion, i: &Input, u: f32, dt: f32) {
         let busy = self.layers.iter().any(|l| l.clip.bones.as_ref().map_or(!l.clip.upper, |b| b.mask.legs()));
         let hidden = self
@@ -128,14 +120,12 @@ impl Animator {
         m.drive(place, d, u, (busy, hidden), self.fresh);
         self.tell(m);
     }
-    /// Marken der Grundbewegung melden, wie die der Animationen
     fn tell(&mut self, m: &mut Motion) {
         let Some(b) = &mut m.base else { return };
         let mut names = vec![];
         b.fired(&mut names);
         self.fired.extend(names.into_iter().map(|name| EventDesc { t: 0.0, name, value: 0.0 }));
     }
-    /// Alle Ebenen übereinander. Ergebnis in `m.now`
     fn compose(&mut self, f: &Frame, m: &mut Motion, dt: f32) -> Legs {
         let mut legs = Legs::Free;
         let mut now = std::mem::take(&mut m.now);
@@ -204,7 +194,6 @@ impl Animator {
         m.now = now;
         legs
     }
-    /// Merken, wo die Füße sind, wenn nicht `plant` sie geführt hat
     fn note_feet(&mut self, f: &Frame, m: &mut Motion, planted: bool) {
         if planted || f.rig.free.is_some() {
             return;
@@ -239,7 +228,6 @@ impl Animator {
             self.lead_hand(f, m, k, dt);
         }
     }
-    /// Knochen in der Welt von außen vorgeben, etwa aus einem Sturz der Physik. Die nächste Bewegung geht von hier weiter.
     pub fn adopt(&mut self, bones: &[(Quat, Vec3)], i: &Input) {
         self.global.copy_from_slice(bones);
         let rig = self.rig.clone();
@@ -254,7 +242,6 @@ impl Animator {
         }
         self.write_skin(i.scale);
     }
-    /// Zustand der Knochenbewegungen, beim ersten Mal angelegt
     pub fn motion(&mut self) -> &mut Motion {
         let rig = &self.rig;
         self.motion.get_or_insert_with(|| Box::new(Motion::new(RigMap::human(rig))))
@@ -262,7 +249,6 @@ impl Animator {
     pub fn set_source(&mut self, s: Option<Box<dyn PoseSource>>, fade: f32) {
         self.motion().set_base(s, fade);
     }
-    /// Aufnahme als Grundhaltung, `false`: mit Schlüsseln geht es wie immer. Einen Zustandsautomaten ersetzt sie nicht.
     pub fn rest_on(&mut self, c: &Clip, fade: f32) -> bool {
         if !self.rig.human() {
             return false;

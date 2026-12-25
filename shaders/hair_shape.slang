@@ -1,13 +1,10 @@
-// Wie ein Haar in Ruhe liegt, im Modell gerechnet und vom Zufall seiner Nummer bestimmt: Richtung aus der Haut heraus,
-// Neigung zum Strich, Fall, Locken, Strähnen und Unordnung.
 #pragma once
 #include "hair_types.slang"
 
-/// Was ein Haar von den anderen unterscheidet
 struct Trait {
-    float a, b, c; // Zufall
-    float length; // in Metern, im Modell
-    bool under; // Unterwolle
+    float a, b, c;
+    float length;
+    bool under;
 };
 Trait self_of(Groom g, uint n, float mask) {
     uint r = pcg(n * 2 + 1);
@@ -19,7 +16,6 @@ Trait self_of(Groom g, uint n, float mask) {
     s.length = g.length * mask * (1 - g.vary * s.a) * (s.under ? .5 : 1);
     return s;
 }
-/// Die Führungen sind alle ganz lang: Kürzere folgen ihrem Anfang
 Trait guide_self(Groom g, float mask) {
     Trait s;
     s.a = .5;
@@ -30,23 +26,18 @@ Trait guide_self(Groom g, float mask) {
     return s;
 }
 
-/// Punkte 0 bis segs, von der Wurzel aus gemessen. p, n: Wurzel und Normale im Modell. pull: Weg zur Mitte der Strähne.
-/// clump: wie fest die zusammenhält. ball: Kugel, über die langes Haar fällt
 void lie(Groom g, Trait s, float3 p, float3 n, float3 pull, float clump, float4 ball, uint segs,
     out float3 at[POINTS]) {
-    // Abseits der Haut, was der Strich hineindrücken würde
     float3 way = normalize(g.comb), lay = way - n * dot(way, n);
     float l = length(lay);
     float3 tx, ty;
     basis(n, tx, ty);
     lay = l > .05 ? lay / l : tx;
-    // Wirbel: benachbarte Haare drehen sich gemeinsam aus dem Strich
     float whirl = (vnoise(p * 23 + 3.7) - .5) * 2.4 * g.frizz + (vnoise(p * 71) - .5) * g.frizz;
     lay = normalize(lay + cross(n, lay) * whirl);
     float3 mess = float3(s.a, s.b, s.c) * 2 - 1;
     float lift = saturate(g.lift + (s.under ? .25 : 0));
     float3 d0 = normalize(n * (lift + .04) + lay * (1 - lift) + mess * g.frizz * .4);
-    // Ganz anliegen würde es in der Haut
     float3 d1 = normalize(lay + n * lerp(.06, .5, lift) + way * .35);
     bool hug = ball.w > 0 && s.length > ball.w * .5;
     float3 c = ball.xyz - p, q = 0;
@@ -70,7 +61,6 @@ void lie(Groom g, Trait s, float3 p, float3 n, float3 pull, float clump, float4 
         }
         q = next;
         float3 o = q;
-        // Zur Mitte der Strähne, an der Spitze ganz
         o += pull * clump * (s.under ? .35 : 1) * pow(t, .8);
         if (g.curl > 0) {
             float w = phase + 2 * PI * g.turns * t;

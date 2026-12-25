@@ -1,4 +1,3 @@
-//! Figuren, die fallen: Beginn, Treffer an einzelnen Gliedern, Ende. Was in jedem Bild geschieht, steht in `live`.
 mod hit;
 mod live;
 mod reel;
@@ -17,16 +16,11 @@ use glam::{Quat, Vec3};
 use serde::Deserialize;
 use std::sync::Arc;
 
-/// Was gerade mit der Figur geschieht
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Fate {
-    /// Fällt oder liegt, nur Muskeln und Schwerkraft
     Down,
-    /// Steht und läuft weiter, einzelne Glieder geben nach
     Struck,
-    /// Steht auf
     Rising,
-    /// Geht ohne Aufstehen in die laufende Bewegung über
     Back,
 }
 #[derive(Clone)]
@@ -35,63 +29,44 @@ pub struct Doll {
     plan: Arc<DollPlan>,
     limbs: Vec<LimbId>,
     ties: Vec<Option<TieId>>,
-    /// So lange gibt jedes Teil noch nach
     until: Vec<f32>,
-    /// Anteil der Physik an der Haltung jedes Teils
     share: Vec<f32>,
-    /// Haltung, von der aus sich Finger, Zehen und Helm nicht mehr bewegen, oder die, von der aus sie aufsteht
     base: Vec<(Quat, Vec3)>,
-    /// Sekunden seit Beginn, seit dem Stillstand und seit sie wieder Boden berührt
     time: f32,
     still: f32,
-    /// Kraft der Muskeln jetzt und am Ende
     tone: f32,
     limp: f32,
     rise: Option<f32>,
-    /// So lange dauert der Übergang in die Bewegung, und wo die Figur stand, als er begann
     blend: f32,
     from: Vec3,
     told: bool,
-    /// Fängt sich mit den Händen ab
     catch: bool,
-    /// Höhe des Bodens unter der Hüfte, und so lange ist sie schon dort unten
     floor: f32,
     low: f32,
-    /// Rechnet nichts, solange alle Körper schlafen
     asleep: bool,
 }
 
-/// Wie eine Figur fällt
 #[derive(Clone, Deserialize, Debug, Default)]
 #[serde(default, deny_unknown_fields)]
 pub struct FallDesc {
-    /// Zusätzliche Geschwindigkeit des ganzen Körpers, m/s
     pub vel: Option<Vec3>,
-    /// Stoß in Ns an einem Punkt
     pub impulse: Option<Vec3>,
     pub at: Option<Vec3>,
-    /// Anfangs so viel Kraft in den Muskeln, 0 = sofort schlaff
     pub tone: Option<f32>,
-    /// Kraft, die am Ende bleibt
     pub limp: Option<f32>,
-    /// Fängt sich mit den Händen ab. Ohne Angabe: wenn am Ende Kraft bleibt, also nicht im Tod
     pub catch: Option<bool>,
-    /// Steht so viele Sekunden nach dem Liegenbleiben wieder auf
     pub rise: Option<f32>,
 }
 
 impl World {
-    /// Figur mit ihrem Bauplan, oder eine Meldung, warum sie nicht fallen kann
     fn figure(&mut self, id: u32) -> Result<Option<(usize, Arc<DollPlan>)>> {
         let Some(i) = self.index(id) else { return Ok(None) };
         let c = self.entities[i].char.as_ref().context("only characters can fall")?;
         let plan = self.chars.get(&c.name).map(|k| k.doll.clone()).context("this character is not loaded")?;
         Ok(Some((i, plan)))
     }
-    /// Umfallen, sterben, geworfen werden
     pub fn fall(&mut self, id: u32, d: &FallDesc) -> Result<()> {
         let Some((i, plan)) = self.figure(id)? else { return Ok(()) };
-        // Vom Tier fällt sie mit dessen Schwung, den haben ihre Glieder schon
         if self.unseat(id, Vec3::ZERO)
             && let Some(c) = &mut self.entities[i].char
         {
@@ -115,7 +90,6 @@ impl World {
         x.low = 0.0;
         (x.still, x.told, x.asleep) = (0.0, false, false);
         if let Some(v) = d.vel {
-            // Oben etwas schneller als unten, dann dreht sie sich im Flug
             let root = phys.limb(x.limbs[0]).map_or(Vec3::ZERO, |m| m.at.0);
             for (h, p) in x.limbs.iter().zip(&plan.parts) {
                 let up = phys.limb(*h).map_or(0.0, |m| m.at.0.y - root.y);
@@ -129,14 +103,12 @@ impl World {
         if let Some(j) = d.impulse {
             let at = d.at.unwrap_or(c.anim.global[plan.parts[0].bone].1);
             let k = plan.nearest(at, 1.0, &c.anim.global);
-            // Der Rest des Körpers nimmt einen Teil sofort auf, sonst reißt es nur das eine Glied mit
             phys.hit_limb(x.limbs[k], j * 0.6, at, 14.0);
             let all = j * 0.4 / c.desc.weight;
             x.limbs.iter().for_each(|h| phys.throw_limb(*h, all.clamp_length_max(12.0), Vec3::ZERO));
         }
         if !down {
             events.push(Event::Stir(Stir::Fall { who: id }));
-            // Mit einem Tier stürzt, wer darauf sitzt, und steht wieder auf
             if let Some(r) = self.rider(id) {
                 let d = FallDesc { vel: Some(Vec3::Y * 1.2), rise: Some(0.8), ..Default::default() };
                 return self.fall(r, &d);
@@ -144,7 +116,6 @@ impl World {
         }
         Ok(())
     }
-    /// Treffer an einer Stelle: Nur dieses Glied gibt für `secs` Sekunden nach, die Figur bleibt auf den Beinen.
     pub fn knock_limb(&mut self, id: u32, mut at: Vec3, mut impulse: Vec3, secs: f32) -> Result<()> {
         if self.stagger(id, impulse, at) {
             return Ok(());
@@ -157,7 +128,6 @@ impl World {
             Some(Fate::Down) => {}
             Some(Fate::Rising | Fate::Back) => return Ok(()),
             state => {
-                // Die Hüfte hält alles andere, sie kann nicht für sich nachgeben: Das nächste Teil spürt die Hälfte
                 if k == 0 {
                     let Some(p) = plan.parts.get(1) else { return Ok(()) };
                     (k, at, impulse) = (1, c.anim.global[p.bone].1, impulse * 0.5);
@@ -182,7 +152,6 @@ impl World {
         phys.hit_limb(x.limbs[k], impulse, at, 11.0);
         Ok(())
     }
-    /// Körper für alle Glieder aufstellen, wie sie gerade stehen und sich bewegen. `free`: die, die losgelassen sind
     fn stand_limbs(&mut self, i: usize, plan: Arc<DollPlan>, fate: Fate, free: &[bool]) {
         self.end_doll(i);
         let kind = {
@@ -241,7 +210,6 @@ impl World {
             asleep: false,
         }));
     }
-    /// Körper weg, die Animation führt wieder allein
     fn end_doll(&mut self, i: usize) {
         let e = &mut self.entities[i];
         let c = e.char.as_mut().unwrap();
@@ -250,7 +218,6 @@ impl World {
             self.phys.drop_limbs(e.id);
         }
     }
-    /// Sofort wieder auf den Beinen, ohne Bewegung
     pub fn stand(&mut self, id: u32) {
         if let Some(i) = self.index(id).filter(|i| self.entities[*i].char.is_some()) {
             self.end_doll(i);
@@ -259,13 +226,11 @@ impl World {
     }
 }
 impl Char {
-    /// Liegt oder fällt sie?
     pub fn is_down(&self) -> bool {
         self.doll.as_ref().is_some_and(|d| d.fate == Fate::Down)
     }
 }
 impl Entity {
-    /// Nimmt diese Figur gerade am Gedränge der Stehenden teil?
     pub fn stands(&self) -> bool {
         self.visible && self.char.as_ref().is_some_and(|c| c.solid && !c.is_down())
     }

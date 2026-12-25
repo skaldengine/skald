@@ -1,5 +1,3 @@
-//! Tabellen: eine Zeile je Ding, eine Spalte je Eigenschaft. Spalten liegen am Stück im Speicher, darum rechnen Regeln
-//! über Hunderttausende in Bruchteilen einer Millisekunde.
 mod id;
 
 pub use id::{Id, MOST};
@@ -7,23 +5,17 @@ pub use id::{Id, MOST};
 use id::next_turn;
 use std::sync::Arc;
 
-/// Spalten, die jede Tabelle von Dingen hat
 pub const X: usize = 0;
 pub const Z: usize = 1;
-/// Sekunden, bei Menschen Jahre
 pub const AGE: usize = 2;
-/// Grad, wie überall in Skald
 pub const HEADING: usize = 3;
 pub const OWN: usize = 4;
 
-/// Was eine Spalte bedeutet. Alle sind 32 Bit breit
 #[derive(Clone, Debug, PartialEq)]
 pub enum Type {
     Number,
-    /// Ganze Zahl: Zähler, Zeitpunkte, Kanten
     Whole,
     Flag,
-    /// Zeigt auf ein Ding dieser Tabelle
     Ref(usize),
     Choice(Arc<[String]>),
 }
@@ -37,9 +29,7 @@ pub struct Column {
     pub name: String,
     pub kind: Type,
     pub data: Data,
-    /// Erster Wert
     pub first: f32,
-    /// Nur für die Systeme: Skripte und Regeln dürfen sie lesen, nicht setzen
     pub fixed: bool,
 }
 impl Column {
@@ -67,7 +57,6 @@ impl Column {
             Data::U(v) => v[row] = self.first as u32,
         }
     }
-    /// Als Zahl, wie Formeln sie sehen
     #[inline]
     pub fn get(&self, row: usize) -> f32 {
         match &self.data {
@@ -97,9 +86,7 @@ impl Column {
 pub struct Table {
     pub name: String,
     pub cols: Vec<Column>,
-    /// Wievielte Belegung jeder Zeile
     turn: Vec<u16>,
-    /// 1 = belegt. Als Zahl statt als Bit: Regeln maskieren damit
     live: Vec<u32>,
     free: Vec<u32>,
     count: usize,
@@ -111,7 +98,6 @@ impl Table {
         let cols = vec![n("x").fixed(), n("z").fixed(), n("age"), n("heading")];
         Self { cols, ..Self::bare(name) }
     }
-    /// Ohne die gemeinsamen Spalten: für Zellen
     pub fn bare(name: &str) -> Self {
         Self { name: name.into(), cols: vec![], turn: vec![], live: vec![], free: vec![], count: 0, most: MOST }
     }
@@ -123,7 +109,6 @@ impl Table {
         self.cols.push(c);
         self.cols.len() - 1
     }
-    /// So viele Zeilen auf einmal, alle belegt
     pub fn fill(&mut self, n: usize) {
         for c in &mut self.cols {
             match &mut c.data {
@@ -138,7 +123,6 @@ impl Table {
     pub fn col(&self, name: &str) -> Option<usize> {
         self.cols.iter().position(|c| c.name == name)
     }
-    /// Zeilen samt den leeren
     #[inline]
     pub fn rows(&self) -> usize {
         self.turn.len()
@@ -154,7 +138,6 @@ impl Table {
     pub fn is_live(&self, row: usize) -> bool {
         self.live.get(row).is_some_and(|l| *l != 0)
     }
-    /// Neue Zeile mit den ersten Werten, `None`, wenn die Tabelle voll ist
     pub fn spawn(&mut self) -> Option<Id> {
         if self.count >= self.most.min(MOST) {
             return None;
@@ -171,7 +154,6 @@ impl Table {
         self.live.push(1);
         Some(Id::new(self.turn.len() - 1, 1))
     }
-    /// An eine Stelle setzen, auch für das Bild davor
     pub fn put(&mut self, row: usize, at: glam::Vec2, heading: f32) {
         self.f_mut(X)[row] = at.x;
         self.f_mut(Z)[row] = at.y;
@@ -190,7 +172,6 @@ impl Table {
         self.free.push(row as u32);
         self.count -= 1;
     }
-    /// Eine Zeile so belegen wie dort, wo gerechnet wird. `true`: Hier ist jetzt etwas anderes als vorher
     pub(crate) fn claim(&mut self, row: usize, turn: u16, live: bool) -> bool {
         while self.rows() <= row {
             self.cols.iter_mut().for_each(Column::grow);
@@ -206,7 +187,6 @@ impl Table {
         self.count = self.count + live as usize - was as usize;
         new
     }
-    /// Danach wieder selbst Zeilen vergeben
     pub(crate) fn refree(&mut self) {
         self.free = (0..self.rows()).rev().filter(|r| self.live[*r] == 0).map(|r| r as u32).collect();
     }
@@ -214,7 +194,6 @@ impl Table {
     pub fn id(&self, row: usize) -> Id {
         Id::new(row, self.turn[row])
     }
-    /// Zeile, wenn es das Ding noch gibt
     #[inline]
     pub fn at(&self, id: Id) -> Option<usize> {
         let r = id.row();
@@ -234,7 +213,6 @@ impl Table {
             Data::U(_) => panic!("a column of numbers"),
         }
     }
-    /// Die Spalte selbst, um sie im Ganzen zu tauschen
     pub(crate) fn f_vec(&mut self, col: usize) -> &mut Vec<f32> {
         match &mut self.cols[col].data {
             Data::F(v) => v,
@@ -255,7 +233,6 @@ impl Table {
             Data::F(_) => panic!("a column of whole numbers"),
         }
     }
-    /// Alle belegten Zeilen der Reihe nach
     pub fn each(&self) -> impl Iterator<Item = usize> + '_ {
         self.live.iter().enumerate().filter(|l| *l.1 != 0).map(|l| l.0)
     }
@@ -265,7 +242,6 @@ impl Table {
     pub(crate) fn frees(&self) -> &[u32] {
         &self.free
     }
-    /// Belegung aus einem Spielstand. Die Spalten haben danach alle dieselbe Länge
     pub(crate) fn restore(&mut self, turn: Vec<u16>, live: Vec<u32>, free: Vec<u32>) {
         let n = turn.len();
         self.count = live.iter().filter(|l| **l != 0).count();

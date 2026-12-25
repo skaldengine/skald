@@ -1,15 +1,12 @@
--- Bauteile an Dingen: `parts.door = { … }` in einer Szene, oder parts.add(e, "door", { … }) im Skript.
--- Ein Bauteil steht in skald/parts/<name>, in scripts/parts/<name>.luau des Spiels oder in parts/ eines Pakets.
 local P = {}
 local BUILT_IN = {
     "door", "switch", "use", "trigger", "pickup", "health", "hurt", "checkpoint", "spawn", "mover", "spin", "bounce",
     "mind", "clip", "offer",
 }
-local kinds, by = {}, {} -- Art nach Name; Ding → Name → Bauteil
-local order, drawn = {}, {} -- was tick und was draw hat, in der Reihenfolge, in der es kam
+local kinds, by = {}, {}
+local order, drawn = {}, {}
 local signals, begun = {}, false
 
--- Statt eines Vorgabewerts: Die Angabe muss sein, oder sie darf fehlen
 function P.need(what) return { must = true, what = what } end
 function P.may(what) return { may = true, what = what } end
 
@@ -64,13 +61,11 @@ local function convert(v, d, where)
     if want == "list" or want == "table" then
         if have == "table" then return v end
         if have == "vector" and want == "list" then return { v.x, v.y, v.z } end
-        -- Ein einzelner Name darf ohne Klammern stehen
         if want == "list" then return { v } end
     end
     if have ~= want then error(`{where} has to be a {want}, not {have}`, 0) end
     return v
 end
--- Angaben prüfen und Vorgaben ergänzen. k.keys: Name → Vorgabe, P.need oder P.may
 local function options(k, raw, where)
     local o = {}
     for key, d in k.keys do
@@ -101,8 +96,6 @@ local function find(e)
     end
     return e
 end
--- Was bleibt, wenn man speichert oder die Zone oder Szene geht: Ort beim Aufstellen und der eigene Stand. `past` hat,
--- was noch niemand abgeholt hat
 local past = nil
 local keeps, keeps_zones = _saves.keeps()
 local function kept()
@@ -114,7 +107,6 @@ local function kept()
     past["[[signal]]"] = nil
     return past
 end
--- Wo das Ding in seiner Datei steht, sagt, welches es ist, auch wenn es inzwischen woanders ist
 local function key_of(e)
     local h = (e._began or e.pos) * 10
     return `{called(e)} {math.round(h.x)} {math.round(h.y)} {math.round(h.z)}`
@@ -128,7 +120,6 @@ end
 local function recall(p, name)
     local all = kept()
     local k = p.key .. " " .. name
-    -- Das Spiel ist neuer als der Spielstand, und es steht jetzt woanders
     if not all[k] and p._who ~= "" then
         for n, v in all do
             if v.who == p._who and v.part == name then k = n end
@@ -136,7 +127,6 @@ local function recall(p, name)
     end
     local s = all[k]
     if not s then return end
-    -- Einmal: Was später an derselben Stelle entsteht, beginnt von vorn
     all[p.key .. " " .. name] = nil
     if s.home then p.home, p.yaw = v3(s.home[1], s.home[2], s.home[3]), s.yaw end
     return s.state
@@ -161,9 +151,7 @@ local function begin()
     begun = true
     on_tick(step, -50)
     on_draw(paint)
-    -- `leaving`: Die Szene geht, und es bleibt nur, was nach den Regeln des Spiels bleibt, manchmal nur ihre Zonen
     local function save(leaving)
-        -- Auch von Zonen, die gerade fort sind
         local all = table.clone(kept())
         for e, list in by do
             for _, p in list do
@@ -186,7 +174,6 @@ local function begin()
         if ev.here or not keeps_zones then return end
         for e, list in by do
             for _, p in list do
-                -- Springt die Kamera, ist das Ding schon fort. Meist weiß das Bauteil auch so, wie es um es steht
                 if p._zone == ev.name then pcall(note, p, kept()) end
             end
         end
@@ -201,7 +188,6 @@ function P.add(e, name, raw)
     if not begun then begin() end
     if by[e] and by[e][name] then P.remove(e, name) end
     local o = options(k, raw or {}, where)
-    -- `new` darf schon wissen, wo das Ding zu Hause ist
     local p = { e = e, o = o, name = name, _who = e.name, home = e.pos, yaw = e.yaw, where = where }
     p.key, p._zone = key_of(e), e._place
     local old = recall(p, name)
@@ -237,15 +223,12 @@ function P.all(name)
     return out
 end
 
--- Schalter ------------------------------------------------------------------
--- Ein Schalter, den ein Skript selbst bedient: needs = ["alarm"] fragt danach
 function P.signal(name, on)
     if not begun then begin() end
     local new = signals[name] ~= on
     signals[name] = on
     if new then emit("switched", { name = name, on = on }) end
 end
--- Ding mit diesem Namen, zuerst im selben Prefab
 function P.named(name, near)
     local own = near and near.name:match("^(.*/)")
     return own and world:find(own .. name) or world:find(name)
@@ -264,7 +247,6 @@ function P.on(name, near)
     end
     return false
 end
--- Sind die Schalter an, die dieses Bauteil verlangt? Ohne `needs` immer
 function P.ready(p)
     local l = p.o.needs
     if #l == 0 then return true end
@@ -279,7 +261,6 @@ function P.ready(p)
     return if p.o.any then n > 0 else n == #l
 end
 
--- Aus der Szene, `raw` sind die Angaben aus einem Skript mit seinen Funktionen
 function P._give(e, raw)
     local all = raw or e.parts or {}
     local list = {}

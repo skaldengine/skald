@@ -1,4 +1,3 @@
-//! Kleine Spiele aus Textdateien, ohne Modelle und ohne Grafikkarte.
 mod hilfe;
 
 use hilfe::{frame, game, run};
@@ -26,10 +25,8 @@ fn colliders_follow_and_switch() {
     };
     assert_eq!(at("", 0.0), "8");
     assert_eq!((at("world:find('tor').pos = v3(5, 1, 0)", 5.0), at("", 0.0)), ("8".into(), "nil".into()));
-    // Größe zählt mit
     assert_eq!(at("world:find('tor').scale = 2", 5.0), "7");
     assert_eq!(at("world:find('tor'):collider(false)", 5.0), "nil");
-    // Ausgeschaltet bewegt, danach steht er am neuen Ort
     assert_eq!(at("local t = world:find('tor'); t.pos = v3(-5, 1, 0); t.scale = 1; t:collider(true)", -5.0), "8");
     assert!(g.eval("world:spawn{ light = {} }:collider(true)").unwrap_err().to_string().contains("has no collider"));
 }
@@ -59,7 +56,6 @@ fn loose_bodies_ride_and_fall() {
     let y = |g: &Game| g.world.borrow().get(g.world.borrow().find("ball").unwrap()).unwrap().pos.y;
     run(&mut g, &a, 300);
     assert!((y(&g) - 2.3).abs() < 0.05, "{}", y(&g));
-    // Aufzug, auch für einen eingeschlafenen Ball
     for _ in 0..60 {
         g.eval("local t = world:find('tor'); t.pos += UP * 0.02").unwrap();
         run(&mut g, &a, 1);
@@ -109,11 +105,9 @@ fn replay_file_repeats_the_run() {
     let again = Game::play(&a, &r, usize::MAX).unwrap();
     assert_eq!(state(&again), want);
     assert_eq!(again.replay.evals, r.evals);
-    // Zurückspulen: hinter dem Szenenwechsel und davor
     assert_eq!(state(&again.resimulate(&a, 80, std::time::Duration::MAX).unwrap()), want);
     let early = again.resimulate(&a, 10, std::time::Duration::MAX).unwrap();
     assert_eq!((early.replay.evals.len(), early.world.borrow().scene_name.as_str()), (0, "s"));
-    // Der Startwert zählt
     r.seed = 8;
     assert_ne!(state(&Game::play(&a, &r, usize::MAX).unwrap()), want);
 }
@@ -193,7 +187,6 @@ fn a_seam_brings_the_hero_along() {
     assert!(w.lead > 0.0 && w.moved.is_some());
     drop(w);
     assert_eq!(g.eval("return kam.x, store.gold").unwrap(), "7 5");
-    // Was es drüben nicht gibt, ist ein Fehler mit Namen
     g.eval("world:load('s', { shift = v3(), carry = { 'niemand' } })").unwrap();
     let e = g.tick(&a, frame(), [1920, 1080]).unwrap_err();
     assert!(format!("{e:#}").contains("nothing called 'niemand'"), "{e:#}");

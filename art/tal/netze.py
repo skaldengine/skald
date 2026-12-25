@@ -1,5 +1,3 @@
-"""Netze aus der Höhe: Boden in Kacheln, Flusseis, Bergkranz, dazu die Laufhöhen"""
-
 import struct
 
 import numpy as np
@@ -26,8 +24,7 @@ def patch(x0, z0, size, step, skirt=0.6):
     N = np.stack([nx, np.ones_like(nx), nz], -1).reshape(-1, 3)
     so = np.maximum(
         so, 0.9 * ss(0.95, 1.5, np.hypot(nx, nz) + 0.5 * fbm(X * 0.3, Z * 0.3, 4))
-    )  # an Steilhängen hält kein Schnee
-    # Mulden dunkler. Der weite Blick braucht die Nachbarn, sonst sieht man den Rand jeder Kachel
+    )
     w = 3.0
     g = np.arange(-w, size + w + 0.1, 0.2)
     gx, gz = np.meshgrid(x0 + g, z0 + g, indexing="ij")
@@ -157,7 +154,6 @@ def boden():
 
 
 def hoehen():
-    """Laufhöhe: wie das Gelände, aber mit Eis und Brücke, damit Figuren darauf gehen können"""
     a = np.arange(-200, 200.01, 0.25)
     X, Z = np.meshgrid(a, a, indexing="ij")
     Y = np.maximum(fields(X, Z)[0], np.where(np.abs(X - fluss_x(Z)) < FLUSS_B + 2, EIS_Y, -99))

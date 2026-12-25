@@ -1,4 +1,3 @@
-//! Szene wechseln, neu aufbauen, spielen und danach genau zum Stand davor zurück.
 use super::{
     desk::{Desk, live},
     rewind::Rewind,
@@ -19,7 +18,6 @@ use skald_render::Overlay;
 use std::{mem::take, path::PathBuf};
 
 impl Desk {
-    /// Fehler gehören in die Konsole und als Hinweis ins Bild, der alte Stand bleibt
     pub(super) fn tell(&mut self, r: Result<()>) -> bool {
         if let Err(e) = &r {
             log::error!("{e:#}");
@@ -28,7 +26,6 @@ impl Desk {
         r.is_ok()
     }
     pub(super) fn open(&mut self, scene: &str) {
-        // Die bisherige muss nur nachholen, was sie versäumt hat, wenn sie stehen bleibt
         let missed = take(&mut self.missed);
         self.stop();
         let Some(s) = &mut self.game else { return };
@@ -37,7 +34,6 @@ impl Desk {
         self.shell.ed.docs.p.publish(&s.e.a);
         r = r.and_then(|_| still(s, scene));
         if !self.tell(r) {
-            // Im Bild steht weiter die alte Welt: Baum und Eigenschaften dürfen nicht schon die neue meinen
             if self.shell.ed.docs.scene != old
                 && let Err(e) = self.shell.ed.docs.open(&old)
             {
@@ -73,8 +69,6 @@ impl Desk {
             }
         }
     }
-    /// Dateien sind anders. Was in `own` steht, führt der Editor selbst nach, auch Bilder in 2D, deren Text bei ihm offen
-    /// ist. Für alles andere entsteht die Welt neu, beim Spielen erst danach: Das laufende Spiel baut der Dev-Modus
     pub(super) fn changed(&mut self) {
         let (files, remade) = (take(&mut self.dev.changed), take(&mut self.dev.remade));
         self.shell.ed.disk_changed();
@@ -102,17 +96,14 @@ impl Desk {
                 (r.starts_with("sprites/") || !play && r.starts_with("tiles/")) && docs.root(&r).is_some()
             })
         };
-        // Ein Modell kommt erst mit seinen neuen Maßen, eine Textur nur auf die Karte
         let mut other = files.iter().filter(|p| !own(p) && !self.dev.is_art(p) && !picture(p)).peekable();
         if self.dev.still && (remade || other.peek().is_some()) {
             self.rebuild();
         } else if remade || other.any(|p| !p.extension().is_some_and(|x| x == "luau" || x == "talk")) {
-            // In der bearbeiteten Welt läuft kein Skript, und niemand spricht
             self.missed = true;
         }
         self.busy = 60;
     }
-    /// Nachladen, was der geänderte Text braucht
     pub(super) fn supply(&mut self, f: impl FnOnce(&mut Engine) -> Result<()>) {
         if let Some(s) = &mut self.game {
             let r = f(&mut s.e);
@@ -125,12 +116,10 @@ impl Desk {
         let Some(s) = self.game.as_mut().filter(|_| idle) else { return };
         self.shell.ed.docs.p.publish(&s.e.a);
         self.shell.ed.before_play(&s.e.game.world.borrow());
-        // Von der Kamera aus spielt man allein
         let wish = (from == Start::Scene)
             .then(|| together::wish(&mut Cx { ed: &mut self.shell.ed, live: Some(live(s)) }))
             .flatten();
         let bot = self.shell.ed.bots.watch.clone();
-        // Tasten und Optionen können sich seit dem letzten Mal geändert haben
         let own = s.e.a.desk.settings.again(&s.e.a).map(|n| s.e.a.desk.settings = n);
         let r = if let Some(w) = wish {
             own.and_then(|_| self.round(w))
@@ -155,7 +144,6 @@ impl Desk {
             s.e.audio = sound::open(s);
         }
         (s.paused, s.error) = (false, None);
-        // Eine Runde baut der Editor selbst neu auf
         self.dev.still = self.together.is_some();
         self.shell.ed.enter_play(&s.e.game.world.borrow());
         self.shell.ed.play.steps = self.shell.ed.docs.p.steps().1;
@@ -163,7 +151,6 @@ impl Desk {
         (p.mode, p.start, p.captured, p.error) = (Mode::Running, from, bot.is_none(), None);
         self.rewind = Rewind::default();
     }
-    /// Nur im laufenden Spiel, nie in der stillen Szene
     pub(super) fn code(&mut self, code: &str) {
         if let Some(s) = self.game.as_mut().filter(|_| self.shell.ed.play.on()) {
             let r = s.e.game.eval(code).map(drop);
@@ -200,11 +187,9 @@ impl Desk {
     }
 }
 impl Desk {
-    /// Zurück in der alten Welt: Was beim Spielen geändert wurde, bleibt nur auf Wunsch
     fn after_play(&mut self) {
         let ed = &mut self.shell.ed;
         ed.back_to_edit(&self.game.as_ref().unwrap().e.game.world.borrow());
-        // Verwerfen geht nur bis dorthin, wo jemand anders eine Datei geändert hat: Dessen Arbeit nimmt niemand zurück
         let (steps, now) = ed.docs.p.steps();
         let own = steps[ed.play.steps.min(now)..now].iter().rev().take_while(|s| !s.1).count();
         (ed.play.fresh, ed.play.last) = (own, ed.docs.p.step_id());
@@ -215,12 +200,10 @@ fn still(s: &mut Session, scene: &str) -> Result<()> {
     let w = Game::world(&s.e.a, scene)?;
     s.e.replace(Game::still(&s.e.a, w)?)
 }
-/// Was seit dem Start in die Szene kam, kennt das Spiel nur in Teilen, etwa ein Modell ohne seine Bruchstücke
 pub(super) fn know(s: &mut Session, scene: &str) -> Result<()> {
     let need = s.e.a.needs(Some(scene))?;
     s.e.know(&need.models)
 }
-/// Die Spielfigur dorthin, wo die Kamera steht: auf den Boden darunter. Als Luau, damit die Aufzeichnung davon weiß
 fn hero_to(g: &mut Game, c: &Cam) -> Result<()> {
     let code = {
         let w = g.world.borrow();
@@ -233,7 +216,6 @@ fn hero_to(g: &mut Game, c: &Cam) -> Result<()> {
     g.eval(&code).map(drop)
 }
 
-/// Ein Bild des laufenden Spiels
 pub(super) fn frame(
     s: &mut Session,
     ed: &mut Editor,
@@ -247,7 +229,6 @@ pub(super) fn frame(
     let input = if step { Input { dt: 1.0 / 60.0, ..Default::default() } } else { keys };
     let input = rewind.step(s, ed, input, step)?;
     s.paused = ed.play.winding.is_some() || (ed.play.mode == Mode::Paused && !step);
-    // Was der Dev-Modus sonst ins Bild schreibt, zeigt hier der Editor
     if let Some((n, _)) = s.note.take() {
         ed.toasts.add(Tone::Agent, n);
     }

@@ -1,5 +1,3 @@
-"""Musik zum Flug"""
-
 import numpy as np
 
 import klang as K
@@ -8,7 +6,6 @@ from .ablauf import LEN
 
 
 def bordun(b, bar, y, ch, folge, kraft):
-    """Streicher, Chor und Leier über den Akkorden"""
     for i, c in enumerate(folge):
         a, C, k = i * bar, ch[c], kraft[i]
         if a > LEN - 4:
@@ -28,7 +25,6 @@ def bordun(b, bar, y, ch, folge, kraft):
                     a,
                     0.14 * k,
                 )
-        # Leier: Achtel über den Akkord, im Finale nur noch Grundschlag
         if i < 16 or i >= 28:
             for q in range(8):
                 if i < 2 and q % 2:
@@ -43,7 +39,6 @@ def bordun(b, bar, y, ch, folge, kraft):
 
 
 def melodie(b, bar, y):
-    """Melodie: erst die Leier, dann die Hörner"""
     lied = [
         (0, 62, 2),
         (2, 65, 1),
@@ -78,7 +73,6 @@ def melodie(b, bar, y):
 
 
 def trommeln(b, bar, dr, kraft):
-    """Trommeln: einzelne Schläge am Tor und im Tempel, ab dem Drachen an der Burg treibend"""
     tief = [drum(2.6, 41, 0.55, 0.4) for _ in range(3)]
     mitte = [drum(0.8, 78, 0.15, 0.6) for _ in range(4)]
     for i in range(6, 30):
@@ -98,11 +92,9 @@ def trommeln(b, bar, dr, kraft):
 
 
 def abmischen(y, dr):
-    """Hall und langsamer Pegelausgleich, darüber die Trommeln"""
     m = hall(y, 4.4, 0.36, 5200) * 0.9
     d = hall(dr, 2.8, 0.22, 4200)
     m, d = m[: n(LEN + 4)], d[: n(LEN + 4)]
-    # Langsamer Pegelausgleich: Die Leier im Tal soll nicht zehnmal leiser sein als das Finale
     from scipy.ndimage import uniform_filter1d
 
     r = np.sqrt(uniform_filter1d((m**2).mean(1), n(3.5), mode="nearest"))
@@ -113,7 +105,6 @@ def abmischen(y, dr):
 
 
 def musik():
-    """d-Moll, 72 Schläge: Bordun und Leier im Tal, Streicher im Dorf, Hörner am Tor, Trommeln und Chor an der Burg"""
     b = 60 / 72
     bar = 4 * b
     y = np.zeros((n(LEN + 6), 2))

@@ -1,5 +1,3 @@
-"""Schnüre, Seile, Riemen und Troddeln"""
-
 import numpy as np
 
 from held_form import Form, normalen, nz
@@ -9,7 +7,6 @@ from .gussteil import gussteil
 
 
 def schnuere(weg, r, w, up=None, seiten=6, flach=1.0, mat="o_schnur", seed=0, spitz=False, uvs=0.02, belag=None):
-    """Viele gleich lange Schläuche auf einmal: weg (n, k, 3), w = Gewichte je Schlauch (n,4) oder je Punkt (n·k,4)"""
     n, k = weg.shape[:2]
     t = np.gradient(weg, axis=1)
     t /= np.linalg.norm(t, axis=2)[..., None].clip(1e-9)
@@ -86,7 +83,6 @@ def schnuere(weg, r, w, up=None, seiten=6, flach=1.0, mat="o_schnur", seed=0, sp
 
 
 def seil(P, r, w, litzen=3, gang=5.2, mat="o_schnur", n=None, seed=0):
-    """Geschlagenes Seil aus Litzen entlang der Punkte"""
     L = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]
     n = n or max(int(L[-1] / (r * 0.55)), 8)
     s = np.linspace(0, L[-1], n)
@@ -122,7 +118,6 @@ def seil(P, r, w, litzen=3, gang=5.2, mat="o_schnur", n=None, seed=0):
 
 
 def band(P, N, breite, dicke, w, mat, zu=False, uvs=0.24, B=None, kanten=0.3):
-    """Riemen: P Mittellinie, N Außenrichtung; Querschnitt mit gerundeten Kanten"""
     P = np.asarray(P, float)
     N = np.asarray(N, float)
     t = np.gradient(P, axis=0) if not zu else (np.roll(P, -1, 0) - np.roll(P, 1, 0))
@@ -180,7 +175,6 @@ def band(P, N, breite, dicke, w, mat, zu=False, uvs=0.24, B=None, kanten=0.3):
 
 
 def quaste(p, L, n, r, w, seed, mat="o_quaste"):
-    """Troddel: gewickelter Kopf und hängende Fäden"""
     g = np.random.RandomState(seed)
     a = g.uniform(0, 2 * np.pi, n)
     q = np.sqrt(g.rand(n)) * r * 0.7

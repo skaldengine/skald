@@ -1,5 +1,3 @@
-"""Drachengerippe und die Ketten, an denen es hängt"""
-
 import numpy as np
 from scipy.interpolate import CubicSpline
 
@@ -7,7 +5,6 @@ from .buch import gier, strahl
 
 
 def gerippe(r, ding):
-    """Drachengerippe: Wirbel auf einer Bahn von der Öffnung um die rechte Säule bis über den Thron"""
     B = np.array(
         [
             (27, 60, -27),
@@ -80,7 +77,6 @@ def gerippe(r, ding):
 
 
 def ketten(r, ding):
-    """Ketten halten Schädel und Bögen"""
     for x, y, z, m in (
         (-3.4, 21.5, -35.5, 1.3),
         (3.4, 21.5, -35.5, 1.3),

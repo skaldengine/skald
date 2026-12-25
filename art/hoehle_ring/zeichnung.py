@@ -1,5 +1,3 @@
-"""Maße des Rings und die Tafel, auf die gezeichnet wird"""
-
 import numpy as np
 from PIL import Image, ImageDraw
 from scipy.interpolate import splev, splprep
@@ -19,8 +17,6 @@ def kurve(P, zu=False, n=120):
 
 
 class Tafel:
-    """H = Höhe 0…1, L = 0 in Fugen und Ritzen"""
-
     def __init__(t, b, h, k, x0, y0, rund=False):
         t.H, t.L = np.zeros((h, b), "f4"), np.ones((h, b), "f4")
         t.k, t.x0, t.y0, t.rund = k, x0, y0, rund

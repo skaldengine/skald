@@ -1,19 +1,13 @@
-"""Wasserflächen und Sprühnebel"""
-
 import numpy as np
 from hoehen import ss
 from klamm import FAELLE, breite, fluss_x, spiegel
 
 from .buch import f
 
-# Zulauf oben, vor der Kante. Der linke endet früh: darunter führt der Gang in den Berg, und wer unter einem Spiegel
-# steht, gilt der Engine als getaucht
 LAUF = ((-10, -6, -2.4), (-52, -40, -30, -20, -12, -6, -2.4))
 
 
 def wasser():
-    """Fluss, Kessel, Wasserfälle und Sprühnebel als fertiger Text"""
-    # ---------------- Wasser
     W = (
         '[[water]]\nname = "fluss"\npath = ['
         + ", ".join(

@@ -1,10 +1,7 @@
-"""Bäume, Farne, Wiesen und Kräuter am Talboden"""
-
 from .bausteine import FERN, M1, M2
 
 
 def talboden(streu, FL, PF):
-    """Bäume, Steine und Farne am Talboden"""
     streu(
         ["jacaranda_tree"],
         74,
@@ -84,7 +81,6 @@ def talboden(streu, FL, PF):
 
 
 def wiesen(streu, FL, PF, talgras):
-    """Wiesen und Kräuter"""
     W3, H2, K2 = ["wiese0", "wiese1", "wiese2"], ["hoch0", "hoch1"], ["kraut0", "kraut1"]
     gras = dict(wind="true", rt="false", align=1, tilt=3, far=46)
     streu(

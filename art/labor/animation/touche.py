@@ -1,7 +1,3 @@
-"""Die Schwertaufnahmen von "Touché" (CSV, Unreal-Achsen, cm) als BVH, damit `skald import` sie lesen kann.
-python -I art/labor/animation/touche.py <Ordner mit den CSV> <Zielordner>
-Das erste Bild jeder Datei ist gestellt: aufrecht, Arme seitlich, Klinge nach vorne. Danach kommen die Aufnahmen,
-alle Teile einer Nummer hintereinander. Quelle und Lizenz: LICENCES.md."""
 import glob, os, sys
 import numpy as np
 
@@ -17,7 +13,6 @@ UP = [j[1] for j in JOINTS]
 
 
 def matrix(q):
-    """Drehmatrizen aus (w, x, y, z)"""
     q = q / np.linalg.norm(q, axis=-1, keepdims=True)
     w, x, y, z = np.moveaxis(q, -1, 0)
     return np.stack([1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y),
@@ -32,7 +27,6 @@ def turn(axis, deg):
 
 
 def euler(m):
-    """Winkel z, x, y mit M = Z·X·Y, in Grad"""
     x = np.arcsin(np.clip(m[..., 2, 1], -1, 1))
     z = np.arctan2(-m[..., 0, 1], m[..., 1, 1])
     y = np.arctan2(-m[..., 2, 0], m[..., 2, 2])
@@ -48,12 +42,10 @@ def read(files):
         cols = [c + k for c in wanted for k in range(7)]
         parts.append(np.loadtxt(f, delimiter=",", skiprows=1, usecols=cols, ndmin=2).reshape(-1, len(wanted), 7))
     v = np.concatenate(parts)
-    # Unreal zählt linkshändig: x umdrehen, damit links links bleibt
     return v[..., :3] * [-1, 1, 1], matrix(v[..., 3:] * [1, 1, -1, -1])
 
 
 def stand(rod):
-    """Drehung jedes Knochens in der gestellten Haltung: oben y, vorne z, links x"""
     trunk = turn(2, 180)
     arm = {"l": turn(2, 90), "r": np.array([[0, -1, 0], [-1, 0, 0], [0, 0, -1.0]]).T}
     leg = {"l": np.eye(3), "r": turn(0, 180)}
@@ -66,7 +58,6 @@ def stand(rod):
         elif part in ("shoulder", "arm", "elbow"):
             out.append(arm[s])
         elif part == "wrist":
-            # Hand gestreckt, der Griff zeigt nach vorne
             bone = np.array([0, -1.0 if s == "l" else 1.0, 0])
             grip = rod[s] - bone * (rod[s] @ bone)
             grip /= np.linalg.norm(grip)
@@ -113,7 +104,6 @@ def main():
         groups.setdefault(os.path.basename(f)[len("mf_crz_swd_static_"):].split(".")[0], []).append(f)
     for name, files in groups.items():
         p, r = read(files)
-        # root und COG zusammenfassen, dann von z oben auf y oben
         root = p[:, 0] + np.einsum("nij,nj->ni", r[:, 0], p[:, 1])
         local = r[:, 1:].copy()
         local[:, 0] = r[:, 0] @ r[:, 1]
@@ -125,7 +115,6 @@ def main():
         for i in range(1, len(NAMES)):
             world[:, i] = world[:, UP[i]] @ local[:, i]
             at[:, i] = at[:, UP[i]] + np.einsum("nij,j->ni", world[:, UP[i]], offset[i])
-        # Beide Hände am Griff: die Linie zwischen ihnen ist die Klinge
         l, rr = NAMES.index("l_wrist"), NAMES.index("r_wrist")
         d = at[:, rr] - at[:, l]
         good = np.linalg.norm(d, axis=1) > 8

@@ -1,12 +1,9 @@
-"""Einfache Körper: Drehteile, gezogene Profile, Rohre, Quader mit runden Kanten."""
-
 import numpy as np
 from form import Mesh
 from spline import A
 
 
 def smooth_rows(pts, closed=False, crease=38):
-    """Reihe von 2D-Punkten so verdoppeln, dass scharfe Knicke zwei Normalen haben: (Punkte, Normalen, Kanten)"""
     p = A(pts, float)
     n = len(p)
     seg = [(i, (i + 1) % n) for i in range(n if closed else n - 1)]
@@ -30,7 +27,6 @@ def smooth_rows(pts, closed=False, crease=38):
 
 
 def revolve(profile, n=96, arc=(0, 2 * np.pi), closed=False, uv=1.0):
-    """profile: (x, r) von innen nach außen links herum. Achse x"""
     p, m, e = smooth_rows(profile, closed)
     t = np.linspace(*arc, n + 1)
     c, s = np.cos(t), np.sin(t)
@@ -46,7 +42,6 @@ def revolve(profile, n=96, arc=(0, 2 * np.pi), closed=False, uv=1.0):
 
 
 def facing(m):
-    """Dreiecke so drehen, dass sie zu ihren Normalen passen"""
     a, b, c = (m.pos[m.tri[:, k]] for k in range(3))
     f = np.einsum("ij,ij->i", np.cross(b - a, c - a), m.nrm[m.tri].sum(1)) < 0
     m.tri = np.where(f[:, None], m.tri[:, ::-1], m.tri)
@@ -54,10 +49,8 @@ def facing(m):
 
 
 def loft(rings, crease=38, caps=True, closed=True):
-    """Ringe (k, n, 3) mit gleich vielen Punkten verbinden. Knicke im Umriss des mittleren Rings bleiben scharf"""
     r = A(rings, float)
     k, n = r.shape[:2]
-    # Normalen je Fläche, dann über weiche Kanten gemittelt
     q = n if closed else n - 1
     a, b = r[:-1, :q], np.roll(r, -1, 1)[:-1, :q]
     c, d = r[1:, :q], np.roll(r, -1, 1)[1:, :q]
@@ -84,7 +77,6 @@ def loft(rings, crease=38, caps=True, closed=True):
     if caps and closed:
         for ring, sign in ((r[0], -1), (r[-1], 1)):
             m = m + cap(ring, (r[-1].mean(0) - r[0].mean(0)) * sign)
-    # Nach außen
     mid = m.pos.mean(0)
     if closed and np.einsum("ij,ij->i", m.pos - mid, m.nrm).sum() < 0:
         m = Mesh(m.pos, -m.nrm, m.tri[:, ::-1], m.uv)
@@ -104,7 +96,6 @@ def cap(ring, toward):
 
 
 def rounded(w, h, r, n=4):
-    """Umriss eines Rechtecks mit runden Ecken, links herum"""
     r = min(r, w / 2 - 1e-5, h / 2 - 1e-5)
     t = np.linspace(0, np.pi / 2, n + 1)
     out = []
@@ -115,7 +106,6 @@ def rounded(w, h, r, n=4):
 
 
 def box(size, r=0.01, n=3):
-    """Quader mit runden Kanten um die Mitte"""
     x, y, z = size
     r = min(r, x / 2.01, y / 2.01, z / 2.01)
     t = np.linspace(0, np.pi / 2, n + 1)
@@ -128,7 +118,6 @@ def box(size, r=0.01, n=3):
 
 
 def tube(path, r, n=12, caps=True):
-    """Rohr entlang von Punkten, `r` Zahl oder je Punkt"""
     p = A(path, float)
     r = np.atleast_1d(A(r, float))
     r = np.interp(np.linspace(0, 1, len(p)), np.linspace(0, 1, len(r)), r)
@@ -146,7 +135,6 @@ def tube(path, r, n=12, caps=True):
 
 
 def bend(pts, n=24):
-    """Weiche Kurve durch Punkte (Catmull-Rom)"""
     p = A(pts, float)
     p = np.r_[[2 * p[0] - p[1]], p, [2 * p[-1] - p[-2]]]
     out = []

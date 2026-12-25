@@ -1,4 +1,3 @@
-//! Intel XeSS 3.0 für Vulkan, von Hand nach den öffentlichen Kopfdateien xess.h und xess_vk.h gebunden.
 use super::dll::functions;
 use skald_gpu::{Image, vk};
 use std::ffi::{c_char, c_void};
@@ -22,9 +21,7 @@ functions!(Api {
     destroy = b"xessDestroyContext": fn(Handle) -> i32,
 });
 
-/// Tiefe umgekehrt, Maske, Belichtung misst es selbst
 pub const FLAGS: u32 = 1 << 1 | 1 << 3 | 1 << 8;
-/// Von scharf nach schnell: 1,0 / 1,3 / 1,5 / 1,7 / 2,0 / 2,3 / 3,0
 pub const QUALITY: [i32; 7] = [106, 105, 104, 103, 102, 101, 100];
 
 #[repr(C)]
@@ -70,7 +67,6 @@ pub struct ExecParams {
     pub exposure_scale: f32,
     pub reset: u32,
     pub size: [u32; 2],
-    /// Linke obere Ecken in Farbe, Bewegung, Tiefe, Maske, (frei), Ausgabe
     pub base: [[u32; 2]; 6],
 }
 
@@ -96,7 +92,6 @@ pub fn text(code: i32) -> &'static str {
 mod tests {
     use super::*;
     use std::mem::{offset_of, size_of};
-    /// Mit den echten Kopfdateien übersetzt und verglichen, siehe docs/en/upscaling.md
     #[test]
     fn layout_as_in_the_headers() {
         assert_eq!(size_of::<View>(), 48);

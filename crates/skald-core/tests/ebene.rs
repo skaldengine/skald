@@ -1,4 +1,3 @@
-//! Kleine 2D-Spiele aus Textdateien, ohne Bilder und ohne Grafikkarte.
 mod hilfe;
 
 use hilfe::{game, puppe, run};
@@ -39,7 +38,6 @@ a = "box"
 at = [3, 0.8]
 "#;
 
-/// Lage aller Dinge, auf das letzte Bit
 fn all(g: &Game) -> String {
     let w = g.world.borrow();
     let p = w.flat.as_ref().unwrap();
@@ -157,7 +155,6 @@ fn a_figure_shows_the_text_of_the_editor_where_it_is() {
     w.pose2(FILE, "walk", 0.4);
     let turned = |w: &World| ["leg", "arm"].map(|b| w.bone2(id, b).unwrap().1.round());
     assert_eq!(turned(&w), [20.0, 25.0]);
-    // Der Text ist anders, auf der Platte steht noch der alte
     let text = std::fs::read_to_string(a.game.join(FILE)).unwrap();
     let mut change = |new: &str| {
         a.unsaved.replace([(FILE.to_string(), new.into())].into());
@@ -192,11 +189,9 @@ fn a_map_shows_the_tiles_of_the_editor() {
     };
     assert_eq!(change(text), (true, "rock".into()));
     assert_eq!(change(&text.replace("tile.rock", "tile.moss")), (true, "moss".into()));
-    // Falscher Text: Die Karte bleibt, wie sie war
     assert_eq!(change("size = \"big\""), (false, "moss".into()));
     assert_eq!(change(text), (true, "rock".into()));
 }
-/// Ein Gespräch zwischen zwei Bildern: Sie wenden sich einander zu, die Kamera bleibt beim Spiel
 #[test]
 fn people_talk_in_a_flat_scene() {
     let scene = "[canvas]\ngravity = 0
@@ -248,12 +243,10 @@ fn a_figure_stands_in_a_scene_of_three_dimensions() {
     };
     let (at, angle) = leg(&g);
     assert!(at.x == 2.0 && at.y > 1.0 && angle.abs() < 0.1, "{at} {angle}");
-    // Das Bild steht quer, sein Rechts ist -z. Wie weit etwas davor liegt, zählt nicht
     g.eval(&format!("world:find('doll'):reach('aim', v3(7, {}, {}))", at.y, at.z - 3.0)).unwrap();
     run(&mut g, &a, 2);
     let (there, angle) = leg(&g);
     assert!(there.distance(at) < 1e-3 && (angle - 90.0).abs() < 1.0, "{there} {angle}");
-    // Rumpf, Arm und Bein, der Handschuh ist versteckt
     let mut w = g.world.borrow_mut();
     assert_eq!(w.cards(&w.cam).map(|c| c.list.len()), Some(3));
     let id = w.find("doll").unwrap();

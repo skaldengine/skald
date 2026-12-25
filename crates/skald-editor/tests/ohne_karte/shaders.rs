@@ -1,4 +1,3 @@
-//! Shader schreiben und benutzen, bedient wie von Hand. Ohne Karte gibt es kein Bild, alles andere schon.
 use super::Hand;
 use skald_editor::skald_edit::json;
 
@@ -39,7 +38,6 @@ fn a_mistake_is_shown_at_its_line() {
     h.shell.ed.docs.p.set_text(file, &bad).unwrap();
     h.frames(6);
     assert!(h.sees(&format!("line {line}: this function has to be")));
-    // Seine Werte bleiben stehen, bis er wieder taugt
     assert!(h.sees("amount"));
     h.shell.ed.docs.p.set_text(file, &good).unwrap();
     h.frames(6);

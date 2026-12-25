@@ -1,5 +1,3 @@
-"""Unterkiefer eines Drachen, in dem die Klinge steckt"""
-
 import numpy as np
 
 from held_form import Form
@@ -8,8 +6,6 @@ from sdf import V
 
 
 def kiefer():
-    """Unterkiefer: zwei Äste links und rechts der Klinge, vorn verwachsen. Marken 0 Knochen, 1 Zahn,
-    2 Zahnfleischrest"""
     S = Form(False)
     g = np.random.RandomState(3)
     for s in (-1, 1):
@@ -42,7 +38,7 @@ def kiefer():
             0.005,
             form=1.6,
         )
-        S.ell((0.545, y(0.021), 0.031), (0.0105, 0.0095, 0.0105), 0.003)  # Kronenfortsatz, Gelenkkopf
+        S.ell((0.545, y(0.021), 0.031), (0.0105, 0.0095, 0.0105), 0.003)
         S.kurve(
             [(0.60, y(0.030), 0.003), (0.70, y(0.0265), -0.020), (0.84, y(0.0265), -0.028), (0.96, y(0.0235), -0.030)],
             [0.001, 0.0030, 0.0032, 0.001],
@@ -52,7 +48,7 @@ def kiefer():
         for i, x in enumerate(np.linspace(0.655, 1.005, 11)):
             if (s, i) in ((1, 3), (-1, 6)):
                 S.ell((x, y(0.0135), -0.052), (0.006, 0.005, 0.006), 0.002, mode=1)
-                continue  # Lücken
+                continue
             L = (
                 0.026
                 + 0.018 * np.sin(np.pi * min(i / 7.0, 1)) ** 1.2

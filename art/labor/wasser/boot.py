@@ -1,8 +1,3 @@
-"""Boot, Kisten und Fässer. python art/labor/wasser/boot.py -> games/labor/models/wasser_{boot,kiste,fass,balken}.skraw
-
-Der Rumpf folgt derselben Formel wie `BoatDesc` in phys/hull.rs und `in_hull` in shaders/water_live.slang, sonst stünde
-Wasser im Boot oder ein Spalt daneben."""
-
 from netz import *
 
 LANG, BREIT, HOCH, BUG = 5.2, 1.75, 0.80, 2.2
@@ -10,7 +5,6 @@ rng = np.random.default_rng(8)
 
 
 def rumpf(t, s, innen=0.0):
-    """Ort auf der Bordwand. t: −1 Bug bis 1 Heck, s: 0 Kiel bis 1 Dollbord. Mitte des Rumpfs = Ursprung"""
     t, s = np.broadcast_arrays(np.asarray(t, float), np.asarray(s, float))
     b = BREIT / 2 * np.clip(1 - np.abs(t) ** BUG, 0, 1)
     w = 0.6 + 0.4 * np.sqrt(np.clip(s, 0, 1))
@@ -25,7 +19,6 @@ def boot():
     gaenge = 6
     for seite in (-1, 1):
         for k in range(gaenge):
-            # Klinker: Jeder Gang steht unten über den darunter hinaus
             s = np.linspace(k / gaenge, (k + 1.12) / gaenge, 4).clip(0, 1)
             T, S = np.meshgrid(tt, s, indexing="ij")
             p = rumpf(T, S)
@@ -45,19 +38,16 @@ def boot():
             g.nrm = g.nrm * -np.sign((g.nrm[:, 0] * seite).mean())
             g.tris = richtig(g.pos, g.nrm, g.tris)
             t.append(g)
-        # Dollbord
         rand = rumpf(np.linspace(-0.985, 0.985, 41), 1.0, 0.012)
         rand[:, 0] *= seite
         rand[:, 1] += 0.012
         for a, b in zip(rand[:-1], rand[1:]):
             t.append(balken("wasser_bootskante", a, b, 0.075, 0.045, 0.012, var=0.3))
-        # Spanten
         for z in np.linspace(-0.78, 0.78, 12):
             p = rumpf(np.full(9, z), np.linspace(0.0, 0.97, 9), 0.05)
             p[:, 0] *= seite
             for a, b in zip(p[:-1], p[1:]):
                 t.append(balken("wasser_bootskante", a, b, 0.045, 0.045, 0.01, auf=(0, 0, 1), var=0.5, ao=0.8))
-    # Boden, Kiel, Steven
     for x in np.arange(-0.42, 0.43, 0.14):
         z = np.linspace(-0.80, 0.80, 15)
         ok = np.abs(x) < BREIT / 2 * (1 - np.abs(z) ** BUG) * 0.6 - 0.03
@@ -77,7 +67,6 @@ def boot():
         p = np.stack([w * 0, -HOCH / 2 + 0.02 + w * (HOCH + 0.02), s * (LANG / 2 * (0.93 + 0.085 * w**0.6))], 1)
         for a, b in zip(p[:-1], p[1:]):
             t.append(balken("wasser_bootskante", a, b, 0.09, 0.13, 0.015, var=0.2))
-    # Ruderbänke
     for z in (-1.35, -0.1, 1.2):
         b = BREIT / 2 * (1 - abs(z / LANG * 2) ** BUG) * 0.93
         for k in (-1, 0.02, 1.04):
@@ -91,7 +80,6 @@ def boot():
                     rauh=0.003,
                 )
             )
-    # Seilrolle und Dollen
     w = np.linspace(0, 9 * np.pi, 110)
     r = 0.09 + 0.006 * w
     t.append(

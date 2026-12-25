@@ -1,5 +1,3 @@
-"""Streufelder: Wald, Felsen, Sträucher, Gras und Trümmer. Die Engine verteilt sie beim Laden"""
-
 from plan import GASSE, HAEUSER, STEG, WEG, fluss_x
 
 from .lage import ax, az, bx, bz, px, pz, tx, tz, x0, z0
@@ -24,7 +22,6 @@ P = [pl(WEG), pl(GASSE), pl(STEG)]
 
 
 def kiefern():
-    """Kiefernwald im Tal und auf den Bergen"""
     titel("Wald, Felsen, Bewuchs")
     block(
         "scatter",
@@ -70,7 +67,6 @@ def kiefern():
 
 
 def steine_kraut():
-    """Steine am Fluss und in den Hängen, kahle Sträucher, Gras, Kiesel am Platz"""
     block(
         "scatter",
         models=["rock0", "rock1", "rock2", "rock3"],
@@ -152,7 +148,6 @@ def steine_kraut():
 
 
 def laubholz():
-    """Birken, tote Bäume, Beerensträucher, Farn, hohes Gras und Nadeln am Boden"""
     block(
         "scatter",
         models=["birke0", "birke1", "birke2"],
@@ -257,7 +252,6 @@ def laubholz():
 
 
 def tempelrand():
-    """Trümmer und Eisspitzen um den Tempel"""
     block(
         "scatter",
         models=["truemmer0", "truemmer1", "truemmer2", "truemmer3"],

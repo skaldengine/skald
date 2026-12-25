@@ -1,5 +1,3 @@
-//! Was Tausende Körper kosten: Rechnen, Schlafen, Merken und Zurückholen. Nur Zahlen, nichts wird geprüft.
-//! `cargo test --release -p skald-core --test physik -- --ignored --nocapture --test-threads 1 time_of`
 use super::hilfe::Yard;
 use std::{
     alloc::{GlobalAlloc, Layout, System},
@@ -7,7 +5,6 @@ use std::{
     time::Instant,
 };
 
-/// Zählt mit, wie viel Speicher gerade belegt ist
 struct Count;
 static HELD: AtomicUsize = AtomicUsize::new(0);
 #[global_allocator]
@@ -23,7 +20,6 @@ unsafe impl GlobalAlloc for Count {
     }
 }
 
-/// Zehn Lagen Kisten fallen übereinander, je mehr, desto breiter
 fn field(n: usize, threads: usize) -> Yard {
     let mut y = Yard::new(&format!("field{n}_{threads}"), "");
     y.g.world.borrow_mut().phys.threads = threads;
@@ -38,7 +34,6 @@ fn field(n: usize, threads: usize) -> Yard {
 fn ms(t: Instant) -> f32 {
     t.elapsed().as_secs_f32() * 1e3
 }
-/// Mittel, Median und das längste Bild
 fn told(mut all: Vec<f32>) -> String {
     let mean = all.iter().sum::<f32>() / all.len() as f32;
     all.sort_by(f32::total_cmp);
@@ -55,7 +50,6 @@ fn frames(y: &mut Yard, n: usize) -> Vec<f32> {
 fn awake(y: &Yard) -> usize {
     y.g.world.borrow().phys.w.islands.active_bodies().count()
 }
-/// Mehrmals dasselbe messen und das schnellste nehmen: So stört nicht, was der Rechner sonst noch tut
 fn best(n: usize, mut f: impl FnMut()) -> f32 {
     let once = |f: &mut dyn FnMut()| {
         let t = Instant::now();
@@ -83,7 +77,6 @@ fn snapshots(y: &mut Yard) -> String {
          {back:.2} ms"
     )
 }
-/// Dasselbe mehrmals gerechnet. Je Bild zählt die schnellste Runde, dazu steht die Runde, wie sie ein Spieler erlebt
 #[test]
 #[ignore]
 fn time_of_thousands_of_bodies() {
@@ -118,8 +111,6 @@ fn time_of_a_snapshot() {
         eprintln!("    a frame while all sleep: {}", told(rest.unwrap()));
     }
 }
-/// Wie es sich anfühlt, wenn andere Programme einen Teil der Kerne auslasten. Viele kurze Runden abwechselnd, damit
-/// alle dasselbe Wetter haben
 #[test]
 #[ignore]
 fn time_of_a_busy_machine() {
@@ -147,7 +138,6 @@ fn time_of_a_busy_machine() {
         });
     }
 }
-/// Mauern stehen in Reihen, dann geht zwischen ihnen etwas hoch
 #[test]
 #[ignore]
 fn time_of_a_collapse() {

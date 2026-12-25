@@ -1,4 +1,3 @@
-//! Sicherung neben den Dateien: Stürzt der Editor ab, ist das Ungespeicherte noch da.
 use super::Project;
 use crate::json;
 use anyhow::{Context, Result, ensure};
@@ -12,11 +11,9 @@ struct Side {
 #[derive(Serialize, Deserialize)]
 struct Kept {
     text: String,
-    /// Wie die Datei auf der Platte aussah, als die Sicherung entstand
     disk: Option<String>,
 }
 impl Project {
-    /// Alles Ungespeicherte in eine Datei schreiben, z. B. `cache/edit/valley.json`. Gibt es nichts, wird sie gelöscht.
     pub fn autosave(&self, to: &Path) -> Result<()> {
         let one = |n: &String| {
             let f = &self.files[n];
@@ -29,9 +26,6 @@ impl Project {
         }
         super::disk::write(to, &json!(Side { files }).to_string())
     }
-    /// Eine Sicherung zurückholen: als ein Schritt, den man wieder zurücknehmen kann. Was seitdem auf der Platte
-    /// geändert wurde, bleibt erhalten. Rückgabe: die betroffenen Dateien. Auch bei einem Fehler ist alles zurück, was
-    /// sich lesen ließ
     pub fn restore(&mut self, from: &Path) -> Result<Vec<String>> {
         let text = std::fs::read_to_string(from).with_context(|| format!("{} is missing", from.display()))?;
         let side: Side = serde_json::from_str(&text).with_context(|| from.display().to_string())?;

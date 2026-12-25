@@ -1,5 +1,3 @@
-"""Skelett des Helden, Rumpfprofil und getriebener Schmuck: Drache und Wolken"""
-
 import numpy as np
 
 from figure import Rig
@@ -24,7 +22,6 @@ PROF = [tuple(q) for q in spline(PROF, 70)]
 
 
 def drache(S, x0, y0, sc=1.0):
-    """Eingerollter Drache in einer Scheibe um (x0, y0), Maße in Zentimetern"""
     B = S.stand()
     w = lambda q, h=0.0: (
         B.von_vorn(np.c_[x0 + np.asarray(q)[:, 0] * sc / 100, y0 + np.asarray(q)[:, 1] * sc / 100], 0)
@@ -40,7 +37,6 @@ def drache(S, x0, y0, sc=1.0):
     t = np.linspace(0, 1, 34)
     rad = 0.16 + 0.60 * st(0, 0.5, t) * (1 - 0.22 * st(0.75, 1, t))
     hh = 0.10 + 0.22 * np.sin(t * 19)
-    # Rückenkamm zuerst, der Leib überdeckt seine Wurzeln
     P = spline(np.c_[L, rad, hh], 60)
     D = np.gradient(P[:, :2], axis=0)
     D /= np.linalg.norm(D, axis=1)[:, None]
@@ -54,7 +50,6 @@ def drache(S, x0, y0, sc=1.0):
             glatt=False,
             form=1.4,
         )
-    # Beine mit Krallen
     for i, s, kn in ((17, 1, 0.9), (24, -1, 0.8), (29, 1, 0.9)):
         p, d, o = L[i], D[int(i * 59 / 33)], O[int(i * 59 / 33)] * s
         e = p + o * 1.15 - d * 0.55
@@ -77,7 +72,6 @@ def drache(S, x0, y0, sc=1.0):
             rillen=2,
             tief=0.0003,
         )
-    # Kopf: Schädel, Schnauze, offener Kiefer, Hörner, Mähne, Barteln
     n = L[-1]
     d = np.array([0.72, -0.62])
     d /= np.linalg.norm(d)
@@ -111,7 +105,6 @@ def drache(S, x0, y0, sc=1.0):
 
 
 def wolke(S, w, q, r=0.30, groesse=1.0, seite=1, dreh=0.0, heb=0.05):
-    """Wolkenschnecke mit auslaufendem Schweif"""
     s = np.r_[
         spirale((0, 0), 1.0 * groesse, 0.16, 200, -1.35, 22)[::-1],
         [

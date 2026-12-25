@@ -1,7 +1,3 @@
-"""Himmelsschlange: ein langes Flossentier, das durch die Wolken schwimmt. Zeigt freie Wesen ohne Boden: Knochenkette
-für den Leib, Flossen zum Schlagen, Barteln und Schwanzschleier, die von selbst nachwehen.
-python art/labor/himmel/schlange.py -> games/labor/models/himmel_schlange.skraw     Haut: schlange_haut.py"""
-
 import numpy as np
 from schlange_form import AUGE_S, AUGE_W, GLIED, GLIEDER, KIEFER, NACKEN, ROOT, flaeche, lage, maul, oben, ss, unten
 from skraw import Part, write
@@ -12,7 +8,6 @@ KNOCHEN, NR = [], {}
 
 
 def knochen(name, eltern, ort):
-    """ort in Metern im Modell. Alle Knochen stehen unverdreht"""
     e = NR.get(eltern, -1)
     ab = np.array(ort, float)
     NR[name] = len(KNOCHEN)
@@ -41,14 +36,12 @@ def skelett():
 
 
 def bartel(x, t):
-    """Weg einer Bartel vom Maul nach hinten, t 0..1"""
     t = np.asarray(t, float)
     aus = 0.50 + 1.5 * np.sin(np.minimum(t * 1.5, PI / 2)) - 0.5 * t
     return np.stack([x * aus, -0.16 - 0.9 * t**1.4, 0.55 - NACKEN + 7.5 * t**1.15], -1)
 
 
 def netz(P):
-    """Gitter -> Ecken, Normalen, Dreiecke"""
     nu, nv = P.shape[:2]
     i = np.arange(nu * nv).reshape(nu, nv)
     a, b, c, d = i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]
@@ -62,7 +55,6 @@ def netz(P):
 
 
 def kette(z, namen, orte):
-    """Zwei Knochen je Ecke, in der Mitte eines Glieds ganz bei ihm"""
     k = np.interp(z, orte, np.arange(len(orte))) - 0.5
     i = np.clip(np.floor(k), 0, len(orte) - 1).astype(int)
     f = np.clip(k - i, 0, 1) * (i < len(orte) - 1)
@@ -90,7 +82,6 @@ def leib():
     P = flaeche(S, W)
     P[..., 2] -= NACKEN
     p, n, tr = netz(P)
-    # Die Naht am Bauch: beide Ränder bekommen dieselbe Normale
     N = n.reshape(P.shape)
     N[:, 0] = N[:, -1] = N[:, 0] + N[:, -1]
     n = N.reshape(-1, 3)
@@ -108,7 +99,6 @@ def leib():
 
 
 def flosse(wurzel, rand, strahlen, gewichte, bauch=0.0, nb=24, je=6, bild=8):
-    """Haut zwischen Strahlen. wurzel(a), rand(a): Linien, a 0..1 von vorn nach hinten. bauch wölbt sie nach oben"""
     a = np.linspace(0, 1, strahlen * je + 1)
     b = np.linspace(0, 1, nb)
     R, M = wurzel(a), rand(a)
@@ -134,15 +124,12 @@ def bezier(a, *q):
 
 
 def an_seite(s, w):
-    """Linie auf der Haut, etwas unter ihr"""
     p = flaeche(s, np.full_like(s, w)) * np.array([0.94, 0.94, 1])
     p[:, 2] -= NACKEN
     return p
 
 
 def seitlich(name, x, orte, glied):
-    """Gewichte einer Flosse: am Leib das Rückgrat, dann die eigene Kette nach außen"""
-
     def g(p, b):
         j, w = ruecken(p[:, 2] * 0 + glied * GLIED + 0.4)
         k, v = kette(np.abs(p[:, 0]), [f"{name}_{i}" for i in range(len(orte))], orte)
@@ -186,7 +173,6 @@ def flossen():
 
     teile.append(flosse(lambda a: an_seite(3.7 + 36.0 * a, 0.0), kamm, 72, lambda p, b: ruecken(p[:, 2]), nb=14))
 
-    # Schwanzschleier: oben und unten eine lange Fahne
     def schwanz(a):
         s = 39.8 + 3.0 * (1 - np.abs(2 * a - 1))
         p = an_seite(s, 0.0)
@@ -227,7 +213,6 @@ def auge(x):
     p = flaeche(np.array([AUGE_S]), np.array([x * AUGE_W]))[0] * np.array([0.90, 0.95, 1])
     p[2] -= NACKEN
     u, v = np.meshgrid(np.linspace(0, PI, 25), np.linspace(0, 2 * PI, 37), indexing="ij")
-    # Pol nach außen, leicht nach vorn: dort sitzt die Pupille, uv = Scheibe
     blick = np.array([x * 0.93, 0.18, -0.32])
     blick /= np.linalg.norm(blick)
     q = np.cross(blick, (0, 1, 0))

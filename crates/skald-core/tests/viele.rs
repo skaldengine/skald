@@ -1,5 +1,3 @@
-//! Zweihundert Köpfe in einer Schlacht: weit weg von jeder Kamera denken sie seltener, und nie suchen zu viele zugleich
-//! einen Platz. Was ein Bild kostet, steht mit `--nocapture` dabei, geprüft wird nur, was auf jedem Rechner gleich ist.
 #[allow(dead_code)]
 mod hilfe;
 #[allow(dead_code)]
@@ -11,7 +9,6 @@ use skald_asset::MeshInfo;
 use skald_core::{assets::Assets, script::Game};
 use std::{sync::Arc, time::Instant};
 
-/// Eine Ebene weit weg vom Ursprung, wo die Kamera steht
 const SCENE: &str = r#"
 [nav]
 area = [240, -60, 360, 60]
@@ -19,7 +16,6 @@ area = [240, -60, 360, 60]
 pos = [300, -0.5, 0]
 collider = { shape = "box", size = [64, 0.5, 64] }
 "#;
-/// Vierzig Trupps zu fünft, je drei mit Klinge und zwei mit Bogen, zwanzig gegen zwanzig. Niemand fällt
 const SCRIPT: &str = r#"
 ai = require("skald/ai")
 thinking = true
@@ -70,7 +66,6 @@ fn number(g: &mut Game, code: &str) -> f32 {
     let r = g.eval(&format!("return {code}")).unwrap();
     r.parse().unwrap_or_else(|_| panic!("{code}: {r}"))
 }
-/// Acht Sekunden Schlacht. Rückgabe: Entscheidungen und Suchen je Sekunde, und wie viele langsamer dachten
 fn battle(name: &str, before: &str) -> [f32; 3] {
     let who = "model = \"mensch\"\nanims = \"a\"\nidle = \"steht\"\nradius = 0.3\nheight = 1.8\n";
     let files = [
@@ -95,7 +90,6 @@ fn battle(name: &str, before: &str) -> [f32; 3] {
     }
     let with = t.elapsed().as_secs_f32() * 1000.0 / 480.0;
     let out = ["decisions / rounds", "searches / rounds", "slowed"].map(|n| number(g, n));
-    // Dasselbe Bild ohne Köpfe. Wer unterwegs war, geht weiter
     g.eval("thinking = false").unwrap();
     let t = Instant::now();
     run(g, &a, 60);

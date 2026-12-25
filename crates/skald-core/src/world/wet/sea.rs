@@ -1,22 +1,16 @@
-//! Das offene Meer in der Welt: Boote ziehen Kielwasser hinter sich her, und starker Wind reißt Gischt von den Kämmen.
 use crate::{basin::Wake, fx::FxDesc, scene::Rng, world::World};
 use glam::{Vec2, Vec3, Vec3Swizzles};
 
-/// Ab diesem Wind stäubt es, m/s
 const SPRAY: f32 = 9.0;
-/// So viele Stellen je Bild werden nach einem brechenden Kamm gefragt, und so viele stäuben höchstens
 const TRIES: usize = 12;
 const MOST: usize = 2;
-/// So weit um die Kamera
 const NEAR: f32 = 42.0;
 
 impl World {
-    /// Wind und Grund für den nächsten Schritt des Wassers
     pub(super) fn feel_air(&mut self) {
         let air = self.steady_wind();
         self.pools.feel(air, &self.height);
     }
-    /// Einmal je Bild, wenn das Wasser gelaufen ist
     pub(super) fn tend_sea(&mut self) {
         if self.pools.sea.is_none() {
             return;
@@ -31,8 +25,6 @@ impl World {
         self.pools.trace(&boats);
         self.blow_spray();
     }
-    /// Gewürfelt wird aus der Uhr, nicht aus den Zufallszahlen der Welt: Wo die Kamera steht, darf das Spiel nicht
-    /// ändern
     fn blow_spray(&mut self) {
         if self.dt <= 0.0 || self.fx.muted {
             return;
@@ -59,7 +51,6 @@ impl World {
         }
     }
 }
-/// Tropfen, die der Wind vom Kamm schlägt
 fn drops(at: Vec3, wind: Vec2) -> FxDesc {
     FxDesc {
         kind: "gischt".into(),
@@ -76,7 +67,6 @@ fn drops(at: Vec3, wind: Vec2) -> FxDesc {
         ..Default::default()
     }
 }
-/// Schleier aus feinem Wasserstaub
 fn veil(at: Vec3, wind: Vec2, much: f32) -> FxDesc {
     FxDesc {
         pos: at + Vec3::Y * 0.2,

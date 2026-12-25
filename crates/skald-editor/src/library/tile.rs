@@ -1,4 +1,3 @@
-//! Ein Bild der Bibliothek: ziehen, doppelt klicken, Kontextmenü, Angaben.
 use super::Entry;
 use crate::{
     asset::{Asset, AssetKind},
@@ -16,7 +15,6 @@ use skald_core::assets::Assets;
 use skald_edit::{Item, Value};
 use std::collections::{BTreeMap, HashSet};
 
-/// Rückgabe: angeklickt
 pub fn ui(ui: &mut Ui, cx: &mut Cx, e: &Entry, size: Vec2, on: bool) -> bool {
     let (r, resp) = ui.allocate_exact_size(size, Sense::click_and_drag());
     if !ui.is_rect_visible(r) {
@@ -63,7 +61,6 @@ fn picture(ui: &Ui, cx: &mut Cx, e: &Entry, r: Rect) {
     let r = Rect::from_center_size(r.center(), r.size() * (k / k.max_elem()));
     ui.painter().add(egui::epaint::RectShape::filled(r, round, Color32::WHITE).with_texture(t.id(), uv));
 }
-/// Name auf diese Breite gekürzt, in der Mitte: Am Ende stehen oft die Nummern
 fn fitting(ui: &Ui, t: &str, w: f32) -> String {
     let wide = |t: &str| ui.painter().layout_no_wrap(t.into(), FontId::proportional(11.5), theme::TEXT).size().x;
     if wide(t) <= w {
@@ -108,7 +105,6 @@ fn facts(ui: &mut Ui, cx: &Cx, e: &Entry) {
     };
     ui.label(RichText::new(what).size(11.0).color(theme::FAINT));
 }
-/// Das Naheliegende: hinstellen, anstreichen, anhören
 fn run(cx: &mut Cx, a: &Asset) {
     match a.kind {
         AssetKind::Material if viewport::stick::sticks(cx, &a.name) => viewport::stick::stick(cx, &a.name),
@@ -157,7 +153,6 @@ fn menu(ui: &mut Ui, cx: &mut Cx, e: &Entry) {
             cx.ed.open_effect(&e.asset.name);
         }
     }
-    // Ein Bild ohne Text daneben hat noch keine Bewegungen
     let moves = k == AssetKind::Sprite && e.file.extension().is_some_and(|x| x == "toml");
     if moves && row(ui, true, icons::SLIDERS_HORIZONTAL, "Show it in motion") {
         cx.ed.open_figure(&format!("sprites/{}.toml", e.asset.name), "", "");
@@ -194,10 +189,8 @@ fn line_of(f: &std::path::Path, name: &str) -> usize {
     let t = std::fs::read_to_string(f).unwrap_or_default();
     t.lines().position(|l| l.trim_start().starts_with(&format!("[{name}]"))).unwrap_or(0) + 1
 }
-/// Alle Dinge der Szene, in deren Text der Name vorkommt
 pub fn uses(cx: &mut Cx, a: &Asset) -> Vec<Item> {
     let is = |v: &Value| v.as_str() == Some(&a.name);
-    // Ein Material hängt auch an jedem Modell, das es mitbringt
     let made: HashSet<String> = match &cx.live {
         Some(l) if a.kind == AssetKind::Material => {
             let all = l.a.models.iter().filter(|m| m.1.materials.contains(&a.name));
@@ -233,12 +226,10 @@ pub fn uses(cx: &mut Cx, a: &Asset) -> Vec<Item> {
     }
     out
 }
-/// Sieht ein Ding mit diesem Modell und diesem Tausch nach `name` aus?
 pub fn wears(a: &Assets, model: &str, paint: Option<&BTreeMap<String, String>>, name: &str) -> bool {
     let Some(m) = a.models.get(model) else { return false };
     m.materials.iter().any(|m| paint.and_then(|p| p.get(m)).unwrap_or(m) == name)
 }
-/// Was gezogen wird, hängt klein an der Maus, solange es nicht schon im Bild steht
 pub fn ghost(ui: &Ui, cx: &mut Cx) {
     let Some(a) = DragAndDrop::payload::<Asset>(ui.ctx()) else { return };
     let Some(m) = ui.ctx().pointer_latest_pos() else { return };

@@ -1,5 +1,3 @@
-"""Setzt die Szene zusammen"""
-
 import numpy as np
 
 import szenen

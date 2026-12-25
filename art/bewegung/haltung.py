@@ -1,6 +1,3 @@
-"""Macht aus den Kurven haltbare Posen: Hüfte tief genug, Arme lang genug, Klinge über dem Boden, zweite Hand am
-Schaft"""
-
 import math
 
 import numpy as np
@@ -11,7 +8,6 @@ from .gestell import Lage
 
 
 def koerper_drehen(l):
-    """yaw und hoch auf Hüfte, Hände und Klingen übertragen"""
     out = l.out
     for i in range(l.N):
         a = out["yaw"][i, 0]
@@ -24,7 +20,6 @@ def koerper_drehen(l):
 
 
 def huefte_senken(R, P, g):
-    """bis beide Beine reichen"""
     tief = 0
     for k, f in enumerate(V4):
         F = P["zeig"][f]
@@ -41,7 +36,6 @@ def huefte_senken(R, P, g):
 
 
 def haende_begrenzen(R, P, g):
-    """Hände höchstens so weit, wie der Arm reicht"""
     for k, f in enumerate(("hand_l", "hand_r")):
         v = g.mid + P[f] - g.sh[k]
         l = np.linalg.norm(v)
@@ -52,7 +46,6 @@ def haende_begrenzen(R, P, g):
 
 
 def klinge_heben(bl, hand, waffe):
-    """Klinge nicht in den Boden, Spitze wie Fuß des Schafts"""
     w0, w1 = waffe
     for ende in (w1, w0):
         y = hand[1] + bl[1] * ende
@@ -65,15 +58,12 @@ def klinge_heben(bl, hand, waffe):
 
 
 class ZweiteHand:
-    """Die linke Hand gleitet am Schaft dorthin, wo der Arm hinreicht, und löst sich, wenn sie nicht mehr hinkommt"""
-
     def __init__(s, griff):
         s.griff = griff
-        s.los = None  # wie fest sie im Bild davor lag
-        s.rutsch = None  # Abstand von der rechten Hand
+        s.los = None
+        s.rutsch = None
 
     def stelle(s, R, g, hand, bl):
-        """bester Abstand am Schaft und wie weit der Arm dafür gestreckt ist"""
         best = None
         for a in np.linspace(0.16, 0.62, 24):
             q = np.linalg.norm(hand - bl * a - g.sh[0]) / (R.la + R.lb)

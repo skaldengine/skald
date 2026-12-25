@@ -1,10 +1,8 @@
-//! `skald perf hitches`: die aufgezeichneten Ruckler nachschlagen. Geht auch, wenn kein Spiel läuft.
 use super::folder::folders;
 use anyhow::{Context, Result};
 use serde_json::{Value, json};
 use std::path::Path;
 
-/// `root`: siehe `boot::notes_dir`. Ohne Nummer alle in Kürze, der jüngste zuerst, sonst einer mit allen Zeiten
 pub fn list(root: &Path, nr: Option<u32>) -> Result<Value> {
     let all = folders(&root.join("hitches"));
     let read = |p: &Path| -> Result<Value> { Ok(serde_json::from_slice(&std::fs::read(p.join("hitch.json"))?)?) };

@@ -1,4 +1,3 @@
-//! Große Welten: Zonen kommen und gehen mit der Kamera.
 mod hilfe;
 
 use hilfe::{game, run};
@@ -62,7 +61,6 @@ fn is(g: &mut Game, code: &str, want: &str) {
 #[test]
 fn zones_come_and_go_with_the_camera() {
     let (a, mut g) = world("zonen");
-    // In der Nähe des Anfangs steht alles sofort
     is(&mut g, "hoehe(0, -40)", "1");
     run(&mut g, &a, 1);
     is(&mut g, "da.hof", "1");
@@ -73,17 +71,13 @@ fn zones_come_and_go_with_the_camera() {
     run(&mut g, &a, 130);
     is(&mut g, "da.dorf .. ' ' .. da.hof", "1 0");
     is(&mut g, "hoehe(310, 0)", "7");
-    // Auch Füße finden das Dach
     let roof = g.world.borrow().below(310.0, 0.0, 20.0);
     assert!((roof.y - 7.0).abs() < 1e-3 && roof.entity != 0, "{roof:?}");
-    // Dort ist wieder nur der ebene Boden
     is(&mut g, "tostring(world:find('brunnen')) .. (hoehe(0, -40) < 0.01 and ' eben' or '')", "nil eben");
     is(&mut g, "world:water(300, 30).y", "5.5");
-    // Lose Teile fallen dort weiter wie hier
     is(&mut g, "world:find('ball').pos.y < 5", "true");
     let n = g.world.borrow().view(&Default::default(), &Default::default()).lights.len();
     assert_eq!(n, 1);
-    // Zurück: Das Dorf geht, der Hof steht wieder wie am Anfang
     g.eval("ziel = 0").unwrap();
     run(&mut g, &a, 220);
     is(&mut g, "da.dorf .. ' ' .. da.hof", "0 1");

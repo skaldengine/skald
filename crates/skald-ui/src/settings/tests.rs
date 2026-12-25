@@ -77,7 +77,6 @@ fn a_broken_file_never_stops_the_start() {
     );
     assert_eq!((bad.len(), s.get("sound.master"), s.get("graphics.preset")), (5, 40.into(), "low".into()), "{bad:?}");
     assert_eq!(s.bound(s.actions.get("heal").unwrap(), Keys), ["KeyX"]);
-    // Mitten im Schreiben abgebrochen
     let bad = s.take("[graphics]\npreset = \"low\"\n[sound]\nmaster = 30\nmusic = \"");
     assert_eq!((bad.len(), s.get("sound.master"), s.get("graphics.preset")), (1, 30.into(), "low".into()));
     assert_eq!(s.take("\0\u{1}garbage").len(), 1);
@@ -90,14 +89,12 @@ fn rebinding() {
     assert_eq!(s.clashes("dodge", Keys, "KeyF"), [Clash { action: "block".into(), slot: 0 }]);
     let dodge = s.actions.get("dodge").unwrap().clone();
     assert_eq!(s.bound(&dodge, Keys), ["KeyF", "MouseBack"]);
-    // Die zweite Taste nach vorn holen lässt die Handlung mit einer Taste zurück
     s.bind("dodge", Keys, 0, "MouseBack").unwrap();
     assert_eq!(s.bound(&dodge, Keys), ["MouseBack"]);
     s.unbind("dodge", Keys, 0).unwrap();
     assert!(s.bound(&dodge, Keys).is_empty());
     s.reset_binds("dodge", Keys);
     assert!(s.saved.binds.is_empty());
-    // Springen und Benutzen teilen sich den Knopf mit Absicht, Überspringen gilt nur in Szenen
     assert!(s.clashes("jump", Pad, "South").is_empty() && s.clashes("dodge", Keys, "Space").is_empty());
     assert!(s.bind("menu_ok", Keys, 0, "KeyF").is_err() && s.bind("dodge", Pad, 0, "KeyF").is_err());
 }

@@ -1,4 +1,3 @@
-//! Der schrumpfende Kreis und die Spielart „Last one standing“, mit einer Partie aus reinen Zahlen
 mod hilfe;
 
 use hilfe::game;

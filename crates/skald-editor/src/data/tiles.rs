@@ -1,5 +1,3 @@
-//! `tiles/<name>.toml`: Raster und Bilder eines Satzes, und was jede Kachel ist. Die Felder kommen aus der Anleitung,
-//! hier steht, was sie nicht sagt: welche Zahlen ganz sind, was zur Wahl steht und womit etwas anfängt.
 use super::{
     figure::RELIEF,
     kinds::{Kind, part},
@@ -26,7 +24,6 @@ pub const TILES: Kind = Kind {
 
 const GRIDS: Hint = Choice(&["square", "iso", "stagger", "hex", "hex_flat"]);
 const PIXEL: Hint = Step(1.0, "");
-/// Spalte und Reihe im Bild, Anzahl
 const PLACE: Hint = Step(0.1, "");
 const PLACES: Hint = Points(&["column", "row"]);
 const SOLID: Hint = Either(&[
@@ -39,14 +36,11 @@ const SOLID: Hint = Either(&[
 const FILL: Hint = Maybe(&Free, r#"{ "at": [0, 0] }"#);
 const RULE: Hint = Maybe(&Free, r#"[{ "near": "???/.#?/???", "at": [[0, 0]] }]"#);
 const DECO: Hint = Maybe(&Free, r#"[{ "near": "?.?/?#?/???", "at": [[0, 0]], "offset": [0, 1] }]"#);
-/// Sechsecke haben sechs Nachbarn
 const RULE_HEX: Hint = Maybe(&Free, r#"[{ "near": "??/.#?/??", "at": [[0, 0]] }]"#);
 const DECO_HEX: Hint = Maybe(&Free, r#"[{ "near": "../?#?/??", "at": [[0, 0]], "offset": [0, 1] }]"#);
 
-/// Zeichen für neue Kacheln. Punkt und Leerzeichen sind leer, Schrägstriche meinen Schrägen
 const SIGNS: &str = "#=%+*~o@&$xABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnpqrstuvwyz0123456789";
 
-/// Alle Sätze des Spiels: `cave` ist `tiles/cave.toml`
 pub fn all(p: &Project) -> Vec<String> {
     let dir = p.game().join("tiles");
     let all = skald_core::files::walk(&dir).into_iter().filter(|f| f.extension().is_some_and(|e| e == "toml"));
@@ -59,7 +53,6 @@ fn grid(p: &Project, file: &str) -> String {
     let v = p.root(file).and_then(|r| p.get(r, "grid"));
     v.and_then(|v| v.as_str().map(String::from)).unwrap_or_default()
 }
-/// Die Felder aus der Anleitung ergänzen. `at`: Weg der Tabelle im Stück `i`
 pub fn refine(p: &Project, i: &Info, at: &str, out: &mut [Field]) {
     if !i.file.starts_with(TILES.at) {
         return;
@@ -69,10 +62,8 @@ pub fn refine(p: &Project, i: &Info, at: &str, out: &mut [Field]) {
     let more = words::table("2d#rhombs and hexagons");
     for f in out.iter_mut() {
         let key = f.path.strip_prefix(at).unwrap_or(&f.path);
-        // `rule.0.near` ist `rule.near`
         let key: Vec<&str> = key.split('.').filter(|k| !k.is_empty() && k.parse::<usize>().is_err()).collect();
         let key = key.join(".");
-        // Vorgabe und Erklärung stehen in der Tabelle über die Raster
         if let Some(w) = more.iter().find(|w| !tile && w.key == key && key != "size") {
             (f.default, f.shown, f.help) = (w.default.clone(), w.default.clone(), w.help);
         }
@@ -104,7 +95,6 @@ pub fn refine(p: &Project, i: &Info, at: &str, out: &mut [Field]) {
         };
     }
 }
-/// Eine neue Kachel ist fest und hat ein Zeichen, das noch keine hat. `None`: wie überall sonst
 pub fn begin(p: &Project, file: &str, key: &str) -> Option<Value> {
     if !file.starts_with(TILES.at) || key != "tile.*" {
         return None;
@@ -126,7 +116,6 @@ mod tests {
         p.open(FILE).unwrap();
         p
     }
-    /// Alle Felder von `[tile.<name>]`, leer: die des Satzes
     fn of(p: &Project, name: &str) -> Vec<Field> {
         let has = |i: &Info| if name.is_empty() { i.key.is_empty() } else { p.get(i.id, name).is_some() };
         let i = p.list(FILE).into_iter().find(has).unwrap();
@@ -153,7 +142,6 @@ mod tests {
             (Whole(&PLACE, 0), json!(false),)
         );
         assert_eq!(find(&rock, "rock.deco.0.at").hint, Whole(&PLACES, 0));
-        // Was fehlt, steht mit seiner Vorgabe da
         assert_eq!(find(&rock, "rock.deco.0.front").default, json!(false));
         assert_eq!(find(&rock, "rock.deco.0.chance").hint, Range(0.0, 1.0, ""));
         assert_eq!((find(&rock, "rock.rule").hint, find(&rock, "rock.solid").hint), (RULE, SOLID));
@@ -171,7 +159,6 @@ mod tests {
         assert_eq!(all.iter().filter(|a| typed(a.1).is_string()).count(), 2);
         let p = cave();
         let new = begin(&p, FILE, "tile.*").unwrap();
-        // `#`, `=` und `%` hat schon eine
         assert_eq!((&new["key"], &new["solid"]), (&json!("+"), &json!(true)));
         assert_eq!(begin(&p, "sprites/a.toml", "tile.*"), None);
     }

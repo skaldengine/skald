@@ -1,4 +1,3 @@
-//! Ebenen, die über jedem Zustand liegen: Aufnahmen, Animationen oder Mischräume für einen Teil des Körpers.
 use super::{
     blend::{Blend, Space},
     desc::LayerDesc,
@@ -27,7 +26,6 @@ pub struct Layer {
     fade: f32,
     step: bool,
 }
-/// Eigener Körperteil aus `[mask]`: Anteil je Knochen
 pub fn mask(name: &str, own: &BTreeMap<String, BTreeMap<String, f32>>) -> Result<Mask> {
     let Some(m) = own.get(name) else {
         return Mask::named(name).with_context(|| format!("[mask] in this file has {:?}", own.keys()));
@@ -88,14 +86,11 @@ impl Layer {
         Ok(Self { name: name.into(), what, mask: part, add: d.add, weight, when, fade: d.fade, step: d.step })
     }
 }
-/// Eine Ebene an einer Figur
 #[derive(Clone, Default)]
 pub struct Live {
-    /// Ein- und Ausblenden durch `when`
     on: f32,
     t: f32,
     blend: Option<Blend>,
-    /// So stark ist sie in diesem Bild zu sehen
     pub w: f32,
 }
 impl Live {
@@ -127,7 +122,6 @@ impl Live {
             }
         }
     }
-    /// Auf `out` legen. `spare`: Platz zum Rechnen
     pub fn lay(&self, l: &Layer, out: &mut BonePose, spare: &mut BonePose, parent: &[i32]) {
         if self.w <= 0.0 {
             return;

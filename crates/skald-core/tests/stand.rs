@@ -1,10 +1,8 @@
-//! Speichern und Laden: Steht nach dem Laden alles so da wie beim Speichern?
 mod hilfe;
 
 use hilfe::{game, puppe, run};
 use skald_core::{assets::Assets, input::Input, script::Game, world::AudioCmd};
 
-/// Dasselbe Spiel aus seinem Spielstand
 fn again(g: &Game, a: &Assets) -> Game {
     let store = g.world.borrow_mut().kept(true);
     Game::new(a, "s", store).unwrap()
@@ -109,7 +107,6 @@ fn doors_stay_open_and_locked() {
     run(&mut g, &a, 300);
     assert_eq!(g.eval(state).unwrap(), "1 false 0 true");
     assert!(pose(&g).abs_diff_eq(open, 1e-3));
-    // Und zu ist sie wieder genau in ihrem Rahmen
     g.eval("nav:close('a')").unwrap();
     run(&mut g, &a, 90);
     let e = pose(&g);

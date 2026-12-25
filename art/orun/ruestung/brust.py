@@ -1,5 +1,3 @@
-"""Brustplatte mit Quellringen, Bachlauf und Grünspan"""
-
 import numpy as np
 
 from held_form import Form, nz
@@ -9,8 +7,6 @@ from .blech import MB, aufgerissen, huelle, rand
 
 
 class Rost:
-    """Rechts frisst sich der Grünspan durch: Narben, Löcher, ausgefressener Saum"""
-
     def __init__(s, S):
         s.S = S
 
@@ -43,7 +39,6 @@ class Rost:
 
 
 def quellringe(S, w, g, kr):
-    """Quelle: Jadetropfen, Goldring, auslaufende Wellen; jede Welle verebbt an anderer Stelle"""
     S.kurve(w(kr(2.15)), 0.0040, 0.0008, tag=1, n=90, up=(0.2, 0, -1))
     S.ell(w([[0, 0]], 0.10)[0], (0.0165, 0.0165, 0.0085), 0.0006, tag=5)
     for i, r in enumerate((3.3, 4.7, 6.3, 8.1, 10.2, 12.6)):
@@ -64,7 +59,6 @@ def quellringe(S, w, g, kr):
 
 
 def bachlauf(S, w):
-    """Bachlauf nach unten, Wellenschnecken am Saum und unter den Schlüsselbeinen"""
     for x0, a in ((-0.9, 0.8), (0, 1.0), (0.9, 0.7)):
         t = np.linspace(0, 1, 14)
         S.kurve(
@@ -95,7 +89,6 @@ def bachlauf(S, w):
 
 
 def rueckengrat(S, B):
-    """Rücken: Grat aus Wirbelplatten, zwei Bögen"""
     H = lambda q: B.treffer(np.c_[np.asarray(q, float) / 100 + [0, MB[1]], np.full(len(q), 0.5)], (0, 0, -1), 1.0)
     for i in range(8):
         p = H([[0, 9.5 - 3.1 * i]])[0]
@@ -116,8 +109,6 @@ def rueckengrat(S, B):
 
 
 def goldwulst(zorn, S):
-    """Goldener Randwulst"""
-    # Goldener Randwulst
     N = Form(False)
     N.auf()
     T = huelle(0.0235)
@@ -136,7 +127,6 @@ def goldwulst(zorn, S):
 
 
 def brust(zorn=False):
-    """Marken: 2 Bronze, 1 Gold, 4 innen, 5 Jade, 6 Grünspan"""
     S = huelle()
     B = S.stand()
     w = lambda q, h=0.0: (

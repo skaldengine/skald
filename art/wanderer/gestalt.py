@@ -1,5 +1,3 @@
-"""Maße des Wanderers, Knochen von Umhang und Rock, Gewichte"""
-
 import numpy as np
 
 from figure import Rig, mirror, trunk
@@ -24,7 +22,6 @@ TR = trunk(
 TOP = ["hips", "spine", "chest", "neck", "clav", "arm"]
 
 
-# Umhang: Winkel um den Körper, hinten = 0
 def cape_pos(u, v, folds=True):
     a = (u - 0.5) * 2
     th = a * (1.92 - 0.62 * st(0, 0.5, v))
@@ -70,7 +67,6 @@ def arm_d(p, prof):
 
 
 def folds(p, c, ax, f, amp, k=0.09):
-    """Stoffstauchung um ein Gelenk"""
     q = p - c
     h = q @ ax
     return amp * np.exp(-((h / k) ** 2)) * np.sin(h * f + noise(p, 14, 2, seed=2) * 5)

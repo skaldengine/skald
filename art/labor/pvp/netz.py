@@ -1,12 +1,9 @@
-"""Netze aus Vierecken verfeinern (Catmull-Clark), glätten, Normalen, und ein schneller Blick darauf als Bild"""
-
 import numpy as np
 
 F = np.float64
 
 
 def kanten(q):
-    """eindeutige Kanten und je Viereck ihre Nummern"""
     e = np.stack([q, np.roll(q, -1, 1)], -1).reshape(-1, 2)
     e.sort(1)
     u, inv = np.unique(e, axis=0, return_inverse=True)
@@ -14,7 +11,6 @@ def kanten(q):
 
 
 def fein(p, q, lin=(), glatt=True):
-    """Einmal verfeinern. p (N,3), q (M,4); lin: weitere Werte je Ecke, die nur gemittelt werden"""
     e, ei = kanten(q)
     n, k = len(p), len(e)
     fp = p[q].mean(1)
@@ -27,7 +23,6 @@ def fein(p, q, lin=(), glatt=True):
         np.add.at(s, ei.ravel(), np.repeat(fp, 4, 0))
         innen = zahl == 2
         ep[innen] = (mitte[innen] * 2 + s[innen]) / 4
-        # Ecken
         val = np.bincount(q.ravel(), minlength=n).astype(F)
         Q = np.zeros((n, 3))
         np.add.at(Q, q.ravel(), np.repeat(fp, 4, 0))
@@ -57,7 +52,6 @@ def fein(p, q, lin=(), glatt=True):
 
 
 def fein_uv(t, tq):
-    """Texturpunkte im gleichen Muster verfeinern, ohne zu glätten"""
     e, ei = kanten(tq)
     n, k = len(t), len(e)
     T = np.concatenate([t, t[e].mean(1), t[tq].mean(1)])
@@ -66,7 +60,6 @@ def fein_uv(t, tq):
 
 
 def nur(q, *felder):
-    """Unbenutzte Ecken weglassen"""
     i, j = np.unique(q, return_inverse=True)
     return j.reshape(q.shape), [f[i] for f in felder]
 
@@ -104,14 +97,12 @@ def glaetten(p, q, runden, k=0.5, fest=None):
 
 
 def ecken(p, n, q, t, tq, felder=()):
-    """Ecken an Nähten der Textur teilen. Gibt pos, nrm, uv, tris und die Felder"""
     a = np.stack([q.ravel(), tq.ravel()], 1)
     u, inv = np.unique(a, axis=0, return_inverse=True)
     return p[u[:, 0]], n[u[:, 0]], t[u[:, 1]], drei(inv.reshape(-1, 4)), [f[u[:, 0]] for f in felder]
 
 
 def blick(datei, teile, ansichten=("vorn", "seite", "hinten"), hoehe=900, mitte=None, spanne=None):
-    """teile: [(pos, tris, farbe)…]. Einfaches Bild ohne Engine: Tiefe und Licht, je Ansicht ein Feld"""
     from PIL import Image
 
     P = np.concatenate([x[0] for x in teile])
@@ -126,7 +117,7 @@ def blick(datei, teile, ansichten=("vorn", "seite", "hinten"), hoehe=900, mitte=
         vorn=([-1, 0, 0], [0, 1, 0]), hinten=([1, 0, 0], [0, 1, 0]), seite=([0, 0, -1], [0, 1, 0]),
         links=([0, 0, 1], [0, 1, 0]), oben=([1, 0, 0], [0, 0, -1]), unten=([-1, 0, 0], [0, 0, -1]),
         schraeg=([-0.8, 0, -0.6], [0.18, 0.95, -0.25]), auge=([1, 0, 0], [0, 0.97, -0.25]),
-    )  # fmt: skip
+    )
     felder = []
     for a in ansichten:
         r, o = (np.array(x, F) for x in A[a])
@@ -137,7 +128,6 @@ def blick(datei, teile, ansichten=("vorn", "seite", "hinten"), hoehe=900, mitte=
         x = (P - c) @ r * s + hoehe / 2
         y = hoehe / 2 - (P - c) @ o * s
         z = (P - c) @ v
-        # Dreiecke dicht mit Punkten füllen statt zeilenweise zu zeichnen
         ec = np.stack([x, y, z], 1)[T]
         g = np.maximum(np.abs(ec[:, 1] - ec[:, 0]), np.abs(ec[:, 2] - ec[:, 0]))[:, :2].max(1)
         L = 0.25 + 0.75 * np.clip(N @ (v * 0.6 + o * 0.6 - r * 0.5), 0, 1) + 0.1 * np.clip(N @ r, 0, 1)

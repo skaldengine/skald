@@ -1,38 +1,29 @@
-//! Textdateien eines Spiels auflisten und Zeile für Zeile durchsuchen. Läuft auf einem eigenen Thread.
 use skald_core::files::Workspace;
 use std::{collections::HashMap, path::Path};
 
-/// Mehr Zeilen liest niemand
 const MOST: usize = 2000;
-/// So viel einer langen Zeile steht vor und nach dem Treffer
 const BEFORE: usize = 60;
 const AFTER: usize = 240;
 
 #[derive(Clone, PartialEq, Default, Debug)]
 pub struct Query {
-    /// In Anführungszeichen: Nur ein Wert, der genau so heißt, `"altar"` oder `'altar'`
     pub text: String,
     pub case: bool,
-    /// Nur ganze Wörter
     pub word: bool,
 }
 #[derive(Debug)]
 pub struct Hit {
     pub file: String,
-    /// Ab 1
     pub line: u32,
     pub text: String,
-    /// Der Treffer in `text`
     pub at: (usize, usize),
 }
 #[derive(Default)]
 pub struct Found {
     pub hits: Vec<Hit>,
-    /// Es gäbe noch mehr
     pub more: bool,
 }
 
-/// Alle Textdateien, Wege ab dem Ordner des Spiels
 pub fn list(dir: &Path) -> Vec<String> {
     let mut out = vec![];
     walk(dir, "", &mut out);
@@ -40,12 +31,10 @@ pub fn list(dir: &Path) -> Vec<String> {
     out
 }
 fn walk(dir: &Path, at: &str, out: &mut Vec<String>) {
-    // Große Ordner ohne Text, sie bleiben außen vor
     const SKIP: [&str; 6] = ["models", "textures", "skies", "sounds", "speech", "pictures"];
     const ENDS: [&str; 4] = [".toml", ".luau", ".talk", ".slang"];
     for e in std::fs::read_dir(dir).into_iter().flatten().flatten() {
         let Ok(name) = e.file_name().into_string() else { continue };
-        // Bei einem Spiel, das für sich steht, liegen Cache und fertiger Bau im selben Ordner
         if at.is_empty() && !Workspace::is_source(dir, &e.path()) {
             continue;
         }
@@ -59,7 +48,6 @@ fn walk(dir: &Path, at: &str, out: &mut Vec<String>) {
         }
     }
 }
-/// `open`: Texte, die noch nicht gespeichert sind. Sie gelten statt der Datei
 pub fn scan(dir: &Path, open: &HashMap<String, String>, q: &Query) -> Found {
     let mut files = list(dir);
     files.extend(open.keys().filter(|f| !files.contains(f)).cloned().collect::<Vec<_>>());
@@ -79,8 +67,6 @@ pub fn scan(dir: &Path, open: &HashMap<String, String>, q: &Query) -> Found {
     }
     out
 }
-/// Erster Treffer einer Zeile. Groß und klein ist nur bei den Buchstaben ohne Akzent gleich, so bleiben alle Stellen
-/// dieselben
 fn find(line: &str, q: &Query) -> Option<(usize, usize)> {
     let quoted = q.text.strip_prefix('"').and_then(|t| t.strip_suffix('"')).filter(|t| !t.is_empty());
     let low = |t: &str| if q.case { t.to_string() } else { t.to_ascii_lowercase() };
@@ -95,7 +81,6 @@ fn find(line: &str, q: &Query) -> Option<(usize, usize)> {
         !q.word || !part(before) && !part(after)
     })
 }
-/// Ohne Einrückung und nicht länger als nötig
 fn cut(line: &str, (a, b): (usize, usize)) -> (String, (usize, usize)) {
     let edge = |mut i: usize| {
         while !line.is_char_boundary(i) {

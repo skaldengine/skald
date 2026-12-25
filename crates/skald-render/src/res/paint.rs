@@ -1,5 +1,3 @@
-//! `paint` eines Materials: Autolack, ein Grundlack mit Metallflocken unter glattem Klarlack. Wie er leuchtet, steht in
-//! `shaders/material_paint.slang` und `shaders/composite_paint.slang`.
 use crate::gpu_types::PaintGpu;
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
@@ -7,20 +5,13 @@ use serde::{Deserialize, Serialize};
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct PaintDesc {
-    /// Farbe des Grundlacks, multipliziert die der Lage `a`
     pub color: [f32; 3],
-    /// Anteil, der wie Metall glänzt: 0 = Unilack
     pub metal: f32,
-    /// Rauheit des Grundlacks
     pub rough: f32,
-    /// Wie deutlich einzelne Flocken blitzen, und ihre Größe in Metern
     pub flakes: f32,
     pub flake_size: f32,
-    /// Farbe im Streifblick. Ohne Angabe wird Metallic dort dunkler
     pub flip: Option<[f32; 3]>,
-    /// Rauheit des Klarlacks: 0.03 poliert, 0.4 matte Folie
     pub coat_rough: f32,
-    /// Orangenhaut: feine Wellen im Spiegelbild
     pub peel: f32,
 }
 impl Default for PaintDesc {

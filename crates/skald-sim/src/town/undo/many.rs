@@ -1,9 +1,6 @@
-//! Schritte aus vielen Teilen, etwa ein eingefügtes Viertel. Alle Straßen kommen auf einmal: Bei jeder einzelnen
-//! müsste die ganze Stadt kurz anhalten.
 use super::*;
 use crate::roads::{Curve, Seg};
 
-/// Eine Straße in der Liste: gebaut oder abgerissen
 pub(super) struct Street {
     pub kind: usize,
     pub curve: Curve,
@@ -15,7 +12,6 @@ impl From<Street> for Step {
     }
 }
 impl Town {
-    /// Steht inzwischen etwas im Weg, bleibt nur dieser Teil weg
     pub(super) fn turn_many(&mut self, s: &mut Stage, all: Vec<Step>, back: bool) -> Result<Step> {
         let (mut roads, mut rest) = (vec![], vec![]);
         for st in all {
@@ -26,7 +22,6 @@ impl Town {
         }
         let mut done: Vec<Step> = vec![];
         if !back {
-            // Häuser brauchen ihre Straße
             done.extend(self.relay(s, std::mem::take(&mut roads), back).into_iter().map(Step::from));
         } else {
             rest.reverse();
@@ -48,7 +43,6 @@ impl Town {
         }
         Ok(Step::Many(done))
     }
-    /// Diese Straßen noch einmal bauen oder abreißen, oder rückwärts. Zurück kommen die, bei denen es ging
     pub(super) fn relay(&mut self, s: &mut Stage, all: Vec<Street>, back: bool) -> Vec<Street> {
         let (up, mut done): (Vec<Street>, Vec<Street>) = all.into_iter().partition(|r| r.built != back);
         let mut gone: Vec<u32> = done.iter().flat_map(|r| self.lying(r)).collect();
@@ -65,7 +59,6 @@ impl Town {
         }
         done
     }
-    /// Stücke, die auf dieser Linie liegen: Kreuzungen haben sie inzwischen vielleicht geteilt
     fn lying(&self, r: &Street) -> Vec<u32> {
         let (lo, hi) = r.curve.bounds();
         let on = |g: &Seg| {

@@ -1,6 +1,3 @@
-//! Dateien finden, bei Bedarf aufbereiten und auf die Grafikkarte laden.
-//! Quellen liegen im Spiel (`models`, `textures`, `sounds`) oder im gemeinsamen Vorrat des Arbeitsordners (`cache/art`),
-//! Schrift und Rauschen in `assets` der Engine. Aufbereitetes landet in `cache/cooked`.
 mod breakables;
 mod cooker;
 mod faces;
@@ -51,33 +48,21 @@ use std::{
 
 #[derive(Clone)]
 pub struct Assets {
-    /// `game.toml` und Texte. Seine Felder und Funktionen gibt es auch direkt an `Assets`
     pub folder: Folder,
-    /// Aufbereiter für Modelle und Texturen, auch auf anderen Threads benutzbar
     pub cook: Cooker,
     pub models: HashMap<String, Arc<MeshInfo>>,
-    /// Zu Modellen, von deren Bruchstücken `models` weiß: woraus diese entstanden, siehe [`Self::recut`]
     pieces: BTreeMap<String, String>,
     pub height: Option<Arc<Height>>,
     pub font: Font,
-    /// Einstellungen, mit denen eine neue Welt beginnt
     pub desk: Desk,
-    /// Schriften, Stile und Bilder der Oberfläche
     pub kit: Arc<Kit>,
-    /// Texte in der gewählten Sprache
     pub texts: Arc<Texts>,
-    /// Spielstände, ohne Ordner nur im Speicher
     pub saves: Arc<Saves>,
-    /// Grobe Dreiecke der Modelle, auf denen etwas wächst oder an denen man anstößt
     faces: faces::Faces,
-    /// Bibliotheken aufgenommener Bewegungen
     pub libs: Libs,
     speech: speech::Cache,
-    /// Bilder für 2D-Szenen
     pub shelf: Arc<Shelf>,
-    /// Länder, die schon gerechnet sind
     pub(crate) lands: Lands,
-    /// Bekommen Zonen ihre Fernsicht?
     pub far: Far,
     outlook: outlook::Outlooks,
 }
@@ -98,7 +83,6 @@ impl Assets {
     pub fn open(root: &Workspace, game: &str) -> Result<Self> {
         let folder = Folder::open(root, game)?;
         let cook = Cooker::new(root, game, &folder);
-        // Im fertigen Spiel gibt es keine Rohdateien, dort liegt alles aufbereitet
         let h = cook.raw_or_cooked(&folder.info.height);
         let height = if folder.info.height == "none" {
             Some(Arc::new(Height::none()))
@@ -133,11 +117,9 @@ impl Assets {
         a.refresh_words()?;
         Ok(a)
     }
-    /// Name des Spiels, zugleich der seines Ordners
     pub fn name(&self) -> &str {
         self.game.file_name().and_then(|n| n.to_str()).unwrap_or("game")
     }
-    /// Texte neu lesen, Schriften und Bilder der Oberfläche nur, wenn sich daran etwas geändert hat
     pub fn refresh_words(&mut self) -> Result<()> {
         self.texts = Arc::new(Texts::load(self)?);
         let stamp = Kit::stamp(self);
@@ -149,7 +131,6 @@ impl Assets {
         Ok(())
     }
 
-    /// Leeres Spiel für Prüfungen
     #[cfg(test)]
     pub fn bare() -> Self {
         let root = Workspace::flat(std::env::temp_dir().join(format!("skald-bare-{}", std::process::id())));
@@ -179,7 +160,6 @@ impl Assets {
             outlook: Default::default(),
         }
     }
-    /// Eigene Höhenkarte einer Szene
     pub fn height_map(&self, n: &str) -> Result<Arc<Height>> {
         if n == "none" {
             return Ok(Arc::new(Height::none()));
@@ -189,7 +169,6 @@ impl Assets {
         Ok(Arc::new(Height::load(&p)?))
     }
 
-    /// `game.toml` neu lesen, samt den Paketen, die sie nennt
     pub fn reread(&mut self) -> Result<()> {
         self.folder.reread()?;
         self.cook.repack(self.folder.packs.clone());
@@ -205,7 +184,6 @@ impl Assets {
     pub fn set(&self, name: &str) -> Result<[Texture; 3]> {
         self.cook.set(name)
     }
-    /// Klänge: roh oder aus dem fertigen Spiel
     pub fn sounds(&self) -> Vec<PathBuf> {
         let [game, art, cooked] = [&self.game, &self.cook.art, &self.cook.cooked].map(|d| d.join("sounds"));
         let packs = self.packs.dirs().map(|d| d.join("sounds"));
@@ -213,7 +191,6 @@ impl Assets {
         std::iter::once(game).chain(packs).chain([art, cooked]).chain(speech).collect()
     }
 
-    /// Klang und Staub beim Aufprall, `impacts.toml` ist freiwillig
     pub fn impacts(&self) -> Result<Impacts> {
         if !files::exists(self.game.join("impacts.toml")) {
             return Ok(Impacts::default());
@@ -223,10 +200,8 @@ impl Assets {
         Ok(i)
     }
 
-    /// Aus `materials.toml` und allen Dateien in `materials/`
     pub fn materials(&self) -> Result<Vec<(String, MaterialDesc)>> {
         let mut all: BTreeMap<String, MaterialDesc> = Default::default();
-        // Zuerst die Pakete, dann überschreibt das Spiel, was es selbst haben will
         for p in self.packs.list.iter() {
             let f = p.dir.join("materials.toml");
             if !files::exists(&f) {
@@ -239,7 +214,6 @@ impl Assets {
                 ensure!(!twice, "{}: the material '{n}' already exists in another package", f.display());
             }
         }
-        // Ein 2D-Spiel braucht keine
         if self.has("materials.toml") || !self.is_flat_game() {
             all.extend(self.toml::<BTreeMap<String, MaterialDesc>>("materials.toml")?);
         }

@@ -41,7 +41,6 @@ fn the_outline_has_no_inner_edges() {
     let e = edges(&map("....\n.##.\n.##.\n...."));
     assert_eq!(e.len(), 4, "{e:?}");
     assert!(e.iter().all(|e| (e[1] - e[0]).length() == 2.0));
-    // Eine Schräge neben einem Block: unten, links nichts, schräg, rechts am Block weiter
     let e = edges(&map("....\n./#.\n...."));
     let long: f32 = e.iter().map(|e| (e[1] - e[0]).length()).sum();
     assert!((long - (2.0 + 1.0 + 1.0 + 2f32.sqrt())).abs() < 1e-4, "{e:?}");

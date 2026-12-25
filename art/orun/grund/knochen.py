@@ -1,5 +1,3 @@
-"""Knochen für Umhang, Rock, Bart, Haar, Ärmel und Behang"""
-
 import os
 
 import numpy as np
@@ -15,10 +13,8 @@ def tuch(n):
     return np.load(os.path.join(DIR, "tuch_%s.npz" % n))["P"].astype(F)
 
 
-# ---------------------------------------------------------------- Skelett: Stoffbahnen, Haar, Behang
 CC, CR, SC, SR = 6, 5, 12, 6
 ROCK = 0.82
-# Behang am Geweih: Seite, Sprosse, Lage, Länge, Art (z Zettel, g Glocke, j Jadering, w Wirbel)
 HANG = [
     (-1, 0, 0.30, 0.20, "zg"),
     (-1, 0, 0.52, 0.26, "g"),
@@ -36,7 +32,6 @@ HANG = [
 
 
 def anker(s, i, t, frei=0.006):
-    """Punkt unter einer Sprosse des Geweihs"""
     p, r = (GEWEIH_L if s < 0 else GEWEIH_R)[i]
     q = spline(np.c_[np.array(p, float), r], 100)[int(t * 99)]
     return Satz(None, MS).P(q[:3]) - V(0, q[3] / 100 - frei, 0)
@@ -69,7 +64,7 @@ def haar_f(u, v):
     )
 
 
-KP = R.W * V(-1, 1, 1) + R.d * V(-1, 1, 1) * 0.02 + V(0.02, -0.02, 0)  # Gebetskette am linken Handgelenk
+KP = R.W * V(-1, 1, 1) + R.d * V(-1, 1, 1) * 0.02 + V(0.02, -0.02, 0)
 
 
 def aermel_netz():
@@ -93,8 +88,6 @@ def skelett():
             ]
         ),
     )
-    # Rockbahnen: die Knochen hängen fast senkrecht um die Beine, das ausgestellte Netz sitzt starr daran. So fällt der
-    # Rock unter Schwerkraft nicht zusammen; sie enden über dem Boden, sonst staucht er sich
     G = gaussian_filter1d(tuch("ober"), 330 / 14, axis=0, mode="wrap")
     n, m = G.shape[:2]
     B = []

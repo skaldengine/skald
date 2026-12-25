@@ -1,5 +1,3 @@
-"""Was an Häusern lehnt und hängt: Besen, Haufen am Eck, Eiszapfen"""
-
 import numpy as np
 
 from dorf import X, ab, fuge, tl, varia
@@ -9,7 +7,6 @@ from .werkzeug import bretter, stange, strick, viele
 
 
 def besen():
-    """Reisigbesen, Schaufel und Leiter, lehnen an einer Wand (−z)"""
     r = np.random.RandomState(2)
     R = [
         (
@@ -69,8 +66,6 @@ def besen():
 
 
 def zeug():
-    """Haufen am Hauseck: Eimer, Körbe, Seilrolle, Bretter, Krug, alles halb eingeschneit"""
-
     def eimer(q):
         x, y, z = X(q)
         r_ = np.hypot(x, z)
@@ -146,7 +141,6 @@ def zeug():
 
 
 def zapfenreihe(s, L=2.4):
-    """Eiszapfen an der Traufe, entlang x, hängen von y = 0"""
     r = np.random.RandomState(s)
     Z = []
     x = -L / 2 + 0.03

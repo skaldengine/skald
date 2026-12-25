@@ -1,5 +1,3 @@
-"""Köpfe der Erleuchteten und der Zierrat"""
-
 import numpy as np
 
 from sdf import V, noise, st
@@ -8,7 +6,6 @@ from .werkstatt import M, fest, lade
 
 
 def koepfe():
-    """Köpfe der Erleuchteten; die Leiber sind Scans ohne Kopf. Einer liegt gestürzt im Wasser"""
     from hoehle_kopf import kopf
 
     riss = lambda p, k: (
@@ -57,7 +54,7 @@ def koepfe():
             Part("hoehle_buddha", P, N, T, U, C),
             Part("hoehle_kopfstein", Pk @ D.T * k + V(0, 1.685, 0.045), Nk @ D.T, Tk, None, Ck),
         ],
-    )  # Haupt größer als am Menschen und leicht geneigt: von unten gesehen stimmt es
+    )
 
 
 def zier():

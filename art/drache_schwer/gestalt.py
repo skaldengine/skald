@@ -1,11 +1,7 @@
-"""Neue Form des Leibs, Lage auf seiner Oberfläche und die Narben"""
-
 import numpy as np
 
 from .masse import GLIED, PI, gl, rau, ss, wink
 
-# ---------------- Der neue Leib: Halbbreite, Höhe nach oben und unten entlang der Wirbelsäule, darauf Muskeln. phi = 0
-# oben, ±pi am Bauch
 ZS = np.array([-1, 0, 2, 4, 6.2, 8.5, 12, 16, 19.5, 22.6, 25.5, 29, 33, 37, 40, 42])
 BR = np.array([0.66, 0.66, 0.66, 0.76, 1.06, 1.12, 1.10, 1.04, 0.90, 1.02, 0.88, 0.74, 0.56, 0.37, 0.20, 0.12])
 OB = np.array([0.72, 0.72, 0.74, 0.86, 1.12, 1.14, 1.06, 1.00, 0.90, 1.02, 0.90, 0.76, 0.58, 0.38, 0.21, 0.12])
@@ -21,7 +17,6 @@ def leib(z, phi):
     n = 2.25
     r = (np.abs(s / w) ** n + np.abs(c / k) ** n) ** (-1 / n)
     a = np.abs(phi)
-    # Schulterblatt, Oberarm, Brustmuskel, Keule, Rippen, Rückgrat mit Furche daneben
     r = r * (
         1
         + 0.24 * gl(z, 6.4, 1.5) * gl(a, 1.15, 0.42)
@@ -75,7 +70,6 @@ def spine(z):
     return J, G
 
 
-# ---- Narben: (z, phi, Länge, Breite, Drehung)
 def narben():
     r = np.random.default_rng(7)
     L = [

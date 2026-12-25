@@ -1,4 +1,3 @@
-//! Wetter, Wasser, Feuer und die Orte, an denen man steht. Alles Schleifen, das meiste mit den Klängen der Engine.
 use super::beasts;
 use crate::{
     buf::{Buf, bump, hit},
@@ -6,12 +5,10 @@ use crate::{
 };
 use skald_sound::dsp::Shape;
 
-/// Ein endloser Klang der Engine, so lang wie nötig
 fn flow(k: &mut Kit, what: &str, v: [f32; 4]) -> Buf {
     let secs = k.all();
     k.flow(what, v, secs)
 }
-/// Rauschen in einem Band, das weich an- und abschwillt
 fn swell(k: &mut Kit, hz: f32, q: f32, gusts: f32) -> Buf {
     let secs = k.all();
     let gust = k.drift(secs, gusts);
@@ -26,7 +23,6 @@ pub fn wind(k: &mut Kit) -> Buf {
 pub fn trees(k: &mut Kit) -> Buf {
     let mut o = flow(k, "wind", [0.4, 0.9, 0.2, 0.2]);
     let top = o.top();
-    // Laub: viele kleine Flächen, die aneinander reiben
     o.lay(0.0, 0.9 * top, swell(k, 3400.0, 0.4, 0.45));
     o.lay(0.0, 0.4 * top, swell(k, 6500.0, 0.5, 1.3));
     o
@@ -54,7 +50,6 @@ pub fn rain_heavy(k: &mut Kit) -> Buf {
     o.lay(0.0, 0.5 * top, swell(k, 900.0, 0.4, 0.7));
     o
 }
-/// Regen auf dem Dach, drinnen gehört
 pub fn rain_roof(k: &mut Kit) -> Buf {
     let secs = k.all();
     let mut o = flow(k, "rain", [0.6, 0.7, 0.5, 0.5]).low(1500.0);
@@ -75,7 +70,6 @@ pub fn river(k: &mut Kit) -> Buf {
 pub fn waterfall(k: &mut Kit) -> Buf {
     flow(k, "waterfall", [0.9, 0.8, 0.6, 0.5])
 }
-/// Brandung: Jede Welle rollt an, bricht und zieht sich zurück
 pub fn sea(k: &mut Kit) -> Buf {
     let secs = k.all();
     let mut o = k.still(secs);
@@ -101,7 +95,6 @@ pub fn fire_big(k: &mut Kit) -> Buf {
     o.lay(0.0, 0.3 * top, swell(k, 900.0, 0.5, 3.0));
     o
 }
-/// Einzelne Tropfen
 fn drops(k: &mut Kit, o: &mut Buf, every: f32, gain: f32) {
     let n = (k.secs / every).round().max(1.0) as usize;
     for i in 0..n {
@@ -145,7 +138,6 @@ pub fn forest_night(k: &mut Kit) -> Buf {
     }
     o
 }
-/// Zimmer: kaum etwas, aber nicht nichts
 pub fn room(k: &mut Kit) -> Buf {
     let mut o = k.still(k.all());
     o.lay(0.0, 1.0, swell(k, 120.0, 0.4, 0.4));
@@ -159,7 +151,6 @@ pub fn hall(k: &mut Kit) -> Buf {
     o.lay(0.0, 0.3 * top, swell(k, 430.0, 3.5, 0.25));
     o
 }
-/// Raumschiff von innen
 pub fn ship(k: &mut Kit) -> Buf {
     let secs = k.all();
     let mut o = k.still(secs);
@@ -179,12 +170,10 @@ pub fn underwater(k: &mut Kit) -> Buf {
     o.lay(0.0, 0.4, k.bubbles(n, secs, [160.0, 900.0], |u| u).low(900.0));
     o
 }
-/// Straße und Leute weit weg
 pub fn town(k: &mut Kit) -> Buf {
     let secs = k.all();
     let mut o = k.still(secs);
     o.lay(0.0, 1.0, swell(k, 180.0, 0.4, 0.5));
-    // Gemurmel: Stimmen ohne Worte
     for _ in 0..14 {
         let (hz, says) = (k.rnd(95.0, 230.0), k.drift(secs, 5.0));
         let form = k.rnd(420.0, 900.0);

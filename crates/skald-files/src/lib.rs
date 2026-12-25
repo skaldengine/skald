@@ -1,6 +1,3 @@
-//! Der eine Weg, auf dem die Engine Dateien liest. Im Projekt sind es lose Dateien auf der Platte. Ein fertiges Spiel
-//! hängt seine Pakete (`*.skp`) einmal beim Start ein, danach finden dieselben Pfade ihren Inhalt darin.
-//! Alles ist von beliebig vielen Threads zugleich benutzbar, beim Lesen wartet keiner auf einen anderen.
 mod format;
 mod manifest;
 mod pack;
@@ -35,20 +32,15 @@ use std::{
 static PACKS: OnceLock<Packs> = OnceLock::new();
 static FINISHED: AtomicBool = AtomicBool::new(false);
 
-/// Pakete eines fertigen Spiels einhängen. Ab jetzt kommt alles unter ihrem Ordner nur noch aus ihnen.
 pub fn mount(p: Packs) -> anyhow::Result<()> {
     PACKS.set(p).map_err(|_| anyhow::anyhow!("The game's pack files are already open"))
 }
-/// Ab jetzt läuft ein fertiges Spiel aus `skald build`, mit Paketen oder mit losen Dateien: Alles ist aufbereitet und
-/// geprüft, Werkzeuge dafür gibt es hier nicht
 pub fn finish() {
     FINISHED.store(true, Ordering::Relaxed);
 }
-/// Läuft ein fertiges Spiel?
 pub fn finished() -> bool {
     FINISHED.load(Ordering::Relaxed)
 }
-/// Zuständige Pakete und der Name darin, `None` für lose Dateien
 fn inside(p: &Path) -> Option<(&'static Packs, String)> {
     let k = PACKS.get()?;
     Some((k, k.name(p)?))
@@ -56,7 +48,6 @@ fn inside(p: &Path) -> Option<(&'static Packs, String)> {
 fn missing(p: &Path) -> Error {
     Error::new(ErrorKind::NotFound, format!("{} is missing", p.display()))
 }
-/// Fehler der Platte um den Namen der Datei ergänzen
 fn named(p: &Path) -> impl Fn(Error) -> Error {
     move |e| match e.kind() {
         ErrorKind::NotFound => missing(p),
@@ -64,7 +55,6 @@ fn named(p: &Path) -> impl Fn(Error) -> Error {
     }
 }
 
-/// Ganze Datei. Fehler nennen sie, `ErrorKind::NotFound` heißt: es gibt sie nicht.
 pub fn read(p: impl AsRef<Path>) -> Result<Vec<u8>> {
     let p = p.as_ref();
     match inside(p) {
@@ -77,7 +67,6 @@ pub fn read_to_string(p: impl AsRef<Path>) -> Result<String> {
     String::from_utf8(read(p)?)
         .map_err(|_| Error::new(ErrorKind::InvalidData, format!("{} is not UTF-8 text", p.display())))
 }
-/// Nur `len` Bytes ab `offset`, z. B. eine einzelne Mip-Stufe. Reicht der Bereich über das Ende, ist das ein Fehler.
 pub fn read_range(p: impl AsRef<Path>, offset: u64, len: usize) -> Result<Vec<u8>> {
     let p = p.as_ref();
     match inside(p) {
@@ -89,7 +78,6 @@ pub fn read_range(p: impl AsRef<Path>, offset: u64, len: usize) -> Result<Vec<u8
         }
     }
 }
-/// Zum Lesen der Reihe nach, mit `Seek`, ohne die ganze Datei im Speicher
 pub fn open(p: impl AsRef<Path>) -> Result<Stream<'static>> {
     let p = p.as_ref();
     match inside(p) {
@@ -97,7 +85,6 @@ pub fn open(p: impl AsRef<Path>) -> Result<Stream<'static>> {
         None => std::fs::File::open(p).map(Stream::Disk).map_err(named(p)),
     }
 }
-/// Größe in Bytes
 pub fn size(p: impl AsRef<Path>) -> Result<u64> {
     let p = p.as_ref();
     match inside(p) {
@@ -105,7 +92,6 @@ pub fn size(p: impl AsRef<Path>) -> Result<u64> {
         None => std::fs::metadata(p).map(|m| m.len()).map_err(named(p)),
     }
 }
-/// Gibt es diese Datei? Ordner zählen nicht.
 pub fn exists(p: impl AsRef<Path>) -> bool {
     let p = p.as_ref();
     match inside(p) {
@@ -113,13 +99,10 @@ pub fn exists(p: impl AsRef<Path>) -> bool {
         None => p.is_file(),
     }
 }
-/// Name neben dieser Datei, den sonst niemand benutzt: erst dorthin schreiben, dann umbenennen. Mit einem festen Namen
-/// nähmen zwei Spiele, die zugleich dasselbe aufbereiten, einander die Datei weg.
 pub fn beside(p: impl AsRef<Path>) -> PathBuf {
     static NEXT: AtomicU32 = AtomicU32::new(0);
     p.as_ref().with_extension(format!("{}-{}.tmp", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)))
 }
-/// Dateien direkt in diesem Ordner, sortiert. Leer, wenn es ihn nicht gibt.
 pub fn list(dir: impl AsRef<Path>) -> Vec<PathBuf> {
     let dir = dir.as_ref();
     if let Some((k, n)) = inside(dir) {
@@ -127,7 +110,6 @@ pub fn list(dir: impl AsRef<Path>) -> Vec<PathBuf> {
     }
     on_disk(dir)
 }
-/// Alle Dateien in diesem Ordner und seinen Unterordnern, sortiert
 pub fn walk(dir: impl AsRef<Path>) -> Vec<PathBuf> {
     fn deeper(d: &Path, v: &mut Vec<PathBuf>) {
         for p in std::fs::read_dir(d).into_iter().flatten().flatten().map(|e| e.path()) {

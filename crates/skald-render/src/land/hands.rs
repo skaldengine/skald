@@ -1,4 +1,3 @@
-//! Kacheln neben dem Spiel: Einige Threads rechnen sie aus, einer bringt sie in Bündeln auf die Karte.
 use super::{
     crew::{fetch, humble},
     pack::{self, Shape, Tris},
@@ -24,31 +23,25 @@ use std::{
     time::Duration,
 };
 
-/// So viele gehen höchstens zusammen auf die Karte
 const BUNDLE: usize = 16;
 
 pub struct Done {
     pub key: Key,
     pub mesh: GpuMesh,
     pub slot: usize,
-    /// Tiefste und höchste Stelle
     pub y: [f32; 2],
-    /// Nach welcher Änderung des Bodens sie gerechnet ist, siehe [`Hands::dig`]
     pub turn: u64,
 }
 #[derive(Default)]
 struct Desk {
-    /// Was im Spiel gegraben ist, und die wievielte Änderung das war
     dug: Option<Arc<Dug>>,
     turn: u64,
     open: VecDeque<Key>,
-    /// Begonnen und noch nicht abgeholt
     busy: HashSet<Key>,
     calm: bool,
     stop: bool,
 }
 type Shared = Arc<(Mutex<Desk>, Condvar)>;
-/// Fertig gerechnet: Kachel, ihre Bytes, Dreiecke, wenn sie eigene braucht, und [`Done::turn`]
 type Made = (Tile, Vec<u8>, Option<(Topology, Tris)>, u64);
 
 pub struct Hands {
@@ -76,13 +69,11 @@ impl Hands {
         all.push(std::thread::Builder::new().name("land upload".into()).spawn(work)?);
         Ok((Self { desk, rx, all, gpu: gpu.clone() }, slots))
     }
-    /// Alles, was jetzt fehlt, das Wichtigste zuerst. Ersetzt die letzte Liste
     pub fn wish(&self, want: &[Key]) {
         let mut d = self.desk.0.lock().unwrap();
         d.open = want.iter().filter(|k| !d.busy.contains(k)).copied().collect();
         self.desk.1.notify_all();
     }
-    /// Ab jetzt sieht der Boden so aus. Was schon begonnen ist, kommt noch nach dem alten
     pub fn dig(&self, dug: Option<Arc<Dug>>, turn: u64) {
         let mut d = self.desk.0.lock().unwrap();
         (d.dug, d.turn) = (dug, turn);
@@ -110,7 +101,6 @@ impl Drop for Hands {
         }
         self.desk.1.notify_all();
         self.all.drain(..).for_each(|h| drop(h.join()));
-        // Was noch unterwegs war, sah nie ein Bild
         while let Ok(Ok(v)) = self.rx.try_recv() {
             v.into_iter().for_each(|d| d.mesh.scrap(&self.gpu));
         }
@@ -164,7 +154,6 @@ fn upload(
         l.calm = desk.0.lock().unwrap().calm;
         let made = ready(&mut l, slots, &all, cell);
         if made.is_err() {
-            // Sonst gälten sie für immer als begonnen und kämen nie wieder an die Reihe
             let mut d = desk.0.lock().unwrap();
             for t in &all {
                 d.busy.remove(&t.0.key);
@@ -175,7 +164,6 @@ fn upload(
         }
     }
 }
-/// Ein Bündel auf die Karte bringen, samt Netzen für Strahlen
 fn ready(l: &mut Loader, slots: &Slots, all: &[Made], cell: f32) -> Result<Vec<Done>> {
     let places: Vec<Slot> = all.iter().map(|_| slots.take()).collect::<Result<_>>()?;
     let own: Vec<Option<Buffer>> = all
@@ -216,7 +204,6 @@ fn geo(m: &GpuMesh) -> BlasGeo {
         opaque: true,
     }
 }
-/// `own`: Dreiecke dieser einen Kachel, sonst liegen sie ab `shared`
 fn mesh(t: &Tile, s: &Slot, own: Option<Buffer>, topo: &Topology, tris: &Tris, shared: u64, cell: f32) -> GpuMesh {
     let edge = t.key.cell(cell) * QUADS as f32;
     let (min, max) = (Vec3::new(0.0, t.lo, 0.0), Vec3::new(edge, t.hi, edge));

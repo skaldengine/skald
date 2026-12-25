@@ -1,23 +1,17 @@
-//! Lichtfeld: fünf Würfel aus Proben um die Kamera, jeder doppelt so grob wie der vorige. Die Zellen laufen im Kreis,
-//! beim Gehen kommt nur ein Rand neu hinzu.
 use super::data::{IndirectGpu, LEVELS, SIZE, VolumePush};
 use crate::frame::{Ctx, pipes::F16};
 use anyhow::Result;
 use glam::{IVec3, Vec3};
 use skald_gpu::{Buffer, Cmd, Gpu, Image, ImageDesc, Pipe};
 
-/// Strahlen je Probe und Bild
 const RAYS: u32 = 4;
 
 pub struct Volume {
     store: Buffer,
     img: [[Image; 2]; LEVELS],
-    /// Mitte jedes Würfels in seinen Zellen: beim letzten und beim vorletzten Messen
     mid: [IVec3; LEVELS],
     old: [IVec3; LEVELS],
-    /// Welche Würfel in diesem Bild dran sind
     turn: Vec<usize>,
-    /// Davon die, in denen nichts mehr gilt: Die Kamera ist aus ihnen hinausgesprungen
     empty: Vec<usize>,
     fresh: bool,
 }
@@ -40,14 +34,10 @@ impl Volume {
             fresh: true,
         })
     }
-    /// `at`: Kamera, gemessen ab dem Punkt, an dem alle Muster hängen
     pub fn plan(&mut self, at: Vec3, n: u64, fresh: bool) {
         self.fresh = fresh;
-        // Der feinste jedes zweite Bild, die anderen teilen sich den Rest
         let k = if n & 1 == 0 { 0 } else { 1 + (n / 2) as usize % (LEVELS - 1) };
         let mid = |k: usize| (at / edge(k)).round().as_ivec3();
-        // Nach einem Schnitt liegt mancher Würfel ganz woanders. Er kommt sofort dran, sonst fehlte sein Licht, bis er
-        // an der Reihe ist: bis zu acht Bilder
         let gone = |k: usize| fresh || (mid(k) - self.mid[k]).abs().cmpge(SIZE.map(|v| v as i32).into()).any();
         self.empty = (0..LEVELS).filter(|k| gone(*k)).collect();
         self.turn = (0..LEVELS).filter(|i| *i == k || self.empty.contains(i)).collect();
@@ -62,9 +52,7 @@ impl Volume {
             g.vol_tex[k] = [self.img[k][0].tex, self.img[k][1].tex];
         }
     }
-    /// `ask`: Strahlen schicken, `show`: das Gemessene in die Bilder schreiben, aus denen alle lesen
     pub fn record(&self, cmd: &Cmd, x: &Ctx, [ask, show]: [Pipe; 2]) {
-        // Beim Messen fragen die Strahlen auch das Lichtfeld selbst. Wo noch nichts gilt, soll dort nichts stehen
         self.run(cmd, x, show, &self.empty, true, 2);
         let all: Vec<&Image> = self.img.iter().flatten().collect();
         cmd.sampled(&all);

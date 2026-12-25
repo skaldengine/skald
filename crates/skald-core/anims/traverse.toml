@@ -1,5 +1,3 @@
-# Haltungen für skald/traverse. Hände und Füße liegen dabei meist an ihrem Halt, diese Datei bestimmt den Leib und
-# alles, was gerade frei ist. Gleichnamige Animationen einer Figur gehen vor.
 [tr_vault]
 key = [
   { t = 0, hips_rot = [0, 4, 0], hand_l = [-0.30, -0.10, -0.42], hand_r = [0.34, -0.22, 0.10], foot_l = [-0.12, 0.10, -0.10, 6], foot_r = [0.12, 0.02, 0.30, -10] },

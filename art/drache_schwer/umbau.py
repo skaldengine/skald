@@ -1,5 +1,3 @@
-"""Was vom alten Netz bleibt: Beine, Kopf, Fahne, Bauchplatten und Kamm"""
-
 import numpy as np
 
 from skraw import Part
@@ -8,7 +6,6 @@ from .masse import ANGEL, BEIN, F, FAHNE, KOPF, gl, rau, ss
 
 
 def alte_ellipsen(P, T, MA, mats):
-    """Alte Oberfläche: Ellipse je Höhe aus dem Innenkörper"""
     k = np.unique(T[MA == mats.index("d_kern")])
     q = P[k]
     q = q[np.abs(q[:, 0]) < 0.62]
@@ -19,7 +16,6 @@ def alte_ellipsen(P, T, MA, mats):
 
 
 def beine(m, P, J, G, mats, B, bein, teil, nt, zt, mt):
-    """Zählt lose Teile zu Leib, Beinen, Kopf und Fahne und setzt die vergrößerten Beine an den neuen Leib"""
     fuss = {}
     NB = B.copy()
     N = m["N"].astype(F).copy()
@@ -43,7 +39,6 @@ def beine(m, P, J, G, mats, B, bein, teil, nt, zt, mt):
     )
     wo[kopf] = 9
     wo[(mt == mats.index("d_haar")) & (wo == 0) & (zt > 30)] = 8
-    # Lose Haare am Leib (keine Beine, nicht Kopf) fallen unter "Leib"
     w = wo[teil]
     for n, (alt, neu) in fuss.items():
         i = w == n
@@ -52,8 +47,6 @@ def beine(m, P, J, G, mats, B, bein, teil, nt, zt, mt):
 
 
 def kopf_fahne(P, T, MA, mats, B, name, NB, Q, w):
-    """Kopf und Schwanzfahne größer. Zunge kürzer, sie bleibt im geschlossenen Maul"""
-    # Zunge kürzer, sie bleibt im geschlossenen Maul
     i = np.unique(T[MA == mats.index("d_zunge")])
     an = np.array([0, P[i][P[i, 2] > P[i, 2].max() - 0.2, 1].mean(), P[i, 2].max()])
     P[i] = an + (P[i] - an) * [0.85, 0.66, 0.62]
@@ -69,7 +62,6 @@ def kopf_fahne(P, T, MA, mats, B, name, NB, Q, w):
 
 
 def behalten(m, T, MA, J, G, mats, N, Q, w):
-    """Kopf, Beine und Haare bleiben, dazu Schmutz aus Rauschen und Verdeckung"""
     teile = []
     col = m["col"].astype(F) / 255
 
@@ -81,7 +73,6 @@ def behalten(m, T, MA, J, G, mats, N, Q, w):
             c[:, 3] = wechsel(Q[i], i)
         teile.append(Part(mat, Q[i], N[i], inv.reshape(-1, 3), uv=m["uv"][i], col=c, joints=J[i], weights=G[i]))
 
-    # Schmutz an Kopf und Beinen: aus Rauschen und Verdeckung
     dreck = lambda q, i: np.clip(
         0.62 * ss(-0.05, 0.45, rau(q, 0.9, 4, 11)) + 1.3 * (1 - col[i, 0]) * 0.8 - 0.05, 0, 0.85
     )
@@ -100,7 +91,6 @@ def behalten(m, T, MA, J, G, mats, N, Q, w):
 
 
 def bauch_kamm(m, P, T, MA, mats, z_, A, E, w, teile, col):
-    """Bauchplatten und Kamm auf den neuen Leib legen"""
     for n, dick in (("d_bauch", 1.6), ("d_kamm", 1.45)):
         k = (MA == mats.index(n)) & (w[T[:, 0]] == 0)
         i, inv = np.unique(T[k], return_inverse=True)

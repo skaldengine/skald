@@ -1,4 +1,3 @@
-//! `_chart`: Karten malen und Nebel darüber legen. Skripte benutzen den Baustein `skald/map`, der darauf aufbaut.
 use super::{
     R,
     access::{attempt, table_or, with},
@@ -9,7 +8,6 @@ use mlua::{Lua, Table};
 
 pub(super) fn register(lua: &Lua) -> R<()> {
     let t = lua.create_table()?;
-    // Breite und Höhe des Bildes, danach zeigt es `ui:image("chart:" .. name, …)`
     t.set(
         "draw",
         lua.create_function(|lua, (name, o): (String, Option<Table>)| {

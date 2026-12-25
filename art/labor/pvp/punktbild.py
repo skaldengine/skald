@@ -1,6 +1,3 @@
-"""Schnelles Vorschaubild ohne Grafikkarte: Punkte auf den Dreiecken, das nächste zählt.
-python art/labor/pvp/punktbild.py bild.png modell [modell …]"""
-
 import sys
 
 import numpy as np
@@ -33,7 +30,6 @@ TON = np.array(
 
 
 def bild(teile, ansichten, hoehe=420, dicht=5):
-    """teile: Liste (P, T, Farbe)"""
     P = np.concatenate([t[0] for t in teile])
     out = []
     for a in ansichten:

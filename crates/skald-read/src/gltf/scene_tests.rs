@@ -1,4 +1,3 @@
-//! Prüft Szenen, Abzüge, Lampen und verborgene Knoten.
 use super::{tests::doc, *};
 use glam::Vec3;
 use serde_json::json;

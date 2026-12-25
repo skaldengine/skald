@@ -1,5 +1,3 @@
-"""Schultern, Arme und Fäuste"""
-
 import numpy as np
 
 from figure import hand, mirror, part, plate, solid
@@ -31,7 +29,6 @@ def schultern():
             )
             k = plate(s, reg, 0.0055, 0.0055, 0.008)
             d = k if d is None else np.minimum(d, k)
-        # Wulst und Dornen
         a = np.arctan2(q2[:, 2], (q2 - R.A) @ up)
         d = smin(
             d, torus(q2, R.A + V(-0.035, 0.055, 0), 0.150, 0.010, look((0.55, 0.83, 0))) + 0.004 * np.cos(a * 30), 0.006
@@ -67,7 +64,6 @@ def arme():
         d = plate(s, smax(-h, h - L, 0.01), 0.0055, 0.0055, 0.008)
         for t in (0.08, 0.72):
             d = np.minimum(d, plate(s - 0.004, np.abs(h - L * t) - 0.011, 0.004, 0.002, 0.004))
-        # Ellbogen: Kachel mit Fächer
         e = q - R.E
         k = ell(q, R.E - R.inw * 0.004, (0.086, 0.080, 0.090), None) + wear(p)
         d = np.minimum(d, plate(k, smax(np.abs(e @ R.d) - 0.052, (e @ R.inw) - 0.030, 0.01), 0.0055, 0.005, 0.007))
@@ -77,7 +73,6 @@ def arme():
             + 0.004 * np.cos(np.arctan2(e[:, 2], e @ R.d) * 9) * 0,
         )
         d = smin(d, cone(q, R.E - R.inw * 0.070, R.E - R.inw * 0.135 + R.d * -0.02, 0.020, 0.0015), 0.012)
-        # Oberarm
         u = (q - R.A) @ R.d
         d = np.minimum(
             d,

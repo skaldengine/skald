@@ -1,4 +1,3 @@
-//! Menüs, Suche nach allem und die Felder aus Tabellen: Was offen ist, bekommt die Tasten.
 use super::Hand;
 use skald_editor::{
     egui::{PointerButton, vec2},
@@ -28,7 +27,6 @@ fn escape_closes_what_is_open_and_nothing_else() {
     h.key("Escape");
     assert!(h.shell.ed.palette.is_none());
     assert_eq!(h.shell.ed.select.items(), [it]);
-    // Erst jetzt gilt sie der Auswahl
     h.key("Escape");
     assert!(h.shell.ed.select.items().is_empty());
 }
@@ -41,7 +39,6 @@ fn the_search_closes_a_menu_and_a_shortcut_still_works_after_it() {
     assert!(h.shell.ed.palette.is_some() && !h.sees("Perspective"));
     h.key("Escape");
     h.click("crystal");
-    // Ein Befehl bei offenem Menü schließt es und gilt trotzdem
     h.click("View");
     h.key("Ctrl+D");
     assert!(!h.sees("Perspective") && h.named("crystal_2").is_some());
@@ -53,7 +50,6 @@ fn a_text_field_keeps_its_keys_until_something_else_is_dragged() {
     let it = h.named("crystal").unwrap();
     h.click("Name, model, tag");
     h.write("warm");
-    // Alles auswählen und löschen: den Text, nicht die Szene
     h.key("Ctrl+A");
     assert_eq!(h.shell.ed.select.items(), [it]);
     h.key("Delete");
@@ -80,7 +76,6 @@ fn the_search_finds_things_settings_and_the_manual() {
     h.write("scripts/editor");
     assert!(h.sees("scripts/editor.luau"));
     h.key("Escape");
-    // Ein Ding aus der Suche ist danach ausgewählt
     h.key("Ctrl+P");
     h.write("pedestal");
     h.click("pedestal");
@@ -102,7 +97,6 @@ fn many_things_change_together_and_reckon() {
         h.key("Enter");
         assert_eq!(glow(&h), want, "{text}");
     }
-    // Drei Zahlen nebeneinander, eine davon wächst bei beiden um dasselbe
     let sum = |h: &Hand| {
         [a, b].map(|i| {
             let pos = h.shell.ed.docs.p.value(i, "pos").unwrap();
@@ -119,7 +113,6 @@ fn many_things_change_together_and_reckon() {
 #[test]
 fn a_text_is_found_in_all_files() {
     let mut h = Hand::new();
-    // Gesucht wird auf einem eigenen Thread
     let wait = |h: &mut Hand, row: &str| {
         for _ in 0..200 {
             h.frames(1);
@@ -130,7 +123,6 @@ fn a_text_is_found_in_all_files() {
         }
         panic!("'{row}' is not in the list");
     };
-    // Beides steht nur an wenigen Stellen des Labors: Die Liste zeigt nicht mehr als ein Dutzend Zeilen
     let (it, row) = (h.named("lintel_fallen").unwrap(), "name = \"lintel_fallen\"");
     h.shell.ed.select.only(it);
     h.shell.ed.run("find.name");

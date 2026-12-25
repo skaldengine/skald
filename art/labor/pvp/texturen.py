@@ -1,6 +1,3 @@
-"""Texturen der Arena aus den geholten Bildern: Flächen von Poly Haven, Hose und Stiefel von MakeHuman, Gasmaske und
-Waffen. Schreibt games/labor/textures/pvp_*.png   python art/labor/pvp/texturen.py"""
-
 import os
 
 import numpy as np
@@ -30,7 +27,6 @@ def schreibe(name, base=None, norm=None, orm=None, height=None, kante=1024):
 
 
 def gruen(b):
-    """Normalen mit Grün nach oben umdrehen"""
     a = np.asarray(b).copy()
     a[..., 1] = 255 - a[..., 1]
     return Image.fromarray(a)
@@ -41,7 +37,7 @@ FLAECHEN = dict(
     corrugated_iron_02=("wellblech", 1024), rusty_metal_04=("rost", 1024), metal_plate_02=("platte", 1024),
     green_metal_rust=("lack", 1024), blue_metal_plate=("lack2", 1024),
     concrete_wall_008=("beton", 1024),
-)  # fmt: skip
+)
 
 
 def flaechen():
@@ -62,7 +58,6 @@ def flaechen():
 
 
 def rauschbild(k, f, saat, st=4):
-    """Nahtloses Rauschen auf einer Doppelschleife"""
     u, v = np.meshgrid(np.arange(k) / k * 2 * np.pi, np.arange(k) / k * 2 * np.pi)
     p = np.stack([np.cos(u) * f, np.sin(u) * f + np.cos(v) * f, np.sin(v) * f], -1).reshape(-1, 3).astype(np.float32)
     return noise(p, 1, st, seed=saat).reshape(k, k)
@@ -75,7 +70,6 @@ def kleider():
     ao = np.asarray(
         lies(os.path.join(d, "male_worksuit01", "male_worksuit01_ao.png"), "L").resize((1024, 1024))
     ).astype(float)
-    # Nur Webung und Nähte behalten, die Farbe kommt aus dem Material
     g = a.mean(-1)
     g = 120 + (g - 150) * 0.9
     r = rauschbild(1024, 1.6, 4)
@@ -99,11 +93,10 @@ def kleider():
 MODELLE = dict(
     old_gas_mask=("maske", 2048), bolt_action_rifle_7_62=("gewehr", 2048), service_pistol=("pistole", 2048),
     machete=("machete", 1024), stick_grenade=("granate", 1024),
-)  # fmt: skip
+)
 
 
 def leder(b):
-    """Das blaue Band am Griff wird braunes Leder"""
     a = np.asarray(b).astype(float)
     hell = a @ [0.3, 0.45, 0.25]
     blau = np.clip((a[..., 2] - a[..., :2].max(-1) - 14) / 40, 0, 1)[..., None]
@@ -125,7 +118,6 @@ def modelle():
             schreibe(z + zusatz, x["base"], gruen(x["norm"]), x["orm"], kante=k)
 
 
-# Kantenlänge für alles, was größer hereinkommt, als man sieht
 KLEIN = {
     1024: "barrier_ overhead_crane_ covered_car_ flood_lights_ gewehr_accesories_",
     512: "drill_press hand_truck ladder welding_cart trash_can extinguisher wall_lamp fluorescent_lights"
@@ -135,7 +127,6 @@ KLEIN = {
 
 
 def klein():
-    """Was zu groß hereinkam, auf ein Maß bringen, das man noch sieht"""
     for k, namen in KLEIN.items():
         for f in os.listdir(OUT):
             if f.startswith(tuple("pvp_" + n for n in namen.split())):
@@ -145,7 +136,6 @@ def klein():
 
 
 def hoehen():
-    """Wer keine Höhe hat, ist eben"""
     for f in os.listdir(OUT):
         z = os.path.join(OUT, f.replace("_base.png", "_height.png"))
         if f.startswith("pvp_") and f.endswith("_base.png") and not os.path.exists(z):

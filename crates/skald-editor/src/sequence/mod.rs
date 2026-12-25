@@ -1,5 +1,3 @@
-//! Zwischenszenen auf einer Zeitachse: Einstellungen, Kameraflüge und Spuren, mit der Kamera im Bild.
-//! Bearbeitet wird `cutscenes/<name>.toml`, das Spiel spielt denselben Text.
 mod add;
 mod camera;
 mod curve;
@@ -39,27 +37,19 @@ pub const PANEL: PanelInfo = PanelInfo {
     make: || Box::new(Sequencer),
 };
 
-/// Was gerade bearbeitet und gezeigt wird. Steht im Editor, weil auch das Bild davon lebt
 #[derive(Default)]
 pub struct Sequence {
-    /// `cutscenes/intro.toml`, leer = keine
     pub file: String,
     pub time: f32,
     pub playing: bool,
-    /// Das Bild zeigt, was die Kamera der Zwischenszene sieht
     pub through: bool,
-    /// Auch neben der Kamera stehen alle, wo sie in diesem Augenblick der Zwischenszene sind
     pub acts: bool,
     pub pick: Option<Pick>,
-    /// Punkte je Sekunde, 0 = passend machen
     pub zoom: f32,
-    /// Sekunde am linken Rand
     pub left: f32,
     pub render: render::Render,
-    /// Dieser Zeitpunkt stand zuletzt im Bild, mit diesem Stand der Texte. Setzt, wer das Bild zeichnet
     pub staged: Option<(f32, u64)>,
     cut: Option<(u64, String, Arc<Cut>)>,
-    /// So viele Bilder gilt der Bereich noch als sichtbar
     awake: u8,
 }
 impl Sequence {
@@ -71,7 +61,6 @@ impl Sequence {
     }
 }
 impl Editor {
-    /// Die offene Zwischenszene, neu gelesen, wenn sich der Text geändert hat
     pub fn cut(&mut self) -> Arc<Cut> {
         let s = &mut self.sequence;
         let r = self.docs.p.revision();
@@ -91,14 +80,12 @@ impl Editor {
         self.show.push("sequence".into());
     }
 }
-/// Vor dem Bild: Wo stehen alle in der Zwischenszene gerade, und was sieht ihre Kamera?
 pub fn look_through(ui: &Ui, cx: &mut Cx) {
     let s = &mut cx.ed.sequence;
     s.awake = s.awake.saturating_sub(1);
     let on = s.open() && (s.through || s.playing || s.acts) && !cx.ed.play.on();
     cx.ed.look.stage = if on { act_out(cx) } else { None };
     let film = if on && cx.ed.sequence.through { film(cx) } else { None };
-    // Knochen kennt erst das nächste Bild. Wer auf einen Kopf blickt, braucht noch eins
     if film != cx.ed.look.film {
         ui.ctx().request_repaint();
     }
@@ -197,7 +184,6 @@ fn run(ui: &Ui, cx: &mut Cx) {
         ui.ctx().request_repaint();
     }
 }
-/// Leiste darüber: welche, spielen, Kamera, Schlüssel, Neues
 fn head(ui: &mut Ui, cx: &mut Cx) {
     ui.add_space(3.0);
     ui.horizontal(|ui| {
@@ -260,7 +246,6 @@ fn head(ui: &mut Ui, cx: &mut Cx) {
     });
     ui.add_space(2.0);
 }
-/// Felder dessen, was gewählt ist
 fn details(ui: &mut Ui, cx: &mut Cx, c: &Cut) {
     let Some(p) = cx.ed.sequence.pick else { return };
     let (title, fields) = fields::of(c, p);

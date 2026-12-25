@@ -1,15 +1,9 @@
-"""Macht aus dem schlanken weißen Drachen ein schweres, altes Tier: neuer Leib mit Schultern, Rippen, Bauch und Keulen,
-eigene Schuppenreihen, Lücken mit Narben, größerer Kopf und größere Beine, dunkler Rücken, Schmutz. Arbeitet auf dem
-geholten Rohnetz (art/drache.py legt es ab).
-LAUT=1 python art/drache_schwer.py [netz] [texturen]      liest cache/roh/drache_roh.skraw, schreibt
-cache/art/models/drache.skraw"""
-
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import leise  # zuerst: stellt ein, wie viel gerechnet wird, bevor numpy geladen ist
+import leise
 
 import shutil
 

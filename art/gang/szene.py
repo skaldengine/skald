@@ -1,6 +1,3 @@
-"""Schreibt den Gang in beide Szenen. Was im gemeinsamen Stück steht, steht in beiden an derselben Stelle.
-Ihm gehören scenes/{klamm,hoehle}/gang*, alles andere schreiben art/klamm.py und art/hoehle.py."""
-
 import glob
 import os
 
@@ -13,7 +10,7 @@ from .ausstattung import alles
 from .linie import GETEILT, VERSATZ
 
 KOPF = "# Gang zwischen Schlucht und Tempel, von art/gang.py erzeugt: python art/gang.py szene\n\n"
-RAND = 9.0  # Lichter und Dunst wirken über das Ende hinaus
+RAND = 9.0
 
 
 def szene():

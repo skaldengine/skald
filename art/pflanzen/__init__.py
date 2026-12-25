@@ -1,7 +1,4 @@
-"""Bewuchs von Weltenflug: Birken, tote Bäume, Beerensträucher, Schilf, Farn, Efeu für Mauern, Wurzeln an Böschungen,
-hohes Gras, Stroh. Alles aus Röhren und kleinen Blattflächen, ohne Voxel, deshalb in Sekunden fertig."""
-
-import leise  # zuerst: stellt ein, wie viel gerechnet wird, bevor numpy geladen ist
+import leise
 
 from .netz import F, Netz, V, blatt, kugel, nrm, rohr, weg
 from .baeume import birke, totbaum

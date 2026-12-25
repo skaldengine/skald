@@ -1,23 +1,18 @@
-//! Der Rabe von Skald, aus der SVG-Datei in genau der Größe gerechnet, in der er zu sehen ist.
 use egui::{
     Color32, ColorImage, Context, Id, Pos2, Rect, Response, Sense, TextureHandle, TextureOptions, Ui, pos2, vec2,
 };
 use std::sync::OnceLock;
 
 const SVG: &str = include_str!("../../../../assets/logo.svg");
-/// Kante der Zeichenfläche in der Datei
 const BOX: f32 = 256.0;
 pub const GOLD: Color32 = Color32::from_rgb(0xf2, 0xa5, 0x41);
-/// Waagrechte Schnitte je Pixel
 const FINE: usize = 8;
 
-/// Quadrat mit dem Raben. Rückgabe wie bei einem Knopf
 pub fn show(ui: &mut Ui, size: f32) -> Response {
     let (r, resp) = ui.allocate_exact_size(vec2(size, size), Sense::click());
     paint(ui, r);
     resp
 }
-/// `r` soll quadratisch sein
 pub fn paint(ui: &Ui, r: Rect) {
     let px = (r.width() * ui.ctx().pixels_per_point()).round().clamp(8.0, 1024.0) as usize;
     let t = texture(ui.ctx(), px);
@@ -34,7 +29,6 @@ fn texture(ctx: &Context, px: usize) -> TextureHandle {
     ctx.data_mut(|d| d.insert_temp(id, t.clone()));
     t
 }
-/// Die geschlossenen Linienzüge. In der Datei stehen nur M, L und Z
 fn loops() -> &'static [Vec<[f32; 2]>] {
     static ALL: OnceLock<Vec<Vec<[f32; 2]>>> = OnceLock::new();
     ALL.get_or_init(|| {
@@ -47,7 +41,6 @@ fn loops() -> &'static [Vec<[f32; 2]>] {
         d.split('Z').map(one).filter(|p| p.len() > 2).collect()
     })
 }
-/// Deckung jedes Pixels von 0 bis 1
 fn raster(px: usize) -> Vec<f32> {
     let k = px as f32 / BOX;
     let mut out = vec![0.0; px * px];
@@ -66,7 +59,6 @@ fn raster(px: usize) -> Vec<f32> {
         }
         cuts.sort_by(f32::total_cmp);
         let row = &mut out[line / FINE * px..][..px];
-        // Zwischen dem ersten und zweiten Schnitt ist innen, danach wieder außen
         for c in cuts.chunks_exact(2) {
             let (from, to) = (c[0].clamp(0.0, px as f32), c[1].clamp(0.0, px as f32));
             for (x, v) in row.iter_mut().enumerate().take(to.ceil() as usize).skip(from as usize) {

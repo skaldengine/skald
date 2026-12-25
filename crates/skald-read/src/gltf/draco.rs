@@ -1,11 +1,9 @@
-//! Netze, die mit Draco gepackt sind (KHR_draco_mesh_compression): Aus jedem werden gewöhnliche Zahlenfelder.
 use super::{Doc, index};
 use anyhow::{Context, Result, anyhow, ensure};
 use draco_core::{DataType, DecodeLimits, MeshDecoder};
 use serde_json::Value;
 
 const NAME: &str = "KHR_draco_mesh_compression";
-/// Punkte und Dreiecke je Netz. Wenige Bytes können viele Millionen behaupten
 const MOST: u64 = 50_000_000;
 
 impl Doc {
@@ -14,7 +12,6 @@ impl Doc {
             for p in 0..self.j["meshes"][m]["primitives"].as_array().map_or(0, Vec::len) {
                 let part = &self.j["meshes"][m]["primitives"][p];
                 let packed = part["extensions"][NAME].clone();
-                // Liegt das Netz daneben auch ungepackt, ist das genauer
                 let plain = index(&part["attributes"]["POSITION"]).and_then(|i| self.list("accessors").get(i));
                 if packed.is_object() && plain.is_none_or(|a| a["bufferView"].is_null()) {
                     self.unpack(m, p, &packed).with_context(|| format!("mesh {m}"))?;
@@ -57,7 +54,6 @@ impl Doc {
         let i = self.add_numbers(1, &corners);
         let part = &mut self.j["meshes"][m]["primitives"][p];
         part["indices"] = i.into();
-        // Draco liefert immer einzelne Dreiecke, auch wenn vorher Streifen da standen
         part["mode"] = 4.into();
         Ok(())
     }

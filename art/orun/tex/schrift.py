@@ -1,5 +1,3 @@
-"""Banner und Bannzettel mit erfundenen Schriftzeichen"""
-
 import numpy as np
 
 from held_form import spirale
@@ -9,7 +7,6 @@ from textures import Tile, lerp, rng01, save, st
 
 
 def _zeichen(zug, x, y, b, h, g, r):
-    """Erfundenes Schriftzeichen in einen Kasten: Balken, Haken, Tropfen, Kringel"""
     art = g.randint(0, 5)
     X_ = lambda a: x + a * b / 2
     Y_ = lambda a: y + a * h / 2
@@ -56,8 +53,6 @@ def _zeichen(zug, x, y, b, h, g, r):
 
 
 def o_banner():
-    """Vier Bahnen nebeneinander, je ein Viertel breit, v = 0 oben: verblichenes Safran, Tusche, Zinnobersiegel,
-    Wasserflecken"""
     n = 2048
     zug, fertig = muster(n, 1.0)
     g = np.random.RandomState(12)
@@ -130,7 +125,6 @@ def o_banner():
 
 
 def o_papier():
-    """Bannzettel, 4 × 2: gegilbtes Papier, Zinnoberzeichen, verlaufen und eingerissen"""
     n = 1024
     zug, fertig = muster(n, 1.0)
     g = np.random.RandomState(31)

@@ -1,4 +1,3 @@
-//! Eine schlechte Leitung im Speicher: Verlust, Verzögerung, Schwankung, vertauschte und doppelte Pakete, Engpass.
 use super::{Dice, HEAD, Line, SEC, Time};
 use std::{
     cell::RefCell,
@@ -7,18 +6,13 @@ use std::{
     rc::Rc,
 };
 
-/// Güte einer Leitung, je Richtung
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Quality {
-    /// Anteile 0 bis 1
     pub loss: f64,
     pub reorder: f64,
     pub duplicate: f64,
-    /// Hin und zurück
     pub delay: Time,
-    /// Mittlere zusätzliche Verzögerung
     pub jitter: Time,
-    /// Bytes je Sekunde, 0 = beliebig viele. Was nicht durchpasst, wartet und geht nach einer halben Sekunde verloren
     pub limit: f64,
 }
 type Mail = VecDeque<(Vec<u8>, SocketAddr)>;
@@ -27,22 +21,17 @@ struct Sky {
     now: Time,
     dice: Option<Dice>,
     quality: Quality,
-    /// Abweichende Leitungen einzelner Teilnehmer
     own: HashMap<SocketAddr, Quality>,
     count: u64,
     way: BTreeMap<(Time, u64), (SocketAddr, SocketAddr, Vec<u8>)>,
     boxes: HashMap<SocketAddr, Mail>,
-    /// Wann eine Richtung wieder frei ist
     busy: HashMap<(SocketAddr, SocketAddr), Time>,
-    /// Frühestens hinter dem vorigen Paket derselben Richtung
     order: HashMap<(SocketAddr, SocketAddr), Time>,
     sent: u64,
     lost: u64,
 }
-/// Die Luft, durch die alle Pakete fliegen
 #[derive(Clone, Default)]
 pub struct Air(Rc<RefCell<Sky>>);
-/// Anschluss eines Teilnehmers
 pub struct Wire(Air, pub SocketAddr);
 
 impl Air {
@@ -55,11 +44,9 @@ impl Air {
         self.0.borrow_mut().boxes.insert(at, Mail::new());
         Wire(self.clone(), at)
     }
-    /// Leitung eines Teilnehmers ändern, in beiden Richtungen
     pub fn set(&self, at: SocketAddr, q: Quality) {
         self.0.borrow_mut().own.insert(at, q);
     }
-    /// Uhr stellen und zustellen, was bis dahin ankommt
     pub fn advance(&self, now: Time) {
         let mut s = self.0.borrow_mut();
         s.now = now;
@@ -70,7 +57,6 @@ impl Air {
             }
         }
     }
-    /// Verschickte und verlorene Pakete
     pub fn count(&self) -> (u64, u64) {
         let s = self.0.borrow();
         (s.sent, s.lost)
@@ -99,7 +85,6 @@ impl Sky {
         }
         for _ in 0..1 + d.chance(q.duplicate) as usize {
             let mut t = at + d.tail(q.jitter as f64) as Time;
-            // Ohne `reorder` überholt keines das andere, wie auf einem einzelnen Weg
             let last = self.order.entry((from, to)).or_default();
             if d.chance(q.reorder) {
                 t += (d.unit() * 30_000.0) as Time;

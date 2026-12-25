@@ -1,5 +1,3 @@
-"""Flughaut zwischen Fingern und Leib, Vorhaut und Finger"""
-
 import numpy as np
 
 import sdf as S
@@ -21,7 +19,6 @@ ARM = kurve(
 
 
 def auf(c, v):
-    """Punkt auf der Kurve c, v = Lage 0..1"""
     i = np.clip(v * (len(c) - 1), 0, len(c) - 1.001)
     a = i.astype(int)
     f = (i - a)[..., None]
@@ -29,14 +26,12 @@ def auf(c, v):
 
 
 def fg(k, v):
-    """Punkt auf Finger k und die Gewichte seiner drei Glieder"""
     kn = FK[k][2]
     b1, b2 = ss(kn[1] - 0.10, kn[1] + 0.10, v), ss(kn[2] - 0.10, kn[2] + 0.10, v)
     return auf(FK[k][0], v), np.stack([1 - b1, b1 * (1 - b2), b2], -1)
 
 
 def zwischen_fingern(k, s, U, VV, bauch, G):
-    """Haut zwischen Finger k und k + 1. Trägt die Gewichte in G ein, gibt die Punkte zurück"""
     v = VV * (1 - 0.20 * bauch**0.8 * (1 + 0.10 * np.sin(U * 17 + k))) * 0.985
     a, wa = fg(k, v)
     b, wb = fg(k + 1, v)
@@ -52,7 +47,6 @@ def zwischen_fingern(k, s, U, VV, bauch, G):
 
 
 def am_leib(k, s, U, VV, bauch, G):
-    """Haut zwischen Finger 4 und Leib: oben der Arm, unten die Hinterkante bis zur Hüfte"""
     la = 1 - U
     oben = auf(ARM, la)
     rand, w4 = fg(3, VV * 0.985)
@@ -82,13 +76,11 @@ def am_leib(k, s, U, VV, bauch, G):
 
 
 def feld(teile, k, s, x):
-    """Ein Feld der Flughaut mit Wölbung und Falten"""
     nu, nv = 56, 96
     U, VV = np.meshgrid(np.linspace(0, 1, nu), np.linspace(0, 1, nv), indexing="ij")
     G = np.zeros((nu * nv, len(BON)), F)
     bauch = 4 * U * (1 - U)
     P = (zwischen_fingern if k < 3 else am_leib)(k, s, U, VV, bauch, G)
-    # Wölbung und Falten, die von den Gelenken ausstrahlen
     falte = np.sin(U * PI * (7 + k)) * bauch * (0.02 + 0.03 * VV) * (1 - 0.5 * VV) + 0.02 * np.sin(
         VV * 21 + U * 5
     ) * bauch * ss(0.6, 1, VV)
@@ -98,7 +90,6 @@ def feld(teile, k, s, x):
 
 
 def vorhaut(teile, s, x):
-    """Vorhaut zwischen Schulter und Handgelenk"""
     nu, nv = 50, 16
     U, VV = np.meshgrid(np.linspace(0, 1, nu), np.linspace(0, 1, nv), indexing="ij")
     vo = bogen(V(0.55, 0.45, 3.35), V(3.6, 0.95, 4.2), HAND + V(0, 0.02, -0.10), 200)
@@ -115,7 +106,6 @@ def vorhaut(teile, s, x):
 
 
 def finger(teile, s, x):
-    """Finger selbst, mit Knoten an den Gelenken"""
     for k in range(4):
         c, tt, kn = kurve(FING[k], 150)
         r = np.interp(tt, [0, 0.06, 0.5, 0.85, 1], [0.115, 0.092, 0.060, 0.032, 0.012]) * (

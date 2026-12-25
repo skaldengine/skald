@@ -1,5 +1,3 @@
-"""Kettenhemd, Schurz, Harnisch und der Kern darunter"""
-
 import numpy as np
 
 import skraw
@@ -56,7 +54,6 @@ def harnisch():
             + wear(p)
             + dents(p)
         )
-        # Rippen, Zierlinien und Runenband
         for k in (0.060, 0.118):
             s = s - 0.0032 * np.exp(-(((ax - k - 0.16 * (y - 1.12) * (y > 1.12)) / 0.0055) ** 2)) * st(
                 1.08, 1.12, y
@@ -72,7 +69,6 @@ def harnisch():
         reg = smax(reg, -ell(p, (0, 1.56, -0.01), (0.112, 0.085, 0.125)), 0.012)
         reg = smax(reg, -(ball(p, (0, 1.315, -0.200), 0.047)), 0.006)
         d = plate(s, reg, 0.006, 0.006, 0.009)
-        # Bauchreifen
         for i in range(4):
             yy = 1.085 - 0.052 * i
             e = TR(p, 0.024 + 0.008 * i + 0.10 * (yy - y)) + wear(p)
@@ -91,7 +87,6 @@ def harnisch():
                 ),
             )
             a2 = np.abs(((a * 9 / np.pi + 0.5) % 1) - 0.5) * 0.1
-        # Kragen
         d = np.minimum(
             d,
             plate(

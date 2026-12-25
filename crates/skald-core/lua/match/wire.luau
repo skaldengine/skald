@@ -1,8 +1,5 @@
--- Einfache Tabellen als kurzer Text für die Leitung und zurück: Zahlen auf Hundertstel, Texte, ja/nein, Vektoren,
--- Listen. Andere Werte sind ein Fehler, denn ein Zustand besteht nur aus solchen.
 local W = {}
 
--- Zeichen mit einer Bedeutung werden zu %xx
 local function word(s)
     local t = string.gsub(s, "[%%;=,{}()#]", function(c) return string.format("%%%02x", string.byte(c)) end)
     return t
@@ -29,7 +26,6 @@ local function put(out, v)
     elseif t == "vector" then
         table.insert(out, `({number(v.x)},{number(v.y)},{number(v.z)})`)
     elseif t == "table" then
-        -- Feste Reihenfolge, damit derselbe Stand derselbe Text ist
         local keys = {}
         for k in v do
             table.insert(keys, k)

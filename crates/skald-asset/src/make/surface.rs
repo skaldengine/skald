@@ -1,4 +1,3 @@
-//! Kachelnde Oberflächen: aus Farbe, Höhe und Rauheit je Bildpunkt entsteht ein ganzer Satz Texturen.
 use super::{file::save_png, noise::rnd};
 use crate::color::srgb;
 use anyhow::Result;
@@ -9,7 +8,6 @@ use std::path::Path;
 pub fn mix(a: Vec3, b: Vec3, t: f32) -> Vec3 {
     a.lerp(b, t.clamp(0.0, 1.0))
 }
-/// Ein Bildpunkt: Farbe (linear), Höhe, Rauheit, Metall, Maske (Glitzern oder Leuchten)
 #[derive(Clone, Copy)]
 pub struct Texel {
     pub col: Vec3,
@@ -25,7 +23,6 @@ impl Texel {
 }
 pub struct Surface {
     pub n: usize,
-    /// Kachelgröße und Höhenunterschied in Metern
     pub size: f32,
     pub depth: f32,
     pub px: Vec<Texel>,
@@ -38,11 +35,9 @@ impl Surface {
             .collect();
         Self { n, size, depth, px }
     }
-    /// Weichzeichnen über den Rand hinweg. r: halbe Weite in Punkten eines Bildes mit 2048 Punkten Kante
     pub fn blur(&self, a: &[f32], r: f32) -> Vec<f32> {
         let (n, w) = (self.n, ((r * self.n as f32 / 2048.0).round() as usize).clamp(1, self.n / 4));
         let rows = |a: &[f32]| -> Vec<f32> {
-            // Zeilen mitteln und dabei Zeilen und Spalten vertauschen: zweimal ergibt beide Richtungen
             let mut o = vec![0.0; n * n];
             o.par_chunks_mut(n).enumerate().for_each(|(x, col)| {
                 for (y, v) in col.iter_mut().enumerate() {
@@ -59,7 +54,6 @@ impl Surface {
         };
         rows(&rows(&rows(&rows(a))))
     }
-    /// Alle Bilder des Satzes schreiben. Normalen und Verdeckung entstehen aus der Höhe.
     pub fn save(&self, dir: &Path, name: &str) -> Result<()> {
         let n = self.n;
         let mut s: Vec<f32> = self.px.iter().step_by(7).map(|p| p.h).collect();
@@ -80,7 +74,6 @@ impl Surface {
             let v: Vec<u8> = (0..n * n).into_par_iter().flat_map_iter(f).collect();
             save_png(&dir.join(format!("{name}_{k}.png")), n as u32, n as u32, 3, &v)
         };
-        // Leichtes Rauschen gegen Farbstufen
         let base = |i: usize| (self.px[i].col + (rnd(i as i32, 0, 1) - 0.5) / 512.0).to_array().map(|c| to8(srgb(c)));
         let norm = |i: usize| {
             let (x, y) = (i % n, i / n);
@@ -104,7 +97,6 @@ impl Surface {
             )
         };
         let shines = self.px.iter().any(|p| p.mask > 0.0);
-        // Jede Datei packt nur ein Kern. Nacheinander wäre das der größte Teil der Wartezeit
         let all: [&(dyn Fn() -> Result<()> + Sync); 5] = [
             &|| rgb("base", &base),
             &|| rgb("norm", &norm),

@@ -1,5 +1,3 @@
-"""Wirbel, Glocke und Jadering"""
-
 import numpy as np
 
 from held_form import Form
@@ -12,7 +10,6 @@ def reif(P, d, r, t):
 
 
 def wirbel():
-    """Wirbel als Gebetsperle, Loch entlang x"""
     S = Form(False)
     S.zyl((0, 0, 0), (1, 0, 0), 0.0125, 0.0085, 0.002, 0)
     S.ell((0, 0, 0), (0.0060, 0.0145, 0.0145), 0.004)
@@ -43,7 +40,6 @@ def wirbel():
 
 
 def glocke():
-    """Kleine Bronzeglocke, Öse bei y = 0, hängt nach unten"""
     S = Form(False)
     S.auf()
     S.kurve(
@@ -72,7 +68,6 @@ def glocke():
 
 
 def scheibe():
-    """Jadering an der Schnur, Ring in der xy-Ebene, hängt an y = 0"""
     S = Form(False)
     S.zyl((0, -0.018, 0), (0, 0, 1), 0.0175, 0.0028, 0.0016)
     S.zyl((0, -0.018, 0), (0, 0, 1), 0.0060, 0.02, 0, 0.0012, mode=1)

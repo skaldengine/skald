@@ -1,5 +1,3 @@
-"""Kurznamen für die Orte aus plan.py, Maße der Häuser, Licht der Laternen, Drehungen"""
-
 import numpy as np
 from plan import BRUECKE, BURG, PLATZ, TEMPEL, TURM
 
@@ -14,9 +12,9 @@ LA = dict(color=[1, 0.47, 0.16], radius=0.12, flicker=0.12)
 
 def dreh(x, z, a):
     a = np.radians(a)
-    return x * np.cos(a) + z * np.sin(a), -x * np.sin(a) + z * np.cos(a)  # um y wie in der Engine
+    return x * np.cos(a) + z * np.sin(a), -x * np.sin(a) + z * np.cos(a)
 
 
 nach = lambda dx, dz: float(
     np.degrees(np.arctan2(dx, dz))
-)  # Drehung, bei der +z eines Modells in Richtung (dx, dz) zeigt
+)

@@ -1,4 +1,3 @@
-//! Das Bild beschreiben: Kamera mit Wackeln, Dunst, Luftzug. Lichter und Netze kommen aus `lights` und `instances`.
 use super::things::CHAR;
 use super::{Char, Entity, World};
 use crate::{fx::Scenery, scene::MistDesc};
@@ -8,7 +7,6 @@ use skald_work::part;
 use std::{collections::HashMap, iter::once};
 
 impl World {
-    /// Bild beschreiben. `slot` liefert zu Figuren die Nummer ihres verformbaren Netzes.
     pub fn view(&self, mesh: &HashMap<String, u32>, slot: &HashMap<u32, u32>) -> View {
         let cam = self.shaken(self.panes.now);
         let (lights, fires) = {
@@ -46,7 +44,6 @@ impl World {
             fires,
             effects: {
                 part!("particles");
-                // Alle Kameras eines geteilten Bildschirms sehen dieselben Teilchen
                 let cams: Vec<Vec3> = once(cam.pos).chain(self.panes.more.iter().map(|m| m.0.pos)).collect();
                 let things = self.fx.things();
                 let rows = rows(&things, &instances);
@@ -75,14 +72,12 @@ impl World {
             ..Default::default()
         };
         if self.panes.is_mirror(self.panes.now) {
-            // Anzeigen stünden dort seitenverkehrt
             v.ui.clear();
         } else {
             self.ui.hand_over(&mut v, self.pane(self.panes.now), self.panes.now);
         }
         v
     }
-    /// Kamera des Bildes `k` mit dem Wackeln von `cam:shake`
     pub(super) fn shaken(&self, k: usize) -> Camera {
         let mut cam = *self.eye_of(k);
         if k == 0 {
@@ -99,7 +94,6 @@ impl World {
             cam.roll += n(0.9) * a * 1.1;
         }
         if cam.sway > 0.0 {
-            // Schultern atmen langsam, Hände zittern leicht. Je länger die Brennweite, desto ruhiger muss es sein
             let t = self.clock();
             let n = |k: f32, p: f32| (t * k + p).sin() * 0.55 + (t * k * 2.37 + p * 1.7).sin() * 0.3;
             let fine = |p: f32| (t * 7.3 + p).sin() * (t * 1.9 + p * 3.0).sin() * 0.12;
@@ -114,13 +108,11 @@ impl World {
     fn mists(&self) -> Vec<MistGpu> {
         self.places().flat_map(|s| &s.mist).map(MistDesc::gpu).collect()
     }
-    /// Innenräume der Szene und ihrer Zonen. `env.indoor` einer Zone gilt in ihrer ganzen Fläche
     fn rooms(&self) -> Vec<Room> {
         let own = self.places().flat_map(|s| &s.indoor).map(|r| r.room());
         let whole = self.zones.iter().filter_map(|z| z.indoor());
         own.chain(whole).collect()
     }
-    /// Füße und Flügel, denen Pflanzen nachgeben
     fn treads(&self) -> Vec<Tread> {
         let mut out = vec![];
         for e in self.entities.of(CHAR).filter(|e| e.visible) {
@@ -138,14 +130,12 @@ impl World {
         }
         self.tyres(&mut out);
         out.extend(self.fx.stirs().map(|(p, r, v)| Tread { pos: p.into(), radius: r, vel: v.into(), gust: 0.0 }));
-        // Druckwellen legen das Gras um
         let flat = |g: EffectGust| Tread { pos: g.pos, radius: g.front, vel: [0.0; 3], gust: g.power / 8.0 };
         out.extend(self.fx.gusts().filter(|g| g.front > 0.0).map(flat));
         out
     }
 }
 impl World {
-    /// Autos drücken Gras vorn und hinten nieder, schnelle zausen es noch neben sich
     fn tyres(&self, out: &mut Vec<Tread>) {
         for v in self.garage.iter().flat_map(|g| g.cars.values()) {
             let (at, d, vel) = (v.car.origin(), &v.make.desc, v.car.s.vel);
@@ -164,8 +154,6 @@ impl World {
         }
     }
 }
-/// Zeile + 1 jedes dieser Dinge im Bild, 0 = nicht zu sehen. `ids` steigen. In einem Durchgang, denn es können
-/// hunderte Quellen und zehntausende Dinge sein
 fn rows(ids: &[u32], all: &[Instance]) -> Vec<u32> {
     let mut out = vec![0; ids.len()];
     if ids.is_empty() {
@@ -180,7 +168,6 @@ fn rows(ids: &[u32], all: &[Instance]) -> Vec<u32> {
     }
     out
 }
-/// Große Leiber ziehen Luft mit: drei Stellen vom Hals zum Schwanz
 fn gusts(e: &Entity, c: &Char) -> [Tread; 3] {
     let (at, v0) = (&c.anim.line.at, c.vel.length());
     [1, at.len() / 3, at.len() * 2 / 3].map(|k| Tread {

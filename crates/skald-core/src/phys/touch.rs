@@ -1,5 +1,3 @@
-//! Durch die Welt tasten wie mit Händen: Strahlen, Kugeln und schräg liegende Körper gegen alles Feste und das Gelände.
-//! Leichte lose Teile zählen nicht, an ihnen hält sich niemand fest. Schwere und Autos schon.
 use super::{Hit, Phys, g, pose, v};
 use crate::assets::Height;
 use glam::{Quat, Vec3};
@@ -11,7 +9,6 @@ use rapier3d::{
     prelude::*,
 };
 
-/// Ein Körper im Raum: Kapsel um `mid`, ihre halbe Länge zeigt entlang `half`
 #[derive(Clone, Copy, Debug)]
 pub struct Blob {
     pub half: Vec3,
@@ -26,7 +23,6 @@ impl Blob {
     }
 }
 
-/// Was eine Figur ertasten kann: alles Feste außer ihrem eigenen Körper
 #[derive(Clone, Copy)]
 pub struct Touch<'a> {
     pub phys: &'a Phys,
@@ -38,7 +34,6 @@ impl Touch<'_> {
     fn filter(&self) -> QueryFilter<'static> {
         Phys::solid(self.phys.fixed.get(&self.own).copied())
     }
-    /// Erste Fläche in Richtung `dir`. Ihre Normale zeigt immer dem Strahl entgegen.
     pub fn ray(&self, from: Vec3, dir: Vec3, max: f32) -> Option<Hit> {
         let d = dir.normalize_or_zero();
         if d == Vec3::ZERO || !from.is_finite() {
@@ -57,7 +52,6 @@ impl Touch<'_> {
         let limit = solid.as_ref().map_or(max, |h| h.dist);
         self.soil(from, d, limit).or(solid)
     }
-    /// Gelände in kurzen Stücken abgehen und verfeinern. Beginnt der Strahl darunter, zählt es nicht.
     fn soil(&self, from: Vec3, d: Vec3, limit: f32) -> Option<Hit> {
         let over = |t: f32| {
             let p = from + d * t;
@@ -92,8 +86,6 @@ impl Touch<'_> {
     fn slope(&self, p: Vec3) -> Vec3 {
         self.height.map_or(Vec3::Y, |h| h.normal(p.x, p.z))
     }
-    /// Steckt eine kleine Kugel in etwas? Dann der nächste Ort draußen und die Richtung dorthin. Nur von außen: Wer
-    /// schon tief in einem Netz steckt, findet nicht heraus.
     pub fn outside(&self, p: Vec3, radius: f32) -> Option<(Vec3, Vec3)> {
         let low = self.ground(p) + radius;
         if p.y < low {
@@ -104,26 +96,22 @@ impl Touch<'_> {
         let n = d.try_normalize()?;
         (inside || far < radius).then(|| (at + n * radius, n))
     }
-    /// Nächste feste Fläche höchstens `max` entfernt: Abstand, Punkt darauf, und ob `p` in ihr steckt
     pub fn nearest(&self, p: Vec3, max: f32) -> Option<(f32, Vec3, bool)> {
         let q = self.phys.w.query_pipeline_with_filter(self.filter());
         let (_, at) = q.project_point(v(p), max, false)?;
         let to = g(at.point);
         Some((to.distance(p), to, at.is_inside))
     }
-    /// Ist hier Platz für eine Kugel?
     pub fn free(&self, mid: Vec3, radius: f32) -> bool {
         let q = self.phys.w.query_pipeline_with_filter(self.filter());
         mid.y - radius > self.ground(mid)
             && q.intersect_shape(pose(mid, Quat::IDENTITY), &Ball::new(radius)).next().is_none()
     }
-    /// Passt der Körper hierher?
     pub fn holds(&self, b: &Blob, mid: Vec3) -> bool {
         let q = self.phys.w.query_pipeline_with_filter(self.filter());
         let low = mid.y - b.half.y.abs() - b.radius;
         low > self.ground(mid) - 0.03 && q.intersect_shape(b.at(mid), &b.shape(0.02)).next().is_none()
     }
-    /// Erstes Hindernis auf dem Weg eines Körpers: Strecke und Normale
     pub fn sweep(&self, b: &Blob, mid: Vec3, way: Vec3) -> Option<(f32, Vec3, u32)> {
         let len = way.length();
         if len < 1e-6 || !len.is_finite() {
@@ -139,7 +127,6 @@ impl Touch<'_> {
         q.cast_shape(&b.at(mid), v(way / len), &b.shape(0.0), o)
             .map(|(c, h)| (h.time_of_impact, g(h.normal1), self.phys.w.colliders[c].user_data as u32))
     }
-    /// Durch den Raum schieben und an allem entlanggleiten, auch am Gelände. Gibt den Ort und die letzte Normale zurück.
     pub fn drift(&self, b: &Blob, mid: Vec3, way: Vec3) -> (Vec3, Option<Vec3>) {
         let (mut at, mut rest, mut hit) = (mid, way, None);
         for _ in 0..4 {
@@ -154,7 +141,6 @@ impl Touch<'_> {
             at += step + n * 1e-4;
             rest -= step;
             rest -= n * rest.dot(n).min(0.0);
-            // In einer Ecke nicht zittern
             if hit.is_some_and(|m: Vec3| rest.dot(m) < -1e-6) {
                 hit = Some(n);
                 break;
@@ -189,7 +175,6 @@ mod tests {
         assert!((low.y - 0.2).abs() < 1e-3 && n == Some(Vec3::Y));
         assert!(!t.free(Vec3::Y * 5.0, 0.1) && t.free(Vec3::Y * 3.0, 0.1) && !t.free(Vec3::Y * 0.05, 0.1));
         assert_eq!(t.ray(Vec3::Y * 3.0, Vec3::Y, 9.0).unwrap().normal, Vec3::NEG_Y);
-        // Ohne Höhenkarte ist der Boden eben und liegt bei 0
         assert!((t.ray(Vec3::Y * 3.0, Vec3::NEG_Y, 9.0).unwrap().dist - 3.0).abs() < 1e-2);
     }
 }

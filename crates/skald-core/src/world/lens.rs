@@ -1,38 +1,27 @@
-//! Dinge, die zum Auge gehören: Waffe und Arme in der Ich-Ansicht, eine Laterne, eine Karte. Sie haben einen eigenen
-//! Blickwinkel und ragen nicht in Wände: Zum Auge hin verkleinert sehen sie genauso aus, stehen aber davor.
 use super::{Entity, HELD, World};
 use glam::{Mat4, Quat, Vec3};
 use skald_render::Camera;
 
 #[derive(Clone, Copy, Debug)]
 pub struct Held {
-    /// Lage vor dem Auge oder auf `on`, −z ist vorn
     pub pos: Vec3,
     pub rot: Quat,
     pub scale: Vec3,
-    /// Eigener Blickwinkel, senkrecht in Grad
     pub fov: f32,
-    /// Liegt auf einem anderen Ding vor dem Auge
     pub on: Option<u32>,
-    /// Vor welcher Kamera eines geteilten Bildschirms, ab 0
     pub view: usize,
 }
-/// So klein steht es in der Welt. Näher als 12 cm schneidet das Bild damit nichts ab, und 80 cm lange Waffen
-/// bleiben im Körper der Figur
 const SHRINK: f32 = 0.42;
 
-/// Blick des Auges in der Welt
 #[derive(Clone, Copy)]
 pub(crate) struct Gaze {
     world: Mat4,
-    /// tan des halben Blickwinkels
     half: f32,
 }
 impl Gaze {
     fn new(c: &Camera) -> Self {
         Self { world: c.view().inverse(), half: (c.fov.to_radians() * 0.5).tan() }
     }
-    /// `small`: verkleinert, wie es gezeichnet wird
     fn space(&self, fov: f32, small: bool) -> Mat4 {
         let k = self.half / (fov.clamp(10.0, 120.0).to_radians() * 0.5).tan();
         let s = if small { SHRINK } else { 1.0 };
@@ -52,26 +41,21 @@ impl World {
     pub(crate) fn any_held(&self) -> bool {
         self.entities.next(0, HELD).is_some()
     }
-    /// Lage vor dem Auge: Blickwinkel des untersten Dings und alles darauf
     fn stack(&self, h: &Held) -> (f32, Mat4) {
         let (mut m, mut fov, mut on) = (h.local(), h.fov, h.on);
-        // Mehr Stufen braucht keine Waffe, und ein Kreis hält nichts auf
         for _ in 0..6 {
             let Some(p) = on.and_then(|i| self.get(i)).and_then(|e| e.held.as_ref()) else { break };
             (m, fov, on) = (p.local() * m, p.fov, p.on);
         }
         (fov, m)
     }
-    /// Wie ein Ding vor dem Auge gezeichnet wird
     pub(super) fn drawn(&self, h: &Held, g: &Gaze) -> Mat4 {
         let (fov, m) = self.stack(h);
         g.space(fov, true) * m
     }
-    /// Ist etwas davon verborgen, worauf es liegt?
     pub(super) fn veiled(&self, h: &Held) -> bool {
         h.on.is_some_and(|i| self.get(i).is_none_or(|p| !p.visible || p.held.as_ref().is_some_and(|h| self.veiled(h))))
     }
-    /// Alle Lagen merken: Wo war es im letzten Bild?
     pub fn remember(&mut self) {
         self.entities.rest();
         self.remember_held();
@@ -81,18 +65,15 @@ impl World {
             self.entities[i].prev = self.drawn(&h, &self.gaze(h.view));
         }
     }
-    /// Was vor dem Auge ist, mit seinem Platz in der Liste
     fn held(&self) -> impl Iterator<Item = (usize, Held)> + use<> {
         let all: Vec<_> = self.entities.places(HELD).filter_map(|i| Some((i, self.entities[i].held?))).collect();
         all.into_iter()
     }
-    /// Gerade erst vor das Auge genommen: Es kommt von nirgendwo her
     pub(crate) fn fresh_held(&mut self, id: u32) {
         if let Some((i, h)) = self.index(id).and_then(|i| Some((i, self.entities[i].held?))) {
             self.entities[i].prev = self.drawn(&h, &self.gaze(h.view));
         }
     }
-    /// Ort und Drehung in der Welt nachführen, für Lichter, Teilchen und Angehängtes
     pub(crate) fn hold_up(&mut self) {
         if !self.any_held() {
             return;
@@ -104,7 +85,6 @@ impl World {
             e.rot = (Quat::from_mat4(&g.world) * Quat::from_mat4(&m)).normalize();
         }
     }
-    /// Stelle eines Dings in der Welt, `p` in seinen Achsen. Vor dem Auge dort, wo man sie sieht
     pub fn spot(&self, e: &Entity, p: Vec3) -> Vec3 {
         match &e.held {
             Some(h) => {
@@ -119,7 +99,6 @@ impl World {
 #[cfg(test)]
 mod tests {
     use super::*;
-    /// Bildpunkt einer Kamera, −1 bis 1 in der Höhe
     fn screen(c: &Camera, p: Vec3) -> (f32, f32) {
         let (q, t) = (c.view().transform_point3(p), (c.fov.to_radians() * 0.5).tan());
         (q.x / (-q.z * t), q.y / (-q.z * t))

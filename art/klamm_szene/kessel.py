@@ -1,5 +1,3 @@
-"""Statue, Blöcke und Schwellen im Wasser"""
-
 import numpy as np
 
 from klamm import FAELLE, POOL, STATUE, breite, fluss_x, pfad_x, spiegel
@@ -7,10 +5,7 @@ from .bausteine import M1, M2, by, ding_block
 
 
 def statue(ding):
-    """Statue und zwei Feuerschalen: warmes Licht auf der Schattenseite"""
-    # ---------------- Statue
     ding("gothic_statue", (STATUE[0], -0.55, STATUE[1]), 180, 8.9, name='"statue"', tags='["statue"]')
-    # Feuerschalen links und rechts: warmes Licht auf der Schattenseite
     for sx, sz in ((-5.0, 4.6), (3.9, 4.9)):
         x, z = STATUE[0] + sx, STATUE[1] + sz
         ding("rock_moss_set_01_rock04", (x, -1.62, z), 40 * sx, 1.5, tags='["block"]')
@@ -18,7 +13,6 @@ def statue(ding):
 
 
 def bloecke(r, ding):
-    """Blöcke im und am Wasser"""
     for _ in range(46):
         z = r.uniform(-21, 72)
         s = r.choice([-1, 1])
@@ -53,7 +47,6 @@ def bloecke(r, ding):
 
 
 def schwellen(r, ding):
-    """Schwellen: eine Reihe Steine bricht jede Stufe, das Wasser fällt dazwischen durch"""
     q = np.random.default_rng(23)
     for z0 in (-19.2, 4.2, 32.4, 65.6):
         for u in np.arange(-0.62, 0.63, 0.115):
@@ -105,7 +98,6 @@ def schwellen(r, ding):
 
 
 def fallsteine(ding):
-    """Steine in den Wasserfällen: an der Kante teilen sie das Wasser, auf den Absätzen spritzt es"""
     q = np.random.default_rng(31)
     for w in FAELLE:
         b, x0, z0, o = w["b"], w["x"], w["z"], w["oben"]

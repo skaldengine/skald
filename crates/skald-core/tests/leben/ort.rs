@@ -1,4 +1,3 @@
-//! Ein kleiner Ort: ein Feld, ein Haus, ein Held und die Angaben derer, die dort leben.
 use crate::{
     hilfe::{game, run},
     leib,
@@ -20,9 +19,7 @@ bo = 1
 greet = ["Hello."]
 greet_theft = ["Thief."]
 "#;
-/// Läuft zu jemandem, der kämpfen kann
 const TELLER: &str = "like = \"folk\"\nreports = true\n";
-/// Lebt auch weiter, wenn niemand zusieht
 const FAR: &str = "like = \"folk\"\nfar = 60\n";
 const GUARD: &str = r#"like = "guard"
 team = "village"
@@ -103,7 +100,6 @@ pub fn number(g: &mut Game, code: &str) -> f32 {
     let r = text(g, code);
     r.parse().unwrap_or_else(|_| panic!("{code}: {r}"))
 }
-/// Höchstens drei Sekunden, bis das gilt
 pub fn until(g: &mut Game, a: &Assets, what: &str) {
     for _ in 0..36 {
         if text(g, what) == "true" {

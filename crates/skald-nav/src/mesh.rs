@@ -1,4 +1,3 @@
-//! Das Netz aus Kacheln: Nachbarn über Kachelgrenzen verbinden, Orte finden.
 use crate::{
     Raster, flat,
     lay::Lay,
@@ -8,7 +7,6 @@ use crate::{
 use glam::Vec3;
 use std::sync::Arc;
 
-/// Vieleck im ganzen Netz: Kachel und Nummer darin
 pub type Ref = u32;
 pub const NONE: Ref = u32::MAX;
 pub(crate) const BITS: u32 = 12;
@@ -19,13 +17,11 @@ pub(crate) fn join(slot: usize, poly: u16) -> Ref {
 pub fn split(r: Ref) -> (usize, usize) {
     ((r >> BITS) as usize, (r & ((1 << BITS) - 1)) as usize)
 }
-/// Ort auf dem Netz
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Spot {
     pub at: Vec3,
     pub poly: Ref,
 }
-/// Weg aus einem Vieleck in eins der Nachbarkachel, durch das Stück a–b der Kante `edge`
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Gate {
     pub poly: u16,
@@ -34,7 +30,6 @@ pub(crate) struct Gate {
     pub a: Vec3,
     pub b: Vec3,
 }
-/// Sprung mit gefundenem Ziel
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Hop {
     pub jump: Jump,
@@ -45,7 +40,6 @@ pub(crate) struct Slot {
     pub tile: Option<Arc<Tile>>,
     pub gates: Vec<Gate>,
     pub hops: Vec<Hop>,
-    /// Erste Nummer seiner Vielecke und Inseln, wenn man alle durchzählt
     pub first: u32,
     pub isle: u32,
 }
@@ -53,15 +47,11 @@ pub struct Mesh {
     pub raster: Raster,
     pub(crate) lay: Lay,
     pub(crate) slots: Vec<Slot>,
-    /// Sprünge aus der Szene
     given: Vec<Jump>,
     pub polys: u32,
     pub isles: u32,
-    /// Zusammenhang der Inseln, siehe `coarse`
     pub(crate) parts: Vec<u32>,
-    /// Zählt hoch, wenn sich etwas ändert, das schon da war
     pub version: u32,
-    /// Zählt hoch, wenn in einem Netz ohne feste Fläche nur Kacheln dazukamen oder gingen. Alle anderen Nummern bleiben
     pub grown: u32,
 }
 
@@ -86,7 +76,6 @@ impl Mesh {
         self.rejoin((0..self.slots.len()).collect());
         self.version += 1;
     }
-    /// Fertige Kacheln einsetzen. Alles außerhalb des Rechtecks fällt weg.
     pub fn set(&mut self, tiles: Vec<Arc<Tile>>) {
         let mut at = vec![];
         let mut new = self.frame().is_none();
@@ -103,11 +92,9 @@ impl Mesh {
             self.version += 1;
         }
     }
-    /// Plätze dieser Kacheln, ihrer Nachbarn und derer, aus denen ein Sprung der Szene zu ihnen führt
     pub(crate) fn beside(&self, tiles: &[(i32, i32)]) -> Vec<usize> {
         let around = |at: (i32, i32)| (-1..=1).flat_map(move |x| (-1..=1).map(move |z| (at.0 + x, at.1 + z)));
         let mut near: Vec<_> = tiles.iter().flat_map(|t| around(*t)).collect();
-        // Ein Sprung der Szene kommt vielleicht von weit her: Sein Ziel hat jetzt andere Nummern
         for j in &self.given {
             if near.contains(&self.at(j.to)) {
                 near.extend(around(self.at(j.from)));
@@ -135,7 +122,6 @@ impl Mesh {
         }
         self.parts = self.connect();
     }
-    /// Übergänge in die vier Nachbarkacheln: Kanten auf derselben Linie, die sich überdecken
     fn gates(&self, slot: usize) -> Vec<Gate> {
         const STEP: [(i32, i32); 4] = [(-1, 0), (0, 1), (1, 0), (0, -1)];
         let Some(t) = &self.slots[slot].tile else { return vec![] };
@@ -186,7 +172,6 @@ impl Mesh {
         let t = self.slots.get(s)?.tile.as_deref()?;
         Some((t, t.polys.get(p)?))
     }
-    /// Gibt es dieses Vieleck noch?
     pub fn has(&self, r: Ref) -> bool {
         self.get(r).is_some()
     }
@@ -196,14 +181,12 @@ impl Mesh {
     pub fn center(&self, r: Ref) -> Vec3 {
         self.get(r).map_or(Vec3::ZERO, |(_, p)| p.mid)
     }
-    /// Durchgehende Nummern von Vieleck und Insel
     pub(crate) fn number(&self, r: Ref) -> usize {
         self.slots[split(r).0].first as usize + split(r).1
     }
     pub(crate) fn isle(&self, r: Ref) -> usize {
         self.get(r).map_or(0, |(_, p)| self.slots[split(r).0].isle as usize + p.island as usize)
     }
-    /// Alle Wege aus einem Vieleck zu Fuß: Ziel, Kante, Durchgang
     pub(crate) fn exits(&self, r: Ref, mut f: impl FnMut(Ref, usize, Vec3, Vec3)) {
         let (s, i) = split(r);
         let Some((t, p)) = self.get(r) else { return };
@@ -227,11 +210,9 @@ impl Mesh {
         let n = h[from..].iter().take_while(|h| h.jump.poly as usize == i).count();
         &h[from..from + n]
     }
-    /// Liegt der Ort noch auf seinem Vieleck? Nach einem Umbau muss man neu suchen.
     pub fn valid(&self, s: Spot) -> bool {
         self.get(s.poly).is_some_and(|(t, q)| t.depth(q, s.at) > -0.02 && (t.plane(q, s.at) - s.at.y).abs() < 1.5)
     }
-    /// Kanten, an denen es nicht weitergeht, im Umkreis `reach` um den Ort. Das Freie liegt links von a → b.
     pub fn walls(&self, s: Spot, reach: f32, out: &mut Vec<(Vec3, Vec3)>) {
         out.clear();
         let mut seen = vec![s.poly];
@@ -261,7 +242,6 @@ impl Mesh {
             }
         }
     }
-    /// Kanten einer Kachel, hinter denen es nicht weitergeht, dazu die Mitte ihres Vielecks
     pub fn shut(&self, slot: usize) -> Vec<(Vec3, Vec3, Vec3)> {
         let Some(t) = self.tile(slot) else { return vec![] };
         let all = t.edges().filter(|e| e.2 == SHUT);
@@ -272,7 +252,6 @@ impl Mesh {
     pub fn bytes(&self) -> usize {
         self.slots.iter().filter_map(|s| s.tile.as_ref()).map(|t| t.bytes()).sum()
     }
-    /// Alle Kanten als Strecken, für die Anzeige: a, b, Fläche, Wand?
     pub fn lines(&self, at: Vec3, reach: f32) -> Vec<(Vec3, Vec3, u8, bool)> {
         let mut out = vec![];
         for t in self.slots.iter().filter_map(|s| s.tile.as_ref()) {
@@ -286,7 +265,6 @@ impl Mesh {
         }
         out
     }
-    /// Alle Sprünge: Art, Anfang, Ende
     pub fn jumps(&self) -> impl Iterator<Item = &Jump> {
         self.slots.iter().flat_map(|s| s.hops.iter().map(|h| &h.jump))
     }

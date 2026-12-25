@@ -1,11 +1,8 @@
-//! Weitere Wirbel und Verdrehknochen: Ohne sie knickt der Rücken an einer Stelle, und der Unterarm wird am Handgelenk
-//! zum Bonbonpapier.
 use super::{Helper, Way};
 use crate::anim::rig::Rig;
 use glam::{Quat, Vec3};
 use std::f32::consts::{PI, TAU};
 
-/// Drehung von `q` um `axis`, −π..π
 pub(in crate::anim) fn angle(q: Quat, axis: Vec3) -> f32 {
     let a = 2.0 * Vec3::new(q.x, q.y, q.z).dot(axis).atan2(q.w);
     let a = if a > PI {
@@ -15,10 +12,8 @@ pub(in crate::anim) fn angle(q: Quat, axis: Vec3) -> f32 {
     } else {
         a
     };
-    // Weiter dreht sich kein Glied. Dahinter wäre auch nicht klar, in welche Richtung
     a.clamp(-1.9, 1.9)
 }
-/// Alle Knochen über `b`, der nächste zuerst
 pub(super) fn above(r: &Rig, b: usize) -> impl Iterator<Item = usize> + '_ {
     std::iter::successors(usize::try_from(r.parent[b]).ok(), |p| usize::try_from(r.parent[*p]).ok())
 }
@@ -27,7 +22,6 @@ pub(super) fn find(r: &Rig) -> Vec<Helper> {
     let mut out = vec![];
     for w in r.spine.windows(2) {
         let mut path: Vec<usize> = above(r, w[1]).take_while(|b| *b != w[0]).collect();
-        // Hängen die beiden gar nicht aneinander?
         if path.last().is_some_and(|b| r.parent[*b] < 0) {
             continue;
         }
@@ -44,7 +38,6 @@ pub(super) fn find(r: &Rig) -> Vec<Helper> {
     }
     out
 }
-/// Liegt der Knochen in einem Arm oder Bein auf der Achse des Gliedes `limb`, oder heißt er nach seiner Aufgabe?
 fn in_limb(r: &Rig, bone: usize, limb: usize) -> Option<Way> {
     let all = (0..2).flat_map(|k| [(&r.arm[k], r.clav[k]), (&r.leg[k], r.spine[0])]);
     let (l, up) = all.into_iter().find(|(l, _)| l.a == limb || l.b == limb)?;
@@ -65,7 +58,6 @@ fn in_limb(r: &Rig, bone: usize, limb: usize) -> Option<Way> {
     Some(if upper {
         Way::Against { limb, up, axis, t: 1.0 - t }
     } else {
-        // Sitzt er am Ellenbogen, bewegt er trotzdem die Haut vor dem Handgelenk
         Way::Along { limb, end, axis, t: if t < 0.15 { 0.5 } else { t } }
     })
 }

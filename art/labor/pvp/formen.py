@@ -1,5 +1,3 @@
-"""Formen für Waffen: gedreht, gestanzt mit gebrochenen Kanten, gezogen. Lauf nach −z, oben y, rechts x"""
-
 import numpy as np
 
 from bauklotz import Bau
@@ -14,7 +12,6 @@ def farbe(n, kante=0.0, var=0.45):
 
 
 def ohren(p):
-    """Dreiecke eines einfachen Vielecks (n, 2), gegen den Uhrzeiger"""
     i, t = list(range(len(p))), []
     kreuz = lambda a, b, c: (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0])
     while len(i) > 3:
@@ -26,7 +23,7 @@ def ohren(p):
             innen = [
                 j for j in i if j not in (a, b, c)
                 and kreuz(p[a], p[b], p[j]) >= 0 and kreuz(p[b], p[c], p[j]) >= 0 and kreuz(p[c], p[a], p[j]) >= 0
-            ]  # fmt: skip
+            ]
             if not innen:
                 t.append((a, b, c))
                 i.pop(k)
@@ -43,7 +40,6 @@ def flaeche(p):
 
 
 def rund(p, r, n=5):
-    """Ecken eines Vielecks abrunden. r: eine Zahl oder je Ecke eine"""
     p = np.asarray(p, float)
     r = np.broadcast_to(r, len(p))
     out = []
@@ -63,7 +59,6 @@ def rund(p, r, n=5):
 
 class Waffe(Bau):
     def dreh(s, stoff, profil, um=(0, 0), n=28, var=0.45, R=None, zu=None):
-        """profil: (z, Radius) von hinten nach vorn. um: Lage der Achse (x, y)"""
         q = np.asarray(profil, float)
         d = np.diff(q, axis=0)
         nr = np.stack([d[:, 1], -d[:, 0]], 1)
@@ -84,7 +79,6 @@ class Waffe(Bau):
             i = np.arange(n) + o
             T += [np.stack([i, i + 1, i + n + 2], 1), np.stack([i, i + n + 2, i + n + 1], 1)]
         P, N, T = np.concatenate(P), np.concatenate(N), np.concatenate(T)
-        # d läuft nach −z: nach außen zeigt, was sich von der Achse entfernt
         aus = (N[:, 0] * (P[:, 0] - um[0]) + N[:, 1] * (P[:, 1] - um[1])).sum() < 0
         N = -N if aus else N
         s._dazu(stoff, P, N, T, var, R, zu)
@@ -102,7 +96,6 @@ class Waffe(Bau):
         s.netz(stoff, P, N, T, farbe(len(P), kante, var), uv)
 
     def stanze(s, stoff, umriss, x0, x1, fase=0.0012, var=0.45, R=None, zu=None):
-        """Vieleck aus (z, y) auf die Dicke x0 bis x1, Kanten gebrochen"""
         p = np.asarray(umriss, float)
         if flaeche(p) < 0:
             p = p[::-1]
@@ -142,7 +135,6 @@ class Waffe(Bau):
         s._dazu(stoff, np.concatenate(P), np.concatenate(N), np.concatenate(T), var, R, zu)
 
     def zug(s, stoff, schnitte, n=36, var=0.45, R=None, zu=None):
-        """Schnitte (z, y, halb breit, halb hoch, Potenz): Schäfte und Griffe. Weich dazwischen"""
         q = np.asarray(schnitte, float)
         u = np.linspace(0, len(q) - 1, (len(q) - 1) * 6 + 1)
         i = np.clip(u.astype(int), 0, len(q) - 2)
@@ -179,7 +171,6 @@ class Waffe(Bau):
             s._dazu(stoff, r, nn, T, var, R, zu)
 
     def band(s, stoff, pfad, breit, dick, fase=0.0008, var=0.45):
-        """Blechstreifen in der Ebene x = 0 entlang (z, y): Abzugsbügel"""
         p = np.asarray(pfad, float)
         d = np.gradient(p, axis=0)
         d /= np.linalg.norm(d, axis=1, keepdims=True)
@@ -187,7 +178,6 @@ class Waffe(Bau):
         s.stanze(stoff, np.concatenate([p + n, (p - n)[::-1]]), -breit / 2, breit / 2, fase, var)
 
     def wickel(s, stoff, z0, z1, um, r, gang=0.017, dick=0.0016):
-        """Band, schräg um einen Griff gewickelt"""
         k = int(abs(z1 - z0) / gang)
         for i in range(k):
             a, b = z0 + (z1 - z0) * i / k, z0 + (z1 - z0) * (i + 1.12) / k

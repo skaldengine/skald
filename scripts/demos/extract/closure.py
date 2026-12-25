@@ -1,19 +1,15 @@
-"""Which files of art/ a set of generators needs: follows the imports. A generator x is x.py, the folder x/ or both."""
-
 import ast
 import subprocess
 from pathlib import Path
 
 
 def tracked(root, *where):
-    """Dateien, die git kennt, samt neuen, die noch nicht übernommen sind"""
     a = ["git", "ls-files", "-co", "--exclude-standard", "--", *where]
     out = subprocess.run(a, cwd=root, check=True, capture_output=True, encoding="utf8").stdout
     return sorted({f for f in out.splitlines() if (Path(root) / f).is_file()})
 
 
 def modules(files):
-    """Name -> Dateien, nur was in art/ ganz oben liegt"""
     out = {}
     for f in files:
         p = f.split("/")
@@ -31,7 +27,6 @@ def imports(text):
 
 
 def closure(root, start):
-    """Dateien aller Generatoren in start und von allem, was sie einbinden, und die Namen der Mitgekommenen"""
     known = modules(tracked(root, "art"))
     if missing := [s for s in start if s not in known]:
         raise SystemExit(f"plan.toml names generators that do not exist in art/: {', '.join(missing)}")

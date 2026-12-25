@@ -1,16 +1,12 @@
--- Aufgaben aus quests/*.toml. Bedingungen werden von selbst geprüft, der Stand steht in store.quests:
--- { [id] = { state = "active" | "done" | "failed", steps = { [schritt] = "active" | "done" }, time = sekunden } }
 local logic = require("skald/logic")
 local save = require("skald/save")
--- marks: Zeiger aus skald/hud, way: Wegpunkt aus skald/map. Hier, damit Karte und Kompass dieselben zeigen
 local Q = { followed = store._follow, toasts = {}, marks = {}, way = nil }
-local list = {} -- id → Beschreibung
+local list = {}
 for _, id in _story("quest") do
     list[id] = _story("quest", id)
 end
 Q.list = list
 local state = store.quests or {}
--- Ein Spielstand kann Aufgaben kennen, die es nicht mehr gibt
 if Q.followed and not list[Q.followed] then Q.followed = nil end
 
 local function put() store.quests = state end
@@ -32,7 +28,6 @@ function Q.text(id, s)
     end
     error("quest '" .. id .. "' has no step '" .. s .. "'", 2)
 end
--- "none", "active", "done", "failed"
 function Q.state(id, s)
     need(id)
     local q = state[id]
@@ -48,7 +43,6 @@ local function index(q, s)
 end
 local function open(id, i)
     local q = list[id]
-    -- Schritte, die zusammen beginnen
     repeat
         local d = q.step[i]
         if not state[id].steps[d.id] then
@@ -93,7 +87,6 @@ function Q.finish(id)
     if Q.state(id) == "none" then Q.begin(id) end
     if Q.state(id) == "active" then close(id, "done") end
 end
--- Einen Schritt melden, der keine Bedingung hat
 function Q.finish_step(id, s)
     if Q.state(id) ~= "active" or Q.state(id, s) == "done" then return false end
     local q = need(id)
@@ -103,10 +96,8 @@ function Q.finish_step(id, s)
     put()
     if d.run then logic.run(d.run, where(id, s)) end
     emit("quest_step", { id = id, step = s, text = Q.text(id, s), state = "done" })
-    -- Was der Schritt auslöst, kann die Aufgabe schon beendet haben
     if Q.state(id) ~= "active" then return true end
     if d.optional then return true end
-    -- Weiter, sobald alles Nötige dieser Gruppe erledigt ist
     local n = nil
     if d.next then
         n = d.next
@@ -142,14 +133,12 @@ function Q.finish_step(id, s)
     end
     return true
 end
--- Stand eines Schritts: 2, 3 bei „2 von 3“
 function Q.count(id, s)
     local _, d = index(need(id), s)
     if not d or not d.count then return nil end
     local v = logic.value(d.count, where(id, s))
     return if d.of then math.min(v, d.of) else v, d.of
 end
--- Offene Schritte einer Aufgabe: { id, text, count, of, optional, hint, mark }
 function Q.steps(id)
     local out = {}
     local q = need(id)
@@ -173,7 +162,6 @@ function Q.steps(id)
     end
     return out
 end
--- Tagebuch: aktive zuerst, die Hauptgeschichte oben
 function Q.journal()
     local out = {}
     for id, q in state do
@@ -208,7 +196,6 @@ function Q.journal()
     end)
     return out
 end
--- Wohin die verfolgte Aufgabe zeigt: Liste von Orten
 local function places(m, out)
     if type(m) == "string" then
         local e = world:find(m)
@@ -242,7 +229,6 @@ logic.add("step", function(id, s) return Q.state(id, s) end)
 logic.add("done", function(id, s) return Q.state(id, s) == "done" end)
 logic.add("fail_quest", Q.fail)
 
--- Bedingungen: reihum einige je Bild, bei einer geänderten Tatsache sofort alle
 local ids, turn, all = _story("quest"), 0, true
 table.sort(ids)
 on("fact", function() all = true end)

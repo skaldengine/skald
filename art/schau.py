@@ -1,7 +1,3 @@
-"""Modelle einzeln begutachten: python art/schau.py haus1 stand0 …   schreibt die Szene `schau` (Modelle nebeneinander
-auf einer Schneefläche).
-Danach: skald --game weltenflug dev --headless --scene schau, skald look --at stand0"""
-
 import os, sys, json, struct, numpy as np
 import skraw
 from sdf import noise

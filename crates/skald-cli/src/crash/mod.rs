@@ -1,7 +1,3 @@
-//! Nach einem Absturz: ein Ordner mit dem Grund, den letzten Meldungen, der Aufzeichnung bis dahin und unter Windows
-//! einem Speicherabbild. Nichts davon verlässt den Rechner von selbst.
-//!
-//! Die Aufzeichnung läuft immer mit (`trail.rs`), denn wer abstürzt, kann nichts mehr zusammensuchen.
 #[cfg(windows)]
 mod dump;
 mod trail;
@@ -18,14 +14,11 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-/// So viele Ordner bleiben
 const KEEP: usize = 10;
 static DIR: OnceLock<PathBuf> = OnceLock::new();
-/// Karte und Treiber, sobald sie bekannt sind
 static CARD: Mutex<String> = Mutex::new(String::new());
 static DONE: AtomicBool = AtomicBool::new(false);
 
-/// Ab jetzt hinterlässt jeder Absturz einen Ordner in `dir`.
 pub fn watch(dir: &Path) {
     if DIR.set(dir.into()).is_err() {
         return;
@@ -45,7 +38,6 @@ pub fn card(text: String) {
         *c = text;
     }
 }
-/// Den Ordner anlegen, je Lauf nur einmal: Dem ersten Fehler folgen oft weitere.
 pub fn record(why: &str) -> Option<PathBuf> {
     let root = DIR.get()?;
     if DONE.swap(true, Relaxed) {
@@ -53,7 +45,6 @@ pub fn record(why: &str) -> Option<PathBuf> {
     }
     let dir = root.join(name(SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())));
     std::fs::create_dir_all(&dir).ok()?;
-    // `try_lock`: Der Absturz kann mitten in einer Meldung geschehen sein
     let card = CARD.try_lock().map(|c| c.clone()).unwrap_or_default();
     let text = format!("Skald {}\n{card}\n\n{why}\n\nLast messages\n{}", env!("CARGO_PKG_VERSION"), logger::last());
     std::fs::write(dir.join("crash.txt"), text).ok()?;
@@ -67,10 +58,8 @@ pub fn record(why: &str) -> Option<PathBuf> {
     }
     Some(dir)
 }
-/// Ein Fehler, der das Spiel beendet hat. Nur was von der Karte kommt, zählt als Absturz
 pub fn failed(e: &anyhow::Error) {
     let text = format!("{e:#}");
-    // Der Satz mit „stopped working“ kommt aus `Gpu::told`, der mit „fit“ vom Anlegen von Puffern und Bildern
     let signs = [
         "DEVICE_LOST",
         "device has been lost",
@@ -83,7 +72,6 @@ pub fn failed(e: &anyhow::Error) {
         record(&format!("The graphics card stopped answering: {text}"));
     }
 }
-/// Alle Ordner, der älteste zuerst
 pub fn folders(root: &Path) -> Vec<PathBuf> {
     let all = std::fs::read_dir(root).into_iter().flatten().flatten().map(|e| e.path());
     let mut v: Vec<_> = all.filter(|p| p.join("crash.txt").exists()).collect();
@@ -91,10 +79,8 @@ pub fn folders(root: &Path) -> Vec<PathBuf> {
     v
 }
 
-/// Zeitpunkt in Weltzeit als Name, sortierbar: 2026-12-23_08-05-09
 fn name(secs: u64) -> String {
     let (days, s) = ((secs / 86400) as i64, secs % 86400);
-    // Tage seit 1970 in Jahr, Monat, Tag (Howard Hinnant, „civil_from_days“)
     let z = days + 719_468;
     let era = z.div_euclid(146_097);
     let doe = z.rem_euclid(146_097);

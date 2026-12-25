@@ -1,5 +1,3 @@
-"""Banner, Gebetsfahnen, Glocken, Ampeln und Lotoslichter"""
-
 import numpy as np
 
 from hoehle_form import WASSER, hohl
@@ -8,8 +6,6 @@ from .buch import WARM, strahl
 
 
 def behang(r, ding):
-    """Banner, Gebetsfahnen und Glocken"""
-    # ---------------------------------------------------------------- Banner, Fahnen, Glocken
     for x, z, w, m, g in (
         (-8.8, -33.5, 180, 0, 1.5),
         (8.8, -33.5, 180, 0, 1.5),
@@ -61,7 +57,6 @@ def behang(r, ding):
 
 
 def ampeln(r, ding, licht):
-    """Ampeln in allen Höhen und Lotoslichter auf dem schwarzen Wasser"""
     N = 74
     a = r.uniform(0, 2 * np.pi, N)
     R = r.uniform(21.5, 36, N)
