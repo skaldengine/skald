@@ -78,7 +78,7 @@ fn every_message_says_what_to_do() {
         ("x:add('bad', { at = 'never' })", &["bad.at is 'never'", "tick, start, wait"]),
         ("x:drop('good') x:add('good', { n = 'two' })", &["good.n has to be a number, not a text"]),
         ("x:drop('good') x:add('good', 5)", &["good has to be a table with its values, or true, not a number"]),
-        ("world:spawn({ name = 'y', gud = {} })", &["there is no key and no component 'gud'", "did you mean"]),
+        ("world:spawn({ name = 'y', goood = {} })", &["there is no key and no component 'goood'", "did you mean"]),
         ("world:spawn({ name = 'y', good = { m = 1 } })", &["y: good:", "no key 'm'"]),
         ("world:spawn({ name = 'y', mass = 5 })", &["body = { mass = 20 }"]),
         ("world:spawn({ name = 'y', parent = 'x' })", &["parent has to be an object, not a string"]),

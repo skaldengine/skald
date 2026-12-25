@@ -12,7 +12,7 @@ use crate::{
     world::{Goto, Seam, World},
 };
 use glam::Vec3;
-use mlua::{BorrowedStr, Lua, LuaSerdeExt, Table, UserData, UserDataFields, UserDataMethods, Value};
+use mlua::{AnyUserData, BorrowedStr, Lua, LuaSerdeExt, Table, UserData, UserDataFields, UserDataMethods, Value};
 use serde::Deserialize;
 
 pub(super) fn register(lua: &Lua) -> R<()> {
@@ -127,7 +127,7 @@ fn things<M: UserDataMethods<WorldU>>(m: &mut M) {
         })?;
         ids.into_iter().map(|i| handle(lua, i)).collect::<R<Vec<_>>>()
     });
-    m.add_method("spawn", |lua, _, t: Table| object::spawn(lua, t));
+    m.add_function("spawn", |lua, (_, t): (AnyUserData, Table)| object::spawn(lua, t));
     m.add_method("components", |lua, _, name: String| component::call::<Table>(lua, "every", name));
 }
 fn places<M: UserDataMethods<WorldU>>(m: &mut M) {

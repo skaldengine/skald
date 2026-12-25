@@ -91,7 +91,8 @@ fn said() -> BTreeMap<(&'static str, &'static str), &'static str> {
 fn engine(name: &str, all: &Members, own: &[(String, String)]) -> String {
     let said = said();
     let mut out = format!("declare extern type {name} with\n");
-    for (field, known) in &all.fields {
+    let is_call = |name: &String| all.calls.contains_key(name) && all.fields.get(name).is_none_or(|f| f.read.is_none());
+    for (field, known) in all.fields.iter().filter(|f| !is_call(f.0)) {
         let line = match said.get(&(name, field.as_str())) {
             Some(rest) if known.write.is_none() => format!("read {field}{rest}"),
             Some(rest) => format!("{field}{rest}"),
@@ -99,9 +100,9 @@ fn engine(name: &str, all: &Members, own: &[(String, String)]) -> String {
         };
         let _ = writeln!(out, "    {line}");
     }
-    for (call, known) in all.calls.iter().filter(|c| !all.fields.contains_key(c.0)) {
+    for (call, known) in all.calls.iter().filter(|c| is_call(c.0)) {
         if name == "Object" && matches!(call.as_str(), "get" | "add") {
-            let _ = writeln!(out, "    {call}: {}", reached(call, own));
+            out += &reached(call, own);
             continue;
         }
         let known = said.get(&(name, call.as_str())).copied().unwrap_or(known);
@@ -115,9 +116,9 @@ fn engine(name: &str, all: &Members, own: &[(String, String)]) -> String {
 }
 fn reached(call: &str, own: &[(String, String)]) -> String {
     let (more, may) = if call == "add" { (", values: any?", "") } else { ("", "?") };
-    let one = |(word, kind): &(String, String)| format!("((self: Object, name: \"{word}\"{more}) -> {kind}{may})");
-    let last = format!("((self: Object, name: string{more}) -> any)");
-    own.iter().map(one).chain([last]).collect::<Vec<_>>().join("\n        & ")
+    let one =
+        |(word, kind): &(String, String)| format!("    function {call}(self, name: \"{word}\"{more}): {kind}{may}\n");
+    own.iter().map(one).collect::<String>() + &format!("    function {call}(self, name: string{more}): any\n")
 }
 fn told() -> BTreeSet<&'static str> {
     let name = |line: &'static str| {

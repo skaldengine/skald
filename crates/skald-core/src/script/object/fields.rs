@@ -11,13 +11,20 @@ use crate::script::{
     error::{bad, err},
 };
 use crate::world::World;
-use mlua::{Lua, MultiValue, Table, UserDataFields, UserDataMethods, Value};
+use mlua::{AnyUserData, FromLuaMulti, IntoLuaMulti, Lua, MultiValue, Table, UserDataFields, UserDataMethods, Value};
 
 pub(in crate::script) fn alive<T>(lua: &Lua, e: &Ent, what: &str, f: impl FnOnce(&mut World) -> R<T>) -> R<T> {
     attempt(lua, |w| match w.get(e.0).is_some() {
         true => f(w),
         false => bad(format!("'{what}' cannot be used: this object no longer exists")),
     })
+}
+fn free<A: FromLuaMulti, B: IntoLuaMulti>(
+    m: &mut impl UserDataMethods<Ent>,
+    name: &str,
+    f: impl Fn(&Lua, Ent, A) -> R<B> + 'static,
+) {
+    m.add_function(name, move |lua, (e, more): (Ent, A)| f(lua, e, more));
 }
 fn said(e: anyhow::Error, id: u32, w: &World) -> mlua::Error {
     err(e.context(w.said(id)))
@@ -41,13 +48,15 @@ pub(in crate::script) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
     f.add_field_method_get("parent", |lua, e| {
         with(lua, |w| w.tree.parent(e.0))?.map_or(Ok(Value::Nil), |up| handle(lua, up))
     });
-    f.add_field_method_set("parent", |lua, e, up: Option<Ent>| {
-        alive(lua, e, "parent", |w| w.hang_at(e.0, up.map(|up| up.0), None, None).map_err(|x| said(x, e.0, w)))?;
+    f.add_field_function_set("parent", |lua, own: AnyUserData, up: Option<Ent>| {
+        let e = *own.borrow::<Ent>()?;
+        alive(lua, &e, "parent", |w| w.hang_at(e.0, up.map(|up| up.0), None, None).map_err(|x| said(x, e.0, w)))?;
         component::switched(lua, e.0)
     });
     f.add_field_method_get("active", |lua, e| with(lua, |w| w.get(e.0).is_some() && w.tree.link(e.0).active));
-    f.add_field_method_set("active", |lua, e, on: bool| {
-        alive(lua, e, "active", |w| component::switch(w, e.0, on).map_err(|x| said(x, e.0, w)))?;
+    f.add_field_function_set("active", |lua, own: AnyUserData, on: bool| {
+        let e = *own.borrow::<Ent>()?;
+        alive(lua, &e, "active", |w| component::switch(w, e.0, on).map_err(|x| said(x, e.0, w)))?;
         component::switched(lua, e.0)
     });
     f.add_field_method_get("local_pos", |lua, e| with(lua, |w| V3(w.local_place(e.0).pos)));
@@ -85,7 +94,7 @@ pub(in crate::script) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
 }
 
 pub(in crate::script) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
-    m.add_method("remove", |lua, e, ()| component::remove(lua, e.0));
+    free(m, "remove", |lua, e, ()| component::remove(lua, e.0));
     m.add_method("find", |lua, e, path: String| {
         let found = with(lua, |w| match path.strip_prefix('/') {
             Some(_) => w.find_path(&path),
@@ -93,8 +102,8 @@ pub(in crate::script) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
         })?;
         found.map_or(Ok(Value::Nil), |id| handle(lua, id))
     });
-    m.add_method("hang", |lua, e, (up, pos, turn, bone): (Option<Ent>, Option<V3>, Option<V3>, Option<String>)| {
-        alive(lua, e, "hang", |w| {
+    free(m, "hang", |lua, e, (up, pos, turn, bone): (Option<Ent>, Option<V3>, Option<V3>, Option<String>)| {
+        alive(lua, &e, "hang", |w| {
             let place = pos.map(|p| at(p.0, turn.map(|t| t.0), Some(w.local_place(e.0).scale.x)));
             w.hang_at(e.0, up.map(|up| up.0), place, bone.as_deref()).map_err(|x| said(x, e.0, w))
         })?;
@@ -108,15 +117,15 @@ pub(in crate::script) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
             }
         })
     });
-    m.add_method("copy", |lua, e, changes: Option<Table>| copy::copy(lua, e.0, changes));
-    m.add_method("get", |lua, e, name: String| component::call::<Value>(lua, "get", (handle(lua, e.0)?, name)));
-    m.add_method("add", |lua, e, (name, values): (String, Value)| {
-        alive(lua, e, "add", |_| Ok(()))?;
+    free(m, "copy", |lua, e, changes: Option<Table>| copy::copy(lua, e.0, changes));
+    free(m, "get", |lua, e, name: String| component::call::<Value>(lua, "get", (handle(lua, e.0)?, name)));
+    free(m, "add", |lua, e, (name, values): (String, Value)| {
+        alive(lua, &e, "add", |_| Ok(()))?;
         component::call::<Value>(lua, "add", (handle(lua, e.0)?, name, values))
     });
-    m.add_method("drop", |lua, e, name: String| component::call::<bool>(lua, "drop", (handle(lua, e.0)?, name)));
-    m.add_method("send", |lua, e, (what, more): (String, MultiValue)| component::send(lua, vec![e.0], what, more));
-    m.add_method("send_down", |lua, e, (what, more): (String, MultiValue)| {
+    free(m, "drop", |lua, e, name: String| component::call::<bool>(lua, "drop", (handle(lua, e.0)?, name)));
+    free(m, "send", |lua, e, (what, more): (String, MultiValue)| component::send(lua, vec![e.0], what, more));
+    free(m, "send_down", |lua, e, (what, more): (String, MultiValue)| {
         let all = with(lua, |w| w.tree.stretch(e.0))?;
         component::send(lua, all, what, more)
     });

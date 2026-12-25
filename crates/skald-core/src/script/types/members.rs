@@ -33,6 +33,13 @@ impl Members {
         self.open |= name.into() == "__index";
     }
 }
+fn after_self<'a, T>(given: &'a str) -> &'a str {
+    let inner = given.strip_prefix('(').and_then(|r| r.strip_suffix(')')).and_then(|r| r.split_once(", "));
+    match inner {
+        Some((one, rest)) if one == type_name::<T>() || one.ends_with("::AnyUserData") => rest,
+        _ => given,
+    }
+}
 impl Field {
     pub fn line(&self, name: &str) -> String {
         let known = |kind: &&String| *kind != "any";
@@ -68,10 +75,10 @@ impl<T> UserDataMethods<T> for Members {
         self.call(name, type_name::<A>(), type_name::<R>());
     }
     fn add_function<F, A: FromLuaMulti, R: IntoLuaMulti>(&mut self, name: impl Into<String>, _: F) {
-        self.call(name, type_name::<A>(), type_name::<R>());
+        self.call(name, after_self::<T>(type_name::<A>()), type_name::<R>());
     }
     fn add_function_mut<F, A: FromLuaMulti, R: IntoLuaMulti>(&mut self, name: impl Into<String>, _: F) {
-        self.call(name, type_name::<A>(), type_name::<R>());
+        self.call(name, after_self::<T>(type_name::<A>()), type_name::<R>());
     }
     fn add_meta_method<M, A: FromLuaMulti, R: IntoLuaMulti>(&mut self, name: impl Into<String>, _: M) {
         self.meta(name);

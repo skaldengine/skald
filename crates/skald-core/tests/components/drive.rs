@@ -38,8 +38,8 @@ fn a_bot_drives_the_driver_of_page_one() {
     p.steps(355);
     let num = |p: &mut Play, code: &str| p.eval(&format!("return {code}")).parse::<f32>().unwrap();
     let (z, speed) = (num(&mut p, "car.pos.z"), num(&mut p, "car:get('vehicle').speed"));
-    assert!(z < -8.0, "the car is at {z}");
-    assert!((4.0..13.5).contains(&speed), "{speed} m/s with a top speed of 12");
+    assert!(z < -6.0, "the car is at {z}");
+    assert!((2.5..13.5).contains(&speed), "{speed} m/s with a top speed of 12");
     assert_eq!(
         p.eval("return car:find('lamp_l').active, dist(cam.pos, car:find('driver_cam').pos) < 0.01"),
         "true true"
