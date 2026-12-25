@@ -38,10 +38,10 @@ pub(crate) enum From {
     GitHub,
 }
 
-struct Planned {
-    index: usize,
-    name: String,
-    size: u64,
+pub(crate) struct Planned {
+    pub index: usize,
+    pub name: String,
+    pub size: u64,
 }
 
 pub(crate) fn limit(archive: u64) -> u64 {
@@ -111,7 +111,7 @@ impl Order<'_> {
         }
         Ok(plan)
     }
-    fn write(&self, from: &mut dyn Read, file: &Planned, done: &mut u64, total: u64) -> Result<()> {
+    pub(crate) fn write(&self, from: &mut dyn Read, file: &Planned, done: &mut u64, total: u64) -> Result<()> {
         let path = files::within(self.to, &file.name).map_err(|e| refused(&file.name, &clean(e)))?;
         folder_of(&path)?;
         let mut to = (self.open)(&path, Mode::New).at(&path)?;

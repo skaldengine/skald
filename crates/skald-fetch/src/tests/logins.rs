@@ -114,6 +114,7 @@ fn a_login_is_in_no_message_no_log_and_no_file() {
     let mut ask = || {
         let answer = bench.loader().list(&registry);
         said += &format!("\n{answer:?} {}", answer.as_ref().err().map(ToString::to_string).unwrap_or_default());
+        assert!(bench.place.files().iter().all(|f| !String::from_utf8_lossy(&f.1).contains(SECRET)));
     };
     ask();
     for status in [401, 403, 500, 418] {
@@ -135,7 +136,7 @@ fn a_login_is_in_no_message_no_log_and_no_file() {
     assert!(!said.contains(SECRET), "{said}");
     let log = LOG.lock().unwrap();
     assert!(log.contains("ureq") && !log.contains(SECRET), "{log}");
-    assert!(bench.place.files().iter().all(|f| !String::from_utf8_lossy(&f.1).contains(SECRET)));
+    assert!(!bench.place.files().is_empty());
 }
 
 #[test]

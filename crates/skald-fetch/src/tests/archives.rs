@@ -6,9 +6,9 @@ use super::{
 };
 use crate::{
     Code, Result, allowed, disk,
-    unpack::{self, From, Order},
+    unpack::{self, From, Order, Planned},
 };
-use std::fs;
+use std::{fs, path::Path};
 
 fn unpack(place: &Place, items: &[Item], most: u64, from: From) -> Result<()> {
     let file = place.0.join("a.zip");
@@ -118,6 +118,23 @@ fn a_file_that_is_larger_than_it_says_is_refused() {
     let (code, text) = failed(unpack(&place, &[Item::new("a.txt", vec![7; 5000]).claims(10)], 1000, From::List));
     assert_eq!(code, Code::Archive, "{text}");
     assert!(place.files().iter().all(|f| f.0 == "a.zip" || f.1.is_empty()));
+}
+
+#[test]
+fn unpacking_stops_at_the_size_that_was_planned() {
+    let place = Place::new("planned");
+    let order = |to: &Path| {
+        let order = Order { archive: to, to, most: 1000, from: From::List, open: disk::open, watch: &calm };
+        [("more.txt", 10), ("less.txt", 9000), ("same.txt", 5000)].map(|(name, size)| {
+            let file = Planned { index: 0, name: name.into(), size };
+            order.write(&mut &[7; 5000][..], &file, &mut 0, size)
+        })
+    };
+    let [more, less, same] = order(&place.0);
+    assert!(failed(more).1.contains("larger than the archive says"));
+    assert!(failed(less).1.contains("smaller than the archive says"));
+    same.unwrap();
+    assert!(place.files().iter().any(|f| f.0 == "more.txt" && f.1.is_empty()));
 }
 
 #[test]
