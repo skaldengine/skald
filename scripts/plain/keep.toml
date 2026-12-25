@@ -9,6 +9,8 @@ comments = [
     "crates/skald-editor/src/shaders/**/*.slang",
     "crates/skald-editor/src/shaders/**/*.toml",
     "crates/skald-server/service/**",
+    "crates/*/tests/*.toml",
+    "crates/*/tests/*.luau",
     "tests/lab/**",
 ]
 german = [
