@@ -22,7 +22,8 @@ pub fn measured(folder: &Folder, models: &[String]) -> Result<BTreeMap<String, [
     Ok(models.iter().filter_map(one).collect())
 }
 pub fn falls(folder: &Folder, scene: &str, all: &[Standing]) -> Result<Map<String, Value>> {
-    let a = Assets::open(&folder.root, &name_of(folder))?;
+    let mut a = Assets::open(&folder.root, &name_of(folder))?;
+    a.load_infos(&a.needs_of(scene)?.models)?;
     let w = Game::world(&a, scene)?;
     let thing = |s: &Standing| -> Result<Thing> {
         let e = stands(&w, s).with_context(|| format!("'{}' is not in the scene when it is loaded", s.path))?;
