@@ -28,7 +28,7 @@ pub struct CardInfo {
 }
 
 pub fn cards() -> Result<Vec<CardInfo>> {
-    let (_entry, instance, _) = instance::open(None, false, &[])?;
+    let (_entry, instance, _) = instance::open(instance::load()?, None, false, &[])?;
     let all = unsafe { instance.enumerate_physical_devices()? };
     // Ein Name, den hier niemand trägt, soll auffallen
     asked(&instance)?;

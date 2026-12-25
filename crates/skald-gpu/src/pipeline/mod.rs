@@ -7,6 +7,7 @@ mod make;
 mod own;
 mod rays;
 mod shader;
+mod stand_in;
 #[cfg(test)]
 mod tests;
 
