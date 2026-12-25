@@ -15,6 +15,7 @@ local function learn()
             if other and not other:find("^skald/") then
                 error(`{other}.luau and {from}.luau both bring the word '{word}'. Use only one of these packages`, 0)
             end
+            if other and not from:find("^skald/") then _replaces("words", word, from:match("^[^/]+")) end
             all[word], by[word], gentle[word] = module, from, nil
         end
         for _, word in own.soft or {} do
