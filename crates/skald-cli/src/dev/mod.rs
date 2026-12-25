@@ -51,6 +51,7 @@ pub struct Dev {
     pub changed: Vec<PathBuf>,
     /// Ein Modell ist fertig aufbereitet, die Welt des Editors hat noch seine alten Maße
     pub remade: bool,
+    pub heard: bool,
     /// Oberflächen der Modelle für `describe` und `inspect`
     pub shelf: Shelf,
     id: u64,
@@ -83,6 +84,7 @@ impl Dev {
             still: false,
             changed: vec![],
             remade: false,
+            heard: false,
             shelf: Shelf::default(),
             id: 0,
             files: Files::watch(root, game)?,
@@ -93,6 +95,9 @@ impl Dev {
     /// Hat sich irgendeine Datei geändert? Für den Neustart nach einem Ladefehler.
     pub fn touched(&mut self) -> bool {
         self.files.touched()
+    }
+    pub fn waits(&self) -> bool {
+        !self.files.is_idle() || !self.kitchen.is_idle()
     }
     /// Weg dieser Datei im Spiel oder in einem seiner Pakete
     pub fn within<'a>(&self, p: &'a Path) -> Option<&'a Path> {
@@ -113,6 +118,7 @@ impl Dev {
         }
         self.reload(s)?;
         while let Ok(r) = self.requests.try_recv() {
+            self.heard = true;
             let t = Instant::now();
             let v = match commands::run(self, s, &r.cmd, &r.args) {
                 Ok(v) => json!({"ok": v}),

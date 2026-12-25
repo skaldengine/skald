@@ -65,6 +65,14 @@ pub struct Sync {
     pub foreign: HashMap<ThingId, Instant>,
 }
 
+impl Sync {
+    pub fn fetches(&self) -> bool {
+        self.fetch.is_some()
+    }
+    pub fn waits(&self) -> bool {
+        self.fetches() || !self.foreign.is_empty()
+    }
+}
 impl Editor {
     /// Eine frisch gebaute Welt übernehmen
     pub fn enter_world(&mut self, w: &World) {

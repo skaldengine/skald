@@ -33,7 +33,7 @@ void pack(uint3 id: SV_DispatchThreadID) {
 void shrink(uint3 id: SV_DispatchThreadID) {
     if (any(float2(id.xy) >= pc.dst_size)) return;
     float4 c = 0;
-    for (uint i = 0; i < 4; i++) c += RW[pc.src_rw][min(id.xy * 2 + uint2(i & 1, i >> 1), uint2(pc.size) - 1)];
+    for (uint i = 0; i < 4; i++) c += rw_load(pc.src_rw, min(id.xy * 2 + uint2(i & 1, i >> 1), uint2(pc.size) - 1));
     RW[pc.dst_rw][id.xy] = c / 4;
 }
 

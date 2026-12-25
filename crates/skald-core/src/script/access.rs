@@ -55,6 +55,21 @@ impl IntoLua for V3 {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::{assets::Assets, scene::SceneDesc, script::entity::Ent};
+
+    #[test]
+    fn reading_a_field_does_not_count_as_touching() {
+        let mut w = World::new(&Assets::bare(), "bare", SceneDesc::default(), 7).unwrap();
+        let id = w.add("lamp", "");
+        (0..2).for_each(|_| w.entities.begin());
+        let (lua, w) = (Lua::new(), Rc::new(RefCell::new(w)));
+        lua.set_app_data::<Shared>(w.clone());
+        lua.globals().set("e", Ent(id)).unwrap();
+        lua.load("return e.pos, e.yaw, e.visible, e.glow, e.name, e.angle, e.unseen, e.heading").exec().unwrap();
+        assert_eq!(w.borrow().entities.next_touched(0), None);
+        lua.load("e.glow = 2").exec().unwrap();
+        assert_eq!(w.borrow().entities.next_touched(0), Some(0));
+    }
 
     #[test]
     fn a_color_reads_like_a_list_of_four_numbers() {

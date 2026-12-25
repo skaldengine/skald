@@ -2,7 +2,7 @@
 use super::{keys::Track, sheet::Hung};
 use crate::{
     fx::Fx,
-    world::{Entity, World, Wreck},
+    world::{Bond, World, Wreck},
 };
 use glam::{Mat4, Quat, Vec3};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -31,7 +31,7 @@ pub struct Play {
 struct Out {
     figs: Vec<(usize, Vec<[[f32; 4]; 3]>)>,
     lay: Vec<(usize, Vec3, Quat, Vec3, Mat4)>,
-    look: Vec<(bool, bool, bool)>,
+    look: Vec<(bool, bool, bool, Bond)>,
     wrecks: BTreeMap<u32, Wreck>,
     dents: BTreeMap<u32, Vec<f32>>,
     cloths: Hung,
@@ -64,12 +64,14 @@ impl World {
     pub fn reel_in(&mut self) {
         // Nach einem Fehler beim Zeichnen steht sie noch dort, wenn seitdem kein Schritt kam
         self.reel_out();
+        self.settle();
         let Some(mut r) = self.reel.take() else { return };
         if let Some(mut p) = r.show.take() {
             let mut o = Out { count: self.entities.len(), next: self.edge(), ..Default::default() };
             let veil = self.veil(&p.hide);
             for (i, e) in self.entities.lent().iter_mut().enumerate() {
-                o.look.push((e.visible, e.unseen, e.shown));
+                o.look.push((e.visible, e.unseen, e.shown, e.bond));
+                (e.bond.off, e.bond.veiled) = (false, false);
                 e.unseen = false;
                 e.visible &= e.held.is_none();
                 if let Some(c) = &mut e.char {
@@ -94,6 +96,7 @@ impl World {
                 }
                 e.visible &= !veil.contains(&e.id);
             }
+            self.veil_children();
             let ruins = r.ruins.at(p.at, &p.ruins);
             o.wrecks = std::mem::replace(&mut self.wrecks.list, ruins);
             o.dents = std::mem::replace(&mut self.wrecks.dents, r.cracks.at(p.at));
@@ -107,15 +110,16 @@ impl World {
     }
     /// Diese Figuren und was an ihnen hängt, auch über mehrere Ecken
     fn veil(&self, hide: &[u32]) -> BTreeSet<u32> {
-        let mut all: BTreeSet<u32> = hide.iter().copied().collect();
-        let mut had = 0;
-        while had < all.len() {
-            had = all.len();
-            let on = |e: &&Entity| e.attach.as_ref().is_some_and(|a| all.contains(&a.parent));
-            let more: Vec<u32> = self.entities.iter().filter(on).map(|e| e.id).collect();
-            all.extend(more);
+        hide.iter().flat_map(|id| self.tree.stretch(*id)).collect()
+    }
+    fn veil_children(&mut self) {
+        let mut dark = vec![];
+        for e in self.entities.iter().filter(|e| !e.visible && e.bond.linked) {
+            dark.extend(self.tree.stretch(e.id).into_iter().skip(1));
         }
-        all
+        for i in dark.into_iter().filter_map(|id| self.entities.at(id)).collect::<Vec<_>>() {
+            self.entities.lent()[i].bond.veiled = true;
+        }
     }
     /// Was inzwischen fort ist, etwa eine Granate, für dieses Bild noch einmal hinstellen
     fn ghosts(&mut self, r: &super::Reel, p: &mut Play) {
@@ -154,7 +158,7 @@ impl World {
                 (e.pos, e.rot, e.scale, e.prev) = (pos, rot, scale, prev);
             }
             for (e, l) in all.iter_mut().zip(o.look) {
-                (e.visible, e.unseen, e.shown) = l;
+                (e.visible, e.unseen, e.shown, e.bond) = l;
             }
             p.ruins = std::mem::replace(&mut self.wrecks.list, o.wrecks);
             self.wrecks.dents = o.dents;

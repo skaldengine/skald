@@ -1,12 +1,13 @@
 use crate::{
     action::Action,
     editor::{Cx, Editor},
+    named::Named,
     panel::{Home, Panel, PanelInfo},
     theme::{self, icons, widgets},
 };
 use egui::{
-    Align, Align2, Button, Checkbox, Color32, FontId, Frame, Layout, Margin, Pos2, Rect, Rgba, RichText, ScrollArea,
-    Sense, Stroke, StrokeKind, Ui, pos2, vec2,
+    Align, Align2, Button, Checkbox, Color32, FontId, Frame, Layout, Margin, Pos2, Rect, Rgba, RichText, Role,
+    ScrollArea, Sense, Stroke, StrokeKind, Ui, pos2, vec2,
 };
 use skald_edit::{PlayChange, Value, What};
 
@@ -60,6 +61,7 @@ impl Panel for Window {
             ui.checkbox(&mut cx.ed.prefs.play_tick_none, "Tick nothing by itself");
             ui.checkbox(&mut cx.ed.prefs.play_keep, "Always keep without asking");
         });
+        menu.response.named(Role::Button, "What stays after stopping");
         menu.response.on_hover_text("What happens to these changes after stopping");
     }
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
@@ -151,15 +153,17 @@ fn row(ui: &mut Ui, nr: usize, l: &PlayChange, on: Option<&mut bool>) -> bool {
         _ => Color32::TRANSPARENT,
     };
     ui.painter().rect_filled(r, 0.0, fill);
+    let (key, says) = words(l);
+    let title = [l.name.as_str(), says.as_deref().unwrap_or(key.as_str())].join(" ");
+    resp.named(Role::Row, &title);
     let stays = on.as_ref().is_none_or(|on| **on);
     if let Some(on) = on {
         let at = Rect::from_center_size(r.left_center() + vec2(20.0, 0.0), vec2(20.0, 20.0));
-        ui.place(at, Checkbox::without_text(on));
+        ui.place(at, Checkbox::without_text(on)).named(Role::CheckBox, &format!("Keep {title}"));
     }
     let wide = r.width();
     let columns = [38.0, 38.0 + wide * 0.18, 38.0 + wide * 0.32].map(|x| r.left() + x);
     let end = r.right() - 10.0;
-    let (key, says) = words(l);
     let ink = if stays { theme::BRIGHT } else { theme::FAINT };
     let cell = |k: usize, text: &str, color: Color32| {
         let to = columns.get(k + 1).copied().unwrap_or(end);

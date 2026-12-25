@@ -1,5 +1,5 @@
 //! Das Herz von `skald edit`: Oberfläche, Spiel und Dev-Modus in einem Bild. Weiß nichts von Fenstern.
-use super::{Opts, rewind::Rewind, snap::Snap, sound::Sound, studio::Studio, together::Together};
+use super::{Opts, pace::Seen, rewind::Rewind, snap::Snap, sound::Sound, studio::Studio, together::Together};
 use crate::{
     boot,
     dev::{By, Dev},
@@ -14,7 +14,6 @@ use skald_editor::{
     egui::{PlatformOutput, RawInput},
     paint::{Canvas, Painter},
     toast::Tone,
-    viewport::Cam,
 };
 use skald_gpu::{Gpu, LOAD, Swapchain};
 use std::{
@@ -54,7 +53,7 @@ pub struct Desk {
     pub drawing: bool,
     /// Bilder, die noch gezeichnet werden, bis Licht und Kanten ruhig sind
     pub busy: u32,
-    pub(super) seen: Option<(Cam, [u32; 2], u32, u32)>,
+    pub(super) seen: Seen,
     pub quit: bool,
     /// Nach dem Beenden weiter mit diesem Projekt, `Some(None)`: mit dem Startfenster
     pub next: Option<Option<PathBuf>>,
@@ -131,8 +130,13 @@ impl Desk {
         let job = std::thread::Builder::new().name("laden".into()).stack_size(8 << 20).spawn(work);
         self.job = Some(job.expect("Thread"));
     }
+    pub fn waits(&self) -> bool {
+        let loads = self.job.is_some() || self.dev.waits() || self.snap.waits();
+        loads || self.drawing || self.shell.ed.waits()
+    }
     /// Einmal je Runde: Geladenes übernehmen, Dateien und Befehle abarbeiten. `wait`: auf das Laden warten
     pub fn pump(&mut self, wait: bool) -> Result<()> {
+        self.shell.ed.back_up();
         if let Some(j) = self.job.take_if(|j| wait || j.is_finished()) {
             let l = j.join().unwrap_or_else(|_| anyhow::bail!("Loading crashed"));
             match l.and_then(|l| Engine::still(self.gpu.clone(), l, SIZE)) {
@@ -153,6 +157,12 @@ impl Desk {
             return Ok(());
         };
         self.quit |= self.dev.pump(s)?;
+        if std::mem::take(&mut self.dev.heard) {
+            self.busy = self.busy.max(40);
+        }
+        if self.snap.waits() {
+            self.snap.step(&mut self.shell.ed, None, false)?;
+        }
         // Beim Spielen meldet es play.rs
         if !self.shell.ed.play.on()
             && let Some(b) = s.banner.take()
@@ -208,7 +218,6 @@ impl Desk {
         {
             self.busy = self.busy.max(40);
         }
-        self.shell.ed.back_up();
         self.shell.ed.stats.ui_ms = t.elapsed().as_secs_f32() * 1000.0;
         for a in self.shell.ed.asked() {
             self.answer(a);
@@ -257,10 +266,10 @@ impl Desk {
 }
 
 pub(super) fn live(s: &mut Session) -> Live<'_> {
-    Live { a: &mut s.e.a, r: &mut s.e.r, gpu: &s.e.gpu, game: &mut s.e.game }
+    Live { a: &mut s.e.a, r: Some(&mut *s.e.r), gpu: Some(&s.e.gpu), game: &mut s.e.game }
 }
 /// Zuletzt geöffnete Szene, sonst die erste des Spiels
-fn last_scene(ed: &Editor, root: &Workspace, game: &str) -> Result<String> {
+pub(super) fn last_scene(ed: &Editor, root: &Workspace, game: &str) -> Result<String> {
     let a = skald_core::assets::Assets::open(root, game)?;
     let last = std::fs::read_to_string(ed.dir().join("scene.txt")).unwrap_or_default();
     let known = a.list("scenes", "toml").contains(&last);

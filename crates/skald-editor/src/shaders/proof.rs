@@ -43,8 +43,8 @@ impl Proof {
     }
     /// Alle Shader des Spiels, wie sie zuletzt geprüft wurden
     pub fn shelf(&mut self, p: &Project, live: Option<&Live>) -> Arc<Shelf> {
-        if let Some(l) = live {
-            return self.done.clone().unwrap_or_else(|| l.r.res.own.shelf.clone());
+        if let Some(r) = live.and_then(|l| l.r.as_ref()) {
+            return self.done.clone().unwrap_or_else(|| r.res.own.shelf.clone());
         }
         let now = p.revision();
         if let Some((_, s)) = self.read.as_ref().filter(|r| r.0 == now) {
@@ -83,7 +83,7 @@ impl Editor {
         if let Some(j) = p.job.take_if(|j| j.is_finished()) {
             let good = match j.join() {
                 Ok(new) => {
-                    let good = new.newly(&live.r.res.own.shelf).is_ok();
+                    let good = live.r.as_ref().is_none_or(|r| new.newly(&r.res.own.shelf).is_ok());
                     p.done = Some(Arc::new(new));
                     good
                 }
@@ -105,7 +105,8 @@ impl Editor {
         }
         if p.job.is_none() && p.fresh.is_some_and(|t| t.elapsed() > REST) {
             p.fresh = None;
-            let (files, paths) = (live.a.shaders(), live.r.pipelines.paths().clone());
+            let Some(r) = &live.r else { return false };
+            let (files, paths) = (live.a.shaders(), r.pipelines.paths().clone());
             let work = move || Shelf::examined(&files, &paths);
             p.job = std::thread::Builder::new().name("shader".into()).stack_size(8 << 20).spawn(work).ok();
         }

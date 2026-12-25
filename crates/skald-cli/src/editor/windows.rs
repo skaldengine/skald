@@ -51,6 +51,7 @@ impl Pane {
         let scale = Some(win.scale_factor() as f32);
         let state = State::new(ctx.clone(), ViewportId::ROOT, &win, scale, Some(Theme::Dark), Some(TEXTURE));
         let canvas = Canvas::new(gpu);
+        skald_editor::wake::watch(ctx);
         Ok(Self { canvas, swap, state, win, stale: false, grabbed: false, due: Instant::now() })
     }
     /// Bilder an die Größe anpassen. Rückgabe: Größe, `None` wenn nichts zu sehen ist

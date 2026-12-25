@@ -1,6 +1,7 @@
 //! Andocken: Reiter ziehen, teilen, schließen, in eigene Fenster holen.
 use crate::{
     editor::{Ask, Cx},
+    named::Named,
     panel::{self, Home, PANELS, Panel},
     theme,
 };
@@ -60,6 +61,7 @@ impl Behavior<Pane> for Dock<'_, '_> {
         let id = pane.id.clone();
         ui.push_id(&id, |ui| match pane.panel() {
             Some(p) => {
+                ui.named(egui::Role::TabPanel, panel::find(&id).map_or("", |p| p.title));
                 Frame::new().inner_margin(Margin::same(p.margin())).show(ui, |ui| {
                     ui.set_min_size(ui.available_size());
                     p.ui(ui, self.cx);
@@ -99,7 +101,9 @@ impl Behavior<Pane> for Dock<'_, '_> {
         }
     }
     fn top_bar_right_ui(&mut self, tiles: &Tiles<Pane>, ui: &mut Ui, _: TileId, tabs: &egui_tiles::Tabs, _: &mut f32) {
-        if let Some(p) = tabs.active.and_then(|t| tiles.get_pane(&t)).and_then(|p| p.panel.as_ref()) {
+        let front = tabs.active.and_then(|t| tiles.get_pane(&t));
+        ui.named(egui::Role::Toolbar, front.and_then(|p| panel::find(&p.id)).map_or("", |p| p.title));
+        if let Some(p) = front.and_then(|p| p.panel.as_ref()) {
             ui.add_space(4.0);
             p.bar(ui, self.cx);
         }

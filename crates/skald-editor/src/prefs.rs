@@ -8,6 +8,7 @@ pub struct Prefs {
     /// Vergrößerung der Oberfläche, zusätzlich zur Einstellung des Systems
     pub zoom: f32,
     /// Auch ohne Änderung laufend zeichnen: Wind, Wasser und Rauch bewegen sich beim Bearbeiten
+    #[serde(rename = "always_live")]
     pub realtime: bool,
     /// Bilder je Sekunde beim Bearbeiten
     pub fps: u32,
@@ -42,7 +43,7 @@ impl Default for Prefs {
     fn default() -> Self {
         Self {
             zoom: 1.0,
-            realtime: true,
+            realtime: false,
             fps: 60,
             fly_speed: 6.0,
             turn: 0.16,

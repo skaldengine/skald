@@ -1,4 +1,5 @@
 //! Startseite: der Rabe, das Spiel, seine Szenen mit Bild, erste Schritte und die wichtigsten Tasten.
+use crate::named::Named;
 use crate::{
     action,
     editor::{Ask, Cx},
@@ -156,6 +157,7 @@ impl Start {
 }
 fn card(ui: &mut Ui, cx: &mut Cx, s: &Scene, size: egui::Vec2) {
     let (r, resp) = ui.allocate_exact_size(size, Sense::click());
+    resp.named(egui::Role::Cell, &s.name).on(cx.ed.docs.scene == s.name);
     if !ui.is_rect_visible(r) {
         return;
     }
@@ -200,7 +202,8 @@ fn keys(ui: &mut Ui, cx: &Cx, wide: f32) {
         ui.horizontal(|ui| {
             for (key, text) in row {
                 let key = action::find(key).map_or(key.to_string(), |a| cx.ed.keys.text(a));
-                let (r, _) = ui.allocate_exact_size(vec2(w, 26.0), Sense::hover());
+                let (r, resp) = ui.allocate_exact_size(vec2(w, 26.0), Sense::hover());
+                resp.says(&format!("{key}: {text}"));
                 let t = widgets::cut(ui, &key, 12.0, theme::CODE, 170.0);
                 let cap = Rect::from_min_size(r.min + vec2(0.0, 2.0), vec2(t.size().x + 16.0, 22.0));
                 ui.painter().rect_filled(cap, 4.0, theme::RAISED);

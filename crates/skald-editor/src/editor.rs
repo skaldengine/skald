@@ -24,8 +24,8 @@ use std::{collections::HashMap, path::PathBuf, sync::Arc};
 /// Die laufende Engine. Alles daran darf ein Bereich lesen und ändern, aber nur kurz: Es läuft in einem Bild.
 pub struct Live<'a> {
     pub a: &'a mut Assets,
-    pub r: &'a mut Renderer,
-    pub gpu: &'a Arc<Gpu>,
+    pub r: Option<&'a mut Renderer>,
+    pub gpu: Option<&'a Arc<Gpu>>,
     /// Beim Bearbeiten steht hier die Welt der Szene ohne Skript, beim Spielen das laufende Spiel
     pub game: &'a mut Game,
 }
@@ -257,7 +257,7 @@ impl Editor {
         let marks = if l.show.outline { self.marks() } else { HashMap::new() };
         EditView { marks, grid, pick }
     }
-    fn marks(&self) -> HashMap<u32, u32> {
+    pub(crate) fn marks(&self) -> HashMap<u32, u32> {
         let mut m: HashMap<u32, u32> = HashMap::new();
         let mut add = |i: Item, k: u32| self.docs.map.ids(i).into_iter().for_each(|id| *m.entry(id).or_default() |= k);
         self.sync.foreign.keys().for_each(|t| add((*t).into(), MARK_AGENT));

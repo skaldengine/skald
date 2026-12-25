@@ -29,7 +29,6 @@ must!(
     Core,
     vk::PhysicalDeviceFeatures,
     [
-        shader_storage_image_read_without_format,
         shader_storage_image_write_without_format,
         sampler_anisotropy,
         independent_blend,

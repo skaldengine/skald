@@ -1,0 +1,7 @@
+[[object]]
+name = "lamp"
+model = "lamp"
+light = { pos = [0, 0, 0] }
+[[object]]
+name = "hook"
+model = "hook"

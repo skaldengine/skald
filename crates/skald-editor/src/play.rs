@@ -57,6 +57,9 @@ impl Play {
     pub fn on(&self) -> bool {
         self.mode != Mode::Edit
     }
+    pub fn runs(&self) -> bool {
+        self.mode == Mode::Running && self.error.is_none() || self.winding.is_some()
+    }
 }
 
 /// Zurück um so viele Sekunden, höchstens an den Anfang. Ein Hauch reicht für das Bild davor

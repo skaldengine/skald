@@ -20,6 +20,7 @@ pub struct Toasts(Vec<Toast>);
 
 impl Toasts {
     pub fn add(&mut self, tone: Tone, text: impl Into<String>) {
+        crate::wake::draw();
         let text = text.into();
         self.0.retain(|t| t.text != text);
         self.0.push(Toast { tone, text, left: if tone == Tone::Bad { 8.0 } else { 3.5 } });

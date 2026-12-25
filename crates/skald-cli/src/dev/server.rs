@@ -55,6 +55,7 @@ fn talk(s: TcpStream, tx: Sender<Request>, token: &str) -> Option<()> {
             reply,
         })
         .ok()?;
+        skald_editor::wake::now();
         let v = back.recv().unwrap_or(json!({"error": "The dev mode has ended"}));
         out.write_all(format!("{v}\n").as_bytes()).ok()?;
         line.clear();

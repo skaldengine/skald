@@ -4,6 +4,7 @@ use super::{
     desk::Desk,
     front::{Front, nowhere},
     input::Pad,
+    pace::{GLANCE, Pace, Watch},
     windows::{Pane, screen},
 };
 use crate::boot;
@@ -23,6 +24,9 @@ use winit::{
     window::WindowId,
 };
 
+const HIDDEN: Duration = Duration::from_secs(1);
+const LONGEST: Duration = Duration::from_millis(250);
+
 pub struct App {
     /// Dateien der Engine
     home: PathBuf,
@@ -37,13 +41,15 @@ pub struct App {
     leaving: bool,
     pad: Pad,
     last: Instant,
+    watch: Watch,
     pub result: Result<()>,
 }
 impl App {
     pub fn new(home: &Path, project: Option<Project>, validate: bool, o: Opts) -> Self {
         let (home, pad, last) = (home.into(), Pad::default(), Instant::now());
         let (panes, front, desk) = (vec![], None, None);
-        Self { home, project, validate, o, panes, front, desk, leaving: false, pad, last, result: Ok(()) }
+        let (leaving, watch, result) = (false, Watch::default(), Ok(()));
+        Self { home, project, validate, o, panes, front, desk, leaving, pad, last, watch, result }
     }
     fn open(&mut self, el: &ActiveEventLoop) -> Result<()> {
         let root = self.project.as_ref().map_or_else(|| nowhere(&self.home), |p| p.0.clone());
@@ -82,9 +88,12 @@ impl App {
             self.panes.push(Pane::open(el, &f.gpu, &f.page.ctx, &place, "Skald")?);
         }
         let (p, now) = (&mut self.panes[0], Instant::now());
+        if self.watch.news(false) {
+            p.due = p.due.min(now);
+        }
         if p.due <= now {
             match p.fit()? {
-                None => p.due = now + Duration::from_millis(100),
+                None => p.due = now + HIDDEN,
                 Some(size) => {
                     let raw = p.input();
                     let r = f.frame(raw, size, &mut p.canvas, Some(&p.swap))?;
@@ -143,33 +152,31 @@ impl App {
         d.pump(false)?;
         let now = Instant::now();
         let ed = &d.shell.ed;
-        let alive = d.game.is_some() && (d.busy > 0 || ed.prefs.realtime || ed.play.on());
         let front = self.panes.iter().any(|p| p.win.has_focus());
-        // Im Hintergrund soll der Editor nicht heizen
-        let fps = if ed.play.on() {
-            1000
-        } else if front {
-            ed.prefs.fps.max(10)
-        } else {
-            8
-        };
-        let least = Duration::from_secs_f32(1.0 / fps as f32);
-        let due = alive && now - self.last >= least;
+        let waits = d.waits();
+        let pace = Pace::new(ed, d.game.is_some(), d.busy, front, waits || d.sound.rings());
+        let due = pace.due(now, self.last);
+        if self.watch.news(waits) {
+            let soon = self.last + GLANCE;
+            self.panes.iter_mut().for_each(|p| p.due = p.due.min(soon));
+        }
+        let (seen, mut others) = (d.seen, false);
         for i in 0..self.panes.len() {
             let p = &mut self.panes[i];
             if !(i == 0 && due) && p.due > now {
                 continue;
             }
             let Some(size) = p.fit()? else {
-                p.due = now + Duration::from_millis(100);
+                p.due = now + HIDDEN;
                 continue;
             };
             let mut keys = Input::default();
             if i == 0 {
                 let scale = d.shell.wins[0].ctx.pixels_per_point();
-                keys = self.pad.take((now - self.last).as_secs_f32(), d, scale)?;
+                keys = self.pad.take((now - self.last).min(LONGEST).as_secs_f32(), d, scale)?;
                 self.last = now;
             }
+            others |= i > 0;
             let raw = p.input();
             let r = d.frame(i, raw, size, &mut p.canvas, Some(&p.swap), keys)?;
             p.stale |= r.stale;
@@ -178,6 +185,12 @@ impl App {
             p.grab(i == 0 && (d.shell.ed.look.flying || d.shell.ed.play.captured && !self.pad.cursor));
             if let Some(w) = d.shell.wins.get_mut(i) {
                 p.place(&mut w.place);
+            }
+        }
+        let changed = d.seen != seen;
+        for (i, p) in self.panes.iter_mut().enumerate() {
+            if i == 0 && others || i > 0 && changed {
+                p.due = p.due.min(self.last + GLANCE);
             }
         }
         if let Some(p) = self.panes.first() {
@@ -194,10 +207,8 @@ impl App {
             }
             el.exit();
         }
-        // Befehle von außen kommen ohne Ereignis: oft genug nachsehen
-        let soon = now + Duration::from_millis(12);
-        let next = if alive { (self.last + least).min(soon) } else { soon };
-        el.set_control_flow(ControlFlow::WaitUntil(next));
+        let due = self.panes.iter().map(|p| p.due).min().unwrap_or(now);
+        el.set_control_flow(ControlFlow::WaitUntil(pace.next(now, self.last, due)));
         Ok(())
     }
 }

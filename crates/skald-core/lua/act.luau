@@ -2,6 +2,7 @@
 -- Allein geschieht es sofort. Im Netz bittet ein Mitspieler damit den Server, siehe skald/goods.
 -- Zurück kommen ja oder nein und ein Wort, warum nicht; act.why(wort) ist der Satz dazu.
 local A = { send = nil }
+require("skald/whose").shared = function() return A.send ~= nil end
 
 local function bag() return require("skald/bag") end
 local acts = {

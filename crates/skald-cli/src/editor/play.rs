@@ -6,7 +6,7 @@ use super::{
 };
 use crate::{engine::Engine, session::Session};
 use anyhow::Result;
-use skald_core::{input::Input, script::Game};
+use skald_core::{assets::Assets, input::Input, script::Game, tick::Stage, world::World};
 use skald_editor::{
     Cx, Editor,
     play::{Mode, Start},
@@ -48,10 +48,7 @@ impl Desk {
             }
             return;
         }
-        let ed = &mut self.shell.ed;
-        ed.enter_world(&self.game.as_ref().unwrap().e.game.world.borrow());
-        ed.look.enter(scene, &self.game.as_ref().unwrap().e.game.world.borrow());
-        let _ = skald_editor::files::write(&ed.dir().join("scene.txt"), scene.as_bytes());
+        opened(&mut self.shell.ed, &self.game.as_ref().unwrap().e.game.world.borrow());
     }
     pub(super) fn rebuild(&mut self) {
         self.missed = self.shell.ed.play.on();
@@ -120,7 +117,7 @@ impl Desk {
         }
     }
     pub(super) fn play(&mut self, from: Start) {
-        let (scene, cam) = (self.shell.ed.docs.scene.clone(), self.shell.ed.look.cam);
+        let scene = self.shell.ed.docs.scene.clone();
         let idle = self.parked.is_none() && self.together.is_none();
         let Some(s) = self.game.as_mut().filter(|_| idle) else { return };
         self.shell.ed.docs.p.publish(&s.e.a);
@@ -129,20 +126,13 @@ impl Desk {
         let wish = (from == Start::Scene)
             .then(|| together::wish(&mut Cx { ed: &mut self.shell.ed, live: Some(live(s)) }))
             .flatten();
-        let bot = self.shell.ed.bots.watch.clone();
         // Tasten und Optionen können sich seit dem letzten Mal geändert haben
         let own = s.e.a.desk.settings.again(&s.e.a).map(|n| s.e.a.desk.settings = n);
         let r = if let Some(w) = wish {
             own.and_then(|_| self.round(w))
         } else {
             let own = own.and_then(|_| know(s, &scene));
-            own.and_then(|_| Game::new(&s.e.a, &scene, Default::default())).and_then(|mut g| {
-                if from == Start::Camera {
-                    hero_to(&mut g, &cam)?;
-                }
-                if let Some(b) = &bot {
-                    g.set_bot(&s.e.a, Some(b))?;
-                }
+            own.and_then(|_| begun(&self.shell.ed, &s.e.a, from)).and_then(|g| {
                 self.parked = Some(s.e.exchange(g)?);
                 Ok(())
             })
@@ -157,10 +147,7 @@ impl Desk {
         (s.paused, s.error) = (false, None);
         // Eine Runde baut der Editor selbst neu auf
         self.dev.still = self.together.is_some();
-        self.shell.ed.enter_play(&s.e.game.world.borrow());
-        self.shell.ed.begin_changes();
-        let p = &mut self.shell.ed.play;
-        (p.mode, p.start, p.captured, p.error) = (Mode::Running, from, bot.is_none(), None);
+        playing(&mut self.shell.ed, &s.e.game.world.borrow(), from);
         self.rewind = Rewind::default();
     }
     /// Nur im laufenden Spiel, nie in der stillen Szene
@@ -172,11 +159,7 @@ impl Desk {
         }
     }
     pub(super) fn pause(&mut self, on: bool) {
-        let p = &mut self.shell.ed.play;
-        if p.on() {
-            p.mode = if on { Mode::Paused } else { Mode::Running };
-            (p.again, p.captured) = (false, p.captured && !on);
-        }
+        paused(&mut self.shell.ed, on);
     }
     pub(super) fn stop(&mut self) {
         let (true, Some(s)) = (self.shell.ed.play.on(), &mut self.game) else { return };
@@ -189,10 +172,7 @@ impl Desk {
         (s.error, s.paused) = (None, true);
         s.e.audio = None;
         self.tell(r);
-        let p = &mut self.shell.ed.play;
-        (p.mode, p.captured, p.again, p.error, p.time) = (Mode::Edit, false, false, None, 0.0);
-        self.after_play();
-        self.shell.ed.bots.watch = None;
+        stopped(&mut self.shell.ed, &self.game.as_ref().unwrap().e.game.world.borrow());
         self.dev.still = true;
         (self.steps, self.rewind) = (0, Rewind::default());
         if take(&mut self.missed) {
@@ -200,14 +180,53 @@ impl Desk {
         }
     }
 }
-impl Desk {
-    /// Zurück in der alten Welt: Was beim Spielen geändert wurde, bleibt nur auf Wunsch
-    fn after_play(&mut self) {
-        let ed = &mut self.shell.ed;
-        let played = ed.docs.p.end_trial();
-        ed.back_to_edit(&self.game.as_ref().unwrap().e.game.world.borrow());
-        ed.end_changes(played);
+pub(super) fn opened(ed: &mut Editor, w: &World) {
+    let scene = ed.docs.scene.clone();
+    ed.enter_world(w);
+    ed.look.enter(&scene, w);
+    let _ = skald_editor::files::write(&ed.dir().join("scene.txt"), scene.as_bytes());
+}
+pub(super) fn begun(ed: &Editor, a: &Assets, from: Start) -> Result<Game> {
+    let mut g = Game::new(a, &ed.docs.scene, Default::default())?;
+    if from == Start::Camera {
+        hero_to(&mut g, &ed.look.cam)?;
     }
+    if let Some(b) = &ed.bots.watch {
+        g.set_bot(a, Some(b))?;
+    }
+    Ok(g)
+}
+pub(super) fn playing(ed: &mut Editor, w: &World, from: Start) {
+    ed.enter_play(w);
+    ed.begin_changes();
+    let alone = ed.bots.watch.is_none();
+    let p = &mut ed.play;
+    (p.mode, p.start, p.captured, p.error) = (Mode::Running, from, alone, None);
+}
+pub(super) fn paused(ed: &mut Editor, on: bool) {
+    let p = &mut ed.play;
+    if p.on() {
+        p.mode = if on { Mode::Paused } else { Mode::Running };
+        (p.again, p.captured) = (false, p.captured && !on);
+    }
+}
+pub(super) fn stopped(ed: &mut Editor, w: &World) {
+    let p = &mut ed.play;
+    (p.mode, p.captured, p.again, p.error, p.time) = (Mode::Edit, false, false, None, 0.0);
+    ed.bots.watch = None;
+    let played = ed.docs.p.end_trial();
+    ed.back_to_edit(w);
+    ed.end_changes(played);
+}
+pub(super) fn pose(ed: &mut Editor, stage: &mut Stage, w: &mut World, dt: f32) {
+    // Zwischenszene: Bis das Bild gezeichnet ist, stehen alle auf ihren Plätzen darin
+    let r = ed.look.stage.take().unwrap_or_default();
+    stage.set(w, r.fresh, &r.steps);
+    ed.sequence.staged = (!r.steps.is_empty()).then(|| (ed.sequence.time, ed.docs.p.revision()));
+    w.breathe(if ed.breathes() { dt } else { 0.0 });
+    w.run_effects();
+    // Was mit der Entfernung verschwindet, richtet sich nach dem Drehpunkt, nicht nach dem fernen Auge
+    (w.cam.pos, w.cam.target) = (ed.look.cam.pos, ed.look.cam.pivot());
 }
 fn still(s: &mut Session, scene: &str) -> Result<()> {
     know(s, scene)?;

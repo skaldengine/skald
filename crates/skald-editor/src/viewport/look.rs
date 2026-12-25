@@ -110,6 +110,7 @@ pub struct Look {
     pub hint: Option<String>,
     /// Die Kamera gleitet dorthin
     pub goal: Option<Cam>,
+    pub breath: Option<std::time::Instant>,
     /// Statt der eigenen Kamera: Blick durch die einer Zwischenszene
     pub film: Option<crate::sequence::eval::Film>,
     /// Figuren und Dinge stehen für dieses Bild, wo die Zwischenszene sie hat
@@ -140,6 +141,7 @@ impl Default for Look {
             framed: Default::default(),
             hint: Default::default(),
             goal: Default::default(),
+            breath: None,
             film: None,
             stage: None,
             scene: Default::default(),

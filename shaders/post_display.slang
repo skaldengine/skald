@@ -36,7 +36,7 @@ float3 pq(float3 n) {
 void display(uint3 id: SV_DispatchThreadID) {
     if (any(float2(id.xy) >= pc.size)) return;
     Look* l = pc.look;
-    float3 c = max(RW[pc.dst][id.xy].rgb, 0);
+    float3 c = max(rw_load(pc.dst, id.xy).rgb, 0);
     if (l->gamma != 1) c = pow(c, 1 / l->gamma);
     if (l->vision != 0 || l->hdr != 0) {
         c = to_linear(c);
