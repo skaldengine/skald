@@ -68,9 +68,12 @@ def fill(game):
     (game / "models").mkdir(exist_ok=True)
     (game / "textures").mkdir(exist_ok=True)
     known = json.loads((HERE / "lab_stand_ins.json").read_text("utf8"))
-    new = {n: d for n, d in known.items() if not (game / f"models/{n}.skraw").exists()}
+    listed = game / "models/stand_ins.txt"
+    before = set(listed.read_text("utf8").split()) if listed.exists() else set()
+    new = {n: d for n, d in known.items() if n in before or not (game / f"models/{n}.skraw").exists()}
     for name, d in new.items():
         model(game / f"models/{name}.skraw", d)
+    listed.write_text("\n".join(new), "utf8")
     texts = [p.read_text("utf8") for k in ("**/*.toml", "**/*.slang") for p in game.glob(k)]
     sets = {n for t in texts for n in SET.findall(t)}
     for name in sets:

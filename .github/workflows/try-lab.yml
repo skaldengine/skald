@@ -34,7 +34,7 @@ jobs:
           cargo build --locked --profile fast --workspace --bin skald
           cp target/fast/skald programs/new/
           ls -la target/fast/examples | head -20
-          rm -rf target
+          mv target kept
           gh run download 51844982626 --name skald-a2d138650 --dir programs/old
           chmod +x programs/*/skald
           git fetch -q --depth 1 origin a2d1386506c19f442482feab1d3e3f093b55a81a
@@ -58,20 +58,13 @@ jobs:
           name: made
           path: out
           retention-days: 7
-      - name: Bots before the tree
-        if: always()
+      - name: Which merge changed the bots
         run: |
           git ls-files -o tests/lab cache | grep -v '\.toml$' > made.txt
           xargs -d '\n' cp -l --parents -n -t ../old < made.txt
-          wc -l made.txt
-          git -C ../old status --short | head
-          python3 -c "import sys; sys.path.insert(0, 'scripts/ci'); import lab_test, pathlib; lab_test.fill(pathlib.Path('tests/lab'))"
-          SKALD_HOME=$PWD programs/new/skald --game tests/lab check --all > out/check.txt 2>&1 || true
-          head -c 6000 out/check.txt
-          python3 scripts/ci/lab_test.py --skald programs/old/skald --root ../old --out out/old.json --limit 600 || true
-      - name: Bots now
-        if: always()
-        run: python3 scripts/ci/lab_test.py --skald programs/new/skald --out out/new.json --limit 600 || true
+          git fetch -q --unshallow || git fetch -q
+          export CARGO_TARGET_DIR=$PWD/kept
+          bash scripts/ci/lab_bisect.sh
       - uses: actions/upload-artifact@v7
         if: always()
         with:
