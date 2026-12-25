@@ -1,0 +1,28 @@
+# The hall
+script = "scripts/hall.luau"
+
+[env]
+fog = 0.01   # thin
+
+# A table that nobody
+# may move
+[[entity]]
+name  =  "table"   # odd spelling stays
+model = "table"
+pos = [1, 0, 2.50]
+[sound]
+space = true
+
+[[light]]
+kelvin = 2700 # warm
+power = 12
+pos = [0, 2, 0]
+name = "lamp"
+[light.curve]
+at = [0, 1]
+
+[[light]]
+[[prefab]]
+prefab = "bench"
+pos = [3, 0, 0]
+# the end

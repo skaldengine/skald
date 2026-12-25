@@ -1,14 +1,14 @@
 //! Der Ordner eines Spiels: `game.toml` und alle Texte darin, so wie sie auf der Platte oder im Editor stehen.
 use crate::files::Workspace;
 use crate::{GameInfo, Unsaved, files};
-use anyhow::{Context, Result, anyhow};
+use anyhow::{Context, Result, anyhow, ensure};
 use skald_packages::Packages;
 use skald_render::ShaderFile;
 use std::{
     any::Any,
     collections::BTreeSet,
     path::{Path, PathBuf},
-    sync::Arc,
+    sync::{Arc, Once},
 };
 
 #[derive(Clone)]
@@ -31,7 +31,11 @@ pub struct Folder {
 fn game_info(root: &Workspace, dir: &Path) -> Result<GameInfo> {
     let f = dir.join("game.toml");
     let t = files::read_to_string(&f).map_err(|e| anyhow!("{e}. Available games: {:?}", root.games()))?;
-    toml::from_str(&t).with_context(|| f.display().to_string())
+    let info: GameInfo = toml::from_str(&t).with_context(|| f.display().to_string())?;
+    let (format, name) = (info.format, f.display());
+    let newer = "was written by a newer Skald, get the newest one to open this game";
+    ensure!(format <= GameInfo::FORMAT, "{name}: format = {format} {newer}");
+    Ok(info)
 }
 
 impl Folder {
@@ -39,6 +43,8 @@ impl Folder {
         let dir = root.game(game);
         let mut f = Self::with(root, &dir, game_info(root, &dir)?);
         f.packs = Packages::load(root, &dir, &f.info.packages)?;
+        static TOLD: Once = Once::new();
+        f.info.newer().into_iter().for_each(|why| TOLD.call_once(|| log::warn!("{why}")));
         Ok(f)
     }
     /// `game.toml` neu lesen, samt den Paketen, die sie nennt

@@ -1,0 +1,22 @@
+[[prefab]]
+prefab = "house"
+name = "home"
+set.oven.glow = 2 # hot
+set.oven.mass = 5
+set.crate.mass = 0
+set.shine.power = 9
+set.shine.pos = [0, 4, 0]
+set.lantern.set.lamp.light.power = 12
+set.door.parts.door.near = 3
+set.lantern.without = ["hook"]
+without = ["crate"]
+[[prefab]]
+prefab = "house"
+set = { oven = { glow = 1, parts = { use = { text = "Bake" } } }, fence = { model = "wall" } }
+[[prefab]]
+prefab = "house"
+[prefab.set.door]
+tint = [1, 0, 0]
+[[prefab]]
+prefab = "house"
+set.oven.light.power = 2

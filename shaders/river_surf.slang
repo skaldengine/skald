@@ -10,7 +10,7 @@ void surf(uint3 id: SV_DispatchThreadID) {
     Tide* t = (Tide*)pc.spray;
     int2 p = int2(id.xy);
     float2 at = at_cell(float2(p));
-    float hit = pc.c == NONE ? RW[pc.d][p].x : 0;
+    float hit = pc.c == NONE ? rw_load(pc.d, p).x : 0;
     float2 flow = 0;
     if (covers(t, at)) {
         float2 u = in_window(t, at);

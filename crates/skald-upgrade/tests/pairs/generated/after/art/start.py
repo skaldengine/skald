@@ -1,0 +1,2 @@
+print("scene")
+text = "[[entity]]"
