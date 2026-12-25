@@ -53,7 +53,7 @@ motion = "wolf/bite"
 | `loop` | Repeat it. Rounds do so by themselves |
 | `speed` | For a gait: m/s, if the feet do not tell it or tell it wrong |
 | `upper` | Only neck, head and what hangs on them, the legs keep walking |
-| `event` | As in every clip: `[{ t = 0.4, name = "an" }]` |
+| `event` | As in every clip: `[{ t = 0.4, name = "on" }]` |
 
 Clips with keys and clips with a motion can stand in the same file. Those with keys, like the bite [below](#clips), are differences from the computed gait and show it while they play.
 
@@ -142,11 +142,11 @@ eagle.vel = dir_of(eagle.yaw) * 12 + UP * 3      -- climbs
 key = [
   { t = 0.0 },
   { t = 0.10, neck = [0, 8, 0], jaw = 22, ears = -1.0, chest = [0, -0.06, 0.06] },
-  { t = 0.20, neck = [0, -10, 0], jaw = 34, chest = [0, 0, -0.16], move = [0, 0.38], ease = "raus" },
+  { t = 0.20, neck = [0, -10, 0], jaw = 34, chest = [0, 0, -0.16], move = [0, 0.38], ease = "out" },
   { t = 0.26, jaw = 2 },
   { t = 0.60, neck = [0, 0, 0], jaw = 0, chest = [0, 0, 0], ears = 0 },
 ]
-event = [{ t = 0.13, name = "an" }, { t = 0.30, name = "aus" }, { t = 0.50, name = "frei" }]
+event = [{ t = 0.13, name = "on" }, { t = 0.30, name = "off" }, { t = 0.50, name = "free" }]
 ```
 
 | Key | Meaning |

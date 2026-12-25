@@ -11,8 +11,8 @@ bool wet_swash(inout Work w, VOut v) {
     if (d.w < .02 || d.z < -50) return true;
     float over = v.world.y - w.f->damp_area.w - d.z;
     if (SPARE_DRY && over >= .2) return true;
-    float rau = vnoise(v.place * 2.7) - .4;
-    float wet = smoothstep(.10, -.02, over - rau * .16) * smoothstep(.0, .45, d.w - (w.s.height - .3) * .35 - rau * .2);
+    float pit = vnoise(v.place * 2.7) - .4;
+    float wet = smoothstep(.10, -.02, over - pit * .16) * smoothstep(.0, .45, d.w - (w.s.height - .3) * .35 - pit * .2);
     if (wet <= .01) return true;
     float film = wet * smoothstep(.75, 1, d.w);
     float3 dark = w.s.base * lerp(float3(1), float3(.36, .38, .41), wet * (w.sss > .3 ? .5 : 1));
@@ -39,8 +39,8 @@ void wet_shore(inout Work w, VOut v) {
         w.s.base *= lerp(1, .42, wet);
         w.s.rough = lerp(w.s.rough, .20 + .3 * w.s.rough * w.s.rough, wet);
         w.sparkle *= 1 - wet;
-        float alge = smoothstep(.05, -.35, over) * smoothstep(.35, .65, fbm3(v.place * 1.3, 3));
-        w.s.base = lerp(w.s.base, w.s.base * float3(.75, .95, .45) + float3(.004, .007, .001), alge * .8);
+        float algae = smoothstep(.05, -.35, over) * smoothstep(.35, .65, fbm3(v.place * 1.3, 3));
+        w.s.base = lerp(w.s.base, w.s.base * float3(.75, .95, .45) + float3(.004, .007, .001), algae * .8);
     }
 }
 void wet_falls(inout Work w, VOut v) {
@@ -49,34 +49,34 @@ void wet_falls(inout Work w, VOut v) {
         float3 r = v.world - a.base;
         if (dot(r.xz, r.xz) > 400) continue;
         float u = abs(dot(r.xz, float2(-a.dir.y, a.dir.x))) - a.width * .5;
-        float tief = abs(dot(r.xz, a.dir) + .4);
+        float deep = abs(dot(r.xz, a.dir) + .4);
         float h = v.world.y - a.top.y;
-        if (SPARE_DRY && dot(r, r) >= 65.7 && (max(u, tief - 1.8) >= 3.3 || h >= .6)) continue;
+        if (SPARE_DRY && dot(r, r) >= 65.7 && (max(u, deep - 1.8) >= 3.3 || h >= .6)) continue;
         float z = (vnoise(v.place * float3(1.3, .25, 1.3)) - .5) * 2.4 + (vnoise(v.place * 4.1) - .5) * .8;
-        float nass = max(smoothstep(1.7, .2, max(u, tief - 1.8) + z) * smoothstep(.6, -.2, h),
+        float wetness = max(smoothstep(1.7, .2, max(u, deep - 1.8) + z) * smoothstep(.6, -.2, h),
                          smoothstep(6.5, 2, length(r) + z) * .85)
             * (w.sss > .3 ? .35 : 1);
-        if (nass <= .01) continue;
-        w.s.base *= lerp(1, .40, nass);
-        w.s.rough = lerp(w.s.rough, .10 + .28 * w.s.rough, nass);
-        w.s.n = normalize(lerp(w.s.n, w.n, nass * .25));
+        if (wetness <= .01) continue;
+        w.s.base *= lerp(1, .40, wetness);
+        w.s.rough = lerp(w.s.rough, .10 + .28 * w.s.rough, wetness);
+        w.s.n = normalize(lerp(w.s.n, w.n, wetness * .25));
         break;
     }
 }
 float rained(Instance* i) { return frac(i->wet.x); }
 float soaked(Instance* i) { return floor(i->wet.x) / 255; }
 void wet_body(inout Work w, VOut v) {
-    float saum = (vnoise(v.place * 9) - .5) * .10 + (vnoise(v.place * 31) - .5) * .03;
-    float wet = soaked(w.i) * smoothstep(.05, -.07, v.world.y - w.i->wet.y + saum);
+    float hem = (vnoise(v.place * 9) - .5) * .10 + (vnoise(v.place * 31) - .5) * .03;
+    float wet = soaked(w.i) * smoothstep(.05, -.07, v.world.y - w.i->wet.y + hem);
     if (wet <= .01) return;
     wet = saturate(wet * 1.5 - (1 - wet) * v.color.r * .5);
-    bool dicht = w.sss > .3 || w.s.metal > .5 || (w.m.flags & M_PAINT) != 0;
-    w.s.base *= lerp(1, dicht ? .82 : .46, wet);
-    w.s.rough = lerp(w.s.rough, dicht ? .16 + .22 * w.s.rough : .24 + .30 * w.s.rough, wet);
+    bool dense = w.sss > .3 || w.s.metal > .5 || (w.m.flags & M_PAINT) != 0;
+    w.s.base *= lerp(1, dense ? .82 : .46, wet);
+    w.s.rough = lerp(w.s.rough, dense ? .16 + .22 * w.s.rough : .24 + .30 * w.s.rough, wet);
     w.sparkle *= 1 - wet;
     if (w.dist < 9) {
-        float perle = smoothstep(.62, .74, vnoise(v.place * 150)) * wet * (dicht ? 1 : .35) * smoothstep(9, 5, w.dist);
-        w.s.rough = lerp(w.s.rough, .05, perle);
+        float bead = smoothstep(.62, .74, vnoise(v.place * 150)) * wet * (dense ? 1 : .35) * smoothstep(9, 5, w.dist);
+        w.s.rough = lerp(w.s.rough, .05, bead);
     }
-    if (!dicht) w.special = 0;
+    if (!dense) w.special = 0;
 }

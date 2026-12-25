@@ -63,7 +63,7 @@ mod tests {
     use crate::traverse::probe::{boxes, with};
     #[test]
     fn jumps_land_behind_the_gap() {
-        let g = boxes("sprung", &[([0.0, -0.5, 9.5], [2.0, 2.5, 1.5]), ([0.0, -0.35, 2.0], [2.0, 2.65, 3.0])]);
+        let g = boxes("jump", &[([0.0, -0.5, 9.5], [2.0, 2.5, 1.5]), ([0.0, -0.35, 2.0], [2.0, 2.65, 3.0])]);
         with(&g, |cx, me| {
             let mut me = me.clone();
             (me.pos, me.vel) = (Vec3::new(0.0, 2.0, 8.2), Vec3::NEG_Z * 5.0);

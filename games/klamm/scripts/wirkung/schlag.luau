@@ -51,7 +51,7 @@ function W.einschlag(p, stark, feuer)
         W.licht(p + UP * 0.8, { 0.3, 1, 0.65 }, 150 * stark, 0.5, 18)
     end
     fx:burst {
-        kind = "gischt",
+        kind = "spray",
         pos = p + UP * 0.1,
         count = math.floor(16 * stark),
         area = v3(0.8, 0, 0.8),

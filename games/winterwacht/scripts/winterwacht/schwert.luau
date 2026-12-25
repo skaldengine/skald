@@ -24,7 +24,7 @@ local function eis_bricht()
     cam:shake(0.8)
     for _, e in world:all("bannEis") do
         fx:burst({
-            kind = "brocken",
+            kind = "chunks",
             pos = e.pos + UP * 0.8,
             count = 46,
             area = v3(0.3, 0.7, 0.3),
@@ -119,7 +119,7 @@ on("anim", function(ev)
             M.bewaffnen()
             cam:shake(0.35)
             fx:burst({
-                kind = "funke",
+                kind = "sparks",
                 pos = v3(0, 1.2, 0),
                 count = 70,
                 vel = UP * 1.6,

@@ -150,7 +150,7 @@ mod tests {
     }
     #[test]
     fn tables_and_unused_texts() {
-        let old = again("[menu]\nstart = \"Los\"\n[old]\nx = \"weg\"\n");
+        let old = again("[menu]\nstart = \"Los\"\n[old]\nx = \"way\"\n");
         let all = merge(&[source("menu.start", "Go")], old);
         assert_eq!((all[0].text.as_str(), all[0].is_old()), ("Los", false));
         assert_eq!((all[1].key.as_str(), all[1].used), ("old.x", false));

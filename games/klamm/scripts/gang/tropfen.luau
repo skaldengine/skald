@@ -5,7 +5,7 @@ local bald, dunst = 0, 0
 local function faellt(p, y, h)
     local t = math.sqrt(2 * h / 9.8)
     fx:burst {
-        kind = "staub",
+        kind = "dust",
         pos = v3(p.x, y + h, p.z),
         count = 1,
         size = 0.009,
@@ -16,7 +16,7 @@ local function faellt(p, y, h)
     go(function()
         wait(t)
         fx:burst {
-            kind = "staub",
+            kind = "dust",
             pos = v3(p.x, y + 0.03, p.z),
             count = 6,
             vel = UP * 0.9,
@@ -46,7 +46,7 @@ return function(dt)
     while dunst > 1 do
         dunst -= 1
         fx:burst {
-            kind = "staub",
+            kind = "dust",
             pos = c + f * rand(1.2, 7) + r * rand(-1.2, 1.2) + UP * rand(-1.0, 0.8),
             count = 1,
             vel = v3(0.02, 0.02, -0.03),

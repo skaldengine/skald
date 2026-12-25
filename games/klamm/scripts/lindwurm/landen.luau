@@ -73,7 +73,7 @@ function M.lande(d, ort, richtung, o)
         audio:play("boden", { pos = ort, vol = 1, pitch = 0.6, range = 120 })
         for _, p in d.fuss do
             fx:burst {
-                kind = "staub",
+                kind = "dust",
                 pos = p + UP * 0.2,
                 count = 16,
                 area = v3(0.8, 0.1, 0.8),
@@ -86,7 +86,7 @@ function M.lande(d, ort, richtung, o)
                 color = { 0.5, 0.46, 0.4, 0.2 },
             }
             fx:burst {
-                kind = "brocken",
+                kind = "chunks",
                 pos = p,
                 count = 26,
                 area = v3(0.6, 0.1, 0.6),
@@ -141,7 +141,7 @@ function M.starte(d, wege, o)
     if not d.still then
         flug.beben(0.6 * clamp(1 - mag(cam.pos - ort) / 80, 0, 1))
         fx:burst {
-            kind = "brocken",
+            kind = "chunks",
             pos = ort,
             count = 60,
             area = v3(1.6, 0.1, 1.6),

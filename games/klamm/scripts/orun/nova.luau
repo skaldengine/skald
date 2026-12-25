@@ -39,7 +39,7 @@ function B:nova()
         for _ = 1, 5 do
             local d = dir_of(rand(0, 360))
             fx:burst {
-                kind = "glut",
+                kind = "cinders",
                 pos = z + d * rand(5, 10) + UP * rand(-2, 3),
                 count = 1,
                 vel = -d * 8,
@@ -57,7 +57,7 @@ function B:nova()
         for _, k in kreise do
             if rand() < dt * 26 then
                 fx:burst {
-                    kind = "glut",
+                    kind = "cinders",
                     pos = k.p + dir_of(rand(0, 360)) * 2.3 + UP * 0.05,
                     count = 1,
                     vel = UP * 1.5,

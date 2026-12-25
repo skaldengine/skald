@@ -9,10 +9,10 @@ base = "knien"
 key = [
   { t = 0.0 },
   { t = 1.2, head = [0, 6, 0], spine = [0, -12, 0] },
-  { t = 2.4, ease = "halt", head = [0, 6, 0] },
+  { t = 2.4, ease = "hold", head = [0, 6, 0] },
   { t = 4.4, hips = [0, -0.16, -0.02], hips_rot = [0, -20, 0], spine = [0, -16, 0], chest = [0, -8, 0], head = [0, 18, 0], foot_r = [0.20, 0, 0.10, -20], hand_r = [0.10, -0.24, -0.44] },
   { t = 5.4, hips = [0, -0.04, 0], hips_rot = [-10, 2, 0], spine = [0, 4, 0], chest = [0, 6, 0], head = [0, 4, 0], hand_r = [0.40, -0.34, -0.20], blade = [0.40, 0.10, -0.90], two = 0.0, hand_l = [-0.40, -0.50, -0.14] },
-  { t = 6.0, ease = "raus", hips = [0, -0.09, 0.04], hips_rot = [-8, 14, 0], spine = [0, 12, 0], chest = [0, 14, 0], head = [0, 18, 0], hand_l = [-0.62, -0.26, -0.10], hand_r = [0.62, -0.20, -0.06], blade = [0.62, 0.70, -0.30], elbow_l = 40, elbow_r = 40, foot_l = [-0.26, 0, -0.10, 22], foot_r = [0.28, 0, 0.12, -32] },
+  { t = 6.0, ease = "out", hips = [0, -0.09, 0.04], hips_rot = [-8, 14, 0], spine = [0, 12, 0], chest = [0, 14, 0], head = [0, 18, 0], hand_l = [-0.62, -0.26, -0.10], hand_r = [0.62, -0.20, -0.06], blade = [0.62, 0.70, -0.30], elbow_l = 40, elbow_r = 40, foot_l = [-0.26, 0, -0.10, 22], foot_r = [0.28, 0, 0.12, -32] },
   { t = 7.6, ease = "linear", chest = [3, 16, 0] },
   { t = 8.6, hips = [0, -0.055, 0], hips_rot = [-14, -3, 0], spine = [4, -6, 0], chest = [4, -5, 0], head = [6, 4, 0], hand_l = [-0.40, -0.52, -0.12], hand_r = [0.42, -0.46, -0.06], blade = [0.30, -0.42, -0.86], elbow_l = 26, elbow_r = 26, foot_l = [-0.20, 0, -0.14, 16], foot_r = [0.21, 0, 0.14, -30], knees = [12, 14] },
 ]
@@ -22,94 +22,94 @@ event = [{ t = 1.0, name = "augen" }, { t = 2.6, name = "eisbruch" }, { t = 4.4,
 base = "stand"
 key = [
   { t = 0.0 },
-  { t = 0.75, ease = "raus", hips = [0.05, -0.14, 0.08], hips_rot = [-62, -4, 0], spine = [-20, -6, 0], chest = [-24, 0, 0], head = [62, 2, 0], hand_r = [0.46, -0.10, 0.26], blade = [0.70, 0.28, 0.66], two = 0.6, elbow_r = 40, foot_r = [0.24, 0, 0.30, -50] },
-  { t = 0.92, ease = "halt", hips = [0.05, -0.14, 0.08] },
-  { t = 1.10, ease = "rein", hips = [0, -0.18, -0.08], hips_rot = [4, -12, 0], spine = [10, -10, 0], chest = [14, -8, 0], head = [-10, 4, 0], hand_r = [0.10, -0.36, -0.56], blade = [0.05, -0.24, -0.97], two = 0.8, foot_r = [0.22, 0, -0.10, -16], move = [0, 0.75] },
+  { t = 0.75, ease = "out", hips = [0.05, -0.14, 0.08], hips_rot = [-62, -4, 0], spine = [-20, -6, 0], chest = [-24, 0, 0], head = [62, 2, 0], hand_r = [0.46, -0.10, 0.26], blade = [0.70, 0.28, 0.66], two = 0.6, elbow_r = 40, foot_r = [0.24, 0, 0.30, -50] },
+  { t = 0.92, ease = "hold", hips = [0.05, -0.14, 0.08] },
+  { t = 1.10, ease = "in", hips = [0, -0.18, -0.08], hips_rot = [4, -12, 0], spine = [10, -10, 0], chest = [14, -8, 0], head = [-10, 4, 0], hand_r = [0.10, -0.36, -0.56], blade = [0.05, -0.24, -0.97], two = 0.8, foot_r = [0.22, 0, -0.10, -16], move = [0, 0.75] },
   { t = 1.24, ease = "linear", hips_rot = [38, -10, 0], spine = [24, -8, 0], chest = [28, -4, 0], hand_r = [-0.40, -0.34, -0.28], blade = [-0.96, -0.12, 0.10], move = [0, 1.05] },
-  { t = 1.60, ease = "raus", hand_r = [-0.42, -0.28, -0.14], blade = [-0.80, 0.02, 0.60], move = [0, 1.10] },
+  { t = 1.60, ease = "out", hand_r = [-0.42, -0.28, -0.14], blade = [-0.80, 0.02, 0.60], move = [0, 1.10] },
   { t = 2.35, hips = [0, -0.055, 0], hips_rot = [-14, -3, 0], spine = [4, -6, 0], chest = [4, -5, 0], head = [6, 4, 0], hand_r = [0.42, -0.46, -0.06], hand_l = [-0.40, -0.52, -0.12], blade = [0.30, -0.42, -0.86], two = 0.0, elbow_r = 26, foot_r = [0.21, 0, 0.14, -30] },
 ]
-event = [{ t = 0.95, name = "drehen_aus" }, { t = 0.98, name = "an" }, { t = 1.28, name = "aus" }, { t = 1.50, name = "kette" }, { t = 2.05, name = "frei" }]
+event = [{ t = 0.95, name = "turn_off" }, { t = 0.98, name = "on" }, { t = 1.28, name = "off" }, { t = 1.50, name = "kette" }, { t = 2.05, name = "free" }]
 
 [rueckhand]
 base = "stand"
 key = [
   { t = 0.0, hips_rot = [38, -10, 0], spine = [24, -8, 0], chest = [28, -4, 0], hand_r = [-0.42, -0.28, -0.14], blade = [-0.80, 0.02, 0.60], two = 0.8, foot_r = [0.22, 0, -0.10, -16] },
-  { t = 0.42, ease = "raus", hips = [0, -0.16, 0.04], hips_rot = [52, -4, 0], chest = [32, 2, 0], hand_r = [-0.42, -0.10, -0.06], blade = [-0.70, 0.32, 0.65] },
-  { t = 0.60, ease = "rein", hips = [0, -0.16, -0.06], hips_rot = [0, -8, 0], spine = [-6, -4, 0], chest = [-10, 0, 0], hand_r = [0.08, -0.22, -0.60], blade = [0.05, 0.02, -1], foot_l = [-0.22, 0, -0.40, 10], move = [0, 0.80], two = 0.3 },
+  { t = 0.42, ease = "out", hips = [0, -0.16, 0.04], hips_rot = [52, -4, 0], chest = [32, 2, 0], hand_r = [-0.42, -0.10, -0.06], blade = [-0.70, 0.32, 0.65] },
+  { t = 0.60, ease = "in", hips = [0, -0.16, -0.06], hips_rot = [0, -8, 0], spine = [-6, -4, 0], chest = [-10, 0, 0], hand_r = [0.08, -0.22, -0.60], blade = [0.05, 0.02, -1], foot_l = [-0.22, 0, -0.40, 10], move = [0, 0.80], two = 0.3 },
   { t = 0.74, ease = "linear", hips_rot = [-40, -4, 0], spine = [-20, 0, 0], chest = [-26, 4, 0], hand_r = [0.60, -0.10, -0.16], blade = [0.97, 0.18, 0.10], two = 0.0, hand_l = [-0.36, -0.30, -0.30], move = [0, 1.05] },
-  { t = 1.10, ease = "raus", hand_r = [0.58, -0.08, 0.02], blade = [0.80, 0.24, 0.55], move = [0, 1.10] },
+  { t = 1.10, ease = "out", hand_r = [0.58, -0.08, 0.02], blade = [0.80, 0.24, 0.55], move = [0, 1.10] },
   { t = 1.85, hips = [0, -0.055, 0], hips_rot = [-14, -3, 0], spine = [4, -6, 0], chest = [4, -5, 0], hand_r = [0.42, -0.46, -0.06], hand_l = [-0.40, -0.52, -0.12], blade = [0.30, -0.42, -0.86], foot_l = [-0.20, 0, -0.14, 16], foot_r = [0.21, 0, 0.14, -30] },
 ]
-event = [{ t = 0.46, name = "drehen_aus" }, { t = 0.48, name = "an" }, { t = 0.78, name = "aus" }, { t = 1.55, name = "frei" }]
+event = [{ t = 0.46, name = "turn_off" }, { t = 0.48, name = "on" }, { t = 0.78, name = "off" }, { t = 1.55, name = "free" }]
 
 [spalter]
 base = "stand"
 key = [
   { t = 0.0 },
-  { t = 0.90, ease = "raus", hips = [0, 0.0, 0.08], hips_rot = [-10, 12, 0], spine = [0, 14, 0], chest = [0, 14, 0], head = [4, -18, 0], hand_r = [0.10, 0.40, 0.04], hand_l = [0, 0.32, 0.02], blade = [0, 0.42, 0.90], two = 1.0, elbow_r = 66, elbow_l = 60 },
-  { t = 1.12, ease = "halt", hips = [0, 0.0, 0.08] },
-  { t = 1.28, ease = "rein", hips = [0, -0.24, -0.14], hips_rot = [0, -20, 0], spine = [0, -18, 0], chest = [0, -14, 0], head = [0, 18, 0], hand_r = [0.05, -0.16, -0.60], blade = [0, 0.0, -1.0], foot_l = [-0.20, 0, -0.44, 8], foot_r = [0.20, 0, 0.32, -30], move = [0, 0.80], elbow_r = 20, elbow_l = 20 },
+  { t = 0.90, ease = "out", hips = [0, 0.0, 0.08], hips_rot = [-10, 12, 0], spine = [0, 14, 0], chest = [0, 14, 0], head = [4, -18, 0], hand_r = [0.10, 0.40, 0.04], hand_l = [0, 0.32, 0.02], blade = [0, 0.42, 0.90], two = 1.0, elbow_r = 66, elbow_l = 60 },
+  { t = 1.12, ease = "hold", hips = [0, 0.0, 0.08] },
+  { t = 1.28, ease = "in", hips = [0, -0.24, -0.14], hips_rot = [0, -20, 0], spine = [0, -18, 0], chest = [0, -14, 0], head = [0, 18, 0], hand_r = [0.05, -0.16, -0.60], blade = [0, 0.0, -1.0], foot_l = [-0.20, 0, -0.44, 8], foot_r = [0.20, 0, 0.32, -30], move = [0, 0.80], elbow_r = 20, elbow_l = 20 },
   { t = 1.34, ease = "linear", hips = [0, -0.30, -0.14], hips_rot = [0, -26, 0], hand_r = [0.04, -0.44, -0.52], blade = [0, -0.22, -0.97], move = [0, 0.90] },
-  { t = 2.10, ease = "raus", hips = [0, -0.29, -0.12] },
+  { t = 2.10, ease = "out", hips = [0, -0.29, -0.12] },
   { t = 3.00, hips = [0, -0.055, 0], hips_rot = [-14, -3, 0], spine = [4, -6, 0], chest = [4, -5, 0], head = [6, 4, 0], hand_r = [0.42, -0.46, -0.06], hand_l = [-0.40, -0.52, -0.12], blade = [0.30, -0.42, -0.86], two = 0.0, elbow_r = 26, elbow_l = 26, foot_l = [-0.20, 0, -0.14, 16], foot_r = [0.21, 0, 0.14, -30] },
 ]
-event = [{ t = 1.13, name = "drehen_aus" }, { t = 1.16, name = "an" }, { t = 1.34, name = "aufschlag" }, { t = 1.36, name = "aus" }, { t = 2.60, name = "frei" }]
+event = [{ t = 1.13, name = "turn_off" }, { t = 1.16, name = "on" }, { t = 1.34, name = "aufschlag" }, { t = 1.36, name = "off" }, { t = 2.60, name = "free" }]
 
 [stoss]
 base = "stand"
 key = [
   { t = 0.0 },
-  { t = 0.70, ease = "raus", hips = [0.02, -0.18, 0.16], hips_rot = [-56, -4, 0], spine = [-14, -6, 0], chest = [-16, 0, 0], head = [58, 2, 0], hand_r = [0.36, -0.20, 0.30], blade = [0.02, 0.06, -1.0], two = 0.6, elbow_r = 46, foot_r = [0.22, 0, 0.36, -50] },
-  { t = 0.88, ease = "halt", hips = [0.02, -0.18, 0.16] },
-  { t = 1.02, ease = "rein", hips = [0, -0.24, -0.20], hips_rot = [10, -22, 0], spine = [10, -8, 0], chest = [16, 0, 0], head = [-14, 16, 0], hand_r = [0.10, -0.14, -0.70], blade = [0, -0.12, -1.0], two = 0.0, hand_l = [-0.46, -0.34, 0.16], foot_l = [-0.20, 0, -0.50, 6], foot_r = [0.18, 0, 0.44, -30], move = [0, 2.10] },
-  { t = 1.40, ease = "raus", move = [0, 2.60] },
+  { t = 0.70, ease = "out", hips = [0.02, -0.18, 0.16], hips_rot = [-56, -4, 0], spine = [-14, -6, 0], chest = [-16, 0, 0], head = [58, 2, 0], hand_r = [0.36, -0.20, 0.30], blade = [0.02, 0.06, -1.0], two = 0.6, elbow_r = 46, foot_r = [0.22, 0, 0.36, -50] },
+  { t = 0.88, ease = "hold", hips = [0.02, -0.18, 0.16] },
+  { t = 1.02, ease = "in", hips = [0, -0.24, -0.20], hips_rot = [10, -22, 0], spine = [10, -8, 0], chest = [16, 0, 0], head = [-14, 16, 0], hand_r = [0.10, -0.14, -0.70], blade = [0, -0.12, -1.0], two = 0.0, hand_l = [-0.46, -0.34, 0.16], foot_l = [-0.20, 0, -0.50, 6], foot_r = [0.18, 0, 0.44, -30], move = [0, 2.10] },
+  { t = 1.40, ease = "out", move = [0, 2.60] },
   { t = 2.20, hips = [0, -0.055, 0], hips_rot = [-14, -3, 0], spine = [4, -6, 0], chest = [4, -5, 0], head = [6, 4, 0], hand_r = [0.42, -0.46, -0.06], hand_l = [-0.40, -0.52, -0.12], blade = [0.30, -0.42, -0.86], elbow_r = 26, foot_l = [-0.20, 0, -0.14, 16], foot_r = [0.21, 0, 0.14, -30] },
 ]
-event = [{ t = 0.88, name = "drehen_aus" }, { t = 0.90, name = "an" }, { t = 1.16, name = "aus" }, { t = 1.90, name = "frei" }]
+event = [{ t = 0.88, name = "turn_off" }, { t = 0.90, name = "on" }, { t = 1.16, name = "off" }, { t = 1.90, name = "free" }]
 
 # Klinge in den Boden: Eisspitzen brechen in Wellen hervor
 [eiswelle]
 base = "stand"
 key = [
   { t = 0.0 },
-  { t = 1.10, ease = "raus", hips = [0, 0.01, 0.04], hips_rot = [0, 8, 0], spine = [0, 10, 0], chest = [0, 10, 0], head = [0, 10, 0], hand_r = [0.06, 0.34, -0.26], hand_l = [0, 0.28, -0.26], blade = [0, -1, -0.05], two = 1.0, elbow_r = 56, elbow_l = 56 },
-  { t = 1.35, ease = "halt", hips = [0, 0.01, 0.04] },
-  { t = 1.52, ease = "rein", hips = [0, -0.34, -0.06], hips_rot = [0, -18, 0], spine = [0, -14, 0], chest = [0, -14, 0], head = [0, 4, 0], hand_r = [0.03, -0.20, -0.46], blade = [0, -1, 0], foot_l = [-0.24, 0, -0.26, 14], foot_r = [0.24, 0, 0.26, -26] },
+  { t = 1.10, ease = "out", hips = [0, 0.01, 0.04], hips_rot = [0, 8, 0], spine = [0, 10, 0], chest = [0, 10, 0], head = [0, 10, 0], hand_r = [0.06, 0.34, -0.26], hand_l = [0, 0.28, -0.26], blade = [0, -1, -0.05], two = 1.0, elbow_r = 56, elbow_l = 56 },
+  { t = 1.35, ease = "hold", hips = [0, 0.01, 0.04] },
+  { t = 1.52, ease = "in", hips = [0, -0.34, -0.06], hips_rot = [0, -18, 0], spine = [0, -14, 0], chest = [0, -14, 0], head = [0, 4, 0], hand_r = [0.03, -0.20, -0.46], blade = [0, -1, 0], foot_l = [-0.24, 0, -0.26, 14], foot_r = [0.24, 0, 0.26, -26] },
   { t = 2.70, ease = "linear", hips = [0, -0.35, -0.06] },
   { t = 3.60, hips = [0, -0.055, 0], hips_rot = [-14, -3, 0], spine = [4, -6, 0], chest = [4, -5, 0], head = [6, 4, 0], hand_r = [0.42, -0.46, -0.06], hand_l = [-0.40, -0.52, -0.12], blade = [0.30, -0.42, -0.86], two = 0.0, elbow_r = 26, elbow_l = 26, foot_l = [-0.20, 0, -0.14, 16], foot_r = [0.21, 0, 0.14, -30] },
 ]
-event = [{ t = 1.52, name = "welle" }, { t = 3.2, name = "frei" }]
+event = [{ t = 1.52, name = "welle" }, { t = 3.2, name = "free" }]
 
 [taumeln]
 base = "stand"
 key = [
   { t = 0.0 },
-  { t = 0.22, ease = "raus", hips = [0, -0.12, 0.16], hips_rot = [-6, 14, 6], spine = [6, 14, 6], chest = [6, 12, 4], head = [0, -20, 0], hand_l = [-0.56, -0.20, -0.16], hand_r = [0.58, -0.30, -0.10], blade = [0.60, -0.40, -0.68], move = [0, -0.40] },
+  { t = 0.22, ease = "out", hips = [0, -0.12, 0.16], hips_rot = [-6, 14, 6], spine = [6, 14, 6], chest = [6, 12, 4], head = [0, -20, 0], hand_l = [-0.56, -0.20, -0.16], hand_r = [0.58, -0.30, -0.10], blade = [0.60, -0.40, -0.68], move = [0, -0.40] },
   { t = 0.80, hips = [0, -0.44, 0.02], hips_rot = [0, -20, 0], spine = [0, -20, 0], chest = [0, -14, 0], head = [0, -14, 0], hand_l = [-0.22, -0.48, -0.32], hand_r = [0.24, -0.42, -0.36], blade = [0.05, -0.60, -0.80], foot_r = [0.20, 0.03, 0.34, -8], foot_l = [-0.20, 0, -0.32, 10], move = [0, -0.55] },
   { t = 2.60, ease = "linear", chest = [0, -18, 0] },
   { t = 3.50, hips = [0, -0.055, 0], hips_rot = [-14, -3, 0], spine = [4, -6, 0], chest = [4, -5, 0], head = [6, 4, 0], hand_l = [-0.40, -0.52, -0.12], hand_r = [0.42, -0.46, -0.06], blade = [0.30, -0.42, -0.86], foot_l = [-0.20, 0, -0.14, 16], foot_r = [0.21, 0, 0.14, -30] },
 ]
-event = [{ t = 3.1, name = "frei" }]
+event = [{ t = 3.1, name = "free" }]
 
 [wut]
 base = "stand"
 key = [
   { t = 0.0 },
-  { t = 0.9, ease = "raus", hips = [0, -0.30, -0.02], hips_rot = [0, -24, 0], spine = [0, -20, 0], chest = [0, -16, 0], head = [0, -10, 0], hand_l = [-0.30, -0.36, -0.36], hand_r = [0.32, -0.34, -0.34], blade = [0.1, -0.5, -0.85] },
-  { t = 1.5, ease = "halt", hips = [0, -0.30, -0.02] },
-  { t = 1.8, ease = "raus", hips = [0, -0.08, 0.06], hips_rot = [0, 16, 0], spine = [0, 14, 0], chest = [0, 16, 0], head = [0, 18, 0], hand_l = [-0.64, -0.14, -0.06], hand_r = [0.64, -0.10, -0.04], blade = [0.55, 0.80, -0.20], foot_l = [-0.28, 0, -0.10, 22], foot_r = [0.30, 0, 0.12, -32] },
+  { t = 0.9, ease = "out", hips = [0, -0.30, -0.02], hips_rot = [0, -24, 0], spine = [0, -20, 0], chest = [0, -16, 0], head = [0, -10, 0], hand_l = [-0.30, -0.36, -0.36], hand_r = [0.32, -0.34, -0.34], blade = [0.1, -0.5, -0.85] },
+  { t = 1.5, ease = "hold", hips = [0, -0.30, -0.02] },
+  { t = 1.8, ease = "out", hips = [0, -0.08, 0.06], hips_rot = [0, 16, 0], spine = [0, 14, 0], chest = [0, 16, 0], head = [0, 18, 0], hand_l = [-0.64, -0.14, -0.06], hand_r = [0.64, -0.10, -0.04], blade = [0.55, 0.80, -0.20], foot_l = [-0.28, 0, -0.10, 22], foot_r = [0.30, 0, 0.12, -32] },
   { t = 3.6, ease = "linear", chest = [3, 18, 0] },
   { t = 4.4, hips = [0, -0.055, 0], hips_rot = [-14, -3, 0], spine = [4, -6, 0], chest = [4, -5, 0], head = [6, 4, 0], hand_l = [-0.40, -0.52, -0.12], hand_r = [0.42, -0.46, -0.06], blade = [0.30, -0.42, -0.86], foot_l = [-0.20, 0, -0.14, 16], foot_r = [0.21, 0, 0.14, -30] },
 ]
-event = [{ t = 1.75, name = "schrei" }, { t = 4.1, name = "frei" }]
+event = [{ t = 1.75, name = "schrei" }, { t = 4.1, name = "free" }]
 
 [tod]
 base = "stand"
 key = [
   { t = 0.0 },
-  { t = 0.4, ease = "raus", hips = [0, -0.12, 0.14], hips_rot = [0, 14, 4], spine = [0, 14, 0], chest = [0, 14, 0], head = [0, 14, 0], hand_l = [-0.50, -0.10, -0.20], hand_r = [0.56, -0.34, 0.0], blade = [0.5, -0.6, -0.5] },
-  { t = 1.6, ease = "rein", hips = [0, -0.47, 0.02], hips_rot = [0, -8, 0], spine = [0, -10, 0], chest = [0, -8, 0], head = [0, -6, 0], hand_l = [-0.24, -0.44, -0.30], hand_r = [0.10, -0.24, -0.46], blade = [0, -1, 0], foot_r = [0.18, 0.04, 0.34, -6], foot_l = [-0.18, 0, -0.36, 10] },
+  { t = 0.4, ease = "out", hips = [0, -0.12, 0.14], hips_rot = [0, 14, 4], spine = [0, 14, 0], chest = [0, 14, 0], head = [0, 14, 0], hand_l = [-0.50, -0.10, -0.20], hand_r = [0.56, -0.34, 0.0], blade = [0.5, -0.6, -0.5] },
+  { t = 1.6, ease = "in", hips = [0, -0.47, 0.02], hips_rot = [0, -8, 0], spine = [0, -10, 0], chest = [0, -8, 0], head = [0, -6, 0], hand_l = [-0.24, -0.44, -0.30], hand_r = [0.10, -0.24, -0.46], blade = [0, -1, 0], foot_r = [0.18, 0.04, 0.34, -6], foot_l = [-0.18, 0, -0.36, 10] },
   { t = 3.0, head = [0, 10, 0], chest = [0, -4, 0] },
   { t = 4.6, spine = [0, -20, 0], chest = [0, -20, 0], head = [0, -34, 0] },
   { t = 9.0 },

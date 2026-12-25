@@ -101,7 +101,7 @@ The numbers behind the words:
 
 `rushing` is the only one that leaves out goals with `optional = true`.
 
-They press the [actions](settings.md#keys-inputtoml) that the engine brings along: `attack`, `heavy`, `dodge`, `jump`, `use`, `block`, `heal`, `lock` and `sprint`. An action with a name of your own is only pressed where a goal says so with `do`. In a fight they walk up to `reach`, strike in the gaps between the blows of the enemy, and answer a blow with a dodge or a block. They read that blow from the markers `an` and `aus` of its [clip](animation.md#events), so an attack that a script calculates without a clip surprises them every time. Name such dangers in `danger`.
+They press the [actions](settings.md#keys-inputtoml) that the engine brings along: `attack`, `heavy`, `dodge`, `jump`, `use`, `block`, `heal`, `lock` and `sprint`. An action with a name of your own is only pressed where a goal says so with `do`. In a fight they walk up to `reach`, strike in the gaps between the blows of the enemy, and answer a blow with a dodge or a block. They read that blow from the markers `on` and `off` of its [clip](animation.md#events), so an attack that a script calculates without a clip surprises them every time. Name such dangers in `danger`.
 
 It finds its way with the same step the characters use, so stairs, ledges, narrow gaps and moved obstacles count as they do in the game. It does not climb, swim or ride on purpose.
 

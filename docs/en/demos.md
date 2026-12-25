@@ -56,7 +56,7 @@ skald --game klamm play
 
 F1 cycles the performance overlay, F11 toggles fullscreen.
 
-Add `--scene` to start in another place, for example `skald --game klamm play --scene hoehle` to begin in the passage behind the waterfall. The scripts and file names of the demos are German, the [table of German words](getting-started.md#german-words-you-will-meet) helps with the ones that return often.
+Add `--scene` to start in another place, for example `skald --game klamm play --scene hoehle` to begin in the passage behind the waterfall. The scripts and file names of the demos are German, the pages about them say what they mean.
 
 ## What each of them teaches
 

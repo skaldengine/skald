@@ -46,7 +46,7 @@ on("geist_beginnt", function(ev)
         g.dissolve = 0.98
         g.solid, g.hurtable = false, false
         g:play("geist", { fade = 0 })
-        local wa = world:find("geist_waffe")
+        local wa = world:find("geist_weapon")
         if wa then
             wa.tint = { 1, 0.85, 0.5, 0.9 }
             wa.glow = 6
@@ -95,7 +95,7 @@ on("geist_beginnt", function(ev)
             for _ = 1, 3 do
                 local p = g.pos + v3(rand(-0.9, 0.9), rand(0.2, 5.4), rand(-0.9, 0.9))
                 fx:burst {
-                    kind = "glut",
+                    kind = "cinders",
                     pos = p,
                     count = 1,
                     vel = UP * 2.2,
@@ -108,7 +108,7 @@ on("geist_beginnt", function(ev)
             if t < 0.8 then
                 local d = dir_of(rand(0, 360))
                 fx:burst {
-                    kind = "glut",
+                    kind = "cinders",
                     pos = e.pos + d * 3 + UP * rand(0.2, 3),
                     count = 2,
                     vel = -d * 5 + UP,

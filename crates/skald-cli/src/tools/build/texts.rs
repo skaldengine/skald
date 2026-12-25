@@ -48,7 +48,7 @@ mod tests {
             "imports.toml",
             "scripts/a.luau",
             "scripts/ui/hud.luau",
-            "dialoge/dorf/x.toml",
+            "dialoge/village/x.toml",
             "dialogue/camp.talk",
             "ui/map.png",
             "ui/map.psd",
@@ -67,7 +67,7 @@ mod tests {
         }
         let have: BTreeSet<_> =
             shipped(&g).iter().map(|p| p.strip_prefix(&g).unwrap().to_string_lossy().replace('\\', "/")).collect();
-        let want = "game.toml pictures.toml scripts/a.luau scripts/ui/hud.luau dialoge/dorf/x.toml dialogue/camp.talk \
+        let want = "game.toml pictures.toml scripts/a.luau scripts/ui/hud.luau dialoge/village/x.toml dialogue/camp.talk \
                     lands/alps.hgt lands/N46E010.HGT \
                     ui/map.png voice/en/camp/a.ogg";
         assert_eq!(have, want.split_whitespace().map(String::from).collect());

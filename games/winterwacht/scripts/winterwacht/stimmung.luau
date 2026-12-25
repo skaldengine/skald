@@ -44,7 +44,7 @@ function S.feuer_farbe(tint, power)
             tween(0.35, function(q) s.fire = lerp(a, 0.4, q) end)
             s.fire_tint = tint
             fx:burst({
-                kind = "glut",
+                kind = "cinders",
                 pos = s.pos + UP * 1.4,
                 count = 60,
                 vel = UP * 3,
@@ -60,7 +60,7 @@ end
 
 function S.schnee_stoss(pos, n, kraft)
     fx:burst({
-        kind = "staub",
+        kind = "dust",
         pos = pos + UP * 0.1,
         count = n,
         area = v3(0.6, 0.05, 0.6),
@@ -74,7 +74,7 @@ function S.schnee_stoss(pos, n, kraft)
         color = { 0.80, 0.88, 1.0, 0.34 },
     })
     fx:burst({
-        kind = "brocken",
+        kind = "chunks",
         pos = pos + UP * 0.1,
         count = math.floor(n * 0.5),
         vel = UP * 3.4 * kraft,

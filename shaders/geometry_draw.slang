@@ -114,8 +114,8 @@ bool see_through(Frame* f, Instance* i, bool both, float3 world, float2 px, bool
     float3 fw = -f->view[2].xyz, o = world - f->cam;
     float along = dot(o, fw), side = length(o - fw * along);
     float gone = smoothstep(1.15, .55, side) * smoothstep(far - .8, far - 1.3, along) * .94;
-    bool innen = !front && !both && along < 6;
-    gone = max(gone, innen ? 1 : smoothstep(1.5, .8, length(o)));
+    bool inner = !front && !both && along < 6;
+    gone = max(gone, inner ? 1 : smoothstep(1.5, .8, length(o)));
     return gone > 0 && dither(f, px) < gone;
 }
 [shader("fragment")]
@@ -123,7 +123,7 @@ uint fs_cut(Cut v, uint tri: SV_PrimitiveID, bool front: SV_IsFrontFace): SV_Tar
     Frame* f = pc.f;
     uint2 leaf = v.leaf;
     float dist = length(v.world - f->cam);
-    bool weg = false;
+    bool dropped = false;
 #ifdef OWN
     Instance* i = nullptr;
     uint part = 0, flags = 0;
@@ -133,9 +133,9 @@ uint fs_cut(Cut v, uint tri: SV_PrimitiveID, bool front: SV_IsFrontFace): SV_Tar
         Instance* thing = f->instances + thing_of(c);
         Cluster cl = slab(f, f->meshes + thing->mesh, c.y).c;
         Material* m = f->materials + thing->materials[cl.counts >> 16];
-        weg = cl.grow == 0 && level_hides(level_of(c), dither(f, v.pos.xy));
-        if (dissolved(f, thing, v.local, v.pos.xy)) weg = true;
-        if (see_through(f, thing, (m->flags & M_TWO_SIDED) != 0, v.world, v.pos.xy, front)) weg = true;
+        dropped = cl.grow == 0 && level_hides(level_of(c), dither(f, v.pos.xy));
+        if (dissolved(f, thing, v.local, v.pos.xy)) dropped = true;
+        if (see_through(f, thing, (m->flags & M_TWO_SIDED) != 0, v.world, v.pos.xy, front)) dropped = true;
         if ((m->flags & M_CUT) != 0) leaf = uint2(m->a.base, asuint(m->a.tile));
 #ifdef OWN
         i = thing;
@@ -144,10 +144,10 @@ uint fs_cut(Cut v, uint tri: SV_PrimitiveID, bool front: SV_IsFrontFace): SV_Tar
 #endif
     }
     if (leaf.x != NONE) {
-        float fern = saturate(dist / 30);
+        float distant = saturate(dist / 30);
         float a = T2[NonUniformResourceIndex(leaf.x)].SampleBias(S_REPEAT, v.uv * asfloat(leaf.y), f->mip_bias).a;
         float n = (f->tests & T_LEAVES) != 0 ? .5 : dither(f, v.pos.xy);
-        if (a < lerp(.5, lerp(.12, .42, n), fern)) weg = true;
+        if (a < lerp(.5, lerp(.12, .42, n), distant)) dropped = true;
     }
 #ifdef OWN
     float2 ux = ddx(v.uv), uy = ddy(v.uv);
@@ -167,9 +167,9 @@ uint fs_cut(Cut v, uint tri: SV_PrimitiveID, bool front: SV_IsFrontFace): SV_Tar
         p.dly = mul(transpose(p.turn), p.dwy) / max(p.size, 1e-6);
         p.dux = ux;
         p.duy = uy;
-        if (o.nr != 0 && own_hole_of(f, o.nr, o.now, p)) weg = true;
+        if (o.nr != 0 && own_hole_of(f, o.nr, o.now, p)) dropped = true;
     }
 #endif
-    if (weg) discard;
+    if (dropped) discard;
     return (v.id << 7 | tri) + 1;
 }

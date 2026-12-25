@@ -42,7 +42,7 @@ function B:werfen()
         legen(g, p, r)
         fx:bolt { from = alt - r * 1.5, to = p + r * 2.6, color = BLITZ, width = 0.05, life = 0.12, jag = 0.35 }
         fx:burst {
-            kind = "glut",
+            kind = "cinders",
             pos = p,
             count = 5,
             area = v3(0.2, 0.2, 0.2),

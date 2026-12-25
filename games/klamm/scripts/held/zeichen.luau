@@ -57,7 +57,7 @@ local function geladen(h, stufe)
     wirkung.licht(b, { 1, 0.85, 0.6 }, 30 * h.stufe, 0.3, 7)
     wirkung.klang("ruestung", e.pos, { pitch = 0.8 + 0.3 * h.stufe })
     fx:burst {
-        kind = "funke",
+        kind = "sparks",
         pos = b,
         count = 10 * h.stufe,
         spread = 1.6,
@@ -104,7 +104,7 @@ function TUN.schluck(h)
         end
     end)
     fx:burst {
-        kind = "glut",
+        kind = "cinders",
         pos = e.pos + UP * 0.9,
         count = 26,
         area = v3(0.35, 0.6, 0.35),

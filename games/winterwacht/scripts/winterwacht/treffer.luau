@@ -5,7 +5,7 @@ local held = G.held
 
 on("stagger", function(ev)
     if ev.f == G.F then
-        G.F:action("taumeln", "treffer", { fade = 0.06 })
+        G.F:action("stagger", "treffer", { fade = 0.06 })
         held.yaw = yaw_to(held.pos, ev.by.e.pos)
     else
         waechter.taumeln()
@@ -19,7 +19,7 @@ on("damage", function(ev)
     )
     if ev.f == G.B then
         fx:burst({
-            kind = "brocken",
+            kind = "chunks",
             pos = ev.pos,
             count = 26,
             vel = ev.dir * 3 + UP * 1.6,
@@ -30,7 +30,7 @@ on("damage", function(ev)
             color = { 0.5, 0.78, 1.0, 1 },
         })
         fx:burst({
-            kind = "funke",
+            kind = "sparks",
             pos = ev.pos,
             count = 34,
             vel = ev.dir * 4 + UP,
@@ -43,7 +43,7 @@ on("damage", function(ev)
         if rand() < 0.35 then audio:play("boss_schmerz", { pos = ev.pos, vol = 0.7 }) end
     else
         fx:burst({
-            kind = "staub",
+            kind = "dust",
             pos = ev.pos,
             count = 16,
             vel = ev.dir * 2,

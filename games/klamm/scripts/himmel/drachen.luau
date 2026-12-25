@@ -41,7 +41,7 @@ A.JADE, A.GLUT = { 0.45, 3.4, 1.9 }, { 4.6, 1.6, 0.35 }
 -- g = Größe, v = Tempo
 function A.strahl(p, ri, n, f, g, v)
     fx:burst {
-        kind = "staub",
+        kind = "dust",
         pos = p,
         count = n,
         vel = ri * v,
@@ -53,7 +53,7 @@ function A.strahl(p, ri, n, f, g, v)
         color = { f[1] * 0.9, f[2] * 0.9, f[3] * 0.9, 0.22 },
     }
     fx:burst {
-        kind = "staub",
+        kind = "dust",
         pos = p + ri * 1.2,
         count = math.ceil(n * 0.5),
         vel = ri * v * 0.8,
@@ -66,7 +66,7 @@ function A.strahl(p, ri, n, f, g, v)
         color = { f[1] * 0.16, f[2] * 0.16, f[3] * 0.16, 0.07 },
     }
     fx:burst {
-        kind = "glut",
+        kind = "cinders",
         pos = p + ri * 0.8,
         count = math.ceil(n * 0.6),
         vel = ri * v * 0.85,

@@ -53,7 +53,7 @@ local function haken()
             if b.waffe then b.waffe.dissolve = clamp(t / 3, 0, 1) end
             for _ = 1, 5 do
                 fx:burst {
-                    kind = "glut",
+                    kind = "cinders",
                     pos = b.e.pos + v3(rand(-0.9, 0.9), rand(0.1, 2.6), rand(-0.9, 0.9)),
                     count = 1,
                     vel = UP * 1.6,

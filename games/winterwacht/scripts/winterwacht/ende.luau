@@ -48,7 +48,7 @@ local function sieg()
             go(function()
                 wait(i * 0.13)
                 fx:burst({
-                    kind = "glut",
+                    kind = "cinders",
                     pos = boss.pos + UP * rand(0.3, 2.4),
                     count = 14,
                     area = v3(0.5, 0.4, 0.5),

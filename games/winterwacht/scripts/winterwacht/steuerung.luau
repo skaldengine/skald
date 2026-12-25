@@ -43,7 +43,7 @@ local function heilen()
         audio:play("heilen", { vol = 0.8 })
         S.glow_to(schwert, 2.2, 0.2)
         fx:burst({
-            kind = "glut",
+            kind = "cinders",
             pos = held.pos + UP,
             count = 50,
             area = v3(0.3, 0.6, 0.3),

@@ -32,7 +32,7 @@ function M.steinschlag(n, ziel)
         table.insert(M.brocken, { e = e, g = g, alt = 0, unten = false })
         for _ = 1, 2 do
             fx:burst({
-                kind = "staub",
+                kind = "dust",
                 pos = von,
                 count = 10,
                 area = { 0.8, 0.4, 0.8 },
@@ -51,7 +51,7 @@ end
 
 local function aufschlag(p)
     fx:burst({
-        kind = "staub",
+        kind = "dust",
         pos = p + UP * 0.2,
         count = 34,
         area = { 0.9, 0.2, 0.9 },
@@ -64,7 +64,7 @@ local function aufschlag(p)
         color = { 0.10, 0.098, 0.092, 0.20 },
     })
     fx:burst({
-        kind = "brocken",
+        kind = "chunks",
         pos = p + UP * 0.3,
         count = 22,
         vel = UP * 3.5,

@@ -25,7 +25,7 @@ function D:bruelle(dauer, o)
             if M.wirkung > 0 and rand() < dt * 26 then
                 local p, r = self:kopf()
                 fx:burst {
-                    kind = "staub",
+                    kind = "dust",
                     pos = p,
                     count = 1,
                     vel = r * 14,

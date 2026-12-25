@@ -11,7 +11,7 @@ return function(dt)
     if rand() < dt * 9 * L then
         local p = k + r * rand(4, 26) + cross(r, UP) * rand(-14, 14) + UP * rand(-1, 7)
         fx:burst {
-            kind = "glut",
+            kind = "cinders",
             pos = p,
             count = 1,
             area = v3(3, 2, 3),

@@ -18,14 +18,14 @@ float sun_on_water(Frame* f, Spot s, float3 o, float fall, float2 bl) {
     basis(f->sun_dir, tt, bb);
     float rr = sqrt(bl.x) * f->sun_radius * .5;
     float3 sd = normalize(f->sun_dir + tt * rr * cos(6.2832 * bl.y) + bb * rr * sin(6.2832 * bl.y));
-    float3 quer = float3(-s.flow.y, 0, s.flow.x) / max(length(s.flow), .1);
+    float3 across = float3(-s.flow.y, 0, s.flow.x) / max(length(s.flow), .1);
     float sun = 0, clear = cloud_shade(f, s.p);
     if (!sunny(f, clear)) return 0;
     uint sn = fall > .05 ? uint4(1, 2, 4, 4)[f->water - 1] : 1;
     for (uint i = 0; i < sn; i++) {
         float2 bs = frac(blue2(f, uint2(s.px), 12) + float2(i * .5 + .25, i * .25)) - .5;
-        float3 versatz = (quer * bs.x * 1.3 + float3(0, bs.y * 2.2, 0)) * fall;
-        sun += shadowed(f, o + versatz, sd, .01, 300, 1) ? 0 : 1. / sn;
+        float3 shift = (across * bs.x * 1.3 + float3(0, bs.y * 2.2, 0)) * fall;
+        sun += shadowed(f, o + shift, sd, .01, 300, 1) ? 0 : 1. / sn;
     }
     return sun * clear;
 }
@@ -39,9 +39,9 @@ float caustics(Frame* f, Spot s, float3 at, float deep, float2 uv, float waves) 
     float2 cp = at.xz + f->sun_dir.xz / max(f->sun_dir.y, .2) * deep;
     Wave cw = flow_waves(cp, s.flow, max(s.pxm, deep * .012), max(waves, .5) * 1.25);
     float fk = clamp(1 / max(abs(1 + cw.lap * deep * .30), .16), .3, 5);
-    float hell = T2[pc.s->sun].SampleLevel(S_LINEAR, uv, 0).x;
-    float anteil = hell * lum(f->sun_color) * .32 / (hell * lum(f->sun_color) * .32 + lum(f->ambient) + 1e-4);
-    return lerp(1, fk, anteil * smoothstep(.02, .25, deep) * exp(-deep * .25));
+    float bright = T2[pc.s->sun].SampleLevel(S_LINEAR, uv, 0).x;
+    float share = bright * lum(f->sun_color) * .32 / (bright * lum(f->sun_color) * .32 + lum(f->ambient) + 1e-4);
+    return lerp(1, fk, share * smoothstep(.02, .25, deep) * exp(-deep * .25));
 }
 float2 bend(Spot s, float2 p, float px, float waves) {
     float2 g = waves_at(p, px, waves).slope + ring_slope(p) * 1.5;
@@ -54,9 +54,9 @@ float caustics_live(Frame* f, Spot s, float3 at, float deep, float2 uv, float wa
     float2 xx = (bend(s, p + float2(e, 0), e, waves) - bend(s, p - float2(e, 0), e, waves)) / (2 * e);
     float2 zz = (bend(s, p + float2(0, e), e, waves) - bend(s, p - float2(0, e), e, waves)) / (2 * e);
     float j = (1 - k * xx.x) * (1 - k * zz.y) - k * k * xx.y * zz.x;
-    float hell = clamp(1 / max(abs(j), .12), .35, 6);
+    float bright = clamp(1 / max(abs(j), .12), .35, 6);
     float sun = T2[pc.s->sun].SampleLevel(S_LINEAR, uv, 0).x * lum(f->sun_color) * .32;
-    return lerp(1, hell, sun / (sun + lum(f->ambient) + 1e-4) * smoothstep(.01, .2, deep) * exp(-deep * .16));
+    return lerp(1, bright, sun / (sun + lum(f->ambient) + 1e-4) * smoothstep(.01, .2, deep) * exp(-deep * .16));
 }
 Below refraction(Frame* f, Spot s, float3 n, float waves) {
     float3 rn = normalize(mul((float3x3)f->view, n - s.n));
@@ -85,12 +85,12 @@ float3 body(Frame* f, Spot s, Dress w, Below b, Foam m, float3 sun) {
     float lang = b.way + b.deep * .7;
     float3 tr = exp(-w.absorb * lang), sc = 1 - exp(-w.murk * lang);
     float ph = .6 + 1.6 * pow(saturate(dot(s.d, f->sun_dir)), 4);
-    float3 innen = w.color * (sun * .30 * ph + ambient_down(f, s.p)) * (float3(.4) + .6 * tr);
-    float3 c = b.c * tr * (1 - sc) + innen * sc;
+    float3 inner = w.color * (sun * .30 * ph + ambient_down(f, s.p)) * (float3(.4) + .6 * tr);
+    float3 c = b.c * tr * (1 - sc) + inner * sc;
     if (m.amount > .02 && s.steep < .6) {
-        float3 milch = (w.color * 1.1 + float3(.115, .158, .148))
+        float3 milk = (w.color * 1.1 + float3(.115, .158, .148))
             * (sun * saturate(f->sun_dir.y) / PI + ambient_down(f, s.p));
-        c = lerp(c, milch, smoothstep(0, 1, m.cloud) * smoothstep(.02, .25, m.amount) * .55 * (1 - exp(-s.thick * 5)));
+        c = lerp(c, milk, smoothstep(0, 1, m.cloud) * smoothstep(.02, .25, m.amount) * .55 * (1 - exp(-s.thick * 5)));
     }
     return c;
 }
@@ -115,12 +115,12 @@ float3 mirror(Frame* f, Spot s, float3 o, float3 n, float waves, float rough, bo
 
 float3 light_on_foam(Frame* f, Spot s, Foam m, float3 n, float3 sun, inout uint r, float2 bl) {
     float wr = saturate(dot(m.n, f->sun_dir) * .70 + .30);
-    float3 licht = sun * (wr + .55 * pow(saturate(dot(s.d, f->sun_dir)), 3)) / PI
+    float3 light = sun * (wr + .55 * pow(saturate(dot(s.d, f->sun_dir)), 3)) / PI
         + ambient_down(f, s.p) * lerp(.45, 1, m.n.y * .5 + .5);
-    licht *= m.grain;
+    light *= m.grain;
     Light l;
     float3 ld, e;
     float di;
-    if (pick_light(f, s.p, n, r, l, ld, di, e, bl)) licht += e / PI * .8;
-    return (s.live ? float3(.84, .88, .89) : float3(.70, .77, .79)) * licht;
+    if (pick_light(f, s.p, n, r, l, ld, di, e, bl)) light += e / PI * .8;
+    return (s.live ? float3(.84, .88, .89) : float3(.70, .77, .79)) * light;
 }

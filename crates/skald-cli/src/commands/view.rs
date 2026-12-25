@@ -16,7 +16,7 @@ pub const VIEW: &[Arg] = &[
     may(
         "side",
         Text,
-        "Side to look at 'at' from: front, back, left, right, top, drei (oblique, default) or an angle in degrees",
+        "Side to look at 'at' from: front, back, left, right, top, oblique (default) or an angle in degrees",
     ),
     may("dist", Num, "Distance to 'at' as a multiple of its size, default 1"),
     may("cam", Vec3, "Camera position x,y,z"),
@@ -42,7 +42,7 @@ pub fn view(e: &Engine, a: &Args) -> Result<Option<Eye>> {
     if let Some(at) = a.text("at") {
         let sight = sight(e, at)?;
         let fov = o.fov.unwrap_or(32.0);
-        let pos = sight.camera(e, a.text("side").unwrap_or("drei"), fov, a.num("dist").unwrap_or(1.0))?;
+        let pos = sight.camera(e, a.text("side").unwrap_or("oblique"), fov, a.num("dist").unwrap_or(1.0))?;
         (o.pos, o.target, o.fov) = (o.pos.or(Some(pos)), o.target.or(Some(sight.center)), Some(fov));
     }
     Ok((o.free() || o.debug != 0).then_some(o))
@@ -50,7 +50,7 @@ pub fn view(e: &Engine, a: &Args) -> Result<Option<Eye>> {
 
 pub fn frame(e: &Engine, at: &str, dist: f32) -> Result<Eye> {
     let (s, fov) = (sight(e, at)?, 32.0);
-    Ok(Eye { pos: Some(s.camera(e, "drei", fov, dist)?), target: Some(s.center), fov: Some(fov), debug: 0 })
+    Ok(Eye { pos: Some(s.camera(e, "oblique", fov, dist)?), target: Some(s.center), fov: Some(fov), debug: 0 })
 }
 
 struct Sight {
@@ -97,8 +97,8 @@ impl Sight {
             "left" => (90.0, 0.08),
             "right" => (-90.0, 0.08),
             "top" => (0.0, 12.0),
-            "drei" => (-35.0, 0.22),
-            s => (s.parse::<f32>().context("side: expected front, back, left, right, top, drei or degrees")?, 0.15),
+            "oblique" => (-35.0, 0.22),
+            s => (s.parse::<f32>().context("side: expected front, back, left, right, top, oblique or degrees")?, 0.15),
         };
         if e.game.world.borrow().is_flat() {
             let high = (self.radius * 4.0 * dist).max(1.0);

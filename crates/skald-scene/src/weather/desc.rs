@@ -1,4 +1,4 @@
-use super::states::{Lage, PRESETS};
+use super::states::{Outlook, PRESETS};
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -122,7 +122,7 @@ impl WeatherDesc {
     pub fn below(&self, y: f32) -> f32 {
         1.0 - ((y - self.cloud_base) / (self.top() - self.cloud_base) * 2.0).clamp(0.0, 1.0)
     }
-    pub fn find(&self, name: &str) -> Result<Lage> {
+    pub fn find(&self, name: &str) -> Result<Outlook> {
         let own = self.states.get(name);
         let base = own.map_or(name, |o| if o.base.is_empty() { "clear" } else { &o.base });
         let preset = PRESETS.iter().find(|p| p.0 == base).with_context(|| {

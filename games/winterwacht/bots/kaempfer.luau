@@ -1,5 +1,5 @@
--- szene: winterwacht
--- zeit: 420
+-- scene: winterwacht
+-- time: 420
 -- Spielt die Geschichte einmal durch: aufstehen, zum Altar laufen, Schwert ziehen, Boss besiegen.
 local combat = require("skald/combat")
 local t, gefallen = 0, false

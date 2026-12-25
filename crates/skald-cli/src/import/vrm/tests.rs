@@ -99,8 +99,8 @@ fn a_drawn_face_blinks_speaks_and_laughs() {
         assert_eq!((joy.shape["Joy"], joy.blink, joy.talk), (1.0, Some(100.0), Some(0.3)));
         assert!(cross.blink.is_none_or(|b| b < 2.0) && cross.talk.is_none());
         assert_eq!(kind.desc.expressions["stern"].shape["Cross"], 0.4, "mixed from what is there");
-        assert!(kind.expressions.contains_key("boese") && !kind.expressions.contains_key("neutral"));
-        assert!(f.notes.iter().any(|n| n.contains("happy") && n.contains("boese")), "{:?}", f.notes);
+        assert!(kind.expressions.contains_key("hostile") && !kind.expressions.contains_key("neutral"));
+        assert!(f.notes.iter().any(|n| n.contains("happy") && n.contains("hostile")), "{:?}", f.notes);
     }
 }
 #[test]

@@ -44,7 +44,7 @@ local function sog(d, dt, druck, wo)
         q = v3(q.x, world:ground(q.x, q.z) + 0.15, q.z)
         local r = flat(norm(d.pv[wo] + v3(0, 0, 1e-4)))
         fx:burst {
-            kind = "brocken",
+            kind = "chunks",
             pos = q,
             count = 2,
             area = v3(1.5, 0.1, 1.5),
@@ -68,7 +68,7 @@ local function gischt(d, dt, q, r, seite, s)
     end
     if rand() < s * s * dt * 130 * M.wirkung then
         fx:burst {
-            kind = "staub",
+            kind = "dust",
             pos = q + seite * rand(0, 2),
             count = 3,
             area = v3(1, 0.1, 1),
@@ -82,7 +82,7 @@ local function gischt(d, dt, q, r, seite, s)
             color = { 0.82, 0.9, 0.95, 0.20 },
         }
         fx:burst {
-            kind = "brocken",
+            kind = "chunks",
             pos = q + seite * rand(0, 2),
             count = 4,
             area = v3(0.8, 0, 0.8),
@@ -101,7 +101,7 @@ end
 local function furche(d, q, r, seite, s)
     local v = d.v
     fx:burst {
-        kind = "staub",
+        kind = "dust",
         pos = q + seite * rand(0, 3),
         count = 3,
         area = v3(1.6, 0.1, 1.6),
@@ -115,7 +115,7 @@ local function furche(d, q, r, seite, s)
         color = { 0.42, 0.36, 0.28, 0.11 },
     }
     fx:burst {
-        kind = "brocken",
+        kind = "chunks",
         pos = q,
         count = 2,
         area = v3(1.6, 0, 1.6),
@@ -162,7 +162,7 @@ local function dunst(d, dt, nah)
         local j = floor(rand(2, A.punkte * 0.9))
         local q = p[j] + d.hoehen[j] * A.radius * rand(0.3, 1)
         fx:burst {
-            kind = "staub",
+            kind = "dust",
             pos = q,
             count = 1,
             vel = d.pv[j] * 0.35,

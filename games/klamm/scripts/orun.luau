@@ -53,7 +53,7 @@ function M.neu(e, h, drache)
         feuer = 0,
         feuer_t = 0,
         weite = 0,
-        waffe = world:find(e.name .. "_waffe"),
+        waffe = world:find(e.name .. "_weapon"),
         gang = nil,
         brennt = false,
         heil_t = 9,

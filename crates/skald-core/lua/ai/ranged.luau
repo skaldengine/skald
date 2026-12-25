@@ -25,7 +25,7 @@ local function loose(me, b, arrow)
         if not foe.alive or not me.foe then return end
         turn(e, yaw_to(e.pos, foe.pos), 160, time.dt)
         t += wait(0)
-        if me.f:dead() or me.f.state == "taumeln" then return end
+        if me.f:dead() or me.f.state == "stagger" then return end
     end
     if not foe.alive then return end
     local from = e.pos + v3(0, b.height or 1.45, 0) + dir_of(e.yaw) * 0.45
