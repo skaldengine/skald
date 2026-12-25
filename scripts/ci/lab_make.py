@@ -26,10 +26,11 @@ def basics(skald):
 def one(name, command, skald, logs, limit):
     start = time.time()
     words = command.split()
+    own = os.environ | {"NUMBA_CACHE_DIR": str(logs / "numba" / name)}
     words = words if words[0] == skald else [sys.executable, *words]
     with (logs / f"{name}.log").open("wb") as out:
         try:
-            run = subprocess.run(words, cwd=ROOT, stdout=out, stderr=subprocess.STDOUT, timeout=limit)
+            run = subprocess.run(words, cwd=ROOT, env=own, stdout=out, stderr=subprocess.STDOUT, timeout=limit)
             code = run.returncode
         except subprocess.TimeoutExpired:
             code = "too slow"
@@ -48,6 +49,8 @@ def main():
     left = tomllib.loads((ROOT / "scripts/ci/lab.toml").read_text("utf8"))["make"]
     left = {n: d for n, d in left.items() if not args.names or n in args.names}
     os.environ.update(LAUT="1", OMP_NUM_THREADS="1", OPENBLAS_NUM_THREADS="1")
+    os.environ["PATH"] = f"{Path(args.skald).parent}{os.pathsep}{os.environ['PATH']}"
+    (ROOT / "cache").mkdir(exist_ok=True)
     done, running, begin = {}, {}, time.time()
     basics(args.skald)
     with ThreadPoolExecutor(args.jobs) as pool:

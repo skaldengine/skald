@@ -68,7 +68,7 @@ def fill(game):
     new = {n: d for n, d in known.items() if not (game / f"models/{n}.skraw").exists()}
     for name, d in new.items():
         model(game / f"models/{name}.skraw", d)
-    texts = [p.read_text("utf8") for k in ("materials.toml", "materials/*.toml", "**/*.slang") for p in game.glob(k)]
+    texts = [p.read_text("utf8") for k in ("**/*.toml", "**/*.slang") for p in game.glob(k)]
     sets = {n for t in texts for n in SET.findall(t)}
     for name in sets:
         for kind in ("base", "norm", "orm", "height"):

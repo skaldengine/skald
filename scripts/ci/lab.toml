@@ -38,6 +38,20 @@ umlicht = { run = "art/lab/umlicht/haus.py" }
 vierbeiner = { run = "art/lab/vierbeiner/landschaft.py" }
 wasser_kueste = { run = "art/lab/wasser/kueste.py" }
 wasser_schleuse = { run = "art/lab/wasser/schleuse.py" }
+effekte_schau = { run = "art/lab/effekte/gelaende.py" }
+fahrzeug_verkehr = { run = "art/lab/fahrzeug/verkehr.py" }
+fahrzeug_lager = { run = "art/lab/fahrzeug/lager.py" }
+fahrzeug_gras = { run = "art/lab/fahrzeug/gras.py" }
+himmel_schlange = { run = "art/lab/himmel/schlange.py" }
+simulation_trees = { run = "art/lab/simulation/baeume.py" }
+simulation_houses = { run = "art/lab/simulation/haeuser.py" }
+simulation_people = { run = "art/lab/simulation/leute.py" }
+simulation_plants = { run = "art/lab/simulation/pflanzen.py" }
+simulation_town = { run = "art/lab/simulation/stadt.py" }
+wasser_boot = { run = "art/lab/wasser/boot.py" }
+stoffe_abrieb = { run = "art/lab/stoffe/abrieb.py", after = ["stoffe_lack"] }
+stoffe_lager = { run = "art/lab/stoffe/lager.py", after = ["stoffe_lack"] }
+stoffe_tuch = { run = "art/lab/stoffe/tuch.py", after = ["stoffe_lack"] }
 
 # Characters that move with recordings from downloads: motions/held.skmo, gang.skmo and pvp.skmo
 [characters]
