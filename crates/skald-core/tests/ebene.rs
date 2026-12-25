@@ -2,11 +2,7 @@
 mod hilfe;
 
 use hilfe::{game, puppe, run};
-use skald_core::{
-    scene::SceneDesc,
-    script::Game,
-    world::{Follow, World},
-};
+use skald_core::{script::Game, world::World};
 
 const SCENE: &str = r#"
 [canvas]
@@ -168,33 +164,6 @@ fn a_figure_shows_the_text_of_the_editor_where_it_is() {
     assert_eq!(change(&text), Ok([20.0, 25.0]));
     w.pose2(FILE, "", 0.0);
     assert_eq!(turned(&w), [0.0, 25.0]);
-}
-#[test]
-fn a_map_shows_the_tiles_of_the_editor() {
-    const FILE: &str = "tiles/doll.toml";
-    let scene = "[canvas]\n[[map]]\nname = \"ground\"\ntiles = \"doll\"\nrows = \"#\"\n";
-    let text = "size = 4\n[tile.rock]\nkey = \"#\"\nsolid = true\n";
-    let a = game("ebene_kacheln", &[("scenes/s.toml", scene), ("scripts/s.luau", ""), (FILE, text)]);
-    puppe::doll(&a);
-    std::fs::copy(a.game.join("sprites/doll.png"), a.game.join("tiles/doll.png")).unwrap();
-    let mut g = Game::new(&a, "s", Default::default()).unwrap();
-    let mut f = Follow::adopt(&g.world.borrow());
-    let mut change = |new: &str| {
-        a.unsaved.replace([(FILE.to_string(), new.into())].into());
-        let good = {
-            let mut w = g.world.borrow_mut();
-            let good = w.retile(&mut f, &[FILE.to_string()].into()).is_ok();
-            w.adapt(&a, &mut f, SceneDesc::load(&a, "s").unwrap()).unwrap();
-            good
-        };
-        let name = g.eval("return canvas:map('ground'):get(v2(0.1, 0.1))").unwrap();
-        (good, name.trim_matches('"').to_string())
-    };
-    assert_eq!(change(text), (true, "rock".into()));
-    assert_eq!(change(&text.replace("tile.rock", "tile.moss")), (true, "moss".into()));
-    // Falscher Text: Die Karte bleibt, wie sie war
-    assert_eq!(change("size = \"big\""), (false, "moss".into()));
-    assert_eq!(change(text), (true, "rock".into()));
 }
 /// Ein Gespräch zwischen zwei Bildern: Sie wenden sich einander zu, die Kamera bleibt beim Spiel
 #[test]

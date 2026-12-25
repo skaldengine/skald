@@ -1,0 +1,7 @@
+title = "own"
+start = "start"
+height = ""
+languages = ["en", "de"]
+
+[packages]
+lamps = "1"

@@ -6,6 +6,7 @@ use super::{
         access::{Shared, V3, with},
         error::{bad, clean, err},
         game::{SEED, build, run},
+        store::saveable,
     },
     NetU, SharedNet,
     lift::{lift, lift_alone},
@@ -88,7 +89,9 @@ pub(super) fn spot(lua: &Lua, n: &SharedNet, figure: Option<u32>) -> Option<Spot
 pub(super) fn remember(lua: &Lua, n: &SharedNet, serial: u32, spot: Option<Spot>) {
     let read = || -> R<Option<serde_json::Value>> {
         let t = purses(lua)?.raw_get::<Option<Table>>(serial)?;
-        t.map(|t| lua.from_value(Value::Table(t))).transpose()
+        let Some(t) = t.map(Value::Table) else { return Ok(None) };
+        saveable(&t, "p.kept")?;
+        lua.from_value(t).map(Some)
     };
     // Es gilt weiter, was zuletzt gut war: Wegen eines falschen Wertes soll nicht die ganze Welt ungesichert bleiben
     let kept = read().unwrap_or_else(|e| {
@@ -187,10 +190,17 @@ impl Game {
     }
     /// Zum letzten Mal sichern und auflegen. Zurück kommt es erst, wenn alles auf der Platte ist
     pub fn close_world(&mut self, halt: Halt) -> Result<()> {
-        let Some(n) = self.net.clone().filter(|n| n.borrow().lasting.is_some()) else { return Ok(()) };
-        let r = self.script.net_keep(&n, &self.world, true);
-        n.borrow_mut().close_world(halt);
-        r
+        let (told, saved) = self.end_world(halt);
+        if let (Err(e), true) = (&told, saved.is_err()) {
+            log::error!("{e:#}");
+        }
+        saved.and(told)
+    }
+    fn end_world(&mut self, halt: Halt) -> (Result<()>, Result<()>) {
+        let Some(n) = self.net.clone().filter(|n| n.borrow().lasting.is_some()) else { return (Ok(()), Ok(())) };
+        let told = self.script.net_keep(&n, &self.world, true);
+        let saved = n.borrow_mut().close_world(halt);
+        (told, saved)
     }
     /// Nach einem Fehler im Skript kam der Schritt nicht bis zum Sichern. Fällig ist es trotzdem
     pub fn keep_after_error(&mut self) -> Result<()> {
@@ -208,6 +218,11 @@ impl Game {
             let mut n = n.borrow_mut();
             if n.can_halt { None } else { n.halt.take() }
         };
-        halt.map_or(Ok(()), |h| self.close_world(h))
+        let Some(h) = halt else { return Ok(()) };
+        let (told, saved) = self.end_world(h);
+        if let Err(e) = saved {
+            log::error!("{e:#}");
+        }
+        told
     }
 }

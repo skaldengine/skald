@@ -10,6 +10,9 @@ pub(super) fn register(lua: &Lua, packs: &Packages) {
         lua.set_app_data(Limited(packs.clone()));
     }
 }
+pub(super) fn lift(lua: &Lua) {
+    lua.remove_app_data::<Limited>();
+}
 pub(super) fn brings(module: &str) -> bool {
     module.strip_prefix("skald/").is_some_and(|m| NETWORK.contains(&m))
 }

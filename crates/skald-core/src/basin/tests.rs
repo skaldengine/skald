@@ -173,7 +173,9 @@ fn harbour(seconds: usize) -> (f32, f64) {
     for k in 0..seconds * 60 {
         p.step(&set, &mut phys, None, DT, 0.0, Vec3::ZERO);
         let mut out = crate::phys::Wake::default();
-        phys.float(DT, &|at| p.at(&set, at).map(|s| s.1), &mut out);
+        let mut reach = p.take_reach(None, &[], false);
+        phys.float(DT, &mut reach, &|at| p.at(&set, at).map(|s| s.1), &mut out);
+        p.give_reach(reach);
         p.pushes.append(&mut out.pushes);
         phys.step(DT, |_, _, _| {});
         if k > (seconds - 5) * 60 {

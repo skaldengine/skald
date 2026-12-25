@@ -22,8 +22,10 @@ impl Renderer {
         let at = [eye.pos, d.sun_dir.into(), self.origin];
         let air = self.passes.weather.data(&v.air, (self.n & 1) as usize, at);
         d.air = cmd.data(&[air]);
-        d.indirect = self.passes.indirect.data(cmd, v, eye.pos, self.n);
-        d.contact = self.passes.contact.data(&v.env).map_or(0, |c| cmd.data(&[c]));
+        if let Some(r) = &self.passes.rays {
+            d.indirect = r.indirect.data(cmd, v, eye.pos, self.n);
+            d.contact = r.contact.data(&v.env).map_or(0, |c| cmd.data(&[c]));
+        }
         d.time = v.time;
         d.dt = self.last.passed(v);
         d.debug = v.debug;
@@ -60,7 +62,7 @@ impl Renderer {
         d.blue_noise = self.blue_noise;
         (d.fire_first, d.fire_count) = self.fire_tex.map_or((0, 0), |t| (t.first, t.frames));
         let p = &self.passes;
-        let l = p.lighting.lamps.now;
+        let l = p.lamps.now;
         (d.lights, d.lamps, d.light_count) = (l.lights, l.lamps, l.count);
         d.sky_tex = p.sky.img.tex;
         d.fog_tex = p.fog.sum().tex;

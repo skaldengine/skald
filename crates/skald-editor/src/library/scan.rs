@@ -119,7 +119,9 @@ fn scan(a: &Assets) -> All {
         }
     }
     for n in a.list("effects", "toml") {
-        add(AssetKind::Effect, &n, a.game.join("effects").join(format!("{n}.toml")), None);
+        if let Some(at) = a.packs.raw(&format!("effects/{n}.toml")) {
+            add(AssetKind::Effect, &n, at, None);
+        }
     }
     for (n, s) in super::sprites::all(a) {
         add(AssetKind::Sprite, &n, a.game.join(s.file), Some(hash(&s.stamp)));
