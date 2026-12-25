@@ -190,10 +190,17 @@ impl Game {
     }
     /// Zum letzten Mal sichern und auflegen. Zurück kommt es erst, wenn alles auf der Platte ist
     pub fn close_world(&mut self, halt: Halt) -> Result<()> {
-        let Some(n) = self.net.clone().filter(|n| n.borrow().lasting.is_some()) else { return Ok(()) };
-        let r = self.script.net_keep(&n, &self.world, true);
-        n.borrow_mut().close_world(halt);
-        r
+        let (told, saved) = self.end_world(halt);
+        if let (Err(e), true) = (&told, saved.is_err()) {
+            log::error!("{e:#}");
+        }
+        saved.and(told)
+    }
+    fn end_world(&mut self, halt: Halt) -> (Result<()>, Result<()>) {
+        let Some(n) = self.net.clone().filter(|n| n.borrow().lasting.is_some()) else { return (Ok(()), Ok(())) };
+        let told = self.script.net_keep(&n, &self.world, true);
+        let saved = n.borrow_mut().close_world(halt);
+        (told, saved)
     }
     /// Nach einem Fehler im Skript kam der Schritt nicht bis zum Sichern. Fällig ist es trotzdem
     pub fn keep_after_error(&mut self) -> Result<()> {
@@ -211,6 +218,11 @@ impl Game {
             let mut n = n.borrow_mut();
             if n.can_halt { None } else { n.halt.take() }
         };
-        halt.map_or(Ok(()), |h| self.close_world(h))
+        let Some(h) = halt else { return Ok(()) };
+        let (told, saved) = self.end_world(h);
+        if let Err(e) = saved {
+            log::error!("{e:#}");
+        }
+        told
     }
 }
