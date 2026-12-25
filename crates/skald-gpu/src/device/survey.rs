@@ -41,7 +41,12 @@ pub fn cards() -> Result<Vec<CardInfo>> {
     unsafe { instance.destroy_instance(None) };
     out
 }
-fn card(instance: &ash::Instance, phys: vk::PhysicalDevice, used: bool, role: Option<&Role>) -> Result<CardInfo> {
+pub(super) fn card(
+    instance: &ash::Instance,
+    phys: vk::PhysicalDevice,
+    used: bool,
+    role: Option<&Role>,
+) -> Result<CardInfo> {
     let mut drv = vk::PhysicalDeviceDriverProperties::default();
     let mut p2 = vk::PhysicalDeviceProperties2::default().push_next(&mut drv);
     unsafe { instance.get_physical_device_properties2(phys, &mut p2) };
