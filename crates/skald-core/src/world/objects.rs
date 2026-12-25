@@ -67,6 +67,7 @@ impl World {
                 (AttachTo::Hand(1), grip.below(h.local))
             }
             bone => {
+                let bone = bone.strip_prefix("bone:").unwrap_or(bone);
                 let found = c.anim.rig.bone(bone);
                 let found = found.with_context(|| format!("the figure '{}' has no bone '{bone}'", c.name))?;
                 (AttachTo::Bone(found), h.local)

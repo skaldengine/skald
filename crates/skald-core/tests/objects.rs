@@ -103,9 +103,11 @@ fn a_child_hangs_on_a_bone_or_in_a_hand() {
              at = \"{at}\"\n"
         )
     };
-    let (_, w) = world("objects_bone", &scene("spine_2"), &[]);
-    let link = w.tree.link(id(&w, "worm/hat"));
-    assert_eq!((link.parent, link.socket), (Some(id(&w, "worm")), AttachTo::Bone(2)));
+    for (game, bone) in [("objects_bone", "spine_2"), ("objects_bone_word", "bone:spine_2")] {
+        let (_, w) = world(game, &scene(bone), &[]);
+        let link = w.tree.link(id(&w, "worm/hat"));
+        assert_eq!((link.parent, link.socket), (Some(id(&w, "worm")), AttachTo::Bone(2)));
+    }
     let (_, w) = world("objects_hand", &scene("hand_l"), &[]);
     assert_eq!(w.tree.link(id(&w, "worm/hat")).socket, AttachTo::Hand(0));
     let files = [("scenes/s.toml", &*scene("tail")), ("scripts/s.luau", ""), ("characters/worm.toml", WORM)];

@@ -16,7 +16,12 @@ static OWN: LazyLock<Component> = LazyLock::new(|| {
         Row("rot", Any, unit("°"), "Turn in degrees: turn, tilt, roll. One number alone is the roll, for 2D"),
         Row("scale", Any, unit("×"), "One number, or one for each axis"),
         Row("ground", YesNo, None, "The height counts from the terrain below"),
-        Row("at", Text, None, "Bone of the parent that carries it, also hand_r, hand_l, weapon"),
+        Row(
+            "at",
+            Text,
+            None,
+            "Bone of the figure above that carries it, or the grip of a hand: hand_r, hand_l, weapon",
+        ),
         Row("active", YesNo, None, "Off: not drawn, no light, no sound, no collider, no script, with everything below"),
         Row("visible", YesNo, None, "Off: only not drawn"),
         Row("tags", List, None, "Words by which scripts find it"),
