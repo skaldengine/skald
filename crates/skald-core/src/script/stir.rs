@@ -9,7 +9,8 @@ pub(super) fn describe(lua: &Lua, s: Stir) -> R<(&'static str, Table)> {
     // Gelände, Pflanzen, Häuser einer Simulation und Druckwellen sind kein Ding, dort bleibt das Feld leer
     let put = |k: &str, id: u32| if is_thing(id) { t.set(k, handle(lua, id)?) } else { Ok(()) };
     let kind = match s {
-        Stir::Touch { a, b, kinds: [ma, mb], pos, normal, speed, impulse } => {
+        Stir::Touch { a, b, bodies, kinds: [ma, mb], pos, normal, speed, impulse } => {
+            (put("a_body", bodies[0])?, put("b_body", bodies[1])?);
             (put("a", a)?, put("b", b)?, t.set("a_material", ma)?, t.set("b_material", mb)?);
             (t.set("pos", V3(pos))?, t.set("normal", V3(normal))?);
             (t.set("speed", speed)?, t.set("impulse", impulse)?);

@@ -672,7 +672,7 @@ fx = [{ kind = "staub", count = 10, spread = 2.5, size = 0.4, grow = 5, life = 6
 
 | Event | Fields |
 |---|---|
-| `touch` | `a, b, a_material, b_material, pos, normal, speed, impulse` |
+| `touch` | `a, b, a_body, b_body, a_material, b_material, pos, normal, speed, impulse` |
 | `enter`, `leave` | `name, who` |
 | `break` | `who, pos, area, left`: m² torn, and the share from 0 to 1 that still stands |
 | `collapse` | `who, pos, mass, left`: much of a [building](#buildings) comes down, kg and the share that still stands. Once per collapse |
@@ -682,6 +682,8 @@ fx = [{ kind = "staub", count = 10, spread = 2.5, size = 0.4, grow = 5, life = 6
 | `bump` | `who, by, pos, dir, speed, impulse`: something heavy hit a character |
 | `fall`, `rest`, `rise` | `who` |
 | `drop` | `who, item` |
+
+`a_body` and `b_body` differ from `a` and `b` only for a collider that is a part of the body of a [parent](objects.md#physics-below-a-parent). They name the thing with that body.
 
 ## Thousands of bodies
 

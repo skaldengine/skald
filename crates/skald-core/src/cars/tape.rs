@@ -5,22 +5,22 @@ use skald_drive::car::Shot;
 use std::collections::{BTreeMap, VecDeque};
 
 /// Sekunden zwischen zwei Bildern auf dem Band
-const STEP: f32 = 1.0 / 30.0;
+const STEP: f64 = 1.0 / 30.0;
 /// Liegt mehr dazwischen, stand das Band: Solange es läuft, schreibt niemand mit
-const HOLE: f32 = 0.5;
+const HOLE: f64 = 0.5;
 
 pub struct Tape {
     /// So viele Sekunden behält es
     keep: f32,
     frames: VecDeque<Frame>,
     /// Zeit auf dem Band, die gerade zu sehen ist
-    at: Option<f32>,
-    shown: f32,
+    at: Option<f64>,
+    shown: f64,
     /// Autos, wie sie waren, bevor das Band lief
     before: BTreeMap<u32, Vehicle>,
 }
 struct Frame {
-    time: f32,
+    time: f64,
     cars: Box<[(u32, Shot)]>,
 }
 impl Frame {
@@ -36,7 +36,7 @@ impl Garage {
         self.tape = (keep > 0.0).then(|| Box::new(tape));
     }
     /// Anfang und Ende des Bands
-    pub fn recorded(&self) -> Option<(f32, f32)> {
+    pub fn recorded(&self) -> Option<(f64, f64)> {
         let f = &self.tape.as_ref()?.frames;
         (f.len() > 1).then(|| (f[0].time, f[f.len() - 1].time))
     }
@@ -45,7 +45,7 @@ impl Garage {
     }
     /// Diese Zeit zeigen. Zurück kommt die, die wirklich zu sehen ist: Lücken überspringt es, vorwärts wie rückwärts.
     /// `None`: Es gibt noch kein Band
-    pub fn play(&mut self, at: f32) -> Option<f32> {
+    pub fn play(&mut self, at: f64) -> Option<f64> {
         let (from, to) = self.recorded()?;
         let t = self.tape.as_mut()?;
         let mut at = at.clamp(from, to);
@@ -76,7 +76,7 @@ impl Garage {
         out
     }
     /// Ein Bild dazu, höchstens alle `STEP` Sekunden
-    pub(super) fn write(&mut self, now: f32) {
+    pub(super) fn write(&mut self, now: f64) {
         let Some(t) = self.tape.as_mut().filter(|t| t.at.is_none()) else { return };
         // Ein Netzspiel rechnet die letzten Bilder manchmal noch einmal: Dann gilt das neue
         while t.frames.back().is_some_and(|f| f.time >= now) {
@@ -87,7 +87,7 @@ impl Garage {
         }
         let cars = self.cars.iter().map(|(id, v)| (*id, Shot::of(&v.car))).collect();
         t.frames.push_back(Frame { time: now, cars });
-        while t.frames.front().is_some_and(|f| f.time < now - t.keep) {
+        while t.frames.front().is_some_and(|f| f.time < now - f64::from(t.keep)) {
             t.frames.pop_front();
         }
     }
@@ -95,11 +95,11 @@ impl Garage {
     pub(super) fn playback(&mut self) {
         let Some(t) = &mut self.tape else { return };
         let (Some(at), true) = (t.at, t.frames.len() > 1) else { return };
-        let dt = at - std::mem::replace(&mut t.shown, at);
+        let dt = (at - std::mem::replace(&mut t.shown, at)) as f32;
         let i = t.frames.partition_point(|f| f.time <= at).clamp(1, t.frames.len() - 1);
         let (a, b) = (&t.frames[i - 1], &t.frames[i]);
-        let gap = (b.time - a.time).max(1e-3);
-        let x = ((at - a.time) / gap).clamp(0.0, 1.0);
+        let gap = ((b.time - a.time) as f32).max(1e-3);
+        let x = ((at - a.time) as f32 / gap).clamp(0.0, 1.0);
         for (id, v) in &mut self.cars {
             // Wen es damals noch nicht gab, der bleibt, wo er ist
             let Some(p) = a.of(*id).or_else(|| b.of(*id)) else { continue };

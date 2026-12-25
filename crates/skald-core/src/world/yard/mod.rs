@@ -28,7 +28,7 @@ pub struct Yard {
     pub(super) holds: Vec<Hold>,
     pub(super) impacts: Arc<Impacts>,
     /// Wann jede Regel aus `impacts` zuletzt geklungen hat
-    pub(super) rang: Vec<f32>,
+    pub(super) rang: Vec<f64>,
     /// Festkörper und Gelenke über das Bild zeichnen
     pub sketch: bool,
 }
@@ -40,6 +40,7 @@ pub enum Stir {
     Touch {
         a: u32,
         b: u32,
+        bodies: [u32; 2],
         kinds: [String; 2],
         pos: Vec3,
         normal: Vec3,

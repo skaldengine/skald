@@ -17,5 +17,5 @@ pub(super) const KIT: &[(&str, &str)] = kit![
     "view/over" "view/orbit" "player" "players" "panes" "phase" "score" "pointer" "grid" "deck" "hand" "beat" "board"
     "board/keys" "whose" "act" "goods" "ui/pieces" "ui/screen" "bag/page" "bag/chest" "craft" "craft/page" "shop"
     "shop/page" "skills/page" "level" "status" "map" "map/mini" "map/page" "hints" "feats" "feats/page" "save/page"
-    "quick"
+    "quick" "words/ai" "words/rpg" "words/story" "words/weapons"
 ];

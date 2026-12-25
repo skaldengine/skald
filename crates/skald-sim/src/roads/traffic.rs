@@ -96,6 +96,9 @@ impl Traffic {
             w.retain(|x| *x != who);
         }
     }
+    pub(crate) fn riders(&self) -> impl Iterator<Item = u32> + '_ {
+        self.lanes.iter().chain(&self.wait).flatten().copied()
+    }
     /// Alle von den Straßen nehmen
     pub fn clear(&mut self) {
         self.lanes.iter_mut().chain(&mut self.wait).for_each(VecDeque::clear);

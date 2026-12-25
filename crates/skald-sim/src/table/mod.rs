@@ -1,6 +1,7 @@
 //! Tabellen: eine Zeile je Ding, eine Spalte je Eigenschaft. Spalten liegen am Stück im Speicher, darum rechnen Regeln
 //! über Hunderttausende in Bruchteilen einer Millisekunde.
 mod id;
+mod restore;
 
 pub use id::{Id, MOST};
 
@@ -264,18 +265,6 @@ impl Table {
     }
     pub(crate) fn frees(&self) -> &[u32] {
         &self.free
-    }
-    /// Belegung aus einem Spielstand. Die Spalten haben danach alle dieselbe Länge
-    pub(crate) fn restore(&mut self, turn: Vec<u16>, live: Vec<u32>, free: Vec<u32>) {
-        let n = turn.len();
-        self.count = live.iter().filter(|l| **l != 0).count();
-        (self.turn, self.live, self.free) = (turn, live, free);
-        for c in &mut self.cols {
-            match &mut c.data {
-                Data::F(v) => v.resize(n, c.first),
-                Data::U(v) => v.resize(n, c.first as u32),
-            }
-        }
     }
 }
 

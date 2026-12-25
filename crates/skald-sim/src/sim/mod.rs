@@ -6,7 +6,7 @@ use crate::{
     desc::{KindDesc, SimDesc},
     factory::Factory,
     flow::{self, Field, GoalDesc, Mover, Order},
-    ground::{LAYERS, Land, STEEP, WALK},
+    ground::{Flat, LAYERS, Land, STEEP, WALK},
     layer::Layer,
     rule::{Ask, CELLS, Happening, Rule, Stage},
     series::Series,
@@ -84,6 +84,18 @@ impl Sim {
         }
         s.note();
         Ok(s)
+    }
+    pub fn blank(&mut self) {
+        let Ok(mut new) = Self::empty(self.desc.clone(), &Flat, self.stage.seed) else { return };
+        for c in 0..LAYERS {
+            let (to, from) = (new.stage.tables[CELLS].f_mut(c), self.stage.tables[CELLS].f(c));
+            if to.len() == from.len() {
+                to.copy_from_slice(from);
+            }
+        }
+        new.reopen();
+        new.aim_all();
+        *self = new;
     }
     /// Wo man gehen kann, hat sich geändert
     pub(crate) fn reopen(&mut self) {
