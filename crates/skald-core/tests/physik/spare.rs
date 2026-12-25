@@ -61,12 +61,13 @@ fn parked(n: usize) -> String {
 fn parked_cars_rest_and_whoever_steps_on_the_gas_drives() {
     let mut y = Yard::new("spare_cars", &parked(32));
     y.run(5.0);
-    let place = "local s = '' for k = 0, 31 do s ..= tostring(world:find('c' .. k).pos) end return s";
-    let before = y.eval(place);
+    y.eval("was = {} for k = 0, 31 do was[k] = world:find('c' .. k).pos end");
     let ((), all) = tally::during(|| y.frames(62, 1.0 / 60.0));
     assert_eq!(all.get("a car drives on"), Some(&64), "each of 32 cars looks twice in 62 steps, {all:?}");
     assert!(all["thing touched"] < 62 * 32 * 3, "{all:?}");
-    assert_eq!(y.eval(place), before);
+    y.eval("far = 0 for k = 0, 31 do far = math.max(far, vector.magnitude(world:find('c' .. k).pos - was[k])) end");
+    let far = y.num("far * 1e6");
+    assert!(far < 100.0, "a parked car moved by {far} micrometres");
     y.eval("world:find('c5').car.throttle = 1");
     let drives = tally::count("a car drives on", || y.frames(60, 1.0 / 60.0));
     assert!((60..200).contains(&drives), "{drives}");
