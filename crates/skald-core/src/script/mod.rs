@@ -43,6 +43,7 @@ mod parts;
 mod physics;
 mod print;
 mod probe;
+mod require;
 mod rewind;
 mod roll;
 mod save;
@@ -90,7 +91,7 @@ use mlua::Lua;
 
 type R<T> = mlua::Result<T>;
 
-/// Was ein Skript an Namen vorfindet. `require` und `data` kommen mit dem Spielordner aus `files` dazu.
+/// Was ein Skript an Namen vorfindet. `require` und `data` kommen mit dem Spielordner aus `require` dazu.
 const TOPICS: [fn(&Lua) -> R<()>; 19] = [
     entity::register,
     world::register,

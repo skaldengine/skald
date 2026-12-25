@@ -58,3 +58,19 @@ fn what_can_be_restored_comes_back() {
     assert!(p.restore(&side).is_err());
     assert_eq!(p.unsaved_files(), ["scenes/tal.toml"]);
 }
+#[test]
+fn only_files_of_the_game_are_opened_and_made() {
+    let scene = "[[prefab]]\nprefab = \"../../../notes\"\n";
+    let g = Place::new("names", &[("scenes/tal.toml", scene)]);
+    std::fs::write(g.0.join("notes.toml"), "a = 1\n").unwrap();
+    let mut p = Project::new(g.game());
+    p.open_scene("tal").unwrap();
+    assert_eq!(p.files().collect::<Vec<_>>(), ["scenes/tal.toml"]);
+    let whole = g.0.join("notes.toml").to_string_lossy().into_owned();
+    for name in ["../../notes.toml", whole.as_str()] {
+        let e = format!("{:#}", p.open(name).unwrap_err());
+        assert!(e.contains("does not name a file of the game"), "{e}");
+        assert!(p.create(name).is_err() && p.open_or_create(name).is_err(), "{name}");
+    }
+    assert!(p.unsaved_files().is_empty());
+}

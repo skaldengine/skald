@@ -146,7 +146,7 @@ impl SceneDesc {
             let at = || format!("scene {name}, [[map]] '{}'", m.name);
             let mut all: Vec<String> = m.things.values().filter(|n| !n.is_empty()).cloned().collect();
             if is_drawn(&m.file) {
-                let read = |n: &str| -> Result<Vec<u8>> { Ok(skald_files::read(a.game.join(n))?) };
+                let read = |n: &str| -> Result<Vec<u8>> { Ok(skald_files::read(skald_files::within(&a.game, n)?)?) };
                 let own = classes(&m.file, &read).with_context(at)?;
                 all.extend(own.into_iter().filter(|n| !m.things.contains_key(n)));
             }
