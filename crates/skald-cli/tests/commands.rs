@@ -22,6 +22,7 @@ impl Project {
         let p = Self::new(name);
         skald_start::assets(&p.0, skald_start::kind("empty").unwrap()).unwrap();
         copy(&here().join("tests/elements/game"), &p.0);
+        fs::write(p.0.join("game.toml"), p.read("game.toml") + "load = \"scene\"\n").unwrap();
         p
     }
     fn streets(name: &str) -> Self {

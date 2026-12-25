@@ -56,21 +56,21 @@ impl Table {
         ed.docs.apart();
         ed.tabs.apart = true;
         ed.docs.open(&scene)?;
-        let dev = Dev::start(root, game, By::Editor);
-        let dev = dev.inspect_err(|e| log::info!("Commands do not reach this editor: {e:#}")).ok();
         let mut a = Assets::open(root, game)?;
         let models = a.all_models()?;
         a.ready(&models)?;
         a.load_infos(&models)?;
-        let game = still(&mut a, &scene)?;
+        let world = still(&mut a, &scene)?;
         ed.docs.p.publish(&a);
-        ed.enter_world(&game.world.borrow());
+        ed.enter_world(&world.world.borrow());
         ed.catch_up();
-        ed.look.enter(&scene, &game.world.borrow());
+        ed.look.enter(&scene, &world.world.borrow());
+        let dev = Dev::start(root, game, By::Editor);
+        let dev = dev.inspect_err(|e| log::info!("Commands do not reach this editor: {e:#}")).ok();
         Ok(Self {
             shell: Shell::new(ed, true),
             a,
-            game,
+            game: world,
             parked: None,
             missed: false,
             steps: 0,

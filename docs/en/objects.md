@@ -241,7 +241,7 @@ An address says which objects are meant:
 | `tag:tree`, `model:lamp`, `has:light` | All with this tag, model or component |
 | `street.toml:12` | The object that is written in this line, also in a scene that does not load |
 
-`object move`, `copy`, `group`, `delete` and `keep` take several addresses: `skald object delete lamp_1 lamp_2`. They are looked up in the open scene, or in the one given with `--scene`. `--scene prefabs/car` changes the prefab itself, and `/` is its `[root]`.
+`object move`, `copy`, `group` and `delete` take several addresses: `skald object delete lamp_1 lamp_2`. `object keep` takes one, since every object has its own place in the running game. They are looked up in the open scene, or in the one given with `--scene`. `--scene prefabs/car` changes the prefab itself, and `/` is its `[root]`.
 
 | Command | What it does |
 |---|---|

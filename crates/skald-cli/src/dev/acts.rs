@@ -1,6 +1,6 @@
 use super::{Dev, server::Request};
 use crate::{acts, see::name::find, session::Session};
-use anyhow::{Context, Result, anyhow};
+use anyhow::{Context, Result, anyhow, bail};
 use serde_json::{Value, json};
 use skald_core::{assets::Folder, world::World};
 use skald_edit::{Project, actions::Args};
@@ -44,7 +44,15 @@ pub fn running(world: Option<&World>, name: &str, mut args: Args) -> Result<Args
     if name != "object.keep" || args.get("with").is_some() {
         return Ok(args);
     }
-    let what = args.text("what").context("object.keep needs 'what': the object whose place should be kept")?;
+    let what = match args.get("what") {
+        Some(Value::Array(all)) if all.len() == 1 => all[0].as_str(),
+        Some(Value::Array(all)) => bail!(
+            "every object has its own place in the running game, so keep the {} objects one after the other",
+            all.len()
+        ),
+        one => one.and_then(Value::as_str),
+    };
+    let what = what.context("object.keep needs 'what': the object whose place should be kept")?;
     let world = world.context("the game has not loaded, so there are no values to keep. 'skald state' says why")?;
     let e =
         find(world, what).with_context(|| format!("'{what}' is not in the running game. 'skald query' lists all"))?;
@@ -212,6 +220,10 @@ mod tests {
         let args = running(Some(&w), "object.keep", json!({"what": "car/lamp"}).into()).unwrap();
         let with = json!({"pos": [0.0, 1.0, 0.0], "rot": [90.0, 0.0, 0.0], "scale": [1.0, 1.0, 1.0]});
         assert_eq!(args.0["with"], with);
+        let listed = running(Some(&w), "object.keep", json!({"what": ["car/lamp"]}).into()).unwrap();
+        assert_eq!(listed.0["with"], with);
+        let both = running(Some(&w), "object.keep", json!({"what": ["car", "car/lamp"]}).into()).unwrap_err();
+        assert!(both.to_string().contains("keep the 2 objects one after the other"), "{both}");
         let wrong = running(Some(&w), "object.keep", json!({"what": "bus"}).into()).unwrap_err().to_string();
         assert!(wrong.starts_with("'bus' is not in the running game"), "{wrong}");
     }

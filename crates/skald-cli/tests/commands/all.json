@@ -24,6 +24,7 @@
     "component add pile horn --scene street",
     "object keep patrol pos=1;0;5 rot=90;0;0 scale=1;1;1 --scene street",
     "object delete top --scene street",
+    "object copy taxi patrol --scene street",
     "prefab changes taxi --scene street",
     "prefab apply taxi/lamp_l light.power --scene street",
     "prefab revert taxi/lamp_l --scene street",

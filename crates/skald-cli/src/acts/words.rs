@@ -29,6 +29,13 @@ pub fn read<C: 'static>(action: &Action<C>, words: &[String]) -> Result<Args> {
         put(&mut out, arg, text)?;
     }
     by_place(action, &loose, &mut out)?;
+    for arg in action.args.iter().filter(|a| a.kind == Kind::Addresses) {
+        if let Some(value) = out.get_mut(arg.name)
+            && let Some([one]) = value.as_array().map(Vec::as_slice)
+        {
+            *value = one.clone();
+        }
+    }
     Ok(Args(out))
 }
 pub fn softened<C: 'static>(action: &Action<C>, args: Map<String, Value>) -> Args {
@@ -67,7 +74,11 @@ fn by_place<C: 'static>(action: &Action<C>, loose: &[&str], out: &mut Map<String
         }
         let count = match arg.kind {
             Kind::Pairs => rest.len(),
-            Kind::Addresses => rest.len().saturating_sub(later.iter().filter(|a| a.must).count()).max(1),
+            Kind::Addresses => {
+                let pairs = later.iter().any(|a| a.kind == Kind::Pairs);
+                let own = rest.iter().take_while(|w| !pairs || pair(w).is_none()).count();
+                own.saturating_sub(later.iter().filter(|a| a.must).count()).max(1)
+            }
             _ => 1,
         };
         for word in &rest[..count] {
@@ -205,6 +216,10 @@ mod tests {
             ),
             ("object.group", vec!["a", "b", "c", "crew"], json!({"what": ["a", "b", "c"], "name": "crew"})),
             ("object.group", vec!["a", "b", "--name", "crew"], json!({"what": ["a", "b"], "name": "crew"})),
+            ("object.delete", vec!["a", "b"], json!({"what": ["a", "b"]})),
+            ("object.move", vec!["a", "b", "--to", "c"], json!({"what": ["a", "b"], "to": "c"})),
+            ("object.keep", vec!["a", "pos=1;0;2"], json!({"what": "a", "with": {"pos": [1, 0, 2]}})),
+            ("object.keep", vec!["a", "b", "scale=2"], json!({"what": ["a", "b"], "with": {"scale": 2}})),
             ("object.get", vec!["--", "--odd"], json!({"what": "--odd"})),
         ];
         for (name, words, expected) in cases {
