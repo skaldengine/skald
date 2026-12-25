@@ -791,7 +791,7 @@ Lists the [demo games](demos.md), how large they are and where to get them. They
 
 ### `skald object`, `component`, `prefab`, `edit`
 
-Change a scene made of [objects](objects.md) one by one, without touching comments, order or formatting. The table of these commands is in the program: `skald object` lists the commands of a group, `skald object move --help` the arguments of one, `skald docs commands` everything.
+Change a scene made of objects one by one, without touching comments, order or formatting. The table of these commands is in the program: `skald object` lists the commands of a group, `skald object move --help` the arguments of one, `skald docs commands` everything.
 
 | Group | Commands |
 |---|---|

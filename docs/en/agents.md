@@ -200,7 +200,7 @@ Without `--game` it takes the game in whose folder it is started.
 | `ai`, `anim`, `net`, `sim`, `sound`, `story` | Ask one part of the running game: why somebody does something, what is sent, what is heard, which facts hold |
 | `settings`, `save` | Options of the player, saved games |
 | `press`, `step`, `rewind`, `restart`, `pause`, `resume`, `bot`, `replay`, `quit` | Play and control time |
-| `object`, `component`, `prefab`, `edit` | Change scenes made of [objects](objects.md), the same commands as [on the command line](cli.md#skald-object-component-prefab-edit): `do` names the command, `dry` only says what would change. They work without the dev mode, `edit` takes steps back while it runs |
+| `object`, `component`, `prefab`, `edit` | Change scenes made of objects, the same commands as [on the command line](cli.md#skald-object-component-prefab-edit): `do` names the command, `dry` only says what would change. They work without the dev mode, `edit` takes steps back while it runs |
 | `scene` | Edits a scene file of the older form thing by thing and keeps comments: `do` is `list`, `get`, `set`, `add`, `move`, `delete`, `copy`, `prefab`, `unpack`, `split` or `format` |
 | `land` | Landscapes: `do` is `describe`, `map`, `at`, `section`, `flat` or `sketch` |
 | `simulate` | Lets a simulation from `sims/` run without the game: `do` is `run`, `balance` or `bench` |
