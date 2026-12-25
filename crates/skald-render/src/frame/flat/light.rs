@@ -1,10 +1,13 @@
 //! Licht in der Ebene: Rundblick jeder Lampe, dann ihr Licht in drei Bilder. Die Kosten hängen an der Zahl der Lampen und
 //! nicht daran, wie viele Bilder übereinanderliegen.
 use super::Ctx;
-use crate::frame::pipes::{F16, overlay};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
-use skald_gpu::{Attach, Blend, Buffer, Cmd, Gpu, Kind, Pipe, Pipelines, vk};
+use skald_draw::{Blend, Draw, Format, Go, Pass, Plan, Step, Target};
+use skald_gpu::{Bound, Buffer, Cmd, Gpu, Pipelines, Steps};
+
+#[cfg(test)]
+mod tests;
 
 /// Wie `RAYS` in flat_types.slang
 const RAYS: u32 = 2048;
@@ -13,72 +16,62 @@ pub const MAX_GLIMS: usize = 256;
 
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
-struct LightPush {
-    f: u64,
-    glims: u64,
-    walls: u64,
-    solid: u64,
-    depth: u64,
+struct LightValues {
     lamps: u32,
     edges: u32,
 }
 pub struct Light {
-    clear: Pipe,
-    cast: Pipe,
-    solid: Pipe,
-    lamp: Pipe,
+    steps: Steps,
     depth: Buffer,
+}
+fn pass() -> Result<Pass> {
+    let file = "flat_light.slang";
+    let mut p = Plan::new::<LightValues>("flat light");
+    let (scene, lamps, walls) = (p.buffer("scene"), p.buffer("lamps"), p.buffer("walls"));
+    let (solid, depth) = (p.buffer("solid"), p.buffer("shadows"));
+    let mask = p.image("mask", Format::R8);
+    let light = ["front", "side", "up"].map(|n| p.image(n, Format::Rgba16F));
+    let empty = |image| Target { image, clear: Some([0.0; 4]) };
+    p.step(Step::compute(file, "clear", [64, 1, 1]).writes(&[depth]));
+    p.step(Step::compute(file, "cast", [32, 1, 1]).reads(&[scene, lamps, walls]).writes(&[depth]));
+    let draw = Draw::new("flat solid", file, ["solid_vs", "solid_fs"]).blend(Blend::Premul);
+    p.step(Step::raster(&[empty(mask)], None, &[draw]).reads(&[scene, solid]));
+    let draw = Draw::new("flat lamp", file, ["lamp_vs", "lamp_fs"]).blend(Blend::Add);
+    p.step(Step::raster(&light.map(empty), None, &[draw]).reads(&[scene, lamps, depth, mask]));
+    p.done()
+}
+fn jobs(lamps: u32, edges: u32, corners: u32) -> [(Go, LightValues); 4] {
+    let when = |on: bool, points| if on { Go::Over(points) } else { Go::Skip };
+    [
+        when(lamps > 0, [lamps * RAYS, 1, 1]),
+        when(lamps > 0 && edges > 0, [edges, lamps, 1]),
+        Go::Draw { corners, copies: 1 },
+        Go::Draw { corners: 6, copies: lamps },
+    ]
+    .map(|go| (go, LightValues { lamps, edges }))
 }
 impl Light {
     pub fn new(gpu: &Gpu, pl: &mut Pipelines) -> Result<Self> {
-        let file = "flat_light.slang";
-        let mut lamp = overlay("flat lamp", file, ["lamp_vs", "lamp_fs"], F16);
-        if let Kind::Graphics { colors, blend, .. } = &mut lamp.kind {
-            (*colors, *blend) = (vec![F16; 3], Blend::Add);
-        }
         Ok(Self {
-            clear: pl.compute(file, "clear"),
-            cast: pl.compute(file, "cast"),
-            solid: pl.add(overlay("flat solid", file, ["solid_vs", "solid_fs"], vk::Format::R8_UNORM)),
-            lamp: pl.add(lamp),
+            steps: Steps::new(pl, pass()?),
             depth: gpu.gpu_buffer("flat shadows", (MAX_GLIMS as u32 * RAYS * 4) as u64)?,
         })
     }
     pub fn record(&self, cmd: &mut Cmd, x: &Ctx) {
         let (w, t) = (x.w, x.t);
         let glims = &w.glims[..w.glims.len().min(MAX_GLIMS)];
-        let p = LightPush {
-            f: x.f,
-            glims: cmd.data(glims),
-            walls: cmd.data(&w.walls),
-            solid: cmd.data(&w.solid),
-            depth: self.depth.addr,
-            lamps: glims.len() as u32,
-            edges: w.walls.len() as u32,
-        };
-        if p.lamps > 0 {
-            cmd.dispatch(x.pl.get(self.clear), &p, [(p.lamps * RAYS).div_ceil(64), 1, 1]);
-            cmd.barrier();
-        }
-        if p.lamps > 0 && p.edges > 0 {
-            cmd.dispatch(x.pl.get(self.cast), &p, [p.edges.div_ceil(32), p.lamps, 1]);
-            cmd.barrier();
-        }
-        let zero = Some([0.0; 4]);
-        cmd.render(&[Attach { img: &t.mask, clear: zero }], None, |c| {
-            if !w.solid.is_empty() {
-                c.bind(x.pl.get(self.solid), &p);
-                c.draw(w.solid.len() as u32, 1);
-            }
-        });
-        cmd.sampled(&[&t.mask]);
         let [a, b, c] = &t.light;
-        cmd.render(&[a, b, c].map(|img| Attach { img, clear: zero }), None, |c| {
-            if p.lamps > 0 {
-                c.bind(x.pl.get(self.lamp), &p);
-                c.draw(6, p.lamps);
-            }
-        });
-        cmd.sampled(&[a, b, c]);
+        let bound = Bound {
+            buffers: &[
+                x.f.into(),
+                cmd.data(glims).into(),
+                cmd.data(&w.walls).into(),
+                cmd.data(&w.solid).into(),
+                (&self.depth).into(),
+            ],
+            images: &[&t.mask, a, b, c],
+        };
+        let jobs = jobs(glims.len() as u32, w.walls.len() as u32, w.solid.len() as u32);
+        self.steps.record(cmd, x.pl, &bound, &jobs);
     }
 }
