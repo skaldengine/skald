@@ -13,6 +13,8 @@ pub struct FireDesc {
     pub tall: f32,
     /// Form: 0 = wie aufgenommen, 1 = läuft oben spitz zu
     pub taper: f32,
+    /// So weit bläst Wind sie zur Seite, je Meter Höhe, in x und z der Welt. Sie bleibt so lang, wie sie ist
+    pub lean: [f32; 2],
     /// Eigene Aufnahme aus `volumes/<name>.vol`, leer = die der Engine
     pub volume: String,
     /// Helligkeit der Flamme. Ohne Angabe folgt sie aus `power`
@@ -42,6 +44,7 @@ impl Default for FireDesc {
             wide: 1.0,
             tall: 1.0,
             taper: 0.0,
+            lean: [0.0; 2],
             volume: String::new(),
             bright: None,
             tint: [1.0; 3],

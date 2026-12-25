@@ -28,6 +28,7 @@ impl World {
                 heat: f.heat(),
                 stretch: [f.wide.max(0.01), f.tall.max(0.01)],
                 taper: f.taper.clamp(0.0, 1.0),
+                lean: f.lean,
                 tint: f.tint,
                 volume: f.volume,
             });
@@ -117,9 +118,11 @@ fn side(dir: Vec3, rot: Quat, roll: f32) -> Vec3 {
 fn glow(f: &FireDesc, t: f32, id: u64) -> Lamp {
     let fl = 0.86 + 0.09 * (t * 11.3).sin() * (t * 7.1).cos() + 0.05 * (t * 23.7 + (t * 3.1).sin() * 2.0).sin();
     let w = Vec3::new((t * 5.3).sin() * 0.03, (t * 6.7).sin() * 0.04, (t * 4.9).cos() * 0.03);
+    // Neigt sie sich, geht ihr Licht mit
+    let up = f.light_at * f.scale * f.tall / (1.0 + f.lean[0].powi(2) + f.lean[1].powi(2)).sqrt();
     Lamp {
         id,
-        pos: f.pos + Vec3::new(0.0, f.light_at, 0.0) * f.scale * f.tall + w,
+        pos: f.pos + Vec3::new(f.lean[0], 1.0, f.lean[1]) * up + w,
         color: Vec3::from(f.light()) * f.power * fl,
         radius: 0.20 * f.scale * f.wide,
         range: f.range,

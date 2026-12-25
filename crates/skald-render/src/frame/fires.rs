@@ -8,7 +8,9 @@ use skald_gpu::Cmd;
 
 impl FireGpu {
     fn of(f: &FireView, t: &VolumeTex) -> Self {
-        let by = Vec3::new(f.stretch[0], f.stretch[1], f.stretch[0]) * f.scale;
+        // Schräg ist sie so lang wie aufrecht, also weniger hoch
+        let low = 1.0 / (1.0 + f.lean[0].powi(2) + f.lean[1].powi(2)).sqrt();
+        let by = Vec3::new(f.stretch[0], f.stretch[1] * low, f.stretch[0]) * f.scale;
         Self {
             lo: (f.pos + Vec3::from(t.lo) * by).into(),
             heat: f.heat,
@@ -21,7 +23,8 @@ impl FireGpu {
             gas: t.gas as u32,
             pace: t.pace,
             rise: t.rise / (t.pace * t.size[1]),
-            pad: [0.0; 3],
+            lean: f.lean,
+            foot: f.pos.y,
         }
     }
 }
@@ -66,6 +69,7 @@ mod tests {
             heat: 1.0,
             stretch: [3.0, 0.5],
             taper: 0.0,
+            lean: [0.0; 2],
             tint: [1.0; 3],
             volume: String::new(),
         };
@@ -73,5 +77,8 @@ mod tests {
         assert_eq!((g.lo, g.size), ([-0.5, 2.0, 1.5], [3.0, 1.0, 3.0]));
         // Ein Bild weiter ist das Heiße ein Zwanzigstel der Höhe gestiegen
         assert_eq!((g.rise, g.first, g.gas), (0.05, 7, 1));
+        // Vom Wind umgelegt behält sie ihre Länge
+        let g = FireGpu::of(&FireView { lean: [0.75, 0.0], ..f }, &t);
+        assert_eq!((g.size, g.lean, g.foot), ([3.0, 0.8, 3.0], [0.75, 0.0], 2.0));
     }
 }

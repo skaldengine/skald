@@ -78,6 +78,9 @@ void fire_gas(Fire v, float2 r, float threads, float y, out float3 glow, out flo
 /// Ein Feuer über die Farbe c legen. o, d: Strahl, tmax: Entfernung der Fläche dahinter, j: Zufall
 void fire(Frame* f, uint k, float3 o, float3 d, float tmax, float j, inout float3 c) {
     Fire v = f->fires[k];
+    // Schräg im Wind: Der Strahl geht dafür schräg durch das aufrechte Volumen
+    o.xz -= v.lean * (o.y - v.foot);
+    d.xz -= v.lean * d.y;
     float3 a = (v.lo - o) / d, b = (v.lo + v.size - o) / d;
     float t0 = max(max(min(a.x, b.x), min(a.y, b.y)), max(min(a.z, b.z), 0));
     float t1 = min(min(max(a.x, b.x), max(a.y, b.y)), min(max(a.z, b.z), tmax));

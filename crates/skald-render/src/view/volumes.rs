@@ -28,6 +28,8 @@ pub struct FireView {
     pub stretch: [f32; 2],
     /// 1 = läuft oben spitz zu
     pub taper: f32,
+    /// So weit neigt sie sich je Meter Höhe, in x und z
+    pub lean: [f32; 2],
     pub tint: [f32; 3],
     /// Name in `Res::volumes`, leer = die der Engine
     pub volume: String,

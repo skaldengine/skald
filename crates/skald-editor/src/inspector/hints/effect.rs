@@ -18,6 +18,7 @@ pub const EFFECT: &[(&str, &str, &str, Hint)] = &[
     ("fire", "wide", "Fire", Log(0.1, 10.0, "×")),
     ("fire", "tall", "Fire", Log(0.1, 10.0, "×")),
     ("fire", "taper", "Fire", Range(0.0, 1.0, "")),
+    ("fire", "lean", "Fire", Step(0.05, "")),
     ("fire", "bright", "Fire", Range(0.0, 2.0, "")),
     ("fire", "tint", "Fire", Color),
     ("fire", "power", "Fire", Log(0.0, 200.0, "")),

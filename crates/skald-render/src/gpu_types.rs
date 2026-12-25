@@ -95,7 +95,7 @@ gpu! {
 #[derive(Default)]
 pub struct FireGpu {
     lo: [f32; 3], heat: f32, size: [f32; 3], taper: f32, tint: [f32; 3], scale: f32,
-    first: u32, count: u32, gas: u32, pace: f32, rise: f32, pad: [f32; 3],
+    first: u32, count: u32, gas: u32, pace: f32, rise: f32, lean: [f32; 2], foot: f32,
 } }
 gpu! { pub struct FrameGpu {
     instances: u64, meshes: u64, materials: u64, lights: u64,

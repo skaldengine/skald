@@ -91,7 +91,8 @@ struct Fire {
     uint gas; // 1 = Gas und Hitze, 0 = Hitze und Ruß
     float pace; // Bilder je Sekunde
     float rise; // so weit steigt das Heiße in einem Bild, in Teilen der Höhe
-    float3 pad;
+    float2 lean; // so weit bläst der Wind sie zur Seite, je Meter über `foot`
+    float foot;
 };
 /// Was Pflanzen beiseite drückt (gust = 0) oder mit seinem Luftzug zaust (gust > 0)
 struct Tread {
