@@ -1,5 +1,6 @@
 //! Zusehen, nach einem Neustart zurückkommen, und umziehen, wenn der Server geht.
 use super::*;
+use crate::secret::handed;
 
 #[test]
 fn watchers_have_seats_of_their_own() {
@@ -29,6 +30,19 @@ fn a_new_program_finds_its_old_seat() {
     assert!(s.host.0.news.contains(&News::Joined { seat, again: true }));
 }
 #[test]
+fn what_a_successor_is_told_opens_no_seat_at_the_server() {
+    let mut s = Stage::new(rules(3), vec![wish("Ada"), wish("Bo")], Quality::default());
+    s.run(1.0);
+    let (Phase::In(ada), Phase::In(bo)) = (s.guests[0].0.phase.clone(), s.guests[1].0.phase.clone()) else { panic!() };
+    let (key, secret) = s.guests[1].0.memory().unwrap();
+    let known = vec![(key, handed(&secret, &Pair::new().public))];
+    s.guests[0].0 = Guest::new(Wish { known, ..wish("Ada") }, s.now);
+    s.run(1.0);
+    let Phase::In(new) = s.guests[0].0.phase else { panic!() };
+    assert!(new != ada && new != bo);
+    assert_eq!(s.guests[1].0.phase, Phase::In(bo));
+}
+#[test]
 fn when_the_host_leaves_the_heir_goes_on() {
     let q = Quality { delay: 40 * MS, ..Default::default() };
     // Einmal verabschiedet er sich, einmal ist er einfach weg
@@ -36,8 +50,8 @@ fn when_the_host_leaves_the_heir_goes_on() {
         let mut s = Stage::new(rules(3), vec![wish("Ada"), wish("Bo")], q);
         s.run(2.0);
         let Phase::In(seat) = s.guests[1].0.phase else { panic!() };
-        let secret = s.host.0.guests().find(|g| g.0 == seat).unwrap().1;
         let pair = Pair::new();
+        let secret = handed(&s.host.0.guests().find(|g| g.0 == seat).unwrap().1, &pair.public);
         s.guests[1].0.wish.heir = Some((addr(2), pair.public));
         s.guests[0].0.peers = vec![addr(3)];
         if polite {
