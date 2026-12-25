@@ -1,11 +1,10 @@
-// Everything here is optional: without JavaScript the site shows still pictures and has no search.
 const $ = (s, e = document) => e.querySelector(s);
 
-// Contents: closed at first on small screens
 const menu = $(".side details");
 if (menu && matchMedia("(max-width: 60rem)").matches) menu.open = false;
+const side = $(".side"), here = $(".side a[aria-current]");
+if (here && side.scrollHeight > side.clientHeight) side.scrollTop = here.offsetTop - side.clientHeight / 2;
 
-// Current section in the right column
 const toc = new Map([...document.querySelectorAll(".toc a")].map((a) => [a.hash.slice(1), a]));
 if (toc.size) {
   const heads = [...toc.keys()].map((i) => document.getElementById(i));
@@ -25,13 +24,17 @@ if (toc.size) {
   mark();
 }
 
-// Search
 const form = $("#search");
 if (form) {
   const q = $("#q"), list = $("#found");
   let index, at = -1;
   form.hidden = false;
-  const load = () => (index ??= fetch("search.json").then((r) => r.json()));
+  const load = () =>
+    (index ??= new Promise((done) => {
+      const file = Object.assign(document.createElement("script"), { src: "search.js" });
+      file.onload = () => done(window.skaldSearch);
+      document.head.append(file);
+    }));
   const mark = (el, text, words) => {
     const rx = new RegExp("(" + words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "gi");
     text.split(rx).forEach((t, i) => {
@@ -78,8 +81,10 @@ if (form) {
       const b = document.createElement("strong"), s = document.createElement("span"), w = document.createElement("small");
       mark(b, head || page, words);
       w.textContent = head ? page : "";
-      const k = Math.max(0, Math.min(...words.map((x) => text.toLowerCase().indexOf(x)).filter((x) => x >= 0), 1e9) - 40);
-      mark(s, (k > 0 && k < 1e8 ? "… " : "") + text.slice(k < 1e8 ? k : 0, (k < 1e8 ? k : 0) + 130), words);
+      const spots = words.map((x) => text.toLowerCase().indexOf(x)).filter((x) => x >= 0);
+      const from = spots.length ? Math.max(0, text.lastIndexOf(" ", Math.min(...spots) - 30) + 1) : 0;
+      const end = from + 130 < text.length ? text.lastIndexOf(" ", from + 130) : text.length;
+      mark(s, (from ? "… " : "") + text.slice(from, end > from ? end : from + 130) + (end < text.length ? " …" : ""), words);
       a.append(b, w, s);
       li.append(a);
       list.append(li);

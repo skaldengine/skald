@@ -18,17 +18,7 @@ file = "examples.toml"
 by = "examples.toml"
 
 [[text]]
-file = "README.md"
-now = "| `games/`, `art/` | Example games and the scripts that generate their models, textures and sounds. The engine does not need them |"
-then = "| `games/labor`, `art/` | The laboratory with a small scene for every feature, and the scripts that generate its models, textures and sounds. The recipes and tests of the engine come from it |"
-
-[[text]]
-file = "README.md"
-now = "The examples *Winterwacht*, *Weltenflug* and *Klamm* are there to look at and to learn from. [The demo games](docs/en/demos.md) says how to play them and where their files are."
-then = "The examples [Winterwacht](WINTERWACHT), [Weltenflug](WELTENFLUG) and [Klamm](KLAMM) have repositories of their own. [The demo games](docs/en/demos.md) says what they show."
-
-[[text]]
-file = "README.md"
+file = "docs/en/performance.md"
 now = "`skald --game weltenflug play --no-vsync --bench 88` repeats the second row on your machine."
 then = "`skald play --no-vsync --bench 88` in the folder of [Weltenflug](WELTENFLUG) repeats the second row on your machine."
 

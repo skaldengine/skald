@@ -1,7 +1,8 @@
-"""Macht aus Markdown HTML mit Ankern, Tabellen und gefärbtem Quelltext. Nur für scripts/site.py"""
+"""Turns Markdown into HTML with anchors, tables and coloured code. Only for scripts/site.py"""
 
 import html
 import re
+import struct
 
 esc = html.escape
 
@@ -51,9 +52,20 @@ def highlight(code, lang):
     return "".join(out) + esc(code[at:], False)
 
 
+def jpeg_size(p):
+    d, i = p.read_bytes(), 2
+    while i < len(d):
+        kind, n = d[i + 1], struct.unpack(">H", d[i + 2 : i + 4])[0]
+        if 0xC0 <= kind <= 0xCF and kind not in (0xC4, 0xC8, 0xCC):
+            h, w = struct.unpack(">HH", d[i + 5 : i + 9])
+            return w, h
+        i += 2 + n
+    raise ValueError(p)
+
+
 # ---- Markdown: headings, paragraphs, lists, tables, fenced code, inline code, bold, links, pictures
 def plain(s):
-    s = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", s)
+    s = re.sub(r"!?\[((?:`[^`]*`|[^\]])*)\]\([^)]*\)", r"\1", s)
     return re.sub(r"\*\*|(?<!\w)\*|\*(?!\w)|`", "", s).replace("\\|", "|")
 
 
