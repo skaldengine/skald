@@ -52,11 +52,12 @@ return function(Mind, count)
     -- Sich hindrehen
     function Mind:turn_to(p, rate)
         local e = self.e
-        for _ = 1, 240 do
+        local left = 4
+        while left > 0 do
             local w = wrap(yaw_to(e.pos, p) - e.yaw)
             if math.abs(w) < 4 then return end
             turn(e, yaw_to(e.pos, p), (rate or 200) * clamp(math.abs(w) / 40, 0.2, 1), time.dt)
-            wait(0)
+            left -= wait(0)
         end
     end
 

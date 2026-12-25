@@ -5,6 +5,7 @@ use super::{
         access::Shared,
         entity::handle,
         error::{bad, clean},
+        fault::Faults,
     },
     Hooks, SharedNet,
     heap::Heap,
@@ -24,24 +25,29 @@ impl Script {
     /// Vor dem Skript
     pub fn net_begin(&self, n: &SharedNet, w: &Shared) -> Result<()> {
         let _call = self.watch.call();
+        let mut wrong = Faults::default();
         n.borrow_mut().before(&mut w.borrow_mut());
-        self.deliver(n).map_err(clean)?;
-        self.wishes(n, w).map_err(clean)?;
-        self.walk(n, w).map_err(clean)?;
-        self.deliver(n).map_err(clean)
+        self.deliver(n, &mut wrong);
+        wrong.hear(self.wishes(n, w));
+        self.walk(n, w, &mut wrong);
+        self.deliver(n, &mut wrong);
+        wrong.end()
     }
     /// Nach dem Skript: Was es geändert und geschickt hat, erfährt es noch im selben Bild
     pub fn net_end(&self, n: &SharedNet) -> Result<()> {
         let _call = self.watch.call();
-        self.deliver(n).map_err(clean)
+        let mut wrong = Faults::default();
+        self.deliver(n, &mut wrong);
+        wrong.end()
     }
-    fn walk(&self, n: &SharedNet, w: &Shared) -> R<()> {
+    fn walk(&self, n: &SharedNet, w: &Shared, wrong: &mut Faults) {
         let f = self.lua.app_data_ref::<Hooks>().map(|h| h.walk.clone());
         loop {
-            let Some(j) = n.borrow_mut().job(&mut w.borrow_mut()) else { return Ok(()) };
+            let Some(j) = n.borrow_mut().job(&mut w.borrow_mut()) else { return };
             if let Some(f) = &f {
                 let p = seat(&n.borrow(), j.player);
-                f.call::<()>((handle(&self.lua, j.ent)?, someone(&self.lua, p)?, j.dt))?;
+                let call = || f.call::<()>((handle(&self.lua, j.ent)?, someone(&self.lua, p)?, j.dt));
+                wrong.hear(call());
             }
             n.borrow_mut().moved(j, &mut w.borrow_mut());
         }
@@ -49,8 +55,9 @@ impl Script {
     /// Ein Schritt im Modell `rollback`: Nur wohin sagt das Skript hier, gegangen wird mit allen anderen
     pub fn net_turn(&self, n: &SharedNet, w: &Shared, t: u32) -> Result<()> {
         let _call = self.watch.call();
+        let mut wrong = Faults::default();
         n.borrow_mut().turn(&mut w.borrow_mut(), t);
-        self.deliver(n).map_err(clean)?;
+        self.deliver(n, &mut wrong);
         let dt = w.borrow().dt;
         let all = if dt > 0.0 { n.borrow().walkers(&w.borrow()) } else { vec![] };
         let f = self.lua.app_data_ref::<Hooks>().map(|h| h.walk.clone());
@@ -58,9 +65,10 @@ impl Script {
             let Some(f) = &f else { break };
             let p = seat(&n.borrow(), k);
             let call = || f.call::<()>((handle(&self.lua, ent)?, someone(&self.lua, p)?, dt));
-            call().map_err(clean)?;
+            wrong.hear(call());
         }
-        self.deliver(n).map_err(clean)
+        self.deliver(n, &mut wrong);
+        wrong.end()
     }
     /// Alles, was dieses Skript sich gemerkt hat
     pub fn net_heap(&self) -> Result<Heap> {
@@ -76,7 +84,7 @@ impl Script {
     pub fn net_go_back(&self, h: &Heap) -> Result<()> {
         h.put(&self.lua).map_err(clean)
     }
-    fn deliver(&self, n: &SharedNet) -> R<()> {
+    fn deliver(&self, n: &SharedNet, wrong: &mut Faults) {
         let f = self.lua.app_data_ref::<Hooks>().map(|h| h.hear.clone());
         let mut count = 0;
         loop {
@@ -84,20 +92,21 @@ impl Script {
                 let mut n = n.borrow_mut();
                 (std::mem::take(&mut n.deeds), std::mem::take(&mut n.lobby.news))
             };
-            let Some(f) = &f else { return Ok(()) };
+            let Some(f) = &f else { return };
             if games {
-                let t = lobby::games(&self.lua, &n.borrow())?;
-                f.call::<()>(("games", t))?;
+                let t = lobby::games(&self.lua, &n.borrow());
+                wrong.hear(t.and_then(|t| f.call::<()>(("games", t))));
             }
             if all.is_empty() {
-                return Ok(());
+                return;
             }
             count += all.len();
             if count > FLOOD {
-                return bad("net.on: the functions cause each other without an end");
+                wrong.hear(bad::<()>("net.on: the functions cause each other without an end"));
+                return;
             }
             for d in all {
-                self.deed(n, f, d)?;
+                wrong.hear(self.deed(n, f, d));
             }
         }
     }

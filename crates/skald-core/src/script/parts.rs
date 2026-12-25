@@ -57,9 +57,10 @@ pub(super) fn wire(lua: &Lua, own: Option<(u32, Table)>) -> R<()> {
     }
     let require: Function = lua.globals().get("require")?;
     let give: Function = require.call::<Table>("skald/parts")?.get("_give")?;
+    let mut done = Ok(());
     for id in new {
         let raw = own.as_ref().filter(|o| o.0 == id).map(|o| o.1.clone());
-        give.call::<()>((handle(lua, id)?, raw))?;
+        done = done.and(handle(lua, id).and_then(|h| give.call::<()>((h, raw))));
     }
-    Ok(())
+    done
 }

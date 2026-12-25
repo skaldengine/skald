@@ -45,7 +45,7 @@ impl World {
             1.0
         };
         self.dt = real * self.time_scale * k;
-        self.time += self.dt;
+        self.time += f64::from(self.dt);
         // Was zwischen zwei Bildern geschah, hat das Skript noch nicht gemeldet bekommen
         self.events.retain(|e| matches!(e, Event::Zone { .. } | Event::Setting { .. } | Event::Language { .. }));
         self.listen();
@@ -137,7 +137,7 @@ impl World {
         self.push_matter();
         self.sink_in();
         let ents = &mut self.entities;
-        self.phys.step(self.dt.max(1e-4), |id, p, q| {
+        self.phys.step(self.dt, |id, p, q| {
             let Some(i) = ents.at(id) else { return };
             let e = &ents[i];
             // Was schläft, liegt noch genauso da und gilt nicht als angefasst

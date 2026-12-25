@@ -28,7 +28,7 @@ pub struct Flow {
     pub kinds: Arc<[Kind]>,
     pub agents: Vec<Agent>,
     /// Uhr der Ampeln
-    pub now: f32,
+    pub now: f64,
     pub notes: Vec<Note>,
     /// Autos, nach Glied und Ort geordnet, und wo jedes Glied darin anfängt
     order: Vec<u32>,
@@ -155,7 +155,7 @@ impl Flow {
         Act { pull, see, goes: self.goes(i, gate) }
     }
     pub fn step(&mut self, dt: f32, things: &[Thing]) {
-        self.now += dt;
+        self.now += f64::from(dt);
         self.notes.clear();
         if dt <= 0.0 || self.agents.is_empty() {
             return;

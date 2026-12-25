@@ -12,7 +12,7 @@ pub struct Show {
     pub places: bool,
     pub cover: bool,
     /// Letzte Suche nach Plätzen und wann
-    found: Vec<(f32, Vec<Found>)>,
+    found: Vec<(f64, Vec<Found>)>,
 }
 /// Farbe je Flächenart: Boden, Wasser, tiefes Wasser, eigene, Tür
 fn tone(area: u8) -> [f32; 3] {
@@ -28,7 +28,7 @@ impl Show {
     pub fn any(&self) -> bool {
         self.mesh || self.paths || self.senses || self.places || self.cover
     }
-    pub(super) fn seeks(&mut self, f: &[Found], now: f32) {
+    pub(super) fn seeks(&mut self, f: &[Found], now: f64) {
         if self.places {
             self.found.retain(|s| now - s.0 < 3.0 && now >= s.0);
             self.found.push((now, f.to_vec()));

@@ -50,7 +50,7 @@ pub use bundle::Beam;
 pub use capsule::{Build, Pusher};
 pub use car::{Crash, Trip, spin_between};
 pub use cart::Pedals;
-pub use cast::Hit;
+pub use cast::{Hit, hit_ground};
 pub use chips::{Clump, NewClump, RUB, Shells};
 pub use flesh::FleshDesc;
 pub use float::{Wake, Water};

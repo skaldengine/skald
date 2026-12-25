@@ -19,6 +19,7 @@ mod env;
 mod error;
 mod events;
 mod face;
+mod fault;
 mod files;
 mod fire;
 mod flat;

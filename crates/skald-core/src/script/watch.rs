@@ -1,7 +1,7 @@
 //! Aufpasser für laufende Skripte. Ein Thread klopft jede Millisekunde an, das Skript antwortet an der nächsten sicheren
 //! Stelle. Aus den Antworten folgt zweierlei: Wer zu oft antwortet, ohne fertig zu werden, steckt in einer
 //! Endlosschleife, und wo er am häufigsten antwortet, bleibt die Zeit. Zwischen zwei Klopfern kostet das nichts.
-use mlua::{Lua, VmState, luau::InterruptHandle};
+use mlua::{Function, Lua, VmState, luau::InterruptHandle};
 use std::{
     collections::HashMap,
     sync::{
@@ -53,6 +53,10 @@ impl Watch {
         *lock(&me.handle) = Some(handle);
         lock(&KNOCKER.all).push(Arc::downgrade(&me));
         Self(me)
+    }
+    pub fn late(&self, lua: &Lua) -> mlua::Result<Function> {
+        let state = Arc::downgrade(&self.0);
+        lua.create_function(move |_, ()| Ok(state.upgrade().is_some_and(|s| s.hits.load(Relaxed) > LIMIT)))
     }
     /// Beginn eines Aufrufs. Er endet mit dem Wert
     pub fn call(&self) -> Call<'_> {
