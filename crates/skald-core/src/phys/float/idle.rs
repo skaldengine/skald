@@ -1,4 +1,4 @@
-use super::{Water, g, hull::Hull};
+use super::{Hull, Water, g};
 use crate::basin::Reach;
 use rapier3d::prelude::{RigidBody, RigidBodyHandle};
 
