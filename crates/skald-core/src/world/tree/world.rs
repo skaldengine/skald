@@ -1,4 +1,4 @@
-use super::{Stage, Tree};
+use super::{Link, Stage, Tree};
 use crate::{
     scene::object::Place,
     world::{AttachTo, Entity, Things, World},
@@ -45,8 +45,9 @@ impl World {
     pub fn hang_below(&mut self, id: u32, parent: Option<u32>, local: Place, socket: AttachTo) -> Result<()> {
         let known = self.get(id).is_some() && parent.is_none_or(|p| self.get(p).is_some());
         ensure!(known, "this object no longer exists");
-        self.tree.hang(id, parent, local, socket)?;
         let place = parent.map_or(local, |p| self.entities.socket(p, socket).below(local));
+        self.may_hang(id, Link { parent, local, socket, active: true }, place)?;
+        self.tree.hang(id, parent, local, socket)?;
         self.entities.put(id, place);
         self.settle();
         self.seat_below(id)

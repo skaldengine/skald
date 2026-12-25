@@ -1,7 +1,10 @@
 use crate::{
     phys::{End, Form, Seat},
     scene::object::Place,
-    world::{Entity, Stir, World, tree::Stage},
+    world::{
+        Entity, Stir, World,
+        tree::{Link, Stage},
+    },
 };
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
@@ -19,8 +22,43 @@ impl World {
             }
         }
         let done = self.seat_below(id);
+        if done.is_err() {
+            self.tree.switch(id, !on);
+            self.seat_below(id)?;
+        }
         self.start_carts();
         done
+    }
+    pub(in crate::world) fn may_hang(&self, id: u32, link: Link, place: Place) -> Result<()> {
+        if self.host_above(link).is_some() { self.may_join(id, place) } else { Ok(()) }
+    }
+    pub(super) fn may_carry(&self, id: u32) -> Result<()> {
+        if self.get(id).is_some_and(|e| e.boat.is_some()) {
+            return Ok(());
+        }
+        let below = self.tree.children(id).iter().filter(|c| self.tree.link(**c).socket.is_root());
+        below.copied().try_for_each(|c| self.may_join(c, Stage::place(&self.entities, c)))
+    }
+    fn may_join(&self, top: u32, place: Place) -> Result<()> {
+        for id in self.tree.stretch(top) {
+            let Some(e) = self.get(id).filter(|_| self.leans_on(id, top) && !self.is_wheel(id)) else { continue };
+            let Some(b) = e.body.as_ref().filter(|b| b.on) else { continue };
+            let size = if id == top { place.scale } else { place.below(self.way_down(top, id)).scale };
+            let grown = (size != b.at.2).then_some(size);
+            self.phys.may_join(&b.desc, &e.model, grown).with_context(|| format!("'{}'", e.called()))?;
+        }
+        Ok(())
+    }
+    fn leans_on(&self, id: u32, top: u32) -> bool {
+        let mut at = id;
+        while !self.carries(at) && !self.entities.is_free(at) {
+            let link = self.tree.link(at);
+            match link.parent.filter(|_| at != top && link.socket.is_root()) {
+                Some(up) => at = up,
+                None => return at == top,
+            }
+        }
+        false
     }
     pub(crate) fn seat_below(&mut self, id: u32) -> Result<()> {
         let mut done = Ok(());
@@ -83,7 +121,9 @@ impl World {
         self.host_of(id).map_or(Seat::Own, Seat::With)
     }
     pub(crate) fn host_of(&self, id: u32) -> Option<u32> {
-        let mut link = self.tree.link(id);
+        self.host_above(self.tree.link(id))
+    }
+    fn host_above(&self, mut link: Link) -> Option<u32> {
         loop {
             let up = link.parent.filter(|_| link.socket.is_root())?;
             if self.carries(up) {

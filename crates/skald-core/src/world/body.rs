@@ -32,6 +32,10 @@ impl World {
             "'{}' has falls, but a mesh cannot fall: give its collider the shape hull, box, sphere, capsule or cylinder",
             if e.name.is_empty() { &e.model } else { &e.name }
         );
+        if on && b.mass > 0.0 {
+            self.may_carry(id)?;
+        }
+        let e = &self.entities[i];
         match on {
             false if e.boat.is_some() => self.phys.strip_deck(id),
             false => self.phys.clear(id),
@@ -63,6 +67,7 @@ impl World {
     /// Ein Ding, das irgendwo hing, wird ein loser Körper und behält seinen Schwung.
     pub fn loosen(&mut self, id: u32, desc: ColliderDesc, mass: f32) -> Result<()> {
         ensure!(mass > 0.0, "a loose thing needs a mass in kg");
+        self.may_carry(id)?;
         let dt = self.dt.max(1e-3);
         let Some(i) = self.index(id) else { return Ok(()) };
         self.phys.remove(id);

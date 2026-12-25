@@ -80,6 +80,13 @@ impl Phys {
         self.joined.bare.insert(id, Bare { mass, center, base: super::loose::class(d, mass) });
         Ok(())
     }
+    pub fn may_join(&self, d: &ColliderDesc, model: &str, grown: Option<Vec3>) -> Result<()> {
+        ensure!(
+            d.shape != "mesh",
+            "a collider below a body cannot have the shape 'mesh', give it a hull, box, sphere, capsule or cylinder"
+        );
+        grown.map_or(Ok(()), |size| shape::builder(d, size, self.meshes.get(model)).map(|_| ()))
+    }
     #[allow(clippy::too_many_arguments)]
     pub fn join_shape(
         &mut self,
@@ -91,10 +98,7 @@ impl Phys {
         scale: Vec3,
         form: Option<Form>,
     ) -> Result<()> {
-        ensure!(
-            d.shape != "mesh",
-            "a collider below a body cannot have the shape 'mesh', give it a hull, box, sphere, capsule or cylinder"
-        );
+        self.may_join(d, model, None)?;
         let Some(h) = self.bodies.get(&host).copied() else { return Ok(()) };
         let form = match form {
             Some(f) => f,
