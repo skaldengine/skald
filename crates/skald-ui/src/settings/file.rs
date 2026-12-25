@@ -16,7 +16,14 @@ impl Settings {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => return vec![],
             Err(e) => return vec![format!("The settings could not be read: {e}")],
         };
-        self.take(&t)
+        let mut bad = self.take(&t);
+        if !bad.is_empty() {
+            bad.push(match skald_files::keep_copy(p, t.as_bytes()) {
+                Ok(kept) => format!("The file as it was is kept as {}", kept.display()),
+                Err(e) => format!("No copy of the file could be kept: {e}"),
+            });
+        }
+        bad
     }
     pub(super) fn take(&mut self, text: &str) -> Vec<String> {
         self.saved = Saved::default();
