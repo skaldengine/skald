@@ -67,6 +67,9 @@ function M.make(name, raw, bad)
     if not table.find(TARGET, a.target) then
         bad(`{at}: target = "{a.target}" does not exist. Allowed: {table.concat(TARGET, ", ")}`)
     end
+    if a.hold > 0 and not (a.every > 0) then
+        bad(`{at}: every = {a.every} never ends. With hold it has to be more than 0, for example 0.5`)
+    end
     a.effect = effects(a.effect, at, bad)
     return a
 end

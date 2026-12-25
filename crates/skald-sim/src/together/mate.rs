@@ -59,7 +59,7 @@ impl Mate {
                 return Ok(Heard::More);
             }
             ensure!(st.size as usize <= LARGEST, DAMAGED);
-            self.load = Some((st, Vec::with_capacity(st.size as usize)));
+            self.load = Some((st, vec![]));
         } else if !self.started && self.load.is_none() {
             return Ok(if self.asked { Heard::More } else { Heard::Lost });
         }

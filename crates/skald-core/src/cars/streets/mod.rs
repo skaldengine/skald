@@ -127,7 +127,7 @@ impl Streets {
         }
         // Bei einem Gast kommen die Autos vom Server. Nur die Uhr der Ampeln läuft auch hier
         if w.others.follows() {
-            self.flow.now += w.dt;
+            self.flow.now += f64::from(w.dt);
             return self.light(w);
         }
         if !self.begun {

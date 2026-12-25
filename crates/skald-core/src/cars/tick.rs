@@ -162,25 +162,31 @@ impl Garage {
     pub(super) fn show(&mut self, w: &mut World) {
         for (id, v) in &mut self.cars {
             let (real, (pos, rot)) = ((v.car.s.pos, v.car.s.rot), v.pose());
-            let Some(e) = w.get_mut(*id) else { continue };
-            (e.pos, e.rot) = (pos, rot);
+            let Some(e) = w.get(*id) else { continue };
+            let jumped = e.prev.w_axis.truncate().distance(pos) > 8.0;
+            let (seen, scale) = (e.visible, e.scale);
+            if (jumped || !w.stands(*id, pos, rot, seen))
+                && let Some(e) = w.get_mut(*id)
+            {
+                (e.pos, e.rot) = (pos, rot);
+                if jumped {
+                    e.prev = e.xform();
+                }
+            }
             // Räder und Innenraum gleiten mit
             let glides = rot != real.1 || pos != v.car.origin();
             if glides {
                 v.car.shift_to(pos, rot);
             }
-            // Umgesetzt: keine Schlieren
-            let jumped = e.prev.w_axis.truncate().distance(pos) > 8.0;
-            if jumped {
-                e.prev = e.xform();
-            }
-            let (seen, scale) = (e.visible, e.scale);
             for i in 0..4 {
                 for (thing, turning) in [(v.wheels[i], true), (v.calipers[i], false)] {
+                    let (at, turn) = v.car.wheel_pose(i, turning);
+                    let same = !jumped && w.stands(thing, at, turn, seen);
                     if thing > 0
+                        && !(same && w.get(thing).is_some_and(|e| e.scale == scale))
                         && let Some(e) = w.get_mut(thing)
                     {
-                        (e.pos, e.rot) = v.car.wheel_pose(i, turning);
+                        (e.pos, e.rot) = (at, turn);
                         (e.visible, e.scale) = (seen, scale);
                         if jumped {
                             e.prev = e.xform();

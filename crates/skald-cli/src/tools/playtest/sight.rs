@@ -21,7 +21,7 @@ pub struct Sight {
     pub grounded: bool,
     /// Die Zeit des Spiels steht: Pause, Tagebuch, Menü. Die Figur sieht dann noch aus, als liefe sie
     pub halted: bool,
-    clock: f32,
+    clock: f64,
     /// Hängt, klettert, schwimmt, reitet
     pub held: bool,
     pub clip: String,

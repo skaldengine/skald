@@ -6,10 +6,14 @@ use crate::{
     flow::Order,
     rule::CELLS,
     series::Series,
-    table::{Column, Data, Type},
+    share::sound,
+    table::{Column, Data, MOST, Type},
 };
-use anyhow::{Result, ensure};
-use std::collections::BTreeMap;
+use anyhow::{Result, bail, ensure};
+use std::{
+    collections::BTreeMap,
+    panic::{AssertUnwindSafe, catch_unwind},
+};
 
 impl Sim {
     /// Eine Simulation nach dieser Beschreibung, mit dem Zustand aus einem Spielstand
@@ -18,7 +22,11 @@ impl Sim {
     }
     /// Aus einem Spielstand mit Boden, höchstens `most` Bytes: Er kam über eine Leitung
     pub(crate) fn join(desc: SimDesc, bytes: &[u8], most: usize) -> Result<Self> {
-        Self::read(desc, &Flat, Body::open(bytes, most)?)
+        let body = Body::open(bytes, most)?;
+        let new = catch_unwind(AssertUnwindSafe(|| Self::read(desc, &Flat, body)));
+        let s = new.unwrap_or_else(|_| bail!("the saved simulation is damaged"))?;
+        sound(&s)?;
+        Ok(s)
     }
     fn read(desc: SimDesc, land: &dyn Land, mut body: Body) -> Result<Self> {
         let n = u32::from_le_bytes(body.text(4)?.try_into()?) as usize;
@@ -78,6 +86,7 @@ impl Sim {
         if k == CELLS {
             return self.read_cells(sheet, was, body);
         }
+        ensure!(n <= MOST, "the saved table '{}' is too long", sheet.name);
         let t = &mut self.stage.tables[k];
         t.restore(turn, live, free);
         // Zeilen, deren Wort es nicht mehr gibt, je Spalte und Wort
@@ -86,12 +95,13 @@ impl Sim {
             let v = body.column(n)?;
             let Some(c) = t.col(name) else { continue };
             let new = changed(&t.cols[c], words);
+            let most = t.cols[c].words();
             match &mut t.cols[c].data {
                 Data::F(x) => x.iter_mut().zip(v).for_each(|(x, v)| *x = f32::from_bits(v)),
                 Data::U(x) => {
                     for (r, (x, v)) in x.iter_mut().zip(v).enumerate() {
                         let Some(new) = &new else {
-                            *x = v;
+                            *x = if (v as u64) < most { v } else { 0 };
                             continue;
                         };
                         *x = new.get(v as usize).copied().flatten().unwrap_or_else(|| {
