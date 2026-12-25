@@ -13,7 +13,11 @@
   {"tree": {"file": "panels/viewport.txt", "inside": "Viewport"}},
   {"panel": "library"},
   {"settle": 60},
-  {"tree": {"file": "panels/library.txt", "inside": "Library"}},
+  {"click": {"element": "Models", "kind": "row", "inside": "Library"}},
+  {"wait": 5},
+  {"check": {"element": "Models", "kind": "row", "inside": "Library", "on": true}},
+  {"check": {"element": "menhir0", "kind": "tile", "inside": "Library"}},
+  {"check": {"element": "Search the library", "kind": "field", "inside": "Library", "value": ""}},
   {"panel": "console"},
   {"settle": 60},
   {"tree": {"file": "panels/console.txt", "inside": "Console"}},
@@ -80,5 +84,5 @@
   {"panel": "manual"},
   {"wait": 20},
   {"check": {"element": "Manual", "kind": "panel"}},
-  {"see": "Scene format"}
+  {"check": {"element": "Scene and data formats", "kind": "row", "inside": "Manual"}}
 ]

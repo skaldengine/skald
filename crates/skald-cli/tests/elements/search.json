@@ -12,7 +12,7 @@
   {"wait": 5},
   {"type": "barrel"},
   {"wait": 10},
-  {"tree": {"file": "search/everything.txt"}},
+  {"tree": {"file": "search/everything.txt", "inside": "Search everything"}},
   {"key": "Enter"},
   {"wait": 5},
   {"check": {"element": "barrel", "kind": "row", "inside": "Outline", "on": true}},
@@ -22,11 +22,14 @@
   {"wait": 5},
   {"await": "scenes/attic.toml"},
   {"tree": {"file": "search/files.txt", "inside": "Find"}},
-  {"click": {"element": "model = \"cube\"", "kind": "row", "inside": "Find", "nth": 2}},
+  {"click": {"element": "model = \"cube\"", "kind": "row", "inside": "Find", "nth": 4}},
   {"wait": 10},
+  {"check": {"element": "crate", "kind": "row", "inside": "Outline", "on": true}},
   {"panel": "library"},
   {"click": {"element": "Search the library", "kind": "field", "inside": "Library"}},
   {"type": "cube"},
   {"wait": 10},
-  {"tree": {"file": "search/library.txt", "inside": "Library"}}
+  {"check": {"element": "cube", "kind": "tile", "inside": "Library"}},
+  {"check": {"element": "plain", "kind": "tile", "inside": "Library", "gone": true}},
+  {"check": {"element": "Models", "kind": "row", "inside": "Library", "value": "2"}}
 ]

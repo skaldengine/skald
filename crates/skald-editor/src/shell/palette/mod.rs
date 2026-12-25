@@ -42,6 +42,7 @@ pub fn ui(ctx: &Context, cx: &mut Cx) {
     let mut open = !ctx.input_mut(|i| i.consume_key(Modifiers::NONE, Key::Escape));
     let area = egui::Area::new(Id::unique("palette")).order(egui::Order::Foreground);
     let r = area.anchor(Align2::CENTER_TOP, vec2(0.0, 76.0)).show(ctx, |ui| {
+        ui.named(egui::Role::Dialog, "Search everything");
         let f = Frame::new().fill(theme::POPUP).corner_radius(10).stroke(Stroke::new(1.0, theme::EDGE));
         f.shadow(ui.visuals().window_shadow).inner_margin(Margin::same(8)).show(ui, |ui| {
             ui.set_width(680.0);

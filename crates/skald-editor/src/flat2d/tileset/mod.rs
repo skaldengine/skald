@@ -224,22 +224,24 @@ fn choose(ui: &mut Ui, cx: &mut Cx) {
     let now = cx.ed.flat.sets.file.clone();
     let shown = if now.is_empty() { "Choose a tile set" } else { &now };
     let (mut open, mut new) = (None, None);
-    ComboBox::from_id_salt("sets").width(150.0).selected_text(shown).icon(widgets::caret).show_ui(ui, |ui| {
-        let sets = data::tile_sets(&cx.ed.docs.p);
-        for n in &sets {
-            if ui.selectable_label(*n == now, n).clicked() {
-                open = Some(n.clone());
+    let list =
+        ComboBox::from_id_salt("sets").width(150.0).selected_text(shown).icon(widgets::caret).show_ui(ui, |ui| {
+            let sets = data::tile_sets(&cx.ed.docs.p);
+            for n in &sets {
+                if ui.selectable_label(*n == now, n).clicked() {
+                    open = Some(n.clone());
+                }
             }
-        }
-        for n in loose(&cx.ed.docs.p, &sets) {
-            if ui.selectable_label(false, format!("{}  New from the picture {n}", icons::PLUS)).clicked() {
-                new = Some(n);
+            for n in loose(&cx.ed.docs.p, &sets) {
+                if ui.selectable_label(false, format!("{}  New from the picture {n}", icons::PLUS)).clicked() {
+                    new = Some(n);
+                }
             }
-        }
-        if ui.selectable_label(false, format!("{}  New tile set …", icons::PLUS)).clicked() {
-            cx.ed.run("tileset.new");
-        }
-    });
+            if ui.selectable_label(false, format!("{}  New tile set …", icons::PLUS)).clicked() {
+                cx.ed.run("tileset.new");
+            }
+        });
+    list.response.named(egui::Role::ComboBox, "Tile set");
     if let Some(n) = open {
         cx.ed.flat.sets.open(&n, "");
     }

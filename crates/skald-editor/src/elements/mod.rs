@@ -25,6 +25,11 @@ pub struct Element {
     pub clicks: bool,
     pub rect: Rect,
 }
+impl Element {
+    fn is_frame(&self, inside: Option<&str>) -> bool {
+        self.kind == "area" && self.name == NAMELESS && (self.depth == 1 || inside == Some("bar"))
+    }
+}
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Elements(pub Vec<Element>);
 
@@ -36,7 +41,7 @@ impl Elements {
             all.map(|w| (w.id.accesskit_id(), w.interact_rect)).collect()
         });
         let mut w = Walk { nodes: t.nodes.iter().map(|(i, n)| (*i, n)).collect(), seen, out: vec![] };
-        w.go(root, 0);
+        w.go(root, 0, None);
         Self(w.out)
     }
     pub fn part(&self, name: &str) -> Self {
@@ -78,12 +83,12 @@ struct Walk<'a> {
     out: Vec<Element>,
 }
 impl Walk<'_> {
-    fn go(&mut self, id: NodeId, depth: usize) {
+    fn go(&mut self, id: NodeId, depth: usize, inside: Option<&'static str>) {
         let Some(n) = self.nodes.get(&id).copied() else { return };
-        let e = self.element(id, n, depth);
-        let below = depth + e.is_some() as usize;
+        let e = self.element(id, n, depth).filter(|e| !e.is_frame(inside));
+        let (below, kind) = (depth + e.is_some() as usize, e.as_ref().map(|e| e.kind).or(inside));
         self.out.extend(e);
-        n.children().iter().for_each(|c| self.go(*c, below));
+        n.children().iter().for_each(|c| self.go(*c, below, kind));
     }
     fn element(&self, id: NodeId, n: &Node, depth: usize) -> Option<Element> {
         let clicks = n.supports_action(Action::Click);
@@ -98,7 +103,8 @@ impl Walk<'_> {
                 name = NAMELESS.into();
             }
         }
-        let own = n.value().filter(|_| n.role() != Role::Label).map(text::short);
+        let empty = ["field", "choice", "page"].contains(&kind);
+        let own = n.value().filter(|v| n.role() != Role::Label && (empty || !v.is_empty())).map(text::short);
         let rect = self.seen.get(&id).copied().unwrap_or(Rect::NOTHING);
         Some(Element {
             depth,
@@ -109,7 +115,7 @@ impl Walk<'_> {
             open: n.is_expanded(),
             level: n.level(),
             enabled: !n.is_disabled(),
-            visible: rect.is_positive(),
+            visible: rect.is_positive() || depth == 0,
             clicks,
             rect,
         })

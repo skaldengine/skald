@@ -108,7 +108,7 @@ impl Window {
             let shown = if self.instead.is_empty() { "nothing" } else { &self.instead };
             let b = ComboBox::from_id_salt("instead").width(ui.available_width() - 14.0).selected_text(shown);
             let mut new = None;
-            b.icon(widgets::caret).height(360.0).show_ui(ui, |ui| {
+            let list = b.icon(widgets::caret).height(360.0).show_ui(ui, |ui| {
                 for n in std::iter::once("").chain(self.others.iter().map(String::as_str)) {
                     let word = if n.is_empty() { "nothing" } else { n };
                     if ui.selectable_label(n == self.instead, word).clicked() {
@@ -116,6 +116,7 @@ impl Window {
                     }
                 }
             });
+            crate::named::Named::named(&list.response, egui::Role::ComboBox, "Use instead");
             if let Some(n) = new {
                 (self.instead, self.error) = (n, String::new());
             }

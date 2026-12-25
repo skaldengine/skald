@@ -103,8 +103,8 @@ impl Form {
     fn fields(&mut self, ui: &mut Ui) {
         ui.spacing_mut().item_spacing.y = 6.0;
         ui.horizontal(|ui| {
-            label(ui, "Name");
-            let r = field(ui, &mut self.name, 260.0);
+            let name = label(ui, "Name");
+            let r = ui.label_inputs_by(name, |ui| field(ui, &mut self.name, 260.0));
             if std::mem::take(&mut self.fresh) {
                 r.request_focus();
             }
@@ -117,9 +117,9 @@ impl Form {
             }
         });
         ui.horizontal(|ui| {
-            label(ui, "Folder");
+            let folder = label(ui, "Folder");
             let wide = (ui.available_width() - 110.0).clamp(200.0, 560.0);
-            field(ui, &mut self.at, wide);
+            ui.label_inputs_by(folder, |ui| field(ui, &mut self.at, wide));
             if ui.button(format!("{}  Choose …", icons::FOLDER_OPEN)).clicked() {
                 self.pick = Some(Pick::open(Goal::Place, Path::new(self.at.trim())));
             }
@@ -218,11 +218,12 @@ fn check(at: &str, name: &str) -> Result<PathBuf, String> {
     }
     NewGame::at(at, name).map(|n| n.dir).map_err(|e| e.to_string())
 }
-fn label(ui: &mut Ui, t: &str) {
+fn label(ui: &mut Ui, t: &str) -> egui::Id {
     let (r, resp) = ui.allocate_exact_size(vec2(52.0, 28.0), egui::Sense::hover());
     resp.says(t);
     let font = egui::FontId::proportional(13.0);
     ui.painter().text(r.left_center(), egui::Align2::LEFT_CENTER, t, font, theme::WEAK);
+    resp.id
 }
 fn field(ui: &mut Ui, t: &mut String, w: f32) -> Response {
     ui.add(TextEdit::singleline(t).desired_width(w).margin(Margin::symmetric(8, 6)))

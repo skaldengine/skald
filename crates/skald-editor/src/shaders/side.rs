@@ -52,7 +52,7 @@ impl Side {
         if all.len() > 1 {
             let mut to = None;
             let shown = o.parts().1.unwrap_or("As it is");
-            ComboBox::from_id_salt("variant")
+            let list = ComboBox::from_id_salt("variant")
                 .width(ui.available_width() - 8.0)
                 .icon(widgets::caret)
                 .selected_text(shown)
@@ -63,6 +63,7 @@ impl Side {
                         }
                     }
                 });
+            crate::named::Named::named(&list.response, egui::Role::ComboBox, "Variant");
             if let Some(a) = to {
                 (o, self.user) = (a, None);
             }
@@ -125,7 +126,7 @@ impl Side {
             let shown = now.as_ref().map_or("Try it out", |u| u.title.as_str());
             let room = ui.available_width() - if now.is_some() { 36.0 } else { 8.0 };
             let b = ComboBox::from_id_salt("whose").width(room).icon(widgets::caret).selected_text(shown);
-            b.height(360.0).show_ui(ui, |ui| {
+            let list = b.height(360.0).show_ui(ui, |ui| {
                 if ui.selectable_label(now.is_none(), "Try it out").clicked() {
                     to = None;
                 }
@@ -135,6 +136,7 @@ impl Side {
                     }
                 }
             });
+            crate::named::Named::named(&list.response, egui::Role::ComboBox, "Used by");
             if let Some(u) = &now
                 && widgets::mini(ui, icons::CROSSHAIR, "Show it").clicked()
             {

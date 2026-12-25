@@ -175,15 +175,18 @@ fn field(ui: &mut Ui, o: &Opt) -> Option<Value> {
     }
     if !o.values.is_empty() {
         let name = |v: &str| o.names.get(v).map_or(v.into(), |w| word(w, v));
-        let mut out = None;
-        let now = o.default.text();
-        ComboBox::from_id_salt("value").width(150.0).selected_text(name(now)).icon(widgets::caret).show_ui(ui, |ui| {
-            for v in &o.values {
-                if ui.selectable_label(v == now, name(v)).clicked() {
-                    out = Some(json!(v));
+        let (mut out, now) = (None, o.default.text());
+        let list = ComboBox::from_id_salt("value").width(150.0).selected_text(name(now)).icon(widgets::caret).show_ui(
+            ui,
+            |ui| {
+                for v in &o.values {
+                    if ui.selectable_label(v == now, name(v)).clicked() {
+                        out = Some(json!(v));
+                    }
                 }
-            }
-        });
+            },
+        );
+        list.response.named(egui::Role::ComboBox, "The usual value");
         return out;
     }
     if let Val::Bool(mut b) = o.default {

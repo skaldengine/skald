@@ -40,6 +40,8 @@ pub fn all(on: &mut dyn Hands, steps: Vec<Step>) -> Result<()> {
         let name = format!("step {} of {n}: {}", i + 1, serde_json::to_string(&x)?);
         if let Err(e) = on.act(x) {
             eprintln!("The editor shows:\n{}", on.elements());
+            let wrong = std::mem::take(&mut on.hand().notes.wrong);
+            eprintln!("{}", wrong.join("\n"));
             return Err(e.context(name));
         }
     }

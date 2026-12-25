@@ -82,7 +82,7 @@ fn maps(ui: &mut Ui, cx: &mut Cx) {
     ui.horizontal(|ui| {
         let shown = all.iter().find(|i| Some(i.id) == now).map_or("No map yet".into(), |i| name(cx, i));
         let b = ComboBox::from_id_salt("tile_map").width(ui.available_width() - 40.0).selected_text(shown);
-        b.icon(widgets::caret).show_ui(ui, |ui| {
+        let list = b.icon(widgets::caret).show_ui(ui, |ui| {
             for i in &all {
                 if ui.selectable_label(Some(i.id) == now, name(cx, i)).clicked() {
                     cx.ed.look.craft.tiles.map = Some(i.id);
@@ -90,6 +90,7 @@ fn maps(ui: &mut Ui, cx: &mut Cx) {
                 }
             }
         });
+        list.response.named(egui::Role::ComboBox, "Tile map");
         let menu = ui.menu_button(icons::PLUS, |ui| {
             let sets = crate::data::tile_sets(&cx.ed.docs.p);
             if sets.is_empty() {

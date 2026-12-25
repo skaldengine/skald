@@ -1,5 +1,6 @@
 [
   {"settle": 60},
+  {"panel": "find"},
   {"tree": {"file": "edit/whole.txt"}},
   {"click": {"element": "crate", "kind": "row", "inside": "Outline"}},
   {"check": {"element": "crate", "kind": "row", "inside": "Outline", "on": true}},

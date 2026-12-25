@@ -51,6 +51,7 @@ pub fn one(ui: &mut Ui, cx: &mut Cx, k: AssetKind, now: &str, same: bool) -> Opt
     let mut out = None;
     let tip = if known { "Choose, or drop something here from the library" } else { "This does not exist" };
     let resp = resp.on_hover_text(tip);
+    resp.node(|n| n.clear_label());
     if known && !now.is_empty() && matches!(k, AssetKind::Material | AssetKind::Effect) {
         // Mit eigener Nummer, sonst ginge zugleich die Liste auf
         Popup::context_menu(&resp).id(resp.id.with("change")).show(|ui| {

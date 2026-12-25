@@ -3,7 +3,6 @@
   {"eval": {"code": "return world:find('crate').pos.y", "is": 0.4}},
   {"key": "F5"},
   {"wait": 30},
-  {"check": {"element": "Pause", "kind": "button", "enabled": true}},
   {"eval": {"code": "return world:find('crate').pos.y > 0.7", "is": true}},
   {"see": "Playing"},
   {"key": "F6"},

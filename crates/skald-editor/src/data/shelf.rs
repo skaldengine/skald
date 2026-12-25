@@ -92,13 +92,14 @@ pub fn choose(ui: &mut Ui, cx: &mut Cx) {
     ui.horizontal(|ui| {
         ui.add_space(6.0);
         let b = egui::ComboBox::from_id_salt("file").width(ui.available_width() - 14.0).selected_text(shown);
-        b.icon(widgets::caret).height(420.0).show_ui(ui, |ui| {
+        let list = b.icon(widgets::caret).height(420.0).show_ui(ui, |ui| {
             for f in known(cx) {
                 if ui.selectable_label(f == now, &f).clicked() {
                     open = Some(f);
                 }
             }
         });
+        list.response.named(egui::Role::ComboBox, "File");
     });
     if let Some(f) = open {
         cx.ed.open_data(&f);
