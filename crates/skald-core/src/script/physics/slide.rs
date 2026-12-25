@@ -1,4 +1,3 @@
-//! `e:slide(weg, { … })`: ein beliebiges Ding durch die Welt schieben, mit Stufen, Hängen und eigenem „oben“.
 use super::super::{
     R,
     access::{V3, attempt, table_or},

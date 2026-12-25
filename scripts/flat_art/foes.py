@@ -1,5 +1,3 @@
-"""Pixelwesen der Tiefe: Krabbler, Fledermaus und der Wächter, dazu die Welle, die er schlägt."""
-
 import numpy as np
 
 import cave
@@ -13,8 +11,6 @@ EDGE = "0b0a1c"
 
 
 class Clay:
-    """Farbe, Höhe und Leuchten eines Bilds, aus Ovalen und Strichen aufgebaut"""
-
     def __init__(self, w, h):
         self.x, self.y = grid(w, h)
         self.color, self.glow = np.zeros((h, w, 4)), np.zeros((h, w, 4))
@@ -54,7 +50,6 @@ class Clay:
 
 
 def crawler(p):
-    """Buckliger Käfer, 26 × 18, schaut nach rechts. p: Phase des Schritts 0 bis 1"""
     c = Clay(26, 18)
     for i, x in enumerate((8, 12, 16)):
         a = np.sin((p + i / 3) * 2 * np.pi)
@@ -73,14 +68,12 @@ def crawler(p):
 
 
 def bat(p):
-    """Fledermaus, 30 × 24. p: Flügelschlag 0 bis 1"""
     c = Clay(30, 24)
     up = np.cos(p * 2 * np.pi)
     y = 12 - up * 1.4
     for s in (-1, 1):
         elbow, tip = (15 + s * 7, y - 2 - up * 5), (15 + s * 13, y + 2 - up * 7.5)
         for t in np.linspace(0, 1, 9):
-            # Haut zwischen Arm und Leib
             a = np.array([15 + s * 2, y]) * (1 - t) + np.array(elbow) * t
             c.line(tuple(a), (a[0] + s * 0.4, y + 3.6 - t * 1.2), 0.75, HIDE[1])
             b = np.array(elbow) * (1 - t) + np.array(tip) * t
@@ -95,7 +88,6 @@ def bat(p):
 
 
 def warden(bob=0.0, lean=0.0, fists=((0, 0), (0, 0)), feet=((0, 0), (0, 0)), eye=1.0):
-    """Wächter aus Stein, 80 × 72, schaut nach rechts. fists und feet: Abstand von der Ruhestelle, hinten und vorn"""
     c = Clay(80, 72)
     low = 70
     cx, cy = 39 + lean, 36 + bob
@@ -119,10 +111,8 @@ def warden(bob=0.0, lean=0.0, fists=((0, 0), (0, 0)), feet=((0, 0), (0, 0)), eye
     foot(0)
     foot(1)
     body = c.oval(cx, cy, 21, 22, STONE, 0.62, 0.5, 7)
-    # Risse, in denen es glüht
     crack = np.abs(noise(c.x / 9 - lean / 9, (c.y - bob) / 9, 0, 17) - 0.5) < 0.022
     c.shine(crack & body & (np.hypot((c.x - cx) / 17, (c.y - cy - 2) / 18) < 1), EMBER[2], 0.4 + 0.5 * eye)
-    # Kopf unter einer Haube aus Moos
     hx, hy = cx + 8 + lean * 0.4, cy - 19
     c.oval(hx, hy, 11, 10, STONE, 0.64, 0.4, 9)
     c.oval(hx + 3.2, hy + 1.4, 6.6, 5.8, ramp("0b0918 0d0b1e"), 0.5)
@@ -161,7 +151,6 @@ def warden_poses():
 
 
 def wave(i, w=26, h=24):
-    """Stoß, der über den Boden läuft"""
     x, y = grid(w, h)
     up = h - y
     top = 17 * np.exp(-(((x - 15) / 5.5) ** 2)) + 3 + (noise(x / 2.2 + i * 3, x * 0, 0, 4) - 0.5) * 7
@@ -172,8 +161,6 @@ def wave(i, w=26, h=24):
 
 
 def write(out):
-    """Alle nach `out` schreiben"""
-
     def strip(name, f, head, speed):
         three = [None if f[0][i] is None else sheet([p[i] for p in f]) for i in range(3)]
         cave.put(out, name, three, f'{head}\n[clip.idle]\nframes = "0-{len(f) - 1}"\nspeed = {speed}')

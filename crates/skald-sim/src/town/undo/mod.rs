@@ -1,4 +1,3 @@
-//! Bauen als Reihe von Schritten, die sich zurücknehmen lassen.
 mod log;
 mod many;
 
@@ -46,7 +45,6 @@ impl Town {
         self.tear_up(s, &[seg]);
         Ok(())
     }
-    /// Zone über eine Fläche legen, `None` löscht. Gibt die Zahl der geänderten Zellen zurück
     pub fn mark(&mut self, s: &Stage, zone: Option<usize>, area: &[Vec2]) -> usize {
         let new = zone.map_or(0, |z| z as u8 + 1);
         let all = || area.iter().copied();
@@ -86,20 +84,17 @@ impl Town {
         }
         Ok(true)
     }
-    /// Einen Schritt noch einmal oder rückwärts tun. Geld kommt zurück oder wird wieder fällig, wenn etwas gebaut war
     fn apply(&mut self, s: &mut Stage, st: Step, back: bool) -> Result<Step> {
         self.fresh(s);
         let st = self.turn(s, st, back);
         self.fresh(s);
         st
     }
-    /// Ohne danach alle Gruppen neu zu ordnen: Das reicht einmal nach allem
     fn turn(&mut self, s: &mut Stage, st: Step, back: bool) -> Result<Step> {
         Ok(match st {
             Step::House { kind, at, yaw, id, built } => {
                 let id = if built != back {
                     let f = self.placed(s, kind, at, yaw);
-                    // Was abgerissen wurde, kommt umsonst wieder
                     let f = if built { f } else { f.free() };
                     ensure!(f.ok(), "{}", f.why);
                     if built {
@@ -110,7 +105,6 @@ impl Town {
                     new
                 } else {
                     if let Some(h) = s.tables[HOUSES].at(id) {
-                        // Das Geld zum Anfangen geht dorthin zurück, woher es kam
                         let left = self.capital(self.works(s, h)).min(s.tables[HOUSES].f(CASH)[h]);
                         s.tables[HOUSES].f_mut(CASH)[h] -= left;
                         self.books.flow("invested", -left);
@@ -135,7 +129,6 @@ impl Town {
         })
     }
 }
-/// Liegt der Punkt in diesem Vieleck?
 pub fn inside(area: &[Vec2], p: Vec2) -> bool {
     let mut yes = false;
     for (k, a) in area.iter().enumerate() {

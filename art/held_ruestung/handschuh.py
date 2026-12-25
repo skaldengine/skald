@@ -1,5 +1,3 @@
-"""Rechte Hand im Lederhandschuh"""
-
 import numpy as np
 
 from held_form import Form, spirale
@@ -10,8 +8,6 @@ from .zierrat import R
 
 
 def hand():
-    """Rechte Hand im Lederhandschuh, locker um einen Stab geschlossen, mit Blechen auf Handrücken und Fingern. Marken:
-    5 Leder, 0 Eisen, 1 Bronze"""
     S = Form(False)
     o = -R.inw
     P = lambda x, u, z: R.W + R.d * x + o * u + V(0, 0, z)
@@ -61,7 +57,6 @@ def hand():
             tag=5,
         )
 
-    # Handrücken: drei Schienen, zum Knöchel hin übereinander, Kanten in Bronze
     def kante(x, off, r_, b=0.0405):
         q = np.array([P(x + 0.0035 * np.cos(z * 70), 0.09, z) for z in np.linspace(-b, b, 21)], F)
         t = B.treffer(q, np.tile(-o, (21, 1)).astype(F), 0.12)
@@ -95,7 +90,6 @@ def hand():
             up=o,
             form=1.6,
         )
-    # Knöchelbuckel und Fingerbleche
     for (Q, r), z in zip(weg, FZ):
         S.ell(Q[0] + o * (r * 0.95) + R.d * 0.0035, (0.0108, 0.0088, 0.0104), 0.0012, M, tag=1)
         S.ell(Q[0] + o * (r * 0.95 + 0.0085) + R.d * 0.0035, (0.0040, 0.0044, 0.0040), 0.0015, M, tag=1)

@@ -1,9 +1,7 @@
-//! Eigene Tabellen eines Spiels, etwa Waffen: welche Modelle darin stehen.
 use super::Assets;
 use anyhow::{Result, ensure};
 use std::collections::BTreeSet;
 
-/// Alle Texte einer Tabelle, egal wie tief
 fn words(v: &toml::Value, out: &mut BTreeSet<String>) {
     match v {
         toml::Value::String(s) => drop(out.insert(s.clone())),
@@ -13,8 +11,6 @@ fn words(v: &toml::Value, out: &mut BTreeSet<String>) {
     }
 }
 impl Assets {
-    /// `preload` mit Dateien darin: `weapons/smg` und `weapons/*` stehen für alles, was diese Tabellen an Modellen und
-    /// Figuren nennen
     pub fn unfold<'a>(&self, names: impl Iterator<Item = &'a String>) -> Result<BTreeSet<String>> {
         let mut out = BTreeSet::new();
         let chars = self.characters()?;

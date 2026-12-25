@@ -1,4 +1,3 @@
--- Eine Zeile der Einstellungen: Schalter, Regler oder Auswahl.
 local B = require("skald/menu/base")
 local D = require("skald/menu/dialog")
 local R = {}
@@ -11,7 +10,6 @@ local function apply(o, v)
     o.value = settings:get(o.key)
     if o.kind ~= "slider" then B.sound("change") end
     if not before then return end
-    -- Bleibt der Bildschirm schwarz, gilt nach ein paar Sekunden wieder das Alte
     local function revert() settings:restore(before) end
     D.ask({
         title = B.say("confirm"),
@@ -30,7 +28,6 @@ local function index(o)
     return 0
 end
 
--- Nächster Wert, den es hier gibt. „Eigene“ entsteht von selbst und ist nicht wählbar
 local function beside(o, d)
     local i = index(o) + d
     while o.values[i] and (o.values[i].missing or o.values[i].value == "custom") do
@@ -71,7 +68,6 @@ function R.reset(o)
     B.sound("change")
 end
 
--- Wert als Text
 function R.value(o, v)
     if v == nil then
         v = o.value
@@ -104,7 +100,6 @@ local function slider(o, x, y, w, z, a)
     local k = clamp((o.value - o.min) / (o.max - o.min), 0, 1)
     o.k = damp(o.k or k, k, 24, time.real_dt)
     ui:rect(x, y - 2, l, 4, B.col("text", 0.16 * a), 2)
-    -- Regler mit Null in der Mitte füllen von dort
     local zero = if o.min < 0 then -o.min / (o.max - o.min) else 0
     local p, q = math.min(zero, o.k), math.max(zero, o.k)
     ui:rect(x + l * p, y - 2, l * (q - p), 4, B.col("accent", a), 2)
@@ -137,7 +132,6 @@ local function choice(o, x, y, w, z, a, on)
         local sx = if d < 0 then x - 8 else x + w - r * 3
         B.spot(sx, y - 20 * z, r * 3 + 8, 40 * z, { over = o.hover, click = function() R.step(o, d) end })
     end
-    -- Punkte: wo in der Reihe man steht
     local n, list = 0, {}
     for _, v in o.values do
         if v.value ~= "custom" and not v.missing then
@@ -153,7 +147,6 @@ local function choice(o, x, y, w, z, a, on)
     end
 end
 
--- Zeichnen. y ist die Mitte der Zeile
 function R.draw(o, x, y, w, h, z, a, on)
     if o.blocked then a *= 0.42 end
     o.on = damp(o.on or 0, if on then 1 else 0, 18, time.real_dt)

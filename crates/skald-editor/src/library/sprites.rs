@@ -1,4 +1,3 @@
-//! Bilder und Figuren für 2D aus `sprites/`: welche es gibt und wie sie dastehen.
 use super::thumbs::SIZE;
 use anyhow::{Context, Result};
 use egui::{Color32, ColorImage};
@@ -13,16 +12,12 @@ use std::{
 };
 
 pub struct Found {
-    /// Ab dem Spielordner
     pub file: String,
-    /// Texte, Größen und Zeiten, aus denen das Bild entsteht
     pub stamp: String,
 }
-/// `cave/hero` für `sprites/cave/hero.toml`
 fn bare(file: &str) -> Option<String> {
     Some(file.strip_prefix("sprites/")?.rsplit_once('.')?.0.to_string())
 }
-/// Bilder, die zu dieser Datei gehören, auch die, die es nicht gibt
 fn pictures(file: &str, d: &SheetDesc) -> Vec<String> {
     let Some((dir, own)) = file.rsplit_once('/') else { return vec![] };
     let own = own.trim_end_matches(".toml");
@@ -37,7 +32,6 @@ fn pictures(file: &str, d: &SheetDesc) -> Vec<String> {
     }
     v
 }
-/// Alles, was `sprite = "…"` nennen kann. Normalen und Leuchten eines anderen Bildes stehen nicht für sich
 pub fn all(a: &Assets) -> BTreeMap<String, Found> {
     let time = |f: &String| {
         let m = std::fs::metadata(a.game.join(f)).ok()?;
@@ -59,7 +53,6 @@ pub fn all(a: &Assets) -> BTreeMap<String, Found> {
     }
     out
 }
-/// Das Bild, mit dem es anfängt, oder die stehende Figur. `game`: Ordner des Spiels
 pub fn picture(game: &Path, name: &str) -> Result<ColorImage> {
     let at = |n: &str| skald_core::files::within(game, n);
     let s = Sheet::load(name, |n| at(n).is_ok_and(|p| p.is_file()), |n| Ok(std::fs::read(at(n)?)?))?;
@@ -74,7 +67,6 @@ pub fn picture(game: &Path, name: &str) -> Result<ColorImage> {
     let cut = image::imageops::crop_imm(&all, x, y, w, h).to_image();
     Ok(super::flat::from(&image::DynamicImage::from(cut).thumbnail(SIZE, SIZE).to_rgba8()))
 }
-/// Die Teile an ihren Knochen, für jeden Punkt von vorn nach hinten gesammelt, bis nichts mehr durchscheint
 fn stand(p: &Puppet, s: &Sheet) -> ColorImage {
     let [l, b, r, t] = p.bounds();
     let k = SIZE as f32 / (r - l).max(t - b).max(1e-3);

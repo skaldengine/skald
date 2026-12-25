@@ -1,10 +1,8 @@
-//! Die Fabrik, wie sie jetzt steht, als `[[start.…]]`: Was jemand gebaut hat, wird wieder eine Textdatei.
 use super::*;
 use crate::table::HEADING;
 use std::fmt::Write;
 
 impl Factory {
-    /// Wie viele Teile jeder Art stehen
     pub fn kinds(&self, s: &Stage) -> Vec<(String, usize)> {
         let mut n = vec![0; self.list.parts.len()];
         for t in &s.tables[BELTS..=WAGONS] {

@@ -1,27 +1,19 @@
--- Zusehen: durch die Augen eines Spielers, über seine Schulter, mit freier Kamera und von oben. Dieselbe Kamera für
--- den, der ausgeschieden ist (`skald/match/replay`), und für jemanden, der gar nicht mitspielt: Er steht in
--- `game.viewer` = { who, way, label, sub }. Beschreibung in docs/en/matches.md#watching-a-match
 local arms = require("skald/arms")
 local keys = require("skald/shooter/keys")
 local shooter = require("skald/shooter")
 local W = {
-    -- Der Reihe nach, die erste zuerst
     ways = { "eyes", "shoulder", "free", "top" },
-    -- Für Ausgeschiedene, wo Gegner nicht verborgen sind: Eine freie Kamera sähe mehr als ihre Leute
     close = { "eyes", "shoulder" },
     words = { eyes = "their eyes", shoulder = "from behind", free = "free camera", top = "from above" },
-    -- Sehwinkel, Meter je Sekunde der freien Kamera, Höhe von oben, Sekunden bei einem Gefallenen
     fov = 58, speed = 9, height = 24, stay = 1.2,
 }
 
--- Durch wessen Augen `v` sieht, dessen Figur fehlt in diesem Bild
 function W.hide(v, cam, on)
     if v.last == on then return end
     if v.last and v.last.alive then cam:hide(v.last, false) end
     v.last = on
     if on then cam:hide(on, true) end
 end
--- Wieder von vorn, nur die gewählte Ansicht bleibt
 function W.reset(v)
     v.who, v.lost, v.pos, v.vel, v.mid, v.label, v.sub = nil, nil, nil, nil, nil, nil, nil
 end
@@ -31,7 +23,6 @@ local function zoom(s)
     local w = arms.now(s.arms)
     return if w then lerp(1, w.aim.zoom, smooth(s.arms.aim)) else 1
 end
--- So weit zurück, wie Platz ist
 local function back(from, way, own)
     local far = vector.magnitude(way)
     local h = world:ray(from, way, far + 0.3, own)
@@ -61,7 +52,6 @@ local function free(v, cam, i, dt)
     v.pos += v.vel * dt
     put(cam, v.pos, dir, W.fov)
 end
--- Von oben, ein wenig schräg. Gehen verschiebt das Bild, Rad oder Springen und Ducken ändern die Höhe
 local function above(v, q, cam, i, dt)
     if not v.mid then
         v.mid, v.off = if q then q.e.pos else cam.pos, v3()
@@ -76,15 +66,11 @@ local function above(v, q, cam, i, dt)
     local mid = v.mid + v.off
     local pos = mid + UP * v.tall - ahead * (v.tall * 0.3)
     put(cam, pos, vector.normalize(mid - pos), W.fov)
-    -- Dächer und Decken lösen sich auf
     cam.see_through = v.tall * 0.8
 end
 
--- Ein Bild weiter. v: Stand dessen, der zusieht, all: wem er zusehen darf, cam und i: sein Bild und sein Gerät,
--- ways: welche Ansichten. Gibt zurück, bei wem er ist
 function W.step(v, all, cam, i, dt, ways)
     local q = v.who
-    -- Wer gerade fiel, bleibt noch kurz im Bild
     if q and not table.find(all, q) then
         v.lost = (v.lost or 0) + dt
         if v.lost > W.stay or not q.e.alive then q = nil end
@@ -113,7 +99,6 @@ function W.step(v, all, cam, i, dt, ways)
     if way == "top" then
         above(v, q, cam, i, dt)
     elseif way == "free" then
-        -- Bei jemand anderem: von hinten beginnen
         if not v.pos and q then
             local pos, dir = behind(q.s)
             put(cam, pos, dir, W.fov)
@@ -129,13 +114,11 @@ function W.step(v, all, cam, i, dt, ways)
     v.sub = `{ui:key(keys.name("fire"))} next   {ui:key(keys.name("use"))} {W.words[ways[at % #ways + 1]]}`
     return q
 end
--- Wessen Leben und Waffe dazu gehören: nur wer selbst im Bild ist, nicht seine Umgebung
 function W.shown(v)
     local q = v.who
     return if q and q.alive and q.e.alive and (v.way == "eyes" or v.way == "shoulder") then q else nil
 end
 
--- Jemand, der nicht mitspielt ---------------------------------------------------
 function W.update(g, dt)
     local v = g.viewer
     if not v then

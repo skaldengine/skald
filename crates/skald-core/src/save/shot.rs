@@ -1,6 +1,3 @@
-//! Die Welt sichern, während sie weiterläuft. Der Schritt, in dem es geschieht, schreibt nur auf, was anders ist
-//! (`Shot`). Texte daraus macht ein anderer Thread (`Album`), und was sich seit dem letzten Mal nicht ändern konnte,
-//! weil es in einer verlassenen Szene oder Zone liegt, hat er noch.
 use super::thing::Thing;
 use crate::{scene::EntityDesc, world::World};
 use anyhow::Result;
@@ -10,13 +7,9 @@ use std::{
     sync::Arc,
 };
 
-/// Diese beiden Teile eines Spielstands sind nach Szenen und Zonen geordnet
 const PLACES: [&str; 2] = ["_world", "_doors"];
 
-/// Vom Skript hingestellt: Schlüssel, was seitdem geschah, und seine Beschreibung
 type Made = (String, Map<String, Value>, Arc<(EntityDesc, Thing)>);
-/// Unterschiede einer Szene oder Zone. Was ein Skript hinstellte, kommt mit seiner ganzen Beschreibung hinein, und die
-/// aufzuschreiben dauert am längsten
 #[derive(Default)]
 pub(super) struct Noted {
     pub out: Map<String, Value>,
@@ -33,23 +26,17 @@ impl Noted {
     }
 }
 enum Page {
-    /// Steht gerade da
     Here(Noted, Map<String, Value>),
-    /// Verlassen: je Teil, was davon aufgeschrieben ist
     Left([Option<Value>; 2]),
 }
-/// Alles, um genau hier weiterzuspielen
 pub(crate) struct Shot {
     pub scene: String,
-    /// Der Rest des Spielstands
     rest: Map<String, Value>,
     pages: Vec<(String, Page)>,
-    /// Was der andere Thread noch hat, gilt nicht mehr
     anew: bool,
 }
 #[cfg(test)]
 impl Shot {
-    /// Nur, was ein Skript in `store` ablegte
     pub fn plain(scene: &str, store: Value) -> Self {
         let rest = store.as_object().cloned().unwrap_or_default();
         Self { scene: scene.into(), rest, pages: vec![], anew: false }
@@ -73,12 +60,10 @@ impl World {
         let rest = self.store.iter().filter(|(k, _)| !PLACES.contains(&&k[..]));
         let mut rest: Map<String, Value> = rest.map(|(k, v)| (k.clone(), v.clone())).collect();
         rest.insert("_here".into(), now);
-        // Nur für den Spielstand, nicht für die laufende Szene
         self.forget_sim();
         Shot { scene: self.scene_name.clone(), rest, pages, anew }
     }
 }
-/// Beim anderen Thread: die Texte aller Szenen und Zonen
 #[derive(Default)]
 pub(crate) struct Album {
     pages: BTreeMap<String, [Option<String>; 2]>,
@@ -93,7 +78,6 @@ fn put(t: &mut String, k: &str, v: &str) -> Result<()> {
     Ok(())
 }
 impl Album {
-    /// Der ganze Spielstand als Text
     pub fn write(&mut self, s: Shot) -> Result<Box<RawValue>> {
         if s.anew {
             self.pages.clear();

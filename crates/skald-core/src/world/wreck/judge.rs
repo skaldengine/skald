@@ -1,5 +1,3 @@
-//! Ein Bauwerk beurteilen, bevor es in einem Spiel steht: was daran in der Luft hängt, wie nah am Bruch es schon heil
-//! ist, und was fällt, wenn eine Stütze fehlt. Gerechnet wird wie in `truss`, nur ohne Welt und ohne Schwung.
 use super::{
     grip,
     truss::{Hold, SLIM},
@@ -13,34 +11,25 @@ use skald_asset::shatter::{
 use std::collections::BTreeMap;
 
 const G: f32 = 9.81;
-/// Der Fuß wird in so viele Felder je Richtung geteilt, jedes ist eine Stütze
 const FIELDS: f32 = 3.0;
-/// Mehr Stützen probiert niemand, die größten zuerst
 const PROPS: usize = 12;
-/// So oft bricht höchstens noch etwas nach
 const WAVES: usize = 60;
-/// Wer kein Bauwerk ist, wird wie eines mit diesem Spielraum beurteilt
 const MARGIN: f32 = 2.0;
 
-/// Eine Stütze, die jemand wegschlägt
 #[derive(Clone, Copy, Debug)]
 pub struct Prop {
     pub at: Vec3,
     pub kg: f32,
-    /// Anteil des Übrigen, der danach herunterkommt
     pub falls: f32,
 }
 #[derive(Clone, Debug, Default)]
 pub struct Verdict {
     pub kg: f32,
-    /// Stücke, die mit nichts verbunden sind, was steht
     pub hangs: Vec<usize>,
-    /// Die am stärksten belasteten Stellen des heilen Bauwerks: Ort und Anteil dessen, was ihr Stoff aushält
     pub weak: Vec<(Vec3, f32)>,
     pub props: Vec<Prop>,
 }
 
-/// Was von einem Bauwerk noch da ist
 struct Rest<'a> {
     s: &'a Shards,
     least: f32,
@@ -63,7 +52,6 @@ impl Rest<'_> {
         };
         self.bonds.iter().map(one).collect()
     }
-    /// Was an nichts hängt, ist fort, und seine Bindungen auch
     fn drop_loose(&mut self) {
         self.there = tied(&self.nodes(), &self.links());
         let Self { s, there, bonds, .. } = self;
@@ -72,7 +60,6 @@ impl Rest<'_> {
             there[b.a as usize] && there[b.b as usize]
         });
     }
-    /// Was jede Bindung trägt, in der Reihenfolge von `bonds`
     fn stress(&self) -> Vec<Stress> {
         let mut f = Frame::new(&self.nodes(), &self.links(), None);
         f.work(usize::MAX);
@@ -81,7 +68,6 @@ impl Rest<'_> {
     fn kg(&self) -> f32 {
         (0..self.there.len()).filter(|k| self.there[*k]).map(|k| self.s.weight(k)).sum()
     }
-    /// Nachgeben, bis nichts mehr überlastet ist
     fn settle(&mut self, holds: &[Hold]) {
         for _ in 0..WAVES {
             self.drop_loose();
@@ -91,14 +77,12 @@ impl Rest<'_> {
             if most <= 1.0 {
                 return;
             }
-            // Im Spiel reißen die am meisten überlasteten zuerst, und dann trägt manche andere weniger
             let mut over = over.into_iter();
             self.bonds.retain(|_| over.next().is_some_and(|x| x < (most * 0.6).max(1.0)));
         }
     }
 }
 
-/// `s` in voller Größe, wie es im Modell steht
 pub fn judge(s: &Shards) -> Verdict {
     let new =
         |there: Vec<bool>| Rest { s, least: grip(s).least * SLIM, there, bonds: (0..s.bonds.len() as u32).collect() };
@@ -106,7 +90,6 @@ pub fn judge(s: &Shards) -> Verdict {
     let kg = whole.kg();
     whole.drop_loose();
     let hangs: Vec<usize> = (0..s.pieces.len()).filter(|k| !whole.there[*k]).collect();
-    // Was sonst an der Luft hängt, zählt ab hier nicht mehr
     let stress = whole.stress();
     let mut holds = vec![Hold::default(); s.bonds.len()];
     let mut weak = vec![];
@@ -136,7 +119,6 @@ pub fn judge(s: &Shards) -> Verdict {
     props.sort_by(|a, b| b.falls.total_cmp(&a.falls));
     Verdict { kg, hangs, weak, props }
 }
-/// Die Stücke, die im Boden stehen, nach Feldern des Grundrisses und darin nach Zusammenhang
 fn feet(s: &Shards, whole: &Rest) -> Vec<Vec<usize>> {
     let foot: Vec<usize> = (0..s.pieces.len()).filter(|k| whole.there[*k] && s.pieces[*k].low <= s.anchor).collect();
     let mids = foot.iter().map(|k| s.pieces[*k].mid);
@@ -145,7 +127,6 @@ fn feet(s: &Shards, whole: &Rest) -> Vec<Vec<usize>> {
         let p = ((s.pieces[k].mid - low) / (high - low).max(Vec3::splat(1e-3)) * FIELDS).min(Vec3::splat(FIELDS - 0.5));
         (p.x as u32, p.z as u32)
     };
-    // Kleinste Nummer im selben Feld, mit der ein Stück zusammenhängt
     let mut of: BTreeMap<usize, usize> = foot.iter().map(|k| (*k, *k)).collect();
     for _ in 0..foot.len() {
         let mut moved = false;
@@ -186,7 +167,6 @@ mod tests {
     }
     #[test]
     fn a_gate_needs_both_of_its_posts_and_a_stray_stone_is_found() {
-        // Zwei Pfosten aus je drei Würfeln, darauf ein Balken aus sieben, und einer, der schwebt
         let mut p: Vec<Shard> =
             (0..6).map(|k| cube(Vec3::new((k / 3 * 6) as f32, (k % 3) as f32 + 0.5, 0.0))).collect();
         p.extend((0..7).map(|k| cube(Vec3::new(k as f32, 3.5, 0.0))));
@@ -207,7 +187,6 @@ mod tests {
         assert!((v.kg - 14.0 * 2400.0).abs() < 1.0);
         assert!(v.props.iter().all(|p| p.falls > 0.5 && p.falls <= 1.0), "{:?}", v.props);
         assert!(v.weak.len() == 5 && v.weak[0].1 > v.weak[4].1);
-        // Ein Turm steht ohne eine Ecke seines Fußes noch
         let p: Vec<Shard> =
             (0..12).map(|k| cube(Vec3::new((k % 2) as f32, (k / 4) as f32 + 0.5, (k / 2 % 2) as f32))).collect();
         let near = |a: u32, b: u32| p[a as usize].mid.distance(p[b as usize].mid) < 1.1;

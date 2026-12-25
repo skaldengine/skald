@@ -1,5 +1,3 @@
-//! Nachhall: 16 Leitungen, die sich gegenseitig speisen (feedback delay network). Jede dämpft drei Bänder so, dass
-//! der Hall genau nach der verlangten Zeit um 60 dB gefallen ist. Heraus kommen acht Richtungen.
 use super::{
     Noise,
     bands::{HIGH, LOW},
@@ -8,22 +6,15 @@ use super::{
 use crate::{BLOCK, RATE, SPEED};
 
 pub const LINES: usize = 16;
-/// Längste Leitung in Abtastungen, Zweierpotenz
 const MAX: usize = 8192;
-/// Längen relativ zur mittleren, ohne gemeinsame Teiler verteilt
 const SPAN: [f32; LINES] =
     [0.531, 0.593, 0.641, 0.702, 0.757, 0.823, 0.877, 0.941, 1.003, 1.071, 1.139, 1.217, 1.289, 1.373, 1.459, 1.553];
 
-/// Wie ein Raum nachhallt
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Hall {
-    /// Nachhallzeit in Sekunden: unter 400 Hz, dazwischen, über 3500 Hz
     pub rt: [f32; 3],
-    /// Mittlerer Weg zwischen zwei Wänden in Metern
     pub path: f32,
-    /// Hall einer Quelle im Verhältnis zu ihrem direkten Schall in 1 m Abstand
     pub level: f32,
-    /// Anteil aus jeder der acht Richtungen (Ecken eines Würfels), im Mittel 1
     pub sides: [f32; 8],
 }
 struct Diffuse {
@@ -43,7 +34,6 @@ pub struct Fdn {
     buf: Vec<[f32; LINES]>,
     at: usize,
     len: [f32; LINES],
-    /// Dämpfung je Band und Leitung
     damp: [[f32; LINES]; 3],
     z: [[f32; LINES]; 2],
     soft: [Diffuse; 4],
@@ -51,7 +41,6 @@ pub struct Fdn {
     goal: [f32; 8],
     phase: f32,
     hall: Hall,
-    /// So lange war es schon still (Abtastungen)
     quiet: usize,
 }
 impl Fdn {
@@ -76,12 +65,10 @@ impl Fdn {
         f.begin(hall);
         f
     }
-    /// Raum von vorn, was noch klang, ist weg
     pub fn begin(&mut self, h: Hall) {
         self.buf.iter_mut().for_each(|x| *x = [0.0; LINES]);
         self.soft.iter_mut().for_each(|d| d.buf.fill(0.0));
         self.z = [[0.0; LINES]; 2];
-        // Sehr kleine Räume klängen sonst wie eine Röhre, sehr große wie einzelne Schläge
         let mean = (h.path / SPEED).clamp(0.017, 0.085) * RATE as f32;
         self.len = SPAN.map(|k| (mean * k).round().min(MAX as f32 - 40.0));
         self.hall = Hall { level: -1.0, ..h };
@@ -92,7 +79,6 @@ impl Fdn {
     pub fn hall(&self) -> Hall {
         self.hall
     }
-    /// Zeiten und Lautstärke ändern, die Größe bleibt
     pub fn set(&mut self, h: Hall) {
         if h == self.hall {
             return;
@@ -103,17 +89,14 @@ impl Fdn {
                 *d = one(rt, l);
             }
         }
-        // Die Energie des ganzen Nachhalls eines Schlags soll `level²` sein
         let g = one(h.rt[1], self.len.iter().sum::<f32>() / LINES as f32).powi(2).min(0.9999);
         let k = h.level * ((1.0 - g) / g.max(1e-4)).sqrt();
         self.goal = h.sides.map(|s| s * k);
         self.hall = Hall { path: self.hall.path, ..h };
     }
-    /// Klingt hier noch etwas?
     pub fn rings(&self) -> bool {
         self.quiet < MAX
     }
-    /// Addiert den Hall von `x` auf acht Richtungen
     pub fn run(&mut self, x: &[f32], bed: &mut [[f32; BLOCK]; 8]) {
         let loud = x.iter().any(|x| x.abs() > 1e-6);
         if !loud && !self.rings() {
@@ -139,7 +122,6 @@ impl Fdn {
                 bed[i][n] += s * self.out[i];
             }
             mix(&mut y);
-            // Vorzeichen im Wechsel: Der erste Schlag kommt aus allen Richtungen verschieden an
             for (k, y) in y.iter_mut().enumerate() {
                 *y += x * if (k * 7) & 4 == 0 { 0.25 } else { -0.25 };
             }
@@ -148,7 +130,6 @@ impl Fdn {
         }
         self.quiet = if loud || most > 1e-5 { 0 } else { self.quiet + x.len() };
     }
-    /// Enden der Leitungen. Die Hälfte schwankt leicht in der Länge, das nimmt dem Hall den metallischen Klang
     #[inline]
     fn read(&mut self) -> [f32; LINES] {
         self.phase = (self.phase + 0.83 / RATE as f32).fract();
@@ -161,7 +142,6 @@ impl Fdn {
             let d = 9.0 + 7.0 * if k & 2 == 0 { w } else { -w } * (1.0 - k as f32 * 0.03);
             let (j, t) = (d as usize, d.fract());
             let i = i.wrapping_add(8);
-            // Vier Punkte: Eine Gerade durch zwei nähme bei jedem Umlauf Höhen weg
             let p = |o: usize| self.buf[i.wrapping_add(1).wrapping_sub(j + o) & (MAX - 1)][k];
             hermite([p(0), p(1), p(2), p(3)], t)
         })
@@ -170,12 +150,10 @@ impl Fdn {
 fn pole(hz: f32) -> f32 {
     1.0 - (-std::f32::consts::TAU * hz / RATE as f32).exp()
 }
-/// Fast ein Sinus
 fn wave(p: f32) -> f32 {
     let t = if p < 0.5 { p * 4.0 - 1.0 } else { 3.0 - p * 4.0 };
     t * (1.5 - 0.5 * t * t)
 }
-/// Hadamard-Matrix: Jede Leitung speist jede, die Energie bleibt gleich
 #[inline]
 fn mix(y: &mut [f32; LINES]) {
     for s in [1, 2, 4, 8] {
@@ -214,7 +192,6 @@ mod tests {
     #[test]
     fn energy_matches_the_level() {
         let e: f32 = ring(Hall { rt: [1.5; 3], path: 10.0, level: 0.5, sides: [1.0; 8] }).iter().map(|x| x * x).sum();
-        // Acht Richtungen ohne Zusammenhang, ihre Summe hat die Summe der Energien
         assert!((e.sqrt() / 0.5 - 1.0).abs() < 0.35, "{}", e.sqrt());
     }
 }

@@ -1,5 +1,3 @@
-//! AMD FSR 3.1, aus dem offenen Quelltext (MIT) nach Slang übertragen: läuft auf jeder Karte. Shader: fsr_*.slang
-//! Es fehlt nur der Schärfer RCAS, das Schärfen macht für alle Verfahren die Nachbearbeitung.
 use super::{
     super::{Ctx, Targets},
     FsrSet, Upscaler,
@@ -35,7 +33,6 @@ pub struct Fsr {
     react: Pipe,
     luma: Pipe,
     accumulate: Pipe,
-    /// Versatz des letzten Bildes als Anteil am Bild
     jitter: Vec2,
 }
 impl Fsr {
@@ -51,13 +48,11 @@ impl Fsr {
             jitter: Vec2::ZERO,
         }
     }
-    /// Verlauf aus einer anderen Renderauflösung übernehmen. `fresh`: Es gibt keinen
     fn arrive(&self, cmd: &Cmd, s: &FsrSet, x: &Ctx, fresh: bool) {
         let old = s.moving.lock().unwrap().take();
         if let Some(from) = &old {
             from[x.old].all().iter().zip(s.past[x.old].all()).for_each(|(a, b)| cmd.blit(a, b));
         }
-        // Die dünnen Linien ziehen nicht mit um: In ihrem neuen Bild steht noch irgendetwas
         if fresh || old.is_some() {
             cmd.clear(&s.lines);
         }

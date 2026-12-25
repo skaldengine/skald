@@ -1,6 +1,3 @@
-"""Texturen der Tiere: Farbtafeln fürs Fell (u Wurzel bis Spitze, v Haarart), Augen, Leder, Reitzeug.
-LAUT=1 python art/lab/vierbeiner/stoffe.py      schreibt tests/lab/textures/vierbeiner_*"""
-
 import os
 
 import grund as G
@@ -12,12 +9,10 @@ sp.OUT = os.path.join(G.ZIEL, "textures")
 F, st, lerp, rng = X.F, X.st, X.lerp, X.rng01
 L = lambda c: np.array(c, F) ** 2.2
 
-# v der Tafel: davon bestreiten 0 bis .80 das Fell, darüber nackte Haut
 BLOSS, MAUL = 0.88, 0.96
 
 
 def tafel(name, arten, bloss, maul, rauh=0.55):
-    """`arten`: Farben [(Wurzel, Mitte, Band, Spitze)…] von v = 0 bis 0.8"""
     T = X.Tile(256, 7)
     u, v = T.u, T.v / 0.80
     n = len(arten)
@@ -34,7 +29,6 @@ def tafel(name, arten, bloss, maul, rauh=0.55):
 
 
 def auge(name, innen, aussen, weiss, quer=1.0):
-    """Kugel mit v = Winkel zur Blickrichtung (0 vorne), u rundherum. `quer` > 1: liegende Pupille"""
     T = X.Tile(512, 11)
     th, al = T.v * np.pi, 2 * np.pi * T.u
     x, y = th * np.cos(al), th * np.sin(al)
@@ -51,7 +45,6 @@ def auge(name, innen, aussen, weiss, quer=1.0):
 
 
 def leder():
-    """Nasenspiegel und Ballen: Felderung wie Kopfsteine"""
     T = X.Tile(512, 12)
     u, v = T.warp(6, 0.02)
     a, b, z = T.worley(26, 26, 1, 0.85, u, v)
@@ -61,7 +54,6 @@ def leder():
 
 
 def decke():
-    """Kurzes, glattes Pferdehaar: feine Strähnen in Richtung u. Hell, die Farbe gibt das Material"""
     T = X.Tile(1024, 13)
     u, v = T.warp(5, 0.02)
     a = T.fbm((18, 190), 4, 0.6, 1, "ridge", u, v)
@@ -83,7 +75,6 @@ def sattel():
 
 
 if __name__ == "__main__":
-    # Wolf: Creme, Ocker, grau gebändert, dunkel mit schwarzer Spitze
     tafel(
         "vierbeiner_wolf",
         [
@@ -96,7 +87,6 @@ if __name__ == "__main__":
         (0.085, 0.075, 0.075),
         (0.46, 0.20, 0.19),
     )
-    # Pferd: Langhaar schwarzbraun, Fesselhaar
     tafel(
         "vierbeiner_pferd",
         [

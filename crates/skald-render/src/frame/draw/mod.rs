@@ -91,7 +91,6 @@ impl Common {
     }
 
     fn above(&mut self, cmd: &mut Cmd, x: &Ctx, w: &mut With, visible: u64) -> Result<()> {
-        // Vor Glas, Wasser und Teilchen: Sie alle fragen die Tiefe, was vor ihnen steht
         self.cards.record(cmd, x, &self.fog, w.now)?;
         self.screens.record(cmd, x, ScreenAt::Solid, visible)?;
         self.glass.prepare(cmd, x, &self.fog);
@@ -99,7 +98,6 @@ impl Common {
         self.volumes.record(cmd, x, &w.res.volumes)?;
         self.weather.stars(cmd, x);
         self.water.record(cmd, x, &self.fog, &self.glass);
-        // Vor dem Glas, was dahinter fliegt und flimmert: Dann liegt es auch im Bild, durch das man sieht
         let fx = &*w.fx;
         let smoke = (&self.volumes, fx, &self.compute);
         self.particles.behind(cmd, x, (&self.water, &self.fog, &self.glass, &self.weather), smoke);

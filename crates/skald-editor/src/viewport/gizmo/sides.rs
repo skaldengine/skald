@@ -1,4 +1,3 @@
-//! Beim Bewegen an den Nachbarn einrasten: bündig, Mitte auf Mitte oder Seite an Seite, wie Bausteine.
 use crate::{
     arrange::{Bounds, bounds},
     editor::Cx,
@@ -10,22 +9,17 @@ use glam::Vec3;
 use skald_edit::Item;
 use std::collections::HashSet;
 
-/// Nur Nachbarn im Umkreis, in Metern der Welt, und davon die nächsten: Von jedem zählen die echten Dreiecke
 const FAR: f32 = 25.0;
 const MOST: usize = 40;
-/// So nah kommt eine Kante auf dem Bildschirm, dann zieht sie an, in Punkten
 pub const PULL: f32 = 9.0;
 
 pub struct Sides {
     own: Bounds,
     near: Vec<Bounds>,
-    /// Woran es gerade liegt: Achse, Höhe darauf, Nachbar
     hits: Vec<(usize, f32, usize)>,
-    /// So weit ist es gerade verschoben
     shift: Vec3,
 }
 impl Sides {
-    /// `copy`: Das Vorbild bleibt stehen und ist selbst ein Nachbar
     pub fn around(cx: &Cx, items: &[Item], own: &HashSet<u32>, copy: bool) -> Option<Self> {
         let all: Vec<Bounds> = items.iter().filter_map(|i| bounds(cx, *i)).collect();
         let mine = Bounds::of(all.iter().flat_map(|b| [b.lo, b.hi]))?;
@@ -57,7 +51,6 @@ impl Sides {
         }
         Some(Self { own: mine, near, hits: vec![], shift: Vec3::ZERO })
     }
-    /// Verschiebung je Achse, die an einem Nachbarn liegt, `None`: keiner nah genug. `reach`: in denselben Metern
     pub fn pull(&mut self, shift: Vec3, free: [bool; 3], reach: f32) -> [Option<f32>; 3] {
         self.hits.clear();
         self.shift = shift;
@@ -71,7 +64,6 @@ impl Sides {
         }
         out
     }
-    /// Zahlen, die nicht vom Nachbarn kommen, etwa vom Raster
     pub fn settle(&mut self, shift: Vec3) {
         self.shift = shift;
     }
@@ -83,12 +75,10 @@ impl Sides {
         let mine = edges(&self.own, shift[k]);
         let mut best: Option<(f32, (f32, f32, usize))> = None;
         for (n, b) in self.near.iter().enumerate() {
-            // Von zwei gleich guten der, der näher steht
             let far = apart(&self.own, shift, b) * reach * 0.02;
             for (i, m) in mine.iter().enumerate() {
                 for (j, to) in edges(b, 0.0).into_iter().enumerate() {
                     let by = to - m;
-                    // Eine Mitte liegt nur auf einer Mitte
                     if (i == 1) != (j == 1) || by.abs() > reach {
                         continue;
                     }
@@ -101,7 +91,6 @@ impl Sides {
         }
         best.map(|b| b.1)
     }
-    /// Die Seite des Nachbarn, an der es liegt, und eine Linie dorthin
     pub fn draw(&self, g: &Painter, p: &Proj) {
         for (k, at, n) in &self.hits {
             let (b, wire) = (&self.near[*n], Wire { g, p, stroke: Stroke::new(1.4, theme::AXES[*k]) });
@@ -127,7 +116,6 @@ impl Sides {
         }
     }
 }
-/// Lücke zwischen beiden
 fn apart(a: &Bounds, by: Vec3, b: &Bounds) -> f32 {
     (b.lo - a.hi - by).max(a.lo + by - b.hi).max(Vec3::ZERO).length()
 }
@@ -139,7 +127,6 @@ mod tests {
     fn a_block_joins_its_neighbour() {
         let b = |x: f32| Bounds { lo: Vec3::new(x, 0.0, 0.0), hi: Vec3::new(x + 2.0, 1.0, 1.0) };
         let mut s = Sides { own: b(0.0), near: vec![b(5.0)], hits: vec![], shift: Vec3::ZERO };
-        // Rechts an links: 2 + 2.95 liegt fast bei 5
         let to = s.pull(Vec3::new(2.95, 0.4, 0.03), [true, true, true], 0.1);
         assert_eq!(to.map(|v| v.map(|v| (v * 100.0).round())), [Some(300.0), None, Some(0.0)]);
         assert_eq!(s.pull(Vec3::X * 2.95, [false, true, false], 0.1)[0], None);

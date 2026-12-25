@@ -1,4 +1,3 @@
-//! Dev-Modus ohne Fenster: rechnet nur, wenn ein Befehl oder eine Datei kommt, und mit anderen verbunden ohne Pause.
 use super::{By, Dev};
 use crate::{
     boot, crash,
@@ -32,7 +31,6 @@ pub fn headless(
         match r {
             Ok(e) => break Session::new(e),
             Err(e) => {
-                // Was schon auf der Karte lag, gehört niemandem mehr. Ohne Bilder räumt es sonst keiner weg
                 gpu.flush();
                 log::info!("Graphics memory after cleaning up: {} MB", gpu.memory().0 >> 20);
                 if d.wait_for_fix(&e) {
@@ -55,7 +53,6 @@ pub fn headless(
 }
 
 impl Dev {
-    /// Warten, bis sich eine Datei ändert. Befehle bekommen so lange den Ladefehler als Antwort. Rückgabe: beenden.
     fn wait_for_fix(&mut self, e: &Error) -> bool {
         log::error!("{e:#}");
         log::info!("Waiting for a fix …");

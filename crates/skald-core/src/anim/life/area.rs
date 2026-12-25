@@ -1,8 +1,6 @@
-//! Körperteile: wo ein Treffer sitzt und wo es weh tut.
 use super::super::{Animator, Rig};
 use glam::Vec3;
 
-/// Teil eines Menschen. 0 = links, 1 = rechts
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Area {
     Head,
@@ -26,13 +24,11 @@ impl Area {
     pub fn name(self) -> &'static str {
         ["head", "chest", "belly", "arm_l", "arm_r", "leg_l", "leg_r"][self.index()]
     }
-    /// So heißt die Animation, mit der sie auf dieses Knie geht
     pub fn knee(self) -> &'static str {
         if self == Area::Leg(0) { "knee_l" } else { "knee_r" }
     }
 }
 impl Rig {
-    /// Zu welchem Teil ein Knochen gehört, auch ein Finger oder ein Wirbel. `None`: kein Mensch
     pub fn area(&self, bone: usize) -> Option<Area> {
         if !self.human() {
             return None;
@@ -58,18 +54,15 @@ impl Rig {
         Some(Area::Belly)
     }
 }
-/// Abstand eines Punkts von einer Strecke
 fn off(p: Vec3, a: Vec3, b: Vec3) -> f32 {
     let d = b - a;
     let t = ((p - a).dot(d) / d.length_squared().max(1e-8)).clamp(0.0, 1.0);
     p.distance(a + d * t)
 }
 impl Animator {
-    /// Welcher Teil einer Stelle der Welt am nächsten ist
     pub fn struck(&self, at: Vec3) -> Area {
         let (g, rig) = (|b: usize| self.global[b].1, &self.rig);
         let [hips, _, chest, neck, head] = rig.spine;
-        // Größe aus den Knochen selbst: Rumpf von der Hüfte bis zum Hals, bei 1,80 m 54 cm
         let u = (g(hips).distance(g(neck)) / 0.54).max(1e-3);
         let top = g(head) + self.global[head].0 * Vec3::Y * (0.12 * u);
         let mut all = vec![

@@ -1,12 +1,8 @@
-//! Nähte finden: Ecken, an denen Flächen mit verschiedener UV, Normale, Farbe oder verschiedenem Material aufeinander
-//! treffen. Ein Relief höbe beide Seiten verschieden hoch, dort bliebe ein Riss.
 use crate::mesh::{Mesh, unpack_normal};
 use std::collections::HashMap;
 
-/// Ab diesem Unterschied gehen zwei Normalen auseinander
 const SAME: f32 = 0.9995;
 
-/// Für jede Ecke des Netzes: Liegt sie auf einer Naht?
 pub fn seams(m: &Mesh) -> Vec<bool> {
     let mut at: HashMap<[u32; 3], (u32, bool)> = HashMap::with_capacity(m.vertices.len());
     let key = |k: usize| m.vertices[k].pos.map(|x| (x + 0.0).to_bits());

@@ -3,19 +3,18 @@
 #include "common.slang"
 #include "math.slang"
 
-/// Alles, was ein Material über seinen Pixel wissen muss
 struct VOut {
     float2 pixel;
-    float3 world, dwx, dwy; // Ort und sein Zuwachs je Pixel
-    float3 place; // Ort für Texturen und Rauschen, siehe Frame.origin
-    float3 local, dlx, dly; // dasselbe im Modell
+    float3 world, dwx, dwy;
+    float3 place;
+    float3 local, dlx, dly;
     float2 uv, dux, duy;
     float3 geo, normal;
     float4 tangent;
     float4 color;
-    float bend; // Krümmung im Modell, 1/m: groß an Kanten, unter 0 in Kehlen
-    float3 shift; // Weg seit dem letzten Bild
-    float3 rest, rest_t; // Normale im Ruhezustand: wählt bei Figuren die Projektionsachsen
+    float bend;
+    float3 shift;
+    float3 rest, rest_t;
     uint2 ids;
 };
 
@@ -33,7 +32,6 @@ VOut surface_at(Scene f, InstanceView i, MeshView m, Slab slab, inout uint2 at, 
     Point a = e[0], b = e[1], d = e[2];
     float3 p0 = now[0], p1 = now[1], p2 = now[2], q0 = old[0], q1 = old[1], q2 = old[2];
     Cluster cl = slab.c;
-    // Sehstrahl gegen die Ebene des Dreiecks, dazu sein Zuwachs je Pixel
     v.pixel = float2(px) + .5;
     v.ids = uint2(at.x, i.materials[cl.counts >> 16]);
     float2 uv = v.pixel * f.res_inv;
@@ -68,8 +66,6 @@ VOut surface_at(Scene f, InstanceView i, MeshView m, Slab slab, inout uint2 at, 
     v.uv = a.uv + u1 * b1 + u2 * b2;
     v.dux = u1 * bx.x + u2 * bx.y;
     v.duy = u1 * by.x + u2 * by.y;
-    // Bei Holz stehen in den UV Faserrichtungen, siehe `project`. Zwischen zwei Brettern gibt es keine mittlere: Die
-    // Maserung verdrehte sich dort zu Knitterfalten, in der Ferne über ganze Dächer. Es gilt die der nächsten Ecke
     if ((f.materials[v.ids.y].flags & (M_GRAIN | M_UV_A)) == M_GRAIN)
         v.uv = b0 >= max(b1, b2) ? a.uv : b1 >= b2 ? b.uv : d.uv;
     v.geo = g / sqrt(gg) * (nd < 0 ? 1 : -1);
@@ -82,7 +78,6 @@ VOut surface_at(Scene f, InstanceView i, MeshView m, Slab slab, inout uint2 at, 
         v.color = float4(unpack_u8(h).rgb, 0);
     }
     v.rest = MIX(a.normal, b.normal, d.normal);
-    // Wie schnell sich die Normale dreht: An einer Kante schnell, auf der Fläche gar nicht
     float3 l3 = l2 - l1;
     v.bend = max(dot(b.normal - a.normal, l1) / max(dot(l1, l1), 1e-12),
         max(dot(d.normal - a.normal, l2) / max(dot(l2, l2), 1e-12),

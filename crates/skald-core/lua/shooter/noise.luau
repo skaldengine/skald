@@ -1,8 +1,4 @@
--- Wie eine Waffe klingt: nah und fern, unter freiem Himmel und unter einem Dach, was am Ohr vorbeigeht, abprallt
--- und auf den Boden fällt. Raum, Hindernisse und der Weg des Schalls kommen von der Engine.
--- `sky`: so weit nach oben reicht ein Dach, `ear`: so nah pfeift ein Schuss, `floor`: so weit hört man Hülsen, in m
 local N = { sky = 14, ear = 2.6, floor = 14 }
--- Wie gern eine Oberfläche einen Schuss abweist, und worauf eine Hülse kaum klingt
 local HARD = { stone = 0.5, brick = 0.3, metal = 0.9 }
 local SOFT = { earth = 0.25, grass = 0.15, gravel = 0.4, leaves = 0.15, snow = 0.08, cloth = 0.15, water = 0.2 }
 
@@ -15,7 +11,6 @@ function N.play(s, name, o)
     o.pos = o.pos or s:eye()
     audio:play(name, o)
 end
--- Abstand zum nächsten Bild dieses Rechners
 local function near(pos)
     local d = math.huge
     for n = 1, cam.views do
@@ -23,7 +18,6 @@ local function near(pos)
     end
     return d
 end
--- Ist ein Dach darüber? Höchstens zwei Strahlen je Sekunde und Schütze
 local function roofed(s)
     local t = time.now
     if not s.asked_sky or t - s.asked_sky > 0.5 or t < s.asked_sky then
@@ -33,7 +27,6 @@ local function roofed(s)
     return s.roofed
 end
 
--- Knall: von weit her geht der nahe in den fernen über, dahinter der Nachhall des Orts
 function N.shot(s, w, from, at)
     local x = w.sound
     local t = 0
@@ -45,7 +38,6 @@ function N.shot(s, w, from, at)
         N.play(s, if roofed(s) then x.room else x.tail, { pitch = pitch, pos = at })
     end
 end
--- Ein Schuss, der dicht am Ohr vorbeigeht, ist vor seinem Knall da
 function N.pass(s, w, ev)
     if w.sound.pass == "" or s.seat then return end
     for i = 1, math.min(#ev.dirs, 2) do
@@ -65,7 +57,6 @@ function N.pass(s, w, ev)
         end
     end
 end
--- Abpraller: je flacher er auftrifft und je härter die Fläche, desto öfter. Was durchgeht, prallt nicht ab
 function N.glance(h, dir, w)
     local k = HARD[h.surface]
     if w.sound.glance == "" or not k or h.zone or h.out then return end
@@ -74,7 +65,6 @@ function N.glance(h, dir, w)
         audio:play(w.sound.glance, { pos = h.pos + h.normal * 0.1, delay = 0.02, pitch = rand(0.88, 1.15) })
     end
 end
--- Eine Hülse fällt aus `at`. Sie steigt erst noch gut zehn Zentimeter
 function N.case(w, at)
     if w.sound.shell == "" or near(at) > N.floor then return end
     local h = world:ray(at, -UP, 5)
@@ -85,7 +75,6 @@ function N.case(w, at)
     })
 end
 
--- Geräusche unterwegs: `cues` beim Nachladen nach Anteil, `after` nach dem Schuss in Sekunden
 function N.cues(s, w, l)
     local a = s.arms
     local t = if a.reload > 0 and a.whole > 0 then 1 - a.reload / a.whole else -1

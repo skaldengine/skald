@@ -1,53 +1,39 @@
-//! Welche Feuer und Rauchquellen gerade wirklich strömen: die nächsten an einer Kamera, so viele, wie die Güte erlaubt.
-//! Was nahe beieinander brennt, teilt sich einen Kasten. Die Teilchen desselben Effekts treten im selben Maß zurück, wie
-//! der gerechnete Rauch sichtbar wird, und der bleibt, bis er sich verzogen hat.
 use super::Source;
 use crate::effects::{EffectDesc, FlowDesc, InFlow, Shape};
 use glam::{Quat, Vec3};
 use skald_render::{EffectGust, FLOW_TALL, FlowLook, FlowSource, FlowView};
 use std::sync::Arc;
 
-/// So viele Brandherde kennt ein Kasten zugleich. Jede Zelle fragt jeden
 const SOURCES: usize = 12;
-/// Um so viel darf ein Kasten wachsen, damit noch ein Feuer hineinpasst
 const GROW: f32 = 1.8;
-/// Sekunden, in denen er sichtbar wird und wieder verschwindet
 const COMES: f32 = 1.2;
 const GOES: f32 = 0.9;
 
-/// Der Rauch eines Kastens
 struct Fire {
     id: u64,
     name: String,
     of: Arc<EffectDesc>,
-    /// Quellen darin
     from: Vec<u32>,
     sources: Vec<FlowSource>,
     foot: Vec3,
     wide: f32,
-    /// Breite, Reichweite und Farbe der größten Quelle
     base: f32,
     reach: f32,
     tint: [f32; 4],
     share: f32,
-    /// Sekunden, bis der Rauch sich verzogen hat, wenn nichts mehr brennt
     left: f32,
-    /// Er macht einem näheren Platz
     leaves: bool,
     wind: Option<Vec3>,
 }
 #[derive(Default)]
 pub struct Flows {
-    /// So viele rechnet die Karte zugleich, 0 = keine
     pub most: usize,
-    /// Orte aller Kameras
     pub eyes: Vec<Vec3>,
     fires: Vec<Fire>,
     nr: u64,
 }
 
 impl Flows {
-    /// Einen Schritt weiter, bevor die Quellen ausstoßen
     pub(super) fn step(&mut self, all: &[Source], dt: f32) {
         if self.most == 0 {
             self.fires.clear();
@@ -75,7 +61,6 @@ impl Flows {
     fn far(&self, p: Vec3) -> f32 {
         far(&self.eyes, p)
     }
-    /// Ein Feuer, das noch in keinem Kasten brennt
     fn take_in(&mut self, s: &Source, d: &FlowDesc) {
         let (here, reach, wide) = (self.far(s.pos), d.reach() * s.scale, d.size * s.scale);
         if here > reach * 0.95 {
@@ -87,7 +72,6 @@ impl Flows {
             return;
         }
         if self.fires.len() >= self.most {
-            // Der fernste geht, wenn er deutlich ferner ist. Rauch, der nur noch nachzieht, zählt weniger
             let rank = |f: &Fire| far(&self.eyes, f.foot) * if f.from.is_empty() { 1.8 } else { 1.0 };
             let worst = (0..self.fires.len()).max_by(|a, b| rank(&self.fires[*a]).total_cmp(&rank(&self.fires[*b])));
             if let Some(k) = worst.filter(|k| rank(&self.fires[*k]) > here * 1.4 + 1.0) {
@@ -107,19 +91,16 @@ impl Flows {
             base: wide,
             reach,
             tint: s.tint,
-            // Was gerade erst ausbricht, hat noch keine Teilchen, die man ablösen müsste
             share: if s.age < 0.3 { 1.0 } else { 0.0 },
             left: d.linger,
             leaves: false,
             wind: None,
         });
     }
-    /// So sehr ersetzt ein Kasten die Teilchen dieser Quelle, und wo er oben endet
     pub(super) fn over(&self, id: u32) -> Option<(f32, f32)> {
         let f = self.fires.iter().find(|f| f.from.contains(&id))?;
         Some((f.share, f.foot.y + f.wide * FLOW_TALL * 0.86))
     }
-    /// `wind`: Luft an einem Ort. Sie dreht sich nicht auf einmal, auch wenn das Feuer unter ein Dach zieht
     pub fn air(&mut self, dt: f32, wind: &dyn Fn(Vec3) -> Vec3) {
         for f in &mut self.fires {
             let now = wind(f.foot + Vec3::Y * f.wide * 0.4);
@@ -130,18 +111,15 @@ impl Flows {
     pub fn is_empty(&self) -> bool {
         self.fires.is_empty()
     }
-    /// Was die Karte davon braucht, das Nächste zuerst. `gusts`: Druckwellen und wessen sie sind
     pub(super) fn view(&self, gusts: &[(u32, EffectGust)]) -> Vec<FlowView> {
         let mut all: Vec<&Fire> = self.fires.iter().collect();
         all.sort_by(|a, b| self.far(a.foot).total_cmp(&self.far(b.foot)));
         all.into_iter().map(|f| f.view(gusts)).collect()
     }
-    /// In die Koordinaten einer neuen Welt
     pub(super) fn inherit(&mut self, old: &mut Flows, by: Vec3) {
         let fires = std::mem::take(&mut old.fires);
         self.nr = self.nr.max(old.nr);
         self.fires.extend(fires.into_iter().map(|mut f| {
-            // Die Quellen blieben zurück, der Rauch noch nicht
             f.from.clear();
             f.foot += by;
             f
@@ -154,17 +132,13 @@ fn far(eyes: &[Vec3], p: Vec3) -> f32 {
 }
 
 impl Fire {
-    /// Passt noch ein Feuer hinein?
     fn holds(&self, s: &Source, d: &FlowDesc) -> bool {
         let size = d.size * s.scale;
         let away = (s.pos + s.rot * d.at * s.scale - self.foot).abs();
-        // So breit wäre er mit beiden
         let (a, b) = (self.wide * 0.5, size * 0.5);
         let both = away.x.max(away.z) + a.max(b - away.x.max(away.z)) + b;
         both.max(self.wide) <= self.base.max(size) * GROW && away.y < self.wide * FLOW_TALL * 0.4
     }
-    /// Die fernste Quelle, wenn sie nicht mehr hineinpasst. Zwei Fackeln, die auseinandergehen, zögen ihn sonst ohne
-    /// Ende auf. Etwas Spiel, damit keine hin und her wechselt
     fn let_go(&mut self, burn: &[(&Source, &FlowDesc)]) {
         if self.from.len() < 2 {
             return;
@@ -198,10 +172,8 @@ impl Fire {
         let to = if self.leaves { 0.0 } else { smoke.min(near) };
         let most = dt / if to > self.share { COMES } else { GOES };
         self.share += (to - self.share).clamp(-most, most);
-        // Außer Sicht ist er vergessen, dann übernehmen wieder die Teilchen
         self.leaves |= near <= 0.0 && self.share <= 0.0;
     }
-    /// Kasten und Herde aus den Quellen
     fn settle(&mut self, mine: &[&(&Source, &FlowDesc)]) {
         let (mut lo, mut hi, mut big) = (Vec3::INFINITY, Vec3::NEG_INFINITY, 0.0f32);
         for (s, d) in mine {
@@ -215,7 +187,6 @@ impl Fire {
         }
         self.base = big;
         let wide = (hi.x - lo.x).max(hi.z - lo.z);
-        // Er wächst mit dem Feuer, schrumpft aber nicht: Darin hängt noch Rauch
         self.wide = self.wide.max(wide);
         self.foot = Vec3::new((lo.x + hi.x) * 0.5, lo.y, (lo.z + hi.z) * 0.5);
         self.sources.extend(mine.iter().map(|(s, d)| herd(s, d)));
@@ -253,10 +224,8 @@ impl Fire {
         }
     }
 }
-/// Ein Brandherd für die Karte
 fn herd(s: &Source, d: &FlowDesc) -> FlowSource {
     let k = s.scale;
-    // Ein Ding, das brennt, brennt ringsum, soweit seine Maße bekannt sind
     let (at, half) = match s.body.filter(|_| d.shape == Shape::Surface) {
         Some((mid, half)) => match s.patch {
             Some(p) => {
@@ -285,7 +254,6 @@ fn herd(s: &Source, d: &FlowDesc) -> FlowSource {
     }
 }
 
-/// Was von einer Quelle noch entsteht, wenn der Rauch zu `share` gerechnet wird: Anteil, und wie weit höher
 pub(super) fn beside(e: InFlow, over: Option<(f32, f32)>, from: f32, r: f32) -> (f32, f32) {
     let Some((share, top)) = over else { return (1.0, 0.0) };
     match e {

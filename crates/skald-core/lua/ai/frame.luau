@@ -1,11 +1,9 @@
--- Gerüst der fertigen Figuren: Sinne, Leben und Trupp aus den Angaben, Dienst und Kampf als Möglichkeiten.
 local mind = require("skald/ai/mind")
 local squad = require("skald/ai/squad")
 local parts = require("skald/ai/parts")
 local combat = require("skald/combat")
 local M = {}
 
--- `more` kommt dazu, gleiche Namen ersetzen, und was in `drop` steht, fällt weg
 function M.change(options, more, drop)
     for _, x in more or {} do
         local at
@@ -14,7 +12,6 @@ function M.change(options, more, drop)
         end
         if at then options[at] = x else table.insert(options, x) end
     end
-    -- "close in" darf wie der Baustein auch "close_in" heißen
     local gone = {}
     for _, n in drop or {} do
         gone[(n:gsub("_", " "))] = true
@@ -24,13 +21,10 @@ function M.change(options, more, drop)
     end
 end
 
--- o: { team, friends = {…}, squad, tactics, hp, poise, senses, search, lose, every, data, home, options, fight, drop,
--- help, clips }
 function M.base(e, o, kind, senses, options)
     if o.help then table.insert(options, parts.fetch_help({ at = o.help })) end
     if o.reports then table.insert(options, parts.report()) end
     M.change(options, o.options, o.drop)
-    -- Wer sonst nicht kämpft, tut es, wenn er etwas dafür bekommt
     local fights = false
     for _, x in options do
         fights = fights or x.name == "fight"
@@ -61,7 +55,6 @@ function M.base(e, o, kind, senses, options)
     me.kind, me.route, me.clips, me.lines = kind, o.route, o.clips, o.lines
     me.keys = if o.keys and #o.keys > 0 then o.keys else nil
     if o.hp then
-        -- Wer schon einer war, fängt neu an
         local old = combat.of(e)
         if old then table.remove(combat.list, table.find(combat.list, old)) end
         me.f = combat.fighter(e, { hp = o.hp, poise = o.poise, poise_regen = o.poise_regen, team = o.team })
@@ -70,7 +63,6 @@ function M.base(e, o, kind, senses, options)
     return me
 end
 
--- Dienst nach Vorschrift: Runde oder Posten
 function M.duty(o)
     if o.route then return parts.patrol(o.route, { speed = o.walk, wait = o.wait }) end
     return parts.post(o.post or o.home, o.yaw)
@@ -83,13 +75,11 @@ function M.longest(attacks)
     end
     return far
 end
--- Kampf mit der Klinge: zuschlagen, wer dran ist, die anderen warten im Kreis
 function M.blades(o)
     local far = M.longest(o.attacks)
     local speed = o.speed or 4.4
     local ring = o.ring or { far + 0.6, far + 2.6 }
     local press = parts.close_in({ reach = far * 0.95, speed = speed, walk = o.stalk })
-    -- Wer keine Marke hat, bleibt draußen im Kreis statt sich vorzudrängen
     local want = press.want
     press.want = function(me)
         local d = parts.foe_dist(me)
@@ -106,7 +96,6 @@ function M.blades(o)
         parts.flank({ range = { ring[1], ring[2] + 2 }, reach = far, speed = speed }),
     }
 end
--- Kampf aus der Entfernung, mit `o.cover` aus der Deckung
 function M.bows(o)
     local b = o.bow or {}
     local list = { parts.shoot(b, o), parts.take_position(b, o), parts.keep_watch() }
@@ -114,7 +103,6 @@ function M.bows(o)
     return list
 end
 
--- o.fight: weitere Möglichkeiten im Kampf
 function M.fight(options, o)
     M.change(options, o.fight, o.drop)
     return {

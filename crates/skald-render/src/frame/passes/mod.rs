@@ -1,4 +1,3 @@
-//! Alle Schritte eines Bildes und was sie sich merken.
 mod common;
 mod rays;
 
@@ -31,7 +30,6 @@ impl DerefMut for Passes {
     }
 }
 impl Passes {
-    /// Meldet alle Pipelines an. Übersetzt werden sie danach gemeinsam mit [`Pipelines::refresh`].
     pub fn new(gpu: &Arc<Gpu>, pl: &mut Pipelines, rays: bool) -> Result<Self> {
         if !rays {
             let common = pl.resting(rests, |pl| Common::new(gpu, pl))?;
@@ -73,10 +71,8 @@ impl Passes {
     pub(crate) fn light(&self, q: &Quality, clear: bool) -> impl Iterator<Item = Pipe> + use<> {
         self.rays.as_ref().map(|r| r.lighting.wanted(q, clear)).into_iter().flatten()
     }
-    /// Was nur Shader des Spiels brauchen, sobald eine Szene sie zum ersten Mal zeigt
     pub(super) fn want_own(&mut self, pl: &mut Pipelines, v: &View, res: &Resources) -> Result<()> {
         if let Some(r) = self.rays.as_mut().filter(|_| res.own.any()) {
-            // Hier zählt, was kommen kann: Mitten im Spiel stockte es sonst
             let large = res.own_rich || res.has_decals() || v.env.contact.is_some();
             r.geometry.want_own(pl, large)?;
             r.bend.want(pl)?;
@@ -115,8 +111,6 @@ pub(crate) fn rests(file: &str) -> bool {
     !LIGHT.contains(&file) && !file.starts_with("fsr_") && !file.starts_with("raster_")
 }
 
-/// `skald build` packt die Shader ein, die nach dem Start angemeldet sind. Wer eine Pipeline erst anmeldet, wenn eine
-/// Szene sie braucht, fehlt im fertigen Spiel. Dafür gibt es [`Pipelines::later`]
 #[test]
 fn every_pipeline_is_known_from_the_start() {
     let mut seen = 0;
@@ -124,7 +118,6 @@ fn every_pipeline_is_known_from_the_start() {
         let text = std::fs::read_to_string(&f).unwrap();
         for part in text.split("fn ").filter(|p| p.contains(".refresh()?") || p.contains(".refresh().")) {
             seen += 1;
-            // Shader des Spiels dürfen beim Entwickeln dazukommen, sie sind bei jedem Start schon da
             let late = [".compute(\"", ".compute(file", ".add("].iter().any(|n| part.contains(n));
             assert!(!late || part.contains("own"), "{}: use Pipelines::later in fn {part}", f.display());
         }

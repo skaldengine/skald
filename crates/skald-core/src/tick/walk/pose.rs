@@ -1,5 +1,3 @@
-//! Haltung nach dem Weg: Der Körper federt Stufen ab, die Füße ertasten, worauf sie stehen. Keine Figur braucht dafür
-//! die Haltung einer anderen, deshalb rechnen alle gleichzeitig.
 use super::far::Sight;
 use crate::{
     anim::{
@@ -17,23 +15,16 @@ use std::sync::{
     atomic::{AtomicU32, Ordering::Relaxed},
 };
 
-/// Weiter weg von der Kamera genügt den Füßen die Ebene, auf der die Figur steht. Meter bei Größe 1
 pub(super) const FINE: f32 = 45.0;
 
-/// Eine Figur, die gegangen ist und jetzt ihre Haltung braucht
 pub(super) struct Job {
-    /// Stelle in `World::entities`
     pub i: usize,
-    /// Es liegen feste Körper in Reichweite
     pub near: bool,
-    /// Wirkliche Geschwindigkeit
     pub real: Vec3,
     pub look: Option<Vec3>,
 }
-/// Was alle gemeinsam ansehen
 struct Around<'a> {
     dt: f32,
-    /// Niemand sieht hin: ohne Stoff
     bare: bool,
     wind: Vec3,
     sight: Sight,
@@ -43,7 +34,6 @@ struct Around<'a> {
 }
 
 impl World {
-    /// Alle Haltungen. `jobs` aufsteigend nach ihrer Stelle. Gibt zurück, wie viele neu gerechnet wurden
     pub(super) fn pose_all(&mut self, jobs: &[Job], wind: Vec3) -> u32 {
         let sight = Sight::of_world(self);
         let a = Around {
@@ -56,7 +46,6 @@ impl World {
             height: self.height.as_deref(),
         };
         let mut all: Vec<_> = self.entities.pick(jobs.iter().map(|j| j.i)).into_iter().zip(jobs).collect();
-        // Dieser Kern rechnet mit, statt zu warten, bis ein anderer aufwacht
         let new = AtomicU32::new(0);
         skald_work::each_with(&mut all, 2, |_, (e, j)| {
             new.fetch_add(a.pose(e, j) as u32, Relaxed);
@@ -68,7 +57,6 @@ impl World {
         }
         new.into_inner()
     }
-    /// Nur diese eine, sofort
     pub(crate) fn pose(&mut self, i: usize, near: bool, real: Vec3, look: Option<Vec3>, wind: Vec3) {
         self.pose_all(&[Job { i, near, real, look }], wind);
     }
@@ -87,13 +75,11 @@ impl Around<'_> {
         {
             c.anim.join(crowd);
         }
-        // Füße sinken fast so tief ein, wie ihr Abdruck ist
         let sink = c.desc.print[2] * 0.8 * s;
         let st = c.stance.clone();
         let step = c.step(s);
         let mut foot = phys.footing(height, id);
         foot.near = near;
-        // In einer Höhle liegt das Gelände über ihr
         let cave = foot.inside(pos);
         let soil = |x: f32, z: f32| {
             let g = foot.terrain(x, z);
@@ -102,7 +88,6 @@ impl Around<'_> {
             }
             (g.y - sink, g.normal)
         };
-        // Auf einem Körper: die Ebene unter ihr, für den Umhang und für ferne Figuren
         let most = 0.4 * s.abs();
         let plane = |x: f32, z: f32| {
             let n = st.normal;
@@ -110,7 +95,6 @@ impl Around<'_> {
             let g = soil(x, z);
             if g.0 > y { g } else { (y, n) }
         };
-        // Tiere setzen keinen Fuß durch eine Wand: vom Bauch über ihm schräg hinab bis kurz über den Boden
         let (ahead, hip) = (Quat::from_rotation_y(c.yaw.to_radians()) * Vec3::NEG_Z, c.anim.rig.unit() * s);
         let beast = c.anim.rig.beast.is_some();
         let wall = |x: f32, z: f32, g: Ground| {
@@ -122,7 +106,6 @@ impl Around<'_> {
             Ground { free: foot.clear((pos + ahead * along).with_y(belly), Vec3::new(x, g.y + 0.1 * hip, z)), ..g }
         };
         let probe = |x: f32, z: f32, away: f32| {
-            // In kurzen Stücken dorthin, so findet er die Stufe weiter oben, aber nie die Brücke über ihm
             let (up, far) = (step * 1.25 + 0.02, (away * 0.8).min(1.2 * s));
             let n = (away / (0.35 * s)).ceil().max(1.0);
             let mut y = pos.y;

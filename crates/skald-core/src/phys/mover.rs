@@ -1,6 +1,3 @@
-//! Beliebige Dinge durch die Welt schieben: Sie gleiten an Hindernissen entlang, steigen Stufen, haften am Boden, und
-//! „unten“ darf überall sein. Damit läuft alles, was keine Figur mit Skelett ist: Kugel, Panzer, Raumschiff, Käfer an
-//! der Decke, Held eines Spiels von der Seite.
 use super::{Phys, g, layer::*, v};
 use crate::assets::Height;
 use glam::Vec3;
@@ -10,19 +7,13 @@ use rapier3d::{
 };
 use serde::Deserialize;
 
-/// Wie sich ein Ding bewegt
 #[derive(Clone, Copy, Debug, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct SlideDesc {
-    /// Wo oben ist
     pub up: Vec3,
-    /// So hohe Stufen steigt es, m
     pub step: f32,
-    /// Steiler als so viele Grad geht es nicht hinauf
     pub slope: f32,
-    /// So weit unter ihm darf der Boden sein, damit es daran haften bleibt, m
     pub snap: f32,
-    /// So stark schiebt es lose Dinge, N
     pub push: f32,
 }
 impl Default for SlideDesc {
@@ -30,7 +21,6 @@ impl Default for SlideDesc {
         Self { up: Vec3::Y, step: 0.0, slope: 50.0, snap: 0.1, push: 0.0 }
     }
 }
-/// Woran es unterwegs stieß
 #[derive(Clone, Copy, Debug)]
 pub struct Met {
     pub entity: u32,
@@ -39,16 +29,13 @@ pub struct Met {
 }
 #[derive(Clone, Debug, Default)]
 pub struct Slid {
-    /// Weg, der wirklich ging
     pub way: Vec3,
     pub grounded: bool,
-    /// Rutscht etwas Steiles hinunter
     pub sliding: bool,
     pub met: Vec<Met>,
 }
 
 impl Phys {
-    /// Das Ding `id` mit festem Körper um `way` bewegen. Es selbst bleibt stehen, zurück kommt der Weg, der frei ist.
     pub fn slide_thing(&mut self, id: u32, way: Vec3, d: &SlideDesc, h: Option<&Height>, dt: f32) -> Option<Slid> {
         let own = *self.fixed.get(&id)?;
         let c = self.w.colliders.get(own)?;
@@ -88,7 +75,6 @@ impl Phys {
         }
         Some(out)
     }
-    /// Loses im Weg anschieben: höchstens `most` Ns, und nie schneller als das Ding selbst sein will
     fn shove_met(&mut self, met: &[CharacterCollision], vel: Vec3, most: f32) {
         let mut left = most;
         for m in met {
@@ -118,7 +104,6 @@ mod tests {
         p.step(0.016, |_, _, _| {});
         p
     }
-    /// `n` Bilder lang mit `v` m/s, dazu Fallen in Richtung `-up`
     fn go(p: &mut Phys, mut at: Vec3, v: Vec3, d: &SlideDesc, n: usize) -> (Vec3, Slid) {
         let c = ColliderDesc { shape: "capsule".into(), size: vec![0.3, 0.4], ..Default::default() };
         let mut last = Slid::default();
@@ -138,7 +123,6 @@ mod tests {
         let (at, s) = go(&mut world(start), start, Vec3::X * 4.0, &d, 240);
         assert!((7.1..7.25).contains(&at.x), "{at}");
         assert!(s.met.iter().any(|m| m.entity == 3 && m.normal.x < -0.9), "{s:?}");
-        // Ohne `step` hält schon die Stufe auf
         let flat = SlideDesc::default();
         assert!(go(&mut world(start), start, Vec3::X * 3.0, &flat, 90).0.x < 2.0);
     }

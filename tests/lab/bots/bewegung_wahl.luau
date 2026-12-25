@@ -69,7 +69,7 @@ local function strikes()
     for _, far in { 0.4, 1.0, 1.8 } do
         fresh()
         local goal = hero.pos + v3(0, 0, -far)
-        local _, clip = hero:act("slash", { to = goal, ["until"] = "an" })
+        local _, clip = hero:act("slash", { to = goal, ["until"] = "on" })
         local t0 = 0
         while hero.clip == clip and hero.clip_time < AN[clip] do
             during(0.001)

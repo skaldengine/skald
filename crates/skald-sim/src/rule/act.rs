@@ -1,5 +1,3 @@
-//! Geschehen lassen, was eine Regel ergeben hat: erst die eigenen Werte, dann alles, was andere betrifft, in der
-//! Reihenfolge der Zeilen.
 use super::{Birth, CELLS, CHUNK, Part, Remove, Rule, Stage};
 use crate::{
     chance::Dice,
@@ -9,12 +7,10 @@ use glam::Vec2;
 use serde::{Deserialize, Serialize};
 use skald_work::chunks;
 
-/// Etwas, das Skripte erfahren
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Happening {
     pub name: String,
     pub table: usize,
-    /// 0, wenn es niemandem Bestimmtem geschah
     pub id: Id,
     pub x: f32,
     pub z: f32,
@@ -22,7 +18,6 @@ pub struct Happening {
 }
 
 impl Rule {
-    /// Gibt zurück, wie viele dabei verschwanden und wie viele dazukamen
     pub(super) fn act(&self, s: &mut Stage, parts: Vec<Part>, out: &mut Vec<Happening>) -> (usize, usize) {
         let mut born = 0;
         self.tell(s, &parts, out);
@@ -67,7 +62,6 @@ impl Rule {
     }
     fn bear(&self, s: &mut Stage, b: &Birth, p: &Part, dice: Dice, new: &mut Vec<u32>) {
         for k in 0..p.rows.len() {
-            // Ein Bruchteil kommt mit dieser Wahrscheinlichkeit
             let row = p.rows[k];
             let n = (p.count[k].clamp(0.0, 1e4) + dice.f(row)).floor() as u32;
             for i in 0..n {
@@ -76,7 +70,6 @@ impl Rule {
                 let Some(id) = t.spawn() else { return };
                 let (d, r) = (dice.then(i + 1), id.row());
                 let wide = |k: u32| d.then(k).range(row, -b.around, b.around);
-                // Niemand kommt außerhalb des Bodens zur Welt
                 let (g, edge) = (s.ground, Vec2::splat(s.ground.cell * 0.01));
                 let at = (Vec2::from(at) + Vec2::new(wide(1), wide(2))).clamp(g.from + edge, g.to() - edge);
                 t.put(r, at, d.then(3).range(row, -180.0, 180.0));
@@ -105,7 +98,6 @@ impl Rule {
         }
         (s.tables[self.table].f(X)[row], s.tables[self.table].f(Z)[row])
     }
-    /// Meldungen, solange noch alle da sind. Mehr als 64 auf einmal werden zu einer mit der Anzahl
     fn tell(&self, s: &Stage, parts: &[Part], out: &mut Vec<Happening>) {
         let Some(name) = &self.event else { return };
         let n: usize = parts.iter().map(|p| p.rows.len()).sum();
@@ -117,7 +109,6 @@ impl Rule {
         }
     }
 }
-/// Die Zeilen eines Stücks liegen alle in demselben Abschnitt der Spalte: Alle Abschnitte zugleich
 fn write<T: Copy + Send>(col: &mut [T], parts: &[Part], k: usize, f: impl Fn(u32) -> T + Sync) {
     chunks(col, CHUNK, 4, |c, v| {
         let Some(p) = parts.get(c) else { return };

@@ -1,5 +1,3 @@
-"""Kapelle mit Fensteröffnungen, Grotte dahinter, Tisch und Scheiben."""
-
 import numpy as np
 import sdf
 from formen import bewegt, drehen, drehung, kanten, quader, schreiben
@@ -14,7 +12,6 @@ F = np.float32
 
 
 def spitz(x, y, breit, hoch):
-    """Abstand zum Spitzbogen, unten bei y = 0. Innen unter 0"""
     R = breit / 2 * 1.72
     oben = hoch - np.sqrt(R * R - (R - breit / 2) ** 2)
     q = np.abs(x)
@@ -23,7 +20,6 @@ def spitz(x, y, breit, hoch):
 
 
 def steine(u, v, w, h):
-    """Fugen eines Mauerverbands: 0 in der Fuge, 1 im Stein, dazu eine Nummer je Stein"""
     r = np.floor(v / h)
     s = u / w + (r % 2) * 0.5 + np.sin(r * 12.9) * 0.18
     f = np.minimum(np.abs(((s + 0.5) % 1) - 0.5) * w, np.abs(((v / h + 0.5) % 1) - 0.5) * h)
@@ -34,7 +30,6 @@ def kapelle():
     def f(p):
         x, y, z = p[:, 0], p[:, 1], p[:, 2]
         ax = np.abs(x)
-        # Raum: Wände, darüber ein spitzes Tonnengewölbe mit Rippen
         R = 6.9
         dach = np.where(y > 4.6, np.hypot(ax + R - X, y - 4.6) - R, ax - X)
         raum = np.maximum(np.maximum(dach, -y), np.abs(z) - Z)
@@ -43,7 +38,6 @@ def kapelle():
         raum = np.maximum(raum, -saeule)
         sockel = np.maximum(-dach - 0.16, y - 0.62)
         raum = np.maximum(raum, -sockel)
-        # Fugen
         fu, n = steine(np.where(ax > X - 0.8, z, x), y, 0.86, 0.43)
         fb, nb = steine(x, z, 1.05, 0.78)
         wand = 0.018 * np.exp(-((fu / 0.028) ** 2)) + 0.012 * n
@@ -54,7 +48,6 @@ def kapelle():
             np.maximum(np.hypot(ax + R - X, np.maximum(y - 4.6, 0)) - R - 0.5, -y - 0.5),
         )
         d = np.maximum(aus, -raum)
-        # Fenster: innen weiter als außen
         for z0 in FENSTER:
             t = np.clip((X + 0.32 - np.abs(x)) / 0.32, 0, 1)
             q = spitz(z - z0, y - BANK + 0.16 * t, W - 0.05 + 0.5 * t, H - 0.03 + 0.42 * t)
@@ -63,7 +56,6 @@ def kapelle():
         d = sdf.smax(d, -np.maximum(rund, z + Z - 0.5), 0.03)
         tor = spitz(x, y + 0.05, 2.7, 3.55)
         d = sdf.smax(d, -np.maximum(tor, z + Z - 0.5), 0.04)
-        # Eingang vorn, dort steht oft die Kamera
         tor = spitz(x, y + 0.05, 2.4, 3.4)
         d = sdf.smax(d, -np.maximum(tor, -z + Z - 0.5), 0.04)
         return d + 0.010 * noise(p * 2.1, 2) + 0.004 * noise(p * 9, 2)
@@ -74,20 +66,16 @@ def kapelle():
 
 
 def _schnitt(pos, nrm, tri, y):
-    """Dreiecke an der Höhe y teilen, damit zwei Materialien an einer geraden Linie zusammenstoßen. Dazu: Was liegt
-    darunter?"""
     h = pos[:, 1] - y
     h = np.where(np.abs(h) < 1e-5, 1e-5, h)
     u = h[tri] < 0
     quer = u.any(1) & ~u.all(1)
     t = tri[quer]
-    # Die Ecke, die allein auf ihrer Seite liegt, nach vorn drehen
     v = u[quer]
     allein = np.where(v.sum(1) == 1, v.argmax(1), (~v).argmax(1))
     a, b, c = (t[np.arange(len(t)), (allein + k) % 3] for k in range(3))
 
     def mitte(p, q):
-        """Neue Ecken auf den Kanten p–q, für beide Nachbarn dieselbe Rechnung"""
         p, q = np.minimum(p, q), np.maximum(p, q)
         w = (h[p] / (h[p] - h[q]))[:, None].astype(pos.dtype)
         return pos[p] + (pos[q] - pos[p]) * w, nrm[p] + (nrm[q] - nrm[p]) * w
@@ -111,8 +99,6 @@ def _teil(mat, pos, nrm, tri):
 
 
 def grotte():
-    """Höhle hinter dem Tor, z von −9,5 bis −24. Oben ein Loch, durch das die Sonne fällt"""
-
     def raum(p):
         x, y, z = p[:, 0], p[:, 1], p[:, 2]
         hohl = sdf.ell(p, (0.3, 1.4, -16.8), (5.6, 3.9, 6.4))
@@ -122,7 +108,6 @@ def grotte():
             0.55 * noise(p * 0.55 + 7, 3) + 0.20 * noise(p * np.array([1.7, 2.6, 1.7], F), 3) + 0.05 * noise(p * 7, 2)
         )
         hohl = hohl + fels * np.clip((-9.3 - z) / 1.2, 0, 1)
-        # Boden flach, damit man gehen kann
         return sdf.smax(hohl, -(y + 0.02 + 0.05 * noise(p * 1.4, 3) - 0.05), 0.35)
 
     def f(p):
@@ -133,20 +118,16 @@ def grotte():
         return np.maximum(aussen, -hohl)
 
     pos, nrm, tri = sdf.mesh(f, (-7.5, -2, -25), (8, 6, -9.4), 0.074)
-    # Nur was man von innen sieht
     innen = np.abs(raum(pos.astype(F))) < 0.05
     tri = tri[innen[tri].any(1)]
     da, tri = np.unique(tri, return_inverse=True)
     pos, nrm, tri = pos[da], nrm[da], tri.reshape(-1, 3)
-    # Strahlen sehen nur bei Netzen über 9 m Radius (und bis 340 000 Dreiecke) alles, sonst ein gröberes, das durch
-    # den Boden ragt und ihn verschattet, siehe mesh/ray.rs. Ein Splitter tief im Fels macht den Radius groß genug
     tief = np.array([[0, -14, -16.6], [0.1, -14, -16.6], [0, -14, -16.5]], F)
     oben = np.tile(np.array([0, 1, 0], F), (3, 1))
     schreiben("hoehle", [Part("glas_fels", pos, nrm, tri), Part("glas_fels", tief, oben, [[0, 2, 1]])])
 
 
 def tafel(name, mat, w, h, nx, ny, rund=False):
-    """Ebene Scheibe in der x-y-Ebene, unten bei y = 0"""
     x, y = np.meshgrid(np.linspace(-w / 2, w / 2, nx + 1), np.linspace(0, h, ny + 1))
     p = np.stack([x, y, 0 * x], -1).reshape(-1, 3)
     uv = np.stack([x / w + 0.5, 1 - y / h], -1).reshape(-1, 2)
@@ -160,7 +141,6 @@ def tafel(name, mat, w, h, nx, ny, rund=False):
 
 def moebel():
     rng = np.random.RandomState(3)
-    # Tisch: dicke Bohlen, gespreizte Beine
     t = []
     for k in range(5):
         z = (k - 2) * 0.186
@@ -184,9 +164,7 @@ def moebel():
             )
     t.append(quader("glas_holz", (0, 0.23, 0), (0.92, 0.032, 0.045), 0.006))
     schreiben("werktisch", t)
-    # Boden der Kapelle, deckt die Naht zwischen Wand und Boden
     schreiben("kapellenboden", [quader("glas_boden", (0, -0.086, 0), (5.5, 0.10, 9.72))])
-    # Sockel aus Stein für Kugel und Schmuck
     p = [
         (0, 0),
         (0.30, 0, 1),
@@ -202,7 +180,6 @@ def moebel():
     from formen import bogen
 
     schreiben("sockel", [drehen("glas_mauer", bogen(p), 40)])
-    # Dreifuß für den Rundkolben
     q = np.linspace(0, 2 * np.pi, 13)
     ring = drehen("glas_eisen", np.stack([0.034 - 0.003 * np.cos(q), 0.128 - 0.003 * np.sin(q)], 1)[::-1], 48)
     beine = [
@@ -214,7 +191,6 @@ def moebel():
         for a in (0.4, 2.5, 4.6)
     ]
     schreiben("dreifuss", [ring, *beine])
-    # Bücher
     b = []
     y = 0.0
     for k, (w, h, d) in enumerate(((0.125, 0.021, 0.17), (0.11, 0.016, 0.155), (0.10, 0.024, 0.14))):
@@ -225,7 +201,6 @@ def moebel():
         b.append(bewegt(quader("glas_leder", (-w, y + h, 0), (0.003, h, d), 0.0012), dreh=R))
         y += 2 * h + 0.001
     schreiben("buecher", b)
-    # Kerze
     p = [
         (0, 0),
         (0.017, 0.0, 1),
@@ -253,13 +228,11 @@ def moebel():
         48,
     )
     schreiben("kerze", [drehen("glas_wachs", bogen(p), 40), docht, teller])
-    # Flamme: ein Körper, der umso heller leuchtet, je dicker er ist. Null liegt am Docht, dort kippt sie
     f = [(0, -0.0035), (0.0028, -0.002), (0.0054, 0.005), (0.0060, 0.011), (0.0046, 0.021), (0.0022, 0.032), (0, 0.041)]
     schreiben("flamme", [drehen("glas_flamme", bogen(f), 40)])
 
 
 def schilde():
-    """Kugel für Schutzschild, Tuch für Rauch und Hitze"""
     a = np.linspace(-np.pi / 2, np.pi / 2, 33)
     schreiben("schild", [drehen("glas_schild", np.stack([np.cos(a), np.sin(a)], 1), 64)])
     tafel("schleier", "glas_rauch", 1.0, 1.0, 8, 8)

@@ -1,4 +1,3 @@
-//! Werte zwischen Schlüsseln, genauso gerechnet wie in `skald/camera` und `skald/cutscene/tracks`.
 use super::cut::t;
 use skald_core::scene::Ease;
 use skald_edit::{Value, json};
@@ -7,24 +6,19 @@ pub fn smooth(k: f32) -> f32 {
     let k = k.clamp(0.0, 1.0);
     k * k * (3.0 - 2.0 * k)
 }
-/// Anteil des Wegs zum Schlüssel `to` nach dem Anteil `k` der Zeit
 pub fn pace(to: &Value, k: f32) -> f32 {
     ease(to).unwrap_or_default().at(k)
 }
 pub fn ease(to: &Value) -> Option<Ease> {
     serde_json::from_value(to.get("ease")?.clone()).ok()
 }
-/// Schärfering drehen nach dem Kehrwert der Entfernung
 pub fn pull(a: f32, b: f32, k: f32) -> f32 {
     let (a, b) = (1.0 / a.max(0.02), 1.0 / b.max(0.02));
     1.0 / (a + (b - a) * k)
 }
-/// Winkel in Grad auf dem kürzeren Weg herum
 pub fn turn(a: f32, b: f32, k: f32) -> f32 {
     a + ((b - a + 540.0).rem_euclid(360.0) - 180.0) * k
 }
-/// Weg über die Zeit: an jedem Schlüssel so weit wie gesagt, dazwischen ohne Ruck im Tempo und nie zurück. `own`: eine
-/// eigene Geschwindigkeit auf dem Weg zum Schlüssel mit dieser Nummer
 pub fn climb(t: &[f32], y: &[f32], own: impl Fn(usize) -> Option<Ease>, x: f32) -> f32 {
     let n = t.len();
     if n < 2 {
@@ -47,10 +41,8 @@ pub fn climb(t: &[f32], y: &[f32], own: impl Fn(usize) -> Option<Ease>, x: f32) 
     y[i] * (1.0 + 2.0 * k) * q * q + slope(i) * h(i) * k * q * q + y[i + 1] * (3.0 - 2.0 * k) * k * k
         - slope(i + 1) * h(i) * k * k * q
 }
-/// Natürlicher kubischer Spline durch `y` zu den Zeiten `t`, davor und danach steht er still
 pub fn spline(t: &[f32], y: &[f32], x: f32) -> f32 {
     let n = t.len();
-    // Zeiten, die nicht steigen, nennt die Leiste als Fehler. Dazwischen gibt es nichts zu rechnen
     if n < 2 || t.windows(2).any(|w| w[0] >= w[1]) {
         return y.first().copied().unwrap_or(0.0);
     }
@@ -80,7 +72,6 @@ fn mix(a: &Value, b: &Value, k: f32) -> Value {
         _ => if k < 1.0 { a } else { b }.clone(),
     }
 }
-/// Wert `name` einer Spur zur Zeit `x`. `before`: was gilt, bevor der erste Schlüssel kommt
 pub fn value(keys: &[Value], name: &str, x: f32, before: Option<&Value>) -> Option<Value> {
     let own: Vec<&Value> = keys.iter().filter(|k| k.get(name).is_some()).collect();
     let n = own.partition_point(|k| t(k) <= x);

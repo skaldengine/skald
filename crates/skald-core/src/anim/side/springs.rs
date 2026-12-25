@@ -1,5 +1,3 @@
-//! `[spring.<name>]`: welche Knochen nachfedern, woran sie hängen und wo der Körper im Weg ist. Gerechnet wird in
-//! `skald_body::spring`.
 use super::twist::above;
 use crate::anim::{
     animator::{Animator, Frame},
@@ -15,17 +13,14 @@ use skald_body::{
 };
 use std::collections::BTreeMap;
 
-/// Ab hier federt es weniger, und ab hier hängt es starr am Körper, siehe `Input::coarse`. Das sind 26 und 36 m
 const FAR: [f32; 2] = [0.5, 0.86];
 
-/// Knochen eines Eintrags
 #[derive(Clone, Debug)]
 pub(in crate::anim) struct Springs {
     pub name: String,
     bones: Vec<usize>,
     links: Vec<Link>,
 }
-/// Passt `name` zu einem Muster mit `*`?
 pub(in crate::anim) fn like(pattern: &str, name: &str) -> bool {
     let mut parts = pattern.split('*');
     let Some(mut rest) = name.strip_prefix(parts.next().unwrap_or("")) else { return false };
@@ -36,7 +31,6 @@ pub(in crate::anim) fn like(pattern: &str, name: &str) -> bool {
     }
     rest.ends_with(last)
 }
-/// Rumpf, Arme, Beine und Kopf. Nur Menschen haben hier einen Körper
 fn shape(r: &Rig, at: impl Fn(usize) -> (Quat, Vec3), u: f32) -> Vec<Cone> {
     if !r.human() {
         return vec![];
@@ -46,7 +40,6 @@ fn shape(r: &Rig, at: impl Fn(usize) -> (Quat, Vec3), u: f32) -> Vec<Cone> {
     body(r, at, u).into_iter().chain([head]).collect()
 }
 impl Rig {
-    /// Nachfedernde Knochen heraussuchen
     pub fn spring(&mut self, desc: &BTreeMap<String, SpringDesc>) -> Result<()> {
         let mut taken: BTreeMap<usize, &String> = BTreeMap::new();
         let skin = shape(self, |b| (Quat::IDENTITY, self.bind[b]), self.unit());
@@ -88,7 +81,6 @@ impl Rig {
         let off = self.bind[b] - up.map_or(Vec3::ZERO, |p| self.bind[p]);
         let next = bones.iter().find(|n| self.parent[**n] == b as i32).map(|n| self.bind[*n] - self.bind[b]);
         let up = up.and_then(|p| bones.binary_search(&p).ok());
-        // Das letzte Glied ist so lang wie das davor, ein einzelnes hängt eine Handbreit herab
         let last = if up.is_some() { off } else { Vec3::NEG_Y * 0.12 * self.unit() };
         let tip = next.filter(|d| d.length() > 1e-3).unwrap_or(last);
         let tip = if tip.length() > 1e-3 { tip } else { Vec3::NEG_Y * 0.05 * self.unit() };
@@ -99,22 +91,18 @@ impl Rig {
     }
 }
 impl Animator {
-    /// `[spring.<name>]` aus der Datei der Figur, ein Eintrag je Gruppe
     pub fn hang(&mut self, desc: &BTreeMap<String, SpringDesc>) {
         self.side.springs.resize_with(self.rig.springs.len(), Default::default);
         for (s, d) in self.rig.springs.iter().zip(&mut self.side.springs) {
             d.0 = desc.get(&s.name).cloned().unwrap_or_default();
         }
     }
-    /// Nach einem Ortswechsel hängt alles wieder in Ruhe
     pub(in crate::anim) fn still(&mut self) {
         self.side.springs.iter_mut().for_each(|s| s.1.reset());
     }
-    /// Die Welt ist um `by` verrückt: Alles Lose schwingt weiter, als wäre nichts geschehen
     pub(in crate::anim) fn swing_on(&mut self, by: Vec3) {
         self.side.springs.iter_mut().for_each(|s| s.1.shift(by));
     }
-    /// Alles Lose federt der Haltung nach
     pub(in crate::anim) fn swing(&mut self, f: &Frame) {
         if self.side.springs.is_empty() {
             return;
@@ -140,7 +128,6 @@ impl Animator {
             };
             sim.step(&s.links, d, &a);
             for (b, o) in s.bones.iter().zip(&sim.out) {
-                // `global` ist hier noch die starre Lage
                 let g = &mut self.global[*b];
                 *g = if much < 1.0 { (g.0.slerp(o.0, much), g.1.lerp(o.1, much)) } else { *o };
             }

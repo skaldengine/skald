@@ -1,5 +1,3 @@
-//! Bogen mit 8 Rauchballen in je 8 Stufen der Auflösung. Entsteht einmal auf der Karte, vor dem ersten Bild mit
-//! Teilchen, siehe shaders/effect_bake.slang.
 use super::super::{Ctx, mips::mips, pipes::F16};
 use anyhow::Result;
 use bytemuck::{Pod, Zeroable};
@@ -24,7 +22,6 @@ pub struct Sheet {
     light: Pipe,
     pub a: Image,
     pub b: Image,
-    /// Arbeitsplatz, danach überflüssig
     vol: Option<Image>,
 }
 impl Sheet {

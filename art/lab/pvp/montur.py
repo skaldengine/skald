@@ -1,10 +1,7 @@
-"""Was ein Soldat trägt: Weste, Taschen, Gurte, Haube, Helm, Rucksack, Knieschützer. Alles aus Abstandsfunktionen auf
-der Jacke, damit nichts schwebt und nichts durchsticht."""
-
 import numpy as np
 from scipy.spatial import cKDTree
 
-import mensch  # noqa: F401  (setzt den Pfad zu art/)
+import mensch  # noqa: F401
 import skraw
 from sdf import V, ball, box, cyl, ell, look, mesh, noise, occlusion, rot, smax, smin, torus
 
@@ -12,8 +9,6 @@ F = np.float32
 
 
 class Leib:
-    """Oberfläche der Kleidung: Abstand, Normale und Gewichte an jeder Stelle"""
-
     def __init__(s, p, n, w):
         s.p, s.n, s.w = p, n, w
         s.baum = cKDTree(p)
@@ -27,13 +22,11 @@ class Leib:
         return (d * g).sum(1).astype(F)
 
     def d(s, q):
-        """Abstand aus einem Gitter, das beim ersten Mal gefüllt wird: die Suche selbst wäre hundertmal langsamer"""
         if s.gitter is None:
             s.lo = s.p.min(0) - 0.08
             s.h = 0.005
             k = np.ceil((s.p.max(0) + 0.08 - s.lo) / s.h).astype(int) + 1
             g = s.lo + np.stack(np.meshgrid(*[np.arange(n) for n in k], indexing="ij"), -1).reshape(-1, 3) * s.h
-            # Weit weg genügt der Abstand zur nächsten Ecke
             a, i = s.baum.query(g, 1, workers=4)
             v = (a * np.sign(((g - s.p[i]) * s.n[i]).sum(1))).astype(F)
             nah = a < 0.07
@@ -49,7 +42,6 @@ class Leib:
         return mensch.vier((s.w[i] * (g / g.sum(1, keepdims=True))[..., None]).sum(1))
 
     def stelle(s, x, y, vorn):
-        """Punkt der Oberfläche bei x, y, vorn (−1) oder hinten (1), dazu die gemittelte Normale"""
         m = np.where(s.n[:, 2] * vorn > 0.2)[0]
         r = (s.p[m, 0] - x) ** 2 + (s.p[m, 1] - y) ** 2
         i = m[np.argsort(r)[:30]]
@@ -62,7 +54,6 @@ def teil(stoff, f, lo, hi, h, wts, umgebung=None, rauh=0.3):
     g = f if umgebung is None else (lambda p: np.minimum(f(p), umgebung(p)))
     C = np.zeros((len(P), 4), F)
     C[:, 0] = occlusion(g, P, N)
-    # Kanten: dort reibt sich die Farbe ab
     k = 2.5 * h
     kante = np.clip(f(P - N * k) / -k, 0, 1)
     C[:, 2] = np.clip(0.42 + rauh * noise(P, 9, 2, seed=3), 0, 1) + np.clip(0.9 - kante, 0, 0.6)
@@ -71,12 +62,10 @@ def teil(stoff, f, lo, hi, h, wts, umgebung=None, rauh=0.3):
 
 
 def starr(w):
-    """Alles bewegt sich wie diese eine Stelle"""
     return lambda P: (np.tile(w[0], (len(P), 1)), np.tile(w[1], (len(P), 1)))
 
 
 def rahmen(n, dreh=0.0):
-    """Drehung einer Tasche: x nach rechts, y nach oben, z vom Körper weg"""
     z = n / np.linalg.norm(n)
     y = np.array([0, 1.0, 0]) - z * z[1]
     y /= np.linalg.norm(y)
@@ -89,12 +78,10 @@ def lok(p, c, R):
 
 
 def tasche(c, R, g, klappe=0.35, knopf=True):
-    """Tasche mit Klappe. c: Mitte der Rückseite, g: Breite, Höhe, Tiefe"""
     b, h, t = (x / 2 for x in g)
 
     def f(p):
         q = lok(p, c, R)
-        # unten voller als oben, Stoff wölbt sich
         z = t * (1.0 - 0.18 * np.clip(q[:, 1] / h, -1, 1))
         a = box(q, V(0, 0, t), V(b, h, t), 0.012) + (q[:, 2] - t) / t * (t - z) * 0.5
         a = a - 0.0022 * noise(p, 34, 2, seed=5)
@@ -104,7 +91,6 @@ def tasche(c, R, g, klappe=0.35, knopf=True):
         if knopf:
             y = h * (1 - 1.75 * klappe)
             d = np.minimum(d, box(q, V(0, y, t * 2.05), V(0.011, 0.022, 0.0035), 0.0025))
-        # Gurtschlaufen unten
         for x in (-0.5, 0.5):
             d = np.minimum(d, box(q, V(x * b, -h * 0.2, t * 2.02), V(0.009, h * 0.85, 0.0022), 0.0015))
         return d
@@ -115,7 +101,6 @@ def tasche(c, R, g, klappe=0.35, knopf=True):
 
 
 def weste(L):
-    """Plattenträger: vorn und hinten eine Platte, Schulterriemen, seitlich ein breiter Gurt"""
     fal = lambda p: 0.0016 * noise(p, 26, 3, seed=8)
 
     def platte(p, vorn):
@@ -126,7 +111,6 @@ def weste(L):
         r = np.maximum(r, -z + 0.0)
         a = np.abs(d - 0.017) - 0.014
         s = smax(a, r, 0.016) - fal(p)
-        # Nähte und Reihen von Schlaufen
         for yy in (1.13, 1.165, 1.20, 1.235, 1.27, 1.305):
             s = s + 0.0016 * np.exp(-(((y - yy) / 0.0022) ** 2))
         for xx in (0.0, 0.038, 0.076, 0.114):
@@ -167,20 +151,16 @@ def guertel(L):
 
 
 def kopfzeug(k):
-    """k: Mitte des Kopfs. Haube aus Stoff, Helm, Band am Helm"""
-
     def haube(p):
         q = p - k
         fa = 0.0035 * noise(p * V(1, 0.45, 1), 24, 3, seed=2) + 0.003 * np.sin(
             q[:, 1] * 95 + 5 * noise(p, 7, 2, seed=4)
         )
-        # um den Hinterkopf, vorn offen
         a = ell(q, V(0, -0.005, 0.012), V(0.121, 0.142, 0.135))
         a = np.abs(a + fa * 0.6) - 0.0050
         offen = ell(q, V(0, -0.02, -0.12), V(0.088, 0.125, 0.125))
         a = smax(a, -offen, 0.012)
         a = np.maximum(a, -q[:, 1] - 0.13)
-        # Wulst um den Hals
         w = V(0, -0.175, 0.045)
         t = torus(q, w, 0.088, 0.036, rot("x", -14), sq=(1.15, 1.0))
         t2 = torus(q, w + V(0, -0.035, 0.0), 0.112, 0.030, rot("x", -17), sq=(1.18, 1.0))
@@ -194,7 +174,6 @@ def kopfzeug(k):
         return b
 
     def rand(q):
-        # Unterkante: vorn höher als hinten, seitlich ausgestellt
         return -0.030 - 0.028 * np.clip(q[:, 2] / 0.15, -0.9, 1) - 0.012 * np.clip(np.abs(q[:, 0]) / 0.13, 0, 1)
 
     def helm(p):
@@ -205,7 +184,6 @@ def kopfzeug(k):
         a = smax(np.abs(b + 0.003) - 0.0045, -y, 0.002)
         wulst = np.sqrt(b * b + y * y) - 0.0048
         d = np.minimum(a, wulst)
-        # Nieten und Lampe
         for s in (-1, 1):
             for z in (-0.07, 0.075):
                 n = V(s * 0.121, 0.03, z)
@@ -220,7 +198,6 @@ def kopfzeug(k):
         a = np.abs(b - aus - 0.0010) - 0.0024
         r = np.abs(q[:, 0] - 0.0) - 0.021
         r = np.maximum(r, 0.006 - y)
-        # abgeblättert
         return np.maximum(np.maximum(a, r), 0.004 * (noise(p, 45, 3, seed=9) - 0.22))
 
     def lampe(p):

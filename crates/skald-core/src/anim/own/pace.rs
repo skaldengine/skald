@@ -1,5 +1,3 @@
-//! Eine Gangart aus einer Aufnahme: Wie schnell sie gemeint ist, verraten die Füße. Wer steht, rutscht in ihr so schnell
-//! nach hinten, wie das Tier vorwärts kommt.
 use super::fit::{Buf, Fit};
 use crate::anim::{beast::Plan, clip::Clip, rig::Rig};
 use std::sync::Arc;
@@ -7,13 +5,10 @@ use std::sync::Arc;
 #[derive(Debug)]
 pub struct Pace {
     pub clip: Arc<Clip>,
-    /// m/s bei Größe 1
     pub speed: f32,
-    /// Wann welches Bein aufsetzt: Anteil der Runde, Bein
     pub lands: Vec<(f32, usize)>,
 }
 impl Pace {
-    /// `None`: Kein Fuß schiebt nach hinten, und in der Datei steht auch kein Tempo
     pub fn new(rig: &Rig, plan: &Plan, fit: &Fit, clip: &Arc<Clip>) -> Option<Self> {
         let b = clip.bones.as_ref()?;
         let n = ((clip.len * 30.0) as usize).clamp(24, 120);

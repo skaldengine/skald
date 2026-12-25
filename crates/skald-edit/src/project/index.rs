@@ -1,5 +1,3 @@
-//! Wo ein Ding steht, ohne jedes Mal alle Dateien abzusuchen. Was hier steht, ist nur ein Hinweis und wird vor jedem
-//! Gebrauch geprüft: Wer Dateien ändert, muss von diesem Verzeichnis nichts wissen.
 use super::{
     Project,
     file::{Blocks, same},
@@ -11,7 +9,6 @@ use std::{
     sync::Arc,
 };
 
-/// So oft wird einzeln gesucht, bevor sich ein neues Verzeichnis lohnt
 const MISSES: u32 = 8;
 
 #[derive(Default)]
@@ -20,7 +17,6 @@ pub struct Index {
     missed: Cell<u32>,
     lines: RefCell<HashMap<String, Lines>>,
 }
-/// Zeilen über jedem Stück einer Datei
 #[derive(Default)]
 struct Lines {
     revision: u64,
@@ -29,7 +25,6 @@ struct Lines {
 }
 
 impl Project {
-    /// Datei und Stelle eines Dings
     pub(super) fn at(&self, id: ThingId) -> Option<(&str, usize)> {
         let hint = self.index.places.borrow().get(&id).cloned();
         let known = hint.and_then(|(f, i)| {
@@ -55,7 +50,6 @@ impl Project {
         }
         found
     }
-    /// Zeile, in der das Stück `i` einer geöffneten Datei beginnt, ab 0
     pub(super) fn first_line(&self, file: &str, i: usize) -> usize {
         let f = &self.files[file];
         let mut all = self.index.lines.borrow_mut();
@@ -63,7 +57,6 @@ impl Project {
             all.insert(file.into(), Lines::default());
         }
         let l = all.get_mut(file).unwrap();
-        // In einem offenen Vorgang kann sich etwas ändern, ohne dass die Nummer steigt
         let sure = l.revision == self.revision && !self.is_open();
         if l.above.is_empty() || !sure && !same(&l.of, &f.blocks) {
             let mut line = 0;

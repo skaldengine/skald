@@ -1,4 +1,3 @@
-//! Möbel: Tisch, Stuhl, Hocker, Bank, Bett, Regal, Schrank.
 use super::store::lid;
 use crate::{
     cut::Cut,
@@ -12,7 +11,6 @@ use std::f32::consts::FRAC_PI_2;
 const V: fn(f32, f32, f32) -> Vec3 = Vec3::new;
 const CORNERS: [(f32, f32); 4] = [(-1.0, -1.0), (1.0, -1.0), (1.0, 1.0), (-1.0, 1.0)];
 
-/// Platte aus Brettern längs x, Oberkante bei `y`
 fn top(k: &mut Kit, x: f32, z: f32, y: f32, thick: f32, wide: f32) {
     let n = times(z * 2.0, wide);
     for at in row(n, z) {
@@ -28,7 +26,6 @@ pub fn table(k: &mut Kit) {
     let (x, z, high) = (h.x - 0.09 - leg, h.z - 0.07 - leg, y - thick);
     for (sx, sz) in CORNERS {
         let at = Affine3A::from_translation(V(sx * x, high * 0.5, sz * z));
-        // Unten sind die Beine schlanker
         k.body("timber", V(leg, high * 0.5, leg), c, at, |p| {
             let w = 0.80 + 0.20 * ((p.y / high + 0.5) * 1.6).min(1.0);
             V(p.x * w, p.y, p.z * w)
@@ -43,7 +40,6 @@ pub fn table(k: &mut Kit) {
     k.bar("timber", V(0.0, 0.165, 0.0), V(x, 0.022, 0.03), c);
     k.solid_box(V(0.0, y - 0.06, 0.0), V(h.x, 0.06, h.z));
 }
-/// Runder Tisch auf einem gedrehten Fuß
 pub fn table_round(k: &mut Kit) {
     let (r, y, c) = (k.size.x * 0.5, k.size.y, k.wood().round(0.006));
     let n = times(r * 2.0, 0.17).max(3);
@@ -61,7 +57,6 @@ pub fn table_round(k: &mut Kit) {
     k.solid(Solid::Round(V(0.0, y - 0.02, 0.0), r, 0.02));
     k.solid(Solid::Round(V(0.0, y * 0.5, 0.0), 0.08, y * 0.5));
 }
-/// Stuhl mit Sprossenlehne, er schaut nach −z
 pub fn chair(k: &mut Kit) {
     let (h, c, leg) = (k.size * 0.5, k.wood(), 0.019);
     let seat = k.size.y * 0.5;
@@ -69,7 +64,6 @@ pub fn chair(k: &mut Kit) {
     top(k, h.x, h.z, seat, 0.024, 0.15);
     for s in [-1.0, 1.0] {
         k.pole("timber", V(s * x * 0.97, 0.0, -z), V(s * x, seat - 0.02, -z), leg, c);
-        // Hinten laufen die Beine in die Lehne weiter und biegen sich zurück
         let back = [
             (V(s * x * 0.97, 0.0, z + 0.03), leg),
             (V(s * x, seat, z - 0.012), leg * 1.05),
@@ -92,7 +86,6 @@ pub fn chair(k: &mut Kit) {
     k.solid_box(V(0.0, seat * 0.5, 0.0), V(h.x, seat * 0.5, h.z));
     k.solid_box(V(0.0, seat + (k.size.y - seat) * 0.5, z + 0.01), V(h.x, (k.size.y - seat) * 0.5, 0.03));
 }
-/// Dreibeiniger Hocker
 pub fn stool(k: &mut Kit) {
     let (r, y) = (k.size.x * 0.5, k.size.y);
     lid(k, "timber", y, r, 0.036, 2);
@@ -104,7 +97,6 @@ pub fn stool(k: &mut Kit) {
     }
     k.solid(Solid::Round(V(0.0, y * 0.5, 0.0), r, y * 0.5));
 }
-/// Bank aus einer dicken Bohle
 pub fn bench(k: &mut Kit) {
     let (h, y, c) = (k.size * 0.5, k.size.y, k.wood());
     let turn = k.lean(0.3);
@@ -120,22 +112,18 @@ pub fn bench(k: &mut Kit) {
     k.beam("timber", V(-h.x + 0.2, y * 0.42, 0.0), V(h.x - 0.2, y * 0.42, 0.0), 0.022, 0.06, c);
     k.solid_box(V(0.0, h.y, 0.0), h);
 }
-/// Tuch und Polster: ohne Kerben und Fasern
 fn cloth(k: &Kit, round: f32) -> Cut {
     Cut { round, rough: 0.0, chip: 0.0, bare: 0.0, cell: k.cell.min(0.035), ..k.wood().dull() }
 }
-/// Weiches Polster: Kissen, Matratze
 fn soft(k: &mut Kit, at: Vec3, half: Vec3, plump: f32) {
     let (seed, c) = (k.seed(), cloth(k, half.y * 0.8));
     k.body("linen", half, c, Affine3A::from_translation(at), |p| {
         let (u, v) = (p.x / half.x, p.z / half.z);
-        // In der Mitte prall, an den Rändern eingezogen, dazu Falten
         let full = 1.0 + plump * ((1.0 - u * u) * (1.0 - v * v) - 0.25);
         let fold = 0.010 * fbm(p.x * 6.0 + at.z * 3.0, p.z * 6.0, 3, seed);
         V(p.x, p.y * full + fold, p.z)
     });
 }
-/// Bett mit Matratze, Kissen und Decke, das Kopfende steht bei +z
 pub fn bed(k: &mut Kit) {
     let (h, c) = (k.size * 0.5, k.wood());
     let (p, seat) = (0.04, k.size.y * 0.42);
@@ -157,7 +145,6 @@ pub fn bed(k: &mut Kit) {
     let (x, z) = (h.x - 0.05, h.z - 2.0 * p - 0.01);
     soft(k, V(0.0, seat + 0.035, 0.0), V(x, 0.085, z), 0.12);
     soft(k, V(0.0, seat + 0.17, z - 0.24), V(x * 0.72, 0.075, 0.20), 0.9);
-    // Die Decke hängt an den Seiten herunter
     let (seed, c) = (k.seed(), cloth(k, 0.012));
     k.body("wool", V(x + 0.16, 0.016, z * 0.66), c, Affine3A::IDENTITY, |p| {
         let over = (p.x.abs() - x).max(0.0);
@@ -169,7 +156,6 @@ pub fn bed(k: &mut Kit) {
     k.solid_box(V(0.0, seat * 0.5 + 0.06, 0.0), V(h.x, seat * 0.5 + 0.06, h.z));
     k.solid_box(V(0.0, h.y, h.z - p), V(h.x, h.y, p));
 }
-/// Offenes Regal mit Rückwand
 pub fn shelf(k: &mut Kit) {
     let (h, c, t) = (k.size * 0.5, k.wood(), 0.014);
     for s in [-1.0, 1.0] {
@@ -178,7 +164,6 @@ pub fn shelf(k: &mut Kit) {
     let n = times(k.size.y - 0.1, 0.38);
     for i in 0..=n {
         let y = 0.09 + (k.size.y - 0.09 - t) * i as f32 / n as f32;
-        // Alte Böden hängen durch
         let sag = if i == 0 || i == n { 0.0 } else { 0.012 * k.wear * k.r() };
         let at = Affine3A::from_translation(V(0.0, y, -0.006));
         k.body("timber", V(h.x - 2.0 * t + 0.002, t, h.z - 0.008), c, at, |p| {
@@ -193,7 +178,6 @@ pub fn shelf(k: &mut Kit) {
     }
     k.solid_box(V(0.0, h.y, 0.0), h);
 }
-/// Schrank mit zwei Türen und Gesims
 pub fn cupboard(k: &mut Kit) {
     let (h, c, t) = (k.size * 0.5, k.wood(), 0.014);
     let (lo, hi) = (0.10, k.size.y - 0.07);

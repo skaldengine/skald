@@ -1,5 +1,3 @@
-"""Wertet eine Folge von Formschritten an vielen Punkten aus"""
-
 import numba as nb
 import numpy as np
 
@@ -16,7 +14,6 @@ def _smin(a, b, k):
 
 @nb.njit(fastmath=True)
 def _schuppe(u, v):
-    """Schuppen: u längs, v quer in Schuppengrößen → Höhe 0..1, freies Ende bei großem u"""
     best = 0.0
     j0 = int(np.floor(u))
     for j in (j0 - 1, j0, j0 + 1):

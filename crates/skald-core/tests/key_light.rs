@@ -1,14 +1,14 @@
 #[allow(dead_code)]
-mod hilfe;
+#[path = "steps/support.rs"]
+mod body;
 #[allow(dead_code)]
-#[path = "laufen/hilfe.rs"]
-mod leib;
+mod support;
 
-use hilfe::{game, run};
 use skald_asset::MeshInfo;
 use skald_core::{assets::Assets, script::Game};
 use skald_render::{KEYED, Lamp};
 use std::sync::Arc;
+use support::{game, run};
 
 const SCENE: &str = "
 [camera]
@@ -20,28 +20,28 @@ sun_angle = 0
 sun_height = 30
 [[entity]]
 name = \"hero\"
-character = \"mensch\"
+character = \"man\"
 [[entity]]
 name = \"extra\"
 character = \"plain\"
 pos = [2, 0, 0]
 ";
-const CLIPS: &str = "[steht]\nloop = true\nkey = [{ t = 0, hips = [0, -0.02, 0] }, { t = 2 }]\n";
-const WHO: &str = "model = \"mensch\"\nanims = \"a\"\nidle = \"steht\"\nradius = 0.3\nheight = 1.8\n";
+const CLIPS: &str = "[stands]\nloop = true\nkey = [{ t = 0, hips = [0, -0.02, 0] }, { t = 2 }]\n";
+const WHO: &str = "model = \"man\"\nanims = \"a\"\nidle = \"stands\"\nradius = 0.3\nheight = 1.8\n";
 
 fn stage(name: &str, own: &str, scene: &str) -> (Game, Assets) {
     let (who, scene) = (format!("{WHO}[key_light]\n{own}"), format!("{SCENE}{scene}"));
     let files = [
         ("scenes/s.toml", &scene[..]),
         ("scripts/s.luau", ""),
-        ("characters/mensch.toml", &who),
+        ("characters/man.toml", &who),
         ("characters/plain.toml", WHO),
         ("anims/a.toml", CLIPS),
     ];
     let mut a = game(name, &files);
     let mut m = MeshInfo::default();
-    m.bones = leib::bones();
-    a.models.insert("mensch".into(), Arc::new(m));
+    m.bones = body::bones();
+    a.models.insert("man".into(), Arc::new(m));
     let mut g = Game::new(&a, "s", Default::default()).unwrap();
     run(&mut g, &a, 2);
     (g, a)

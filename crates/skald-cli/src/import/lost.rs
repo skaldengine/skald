@@ -1,5 +1,3 @@
-//! Dinge einer Datei, die sich nicht lesen lassen. Die anderen kommen trotzdem mit, und je Grund gibt es einen Hinweis,
-//! nicht einen je Ding.
 use anyhow::{Error, Result, bail};
 use std::collections::BTreeMap;
 
@@ -17,7 +15,6 @@ impl Lost {
             [] => String::new(),
         })
     }
-    /// Kam gar nichts mit, ist der Grund dafür der Fehler
     pub fn check(&self, some: bool) -> Result<()> {
         match self.0.keys().next() {
             _ if some => Ok(()),

@@ -1,8 +1,8 @@
 #[allow(dead_code)]
-mod hilfe;
+mod support;
 
-use hilfe::{frame, game, run};
 use skald_core::{assets::Assets, script::Game};
+use support::{frame, game, run};
 
 const SCRIPT: &str = "menu = require('skald/menu')
     function greet(o) o = o or {} o.closed = function() over = (over or 0) + 1 end menu.welcome(o) end";

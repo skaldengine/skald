@@ -1,18 +1,14 @@
-//! Wo welche Dinge stehen: Für jeden Mitspieler zählt nur, was in seiner Nähe ist, auch wenn die Welt voll ist. Jede
-//! Sorte hat ihr eigenes Gitter, dessen Felder so groß sind wie ihre halbe Reichweite.
 use glam::Vec3;
 use std::collections::HashMap;
 
 type At = (i32, i32);
 #[derive(Clone)]
 pub(super) struct Grid {
-    /// Kantenlänge eines Felds. Unendlich: Was überall zu sehen ist, steht in einem einzigen
     size: f32,
     range: f32,
     cells: HashMap<At, Vec<u16>>,
 }
 impl Grid {
-    /// `range`: Meter, 0 = überall
     pub fn new(range: f32) -> Self {
         let size = if range > 0.0 { (range * 0.5).max(4.0) } else { f32::INFINITY };
         Self { size, range, cells: HashMap::new() }
@@ -32,13 +28,11 @@ impl Grid {
             self.cells.remove(&at);
         }
     }
-    /// Alles, was höchstens die Reichweite entfernt sein kann, und etwas mehr
     pub fn near(&self, eye: Vec3, f: &mut dyn FnMut(u16)) {
         let r = if self.range > 0.0 { Vec3::splat(self.range) } else { Vec3::ZERO };
         let (a, b) = (self.cell(eye - r), self.cell(eye + r));
         let many = |a: i32, b: i32| (b as i64 - a as i64 + 1) as usize;
         if self.cells.len() <= many(a.0, b.0).saturating_mul(many(a.1, b.1)) {
-            // Wenige belegte Felder: Nachsehen kostet weniger als Suchen
             let inside = |k: &At| (a.0..=b.0).contains(&k.0) && (a.1..=b.1).contains(&k.1);
             self.cells.iter().filter(|c| inside(c.0)).flat_map(|c| c.1).for_each(|id| f(*id));
             return;
@@ -83,7 +77,6 @@ mod tests {
                 assert!(must.into_iter().all(|k| got.binary_search(&k).is_ok()));
             }
         }
-        // Auch weit draußen und mit kaputten Orten
         let g = Grid::new(100.0);
         g.near(Vec3::splat(f32::MAX), &mut |_| {});
         g.near(Vec3::NAN, &mut |_| {});

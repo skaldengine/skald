@@ -1,5 +1,3 @@
-//! Wo die Zeit bleibt: die letzten Bilder als Kurve, ein Bild als Zeitachse, alle Teile als Tabelle.
-//! Gemessen wird nur, solange der Bereich zu sehen ist.
 mod chart;
 mod flame;
 mod table;
@@ -32,10 +30,8 @@ const ACTIONS: &[Action] = &[
     Action::new("profile.mark", "Compare from now on", "", |cx| cx.ed.profile.mark()).icon(icons::BOOKMARK_SIMPLE),
 ];
 
-/// Name des Teils, in dem der Prozessor nur auf Karte und Bildschirm wartet. Er zählt nicht als Arbeit
 pub const WAIT: &str = "waiting for the card";
 
-/// Ein benannter Teil eines Bildes. Was in ihm steckt, folgt direkt mit größerer Tiefe
 #[derive(Clone, Debug, PartialEq)]
 pub struct Part {
     pub name: String,
@@ -45,10 +41,8 @@ pub struct Part {
 #[derive(Clone, Debug, Default)]
 pub struct Frame {
     pub nr: u64,
-    /// Von diesem Bild bis zum nächsten
     pub ms: f32,
     pub cpu: Vec<Part>,
-    /// Durchgänge der Grafikkarte, einer nach dem anderen. Sie gehören zum Bild davor
     pub gpu: Vec<Part>,
     pub gpu_ms: f32,
 }
@@ -57,29 +51,22 @@ impl Frame {
         self.cpu.iter().filter(|p| p.depth == 0 && p.name != WAIT).map(|p| p.ms).sum()
     }
 }
-/// So viele Bilder bleiben: bei 60 je Sekunde zehn Sekunden
 const KEEP: usize = 600;
 
 #[derive(Default)]
 pub struct Profile {
     pub frames: VecDeque<Frame>,
     count: u64,
-    /// Angehalten auf diesem Bild
     pick: Option<u64>,
-    /// Mittlere Zeiten, mit denen verglichen wird
     base: Option<HashMap<String, f32>>,
-    /// Bild, bei dem der Vergleich begann
     since: u64,
     awake: u8,
-    /// Sortiert nach der längsten statt der mittleren Zeit
     by_longest: bool,
 }
 impl Profile {
-    /// Soll das Programm dieses Bild messen?
     pub fn wants(&self) -> bool {
         self.awake > 0 && self.pick.is_none()
     }
-    /// Einmal je Bild vor der Oberfläche
     pub fn rest(&mut self) {
         self.awake = self.awake.saturating_sub(1);
     }
@@ -94,7 +81,6 @@ impl Profile {
     fn last(&self) -> Option<u64> {
         self.frames.back().map(|f| f.nr)
     }
-    /// Das gewählte Bild, sonst das jüngste
     fn shown(&self) -> Option<&Frame> {
         let hit = self.pick.and_then(|n| self.frames.iter().find(|f| f.nr == n));
         hit.or(self.frames.back())
@@ -108,7 +94,6 @@ impl Profile {
     }
 }
 
-/// Gleiche Namen haben immer dieselbe Farbe
 fn ink(name: &str) -> Color32 {
     if name == WAIT {
         return theme::WEAK;

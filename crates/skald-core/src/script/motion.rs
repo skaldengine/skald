@@ -1,4 +1,3 @@
-//! Was ein Skript mit aufgenommenen Bewegungen machen kann: Zustände, Ebenen, Hände führen, genau ankommen.
 use super::{
     R,
     access::{V3, attempt, table_or},
@@ -35,7 +34,6 @@ struct GripOpts {
 
 const OWN: [&str; 6] = ["to", "yaw", "from", "until", "most", "within"];
 
-/// Zeitpunkt in einer Animation: Sekunden oder der Name eines Ereignisses
 fn moment(lua: &Lua, c: &Clip, v: Value) -> R<f32> {
     let Value::String(s) = &v else { return f32::from_lua(v, lua) };
     let s = s.to_str()?;
@@ -44,8 +42,6 @@ fn moment(lua: &Lua, c: &Clip, v: Value) -> R<f32> {
         None => bad(format!("'{}' has no event '{}'", c.name, &*s)),
     }
 }
-/// Optionen von `play`, die den Weg und das Tempo einer Animation auf ein Ziel ausrichten. Gibt die
-/// übrigen Optionen zurück und was danach mit der Figur zu tun ist.
 pub(super) fn aim(lua: &Lua, clip: &Clip, o: Option<Table>) -> R<(Option<Table>, impl FnOnce(&mut Char) + use<>)> {
     let mut warp = None;
     let mut within = None;
@@ -56,7 +52,6 @@ pub(super) fn aim(lua: &Lua, clip: &Clip, o: Option<Table>) -> R<(Option<Table>,
             *v = o.get(k)?;
         }
         if own.iter().any(|v| !v.is_nil()) {
-            // Die Tabelle gehört dem Skript, also eine eigene ohne diese Einträge
             let t = lua.create_table()?;
             for p in o.pairs::<Value, Value>() {
                 let (k, v) = p?;
@@ -91,7 +86,6 @@ pub(super) fn aim(lua: &Lua, clip: &Clip, o: Option<Table>) -> R<(Option<Table>,
 fn report(e: Option<&Entity>) -> Option<Report> {
     Some(e?.char.as_ref()?.anim.motion.as_ref()?.base.as_ref()?.report())
 }
-/// Etwas an der Grundbewegung ändern, `f` sagt, ob es das gibt
 fn steer(lua: &Lua, t: &Ent, what: &str, f: impl FnOnce(&mut dyn PoseSource) -> bool) -> R<()> {
     edit(lua, t, |c| {
         let Some(b) = c.anim.motion.as_mut().and_then(|m| m.base.as_mut()) else {
@@ -101,7 +95,6 @@ fn steer(lua: &Lua, t: &Ent, what: &str, f: impl FnOnce(&mut dyn PoseSource) -> 
     })
 }
 pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
-    // Wohin sie sich gerade dreht. `turn` setzt es, damit aufgenommene Drehungen rechtzeitig beginnen.
     field(
         f,
         "heading",
@@ -113,7 +106,6 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
             Ok(())
         },
     );
-    // Wie sehr sie außer Atem ist, 0..1
     field(
         f,
         "effort",
@@ -125,9 +117,7 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
             Ok(())
         },
     );
-    // Zustand aus moves/ und die Aufnahme, die gerade läuft
     info(f, "state", |e| report(e).map(|r| r.state));
-    // Wie schnell stehende Füße gerade rutschen, m/s
     info(f, "slide", |e| e.and_then(|e| e.char.as_ref()?.anim.motion.as_ref()).map_or(0.0, |m| m.slide));
     info(f, "motion", |e| report(e).map(|r| r.take).filter(|t| !t.is_empty()));
 }
@@ -160,7 +150,6 @@ pub(super) fn methods<M: UserDataMethods<Ent>>(m: &mut M) {
         })
     });
     super::guide::methods(m);
-    // Linke Hand an den Vorderschaft der Waffe in der rechten, Ort in deren Achsen, und wohin die Waffe zeigt
     m.add_method("grip", |lua, t, (at, o): (Option<V3>, Option<Table>)| {
         let o: GripOpts = table_or(lua, o)?;
         let aim = o.aim.and_then(Vec3::try_normalize);

@@ -1,13 +1,10 @@
-//! Lage eines Dings zu seinem Elternding: eine Kette aus Verschieben, Drehen, Dehnen und ganzen Matrizen.
 use super::{Prim, Val};
 use glam::{DMat4, DQuat, DVec3};
 
-/// Eigenschaften, deren Bewegung jemand braucht. Von den anderen genügt der erste Wert
 pub fn moves(name: &str) -> bool {
     let bones = ["translations", "rotations", "scales"];
     name.starts_with("xformOp:") || bones.contains(&name)
 }
-/// Wert zu einer Zeit, dazwischen gemischt. Ohne Zeit der gewöhnliche
 pub fn at(p: &super::Prop, time: Option<f64>) -> Option<Val> {
     let Some(t) = time.filter(|_| !p.samples.is_empty()) else { return p.now().cloned() };
     let k = p.samples.partition_point(|s| s.0 <= t);
@@ -17,7 +14,6 @@ pub fn at(p: &super::Prop, time: Option<f64>) -> Option<Val> {
         return Some(a.1.clone());
     }
     let f = ((t - a.0) / long).clamp(0.0, 1.0);
-    // Eine Drehung und ihr Gegenteil bedeuten dasselbe, also geht es den kurzen Weg
     let turn = p.kind.starts_with("quat");
     let mut v = a.1.clone();
     let wide = if turn { 4 } else { v.nums.len().max(1) };
@@ -28,23 +24,19 @@ pub fn at(p: &super::Prop, time: Option<f64>) -> Option<Val> {
     }
     Some(v)
 }
-/// Drehung aus vier Zahlen, die reelle zuerst
 pub fn turn(q: &[f64]) -> DQuat {
     let [w, x, y, z]: [f64; 4] = std::array::from_fn(|k| q.get(k).copied().unwrap_or(0.0));
     let q = DQuat::from_xyzw(x, y, z, w);
     if q.is_finite() && q.length() > 1e-9 { q.normalize() } else { DQuat::IDENTITY }
 }
-/// Matrizen stehen hier zeilenweise für Zeilenvektoren. Das ist dieselbe Reihenfolge wie spaltenweise für Spalten
 pub fn matrix(v: &[f64]) -> Option<DMat4> {
     let m: [f64; 16] = v.get(..16)?.try_into().ok()?;
     Some(DMat4::from_cols_array(&m)).filter(|m| m.is_finite())
 }
-/// Ein Glied der Kette. `sort` ist zum Beispiel `rotateXYZ`
 fn link(sort: &str, v: &[f64]) -> Option<DMat4> {
     let three = || Some(DVec3::new(*v.first()?, *v.get(1)?, *v.get(2)?));
     let axis = |c: u8| [DVec3::X, DVec3::Y, DVec3::Z][(c.clamp(b'X', b'Z') - b'X') as usize];
     if let Some(axes) = sort.strip_prefix("rotate") {
-        // Die erste Achse dreht zuerst, steht als Spaltenmatrix also ganz rechts
         let all = axes.bytes().filter(|c| (b'X'..=b'Z').contains(c));
         let mut m = DMat4::IDENTITY;
         for c in all {
@@ -70,14 +62,11 @@ fn link(sort: &str, v: &[f64]) -> Option<DMat4> {
         }
     })
 }
-/// Namen der Kette, und ob die Lage der Eltern nicht gilt
 fn chain(p: &Prim) -> (Vec<&str>, bool) {
     let all = p.value("xformOpOrder").map_or(&[][..], |v| &v.texts);
-    // Vor diesem Wort zählt nichts
     let from = all.iter().rposition(|n| n == "!resetXformStack!");
     (all[from.map_or(0, |k| k + 1)..].iter().map(String::as_str).collect(), from.is_some())
 }
-/// Lage zu einer Zeit, und ob sie ab ganz oben gilt statt ab dem Elternding
 pub fn local(p: &Prim, time: Option<f64>) -> (DMat4, bool) {
     let (all, free) = chain(p);
     let mut m = DMat4::IDENTITY;
@@ -93,8 +82,6 @@ pub fn local(p: &Prim, time: Option<f64>) -> (DMat4, bool) {
     }
     (m, free)
 }
-/// Zeiten, zu denen sich die Lage ändert. Wo sich etwas weit dreht, stehen welche dazwischen, sonst ginge eine halbe
-/// Umdrehung den falschen Weg
 pub fn times(p: &Prim) -> Vec<f64> {
     let mut out: Vec<f64> = vec![];
     for n in chain(p).0 {
@@ -114,7 +101,6 @@ pub fn times(p: &Prim) -> Vec<f64> {
     out.dedup();
     out
 }
-/// Verschiebung, Drehung und Größe. Eine Scherung geht dabei verloren
 pub fn parts(m: &DMat4) -> ([f32; 3], [f32; 4], [f32; 3]) {
     let (s, r, t) = m.to_scale_rotation_translation();
     let r = if r.is_finite() { r.normalize() } else { DQuat::IDENTITY };
@@ -148,7 +134,6 @@ mod tests {
             ("xformOp:scale", &[2.0; 3]),
         ];
         let p = thing(&["xformOp:translate", "xformOp:rotateXYZ", "xformOp:scale"], &ops);
-        // y dreht um x nach z, und z bleibt bei der Drehung um z stehen
         near(&p, DVec3::Y, DVec3::new(1.0, 0.0, 2.0));
         near(&p, DVec3::X, DVec3::new(1.0, 2.0, 0.0));
         let around = ["xformOp:translate", "xformOp:rotateZ", "!invert!xformOp:translate"];

@@ -1,4 +1,3 @@
-//! Was in den Dateien von Tiled überall gleich ist: Zahlen, Pfade, Eigenschaften und die Nummern der Kacheln.
 use super::Read;
 use anyhow::{Context, Result, bail, ensure};
 use base64::Engine as _;
@@ -17,11 +16,9 @@ pub(in crate::tiles) fn sint(v: &Value) -> i32 {
 pub(in crate::tiles) fn num(v: &Value) -> f32 {
     v.as_f64().unwrap_or(0.0) as f32
 }
-/// Einträge einer Liste, die auch fehlen darf
 pub(in crate::tiles) fn list(v: &Value) -> impl Iterator<Item = &Value> {
     v.as_array().into_iter().flatten()
 }
-/// Pfad neben einer Datei, `..` aufgelöst
 pub(in crate::tiles) fn join(file: &str, n: &str) -> String {
     let mut p: Vec<&str> = file.split('/').collect();
     p.pop();
@@ -37,12 +34,10 @@ pub(in crate::tiles) fn join(file: &str, n: &str) -> String {
 pub(super) fn property<'a>(v: &'a Value, n: &str) -> Option<&'a Value> {
     list(&v["properties"]).find(|p| p["name"].as_str() == Some(n)).map(|p| &p["value"])
 }
-/// Die Klasse heißt je nach Fassung von Tiled `class` oder `type`
 pub(super) fn class(v: &Value) -> &str {
     let word = |k: &str| v[k].as_str().filter(|c| !c.is_empty());
     word("class").or(word("type")).unwrap_or_default()
 }
-/// Objekte einer Ebene. Was eine Vorlage sagt, gilt, soweit das Objekt nichts Eigenes hat
 pub(super) fn objects(file: &str, l: &Value, read: Read) -> Result<Vec<Value>> {
     let mut out = vec![];
     for o in list(&l["objects"]) {
@@ -60,7 +55,6 @@ pub(super) fn objects(file: &str, l: &Value, read: Read) -> Result<Vec<Value>> {
     }
     Ok(out)
 }
-/// Nummern der Kacheln, als Liste oder gepackt. `l` ist eine Ebene oder eines ihrer Stücke, `packed` sagt, wie
 pub(super) fn cells(l: &Value, packed: &str) -> Result<Vec<u32>> {
     if let Some(a) = l["data"].as_array() {
         return Ok(a.iter().map(int).collect());
@@ -76,9 +70,7 @@ pub(super) fn cells(l: &Value, packed: &str) -> Result<Vec<u32>> {
     }
     Ok(out.chunks_exact(4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]])).collect())
 }
-/// Rechteck voller Nummern: Spalte, Reihe von oben, Breite, Höhe
 pub(super) type Piece = ([i32; 4], Vec<u32>);
-/// Stücke einer Ebene. Begrenzte Karten haben nur eines
 pub(super) fn pieces(l: &Value) -> Result<Vec<Piece>> {
     let packed = l["compression"].as_str().unwrap_or_default();
     let one = |v: &Value| -> Result<Piece> {

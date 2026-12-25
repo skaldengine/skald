@@ -1,10 +1,8 @@
-//! Türen und Fenster. Sie stehen in z = 0, ihre Außenseite schaut nach −z.
 use crate::kit::{Kit, row, times};
 use glam::Vec3;
 
 const V: fn(f32, f32, f32) -> Vec3 = Vec3::new;
 
-/// Rahmen aus zwei Pfosten und Sturz, `b` breit
 fn frame(k: &mut Kit, mat: &str, b: f32) {
     let (h, c) = (k.size * 0.5, k.wood());
     for s in [-1.0, 1.0] {
@@ -12,7 +10,6 @@ fn frame(k: &mut Kit, mat: &str, b: f32) {
     }
     k.bar(mat, V(0.0, k.size.y - b * 0.5, 0.0), V(h.x + 0.03, b * 0.5, h.z + 0.012), c);
 }
-/// Brettertür mit Eisenbändern in ihrem Rahmen. Das Blatt dreht sich um seine Angel
 pub fn door(k: &mut Kit) {
     let (h, b) = (k.size * 0.5, 0.11);
     frame(k, "timber", b);
@@ -33,7 +30,6 @@ pub fn door(k: &mut Kit) {
     let i = k.iron();
     for y in [high * 0.16, high * 0.84] {
         k.bar("timber", V(wide * 0.5, y, t + 0.014), V(wide * 0.47, 0.055, 0.014), c);
-        // Langband mit Spitze
         k.body("iron", V(wide * 0.40, 0.024, 0.003), i, at(wide * 0.41, y, -t - 0.004), |p| {
             let tip = (p.x / (wide * 0.40) - 0.8).max(0.0) * 5.0;
             V(p.x, p.y * (1.0 - 0.9 * tip * tip), p.z)
@@ -44,7 +40,6 @@ pub fn door(k: &mut Kit) {
         }
     }
     k.beam("timber", V(0.08, high * 0.21, t + 0.014), V(wide - 0.08, high * 0.79, t + 0.014), 0.026, 0.10, c);
-    // Ring zum Ziehen und Schild dahinter
     let grip = V(wide - 0.09, high * 0.48, -t - 0.006);
     k.bar("iron", grip, V(0.032, 0.075, 0.004), i);
     stud(k, grip + V(0.0, 0.03, -0.008), 0.014);
@@ -56,7 +51,6 @@ pub fn door(k: &mut Kit) {
 fn at(x: f32, y: f32, z: f32) -> glam::Affine3A {
     glam::Affine3A::from_translation(V(x, y, z))
 }
-/// Nagelkopf auf einer Fläche, die nach −z schaut
 fn stud(k: &mut Kit, p: Vec3, r: f32) {
     let c = k.iron().cell(r);
     let turn = glam::Quat::from_rotation_x(-std::f32::consts::FRAC_PI_2);
@@ -64,7 +58,6 @@ fn stud(k: &mut Kit, p: Vec3, r: f32) {
         k.spin("iron", &[(0.0, -r * 0.3), (r, 0.0), (r * 0.75, r * 0.45), (0.0, r * 0.65)], c);
     });
 }
-/// Gestrichene Tür mit vier Füllungen und Klinke
 pub fn door_panel(k: &mut Kit) {
     let (h, b) = (k.size * 0.5, 0.09);
     frame(k, "painted", b);
@@ -90,7 +83,6 @@ pub fn door_panel(k: &mut Kit) {
             let half = V((mid - rim - 0.045) * 0.5, (hi - lo) * 0.5, 0.007);
             let p = V(mid + s * (0.045 + half.x), y, 0.0);
             k.bar("painted", p, half + V(0.002, 0.002, 0.0), c);
-            // Erhabene Mitte mit breiter Fase
             k.bar("painted", p, half - V(0.035, 0.035, -0.006), c.round(0.012));
         }
     }
@@ -109,14 +101,12 @@ pub fn door_panel(k: &mut Kit) {
     k.solid_box(V(mid, high * 0.5, 0.0), V(mid, high * 0.5, t));
     k.key("parts.door = { turn = 95, use = \"Open\" }");
 }
-/// Sprossenfenster mit Bank und Läden
 pub fn window(k: &mut Kit) {
     let (h, b, c) = (k.size * 0.5, 0.06, k.wood());
     frame(k, "painted", b);
     k.bar("painted", V(0.0, b * 0.5, 0.0), V(h.x - b, b * 0.5, h.z), c);
     k.bar("stone", V(0.0, -0.028, -0.05), V(h.x + 0.05, 0.03, h.z + 0.05), k.stone());
     let (x, y) = (h.x - b, h.y - b);
-    // Zwei Flügel mit Sprossen, dahinter je Feld eine Scheibe
     for s in [-1.0, 1.0] {
         let (mid, half) = (s * x * 0.5, x * 0.5 - 0.002);
         for e in [-1.0, 1.0] {
@@ -131,7 +121,6 @@ pub fn window(k: &mut Kit) {
             }
             k.pane("pane", V(mid, h.y + at, -0.008), half - 0.036, field);
         }
-        // Laden, offen an der Wand
         let (sx, wide) = (s * (h.x + x * 0.5 + 0.03), x * 0.5);
         for e in [-1.0, 1.0] {
             k.bar("painted", V(sx + e * (wide - 0.03), h.y, -h.z - 0.02), V(0.03, h.y - 0.01, 0.014), c);

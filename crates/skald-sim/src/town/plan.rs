@@ -1,10 +1,8 @@
-//! Die Stadt, wie sie jetzt steht, als `[[start.…]]`: So wird aus dem, was jemand gebaut hat, wieder eine Textdatei.
 use super::*;
 use crate::roads::Curve;
 use std::fmt::Write;
 
 impl Town {
-    /// Wie viele Häuser jeder Art stehen
     pub fn kinds(&self, s: &Stage) -> Vec<(String, usize)> {
         let h = &s.tables[HOUSES];
         let mut n = vec![0; self.list.works.len()];
@@ -31,7 +29,6 @@ impl Town {
         }
         t
     }
-    /// Diese Zonen als möglichst große Rechtecke
     pub(super) fn fields(&self, s: &Stage, mut open: Vec<u8>) -> Vec<(usize, Vec2, Vec2)> {
         let (g, mut out) = (s.ground, vec![]);
         for i in 0..open.len() {
@@ -55,7 +52,6 @@ impl Town {
 fn point(p: Vec2) -> String {
     format!("[{:.2}, {:.2}]", p.x, p.y)
 }
-/// Punkte, durch die dieselbe Kurve wieder läuft
 pub(super) fn corners(c: &Curve) -> Vec<Vec2> {
     let (a, b, n) = (c.at(0.0), c.at(c.len()), (c.len() / 12.0).ceil().max(1.0) as usize);
     let dir = (b - a).normalize_or_zero();

@@ -1,31 +1,22 @@
-//! Hat die Figur Aufnahmen fürs Klettern, wird je Hindernis die genommen, die am besten passt: eine für die Mauer bis zum
-//! Bauch, eine andere für die Kante über dem Kopf. Den Weg und die Griffe bestimmt weiter die ertastete Geometrie.
 use super::{clips, ctx::wrap, way::Way};
 use crate::anim::{Acts, Clip, ClipSet, FITS, Want, beat, beat_at, choose};
 use glam::Quat;
 use std::sync::Arc;
 
-/// Welche Aufnahmen zur Wahl stehen
 #[derive(Clone, Debug)]
 pub struct Choice {
     acts: Arc<Acts>,
-    /// Zuletzt genommen
     last: Option<String>,
 }
-/// Aufnahme eines Wegs
 #[derive(Clone, Debug)]
 pub struct Take {
     pub clip: Arc<Clip>,
-    /// Sekunden in ihr zu jedem Anteil des Wegs
     beat: Vec<f32>,
 }
 impl Take {
-    /// Stelle in der Aufnahme, wenn der Anteil `x` des Wegs hinter ihr liegt
     pub fn at(&self, x: f32) -> f32 {
         beat_at(&self.beat, x)
     }
-    /// Stelle nach `t` von `len` Sekunden, und wie schnell sie laufen muss, um im nächsten Bild an der nächsten zu sein.
-    /// So kommt jedes ihrer Ereignisse genau einmal
     pub fn now(&self, t: f32, len: f32, dt: f32) -> (f32, f32) {
         let at = self.at(t / len);
         (at, (self.at((t + dt) / len) - at) / dt.max(1e-4))
@@ -36,9 +27,7 @@ impl Choice {
     pub fn new(acts: Arc<Acts>) -> Self {
         Self { acts, last: None }
     }
-    /// Dem Weg eine Aufnahme geben, wenn es eine passende gibt
     pub fn dress(&mut self, mut w: Box<Way>, clips: &ClipSet) -> Box<Way> {
-        // Zwei Kanten in einem Zug: So eine Aufnahme gibt es nicht
         if w.next.is_some() {
             return w;
         }
@@ -46,15 +35,12 @@ impl Choice {
         let name = [Some(w.name), up.then_some("mantle")].into_iter().flatten().find(|n| self.acts.has(n));
         let found = match name {
             Some(n) => self.find(&w, self.acts.pool(clips, n).1),
-            // Gleichnamig mit der eingebauten, aber aufgenommen
             None => clips::find(clips, w.clip).filter(|c| c.recorded()),
         };
         let Some(clip) = found else { return w };
         self.last = Some(clip.name.clone());
-        // Aufnahmen lassen sich mehr Zeit als ein Spiel. Schwung lässt sich nicht dehnen
         let most = if matches!(w.name, "vault" | "leap" | "catch" | "drop_to" | "reach_up") { 1.15 } else { 1.5 };
         w.stretch((clip.len / w.len()).clamp(1.0, most));
-        // Wie weit sie sich beugt, steht schon in der Aufnahme
         w.stops.iter_mut().for_each(|s| s.lean = 0.0);
         let len = w.len();
         let beat = beat(&clip, |x| w.at(x * len).0.y / w.size);
@@ -111,7 +97,6 @@ mod tests {
             assert!((w.len() - 1.8).abs() < 1e-3 && w.stops.iter().all(|s| s.lean == 0.0), "{}", w.len());
             let t = w.take.unwrap();
             assert!(t.at(0.0) == 0.0 && (t.at(1.0) - 2.4).abs() < 1e-3);
-            // Der Weg steigt erst im letzten Teil, die Aufnahme gleichmäßig: Sie wartet auf ihn
             assert!(t.at(1.0 / 3.0) < 0.5 && t.now(0.2, 1.8, 0.1).1 < t.now(1.3, 1.8, 0.1).1, "{}", t.at(1.0 / 3.0));
             let (at, pace) = t.now(0.9, 1.8, 0.1);
             assert!((at + pace * 0.1 - t.at(1.0 / 1.8)).abs() < 1e-4);

@@ -1,7 +1,3 @@
-"""Felder rings um die Stadt: Streifen zwischen den Feldwegen, dazu Bäume an den Rainen. Eine Platte je Feld trägt den
-Bestand, darüber hinaus ragen einzelne Pflanzen aus pflanzen.py: am Rand, in Reihen, in Lücken.
-python art/lab/simulation/felder.py  →  models/simulation_felder.skraw, scenes/simulation/felder.toml"""
-
 import os
 import numpy as np
 from form import P, ZIEL, fbm, rausche
@@ -9,9 +5,7 @@ from land import hoehe
 from skraw import Part, write
 from stadt import LAND, MAUER, MITTE, dist, neu, plan, strassen
 
-# Zwischen Mauer und Weg, zwischen den Wegen, dahinter. Am Weg bleibt Platz für Höfe
 RINGE = [(MAUER + 24, LAND[0] - 27), (LAND[0] + 27, LAND[1] - 27), (LAND[1] + 27, LAND[1] + 135)]
-# Material der Platte, ihre Höhe, wie oft, Breite eines Beets (von, bis), Tiefe der Furche, wie viel sich legt
 ARTEN = dict(
     korn=("korn", 0.72, 5, (4.5, 9), 0.2, 0.65),
     saat=("saat", 0.26, 4, (4.5, 9), 0.12, 0.3),
@@ -22,7 +16,6 @@ ARTEN = dict(
     brache=("brache", 0.18, 2, (5, 9), 0.08, 0.5),
 )
 NETZ = 3.5
-# Einzelne Pflanzen: Modelle, Arten, je Quadratmeter oder je Meter Rand, Reihe, Rand, Abstand, Größe, sichtbar bis
 PFLANZEN = [
     (["halme_0", "halme_1", "halme_2"], ["korn"], 3.2, 0, 1.1, 0.3, (0.85, 1.12), 190),
     (["halme_0", "halme_1", "halme_2"], ["korn"], 0.35, 0, 0, 0.5, (0.95, 1.2), 150),
@@ -36,7 +29,6 @@ PFLANZEN = [
 
 
 def orte(R, w):
-    """Wie `ort` in stadt.py, für viele Punkte"""
     a = np.radians(w)
     k = 1 + 0.055 * np.sin(2 * a + 0.6) + 0.03 * np.sin(3 * a + 2.1)
     x, y = np.cos(a), np.sin(a)
@@ -45,13 +37,11 @@ def orte(R, w):
 
 
 def felder(rng):
-    """Je Feld: Ring innen und außen, Winkel von und bis, Art"""
     weg = np.concatenate([np.array(p)[:, 0] + 1j * np.array(p)[:, 1] for a, p in strassen if a == "street"])
     alle = []
     for a, b in RINGE:
         w = rng.uniform(0, 5)
         while w < 360:
-            # Fluren: ein paar Streifen nebeneinander, dann ein Rain mit Büschen oder eine Wiese
             for _ in range(rng.integers(4, 10)):
                 breit = np.degrees(rng.uniform(11, 30) / ((a + b) / 2))
                 feld = (a + rng.uniform(0, 5), b - rng.uniform(0, 12), w, w + breit)
@@ -67,7 +57,6 @@ def felder(rng):
 
 
 def netz(feld, rng):
-    """Ein Feld als Platte auf dem Gelände, mit Rand bis in den Boden"""
     a, b, v, w, art = feld
     _, hoch, _, beet, tief, legt = ARTEN[art]
     n = max(int((b - a) / NETZ), 2)
@@ -78,25 +67,19 @@ def netz(feld, rng):
     xz = orte((a + (b - a) * s).ravel(), (v + (w - v) * t).ravel())
     s, t = s.ravel(), t.ravel()
     x, z = xz.T
-    # Der Pflug wankt: Die Furchen laufen nicht gerade, sind verschieden tief und hören vor dem Ende auf
     wank = 0.16 * rausche(x / 17, z / 17, 21) * np.minimum(np.minimum(t, 1 - t) * beete, 1)
     furche = (0.5 + 0.5 * np.cos((t * beete + wank) * 2 * np.pi)) ** 1.6
     ende = np.clip(np.minimum(s, 1 - s) * (b - a) / 5, 0, 1)
     furche *= ende * np.clip(0.8 + 0.5 * rausche(x / 9, z / 9, 22), 0.2, 1.2)
-    # Bilder in Metern, quer und längs zu den Reihen: Sie folgen den Beeten samt dem Wanken des Pflugs. Jedes Feld fängt
-    # woanders an, und längs ist es mal gestreckt, mal gestaucht, damit sich das Muster nicht abzählen lässt
     quer = (t * beete + wank) / beete * breit
     lang = s * (b - a) + 2.4 * rausche(x / 19, z / 19, 25)
     uv = np.stack([quer, lang], 1) * rng.choice([-1, 1]) + rng.uniform(0, 50, 2)
-    # Kein Rand ist mit dem Lineal gezogen
     aussen = (s == 0) | (s == 1) | (t == 0) | (t == 1)
     xz += rng.normal(0, 0.2, xz.shape) * aussen[:, None]
-    # Guter und schlechter Boden, und Flecken, die Wind und Regen umgelegt haben
     wuchs = 1 + 0.2 * fbm(x / 28, z / 28, 3, 23) + 0.05 * rng.uniform(-1, 1, len(xz))
     lage = np.clip((fbm(x / 13, z / 13, 3, 24) - 0.42) * 6, 0, 1) * legt
     y = hoehe(xz[:, 0], xz[:, 1]) + hoch * wuchs * (1 - lage) - tief * furche
     pos = np.stack([xz[:, 0], y, xz[:, 1]], 1)
-    # Aus der Platte selbst, sonst sieht man von Furchen und umgelegten Halmen nichts
     gitter = pos.reshape(n + 1, m + 1, 3)
     nrm = np.cross(np.gradient(gitter, axis=0), np.gradient(gitter, axis=1)).reshape(-1, 3)
     nrm *= np.where(nrm[:, 1:2] < 0, -1, 1)
@@ -104,7 +87,6 @@ def netz(feld, rng):
     i = np.arange((n + 1) * (m + 1)).reshape(n + 1, m + 1)
     p, q, r, u = i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]
     tri = np.stack([p, u, r, p, r, q], -1).reshape(-1, 3)
-    # Oben ist es richtig herum, wenn die Fläche nach oben zeigt
     f = np.cross(pos[tri[0, 1]] - pos[tri[0, 0]], pos[tri[0, 2]] - pos[tri[0, 0]])
     if f[1] < 0:
         tri = tri[:, ::-1]
@@ -113,7 +95,6 @@ def netz(feld, rng):
     aus = pos[rand] - mitte
     aus[:, 1] = 0
     aus /= np.linalg.norm(aus, axis=1, keepdims=True)
-    # Außen stehen die Halme lichter: Der Rand fällt schräg ab
     unten = pos[rand] - [0, hoch + 0.3, 0] + aus * (0.25 + hoch * 0.5)
     k, o = len(rand), len(pos)
     j = np.arange(k - 1)
@@ -126,12 +107,10 @@ def netz(feld, rng):
     c = np.zeros((len(alles), 4))
     c[:, 0], c[:, 2] = 1.0, rng.random()
     c[:o, 0] = 1 - 0.45 * np.minimum(furche, 1)
-    # Wie viel Boden durchscheint: in den Furchen und wo wenig wächst
     c[:o, 3] = np.clip(0.55 * furche + 2.2 * (0.86 - wuchs), 0, 0.9)
     c[o + k :, 0] = 0.6
     schraeg = aus + [0, 0.8, 0]
     schraeg /= np.linalg.norm(schraeg, axis=1, keepdims=True)
-    # Am Rand hängt das Bild nach außen hinunter
     innen = np.array([0.5 * breit, 0.5 * (b - a)])
     weg = np.stack([t[rand] * breit, s[rand] * (b - a)], 1) - innen
     weg *= np.sign(uv[m, 0] - uv[0, 0]) / np.linalg.norm(weg, axis=1, keepdims=True)
@@ -144,7 +123,6 @@ def zahlen(p):
 
 
 def bestand(alle):
-    """Die einzelnen Pflanzen als [[scatter]] in den Umrissen ihrer Felder"""
     z = []
     for i, (modelle, arten, dicht, reihe, rand, abstand, gross, fern) in enumerate(PFLANZEN):
         umrisse, menge = [], 0

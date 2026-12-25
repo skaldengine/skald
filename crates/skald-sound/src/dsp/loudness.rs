@@ -1,10 +1,7 @@
-//! Lautheit nach ITU-R BS.1770 / EBU R128: so laut, wie das Ohr es findet, in LUFS.
 use super::biquad::{Biquad, Coef};
 use crate::RATE;
 
-/// Zehn Teile je Sekunde, vier davon sind die gleitende Messung
 const PART: usize = RATE as usize / 10;
-/// Fächer zu 0,1 LU ab -70 LUFS
 const BINS: usize = 800;
 
 pub struct Loudness {
@@ -12,7 +9,6 @@ pub struct Loudness {
     z: Vec<[Biquad; 2]>,
     sum: f64,
     n: usize,
-    /// Letzte drei Sekunden in Zehnteln
     last: [f64; 30],
     at: usize,
     bins: Box<[u32; BINS]>,
@@ -37,7 +33,6 @@ impl Loudness {
             peak: 0.0,
         }
     }
-    /// Ein Block, ein Schnitt je Kanal
     pub fn run(&mut self, x: &[&[f32]]) {
         let n = x.first().map_or(0, |c| c.len());
         for i in 0..n {
@@ -68,15 +63,12 @@ impl Loudness {
         let n = n.min(self.at.max(1));
         lufs((0..n).map(|i| self.last[(self.at + 29 - i) % 30]).sum::<f64>() / n as f64)
     }
-    /// Letzte 0,4 s
     pub fn momentary(&self) -> f32 {
         self.mean(4)
     }
-    /// Letzte 3 s
     pub fn short(&self) -> f32 {
         self.mean(30)
     }
-    /// Seit Beginn, Pausen zählen nicht
     pub fn integrated(&self) -> f32 {
         let mean = |from: usize| {
             let e = |i: usize| 10f64.powf((i as f64 / 10.0 - 70.0 + 0.05 + 0.691) / 10.0);
@@ -98,7 +90,6 @@ mod tests {
     use super::*;
     #[test]
     fn a_full_tone_measures_as_the_standard_says() {
-        // 997 Hz mit vollem Pegel auf einem Kanal ist -3,01 LUFS
         let x: Vec<f32> =
             (0..RATE as usize * 4).map(|i| (i as f64 * 997.0 * std::f64::consts::TAU / 48000.0).sin() as f32).collect();
         let mut l = Loudness::new(1);

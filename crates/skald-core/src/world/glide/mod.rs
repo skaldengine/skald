@@ -1,5 +1,3 @@
-//! Bilder zwischen zwei Schritten: Rechnet das Spiel in festen Schritten, zeigt der Bildschirm etwas dazwischen. Vor dem
-//! nächsten Schritt steht alles wieder dort, wo es wirklich ist.
 mod soft;
 
 use super::{Entity, World};
@@ -7,7 +5,6 @@ use glam::{Mat4, Quat, Vec2, Vec3};
 use skald_render::Camera;
 use soft::{Folds, Loose, folds};
 
-/// Weiter bewegt sich in einem Schritt niemand, er ist gesprungen. Meter
 const JUMP: f32 = 1.5;
 
 struct Pose {
@@ -22,21 +19,17 @@ impl Pose {
         Self { id: e.id, at: (e.pos, e.rot, e.scale), prev: e.prev, skin }
     }
 }
-/// Lage aller bewegten Dinge an einem Schritt
 pub struct Moment {
     all: Vec<Pose>,
     folds: Folds,
     cam: Camera,
-    /// In 2D: Mitte und Zoom
     eye: Option<(Vec2, f32)>,
 }
-/// Was gerade zu sehen ist, und wie es wirklich ist
 pub struct Shown {
     truth: Vec<Pose>,
     home: Camera,
     middle: Option<(Vec2, f32)>,
     loose: Loose,
-    /// Gezeigte Lagen, um zu merken, ob seitdem jemand anders etwas bewegt hat
     seen: Vec<(u32, (Vec3, Quat, Vec3), Mat4)>,
     cam: (Vec3, Vec3),
     eye: Option<(Vec2, f32)>,
@@ -51,7 +44,6 @@ impl World {
     fn eye2(&self) -> Option<(Vec2, f32)> {
         self.flat.as_ref().map(|p| (p.eye.at, p.eye.zoom))
     }
-    /// `k`: 0 = wie bei `from`, 1 = wie jetzt. `last`: das Bild davor
     pub fn glide(&mut self, from: &Moment, k: f32, last: Option<&Shown>) -> Shown {
         let (truth, home, middle) = (self.poses(), self.cam, self.eye2());
         let mut seen = Vec::with_capacity(truth.len());
@@ -88,7 +80,6 @@ impl World {
         let loose = self.glide_loose(&from.folds, k, last.map(|l| &l.loose));
         Shown { truth, home, middle, loose, seen, cam: (self.cam.pos, self.cam.target), eye: self.eye2() }
     }
-    /// Alles dorthin, wo es wirklich ist
     pub fn settle_glide(&mut self, s: &mut Shown) {
         self.settle_loose(&mut s.loose);
         for (now, seen) in s.truth.iter().zip(&s.seen).filter(|(a, b)| a.id == b.0) {

@@ -1,7 +1,3 @@
-"""Heidetal für die Tiere: Hügel, ein Rundweg, dazu Felsen und Gräser aus dem Lager (Poly Haven, CC0).
-LAUT=1 python art/lab/vierbeiner/landschaft.py      vorher: python art/lab/lager.py
--> tests/lab/{vierbeiner.hgt,models/vierbeiner_*.skraw,textures/vierbeiner_*}"""
-
 import os
 import struct
 import sys
@@ -14,7 +10,6 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from lager import leihen  # noqa: E402
 
 N, MIN, WEITE = 481, -120.0, 0.5
-# Rundweg des Pferds, dieselben Punkte stehen in scripts/vierbeiner.luau
 WEG = [
     (0, 30),
     (22, 33),
@@ -68,7 +63,6 @@ def hoehe(x, z, d):
     r = np.hypot(x, z)
     r1 = lambda f, o, s: noise(q * f, 1, o, 0.5, s)
     y = 4.2 * r1(1 / 34, 3, 1) + 1.5 * r1(1 / 13, 3, 2) + 0.42 * r1(1 / 5, 3, 3)
-    # Der Weg liegt etwas tiefer und ist glatter
     nah = np.exp(-((d / 5.0) ** 2))
     y = y * (1 - 0.35 * nah) - 0.5 * nah + 0.07 * r1(1 / 1.4, 3, 4) * (1 - 0.6 * nah)
     rand = np.clip((r - 58) / 60, 0, 1)

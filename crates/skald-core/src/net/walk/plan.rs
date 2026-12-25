@@ -1,5 +1,3 @@
-//! Welche Eingaben in einem Bild an der Reihe sind: beim Server die der Gäste, überall die der Leute vor diesem
-//! Bildschirm, und beim Mitspieler zuerst alles noch einmal, was der Server anders gerechnet hat.
 use super::{
     super::{
         Net, Role,
@@ -12,7 +10,6 @@ use super::{
 use crate::world::World;
 use skald_net::{bits::Reader, share::Press};
 
-/// Ohne Antwort vom Server sammelt sich nichts ohne Ende an
 const OPEN: usize = 240;
 
 impl Net {
@@ -23,7 +20,6 @@ impl Net {
             self.plan_guests(w);
         }
         let all = self.locals();
-        // Mehrere vor einem Schirm: Jeder hat sein Gerät für sich
         w.desk.apart |= all.len() > 1 && all.iter().any(|(_, h)| h.device.is_some());
         for (k, hands) in all {
             self.plan_local(w, k, hands);
@@ -51,7 +47,6 @@ impl Net {
             if seat.queue.idle < 0.3 {
                 w.hold(ent);
             } else {
-                // Seit einer Weile nichts gehört: Er steht mit leeren Händen da, aber er fällt weiter
                 let dt = Press::units(w.dt);
                 let press = Press { dt, look: [0; 2], mv: [0; 2], down: 0, pull: [0; 4], wheel: 0, ..seat.queue.done };
                 let dt = press.secs();
@@ -59,7 +54,6 @@ impl Net {
             }
         }
     }
-    /// Einer vor diesem Bildschirm
     fn plan_local(&mut self, w: &mut World, k: usize, hands: Hands) {
         let ease = (-10.0 * w.dt).exp();
         let settled = if self.leads() { None } else { self.settle(w, k) };
@@ -99,7 +93,6 @@ impl Net {
             None => self.players[k].iter_mut().for_each(|q| q.turn(p)),
         }
     }
-    /// Stimmt die eigene Figur noch mit dem Server überein? Sonst: welche Eingaben sie neu gehen muss
     fn settle(&mut self, w: &mut World, k: usize) -> Option<(Vec<Press>, Settled)> {
         let figure = self.players.get(k)?.as_ref()?.figure;
         let own = own_of(&mut self.role, &mut self.mates, self.me, k)?;
@@ -112,13 +105,11 @@ impl Net {
             while own.open.front().is_some_and(|o| o.n <= n) {
                 own.open.pop_front();
             }
-            // Beim Server fährt es gerade niemand nach Eingaben
             own.turn_to(w, None);
             return None;
         }
         let ent = figure?;
         let pin = Pin::read(&mut r, &self.stage, ent).ok()?;
-        // Ohne `net.move` weiß hier niemand, wohin es lenkt: Dann zeigt es, was der Server sagt
         if pin.needs_script() && !self.moves {
             return None;
         }

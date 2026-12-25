@@ -37,12 +37,9 @@ typealias PagesView = Pages*;
 [ForceInline] PagesView pages(Scene f) { return f.pages; }
 #endif
 
-/// Bis zu dieser Entfernung löst sich so ein Ding in der Bildmitte auf, 0 = nie
 float seen_through(Scene f, uint flags) {
     return (flags & I_WIND) != 0 ? max(f.see_through, f.see_plants) : f.see_through;
 }
-/// Meter je Bildpunkt in einem Meter Abstand, zwischen Render- und Ausgabeauflösung
 float pixel_size(Scene f) { return 1 / (f.lod_px * f.lod); }
-/// Wird an dieser Stelle gespart? Eines der Bits über Frame, ausgeschaltet von `skald perf savings`
 bool saves(Scene f, uint what) { return (f.tests & what) == 0; }
 bool saves(Scene f, uint2 what) { return (f.tests_b & what.y) == 0; }

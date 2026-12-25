@@ -1,5 +1,3 @@
-//! Gesichter: Ausdrücke, Blick, Lippen und Eigenleben mischen sich zu Reglern, die Formziele und Augen bewegen.
-//! Läuft nach der Haltung des Körpers und legt sich darüber. Zufall kommt aus einer eigenen Quelle je Gesicht.
 mod controls;
 mod desc;
 mod gaze;
@@ -21,7 +19,6 @@ use life::Life;
 use std::sync::Arc;
 use sum::Sum;
 
-/// Werte der Haut neben den Formen
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Skin {
     pub wet: f32,
@@ -35,38 +32,28 @@ impl Default for Skin {
     }
 }
 
-/// Ein laufender Ausdruck
 #[derive(Clone, Debug)]
 struct Mood {
     name: String,
     now: f32,
-    /// `now`, nur weicher
     seen: f32,
     goal: f32,
-    /// Änderung je Sekunde
     rate: f32,
 }
 
-/// Was der Körper dem Gesicht sagt
 pub struct See {
     pub dt: f32,
-    /// Lage des Kopfes in der Welt
     pub head: (Quat, Vec3),
-    /// Mitte beider Augen in der Welt
     pub eyes: [Vec3; 2],
-    /// Richtung des Körpers
     pub body: Quat,
-    /// Worauf die Figur blickt
     pub target: Option<Vec3>,
 }
 
 #[derive(Clone)]
 pub struct Face {
     pub kind: Arc<FaceKind>,
-    /// Knochen der Augen
     pub bones: [Option<usize>; 2],
     moods: Vec<Mood>,
-    /// Was ein Skript unmittelbar einstellt: Ziel und jetziger Wert je Regler
     own: Vec<(f32, f32)>,
     v: Vec<f32>,
     pub morphs: Vec<f32>,
@@ -77,13 +64,10 @@ pub struct Face {
     gaze: Gaze,
     life: Life,
     rng: Rng,
-    /// Drehung der Augen gegen den Kopf
     pub eyes: [Quat; 2],
-    /// Zusätzliche Haltung des Kopfes: Nicken, Neigen, Atmen
     pub head: Quat,
 }
 
-/// Anteil, um den man sich in `dt` seinem Ziel nähert
 fn near(rate: f32, dt: f32) -> f32 {
     1.0 - (-rate * dt).exp()
 }
@@ -92,19 +76,16 @@ fn degrees(a: [f32; 3]) -> Quat {
 }
 
 impl Face {
-    /// Gleiche Figur in gleicher Szene, gleiches Blinzeln
     pub fn seed(&mut self, seed: u64) {
         self.rng = Rng(seed.wrapping_mul(0x9e37_79b9_7f4a_7c15) ^ 0x6765_7369_6368_7400);
         (self.gaze, self.life) = (Gaze::new(&mut self.rng), Life::new(&self.kind.desc.life, &mut self.rng));
     }
-    /// Die Datei hat sich geändert. Was gerade läuft, läuft weiter, soweit es das noch gibt.
     pub fn renew(&mut self, kind: Arc<FaceKind>) {
         self.own.resize(kind.controls.len(), (0.0, 0.0));
         self.v.resize(kind.controls.len(), 0.0);
         self.moods.retain(|m| kind.expressions.contains_key(&m.name));
         self.kind = kind;
     }
-    /// `bone`: Nummer eines Knochens nach seinem Namen
     pub fn new(kind: Arc<FaceKind>, bone: impl Fn(&str) -> Option<usize>) -> Self {
         let n = kind.controls.len();
         let mut rng = Rng(0);
@@ -126,7 +107,6 @@ impl Face {
             kind,
         }
     }
-    /// Ausdruck mit Stärke und Überblendzeit. Mehrere bestehen nebeneinander, Stärke 0 beendet einen.
     pub fn express(&mut self, name: &str, strength: f32, fade: f32) -> Result<()> {
         ensure!(
             self.kind.expressions.contains_key(name),
@@ -147,13 +127,11 @@ impl Face {
         }
         Ok(())
     }
-    /// Alle Ausdrücke ausblenden
     pub fn relax(&mut self, fade: f32) {
         for m in &mut self.moods {
             (m.goal, m.rate) = (0.0, m.now.abs() / fade.max(1.0 / 60.0));
         }
     }
-    /// Regler, FACS-Einheit oder `wet`, `tears`, `flush`, `pupil` unmittelbar einstellen
     pub fn set(&mut self, name: &str, value: f32) -> Result<()> {
         ensure!(value.is_finite(), "{name} needs a number");
         match name {
@@ -169,7 +147,6 @@ impl Face {
         }
         Ok(())
     }
-    /// Jetziger Wert eines Reglers
     pub fn get(&self, name: &str) -> Result<f32> {
         Ok(match name {
             "wet" => self.skin.wet,
@@ -180,7 +157,6 @@ impl Face {
                 let c = &self.kind.controls;
                 let mean = |m: &[(usize, f32)]| m.iter().map(|m| self.v[m.0]).sum::<f32>() / m.len().max(1) as f32;
                 let m = c.find(name)?;
-                // Netze dürfen halbieren, was ARKit nur im Ganzen kennt: beides wirkt zusammen
                 let halves = c.pair(name).filter(|p| m.iter().all(|m| !p.contains(&m.0)));
                 mean(&m) + halves.map_or(0.0, |p| mean(&p.map(|i| (i, 1.0))))
             }
@@ -214,13 +190,11 @@ impl Face {
         }
         self.tone(&sum, dt);
     }
-    /// Ausdrücke weiterblenden und auf die Regler legen
     fn mix_moods(&mut self, kind: &FaceKind, dt: f32, talk: f32, sum: &mut Sum) {
         self.v.fill(0.0);
         for m in &mut self.moods {
             let d = m.goal - m.now;
             m.now += d.clamp(-m.rate * dt, m.rate * dt);
-            // Zweite Stufe rundet Anfang und Ende der Blende
             m.seen += (m.now - m.seen) * near(16.0, dt);
             let w = m.seen;
             let e = &kind.expressions[&m.name];
@@ -230,7 +204,6 @@ impl Face {
         }
         self.moods.retain(|m| m.goal != 0.0 || m.seen.abs() > 1e-4);
     }
-    /// Lippen und Kiefer. Ein Ausdruck gibt den Mund frei, solange die Figur spricht.
     fn speak(&mut self, kind: &FaceKind, said: &talk::Said) {
         if said.on <= 0.0 {
             return;
@@ -248,7 +221,6 @@ impl Face {
             kind.controls.pair(n).iter().flatten().for_each(|i| self.v[*i] += up * w);
         }
     }
-    /// Lidschlag, Lider zum Blick, Atem und winzige Bewegungen
     fn alive(&mut self, kind: &FaceKind, l: &life::Now, g: &gaze::Now) {
         let c = &kind.controls;
         let mut put = |n: &str, side: usize, w: f32, max: bool| {
@@ -258,13 +230,11 @@ impl Face {
             }
         };
         for (k, [right, up]) in g.look.into_iter().enumerate() {
-            // Nach innen heißt für das linke Auge nach rechts
             let inward = if k == 0 { right } else { -right };
             put("eyeLookIn", k, inward.max(0.0), false);
             put("eyeLookOut", k, (-inward).max(0.0), false);
             put("eyeLookUp", k, up.max(0.0), false);
             put("eyeLookDown", k, (-up).max(0.0), false);
-            // Gesenkte Lider haben weniger Weg, sonst schiebt sich das obere über das untere
             put("eyeBlink", k, l.lid * (1.0 - 0.3 * (-up).max(0.0)), true);
             put("eyeSquint", k, l.lid * 0.12 + l.brow[k] * 0.05, false);
             put("browDown", k, l.brow[k].max(0.0) * 0.06, false);
@@ -276,7 +246,6 @@ impl Face {
         put("jawOpen", 0, l.breath.abs() * 0.008, false);
         put("browInnerUp", 0, l.brow[2].max(0.0) * 0.05, false);
     }
-    /// Farbe und Nässe gehen langsam
     fn tone(&mut self, sum: &Sum, dt: f32) {
         let (w, s) = (self.want, &mut self.skin);
         let go = |a: &mut f32, b: f32, rate: f32| *a += (b - *a).clamp(-rate * dt, rate * dt);

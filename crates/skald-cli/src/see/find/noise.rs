@@ -1,4 +1,3 @@
-//! Unruhe in einem Bild, in dem sich nichts bewegt: Rauschen und Flackern, Feld für Feld.
 use super::{Finding, Ground};
 use crate::{
     engine::{Engine, Eye, Img},
@@ -9,25 +8,20 @@ use crate::{
 };
 use anyhow::Result;
 
-/// So viele Bilder werden verglichen
 const FRAMES: usize = 8;
 const CELL: u32 = 16;
-/// Anteil des Bildes, ab dem ein unruhiger Fleck stört
 const LEAST: f32 = 0.002;
 
-/// Zusammenhängende Felder: Anzahl und Rechteck in Feldern
 pub struct Region {
     pub n: u32,
     pub rect: [u32; 4],
 }
 impl Region {
-    /// Rechteck in Bildpunkten, wenn ein Feld `cell` Punkte breit ist
     pub fn pixels(&self, cell: u32, s: &Scan) -> [u32; 4] {
         let [a, b, c, d] = self.rect;
         [a * cell, b * cell, ((c + 1) * cell).min(s.seen.w) - 1, ((d + 1) * cell).min(s.seen.h) - 1]
     }
 }
-/// Größte zuerst
 pub fn regions(on: &[bool], w: u32) -> Vec<Region> {
     let (mut left, mut out) = (on.to_vec(), vec![]);
     let h = on.len() as u32 / w;
@@ -59,7 +53,6 @@ pub fn regions(on: &[bool], w: u32) -> Vec<Region> {
     out
 }
 
-/// Bilder desselben Moments nacheinander, nachdem `Scan` ihn hat zur Ruhe kommen lassen
 pub fn frames(e: &mut Engine, eye: &Eye) -> Result<Vec<Img>> {
     bare(e, |e| (0..FRAMES).map(|_| e.settle(eye, 1, false)).collect())
 }
@@ -70,7 +63,6 @@ pub fn noise(g: &Ground, s: &Scan, frames: &[Img]) -> Vec<Finding> {
         color::lab([0, 1, 2].map(|c| color::linear(p[c] as f32 / 255.0)))[0]
     };
     let [w, h] = [first.w.div_ceil(CELL), first.h.div_ceil(CELL)];
-    // Je Feld: mittlere Schwankung und größter Sprung des ganzen Feldes von Bild zu Bild
     let mut rough = vec![0.0f32; (w * h) as usize];
     let mut jump = vec![0.0f32; (w * h) as usize];
     for c in 0..(w * h) as usize {
@@ -114,7 +106,6 @@ pub fn noise(g: &Ground, s: &Scan, frames: &[Img]) -> Vec<Finding> {
             let share = r.n as f32 / on.len() as f32 * 100.0;
             let text = format!("{share:.1} % of the picture {word} although nothing moves");
             let rect = to_seen(r.rect, first, s);
-            // Wem gehört die Mitte?
             let (sx, sy) = (x.min(first.w - 1) * s.seen.w / first.w, y.min(first.h - 1) * s.seen.h / first.h);
             let f = match g.w.get(s.owner_at(sx, sy)) {
                 Some(e) => Finding::new(kind, e, peak, most, text),

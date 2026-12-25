@@ -1,12 +1,9 @@
-"""Pferd, Wagen und Fuhrmann als Posen."""
-
 import numpy as np
 from figur import Pose, dreh_x, figur, schlauch
 from form import Form
 
 
 def pferd(f, phase):
-    """Zugpferd, Schulter 1,45 m, Kopf nach −z"""
     w = 2 * np.pi * phase
     auf = 0.02 * np.sin(2 * w)
     Y = 1.12 + auf
@@ -112,7 +109,6 @@ def rad(f, x, z, r, phase, speichen=10):
 
 
 def fuhrwerk(phase, voll):
-    """5,4 m lang, Mitte in der Mitte. Eine Phase = 1,8 m"""
     f = Form(4)
     alt = f.stelle(0, 0, -1.55)
     pferd(f, phase)
@@ -130,7 +126,6 @@ def fuhrwerk(phase, voll):
     for z in (0.42, 2.68):
         f.kasten("bretter", (0, 1.05, z), (0.7, 0.2, 0.03))
     f.kasten("balken", (0, 0.55, 1.5), (0.95, 0.05, 0.05))
-    # Kutscher sitzt vorn
     if voll:
         r = np.random.default_rng(3)
         for i in range(9):
@@ -157,7 +152,6 @@ def fuhrwerk(phase, voll):
             f.lage = alt
     alt = f.stelle(0, 0.62, 0.45)
     p = Pose(None)
-    # Sitzend: Beine nach vorn
     p.bein = [
         (h, h + [0, -0.05, -0.42], h + [0, -0.42, -0.5], h + [0, -0.47, -0.66], h + [0, -0.48, -0.46])
         for h, *_ in p.bein

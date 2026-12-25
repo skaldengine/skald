@@ -1,4 +1,3 @@
-//! Tiefenpyramide: je Stufe die fernste Tiefe. Damit lässt sich Verdecktes mit einem Blick erkennen.
 use super::Ctx;
 use bytemuck::{Pod, Zeroable};
 use skald_gpu::{Cmd, Pipe, Pipelines};

@@ -1,8 +1,3 @@
-"""Rennstrecke im Vorgebirge: Streckendatei, Gelände und Berge.
-1. python strecke.py grund      tracks/fahrzeug_ring.toml und Gelände ohne Straße -> tests/lab/fahrzeug_grund.hgt
-2. skald --game lab track heights fahrzeug_ring --from fahrzeug_grund.hgt --to fahrzeug.hgt
-3. python strecke.py netze      Modelle fahrzeug_{wiese,hang,berge2} aus tests/lab/fahrzeug.hgt"""
-
 import os, struct, sys
 
 import numpy as np
@@ -19,7 +14,6 @@ from skraw import write
 
 GAME = os.path.join(ROOT, "tests", "lab")
 HALF, STEP = 900.0, 1.5
-# x z y Breite Neigung. Gegen den Uhrzeigersinn beginnt es nach Norden (-z), rechts herum
 POINTS = """
 0 330 1.0 13 0
 0 220 0.6 13 0
@@ -65,7 +59,6 @@ P = np.array([[float(v) for v in l.split()] for l in POINTS.splitlines()])
 
 
 def line(n=24):
-    """Dichte Punkte der Mittellinie, genau genug für das Gelände"""
     q = np.r_[P[-1:], P, P[:2]]
     t = np.linspace(0, 1, n, endpoint=False)[:, None]
     out = []
@@ -78,14 +71,12 @@ LINE = line()
 
 
 def far(x, z):
-    """Abstand zur Straße und ihre Höhe, über die nächsten Stücke gemittelt"""
     d, i = cKDTree(LINE[:, :2]).query(np.stack([np.ravel(x), np.ravel(z)], 1), k=24)
     w = 1 / (d + 4) ** 2
     return d[:, 0].reshape(np.shape(x)), ((LINE[i, 2] * w).sum(1) / w.sum(1)).reshape(np.shape(x))
 
 
 def ground(x, z):
-    """Wiesenhügel, die zur Straße hin flach werden, am Rand steigt das Land zu den Bergen"""
     d, road = far(x, z)
     free = ss(14, 130, d)
     y = road + free * (15 * fbm(x * 0.0042 + 1.7, z * 0.0042 + 9, 5) + 3.0 * fbm(x * 0.017, z * 0.017 + 4, 4))
@@ -223,7 +214,6 @@ kind = "tyres"
 
 def grund():
     a = np.arange(int(2 * HALF / STEP) + 1) * STEP - HALF
-    # Die Strecke liegt um den Ursprung verschoben, damit die Karte sie ganz fasst
     X, Z = np.meshgrid(a, a, indexing="ij")
     y = ground(X + SHIFT[0], Z + SHIFT[1])
     save(os.path.join(GAME, "fahrzeug_grund.hgt"), y)
@@ -256,11 +246,9 @@ def netze():
 
 
 def rand():
-    """Alles jenseits der Karte"""
     S = 48.0
 
     def land(x, z):
-        """Dasselbe Hügelland über den Rand der Karte hinaus. Die Höhe der Straße zählt dort immer weniger"""
         x, z = x + SHIFT[0], z + SHIFT[1]
         edge = np.maximum(np.abs(x - SHIFT[0]), np.abs(z - SHIFT[1]))
         return ground(x, z) + (9 - far(x, z)[1]) * ss(HALF - 36, HALF + 700, edge)

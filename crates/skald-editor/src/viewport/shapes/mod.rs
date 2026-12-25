@@ -1,4 +1,3 @@
-//! Umrisse dessen, was Zahlen im Text bedeuten: Reichweite eines Lichts, Kasten einer Wand, Rand einer Zone.
 mod yard;
 
 use super::{Proj, flat};
@@ -24,7 +23,6 @@ impl Wire<'_> {
             self.g.line_segment(l, self.stroke);
         }
     }
-    /// Linienzug, der hinter der Kamera abreißt
     pub fn path(&self, pts: impl IntoIterator<Item = Vec3>) {
         let mut run = vec![];
         for p in pts {
@@ -35,7 +33,6 @@ impl Wire<'_> {
         }
         self.g.add(Shape::line(run, self.stroke));
     }
-    /// Kreis, von `u` und `v` aufgespannt
     pub fn circle(&self, m: Vec3, u: Vec3, v: Vec3) {
         const N: usize = 72;
         self.path((0..=N).map(|i| {
@@ -50,7 +47,6 @@ impl Wire<'_> {
         self.circle(m, v, w);
         self.circle(m, w, u);
     }
-    /// Einheitswürfel von −1 bis 1
     pub fn cube(&self, x: Mat4) {
         let c = |i: usize| {
             let s = |b: usize| if i >> b & 1 == 1 { 1.0 } else { -1.0 };
@@ -83,7 +79,6 @@ impl Wire<'_> {
     }
 }
 
-/// Alles zur Auswahl
 pub fn draw(g: &Painter, cx: &Cx, p: &Proj) {
     if let (Some(h), Some(l), true) = (cx.ed.select.hover, &cx.live, cx.ed.look.flat) {
         let (w, p) = (l.game.world.borrow(), &cx.ed.look.world());
@@ -141,7 +136,6 @@ fn one(g: &Painter, cx: &Cx, p: &Proj, i: Item) {
         Kind::Thing(ThingKind::Entity | ThingKind::Place) => {
             if docs.p.get(i.thing, "light").is_some() {
                 let at = match (w.is_flat(), docs.p.get(i.thing, "light.pos")) {
-                    // Hier sind zwei Zahlen rechts und oben, nicht rechts und vorn
                     (true, Some(v)) => {
                         let n = |i: usize| v.get(i).and_then(|v| v.as_f64()).unwrap_or(0.0) as f32;
                         Vec3::new(n(0), n(1), 0.0) * pose.scale
@@ -150,7 +144,6 @@ fn one(g: &Painter, cx: &Cx, p: &Proj, i: Item) {
                 };
                 lamp(pose.pos + pose.rot * at, "light.range");
             }
-            // Bilder und Körper stehen in der Welt
             let p = &cx.ed.look.world();
             let line = |c: Color32| Wire { g, p, stroke: Stroke::new(1.3, c) };
             for e in docs.map.ids(i).iter().take(200).filter_map(|id| w.get(*id)) {
@@ -164,7 +157,6 @@ fn one(g: &Painter, cx: &Cx, p: &Proj, i: Item) {
         _ => {}
     }
 }
-/// Festkörper, wie die Physik ihn sieht
 fn solid(w: &Wire, d: &skald_core::scene::ColliderDesc, e: &skald_core::world::Entity) {
     let x = Mat4::from_rotation_translation(e.rot, e.pos + e.rot * (d.offset * e.scale));
     let s = |i: usize| d.size.get(i).copied().unwrap_or(0.5);

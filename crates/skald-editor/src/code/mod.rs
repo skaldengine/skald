@@ -1,5 +1,3 @@
-//! Skripte lesen und kleine Änderungen machen: links alle, rechts der Text mit Zeilennummern, Farben und Fehlern.
-//! Geschrieben wird in dasselbe Projekt wie alles andere, also mit Rückgängig und Speichern.
 mod errors;
 mod ink;
 mod place;
@@ -46,15 +44,11 @@ const PART: &str = "-- {name}: write parts.{name} = {} at a thing in a scene, an
 
 #[derive(Default)]
 pub struct Code {
-    /// `scripts/boss.luau`, leer: keines
     pub file: String,
-    /// Diese Zeile soll gleich zu sehen sein, ab 1
     line: Option<u32>,
-    /// Seit wann der Text einer Datei so ist. Ältere Fehler gelten nicht mehr
     since: HashMap<String, SystemTime>,
 }
 impl Code {
-    /// Die Datei heißt jetzt anders
     pub fn renamed(&mut self, from: &str, to: &str) {
         if self.file == from {
             self.file = to.into();
@@ -65,7 +59,6 @@ impl Code {
     }
 }
 impl Editor {
-    /// Ein Skript des Spiels zeigen, auf Wunsch an dieser Zeile. `false`: Das ist keines
     pub fn open_script(&mut self, file: &str, line: Option<u32>) -> bool {
         if !file.ends_with(".luau") || !self.docs.p.has(file) {
             return false;
@@ -79,7 +72,6 @@ impl Editor {
         self.show.push("scripts".into());
         true
     }
-    /// Beim Spielen: Was `require` holt, liest das Spiel von der Platte. Nur das Skript der Szene bekommt es von hier
     pub fn warn_unsaved_scripts(&mut self) {
         let own = format!("scripts/{}.luau", self.docs.scene);
         let mut all = self.docs.p.unsaved_files();
@@ -123,7 +115,6 @@ impl Panel for Scripts {
     }
     fn ui(&mut self, ui: &mut Ui, cx: &mut Cx) {
         let all = ui.available_rect_before_wrap();
-        // Schmal: Die Liste wird zu einer Auswahl darüber
         let side = if all.width() > 560.0 { (all.width() * 0.2).clamp(170.0, 260.0) } else { 0.0 };
         let (left, right) = all.split_left_right_at_x(all.left() + side);
         self.shelf.scan(cx);

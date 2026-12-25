@@ -1,9 +1,7 @@
-//! Farbtabellen im Format `.cube`, wie sie Resolve, Photoshop und viele andere schreiben.
 use super::{Format, Texture, volume};
 use anyhow::{Context, Result, bail, ensure};
 use half::f16;
 
-/// 3D-Tabelle mit 2 bis 65 Stufen je Kanal
 pub fn parse_cube(text: &str) -> Result<Texture> {
     let (mut n, mut lo, mut hi) = (0usize, [0.0f32; 3], [1.0f32; 3]);
     let mut rows: Vec<[f32; 3]> = vec![];

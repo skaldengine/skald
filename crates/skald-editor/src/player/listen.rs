@@ -1,8 +1,6 @@
-//! Auf eine Taste warten. Die Namen sind die der Engine, sie nennen den Ort auf der Tastatur.
 use egui::{Context, Event, Key, PointerButton};
 use skald_core::input::{Device, button};
 
-/// Welche Stelle neu belegt wird. Hinter der letzten kommt eine dazu
 #[derive(Clone, PartialEq, Debug)]
 pub struct Listen {
     pub action: String,
@@ -11,10 +9,8 @@ pub struct Listen {
 }
 pub enum Heard {
     Key(String),
-    /// Escape: alles bleibt, wie es war
     Nothing,
 }
-/// Nächste Taste oder Maustaste. Klicks zählen nur, wenn der Zeiger im Feld ist: `inside`
 pub fn heard(ctx: &Context, inside: bool) -> Option<Heard> {
     ctx.input_mut(|i| {
         let k = i.events.iter().position(|e| match e {
@@ -41,7 +37,6 @@ fn mouse(b: PointerButton) -> &'static str {
         PointerButton::Extra2 => "MouseForward",
     }
 }
-/// `None`: Diese Taste kennt die Engine nicht
 fn name(k: Key) -> Option<String> {
     let t = format!("{k:?}");
     let n = match &t[..] {
@@ -55,7 +50,6 @@ fn name(k: Key) -> Option<String> {
     };
     button::check(Device::Keys, &n).ok().map(|_| n)
 }
-/// Alles, was sich belegen lässt
 pub fn all(d: Device) -> Vec<String> {
     if d == Device::Pad {
         return button::pad();

@@ -1,5 +1,3 @@
-//! Was mehrmals in der Datei steht, wird ein Modell mit vielen Plätzen. Eine Lage aus der Datei besteht dafür aus zwei
-//! Teilen: Was sich mit Ort, Drehung und Größe sagen lässt, steht in der Szene, der Rest steckt im Modell.
 use super::{moves::Moves, text::even};
 use crate::import::{
     convert::has_faces,
@@ -14,49 +12,33 @@ use std::{
     f32::consts::{FRAC_PI_2, PI},
 };
 
-/// So viele Dinge und so viele Modelle nimmt der Import in eine Szene
 const THINGS: usize = 200_000;
 const MODELS: usize = 5000;
-/// So viele Formen desselben Netzes werden verglichen, bevor es ein eigenes Modell gibt
 const LOOK: usize = 64;
-/// Weiter weg steht nichts
 const FAR: f32 = 1e6;
-/// Achsen eines Netzes, die oben sein können, die üblichen zuerst
 const UP: [Vec3; 6] = [Vec3::Y, Vec3::Z, Vec3::NEG_Z, Vec3::X, Vec3::NEG_X, Vec3::NEG_Y];
 
-/// Platz eines Dings
 #[derive(Clone, Copy, Debug)]
 pub struct Row {
     pub pos: Vec3,
     pub turn: Quat,
     pub scale: Vec3,
 }
-/// Wie ein Platz zu einem Knoten gehört, der sich bewegt
 #[derive(Clone, Copy)]
 pub struct Moved {
     pub node: usize,
-    /// Vom Knoten zum Netz, in den Achsen von Skald
     pub by: Mat4,
-    /// Lage, zu der der Platz gehört
     pub rest: Mat4,
 }
-/// Ein Modell und wo es überall steht
 pub struct Group {
-    /// Knoten, dessen Netz es ist
     pub node: usize,
-    /// Vom Netz, schon in den Achsen von Skald, zum Modell
     pub form: Mat4,
     back: Mat4,
     pub rows: Vec<Row>,
-    /// Je Platz sein Knoten
     pub nodes: Vec<usize>,
-    /// Je Platz, ob sich da etwas bewegt
     pub moved: Vec<Option<Moved>>,
-    /// Unsichtbar, nur zum Dagegenstoßen
     pub solid: bool,
-    /// Die Datei hat dafür einen eigenen Körper
     pub covered: bool,
-    /// Hat eine Haut: Es bleibt in seiner Haltung und steht nur einmal da
     pub posed: bool,
 }
 
@@ -121,7 +103,6 @@ pub fn collect(
         let solid = file.roles[k] == Role::Solid;
         let same = known.entry((mesh(k), solid)).or_default();
         let near = same.iter().rev().take(LOOK).find_map(|g| Some((*g, row(&m, &out[*g].back)?)));
-        // Ein Skript kennt nur eine Größe für alle Richtungen
         let near = near.filter(|(_, r)| moved.is_none() || even(r.scale));
         let at = match near {
             Some((g, r)) => {
@@ -144,16 +125,13 @@ pub fn collect(
         };
         out[at].covered |= own.contains(&k);
     }
-    // Körper zuletzt: Sie borgen sich ein Material von dem, was man sieht
     out.sort_by_key(|g| g.solid);
     Ok(out)
 }
-/// Auf nichts zusammengedrückt: So verstecken manche Programme etwas
 pub fn flat(m: &Mat4) -> bool {
     let size = m.x_axis.length() * m.y_axis.length() * m.z_axis.length();
     m.determinant().abs() <= 1e-9 * size
 }
-/// Welche Achse je Netz meistens nach oben zeigt, als Stelle in `UP`
 fn upright(spots: impl Iterator<Item = (usize, Mat4)>) -> HashMap<usize, usize> {
     let mut votes: HashMap<usize, [usize; 6]> = HashMap::new();
     for (mesh, m) in spots {
@@ -165,7 +143,6 @@ fn upright(spots: impl Iterator<Item = (usize, Mat4)>) -> HashMap<usize, usize> 
     let most = |v: [usize; 6]| (0..6).max_by_key(|k| (v[*k], Reverse(*k))).unwrap_or(0);
     votes.into_iter().map(|(m, v)| (m, most(v))).collect()
 }
-/// Drehung, die eine Achse aus `UP` nach oben bringt
 fn raise(axis: usize) -> Quat {
     match axis {
         1 => Quat::from_rotation_x(-FRAC_PI_2),
@@ -176,7 +153,6 @@ fn raise(axis: usize) -> Quat {
         _ => Quat::IDENTITY,
     }
 }
-/// Was im Modell steckt: seine Größe und dass es aufrecht steht, bei Verzerrtem und Gespiegeltem alles
 fn form(m: &Mat4, up: usize) -> Mat4 {
     match apart(m) {
         Some((scale, _)) => Mat4::from_quat(raise(up)) * Mat4::from_scale(scale),
@@ -186,12 +162,10 @@ fn form(m: &Mat4, up: usize) -> Mat4 {
 fn linear(m: &Mat4) -> Mat4 {
     Mat4 { w_axis: Vec4::W, ..*m }
 }
-/// Platz eines Dings, wenn das Modell schon die Form hat, die `back` zurücknimmt
 fn row(m: &Mat4, back: &Mat4) -> Option<Row> {
     let (scale, turn) = apart(&(linear(m) * *back))?;
     Some(Row { pos: m.w_axis.truncate(), turn, scale })
 }
-/// Größe und Drehung. Nichts, wenn es verzerrt oder gespiegelt ist
 fn apart(m: &Mat4) -> Option<(Vec3, Quat)> {
     let m = linear(m);
     if m.determinant() <= 0.0 {
@@ -240,7 +214,6 @@ mod tests {
             let f = form(&m, 0);
             let r = row(&m, &f.inverse()).unwrap();
             assert!(back(&f, &r).abs_diff_eq(m, 1e-4));
-            // Dasselbe noch einmal, nur gedreht, braucht kein zweites Modell
             assert!(row(&(Mat4::from_rotation_y(1.0) * m), &f.inverse()).is_some());
         }
     }

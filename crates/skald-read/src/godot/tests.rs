@@ -3,7 +3,6 @@ use glam::Vec3;
 use image::{Rgba, RgbaImage};
 use std::path::{Path, PathBuf};
 
-/// Ein kleines Projekt auf der Platte
 struct Game(PathBuf);
 impl Game {
     fn new(name: &str, files: &[(&str, &str)]) -> Self {

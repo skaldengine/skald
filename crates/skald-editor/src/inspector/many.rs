@@ -1,13 +1,9 @@
-//! Tausende Dinge auf einmal ausgewählt: Was die Felder über alle wissen wollen, wird nur nach einer Änderung neu
-//! gelesen, nicht in jedem Bild.
 use egui::{Context, Id};
 use skald_edit::{Item, Project};
 use std::sync::Arc;
 
-/// Darunter ist Lesen billiger als Nachsehen
 const FEW: usize = 200;
 
-/// `what`: wozu und welches Feld. In einem offenen Vorgang ändert sich der Text in jedem Bild, da wird immer gelesen
 pub fn once<T: Send + Sync + 'static>(
     ctx: &Context,
     p: &Project,
@@ -28,7 +24,6 @@ pub fn once<T: Send + Sync + 'static>(
     ctx.data_mut(|d| d.insert_temp(id, (now, v.clone())));
     v
 }
-/// Eine Zahl für diese Auswahl in dieser Reihenfolge
 fn sum(items: &[Item]) -> u64 {
     items.iter().fold(0xcbf2_9ce4_8422_2325, |h, i| {
         let row = i.row.map_or(u32::MAX, |r| r.0) as u64;

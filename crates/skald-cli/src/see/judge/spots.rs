@@ -1,23 +1,15 @@
-//! Zusammenhängende Stellen finden, an denen sich zwei Bilder unterscheiden.
 use super::{CELL, Cause, SEEN};
 
-/// So viele Stellen nennt ein Bericht
 const MOST: usize = 3;
 
 pub struct Spot {
-    /// Links, oben, Breite, Höhe in Bildpunkten
     pub rect: [u32; 4],
-    /// Lage in Worten
     pub at: String,
-    /// Mittlerer FLIP-Wert der auffälligen Felder
     pub flip: f32,
-    /// Anteil am Bild
     pub share: f32,
     pub cause: Cause,
 }
-/// `cells`: mittlerer FLIP-Wert je Feld, `w`: Felder je Zeile, `size`: Bild in Punkten
 pub fn find(cells: &[f32], w: usize, size: [u32; 2]) -> Vec<Spot> {
-    // Hat sich fast alles etwas geändert, zählt, was darüber hinausragt: eine verschobene Kiste in neuem Licht
     let mut sorted = cells.to_vec();
     sorted.sort_by(f32::total_cmp);
     let common = sorted.get(cells.len() / 2).map_or(0.0, |m| m * 1.6);
@@ -34,7 +26,6 @@ pub fn find(cells: &[f32], w: usize, size: [u32; 2]) -> Vec<Spot> {
     all.truncate(MOST);
     all.into_iter().map(|(sum, g)| spot(sum, &g, w, cells.len(), size)).collect()
 }
-/// Alles, was mit `i` zusammenhängt. Eine Lücke von einem Feld trennt nicht.
 fn grow(left: &mut [bool], i: usize, w: usize) -> Vec<usize> {
     let h = left.len() / w;
     let (mut open, mut out) = (vec![i], vec![]);
@@ -69,7 +60,6 @@ fn spot(sum: f32, g: &[usize], w: usize, n: usize, size: [u32; 2]) -> Spot {
         cause: Cause::Content,
     }
 }
-/// Stelle im Bild in Worten, `x` und `y` von 0 bis 1
 pub fn place(x: f32, y: f32) -> String {
     let pick = |v: f32, n: [&'static str; 3]| n[((v * 3.0) as usize).min(2)];
     match (pick(x, ["left", "middle", "right"]), pick(y, ["top", "middle", "bottom"])) {

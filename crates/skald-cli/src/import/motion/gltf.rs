@@ -1,4 +1,3 @@
-//! Animationen aus glTF als Aufnahme eines Skeletts: die Lage aller Knoten in festem Takt.
 use super::{
     super::{
         curve::{Poses, curves, rest},
@@ -35,7 +34,6 @@ pub fn read(d: &Doc, clip: usize) -> Result<Source> {
         frames: (0..n).map(&mut frame).collect(),
     };
     s.rest = bind(d, &nodes)?;
-    // Was VRM über die Knochen weiß, zählt mehr als ihr Name
     let known = slots(&s.names);
     for (slot, index, name) in vrm::bones(d) {
         if let Some(i) = nodes.iter().position(|n| n.index == index).filter(|i| known[*i] != Some(slot)) {
@@ -49,7 +47,6 @@ fn part(m: &Mat4) -> Place {
     let (_, r, t) = m.to_scale_rotation_translation();
     (r.normalize(), t)
 }
-/// Bindung aus den Häuten, sonst die Lage der Knoten in der Datei
 fn bind(d: &Doc, nodes: &[Node]) -> Result<Vec<Place>> {
     let mut out: Vec<Place> = nodes.iter().map(|n| part(&n.global)).collect();
     let at: HashMap<usize, usize> = nodes.iter().enumerate().map(|(i, n)| (n.index, i)).collect();

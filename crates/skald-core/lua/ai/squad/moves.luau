@@ -1,16 +1,10 @@
--- Einer läuft, die anderen schießen: Wer an der Reihe ist, bittet um Deckung, läuft an seinen neuen Platz und meldet
--- sich dort. Danach kommt der Nächste dran. Wer wann läuft, bestimmt `skald/ai/squad/roles`. Wer gerade läuft, hat
--- `me.moving`.
 local squad = require("skald/ai/squad")
 local team = require("skald/ai/team")
 local M = {}
 
--- Weiter als so läuft niemand auf einmal
 local LEAP = 12
--- So viel näher muss der neue Platz sein, sonst bleibt er, wo er ist
 local GAIN = 2
 
--- Ist er jetzt dran? Einmal je Plan des Trupps. Rückgabe: "flank", "advance" oder nil
 function M.due(me)
     local s = me.squad
     if not s or not me.foe or me.moved == s.turn then return nil end
@@ -19,7 +13,6 @@ function M.due(me)
     return nil
 end
 
--- „Deckt mich!“, und wer am nächsten steht und deckt, antwortet
 local function ask_cover(me)
     local best, near = nil, 30
     for _, o in me.squad:others(me) do
@@ -37,8 +30,6 @@ local function ask_cover(me)
     end)
 end
 
--- Es geht los. near, wide: von wo er schießen kann. Rückgabe: wo er suchen soll, in welchem Umkreis, und wie nah und
--- wie weit weg vom Gegner
 function M.start(me, kind, near, wide)
     local foe, s = me.foe.pos, me.squad
     local d = dist(foe, me.e.pos)
@@ -53,7 +44,6 @@ function M.start(me, kind, near, wide)
     return foe + dir_of(yaw_to(foe, me.e.pos)) * goal, 8, math.max(least - 1, goal - 3), goal + 1
 end
 
--- Eine Deckung weiter vorn, aus der man auch schießen kann und hinter der noch niemand steht oder hinwill
 function M.cover(me, at, low)
     local foe = me.foe.pos
     local list = nav:cover({
@@ -64,13 +54,11 @@ function M.cover(me, at, low)
     end
     return nil
 end
--- Käme er dort dem Gegner wirklich näher?
 function M.closer(me, p)
     local foe = me.foe
     return foe ~= nil and dist(p, foe.pos) < dist(me.e.pos, foe.pos) - GAIN
 end
 
--- Fertig: Der Nächste kann los. there: Er ist angekommen
 function M.done(me, there)
     local s = me.squad
     me.moving = nil

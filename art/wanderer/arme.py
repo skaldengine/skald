@@ -1,5 +1,3 @@
-"""Armschienen, Schnallen und Hände"""
-
 import numpy as np
 
 from figure import hand, mirror, part, plate, solid
@@ -58,7 +56,6 @@ def schnallen():
         for t in (0.16, 0.5, 0.84):
             for z in (-0.018, 0.018):
                 d = np.minimum(d, ball(q, a + R.d * L * t - R.inw * (0.0655 - 0.012 * t) + V(0, 0, z), 0.0042))
-        # Schulterstück links aus drei Lamellen
         pl = p * V(-1, 1, 1)
         for i in range(3):
             c = R.A + R.d * (0.004 + 0.034 * i)

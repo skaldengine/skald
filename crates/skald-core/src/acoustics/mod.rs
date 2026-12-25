@@ -1,6 +1,3 @@
-//! Raumakustik aus der Geometrie: Strahlen gegen die Kollisionskörper messen Größe, Dämpfung und Offenheit der
-//! Umgebung, finden Wände für Echos und Wege um Ecken. Rechnet mit der Welt im festen Takt, gleiche Aufzeichnung
-//! ergibt also gleichen Raum. Ohne `[sound] space = true` gibt es davon nichts.
 mod echo;
 mod near;
 mod portal;
@@ -27,36 +24,25 @@ use std::{
     sync::Arc,
 };
 
-/// Mittlere Frequenz der drei Bänder in Hz
 pub const HZ: [f32; 3] = [200.0, 1200.0, 5500.0];
-/// Was Luft je Meter schluckt, als Energie (20 °C, 50 % Feuchte)
 pub const AIR: [f32; 3] = [0.0001, 0.0012, 0.0085];
-/// So viele verfolgte Wege bleiben im Gedächtnis
 const MEMORY: usize = 256;
-/// Nach einem Schnitt oder Sprung sofort so viele
 const BURST: usize = 160;
-/// Teilen sich mehrere Spieler die Strahlen, bekommt jeder wenigstens so viele
 const LEAST: usize = 6;
 
 pub struct Acoustics {
     pub desc: SceneSound,
     pub surfaces: Arc<Surfaces>,
-    /// Oberfläche von Gelände und allem Unbekannten
     ground: u16,
     walls_are: u16,
-    /// Oberfläche zu allem, woran sie hängt, siehe [`look`]
     known: HashMap<u64, u16>,
     count: u32,
-    /// Um das Ohr des ersten Spielers und um die der anderen am selben Bildschirm
     pub here: Near,
     pub more: Vec<Near>,
     pub portals: Vec<Portal>,
-    /// Zahl der Zonen, für die die Durchgänge stimmen
     key: u64,
-    /// Strahlen im letzten Bild
     pub spent: usize,
 }
-/// Zwei Dinge desselben Modells sind nicht aus demselben: Eines hat andere Materialien, das andere ein Stichwort
 fn look(e: &Entity) -> u64 {
     let mut h = DefaultHasher::new();
     (&e.model, &e.paint, &e.tags).hash(&mut h);
@@ -79,7 +65,6 @@ impl Acoustics {
             spent: 0,
         }
     }
-    /// Oberfläche des Dings mit diesem Modell und diesen Materialien
     pub fn surface(&mut self, w: &World, entity: u32) -> u16 {
         let Some(e) = w.get(entity).filter(|_| entity != 0) else { return self.ground };
         let look = look(e);
@@ -90,14 +75,12 @@ impl Acoustics {
         self.known.insert(look, s);
         s
     }
-    /// Dasselbe, ohne nachzuschlagen: Was noch kein Strahl traf, ist eine Wand wie jede
     fn surface_known(&self, w: &World, entity: u32) -> u16 {
         match w.get(entity).filter(|_| entity != 0) {
             Some(e) => self.known.get(&look(e)).copied().unwrap_or(self.walls_are),
             None => self.ground,
         }
     }
-    /// Durchgänge der geladenen Orte
     fn renew(&mut self, w: &World) {
         let key = w.zone_key();
         if self.key != key {
@@ -118,13 +101,10 @@ impl Acoustics {
         }
         (self.here, self.more) = (here, more);
     }
-    /// Den Raum um ein Ohr weiter ausmessen. `cut`: Es ist mit einem Schnitt dorthin gekommen
     fn listen(&mut self, w: &World, near: &mut Near, (ear, cut): (Vec3, bool), rays: usize) {
-        // Ein Ort, der keiner ist, bliebe im Gedächtnis und mit ihm ein Raum, den niemand hört
         if !ear.is_finite() {
             return;
         }
-        // Wer mit einem Schritt woanders ist, hört auch sofort den anderen Raum
         let jump = cut || ear.distance(near.ear) > 6.0;
         let n = if jump { BURST } else { rays };
         if jump {
@@ -151,21 +131,18 @@ impl Acoustics {
     }
 }
 impl World {
-    /// Skripte stellen Türen schon, bevor das erste Mal gemessen wurde
     pub(crate) fn renew_portals(&mut self) {
         if let Some(mut a) = self.acoustics.take() {
             a.renew(self);
             self.acoustics = Some(a);
         }
     }
-    /// Umgebung des Hörers weiter ausmessen, falls die Szene das will
     pub(crate) fn step_acoustics(&mut self) {
         if let Some(mut a) = self.acoustics.take() {
             a.step(self);
             self.acoustics = Some(a);
         }
     }
-    /// Oberfläche des Geländes an einer Stelle: die der Straße oder des Bodens eines Landes, sonst `[sound] ground`
     pub fn soil_at(&self, p: Vec3) -> String {
         let all = &self.book.surfaces;
         let own = self.scape.as_ref().and_then(|s| {
@@ -178,12 +155,10 @@ impl World {
             let g = &land.desc.ground[land.ground_on(p, self.dug().map(|d| &**d))?];
             let set = g.material.get("set").and_then(|s| s.as_str()).unwrap_or_default();
             let at = all.find([&g.name[..], set])?;
-            // „wood“ als Boden ist der Wald und nicht die Diele
             if all.get(at).name == "wood" { all.find(["leaves"]) } else { Some(at) }
         });
         own.map_or_else(|| self.scene.sound.ground.clone(), |i| all.get(i).name.clone())
     }
-    /// Oberfläche nach den Materialien und dem Namen des Modells
     pub fn surface_of(&self, s: &Surfaces, e: &Entity) -> Option<usize> {
         let painted = |m: &String| e.paint.as_ref().and_then(|p| p.get(m)).unwrap_or(m).clone();
         let mats: Vec<String> = self.materials_of(&e.model).iter().map(painted).collect();

@@ -1,22 +1,16 @@
-//! Alle Knoten, die es gibt. Es sind mit Absicht wenige: Wer mehr braucht, schreibt den Text selbst weiter.
 use crate::{inspector::hints::Hint, theme::icons};
 
-/// Eine Zahl, oder drei: eine Farbe, ein Ort
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Ty {
     One,
     Three,
-    /// Was hineinkommt, bestimmt es
     Any,
 }
 use Ty::*;
-/// Was gilt, wenn an einem Eingang nichts steht
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Base {
     Number(f32),
-    /// Slang, und wie es heißt
     Code(&'static str, &'static str),
-    /// Es bleibt, wie das Material es sagt
     Material,
 }
 use Base::*;
@@ -35,9 +29,7 @@ pub struct Kind {
     pub icon: &'static str,
     pub help: &'static str,
     pub ins: &'static [In],
-    /// Der erste gilt, wenn niemand einen nennt
     pub outs: &'static [(&'static str, Ty)],
-    /// Schlüssel, die sich nicht verbinden lassen: Name, Aussehen, Erklärung
     pub more: &'static [(&'static str, Hint, &'static str)],
 }
 const fn input(key: &'static str, ty: Ty, base: Base, hint: Hint, help: &'static str) -> In {
@@ -48,7 +40,6 @@ const PART: Hint = Hint::Range(0.0, 1.0, "");
 const HERE: In = input("at", Three, Code("p.local", "place on the thing"), FREE, "Where to look, in metres");
 const SCALE: In = input("scale", One, Number(4.0), FREE, "How many per metre");
 const NOTE: (&str, Hint, &str) = ("note", Hint::Auto, "What it does, for whoever turns it");
-/// So heißt der Ausgang des Ganzen
 pub const END: &str = "surface";
 pub const OPS: &[&str] = &["add", "subtract", "multiply", "divide", "smaller", "larger", "power"];
 
@@ -206,7 +197,6 @@ impl Kind {
     pub fn input(&self, key: &str) -> Option<&'static In> {
         self.ins.iter().find(|i| i.key == key)
     }
-    /// Der Ausgang, der am besten zu diesem Eingang passt
     pub fn out_for(&self, ty: Ty) -> Option<&'static str> {
         let same = self.outs.iter().find(|o| o.1 == ty);
         same.or(self.outs.first()).map(|o| o.0)

@@ -1,4 +1,3 @@
-//! `net.toml`: was geteilt wird. Hier wird daraus, welche Felder welche Sorte Ding auf der Leitung hat.
 mod parts;
 mod things;
 
@@ -24,37 +23,24 @@ pub enum Model {
 pub struct NetDesc {
     pub model: Model,
     pub players: usize,
-    /// Plätze zum Zusehen, dazu
     pub watchers: usize,
-    /// Plätze für eine Adresse, 0 = beliebig viele
     pub per_address: usize,
-    /// Schritte je Sekunde
     pub tick: u32,
-    /// Stände je Sekunde und Mitspieler
     pub send: u32,
-    /// kB/s und Mitspieler
     pub budget: f32,
-    /// ms, 0 = selbst wählen
     pub buffer: f32,
     pub rewind: f32,
     pub delay: u32,
     pub window: u32,
-    /// Sekunden
     pub grace: f32,
-    /// Geht der Server, macht ein Mitspieler weiter
     pub hand_over: bool,
     pub version: String,
     pub port: u16,
     pub directory: String,
-    /// Vermittler für Räume. Angesprochen wird er erst, wenn jemand einen öffnet oder betritt
     pub relay: String,
-    /// Dürfen dort zwei die Adresse des anderen erfahren, um es ohne ihn zu versuchen?
     pub direct: bool,
-    /// Miteinander reden
     pub voice: Option<VoiceDesc>,
-    /// Wie eine Welt, die bleibt, gesichert wird
     pub world: WorldDesc,
-    /// Fertige Teile, die ein Baustein der Engine braucht
     with: Vec<String>,
     thing: BTreeMap<String, ThingDesc>,
     state: BTreeMap<String, String>,
@@ -107,7 +93,6 @@ struct MessageDesc {
     args: Vec<String>,
     rate: f32,
     reliable: bool,
-    /// Auch von denen, die nur zusehen
     watchers: bool,
 }
 impl Default for MessageDesc {
@@ -126,7 +111,6 @@ pub struct Message {
 }
 pub struct Rules {
     pub desc: NetDesc,
-    /// Je Regel einer für jede Art von Ding, siehe [`Make`]. Am Ende die gemeinsamen Werte
     pub plans: Vec<Plan>,
     pub sorts: Vec<Sort>,
     pub messages: Vec<Message>,
@@ -136,7 +120,6 @@ fn kind(t: &str, at: &str) -> Result<Kind> {
     Kind::parse(t).map_err(|e| anyhow!("{at}: {e}"))
 }
 impl Rules {
-    /// `None`: Das Spiel ist für einen allein
     pub fn load(a: &Assets) -> Result<Option<Self>> {
         let p = a.game.join("net.toml");
         if !files::exists(&p) {
@@ -216,21 +199,16 @@ impl Rules {
         }
         Ok(Self { desc, plans, sorts, messages, parts: String::new() })
     }
-    /// Plan der gemeinsamen Werte
     pub fn state(&self) -> &Plan {
         &self.plans[self.plans.len() - 1]
     }
-    /// Die erste Regel, die passt
     pub fn sort_of(&self, e: &Entity) -> Option<usize> {
         self.sorts.iter().position(|s| s.is(e))
     }
-    /// So weit ist ein Ding dieser Sorte höchstens zu sehen, Meter
     pub fn sight(&self, sort: usize) -> f32 {
         let far = |m: f32| if m > 0.0 { m } else { f32::INFINITY };
-        // Wer es schon kennt, verliert es erst etwas weiter draußen
         far(self.plans[sort].range * 1.15).min(far(self.sorts[sort].sight))
     }
-    /// Plätze für Mitspieler und dahinter für alle, die nur zusehen
     pub fn seats(&self) -> usize {
         self.desc.players + self.desc.watchers
     }

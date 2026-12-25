@@ -1,4 +1,3 @@
-//! Karten zeichnen: nur die Kacheln, die zu sehen sind. Wie groß die Karte ist, spielt keine Rolle.
 use super::{
     stage::Placed,
     view::{BLANK, Easel},
@@ -15,7 +14,6 @@ pub(super) fn paint(e: &mut Easel, p: &Placed, time: f32) {
     let (at, lit, m) = (e.at[p.layer], l.lit, &p.map);
     let set = &m.set;
     let [half, lift] = m.look;
-    // Auch was nur mit seinem Bild hereinragt
     let edge = half + lift.abs() + m.grid.cell;
     let [x0, y0, x1, y1] = m.range(at - e.half - edge, at + e.half + edge);
     if x0 >= x1 || y0 >= y1 {
@@ -44,10 +42,8 @@ pub(super) fn paint(e: &mut Easel, p: &Placed, time: f32) {
     let mut seen: Vec<(Vec2, i32, i32)> = all.map(|(x, y)| (m.middle(x, y), x, y)).collect();
     let square = m.grid.is_square();
     if !square || half.y * 2.0 > m.grid.cell.y + 1e-3 {
-        // Hohe Bilder verdecken, was hinter ihnen steht: die hinteren zuerst
         seen.sort_by(|a, b| b.0.y.total_cmp(&a.0.y));
     }
-    // Vor einer Raute steht, wer mit den Füßen unter ihrer Mitte ist
     let low = if square { m.grid.cell.y * 0.5 } else { 0.0 };
     for (mid, x, y) in seen {
         let c = m.at(x, y);
@@ -66,7 +62,6 @@ pub(super) fn paint(e: &mut Easel, p: &Placed, time: f32) {
         }
     }
 }
-/// Gespiegelt und gedreht, wie es Tiled in die Nummer schreibt
 fn turn(s: &mut SpriteGpu, t: u8, hex: bool) {
     let half = Vec2::new(s.ax[0], s.ay[1]);
     if t & 4 != 0 && !hex {
@@ -79,7 +74,6 @@ fn turn(s: &mut SpriteGpu, t: u8, hex: bool) {
         (s.ax[1], s.ay[1]) = (-s.ax[1], -s.ay[1]);
     }
     if hex && t & 12 != 0 {
-        // Sechsecke drehen sich um 60 und um 120 Grad im Uhrzeigersinn
         let by = Vec2::from_angle(-((t >> 2 & 1) as f32 * 60.0 + (t >> 3 & 1) as f32 * 120.0).to_radians());
         (s.ax, s.ay) = (by.rotate(s.ax.into()).into(), by.rotate(s.ay.into()).into());
     }

@@ -1,5 +1,3 @@
-// Ein Formziel mit seiner Stärke auf die Summe der Figur addieren. Alle aktiven Ziele laufen gleichzeitig, deshalb
-// in Festkomma und atomar. Aufbau der Einträge: crates/skald-asset/src/mesh/morph.rs
 #include "face.slang"
 
 struct MorphPush {
@@ -12,7 +10,6 @@ struct MorphPush {
 };
 [[vk::push_constant]] MorphPush mo;
 
-/// Zahl mit Vorzeichen aus `bits` Bits ab `at`, −1..1
 float part(uint w, uint at, uint bits) {
     return float(int(w << (32 - bits - at)) >> (32 - bits)) / ((1 << (bits - 1)) - 1);
 }
