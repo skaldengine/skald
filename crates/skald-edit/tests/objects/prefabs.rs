@@ -1,4 +1,4 @@
-use crate::{act, fails, game, hilfe::Place, paths, seen, street, trip, value};
+use crate::{act, fails, game, paths, seen, street, support::Place, trip, value};
 use serde_json::{Value, json};
 use skald_edit::Project;
 

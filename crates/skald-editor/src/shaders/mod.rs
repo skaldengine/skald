@@ -1,5 +1,3 @@
-//! Shader des Spiels: links alle, in der Mitte der Text mit den Fehlern des Übersetzers an ihrer Zeile, rechts ein Bild
-//! davon und seine Werte. Geschrieben wird in dasselbe Projekt wie alles andere, also mit Rückgängig und Speichern.
 mod assign;
 mod create;
 mod defaults;
@@ -34,17 +32,13 @@ pub const PANEL: PanelInfo = PanelInfo {
 
 #[derive(Default)]
 pub struct Shaders {
-    /// Ohne Ordner und Endung, leer: keiner
     pub name: String,
-    /// Diese Zeile soll gleich zu sehen sein, ab 1
     line: Option<u32>,
     pub proof: proof::Proof,
-    /// Werte zum Ausprobieren, je Shader und Fassung
     tried: HashMap<String, role::Table>,
     start: create::Start,
 }
 impl Editor {
-    /// Einen Shader des Spiels zeigen, auf Wunsch an dieser Zeile. `false`: Das ist keiner
     pub fn open_shader(&mut self, file: &str, line: Option<u32>) -> bool {
         let name = file.strip_prefix("shaders/").and_then(|f| f.strip_suffix(".slang"));
         let Some(name) = name.filter(|n| !n.contains('/') && self.docs.p.has(file)) else { return false };
@@ -57,17 +51,14 @@ impl Editor {
         true
     }
 }
-/// Was in diesem Shader nicht stimmt, nach Zeilen
 fn wrong(s: &Shelf, name: &str) -> Vec<(u32, String)> {
     let mut all = marks::marks(&format!("{name}.slang"), s.faults().map(|f| f.1));
     let own = s.faults().find(|f| f.0.split(':').next() == Some(name));
-    // Manche Meldung nennt keine Zeile, oder eine in einer eingebundenen Datei
     if let Some((_, why)) = own.filter(|_| all.is_empty()) {
         all.push((1, marks::first(why).into()));
     }
     all
 }
-/// Datei, Text, und ob er sich hier nur lesen lässt
 fn source(cx: &mut Cx, s: &Shelf, name: &str) -> Option<(String, String, bool)> {
     let (own, p) = (format!("shaders/{name}.slang"), &mut cx.ed.docs.p);
     if !name.is_empty() && p.has(&own) && p.open(&own).is_ok() {
@@ -83,7 +74,6 @@ struct Bench {
     list: list::List,
     sheet: Sheet,
     nodes: nodes::Picture,
-    /// Ein Shader aus Knoten zeigt trotzdem seinen Text
     text: bool,
     side: side::Side,
 }
@@ -95,7 +85,6 @@ impl Panel for Bench {
         let shelf = cx.ed.shaders.proof.shelf(&cx.ed.docs.p, cx.live.as_ref());
         self.list.scan(cx, &shelf);
         let all = ui.available_rect_before_wrap();
-        // Schmal: Die Liste wird zu einer Auswahl darüber, noch schmaler liegt das Bild unter dem Text
         let left = if all.width() > 820.0 { (all.width() * 0.16).clamp(170.0, 240.0) } else { 0.0 };
         let (shelves, rest) = all.split_left_right_at_x(all.left() + left);
         let line = Stroke::new(1.0, theme::LINE);

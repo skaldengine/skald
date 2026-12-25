@@ -1,15 +1,10 @@
-"""Die Hütte der Laborszene `himmel`, zum Hineingehen: hohle Blockwände, Dielen, Dachstuhl, Herd, große Fenster.
-Außen gebaut wie die Häuser des Dorfs (art/dorf). -> tests/lab/models/himmel_huette*.skraw, zusammen in
-prefabs/himmel_huette.toml. Vier Modelle, damit jedes sein eigenes Netz für die Strahlen bekommt.
-Aufruf im Projektordner: python art/lab/himmel/huette.py [grob] [Modell …]   (grob: doppelte Zellen)"""
-
 import os
 import sys
 import time
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [os.path.join(HIER, "..", "..")]
-import figure  # noqa: F401  zuerst: stellt ein, wie viel gerechnet wird, bevor numpy geladen ist
+import figure  # noqa: F401
 import maserung
 import numpy as np
 import skraw
@@ -18,7 +13,7 @@ from dorf import Haus, X, ab, bx, fuge, maser, tl, varia
 from sdf import F, box, noise, rot, seg, smax, torus
 
 ZIEL = os.path.join(HIER, "..", "..", "..", "tests", "lab", "models")
-BODEN = 0.42  # Oberkante der Dielen
+BODEN = 0.42
 FENSTER = [
     ("v", 1.35, 1.55, 1.3, 0.95),
     ("h", -0.9, 1.55, 1.4, 0.95),
@@ -32,7 +27,6 @@ class Huette(Haus):
         super().__init__(23, 6.6, 5.4, 2.55, 1.05, -1.3, FENSTER, (2.62, 0.0), 0.55)
 
     def balken(s, p):
-        """Runde Stämme, innen wie außen, dazwischen Moos und Lehm statt eines vollen Kerns"""
         x, y, z = X(p)
         h, d = 0.265, np.full(len(p), 9.0, F)
         for ax, halb, quer, ab_, wand in ((x, s.L / 2, z, 0.0, s.W / 2), (z, s.W / 2, x, 0.5, s.L / 2)):
@@ -47,7 +41,6 @@ class Huette(Haus):
         return smax(np.maximum(d, -s.loch(p)), s.dach(p)[0] + 0.03, 0.02)
 
     def fenster(s, p):
-        """Rahmen durch die ganze Wand, ein Kreuz, Sims; die Läden stehen offen"""
         d = np.full(len(p), 9.0, F)
         for sd, u, y, w, h in s.fen:
             a, v, b = s.lokal(p, sd, u, y)
@@ -69,7 +62,6 @@ class Huette(Haus):
         return d
 
     def haustuer(s, p):
-        """Rahmen durch die ganze Wand, das Blatt steht nach innen offen an der Wand"""
         x, y, z = X(p)
         a, b, v = x - s.tuer, z - s.W / 2, y - 1.23
         e = np.maximum(
@@ -78,7 +70,6 @@ class Huette(Haus):
         )
         schwelle = bx(p, (s.tuer - 0.58, 0.3, s.W / 2 - 0.2), (s.tuer + 0.58, BODEN + 0.02, s.W / 2 + 0.2), 0.01)
         e = np.minimum(e, schwelle)
-        # Angeschlagen links, um 172 Grad nach innen geschwenkt, liegt fast an der Wand
         r = np.radians(172)
         px, pz = a + 0.47, b + 0.24
         u, t = px * np.cos(r) - pz * np.sin(r), px * np.sin(r) + pz * np.cos(r)
@@ -91,7 +82,6 @@ class Huette(Haus):
         return np.minimum(e, blatt)
 
     def sockel(s, p):
-        """Bruchstein unter dem Haus und der Herd: breit bis Brusthöhe, darüber der Schlot durchs Dach"""
         x, y, z = X(p)
         d = np.maximum(np.maximum(ab(x) - s.L / 2 - 0.16, ab(z) - s.W / 2 - 0.16), np.maximum(y - 0.35, -1.1 - y))
         d, _ = quader(d, np.where(ab(z) > s.W / 2 + 0.12, x, z + 7.7), y + 3, s.s, 0.46, 0.27, 0.035)
@@ -103,7 +93,6 @@ class Huette(Haus):
         k, _ = quader(k, np.where(ab(x - kx) < 0.5, x - kx, z + 4), y, s.s + 4, 0.34, 0.20, 0.030)
         k = np.minimum(k, bx(p, (kx - 0.48, kh - 0.02, kz - 0.44), (kx + 0.48, kh + 0.12, kz + 0.44), 0.02))
         k = np.minimum(k, bx(p, (kx - 0.95, 0.3, kz - 0.8), (kx, 0.52, kz + 0.8), 0.02))
-        # Feuerloch mit rundem Sturz, darüber der Zug
         bogen = np.maximum(np.hypot(z - kz, np.maximum(y - 0.98, 0)) - 0.46, 0.54 - y)
         k = np.maximum(k, -np.maximum(bogen, np.maximum(kx - 0.9 - x, x - kx - 0.32)))
         k = np.maximum(k, -bx(p, (kx - 0.17, 0.9, kz - 0.17), (kx + 0.17, kh + 1, kz + 0.17)))
@@ -116,7 +105,6 @@ class Huette(Haus):
         return bx(p, (-lx, 0.33, -lz), (lx, BODEN, lz)) + dicke + 0.012 * fuge(z, 0.21, 0.007) + maser(p, 0, 7, 0.002)
 
     def dachstuhl(s, p):
-        """Deckenbalken, Sparren und die Schalung unter den Schindeln"""
         x, y, z = X(p)
         lx, d = s.L / 2 - 0.08, np.full(len(p), 9.0, F)
         kx, kz = s.kamin
@@ -133,7 +121,6 @@ class Huette(Haus):
         return np.maximum(d, -np.maximum(schlot, 1.0 - y))
 
     def moebel(s, p):
-        """Tisch am Rückfenster, zwei Bänke, Bett in der Ecke, Bord mit Krügen, Holzstoß am Herd"""
         x, y, z = X(p)
         d = np.full(len(p), 9.0, F)
 
@@ -148,17 +135,14 @@ class Huette(Haus):
             d = dazu(bx(p, (tx + sx - 0.05, o, tz - 0.32), (tx + sx + 0.05, o + 0.71, tz + 0.32), 0.012))
             for q in (tz - 0.8, tz + 0.75):
                 d = dazu(bx(p, (tx + sx - 0.04, o, q - 0.12), (tx + sx + 0.04, o + 0.41, q + 0.12), 0.01))
-        # Bett längs der rechten Ecke hinten
         bl, br, bv, bh = 0.55, 1.75, -2.5, -0.55
         for c in (bv + 0.04, bh - 0.04):
             d = dazu(bx(p, (bl, o, c - 0.04), (br, o + 0.72, c + 0.04), 0.015) + 0.01 * fuge(x, 0.2))
         for c in (bl + 0.03, br - 0.03):
             d = dazu(bx(p, (c - 0.03, o + 0.18, bv), (c + 0.03, o + 0.44, bh), 0.01))
-        # Bord über dem Bett
         d = dazu(bx(p, (0.2, 2.02, -2.55), (1.8, 2.06, -2.28), 0.008))
         for c in (0.4, 1.6):
             d = dazu(bx(p, (c - 0.02, 1.84, -2.55), (c + 0.02, 2.03, -2.34), 0.006))
-        # Holzstoß neben dem Herd: Scheite, Stirn zur Stube
         i, j = np.round((z - 1.75) / 0.135), np.clip(np.round((y - o - 0.07) / 0.12), 0, 5)
         i = np.clip(i, -3, 4)
         k = hsh(i, j, 4)
@@ -167,7 +151,6 @@ class Huette(Haus):
         return d + maser(p, 0, 21, 0.003)
 
     def decke(s, p):
-        """Strohsack, Decke und Kissen"""
         q = noise(p, 3.0, 3, seed=8)
         sack = box(p, (1.15, BODEN + 0.42, -1.52), (0.54, 0.13, 0.90), 0.09) + 0.02 * q
         kissen = box(p, (1.15, BODEN + 0.61, -2.18), (0.38, 0.09, 0.19), 0.08) + 0.012 * q
@@ -175,7 +158,6 @@ class Huette(Haus):
         return np.minimum(np.minimum(sack, kissen), ueber)
 
     def krug(s, p):
-        """Krüge auf dem Bord, eine Schale und ein Becher auf dem Tisch"""
         x, y, z = X(p)
         d = np.full(len(p), 9.0, F)
         for cx, cy, cz, r, h in (
@@ -222,7 +204,6 @@ class Huette(Haus):
 
 
 def bauen(auftrag):
-    """Ein Modell schreiben. Holz bekommt seine Maserung längs, die Dielen laufen alle entlang des Firsts"""
     name, grob = auftrag
     zeit, teile = time.time(), []
     for f, lo, hi, h, stoff, farbe in Huette().teile()[name]:

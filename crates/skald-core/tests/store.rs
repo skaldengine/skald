@@ -1,0 +1,120 @@
+mod support;
+
+use skald_core::{assets::Assets, script::Game};
+use std::time::Duration;
+use support::{game, run};
+
+fn world(name: &str, script: &str) -> (Assets, Game) {
+    let files = [
+        ("scenes/s.toml", "[[entity]]\nname = \"gate\"\npos = [0, 1, 0]\nlight = {}\n"),
+        ("scripts/s.luau", script),
+        ("scenes/t.toml", ""),
+        ("scripts/t.luau", ""),
+    ];
+    let a = game(&format!("store_{name}"), &files);
+    let g = Game::new(&a, "s", Default::default()).unwrap();
+    (a, g)
+}
+fn number(g: &Game, path: &str) -> Option<f64> {
+    let w = g.world.borrow();
+    let mut parts = path.split('.');
+    let first = w.store.get(parts.next()?)?;
+    let end = parts.try_fold(first, |v, k| match k.parse::<usize>() {
+        Ok(i) => v.get(i),
+        Err(_) => v.get(k),
+    })?;
+    end.as_f64()
+}
+#[test]
+fn nested_changes_are_kept() {
+    let (a, mut g) = world(
+        "deep",
+        "store.run = { number = 1, cards = { 7 }, foe = { hp = 30 } }
+        function tick() store.run.number += 1; store.run.foe.hp -= 1 end",
+    );
+    run(&mut g, &a, 3);
+    assert_eq!((number(&g, "run.number"), number(&g, "run.foe.hp")), (Some(4.0), Some(27.0)));
+    g.eval("table.insert(store.run.cards, 9); store.run.foe.hp = nil").unwrap();
+    assert_eq!((number(&g, "run.cards.1"), number(&g, "run.foe.hp")), (Some(9.0), None));
+}
+#[test]
+fn a_table_somebody_holds_stays_alive() {
+    let (a, mut g) = world("halten", "store.run = { cards = { 1 } }; cards = store.run.cards; run = store.run");
+    run(&mut g, &a, 5);
+    g.world.borrow_mut().store_dirty = false;
+    run(&mut g, &a, 5);
+    assert!(!g.world.borrow().store_dirty, "nothing changed, so there is nothing to write");
+    g.eval("go(function() wait(0.1); table.insert(cards, 2) end)").unwrap();
+    run(&mut g, &a, 12);
+    assert_eq!(number(&g, "run.cards.1"), Some(2.0));
+    g.eval("run.gold = 5; store.run = run; run.gold = 6").unwrap();
+    assert_eq!(number(&g, "run.gold"), Some(6.0));
+    assert_eq!(g.eval("return store.run == run").unwrap(), "true");
+}
+#[test]
+fn assigning_copies() {
+    let (a, mut g) = world("copy", "D = { hp = 5, at = v3(1, 2, 3) }; store.hero = D");
+    g.eval("store.hero.hp -= 1; D.hp = 100").unwrap();
+    run(&mut g, &a, 1);
+    assert_eq!(number(&g, "hero.hp"), Some(4.0));
+    assert_eq!(g.eval("return D.hp, store.hero.at[2]").unwrap(), "100 2");
+    g.eval("store.hero = nil").unwrap();
+    run(&mut g, &a, 1);
+    assert_eq!(g.eval("return store.hero == nil").unwrap(), "true");
+}
+#[test]
+fn what_cannot_be_kept_is_named() {
+    let (a, mut g) = world("wrong", "store.run = { gold = 5 }");
+    g.eval("store.run.foe = { who = world:find('gate') }").unwrap();
+    g.eval("store.best = { hits = {} }; store.best.hits[7] = 1").unwrap();
+    run(&mut g, &a, 2);
+    let log = g.world.borrow().log.join("\n");
+    assert!(log.contains("store.run.foe.who is a userdata") && log.contains("is lost"), "{log}");
+    assert!(log.contains("store.best.hits has keys"), "{log}");
+    assert_eq!((number(&g, "run.gold"), g.eval("return store.run.foe").unwrap()), (Some(5.0), "nil".into()));
+    assert!(g.eval("store.run = { who = world:find('gate') }").is_err());
+}
+#[test]
+fn a_store_nested_too_deep_is_refused_before_it_is_saved() {
+    let chain = "local function chain(n) local t = {}; for _ = 2, n do t = { t } end; return t end ";
+    let (a, mut g) = world("nested", "store.run = { gold = 5 }");
+    g.eval(&format!("{chain} store.list = chain(100)")).unwrap();
+    for n in [101, 100_000] {
+        let e = g.eval(&format!("{chain} store.list = chain({n})")).unwrap_err().to_string();
+        assert!(e.contains("store.list is nested more than 100 tables deep"), "{e}");
+    }
+    let e = g.eval("local t = {}; t.a = t; t.b = t; store.list = t").unwrap_err().to_string();
+    assert!(e.contains("store.list contains itself"), "{e}");
+    g.eval(&format!("{chain} store.run.list = chain(100_000)")).unwrap();
+    run(&mut g, &a, 2);
+    let log = g.world.borrow().log.join("\n");
+    assert!(log.contains("store.run is nested more than 100 tables deep") && log.contains("is lost"), "{log}");
+    assert_eq!((number(&g, "run.gold"), g.eval("return store.run.list").unwrap()), (Some(5.0), "nil".into()));
+    let text = serde_json::to_string(&g.world.borrow().store).unwrap();
+    serde_json::from_str::<serde_json::Value>(&text).unwrap();
+}
+#[test]
+fn saving_and_leaving_take_the_last_change_along() {
+    let (a, mut g) = world("walk", "store.run = { gold = 1 }");
+    let code = "store.run.gold = 2; _saves.write('one'); local _, s = _saves.read('one'); return s.run.gold";
+    assert_eq!(g.eval(code).unwrap(), "2");
+    g.eval("go(function() wait(0); store.run.gold = 3; world:load('t') end)").unwrap();
+    run(&mut g, &a, 3);
+    assert_eq!((&g.world.borrow().scene_name[..], number(&g, "run.gold")), ("t", Some(3.0)));
+}
+#[test]
+fn going_back_in_time_finds_the_same_store() {
+    let (a, mut g) = world(
+        "time",
+        "store.run = { n = 0, list = {} }
+        function tick()
+            store.run.n += rand()
+            if #store.run.list < 9 then table.insert(store.run.list, store.run.n) end
+        end",
+    );
+    run(&mut g, &a, 6);
+    let then = g.world.borrow().store.clone();
+    run(&mut g, &a, 6);
+    let back = g.resimulate(&a, 6, Duration::MAX).unwrap();
+    assert_eq!(back.world.borrow().store, then);
+}

@@ -1,11 +1,9 @@
--- Anzeigen eines Rennens: Platz, Runde, Zeiten, Ampel, Karte, falsche Richtung.
 local H = {}
 local say = require("skald/drive/hud").say
 local WHITE, DIM = { 1, 1, 1, 0.95 }, { 1, 1, 1, 0.55 }
 local GREEN, RED, GOLD = { 0.4, 0.95, 0.5, 1 }, { 1, 0.26, 0.18, 1 }, { 1, 0.78, 0.25, 1 }
 local BLUE, SHADE, ROAD = { 0.25, 0.62, 1, 0.95 }, { 0, 0, 0, 0.45 }, { 1, 1, 1, 0.85 }
 local map, splits = nil, {}
--- Die Reihenfolge braucht jedes Bild eines geteilten Bildschirms, gerechnet wird sie einmal
 local listed = { at = -1, list = {} }
 
 function H.time(t)
@@ -16,7 +14,6 @@ on("sector", function(e)
     splits[e.who] = { sector = e.sector, gap = e.gap, time = e.time, at = time.now }
 end)
 
--- Umriss der Strecke einmal ausmessen
 local function outline()
     local t = world:track()
     local list, lo, hi = {}, v3(1e9, 1e9, 0), v3(-1e9, -1e9, 0)
@@ -43,7 +40,6 @@ local function draw_map(race, list, who, x, y, size)
         ui:ring(put.x + p.x * k, put.y + p.z * k, r, r, 1, tint)
     end
 end
--- In der Pause steht die Uhr, ein Auto kann trotzdem verschwinden
 local function fresh()
     if listed.at ~= time.now then return false end
     for _, p in listed.list do
@@ -63,7 +59,6 @@ function H.draw(race, o, wide, high)
     for i, p in list do
         if p.car == e then place = i end
     end
-    -- Wer mitten im Rennen dazukam und kein Auto daraus bekam, hat keinen Platz
     local shown = if place > 0 then tostring(place) else "–"
     say(64, 128, shown, { size = 96, color = WHITE, weight = 0.08 })
     local digits = ui:size(shown, { font = "race", size = 96 })
@@ -71,7 +66,6 @@ function H.draw(race, o, wide, high)
     say(64, 172, string.format("Lap %d / %d", clamp(c.lap, 1, race.laps), race.laps), { size = 26, color = WHITE })
     say(64, 206, H.time(if c.lap > 0 then c.lap_time else 0), { size = 26, color = WHITE })
     say(64, 236, "Best " .. H.time(c.best), { size = 19, color = DIM })
-    -- Abstand zur besten Runde, die `race.ghost.save` unter diesem Namen behält
     local delta = o.delta and race.ghost.delta(o.delta, e)
     if delta then
         say(300, 236, string.format("%+.2f", delta), { size = 24, align = 1, color = if delta < 0 then GREEN else RED })
@@ -81,14 +75,12 @@ function H.draw(race, o, wide, high)
             say(wide - 64, 340 + i * 28, text, { size = 20, align = 1, color = GOLD })
         end
     end
-    -- Abstand am letzten Sektor
     if split and split.gap and time.now - split.at < 3 then
         local good = split.gap < 0
         local tint = if good then GREEN else RED
         local text = string.format("%+.3f", split.gap)
         say(mid, 170, text, { size = 40, align = 0.5, color = tint, weight = 0.06 })
     end
-    -- Im geteilten Bild ist für die Liste kein Platz, außer jemand will sie
     if o.list or o.list == nil and not o.pane then
         local length = world:track().length
         for i, p in list do
@@ -108,7 +100,6 @@ function H.draw(race, o, wide, high)
         end
     end
     if o.map ~= false then draw_map(race, list, e, wide - 190, 190, 250) end
-    -- Boxengasse: was die Mannschaft noch tut, und wann es Zeit wird
     local pit = race.pit.see(e)
     if pit and pit.left then
         local left = string.format("%.1f", math.max(pit.left, 0))

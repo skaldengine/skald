@@ -1,9 +1,6 @@
-//! Den Stand eines Netzes festhalten und zurückholen, damit ein Spiel ein paar Schritte zurückspulen kann. Danach sind
-//! auch alle Nummern wieder dieselben: Wer sich eine gemerkt hat, darf sie behalten.
 use crate::{Mesh, Tile, lay::Lay, mesh::Slot};
 use std::sync::Arc;
 
-/// Kacheln teilt er sich mit dem Netz, er kostet also nur ein paar Byte je Platz
 pub struct Stock {
     tiles: Vec<Option<Arc<Tile>>>,
     lay: Lay,
@@ -15,7 +12,6 @@ impl Mesh {
         let tiles = self.slots.iter().map(|s| s.tile.clone()).collect();
         Stock { tiles, lay: self.lay.clone(), version: self.version, grown: self.grown }
     }
-    /// Nur was seitdem anders wurde, wird neu verbunden
     pub fn put_back(&mut self, k: &Stock) {
         let mut moved = vec![];
         self.slots.resize_with(self.slots.len().max(k.tiles.len()), Slot::default);
@@ -44,7 +40,6 @@ mod tests {
     use crate::{Body, Filter, Raster, Scratch, Shape, Site, build};
     use glam::Vec3;
 
-    /// Eine Ebene, auf der vielleicht eine Wand quer durch die Kachel steht
     fn tile(x: i32, wall: bool) -> Arc<Tile> {
         let r = Raster::default();
         let (mid, far) = ((x as f32 + 0.5) * r.size(), 60.0);
@@ -58,7 +53,6 @@ mod tests {
         let site = Site { shapes, land: &land, hollow: &|_| false, water: &|_, _| None, marks: &[] };
         Arc::new(build(&site, &Body::default(), &r, (x, 0)))
     }
-    /// Der Weg von einem Ende zum anderen, wenn es einen gibt, mit allen Nummern
     fn way(m: &Mesh, to: i32) -> Option<String> {
         let at = |x: i32| m.nearest(Vec3::new((x as f32 + 0.2) * m.raster.size(), 0.0, 8.0), 0.8, 0.7);
         let (a, b) = (at(0)?, at(to)?);

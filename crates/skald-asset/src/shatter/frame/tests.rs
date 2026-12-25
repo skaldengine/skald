@@ -5,7 +5,6 @@ const HEAVY: Vec3 = Vec3::new(0.0, -100.0, 0.0);
 fn cube(x: f32, y: f32, held: bool) -> Node {
     Node { at: Vec3::new(x, y, 0.0), force: HEAVY, held }
 }
-/// Würfel von 1 m, die sich an ganzen Seiten berühren
 fn links(n: &[Node]) -> Vec<Link> {
     let pairs = (0..n.len()).flat_map(|a| (a + 1..n.len()).map(move |b| (a, b)));
     let near = pairs.filter(|(a, b)| (n[*a].at.distance(n[*b].at) - 1.0).abs() < 1e-3);
@@ -38,7 +37,6 @@ fn a_column_carries_what_stands_on_it() {
 fn a_beam_that_sticks_out_pulls_hardest_at_its_root() {
     let n: Vec<Node> = (0..6).map(|x| cube(x as f32, 0.0, x == 0)).collect();
     let (f, _) = solved(&n);
-    // Moment an der Wurzel: 100 N mal 0,5 + 1,5 + … + 4,5 m. Geteilt durch das Widerstandsmoment, 1/6 m³
     let root = f.stress(0);
     assert!(close(root.pull, 100.0 * 12.5 * 6.0) && close(root.shear, 500.0), "{root:?}");
     assert!(close(root.press, root.pull));
@@ -54,7 +52,6 @@ fn a_slab_with_one_leg_left_pulls_at_that_leg() {
         let (f, l) = solved(&n);
         let worst = (0..l.len()).map(|k| f.stress(k).pull).fold(0.0, f32::max);
         let feet: f32 = (l.iter().enumerate()).filter(|(_, l)| l.at.y < 1.0).map(|(k, _)| f.stress(k).squeeze).sum();
-        // Alles, was nicht selbst am Boden steht, kommt unten an
         assert!(close(feet, 100.0 * (7 + legs.len()) as f32), "{feet} N reach the ground");
         worst
     };
@@ -70,7 +67,6 @@ fn it_goes_on_from_the_last_answer_and_in_small_bites() {
     assert_eq!(whole.stress(17), bites.stress(17));
     let again = Frame::new(&n, &l, Some(&whole.moves()));
     assert!(again.done(), "the same question needs no work");
-    // Ein Stück fehlt: Von der alten Antwort aus ist es nicht weiter als von vorn
     let less: Vec<Link> = l.iter().filter(|l| l.a != 2 && l.b != 2).copied().collect();
     let (mut near, mut fresh) = (Frame::new(&n, &less, Some(&again.moves())), Frame::new(&n, &less, None));
     assert!(near.work(MOST) && fresh.work(MOST));

@@ -1,9 +1,7 @@
-//! Ergebnisse vieler Welten zusammenzählen, mit Unsicherheit, und mit den Wünschen vergleichen.
 use super::plan::Plan;
 use serde_json::{Map, Value, json};
 use std::collections::BTreeMap;
 
-/// Anteil mit dem Bereich, in dem der wahre Wert zu 95 % liegt (nach Wilson)
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Share {
     pub at: f32,
@@ -19,7 +17,6 @@ pub fn share(wins: f32, n: f32) -> Share {
     let r = z / d * (p * (1.0 - p) / n + z * z / (4.0 * n * n)).sqrt();
     Share { at: p, low: mid - r, high: mid + r }
 }
-/// Mittelwert mit Unsicherheit
 #[derive(Clone, Copy, Default, Debug)]
 pub struct Mean {
     n: f32,
@@ -44,7 +41,6 @@ impl Mean {
 pub struct Weapon {
     pub wins: f32,
     pub fights: f32,
-    /// Dasselbe je Entfernung in cm
     pub by_dist: BTreeMap<u32, (f32, f32)>,
     pub time: Mean,
     pub kills: f32,
@@ -56,20 +52,17 @@ pub struct Weapon {
 #[derive(Default)]
 pub struct Sum {
     pub weapons: BTreeMap<String, Weapon>,
-    /// Zweikämpfe: Paar → (Siege des ersten, entschiedene)
     pub pairs: BTreeMap<(String, String), (f32, f32)>,
     pub draws: f32,
     pub fights: f32,
     pub sides: BTreeMap<String, f32>,
     pub games: f32,
     pub game_secs: f32,
-    /// Für diese Entfernung gab es keine zwei Stellen
     pub missing: Vec<f32>,
 }
 fn num(v: &Value) -> f32 {
     v.as_f64().unwrap_or(0.0) as f32
 }
-/// Leere Tabellen aus Luau kommen als Liste an
 fn each(v: &Value) -> impl Iterator<Item = (&String, &Value)> {
     static NONE: std::sync::LazyLock<Map<String, Value>> = std::sync::LazyLock::new(Map::new);
     v.as_object().unwrap_or(&NONE).iter()
@@ -121,7 +114,6 @@ impl Sum {
         self.fights += x + y + draw;
         Some(())
     }
-    /// Was sicher und nicht nur zufällig außerhalb der Wünsche liegt
     pub fn judge(&self, p: &Plan) -> Vec<String> {
         let mut out = vec![];
         let pc = |x: f32| format!("{:.0} %", x * 100.0);

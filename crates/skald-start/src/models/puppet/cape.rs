@@ -1,4 +1,3 @@
-//! Umhang und Kragen. Knochen namens `cape_<spalte>_<reihe>` bewegt die Engine als Stoff.
 use super::{
     super::mesh::{close, grid, vert},
     skeleton::Skeleton,
@@ -8,11 +7,9 @@ use glam::Vec3;
 use skald_asset::{RawMesh, Skin, unpack_normal};
 use std::f32::consts::TAU;
 
-/// 5 Bahnen zu 6 Knochen
 const COLS: usize = 5;
 const ROWS: usize = 6;
 
-/// Ort auf dem Umhang: `u` von einer Seite zur anderen, `t` von der Schulter zum Saum
 fn place(u: f32, t: f32) -> Vec3 {
     let a = (u - 0.5) * (2.5 + 0.35 * t);
     let (rx, rz) =
@@ -42,12 +39,10 @@ pub fn collar(m: &mut RawMesh, s: &Skeleton) {
     close(m, from);
     s.hang(m, "chest");
 }
-/// Das Tuch, jede Ecke hängt an den vier nächsten Knochen
 pub fn sheet(m: &mut RawMesh, s: &Skeleton) {
     let first = s.id("cape_0_0") as usize;
     let (nu, nv) = (72, 90);
     let from = grid(m, "cloak", nu, nv, false, |u, t| vert(place(u, t), Vec3::Z, [1.0, 0.0, 0.5 - 0.25 * t, 0.0]));
-    // Außen ist hinten: Dreiecke so drehen, dass die Normale vom Rücken weg zeigt
     m.smooth(from);
     if unpack_normal(m.vertices[from + (nv / 2) * (nu + 1) + nu / 2].normal).z < 0.0 {
         m.indices.chunks_exact_mut(3).filter(|t| t[0] as usize >= from).for_each(|t| t.swap(1, 2));

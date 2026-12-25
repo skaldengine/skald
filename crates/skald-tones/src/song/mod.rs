@@ -1,5 +1,3 @@
-//! Musik: ein Stück mit zwei Teilen, ruhig und Kampf, dazu zwei kurze Motive für Sieg und Niederlage. Jede Spur ist
-//! eine Datei. Welche davon klingen, entscheidet im Spiel die Stärke (`music:intensity`).
 mod drums;
 mod parts;
 mod styles;
@@ -18,12 +16,9 @@ use anyhow::{Result, ensure};
 use rayon::prelude::*;
 use skald_sound::{dsp::Noise, gain};
 
-/// Eine Datei des Stücks
 pub struct Track {
-    /// Ende des Dateinamens: `calm_pad`
     pub name: String,
     pub clip: Clip,
-    /// Lautstärke in der Mischung (dB)
     pub volume: f32,
     pub rise: Option<[f32; 2]>,
 }
@@ -35,17 +30,14 @@ pub struct Part {
 pub struct Piece {
     pub bpm: f32,
     pub beats: u32,
-    /// Lautstärke des Ganzen (dB): Alle Spuren zusammen erreichen die gemeinsame Lautheit und übersteuern nicht
     pub volume: f32,
     pub parts: Vec<Part>,
-    /// Kurze Motive, im Takt gespielt
     pub stings: Vec<Track>,
 }
 impl Style {
     fn bar(&self) -> f32 {
         self.beats as f32 * 60.0 / self.bpm
     }
-    /// Länge des ruhigen Teils ohne eigene Angabe
     pub fn secs(&self) -> f32 {
         8.0 * self.bar()
     }
@@ -95,9 +87,7 @@ impl Style {
         Ok(Piece { bpm: self.bpm, beats: self.beats, volume, parts: all, stings: stings.into() })
     }
 }
-/// Raum und Pegel, wie bei allen Klängen
 fn finish(mut sides: Sides, w: &Want, seed: u32) -> Clip {
-    // Heller oder dunkler, nie dröhnend
     for s in &mut sides {
         let b = crate::buf::Buf::new(std::mem::take(s), 1.0, 1.0);
         *s = b.high(30.0).bright((w.hard - 0.5) * 8.0).x;
@@ -106,8 +96,6 @@ fn finish(mut sides: Sides, w: &Want, seed: u32) -> Clip {
     level::level(&mut sides, false);
     Clip { sides, looped: false }
 }
-/// Um wie viel dB der Teil leiser muss, damit alle Spuren zusammen passen. Was über das Ende klingt, liegt beim
-/// Wiederholen über dem Anfang
 fn fit(p: &Part, bar: f32) -> f32 {
     let n = (p.bars as f32 * bar * HZ) as usize;
     let mut sum: Sides = vec![vec![0.0; n]; 2];

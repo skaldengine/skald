@@ -1,10 +1,8 @@
-//! Einen Wert in einem gelesenen Text setzen, ohne die Umgebung anzufassen: Kommentare und Form bleiben.
 use super::{format, list};
 use anyhow::{Context, Result, anyhow, bail, ensure};
 use serde_json::Value;
 use toml_edit::{InlineTable, Item as Node, TableLike};
 
-/// Einen Schritt tiefer, notfalls in eine neue Tabelle
 pub fn step<'n>(at: &'n mut Node, p: &str) -> Result<&'n mut Node> {
     if let Ok(i) = p.parse::<usize>()
         && !at.is_table_like()
@@ -49,12 +47,10 @@ pub fn put(at: &mut Node, last: &str, v: Option<&Value>) -> Result<()> {
     };
     replace(t, last, v)
 }
-/// Der Kommentar hinter dem alten Wert bleibt stehen
 fn replace(t: &mut dyn TableLike, k: &str, v: &Value) -> Result<()> {
     let mut new = parsed(v)?;
     match t.get_mut(k) {
         Some(Node::Value(old)) => {
-            // Wer eine Karte in ''' schrieb, bekommt sie so zurück
             let quoted = old.as_str().is_some() && old.to_string().trim_start().starts_with("'''");
             if let Some(t) = v.as_str().filter(|_| quoted).and_then(format::plain) {
                 new = t.parse().map_err(|e: toml_edit::TomlError| anyhow!("{e}"))?;
@@ -63,11 +59,9 @@ fn replace(t: &mut dyn TableLike, k: &str, v: &Value) -> Result<()> {
             *old = new;
         }
         Some(n) if n.is_table() || n.is_array_of_tables() => {
-            // Eine eigene `[tabelle]` bleibt eine: Schlüssel für Schlüssel
             let (Some(o), Some(t)) = (v.as_object(), n.as_table_mut()) else {
                 bail!("written as a [table] in the file, it cannot become a plain value")
             };
-            // `null` gibt es in TOML nicht: Der Schlüssel fehlt
             t.retain(|k, _| o.get(k).is_some_and(|v| !v.is_null()));
             for (k, v) in o.iter().filter(|v| !v.1.is_null()) {
                 replace(t, k, v)?;

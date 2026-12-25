@@ -1,6 +1,3 @@
--- Schützen über die Leitung bewegen. Der Server rechnet jeden mit dessen Eingabe, jeder Mitspieler seinen eigenen mit
--- derselben Funktion gleich mit. Muss etwas berichtigt werden, wird nur das Gehen wiederholt: Waffen und Fähigkeiten
--- stehen dann so in den Notizen, wie sie beim ersten Mal waren.
 local net = require("skald/net")
 local shooter = require("skald/shooter")
 local arms = require("skald/arms")
@@ -9,12 +6,10 @@ local walk = require("skald/shooter/walk")
 local play = require("skald/shooter/play")
 local gear = require("skald/match/gear")
 local D = { views = {} }
--- Nummer der Eingabe → { c, plan, out }
 local notes, last, chain = {}, 0, false
 
 local function pitch_of(dir) return math.deg(math.asin(clamp(dir.y, -1, 1))) end
 
--- Was andere von Waffe und Haltung sehen
 function D.look(s, c, yaw, pitch)
     local a = s.arms
     local at = a.at
@@ -30,7 +25,6 @@ local function put(f, out)
     end
 end
 
--- Waffen auseinandergelaufen? Der Unterschied zur Notiz von damals gilt auch für jetzt
 local function adopt(s, f, n)
     local was = notes[n]
     if not was then return end
@@ -60,7 +54,6 @@ local function adopt(s, f, n)
         if k >= n then y.shots = (y.shots + shots) % 65536 end
     end
 end
--- Neu ausgerüstet: Was noch unterwegs ist, zählt ab hier
 function D.fresh(s)
     local a = s.arms
     for _, x in notes do
@@ -102,11 +95,9 @@ local function first(e, s, input, dt, p)
         end
         s:step(c, dt)
     end
-    -- Wer über eine Leitung schießt, meint, was er sah. Was dabei geschieht, gilt danach in der Gegenwart
     if net.server and p ~= net.me and (c.fire or c.ability or a.left > 0 or s.s.strike > 0) then
         local todo = {}
         shooter.later = todo
-        -- Auch nach einem Fehler: Sonst sammelte sich jeder weitere Treffer hier und geschähe nie
         local ok, why = pcall(net.rewind, p, step)
         shooter.later = nil
         if not ok then error(why, 0) end

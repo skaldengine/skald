@@ -1,10 +1,7 @@
-//! Welche Netze schon einen Körper zum Dagegenstoßen haben.
 use super::Stage;
 use serde_json::json;
 
 impl Stage {
-    /// Körper gelten für das Netz am selben Knoten, dann für das darüber, sonst für alles, was mit ihnen daran hängt.
-    /// Das braucht dann keinen eigenen mehr. `bodies`: Knoten, an denen Körper hängen
     pub fn cover(&mut self, bodies: &[usize]) {
         let n = self.doc.list("nodes").len();
         let mut above = vec![None; n];

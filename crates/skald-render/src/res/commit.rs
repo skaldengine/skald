@@ -1,15 +1,11 @@
-//! Tabellen der Netze und Materialien auf der Karte. Beim Laden baut `commit` alles auf einmal, im laufenden Spiel
-//! ändert `sync` nur die Zeilen, die ein Hintergrund-Thread erneuert hat, und wartet dabei auf nichts.
 use super::{GpuMesh, Resources, flags::blows};
 use crate::gpu_types::{MaterialGpu, MeshGpu};
 use anyhow::{Context, Result};
 use skald_gpu::{Buffer, Cmd, vk};
 
-/// Platz für so viele Zeilen gibt es mindestens
 const ROWS: usize = 4096;
 
 impl Resources {
-    /// Was ohne Hintergrund-Thread geladen wurde, fertig machen: die Materialnummern.
     pub fn commit(&mut self) -> Result<()> {
         if self.dirty {
             self.clear_again()?;
@@ -22,7 +18,6 @@ impl Resources {
                     self.meshes[i].linked = true;
                 }
             }
-            // Erst jetzt: Scheitert ein Schritt, versucht es das nächste Bild noch einmal
             self.dirty = false;
         }
         if self.space(self.mesh_buf.as_ref(), self.meshes.len(), size_of::<MeshGpu>()) {
@@ -37,7 +32,6 @@ impl Resources {
         }
         Ok(())
     }
-    /// Fehlt der Tabelle Platz?
     fn space(&self, b: Option<&Buffer>, n: usize, size: usize) -> bool {
         b.is_none_or(|b| b.size < (n * size) as u64)
     }
@@ -45,7 +39,6 @@ impl Resources {
         self.gpu.gpu_buffer(name, (n.next_power_of_two().max(ROWS) * size) as u64)
     }
 
-    /// Geänderte Zeilen am Anfang eines Bildes übertragen.
     pub fn sync(&mut self, cmd: &Cmd) {
         if self.rows.is_empty() && !self.new_materials {
             return;
@@ -54,7 +47,6 @@ impl Resources {
         cmd.barrier();
         self.rows.sort_unstable();
         self.rows.dedup();
-        // Zusammenhängende Zeilen gehen in einem Stück
         let size = size_of::<MeshGpu>() as u64;
         for run in self.rows.chunk_by(|a, b| a + 1 == *b) {
             let t: Vec<MeshGpu> = run.iter().map(|i| self.meshes[*i as usize].gpu).collect();
@@ -68,7 +60,6 @@ impl Resources {
         self.new_materials = false;
     }
 
-    /// Nummern der Materialien an das Ende des Netzes schreiben.
     fn write_materials(&self, m: &GpuMesh) -> Result<()> {
         let Some(buf) = &m.buf else { return Ok(()) };
         let ids: Vec<u32> = m

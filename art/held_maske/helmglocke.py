@@ -1,16 +1,12 @@
-"""Glocke des Helms mit Spangen, Reifen und Ranken"""
-
 import numpy as np
 
 from held_form import spirale
 
 
 def glocke(S, P, E, K, haft, z):
-    """Glocke, jedes Segment leicht getrieben, dazwischen Spangen mit Nieten"""
     E(0, 1.2, -1.0, 9.7, 12.7, 11.4)
     E(0, 9.0, -1.0, 4.6, 6.4, 5.4, 4.0)
     w = lambda a, y: (np.sin(np.radians(a)) * 22, y, np.cos(np.radians(a)) * 22)
-    # Treibarbeit: jedes Segment leicht gewölbt, dazwischen Spangen mit Nieten
     for a in (22, 68, 112, 158):
         S.ell(
             P(*(np.array([np.sin(np.radians(a)) * 5.2, 4.2, np.cos(np.radians(a)) * 6.1 - 1.0]))),
@@ -30,8 +26,6 @@ def glocke(S, P, E, K, haft, z):
 
 
 def reife(S, P, haft, z, zone, w):
-    """Stirnreif und unterer Rand mit Nieten"""
-    # Stirnreif und unterer Rand
     zone(4.3, 6.6, 0.22, 1, 0.25)
     zone(-4.9, -3.0, 0.20, 1, 0.06)
     zone(-5.25, -4.7, 0.42, 1, 0.06)
@@ -41,8 +35,6 @@ def reife(S, P, haft, z, zone, w):
 
 
 def ranken(S, K, haft, z):
-    """Ranken auf den Seitenflächen: Wolkenschnecken aus flachen Bändern"""
-
     def ranke(a0, y0, sp, L=3.4, r=0.46, dreh=1):
         q = np.r_[
             spirale((0, 0), L * 0.42, 0.30, -150 * dreh, 1.3 * dreh, 26)[::-1],
@@ -65,8 +57,6 @@ def ranken(S, K, haft, z):
 
 
 def stirnkante(S, P, K, haft, z):
-    """Stirnkante: breiter Wulstrand entlang des Ausschnitts, vorn eine Wolkenplakette"""
-
     def kante(a, auf=0.0):
         t = np.linspace(-0.6, 1.5, 400)
         y = 1.2 + 12.7 * np.sin(t)
@@ -92,7 +82,6 @@ def stirnkante(S, P, K, haft, z):
 
 
 def plakette(K):
-    """Wolkenplakette über der Stirn"""
     for sx, r0, a0, w in ((1.55, 1.25, 180, 1.35), (0.0, 0, 0, 0)):
         if r0:
             q = spirale((0, 0), r0, 0.2, a0, w * -1, 24)

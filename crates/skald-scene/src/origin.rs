@@ -1,7 +1,5 @@
-//! Herkunft: aus welcher Zeile welcher Datei ein Ding der Welt stammt. So findet ein Klick ins Bild den Text.
 use std::{fmt, sync::Arc};
 
-/// Arten von Dingen, die in Szenen und Prefabs aufgezählt werden
 #[derive(Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Debug)]
 pub enum ThingKind {
     Object,
@@ -40,7 +38,6 @@ impl ThingKind {
         Self::Volume,
         Self::Vehicle,
     ];
-    /// Name der Tabelle: `[[entity]]`
     pub const fn key(self) -> &'static str {
         match self {
             Self::Object => "object",
@@ -66,25 +63,18 @@ impl ThingKind {
     }
 }
 
-/// Woher ein Ding kommt
 #[derive(Clone, PartialEq, Debug)]
 pub struct Origin {
-    /// Datei im Ordner des Spiels, mit `/`: `scenes/valley/rocks.toml`
     pub file: Arc<str>,
     pub kind: ThingKind,
-    /// Das wievielte seiner Art in dieser Datei, ab 0
     pub nr: u32,
-    /// Zeile, in der `[[…]]` steht, ab 1
     pub line: u32,
-    /// Steht in einem Prefab: der `[[prefab]]`, der es hingestellt hat
     pub within: Option<Arc<Origin>>,
 }
 impl Origin {
-    /// Das Ding in der Szenendatei selbst: bei Teilen von Prefabs der äußerste `[[prefab]]`
     pub fn root(&self) -> &Origin {
         self.within.as_deref().map_or(self, |o| o.root())
     }
-    /// Dieselbe Herkunft, hingestellt von `outer`
     pub(super) fn inside(&self, outer: &Arc<Origin>) -> Self {
         let within = match &self.within {
             Some(w) => Arc::new(w.inside(outer)),

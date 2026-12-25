@@ -1,27 +1,18 @@
-//! Welche Cluster gemeinsam durch gröbere ersetzt werden, und wer wessen feinere Fassung ist. Nur ganze Gruppen kommen
-//! auf die Karte oder gehen: So schließen Stufen immer aneinander an.
 use crate::mesh::{Cluster, foliage::by_place};
 use glam::Vec3;
 use std::collections::HashMap;
 
-/// Mehr Cluster fasst eine Gruppe nicht, die Wurzeln werden geteilt
 const MOST: usize = 32;
 
 pub struct Group {
-    /// Ihre Cluster
     pub members: Vec<u32>,
-    /// Hülle und Fehler des gröberen Ersatzes
     pub sphere: [f32; 4],
     pub error: f32,
-    /// 0 = Wurzel, deren Ersatz es nicht gibt
     pub level: u32,
 }
 pub struct Groups {
-    /// Von grob nach fein, innerhalb einer Stufe liegen Nachbarn beieinander
     pub all: Vec<Group>,
-    /// Zu jedem Cluster seine Gruppe
     pub of: Vec<u32>,
-    /// Zu jedem Cluster die Gruppe, aus der er vereinfacht wurde
     pub child: Vec<Option<u32>>,
 }
 
@@ -29,7 +20,6 @@ fn key(s: &[f32; 4], e: f32) -> [u32; 5] {
     [s[0].to_bits(), s[1].to_bits(), s[2].to_bits(), s[3].to_bits(), e.to_bits()]
 }
 
-/// Die Vereinfachung schreibt in Ersatz und Ersetzte dieselbe Hülle und denselben Fehler. Daran finden sie sich wieder.
 pub fn groups(clusters: &[Cluster]) -> Groups {
     let mut ids: HashMap<[u32; 5], usize> = HashMap::new();
     let mut all: Vec<Group> = vec![];
@@ -62,7 +52,6 @@ pub fn groups(clusters: &[Cluster]) -> Groups {
     sort(all, clusters, &made)
 }
 
-/// Eine Gruppe liegt eine Stufe unter der tiefsten, die etwas aus ihr Vereinfachtes enthält.
 fn levels(all: &mut [Group], first_root: usize, made: &[Option<u32>]) {
     let mut of = vec![0u32; made.len()];
     for (g, x) in all.iter().enumerate() {
@@ -74,7 +63,6 @@ fn levels(all: &mut [Group], first_root: usize, made: &[Option<u32>]) {
             above[*g as usize].push(of[c]);
         }
     }
-    // Fehler wachsen nach oben: Was gröber ist, steht in dieser Reihenfolge davor
     let mut order: Vec<usize> = (0..first_root).collect();
     order.sort_by(|a, b| all[*b].error.total_cmp(&all[*a].error).then(a.cmp(b)));
     for g in order {

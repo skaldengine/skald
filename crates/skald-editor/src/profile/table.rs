@@ -1,4 +1,3 @@
-//! Alle Teile mit ihrer mittleren und längsten Zeit, die teuersten oben, und was sich seit dem Vergleich geändert hat.
 use super::{Frame, Profile, chart, ink};
 use crate::named::Named;
 use crate::theme::{self, widgets};
@@ -18,7 +17,6 @@ impl Row {
         format!("{} {}", if self.card { "card" } else { "cpu" }, self.name)
     }
 }
-/// Mittel über alle Bilder. Ein Teil, der in manchen fehlt, zählt dort als 0
 pub fn means<'f>(frames: impl Iterator<Item = &'f Frame>) -> Vec<Row> {
     let mut at: HashMap<(bool, &str), usize> = HashMap::new();
     let mut rows: Vec<Row> = vec![];
@@ -40,7 +38,6 @@ pub fn means<'f>(frames: impl Iterator<Item = &'f Frame>) -> Vec<Row> {
 
 const LINE: f32 = 19.0;
 pub fn ui(ui: &mut Ui, p: &mut Profile) {
-    // Angehalten zählt das eine Bild, sonst die letzte Sekunde, damit die Zahlen ruhig stehen
     let mut rows = match p.pick {
         Some(n) => means(p.frames.iter().filter(|f| f.nr == n)),
         None => means(p.frames.iter().rev().take(60).filter(|f| p.base.is_none() || f.nr > p.since)),
@@ -88,7 +85,6 @@ pub fn ui(ui: &mut Ui, p: &mut Profile) {
             num(all - 10.0, format!("{:.2}", q.longest), theme::WEAK);
             if let Some(b) = &p.base {
                 let d = q.mean - b.get(&q.key()).copied().unwrap_or(0.0);
-                // Kleine Unterschiede sind Rauschen
                 let ink = match d {
                     d if d.abs() < 0.05 => theme::FAINT,
                     d if d > 0.0 => theme::BAD,

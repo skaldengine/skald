@@ -1,6 +1,3 @@
-"""Gras in Stücken von gut zwei Metern: gemäht für die Streifen neben der Straße, licht für ihren Rand, hoch für die
-Wiese dahinter. Dazwischen trockene Halme, Klee und Blüten. `python gras.py`"""
-
 import os, sys
 
 import numpy as np
@@ -10,13 +7,10 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 sys.path[:0] = [HERE, os.path.join(ROOT, "art")]
 from skraw import Part, write
 
-# So weit geht eine Spitze im Wind mit, gemessen an ihrer Höhe. Alpha 1 hieße einen Meter: Kurze Halme lägen dann flach
-# im Boden, und auf der Wiese stünde nichts
 SOFT = 0.28
 
 
 def roots(r, count, reach, per, spread):
-    """Büschel: Halme sammeln sich um Mittelpunkte. Gleichmäßig in einem Kreis"""
     n = max(1, count // per)
     a, d = r.uniform(0, 2 * np.pi, n), reach * np.sqrt(r.uniform(0, 1, n))
     hub = np.stack([np.cos(a) * d, np.sin(a) * d], -1)
@@ -24,7 +18,6 @@ def roots(r, count, reach, per, spread):
 
 
 def ribbons(mat, r, root, h, wide, lean, steps):
-    """Halme als Streifen mit `steps` Gliedern und einer Spitze"""
     count = len(root)
     a = r.uniform(0, 2 * np.pi, count)
     out = np.stack([np.cos(a), 0 * a, np.sin(a)], -1)
@@ -54,7 +47,6 @@ def ribbons(mat, r, root, h, wide, lean, steps):
 
 
 def discs(mat, r, at, size, corners, tilt, cup=0.0):
-    """Kleine Scheiben: Kleeblätter, Blüten. Die Mitte liegt um `cup` tiefer als der Rand"""
     n = len(at)
     turn, size = r.uniform(0, 2 * np.pi, n), size * r.uniform(0.7, 1.25, n)
     up = np.stack([r.normal(0, tilt, n), np.ones(n), r.normal(0, tilt, n)], -1)
@@ -75,7 +67,6 @@ def discs(mat, r, at, size, corners, tilt, cup=0.0):
 
 
 def clover(r, count, reach, low, high):
-    """Drei Blättchen auf einem Stiel, in Nestern"""
     at = roots(r, count, reach, 26, 0.09)
     h, a = r.uniform(low, high, count), r.uniform(0, 2 * np.pi, count)
     out = []
@@ -86,7 +77,6 @@ def clover(r, count, reach, low, high):
 
 
 def flowers(mat, r, count, reach, low, high, size, corners, per):
-    """Blüten auf dünnen Stielen"""
     at = roots(r, count, reach, per, 0.12)
     h = r.uniform(low, high, count)
     stem = ribbons("fahrzeug_halm", r, at, h, 0.0035, 0.0, 2)
@@ -94,7 +84,6 @@ def flowers(mat, r, count, reach, low, high, size, corners, per):
 
 
 def tall(r, count, low, high, reach, at):
-    # Zum Rand hin kürzer, damit die Stücke ineinander laufen
     h = r.uniform(low, high, count) * r.uniform(0.6, 1, count)
     return h * np.clip(1.25 - np.hypot(*at.T) / reach * 0.5, 0.4, 1)
 

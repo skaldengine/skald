@@ -1,7 +1,5 @@
-//! Verpackung der Daten: Blöcke einer `.glb`, eingebettetes Base64 und Dateinamen mit Prozentzeichen.
 use anyhow::{Context, Result, bail, ensure};
 
-/// `.glb`: Kopf, dann Blöcke aus Länge, Art und Daten
 pub(super) fn chunks(b: &[u8]) -> Result<(&[u8], Option<&[u8]>)> {
     let u = |at: usize| {
         b.get(at..at + 4).map(|x| u32::from_le_bytes(x.try_into().unwrap())).context("the file is incomplete")
@@ -42,7 +40,6 @@ pub(super) fn base64(s: &str) -> Result<Vec<u8>> {
     Ok(o)
 }
 
-/// %20 und Verwandte. Was danach kein UTF-8 ist, schrieb ein altes Programm in Latin-1
 pub(super) fn unescape(u: &str) -> String {
     let (b, mut o, mut i) = (u.as_bytes(), vec![], 0);
     while i < b.len() {

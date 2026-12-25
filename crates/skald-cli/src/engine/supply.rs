@@ -1,5 +1,3 @@
-//! Nachschub neben dem Spiel: Hintergrund-Threads lesen Netze und Texturen, packen sie aus und legen sie fertig auf die
-//! Karte. Das Spiel hängt sie nur noch ein und wartet auf nichts.
 use super::{detail::LEAST, thrift::SLIM};
 use anyhow::{Result, anyhow};
 use skald_asset::quietly;
@@ -17,14 +15,12 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// So viele Threads arbeiten, während das Spiel wartet. Läuft es, ist es einer
 fn hands() -> usize {
     std::thread::available_parallelism().map_or(4, |n| n.get() / 2).clamp(3, 8)
 }
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Job {
-    /// Textursatz, höchstens so viele Punkte breit
     Set(String, u32),
     Mesh(String),
 }
@@ -43,15 +39,11 @@ pub enum Piece {
 #[derive(Default)]
 struct Desk {
     open: VecDeque<Job>,
-    /// Begonnen und noch nicht abgeholt
     busy: Vec<Job>,
     names: Names,
     calm: bool,
-    /// Jemand wartet auf das erste Bild: Was noch nicht aufbereitet ist, kommt erst einmal klein
     soon: bool,
-    /// Das erste Bild ist gleich da: Aufbereiten lässt dem Spiel ab jetzt den Vortritt
     aside: bool,
-    /// Der Speicher ist knapp: Rauheit, Metall und Verdeckung kommen eine Stufe gröber
     slim: bool,
     stop: bool,
 }
@@ -74,14 +66,12 @@ impl Supply {
             .collect::<Result<_>>()?;
         Ok(Self { desk, rx, hands })
     }
-    /// Alles, was jetzt fehlt, das Wichtigste zuerst. Ersetzt die letzte Liste, Begonnenes läuft zu Ende.
     pub fn wish(&self, jobs: Vec<Job>, names: Names) {
         let mut d = self.desk.0.lock().unwrap();
         d.open = jobs.into_iter().filter(|j| !d.busy.iter().any(|b| b.name() == j.name())).collect();
         d.names = names;
         self.desk.1.notify_all();
     }
-    /// `true`: Das Spiel läuft, also sparsam arbeiten
     pub fn calm(&self, on: bool) {
         {
             let mut d = self.desk.0.lock().unwrap();
@@ -89,7 +79,6 @@ impl Supply {
         }
         self.desk.1.notify_all();
     }
-    /// Für ein Fenster: das erste Bild so früh wie möglich, scharf wird es danach
     pub fn soon(&self) {
         self.desk.0.lock().unwrap().soon = true;
     }
@@ -100,12 +89,10 @@ impl Supply {
     pub fn slim(&self, on: bool) {
         self.desk.0.lock().unwrap().slim = on;
     }
-    /// Nichts bestellt und nichts unterwegs
     pub fn idle(&self) -> bool {
         let d = self.desk.0.lock().unwrap();
         d.open.is_empty() && d.busy.is_empty()
     }
-    /// Das nächste fertige Stück, wenn es innerhalb dieser Zeit kommt
     pub fn take(&self, wait: Duration) -> Option<Result<Piece>> {
         let (j, p) = self.rx.recv_timeout(wait).ok()?;
         self.desk.0.lock().unwrap().busy.retain(|b| *b != j);
@@ -124,7 +111,6 @@ impl Drop for Supply {
     }
 }
 
-/// Wie eine Arbeit zu machen ist, siehe [`Desk`]
 struct How {
     quiet: bool,
     soon: bool,
@@ -142,7 +128,6 @@ impl Hand {
         while let Some((job, names, how)) = self.next() {
             let t = Instant::now();
             job.name().1.clone_into(&mut self.l.what);
-            // Ein Absturz beim Lesen ist auch eine Antwort. Ohne sie wartete das Spiel ewig auf dieses Stück
             let made = catch_unwind(AssertUnwindSafe(|| quietly(how.quiet, || self.make(&job, &names, &how))));
             let broken = |_| Err(anyhow!("loading '{}' crashed, its file is probably damaged", job.name().1));
             let p = made.unwrap_or_else(broken);
@@ -186,7 +171,6 @@ impl Hand {
                     let before = self.l.gpu.refusals();
                     match SetImages::ready(&mut self.l, n, &t, full) {
                         Ok(s) => break Piece::Set(n.clone(), s),
-                        // Kein Platz mehr auf der Karte: gröber, statt aufzugeben
                         Err(_) if top > LEAST && self.l.gpu.refusals() > before => top = (top / 4).max(LEAST),
                         Err(e) => return Err(e),
                     }

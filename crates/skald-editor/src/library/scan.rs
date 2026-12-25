@@ -1,4 +1,3 @@
-//! Was es im Spiel gibt, nach Arten sortiert. Gesucht wird auf einem Thread, die Liste davor gilt so lange weiter.
 use super::thumbs::Thumbs;
 use crate::asset::{Asset, AssetKind};
 use skald_core::assets::Assets;
@@ -9,16 +8,12 @@ use std::{
     thread::JoinHandle,
 };
 
-/// Eine Sache aus der Bibliothek
 #[derive(Clone, Debug)]
 pub struct Entry {
     pub asset: Asset,
-    /// Datei, aus der sie kommt
     pub file: PathBuf,
     pub bytes: u64,
-    /// Ändert sich mit dem Inhalt
     pub stamp: u64,
-    /// Liegt im Ordner des Spiels, nicht im gemeinsamen Vorrat `cache/art`
     pub own: bool,
 }
 type All = BTreeMap<AssetKind, BTreeMap<String, Entry>>;
@@ -29,18 +24,15 @@ pub struct Library {
     pub thumbs: Thumbs,
     job: Option<JoinHandle<All>>,
     stale: bool,
-    /// Zählt jede neue Liste
     pub round: u64,
 }
 impl Library {
     pub fn new(dir: PathBuf) -> Self {
         Self { thumbs: Thumbs::new(dir), stale: true, ..Default::default() }
     }
-    /// Dateien haben sich geändert
     pub fn again(&mut self) {
         self.stale = true;
     }
-    /// Einmal je Bild
     pub fn pump(&mut self, a: Option<&Assets>) {
         if let Some(j) = self.job.take_if(|j| j.is_finished())
             && let Ok(all) = j.join()
@@ -62,7 +54,6 @@ impl Library {
     pub fn get(&self, a: &Asset) -> Option<&Entry> {
         self.all.get(&a.kind)?.get(&a.name)
     }
-    /// Gibt es das? Bevor die erste Liste da ist, gilt alles als vorhanden
     pub fn has(&self, k: AssetKind, n: &str) -> bool {
         self.round == 0 || self.all.get(&k).is_some_and(|s| s.contains_key(n))
     }
@@ -80,7 +71,6 @@ fn scan(a: &Assets) -> All {
         let own = file.starts_with(&a.game);
         let stamp = stamp.unwrap_or_else(|| hash(&(bytes, time.map(|t| t.as_micros()))));
         let e = Entry { asset: Asset { kind, name: name.into() }, file, bytes, stamp, own };
-        // Das Spiel geht vor
         all.entry(kind).or_default().entry(name.into()).or_insert(e);
     };
     for dir in [&a.cook.game, &a.cook.art, &a.cook.made] {
@@ -91,7 +81,6 @@ fn scan(a: &Assets) -> All {
         ] {
             for p in list(&dir.join(sub)) {
                 if let Some(n) = p.file_name().and_then(|n| n.to_str()?.strip_suffix(end)) {
-                    // Eigene Modelle des Editors, z. B. die Kugel für Materialien
                     if !n.starts_with("editor_studio") {
                         add(kind, n, p.clone(), None);
                     }
@@ -112,7 +101,6 @@ fn scan(a: &Assets) -> All {
             add(kind, &n, a.game.join(dir).join(format!("{n}.toml")), None);
         }
     }
-    // Prefabs dürfen auch in Ordnern liegen
     for f in a.below("prefabs", "toml").iter().filter(|f| f.matches('/').count() > 1) {
         if let Some(n) = f.strip_prefix("prefabs/").and_then(|n| n.strip_suffix(".toml")) {
             add(AssetKind::Prefab, n, a.game.join(f), None);
@@ -126,7 +114,6 @@ fn scan(a: &Assets) -> All {
     for (n, s) in super::sprites::all(a) {
         add(AssetKind::Sprite, &n, a.game.join(s.file), Some(hash(&s.stamp)));
     }
-    // Was die Engine mitbringt, liegt in keiner Datei
     for (n, text) in skald_core::effects::built_in_texts() {
         add(AssetKind::Effect, *n, format!("effects/{n}.toml").into(), Some(hash(text)));
     }

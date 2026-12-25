@@ -1,20 +1,14 @@
-//! Umrisse, in denen etwas wächst: Äcker, Weinberge, Beete. Verstreut, in Reihen oder nur am Rand.
 use super::Rng;
 use glam::Vec2;
 
-/// Ein Umriss mit dem Rechteck darum. Es liegt an seiner längsten Kante an, ein schräger Streifen füllt es also fast
 struct Area<'a> {
     line: &'a [Vec2],
-    /// Richtung der längsten Kante, so laufen die Reihen
     dir: Vec2,
-    /// Kleinste Ecke und Größe des Rechtecks: längs und quer
     low: Vec2,
     size: Vec2,
 }
-/// Alle Umrisse eines Bestands
 pub(super) struct Areas<'a> {
     all: Vec<Area<'a>>,
-    /// Aufsummiert, wie viel auf jeden entfällt: Fläche oder Umfang
     sum: Vec<f32>,
     row: f32,
     margin: f32,
@@ -35,11 +29,9 @@ impl<'a> Area<'a> {
     fn round(&self) -> f32 {
         edges(self.line).map(|(a, b)| a.distance(b)).sum()
     }
-    /// Irgendwo im Rechteck, bei `row` auf der nächsten Reihe
     fn spot(&self, [s, t]: [f32; 2], row: f32) -> Vec2 {
         let mut q = self.size * Vec2::new(s, t);
         if row > 0.0 {
-            // Gleich viel Platz an beiden Rändern
             let count = (self.size.y / row + 0.01).floor().max(1.0);
             let free = (self.size.y - (count - 1.0) * row) * 0.5;
             q.y = free + (t * count).floor().min(count - 1.0) * row;
@@ -47,7 +39,6 @@ impl<'a> Area<'a> {
         let q = self.low + q;
         self.dir * q.x + self.dir.perp() * q.y
     }
-    /// Auf dem Umfang bei `s`, bis `t` mal `margin` nach innen
     fn rim(&self, [s, t]: [f32; 2], margin: f32) -> Vec2 {
         let mut left = s * self.round();
         for (a, b) in edges(self.line) {
@@ -77,7 +68,6 @@ impl<'a> Areas<'a> {
     pub fn holds(&self, p: Vec2) -> bool {
         self.all.iter().any(|a| inside(a.line, p))
     }
-    /// Platz in einem der Umrisse, `None`: daneben gewürfelt
     pub fn pick(&self, r: &mut Rng) -> Option<Vec2> {
         let dice = [r.f(), r.f()];
         let x = r.f() * self.sum.last()?;
@@ -86,7 +76,6 @@ impl<'a> Areas<'a> {
         inside(a.line, p).then_some(p)
     }
 }
-/// Alle Kanten, auch die vom letzten zum ersten Punkt
 fn edges(line: &[Vec2]) -> impl Iterator<Item = (Vec2, Vec2)> + '_ {
     (0..line.len()).map(move |i| (line[i], line[(i + 1) % line.len()]))
 }
@@ -101,7 +90,6 @@ mod tests {
     use super::*;
     use crate::ScatterDesc;
 
-    /// Ein schräger Streifen, 40 m lang und 6 m breit
     fn strip() -> Vec<Vec2> {
         let d = Vec2::new(0.8, 0.6);
         let at = |x: f32, y: f32| Vec2::new(100.0, -50.0) + d * x + d.perp() * y;
@@ -132,7 +120,6 @@ mod tests {
     }
     #[test]
     fn stands_in_rows() {
-        // Sechs Reihen, einen halben Meter vom Rand
         let all = plants(1.0, 0.0);
         assert!(all.iter().all(|q| ((q.y - 0.5) - (q.y - 0.5).round()).abs() < 0.01));
         assert_eq!((0..6).filter(|k| all.iter().any(|q| (q.y - 0.5 - *k as f32).abs() < 0.1)).count(), 6);

@@ -1,21 +1,15 @@
-//! Eingaben je Gerät, für mehrere Leute vor einem Bildschirm. Ohne sie bleibt eine Eingabe so klein wie zuvor.
 use super::{Actions, Bits, PULLS};
 use anyhow::{Context, Result, bail};
 use glam::Vec2;
 use std::sync::Arc;
 
-/// Jedes Gerät hat seinen festen Platz
 pub const SEATS: [&str; 6] = ["keys", "keys2", "pad1", "pad2", "pad3", "pad4"];
-/// Trennt in einer Aufzeichnung die Geräte voneinander
 pub(super) const MARK: &str = " | ";
 
-/// `None`, solange niemand die Geräte einzeln wissen will
 pub type Seats = Option<Arc<[Seat; SEATS.len()]>>;
 
-/// Was ein Gerät in diesem Bild tut
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Seat {
-    /// Angeschlossen
     pub here: bool,
     pub mv: Vec2,
     pub look: Vec2,
@@ -27,7 +21,6 @@ impl Seat {
         SEATS.iter().position(|s| *s == name)
     }
 }
-/// ` | keys mx my lx ly Handlungen | pad2 …`, nur Geräte, die da sind
 pub(super) fn write(seats: &Seats, acts: &Actions) -> String {
     let Some(all) = seats else { return String::new() };
     let mut out = String::new();

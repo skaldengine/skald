@@ -1,4 +1,3 @@
-//! Mischraum: Aufnahmen stehen als Punkte auf einer Fläche, die Zahlen der Figur sagen, zwischen welchen gemischt wird.
 use super::{motion, read::State};
 use crate::named::Named;
 use crate::{
@@ -12,7 +11,6 @@ use serde_json::{Value, json};
 fn number(v: &Value) -> f32 {
     v.as_f64().unwrap_or(0.0) as f32
 }
-/// `now`: wo die laufende Figur gerade ist
 pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &State, now: Option<[f32; 2]>) {
     let axes: Vec<&str> = s.v["blend"]["axes"].as_array().into_iter().flatten().filter_map(|a| a.as_str()).collect();
     let all: Vec<Value> = s.v["blend"]["motions"].as_array().cloned().unwrap_or_default();
@@ -20,7 +18,6 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &State, now: Option<[f32; 2]>) {
     let at = |v: &Value| [number(&v["at"][0]), if flat { number(&v["at"][1]) } else { 0.0 }];
     let id = ui.scope_id().with("blend");
     let mut pick: usize = ui.data(|d| d.get_temp(id)).unwrap_or(0);
-    // Etwas Rand um alle Punkte
     let far = |i: usize| all.iter().map(|v| at(v)[i].abs()).fold(0.5f32, f32::max) * 1.25;
     let far = [far(0), far(1)];
     let side = ui.available_width().min(320.0);
@@ -75,7 +72,6 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &State, now: Option<[f32; 2]>) {
         g.circle_stroke(c, 7.0, Stroke::new(2.0, theme::GOOD));
         g.circle_filled(c, 2.5, theme::GOOD);
     }
-    // Ein Doppelklick ins Leere stellt eine neue Aufnahme dorthin
     if back.double_clicked()
         && let Some(m) = back.interact_pointer_pos()
     {

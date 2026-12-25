@@ -1,4 +1,3 @@
-//! Text in mehreren Sprachen: `"Schatten"` oder `{ en = "Shadows", de = "Schatten" }`.
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
@@ -24,7 +23,6 @@ impl From<String> for Words {
     }
 }
 impl Words {
-    /// In dieser Sprache, sonst auf Englisch, sonst in irgendeiner
     pub fn get(&self, lang: &str) -> &str {
         match self {
             Self::One(s) => s,
@@ -35,7 +33,6 @@ impl Words {
         self.get("en").is_empty()
     }
 }
-/// Name einer Sprache in dieser Sprache
 pub fn language_name(code: &str) -> String {
     let all = [
         ("en", "English"),

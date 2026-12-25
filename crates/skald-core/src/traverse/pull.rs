@@ -1,4 +1,3 @@
-//! Seile, an denen jemand hängt, und freie: einmal je Bild, wenn alle Figuren an ihrem Ort sind.
 use super::cord::Load;
 use crate::{
     phys::Touch,
@@ -8,17 +7,14 @@ use glam::{Quat, Vec3};
 use std::cmp::Ordering;
 
 impl World {
-    /// Ein Seil zieht erst mit, wenn alle, die daran hängen, an ihrem neuen Ort sind
     pub(super) fn haul(&mut self, id: u32, load: Load) {
         if let Some(c) = self.get_mut(id).and_then(|e| e.rope.as_mut()) {
             c.hang(load);
         }
     }
-    /// Hängt diese Figur noch an diesem Seil?
     fn hangs_on(&self, who: u32, rope: u32) -> bool {
         self.get(who).and_then(|e| e.char.as_ref()?.travel.as_ref()?.rope()) == Some(rope)
     }
-    /// Seile folgen denen, die an ihnen hängen, freie schwingen aus. Danach folgen die Modelle ihren Punkten
     pub(crate) fn move_ropes(&mut self, wind: Vec3) {
         let far = if self.others.follows() { self.far_climbers() } else { vec![] };
         let mut from = 0;
@@ -33,13 +29,11 @@ impl World {
             if !c.on.is_empty() || at.distance(self.eye(at)) < 80.0 {
                 c.step(at, wind, self.dt, &feel);
             } else {
-                // Auch der Server ohne Bild muss wissen, wo ein Seil hängt
                 c.far(at, self.dt, &feel);
             }
             self.entities[k].rope = Some(c);
         }
     }
-    /// Wen der Server an einem Seil zeigt, und an welchem. Woran er hängt, verrät nur seine Haltung
     fn far_climbers(&self) -> Vec<(u32, Load)> {
         let one = |e: &Entity| {
             let c = e.char.as_ref()?;
@@ -59,7 +53,6 @@ impl World {
                     return None;
                 }
                 let far = c.nearest(hand).0;
-                // Ein eben geworfenes hängt noch gerade unter seinem Haken
                 let how = match c.on.iter().any(|l| l.who == e.id) {
                     true => (0, 0.0),
                     _ if far < 1.1 * s => (1, far),

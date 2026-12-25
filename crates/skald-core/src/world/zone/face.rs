@@ -1,49 +1,34 @@
-//! Was aus der Ferne für eine Zone dasteht: ein Modell des Spiels oder die Fernsicht, die die Engine aus ihr gemacht hat.
-//! Ist die echte da, vergeht es in Punkten, und kommt zurück, bevor sie geht.
 use super::{State, World, Zone};
 use crate::assets::{Assets, Needs};
 use glam::Vec3;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
-/// So viele Bilder dauert der Übergang
 pub(super) const FADE: u32 = 40;
-/// So lange wartet er höchstens auf Netze und Texturen, die noch unterwegs sind
 const LATE: u32 = 300;
 
 #[derive(Default)]
 pub(super) struct Face {
     pub id: Option<u32>,
-    /// So weit ist es vergangen, in Bildern
     gone: u32,
-    /// So lange wartet es schon darauf, dass die echte Zone zu sehen ist
     late: u32,
-    /// Seit so vielen Bildern ist die Kamera weiter weg als `near`
     pub idle: u32,
 }
-/// Was alle Zonen einer Welt gemeinsam haben
 #[derive(Default)]
 pub(in crate::world) struct Horizon {
-    /// Fernsichten liegen immer auf der Karte, wie grob, entscheidet ihre Entfernung
     pub(super) need: Needs,
-    /// Prüfsumme davon
     pub(super) key: u64,
-    /// So schnell ist die Kamera, in m/s
     pub(super) speed: Vec3,
-    /// Von der Zone, die da ist, fehlt auf der Karte noch etwas
     short: bool,
 }
-/// Wie viele Zonen es gibt, und wie es um sie steht
 #[derive(serde::Serialize, Clone, Copy, Default, Debug, PartialEq)]
 pub struct ZoneCount {
     pub all: usize,
     pub here: usize,
     pub coming: usize,
-    /// Eigene Fernsichten auf der Karte. Orte aus derselben Datei teilen sich oft eine
     pub far_views: usize,
 }
 
 impl World {
-    /// Die Zonen der Szene anlegen, alle noch fern
     pub(in crate::world) fn plan_zones(&mut self, a: &Assets) {
         let names = a.outlooks(&self.scene, self.height.as_ref());
         let mut need = Needs::default();
@@ -59,7 +44,6 @@ impl World {
                     }
                 }
             }
-            // Auch ohne Modell gibt es das Ding: Sonst hätte alles danach auf einem Server andere Nummern
             let id = (!desc.stand_in.is_empty()).then(|| {
                 let id = self.add("", &model);
                 let e = self.entities.last_mut().unwrap();
@@ -76,11 +60,9 @@ impl World {
         let key = if need.models.is_empty() { 0 } else { h.finish() };
         self.horizon = Horizon { need, key, ..Default::default() };
     }
-    /// Die Grafik meldet, ob von den Zonen noch etwas unterwegs ist: So lange bleibt ihre Fernsicht stehen
     pub fn await_zones(&mut self, short: bool) {
         self.horizon.short = short;
     }
-    /// Einmal je Bild. `now`: ohne Übergang
     pub(super) fn tend_faces(&mut self, now: bool) {
         let short = self.horizon.short;
         for k in 0..self.zones.len() {

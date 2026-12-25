@@ -1,4 +1,3 @@
-//! Tabelle für Tabellenprogramme und Übersetzungsbüros: key, note, source, translation, state.
 use super::file::Entry;
 use anyhow::{Context, Result, ensure};
 
@@ -6,7 +5,6 @@ const HEAD: [&str; 5] = ["key", "note", "source", "translation", "state"];
 fn cell(t: &str) -> String {
     if t.contains([',', '"', '\n', '\r', ';']) { format!("\"{}\"", t.replace('"', "\"\"")) } else { t.into() }
 }
-/// Mit BOM, sonst liest Excel die Umlaute falsch
 pub fn write(all: &[Entry]) -> String {
     let mut out = format!("\u{feff}{}\n", HEAD.join(","));
     for e in all.iter().filter(|e| e.used) {
@@ -23,7 +21,6 @@ pub fn write(all: &[Entry]) -> String {
     }
     out
 }
-/// Schlüssel und Übersetzung. Komma, Semikolon und Tabulator trennen
 pub fn read(t: &str) -> Result<Vec<(String, String)>> {
     let t = t.trim_start_matches('\u{feff}');
     let first = t.lines().next().unwrap_or("");

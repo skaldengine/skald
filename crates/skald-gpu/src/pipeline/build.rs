@@ -1,4 +1,3 @@
-//! Aus Beschreibung und übersetzten Shadern die Vulkan-Pipeline bauen.
 use super::{Blend, Kind, PipeDesc, Rays, cold, make::Maker};
 use anyhow::{Context, Result, anyhow};
 use ash::vk;
@@ -9,18 +8,12 @@ type Raw = Result<Vec<vk::Pipeline>, (Vec<vk::Pipeline>, vk::Result)>;
 pub(super) enum Built {
     Plain(vk::Pipeline),
     Rays(Rays),
-    /// Die Karte kann es nicht. Übersetzt ist es trotzdem, denn andere Karten bekommen dieselben Dateien.
     Skipped,
 }
 
-/// Ab so vielen Wörtern gilt ein Rechenschritt als groß. Der Treiber von Intel übersetzt jeden für 8, 16 und 32 Punkte
-/// nebeneinander und nimmt dann doch die 8, weil bei den breiten die Register nicht reichen (Arc A750: mit 16 dauert das
-/// Bild doppelt so lange). Gleich die 8 zu verlangen spart ein Drittel der Zeit. Kleine rechnen breit oft schneller, da
-/// entscheidet er weiter selbst
 const LARGE: usize = 64 << 10;
 
 impl Maker {
-    /// `hash`: Fingerabdruck jeder Datei, die hier vorkommen kann
     pub(super) fn build(&self, d: &PipeDesc, hash: &HashMap<String, u64>) -> Result<Built> {
         unsafe {
             let dev = &self.gpu.dev;
@@ -91,7 +84,6 @@ impl Maker {
         }
     }
 
-    /// `ri`: Formate der Farb- und Tiefenbilder
     unsafe fn graphics(
         &self,
         stages: &[vk::PipelineShaderStageCreateInfo],
@@ -149,7 +141,6 @@ fn mix(blend: Blend) -> vk::PipelineColorBlendAttachmentState {
         .dst_alpha_blend_factor(dst)
 }
 
-/// Meldet im Protokoll, wenn der Treiber an einer Pipeline lange rechnet: Beim Start sieht man sonst nur, dass es dauert
 struct Slow<'a>(&'a PipeDesc, Instant);
 impl Drop for Slow<'_> {
     fn drop(&mut self) {

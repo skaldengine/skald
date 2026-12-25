@@ -1,4 +1,3 @@
-//! Eine Fabrik aus Text, Zeit, Bücher und Erklärungen.
 use skald_sim::{Deed, Done, Flat, Sim, SimDesc, share::Wish};
 
 pub fn sim(text: &str) -> Sim {
@@ -7,13 +6,11 @@ pub fn sim(text: &str) -> Sim {
 pub fn seconds(s: &mut Sim, n: f32) {
     (0..(n / s.stage.tick) as u32).for_each(|_| s.step());
 }
-/// Nichts geht verloren und nichts entsteht aus dem Nichts
 pub fn books(s: &Sim) {
     for (good, have, should) in s.factory.as_ref().unwrap().balance(&s.stage) {
         assert_eq!(have, should, "{good}");
     }
 }
-/// Verkaufte Stücke dieser Ware
 pub fn sold(s: &Sim, good: &str) -> u64 {
     let f = s.factory.as_ref().unwrap();
     f.books.sold[f.list.good(good).unwrap()]
@@ -25,7 +22,6 @@ pub fn explain(s: &Sim, table: usize) -> Vec<String> {
 pub fn wish(s: &mut Sim, w: Wish) -> Result<Done, String> {
     s.obey(Deed::Wish(w)).map_err(|e| format!("{e:#}"))
 }
-/// Quelle, etwas dazwischen, Laden. Alles auf einer Zeile, eine Ware „a“ und eine „b“
 pub fn line(parts: &str) -> String {
     format!(
         r#"

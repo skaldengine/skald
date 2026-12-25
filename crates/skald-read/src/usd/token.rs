@@ -1,15 +1,10 @@
-//! Die Textform in Wörter zerlegt.
 use anyhow::{Context, Result, bail};
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Token<'a> {
-    /// Auch mit Doppelpunkten und Punkten: `xformOp:translate.timeSamples`
     Word(&'a str),
-    /// "…"
     Text(String),
-    /// @…@
     File(String),
-    /// <…>
     Path(String),
     Num(f64),
     Sign(u8),
@@ -27,7 +22,6 @@ impl<'a> Tokens<'a> {
     pub fn new(s: &'a str) -> Self {
         Self { s, at: 0, held: None }
     }
-    /// Zeile, in der gerade gelesen wird
     pub fn line(&self) -> usize {
         self.s.as_bytes()[..self.at.min(self.s.len())].iter().filter(|b| **b == b'\n').count() + 1
     }
@@ -41,7 +35,6 @@ impl<'a> Tokens<'a> {
         let t = self.next()?;
         Ok(&*self.held.insert(t))
     }
-    /// Nimmt das Zeichen, wenn es als Nächstes kommt
     pub fn take(&mut self, sign: u8) -> Result<bool> {
         let yes = *self.peek()? == Token::Sign(sign);
         if yes {
@@ -67,14 +60,12 @@ impl<'a> Tokens<'a> {
             t => bail!("a name in quotes is missing before {t:?}"),
         }
     }
-    /// Alles, solange es passt
     fn run(&mut self, fits: impl Fn(u8) -> bool) -> &'a str {
         let rest = &self.s[self.at..];
         let n = rest.bytes().position(|b| !fits(b)).unwrap_or(rest.len());
         self.at += n;
         &rest[..n]
     }
-    /// Alles bis zu diesem Ende, das selbst wegfällt
     fn until(&mut self, end: &str) -> Result<&'a str> {
         let rest = &self.s[self.at..];
         let n = rest.find(end).with_context(|| format!("the closing {end} is missing"))?;
@@ -118,7 +109,6 @@ impl<'a> Tokens<'a> {
             _ => bail!("'{}' does not belong here", rest.chars().next().unwrap_or(' ')),
         })
     }
-    /// Text in Anführungszeichen, `n` davon auf jeder Seite
     fn quoted(&mut self, q: u8, n: usize) -> Result<String> {
         self.at += n;
         let mut out = String::new();

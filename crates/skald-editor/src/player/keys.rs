@@ -1,4 +1,3 @@
-//! Handlungen und ihre Tasten. Eingebaute stehen erst in `input.toml`, wenn das Spiel etwas an ihnen ändert.
 use super::{
     halves,
     listen::{Heard, Listen, all, heard},
@@ -41,12 +40,10 @@ pub fn create(cx: &mut Cx, name: &str) {
     (k.options, k.pick, k.find, k.reveal) = (false, name, String::new(), true);
     cx.ed.show.push("player".into());
 }
-/// Eintrag dieser Handlung in der Datei des Spiels
 fn entry(p: &Project, name: &str) -> Option<ThingId> {
     let own = p.list(FILE).into_iter().filter(|i| i.key == "action");
     own.map(|i| i.id).find(|i| p.values(*i).is_some_and(|v| v["name"] == name))
 }
-/// Einen Wert ändern, notfalls mit einem neuen Eintrag
 fn set(p: &mut Project, name: &str, key: &str, v: Value) -> Result<()> {
     match entry(p, name) {
         Some(i) => p.set(i, key, v),
@@ -66,9 +63,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, s: &Settings) {
         ui.scope_builder(UiBuilder::new().max_rect(right), |ui| details(ui, cx, one));
     }
 }
-/// Die Taste, auf die gewartet wird
 fn catch(ui: &Ui, cx: &mut Cx, a: &Actions) {
-    // Solange gewartet wird, gehören alle Tasten hierher und nicht den Befehlen des Editors
     cx.ed.keys.quiet = cx.ed.player.listen.is_some();
     let Some(l) = cx.ed.player.listen.clone() else { return };
     let over = ui.input(|i| i.pointer.latest_pos()).is_some_and(|p| ui.max_rect().contains(p));
@@ -146,7 +141,6 @@ fn one(ui: &mut Ui, cx: &mut Cx, all: &Actions, a: &Action) {
         cx.ed.player.pick = if cx.ed.player.pick == a.name { String::new() } else { a.name.clone() };
     }
 }
-/// Eine Taste. Ein Klick wartet auf die neue und zeigt die Liste aller
 fn cap(ui: &mut Ui, cx: &mut Cx, all: &Actions, a: &Action, l: Listen, key: Option<&String>) {
     let waits = cx.ed.player.listen.as_ref() == Some(&l);
     let text = match key {
@@ -155,7 +149,6 @@ fn cap(ui: &mut Ui, cx: &mut Cx, all: &Actions, a: &Action, l: Listen, key: Opti
         None => icons::PLUS.into(),
     };
     let plain = text.chars().any(char::is_alphanumeric);
-    // Teilen sich zwei eine Taste, und das Spiel hat das selbst so gewollt oder übersehen?
     let same: Vec<_> = key.map_or(vec![], |k| {
         let others = all.list.iter().filter(|x| x.name != a.name && !x.fixed && x.on(l.device).contains(k));
         others.map(|x| word(&x.label, &x.name)).collect()
@@ -198,7 +191,6 @@ fn cap(ui: &mut Ui, cx: &mut Cx, all: &Actions, a: &Action, l: Listen, key: Opti
         Popup::close_all(ui.ctx());
     }
 }
-/// `Some(None)`: weg damit
 fn choice(ui: &mut Ui, l: &Listen, have: bool) -> Option<Option<String>> {
     let mut out = None;
     let t = if l.device == Device::Keys { "Press the key, or choose it here" } else { "Choose a button" };

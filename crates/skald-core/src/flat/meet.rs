@@ -1,19 +1,13 @@
-//! Wer in 2D wen überdeckt: Läufer weichen einander aus, Auslöser merken, wer in ihnen steht. Beides fragt nicht jeden
-//! gegen jeden, denn ein Schwarm hat schnell tausend Läufer.
 use super::Plane;
 use crate::world::{Entity, Event, FLAT, World};
 use glam::Vec2;
 use skald_scene::flat2d::{BodyKind, BodyShape};
 use std::collections::BTreeSet;
 
-/// So weit schieben sich Läufer in einem Bild höchstens an jemanden heran, der sie noch nicht berührte, in Metern
 const PUSH: f32 = 0.1;
 
-/// Kästen nach ihrer linken Kante geordnet: Wer einen davon trifft, steht in einem kurzen Stück der Liste
 struct Row {
-    /// Ecken und Stelle in der Liste der Dinge
     list: Vec<(Vec2, Vec2, usize)>,
-    /// Der breiteste
     wide: f32,
 }
 impl Row {
@@ -23,9 +17,7 @@ impl Row {
         let wide = list.iter().map(|b| b.1.x - b.0.x).fold(0.0, f32::max);
         Self { list, wide }
     }
-    /// Alle, die diesen Kasten überdecken
     fn over(&self, lo: Vec2, hi: Vec2) -> impl Iterator<Item = usize> {
-        // Ein wenig früher anfangen, weil die Breite gerundet ist
         let from = self.list.partition_point(|b| b.0.x < lo.x - self.wide - 0.01);
         let near = self.list[from..].iter().take_while(move |b| b.0.x < hi.x);
         near.filter(move |b| b.1.x > lo.x && b.0.y < hi.y && b.1.y > lo.y).map(|b| b.2)
@@ -33,7 +25,6 @@ impl Row {
 }
 
 impl World {
-    /// Läufer, die sich überdecken, weichen einander weich aus
     pub(super) fn apart(&mut self, p: &Plane) {
         let of =
             |e: &Entity| Some(e.body2.as_ref().filter(|b| b.on && b.mover.is_some())?.desc.apart).filter(|a| *a > 0.0);
@@ -47,7 +38,6 @@ impl World {
         for (lo, hi, i) in &row.list {
             pairs.extend(row.over(*lo - PUSH, *hi + PUSH).filter(|j| j > i).map(|j| (*i, j)));
         }
-        // Wer zuerst dran ist, darf nicht davon abhängen, wer weiter links steht
         pairs.sort_unstable();
         for (i, j) in pairs {
             let (a, b) = (&self.entities[i], &self.entities[j]);
@@ -70,7 +60,6 @@ impl World {
             }
         }
     }
-    /// Wer steht jetzt in einem Auslöser? Beim Hineingehen `touch`, beim Hinausgehen `leave`
     pub(super) fn triggers(&mut self) {
         let boxed = |i: usize| {
             let e = &self.entities[i];
@@ -83,7 +72,6 @@ impl World {
         if calm.is_empty() {
             return;
         }
-        // Ohne Wunsch zählen nur Läufer
         let movers = Row::new(all.iter().copied().filter(|b| body(b.2).mover.is_some()));
         let picky = calm.iter().any(|t| !body(t.2).desc.only.is_empty());
         let all = Row::new(all.into_iter().filter(|_| picky));
@@ -108,13 +96,11 @@ impl World {
             old.difference(&now).for_each(|by| tell("leave", *by));
         }
     }
-    /// Berühren sich zwei Dinge? Nur mit eingeschalteten Körpern
     pub fn meet2(&self, a: u32, b: u32) -> bool {
         let on = |id| self.get(id).filter(|e| e.body2.as_ref().is_some_and(|b| b.on));
         on(a).zip(on(b)).is_some_and(|(a, b)| overlap(a, b))
     }
 }
-/// Überdecken sich zwei Körper? Kreise genau, alles andere als aufrechter Kasten
 fn overlap(a: &Entity, b: &Entity) -> bool {
     let ((a0, a1), (b0, b1)) = (a.box2().unwrap(), b.box2().unwrap());
     if a0.x >= b1.x || a1.x <= b0.x || a0.y >= b1.y || a1.y <= b0.y {

@@ -1,24 +1,18 @@
-//! Warnungen für `state`, `perf` und den Bericht nach einer Änderung.
 use super::Session;
 use skald_core::script::Hot;
 use skald_render::MAX_INST;
 
-/// Ab hier lohnt es sich, in die Skripte zu sehen
 const SCRIPT_MS: f32 = 3.0;
-/// Und ab hier in den Rest eines Schritts
 const STEP_MS: f32 = 6.0;
-/// Abschnitte eines Schritts neben den Skripten
 const STEP: [&str; 9] =
     ["weather", "ways", "characters", "physics", "particles", "senses", "acoustics", "attached", "zones"];
 
-/// Die teuersten Zeilen der Skripte
 pub fn slow_lines(s: &Session, n: usize) -> Vec<Hot> {
     let mut v = s.e.game.script.watch.hot().0;
     v.truncate(n);
     v
 }
 
-/// `gpu`: gemessene Zeit der Grafikkarte in ms
 pub fn warnings(s: &Session, gpu: f32) -> Vec<String> {
     let mut w = vec![];
     let b = s.budget();

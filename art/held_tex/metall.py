@@ -1,12 +1,9 @@
-"""Schmiedeeisen, Bronze und Patina"""
-
 import numpy as np
 
 from textures import Tile, lerp, rng01, save, st
 
 
 def h_eisen():
-    """Geschwärztes Schmiedeeisen: flache Hammerschläge, Brünierung, wenig Rost, blanke Schrammen"""
     T = Tile(2048, 101)
     u, v = T.warp(7, 0.02)
     ham, _, hc = T.worley(9, seed=1, u=u, v=v)
@@ -36,7 +33,6 @@ def h_eisen():
 
 
 def h_bronze():
-    """Gealterte Bronze: braune Haut, Reste von Glanz, Gusskorn, feine Schrammen"""
     T = Tile(2048, 102)
     big = T.fbm(3, 6, 0.6, 1)
     f = T.fbm(14, 7, 0.62, 2)
@@ -68,7 +64,6 @@ def h_bronze():
 
 
 def h_patina():
-    """Dunkler Belag in den Vertiefungen: Ruß, Erde, ein Hauch Grünspan"""
     T = Tile(1024, 103)
     f = T.fbm(12, 7, 0.64, 1)
     g = st(0.05, 0.5, T.fbm(8, 7, 0.66, 2))

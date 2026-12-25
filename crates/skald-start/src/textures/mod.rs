@@ -1,4 +1,3 @@
-//! Oberflächen der Startspiele: eine Funktion je Textursatz, hier steht die Liste.
 mod craft;
 mod grass;
 mod ground;

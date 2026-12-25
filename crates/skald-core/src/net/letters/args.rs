@@ -1,10 +1,8 @@
-//! Werte, die eine Nachricht eines Skripts mitbringt.
 use skald_net::{
     bits::{Got, Reader, Writer},
     share::{Kind, Texts, Value},
 };
 
-/// `nil` am Ende oder dazwischen ist erlaubt und kostet ein Bit
 pub fn write_args(w: &mut Writer, kinds: &[Kind], args: &[Value]) {
     let mut texts = Texts::default();
     for (k, v) in kinds.iter().zip(args) {

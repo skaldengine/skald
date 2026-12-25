@@ -1,14 +1,11 @@
-//! Achterbaum eines Stücks Luft.
 use glam::Vec3;
 
-/// Stufen bis zum kleinsten Würfel
 pub(super) const LEVELS: u32 = 5;
 const FREE: u32 = u32::MAX;
 const FULL: u32 = u32::MAX - 1;
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct Chunk {
-    /// Je Knoten: frei, voll oder die Nummer des ersten von acht Kindern
     nodes: Vec<u32>,
 }
 fn child(low: Vec3, half: f32, k: usize) -> Vec3 {

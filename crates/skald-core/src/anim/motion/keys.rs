@@ -1,4 +1,3 @@
-//! Text-Animationen als Teil der Mischung: Sie rechnen wie immer, ihr Ergebnis wird danach als Haltung abgelesen.
 use super::{
     super::{
         animator::{Animator, Frame},
@@ -8,11 +7,9 @@ use super::{
 };
 
 impl Animator {
-    /// Haltung aus Schlüsseln berechnen und in `m.key` ablegen. Blick und Treffer kommen erst nach dem Mischen dazu.
     pub(super) fn solve_keys(&mut self, f: &Frame, m: &mut Motion) -> [Foot; 2] {
         let led = m.led();
         if m.base.is_some() && !m.keyed && !self.fresh {
-            // Die Füße stehen noch, wo die andere Bewegung sie ließ, und setzen von dort nach
             for (s, p) in self.feet.iter_mut().zip(&m.plants) {
                 *s = Step::at(p.ground().with_y(0.0), p.yaw);
             }
@@ -21,7 +18,6 @@ impl Animator {
         (self.look, self.hurt, self.hurt_v) = Default::default();
         let mut mix = self.blend(f.dt);
         if led {
-            // Laufen kommt von der Grundbewegung
             mix.full = 1.0;
         }
         let gait = self.step_gait(f, mix.full);

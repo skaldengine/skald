@@ -1,4 +1,3 @@
-//! Einstellungen des Pinsels für Landschaften, links über dem Bild.
 use super::Mode;
 use crate::{
     editor::Cx,
@@ -32,7 +31,6 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx) {
             let of = list.iter().filter(|i| crate::beside::land(i) && i.key == "ground");
             let names: Vec<String> = of.map(|i| i.name.clone()).collect();
             let s = &mut cx.ed.look.craft.land;
-            // Ein anderes Land hat andere Böden
             if !names.contains(&s.ground) {
                 s.ground = names.last().cloned().unwrap_or_default();
             }
@@ -81,7 +79,6 @@ fn choose(ui: &mut Ui, id: &str, now: &mut String, all: &[String], none: &str) {
     crate::named::Named::named(&list.response, egui::Role::ComboBox, none);
     ui.add_space(4.0);
 }
-/// Alles, was in diesem Land wächst
 fn plants(cx: &Cx) -> Vec<String> {
     let Some(l) = &cx.live else { return vec![] };
     let c = l.game.world.borrow().height.as_ref().and_then(|h| h.soil::<Country>());

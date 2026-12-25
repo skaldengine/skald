@@ -1,4 +1,3 @@
-//! Leitern: Hände und Füße gehen im Kreuzgang von Sprosse zu Sprosse.
 use super::{
     Ask, Go,
     ctx::{Ctx, FLING, Me, damp, level, stand, yaw_of},
@@ -10,25 +9,19 @@ use glam::{Quat, Vec3};
 use skald_scene::LadderDesc;
 
 const PACE: f32 = 0.95;
-/// Abstand der Hüfte von den Sprossen
 const OFF: f32 = 0.40;
-/// Höhe von Händen und Füßen über den Sohlen
 const REST: [f32; 4] = [1.62, 1.62, 0.28, 0.28];
 
 #[derive(Clone, Debug)]
 pub struct Rungs {
     pub(super) id: u32,
-    /// Höhe der Sohlen entlang der Leiter
     pub(super) h: f32,
     pub(super) v: f32,
     pub t: f32,
-    /// Sprosse, an der jedes Glied ist
     at: [i32; 4],
-    /// Lage der Leiter im letzten Bild, und ihr Tempo: Sie kann an etwas Fahrendem hängen
     was: Option<(Vec3, Quat)>,
     pub ride: Vec3,
 }
-/// Lage einer Leiter in der Welt
 struct Place {
     base: Vec3,
     rot: Quat,
@@ -51,7 +44,6 @@ impl Place {
     fn right(&self) -> Vec3 {
         self.up.cross(self.n)
     }
-    /// Hier stehen die Sohlen, wenn sie `h` hoch ist
     fn feet(&self, h: f32, s: f32) -> Vec3 {
         self.base + self.up * h + self.n * OFF * s
     }
@@ -62,7 +54,6 @@ impl Place {
         self.base + self.up * (self.d.first + k as f32 * self.d.step)
     }
 }
-/// Alle Leitern der Szene
 fn all<'a>(cx: &'a Ctx) -> impl Iterator<Item = (u32, Place)> + 'a {
     cx.w.entities.of(CLIMB).filter(|e| e.ladder.is_some()).filter_map(|e| Some((e.id, Place::of(e.id, cx)?)))
 }
@@ -74,7 +65,6 @@ impl Rungs {
     fn new(id: u32, h: f32) -> Self {
         Self { id, h, v: 0.0, t: 0.0, at: [-9; 4], was: None, ride: Vec3::ZERO }
     }
-    /// Eine Leiter, in die sie gerade hineinläuft oder -springt
     pub fn near(me: &Me, dir: Vec3, jump: bool, cx: &Ctx) -> Option<Self> {
         let s = cx.s;
         let reach = if jump { 0.95 } else { 0.55 } * s;
@@ -88,7 +78,6 @@ impl Rungs {
             (fits && lies).then(|| Self::new(id, h.max(0.0)))
         })
     }
-    /// Oben an der Leiter: umdrehen und hinuntersteigen
     pub fn from_top(me: &Me, dir: Vec3, cx: &Ctx) -> Option<Way> {
         let s = cx.s;
         let (id, p) = all(cx).find(|(_, p)| {
@@ -124,7 +113,6 @@ impl Rungs {
         let most = (p.d.height - 1.05 * s).max(0.0);
         let to = self.h + self.v * limbs.brake(4, p.up * self.v, me) * dt;
         self.h = to.clamp(0.0, most.max(self.h));
-        // Von Sprosse zu Sprosse schwankt der Körper leicht über die Hand, die hält
         let sway = (self.h / p.d.step * std::f32::consts::PI).sin() * 0.025 * s;
         let goal = p.feet(self.h, s) + p.right() * sway;
         let k = if self.t < 0.35 { 14.0 } else { 26.0 };
@@ -138,7 +126,6 @@ impl Rungs {
         limbs.strain(me);
         (body, self.leave(me, &p, ask, cx))
     }
-    /// Die Leiter ist umgezogen: Figur und Griffe ziehen mit
     fn follow(&mut self, p: &Place, me: &mut Me, limbs: &mut Limbs, cx: &Ctx) {
         let now = (p.base, p.rot);
         self.ride = Vec3::ZERO;
@@ -147,7 +134,6 @@ impl Rungs {
         let to = m.carry(me.pos);
         self.ride = ((to - me.pos) / cx.dt).clamp_length_max(FLING);
         me.pos = to;
-        // Hat sie einen eigenen Körper, sind die Griffe schon dort
         if cx.carry(self.id).is_none() {
             limbs.ride(&m);
         }
@@ -156,7 +142,6 @@ impl Rungs {
         let s = cx.s;
         let lead = (self.v / s * 0.22).clamp(-0.22, 0.26);
         for k in [1, 2, 0, 3] {
-            // Links und rechts greifen verschiedene Sprossen, Hand und Fuß über Kreuz
             let odd = i32::from(k == 1 || k == 2);
             let want = (self.h + (REST[k] + lead) * s - p.d.first) / p.d.step;
             let mut n = ((want - odd as f32) * 0.5).round() as i32 * 2 + odd;
@@ -174,7 +159,6 @@ impl Rungs {
                 let g = Grip { at, out: p.n, up: p.up, bend: 96.0, round: p.d.round, w: 1.0 };
                 limbs.0[k].reach(g, self.id, time, 0.05 * s);
             } else if low {
-                // Unter der ersten Sprosse steht der Fuß am Boden
                 let q = p.feet(0.0, s) - p.n * 0.12 * s + r * 0.12 * s;
                 limbs.0[k].reach(sole_grip(q, Vec3::Y, p.n), 0, time, 0.05 * s);
             } else {
@@ -202,7 +186,6 @@ impl Rungs {
             return Some(Go::Walk(Vec3::ZERO));
         }
         if ask.y > 0.2 {
-            // Oben: auf die Kante dahinter
             let l = cx.lips(me.pos + p.n * 0.08 * s, -out, 1.0 * s, 1.78 * s, 1.1 * s).pop()?;
             let room = cx.shelf(me, &l).room?;
             let w = cx.mantle(me, &l, room, "climb_up");

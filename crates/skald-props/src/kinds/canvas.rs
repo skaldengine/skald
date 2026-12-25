@@ -1,4 +1,3 @@
-//! Tuch über Holz: Zelt, Marktstand, Banner.
 use crate::{
     cut::Cut,
     form::arc,
@@ -10,11 +9,9 @@ use std::f32::consts::{PI, TAU};
 
 const V: fn(f32, f32, f32) -> Vec3 = Vec3::new;
 
-/// Dünnes Tuch ohne Kerben und Fasern
 fn cloth(k: &Kit, cell: f32) -> Cut {
     Cut { round: 0.002, rough: 0.0, chip: 0.0, bare: 0.0, cell: k.cell.min(cell), ..k.wood().dull() }
 }
-/// Zelt aus zwei Tuchbahnen über einer Firststange, vorn offen
 pub fn tent(k: &mut Kit) {
     let (h, tall, c) = (k.size * 0.5, k.size.y, k.wood());
     let (seed, x) = (k.seed(), h.x - 0.12);
@@ -30,21 +27,18 @@ pub fn tent(k: &mut Kit) {
     for s in [-1.0, 1.0] {
         k.body("canvas", V(long * 0.5, 0.003, h.z - 0.05), cloth, Affine3A::IDENTITY, |p| {
             let t = p.x / long + 0.5;
-            // Zwischen den Stangen hängt das Tuch durch, am Boden liegt es auf
             let sag = 0.16 * (t * PI).sin().max(0.0) * (1.0 - (p.z / h.z).powi(2) * 0.7);
             let fold = 0.02 * fbm(t * 3.0, p.z * 2.5 + s, 3, seed) + 0.012 * t * (p.z * 9.0).sin();
             let (dx, dy) = ((tall - 0.12) / long, x / long);
             let q = V(s * x * t, (tall - 0.09) * (1.0 - t) + 0.008, p.z);
             q + V(-s * dx, -dy, 0.0) * (sag * 0.6 + fold - p.y)
         });
-        // Schnüre und Heringe
         for z in [-h.z + 0.15, 0.0, h.z - 0.15] {
             let (a, b) = (V(s * x * 0.97, 0.10, z), V(s * (h.x + 0.05), 0.03, z));
             k.pole("rope", a, b, 0.005, c.dull());
             k.pole("timber", b + V(s * 0.03, 0.07, 0.0), b - V(s * 0.03, 0.15, 0.0), 0.012, c);
         }
     }
-    // Rückwand
     k.body("canvas", V(x * 0.98, (tall - 0.12) * 0.5, 0.003), cloth, Affine3A::IDENTITY, |p| {
         let t = p.y / (tall - 0.12) + 0.5;
         let fold = 0.03 * fbm(p.x * 2.5, t * 2.0, 3, seed + 5);
@@ -54,7 +48,6 @@ pub fn tent(k: &mut Kit) {
     k.rod("rope", &ring, c.dull());
     k.solid(Solid::Mesh);
 }
-/// Marktstand: Tresen und Tuch in Streifen über vier Stangen, der Käufer steht bei −z
 pub fn stall(k: &mut Kit) {
     let (h, c) = (k.size * 0.5, k.wood());
     let (front, back, table) = (k.size.y * 0.86, k.size.y, (k.size.y * 0.4).min(0.88));
@@ -77,7 +70,6 @@ pub fn stall(k: &mut Kit) {
         let half = V((h.x - 0.06) / boards as f32 - 0.003, table * 0.5 - 0.05, 0.011);
         k.tilt("timber", V(x, table * 0.5 + dy, -h.z * 0.92), half, turn, c);
     }
-    // Das Tuch hängt zwischen den Stangen durch und fällt vorn herunter
     let cloth = cloth(k, 0.06);
     let (wide, seed) = (h.x + 0.1, k.seed());
     let stripes = times(wide * 2.0, 0.28);
@@ -94,7 +86,6 @@ pub fn stall(k: &mut Kit) {
     }
     k.solid_box(V(0.0, table * 0.5, -h.z * 0.3), V(h.x, table * 0.5, h.z * 0.66));
 }
-/// Banner an einer Stange, das Tuch weht nach +x
 pub fn banner(k: &mut Kit) {
     let (tall, c) = (k.size.y, k.wood());
     let x = -k.size.x * 0.5 + 0.04;
@@ -110,7 +101,6 @@ pub fn banner(k: &mut Kit) {
     k.body("awning", V(long * 0.5, high * 0.5, 0.002), cloth, at, |p| {
         let t = p.x / long + 0.5;
         let wave = 0.08 * long * t * (t * 9.0 + turn + p.y * 1.5).sin();
-        // Schwalbenschwanz
         let notch = 1.0 - 0.22 * t.max(0.0).powi(6) * (1.0 - (p.y / high * 2.0).abs());
         V(t * long * notch, p.y - 0.10 * t * t * long, p.z + wave)
     });

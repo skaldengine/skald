@@ -1,4 +1,3 @@
-//! `skald motions`: Bibliotheken aufgenommener Bewegungen auflisten und als Bogen ansehen, ohne Grafikkarte.
 pub mod canvas;
 mod sheet;
 
@@ -11,19 +10,21 @@ use std::{path::PathBuf, sync::Arc};
 
 #[derive(clap::Args)]
 pub struct Opts {
-    /// Motions as library/name, * at the end stands for any characters: held/run*. Without: list everything
+    #[arg(
+        help = "Motions as library/name, * at the end stands for any characters: held/run*. Without: list everything"
+    )]
     names: Vec<String>,
-    /// Draw a sheet: figures from the side and from the front, foot contacts, speed, and the way from above
-    #[arg(long, short)]
+    #[arg(
+        long,
+        short,
+        help = "Draw a sheet: figures from the side and from the front, foot contacts, speed, and the way from above"
+    )]
     out: Option<PathBuf>,
-    /// Figures per motion
-    #[arg(long, default_value_t = 14)]
+    #[arg(long, default_value_t = 14, help = "Figures per motion")]
     count: usize,
-    /// Only this part, in seconds: 1.5,4
-    #[arg(long, value_parser = crate::import::range)]
+    #[arg(long, value_parser = crate::import::range, help = "Only this part, in seconds: 1.5,4")]
     range: Option<[f32; 2]>,
 }
-/// Aufnahme, wie sie auf dem Bogen steht
 struct Shown {
     label: String,
     take: Arc<Take>,
@@ -82,7 +83,6 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {
     println!("{}", serde_json::to_string_pretty(&json!({"motions": list, "image": o.out}))?);
     Ok(())
 }
-/// Ausschnitt als eigene Aufnahme
 fn part(t: &Take, [a, b]: [f32; 2], s: &Skeleton) -> Result<Take> {
     let i = |x: f32| ((x * t.rate).round() as usize).min(t.frames - 1);
     let (a, b) = (i(a), i(b));

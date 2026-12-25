@@ -1,4 +1,3 @@
-//! Was ein Skript mit Figuren machen kann: laufen, Animationen, Blick, freie Körper, Angriffe.
 use super::{
     R,
     access::{V3, attempt, table_or, with},
@@ -20,9 +19,7 @@ struct PlayOpts {
     fade: Option<f32>,
     speed: Option<f32>,
     start: f32,
-    /// Am Ende stehen bleiben
     hold: bool,
-    /// Nur Bilder in 2D: von vorn, auch wenn sie schon läuft
     again: bool,
 }
 #[derive(Deserialize, Default)]
@@ -41,7 +38,6 @@ pub(super) fn figure(e: &mut Entity) -> R<&mut Char> {
 fn read(e: &Entity) -> R<&Char> {
     e.char.as_deref().map_or_else(|| bad(format!("'{}' is not a character", e.name)), Ok)
 }
-/// Wert einer Figur. Bei anderen Dingen ein Fehler.
 pub(super) fn value<F: UserDataFields<Ent>, T: FromLua + IntoLua + 'static>(
     f: &mut F,
     name: &'static str,
@@ -50,7 +46,6 @@ pub(super) fn value<F: UserDataFields<Ent>, T: FromLua + IntoLua + 'static>(
 ) {
     field(f, name, move |e| read(e).map(get), move |e, v| figure(e).map(|c| set(c, v)));
 }
-/// Etwas mit der Figur machen. Gibt es das Ding nicht mehr, passiert nichts.
 pub(super) fn edit(lua: &Lua, t: &Ent, f: impl FnOnce(&mut Char) -> R<()>) -> R<()> {
     attempt(lua, |w| match w.get_mut(t.0) {
         Some(e) => f(figure(e)?),
@@ -67,7 +62,6 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
         None => char(e).is_none_or(|c| c.grounded),
     });
     info(f, "sliding", |e| char(e).is_some_and(|c| c.stance.sliding));
-    // Ding, auf dem sie steht, nil = Gelände oder Luft
     f.add_field_method_get("ground", |lua, t| {
         match with(lua, |w| {
             let e = w.get(t.0);
@@ -77,7 +71,6 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
             id => handle(lua, id),
         }
     });
-    // In 2D die Geschwindigkeit des Körpers
     f.add_field_method_get("vel", |lua, t| {
         attempt(lua, |w| match (w.vel2(t.0), w.get(t.0)) {
             (Some(v), _) => Ok(V3(v.extend(0.0))),
@@ -93,7 +86,6 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
         })
     });
     value(f, "jump", |c| c.vy, |c, v| (c.vy, c.grounded) = (v, false));
-    // Gilt für Figuren und für Körper in 2D
     field(
         f,
         "gravity",
@@ -103,7 +95,6 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
             None => figure(e).map(|c| c.gravity = v),
         },
     );
-    // Fliegen: `vel` gilt auch senkrecht. Endet von selbst, wenn sie im Sinken den Boden oder das Wasser erreicht
     value(
         f,
         "flying",
@@ -118,7 +109,6 @@ pub(super) fn fields<F: UserDataFields<Ent>>(f: &mut F) {
         },
     );
     value(f, "accel", |c| c.accel, |c, v| c.accel = v.max(0.0));
-    // Umriss beim Ducken: Anteil der Höhe
     value(f, "low", |c| c.low, |c, v| c.low = v.clamp(0.2, 1.0));
     info(f, "height", |e| char(e).map_or(0.0, |c| c.desc.height * e.map_or(1.0, |e| e.scale.y)));
     info(f, "radius", |e| char(e).map_or(0.0, |c| c.desc.radius * e.map_or(1.0, |e| e.scale.x)));
@@ -148,7 +138,6 @@ fn animation<M: UserDataMethods<Ent>>(m: &mut M) {
         let (o, aim) = super::motion::aim(lua, &c, o)?;
         let o: PlayOpts = table_or(lua, o)?;
         attempt(lua, |w| {
-            // Wer vorspult, landet am Ende oder mitten in einer der Runden
             let len = c.len;
             let start = if c.looped && o.start >= len { o.start % len.max(0.01) } else { o.start.min(len) };
             let sp = o.speed.unwrap_or(1.0);
@@ -173,7 +162,6 @@ fn animation<M: UserDataMethods<Ent>>(m: &mut M) {
             let figure = figure(w.get_mut(t.0).unwrap())?;
             let new = figure.anim.base.name != c.name;
             figure.anim.set_base(c);
-            // Heißt ein Zustand aus moves/ genauso, gilt beim Wechsel auch der
             if let Some(b) = figure.anim.motion.as_mut().filter(|_| new).and_then(|m| m.base.as_mut()) {
                 b.enter(&n);
             }
@@ -192,7 +180,6 @@ fn animation<M: UserDataMethods<Ent>>(m: &mut M) {
     });
 }
 
-/// Haltung, die ein Skript direkt bestimmt, und Fragen nach der Lage
 fn body<M: UserDataMethods<Ent>>(m: &mut M) {
     m.add_method("look", |lua, t, at: Value| {
         let l = match &at {
@@ -231,7 +218,6 @@ fn body<M: UserDataMethods<Ent>>(m: &mut M) {
             Ok(())
         })
     });
-    // Passt sie mit dieser Höhe (Anteil) dorthin, wo sie steht?
     m.add_method("fits", |lua, t, (low, at): (Option<f32>, Option<V3>)| {
         attempt(lua, |w| {
             let Some(e) = w.get(t.0) else { return Ok(false) };
@@ -256,7 +242,6 @@ fn body<M: UserDataMethods<Ent>>(m: &mut M) {
 }
 
 fn fight<M: UserDataMethods<Ent>>(m: &mut M) {
-    // Zucken. Mit einer Stelle gibt der Körperteil nach, der dort ist
     m.add_method("flinch", |lua, t, (d, at): (V3, Option<V3>)| {
         edit(lua, t, |c| {
             let d = d.0 * c.desc.hit.flinch;
@@ -268,14 +253,12 @@ fn fight<M: UserDataMethods<Ent>>(m: &mut M) {
             Ok(())
         })
     });
-    // Treffer mit einem Stoß in Ns: Wucht, Richtung und Stelle entscheiden, was sie tut. Gibt zurück, was es war
     m.add_method("hit", |lua, t, (at, j): (V3, V3)| {
         attempt(lua, |w| w.hit(t.0, at.0, j.0).map(|r| r.name()).map_err(err))
     });
     m.add_method("blade", |lua, t, ()| {
         with(lua, |w| w.blade(t.0).map_or((None, None), |(a, b)| (Some(V3(a)), Some(V3(b)))))
     });
-    // Schaden an: gibt eine Nummer zurück, die im hit-Ereignis wiederkommt
     m.add_method("attack", |lua, t, o: Option<Table>| {
         let o: AttackOpts = table_or(lua, o)?;
         attempt(lua, |w| w.start_attack(t.0, o.radius, o.bone.as_deref()).map_err(err))

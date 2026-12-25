@@ -1,5 +1,3 @@
-//! Modelle der Startspiele: hier steht die Liste, gebaut wird in den Dateien daneben. `mesh`, `stones` und `tree` nimmt
-//! auch der Vorrat an Modellen (`skald-props`).
 mod arms;
 mod beasts;
 mod board;
@@ -61,7 +59,6 @@ const ALL: &[(&str, Make)] = &[
     ("tree0", || tree(1, 9.5)),
     ("tree1", || tree(4, 7.0)),
     ("wanderer", puppet::puppet),
-    // Halle
     ("floor", hall::floor), ("wall", hall::wall), ("gate", hall::gate), ("door", hall::door),
     ("pillar", hall::pillar), ("strip", hall::strip), ("steps", hall::steps), ("grate", hall::grate),
     ("rail", hall::rail), ("runwall", hall::runwall), ("crate", hall::crate_), ("button", hall::button),
@@ -69,28 +66,21 @@ const ALL: &[(&str, Make)] = &[
     ("lift", hall::lift), ("girder", hall::girder), ("pipes", hall::pipes), ("spikes", hall::spikes),
     ("spike_base", hall::spike_base), ("coin", hall::coin), ("goal", hall::goal), ("beacon", hall::beacon),
     ("ray", hall::ray),
-    // Inseln
     ("island_s", || island(3, Vec2::new(1.6, 1.5), 2.2)), ("island_m", || island(7, Vec2::new(3.2, 1.9), 3.6)),
     ("island_l", || island(12, Vec2::new(6.0, 2.4), 5.5)), ("mushroom", sky::mushroom), ("flag", sky::flag),
     ("burr", sky::burr),
-    // Ebene und Hof
     ("plain", yard::plain), ("pasture", yard::pasture), ("clearing", yard::clearing),
     ("cube", yard::cube), ("lantern", yard::lantern), ("barrel", yard::barrel),
     ("parapet", yard::parapet), ("post", yard::post), ("gun", yard::gun), ("turret", yard::turret),
     ("turret_head", yard::turret_head), ("mark", yard::mark),
-    // Rätsel
     ("tile", board::tile), ("bollard", board::bollard), ("stone", board::stone), ("socket", board::socket),
     ("mirror", board::mirror), ("source", board::source), ("altar", board::altar), ("beam", board::beam),
-    // Waffen
     ("sword", arms::sword), ("staff", arms::staff), ("club", arms::club),
     ("repeater", guns::repeater), ("scatter", guns::scatter), ("longshot", guns::longshot),
     ("hand_right", guns::hand_right), ("hand_left", guns::hand_left),
-    // Lager
     ("hearth", camp::hearth), ("palisade", camp::palisade), ("wicket", camp::wicket), ("stakes", camp::stakes),
     ("bulwark", camp::bulwark), ("stump", camp::stump), ("axe", camp::axe),
-    // Bühne
     ("track", stage::track), ("puck", stage::puck),
-    // Kleine Stadt
     ("cottage0", || town::cottage(0)), ("cottage1", || town::cottage(1)), ("cottage2", || town::cottage(2)),
     ("farm", trades::farm), ("mill", trades::mill), ("sails", trades::sails), ("bakery", trades::bakery),
     ("woodyard", trades::woodyard), ("market", trades::market), ("tavern", trades::tavern),
@@ -103,21 +93,17 @@ const ALL: &[(&str, Make)] = &[
     ("folk_red_1", || folk::red(Some(1))), ("folk_red_2", || folk::red(Some(2))),
     ("folk_red_3", || folk::red(Some(3))), ("folk_red_4", || folk::red(Some(4))),
     ("folk_red_5", || folk::red(Some(5))),
-    // Wiese
     ("hare", || beasts::hare(None)), ("hare_0", || beasts::hare(Some(0))), ("hare_1", || beasts::hare(Some(1))),
     ("hare_2", || beasts::hare(Some(2))), ("hare_3", || beasts::hare(Some(3))),
     ("hare_4", || beasts::hare(Some(4))), ("hare_5", || beasts::hare(Some(5))),
     ("fox", || beasts::fox(None)), ("fox_0", || beasts::fox(Some(0))), ("fox_1", || beasts::fox(Some(1))),
     ("fox_2", || beasts::fox(Some(2))), ("fox_3", || beasts::fox(Some(3))), ("fox_4", || beasts::fox(Some(4))),
     ("fox_5", || beasts::fox(Some(5))),
-    // Strecke
     ("kart", kart::kart), ("kart_front", kart::kart_front), ("kart_rear", kart::kart_rear), ("gantry", kart::gantry),
     ("cone", kart::cone),
-    // Bolzplatz
     ("pitch", pitch::pitch), ("goalposts", pitch::goalposts), ("ball", pitch::ball), ("hoarding", pitch::hoarding),
     ("fence", pitch::fence), ("stand", pitch::stand), ("floodlight", pitch::floodlight),
     ("footballer", puppet::footballer),
-    // Fabrik
     ("belt", lanes::belt), ("belt_curve", lanes::belt_curve), ("splitter", lanes::splitter),
     ("tunnel", lanes::tunnel), ("grabber_base", lanes::grabber_base), ("grabber", lanes::grabber),
     ("railway", lanes::railway), ("railway_curve", lanes::railway_curve), ("wagon", lanes::wagon),
@@ -146,7 +132,6 @@ mod tests {
     use super::*;
     use skald_asset::Cluster;
 
-    /// Alle Modelle lassen sich aufbereiten
     #[test]
     fn models_cook() {
         let d = std::env::temp_dir().join(format!("skald_start_{}", std::process::id()));
@@ -156,8 +141,6 @@ mod tests {
         }
         std::fs::remove_dir_all(d).ok();
     }
-    /// Auf jeder Stufe zeigt der Rasendeckel nach oben: Ein umgeklapptes Dreieck wäre ein Loch.
-    /// Striche schmaler als 5 mm füllen Nähte und zählen nicht: Ob so einer kippt, hängt davon ab, wie das System rundet
     #[test]
     fn lawns_have_no_holes() {
         for name in ["island_s", "island_m", "island_l"] {

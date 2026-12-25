@@ -1,8 +1,6 @@
-//! Der Tag eines Menschen: Wohin jetzt, und bis wann? Gefragt wird nur, wenn etwas zu Ende ist.
 use super::*;
 use crate::desc::PlanDesc;
 
-/// Stunden von `a` bis `b`, über Mitternacht hinweg
 fn until(a: f32, b: f32) -> f32 {
     (b - a).rem_euclid(24.0)
 }
@@ -10,7 +8,6 @@ fn within(h: f32, w: [f32; 2]) -> bool {
     until(w[0], h) < until(w[0], w[1])
 }
 impl Town {
-    /// Etwas ist zu Ende: ein Stück Weg, die Arbeit, der Schlaf
     pub(super) fn wake(&mut self, s: &mut Stage, r: usize) {
         if s.tables[PEOPLE].u(EDGE)[r] != 0 {
             if self.go_on(s, PEOPLE, r) {
@@ -24,26 +21,22 @@ impl Town {
     pub(super) fn habits(&self, age: f32, luck: u32) -> Option<&(PlanDesc, Option<usize>)> {
         let mut own = (luck.wrapping_mul(0x9E37_79B1) >> 22) as f32 / 1024.0;
         self.list.plans.iter().filter(|p| age >= p.0.age[0] && age < p.0.age[1] + 1.0).find(|p| {
-            // Zwei Pläne für je drei von zehn: Der zweite nimmt drei aus denen, die übrig sind
             let mine = own < p.0.share;
             own -= p.0.share;
             mine
         })
     }
-    /// Wo jemand ist, sonst zu Hause
     pub(crate) fn here(&self, s: &Stage, r: usize) -> Option<usize> {
         self.house(s, PEOPLE, r, PLACE).or_else(|| self.house(s, PEOPLE, r, HOME))
     }
     pub(crate) fn decide(&mut self, s: &mut Stage, r: usize) {
         let Some(here) = self.here(s, r) else {
-            // Ohne Dach: in einer Stunde noch einmal sehen
             self.ring(s, PEOPLE, r, self.now.tick + self.now.per_hour);
             return;
         };
         let t = &s.tables[PEOPLE];
         let (age, luck) = (t.f(crate::table::AGE)[r], t.u(LUCK)[r]);
         let home = self.house(s, PEOPLE, r, HOME);
-        // Der eine ist früh dran, der andere spät
         let own = ((luck >> 12 & 255) as f32 / 255.0 - 0.5) * 0.8;
         let hour = (self.now.hour + own).rem_euclid(24.0);
         if t.u(SICK)[r] > 0 {
@@ -79,7 +72,6 @@ impl Town {
         if age >= 5.0 && free > 0.6 && self.seek(s, r, here, home, free) {
             return;
         }
-        // Erst ein Stück des Abends, dann noch einmal überlegen
         let d = self.dice(s, 0xDA1).range(r as u32, 0.6, 1.4);
         self.go(s, r, here, home.unwrap_or(here), AT_HOME, 0, free.min(d).max(0.05));
     }
@@ -92,7 +84,6 @@ impl Town {
         let to = healer.or(home).unwrap_or(here);
         self.go(s, r, here, to, ILL, 0, 6.0);
     }
-    /// Freie Zeit: das dringendste Bedürfnis, einkaufen, spazieren. `false` = nichts davon
     fn seek(&mut self, s: &mut Stage, r: usize, here: usize, home: Option<usize>, free: f32) -> bool {
         let t = &s.tables[PEOPLE];
         let (age, dice) = (t.f(crate::table::AGE)[r], self.dice(s, 0x5EE));
@@ -145,7 +136,6 @@ impl Town {
         t.u(VISITORS)[h] + t.u(COMING)[h] < self.works(s, h).desc.room
             || self.inside[h].binary_search(&(r as u32)).is_ok()
     }
-    /// Jede Stunde neu gezählt: Wer unterwegs etwas anderes vorhat, hält so keinen Platz frei
     pub(super) fn count_coming(&self, s: &mut Stage) {
         let mut n = vec![0; s.tables[HOUSES].rows()];
         let p = &s.tables[PEOPLE];
@@ -154,7 +144,6 @@ impl Town {
         }
         s.tables[HOUSES].u_mut(COMING).copy_from_slice(&n);
     }
-    /// Das nächste Haus einer Gruppe, für das `good` gilt
     pub(crate) fn closest(&self, s: &Stage, from: usize, g: &Group, good: impl Fn(usize) -> bool) -> Option<usize> {
         let p = self.at(s, HOUSES, from);
         let live = |h: usize| s.tables[HOUSES].is_live(h);
@@ -163,7 +152,6 @@ impl Town {
             let mut best: Option<(f32, usize)> = None;
             let all = reach > 4000.0;
             g.spots.each(p, if all { 1e5 } else { reach }, |h, _, d| {
-                // Näher als die Luftlinie geht nicht
                 let h = h as usize;
                 if best.is_some_and(|b| d.sqrt() * 0.7 > b.0) || !live(h) || !good(h) {
                     return;
@@ -180,7 +168,6 @@ impl Town {
         }
         None
     }
-    /// Zum Haus `to` gehen und dort so viele Stunden etwas tun. Ist man schon da, fängt es gleich an
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn go(&mut self, s: &mut Stage, r: usize, here: usize, to: usize, does: u32, why: u32, hours: f32) {
         let stay = self.now.tick + ((hours * self.now.per_hour as f32) as u32).max(1);
@@ -203,7 +190,6 @@ impl Town {
         }
         self.set_out(s, PEOPLE, r, here, to);
     }
-    /// Das Haus verlassen
     pub(crate) fn step_out(&mut self, s: &mut Stage, r: usize) {
         let Some(h) = self.house(s, PEOPLE, r, PLACE) else { return };
         if self.inside[h].binary_search(&(r as u32)).is_ok() {
@@ -214,11 +200,9 @@ impl Town {
             }
         }
     }
-    /// Angekommen
     pub(crate) fn arrive(&mut self, s: &mut Stage, r: usize) {
         s.tables[PEOPLE].u_mut(EDGE)[r] = 0;
         let Some(h) = self.house(s, PEOPLE, r, PLACE) else {
-            // Unterwegs abgerissen: nach Hause
             let home = self.house(s, PEOPLE, r, HOME);
             s.tables[PEOPLE].u_mut(PLACE)[r] = home.map_or(0, |h| s.tables[HOUSES].id(h).0);
             home.into_iter().for_each(|h| self.enter(s, r, h));

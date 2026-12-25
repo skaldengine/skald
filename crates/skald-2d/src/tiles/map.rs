@@ -1,4 +1,3 @@
-//! `[[map]]`: eine Karte aus Text, ein Zeichen je Kachel, oder aus Tiled.
 use super::{
     Grid, Shape, TileSet,
     auto::luck,
@@ -13,23 +12,15 @@ use std::{collections::BTreeMap, sync::Arc};
 #[serde(default, deny_unknown_fields)]
 pub struct MapDesc {
     pub name: String,
-    /// `tiles/<tiles>.toml`
     pub tiles: String,
     pub layer: String,
     pub order: f32,
-    /// Linke untere Ecke in Metern
     pub pos: [f32; 2],
-    /// Oberste Reihe zuerst, `.` und Leerzeichen sind leer
     pub rows: String,
-    /// Statt `rows`: dieselben Zeilen in `maps/<name>.txt` oder eine Karte aus einem Editor, `.tmj` oder `.ldtk`
     pub file: String,
-    /// Zeichen, die keine Kacheln sind, sondern ein Prefab, das dort steht. Bei Karten aus einem Editor statt des
-    /// Zeichens die Klasse eines Objekts; ohne Prefab bleibt es weg
     pub things: BTreeMap<String, String>,
-    /// LDtk: Werte des IntGrid, die fest sind und die nur von oben tragen
     pub solid: Vec<String>,
     pub one_way: Vec<String>,
-    /// Karten aus einem Editor: Punkte je Meter, wenn sie gröber oder feiner gemalt sind als die Szene
     pub texels: Option<f32>,
     pub tint: Option<[f32; 3]>,
 }
@@ -55,11 +46,9 @@ impl MapDesc {
         Ok(())
     }
 }
-/// Eine Stelle der Karte: Nummer der Kachel ab 1, 0 = leer
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Cell {
     pub tile: u16,
-    /// Aus Tiled: 1 = links und rechts vertauscht, 2 = oben und unten, 4 = an der Diagonale
     pub turn: u8,
 }
 #[derive(Clone, Debug)]
@@ -68,25 +57,17 @@ pub struct TileMap {
     pub set: Arc<TileSet>,
     pub w: u32,
     pub h: u32,
-    /// Breite einer Kachel in Metern
     pub tile: f32,
-    /// Form und Lage der Kacheln, in Metern
     pub grid: Grid,
-    /// Halbe Größe der Bilder und ihre Mitte über der Mitte der Kachel, in Metern
     pub look: [Vec2; 2],
     pub pos: Vec2,
-    /// Nur fest, nicht zu sehen
     pub hidden: bool,
-    /// Unterste Reihe zuerst. Wer die Karte kopiert, teilt sie sich, bis einer etwas ändert
     cells: Arc<Vec<Cell>>,
-    /// Zählt Änderungen
     pub version: u32,
 }
-/// Ein Ding, das in der Karte steht: Zeichen und Mitte der Unterkante seiner Kachel, sonst ihre Mitte
 pub type Spot = (char, Vec2);
 
 impl TileMap {
-    /// `grid` in Metern, `texels`: Punkte der Bilder je Meter
     pub fn empty(name: &str, set: Arc<TileSet>, [w, h]: [u32; 2], pos: Vec2, grid: Grid, texels: f32) -> Self {
         let half = Vec2::new(set.size[0] as f32, set.size[1] as f32) * 0.5 / texels;
         let lift = Vec2::from(set.offset.map(|o| o as f32 / texels)) + Vec2::Y * (half.y - grid.cell.y * 0.5);
@@ -97,7 +78,6 @@ impl TileMap {
     fn size(&self) -> [i32; 2] {
         [self.w as i32, self.h as i32]
     }
-    /// Aus Zeilen. `texels`: Punkte je Meter der Szene
     pub fn parse(d: &MapDesc, set: Arc<TileSet>, texels: f32) -> Result<(Self, Vec<Spot>)> {
         let mut rows: Vec<&str> = d.rows.lines().map(|l| l.trim_end()).collect();
         while rows.last().is_some_and(|r| r.is_empty()) {
@@ -146,7 +126,6 @@ impl TileMap {
             self.version += 1;
         }
     }
-    /// Kachel nach Namen setzen, ohne Namen wegnehmen
     pub fn set(&mut self, x: i32, y: i32, name: Option<&str>) -> Result<()> {
         let tile = match name {
             None => 0,
@@ -157,7 +136,6 @@ impl TileMap {
         self.put(x, y, Cell { tile, turn: 0 });
         Ok(())
     }
-    /// Was seit `first` anders ist: Spalte, Reihe und Name der Kachel, die jetzt dort liegt
     pub fn since(&self, first: &Self) -> Vec<(i32, i32, Option<&str>)> {
         if Arc::ptr_eq(&self.cells, &first.cells) || (self.w, self.h) != (first.w, first.h) {
             return vec![];
@@ -170,19 +148,15 @@ impl TileMap {
         let t = self.at(x, y).tile;
         (t > 0).then(|| self.set.tiles[t as usize - 1].name.as_str())
     }
-    /// Reihe und Spalte an einer Stelle in Metern
     pub fn find(&self, p: Vec2) -> (i32, i32) {
         self.grid.find(p - self.pos, self.size())
     }
-    /// Mitte einer Kachel
     pub fn middle(&self, x: i32, y: i32) -> Vec2 {
         self.pos + self.grid.middle(x, y, self.size())
     }
-    /// Rechte obere Ecke der ganzen Karte
     pub fn high(&self) -> Vec2 {
         self.pos + self.grid.extent(self.size())
     }
-    /// Welche Nachbarn dazugehören. Jenseits des Randes geht alles so weiter, wie es am Rand ist
     pub fn mask(&self, x: i32, y: i32) -> u8 {
         let me = self.at(x, y).tile;
         let Some(t) = (me > 0).then(|| &self.set.tiles[me as usize - 1]) else { return 0 };
@@ -197,7 +171,6 @@ impl TileMap {
         }
         m
     }
-    /// Feste Form einer Kachel, und ob sie nur von oben trägt
     pub fn solid(&self, x: i32, y: i32) -> Option<(Shape, bool)> {
         let c = self.at(x, y);
         let t = (c.tile > 0).then(|| &self.set.tiles[c.tile as usize - 1])?;
@@ -208,7 +181,6 @@ impl TileMap {
         };
         Some((s, t.one_way))
     }
-    /// Form für den Schatten
     pub fn shade(&self, x: i32, y: i32) -> Shape {
         let c = self.at(x, y);
         let on = c.tile > 0 && self.set.tiles[c.tile as usize - 1].shadow;
@@ -217,9 +189,6 @@ impl TileMap {
         }
         self.solid(x, y).map_or(Shape::Full, |s| s.0)
     }
-    /// Dieselbe Karte nur mit dem, was Schatten wirft, und `more` Kacheln weiter nach allen Seiten: Der Rand geht
-    /// weiter, wie er aufhört, sonst schiene am Ende der Karte Licht in den Fels. `more` ist gerade, damit versetzte
-    /// Reihen versetzt bleiben
     pub fn shades(&self, more: i32) -> Self {
         let (w, h) = (self.w as i32, self.h as i32);
         let at = |x: i32, y: i32| {
@@ -232,9 +201,7 @@ impl TileMap {
         let pos = self.pos - self.grid.stride() * more as f32;
         Self { cells: Arc::new(cells), w: (w + more * 2) as u32, h: (h + more * 2) as u32, pos, ..self.clone() }
     }
-    /// Kacheln in diesem Ausschnitt: von, bis, ohne das Ende
     pub fn range(&self, min: Vec2, max: Vec2) -> [i32; 4] {
-        // Bei Rauten liegen die äußersten Reihen und Spalten in den anderen beiden Ecken
         let at = [min, max, Vec2::new(min.x, max.y), Vec2::new(max.x, min.y)].map(|p| self.find(p));
         let edge = i32::from(!self.grid.is_square());
         let low = at.iter().fold((i32::MAX, i32::MAX), |a, c| (a.0.min(c.0), a.1.min(c.1)));
@@ -242,7 +209,6 @@ impl TileMap {
         let [w, h] = self.size();
         [(low.0 - edge).max(0), (low.1 - edge).max(0), (high.0 + edge + 1).min(w), (high.1 + edge + 1).min(h)]
     }
-    /// Alle Stellen mit einer Kachel, die dieses Merkmal hat
     pub fn tagged<'a>(&'a self, tag: &'a str) -> impl Iterator<Item = (i32, i32)> + 'a {
         let on = move |c: &Cell| c.tile > 0 && self.set.tiles[c.tile as usize - 1].tags.iter().any(|t| t == tag);
         self.cells
@@ -254,7 +220,6 @@ impl TileMap {
     pub fn count(&self) -> usize {
         self.cells.iter().filter(|c| c.tile > 0).count()
     }
-    /// Fester Zufall für eine Stelle, damit Gras nicht im Takt weht
     pub fn seed(x: i32, y: i32) -> f32 {
         luck(x, y, 77) * 60.0
     }

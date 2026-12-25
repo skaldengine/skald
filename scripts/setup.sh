@@ -1,10 +1,8 @@
 #!/usr/bin/env bash
-# Richtet eine frische Kopie ein (Linux): holt den Shader-Compiler slangc nach tools/slang.
-# Ein Vulkan SDK ist nicht nötig, nur Rust, ein C++-Compiler und die Entwicklerpakete für Ton und Gamepads.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 version=2026.24.2
-case "$(uname -s)-$(uname -m)" in   # Prüfsummen der offiziellen Veröffentlichung github.com/shader-slang/slang
+case "$(uname -s)-$(uname -m)" in
     Linux-x86_64)
         name=slang-$version-linux-x86_64-glibc-2.28.tar.gz
         sum=043e3a4e6ad9a22354e4eb7f4ee4738557f65c49bf6174d22b5369d45707c633 ;;

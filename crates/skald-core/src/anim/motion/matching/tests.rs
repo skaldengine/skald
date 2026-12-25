@@ -4,7 +4,6 @@ use glam::{Quat, Vec3};
 use skald_asset::motion::{BonePose, Human as H, RawTake, Skeleton, Spot, Take};
 use std::sync::Arc;
 
-/// Künstlicher Gang mit diesem Tempo, eine Runde je Sekunde
 fn gait(name: &str, speed: f32, side: f32) -> BoneClip {
     let s = Skeleton::human();
     let n = 31;

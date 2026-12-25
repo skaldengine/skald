@@ -1,4 +1,3 @@
-//! Ebenen einer 2D-Szene, die vorderste oben: zeigen und verstecken, umordnen, neue anlegen, auf einer malen.
 use super::board;
 use crate::{
     editor::Cx,
@@ -8,7 +7,6 @@ use crate::{
 use egui::{RichText, Ui};
 use skald_edit::{Info, ThingId, Value, json};
 
-/// Was eine neue Ebene mitbringt: Name im Menü, eigener Name, Werte, liegt sie vor der Spielebene?
 type New = (&'static str, &'static str, fn() -> Value, bool);
 const NEW: [New; 3] = [
     ("In front, passes by faster", "front", || json!({ "parallax": 1.3, "lit": 0 }), true),
@@ -75,7 +73,6 @@ fn choose(cx: &mut Cx, l: &Info) {
         cx.ed.look.craft.tiles.map = Some(m.id);
     }
 }
-/// Eine Ebene, die noch jemand nennt, fehlte der Szene beim nächsten Laden
 fn remove(cx: &mut Cx, l: &Info) {
     let list = cx.ed.docs.list();
     let on = |i: &&Info| {
@@ -90,7 +87,6 @@ fn remove(cx: &mut Cx, l: &Info) {
     }
     cx.ed.edit("Delete a layer", |p| p.delete(&[l.id.into()]));
 }
-/// `back` kommt vor `front`
 fn swap(cx: &mut Cx, back: &Info, front: &Info) {
     let (id, file, after) = (back.id, front.file.clone(), front.id);
     cx.ed.edit("Move a layer", |p| p.move_to(&[id], &file, Some(after)));
@@ -101,7 +97,6 @@ fn add(cx: &mut Cx, (_, name, values, front): New) {
     let mut v = values();
     v["name"] = cx.ed.docs.p.free_name(&main, name).into();
     let file = all.last().map_or(main, |l| l.file.clone());
-    // Hinter der letzten heißt ganz vorn, vor der ersten ganz hinten
     let first = all.first().map(|l| l.file.clone());
     let new = cx.ed.edit("New layer", |p| {
         let id = p.add_table(&file, "layer", true, v)?;
@@ -120,7 +115,6 @@ fn add(cx: &mut Cx, (_, name, values, front): New) {
         cx.ed.show.push("inspector".into());
     }
 }
-/// Was in der Datei gerade vor diesem steht
 fn before(all: &[Info], id: ThingId) -> Option<ThingId> {
     let i = all.iter().position(|i| i.id == id)?;
     i.checked_sub(1).map(|k| all[k].id)

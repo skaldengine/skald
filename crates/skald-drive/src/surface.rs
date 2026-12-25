@@ -1,4 +1,3 @@
-//! Worauf ein Rad rollt: Haftung, Weichheit und Rauheit der Beläge, und die Frage nach dem Boden.
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
 use serde::{Deserialize, Serialize};
@@ -7,21 +6,14 @@ use std::collections::BTreeMap;
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct Surface {
-    /// Reibung, trockener Asphalt = 1
     pub grip: f32,
-    /// 0 = fest, 1 = lose: Reifen graben sich ein und halten am besten, wenn sie stärker rutschen
     pub loose: f32,
-    /// Widerstand beim Rollen als Anteil der Last
     pub drag: f32,
-    /// Höhe der Unebenheiten in Metern und ihre Länge
     pub rough: f32,
     pub wave: f32,
-    /// Staub oder Brocken, die Räder aufwerfen, 0 bis 1
     pub dust: f32,
     pub color: [f32; 3],
-    /// Wie dunkel ein rutschender Reifen darauf malt, 0 bis 1
     pub mark: f32,
-    /// Anteil der Haftung, der bei Nässe noch dazu verloren geht (Farbe, Holz, Metall)
     pub slick: f32,
 }
 impl Default for Surface {
@@ -40,7 +32,6 @@ impl Default for Surface {
     }
 }
 
-/// Alle Beläge nach Namen. Räder und Strecken merken sich ihre Nummer
 #[derive(Clone, Debug)]
 pub struct Surfaces {
     names: Vec<String>,
@@ -54,13 +45,11 @@ impl Default for Surfaces {
     }
 }
 impl Surfaces {
-    /// Eingebaute und die aus `surfaces.toml` eines Spiels
     pub fn parse(own: &str) -> Result<Self> {
         let mut all: toml::Table = TEXT.parse()?;
         crate::desc::merge(&mut all, own.parse().context("surfaces.toml")?);
         let all: BTreeMap<String, Surface> = toml::Value::Table(all).try_into().context("surfaces.toml")?;
         ensure!(all.len() < 256, "surfaces.toml: at most 255 surfaces");
-        // `asphalt` ist die 0: Wer nichts sagt, fährt darauf
         let (mut names, mut list) = (vec![], vec![]);
         for first in [true, false] {
             for (n, s) in all.iter().filter(|s| (s.0 == "asphalt") == first) {
@@ -84,28 +73,20 @@ impl Surfaces {
     }
 }
 
-/// Was ein Strahl vom Rad nach unten trifft
 #[derive(Clone, Copy, Debug)]
 pub struct Spot {
     pub dist: f32,
     pub normal: Vec3,
     pub surface: u8,
-    /// Faktor auf die Haftung des Belags, 1 = wie er in der Liste steht
     pub grip: f32,
-    /// 0 trocken, 1 nass, darüber steht Wasser in Millimetern minus 1
     pub wet: f32,
-    /// Glatt genug für eine einzige Probe je Rad
     pub even: bool,
-    /// Wem die Fläche gehört, 0 = Boden, und wie schnell sie sich bewegt
     pub who: u32,
     pub vel: Vec3,
 }
-/// Der Boden, wie ihn Räder und Karosserie ertasten
 pub trait Ground {
-    /// `dir` ist auf 1 gebracht. Was über `from` liegt, zählt nicht
     fn cast(&self, from: Vec3, dir: Vec3, max: f32) -> Option<Spot>;
 }
-/// Ebene in Höhe 0, für Prüfungen
 pub struct Flat {
     pub surface: u8,
     pub wet: f32,
@@ -126,7 +107,6 @@ impl Ground for Flat {
     }
 }
 
-/// Unebenheit an einer Stelle, −1 bis 1: immer dieselbe, ohne gespeicherte Karte
 pub fn bumps(x: f32, z: f32) -> f32 {
     let dice = |i: i32, j: i32| {
         let mut h = (i as u32).wrapping_mul(0x9E37_79B1) ^ (j as u32).wrapping_mul(0x85EB_CA77);

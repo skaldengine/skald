@@ -17,7 +17,7 @@ function H.start() H.f = combat.fighter(h, { hp = 120, poise = 24, poise_regen =
 
 -- Die Waffe wechselt den Besitzer: aus dem Stein in die Hand
 function H.nehmen(fertig)
-    H.f.state, H.f.free = "szene", false
+    H.f.state, H.f.free = "scene", false
     h.vel = v3()
     h:look(nil)
     h.yaw = yaw_to(h.pos, S.stein.pos)
@@ -31,7 +31,7 @@ on("clip:greifen", function(ev)
     time:hitstop(0.08)
     audio:play("klirren", { pos = S.schwert.pos, vol = 0.8, pitch = 0.8 })
     fx:burst({
-        kind = "funke",
+        kind = "sparks",
         pos = S.stein.pos + UP * 0.8,
         count = 60,
         vel = UP * 2,
@@ -43,8 +43,8 @@ on("clip:greifen", function(ev)
     })
     H.bewaffnet = true
 end)
-on("clip:frei", function(ev)
-    if ev.f ~= H.f or H.f.state ~= "szene" then return end
+on("clip:free", function(ev)
+    if ev.f ~= H.f or H.f.state ~= "scene" then return end
     H.f:reset()
     if H.fertig then H.fertig() end
     H.fertig = nil
@@ -71,7 +71,7 @@ local function handeln(weg)
         audio:play("ausweichen", { pos = h.pos, vol = 0.7 })
         return true
     elseif input:pressed("attack") then
-        kette = if f.state == "angriff" then kette % #HIEBE + 1 else 1
+        kette = if f.state == "attack" then kette % #HIEBE + 1 else 1
         f:attack(HIEBE[kette])
         return true
     elseif input:pressed("heavy") then
@@ -88,12 +88,12 @@ function H.tick(dt)
     if f:dead() then return end
     -- Trinken geht nebenher. Dieselbe Taste zieht das Schwert: dort wird sie verbraucht, sonst ginge ein Trank verloren
     if input:pressed("use") and H.traenke > 0 then trinken() end
-    if f.state == "szene" then return end
+    if f.state == "scene" then return end
     local ahead = vector.normalize(flat(cam.target - cam.pos))
     local weg = ahead * input.y + vector.cross(ahead, UP) * input.x
     local k = math.min(vector.magnitude(weg), 1)
     if H.bewaffnet and f:ready() and handeln(weg) then return end
-    if f.state ~= "frei" then return end
+    if f.state ~= "free" then return end
     local rennt = input:down("sprint")
     h.vel = if k < 0.1 then v3() else vector.normalize(weg) * k * (if rennt then 5.2 elseif H.ziel then 2.6 else 1.9)
     if H.ziel and not rennt then

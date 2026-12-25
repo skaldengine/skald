@@ -1,12 +1,8 @@
-// Unter Wasser: Licht, das in Bündeln durch die Oberfläche fällt, Schwebteilchen, Farbe nach Tiefe, der Blick von
-// unten durch die Oberfläche und die Wasserlinie auf der Linse.
 #pragma once
 #include "water_light.slang"
 
-/// So weit vor dem Auge liegt die Linse, in Metern
 static const float LENS = .11;
 
-/// Höhe des Wassers über einem Ort nahe der Kamera
 float level_near(float3 p) {
     Tide* t = pc.s->tide;
     float y = pc.s->eye_level;
@@ -19,7 +15,6 @@ float level_near(float3 p) {
         h += T2[NonUniformResourceIndex(pc.s->wave_a[c])].SampleLevel(S_REPEAT, p.xz / PATCH[c], 1).z;
     return y + h.x * .06 * pc.w[pc.s->above].waves;
 }
-/// Wie tief die Linse an diesem Bildpunkt unter Wasser steht, negativ = darüber
 float dip(Frame* f, float3 d) {
     if (pc.s->eye_level < -9000) return -1;
     float3 fore = -float3(f->view[2].xyz);
@@ -27,7 +22,6 @@ float dip(Frame* f, float3 d) {
     return level_near(p) - p.y;
 }
 
-/// Kleine Teilchen, die im Licht schweben. Drei Schalen vor der Kamera
 float motes(Frame* f, float3 d, float way) {
     float s = 0;
     for (int k = 0; k < 4; k++) {
@@ -47,7 +41,6 @@ float motes(Frame* f, float3 d, float way) {
     return s;
 }
 
-/// Weg vom Auge bis zu dem, was man sieht: Das Wasser verschluckt Licht und streut die Sonne, die bis hierher kommt
 float3 murky(Frame* f, Water* w, float3 c, float3 d, float way, uint2 px, bool sky) {
     float level = pc.s->eye_level;
     float3 sd = f->sun_dir;
@@ -58,13 +51,11 @@ float3 murky(Frame* f, Water* w, float3 c, float3 d, float way, uint2 px, bool s
     float j = blue2(f, px, 14).x;
     float ph = .25 + 1.9 * pow(saturate(dot(d, sd) * .5 + .5), 6);
     for (int k = 0; k < M; k++) {
-        // Nahe Stücke kurz, ferne lang
         float a = sq(float(k) / M), b = sq(float(k + 1) / M), r = lerp(a, b, j) * reach, ds = (b - a) * reach;
         float3 p = f->cam + d * r;
         float deep = max(level - p.y, 0);
         float3 in_ = exp(-w->absorb * (r + deep * slant)) * exp(-w->murk * r * .6);
         float2 e = p.xz + sd.xz * slant * deep;
-        // Die Krümmung der Wellen bündelt das Licht zu Schäften
         float lap = waves_at(e, .10 + deep * .02, max(w->waves, .5) * 1.4).lap;
         float shaft = clamp(1 / max(1 + lap * min(deep, 4) * .5, .22), .25, 4);
         float sun = shadowed(f, p, sd, .02, 200, 1) ? 0 : 1;
@@ -78,7 +69,6 @@ float3 murky(Frame* f, Water* w, float3 c, float3 d, float way, uint2 px, bool s
     return col + m * (ambient_down(f, f->cam) + f->sun_color * .25 * ph) * tone * .5;
 }
 
-/// Von unten durch die Oberfläche: Im Kegel von 97° liegt der ganze Himmel, daneben spiegelt sie völlig
 float3 through(Frame* f, float3 o, float3 d, float3 n, float a, inout uint r) {
     float3 q = refract(d, n, 1.333);
     if (dot(q, q) < .5) return 0;
@@ -86,7 +76,6 @@ float3 through(Frame* f, float3 o, float3 d, float3 n, float a, inout uint r) {
     float3 c = trace_lit(f, o - n * .03, q, 200, .01 + a, 1, false, r, h);
     return h.sky ? sky_full(f, q, true) : limit(c, f, 40);
 }
-/// Anteil der Spiegelung beim Blick aus dem Wasser
 float inside(float nv) {
     float s2 = 1.777 * (1 - nv * nv);
     if (s2 >= 1) return 1;
@@ -94,7 +83,6 @@ float inside(float nv) {
     float a = (1.333 * nv - ct) / (1.333 * nv + ct), b = (nv - 1.333 * ct) / (nv + 1.333 * ct);
     return (a * a + b * b) * .5;
 }
-/// Wasserlinie auf der Linse: Ein dünner Wulst bricht das Licht, darüber dunkel, darunter hell
 float3 meniscus(Frame* f, float3 c, float h) {
     float k = h / (.0035 + .0015 * vnoise(float3(f->time * 3, h * 40, 2)));
     float dark = exp(-sq(k + .9) * 1.4), light = exp(-sq(k - .8) * 2.2);

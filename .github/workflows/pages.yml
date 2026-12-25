@@ -25,13 +25,11 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
-      # The films are too large for Git and lie next to a release
       - run: |
           gh release download v0.0.1 --pattern site-films.zip --output films.zip && unzip -q films.zip -d docs/media/films \
             || echo "::warning::No films in the release, the page shows stills instead"
         env:
           GH_TOKEN: ${{ github.token }}
-      # Fails on a broken link or anchor
       - run: python scripts/site.py
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

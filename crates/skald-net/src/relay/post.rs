@@ -1,4 +1,3 @@
-//! Die Pakete zwischen einem Rechner und dem Vermittler, und die, mit denen zwei prüfen, ob sie ihn noch brauchen.
 use super::Chair;
 use crate::{
     bits::{Bad, Got, Reader, Writer},
@@ -8,27 +7,19 @@ use crate::{
 };
 use std::net::SocketAddr;
 
-/// „Ich sitze in diesem Raum“, am Anfang und dann alle paar Sekunden
 pub const SIT: u8 = 0x30;
 pub const SAT: u8 = 0x31;
 pub const NO: u8 = 0x32;
 pub const COOKIE: u8 = 0x33;
-/// Ein vermitteltes Paket
 pub const PASS: u8 = 0x34;
-/// „Stell mich ihm vor“
 pub const MEET: u8 = 0x35;
 pub const PEER: u8 = 0x36;
 pub const GONE: u8 = 0x37;
-/// Direkt zwischen zweien
 pub const PROBE: u8 = 0x38;
 pub const ECHO: u8 = 0x39;
-/// „Wer bist du?“ Der Vermittler kennt den Absender eines Pakets nicht oder nicht mehr
 pub const WHO: u8 = 0x3a;
-/// Fassung dieser Pakete, unabhängig von allen anderen: Ein Vermittler dient auch Spielen, die älter sind als er
 const FORM: u32 = 1;
-/// Fragen sind aufgefüllt, damit keine Antwort ohne Keks länger ist
 const PADDED: usize = 600;
-/// So viel kommt vor jedes vermittelte Paket: [`PASS`] und ein Platz
 pub const WRAP: usize = 5;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -60,15 +51,10 @@ impl No {
 pub struct Sit {
     pub room: u32,
     pub gate: [u8; 16],
-    /// Selbst gewürfelt. Bekommt derselbe hinter seinem Router eine neue Adresse, behält er damit seinen Platz
     pub me: u64,
-    /// Er ist der Gastgeber
     pub lead: bool,
-    /// Andere dürfen seine Adresse erfahren
     pub direct: bool,
-    /// Adresse im eigenen Haus, nur für andere aus demselben
     pub near: Option<SocketAddr>,
-    /// Platz, den er vor einem Neustart des Vermittlers hatte
     pub was: Option<Chair>,
 }
 fn put_chair(w: &mut Writer, c: Chair) {
@@ -102,7 +88,6 @@ pub fn sit(nonce: u64, cookie: &[u8; 16], s: &Sit) -> Vec<u8> {
     b.resize(PADDED, 0);
     b
 }
-/// Keks und Frage. `Ok(None)`: eine andere Fassung
 pub fn read_sit(r: &mut Reader, len: usize) -> Got<Option<([u8; 16], Sit)>> {
     if len < PADDED {
         return Err(Bad("a question has a fixed length"));
@@ -116,7 +101,6 @@ pub fn read_sit(r: &mut Reader, len: usize) -> Got<Option<([u8; 16], Sit)>> {
     let s = Sit { room, gate, me, lead, direct, near: maybe(r, read_addr)?, was: maybe(r, get_chair)? };
     Ok(Some((cookie, s)))
 }
-/// Antworten des Vermittlers. Die Nummer der Frage kommt in jeder zurück
 #[derive(Debug, PartialEq)]
 pub enum Reply {
     Cookie([u8; 16]),
@@ -172,13 +156,11 @@ pub fn meet(nonce: u64, who: Chair) -> Vec<u8> {
 pub fn read_meet(r: &mut Reader) -> Got<Chair> {
     get_chair(r)
 }
-/// `me`: Sonst könnte jeder unter fremder Adresse andere abmelden
 pub fn gone(nonce: u64, me: u64) -> Vec<u8> {
     let mut w = head(GONE, nonce);
     w.long(me);
     w.done()
 }
-/// Platz vor ein vermitteltes Paket schreiben: zum Vermittler der des Ziels, von ihm der des Absenders
 pub fn label(b: &mut [u8], c: Chair) {
     b[0] = PASS;
     b[1..3].copy_from_slice(&c.house.to_be_bytes());
@@ -188,7 +170,6 @@ pub fn read_label(b: &[u8]) -> Option<Chair> {
     let [PASS, a, b, c, d, _, ..] = *b else { return None };
     Some(Chair { house: u16::from_be_bytes([a, b]), number: u16::from_be_bytes([c, d]) })
 }
-/// Probe und Echo: Nummer des Absenders im Raum, laufende Nummer, Prüfwert. Den Schlüssel haben nur diese zwei
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Probe {
     pub echo: bool,

@@ -1,5 +1,3 @@
-"""Flammenkamm und Schläfenflügel, fertiger Helm"""
-
 import numpy as np
 
 from held_form import Form, spirale
@@ -9,7 +7,6 @@ from .masse import M0, werkzeug
 
 
 def kamm(K):
-    """Flammenkamm vom Scheitel nach hinten: breite, dünne Zungen, die einander überlappen"""
     for i, t in enumerate(np.linspace(0.98, 2.42, 8)):
         y, f = 1.2 + 13.4 * np.sin(t), -1.0 + 11.4 * np.cos(t)
         d = np.array([0, np.sin(t), np.cos(t)])
@@ -57,7 +54,6 @@ def kamm(K):
 
 
 def fluegel(S, P, K):
-    """Schläfenflügel: aufgebogene Wolkenflügel über den Ohren"""
     for lage, (L, y0, r) in enumerate(((8.4, 1.4, 1.35), (7.0, -0.3, 1.2), (5.4, -1.8, 1.0))):
         k = np.linspace(0, 1, 9)
         q = np.c_[9.4 + 0.4 * lage * 0 + 0.5 + 2.6 * k**1.6, y0 + L * 0.72 * k**1.35, 1.4 - lage * 0.3 - L * 0.62 * k]
@@ -85,15 +81,12 @@ def fluegel(S, P, K):
 
 
 def helm():
-    """Helmglocke mit Spangen, Stirnreif, Flammenkamm, Schläfenflügeln und Rand für den Nackenschutz. Marken: 0 Eisen, 1
-    Bronze, 4 innen"""
     S = Form()
     M = V(0, M0, 0)
     P, E, K, haft = werkzeug(S, M)
     z = (0, 1.5, -1.0)
 
     def zone(y0, y1, auf, tag, neig=0.0, k=0.06):
-        """Reif: Streifen der aufgeblasenen Glocke zwischen zwei geneigten Ebenen"""
         S.auf()
         E(0, 1.2, -1.0, 9.7 + auf, 12.7 + auf, 11.4 + auf, tag=tag)
         S.ebene(P(0, y1, 0), (0, 1, -neig), 0.0012)
@@ -107,13 +100,11 @@ def helm():
     plakette(K)
     kamm(K)
     fluegel(S, P, K)
-    # Federtülle am Hinterkopf
     S.zyl(P(0, 11.6, -7.6), (0, 0.72, 0.62), 0.0135, 0.017, 0.002, 0.003, tag=1, sp=False)
     S.ring(P(0, 12.9, -8.7), (0, 0.72, 0.62), 0.0140, 0.0030, 0.0008, tag=1, sp=False)
     S.ring(P(0, 10.6, -6.7), (0, 0.72, 0.62), 0.0150, 0.0034, 0.0008, tag=1, sp=False)
     S.rauh(0.00035, 38, 3, 9)
     S.rauh(0.00004, 210, 2, 5)
-    # Hohl, vorn frei für die Maske
     E(0, 1.0, -1.0, 9.3, 12.3, 11.0, 0.1, mode=1, tag=4, sp=False)
     S.ebene(P(0, -5.35, 0), (0, -1, 0.06), 0.001)
     S.auf()

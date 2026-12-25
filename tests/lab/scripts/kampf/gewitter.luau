@@ -9,7 +9,7 @@ function G.blitz(p)
     fx:bolt({ from = p + v3(rand(-5, 5), 26, rand(-5, 5)), to = p, width = 0.07, life = 0.32, jag = 2.4, light = 1.4 })
     fx:ring({ pos = p, from = 0.4, to = 5.5, width = 1.0, life = 0.5, color = { 0.8, 1.6, 3.0, 1 } })
     fx:burst({
-        kind = "staub",
+        kind = "dust",
         pos = p + UP * 0.1,
         count = 40,
         area = v3(0.6, 0.1, 0.6),
@@ -36,7 +36,7 @@ function G.ruf(p, von, opfer)
     p = v3(p.x, world:ground(p.x, p.z), p.z)
     fx:ring({ pos = p, from = WEITE, to = WEITE, width = 0.35, life = WARNUNG, color = BLAU })
     local glut = fx:emitter({
-        kind = "glut",
+        kind = "cinders",
         pos = p,
         rate = 40,
         area = v3(WEITE * 0.7, 0.05, WEITE * 0.7),

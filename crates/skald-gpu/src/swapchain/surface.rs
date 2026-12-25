@@ -1,11 +1,9 @@
-//! Die Fläche des Fensters. Verliert sie der Treiber, etwa weil er neu startet, entsteht sie neu.
 use super::Swapchain;
 use crate::Gpu;
 use anyhow::{Result, bail};
 use ash::{khr, vk};
 use raw_window_handle::{RawDisplayHandle, RawWindowHandle};
 
-/// Das Fenster, wie das Betriebssystem es kennt
 pub(super) struct Host {
     pub display: RawDisplayHandle,
     pub window: RawWindowHandle,
@@ -19,7 +17,6 @@ impl Host {
     pub fn surface(&self, gpu: &Gpu, sl: &khr::surface::Instance) -> Result<vk::SurfaceKHR> {
         unsafe {
             let s = ash_window::create_surface(&gpu.entry, &gpu.instance, self.display, self.window, None)?;
-            // Bei zwei Karten kann es sein, dass nur die andere an diesem Bildschirm hängt
             if !sl.get_physical_device_surface_support(gpu.phys, gpu.family, s).unwrap_or(false) {
                 sl.destroy_surface(s, None);
                 bail!(
@@ -34,7 +31,6 @@ impl Host {
 }
 
 impl Swapchain {
-    /// Was die Fläche gerade kann. Der Aufrufer hat gewartet, bis die Karte ruht
     pub(super) fn caps(&mut self) -> Result<vk::SurfaceCapabilitiesKHR> {
         let ask = |s: &Self| unsafe { s.sl.get_physical_device_surface_capabilities(s.gpu.phys, s.surface) };
         let first = ask(self);
@@ -51,7 +47,6 @@ impl Swapchain {
         let again = ask(self);
         self.gpu.told(again)
     }
-    /// Alles, was zu den bisherigen Bildern gehört
     pub(super) fn clear(&mut self) {
         unsafe {
             for i in self.images.drain(..) {

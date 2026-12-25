@@ -1,5 +1,3 @@
-//! `skald calm`: Wie ruhig ist das Bild, wenn sich die Kamera bewegt? Feste Fahrten aus calm.toml werden mit Bildern
-//! verglichen, die aus vielen Durchgängen gemittelt sind. Auf Wunsch wird jede Ursache einzeln abgeschaltet.
 mod causes;
 mod paths;
 mod score;
@@ -19,60 +17,61 @@ use std::path::PathBuf;
 
 #[derive(clap::Args)]
 pub struct Opts {
-    /// Camera paths from calm.toml. Default: all
+    #[arg(help = "Camera paths from calm.toml. Default: all")]
     paths: Vec<String>,
-    /// Switch these causes off one at a time: shapes, leaves, noise, indirect, wind, … or all
-    #[arg(long, value_delimiter = ',')]
+    #[arg(
+        long,
+        value_delimiter = ',',
+        help = "Switch these causes off one at a time: shapes, leaves, noise, indirect, wind, … or all"
+    )]
     without: Vec<String>,
-    /// Frames to compare. 30 more run before them so that every history is filled
-    #[arg(long, default_value_t = 20)]
+    #[arg(
+        long,
+        default_value_t = 20,
+        help = "Frames to compare. 30 more run before them so that every history is filled"
+    )]
     frames: usize,
     #[arg(long, default_value_t = 60.0)]
     fps: f32,
-    /// Size of the output in pixels
-    #[arg(long, default_value = "1920x1080", value_parser = crate::cli::values::size)]
+    #[arg(long, default_value = "1920x1080", value_parser = crate::cli::values::size, help = "Size of the output in pixels")]
     size: [u32; 2],
-    /// Settings of the player while measuring, for example graphics.preset=low. May be repeated
-    #[arg(long, value_name = "KEY=VALUE")]
+    #[arg(
+        long,
+        value_name = "KEY=VALUE",
+        help = "Settings of the player while measuring, for example graphics.preset=low. May be repeated"
+    )]
     set: Vec<String>,
-    /// Passes averaged for the reference picture
-    #[arg(long, default_value_t = 32)]
+    #[arg(long, default_value_t = 32, help = "Passes averaged for the reference picture")]
     passes: u32,
-    /// Also save this part of six frames in a row: x,y,width,height in pixels
-    #[arg(long, value_delimiter = ',')]
+    #[arg(
+        long,
+        value_delimiter = ',',
+        help = "Also save this part of six frames in a row: x,y,width,height in pixels"
+    )]
     crop: Vec<u32>,
-    /// Folder for the pictures
-    #[arg(short, long, default_value = "cache/calm")]
+    #[arg(short, long, default_value = "cache/calm", help = "Folder for the pictures")]
     pub out: PathBuf,
 }
 
-/// So viele Bilder hintereinander zeigt der Bogen
 const SHOWN: usize = 6;
-/// Erlaubter Geometriefehler im Vergleichsbild: so klein, dass kein Wechsel zu sehen ist. Passt das nicht in die Listen
-/// der Karte, wird es gröber, höchstens bis `COARSE`
 const FINE: f32 = 0.7;
 const COARSE: f32 = 3.0;
 
-/// Nummer des Wassers in [`Truth::group`]
 const WATER: u16 = 1;
 
-/// Eine Fahrt, bereit zum Abspielen
 struct Ride<'a> {
     path: &'a Path,
     tape: Replay,
     from: usize,
     fps: f32,
 }
-/// Wie es sein sollte
 struct Truth {
     light: Vec<Field>,
     way: Vec<Way>,
-    /// Modell je Bildpunkt am Ende der Fahrt
     group: Vec<u16>,
     names: Vec<String>,
     crops: Vec<Img>,
     last: Option<Img>,
-    /// Erlaubter Geometriefehler
     lod: f32,
 }
 
@@ -130,7 +129,6 @@ fn measure(e: &mut Engine, o: &Opts, p: &Path, causes: &[&'static Cause]) -> Res
         println!("{k}");
     }
     if !causes.is_empty() {
-        // Zeiten und kleine Anteile gelten nur, wenn dieselbe Messung zweimal dasselbe ergibt
         let (u, mut k, _) = trial(e, o, &ride, None, &truth)?;
         let ms = |j: &Value| j["gpu_ms"].as_f64().unwrap_or_default();
         let apart = json!({"flicker_percent": r3(u.flicker() - all), "gpu_ms": r3(ms(&k) - ms(&j))});
@@ -141,7 +139,6 @@ fn measure(e: &mut Engine, o: &Opts, p: &Path, causes: &[&'static Cause]) -> Res
     Ok(j)
 }
 
-/// Eine Fahrt Bild für Bild. `f` bekommt die Nummer, unter 0 ist Vorlauf
 fn drive(e: &mut Engine, r: &Ride, mut f: impl FnMut(&mut Engine, isize) -> Result<()>) -> Result<()> {
     let mut begin: Option<Begin> = None;
     if r.path.still {
@@ -157,8 +154,6 @@ fn drive(e: &mut Engine, r: &Ride, mut f: impl FnMut(&mut Engine, isize) -> Resu
         f(e, k)
     })
 }
-/// Als Einzelbild holt der Renderer Geometrie, die fehlte, erst nach dem Bild: denselben Augenblick zeichnen, bis nichts
-/// mehr kommt
 fn complete(e: &mut Engine) -> Result<()> {
     for _ in 0..12 {
         if !e.r.filled {
@@ -168,9 +163,7 @@ fn complete(e: &mut Engine) -> Result<()> {
     }
     Ok(())
 }
-/// Das Bild, wie es sein sollte: volle Auflösung, viele Durchgänge. Dazu, woher jeder Bildpunkt kam
 fn truth(e: &mut Engine, o: &Opts, r: &Ride, c: Option<&Cause>) -> Result<Truth> {
-    // Mit einem Durchgang geht es nur um Zeiten, dann darf im Vergleich etwas fehlen
     let mut lod = if o.passes > 1 { FINE } else { COARSE };
     loop {
         if let Some(t) = truth_at(e, o, r, c, lod)? {
@@ -180,13 +173,10 @@ fn truth(e: &mut Engine, o: &Opts, r: &Ride, c: Option<&Cause>) -> Result<Truth>
         ensure!(lod < COARSE, "The scene has too many clusters for a complete reference. Try a smaller --size");
     }
 }
-/// `None`: Es fehlte etwas, weil nicht alle Cluster in die Listen passten
 fn truth_at(e: &mut Engine, o: &Opts, r: &Ride, c: Option<&Cause>, lod: f32) -> Result<Option<Truth>> {
     let old = Before::of(e);
     c.into_iter().for_each(|c| c.switch_off(e, lod));
-    // Ohne Nachschärfen: Das gemittelte Bild ist so scharf, wie die Bildpunkte es erlauben
     (e.r.quality.scale, e.r.quality.sharpen) = (1.0, 0.0);
-    // Jeder Augenblick für sich: Im Vergleichsbild wechselt nichts
     (e.r.quality.lod, e.r.quality.fade) = (lod, 0.0);
     (e.r.upscaling.name, e.r.reference) = (Method::Skald.id().into(), 2);
     let mut t = Truth { light: vec![], way: vec![], group: vec![], names: vec![], crops: vec![], last: None, lod };
@@ -195,7 +185,6 @@ fn truth_at(e: &mut Engine, o: &Opts, r: &Ride, c: Option<&Cause>, lod: f32) -> 
         if full {
             return Ok(());
         }
-        // Das erste Bild weiß noch nicht, was verdeckt ist, und braucht viel mehr Platz als alle danach
         full = o.passes > 1 && e.r.stats.load > 1.0 && k + LEAD as isize >= 5;
         if k < -1 {
             return e.draw(None, &Eye::default()).map(drop);
@@ -205,7 +194,6 @@ fn truth_at(e: &mut Engine, o: &Opts, r: &Ride, c: Option<&Cause>, lod: f32) -> 
             t.way.push(e.r.movement()?);
         }
         complete(e)?;
-        // Zusammen mit dem Bild davor eine gerade Zahl, siehe Renderer::average
         e.r.average();
         let i = e.settle(&Eye::default(), o.passes | 1, false)?;
         if k >= 0 {
@@ -223,7 +211,6 @@ fn truth_at(e: &mut Engine, o: &Opts, r: &Ride, c: Option<&Cause>, lod: f32) -> 
     old.restore(e);
     run.map(|_| (!full).then_some(t))
 }
-/// Zu welchem Modell gehört jeder Bildpunkt? Nummer 0 ist der Himmel, 1 das Wasser
 fn groups(e: &mut Engine) -> Result<(Vec<u16>, Vec<String>)> {
     let i = e.settle(&Eye::default(), 1, false)?;
     let s = crate::see::scan::Scan::of(e, i)?;
@@ -243,7 +230,6 @@ fn groups(e: &mut Engine) -> Result<(Vec<u16>, Vec<String>)> {
     let group = s.owner.iter().zip(wet).map(|(id, wet)| if wet { WATER } else { of(id) }).collect();
     Ok((group, names))
 }
-/// Dieselbe Fahrt, wie der Spieler sie sieht
 fn trial(e: &mut Engine, o: &Opts, r: &Ride, c: Option<&Cause>, t: &Truth) -> Result<(Unrest, Value, Vec<Img>)> {
     let old = Before::of(e);
     e.r.reference = 1;

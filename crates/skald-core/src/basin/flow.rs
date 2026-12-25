@@ -1,56 +1,40 @@
-//! Flachwassergleichungen auf versetztem Raster, explizit und impulserhaltend (Stelling und Duinmeijer 2003). Deshalb
-//! laufen Brandungswellen und Dammbrüche mit der richtigen Geschwindigkeit, und kein Tropfen geht verloren. Nasse und
-//! trockene Zellen brauchen keine Sonderfälle: Entscheidend ist, was auf der Kante zwischen ihnen Platz hat.
 use super::grid::{DRY, Grid};
 use skald_work::{chunks, each_with};
 
 const G: f32 = 9.81;
-/// Schneller fließt nichts, m/s
 const RUSH: f32 = 14.0;
-/// So viele Zeilen rechnet ein Thread am Stück
 const ROWS: usize = 24;
 
-/// Zwischenspeicher eines Schritts
 #[derive(Default)]
 pub struct Work {
     a: Vec<f32>,
     b: Vec<f32>,
     keep: Vec<f32>,
-    /// Je Zeile die Spalten, in denen etwas fließen kann
     pub span: Vec<(usize, usize)>,
-    /// Ab dieser Spalte und Zeile ist Schluss: Dorthin fließt nichts
     stop: (usize, usize),
-    /// Je Zeile: erste und letzte nasse Spalte, größte Tiefe, größte Geschwindigkeit
     wet: Vec<(usize, usize, f32, f32)>,
 }
 
-/// Was für die Kante zwischen zwei Zellen gilt
 struct Face {
-    /// Platz für Wasser auf der Kante, 0 = keiner
     room: f32,
-    /// Unterschied der Spiegel, der es antreibt
     drop: f32,
 }
 #[inline(always)]
 fn face(b0: f32, h0: f32, b1: f32, h1: f32) -> Face {
     let (z0, z1, sill) = (b0 + h0, b1 + h1, b0.max(b1));
     let room = z0.max(z1) - sill;
-    // Die höhere Seite muss auch Wasser haben
     let source = if z0 > z1 { h0 } else { h1 };
     Face { room: if source > DRY { room.max(0.0) } else { 0.0 }, drop: z0.max(sill) - z1.max(sill) }
 }
 
-/// Neue Geschwindigkeit auf einer Kante. `adv`: Weg des Impulses mal Tiefe
 #[inline(always)]
 fn speed(u: f32, f: &Face, mean: f32, adv: f32, dt: f32, cell: f32, rough: f32) -> f32 {
-    // Geteilt durch die mittlere Tiefe bleibt der Impuls erhalten, erst dann läuft ein Schwall richtig schnell
     let v = u - dt * adv / mean.max(0.03) + dt * G * f.drop / cell;
     let deep = mean.max(f.room).max(0.03);
     let drag = rough * (0.003 + 0.0012 / deep);
     let v = v / (1.0 + dt * drag * v.abs() / deep);
     if f.room <= DRY * 0.5 { 0.0 } else { v.clamp(-RUSH, RUSH) }
 }
-/// Durchfluss: Es fließt, was auf der Seite steht, aus der es kommt, und nur so viel, wie unter das Tor passt
 #[inline(always)]
 fn flux(u: f32, z0: f32, z1: f32, sill: f32, lid: f32) -> f32 {
     let from = if u > 0.0 { z0 } else { z1 };
@@ -68,7 +52,6 @@ impl Work {
             wet: vec![(0, 0, 0.0, 0.0); nz],
         }
     }
-    /// Nasse Zellen suchen. Gibt größte Tiefe und größte Geschwindigkeit zurück. `x`, `z`: Grenzen der Umgebung
     pub fn scan(&mut self, g: &Grid, x: (usize, usize), z: (usize, usize)) -> (f32, f32) {
         let nx = g.nx;
         self.stop = (x.1.min(nx - 1), z.1.min(g.nz - 1));
@@ -92,7 +75,6 @@ impl Work {
         for (s, r) in self.span.iter_mut().zip(rows) {
             *s = (r.0, r.1);
         }
-        // Nachbarzeilen gehören dazu, dorthin läuft es
         let wide = |j: usize| {
             let near = &rows[j.saturating_sub(1)..(j + 2).min(rows.len())];
             let wet = || near.iter().filter(|r| r.1 > r.0);
@@ -109,7 +91,6 @@ impl Work {
         self.apply(g, dt);
     }
 
-    /// Geschwindigkeiten aus Gefälle, Trägheit und Reibung
     fn momentum(&mut self, g: &mut Grid, dt: f32, rough: f32) {
         let (nx, cell) = (g.nx, g.cell);
         let Grid { bed, lid, h, u, w, qx, qz, .. } = g;
@@ -170,7 +151,6 @@ impl Work {
         q(qz, w, nx);
     }
 
-    /// Keine Zelle gibt mehr her, als sie hat
     fn limit(&mut self, g: &mut Grid, dt: f32) {
         let nx = g.nx;
         let (qx, qz, h, span) = (&g.qx, &g.qz, &g.h, &self.span);

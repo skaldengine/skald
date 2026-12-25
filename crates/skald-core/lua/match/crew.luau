@@ -1,18 +1,13 @@
--- Wer auf welcher Seite spielt: Menschen gleichmäßig verteilen, ausgleichen, wenn welche gehen, und wer in die laufende
--- Partie zurückkehrt, findet Mannschaft und Zahlen wieder. Beschreibung in docs/en/matches.md#who-plays-where
 local net = require("skald/net")
 local shooter = require("skald/shooter")
 local C = {}
--- Was in der Tafel steht
 local SUMS = { "kills", "deaths", "assists", "damage", "points" }
--- So lange darf es ungleich sein, bevor jemand mitten in der Runde wechselt
 local PATIENCE = 6
 local kept, count, tilt = {}, 0, 0
 
 function C.start()
     kept, count, tilt = {}, 0, 0
 end
--- Menschen einer Mannschaft
 local function people(g, team)
     local n = 0
     for _, q in g.players do
@@ -20,8 +15,6 @@ local function people(g, team)
     end
     return n
 end
--- Seite für jemanden, der kommt: die mit den wenigsten Menschen, bei Gleichstand die mit den wenigsten überhaupt.
--- `wish`: dorthin, wenn sie dadurch nicht mehr werden als die anderen
 function C.side(g, wish)
     local best, least, all
     for _, t in g.cfg.teams do
@@ -34,8 +27,6 @@ function C.side(g, wish)
     return best
 end
 
--- Kommen und gehen ----------------------------------------------------------
--- Jemand geht mitten in der Partie: merken, was er hatte
 function C.keep(g, q)
     if q.bot or not q.login or not table.find({ "freeze", "live", "after" }, g.s.phase) then return end
     if not kept[q.login] then
@@ -50,7 +41,6 @@ function C.keep(g, q)
     kept[q.login] = x
 end
 function C.known(name) return kept[name] end
--- Er ist wieder da
 function C.back(g, q)
     local x = kept[q.login]
     if not x then return end
@@ -63,8 +53,6 @@ function C.back(g, q)
     emit("match:back", { p = q })
 end
 
--- Wechseln ------------------------------------------------------------------
--- Falsch, wenn er bleibt: Er trägt etwas, oder die andere Mannschaft hat eine Figur für sich
 function C.switch(g, p, team)
     local t, old = g:team(team), g:team(p.team)
     if not t or p.team == team then return false end
@@ -79,12 +67,10 @@ function C.switch(g, p, team)
     emit("match:team", { p = p, was = was, team = team })
     return true
 end
--- Farben seiner Mannschaft. `old`: Wessen Farben er bisher trug, eine Mannschaft ohne eigene nimmt sie ihm ab
 function C.paint(g, p, old)
     local t = g:team(p.team)
     if t and p.e.alive and (next(t.paint) or old and next(old.paint)) then p.e:paint(t.paint) end
 end
--- Die größte und die kleinste Mannschaft, wenn zwischen beiden zwei Menschen oder mehr liegen
 local function uneven(g)
     local from, to, most, least
     for _, t in g.cfg.teams do
@@ -99,7 +85,6 @@ local function uneven(g)
     if not most or most - least < 2 then return nil end
     return from, to
 end
--- Zuletzt gekommen, zuerst gewechselt. `down`: nur wer gerade am Boden liegt
 local function mover(g, team, down)
     local best
     for _, q in g.players do
@@ -116,7 +101,6 @@ function C.even(g, down)
         tilt = 0
     end
 end
--- Nach Wertung: der Beste hierhin, die nächsten zwei dorthin, und so weiter
 function C.share_out(g)
     local all, teams = {}, g.cfg.teams
     if #teams < 2 then return end
@@ -135,7 +119,6 @@ function C.share_out(g)
 end
 
 local mode = true
--- how: true = nach Köpfen, "rating" = vor jeder Partie auch nach Wertung, false = nie
 function C.balance(how)
     if how ~= nil and type(how) ~= "boolean" and how ~= "rating" then
         error('online.new: balance is true, false or "rating"', 0)
@@ -150,7 +133,6 @@ function C.step(g, dt)
     tilt = if uneven(g) then tilt + dt else 0
     if tilt > PATIENCE then C.even(g, true) end
 end
--- Kommt, bevor alle an ihren Plätzen aufstehen
 on("match:phase", function(ev)
     local g = shooter.decides and require("skald/match").now
     if not g or not (ev.phase == "warmup" or ev.phase == "freeze") then return end

@@ -1,61 +1,43 @@
-//! Licht, Wetter und Bildstimmung einer Szene.
 use super::ContactDesc;
 use super::{Glare, Grade, Meter, Regions};
 use serde::{Deserialize, Serialize};
 
-/// Stimmung einer Szene. Steht als Text in der Szenendatei und ist live änderbar.
 #[derive(Clone, Serialize, Deserialize, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct Env {
-    /// Himmelsrichtung und Höhe von Sonne oder Mond in Grad
     pub sun_angle: f32,
     pub sun_height: f32,
     pub sun_color: [f32; 3],
     pub sun_strength: f32,
-    /// Scheinbare Größe in Grad: größer = weichere Schatten
     pub sun_size: f32,
     pub moon: bool,
-    /// Helligkeit der Scheibe am Himmel. 0 = keine, etwa weil ein Himmelsbild sie schon zeigt
     pub sun_disc: f32,
-    /// Fotografierter Himmel aus `skies/<name>.hdr`, leer = berechneter Himmel. Er liefert auch das Umgebungslicht
     pub sky_image: String,
-    /// Himmelsbild um die Hochachse drehen, in Grad
     pub sky_turn: f32,
     pub zenith: [f32; 3],
     pub horizon: [f32; 3],
     pub sky: f32,
-    /// So hell sieht man den Himmel und den Dunst davor, gemessen an dem Licht, das er gibt
     pub sky_look: f32,
-    /// 0 = im Freien, 1 = drinnen: Himmelslicht kommt nur noch dorthin, wo ein Strahl den Himmel findet
     pub indoor: f32,
     pub clouds: f32,
     pub aurora: f32,
     pub fog: f32,
     pub fog_height: f32,
-    /// Eigene Farbe des Nebels, und wie sehr sie gilt: 0 = er nimmt die des Himmels an
     pub fog_color: [f32; 3],
     pub fog_own: f32,
-    /// 0 = der Himmel bleibt frei von Nebel, etwa weil ein Himmelsbild seinen Dunst schon zeigt
     pub fog_sky: f32,
-    /// Ab dieser Entfernung in Metern zeigt der Nebel den Himmel dahinter, 0 = nie
     pub fog_fade: f32,
-    /// So viel Sonne streut der Nebel auch zur Seite und zurück. 0 = er leuchtet nur zur Sonne hin
     pub fog_back: f32,
-    /// So weit reicht der Volumennebel mit Lichtstrahlen, in Metern
     pub fog_far: f32,
-    /// Staub, der im Licht tanzt. 0 = saubere Luft, 1 = viel
     pub dust: f32,
     pub snowfall: f32,
     pub wind: f32,
     pub exposure: f32,
     pub saturation: f32,
-    /// Härte der Tonkurve, 1 = neutral
     pub contrast: f32,
     pub lift: [f32; 3],
     pub vignette: f32,
-    /// Automatischer Schnee auf allen Objekten
     pub snow_cover: f32,
-    /// Boden und Dinge verwachsen miteinander. Ohne diese Tabelle kostet es nichts
     pub contact: Option<ContactDesc>,
     pub meter: Meter,
     pub regions: Regions,

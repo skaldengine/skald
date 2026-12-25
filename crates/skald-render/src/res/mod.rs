@@ -1,4 +1,3 @@
-//! Alles, was auf der Grafikkarte liegt: Netze, Texturen, Materialien.
 mod art;
 mod burn;
 mod clear;
@@ -57,46 +56,31 @@ pub struct Resources {
     pub meshes: Vec<GpuMesh>,
     pub mesh_ids: HashMap<String, u32>,
     pub sets: HashMap<String, TexSet>,
-    /// Für Lagen ohne Textursatz: weiß, glatt, ganz Metall. Erst da, wenn ein Material ihn braucht
     smooth: Option<TexSet>,
     pub images: Vec<Image>,
     pub materials: Vec<MaterialGpu>,
     pub material_ids: HashMap<String, u32>,
-    /// Ein Material des Spiels braucht den größeren Durchgang. Ob es zu sehen ist, sagt [`Self::is_rich`]
     pub(crate) rich: bool,
-    pub(crate) own_rich: bool, // dasselbe für die mit einem Shader des Spiels
-    /// So viele Materialien haben Haare aus `groom`
+    pub(crate) own_rich: bool,
     grooms: usize,
     wearers: rich::Rich,
     pub skinned: Vec<Skinned>,
     pub pool: Option<Buffer>,
     pub mesh_buf: Option<Buffer>,
     pub material_buf: Option<Buffer>,
-    /// Etwas wurde ohne Hintergrund-Thread geladen, siehe [`Self::commit`]
     dirty: bool,
-    /// Zählt jede Änderung an Nummern oder Schaltern der Materialien
     edition: u32,
-    /// Geänderte Zeilen der Netztabelle
     rows: Vec<u32>,
     new_materials: bool,
-    /// Zählt jede Änderung an den Werten der Materialien
     looks: u32,
     descs: Vec<(String, MaterialDesc)>,
-    /// Materialien der Fernsichten. Sie stehen in keiner Datei und kommen hinter die des Spiels
     more: Vec<(String, MaterialDesc)>,
-    /// Nicht alle Textursätze sind da, weil das Spiel szenenweise lädt
     pub partial: bool,
-    /// Bilderfolgen von Rauch und Brand aus `volumes/`
     pub volumes: HashMap<String, VolumeTex>,
-    /// Plätze entladener Netze, die das nächste bekommt
     holes: Vec<u32>,
-    /// Zählt, wie oft Netze kamen und gingen
     moves: u64,
-    /// Für Netze ohne Hintergrund-Thread
     loader: Option<Loader>,
-    /// Seiten und Strahlenteile, die kommen und gehen
     pub(crate) stream: stream::Stream,
-    /// Shader des Spiels und welche Materialien sie benutzen
     pub own: crate::own::Stock,
 }
 
@@ -135,7 +119,6 @@ impl Resources {
             own: Default::default(),
         })
     }
-    /// Ändert sich, sobald ein Netz kommt oder geht
     pub fn moves(&self) -> u64 {
         self.moves
     }

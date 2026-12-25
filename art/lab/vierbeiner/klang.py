@@ -1,6 +1,3 @@
-"""Stimmen und Hufe, ganz gerechnet: Stimmlippen (Obertöne mit Zittern) durch Formanten, Schläge aus gedämpften Tönen
-und Rauschen. python art/lab/vierbeiner/klang.py -> tests/lab/sounds/vierbeiner_*.wav"""
-
 import os
 import wave
 
@@ -17,7 +14,6 @@ def zeit(s):
 
 
 def weg(t, *punkte):
-    """Weicher Verlauf durch (Zeit, Wert)"""
     from scipy.interpolate import PchipInterpolator
 
     a, b = zip(*punkte)
@@ -25,7 +21,6 @@ def weg(t, *punkte):
 
 
 def langsam(rng, n, hz):
-    """Zufälliges Schwanken mit etwa `hz` Wechseln je Sekunde, −1..1"""
     k = max(4, int(n / R * hz) + 3)
     return np.interp(np.linspace(0, k - 1, n), np.arange(k), rng.uniform(-1, 1, k))
 
@@ -37,7 +32,6 @@ def band(x, f, q):
 
 
 def stimme(f0, rau, rng, steil=1.2, sub=0.0):
-    """Obertöne von f0 (Hz je Abtastwert). rau: Zittern der Stimmlippen, sub: Unterton bei halber Frequenz"""
     n = len(f0)
     f = f0 * (1 + rau * (0.6 * langsam(rng, n, 60) + 0.4 * langsam(rng, n, 180)))
     p = np.cumsum(f) / R
@@ -55,7 +49,6 @@ def rachen(x, formanten, rest=0.12):
 
 
 def hall(x, s, nass, rng, hell=0.25):
-    """Tal: spätes, dunkles Echo"""
     t = zeit(s)
     h = rng.normal(size=len(t)) * np.exp(-6.9 * t / s)
     h = lfilter([hell], [1, hell - 1], h)

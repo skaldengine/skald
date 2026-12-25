@@ -1,4 +1,3 @@
-//! Die Textur der Fernsicht malen: Jeder Punkt fragt das Material, das dort in Wirklichkeit liegt.
 use super::{
     Layer, Tri,
     chart::{Chart, facing},
@@ -9,15 +8,12 @@ use crate::texture::Plane;
 use glam::{Vec2, Vec3};
 use rayon::prelude::*;
 
-/// So weit malt ein Dreieck über seinen Rand hinaus, in Punkten
 const OVER: f32 = 0.75;
 
 impl Layer {
-    /// `p`: Ort im Ding, `n`: wohin die Fläche dort zeigt, `texel`: Meter je Punkt der Fernsicht
     fn at(&self, p: Vec3, n: Vec3, uv: Vec2, texel: f32) -> Dab {
         let size = self.size.max(1e-3);
         let mut d = match &self.swatch {
-            // Wie fein eine Karte aufgefaltet ist, weiß hier niemand: Eine Kachel gilt als ein Meter
             Some(s) if self.uv => s.at(uv / size, texel / size),
             Some(s) => {
                 let q = match facing(n) / 2 {
@@ -34,7 +30,6 @@ impl Layer {
         d
     }
 }
-/// Ein Punkt der Fläche: Farbe, dann Verdeckung, Rauheit, Metall
 fn dab(t: &Tri, k: Vec3, texel: f32) -> ([f32; 4], [f32; 4]) {
     let mix = |v: [Vec3; 3]| v[0] * k.x + v[1] * k.y + v[2] * k.z;
     let uv = t.uv[0] * k.x + t.uv[1] * k.y + t.uv[2] * k.z;
@@ -45,23 +40,18 @@ fn dab(t: &Tri, k: Vec3, texel: f32) -> ([f32; 4], [f32; 4]) {
         let (o, k) = (b.at(p, n, uv, texel), ink(3));
         d.iter_mut().zip(o).for_each(|(a, b)| *a += (b - *a) * k);
     }
-    // Der Shader hellt nach dem Zufallswert der Ecken auf. In der Fernsicht steht dort, was leuchtet: Hier wird das eine
-    // schon eingerechnet und das andere wieder herausgenommen
     let shine = (0..3).map(|i| t.shine[i] * k[i]).sum::<f32>();
     let light = bright(ink(2)) / bright(shine);
     let c = [0, 1, 2].map(|i| (d[i] * t.tint[i] * light).clamp(0.0, 1.0));
     ([c[0], c[1], c[2], 0.5], [d[3], d[4], d[5], 1.0].map(|v| v.clamp(0.0, 1.0)))
 }
-/// Wie `object()` in material.slang
 fn bright(b: f32) -> f32 {
     0.82 + (1.18 - 0.82) * b
 }
 
-/// Farbe mit Höhe, und Verdeckung, Rauheit, Metall
 pub(super) fn paint(tris: &[Tri], charts: &[Chart], texel: f32, side: usize) -> [Plane; 2] {
     let one = |c: &Chart| {
         let [w, h] = c.px;
-        // 2 = liegt wirklich in einem Dreieck, 1 = nur daneben
         let mut px = vec![(0u8, [0.0; 4], [0.0; 4]); w * h];
         for t in c.tris.iter().map(|t| &tris[*t as usize]) {
             raster(t.pos.map(|p| c.place(p, texel)), c.px, OVER, |x, y, k, inside| {
@@ -87,7 +77,6 @@ pub(super) fn paint(tris: &[Tri], charts: &[Chart], texel: f32, side: usize) -> 
     fill(&mut orm, &full, side);
     [color, orm].map(|px| Plane { w: side, h: side, px })
 }
-/// Leere Punkte bekommen die Farbe ihrer Umgebung, sonst liefe in der Ferne Schwarz hinein
 fn fill(px: &mut [[f32; 4]], full: &[bool], n: usize) {
     if n < 2 {
         return;

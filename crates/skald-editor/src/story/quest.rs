@@ -1,4 +1,3 @@
-//! Eine Aufgabe als Graph: womit sie beginnt, ihre Schritte, wohin sie gehen.
 use crate::{
     graph::{Edge, Graph, Mood, Node, Row},
     inspector::{
@@ -10,7 +9,6 @@ use crate::{
 use serde_json::Value;
 use skald_edit::{Project, ThingId, json};
 
-/// Name, Ding im Text, Werte. Der erste Eintrag ist die Aufgabe selbst
 pub type Part = (String, ThingId, Value);
 
 pub fn parts(p: &Project, file: &str) -> Vec<Part> {
@@ -75,7 +73,6 @@ fn start(q: &Value) -> String {
         s => format!("begins when {s}"),
     }
 }
-/// Schritte, die zusammen beginnen, sind eine Gruppe. Von jedem Nötigen einer Gruppe geht es in die nächste
 fn ways(all: &[Part], nodes: &[Node]) -> Vec<Edge> {
     let mut groups: Vec<Vec<usize>> = vec![vec![0]];
     for (i, (_, _, v)) in all.iter().enumerate().skip(1) {
@@ -96,7 +93,6 @@ fn ways(all: &[Part], nodes: &[Node]) -> Vec<Edge> {
                 out.extend(g[1].iter().map(|&to| Edge { from, to, row: None, into: None, maybe }));
                 continue;
             }
-            // Eine Kennung, oder ein Ausdruck, in dem Kennungen als Text stehen
             let plain = next.chars().all(|c| c.is_alphanumeric() || c == '_');
             let hit = |k: &str| {
                 next == k || !plain && [format!("'{k}'"), format!("\"{k}\"")].iter().any(|q| next.contains(q))
@@ -110,7 +106,6 @@ fn ways(all: &[Part], nodes: &[Node]) -> Vec<Edge> {
     }
     out
 }
-/// Wie es um diesen Kasten im laufenden Spiel steht
 pub fn mood(quests: &Value, quest: &str, key: &str) -> Mood {
     let q = &quests[quest];
     let state = match key {

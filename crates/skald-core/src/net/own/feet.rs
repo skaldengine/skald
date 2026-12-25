@@ -1,11 +1,8 @@
-//! Ein Läufer in 2D: sein Stand beim Server und wie er hier nach derselben Eingabe stand. Auf einem geteilten Ding zählt,
-//! wo er darauf steht, denn das Ding selbst ist hier noch dort, wo es beim Server vor einem Augenblick war.
 use super::super::stage::Stage;
 use crate::world::World;
 use glam::Vec2;
 use skald_net::bits::{Bad, Got, Reader, Writer};
 
-/// Weiter weg und schneller ist niemand
 const WILD: [f32; 2] = [2e6, 2e3];
 
 #[derive(Clone, Debug, PartialEq)]
@@ -15,9 +12,7 @@ pub struct Pin {
     gravity: f32,
     slope: f32,
     wall: i32,
-    /// Bewegung seines Bildes, 0 = er hat keines
     clip: u32,
-    /// Nummer des geteilten Dings, auf dem er steht, und wo darauf
     on: Option<(u16, Vec2)>,
     ground: bool,
     thin: bool,
@@ -26,7 +21,6 @@ pub struct Pin {
     flip: bool,
 }
 impl Pin {
-    /// Nur wer je Eingabe geht, lässt sich voraussehen. `rides`: Mit dem Boden ist er in diesem Bild schon mitgefahren
     pub fn of(w: &World, ent: u32, stage: &Stage, rides: bool) -> Option<Self> {
         let e = w.get(ent)?;
         let b = e.body2.as_deref().filter(|b| b.ahead.is_some())?;
@@ -86,14 +80,12 @@ impl Pin {
         }
         Ok(Self { pos, vel, gravity, slope, wall, clip, on, ground, thin, ceiling, drop, flip })
     }
-    /// So weit liegen beide auseinander
     pub fn off(&self, p: &Pin) -> f32 {
         match (self.on, p.on) {
             (Some(a), Some(b)) if a.0 == b.0 => a.1.distance(b.1),
             _ => self.pos.distance(p.pos),
         }
     }
-    /// Hätte es der Server genauso gerechnet?
     pub fn agrees(&self, p: &Pin) -> bool {
         self.off(p) < 0.02
             && self.vel.distance(p.vel) < 0.3
@@ -102,10 +94,8 @@ impl Pin {
             && (self.ground, self.drop, self.flip, self.clip) == (p.ground, p.drop, p.flip, p.clip)
     }
 }
-/// Den Läufer so hinstellen, wie der Server ihn hatte
 pub fn put(w: &mut World, ent: u32, p: &Pin, stage: &Stage) {
     w.ahead2(ent, true);
-    // Mit dem Boden fährt er erst nach seinen Eingaben weiter
     let floor = p.on.and_then(|(net, by)| {
         let id = *stage.nets.get(&net)?;
         Some((id, w.get(id)?.prev.w_axis.truncate().truncate() + by))
@@ -125,7 +115,6 @@ pub fn put(w: &mut World, ent: u32, p: &Pin, stage: &Stage) {
         let clip = p.clip.checked_sub(1).filter(|c| *c as usize != s.play.clip);
         let name = clip.and_then(|c| s.drawn.sheet.clips.get(c as usize)).map(|c| c.name.clone());
         if let Some(n) = name {
-            // Es gibt sie, eben kam ihr Name aus demselben Bogen
             let _ = s.go(&n, None, false);
         }
     }
@@ -156,17 +145,14 @@ mod tests {
         assert!(b.len() < 40, "{} bytes", b.len());
         let q = Pin::read(&mut Reader::new(&b)).unwrap();
         assert!(q == p && p.agrees(&q));
-        // Wo das Ding gerade ist, auf dem beide gleich stehen, ist einerlei
         let far = Pin { pos: Vec2::ZERO, ..p.clone() };
         assert!(p.agrees(&far) && p.off(&far) < 0.001);
         assert!(!p.agrees(&Pin { on: None, ..p.clone() }) && !p.agrees(&Pin { ground: false, ..p.clone() }));
-        // Auch von einem Ding aus steht niemand am Ende der Welt, und niemand fällt dorthin
         for wild in [Pin { on: Some((513, Vec2::splat(1e30))), ..p.clone() }, Pin { gravity: 1e30, ..p.clone() }] {
             let mut w = Writer::new();
             wild.write(&mut w);
             assert!(Pin::read(&mut Reader::new(&w.done())).is_err());
         }
-        // Halb angekommen ist nichts
         assert!((0..b.len()).all(|n| Pin::read(&mut Reader::new(&b[..n])).is_err()));
     }
 }

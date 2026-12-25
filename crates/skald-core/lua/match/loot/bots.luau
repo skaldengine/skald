@@ -1,8 +1,6 @@
--- Testspieler und Beute: was einer gerade brauchen kann, wie weit er dafür geht, und wann er sich versorgt.
 local arms = require("skald/arms")
 local bag = require("skald/match/bag")
 local ring = require("skald/match/ring")
--- far, near: wie weit sie gehen, ohne Schusswaffe und sonst, in Metern. pick: setzt `skald/match/loot`
 local T = { far = 70, near = 26, pick = nil }
 
 local function guns(p)
@@ -13,7 +11,6 @@ local function guns(p)
     return n
 end
 local function plate(g, p) return p.s.s.armour / math.max(g.cfg.bag.armour, 1) end
--- Wie sehr er es will, in Metern Umweg. 0 = gar nicht
 local function value(g, p, x)
     local d, a = g.cfg.items[x.name], p.s.arms
     if d.kind == "weapon" then
@@ -46,7 +43,6 @@ local function choose(g, p)
     for _, x in g.lies do
         local far = dist(x.pos, pos)
         if far > r or x.shy == p.key or x.vain and x.vain[p.key] or ring.past(g, x.pos) then continue end
-        -- Einer von den eigenen Leuten ist schon unterwegs dahin
         local q = x.by
         if q and q ~= p and q.want == x and q.alive and g:side(q) == g:side(p) then continue end
         local n = value(g, p, x) - far - math.abs(x.pos.y - pos.y) * 2
@@ -57,7 +53,6 @@ local function choose(g, p)
     if best then best.by = p end
     return best
 end
--- Ziel eines Testspielers, nil = er braucht nichts von hier
 function T.goal(g, p)
     if not p.bag or p.s.carries or g.s.phase ~= "live" and g.s.phase ~= "warmup" then return nil end
     if time.now > (p.browse or 0) or p.want and p.want.over then
@@ -67,13 +62,11 @@ function T.goal(g, p)
     end
     local x = p.want
     if not x then return nil end
-    -- Er kommt nicht hin: Dieses lässt er künftig liegen
     if time.now - p.wished > 25 then
         x.vain = x.vain or {}
         x.vain[p.key], p.want, p.browse = true, nil, 0
         return nil
     end
-    -- Tauschen geht nur mit der Taste
     if dist(x.pos, p.e.pos) < 1.2 then
         local n = bag.takes(g, p, x.name, x.n, true)
         local i = table.find(g.lies, x)
@@ -81,10 +74,8 @@ function T.goal(g, p)
         p.want, p.browse = nil, 0
         return nil
     end
-    -- Ohne Schusswaffe läuft er vor jedem davon, bis er eine hat
     return { pos = x.pos, radius = 0.7, run = guns(p) == 0, why = `fetches {g.cfg.items[x.name].title}` }
 end
--- In Ruhe heilt er sich und legt Rüstung an
 function T.care(g, p)
     local b = p.bot
     if b.sees or b.calm < 2 or p.s.busy then return end

@@ -1,18 +1,15 @@
-//! Wände und Dächer.
 use crate::{Look, grid::bond};
 use glam::{Vec2, Vec3};
 use skald_asset::make::{Surface, Texel, Tile, mix, st};
 
 const V: fn(f32, f32, f32) -> Vec3 = Vec3::new;
 
-/// Ein Ziegel an der Stelle: Farbe, Höhe, Rauheit, und wie sehr er da ist statt der Fuge
 fn bricks(t: Tile, p: Vec2, l: &Look, tone: Vec3) -> (Texel, f32) {
     let q = t.warp(p, 6, 0.0035, 1);
     let b = bond(q, [6, 20], 0.5, 1.5);
     let (big, fine) = (t.fbm(p, [5; 2], 4, 0.55, 2), t.fbm(p, [90; 2], 4, 0.6, 3));
     let chip = st(0.25, 0.55, t.fbm(p, [22; 2], 4, 0.6, 4)) * l.wear;
     let on = st(0.004, 0.011, b.edge + 0.0022 * fine - 0.007 * chip);
-    // Brand: manche Steine dunkel, manche fast gelb
     let fire = b.rnd(1);
     let c = mix(tone * V(0.55, 0.45, 0.50), tone * V(1.30, 1.55, 1.60), 0.15 + 0.62 * fire + 0.35 * big + 0.3 * fine);
     let c = mix(c, V(0.045, 0.035, 0.035), 0.75 * st(0.86, 0.97, b.rnd(2)));
@@ -29,7 +26,6 @@ pub fn brick(l: &Look) -> Surface {
         let sand = t.fbm(p, [120; 2], 3, 0.65, 8);
         let lost = st(0.10, 0.42, t.fbm(p, [8; 2], 4, 0.6, 9)) * l.wear;
         let mortar = mix(V(0.20, 0.185, 0.165), V(0.40, 0.375, 0.335), 0.5 + 0.7 * sand);
-        // Ausblühungen laufen über beides
         let salt = st(0.22, 0.60, t.fbm(p, [4, 3], 5, 0.62, 10)) * 0.35 * l.wear;
         let c = mix(mix(mortar, b.col, on), V(0.52, 0.50, 0.47), salt);
         let low = 0.30 + 0.10 * sand - 0.25 * lost;
@@ -75,7 +71,6 @@ pub fn rubble(l: &Look) -> Surface {
         let (a, b, id) = t.cells(q, 8, 2);
         let (big, fine) = (t.ridge(p, [9; 2], 5, 0.55, 3), t.fbm(p, [80; 2], 4, 0.6, 4));
         let on = st(0.03, 0.20, b - a + 0.05 * fine);
-        // Warm bis kühl, nie grün oder rosa
         let warm = (id * 7.3).fract();
         let own = mix(V(0.98, 1.02, 1.10), V(1.24, 1.08, 0.88), warm);
         let stone = tone * own * (0.72 + 0.5 * id + 0.35 * big + 0.3 * fine);
@@ -101,16 +96,13 @@ pub fn cinder_block(l: &Look) -> Surface {
         Texel::new(c * (0.72 + 0.28 * on) * (1.0 - 0.4 * stain), 0.35 + (h - 0.35) * on, 0.93)
     })
 }
-/// Beton ohne Form: Farbe, Höhe, Rauheit. `size`: Kante der Kachel in Metern, Lunker haben überall ihre wahre Größe
 pub(super) fn cast(t: Tile, p: Vec2, l: &Look, tone: Vec3, size: f32) -> Texel {
     let (big, mid, fine) =
         (t.fbm(p, [3; 2], 6, 0.6, 31), t.fbm(p, [17; 2], 5, 0.6, 32), t.fbm(p, [150; 2], 3, 0.6, 33));
-    // Lunker: wenige große, dazu feine Poren in Nestern. Jeder hat seine eigene Größe, keiner ist kreisrund
     let q = t.warp(p, 90, 0.0022, 38);
     let (many, few) = ((size / 0.035).round(), (size / 0.11).round());
     let (a, _, id) = t.cells(q, few as i32, 34);
     let (b, _, id2) = t.cells(q, many as i32, 39);
-    // Loch mit dem Halbmesser r in Metern, d von der Mitte. Ist es kleiner als ein Bildpunkt, bleibt ein blasser Fleck
     let dot = size / l.px as f32;
     let pore = |d: f32, r: f32| {
         let soft = (0.5 * r).max(dot);
@@ -153,7 +145,6 @@ pub fn concrete_panels(l: &Look) -> Surface {
         let c = cast(t, p, l, tone, 3.0);
         let b = bond(p, [2, 3], 0.0, 3.0);
         let seam = st(0.010, 0.006, b.edge);
-        // Vier Ankerlöcher je Platte, gut zwei Zentimeter weit
         let d = (b.at - 0.5).abs() - Vec2::new(0.30, 0.26);
         let r = (d * Vec2::new(1.5, 1.0)).length();
         let hole = st(0.0135, 0.0100, r);
@@ -182,7 +173,6 @@ pub fn plaster_old(l: &Look) -> Surface {
     let (t, tone) = (l.tile(30), l.tone(0.60, 0.51, 0.38));
     let cut = 0.42 - 0.65 * l.wear;
     Surface::new(l.px, 3.0, 0.030, |p| {
-        // Drei Meter Kachel: darunter liegen zwei Ziegelbilder nebeneinander
         let (b, on) = bricks(t, p * 2.0, l, V(0.30, 0.115, 0.070));
         let sand = t.fbm(p, [240; 2], 3, 0.6, 8);
         let wall = mix(V(0.30, 0.28, 0.25) * (1.0 + 0.4 * sand), b.col, on);
@@ -190,7 +180,6 @@ pub fn plaster_old(l: &Look) -> Surface {
         let q = t.warp(p, 14, 0.015, 9);
         let gone = t.fbm(q, [4; 2], 7, 0.56, 10);
         let k = st(cut + 0.015, cut, gone);
-        // Am Rand liegt der graue Unterputz frei
         let under = st(cut - 0.05, cut, gone) * k;
         let c = render(t, p, l, tone);
         let near = st(cut - 0.22, cut, gone) * k;
@@ -202,7 +191,6 @@ pub fn roof_tiles(l: &Look) -> Surface {
     let (t, tone) = (l.tile(31), l.tone(0.33, 0.115, 0.060));
     Surface::new(l.px, 2.0, 0.055, |p| {
         let b = bond(p, [10, 7], 0.0, 2.0);
-        // Hohlpfanne: rund in x, zur Unterkante hin höher
         let x = (b.at.x - 0.5) * 2.0;
         let arch = (1.0 - x * x * 0.94).max(0.0).sqrt();
         let (big, fine) = (t.fbm(p, [6; 2], 5, 0.6, 1), t.fbm(p, [90; 2], 4, 0.6, 2));

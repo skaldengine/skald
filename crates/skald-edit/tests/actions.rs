@@ -1,5 +1,4 @@
-mod hilfe;
-use hilfe::Place;
+mod support;
 use serde_json::{Value, json};
 use skald_core::{
     scene::object::{Component, Owner},
@@ -10,6 +9,7 @@ use skald_edit::{
     actions::{ALL, Action, Answer, Arg, Args, Effect, Kind, act},
 };
 use std::collections::BTreeSet;
+use support::Place;
 
 const DRIVER: &str = include_str!("../../skald-scene/tests/objects/game/scripts/components/driver.luau");
 

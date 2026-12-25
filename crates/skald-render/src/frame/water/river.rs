@@ -1,4 +1,3 @@
-//! Strömung um Steine und Figuren, im Fenster vor der Kamera. Dazu Gischt, wo Wasser aufprallt.
 use super::{
     super::{Ctx, mips::mips, pipes::veil},
     lake::{CELL, Lake, RINGS, SPRAY, Window},
@@ -27,9 +26,7 @@ struct RiverPush {
     flow_map: u32,
     n: u32,
     pad: f32,
-    /// Zähler, aus dem gewürfelt wird
     turn: u32,
-    /// Verschiebung der Welt seit dem letzten Bild
     moved: [f32; 2],
 }
 
@@ -59,8 +56,6 @@ impl River {
     }
 
     pub fn record(&self, cmd: &Cmd, x: &Ctx, lake: &mut Lake, win: &Window, moving: Option<&Swash>) {
-        // Steht die Uhr, steht das Wasser. Sonst zeigte ein Bild aus vielen Durchgängen Schaum, der im Spiel erst
-        // Sekunden später da ist
         if x.last.still(x.v) && !win.fresh && win.shift == [0.0; 2] && win.moved == Vec2::ZERO {
             return;
         }
@@ -81,8 +76,6 @@ impl River {
             ..Zeroable::zeroed()
         };
         self.ground(cmd, x, lake, &base);
-        // Nach einem Schnitt laufen zwei Sekunden vorweg, damit die Wirbel schon da sind
-        // Ohne Flüsse kommt alles aus dem Fenster für bewegtes Wasser
         let alone = moving.is_some() && lake.set.list.iter().all(|w| w.path.is_empty());
         let warm = if win.fresh && !alone { 36 } else { 1 };
         for k in 0..warm {
@@ -114,7 +107,6 @@ impl River {
         cmd.sampled(&[&lake.river.flow[0]]);
     }
 
-    /// Brandung und Aufprall aus dem Fenster für bewegtes Wasser dazu
     fn surf(&self, cmd: &Cmd, x: &Ctx, lake: &Lake, s: &Swash, base: &RiverPush, alone: bool) {
         let rv = &lake.river;
         cmd.storage(&[&rv.hit[0], &rv.flow[0]]);
@@ -128,7 +120,6 @@ impl River {
         cmd.sampled(&[&rv.flow[0]]);
     }
 
-    /// Grund und Hindernisse abtasten
     fn ground(&self, cmd: &Cmd, x: &Ctx, lake: &mut Lake, base: &RiverPush) {
         let rv = &mut lake.river;
         let (old, new) = (&rv.ground[rv.at], &rv.ground[1 - rv.at]);
@@ -139,7 +130,6 @@ impl River {
         rv.at = 1 - rv.at;
     }
 
-    /// Ein Zeitschritt: mitwandern, Druck in `rounds` Runden ausgleichen und abziehen
     fn flow(&self, cmd: &Cmd, x: &Ctx, lake: &Lake, base: &RiverPush, rounds: usize) {
         let rv = &lake.river;
         let (ground, flow, press, hit) = (rv.ground[rv.at].tex, &rv.flow, &rv.press, &rv.hit[0]);

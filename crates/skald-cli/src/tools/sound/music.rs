@@ -1,4 +1,3 @@
-//! Musik: eine Datei je Spur und `music/<name>.toml`, die sagt, wann welche klingt.
 use super::{New, rules, write};
 use anyhow::{Context, Result, ensure};
 use rayon::prelude::*;
@@ -44,11 +43,9 @@ pub fn write(dir: &Path, n: &New, s: &'static Style) -> Result<Value> {
         ),
     }))
 }
-/// Datei mit diesem Namen, gleich welches Format
 fn files(dir: &Path, name: &str) -> Vec<PathBuf> {
     KINDS.iter().map(|k| dir.join("sounds").join(format!("{name}.{k}"))).filter(|p| p.exists()).collect()
 }
-/// Dateien, die das alte Stück gleichen Namens benutzt hat
 fn tracks(dir: &Path, f: &Path, name: &str) -> Result<Vec<PathBuf>> {
     let Ok(text) = std::fs::read_to_string(f) else { return Ok(vec![]) };
     let t: toml::Table = text.parse().with_context(|| format!("{} cannot be read, fix it first", f.display()))?;
@@ -57,7 +54,6 @@ fn tracks(dir: &Path, f: &Path, name: &str) -> Result<Vec<PathBuf>> {
     let own = format!("{name}_");
     Ok(named.iter().filter(|n| n.starts_with(&own)).flat_map(|n| files(dir, n)).collect())
 }
-/// Alles, was irgendwo unter `sound` steht
 fn collect(v: &toml::Value, out: &mut Vec<String>) {
     match v {
         toml::Value::Table(t) => t.iter().for_each(|(k, v)| match v {
