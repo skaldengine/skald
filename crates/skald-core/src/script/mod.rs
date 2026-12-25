@@ -83,6 +83,7 @@ pub use files::all_std;
 pub use game::Game;
 pub use net::SharedNet;
 pub use object::{Found, declared, gather};
+pub use require::aliases;
 pub use vm::{Script, compile, syntax};
 pub use watch::Hot;
 pub use weather::readings;

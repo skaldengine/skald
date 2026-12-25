@@ -3,8 +3,9 @@ use crate::{assets::Unsaved, files};
 use mlua::{Lua, LuaSerdeExt, Table, Value};
 use skald_packages::Packages;
 use std::{
+    borrow::Cow,
     cell::RefCell,
-    collections::BTreeSet,
+    collections::{BTreeMap, BTreeSet},
     path::{Path, PathBuf},
     rc::Rc,
 };
@@ -32,28 +33,68 @@ pub(super) fn register(lua: &Lua, packs: &Packages, unsaved: &Unsaved, seen: &Re
     let (dir, new, read) = (packs.clone(), unsaved.clone(), seen.clone());
     g.set("data", lua.create_function(move |lua, n: String| data(lua, &n, &dir, &new, &read))?)
 }
-fn require(lua: &Lua, n: String, loaded: &Table, packs: &Packages, seen: &Read) -> R<Value> {
-    let have: Value = loaded.get(n.as_str())?;
+fn address<'a>(n: &'a str, packs: &Packages) -> Result<Cow<'a, str>, String> {
+    let Some(whole) = n.strip_prefix('@') else { return Ok(n.into()) };
+    let (name, file) = whole.split_once('/').map_or((whole, None), |(name, file)| (name, Some(file)));
+    if name == "skald" {
+        let alone = "write which module of the engine is meant, for example \"@skald/menu\"";
+        return file.map(|_| whole.into()).ok_or_else(|| alone.into());
+    }
+    if !packs.list.iter().any(|p| p.info.name == name) {
+        return Err(format!(
+            "this game does not use a package '{name}'. If it is there, run: skald package add {name}. A script of the \
+             game itself is named without the @"
+        ));
+    }
+    Ok(file.map_or_else(|| format!("{name}/init").into(), |_| whole.into()))
+}
+fn missing(asked: &str, n: &str, p: &Path, packs: &Packages) -> String {
+    let of = n.split_once('/').filter(|_| asked.starts_with('@'));
+    let of = of.and_then(|(name, file)| Some((packs.list.iter().find(|p| p.info.name == name)?, file)));
+    if let Some((p, file)) = of {
+        return format!("the package '{}' has no scripts/{file}.luau in {}", p.info.name, p.dir.display());
+    }
+    let all = all_std().map(|s| s.0).filter(|n| n.matches('/').count() == 1).collect::<Vec<_>>().join(", ");
+    format!("{} is missing. Included modules: {all}", p.display())
+}
+pub fn aliases(packs: &Packages) -> String {
+    let all = packs.list.iter().map(|p| (p.info.name.as_str(), way(&packs.game, &p.dir.join("scripts"))));
+    let all: BTreeMap<&str, String> = all.collect();
+    format!("{:#}\n", serde_json::json!({ "aliases": all }))
+}
+fn way(from: &Path, to: &Path) -> String {
+    let same = from.components().zip(to.components()).take_while(|(a, b)| a == b).count();
+    if same == 0 {
+        return to.to_string_lossy().replace('\\', "/");
+    }
+    let up = from.components().skip(same).map(|_| "..".to_string());
+    let down = to.components().skip(same).map(|c| c.as_os_str().to_string_lossy().into_owned());
+    let all = up.chain(down).collect::<Vec<_>>().join("/");
+    if all.starts_with("..") { all } else { format!("./{all}") }
+}
+fn require(lua: &Lua, asked: String, loaded: &Table, packs: &Packages, seen: &Read) -> R<Value> {
+    let n = match address(&asked, packs) {
+        Ok(n) => n,
+        Err(e) => return bad(format!("require(\"{asked}\"): {e}")),
+    };
+    let n = n.as_ref();
+    let have: Value = loaded.get(n)?;
     if !have.is_nil() {
         return Ok(have);
     }
     let v: Value = if let Some((_, s)) = all_std().find(|(k, _)| *k == n) {
-        let own = fresh(&n, seen);
+        let own = fresh(n, seen);
         code::chunk(lua, &format!("{n}.luau"), own.as_deref().unwrap_or(s)).eval()?
     } else {
-        let p = match found(packs, &n) {
+        let p = match found(packs, n) {
             Ok(p) => p,
-            Err(e) => return bad(format!("require(\"{n}\"): {e}")),
+            Err(e) => return bad(format!("require(\"{asked}\"): {e}")),
         };
         let Ok(s) = code::read(&p) else {
-            return bad(format!(
-                "require(\"{n}\"): {} is missing. Included modules: {}",
-                p.display(),
-                all_std().map(|s| s.0).filter(|n| n.matches('/').count() == 1).collect::<Vec<_>>().join(", ")
-            ));
+            return bad(format!("require(\"{asked}\"): {}", missing(&asked, n, &p, packs)));
         };
         seen.borrow_mut().push(p);
-        code::chunk(lua, &code::module(&n), &s).eval()?
+        code::chunk(lua, &code::module(n), &s).eval()?
     };
     let v = if v.is_nil() { Value::Boolean(true) } else { v };
     loaded.set(n, &v)?;

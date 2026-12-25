@@ -75,7 +75,8 @@ packages/lanterns/
   package.toml          name, version, what it needs
   README.md             what it is for
   parts/lantern.luau    parts.lantern = { … } in scenes
-  scripts/night.luau    require("lanterns/night")
+  scripts/init.luau     require("@lanterns")
+  scripts/night.luau    require("@lanterns/night")
   prefabs/post.toml     prefab = "lanterns/post"
   materials.toml        materials
   models/, textures/, sounds/
@@ -128,12 +129,15 @@ Two packages with the same model, material or part are an error that names both.
 
 This holds for everything that is addressed without the name of the package: models, textures, sounds, parts, characters, clips, materials, moods and lights. It is why the generated package puts its own name in front of its models and its part, `lanterns_lantern` and `lanterns_glow`. Do the same with the textures it brings (`cobble`, `steel`, `stone`, `paint`) and its materials, before a second generated package comes into the same game: both would bring them under the same names. If you cannot change either package, put the one that should count into the game itself: then the clash is settled.
 
-Scripts, prefabs and scenes carry the name of the package in front. Inside a package they do too: `require("lanterns/night")`.
+Scripts, prefabs and scenes carry the name of the package in front. Inside a package they do too: `require("@lanterns/night")`.
+
+A script of a package is required with `@` and the name of the package. `require("@lanterns")` alone loads `scripts/init.luau`, the entry of the package. `@` always means a package, so a scene of the game may have the same name: `require("lanterns")` is `scripts/lanterns.luau` of the game. Without `@`, `require("lanterns/night")` goes on working and gives the same table. The modules of the engine have the name `skald`: `require("@skald/menu")` is `require("skald/menu")`.
 
 | In the package | In the game |
 |---|---|
 | `parts/lanterns_glow.luau` | `parts.lanterns_glow = {}` |
-| `scripts/night.luau` | `require("lanterns/night")` |
+| `scripts/init.luau` | `require("@lanterns")` |
+| `scripts/night.luau` | `require("@lanterns/night")` |
 | `prefabs/post.toml` | `prefab = "lanterns/post"` |
 | `scenes/demo.toml` | `skald dev --scene lanterns/demo`, `world:load("lanterns/demo")` |
 | `models/lanterns_lantern.skraw` | `model = "lanterns_lantern"` |
@@ -170,7 +174,7 @@ The usual way to a package leads through a game that already has it.
 
 1. `skald package new doors`, and delete what you do not need of the example.
 2. Move the files over: the script into `scripts/`, the part into `parts/`, model and textures too. Give models, parts and materials the name of the package in front.
-3. Change the names where they are used: `require("doors/slide")`, `prefab = "doors/gate"`.
+3. Change the names where they are used: `require("@doors/slide")`, `prefab = "doors/gate"`.
 4. Take out what belongs to the one game: names of its scenes, keys of its `store`, texts. What a game should decide becomes an option of the [part](building-blocks.md#a-part-of-your-own) with a default.
 5. Put one of each thing into `scenes/demo.toml` and let a [bot](testing.md#bots) use them.
 6. `skald package check doors`, then `skald package add doors` in the game, `skald check` and `skald test`.
@@ -195,6 +199,8 @@ Then write into `README.md` what there is and which options it takes, and into `
 | `'…' cannot be a package, a name has only a-z, 0-9 and _, and is not 'skald'` | A mistake in `[packages]` or `[needs]`. Write the name of the folder |
 | `… already names '…'` | It is in `game.toml` already |
 | `There is no package '…'. Put it into packages/…/, or create one: skald package new …` | |
+| `require("@…"): this game does not use a package '…'. …` | It is not under `[packages]`. Add it, or leave out the `@` if a script of the game is meant |
+| `require("@…"): the package '…' has no scripts/….luau in …` | The name after `/` is wrong. Without one it is `scripts/init.luau`, which not every package has |
 | `… mistakes in the package …` | The lines above it name them |
 
 ## What is planned
