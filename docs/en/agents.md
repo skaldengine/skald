@@ -150,6 +150,7 @@ An agent cannot answer that, but it can find what is certainly not. `skald playt
 | Why does this guard do that? | `skald ai why guard`, `skald ai show paths,senses` |
 | Why does he move like that? | `skald anim explain hero`, `skald anim slide hero` |
 | What costs time? | `skald perf` |
+| How does it look without what stands in front of it? | `skald look --only boss` |
 | Is it the texture or the light? | `skald look --at boss --debug 1`, then `--debug 4` |
 
 `print` in a script appears in `state` under `log`.

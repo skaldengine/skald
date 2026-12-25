@@ -887,6 +887,7 @@ Further options, which the table above leaves out:
 | | |
 |---|---|
 | `look --without LIST` | Draws without these [shortcuts](performance.md#shortcuts) of the renderer, or without `all`, to see whether one of them is to blame for a mistake in the picture |
+| `look --only LIST` | Draws only these entities with everything below them, such as `--only well,bucket`. The ground stays, and lamps go on shining: of them only shadow and reflection are left. Without `--at` or `--cam` it frames the first of them. Afterwards everything is back |
 | `describe --picture` | Also draws the picture it talks about, `cache/dev/describe.png` |
 | `inspect --hero NAME` | The character the scene is about. Default: `held`, `hero`, `player` or whom the camera follows |
 | `inspect --reach a,b` | Also report these things if the hero cannot walk there |

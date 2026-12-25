@@ -21,6 +21,7 @@ const SAME: &[(&str, &str)] = &[
     ("bots.all", "test"),
     ("edit.delete", "object delete"),
     ("edit.group", "object group"),
+    ("edit.isolate", "look"),
     ("edit.prefab", "prefab make"),
     ("edit.redo", "edit redo"),
     ("edit.rename", "object rename"),
