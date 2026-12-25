@@ -1,5 +1,5 @@
 //! Spiele finden, und was ein offenes Spiel über sich sagt.
-use super::{Net, open::local_only};
+use super::{Net, open::local_only, port};
 use anyhow::{Result, bail};
 use skald_net::{
     directory::{self, Listing},
@@ -37,7 +37,7 @@ impl Net {
     /// Nach Spielen im eigenen Netz suchen, `false` hört auf
     pub fn find(&mut self, on: bool) -> Result<()> {
         self.lobby.finder = match on {
-            true => Some(Finder::new(number(&self.game), local_only())?),
+            true => Some(Finder::over(port::any(local_only())?, number(&self.game), local_only())),
             false => None,
         };
         let d = self.directory();

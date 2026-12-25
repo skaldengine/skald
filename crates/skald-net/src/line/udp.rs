@@ -3,7 +3,7 @@ use super::Line;
 use socket2::{Domain, Protocol, Socket, Type};
 use std::{
     io,
-    net::{IpAddr, Ipv4Addr, SocketAddr, UdpSocket},
+    net::{Ipv4Addr, SocketAddr, UdpSocket},
 };
 
 pub struct Udp(UdpSocket);
@@ -24,13 +24,6 @@ impl Udp {
     }
     pub fn addr(&self) -> io::Result<SocketAddr> {
         self.0.local_addr()
-    }
-    /// Adresse dieses Rechners im örtlichen Netz. Verschickt nichts, das Betriebssystem sucht nur den Weg heraus
-    pub fn own_ip() -> Option<IpAddr> {
-        let s = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).ok()?;
-        // 192.0.2.0/24 ist für Beispiele reserviert
-        s.connect((Ipv4Addr::new(192, 0, 2, 1), 9)).ok()?;
-        s.local_addr().ok().map(|a| a.ip()).filter(|i| !i.is_unspecified())
     }
 }
 impl Line for Udp {

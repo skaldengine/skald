@@ -163,7 +163,7 @@ pub fn outlook(name: &str, models: &[RawMesh], cards: &[Vec<bool>], things: &[Th
             mesh.tri_material.push(own);
         }
     }
-    Ok(Outlook { mesh, sets: pack_set(color, orm), glow, error })
+    Ok(Outlook { mesh, sets: pack_set(color, orm)?, glow, error })
 }
 /// Alle Leuchten auf eine gemeinsame Farbe beziehen. Mehr als eine trägt ein Material nicht
 fn kindle(tris: &mut [Tri]) -> [f32; 3] {

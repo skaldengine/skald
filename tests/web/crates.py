@@ -1,15 +1,15 @@
-"""Which crates of a running game compile for a browser? python3 tests/web/crates.py [TITLE]"""
+"""Which crates of a running game compile for a browser? Ends with 1 if one does not"""
 
 import json, os, subprocess, sys
 from pathlib import Path
 
-CRATES = ("work packages files 2d blocks body drive nav land sim net asset sound scene ui render gpu core").split()
+CRATES = ("work packages files draw 2d blocks body drive nav land sim net asset sound scene ui render gpu core").split()
+BARE = ("net", "asset", "sound", "core")
 SHOWN = 6
-TITLE = sys.argv[1] if len(sys.argv) > 1 else "today"
 
 
 def check(name):
-    plain = ["--no-default-features"] if name == "sound" else []
+    plain = ["--no-default-features"] if name in BARE else []
     call = ["cargo", "check", *plain, "--lib", "--keep-going", "--message-format=json"]
     call += ["-p", f"skald-{name}", "--target", "wasm32-unknown-unknown"]
     env = os.environ | {"LUAU_CXXFLAGS": os.environ.get("WEB_LUAU_CXXFLAGS", "")}
@@ -32,18 +32,20 @@ def check(name):
 
 
 def main():
-    rows, logs = ["| Crate | Compiles | What stops it |", "|---|---|---|"], []
+    rows, logs, all_good = ["| Crate | Compiles | What stops it |", "|---|---|---|"], [], True
     for name in CRATES:
         good, errors, log = check(name)
+        all_good &= good
         what = [f"**{w}** {len(e)}: " + "; ".join(e[:SHOWN]).replace("|", "\\|").replace("\n", " ")
                 for w, e in errors.items()]
         rows.append(f"| {name} | {'yes' if good else 'no'} | {'<br>'.join(what)} |")
         print(rows[-1], flush=True)
         logs.append(f"===== {name}\n{log}\n{json.dumps(errors, indent=1)}")
     Path("cache/web").mkdir(parents=True, exist_ok=True)
-    Path(f"cache/web/crates-{TITLE}.log").write_text("\n".join(logs), "utf8")
+    Path("cache/web/crates.log").write_text("\n".join(logs), "utf8")
     if out := os.environ.get("GITHUB_STEP_SUMMARY"):
-        Path(out).open("a", encoding="utf8").write("\n".join([f"### Crates, {TITLE}", "", *rows, ""]))
+        Path(out).open("a", encoding="utf8").write("\n".join(["### Crates", "", *rows, ""]))
+    sys.exit(not all_good)
 
 
 main()

@@ -33,7 +33,7 @@ unsafe extern "system" fn debug_cb(
 pub fn has_validation(more: &std::path::Path) -> bool {
     let known = |e: ash::Entry| unsafe { e.enumerate_instance_layer_properties() };
     more.join("VkLayer_khronos_validation.json").exists()
-        || unsafe { ash::Entry::load() }
+        || load()
             .ok()
             .and_then(|e| known(e).ok())
             .is_some_and(|v| v.iter().any(|l| l.layer_name_as_c_str() == Ok(LAYER)))
@@ -47,7 +47,7 @@ pub(super) fn open(
     guests: &[CString],
 ) -> Result<(ash::Entry, ash::Instance, Arc<Messages>)> {
     unsafe {
-        let entry = ash::Entry::load().context(match std::env::consts::OS {
+        let entry = load().context(match std::env::consts::OS {
             "linux" => {
                 "Vulkan is not installed. It needs a graphics driver and libvulkan.so.1, often a package libvulkan1"
             }
@@ -107,6 +107,15 @@ pub(super) fn open(
         }
         Ok((entry, instance, messages))
     }
+}
+
+#[cfg(not(target_family = "wasm"))]
+fn load() -> Result<ash::Entry> {
+    Ok(unsafe { ash::Entry::load() }?)
+}
+#[cfg(target_family = "wasm")]
+fn load() -> Result<ash::Entry> {
+    anyhow::bail!("There is no Vulkan here")
 }
 
 /// Warnungen und Fehler der Prüfschicht landen ab jetzt in `messages`.

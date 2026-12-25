@@ -62,6 +62,7 @@ impl Script {
         // Rechnet mit den Funktionen von `math` und `vector` ohne Umweg, siehe `code`. SKALD_JIT=0 zum Vergleichen
         lua.globals().set_safeenv(true);
         lua.set_compiler(code::plain());
+        #[cfg(not(target_family = "wasm"))]
         lua.enable_jit(std::env::var_os("SKALD_JIT").is_none_or(|v| v != "0"));
         let watch = Watch::new(&lua);
         lua.globals().raw_set("_late", watch.late(&lua)?)?;

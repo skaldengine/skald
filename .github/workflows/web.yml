@@ -75,13 +75,9 @@ jobs:
       - run: rustup target add wasm32-unknown-unknown
       - run: bash tests/web/tools.sh "$RUNNER_TEMP/web"
       - run: python3 tests/web/crates.py
-      - name: What lies behind the first errors
-        run: |
-          python3 tests/web/ahead.py --really
-          python3 tests/web/crates.py ahead
       - if: always()
         uses: actions/upload-artifact@v7
         with:
           name: crates
-          path: cache/web/crates-*.log
+          path: cache/web/crates.log
           retention-days: 7
