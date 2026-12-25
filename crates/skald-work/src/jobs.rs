@@ -3,7 +3,7 @@
 //! die gerade ausgepackt wird. Das Ergebnis darf nie davon abhängen, wer was gerechnet hat: Jedes Stück schreibt nur
 //! zu sich selbst.
 use crate::{
-    Clock, lanes,
+    Clock, Instant, lanes,
     scope::{current, helped},
 };
 use std::{
@@ -15,7 +15,7 @@ use std::{
         atomic::{AtomicU64, AtomicUsize, Ordering::*},
     },
     thread::Thread,
-    time::{Duration, Instant},
+    time::Duration,
 };
 
 /// So lange wartet ein Helfer wach auf das nächste Stück, danach legt er sich schlafen. In einem Bild folgt oft gleich
@@ -62,7 +62,7 @@ fn pool() -> &'static (Arc<Pool>, usize) {
         let all = std::thread::available_parallelism().map_or(1, |n| n.get());
         // Zwei Kerne bleiben für Treiber, Ton und Laden. Mehr als sieben Helfer brachten in keiner Szene etwas
         let own = std::env::var("SKALD_HANDS").ok().and_then(|v| v.parse().ok());
-        let n = own.unwrap_or(all.saturating_sub(2).min(7));
+        let n = if alone() { 0 } else { own.unwrap_or(all.saturating_sub(2).min(7)) };
         let p = Arc::new(Pool::default());
         let made = (0..n).filter(|k| {
             let p = p.clone();
@@ -71,6 +71,10 @@ fn pool() -> &'static (Arc<Pool>, usize) {
         let made = made.count();
         (p, made)
     })
+}
+pub fn alone() -> bool {
+    static ONLY: OnceLock<bool> = OnceLock::new();
+    *ONLY.get_or_init(|| cfg!(target_family = "wasm") || std::env::var("SKALD_ALONE").is_ok_and(|v| v == "1"))
 }
 /// So viele Threads helfen mit
 pub fn hands() -> usize {
