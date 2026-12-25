@@ -1,4 +1,7 @@
-use crate::commands::{COMMANDS, help};
+use crate::{
+    acts,
+    commands::{COMMANDS, help},
+};
 use anyhow::{Result, bail, ensure};
 use skald_packages::docs::Page;
 
@@ -164,8 +167,9 @@ pub fn docs(topic: Option<&str>, own: &[Page]) -> Result<String> {
     }
     if name == "commands" {
         return Ok(format!(
-            "# Commands for the running dev mode\n\n```\n{}```\n",
-            COMMANDS.iter().map(help).collect::<Vec<_>>().join("\n")
+            "# Commands for the running dev mode\n\n```\n{}```\n\n# Commands for objects, also without it\n\n```\n{}```\n",
+            COMMANDS.iter().map(help).collect::<Vec<_>>().join("\n"),
+            skald_edit::actions::ALL.iter().map(acts::help::action).collect::<Vec<_>>().join("\n")
         ));
     }
     if topic.is_some()

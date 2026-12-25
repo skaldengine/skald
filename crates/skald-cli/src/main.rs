@@ -15,6 +15,8 @@ mod views;
 mod window;
 
 #[cfg(feature = "dev")]
+mod acts;
+#[cfg(feature = "dev")]
 mod calm;
 #[cfg(feature = "dev")]
 mod cli;

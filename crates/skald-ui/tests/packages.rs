@@ -5,8 +5,6 @@ use std::path::PathBuf;
 const GAME: &str =
     "title = \"t\"\nstart = \"s\"\nlanguages = [\"en\", \"de\"]\n[packages]\nlamps = \"1\"\nlights = \"1\"\n";
 const INPUT: &str = r#"
-[look]
-mouse = 0.2
 [[group]]
 name = "lamps"
 [[action]]
@@ -70,17 +68,13 @@ fn a_package_brings_actions_and_the_game_wins() {
     let place = Place::new("actions");
     place.put("packages/lamps/input.toml", INPUT);
     let s = place.settings();
-    assert_eq!(
-        (s.actions.get("lamp").unwrap().keys.as_slice(), s.actions.look.mouse),
-        (&["KeyL".to_string()][..], 0.2)
-    );
-    assert_eq!(s.actions.look.pad, [190.0, 133.0]);
+    assert_eq!(s.actions.get("lamp").unwrap().keys, ["KeyL"]);
 
     place.put("input.toml", "only = [\"use\"]\n[look]\npad = [90, 60]\n[[action]]\nname = \"lamp\"\nkeys = [\"KeyO\"]");
     let s = place.settings();
     let lamp = s.actions.get("lamp").unwrap();
     assert_eq!((lamp.keys.as_slice(), lamp.group.as_str()), (&["KeyO".to_string()][..], "lamps"));
-    assert_eq!((s.actions.look.mouse, s.actions.look.pad), (0.2, [90.0, 60.0]));
+    assert_eq!((s.actions.look.mouse, s.actions.look.pad), (0.075, [90.0, 60.0]));
     assert!(!s.actions.get("dim").unwrap().off && s.actions.get("attack").unwrap().off);
 }
 #[test]
@@ -91,6 +85,37 @@ fn a_package_cannot_take_actions_away() {
     assert!(e.contains("lamps") && e.contains("a package cannot say only"), "{e}");
     place.put("packages/lamps/input.toml", "[[action]]\nname = \"lamp\"\nfixed = true");
     assert!(place.wrong().contains("Action 'lamp': a package cannot say fixed"), "{}", place.wrong());
+    place.put("packages/lamps/input.toml", "[look]\nmouse = 0.2");
+    assert!(place.wrong().contains("a package cannot say [look]"), "{}", place.wrong());
+}
+#[test]
+fn a_package_replaces_what_the_engine_has_only_if_the_game_says_so() {
+    let place = Place::new("replaces");
+    let option = "[[option]]\nkey = \"sound.music\"\nrange = [0, 10]\ndefault = 3";
+    for (file, text, key) in [
+        ("input.toml", "[[action]]\nname = \"attack\"\nkeys = [\"KeyL\"]", "actions/attack"),
+        ("input.toml", "[[group]]\nname = \"combat\"\nlabel = \"Lamps\"", "groups/combat"),
+        ("settings.toml", option, "options/sound.music"),
+        ("settings.toml", "[defaults]\n\"sound.music\" = 3", "options/sound.music"),
+        ("settings.toml", "hide = [\"sound.music\"]", "options/sound.music"),
+        ("settings.toml", "[[group]]\nname = \"sound\"\nlabel = \"Lamps\"", "groups/sound"),
+    ] {
+        place.put(&format!("packages/lamps/{file}"), text).put("game.toml", GAME);
+        let e = place.wrong();
+        assert!(e.contains(file) && e.contains("the package 'lamps' and the engine both have"), "{key}: {e}");
+        assert!(e.contains(&format!("write \"{key}\" = \"lamps\" under [replaces]")), "{key}: {e}");
+        place.put("game.toml", &format!("{GAME}[replaces]\n\"{key}\" = \"lamps\"\n"));
+        assert_eq!(place.wrong(), "", "{key}");
+        let s = place.settings();
+        assert_eq!(s.catalog.list.iter().filter(|o| o.key == "sound.music").count(), 1);
+        assert_eq!(s.catalog.groups.iter().filter(|g| g.name == "sound").count(), 1);
+        for file in ["input.toml", "settings.toml"] {
+            place.put(&format!("packages/lamps/{file}"), "");
+        }
+    }
+    place.put("packages/lamps/input.toml", "[[action]]\nname = \"attack\"\nkeys = [\"KeyL\"]");
+    place.put("game.toml", &format!("{GAME}[replaces]\n\"actions/attack\" = \"lamps\"\n"));
+    assert_eq!(place.settings().actions.get("attack").unwrap().keys, ["KeyL"]);
 }
 #[test]
 fn a_package_brings_options_and_the_game_wins() {

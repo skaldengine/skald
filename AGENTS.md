@@ -34,7 +34,8 @@ Always look at the picture. `changed_percent` tells you that something changed, 
 | put something somewhere | `skald place lantern --beside altar:left --facing altar`, then `--apply 1` |
 | find an example of a feature | `skald recipe`, `skald recipe water` |
 | see a movement | `skald strip --auto --code "…" --at held`, or `skald strip 0.1,0.2,0.3 --code "world:find('held'):play('hieb1')" --at held` |
-| edit a scene from the command line | `skald scene list tag:rock`, `skald scene set lamp light.power 12` |
+| change objects of a scene (`[[object]]`) | `skald object`, `skald object set car/lamp light.power=90`, `skald component list light`, `skald edit undo` |
+| edit a scene from the command line, older form | `skald scene list tag:rock`, `skald scene set lamp light.power 12` |
 | play | `skald press attack --frames 6 --after 40`, `skald press --move "0;1" --frames 60` |
 | go back | `skald rewind 3`, `skald restart` |
 | let time pass | `skald step --seconds 2` |

@@ -1,4 +1,5 @@
 mod draw;
+mod hang;
 mod marks;
 mod post;
 mod show;
