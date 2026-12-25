@@ -158,7 +158,7 @@ impl Desk {
         // Eine Runde baut der Editor selbst neu auf
         self.dev.still = self.together.is_some();
         self.shell.ed.enter_play(&s.e.game.world.borrow());
-        self.shell.ed.play.steps = self.shell.ed.docs.p.steps().1;
+        self.shell.ed.begin_changes();
         let p = &mut self.shell.ed.play;
         (p.mode, p.start, p.captured, p.error) = (Mode::Running, from, bot.is_none(), None);
         self.rewind = Rewind::default();
@@ -189,12 +189,12 @@ impl Desk {
         (s.error, s.paused) = (None, true);
         s.e.audio = None;
         self.tell(r);
+        let p = &mut self.shell.ed.play;
+        (p.mode, p.captured, p.again, p.error, p.time) = (Mode::Edit, false, false, None, 0.0);
         self.after_play();
         self.shell.ed.bots.watch = None;
         self.dev.still = true;
         (self.steps, self.rewind) = (0, Rewind::default());
-        let p = &mut self.shell.ed.play;
-        (p.mode, p.captured, p.again, p.error, p.time) = (Mode::Edit, false, false, None, 0.0);
         if take(&mut self.missed) {
             self.rebuild();
         }
@@ -204,11 +204,9 @@ impl Desk {
     /// Zurück in der alten Welt: Was beim Spielen geändert wurde, bleibt nur auf Wunsch
     fn after_play(&mut self) {
         let ed = &mut self.shell.ed;
+        let played = ed.docs.p.end_trial();
         ed.back_to_edit(&self.game.as_ref().unwrap().e.game.world.borrow());
-        // Verwerfen geht nur bis dorthin, wo jemand anders eine Datei geändert hat: Dessen Arbeit nimmt niemand zurück
-        let (steps, now) = ed.docs.p.steps();
-        let own = steps[ed.play.steps.min(now)..now].iter().rev().take_while(|s| !s.1).count();
-        (ed.play.fresh, ed.play.last) = (own, ed.docs.p.step_id());
+        ed.end_changes(played);
     }
 }
 fn still(s: &mut Session, scene: &str) -> Result<()> {

@@ -244,6 +244,7 @@ impl ApplicationHandler for App {
                 self.pad.clear();
                 d.shell.ed.play.captured = false;
             }
+            WindowEvent::ModifiersChanged(m) => self.pad.holds(m.state()),
             _ => {}
         }
         if i == 0 && d.shell.ed.play.captured && self.pad.event(&e, &mut d.shell.ed.play.captured) {

@@ -7,13 +7,13 @@ use skald_core::input::Input;
 use skald_editor::egui::{Pos2, Rect, pos2};
 use winit::{
     event::{ElementState, MouseScrollDelta, WindowEvent},
-    keyboard::{KeyCode, PhysicalKey},
+    keyboard::{KeyCode, ModifiersState, PhysicalKey},
 };
 
 #[derive(Default)]
 pub struct Pad {
     keys: Keys,
-    shift: bool,
+    held: ModifiersState,
     /// Das Spiel zeigt seinen Mauszeiger, die Maus bleibt frei
     pub cursor: bool,
     /// Mauszeiger im Fenster und Punkte des Bildschirms je Punkt des Editors
@@ -31,17 +31,21 @@ impl Pad {
             self.keys.moved(d.0, d.1);
         }
     }
+    pub fn holds(&mut self, held: ModifiersState) {
+        self.held = held;
+    }
+    fn ctrl(&self) -> bool {
+        self.held.control_key()
+    }
     /// Rückgabe: gehört dem Spiel, der Editor sieht es nicht
     pub fn event(&mut self, e: &WindowEvent, captured: &mut bool) -> bool {
         match e {
             WindowEvent::KeyboardInput { event, .. } => {
                 let PhysicalKey::Code(k) = event.physical_key else { return true };
                 let down = event.state == ElementState::Pressed;
-                if matches!(k, KeyCode::ShiftLeft | KeyCode::ShiftRight) {
-                    self.shift = down;
-                }
                 // Die Tasten zum Anhalten und Beenden bleiben beim Editor
-                if matches!(k, KeyCode::F5 | KeyCode::F6 | KeyCode::F7) || k == KeyCode::F1 && self.shift {
+                let play = matches!(k, KeyCode::F5 | KeyCode::F6 | KeyCode::F7) || k == KeyCode::KeyP && self.ctrl();
+                if down && (play || k == KeyCode::F1 && self.held.shift_key()) {
                     *captured = false;
                     self.clear();
                     return k == KeyCode::F1;
@@ -53,7 +57,7 @@ impl Pad {
                 if !event.repeat {
                     self.keys.key(k, down);
                 }
-                true
+                down
             }
             WindowEvent::MouseInput { state, button, .. } => {
                 let down = *state == ElementState::Pressed;

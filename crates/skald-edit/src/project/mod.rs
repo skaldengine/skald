@@ -18,6 +18,7 @@ mod recover;
 mod review;
 mod rows;
 mod structure;
+mod trial;
 
 pub use carry::Spot;
 pub use disk::{Conflict, Refresh, Saved, write};
@@ -26,6 +27,7 @@ pub use history::Changes;
 pub use named::{Named, Use, Uses};
 pub use query::{Info, Sort};
 pub use review::{Foreign, KeyChange};
+pub use trial::{PlayChange, Played, What};
 
 use crate::{ThingId, text::Block};
 use anyhow::{Context, Result, ensure};
@@ -51,6 +53,7 @@ pub struct Project {
     shown: link::Shown,
     conflicts: Vec<Conflict>,
     index: index::Index,
+    trial: Option<trial::Trial>,
     pub components: Components,
 }
 
@@ -67,6 +70,7 @@ impl Project {
             shown: Default::default(),
             conflicts: vec![],
             index: Default::default(),
+            trial: None,
             components: Components::engine(),
         }
     }
@@ -101,6 +105,9 @@ impl Project {
         let path = within(&self.game, file)?;
         let text = std::fs::read_to_string(&path).with_context(|| format!("{} is missing", path.display()))?;
         let f = File::read(file, &text, || fresh(&mut self.next)).with_context(|| format!("error in {file}"))?;
+        if let Some(t) = &mut self.trial {
+            t.opened(file, &f);
+        }
         self.files.insert(file.into(), f);
         Ok(())
     }

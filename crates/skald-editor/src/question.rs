@@ -77,6 +77,10 @@ impl Editor {
     }
     /// Dieses Projekt verlassen, danach kommt `then`. Ungespeichertes geht nur auf ausdrücklichen Wunsch verloren
     pub fn leave_for(&mut self, then: Ask) {
+        if self.play.on() {
+            self.play.leave = Some(then);
+            return self.ask(Ask::Stop);
+        }
         if !self.docs.p.is_dirty() {
             return self.ask(then);
         }
@@ -105,6 +109,7 @@ impl Editor {
     /// Beim Start: Der Editor ist beim letzten Mal mit Ungespeichertem abgestürzt
     pub fn offer_lost(&mut self) {
         self.docs.set_aside();
+        self.offer_changes();
         self.ask_lost();
     }
     fn ask_lost(&mut self) {

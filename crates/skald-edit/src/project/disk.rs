@@ -1,6 +1,6 @@
 //! Speichern und Neuladen. Geschrieben wird erst daneben und dann in einem Zug umbenannt: Niemand liest je eine halbe Datei.
 use super::{Project, file::Disk, fresh};
-use crate::ThingId;
+use crate::{ThingId, text::is_toml};
 use anyhow::{Context, Result, bail, ensure};
 use serde::Serialize;
 use skald_core::files::within;
@@ -44,8 +44,7 @@ impl Project {
         !self.unsaved_files().is_empty()
     }
     pub fn unsaved_files(&self) -> Vec<String> {
-        let gone = |f: &super::file::File| f.disk.is_none() && f.is_blank();
-        self.files.iter().filter(|(_, f)| f.dirty() && !gone(f)).map(|(n, _)| n.clone()).collect()
+        self.files.iter().filter(|(_, f)| f.is_unsaved()).map(|(n, _)| n.clone()).collect()
     }
     /// Alle geänderten Dateien speichern. Vorher wird nachgesehen, ob jemand anders sie inzwischen geändert hat, und
     /// dessen Änderungen kommen dazu. Teile einer Szene, in denen nichts mehr steht, werden gelöscht.
@@ -61,6 +60,9 @@ impl Project {
         // Was verschwindet, zuletzt: Bricht etwas ab, gibt es eine umbenannte Datei eher zweimal als gar nicht
         let mut all = self.unsaved_files();
         all.sort_by_key(|f| self.files[f].is_gone());
+        if self.is_trial() {
+            all.retain(|f| !is_toml(f));
+        }
         for file in all {
             if self.conflicts.iter().any(|c| c.file == file) {
                 continue;

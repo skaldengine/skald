@@ -75,7 +75,7 @@ struct Diff {
     was: bool,
     is: bool,
 }
-struct Step {
+pub(super) struct Step {
     /// Bleibt beim Hin und Her gleich, siehe [`Project::step_id`]
     nr: u64,
     label: String,
@@ -93,6 +93,7 @@ pub struct History {
     depth: u32,
     label: String,
     before: BTreeMap<String, Option<Blocks>>,
+    floor: usize,
     pub news: Changes,
 }
 
@@ -198,10 +199,33 @@ impl Project {
     pub fn undo(&mut self) -> Option<String> {
         self.history.depth = 0;
         self.finish(false);
+        if self.history.done.len() <= self.history.floor {
+            return None;
+        }
         let s = self.history.done.pop()?;
         self.play(&s, false);
         self.history.undone.push(s);
         self.history.undone.last().map(|s| s.label.clone())
+    }
+    pub(super) fn set_floor(&mut self) -> Vec<Step> {
+        self.history.floor = self.history.done.len();
+        std::mem::take(&mut self.history.undone)
+    }
+    pub(super) fn go_back(&mut self, files: BTreeMap<String, File>) {
+        self.history.depth = 0;
+        self.history.before = self.files.iter().map(|(n, f)| (n.clone(), Some(f.blocks.clone()))).collect();
+        for name in files.keys() {
+            self.history.before.entry(name.clone()).or_insert(None);
+        }
+        self.files = files;
+        for d in self.diffs() {
+            self.history.news.add(&d.file, &d.old, &d.new);
+        }
+        self.history.done.truncate(std::mem::take(&mut self.history.floor));
+        self.revision += 1;
+    }
+    pub(super) fn set_undone(&mut self, undone: Vec<Step>) {
+        self.history.undone = undone;
     }
     pub fn redo(&mut self) -> Option<String> {
         // Ein offener Vorgang gilt zuerst. Hat er etwas geändert, gibt es nichts mehr zu wiederholen

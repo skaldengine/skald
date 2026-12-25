@@ -195,12 +195,10 @@ fn kind_in(file: &str, b: &Block) -> Kind {
         k => k,
     }
 }
-fn info(file: &str, b: &Block, first: usize) -> Info {
-    let v = b.values();
-    let one = v.get("models").and_then(|m| m.get(0)).and_then(|m| m.as_str());
+pub(super) fn label(file: &str, b: &Block) -> String {
+    let one = b.values().get("models").and_then(|m| m.get(0)).and_then(|m| m.as_str());
     let kinds = ["name", "model", "character", "prefab", "scene"].iter().map(|k| text(b, k)).find(|t| !t.is_empty());
-    let kind = kind_in(file, b);
-    let label = match (kind, kinds.or(one)) {
+    match (kind_in(file, b), kinds.or(one)) {
         (Kind::Thing(_), Some(t)) => t.into(),
         (Kind::Root, _) => file.rsplit('/').next().unwrap_or(file).into(),
         // Jede Zeile mit eigenem Modell: Das erste steht für alle
@@ -208,16 +206,18 @@ fn info(file: &str, b: &Block, first: usize) -> Info {
         // `[[layer]]` mit Namen
         (Kind::Table, Some(t)) if b.list => t.into(),
         _ => b.key.clone(),
-    };
+    }
+}
+fn info(file: &str, b: &Block, first: usize) -> Info {
     Info {
         id: b.id,
-        kind,
+        kind: kind_in(file, b),
         key: b.key.clone(),
         file: file.into(),
         line: (first + if b.key.is_empty() { 0 } else { b.above() } + 1) as u32,
         name: text(b, "name").into(),
         group: text(b, "group").into(),
-        label,
+        label: label(file, b),
         rows: b.rows().map_or(0, |r| r.rows().count()),
     }
 }

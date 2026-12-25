@@ -48,7 +48,7 @@ and this one as the first line inside that function, directly below `function ti
 
 ### 4. Play
 
-Ctrl+S saves the scene and the script, F5 plays it. Click into the picture and walk to the stone with W A S D: it turns, and you bump into it. Shift+F1 gives the mouse back, Shift+F5 stops, and everything stands where it stood before.
+Ctrl+S saves the scene and the script, F5 plays it. Click into the picture and walk to the stone with W A S D: it turns, and you bump into it. Shift+F1 gives the mouse back, F5 stops, and everything stands where it stood before.
 
 If the script has a mistake, the picture says so, and the panel *Console* at the bottom has the message. A click on either opens the script at that line.
 
@@ -487,9 +487,9 @@ The panel *Sprites* plays what is in `sprites/<name>.toml`, also when no scene u
 
 ## Play
 
-F5 plays the scene inside the picture, Alt+F5 starts at the camera. F6 pauses, F7 goes one frame ahead, Shift+F5 stops and brings back exactly the state from before. A click into the picture gives mouse and keyboard to the game, Shift+F1 takes them back.
+F5 plays the scene inside the picture, Alt+F5 starts at the camera. F5 again or Shift+F5 stops and brings back exactly the state from before. F6 pauses and goes on, F7 goes one frame ahead. A click into the picture gives mouse and keyboard to the game, Shift+F1 takes them back.
 
-Everything you play is recorded. While the game is paused or the mouse is free, a timeline lies below the picture: drag the handle to any moment, F8 goes back three seconds, Shift+F7 one frame. The world is calculated again from the same inputs, so everything stands exactly where it stood then. If you changed a value or a script in between, you see the same seconds with the new value. Shift+F8 shows the recording from this moment on, F5 plays on yourself: what came after is forgotten. Going back takes as long as calculating the time up to that moment since the last change of scene.
+Everything you play is recorded. While the game is paused or the mouse is free, a timeline lies below the picture: drag the handle to any moment, F8 goes back three seconds, Shift+F7 one frame. The world is calculated again from the same inputs, so everything stands exactly where it stood then. If you changed a value or a script in between, you see the same seconds with the new value. Shift+F8 shows the recording from this moment on, with F6 you play on yourself: what came after is forgotten. Going back takes as long as calculating the time up to that moment since the last change of scene.
 
 ### Several players
 
@@ -501,7 +501,17 @@ Every player calculates a whole game, so four players and the server cost five t
 
 A game that saves does so in a folder of its own while you play here, `cache/editor/<game>/saves`: neither the saves of `skald play` nor those of the finished game change, and they are still there tomorrow. *Play* › *Delete the saves from playing here* begins afresh. What you set in the options menu of the game counts until the editor closes.
 
-The panels work while playing. What you change, add or delete is in the running game at once. Some things follow after stopping: rows of a `[[place]]`, scatter, ropes, cloth, joints, zones, the land, `[weather]` and `[sound]`. What a script changed about light, time of day or fire stays until you change the same table yourself. If the game is in another scene at the moment, your changes are there when it comes back. After stopping, a bar below asks whether to keep these changes. It goes away when you change something else, then they are kept.
+The panels work while playing. What you change, add or delete is in the running game at once. Some things follow after stopping: rows of a `[[place]]`, scatter, ropes, cloth, joints, zones, the land, `[weather]` and `[sound]`. What a script changed about light, time of day or fire stays until you change the same table yourself. If the game is in another scene at the moment, your changes are there when it comes back.
+
+### Play changes
+
+What you change while the game runs is listed in the panel *Play changes*, one line for each object and key with the value before and after. The number on its tab counts the lines. What the game itself moves is not listed, only what you did in the editor.
+
+The files of the scene stay untouched until you stop. Then the scene stands as before, plus every line that is ticked: a tick shows the change in the scene at once, without it the old value is back. *Keep* closes the list, and all kept changes together are one step that Ctrl+Z takes back. *Discard all* takes them all away, Ctrl+Z brings them back. Nothing has to be answered: whoever goes on working keeps what is ticked.
+
+If somebody else changed the same value in a file in the meantime, the line says so and is not ticked, so that nobody's work is lost by accident. The arrow at the top right of the panel changes the habit: *Tick nothing by itself* starts with an empty list of ticks, *Always keep without asking* keeps everything that nobody else has touched.
+
+Scripts and texts are saved while the game runs, Ctrl+S writes them at once. A scene can be saved after stopping. If the editor ends while a game runs, the changes lie in `cache/editor/<game>/played.json`, and the panel offers them at the next start.
 
 Scripts, shaders and textures reload as in `skald dev`: save the file, here or in your text editor, and the running game has it. *File* › *Open the script of the scene* opens the one that belongs to the scene, Ctrl+P and a part of its name any other.
 

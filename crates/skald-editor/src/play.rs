@@ -1,4 +1,9 @@
 //! Spielen im Editor: starten, anhalten, einzeln weiter, zurück zum Stand davor.
+mod changes;
+mod window;
+
+pub use window::badge;
+
 use crate::{
     action::Action,
     buttons::Button,
@@ -8,7 +13,7 @@ use crate::{
     toast::Tone,
 };
 
-pub const PANELS: &[&PanelInfo] = &[];
+pub const PANELS: &[&PanelInfo] = &[&window::PANEL];
 pub const BUTTONS: &[Button] = &[];
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default)]
@@ -36,11 +41,8 @@ pub struct Play {
     /// Seit dem Start vergangene Spielzeit
     pub time: f32,
     pub error: Option<String>,
-    /// Schritte des Textes beim Start, und wie viele beim Spielen dazukamen: behalten oder verwerfen?
-    pub steps: usize,
-    pub fresh: usize,
-    /// Stand des Textes beim Anhalten, siehe [`skald_edit::Project::step_id`]. Wer danach weiterarbeitet, behält alles
-    pub last: u64,
+    pub changes: changes::Changes,
+    pub leave: Option<Ask>,
     /// Zeitleiste: Stelle und Länge der Aufzeichnung in Sekunden
     pub at: f32,
     pub length: f32,
@@ -65,12 +67,8 @@ fn back(cx: &mut Cx, by: f32) {
 }
 
 pub const ACTIONS: &[Action] = &[
-    Action::new("play.start", "Play from the start", "F5", |cx| {
-        cx.ed.ask(match cx.ed.play.mode {
-            Mode::Edit => Ask::Play(cx.ed.play.start),
-            Mode::Running => Ask::Pause(true),
-            Mode::Paused => Ask::Pause(false),
-        });
+    Action::new("play.start", "Play, and stop", "F5", |cx| {
+        cx.ed.ask(if cx.ed.play.on() { Ask::Stop } else { Ask::Play(cx.ed.play.start) });
     })
     .icon(icons::PLAY)
     .menu("Play"),
@@ -78,12 +76,13 @@ pub const ACTIONS: &[Action] = &[
         .icon(icons::VIDEO_CAMERA)
         .menu("Play")
         .when(|cx| !cx.ed.play.on()),
-    Action::new("play.pause", "Pause", "F6", |cx| {
+    Action::new("play.pause", "Pause, and go on", "F6", |cx| {
         cx.ed.ask(Ask::Pause(cx.ed.play.mode == Mode::Running));
     })
     .icon(icons::PAUSE)
     .menu("Play")
-    .when(|cx| cx.ed.play.on()),
+    .when(|cx| cx.ed.play.on())
+    .toggle(|cx| cx.ed.play.mode == Mode::Paused),
     Action::new("play.step", "Next frame", "F7", |cx| cx.ed.ask(Ask::Step(1)))
         .icon(icons::SKIP_FORWARD)
         .menu("Play")

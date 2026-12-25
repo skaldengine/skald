@@ -22,38 +22,15 @@ impl Project {
         let base = f.disk.as_ref().map(|d| d.blocks.clone()).unwrap_or_default();
         // Wer schon früher einmal dabei war, bekommt seine Nummer wieder
         self.number(&base, &mut theirs.blocks);
-        if same(&base, &f.blocks) {
-            self.files.insert(file.into(), File { blocks: theirs.blocks.clone(), disk: Some(theirs) });
-            return;
-        }
-        let mut m = Merge { file, out: f.blocks, conflicts: vec![] };
-        let new = by_id(&theirs.blocks);
-        for b in base.iter().filter(|b| b.is_thing()) {
-            m.thing(b, new.get(&b.id).copied());
-        }
-        let old: BTreeSet<ThingId> = base.iter().map(|b| b.id).collect();
-        let notes: BTreeSet<String> = base.iter().filter(|b| !b.is_thing()).map(|b| b.to_text()).collect();
-        let mut before = None;
-        for b in &theirs.blocks {
-            let fresh = if b.is_thing() { !old.contains(&b.id) } else { !notes.contains(&b.to_text()) };
-            if fresh {
-                m.insert(before, b.clone());
-            }
-            if b.is_thing() {
-                before = Some(b.id);
-            }
-        }
-        // Hier gelöscht und dort weitergeschrieben: Jede Datei beginnt mit ihrer Wurzel
-        if m.out.first().is_some_and(|b| !b.is_thing() || !b.key.is_empty()) {
-            m.out.insert(0, theirs.blocks[0].clone());
-        }
-        let kept: BTreeSet<String> = theirs.blocks.iter().filter(|b| !b.is_thing()).map(|b| b.to_text()).collect();
-        m.out.retain(|b| b.is_thing() || kept.contains(&b.to_text()) || !notes.contains(&b.to_text()));
-        for c in m.conflicts {
+        let (f, conflicts) = weave(file, f, theirs);
+        self.add_conflicts(conflicts);
+        self.files.insert(file.into(), f);
+    }
+    pub(super) fn add_conflicts(&mut self, new: Vec<Conflict>) {
+        for c in new {
             self.conflicts.retain(|x| x.thing != c.thing);
             self.conflicts.push(c);
         }
-        self.files.insert(file.into(), File { blocks: m.out, disk: Some(theirs) });
     }
     /// Stücken von der Platte die Nummern der Dinge geben, die sie einmal waren
     pub(super) fn number(&mut self, base: &Blocks, new: &mut Blocks) {
@@ -95,6 +72,37 @@ impl Project {
             };
         }
     }
+}
+pub(super) fn weave(file: &str, f: File, theirs: Disk) -> (File, Vec<Conflict>) {
+    let base = f.disk.map(|d| d.blocks).unwrap_or_default();
+    if same(&base, &f.blocks) {
+        return (File { blocks: theirs.blocks.clone(), disk: Some(theirs) }, vec![]);
+    }
+    let mut m = Merge { file, out: f.blocks, conflicts: vec![] };
+    let new = by_id(&theirs.blocks);
+    for b in base.iter().filter(|b| b.is_thing()) {
+        m.thing(b, new.get(&b.id).copied());
+    }
+    let old: BTreeSet<ThingId> = base.iter().map(|b| b.id).collect();
+    let notes: BTreeSet<String> = base.iter().filter(|b| !b.is_thing()).map(|b| b.to_text()).collect();
+    let mut before = None;
+    for b in &theirs.blocks {
+        let fresh = if b.is_thing() { !old.contains(&b.id) } else { !notes.contains(&b.to_text()) };
+        if fresh {
+            m.insert(before, b.clone());
+        }
+        if b.is_thing() {
+            before = Some(b.id);
+        }
+    }
+    // Hier gelöscht und dort weitergeschrieben: Jede Datei beginnt mit ihrer Wurzel
+    if m.out.first().is_some_and(|b| !b.is_thing() || !b.key.is_empty()) {
+        m.out.insert(0, theirs.blocks[0].clone());
+    }
+    let kept: BTreeSet<String> = theirs.blocks.iter().filter(|b| !b.is_thing()).map(|b| b.to_text()).collect();
+    m.out.retain(|b| b.is_thing() || kept.contains(&b.to_text()) || !notes.contains(&b.to_text()));
+    let (blocks, conflicts) = (m.out, m.conflicts);
+    (File { blocks, disk: Some(theirs) }, conflicts)
 }
 struct Merge<'a> {
     file: &'a str,
@@ -142,7 +150,7 @@ fn by_id(b: &Blocks) -> BTreeMap<ThingId, &Arc<Block>> {
     b.iter().filter(|b| b.is_thing()).map(|b| (b.id, b)).collect()
 }
 /// Gleich bis auf Leerzeilen am Rand
-fn alike(a: &Block, b: &Block) -> bool {
+pub(super) fn alike(a: &Block, b: &Block) -> bool {
     a.same(b) || a.to_text().trim_matches('\n') == b.to_text().trim_matches('\n')
 }
 /// Beide haben dieses Ding geändert. Rückgabe: der eigene Stand mit allem Fremden, das ihm nicht widerspricht, und die

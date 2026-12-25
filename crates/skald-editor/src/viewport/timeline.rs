@@ -27,7 +27,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, r: Rect) {
         let runs = cx.ed.play.mode == Mode::Running;
         button(ui, cx, "play.rewind", icons::REWIND, false);
         button(ui, cx, "play.back", icons::SKIP_BACK, false);
-        button(ui, cx, "play.start", if runs { icons::PAUSE } else { icons::PLAY }, false);
+        button(ui, cx, "play.pause", if runs { icons::PAUSE } else { icons::PLAY }, false);
         button(ui, cx, "play.step", icons::SKIP_FORWARD, false);
         button(ui, cx, "play.again", icons::REPEAT, cx.ed.play.again);
         ui.add_space(10.0);
@@ -37,7 +37,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, r: Rect) {
 fn button(ui: &mut Ui, cx: &mut Cx, id: &str, icon: &str, down: bool) {
     let Some(a) = action::find(id) else { return };
     let tip = match id {
-        "play.start" if cx.ed.play.past && !down => {
+        "play.pause" if cx.ed.play.past && !down => {
             "Play on from here. What came after this moment is forgotten".into()
         }
         _ => a.title.to_string(),
