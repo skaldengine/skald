@@ -1,14 +1,13 @@
 bar "Movement"
   button "Scroll tabs right"
   button "Scroll tabs left"
-  button "Library" hidden
+  button "Files" hidden
   button "Console" hidden
-  button "Find" hidden
+  button "Find"
+  button "Close"
   button "Sequencer"
   button "Close"
   button "Story"
-  button "Close"
-  button "Files"
   button "Close"
   button "Scripts"
   button "Close"

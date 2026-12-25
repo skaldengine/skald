@@ -56,14 +56,11 @@ panel "Files"
   tile "bullet"
   tile "burning"
   tile "candle"
-  tile "casing"
-  tile "charge"
+  tile "casing" hidden
+  tile "charge" hidden
   tile "chimney" hidden
   tile "crash" hidden
   tile "crumble" hidden
   tile "drip" hidden
   tile "embers" hidden
   tile "exhaust" hidden
-  tile "flamme" hidden
-  tile "flies" hidden
-  tile "forge" hidden

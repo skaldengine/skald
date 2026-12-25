@@ -282,6 +282,16 @@ panel "Settings"
   button "Usual keys of Go to camera 3" hidden
   row "Go to camera 4" = "4" hidden
   button "Usual keys of Go to camera 4" hidden
+  row "New text file …" hidden
+  button "Usual keys of New text file …" hidden
+  row "New folder …" hidden
+  button "Usual keys of New folder …" hidden
+  row "Rename the chosen file …" hidden
+  button "Usual keys of Rename the chosen file …" hidden
+  row "Move the chosen files …" hidden
+  button "Usual keys of Move the chosen files …" hidden
+  row "Delete the chosen files …" hidden
+  button "Usual keys of Delete the chosen files …" hidden
   row "Find in all files" = "Ctrl+Shift+F" hidden
   button "Usual keys of Find in all files" hidden
   row "Find where its name is used" hidden
@@ -304,8 +314,6 @@ panel "Settings"
   button "Usual keys of New quest …" hidden
   row "New fact …" hidden
   button "Usual keys of New fact …" hidden
-  row "New text file …" hidden
-  button "Usual keys of New text file …" hidden
   row "New script …" hidden
   button "Usual keys of New script …" hidden
   row "New mixer channel …" hidden

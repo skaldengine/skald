@@ -57,7 +57,7 @@ panel "Files"
   tile "input.toml"
   tile "items.toml"
   tile "materials.toml"
-  tile "pictures.toml"
-  tile "playtest.toml"
+  tile "pictures.toml" hidden
+  tile "playtest.toml" hidden
   tile "README.md" hidden
   tile "terrain.hgt" hidden

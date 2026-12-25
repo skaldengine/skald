@@ -1,6 +1,6 @@
 bar "Sound"
   button "Scroll tabs right"
-  button "Library"
+  button "Files"
   button "Close"
   button "Console"
   button "Close"
@@ -9,8 +9,6 @@ bar "Sound"
   button "Sequencer"
   button "Close"
   button "Story"
-  button "Close"
-  button "Files"
   button "Close"
   button "Scripts"
   button "Close"
@@ -21,8 +19,9 @@ bar "Sound"
   button "Tests"
   button "Close"
   button "Profiler"
+  button "Close"
+  button "Shaders"
   button "Close" hidden
-  button "Shaders" hidden
   button "Movement" hidden
   button "Animation" hidden
 panel "Sound"
