@@ -11,9 +11,10 @@ HELP = """Brings a branch over that began before the run. In the branch, with ev
 
     git fetch origin
     git merge "$(git log origin/main --format=%H -1 --grep='^The code no longer has comments')^"
+    git checkout origin/main -- scripts/plain && git commit -m "The newest tools"
     python scripts/plain/branch.py
 
-The first merge brings the last main before the run and can have conflicts like every merge. The second step has none.
+The first merge brings the last main before the run and can have conflicts like every merge. The last step has none.
 """
 
 
