@@ -4,12 +4,15 @@ use super::watch::Watch;
 use crate::{
     boot,
     engine::measure::r2,
-    hitch::log::{Frame, Log, slower, usual},
+    hitch::{
+        log::{Frame, Log, slower, usual},
+        report::hold,
+    },
     perf::{self, COLUMNS, born, ram, rows, sentences},
     session::Session,
 };
 use serde_json::{Value, json};
-use skald_gpu::{FRAMES, Gpu};
+use skald_gpu::{FRAMES, Gpu, Hold};
 use skald_work::{Measured, Tally, lanes};
 use std::{collections::HashMap, path::Path, sync::Arc, time::Instant};
 
@@ -91,6 +94,7 @@ impl Bench {
         let (got, scene) = (self.measured(s, &r), s.e.game.world.borrow().scene_name.clone());
         r["start_s"] = json!(r2(self.start));
         r["apart"] = json!(r2(self.apart as f32 / self.log.frames.len().max(1) as f32));
+        r["low_latency"] = self.low_latency(s);
         r["ram_mb"] = ram();
         r["vram_mb"] = json!(s.e.gpu.memory().0 >> 20);
         r["columns"] = json!(COLUMNS);
@@ -115,6 +119,21 @@ impl Bench {
             log::warn!("The history of measurements was not written: {e:#}");
         }
         r
+    }
+    fn low_latency(&self, s: &Session) -> Value {
+        let all = self.log.frames.iter().map(|f| f.hold);
+        let on = s.e.a.desk.settings.get("display.low_latency").on();
+        let worst = |of: fn(&Hold) -> f32| r2(all.clone().map(|h| of(&h)).fold(0.0, f32::max));
+        let napped: Vec<f32> = all.clone().filter(|h| h.nap > 0.0).map(|h| h.margin).collect();
+        let paused = all.clone().filter(|h| h.paused).count();
+        json!({
+            "rule": if on { s.e.gpu.latency_rule() } else { "off" },
+            "ran_dry": all.clone().filter(Hold::ran_dry).count(), "naps": napped.len(),
+            "margin_ms": r2(napped.iter().sum::<f32>() / napped.len().max(1) as f32),
+            "paused": r2(paused as f32 / all.len().max(1) as f32),
+            "worst_overslept_ms": worst(|h| h.overslept), "worst_fetch_ms": worst(|h| h.fetch),
+            "worst_queue_ms": worst(|h| h.queue),
+        })
     }
     fn report(&self, gpu: &str, size: [u32; 2]) -> Value {
         // Den letzten Bildern fehlen noch Abstand und Zeiten der Karte
@@ -152,7 +171,7 @@ fn slow(f: &Frame, usual: &HashMap<&str, f32>) -> Value {
     parts.sort_by(|a, b| b.2.total_cmp(&a.2));
     json!({
         "ms": r2(f.real), "scene": f.scene, "time": r2(f.time), "step_ms": r2(f.step), "draw_ms": r2(f.draw),
-        "wait_ms": r2(f.wait), "gpu_ms": r2(f.gpu), "scale": r2(f.scale),
+        "wait_ms": r2(f.wait), "gpu_ms": r2(f.gpu), "scale": r2(f.scale), "low_latency": hold(&f.hold),
         "slower_passes": more.iter().take(4).map(|(n, t)| format!("{n} +{:.1}", t)).collect::<Vec<_>>(),
         "longest_parts": parts.iter().take(3).map(|p| format!("{} {:.1}", p.1, p.2)).collect::<Vec<_>>(),
     })

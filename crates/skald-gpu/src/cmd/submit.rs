@@ -5,7 +5,7 @@ use anyhow::Result;
 use ash::vk;
 use std::{
     sync::{Arc, atomic::Ordering},
-    time::Instant,
+    time::{Duration, Instant},
 };
 
 impl Gpu {
@@ -55,7 +55,14 @@ impl Gpu {
         let sends = plan(&cmd.parts.iter().map(|p| (p.side, p.after)).collect::<Vec<_>>(), base);
         // Ab hier rechnet niemand mehr: Eine volle Karte oder ein anderes Programm hält Treiber und Anzeige auf
         let t = Instant::now();
-        let _q = self.queue_lock.lock();
+        let dry = self.is_done(value - 1);
+        let (_q, held_up) = match self.queue_lock.try_lock() {
+            Some(q) => (q, Duration::ZERO),
+            None => {
+                let begin = Instant::now();
+                (self.queue_lock.lock(), begin.elapsed())
+            }
+        };
         for (k, s) in sends.iter().enumerate() {
             let (mut waits, mut signals) = (vec![], vec![]);
             if let Some(o) = &self.side {
@@ -80,6 +87,7 @@ impl Gpu {
             let queue = self.side.as_ref().filter(|_| s.side).map_or(self.queue, |o| o.queue);
             self.told(unsafe { self.dev.queue_submit2(queue, &[info], vk::Fence::null()) })?;
         }
+        self.rest.sent(dry, held_up);
         cmd.sent.store(true, Ordering::Relaxed);
         self.frame.fetch_add(1, Ordering::Relaxed);
         let stale = match present {

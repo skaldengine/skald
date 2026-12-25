@@ -1,4 +1,6 @@
 //! Das Fenster und sein Bild für Bild: Größe, Takt, erst der Ladebildschirm, dann das Spiel.
+mod rest;
+
 use super::{
     Opts,
     bench::Bench,
@@ -146,33 +148,6 @@ impl App {
             }
             Some(State::Running(_)) => self.play(el, [w, h], hidden, real, dt),
             None => Ok(()),
-        }
-    }
-    /// Alles Warten auf Karte und Bildschirm, bevor die nächste Eingabe gelesen wird: Was in dieser Zeit gedrückt
-    /// wird, gehört noch zum nächsten Bild
-    pub fn rest(&mut self) -> Result<()> {
-        let (Some(gpu), Some(swap), Some(State::Running(_))) = (&self.gpu, &self.swap, &self.state) else {
-            return Ok(());
-        };
-        if self.apart() {
-            // Bis kurz vor das Ende des Bildes, das gerade entsteht, oder bis die Karte bald frei ist
-            let late = self.desk.settings.get("display.low_latency").on();
-            let wait = self.slack().filter(|_| late).unwrap_or_default();
-            skald_gpu::nap(wait);
-            gpu.rested.store(wait.as_micros() as u64, Ordering::Relaxed);
-            return Ok(());
-        }
-        swap.catch_up();
-        if !self.desk.settings.get("display.low_latency").on() {
-            return Ok(());
-        }
-        gpu.rest(Duration::from_secs_f32(self.work.min(0.1)))?;
-        if self.stale { Ok(()) } else { swap.early() }
-    }
-    fn slack(&self) -> Option<Duration> {
-        match &self.state {
-            Some(State::Running(s)) => Some(s.slack()),
-            _ => None,
         }
     }
     /// Zeichnet das Spiel gerade nebenher?

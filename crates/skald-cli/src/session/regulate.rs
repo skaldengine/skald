@@ -88,8 +88,8 @@ impl Session {
         }
     }
     /// So lange darf die nächste Eingabe noch warten, wenn nebenher gezeichnet wird
-    pub fn slack(&self) -> std::time::Duration {
-        self.e.aside.slack(self.lead, self.e.gpu_ms())
+    pub fn slack(&self, card: f32) -> std::time::Duration {
+        self.e.aside.slack(self.lead, card)
     }
     /// Messwerte dahin, wo das Skript sie findet
     pub(super) fn tell(&self) {
