@@ -1,10 +1,11 @@
 // Gesicht einer Figur: Formziele und was sie an der Haut verändern. Gegenstück: crates/skald-render/src/res/face.rs
 #pragma once
+#include "scene_ref.slang"
 
 struct Face {
-    uint* slot; // Platz je Ecke
-    int* now;   // Summe aller Ziele je Platz: Ort x, y, z, Normale x, y, z in Festkomma, 0 = keines bewegt sich
-    int* prev;  // dasselbe im letzten Bild
+    Ref<uint> slot; // Platz je Ecke
+    Ref<int> now;   // Summe aller Ziele je Platz: Ort x, y, z, Normale x, y, z in Festkomma, 0 = keines bewegt sich
+    Ref<int> prev;  // dasselbe im letzten Bild
     uint2 pad;
     float4 folds[4]; // Stärke der 16 Faltengruppen
     float wet;       // Schweiß, Regen
@@ -13,6 +14,7 @@ struct Face {
     float pupil;     // Größe der Pupille, 1 = normal
 };
 
+#ifndef WEB
 static const float FACE_ONE = 16777216; // 2^24, siehe morph.slang
 
 /// Verschiebung (oben) und Änderung der Normale (unten) einer Ecke
@@ -22,6 +24,7 @@ float2x3 face_move(uint* slot, int* sum, uint v) {
     int* p = sum + s * 6;
     return float2x3(float3(p[0], p[1], p[2]), float3(p[3], p[4], p[5])) / FACE_ONE;
 }
+#endif
 
 // Schalter im Material: Formen, die zu Lebewesen gehören
 static const uint M_SKIN = 1u << 20;

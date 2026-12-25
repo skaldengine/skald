@@ -1,4 +1,5 @@
 #include "bicubic.slang"
+#include "math.slang"
 #include "taa_color.slang"
 #include "view.slang"
 
