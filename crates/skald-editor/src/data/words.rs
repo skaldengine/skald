@@ -52,6 +52,9 @@ pub struct Word {
 
 /// `sound#bus.<name>`: die Schlüssel dieser Tabelle in ihrer Reihenfolge. Leer: steht nicht in der Anleitung
 pub fn table(at: &str) -> &'static [Word] {
+    if let Some(own) = super::kinds::brought::words(at) {
+        return own;
+    }
     static ALL: OnceLock<BTreeMap<String, Vec<Word>>> = OnceLock::new();
     let all = ALL.get_or_init(|| {
         let mut m = BTreeMap::new();

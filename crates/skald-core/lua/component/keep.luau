@@ -4,6 +4,7 @@ local S = {}
 local objects = L.on
 local keeps, keeps_zones = _saves.keeps()
 local SIGNALS = "[[signal]]"
+local DEEPEST = 50
 local past = nil
 
 local function kept()
@@ -15,7 +16,7 @@ local function kept()
     past[SIGNALS] = nil
     return past
 end
-local function pack(v, where)
+local function pack(v, where, above)
     local kind = type(v)
     if kind == "vector" then return { _v = { v.x, v.y, v.z } } end
     if kind == "userdata" then return { _object = v.path } end
@@ -23,13 +24,19 @@ local function pack(v, where)
         error(`{where} cannot be saved: only numbers, texts, true, false, vectors, objects and tables of them can`, 0)
     end
     if kind ~= "table" then return v end
+    if table.find(above, v) then error(`{where} cannot be saved: it contains itself`, 0) end
+    if #above == DEEPEST then
+        error(`{where} cannot be saved: it is nested more than {DEEPEST} tables deep`, 0)
+    end
+    table.insert(above, v)
     local out, count = {}, #v
     for k, x in v do
         if type(k) ~= "string" and not (type(k) == "number" and k >= 1 and k <= count) then
             error(`{where} cannot be saved: its table has to be a list or have texts as names`, 0)
         end
-        out[k] = pack(x, `{where}.{k}`)
+        out[k] = pack(x, `{where}.{k}`, above)
     end
+    table.remove(above)
     return out
 end
 local function unpack(v)
@@ -54,7 +61,7 @@ local function note(c, all)
     for _, name in l.kind.saves do
         local v = c[name]
         if name == "_state" and l.kind.class.state then v = c:state() end
-        state[name] = pack(v, `{l.kind.word}.{name}`)
+        state[name] = pack(v, `{l.kind.word}.{name}`, {})
     end
     local other = l.active ~= l.given
     if next(state) == nil and not other then return end

@@ -1,7 +1,9 @@
 //! Spielablauf Bild für Bild: ticken, zeichnen, messen, Auflösung nachregeln, Spielstand sichern.
 mod detect;
+mod disk;
 mod meter;
 mod overlay;
+mod prefs;
 mod regulate;
 #[cfg(feature = "dev")]
 mod warnings;
@@ -11,8 +13,10 @@ pub use warnings::{slow_lines, warnings};
 
 use crate::engine::{Engine, Eye};
 use anyhow::Result;
+use disk::Disk;
 use meter::Meter;
-use skald_core::{input::Input, net::Halt, settings::Saved};
+use prefs::Prefs;
+use skald_core::{input::Input, net::Halt};
 use skald_gpu::Swapchain;
 use skald_render::Overlay;
 use skald_work::{Clock, Recent, part};
@@ -46,12 +50,10 @@ pub struct Session {
     pub save: Option<PathBuf>,
     /// Datei der Einstellungen und was darin steht
     pub prefs: Option<PathBuf>,
-    kept: Saved,
-    wrote: Instant,
+    kept: Prefs,
     pub note: Option<(String, Instant)>,
     saved: Instant,
-    /// Der Spielstand ließ sich zuletzt nicht schreiben, und das steht schon im Protokoll
-    stuck: bool,
+    disk: Disk,
     last: Instant,
     /// Abstand zum vorigen Bild (ms)
     real: f32,
@@ -71,7 +73,7 @@ fn lean(mean: &mut f32, now: f32) {
 }
 impl Session {
     pub fn new(e: Engine) -> Self {
-        let kept = e.a.desk.settings.saved.clone();
+        let kept = Prefs::new(&e.a.desk.settings);
         // Beim Entwickeln beginnt das Spiel auch ohne einen kaputten Shader
         let banner = e.r.res.misfit().err().map(|e| format!("{e:#}"));
         banner.iter().for_each(|b| log::error!("{b}"));
@@ -91,10 +93,9 @@ impl Session {
             save: None,
             prefs: None,
             kept,
-            wrote: Instant::now(),
             note: None,
             saved: Instant::now(),
-            stuck: false,
+            disk: Disk::default(),
             last: Instant::now(),
             real: 0.0,
             load: [0.0; 3],
@@ -244,35 +245,20 @@ impl Session {
         }
         let Some(p) = &self.save else { return };
         let mut w = self.e.game.world.borrow_mut();
-        if !w.store_dirty || (!now && self.saved.elapsed() < Duration::from_secs(1)) {
+        w.store_dirty |= self.disk.failed(now);
+        let early = !now && self.saved.elapsed() < Duration::from_secs(1);
+        if !w.store_dirty || early || self.disk.is_busy() {
             return;
         }
         self.saved = Instant::now();
-        let r = p.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|_| {
-            let tmp = p.with_extension("tmp");
-            std::fs::write(&tmp, serde_json::to_vec_pretty(&w.store)?)?;
-            // Im Spiel ist in einer Sekunde wieder Gelegenheit, am Ende nicht
-            if now { skald_files::replace(&tmp, p) } else { std::fs::rename(tmp, p) }
-        });
-        // Was nicht auf der Platte ist, bleibt vorgemerkt
-        w.store_dirty = r.is_err();
-        if let Some(e) = r.as_ref().err().filter(|_| !self.stuck) {
-            log::warn!("The save file could not be written, it is tried again every second: {e}");
-        }
-        self.stuck = r.is_err();
+        let text = serde_json::to_vec_pretty(&w.store).map_err(std::io::Error::from);
+        self.disk.write(p.clone(), text);
+        w.store_dirty = self.disk.failed(now);
     }
     /// Geänderte Einstellungen sichern, höchstens einmal pro Sekunde: wer an einem Regler zieht, ändert sie dauernd
     pub fn keep_prefs(&mut self, now: bool) {
         let Some(p) = &self.prefs else { return };
-        let s = &self.e.a.desk.settings;
-        if s.saved == self.kept || (!now && self.wrote.elapsed() < Duration::from_secs(1)) {
-            return;
-        }
-        self.wrote = Instant::now();
-        self.kept = s.saved.clone();
-        if let Err(e) = s.write(p) {
-            log::warn!("The settings could not be saved: {e:#}");
-        }
+        self.kept.keep(&self.e.a.desk.settings, p, now);
     }
     pub fn load_store(p: &std::path::Path) -> serde_json::Map<String, serde_json::Value> {
         let read = std::fs::read(p).and_then(|b| Ok(serde_json::from_slice(&b)?));

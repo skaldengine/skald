@@ -128,6 +128,7 @@ pub struct Phys {
     heard: Vec<Contact>,
     /// Kacheln des Geländes unter den losen Teilen
     soil: BTreeMap<(i32, i32), ColliderHandle>,
+    soil_most: usize,
     /// Feste Körper, die in diesem Bild umgezogen sind, und seine Dauer
     moved: Vec<Moved>,
     /// Schwere lose Körper, die sich im letzten Bild bewegt haben
@@ -183,6 +184,7 @@ impl Default for Phys {
             ear: Default::default(),
             heard: vec![],
             soil: Default::default(),
+            soil_most: 0,
             moved: vec![],
             rolled: vec![],
             span: 0.0,

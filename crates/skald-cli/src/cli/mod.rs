@@ -8,7 +8,8 @@ mod win;
 use crate::{boot, calm, client, doctor, editor, film, import, net, new, place, tools, upscale};
 use anyhow::Result;
 use clap::{Parser, Subcommand};
-use skald_core::files::Workspace;
+use skald_core::{assets::Folder, files::Workspace};
+use skald_packages::docs::Page;
 use win::Win;
 
 #[derive(Parser)]
@@ -185,6 +186,14 @@ enum Cmd {
     Live(Vec<String>),
 }
 
+fn brought_pages(named: Option<&str>) -> Vec<Page> {
+    let pages = || {
+        let here = place::Place::find(boot::home()?, &std::env::current_dir()?, named)?;
+        anyhow::Ok(Folder::open(&here.root, here.game()?)?.packs.pages())
+    };
+    pages().unwrap_or_default()
+}
+
 pub fn run() -> Result<()> {
     // Doppelt angeklickt: der Editor mit seinen Projekten, ohne die Konsole
     if editor::double_clicked() {
@@ -193,7 +202,8 @@ pub fn run() -> Result<()> {
     let c = Cli::parse();
     // Nachschlagen geht auch außerhalb eines Projekts
     if let Cmd::Docs { topic } = &c.cmd {
-        print!("{}", tools::docs(Some(topic.join(" ")).filter(|t| !t.is_empty()).as_deref())?);
+        let topic = Some(topic.join(" ")).filter(|t| !t.is_empty());
+        print!("{}", tools::docs(topic.as_deref(), &brought_pages(c.game.as_deref()))?);
         return Ok(());
     }
     if let Cmd::Pack(p) = &c.cmd {

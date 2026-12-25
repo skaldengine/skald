@@ -26,9 +26,11 @@ fn what_saves_names_comes_back_before_start() {
 #[test]
 fn what_cannot_be_saved_is_named() {
     let mut p = Play::new("saves_not", &[("scenes/s.toml", SCENE), ("scripts/components/tank.luau", CAR)]);
-    p.eval("world:find('a'):get('tank').log = { print }");
+    p.eval("world:find('a'):get('tank').log = { print } round = {} round[1] = round");
+    p.eval("world:find('b'):get('tank').log = round");
     p.steps(1);
     p.save();
     let all = p.faults();
     assert!(all.iter().any(|f| f.contains("tank.log.1 cannot be saved: only numbers, texts")), "{all:?}");
+    assert!(all.iter().any(|f| f.contains("tank.log.1 cannot be saved: it contains itself")), "{all:?}");
 }
