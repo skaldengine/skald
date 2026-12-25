@@ -4,7 +4,7 @@ Three games show what Skald can do. Each has a repository of its own with its te
 
 | | | Can I play it today? |
 |---|---|---|
-| [Klamm](https://github.com/skaldengine/klamm) | A small game: a gorge, a passage behind a waterfall, a temple with a boss in two forms and a dragon. Menu, two languages, saved games, quests | Not yet: its texts are there to read, its models, textures and sounds are not published |
+| [Klamm](https://github.com/skaldengine/klamm) | A small game: a gorge, a passage behind a waterfall, a temple with a boss in two forms and a dragon. Menu, two languages, saved games, quests | Yes |
 | [Winterwacht](https://github.com/skaldengine/winterwacht) | A short story with one boss fight in the snow. The smallest complete one, read it first | Yes |
 | [Weltenflug](https://github.com/skaldengine/weltenflug) | A camera flight through a valley, a village and a castle, with 31 people and a dragon | Yes, to watch |
 
@@ -12,7 +12,7 @@ Look into them when you want to see how a larger game is divided into files, or 
 
 **Only play:** the [release 0.0.1](https://github.com/skaldengine/skald/releases/tag/v0.0.1) has Winterwacht and Weltenflug as finished programs that run without Skald.
 
-**Change one:** the texts are in Git, the large files are not. Python 3.11 fetches them, 3.2 GB:
+**Change one:** the texts are in Git, the large files are not. Python 3.11 fetches them, 3.2 GB for Winterwacht or Weltenflug and 5.8 GB for Klamm:
 
 ```sh
 git clone https://github.com/skaldengine/winterwacht
