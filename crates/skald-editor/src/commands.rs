@@ -1,5 +1,5 @@
 //! Allgemeine Befehle, die zu keinem Bereich gehören.
-use crate::{action::Action, edits, play, theme::icons, tour};
+use crate::{action::Action, edits, play, shell::Order, theme::icons, tour};
 
 /// Reihenfolge wie im Menü
 pub const LISTS: &[&[Action]] = &[
@@ -11,6 +11,7 @@ pub const LISTS: &[&[Action]] = &[
     crate::tabs::ACTIONS,
     FILE,
     edits::EDIT,
+    crate::buttons::object::ACTIONS,
     crate::inside::ACTIONS,
     crate::make::ACTIONS,
     crate::make::beside::ACTIONS,
@@ -19,6 +20,7 @@ pub const LISTS: &[&[Action]] = &[
     play::ACTIONS,
     crate::together::ACTIONS,
     WINDOW,
+    crate::shell::windows::ACTIONS,
     tour::ACTIONS,
 ];
 
@@ -30,7 +32,7 @@ const FILE: &[Action] = &[
         .gap(),
 ];
 const WINDOW: &[Action] = &[
-    Action::new("window.reset", "Default layout", "", |cx| cx.ed.show.push("=default".into()))
+    Action::new("window.reset", "Default layout", "", |cx| cx.ed.order(Order::Layout("default".into())))
         .icon(icons::LAYOUT)
         .menu("Window"),
     Action::new("window.settings", "Settings and shortcuts", "Ctrl+Comma", |cx| cx.ed.show.push("settings".into()))

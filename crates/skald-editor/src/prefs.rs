@@ -31,6 +31,8 @@ pub struct Prefs {
     pub autosave: f32,
     /// Programm für Textdateien, `{file}` und `{line}` werden ersetzt
     pub opener: String,
+    pub layout: String,
+    pub layout_free: bool,
     #[serde(skip)]
     file: PathBuf,
     #[serde(skip)]
@@ -55,6 +57,8 @@ impl Default for Prefs {
             others: crate::together::STILL.into(),
             autosave: 20.0,
             opener: "code --goto {file}:{line}".into(),
+            layout: "default".into(),
+            layout_free: true,
             file: PathBuf::new(),
             stored: String::new(),
         }

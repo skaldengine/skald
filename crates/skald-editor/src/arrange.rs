@@ -3,7 +3,7 @@
 use crate::{
     action::Action, dice::Dice, editor::Cx, edits::count, pose, theme::icons, toast::Tone, viewport::place_of,
 };
-use glam::{Quat, Vec3};
+use glam::{Affine3A, Quat, Vec3};
 use skald_edit::Item;
 
 /// Kasten in der Welt
@@ -43,18 +43,22 @@ pub enum Edge {
 
 /// Umriss in den Achsen, in denen gearbeitet wird: ein Ding mit all seinen Teilen. Was kein Bild hat, ist ein Punkt
 pub fn bounds(cx: &Cx, i: Item) -> Option<Bounds> {
+    within(cx, i, Affine3A::IDENTITY)
+}
+pub fn within(cx: &Cx, i: Item, into: Affine3A) -> Option<Bounds> {
     let l = cx.live.as_ref()?;
     let (w, f) = (l.game.world.borrow(), &cx.ed.look.frame);
     let mut all = vec![];
     for e in cx.ed.docs.map.ids(i).iter().filter_map(|id| w.get(*id)) {
-        let x = f.matrix().inverse() * e.xform();
+        let x = into * f.matrix().inverse() * e.xform();
         match l.a.surface(&e.model).ok().filter(|t| !t.is_empty() && e.char.is_none()) {
             Some(t) => all.extend(Bounds::of(t.iter().flatten().map(|p| x.transform_point3(*p)))),
-            None => all.push(Bounds { lo: f.into_axes(e.pos), hi: f.into_axes(e.pos) }),
+            None => all.extend(Bounds::of([into.transform_point3(f.into_axes(e.pos))])),
         }
     }
     drop(w);
-    Bounds::of(all.iter().flat_map(|b| [b.lo, b.hi])).or_else(|| Bounds::of([place_of(cx, i)?.pos]))
+    let one = || Bounds::of([into.transform_point3(place_of(cx, i)?.pos)]);
+    Bounds::of(all.iter().flat_map(|b| [b.lo, b.hi])).or_else(one)
 }
 
 /// Verschiebungen, die alle an die Kante des letzten bringen

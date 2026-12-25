@@ -23,7 +23,7 @@ fn escape_closes_what_is_open_and_nothing_else() {
         assert!(!h.sees(line), "Escape did not close {menu}");
         assert_eq!(h.shell.ed.select.items(), [it], "Escape reached the selection");
     }
-    h.key("Ctrl+P");
+    h.key("Ctrl+K");
     assert!(h.shell.ed.palette.is_some());
     h.key("Escape");
     assert!(h.shell.ed.palette.is_none());
@@ -37,7 +37,7 @@ fn the_search_closes_a_menu_and_a_shortcut_still_works_after_it() {
     let mut h = Hand::new();
     h.click("View");
     assert!(h.sees("Perspective"));
-    h.key("Ctrl+P");
+    h.key("Ctrl+K");
     assert!(h.shell.ed.palette.is_some() && !h.sees("Perspective"));
     h.key("Escape");
     h.click("crystal");
@@ -68,7 +68,7 @@ fn a_text_field_keeps_its_keys_until_something_else_is_dragged() {
 #[test]
 fn the_search_finds_things_settings_and_the_manual() {
     let mut h = Hand::new();
-    h.key("Ctrl+P");
+    h.key("Ctrl+K");
     h.write("light");
     h.picture("suche_light");
     let kinds: Vec<Found> = h.shell.ed.palette.as_ref().unwrap().hits().iter().map(|x| x.kind).collect();
@@ -76,12 +76,12 @@ fn the_search_finds_things_settings_and_the_manual() {
         assert!(kinds.contains(&k), "no hits of the kind {k:?}");
     }
     h.key("Escape");
-    h.key("Ctrl+P");
+    h.key("Ctrl+K");
     h.write("scripts/editor");
     assert!(h.sees("scripts/editor.luau"));
     h.key("Escape");
     // Ein Ding aus der Suche ist danach ausgewählt
-    h.key("Ctrl+P");
+    h.key("Ctrl+K");
     h.write("pedestal");
     h.click("pedestal");
     let it = h.named("pedestal").unwrap();

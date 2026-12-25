@@ -3,13 +3,14 @@ mod drag;
 mod draw;
 mod hit;
 mod settle;
+mod sheet;
 mod sides;
 mod snap;
 
 pub use drag::Drag;
 pub use snap::{on_plane, step};
 
-use super::{Proj, Space, Tool};
+use super::{Pivot, Proj, Space, Tool};
 use crate::{
     editor::Cx,
     pose::{self, Can, Pose},
@@ -34,6 +35,7 @@ pub enum Handle {
     Roll,
     Scale(usize),
     Grow,
+    Edge([i8; 2]),
 }
 
 /// Wo die Griffe stehen und wie sie ausgerichtet sind
@@ -41,7 +43,10 @@ pub enum Handle {
 pub struct Frame {
     pub tool: Tool,
     pub at: Vec3,
+    pub foot: Vec3,
     pub axes: Quat,
+    pub own: bool,
+    pub sheet: Option<sheet::Sheet>,
     pub can: Can,
     /// Meter je Griff
     pub size: f32,
@@ -86,7 +91,7 @@ pub fn world(cx: &Cx, i: Item) -> Option<Pose> {
 /// Griffe zur Auswahl, `None`: kein Werkzeug oder nichts, was sich bewegen lässt
 pub fn frame(cx: &Cx, p: &Proj) -> Option<Frame> {
     let l = &cx.ed.look;
-    if !matches!(l.tool, Tool::Move | Tool::Rotate | Tool::Scale) {
+    if !matches!(l.tool, Tool::Move | Tool::Rotate | Tool::Scale | Tool::Rect | Tool::All) {
         return None;
     }
     let (docs, sel) = (&cx.ed.docs.p, &cx.ed.select);
@@ -97,9 +102,26 @@ pub fn frame(cx: &Cx, p: &Proj) -> Option<Frame> {
         can = Can { turn: can.turn || c.turn, scale: can.scale || c.scale };
     }
     // Mehrere drehen sich um das zuletzt gewählte. Größe gilt immer in den eigenen Achsen
-    let own = l.space == Space::Local || l.tool == Tool::Scale;
-    let axes = if own { last.0.rot } else { Quat::IDENTITY };
-    Some(Frame { tool: l.tool, at: last.0.pos, axes, can, size: p.metre(last.0.pos) * SIZE, flat: l.flat })
+    let local = l.space == Space::Local || matches!(l.tool, Tool::Scale | Tool::Rect);
+    let (foot, turn) = (last.0.pos, last.0.rot);
+    let axes = if local { turn } else { Quat::IDENTITY };
+    let own = axes.abs_diff_eq(turn, 1e-4);
+    let at = if l.pivot == Pivot::Centre && l.tool != Tool::Rect { centre(cx).unwrap_or(foot) } else { foot };
+    let items: Vec<Item> = sel.items().iter().filter(locked).copied().collect();
+    let sheet = (l.tool == Tool::Rect).then(|| sheet::Sheet::of(cx, &items, p, at, axes, l.flat)).flatten();
+    Some(Frame { tool: l.tool, at, foot, axes, own, sheet, can, size: p.metre(at) * SIZE, flat: l.flat })
+}
+fn centre(cx: &Cx) -> Option<Vec3> {
+    let l = cx.live.as_ref()?;
+    let (w, f) = (l.game.world.borrow(), &cx.ed.look.frame);
+    let (mut lo, mut hi) = (Vec3::INFINITY, Vec3::NEG_INFINITY);
+    let ids = cx.ed.select.items().iter().flat_map(|i| cx.ed.docs.map.ids(*i));
+    for e in ids.filter_map(|id| w.get(id)) {
+        let mid = l.a.models.get(&e.model).map_or(e.pos, |m| e.xform().transform_point3(m.center));
+        let r = l.a.models.get(&e.model).map_or(0.0, |m| m.radius * e.scale.abs().max_element());
+        (lo, hi) = (lo.min(f.into_axes(mid - r)), hi.max(f.into_axes(mid + r)));
+    }
+    (lo.x <= hi.x).then_some((lo + hi) * 0.5)
 }
 
 /// Liegt hier einer der Griffe?

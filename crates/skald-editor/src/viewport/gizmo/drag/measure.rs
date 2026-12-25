@@ -19,6 +19,13 @@ impl Drag {
                 (f.at + f.axis(i) * t, t)
             }
             Handle::Plane(i) => (plane(f.axis(i))?, 0.0),
+            Handle::Edge(_) => {
+                let s = f.sheet?;
+                let (n, on) = (f.axis(s.normal), f.at + f.axes * s.spot([0, 0]));
+                let k = d.dot(n);
+                let t = (on - o).dot(n) / k;
+                (k.abs() > 1e-4 && t > 0.0).then(|| (o + d * t, 0.0))?
+            }
             Handle::Surface => (f.at, 0.0),
             Handle::Turn(i) => {
                 let n = f.axis(i);
@@ -54,6 +61,12 @@ impl Drag {
             }
             Handle::Scale(i) => format!("{}  ×{:.2}", ["X", "Y", "Z"][i], c.scale[i]),
             Handle::Grow => format!("×{:.2}", c.scale.x),
+            Handle::Edge(_) => {
+                let size = self.frame.sheet.map(|s| (s.hi - s.lo, s.sides()));
+                size.map_or(String::new(), |(size, [a, b])| {
+                    format!("{:.2} × {:.2} m", size[a] * c.scale[a], size[b] * c.scale[b])
+                })
+            }
         }
     }
 }

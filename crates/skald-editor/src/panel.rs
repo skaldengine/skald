@@ -46,9 +46,13 @@ pub struct PanelInfo {
     pub make: fn() -> Box<dyn Panel>,
 }
 
+const HIERARCHY: PanelInfo =
+    PanelInfo { title: "Hierarchy", help: "Everything in the scene, as a tree", ..crate::tree::PANEL };
+const SCENE: PanelInfo = PanelInfo { title: "Scene", ..crate::viewport::PANEL };
+
 /// Alle Bereiche. Ein neuer braucht nur eine Zeile hier.
 const LISTS: &[&[&PanelInfo]] = &[
-    &[&crate::tree::PANEL, &crate::history::PANEL, &crate::viewport::PANEL],
+    &[&HIERARCHY, &crate::history::PANEL, &SCENE],
     crate::play::PANELS,
     crate::library::PANELS,
     &[&crate::console::PANEL, &crate::find::PANEL, &crate::sequence::PANEL, &crate::story::PANEL],

@@ -117,7 +117,7 @@ pub struct Editor {
     /// Danach soll dieser Bereich suchen, siehe [`Self::find_in`]
     pub seek: Option<(&'static str, String)>,
     /// Bereich öffnen oder nach vorn holen
-    pub show: Vec<String>,
+    pub show: crate::shell::Wishes,
     pub pictures: crate::pictures::Pictures,
     pub sequence: crate::sequence::Sequence,
     pub story: crate::story::Story,
@@ -166,7 +166,7 @@ impl Editor {
         let dir = root.join("cache/editor");
         Self {
             prefs: Prefs::load(dir.join("prefs.toml")),
-            keys: Keys::load(dir.join("keys.toml")),
+            keys: Keys::load(dir.join("keys.toml"), skald_files::personal::notes().join("keys")),
             look: Look::load(&dir.join(game)),
             log: Log::default(),
             toasts: Toasts::default(),
@@ -175,7 +175,7 @@ impl Editor {
             stats: Stats::default(),
             palette: None,
             seek: None,
-            show: vec![],
+            show: Default::default(),
             pictures: Default::default(),
             sequence: Default::default(),
             story: Default::default(),
