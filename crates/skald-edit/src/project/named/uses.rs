@@ -86,16 +86,17 @@ impl Project {
         let says = main.parse::<toml::Table>().ok().and_then(|t| Some(t.get("script")?.as_str()?.to_string()));
         self.now(&own).is_some() && says.is_none_or(|s| s == own)
     }
-    pub(super) fn now(&self, file: &str) -> Option<String> {
+    pub(in crate::project) fn now(&self, file: &str) -> Option<String> {
         match self.files.get(file) {
             Some(f) => (!f.is_gone()).then(|| f.text()),
             None => {
                 let path = within(&self.game, file).ok()?;
-                Some(std::fs::read_to_string(path).ok()?.replace("\r\n", "\n"))
+                let text = std::fs::read_to_string(path).ok()?;
+                Some(text.strip_prefix('\u{feff}').unwrap_or(&text).replace("\r\n", "\n"))
             }
         }
     }
-    fn every_text(&self) -> Vec<String> {
+    pub(in crate::project) fn every_text(&self) -> Vec<String> {
         let mut all: Vec<String> = self.files().map(String::from).collect();
         walk(&self.game, "", &mut all);
         all.sort();

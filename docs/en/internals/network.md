@@ -8,6 +8,7 @@
 - `Line` is all that the layers above know: real UDP or a computed bad line. `line/`
 - A packet that cannot be sent counts as lost. Everything above can deal with that. `line/udp.rs`
 - **Windows reports on `recv_from` that an earlier packet reached nobody.** That is no error of this socket, go on reading. `line/udp.rs`
+- The own address in the local network comes from a socket that is connected to 192.0.2.1 and sends nothing: the system only looks for the way out. 192.0.2.0/24 is reserved for examples. `line/mod.rs`
 
 ## Speed of sending
 
