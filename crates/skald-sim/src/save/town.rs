@@ -85,6 +85,7 @@ impl TownHead {
         // Länge der Karren und Dauer eines Schrittes stehen in der Beschreibung von heute
         let now = (t.traffic.length, t.traffic.tick);
         t.traffic = self.traffic;
+        t.traffic.fit(&self.roads);
         (t.traffic.length, t.traffic.tick) = now;
         let zone = |n: &String| t.list.zones.iter().position(|z| z.0 == *n).map_or(0, |z| z as u8 + 1);
         let zones: Vec<u8> = std::iter::once(0).chain(self.zone_names.iter().map(zone)).collect();
