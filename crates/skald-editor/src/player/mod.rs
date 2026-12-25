@@ -104,11 +104,12 @@ fn read(cx: &mut Cx) -> (Settings, String) {
     if let Some((_, s, bad)) = cx.ed.player.read.as_ref().filter(|s| s.0 == r) {
         return (s.clone(), bad.clone());
     }
+    let packs = cx.live.as_ref().map(|l| l.a.packs.clone()).unwrap_or_default();
     let p = &mut cx.ed.docs.p;
     let mut text = |f: &str| p.open(f).ok().and_then(|_| p.text(f)).unwrap_or_default();
     let (keys, options) = (text(keys::FILE), text(options::FILE));
     let old = cx.ed.player.read.take().map(|r| r.1);
-    let (s, bad) = match Settings::of_text(&keys, &options) {
+    let (s, bad) = match Settings::with_packages(&packs, &keys, &options) {
         Ok(s) => (s, String::new()),
         // Ein halb fertiger Eintrag soll sich hier auch wieder richten lassen
         Err(e) => (old.unwrap_or_else(Settings::builtin), format!("{e:#}")),

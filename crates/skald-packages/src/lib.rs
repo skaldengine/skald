@@ -6,6 +6,7 @@ pub mod contents;
 pub mod docs;
 pub mod folders;
 pub mod index;
+mod layers;
 pub mod lock;
 pub mod manifest;
 pub mod source;

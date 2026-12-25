@@ -77,6 +77,10 @@ pub fn sources(a: &Assets) -> Result<Vec<Source>> {
     for (k, t) in a.texts.base() {
         put(k.clone(), "text".into(), t.clone());
     }
+    let tables = a.texts.languages.iter().map(|l| table(a, l)).collect::<Result<Vec<_>>>()?;
+    for (k, t) in a.texts.brought().iter().filter(|(k, _)| tables.iter().any(|t| t.contains_key(*k))) {
+        put(k.clone(), "text".into(), t.clone());
+    }
     for (key, note, text) in a.kit.desc.loading.texts() {
         put(key, note, text);
     }
