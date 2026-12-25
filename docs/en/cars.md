@@ -451,6 +451,8 @@ nil if the thing is not a car. Inputs stay until they are changed.
 
 `on("crash", function(e) … end)` reports collisions: `e.who`, `e.with`, `e.speed`, `e.pos`, `e.normal`. `on("part", …)` reports a part that came off: `e.who`, `e.name`, `e.thing`.
 
+A car that has stood still for a second without a driver and without gas rests and costs next to nothing, so a full car park is cheap. It wakes up as soon as somebody touches a pedal or something pushes it, and about twice a second it looks whether the ground is still there.
+
 ## Getting in
 
 A character can sit in anything that moves: a car, a boat, a cart, a lift. It climbs in from where it stands, sits down and goes along with every movement of the thing.

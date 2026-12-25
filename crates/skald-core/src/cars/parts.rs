@@ -37,9 +37,12 @@ impl Part {
         if self.hold == Hold::Off {
             return;
         }
+        let (at, turn) = self.at(pos, rot);
+        if w.stands(self.thing, at, turn, seen) {
+            return;
+        }
         if let Some(e) = w.get_mut(self.thing) {
-            (e.pos, e.rot) = self.at(pos, rot);
-            e.visible = seen;
+            (e.pos, e.rot, e.visible) = (at, turn, seen);
         }
     }
     /// Stoß von `speed` m/s auf seiner Seite. true: gerade abgegangen
