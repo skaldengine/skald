@@ -1,8 +1,9 @@
 bar "Files"
-  button "Scroll tabs right"
   button "Files" on
   button "Close"
   button "Console"
+  button "Close"
+  button "Animation"
   button "Close"
   button "Find"
   button "Close"
@@ -10,20 +11,6 @@ bar "Files"
   button "Close"
   button "Story"
   button "Close"
-  button "Scripts"
-  button "Close"
-  button "Sound"
-  button "Close"
-  button "Keys and options"
-  button "Close"
-  button "Tests"
-  button "Close"
-  button "Profiler"
-  button "Close"
-  button "Shaders"
-  button "Close" hidden
-  button "Movement" hidden
-  button "Animation" hidden
 panel "Files"
   section "Kinds" closed
   section "Folders" open
