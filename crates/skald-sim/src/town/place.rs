@@ -1,4 +1,3 @@
-//! Bauen und abreißen: Passt es hier, was kostet es, und was geschieht mit allen, die es betrifft?
 use super::{
     travel::{ahead, yaw},
     *,
@@ -10,27 +9,22 @@ use crate::{
     table::HEADING,
 };
 
-/// Abstand zwischen Straßenrand und Haus
 pub(super) const FRONT: f32 = 1.0;
 
-/// Antwort auf die Frage, ob etwas hierher passt
 #[derive(Clone, Debug, Default)]
 pub struct Fit {
     pub kind: usize,
-    /// Leer = ja
     pub why: String,
     pub at: Vec2,
     pub yaw: f32,
     pub money: f32,
     pub spot: Option<Spot>,
-    /// Der Platz ist gut, nur Geld oder Waren fehlen
     pub dear: bool,
 }
 impl Fit {
     pub fn ok(&self) -> bool {
         self.why.is_empty()
     }
-    /// Für alles, was die Stadt nicht bezahlt
     pub(super) fn free(mut self) -> Self {
         if std::mem::take(&mut self.dear) {
             self.why.clear();
@@ -38,7 +32,6 @@ impl Fit {
         self
     }
 }
-/// Rechteck mit Drehung
 #[derive(Clone, Copy, Debug)]
 pub struct Plan {
     pub at: Vec2,
@@ -61,14 +54,12 @@ impl Plan {
         let d = p - self.at;
         (Vec2::new(d.dot(self.right), d.dot(self.up())).abs() - self.half).max(Vec2::ZERO).length()
     }
-    /// Abstand zum Rand, innen negativ
     pub fn edge(&self, p: Vec2) -> f32 {
         let d = p - self.at;
         let d = Vec2::new(d.dot(self.right), d.dot(self.up())).abs() - self.half;
         d.max(Vec2::ZERO).length() + d.max_element().min(0.0)
     }
     pub fn hits(&self, o: &Self) -> bool {
-        // Ein Stück dürfen sie sich teilen: Häuser stehen Wand an Wand, in einer Kurve rücken sie hinten zusammen
         let d = o.at - self.at;
         [self.right, self.up(), o.right, o.up()].iter().all(|a| {
             let wide = |p: &Self| p.half.x * p.right.dot(*a).abs() + p.half.y * p.up().dot(*a).abs();
@@ -80,9 +71,6 @@ impl Town {
     pub fn plan_of(&self, s: &Stage, h: usize) -> Plan {
         Plan::new(self.at(s, HOUSES, h), self.works(s, h).size(), s.tables[HOUSES].f(HEADING)[h])
     }
-    /// Passt dieses Haus hierher? Liegt eine Straße in der Nähe, rückt es an ihren Rand. Steht es dort schon, bleibt
-    /// es: An einer Kreuzung rückte es sonst beim zweiten Fragen zur anderen hinüber, und was eben noch passte, passte
-    /// nicht mehr
     pub fn fits(&self, s: &Stage, kind: usize, at: Vec2, turn: f32) -> Fit {
         let front = FRONT + self.list.works[kind].size().y * 0.5;
         let stands = |seg: u32| {
@@ -97,7 +85,6 @@ impl Town {
         let Some((_, spot, yaw)) = all.min_by(|a, b| a.0.total_cmp(&b.0)) else { return self.moved(s, kind, at, turn) };
         self.judge(s, Fit { kind, at, yaw, spot: Some(spot), ..Fit::default() })
     }
-    /// Erst die Straße, dann der Platz, dann das Geld
     fn judge(&self, s: &Stage, mut f: Fit) -> Fit {
         let w = &self.list.works[f.kind];
         let lost = (f.spot.is_none() && !w.desc.far).then(|| format!("a {} needs a street", w.name));
@@ -108,7 +95,6 @@ impl Town {
         f.why = no.or(poor).unwrap_or_default();
         f
     }
-    /// Wie [`Town::fits`], immer an den Rand der nächsten Straße
     pub(crate) fn moved(&self, s: &Stage, kind: usize, at: Vec2, turn: f32) -> Fit {
         let size = self.list.works[kind].size();
         let mut f = Fit { kind, at, yaw: turn, ..Fit::default() };
@@ -120,7 +106,6 @@ impl Town {
         }
         self.judge(s, f)
     }
-    /// Genau hier, ohne zu rücken: für Pläne. Die Straße, zu der man hinausgeht, darf weiter weg sein
     pub fn placed(&self, s: &Stage, kind: usize, at: Vec2, yaw: f32) -> Fit {
         let reach = self.list.works[kind].size().y * 0.5 + 40.0;
         let spot = self.roads.nearest(at, reach).map(|h| h.spot);
@@ -154,7 +139,6 @@ impl Town {
                 hit = Some(h as usize);
             }
         });
-        // Was in diesem Schritt gebaut wurde, steht noch nicht in den Gruppen
         let new = || self.fresh_built.iter().map(|h| *h as usize);
         let hit = hit.or_else(|| new().find(|h| s.tables[HOUSES].is_live(*h) && p.hits(&self.plan_of(s, *h))));
         if let Some(h) = hit {
@@ -177,14 +161,12 @@ impl Town {
         }
         w.cost.iter().find_map(|(g, n)| self.too_few(s, *g, *n))
     }
-    /// Liegt von dieser Ware nicht genug in den Lagern?
     pub(super) fn too_few(&self, s: &Stage, g: usize, n: f32) -> Option<String> {
         let t = &s.tables[HOUSES];
         let free = |h: usize| (t.f(self.list.stock(g))[h] - t.f(self.list.held(g))[h]).max(0.0);
         let have: f32 = t.each().filter(|h| self.works(s, *h).desc.homes == 0).map(free).sum();
         (have < n).then(|| format!("needs {n:.0} {}, there are {have:.0}", self.list.goods[g]))
     }
-    /// Hinstellen, ohne zu fragen und ohne zu bezahlen
     pub(crate) fn put_up(&mut self, s: &mut Stage, f: &Fit) -> Option<usize> {
         let id = s.tables[HOUSES].spawn()?;
         let (h, w) = (id.row(), self.list.works[f.kind].clone());
@@ -219,7 +201,6 @@ impl Town {
         self.changed += 1;
         Some(h)
     }
-    /// Kosten bezahlen: Geld und Waren aus den Lagern der Stadt. `k` = -1 gibt es zurück
     pub(crate) fn bill(&mut self, s: &mut Stage, kind: usize, k: f32) {
         let w = self.list.works[kind].clone();
         let money = w.desc.cost.money() * k;
@@ -234,7 +215,6 @@ impl Town {
                     continue;
                 }
                 let t = &mut s.tables[HOUSES];
-                // Zurückgegebenes nimmt der erste, der so etwas lagert
                 let take = if left > 0.0 { left.min((t.f(stock)[h] - t.f(held)[h]).max(0.0)) } else { left };
                 t.f_mut(stock)[h] += -take;
                 left -= take;
@@ -242,7 +222,6 @@ impl Town {
             self.books.built[g] += (n * k - left) as f64;
         }
     }
-    /// Ein Haus verschwindet mit allem, was daran hängt
     pub fn take_down(&mut self, s: &mut Stage, h: usize) {
         let spot = self.spot(s, h);
         for r in self.staff[h].clone() {
@@ -263,7 +242,6 @@ impl Town {
             self.call_off(s, c as usize);
         }
         for r in inside {
-            // Hinaus auf die Straße und nach Hause
             let r = r as usize;
             s.tables[PEOPLE].u_mut(PLACE)[r] = 0;
             s.tables[PEOPLE].u_mut(CAME)[r] = 0;

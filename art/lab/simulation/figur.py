@@ -1,14 +1,10 @@
-"""Ein Mensch in einer Pose: Schläuche um Gelenke, Kleider, Hut, Last. Was darüber kommt, steht in kleider.py."""
-
 import numpy as np
 import kleider
 
-VORN = (35, 145)  # Winkel der Schürze
+VORN = (35, 145)
 
 
 def schlauch(f, mat, punkte, radien, seiten=8, quer=None, zu=(True, True), bogen=(0, 360), falten=None, **kw):
-    """Schlauch durch die Punkte. radien: Zahl oder (breit, tief), quer: Richtung der Breite, bogen: nur ein Teil.
-    falten: (Zahl ringsum, Tiefe je Punkt als Anteil). Dann braucht jede Falte vier Seiten, sonst sieht man sie nicht"""
     p = np.asarray(punkte, float)
     r = np.array([(q, q) if np.isscalar(q) else q for q in radien], float)
     quer = np.array([1.0, 0, 0] if quer is None else quer)
@@ -17,7 +13,6 @@ def schlauch(f, mat, punkte, radien, seiten=8, quer=None, zu=(True, True), bogen
     if falten:
         seiten = max(seiten, round(4 * falten[0] * (bogen[1] - bogen[0]) / 360))
         w = np.radians(np.linspace(*bogen, seiten + 1))
-        # Innen eine scharfe Kehle, außen rund, und nicht jede gleich tief
         welle = np.abs(np.cos(falten[0] * w / 2)) * (0.8 + 0.2 * np.sin(3 * w + 1))
     tiefe = np.zeros(len(p)) if falten is None else np.asarray(falten[1], float)
     pos, n = [], len(p)
@@ -53,7 +48,6 @@ def schlauch(f, mat, punkte, radien, seiten=8, quer=None, zu=(True, True), bogen
 
 
 def dreh_x(v, grad):
-    """Nach vorn drehen: vorn ist −z"""
     a = np.radians(grad)
     x, y, z = v
     return np.array([x, y * np.cos(a) - z * np.sin(a), y * np.sin(a) + z * np.cos(a)])
@@ -64,8 +58,6 @@ STEHEN = 4
 
 
 class Pose:
-    """Gelenke einer Figur von 1,72 m. phase 0..1 im Schritt, None = steht"""
-
     def __init__(s, phase=None, traegt=False, steht=0.0):
         geht = phase is not None
         w = 2 * np.pi * (phase or 0)
@@ -104,10 +96,8 @@ class Pose:
 
 
 def figur(f, p, art, farbe, zweit, hut, traegt=False, dazu=(), bau=(1.0, 1.0)):
-    """art: mann, frau, kind. dazu: Stücke aus kleider.py. bau: Breite und Tiefe des Rumpfs"""
     h = p.huefte
     dick = lambda rad: [(a * bau[0], b * bau[1]) for a, b in rad]
-    # Beine
     for b in p.bein:
         hu, kn, kno, ze, ha = b
         if art != "frau":
@@ -121,14 +111,11 @@ def figur(f, p, art, farbe, zweit, hut, traegt=False, dazu=(), bau=(1.0, 1.0)):
             [(0.042, 0.04), (0.048, 0.042), (0.04, 0.025)],
             6,
         )
-    # Rumpf
     voll = 1.06 if art == "frau" else 1.0
     schlauch(f, farbe, [h - [0, 0.06, 0], h + [0, 0.05, 0], p.taille, p.brust, p.brust * 0.35 + p.hals * 0.65, p.hals],
              dick([(0.155, 0.115), (0.16, 0.12), (0.135 * voll, 0.105), (0.175, 0.125), (0.15, 0.1), (0.055, 0.055)]),
              falten=(6, [0, 0, 0.05, 0.02, 0, 0]))
-    # Am Hals sieht das Hemd hervor
     schlauch(f, "leinen", [p.hals - [0, 0.025, 0], p.hals + [0, 0.02, 0.004]], [0.068, 0.06], 9, zu=(False, True))
-    # Rock oder Kittel folgt den Beinen
     knie = [b[1] for b in p.bein]
     fuss = [b[2] for b in p.bein]
     if art == "frau":
@@ -141,7 +128,6 @@ def figur(f, p, art, farbe, zweit, hut, traegt=False, dazu=(), bau=(1.0, 1.0)):
         saum = [unten - [0, 0.004, 0]] + reihe[::-1]
         innen = [tuple(0.93 * q for q in rad[-1])] + rad[::-1]
         schlauch(f, farbe, saum, innen, zu=(False, False), var=0.45, falten=(9, [0.13, 0.13, 0.12, 0.09, 0.05, 0.015]))
-        # Schürze
         weit = [(r[0] + 0.014, r[1] + 0.014) for r in rad]
         if "schuerze" in dazu:
             schlauch(f, zweit, reihe[3::-1], weit[3::-1], zu=(False, False), bogen=VORN, var=0.6,
@@ -161,20 +147,17 @@ def figur(f, p, art, farbe, zweit, hut, traegt=False, dazu=(), bau=(1.0, 1.0)):
             falten=(8, [0.13, 0.13, 0.09, 0.02]),
         )
         kleider.guertel(f, p, dick([(0.156, 0.126)])[0], "tasche" in dazu)
-    # Arme
     for sch, el, ha in p.arm:
         schlauch(
             f,
             farbe,
             [sch + (p.hals - sch) * 0.25, sch, (sch + el) / 2, el * 0.85 + sch * 0.15, el, el * 0.8 + ha * 0.2,
              el * 0.35 + ha * 0.65],
-            # In der Armbeuge staucht sich der Stoff
             [0.06, 0.066, 0.056, 0.058, 0.047, 0.055, 0.058 if art == "frau" else 0.047],
             8,
         )
         schlauch(f, "leinen", [el * 0.38 + ha * 0.62, el * 0.25 + ha * 0.75], [0.044, 0.04], 7, zu=(False, True))
         schlauch(f, "haut", [el * 0.35 + ha * 0.65, ha, ha + (ha - el) * 0.3], [0.03, 0.034, 0.018], 6)
-    # Kopf
     d = p.kopf
     schlauch(f, "haut", [p.hals - [0, 0.03, 0], d - [0, 0.07, 0]], [0.052, 0.05], 7)
     ring = [(-0.115, 0.03), (-0.09, 0.062), (-0.02, 0.083), (0.05, 0.084), (0.1, 0.06), (0.125, 0.02)]
@@ -200,7 +183,6 @@ def figur(f, p, art, farbe, zweit, hut, traegt=False, dazu=(), bau=(1.0, 1.0)):
 
 
 def haar(f, d, hut, art):
-    """Haube, Hut, Kapuze oder Haar"""
     if hut == "stroh":
         ring = [(0.02, 0.24), (0.045, 0.235), (0.06, 0.1), (0.15, 0.085), (0.165, 0.03)]
         schlauch(f, "stroh", [d + [0, y, 0.01] for y, _ in ring], [r for _, r in ring], 11)

@@ -1,4 +1,3 @@
-//! Ringspeicher, aus dem man beliebig weit zurück lesen kann.
 use super::hermite;
 
 pub struct Delay {
@@ -6,7 +5,6 @@ pub struct Delay {
     at: usize,
 }
 impl Delay {
-    /// Platz für mindestens `n` Abtastungen
     pub fn new(n: usize) -> Self {
         Self { buf: vec![0.0; (n + 4).next_power_of_two()], at: 0 }
     }
@@ -15,12 +13,10 @@ impl Delay {
         self.at = (self.at + 1) & (self.buf.len() - 1);
         self.buf[self.at] = x;
     }
-    /// Was vor `d` Abtastungen kam, 0 = das Letzte
     #[inline]
     pub fn get(&self, d: usize) -> f32 {
         self.buf[self.at.wrapping_sub(d) & (self.buf.len() - 1)]
     }
-    /// Zwischen zwei Abtastungen, `d` mindestens 1
     #[inline]
     pub fn between(&self, d: f32) -> f32 {
         let i = d as usize;

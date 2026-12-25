@@ -1,5 +1,3 @@
-"""Wolle, Leinen, Steppstoff, Schnur und Haar"""
-
 import numpy as np
 
 from sdf import F
@@ -7,7 +5,6 @@ from textures import Tile, lerp, rng01, save, st
 
 
 def stoff(name, seed, dunkel, hell, nx, size, koeper=False, tiefe=0.0011, noppen=0.5, rauh=0.90):
-    """Gewebe: Leinwand oder Köper mit ungleichen, gedrehten Fäden, Noppen, Pillingflusen"""
     T = Tile(2048, seed)
     r = np.random.RandomState(seed)
     wx, wy = T.fbm(14, 4, 0.55, 1) * 0.45, T.fbm(14, 4, 0.55, 2) * 0.45
@@ -54,7 +51,6 @@ def h_steppe():
 
 
 def h_schnur():
-    """Gedrehte Seidenschnur: u rundherum (0..1), v längs"""
     T = Tile(1024, 111)
     s = (T.u * 3 + T.v * 8) % 1
     st_ = np.sqrt(np.clip(1 - ((s - 0.5) * 2.05) ** 2, 0, 1))
@@ -68,7 +64,6 @@ def h_schnur():
 
 
 def h_haar():
-    """Haarbüschel, Strähnen entlang v"""
     T = Tile(1024, 112)
     a = T.fbm((90, 5), 4, 0.62, 1, "ridge")
     b = T.fbm((210, 8), 3, 0.6, 2)

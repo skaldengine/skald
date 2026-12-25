@@ -1,18 +1,12 @@
-//! Einen Effekt abwandeln: andere Farbe, größer, kräftiger, ein anderer aus derselben Familie. Geändert werden nur
-//! Zahlen im Text, Reihenfolge und Kommentare bleiben. So entsteht aus einem Stück vom Lager ein eigenes.
 use anyhow::{Context, Result, anyhow, ensure};
 use skald_core::effects::{EffectDesc, EmitterDesc, LookName};
 use toml_edit::{DocumentMut, Item, Table, Value};
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Restyle {
-    /// Neue Farbe für alles, was leuchtet. Rauch, Staub und Steine behalten ihre
     pub color: Option<[f32; 3]>,
-    /// Faktor für alle Maße. Tempo wächst mit der Wurzel, wie bei `scale` von `fx:play`
     pub size: f32,
-    /// Faktor für Anzahl, Helligkeit und Druck
     pub power: f32,
-    /// Andere Zahl, anderes Stück. 0 = wie die Vorlage
     pub seed: u32,
 }
 impl Default for Restyle {
@@ -21,7 +15,6 @@ impl Default for Restyle {
     }
 }
 
-/// Zwei bis vier Stellen genügen, sonst steht 0.30000001192 in der Datei
 fn tidy(v: f64) -> f64 {
     if v == 0.0 || !v.is_finite() {
         return 0.0;
@@ -29,7 +22,6 @@ fn tidy(v: f64) -> f64 {
     let k = 10f64.powi(2 - v.abs().log10().floor() as i32);
     (v * k).round() / k
 }
-/// `f` auf jede Zahl des Werts anwenden, bei einer Liste mit ihrer Stelle
 fn each(v: &mut Value, at: usize, f: &mut dyn FnMut(usize, f64) -> f64) {
     let old = match v {
         Value::Integer(i) => *i.value() as f64,
@@ -46,7 +38,6 @@ fn each(v: &mut Value, at: usize, f: &mut dyn FnMut(usize, f64) -> f64) {
     *v = if new.fract() == 0.0 && new.abs() < 1e9 { Value::from(new as i64) } else { Value::from(new) };
     *v.decor_mut() = decor;
 }
-/// Eine Tabelle, ob sie nun `[light]` heißt oder `light = { … }`
 fn change(t: Option<&mut Item>, keys: &[&str], f: &mut dyn FnMut(usize, f64) -> f64) {
     let Some(t) = t.and_then(Item::as_table_like_mut) else { return };
     for k in keys {
@@ -61,7 +52,6 @@ fn times(t: Option<&mut Item>, keys: &[&str], by: f64) {
     }
 }
 
-/// Der Text mit den neuen Zahlen. Er bleibt ein gültiger Effekt, wenn er vorher einer war
 pub fn restyle(text: &str, r: &Restyle) -> Result<String> {
     ensure!((0.1..=20.0).contains(&r.size), "the size is a factor from 0.1 to 20, it is {}", r.size);
     ensure!((0.1..=5.0).contains(&r.power), "the power is a factor from 0.1 to 5, it is {}", r.power);
@@ -82,7 +72,6 @@ pub fn restyle(text: &str, r: &Restyle) -> Result<String> {
 fn emitters(doc: &mut DocumentMut) -> impl Iterator<Item = &mut Table> {
     doc.get_mut("emitter").and_then(Item::as_array_of_tables_mut).into_iter().flat_map(|a| a.iter_mut())
 }
-/// Schlüssel einer Quelle, deren Tabelle selbst kein `Item` ist
 fn turn(t: &mut Table, keys: &[&str], f: &mut dyn FnMut(usize, f64) -> f64) {
     for k in keys {
         if let Some(v) = t.get_mut(k).and_then(Item::as_value_mut) {
@@ -120,7 +109,6 @@ fn strengthen(doc: &mut DocumentMut, desc: &EffectDesc, p: f64) {
         return;
     }
     for (t, e) in emitters(doc).zip(&desc.emitter) {
-        // Ein einzelner Blitz bleibt einer, er wird nur heller
         if e.burst > 2 {
             turn(t, &["burst"], &mut |_, v| (v * p).round().max(1.0));
         }
@@ -134,7 +122,6 @@ fn strengthen(doc: &mut DocumentMut, desc: &EffectDesc, p: f64) {
     times(doc.get_mut("flow"), &["fuel", "smoke"], p.sqrt());
 }
 
-/// Zufall zu einem Schlüssel einer Quelle, -1 bis 1: Mit derselben Zahl kommt immer dasselbe heraus
 fn luck(seed: u32, nr: usize, key: &str) -> f64 {
     let start = (seed as u64) << 32 | nr as u64;
     let mut h = key.bytes().fold(start ^ 0x9e37_79b9_7f4a_7c15, |h, b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3));
@@ -142,7 +129,6 @@ fn luck(seed: u32, nr: usize, key: &str) -> f64 {
     h = (h ^ h >> 27).wrapping_mul(0x94d0_49bb_1331_11eb);
     (h >> 40) as f64 / (1u64 << 23) as f64 - 1.0
 }
-/// Wie stark jeder Schlüssel schwanken darf. Wann etwas geschieht, bleibt: Danach richtet sich der Kampf
 const LOOSE: [(&str, f64); 10] = [
     ("life", 0.15),
     ("size", 0.18),
@@ -156,7 +142,6 @@ const LOOSE: [(&str, f64); 10] = [
     ("drag", 0.15),
 ];
 fn vary(doc: &mut DocumentMut, desc: &EffectDesc, seed: u32) {
-    // Ein Hauch anderer Farbe, für alle Teile derselbe
     let hue: [f64; 3] = std::array::from_fn(|i| 1.0 + 0.10 * luck(seed, i, "hue"));
     for (nr, (t, e)) in emitters(doc).zip(&desc.emitter).enumerate() {
         for (key, by) in LOOSE {
@@ -173,16 +158,12 @@ fn vary(doc: &mut DocumentMut, desc: &EffectDesc, seed: u32) {
     }
 }
 
-/// Wie bunt eine Farbe ist, 0 = grau
 fn vivid(c: &[f32]) -> f32 {
     let (top, low) = (c.iter().copied().fold(0.0, f32::max), c.iter().copied().fold(f32::MAX, f32::min));
     if top > 0.0 { 1.0 - low.max(0.0) / top } else { 0.0 }
 }
-/// Darunter gilt eine Farbe als weiß
 const PALE: f32 = 0.35;
 
-/// Alles, was leuchtet, bekommt die neue Farbe mit seiner alten Helligkeit. Weiße Kerne bleiben weiß, außer das ganze
-/// Stück ist es, wie die Spur einer Klinge
 fn dye(doc: &mut DocumentMut, desc: &EffectDesc, to: [f32; 3]) -> Result<()> {
     let top = to.iter().copied().fold(0.0, f32::max);
     ensure!(top > 0.0 && to.iter().all(|v| (0.0..=1e4).contains(v)), "the color needs three numbers, one above 0");
@@ -198,7 +179,6 @@ fn dye(doc: &mut DocumentMut, desc: &EffectDesc, to: [f32; 3]) -> Result<()> {
         let k = if all { 0.9 } else { (vivid(&c.map(|v| v as f32)) as f64 * 1.25).min(1.0) };
         std::array::from_fn::<f64, 3, _>(|i| m * (1.0 - k + k * to[i]))
     };
-    // Was niemand schrieb, stünde sonst in der alten Farbe da
     let written = |c: &[f32]| toml_edit::value(c.iter().map(|v| tidy(*v as f64)).collect::<toml_edit::Array>());
     for (t, e) in emitters(doc).zip(&desc.emitter).filter(|(_, e)| shines(e)) {
         if !t.contains_key("color") {
@@ -209,7 +189,6 @@ fn dye(doc: &mut DocumentMut, desc: &EffectDesc, to: [f32; 3]) -> Result<()> {
         if first {
             three(t.get_mut("color"), 0, &|c| mixed(c, pale));
         }
-        // Ist die Farbe selbst gefärbt, sagt der Verlauf nur noch, wie hell sie ist
         let gray = |c: [f64; 3]| {
             let (m, k) = (c[0].max(c[1]).max(c[2]), vivid(&c.map(|v| v as f32)) as f64);
             c.map(|v| v + (m - v) * k)
@@ -240,7 +219,6 @@ fn three(v: Option<&mut Item>, from: usize, f: &dyn Fn([f64; 3]) -> [f64; 3]) {
         paint(v, from, f);
     }
 }
-/// Drei Zahlen einer Liste ab der Stelle `from` zusammen ändern
 fn paint(v: &mut Value, from: usize, f: &dyn Fn([f64; 3]) -> [f64; 3]) {
     let mut old = vec![];
     each(v, 0, &mut |_, x| {
@@ -267,7 +245,6 @@ mod tests {
             let new = restyle(t, &r).unwrap_or_else(|e| panic!("{n}: {e:#}"));
             assert_eq!(new, restyle(t, &r).unwrap(), "{n}: the same number gives the same effect");
             assert_eq!(read(&new).emitter.len(), read(t).emitter.len());
-            // Auf Windows kann Git die Dateien mit \r\n auschecken, geschrieben wird immer \n
             assert_eq!(restyle(t, &Restyle::default()).unwrap(), t.replace("\r\n", "\n"), "{n}");
         }
     }
@@ -279,7 +256,6 @@ mod tests {
         assert!(new.starts_with("# A test\n") && new.contains("# keeps"), "{new}");
         assert!(d.emitter[0].color[2] == 16.0 && d.emitter[0].color[0] < 1.0, "{new}");
         assert_eq!(d.emitter[1].color, [0.4, 0.3, 0.2, 0.2]);
-        // Eine weiße Klinge wird als Ganzes rot
         let new = restyle(
             "[[emitter]]\nlook = 'arc'\ncolor = [7, 8, 10, 1]",
             &Restyle { color: Some([1.0, 0.0, 0.0]), ..Default::default() },

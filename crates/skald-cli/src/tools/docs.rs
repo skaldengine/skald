@@ -1,10 +1,8 @@
-//! Die eingebaute Anleitung: Themen ausgeben und durchsuchen. Neue Seiten kommen in `DOCS`.
 use crate::commands::{COMMANDS, help};
 use anyhow::{Result, bail, ensure};
 use skald_packages::docs::Page;
 
 macro_rules! pages { ($($n:literal),*) => { &[$(($n, include_str!(concat!("../../../../docs/en/", $n, ".md")))),*] } }
-/// Die englische Anleitung aus `docs/en`, fest eingebaut
 pub const DOCS: &[(&str, &str)] = pages!(
     "getting-started",
     "first-place",
@@ -87,7 +85,6 @@ pub const DOCS: &[(&str, &str)] = pages!(
     "architecture",
     "limitations"
 );
-/// Kurze und frühere Namen
 const ALIAS: &[(&str, &str)] = &[
     ("particles", "effects"),
     ("inventory", "quests"),
@@ -159,7 +156,6 @@ fn topics(own: &[Page]) -> String {
         "commands"
     )
 }
-/// Ein Thema ausgeben oder, wenn es keins ist, alle Zeilen mit diesen Wörtern
 pub fn docs(topic: Option<&str>, own: &[Page]) -> Result<String> {
     let t = topic.unwrap_or("getting-started").trim().to_lowercase();
     let name = ALIAS.iter().find(|a| a.0 == t).map_or(t.as_str(), |a| a.1);
@@ -200,7 +196,6 @@ fn brought<'a>(t: &str, own: &'a [Page]) -> Result<Option<&'a Page>> {
     }
     Ok(same.first().copied())
 }
-/// Alle Zeilen, in denen jedes der Wörter vorkommt, nach Seite und Abschnitt
 fn search(t: &str, own: &[Page]) -> Result<String> {
     let words: Vec<&str> = t.split_whitespace().collect();
     let (mut out, mut n) = (String::new(), 0);

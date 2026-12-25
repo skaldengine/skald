@@ -1,4 +1,3 @@
-//! Prüfsummen: Rechnen wirklich alle dasselbe? Und wenn nicht, was ist zuerst verschieden?
 use super::super::{Net, stage::Stage};
 use crate::world::World;
 use skald_net::{
@@ -7,16 +6,13 @@ use skald_net::{
     share::Value,
 };
 
-/// Ein Wert eines geteilten Dings als Bits. `ent` 0: die gemeinsamen Werte
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Fact {
     pub ent: u32,
     pub what: u8,
     pub bits: u32,
 }
-/// Vor den eigenen Feldern
 const PARTS: [&str; 10] = ["pos.x", "pos.y", "pos.z", "rot.x", "rot.y", "rot.z", "rot.w", "vel.x", "vel.y", "vel.z"];
-/// Mehr davon verschickt niemand
 const MOST: u32 = 1 << 16;
 
 fn bits(v: &Value) -> u32 {
@@ -61,7 +57,6 @@ pub fn read(r: &mut Reader) -> Got<Vec<Fact>> {
     (0..n).map(|_| Ok(Fact { ent: r.small()?, what: r.get(8)? as u8, bits: r.get(32)? })).collect()
 }
 impl Net {
-    /// Ein Satz über den ersten Unterschied
     pub(super) fn differs(&self, w: &World, mine: &[Fact], theirs: &[Fact]) -> String {
         let k = mine.iter().zip(theirs).position(|(a, b)| a != b).unwrap_or(mine.len().min(theirs.len()));
         let name = |f: &Fact| {

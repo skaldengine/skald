@@ -1,5 +1,3 @@
-//! Warum die laufende Figur in diesem Zustand ist: was sie hineinbrachte, was sie spielt, worauf sie wartet und wo sie
-//! vorher war. Dieselbe Auskunft gibt `skald anim explain`.
 use super::read::ANY;
 use crate::{
     graph::Graph,
@@ -8,17 +6,14 @@ use crate::{
 use egui::{Color32, FontId, RichText, Ui, text::LayoutJob, text::TextFormat};
 use serde_json::Value;
 
-/// So viele Wechsel bleiben stehen
 const KEPT: usize = 8;
 
 #[derive(Clone, Debug, PartialEq)]
 struct Step {
     state: String,
     because: String,
-    /// Sekunden darin
     lasted: f64,
 }
-/// Letzte Auskunft und die Wechsel davor
 #[derive(Default)]
 pub struct Log {
     who: String,
@@ -27,7 +22,6 @@ pub struct Log {
     asked: f64,
 }
 impl Log {
-    /// Ist die Auskunft zu alt? Sie kostet mehr als ein Blick auf den Zustand, zehnmal in der Sekunde genügt
     pub fn stale(&self, who: &str, state: &str, now: f64) -> bool {
         let same = self.who == who && self.steps.last().is_some_and(|s| s.state == state);
         !same || (now - self.asked).abs() > 0.1
@@ -38,7 +32,6 @@ impl Log {
         }
         let (state, since) = (text(&why["state"]), why["since"].as_f64().unwrap_or(0.0));
         match self.steps.last_mut() {
-            // Wer in denselben Zustand zurückkehrt, dem läuft die Zeit darin von vorn
             Some(s) if s.state == state && since >= s.lasted => s.lasted = since,
             _ => {
                 let because = text(&why["because"]).to_string();
@@ -50,7 +43,6 @@ impl Log {
         }
         (self.why, self.asked) = (why, now);
     }
-    /// Der Weg, auf dem sie hierher kam
     pub fn edge(&self, g: &Graph) -> Option<usize> {
         let s = self.steps.last()?;
         let (from, when) = way(&s.because);
@@ -59,7 +51,6 @@ impl Log {
         g.edges.iter().position(|e| (e.from, e.to) == (a, b) && e.row.is_some_and(said))
     }
 }
-/// `guard and speed > 1 (from free)`: woher und warum. Ohne Klammer gilt der Weg aus jedem Zustand
 fn way(because: &str) -> (&str, &str) {
     let own = because.strip_suffix(')').and_then(|b| b.rsplit_once(" (from "));
     own.map_or((ANY, because), |(when, from)| (from, when))
@@ -68,7 +59,6 @@ fn text(v: &Value) -> &str {
     v.as_str().unwrap_or_default()
 }
 
-/// Rückgabe: Zustand, den jemand angeklickt hat
 pub fn show(ui: &mut Ui, log: &Log) -> Option<String> {
     let j = &log.why;
     let title = format!("{} is in {}", log.who, text(&j["state"]));
@@ -124,7 +114,6 @@ pub fn show(ui: &mut Ui, log: &Log) -> Option<String> {
     ui.add_space(8.0);
     go
 }
-/// Was der Zustand abspielt, je nach Art
 fn plays(from: &Value) -> Vec<(&'static str, String)> {
     let mut out = vec![];
     if let Some(m) = from["motion"].as_str() {
@@ -149,7 +138,6 @@ fn line(ui: &mut Ui, name: &str, t: &str, ink: Color32) {
         ui.label(RichText::new(t).size(12.0).color(ink));
     });
 }
-/// Die Bedingung, rot, was ihr noch fehlt
 fn terms(when: &str, missing: &[&str]) -> LayoutJob {
     let mut out = LayoutJob::default();
     let mut put = |t: &str, ink: Color32| {

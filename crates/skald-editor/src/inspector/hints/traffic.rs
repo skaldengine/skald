@@ -1,4 +1,3 @@
-//! Aussehen der Schlüssel aus `docs/en/traffic.md`.
 use super::Hint::{self, *};
 use crate::asset::AssetKind;
 

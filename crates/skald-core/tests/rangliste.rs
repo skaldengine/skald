@@ -1,4 +1,3 @@
-//! `skald/match/ranks`: Wertung über Partien hinweg, mit einem Spiel aus reinen Zahlen
 mod hilfe;
 
 use hilfe::{game, run};

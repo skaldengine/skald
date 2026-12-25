@@ -1,9 +1,7 @@
-//! Zahlen als Tabelle: eine Spalte je Reihe, höchstens so viele Zeilen, wie man lesen mag.
 use anyhow::{Result, ensure};
 use skald_sim::Sim;
 use std::fmt::Write;
 
-/// Reihen, die genannt sind. `price.*` steht für alle mit diesem Anfang. Ohne Angabe: was am meisten sagt
 pub fn columns(s: &Sim, show: &[String]) -> Result<Vec<String>> {
     let all: Vec<&String> = s.series.names().collect();
     if show.is_empty() {
@@ -35,7 +33,6 @@ pub fn number(v: f32) -> String {
         _ => format!("{v:.2}"),
     }
 }
-/// Erste Spalte: Tag
 pub fn table(s: &Sim, cols: &[String], rows: usize) -> String {
     let n = s.series.len;
     let step = n.saturating_sub(1).max(1) as f32 / rows.min(n).saturating_sub(1).max(1) as f32;
@@ -48,7 +45,6 @@ pub fn table(s: &Sim, cols: &[String], rows: usize) -> String {
     }
     grid(&lines)
 }
-/// Rechtsbündig, so breit wie nötig
 pub fn grid(lines: &[Vec<String>]) -> String {
     let n = lines.iter().map(Vec::len).max().unwrap_or(0);
     let wide: Vec<usize> =
@@ -62,7 +58,6 @@ pub fn grid(lines: &[Vec<String>]) -> String {
     }
     out
 }
-/// Je Ware einer Fabrik, Stück in der Minute: was entsteht, was verschwindet, was ginge, was gebraucht würde
 pub fn goods(s: &Sim) -> String {
     let Some(f) = &s.factory else { return String::new() };
     let mut rows = vec![["per minute", "made", "used", "could be", "needed", "sold so far"].map(String::from).to_vec()];

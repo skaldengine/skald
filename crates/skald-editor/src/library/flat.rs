@@ -1,4 +1,3 @@
-//! Vorschaubilder ohne Grafikkarte: Texturen, Himmel und die Kurve eines Klangs.
 use super::thumbs::SIZE;
 use anyhow::{Context, Result, ensure};
 use egui::{Color32, ColorImage};
@@ -9,10 +8,8 @@ pub(super) fn from(i: &image::RgbaImage) -> ColorImage {
     ColorImage::from_rgba_unmultiplied([i.width() as usize, i.height() as usize], i)
 }
 pub fn texture(p: &Path) -> Result<ColorImage> {
-    // `thumbnail` mittelt über ganze Kästchen: schnell auch bei 4096 Punkten Kante
     Ok(from(&image::open(p)?.thumbnail(SIZE, SIZE).to_rgba8()))
 }
-/// Das erste Bild eines Prefabs für 2D. `None`: Es ist aus Modellen, das zeichnet das Studio
 pub fn prefab(p: &Path) -> Option<Result<ColorImage>> {
     let t: toml::Table = std::fs::read_to_string(p).ok()?.parse().ok()?;
     let name = t.get("entity")?.as_array()?.iter().find_map(|e| {
@@ -22,7 +19,6 @@ pub fn prefab(p: &Path) -> Option<Result<ColorImage>> {
     let root = p.parent()?.parent()?.to_owned();
     Some(super::sprites::picture(&root, &name))
 }
-/// Der Ausschnitt um den Horizont, belichtet auf die mittlere Helligkeit
 pub fn sky(p: &Path) -> Result<ColorImage> {
     let i = image::open(p)?.to_rgb32f();
     let (w, h) = i.dimensions();
@@ -47,7 +43,6 @@ pub fn sound(p: &Path) -> Result<ColorImage> {
     let mut img = ColorImage::filled([n, n], Color32::TRANSPARENT);
     let (low, high) = (crate::theme::ACCENT_DIM, crate::theme::ACCENT);
     let top = wave.iter().copied().fold(0.05, f32::max);
-    // Balken statt Linie: Das liest sich auch klein
     let bars = 38;
     let step = n as f32 / bars as f32;
     for b in 0..bars {
@@ -65,7 +60,6 @@ pub fn sound(p: &Path) -> Result<ColorImage> {
     }
     Ok(img)
 }
-/// Lautstärke in 1024 Stücken aus einer WAV-Datei
 fn wave(p: &Path) -> Result<Vec<f32>> {
     let b = std::fs::read(p)?;
     ensure!(b.len() > 44 && &b[..4] == b"RIFF" && &b[8..12] == b"WAVE", "only .wav has a curve");

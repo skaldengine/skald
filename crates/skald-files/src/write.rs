@@ -1,4 +1,3 @@
-//! Pakete schreiben. Gleicher Inhalt in gleicher Reihenfolge ergibt Byte für Byte dieselben Dateien.
 use crate::format::{BLOCK, Entry, HEAD, Head, Index, MAGIC, sum};
 use crate::manifest::PackId;
 use anyhow::{Context, Result};
@@ -12,54 +11,39 @@ use std::{
 };
 use twox_hash::XxHash3_128;
 
-/// Gepackt wird nur, was mindestens so viel kleiner wird
 const PAYS: f64 = 0.95;
-/// Erst an so vielen Blöcken probieren, ob es sich lohnt
 const PROBE: usize = 8;
-/// Zum Probieren reicht es schnell
 const TRY: i32 = 3;
-/// Höher geht es kaum. Das kostet nur beim Bauen Zeit, das Auspacken ist gleich schnell
 const LEVEL: i32 = 19;
 
-/// Was in ein Paket soll
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Item {
-    /// Pfad im Ordner des Spiels, mit `/`
     pub path: String,
     pub from: PathBuf,
 }
-/// Fingerabdruck einer ganzen Datei, wie er im Verzeichnis steht
 pub fn hash(b: &[u8]) -> String {
     format!("{:032x}", XxHash3_128::oneshot(b))
 }
 
-/// Eine angefangene Paketdatei
 struct Part {
     path: PathBuf,
     out: BufWriter<File>,
-    /// Beginn des Pakets in der Datei
     base: u64,
     pos: u64,
     entries: Vec<Entry>,
-    /// So lang wird das Verzeichnis höchstens
     index: u64,
-    /// Dateien, die hier ganz liegen: Fingerabdruck und Größe → Nummer des Eintrags
     whole: HashMap<(String, u64), usize>,
 }
 impl Part {
     fn new(path: PathBuf, file: File, base: u64) -> Result<Self> {
         let mut out = BufWriter::with_capacity(1 << 20, file);
-        // Die Kennung steht sofort auf der Platte: Bricht der Bau ab, erkennt der nächste seine eigene halbe Datei.
-        // Wo das Verzeichnis liegt, kommt erst am Ende dazu, vorher ist sie nicht zu lesen
         out.write_all(MAGIC)?;
         out.write_all(&[0; HEAD as usize - MAGIC.len()])?;
         out.flush()?;
         Ok(Self { path, out, base, pos: HEAD, entries: vec![], index: 64, whole: HashMap::new() })
     }
-    /// Größe der Datei, wenn noch so viel dazukommt
     fn with(&self, data: u64, index: u64) -> u64 {
         let i = self.index + index;
-        // Was sich nicht packen lässt, wird durch zstd etwas länger
         self.pos + data + i + i / 128 + 128
     }
     fn finish(mut self) -> Result<PackId> {
@@ -75,7 +59,6 @@ impl Part {
     }
 }
 
-/// Schreibt `<name>.skp` und, wenn eine Grenze gilt, `<name>.2.skp`, `<name>.3.skp` …
 pub struct Writer {
     dir: PathBuf,
     name: String,
@@ -84,11 +67,9 @@ pub struct Writer {
     done: Vec<PackId>,
 }
 impl Writer {
-    /// Keine Datei wird größer als `limit` Bytes. Vorhandene Dateien überschreibt er nie.
     pub fn new(dir: &Path, name: &str, limit: Option<u64>) -> Self {
         Self { dir: dir.into(), name: name.into(), limit: limit.unwrap_or(u64::MAX), part: None, done: vec![] }
     }
-    /// An ein Programm anhängen
     pub fn append(exe: &Path) -> Result<Self> {
         let mut f = File::options().write(true).open(exe)?;
         let base = f.seek(SeekFrom::End(0))?;
@@ -115,7 +96,6 @@ impl Writer {
         let blocks = pack(data);
         let head = serde_json::to_vec(&new)?.len() as u64 + 60;
         let (all, room) = (blocks.iter().map(|b| b.0.len() as u64).sum::<u64>(), head + blocks.len() as u64 * 32);
-        // Ganz in die nächste Datei, wenn er dort hineinpasst, sonst gestückelt
         let full = self.part.as_ref().is_none_or(|p| p.with(all, room) > self.limit);
         if self.part.is_none() || (full && HEAD + 256 + all + room + room / 128 <= self.limit) {
             self.next()?;
@@ -124,7 +104,6 @@ impl Writer {
         for (i, (b, sum)) in blocks.iter().enumerate() {
             if self.part.as_ref().unwrap().with(b.len() as u64, 32) > self.limit {
                 if i == 0 {
-                    // Nicht einmal der erste Block passt noch dazu
                     self.part.as_mut().unwrap().entries.pop();
                 }
                 self.next()?;
@@ -142,7 +121,6 @@ impl Writer {
         }
         Ok(())
     }
-    /// Liegt derselbe Inhalt schon in dieser Paketdatei, zeigt der neue Name auf seine Blöcke
     fn again(&mut self, new: &Entry) -> bool {
         let Some(p) = &mut self.part else { return false };
         let Some(e) = p.whole.get(&(new.hash.clone(), new.size)).map(|i| &p.entries[*i]) else { return false };
@@ -160,7 +138,6 @@ impl Writer {
         p.index += e.path.len() as u64 * 2 + 140;
         p.entries.push(Entry { at, offset: p.pos, ..e.clone() });
     }
-    /// Für Flicken: Diese Datei gibt es nicht mehr.
     pub fn gone(&mut self, path: &str) -> Result<()> {
         if self.part.is_none() {
             self.next()?;
@@ -168,7 +145,6 @@ impl Writer {
         self.begin(&Entry { path: path.into(), gone: true, ..Default::default() }, 0);
         Ok(())
     }
-    /// Rückgabe: die geschriebenen Dateien in ihrer Reihenfolge
     pub fn finish(mut self) -> Result<Vec<PackId>> {
         if let Some(p) = self.part.take() {
             self.done.push(p.finish()?);
@@ -177,7 +153,6 @@ impl Writer {
     }
 }
 
-/// In Blöcke teilen und packen, wo es lohnt. Jeder mit seiner Prüfsumme
 fn pack(data: &[u8]) -> Vec<(Cow<'_, [u8]>, u64)> {
     let raw: Vec<&[u8]> = data.chunks(BLOCK).collect();
     let small = |b: &&[u8], level| zstd::bulk::compress(b, level).ok().filter(|z| z.len() < b.len());

@@ -1,5 +1,3 @@
-//! Straßen: Kreuzungen und glatte Stücke dazwischen. Jedes Stück hat zwei gerichtete Kanten, `Stück * 2` vom Anfang
-//! zum Ende und `Stück * 2 + 1` zurück.
 mod add;
 mod curve;
 mod pose;
@@ -16,36 +14,29 @@ use crate::{desc::RoadDesc, ground::Ground};
 use glam::Vec2;
 use serde::{Deserialize, Serialize};
 
-/// Kantenlänge der Suchzellen
 const BIN: f32 = 16.0;
 
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Node {
     pub at: [f32; 2],
-    /// Kanten, die hier beginnen
     pub out: Vec<u32>,
 }
 #[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct Seg {
     pub kind: u32,
-    /// Kreuzung am Anfang und am Ende
     pub ends: [u32; 2],
     pub curve: Curve,
     pub live: bool,
 }
-/// Eine Stelle an einer Straße
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Spot {
     pub seg: u32,
-    /// Meter vom Anfang des Stücks
     pub s: f32,
 }
-/// Was in der Nähe gefunden wurde
 #[derive(Clone, Copy, Debug)]
 pub struct Hit {
     pub spot: Spot,
     pub at: Vec2,
-    /// Vom Anfang zum Ende
     pub dir: Vec2,
     pub dist: f32,
 }
@@ -57,14 +48,12 @@ pub struct Roads {
     pub kinds: Vec<RoadDesc>,
     #[serde(skip)]
     pub names: Vec<String>,
-    /// Stücke je Suchzelle
     #[serde(skip)]
     bins: Vec<Vec<u32>>,
     #[serde(skip)]
     from: Vec2,
     #[serde(skip)]
     size: (usize, usize),
-    /// Zählt Änderungen
     pub version: u32,
 }
 impl Roads {
@@ -74,15 +63,12 @@ impl Roads {
         r.sort_in(g);
         r
     }
-    /// Suchzellen neu füllen, nach dem Laden
     pub fn sort_in(&mut self, g: &Ground) {
         let size = (g.to() - g.from) / BIN;
         (self.from, self.size) = (g.from, (size.x as usize + 1, size.y as usize + 1));
         self.bins = vec![vec![]; self.size.0 * self.size.1];
         (0..self.segs.len()).filter(|s| self.segs[*s].live).collect::<Vec<_>>().into_iter().for_each(|s| self.bin(s));
     }
-    /// Nach dem Laden: `old` sind die Namen der Arten von damals. Was es nicht mehr gibt, wird zur ersten und kommt
-    /// hier heraus
     pub(crate) fn rename(&mut self, old: &[String]) -> Vec<String> {
         let mut lost = vec![];
         for s in &mut self.segs {
@@ -118,7 +104,6 @@ impl Roads {
         let (i, j) = ((q.x.max(0.0) as usize).min(self.size.0 - 1), (q.y.max(0.0) as usize).min(self.size.1 - 1));
         j * self.size.0 + i
     }
-    /// Stücke, die in diesem Umkreis liegen könnten, jedes einmal
     pub fn about(&self, p: Vec2, r: f32) -> Vec<u32> {
         let r = Vec2::splat(r + BIN * 0.25);
         let (a, b) = (self.bin_at(p - r), self.bin_at(p + r));
@@ -153,12 +138,10 @@ impl Roads {
     pub fn desc(&self, seg: u32) -> &RoadDesc {
         &self.kinds[self.segs[seg as usize].kind as usize]
     }
-    /// Kreuzung, zu der eine Kante führt
     #[inline]
     pub fn head(&self, edge: u32) -> u32 {
         self.segs[edge as usize / 2].ends[1 - (edge & 1) as usize]
     }
-    /// Kreuzung, an der sie beginnt
     #[inline]
     pub fn tail(&self, edge: u32) -> u32 {
         self.segs[edge as usize / 2].ends[(edge & 1) as usize]
@@ -166,11 +149,9 @@ impl Roads {
     pub fn live(&self) -> impl Iterator<Item = (u32, &Seg)> {
         self.segs.iter().enumerate().filter(|s| s.1.live).map(|s| (s.0 as u32, s.1))
     }
-    /// Metergleiche Länge: Auf schnellen Straßen ist es kürzer
     pub fn cost(&self, seg: u32) -> f32 {
         self.len(seg) / self.desc(seg).speed.max(0.05)
     }
-    /// Zusammenhängende Straßen haben dieselbe Zahl, je Kreuzung
     pub fn parts(&self) -> Vec<u32> {
         let mut own: Vec<u32> = (0..self.nodes.len() as u32).collect();
         fn root(own: &mut [u32], mut i: u32) -> u32 {
@@ -191,7 +172,6 @@ impl Roads {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    /// Ein Gitter aus Straßen mit `n` mal `n` Kreuzungen, 60 m auseinander
     pub fn grid(n: usize) -> Roads {
         let w = n as f32 * 60.0;
         let g = Ground::new([-60.0, -60.0, w, w], 4.0);
@@ -212,7 +192,6 @@ pub(crate) mod tests {
         (r.names, r.kinds) = (vec!["alley".into(), "lane".into()], vec![RoadDesc::default(); 2]);
         assert!(r.rename(&["lane".into()]).is_empty());
         assert!(r.segs.iter().all(|s| s.kind == 1));
-        // Ein alter Stand ohne Namen, und eine Art, die es nicht mehr gibt
         r.kinds.truncate(1);
         assert!(r.rename(&[]).is_empty() && r.segs.iter().all(|s| s.kind == 0));
         assert_eq!(r.rename(&["ditch".into()]), ["ditch"]);

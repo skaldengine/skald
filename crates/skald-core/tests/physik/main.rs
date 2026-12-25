@@ -1,4 +1,3 @@
-//! Physik im fertigen Spiel: fallen, brechen, ziehen, zerreißen. Ohne Grafikkarte.
 mod band;
 mod bau;
 mod fahrt;
@@ -31,7 +30,6 @@ fn a_man_falls_lies_and_gets_up_again() {
     assert!(head < 0.45, "the head is still at {head} m");
     let (hips, foot) = (y.num("held:bone('hips').y"), y.num("held:bone('foot_l').y"));
     assert!((0.02..0.4).contains(&hips) && (-0.05..0.5).contains(&foot), "hips {hips}, foot {foot}");
-    // Glieder bleiben so lang, wie sie sind
     let shin = y.num("vector.magnitude(held:bone('shin_l') - held:bone('foot_l'))");
     assert!((shin - 0.416).abs() < 0.03, "shin {shin}");
     assert_eq!(y.eval("return log.fall, log.rest"), "1 1");
@@ -89,7 +87,6 @@ fn a_lame_arm_hangs_until_it_is_healed() {
     let lame = |y: &Yard| y.g.world.borrow().entities.iter().any(|e| e.char.as_ref().is_some_and(|c| c.doll.is_some()));
     assert!(lame(&y) && y.num("held:bone('head').y") > 1.4);
     assert!(y.num("held:bone('hand_l').y - held:bone('arm_l').y") < -0.3, "the arm does not hang");
-    // Ein Sturz ändert daran nichts
     y.eval("held:fall{}");
     y.run(1.0);
     y.eval("held:stand()");
@@ -135,7 +132,6 @@ fn a_wall_cracks_before_it_breaks() {
                 offset = [0, 1, 0] }\n";
     let mut y = Yard::new("crack", wall);
     y.run(0.1);
-    // Immer etwas fester, bis der erste Riss aufgeht
     let hits = "for k = 1, 60 do\nworld:find('wall'):smash(v3(0, 1, 0.15), v3(0, 0, -4 * k), 0.3)\n\
                 if world:find('wall').broken then return -k end\nwait(0.02)\nif log.crack > 0 then return k end\nend";
     y.eval(&format!("go(function() found = (function() {hits} end)() end)"));
@@ -162,7 +158,6 @@ fn what_falls_out_of_a_wall_stays_down() {
     for t in 0..150 {
         y.run(1.0 / 60.0);
         let now: Vec<_> = y.g.world.borrow().wrecks.list.values().flat_map(|w| w.places()).collect();
-        // Kurz nach dem Treffer fliegen Splitter, danach fällt alles nur noch
         if t > 30 && now.len() == last.len() {
             let up = now.iter().zip(&last).map(|(a, b)| (a.y - b.y) * 60.0).fold(0.0, f32::max);
             assert!(up < 1.8, "a piece jumps up with {up} m/s after {} s", t as f32 / 60.0);

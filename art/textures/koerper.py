@@ -1,5 +1,3 @@
-"""Knochen, Haut und Auge"""
-
 import numpy as np
 
 from .muster import Tile, lerp, rng01, st
@@ -20,7 +18,6 @@ def bone():
 
 
 def skin():
-    """Haut: Poren, feine Fältchen, unregelmäßige Durchblutung"""
     T = Tile(2048, 25)
     u, v = T.warp(12, 0.01)
     p1, p2, _ = T.worley(170, seed=1, u=u, v=v)

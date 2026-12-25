@@ -1,13 +1,9 @@
--- Anzeige zum schrumpfenden Kreis: seine Wand, wo man ihr nahe ist, eine kleine Karte mit diesem und dem nächsten
--- Kreis, wie lange es noch dauert und der Weg hinein. Dazu, wie viele bei „Last one standing“ noch stehen.
 local ring = require("skald/match/ring")
 local look = { wall = { 0.45, 0.72, 1.0, 1 }, next = { 0.96, 0.97, 1.0, 1 }, near = 45, size = 78 }
 
 return function(B, tools)
     local L, text, with, plate = B.look, B.text, B.with, tools.plate
-    -- Größe der Karte, Farben und ab wie vielen Metern man die Wand sieht. Größe 0 = keine Karte
     L.ring = look
-    -- Die Wand: senkrechte Striche, die oben ausgehen, auf festen Winkeln, damit sie stehen bleiben, wenn man geht
     local function wall(p, mid, r)
         local pos, from = p.e.pos, B.cam.pos
         local gap = dist(pos, mid) - r
@@ -35,7 +31,6 @@ return function(B, tools)
             ui:line(xm, ym, x1, y1, 1.8, with(look.wall, 0.3 * k))
         end
     end
-    -- Oben links, Norden oben. Sie zeigt nie mehr als den Kreis von jetzt und ein wenig darum
     local function map(g, p, s, mid, r)
         local size = look.size
         if size <= 0 then return end
@@ -43,7 +38,6 @@ return function(B, tools)
         local span = math.max(r, s.r0 * 0.35, 8) * 1.12
         local out = flat(p.e.pos - mid)
         local far = vector.magnitude(out)
-        -- Wer weit draußen ist, soll sich trotzdem darauf finden
         span = math.max(span, math.min(far * 1.1, span * 2.2))
         local k = size / span
         ui:ring(x, y, size + 3, size + 3, 1, { 0.02, 0.025, 0.03, 0.5 })
@@ -83,7 +77,6 @@ return function(B, tools)
             text(B.w / 2, B.h * 0.26, "Outside the circle", 30, L.bad, 0.5, { shadow = 0.9 })
         end
         if gap <= 0 or not out and not s.closing and s.left > 30 then return end
-        -- Pfeil um die Mitte: dort geht es zum nächsten Kreis
         local a = math.rad(wrap(yaw_to(p.e.pos, s.to) - yaw_to(B.cam.pos, B.cam.target)))
         local cx, cy, far = B.w / 2, B.h / 2, 168
         local ux, uy = -math.sin(a), -math.cos(a)
@@ -94,7 +87,6 @@ return function(B, tools)
         text(cx + ux * (far - 24), cy + uy * (far - 24) - 8, `{math.ceil(gap)} m`, 16, look.wall, 0.5)
     end
 
-    -- Neben der Uhr: wie viele Seiten noch stehen, und die eigenen Abschüsse
     function B.standing(g, p, cx, y)
         local m, w = g.s.mode, 120
         local function box(x, n, word)

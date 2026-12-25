@@ -1,6 +1,3 @@
-//! Eine Szene mit allen Prefabs darin als eine einzige Liste von Dingen. Ein Prefab in einer Szene ist dort nur ein
-//! Verweis und eine Liste von Änderungen. Jedes Ding daraus bekommt eine neue Nummer: die alte, mit der des Verweises
-//! verrechnet. So stehen sie auch in den Dateien.
 use super::{
     Project,
     yaml::{Thing, id},
@@ -13,21 +10,15 @@ use std::{
     path::Path,
 };
 
-/// So tief dürfen Prefabs ineinanderstecken
 const DEEP: usize = 32;
-/// Mehr Dinge gehören in keine Szene
 const MOST: usize = 1_000_000;
-/// Ein Prefab in einer Szene
 const PREFAB: u32 = 1001;
-/// Längste Liste, die eine Änderung anlegen darf
 const LONG: usize = 1000;
 
 #[derive(Default)]
 pub struct World {
     pub things: HashMap<i64, Thing>,
-    /// In der Reihenfolge der Datei
     pub order: Vec<i64>,
-    /// Verweis auf etwas in einem Prefab → das Ding selbst
     pub same: HashMap<i64, i64>,
 }
 impl World {
@@ -37,7 +28,6 @@ impl World {
             self.order.push(i);
         }
     }
-    /// Nummer des Dings, das wirklich dasteht
     pub fn real(&self, mut id: i64) -> i64 {
         for _ in 0..DEEP * 2 {
             let Some(n) = self.same.get(&id) else { break };
@@ -48,7 +38,6 @@ impl World {
     pub fn all(&self, class: u32) -> impl Iterator<Item = &Thing> {
         self.order.iter().filter_map(|i| self.things.get(i)).filter(move |t| t.class == class)
     }
-    /// Alles daraus als Teil des Prefabs mit dieser Nummer
     fn shift(self, own: i64) -> Self {
         let mut out = Self::default();
         for i in &self.order {
@@ -61,7 +50,6 @@ impl World {
         out.same = self.same.iter().map(|(a, b)| (mix(own, *a), mix(own, *b))).collect();
         out
     }
-    /// Oberste Dinge: Sie hängen an nichts
     fn tops(&self) -> Vec<i64> {
         let mut all: Vec<&Thing> = self.all(4).chain(self.all(224)).collect();
         all.retain(|t| !self.things.contains_key(&self.real(id(&t.j["m_Father"]))));
@@ -71,7 +59,6 @@ impl World {
 fn mix(own: i64, id: i64) -> i64 {
     (own ^ id) & i64::MAX
 }
-/// Verweise in derselben Datei. Die anderen nennen dazu eine Kennung
 fn links(v: &mut Value, own: i64) {
     match v {
         Value::Object(o) if o.contains_key("fileID") => {
@@ -85,7 +72,6 @@ fn links(v: &mut Value, own: i64) {
         _ => {}
     }
 }
-/// Einen Wert ändern. `way` sieht so aus: `m_Materials.Array.data[0]`
 fn set(j: &mut Value, way: &str, to: Value) {
     let mut at = j;
     for k in way.split('.').filter(|k| *k != "Array") {
@@ -112,7 +98,6 @@ fn set(j: &mut Value, way: &str, to: Value) {
 }
 
 impl Project {
-    /// Alles aus einer Szene oder einem Prefab. `None`: Die Datei lässt sich nicht lesen
     pub fn load(&mut self, path: &Path, deep: usize) -> Result<Option<World>> {
         ensure!(deep < DEEP, "{} contains itself, or prefabs are nested too deeply", short(path));
         let Some(file) = self.file(path) else { return Ok(None) };
@@ -133,7 +118,6 @@ impl Project {
         }
         for t in file.iter().filter(|t| t.class == PREFAB && !t.hollow) {
             let source = ["m_SourcePrefab", "m_ParentPrefab"].map(|k| &t.j[k]);
-            // Ohne Quelle beschreibt es die Datei selbst, so war es früher
             let Some(source) = source.into_iter().find(|s| s["guid"].is_string()) else { continue };
             let changes = t.j["m_Modification"]["m_Modifications"].as_array().map_or(&[][..], |a| a);
             let named = changes.iter().find(|c| c["propertyPath"] == "m_Name").and_then(|c| c["value"].as_str());
@@ -156,11 +140,9 @@ impl Project {
         Ok(Some(w))
     }
 }
-/// Was die Szene an einem Prefab ändert
 fn change(w: &mut World, prefab: &Thing, changes: &[Value]) {
     let tops = w.tops();
     let target = |w: &World, c: &Value| w.real(mix(prefab.id, id(c)));
-    // Von manchen Modellen sind die Nummern nicht bekannt. Verschoben wird fast immer nur der oberste Knoten
     let moved = changes.iter().filter(|c| c["propertyPath"] == "m_LocalPosition.x");
     let moved: HashSet<i64> = moved.map(|c| target(w, &c["target"])).collect();
     let lost: Vec<i64> = moved.iter().copied().filter(|m| !w.things.contains_key(m)).collect();

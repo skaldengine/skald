@@ -1,5 +1,3 @@
-//! Was im Handbuch und in `skald new` steht, läuft auch: jede ganze Datei `sims/…` aus docs/en/simulation.md und die
-//! Wiese der Vorlage `wildlife`.
 use skald_sim::{Ask, Flat, Sim, SimDesc};
 
 const BOOK: &str = include_str!("../../../docs/en/simulation.md");
@@ -9,7 +7,6 @@ fn sim(name: &str, text: &str, seed: u64) -> Sim {
     let d = SimDesc::read(&[(format!("{name}.toml"), text.into())], &[]).unwrap_or_else(|e| panic!("{name}: {e:#}"));
     Sim::new(d, &Flat, seed).unwrap_or_else(|e| panic!("{name}: {e:#}"))
 }
-/// Name und Text jedes Beispiels, das mit `# sims/<name>.toml` anfängt
 fn examples() -> Vec<(String, String)> {
     let book = BOOK.replace("\r\n", "\n");
     let blocks = book.split("```toml\n").skip(1).filter_map(|b| b.split("```").next());
@@ -39,7 +36,6 @@ fn every_example_of_the_handbook_runs() {
         assert!(s.kinds.iter().all(|k| s.stage.tables[k.table].count() > 0), "{name}");
     }
 }
-/// Die erste Simulation des Handbuchs stirbt weder aus, noch wächst sie über die Wiese hinaus
 #[test]
 fn rabbits_fill_the_meadow() {
     let mut s = example("meadow", 3);
@@ -80,7 +76,6 @@ fn a_hall_empties() {
     seconds(&mut s, 240.0);
     assert!(count(&s, "guest") < 300 && s.events.iter().any(|e| e.name == "out"), "{} are left", count(&s, "guest"));
 }
-/// Solange die Vorlage dauert, sterben ohne Hilfe weder Hasen noch Füchse aus
 #[test]
 fn both_kinds_live_on_the_meadow() {
     for seed in 1..=4 {

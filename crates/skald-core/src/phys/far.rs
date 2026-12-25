@@ -1,20 +1,15 @@
-//! Fernes ruht: Was weit weg von jeder Kamera noch fällt oder schwingt, bleibt stehen, wo es ist, und macht mit demselben
-//! Schwung weiter, sobald jemand kommt. Nur mit `far` in `[physics]`.
 use super::{Phys, V, g};
 use glam::Vec3;
 use rapier3d::prelude::*;
 
-/// Erst wer um diesen Teil näher ist, weckt es wieder. Sonst hielte und löste es an der Grenze jedes Bild
 const BACK: f32 = 0.9;
 
-/// Schwung und eigene Sperren eines Körpers, der wartet
 pub(super) struct Still {
     vel: V,
     spin: V,
     axes: LockedAxes,
 }
 impl Phys {
-    /// Vor dem Rechenschritt. `off` sagt, wie weit die nächste Kamera von einem Ort ist, `more` sind lose Klumpen
     pub fn rest_far(&mut self, far: f32, off: impl Fn(Vec3) -> f32, more: impl Iterator<Item = RigidBodyHandle>) {
         let Self { w, bodies, still, carts, .. } = self;
         still.retain(|k, s| {
@@ -30,7 +25,6 @@ impl Phys {
             }
             stay
         });
-        // Wagen fahren weiter, sie haben ein Ziel
         let loose = bodies.values().copied().filter(|h| !carts.iter().any(|c| c.ctl.chassis == *h));
         for h in loose.chain(more) {
             let Some(b) = w.bodies.get(h) else { continue };
@@ -45,7 +39,6 @@ impl Phys {
             b.set_angvel(V::ZERO, false);
         }
     }
-    /// Niemand wartet mehr: Ab jetzt rechnen alle dasselbe, egal, wohin sie sehen
     pub fn wake_far(&mut self) {
         for (k, s) in std::mem::take(&mut self.still) {
             if let Some(b) = self.w.bodies.get_mut(RigidBodyHandle::from_raw_parts(k.0, k.1)) {
@@ -53,7 +46,6 @@ impl Phys {
             }
         }
     }
-    /// Jemand stößt genau diesen Körper an
     pub(super) fn free_far(&mut self, h: RigidBodyHandle) {
         if !self.still.is_empty()
             && let Some(s) = self.still.remove(&h.into_raw_parts())
@@ -62,11 +54,9 @@ impl Phys {
             s.free(b);
         }
     }
-    /// Womit dieser Körper weitermacht, falls er wartet
     pub(super) fn paused(&self, h: RigidBodyHandle) -> Option<(Vec3, Vec3)> {
         self.still.get(&h.into_raw_parts()).map(|s| (g(s.vel), g(s.spin)))
     }
-    /// So viele warten gerade
     pub fn waiting(&self) -> usize {
         self.still.len()
     }
@@ -117,7 +107,6 @@ mod tests {
         let b = run(&mut p, 200, 40.0);
         assert!((a - b).abs() < 1e-3, "it fell on from {a} to {b}");
         assert_eq!(p.waiting(), 1);
-        // Knapp innerhalb der Grenze genügt noch nicht
         assert_eq!(run(&mut p, 5, 29.0), b);
         let c = run(&mut p, 1, 5.0);
         assert!(p.waiting() == 0 && p.motion(3).unwrap().0.y < speed && c < b);

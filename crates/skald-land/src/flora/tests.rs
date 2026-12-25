@@ -50,7 +50,6 @@ fn a_forest_is_the_same_in_pieces() {
     assert_eq!(ids(&all).len(), all.len());
     let count = |k: u16| all.iter().filter(|p| p.kind == k).count();
     assert!(count(0) > 60 && count(1) > 200 && count(2) > 20, "{} {} {}", count(0), count(1), count(2));
-    // Farne stehen bei Fichten, Steine nicht
     let near = |p: &Plant| {
         let own = f.plants(&l, p.pos.xz() - 4.0, p.pos.xz() + 4.0, 1000.0, &none);
         own.iter().map(|o| o.pos.xz().distance(p.pos.xz())).fold(f32::MAX, f32::min)
@@ -124,7 +123,6 @@ fn groups_leave_clearings() {
         let all = f.plants(&l, Vec2::splat(-120.0), Vec2::splat(120.0), 1000.0, &HashSet::new());
         let young = all.iter().filter(|p| p.scale < 0.95).count() as f32 / all.len() as f32;
         assert!(young > 0.6, "{young}");
-        // Felder von 20 m, auf denen gar keine steht
         let full: HashSet<_> = all.iter().map(|p| (p.pos.xz() / 20.0).floor().as_ivec2()).collect();
         (all.len(), 144 - full.len())
     };

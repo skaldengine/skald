@@ -1,17 +1,12 @@
-//! Werte, die keine Zahlen sind. Ein Skript teilt durch 0, und schon hat ein Körper keinen Ort mehr. Hier kommen sie
-//! nicht hinein, und wer entwickelt, erfährt davon.
 use super::{Phys, V};
 use glam::{Quat, Vec3};
 use std::sync::atomic::{AtomicU32, Ordering::Relaxed};
 
-/// So oft steht das höchstens im Protokoll, ein Skript macht denselben Fehler in jedem Bild
 const TOLD: u32 = 12;
 static SAID: AtomicU32 = AtomicU32::new(0);
 
-/// Kleiner wird nichts, was eine Form hat: Ein Modell der Größe 0 hat keine Hülle und keine Seiten
 const LEAST: f32 = 1e-3;
 
-/// Sind das alles Zahlen? Sonst steht einmal da, was mit `id` nicht geschah
 pub(super) fn sound(what: &str, id: u32, all: &[Vec3]) -> bool {
     let fine = all.iter().all(|a| a.is_finite());
     if !fine {
@@ -22,7 +17,6 @@ pub(super) fn sound(what: &str, id: u32, all: &[Vec3]) -> bool {
 pub(super) fn sound_turn(q: Quat) -> bool {
     q.is_finite() && q.length_squared() > 1e-12
 }
-/// Größe eines Dings, nie 0
 pub(super) fn grown(scale: Vec3) -> Vec3 {
     Vec3::from_array(scale.to_array().map(|s| if s.abs() < LEAST { LEAST.copysign(s) } else { s }))
 }
@@ -33,10 +27,8 @@ pub(crate) fn tell(what: &str) {
 }
 
 impl Phys {
-    /// Was rapier im letzten Rechenschritt angehalten hat, weil sein Ort oder Tempo keine Zahl mehr war
     pub(super) fn report_lost(&self) {
         let q = self.w.quarantine();
-        // Ist alles gesagt, kostet es auch nichts mehr
         if q.is_empty() || SAID.load(Relaxed) >= TOLD {
             return;
         }
@@ -50,7 +42,6 @@ impl Phys {
         }
     }
 }
-/// Reicht für alles, was in einem Bild geschieht. Schnelleres legt sonst Boden für ganze Länder an
 pub(super) fn near(way: V, most: f32) -> f32 {
     let l = way.length();
     if l.is_finite() { l.min(most) } else { 0.0 }
@@ -83,7 +74,6 @@ mod tests {
         }
         let m = p.motion(2).unwrap();
         assert!(m.0.length() < 0.05, "{:?}", m.0);
-        // Der feste Boden steht noch, wo er stand, und Strahlen finden ihn
         assert!((p.ray(Vec3::Y * 5.0 + Vec3::X * 3.0, Vec3::NEG_Y, 9.0, None).unwrap().dist - 4.5).abs() < 1e-3);
     }
     #[test]
@@ -99,7 +89,6 @@ mod tests {
             p.place(id, &d, "stein", Vec3::X * 9.0, Quat::IDENTITY, Vec3::ZERO);
         }
         p.step(1.0 / 60.0, |_, _, _| {});
-        // Beide sind umgezogen und winzig, wo sie waren, ist nichts mehr
         assert!(p.ray(Vec3::new(0.5, 5.0, 0.5), Vec3::NEG_Y, 9.0, None).is_none());
     }
     #[test]

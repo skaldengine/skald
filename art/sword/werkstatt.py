@@ -1,5 +1,3 @@
-"""Leere Blender-Szene mit der Sammlung SWORD, in die alle Teile kommen; Hilfen für Netze"""
-
 import bpy
 import numpy as np
 from lib import mesh_obj, new_coll
@@ -18,7 +16,6 @@ def add(name, vf, mat, **attrs):
 
 
 def blur(a, n0, n1):
-    """box blur (twice); axis0 clamped, axis1 periodic"""
     for _ in range(2):
         k = 2 * n0 + 1
         p = np.pad(a, ((n0 + 1, n0), (0, 0)), mode="edge")

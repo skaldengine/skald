@@ -1,5 +1,3 @@
-"""Rinde, Holz, Zweige, Nadeln, trockenes Gras"""
-
 import numpy as np
 
 from .muster import Tile, lerp, rng01, st
@@ -26,7 +24,6 @@ def bark():
 
 
 def wood():
-    """gespaltenes Holz, Faser entlang V"""
     T = Tile(2048, 9)
     u, v = T.warp((3, 2), 0.035)
     ring = T.fbm((14, 1), 5, 0.62, 1, None, u, v)
@@ -43,7 +40,6 @@ def wood():
 
 
 def wood_end():
-    """Stirnholz: Jahresringe um die Bildmitte (nicht kachelnd)"""
     T = Tile(2048, 10)
     x = T.u - 0.5
     y = T.v - 0.5
@@ -70,7 +66,6 @@ def wood_end():
     save("wood_end", T, col, h, 0.80, size=0.3, depth=0.006)
 
 
-# ------------------------------------------------------------------ Kleinzeug
 def twig():
     T = Tile(1024, 21)
     n = T.fbm((40, 10), 6, 0.62, 1)

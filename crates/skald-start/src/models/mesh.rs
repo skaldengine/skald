@@ -1,4 +1,3 @@
-//! Bausteine für alle Modelle: Ecke, Gitter, geschlossener Körper.
 use glam::Vec3;
 use rayon::prelude::*;
 use skald_asset::{RawMesh, Vertex, pack_normal};
@@ -11,8 +10,6 @@ pub fn vert(pos: Vec3, n: Vec3, col: [f32; 4]) -> Vertex {
         ..Default::default()
     }
 }
-/// Gitter aus nu × nv Vierecken, vorne ist gegen den Uhrzeigersinn.
-/// `round`: die letzte Spalte schließt an die erste an.
 pub fn grid(
     m: &mut RawMesh,
     mat: &str,
@@ -36,7 +33,6 @@ pub fn grid(
     }
     from
 }
-/// Geschlossenen Körper nach außen drehen und weich beleuchten
 pub fn close(m: &mut RawMesh, from: usize) {
     let p = |i: u32| Vec3::from(m.vertices[i as usize].pos);
     let first = m.indices.chunks_exact(3).position(|t| t[0] as usize >= from).unwrap_or(0) * 3;

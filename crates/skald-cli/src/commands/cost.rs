@@ -1,18 +1,13 @@
-//! Was eine Antwort einen Agenten kostet: geschätzte Tokens ihres Texts und ihres Bildes.
 use crate::client::pretty;
 use serde_json::{Value, json};
 
-/// JSON aus Zahlen und kurzen Wörtern: knapp drei Zeichen je Token
 pub fn text(v: &Value) -> usize {
     (pretty(v).len() as f32 / 2.8).ceil() as usize
 }
-/// Bilder kosten nach Fläche, 750 Bildpunkte je Token
 fn picture(w: u32, h: u32) -> usize {
-    // Größere Bilder werden verkleinert, bevor ein Modell sie sieht
     let k = (1568.0 / w.max(h) as f32).min(1.0);
     ((w as f32 * k * h as f32 * k / 750.0).ceil() as usize).min(1600)
 }
-/// Die Antwort um `tokens` ergänzen, mit Bild auch um `picture_tokens`
 pub fn noted(mut v: Value) -> Value {
     if !v.is_object() {
         return v;

@@ -1,16 +1,8 @@
-//! Dinge mit Worten ansprechen, wie auf der Kommandozeile: `held`, `env`, `rocks.toml:120`, `tag:fels`, `kind:light`.
 use super::{Project, query::text};
 use crate::{Item, ThingId};
 use anyhow::{Result, bail, ensure};
 
 impl Project {
-    /// Alles in einer Szene, was `what` meint. Mehrere Angaben mit Komma getrennt.
-    ///
-    /// - ein Name: das Ding, das so heißt
-    /// - `datei:zeile`: das Ding oder die Zeile eines `[[place]]`, die dort steht. Die Datei darf gekürzt sein: `rocks.toml`
-    /// - `tag:`, `model:`, `kind:`, `group:`, `file:`, `prefab:` mit einem Wert dahinter: alle, auf die es zutrifft
-    /// - `env`, `camera`, `fire`, oder `top` für die Schlüssel darüber
-    /// - `*`: alles
     pub fn address(&self, scene: &str, what: &str) -> Result<Vec<Item>> {
         let mut out = vec![];
         for w in what.split(',').map(str::trim).filter(|w| !w.is_empty()) {
@@ -63,7 +55,6 @@ impl Project {
             _ => self.at(id).is_some_and(|(f, _)| f.ends_with(v)),
         }
     }
-    /// Ding oder Zeile an einer Stelle im Text
     pub fn at_line(&self, scene: &str, file: &str, line: u32) -> Result<Item> {
         let open: Vec<&str> = self.files().filter(|f| *f == file || f.ends_with(&format!("/{file}"))).collect();
         let own = self.scene_files(scene);

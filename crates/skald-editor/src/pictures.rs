@@ -1,5 +1,3 @@
-//! Bilder von der Platte für beliebige Bereiche: Szenen auf der Startseite, Prüfbilder, Schritte im Verlauf.
-//! Gelesen wird auf einem Thread, im Speicher bleiben nur die zuletzt gezeigten.
 use egui::{Color32, ColorImage, Context, CornerRadius, Id, Rect, TextureHandle, TextureOptions, Ui, Vec2, pos2};
 use std::{
     collections::HashMap,
@@ -11,7 +9,6 @@ use std::{
     time::SystemTime,
 };
 
-/// So viele Bilder bleiben liegen
 const KEEP: usize = 96;
 
 type Key = (PathBuf, u32);
@@ -28,7 +25,6 @@ pub struct Pictures {
     clock: u64,
 }
 impl Pictures {
-    /// Bild, verkleinert auf höchstens `edge` Pixel. `None`: kommt noch, oder es gibt keines
     pub fn get(&mut self, ctx: &Context, p: &Path, edge: u32) -> Option<TextureHandle> {
         self.pump();
         self.clock += 1;
@@ -58,11 +54,9 @@ impl Pictures {
         ctx.request_repaint();
         None
     }
-    /// Geändertes neu lesen
     pub fn forget(&mut self, p: &Path) {
         self.have.retain(|k, _| k.0 != p);
     }
-    /// Wird noch etwas gelesen?
     pub fn busy(&self) -> bool {
         self.have.values().any(|s| matches!(s.0, State::Asked))
     }
@@ -99,7 +93,6 @@ fn read((p, edge): &Key) -> Option<Arc<ColorImage>> {
     let i = if i.width().max(i.height()) > *edge { i.thumbnail(*edge, *edge) } else { i }.to_rgba8();
     Some(Arc::new(ColorImage::from_rgba_unmultiplied([i.width() as usize, i.height() as usize], &i)))
 }
-/// Das ganze Rechteck füllen, was übersteht wird abgeschnitten
 pub fn cover_round(ui: &Ui, t: &TextureHandle, r: Rect, round: CornerRadius) {
     let s = t.resolution_vec2();
     let k = (r.width() / s.x).max(r.height() / s.y);
@@ -108,7 +101,6 @@ pub fn cover_round(ui: &Ui, t: &TextureHandle, r: Rect, round: CornerRadius) {
     let uv = Rect::from_min_size(pos2(from.x, from.y), part);
     ui.painter().add(egui::epaint::RectShape::filled(r, round, Color32::WHITE).with_texture(t.id(), uv));
 }
-/// Ganz zeigen, mittig
 pub fn fit(ui: &Ui, t: &TextureHandle, r: Rect) -> Rect {
     let s = t.resolution_vec2();
     let k = (r.width() / s.x).min(r.height() / s.y);
@@ -117,7 +109,6 @@ pub fn fit(ui: &Ui, t: &TextureHandle, r: Rect) -> Rect {
     ui.painter().image(t.id(), r, uv, Color32::WHITE);
     r
 }
-/// Wann eine Datei zuletzt geschrieben wurde
 pub fn written(p: &Path) -> Option<SystemTime> {
     std::fs::metadata(p).and_then(|m| m.modified()).ok()
 }

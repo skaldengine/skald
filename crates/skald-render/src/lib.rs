@@ -1,4 +1,3 @@
-//! Skald-Renderer: GPU-gesteuerte Cluster-Geometrie, Raytracing-Licht, Entrauschen, Hochskalieren.
 mod drying;
 mod fields;
 mod frame;

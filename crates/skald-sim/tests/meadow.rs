@@ -1,4 +1,3 @@
-//! Regeln an einer kleinen Welt: Gras, Hasen, Füchse.
 use skald_sim::{Ask, Flat, Sim, SimDesc, table::X};
 
 const MEADOW: &str = r#"
@@ -125,7 +124,6 @@ remove = "claimed"
     let mut s = sim(t, 1);
     s.step();
     let a = Ask::read(&s.stage, "sum(wolf, fed)").unwrap();
-    // Eine Klammer um alles ändert nichts
     let [bare, wrapped] = ["count(wolf, x < 0)", "(count(wolf, x < 0))"].map(|t| {
         let a = Ask::read(&s.stage, t).unwrap();
         s.stage.ask(&a)
@@ -149,7 +147,6 @@ fn orders_bring_a_crowd_to_a_point() {
     let close = s.stage.ask(&close);
     assert!(close < 0.3, "they stand inside each other: {close}");
 }
-/// Wer auf dem Weg stirbt, hält den Platz seines Befehls nicht besetzt
 #[test]
 fn an_order_ends_with_those_who_follow_it() {
     let mut s = sim("[kind.man]\nstart = 9\nspeed = 1\n[ground]\narea = [-60, -60, 60, 60]\ncell = 2", 1);
@@ -205,7 +202,6 @@ fn mistakes_are_explained() {
         assert!(parts.iter().all(|p| e.contains(p)), "{with}: {e}");
     }
 }
-/// Wörter einer Auswahl gelten hinter `if` und neben dem Feld eines anderen
 #[test]
 fn words_of_a_choice() {
     let t = r#"
@@ -229,7 +225,6 @@ set = { prey = "nearest(hen, 1000)", found = "if prey.state == afraid then 1 els
         assert_eq!(s.stage.ask(&a), want, "{ask}");
     }
 }
-/// Ein alter Spielstand nimmt die Zahlen, die heute in der Datei stehen, außer ein Skript hat sie geändert
 #[test]
 fn a_save_keeps_what_a_script_has_set() {
     let text = |bite: f32| format!("[param]\nbite = {bite}\nrain = 1\n[kind.hare]\nstart = 3");
@@ -255,7 +250,6 @@ fn trying_values() {
     assert_eq!((d.param["bite"], d.kind["fox"].start), (0.9, 3));
     assert!(SimDesc::read(&files, &[("nothing.here".into(), "1".into())]).is_err());
 }
-/// `cargo test --release -p skald-sim -- --ignored --nocapture many`
 #[test]
 #[ignore]
 fn many() {

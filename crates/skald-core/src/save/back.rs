@@ -1,4 +1,3 @@
-//! Nach dem Laden: Dinge einer Szene oder Zone so hinstellen, wie der Spielstand sie beschreibt.
 use super::{
     flat::{LINKS, MAPS},
     line::JOINTS,
@@ -24,14 +23,12 @@ impl World {
         if let Some(l) = saved.get(LINKS) {
             self.put_links(l);
         }
-        // Was gerissen ist, zieht an nichts mehr, wenn die Dinge an ihren Platz kommen
         if let Some(l) = saved.get(JOINTS) {
             self.put_lines(place, l);
         }
         if let Some(v) = saved.get(VOLUMES) {
             self.put_volumes(place, v);
         }
-        // Zuerst alles, was fehlt: Es kann etwas anderes tragen
         for (k, d) in saved.iter().filter_map(|(k, v)| Some((k, v.get("new")?))) {
             if !ids.contains_key(k)
                 && let Some(id) = self.revive(d)
@@ -41,7 +38,6 @@ impl World {
         }
         let (mut gone, mut riders) = (vec![], vec![]);
         for (k, v) in saved.iter().filter(|s| ![MAPS, LINKS, JOINTS, VOLUMES].contains(&&s.0[..])) {
-            // Steht nicht mehr in der Szene, das Spiel ist neuer als der Spielstand
             let (Some(m), Some(id)) = (v.as_object(), ids.get(k).copied()) else { continue };
             if m.contains_key("gone") {
                 gone.push(id);
@@ -50,7 +46,6 @@ impl World {
                 riders.extend(m.get("rides").and_then(Value::as_str).map(|on| (id, on)));
             }
         }
-        // Wer ritt, sitzt gleich wieder oben, sobald auch sein Tier steht
         for (id, on) in riders {
             let far = || self.memory.base.values().flatten().find(|b| b.1 == on).map(|b| b.0);
             if let Some(on) = ids.get(on).copied().or_else(far)
@@ -59,7 +54,6 @@ impl World {
                 log::warn!("save: {e:#}");
             }
         }
-        // Zuletzt: Mit einem Träger geht, was noch an ihm hängt, und manches hatte sich vorher gelöst
         if !gone.is_empty() {
             self.remove_all(&gone);
         }
@@ -114,14 +108,12 @@ impl World {
         if on && (!want || loose && resized) {
             fit = self.collider(id, false);
         }
-        // Sonst zieht derselbe Körper um: An ihm hängen Gelenke, Räder und der Rumpf eines Boots
         if let Some(i) = self.index(id).filter(|_| loose || boat) {
             self.settle_body(i);
         }
         if want {
             fit = fit.and_then(|()| self.collider(id, true));
         }
-        // Ein Ding ohne Körper ist besser als ein Spielstand, der sich nicht laden lässt
         if let Err(e) = fit {
             log::warn!("save: {e:#}");
         }

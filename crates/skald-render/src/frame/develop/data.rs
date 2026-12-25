@@ -1,4 +1,3 @@
-//! Werte der Entwicklung für die Karte. Gegenstück: `Develop` in shaders/develop_types.slang
 use crate::{CURVE, Env, Tone, View, curve};
 use bytemuck::{Pod, Zeroable};
 use glam::{Mat3, Vec3};
@@ -39,7 +38,6 @@ pub struct DevelopGpu {
     cats_eye: f32,
     squeeze: f32,
 }
-/// Alles, wovon die Farbtabelle abhängt
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, PartialEq)]
 pub struct Recipe {
@@ -66,7 +64,6 @@ impl DevelopGpu {
             zones = [1.0; 12];
         }
         let min = m.min.max(0.01);
-        // Drinnen gewöhnt sich das Auge an weit weniger Licht
         let max = m.max.max(min);
         let max = max * (m.indoor.max(max) / max).powf(v.indoor_at(v.cam.pos));
         Self {
@@ -131,9 +128,7 @@ fn tone(t: &Tone) -> [f32; 4] {
     [c.x, c.y, c.z, t.saturation.max(0.0)]
 }
 
-/// Weißabgleich: Licht dieser Farbtemperatur wird weiß (von Kries im Raum von Bradford)
 fn balance(kelvin: f32, tint: f32) -> Mat3 {
-    // Rec. 709 nach XYZ, XYZ nach Zapfen
     let xyz = Mat3::from_cols_array(&[0.4124, 0.2126, 0.0193, 0.3576, 0.7152, 0.1192, 0.1805, 0.0722, 0.9505]);
     let brad = Mat3::from_cols_array(&[0.8951, -0.7502, 0.0389, 0.2664, 1.7135, -0.0685, -0.1614, 0.0367, 1.0296]);
     let to = brad * xyz;
@@ -141,11 +136,9 @@ fn balance(kelvin: f32, tint: f32) -> Mat3 {
     let m = to.inverse() * Mat3::from_diagonal(gain) * to;
     let green = (-0.35 * tint).exp2();
     let m = Mat3::from_diagonal(Vec3::new(1.0, green, 1.0)) * m;
-    // Graues bleibt gleich hell
     let grey = m * Vec3::ONE;
     m * (1.0 / grey.dot(Vec3::new(0.2126, 0.7152, 0.0722)).max(0.05))
 }
-/// Farbe eines glühenden Körpers in XYZ, Helligkeit 1 (Kim 2002)
 fn white(kelvin: f32) -> Vec3 {
     let t = 1000.0 / kelvin.clamp(1700.0, 25000.0);
     let x = if t > 0.25 {
@@ -178,7 +171,6 @@ mod tests {
     }
     #[test]
     fn matches_the_shader() {
-        // Größe wie `Develop` mit skalarer Anordnung
         assert_eq!(size_of::<DevelopGpu>(), 320);
     }
 }

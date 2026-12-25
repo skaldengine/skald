@@ -1,5 +1,3 @@
-//! Einen Ruckler speichern, ohne dabei selbst einen zu machen: Bild und Aufzeichnung kommen stückweise zusammen,
-//! geschrieben wird auf einem eigenen Thread.
 use super::{log::Log, report::report};
 use crate::{engine::Img, session::Session};
 use anyhow::Result;
@@ -8,17 +6,13 @@ use skald_core::input::Replay;
 use skald_render::Snapshot;
 use std::path::{Path, PathBuf};
 
-/// So viele Ordner bleiben, die ältesten gehen
 const KEEP: usize = 20;
-/// So viele Eingaben werden je Bild abgeschrieben
 const PIECE: usize = 20_000;
 
 pub struct Job {
     dir: PathBuf,
-    /// Gehört erst dem Schreiber, wenn alles beisammen ist
     report: Value,
     replay: Replay,
-    /// Die Aufzeichnung reicht bis zu diesem Bild
     until: usize,
     from: usize,
     shot: Option<Snapshot>,
@@ -36,16 +30,13 @@ impl Job {
             dir.display()
         );
         let (replay, from) = s.e.game.recording();
-        // Etwas Nachlauf, damit der Ruckler beim Nachspielen nicht ganz am Ende liegt
         let until = s.e.game.replay.frames.len();
         Ok(Self { dir, report, replay, until, from, shot: Some(s.e.r.snapshot()?), img: None })
     }
-    /// Einmal je Bild ein Stück. `true`: alles beisammen und unterwegs auf die Platte
     pub fn collect(&mut self, s: &Session) -> bool {
         let all = &s.e.game.replay.frames;
         let at = self.from + self.replay.frames.len();
         let to = self.until.min(all.len()).min(at + PIECE);
-        // Zurückgespult: Was fehlt, gibt es nicht mehr
         self.replay.frames.extend(all.get(at..to).unwrap_or_default().iter().cloned());
         let done = at + PIECE >= self.until || to <= at;
         if let Some(shot) = self.shot.take_if(|x| x.is_ready(&s.e.gpu)) {
@@ -78,7 +69,6 @@ impl Job {
         if let Some(i) = &self.img {
             i.save(&self.dir.join("picture.png"))?;
         }
-        // Zuletzt: Ordner ohne diese Datei sind unvollständig und werden nicht gezeigt
         std::fs::write(self.dir.join("hitch.json"), serde_json::to_vec_pretty(&self.report)?)?;
         let all = folders(self.dir.parent().unwrap_or(&self.dir));
         for (_, old) in all.iter().rev().skip(KEEP) {
@@ -88,7 +78,6 @@ impl Job {
     }
 }
 
-/// Nummer und Ordner aller Funde, der älteste zuerst
 pub fn folders(root: &Path) -> Vec<(u32, PathBuf)> {
     let all = std::fs::read_dir(root).into_iter().flatten().flatten();
     let mut v: Vec<_> = all

@@ -1,11 +1,9 @@
-//! Für welchen Rechner ein Programm ist: was jemand hinter `--server` schreibt, und was im Kopf der Datei steht.
 use std::{
     env::consts::{ARCH, OS},
     fmt,
     str::FromStr,
 };
 
-/// Beides so, wie es Rust nennt, etwa `linux` und `x86_64`
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct System {
     pub os: &'static str,
@@ -24,7 +22,6 @@ impl System {
     pub fn ending(self) -> &'static str {
         if self.os == "windows" { ".exe" } else { "" }
     }
-    /// Für den Namen eines Ordners
     pub fn short(self) -> String {
         let arm = self.arch == "aarch64" && self.os != "macos";
         self.title().to_string() + if arm { " ARM" } else { "" }
@@ -37,11 +34,9 @@ impl System {
             o => o,
         }
     }
-    /// So heißt das Serverprogramm neben der Engine und auf der Seite mit den Downloads
     pub fn server(self) -> String {
         format!("skald-server-{}-{}{}", self.os, self.arch, self.ending())
     }
-    /// Für welchen Rechner ist diese Programmdatei? `None`: keine, die wir kennen
     pub fn of(exe: &[u8]) -> Option<Self> {
         let two = |at: usize| exe.get(at..at + 2).map(|b| u16::from_le_bytes([b[0], b[1]]));
         let four = |at: usize| exe.get(at..at + 4).map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]));
@@ -97,7 +92,6 @@ fn a_program_says_where_it_runs() {
     assert_eq!(System::of(&pe), Some("windows".parse().unwrap()));
     pe[0x3C..0x40].fill(0xFF);
     assert_eq!(System::of(&pe), None);
-    // Dieses hier läuft hier
     let own = std::fs::read(std::env::current_exe().unwrap()).unwrap();
     assert_eq!(System::of(&own), Some(System::HERE));
 }

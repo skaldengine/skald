@@ -1,6 +1,3 @@
--- Ein Platz vor diesem Bildschirm: Tasten und Maus zu Befehlen, Kamera in Ich- und Verfolgeransicht, Rückstoß im
--- Bild. Sitzen mehrere davor, hat jeder sein Gerät und sein Teil des Bilds. Die Datei gibt die Funktion zurück, die
--- einen Platz macht; der erste ist `skald/shooter/play`.
 local arms = require("skald/arms")
 local assist = require("skald/shooter/assist")
 local hands = require("skald/shooter/hands")
@@ -8,7 +5,6 @@ local keys = require("skald/shooter/keys")
 local ride = require("skald/shooter/ride")
 local scope = require("skald/shooter/scope")
 local shooter = require("skald/shooter")
--- Alle Geräte zusammen und die Kamera des ersten Bilds
 local every, whole = input, cam
 
 local function lens(fov, zoom) return math.deg(2 * math.atan(math.tan(math.rad(fov / 2)) / zoom)) end
@@ -16,13 +12,11 @@ local function lens(fov, zoom) return math.deg(2 * math.atan(math.tan(math.rad(f
 return function()
     local P = {
         view = "first", yaw = 0, pitch = 0, fov = 64, held = false, side = 1,
-        -- Verfolgeransicht: Abstand, seitlich, hoch. Und dasselbe beim Zielen
         far = { 2.7, 0.46, 0.16 }, near = { 1.6, 0.55, 0.12 },
         keys = keys.names,
     }
     local me
     local moved = 0
-    -- Womit er spielt und wodurch er sieht
     local cam, input = whole, every
     P.pane, P.cam, P.input = 1, cam, input
 
@@ -35,7 +29,6 @@ return function()
         return if w then lerp(1, w.aim.zoom, smooth(s.arms.aim)) else 1
     end
 
-    -- Blick drehen. Was gegen den Rückstoß gezogen wird, nimmt ihm etwas ab statt den Blick zu senken
     local function turn_view(s)
         local slow, ax, ay = assist.help(P, s, input)
         local a, k = s.arms, slow / P.zoom(s)
@@ -47,12 +40,10 @@ return function()
         P.turned = { dx, dy }
         return if px ~= 0 or py ~= 0 then { -px, -py } else nil
     end
-    -- Abstand, seitlich, hoch. Um ein Fahrzeug braucht es mehr Platz, und es steht selbst nicht im Weg
     local function room(s)
         if s.ride then return s.ride.d.view, s.ride.d.view, s.ride.e end
         return P.far, P.near, nil
     end
-    -- Stelle neben dem Kopf, durch die die Schulterkamera blickt. Wände schieben sie nach innen
     local function beside(s, head, yaw, side)
         local q = smooth(s.arms.aim)
         local far, near, own = room(s)
@@ -66,8 +57,6 @@ return function()
         local far, near = room(s)
         return s:eye() + UP * lerp(far[3], near[3], smooth(s.arms.aim))
     end
-    -- Wohin die Schulterkamera zielt, vom Auge aus gesehen. Hängt nur an Figur, Blick und Schulter, damit ein Server
-    -- dasselbe ausrechnet
     function P.through(s, yaw, pitch, side)
         local dir = shooter.ahead(yaw, pitch)
         local from = beside(s, above(s), yaw, side) + dir * 0.2
@@ -77,7 +66,6 @@ return function()
         d = vector.normalize(d)
         return yaw_to(v3(), d), math.deg(math.asin(clamp(d.y, -1, 1)))
     end
-    -- Was der Spieler will. Einmal je Bild fragen
     function P.command()
         local s = me
         if P.held or input.pointer_x and P.mouse ~= true then
@@ -95,8 +83,6 @@ return function()
         return c
     end
 
-    -- Ansichten ----------------------------------------------------------------
-    -- Hände und Waffe vor dem Auge. Wer fährt, hat sie am Lenkrad
     local function arm(s)
         if s.hands then
             s.hands:remove()
@@ -114,11 +100,9 @@ return function()
         P.high = nil
         cam:cut()
     end
-    -- Der eigene Körper fehlt im eigenen Bild, mit allem, was an ihm hängt. Alle anderen sehen ihn
     function P.cloak(on)
         if me and me.e.alive then cam:hide(me.e, on) end
     end
-    -- An ein anderes Bild oder Gerät wechseln. Ohne Gerät gelten alle zusammen
     function P.sit(n, device)
         if me then P.cloak(false) end
         P.pane, cam, input = n, whole:view(n), device or every
@@ -142,11 +126,9 @@ return function()
         P.fov = o.fov or P.fov
         s.command = P.command
         P.dip, P.dipping = 0, 0
-        -- Nichts von der Figur davor
         P.was, P.risen, P.dist, P.course = false, nil, nil, nil
         P.show(o.view or "first")
     end
-    -- Der Spieler gibt die Figur ab, etwa an eine Aufzeichnung oder beim Zuschauen
     function P.rest(on)
         P.held = on
         if on then
@@ -164,7 +146,6 @@ return function()
     local function first(s, dt)
         local a = s.arms
         local pos = s:eye()
-        -- Schritte und Aufkommen heben und senken den Blick ein wenig
         local pace = if s.e.grounded and not s.ride then s:tempo() else 0
         moved += pace * dt
         local k = clamp(pace / 5, 0, 1) * lerp(1, 0.25, a.aim)
@@ -186,11 +167,9 @@ return function()
         local right = dir_of(yaw - 90)
         if pressed("shoulder") then P.side = -P.side end
         P.shift = damp(P.shift or P.side, P.side, 9, dt)
-        -- Nur die Höhe wird geglättet. Zur Seite wäre es eine andere Ziellinie als die der Schüsse
         local head = above(s)
         P.high = if P.high and math.abs(P.high - head.y) < 1.5 then damp(P.high, head.y, 26, dt) else head.y
         head = v3(head.x, P.high, head.z)
-        -- Erst zur Seite, dann zurück, jeweils bis zur nächsten Wand
         local from = beside(s, head, yaw, P.shift)
         local far, near, own = room(s)
         local want = lerp(far[1], near[1], q)
@@ -210,7 +189,6 @@ return function()
         if s.hands then s.hands:update(dt, P.turned or { 0, 0 }) end
         P.turned = nil
     end
-    -- Wer gefallen ist, sieht seine Figur von außen
     local function fallen(s, dt)
         if s.first then P.rest(true) end
         P.held = false
@@ -236,7 +214,6 @@ return function()
             P.yaw, P.pitch = P.risen or s.s.yaw, 0
             P.show(P.view)
         end
-        -- Über die Leitung wurde der Schritt schon gerechnet: Die Maus dreht hier nur noch den Blick
         if s.led and not (input.pointer_x and P.mouse ~= true) then
             local pull, a = turn_view(s), s.arms
             if pull then
@@ -244,12 +221,10 @@ return function()
             end
         end
         if pressed("view") then P.show(if P.view == "first" then "third" else "first") end
-        -- Der Blick dreht sich mit dem Fahrzeug
         local course = s.ride and s.ride.e.yaw
         if course and P.course then P.yaw = (P.yaw + clamp(wrap(course - P.course), -20, 20)) % 360 end
         P.course = course
         if ride.drives(s) ~= P.drove then arm(s) end
-        -- Von innen sind die Scheiben im Weg
         local r = if P.view == "first" then s.ride else nil
         if r ~= P.within or P.pane ~= P.sat then
             if P.within and P.within.e.alive then P.within.car:sit(P.sat, false) end
@@ -258,7 +233,6 @@ return function()
         end
         if s.ride then P.wait = dt else look(s, dt) end
     end
-    -- Nach dem Schritt, wenn das Fahrzeug steht, wo das Bild es zeigt
     function P.late()
         local s, dt = me, P.wait
         P.wait = nil

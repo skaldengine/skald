@@ -1,16 +1,13 @@
-// Nahe Cluster mit Relief zerlegen: Welche Dreiecke, wie fein, und ihre Teile zeichnen. Siehe relief.slang
 #pragma once
 #include "geometry_cull.slang"
 #include "geometry_draw.slang"
 #include "relief.slang"
 
-/// Schaut das Dreieck so weit weg, dass auch sein Relief nicht mehr hervorsieht?
 bool behind(Frame* f, float3 w[3], bool both) {
     if (both) return false;
     float3 n = cross(w[1] - w[0], w[2] - w[0]), v = w[0] - f->cam;
     return dot(n, v) > .4 * length(n) * length(v);
 }
-/// Ein Dreieck des Clusters in Teile zerlegen und die im Bild vormerken
 void dice_tri(uint2 v, Instance* i, Mesh* m, Slab s, uint t) {
     Frame* f = pc.f;
     Material* mt = f->materials + i->materials[s.c.counts >> 16];
@@ -72,7 +69,6 @@ void ms_patch(uint3 g: SV_GroupID, uint t: SV_GroupIndex, out OutputVertices<Bum
     uint nt = uint(p.n * p.n);
     SetMeshOutputCounts(uint((p.n + 1) * (p.n + 2) / 2), nt);
     if (t < uint((p.n + 1) * (p.n + 2) / 2)) {
-        // Ecken Reihe für Reihe: vor Reihe r stehen r(r+1)/2
         int r = int((sqrt(8 * float(t) + 1) - 1) * .5 + 1e-4);
         float3 w, wp;
         Point c = patch_corner(p, int2(r, int(t) - r * (r + 1) / 2), w, wp);

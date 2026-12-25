@@ -1,4 +1,3 @@
-//! Prüft den Leser an kleinen, im Speicher gebauten Dateien, auch an kaputten.
 use super::*;
 use glam::Vec3;
 use serde_json::json;

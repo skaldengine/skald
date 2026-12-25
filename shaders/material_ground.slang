@@ -1,4 +1,3 @@
-// Boden: Neuschnee, Harsch, Eis, festgetretener Schnee, Erde und Asche, Moosteppich, Fels an Steilhängen.
 #pragma once
 #include "ground_maps.slang"
 #include "ground_plan.slang"
@@ -6,13 +5,11 @@
 #include "material_moss.slang"
 #include "material_snow.slang"
 
-/// Grundlage ohne sichtbare Wiederholung
 void ground_base(inout Work w, float2 p, float2 px, float2 py, float3 vt) {
     w.s = hex_surf(w.m.a, p * w.m.a.tile, px * w.m.a.tile, py * w.m.a.tile, vt, w.dist);
     w.s.n = normalize(w.s.n);
     w.s.base *= .94 + .12 * fbm3(float3(p * .9, 9), 2);
 }
-/// Kein Schnee ist überall gleich: alter und frischer Schnee, vom Wind geriffelter Harsch, vereiste Stellen
 void ground_weather(inout Work w, float2 p, bool schnee) {
     if (w.m.wear <= 0) return;
     float alt = fbm3(float3(p * .045, 1), 3), fl = fbm3(float3(p * .19, 5), 4);
@@ -38,7 +35,6 @@ void ground_weather(inout Work w, float2 p, bool schnee) {
         w.s.n = normalize(lerp(w.s.n, float3(0, 0, 1), g * .7));
     }
 }
-/// Festgetretener Schnee
 void ground_packed(inout Work w, float2 p, float2 px, float2 py, float pack) {
     if (!peeks(w.s.height, pack * .85, 3)) return;
     Layer pk = snow_layer(w.f->packed_base, w.f->packed_norm, w.f->packed_orm, .62);
@@ -47,7 +43,6 @@ void ground_packed(inout Work w, float2 p, float2 px, float2 py, float pack) {
     w.s = mix_surf(w.s, q, k);
     w.sparkle *= 1 - k * .7;
 }
-/// Zweite Lage: Erde, Pflaster oder Asche mit Glut
 void ground_second(inout Work w, VOut v, float2 p, float2 px, float2 py, float3 vt, bool schnee) {
     float under = w.s.height * .7 + .3, k = 0;
     Surf q = w.s;
@@ -55,7 +50,6 @@ void ground_second(inout Work w, VOut v, float2 p, float2 px, float2 py, float3 
         q = hex_surf(w.m.b, p * w.m.b.tile, px * w.m.b.tile, py * w.m.b.tile, vt, w.dist);
         k = height_blend(under, q.height, v.color.g, 4);
     }
-    // Am Rand taut der Schnee: dunkler und nasser
     float wet = saturate(v.color.g * 2.2) * (1 - k);
     w.s.base *= lerp(float3(1), schnee ? float3(.62, .70, .80) : float3(.72, .66, .58), wet);
     w.s.rough = lerp(w.s.rough, schnee ? .22 : .6, wet * .8);
@@ -68,7 +62,6 @@ void ground_second(inout Work w, VOut v, float2 p, float2 px, float2 py, float3 
         w.emissive += float3(9, 1.9, .16) * gl * w.i->glow;
     }
 }
-/// Moosteppich: wächst zuerst in den Mulden der Textur
 void ground_moss(inout Work w, VOut v) {
     float mid = fbm_seen(v.place * 4.3 + 11, 3, foot_of(w.wx, w.wy) * 4.3);
     float k = height_blend(w.s.height, .52, saturate(v.color.b * 1.15 + (mid - .5) * .8), 4) * w.m.moss
@@ -85,7 +78,6 @@ void ground_moss(inout Work w, VOut v) {
         w.s.n = normalize(lerp(w.s.n, float3(dot(md, mx), dot(md, cross(mx, w.n)), max(dot(q.n, w.n), .1)), k));
     }
 }
-/// Steile Stellen: Fels bricht durch, auf seinen Absätzen bleibt Schnee liegen
 void ground_rock(inout Work w, VOut v, bool schnee, float steep) {
     if (!peeks(w.s.height, steep, 3)) return;
     Surf q = biplanar(w.m.c, v.place, w.n, w.wx, w.wy);
@@ -94,11 +86,9 @@ void ground_rock(inout Work w, VOut v, bool schnee, float steep) {
         l.tile *= 3.7;
         detail(q, l, v.place + 5, w.n, w.wx, w.wy, w.dist, 1);
     }
-    // Dunkle Wasserbahnen und Bewuchs
     float bahn = smoothstep(.52, .70, fbm_seen(v.place * float3(.9, .07, .9), 3, foot_of(w.wx, w.wy) * .9));
     q.base *= lerp(1, .52, bahn * .8);
     q.rough = lerp(q.rough, .5, bahn * .5);
-    // Die Verdeckung sitzt an den Ecken des Höhenfelds und zieht sich am Hang in die Länge: hier zählt sie kaum
     if (w.m.moss > 0 && w.dist < 160)
         grow(w.f, q, v.place, w.n, w.wx, w.wy, lerp(.8, v.color.r, .2), w.m.moss, w.dist, schnee ? .75 : .12,
             smoothstep(160, 110, w.dist));
@@ -108,7 +98,6 @@ void ground_rock(inout Work w, VOut v, bool schnee, float steep) {
     w.sss *= 1 - k;
     w.sparkle *= 1 - k;
 }
-/// Alle Schichten übereinander, zuerst die Spuren im Schnee
 void ground(inout Work w, VOut v) {
     float2 p = v.world.xz;
     float2 tr = trail(w.f, p);
@@ -122,17 +111,15 @@ void ground(inout Work w, VOut v) {
     float3 vt = float3(w.view.x, w.view.z, w.view.y);
     ground_base(w, p, px, py, vt);
     w.sparkle = w.m.sparkle * w.s.mask;
-    bool schnee = w.m.sparkle > 0; // Wiese und Erde bekommen weder Harsch noch Eis
+    bool schnee = w.m.sparkle > 0;
     ground_weather(w, p, schnee);
     float pack = schnee ? max(tr.y, v.color.b) : 0;
     if (pack > .01) ground_packed(w, p, px, py, pack);
     ground_plan(w, v);
     if (v.color.g > .01) ground_second(w, v, p, px, py, vt, schnee);
-    // Von oben projiziert zieht sich die Höhe am Hang zu Streifen: dort zählt sie nicht mehr
     w.s.height = lerp(w.s.height, .5, smoothstep(.93, .74, w.n.y));
     if (!schnee && v.color.b > .02) ground_moss(w, v);
     w.s.n = normalize(w.s.n);
-    // Ebene xz: Tangente x, Bitangente z
     float3 tx = normalize(float3(1, 0, 0) - w.n * w.n.x), bz = cross(tx, w.n);
     w.s.n = normalize(tx * w.s.n.x + bz * w.s.n.y + w.n * w.s.n.z);
     float steep = 0;

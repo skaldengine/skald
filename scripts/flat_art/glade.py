@@ -1,6 +1,3 @@
-"""Leuchtender Wald im gemalten Stil: python scripts/flat_art/glade.py <Spielordner> [Name …]
-Schreibt sprites/ und tiles/glade.toml. Mit Namen nur diese Bilder."""
-
 import sys
 from pathlib import Path
 
@@ -16,7 +13,6 @@ from core import save_color, save_glow, save_normal, save_ramp, sheet
 
 
 def put(folder, name, three, extra=""):
-    """Bild, Normalen und Leuchten mit ihrer Beschreibung"""
     color, normal, glow = three
     lines = []
     save_color(folder / f"{name}.png", color)
@@ -34,7 +30,6 @@ def text(path, t):
 
 
 def row(frames):
-    """Bilder einer Bewegung nebeneinander"""
     return tuple(None if frames[0][i] is None else sheet([f[i] for f in frames]) for i in range(3))
 
 

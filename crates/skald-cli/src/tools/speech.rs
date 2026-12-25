@@ -1,47 +1,35 @@
-//! Sprache auf der Kommandozeile: eine Platzhalterstimme erzeugen und nachsehen, welche Laute erkannt wurden.
 use anyhow::{Context, Result, bail, ensure};
 use skald_asset::speech::{Lang, Voice, guess, speak};
 use skald_core::assets::Assets;
 use skald_core::files::Workspace;
 use std::path::{Path, PathBuf};
 
-/// Hz der Aufnahmen, siehe `voice.rs`
 const RATE: u32 = 32_000;
 const DEFAULT: &str = "placeholder";
 
 #[derive(clap::Args)]
 pub struct VoiceOpts {
-    /// What to say. German or English
+    #[arg(help = "What to say. German or English")]
     text: String,
-    /// Name of the recording: writes speech/<name>.wav and speech/<name>.txt into the game
-    #[arg(long, default_value = DEFAULT)]
+    #[arg(long, default_value = DEFAULT, help = "Name of the recording: writes speech/<name>.wav and speech/<name>.txt into the game")]
     name: String,
-    /// de or en, recognised from the text if left out
-    #[arg(long, value_parser = ["de", "en"])]
+    #[arg(long, value_parser = ["de", "en"], help = "de or en, recognised from the text if left out")]
     lang: Option<String>,
-    /// Pitch in Hz: 90 is a deep voice, 200 a high one
-    #[arg(long, default_value_t = 105.0)]
+    #[arg(long, default_value_t = 105.0, help = "Pitch in Hz: 90 is a deep voice, 200 a high one")]
     pitch: f32,
-    /// Speed, 1 = normal
-    #[arg(long, default_value_t = 1.0)]
+    #[arg(long, default_value_t = 1.0, help = "Speed, 1 = normal")]
     speed: f32,
-    /// Size of the voice: below 1 a large person, above 1 a small one
-    #[arg(long, default_value_t = 1.0)]
+    #[arg(long, default_value_t = 1.0, help = "Size of the voice: below 1 a large person, above 1 a small one")]
     size: f32,
-    /// Breath, 0 to 1
-    #[arg(long, default_value_t = 0.25)]
+    #[arg(long, default_value_t = 0.25, help = "Breath, 0 to 1")]
     breath: f32,
-    /// Roughness, 0 to 1
-    #[arg(long, default_value_t = 0.2)]
+    #[arg(long, default_value_t = 0.2, help = "Roughness, 0 to 1")]
     rough: f32,
-    /// Liveliness of the melody, 1 = normal
-    #[arg(long, default_value_t = 1.0)]
+    #[arg(long, default_value_t = 1.0, help = "Liveliness of the melody, 1 = normal")]
     tune: f32,
-    /// Write to this file instead
-    #[arg(short, long)]
+    #[arg(short, long, help = "Write to this file instead")]
     out: Option<PathBuf>,
-    /// Write over a recording of this name
-    #[arg(long)]
+    #[arg(long, help = "Write over a recording of this name")]
     replace: bool,
 }
 
@@ -76,7 +64,6 @@ fn free(out: &Path) -> Result<()> {
     }
 }
 
-/// Laute einer Aufnahme mit ihren Zeiten ausgeben
 pub fn lips(root: &Workspace, game: &str, name: &str) -> Result<()> {
     let a = Assets::open(root, game)?;
     let all = a.takes()?;
@@ -90,7 +77,6 @@ pub fn lips(root: &Workspace, game: &str, name: &str) -> Result<()> {
     Ok(())
 }
 
-/// WAV mit 16 Bit, Mono
 fn wav(x: &[f32], rate: u32) -> Vec<u8> {
     let n = x.len() as u32 * 2;
     let mut b = Vec::with_capacity(n as usize + 44);

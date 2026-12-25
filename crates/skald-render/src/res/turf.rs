@@ -1,10 +1,7 @@
-//! Worauf Haare wachsen können: die Dreiecke des nahen Strahlennetzes einer Figur. Ihre Fläche braucht der Prozessor,
-//! um zu wissen, wie viele Haare es werden, alles andere liest die Karte aus dem Netz.
 use super::{GpuMesh, GroomDesc};
 use glam::Vec3;
 use skald_asset::{Figure, unpack_normal};
 
-/// Ein Dreieck: Mitte, Fläche in m², Normale einer Ecke, je Farbkanal der größte Wert, Platz des Materials
 struct Tri {
     mid: Vec3,
     area: f32,
@@ -14,19 +11,14 @@ struct Tri {
 }
 #[derive(Default)]
 pub struct Turf(Vec<Tri>);
-/// Der Teil mit einem Material, auf dem Haare stehen
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Lot {
-    /// Fläche bis einschließlich jedes Dreiecks. Kahle und fremde haben keine
     pub sums: Vec<f32>,
     pub area: f32,
-    /// Kugel, die sich daran schmiegt: Mitte und Radius. Langes Haar fällt darüber, statt durch den Kopf
     pub ball: [f32; 4],
-    /// 0 = rundum geschlossen wie ein Leib, 1 = alles zeigt in dieselbe Richtung
     pub open: f32,
 }
 impl Turf {
-    /// `near`: So viele Dreiecke hat das nahe Netz
     pub(super) fn new(f: &Figure, near: usize) -> Self {
         let tri = |(t, slot): (&[u32], &u32)| {
             let v = [0, 1, 2].map(|k| &f.vertices[t[k] as usize]);
@@ -42,11 +34,9 @@ impl Turf {
         Self(f.rt_indices.chunks_exact(3).zip(&f.rt_materials).take(near).map(tri).collect())
     }
     pub fn lot(&self, slot: u32, g: &GroomDesc) -> Lot {
-        // Zehntausende kleine Zahlen: In einfacher Genauigkeit ginge die letzte Stelle verloren
         let mut sum = 0f64;
         let (mut sums, mut on, mut way) = (Vec::with_capacity(self.0.len()), vec![], Vec3::ZERO);
         for t in &self.0 {
-            // Ein großes Dreieck reicht weiter als seine Mitte
             if t.slot == slot && g.grows(t.mid, t.color, t.area.sqrt()) {
                 sum += t.area as f64;
                 let n = unpack_normal(t.normal);
@@ -61,15 +51,11 @@ impl Turf {
 }
 
 impl GpuMesh {
-    /// So viele verformte Ecken einer Figur brauchen die Haare darauf
     pub(crate) fn turf_need(&self) -> u32 {
-        // Ohne ein fernes Netz steht das nahe an dessen Stelle
         self.rt_need[(self.info.rt_far == 0) as usize]
     }
 }
 
-/// Kugel, die sich am besten an eine Fläche schmiegt. Gesucht sind c und r mit p = c + r·n für alle Dreiecke, das geht
-/// ohne Suche
 fn fit(all: &[(Vec3, Vec3)]) -> [f32; 4] {
     if all.is_empty() {
         return [0.0; 4];
@@ -92,7 +78,6 @@ mod tests {
     use crate::{Channel, SpotDesc};
     use skald_asset::{Vertex, pack_normal};
 
-    /// Zwei Dreiecke mit 0.5 m² und eines mit 2 m² aus anderem Material
     fn figure() -> Figure {
         let v = |x: f32, y: f32| Vertex { pos: [x, y, 0.0], normal: pack_normal(Vec3::Z), ..Default::default() };
         Figure {

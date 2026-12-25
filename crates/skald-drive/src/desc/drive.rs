@@ -1,4 +1,3 @@
-//! `[drive]`, `[brakes]` und `[aero]`.
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
 
@@ -9,7 +8,6 @@ pub enum Layout {
     Rear,
     All,
 }
-/// Sperre eines Differenzials: Anteil des Moments, der beide Seiten bindet, unter Zug und Schub, dazu fest in Nm
 #[derive(Clone, Copy, Default, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct LockDesc {
@@ -21,7 +19,6 @@ pub struct LockDesc {
 #[serde(deny_unknown_fields)]
 pub struct DriveDesc {
     pub layout: Layout,
-    /// Anteil der Vorderachse bei `all`
     pub split: f32,
     #[serde(default)]
     pub front: LockDesc,
@@ -41,7 +38,6 @@ impl DriveDesc {
         }
         Ok(())
     }
-    /// Anteil der Vorderachse
     pub fn share(&self) -> f32 {
         match self.layout {
             Layout::Front => 1.0,
@@ -53,7 +49,6 @@ impl DriveDesc {
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct BrakeDesc {
-    /// Nm aller Räder zusammen
     pub torque: f32,
     pub balance: f32,
     pub hand: f32,
@@ -69,7 +64,6 @@ impl BrakeDesc {
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct AeroDesc {
-    /// Beiwert mal Fläche, m²
     pub drag: f32,
     pub front: f32,
     pub rear: f32,

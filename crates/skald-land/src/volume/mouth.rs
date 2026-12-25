@@ -1,13 +1,8 @@
-//! Wo eine Höhle den Boden öffnet, und wie weit es bis dahin ist. Um die Öffnung herum liegt ihr Netz statt der
-//! Kachel, denn deren Felder sind an einer Wand hoch und schmal: Ein Loch darin hätte Zacken.
 use glam::Vec2;
 use rayon::prelude::*;
 
-/// So weit um die Öffnung fehlt die Kachel
 pub(super) const INNER: f32 = 2.8;
-/// So weit reicht das Netz der Höhle auf dem Boden
 pub(super) const OUTER: f32 = 4.4;
-/// So weit weiß man, wie weit es bis zur Öffnung ist: Danach richten sich Geröll, Feuchte und Bewuchs
 const KNOWN: f32 = 24.0;
 
 #[derive(Clone, Debug, Default)]
@@ -15,7 +10,6 @@ pub(super) struct Mouth {
     lo: Vec2,
     step: f32,
     n: [usize; 2],
-    /// Abstand zur Öffnung in Metern, waagrecht
     away: Vec<f32>,
 }
 impl Mouth {
@@ -27,7 +21,6 @@ impl Mouth {
         let at = |k: usize| lo + Vec2::new((k % nx) as f32, (k / nx) as f32) * step;
         let mut away: Vec<f32> =
             (0..nx * nz).into_par_iter().map(|k| if open(at(k)) { 0.0 } else { f32::MAX }).collect();
-        // Zwei Durchgänge, jeder kennt die vier Nachbarn, die schon fertig sind
         let slant = step * std::f32::consts::SQRT_2;
         let mut pass = |k: usize, turn: isize| {
             let (i, j) = ((k % nx) as isize, (k / nx) as isize);
@@ -54,7 +47,6 @@ impl Mouth {
         let row = |b: usize| v(0, b) + (v(1, b) - v(0, b)) * t.x;
         row(0) + (row(1) - row(0)) * t.y
     }
-    /// Stellen, über denen das Netz Boden braucht
     pub fn around(&self) -> impl Iterator<Item = Vec2> + '_ {
         let near = self.away.iter().enumerate().filter(|a| *a.1 < OUTER + self.step);
         near.map(|(k, _)| self.lo + Vec2::new((k % self.n[0]) as f32, (k / self.n[0]) as f32) * self.step)

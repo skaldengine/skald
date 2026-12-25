@@ -1,4 +1,3 @@
-//! Neues in einer Zwischenszene: Einstellungen, Spuren, Einträge.
 use super::{
     cut::{Cut, Pick, Shot},
     edit::secs,
@@ -11,7 +10,6 @@ use crate::{
 use egui::{RichText, Ui};
 use skald_edit::{ThingId, Value, json};
 
-/// Art, Name, Zeichen, Werte eines neuen Schlüssels
 pub const TRACKS: &[(&str, &str, &str, &str)] = &[
     ("actor", "Character or thing", icons::PERSON_SIMPLE_RUN, r#"{"clip": ""}"#),
     ("light", "Light or glow", icons::LIGHTBULB, r#"{"power": 10}"#),
@@ -43,7 +41,6 @@ pub fn create(cx: &mut Cx, name: &str) {
         cx.ed.open_cut(&file);
     }
 }
-/// Eine stehende Einstellung mit dem Blick des Editors
 fn still(ed: &Editor) -> Value {
     let c = ed.look.view();
     let fov = (c.fov * 10.0).round() / 10.0;
@@ -64,7 +61,6 @@ fn rig(ed: &Editor) -> Value {
         json!({ "kind": "dolly", "at": at, "dist": [d, d * 0.6], "height": 1, "yaw": (c.yaw + 180.0).round() % 360.0 });
     json!({ "time": 4, "rig": rig })
 }
-/// Hinter der Einstellung, in der die Zeit gerade steht
 fn shot(ed: &mut Editor, c: &Cut, v: Value) {
     let (file, after) = (ed.sequence.file.clone(), c.at(ed.sequence.time).map(|i| c.shots[i].id));
     let new = ed.edit("Add a shot", |p| {
@@ -97,13 +93,11 @@ fn new_track(ed: &mut Editor, kind: &str, values: &str) {
         ed.sequence.pick = Some(Pick::whole(id));
     }
 }
-/// Neuer Schlüssel einer Spur oder Eintrag einer Einstellung. `at`: Sekunde auf der ganzen Achse
 pub fn key(ed: &mut Editor, c: &Cut, thing: ThingId, list: &'static str, at: f32) {
     let (start, times) = c.times(thing, list);
     let t = (at - start).max(0.0);
     let nr = times.iter().take_while(|x| **x <= t).count();
     let v = match c.track(thing) {
-        // Was der Schlüssel davor sagt, gilt auch hier, bis man es ändert
         Some(k) => match k.keys.get(nr.saturating_sub(1)) {
             Some(old) => {
                 let mut v = old.clone();
@@ -158,7 +152,6 @@ pub fn menu(ui: &mut Ui, cx: &mut Cx, c: &Cut) {
         }
     });
 }
-/// Was an einer Einstellung hängt und mit ihr wandert
 fn within(ui: &mut Ui, ed: &mut Editor, c: &Cut, s: &Shot) {
     ui.menu_button(format!("{}   In this shot", icons::FILM_SLATE), |ui| {
         let what =

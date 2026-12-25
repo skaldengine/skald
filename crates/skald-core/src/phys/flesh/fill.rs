@@ -1,5 +1,3 @@
-//! Ein Modell mit Zellen füllen: Würfel, die innen liegen oder die Haut berühren, jeder aus fünf Tetraedern. Löcher
-//! und Nähte in der Haut stören nicht, gezählt wird, wie oft sie einen Punkt umrundet.
 use glam::Vec3;
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
@@ -7,12 +5,9 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(super) struct Filled {
     pub points: Vec<Vec3>,
     pub cells: Vec<[u32; 4]>,
-    /// m³ innerhalb der Haut
     pub volume: f32,
-    /// Die Haut zeigt mit der Rückseite nach außen
     pub turned: bool,
 }
-/// Wie oft die Haut `p` umrundet: 0 = draußen, 1 = drinnen, −1 = drinnen und umgestülpt
 fn wound(p: Vec3, points: &[Vec3], tris: &[[u32; 3]]) -> f32 {
     let angle = |t: &[u32; 3]| {
         let [a, b, c] = t.map(|k| points[k as usize] - p);
@@ -22,7 +17,6 @@ fn wound(p: Vec3, points: &[Vec3], tris: &[[u32; 3]]) -> f32 {
     };
     tris.iter().map(angle).sum::<f32>() / std::f32::consts::TAU
 }
-/// Zusammenhang der Würfel, der größte Brocken bleibt
 fn largest(cubes: &BTreeSet<[i32; 3]>) -> BTreeSet<[i32; 3]> {
     let mut best: Vec<[i32; 3]> = vec![];
     let mut seen = BTreeSet::new();
@@ -48,10 +42,8 @@ fn largest(cubes: &BTreeSet<[i32; 3]>) -> BTreeSet<[i32; 3]> {
     best.into_iter().collect()
 }
 
-/// `None`: Die Haut umschließt nichts
 pub(super) fn fill(points: &[Vec3], tris: &[[u32; 3]], cell: f32) -> Option<Filled> {
     let (lo, hi) = points.iter().fold((points[0], points[0]), |(l, h), p| (l.min(*p), h.max(*p)));
-    // Etwas Luft, damit kein Punkt der Haut genau auf dem Rand liegt
     let (mid, size) = ((lo + hi) * 0.5, (hi - lo).max(Vec3::splat(cell * 0.3)) * 1.02);
     let n = (size / cell).round().max(Vec3::ONE).min(Vec3::splat(60.0));
     let (step, lo, n) = (size / n, mid - size * 0.5, n.to_array().map(|x| x as i32));
@@ -69,7 +61,6 @@ pub(super) fn fill(points: &[Vec3], tris: &[[u32; 3]], cell: f32) -> Option<Fill
         return None;
     }
     let mut cubes: BTreeSet<[i32; 3]> = spots.iter().zip(&share).filter(|s| s.1.0 >= 0.5).map(|s| *s.0).collect();
-    // Jede Ecke, Kante und Mitte der Haut muss in einem Würfel sitzen
     let skin = tris.iter().flat_map(|t| {
         let [a, b, c] = t.map(|k| points[k as usize]);
         [a, b, c, (a + b) * 0.5, (b + c) * 0.5, (c + a) * 0.5, (a + b + c) / 3.0]
@@ -89,7 +80,6 @@ pub(super) fn fill(points: &[Vec3], tris: &[[u32; 3]], cell: f32) -> Option<Fill
                 dots.len() as u32 - 1
             })
         });
-        // Abwechselnd geteilt, damit Nachbarn dieselben Diagonalen haben
         let split: [[usize; 4]; 5] = if c.iter().sum::<i32>() % 2 == 0 {
             [[0, 3, 5, 6], [1, 0, 3, 5], [2, 0, 3, 6], [4, 0, 5, 6], [7, 3, 5, 6]]
         } else {
@@ -109,7 +99,6 @@ pub(super) fn fill(points: &[Vec3], tris: &[[u32; 3]], cell: f32) -> Option<Fill
 #[cfg(test)]
 mod tests {
     use super::*;
-    /// Kugel mit einem Loch und einem doppelten Dreieck, wie sie beim Vergröbern entsteht
     fn ball(turned: bool) -> (Vec<Vec3>, Vec<[u32; 3]>) {
         let (n, m) = (24u32, 12u32);
         let at = |i: u32, j: u32| {

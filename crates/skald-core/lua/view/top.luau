@@ -1,9 +1,7 @@
--- Von oben. Lehnt sich ein wenig dorthin, wohin gezielt wird.
 local V = {
     keys = { dist = 17, pitch = 60, fov = 40, height = 0.8, ahead = 0.18, turn = false, zoom = { 10, 26 } },
 }
 function V:start() self.lead = v3() end
--- `point`: worauf die Figur zielt, sagt skald/player
 function V:tick(dt, input)
     local o = self.o
     if input and o.turn then self.yaw -= input.look_x end
@@ -18,7 +16,6 @@ function V:tick(dt, input)
     self.lead += (want - self.lead) * (1 - math.exp(-5 * dt))
     local s = self:ease(mid + self.lead, 9, 4, dt)
     local dir = self.aim(self.yaw - self.kick_side, self.pitch - self.kick_up)
-    -- Alle im Bild: weiter weg, wenn sie auseinanderlaufen
     self.wide = damp(self.wide or wide, wide, 3, dt)
     local far = self.dist + self.wide * 1.1
     self:put(s - dir * far, s, o.fov, 0, dt)

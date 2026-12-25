@@ -1,5 +1,3 @@
-//! Das Netz nachziehen, wenn sich die Welt ändert: Kacheln merken, Ruhe abwarten, nebenher bauen, nach einer festen
-//! Zahl von Bildern einsetzen. So verläuft jeder Lauf gleich, egal wie schnell der Rechner ist.
 use super::{
     Nav,
     bake::{Made, Quarry, Want},
@@ -13,22 +11,16 @@ use glam::{Vec2, Vec3};
 use rayon::prelude::*;
 use std::sync::Arc;
 
-/// So viele Bilder muss an einer Stelle Ruhe sein
 pub(super) const CALM: u32 = 12;
-/// So viele Kacheln auf einmal
 const BATCH: usize = 12;
-/// Wandert das Netz mit, muss es schneller gehen: So viele Threads teilen sich einen Schwung
 const LANES: usize = 3;
 
-/// Kacheln im Bau
 #[derive(Clone)]
 pub(super) struct Job {
     work: Work<Vec<Made>>,
     age: u32,
-    /// Nach so vielen Bildern kommen sie ins Netz
     due: u32,
 }
-/// Kacheln bauen, auf so vielen Threads
 fn make(q: &Quarry, all: &[Want], lanes: usize) -> Vec<Made> {
     let some = |all: &[Want]| all.iter().map(|k| q.make(*k)).collect::<Vec<_>>();
     if lanes < 2 {
@@ -41,7 +33,6 @@ fn make(q: &Quarry, all: &[Want], lanes: usize) -> Vec<Made> {
     })
 }
 impl Nav {
-    /// Einmal je Bild. `now`: nichts aufschieben
     pub(crate) fn tend(&mut self, w: &mut World, now: bool) {
         self.notice(w);
         self.travel(w, now);
@@ -59,7 +50,6 @@ impl Nav {
         }
         self.dirty.values_mut().for_each(|n| *n += 1);
         if now {
-            // Rechnen alle alles, müssen auch alle dieselben Kacheln haben
             let own = self.roam.as_ref().filter(|_| !w.others.everywhere);
             let soon = own.map_or(f32::MAX, |r| r.soon());
             let all = self.pick(w, |_, far| far <= soon, usize::MAX);
@@ -79,8 +69,6 @@ impl Nav {
             }
         }
     }
-    /// Kacheln aus der Liste nehmen, die der Kamera nächsten zuerst. `ready`: seit wie vielen Bildern dort Ruhe ist und
-    /// wie weit es bis dorthin ist
     fn pick(&mut self, w: &World, ready: impl Fn(u32, f32) -> bool, most: usize) -> Vec<Want> {
         let size = self.nets[0].mesh.raster.size();
         let far = |t: &(i32, i32)| {
@@ -95,17 +83,14 @@ impl Nav {
         let had = |n: usize, t: (i32, i32)| self.keys.get(&(n, t)).copied().unwrap_or(0);
         list.iter().flat_map(|t| (0..self.nets.len()).map(|n| (n, *t, had(n, *t)))).collect()
     }
-    /// Was hat sich seit dem letzten Bild geändert?
     fn notice(&mut self, w: &mut World) {
         for (id, low, high) in w.phys.take_touched() {
-            // Die Stämme einer Landschaft kennt das Netz alle, auch bevor sie fest werden
             if is_plant(id) {
                 continue;
             }
             if let Some(sky) = &mut self.sky {
                 sky.touch(low, high);
             }
-            // Figuren, Türen und Übersehenes ändern das Netz nicht. Entfernte Dinge kennt niemand mehr.
             let e = w.get(id);
             let skip = |n: &String| e.is_some_and(|e| *n == e.name || *n == e.model || e.tags.contains(n));
             if e.is_some_and(|e| e.char.is_some()) || self.doors.iter().any(|d| d.id == id) {
@@ -120,7 +105,6 @@ impl Nav {
             self.stain_doors(w);
         }
     }
-    /// Zonen bringen Boden und Wasser mit und nehmen sie wieder. Nur dort ändern sich die Wege
     fn soak(&mut self, w: &World) {
         let mut areas: Vec<(Vec2, Vec2)> = vec![];
         let old = self.land.as_ref().map(Arc::as_ptr);
@@ -131,7 +115,6 @@ impl Nav {
             (self.land, self.grove) = (w.height.clone(), Grove::new(w).map(Arc::new));
         }
         if !Arc::ptr_eq(&self.wet, &w.water) {
-            // Das Wasser einer Landschaft zieht mit der Kamera um und ändert für das Netz nichts: Es kennt alles
             let near = w.scape.as_ref().map_or(vec![], |s| s.waters().to_vec());
             let (old, new) = (&self.wet.list, &w.water.list);
             let gone = old.iter().filter(|d| !new.contains(d));
@@ -147,7 +130,6 @@ impl Nav {
             self.stain(lo, hi);
         }
     }
-    /// Alle Kacheln, in die dieser Quader reicht, müssen neu
     pub(crate) fn stain(&mut self, low: Vec3, high: Vec3) {
         let m = &self.nets[0].mesh;
         let rim = self.nets.iter().map(|n| skald_nav::rim(&n.desc.body(), &m.raster)).fold(0.0, f32::max);
@@ -156,7 +138,6 @@ impl Nav {
         if let Some(r) = &self.roam {
             let hit = |t: &&(i32, i32)| (x[0]..=x[1]).contains(&t.0) && (z[0]..=z[1]).contains(&t.1);
             for t in r.list.iter().filter(hit) {
-                // Was noch niemand gebaut hat, muss nicht erst zur Ruhe kommen
                 if self.keys.contains_key(&(0, *t)) || !self.dirty.contains_key(t) {
                     self.dirty.insert(*t, 0);
                 }
@@ -170,14 +151,12 @@ impl Nav {
             self.dirty.insert(t, 0);
         }
     }
-    /// Hier wuchs etwas Festes oder wächst wieder: Das ändert Wege am Boden und in der Luft
     pub(crate) fn regrow(&mut self, low: Vec3, high: Vec3) {
         if let Some(sky) = &mut self.sky {
             sky.touch(low, high);
         }
         self.stain(low, high);
     }
-    /// Wartet noch etwas?
     pub fn busy(&self) -> bool {
         self.job.is_some() || !self.dirty.is_empty()
     }

@@ -1,4 +1,3 @@
-//! Prüfsummen: eine je Spalte, damit man sieht, was auseinanderläuft und nicht nur, dass es das tut.
 use crate::{
     Sim,
     ground::LAYERS,
@@ -7,7 +6,6 @@ use crate::{
 use skald_work::gather;
 use std::ops::Range;
 
-/// Prüfsumme über einen Text, der nie ganz dasteht
 pub(super) struct Fold(pub u64);
 impl Default for Fold {
     fn default() -> Self {
@@ -37,14 +35,12 @@ impl std::io::Write for Fold {
         Ok(())
     }
 }
-/// Die Summe hängt nicht davon ab, welcher Kern welche Zeilen nimmt
 fn column(t: &Table, bits: impl Fn(usize) -> u32 + Sync) -> u32 {
     let live = t.live();
     let one = |r: usize| crate::chance::mix((bits(r) as u64) << 32 | r as u64) as u32;
     let part = |some: Range<usize>| some.filter(|r| live[*r] != 0).map(one).fold(0, u32::wrapping_add);
     gather(t.rows(), 8192, |some, out| out.push(part(some))).into_iter().fold(0, u32::wrapping_add)
 }
-/// Keine Zahl hat je nach Prozessor andere Bits
 fn real(v: f32) -> u32 {
     if v.is_nan() { 1 } else { v.to_bits() }
 }
@@ -76,7 +72,6 @@ pub(super) fn sums(s: &Sim) -> Vec<u32> {
     }
     out
 }
-/// Wie das heißt, was an dieser Stelle in [`sums`] steht
 pub(super) fn name(s: &Sim, k: usize) -> String {
     let mut all = vec![];
     for (i, t) in s.stage.tables.iter().enumerate() {

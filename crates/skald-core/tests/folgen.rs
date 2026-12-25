@@ -1,4 +1,3 @@
-//! Der Editor führt die Welt einem geänderten Text nach. Heraus kommt dasselbe wie bei einem Neuaufbau.
 mod hilfe;
 
 use hilfe::game;
@@ -31,7 +30,6 @@ count = 20
 [[light]]
 pos = [0, 2, 0]
 ";
-/// Alles, was man sieht, ohne Nummern und Reihenfolge
 fn seen(w: &World) -> Vec<String> {
     let mut v: Vec<String> = (w.entities.iter())
         .map(|e| {
@@ -41,7 +39,6 @@ fn seen(w: &World) -> Vec<String> {
             format!("{} {} {at} {} {:?} {solid:?} {from:?}", e.name, e.model, e.glow, e.parts)
         })
         .collect();
-    // Bewuchs, der nichts aufhält, ist kein Ding, sondern ein Feld
     v.extend(
         w.fields.iter().flat_map(|f| f.seeds.iter().map(|s| format!("{:?} {:?} {}", f.looks.models, s.pos, s.scale))),
     );
@@ -99,7 +96,6 @@ fn a_mistake_costs_only_itself() {
     let e = w.adapt(&a, &mut f, SceneDesc::load(&a, "s").unwrap()).unwrap_err();
     assert!(format!("{e:#}").contains("nichts"), "{e:#}");
     assert_eq!(w.entities.len(), n - 1);
-    // Was an Ort und Stelle geändert wird, wird so geprüft, als entstünde es
     publish(&a, &SCENE.replace("pos = [1, 0, 0]", "light = { range = 0 }"));
     let e = w.adapt(&a, &mut f, SceneDesc::load(&a, "s").unwrap()).unwrap_err();
     assert!(format!("{e:#}").contains("range"), "{e:#}");
@@ -107,7 +103,6 @@ fn a_mistake_costs_only_itself() {
     w.adapt(&a, &mut f, SceneDesc::load(&a, "s").unwrap()).unwrap();
     assert_eq!(w.entities.len(), n);
 }
-/// Auch die Schritte des Spiels, und ein Shader, der gerade kaputt ist, hält die Szene nicht auf
 #[test]
 fn steps_of_the_game_follow() {
     let ink = "float3 screen(Pixel p, Values v) { return p.color; }\n";
@@ -150,7 +145,6 @@ name = \"wind\"
 size = [1, 1, 1]
 wind = [3, 0, 0]
 ";
-/// Seile, Räder und Räume folgen ihrem Text und den Dingen, an denen sie hängen
 #[test]
 fn the_yard_follows() {
     let a = game("folgen_hof", &[("scenes/s.toml", YARD), ("scripts/s.luau", "")]);
@@ -161,7 +155,6 @@ fn the_yard_follows() {
         (seen(w), v, w.yard.carts.len())
     };
     let texts = [
-        // Nur ein Kommentar darüber: Alles bleibt stehen, die Herkunft wandert mit
         format!("# a line more\n{YARD}"),
         YARD.replace("pos = [4, 3, 0]", "pos = [5, 2, 0]"),
         YARD.replace("from = [0, 3, 0]", "from = [1, 3, 0]\nslack = 1.3"),
@@ -182,7 +175,6 @@ fn the_yard_follows() {
     w.adapt(&a, &mut f, SceneDesc::load(&a, "s").unwrap()).unwrap();
     assert_eq!(ids(&w), before);
 }
-/// Eine geänderte Zone steht danach einmal da, und ihr Wasser bleibt, wenn sich das der Szene ändert
 #[test]
 fn zones_follow() {
     let yard = "[[entity]]\nname = \"well\"\ncollider = { shape = \"box\", size = [1, 1, 1] }\n\
@@ -206,7 +198,6 @@ fn zones_follow() {
         assert_eq!(wet(&w), wet(&new), "after\n{t}");
     }
 }
-/// Ein Auto entsteht mit seinen Rädern neu, und das Ding nach ihm bleibt dasselbe
 #[test]
 fn cars_follow() {
     let scene = "[[entity]]\nname = \"one\"\ncar = \"own\"\n\

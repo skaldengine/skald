@@ -1,13 +1,10 @@
--- Antworten zur Wahl: Liste unten im Bild, mit Zeit, wenn es eilt. Aussehen: C.row und C.box überschreiben.
 local U = require("skald/ui")
 local M = require("skald/motion")
 local C = {}
 local asked = nil
--- Wo sie stehen: Angaben für U.show
 function C.place() return { anchor = "bottom", margin = 70 } end
 
 local GOLD, PALE = { 0.95, 0.78, 0.46, 1 }, { 0.93, 0.92, 0.88, 0.92 }
--- Eine Antwort. e: text, old (schon gewählt), choice.tags
 function C.row(e, i, pick)
     local tag = e.choice.tags.note
     return U.row({
@@ -42,7 +39,6 @@ function C.box(rows, left)
     return U.column(n)
 end
 
--- Fragt und wartet, in go(). Gibt die Nummer zurück, nil = Zeit um
 function C.ask(list, secs, talk)
     local a = { list = list, t = 0 }
     asked = a
@@ -60,7 +56,6 @@ function C.ask(list, secs, talk)
         if talk and talk.stopped then break end
         if secs and a.t >= secs then break end
     end
-    -- Sonst fragt schon das nächste Gespräch
     if asked == a then
         U.hide("choices")
         asked = nil

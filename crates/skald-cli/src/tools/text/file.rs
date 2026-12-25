@@ -1,5 +1,3 @@
-//! `texts/<sprache>.toml` lesen und schreiben, mit dem, was über den Texten steht:
-//! `#: wer`, `#= Ausgangstext der Übersetzung`, `#> neuer Ausgangstext`, dazu eigene Bemerkungen mit `# `.
 use super::Source;
 use anyhow::Result;
 use skald_core::{story::near, texts::Table};
@@ -9,11 +7,8 @@ use std::{collections::BTreeMap, path::Path};
 pub struct Entry {
     pub key: String,
     pub note: String,
-    /// Übersetzung, leer = fehlt
     pub text: String,
-    /// Nach diesem Text wurde übersetzt
     pub from: String,
-    /// So lautet er jetzt
     pub now: String,
     pub remarks: Vec<String>,
     pub used: bool,
@@ -29,7 +24,6 @@ pub fn quote(t: &str) -> String {
 fn unquote(t: &str) -> String {
     serde_json::from_str(t).unwrap_or_else(|_| t.to_string())
 }
-/// Schlüssel einer Zeile `name = …` oder `"a.b" = …`
 fn key(l: &str) -> Option<String> {
     if let Some(r) = l.strip_prefix('"') {
         let (k, rest) = r.split_once('"')?;
@@ -40,7 +34,6 @@ fn key(l: &str) -> Option<String> {
     let plain = |c: char| c.is_alphanumeric() || "_-.\"".contains(c);
     (!k.is_empty() && k.chars().all(plain)).then(|| k.replace('"', ""))
 }
-/// Einträge mit ihren Bemerkungen. `t`: die Werte, so wie das Spiel sie liest
 pub fn read(path: &Path, t: &Table) -> Result<BTreeMap<String, Entry>> {
     let body = if path.exists() { std::fs::read_to_string(path)? } else { String::new() };
     let mut out: BTreeMap<String, Entry> = BTreeMap::new();
@@ -59,7 +52,6 @@ pub fn read(path: &Path, t: &Table) -> Result<BTreeMap<String, Entry>> {
         } else if let Some(k) = key(l) {
             let k = format!("{table}{k}");
             let mut e = std::mem::take(&mut e);
-            // Nur noch der neue Ausgangstext steht da: Jemand hat die Übersetzung nachgezogen
             if e.from.is_empty() {
                 e.from = std::mem::take(&mut e.now);
             }
@@ -72,8 +64,6 @@ pub fn read(path: &Path, t: &Table) -> Result<BTreeMap<String, Entry>> {
     }
     Ok(out)
 }
-/// Texte des Spiels mit dem verbinden, was schon übersetzt ist. Hat sich ein Text und damit sein Schlüssel leicht
-/// geändert, zieht die alte Übersetzung mit um und gilt als veraltet
 pub fn merge(all: &[Source], mut old: BTreeMap<String, Entry>) -> Vec<Entry> {
     let mut out: Vec<Entry> = all
         .iter()
@@ -152,10 +142,8 @@ mod tests {
         let old = again(&body);
         assert_eq!(old["talk.a.mara_1"].from, "Hello \"you\"\nthere");
         assert_eq!(old["talk.a.mara_1"].remarks, ["formal"]);
-        // Text leicht geändert, dadurch neuer Schlüssel
         let next = merge(&[source("talk.a.mara_2", "Hello \"you\"\nthere!")], old);
         assert_eq!((next.len(), next[0].is_old(), &next[0].text[..]), (1, true, "Hallo"));
-        // Nachgezogen: die Zeile mit dem alten Text ist weg
         let body: String =
             write("de", "en", &next).lines().filter(|l| !l.starts_with("#=")).fold("".into(), |a, l| a + l + "\n");
         assert!(!merge(&[source("talk.a.mara_2", "Hello \"you\"\nthere!")], again(&body))[0].is_old());

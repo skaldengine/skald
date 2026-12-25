@@ -1,6 +1,3 @@
--- Schaubilder: Linien über die Zeit, Balken, Einnahmen gegen Ausgaben. Zeichnet mit ui, in draw() zu rufen.
---   local charts = require("skald/charts")
---   charts.line(40, 60, 420, 200, { "price.bread", "price.grain" }, { title = "Prices" })
 local C = {
     colors = {
         { 0.95, 0.74, 0.36, 1 },
@@ -14,13 +11,11 @@ local C = {
     paper = { 0.055, 0.053, 0.05, 0.9 },
 }
 local function dim(c, a) return { c[1], c[2], c[3], (c[4] or 1) * a } end
--- Zahl mit so vielen Stellen. Was gerundet null ist, hat kein Minus davor
 local function digits(v, places)
     if v ~= v then return "?" end
     local s = string.format(`%.{math.max(places, 0) + 0}f`, v)
     return if string.find(s, "^%-[0.]+$") then string.sub(s, 2) else s
 end
--- 1234567 → 1.2M
 function C.short(v)
     local a = math.abs(v)
     if a >= 1e6 then return digits(v / 1e6, 1) .. "M" end
@@ -29,7 +24,6 @@ function C.short(v)
     if a >= 20 or a == math.floor(a) then return digits(v, 0) end
     return digits(v, 2)
 end
--- Beschriftung des Rasters: so viele Stellen, dass sich zwei Linien unterscheiden
 local function tick(v, g)
     local a = math.max(math.abs(v), g)
     local k, unit = 1, ""
@@ -41,7 +35,6 @@ local function tick(v, g)
     local places = math.clamp(math.ceil(-math.log10(g / k) - 1e-6), 0, 4)
     return digits(v / k, places) .. unit
 end
--- Was alle Namen vorne gemeinsam haben, sagt nichts: price.bread, price.grain → bread, grain
 local function plain_names(rows)
     local lead = nil
     for _, r in rows do
@@ -54,7 +47,6 @@ local function plain_names(rows)
         r.name = string.sub(r.name, #lead + 1)
     end
 end
--- Runde Zahl für das Raster
 local function step(span)
     local p = 10 ^ math.floor(math.log10(math.max(span, 1e-6) / 3))
     for _, k in { 1, 2, 5, 10 } do
@@ -62,7 +54,6 @@ local function step(span)
     end
     return p * 10
 end
--- Höhe einer Zeile: Was zu eng würde, fällt lieber weg
 local function lines_of(h, n) return math.clamp(h / math.max(n, 1), 18, 28) end
 local function frame(x, y, w, h, o)
     if o.plain then return x, y, w, h end
@@ -74,7 +65,6 @@ local function frame(x, y, w, h, o)
     end
     return x + 16, y + top, w - 32, h - top - 14
 end
--- Eine einzige Zahl, die keine ist, machte aus der ganzen Skala keine: Sie gilt als null, wie in der Simulation
 local function sound(list)
     local own = list
     for k, v in list do
@@ -85,8 +75,6 @@ local function sound(list)
     end
     return own
 end
--- Reihen: Namen aus der Simulation, Listen von Zahlen, oder { name =, values =, color =, hours = }
--- `most`: mehr der letzten Werte zeigt niemand
 local function row(r, i, most)
     local out = if type(r) == "table" and r.values then table.clone(r) else { values = r }
     if type(out.values) == "string" then
@@ -99,7 +87,6 @@ local function row(r, i, most)
     out.hours, out.skip = out.hours or 1, out.skip or 0
     return out
 end
--- { title, days = nur die letzten so vielen Tage, min, max, from = Skala beginnt bei, plain }
 function C.line(x, y, w, h, list, o)
     o = o or {}
     x, y, w, h = frame(x, y, w, h, o)
@@ -122,7 +109,6 @@ function C.line(x, y, w, h, list, o)
     local tall = if names then h - 24 else h
     local wide = w - 46
     local g = step(hi - lo)
-    -- In ganzen Schritten gezählt, sonst fehlt die oberste Linie, und aus der Null wird -0
     for i = math.ceil(lo / g - 1e-6), math.floor(hi / g + 1e-6) do
         local v = i * g + 0
         local py = y + tall - (v - lo) / (hi - lo) * tall
@@ -134,7 +120,6 @@ function C.line(x, y, w, h, list, o)
         s.text = `{s.name or ""}  {C.short(s.values[#s.values] or 0)}`
         long += ui:measure(s.text, 15, 0) + 36
     end
-    -- Zu viele Reihen für eine Zeile: nur die Namen
     if long > w + 18 then
         for _, s in rows do
             s.text = s.name or ""
@@ -143,7 +128,6 @@ function C.line(x, y, w, h, list, o)
     for _, s in rows do
         local n = #s.values
         local count = n - s.first
-        -- Nicht mehr Punkte, als man sieht
         local hop = math.max(math.ceil(count / (wide / 3)), 1)
         local ax, ay, k = nil, nil, s.first
         while k <= n do
@@ -152,10 +136,8 @@ function C.line(x, y, w, h, list, o)
             if ax then ui:line(ax, ay, bx, by, 2, s.color) end
             ax, ay = bx, by
             if k == n then break end
-            -- Immer dieselben Stellen, sonst zittert die Linie, wenn vorn eine wegfällt. Die letzte gehört dazu
             k = math.min(((k + s.skip) // hop + 1) * hop - s.skip, n)
         end
-        -- Ein einziger Wert ist noch keine Linie
         if count == 0 then ui:rect(ax - 2, ay - 2, 5, 5, s.color, 2) end
         local size = ui:measure(s.text, 15, 0)
         if names and px + 18 + size <= x + w + 8 then
@@ -165,7 +147,6 @@ function C.line(x, y, w, h, list, o)
         end
     end
 end
--- list: { { name, value, color } … }. Größtes zuerst, wenn `sort`
 function C.bars(x, y, w, h, list, o)
     o = o or {}
     x, y, w, h = frame(x, y, w, h, o)
@@ -187,7 +168,6 @@ function C.bars(x, y, w, h, list, o)
         ui:text(x + wide + 20 + len, by + high * 0.5 + 5, C.short(b[2]), o2)
     end
 end
--- Zu- und Abflüsse um eine Mitte: { { name, value } … }, negativ nach links
 function C.flow(x, y, w, h, list, o)
     o = o or {}
     x, y, w, h = frame(x, y, w, h, o)

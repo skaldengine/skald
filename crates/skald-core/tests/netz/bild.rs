@@ -1,4 +1,3 @@
-//! Bilder in 2D gehen über die Leitung: ihre Bewegung, wohin sie schauen, und was ein Skript an den Knochen ändert.
 use super::{Party, hilfe::puppe, opts, run, say, world_of};
 
 const NET: &str = r#"
@@ -45,7 +44,6 @@ fn bones_and_clips_look_alike_everywhere() {
     run(&mut p, &a, 1.0);
     let want = "walk | arm=-30 | aim=2,-1 | arm=glove leg= | breathe";
     assert_eq!(puppe::state(&p.host.game, "doll"), want);
-    // Wer später kommt, sieht dasselbe
     p.enter(&a, &opts(3, 0.03, 60, false), 2).unwrap();
     run(&mut p, &a, 2.0);
     for g in &mut p.guests {
@@ -62,7 +60,6 @@ fn bones_and_clips_look_alike_everywhere() {
         assert_eq!(puppe::state(&g.game, "doll"), "fall |  |  |  | ");
         assert_eq!(say(g, "return math.round(world:find('doll').pos.x)"), "-3");
     }
-    // Eine zu Ende gegangene Bewegung bleibt an ihrem Ende stehen
     let done = |m: &super::Member| {
         let w = m.game.world.borrow();
         w.get(w.find("doll").unwrap()).unwrap().sprite.as_ref().unwrap().play.done

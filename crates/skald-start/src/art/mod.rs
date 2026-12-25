@@ -1,6 +1,3 @@
-//! Was eine Art von Spiel außer Modellen, Oberflächen und Klängen braucht, zum Beispiel Höhenkarten oder Bilder.
-//! Jede Datei hier hat ein `write`, das in den Ordner des neuen Spiels schreibt. Genannt wird sie in `kind.toml`:
-//! `art = ["meadow"]`
 mod meadow;
 
 use anyhow::{Context, Result};

@@ -1,26 +1,19 @@
-//! Was ein Effekt braucht: so viele Teilchen leben zugleich, so viele Lampen, so lange dauert er.
 use super::desc::{EffectDesc, EmitterDesc, LookName};
 use serde::Serialize;
 
-/// Quellen ohne Ende und ohne Weg werden bei diesem Tempo gerechnet, m/s. So schnell fliegt ein Zauber
 const SPEED: f32 = 20.0;
 
 #[derive(Clone, Copy, Serialize, Debug, PartialEq)]
 pub struct Load {
-    /// Teilchen, die höchstens zugleich leben
     pub particles: u32,
-    /// Davon Rauch: Er ist groß und liegt übereinander, deshalb kostet er am meisten
     pub smoke: u32,
-    /// Lampen, die des Effekts mitgezählt
     pub lamps: u32,
-    /// Bis das letzte Teilchen vergangen ist, `None` = läuft, bis man ihn anhält
     pub seconds: Option<f32>,
 }
 impl EmitterDesc {
     fn streams(&self) -> bool {
         self.rate > 0.0 || self.per_metre > 0.0
     }
-    /// Teilchen dieser Quelle, die im Mittel höchstens zugleich leben
     fn alive(&self) -> f32 {
         let life = (self.life[0] + self.life[1]) * 0.5;
         let runs = if self.duration > 0.0 { self.duration.min(life) } else { life };
@@ -32,7 +25,6 @@ impl EmitterDesc {
     }
 }
 impl EffectDesc {
-    /// Ohne die Kinder seiner Teilchen
     pub fn load(&self) -> Load {
         let sum = |some: &dyn Fn(&EmitterDesc) -> bool| {
             self.emitter.iter().filter(|e| some(e)).map(EmitterDesc::alive).sum::<f32>().ceil() as u32
@@ -67,7 +59,6 @@ mod tests {
         let on: EffectDesc = toml::from_str("[[emitter]]\nrate = 10\nlife = [1, 1]").unwrap();
         assert_eq!(on.load(), Load { particles: 10, smoke: 10, lamps: 0, seconds: None });
     }
-    /// Wer etwas aus dem Lager nimmt, soll nicht nachmessen müssen
     #[test]
     fn nothing_in_stock_is_dear() {
         let l = Library::plain();

@@ -1,5 +1,3 @@
--- Spielstände mit Bild: require("skald/save/page").open("load") oder "save". Speichern fragt, bevor es einen alten
--- überschreibt, menu_more löscht. o: { title, closed = f }
 local U = require("skald/ui")
 local P = require("skald/ui/pieces")
 local save = require("skald/save")
@@ -54,7 +52,6 @@ local function card(h, on, more)
     }))
     return n
 end
--- Der erste Platz, auf dem noch nichts liegt
 local function free(list)
     for i = 1, save.slots do
         local taken = false
@@ -81,7 +78,6 @@ local function body(mode, done)
     end
     for _, h in list do
         local own = string.sub(h.slot, 1, 4) == "slot"
-        -- Die automatischen schreibt nur das Spiel selbst
         if mode == "save" and not own then continue end
         local function choose()
             if mode == "load" then
@@ -109,7 +105,6 @@ function X.open(mode, o)
         error(`the page of saves opens with "save" or "load", not "{mode}"`, 2)
     end
     refresh()
-    -- Erst schließen, damit die Zeit wieder läuft, dann laden
     local after = nil
     local function done(f)
         after = f

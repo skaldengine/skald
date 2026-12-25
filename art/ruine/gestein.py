@@ -1,5 +1,3 @@
-"""Fels ohne Knochen: Verwitterung, Menhire, Pfeiler, Altar, Trümmer und Eisspitzen"""
-
 import numpy as np
 from figure import solid
 from sdf import V, box, crystal, groove, noise, plane, rot, smax, smin, st, torus, uni

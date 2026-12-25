@@ -1,21 +1,17 @@
-//! Wasser und Luft einer 2D-Szene: Wer eintaucht, schlägt Wellen, Loses schwimmt, und alles kommt ins Bild.
 use super::{Plane, view::Easel};
 use crate::world::{Event, FLAT, World};
 use glam::Vec2;
 use skald_render::{Brush, FlatView, PoolGpu, PoolView, WindGpu};
 use skald_scene::flat2d::{AirDesc, BodyKind, Pool};
 
-/// So stark bremst Wasser, Anteil je Sekunde bei ganz untergetauchtem Körper
 const THICK: f32 = 2.6;
 
 impl Plane {
-    /// Becken an dieser Stelle und wie tief sie darin liegt
     pub fn pool_at(&self, p: Vec2) -> Option<(usize, f32)> {
         self.pools.iter().enumerate().map(|(i, w)| (i, w.depth(p))).find(|w| w.1 > 0.0)
     }
 }
 impl World {
-    /// Vor den Körpern: Auftrieb, Strömung und Spritzer
     pub(super) fn step_pools(&mut self, p: &mut Plane, dt: f32) {
         if p.pools.is_empty() {
             return;
@@ -39,7 +35,6 @@ impl World {
             let now = hit.map_or(0.0, |h| (h.1 / high).min(1.0));
             let was = std::mem::replace(&mut b.wet, now);
             let vel = b.mover.as_ref().map_or_else(|| p.space.vel(e.id), |m| m.vel);
-            // Beim Auftauchen ist er schon aus dem Becken heraus, das Loch bleibt trotzdem
             let Some(i) = hit.map(|h| h.0).or_else(|| p.pools.iter().position(|w| was > 0.0 && w.top(at).is_some()))
             else {
                 continue;
@@ -56,7 +51,6 @@ impl World {
                     Event::Note { kind: "surface", who: e.id, by: 0, pos, name, value: speed }
                 });
             } else if now > 0.0 && now < 1.0 {
-                // Waten: vorn ein Berg, hinten ein Tal
                 let k = vel.x * dt * 2.2;
                 pool.splash(at + wide * 0.5, wide * 0.5, k);
                 pool.splash(at - wide * 0.5, wide * 0.5, -k);
@@ -71,7 +65,6 @@ impl World {
         p.pools.iter_mut().for_each(|w| w.step(dt));
     }
 }
-/// Wasser und Luft an ihren Platz zwischen den Bildern
 pub(super) fn paint(e: &mut Easel) {
     let p = e.plane;
     for (i, w) in p.pools.iter().enumerate() {
@@ -89,7 +82,6 @@ pub(super) fn paint(e: &mut Easel) {
         }
     }
 }
-/// Beschreibung für die Karte. Unsichtbares ist dabei, damit die Nummern stimmen
 pub(super) fn show(p: &Plane, at: &[Vec2], v: &mut FlatView) {
     v.pools = p.pools.iter().map(|w| pool(w, at[p.desc.layer(&w.desc.layer).unwrap_or(0)])).collect();
     v.airs = p.desc.airs.iter().map(|a| air(a, at[p.desc.layer(&a.layer).unwrap_or(0)])).collect();

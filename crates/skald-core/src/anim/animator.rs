@@ -1,4 +1,3 @@
-//! Der Bewegungszustand einer Figur und der Ablauf eines Bildes: Haltung, Gang, Rumpf, Arme, Beine, Stoff.
 pub use super::frame::Footfall;
 pub(super) use super::frame::{Frame, Ground};
 use super::{
@@ -29,31 +28,20 @@ pub struct Input {
     pub pos: Vec3,
     pub yaw: f32,
     pub scale: f32,
-    /// Geschwindigkeit in der Welt
     pub vel: Vec3,
     pub look: Option<Vec3>,
     pub wind: Vec3,
     pub airborne: bool,
-    /// Abstand der linken Hand von der rechten an der Waffe, Meter
     pub second: f32,
-    /// Ding, auf dem die Figur steht, 0 = Gelände
     pub on: u32,
-    /// Was sie will, für Knochenbewegungen
     pub go: Go,
-    /// Hände und Füße haben Halt an der Welt, statt auf dem Boden zu gehen
     pub hold: Option<Hold>,
-    /// So viel vom Körper ist unter Wasser, 0..1: Stoff schwebt, ein Tier schwimmt
     pub afloat: f32,
-    /// In der Luft, weil sie fliegt, und nicht, weil sie fällt
     pub flies: bool,
-    /// Setzt die Füße voreinander statt nebeneinander, 0..1
     pub narrow: f32,
-    /// Wie viel Genauigkeit fern der Kamera wegfallen darf, 0 = keine, bis 1
     pub coarse: f32,
-    /// Niemand sieht hin: ohne Stoff
     pub bare: bool,
 }
-/// Linie, der ein freier Körper folgt, und was Skripte dazu drehen
 #[derive(Clone, Default)]
 pub struct Line {
     pub at: Vec<Vec3>,
@@ -72,11 +60,9 @@ pub struct Animator {
     pub(super) gait: Vec3,
     pub(super) feet: [Step; 2],
     pub(super) treads: Treads,
-    /// Haarketten freier Körper
     pub(super) sheets: Vec<SheetSim>,
     pub(super) drapes: Vec<Drape>,
     pub(super) look: Vec3,
-    /// Vom Gesicht: zusätzliche Haltung des Kopfes und sein Anteil an einem Blick
     pub nod: Quat,
     pub share: f32,
     pub(super) lean: Vec3,
@@ -85,46 +71,30 @@ pub struct Animator {
     pub(super) hurt_v: Vec3,
     pub(super) time: f32,
     pub(super) fresh: bool,
-    /// War im letzten Bild in der Luft
     pub(super) air: bool,
     pub(super) moved: Vec3,
-    /// Etwas anderes zieht der Figur die fertige Haltung an, siehe `wear`
     pub worn: bool,
-    /// Knochen im letzten Bild
     pub(super) past: Vec<(Quat, Vec3)>,
-    /// Drehung aus dem Weg einer Aufnahme seit dem letzten Abholen, Bogenmaß
     pub turned: f32,
     pub aim: Option<Aim>,
-    /// Wohin gezielt wird, Grad nach rechts und oben
     pub(super) aims: Vec2,
     pub(super) far: Option<Box<Far>>,
-    /// Wo sie im letzten Bild stand
     pub(super) stand: Option<Stand>,
     pub warp: Option<Warp>,
-    /// Nur für Figuren mit Knochenbewegungen
     pub motion: Option<Box<Motion>>,
-    /// Aufnahmen für Skelette, die keine Menschen sind
     pub(super) own: Player,
-    /// Sekunden, in denen nach einer Landung noch der Gang die Beine führt
     pub(super) lands: f32,
-    /// Wohin Ellenbogen und Knie zuletzt knickten, in Figurachsen
     pub(super) bent: [Option<Vec3>; 4],
-    /// So weit hält der Fels Hände und Füße gerade ab
     pub(super) push: [Vec3; 4],
     pub(super) settle: Settle,
-    /// Finger, Haare und was sonst an der Haltung hängt
     pub side: Side,
     pub breath: Breath,
-    /// Gewicht, Blick voraus, Müdigkeit, Wunden, Zucken
     pub life: Life,
-    /// Mitte der Figur im letzten Bild, um sie dreht sich der Leib, und seine Lage
     pub(super) last_pos: Vec3,
     last_turn: Quat,
     pub beast: Beast,
-    /// Sitzt auf einem Tier
     pub saddle: Option<Ride>,
     pub(super) bounce: Bounce,
-    /// Ergebnis: Knochen in der Welt
     pub global: Vec<(Quat, Vec3)>,
     pub skin: Vec<[[f32; 4]; 3]>,
     pub weapon: [Mat4; 2],
@@ -192,7 +162,6 @@ impl Animator {
             mirrored: false,
         }
     }
-    /// Treffer: Oberkörper federt in Schlagrichtung (Welt) weg.
     pub fn flinch(&mut self, dir: Vec3) {
         self.hurt_v += dir;
         self.beast.flinch(dir);
@@ -200,16 +169,13 @@ impl Animator {
     pub fn is_fresh(&self) -> bool {
         self.fresh
     }
-    /// Nach einem Ortswechsel: Füße und Stoff neu ansetzen.
     pub fn reset(&mut self) {
         self.fresh = true;
         self.still();
     }
-    /// Gleich ändert sich die Haltung sprunghaft: Der Körper holt den Sprung weich ein.
     pub fn glide(&mut self) {
         self.settle.ask();
     }
-    /// Kopf, wie immer er im Skelett heißt
     pub fn head_pos(&self) -> Option<Vec3> {
         let head = self.rig.beast.as_ref().and_then(|p| p.head);
         head.or_else(|| self.rig.bone("head")).map(|b| self.global[b].1)
@@ -217,7 +183,6 @@ impl Animator {
     pub fn bone_pos(&self, n: &str) -> Option<Vec3> {
         self.rig.bone(n).map(|b| self.global[b].1)
     }
-    /// Ein Bild aus Schlüsseln und Gang, siehe `solve`
     pub(super) fn solve_keyed(&mut self, i: &Input, dt: f32, ground: Ground, probe: Option<Probe>) {
         let rig = self.rig.clone();
         let mut own = None;
@@ -233,7 +198,6 @@ impl Animator {
         }
         self.notice(&f);
         if self.air && !i.airborne {
-            // Gelandet: die Füße gleiten aus dem Flug unter den Körper
             self.settle.ask();
         }
         if self.fresh {
@@ -241,7 +205,6 @@ impl Animator {
         }
         let mid = f.root(Vec3::Y * rig.bind[rig.spine[0]].y * i.scale);
         if self.settle.begin(dt, mid - self.last_pos, self.fresh) {
-            // Auch die Knie bleiben erst, wohin sie zeigten
             let back = ry.inverse() * self.last_turn;
             self.bent.iter_mut().flatten().for_each(|b| *b = back * *b);
         }

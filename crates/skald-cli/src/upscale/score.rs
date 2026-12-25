@@ -1,25 +1,19 @@
-//! Wie nah ist ein Bild am Vergleichsbild? Schärfe und Treue als PSNR, Flimmern und Schlieren über die Zeit.
 use crate::engine::Img;
 use serde_json::{Value, json};
 
 #[derive(Default)]
 pub struct Score {
     n: f64,
-    /// Summe der quadrierten Fehler je Kanal, auf 1 bezogen
     err: f64,
-    /// Anteil der Punkte, die sichtbar danebenliegen
     bad: f64,
-    /// Änderung zum Bild davor, die das Vergleichsbild nicht hat
     flicker: f64,
     pairs: f64,
-    /// Kontrast zwischen Nachbarn im Verhältnis zum Vergleichsbild
     detail: [f64; 2],
 }
 fn luma(p: &[u8], o: usize) -> f64 {
     (p[o] as f64 * 0.2126 + p[o + 1] as f64 * 0.7152 + p[o + 2] as f64 * 0.0722) / 255.0
 }
 impl Score {
-    /// `before`: Bild und Vergleichsbild davor
     pub fn add(&mut self, a: &Img, b: &Img, before: Option<(&Img, &Img)>) {
         let (mut err, mut bad, mut flick, count) = (0.0, 0u32, 0.0, (a.w * a.h) as f64);
         for o in (0..a.px.len()).step_by(4) {

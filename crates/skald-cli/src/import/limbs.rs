@@ -1,9 +1,5 @@
-//! Aus den Knochennamen anderer Programme die Glieder erkennen, die Skald kennt. Modelle und Bewegungen fragen hier.
-//! Kennt Mixamo, Unreal, CMU, Rokoko, VRM, Rigify, Auto-Rig Pro, Biped, Daz, Character Creator, SMPL und Skelette, die
-//! nach Gelenken heißen (Knie statt Unterschenkel).
 use skald_asset::motion::Human as H;
 
-/// Wörter, die nur zum Programm gehören
 const NOISE: [&str; 29] = [
     "mixamorig",
     "bip",
@@ -35,7 +31,6 @@ const NOISE: [&str; 29] = [
     "x",
     "skin",
 ];
-/// Ohne diese Gelenke ist es kein Mensch
 const NEEDED: [usize; 13] = [
     H::HEAD,
     H::ARM[0],
@@ -52,7 +47,6 @@ const NEEDED: [usize; 13] = [
     H::FOOT[1],
 ];
 
-/// Seite und Kern eines Namens: "mixamorig:LeftUpLeg" ist (links, "upleg"). Nummern trennen, zählen aber nicht
 fn split(s: &str) -> (Option<usize>, String) {
     let (mut side, mut core, mut last) = (None, String::new(), ' ');
     let mut words: Vec<String> = vec![];
@@ -75,11 +69,9 @@ fn split(s: &str) -> (Option<usize>, String) {
     }
     (side, core)
 }
-/// Zu jedem Namen das Gelenk des gemeinsamen Skeletts. Eines kann mehrmals vorkommen, das erste gilt
 pub fn slots(names: &[String]) -> Vec<Option<usize>> {
     let parts: Vec<(Option<usize>, String)> = names.iter().map(|n| split(n)).collect();
     let has = |w: &[&str]| parts.iter().any(|p| p.0.is_some() && w.contains(&p.1.as_str()));
-    // Nach Gelenken benannt? Dann ist die Schulter der Oberarm und der Fuß die Zehe
     let joints = has(&["knee"]) || has(&["elbow"]);
     let shoulder_is_arm = joints && !has(&["arm", "upperarm", "uparm"]);
     let leg_is_thigh = has(&["knee"]) && !has(&["upleg", "upperleg", "thigh", "hip"]);
@@ -105,7 +97,6 @@ pub fn slots(names: &[String]) -> Vec<Option<usize>> {
     };
     parts.iter().map(slot).collect()
 }
-/// Linkes und rechtes Auge, nicht Lid, Braue oder das Ziel des Blicks
 pub fn eyes(names: &[String]) -> [Option<usize>; 2] {
     let eye = |n: &String, k: usize| {
         let (side, core) = split(n);
@@ -113,7 +104,6 @@ pub fn eyes(names: &[String]) -> [Option<usize>; 2] {
     };
     [0, 1].map(|k| names.iter().position(|n| eye(n, k)))
 }
-/// Rigify nennt auch den Kopf „spine": Fehlt ein Kopf, ist es das oberste Glied von Wirbelsäule und Hals
 pub fn crown(names: &[String], parent: &[i32], slots: &[Option<usize>]) -> Option<usize> {
     let depth = |i: usize| std::iter::successors(Some(i), |i| usize::try_from(parent[*i]).ok()).count();
     let spine = |i: &usize| {
@@ -122,7 +112,6 @@ pub fn crown(names: &[String], parent: &[i32], slots: &[Option<usize>]) -> Optio
     };
     (0..names.len()).filter(spine).max_by_key(|i| depth(*i))
 }
-/// Was zu einem Menschen fehlt. Leer auch, wenn fast nichts erkannt ist: Dann ist es keiner
 pub fn missing(slots: &[Option<usize>]) -> Vec<usize> {
     let v: Vec<usize> = NEEDED.into_iter().filter(|n| !slots.contains(&Some(*n))).collect();
     if v.len() > NEEDED.len() / 2 { vec![] } else { v }

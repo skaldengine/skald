@@ -1,4 +1,3 @@
-//! `store`: Was ein Skript an gelesenen Tabellen ändert, bleibt, ohne dass es sie noch einmal zuweist.
 mod hilfe;
 
 use hilfe::{game, run};
@@ -16,7 +15,6 @@ fn world(name: &str, script: &str) -> (Assets, Game) {
     let g = Game::new(&a, "s", Default::default()).unwrap();
     (a, g)
 }
-/// Eine Zahl aus dem Stand in der Welt, nicht aus dem Skript
 fn number(g: &Game, path: &str) -> Option<f64> {
     let w = g.world.borrow();
     let mut parts = path.split('.');
@@ -49,7 +47,6 @@ fn a_table_somebody_holds_stays_alive() {
     g.eval("go(function() wait(0.1); table.insert(cards, 2) end)").unwrap();
     run(&mut g, &a, 12);
     assert_eq!(number(&g, "run.cards.1"), Some(2.0));
-    // Gelesen, geändert, zugewiesen: Es ist noch dieselbe Tabelle
     g.eval("run.gold = 5; store.run = run; run.gold = 6").unwrap();
     assert_eq!(number(&g, "run.gold"), Some(6.0));
     assert_eq!(g.eval("return store.run == run").unwrap(), "true");
@@ -60,7 +57,6 @@ fn assigning_copies() {
     g.eval("store.hero.hp -= 1; D.hp = 100").unwrap();
     run(&mut g, &a, 1);
     assert_eq!(number(&g, "hero.hp"), Some(4.0));
-    // Ein Ort ist schon vor dem Laden, was er danach wäre
     assert_eq!(g.eval("return D.hp, store.hero.at[2]").unwrap(), "100 2");
     g.eval("store.hero = nil").unwrap();
     run(&mut g, &a, 1);
@@ -76,7 +72,6 @@ fn what_cannot_be_kept_is_named() {
     assert!(log.contains("store.run.foe.who is a userdata") && log.contains("is lost"), "{log}");
     assert!(log.contains("store.best.hits has keys"), "{log}");
     assert_eq!((number(&g, "run.gold"), g.eval("return store.run.foe").unwrap()), (Some(5.0), "nil".into()));
-    // Eine Zuweisung sagt es sofort
     assert!(g.eval("store.run = { who = world:find('tor') }").is_err());
 }
 #[test]

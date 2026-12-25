@@ -1,4 +1,3 @@
-//! Zusammen in einem Raum bei einem Vermittler: Code statt Adresse, und der Gastgeber darf gehen.
 use super::{
     erbe::{begin_with, leader, same, world},
     opts, run, say,
@@ -28,7 +27,6 @@ fn a_room_goes_on_without_its_host() {
     let k = leader(&mut p, &[0, 1, 2]);
     same(&mut p, &[0, 1, 2], 2);
     assert!(say(&mut p.guests[k], ALL).contains("takeover"));
-    // Der Code gilt noch, und wer ihn erst jetzt bekommt, findet den Nachfolger
     assert_eq!(say(&mut p.guests[k], "return net.room"), code);
     p.enter(&a, &through_a_relay(4), 3).unwrap();
     run(&mut p, &a, 3.0);
@@ -52,7 +50,6 @@ fn mistakes_are_explained() {
     let join = |to: &str| format!("{:#}", n.borrow_mut().join(to, JoinOpts::default()).unwrap_err());
     assert!(join("ABCD-EFGH-IJK0").contains("typing error"));
     assert!(join("friend@127.0.0.1").contains("room code"));
-    // Ohne `relay` in net.toml
     let e = n.borrow_mut().host(HostOpts { room: true, local: true, ..Default::default() }).unwrap_err();
     assert!(format!("{e:#}").contains("relay = "), "{e:#}");
     assert!(g.eval("net.on('room', function() end); return net.room").is_ok_and(|r| r == "nil"));

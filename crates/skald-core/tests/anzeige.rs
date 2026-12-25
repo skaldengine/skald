@@ -1,4 +1,3 @@
-//! Die Zeile mit den Tasten aus skald/board: was sie nennt, hängt am Gerät und an der Belegung.
 #[allow(dead_code)]
 mod hilfe;
 

@@ -1,12 +1,9 @@
-"""B-Splines: Kurven, weiche Funktionen und Flächen mit Normale. Koordinaten der Engine, Meter."""
-
 import numpy as np
 
 A = np.asarray
 
 
 def basis(n, t):
-    """Kubische B-Spline-Gewichte mit eingespannten Enden: (len(t), n)"""
     i, w = local(n, np.atleast_1d(t))
     b = np.zeros((len(w), n))
     for x in range(4):
@@ -15,7 +12,6 @@ def basis(n, t):
 
 
 def local(n, t):
-    """Nur die vier Gewichte, die nicht 0 sind, und das erste, zu dem sie gehören"""
     k = np.concatenate([[0] * 3, np.linspace(0, 1, n - 2), [1] * 3])
     t = np.clip(A(t, float), 0, 1 - 1e-9)
     i = np.minimum((t * (n - 3)).astype(int), n - 4) + 3
@@ -39,7 +35,6 @@ def curve(pts, t):
 
 
 def through(xs, ys):
-    """Weiche Funktion durch die Punkte (monotone Hermite-Stücke, kein Überschwingen)"""
     xs, ys = A(xs, float), A(ys, float)
     h = np.diff(xs)
     d = np.diff(ys) / h
@@ -66,9 +61,6 @@ def through(xs, ys):
 
 
 class Surface:
-    """net: (n, m, 3). u läuft über n, v über m. `warp(p)` verschiebt Punkte, für Sicken, Lippen, Hutzen.
-    `flip`: Normale nach der anderen Seite"""
-
     def __init__(s, net, flip=False, warp=None):
         s.net, s.flip, s.warp, s.grids = A(net, float), flip, warp, {}
 
@@ -94,21 +86,18 @@ class Surface:
         return s.raw(u, v), -n if s.flip else n
 
     def grid(s, box, size):
-        """Punkte eines Rasters, gemerkt für das nächste Blech"""
         key = (box, size)
         if key not in s.grids:
             (u0, u1), (v0, v1) = box
             U, V = np.meshgrid(np.linspace(u0, u1, size[0] + 1), np.linspace(v0, v1, size[1] + 1), indexing="ij")
             uv = np.stack([U.ravel(), V.ravel()], -1)
             made = (uv, *s.at(uv[:, 0], uv[:, 1]))
-            # Merken lohnt nur für das Übersichtsraster, die anderen liegen jedes Mal woanders
             if size != (270, 165) and size != (540, 330):
                 return made
             s.grids[key] = made
         return s.grids[key]
 
     def inner(s, by):
-        """Dieselbe Fläche, `by` Meter weiter innen"""
         o = Surface(s.net, s.flip)
 
         def at(u, v, normal=True):

@@ -1,16 +1,13 @@
-//! Aus einer Funktion im Raum ein Netz: in jedem Würfel, durch den die Oberfläche geht, ein Punkt (Surface Nets).
 use glam::Vec3;
 use rayon::prelude::*;
 
 #[derive(Clone, Debug, Default)]
 pub struct Shell {
     pub points: Vec<Vec3>,
-    /// Zeigen in die Luft
     pub normals: Vec<Vec3>,
     pub tris: Vec<[u32; 3]>,
 }
 impl Shell {
-    /// Nur Dreiecke, von denen mindestens eine Ecke bleiben soll, dazu die Punkte, die sie brauchen
     pub fn retain(&mut self, keep: &[bool]) {
         self.tris.retain(|t| t.iter().any(|i| keep[*i as usize]));
         let mut to = vec![u32::MAX; self.points.len()];
@@ -30,7 +27,6 @@ impl Shell {
         *self = out;
     }
 }
-/// `solid`: positiv im Fels
 pub(super) fn shell(
     [nx, ny, nz]: [usize; 3],
     lo: Vec3,
@@ -74,7 +70,6 @@ pub(super) fn shell(
             }
         }
     }
-    // Um jede Kante, an der sich Fels und Luft treffen, vier Punkte
     for k in 1..nz - 1 {
         for j in 1..ny - 1 {
             for i in 1..nx - 1 {

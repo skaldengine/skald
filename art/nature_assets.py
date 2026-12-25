@@ -1,5 +1,3 @@
-"""Baut Scheite, Steine und Pflanzen aus dem Paket nature, legt sie als cache/blend/assets_<art>.blend ab. In Blender"""
-
 import sys, os
 
 sys.path.insert(0, os.path.dirname(__file__))

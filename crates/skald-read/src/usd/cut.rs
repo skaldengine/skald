@@ -1,15 +1,11 @@
-//! Vielecke in Dreiecke zerlegen, auch solche mit einspringenden Ecken.
 use glam::Vec3;
 
-/// Mehr Ecken zerlegt der einfache Weg, sonst dauert ein kaputtes Netz ewig
 const MANY: usize = 1000;
 
-/// Fläche mal Normale
 fn area(p: &[Vec3]) -> Vec3 {
     let from = p.first().copied().unwrap_or_default();
     p.windows(2).map(|w| (w[0] - from).cross(w[1] - from)).sum()
 }
-/// Dreiecke aus den Stellen des Vielecks, im selben Umlauf. Es sind immer zwei weniger als Ecken
 pub fn cut(p: &[Vec3]) -> Vec<[usize; 3]> {
     let fan = || (2..p.len()).map(|k| [0, k - 1, k]).collect();
     if p.len() <= 3 || p.len() > MANY {
@@ -18,7 +14,6 @@ pub fn cut(p: &[Vec3]) -> Vec<[usize; 3]> {
     let up = area(p);
     let side = |a: usize, b: usize, c: usize| (p[b] - p[a]).cross(p[c] - p[a]).dot(up);
     if p.len() == 4 {
-        // Beide Teile müssen nach vorn schauen, sonst geht der Schnitt außen vorbei
         let first = side(0, 1, 2).min(side(0, 2, 3));
         let other = side(1, 2, 3).min(side(1, 3, 0));
         return if first >= 0.0 || first >= other { fan() } else { vec![[1, 2, 3], [1, 3, 0]] };
@@ -36,7 +31,6 @@ pub fn cut(p: &[Vec3]) -> Vec<[usize; 3]> {
             let same = |q: usize| [a, b, c].iter().any(|k| p[*k] == p[q]);
             side(a, b, c) > 0.0 && !left.iter().any(|q| !same(*q) && within(*q))
         });
-        // Nichts passt: Das Vieleck schneidet sich selbst
         let k = ear.unwrap_or(0);
         out.push([left[(k + n - 1) % n], left[k], left[(k + 1) % n]]);
         left.remove(k);
@@ -58,7 +52,6 @@ mod tests {
     #[test]
     fn every_corner_stays_inside() {
         whole(&[[0.0, 0.0], [1.0, 0.0], [1.0, 1.0], [0.0, 1.0]]);
-        // Ein Pfeil: Der Schnitt von der ersten Ecke aus ginge daneben
         whole(&[[1.0, 0.0], [2.0, 2.0], [1.0, 1.0], [0.0, 2.0]]);
         whole(&[[2.0, 2.0], [1.0, 1.0], [0.0, 2.0], [1.0, 0.0]]);
         whole(&[[0.0, 0.0], [3.0, 0.0], [3.0, 3.0], [2.0, 3.0], [2.0, 1.0], [1.0, 1.0], [1.0, 3.0], [0.0, 3.0]]);

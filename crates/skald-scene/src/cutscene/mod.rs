@@ -1,4 +1,3 @@
-//! Zwischenszenen aus `cutscenes/*.toml`: Einstellungen, Kameraflüge, Text und Klang.
 mod ease;
 mod shot;
 mod track;
@@ -11,39 +10,27 @@ use anyhow::{Result, ensure};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
-/// Zwischenszene aus `cutscenes/*.toml`. Abgespielt wird sie in `skald/story`, hier wird sie geprüft.
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CutDesc {
-    /// Schwarze Balken oben und unten, Vorgabe ja
     pub bars: Option<bool>,
-    /// Bahnen für Wesen, die neben der Kamera durchs Bild ziehen: name = [[sekunde, x, y, z], …].
-    /// Skripte lesen sie mit data().
     #[serde(default)]
     pub path: BTreeMap<String, Vec<[f32; 4]>>,
     #[serde(default)]
     pub shot: Vec<ShotDesc>,
-    /// Was neben der Kamera geschieht, auf einer Zeitachse
     #[serde(default)]
     pub track: Vec<TrackDesc>,
-    /// Sekunden weich vom Spiel zur ersten Einstellung und am Ende zurück, sonst Schnitt
     pub blend_in: Option<f32>,
     pub blend_out: Option<f32>,
-    /// Sekunden, in denen es beim Überspringen dunkel wird, Vorgabe 0.2
     pub skip_fade: Option<f32>,
-    /// Wohin die Kamera des Spiels danach blickt, ohne Angabe wie vorher
     pub camera_after: Option<After>,
-    /// Wackeln einer Handkamera, 1 = deutlich
     pub handheld: Option<f32>,
-    /// Stauchung einer anamorphotischen Linse, 2 = ovale Unschärfe und waagrechte Lichtstreifen
     pub squeeze: Option<f32>,
 }
 #[derive(Clone, Copy, Deserialize, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum After {
-    /// Wie das letzte Bild der Szene
     Shot,
-    /// Wohin die Figur schaut
     Hero,
 }
 #[derive(Deserialize)]
@@ -62,29 +49,23 @@ pub struct CutAnim {
 pub struct CutSound {
     pub name: String,
     pub t: Option<f32>,
-    /// Name eines Dings oder eine Stelle, ohne Angabe überall gleich laut
     pub at: Option<Point>,
     pub vol: Option<f32>,
     pub pitch: Option<f32>,
-    /// Läuft, bis `stop` oder das Ende der Szene kommt
     pub r#loop: Option<bool>,
     pub stop: Option<bool>,
     pub fade: Option<f32>,
 }
-/// Ausdruck, einzelne Formen oder ein gesprochener Satz einer Figur
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CutFace {
     pub who: String,
     pub t: Option<f32>,
-    /// Name eines Ausdrucks, `""` = alle ausblenden
     pub express: Option<String>,
     pub strength: Option<f32>,
     pub fade: Option<f32>,
-    /// Formen, FACS-Einheiten und Werte der Haut
     #[serde(default)]
     pub set: BTreeMap<String, f32>,
-    /// Aufnahme aus `speech/`
     pub say: Option<String>,
     pub text: Option<String>,
 }
@@ -96,11 +77,9 @@ pub struct CutLine {
     pub t: Option<f32>,
     pub secs: Option<f32>,
     pub voice: Option<String>,
-    /// Fester Schlüssel für Übersetzung und Aufnahme
     pub id: Option<String>,
 }
 impl CutDesc {
-    /// Was sich ohne die Szene prüfen lässt
     pub fn check(&self) -> Result<()> {
         ensure!(!self.shot.is_empty() || !self.track.is_empty(), "needs at least one [[shot]] or [[track]]");
         let known = |n: &str| self.shot.iter().any(|s| s.name.as_deref() == Some(n));
@@ -123,7 +102,6 @@ impl CutDesc {
         }
         Ok(())
     }
-    /// Alle Zeilen: wer, Text, fester Schlüssel
     pub fn lines(&self) -> Vec<(&str, &str, Option<&str>)> {
         let mut out = vec![];
         for l in self.shot.iter().flat_map(|s| &s.line) {

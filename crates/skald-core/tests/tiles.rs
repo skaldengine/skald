@@ -26,7 +26,6 @@ fn a_map_shows_the_tiles_of_the_editor() {
     };
     assert_eq!(change(text), (true, "rock".into()));
     assert_eq!(change(&text.replace("tile.rock", "tile.moss")), (true, "moss".into()));
-    // Falscher Text: Die Karte bleibt, wie sie war
     assert_eq!(change("size = \"big\""), (false, "moss".into()));
     assert_eq!(change(text), (true, "rock".into()));
 }

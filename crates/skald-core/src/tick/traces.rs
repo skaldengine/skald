@@ -1,4 +1,3 @@
-//! Was Figuren hinterlassen: Fußspuren, aufgewirbelter Staub, Spritzer und Wellenringe.
 use crate::{
     anim::Footfall,
     fx::FxDesc,
@@ -8,7 +7,6 @@ use glam::{Quat, Vec3};
 use skald_render::Stamp;
 
 impl World {
-    /// Waten: Wellenringe, solange der Körper den Spiegel durchstößt. `real`: wirkliche Geschwindigkeit
     pub(super) fn wade(&mut self, i: usize, real: Vec3) {
         self.soak(i);
         let e = &self.entities[i];
@@ -22,7 +20,6 @@ impl World {
             self.wade_through(p, v, r, deep);
         }
     }
-    /// Im Wasser wird nass, was darin ist, und trocknet danach in anderthalb Minuten
     fn soak(&mut self, i: usize) {
         let e = &self.entities[i];
         let (p, s) = (e.pos, e.scale.x);
@@ -33,7 +30,6 @@ impl World {
         if high > 0.08 * s && high >= e.soak[1] - 0.02 {
             e.soak = [(e.soak[0] + self.dt * 5.0).min(1.0), high];
         } else if e.soak[0] > 0.0 {
-            // Der Saum sinkt langsam, weil das Wasser abläuft
             e.soak[0] = (e.soak[0] - self.dt / 90.0).max(0.0);
             if e.soak[0] == 0.0 {
                 e.soak[1] = 0.0;
@@ -56,12 +52,10 @@ impl World {
             if let Some(w) = self.wet(f.pos).filter(|w| w.y > f.pos.y + 0.03) {
                 self.splash(Vec3::new(f.pos.x, w.y, f.pos.z), f.force, s, real);
             } else if let Some(deep) = self.gives(f.pos, print[2]).filter(|_| f.on == 0) {
-                // Schnee liegt nur auf dem Gelände, nicht auf Brücken und Stufen
                 self.imprint(&f, [print[0], print[1], deep], s, real);
             }
         }
     }
-    /// Tiefe eines Abdrucks. In einer Landschaft bestimmt sie der Boden, solange kein Schnee auf ihm liegt
     fn gives(&self, p: Vec3, print: f32) -> Option<f32> {
         let Some(s) = self.scape.as_ref().filter(|_| print > 0.0) else { return (print > 0.0).then_some(print) };
         if self.scene.env.snow_cover > 0.3 || self.weather.snow_depth > 0.02 {
@@ -87,7 +81,6 @@ impl World {
         };
         self.puff(&drop, (22.0 * force * s) as u32);
     }
-    /// Abdruck und Staub. `print = [0, 0, 0]` heißt fester Boden, dann kommt niemand hierher.
     fn imprint(&mut self, f: &Footfall, print: [f32; 3], s: f32, real: Vec3) {
         let d = Quat::from_rotation_y(f.yaw.to_radians()) * Vec3::NEG_Z;
         self.stamp(Stamp {
