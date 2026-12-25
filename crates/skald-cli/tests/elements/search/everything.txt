@@ -1,5 +1,6 @@
 window "Search everything"
-  field "Commands, things, models, settings, files, manual …" = "barrel"
+  field "Commands, objects, files, settings, manual, or has:light, tag:tree, is:changed …" = "barrel"
+  button "Save this search"
   button "Everything"
   button "Commands"
   button "In the scene"
