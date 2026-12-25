@@ -86,7 +86,7 @@ impl Net {
             bail!("net.host: this game already has a connection, call net.leave() first");
         }
         if self.version == 0 {
-            self.version = version(&self.dir, &self.rules.desc.version);
+            self.version = version(&self.dir, &self.rules.edition());
         }
         let relay = if o.room { Some(self.relay_for(o.relay, o.local)?) } else { None };
         let line: Box<dyn Line> = match o.line {
@@ -182,7 +182,7 @@ impl Net {
             bail!("net.join: this game already has a connection, call net.leave() first");
         }
         if self.version == 0 {
-            self.version = version(&self.dir, &self.rules.desc.version);
+            self.version = version(&self.dir, &self.rules.edition());
         }
         let room = self.room_of(to, o.relay)?;
         let (to, key) = if room.is_some() { (HOST, None) } else { address(to)? };
