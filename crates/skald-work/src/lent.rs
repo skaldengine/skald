@@ -1,5 +1,5 @@
 //! Ein Ding, das für eine Weile einem anderen Thread gehört.
-use crate::part;
+use crate::{alone, part};
 use std::{
     any::Any,
     ops::{Deref, DerefMut},
@@ -77,7 +77,7 @@ impl<T: Send + 'static> Lent<T> {
     /// `f` rechnet auf dem anderen Thread, dieser macht weiter
     pub fn lend(&mut self, f: impl FnOnce(&mut T) + Send + 'static) {
         self.wait();
-        if self.hand.is_none() {
+        if self.hand.is_none() && !alone() {
             let line = self.line.clone();
             let b = std::thread::Builder::new().name("picture".into()).stack_size(8 << 20);
             self.hand = b.spawn(move || line.serve()).ok();

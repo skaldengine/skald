@@ -1,6 +1,7 @@
 //! Zwei Uhren: die an der Wand und die, die nur läuft, solange dieser Thread wirklich rechnet. Mit der zweiten bleiben
 //! Messungen auf einem vollen Rechner brauchbar.
-use std::{sync::OnceLock, time::Instant};
+use crate::Instant;
+use std::sync::OnceLock;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub enum Clock {

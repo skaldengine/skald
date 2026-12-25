@@ -3,13 +3,10 @@
 mod sum;
 mod sys;
 
-use crate::Clock;
-use std::{
-    sync::{
-        Arc, Mutex, MutexGuard, PoisonError,
-        atomic::{AtomicBool, AtomicU64, Ordering::*},
-    },
-    time::Instant,
+use crate::{Clock, Instant};
+use std::sync::{
+    Arc, Mutex, MutexGuard, PoisonError,
+    atomic::{AtomicBool, AtomicU64, Ordering::*},
 };
 pub use sum::{Cores, Thread, flat, waits};
 
