@@ -13,6 +13,9 @@ type Run<'a> = &'a dyn Fn(&dyn Fn(&ash::Device, vk::CommandBuffer)) -> Result<()
 
 impl Loader {
     pub fn blas(&self, geos: &[BlasGeo]) -> Result<Vec<Accel>> {
+        if self.gpu.accel.is_none() {
+            return Ok(geos.iter().map(|_| Accel::none(&self.gpu.garbage)).collect());
+        }
         let mut out = Vec::with_capacity(geos.len());
         for g in groups(geos) {
             out.extend(self.gpu.build_batch(g, &|f| self.run(f))?);

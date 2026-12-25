@@ -6,6 +6,7 @@ use skald_core::{
     scene::{
         COLUMNS, CamDesc, ChainDesc, ClothDesc, DecalDesc, EffectAt, EntityDesc, FireDesc, IndoorDesc, JointDesc,
         KeyLightDesc, LightDesc, MistDesc, PhysicsDesc, ScatterDesc, TrafficDesc, VehicleDesc, VolumeDesc,
+        object::{look, own},
     },
     traverse::{LadderDesc, RopeDesc},
     weather::{SkyDesc, WeatherDesc},
@@ -72,8 +73,15 @@ pub fn defaults(kind: Kind, key: &str) -> &'static Value {
     };
     all.iter().find(|a| a.0 == name).map_or(&NONE, |a| &a.1)
 }
+fn object() -> Value {
+    let fields = own().fields.iter().chain(&look().fields);
+    let all = fields.map(|f| (f.name.clone(), f.default.clone().unwrap_or_default()));
+    let more = json!({ "name": "", "prefab": "", "set": null, "without": [] });
+    all.chain(more.as_object().cloned().unwrap_or_default()).collect()
+}
 fn thing(k: ThingKind) -> Value {
     let mut v = match k {
+        ThingKind::Object => return object(),
         ThingKind::Entity => plain(&EntityDesc::default()),
         ThingKind::Place => {
             let mut v = plain(&EntityDesc::default());
@@ -164,6 +172,9 @@ mod tests {
         assert!(equal(&default(Kind::Table, "weather", "sounds.rain").unwrap(), &json!("")));
         assert!(equal(&default(Kind::Table, "compute", "size.1").unwrap(), &json!(256)));
         assert!(equal(&default(Kind::Table, "screen", "at").unwrap(), &json!("after")));
+        let object = |p: &str| default(Kind::Thing(ThingKind::Object), "object", p);
+        assert_eq!((object("active"), object("snow")), (Some(json!(true)), Some(json!(-1.0))));
+        assert_eq!((object("at"), object("group")), (Some(Value::Null), None));
         assert_eq!(default(Kind::Root, "", "remember"), None);
     }
 }

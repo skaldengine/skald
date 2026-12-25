@@ -42,5 +42,5 @@ fn cook(path: &Path) -> Result<Texture> {
             [p[0] * k, p[1] * k, p[2] * k, 1.0]
         })
         .collect();
-    Ok(pack(Plane { w, h, px }.chain(), Format::Bc6h, mean))
+    pack(Plane { w, h, px }.chain(), Format::Bc6h, mean)
 }

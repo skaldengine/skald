@@ -44,7 +44,7 @@ None of them is needed. They count for one start of the program.
 | `SKALD_SLANGC` | Path of the shader compiler `slangc`. Otherwise `tools/slang/bin` of the engine, then the `PATH` |
 | `SKALD_CARD` | [Which graphics card](graphics-cards.md), if there are several |
 | `SKALD_VRAM` | Pretend the graphics card has only so many MB, for example `SKALD_VRAM=6000`, at least 1024: to try a large scene as a small card sees it |
-| `SKALD_AS` | `hd620` or `gtx1060`: hide everything this [old card](graphics-cards.md#play-an-old-card) does not have, to see what a game does there |
+| `SKALD_AS` | `hd620`, `gtx1060` or `uhd`: hide everything this [old card](graphics-cards.md#play-an-old-card) does not have, to see what a game does there |
 | `SKALD_WITHOUT`, `SKALD_WITH` | Switch [optional features](graphics-cards.md#optional-features) of the card off or on, several with commas |
 | `SKALD_LOG` | `debug` writes more: the last line before a crash of the driver names the pipeline it was working on |
 | `SKALD_COLD` | `1`: start as if this graphics card had never seen the game, to measure [the first start](shipping.md#the-first-start-on-another-computer) |

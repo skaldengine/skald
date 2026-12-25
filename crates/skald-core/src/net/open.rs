@@ -2,14 +2,15 @@ use super::{
     Deed, Follow, Net, Player, Role, Serve, Watch,
     address::{address, version},
     mates::MATES,
+    port,
     roll::Way,
     serve::grace,
 };
-use anyhow::{Context, Result, bail};
+use anyhow::{Result, bail};
 use skald_net::{
     directory::Listing,
     door::{Guest, Host, Info, Rules as House, Wish, number, password},
-    line::{Line, Udp},
+    line::{Line, own_ip},
     relay::{Bridge, HOST},
     secret::{Key, Pair, spell},
 };
@@ -75,13 +76,7 @@ impl Net {
         let relay = if o.room { Some(self.relay_for(o.relay, o.local)?) } else { None };
         let line: Box<dyn Line> = match o.line {
             Some(l) => l,
-            None => {
-                let port = o.port.unwrap_or(self.rules.desc.port);
-                let mut open = (port..port.saturating_add(8)).map(|p| Udp::open(p, o.local));
-                let first = open.next().context("no port")?;
-                let u = first.or_else(|e| if o.port.is_some() { Err(e) } else { open.find_map(Result::ok).ok_or(e) });
-                Box::new(u.with_context(|| format!("UDP port {port} cannot be opened, another program uses it"))?)
-            }
+            None => port::serve(o.port, self.rules.desc.port, o.local)?,
         };
         let direct = o.direct.unwrap_or(self.rules.desc.direct);
         let line: Box<dyn Line> = match (relay, self.lasting.as_ref().and_then(|l| l.room)) {
@@ -166,7 +161,7 @@ impl Net {
         let first = room.map_or(to, |r| r.1);
         let line: Box<dyn Line> = match o.line {
             Some(l) => l,
-            None => Box::new(Udp::open(0, first.ip().is_loopback()).context("no UDP port can be opened")?),
+            None => port::any(first.ip().is_loopback())?,
         };
         let direct = o.direct.unwrap_or(self.rules.desc.direct);
         let (line, inside): (Box<dyn Line>, _) = match room {
@@ -218,7 +213,7 @@ impl Net {
             Role::Roll(r) => (r.port(), r.host()?.rules.pair.public),
             _ => return None,
         };
-        let at = Udp::own_ip().map_or("127.0.0.1".to_string(), |i| i.to_string());
+        let at = own_ip().map_or("127.0.0.1".to_string(), |i| i.to_string());
         Some(format!("{at}:{}#{}", port.unwrap_or(super::PORT), spell(&key)))
     }
     pub(super) fn door(&mut self) -> Option<&mut Host> {

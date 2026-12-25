@@ -14,7 +14,7 @@ use std::{
 const SIZE: usize = 16 << 20;
 
 type Bed = Yielder<(), ()>;
-type Line = Coroutine<(), (), (Game, Result<()>)>;
+type Line = Coroutine<(), (), Box<(Game, Result<()>)>>;
 
 thread_local! {
     static BED: Cell<*const Bed> = const { Cell::new(null()) };
@@ -57,11 +57,12 @@ pub fn turn(game: &mut Game, a: &Assets, input: Input, out: [u32; 2]) -> Turn {
     };
     desk::with(|d| d.last.borrow_mut().clear());
     let echo = game.echo();
-    let (mut own, a) = (std::mem::replace(game, echo), a.clone());
+    let work = Box::new((std::mem::replace(game, echo), a.clone(), input));
     let line = Coroutine::with_stack(stack, move |bed: &Bed, ()| {
         let _lies = Lies::on(bed);
+        let (mut own, a, input) = *work;
         let done = own.tick(&a, input, out);
-        (own, done)
+        Box::new((own, done))
     });
     Held(Some(line)).resume(game)
 }
@@ -83,7 +84,8 @@ impl Held {
         let Some(line) = &mut self.0 else { return Turn::Done(Ok(())) };
         match line.resume(()) {
             CoroutineResult::Yield(()) => Turn::Stopped(self),
-            CoroutineResult::Return((own, done)) => {
+            CoroutineResult::Return(both) => {
+                let (own, done) = *both;
                 *game = own;
                 SPARE.set(self.0.take().map(Coroutine::into_stack));
                 Turn::Done(done)

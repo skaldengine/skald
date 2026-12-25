@@ -24,6 +24,18 @@ impl Context {
         Self::Menus,
         Self::Game,
     ];
+    pub fn id(self) -> &'static str {
+        match self {
+            Self::Global => "global",
+            Self::Scene => "scene",
+            Self::Hierarchy => "hierarchy",
+            Self::Files => "files",
+            Self::Scripts => "scripts",
+            Self::Sequence => "sequence",
+            Self::Menus => "menus",
+            Self::Game => "game",
+        }
+    }
     pub fn title(self) -> &'static str {
         match self {
             Self::Global => "Everywhere",
