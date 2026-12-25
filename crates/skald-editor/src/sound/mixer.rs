@@ -84,7 +84,9 @@ fn strip(ui: &mut Ui, cx: &mut Cx, files: &[String], n: &str, high: f32) {
         ui.spacing_mut().slider_width = slide.height();
         let s = Slider::new(&mut db, LOW..=HIGH).vertical().show_value(false).step_by(0.5);
         // Erst beim Ziehen auf die Raste, sonst änderte schon das Ansehen einen Kanal mit −3,2
-        let resp = ui.add(s.clamping(SliderClamping::Edits)).on_hover_text("Double click: as recorded");
+        let resp = ui.add(s.clamping(SliderClamping::Edits));
+        resp.named(egui::Role::Slider, &format!("Volume of {n}"));
+        let resp = resp.on_hover_text("Double click: as recorded");
         let zero = resp.double_clicked();
         if resp.changed() || zero {
             let v = if zero { json!(0) } else { crate::inspector::value::tidy(db as f64) };

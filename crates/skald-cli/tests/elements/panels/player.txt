@@ -1,0 +1,117 @@
+bar "Keys and options"
+  button "Scroll tabs right"
+  button "Library"
+  button "Close"
+  button "Console"
+  button "Close"
+  button "Find"
+  button "Close"
+  button "Sequencer"
+  button "Close"
+  button "Story"
+  button "Close"
+  button "Files"
+  button "Close"
+  button "Scripts"
+  button "Close"
+  button "Sound"
+  button "Close"
+  button "Keys and options" on
+  button "Close"
+  button "Tests"
+  button "Close"
+  button "Profiler"
+  button "Close" hidden
+  button "Shaders" hidden
+  button "Movement" hidden
+  button "Animation" hidden
+panel "Keys and options"
+  button "Keys" on
+  button "Options"
+  button "New action"
+  field "Search" = ""
+  section "Movement" open
+  row "Jump"
+  button "Space"
+  button "(no name)"
+  button "A"
+  button "(no name)"
+  row "Sprint"
+  button "Shift"
+  button "Right shift"
+  button "(no name)"
+  button "LS"
+  button "LT"
+  button "(no name)"
+  row "Walk left"
+  button "A"
+  button "Left arrow"
+  button "(no name)"
+  button "D-pad left"
+  button "(no name)"
+  row "Walk right"
+  button "D"
+  button "Right arrow"
+  button "(no name)"
+  button "D-pad right"
+  button "(no name)"
+  row "Walk forward"
+  button "W"
+  button "Up arrow"
+  button "(no name)"
+  button "D-pad up"
+  button "(no name)"
+  row "Walk back"
+  button "S"
+  button "Down arrow"
+  button "(no name)"
+  button "D-pad down"
+  button "(no name)"
+  row "Walk slowly"
+  button "(no name)"
+  button "(no name)"
+  section "Combat" open
+  row "Light attack" hidden
+  button "(no name)" hidden
+  button "(no name)" hidden
+  row "Heavy attack" hidden
+  button "(no name)" hidden
+  button "(no name)" hidden
+  row "Dodge" hidden
+  button "(no name)" hidden
+  button "(no name)" hidden
+  row "Lock on target" hidden
+  button "(no name)" hidden
+  button "(no name)" hidden
+  row "Heal" hidden
+  button "(no name)" hidden
+  button "(no name)" hidden
+  row "Guard" hidden
+  button "(no name)" hidden
+  button "(no name)" hidden
+  section "World" open hidden
+  row "Interact" hidden
+  button "E" hidden
+  button "Enter" hidden
+  button "(no name)" hidden
+  button "X" hidden
+  button "(no name)" hidden
+  row "Journal" hidden
+  button "J" hidden
+  button "Tab" hidden
+  button "(no name)" hidden
+  button "View" hidden
+  button "(no name)" hidden
+  section "Scenes" open hidden
+  row "Pause menu" hidden
+  button "Esc" hidden
+  button "P" hidden
+  button "(no name)" hidden
+  button "Menu" hidden
+  button "(no name)" hidden
+  row "Skip" hidden
+  button "Space" hidden
+  button "Enter" hidden
+  button "(no name)" hidden
+  button "A" hidden
+  button "(no name)" hidden

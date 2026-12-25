@@ -80,8 +80,8 @@ impl Console {
                 widgets::search(ui, &mut self.search, "Search the messages");
             });
             let l = &mut cx.ed.log;
-            count(ui, icons::X_CIRCLE, l.errors, theme::BAD);
-            count(ui, icons::WARNING, l.warnings, theme::WARN);
+            count(ui, (icons::X_CIRCLE, "errors"), l.errors, theme::BAD);
+            count(ui, (icons::WARNING, "warnings"), l.warnings, theme::WARN);
             ui.toggle_value(&mut self.info, RichText::new("Infos").size(12.0));
             if widgets::mini(ui, icons::TRASH, "Clear").clicked() {
                 l.clear();
@@ -89,9 +89,9 @@ impl Console {
         });
     }
 }
-fn count(ui: &mut Ui, icon: &str, n: usize, c: Color32) {
+fn count(ui: &mut Ui, (icon, what): (&str, &str), n: usize, c: Color32) {
     let c = if n > 0 { c } else { theme::FAINT };
-    ui.label(RichText::new(format!("{icon} {n}")).size(12.5).color(c));
+    ui.label(RichText::new(format!("{icon} {n}")).size(12.5).color(c)).says(&format!("{n} {what}"));
 }
 /// Rückgabe: Stelle, die jemand sehen will
 fn row(ui: &mut Ui, l: &Line, odd: bool) -> Option<String> {

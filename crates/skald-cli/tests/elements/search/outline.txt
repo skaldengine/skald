@@ -1,0 +1,7 @@
+bar "Outline"
+… 137 lines left out …
+  section "scenes/start.toml" = "2" open
+  row "model = \"cube\"" = "line 21"
+  row "model = \"cube\"" = "line 25"
+  section "scenes/start/corner.toml" = "1" open
+  row "model = \"cube\"" = "line 4" hidden

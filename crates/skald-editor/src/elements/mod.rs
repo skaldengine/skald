@@ -105,7 +105,8 @@ impl Walk<'_> {
         }
         let empty = ["field", "choice", "page"].contains(&kind);
         let own = n.value().filter(|v| n.role() != Role::Label && (empty || !v.is_empty())).map(text::short);
-        let rect = self.seen.get(&id).copied().unwrap_or(Rect::NOTHING);
+        let seen = self.seen.get(&id).copied();
+        let rect = seen.unwrap_or(Rect::NOTHING);
         Some(Element {
             depth,
             kind,
@@ -115,7 +116,7 @@ impl Walk<'_> {
             open: n.is_expanded(),
             level: n.level(),
             enabled: !n.is_disabled(),
-            visible: rect.is_positive() || depth == 0,
+            visible: rect.is_positive() || seen.is_none() && kind::HOLDERS.contains(&kind),
             clicks,
             rect,
         })

@@ -165,6 +165,14 @@ pub fn show(ui: &mut Ui, g: &Graph, v: &mut View, pick: Option<usize>, mood: imp
     }
     ui.data_mut(|d| d.insert_temp(key, wire));
     draw::all(ui, g, s, pick, over.map(|o| o.0), v.lit, mood);
+    let told = ui.ctx().has_accesskit_node(back.id);
+    for (i, n) in g.nodes.iter().enumerate().filter(|_| told) {
+        let r = s.rect(g.rect(i)).intersect(area);
+        let title = format!("{}{}", n.title, n.rows.iter().map(|r| format!(". {}", r.text)).collect::<String>());
+        ui.interact(r, back.id.with(&n.key), Sense::hover())
+            .named(egui::Role::GraphicsSymbol, &title)
+            .on(pick == Some(i));
+    }
     if let Some(((i, _), m)) = wire.filter(|w| w.0 < g.nodes.len()).zip(back.interact_pointer_pos()) {
         let r = s.rect(g.rect(i));
         let from = pos2(r.right(), r.top() + HEAD * s.zoom / 2.0);

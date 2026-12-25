@@ -20,6 +20,8 @@
   {"check": {"element": "Search the library", "kind": "field", "inside": "Library", "value": ""}},
   {"panel": "console"},
   {"settle": 60},
+  {"click": {"element": "Clear", "kind": "button", "inside": "Console"}},
+  {"wait": 5},
   {"tree": {"file": "panels/console.txt", "inside": "Console"}},
   {"panel": "find"},
   {"settle": 60},

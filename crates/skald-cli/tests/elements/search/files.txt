@@ -1,0 +1,45 @@
+bar "Find"
+  button "Scroll tabs right"
+  button "Library"
+  button "Close"
+  button "Console"
+  button "Close"
+  button "Find" on
+  button "Close"
+  button "Sequencer"
+  button "Close"
+  button "Story"
+  button "Close"
+  button "Files"
+  button "Close"
+  button "Scripts"
+  button "Close"
+  button "Sound"
+  button "Close"
+  button "Keys and options"
+  button "Close"
+  button "Tests"
+  button "Close"
+  button "Profiler"
+  button "Close" hidden
+  button "Shaders" hidden
+  button "Movement" hidden
+  button "Animation" hidden
+panel "Find"
+  field "Text in all files" = "cube"
+  button "Clear" = ""
+  button "Match case"
+  button "Word"
+  button "Search again"
+  section "materials.toml" = "1" open
+  row "[cube]" = "line 5"
+  section "prefabs/shelf.toml" = "2" open
+  row "model = \"cube\"" = "line 4"
+  row "model = \"cube\"" = "line 7"
+  section "scenes/attic.toml" = "1" open
+  row "model = \"cube\"" = "line 11"
+  section "scenes/start.toml" = "2" open
+  row "model = \"cube\"" = "line 21"
+  row "model = \"cube\"" = "line 25"
+  section "scenes/start/corner.toml" = "1" open
+  row "model = \"cube\"" = "line 4" hidden
