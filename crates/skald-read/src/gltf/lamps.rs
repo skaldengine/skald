@@ -1,30 +1,21 @@
-//! Lampen der Szene (KHR_lights_punctual).
 use super::{Doc, Node, float, floats, index};
 use glam::Vec3;
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum Shape {
     Point,
-    /// Voll bis zum ersten Winkel, nichts ab dem zweiten, in Grad von der Mitte aus
     Spot([f32; 2]),
-    /// Sonne
     Far,
 }
-/// Eine Lampe an ihrem Platz in der Szene, in der Lage der Datei
 #[derive(Clone, Debug)]
 pub struct Lamp {
     pub name: String,
-    /// Stelle in den Knoten der Szene
     pub node: usize,
     pub shape: Shape,
     pub pos: Vec3,
-    /// Wohin sie scheint
     pub dir: Vec3,
-    /// Lineare Farbe
     pub color: Vec3,
-    /// Candela, bei der Sonne Lux
     pub power: f32,
-    /// So weit reicht sie, in Metern. Ohne Angabe unbegrenzt
     pub range: Option<f32>,
 }
 impl Doc {

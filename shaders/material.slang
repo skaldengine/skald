@@ -1,4 +1,3 @@
-// Aussehen eines Bildpunkts: Boden, ferne Pflanzen oder Gegenstand, dann Nässe. Ergebnis sind die Bilder für das Licht.
 #pragma once
 #include "decals.slang"
 #include "geometry_lists.slang"
@@ -26,10 +25,9 @@
 #include "own_material.slang"
 #endif
 
-/// Gegenstände, Figuren und Berge: alle Schritte in ihrer Reihenfolge
 void object(inout Work w, VOut v) {
 #ifdef OWN
-    const bool bare = true; // ohne Lage ist mit einem Shader des Spiels der Normalfall
+    const bool bare = true;
 #else
     const bool bare = RICH;
 #endif
@@ -37,12 +35,11 @@ void object(inout Work w, VOut v) {
         plain_base(w);
     else
         object_base(w, v);
-    // Vor allem, was darauf liegt: Eine Lage oder eine Schramme darf den Schimmer wieder nehmen
     if ((w.m.flags & M_CLOTH) != 0) w.special = 1;
     if (RICH && (w.m.flags & M_PAINT) != 0) paint(w, v);
     if (RICH && (w.m.flags & M_FABRIC) != 0) fabric_base(w, v);
-    float schroff = 0;
-    if ((w.m.flags & M_MOUNTAIN) != 0 && w.dist < 900) schroff = mountain(w, v);
+    float crag = 0;
+    if ((w.m.flags & M_MOUNTAIN) != 0 && w.dist < 900) crag = mountain(w, v);
     if ((w.m.flags & M_ROAD) != 0) road(w, v);
     if ((w.m.flags & M_LAYER_B) != 0 && v.color.a > .004) object_second(w, v);
     if (RICH && w.m.stack_n > 0) stack(w, v);
@@ -61,12 +58,10 @@ void object(inout Work w, VOut v) {
     if ((w.m.flags & M_RUNES) != 0) runes(w, v);
     if ((w.m.flags & M_EMBER) != 0) ember(w, v);
     w.emissive += w.m.emissive * w.i->glow * (w.m.glow_mask < 0 ? sq(v.color.b) : lerp(1, w.s.mask, w.m.glow_mask));
-    snow_cover(w, v, schroff);
+    snow_cover(w, v, crag);
     if ((w.m.flags & M_GEM) != 0) gem(w, v);
 }
 
-/// Der Boden: entweder ist der Bildpunkt selbst einer, oder er liegt auf dem Fuß eines Dings. Nur ein Aufruf, damit der
-/// Shader klein bleibt
 void stand(inout Work w, inout VOut v, bool soil) {
     if (!STUCK && !soil) return;
     soil = soil || !STUCK;
@@ -74,7 +69,6 @@ void stand(inout Work w, inout VOut v, bool soil) {
     float near = 0, cover = soil ? 1 : touch(w, v, foot);
     if (cover <= .004) return;
     if (!soil && !peeks(w.s.height, cover, 5)) {
-        // Der Boden reicht nicht herauf, nur der Schatten vor seinem Rand, siehe touch_end()
         w.s.ao *= 1 - .45 * smoothstep(.12, .5, cover);
         return;
     }
@@ -92,7 +86,6 @@ void stand(inout Work w, inout VOut v, bool soil) {
         touch_end(w, v, own);
 }
 
-/// Ein Bildpunkt, von der Fläche bis zu den Bildern für das Licht
 GOut shade(VOut v) {
     Frame* f = pc.f;
     Work w;
@@ -106,17 +99,14 @@ GOut shade(VOut v) {
     w.view = f->cam - v.world;
     w.dist = length(w.view);
     if (w.m.relief > 0) {
-        // Wo das Relief echt ist, braucht es keine Täuschung
         float k = 1 - relief_fade(f, w.m.relief, w.dist);
         w.m.a.pom *= w.m.a.relief > 0 ? k : 1;
         w.m.b.pom *= w.m.b.relief > 0 ? k : 1;
     }
     w.view /= w.dist;
     if (dot(ng, w.view) < 0) ng = -ng;
-    // Blattkarten haben gemittelte Normalen, die nicht zur Drehrichtung passen müssen
     bool fur = (w.m.flags & M_FUR) != 0;
     if ((w.m.flags & M_TWO_SIDED) != 0 && !fur && dot(w.n, v.geo) < 0) w.n = -w.n;
-    // Haare leuchten wie die Haut, auf der sie liegen
     if (fur) ng = w.n;
     w.bias = exp2(f->mip_bias);
     AWAY = w.dist;
@@ -139,7 +129,7 @@ GOut shade(VOut v) {
     if (soil) {
     } else if ((w.i->flags & I_WIND) != 0 && w.dist > 20 + 5 * DITHER
         && (w.m.flags & (M_UV_A | M_LAYER_B | M_OWN)) == 0)
-        foliage_far(w, v); // Der Wechsel ist gestreut, sonst liefe er als Kante durch jeden Busch
+        foliage_far(w, v);
     else if ((w.m.flags & M_BODY) != 0)
         body(w, v);
     else
@@ -159,10 +149,9 @@ GOut shade(VOut v) {
         paint_done(w, v);
         fabric_done(w, v);
     }
-    // Normalen dürfen nicht hinter die Fläche zeigen
     float nv = dot(w.s.n, w.view);
     if (nv < .02) w.s.n = normalize(w.s.n + w.view * (.02 - nv));
-    float3 way = v.tangent.xyz; // so liegen die Haare
+    float3 way = v.tangent.xyz;
     if (fur) w.special = K_FUR * 4;
     if (RICH && groom_of(w, v, way)) fur = true;
     if (w.m.pane > 0) {
@@ -175,7 +164,6 @@ GOut shade(VOut v) {
     GOut o;
     o.albedo = float4(f->debug == 7 ? v.color.rgb : saturate(w.s.base), saturate(w.s.ao));
     o.normal = float4(oct_enc(w.s.n) * .5 + .5, oct_enc(w.geo) * .5 + .5);
-    // Sonderform: 0 normal, bis .1 siehe K_SKIN in face.slang, .25 Stoff, .36 Scheibe, .5–1 Glitzern
     o.material = float4(clamp(w.s.rough, .035, 1), saturate(w.s.metal), saturate(w.sss),
         w.sparkle > 0 ? .5 + .5 * saturate(w.sparkle) : w.special * .25);
     float2 ndc = v.pixel * f->res_inv * 2 - 1;

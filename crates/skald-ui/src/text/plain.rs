@@ -1,14 +1,11 @@
-//! Ohne eigene Schriften: gesetzter Text aus der eingebauten Schrift, damit alles andere davon nichts merkt.
 use super::{
     Kit,
     shape::{Letter, NO_FACE, OBJECT, Run},
 };
 
-/// `face` der eingebauten Schrift, `id` ist dann das Zeichen selbst
 pub const BUILT_IN: u16 = u16::MAX - 2;
 
 impl Kit {
-    /// Ein Stück je Wort und Platzhalter. `styles`: Größe und Abstand
     pub(super) fn plain_runs(
         &self,
         text: &str,

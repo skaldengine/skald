@@ -1,6 +1,3 @@
-// Lichtbündel zeichnen: Das Netz aus glass_beams.slang legt sich als Licht auf das Bild.
-// Im Eckenshader immer pc.beams[n + 1] schreiben, nie g = pc.beams + n und dann g[1]: Am zweiten Zugriff über einen
-// gerechneten Zeiger stürzt der Übersetzer von Intel ab (Windows, 101.9150).
 #pragma once
 #include "brdf.slang"
 #include "glass_types.slang"
@@ -12,7 +9,6 @@ struct BOut {
     [[vk::location(1)]] float3 light: LIGHT;
 };
 static const uint2 BQ[6] = { uint2(0, 0), uint2(1, 0), uint2(1, 1), uint2(0, 0), uint2(1, 1), uint2(0, 1) };
-/// Wie dicht das Gitter an einer Ecke liegt: Querschnitt vorher durch Fläche nachher
 float dense(uint2 c) {
     uint2 a = max(c, 1u) - 1, b = min(c + 1, BEAM - 1);
     Beam l = pc.beams[c.y * BEAM + a.x], r = pc.beams[c.y * BEAM + b.x];
@@ -32,7 +28,6 @@ BOut beams_vs(uint vi: SV_VertexID) {
     uint n = c.y * BEAM + c.x;
     Beam a = pc.beams[n], b = pc.beams[n + 1], d = pc.beams[n + BEAM], e = pc.beams[n + BEAM + 1];
     if (min(min(a.area, b.area), min(d.area, e.area)) <= 0) return o;
-    // Zerrissen: Nachbarn gingen verschiedene Wege
     float far = max(length(a.pos - b.pos), length(a.pos - d.pos));
     far = max(far, max(length(e.pos - b.pos), length(e.pos - d.pos)));
     if (far > sqrt(a.area) * 14) return o;

@@ -1,5 +1,3 @@
-//! Aus Ebenen werden Bilder. Ebenen und Gruppen mit dem Namen `normal` und `glow` ergeben eigene, auch wenn sie in
-//! Aseprite gerade nicht zu sehen sind.
 use super::{
     Ase, clips,
     file::{Art, Cel, File, Frame, is_own, read},
@@ -8,17 +6,12 @@ use crate::Paper;
 use anyhow::{Context, Result, ensure};
 
 pub struct Painted {
-    /// Farbe, Normalen, Leuchten
     pub papers: [Option<Paper>; 3],
     pub ase: Ase,
-    /// Ankerpunkt eines Slices, von oben links
     pub foot: Option<[f32; 2]>,
-    /// Ränder eines Slices mit 9 Feldern: links, oben, rechts, unten
     pub nine: Option<[u32; 4]>,
 }
-/// Wohin eine Ebene malt, `None` = nirgends
 pub(super) fn aims(f: &File) -> Vec<Option<usize>> {
-    // Was über einer Ebene liegt: je Tiefe das Ziel und ob es zu sehen ist
     let mut above: Vec<(usize, bool)> = vec![];
     let one = |l: &super::file::Layer| {
         above.truncate(l.level as usize);
@@ -28,14 +21,12 @@ pub(super) fn aims(f: &File) -> Vec<Option<usize>> {
             "glow" => Some(2),
             _ => None,
         };
-        // Ein Name schlägt das Auge, alles darin richtet sich wieder nach seinem eigenen
         let now = own.map_or((aim, seen && l.visible), |a| (a, true));
         above.push(now);
         (now.1 && !l.group && !l.reference).then_some(now.0)
     };
     f.layers.iter().map(one).collect()
 }
-/// Das ganze Bild `nr`
 pub(super) fn frame(
     f: &File,
     nr: usize,
@@ -67,7 +58,6 @@ pub(super) fn frame(
     Ok(())
 }
 type Source<'a> = ([u32; 2], &'a [u8], [i32; 2]);
-/// Punkte eines Stücks, auch wenn sie in einem früheren Bild stehen
 fn source<'a>(f: &'a File, c: &'a Cel, nr: usize) -> Result<Source<'a>> {
     let (mut c, mut nr) = (c, nr);
     loop {
@@ -82,7 +72,6 @@ fn source<'a>(f: &'a File, c: &'a Cel, nr: usize) -> Result<Source<'a>> {
         }
     }
 }
-/// Eine Farbe über eine andere legen, wie es die Ebene will. Was hier nicht steht, liegt einfach obenauf
 fn mix(old: [u8; 4], new: [u8; 4], fade: f32, blend: u16) -> [u8; 4] {
     let (o, n) = (old.map(|v| f32::from(v) / 255.0), new.map(|v| f32::from(v) / 255.0));
     let (a, b) = (n[3] * fade, o[3]);
@@ -104,18 +93,15 @@ fn mix(old: [u8; 4], new: [u8; 4], fade: f32, blend: u16) -> [u8; 4] {
             17 => (o[i] - n[i]).max(0.0),
             _ => n[i],
         };
-        // Wo nichts darunter liegt, gibt es nichts zu verrechnen
         let top = n[i] + (both - n[i]) * b;
         out[i] = ((top * a + o[i] * b * (1.0 - a)) / all * 255.0).round() as u8;
     }
     out
 }
 pub(super) fn blank(aims: &[Option<usize>], w: u32, h: u32) -> [Option<Paper>; 3] {
-    // Ohne Normale schaut ein Punkt zum Betrachter
     let plain = [[0; 4], [128, 128, 255, 255], [0; 4]];
     [0, 1, 2].map(|i| (i == 0 || aims.contains(&Some(i))).then(|| Paper::filled(w, h, plain[i])))
 }
-/// Nur das erste Bild, für Kacheln
 pub fn still(b: &[u8]) -> Option<Result<[Option<Paper>; 3]>> {
     is_own(b).then(|| {
         let f = read(b)?;
@@ -125,12 +111,10 @@ pub fn still(b: &[u8]) -> Option<Result<[Option<Paper>; 3]>> {
         Ok(out)
     })
 }
-/// Ankerpunkt des ersten Slices, der einen hat
 pub(super) fn pivot(f: &File) -> Option<[f32; 2]> {
     let (r, p) = f.slices.iter().find_map(|s| Some((s.rect, s.pivot?)))?;
     Some([(r[0] + p[0]) as f32, (r[1] + p[1]) as f32])
 }
-/// Alle Bilder in einem Bogen. `trim`: leere Ränder zählen nicht mit
 pub fn open(b: &[u8], trim: bool) -> Result<Painted> {
     let f = read(b)?;
     let (n, [w, h], aims) = (f.frames.len() as u32, f.size, aims(&f));
@@ -147,7 +131,6 @@ pub fn open(b: &[u8], trim: bool) -> Result<Painted> {
     }
     let slice = f.slices.iter().find_map(|s| Some((s.rect, s.middle?)));
     let nine = slice.map(|(r, m)| {
-        // Die Ränder zählen ab dem Rand des Bildes, auch wenn der Slice kleiner ist
         let (l, t) = (r[0] + m[0], r[1] + m[1]);
         [l, t, w as i32 - l - m[2], h as i32 - t - m[3]].map(|v| v.max(0) as u32)
     });
@@ -164,7 +147,6 @@ pub fn open(b: &[u8], trim: bool) -> Result<Painted> {
     let ase = Ase { cells, shift, size: [w as f32, h as f32], clips: clips(&f.tags, &times), pieces: vec![] };
     Ok(Painted { papers, ase, foot: pivot(&f), nine })
 }
-/// Der Teil eines Ausschnitts, in dem etwas zu sehen ist oder leuchtet
 pub(super) fn tight(p: &[Option<Paper>; 3], r: [u32; 4]) -> [u32; 4] {
     let some = |x: u32, y: u32| [&p[0], &p[2]].into_iter().flatten().any(|p| p.at(x, y)[3] > 0);
     let (mut a, mut b) = ([u32::MAX; 2], [0; 2]);
@@ -175,7 +157,6 @@ pub(super) fn tight(p: &[Option<Paper>; 3], r: [u32; 4]) -> [u32; 4] {
             }
         }
     }
-    // Ein leeres Bild behält einen Punkt
     if a[0] == u32::MAX { [r[0], r[1], 1, 1] } else { [a[0], a[1], b[0] - a[0], b[1] - a[1]] }
 }
 

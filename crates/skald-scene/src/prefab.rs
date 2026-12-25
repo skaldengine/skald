@@ -1,4 +1,3 @@
-//! `[[prefab]]`: ein Stück Welt aus `prefabs/<name>.toml` hinstellen, beliebig oft und mit eigenen Abweichungen.
 use super::{
     EntityDesc, Lift, Origin, PlaceDesc, Scale, SceneDesc,
     file::{Changes, File, things},
@@ -13,13 +12,10 @@ use skald_render::WaterDesc;
 use skald_ui::Folder;
 use std::{collections::BTreeMap, sync::Arc};
 
-/// Ein hingestelltes Prefab, ohne `set` und `without`
 #[derive(Clone, Deserialize, Debug)]
 #[serde(deny_unknown_fields)]
 pub struct PrefabDesc {
-    /// Datei in `prefabs/`
     pub prefab: String,
-    /// Die Dinge darin heißen dann `name/ding`
     #[serde(default)]
     pub name: String,
     #[serde(default, deserialize_with = "skald_2d::de::point")]
@@ -28,7 +24,6 @@ pub struct PrefabDesc {
     pub rot: [f32; 3],
     #[serde(default = "one")]
     pub scale: f32,
-    /// true: pos.y zählt ab dem Boden, für alles darin gemeinsam
     #[serde(default)]
     pub ground: bool,
 }
@@ -36,20 +31,16 @@ fn one() -> f32 {
     1.0
 }
 
-/// Gelesene Prefabs einer Szene
 pub(super) struct Prefabs<'a> {
     pub a: &'a Folder,
     pub known: Arc<Known>,
-    /// Unveränderte, jedes nur einmal gelesen
     pub done: BTreeMap<String, Arc<SceneDesc>>,
-    /// Was gerade gelesen wird, damit sich keins selbst enthält
     open: Vec<String>,
 }
 impl<'a> Prefabs<'a> {
     pub fn new(a: &'a Folder) -> Self {
         Self { a, known: Known::of(a), done: BTreeMap::new(), open: vec![] }
     }
-    /// Ein Prefab in seinen eigenen Koordinaten
     pub fn plain(&mut self, name: &str) -> Result<Arc<SceneDesc>> {
         if let Some(p) = self.done.get(name) {
             return Ok(p.clone());
@@ -85,7 +76,6 @@ impl<'a> Prefabs<'a> {
         ensure!(out.zone.is_empty(), "{file}: a prefab cannot contain a [[zone]]");
         Ok(out)
     }
-    /// `d` aufstellen und seine Dinge an `out` anhängen
     pub fn put(&mut self, d: PrefabDesc, at: Origin, c: Changes, out: &mut SceneDesc) -> Result<()> {
         ensure!(d.scale > 0.0, "{at}: scale of a prefab has to be a positive number");
         let here = || format!("{at}: prefab '{}'", d.prefab);
@@ -94,7 +84,6 @@ impl<'a> Prefabs<'a> {
         out.put(&p, &d, Some(&Arc::new(at.clone())));
         Ok(())
     }
-    /// Dasselbe Prefab einmal je Zeile. `rows`: Spalten, Text und seine erste Zeile in der Datei
     pub fn put_rows(
         &mut self,
         d: PrefabDesc,
@@ -106,7 +95,6 @@ impl<'a> Prefabs<'a> {
         let here = || format!("{at}: prefab '{}'", d.prefab);
         let p = if c.is_empty() { self.plain(&d.prefab) } else { self.read(&d.prefab, c).map(Arc::new) };
         let p = p.with_context(here)?;
-        // Ein Prefab aus Bildern oder Körpern steht in der Ebene
         let all = || p.entity.iter().chain(p.place.iter().map(|p| &p.base));
         let (sprite, body) = (all().find_map(|e| e.sprite.clone()), all().find_map(|e| e.body.clone()));
         let base = EntityDesc { rot: d.rot, scale: Scale::One(d.scale), sprite, body, ..Default::default() };
@@ -131,13 +119,11 @@ impl SceneDesc {
     pub(super) fn is_bare(&self) -> bool {
         self.counts() == [0; 11] && self.scatter.is_empty() && self.vehicle.is_empty()
     }
-    /// In der Reihenfolge von `Lift::of`
     fn counts(&self) -> [usize; 11] {
         let [e, p, l] = [self.entity.len(), self.place.len(), self.light.len()];
         let [v, c, r, j] = [self.volume.len(), self.cloth.len(), self.rope.len(), self.joint.len()];
         [e, p, l, self.mist.len(), self.water.len(), self.indoor.len(), self.decal.len(), v, c, r, j]
     }
-    /// Alles aus `p` verschoben, gedreht und vergrößert anhängen. `by` hat es hingestellt.
     pub fn put(&mut self, p: &SceneDesc, d: &PrefabDesc, by: Option<&Arc<Origin>>) {
         self.put_at(p, d, by, d.ground.then(|| d.pos.xz()));
     }
@@ -203,7 +189,6 @@ impl SceneDesc {
         for c in &p.scatter {
             let mut c = c.clone();
             c.on.iter_mut().filter(|n| inside(n)).for_each(|n| *n = full(n));
-            // Auf Dingen heißt eine Mitte bei 0: überall
             if c.on.is_empty() || c.center != Vec2::ZERO {
                 c.center = s.flat(c.center);
             }
@@ -229,13 +214,11 @@ impl SceneDesc {
             of: std::array::from_fn(|k| l.of[k].iter().map(|i| i + start[k]).collect()),
         }));
         if let Some(at) = soil {
-            // Wer darin schon an seinem eigenen Fleck Boden hängt, wird nicht noch einmal gehoben
             let own = |k: usize, i: usize| p.lift.iter().any(|l| l.of[k].contains(&i));
             let of = |k: usize| (0..count[k]).filter(|i| !own(k, *i)).map(|i| i + start[k]).collect();
             self.lift.push(Lift { at, of: std::array::from_fn(of) });
         }
     }
-    /// Was auf dem Boden steht, auf ihn heben. Einmal, bevor die Dinge entstehen. `true`: auch Wasser wurde bewegt.
     pub fn settle(&mut self, ground: impl Fn(f32, f32) -> f32) -> bool {
         let mut wet = false;
         for l in std::mem::take(&mut self.lift) {
@@ -264,7 +247,6 @@ impl SceneDesc {
             wet |= !water.is_empty();
             volume.iter().for_each(|i| self.volume[*i].pos.y += y);
             cloth.iter().for_each(|i| self.cloth[*i].pos.y += y);
-            // Was an einem Ding hängt, steigt mit ihm
             for i in rope {
                 let r = &mut self.rope[*i];
                 r.from.y += if r.a.is_empty() { y } else { 0.0 };

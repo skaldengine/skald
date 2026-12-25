@@ -3,14 +3,14 @@ use serde_json::{Value, json};
 use skald_edit::Project;
 
 const ODD: &str = concat!(
-    "# Straße im Süden\nheight = \"\" # flach\n\n[env]\nfog = 0.01\n\n",
+    "# Straße im Süden\nheight = \"\" # flat\n\n[env]\nfog = 0.01\n\n",
     "# ------ Autos\n\n",
     "# das gelbe\n[[object]]   # Taxi\nname   =   'taxi'\nprefab = \"car\"\npos = [4, 0,\n\t-12, # hinten\n]\n",
     "set.\"lamp_l\".light.power = 90 # dunkler\nset.lamp_r = { light = { power = 80 , range=5 } }\n\n",
     "[[object]]\n\tname = \"taxi/flügel\"\n\tmodel = \"flag\"\n\t# über dem Dach\n\tpos = [0, 1.4, 0]\n",
     "\t[object.light]\n\tpower = 3\n\t# warm\n\tcolor = [1, 0.8, 0.5]\n\n\n",
-    "[[object]]\nname = \"mühle\"\nmodel = \"mill\"\nrot = 30\nlight.power = 2\ntags = [\n  \"holz\", # alt\n  \"groß\",\n]\n",
-    "light.range = 7\n# ganz unten",
+    "[[object]]\nname = \"mühle\"\nmodel = \"mill\"\nrot = 30\nlight.power = 2\ntags = [\n  \"holz\", # old\n  \"groß\",\n]\n",
+    "light.range = 7\n# ganz below",
 );
 
 fn forms() -> Vec<(&'static str, String)> {
@@ -25,7 +25,7 @@ fn forms() -> Vec<(&'static str, String)> {
         ("blank", format!("\n\n{ODD}\n\n\n")),
     ]
 }
-fn odd(name: &str, text: &str) -> (crate::hilfe::Place, Project) {
+fn odd(name: &str, text: &str) -> (crate::support::Place, Project) {
     let car = crate::example("game/prefabs/car.toml").replace('\n', "\r\n");
     game(name, &[("scenes/s.toml", text), ("prefabs/car.toml", &car)])
 }
@@ -47,7 +47,7 @@ fn commands() -> Vec<(&'static str, Value)> {
         ("object.add", json!({"parent": "taxi/lamp_l", "with": {"light": {"range": 3, "power": 1}}})),
         ("object.add", json!({"name": "bus", "prefab": "car", "before": "mühle"})),
         ("object.add", json!({"with": {"model": "crate"}})),
-        ("object.add", json!({"name": "fass", "after": "taxi"})),
+        ("object.add", json!({"name": "barrel", "after": "taxi"})),
         ("object.move", json!({"what": "mühle", "to": "taxi"})),
         ("object.move", json!({"what": "taxi/flügel", "root": true})),
         ("object.move", json!({"what": "taxi", "after": "mühle"})),
@@ -59,7 +59,7 @@ fn commands() -> Vec<(&'static str, Value)> {
         ("object.rename", json!({"what": "taxi/flügel", "name": "fahne"})),
         ("object.copy", json!({"what": "taxi", "count": 3, "step": [2, 0, 0.5]})),
         ("object.copy", json!({"what": ["mühle", "taxi/flügel"], "to": "taxi/lamp_l"})),
-        ("object.group", json!({"what": ["mühle", "taxi"], "name": "hof"})),
+        ("object.group", json!({"what": ["mühle", "taxi"], "name": "yard"})),
         ("object.delete", json!({"what": "taxi"})),
         ("object.delete", json!({"what": "mühle"})),
         ("object.delete", json!({"what": ["taxi/lamp_l", "taxi/driver_cam", "taxi/flügel"]})),
@@ -69,7 +69,7 @@ fn commands() -> Vec<(&'static str, Value)> {
         ("component.remove", json!({"what": "taxi", "name": "driver"})),
         ("component.new", json!({"name": "gate"})),
         ("prefab.make", json!({"what": "taxi", "name": "cab"})),
-        ("prefab.make", json!({"what": "mühle", "name": "bau/mill"})),
+        ("prefab.make", json!({"what": "mühle", "name": "build/mill"})),
         ("prefab.make", json!({"what": "taxi/flügel", "name": "wing"})),
         ("prefab.variant", json!({"prefab": "car", "name": "van"})),
         ("prefab.apply", json!({"what": "taxi"})),

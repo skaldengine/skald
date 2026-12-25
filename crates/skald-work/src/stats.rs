@@ -1,12 +1,9 @@
-//! Zahlenreihen zusammenfassen. Mittelwerte verstecken Ruckler, deshalb stehen die schlechtesten Bilder daneben.
 use serde::{Deserialize, Serialize};
 
-/// Zeiten einer Reihe in ms
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Times {
     pub mean: f32,
     pub median: f32,
-    /// Mittel der schlechtesten 1 % und 0,1 %
     pub worst_1: f32,
     pub worst_01: f32,
     pub longest: f32,
@@ -24,7 +21,6 @@ impl Series {
         let mut v = self.0.clone();
         v.sort_by(|a, b| b.total_cmp(a));
         let mean = |s: &[f32]| s.iter().sum::<f32>() / s.len() as f32;
-        // Wenigstens eines, sonst gäbe es bei kurzen Läufen keinen schlechtesten Wert
         let top = |share: usize| mean(&v[..(v.len() / share).max(1)]);
         Times { mean: mean(&v), median: v[v.len() / 2], worst_1: top(100), worst_01: top(1000), longest: v[0] }
     }

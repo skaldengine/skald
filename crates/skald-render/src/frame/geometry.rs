@@ -1,4 +1,3 @@
-//! Sichtbare Dreiecke finden und zeichnen, in zwei Durchgängen mit Verdeckungsprüfung. Danach je Pixel sein Material.
 use super::{
     Ctx, GEOMETRY_ORDER,
     pipes::{land_own, own, solid, stuck},
@@ -22,19 +21,13 @@ struct GeoPush {
     size: [u32; 2],
     dst: [u32; 5],
 }
-/// Gruppen nebeneinander, danach beginnt die nächste Zeile
 const WIDE: u32 = 256;
 
-/// Was es in diesem Bild zu prüfen gibt
 pub struct Task {
-    /// Dinge vorn in der Instanztabelle
     pub things: u32,
-    /// Erste freie Zeile dahinter und wie viele es sind
     pub rows: [u32; 2],
-    /// Tiefster Baum aller Netze
     pub depth: u32,
     pub fields: FieldSet,
-    /// Bilder ferner Bäume
     pub far: Far,
 }
 
@@ -49,7 +42,6 @@ pub struct Geometry {
     nodes: Pipe,
     late: Pipe,
     clusters: Pipe,
-    /// Ausgeschnittenes von vorn nach hinten: Anfang jedes Fachs, dann der Platz jedes Clusters
     order: [Pipe; 2],
     again: Pipe,
     gather: Pipe,
@@ -57,25 +49,17 @@ pub struct Geometry {
     geo_cut: Pipe,
     dice: Pipe,
     geo_patch: Pipe,
-    /// Alles andere: je Schalter `rich` und `marked` ein eigener
     resolve: [[Pipe; 2]; 2],
-    /// Boden einer Landschaft: nackt und mit Aufklebern. Gebaut werden sie erst, wenn ein Spiel sie braucht
     land: [Pipe; 2],
-    /// Derselbe mit Shadern des Spiels, wenn es welche mitbringt
     land_own: Option<Pipe>,
-    /// Welcher davon in diesem Bild dran ist, 2 ist der mit Shadern des Spiels
     pub soil: usize,
-    /// Dinge mit einem Shader des Spiels. Gibt es nur, wenn es einen mitbringt
     own: Option<[Pipe; 3]>,
-    pub own_large: bool, // davon die große Fassung
-    pub mine: bool,      // so ein Ding steht in diesem Bild
-    /// Für Aufkleber mit einem Shader des Spiels, statt `resolve`
+    pub own_large: bool,
+    pub mine: bool,
     stuck: Option<Pipe>,
-    pub sticky: bool, // so ein Aufkleber klebt in diesem Bild
-    /// Ein Material hat Lack oder weitere Lagen
+    pub sticky: bool,
     pub rich: bool,
-    pub marked: bool, // es gibt Aufkleber oder einen Übergang zum Boden
-    /// Ferne Bäume als Bilder
+    pub marked: bool,
     pub far: Pipes,
     pyramid: Pyramid,
     pub sieve: Sieve,
@@ -129,8 +113,6 @@ impl Geometry {
         })
     }
 
-    /// Gleich kommt eine Landschaft ins Bild. `stuck`: Dieses Spiel hat Aufkleber oder malt Straßen, `own`: ein Boden hat einen eigenen
-    /// Shader. Alles auf einmal, damit der erste Blutfleck nicht stockt
     pub fn want_land(&mut self, pl: &mut Pipelines, stuck: bool, own: bool) -> Result<()> {
         if own && self.land_own.is_none() {
             self.land_own = land_own(pl);
@@ -139,19 +121,16 @@ impl Geometry {
         pl.wake(all.into_iter().flatten())
     }
 
-    /// Der große Durchgang für Materialien, und beide mit Aufklebern
     pub fn rare(&self, marked: bool, rich: bool) -> impl Iterator<Item = Pipe> + use<> {
         let [[_, stuck], [large, both]] = self.resolve;
         [(marked, stuck), (rich, large), (marked && rich, both)].into_iter().filter(|p| p.0).map(|p| p.1)
     }
-    /// Was sonst erst entsteht, wenn es zu sehen ist: Aufkleber mit einem Shader des Spiels, große Fassung, Böden
     pub fn sleepers(&self, land: bool, r: super::Rare) -> impl Iterator<Item = Pipe> + use<> {
         let large = self.own.filter(|_| r.own_rich || r.decals || r.contact);
         let rest = [self.stuck.filter(|_| r.decals), large.map(|o| o[2])];
         let ground = [Some(self.land[0]), Some(self.land[1]), self.land_own].into_iter().filter(move |_| land);
         ground.chain(rest).flatten()
     }
-    /// Das Spiel hat inzwischen eigene Shader bekommen. `large`: Es braucht die große Fassung
     pub fn want_own(&mut self, pl: &mut Pipelines, large: bool) -> Result<()> {
         if self.own.is_none() {
             self.own = own(pl);
@@ -161,7 +140,6 @@ impl Geometry {
         }
         pl.wake(self.own.filter(|_| large).map(|o| o[2]).into_iter())
     }
-    /// Das Spiel hat Aufkleber mit eigenem Shader
     pub fn want_stuck(&mut self, pl: &mut Pipelines) -> Result<()> {
         if self.stuck.is_none() {
             self.stuck = stuck(pl);
@@ -169,7 +147,6 @@ impl Geometry {
         pl.wake(self.stuck.into_iter())
     }
 
-    /// Liste der Cluster, auf die das Bild der Dreiecke zeigt: Ding und Cluster, dahinter die Teile von Reliefs
     pub fn clusters(&self) -> &Buffer {
         &self.sieve.visible
     }
@@ -256,7 +233,6 @@ impl Geometry {
                 cmd.barrier();
                 cmd.dispatch_px(pl.get(list), &base, t.res[0], t.res[1]);
             }
-            // Der größere Durchgang rechnet nur, was ihn braucht, und der kleinere lässt es aus (SPLIT)
             let both = self.rich && stuck.is_none();
             for r in 0..=both as usize {
                 let pipe = stuck.unwrap_or(self.resolve[r][self.marked as usize]);
@@ -264,7 +240,6 @@ impl Geometry {
             }
             if x.v.land.is_some() {
                 let p = if self.soil == 2 { self.land_own } else { self.land.get(self.soil).copied() };
-                // Noch nicht gebaut: dann eben nackt
                 let p = p.filter(made).unwrap_or(self.land[0]);
                 cmd.dispatch_px(pl.get(p), &base, t.res[0], t.res[1]);
             }
@@ -278,7 +253,6 @@ impl Geometry {
         });
     }
 
-    /// Erst Dichtes, dann Ausgeschnittenes. `again`: zweiter Durchgang mit dem, was die Prüfung nachreicht
     fn draw(&self, cmd: &Cmd, x: &Ctx, base: &GeoPush, j: &Task, again: bool) {
         let clear = (!again).then_some([0.0; 4]);
         let push = |phase| GeoPush { phase, ..*base };

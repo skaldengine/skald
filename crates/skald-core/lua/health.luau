@@ -1,13 +1,9 @@
--- Leben für alles, was getroffen werden kann. Der Stand liegt im Bauteil `health` des Dings.
---   local health = require("skald/health")
---   health.hurt(e, 25, { by = me, pos = hit.pos, dir = dir, kind = "bullet" })
 local P = require("skald/parts")
 local who = require("skald/who")
 local H = {}
 local before = {}
 
 function H.of(e) return P.of(e, "health") end
--- f(hit) darf hit.amount ändern, bevor es zählt. hit: who, by, amount, pos, dir, kind
 function H.before(f) table.insert(before, f) end
 
 local function middle(e) return e.pos + UP * e.height * 0.6 end
@@ -33,7 +29,6 @@ local function die(h, hit)
     emit("died", hit)
 end
 
--- Gibt zurück, was durchkam. o.over: Gift und Feuer, ohne Zucken und ohne die Schonzeit danach
 function H.hurt(e, amount, o)
     o = o or {}
     if not e or not e.alive then return 0 end
@@ -41,7 +36,6 @@ function H.hurt(e, amount, o)
     if s then s:shot(o.by) end
     if not e.alive then return 0 end
     local pos, dir = o.pos or middle(e), o.dir or v3()
-    -- Kämpfer haben eigene Regeln: ausweichen, Haltung, Treffergefühl
     local fighter = who.combat and who.combat.of(e)
     if fighter then
         local was = fighter.hp
@@ -79,7 +73,6 @@ function H.kill(e, by, kind)
         die(h, { who = e, by = by, amount = h.hp, pos = e.pos, dir = v3(), kind = kind or "" })
         return
     end
-    -- Auch ohne Leben kann man abstürzen
     local p = who.of(e)
     if p and p.dead then return end
     if p then p.dead = true end
@@ -95,13 +88,11 @@ function H.heal(e, amount)
     end
     return n
 end
--- Wieder ganz, auch nach dem Tod
 function H.reset(e)
     local h, p = H.of(e), who.of(e)
     if p then p.dead = false end
     if h then h.hp, h.shield, h.dead, h.immune, h.quiet = h.max, h.o.shield, false, 0, 0 end
 end
--- Was eine Explosion erreichen kann: Figuren, lose Körper und alles Feste, das zählt, wie Fässer und Zielscheiben
 local function around(pos, radius)
     local list = world:near(pos, radius)
     for _, kind in { "health", "switch" } do
@@ -114,12 +105,10 @@ local function around(pos, radius)
     end
     return list
 end
--- Explosion: in der Mitte voll, am Rand nichts. Was hinter einer Wand steht, bleibt heil
 function H.near(pos, radius, amount, o)
     o = o or {}
     local list = {}
     for _, e in around(pos, radius) do
-        -- Wer eben starb, kann andere mitgenommen haben
         if not e.alive then continue end
         local at = middle(e)
         local d = at - pos

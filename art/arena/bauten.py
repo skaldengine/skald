@@ -1,5 +1,3 @@
-"""Steinkreis, Mauern, Tor, Säulen, Altar und Trümmer"""
-
 import numpy as np
 
 from sdf import V, box, ell, plane, rot, smax, smin, st, torus, uni
@@ -27,7 +25,6 @@ def monolith(s, H, w, t, lean):
         return smax(smax(d, top * 0.8, 0.10), -0.5 - y, 0.05), q
 
     def zeichen(q):
-        """Ring mit Bindezeichen, darunter und darüber eine Runenzeile"""
         u, y = q[:, 0], q[:, 1]
         c = H * 0.60
         R = w * 0.50
@@ -59,7 +56,6 @@ def mauer(s, L, H):
         d = np.maximum(np.maximum(np.abs(x) - L / 2, np.abs(z) - 0.34), np.abs(y - H / 2) - H / 2 - 0.3)
         a = np.where(np.abs(z) > 0.30, x, z * 3 + 7)
         d, k = quader(d, a, y, s)
-        # Abbruchkante folgt den Steinen: Stufen statt glatter Schnitt
         j = np.floor(y / 0.36)
         i = np.floor(x / 0.62 + 0.5 * (j % 2) + 0.23 * np.sin(j * 7.3 + s))
         t = H * (0.62 + 0.38 * np.sin(i * 0.62 * 0.9 + s * 2.1) * 0.8) * (
@@ -72,7 +68,6 @@ def mauer(s, L, H):
 
 
 def tor(p):
-    """Eingangstor: zwei Pfeiler, links steht noch der halbe Bogen"""
     x, y, z = p[:, 0], p[:, 1], p[:, 2]
     ds = []
     for sx, H in ((-1, 3.6), (1, 3.05)):
@@ -100,8 +95,6 @@ def tor(p):
 
 
 def saeule(H, s, cut):
-    """Kannelierte Säule aus Trommeln auf Sockel; cut: Höhe der Bruchkante oder None"""
-
     def f(p):
         x, y, z = p[:, 0], p[:, 1], p[:, 2]
         j = np.floor(y / 0.92)

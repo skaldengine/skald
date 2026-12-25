@@ -1,6 +1,3 @@
-"""Form des alten Mönchs: Mischung aus den Kopfformen von ICT-FaceKit, gealtert, einmal unterteilt, mit Formzielen.
-Maße in Zentimetern, Gesicht nach +z, linke Seite des Mönchs bei +x."""
-
 import numpy as np
 import scipy.sparse as sp
 from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
@@ -8,14 +5,13 @@ from scipy.spatial import cKDTree
 
 from blick import normals
 
-HAUT = 14062  # Gesicht, Kopf, Hals, Mundhöhle und Augenhöhlen: wird unterteilt
+HAUT = 14062
 AUGE = {"l": (21451, 23021), "r": (23021, 24591)}
 MITTE = {"l": np.array([3.10, 3.695, 7.76]), "r": np.array([-3.10, 3.695, 7.76])}
 KUGEL = 1.595
 
 
 def gewichte():
-    """Hager, starke Brauen, Hakennase. Der Rest ist Zufall: Der Kopf gehört niemandem."""
     w = np.zeros(100)
     w[[0, 1, 2, 4]] = -0.3, -0.9, 2.3, -0.8
     w[5:60] += np.random.default_rng(4).normal(0, 0.75, 55)
@@ -23,7 +19,6 @@ def gewichte():
 
 
 def polygons(d):
-    """Die Vierecke aus ihren Dreiecken zurückholen: Ort- und UV-Nummern"""
     t, tu, of = d["tris"], d["tuv"], d["of"]
     out, start = [], np.flatnonzero(np.r_[True, of[1:] != of[:-1]])
     for a, b in zip(start, np.r_[start[1:], len(of)]):
@@ -32,7 +27,6 @@ def polygons(d):
 
 
 def subdivide(poly, n, uv):
-    """Catmull-Clark. Liefert Matrix neue ← alte Ecken, neue UV, Vierecke (Ort, UV)"""
     edges, faces = {}, []
     for q, _ in poly:
         for i in range(len(q)):
@@ -74,7 +68,6 @@ def subdivide(poly, n, uv):
             for f in fs:
                 put(v, faces[f], 1 / m / len(fs) / len(faces[f]))
     S = sp.csr_matrix((w, (r, c)), (n + ne + nf, n))
-    # UV linear teilen, je Kante und Naht eine neue
     nuv, eu, quads = list(uv), {}, []
     for k, (q, u) in enumerate(poly):
         mid = len(nuv)
@@ -93,7 +86,6 @@ def subdivide(poly, n, uv):
 
 
 def bogen(pts, step=0.04):
-    """Weicher Bogen (Catmull-Rom) durch die Punkte"""
     p = np.asarray(pts, float)
     p = np.vstack([2 * p[0] - p[1], p, 2 * p[-1] - p[-2]])
     out = []
@@ -104,8 +96,6 @@ def bogen(pts, step=0.04):
 
 
 class Front:
-    """Legt Punkte der Vorderansicht (x, y) auf das Gesicht"""
-
     def __init__(s, p, n):
         m = (n[:, 2] > 0.12) & (p[:, 2] > 1.5)
         s.lin, s.near = (f(p[m, :2], p[m, 2]) for f in (LinearNDInterpolator, NearestNDInterpolator))
@@ -122,7 +112,6 @@ def weich(x):
 
 
 def glatt(t, n, runden=4):
-    """Werte je Ecke mit denen der Nachbarn mitteln"""
     i, j = np.concatenate([t[:, [0, 1]], t[:, [1, 2]], t[:, [2, 0]]]).T
     A = sp.coo_matrix((np.ones(len(i)), (i, j)), (n, n)).tocsr()
     A = ((A + A.T) > 0).astype(float)
@@ -137,7 +126,6 @@ def glatt(t, n, runden=4):
 
 
 def altern(p, n, t):
-    """Schwerkraft und Jahre: Tränensäcke, Falten von der Nase zum Mund, hohle Schläfen, lange Ohren und Nase"""
     f = Front(p, n)
     off = np.zeros(len(p))
     q = p.copy()
@@ -164,17 +152,14 @@ def altern(p, n, t):
             c = f(np.array([mitte]))[0]
             off += amp * np.exp(-0.5 * (np.linalg.norm(q - c, axis=1) / r) ** 2)
     p = p + n * glatt(t, len(p))(off)[:, None]
-    # Nase sinkt und wächst
     g = np.exp(-0.5 * (np.linalg.norm(q - [0, 0.3, 13.4], axis=1) / 0.85) ** 2)[:, None]
     p += g * [0, -0.30, 0.02]
     for s in (1, -1):
         g = np.exp(-0.5 * (np.linalg.norm(q - [1.25 * s, -0.75, 11.2], axis=1) / 0.5) ** 2)[:, None]
         p += g * [0.13 * s, 0, 0.05]
-    # Ohren werden länger
     k = weich((np.abs(q[:, 0]) - 7.45) / 0.9) * (np.abs(q[:, 1] - 0.4) < 5) * (np.abs(q[:, 2] - 0.4) < 3.5)
     p[:, 1] += k * np.where(q[:, 1] < 1.2, (q[:, 1] - 1.2) * 0.20, (q[:, 1] - 1.2) * 0.06)
     p[:, 0] += k * np.sign(q[:, 0]) * 0.12 * weich((1.5 - q[:, 1]) / 4)
-    # Niemand ist symmetrisch
     rng = np.random.default_rng(11)
     w, ph = rng.normal(0, 0.28, (6, 3)), rng.uniform(0, 6.3, (6, 3))
     for a in range(3):
@@ -184,7 +169,6 @@ def altern(p, n, t):
 
 
 def lid_frei(p, d, seite):
-    """Lider müssen beim Schließen vor Augapfel und Hornhaut bleiben"""
     c = MITTE[seite]
     q = p + d
     r = q - c

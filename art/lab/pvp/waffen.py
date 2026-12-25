@@ -1,7 +1,3 @@
-"""Die Waffen der Arena. Lauf nach −z, oben y, Ursprung in der Mitte der Greifhand.
-Jede gibt es zweimal: pvp_<name> ganz, für die Hand der Figur, und pvp_<name>_ich ohne die beweglichen Teile, die
-in der Ich-Ansicht einzeln stehen.   python art/lab/pvp/waffen.py [--blick]"""
-
 import glob
 import os
 import sys
@@ -16,7 +12,6 @@ from smg import SMG_MAGAZIN, SMG_VERSCHLUSS, smg, smg_magazin, smg_verschluss
 from waffen_teile import MESSING, patrone
 
 
-# ---------------- Geholt: Gewehr, Pistole, Machete, Granate (Poly Haven, CC0)
 def quelle(n):
     f = glob.glob(os.path.join(ROOT, "cache", "pvp_quellen", n, "*.gltf"))[0]
     return {(a, b): (P, N, uv, T) for a, b, P, N, uv, T in gltf.lies(f)}

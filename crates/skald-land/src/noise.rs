@@ -1,14 +1,11 @@
-//! Rauschen, aus dem Berge werden: Gradientenrauschen mit Ableitung, in Lagen, gefaltet zu Graten.
 use glam::Vec2;
 
-/// Zufallszahl zu einem Gitterpunkt
 pub fn hash(x: i32, y: i32, seed: u32) -> u32 {
     let mut h = seed ^ (x as u32).wrapping_mul(0x8DA6_B343) ^ (y as u32).wrapping_mul(0xD816_3841);
     h = (h ^ (h >> 15)).wrapping_mul(0x2C1B_3C6D);
     h = (h ^ (h >> 12)).wrapping_mul(0x297A_2D39);
     h ^ (h >> 15)
 }
-/// Mehrere unabhängige Zahlen aus einer
 pub fn next(h: &mut u32) -> f32 {
     *h = h.wrapping_mul(0x9E37_79B1).wrapping_add(0x7F4A_7C15);
     let x = (*h ^ (*h >> 16)).wrapping_mul(0x85EB_CA6B);
@@ -40,7 +37,6 @@ const fn dirs() -> [[f32; 2]; 16] {
 }
 const DIRS: [[f32; 2]; 16] = dirs();
 
-/// Wert etwa in −1..1 und seine Ableitung
 pub fn grad(p: Vec2, seed: u32) -> (f32, Vec2) {
     let c = p.floor();
     let (x, y) = (c.x as i32, c.y as i32);
@@ -62,7 +58,6 @@ pub fn grad(p: Vec2, seed: u32) -> (f32, Vec2) {
         + du * (Vec2::new(u.y, u.x) * k + Vec2::new(vb - va, vc - va));
     (v * 1.55, d * 1.55)
 }
-/// Mehrere Lagen, jede halb so groß. `least`: Kleiner als das wird nichts (Wellenlänge, gleiche Einheit wie `p`)
 pub fn fbm(p: Vec2, seed: u32, octaves: u32, rough: f32, least: f32) -> f32 {
     let (mut q, mut a, mut sum, mut all, mut size) = (p, 1.0, 0.0, 0.0, 1.0);
     for k in 0..octaves {
@@ -76,7 +71,6 @@ pub fn fbm(p: Vec2, seed: u32, octaves: u32, rough: f32, least: f32) -> f32 {
     }
     sum / all.max(1e-6)
 }
-/// Gebirge: gefaltetes Rauschen, dessen feine Lagen auf den Graten kräftig sind und in den Tälern ruhen. 0..1
 pub fn ridges(p: Vec2, seed: u32, octaves: u32, sharp: f32, least: f32) -> f32 {
     let (mut q, mut a, mut sum, mut all, mut size) = (p, 1.0, 0.0, 0.0, 1.0);
     let (mut weight, mut slope) = (1.0f32, Vec2::ZERO);
@@ -87,8 +81,6 @@ pub fn ridges(p: Vec2, seed: u32, octaves: u32, sharp: f32, least: f32) -> f32 {
             let (v, d) = grad(q, seed.wrapping_add(k * 197));
             let r = 1.0 - v.abs().min(1.0);
             let r = r + (r * r - r) * sharp.clamp(0.0, 1.5);
-            // Wo es schon steil ist, zählen feine Lagen weniger: Hänge bleiben Hänge, statt zu zerkrümeln
-            // Auf einem Grat kehrt sich das Gefälle um. Schlagartig gäbe es dort eine Stufe
             slope += d * -v / (v * v + 0.02).sqrt() * 0.55;
             sum += r * a * weight * fade / (1.0 + slope.length_squared() * 0.35);
             weight = (r * 1.6).clamp(0.0, 1.0);
@@ -98,9 +90,6 @@ pub fn ridges(p: Vec2, seed: u32, octaves: u32, sharp: f32, least: f32) -> f32 {
     }
     sum / all.max(1e-6)
 }
-/// Rinnen und Rippen, die einen Hang hinunterlaufen, −1 = Rinne, 1 = Rippe. `g`: Gefälle in Höhe je Einheit von `p`,
-/// `tall`: Wie hoch die gröbste Lage steht. Jede Lage folgt dem Hang samt den Rippen der gröberen, deshalb laufen feine
-/// Rinnen schräg in die großen
 pub fn ribs(p: Vec2, g: Vec2, tall: f32, seed: u32, octaves: u32, least: f32) -> f32 {
     let (mut q, mut g, mut a, mut sum, mut all, mut size) = (p, g, 1.0, 0.0, 0.0, 1.0);
     for k in 0..octaves {
@@ -116,8 +105,6 @@ pub fn ribs(p: Vec2, g: Vec2, tall: f32, seed: u32, octaves: u32, least: f32) ->
     }
     sum / all.max(1e-6)
 }
-/// Streifen quer zu `across`, einer je Einheit, die ihre Richtung ändern dürfen: In jeder Zelle liegt eine eigene Welle,
-/// und wo sie sich überdecken, einigen sie sich auf eine Phase. Dazu, wie steil sie gerade fällt
 fn stripes(p: Vec2, across: Vec2, seed: u32) -> (f32, f32) {
     let c = p.floor();
     let (x, y, f) = (c.x as i32, c.y as i32, p - c);
@@ -130,19 +117,15 @@ fn stripes(p: Vec2, across: Vec2, seed: u32) -> (f32, f32) {
             wave += Vec2::from_angle(d.dot(across) * std::f32::consts::TAU) * (w * w);
         }
     }
-    // Wo sich die Wellen aufheben, ist der Hang glatt
     let wave = wave / wave.length().max(0.12);
     (wave.x, -wave.y)
 }
-/// Lagen, die feiner sind, als das Gitter fassen kann, blenden aus
 fn fine(size: f32, least: f32) -> f32 {
     ((size / least.max(1e-9)) - 1.0).clamp(0.0, 1.0)
 }
-/// Jede Lage gedreht, sonst fallen ihre Gitter aufeinander
 fn turn(p: Vec2) -> Vec2 {
     Vec2::new(p.x * 0.8 - p.y * 0.6, p.x * 0.6 + p.y * 0.8) + 19.7
 }
-/// Weiche Stufe
 pub fn smooth(a: f32, b: f32, x: f32) -> f32 {
     let t = ((x - a) / (b - a)).clamp(0.0, 1.0);
     t * t * (3.0 - 2.0 * t)
@@ -170,7 +153,6 @@ mod tests {
     }
     #[test]
     fn ribs_run_down_the_slope() {
-        // Der Hang fällt nach x: Entlang x ändert sich wenig, quer dazu viel
         let at = |x: f32, y: f32| ribs(Vec2::new(x, y), Vec2::new(-1.0, 0.0), 0.1, 5, 1, 0.0);
         let (mut along, mut across) = (0.0, 0.0);
         for k in 0..4000 {

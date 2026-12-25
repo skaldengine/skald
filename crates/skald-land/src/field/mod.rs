@@ -1,5 +1,3 @@
-//! Ein Raster von Werten über dem Land und alles, was man damit rechnet: lesen mit weichen Übergängen, glätten,
-//! vergrößern, Abstände.
 mod distance;
 mod flood;
 mod heap;
@@ -13,7 +11,6 @@ pub use light::open_sky;
 use glam::Vec2;
 use rayon::prelude::*;
 
-/// `n` × `n` Punkte im Abstand `step` ab der Ecke (`lo`, `lo`), zeilenweise entlang x
 #[derive(Clone, Debug, PartialEq)]
 pub struct Field {
     pub n: usize,
@@ -25,7 +22,6 @@ impl Field {
     pub fn new(n: usize, lo: f32, step: f32) -> Self {
         Self { n, lo, step, v: vec![0.0; n * n] }
     }
-    /// Quadrat um den Nullpunkt mit dieser Kante
     pub fn around(size: f32, step: f32) -> Self {
         let n = (size / step).round() as usize + 1;
         Self::new(n, -size * 0.5, size / (n - 1) as f32)
@@ -39,7 +35,6 @@ impl Field {
     pub fn hi(&self) -> f32 {
         self.lo + (self.n - 1) as f32 * self.step
     }
-    /// Jeden Punkt neu berechnen
     pub fn fill(&mut self, f: impl Fn(Vec2, f32) -> f32 + Sync) {
         let (n, lo, step) = (self.n, self.lo, self.step);
         self.v.par_chunks_mut(n).enumerate().for_each(|(j, row)| {
@@ -53,7 +48,6 @@ impl Field {
         let m = self.n as isize - 1;
         self.v[j.clamp(0, m) as usize * self.n + i.clamp(0, m) as usize]
     }
-    /// Nächster Punkt des Rasters
     pub fn cell(&self, p: Vec2) -> (usize, usize) {
         let u = ((p - self.lo) / self.step).round().clamp(Vec2::ZERO, Vec2::splat((self.n - 1) as f32));
         (u.x as usize, u.y as usize)
@@ -62,7 +56,6 @@ impl Field {
     pub fn covers(&self, p: Vec2) -> bool {
         p.min_element() >= self.lo && p.max_element() <= self.hi()
     }
-    /// Gerade zwischen vier Punkten
     #[inline]
     pub fn linear(&self, p: Vec2) -> f32 {
         let (i, j, t) = self.part(p);
@@ -73,7 +66,6 @@ impl Field {
         let (a, b) = (r(j), r(j + 1));
         a + (b - a) * t.y
     }
-    /// Glatte Fläche durch alle Punkte (Catmull-Rom): Nahe an der Kamera sieht niemand das grobe Raster
     #[inline]
     pub fn cubic(&self, p: Vec2) -> f32 {
         let (i, j, t) = self.part(p);
@@ -100,34 +92,28 @@ impl Field {
         let c = u.floor().min(Vec2::splat((self.n - 2) as f32));
         (c.x as isize, c.y as isize, u - c)
     }
-    /// Steigung der Fläche in x und z, über einen Punkt nach jeder Seite
     pub fn slope(&self, p: Vec2) -> Vec2 {
         self.fall(p, self.step)
     }
-    /// Dasselbe über `e` Meter nach jeder Seite
     pub fn fall(&self, p: Vec2, e: f32) -> Vec2 {
         Vec2::new(
             self.linear(p + Vec2::X * e) - self.linear(p - Vec2::X * e),
             self.linear(p + Vec2::Y * e) - self.linear(p - Vec2::Y * e),
         ) / (2.0 * e)
     }
-    /// Dasselbe Gebiet mit anderem Abstand der Punkte
     pub fn resized(&self, n: usize) -> Self {
         let mut out = Self::new(n, self.lo, (self.n - 1) as f32 * self.step / (n - 1) as f32);
-        // Beim Verkleinern erst mitteln, sonst fallen Grate durch die Maschen
         let r = ((self.n - 1) / (n - 1)).saturating_sub(1).div_ceil(2);
         let soft = if r > 0 { Some(self.blurred(r, 1)) } else { None };
         let src = soft.as_ref().unwrap_or(self);
         out.fill(|p, _| src.cubic(p));
         out
     }
-    /// Kasten mit Radius `r`, `times`-mal: dreimal ist fast eine Glocke
     pub fn blurred(&self, r: usize, times: usize) -> Self {
         let n = self.n;
         let mut v = self.v.clone();
         let mut t = vec![0.0; n * n];
         for _ in 0..times {
-            // Waagrecht, dann gedreht noch einmal waagrecht
             for _ in 0..2 {
                 v.par_chunks(n).zip(t.par_chunks_mut(n)).for_each(|(a, b)| line(a, b, r));
                 transpose(&t, &mut v, n);
@@ -153,7 +139,6 @@ fn line(a: &[f32], b: &mut [f32], r: usize) {
         sum += at(i + r + 1) - at(i - r);
     }
 }
-/// In Kacheln, damit der Zwischenspeicher reicht
 fn transpose(a: &[f32], b: &mut [f32], n: usize) {
     b.par_chunks_mut(n * 32).enumerate().for_each(|(k, rows)| {
         let from = k * 32;

@@ -1,38 +1,27 @@
-//! Baum über allen Gruppen eines Netzes. Die Karte steigt nur dort hinab, wo etwas zu sehen und fein genug ist: Ein Netz
-//! aus Millionen Dreiecken kostet so viel wie sein sichtbarer Teil.
 use bytemuck::{Pod, Zeroable};
 use glam::Vec3;
 
-/// Kinder je Knoten: so viele prüft eine Rechengruppe
 pub const FAN: usize = 32;
-/// Kennung in `count`: Die Kinder sind Cluster
 pub const LEAF: u32 = 1 << 31;
 
-/// Knoten oder Gruppe. Gegenstück: `Node` in shaders/common.slang
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, Default, Debug, PartialEq)]
 pub struct Node {
-    /// Hülle von allem darunter
     pub sphere: [f32; 4],
-    /// Hülle und Fehler, ab denen die gröbere Fassung genügt
     pub lod_sphere: [f32; 4],
     pub error: f32,
-    /// Erstes Kind: Knoten, oder Cluster des Blocks
     pub first: u32,
     pub count: u32,
-    /// Gruppen: ihre Seite, [`super::HERE`] = liegt immer auf der Karte
     pub page: u32,
 }
 
 pub fn ball(s: &[f32; 4]) -> (Vec3, f32) {
     (Vec3::new(s[0], s[1], s[2]), s[3])
 }
-/// Kugel um Kugeln
 pub fn hull<'a>(all: impl Iterator<Item = &'a [f32; 4]> + Clone) -> [f32; 4] {
     let (lo, hi) = all.clone().map(ball).fold((Vec3::MAX, Vec3::MIN), |(l, h), (c, r)| (l.min(c - r), h.max(c + r)));
     let c = (lo + hi) * 0.5;
     let r = all.map(ball).map(|(o, r)| c.distance(o) + r).fold(0.0, f32::max);
-    // Rundung darf nichts herausragen lassen
     [c.x, c.y, c.z, r * 1.0001]
 }
 
@@ -52,12 +41,9 @@ impl Tree {
     }
 }
 
-/// `levels`: Gruppen je Stufe, benachbarte hintereinander. Liefert alle Knoten, die Wurzel zuerst, und die Zahl der
-/// Schritte von ihr bis zu den Gruppen.
 pub fn tree(levels: Vec<Vec<Node>>) -> (Vec<Node>, u32) {
     let leaf = |node| Tree { node, kids: vec![] };
     let mut rows: Vec<Vec<Tree>> = levels.into_iter().map(|l| l.into_iter().map(leaf).collect()).collect();
-    // Stufen bleiben getrennt, solange es geht: Ferne Dinge schneiden damit alles Feine auf einmal ab
     while rows.iter().map(Vec::len).sum::<usize>() > FAN {
         let most = rows.iter().map(Vec::len).max().unwrap();
         if most == 1 {

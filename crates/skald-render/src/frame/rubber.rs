@@ -1,10 +1,7 @@
-//! Gummi auf der Straße als Bild auf der Karte: nur neue Spuren wandern hinüber. Dazu eine kleine Karte, wo sie nach dem
-//! Regen schon trocken gefahren ist. Ohne Strecke gibt es beide nicht.
 use crate::{Rubber, View, gpu_types::FrameGpu, rubber::WIDE};
 use anyhow::Result;
 use skald_gpu::{Cmd, Gpu, Image, ImageDesc, vk};
 
-/// So viele Zeilen einer ganzen Karte kommen je Bild
 const ROWS: u32 = 96;
 
 #[derive(Default)]
@@ -12,9 +9,7 @@ pub struct RubberMap {
     img: Option<Image>,
     of: (u32, u32),
     version: u64,
-    /// Zeilen, die noch von der ganzen Karte fehlen
     next: u32,
-    /// Trockene Spur: Bild und Fassung
     dry: Option<(Image, u64)>,
 }
 impl RubberMap {

@@ -1,35 +1,27 @@
-//! Scheiben ohne Rückseite: Zum Zerbrechen bekommen sie eine Dicke. Zu sehen ist von der danach nur die Bruchkante, sonst
-//! träfe ein Blick jede Scherbe zweimal.
 use super::solid::{Solid, Tri};
 use crate::{RawMesh, Vertex, mesh::loose_parts, pack_normal, unpack_normal};
 use glam::Vec3;
 use std::collections::{HashMap, HashSet};
 
-/// Nummern der beiden Materialien, die nur beim Schneiden gelten
 #[derive(Clone, Copy)]
 pub(super) struct Thick {
     back: u32,
-    /// Was im Rahmen steckte
     rim: u32,
 }
 impl Thick {
-    /// Was von einem Stück ins Netz kommt. `inside`: Material der Kanten
     pub fn seen(self, s: &Solid, inside: u32) -> Solid {
         let (back, rim) = (self.back, self.rim);
         let kept = s.iter().filter(|t| t.face >= 0 || t.mat != back);
         kept.map(|t| Tri { mat: if t.face < 0 && t.mat == rim { inside } else { t.mat }, ..*t }).collect()
     }
-    /// Reicht das Stück bis an den alten Rand?
     pub fn at_rim(self, s: &Solid) -> bool {
         s.iter().any(|t| t.face < 0 && t.mat == self.rim)
     }
 }
 
-/// Alle offenen Teile um `deep` Meter nach hinten verdicken. Geschlossene bleiben, wie sie sind
 pub(super) fn thicken(m: &RawMesh, deep: f32) -> (RawMesh, Thick) {
     let mut out = m.clone();
     let of = Thick { back: m.materials.len() as u32, rim: m.materials.len() as u32 + 1 };
-    // Namen, die kein Spiel vergeben kann: Unter ihnen kommt nichts ins fertige Netz
     out.materials.extend(["\0back".into(), "\0rim".into()]);
     let mut spots = HashMap::new();
     let id: Vec<u32> = (m.vertices.iter())
@@ -45,7 +37,6 @@ pub(super) fn thicken(m: &RawMesh, deep: f32) -> (RawMesh, Thick) {
     let bare = |(a, b): &(usize, usize)| id[*a] != id[*b] && !have.contains(&(id[*b], id[*a]));
     let part = loose_parts(&m.indices, &m.vertices);
     let open: HashSet<usize> = all.clone().filter(|t| edges(*t).iter().any(bare)).map(|t| part[t]).collect();
-    // Nach hinten geht es gegen die mittlere Richtung aller Dreiecke an einer Stelle
     let mut way = vec![Vec3::ZERO; spots.len()];
     let pos = |i: usize| Vec3::from(m.vertices[i].pos);
     for t in all.clone().filter(|t| open.contains(&part[*t])) {

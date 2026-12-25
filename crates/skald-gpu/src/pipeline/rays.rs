@@ -1,18 +1,15 @@
-//! Strahlen-Pipelines: Shader zu Gruppen ordnen und die Tabelle anlegen, in der die Karte sie nachschlägt.
 use super::make::Maker;
 use crate::{Buffer, Gpu};
 use anyhow::{Context, Result, anyhow};
 use ash::vk;
 use gpu_allocator::MemoryLocation;
 
-/// Eine Strahlen-Pipeline mit ihrer Shader-Tabelle: Start, Fehlschüsse, Treffer
 pub struct Rays {
     pub raw: vk::Pipeline,
     pub(super) table: Buffer,
     pub(crate) parts: [vk::StridedDeviceAddressRegionKHR; 3],
 }
 
-/// Gruppen in der Reihenfolge der Stufen. Auf einen Treffer-Shader darf sein Löcher-Shader folgen.
 fn groups(stages: &[vk::PipelineShaderStageCreateInfo]) -> Vec<vk::RayTracingShaderGroupCreateInfoKHR<'static>> {
     use vk::{RayTracingShaderGroupTypeKHR as T, ShaderStageFlags as S};
     let none = vk::RayTracingShaderGroupCreateInfoKHR::default()
@@ -36,7 +33,6 @@ fn groups(stages: &[vk::PipelineShaderStageCreateInfo]) -> Vec<vk::RayTracingSha
 }
 
 impl Maker {
-    /// `depth`: so tief dürfen Strahlen aus Treffern weitere Strahlen losschicken
     pub(super) fn link_rays(&self, stages: &[vk::PipelineShaderStageCreateInfo], depth: u32) -> Result<Rays> {
         let rt = self.gpu.rays.as_ref().context("this graphics card has no ray tracing pipelines")?;
         let groups = groups(stages);
@@ -57,7 +53,6 @@ impl Maker {
 }
 
 impl Gpu {
-    /// Tabelle mit einem Start, `miss` Fehlschüssen und danach allen Treffern
     fn table(
         &self,
         p: vk::Pipeline,
@@ -74,7 +69,6 @@ impl Gpu {
             *s = (at, first, count);
             at = (at + stride * count as u64).next_multiple_of(base);
         }
-        // Der Anfang muss an einer runden Adresse liegen, `buffer` sorgt nur für 256
         let usage = vk::BufferUsageFlags::SHADER_BINDING_TABLE_KHR;
         let mut b = self.buffer_for("shader table", at + base, MemoryLocation::CpuToGpu, usage)?;
         let begin = b.addr.next_multiple_of(base) - b.addr;

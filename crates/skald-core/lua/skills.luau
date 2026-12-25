@@ -1,4 +1,3 @@
--- Fähigkeiten aus skills.toml. Stand in store.skills: { points = 0, level = { [id] = stufe } }
 local logic = require("skald/logic")
 local whose = require("skald/whose")
 local K = {}
@@ -10,13 +9,11 @@ local function skill(id)
 end
 local state, set = whose.each("skills", function(saved)
     local s = saved or { points = 0, level = {} }
-    -- Ein Spielstand kann Fähigkeiten kennen, die es nicht mehr gibt
     for id in s.level do
         if not _story("skill", id) then s.level[id] = nil end
     end
     return s
 end)
--- Was der Server schickt
 K.state, K.set = state, set
 
 function K.name(id) return tr("skill." .. id .. ".name", nil, skill(id).name) end
@@ -33,7 +30,6 @@ function K.points(add)
     end
     return s.points
 end
--- true, oder false und warum: "points", "skill", "level", "full"
 function K.can(id)
     local d = skill(id)
     if K.level(id) >= (d.levels or 1) then return false, "full" end
@@ -54,7 +50,6 @@ function K.learn(id)
     emit("skill", { id = id, level = s.level[id], whose = whose.now })
     return true
 end
--- Alles vergessen, die Punkte kommen zurück
 function K.reset()
     local s = state()
     local back = 0

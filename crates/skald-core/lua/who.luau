@@ -1,13 +1,8 @@
--- Wer ein Spieler ist. skald/player trägt hier ein, Bauteile und Anzeigen fragen. Ohne skald/player ist es das Ding
--- mit dem Namen "hero".
--- Ein Eintrag: e (Figur), input (Geräte), pane (Nummer des Bildes), sowie was skald/player sonst noch hineinschreibt
--- movers: Figur → wer sie in einer 2D-Szene bewegt (skald/topdown), mit `dir`, wohin sie schaut
 local W = { list = {}, movers = setmetatable({}, { __mode = "k" }) }
 local lone, found, now = nil, {}, -1
 
 local function look()
     if now == time.now then
-        -- Wer in diesem Bild verschwand, zählt ab sofort nicht mehr
         local same = true
         for _, p in found do
             same = same and p.e.alive
@@ -15,7 +10,7 @@ local function look()
         if same then return end
     end
     now = time.now
-    found = {} -- neu, denn jemand kann gerade durch die alte gehen
+    found = {}
     for _, p in W.list do
         if p.e.alive then table.insert(found, p) end
     end
@@ -35,7 +30,6 @@ function W.drop(p)
     if i then table.remove(W.list, i) end
     now = -1
 end
--- Alle, die gerade da sind
 function W.all()
     look()
     return found
@@ -47,7 +41,6 @@ function W.of(e)
     end
     return nil
 end
--- Der nächste und seine Entfernung. `alive`: nur wer noch lebt
 function W.near(pos, alive)
     look()
     local best, far = nil, math.huge
@@ -59,7 +52,6 @@ function W.near(pos, alive)
     end
     return best, far
 end
--- Dinge, die mit diesem Wort gemeint sind und nah genug stehen. "player", ein Tag, ein Name oder "any"
 function W.within(what, pos, radius)
     if what == "player" then
         look()
@@ -71,8 +63,6 @@ function W.within(what, pos, radius)
     end
     return world:near(pos, radius + 2, if what == "any" then nil else what)
 end
--- Berührt dieses Ding den Raum um `pos`? Eine Figur ist so hoch und breit wie ihr Umriss, alles andere ein Punkt.
--- `half`: halbe Kanten eines Kastens, der um `yaw` gedreht ist, sonst zählt die Kugel `radius`
 function W.touches(e, pos, radius, half, yaw)
     local p, high, r = e.pos, e.height, e.radius
     if not half or radius > 0 then

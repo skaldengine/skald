@@ -1,4 +1,3 @@
-//! Die andere Seite: den laufenden Dev-Modus finden, ihm Befehle schicken, ihn notfalls starten.
 use anyhow::{Context, Result};
 use serde_json::{Map, Value, json};
 use std::{
@@ -8,11 +7,9 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// Hier stehen Anschluss und Schlüssel des laufenden Dev-Modus
 pub(super) fn info(root: &Path) -> PathBuf {
     root.join("cache/dev.json")
 }
-/// Verbindung zum laufenden Dev-Modus dieses Projekts.
 pub fn connect(root: &Path) -> Option<(TcpStream, String)> {
     let j: Value = serde_json::from_slice(&std::fs::read(info(root)).ok()?).ok()?;
     let port = j["port"].as_u64()? as u16;
@@ -28,7 +25,6 @@ pub fn runs(root: &Path, game: &str) -> bool {
     info.is_some_and(|j| j["game"] == game) && connect(root).is_some()
 }
 
-/// Einen Befehl schicken und auf die Antwort warten.
 pub fn ask(root: &Path, cmd: &str, args: Map<String, Value>) -> Result<Value> {
     let (mut s, token) = connect(root)
         .context("The dev mode is not running. Start it with 'skald dev' (window) or 'skald dev --headless'.")?;
@@ -41,7 +37,6 @@ pub fn ask(root: &Path, cmd: &str, args: Map<String, Value>) -> Result<Value> {
     }
     Ok(v["ok"].take())
 }
-/// Dev-Modus ohne Fenster im Hintergrund starten, falls keiner läuft.
 pub fn ensure(root: &Path, game: &str) -> Result<()> {
     if connect(root).is_some() {
         return Ok(());
@@ -57,7 +52,6 @@ pub fn ensure(root: &Path, game: &str) -> Result<()> {
         .stderr(log);
     #[cfg(windows)]
     std::os::windows::process::CommandExt::creation_flags(&mut c, 0x0800_0000);
-    // Strg+C im Terminal gilt sonst auch ihm
     #[cfg(unix)]
     std::os::unix::process::CommandExt::process_group(&mut c, 0);
     let mut child = c.spawn()?;

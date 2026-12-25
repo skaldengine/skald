@@ -1,8 +1,6 @@
-//! Spielstände leben länger als die Fassung, die sie schrieb: Was es noch gibt, bleibt, und was fehlt, wird genannt.
 use glam::Vec2;
 use skald_sim::{Deed, Done, Flat, Sim, SimDesc, rule::CELLS, share::Wish, town::col::*};
 
-/// Die kleine Stadt, vorher geändert. Was am Anfang steht, zählt für einen Spielstand nicht
 fn hamlet(change: impl FnOnce(&mut toml::Table)) -> SimDesc {
     let text = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/hamlet.toml")).unwrap();
     let mut t: toml::Table = text.parse().unwrap();
@@ -15,7 +13,6 @@ fn take(t: &mut toml::Table, table: &str, name: &str) -> toml::Value {
 fn days(s: &mut Sim, n: f32) {
     (0..(n * s.clock.per_day() as f32) as u32).for_each(|_| s.step());
 }
-/// Irgendwo, wo es passt
 fn build(s: &mut Sim, kind: &str) -> usize {
     for k in 0..4000 {
         let at = [(k % 80) as f32 * 7.0 - 280.0, (k / 80) as f32 * 11.0 - 275.0];
@@ -67,7 +64,6 @@ fn what_a_newer_game_no_longer_has_is_named() {
         let homes = take(t, "zone", "homes");
         t["zone"].as_table_mut().unwrap().insert("flats".into(), homes);
         t["zone"]["work"]["build"].as_array_mut().unwrap().retain(|b| b.as_str() != Some("brewery"));
-        // Neues dazwischen: Alle Nummern verschieben sich
         let hut = t["building"]["house"].clone();
         t["building"].as_table_mut().unwrap().insert("annex".into(), hut);
     });
@@ -80,7 +76,6 @@ fn what_a_newer_game_no_longer_has_is_named() {
         assert_eq!(count(&a, k), count(&b, k), "{k}");
     }
     assert_eq!(count(&b, "annex"), 0);
-    // Darunter war die Brauerei
     assert!(b.town.as_ref().unwrap().undo.is_empty());
     days(&mut b, 1.0);
     assert!(b.stage.tables[PEOPLE].count() > 100);
@@ -104,7 +99,6 @@ fn another_ground_keeps_what_lay_there() {
     };
     assert_eq!(here(&b, Vec2::new(62.0, 61.0)), here(&a, Vec2::new(62.0, 61.0)));
     assert_eq!(here(&b, Vec2::new(62.0, 61.0)).0, 5.0);
-    // Hier war früher nichts
     assert_eq!(here(&b, Vec2::new(330.0, 0.0)).1, 0);
     days(&mut b, 0.5);
 }

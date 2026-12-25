@@ -1,4 +1,3 @@
-//! Der Ordner eines Spiels: `game.toml` und alle Texte darin, so wie sie auf der Platte oder im Editor stehen.
 use crate::files::Workspace;
 use crate::{GameInfo, Unsaved, files};
 use anyhow::{Context, Result, anyhow, ensure};
@@ -15,19 +14,14 @@ use std::{
 pub struct Folder {
     pub root: Workspace,
     pub game: PathBuf,
-    /// Aus Skripten erzeugte Quellen, die mehrere Spiele benutzen
     pub art: PathBuf,
     pub info: GameInfo,
-    /// Pakete, die `game.toml` nennt
     pub packs: Packages,
-    /// Texte, die ein Editor geändert, aber noch nicht gespeichert hat. Sie gehen den Dateien vor
     pub unsaved: Unsaved,
-    /// Szenen, die es für `skald build` nicht gibt
     pub left_out: Vec<String>,
     pub known: Option<Arc<dyn Any + Send + Sync>>,
 }
 
-/// `game.toml` lesen. Fehlt sie, nennt die Meldung die vorhandenen Spiele.
 fn game_info(root: &Workspace, dir: &Path) -> Result<GameInfo> {
     let f = dir.join("game.toml");
     let t = files::read_to_string(&f).map_err(|e| anyhow!("{e}. Available games: {:?}", root.games()))?;
@@ -51,7 +45,6 @@ impl Folder {
     pub fn id(root: &Workspace, game: &str) -> String {
         game_info(root, &root.game(game)).map_or_else(|_| game.into(), |i| i.own(game))
     }
-    /// `game.toml` neu lesen, samt den Paketen, die sie nennt
     pub fn reread(&mut self) -> Result<()> {
         let info: GameInfo = self.toml("game.toml")?;
         info.check().context("game.toml")?;
@@ -59,7 +52,6 @@ impl Folder {
         self.packs = Packages::load(&self.root, &self.game, &self.info.packages)?;
         Ok(())
     }
-    /// Ohne Pakete
     pub fn with(root: &Workspace, dir: &Path, info: GameInfo) -> Self {
         let packs = Packages { game: dir.into(), ..Default::default() };
         let art = root.join("cache/art");
@@ -67,15 +59,12 @@ impl Folder {
         Self { root, game, art, info, packs, unsaved: Default::default(), left_out: vec![], known: None }
     }
 
-    /// Eine Quelldatei: im Spiel, in seinen Paketen, in `cache/art`, in `assets`. Im fertigen Spiel liegt sie bei
-    /// den aufbereiteten
     pub fn raw_or_cooked(&self, rel: &str) -> PathBuf {
         let rest = [self.art.clone(), self.root.engine("assets"), self.root.join("cache/basis")];
         let rest = || rest.iter().map(|d| files::place(d, rel)).find(|p| files::exists(p));
         let found = self.packs.raw(rel).or_else(rest);
         found.unwrap_or_else(|| files::place(&self.root.join("cache/cooked"), rel))
     }
-    /// Text aus dem Spielordner, Fehler nennen die Datei.
     pub fn text(&self, rel: &str) -> Result<String> {
         let path = self.packs.path(rel)?;
         match self.unsaved.text(rel) {
@@ -83,7 +72,6 @@ impl Folder {
             None => Ok(files::read_to_string(path)?),
         }
     }
-    /// Gibt es diese Datei im Spielordner?
     pub fn has(&self, rel: &str) -> bool {
         self.packs.path(rel).is_ok_and(|p| self.unsaved.text(rel).is_some() || files::exists(p))
     }
@@ -92,7 +80,6 @@ impl Folder {
         toml::from_str(&self.text(rel)?).with_context(|| format!("error in {}", at.display()))
     }
 
-    /// Namen aller Dateien mit dieser Endung in einem Ordner des Spiels.
     pub fn list(&self, dir: &str, ext: &str) -> Vec<String> {
         let mut v = self.unsaved.list(dir, ext, self.packs.list(dir, ext));
         if dir == "scenes" {
@@ -100,7 +87,6 @@ impl Folder {
         }
         v
     }
-    /// Eigene Shader des Spiels und seiner Pakete, mit dem Text aus dem Editor. Gleichnamige des Spiels gehen vor
     pub fn shaders(&self) -> Vec<ShaderFile> {
         let one = |name: String| {
             let rel = format!("shaders/{name}.slang");
@@ -111,10 +97,7 @@ impl Folder {
         };
         self.list("shaders", "slang").into_iter().filter_map(one).collect()
     }
-    /// Dateien mit dieser Endung in einem Ordner des Spiels und allen darunter, mit ganzem Pfad ab dem Spielordner.
-    /// Nach diesem Pfad sortiert, auf jedem System gleich, lose und aus Paketen.
     pub fn below(&self, dir: &str, ext: &str) -> Vec<String> {
-        // Teile einer Szene aus einem Paket liegen neben ihr
         let Ok(at) = self.packs.path(dir) else { return vec![] };
         let v = files::walk(&at).into_iter();
         let v = v
@@ -123,10 +106,8 @@ impl Folder {
             .collect();
         self.unsaved.below(dir, ext, v)
     }
-    /// Namen aller Bilder und Profile in `lights/`, im fertigen Spiel aller aufbereiteten
     pub fn lamp_pictures(&self) -> BTreeSet<String> {
         let raw = ["png", "ies"].iter().flat_map(|x| self.list("lights", x));
-        // Neben den Rohdateien liegen im Cache auch die Bilder anderer Spiele
         let done = if self.art.exists() { vec![] } else { files::list(self.root.join("cache/cooked")) }.into_iter();
         let done = done.filter_map(|p| Some(p.file_name()?.to_str()?.strip_suffix(".lamp.skt")?.to_string()));
         raw.chain(done).collect()

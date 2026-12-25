@@ -1,4 +1,3 @@
-//! `[[decal]]` und `fx:decal`: Aufkleber auf dem, was da ist.
 use glam::{Quat, Vec3};
 use serde::{Deserialize, Serialize};
 use skald_render::{Decal, FOREVER};
@@ -6,24 +5,17 @@ use skald_render::{Decal, FOREVER};
 #[derive(Clone, Deserialize, Serialize, Debug)]
 #[serde(default, deny_unknown_fields)]
 pub struct DecalDesc {
-    /// Material mit `decal = { … }`
     pub material: String,
     pub pos: Vec3,
-    /// In diese Richtung wird er geworfen
     pub dir: Vec3,
-    /// Drehung um die Wurfrichtung in Grad
     pub spin: f32,
-    /// Breite, Höhe und Tiefe des Quaders in Metern
     pub size: Vec3,
     pub cell: u32,
     pub alpha: f32,
     pub tint: [f32; 3],
-    /// Stärke von `emissive`
     pub glow: f32,
-    /// Sekunden, die er bleibt, 0 = für immer. Dann vergeht er in `fade` Sekunden
     pub life: f32,
     pub fade: f32,
-    /// Sekunden, in denen er erscheint
     pub fade_in: f32,
 }
 impl Default for DecalDesc {
@@ -45,7 +37,6 @@ impl Default for DecalDesc {
     }
 }
 impl DecalDesc {
-    /// Derselbe Aufkleber in einem gedrehten und vergrößerten Prefab
     pub fn moved(&self, pos: Vec3, turn: Quat, scale: f32) -> Self {
         let dir = turn * self.dir;
         let x = turn * Decal::place(Vec3::ZERO, self.dir, self.spin, Vec3::ONE).x_axis.truncate();
@@ -53,7 +44,6 @@ impl DecalDesc {
         let spin = x.dot(m.y_axis.truncate()).atan2(x.dot(m.x_axis.truncate())).to_degrees();
         Self { pos, dir, spin, size: self.size * scale, ..self.clone() }
     }
-    /// Wie der Renderer ihn braucht. `now`: Uhrzeit, zu der er entsteht
     pub fn build(&self, now: f32) -> Decal {
         let seed = (self.pos.dot(Vec3::new(12.99, 78.23, 37.72)) + self.spin).sin() * 43758.547;
         Decal {
@@ -63,7 +53,6 @@ impl DecalDesc {
             alpha: self.alpha,
             tint: self.tint,
             glow: self.glow,
-            // Ein wenig früher: Sonst fehlte er im ersten Bild. Shader des Spiels zählen ab hier sein Alter
             born: if self.fade_in > 0.0 { now } else { now - 0.05 },
             ends: if self.life > 0.0 { now + self.life + self.fade } else { FOREVER },
             fade_in: self.fade_in,

@@ -1,4 +1,3 @@
-//! Umgefärbte Dinge fragen, ohne jedes zu fragen: Was gleich aussieht, bekommt dieselbe Antwort.
 use crate::Instance;
 use skald_work::gather;
 use std::{
@@ -6,15 +5,12 @@ use std::{
     sync::Arc,
 };
 
-/// Merkt sich, nach welchen Netzen mit welcher Umfärbung schon gefragt wurde
 #[derive(Default)]
 pub(crate) struct Once {
-    /// Gleiche Dinge stehen meist hintereinander, das spart auch noch das Nachschlagen
     last: Option<(u32, usize)>,
     all: HashSet<(u32, usize)>,
 }
 impl Once {
-    /// Gilt nur, solange es die Umfärbung gibt: Danach kann eine andere an ihrer Adresse liegen
     pub fn is_new(&mut self, mesh: u32, paint: &Arc<BTreeMap<String, String>>) -> bool {
         let who = (mesh, Arc::as_ptr(paint) as usize);
         if self.last == Some(who) {
@@ -25,11 +21,8 @@ impl Once {
     }
 }
 
-/// So viele Dinge sieht ein Kern am Stück durch
 const GRAIN: usize = 1024;
 
-/// Der Reihe nach aus jeder Folge von Dingen, die gleich aussehen, das erste. Wer nur nach Netz und Umfärbung fragt,
-/// muss damit kaum noch eines ansehen, und das Suchen teilen sich die Kerne
 pub(crate) fn looks(things: &[Instance]) -> Vec<&Instance> {
     gather(things.len(), GRAIN, |r, out| {
         let mut last = None;
@@ -63,7 +56,6 @@ mod tests {
         };
         let all = [(1, 4, &None), (2, 4, &None), (3, 4, &a), (4, 4, &a), (5, 4, &b), (6, 5, &b), (7, 4, &None)].map(of);
         assert_eq!(looks(&all).iter().map(|i| i.id).collect::<Vec<_>>(), [1, 3, 5, 6, 7]);
-        // Über die Grenze zweier Kerne hinweg darf eines doppelt sein, fehlen darf keines
         let many: Vec<_> = (0..5000).map(|k| of((k, k / 3000, &None))).collect();
         let found: Vec<_> = looks(&many).iter().map(|i| i.mesh).collect();
         assert!(found.len() < 10 && found.contains(&0) && found.contains(&1));

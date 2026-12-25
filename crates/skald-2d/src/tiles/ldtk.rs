@@ -1,5 +1,3 @@
-//! Karten aus dem Editor LDtk: ein `.ldtk` mit einem oder allen Levels, auch wenn sie in eigenen Dateien liegen. Alle
-//! Levels einer Ebene werden zusammen eine Karte. Namen gelten klein geschrieben, denn LDtk macht sie selbst groß.
 use super::{
     Cell, Grid, MapDesc, Read, SetDesc, Shape, TileDesc, TileMap, TileSet, Tiled, TiledLayer, TiledThing,
     tiled::{
@@ -13,34 +11,28 @@ use glam::Vec2;
 use serde_json::Value;
 use std::{collections::BTreeMap, sync::Arc};
 
-/// Ein Level und seine linke obere Ecke in Punkten
 struct Level {
     j: Value,
     at: [i32; 2],
 }
 struct World {
     levels: Vec<Level>,
-    /// Linke obere und rechte untere Ecke aller Levels
     min: [i32; 2],
     max: [i32; 2],
 }
-/// Reihenfolge der Karten: Ebene von hinten nach vorn, dann wie weit oben im Stapel. Dazu Verschiebung und Satz
 type Key = (usize, usize, [i32; 2], i64);
 type Sets = BTreeMap<(i64, u32), Arc<TileSet>>;
 
 fn name(v: &Value) -> String {
     v.as_str().unwrap_or_default().to_lowercase()
 }
-/// Aus Namen in LDtk: `Solid`, `One_way`, `OneWay`, `SlopeUp`, …
 fn plain(n: &str) -> String {
     n.to_lowercase().replace('_', "")
 }
 fn split(file: &str) -> (&str, Option<&str>) {
     file.split_once('#').map_or((file, None), |(f, l)| (f, Some(l)))
 }
-/// Levels holen und aufstellen
 fn world(file: &str, j: &Value, only: Option<&str>, read: Read, files: &mut Vec<String>) -> Result<World> {
-    // Mit mehreren Welten in einer Datei gilt die erste, außer das Level heißt anders
     let worlds: Vec<&Value> = if list(&j["levels"]).next().is_some() { vec![j] } else { list(&j["worlds"]).collect() };
     let mut out = World { levels: vec![], min: [i32::MAX; 2], max: [i32::MIN; 2] };
     let mut have = vec![];
@@ -51,7 +43,6 @@ fn world(file: &str, j: &Value, only: Option<&str>, read: Read, files: &mut Vec<
             let own = l["identifier"].as_str().unwrap_or_default();
             have.push(own);
             let size = [sint(&l["pxWid"]), sint(&l["pxHei"])];
-            // In einer Reihe stehen keine Orte
             let at = match line {
                 "LinearHorizontal" | "LinearVertical" => next,
                 _ => [sint(&l["worldX"]), sint(&l["worldY"])],
@@ -78,7 +69,6 @@ fn world(file: &str, j: &Value, only: Option<&str>, read: Read, files: &mut Vec<
     ensure!(!out.levels.is_empty(), "there is no level '{what}', only {}", have.join(", "));
     Ok(out)
 }
-/// Welche Prefabs die Dinge der Karte brauchen
 pub fn classes(file: &str, read: Read) -> Result<Vec<String>> {
     let (file, only) = split(file);
     let j = json(&read(file)?).with_context(|| file.to_string())?;
@@ -115,7 +105,6 @@ struct Builder<'a> {
 }
 impl Builder<'_> {
     fn level(&mut self, l: &Level) -> Result<()> {
-        // LDtk nennt die vorderste Ebene zuerst
         let all: Vec<&Value> = list(&l.j["layerInstances"]).collect();
         for (i, v) in all.iter().rev().enumerate().filter(|v| v.1["visible"] != false) {
             self.layer(l, i, v).with_context(|| format!("layer '{}'", name(&v["__identifier"])))?;
@@ -132,7 +121,6 @@ impl Builder<'_> {
         ensure!(g > 1, "__gridSize is missing");
         let far = [0, 1].iter().all(|i| (self.w.max[*i] as i64 - self.w.min[*i] as i64) / g as i64 <= 1 << 14);
         ensure!(far, "the levels lie too far apart for one map, take one of them with file = \"name.ldtk#Level\"");
-        // Ab hier Zellen der ganzen Welt, von oben gezählt
         let from = [0, 1].map(|i| l.at[i] - self.w.min[i]);
         let csv: Vec<u32> = list(&v["intGridCsv"]).map(int).collect();
         let tiles = || list(&v["gridTiles"]).chain(list(&v["autoLayerTiles"]));
@@ -160,7 +148,6 @@ impl Builder<'_> {
         let (set, def) = (self.set(uid, v, grid)?, self.tileset(uid));
         let (size, gap, edge) = (set.size[0], int(&def["spacing"]), int(&def["padding"]));
         let wide = columns_of(int(&def["pxWid"]), size, gap, edge);
-        // Mehrere Kacheln an einer Stelle liegen übereinander, jede weitere in einer Karte darüber
         let mut stack: BTreeMap<[i32; 2], usize> = BTreeMap::new();
         for t in tiles() {
             let at = [0usize, 1].map(|i| (sint(&t["px"][i]) + g / 2).div_euclid(g) + first[i]);
@@ -169,22 +156,18 @@ impl Builder<'_> {
             let n = stack.entry(at).or_insert(0);
             *n += 1;
             let m = self.map((depth, *n, by, uid), v, &set, g);
-            // Bit 0: links und rechts vertauscht, Bit 1: oben und unten
             m.put(at[0], m.h as i32 - 1 - at[1], Cell { tile, turn: (int(&t["f"]) & 3) as u8 });
         }
         Ok(())
     }
-    /// Die Karte für eine Ebene, beim ersten Mal leer angelegt
     fn map(&mut self, key: Key, v: &Value, set: &Arc<TileSet>, g: i32) -> &mut TileMap {
         let (w, texels, layer) = (self.w, self.texels, name(&v["__identifier"]));
         let size = [0, 1].map(|i| (w.max[i] - w.min[i] + g - 1) / g);
-        // Reihen zählen von oben: Was unten übersteht, hängt unter der Welt
         let over = (size[1] * g - (w.max[1] - w.min[1])) as f32;
         let pos = Vec2::from(self.d.pos) + Vec2::new(key.2[0] as f32, -key.2[1] as f32 - over) / texels;
         let make = || {
             let grid = Grid { cell: Vec2::splat(g as f32 / texels), ..Default::default() };
             let map = TileMap::empty(&layer, set.clone(), size.map(|s| s as u32), pos, grid, texels);
-            // Was nur fest ist, gehört auf die Spielebene, egal wie es heißt
             TiledLayer { layer: if key.3 < 0 { String::new() } else { layer.clone() }, map }
         };
         &mut self.maps.entry(key).or_insert_with(make).map
@@ -205,7 +188,6 @@ impl Builder<'_> {
     fn tileset(&self, uid: i64) -> Value {
         list(&self.j["defs"]["tilesets"]).find(|t| t["uid"].as_i64() == Some(uid)).cloned().unwrap_or_default()
     }
-    /// Ein Satz mit seinem Bild. Merkmale der Kacheln kommen aus den Enums, die ihm in LDtk zugeordnet sind
     fn set(&mut self, uid: i64, v: &Value, grid: u32) -> Result<Arc<TileSet>> {
         if let Some(s) = self.sets.get(&(uid, grid)) {
             return Ok(s.clone());
@@ -220,7 +202,6 @@ impl Builder<'_> {
         let (s, gap, edge) = (int(&t["tileGridSize"]), int(&t["spacing"]), int(&t["padding"]));
         ensure!(s > 1, "the tile set '{own}' has no tileGridSize");
         let (nx, ny) = (columns_of(c.w, s, gap, edge), columns_of(c.h, s, gap, edge));
-        // LDtk stellt Kacheln mit der linken oberen Ecke in die Zelle
         let over = s as i32 - grid as i32;
         let mut d = SetDesc { size: [s; 2], cell: Some([grid; 2]), offset: [over / 2, -over], ..Default::default() };
         (d.margin, d.spacing) = (edge, gap);
@@ -247,10 +228,8 @@ impl Builder<'_> {
         self.sets.insert((uid, grid), set.clone());
         Ok(set)
     }
-    /// Satz ohne Bilder für die Werte eines IntGrid
     fn values(&mut self, v: &Value, grid: u32) -> Result<Arc<TileSet>> {
         let (names, uid) = values_of(self.j, v);
-        // Sätze mit Bildern zählen ab 0
         let key = (-2 - uid, grid);
         if let Some(s) = self.sets.get(&key) {
             return Ok(s.clone());
@@ -276,11 +255,9 @@ impl Builder<'_> {
         Ok(s)
     }
 }
-/// Spalten oder Reihen eines Bogens mit Rand und Lücken
 fn columns_of(all: u32, size: u32, gap: u32, edge: u32) -> u32 {
     (all + gap).saturating_sub(edge) / (size + gap).max(1)
 }
-/// Namen der Werte einer Ebene, ohne Namen ihre Nummer. Dazu die Nummer der Ebene
 fn values_of(j: &Value, v: &Value) -> (BTreeMap<u32, String>, i64) {
     let uid = v["layerDefUid"].as_i64().unwrap_or(0);
     let def = list(&j["defs"]["layers"]).find(|d| d["uid"].as_i64() == Some(uid));

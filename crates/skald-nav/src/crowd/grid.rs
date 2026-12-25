@@ -1,10 +1,8 @@
-//! Wer ist in der Nähe? Alle nach Feldern sortiert, eine Suche schaut nur in die Felder ringsum.
 use glam::Vec2;
 
 #[derive(Clone, Default)]
 pub struct Grid {
     size: f32,
-    /// Feld und Nummer, nach Feld sortiert
     list: Vec<((i32, i32), u32)>,
     at: Vec<Vec2>,
 }
@@ -17,7 +15,6 @@ impl Grid {
         self.list.extend(self.at.iter().enumerate().map(|(i, p)| (field(*p, size), i as u32)));
         self.list.sort_unstable();
     }
-    /// Alle höchstens `far` entfernten, in fester Reihenfolge
     pub fn near(&self, p: Vec2, far: f32, mut f: impl FnMut(usize, f32)) {
         if self.list.is_empty() {
             return;

@@ -1,4 +1,3 @@
-//! `facts`, `language`, `tr` und die Beschreibungen aus `story`, die die Bausteine `skald/dialogue`, `quests` … lesen.
 use super::{
     R,
     access::{attempt, with},
@@ -17,7 +16,6 @@ pub(super) fn register(lua: &Lua) -> R<()> {
     g.set("_story", lua.create_function(story)?)?;
     g.set("_compile", lua.create_function(compile)?)
 }
-/// Alle Tatsachen, deren Name so beginnt
 struct FactsU(String);
 impl FactsU {
     fn name(&self, k: &str) -> String {
@@ -50,7 +48,6 @@ impl UserData for FactsU {
             e.set("value", lua.to_value(&with(lua, |w| w.story.facts.get(&w.store, &name).cloned())?)?)?;
             lua.globals().get::<Function>("emit")?.call(("fact", e))
         });
-        // Alle mit ihrem Wert, für Anzeigen und zum Nachsehen
         m.add_meta_method("__call", |lua, _, ()| {
             with(lua, |w| {
                 let all = w.story.facts.0.keys();
@@ -59,7 +56,6 @@ impl UserData for FactsU {
                 lua.to_value(&all)
             })?
         });
-        // 1 = Tatsache, 2 = Gruppe, sonst nil
         m.add_method("has", |lua, t, k: String| {
             let name = t.name(&k);
             with(lua, |w| match (w.story.facts.0.contains_key(&name), w.story.facts.is_group(&name)) {
@@ -81,7 +77,6 @@ impl UserData for LanguageU {
         m.add_method("set", |lua, _, code: String| {
             attempt(lua, |w| {
                 w.speak(Some(&code)).map_err(err)?;
-                // Eine Sprache des Spiels gehört zu den Einstellungen, eine zum Testen nur zu diesem Spielstand
                 if w.desk.settings.set("game.language", code[..].into()).is_ok() {
                     w.store.remove("_lang");
                 } else {
@@ -94,13 +89,11 @@ impl UserData for LanguageU {
         });
     }
 }
-/// `tr("menu.start")`, `tr("wolves", { n = 3 })`, `tr("quest.a.title", nil, "Ausgangstext")`
 fn tr(lua: &Lua, (key, args, source): (String, Option<Value>, Option<String>)) -> R<String> {
     let texts = with(lua, |w| w.texts.clone())?;
     let of = |n: &str| {
         let v: Value = match &args {
             Some(Value::Table(t)) => t.get(n).ok()?,
-            // Ein Aufruf statt einer Tabelle: Gespräche schlagen Namen erst nach, wenn der Text sie braucht
             Some(Value::Function(f)) => f.call(n).ok()?,
             _ => return None,
         };
@@ -113,18 +106,15 @@ fn tr(lua: &Lua, (key, args, source): (String, Option<Value>, Option<String>)) -
     };
     Ok(texts.get(&key, source.as_deref(), &of))
 }
-/// Was es nur einmal gibt: `_story("bag")`
 fn whole<T: Serialize>(lua: &Lua, v: &T) -> R<Value> {
     let o = mlua::serde::SerializeOptions::new().serialize_none_to_null(false).set_array_metatable(false);
     lua.to_value_with(v, o)
 }
-/// `_story("quest", "holz")` die Beschreibung, `_story("quest")` alle Namen
 fn story(lua: &Lua, (kind, id): (String, Option<String>)) -> R<Value> {
     let s = with(lua, |w| w.story.clone())?;
     fn pick<T: Serialize>(lua: &Lua, m: &std::collections::BTreeMap<String, T>, id: Option<&str>) -> R<Value> {
         match id {
             None => lua.to_value(&m.keys().collect::<Vec<_>>()),
-            // `None` soll als nil ankommen, nicht als leeres Ding
             Some(id) => m.get(id).map_or(Ok(Value::Nil), |v| {
                 lua.to_value_with(v, mlua::serde::SerializeOptions::new().serialize_none_to_null(false))
             }),
@@ -148,7 +138,6 @@ fn story(lua: &Lua, (kind, id): (String, Option<String>)) -> R<Value> {
         _ => bad(format!("_story: unknown kind '{kind}'")),
     }
 }
-/// Text zu einer Funktion machen. Ein Ausdruck gibt seinen Wert zurück
 fn compile(lua: &Lua, (code, name, env): (String, String, Table)) -> R<MultiValue> {
     let load = |c: &str| lua.load(c).set_name(format!("={name}")).set_environment(env.clone()).into_function();
     let f = load(&format!("return {code}")).or_else(|_| load(&code));

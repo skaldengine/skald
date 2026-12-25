@@ -1,11 +1,9 @@
-//! Netz zum Schneiden: Ecken tragen ihre Lage im verzerrten und im echten Raum.
 use super::clay::Warp;
 use crate::{RawMesh, Vertex, pack_normal, unpack_normal};
 use glam::{DVec2, DVec3, Vec2, Vec3};
 
 #[derive(Clone, Copy)]
 pub(super) struct Corner {
-    /// Verzerrt, hier wird geschnitten
     pub p: DVec3,
     pub o: DVec3,
     pub n: Vec3,
@@ -27,7 +25,6 @@ impl Corner {
             c: std::array::from_fn(|k| a.c[k] + (b.c[k] - a.c[k]) * f),
         }
     }
-    /// Feste Reihenfolge zweier Ecken, damit beide Dreiecke an einer Kante denselben Punkt ausrechnen
     pub fn before(&self, b: &Self) -> bool {
         (self.o.x, self.o.y, self.o.z) < (b.o.x, b.o.y, b.o.z)
     }
@@ -36,7 +33,6 @@ impl Corner {
 pub(super) struct Tri {
     pub v: [Corner; 3],
     pub mat: u32,
-    /// −1 = alte Oberfläche, sonst Nummer der Nachbarzelle hinter dieser Bruchfläche
     pub face: i32,
 }
 impl Tri {
@@ -54,7 +50,6 @@ pub(super) fn from_mesh(m: &RawMesh, of: impl Iterator<Item = usize>) -> Solid {
     of.map(|t| Tri { v: [0, 1, 2].map(|k| corner(m.indices[t * 3 + k])), mat: m.tri_material[t], face: -1 }).collect()
 }
 
-/// Kanten halbieren, bis keine länger ist. Entscheidet nur nach der Kante, deshalb bleibt das Netz dicht.
 pub(super) fn refine(mut s: Solid, longest: f64) -> Solid {
     for _ in 0..12 {
         let mut out = Vec::with_capacity(s.len() * 2);
@@ -69,7 +64,6 @@ pub(super) fn refine(mut s: Solid, longest: f64) -> Solid {
             let mut put = |a, b, c| out.push(Tri { v: [a, b, c], ..*t });
             let n = cut.iter().filter(|c| **c).count();
             any |= n > 0;
-            // So drehen, dass die Fälle gleich aussehen: erste Kante geteilt, bei zweien die letzte ganz
             let r = match n {
                 1 => cut.iter().position(|c| *c).unwrap(),
                 2 => (cut.iter().position(|c| !*c).unwrap() + 1) % 3,
@@ -110,13 +104,11 @@ pub(super) fn warp(s: &mut Solid, w: &Warp) {
     s.iter_mut().flat_map(|t| &mut t.v).for_each(|c| c.p = w.there(c.o));
 }
 
-/// Ebene Koordinaten auf einer Schnittfläche
 pub(super) fn flat(n: DVec3) -> (DVec3, DVec3) {
     let x = n.any_orthonormal_vector();
     (x, n.cross(x))
 }
 
-/// Zurück zum Rohnetz: gleiche Ecken zusammenlegen, Normalen der Bruchflächen neu bestimmen.
 pub(super) fn to_mesh(s: &Solid, materials: &[String], inside: u32) -> RawMesh {
     let mut m = RawMesh { materials: vec![], ..Default::default() };
     let mut used = vec![u32::MAX; materials.len()];
@@ -135,7 +127,6 @@ pub(super) fn to_mesh(s: &Solid, materials: &[String], inside: u32) -> RawMesh {
         let mut ids = [0u32; 3];
         for (k, c) in t.v.iter().enumerate() {
             let q = (c.o * 2e4).round();
-            // Innen teilen sich alle Dreiecke einer Bruchfläche die Ecken, außen nur gleiche Normalen und UV
             let kind = if t.face < 0 {
                 (pack_normal(c.n), (c.uv.x * 4096.0) as i32, (c.uv.y * 4096.0) as i32, -1)
             } else {
@@ -168,7 +159,6 @@ pub(super) fn to_mesh(s: &Solid, materials: &[String], inside: u32) -> RawMesh {
     m
 }
 
-/// Umlaufzahl eines Punktes um gerichtete Strecken: über einem halben Umlauf liegt er im Festen
 pub(super) fn winding(p: DVec2, seg: &[(DVec2, DVec2)]) -> f64 {
     let turn = |(a, b): &(DVec2, DVec2)| {
         let (a, b) = (*a - p, *b - p);

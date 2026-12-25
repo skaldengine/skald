@@ -1,4 +1,3 @@
-//! Leitplanken, Betonwände, Reifenstapel und Zäune neben der Straße: ihr Verlauf, ihr Netz und ihre Festkörper.
 use super::{
     desc::{Side, WallKind},
     mesh::Piece,
@@ -10,10 +9,8 @@ use glam::{Quat, Vec2, Vec3};
 pub struct Wall {
     pub kind: WallKind,
     pub height: f32,
-    /// Fuß der Wand alle zwei Meter und die Richtung zur Straße
     pub line: Vec<(Vec3, Vec3)>,
 }
-/// Gerades Stück als Quader
 #[derive(Clone, Copy, Debug)]
 pub struct Block {
     pub pos: Vec3,
@@ -26,11 +23,9 @@ pub fn walls(r: &Road, ground: &dyn Fn(f32, f32) -> f32) -> Vec<Wall> {
     for w in &r.desc.wall {
         let (from, to, side) =
             if r.desc.reverse { (r.len - w.to, r.len - w.from, w.side.swap()) } else { (w.from, w.to, w.side) };
-        // Rückwärts wäre es ein Balken quer durch die Mitte
         if to <= from {
             continue;
         }
-        // Einmal herum ist genug
         let to = to.min(from + r.len);
         let height = w.height.unwrap_or(match w.kind {
             WallKind::Rail => 0.76,
@@ -65,7 +60,6 @@ impl Wall {
             WallKind::Tyres => 0.7,
         }
     }
-    /// Vorn an der Wand liegt die Fläche der Quader, nach hinten sind sie dicker als das Netz
     pub fn blocks(&self) -> Vec<Block> {
         let deep = self.thick().max(0.5);
         self.line
@@ -90,7 +84,6 @@ impl Wall {
             .collect()
     }
 }
-/// Querschnitt entlang der Wand ziehen. Punkte: (vor der Wand, Höhe)
 fn pull(p: &mut Piece, w: &Wall, shape: &[(f32, f32)]) {
     let mut run = 0.0;
     for pair in w.line.windows(2) {
@@ -100,7 +93,6 @@ fn pull(p: &mut Piece, w: &Wall, shape: &[(f32, f32)]) {
             let at = |e: (Vec3, Vec3), q: (f32, f32)| e.0 + e.1 * q.0 + Vec3::Y * q.1;
             let v = [at(a, s[0]), at(b, s[0]), at(b, s[1]), at(a, s[1])];
             let mut n = (v[1] - v[0]).cross(v[3] - v[0]).normalize_or(Vec3::Y);
-            // Nach außen zeigt, was vom Inneren des Querschnitts wegzeigt
             let mid = shape.iter().fold((0.0, 0.0), |m, q| (m.0 + q.0, m.1 + q.1));
             let c = (mid.0 / shape.len() as f32, mid.1 / shape.len() as f32);
             let turn = n.dot((v[0] + v[3]) * 0.5 - at(a, c)) < 0.0;
@@ -142,7 +134,6 @@ pub fn mesh(w: &Wall, out: &mut Vec<Piece>) {
     let h = w.height;
     match w.kind {
         WallKind::Rail => {
-            // Doppelwelle nach vorn, dahinter Pfosten
             let wave = [(0.0, -0.31), (0.03, -0.29), (0.085, -0.25), (0.085, -0.21), (0.02, -0.16), (0.02, -0.14)];
             let mut shape: Vec<(f32, f32)> = wave.iter().map(|q| (q.0, h + q.1)).collect();
             shape.extend(wave.iter().rev().map(|q| (q.0, h - 0.3 - q.1 + 0.0)));
@@ -181,7 +172,6 @@ fn merge(p: Piece, out: &mut Vec<Piece>) {
         None => out.push(p),
     }
 }
-/// Fertigteile von vier Metern mit gebrochenen Kanten und einer Fuge dazwischen; keins steht genau wie das nächste
 fn concrete(p: &mut Piece, w: &Wall) {
     let h = w.height;
     let side = [(0.12, -0.3), (0.12, 0.08), (0.0, 0.3), (-0.045, h - 0.03), (-0.07, h)];
@@ -214,7 +204,6 @@ fn concrete(p: &mut Piece, w: &Wall) {
         }
     }
 }
-/// Stapel aus Reifen, dicht an dicht. Je vier Stapel sind abwechselnd schwarz und gestrichen (`tyres_b`)
 fn tyres(black: &mut Piece, painted: &mut Piece, w: &Wall) {
     const R: f32 = 0.31;
     let mut run = 0.0;
@@ -227,7 +216,6 @@ fn tyres(black: &mut Piece, painted: &mut Piece, w: &Wall) {
             let mid = a.0.lerp(b.0, (next - run) / l) - a.1 * R;
             let p = if (count / 4).is_multiple_of(2) { &mut *black } else { &mut *painted };
             for k in 0..(w.height / 0.21) as usize {
-                // Von Hand gestapelt
                 let a = (count * 5 + k * 3) as f32 * 2.4;
                 let off = Vec3::new(a.cos(), 0.0, a.sin()) * 0.012;
                 ring(p, mid + off + Vec3::Y * (0.105 + k as f32 * 0.21), R, 0.1);

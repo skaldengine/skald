@@ -1,5 +1,3 @@
-//! Die Bilder einer gemalten Bewegung nebeneinander, jedes so breit, wie es zu sehen ist. Ziehen stellt sie um, darunter
-//! stehen Dauer und Ereignis des gewählten.
 use super::{
     film::{self, Film, Shot},
     read::Doc,
@@ -17,7 +15,6 @@ use egui::{
 use skald_core::scene::flat2d::Sheet;
 
 const HIGH: f32 = 60.0;
-/// So hoch ist alles zusammen
 pub const HEIGHT: f32 = HIGH + 46.0;
 
 pub fn ui(ui: &mut Ui, cx: &mut Cx, doc: &Doc, s: &Sheet, art: &Art) {
@@ -66,7 +63,6 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, doc: &Doc, s: &Sheet, art: &Art) {
     });
     below(ui, cx, s, &f);
 }
-/// Alle Bilder nebeneinander, ausgerechnet ab dem einen, das man kennt
 fn rects_of(f: &Film, r: Rect, i: usize, shortest: f32) -> Vec<Rect> {
     let wide = |s: &Shot| (HIGH * 0.8 * s.secs / shortest).clamp(HIGH * 0.8, HIGH * 3.0);
     let mut x = r.left() - f.shots[..i].iter().map(|s| wide(s) + 2.0).sum::<f32>();
@@ -77,11 +73,9 @@ fn rects_of(f: &Film, r: Rect, i: usize, shortest: f32) -> Vec<Rect> {
     }
     out
 }
-/// Vor welches Bild es käme
 fn place(all: &[Rect], x: f32) -> usize {
     all.iter().take_while(|r| r.center().x < x).count()
 }
-/// Eine Zelle des Bogens in diesem Rechteck, so groß wie möglich
 pub fn cell(g: &Painter, s: &Sheet, art: &Art, nr: u32, r: Rect) {
     let Some(c) = s.atlas.cells.get(nr as usize) else { return };
     let size = vec2(c[2].max(1) as f32, c[3].max(1) as f32);
@@ -94,7 +88,6 @@ fn one(ui: &Ui, cx: &Cx, s: &Sheet, art: &Art, (i, shot): (usize, &Shot), r: Rec
     g.rect_filled(r, 3.0, if over { theme::HOVER } else { theme::WELL });
     cell(&g, s, art, shot.cell, r.shrink2(vec2(3.0, 9.0)));
     if now {
-        // Wie viel von diesem Bild schon vorbei ist
         let part = (figs.run.play.t / shot.secs.max(1e-3)).clamp(0.0, 1.0);
         let bar = Rect::from_min_max(pos2(r.left(), r.bottom() - 3.0), pos2(r.left() + r.width() * part, r.bottom()));
         g.rect_filled(bar, 0.0, theme::ACCENT);
@@ -112,7 +105,6 @@ fn one(ui: &Ui, cx: &Cx, s: &Sheet, art: &Art, (i, shot): (usize, &Shot), r: Rec
     };
     g.rect_stroke(r, 3.0, line, StrokeKind::Inside);
 }
-/// `f` ändert die Bilder und sagt, welches danach gewählt ist
 pub fn change(cx: &mut Cx, s: &Sheet, film: &Film, label: &str, f: impl FnOnce(&mut Vec<Shot>) -> Option<usize>) {
     let Some(own) = film.own else {
         let e = "The pictures of this clip come from Aseprite. Change its tag there";
@@ -153,7 +145,6 @@ fn take_out(cx: &mut Cx, s: &Sheet, f: &Film, i: usize) {
         i.checked_sub(1).or((!v.is_empty()).then_some(0))
     });
 }
-/// Dauer und Ereignis des gewählten Bildes
 fn below(ui: &mut Ui, cx: &mut Cx, s: &Sheet, f: &Film) {
     let pick = cx.ed.flat.figs.frame.filter(|i| *i < f.shots.len());
     ui.horizontal(|ui| {

@@ -1,6 +1,3 @@
--- Kameras: Ich, Verfolger, Schulter, von oben, von der Seite, über allem, rundherum.
---   local v = require("skald/view").new("top", hero, { dist = 16 })
---   function tick(dt) v:tick(dt, input) end
 local B = require("skald/view/base")
 local V = {}
 local FILES = {
@@ -24,7 +21,6 @@ local function kind(name)
     return k
 end
 
--- e: Figur, eine Liste davon oder nil. o.cam: Kamera, ohne Angabe die erste, false = rechnet nur
 function V.new(name, e, o)
     local k = kind(name)
     local own = o and o.cam

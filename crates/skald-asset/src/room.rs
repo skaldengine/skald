@@ -1,8 +1,3 @@
-//! Platz im Arbeitsspeicher für das Aufbereiten. Ein großes Bild braucht dabei zehnmal so viel wie fertig, und auf acht
-//! Threads zugleich waren das 10 GB. Wer viel braucht, wartet hier, bis andere fertig sind.
-//!
-//! Gerechnet wird auf eigenen Threads. Auf denen des Aufrufers ginge es nicht: Wer dort auf Teile seiner Arbeit wartet,
-//! nimmt sich so lange die nächste vor, und die wartet dann auf den Platz, den er selbst belegt.
 use anyhow::Result;
 use rayon::{ThreadPool, ThreadPoolBuilder};
 use std::{
@@ -15,7 +10,6 @@ use std::{
     thread::{available_parallelism, scope},
 };
 
-/// So viel belegt das Aufbereiten zusammen. Was allein schon mehr braucht, läuft allein
 const LIMIT: u64 = 2500 << 20;
 
 static USED: Mutex<u64> = Mutex::new(0);
@@ -24,7 +18,6 @@ static LESS: Condvar = Condvar::new();
 fn used() -> MutexGuard<'static, u64> {
     USED.lock().unwrap_or_else(PoisonError::into_inner)
 }
-/// Gibt den Platz am Ende zurück, auch nach einem Fehler
 struct Room(u64);
 impl Drop for Room {
     fn drop(&mut self) {
@@ -32,14 +25,12 @@ impl Drop for Room {
         LESS.notify_all();
     }
 }
-/// Warten, bis so viele Bytes frei sind
 fn room(bytes: u64) -> Room {
     let full = |u: &mut u64| *u > 0 && *u + bytes > LIMIT;
     let mut u = LESS.wait_while(used(), full).unwrap_or_else(PoisonError::into_inner);
     *u += bytes;
     Room(bytes)
 }
-/// Dieser Thread lässt anderen den Vortritt: Rechnen alle Kerne nebenher, wartet sonst das Bild auf einen davon
 pub fn humble() {
     #[cfg(windows)]
     {
@@ -48,15 +39,12 @@ pub fn humble() {
             fn GetCurrentThread() -> *mut std::ffi::c_void;
             fn SetThreadPriority(thread: *mut std::ffi::c_void, priority: i32) -> i32;
         }
-        // Eine Stufe unter normal
         unsafe { SetThreadPriority(GetCurrentThread(), -1) };
     }
 }
 thread_local! {
     static QUIET: Cell<bool> = const { Cell::new(false) };
 }
-/// Was `f` auf diesem Thread mit [`with_room`] rechnet, nimmt mit `on` nur die halben Kerne und lässt dem Spiel den
-/// Vortritt
 pub fn quietly<T>(on: bool, f: impl FnOnce() -> T) -> T {
     struct Back(bool);
     impl Drop for Back {
@@ -67,7 +55,6 @@ pub fn quietly<T>(on: bool, f: impl FnOnce() -> T) -> T {
     let _back = Back(QUIET.replace(on));
     f()
 }
-/// Threads zum Rechnen, einmal für alle Kerne und einmal für nebenher
 fn hands(quiet: bool) -> Option<&'static ThreadPool> {
     static HANDS: [OnceLock<Option<ThreadPool>>; 2] = [const { OnceLock::new() }; 2];
     let build = || {
@@ -82,14 +69,11 @@ fn hands(quiet: bool) -> Option<&'static ThreadPool> {
     };
     HANDS[quiet as usize].get_or_init(build).as_ref()
 }
-/// Rechnen, sobald so viele Bytes frei sind. `f` darf rayon benutzen, aber nicht selbst wieder um Platz bitten
 pub fn with_room<T: Send>(bytes: u64, f: impl FnOnce() -> T + Send) -> T {
     let _room = room(bytes);
     let Some(hands) = hands(QUIET.get()) else { return f() };
-    // Der Umweg über einen Thread, der nicht zu rayon gehört: Der Aufrufer schläft dann, statt sich Arbeit zu suchen
     scope(|s| s.spawn(|| hands.install(f)).join()).unwrap_or_else(|p| resume_unwind(p))
 }
-/// Mehrere große Dinge zugleich aufbereiten, jedes auf einem eigenen Thread, damit keiner von rayon darauf wartet
 pub fn apart<T: Sync, R: Send>(all: &[T], f: impl Fn(&T) -> Result<R> + Sync) -> Result<Vec<R>> {
     let n = available_parallelism().map_or(1, |n| n.get()).min(all.len());
     if n <= 1 {
@@ -138,7 +122,6 @@ mod tests {
         std::thread::scope(|s| {
             for k in 0..24u64 {
                 let (now, most) = (&now, &most);
-                // Der letzte ist größer als alles Erlaubte und kommt trotzdem dran
                 let bytes = if k == 23 { LIMIT * 2 } else { LIMIT / 3 };
                 s.spawn(move || {
                     let _r = room(bytes);
@@ -159,7 +142,6 @@ mod tests {
         assert!(!name().contains("aside"));
         assert!(!quietly(true, || quietly(false, name)).contains("aside"));
     }
-    /// So bereitet das Spiel seine Modelle auf: viele zugleich, und jedes rechnet selbst wieder auf allen Kernen
     #[test]
     fn work_inside_of_work_does_not_wait_for_itself() {
         let (send, done) = std::sync::mpsc::channel();

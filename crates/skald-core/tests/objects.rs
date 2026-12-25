@@ -1,18 +1,18 @@
-mod hilfe;
+mod support;
 
-use hilfe::{game, run};
 use skald_core::{
     assets::Assets,
     scene::{PrefabDesc, SceneDesc},
     script::Game,
     world::{AttachTo, Follow, World},
 };
+use support::{game, run};
 
-const WORM: &str = "model = \"wurm\"\nbody = \"spine\"\nidle = \"ruhe\"\nradius = 0.3\nheight = 1\n";
+const WORM: &str = "model = \"worm\"\nbody = \"spine\"\nidle = \"calm\"\nradius = 0.3\nheight = 1\n";
 const HOUSE: &str = r#"
 [[object]]
 name = "house"
-model = "wurm"
+model = "worm"
 pos = [0, 0, 10]
 rot = [90, 0, 0]
 [[object]]
@@ -21,7 +21,7 @@ pos = [0, 2, 0]
 light.power = 3
 [[object]]
 name = "house/lamp/moth"
-model = "wurm"
+model = "worm"
 pos = [0, 0, -1]
 sound = "bell"
 "#;
@@ -99,7 +99,7 @@ fn what_is_switched_off_takes_its_children_with_it() {
 fn a_child_hangs_on_a_bone_or_in_a_hand() {
     let scene = |at: &str| {
         format!(
-            "[[object]]\nname = \"worm\"\ncharacter = \"worm\"\n[[object]]\nname = \"worm/hat\"\nmodel = \"wurm\"\n\
+            "[[object]]\nname = \"worm\"\ncharacter = \"worm\"\n[[object]]\nname = \"worm/hat\"\nmodel = \"worm\"\n\
              at = \"{at}\"\n"
         )
     };
@@ -141,15 +141,15 @@ fn a_followed_tree_is_a_new_tree() {
         all.replace("pos = [0, 2, 0]", "pos = [0, 4, 1]"),
         all.replace("name = \"house/lamp/moth\"", "name = \"house/moth\""),
         all.replace("name = \"house/lamp\"", "name = \"house/lamp\"\nactive = false"),
-        format!("[[object]]\nname = \"first\"\nmodel = \"wurm\"\n{all}"),
-        all.replace("model = \"wurm\"\npos = [0, 0, 10]", "character = \"worm\"\npos = [0, 0, 10]"),
+        format!("[[object]]\nname = \"first\"\nmodel = \"worm\"\n{all}"),
+        all.replace("model = \"worm\"\npos = [0, 0, 10]", "character = \"worm\"\npos = [0, 0, 10]"),
         HOUSE.into(),
         CART.into(),
         CART.replace("[-0.6, 0, -0.7]", "[-0.8, 0, -0.7]"),
-        CART.replace("name = \"cart\"\n", "name = \"cart\"\nmodel = \"wurm\"\n")
+        CART.replace("name = \"cart\"\n", "name = \"cart\"\nmodel = \"worm\"\n")
             .replace("0.5, 0.2, 0.9", "0.5, 0.3, 0.9"),
         all.replace("pos = [0, 2, 0]", "pos = [0, 4, 1]").replace("pos = [0, 0, -1]", "pos = [0, 1, -1]"),
-        "[[object]]\nname = \"house\"\nmodel = \"wurm\"\n".into(),
+        "[[object]]\nname = \"house\"\nmodel = \"worm\"\n".into(),
         all.clone(),
     ];
     for t in &texts {
@@ -161,13 +161,13 @@ fn a_followed_tree_is_a_new_tree() {
 
 #[test]
 fn a_script_places_a_prefab_of_objects() {
-    let post = "[root]\nmodel = \"wurm\"\n[[object]]\nname = \"lamp\"\npos = [0, 2, 0]\nlight.power = 3\n";
+    let post = "[root]\nmodel = \"worm\"\n[[object]]\nname = \"lamp\"\npos = [0, 2, 0]\nlight.power = 3\n";
     let (_, mut w) = world("objects_spawn", "preload = [\"post\"]\n", &[("prefabs/post.toml", post)]);
     let d: PrefabDesc = toml::from_str("prefab = \"post\"\nname = \"p\"\npos = [4, 0, 0]").unwrap();
     let root = w.spawn_prefab(&d).unwrap();
     let lamp = id(&w, "p/lamp");
     assert_eq!((w.tree.parent(lamp), w.tree.parent(root), w.find("p")), (Some(root), None, Some(root)));
-    assert_eq!((&*w.get(root).unwrap().model, w.get(lamp).unwrap().pos.x), ("wurm", 4.0));
+    assert_eq!((&*w.get(root).unwrap().model, w.get(lamp).unwrap().pos.x), ("worm", 4.0));
     w.get_mut(root).unwrap().pos.x = 9.0;
     w.settle();
     assert_eq!(w.get(lamp).unwrap().pos.x, 9.0);

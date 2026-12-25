@@ -1,4 +1,3 @@
-//! Auf die Grafikkarte laden, was gebraucht wird, und wieder herunternehmen, was nicht.
 use super::{Assets, Load, Needs};
 use crate::scene::SceneDesc;
 use anyhow::{Context, Result};
@@ -6,11 +5,9 @@ use skald_asset::{Format, Texture, apart};
 use skald_render::{LOAD, Renderer};
 use std::{collections::BTreeSet, sync::Arc};
 
-/// Ausgepackte Himmel mit ihren Namen
 pub type Skies = Vec<(String, Texture)>;
 
 impl Assets {
-    /// Von der Grafikkarte nehmen, was nicht mehr gebraucht wird.
     pub fn evict(&self, r: &mut Renderer, n: &Needs) {
         let sets: Vec<_> = r.res.sets.keys().filter(|s| !n.sets.contains(*s)).cloned().collect();
         sets.iter().for_each(|s| r.res.drop_set(s));
@@ -18,9 +15,6 @@ impl Assets {
         models.iter().for_each(|m| r.res.drop_mesh(m));
     }
 
-    /// Was vor allem anderen da sein muss: Tabellen, Himmel, Materialien und die Maße aller Modelle. Netze und Texturen
-    /// kommen danach, vom Hintergrund aus.
-    /// `skies` hat [`Self::read_skies`] schon gelesen.
     pub fn upload_basics(&mut self, r: &mut Renderer, models: &BTreeSet<String>, skies: Skies) -> Result<()> {
         self.load_infos(models)?;
         self.upload_tables(r)?;
@@ -30,7 +24,6 @@ impl Assets {
         r.res.partial = true;
         r.res.set_materials(&self.materials()?)
     }
-    /// Alles Genannte laden: Netze, Materialien, Texturen, Schrift, Feuer.
     pub fn upload(&mut self, r: &mut Renderer, need: &Needs) -> Result<()> {
         self.upload_tables(r)?;
         let mats = self.materials()?;
@@ -42,7 +35,6 @@ impl Assets {
         self.upload_volumes(r)?;
         self.upload_models(r, &need.models)?;
         if self.info.load == Load::Scene {
-            // Der Rest wird erst später gezeichnet, aber Skripte und Figuren brauchen die Maße
             let all = self.all_models()?;
             self.load_infos(&all)?;
         }
@@ -51,7 +43,6 @@ impl Assets {
     fn upload_sets(&self, r: &mut Renderer, sets: &BTreeSet<String>) -> Result<()> {
         let todo: Vec<_> = sets.iter().filter(|s| !r.res.sets.contains_key(*s)).collect();
         LOAD.begin(2, todo.len());
-        // Texturen sind groß: vier gleichzeitig reichen, um alle Kerne auszulasten
         for c in todo.chunks(4) {
             let t: Vec<_> = apart(c, |n| self.set(n).inspect(|_| LOAD.step()))?;
             for (n, t) in c.iter().zip(&t) {
@@ -73,7 +64,6 @@ impl Assets {
         Ok(())
     }
 
-    /// Himmelsbilder aller Szenen dieses Spiels
     pub fn skies(&self) -> Result<BTreeSet<String>> {
         Ok(self
             .list("scenes", "toml")
@@ -88,7 +78,6 @@ impl Assets {
         let new = self.read_skies(|s| !r.skies.contains_key(s))?;
         self.put_skies(r, new)
     }
-    /// Himmel auspacken, das geht nebeneinander und ohne Karte
     pub fn read_skies(&self, want: impl Fn(&str) -> bool) -> Result<Skies> {
         let new: Vec<_> = self.skies()?.into_iter().filter(|s| want(s)).collect();
         apart(&new, |s| Ok((s.clone(), self.cook.sky(s)?)))
@@ -101,7 +90,6 @@ impl Assets {
         self.upload_lamp_pictures(r)
     }
 
-    /// Farbtabellen aus `luts/`. Geänderte und neue kommen auf die Karte, der Rest bleibt
     pub fn upload_luts(&self, r: &mut Renderer) -> Result<()> {
         for n in self.list("luts", "cube") {
             let file = format!("luts/{n}.cube");
@@ -119,7 +107,6 @@ impl Assets {
         Ok(())
     }
 
-    /// Nur die Kopfdaten laden, für Läufe ohne Grafikkarte.
     pub fn load_infos(&mut self, models: &BTreeSet<String>) -> Result<()> {
         let new: Vec<_> = models.iter().filter(|m| !self.models.contains_key(*m)).cloned().collect();
         let t: Vec<_> = apart(&new, |n| self.cook.mesh_info(n))?;
@@ -132,7 +119,6 @@ impl Assets {
         Ok(())
     }
 
-    /// Was jedes Spiel braucht: blaues Rauschen und Schrift, in 3D auch das Feuer
     pub fn upload_tables(&self, r: &mut Renderer) -> Result<()> {
         if r.blue_noise != 0 {
             return Ok(());

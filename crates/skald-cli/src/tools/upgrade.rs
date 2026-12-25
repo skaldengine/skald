@@ -9,8 +9,7 @@ const ENGINE: &str = env!("CARGO_PKG_VERSION");
 
 #[derive(clap::Args)]
 pub struct Opts {
-    /// Only say what would change, write nothing
-    #[arg(long)]
+    #[arg(long, help = "Only say what would change, write nothing")]
     dry: bool,
 }
 

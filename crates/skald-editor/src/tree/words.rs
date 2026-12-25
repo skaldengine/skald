@@ -1,4 +1,3 @@
-//! Wie ein Ding in Listen heißt: Name, Zeichen, Farbe und ein zweites Wort, das zehn gleiche auseinanderhält.
 use crate::{pose, theme::icons};
 use egui::Color32;
 use glam::Vec3;
@@ -7,9 +6,7 @@ use skald_edit::{Info, Kind, ThingKind, Value};
 pub struct Words {
     pub title: String,
     pub icon: &'static str,
-    /// Klein dahinter: Modell, Anzahl, Stärke, Ort
     pub more: String,
-    /// Lichter tragen ihre Farbe
     pub tint: Option<Color32>,
 }
 pub fn describe(i: &Info, v: Option<&Value>) -> Words {
@@ -37,7 +34,6 @@ fn more(i: &Info, v: Option<&Value>, title: &str) -> String {
         ThingKind::Decal => text(v, "material"),
         _ => made.or_else(|| power("light.power")).or_else(|| power("fire.power")),
     };
-    // Ohne eigenen Namen sagt der Ort, welches gemeint ist
     let place = || {
         let p = at(v, "pos").and_then(pose::vec3)?;
         let n = |x: f32| (x * 10.0).round() / 10.0;
@@ -55,7 +51,6 @@ fn tint(i: &Info, v: Option<&Value>) -> Option<Color32> {
     let c = at(v, path).and_then(pose::vec3).unwrap_or(Vec3::new(1.0, 0.45, 0.14));
     Some(bright(c))
 }
-/// Lichtfarbe, so hell wie möglich
 pub fn bright(c: Vec3) -> Color32 {
     let c = (c / c.max_element().max(1e-3)).clamp(Vec3::ZERO, Vec3::ONE).powf(1.0 / 2.2) * 255.0;
     Color32::from_rgb(c.x as u8, c.y as u8, c.z as u8)

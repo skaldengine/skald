@@ -1,5 +1,3 @@
-"""Höhle im Pixelstil: python scripts/flat_art/cave.py <Spielordner>. Schreibt sprites/cave/ und tiles/cave.toml."""
-
 import sys
 from pathlib import Path
 
@@ -16,7 +14,6 @@ MID = ramp("080a1a 0c1130 131b42 1c2c58")
 
 
 def put(folder, name, three, extra=""):
-    """Bild mit seiner Beschreibung schreiben"""
     lines = []
     for img, end in zip(three, ("", "_n", "_g")):
         if img is not None:
@@ -39,7 +36,6 @@ def clip_text(clips):
 
 
 def tiles(folder):
-    """Alle Kacheln in einem Bogen"""
     S, (w, h) = 16, (12, 8)
     color, normal = np.zeros((h * S, w * S, 4)), np.zeros((h * S, w * S, 4)) + [0.5, 0.5, 1, 1]
 

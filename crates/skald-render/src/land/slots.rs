@@ -1,4 +1,3 @@
-//! Feste Plätze für Kacheln in großen Buffern: Eine neue nimmt den Platz einer alten, sobald kein Bild sie mehr liest.
 use super::pack::{Tris, shape, tris};
 use anyhow::Result;
 use skald_gpu::{Buffer, FRAMES, Gpu, Loader, vk};
@@ -8,9 +7,7 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-/// Plätze je Buffer
 const PAGE: usize = 64;
-/// So viele Plätze bleiben leer liegen, bevor ein ganzer Buffer zurückgeht, und so oft wird danach gesehen
 const SPARE: usize = PAGE * 2;
 const LOOK: u64 = 60;
 
@@ -18,21 +15,16 @@ const LOOK: u64 = 60;
 pub struct Slot {
     pub nr: usize,
     pub buf: vk::Buffer,
-    /// Beginn im Buffer und Adresse
     pub at: u64,
     pub addr: u64,
 }
 #[derive(Default)]
 struct Pages {
-    /// `None`: zurückgegeben, bis es wieder eng wird
     list: Vec<Option<Buffer>>,
-    /// Vergeben wird immer der vorderste, so leeren sich die hinteren Buffer
     free: BTreeSet<usize>,
-    /// Frei, sobald dieses Bild vorbei ist
     soon: Vec<(u64, usize)>,
 }
 impl Pages {
-    /// Ein Buffer, in dem nichts mehr liegt, obwohl anderswo noch genug frei ist
     fn spare(&mut self) -> Option<Buffer> {
         if self.free.len() < SPARE + PAGE {
             return None;
@@ -48,7 +40,6 @@ pub struct Slots {
     pages: Mutex<Pages>,
     pub topo: Topology,
     pub tris: Tris,
-    /// Die gemeinsamen Dreiecke, fehlt nur beim Aufräumen
     shared: Option<Buffer>,
     size: u64,
 }
@@ -60,7 +51,6 @@ impl Slots {
         let size = shape(topo.clusters.len()).size;
         Ok(Self { gpu: l.gpu.clone(), pages: Default::default(), topo, tris, shared, size })
     }
-    /// Adresse der gemeinsamen Dreiecke
     pub fn addr(&self) -> u64 {
         self.shared.as_ref().map_or(0, |b| b.addr)
     }
@@ -84,7 +74,6 @@ impl Slots {
         let at = (nr % PAGE) as u64 * self.size;
         Ok(Slot { nr, buf: b.raw, at, addr: b.addr + at })
     }
-    /// `now`: Nummer dieses Bildes. Bis die Karte damit fertig ist, bleibt der Platz belegt
     pub fn give(&self, nr: usize, now: u64) {
         self.pages.lock().unwrap().soon.push((now + FRAMES as u64 + 2, nr));
     }

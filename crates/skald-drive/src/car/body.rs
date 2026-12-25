@@ -1,11 +1,9 @@
-//! Der Wagenkasten: Luft, Aufsetzen auf dem Boden und die Bewegung im Raum.
 use super::{Air, Car, Scrape, wheel::Roll};
 use crate::surface::{Ground, Surfaces};
 use glam::{Mat3, Quat, Vec3};
 
 const RHO: f32 = 1.2;
 
-/// Kräfte auf den Wagen, gesammelt: Schwerpunkt und Drehung, Weltachsen
 #[derive(Clone, Copy, Debug, Default)]
 pub(super) struct Push {
     pub f: Vec3,
@@ -30,17 +28,14 @@ impl Car {
         let draft = air.draft.clamp(0.0, 1.0);
         let hurt = &self.hurt;
         p.f -= v * (q * a.drag * (1.0 + hurt.drag) * (1.0 - 0.45 * draft));
-        // Quer steht mehr Fläche im Wind, etwas hinter dem Schwerpunkt: das hält die Spur
         let side = v.dot(b.x_axis);
         let area = d.size[0] * d.size[2] * 0.42;
         p.at(-b.x_axis * (q * side * area), b.z_axis * (d.wheelbase * 0.06));
         let ahead = v.dot(b.z_axis).powi(2) * 0.5 * RHO * (1.0 - 0.3 * draft);
-        // Flügel wirken nur, solange das Auto ungefähr richtig im Wind liegt
         let flat = (-v.dot(b.z_axis) / speed).max(0.0);
         p.at(-b.y_axis * (ahead * a.front * (1.0 - hurt.down[0]) * flat), b.z_axis * self.fixed.hub[0].z);
         p.at(-b.y_axis * (ahead * a.rear * (1.0 - hurt.down[1]) * flat), b.z_axis * self.fixed.hub[2].z);
     }
-    /// Ecken und Kanten des Wagens, vom Schwerpunkt aus
     fn corners(&self) -> [Vec3; 14] {
         let d = &self.desc;
         let (l, w) = (d.size[0] * 0.5, d.size[1] * 0.5);
@@ -51,7 +46,6 @@ impl Car {
         let (front, rear) = (z - l * 0.95, z + l * 0.95);
         let v = Vec3::new;
         if let Some(lean) = &d.lean {
-            // Rasten, Lenker, Heck und Kopf. Die Rasten kommen erst nach der größten Schräglage auf
             let peg = w * 0.6;
             let foot = peg * (lean.most + 5.0).to_radians().tan() - d.centre;
             let (bar, seat) = (high * 0.45, low + (high - low) * 0.4);
@@ -72,7 +66,6 @@ impl Car {
                 v(0.0, high, z + l * 0.1),
             ];
         }
-        // Über dem Anstieg der Ketten liegt der Bug höher
         let [nose, tail] = match &d.belts {
             Some(b) => [&b.front, &b.rear].map(|e| (e.at[1] - d.centre).max(low)),
             None => [low + 0.06, low + 0.08],
@@ -94,7 +87,6 @@ impl Car {
             v(roof[1], high, z + l * 0.35),
         ]
     }
-    /// Setzt der Wagen auf? Nur fragen, wenn eine Ecke der Ebene unter den Rädern nahe kommt
     pub(super) fn ground(&mut self, p: &mut Push, b: &Mat3, rolls: &[Roll; 4], g: &dyn Ground, all: &Surfaces, h: f32) {
         let mid = self.s.pos.as_vec3();
         let on = rolls.iter().filter(|r| r.touch.is_some()).count();
@@ -119,13 +111,11 @@ impl Car {
             let v = self.s.vel + self.s.spin.cross(arm) - s.vel;
             let into = -v.dot(n);
             self.out.hit = self.out.hit.max(if depth < 0.01 { into } else { 0.0 });
-            // Blech gibt nach und federt kaum zurück
             let load = (k * depth.min(0.25) + into * m * if into > 0.0 { 14.0 } else { 5.0 }).max(0.0);
             let flat = v + n * into;
             let speed = flat.length();
             let surface = all.get(s.surface);
             let mu = 0.42 + 0.25 * surface.loose;
-            // Reibung höchstens so groß, dass sie in einem Schritt anhält
             let rub = (mu * load).min(speed * m * 0.12 / h);
             p.at(n * load - flat.normalize_or_zero() * rub, arm);
             if load > self.out.scrape.map_or(m * 0.4, |o| o.force) {
@@ -134,7 +124,6 @@ impl Car {
         }
     }
     pub(super) fn integrate(&mut self, p: &Push, b: &Mat3, h: f32) {
-        // Nach oben hängen nur die gefederten Teile daran, zur Seite alles
         let local = b.transpose() * p.f;
         let a = local / Vec3::new(self.desc.mass, self.fixed.sprung, self.desc.mass);
         self.s.vel += (*b * a - Vec3::Y * crate::G) * h;

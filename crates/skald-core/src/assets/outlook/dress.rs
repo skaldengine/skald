@@ -1,4 +1,3 @@
-//! Welches Material in der Fernsicht wie gemalt wird, und welche Rohnetze sie braucht.
 use super::{Assets, Mats};
 use crate::world::Stood;
 use anyhow::Result;
@@ -16,7 +15,6 @@ pub(super) struct Wardrobe<'a> {
     swatches: HashMap<String, Option<Arc<Swatch>>>,
     ids: HashMap<String, Option<usize>>,
     pub models: Vec<RawMesh>,
-    /// Zu jedem Modell: Schneidet die Textur dieses Materials seinen Umriss aus?
     pub cards: Vec<Vec<bool>>,
 }
 impl<'a> Wardrobe<'a> {
@@ -24,7 +22,6 @@ impl<'a> Wardrobe<'a> {
         let (looks, swatches, ids) = Default::default();
         Self { a, mats, looks, swatches, ids, models: vec![], cards: vec![] }
     }
-    /// Materialien, die ihre Blätter in der Fernsicht behalten
     pub fn cut(&self) -> Vec<String> {
         let kept = self.looks.values().filter_map(|l| if let Look::Keep(n) = l { Some(n) } else { None });
         kept.filter(|n| self.cuts(n)).cloned().collect()
@@ -65,7 +62,6 @@ impl<'a> Wardrobe<'a> {
         let l = match self.mats.get(name) {
             None => Look::Gone,
             Some(m) if m.decal.is_some() || m.veil.is_some() => Look::Gone,
-            // Boden rechnet nach dem Ort in der Welt, Laub lebt von seinem Umriss
             Some(m) if m.cutout || m.ground || ["terrain", "mountain"].contains(&&*m.special) => {
                 Look::Keep(name.into())
             }
@@ -80,7 +76,6 @@ impl<'a> Wardrobe<'a> {
             a.swatch = None;
         }
         if m.glass.is_some() {
-            // Von weitem ist eine Scheibe dunkel und glatt
             a = Layer { tint: [0.04, 0.05, 0.06], rough: 0.2, metal: 0.0, ..a };
         }
         let b = m.b.as_ref().map(|b| self.layer(b));

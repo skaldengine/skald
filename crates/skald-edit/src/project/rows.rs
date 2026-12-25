@@ -1,4 +1,3 @@
-//! Einzelne Zeilen eines `[[place]]`: Werte lesen und schreiben, Zeilen anfügen und entfernen.
 use super::{Project, query::text};
 use crate::{
     Item, RowId, ThingId, Value, json,
@@ -10,7 +9,6 @@ use std::collections::BTreeSet;
 
 pub fn columns(b: &Block) -> Vec<Column> {
     let t = text(b, "columns");
-    // Zwei Werte in einer Zeile gibt es nur in der Ebene
     let two = || b.rows().is_some_and(|r| r.rows().any(|l| l.words().count() == 2));
     let has = |k: &str| b.values().get(k).is_some();
     let flat = has("sprite") || has("body") || t.is_empty() && b.key == "prefab" && two();
@@ -18,7 +16,6 @@ pub fn columns(b: &Block) -> Vec<Column> {
     let ground = b.values().get("ground").and_then(|v| v.as_bool()).unwrap_or_default();
     Column::list(if t.is_empty() { own } else { t }, flat, ground).unwrap_or_default()
 }
-/// Spalten, die zusammen einen Wert ergeben
 fn parts(path: &str) -> Option<&'static [Column]> {
     Some(match path {
         "pos" => &[Column::X, Column::Y, Column::Z],
@@ -61,11 +58,9 @@ impl Project {
             *whole.get_mut(i).with_context(|| format!("'{p}' has no number {i}"))? = v.clone();
             return self.set_row(id, r, p, &whole);
         }
-        // Hat die Größe drei Spalten, gilt eine einzelne Zahl für alle drei
         let three = (path == "scale" && v.is_number() && all.contains(&Column::ScaleX)).then(|| json!([v, v, v]));
         let v = three.as_ref().unwrap_or(v);
         if let Some(p) = parts(path) {
-            // In der Ebene gibt es keine Spalte für z, und eine 0 braucht dort auch keine
             let flat = !all.contains(&Column::Z);
             let v = v.as_array().filter(|v| v.len() == 3 || flat && v.len() == 2);
             let v = v.with_context(|| format!("{path} needs three numbers"))?;
@@ -85,7 +80,6 @@ impl Project {
                 c.with_context(|| format!("a row has no '{path}'. Take it out of the [[place]] with detach first"))?;
             set.push((c, v.as_str().map_or_else(|| write_value(v), String::from)));
         }
-        // Was schon in der Tabelle gilt, braucht keine Spalte
         let missing: Vec<Column> = set.iter().map(|s| s.0).filter(|c| !all.contains(c)).collect();
         if !missing.is_empty() {
             let same = self.value(Item::row(id, r), path).is_some_and(|old| crate::schema::equal(&old, v));
@@ -106,11 +100,9 @@ impl Project {
         let base = self.value(id, path).unwrap_or_else(|| if path == "variation" { json!(0.5) } else { json!(0) });
         if self.get(Item::row(id, r), path).is_none() { Ok(()) } else { self.set_row(id, r, path, &base) }
     }
-    /// Neue Spalten hinten anfügen, alle Zeilen bekommen den Wert, der für sie bisher galt
     fn add_columns(&mut self, id: ThingId, new: &[Column]) -> Result<()> {
         let b = self.block(id).context("the thing does not exist any more")?;
         let mut all = columns(b);
-        // Statt `scale` drei einzelne: die alte Spalte weicht
         ensure!(
             !new.contains(&Column::Model),
             "this [[place]] has one model for all rows. Change its model, or detach"
@@ -153,11 +145,9 @@ impl Project {
         let (had, fills) = (words.len(), all.iter().map(|c| base(b, *c)).collect::<Vec<_>>());
         words.extend(fills[had.min(fills.len())..].iter().cloned());
         f(&all, &mut words);
-        // Was hinten nur die Vorgabe wiederholt, war vorher auch nicht da
         while words.len() > had && fills.get(words.len() - 1) == words.last() {
             words.pop();
         }
-        // Auch der Abstand zwischen den Zahlen bleibt, wenn sich nichts ändert
         if line.words().eq(words.iter()) {
             return Ok(());
         }
@@ -168,8 +158,6 @@ impl Project {
             Ok(())
         })
     }
-    /// Zeilen anfügen, eine Liste von Werten je Zeile in der Reihenfolge der Spalten. `after`: hinter dieser Zeile,
-    /// sonst am Ende. Rückgabe: ihre Nummern
     pub fn add_rows(&mut self, id: ThingId, after: Option<RowId>, rows: &[Vec<Value>]) -> Result<Vec<RowId>> {
         let word = |v: &Value| v.as_str().map_or_else(|| write_value(v), String::from);
         let lines: Vec<String> = rows.iter().map(|r| r.iter().map(word).collect::<Vec<_>>().join(" ")).collect();
@@ -193,7 +181,6 @@ impl Project {
         })?;
         Ok(ids)
     }
-    /// Einem `[[place]]` ohne Zeilen eine leere Liste geben
     fn ensure_rows(&mut self, id: ThingId) -> Result<()> {
         let b = self.block(id).context("the thing does not exist any more")?;
         if b.rows().is_some() {
@@ -219,13 +206,11 @@ impl Project {
         })
     }
 }
-/// Wert, den eine kürzere Zeile in dieser Spalte hat
 fn base(b: &Block, c: Column) -> String {
     let v = b.values();
     let of = |k: &str, i: usize| v.get(k).and_then(|v| v.get(i)).map(write_value);
     let scale = |i: usize| of("scale", i).or_else(|| v.get("scale").filter(|s| s.is_number()).map(write_value));
     match c {
-        // Steht immer da, wo es die Spalte gibt
         Column::Model => String::new(),
         Column::X | Column::Y | Column::Z => "0".into(),
         Column::Yaw => of("rot", 0).unwrap_or("0".into()),

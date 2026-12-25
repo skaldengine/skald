@@ -1,9 +1,6 @@
-//! Welche Texte aus dem Ordner eines Spiels ins fertige Spiel kommen.
 use skald_core::files::{Workspace, walk};
 use std::path::{Path, PathBuf};
 
-/// Texte, die das fertige Spiel braucht, dazu Bilder der Anzeige und Sprachaufnahmen, samt Unterordnern: alles außer
-/// Testspielern, Vergleichsbildern und dem Zettel von `skald import`. `pictures.toml` geht mit, daraus macht `--report` seine Bilder.
 pub fn shipped(game: &Path) -> Vec<PathBuf> {
     let mut v = walk(game);
     v.retain(|p| Workspace::is_source(game, p));
@@ -18,7 +15,6 @@ pub fn shipped(game: &Path) -> Vec<PathBuf> {
             pictures.iter().chain([&lands]).any(|d| p.starts_with(d))
         }
         "ogg" | "wav" => p.starts_with(&voice),
-        // Echte Höhen. Ihre Prüfsumme gehört zum Namen des Rasters
         "r16" | "r32" | "hgt" | "asc" => p.starts_with(&lands),
         _ => false,
     });
@@ -26,7 +22,6 @@ pub fn shipped(game: &Path) -> Vec<PathBuf> {
     v
 }
 
-/// `scenes/<s>.toml` und was in `scenes/<s>/` liegt. Ihr Skript bleibt, eine andere Szene darf es benutzen
 pub fn of_scene(game: &Path, s: &str, f: &Path) -> bool {
     let d = game.join("scenes");
     *f == d.join(format!("{s}.toml")) || f.starts_with(d.join(s))
@@ -53,7 +48,7 @@ mod tests {
             "imports.toml",
             "scripts/a.luau",
             "scripts/ui/hud.luau",
-            "dialoge/dorf/x.toml",
+            "dialoge/village/x.toml",
             "dialogue/camp.talk",
             "ui/map.png",
             "ui/map.psd",
@@ -72,7 +67,7 @@ mod tests {
         }
         let have: BTreeSet<_> =
             shipped(&g).iter().map(|p| p.strip_prefix(&g).unwrap().to_string_lossy().replace('\\', "/")).collect();
-        let want = "game.toml pictures.toml scripts/a.luau scripts/ui/hud.luau dialoge/dorf/x.toml dialogue/camp.talk \
+        let want = "game.toml pictures.toml scripts/a.luau scripts/ui/hud.luau dialoge/village/x.toml dialogue/camp.talk \
                     lands/alps.hgt lands/N46E010.HGT \
                     ui/map.png voice/en/camp/a.ogg";
         assert_eq!(have, want.split_whitespace().map(String::from).collect());

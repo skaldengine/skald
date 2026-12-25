@@ -1,5 +1,3 @@
-//! Eine Zwischenszene in der Welt des Editors: Figuren, Dinge und Lampen stehen für die Dauer eines Bildes so da, wie
-//! ihre Spuren es sagen. Danach steht alles wieder wie in der Szene, damit niemand das Falsche bearbeitet.
 mod part;
 
 pub use part::{Act, Hang, Staged, Steps};
@@ -13,16 +11,13 @@ use glam::Vec3;
 use part::{Was, dress};
 use std::{collections::HashMap, sync::Arc};
 
-/// Name der Ebene, auf der Gesten liegen, wie in `lua/cutscene/actor.luau`
 const HANDS: &str = "cutscene";
 
-/// Was eine Figur gerade spielt
 #[derive(Default)]
 struct Cues {
     clip: Option<(String, f32)>,
     gesture: Option<(String, f32)>,
     mood: Option<(String, f32)>,
-    /// Ihre eigene Grundhaltung
     base: Option<Arc<Clip>>,
 }
 #[derive(Default)]
@@ -31,10 +26,7 @@ pub struct Stage {
     cues: HashMap<u32, Cues>,
 }
 impl Stage {
-    /// Vor dem Bild: alles an seinen Platz. `fresh`: Die Zeit ist gesprungen, Aufnahmen beginnen dort ohne Übergang.
-    /// Mehrere Schritte lassen Gang und Überblendungen einschwingen
     pub fn set(&mut self, w: &mut World, fresh: bool, steps: &[(f32, Vec<Staged>)]) {
-        // Scheiterte das letzte Bild, steht noch alles auf der Bühne
         self.strike(w);
         let all = steps.last().map_or(&[][..], |s| &s.1[..]);
         let gone: Vec<u32> = self.cues.keys().filter(|id| all.iter().all(|s| s.id != **id)).copied().collect();
@@ -52,7 +44,6 @@ impl Stage {
             if *secs > 0.0 && !chars.is_empty() {
                 w.dt = *secs;
                 w.move_chars(&chars, wind);
-                // Den Weg geben die Spuren vor, nicht die Füße
                 for s in now {
                     let p = stand(w, s);
                     w.get_mut(s.id).into_iter().for_each(|e| e.pos = p.unwrap_or(e.pos));
@@ -62,11 +53,9 @@ impl Stage {
         }
         w.dt = dt;
         for s in all {
-            // Sonst hielte `breathe` sie für versetzt und stellte sie neu auf
             w.get_mut(s.id).into_iter().for_each(|e| e.prev = e.xform());
         }
     }
-    /// Nach dem Bild: alles wie in der Szene
     pub fn strike(&mut self, w: &mut World) {
         if self.was.is_empty() {
             return;
@@ -124,7 +113,6 @@ impl Stage {
             e.rot = quat_deg(r);
         }
     }
-    /// Aufnahmen, Gesten und Gesicht: nur anfassen, wenn etwas Neues beginnt
     fn perform(&mut self, w: &mut World, s: &Staged, fresh: bool) {
         let find = |n: &str| w.clip(s.id, n).inspect_err(|e| log::debug!("{e:#}")).ok();
         let clip = s.clip.as_ref().and_then(|a| Some((a, find(&a.name)?)));
@@ -132,7 +120,6 @@ impl Stage {
         let base = s.base.as_ref().and_then(|n| find(n));
         let Some(c) = w.get_mut(s.id).and_then(|e| e.char.as_mut()) else { return };
         let q = self.cues.entry(s.id).or_default();
-        // Eine neue Welt oder ein Sprung: Was vorher lief, zählt nicht
         let fresh = fresh || c.anim.is_fresh();
         if fresh {
             (q.clip, q.gesture) = (None, None);
@@ -150,7 +137,6 @@ impl Stage {
         let new = name(&clip);
         if new != q.clip {
             match &clip {
-                // Im Lauf beginnt sie von vorn, nach einem Sprung mittendrin
                 Some((a, k)) => {
                     let t = if k.looped { a.t % k.len.max(0.01) } else { a.t.min(k.len) };
                     if k.looped || a.hold || a.t < k.len {
@@ -183,7 +169,6 @@ impl Stage {
         }
     }
 }
-/// Wo ein Ding steht. Figuren gehen auf dem Boden, wenn einer in der Nähe ihres Wegs liegt
 fn stand(w: &World, s: &Staged) -> Option<Vec3> {
     let p = s.pos?;
     if w.get(s.id)?.char.is_none() {
@@ -211,7 +196,6 @@ mod tests {
         let e = w.get(id).unwrap();
         assert_eq!((e.pos.x, e.scale.x, e.visible, e.snow), (3.0, 2.0, false, 0.5));
         assert_eq!(e.light.as_ref().and_then(|l| l.power), Some(40.0));
-        // Ein zweites Bild, ohne dass das erste abgeräumt wurde, merkt sich trotzdem den alten Platz
         s.set(&mut w, false, &[(0.0, vec![at(id, 5.0)])]);
         s.strike(&mut w);
         let e = w.get(id).unwrap();

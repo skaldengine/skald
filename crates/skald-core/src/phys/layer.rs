@@ -1,54 +1,36 @@
-//! Wer mit wem zusammenstößt, und was an jedem Körper steht: sein Ding, sein Teil, sein Stoff.
 use super::Phys;
 use crate::scene::{ColliderDesc, PhysicsDesc};
 use anyhow::{Result, ensure};
 use rapier3d::prelude::*;
 use std::collections::BTreeMap;
 
-/// Feste Dinge
 pub(super) const FIXED: Group = Group::GROUP_1;
 pub(super) const SOIL: Group = Group::GROUP_2;
-/// Lose Teile, die eine Figur einfach wegtritt
 pub(super) const LIGHT: Group = Group::GROUP_3;
-/// Fühler der Figuren
 pub(super) const FEEL: Group = Group::GROUP_4;
-/// Lose Teile, die eine Figur aufhalten und tragen
 pub(super) const HEAVY: Group = Group::GROUP_5;
-/// Leib einer Figur, wie ihn lose Teile spüren
 pub(super) const MAN: Group = Group::GROUP_6;
-/// Glieder schlaffer Figuren
 pub(super) const LIMB: Group = Group::GROUP_7;
-/// Kleine Splitter: stoßen nicht aneinander
 pub(super) const SCRAP: Group = Group::GROUP_8;
-/// Sehstrahlen
 pub(super) const RAY: Group = Group::GROUP_9;
-/// Autos. Den Boden spüren sie selbst, mit Rädern und Ecken
 pub(super) const CAR: Group = Group::GROUP_10;
-/// Wände einer Straße, die nur Autos spüren
 pub(super) const BARRIER: Group = Group::GROUP_11;
 pub(super) const LOOSE: Group = LIGHT.union(HEAVY);
-/// Bewegliches, das eine Figur aufhält und trägt
 pub(super) const FIRM: Group = HEAVY.union(CAR);
-/// Deck eines Boots: Nur Fühler und Sehstrahlen treffen es
 pub(super) const DECK: InteractionGroups =
     InteractionGroups { memberships: FIXED, filter: FEEL.union(RAY), test_mode: InteractionTestMode::And };
-/// Ab dieser Masse hält ein loses Teil Figuren auf
 pub const HEFT: f32 = 25.0;
-/// So viele eigene Schichten sind möglich
 const OWN: u32 = 16;
 
 pub(super) const EARTH: u16 = 1;
 pub(super) const FLESH: u16 = 2;
 
-/// Regeln einer Szene
 #[derive(Clone)]
 pub struct Rules {
     pub gravity: glam::Vec3,
     pub steps: u32,
     pub iterations: usize,
-    /// Name, eigenes Bit und womit sie zusammenstößt
     layers: BTreeMap<String, (Group, Group)>,
-    /// Stoffe, auf die sich die Körper beziehen
     kinds: Vec<String>,
 }
 impl Default for Rules {
@@ -85,7 +67,6 @@ impl Rules {
         }
         Ok(r)
     }
-    /// Nummer eines Stoffs
     pub fn kind(&mut self, name: &str) -> u16 {
         let at = self.kinds.iter().position(|k| k == name).unwrap_or_else(|| {
             self.kinds.push(name.into());
@@ -96,7 +77,6 @@ impl Rules {
     pub fn kind_name(&self, k: u16) -> &str {
         self.kinds.get(k as usize).map_or("", |s| s)
     }
-    /// Gruppen eines Körpers, der von Haus aus zu `base` gehört
     pub(super) fn groups(&self, layer: &str, base: Group) -> Result<InteractionGroups> {
         if layer.is_empty() {
             return Ok(group(base, Group::ALL));
@@ -110,14 +90,11 @@ impl Rules {
 pub(super) fn group(own: Group, with: Group) -> InteractionGroups {
     InteractionGroups::new(own, with, InteractionTestMode::And)
 }
-/// Neue Gruppen für einen Körper, der in seiner Schicht der Szene bleibt: Wer durch ein Ding ging, stößt auch an dessen
-/// Bruchstücke nicht
 pub(super) fn stay(old: InteractionGroups, new: InteractionGroups) -> InteractionGroups {
     let own = Group::from_bits_retain(old.memberships.bits() >> 16 << 16);
     if own.is_empty() { new } else { group(new.memberships | own, old.filter & new.filter) }
 }
 
-/// Was an einem Körper steht: Nummer des Dings, Nummer des Teils darin, Stoff
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Tag {
     pub id: u32,
@@ -137,7 +114,6 @@ impl Tag {
 }
 
 impl Phys {
-    /// Einem Körper geben, was alle haben: Zugehörigkeit, Schicht, Reibung, Rückprall
     pub(super) fn dress(
         &mut self,
         b: ColliderBuilder,
@@ -148,7 +124,6 @@ impl Phys {
         let groups = self.rules.groups(&d.layer, base)?;
         Ok(self.coat(b, d, id, base).collision_groups(groups))
     }
-    /// Dasselbe ohne die Schicht
     pub(super) fn coat(&mut self, b: ColliderBuilder, d: &ColliderDesc, id: u32, base: Group) -> ColliderBuilder {
         let kind = self.rules.kind(&d.material);
         b.user_data(Tag::new(id, 0, kind).pack())
@@ -206,7 +181,6 @@ mod tests {
             };
             let (h, own) = p.add_clump(&new);
             p.split_clump(h, &own[1..], id);
-            // Fühler einer Figur: am Rest, der steht, und am Stück, das fällt
             let feel = |c: &ColliderHandle| p.w.colliders[*c].collision_groups().test(group(FEEL, Group::ALL));
             [feel(&own[0]), feel(&own[1])]
         };

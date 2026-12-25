@@ -1,4 +1,3 @@
-//! Karren der Welt (`[[vehicle]]`): Räder sind eigene Dinge, die ihrem Wagen folgen.
 use crate::{
     phys::Pedals,
     scene::{ColliderDesc, EntityDesc, Scale, VehicleDesc, WheelDesc, object::Place},
@@ -14,7 +13,6 @@ pub struct Cart {
     pub wheels: Vec<u32>,
     pub rest: Vec<Quat>,
     pub pedals: Pedals,
-    /// Nach vorne, m/s
     pub speed: f32,
 }
 
@@ -74,7 +72,6 @@ impl World {
             self.phys.drive_cart(c.id, &c.desc, c.pedals, dt);
         }
     }
-    /// Räder an ihren Platz. Von einem zerbrochenen Wagen rollen sie davon.
     pub(super) fn place_wheels(&mut self) {
         if self.yard.carts.iter().any(|c| c.wheels.iter().any(|w| self.tree.parent(*w).is_some())) {
             self.settle();
@@ -108,7 +105,6 @@ impl World {
             let k = self.yard.carts.iter().position(|c| c.id == id).unwrap();
             let c = self.yard.carts.remove(k);
             for (w, d) in c.wheels.iter().zip(&c.desc.wheel) {
-                // Nach dem Laden liegen sie schon irgendwo
                 let hangs = self.tree.parent(*w).is_some();
                 if self.get(*w).is_none_or(|e| e.body.is_some() && !hangs) {
                     continue;

@@ -1,4 +1,3 @@
-//! Fenster zum Aussuchen: Ordner durchsehen, eine Datei anklicken oder den ganzen Ordner nehmen.
 use super::{field, known, window};
 use crate::{
     editor::Cx,
@@ -8,23 +7,18 @@ use egui::{Align, Button, Context, Key, Layout, RichText, ScrollArea, Ui, vec2};
 use std::path::{Path, PathBuf};
 
 pub struct Pick {
-    /// Wie es im Feld steht, während jemand tippt
     path: String,
     options: String,
-    /// Ordner, dem die Liste gehört
     dir: PathBuf,
     folders: Vec<String>,
     files: Vec<String>,
 }
 enum Hit {
-    /// Diesen Ordner zeigen
     Go(PathBuf),
-    /// Das hier holen
     Take(PathBuf),
     Close,
 }
 impl Pick {
-    /// Beim ersten Mal dort, wo Heruntergeladenes liegt
     pub fn open(last: Option<PathBuf>) -> Self {
         let home = std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).map(PathBuf::from);
         let down = home.as_ref().map(|h| h.join("Downloads"));
@@ -61,7 +55,6 @@ impl Pick {
             hit = if p.is_dir() { Some(Hit::Go(p)) } else { p.is_file().then_some(Hit::Take(p)) };
         }
         ui.add_space(4.0);
-        // Die Knöpfe darunter müssen auch in einem niedrigen Fenster zu sehen sein
         let high = (ui.ctx().content_rect().height() - 230.0).clamp(120.0, 320.0);
         ScrollArea::vertical().max_height(high).auto_shrink(false).show(ui, |ui| {
             ui.spacing_mut().item_spacing.y = 1.0;

@@ -1,6 +1,3 @@
-//! Was ein Spiel mit dem Menschen davor spricht: Ordner des Spiels, Schrift und Zeichen, Texte und Sprachen, Gespräche
-//! und Aufgaben, Eingaben, Einstellungen. Kennt weder Welt noch Physik noch Skripte. Von außen heißen die Teile
-//! `skald_core::text`, `skald_core::input` und so weiter.
 mod build_info;
 mod folder;
 mod game_info;

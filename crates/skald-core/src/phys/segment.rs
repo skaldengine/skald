@@ -1,7 +1,5 @@
-//! Abstand zweier Strecken, für Klingen und treffbare Stellen.
 use glam::Vec3;
 
-/// Kürzester Abstand zweier Strecken und der Punkt auf der zweiten.
 pub fn seg_seg(p1: Vec3, q1: Vec3, p2: Vec3, q2: Vec3) -> (f32, Vec3) {
     let (d1, d2, r) = (q1 - p1, q2 - p2, p1 - p2);
     let (a, e, f) = (d1.dot(d1).max(1e-8), d2.dot(d2).max(1e-8), d2.dot(r));

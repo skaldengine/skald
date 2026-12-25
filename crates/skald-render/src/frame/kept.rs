@@ -1,6 +1,3 @@
-//! Eine Liste, die oft viele Bilder lang dieselbe bleibt, etwa die Zellen eines ruhigen Sees. Kommt sie zum ersten Mal,
-//! liest die Karte sie aus dem Speicher des Bildes. Beim zweiten Mal zieht sie in einen eigenen um, danach reist sie
-//! nicht mehr. Was sich in jedem Bild ändert, kostet so nichts zusätzlich.
 use anyhow::Result;
 use bytemuck::Pod;
 use skald_gpu::{Buffer, Cmd};
@@ -14,9 +11,7 @@ pub struct Kept<T> {
 }
 #[derive(PartialEq, Debug)]
 enum Way {
-    /// Nur für dieses Bild
     Once,
-    /// In den eigenen Speicher
     Move,
     Stay,
 }
@@ -30,7 +25,6 @@ impl<T> Kept<T> {
     }
 }
 impl<T: Pod> Kept<T> {
-    /// Ihre Adresse in diesem Bild
     pub fn at(&mut self, cmd: &Cmd, list: &Arc<Vec<T>>) -> Result<u64> {
         let way = self.way(list);
         if way == Way::Once || list.is_empty() {

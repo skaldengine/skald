@@ -1,4 +1,3 @@
-//! `[[vehicle]]`: ein loses Ding auf gefederten Rädern. Jedes Rad ist ein Sehstrahl mit Feder und Reibung.
 use crate::Origin;
 use anyhow::{Result, ensure};
 use glam::Vec3;
@@ -8,14 +7,11 @@ use std::sync::Arc;
 #[derive(Clone, Deserialize, Serialize, Debug)]
 #[serde(default, deny_unknown_fields)]
 pub struct WheelDesc {
-    /// Modell, seine Achse liegt entlang x
     pub model: String,
-    /// Mitte des Rads in Ruhe, in den Achsen des Fahrzeugs
     pub at: Vec3,
     pub radius: f32,
     pub steer: bool,
     pub drive: bool,
-    /// Drehung des Modells um y, 180 für die andere Seite
     pub turn: f32,
     #[serde(skip)]
     pub on: String,
@@ -36,28 +32,18 @@ impl Default for WheelDesc {
 #[derive(Clone, Deserialize, Serialize, Debug)]
 #[serde(default, deny_unknown_fields)]
 pub struct VehicleDesc {
-    /// Woher es kommt, damit ein Klick ins Bild den Text findet
     #[serde(skip)]
     pub origin: Option<Arc<Origin>>,
     pub name: String,
-    /// Das Ding mit Festkörper und Masse, das fährt
     pub body: String,
     pub wheel: Vec<WheelDesc>,
-    /// Zugkraft aller Räder zusammen, N
     pub power: f32,
-    /// Bremskraft aller Räder zusammen, N
     pub brake: f32,
-    /// Größter Lenkeinschlag, Grad
     pub angle: f32,
-    /// So weit federt ein Rad ein und aus, m
     pub travel: f32,
-    /// Härte der Federn, 40 = Karren, 100 = Rennwagen
     pub stiffness: f32,
-    /// 0 = schwingt lange nach, 1 = gar nicht
     pub damping: f32,
-    /// Haftung der Räder
     pub grip: f32,
-    /// Rollwiderstand als Anteil des Gewichts, 0 rollt ewig
     pub roll: f32,
 }
 impl Default for VehicleDesc {

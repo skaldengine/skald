@@ -46,7 +46,7 @@ local function werfen(ziel)
         geworfen += 1
         store.uebergang_stones = geworfen
         audio:play("klang_step_water", { pos = ziel, vol = 1, pitch = 0.6 })
-        local spritzer = { kind = "gischt", pos = ziel, count = 30, vel = UP * 2.2, spread = 0.9, size = 0.02 }
+        local spritzer = { kind = "spray", pos = ziel, count = 30, vel = UP * 2.2, spread = 0.9, size = 0.02 }
         spritzer.life, spritzer.gravity = 0.8, 9
         fx:burst(spritzer)
     end)

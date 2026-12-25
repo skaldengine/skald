@@ -1,4 +1,3 @@
-//! Hof: Karren, Ziehbrunnen, Eimer, Trog, Heu, Holzstapel.
 use super::store::{hoop, lid};
 use crate::{
     form::{arc, curve, upright},
@@ -10,12 +9,10 @@ use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
 const V: fn(f32, f32, f32) -> Vec3 = Vec3::new;
 
-/// Speichenrad um die Achse x, Mitte bei `at`
 fn wheel(k: &mut Kit, at: Vec3, r: f32, wide: f32) {
     let (h, n) = (wide * 0.5, 10);
     let turn = Quat::from_rotation_z(-FRAC_PI_2);
     k.inside(Affine3A::from_rotation_translation(turn, at), |k| {
-        // Felgen aus einzelnen Bögen, darum ein Eisenreif
         let rim = 0.075 * r.max(0.5);
         for i in 0..n / 2 {
             let (a, each, c) = (TAU * i as f32 / (n / 2) as f32, TAU / n as f32, k.wood());
@@ -36,12 +33,10 @@ fn wheel(k: &mut Kit, at: Vec3, r: f32, wide: f32) {
         }
     });
 }
-/// Zweirädriger Karren, die Deichseln zeigen nach −z
 pub fn cart(k: &mut Kit) {
     let (h, c) = (k.size * 0.5, k.wood());
     let r = (k.size.y * 0.42).min(0.7);
     let (floor, x) = (r + 0.10, h.x - 0.20);
-    // Gut ein Drittel der Länge sind die Deichseln
     let (bed, mid) = (k.size.z * 0.32, k.size.z * 0.18);
     for s in [-1.0, 1.0] {
         wheel(k, V(s * (h.x - 0.05), r, mid), r, 0.07);
@@ -77,7 +72,6 @@ pub fn cart(k: &mut Kit) {
     k.solid_box(V(0.0, (floor + k.size.y) * 0.5, mid), V(x + 0.03, high * 0.5 + 0.05, bed));
     k.solid_box(V(0.0, r, mid), V(h.x, r, 0.18));
 }
-/// Ziehbrunnen: gemauerter Ring, Pfosten, Welle mit Seil, Dach
 pub fn well(k: &mut Kit) {
     let (r, tall, wall) = (k.size.x * 0.5 - 0.06, k.size.y, 0.24);
     let high = (tall * 0.32).min(0.95);
@@ -95,7 +89,6 @@ pub fn well(k: &mut Kit) {
         let mid = V(0.0, high - 0.045, r - wall * 0.5);
         curb(k, a, PI / caps as f32 * r, mid, 0.045, wall * 0.5 + 0.045);
     }
-    // Der Mörtelring schließt die Fugen, das Wasser steht tief
     let (a, b, top) = (r - wall + 0.03, r - 0.04, high - 0.1);
     let c = k.stone().moss(0.0);
     k.spin("mortar", &[(a, 0.0), (b, 0.0), (b, top), (a, top), (a, 0.0)], c);
@@ -107,7 +100,6 @@ pub fn well(k: &mut Kit) {
         k.solid_box(V(s * x, (high + eave) * 0.5, 0.0), half);
     }
     winch(k, x, high + (eave - high) * 0.52, high);
-    // Dach aus Brettern, die sich überlappen
     let (long, deep, rise) = (x + 0.28, r + 0.10, tall - eave - 0.03);
     let len = rise.hypot(deep);
     for s in [-1.0, 1.0] {
@@ -127,7 +119,6 @@ pub fn well(k: &mut Kit) {
     k.beam("timber", V(-long - 0.02, tall - 0.01, 0.0), V(long + 0.02, tall - 0.01, 0.0), 0.09, 0.035, w);
     k.solid(Solid::Round(V(0.0, high * 0.5, 0.0), r + 0.04, high * 0.5));
 }
-/// Ein Stein eines Rings um y: Winkel, halbe Breite, Mitte (y, Halbmesser in z), halbe Höhe und Tiefe
 fn curb(k: &mut Kit, a: f32, wide: f32, mid: Vec3, high: f32, deep: f32) {
     let (a, out, dy, c) = (a + 0.02 * k.s(), mid.z + k.s() * 0.012, k.s() * 0.004, k.stone());
     let r = mid.z + deep;
@@ -136,7 +127,6 @@ fn curb(k: &mut Kit, a: f32, wide: f32, mid: Vec3, high: f32, deep: f32) {
         V(s * r, mid.y + dy + p.y, co * r)
     });
 }
-/// Welle mit aufgewickeltem Seil, Kurbel und Eimer. `x`: halber Abstand der Pfosten, `rim`: Höhe des Rands
 fn winch(k: &mut Kit, x: f32, y: f32, rim: f32) {
     let (w, i) = (k.wood(), k.iron());
     k.pole("timber", V(-x - 0.09, y, 0.0), V(x + 0.09, y, 0.0), 0.05, w);
@@ -155,7 +145,6 @@ fn winch(k: &mut Kit, x: f32, y: f32, rim: f32) {
     k.pole("rope", V(x, y, 0.06), V(x, rim + 0.30, 0.05), 0.010, w.dull());
     bucket(k, V(x, rim + 0.02, 0.05), 0.11, 0.22);
 }
-/// Eimer aus Dauben, unten bei `at`
 fn bucket(k: &mut Kit, at: Vec3, r: f32, high: f32) {
     k.moved(at, |k| {
         let n = 14;
@@ -174,13 +163,11 @@ fn bucket(k: &mut Kit, at: Vec3, r: f32, high: f32) {
         k.rod("iron", &arc(V(0.0, high * 0.92, 0.0), r, 0.0, 180.0, 0.004, 16), c);
     });
 }
-/// Eimer für sich
 pub fn pail(k: &mut Kit) {
     let (r, y) = (k.size.x * 0.5 - 0.008, k.size.y * 0.72);
     bucket(k, Vec3::ZERO, r, y);
     k.solid(Solid::Round(V(0.0, y * 0.5, 0.0), r, y * 0.5));
 }
-/// Tränke aus dicken Bohlen
 pub fn trough(k: &mut Kit) {
     let (h, c, t) = (k.size * 0.5, k.wood(), 0.035);
     let legs = k.size.y * 0.22;
@@ -196,7 +183,6 @@ pub fn trough(k: &mut Kit) {
     k.bar("water", V(0.0, k.size.y * 0.80, 0.0), water, c.dull().rough(0.0));
     k.solid_box(V(0.0, h.y, 0.0), h);
 }
-/// Heuhaufen um eine Stange
 pub fn haystack(k: &mut Kit) {
     let (r, tall, seed) = (k.size.x * 0.5, k.size.y - 0.25, k.seed());
     let line =
@@ -207,7 +193,6 @@ pub fn haystack(k: &mut Kit) {
         let hang = 0.05 * (y * 9.0 + 3.0 * fbm(a.cos() * 2.0, a.sin() * 2.0, 2, seed)).sin();
         1.0 + hang + 0.10 * fbm(a.cos() * 1.5 + 7.0, a.sin() * 1.5 + y, 3, seed + 1)
     });
-    // Einzelne Büschel stehen heraus
     for _ in 0..(r * tall * 260.0).min(4000.0) as usize {
         let (a, y) = (k.r() * TAU, k.r().powf(1.3) * tall * 0.96);
         let wide = line.windows(2).skip(1).find(|w| y <= w[1].1).map_or(0.0, |w| {
@@ -222,7 +207,6 @@ pub fn haystack(k: &mut Kit) {
     k.pole("timber", V(0.0, 0.0, 0.0), V(0.02, k.size.y, 0.01), 0.035, k.wood());
     k.solid(Solid::Round(V(0.0, tall * 0.35, 0.0), r * 0.92, tall * 0.35));
 }
-/// Holzstapel: Scheite zwischen zwei Pfosten
 pub fn woodpile(k: &mut Kit) {
     let (h, r) = (k.size * 0.5, 0.075);
     for s in [-1.0, 1.0] {
@@ -230,13 +214,11 @@ pub fn woodpile(k: &mut Kit) {
     }
     let (n, rows) = (times(k.size.x - 0.18, r * 1.9), times(k.size.y - 0.08, r * 1.72));
     for j in 0..rows {
-        // Jede zweite Lage liegt in den Mulden und hat ein Scheit weniger
         for x in row(n, h.x - 0.09).take(n - j % 2) {
             let (own, dz, turn) = (k.vary(r * 0.93, 0.14), k.s() * 0.03, k.r() * TAU);
             let at = V(x + r * 0.95 * (j % 2) as f32, r + j as f32 * r * 1.70, dz);
             let half = upright(V(k.s() * 0.02, k.s() * 0.02, 1.0)) * V(0.0, h.z * 0.94, 0.0);
             let c = k.wood().rough(0.006).round(0.004).cell(0.05);
-            // Rinde ist ab, die meisten sind gespalten
             let flat = if k.r() < 0.6 { 0.42 } else { 0.0 };
             k.shaft("timber", &[(at - half, own), (at + half, own * 0.97)], c, |a, _| {
                 1.0 - flat * (a + turn).cos().max(0.0).powf(1.5)

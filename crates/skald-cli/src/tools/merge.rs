@@ -9,17 +9,23 @@ const PLACES: &[&str] = &["scenes/**/*.toml", "prefabs/**/*.toml"];
 
 #[derive(clap::Args)]
 pub struct Opts {
-    /// Let git use this for the scenes and prefabs of the game you are in, once per clone
-    #[arg(long, conflicts_with = "base")]
+    #[arg(
+        long,
+        conflicts_with = "base",
+        help = "Let git use this for the scenes and prefabs of the game you are in, once per clone"
+    )]
     pub install: bool,
-    /// The file both sides started from, %O in git
-    #[arg(required_unless_present = "install", requires = "theirs")]
+    #[arg(
+        required_unless_present = "install",
+        requires = "theirs",
+        help = "The file both sides started from, %O in git"
+    )]
     base: Option<PathBuf>,
-    /// One side, %A in git. The result is written here
+    #[arg(help = "One side, %A in git. The result is written here")]
     ours: Option<PathBuf>,
-    /// The other side, %B in git
+    #[arg(help = "The other side, %B in git")]
     theirs: Option<PathBuf>,
-    /// Name of the file in the repository, %P in git
+    #[arg(help = "Name of the file in the repository, %P in git")]
     path: Option<String>,
 }
 pub fn run(o: &Opts) -> Result<()> {

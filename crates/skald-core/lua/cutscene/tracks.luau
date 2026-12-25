@@ -1,5 +1,3 @@
--- Spuren einer Zwischenszene: Schlüssel auf der Zeitachse für Figuren, Licht, Klang, Stimmung, Zeit, Teilchen …
--- Zahlen laufen von Schlüssel zu Schlüssel, alles andere geschieht einmal, wenn seine Zeit kommt.
 local actor = require("skald/cutscene/actor")
 local ease = require("skald/cutscene/ease")
 local lens = require("skald/cutscene/lens")
@@ -7,7 +5,6 @@ local shots = require("skald/cutscene/shots")
 local T = {}
 local thing, OWN = shots.thing, { t = true, ease = true }
 
--- Zahlen eines Dings oder der Umgebung: get(name) liest, set(name, wert) schreibt
 local function numbers(tr, get, set)
     local names, before = ease.names(tr.key, OWN), {}
     for n in names do
@@ -24,8 +21,6 @@ local function numbers(tr, get, set)
         undo = function() all(function(n) return before[n] end) end,
     }
 end
--- Jede Art: start(tr, name, say) gibt { step = f(t, snap), hit = f(key, age), lasting = f(key), finish, undo, over }.
--- age: So lange ist der Schlüssel beim Vorspulen schon vorbei. lasting: Er gilt auch, wenn man ihn überspringt
 local kinds = {}
 kinds.actor = actor.start
 function kinds.light(tr)
@@ -33,7 +28,6 @@ function kinds.light(tr)
     local lamp = e:light() or {}
     local r = numbers(tr, function(n)
         if n == "power" or n == "glow" then return e[n] end
-        -- Ohne eigene Farbe ist eine Lampe weiß. Was fehlt, kommt aus Rust als NULL, und das ist in Luau wahr
         if n == "color" and type(lamp[n]) ~= "table" then return { 1, 1, 1 } end
         return lamp[n]
     end, function(n, v)
@@ -42,7 +36,6 @@ function kinds.light(tr)
     end)
     return r
 end
--- Aussehen eines Dings: snow, wet, dirt, dissolve, tint, fire …
 function kinds.looks(tr)
     local e = thing(tr.who)
     return numbers(tr, function(n)
@@ -79,7 +72,6 @@ function kinds.sound()
             local e = if type(k.at) == "string" then thing(k.at) else nil
             local at = if k.at and not e then v3(k.at[1], k.at[2], k.at[3]) else nil
             if k.stop or on[k.name] or k.loop then
-                -- Läuft weiter, bis ein Schlüssel ihn beendet oder die Szene aus ist. Dazwischen ändert sich nur `vol`
                 local l = on[k.name]
                 if not l then
                     loops += 1
@@ -127,7 +119,6 @@ function kinds.fx()
             local e = if k.at then thing(k.at) else nil
             local pos = if e then e.pos else v3(k.pos[1], k.pos[2], k.pos[3])
             if k.effect then
-                -- Aus effects/: brennt, bis `secs` um sind, sonst bis zum Ende der Szene
                 if age and age > (k.secs or math.huge) then return end
                 local id = fx:play(k.effect, { pos = if e then off else pos + off, follow = e })
                 table.insert(on, { id = id, stop = if k.secs then k.t + k.secs else nil })
@@ -156,7 +147,6 @@ function kinds.line(_, name, say)
         end,
     }
 end
--- Listen an einer Einstellung: Jeder Eintrag nennt selbst, wen er meint
 function kinds.face()
     return {
         hit = function(k, age)
@@ -185,7 +175,6 @@ function kinds.anim()
     }
 end
 
--- Sekunden bis zum letzten Schlüssel, auch in den Dateien, die eine Liste von Spuren nennt
 local function long(list, deep)
     if deep > 8 then error("cutscenes call each other in circles", 0) end
     local ends = 0
@@ -197,7 +186,6 @@ local function long(list, deep)
     end
     return ends
 end
--- Die Spuren einer anderen Datei, zum Beispiel eine Menge im Hintergrund, die mehrere Szenen brauchen
 function kinds.scene(_tr, _name, say)
     local on = {}
     local all = function(f)
@@ -215,7 +203,6 @@ function kinds.scene(_tr, _name, say)
         end,
         hit = function(k, age)
             for _, other in data("cutscenes/" .. k.name).track or {} do
-                -- Spuren an einer Einstellung gehören zu deren Kamera
                 if other.shot then continue end
                 local j = T.start(other, k.name, say, age or 0)
                 j.at = k.t
@@ -235,8 +222,6 @@ function kinds.scene(_tr, _name, say)
     }
 end
 
--- Läuft los. Das Ergebnis: tick(t) in jedem Bild, finish(skipped) am Ende, undo() stellt alles wieder her.
--- from: Alles davor ist schon geschehen, dorthin wird vorgespult
 function T.start(tr, name, say, from)
     local make = kinds[tr.kind]
     if not make then error("unknown track '" .. tr.kind .. "'", 0) end
@@ -252,7 +237,6 @@ function T.start(tr, name, say, from)
         end
     end
     function job.finish(skipped)
-        -- Übersprungen: Was danach noch gelten soll, trotzdem herstellen
         if skipped then
             if r.step and #tr.key > 0 then r.step(tr.key[#tr.key].t, true) end
             for i = at, #tr.key do

@@ -1,4 +1,3 @@
-//! Aus Flächen die fertige Kachel machen: Umrisse in Vielecke teilen, Nachbarn verbinden, die Karte füllen.
 use super::{
     Frame,
     contour::{GATE as OUT, Pt, WALL, simplify, trace},
@@ -13,10 +12,8 @@ use crate::{
 use glam::Vec3;
 use std::collections::HashMap;
 
-/// Größte Abweichung von einer Wand in Zellen
 const SMOOTH: f32 = 1.2;
 
-/// Eine Fläche in Vielecken, dazu Höhe und Art ihrer Randkanten
 struct Patch {
     polys: Vec<Vec<P>>,
     y: HashMap<P, f32>,
@@ -81,7 +78,6 @@ fn patch(loops: &[Vec<Pt>], wall: f32) -> Option<Patch> {
     p.polys = merge(triangulate(outline, holes)?);
     Some(p)
 }
-/// Doppelte Fläche, negativ bei Löchern
 fn turn(l: &[Pt]) -> i64 {
     (0..l.len())
         .map(|i| {
@@ -90,7 +86,6 @@ fn turn(l: &[Pt]) -> i64 {
         })
         .sum()
 }
-/// Nachbarn über gemeinsame Kanten finden. `labels`: Art der Kante, `None` im Inneren einer Fläche
 fn join(t: &mut Tile, labels: &[Option<u32>]) {
     let mut at: HashMap<(u16, u16), u16> = HashMap::new();
     let ends = |t: &Tile, p: &Poly, k: usize| {
@@ -135,10 +130,8 @@ fn islands(t: &mut Tile) {
         }
     }
 }
-/// Karte mit halber Auflösung: zu jedem Feld die Stockwerke und ihr Vieleck
 fn chart(t: &mut Tile, fl: &Floor, f: &Frame, first: &[u16]) {
     let n = (f.w - 2 * f.rim).div_ceil(2);
-    // Höhe, Fläche, bestes Vieleck und wie tief der Ort darin liegt
     let mut all: Vec<Vec<(f32, u16, u16, f32)>> = vec![vec![]; n * n];
     for (k, list) in all.iter_mut().enumerate() {
         let (i, j) = (f.rim + k % n * 2, f.rim + k / n * 2);

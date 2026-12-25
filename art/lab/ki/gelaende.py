@@ -1,6 +1,3 @@
-"""Gelände der Szene ki: Hof, Graben im Süden und Osten, Weg, Wiese und Hügel.
--> tests/lab/models/ki_boden.skraw, tests/lab/ki.hgt"""
-
 import os
 import struct
 import sys
@@ -14,43 +11,36 @@ from hoehen import fbm, ss
 from skraw import Part, write
 
 SPIEL = ROOT + "/tests/lab/"
-# Mauerring: Mittellinien der vier Mauern
 W, O, N, S = -18.0, 18.0, -16.0, 14.0
 TIEFE = 3.1
 
 
 def kasten(x, z):
-    """Abstand zum Mauerring, innen negativ"""
     a, b = np.abs(x) - O, np.abs(z - (N + S) / 2) - (S - N) / 2
     return np.hypot(np.maximum(a, 0), np.maximum(b, 0)) + np.minimum(np.maximum(a, b), 0)
 
 
 def weg(x, z):
-    """Abstand zur Mitte des Wegs"""
     m = 3.5 * np.sin((z - 26) * 0.07) * ss(26, 40, z)
     return np.abs(x - m) + 30 * ss(-2, -6, z)
 
 
 def fields(x, z):
-    """Höhe, Erde (b), Verdeckung"""
     d = kasten(x, z)
     weich = fbm(x * 0.05, z * 0.05, 4)
     fern = ss(30, 100, np.hypot(x, z))
     y = 1.5 * weich * ss(12, 26, d) + fern * (7 + 9 * fbm(x * 0.018 + 5, z * 0.018, 4))
     y = y + 0.05 * fbm(x * 0.6, z * 0.6, 4) + 0.012 * fbm(x * 3.1, z * 3.1, 3)
     y = y * (1 - ss(5, 0.5, weg(x, z)) * ss(75, 50, z) * 0.8)
-    # Graben: außen um die Mauer, nur im Süden und Osten
     wo = np.maximum(ss(9, 13, z), ss(12, 17, x))
     q = d + 0.5 * fbm(x * 0.21, z * 0.21, 3)
-    flach = ss(17, 27, x) * ss(8, 18, z)  # im Südosten kommt man hinunter
+    flach = ss(17, 27, x) * ss(8, 18, z)
     aus = 9.4 + 0.4 * weich
     g = ss(1.5, 2.9, q) * (1 - ss(aus - 1.7 + 0.6 * flach, aus + 7.5 * flach, q))
     ende = ss(-23, -14, x) * ss(-20, -12, z)
-    # Vor der Bresche in der Ostmauer liegt Schutt, der Grund steigt bis zur Schwelle an
     schutt = ss(6.2, 1.2, np.abs(z + 4.1)) * ss(25.5, 19.5, x) * ss(14, 17, x)
     g = g * wo * ende
     y = y - TIEFE * g * (1 - 0.93 * schutt)
-    # Bach im tiefsten Teil
     tief = np.exp(-(((q - 5.6) / 1.0) ** 2)) * wo * ende * (1 - schutt)
     y = y - 0.28 * tief
     hof = ss(0.5, -3, d) * (0.65 + 0.5 * fbm(x * 0.23 + 3, z * 0.23, 4))

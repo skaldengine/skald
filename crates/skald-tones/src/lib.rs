@@ -1,8 +1,3 @@
-//! Klänge und Musik aus Regeln, ohne Aufnahmen: Schritte, Hiebe, Treffer, Schüsse, Türen, Wetter, Tiere, Musik mit
-//! Ebenen für Ruhe und Kampf. Gleiche Saat, gleiche Datei. Weiß nichts von Spiel und Welt.
-//!
-//! Eine Art ist eine Funktion in `kinds/`, die [`kit::Kit`] benutzt, und eine Zeile in [`stock`]. Um Lautheit, Spitzen,
-//! Nahtstellen und Hall kümmert sich keine von ihnen, das macht [`Kind::make`] für alle gleich.
 mod buf;
 mod kinds;
 mod kit;
@@ -22,21 +17,15 @@ use kit::Kit;
 use level::Sides;
 use skald_sound::clip;
 
-/// Vor einer Schleife, bis alle Filter eingeschwungen sind, und dahinter für die Blende (s)
 pub(crate) const EARLY: f32 = 0.3;
 pub(crate) const FADE: f32 = 1.0;
 
-/// Was sich einstellen lässt
 #[derive(Clone, Debug)]
 pub struct Want {
     pub seed: u32,
-    /// Länge in Sekunden, ohne Angabe die übliche
     pub secs: Option<f32>,
-    /// 0 = weich, 1 = hart
     pub hard: f32,
-    /// 1 = üblich, 2 = doppelt so groß: tiefer und länger
     pub size: f32,
-    /// 0 = trocken, 1 = Höhle
     pub room: f32,
 }
 impl Default for Want {
@@ -44,7 +33,6 @@ impl Default for Want {
         Self { seed: 1, secs: None, hard: 0.5, size: 1.0, room: 0.0 }
     }
 }
-/// Namen der Dateien, ohne Endung: Mehrere Fassungen heißen `name_1`, `name_2`, die Engine wechselt zwischen ihnen
 pub fn files(name: &str, versions: usize) -> Vec<String> {
     if versions < 2 { vec![name.into()] } else { (1..=versions).map(|i| format!("{name}_{i}")).collect() }
 }
@@ -56,10 +44,8 @@ impl Want {
         Ok(())
     }
 }
-/// Fertig zum Schreiben
 #[derive(Clone, Debug, PartialEq)]
 pub struct Clip {
-    /// Ein Kanal oder zwei, 48 kHz
     pub sides: Sides,
     pub looped: bool,
 }
@@ -74,12 +60,10 @@ impl Clip {
     pub fn wav(&self) -> Vec<u8> {
         clip::write_wav(&self.pairs(), self.sides.len())
     }
-    /// Etwa ein Zehntel so groß wie WAV
     pub fn opus(&self) -> Result<Vec<u8>> {
         clip::encode(&self.pairs(), self.sides.len(), 80_000 * self.sides.len() as i32)
     }
 }
-/// Ein eigener Keim für jede Fassung und jede Seite
 fn mix(seed: u32, a: u32, b: u32) -> u32 {
     let mut x = seed.wrapping_mul(0x9E37_79B1) ^ a.wrapping_mul(0x85EB_CA77) ^ b.wrapping_mul(0xC2B2_AE3D);
     x ^= x >> 15;
@@ -87,11 +71,9 @@ fn mix(seed: u32, a: u32, b: u32) -> u32 {
     x ^ (x >> 12)
 }
 impl Kind {
-    /// Kürzeste und längste erlaubte Dauer
     pub fn range(&self) -> [f32; 2] {
         if self.looped { [2.0, 120.0] } else { [self.secs * 0.25, self.secs * 4.0] }
     }
-    /// Fassung Nummer `version`, ab 0
     pub fn make(&self, w: &Want, version: usize) -> Result<Clip> {
         w.check()?;
         let [lo, hi] = self.range();
@@ -111,7 +93,6 @@ impl Kind {
         if self.wide {
             let n = sides.iter().map(Vec::len).max().unwrap_or(0);
             sides.iter_mut().for_each(|s| s.resize(n, 0.0));
-            // Jedes Ohr hört auch ein wenig von der anderen Seite
             let (a, b) = sides.split_at_mut(1);
             for (a, b) in a[0].iter_mut().zip(b[0].iter_mut()) {
                 (*a, *b) = (*a * 0.82 + *b * 0.34, *b * 0.82 + *a * 0.34);
@@ -135,10 +116,8 @@ impl Kind {
             (false, None) => (self.secs, w.size.powf(0.3)),
         };
         let b = (self.make)(&mut Kit::new(seed, secs, w.hard, time, pitch));
-        // Ganz Tiefes hört niemand, es nimmt nur Platz unter der Grenze weg
         Buf { pitch: 1.0, ..b }.high(24.0).bright((w.hard - 0.5) * 16.0)
     }
-    /// Aus einem Stück, das länger ist, eine Schleife
     fn close(&self, b: Buf, w: &Want) -> Vec<f32> {
         let from = (EARLY * HZ) as usize;
         let n = (w.secs.unwrap_or(self.secs) * HZ).round() as usize;

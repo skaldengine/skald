@@ -1,9 +1,7 @@
--- Reittiere ohne Reiter: auf Ruf kommen, folgen, warten, frei grasen. Gehört zu skald/mount.
 local beast = require("skald/beast")
 local gait, sky = require("skald/mount/gait"), require("skald/mount/sky")
 local F = {}
 
--- Sieht gerade jemand auf diesen Ort?
 local function seen(p)
     for n = 1, math.max(cam.views, 1) do
         local v = cam:view(n)
@@ -17,7 +15,6 @@ local function seen(p)
     end
     return false
 end
--- Zu weit weg oder unterwegs hängen geblieben: Es kommt von irgendwo her, wo niemand hinsieht
 local function appear(h, to)
     local e = h.e
     local back = flat(cam.pos - cam.target)
@@ -39,16 +36,13 @@ local function appear(h, to)
     return false
 end
 
--- Auslaufen und stehen
 local function halt(h, dt)
     h.s.e = h.e
     beast.halt(h.s, dt)
 end
--- Laufen, wohin es soll. Gibt die Entfernung zurück
 local function run(h, to, speed, stop, dt)
     local s, e = h.s, h.e
     local far = dist(e.pos, to)
-    -- Wo es nicht weitergeht, bleibt es stehen, statt hineinzufallen
     local b = s.speed > 0.4 and gait.ahead(h, dir_of(e.yaw), 1 + h.o.long + s.speed * 0.4) or nil
     if b and b.kind ~= "jump" and b.kind ~= "wall" and b.far < far then speed = 0 end
     if far < h.best - 0.5 then
@@ -85,12 +79,9 @@ local function come(h, dt)
         h.best, h.lost = math.huge, 0
         return
     end
-    -- Geht der andere weiter, zählt der Weg zu seinem neuen Ort. Sonst gälte es als hängen geblieben, nur weil der
-    -- Abstand gleich bleibt
     if not h.last or dist(w.pos, h.last) > 2 then
         h.last, h.best = w.pos, math.huge
     end
-    -- Beim Folgen erst loslaufen, wenn der Abstand wirklich größer wird
     h.goes = far > stop + (if h.goes then 0.3 else 2)
     if not h.goes then
         halt(h, dt)
@@ -101,7 +92,6 @@ local function come(h, dt)
     run(h, w.pos, speed, stop, dt)
 end
 
--- Frei: ein paar Schritte, grasen, ein paar Schritte
 local function roam(h, dt)
     h.idle -= dt
     if h.spot then
@@ -136,7 +126,6 @@ function F.tick(h, dt)
     elseif h.mode == "come" or h.mode == "follow" then
         come(h, dt)
     elseif h.e.flying then
-        -- Ohne Reiter kommt es herunter
         sky.go(h, v3(), dt, { down = true })
     elseif h.mode == "free" then
         roam(h, dt)

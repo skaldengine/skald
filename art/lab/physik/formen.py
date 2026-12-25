@@ -1,6 +1,3 @@
-"""Grundkörper für den Abrisshof: Steine, Balken, Gedrehtes, Ringe und Tuch. Alles geschlossene Netze in Metern,
-y nach oben, damit die Engine sie zerbrechen kann."""
-
 import os
 import sys
 
@@ -23,7 +20,6 @@ def normalen(p, t):
 
 
 def drehen(p, grad=(0, 0, 0)):
-    """Drehung um y, x, z wie in den Szenen"""
     y, x, z = np.radians(grad)
     c, s = np.cos, np.sin
     ry = np.array([[c(y), 0, s(y)], [0, 1, 0], [-s(y), 0, c(y)]])
@@ -33,7 +29,6 @@ def drehen(p, grad=(0, 0, 0)):
 
 
 def wuerfel(n):
-    """Würfel −1..1 aus n×n Feldern je Seite, an den Kanten verschweißt"""
     g = np.linspace(-1, 1, n + 1)
     a, b = np.meshgrid(g, g, indexing="ij")
     a, b = a.ravel(), b.ravel()
@@ -53,10 +48,8 @@ def wuerfel(n):
 
 
 def kasten(half, rund, n, seed=0, rau=0.0, macken=0.0, welle=0.0):
-    """Quader mit runden Kanten, `rau` = feines Relief, `macken` = Abplatzer an Kanten, `welle` = schiefe Flächen"""
     half = np.asarray(half, float)
     p, t = wuerfel(n)
-    # Zu den Kanten hin dichter, dort sitzt die Rundung
     p = np.sign(p) * (1 - (1 - np.abs(p)) ** 1.5)
     p = p * half
     kern = np.clip(p, -(half - rund), half - rund)
@@ -77,7 +70,6 @@ def kasten(half, rund, n, seed=0, rau=0.0, macken=0.0, welle=0.0):
 
 
 def teil(mat, p, t, kante=None, uv=None, ton=0.5, maske=0.0):
-    """Fertiges Stück mit Farbe: AO, Schnee, Ton, Maske"""
     n = len(p)
     c = np.zeros((n, 4))
     c[:, 0] = 1.0
@@ -102,14 +94,12 @@ def faser(p, achse):
 
 
 def balken(a, b, breit, hoch, seed, mat="physik_holz", fein=7, dreh=0.0):
-    """Balken von a nach b mit Maserung längs, gehobelt von Hand"""
     a, b = np.asarray(a, float), np.asarray(b, float)
     d = b - a
     l = np.linalg.norm(d)
     r = np.random.RandomState(seed)
     p, t, _ = kasten((breit / 2, hoch / 2, l / 2), min(breit, hoch) * 0.10, fein, seed)
     s = r.uniform(-30, 30, 3)
-    # Längs langsam, quer schnell: Riefen und Kernrisse laufen mit der Faser
     nrm = normalen(p, t)
     riefe = noise(p * [1, 1, 0.09] + s, 38, 3)
     bogen = noise(p * [0, 0, 1] + s, 0.8, 1)
@@ -126,7 +116,6 @@ def balken(a, b, breit, hoch, seed, mat="physik_holz", fein=7, dreh=0.0):
 
 
 def stab(a, b, dick, seed, mat="physik_holz", rund=16, lang=14, spitz=1.0):
-    """Rundes Holz oder Eisen von a nach b"""
     a, b = np.asarray(a, float), np.asarray(b, float)
     l = np.linalg.norm(b - a)
     w = np.linspace(0, 1, lang + 1)
@@ -144,7 +133,6 @@ def stab(a, b, dick, seed, mat="physik_holz", rund=16, lang=14, spitz=1.0):
 
 
 def gedreht(prof, n):
-    """Drehkörper um y aus (Radius, Höhe). Enden mit Radius 0 werden Spitzen"""
     prof = np.asarray(prof, float)
     w = np.arange(n) / n * 2 * np.pi
     P, ring = [], []
@@ -166,7 +154,6 @@ def gedreht(prof, n):
 
 
 def glatt(punkte, je=6):
-    """Weiche Kurve durch Punkte (Catmull-Rom)"""
     q = np.asarray(punkte, float)
     q = np.concatenate([[2 * q[0] - q[1]], q, [2 * q[-1] - q[-2]]])
     o = []
@@ -178,12 +165,11 @@ def glatt(punkte, je=6):
 
 
 def schlauch(weg, dick, n=12, zu=True, mat="physik_eisen", ton=0.5):
-    """Rohr entlang eines Wegs, `zu` = Ring"""
     w = np.asarray(weg, float)
     m = len(w)
     d = np.roll(w, -1, 0) - np.roll(w, 1, 0) if zu else np.gradient(w, axis=0)
     d /= np.linalg.norm(d, axis=1)[:, None]
-    q = np.eye(3)[np.abs(d).max(0).argmin()]  # die Achse, in die der Weg nie läuft
+    q = np.eye(3)[np.abs(d).max(0).argmin()]
     x = np.cross(d, q)
     x /= np.linalg.norm(x, axis=1)[:, None]
     y = np.cross(d, x)
@@ -219,7 +205,6 @@ def volumen(p, t):
 
 
 def tuch(lage, nu, nv, mat, saum=None, muster=None):
-    """Einlagiges Tuch: `lage(u, v)` gibt Orte (N,3) für u, v in 0..1. `saum(u, v)` < 0 = weggeschnitten"""
     u, v = np.meshgrid(np.linspace(0, 1, nu + 1), np.linspace(0, 1, nv + 1), indexing="ij")
     u, v = u.ravel(), v.ravel()
     p = lage(u, v)
@@ -241,7 +226,6 @@ def tuch(lage, nu, nv, mat, saum=None, muster=None):
 
 
 def rueck(teile, grad=(0, 0, 0), weg=(0, 0, 0)):
-    """Teile drehen und versetzen. Maserung stimmt nur bei Vierteldrehungen"""
     for q in teile:
         q.pos = (drehen(q.pos, grad) + np.asarray(weg, float)).astype(np.float32)
         q.nrm = drehen(q.nrm, grad).astype(np.float32)

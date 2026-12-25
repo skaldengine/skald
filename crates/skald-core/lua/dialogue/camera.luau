@@ -1,6 +1,3 @@
--- Kamera für Gespräche. Beide Köpfe stehen dort im Bild, wo sie hingehören: Bei festem Bildwinkel sieht man eine
--- Strecke von einem Kreisbogen aus immer unter demselben Winkel (Lino & Christie 2015), darauf wird der Ort gesucht.
--- Die Kamera bleibt auf einer Seite der Achse, weicht Hindernissen aus, atmet leicht und stellt auf die Augen scharf.
 local camera = require("skald/camera")
 local C = { held = false, wide = 16 / 9 }
 local side, shot, from = 1, nil, nil
@@ -10,12 +7,10 @@ local function norm(v)
     local n = vector.magnitude(v)
     return if n > 1e-4 then v / n else v3(0, 0, -1)
 end
--- Augenhöhe: der Kopf der Figur, sonst geschätzt
 local heads = {}
 local seen = {}
 function C.head(e, bone)
     if type(e) == "vector" then return e end
-    -- Wer fort ist, bleibt im Bild dort, wo er zuletzt war
     if not e.alive then return seen[e.id] or cam.target end
     local b = heads[e] or bone or "head"
     if b then
@@ -29,15 +24,12 @@ function C.head(e, bone)
     seen[e.id] = e.pos + UP * 1.6 * e.scale
     return seen[e.id]
 end
--- Wer mitten im Gespräch verschwand, hat keinen Ort mehr
 local function gone(e) return type(e) ~= "vector" and not e.alive end
--- Wackeln einer Schulterkamera: wenige langsame Schwingungen, deren Verhältnis nie aufgeht
 local function breath(t, k)
     return math.sin(t * 0.83 + k) * 0.5 + math.sin(t * 1.37 + k * 2.3) * 0.3 + math.sin(t * 2.71 + k * 4.1) * 0.12
 end
 C.breath = breath
 
--- Was zwischen Kamera und Kopf steht, ab 0
 local function blocked(p, targets)
     local bad = 0
     for _, h in targets do
@@ -49,19 +41,16 @@ local function blocked(p, targets)
             if hit then bad += 1 end
         end
     end
-    -- Nicht in einer Wand stehen
     for _, d in { v3(1, 0, 0), v3(-1, 0, 0), v3(0, 0, 1), v3(0, 0, -1), UP } do
         if world:ray(p, d, 0.22) then bad += 0.7 end
     end
     if p.y < world:ground(p.x, p.z) + 0.35 then bad += 4 end
     return bad
 end
--- Ort auf dem Kreisbogen: a und b unter dem Winkel `alpha`, `near` so weit von b entfernt
 local function on_arc(a, b, alpha, near, s)
     local d = v3(b.x - a.x, 0, b.z - a.z)
     local far = math.max(vector.magnitude(d), 0.3)
     local dir = d / far
-    -- Dreieck a, b, Kamera: Winkel bei a aus dem Sinussatz
     local at_a = if near
         then math.asin(clamp(near * math.sin(alpha) / far, 0.02, 1))
         else (math.pi - alpha) / 2
@@ -69,7 +58,6 @@ local function on_arc(a, b, alpha, near, s)
     local right = vector.cross(dir, UP) * s
     return a + dir * (math.cos(at_a) * to_a) + right * (math.sin(at_a) * to_a)
 end
--- Blickziel so drehen, dass `head` bei x (−1 bis 1) und y im Bild steht
 local function aim(p, head, x, y, fov)
     local d = head - p
     local far = vector.magnitude(d)
@@ -79,7 +67,6 @@ local function aim(p, head, x, y, fov)
     return p + (dir_of(yaw) * math.cos(pitch) + UP * math.sin(pitch)) * far
 end
 
--- Einstellungen: a spricht oder ist wichtig, b hört zu. Ergebnis: Ort, Blickziel, Bildwinkel, Schärfe, Blende
 local KINDS = {
     over = { fov = 34, near = 1.12, spread = 0.96, x = 0.30, up = 0.08, aperture = 0.45, push = 0.03 },
     medium = { fov = 32, back = 1.75, turn = 24, x = 0.16, up = 0.02, aperture = 0.55 },
@@ -101,7 +88,6 @@ local function place(kind, a, b, k, s, more)
     if kind == "over" then
         local p = on_arc(a, b, across * k.spread * 0.5, k.near + more * 0.3, s)
         p = v3(p.x, b.y + k.up + more * 0.12, p.z)
-        -- a im freien Drittel, die Schulter von b am anderen Rand
         return p, aim(p, a, -k.x * s, 0.16, fov), fov
     end
     local to_b = norm(v3(b.x - a.x, 0, b.z - a.z))
@@ -125,7 +111,6 @@ local function choose(kind, a, b)
     return best, low
 end
 
--- Gespräch beginnt: die Seite der Achse, auf der die Kamera schon ist und die frei ist
 function C.begin(a, b)
     C.held, camera.held = true, true
     clock = 0
@@ -139,7 +124,6 @@ function C.begin(a, b)
     side = if there + 0.9 < here then -keep else keep
     shot = nil
 end
--- kind: over, medium, close, two, wide. blend: Sekunden weich hinüber statt Schnitt
 function C.show(kind, a, b, blend, secs)
     if gone(a) or gone(b) then return end
     local ea, eb = C.head(a), C.head(b)
@@ -172,10 +156,8 @@ on_tick(function(_, real)
     local s = shot
     clock += real
     s.t += real
-    -- Langsam näher heran, solange die Einstellung steht
     local k = smooth(s.t / (s.secs * 1.6)) * s.push
     local a = if gone(s.a) then s.ha + (s.drift or v3()) else C.head(s.a)
-    -- Kopfbewegungen folgt sie träge
     s.drift = (s.drift or v3()) + ((a - s.ha) - (s.drift or v3())) * (1 - math.exp(-2.5 * real))
     local pos, target = s.pos + s.drift * 0.6, s.target + s.drift
     pos = pos + (target - pos) * k

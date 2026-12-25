@@ -1,20 +1,15 @@
-//! `[engine]` und `[gearbox]`.
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
 
 pub const SOUNDS: [&str; 15] =
     ["i3", "i4", "i5", "i6", "f4", "f6", "v6", "v8", "v8flat", "v10", "v12", "diesel", "kart", "electric", "none"];
-/// So schnell dreht keine Maschine, aber Beine, U/min
 const LEGS: f32 = 250.0;
 
 #[derive(Clone, Copy, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct TurboDesc {
-    /// So viel vom Moment braucht Ladedruck
     pub share: f32,
-    /// Ab dieser Drehzahl baut er sich auf
     pub from: f32,
-    /// Sekunden
     pub lag: f32,
 }
 #[derive(Clone, Deserialize, Serialize, Debug, PartialEq)]
@@ -24,7 +19,6 @@ pub struct EngineDesc {
     pub idle: f32,
     pub limit: f32,
     pub inertia: f32,
-    /// Schleppmoment an der Höchstdrehzahl, Nm
     pub drag: f32,
     #[serde(default)]
     pub turbo: Option<TurboDesc>,
@@ -63,15 +57,12 @@ impl EngineDesc {
         );
         Ok(())
     }
-    /// Wird es getreten statt von einer Maschine bewegt?
     pub fn muscle(&self) -> bool {
         self.electric && self.limit <= LEGS
     }
-    /// Größtes Moment
     pub fn peak(&self) -> f32 {
         self.torque.iter().fold(0.0, |m, t| m.max(t[1]))
     }
-    /// Größte Leistung in W und ihre Drehzahl
     pub fn power(&self) -> (f32, f32) {
         let at = |rpm: f32| crate::along(&self.torque, rpm) * rpm * std::f32::consts::TAU / 60.0;
         let step = (self.limit / 40.0).min(50.0);
@@ -111,7 +102,6 @@ impl GearDesc {
         ensure!(self.shift >= 0.0, "gearbox.shift is in seconds, 0 or above");
         Ok(())
     }
-    /// Übersetzung vom Motor zum Rad, rückwärts negativ, im Leerlauf 0
     pub fn ratio(&self, gear: i32) -> f32 {
         match gear {
             0 => 0.0,

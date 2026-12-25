@@ -1,4 +1,3 @@
-//! Dinge anlegen, verdoppeln, löschen, umstellen und in andere Dateien oder Gruppen bringen.
 use super::{
     Project, fresh,
     query::{kind, text},
@@ -15,9 +14,6 @@ use std::{
 };
 
 impl Project {
-    /// Neues Ding in einer geöffneten Datei. `values` ist seine Tabelle, z. B. `json!({"model": "rock", "pos": [0, 0, 0]})`.
-    /// `after`: hinter diesem Ding (hinter der Wurzel heißt: ganz vorn), sonst am Ende der Datei.
-    /// Werte, die der Vorgabe entsprechen, werden nicht hingeschrieben.
     pub fn add(&mut self, file: &str, kind: ThingKind, values: Value, after: Option<ThingId>) -> Result<ThingId> {
         ensure!(values.is_object(), "a thing needs a table of values");
         let mut v = values;
@@ -28,12 +24,10 @@ impl Project {
         v.as_object_mut().unwrap().retain(|k, v| !skip(k, v));
         self.edit(&format!("Add {}", kind.key()), |p| p.insert(file, after, &write_table(kind.key(), true, &v)))
     }
-    /// Eine eigene Tabelle anlegen: `add_table("materials.toml", "gold", false, …)`, `[env]`, oder mit `list` ein `[[shot]]`
     pub fn add_table(&mut self, file: &str, name: &str, list: bool, values: Value) -> Result<ThingId> {
         ensure!(list || self.table(file, name).is_none(), "{file} already has a [{name}]");
         self.edit(&format!("Add {name}"), |p| p.insert(file, None, &write_table(name, list, &values)))
     }
-    /// Text mit genau einem Ding einsetzen, z. B. aus der Zwischenablage
     pub fn insert(&mut self, file: &str, after: Option<ThingId>, text: &str) -> Result<ThingId> {
         let toml = crate::text::is_toml(file);
         let new = if toml { crate::text::pieces(text, || ThingId(1))? } else { sections(file, text, || ThingId(1)) };
@@ -45,7 +39,6 @@ impl Project {
         })
         .map(|v| v[0])
     }
-    /// Kopien gleich hinter den Vorbildern. Namen bekommen eine Nummer, damit jeder nur einmal vorkommt.
     pub fn duplicate(&mut self, items: &[Item]) -> Result<Vec<Item>> {
         self.edit(&format!("Duplicate {}", count(items.len())), |p| {
             let mut out = vec![];
@@ -72,7 +65,6 @@ impl Project {
             Ok(out)
         })
     }
-    /// Dinge und einzelne Zeilen löschen. Ein `[[place]]`, dem dadurch alle Zeilen fehlen, geht mit.
     pub fn delete(&mut self, items: &[Item]) -> Result<()> {
         self.edit(&format!("Delete {}", count(items.len())), |p| {
             let mut whole: BTreeSet<ThingId> = items.iter().filter(|i| i.row.is_none()).map(|i| i.thing).collect();
@@ -89,8 +81,6 @@ impl Project {
             p.take(&whole).map(drop)
         })
     }
-    /// Dinge in eine andere geöffnete Datei oder an eine andere Stelle bringen. `after` wie bei [`Self::add`].
-    /// Ihre Reihenfolge untereinander bleibt.
     pub fn move_to(&mut self, ids: &[ThingId], file: &str, after: Option<ThingId>) -> Result<()> {
         ensure!(after.is_none_or(|a| !ids.contains(&a)), "a thing cannot stand behind itself");
         self.edit(&format!("Move {} to {file}", count(ids.len())), |p| {
@@ -106,13 +96,11 @@ impl Project {
             p.put(file, after, all).map(drop)
         })
     }
-    /// In einen Ordner des Szenenbaums legen, `""`: in keinen
     pub fn set_group(&mut self, ids: &[ThingId], group: &str) -> Result<()> {
         self.edit(&format!("Group {}", count(ids.len())), |p| {
             ids.iter().try_for_each(|id| p.set(*id, "group", json!(group)))
         })
     }
-    /// Eine Zeile eines `[[place]]` zu einem eigenen `[[entity]]` machen, das alles haben kann
     pub fn detach(&mut self, i: Item) -> Result<ThingId> {
         if i.row.is_none() {
             return Ok(i.thing);
@@ -131,7 +119,6 @@ impl Project {
             Ok(id)
         })
     }
-    /// Name, den in dieser Szene noch keiner hat: `lamp`, `lamp_2`, …
     pub fn free_name(&self, file: &str, name: &str) -> String {
         if name.is_empty() {
             return String::new();
@@ -145,7 +132,6 @@ impl Project {
         let more = (2..).map(|n| format!("{stem}_{n}"));
         std::iter::once(name.to_string()).chain(more).find(|n| !used.contains(n.as_str())).unwrap()
     }
-    /// Stücke herausnehmen, in der Reihenfolge, in der sie standen
     pub(super) fn take(&mut self, ids: &BTreeSet<ThingId>) -> Result<Vec<Arc<Block>>> {
         let mut out = vec![];
         for file in self.files.keys().cloned().collect::<Vec<_>>() {
@@ -163,12 +149,10 @@ impl Project {
         ensure!(out.len() == ids.len(), "some of these things do not exist any more");
         Ok(out)
     }
-    /// Stücke einsetzen, durch Leerzeilen getrennt
     pub(super) fn put(&mut self, file: &str, after: Option<ThingId>, new: Vec<Arc<Block>>) -> Result<Vec<ThingId>> {
         self.touch(file);
         let f = self.files.get_mut(file).with_context(|| format!("{file} is not open"))?;
         if f.is_gone() {
-            // Hier gelöscht, aber noch nicht gespeichert: Sie entsteht neu
             f.blocks = super::file::File::empty(file, fresh(&mut self.next)).blocks;
         }
         let at = match after {
@@ -212,17 +196,14 @@ impl Project {
 fn count(n: usize) -> String {
     if n == 1 { "1 thing".into() } else { format!("{n} things") }
 }
-/// Neue Tabelle als Text, Schlüssel in gewohnter Reihenfolge
 pub(super) fn write_table(name: &str, list: bool, v: &Value) -> String {
     let mut keys: Vec<(&String, &Value)> = v.as_object().into_iter().flatten().filter(|v| !v.1.is_null()).collect();
     keys.sort_by_key(|k| schema::order(k.0));
-    // `bus.music` ist `[bus.music]`, `pair."boot/stone"` behält seine Anführungszeichen
     let path = Path::parse(name)
         .map_or_else(|_| key(name), |p| p.parts().iter().map(|k| key(k)).collect::<Vec<_>>().join("."));
     let head = if list { format!("[[{path}]]\n") } else { format!("[{path}]\n") };
     keys.into_iter().fold(head, |t, (k, v)| t + &format!("{} = {}\n", key(k), write_value(v)))
 }
-/// Werte einer Zeile in der Reihenfolge der Spalten, hinten so kurz wie möglich
 pub(super) fn row_words(all: &[Column], v: &BTreeMap<&str, String>, base: &[String]) -> Vec<String> {
     let need = 1 + all.iter().rposition(|c| matches!(c, Column::X | Column::Y | Column::Z)).unwrap_or(2);
     let mut w: Vec<String> = all.iter().zip(base).map(|(c, b)| v.get(c.name()).unwrap_or(b).clone()).collect();

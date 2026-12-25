@@ -1,8 +1,6 @@
-//! Fester Zufall für die Shader.
 use anyhow::Result;
 use skald_gpu::{Gpu, Image, ImageDesc, vk};
 
-/// Zufallswürfel für `vnoise` in noise.slang, das ihn als Bild 0 erwartet
 pub fn cube(gpu: &Gpu) -> Result<Image> {
     let noise = gpu.image(&ImageDesc::d3("noise", vk::Format::R16_UNORM, 64, 64, 64))?;
     let mut x = 0x2545_f491u32;

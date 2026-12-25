@@ -1,4 +1,3 @@
-//! Inseln in der Luft: runder Grasdeckel, darunter hängender Fels.
 use super::{mesh::vert, parts::tube, solid::cube};
 use glam::{Vec2, Vec3};
 use skald_asset::{
@@ -6,10 +5,8 @@ use skald_asset::{
     make::{fbm, fbm3, rnd, st},
 };
 
-/// Insel mit den halben Ausmaßen `wide`, Oberkante bei 0, überall begehbar eben. `deep`: wie weit der Fels hängt
 pub fn island(seed: u32, wide: Vec2, deep: f32) -> RawMesh {
     let mut m = RawMesh::default();
-    // Rand: abgerundetes Rechteck mit Buchten
     let edge = move |a: f32| {
         let (s, c) = a.sin_cos();
         let q = (c.abs().powf(4.0) + s.abs().powf(4.0)).powf(-0.25);
@@ -20,13 +17,11 @@ pub fn island(seed: u32, wide: Vec2, deep: f32) -> RawMesh {
         let flat = Vec2::new(c.x, c.z);
         let r = flat.abs().max_element().max(1e-4);
         let e = edge(flat.y.atan2(flat.x));
-        // Oben eben, unten ein Trichter aus Zacken
         let down = (1.0 - c.y) * 0.5;
         let shrink = if c.y > 0.999 { 1.0 } else { 1.0 - 0.72 * down.powf(1.5) };
         let ledge = 1.0 + 0.10 * (down * 17.0 + 2.0 * fbm3(c * 2.0, 2, seed)).sin() * st(0.05, 0.3, down);
         let xz = e * r * wide * shrink * ledge;
         let hang = deep * (1.0 - r * r * 0.75) * st(0.55, 1.0, down) + down * (0.9 + 0.25 * deep);
-        // Der Fels liegt eine Handbreit unter dem Rasen, sonst sticht er auf groben Stufen hindurch
         let at = Vec3::new(xz.x, -0.07 - hang, xz.y);
         let (a, b) = (fbm3(at * 0.9 + seed as f32 * 3.1, 4, seed), fbm3(at * 3.3, 4, seed + 2));
         let k = st(0.0, 0.10, down);
@@ -37,14 +32,12 @@ pub fn island(seed: u32, wide: Vec2, deep: f32) -> RawMesh {
     lawn(&mut m, seed, wide, &edge);
     m
 }
-/// Rasendeckel mit überhängendem Rand
 fn lawn(m: &mut RawMesh, seed: u32, wide: Vec2, edge: &(impl Fn(f32) -> Vec2 + Sync)) {
     use std::f32::consts::TAU;
     let from = super::mesh::grid(m, "turf", 160, 26, true, |u, t| {
         let a = u * TAU;
         let e = edge(a);
         let lip = 0.22 + 0.16 * fbm(a.cos() * 5.0, a.sin() * 5.0, 3, seed + 5) + 0.07 * (a * 37.0).sin();
-        // Von der Mitte nach außen, dann über die Kante hinunter
         let (r, y) = if t < 0.7 {
             let q = t / 0.7;
             (q, 0.012 + 0.03 * (1.0 - q))
@@ -58,7 +51,6 @@ fn lawn(m: &mut RawMesh, seed: u32, wide: Vec2, edge: &(impl Fn(f32) -> Vec2 + S
     });
     super::mesh::close(m, from);
 }
-/// Pilz, von dem man hochspringt. Hutoberkante bei 0,62
 pub fn mushroom() -> RawMesh {
     use super::solid::lathe;
     let mut m = RawMesh::default();
@@ -67,7 +59,6 @@ pub fn mushroom() -> RawMesh {
         (r, t * 0.42)
     });
     lathe(&mut m, "cap", 72, 48, 4, |_, t| {
-        // Unten von der Mitte nach außen, dann über die Wölbung zurück
         if t < 0.3 {
             let q = t / 0.3;
             (0.70 * q, 0.34 + 0.05 * (1.0 - q))
@@ -86,7 +77,6 @@ pub fn mushroom() -> RawMesh {
     }
     m
 }
-/// Rollende Klette: Kugel mit Stacheln, Halbmesser 0,42 samt Spitzen, Mitte bei 0
 pub fn burr() -> RawMesh {
     let mut m = RawMesh::default();
     let from = super::mesh::grid(&mut m, "burr", 48, 28, true, |u, t| {
@@ -103,7 +93,6 @@ pub fn burr() -> RawMesh {
     }
     m
 }
-/// Fahne am Mast, 3,2 m. Das Tuch weht mit `wind = true`
 pub fn flag() -> RawMesh {
     let mut m = RawMesh::default();
     tube(&mut m, "pole", Vec3::ZERO, Vec3::Y * 3.2, 0.045, 0.032, 18);

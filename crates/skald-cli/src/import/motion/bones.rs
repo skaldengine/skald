@@ -1,5 +1,3 @@
-//! Die Gelenke einer Aufnahme den 23 des gemeinsamen Skeletts zuordnen: Glieder am Namen (`limbs.rs`), der Rumpf am
-//! Aufbau. Rest: `bones` von Hand.
 use super::{
     super::limbs::{crown, slots},
     source::Source,
@@ -10,7 +8,6 @@ use std::collections::BTreeMap;
 
 pub type Bones = [Option<usize>; H::COUNT];
 
-/// Alle Gelenke finden. `own`: Skald-Name → Name in der Datei, geht vor
 pub fn find(s: &Source, own: &BTreeMap<String, String>) -> Result<Bones> {
     let slots = slots(&s.names);
     let mut at: Bones = [None; H::COUNT];
@@ -47,7 +44,6 @@ fn need(s: &Source, skel: &Skeleton, at: &Bones, k: usize) -> Result<()> {
     );
     Ok(())
 }
-/// Rumpf aus dem Aufbau: Die Beine treffen sich in der Hüfte, die Arme in der Brust
 fn trunk(s: &Source, at: &mut Bones, fixed: &[bool; H::COUNT]) -> Result<()> {
     let up = |mut i: usize| {
         let mut v = vec![i];
@@ -70,7 +66,6 @@ fn trunk(s: &Source, at: &mut Bones, fixed: &[bool; H::COUNT]) -> Result<()> {
     line.reverse();
     let c = line.iter().position(|i| *i == chest).context("the arms do not hang on the spine")?;
     ensure!(c > 0 && chest != head, "hips, chest and head must be three different bones");
-    // Die mittlere Wirbelsäule: das Gelenk, das der Höhe unseres eigenen am nächsten kommt
     let high = |i: usize| s.rest[i].1.distance(s.rest[hips].1);
     let whole = high(chest).max(1e-6);
     let spine = line[1..c].iter().copied().min_by(|a, b| {
@@ -100,7 +95,6 @@ fn trunk(s: &Source, at: &mut Bones, fixed: &[bool; H::COUNT]) -> Result<()> {
 mod tests {
     use super::*;
     use glam::{Quat, Vec3};
-    /// Kette aus Namen, `>` hängt an den vorigen, `(…)` verzweigt
     fn source(t: &[(&str, i32)]) -> Source {
         let at = |i: usize| (Quat::IDENTITY, Vec3::Y * i as f32);
         Source {

@@ -1,4 +1,3 @@
-//! Leitungen, die von Mast zu Mast durchhängen.
 use super::{
     Sheet,
     sweep::{Cut, cut, sweep},
@@ -6,7 +5,6 @@ use super::{
 use crate::{land::Land, line::Line};
 use glam::{Mat3, Vec2, Vec3};
 
-/// So viele Seiten hat ein Draht. Er ist nie dicker als ein paar Bildpunkte
 const SIDES: usize = 5;
 
 pub fn wires(land: &Land, l: &Line, out: &mut Vec<Sheet>) {
@@ -16,7 +14,6 @@ pub fn wires(land: &Land, l: &Line, out: &mut Vec<Sheet>) {
         if l.way.closed() {
             poles.extend(poles.first().copied());
         }
-        // Wo der Draht an einem Mast hängt
         let hook = |k: usize, at: [f32; 3]| {
             let (yaw, pitch) = (poles[k].yaw.to_radians(), poles[k].pitch.to_radians());
             poles[k].pos + Mat3::from_rotation_y(yaw) * Mat3::from_rotation_x(pitch) * (Vec3::from(at) * poles[k].scale)

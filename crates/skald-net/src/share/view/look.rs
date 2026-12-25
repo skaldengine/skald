@@ -1,21 +1,16 @@
-//! Was als Nächstes an der Reihe ist: Nahes vor Fernem, und was vor den Augen liegt vor dem, was hinter ihnen ist.
 use super::{
     super::{Birth, Shelf, Thing},
     Op, Seen, View,
 };
 use glam::Vec3;
 
-/// So oft genügen die Neuigkeiten, bis wieder alles angesehen wird, und so weit darf er dabei gehen, Meter
 const OFTEN: u32 = 10;
 const WALK: f32 = 2.0;
-/// Näher zählt auch, was hinter ihm ist: Er dreht sich schneller um, als etwas ankommt
 const CLOSE: f32 = 10.0;
 
-/// Woher und wohin ein Mitspieler blickt
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Eye {
     pub pos: Vec3,
-    /// `None`: unbekannt, dann zählt nur die Entfernung
     pub look: Option<Vec3>,
 }
 impl From<Vec3> for Eye {
@@ -24,19 +19,15 @@ impl From<Vec3> for Eye {
     }
 }
 impl Eye {
-    /// Wie sehr es auf etwas dort ankommt: 1 vor den Augen, ein Drittel im Rücken
     fn care(&self, at: Vec3, away: f32) -> f32 {
         let Some(look) = self.look.filter(|_| away > CLOSE) else { return 1.0 };
         let front = (at - self.pos).dot(look) / away;
-        // Bis etwa 65 Grad zur Seite ist es im Bild
         let k = ((front + 0.3) / 0.7).clamp(0.0, 1.0);
         0.33 + 0.67 * k * k * (3.0 - 2.0 * k)
     }
 }
 
 impl View {
-    /// Alles, was etwas Neues hat. Angesehen wird nur, was unterwegs ist und woran sich etwas tat, und ab und zu alles,
-    /// was der andere kennt oder was in seiner Nähe ist
     pub(super) fn choose(&mut self, shelf: &Shelf, eye: &Eye) {
         let eyes: Vec<(usize, Eye)> = [(self.seat, *eye)].into_iter().chain(self.beside.iter().copied()).collect();
         self.want.clear();
@@ -45,12 +36,10 @@ impl View {
         let known = self.active.len() + self.calm.len();
         let (news, end) = shelf.since(self.read);
         self.read = end;
-        // Was gleich zur Ruhe kommt, gilt schon als angesehen und darf nicht zwischen den alten Ruhenden verloren gehen
         let mut calm = std::mem::take(&mut self.calm);
         for id in std::mem::take(&mut self.active) {
             self.look(shelf, &eyes, id);
         }
-        // Bewegt sich in der ganzen Welt mehr, als er kennt, geht es über seine Nähe schneller
         let still = eyes.len() == self.from.len()
             && eyes.iter().zip(&self.from).all(|(e, from)| e.0 == from.0 && e.1.pos.distance(from.1) < WALK);
         let few = news.filter(|n| self.rest > 0 && n.len() < known * 2 + 500 && still);
@@ -61,7 +50,6 @@ impl View {
             ids.for_each(|id| self.look(shelf, &eyes, id));
             return;
         }
-        // Nicht alle Mitspieler beim selben Mal
         self.rest = OFTEN + self.seat as u32 % 8;
         self.from.clear();
         self.from.extend(eyes.iter().map(|e| (e.0, e.1.pos)));
@@ -72,12 +60,10 @@ impl View {
             eyes.iter().for_each(|e| shelf.near(e.1.pos, &mut |id| self.look(shelf, &eyes, id)));
         }
     }
-    /// `eyes`: alle, die durch diese Leitung sehen. Es genügt, wenn einer etwas sehen darf und nah genug ist
     fn look(&mut self, shelf: &Shelf, eyes: &[(usize, Eye)], id: u16) {
         let Some(s) = self.seen.get_mut(id as usize).filter(|s| s.round != self.round) else { return };
         s.round = self.round;
         let t = shelf.things.get(id as usize).and_then(Option::as_ref);
-        // Dieselbe Nummer, aber ein anderes Ding: Das alte muss erst weg
         let same = t.filter(|t| s.born == 0 || s.born == t.born);
         let whole = self.whole;
         let known = s.known;
@@ -87,7 +73,6 @@ impl View {
             t.who >> seat & 1 == 1 && near
         };
         let here = same.is_some_and(|t| eyes.iter().any(|e| sees(t, e)));
-        // Wer das Spiel weiterführen soll, muss alles wissen
         let veiled = same
             .is_some_and(|t| t.veiled != 0 && !whole && !eyes.iter().any(|e| sees(t, e) && t.veiled >> e.0 & 1 == 0));
         let (op, weight) = match same.filter(|_| here) {
@@ -102,7 +87,6 @@ impl View {
             None => (Op::Gone, 2.0),
             Some(t) => {
                 if s.leaving {
-                    // Kommt zurück, bevor sein Gehen bestätigt ist: ganz neu
                     (s.base, s.sent, s.leaving) = (0, 0, false);
                 }
                 s.born = t.born;
@@ -133,7 +117,6 @@ impl View {
         self.want.push((s.urge, id, op));
     }
 }
-/// Nahes, Sichtbares und Eigenes zuerst
 fn weight(shelf: &Shelf, t: &Thing, eye: &Eye, seat: usize) -> f32 {
     let away = t.pos.distance(eye.pos);
     let near =
@@ -146,7 +129,6 @@ fn weight(shelf: &Shelf, t: &Thing, eye: &Eye, seat: usize) -> f32 {
 mod tests {
     use super::super::super::{Kind, Mirror, Plan, Value};
     use super::*;
-    /// 63 Figuren im Kreis, und der Platz reicht nur für wenige
     #[test]
     fn what_lies_ahead_comes_more_often() {
         let mut p = Plan::new("body");
@@ -173,10 +155,8 @@ mod tests {
                 got[k] += (v.seen[*id as usize].sent == s.now) as u32;
             }
         }
-        // Hinten steht der 31., und auch er kommt noch dran
         assert!(got[0] > got[31] * 2 && got[31] > 5, "{got:?}");
     }
-    /// Was stillsteht, kostet nichts, und was sich dann doch rührt oder verschwindet, kommt gleich
     #[test]
     fn calm_things_wait_for_news() {
         let mut p = Plan::new("lamp");
@@ -202,17 +182,14 @@ mod tests {
         assert_eq!(go(&mut s, 0.5).1, 1);
         s.remove(ids[9]);
         assert_eq!(go(&mut s, 0.5).1, 1);
-        // Weit weg: Alle übrigen verschwinden für ihn
         assert_eq!(go(&mut s, 200.0).1, 39);
     }
-    /// Zwei vor einem Bildschirm, jeder an einem anderen Ende der Welt
     #[test]
     fn two_people_see_through_one_line() {
         let mut p = Plan::new("lamp");
         p.range = 20.0;
         let mut s = Shelf::new(vec![p], 60.0);
         let ids: Vec<u16> = (0..3).map(|k| s.add(0, Birth::Scene(k)).unwrap()).collect();
-        // Das dritte sieht nur, wer auf dem fünften Platz sitzt
         for (k, id) in ids.iter().enumerate() {
             s.place(*id, Vec3::X * [0.0, 500.0, 500.0][k], if k == 2 { 1 << 5 } else { u64::MAX }, None);
         }
@@ -228,10 +205,8 @@ mod tests {
         assert_eq!(go(vec![(3, far)]), 1);
         assert_eq!(go(vec![(5, far)]), 1);
         assert_eq!(go(vec![(5, far)]), 0);
-        // Er steht auf: Was nur er sah, geht
         assert_eq!(go(vec![]), 2);
     }
-    /// Hinter einer Wand: Er weiß, dass es den Gegner gibt und wie viele er besiegt hat, aber nicht, wo er ist
     #[test]
     fn nobody_learns_where_a_veiled_thing_is() {
         let mut p = Plan::new("body");
@@ -267,12 +242,10 @@ mod tests {
         };
         (0..30).for_each(|k| _ = go(&mut s, &mut m, k as f32, 3.0));
         assert_eq!(know(&m), (true, Value::Vector(Vec3::ZERO), Value::Number(3.0)));
-        // Solange sich an dem, was er wissen darf, nichts tut, kommt auch nichts
         let still = go(&mut s, &mut m, 40.0, 3.0);
         assert!(go(&mut s, &mut m, 90.0, 3.0) <= still && still < 12, "{still}");
         (0..20).for_each(|_| _ = go(&mut s, &mut m, 50.0, 4.0));
         assert_eq!(know(&m).2, Value::Number(4.0));
-        // Er tritt hervor, und dann ist er wieder weg: Bekannt bleibt, wo er zuletzt zu sehen war
         s.veil(id, 0);
         (0..20).for_each(|_| _ = go(&mut s, &mut m, 60.0, 4.0));
         assert_eq!(know(&m), (false, Value::Vector(Vec3::X * 60.0), Value::Number(4.0)));

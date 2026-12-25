@@ -1,6 +1,3 @@
-//! Ein Netz, das mitwandert (`[nav] around`): Kacheln gibt es nur um Kameras, Mitspieler und Figuren. Neue entstehen
-//! nebenher, die nächsten zuerst, und was alle hinter sich lassen, geht wieder. Alles hängt nur davon ab, wer in
-//! welcher Kachel ist, nie von der Uhr.
 use super::{Nav, far::Trek, tend::CALM};
 use crate::world::{CHAR, World};
 use glam::Vec3;
@@ -8,44 +5,31 @@ use skald_nav::{DEEP, Filter, Raster, Spot};
 
 type Place = (i32, i32);
 
-/// So weit reicht es um Figuren, denen niemand zusieht
 const OWN: f32 = 40.0;
-/// So viele Kacheln weiter weg darf eine bleiben, die es schon gibt: Wer am Rand hin und her geht, baut nichts doppelt
 const SLACK: f32 = 2.0;
-/// Mehr Kacheln gibt es nie. Wer weit weg von allen Zuschauern ist, geht dann leer aus
 const MOST: usize = 2048;
-/// Alle so vielen Bilder wird nachgesehen
 const EACH: u32 = 8;
-/// So weit um jeden Zuschauer muss nach einem Sprung der Kamera gleich alles da sein
 const SOON: f32 = 48.0;
-/// Das letzte Stück vor dem Rand gehört noch keinem Weg, dahinter geht es ja weiter
 pub(super) const STEP: f32 = 6.0;
-/// So viel näher muss ein Zwischenziel am Ziel liegen
 pub(super) const GAIN: f32 = 4.0;
 
 pub(super) struct Roam {
     around: f32,
-    /// Kacheln, um die das Netz liegt, und wie weit, in Kacheln
     hubs: Vec<(Place, f32)>,
-    /// Was es gibt oder geben soll, geordnet
     pub list: Vec<Place>,
-    /// Bilder seit dem Beginn
     age: u32,
 }
 fn place(r: &Raster, p: Vec3) -> Place {
     (r.tile(p.x), r.tile(p.z))
 }
-/// Kacheln, in denen Figuren sind, geordnet
 fn figures(w: &World, r: &Raster) -> Vec<Place> {
     let mut all: Vec<Place> = w.entities.of(CHAR).filter(|e| e.visible).map(|e| place(r, e.pos)).collect();
     sort(&mut all);
     all
 }
-/// Kacheln zwischen zwei Mitten
 fn apart(a: Place, b: Place) -> f32 {
     ((a.0 - b.0) as f32).hypot((a.1 - b.1) as f32)
 }
-/// Alle Kacheln um diese herum, geordnet. Gibt es zu viele, zählen die ersten
 fn window(hubs: &[(Place, f32)], most: usize) -> Vec<Place> {
     let mut out: Vec<Place> = vec![];
     let mut full = 0;
@@ -75,15 +59,12 @@ impl Roam {
     pub fn has(&self, t: &Place) -> bool {
         self.list.binary_search(t).is_ok()
     }
-    /// Nach einem Sprung der Kamera: Wie weit um sie muss alles gleich da sein? Zu Beginn überall
     pub fn soon(&self) -> f32 {
         if self.age == 0 { f32::MAX } else { SOON }
     }
-    /// Wer jetzt wo ist. Figuren im Umkreis eines Zuschauers bringen nichts Neues und fehlen
     fn hubs(&self, w: &World, r: &Raster) -> Vec<(Place, f32)> {
         let (wide, own) = (self.around / r.size() + 0.5, self.around.min(OWN) / r.size() + 0.5);
         let mut more = figures(w, r);
-        // Rechnen alle alles, darf nichts davon abhängen, wohin einer schaut
         if w.others.everywhere {
             return more.into_iter().map(|t| (t, wide)).collect();
         }
@@ -94,7 +75,6 @@ impl Roam {
         more.sort_by(|a, b| far(a).total_cmp(&far(b)).then(a.cmp(b)));
         eyes.into_iter().map(|t| (t, wide)).chain(more.into_iter().map(|t| (t, own))).collect()
     }
-    /// Nachsehen, wo alle sind. Rückgabe: was dazukommt und was geht
     fn look(&mut self, w: &World, r: &Raster) -> Option<(Vec<Place>, Vec<Place>)> {
         let hubs = self.hubs(w, r);
         if hubs == self.hubs {
@@ -115,14 +95,11 @@ impl Roam {
     }
 }
 impl Nav {
-    /// Wandert das Netz mit, statt auf einer festen Fläche zu liegen?
     pub fn travels(&self) -> bool {
         self.roam.is_some()
     }
-    /// Einmal je Bild: Kacheln bestellen und wegräumen
     pub(super) fn travel(&mut self, w: &World, now: bool) {
         let Some(r) = &mut self.roam else { return };
-        // Eine Runde, die zurückspult, behält ihr Netz, sonst hätte jeder ein anderes
         if w.base.is_some() {
             return;
         }
@@ -131,7 +108,6 @@ impl Nav {
             return;
         }
         let Some((come, go)) = r.look(w, &self.nets[0].mesh.raster) else { return };
-        // Für sie muss sich nichts beruhigen
         self.dirty.extend(come.into_iter().map(|t| (t, CALM)));
         if go.is_empty() {
             return;
@@ -144,18 +120,13 @@ impl Nav {
         self.nets.iter_mut().for_each(|n| n.mesh.lose(&go));
         self.covers.forget(&go);
     }
-    /// Gibt es an dieser Stelle nur deshalb kein Netz, weil gerade niemand in der Nähe ist?
     pub fn unknown(&self, p: Vec3) -> bool {
         let m = &self.nets[0].mesh;
         self.travels() && m.slot(place(&m.raster, p)).is_none()
     }
-    /// Fehlen noch Kacheln, die schon bestellt sind?
     pub(super) fn grows(&self) -> bool {
         self.roam.as_ref().is_some_and(|r| self.nets[0].mesh.count() < r.list.len())
     }
-    /// Das Ziel liegt, wo noch kein Netz ist: die fernste Stelle auf dem Weg dorthin, zu der man schon kommt. Von dort
-    /// geht es weiter, denn das Netz wandert mit. In einer Landschaft kennt `trek` den Weg, sonst zählt die Richtung.
-    /// `half`: So oft halb so weit, weil es zu einer ferneren nicht ging
     pub(super) fn toward(
         &self,
         w: &World,
@@ -191,7 +162,6 @@ impl Nav {
             let s = good(from.at + glam::Quat::from_rotation_y(turn.to_radians()) * dir * (k as f32 * STEP))?;
             ((goal - s.at).with_y(0.0).length() < far - GAIN).then_some(s)
         };
-        // Geradeaus am weitesten, sonst schräg daran vorbei
         (1..=steps).rev().find_map(|k| [0.0, 25.0, -25.0, 50.0, -50.0].into_iter().find_map(|t| nearer(k, t)))
     }
 }

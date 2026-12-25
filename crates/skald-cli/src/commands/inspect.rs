@@ -1,4 +1,3 @@
-//! `inspect`: Fehler suchen, die man im Bild leicht übersieht. Jeder Befund nennt Ding, Zahl, Grenze und Abhilfe.
 use super::{
     Command,
     args::{Args, Kind::*, may},
@@ -62,7 +61,6 @@ fn inspect(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
     let feet = a.num("seconds").filter(|t| *t > 0.0).map(|t| watch(s, t, a.floats("move")?)).transpose()?;
     let scan = Scan::new(&mut s.e, &eye, 32)?;
     let flat = s.e.game.world.borrow().is_flat();
-    // In 2D ist jedes Bild desselben Moments gleich, da rauscht nichts
     let calm = if flat { None } else { Some(noise::frames(&mut s.e, &eye)?) };
     let (mut all, checked) = if flat { plane2(&s.e, &scan, a)? } else { search(d, &s.e, &scan, a)? };
     if let Some(calm) = calm {
@@ -104,9 +102,7 @@ fn inspect(d: &mut Dev, s: &mut Session, a: &Args) -> Result<Value> {
     }
     Ok(out)
 }
-/// Alles, was Welt und Bild ohne weitere Aufnahmen hergeben. Dazu, wie viel geprüft wurde
 fn search(d: &mut Dev, e: &Engine, scan: &Scan, a: &Args) -> Result<(Vec<Finding>, Value)> {
-    /// So weit läuft der Held die Umgebung ab
     const WALK: f32 = 60.0;
     let w = e.game.world.borrow();
     let far = a.num("radius").unwrap_or(60.0);
@@ -118,20 +114,17 @@ fn search(d: &mut Dev, e: &Engine, scan: &Scan, a: &Args) -> Result<(Vec<Finding
     all.extend(stand::figures(&g));
     all.extend(cross::doubled(&g));
     all.extend(cross::overlaps(&g));
-    // Doppelte Dinge haben jede Fläche gemeinsam, das ist kein zweiter Fehler
     let twins: Vec<u32> = all.iter().filter(|f| f.kind == "doubled").map(|f| f.thing).collect();
     all.extend(plane::z_fighting(&g).into_iter().filter(|f| !twins.contains(&f.thing)));
     let mut area = Value::Null;
     if let Some((h, c)) = hero.and_then(|h| Some((h, h.char.as_ref()?))) {
         let walk = Walk::new(&w, Walker::of(h.id, c, h.scale.x), h.pos, WALK);
         all.extend(reach::unreachable(&g, &walk, h.id, &a.list("reach"))?);
-        // Weiter weg als `far` fehlen die Oberflächen
         if h.pos.distance(scan.seen.cam) + WALK * 0.5 < far {
             all.extend(floor::floor(&g, &walk, WALK * 0.5));
         }
         area = walk.area().round().into();
     }
-    // Was im Bild ist, ist nicht vergraben: Ein Loch in der Hülle darüber hat den Strahl getäuscht
     all.retain(|f| f.kind != "buried" || !scan.things.contains_key(&f.thing));
     all.extend(light::light(&g, scan, hero));
     all.extend(void::holes(&g, scan, &d.mats));
@@ -146,7 +139,6 @@ fn name_by_path(w: &World, all: &mut [Finding]) {
         }
     }
 }
-/// Dasselbe für eine 2D-Szene
 fn plane2(e: &Engine, scan: &Scan, a: &Args) -> Result<(Vec<Finding>, Value)> {
     let w = e.game.world.borrow();
     let space = Space::empty();
@@ -163,7 +155,6 @@ fn plane2(e: &Engine, scan: &Scan, a: &Args) -> Result<(Vec<Finding>, Value)> {
     let maps = w.flat.as_ref().map_or(0, |f| f.stage.maps.len());
     Ok((all, json!({"things": w.entities.len(), "maps": maps, "visible": scan.things.len(), "hero": hero})))
 }
-/// Das Spiel laufen lassen, die Füße beobachten, dann zurück
 fn watch(s: &mut Session, seconds: f32, stick: Option<[f32; 2]>) -> Result<Feet> {
     let start = s.e.game.replay.frames.len();
     let evals = s.e.game.replay.evals.clone();
@@ -180,12 +171,10 @@ fn watch(s: &mut Session, seconds: f32, stick: Option<[f32; 2]>) -> Result<Feet>
     s.e.game.replay.evals = evals;
     let g = s.e.game.resimulate(&s.e.a, start, Duration::from_secs(60))?;
     s.e.replace(g)?;
-    // Wer sich in dieser Zeit bewegt hat, darf auch gerade stillstehen
     moving.extend(s.e.in_motion());
     s.e.moving = (s.e.game.world.borrow().time, moving);
     Ok(feet)
 }
-/// Gleiche Befunde an Dingen desselben Modells stehen in einer Zeile: der schlimmste und wie viele es sind
 fn together(e: &Engine, all: Vec<Finding>) -> Vec<(Finding, usize)> {
     let w = e.game.world.borrow();
     let mut out: Vec<(Finding, usize)> = vec![];
@@ -196,7 +185,6 @@ fn together(e: &Engine, all: Vec<Finding>) -> Vec<(Finding, usize)> {
             out.push((f, 1));
             continue;
         };
-        // Vergrabenes ist überall dasselbe, da genügt eine Zeile für alles
         let m = if f.kind == "buried" { String::new() } else { m };
         match at.entry((f.kind, m)) {
             std::collections::btree_map::Entry::Occupied(k) => {
@@ -222,7 +210,6 @@ fn row(f: &Finding, n: usize, w: &World, lines: &Lines) -> Value {
     }
     j
 }
-/// Ansicht, die ein Ding ins Bild setzt
 fn close(e: &Engine, f: &Finding) -> Option<Eye> {
     if f.thing != 0 {
         return frame(e, &f.id, 2.2).ok();

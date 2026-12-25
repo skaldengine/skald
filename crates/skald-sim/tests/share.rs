@@ -1,4 +1,3 @@
-//! Eine Simulation, die woanders gerechnet wird: Der Gast sieht dasselbe, auch über eine enge Leitung.
 use glam::Vec2;
 use skald_sim::{
     Flat, Sim, SimDesc,
@@ -13,7 +12,6 @@ fn sim(text: &str, seed: u64) -> Sim {
 fn hamlet(seed: u64) -> Sim {
     sim(&std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/tests/hamlet.toml")).unwrap(), seed)
 }
-/// `n` Pakete lang rechnet der eine, und der andere sieht zu. Gibt zurück, wie viele Bytes das waren
 fn follow(a: &mut Sim, h: &mut Host, b: &mut Sim, g: &mut Guest, n: usize, bytes: usize) -> usize {
     let mut sent = 0;
     for _ in 0..n {
@@ -45,7 +43,6 @@ fn a_guest_sees_the_same_town() {
     let later = follow(&mut a, &mut h, &mut b, &mut g, 400, 8000);
     println!("{first} bytes in the first 40 messages, then {} each", later / 400);
     assert_eq!((a.stage.seed, a.series.names().count()), (b.stage.seed, b.series.names().count()));
-    // Angehalten kommt auch das Letzte noch an
     a.clock.paused = true;
     follow(&mut a, &mut h, &mut b, &mut g, 80, 200_000);
     assert_eq!((a.clock.tick, b.clock.paused), (b.clock.tick, true));
@@ -56,7 +53,6 @@ fn a_guest_sees_the_same_town() {
     assert_eq!((&t.zones, &t.residents, &t.staff, &t.inside), (&o.zones, &o.residents, &o.staff, &o.inside));
     assert_eq!(t.roads.live().count(), o.roads.live().count());
     assert!((t.books.money - o.books.money).abs() < 0.01);
-    // Der Server geht: Hier läuft die Stadt weiter
     let people = b.stage.tables[PEOPLE].count();
     g.take_over(&mut b);
     b.clock.paused = false;
@@ -98,11 +94,9 @@ fn who_missed_the_start_asks_again() {
     h.forget(0);
     h.look(&a);
     assert_eq!(g.hear(&mut b, &h.pack(&a, to).unwrap()).unwrap(), Heard::Anew);
-    // Was nicht geht, sagt der Server
     let w = Wish::Build { kind: "castle".into(), at: [0.0, 0.0], yaw: 0.0 };
     let why = a.grant(&w).unwrap_err().to_string();
     assert!(why.contains("castle"), "{why}");
-    // Und zwar, bevor ein Skript danach gefragt wird
     assert_eq!(a.knows(&w).unwrap_err().to_string(), why);
     assert!(a.knows(&Wish::DemolishRoad { at: [f32::INFINITY, 0.0] }).is_err() && a.knows(&Wish::Undo).is_ok());
     h.refuse(0, w.what(), why.clone());
