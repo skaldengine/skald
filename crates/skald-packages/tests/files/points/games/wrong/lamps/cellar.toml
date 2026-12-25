@@ -1,0 +1,9 @@
+powr = 3
+power = 400
+mood = "hot"
+
+[flicker]
+speed = "fast"
+
+[[step]]
+power = 3

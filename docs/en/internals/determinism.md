@@ -1,0 +1,39 @@
+# The same result everywhere
+
+Rewinding, rollback, replays and simulations on several computers only work when the same input gives the same bits. These are the places where that was lost once.
+
+## What to avoid
+
+| Source of difference | What the engine does | Where |
+|---|---|---|
+| `sin` and relatives: the C library of Windows computes them differently on newer processors (FMA3) than on old ones | `_set_FMA3_enable(0)`, as soon as a game uses rollback | `crates/skald-core/src/net/roll/mod.rs` |
+| The order in which a search tree returns things | Results are sorted by their number | `crates/skald-core/src/phys/capsule.rs`, `phys/wall.rs` |
+| Which thread reports a contact first | Contacts are sorted after the step | `crates/skald-core/src/phys/hits.rs` |
+| Rapier keeps the order of its joints as long as it works, so it depends on the past | The order is made anew in every step | `crates/skald-core/src/phys/keep.rs` |
+| A Luau table does not count its fields in the same order everywhere | Fields are sorted before they are used | `crates/skald-core/src/script/sim.rs` |
+| Cameras: they stand somewhere else on every computer | In a shared round nothing counts as distant, and daylight for guards does not depend on the camera | `crates/skald-core/src/world/keep.rs`, `weather/day.rs`, `cars/streets/watch.rs` |
+| Tiles of the navigation mesh that are finished at different times | What it still waits for and works on is part of the saved state | `crates/skald-core/src/ai/keep.rs` |
+| Random numbers with a state | A number from seed, step, purpose and row. All cores may roll at once | `crates/skald-sim` |
+| Things without a model on a server | They exist anyway, or everything after them has other numbers | `crates/skald-core/src/world/zone/face.rs` |
+
+The number of cores must never change a result. For physics the test `threads` in the physics tests of `skald-core` proves it, for the simulation the checksums do. Whether several cores are worth it may depend on the clock, the outcome may not.
+
+`crates/skald-core/src/net/roll/facts.rs` compares checksums between players and names what differs first. Begin there when a game drifts apart.
+
+## Orders that matter
+
+- **Water in block worlds, sand and grass** are always computed in the same order, or a recording ends differently. `crates/skald-blocks/src/play/flow.rs`
+- **Traffic decides from the state before the step**, so the order of the cars does not matter. `crates/skald-drive/src/street/flow.rs`
+- **Droplets of erosion run on all cores**, but only those at once that cannot touch each other. `crates/skald-land/src/shape/drops.rs`
+- **What is counted every hour in a simulation stays valid until the next full hour after loading.** Otherwise a loaded game goes another way. `crates/skald-sim`
+- **Commands are the only way into a simulation.** Steps and commands in the same order give the same result everywhere. `crates/skald-sim`
+- **A road that a layer of the land asks for** needs the finished ground, and the ground needs the road. The road is searched on the ground without these layers, after that it is fixed. `crates/skald-land/src/land/scout.rs`
+- **The order of things that plants grow on is part of the random numbers.** The editor keeps it when it splits a scene. `crates/skald-edit/src/project/divide.rs`
+- **Triangulation works on whole numbers**, so that a rounding error never decides. `crates/skald-nav/src/build/triangles.rs`
+
+## Rewinding
+
+- A game that is rewound a few steps has to be the same in every frame, not only at the end.
+- A script gets the same answers in every pass. What the card answers in this one does not count. `crates/skald-cli/src/upscale/tape.rs`
+- Values for the display of the menu are no part of the game, they differ when it is played again.
+- After an error in a script the step did not reach the saving. It is due anyway. `crates/skald-core/src/script/net/lasting.rs`

@@ -58,7 +58,9 @@ jobs:
             ~/.cargo/registry/cache
             target
           key: tests-Linux-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
-          restore-keys: tests-Linux-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-
+          restore-keys: |
+            tests-Linux-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-
+            tests-Linux-${{ steps.tools.outputs.rust }}-
       - run: python3 scripts/ci/stamp.py restore
       - run: cargo build --locked --profile fast --workspace --bins
       - run: target/fast/skald doctor

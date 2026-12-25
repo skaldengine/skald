@@ -18,6 +18,7 @@ pub use guest::{Guest, Phase};
 pub use host::{Host, News, Rules};
 pub use pass::{Pass, stamp};
 pub(crate) use seat::Gate;
+pub use seat::home;
 pub use wish::Wish;
 
 use crate::secret::Key;

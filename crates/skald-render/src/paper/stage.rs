@@ -1,0 +1,108 @@
+use super::{gpu, list, shaders, shapes::ball, state::state};
+use crate::{GlassDesc, GroomDesc, Instance, LayerDesc, MaterialDesc, Renderer, SkinDesc, View, view::Camera};
+use anyhow::Result;
+use glam::{Mat4, Quat, Vec3};
+use std::sync::{Mutex, MutexGuard, PoisonError};
+
+const SIZE: [u32; 2] = [640, 360];
+const STEP: f32 = 1.0 / 60.0;
+
+pub(super) struct Stage {
+    pub r: Renderer,
+    pub views: Vec<View>,
+    pub parts: Vec<[f32; 4]>,
+    pub out: [u32; 2],
+    _turn: MutexGuard<'static, ()>,
+}
+
+fn paint(tint: [f32; 3], rough: f32) -> MaterialDesc {
+    MaterialDesc {
+        a: LayerDesc { set: String::new(), tint, rough, metal: 0.0, ..Default::default() },
+        ..Default::default()
+    }
+}
+fn materials() -> Vec<(String, MaterialDesc)> {
+    let stone = paint([0.5, 0.5, 0.45], 0.8);
+    let all = [
+        ("ground", paint([0.3, 0.4, 0.2], 1.0)),
+        ("ember", MaterialDesc { emissive: [4.0, 1.0, 0.2], ..stone.clone() }),
+        ("glass", MaterialDesc { glass: Some(GlassDesc::default()), ..Default::default() }),
+        ("stain", MaterialDesc { decal: Some(Default::default()), ..stone.clone() }),
+        ("skin", MaterialDesc { special: "skin".into(), skin: Some(SkinDesc::default()), sss: 0.5, ..stone.clone() }),
+        ("fur", MaterialDesc { groom: Some(GroomDesc::default()), ..stone.clone() }),
+        ("stone", stone),
+    ];
+    all.map(|(n, d)| (n.to_string(), d)).into()
+}
+
+impl Stage {
+    pub fn new() -> Result<Self> {
+        static TURN: Mutex<()> = Mutex::new(());
+        let turn = TURN.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut r = Renderer::new(&gpu()?, shaders()?)?;
+        r.res.set_materials(&materials())?;
+        let mut s = Self { r, views: vec![View::default()], parts: vec![], out: SIZE, _turn: turn };
+        s.look(0, Vec3::new(0.0, 2.0, 7.0));
+        Ok(s)
+    }
+    pub fn look(&mut self, view: usize, pos: Vec3) {
+        self.views[view].cam = Camera { pos, target: Vec3::Y, ..Default::default() };
+        self.views[view].fade = 1.0;
+    }
+    pub fn view(&mut self) -> &mut View {
+        &mut self.views[0]
+    }
+    pub fn put(&mut self, material: &str, at: Vec3, size: Vec3) -> Result<()> {
+        let mesh = match self.r.res.mesh_ids.get(material) {
+            Some(m) => *m,
+            None => self.r.res.mesh(material, ball(material, false)?)?,
+        };
+        let new = Instance::new(mesh, Mat4::from_scale_rotation_translation(size, Quat::IDENTITY, at));
+        self.add(new);
+        Ok(())
+    }
+    pub fn figure(&mut self, material: &str, at: Vec3) -> Result<()> {
+        let mesh = self.r.res.mesh(material, ball(material, true)?)?;
+        let skinned = Some(self.r.res.add_skinned(mesh, 1)?);
+        let new = Instance { skinned, origin: Some((at, 2.0)), ..Instance::new(mesh, Mat4::from_translation(at)) };
+        self.add(new);
+        Ok(())
+    }
+    fn add(&mut self, mut new: Instance) {
+        for v in &mut self.views {
+            new.id = v.instances.len() as u32 + 1;
+            v.instances.push(new.clone());
+        }
+    }
+    pub fn plain() -> Result<Self> {
+        let mut s = Self::new()?;
+        s.scenery()?;
+        Ok(s)
+    }
+    pub fn scenery(&mut self) -> Result<()> {
+        self.put("ground", Vec3::NEG_Y * 0.1, Vec3::new(30.0, 0.1, 30.0))?;
+        self.put("stone", Vec3::new(-2.0, 1.0, 0.0), Vec3::ONE)?;
+        self.put("ember", Vec3::new(2.0, 0.5, -1.0), Vec3::splat(0.5))
+    }
+    pub fn frames(&mut self, count: usize) -> Result<()> {
+        for _ in 0..count {
+            for v in &mut self.views {
+                (v.time, v.dt) = (v.time + STEP, STEP);
+            }
+            if self.parts.is_empty() {
+                self.r.render(&self.views[0], self.out, None)?;
+            } else {
+                self.r.render_split(&mut self.views, &self.parts, self.out, None, None)?;
+            }
+        }
+        Ok(())
+    }
+    pub fn check(mut self, name: &str, show: &[usize]) -> Result<()> {
+        let count = state().frames.len();
+        self.frames(2)?;
+        let mut all = std::mem::take(&mut state().frames);
+        all.truncate(count);
+        drop(self);
+        list::check(name, &all, show)
+    }
+}

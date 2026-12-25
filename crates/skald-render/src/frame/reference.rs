@@ -1,5 +1,5 @@
 //! Das Vorbild für Vergleiche: rohes Licht über viele Bilder gemittelt statt entrauscht, siehe `Quality::reference`.
-use super::{Ctx, pipes::ids};
+use super::{Ctx, RayImages, pipes::ids};
 use anyhow::Result;
 use skald_gpu::{Cmd, Gpu, Image, ImageDesc, Pipe, Pipelines, vk};
 
@@ -28,12 +28,12 @@ impl Reference {
         Ok(())
     }
     /// Legt das Mittel dorthin, wo sonst das Entrauschte liegt. `false`: ausgeschaltet
-    pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx) -> bool {
+    pub fn record(&mut self, cmd: &mut Cmd, x: &Ctx, g: &RayImages) -> bool {
         let Some(sum) = &self.sum else { return false };
-        let (t, out) = (x.t, &x.t.work[1]);
+        let (t, out) = (x.t, &g.work[1]);
         cmd.scope("denoise", |cmd| {
-            cmd.sampled(&t.noisy.each_ref()).storage(&sum.each_ref()).storage(&out.each_ref()).barrier();
-            let mut q: Vec<u32> = t.noisy.iter().map(|i| i.tex).collect();
+            cmd.sampled(&g.noisy.each_ref()).storage(&sum.each_ref()).storage(&out.each_ref()).barrier();
+            let mut q: Vec<u32> = g.noisy.iter().map(|i| i.tex).collect();
             q.extend(sum.iter().chain(out).map(|i| i.rw[0]));
             q.push(self.n);
             cmd.dispatch_px(x.pl.get(self.pipe), &ids(x.f, &q), t.res[0], t.res[1]);

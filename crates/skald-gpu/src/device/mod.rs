@@ -123,8 +123,16 @@ impl Gpu {
         validation: bool,
         guests: &mut Guests,
     ) -> Result<Arc<Self>> {
+        Self::on(instance::load()?, display, validation, guests)
+    }
+    pub fn on(
+        entry: ash::Entry,
+        display: Option<raw_window_handle::RawDisplayHandle>,
+        validation: bool,
+        guests: &mut Guests,
+    ) -> Result<Arc<Self>> {
         let more: Vec<_> = guests.iter_mut().flat_map(|g| g.instance()).collect();
-        let (entry, instance, messages) = instance::open(display, validation, &more)?;
+        let (entry, instance, messages) = instance::open(entry, display, validation, &more)?;
         let card = Card::best(&instance)?;
         let extras = Extras::find(&instance, &card);
         let dev = features::device(&instance, &card, &extras, display.is_some(), guests)?;

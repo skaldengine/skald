@@ -124,7 +124,7 @@ impl Renderer {
             }
             p.t.take().into_iter().for_each(|t| t.free(&self.gpu));
             // Bis sie wieder gebraucht wird, brennen andere Feuer
-            p.passes.indirect.rest(&self.gpu);
+            p.passes.rays.iter_mut().for_each(|r| r.indirect.rest(&self.gpu));
             (p.reset_next, p.trail_fresh) = (1, true);
         }
     }
