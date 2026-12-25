@@ -56,14 +56,6 @@ jobs:
           python3 scripts/ci/step.py Compile -- cargo test --no-run --locked --profile fast $PACKAGES
         env:
           PACKAGES: ${{ steps.affected.outputs.packages }}
-      - run: python3 scripts/ci/stamp.py save
-      - uses: actions/cache/save@v6
-        with:
-          path: |
-            ~/.cargo/registry/index
-            ~/.cargo/registry/cache
-            target
-          key: tests-Linux-${{ steps.tools.outputs.rust }}-${{ hashFiles('Cargo.lock') }}-${{ github.sha }}
       - name: Tests
         if: steps.affected.outputs.crates != ''
         run: |
