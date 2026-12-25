@@ -1,4 +1,5 @@
 #pragma once
+#include "scene_ref.slang"
 
 struct Patch {
     float3 pos;
@@ -17,7 +18,7 @@ struct Light {
     float2 size;
     uint kind;
     uint tex;
-    Patch* patches;
+    Ref<Patch> patches;
     uint patches_n;
     uint flags;
     float gap;
@@ -47,14 +48,14 @@ struct Entry {
 };
 struct Lamps {
     float4 level[4];
-    uint* cells;
-    Entry* entries;
-    uint* shown;
+    Ref<uint> cells;
+    Ref<Entry> entries;
+    Ref<uint> shown;
     uint slots;
     uint count;
     uint shown_n;
     uint channels;
     uint first;
     uint pad;
-    float4* balls;
+    Ref<float4> balls;
 };

@@ -1,5 +1,6 @@
 #pragma once
 #include "common.slang"
+#include "geometry_triangle.slang"
 
 static bool RICH = false;
 static bool STUCK = true;
@@ -11,21 +12,6 @@ void spare(Frame* f) {
     SPARE_SIDE = saves(f, T_MATERIALS_SIDE);
     SPARE_DRY = saves(f, T_MATERIALS_DRY);
 }
-struct VOut {
-    float2 pixel;
-    float3 world, dwx, dwy;
-    float3 place;
-    float3 local, dlx, dly;
-    float2 uv, dux, duy;
-    float3 geo, normal;
-    float4 tangent;
-    float4 color;
-    float bend;
-    float3 shift;
-    float3 rest, rest_t;
-    uint2 ids;
-};
-
 struct Surf {
     float3 base;
     float height;
