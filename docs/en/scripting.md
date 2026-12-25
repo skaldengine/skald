@@ -131,7 +131,7 @@ The modules below add `damage`, `dodged`, `stagger`, `death`, `clip:<marker>`, `
 ```lua
 -- scripts/start.luau
 local off = on("step", function(e)
-    if e.who.name == "hero" then fx:burst{ kind = "staub", pos = e.pos, count = 4 } end
+    if e.who.name == "hero" then fx:burst{ kind = "dust", pos = e.pos, count = 4 } end
 end)
 on("lever", function(e) print("lever", e.on) end)   -- an event of your own
 emit("lever", { on = true })
@@ -355,7 +355,7 @@ Read only:
 | `e:wiper(pane, { reach = {0.1, 0.56}, swing = {0, 105} })` | This entity wipes the [rain](transparency.md#rain-on-glass) off a pane from now on, `e:wiper()` ends it |
 | `e:light{ kind, power, … }` | Change some keys of its [lamp](lights.md), or give it one. Returns all keys. `e:light(false)` removes it. |
 
-`where` is a bone name, `"weapon"` (becomes the character's weapon), `"hand"` (right), `"hand_links"` (left), or nil for the entity's origin.
+`where` is a bone name, `"weapon"` (becomes the character's weapon), `"hand"` (right), `"hand_left"` (left), or nil for the entity's origin.
 
 A fixed collider follows its entity when a script moves, turns or scales it. Rays and characters notice from the next frame on. It [carries characters](scene-format.md#what-characters-walk-on) that stand on it and pushes others aside. The position of a loose body belongs to the physics, so move one with `e:push`. A thing without a body that should stop at walls, glide along them and climb steps, such as a drone or a player of your own, moves with [`e:slide`](physics.md#moving-things-by-hand).
 
@@ -574,8 +574,8 @@ The screen is always 1080 units high and `ui.width` wide, whatever the resolutio
 ## `fx`
 
 ```lua
-fx:burst{ kind = "funke", pos = p, count = 40, vel = UP * 3, spread = 4, size = 0.01, life = 0.6, gravity = 9 }
-local id = fx:emitter({ kind = "glut", rate = 20 }, torch)
+fx:burst{ kind = "sparks", pos = p, count = 40, vel = UP * 3, spread = 4, size = 0.01, life = 0.6, gravity = 9 }
+local id = fx:emitter({ kind = "cinders", rate = 20 }, torch)
 fx:play("stone_hit", { pos = p })
 fx:stamp{ pos = p, dir = d, len = 0.5, width = 0.1, depth = 0.1, pack = 1 }
 ```
@@ -598,7 +598,7 @@ fx:stamp{ pos = p, dir = d, len = 0.5, width = 0.1, depth = 0.1, pack = 1 }
 
 | Particle key | Default | |
 |---|---|---|
-| `kind` | `"staub"` | `staub` dust, `glut` embers, `brocken` chunks, `funke` sparks, `flamme` tongues of fire, `gischt` spray, or the name of any effect with one emitter |
+| `kind` | `"dust"` | `dust`, `cinders`, `chunks`, `sparks`, `flames`, `spray`, or the name of any effect with one emitter |
 | `pos` | 0 | |
 | `count` | 10 | For `burst` |
 | `rate` | 0 | Per second, for `emitter` |
@@ -689,12 +689,12 @@ end
 | `f:ready()` | May something new begin? |
 | `f:heal(n)`, `f:dead()`, `f:reset()` | |
 
-Fields: `hp`, `max_hp`, `shown` (follows `hp` slowly, for health bars), `poise`, `state`, `free`, `invuln`, `power` (damage multiplier). `state` is `"frei"` (free) when nothing is going on, `"angriff"` during an attack and `"tot"` after death. `action` sets it to whatever you pass. The state `"taumeln"` (stagger) blocks `ready`, and `"szene"` is not reset when a clip ends.
+Fields: `hp`, `max_hp`, `shown` (follows `hp` slowly, for health bars), `poise`, `state`, `free`, `invuln`, `power` (damage multiplier). `state` is `"free"` when nothing is going on, `"attack"` during an attack and `"dead"` after death. `action` sets it to whatever you pass. The state `"stagger"` blocks `ready`, and `"scene"` is not reset when a clip ends.
 
 | Attack key | Default | |
 |---|---|---|
 | `clip` | required | |
-| `act` | – | Instead of `clip`: `"slash"` takes the [fitting one](motion.md#which-recording-fits) of all slashes. With `to`, `yaw` and `most` it gets there by the marker `an` |
+| `act` | – | Instead of `clip`: `"slash"` takes the [fitting one](motion.md#which-recording-fits) of all slashes. With `to`, `yaw` and `most` it gets there by the marker `on` |
 | `damage` | required | |
 | `poise` | = damage | Poise it takes. At 0 the target staggers. |
 | `speed`, `fade` | 1, 0.12 | |
@@ -702,10 +702,10 @@ Fields: `hp`, `max_hp`, `shown` (follows `hp` slowly, for health bars), `poise`,
 | `bone` | – | This bone hits instead of the weapon: `"jaw"`, `"paw_l"` |
 | `turn` | 0 | Degrees per second towards the target |
 | `stop`, `shake`, `knock` | 0.06, 0.3, 1 | Hit stop, camera shake, strength of the flinch |
-| `swing`, `pitch` | `"hieb"`, 1 | Sound of the swing. Give your game a sound of that name or set another one. |
+| `swing`, `pitch` | `"swing"`, 1 | Sound of the swing. Give your game a sound of that name or set another one. |
 | `sound` | – | Sound of the hit |
 
-The timing comes from markers in the clip: `an` turns damage on, `aus` turns it off, `frei` allows the next action, `drehen_aus` stops turning. See [Animation](animation.md#events).
+The timing comes from markers in the clip: `on` turns damage on, `off` turns it off, `free` allows the next action, `turn_off` stops turning. See [Animation](animation.md#events).
 
 | Event | Fields |
 |---|---|
@@ -749,26 +749,26 @@ Characters that walk along paths, stop, greet and step out of each other's way. 
 ```lua
 local crowd = require("skald/crowd")
 crowd.walk(villager, {
-    punkte = { v3(0, 0, 0), v3(8, 0, 3), v3(12, 0, 12) },   -- points
+    points = { v3(0, 0, 0), v3(8, 0, 3), v3(12, 0, 12) },
     speed = 1.3,
-    start = 0.4,                                             -- where on the path, 0…1
-    halt = { [3] = { secs = 4, clip = "winken" } },          -- stop at point 3 and wave
+    start = 0.4,                                           -- where on the path, 0…1
+    stops = { [3] = { secs = 4, clip = "wave" } },          -- stop at point 3 and wave
 })
 function tick(dt) crowd.update(dt) end
 ```
 
 | Key | Default | |
 |---|---|---|
-| `punkte` | required | Points of the path, connected by a smooth curve. `y` only matters for `start` on a bridge or floor: give its height there. |
+| `points` | required | Points of the path, connected by a smooth curve. `y` only matters for `start` on a bridge or floor: give its height there. |
 | `speed` | 1.3 | m/s |
 | `ring` | false | Closed path. Otherwise walkers turn around at the ends. |
 | `dir` | 1 | −1 walks backwards along the path |
 | `start` | – | 0…1. Places the character there. Without it the character starts from where it stands. |
 | `side` | random | Offset to the right in metres |
-| `halt` | – | Per point: `{ secs, clip, blick }`, duration, clip, look target |
-| `ende` | – | Called at the end of an open path |
+| `stops` | – | Per point: `{ secs, clip, look }`, duration, clip, look target |
+| `done` | – | Called at the end of an open path |
 
-`crowd.walk` returns the walker, `crowd.next(walker, k)` is the next stopping point on its path. `crowd.drop(e)` ends the walk. `crowd.linse` (2.6) is the distance in metres that walkers keep from the camera, 0 turns it off.
+`crowd.walk` returns the walker, `crowd.next(walker, k)` is the next stopping point on its path. `crowd.drop(e)` ends the walk. `crowd.lens` (2.6) is the distance in metres that walkers keep from the camera, 0 turns it off.
 
 ## `sim`, `skald/overview`, `skald/builder`, `skald/charts`
 

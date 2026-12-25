@@ -104,10 +104,10 @@ mod tests {
     fn every_letter_stays() {
         for t in [
             "local a = \"hä\\\"?\" -- so\nif a then b:c(1.5e3) end\n",
-            "x = [[ zwei\nZeilen ]] y = [==[ ]] ]==] --[[ und\nmehr ]] z",
-            "\"offen\nüber = `a {b}\n c`",
+            "x = [[ two\nZeilen ]] y = [==[ ]] ]==] --[[ und\nmehr ]] z",
+            "\"open\nüber = `a {b}\n c`",
             "'\\",
-            "--[=[ offen ö",
+            "--[=[ open ö",
             "",
         ] {
             assert_eq!(all(t).into_iter().map(|p| p.0).collect::<String>(), t);

@@ -81,11 +81,11 @@ void even_out(int2 px) {
     float3 n = oct_dec(nn.xy * 2 - 1);
     float4 mt = tx(pc.material).Load(int3(px, 0));
     float r = mt.x;
-    bool haut = is_kind(mt.w, K_SKIN), haar = is_kind(mt.w, K_HAIR);
-    if (haut) n = oct_dec(nn.zw * 2 - 1);
+    bool skin = is_kind(mt.w, K_SKIN), hair = is_kind(mt.w, K_HAIR);
+    if (skin) n = oct_dec(nn.zw * 2 - 1);
     float ld = f->near / z;
     float3 p = world_of(f, (float2(px) + .5) * f->res_inv, z);
-    float3 ng = haar ? n : oct_dec(nn.zw * 2 - 1);
+    float3 ng = hair ? n : oct_dec(nn.zw * 2 - 1);
     Plane face = plane_of(f->inv_vp, ng, p);
     float vu = pc.step <= 4 ? sun_noise(f, px) : 0;
     float4 m0 = tx(pc.hist_len).Load(int3(px, 0));
@@ -117,7 +117,7 @@ void even_out(int2 px) {
             float b = -float(x * x + y * y) * (.28 * E) - off_plane(face, (float2(q) + .5) * f->res_inv, qz) * tight;
             if (b < -13.2877) continue;
             float4 qq = tx(pc.normal).Load(int3(q, 0)) * 2 - 1;
-            float c = log2(clamp(dot(n, oct_dec(haut ? qq.zw : qq.xy)), 1e-6, 1));
+            float c = log2(clamp(dot(n, oct_dec(skin ? qq.zw : qq.xy)), 1e-6, 1));
             float4 qd = diff_at(q, o);
             float w = exp2(b + c * 28 - abs(log2(exp2(brief_at(q, o)) + grain) - l0) * by_light);
             d += qd.rgb * w;

@@ -10,7 +10,7 @@ local function lands(b, e, clip)
     if b.marks[clip] == nil then
         b.marks[clip] = false
         for _, m in e:events(clip) do
-            if m.name == "an" then
+            if m.name == "on" then
                 b.marks[clip] = m.t
                 break
             end
@@ -46,7 +46,7 @@ function T.strike(me, a, speed)
     act.speed = wind
     f:attack(act)
     announce(me, a, act, secs)
-    me:note("act", T.name(a), if secs then string.format("%.2f s to read it", secs) else "its clip has no marker an")
+    me:note("act", T.name(a), if secs then string.format("%.2f s to read it", secs) else "its clip has no marker on")
     if secs and wind < own then
         local at = b.marks[a.clip]
         if held > 0.01 then
@@ -61,7 +61,7 @@ function T.strike(me, a, speed)
         wait_for(function() return f.act ~= act or e.clip_time >= at end, 8)
         if f.act == act then e.clip_speed = own end
     end
-    wait_for(function() return f:ready() or f:dead() or f.state == "taumeln" end, 8)
+    wait_for(function() return f:ready() or f:dead() or f.state == "stagger" end, 8)
     return f:ready()
 end
 

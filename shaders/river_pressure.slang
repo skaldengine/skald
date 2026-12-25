@@ -75,23 +75,23 @@ void project_flow(uint3 id: SV_DispatchThreadID) {
     float2 u = v.xy - gr;
     float4 nb = float4(LOADT(pc.a, p + int2(1, 0)).x, LOADT(pc.a, p - int2(1, 0)).x, LOADT(pc.a, p + int2(0, 1)).x,
         LOADT(pc.a, p - int2(0, 1)).x);
-    bool4 zu = nb <= 0;
-    float2 vor = u;
-    if (zu.x) u.x = min(u.x, 0);
-    if (zu.y) u.x = max(u.x, 0);
-    if (zu.z) u.y = min(u.y, 0);
-    if (zu.w) u.y = max(u.y, 0);
-    float druck = clamp(q / pc.dt, -6, 6);
-    float hoch = clamp(druck / 9.81, -.16, .30);
+    bool4 shut = nb <= 0;
+    float2 before = u;
+    if (shut.x) u.x = min(u.x, 0);
+    if (shut.y) u.x = max(u.x, 0);
+    if (shut.z) u.y = min(u.y, 0);
+    if (shut.w) u.y = max(u.y, 0);
+    float press = clamp(q / pc.dt, -6, 6);
+    float high = clamp(press / 9.81, -.16, .30);
     float sp = length(g.yz) + .15;
-    float eta = pc.fresh != 0 ? hoch : lerp(v.w, hoch, saturate(pc.dt * 7));
-    float wir = abs(LOADT(pc.b, p + int2(1, 0)).y - LOADT(pc.b, p - int2(1, 0)).y - LOADT(pc.b, p + int2(0, 1)).x
+    float eta = pc.fresh != 0 ? high : lerp(v.w, high, saturate(pc.dt * 7));
+    float whirl = abs(LOADT(pc.b, p + int2(1, 0)).y - LOADT(pc.b, p - int2(1, 0)).y - LOADT(pc.b, p + int2(0, 1)).x
                     + LOADT(pc.b, p - int2(0, 1)).x)
         * .5 / pc.cell;
-    float stoss = length(vor - u) + (any(zu) ? max(druck, 0) * .35 : 0);
-    stoss *= smoothstep(.25, 1.0, length(v.xy) + sp * .5);
-    float flach = smoothstep(.20, .05, g.x) * smoothstep(.7, 1.8, length(u));
-    float foam = v.z + pc.dt * (stoss * 4.5 + smoothstep(2, 7, wir) * 1.1 + flach * .5);
+    float push = length(before - u) + (any(shut) ? max(press, 0) * .35 : 0);
+    push *= smoothstep(.25, 1.0, length(v.xy) + sp * .5);
+    float shallow = smoothstep(.20, .05, g.x) * smoothstep(.7, 1.8, length(u));
+    float foam = v.z + pc.dt * (push * 4.5 + smoothstep(2, 7, whirl) * 1.1 + shallow * .5);
     RW[pc.d][p] = float4(u, min(foam, 2), eta);
-    RW[aus][p] = float4(any(zu) ? min(stoss, .7) * smoothstep(.35, 1.1, stoss) : 0, 0, 0, 0);
+    RW[aus][p] = float4(any(shut) ? min(push, .7) * smoothstep(.35, 1.1, push) : 0, 0, 0, 0);
 }

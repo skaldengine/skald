@@ -7,7 +7,7 @@ on("ai:level", function(ev)
 end)
 on("stagger", function(ev)
     local me = if ev.f.e.alive then mind.of(ev.f.e) else nil
-    if me and me.clips and me.clips.hurt then ev.f:action("taumeln", me.clips.hurt, { fade = 0.05 }) end
+    if me and me.clips and me.clips.hurt then ev.f:action("stagger", me.clips.hurt, { fade = 0.05 }) end
 end)
 
 local function lie(me, o)
@@ -16,8 +16,8 @@ local function lie(me, o)
         me.e:play(me.clips.death, o)
         return
     end
-    me.f:action("tot", me.clips.death, o)
-    me.f.state, me.f.free = "tot", false
+    me.f:action("dead", me.clips.death, o)
+    me.f.state, me.f.free = "dead", false
 end
 local function fall(e, o)
     local me = mind.of(e)

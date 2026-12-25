@@ -67,7 +67,7 @@ impl World {
     fn splash(&mut self, at: Vec3, force: f32, s: f32, real: Vec3) {
         self.drops.push([at.x, at.z, 0.10 * s, -0.05 * force]);
         let drop = FxDesc {
-            kind: "gischt".into(),
+            kind: "spray".into(),
             pos: at,
             vel: Vec3::new(real.x * 0.35, 1.5, real.z * 0.35),
             spread: 0.9 * s,

@@ -122,7 +122,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn eine_aufnahme_hat_keine_schluessel() {
+    fn a_recording_has_no_keys() {
         let c = Clip { keys: vec![], ..Clip::empty() };
         assert_eq!(c.sample(0.4).1, Vec3::ZERO);
         c.sample_beast(0.4);

@@ -38,8 +38,8 @@ void object(inout Work w, VOut v) {
     if ((w.m.flags & M_CLOTH) != 0) w.special = 1;
     if (RICH && (w.m.flags & M_PAINT) != 0) paint(w, v);
     if (RICH && (w.m.flags & M_FABRIC) != 0) fabric_base(w, v);
-    float schroff = 0;
-    if ((w.m.flags & M_MOUNTAIN) != 0 && w.dist < 900) schroff = mountain(w, v);
+    float crag = 0;
+    if ((w.m.flags & M_MOUNTAIN) != 0 && w.dist < 900) crag = mountain(w, v);
     if ((w.m.flags & M_ROAD) != 0) road(w, v);
     if ((w.m.flags & M_LAYER_B) != 0 && v.color.a > .004) object_second(w, v);
     if (RICH && w.m.stack_n > 0) stack(w, v);
@@ -58,7 +58,7 @@ void object(inout Work w, VOut v) {
     if ((w.m.flags & M_RUNES) != 0) runes(w, v);
     if ((w.m.flags & M_EMBER) != 0) ember(w, v);
     w.emissive += w.m.emissive * w.i->glow * (w.m.glow_mask < 0 ? sq(v.color.b) : lerp(1, w.s.mask, w.m.glow_mask));
-    snow_cover(w, v, schroff);
+    snow_cover(w, v, crag);
     if ((w.m.flags & M_GEM) != 0) gem(w, v);
 }
 

@@ -31,8 +31,6 @@ Read this page before you plan a game, not after half a year. It says what does 
 
 ## Language
 
-- The source comments are German.
-- Keys in the files and functions in scripts are mostly English. Easing names, combat markers, particle kinds and the keys of `skald/crowd` are German. They are listed under [German words you will meet](getting-started.md#german-words-you-will-meet).
 - The documentation, the messages and the editor are English only. A finished game speaks whatever its [texts](texts.md) say.
 
 ## World

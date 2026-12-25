@@ -13,17 +13,17 @@ use egui::{Color32, Rect, Response, RichText, Sense, Stroke, StrokeKind, Ui, vec
 use serde_json::json;
 
 pub const KNOWN: &[(&str, &str, &str)] = &[
-    ("an", icons::SWORD, "The blade does damage from here"),
-    ("aus", icons::SHIELD, "The blade stops doing damage"),
-    ("frei", icons::LOCK_OPEN, "The next action may begin"),
-    ("drehen_aus", icons::CROSSHAIR, "Stops turning towards the target"),
+    ("on", icons::SWORD, "The blade does damage from here"),
+    ("off", icons::SHIELD, "The blade stops doing damage"),
+    ("free", icons::LOCK_OPEN, "The next action may begin"),
+    ("turn_off", icons::CROSSHAIR, "Stops turning towards the target"),
     ("step", icons::FOOTPRINTS, "A foot comes down. The script of the game plays the sound"),
     ("sound", icons::SPEAKER_HIGH, "A sound begins. The number can say which one"),
 ];
 pub fn ink(name: &str) -> Color32 {
     match name {
-        "an" | "aus" => theme::BAD,
-        "frei" => theme::GOOD,
+        "on" | "off" => theme::BAD,
+        "free" => theme::GOOD,
         _ => theme::CODE,
     }
 }
@@ -38,8 +38,8 @@ pub fn windows(c: &Clip) -> Vec<Window> {
     let mut open: Option<(usize, f32)> = None;
     for (i, e) in c.events().iter().enumerate() {
         match e["name"].as_str() {
-            Some("an") if open.is_none() => open = Some((i, time(e))),
-            Some("aus") => {
+            Some("on") if open.is_none() => open = Some((i, time(e))),
+            Some("off") => {
                 if let Some((k, from)) = open.take() {
                     out.push(Window { from, to: time(e), marks: (k, i) });
                 }
@@ -143,9 +143,9 @@ mod tests {
     use skald_edit::ThingId;
 
     #[test]
-    fn a_window_reaches_from_an_to_the_next_aus() {
+    fn a_window_reaches_from_on_to_the_next_off() {
         let e = |t: f32, n: &str| json!({ "t": t, "name": n });
-        let v = json!({ "event": [e(0.0, "aus"), e(0.25, "an"), e(0.5, "frei"), e(0.75, "aus"), e(1.0, "an")] });
+        let v = json!({ "event": [e(0.0, "off"), e(0.25, "on"), e(0.5, "free"), e(0.75, "off"), e(1.0, "on")] });
         let c = Clip { beast: false, name: "x".into(), thing: ThingId(1), v, start: json!({}) };
         assert_eq!(windows(&c), [Window { from: 0.25, to: 0.75, marks: (1, 3) }]);
     }

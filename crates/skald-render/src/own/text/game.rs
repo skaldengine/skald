@@ -108,10 +108,8 @@ pub(super) fn game(shelf: &Shelf) -> Result<String> {
             s.does.water.then(|| format!("own::{0}::water(w, p, own::{0}::load_values(f, at)); break;", s.space()))
         });
     }
-    out += "/// Strahlen sehen hier nur das Material\n";
     out +=
         &switch(shelf, "bool own_plain(uint nr)", |s| (s.does.things() && s.does.plain).then(|| "return true;".into()));
-    out += "/// In Metern in der Welt\n";
     out += &switch(shelf, "float3 own_move_of(Frame* f, uint nr, uint at, own::Point p)", |s| {
         s.does.moves.then(|| format!("return own::{0}::move(p, own::{0}::load_values(f, at));", s.space()))
     });

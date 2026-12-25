@@ -47,8 +47,8 @@ fn a_wrong_function_or_value_is_named_with_its_line() {
     assert!(bad("struct Values {\n float a = b;\n};").contains("plain numbers"));
     assert!(bad("void surface(Surface s, Point p, Values v) {}").contains("inout"));
     assert!(bad("struct Values {}\nbool hole(Point p, Values v) { return true; }").contains("empty"));
-    let s = Shelf::read(vec![file("puls", "void surfaces(inout Surface s, Point p, Values v) {}")]);
-    assert!(s.get("puls").unwrap_err().to_string().contains("spelling"));
+    let s = Shelf::read(vec![file("pulse", "void surfaces(inout Surface s, Point p, Values v) {}")]);
+    assert!(s.get("pulse").unwrap_err().to_string().contains("spelling"));
 }
 #[test]
 fn includes_keep_the_lines_of_their_files() {

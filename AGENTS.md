@@ -145,4 +145,4 @@ Without a computer of your own: push a branch named `ci-<topic>`, GitHub then te
 - Characters walk on colliders, not on models: a thing without `collider` is air, and a box larger than its model makes them float.
 - Models that only a script creates must be listed under `preload` in `game.toml`.
 - The modules in `crates/skald-core/lua/` are part of the program. With `SKALD_LUA=crates/skald-core/lua` in the environment the dev mode reads them from there and reloads them while running.
-- German names you will meet: `weich`, `rein`, `raus`, `halt` (easing), `an`, `aus`, `frei` (combat markers), `held` (hero), `staub`, `glut`, `brocken`, `funke` (particles). Glossary in `docs/en/getting-started.md`.
+- A game from before 0.3.0 uses German words such as `ease = "weich"`. `docs/en/changed-names.md` has the new ones.

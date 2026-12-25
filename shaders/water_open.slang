@@ -66,7 +66,7 @@ float ocean_shine(float nv, float rough) {
 }
 float ocean_glint(float rough) { return min(sqrt(.002 + rough), .45); }
 float3 crest_light(Frame* f, float3 d, float3 n, float lift, float3 color, float3 sun) {
-    float gegen = pow(saturate(dot(normalize(float3(d.x + 1e-4, 0, d.z)), f->sun_dir)), 3);
-    float quer = saturate(.5 - .5 * dot(n, normalize(float3(f->sun_dir.x, .2, f->sun_dir.z))));
-    return color * sun * gegen * sq(quer) * sq(lift) * 1.4;
+    float against = pow(saturate(dot(normalize(float3(d.x + 1e-4, 0, d.z)), f->sun_dir)), 3);
+    float across = saturate(.5 - .5 * dot(n, normalize(float3(f->sun_dir.x, .2, f->sun_dir.z))));
+    return color * sun * against * sq(across) * sq(lift) * 1.4;
 }

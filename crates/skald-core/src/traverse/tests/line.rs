@@ -5,7 +5,7 @@ use skald_asset::{Bone, MeshInfo};
 use skald_render::{WaterDesc, WaterSet};
 use std::sync::Arc;
 
-fn rope(name: &str, all: &[super::Kasten], long: f32, setup: &str) -> Probe {
+fn rope(name: &str, all: &[super::Crate], long: f32, setup: &str) -> Probe {
     let mut p = Probe::new(name, all, "");
     let bone = |k: usize| Bone {
         name: format!("b_{k}"),
@@ -15,9 +15,9 @@ fn rope(name: &str, all: &[super::Kasten], long: f32, setup: &str) -> Probe {
     };
     let mut m = MeshInfo::default();
     m.bones = (0..9).map(bone).collect();
-    p.l.a.models.insert("leine".into(), Arc::new(m));
-    let file = std::env::temp_dir().join(format!("skald_laufen_kante_{name}/games/t/characters/leine.toml"));
-    std::fs::write(file, "model = \"leine\"\nbody = \"b\"\nradius = 0.02\nheight = 0.1\n").unwrap();
+    p.l.a.models.insert("rope".into(), Arc::new(m));
+    let file = std::env::temp_dir().join(format!("skald_steps_ledge_{name}/games/t/characters/rope.toml"));
+    std::fs::write(file, "model = \"rope\"\nbody = \"b\"\nradius = 0.02\nheight = 0.1\n").unwrap();
     p.l.g = Game::new(&p.l.a, "s", Default::default()).unwrap();
     p.l.eval(&format!("told = {{}}; held:traverse(); {setup}"));
     p
@@ -25,8 +25,8 @@ fn rope(name: &str, all: &[super::Kasten], long: f32, setup: &str) -> Probe {
 
 #[test]
 fn a_rope_is_climbed_and_swings() {
-    let mut p = rope("seil", &[], 7.0, "");
-    p.l.eval("line = world:spawn{ character = 'leine', pos = v3(0, 8, 7.6), rope = {} }");
+    let mut p = rope("cable", &[], 7.0, "");
+    p.l.eval("line = world:spawn{ character = 'rope', pos = v3(0, 8, 7.6), rope = {} }");
     p.run(0.3, "", "");
     p.until(2.0, "y = 1,", "jump = true,", "rope");
     let low = p.run(0.5, "", "");
@@ -44,9 +44,9 @@ fn a_rope_is_climbed_and_swings() {
 }
 #[test]
 fn two_hang_on_one_rope_and_neither_climbs_through_the_other() {
-    let mut p = rope("zu_zweit", &[], 9.0, "");
-    p.l.eval("line = world:spawn{ character = 'leine', pos = v3(0, 10, 7.6), rope = {} }");
-    p.l.eval("two = world:spawn{ character = 'mensch', pos = v3(0, 0, 12) }; two:traverse()");
+    let mut p = rope("zu_second", &[], 9.0, "");
+    p.l.eval("line = world:spawn{ character = 'rope', pos = v3(0, 10, 7.6), rope = {} }");
+    p.l.eval("two = world:spawn{ character = 'man', pos = v3(0, 0, 12) }; two:traverse()");
     p.run(0.3, "", "");
     p.until(2.0, "y = 1,", "jump = true,", "rope");
     p.l.eval("two:teleport(v3(0, 0, 8.1))");
@@ -77,9 +77,9 @@ fn two_hang_on_one_rope_and_neither_climbs_through_the_other() {
 }
 #[test]
 fn a_hook_is_thrown_and_stays_where_it_caught() {
-    let mut p = rope("haken", &[([0.0, 1.5, 9.5], [2.0, 1.5, 1.5])], 12.0, "held:teleport(v3(0, 3, 9))");
+    let mut p = rope("hook", &[([0.0, 1.5, 9.5], [2.0, 1.5, 1.5])], 12.0, "held:teleport(v3(0, 3, 9))");
     p.run(0.4, "", "");
-    p.l.eval("line = world:spawn{ character = 'leine', pos = v3(0, 10, 4), rope = {} }");
+    p.l.eval("line = world:spawn{ character = 'rope', pos = v3(0, 10, 4), rope = {} }");
     assert!(p.l.eval("return held:grapple(line)").contains("true"));
     p.run(0.6, "", "");
     p.saw("rope");
@@ -91,7 +91,7 @@ fn a_hook_is_thrown_and_stays_where_it_caught() {
 }
 #[test]
 fn deep_water_is_dived_and_left_over_the_edge() {
-    let mut p = Probe::new("becken", &[([0.0, 1.5, 0.0], [4.0, 1.5, 2.0])], "");
+    let mut p = Probe::new("basin", &[([0.0, 1.5, 0.0], [4.0, 1.5, 2.0])], "");
     let lake = WaterDesc { pos: Vec3::new(0.0, 2.7, 0.0), size: [60.0, 60.0], ..Default::default() };
     p.l.g.world.borrow_mut().water = Arc::new(WaterSet::new(&[lake]));
     p.until(1.0, "", "", "dive");

@@ -138,8 +138,8 @@ mod tests {
         let g = got(&[("step_ms", 3.0), ("fps", 50.0), ("gpu_ms", 99.0)], &[("physics", 2.0)]);
         let names = |s: &str| t.over(s, &g).iter().map(|o| o.what.clone()).collect::<Vec<_>>();
         assert_eq!(names("klamm"), ["part 'physics'", "step_ms", "fps"]);
-        assert_eq!(names("hoehle"), ["fps"]);
-        assert_eq!(t.over("hoehle", &g)[0].to_string(), "fps is 50.00, less than the 60 allowed");
+        assert_eq!(names("cave"), ["fps"]);
+        assert_eq!(t.over("cave", &g)[0].to_string(), "fps is 50.00, less than the 60 allowed");
     }
     #[test]
     fn wrong_names_say_what_exists() {
@@ -150,6 +150,6 @@ mod tests {
     #[test]
     fn nobody_cares_without_a_limit() {
         assert!(!Table::default().cares("klamm"));
-        assert!(Table::parse(TEXT).unwrap().cares("hoehle"));
+        assert!(Table::parse(TEXT).unwrap().cares("cave"));
     }
 }

@@ -68,7 +68,7 @@ function M.strike(attacks, o)
                 f:attack(a)
                 me:note("act", a.clip, string.format("%.1f m", d))
                 wait_for(function() return f:ready() or f:dead() end, 4)
-                if f.state == "taumeln" or f:dead() then break end
+                if f.state == "stagger" or f:dead() then break end
             end
             squad.free(me)
             local r = o.rest or { 0.8, 2.2 }
