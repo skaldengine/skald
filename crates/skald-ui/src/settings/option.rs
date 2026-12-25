@@ -3,6 +3,7 @@ use super::{Pick, Val};
 use crate::{Folder, input::Actions, words::Words};
 use anyhow::{Context, Result, ensure};
 use serde::Deserialize;
+use skald_render::PRESETS;
 use std::collections::BTreeMap;
 
 const BUILTIN: [&str; 6] = [
@@ -136,6 +137,9 @@ struct File {
     /// Andere Vorgaben für eingebaute Optionen
     #[serde(default)]
     defaults: BTreeMap<String, Val>,
+    /// Was eine Stufe in diesem Spiel anders einstellt: `[presets.high]`
+    #[serde(default)]
+    presets: BTreeMap<String, BTreeMap<String, Val>>,
     /// Diese Optionen gibt es im Spiel nicht
     #[serde(default)]
     hide: Vec<String>,
@@ -197,6 +201,16 @@ impl Catalog {
         for (k, v) in f.defaults {
             let o = self.list.iter_mut().find(|o| o.key == k).with_context(|| unknown(&k))?;
             o.default = o.fit(v).map_err(anyhow::Error::msg)?;
+        }
+        for (name, own) in f.presets {
+            let at = PRESETS.iter().position(|p| *p == name);
+            let at = at.with_context(|| format!("There is no quality '{name}', only {}", PRESETS.join(", ")))?;
+            for (k, v) in own {
+                let o = self.list.iter_mut().find(|o| o.key == k).with_context(|| unknown(&k))?;
+                let v = o.fit(v).map_err(anyhow::Error::msg)?;
+                let wrong = || format!("'{k}' does not belong to a quality. Its default goes to [defaults]");
+                *o.presets.get_mut(at).with_context(wrong)? = v;
+            }
         }
         for k in f.hide.iter().chain(&f.uses) {
             ensure!(self.get(k).is_some(), unknown(k));

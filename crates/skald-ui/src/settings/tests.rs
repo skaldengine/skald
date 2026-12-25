@@ -27,6 +27,17 @@ fn single_values_make_a_custom_preset() {
     assert_eq!((s.get("graphics.preset"), s.saved.values.len()), ("low".into(), 0));
 }
 #[test]
+fn a_game_says_what_its_qualities_mean() {
+    let mut s = Settings::of_text("", "[presets.high]\n'graphics.indirect' = 'medium'").unwrap();
+    assert_eq!(s.get("graphics.preset"), "high".into());
+    assert_eq!(s.quality().indirect, Quality::preset("medium").unwrap().indirect);
+    s.set("graphics.preset", "ultra".into()).unwrap();
+    assert_eq!(s.quality(), Quality::preset("ultra").unwrap());
+    let bad = |t: &str| format!("{:#}", Settings::of_text("", t).unwrap_err());
+    assert!(bad("[presets.best]\n'graphics.indirect' = 'low'").contains("no quality 'best'"));
+    assert!(bad("[presets.low]\n'picture.gamma' = 1").contains("[defaults]"));
+}
+#[test]
 fn values_snap_and_mistakes_are_named() {
     let mut s = Settings::builtin();
     s.set("picture.gamma", 1.234f64.into()).unwrap();
