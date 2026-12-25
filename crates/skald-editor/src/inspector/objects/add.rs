@@ -95,7 +95,9 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx, sheet: &Sheet, draft: &mut Option<Draft>) {
             }
         });
         ui.separator();
-        fresh = ui.button(format!("{}   New script …", icons::CODE)).named(Role::Button, "New script").clicked_now();
+        let new = ui.button(format!("{}   New script …", icons::CODE));
+        new.named(Role::Button, "New script");
+        fresh = new.clicked();
         if chosen.is_some() || fresh {
             ui.close();
         }
