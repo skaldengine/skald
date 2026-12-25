@@ -108,7 +108,8 @@ fn a_joint_finds_both_bodies_by_their_paths() {
     w.phys.impulse(car, Vec3::Z * 2.0, Vec3::ZERO);
     run(&mut w, 60);
     let ends = w.phys.joint_ends(j).unwrap();
-    assert!(pos(&w, load).z > 0.5 && ends[0].distance(ends[1]) < 0.05, "{ends:?}");
+    let arm = pos(&w, load).distance(ends[0]);
+    assert!(ends[0].z > 1.0 && ends[0].distance(ends[1]) < 0.05 && (arm - 1.5).abs() < 0.05, "{ends:?} {arm}");
     let same = JointDesc { a: "car".into(), b: "car/hook".into(), ..Default::default() };
     assert!(w.join(&same).unwrap_err().to_string().contains("one body"));
 }

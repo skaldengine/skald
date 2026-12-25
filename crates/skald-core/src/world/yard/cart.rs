@@ -87,12 +87,16 @@ impl World {
                 continue;
             };
             c.speed = speed;
-            for ((w, (pos, q)), rest) in c.wheels.iter().zip(at).zip(&c.rest) {
+            let below = self.phys.cart_below(c.id);
+            let body = self.get(c.id).map_or_else(Place::default, |e| Place { scale: Vec3::ONE, ..e.world_place() });
+            for (((w, (pos, q)), way), rest) in c.wheels.iter().zip(at).zip(below).zip(&c.rest) {
+                let hangs = self.tree.parent(*w).is_some();
                 let Some(e) = self.get_mut(*w) else { continue };
-                let place = Place { pos, rot: q * *rest, scale: e.scale };
-                (e.pos, e.rot) = (place.pos, place.rot);
-                if self.tree.parent(*w).is_some() {
-                    self.place_object(*w, place);
+                if hangs {
+                    let way = Place { pos: way.0, rot: way.1 * *rest, scale: e.scale };
+                    self.place_object(*w, body.below(way));
+                } else {
+                    (e.pos, e.rot) = (pos, q * *rest);
                 }
             }
         }
