@@ -3650,6 +3650,7 @@ dependencies = [
  "skald-props",
  "skald-read",
  "skald-render",
+ "skald-screen",
  "skald-server",
  "skald-sim",
  "skald-sound",

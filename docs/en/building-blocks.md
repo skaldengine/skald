@@ -976,7 +976,7 @@ Alone there is one name, the empty one, and none of this has to be mentioned.
 | Module | |
 |---|---|
 | `skald/motion` | Values that move for displays, in real time. `spring(key, target, rate, from)` comes closer to `target` whenever it is asked (`rate` 14), `ease(key, secs, delay)` runs from 0 to 1 in `secs` (0.3), `age(key)` is the seconds since it was first asked for, `mix(a, b, k)` mixes numbers or lists, `forget(key)` begins anew |
-| `skald/logic` | Conditions and commands written as text, as in dialogues and quests. `check(text)`, `value(text)`, `run(text)`, and `add(name, f)` makes a function of yours known to all these texts |
+| `skald/logic` | Conditions and commands written as text, as in dialogues and quests. `check(text)`, `value(text)`, `run(text)`, and `add(name, f)` makes a function of yours known to all these texts. A package announces its own in a file, see [Words for texts](packages.md#words-for-texts) |
 | `skald/glyphs` | [Key symbols](settings.md#key-symbols) |
 | `skald/sheet` | Reads a table from a file over default values. `fill(raw, defaults, at, bad, choice)` returns the whole table and calls `bad(text)` for every unknown key, wrong type and word that `choice` does not list. A default `NONE` may be missing, `ANY` takes everything |
 
