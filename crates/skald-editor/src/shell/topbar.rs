@@ -1,5 +1,6 @@
 //! Obere Leiste: Menü, Szene, Spielknöpfe, Suche.
 use super::menu;
+use crate::named::Named;
 use crate::{
     action,
     editor::Cx,
@@ -40,6 +41,7 @@ pub fn ui(ui: &mut Ui, cx: &mut Cx) {
 }
 fn search(ui: &mut Ui, cx: &mut Cx, wide: f32) {
     let (r, resp) = ui.allocate_exact_size(vec2(wide, 26.0), Sense::click());
+    resp.named(egui::Role::Button, "Search everything");
     let line = if resp.hovered() { theme::EDGE } else { theme::LINE };
     let p = ui.painter();
     p.rect(r, 5.0, theme::WELL, Stroke::new(1.0, line), egui::StrokeKind::Inside);

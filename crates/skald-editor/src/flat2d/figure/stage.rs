@@ -3,6 +3,7 @@ use super::{
     bones,
     read::{Doc, Sort},
 };
+use crate::named::Named;
 use crate::{
     editor::Cx,
     flat2d::{Art, table::Screen},
@@ -16,6 +17,7 @@ use skald_edit::json;
 pub fn ui(ui: &mut Ui, cx: &mut Cx, doc: &Doc, d: &Drawn, art: &Art) {
     let area = ui.available_rect_before_wrap();
     let r = ui.interact(area, ui.scope_id().with("stage"), Sense::click_and_drag());
+    r.named(egui::Role::Canvas, "Figure");
     let s = &d.sheet;
     let all = match &s.puppet {
         Some(p) => bones::room(p),
@@ -81,6 +83,7 @@ fn foot(ui: &Ui, cx: &mut Cx, doc: &Doc, s: &Sheet, v: &Screen, g: &Painter) {
     let [x, y] = doc.desc.foot.unwrap_or(s.foot);
     let q = v.at(pos2(x, y));
     let r = ui.interact(Rect::from_center_size(q, vec2(18.0, 18.0)), ui.scope_id().with("foot"), Sense::drag());
+    r.named(egui::Role::GraphicsSymbol, "Foot").holds(&format!("{x}, {y}"));
     let ink = if r.hovered() || r.dragged() { theme::BRIGHT } else { theme::ACCENT };
     g.circle_stroke(q, 5.0, Stroke::new(3.5, theme::shade(150)));
     g.circle_stroke(q, 5.0, Stroke::new(1.6, ink));

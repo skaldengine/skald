@@ -7,7 +7,10 @@ use super::{
     sum,
     value::{n, tidy},
 };
-use crate::theme::{self, icons};
+use crate::{
+    named::Named,
+    theme::{self, icons},
+};
 use egui::{Button, DragValue, Response, RichText, Ui, vec2};
 use skald_edit::{Value, json};
 use std::cell::RefCell;
@@ -69,6 +72,7 @@ fn some(ui: &mut Ui, h: Hint, vals: &[Value], which: std::ops::Range<usize>) -> 
                 sum::plain(t, unit)
             });
             let resp = ui.put(r.shrink2(vec2(0.0, 1.0)), mixed(d, same));
+            resp.node(|n| n.clear_label());
             if (2..=3).contains(&k) && h != Hint::Auto {
                 let c = if k == 3 { theme::AXES[i] } else { theme::AXES[i * 2] };
                 let bar = egui::Rect::from_min_size(r.min + vec2(1.0, 4.0), vec2(2.0, r.height() - 8.0));
@@ -121,11 +125,9 @@ pub(super) fn scale(ui: &mut Ui, f: &Field, vals: &[Value]) -> Option<Change> {
         ui.spacing_mut().item_spacing.x = 3.0;
         let (icon, tip) =
             if three { (icons::LINK_BREAK, "One size for all axes") } else { (icons::LINK, "Three separate sizes") };
-        if ui
-            .add_sized(vec2(20.0, 20.0), Button::new(RichText::new(icon).size(12.0)).frame(false))
-            .on_hover_text(tip)
-            .clicked()
-        {
+        let lock = ui.add_sized(vec2(20.0, 20.0), Button::new(RichText::new(icon).size(12.0)).frame(false));
+        lock.named(egui::Role::Button, tip);
+        if lock.on_hover_text(tip).clicked() {
             let each = |v: &Value| match v.as_array() {
                 Some(a) if three => a[0].clone(),
                 Some(_) => v.clone(),

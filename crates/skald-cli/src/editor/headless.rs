@@ -3,18 +3,19 @@ use super::{
     Opts, Project,
     desk::Desk,
     front::{Front, nowhere},
+    hands::{Hand, Hands},
+    perform,
     script::Step,
-    windows::TEXTURE,
 };
 use crate::{boot, engine::Img};
 use anyhow::{Context, Result, ensure};
 use serde_json::json;
 use skald_core::files::Workspace;
-use skald_core::input::Input;
+use skald_core::{input::Input, script::Game};
 use skald_editor::{
-    egui::{self, RawInput, ViewportId, pos2, vec2},
+    Shell,
     paint::Canvas,
-    projects::Shelf,
+    projects::{Projects, Shelf},
 };
 use skald_gpu::Gpu;
 use std::{
@@ -33,24 +34,13 @@ pub struct Stage {
     /// Projekte eines Skripts, nicht die des Benutzers
     shelf: Shelf,
     canvas: Canvas,
-    size: [u32; 2],
-    scale: f32,
     time: f64,
-    /// Ereignisse für das nächste Bild
-    pub events: Vec<egui::Event>,
-    pub mods: egui::Modifiers,
-    pub mouse: egui::Pos2,
+    hand: Hand,
     pub pictures: Vec<PathBuf>,
 }
 
 pub fn run(home: &Path, project: Option<Project>, validate: bool, o: &Opts) -> Result<()> {
-    let steps: Vec<Step> = match &o.script {
-        Some(p) => {
-            let t = std::fs::read_to_string(p).with_context(|| format!("{} cannot be read", p.display()))?;
-            serde_json::from_str(&t).with_context(|| p.display().to_string())?
-        }
-        None => vec![],
-    };
+    let steps = perform::steps(o)?;
     let root = project.as_ref().map_or_else(|| nowhere(home), |p| p.0.clone());
     let gpu = boot::gpu(None, validate, &root)?;
     // Jeder Lauf beginnt ohne Projekte, was er anlegt, ist danach wieder weg
@@ -63,12 +53,8 @@ pub fn run(home: &Path, project: Option<Project>, validate: bool, o: &Opts) -> R
         home: home.into(),
         o: o.clone(),
         shelf: Shelf::apart(&own),
-        size: o.size,
-        scale: o.scale,
         time: 0.0,
-        events: vec![],
-        mods: Default::default(),
-        mouse: pos2(-10.0, -10.0),
+        hand: perform::hand(o, &own),
         pictures: vec![],
     };
     let done = s.play(project, steps);
@@ -85,10 +71,7 @@ impl Stage {
     fn play(&mut self, project: Option<Project>, steps: Vec<Step>) -> Result<()> {
         self.open(project)?;
         let n = steps.len();
-        for (i, x) in steps.into_iter().enumerate() {
-            let name = format!("step {} of {n}: {}", i + 1, serde_json::to_string(&x)?);
-            self.act(x).with_context(|| name)?;
-        }
+        perform::all(self, steps)?;
         if let Some(p) = self.o.shot.clone() {
             self.shot(&p)?;
         }
@@ -107,7 +90,9 @@ impl Stage {
         (self.front, self.desk) = (None, None);
         self.canvas = Canvas::new(&self.gpu);
         let Some((root, game)) = project else {
-            self.front = Some(Front::new(self.gpu.clone(), &self.home, self.shelf.clone())?);
+            let f = Front::new(self.gpu.clone(), &self.home, self.shelf.clone())?;
+            f.page.watch();
+            self.front = Some(f);
             return self.frames(10);
         };
         let mut d = Desk::new(self.gpu.clone(), &root, &game, &self.o, true)?;
@@ -117,16 +102,8 @@ impl Stage {
         self.desk()?.pump(true)?;
         self.frames(40)
     }
-    /// Für alles, was nur mit einem offenen Projekt geht
-    pub fn desk(&mut self) -> Result<&mut Desk> {
+    fn desk(&mut self) -> Result<&mut Desk> {
         self.desk.as_mut().context("no project is open")
-    }
-    pub fn find_text(&self, t: &str) -> Option<egui::Rect> {
-        match (&self.front, &self.desk) {
-            (Some(f), _) => f.page.find_text(t),
-            (_, Some(d)) => d.shell.find_text(t),
-            _ => None,
-        }
     }
     /// Hat jemand ein anderes Projekt ausgesucht?
     fn switch(&mut self) -> Result<()> {
@@ -144,37 +121,39 @@ impl Stage {
         self.o.scene = None;
         self.open(next.map(|d| Workspace::of(&self.home, &d)))
     }
+}
+impl Hands for Stage {
+    fn hand(&mut self) -> &mut Hand {
+        &mut self.hand
+    }
+    fn front(&mut self) -> Option<&mut Projects> {
+        self.front.as_mut().map(|f| &mut f.page)
+    }
+    fn shell(&mut self) -> Option<&mut Shell> {
+        self.desk.as_mut().map(|d| &mut d.shell)
+    }
+    fn game(&mut self) -> Option<&mut Game> {
+        self.desk.as_mut()?.game.as_mut().map(|s| &mut s.e.game)
+    }
     /// So viele Bilder weiter, jedes 1/60 s
-    pub fn frames(&mut self, n: u32) -> Result<()> {
+    fn frames(&mut self, n: u32) -> Result<()> {
         for _ in 0..n {
             if let Some(d) = &mut self.desk {
                 d.pump(false)?;
             }
             self.time += 1.0 / 60.0;
-            let mut raw = RawInput {
-                screen_rect: Some(egui::Rect::from_min_size(
-                    pos2(0.0, 0.0),
-                    vec2(self.size[0] as f32, self.size[1] as f32) / self.scale,
-                )),
-                max_texture_side: Some(TEXTURE),
-                time: Some(self.time),
-                events: std::mem::take(&mut self.events),
-                ..Default::default()
-            };
-            if let Some(v) = raw.viewports.get_mut(&ViewportId::ROOT) {
-                v.native_pixels_per_point = Some(self.scale);
-            }
+            let raw = perform::input(&self.o, self.time, std::mem::take(&mut self.hand.events));
             let keys = Input { dt: 1.0 / 60.0, ..Default::default() };
             if let Some(d) = &mut self.desk {
-                d.frame(0, raw, self.size, &mut self.canvas, None, keys)?;
+                d.frame(0, raw, self.o.size, &mut self.canvas, None, keys)?;
             } else if let Some(f) = &mut self.front {
-                f.frame(raw, self.size, &mut self.canvas, None)?;
+                f.frame(raw, self.o.size, &mut self.canvas, None)?;
             }
             self.switch()?;
         }
         Ok(())
     }
-    pub fn settle(&mut self, most: f32) -> Result<()> {
+    fn settle(&mut self, most: f32) -> Result<()> {
         let end = Instant::now() + Duration::from_secs_f32(most);
         self.frames(10)?;
         let open = |d: &Desk| {
@@ -198,7 +177,7 @@ impl Stage {
         }
         self.frames(5)
     }
-    pub fn shot(&mut self, p: &Path) -> Result<()> {
+    fn shot(&mut self, p: &Path) -> Result<()> {
         let (w, h, px) = self.canvas.capture()?;
         if let Some(d) = p.parent() {
             std::fs::create_dir_all(d)?;

@@ -2,6 +2,7 @@
 use super::{
     ACCENT, BRIGHT, EDGE, FAINT, HOVER, LINE, ON_ACCENT, PRESSED, RAISED, TEXT, WEAK, WELL, icon, icons, strong,
 };
+use crate::named::Named;
 use egui::{
     Align2, Color32, FontId, Frame, Margin, Response, RichText, Sense, Stroke, TextEdit, Ui,
     text::{LayoutJob, TextWrapping},
@@ -12,6 +13,10 @@ use egui::{
 pub fn tool(ui: &mut Ui, on: bool, down: bool, i: RichText, tip: &str, width: f32) -> Response {
     let sense = if on { Sense::click() } else { Sense::hover() };
     let (r, resp) = ui.allocate_exact_size(vec2(width, 26.0), sense);
+    resp.named(egui::Role::Button, tip.split("  (").next().unwrap_or(tip));
+    if down {
+        resp.on(true);
+    }
     if !ui.is_rect_visible(r) {
         return resp;
     }
@@ -62,8 +67,12 @@ pub fn field(ui: &mut Ui, text: &mut String, hint: &str) -> Response {
                         .align(egui::Align2::LEFT_CENTER)
                         .desired_width(w),
                 );
-                if !text.is_empty() && ui.add(egui::Label::new(icons::X).sense(Sense::click())).clicked() {
-                    text.clear();
+                if !text.is_empty() {
+                    let x = ui.add(egui::Label::new(icons::X).sense(Sense::click()));
+                    x.named(egui::Role::Button, "Clear");
+                    if x.clicked() {
+                        text.clear();
+                    }
                 }
                 r
             })
@@ -96,7 +105,7 @@ pub fn empty(ui: &mut Ui, i: &str, title: &str, more: &str) {
     p.text(r.center() + vec2(0.0, 6.0), Align2::CENTER_CENTER, title, FontId::proportional(13.0), WEAK);
     let job = p.layout(more.into(), FontId::proportional(11.5), FAINT, (r.width() - 40.0).max(60.0));
     p.galley(r.center() + vec2(-job.size().x / 2.0, 22.0), job, FAINT);
-    ui.allocate_rect(r, Sense::hover());
+    ui.allocate_rect(r, Sense::hover()).says(&format!("{title}. {more}"));
 }
 /// Einen Abschnitt auf- oder zuklappen
 pub fn open_section(ui: &mut Ui, title: &str, open: bool) {
@@ -112,6 +121,7 @@ pub fn section_as(ui: &mut Ui, key: &str, title: &str, i: &str, open: bool, righ
     let id = ui.make_persistent_id(("section", key));
     let mut open = ui.data_mut(|d| *d.get_persisted_mut_or(id, open));
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 26.0), Sense::click());
+    resp.named(egui::Role::DisclosureTriangle, title).unfolds(open);
     ui.painter().rect_filled(r, 4.0, if resp.hovered() { HOVER } else { RAISED });
     let caret = if open { icons::CARET_DOWN } else { icons::CARET_RIGHT };
     let p = ui.painter();

@@ -1,0 +1,37 @@
+bar "Scripts"
+  button "Scroll tabs right"
+  button "Library"
+  button "Close"
+  button "Console"
+  button "Close"
+  button "Find"
+  button "Close"
+  button "Sequencer"
+  button "Close"
+  button "Story"
+  button "Close"
+  button "Files"
+  button "Close"
+  button "Scripts" on
+  button "Close"
+  button "Sound"
+  button "Close"
+  button "Keys and options"
+  button "Close"
+  button "Tests"
+  button "Close"
+  button "Profiler"
+  button "Close" hidden
+  button "Shaders" hidden
+  button "Movement" hidden
+  button "Animation" hidden
+panel "Scripts"
+  field "Search the scripts" = ""
+  button "New script"
+  section "Scenes" open
+  text "1"
+  row "start"
+  section "Test players" open
+  text "1"
+  row "story"
+  text "No script is open. Choose one, or click an error in the console"

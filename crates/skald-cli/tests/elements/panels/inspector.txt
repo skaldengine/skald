@@ -1,0 +1,108 @@
+bar "Inspector"
+  button "Scroll tabs right"
+  button "Inspector" on
+  button "Close"
+  button "Environment"
+  button "Close"
+  button "Material"
+  button "Close"
+  button "Effects" hidden
+  button "Review" hidden
+panel "Inspector"
+  text "wren"
+  text "Thing"
+  text "scenes/start.toml:145"
+  field "Filter the fields" = ""
+  section "Transform" open
+  text "Position"
+  number "Position" = "1.9 m"
+  number "Position" = "0 m"
+  number "Position" = "3.2 m"
+  button "Reset Position"
+  text "Rotation"
+  number "Rotation" = "196°"
+  number "Rotation" = "0°"
+  number "Rotation" = "0°"
+  button "Reset Rotation"
+  text "Scale"
+  button "Three separate sizes"
+  number "Scale" = "1×"
+  text "On the ground"
+  switch "On the ground" on
+  button "Reset On the ground"
+  section "Look" open
+  text "Model"
+  choice "Model" = ""
+  text "Character"
+  choice "Character" = "wren"
+  button "Reset Character"
+  text "Paint"
+  text "wood"
+  choice "Paint" = "wood_wren"
+  text "joint"
+  choice "Paint" = "joint"
+  text "cloak"
+  choice "Paint" = "cloak_wren"
+  button "Reset Paint"
+  text "Shade"
+  text "none of its materials has a shader"
+  text "Tint"
+  color "Color" = "#ffffffff"
+  number "How strongly it applies" = "0.000"
+  text "Glow"
+  slider "Glow" = "0×"
+  text "Snow"
+  slider "Snow" = "-1"
+  text "Dirt"
+  slider "Dirt" = "0"
+  text "Dirt color"
+  color "Color" = "#7c6750ff"
+  text "Visible"
+  switch "Visible" on
+  text "Wind"
+  switch "Wind" off
+  text "Shadows and reflections"
+  switch "Shadows and reflections" on
+  text "Detail of shadows"
+  slider "Detail of shadows" = "1"
+  text "Visible up to"
+  number "Visible up to" = "0 m"
+  text "Channels"
+  button "1"
+  button "2"
+  button "3"
+  button "4"
+  button "5"
+  button "6"
+  button "7"
+  button "8"
+  text "Mark"
+  number "Mark" = "0"
+  section "Collider" closed
+  button "Something others bump into"
+  section "Script" open
+  text "Name"
+  field "Name" = "wren"
+  button "Reset Name"
+  text "Group"
+  field "Group" = ""
+  text "Tags"
+  field "Tags" = ""
+  text "Kept in saved games"
+  switch "Kept in saved games" off
+  text "Car"
+  button "not set"
+  section "Boat" closed
+  button "A hull that floats and can be steered"
+  section "Plane" closed
+  button "Wings and an engine, needs a mass and a collider or a boat"
+  section "Ladder" closed
+  button "Characters can climb it"
+  section "Rope" closed
+  button "Hangs and swings, needs a character with a body"
+  section "Light" closed hidden
+  button "A lamp that moves with it" hidden
+  section "Effect" closed hidden
+  button "Sparks, smoke, dust or leaves that move with it, from effects/" hidden
+  section "Fire" closed hidden
+  button "Flames that move with it" hidden
