@@ -48,7 +48,7 @@ name = "box"
 pos = [3, 6, 0]
 body = { kind = "loose" }
 "#;
-const FLAG: &str = "[[entity]]\npos = [0, -5, 0]\n[[cloth]]\nname = \"flag\"\nmodel = \"flag\"\npos = [0, 6, 0]\n\
+const FLAG: &str = "[[cloth]]\nname = \"flag\"\nmodel = \"flag\"\npos = [0, 6, 0]\nwind = 0\n\
                     [[cloth.pin]]\nedge = \"top\"\n";
 
 fn open(name: &str, scene: &str, script: &str) -> (Assets, Game) {
