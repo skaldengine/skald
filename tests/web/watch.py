@@ -1,6 +1,3 @@
-"""Opens a page in Chrome without a window: python tests/web/watch.py FOLDER PICTURE …
-Serves the folder under a path of its own, as GitHub Pages does, and saves what the canvas shows."""
-
 import base64, functools, http.server, json, os, shutil, sys, tempfile, threading
 from pathlib import Path
 
