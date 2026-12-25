@@ -1,5 +1,3 @@
-"""Eine Planierraupe zu `preset = "tank"`: Wanne, Kabine, Schild, dazu Rollen, Zahnrad und Kettenglied."""
-
 import numpy as np
 
 from bau import Bau, turn
@@ -26,7 +24,6 @@ def roll(name, r, wide, teeth=0):
 def raupe():
     b = Bau()
     for g in (-1, 1):
-        # Rahmen der Laufwerke und Kotflügel
         b.box(GELB, (g * 1.02, 0.50, -2.45), (g * 1.10, 0.92, 2.40), 0.03)
         b.box(GELB, (g * 1.02, 1.26, -2.3), (g * 1.56, 1.32, 2.5), 0.02)
         b.box("fahrzeug_schwarz", (g * 1.1, 0.62, -2.3), (g * 1.2, 0.80, 2.3), 0.02)
@@ -37,7 +34,6 @@ def raupe():
         for g in (-1, 1):
             b.box("fahrzeug_schwarz", (g * 0.70, 1.42 + k * 0.07, -2.2), (g * 0.735, 1.455 + k * 0.07, -1.1), 0.006)
     b.tube("fahrzeug_stahl", (0.42, 1.95, -1.5), (0.42, 2.55, -1.5), 0.05, 16)
-    # Kabine: Pfosten, Scheiben, Dach
     b.box(GELB, (-0.86, 1.3, -0.5), (0.86, 1.62, 1.35), 0.04)
     for x in (-0.82, 0.82):
         for z in (-0.46, 0.42, 1.30):
@@ -49,11 +45,9 @@ def raupe():
     for g in (-1, 1):
         b.box("fahrzeug_lens", (g * 0.55, 2.32, -0.62), (g * 0.80, 2.46, -0.50), 0.02)
         b.box("fahrzeug_lamp_red", (g * 0.75, 1.1, 2.68), (g * 0.98, 1.22, 2.73), 0.01)
-        # Arme und Zylinder des Schilds
         b.box(GELB, (g * 0.80, 0.42, -3.15), (g * 0.95, 0.62, -1.4), 0.03)
         for a, c in (((g * 0.45, 1.25, -2.5), (g * 0.5, 0.95, -3.15)),):
             b.tube("fahrzeug_chrome", a, c, 0.05, 14), b.tube("fahrzeug_chrome", c, a, 0.05, 14)
-    # Schild: gewölbt, aus schmalen Streifen
     t = np.linspace(-0.6, 0.6, 9)
     y, z = 0.72 + 0.62 * np.sin(t) / np.sin(0.6), -3.12 - 0.30 * (1 - np.cos(t)) * 2.4
     for k in range(8):
@@ -68,7 +62,6 @@ def raupe():
     b.box("fahrzeug_stahl", (-1.63, 0.08, -3.42), (1.63, 0.2, -3.36), 0.01)
     b.save("raupe")
     roll("raupe_rolle", 0.33, 0.42), roll("raupe_vorn", 0.33, 0.42), roll("raupe_hinten", 0.28, 0.42, 13)
-    # Ein Glied: der Ursprung liegt in der Lauffläche, unten sind Platte und Steg
     b = Bau()
     b.box("fahrzeug_stahl", (-0.225, -0.012, -0.10), (0.225, 0.018, 0.10), 0.006)
     b.box("fahrzeug_stahl", (-0.225, -0.05, -0.022), (0.225, -0.01, 0.0), 0.005)

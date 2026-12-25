@@ -1,4 +1,3 @@
-// Lichtgitter: für jede Zelle die Liste der Lampen, die sie erreichen, von grob nach fein.
 #include "lamp_cell.slang"
 #include "noise.slang"
 
@@ -10,7 +9,6 @@ struct Push {
 };
 [[vk::push_constant]] Push pc;
 
-/// Woraus die Zelle auswählt: die Liste der größeren Zelle um sie herum, beim gröbsten Würfel alle Lampen
 Entry source(Lamps* g, bool all, uint at, uint k) {
     Entry e;
     e.light = k;
@@ -40,7 +38,6 @@ void lamp_grid(uint3 id: SV_DispatchThreadID) {
     uint list = grid_first(pc.level) + cell * cap;
     uint out_n = 0;
     float run = 0;
-    // Passt nicht alles hinein, zieht jede Lampe nach ihrer Stärke Lose, und die Gezogenen zählen entsprechend mehr
     uint s = seed_of(id.xx, pc.number, pc.level);
     float step = sum / cap, next = rnd(s) * step;
     uint drawn = 0;
@@ -63,7 +60,6 @@ void lamp_grid(uint3 id: SV_DispatchThreadID) {
             e.light = light | uint(clamp(round((n > cap ? float(drawn) / cap : run / sum) * 65535), 0, 65535)) << 16;
             g->entries[list + out_n++] = e;
         }
-    // Der letzte Eintrag schließt den Kreis
     if (out_n > 0) g->entries[list + out_n - 1].light |= 0xffff0000;
     g->cells[pc.level * GRID_CELLS + cell] = out_n;
 }

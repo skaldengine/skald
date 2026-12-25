@@ -1,6 +1,4 @@
-"""Der Wanderer: Kapuze, Umhang, Lederwams, Fellkragen."""
-
-import figure  # zuerst: stellt ein, wie viel gerechnet wird, bevor numpy geladen ist
+import figure
 
 from .gestalt import CC, CR, R, SC, SR, TOP, TR, W_, all_, arm_d, body, cape_pos, folds, g, skirt_ring
 from .kleider import hemd, rock, wams

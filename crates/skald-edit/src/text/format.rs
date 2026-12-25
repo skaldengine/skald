@@ -1,18 +1,14 @@
-//! Werte als TOML schreiben, so knapp und lesbar, wie man sie von Hand schriebe.
 use serde_json::Value;
 
-/// Zahl ohne Nachkommaschwanz: Was genau eine `f32` ist, wird so kurz wie diese.
 pub fn number(v: f64) -> String {
     let short = v as f32;
     let t = if short as f64 == v { short.to_string() } else { v.to_string() };
     match t.as_str() {
         "-0" => "0".into(),
-        // Mehr Stellen hat eine ganze Zahl in TOML nicht
         _ if t.len() > 18 && !t.contains('.') => t + ".0",
         _ => t,
     }
 }
-/// Schlüssel, bei Bedarf in Anführungszeichen
 pub fn key(k: &str) -> String {
     let bare = !k.is_empty() && k.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-');
     if bare { k.into() } else { text(k) }
@@ -27,13 +23,11 @@ fn text(t: &str) -> String {
     }
     toml_edit::Value::from(t).to_string()
 }
-/// Mehrere Zeilen, in denen ein `\` nur ein Zeichen ist, wie in einer Karte aus Kacheln
 pub fn plain(t: &str) -> Option<String> {
     let odd = |c: char| c.is_control() && c != '\n' && c != '\t';
     let fits = t.contains('\n') && !t.contains("'''") && !t.ends_with('\'') && !t.contains(odd);
     fits.then(|| format!("'''\n{t}'''"))
 }
-/// Wert in einer Zeile. `null` gibt es in TOML nicht, es fällt weg.
 pub fn write_value(v: &Value) -> String {
     match v {
         Value::Null => "\"\"".into(),

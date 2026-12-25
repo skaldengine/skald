@@ -1,12 +1,8 @@
-//! Was die Shader über das Licht aus der Umgebung wissen. Gegenstück: shaders/indirect_types.slang
 use bytemuck::{Pod, Zeroable};
 
-/// Mehr Innenräume zählen nicht, die nächsten gewinnen
 pub const ROOMS: usize = 32;
-/// Zellen des Lichtspeichers und wie viele davon je Bild neu beleuchtet werden
 pub const CELLS: u32 = 1 << 19;
 pub const LIT: u32 = 16384;
-/// Lichtfeld: Würfel, und wie viele Zellen jeder hat
 pub const LEVELS: usize = 5;
 pub const SIZE: [u32; 3] = [24, 16, 24];
 

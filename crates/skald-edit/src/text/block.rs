@@ -1,4 +1,3 @@
-//! Ein Stück einer Datei: der Text eines Dings mit seinen Kommentaren. Gelesen wird er nur, wenn jemand Werte will.
 use super::{
     Path, Rows, list, parts,
     put::{parsed, put, step},
@@ -13,20 +12,14 @@ use toml_edit::{DocumentMut, Item as Node};
 #[derive(Clone, Debug)]
 pub struct Block {
     pub id: ThingId,
-    /// Name der Tabelle, leer: Wurzel der Datei oder nur Kommentare
     pub key: String,
-    /// `[[…]]`
     pub list: bool,
-    /// Ohne die Zeilen von `rows`
     text: Arc<str>,
-    /// Zeilen und wo in `text` sie stehen
     rows: Option<(usize, Rows)>,
     values: OnceLock<Value>,
-    /// Kein TOML, siehe [`super::sections`]
     plain: bool,
 }
 impl Block {
-    /// Kommentare, die zu keinem Ding gehören
     pub const NONE: ThingId = ThingId(0);
 
     pub fn new(id: ThingId, key: &str, list: bool, text: &str) -> Self {
@@ -65,19 +58,16 @@ impl Block {
         self.push_text(&mut t);
         t
     }
-    /// Gleicher Text? Zeilen dürfen andere Nummern haben
     pub fn same(&self, b: &Self) -> bool {
         self.text == b.text && self.rows.is_some() == b.rows.is_some() && self.to_text() == b.to_text()
     }
     pub fn lines(&self) -> usize {
         self.text.matches('\n').count() + self.rows.as_ref().map_or(0, |r| r.1.count())
     }
-    /// Zeilen über der, in der `[…]` steht
     pub fn above(&self) -> usize {
         let sign = if self.plain { "==" } else { "[" };
         self.text.lines().take_while(|l| !l.trim_start().starts_with(sign)).count()
     }
-    /// Zeilen über der ersten Zeile von `rows`
     pub fn above_rows(&self) -> usize {
         self.rows.as_ref().map_or(0, |(at, _)| self.text[..*at].matches('\n').count())
     }
@@ -89,7 +79,6 @@ impl Block {
             old.1 = r;
         }
     }
-    /// Alle Werte, wie sie im Text stehen, ohne `rows`
     pub fn values(&self) -> &Value {
         self.values.get_or_init(|| {
             let all: Value = toml::from_str(&self.text).unwrap_or_default();
@@ -104,7 +93,6 @@ impl Block {
             v
         })
     }
-    /// Einen Wert schreiben oder mit `None` entfernen. Fehlende Tabellen auf dem Weg entstehen.
     pub fn set(&mut self, path: &Path, v: Option<&Value>) -> Result<()> {
         ensure!(!self.plain, "this is text without keys");
         ensure!(path.first() != "rows" || self.rows.is_none(), "rows are edited one by one, or with set_rows");
@@ -122,7 +110,6 @@ impl Block {
         self.renew(&doc.to_string());
         Ok(())
     }
-    /// Einen Eintrag in eine Liste einfügen, `nr` ist danach seine Nummer. Fehlt die Liste, entsteht sie
     pub fn insert(&mut self, path: &Path, nr: usize, v: &Value) -> Result<()> {
         let mut doc: DocumentMut = self.text.parse().map_err(|e| anyhow!("{e}"))?;
         let mut at = self.table(&mut doc)?;
@@ -143,12 +130,10 @@ impl Block {
         self.renew(&doc.to_string());
         Ok(())
     }
-    /// Dasselbe für eine Liste aus eigenen Tabellen, `[[gold.layers]]`
     pub fn insert_table(&mut self, path: &Path, nr: usize, v: &Value) -> Result<()> {
         self.renew(&parts::insert(&self.text, &self.way(path), nr, v)?);
         Ok(())
     }
-    /// Einen Eintrag einer Liste an eine andere Stelle bringen, `to` ist danach seine Nummer
     pub fn shift(&mut self, path: &Path, from: usize, to: usize) -> Result<()> {
         let mut doc: DocumentMut = self.text.parse().map_err(|e| anyhow!("{e}"))?;
         let mut at = self.table(&mut doc)?;
@@ -165,11 +150,9 @@ impl Block {
         self.renew(&doc.to_string());
         Ok(())
     }
-    /// Weg ab der Wurzel der Datei
     fn way(&self, path: &Path) -> Vec<String> {
         Some(&self.key).filter(|k| !k.is_empty()).into_iter().chain(path.parts()).cloned().collect()
     }
-    /// Ganzen Text ersetzen. Die Zeilen behalten ihre Nummern.
     pub fn renew(&mut self, text: &str) {
         if self.plain {
             self.text = text.into();
@@ -179,11 +162,9 @@ impl Block {
         let new = Self::new(self.id, &self.key, self.list, text);
         *self = new;
         if let (Some(r), Some((_, old))) = (&mut self.rows, old) {
-            // `text` kam ohne Zeilen? Dann gelten die alten
             if r.1.count() == 0 { r.1 = old } else { r.1.adopt(&old) }
         }
     }
-    /// Schlüssel in gewohnter Reihenfolge, eine Leerzeile dahinter, außer am Ende der Datei. Mit Kommentaren dazwischen bleibt sie, wie sie ist.
     pub fn tidy(&mut self, last: bool) -> Result<()> {
         let mut doc: DocumentMut = self.text.parse().map_err(|e| anyhow!("{e}"))?;
         let above: String = self.text.lines().take(self.above()).map(|l| format!("{l}\n")).collect();
@@ -210,7 +191,6 @@ impl Block {
         if self.list { n.get_mut(0).context("the table is gone") } else { Ok(n) }
     }
 }
-/// Anfang und Ende der Zeilen in `rows = """…"""`
 fn rows_in(text: &str) -> Option<(usize, usize)> {
     let mut at = 0;
     while at < text.len() {
@@ -221,7 +201,6 @@ fn rows_in(text: &str) -> Option<(usize, usize)> {
             let quote = ["\"\"\"\n", "'''\n"].into_iter().find(|q| v.starts_with(q))?;
             let a = at + (l.len() - v.len()) + quote.len();
             let b = a + text[a..].find(&quote[..3])?;
-            // Nur wenn die Anführungszeichen am Ende in einer eigenen Zeile stehen
             return (a == b || text[..b].ends_with('\n')).then_some((a, b));
         }
         at += end;

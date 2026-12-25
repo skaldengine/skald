@@ -1,4 +1,3 @@
-//! Ein vollständiger Materialsatz aus einzelnen Bildern: laden, prüfen, zusammenlegen, verkleinern.
 use super::{Format, Plane, Texture, pack};
 use crate::room::with_room;
 use anyhow::{Result, bail, ensure};
@@ -6,25 +5,16 @@ use glam::{Vec2, Vec3};
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
-/// So viele Bytes je Bildpunkt braucht das Aufbereiten höchstens: zwei Karten mit ihren Stufen und das Packen
 const NEEDS: u64 = 52;
-/// Und so viele, wenn nur kleine Stufen entstehen: zwei Bilder beim Lesen und eines zum Rechnen
 const NEEDS_SMALL: u64 = 34;
 
-/// [Farbe+Höhe, Normale, ORM+Maske].
-///
-/// Bei 4096 × 4096 belegt eine Karte beim Rechnen 270 MB. Deshalb liegen nie mehr als nötig zugleich im Speicher: erst
-/// die Farbe, dann Normale und ORM, und jede geht, sobald sie gepackt ist.
 pub fn cook_set(dir: &Path, name: &str) -> Result<[Texture; 3]> {
     cook_set_to(dir, name, u32::MAX)
 }
-/// Kante des ganzen Bildes in Punkten
 pub fn set_size(dir: &Path, name: &str) -> Result<u32> {
     let [w, h] = Plane::size(&dir.join(format!("{name}_base.png")))?;
     Ok(w.max(h) as u32)
 }
-/// Nur die Stufen, die höchstens `top` Punkte breit und hoch sind, Byte für Byte wie im ganzen Satz. Das Packen kostet
-/// fast alle Zeit, und bei 4096 Punkten stecken 98 % davon in den Stufen über 512
 pub fn cook_set_to(dir: &Path, name: &str, top: u32) -> Result<[Texture; 3]> {
     let f = |k: &str| dir.join(format!("{name}_{k}.png"));
     let size = Plane::size(&f("base"))?;
@@ -40,7 +30,6 @@ pub fn cook_set_to(dir: &Path, name: &str, top: u32) -> Result<[Texture; 3]> {
     with_room(w as u64 * h as u64 * needs, || cook(&f, top))
 }
 fn cook(f: &(impl Fn(&str) -> PathBuf + Sync), top: u32) -> Result<[Texture; 3]> {
-    // Ausgeschnittenes (Blätter) trägt dort, wo sonst die Höhe steht, seine Deckkraft
     let cut = f("alpha").exists();
     let color = {
         let base = Plane::load_with(&f("base"), true, &f(if cut { "alpha" } else { "height" }))?;
@@ -48,7 +37,6 @@ fn cook(f: &(impl Fn(&str) -> PathBuf + Sync), top: u32) -> Result<[Texture; 3]>
         let full = if cut { cover(&base, 0.5) } else { 0.0 };
         let mut all = base.chain_to(top);
         if cut {
-            // Das Bild selbst bleibt, wie es ist
             let from = (all[0].w == wide) as usize;
             keep_cover(&mut all[from..], full);
         }
@@ -66,7 +54,6 @@ fn cook(f: &(impl Fn(&str) -> PathBuf + Sync), top: u32) -> Result<[Texture; 3]>
     let normal = pack(vectors, Format::Bc5, [0.5, 0.5, 1.0, 0.0])?;
     Ok([color, normal, pack(orms, Format::Bc7, mean)?])
 }
-/// Ein Satz aus schon fertigen Bildern: Farbe mit Höhe, dazu Verdeckung, Rauheit, Metall und Maske. Seine Fläche ist glatt
 pub(crate) fn pack_set(color: Plane, orm: Plane) -> Result<[Texture; 3]> {
     let (w, h, means) = (color.w, color.h, [color.mean(), orm.mean()]);
     let flat = Plane { w, h, px: vec![[0.5, 0.5, 0.0, 0.0]; w * h] };
@@ -76,10 +63,8 @@ pub(crate) fn pack_set(color: Plane, orm: Plane) -> Result<[Texture; 3]> {
         pack(orm.chain(), Format::Bc7, means[1])?,
     ])
 }
-/// Gibt es nicht zu jedem Satz
 const EXTRA: [&str; 2] = ["alpha", "mask"];
 
-/// Normalen als Vektoren, damit man sie mitteln kann
 fn to_vector(p: &mut [f32; 4]) {
     let e = Vec2::new(p[0], p[1]) * 2.0 - 1.0;
     let z = (1.0 - e.length_squared()).max(0.0).sqrt();
@@ -90,7 +75,6 @@ fn to_color(n: &mut [f32; 4]) {
     *n = [m.x * 0.5 + 0.5, m.y * 0.5 + 0.5, 0.0, 0.0];
 }
 
-/// Die Streuung gemittelter Normalen wird in Rauheit umgerechnet, dadurch glitzern feine Strukturen in der Ferne nicht.
 fn roughen(orm: &mut Plane, vectors: &Plane) {
     orm.px.par_iter_mut().zip(&vectors.px).for_each(|(o, n)| {
         let len = Vec3::new(n[0], n[1], n[2]).length().clamp(1e-3, 1.0);
@@ -100,12 +84,10 @@ fn roughen(orm: &mut Plane, vectors: &Plane) {
     });
 }
 
-/// Anteil der Bildpunkte, deren Deckkraft über der Grenze liegt
 fn cover(p: &Plane, limit: f32) -> f32 {
     p.px.par_iter().filter(|c| c[3] > limit).count() as f32 / p.px.len() as f32
 }
 
-/// Kleinere Stufen verlieren sonst Fläche: Bäume würden mit der Entfernung kahl. `full`: Anteil im ganzen Bild
 fn keep_cover(mips: &mut [Plane], full: f32) {
     for p in mips {
         let (mut lo, mut hi) = (0.0f32, 1.0f32);
@@ -122,7 +104,6 @@ fn keep_cover(mips: &mut [Plane], full: f32) {
 mod tests {
     use super::*;
     use crate::make::save_png;
-    /// Was zuerst zu sehen ist, darf nicht anders aussehen als später dieselbe Stufe des ganzen Satzes
     #[test]
     fn small_levels_are_the_same_as_in_the_whole_set() {
         let dir = std::env::temp_dir().join(format!("skald_small_levels_{}", std::process::id()));

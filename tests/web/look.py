@@ -1,5 +1,3 @@
-"""Opens the page of the spike in Chrome without a window and looks at it: python3 tests/web/look.py FOLDER"""
-
 import base64, functools, http.server, json, os, sys, threading, time, urllib.error, urllib.request
 from pathlib import Path
 

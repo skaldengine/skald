@@ -1,5 +1,3 @@
-"""Which crates of a running game compile for a browser? Ends with 1 if one does not"""
-
 import json, os, subprocess, sys
 from pathlib import Path
 

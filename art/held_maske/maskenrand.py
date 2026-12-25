@@ -1,5 +1,3 @@
-"""Flammenbrauen, Gesichtsrand und Mähne, fertige Maske"""
-
 import numpy as np
 
 from held_form import Form
@@ -9,7 +7,6 @@ from .masse import M0, maehne, werkzeug
 
 
 def brauen(K, haft):
-    """Brauen: Flammenlocken, nach außen oben geschwungen"""
     for j, (x0, y0, L, w, r) in enumerate(
         [
             (0.9, 2.9, 2.5, 66, 0.60),
@@ -46,7 +43,6 @@ def brauen(K, haft):
 
 
 def rand_maehne(S, K, haft):
-    """Herzförmiger Gesichtsrand, dahinter Mähne in drei Lagen"""
     pts = np.array(
         [
             (-90, 0, -10.2, 9.2),
@@ -68,8 +64,6 @@ def rand_maehne(S, K, haft):
 
 
 def maske():
-    """Grimmiges Affengesicht aus Bronze. Marken: 0 Bronze, 1 Zahn, 2 Zahnfleisch, 3 Haarlocken, 4 Innenseite, 5
-    Wulstrand"""
     S = Form()
     M = V(0, M0, 0)
     P, E, K, haft = werkzeug(S, M)
@@ -85,7 +79,6 @@ def maske():
     brauen(K, haft)
     haft.basis = None
     rand_maehne(S, K, haft)
-    # Alte Hiebnarbe über Braue und Wange, nur rechts
     haft.basis = None
     K(
         haft([(-6.6, 4.6, 8), (-5.6, 2.2, 8.5), (-5.3, -0.4, 9), (-4.6, -2.6, 9.5)]),
@@ -94,7 +87,6 @@ def maske():
         amp=0.0016,
         breit=0.0011,
     )
-    # Schmiedespuren
     S.rauh(0.00040, 55, 3, 2)
     S.rauh(0.00004, 210, 2, 5)
     S.schale(0.0042, 0.001)

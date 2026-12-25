@@ -1,4 +1,3 @@
-// Himmelskarte: der ganze Himmel als kleines Bild, damit Strahlen ihn billig nachschlagen können.
 #pragma once
 #include "air.slang"
 #include "composite_types.slang"

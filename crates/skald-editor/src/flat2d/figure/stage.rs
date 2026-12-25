@@ -1,4 +1,3 @@
-//! Die Bühne: das Bild, das gerade zu sehen ist, mit dem Punkt, an dem die Figur steht.
 use super::{
     bones,
     read::{Doc, Sort},
@@ -55,7 +54,6 @@ fn painted(cx: &Cx, s: &Sheet, art: &Art, v: &Screen, g: &Painter) {
         let r = Rect::from_min_size(pos2(at[0], at[1]), vec2(c[2] as f32, c[3] as f32));
         g.image(art.tex.id(), v.rect(r), art.uv(*c), ink);
     };
-    // Ein Bild des Bogens allein, solange keine Bewegung gewählt ist
     if let Some(c) = figs.cell.filter(|_| figs.clip.is_empty()) {
         return draw(c, Color32::WHITE);
     }
@@ -78,7 +76,6 @@ fn painted(cx: &Cx, s: &Sheet, art: &Art, v: &Screen, g: &Painter) {
         }
     }
 }
-/// Der Fußpunkt lässt sich ziehen, auf ganze Punkte, mit Alt auch dazwischen
 fn foot(ui: &Ui, cx: &mut Cx, doc: &Doc, s: &Sheet, v: &Screen, g: &Painter) {
     let [x, y] = doc.desc.foot.unwrap_or(s.foot);
     let q = v.at(pos2(x, y));
@@ -98,12 +95,10 @@ fn foot(ui: &Ui, cx: &mut Cx, doc: &Doc, s: &Sheet, v: &Screen, g: &Painter) {
     }
     r.on_hover_text(format!("The point that stands at the place of the thing: {x}, {y}"));
 }
-/// Zurück zur Bewegung, wenn daneben geklickt wird
 pub fn back(cx: &mut Cx, doc: &Doc) {
     let figs = &mut cx.ed.flat.figs;
     figs.pick = doc.moving(&figs.clip).map(|p| (p.sort, p.name.clone()));
 }
-/// Ein Stück der Datei wählen. Eine Bewegung läuft dann auch
 pub fn choose(cx: &mut Cx, sort: Sort, name: &str) {
     let figs = &mut cx.ed.flat.figs;
     figs.pick = Some((sort, name.into()));

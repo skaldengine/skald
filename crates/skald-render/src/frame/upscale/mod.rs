@@ -1,5 +1,3 @@
-//! Hochskalieren auf Ausgabegröße, mit den Bildern davor als Gedächtnis. Glättet zugleich die Kanten.
-//! Mehrere Verfahren hinter einer Schnittstelle: Sie bekommen dieselben Bilder und schreiben `full.taa`.
 #[cfg(not(target_family = "wasm"))]
 mod dll;
 #[cfg(not(target_family = "wasm"))]
@@ -28,11 +26,8 @@ use super::{Ctx, Targets};
 use skald_gpu::{Cmd, Gpu, Pipelines};
 use std::sync::Arc;
 
-/// Ein Verfahren. Eingaben: Farbe, Tiefe, Bewegung und Maske in Renderauflösung, siehe docs/en/upscaling.md
 pub trait Upscaler {
-    /// Hat es alles, was es für diese Bilder braucht? Fehler: Es wird nie gehen
     fn ready(&mut self, t: &Targets) -> anyhow::Result<bool>;
-    /// `fresh`: Es gibt kein Bild davor, dem es glauben darf
     fn record(&mut self, cmd: &mut Cmd, x: &Ctx, fresh: bool) -> anyhow::Result<()>;
 }
 
@@ -40,13 +35,9 @@ pub struct Upscale {
     own: own::Own,
     fsr: fsr::Fsr,
     foreign: foreign::Foreign,
-    /// Damit lief das letzte Bild. Ein anderes Verfahren versteht dessen Verlauf nicht
     pub last: Method,
-    /// Das nächste Bild beginnt den Verlauf neu
     anew: bool,
-    /// Warum ein Verfahren aufgegeben hat
     lost: [Option<String>; 4],
-    /// Seit dem letzten Bild hat eines aufgegeben
     pub news: bool,
 }
 impl Upscale {
@@ -58,7 +49,6 @@ impl Upscale {
     pub fn forget(&mut self) {
         self.anew = true;
     }
-    /// Läuft es hier, und mit welcher Version oder warum nicht
     fn status(&self, m: Method) -> (bool, String) {
         if let Some(why) = &self.lost[m as usize] {
             return (false, why.clone());
@@ -76,7 +66,6 @@ impl Upscale {
             _ => self.foreign.get(m),
         }
     }
-    /// Das gewünschte Verfahren, oder solange es fehlt das eigene
     fn choose(&mut self, want: Method, t: &Targets) -> Method {
         if self.lost[want as usize].is_some() {
             return Method::Skald;

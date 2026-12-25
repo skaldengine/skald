@@ -1,5 +1,3 @@
-//! Womit Menschen und Agenten ein Land ansehen und anlegen: Beschreibung in Worten, Karte, Schnitt, Entwurf aus einem
-//! Satz.
 mod describe;
 mod flat;
 mod letters;

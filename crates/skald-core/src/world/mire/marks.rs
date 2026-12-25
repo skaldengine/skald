@@ -1,5 +1,3 @@
-//! Spuren, die bleiben: Jeder Abdruck kommt ins Bild und ins Gedächtnis. Von dort holt ihn,
-//! wer später wiederkommt, und der Spielstand.
 use crate::world::World;
 use anyhow::{Context, Result};
 use glam::Vec3;
@@ -8,10 +6,8 @@ use skald_render::{Marks, Stamp};
 use std::sync::{Arc, Mutex};
 
 impl World {
-    /// Füße, Räder, Loses und Skripte drücken etwas in den Boden
     pub(crate) fn stamp(&mut self, s: Stamp) {
         self.stamps.push(s);
-        // Beim Nachrechnen eines Netzspiels sind die Spuren schon da, und ohne Bild sieht sie niemand
         if self.fx.muted || self.blind {
             return;
         }
@@ -22,14 +18,12 @@ impl World {
         });
         self.mire.marks.lock().unwrap().press(s, heal);
     }
-    /// Für das Bild der ersten Kamera vergeht dabei die Zeit, in der sich Spuren füllen, genau wie auf der Karte
     pub(in crate::world) fn marks(&self, snowfall: f32) -> Arc<Mutex<Marks>> {
         if self.panes.now == 0 {
             self.mire.marks.lock().unwrap().pass(self.dt.max(1e-4), snowfall);
         }
         self.mire.marks.clone()
     }
-    /// Gegrabenes und Spuren in den Spielstand
     pub(crate) fn keep_ground(&mut self) {
         self.keep_dug();
         let b = self.mire.marks.lock().unwrap().pack();
@@ -42,7 +36,6 @@ impl World {
         }
         self.store_dirty = true;
     }
-    /// Im Spielstand steht nichts davon. Was gerade zu sehen ist, bleibt
     pub(crate) fn forget_ground(&mut self) {
         self.forget_dug();
         self.forget_tracks();

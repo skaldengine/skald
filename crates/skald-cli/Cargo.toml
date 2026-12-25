@@ -8,7 +8,6 @@ edition.workspace = true
 name = "skald"
 path = "src/main.rs"
 [features]
-# Ohne "dev" entsteht das reine Spielprogramm: kein Server, kein Nachladen, keine Werkzeuge.
 default = ["dev"]
 dev = [
     "dep:notify", "dep:skald-editor", "dep:skald-edit", "dep:skald-matter", "dep:skald-props", "dep:skald-tones",

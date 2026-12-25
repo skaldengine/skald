@@ -1,16 +1,12 @@
-//! Woher die Straßen des Verkehrs kommen: aus dem Land der Szene, oder aus Punkten in `[[traffic.road]]`.
 use crate::world::World;
 use anyhow::{Result, bail, ensure};
 use glam::Vec3;
 use skald_drive::street::{Lay, LayDesc, TrafficDesc};
 use skald_land::{Line, desc::SplineKind};
 
-/// Abstand der Punkte, m
 const STEP: f32 = 3.0;
-/// So breit muss eine Straße sein, damit zwei aneinander vorbeikommen, und so breit ist eine Spur sonst, m
 const TWO: f32 = 4.6;
 const LANE: f32 = 3.1;
-/// Breite ohne Angabe, m
 const WIDE: f32 = 7.0;
 
 pub(super) fn lays(w: &World, d: &TrafficDesc) -> Result<Vec<Lay>> {
@@ -33,7 +29,6 @@ pub(super) fn lays(w: &World, d: &TrafficDesc) -> Result<Vec<Lay>> {
         let n = (len / STEP).ceil() as usize;
         let spots = || (0..=n).map(move |i| l.way.at(i as f32 * len / n as f32));
         let width = r.width.unwrap_or_else(|| spots().map(|s| s.width).sum::<f32>() / (n + 1) as f32);
-        // Auf einem schmalen Weg fährt nur jemand, wenn die Szene es ausdrücklich will
         if told.is_none() && width < TWO && d.roads.is_empty() {
             continue;
         }
@@ -88,7 +83,6 @@ fn lay(r: &LayDesc, points: Vec<Vec3>, width: f32, d: &TrafficDesc) -> Result<La
         priority: r.priority,
     })
 }
-/// Zwischen den Ecken alle paar Meter ein Punkt. Die Höhe zählt ab dem Boden
 fn dense(w: &World, r: &LayDesc) -> Vec<Vec3> {
     let mut ends = r.points.clone();
     ends.extend(r.closed.then(|| r.points[0]));
@@ -102,9 +96,7 @@ fn dense(w: &World, r: &LayDesc) -> Vec<Vec3> {
     out.iter_mut().for_each(|p| p.y += w.ground(p.x, p.z));
     out
 }
-/// Ecken abrunden: Um eine scharfe käme niemand herum, ohne beinahe zu stehen
 fn rounded(p: &[Vec3], closed: bool) -> Vec<Vec3> {
-    /// So weit vor der Ecke beginnt der Bogen, m
     const REACH: f32 = 12.0;
     let n = p.len();
     let bend = |a: Vec3, c: Vec3, b: Vec3| {

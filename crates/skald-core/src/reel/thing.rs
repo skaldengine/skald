@@ -1,12 +1,9 @@
-//! Wann ein Ding eine Spur bekommt. Die meisten stehen nur da und brauchen keine: erst, wenn es sich rührt, zerbricht,
-//! verschwindet oder fortgenommen wird. Der erste Eintrag sagt dann, wie es davor war.
 use super::{
     RATE, Reel,
     keys::{Keys, Lay, Track},
 };
 use crate::world::{Entity, Things, World};
 
-/// Geht mehr auf einmal, war es eine Zone oder die ganze Szene: Das fehlt der Aufnahme nicht
 const MANY: usize = 256;
 
 fn lay(e: &Entity) -> Lay {
@@ -25,8 +22,6 @@ fn track(e: &Entity, now: f32, born: bool, keys: Keys) -> Track {
     }
 }
 impl Reel {
-    /// Nur was sich bewegt, neu ist, zerbrach oder verschwand, bekommt eine Spur, und nur bei Änderungen einen Eintrag.
-    /// `shown`: Es war bei der letzten Aufnahme zu sehen, `None` = unbekannt
     pub(super) fn thing(&mut self, now: f32, e: &Entity, broken: bool, shown: Option<bool>) {
         let lay = lay(e);
         if let Some(t) = self.things.get_mut(&e.id) {
@@ -44,7 +39,6 @@ impl Reel {
             self.things.insert(e.id, track(e, now, born, keys));
         }
     }
-    /// Zwischen zwei Aufnahmen: Was nur jetzt einen Satz macht, stünde bei der nächsten schon wieder still
     pub(super) fn glimpse(&mut self, now: f32, all: &Things) {
         let mut k = 0;
         while let Some(i) = all.next_touched(k) {
@@ -56,7 +50,6 @@ impl Reel {
             }
         }
     }
-    /// Gleich ist es fort und stand bisher nur da. Ohne Spur fehlte es auch in der Zeit davor
     fn farewell(&mut self, now: f32, e: &Entity) {
         let plain = e.char.is_none() && e.held.is_none() && !e.model.is_empty() && e.id < self.first;
         if plain && !self.things.contains_key(&e.id) {
@@ -67,7 +60,6 @@ impl Reel {
     }
 }
 impl World {
-    /// Diese Dinge werden gleich entfernt
     pub(crate) fn tape_last(&mut self, ids: &[u32]) {
         let Some(r) = self.reel.as_mut().filter(|r| r.last > f32::MIN && ids.len() <= MANY) else { return };
         let now = r.clock(self.time);

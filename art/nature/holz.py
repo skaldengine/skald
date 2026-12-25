@@ -1,14 +1,10 @@
-"""Stämme mit Rinde und gespaltene Scheite"""
-
 import numpy as np
 from mathutils import Matrix, Vector
 
 from lib import fbm, grid_faces, sstep, worley
 
 
-# ---------------------------------------------------------------- logs
 def log_mesh(L, R, seed, char0=None, bare_amt=0.12, dens=1.0, taper=0.12, wall=0.0):
-    """bark log along +X, x in [0,L]. char0 = (x centre, falloff) of the burnt zone. returns verts, faces, attrs"""
     rn = np.random.RandomState(seed)
     nu = int(L / 0.0011 * dens)
     nv = int(2 * np.pi * R / 0.0011 * dens)
@@ -18,7 +14,7 @@ def log_mesh(L, R, seed, char0=None, bare_amt=0.12, dens=1.0, taper=0.12, wall=0
     c, s = np.cos(T), np.sin(T)
     q = np.stack([U, c * R, s * R], -1) + seed * 3.7
     base = R * (1 - taper * U / L) * (1 + 0.05 * fbm(np.stack([U * 5, c * 0.8, s * 0.8], -1) + seed, 3))
-    for _ in range(rn.randint(1, 4)):  # knots
+    for _ in range(rn.randint(1, 4)):
         ku, kt = rn.uniform(0.15, 0.85) * L, rn.uniform(0, 6.28)
         d = np.hypot((U - ku), R * np.angle(np.exp(1j * (T - kt))))
         kr = R * rn.uniform(0.22, 0.4)
@@ -65,7 +61,7 @@ def log_mesh(L, R, seed, char0=None, bare_amt=0.12, dens=1.0, taper=0.12, wall=0
     off = nu * nv
     nr = max(12, int(R / 0.0013 * dens))
     k = np.linspace(1, 0.002, nr)[:, None]
-    for e in (0, -1):  # end faces: polar grid with radial splits
+    for e in (0, -1):
         rr = k * (r[e][None] * k**5 + r[e].mean() * (1 - k**5))
         TT = np.broadcast_to(th, rr.shape)
         y, z = rr * np.cos(TT), rr * np.sin(TT)
@@ -96,9 +92,7 @@ def align_x(a, b, roll=0.0):
     )
 
 
-# ---------------------------------------------------------------- split firewood
 def split_mesh(L, R, seed):
-    """quarter log: two cleaved faces, one bark face"""
     v, fs, A = log_mesh(L, R, seed, bare_amt=-0.6, dens=0.55, taper=0.03)
     v = v.copy()
     y0, z0 = v[:, 1].copy(), v[:, 2].copy()

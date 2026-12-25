@@ -1,9 +1,5 @@
-//! Mehrzahlformen nach CLDR: welche Form eine Zahl in einer Sprache braucht.
-
-/// Formen in fester Reihenfolge
 pub const FORMS: [&str; 6] = ["zero", "one", "two", "few", "many", "other"];
 
-/// Grundzahl: `one`, `few` … Unbekannte Sprachen zählen wie Englisch
 pub fn cardinal(lang: &str, n: f64) -> &'static str {
     let n = n.abs();
     let whole = n.fract() == 0.0;
@@ -106,7 +102,6 @@ pub fn cardinal(lang: &str, n: f64) -> &'static str {
         }
     }
 }
-/// Ordnungszahl: 1st, 2nd …
 pub fn ordinal(lang: &str, n: f64) -> &'static str {
     let i = n.abs() as u64;
     match (base(lang), i % 10, i % 100) {
@@ -120,7 +115,6 @@ pub fn ordinal(lang: &str, n: f64) -> &'static str {
         _ => "other",
     }
 }
-/// Formen, die eine Sprache für ganze Zahlen unterscheidet
 pub fn needed(lang: &str) -> Vec<&'static str> {
     let used: Vec<_> = (0..=120).map(|n| cardinal(lang, n as f64)).collect();
     FORMS.into_iter().filter(|f| used.contains(f) || *f == "other").collect()
@@ -128,7 +122,6 @@ pub fn needed(lang: &str) -> Vec<&'static str> {
 pub fn base(lang: &str) -> &str {
     lang.split(['-', '_']).next().unwrap_or(lang)
 }
-/// Zahl mit Tausenderpunkten und Komma der Sprache
 pub fn number(lang: &str, n: f64) -> String {
     let (group, comma) = match base(lang) {
         "de" | "es" | "it" | "nl" | "pt" | "id" | "tr" | "da" | "el" | "sl" | "hr" | "sr" | "ro" => (".", ","),
@@ -139,7 +132,6 @@ pub fn number(lang: &str, n: f64) -> String {
     let (whole, rest) = s.split_once('.').unwrap_or((&s, ""));
     let mut out = String::from(if n < 0.0 && s != "0" { "\u{2212}" } else { "" });
     for (k, c) in whole.chars().enumerate() {
-        // Vier Stellen bleiben zusammen, wie es die meisten Sprachen halten
         if k > 0 && (whole.len() - k).is_multiple_of(3) && whole.len() > 4 {
             out += group;
         }
@@ -151,7 +143,6 @@ pub fn number(lang: &str, n: f64) -> String {
     }
     out
 }
-/// Kürzeste Schreibweise, höchstens drei Stellen hinter dem Komma
 pub fn plain(n: f64) -> String {
     let s = format!("{n:.3}");
     let s = s.trim_end_matches('0').trim_end_matches('.');
@@ -173,7 +164,6 @@ mod tests {
         assert_eq!(ordinal("en", 22.0), "two");
         assert_eq!(needed("ru"), ["one", "few", "many", "other"]);
         assert_eq!((number("de", 1234567.5), number("en", 1234.0)), ("1.234.567,5".into(), "1234".into()));
-        // Was gerundet nichts ist, hat kein Vorzeichen
         assert_eq!((number("en", -0.0004), plain(-0.0004), plain(-10.0)), ("0".into(), "0".into(), "-10".into()));
     }
 }

@@ -1,5 +1,3 @@
-//! `[[sound.emitter]]`: Quellen der Szene. Ein Gitter findet die in Hörweite, alle anderen kosten nichts, auch wenn
-//! es Tausende sind.
 use super::{
     Audio,
     item::{Owner, Place},
@@ -15,11 +13,8 @@ use std::{
     sync::Arc,
 };
 
-/// Kanten der Gitter: jede Quelle steht in dem, dessen Zellen mindestens so groß sind wie ihre Hörweite
 const CELLS: [f32; 4] = [20.0, 80.0, 320.0, 1280.0];
-/// So oft wird nachgesehen, wer in Hörweite ist (s)
 const LOOK: f32 = 0.2;
-/// So oft höchstens werden die Dinge neu durchgesehen, an denen Quellen hängen (s)
 const RENEW: f32 = 0.5;
 
 struct Spot {
@@ -31,7 +26,6 @@ struct Spot {
 struct Emitter {
     d: EmitterDesc,
     reach: f32,
-    /// Linie oder Quader, in zwei Hälften
     shape: Option<Arc<Shape>>,
 }
 #[derive(Default)]
@@ -39,11 +33,8 @@ pub(super) struct Field {
     all: Vec<Emitter>,
     spots: Vec<Spot>,
     grid: [HashMap<(i32, i32), Vec<u32>>; 4],
-    /// Reicht weiter als die größten Zellen, etwa ein langer Fluss: Nach ihr wird immer gesehen
     wide: Vec<u32>,
-    /// Hängt an einem Ding: Wo es gerade ist, weiß nur die Welt, auch ein Aufzug oder ein Zug fährt irgendwann los
     moving: Vec<u32>,
-    /// Was gerade klingt, bei einzelnen Klängen mit der Zeit bis zum nächsten
     live: BTreeMap<(u32, u32), f32>,
     key: (u64, usize, u32),
     looked: f32,
@@ -78,7 +69,6 @@ impl Field {
         for (k, e) in self.all.iter().enumerate() {
             let emitter = k as u32;
             if e.d.on.is_empty() {
-                // Lange Quellen zählen ab ihrem nächsten Punkt, das Gitter bekommt ihren Umkreis dazu
                 let (pos, more) = e.shape.as_ref().map_or((e.d.pos, 0.0), |s| s.ball());
                 self.spots.push(Spot { pos, reach: e.reach + more, emitter, entity: 0 });
                 continue;
@@ -91,7 +81,6 @@ impl Field {
         }
         self.sort();
     }
-    /// Jede mit festem Ort in ihr Gitter
     fn sort(&mut self) {
         for (k, s) in self.spots.iter().enumerate().filter(|s| s.1.entity == 0) {
             let Some(g) = CELLS.iter().position(|c| *c >= s.reach) else {
@@ -101,7 +90,6 @@ impl Field {
             self.grid[g].entry(cell(s.pos, CELLS[g])).or_default().push(k as u32);
         }
     }
-    /// Quellen in Hörweite
     fn near(&self, ear: Vec3, w: &World) -> Vec<u32> {
         let heard = |k: &&u32| {
             let s = &self.spots[**k as usize];
@@ -130,7 +118,6 @@ fn cell(p: Vec3, size: f32) -> (i32, i32) {
     ((p.x / size).floor() as i32, (p.z / size).floor() as i32)
 }
 impl Audio {
-    /// So weit ist ein Klang mit diesen Angaben zu hören
     fn reach(&self, name: &str, range: Option<f32>, size: Option<f32>) -> f32 {
         let r = self.book.sound.get(name);
         let size = size.or(r.and_then(|r| r.size));
@@ -145,7 +132,6 @@ impl Audio {
             if fresh || key.0 != f.key.0 || f.all.iter().any(|e| !e.d.on.is_empty()) {
                 f.renew(w, |d| self.reach(&d.sound, d.range, d.size));
             }
-            // Kommt oder geht eine Zone, haben die Quellen andere Nummern. Wer noch da ist, nennt sich gleich wieder
             if key.0 != f.key.0 && !fresh {
                 f.live.clear();
                 self.let_go(|o| matches!(o, Owner::Spot(..)));
@@ -164,7 +150,6 @@ impl Audio {
             near.extend(w.other_ears().flat_map(|o| f.near(o.0, w)));
             let ids: BTreeSet<(u32, u32)> =
                 near.iter().map(|k| &f.spots[*k as usize]).map(|s| (s.emitter, s.entity)).collect();
-            // Wer außer Hörweite ist oder verschwunden, geht
             let gone: Vec<_> = f.live.keys().filter(|k| !ids.contains(k)).copied().collect();
             for k in gone {
                 f.live.remove(&k);
@@ -175,7 +160,6 @@ impl Audio {
             }
             (f.looked, f.from) = (self.clock, self.ear.pos);
         }
-        // Einzelne Klänge in zufälligen Abständen
         let ready: Vec<_> = f.live.iter().filter(|(_, t)| **t < self.clock).map(|(k, _)| *k).collect();
         for k in ready {
             let Some(e) = f.all.get(k.0 as usize) else { continue };
@@ -203,7 +187,6 @@ impl Audio {
         match &e.shape {
             None => self.keep(Owner::Spot(k.0, k.1, 0), &e.d.sound, vol, e.d.fade, &how, w),
             Some(s) => {
-                // Zwei Hälften mit verschiedenem Anfang: So klingt eine lange Quelle breit
                 for half in [-1, 1] {
                     let owner = Owner::Spot(k.0, k.1, half);
                     self.keep(owner.clone(), &e.d.sound, vol, e.d.fade, &how, w);

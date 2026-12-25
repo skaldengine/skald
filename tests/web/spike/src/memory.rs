@@ -18,7 +18,6 @@ struct Shared;
 #[global_allocator]
 static SHARED: Shared = Shared;
 
-// SAFETY: the C library returns memory of the wanted size and alignment or an error, free takes exactly that back
 unsafe impl GlobalAlloc for Shared {
     unsafe fn alloc(&self, l: Layout) -> *mut u8 {
         if l.align() <= USUAL {

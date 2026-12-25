@@ -1,4 +1,3 @@
-//! Felder eines Effekts und seiner Teile. Was sie bedeuten, steht in den Tabellen von `docs/en/effects.md`.
 use crate::{
     asset::AssetKind,
     data::words,
@@ -11,7 +10,6 @@ use skald_core::effects::{EffectDesc, EmitterDesc, FlowDesc, GlowDesc, LampsDesc
 use skald_edit::Value;
 use std::sync::OnceLock;
 
-/// Schlüssel, Name, Abschnitt, Aussehen
 type Line = (&'static str, &'static str, &'static str, Hint);
 
 pub const LOOKS: &[&str] = &[
@@ -139,7 +137,6 @@ const SOUND: &[Line] = &[
     ("vol", "Loudness", "Sound", Range(0.0, 2.0, "×")),
     ("range", "Carries", "Sound", Log(1.0, 500.0, " m")),
 ];
-/// Was in der Anleitung zusammen in einer Zeile steht oder dort nur auf eine andere Seite verweist
 const MORE: &[(&str, &str)] = &[
     ("count", "So many of the particles are real lamps, 16 at most"),
     ("at", "Relative to the source"),
@@ -153,7 +150,6 @@ const MORE: &[(&str, &str)] = &[
 fn plain<T: serde::Serialize>(v: T) -> Value {
     serde_json::to_value(v).unwrap_or_default()
 }
-/// `at`: Tabelle der Anleitung. `part`: Tabelle in der Tabelle, die fehlen darf
 fn table(at: &str, part: Option<&str>, lines: &[Line], all: &Value) -> Vec<Field> {
     let help = |key: &str| {
         let own = words::table(at).iter().find(|w| w.key == key).map_or("", |w| w.help);
@@ -175,7 +171,6 @@ fn table(at: &str, part: Option<&str>, lines: &[Line], all: &Value) -> Vec<Field
     };
     lines.iter().map(one).collect()
 }
-/// Felder eines Teils: `emitter`, `volume`, `push`, `light`, `sound`, leer: der ganze Effekt
 pub fn of(kind: &str) -> &'static [Field] {
     static ALL: OnceLock<[Vec<Field>; 7]> = OnceLock::new();
     let all = ALL.get_or_init(|| {
@@ -201,7 +196,6 @@ mod tests {
     use super::*;
     use skald_edit::json;
 
-    /// Kommt in der Engine ein Schlüssel dazu, fehlt er hier nicht lange
     #[test]
     fn every_key_of_the_engine_has_a_field() {
         let noise = json!({ "name": "", "vol": 1, "range": 30 });

@@ -1,8 +1,6 @@
-//! Rechnet nach, was shaders/cluster_grow.slang am Ende des Wegs zeichnet: Es muss die gröbere Stufe sein.
 use super::super::{Cluster, GROW_BLADES, GROW_CARDS, Mesh, RawMesh, Vertex, pack_normal, unpack_normal};
 use glam::Vec3;
 
-/// Viele kleine Rechtecke, durcheinander gedreht. `sides`: 4 = Blatt, 3 = Halm
 fn leaves(sides: usize) -> Mesh {
     let mut m = RawMesh { materials: vec!["leaf".into()], ..Default::default() };
     let mut s = 7u32;
@@ -46,7 +44,6 @@ fn corners(m: &Mesh, c: &Cluster) -> Vec<Vec3> {
     m.cluster_verts[c.vert_off as usize..][..c.verts()].iter().map(|k| m.vertices[*k as usize].pos.into()).collect()
 }
 
-/// Ecken eines Halms am Ende des Wegs, nichts, wenn er verschwindet
 fn grown(p: &[Vec3], grow: u32, me: usize) -> Option<Vec<Vec3>> {
     let card = grow & GROW_CARDS != 0;
     let per = if card { 4 } else { 3 };

@@ -1,4 +1,3 @@
-//! `[build]` in `game.toml`: wie das fertige Spiel auf Dateien verteilt wird.
 use serde::Deserialize;
 use std::str::FromStr;
 
@@ -7,26 +6,18 @@ use std::str::FromStr;
 pub struct BuildInfo {
     pub split: Split,
     pub max_size: MaxSize,
-    /// Bild für das Symbol des Programms, im Ordner des Spiels. Leer = das von Skald
     pub icon: String,
-    /// Größte Kante der Texturen im fertigen Spiel
     pub textures: Edge,
-    /// Szenen, die nicht mitkommen, etwa zum Ausprobieren
     pub leave_out: Vec<String>,
 }
 #[derive(Clone, Copy, Deserialize, Debug, Default, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum Split {
-    /// Ein Paket mit allem
     None,
-    /// Eins für den Anfang und alles Gemeinsame, dazu je Szene eins mit dem, was nur sie braucht
     #[default]
     Scenes,
-    /// Texturen, Modelle, Klänge und der Rest
     Kinds,
-    /// Lose Dateien, keine Pakete
     Loose,
-    /// Alles im Programm selbst
     Single,
 }
 impl FromStr for Split {
@@ -36,13 +27,11 @@ impl FromStr for Split {
     }
 }
 
-/// Größte erlaubte Paketdatei in Bytes, `None` = egal
 #[derive(Clone, Copy, Deserialize, Debug, Default, PartialEq)]
 #[serde(try_from = "String")]
 pub struct MaxSize(pub Option<u64>);
 impl FromStr for MaxSize {
     type Err = String;
-    /// `1900MB`, `1.9 GB`, `none`. Zehnerpotenzen wie bei den Grenzen von Webseiten, `MiB` und `GiB` gehen auch
     fn from_str(s: &str) -> Result<Self, String> {
         if s == "none" {
             return Ok(Self(None));
@@ -64,7 +53,6 @@ impl TryFrom<String> for MaxSize {
     }
 }
 
-/// Größte Kante in Punkten, `None` = Texturen bleiben, wie sie sind
 #[derive(Clone, Copy, Deserialize, Debug, Default, PartialEq)]
 #[serde(try_from = "u32")]
 pub struct Edge(pub Option<u32>);

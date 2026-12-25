@@ -1,5 +1,3 @@
-//! Die Leitung von jemandem, der neben dem ersten sitzt. Er meldet sich an wie jeder andere und sagt dann, zu wem er
-//! gehört: Von da an schickt ihm der Server nur, was ihn allein angeht.
 use super::{
     super::{
         Net, Role,
@@ -20,14 +18,12 @@ use skald_net::{
     share::{Value, write_presses},
 };
 
-/// Eine Nachricht nur für ihn: Augenblick, Sorte, Werte
 type Said = (u32, usize, Vec<Value>);
 
 pub struct Wire {
     door: Guest,
     line: Box<dyn Line>,
     pub own: Own,
-    /// Lauf und Szene, die der Server ihm nannte, und die, für die er sich gemeldet hat
     next: Option<(u64, u8)>,
     here: Option<(u64, u8)>,
     sent: Time,
@@ -59,7 +55,6 @@ impl Wire {
         None
     }
 }
-/// Eine Karte mit den Eingaben, die der Server noch nicht bestätigt hat, und wo die Kamera steht
 pub(in crate::net) fn inputs(w: &World, view: usize, own: &Own, epoch: u8) -> Vec<u8> {
     let mut b = Writer::new();
     w.eye_of(view).pos.to_array().iter().for_each(|v| b.signed(v.clamp(-1e6, 1e6).round() as i32));
@@ -78,14 +73,11 @@ impl Net {
             None => port::any(to.to.ip().is_loopback())?,
         };
         let line = f.line.beside(line);
-        // Auch er hat etwas Eigenes, woran ihn der Server erkennt
         let own = to.own.map(|k| own_of(&k, n));
-        // `known` wäre der Platz des ersten
         let wish = Wish { name: m.name.clone(), token: m.token.clone(), known: vec![], own, ..to.clone() };
         let door = Guest::new(wish, self.now);
         Ok(Wire { door, line, own: Own::default(), next: None, here: None, sent: 0 })
     }
-    /// Post für alle nach dem ersten. Vorher muss die des ersten gelesen sein
     pub(in crate::net) fn hear_mates(&mut self) {
         if self.mates.list.is_empty() || !matches!(&self.role, Role::Follow(f) if f.here.is_some()) {
             return;
@@ -107,7 +99,6 @@ impl Net {
             }
         }
     }
-    /// Gibt zurück, warum er keinen Platz mehr hat
     fn hear_mate(&mut self, n: usize) -> Option<String> {
         let (now, seats) = (self.now, self.rules.seats());
         let f = self.role.follow()?;
@@ -127,7 +118,6 @@ impl Net {
                         None
                     }
                     Ok(Letter::Heir(h)) => {
-                        // Macht dieses Programm selbst weiter, sucht er niemanden
                         w.door.wish.heir = h.filter(|_| !f.succeeds).map(|h| (h.at, h.key));
                         None
                     }
@@ -141,7 +131,6 @@ impl Net {
                 f.hold(at, now, m.seat, message, args);
             }
         }
-        // Erst wenn hier dieselbe Szene steht wie beim Server
         if w.here.is_none()
             && let (Some(next), Some((_, secret))) = (w.next.filter(|n| Some(*n) == f.here), f.door.memory())
             && let Some(c) = w.door.conn()
@@ -152,16 +141,13 @@ impl Net {
             w.own.reset();
         }
         match &w.door.phase {
-            // Der Server geht. Was jetzt kommt, entscheidet sich beim ersten
             Phase::Over(why) if why != LEFT => Some(why.clone()),
             _ => None,
         }
     }
-    /// Eine neue Runde des Servers: Wer schon einen Platz hat, behält ihn
     pub(in crate::net) fn seat_mates(&mut self) {
         self.mates.list.values_mut().for_each(|m| m.seat = m.wire.as_ref().and_then(|w| w.seat()));
     }
-    /// Hier steht eine andere Welt
     pub(in crate::net) fn refresh_mates(&mut self) {
         self.mates.list.values_mut().filter_map(|m| m.wire.as_mut()).for_each(|w| w.own.reset());
         self.mates.left.clear();
@@ -183,7 +169,6 @@ impl Net {
         let now = self.now;
         self.mates.list.values_mut().filter_map(|m| m.wire.take()).for_each(|mut w| w.hang_up(now));
     }
-    /// Nachricht von einem nach dem ersten
     pub(in crate::net) fn write_for(&mut self, k: usize, reliable: bool, mut b: Vec<u8>) {
         let Some(m) = self.mates.list.values_mut().find(|m| m.seat == Some(k)) else { return };
         let Some(w) = &mut m.wire else { return };

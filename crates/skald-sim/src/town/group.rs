@@ -1,4 +1,3 @@
-//! Listen, die aus den Spalten entstehen: wer wo wohnt, arbeitet und steht, welche Häuser was anbieten.
 use super::{Town, Works, col::*, put_in};
 use crate::{
     clock::Clock,
@@ -7,14 +6,12 @@ use crate::{
     table::{Id, X, Z},
 };
 
-/// Wer etwas Bestimmtes anbietet, nach Orten sortiert
 #[derive(Clone, Debug, Default)]
 pub struct Group {
     pub rows: Vec<u32>,
     pub spots: Spots,
 }
 impl Town {
-    /// Listen und Wecker aus den Spalten neu aufbauen
     pub(crate) fn reset(&mut self, s: &mut Stage, clock: &Clock) {
         self.look_at(clock);
         self.stale = true;
@@ -45,7 +42,6 @@ impl Town {
         self.find_fires(s);
         self.fresh(s);
     }
-    /// Nach Änderungen: Wege, Gruppen, Leitungen
     pub fn fresh(&mut self, s: &mut Stage) {
         if self.routes.version != self.roads.version {
             self.routes.rebuild(&self.roads);

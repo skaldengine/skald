@@ -1,5 +1,3 @@
-//! Rezepte: eine TOML-Datei, die aus vielen Aufnahmen eine Bibliothek macht. So bleibt nachvollziehbar, woher jede
-//! Bewegung stammt, und alles lässt sich noch einmal bauen.
 use super::{
     Loaded,
     take::{TakeDesc, build, speed},
@@ -17,14 +15,10 @@ use std::{
 #[derive(Deserialize, Debug)]
 #[serde(deny_unknown_fields)]
 struct Recipe {
-    /// Name der Bibliothek
     library: String,
-    /// Ordner der Dateien, vom Projekt aus. Ohne: neben dem Rezept
     folder: Option<PathBuf>,
-    /// Für alle Spiele: nach `cache/art/motions` statt in den Ordner des Spiels
     #[serde(default)]
     shared: bool,
-    /// Auch `moves/<name>.toml` schreiben, wie beim Einlesen ohne Rezept
     #[serde(default)]
     moves: bool,
     source: BTreeMap<String, SourceDesc>,
@@ -35,22 +29,16 @@ struct Recipe {
 #[serde(deny_unknown_fields)]
 pub struct SourceDesc {
     pub file: PathBuf,
-    /// Name der Animation in einer glTF-Datei
     pub clip: Option<String>,
-    /// Vergleichshaltung: Sekunde in dieser Datei oder in `ref_file`
     #[serde(rename = "ref")]
     pub stand: Option<f32>,
     pub ref_file: Option<PathBuf>,
-    /// Die Datei ist für genau diesen Körper gemacht: Ihre Ruhelage gilt, nichts wird aus der Bewegung geschätzt
     #[serde(default)]
     pub exact: bool,
-    /// Skald-Knochen → Name in der Datei, wo die Erkennung nicht reicht
     #[serde(default)]
     pub bones: BTreeMap<String, String>,
-    /// Knochen der Datei, die ein Ding sind: `weapon`, `sheath`
     #[serde(default)]
     pub things: BTreeMap<String, String>,
-    /// Woher und unter welcher Lizenz, steht in der fertigen Datei
     pub credit: String,
 }
 

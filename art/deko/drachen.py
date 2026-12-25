@@ -1,5 +1,3 @@
-"""Geschnitzter Drachenkopf, dazu Mast und Dorftor, die ihn tragen"""
-
 import numpy as np
 import skraw
 from dorf import N9, X, ab, fuge, glaslaterne, maser, tl, varia
@@ -9,7 +7,6 @@ from werkstoff import hsh
 
 
 def drachenkopf(p, s=1.0):
-    """Blick nach +z, Halsansatz bei (0,0,0), rund 0.7 m hoch"""
     p = p / s
     q = np.stack([ab(p[:, 0]), p[:, 1], p[:, 2]], 1)
     x, y, z = X(q)
@@ -62,7 +59,6 @@ def drachenkopf(p, s=1.0):
 
 
 def mast():
-    """Hoher Mast mit Drachenkopf und langem Wimpel"""
     H = 6.2
 
     def f(p):
@@ -103,8 +99,6 @@ def mast():
 
 
 def tor():
-    """Dorftor über der Straße, Durchfahrt 5 m, entlang x"""
-
     def f(p):
         x, y, z = X(p)
         q = ab(x)

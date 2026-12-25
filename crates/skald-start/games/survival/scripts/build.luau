@@ -63,7 +63,7 @@ end
 
 -- Building and falling ---------------------------------------------------------
 local function dust(pos)
-    fx:burst({ kind = "staub", pos = pos + UP * 0.2, count = 18, vel = UP * 0.6, spread = 1.8, size = 0.22, grow = 2,
+    fx:burst({ kind = "dust", pos = pos + UP * 0.2, count = 18, vel = UP * 0.6, spread = 1.8, size = 0.22, grow = 2,
         life = 0.8, color = { 0.42, 0.36, 0.27, 0.45 } })
 end
 function M.build(p, x, z)
@@ -105,7 +105,7 @@ function M.fell(e)
     if not M.list[e] then return false end
     local pos = flat(e.pos)
     audio:play("boom", { pos = pos, vol = 0.45, pitch = 1.3 })
-    fx:burst({ kind = "brocken", pos = pos + UP, count = 34, vel = UP * 2, spread = 3.5, size = 0.07, life = 1.1 })
+    fx:burst({ kind = "chunks", pos = pos + UP, count = 34, vel = UP * 2, spread = 3.5, size = 0.07, life = 1.1 })
     dust(pos)
     gone(e)
     return true

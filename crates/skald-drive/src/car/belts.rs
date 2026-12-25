@@ -1,29 +1,20 @@
-//! Fahren auf Ketten: Beide Rollen einer Seite drehen gleich schnell, gelenkt wird mit dem Unterschied zwischen links und
-//! rechts. So wendet es auch auf der Stelle, und die Ketten radieren dabei quer über den Boden.
 use super::{Car, drive::lock, wheel::Roll};
 use crate::{G, desc::LockDesc};
 
 const SIDES: [[usize; 2]; 2] = [[0, 2], [1, 3]];
-/// Mit einer Kette verbunden
 const TIED: LockDesc = LockDesc { power: 0.0, coast: 0.0, preload: 1.0e12 };
-/// So viel Querbeschleunigung mutet die Lenkung ihm zu, g
 const SIDEWAYS: f32 = 0.45;
-/// So schnell folgen die Hebel dem Wunsch, ganze Ausschläge je Sekunde
 const QUICK: f32 = 3.0;
 
 impl Car {
-    /// Schneller dreht es sich bei diesem Tempo nicht, rad/s
     fn quickest(&self, speed: f32) -> f32 {
         let turn = self.desc.belts.as_ref().map_or(0.0, |b| b.turn.to_radians());
         turn.min(G * SIDEWAYS / speed.abs().max(0.1))
     }
-    /// Lenkung für diesen Bogen, wie [`Car::ask`]
     pub(super) fn ask_belts(&self, bend: f32) -> f32 {
-        // Aus dem Stand soll es schon wissen, wohin
         let v = self.speed().abs().max(2.0);
         (v * bend / self.quickest(v).max(1e-3)).clamp(-1.0, 1.0)
     }
-    /// Es dreht sich auf der Stelle: keiner gibt Gas oder bremst
     pub(super) fn pivots(&self) -> bool {
         let p = &self.pedals;
         self.desc.belts.is_some()
@@ -37,20 +28,16 @@ impl Car {
         self.s.steer += (self.pedals.steer.clamp(-1.0, 1.0) * end - self.s.steer).clamp(-most, most);
         self.s.wheels.iter_mut().for_each(|w| w.steer = 0.0);
     }
-    /// Was zusammenhängt, dreht gleich schnell
     pub(super) fn tie(&self, spin: &mut [f32; 4], ease: &[f32; 4]) {
         SIDES.iter().for_each(|s| lock(spin, ease, s, &[], &TIED, 0.0));
     }
-    /// Die eine Kette schneller, die andere langsamer, bis es sich so dreht, wie gelenkt wird
     pub(super) fn twist(&self, spin: &mut [f32; 4], ease: &[f32; 4], rolls: &[Roll; 4]) {
         let Some(b) = self.desc.belts.as_ref().filter(|_| self.fed() && self.pedals.hand <= 0.5) else { return };
         let v = self.speed();
-        // Rückwärts dreht es wie ein Auto, das rückwärts einschlägt
         let way = if self.s.gear < 0 && v < -0.3 { -1.0 } else { 1.0 };
         let most = self.quickest(v);
         let want = self.s.steer / self.desc.steering.lock.to_radians() * most * way;
         let real = -(self.s.rot.inverse() * self.s.spin).y;
-        // Ketten rutschen beim Drehen immer: Der Unterschied muss größer sein, als die Drehung allein verlangt
         let goal = (want + 3.0 * (want - real)).clamp(-4.0 * most, 4.0 * most);
         let r = rolls.iter().map(|r| r.radius).sum::<f32>() * 0.25;
         let mean = SIDES.map(|[i, j]| (spin[i] + spin[j]) * 0.5);
@@ -60,7 +47,6 @@ impl Car {
         for (side, sign) in SIDES.iter().zip([0.5, -0.5]) {
             side.iter().for_each(|i| spin[*i] += t * sign * ease[*i]);
         }
-        // Auf der Stelle heißt auf der Stelle, auch am Hang
         if self.pivots() {
             let t = (-(mean[0] + mean[1]) * 0.5 / give).clamp(-limit * 0.5, limit * 0.5);
             (0..4).for_each(|i| spin[i] += t * ease[i]);

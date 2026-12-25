@@ -1,5 +1,3 @@
-//! Ladebildschirm: Titel, Balken, was gerade geschieht, und im Dev-Modus der Fehler, der das Laden aufhält. Wie er
-//! aussieht, sagt `[loading]` in `ui.toml`, siehe `skald-ui/src/text/loading.rs`.
 use super::{
     backdrop::backdrop,
     canvas::{Canvas, Glyphs},
@@ -15,16 +13,11 @@ use skald_core::{
 use skald_gpu::{Gpu, Image, ImageDesc, Swapchain, Use, vk};
 use std::sync::Arc;
 
-/// Was gerade zu sehen sein soll
 pub struct Progress<'a> {
-    /// Balken und Helligkeit, 0..1
     pub bar: f32,
     pub fade: f32,
-    /// Sekunden, seit er steht
     pub time: f32,
-    /// Nummer in [`LOADING`]
     pub stage: usize,
-    /// Der Treiber übersetzt alles zum ersten Mal
     pub first: bool,
     pub error: Option<&'a str>,
 }
@@ -36,17 +29,14 @@ pub struct Screen {
     texts: Texts,
     title: String,
 }
-/// Breite des Balkens
 const BAR: f32 = 520.0;
 
 impl Screen {
     pub fn new(a: &Assets) -> Result<Self> {
-        // Eigene Texte und Schriften: Die des Spiels stellt erst die Welt auf ihre Sprache
         let (kit, texts) = (Kit::for_loading(a, a.font.clone())?, Texts::load(a)?);
         let lang = a.desk.language(&texts);
         texts.select(&lang, &[])?;
         kit.set_language(&lang);
-        // Auszeichnungen gibt es nur in dem, was für diesen Bildschirm geschrieben ist
         let title = kit.desc.loading.title.clone().unwrap_or_else(|| a.info.title.replace('<', "<<"));
         Ok(Self {
             img: None,
@@ -57,7 +47,6 @@ impl Screen {
             title,
         })
     }
-    /// Rückgabe: Fenster muss neu angelegt werden.
     pub fn draw(&mut self, gpu: &Arc<Gpu>, swap: &Swapchain, p: &Progress) -> Result<bool> {
         self.fit(gpu, swap.images.first().map_or([1280, 720], |i| [i.w(), i.h()]))?;
         self.paint(p)?;
@@ -73,19 +62,16 @@ impl Screen {
         }
         Ok(())
     }
-    /// Ohne Fenster
     pub fn picture(mut self, size: [u32; 2], p: &Progress) -> Result<Img> {
         self.resize(size);
         self.paint(p)?;
         Ok(Img { w: size[0], h: size[1], px: self.canvas.px })
     }
-    /// Alles, was angeordnet ist, auf die Leinwand
     fn flush(&mut self) {
         for i in std::mem::take(&mut self.ui.items) {
             self.canvas.paint(&i, self.ui.sheet_of(&i).map(|s| &**s));
         }
     }
-    /// Höchstens 1080 Zeilen malen, der Rest wird vergrößert
     fn fit(&mut self, gpu: &Arc<Gpu>, win: [u32; 2]) -> Result<()> {
         let s = (1080.0 / win[1] as f32).min(1.0);
         let size = [(win[0] as f32 * s) as u32, (win[1] as f32 * s) as u32];
@@ -99,7 +85,6 @@ impl Screen {
         }
         Ok(())
     }
-    /// Der Hintergrund ändert sich nur mit dem Fenster
     fn resize(&mut self, size: [u32; 2]) {
         self.canvas.size = size;
         let plain = |c: [f32; 3]| {
@@ -116,7 +101,6 @@ impl Screen {
         if let Some(Back::Picture(p)) = &kit.desc.loading.back
             && let Some(s) = kit.pictures.get(p)
         {
-            // Füllt das Fenster, was übersteht, fällt an den Seiten weg
             self.ui.begin(size);
             let (w, h) = (self.ui.width / 1080.0, s.size[0] as f32 / s.size[1] as f32);
             let cut = [(1.0 - w / h).max(0.0) * 0.5, (1.0 - h / w).max(0.0) * 0.5];
@@ -129,7 +113,6 @@ impl Screen {
     fn say(&self, key: &str, source: &str) -> String {
         self.texts.get(key, Some(source), &|_| None)
     }
-    /// Text in einem Stil, `y` ist die Mitte seiner Großbuchstaben. Rückgabe: Breite
     fn text(&mut self, t: &str, style: &str, [x, y]: [f32; 2], align: f32) -> Result<f32> {
         let s = self.ui.kit.style(style)?;
         let max = (self.ui.width - x).min(if align > 0.0 { self.ui.width - 100.0 } else { f32::MAX });
@@ -137,7 +120,6 @@ impl Screen {
         self.ui.rich(x, y - s.size * 0.5, &l, 1.0, f32::MAX);
         Ok(l.w)
     }
-    /// Schrift und Balken anordnen
     fn compose(&mut self, p: &Progress) -> Result<()> {
         let kit = self.ui.kit.clone();
         let d: &LoadingDesc = &kit.desc.loading;
@@ -151,7 +133,6 @@ impl Screen {
         self.text(&title, "loading_title", [x, head], align)?;
         let mark = kit.style("loading_icon")?;
         let wide = if d.icon.is_empty() { 0.0 } else { mark.size * 1.7 };
-        // In der Mitte steht das Zeichen über dem Text, in der Ecke davor
         self.text(&words, "loading", [if corner { x + wide } else { x }, row], align)?;
         let at = if corner { [x, row] } else { [x - mark.size * 0.5, bar - mark.size * 1.6] };
         let breath = 0.6 + 0.4 * (p.time * 2.2).sin();
@@ -181,7 +162,6 @@ impl Screen {
         self.ui.rect(x, y, BAR, 3.0, back, 1.5, 0.0);
         self.ui.rect(x, y, (BAR * share).max(3.0), 3.0, color, 1.5, 0.0);
     }
-    /// Gemaltes Bild auf die Karte bringen und im Fenster zeigen
     fn present(&self, gpu: &Arc<Gpu>, swap: &Swapchain) -> Result<bool> {
         let cmd = gpu.begin()?;
         let img = self.img.as_ref().unwrap();

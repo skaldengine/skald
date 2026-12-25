@@ -1,11 +1,7 @@
--- Hinweise, die lehren, wie das Spiel geht, aus hints.toml: Jeder erscheint, wenn er gebraucht wird, und geht, sobald
--- der Spieler getan hat, was dasteht. Danach kommt er nicht wieder, auch nicht in einem neuen
--- Spiel (im Profil gemerkt).
 local logic = require("skald/logic")
 local U = require("skald/ui")
 local M = require("skald/motion")
 local C = U.color
--- corner: Ecke der Tafel, y: Abstand von oben, wenn sie links oder rechts steht
 local H = { on = true, corner = "left", w = 400, margin = 56 }
 local list, waiting = {}, {}
 for _, id in _story("hint") do
@@ -18,7 +14,6 @@ table.sort(waiting, function(a, b)
     return a < b
 end)
 local learnt, here = _saves.kept("hints") or {}, store._hints or {}
--- Was gerade dasteht: { id, d, t = Sekunden zu sehen, times, over = seit wann erledigt }
 local now, queue, since = nil, {}, {}
 
 local function need(id) return list[id] or error(`hints.toml has no hint '{id}'`, 3) end
@@ -36,7 +31,6 @@ function H.show(id)
     if H.known(id) or now and now.id == id or table.find(queue, id) then return end
     table.insert(queue, id)
 end
--- Der Spieler kann es: Der Hinweis geht oder kommt gar nicht erst
 function H.done(id)
     if H.known(id) then return end
     learn(id)
@@ -45,7 +39,6 @@ function H.done(id)
     if i then table.remove(queue, i) end
     emit("hint", { id = id, done = true })
 end
--- Alle wieder von vorn, etwa für einen Punkt im Menü
 function H.forget()
     learnt, here = {}, {}
     _saves.keep("hints", nil)
@@ -71,7 +64,6 @@ on_tick(function(dt, real)
             local ok = logic.check(d.when, "hints.toml, '" .. id .. "'")
             since[id] = if ok then (since[id] or 0) + (if since[id] then 0.25 else 0) else nil
             if ok and since[id] >= d.after then H.show(id) end
-            -- Wer es schon tut, bevor es dasteht, braucht es nicht
             if ok and d.done and logic.check(d.done, "hints.toml, '" .. id .. "'") then H.done(id) end
         end
     end
@@ -93,7 +85,6 @@ on_tick(function(dt, real)
         if now.times >= (d.times or 1) then return H.done(now.id) end
     end
     if d.done and logic.check(d.done, "hints.toml, '" .. now.id .. "'") then return H.done(now.id) end
-    -- Ohne Aufgabe geht er, wenn man ihn gelesen hat
     local secs = d.secs or if not d.action and not d.done then 8 else nil
     if secs and now.t > secs then H.done(now.id) end
 end, 70)
@@ -110,7 +101,6 @@ on_draw(function()
     if title ~= "" then table.insert(text, U.text(title, "small", { w = "grow", size = 19, color = C.accent })) end
     local say = tr("hint." .. now.id .. ".text", logic.lookup, d.text)
     table.insert(text, U.text(say, "body", { w = "grow", size = 18, color = C.text }))
-    -- Mehrmals drücken: wie oft noch
     if (d.times or 1) > 1 and d.action then
         table.insert(text, U.bar({ w = 120, h = 5, value = now.times / d.times }))
     end

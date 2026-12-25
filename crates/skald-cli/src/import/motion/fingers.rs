@@ -1,4 +1,3 @@
-//! Einzelne Finger einer Datei finden und ihre Drehungen ablesen. Als gestreckt gilt, wie sie in der Ruhelage liegen.
 use super::source::{Place, Source};
 use glam::Quat;
 use skald_asset::motion::{Digit, Hands, PARTS, SLOTS, digit, slot};
@@ -6,7 +5,6 @@ use skald_asset::motion::{Digit, Hands, PARTS, SLOTS, digit, slot};
 struct Finger {
     bone: usize,
     slot: usize,
-    /// Dreht die Achsen der Hand in die des Knochens
     turn: Quat,
 }
 pub struct Fingers([Vec<Finger>; 2]);
@@ -15,7 +13,6 @@ impl Fingers {
     pub fn find(s: &Source, left: Option<usize>, right: Option<usize>) -> Self {
         Self([left, right].map(|hand| hand.map_or(vec![], |h| of_hand(s, h))))
     }
-    /// `hand`: Drehung der Hand in der Datei und von dort in unsere Achsen
     pub fn read(&self, f: &[Place], hand: [Option<(Quat, Quat)>; 2]) -> Hands {
         if self.0.iter().all(Vec::is_empty) {
             return Hands::default();

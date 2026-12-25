@@ -1,35 +1,27 @@
-//! Speicher zählen, ohne ihn zu bremsen: eine Zählung je Thread für das, was ein Bild anfordert, eine gemeinsame für
-//! das, was der Prozess gerade hält.
 use std::{
     alloc::{GlobalAlloc, Layout, System},
     cell::Cell,
     sync::atomic::{AtomicI64, Ordering::Relaxed},
 };
 
-/// So viel sammelt ein Thread, bevor er es der gemeinsamen Zählung sagt: sonst stritten alle um dieselbe Zeile
 const LUMP: i64 = 256 << 10;
 
 thread_local! {
-    /// Anforderungen und Bytes dieses Threads
     static SEEN: Cell<(u64, u64)> = const { Cell::new((0, 0)) };
     static DEBT: Cell<i64> = const { Cell::new(0) };
 }
 static HELD: AtomicI64 = AtomicI64::new(0);
 
-/// Allokator des Systems mit Zähler: `#[global_allocator] static A: Counting = Counting(System);`
 pub struct Counting<A = System>(pub A);
 
-/// Anforderungen und Bytes dieses Threads seit seinem Beginn
 pub fn seen() -> (u64, u64) {
     SEEN.try_with(Cell::get).unwrap_or_default()
 }
-/// Bytes, die das Programm gerade hält, auf etwa ein Viertel MB je Thread genau
 pub fn held() -> u64 {
     HELD.load(Relaxed).max(0) as u64
 }
 #[inline]
 fn count(new: usize, by: i64) {
-    // Beim Abbau eines Threads gibt es den Zähler nicht mehr
     if new > 0 {
         let _ = SEEN.try_with(|s| {
             let (n, b) = s.get();
@@ -46,7 +38,6 @@ fn count(new: usize, by: i64) {
         }
     });
 }
-// Reicht alles unverändert weiter, daneben wird nur gezählt
 unsafe impl<A: GlobalAlloc> GlobalAlloc for Counting<A> {
     #[inline]
     unsafe fn alloc(&self, l: Layout) -> *mut u8 {

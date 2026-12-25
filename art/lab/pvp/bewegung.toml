@@ -1,5 +1,3 @@
-# Motions for the soldiers: running and creeping in all directions while looking ahead, jumping, falling, throwing.
-# Build: skald --game lab import art/lab/pvp/bewegung.toml   -> tests/lab/motions/pvp.skmo
 library = "pvp"
 folder = "cache/art/mocap"
 [source.walk_b]

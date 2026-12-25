@@ -1,6 +1,3 @@
-"""Laubbäume aus wenigen Karten: Linde, Pappel, Obstbaum, Busch, dazu die Textur eines Zweiges.
-python art/lab/simulation/baeume.py"""
-
 import os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -10,7 +7,6 @@ N = 1024
 
 
 def zweig():
-    """Zweig mit Blättern auf durchsichtigem Grund, gegen den Rand dünner"""
     rng = np.random.default_rng(5)
     G = 2
     farbe = Image.new("RGB", (N * G, N * G), (52, 74, 24))
@@ -53,7 +49,6 @@ def zweig():
 
 
 def karte(f, mat, m, n, gross, rng, mitte, radius):
-    """Zwei gebogene Vierecke, die um m liegen. Die Normalen zeigen aus der Krone, so liegt weiches Licht darauf"""
     n = n / np.linalg.norm(n)
     a = np.cross(n, [0, 1, 0.01])
     a /= np.linalg.norm(a)
@@ -80,7 +75,6 @@ def karte(f, mat, m, n, gross, rng, mitte, radius):
 
 
 def baum(seed, hoehe, stamm, krone, karten, gross, mat="laub"):
-    """krone: Liste aus (Mitte, Halbachsen)"""
     f, rng = Form(seed), np.random.default_rng(seed)
     y0 = krone[0][0][1]
     neig = rng.normal(0, 0.15, 2)
@@ -100,7 +94,6 @@ def baum(seed, hoehe, stamm, krone, karten, gross, mat="laub"):
             f.balken("rinde", a, e, stamm * 0.55, stamm * 0.5, s)
         n = int(karten * r.prod() ** (2 / 3) / sum(np.prod(k[1]) ** (2 / 3) for k in krone))
         for i in range(n):
-            # Gleichmäßig auf der Kugel, meist außen
             h = 1 - 2 * (i + 0.5) / n
             w = i * 2.39996 + rng.normal(0, 0.2)
             d = np.array([np.sqrt(1 - h * h) * np.cos(w), h, np.sqrt(1 - h * h) * np.sin(w)])

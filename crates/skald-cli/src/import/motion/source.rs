@@ -1,4 +1,3 @@
-//! Aufnahme, wie sie aus der Datei kommt: Gelenke mit fremden Namen, je Bild Drehung und Ort in der Welt.
 use anyhow::{Result, ensure};
 use glam::{Quat, Vec3};
 
@@ -7,14 +6,11 @@ pub type Place = (Quat, Vec3);
 #[derive(Clone, Default)]
 pub struct Source {
     pub names: Vec<String>,
-    /// Eltern stehen vor ihren Kindern
     pub parent: Vec<i32>,
     pub rate: f32,
-    /// Haltung ohne Bewegung: bei glTF die Bindung, bei BVH alle Drehungen null
     pub rest: Vec<Place>,
     pub frames: Vec<Vec<Place>>,
 }
-/// Längste Aufnahme in Sekunden
 pub const LONGEST: f32 = 3600.0;
 
 impl Source {
@@ -26,7 +22,6 @@ impl Source {
         ensure!(self.frames.iter().flatten().all(good), "contains invalid numbers");
         Ok(())
     }
-    /// Dieselbe Aufnahme mit den Gelenken von `o`, für Dateien, die sich nur in Nebengelenken unterscheiden
     pub fn like(mut self, o: &Source, needed: impl Iterator<Item = usize>) -> Result<Self> {
         let at: Vec<Option<usize>> = o.names.iter().map(|n| self.names.iter().position(|x| x == n)).collect();
         for k in needed {
@@ -38,7 +33,6 @@ impl Source {
         (self.names, self.parent) = (o.names.clone(), o.parent.clone());
         Ok(self)
     }
-    /// Lage aller Gelenke zur Zeit `t`
     pub fn at(&self, t: f32, out: &mut Vec<Place>) {
         let x = (t * self.rate).clamp(0.0, (self.frames.len() - 1) as f32);
         let i = (x as usize).min(self.frames.len() - 2);
@@ -50,7 +44,6 @@ impl Source {
     pub fn len(&self) -> f32 {
         (self.frames.len() - 1) as f32 / self.rate
     }
-    /// Gelenk nach Namen, Fehler nennen alle
     pub fn find(&self, n: &str) -> Result<usize> {
         let i = self.names.iter().position(|x| x == n);
         i.ok_or_else(|| anyhow::anyhow!("the bone '{n}' is missing. Available: {}", self.names.join(", ")))

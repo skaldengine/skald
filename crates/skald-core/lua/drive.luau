@@ -1,28 +1,22 @@
--- Fahren: Eingabe mit Tasten oder Controller, Vibration, Kamera und Anzeigen. Wer allein spielt, ruft drive.input,
--- drive.camera und drive.hud. Teilen sich mehrere den Bildschirm oder das Netz, hat jeder einen Platz: drive.seat.
 local camera = require("skald/drive/camera")
 local D = {
     view = "chase", curve = 1.7, dead = 0.06, rumbles = 1, device = input, cam = cam, now = {},
-    -- Rückspiegel im Cockpit: true oder { views, x, y, w, h }
     mirror = false,
 }
 D.views = camera.views
 
--- Handlungen, die ein Spiel haben kann oder nicht
 local known = {}
 local function has(name)
     if known[name] == nil then known[name] = (pcall(input.down, input, name)) end
     return known[name]
 end
 
--- Tasten sind ganz oder gar nicht: Der Wert wandert dorthin, schneller zurück als hin
 local function ease(now, want, up, down, dt)
     local k = if math.abs(want) > math.abs(now) and want * now >= 0 then up else down
     return now + clamp(want - now, -k * dt, k * dt)
 end
 
 local shaken = setmetatable({}, { __mode = "k" })
--- Vibration: links grob für Stöße und Kerbs, rechts fein für Reifen und Motor
 local function rumble(device, car, dt)
     if not device or not device.pad or D.rumbles <= 0 then return end
     local since = (shaken[car.entity] or 0) + (dt or 1 / 60)
@@ -39,8 +33,6 @@ local function next_view(seat)
     seat.view = D.views[i % #D.views + 1]
 end
 
--- Eingabe eines Geräts auf die Pedale geben. Was von der letzten übrig ist, steht nur im Auto selbst: So kommt dasselbe
--- heraus, wenn das Netz ein paar Eingaben noch einmal rechnet
 local function pedals(own, car, dt)
     local function pull(name) return if has(name) then own:value(name) else 0 end
     local function pressed(name) return has(name) and own:pressed(name) end
@@ -51,13 +43,11 @@ local function pedals(own, car, dt)
     if not has("throttle") then gas = math.max(own.y, 0) end
     if not has("brake") then brake = math.max(-own.y, 0) end
     if own.pad then
-        -- Stick: kleine Wege fein, große ganz
         local a = math.max(math.abs(steer) - D.dead, 0) / (1 - D.dead)
         local want = math.sign(steer) * a ^ D.curve
         car.steer = damp(car.steer, want, 22, dt)
         car.throttle, car.brake = gas, brake
     else
-        -- Je schneller, desto ruhiger wandert die Lenkung
         local calm = 1 / (1 + math.max(car.speed, 0) / 38)
         car.steer = ease(car.steer, steer, 1.4 + 3.2 * calm, 3.2 + 3.5 * calm, dt)
         car.throttle = ease(car.throttle, gas, 4.5, 8, dt)
@@ -66,7 +56,6 @@ local function pedals(own, car, dt)
     car.handbrake = if has("handbrake") then pull("handbrake") elseif own:down("jump") then 1 else 0
     if pressed("shift_up") then car:shift(1) end
     if pressed("shift_down") then car:shift(-1) end
-    -- Auf der Aufstellung und an der Box bleibt es, wo es steht
     if pressed("reset") and not car.held then car:reset() end
 end
 local function watch(seat)
@@ -77,7 +66,6 @@ local function steer_car(seat, car, dt)
     watch(seat)
 end
 
--- Gestellt wird die Kamera erst nach dem Schritt, wenn das Auto dort ist, wo das Bild es zeigt
 local wants = {}
 on_draw(function()
     if camera.film then camera.film() end
@@ -87,10 +75,8 @@ on_draw(function()
     table.clear(wants)
 end, -100)
 
--- Nur die Pedale, für `net.move` in einem Netzspiel mit Server
 function D.pedals(car, device, dt) pedals(device, car, dt) end
 
--- Der eine Spieler vor dem einen Bildschirm
 function D.input(car, dt)
     steer_car(D, car, dt)
     rumble(input, car, dt)
@@ -103,13 +89,11 @@ function D.hud(car, o)
     if not camera.film then require("skald/drive/hud").draw(car, o) end
 end
 
--- Instrumente im Auto, und was es dem Menschen abnimmt
 function D.dash(car, o)
     if not camera.film then require("skald/drive/dash")(D, car, o) end
 end
 D.aids = require("skald/drive/aids")
 
--- Ein Platz: ein Mensch mit eigenem Gerät, eigener Kamera und eigenem Teil des Bildschirms
 local Seat = {}
 Seat.__index = Seat
 local OPTIONS = { input = input, rumble = true, cam = cam, view = "chase", pane = 1, steer = true, mirror = false }
@@ -121,19 +105,16 @@ function D.seat(e, o)
         if OPTIONS[k] == nil then error(`drive.seat has no option '{k}', see racing.md`, 2) end
         s[k] = v
     end
-    -- Wer durch das Netz kommt, hat hier kein Gerät, das zittern könnte
     local shaker = if s.rumble == true then s.input else s.rumble
     return setmetatable({
         e = e, device = s.input, shaker = shaker, cam = s.cam, view = s.view, pane = s.pane, steer = s.steer, now = {},
         mirror = s.mirror,
     }, Seat)
 end
--- Lenken und Gas geben. Fährt der Computer das Auto, bleibt nur die Wahl der Kamera
 function Seat:drive(dt)
     local car = self.e.alive and self.e.car
     if not car then return end
     if car.driver then return watch(self) end
-    -- Lenkt schon `net.move`, bleibt hier nur, was man dabei sieht und spürt
     if self.steer then steer_car(self, car, dt) else watch(self) end
     rumble(self.shaker, car, dt)
 end
@@ -154,7 +135,6 @@ function Seat:dash(o)
     at.view = self.pane
     require("skald/drive/dash")(self, self.e.car, at)
 end
--- Ein anderes Bild, wenn jemand dazukam oder ging. Das ruft `skald/players`
 function Seat:place(n, view)
     camera.sit(self, nil)
     self.pane, self.cam = n, view

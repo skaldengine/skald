@@ -1,9 +1,6 @@
-//! Die Kommandozeile eines fertigen Servers. Drei Dinge in einem Programm, denn auf einem kleinen gemieteten Rechner
-//! laufen oft alle drei: der Server eines Spiels, der Vermittler für Räume und die Liste offener Spiele.
 use crate::{ListOpts, Opts, RelayOpts, settings};
 use std::str::FromStr;
 
-/// Name, was dahinter steht, Erklärung
 type Row = (&'static str, &'static str, &'static str);
 
 const HOST: [Row; 17] = [
@@ -48,20 +45,16 @@ pub enum Asked {
     Relay(RelayOpts),
     List(ListOpts),
     Version,
-    /// Der fertige Text
     Help(String),
 }
-/// Alle Angaben in der Reihenfolge, in der sie kamen
 struct Given(Vec<(&'static str, String)>);
 impl Given {
-    /// `None`: Jemand will die Hilfe sehen
     fn read(rows: &[Row], words: impl Iterator<Item = String>) -> Result<Option<Self>, String> {
         let (mut all, mut words) = (vec![], words);
         while let Some(w) = words.next() {
             if matches!(&w[..], "--help" | "-h") {
                 return Ok(None);
             }
-            // Auch `--port=7461` ist üblich
             let (name, mut with) = w.split_once('=').map_or((&w[..], None), |(n, v)| (n, Some(v.to_string())));
             let Some(r) = rows.iter().find(|r| r.0 == name) else {
                 let known: Vec<_> = rows.iter().map(|r| r.0).collect();
@@ -84,7 +77,6 @@ impl Given {
     fn all(&self, name: &str) -> impl Iterator<Item = &String> {
         self.0.iter().filter(move |g| g.0 == name).map(|g| &g.1)
     }
-    /// Steht etwas mehrmals da, gilt das Letzte
     fn text(&self, name: &str) -> Option<String> {
         self.all(name).last().cloned()
     }
@@ -94,7 +86,6 @@ impl Given {
         n.map(Some).ok_or_else(|| format!("'{t}' does not fit {name}, it has to be a number above 0."))
     }
 }
-/// Der Fehler ist ein fertiger Satz. `name`: das Programm, so wie man es aufruft
 pub fn parse(name: &str, words: impl Iterator<Item = String>) -> Result<Asked, String> {
     let mut words = words.peekable();
     if words.next_if(|w| w == "relay").is_some() {
@@ -126,7 +117,6 @@ fn host(g: &Given) -> Result<Opts, String> {
         Some(p) => settings::read(p.as_ref()).map_err(|e| format!("{e:#}"))?,
         None => Opts::default(),
     };
-    // Ein Ordner hier ersetzt die Datei von dort und umgekehrt
     if g.has("--world") || g.has("--keep") {
         (o.world, o.keep) = (g.text("--world").map(Into::into), g.text("--keep").map(Into::into));
     }

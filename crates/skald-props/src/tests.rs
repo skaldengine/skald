@@ -1,4 +1,3 @@
-//! Prüfungen für den ganzen Vorrat: Jedes Ding muss in jeder erlaubten Größe und jedem Alter taugen.
 use super::*;
 
 const NEW: Want = Want { seed: 1, wear: 0.0, size: None };
@@ -20,7 +19,6 @@ fn sane(p: &Prop, w: &Want, note: &str) {
     for m in t.materials() {
         assert!(mats::find(m).is_some(), "{}: material '{m}' is not in mats.rs", p.name);
     }
-    // Äste, Handläufe und offene Läden dürfen überstehen, Dünnes bleibt so dick, wie es ist
     let (lo, hi) = t.bounds();
     for (k, side) in ["wide", "high", "deep"].into_iter().enumerate() {
         let is = if k == 1 { hi.y } else { hi[k] - lo[k] };
@@ -58,7 +56,6 @@ fn every_prop_is_sane() {
         }
     }
 }
-/// Was die Engine daraus macht, ist ein Netz mit Stufen für die Ferne
 #[test]
 fn every_prop_cooks() {
     for p in ALL {
@@ -67,7 +64,6 @@ fn every_prop_cooks() {
         }
     }
 }
-/// Dicht genug für die Nähe, nicht so dicht, dass eine Kiste kostet wie ein Haus
 #[test]
 fn no_prop_is_wasteful() {
     for p in ALL {
@@ -96,7 +92,6 @@ fn senseless_sizes_are_refused() {
     assert!(e.err().unwrap().to_string().contains("m high, not 20"));
     assert!(door.make(&Want { wear: 2.0, ..Default::default() }).is_err());
 }
-/// Wer in der Anleitung sucht, muss alles finden
 #[test]
 fn every_prop_is_documented() {
     let page = include_str!("../../../docs/en/models.md");

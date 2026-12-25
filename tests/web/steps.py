@@ -1,5 +1,3 @@
-"""What do the switches cost that a browser forces on a game? python3 tests/web/steps.py PROGRAM [ROUNDS]"""
-
 import json, os, statistics, subprocess, sys
 from pathlib import Path
 

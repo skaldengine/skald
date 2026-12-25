@@ -1,4 +1,3 @@
-//! Echtes UDP, ohne zu warten.
 use super::Line;
 use socket2::{Domain, Protocol, Socket, Type};
 use std::{
@@ -8,10 +7,8 @@ use std::{
 
 pub struct Udp(UdpSocket);
 impl Udp {
-    /// `port` 0: irgendeiner. `local`: nur für diesen Rechner, dann fragt auch keine Firewall
     pub fn open(port: u16, local: bool) -> io::Result<Self> {
         let s = Socket::new(Domain::IPV4, Type::DGRAM, Some(Protocol::UDP))?;
-        // Ein Ruckler des Spiels darf keine Pakete kosten
         let _ = s.set_recv_buffer_size(4 << 20);
         let _ = s.set_send_buffer_size(1 << 20);
         let ip = if local { Ipv4Addr::LOCALHOST } else { Ipv4Addr::UNSPECIFIED };
@@ -28,11 +25,9 @@ impl Udp {
 }
 impl Line for Udp {
     fn send(&mut self, to: SocketAddr, data: &[u8]) {
-        // Geht es nicht, gilt das Paket als verloren. Damit kommt alles darüber zurecht
         let _ = self.0.send_to(data, to);
     }
     fn recv(&mut self, buf: &mut [u8]) -> Option<(usize, SocketAddr)> {
-        // Windows meldet hier auch, dass ein früheres Paket niemanden erreicht hat. Das ist kein Fehler dieses Sockets
         for _ in 0..64 {
             match self.0.recv_from(buf) {
                 Ok(r) => return Some(r),

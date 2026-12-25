@@ -1,4 +1,3 @@
-//! Häuser und andere große Dinge der Szene: Wo sie stehen, wächst nichts durch Wände und Dach.
 use super::Scape;
 use crate::{land::Country, world::World};
 use glam::{Vec2, Vec3, Vec3Swizzles};
@@ -6,47 +5,37 @@ use skald_land::flora::Kind;
 use skald_work::gather;
 use std::{collections::HashSet, sync::Arc};
 
-/// Was eine kleinere halbe Kante hat, steht zwischen den Pflanzen, statt sie zu verdrängen
 const LEAST: f32 = 0.7;
-/// Größeres ist kein Haus, sondern Gelände
 const MOST: f32 = 40.0;
-/// So viele bekommen in einem Bild ihren Platz, wenn eine Zone kommt
 const PORTION: usize = 2;
 
-/// Grundfläche eines Dings
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct House {
     mid: Vec2,
     right: Vec2,
     half: Vec2,
 }
-/// Ein Haus und die Pflanzen, die ihm weichen
 pub(super) struct Lot {
     house: House,
     plants: Vec<u64>,
-    /// Das Rechteck, in dem sie standen
     lo: Vec2,
     hi: Vec2,
 }
 impl House {
-    /// Gleich, solange es unverändert dasteht
     fn key(&self) -> [u32; 6] {
         let (m, r, h) = (self.mid, self.right, self.half);
         [m.x, m.y, r.x, r.y, h.x, h.y].map(f32::to_bits)
     }
-    /// Abstand zu seiner Wand, innen 0
     fn away(&self, p: Vec2) -> f32 {
         let d = p - self.mid;
         let own = Vec2::new(d.dot(self.right), d.dot(self.right.perp()));
         (own.abs() - self.half).max(Vec2::ZERO).length()
     }
-    /// Halbe Kanten des Rechtecks darum, das nach Norden zeigt
     fn reach(&self) -> Vec2 {
         self.right.abs() * self.half.x + self.right.perp().abs() * self.half.y
     }
 }
 impl Scape {
-    /// Was nicht mehr da ist: gefällt, ein Haus steht an seiner Stelle, oder der Boden ist fort
     pub(super) fn count_gone(&mut self) {
         self.gone = if self.built.is_empty() && self.torn.is_empty() {
             self.felled.clone()
@@ -60,7 +49,6 @@ impl World {
         let one = |e: &crate::world::Entity| {
             let fixed = e.visible && e.char.is_none() && e.held.is_none() && !self.is_carried(e.id);
             let firm = e.body.as_ref().is_some_and(|b| b.on && b.mass <= 0.0);
-            // Straßen, Mauern und Zäune des Landes räumen selbst
             if !fixed || !firm || e.tags.iter().any(|t| t == "land") {
                 return None;
             }
@@ -70,7 +58,6 @@ impl World {
             if half.x.min(half.y).min(half.z) < LEAST || half.x.max(half.z) > MOST {
                 return None;
             }
-            // Nur was auf dem Boden steht oder in ihm steckt
             let y = self.ground(mid.x, mid.z);
             let stands = mid.y - half.y < y + 1.5 && mid.y + half.y > y + 0.5;
             let right = (e.rot * Vec3::X).xz().normalize_or(Vec2::X);
@@ -78,8 +65,6 @@ impl World {
         };
         self.entities.iter().filter_map(one).collect()
     }
-    /// Platz machen für alles Große, was in der Szene steht. Was davon schon stand, kostet nichts. `now`: gleich für
-    /// alles, sonst nach und nach mit [`Self::tend_room`]
     pub(crate) fn make_room(&mut self, now: bool) {
         if self.scape.as_ref().is_none_or(|s| s.country.flora.kinds.is_empty()) {
             return;
@@ -95,7 +80,6 @@ impl World {
         self.move_lots(areas(&left));
         self.tend_room(now);
     }
-    /// Einmal je Bild: für die nächsten, die noch keinen Platz haben
     pub(super) fn tend_room(&mut self, all: bool) {
         let Some(s) = self.scape.as_mut().filter(|s| !s.wait.is_empty()) else { return };
         let rest = if all { 0 } else { s.wait.len().saturating_sub(PORTION) };
@@ -105,7 +89,6 @@ impl World {
         s.lots.extend(new);
         self.move_lots(areas);
     }
-    /// In diesen Rechtecken fehlen jetzt andere Pflanzen: Die Stämme dort entstehen neu, soweit sie noch dürfen
     fn move_lots(&mut self, areas: Vec<(Vec2, Vec2)>) {
         let Some(s) = self.scape.as_mut().filter(|_| !areas.is_empty()) else { return };
         s.built = Arc::new(s.lots.iter().flat_map(|l| &l.plants).copied().collect());
@@ -116,7 +99,6 @@ impl World {
 fn areas(all: &[Lot]) -> Vec<(Vec2, Vec2)> {
     all.iter().filter(|l| !l.plants.is_empty()).map(|l| (l.lo, l.hi)).collect()
 }
-/// Welche Pflanzen diesen Häusern weichen
 fn lots(c: &Country, all: &[House]) -> Vec<Lot> {
     let n = c.flora.kinds.len();
     let found: Vec<(usize, u64, Vec2)> = gather(all.len() * n, 1, |part, out| {
@@ -186,7 +168,6 @@ mod tests {
     }
     #[test]
     fn a_house_knows_its_walls() {
-        // Um 90 Grad gedreht: lang von Nord nach Süd
         let h = House { mid: Vec2::new(10.0, 0.0), right: Vec2::Y, half: Vec2::new(5.0, 2.0) };
         assert_eq!(h.away(Vec2::new(11.0, 4.0)), 0.0);
         assert!((h.away(Vec2::new(10.0, 8.0)) - 3.0).abs() < 1e-5 && (h.away(Vec2::new(14.0, 0.0)) - 2.0).abs() < 1e-5);

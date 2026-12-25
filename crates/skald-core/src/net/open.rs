@@ -1,4 +1,3 @@
-//! Ein Spiel öffnen, einem beitreten.
 use super::{
     Deed, Follow, Net, Player, Role, Serve, Watch,
     address::{address, version},
@@ -18,28 +17,18 @@ use skald_net::{
 
 pub struct HostOpts {
     pub name: String,
-    /// Was das Spiel Suchenden über sich sagt
     pub tags: String,
     pub password: String,
     pub port: Option<u16>,
     pub players: Option<usize>,
-    /// Nur, wer eine Karte mit diesem Stempel hat
     pub tokens: Option<Key>,
-    /// Nur dieser Computer
     pub local: bool,
-    /// Spielt hier auch jemand? Sein Name
     pub player: Option<String>,
-    /// Statt eines echten Anschlusses
     pub line: Option<Box<dyn Line>>,
-    /// Suchenden antworten
     pub open: bool,
-    /// Ins Verzeichnis eintragen
     pub public: bool,
-    /// Einen Raum bei einem Vermittler öffnen, für alle, die keine Adresse erreicht
     pub room: bool,
-    /// Bei welchem, `None`: der aus `net.toml`
     pub relay: Option<String>,
-    /// Dürfen die anderen dort die eigene Adresse erfahren und es ohne ihn versuchen? `None`: wie in `net.toml`
     pub direct: Option<bool>,
 }
 impl Default for HostOpts {
@@ -67,21 +56,16 @@ pub struct JoinOpts {
     pub name: String,
     pub password: String,
     pub token: String,
-    /// Nur zusehen
     pub watch: bool,
-    /// Nicht weitermachen, wenn der Server geht
     pub declines: bool,
-    /// Wie in [`HostOpts`]
     pub relay: Option<String>,
     pub direct: Option<bool>,
     pub line: Option<Box<dyn Line>>,
 }
-/// Tests und Prüfungen sprechen nur mit diesem Computer
 pub(super) fn local_only() -> bool {
     std::env::var("SKALD_NET").is_ok_and(|v| v == "local")
 }
 impl Net {
-    /// Aus dem laufenden Spiel wird ein Server
     pub fn host(&mut self, o: HostOpts) -> Result<()> {
         if self.is_busy() {
             bail!("net.host: this game already has a connection, call net.leave() first");
@@ -100,11 +84,9 @@ impl Net {
             (Some(at), None) => Box::new(Bridge::open(line, at, direct)),
             (None, _) => line,
         };
-        // Sie behält ihren Schlüssel
         let pair = self.lasting.as_ref().map_or_else(Pair::new, |l| l.pair.clone());
         let name = if o.name.is_empty() { self.game.clone() } else { o.name };
         let most = self.rules.desc.players;
-        // Wer hier schon spielt, behält seinen Platz
         let me = self.me.filter(|_| o.player.is_some()).unwrap_or(0);
         let players = o.players.unwrap_or(most).max(me + 1).min(most);
         let info = Info {
@@ -139,12 +121,10 @@ impl Net {
                 self.players[me].iter_mut().for_each(|p| p.name = n.clone());
             }
             None => {
-                // Hier spielt niemand
                 (1..=MATES).for_each(|n| self.person_leaves(n));
                 self.vacate();
             }
         }
-        // Wer vom Skript gelenkt wird oder neben dem ersten sitzt, behält seinen Platz, wenn es ihn noch gibt
         let here = self.locals();
         for (k, p) in self.players.iter_mut().enumerate() {
             let sits = |p: &Player| p.bot || (Some(k) != self.me && here.iter().any(|l| l.0 == k));
@@ -159,7 +139,6 @@ impl Net {
         self.greet_all();
         Ok(())
     }
-    /// Gibt es eine Verbindung, auch eine, die erst entsteht?
     pub fn is_busy(&self) -> bool {
         match &self.role {
             Role::Alone => false,
@@ -170,7 +149,6 @@ impl Net {
     fn name(&self) -> String {
         self.me.and_then(|k| self.players[k].as_ref()).map_or("Player".into(), |p| p.name.clone())
     }
-    /// Einem Spiel beitreten. Bis der Server antwortet, geht es hier weiter wie bisher
     pub fn join(&mut self, to: &str, o: JoinOpts) -> Result<()> {
         if self.is_busy() {
             bail!("net.join: this game already has a connection, call net.leave() first");
@@ -180,7 +158,6 @@ impl Net {
         }
         let room = self.room_of(to, o.relay)?;
         let (to, key) = if room.is_some() { (HOST, None) } else { address(to)? };
-        // Der erste Rechner, mit dem dieser hier spricht
         let first = room.map_or(to, |r| r.1);
         let line: Box<dyn Line> = match o.line {
             Some(l) => l,
@@ -225,7 +202,6 @@ impl Net {
         self.awake = true;
         Ok(())
     }
-    /// Text für einen Freund: der Code des Raums, sonst Adresse und Schlüssel dieses Spiels
     pub fn invite(&mut self) -> Option<String> {
         if self.door().is_some()
             && let Some(code) = self.room_code()
@@ -240,7 +216,6 @@ impl Net {
         let at = own_ip().map_or("127.0.0.1".to_string(), |i| i.to_string());
         Some(format!("{at}:{}#{}", port.unwrap_or(super::PORT), spell(&key)))
     }
-    /// Die Tür dieses Spiels, wenn es Gäste hereinlässt
     pub(super) fn door(&mut self) -> Option<&mut Host> {
         match &mut self.role {
             Role::Serve(s) => Some(&mut s.door),
@@ -248,7 +223,6 @@ impl Net {
             _ => None,
         }
     }
-    /// Ist die Leitung gerechnet, gibt es keine Uhr
     pub fn is_simulated(&self) -> bool {
         matches!(self.watch, Watch::Set)
     }

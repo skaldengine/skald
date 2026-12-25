@@ -1,8 +1,8 @@
 #[allow(dead_code)]
-mod hilfe;
+mod support;
 
-use hilfe::{frame, game};
 use skald_core::{assets::Assets, script::Game};
+use support::{frame, game};
 
 fn play(name: &str, script: &str) -> (Game, Assets) {
     let a = game(name, &[("scenes/s.toml", ""), ("scripts/s.luau", script)]);

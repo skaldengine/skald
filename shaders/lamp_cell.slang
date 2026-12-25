@@ -1,13 +1,11 @@
-// Das Lichtgitter lesen: Zelle zu einem Ort, und wie stark eine Lampe eine Zelle höchstens beleuchtet.
 #pragma once
 #include "common.slang"
 #include "math.slang"
 
 struct Cell {
-    uint at; // wo ihre Liste in `Lamps.entries` beginnt
+    uint at;
     uint n;
 };
-/// edge: Was außerhalb liegt, gehört zur nächsten Zelle am Rand
 bool cell_in(Lamps* g, float3 p, uint level, out Cell c, bool edge = false) {
     c.at = 0;
     c.n = 0;
@@ -21,7 +19,6 @@ bool cell_in(Lamps* g, float3 p, uint level, out Cell c, bool edge = false) {
     c.n = g->cells[level * GRID_CELLS + k];
     return true;
 }
-/// Die feinste Zelle um einen Ort. Mehr als einen Kilometer von der Kamera entfernt gilt die am Rand
 Cell cell_at(Frame* f, float3 p) {
     Cell c = { 0, 0 };
     if (f->lamps->count > 0)
@@ -29,7 +26,6 @@ Cell cell_at(Frame* f, float3 p) {
             if (cell_in(f->lamps, p, k, c, k == GRID_LEVELS - 1)) break;
     return c;
 }
-/// Größte Lichtstärke, die eine Zelle (Mitte, Kante) ungefähr erreicht. 0 = sicher dunkel
 float reach(Light l, float3 mid, float size) {
     float g = lum(l.color);
     if (g <= 0) return 0;
@@ -39,10 +35,9 @@ float reach(Light l, float3 mid, float size) {
     if (close >= l.range) return 0;
     float ball = half + wide;
     if (d > ball) {
-        // Winkel zwischen Achse und Zelle, um den Winkel der Zelle verkleinert
         float c = dot(v, l.dir) / d, open = ball / d;
-        float rand = sqrt(max(1 - open * open, 0)), near = c * rand + sqrt(max(1 - c * c, 0)) * open;
-        if (c >= rand) near = 1;
+        float rim = sqrt(max(1 - open * open, 0)), near = c * rim + sqrt(max(1 - c * c, 0)) * open;
+        if (c >= rim) near = 1;
         if (l.cone > -1.5 && near < l.cone) return 0;
         if ((l.kind == L_RECT || l.kind == L_DISC) && (l.flags & LF_BOTH) == 0) {
             if (near <= 0) return 0;

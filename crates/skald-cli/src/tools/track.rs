@@ -1,4 +1,3 @@
-//! `skald track`: eine Rennstrecke als Karte zeigen, auf Fehler prüfen und das Gelände an sie anpassen.
 mod beside;
 mod check;
 
@@ -16,45 +15,44 @@ use std::path::{Path, PathBuf};
 
 #[derive(clap::Subcommand)]
 pub enum Cmd {
-    /// Length, corners, slopes and the lap time a car can reach, with a map coloured by speed
+    #[command(about = "Length, corners, slopes and the lap time a car can reach, with a map coloured by speed")]
     Show {
-        /// File in tracks/
+        #[arg(help = "File in tracks/")]
         name: String,
-        /// Car for the speeds, from cars/ or a preset
-        /// [default: the only one in cars/, otherwise gt]
-        #[arg(long)]
+        #[arg(
+            long,
+            help = "Car for the speeds, from cars/ or a preset [default: the only one in cars/, otherwise gt]"
+        )]
         car: Option<String>,
-        /// Where to put the map
-        /// [default: cache/track_<name>.png]
-        #[arg(long, short)]
+        #[arg(long, short, help = "Where to put the map [default: cache/track_<name>.png]")]
         out: Option<PathBuf>,
     },
-    /// Find kinks, tight corners, steep places, jumps, roads that meet themselves, a grid without room, walls in the
-    /// way, a pit lane on grass and ground that looks through, each with a fix
+    #[command(
+        about = "Find kinks, tight corners, steep places, jumps, roads that meet themselves, a grid without room, walls in the way, a pit lane on grass and ground that looks through, each with a fix"
+    )]
     Check {
-        /// File in tracks/
+        #[arg(help = "File in tracks/")]
         name: String,
-        /// Car that has to fit on the grid
-        /// [default: the only one in cars/, otherwise gt]
-        #[arg(long)]
+        #[arg(long, help = "Car that has to fit on the grid [default: the only one in cars/, otherwise gt]")]
         car: Option<String>,
     },
-    /// Write the height map again with the terrain laid against the road
+    #[command(about = "Write the height map again with the terrain laid against the road")]
     Heights {
         name: String,
-        /// Height map to start from, as in height of the scene. Without: flat ground
-        #[arg(long)]
+        #[arg(long, help = "Height map to start from, as in height of the scene. Without: flat ground")]
         from: Option<String>,
-        /// Name of the new map in the folder of the game
-        #[arg(long)]
+        #[arg(long, help = "Name of the new map in the folder of the game")]
         to: String,
-        /// Without --from: edge of the square in m around the track, and distance of the points
-        #[arg(long, default_value_t = 1024.0)]
+        #[arg(
+            long,
+            default_value_t = 1024.0,
+            help = "Without --from: edge of the square in m around the track, and distance of the points"
+        )]
         size: f32,
         #[arg(long, default_value_t = 1.0)]
         step: f32,
     },
-    /// Rows for a [[place]] beside the road: boards, banners, lamps, trees in a line
+    #[command(about = "Rows for a [[place]] beside the road: boards, banners, lamps, trees in a line")]
     Beside(beside::Args),
 }
 pub fn run(root: &Workspace, game: &str, c: &Cmd) -> Result<Value> {
@@ -78,7 +76,6 @@ pub fn run(root: &Workspace, game: &str, c: &Cmd) -> Result<Value> {
                 },
             );
             let (at, step, n) = area;
-            // Das Format kennt nur Quadrate, deren Ecken auf der Diagonale liegen
             let corner = if old.is_some() { at.x } else { at.x.min(at.z).floor() };
             let y: Vec<f32> = (0..n * n)
                 .map(|i| {
@@ -133,7 +130,6 @@ fn show(root: &Workspace, a: &Assets, name: &str, car: &str, out: Option<&Path>)
         "average_kmh": (r.len / p.lap.max(0.1) * 3.6).round(), "map": file,
     }))
 }
-/// Rot langsam, gelb mittel, grün schnell
 fn heat(k: f32) -> [u8; 3] {
     let (r, g) = ((2.0 - 2.0 * k).clamp(0.0, 1.0), (2.0 * k).clamp(0.0, 1.0));
     [(60.0 + 190.0 * r) as u8, (60.0 + 170.0 * g) as u8, 70]

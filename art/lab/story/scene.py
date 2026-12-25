@@ -1,5 +1,3 @@
-"""Schreibt tests/lab/scenes/story.toml, das Lager am Pass, und scenes/story/wood.toml: gestreute Bäume und Steine.
-python art/lab/story/scene.py"""
 import math, random, struct, sys
 from pathlib import Path
 
@@ -11,7 +9,7 @@ def high(x, z):
     return struct.unpack_from("<f", raw, 16 + 4 * (i * N + j))[0]
 
 random.seed(11)
-rows = {}  # was gemeinsam ist → Zeilen eines [[place]]
+rows = {}
 FREE = [(3, 36, 8.6), (-9, 42, 3.2), (-6.4, 39.5, 3.4), (5, 44, 3.2), (3, 24, 5.0),
         (-7.6, 41, 3), (2, 12, 9), (-2, 48, 4)]
 taken = []

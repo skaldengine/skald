@@ -1,16 +1,12 @@
-//! Ein Stück Land mit seinen Pflanzen, so weit die CPU es kennen muss: wo es liegt und wie viele darauf stehen.
 use super::{Key, RINGS, Sown};
 use crate::fields::{Sort, uneven};
 use glam::Vec3;
 
 pub(super) struct Cell {
-    /// Bild, in dem es zuletzt gebraucht wurde
     pub seen: u64,
-    /// Etwas davon wirft einen Schatten
     pub rt: bool,
     mid: Vec3,
     radius: f32,
-    /// Je Sorte: Sichtweite, Zahl
     kinds: Vec<(f32, f32)>,
 }
 impl Cell {
@@ -26,8 +22,6 @@ impl Cell {
         Self { seen, rt: sown.rt, mid: Vec3::new(at.x, lo, at.y) + half, radius: half.length(), kinds }
     }
 }
-/// Bis zu welchem Teil ihrer Sichtweite Pflanzen stehen dürfen, damit es nicht mehr als `most` werden. Aus den Stücken
-/// geschätzt statt gezählt, dann ändert es sich stetig. `share`: wie viele je Entfernung überhaupt stehen
 pub(super) fn limit<'a>(
     cells: impl Iterator<Item = &'a Cell>,
     eye: Vec3,

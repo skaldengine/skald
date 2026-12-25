@@ -1,10 +1,4 @@
--- Fahrhilfen, die ein Mensch sich aussucht: Bremse, Antrieb, Lenkung, Schaltung, Ideallinie, Schaden. Sie bleiben
--- gespeichert und gelten für jedes Auto, das `aids.apply` bekommt.
---   local aids = require("skald/drive").aids
---   aids.apply(player.car)
---   aids.menu({ car = player.car })
 local A = {}
--- Jede Hilfe: was der Mensch wählen kann, der erste Wert ist der leichteste
 A.list = {
     { name = "abs", title = "Brakes", values = { { 1, "Anti-lock" }, { 0, "Off" } } },
     { name = "traction", title = "Traction control", values = { { 1, "Full" }, { 0.5, "Some" }, { 0, "Off" } } },
@@ -39,7 +33,6 @@ local function read()
     if not now then now = store[KEY] or table.clone(level("normal")) end
     return now
 end
--- Womit jemand beginnt, der noch nichts gewählt hat. `o` ändert einzelne Hilfen: default("normal", { traction = 1 })
 function A.default(name, o)
     if store[KEY] then return end
     now = table.clone(level(name))
@@ -60,12 +53,10 @@ function A.set(name, value)
     end
     error(`aids: there is no help called '{name}'`, 2)
 end
--- Alles auf einmal: "easy", "normal" oder "expert"
 function A.use(name)
     now = table.clone(level(name))
     store[KEY] = now
 end
--- `pane`: in welchem Bild eines geteilten Bildschirms die Ideallinie zu sehen ist
 function A.apply(car, pane)
     local a = read()
     car.abs, car.traction, car.stability, car.steer_help = a.abs, a.traction, a.stability, a.steer_help
@@ -79,7 +70,6 @@ local function shown(a)
     end
     return tostring(A.get(a.name))
 end
--- Zum Auswählen. o: { car = gleich anwenden, pane, back = f }
 function A.menu(o)
     o = o or {}
     local menu = require("skald/menu")

@@ -1,4 +1,3 @@
-//! Die Dateien eines Projekts: welche Kennung (`guid`) zu welcher Datei gehört und was in ihnen steht.
 use super::{
     Project,
     yaml::{Thing, things},
@@ -13,17 +12,13 @@ use std::{
     rc::Rc,
 };
 
-/// Tiefer liegt nichts in einem Projekt
 const DEEP: usize = 40;
-/// Mehr Dateien liest niemand
 const MOST: usize = 1_000_000;
 
-/// Der Ordner, in dem `Assets` liegt, und was darin durchsucht wird
 pub fn roots(path: &Path) -> Vec<PathBuf> {
     let above = path.parent().unwrap_or(Path::new("."));
     match above.ancestors().find(|d| d.join("Assets").is_dir() && d.join("ProjectSettings").is_dir()) {
         Some(root) => vec![root.join("Assets"), root.join("Packages")],
-        // Nur ein herausgelöster Teil, etwa ein ausgepacktes Paket. Bis zum obersten Ordner, der noch `.meta` hat
         None => {
             let mut top = above;
             while let Some(up) = top.parent().filter(|_| top.with_added_extension("meta").is_file()) {
@@ -33,7 +28,6 @@ pub fn roots(path: &Path) -> Vec<PathBuf> {
         }
     }
 }
-/// Alle Kennungen unter diesen Ordnern
 pub fn guids(roots: &[PathBuf]) -> HashMap<String, PathBuf> {
     let mut out = HashMap::new();
     let mut todo: Vec<(PathBuf, usize)> = roots.iter().map(|r| (r.clone(), 0)).collect();
@@ -55,7 +49,6 @@ pub fn guids(roots: &[PathBuf]) -> HashMap<String, PathBuf> {
     }
     out
 }
-/// Die Kennung steht in den ersten Zeilen
 fn guid(meta: &Path) -> Option<String> {
     let mut b = vec![];
     File::open(meta).ok()?.take(400).read_to_end(&mut b).ok()?;
@@ -63,7 +56,6 @@ fn guid(meta: &Path) -> Option<String> {
     let g = s.lines().find_map(|l| l.strip_prefix("guid:"))?.trim().to_string();
     Some(g).filter(|g| !g.is_empty())
 }
-/// Alle Dinge einer Textdatei
 pub fn read(p: &Path) -> Result<Vec<Thing>> {
     let b = crate::load(p)?;
     if !b.starts_with(b"%YAML") && !b.starts_with(b"\xef\xbb\xbf%YAML") {
@@ -91,12 +83,10 @@ impl Project {
         self.files.insert(p.into(), new.clone());
         new
     }
-    /// Datei hinter einem Verweis. `None`: Er zeigt in dieselbe Datei, auf etwas von Unity oder ins Leere
     pub fn way(&self, v: &serde_json::Value) -> Option<PathBuf> {
         self.guids.get(v["guid"].as_str()?).cloned()
     }
 }
-/// Die `.meta` neben einer Datei
 pub fn meta(p: &Path) -> String {
     let b = crate::load(&p.with_added_extension("meta")).unwrap_or_default();
     String::from_utf8_lossy(&b).into_owned()

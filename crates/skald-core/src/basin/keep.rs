@@ -1,4 +1,3 @@
-//! Gewässer im Spielstand: Stand des Spiegels, Dünung und Zuläufe, soweit ein Skript sie geändert hat.
 use super::{Pool, Pools, stand::Stand};
 use serde::{Deserialize, Serialize};
 use skald_render::SeaKept;
@@ -8,10 +7,8 @@ use std::collections::BTreeMap;
 pub struct Level {
     #[serde(flatten)]
     stand: Stand,
-    /// Zuläufe mit einer anderen Menge als in der Szene
     #[serde(default)]
     springs: BTreeMap<String, f32>,
-    /// Sturm, den ein Skript über das offene Meer gerufen hat
     #[serde(default, skip_serializing_if = "Option::is_none")]
     sea: Option<SeaKept>,
 }
@@ -21,7 +18,6 @@ impl Pool {
         let all = self.basin.iter().flat_map(|b| &b.springs);
         all.filter(move |s| own(&s.name).is_some_and(|r| r != s.rate)).map(|s| (s.name.clone(), s.rate))
     }
-    /// `false`: Dieses Gewässer wird hier nicht gerechnet
     pub(super) fn put_rates(&mut self, l: &Level) -> bool {
         for p in self.basin.iter_mut().flat_map(|b| &mut b.springs) {
             p.rate = l.springs.get(&p.name).copied().unwrap_or(p.rate);
@@ -35,11 +31,9 @@ impl Pool {
 }
 impl Pools {
     pub fn note(&self) -> BTreeMap<String, Level> {
-        // Auch von denen, die seit dem Laden noch nicht da waren
         let mut all = self.past.clone();
         for p in self.own().filter(|p| !p.name().is_empty()) {
             let old = all.remove(p.name());
-            // Gerechnet wird ein Gewässer der Landschaft nur um die Kamera
             let here: Vec<&Pool> = self.list.iter().filter(|q| q.name() == p.name() && q.basin.is_some()).collect();
             let springs = match here.is_empty() {
                 true => old.map(|o| o.springs).unwrap_or_default(),
@@ -53,7 +47,6 @@ impl Pools {
         }
         all
     }
-    /// Was es erst später gibt, etwa mit einer Zone, bekommt seinen Stand dann
     pub fn recall(&mut self, all: BTreeMap<String, Level>) {
         self.past.clear();
         for (name, l) in all {

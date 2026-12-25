@@ -1,41 +1,28 @@
-//! Eine Aufnahme auswerten: wer wie lange rechnete, auf welchen Kernen, wie viele zugleich, und wo nur einer.
 use super::{Lanes, Span};
 use std::collections::BTreeMap;
 
-/// Ein Thread über die ganze Aufnahme, Zeiten in ms
 #[derive(Clone, Debug, PartialEq)]
 pub struct Thread {
     pub name: String,
-    /// Gerechnet, ohne zu warten
     pub busy: f32,
-    /// Auf diesen Kernen, der häufigste zuerst
     pub cores: Vec<u16>,
-    /// Zeit je Abschnitt ohne seine Teile, der längste zuerst
     pub parts: Vec<(&'static str, f32)>,
 }
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Cores {
-    /// So lange dauerte die Aufnahme (ms)
     pub ms: f32,
-    /// Der fleißigste zuerst
     pub threads: Vec<Thread>,
-    /// Belegte Zeit je Kern (ms)
     pub cores: Vec<(u16, f32)>,
-    /// `[n]`: so lange rechneten genau `n` Threads zugleich (ms)
     pub at_once: Vec<f32>,
-    /// Woran ein Thread rechnete, während alle anderen nichts taten: Hier hülfe Verteilen am meisten
     pub alone: Vec<(&'static str, f32)>,
 }
-/// Abschnitte, in denen ein Thread nur auf jemanden wartet, heißen so
 pub fn waits(name: &str) -> bool {
     name.starts_with("wait")
 }
-/// Dieselbe Zeit ohne Schachtelung: Zu jedem Augenblick gehört nur noch das innerste Stück
 pub fn flat(spans: &[Span]) -> Vec<Span> {
     let mut all = spans.to_vec();
     all.sort_by_key(|s| (s.from, std::cmp::Reverse(s.to)));
     let (mut out, mut open): (Vec<Span>, Vec<Span>) = (vec![], vec![]);
-    // Bis hier ist alles vergeben
     let mut at = 0;
     let mut put = |s: Span, to: u64, at: &mut u64| {
         let from = s.from.max(*at);
@@ -92,13 +79,11 @@ impl Lanes {
         let cores = cores.into_iter().map(|(c, ns)| (c, ms(ns))).collect();
         Cores { ms: ms(self.to.saturating_sub(self.from)), threads, cores, at_once, alone: sorted(alone) }
     }
-    /// Alle Threads nebeneinander der Zeit nach durchgehen
     fn together(&self, busy: &[Vec<Span>]) -> (Vec<f32>, BTreeMap<&'static str, u64>) {
         let ends = |(k, v): (usize, &Vec<Span>)| {
             v.iter().flat_map(move |s| [(s.from, true, k, s.name), (s.to, false, k, s.name)]).collect::<Vec<_>>()
         };
         let mut news: Vec<_> = busy.iter().enumerate().flat_map(ends).collect();
-        // Im selben Augenblick endet erst das alte Stück, dann beginnt das nächste
         news.sort_by_key(|n| (n.0, n.1));
         let mut now: Vec<Option<&'static str>> = vec![None; busy.len()];
         let (mut n, mut at) = (0, self.from);
@@ -133,7 +118,6 @@ mod tests {
     }
     #[test]
     fn the_innermost_part_counts() {
-        // Aufgeschrieben wird ein Abschnitt, wenn er endet: der innere zuerst
         let v = [span("inner", 2, 4, 0), span("late", 4, 5, 0), span("outer", 1, 6, 0), span("next", 6, 7, 0)];
         let got: Vec<_> = flat(&v).iter().map(|s| (s.name, s.from / MS, s.to / MS)).collect();
         assert_eq!(got, [("outer", 1, 2), ("inner", 2, 4), ("late", 4, 5), ("outer", 5, 6), ("next", 6, 7)]);
@@ -155,7 +139,6 @@ mod tests {
         assert_eq!(c.threads[0].cores, [1, 3]);
         assert_eq!(c.threads[0].parts, [("step", 6.0), ("frame", 1.0)]);
         assert_eq!(c.cores, [(1, 6.0), (3, 1.0), (5, 3.0)]);
-        // 0 bis 2 wartet alles, 9 bis 10 ist nichts mehr zu tun
         assert_eq!(c.at_once, [3.0, 4.0, 3.0]);
         assert_eq!(c.alone, [("step", 3.0), ("frame", 1.0)]);
     }

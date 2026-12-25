@@ -1,4 +1,3 @@
-//! Schritte mit einem Shader des Spiels, die zur Szene gehören statt an einen Ort: über das ganze Bild und mit Speicher.
 use super::{new, run};
 use crate::{action::Action, beside, editor::Cx, theme::icons};
 use anyhow::{Context, Result, ensure};
@@ -23,7 +22,6 @@ pub const ACTIONS: &[Action] = &[
     }),
 ];
 
-/// Mit dem ersten passenden Shader, den die Szene noch nicht benutzt
 fn step(cx: &mut Cx, key: &str, hook: Hook) -> Result<ThingId> {
     ensure!(cx.ed.docs.inside.is_none(), "A prefab cannot contain such a step. Leave it first");
     let live = cx.live.as_ref().context("The scene is still loading, try again in a moment")?;
@@ -45,7 +43,6 @@ fn step(cx: &mut Cx, key: &str, hook: Hook) -> Result<ThingId> {
     };
     let (used, names) = (of("shader"), of("name"));
     let shader = all.iter().find(|s| !used.contains(*s)).unwrap_or(&all[0]).clone();
-    // Shader lesen einen Speicher unter seinem Namen, Skripte einen zweiten Schritt mit demselben Shader
     let first = called(&shader, key);
     let more = (2..).map(|n| format!("{first}{n}"));
     let taken = |n: &String| names.contains(n) || key == "screen" && used.contains(n);
@@ -63,8 +60,6 @@ fn step(cx: &mut Cx, key: &str, hook: Hook) -> Result<ThingId> {
     let file = cx.ed.docs.main();
     Ok(beside::add(&mut cx.ed.docs.p, &[file], key, v)?.thing)
 }
-/// Name eines neuen Schritts. Ein Speicher heißt wie die Datei: In allen ihren Fassungen steht dasselbe `Grid ripples;`,
-/// und `ripples:wide` könnte dort niemand schreiben
 fn called<'a>(shader: &'a str, key: &str) -> &'a str {
     if key == "compute" { shader.split(':').next().unwrap_or(shader) } else { shader }
 }

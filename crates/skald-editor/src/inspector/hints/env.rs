@@ -1,4 +1,3 @@
-//! Aussehen der Schlüssel von `[env]`: Sonne, Himmel, Luft, Bild.
 use super::Hint::{self, *};
 use crate::asset::AssetKind;
 

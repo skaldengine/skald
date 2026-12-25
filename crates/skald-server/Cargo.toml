@@ -5,8 +5,6 @@ license.workspace = true
 repository.workspace = true
 edition.workspace = true
 
-# Was ein Rechner ohne Bild, Ton und Eingabe braucht, und nicht mehr: kein Fenster (winit), kein Tongerät (cpal), keine
-# Gamepads (gilrs). Damit verlangt das Programm unter Linux nur die C- und C++-Bibliothek. `skald host` benutzt dasselbe
 [dependencies]
 skald-core.workspace = true
 skald-net = { workspace = true, features = ["udp"] }

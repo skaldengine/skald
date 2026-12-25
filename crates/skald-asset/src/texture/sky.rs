@@ -1,12 +1,9 @@
-//! Himmel aus HDR-Rundumbildern.
 use super::{Format, Plane, Texture, pack};
 use crate::room::with_room;
 use anyhow::{Context, Result, ensure};
 use rayon::prelude::*;
 use std::path::Path;
 
-/// Himmel aus einem HDR-Rundumbild. Die Sonnenscheibe wird gekappt, die Sonne macht die Engine selbst.
-/// `mean` ist das mittlere Licht der oberen Hälfte.
 pub fn cook_sky(path: &Path) -> Result<Texture> {
     let [w, h] = Plane::size(path)?;
     with_room(w as u64 * h as u64 * 40, || cook(path))
