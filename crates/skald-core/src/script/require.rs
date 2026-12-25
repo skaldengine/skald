@@ -31,8 +31,16 @@ pub(super) fn register(lua: &Lua, packs: &Packages, unsaved: &Unsaved, seen: &Re
         Ok(text.map_or(vec![], |s| code::lines(&s, &key)))
     };
     g.set("_lines", lua.create_function(lines)?)?;
+    let from = words(packs);
+    let list = move |lua: &Lua, ()| lua.create_sequence_from(from.iter().map(String::as_str));
+    g.set("_words", lua.create_function(list)?)?;
     let (dir, new, read) = (packs.clone(), unsaved.clone(), seen.clone());
     g.set("data", lua.create_function(move |lua, n: String| data(lua, &n, &dir, &new, &read))?)
+}
+fn words(packs: &Packages) -> Vec<String> {
+    let engine = all_std().map(|(n, _)| *n).filter(|n| n.starts_with("skald/words/")).map(String::from);
+    let brings = |p: &&Package| files::exists(p.dir.join("scripts/words.luau"));
+    engine.chain(packs.list.iter().filter(brings).map(|p| format!("{}/words", p.info.name))).collect()
 }
 fn address<'a>(n: &'a str, packs: &Packages) -> Result<Cow<'a, str>, String> {
     let Some(whole) = n.strip_prefix('@') else { return Ok(n.into()) };
