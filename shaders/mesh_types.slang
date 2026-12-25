@@ -1,3 +1,6 @@
+#pragma once
+#include "scene_ref.slang"
+
 struct Vertex {
     float3 pos;
     uint normal;
@@ -36,10 +39,10 @@ struct MeshCorner {
     uint color;
 };
 struct Pages {
-    uint* table;
-    uint* feed;
-    uint* asked;
-    uint* chunks[64];
+    Ref<uint> table;
+    Ref<uint> feed;
+    Ref<uint> asked;
+    MeshRef<uint> chunks[64];
 };
 struct SkinnedVertex {
     float3 pos;
@@ -49,15 +52,15 @@ struct SkinnedVertex {
 };
 
 struct Mesh {
-    Cluster* clusters;
-    uint* data;
-    Node* nodes;
-    uint* materials;
-    Vertex* verts;
-    uint* cverts;
-    uint* ctris;
-    uint* rt_idx;
-    uint* rt_mat;
+    MeshRef<Cluster> clusters;
+    MeshRef<uint> data;
+    MeshRef<Node> nodes;
+    Ref<uint> materials;
+    MeshRef<Vertex> verts;
+    MeshRef<uint> cverts;
+    MeshRef<uint> ctris;
+    MeshRef<uint> rt_idx;
+    MeshRef<uint> rt_mat;
     float4 sphere;
     int3 grid_min;
     float grid;
