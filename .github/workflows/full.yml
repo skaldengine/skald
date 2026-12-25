@@ -39,12 +39,13 @@ jobs:
         uses: ./.github/actions/setup
         with:
           components: rustfmt
-      - name: Format, sizes, texts, shaders
+      - name: Format, sizes, texts, website, shaders
         if: runner.os == 'Linux'
         run: |
           python scripts/ci/step.py Format -- cargo fmt --all --check
           python scripts/ci/step.py Sizes -- python scripts/check_size.py
           python scripts/ci/step.py Texts -- bash scripts/ci/texts.sh
+          python scripts/ci/step.py Website -- python scripts/site.py
           python scripts/ci/step.py Shaders -- bash scripts/check_shaders.sh
       - name: No folder of this computer belongs into a finished game
         if: runner.os == 'Windows'

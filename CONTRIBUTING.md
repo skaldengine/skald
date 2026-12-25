@@ -146,7 +146,7 @@ Whoever may push to the repository can let GitHub build and test, without a comp
 
 | What you do | What runs | Workflow |
 |---|---|---|
-| Push a branch `ci-<topic>` | **Fast**, on Linux with an ARM processor: format, sizes of files, a first look of the compiler that ends the run after a few minutes if there is a mistake, the tests of every crate that is changed or depends on a changed one, shaders if they are concerned. A new push cancels the run before | `fast.yml` |
+| Push a branch `ci-<topic>` | **Fast**, on Linux with an ARM processor: format, sizes of files, the links of the website, a first look of the compiler that ends the run after a few minutes if there is a mistake, the tests of every crate that is changed or depends on a changed one, shaders if they are concerned. A new push cancels the run before | `fast.yml` |
 | Push a branch `full-<topic>`, open a pull request, or push to `main` | **Full**: every test on Windows and on Linux, all shaders, the [guides](#change-the-documentation) followed to the letter, and on Windows the engine is packed and a game is made, checked and played with it outside of the repository | `full.yml` |
 | Nothing, once a night | **Packages**: the finished engine and the servers for Windows and Linux, each tried out. If all is green, the full run too, they become the prerelease [`nightly`](https://github.com/skaldengine/skald/releases/tag/nightly). Nothing runs if nothing has changed | `packages.yml` |
 | `gh workflow run full.yml --ref BRANCH`, also with `packages.yml` | The same by hand. Only `main` becomes a nightly | |

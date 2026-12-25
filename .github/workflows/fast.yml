@@ -22,12 +22,13 @@ jobs:
           filter: blob:none
       - id: affected
         run: python3 scripts/ci/affected.py
-      - name: Format, sizes, texts
+      - name: Format, sizes, texts, website
         run: |
           rustup toolchain install stable --profile minimal --component rustfmt && rustup default stable
           python3 scripts/ci/step.py Format -- cargo fmt --all --check
           python3 scripts/ci/step.py Sizes -- python3 scripts/check_size.py
           python3 scripts/ci/step.py Texts -- bash scripts/ci/texts.sh
+          python3 scripts/ci/step.py Website -- python3 scripts/site.py
       - name: Result of the first look
         run: python3 scripts/ci/summary.py --quiet
       - id: tools
