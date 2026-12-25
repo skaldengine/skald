@@ -1,9 +1,10 @@
 -- Waffen lesen: `weapons/<name>.toml` mit allen Vorgaben, geprüft. Eine Datei nennt nur, was anders ist.
-local M = { sheets = {}, dir = "weapons" }
+local sheet = require("skald/sheet")
+local fill = sheet.fill
+local M = { sheets = {}, dir = "weapons", fill = fill }
 
 -- Vorgaben. NONE: Der Schlüssel darf fehlen und hat keine Vorgabe
-local NONE = {}
-local ANY = {}
+local NONE, ANY = sheet.NONE, sheet.ANY
 local HEAD = {
     title = "", slot = 1, kind = "ray", mode = "auto", burst = 3, rate = 600, damage = 20, pellets = 1, range = 120,
     falloff = {}, zones = ANY, pierce = 0, bodies = 1, armour = 0.5, push = 0, force = -1, magazine = 30, reserve = 90,
@@ -46,46 +47,6 @@ local CHOICE = {
     mode = { "auto", "single", "burst" },
 }
 M.zones = { head = 2, arm = 0.85, leg = 0.85 }
-
-local function names(t)
-    local out = {}
-    for k in t do
-        table.insert(out, k)
-    end
-    table.sort(out)
-    return table.concat(out, ", ")
-end
-
--- Gewöhnliche Tabellen: was aus einer Datei kommt, ist für `table.clone` gesperrt
-local function plain(v)
-    if type(v) ~= "table" then return v end
-    local out = {}
-    for k, x in v do
-        out[k] = plain(x)
-    end
-    return out
-end
--- Werte aus `t` über die Vorgaben legen. `bad(text)` sammelt Fehler, `choice` nennt erlaubte Worte
-local function fill(t, defaults, at, bad, choice)
-    local out = {}
-    for k, d in defaults do
-        if d ~= NONE and d ~= ANY then out[k] = if type(d) == "table" then table.clone(d) else d end
-    end
-    for k, v in t do
-        local d = defaults[k]
-        if d == nil then
-            bad(`{at}: unknown key '{k}'. Known: {names(defaults)}`)
-        elseif d ~= NONE and d ~= ANY and type(v) ~= type(d) then
-            bad(`{at}: '{k}' has to be a {type(d)}, not a {type(v)}`)
-        elseif choice and choice[k] and not table.find(choice[k], v) then
-            bad(`{at}: {k} = "{v}" does not exist. Allowed: {table.concat(choice[k], ", ")}`)
-        else
-            out[k] = plain(v)
-        end
-    end
-    return out
-end
-M.fill = fill
 
 -- Eine Tabelle zu einer Waffe machen
 function M.make(name, raw, bad)

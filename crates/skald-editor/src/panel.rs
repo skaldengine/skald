@@ -47,37 +47,75 @@ pub struct PanelInfo {
 }
 
 /// Alle Bereiche. Ein neuer braucht nur eine Zeile hier.
-pub const PANELS: &[&PanelInfo] = &[
-    &crate::tree::PANEL,
-    &crate::history::PANEL,
-    &crate::viewport::PANEL,
-    &crate::library::PANEL,
-    &crate::console::PANEL,
-    &crate::find::PANEL,
-    &crate::sequence::PANEL,
-    &crate::story::PANEL,
-    &crate::data::PANEL,
-    &crate::code::PANEL,
-    &crate::sound::PANEL,
-    &crate::player::PANEL,
-    &crate::bots::PANEL,
-    &crate::profile::PANEL,
-    &crate::inspector::PANEL,
-    &crate::environment::PANEL,
-    &crate::material::PANEL,
-    &crate::shaders::PANEL,
-    &crate::effects::PANEL,
-    &crate::moves::PANEL,
-    &crate::clips::PANEL,
-    &crate::flat2d::tileset::PANEL,
-    &crate::flat2d::figure::PANEL,
-    &crate::review::PANEL,
-    &crate::settings::PANEL,
-    &crate::projects::settings::PANEL,
-    &crate::start::PANEL,
-    &crate::manual::PANEL,
+const LISTS: &[&[&PanelInfo]] = &[
+    &[&crate::tree::PANEL, &crate::history::PANEL, &crate::viewport::PANEL],
+    crate::play::PANELS,
+    crate::library::PANELS,
+    &[&crate::console::PANEL, &crate::find::PANEL, &crate::sequence::PANEL, &crate::story::PANEL],
+    crate::data::PANELS,
+    &[
+        &crate::code::PANEL,
+        &crate::sound::PANEL,
+        &crate::player::PANEL,
+        &crate::bots::PANEL,
+        &crate::profile::PANEL,
+        &crate::inspector::PANEL,
+        &crate::environment::PANEL,
+        &crate::material::PANEL,
+        &crate::shaders::PANEL,
+        &crate::effects::PANEL,
+        &crate::moves::PANEL,
+        &crate::clips::PANEL,
+        &crate::flat2d::tileset::PANEL,
+        &crate::flat2d::figure::PANEL,
+        &crate::review::PANEL,
+    ],
+    crate::screens::PANELS,
+    crate::packages::PANELS,
+    crate::versions::PANELS,
+    crate::build::PANELS,
+    crate::debug::PANELS,
+    &[&crate::settings::PANEL, &crate::projects::settings::PANEL, &crate::start::PANEL, &crate::manual::PANEL],
 ];
+const COUNT: usize = {
+    let (mut list, mut count) = (0, 0);
+    while list < LISTS.len() {
+        count += LISTS[list].len();
+        list += 1;
+    }
+    count
+};
+const ALL: [&PanelInfo; COUNT] = {
+    let mut all = [LISTS[0][0]; COUNT];
+    let (mut list, mut count) = (0, 0);
+    while list < LISTS.len() {
+        let mut nr = 0;
+        while nr < LISTS[list].len() {
+            all[count] = LISTS[list][nr];
+            nr += 1;
+            count += 1;
+        }
+        list += 1;
+    }
+    all
+};
+pub const PANELS: &[&PanelInfo] = &ALL;
 
 pub fn find(id: &str) -> Option<&'static PanelInfo> {
     PANELS.iter().copied().find(|p| p.id == id)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn every_panel_is_there_once() {
+        let mut ids: Vec<&str> = PANELS.iter().map(|p| p.id).collect();
+        assert_eq!((ids[0], ids[2]), ("outline", "viewport"));
+        assert_eq!(LISTS.iter().map(|l| l.len()).sum::<usize>(), ids.len());
+        ids.sort();
+        ids.dedup();
+        assert_eq!(ids.len(), PANELS.len());
+        assert!(["library", "data", "manual"].iter().all(|id| find(id).is_some()));
+    }
 }

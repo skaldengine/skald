@@ -60,7 +60,7 @@ impl Card {
             from: l.tag.iter().fold(l.from.to_string(), |from, tag| format!("{from} {tag}")),
             brings: contents.brings,
             bytes: contents.bytes,
-            uses: contents.uses,
+            uses: contents.all_uses(&info),
             native: info.native,
             licence: info.licence,
         }))

@@ -43,6 +43,9 @@ local HOME = {
 local SOFT = { level = true, xp = true, recipe = true, status = true, cure = true, hint = true, feat = true }
 
 function L.add(name, f) extra[name] = f end
+function L.wake(name)
+    if HOME[name] then require(HOME[name]) end
+end
 
 local env = setmetatable({}, {
     __index = function(_, k)

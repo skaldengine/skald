@@ -12,7 +12,7 @@ path = "src/main.rs"
 default = ["dev"]
 dev = [
     "dep:notify", "dep:skald-editor", "dep:skald-edit", "dep:skald-matter", "dep:skald-props", "dep:skald-tones",
-    "dep:skald-read", "dep:skald-start", "dep:skald-fetch",
+    "dep:skald-read", "dep:skald-start", "dep:skald-fetch", "dep:skald-upgrade",
 ]
 [dependencies]
 skald-work.workspace = true
@@ -34,6 +34,7 @@ skald-matter = { workspace = true, optional = true }
 skald-props = { workspace = true, optional = true }
 skald-tones = { workspace = true, optional = true }
 skald-read = { workspace = true, optional = true }
+skald-upgrade = { workspace = true, optional = true }
 skald-net.workspace = true
 skald-editor = { workspace = true, optional = true }
 skald-edit = { workspace = true, optional = true }

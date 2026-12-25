@@ -3,10 +3,10 @@ use super::wipers::Wipers;
 use crate::{
     anim::Rim,
     scene::{Kind, LightDesc},
-    world::{Attach, AttachTo, MOST, World},
+    world::{MOST, World},
 };
 use anyhow::Result;
-use glam::{Mat4, Quat, Vec3};
+use glam::{Quat, Vec3};
 use skald_drive::{Car, CarDesc, desc::Side};
 use skald_scene::cars::Make;
 
@@ -153,9 +153,11 @@ impl Cabin {
             self.guard(w);
             return false;
         }
+        // Was an etwas hing, ist danach lose. Sein Tempo steckt im Weg seit dem letzten Bild
+        if let Err(e) = w.hang_in_place(self.glass, Some(id)) {
+            log::debug!("{e:#}");
+        }
         if let Some(e) = w.get_mut(self.glass) {
-            // Was an etwas hing, ist danach lose. Sein Tempo steckt im Weg seit dem letzten Bild
-            e.attach = Some(Attach { parent: id, to: AttachTo::Root, local: Mat4::IDENTITY });
             e.prev.w_axis = (e.pos - vel * dt).extend(1.0);
         }
         self.broken.glass = w.crumble(self.glass);

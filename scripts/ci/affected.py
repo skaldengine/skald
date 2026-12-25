@@ -18,7 +18,8 @@ def workspace():
     names = {p["name"] for p in meta["packages"]}
     folders = {Path(p["manifest_path"]).parent.relative_to(ROOT).as_posix(): p["name"] for p in meta["packages"]}
     needs = {p["name"]: {d["name"] for d in p["dependencies"]} & names for p in meta["packages"]}
-    return folders, needs
+    special = {p["name"] for p in meta["packages"] for d in p["dependencies"] if d["kind"] == "dev" and d["features"]}
+    return folders, needs, special
 
 
 def readers(folders):
@@ -65,8 +66,9 @@ def main():
     files = args.files
     if files is None:
         files = call("git", "diff", "--name-only", "--no-renames", f"{args.base}...HEAD").splitlines()
-    folders, needs = workspace()
-    names = sorted(affected(files, folders, needs))
+    folders, needs, special = workspace()
+    names = affected(files, folders, needs)
+    names = sorted(names | special if names else names)
     answer = {
         "crates": " ".join(names),
         "packages": " ".join(f"-p {n}" for n in names),

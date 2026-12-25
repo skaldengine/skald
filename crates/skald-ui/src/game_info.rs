@@ -1,7 +1,7 @@
 //! `game.toml`: Titel, erste Szene, Bildrate und was wann geladen wird.
 use crate::{BuildInfo, SaveInfo};
 use serde::Deserialize;
-use skald_packages::{choose::Allowed, source::Asked};
+use skald_packages::{Version, choose::Allowed, source::Asked};
 use std::collections::BTreeMap;
 
 /// `game.toml`
@@ -12,6 +12,8 @@ pub struct GameInfo {
     /// Fassung des Spiels, wie der Spieler sie sieht. Freier Text, nichts hängt von ihr ab
     #[serde(default)]
     pub version: String,
+    #[serde(default)]
+    pub engine: String,
     /// Szene beim Start
     pub start: String,
     #[serde(default = "sixty")]
@@ -46,6 +48,17 @@ pub struct GameInfo {
     #[serde(default)]
     pub build: BuildInfo,
 }
+impl GameInfo {
+    pub fn newer(&self) -> Option<String> {
+        let own = env!("CARGO_PKG_VERSION");
+        (Version::of(&self.engine) > Version::of(own)).then(|| {
+            format!(
+                "This game was last used with Skald {}, this is Skald {own}: get the newer one if something is wrong",
+                self.engine
+            )
+        })
+    }
+}
 #[derive(Deserialize, Clone, Copy, Debug, Default, PartialEq)]
 #[serde(rename_all = "lowercase")]
 pub enum Load {
@@ -61,4 +74,20 @@ fn terrain() -> String {
 }
 fn sixty() -> u32 {
     60
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_game_of_a_newer_skald_is_told() {
+        let told = |engine: &str| {
+            let text = format!("{engine}title = 'T'\nstart = 'a'\n");
+            toml::from_str::<GameInfo>(&text).unwrap().newer().is_some()
+        };
+        assert!(told("engine = '999.0.0'\n"));
+        let own = format!("engine = '{}'\n", env!("CARGO_PKG_VERSION"));
+        assert!(!told("") && !told("engine = '0.1.0'\n") && !told("engine = 'nightly'\n") && !told(&own));
+    }
 }

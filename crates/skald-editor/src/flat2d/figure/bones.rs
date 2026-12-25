@@ -5,6 +5,7 @@ use super::{
     read::{Doc, Sort},
     stage,
 };
+use crate::named::Named;
 use crate::{
     editor::Cx,
     flat2d::{Art, table::Screen},
@@ -140,6 +141,7 @@ fn turn(ui: &Ui, cx: &mut Cx, doc: &Doc, p: &Puppet, i: usize, (v, g, places): (
         Sense::drag(),
     );
     let ink = if r.hovered() || r.dragged() { theme::BRIGHT } else { theme::ACCENT };
+    r.named(egui::Role::GraphicsSymbol, &format!("Turn {name}"));
     if let Some(o) = p.reaches.iter().find(|o| o.goal.is_some() && o.bones.contains(&i)) {
         g.circle_stroke(r.rect.center(), 5.0, Stroke::new(1.5, theme::FAINT));
         r.on_hover_text(format!("[reach.{}] turns this bone towards its goal, move the goal instead", o.name));

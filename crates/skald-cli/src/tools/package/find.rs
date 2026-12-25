@@ -149,7 +149,7 @@ pub fn show(shop: &mut Shop, args: &Args) -> Result<Answer> {
             answer.more.entry(key).or_insert_with(|| json!(value));
         }
         answer.more.entry("needs").or_insert_with(|| json!(p.info.needs));
-        answer.more.entry("uses").or_insert_with(|| json!(contents.uses));
+        answer.more.entry("uses").or_insert_with(|| json!(contents.all_uses(&p.info)));
     }
     if answer.more.is_empty() {
         bail!("there is no package '{name}' in {}{near}", place(&list));

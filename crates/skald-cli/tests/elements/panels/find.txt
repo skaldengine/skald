@@ -1,0 +1,33 @@
+bar "Find"
+  button "Scroll tabs right"
+  button "Library"
+  button "Close"
+  button "Console"
+  button "Close"
+  button "Find" on
+  button "Close"
+  button "Sequencer"
+  button "Close"
+  button "Story"
+  button "Close"
+  button "Files"
+  button "Close"
+  button "Scripts"
+  button "Close"
+  button "Sound"
+  button "Close"
+  button "Keys and options"
+  button "Close"
+  button "Tests"
+  button "Close"
+  button "Profiler"
+  button "Close" hidden
+  button "Shaders" hidden
+  button "Movement" hidden
+  button "Animation" hidden
+panel "Find"
+  field "Text in all files" = ""
+  button "Match case"
+  button "Word"
+  button "Search again"
+  text "Find in all files. At least two letters. In quotes, only what has exactly this name: \"altar\""

@@ -19,8 +19,17 @@ pub fn check(shop: &mut Shop, args: &Args) -> Result<Answer> {
     let contents = Contents::read(&from)?;
     let hidden = contents.hidden.iter().map(|h| format!("{h} begins with a dot, no game loads it"));
     let mut warnings: Vec<String> = hidden.collect();
-    let mut bad = vec![];
-    if package.info.format < 2 { &mut warnings } else { &mut bad }.extend(contents.problems);
+    let unfound = contents.unfound(&package.info).into_iter();
+    warnings.extend(unfound.map(|u| {
+        format!("package.toml says uses = [\"{u}\"], but nothing in the package uses it. Take the word out if so")
+    }));
+    let unsaid = contents.unsaid(&package.info).into_iter();
+    let mut bad: Vec<String> = unsaid
+        .map(|u| {
+            format!("the package uses the {u} without saying so. Write uses = [\"{u}\"] above [needs] in package.toml")
+        })
+        .collect();
+    if package.info.format < 2 { &mut warnings } else { &mut bad }.extend(contents.problems.iter().cloned());
     let dir = shop.root.join("cache/package").join(name);
     lay_out(&from, &dir, &package)?;
     let answer = fetched(shop, &dir, args).with_context(|| format!("what {name} needs is missing"))?;
@@ -45,7 +54,7 @@ pub fn check(shop: &mut Shop, args: &Args) -> Result<Answer> {
     answer.more.insert("fine".into(), json!(["files", "example scenes"]));
     answer.more.insert("bots".into(), json!(bots));
     answer.more.insert("brings".into(), json!(contents.brings));
-    answer.more.insert("uses".into(), json!(contents.uses));
+    answer.more.insert("uses".into(), json!(contents.all_uses(&package.info)));
     answer.warnings = warnings;
     Ok(answer)
 }

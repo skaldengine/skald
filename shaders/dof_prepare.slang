@@ -31,7 +31,7 @@ void dof_coarse(uint3 id: SV_DispatchThreadID) {
     float4 s[4];
     float c = 1e9;
     for (uint i = 0; i < 4; i++) {
-        s[i] = RW[pc.src][min(id.xy * 2 + uint2(i & 1, i >> 1), last)];
+        s[i] = rw_load(pc.src, min(id.xy * 2 + uint2(i & 1, i >> 1), last));
         if (abs(s[i].a) < abs(c)) c = s[i].a;
     }
     float4 r = 0;
@@ -51,7 +51,7 @@ void dof_tiles(uint3 id: SV_DispatchThreadID) {
     float2 m = 0;
     for (uint y = 0; y < uint(TILE); y++)
         for (uint x = 0; x < uint(TILE); x++) {
-            float c = RW[pc.src][min(id.xy * uint(TILE) + uint2(x, y), last)].a;
+            float c = rw_load(pc.src, min(id.xy * uint(TILE) + uint2(x, y), last)).a;
             m = max(m, float2(-c, c));
         }
     RW[pc.dst][id.xy] = float4(m, 0, 0);
@@ -66,7 +66,7 @@ void dof_spread(uint3 id: SV_DispatchThreadID) {
         for (int x = -n; x <= n; x++) {
             int2 q = int2(id.xy) + int2(x, y);
             if (any(q < 0) || any(float2(q) >= pc.size)) continue;
-            float2 c = RW[pc.src][q].xy;
+            float2 c = rw_load(pc.src, q).xy;
             float away = (max(abs(x), abs(y)) - 1) * TILE;
             m = max(m, select(c > away, c, float2(0)));
         }

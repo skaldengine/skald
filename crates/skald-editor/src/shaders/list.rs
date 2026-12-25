@@ -130,13 +130,14 @@ impl List {
             let now = cx.ed.shaders.name.clone();
             let shown = if now.is_empty() { "Choose a shader" } else { &now };
             let b = ComboBox::from_id_salt("shader").width(ui.available_width() - 44.0).selected_text(shown);
-            b.icon(widgets::caret).height(420.0).show_ui(ui, |ui| {
+            let list = b.icon(widgets::caret).height(420.0).show_ui(ui, |ui| {
                 for e in &self.all {
                     if ui.selectable_label(e.name == now, e.name.as_str()).clicked() {
                         cx.ed.shaders.name.clone_from(&e.name);
                     }
                 }
             });
+            crate::named::Named::named(&list.response, egui::Role::ComboBox, "Shader");
             create::menu(ui, cx);
         });
     }

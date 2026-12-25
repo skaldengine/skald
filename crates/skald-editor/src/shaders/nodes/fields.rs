@@ -85,7 +85,7 @@ fn input(ui: &mut Ui, cx: &mut Cx, (name, all): (&str, &[Node]), n: &Node, i: &I
     let shown = from.as_deref().unwrap_or(rest.filter(|_| now.is_none()).unwrap_or(own));
     let mut to: Option<Value> = None;
     let b = ComboBox::from_id_salt("from").width(ui.available_width() - 8.0).icon(widgets::caret).height(320.0);
-    b.selected_text(shown).show_ui(ui, |ui| {
+    let list = b.selected_text(shown).show_ui(ui, |ui| {
         if let Some(rest) = rest
             && ui.selectable_label(now.is_none(), rest).clicked()
         {
@@ -105,6 +105,7 @@ fn input(ui: &mut Ui, cx: &mut Cx, (name, all): (&str, &[Node]), n: &Node, i: &I
             }
         }
     });
+    crate::named::Named::named(&list.response, egui::Role::ComboBox, "Where the value comes from");
     if let Some(v) = to {
         edit(cx, name, &format!("Set {} of {}", i.key, n.name), |p| match v.is_null() {
             true => p.unset(n.id, i.key),

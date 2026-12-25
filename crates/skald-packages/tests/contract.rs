@@ -49,6 +49,16 @@ fn a_manifest_from_later_says_so() {
     assert!(said(Manifest::parse("name = 'A-b'\nversion = '1.0.0'")).contains("only a-z, 0-9 and _"));
 }
 #[test]
+fn a_package_says_that_it_uses_the_network() {
+    let base = "name = 'a'\nversion = '1.0.0'\n";
+    let read = |head: &str| Manifest::parse(&format!("{head}\n{base}"));
+    assert!(read("").unwrap().may_use_network() && !read("format = 2").unwrap().may_use_network());
+    let m = read("format = 2\nuses = ['network']").unwrap();
+    assert!(m.may_use_network());
+    assert_eq!(Manifest::parse(&toml::to_string(&m).unwrap()).unwrap(), m);
+    assert!(said(read("format = 2\nuses = ['camera']")).contains("does not know uses = [\"camera\"], only network"));
+}
+#[test]
 fn a_game_names_packages_from_five_places() {
     #[derive(serde::Deserialize)]
     struct Game {

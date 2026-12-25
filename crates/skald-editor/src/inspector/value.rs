@@ -8,6 +8,7 @@ use super::{
     schema::Field,
     shade, strict, text, thing,
 };
+use crate::named::Named;
 use crate::{asset::AssetKind, editor::Cx, theme};
 use egui::{Button, DragValue, RichText, Ui, vec2};
 use skald_edit::{Item, Value, json, schema::equal};
@@ -86,6 +87,7 @@ fn missing(ui: &mut Ui, start: &str) -> Option<Change> {
 }
 fn toggle(ui: &mut Ui, on: bool, same: bool) -> Option<Change> {
     let (r, resp) = ui.allocate_exact_size(vec2(30.0, theme::ROW), egui::Sense::click());
+    resp.named(egui::Role::Switch, "").on(on);
     let k = if same { ui.ctx().animate_bool_responsive(resp.id, on) } else { 0.5 };
     let pill = egui::Rect::from_center_size(r.center(), vec2(28.0, 15.0));
     let fill = theme::WELL.lerp_to_gamma(if same { theme::ACCENT_DIM } else { theme::EDGE }, k);

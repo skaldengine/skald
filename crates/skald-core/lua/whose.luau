@@ -30,6 +30,7 @@ function W.as(name, f, ...)
 end
 -- Zu wem gehört diese Figur? skald/goods setzt eine andere Antwort ein
 function W.of(_e) return "" end
+function W.shared() return false end
 -- Und umgekehrt: die Figur, an der ein Trank wirkt
 function W.figure(_name)
     local p = require("skald/who").all()[1]

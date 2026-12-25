@@ -1,3 +1,8 @@
+use super::NETWORK;
+
+const MODULE: &[u8] = b"skald/";
+const OPEN: &[u8] = b"_net";
+
 pub fn asks_for_network(kind: &str, bytes: &[u8]) -> bool {
     if kind == "luau" {
         return names_network(&code(bytes));
@@ -20,12 +25,18 @@ fn any_text(value: &toml::Value, asks: &dyn Fn(&str) -> bool) -> bool {
 }
 fn names_network(code: &[u8]) -> bool {
     let word = |b: Option<&u8>| b.is_some_and(|b| b.is_ascii_alphanumeric() || *b == b'_');
-    let has = |name: &[u8], whole: bool| {
-        code.windows(name.len())
-            .enumerate()
-            .any(|(i, w)| w == name && !word(code.get(i + name.len())) && !(whole && i > 0 && word(code.get(i - 1))))
+    let mut named =
+        code.windows(MODULE.len()).enumerate().filter(|(_, w)| *w == MODULE).map(|(i, w)| &code[i + w.len()..]);
+    let module = |rest: &[u8]| {
+        let name = rest.split(|b| !word(Some(b)) && *b != b'/').next().unwrap_or_default();
+        name.starts_with(b"net/") || NETWORK.iter().any(|m| m.as_bytes() == name)
     };
-    has(b"skald/net", false) || has(b"_net", true)
+    let opened = || {
+        code.windows(OPEN.len())
+            .enumerate()
+            .any(|(i, w)| w == OPEN && !word(code.get(i + w.len())) && !(i > 0 && word(code.get(i - 1))))
+    };
+    named.any(module) || opened()
 }
 pub fn code(script: &[u8]) -> Vec<u8> {
     let (mut code, mut i) = (vec![], 0);

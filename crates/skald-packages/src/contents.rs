@@ -1,6 +1,6 @@
 mod script;
 
-use crate::tree;
+use crate::{Manifest, tree};
 use anyhow::{Context, Result};
 use serde::Serialize;
 use std::{
@@ -10,6 +10,33 @@ use std::{
 };
 
 pub const LARGEST: u64 = 512 << 20;
+pub const NETWORK: [&str; 25] = [
+    "goods",
+    "match",
+    "match/board",
+    "match/board/bag",
+    "match/board/hall",
+    "match/board/heard",
+    "match/client",
+    "match/crew",
+    "match/drive",
+    "match/fair",
+    "match/flow",
+    "match/hits",
+    "match/honours",
+    "match/lobby",
+    "match/loot",
+    "match/news",
+    "match/online",
+    "match/places",
+    "match/ranks",
+    "match/replay",
+    "match/server",
+    "match/trials",
+    "match/veil",
+    "net",
+    "race/online",
+];
 pub static ENDINGS: [&str; 20] = [
     "toml", "luau", "slang", "md", "txt", "json", "csv", "talk", "glb", "skraw", "png", "jpg", "webp", "ktx2", "ies",
     "wav", "ogg", "flac", "ttf", "otf",
@@ -63,6 +90,17 @@ impl Contents {
             problems: problems(files.iter().map(|f| (f.path.as_str(), f.bytes))),
             files,
         })
+    }
+    pub fn unsaid(&self, info: &Manifest) -> Vec<&str> {
+        let unsaid = self.uses.iter().filter(|u| info.format >= 2 && !info.uses.contains(u));
+        unsaid.map(String::as_str).collect()
+    }
+    pub fn unfound<'a>(&self, info: &'a Manifest) -> Vec<&'a str> {
+        info.uses.iter().filter(|u| !self.uses.contains(u)).map(String::as_str).collect()
+    }
+    pub fn all_uses(&self, info: &Manifest) -> Vec<String> {
+        let unfound = self.unfound(info).into_iter().map(String::from);
+        self.uses.iter().cloned().chain(unfound).collect()
     }
 }
 pub fn brings<'a>(paths: impl IntoIterator<Item = &'a str>) -> BTreeMap<String, u32> {
