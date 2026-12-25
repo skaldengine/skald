@@ -1,9 +1,6 @@
-// Zeichen der Oberfläche, die auch gedreht, vergrößert und im Raum scharf bleiben: Buchstabe, Bild, Strich, Kasten.
 #pragma once
 #include "common.slang"
 
-/// kind: 0 Rechteck, 1 Schrift, 2 Verlauf nach unten, 3 Ring, 4 Buchstabe vom Bogen, 5 Bild, 6 Strich, 7 Kasten,
-/// 8 Shader des Spiels
 struct Item {
     float4 rect;
     float4 uv;
@@ -36,10 +33,8 @@ struct Push {
     uint depth;
 };
 
-/// Farbe mit Deckkraft über eine andere legen, beide schon multipliziert
 float4 over(float4 a, float4 b) { return a + b * (1 - a.a); }
 
-/// Buchstabe. `edge`: Breite der Umrandung in Farbe 2, `soft`: Schatten, `param`: fetter, alles im Maß des Felds
 float4 letter(Item i, float2 q) {
     float2 uv = lerp(i.uv.xy, i.uv.zw, q);
     float d = T2[NonUniformResourceIndex(i.sheet)].SampleLevel(S_LINEAR, uv, 0).r + i.param;
@@ -54,7 +49,6 @@ float4 letter(Item i, float2 q) {
     return over(c, float4(0, 0, 0, s * s * i.soft * i.color.a));
 }
 
-/// Abstand zum Rand eines Kastens mit runden Ecken, innen negativ
 float rounded(float2 q, float2 size, float r) {
     float2 h = size * .5, p = abs(q - h) - h + r;
     return length(max(p, 0)) + min(max(p.x, p.y), 0) - r;
@@ -68,7 +62,6 @@ float4 picture(Item i, float2 q) {
     return float4(c.rgb * a, a);
 }
 
-/// Strich von uv.xy nach uv.zw, halb so breit wie `param`, Farbe läuft zu Farbe 2
 float4 stroke(Item i, float2 q) {
     float2 a = i.uv.xy, b = i.uv.zw - a, p = q - a;
     float t = saturate(dot(p, b) / max(dot(b, b), 1e-6));
@@ -78,7 +71,6 @@ float4 stroke(Item i, float2 q) {
     return float4(c.rgb * k, k);
 }
 
-/// Kasten in Farbe 1 mit einem Rand der Breite `edge` in Farbe 2. `param` = 1: Farbe 1 läuft nach unten aus
 float4 box(Item i, float2 q) {
     float d = rounded(q, i.rect.zw, i.radius), w = max(fwidth(d), 1e-4) * .7;
     float a = 1 - smoothstep(-w, max(i.soft, w), d);

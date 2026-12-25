@@ -1,4 +1,3 @@
-//! Pflanzen eines Stücks ausrechnen und so aufschreiben, wie sie auf der Karte liegen: Ort, Größe, Farbe.
 use super::{GRASS, Key, RINGS, ring};
 use crate::fields::{Seed, Sort, by_place};
 use glam::{Quat, Vec3};
@@ -9,16 +8,13 @@ use skald_land::{
 };
 use std::{collections::HashSet, sync::Arc};
 
-/// Ein fertiges Stück
 pub struct Sown {
     pub seeds: Vec<Seed>,
-    /// Etwas davon wirft einen Schatten
     pub rt: bool,
 }
 pub struct Sower {
     land: Arc<Land>,
     flora: Arc<Flora>,
-    /// Erste Sorte jeder Art, erst Gras, dann Pflanzen
     first: [Vec<usize>; 2],
 }
 impl Sower {
@@ -32,7 +28,6 @@ impl Sower {
         let plants = flora.kinds.iter().map(|k| next(k.desc.models.len())).collect();
         Self { land, flora, first: [grass, plants] }
     }
-    /// Alle Modelle aller Arten in der Reihenfolge, die `first` meint
     pub fn sorts(&self) -> Vec<Sort> {
         let grass = |g: &GrassDesc, model: &String| Sort {
             model: model.clone(),
@@ -78,7 +73,6 @@ impl Sower {
         Sown { seeds, rt }
     }
 }
-/// Aus Drehung und Nummer, damit dieselbe Pflanze immer gleich aussieht
 fn variation(p: &Plant) -> f32 {
     (p.yaw * 7.31 + (p.id % 1009) as f32 * 0.618).fract()
 }
@@ -88,11 +82,9 @@ fn seed(p: &Plant, first: usize, tint: Option<[f32; 3]>) -> Seed {
     let s = Seed::new(p.pos, rot, p.scale, first + p.model as usize, variation(p));
     if tint.is_none() && p.girth == 1.0 { s } else { s.painted(tint.unwrap_or([1.0; 3]), p.girth) }
 }
-/// Weiß ändert nichts
 fn dyed(t: [f32; 3]) -> Option<[f32; 3]> {
     (t != [1.0; 3]).then_some(t)
 }
-/// Farbe einer Pflanze: zwischen den beiden ihrer Art, dazu heller oder dunkler, gelber oder blauer
 fn shade(d: &PlantDesc, hue: f32, variation: f32) -> Option<[f32; 3]> {
     if d.vary <= 0.0 && d.tint_to.is_none() {
         return dyed(d.tint);

@@ -1,10 +1,7 @@
--- Erfolge aus feats.toml. Was einmal geschafft ist, bleibt es in jedem Spiel: gemerkt im Profil, nicht im Spielstand.
--- feats.give("first_blood") oder eine Bedingung `when`, oder ein Stand: count = "facts.wolves", of = 10.
 local logic = require("skald/logic")
 local U = require("skald/ui")
 local M = require("skald/motion")
 local C = U.color
--- sound: Klang, wenn einer dazukommt
 local F = { sound = nil, corner = "bottom right", margin = 48 }
 local list, order = {}, {}
 for _, id in _story("feat") do
@@ -37,13 +34,11 @@ function F.give(id)
     if d.run then logic.run(d.run, "feats.toml, '" .. id .. "'") end
     return true
 end
--- Stand eines gezählten Erfolgs: der beste, den es je gab
 function F.count(id)
     local d = need(id)
     if not d.of then return nil end
     return if done[id] then d.of else math.min(best[id] or 0, d.of)
 end
--- { id, name, text, icon, done, secret, have, of }
 function F.list()
     local out = {}
     for _, id in order do
@@ -66,7 +61,6 @@ function F.total()
     end
     return n, #order
 end
--- Zum Ausprobieren: alle wieder offen
 function F.forget()
     done, best = {}, {}
     _saves.keep("feats", nil)
@@ -77,7 +71,6 @@ logic.add("has_feat", F.has)
 
 local turn = 0
 on_tick(function()
-    -- Reihum einer je Bild, das genügt und kostet auch bei hundert nichts
     if #order == 0 then return end
     turn = turn % #order + 1
     local id = order[turn]
@@ -87,7 +80,6 @@ on_tick(function()
     if d.count then
         local v = tonumber(logic.value(d.count, where)) or 0
         if v > (best[id] or 0) then
-            -- Nur ganze Schritte, sonst schriebe ein Weg in Metern in jedem Bild
             local step = math.floor(v) > math.floor(best[id] or 0)
             best[id] = v
             if step then _saves.keep("feats_best", best) end

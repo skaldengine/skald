@@ -2,7 +2,6 @@ use super::*;
 use glam::{Quat, Vec3};
 
 const DT: f32 = 1.0 / 60.0;
-/// Umhang mit sieben Bahnen, 1,2 m lang, hinter dem Rücken
 fn cape() -> Net {
     let at = |c: usize, r: usize| Vec3::new(c as f32 * 0.11 - 0.33, -(r as f32) * 0.2, 0.20 + 0.01 * r as f32);
     Net::new((0..7).flat_map(|c| (0..7).map(move |r| at(c, r))).collect(), 7, 7, false)
@@ -34,7 +33,6 @@ fn body(at: Vec3) -> Vec<Cone> {
         Cone::new(p(0.1, -0.5), p(0.1, -1.4), 0.10, 0.06),
     ]
 }
-/// Größte Dehnung längs
 fn stretch(n: &Net, c: &Cloth) -> f32 {
     let warp = n.threads.iter().filter(|t| t.tie == net::Tie::Warp);
     warp.map(|t| c.p[t.a as usize].distance(c.p[t.b as usize]) / t.len - 1.0).fold(0.0, f32::max)
@@ -75,13 +73,11 @@ fn a_sprint_and_a_stop_neither_tear_nor_pierce() {
         }
     }
     println!("sprint: hem up to {high:.2} m, stretched {long:.3}, {deep_most:.3} inside");
-    // Im Sprint weht er deutlich, danach hängt er wieder
     assert!(high > 0.45, "{high}");
     assert!(c.p[6].y < 0.36, "{}", c.p[6].y);
 }
 #[test]
 fn far_away_it_is_coarse_but_calm() {
-    // Jedes vierte Bild und so grob es geht: weht im Lauf, hängt danach, zappelt nicht
     let (n, mut c, dt) = (cape(), Cloth::default(), DT * 4.0);
     let (mut z, mut high) = (0.0, 0.0f32);
     for k in 0..120 {
@@ -89,7 +85,6 @@ fn far_away_it_is_coarse_but_calm() {
         let at = Vec3::new(0.0, 1.5, z);
         let b = body(at);
         c.step(&n, &ClothDesc::default(), &Env { dt, detail: 0.05, ..env(at, &b) });
-        // Ein Schritt je Haltung: Beim Anhalten dehnt er sich für ein Bild um bis zu 15 %, fern der Kamera wenige Pixel
         assert!(stretch(&n, &c) < 0.2, "{k}: stretched by {}", stretch(&n, &c));
         high = high.max(c.p[6].y);
     }
@@ -118,7 +113,6 @@ fn heavy_cloth_minds_the_wind_less() {
 }
 #[test]
 fn a_leg_moves_the_cloth_between_its_points() {
-    // Ein schmales Bein zwischen zwei Bahnen
     let (n, mut c) = (cape(), Cloth::default());
     for k in 0..60 {
         let z = -0.2 + 0.6 * (k as f32 / 40.0).min(1.0);
@@ -131,7 +125,6 @@ fn a_leg_moves_the_cloth_between_its_points() {
 }
 #[test]
 fn same_input_same_bits_and_cheap() {
-    // Das schnellste von vielen Stücken zählt: Auf einem vollen Rechner sind die anderen unterbrochen worden
     let mut best = f64::MAX;
     let mut run = |detail: f32| {
         let (n, mut c) = (cape(), Cloth::default());
@@ -151,7 +144,6 @@ fn same_input_same_bits_and_cheap() {
 }
 #[test]
 fn a_skirt_does_not_stay_on_a_hanging_arm() {
-    // Ein Rock aus zwölf Bahnen. Der Arm steckt darunter und hängt dann ruhig neben der Hüfte
     let at = |c: usize, r: usize| {
         let (s, k) = (c as f32 / 12.0 * std::f32::consts::TAU).sin_cos();
         Vec3::new(s, 0.0, k) * (0.17 + 0.02 * r as f32) - Vec3::Y * 0.12 * r as f32
@@ -170,7 +162,6 @@ fn a_skirt_does_not_stay_on_a_hanging_arm() {
     println!("skirt beside the arm: {under:.3} m, on it: {over:.3} m");
     assert!(over > 0.24 && under < 0.19, "{over} {under}");
 }
-/// Ein Druck von beiden Seiten: Wer seine Breite behalten soll, wird nicht zusammengeschoben
 #[test]
 fn keeps_its_width_when_it_should() {
     let narrow = |wide: f32| {
@@ -191,7 +182,6 @@ fn keeps_its_width_when_it_should() {
     println!("narrowest thread {folds:.2} with folds, {keeps:.2} without");
     assert!(folds < 0.5 && keeps > 0.7, "{folds} {keeps}");
 }
-/// Was ein Arm trägt, geht mit ihm, der Rest bleibt hängen
 #[test]
 fn an_arm_takes_its_part_along() {
     let (n, mut c) = (cape(), Cloth::default());

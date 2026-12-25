@@ -1,11 +1,9 @@
-//! Die letzten Sekunden des fertigen Tons, damit ein Test ihn ausmessen kann.
 use serde::Serialize;
 use skald_sound::{
     RATE,
     look::{self, Facts},
 };
 
-/// So viele Sekunden bleiben
 const KEEP: usize = 20;
 
 #[derive(Default)]
@@ -15,11 +13,9 @@ pub struct Tape(Vec<f32>);
 pub struct Measured {
     #[serde(flatten)]
     pub facts: Facts,
-    /// Nachhallzeit unter 400 Hz, dazwischen, über 3500 Hz
     pub decays: [Option<f32>; 3],
 }
 impl Tape {
-    /// Stereo, links und rechts im Wechsel
     pub fn add(&mut self, x: &[f32]) {
         self.0.extend_from_slice(x);
         let most = KEEP * 2 * RATE as usize;

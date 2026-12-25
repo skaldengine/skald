@@ -1,4 +1,3 @@
-//! Ein Satz Kacheln aus Tiled: aus einem Bogen oder aus vielen einzelnen Bildern.
 use super::{
     Read,
     data::{class, int, join, list, num, property, sint},
@@ -10,10 +9,8 @@ use crate::{
 use anyhow::{Context, Result, ensure};
 use serde_json::Value;
 
-/// Mehr Kacheln hat kein Satz aus einzelnen Bildern
 const MOST: u32 = 4096;
 
-/// `file`: die Datei, in der der Satz steht. `cell`: Zelle der Karte in Punkten
 pub(super) fn set(
     name: &str,
     file: &str,
@@ -41,10 +38,8 @@ pub(super) fn set(
             ([Some(p), None, None], count, columns)
         }
     };
-    // Tiled stellt Bilder mit der linken unteren Ecke in die Zelle, Skald mit der Mitte ihrer Unterkante
     let by = &s["tileoffset"];
     d.offset = [sint(&by["x"]) + (d.size[0] as i32 - cell[0] as i32) / 2, -sint(&by["y"])];
-    // Namen in der Reihenfolge der Nummern, denn so stehen sie nachher in der Liste
     let label = |i: u32| format!("{i:05}");
     for i in 0..count {
         d.tile.insert(label(i), TileDesc { at: [i % columns, i / columns], ..Default::default() });
@@ -70,7 +65,6 @@ pub(super) fn set(
     }
     TileSet::build(name, &d, papers)
 }
-/// Ein Bogen. Eine Datei aus Aseprite hat Normalen und Leuchten in eigenen Ebenen, neben `cave.png` dürfen `cave_normal.png` und `cave_glow.png` liegen
 pub(in crate::tiles) fn sheets(image: &str, read: Read, files: &mut Vec<String>) -> Result<[Option<Paper>; 3]> {
     let b = read(image)?;
     files.push(image.into());
@@ -88,8 +82,6 @@ pub(in crate::tiles) fn sheets(image: &str, read: Read, files: &mut Vec<String>)
     let (normal, glow) = (more("normal"), more("glow"));
     Ok([Some(color), normal, glow])
 }
-/// Einzelne Bilder in gleich große Felder eines Bogens kleben, jedes an die linke untere Ecke. Zurück kommen der Bogen,
-/// die Größe eines Feldes, die Zahl der Felder und die der Spalten
 fn album(file: &str, s: &Value, read: Read, files: &mut Vec<String>) -> Result<(Paper, [u32; 2], u32, u32)> {
     let mut all = vec![];
     for t in list(&s["tiles"]) {
@@ -113,7 +105,6 @@ fn album(file: &str, s: &Value, read: Read, files: &mut Vec<String>) -> Result<(
     }
     Ok((out, size, count, columns))
 }
-/// Feste Form aus dem, was im Kollisionseditor von Tiled an die Kachel gemalt ist
 fn drawn(group: &Value, size: [u32; 2], kind: GridKind) -> Shape {
     let (w, h) = (size[0] as f32, size[1] as f32);
     let (mut some, mut full, mut top) = (false, false, [0f32; 2]);
@@ -124,10 +115,8 @@ fn drawn(group: &Value, size: [u32; 2], kind: GridKind) -> Shape {
         if points.is_empty() {
             let (r, b) = (x + num(&o["width"]), y + num(&o["height"]));
             points = vec![[x, y], [r, y], [r, b], [x, b]];
-            // Eine halb breite Wand ist keine Schräge
             full |= r - x < w * 0.9;
         }
-        // Höhe der Fläche an beiden Seiten. Was eine Seite nicht berührt, zählt dort nicht
         for p in points {
             for (side, edge) in [0.0, w].into_iter().enumerate() {
                 if (p[0] - edge).abs() < w * 0.1 {

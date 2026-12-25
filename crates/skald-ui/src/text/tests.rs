@@ -1,6 +1,5 @@
 use super::*;
 
-/// Ausstattung ohne eigene Schriften
 fn bare() -> Kit {
     let old = Font::parse(include_str!("../../../../assets/font.json")).unwrap();
     let desc = toml::from_str("[style.gold]\ncolor = [1, 0.8, 0.2, 1]\n[style.klein]\nsize = 11").unwrap();
@@ -50,7 +49,6 @@ fn what_was_drawn_ahead_is_set_only_once() {
     let mut a = k.atlas.lock().unwrap();
     assert!(a.set(&k, first) && a.missing([key].into_iter()).is_empty());
     let uv = a.get(key).unwrap().uv;
-    // In der Zwischenzeit hat ihn schon ein Bild gebraucht
     assert!(a.set(&k, late));
     assert_eq!(a.get(key).unwrap().uv, uv);
 }

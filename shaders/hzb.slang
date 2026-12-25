@@ -1,4 +1,3 @@
-// Tiefenpyramide: jede Stufe hält den fernsten Wert, damit die Auswahl Verdecktes schnell erkennt.
 #include "common.slang"
 
 struct HzbPush {
@@ -15,7 +14,6 @@ void hzb(uint3 id: SV_DispatchThreadID) {
     if (any(id.xy >= hz.size)) return;
     float z;
     if (hz.first != 0) {
-        // Erste Stufe ist eine Zweierpotenz: alle überdeckten Pixel zählen, sonst entstehen Löcher
         int2 a = int2(floor(float2(id.xy) * float2(hz.src_size) / float2(hz.size)));
         int2 b = min(int2(ceil(float2(id.xy + 1) * float2(hz.src_size) / float2(hz.size))), int2(hz.src_size));
         z = 1;

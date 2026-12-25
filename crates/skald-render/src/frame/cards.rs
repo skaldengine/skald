@@ -1,5 +1,3 @@
-//! Bilder in einer 3D-Szene, nach dem Licht der Welt und vor Glas, Wasser und Teilchen. Sie schreiben Tiefe und Bewegung wie alles
-//! andere, also verdecken und glätten sie sich von selbst.
 use super::{
     Ctx,
     flat::art::Gallery,
@@ -19,7 +17,6 @@ struct Push {
     depth: u32,
     fog: u32,
 }
-/// Gegenstück: `Save` in shaders/bare.slang
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct Save {
@@ -32,9 +29,7 @@ pub struct Cards {
     add: Pipe,
     keep: Pipe,
     art: Gallery,
-    /// Tiefe ohne die Bilder, erst wenn eines zu sehen war
     bare: Option<Image>,
-    /// `bare` gehört zum letzten Bild
     fresh: bool,
 }
 impl Cards {
@@ -51,8 +46,6 @@ impl Cards {
             fresh: false,
         }
     }
-    /// Tiefe des letzten Bildes für alles, was sich Licht der Welt merkt. Licht wird auch hinter den Bildern gerechnet:
-    /// Fragte der Verlauf nach ihrer Tiefe, finge er hinter jedem bewegten Bild von vorn an und rauschte
     pub fn behind<'a>(&'a self, x: &Ctx<'a>) -> &'a Image {
         let bare = self.bare.as_ref().filter(|b| self.fresh && [b.w(), b.h()] == x.t.res);
         bare.unwrap_or(&x.t.depth[x.old])
@@ -103,7 +96,6 @@ impl Cards {
                     c.draw(more * 6, 1);
                 });
             }
-            // Wie es die Schritte danach vom Zusammensetzen kennen
             cmd.storage(&[hdr, &t.motion, &t.mask]);
             Ok(())
         })

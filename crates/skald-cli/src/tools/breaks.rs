@@ -1,4 +1,3 @@
-//! `skald break`: sagen, wie ein Modell brechen würde, bevor es ein Spiel tut, und den Eintrag dafür schreiben.
 use anyhow::{Context, Result, ensure};
 use glam::Vec3;
 use serde_json::{Map, Value, json};
@@ -15,18 +14,14 @@ use std::path::Path;
 
 #[derive(clap::Args)]
 pub struct Opts {
-    /// Name of the model, as in `model` of a scene
+    #[arg(help = "Name of the model, as in `model` of a scene")]
     model: Option<String>,
-    /// Write the entry into breakables.toml of the game, if the model has none
-    #[arg(long)]
+    #[arg(long, help = "Write the entry into breakables.toml of the game, if the model has none")]
     write: bool,
-    /// Try another number of pieces
-    #[arg(long)]
+    #[arg(long, help = "Try another number of pieces")]
     pieces: Option<usize>,
 }
-/// Fällt weniger als das, hat eine Stütze nichts Wichtiges getragen
 const MUCH: f32 = 0.1;
-/// Ab dieser Länge will ein Modell seine Last kennen, m
 const LARGE: f32 = 2.5;
 
 pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<Value> {
@@ -70,7 +65,6 @@ fn append(file: &Path, text: &str) -> Result<()> {
     let new = if old.is_empty() { text.to_string() } else { format!("{old}\n\n{text}") };
     std::fs::write(file, new).with_context(|| format!("{} cannot be written", file.display()))
 }
-/// Zwei Stellen genügen zum Lesen
 fn short(x: f32) -> f64 {
     (x as f64 * 100.0).round() / 100.0
 }
@@ -107,7 +101,6 @@ fn report(g: &Guess, d: &BreakDesc, s: &Shards, v: &Verdict) -> Map<String, Valu
         _ => Map::new(),
     }
 }
-/// Was die Zahlen bedeuten und was man dagegen tut
 fn notes(g: &Guess, d: &BreakDesc, v: &Verdict) -> Vec<String> {
     let mut out = vec![];
     let mut say = |on: bool, text: String| {

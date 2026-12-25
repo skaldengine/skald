@@ -1,4 +1,3 @@
-//! Alle Bilder von hinten nach vorn. Eine Liste, ein Zug, solange sich die Art zu mischen nicht ändert.
 use super::{Ctx, NONE, targets::SCENE};
 use crate::{
     Brush, LayerGpu, PoolGpu, Run, SpriteGpu,
@@ -20,7 +19,6 @@ struct PaintPush {
     behind: u32,
     pad: u32,
 }
-/// Wasser und Luft brauchen nur ihre eigene Beschreibung
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable)]
 struct OnePush {
@@ -37,7 +35,6 @@ struct SparkPush {
     count: u32,
     pad: u32,
 }
-/// Listen dieses Bildes auf der Karte
 #[derive(Clone, Copy)]
 pub struct Lists {
     sprites: u64,
@@ -54,7 +51,6 @@ pub struct Paint {
     air: Pipe,
     sparks: Pipe,
     sparks_emit: Pipe,
-    /// Shader aus dem Ordner des Spiels, und ob sie sehen, was hinter ihnen liegt
     own: HashMap<String, (Pipe, bool)>,
 }
 impl Paint {
@@ -77,11 +73,9 @@ impl Paint {
             own: HashMap::new(),
         }
     }
-    /// Eigene Shader des Spiels anmelden, die `pl` schon kennt. Übersetzt wird jeder nur einmal
     pub fn effects(&mut self, pl: &mut Pipelines) -> Result<()> {
         if self.enlist(pl)? { pl.refresh().map(drop).context("effect of a sprite") } else { Ok(()) }
     }
-    /// Nur anmelden. Rückgabe: Es sind neue dabei, die noch zu übersetzen sind
     pub fn enlist(&mut self, pl: &mut Pipelines) -> Result<bool> {
         let mut new = false;
         let names: Vec<String> = pl.own().files.keys().filter_map(|f| Some(f.strip_suffix(".slang")?.into())).collect();
@@ -89,23 +83,19 @@ impl Paint {
             let file = Shelf::file(&n);
             let text = pl.text(&file)?;
             if let Some(o) = self.own.get_mut(&n) {
-                // Beim Schreiben am Shader kann das dazukommen
                 o.1 = text.contains("behind(");
                 continue;
             }
             if !is_effect(&text) {
-                // Gehört zu einem anderen, der ihn einbindet
                 continue;
             }
             let behind = text.contains("behind(");
-            // Es sind wenige, und sie gelten, solange das Programm läuft
             let file: &'static str = Box::leak(file.into_boxed_str());
             self.own.insert(n, (pl.add(overlay("flat effect", file, ["vs", "fs"], SCENE)), behind));
             new = true;
         }
         Ok(new)
     }
-    /// Liste aller Bilder mit ihren Nummern auf der Karte
     pub(super) fn lists(&self, cmd: &Cmd, x: &Ctx, ids: &[[u32; 3]]) -> Lists {
         let link = |s: &SpriteGpu| {
             let [color, normal, glow] = ids.get(s.color as usize).copied().unwrap_or([0, NONE, NONE]);
@@ -121,7 +111,6 @@ impl Paint {
         let behind = x.t.behind.as_ref().map_or(0, |b| b.tex);
         PaintPush { f: x.f, sprites, layers: l.layers, values: l.values, behind, pad: 0 }
     }
-    /// Nur was leuchtet oder Licht weitergibt
     pub(super) fn emit(&self, c: &Cmd, x: &Ctx, l: &Lists) {
         for r in &x.w.runs {
             match r.brush {
@@ -139,7 +128,6 @@ impl Paint {
             }
         }
     }
-    /// Alle Teilchen in einem Zug
     fn sparks(&self, c: &Cmd, x: &Ctx, l: &Lists, pipe: Pipe) {
         let s = &x.w.sparks;
         if s.bursts.is_empty() {
@@ -162,7 +150,6 @@ impl Paint {
     fn own(&self, x: &Ctx, i: u32) -> Option<(Pipe, bool)> {
         self.own.get(x.w.effects.get(i as usize)?).copied()
     }
-    /// Braucht er das Bild, das bis hier entstanden ist?
     fn looks_behind(&self, x: &Ctx, b: Brush) -> bool {
         match b {
             Brush::Pool(_) => true,

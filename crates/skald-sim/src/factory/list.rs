@@ -1,4 +1,3 @@
-//! Teile, Waren und Rezepte mit Nummern statt Namen, alle Zeiten in Schritten.
 use super::col::*;
 use crate::{
     desc::{PartDesc, PartIs, SimDesc},
@@ -21,14 +20,10 @@ pub struct Part {
     pub is: PartIs,
     pub table: usize,
     pub recipes: Vec<usize>,
-    /// Preis je Ware, 0 = nicht
     pub sells: Vec<f32>,
     pub buys: Vec<f32>,
-    /// Ware und Spalte der Zellen
     pub digs: Vec<(usize, usize)>,
-    /// Band: Schritte von Platz zu Platz. Wagen: von Feld zu Feld. Greifer: eine Richtung. Haltestelle: laden
     pub period: u32,
-    /// Nächstes Maß für alles, was Ausmaße hat
     pub size: [u32; 2],
 }
 impl Part {
@@ -38,7 +33,6 @@ impl Part {
     pub fn buys_any(&self) -> bool {
         self.buys.iter().any(|p| *p > 0.0)
     }
-    /// Eines darf das andere ersetzen: ein schnelles Band ein langsames
     pub fn swaps(&self, o: &Self) -> bool {
         let family = |p: PartIs| match p {
             PartIs::Belt | PartIs::Splitter | PartIs::Tunnel => 1,
@@ -54,7 +48,6 @@ pub struct List {
     pub goods: Vec<String>,
     pub flows: Vec<bool>,
     pub recipes: Vec<Recipe>,
-    /// Ohne Masten in der Liste kommt der Strom überall hin
     pub poles: bool,
 }
 pub fn table_of(is: PartIs) -> usize {
@@ -117,15 +110,12 @@ impl List {
     pub fn good(&self, n: &str) -> Option<usize> {
         self.goods.iter().position(|g| g == n)
     }
-    /// Stück je Minute auf einem vollen Band dieser Art
     pub fn pace(&self, kind: usize, tick: f32) -> f32 {
         60.0 / (self.parts[kind].period as f32 * tick)
     }
-    /// Läufe je Minute in dieser Maschine
     pub fn rate(&self, kind: usize, recipe: usize) -> f32 {
         60.0 * self.parts[kind].desc.speed / self.recipes[recipe].seconds
     }
-    /// Liegt in dieser Maschine genug für einen Lauf bereit?
     pub fn fuelled(&self, t: &Table, r: usize) -> bool {
         let c = (t.u(RECIPE)[r] as usize).checked_sub(1).and_then(|c| self.recipes.get(c));
         c.is_some_and(|c| c.from.iter().all(|(g, n)| t.u(STOCK + g)[r] >= *n))

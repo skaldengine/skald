@@ -386,7 +386,7 @@ The panel *Animation* opens a file from `anims/`. On the left are its clips, in 
 
 Every diamond in the row *Poses* is one line `{ t = 0.2, hand_r = … }` of the clip. The rows below show in which of them each part of the body moves. A click on a diamond shows its numbers and puts the character into this pose. What a pose does not name appears pale, with the value that still holds from before. Drag a diamond to change its moment, in hundredths of a second, or freely with Alt. A double click into the row adds a pose there that changes nothing yet, so you can start from it.
 
-*Markers* are the events of a clip. The script receives them, and `an`, `aus` and `frei` tell the combat module when a blade hurts and when the next action may begin. See [clips](motion.md).
+*Markers* are the events of a clip. The script receives them, and `on`, `off` and `free` tell the combat module when a blade hurts and when the next action may begin. See [clips](motion.md).
 
 Clips that show a piece of a recording have a bar instead of diamonds. Set where it begins and ends, whether left and right are swapped and which part of the body it moves. Animals have their own parts: neck, tail, four feet.
 
@@ -414,7 +414,7 @@ The same buttons are commands, *Animation: …* in the command search.
 
 ### Markers and hits
 
-A right click into the row *Markers* offers the usual names and the ones this file already uses. From `an` to `aus` a red bar shows how long the blade hits. Drag the bar to move both together, drag one of its diamonds to begin or end it at another moment.
+A right click into the row *Markers* offers the usual names and the ones this file already uses. From `on` to `off` a red bar shows how long the blade hits. Drag the bar to move both together, drag one of its diamonds to begin or end it at another moment.
 
 The sword button shows what the character holds and where it can be hit, both from `characters/<name>.toml`. Drag the weapon in the hand, turn it with the ring, and set with the two red squares where its edge begins and ends. The blue square says where the left hand grips. The green tubes are the parts that can be hit; the square on each one makes it thicker or thinner. On the right are the same values as numbers, and the bones each part lies between. See [characters](scene-format.md#characters).
 

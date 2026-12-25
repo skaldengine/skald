@@ -1,5 +1,3 @@
-//! Bewegtes Wasser im Bild: ein Fenster vor der Kamera, in dem Spiegel, Strömung, Schaum und Nässe fein aufgelöst sind,
-//! und die Karte aller Wasserstände, wie sie jetzt sind. Entsteht erst, wenn eine Szene solches Wasser hat.
 use super::{
     super::{
         Ctx,
@@ -18,10 +16,8 @@ use bytemuck::{Pod, Zeroable};
 use glam::{Vec2, Vec3};
 use skald_gpu::{Cmd, Gpu, Image, ImageDesc, Pipe, Pipelines, vk};
 
-/// Zellen und Meter je Kante
 const N: u32 = 768;
 const SIZE: f32 = 96.0;
-/// Kante des Schaummusters in Punkten, wie im Shader
 const LACE: u32 = 1024;
 const STEP: f32 = SIZE / N as f32;
 
@@ -75,40 +71,30 @@ struct Push {
     pad: u32,
 }
 
-/// Was in einem der beiden Bilder für den Schaum steht. Jedes merkt sich das selbst: Ein Standbild zeichnet manches Bild
-/// noch einmal mit derselben Nummer, dann ist das letzte Bild nicht das davor
 #[derive(Clone, Copy, Default)]
 struct Was {
     full: bool,
     corner: Vec2,
     main: usize,
     base: f32,
-    /// Uhr des Spiels
     time: f32,
 }
 
-/// Bilder des Fensters. Eines für alle Szenen
 pub struct Swash {
     level: Image,
     stream: Image,
     wash: [Image; 2],
     pub map: Image,
-    /// Muster des Schaums, entsteht im ersten Bild
     pub lace: Image,
     baked: bool,
     corner: Vec2,
     slip: Vec2,
     base: f32,
     was: [Was; 2],
-    /// Der alte Schaum gilt nicht
     fresh: bool,
-    /// So lange lief die Uhr seit dem alten Schaum. In einem angehaltenen Spiel wächst keiner
     dt: f32,
-    /// So viele Zellen liegt er daneben
     way: Vec2,
-    /// Adresse der Beschreibung in diesem Bild, 0 = nichts bewegt sich
     pub tide: u64,
-    /// Zellen jedes Gewässers
     cells: Vec<Kept<Cell>>,
 }
 impl Swash {
@@ -137,12 +123,10 @@ impl Swash {
         self.corner += by;
         self.was.iter_mut().for_each(|w| w.corner += by);
     }
-    /// Nässe für die Materialien: Bild, dann Ecke, 1/Kante und Nullpunkt der Höhen
     pub fn damp(&self, cur: usize) -> (u32, [f32; 4]) {
         (self.wash[cur].tex, [self.corner.x, self.corner.y, 1.0 / SIZE, self.base])
     }
 
-    /// Wasserfälle enden dort, wo das Wasser jetzt steht
     pub fn falls(&self, bed: &Bed, t: &Tide) -> Vec<Fall> {
         let mut all = bed.fall_list.clone();
         for f in &mut all {
@@ -150,8 +134,6 @@ impl Swash {
         }
         all
     }
-    /// Fenster vor die Kamera schieben und beschreiben, was sich bewegt. Kommt vor allem anderen im Bild.
-    /// `ocean`: Adresse des offenen Meeres, 0 = keins
     pub fn follow(&mut self, cmd: &Cmd, v: &View, bed: &Bed, t: &Tide, ocean: u64, cur: usize) -> Result<()> {
         let look = (v.cam.target - v.cam.pos).normalize_or(Vec3::NEG_Z);
         let ahead = v.cam.pos + look * SIZE * 0.3;
@@ -159,13 +141,11 @@ impl Swash {
         let corner = (to / STEP / 8.0).round() * 8.0 * STEP + self.slip;
         let list: Vec<_> = bed.set.list.iter().zip(&t.list).map(|(d, l)| (d, l)).collect();
         let main = main(&list, v.cam.pos).unwrap_or(0);
-        // Ein Schnitt an derselben Stelle behält den Schaum, ein Neuanfang nicht
         let was = self.was[1 - cur];
         let gone = v.time - was.time;
         self.dt = gone.clamp(0.0, 0.1);
         self.way = ((corner - was.corner) / STEP).round();
         let far = self.way.abs().max_element() > N as f32 * 0.9;
-        // Nach einer Pause ist es vielleicht das Wasser einer anderen Szene
         self.fresh = !was.full || !(0.0..=0.5).contains(&gone) || main != was.main || far;
         self.base = if self.fresh { list.get(main).map_or(0.0, |w| w.0.pos.y) } else { was.base };
         self.corner = corner;
@@ -190,7 +170,6 @@ impl Swash {
         Ok(())
     }
 }
-/// Welches Gewässer liegt im Fenster? Das nächste unter oder über der Kamera, das sich bewegt
 fn main(list: &[(&crate::WaterDesc, &Live)], eye: Vec3) -> Option<usize> {
     let far = |(d, l): &(&crate::WaterDesc, &Live)| {
         let away = ((Vec2::new(eye.x, eye.z) - Vec2::new(d.pos.x, d.pos.z)).abs() - Vec2::from(d.size) * 0.5)
@@ -239,7 +218,6 @@ impl Pipes {
             bake: pl.compute("water_bake.slang", "bake_lace"),
         }
     }
-    /// Läuft vor der Geometrie: Die Materialien wollen schon wissen, was nass ist.
     pub fn record(&self, cmd: &Cmd, x: &Ctx, s: &mut Swash, bed: &Bed) {
         let v = x.v;
         if !std::mem::replace(&mut s.baked, true) {

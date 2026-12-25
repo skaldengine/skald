@@ -1,38 +1,27 @@
-//! Ecken platzsparend: Orte auf einem Raster des ganzen Netzes, Normale und Tangente in 32 Bit, UV je Cluster.
-//! Gleiche Orte ergeben in jedem Cluster dieselben Zahlen, deshalb bleiben Nahtstellen dicht.
-//! Gegenstück: shaders/cluster.slang
 use crate::mesh::{Vertex, oct_decode, oct_encode, unpack_normal};
 use bytemuck::{Pod, Zeroable};
 use glam::{IVec3, Vec2, Vec3};
 use serde::{Deserialize, Serialize};
 use std::f32::consts::TAU;
 
-/// Größte Zahl je Achse: 21 Bit
 const TOP: f32 = 2_097_151.0;
-/// Feiner als das braucht es kein Ding, das größer ist als ein Meter
 const FINE: f32 = 1.0 / 16384.0;
 
-/// Raster eines Netzes: Ort = (Zahl + `min`) · `step`
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Grid {
     pub min: IVec3,
     pub step: f32,
 }
-/// Ecke, wie sie auf der Karte liegt
 #[repr(C)]
 #[derive(Clone, Copy, Pod, Zeroable, Default, Debug, PartialEq)]
 pub struct Corner {
-    /// Dreimal 21 Bit, darüber die Händigkeit der Tangente
     pub pos: [u32; 2],
-    /// Normale 2×11 Bit auf dem Oktaeder, darüber 9 Bit Drehung der Tangente und oben [`Corner::FIXED`]
     pub frame: u32,
     pub uv: [u16; 2],
     pub color: [u8; 4],
 }
 
 impl Grid {
-    /// Raster über diesen Quader. Die Schritte sind Zweierpotenzen und zählen vom Ursprung: Aneinanderliegende Netze
-    /// treffen sich dadurch genau
     pub fn new(min: Vec3, max: Vec3) -> Self {
         let size = (max - min).max_element().max(1e-6);
         let power = |x: f32| x.log2().ceil().exp2();
@@ -47,14 +36,12 @@ impl Grid {
     }
 }
 
-/// Bereich der UV eines Clusters: Anfang und Schrittweite
 pub fn uv_range(verts: impl Iterator<Item = [f32; 2]>) -> [f32; 4] {
     let (lo, hi) = verts.fold((Vec2::MAX, Vec2::MIN), |(l, h), v| (l.min(v.into()), h.max(v.into())));
     let s = (hi - lo).max(Vec2::ZERO) / 65535.0;
     [lo.x, lo.y, s.x, s.y]
 }
 
-/// Zwei feste Richtungen quer zu `n`, nach denen die Tangente gemessen wird (Duff u. a. 2017)
 fn basis(n: Vec3) -> (Vec3, Vec3) {
     let s = if n.z >= 0.0 { 1.0 } else { -1.0 };
     let a = -1.0 / (s + n.z);
@@ -66,7 +53,6 @@ fn frame_normal(f: u32) -> Vec3 {
 }
 
 impl Corner {
-    /// Naht: Hier treffen verschiedene UV, Normalen oder Materialien aufeinander. Ein Relief hebt diese Ecke nicht an
     pub const FIXED: u32 = 1 << 31;
 
     pub fn pack(v: &Vertex, g: &Grid, uv: &[f32; 4]) -> Self {

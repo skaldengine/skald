@@ -1,5 +1,3 @@
-//! Weiche Übergänge: Springt das Ziel eines Körperteils, bleibt er, wo er war, und der Abstand klingt ab (Inertialisierung).
-//! Das kostet keine zweite Haltung und geht in jedem Augenblick, auch mitten im vorigen Übergang.
 use glam::{Quat, Vec3};
 
 pub(super) const HIPS: usize = 0;
@@ -9,16 +7,13 @@ pub(super) const HAND: usize = 3;
 pub(super) const FOOT: usize = 5;
 pub(super) const WRIST: usize = 7;
 const PARTS: usize = 9;
-/// Je größer, desto schneller ist ein Übergang vorbei, 1/s
 const RATE: f32 = 13.0;
 
 #[derive(Clone, Debug)]
 pub(super) struct Settle {
-    /// Was zuletzt zu sehen war
     last: [(Quat, Vec3); PARTS],
     off: [(Quat, Vec3); PARTS],
     t: f32,
-    /// In diesem Bild beginnt ein Übergang
     begins: bool,
     asked: bool,
     drift: Vec3,
@@ -33,7 +28,6 @@ impl Settle {
     pub fn ask(&mut self) {
         self.asked = true;
     }
-    /// Beginn eines Bildes. `drift`: so weit hat sich die Figur bewegt. `true`: Ein Übergang beginnt
     pub fn begin(&mut self, dt: f32, drift: Vec3, fresh: bool) -> bool {
         self.begins = std::mem::take(&mut self.asked) && !fresh;
         self.t = if self.begins {
@@ -46,7 +40,6 @@ impl Settle {
         self.drift = drift;
         self.begins
     }
-    /// `firm`: so fest hat der Körperteil schon neuen Halt, 0..1. Dort bleibt nichts vom Alten
     pub fn ease(&mut self, part: usize, now: (Quat, Vec3), firm: f32) -> (Quat, Vec3) {
         if self.begins {
             let (q, p) = self.last[part];
@@ -64,11 +57,9 @@ impl Settle {
         self.last[part] = out;
         out
     }
-    /// Das war zuletzt zu sehen, auch wenn es ein anderer gerechnet hat
     pub fn last(&mut self, part: usize, was: (Quat, Vec3)) {
         self.last[part] = was;
     }
-    /// Läuft gerade ein Übergang?
     pub fn busy(&self) -> bool {
         RATE * self.t < 8.0
     }

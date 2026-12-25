@@ -1,4 +1,3 @@
-//! Welche Texturstufen gerade zu sehen sind. Aus der Entfernung reichen grobe, die feinen bleiben auf der Platte.
 use glam::{Quat, Vec3};
 use skald_core::{
     land::Country,
@@ -10,17 +9,12 @@ use std::{
     sync::Arc,
 };
 
-/// Kleiner wird kein Satz geladen, das kostet fast nichts und reicht für die Ferne
 pub const LEAST: u32 = 256;
-/// Näher kommt die Kamera keiner Fläche
 const NEAR: f32 = 0.25;
-/// UV-Karten sind ungleichmäßig aufgefaltet: Reserve gegenüber dem Mittel
 const UV_SPREAD: f32 = 1.6;
-/// Mitgelieferte Texturen: Name, Meter je Kachel in der Nähe, Entfernung, ab der die große gilt, und deren Meter
 const SNOW: [(&str, f32, f32, f32); 2] = [("snow_fresh", 1.2, 1.0, 0.0), ("snow_packed", 1.7, 1.0, 0.0)];
 const MOSS: (&str, f32, f32, f32) = ("moss", 0.55, 11.0, 2.4);
 
-/// Eine Lage eines Materials: Satz, Meter je Kachel, über UV statt Welt
 struct Use {
     set: u32,
     metres: f32,
@@ -31,62 +25,46 @@ struct Look {
     uses: Vec<Use>,
     moss: bool,
 }
-/// Blicke, für die geschätzt wird
 pub struct Gaze {
     pub pos: Vec3,
-    /// Weitere Kameras auf einem geteilten Bildschirm
     more: Vec<Vec3>,
-    /// Texturpunkte, die in einem Meter Abstand auf einen Meter gehören
     pub density: f32,
 }
 impl Gaze {
-    /// `height`: Höhe des fertigen Bildes in Punkten, `sharp`: Schärfe aus den Einstellungen
     pub fn new(c: &Camera, height: u32, sharp: f32) -> Self {
-        // Beim Hochskalieren liest der Renderer eine Spur schärfer als ein Punkt je Bildpunkt
         let density = height as f32 * 1.2 * sharp / (2.0 * (c.fov.to_radians() * 0.5).tan());
         Self { pos: c.pos, more: vec![], density }
     }
-    /// Dazu die anderen Kameras der Welt
     pub fn all(self, w: &World) -> Self {
         Self { more: w.panes.more.iter().map(|m| m.0.pos).collect(), ..self }
     }
-    /// Die Kamera, die diesem Ort am nächsten ist
     fn near(&self, p: Vec3) -> Vec3 {
         let far = |a: &Vec3| a.distance_squared(p);
         self.more.iter().copied().fold(self.pos, |a, b| if far(&b) < far(&a) { b } else { a })
     }
 }
 
-/// Wie ein Netz steht
 struct Stand {
     pos: Vec3,
     rot: Quat,
     scale: Vec3,
-    /// Bewegt sich in sich, also zählt es im Ganzen
     whole: bool,
     snow: bool,
 }
-/// Woran ein Netz zu erkennen ist, und welche `Look` seine Materialien sind
 type Link = (Arc<Reach>, Vec<u32>);
-/// Kein Material mit diesem Namen
 const NONE: u32 = u32::MAX;
 
 #[derive(Default)]
 pub struct Detail {
     sets: Vec<String>,
     ids: HashMap<String, u32>,
-    /// Nummer zu jedem Material
     looks: HashMap<String, u32>,
     list: Vec<Look>,
-    /// Zu jedem Netz die Nummern seiner Materialien, solange dieses Netz dasselbe ist
     links: Vec<Option<Link>>,
-    /// Gesehene Punkte je Satz, in diesem Durchgang
     seen: Vec<f32>,
-    /// Bis zu diesem Ding ist der Durchgang gekommen
     at: usize,
 }
 impl Detail {
-    /// `shelf`: siehe `Assets::shelf_for`
     pub fn new(mats: &[(String, MaterialDesc)], shelf: &Shelf) -> Self {
         let mut d = Self::default();
         for (n, _, _, _) in SNOW.into_iter().chain([MOSS]) {
@@ -96,7 +74,6 @@ impl Detail {
         d.learn(mats, shelf);
         d
     }
-    /// Weitere Materialien
     pub fn learn(&mut self, mats: &[(String, MaterialDesc)], shelf: &Shelf) {
         if mats.is_empty() {
             return;
@@ -105,18 +82,15 @@ impl Detail {
         for (n, m) in mats {
             let one = |l: &LayerDesc, d: &mut Self| Use { set: d.id(&l.set), metres: l.size, uv: l.uv };
             let mut uses: Vec<_> = m.every_layer().map(|l| one(l, d)).collect();
-            // Wie groß ein eigener Shader seine Bilder auflegt, weiß nur er: ein Meter ist üblich
             let own: Vec<_> = m.every_set(shelf).filter(|s| m.every_layer().all(|l| l.set != **s)).cloned().collect();
             uses.extend(own.iter().map(|s| Use { set: d.id(s), metres: 1.0, uv: false }));
             d.looks.insert(n.clone(), d.list.len() as u32);
             d.list.push(Look { uses, moss: m.moss > 0.0 || m.special == "terrain" });
         }
         d.seen = vec![0.0; d.sets.len()];
-        // Netze merken sich, welche es noch nicht gab
         d.links.clear();
         d.at = 0;
     }
-    /// Kommt dieser Satz an einem Ding vor? Sonst gehört er zu Teilchen oder zu einem Schritt über das ganze Bild
     pub fn knows(&self, n: &str) -> bool {
         self.ids.contains_key(n)
     }
@@ -128,7 +102,6 @@ impl Detail {
         self.ids.insert(n.into(), self.sets.len() as u32 - 1);
         self.sets.len() as u32 - 1
     }
-    /// Einen Teil der Dinge ansehen. Ist der Durchgang fertig, kommt für jeden Satz die nützliche Kante in Punkten.
     pub fn look(&mut self, w: &World, r: &Resources, g: &Gaze, part: usize) -> Option<Vec<(String, f32)>> {
         let n = w.entities.len();
         let step = n.div_ceil(part).max(64);
@@ -149,7 +122,6 @@ impl Detail {
         let seen = std::mem::replace(&mut self.seen, vec![0.0; self.sets.len()]);
         Some(self.sets.iter().cloned().zip(seen).collect())
     }
-    /// Landschaft: Böden so nah wie die Kamera über ihnen, Pflanzen so, wie sie am nächsten stehen können
     fn country(&mut self, w: &World, r: &Resources, g: &Gaze) {
         let Some(c) = w.height.as_ref().and_then(|h| h.soil::<Country>()) else { return };
         let (up, snow) = ((g.pos.y - w.ground(g.pos.x, g.pos.z)).max(0.5), w.scene.env.snow_cover > 0.0);
@@ -167,7 +139,6 @@ impl Detail {
             }
         }
     }
-    /// Simulation: von jedem Modell das nächste, dazu Straßen und Höfe
     fn town(&mut self, w: &World, r: &Resources, g: &Gaze) {
         let eyes: Vec<Vec3> = std::iter::once(g.pos).chain(g.more.iter().copied()).collect();
         let (all, snow) = (w.sim_sights(&eyes), w.scene.env.snow_cover > 0.0);
@@ -194,7 +165,6 @@ impl Detail {
         let (m, from) = (&r.meshes[nr], g.near(e.pos));
         let (s, d) = (e.scale.abs().max_element(), e.pos.distance(from));
         let (reach, ids) = self.link(nr, &m.reach, &m.material_names);
-        // Weit weg genügt eine Schätzung für das ganze Ding
         let far = d - (m.radius + m.center.length()) * s;
         let whole = e.whole || far > 60.0;
         let eye = (e.rot.inverse() * (from - e.pos)) / e.scale;
@@ -212,7 +182,6 @@ impl Detail {
         }
         self.links[nr] = Some((reach, ids));
     }
-    /// Herausnehmen, was zu diesem Netz gehört. Namen nachzuschlagen kostete mehr als alles andere zusammen
     fn link(&mut self, nr: usize, reach: &Arc<Reach>, names: &[String]) -> Link {
         if self.links.len() <= nr {
             self.links.resize_with(nr + 1, || None);
@@ -221,7 +190,6 @@ impl Detail {
             (reach.clone(), names.iter().map(|n| self.looks.get(n).copied().unwrap_or(NONE)).collect())
         })
     }
-    /// Kopien in einem Feld: Der nächste Block zählt für alle
     fn field(&mut self, f: &Field, w: &World, r: &Resources, g: &Gaze) {
         let d = g.more.iter().map(|p| f.distance(*p)).fold(f.distance(g.pos), f32::min).max(NEAR);
         if f.looks.far > 0.0 && d > f.looks.far * 1.2 {
@@ -235,7 +203,6 @@ impl Detail {
             }
         }
     }
-    /// Fläche mit diesem Material in der Entfernung `near`. `uv`: Meter je Einheit UV, `s`: Größe des Dings
     fn surface(&mut self, look: u32, uv: f32, s: f32, near: f32, g: &Gaze, snow: bool) {
         let Some(l) = self.list.get(look as usize) else { return };
         let px = g.density / near;
@@ -244,7 +211,6 @@ impl Detail {
             let v = &mut self.seen[u.set as usize];
             *v = v.max(px * metres);
         }
-        // `new` gibt diesen dreien die ersten Nummern
         let moss = l.moss.then_some((2, MOSS));
         for (k, (_, near_m, turn, far_m)) in SNOW.into_iter().enumerate().filter(|_| snow).chain(moss) {
             let v = &mut self.seen[k];
@@ -252,7 +218,6 @@ impl Detail {
         }
     }
 }
-/// Kante der Stufe, die für so viele sichtbare Punkte reicht
 pub fn level(px: f32) -> u32 {
     (px.min(32768.0).ceil() as u32).next_power_of_two().max(LEAST)
 }

@@ -1,16 +1,13 @@
-//! Schneidet die Bilder eines Satzes aus und klebt sie zu einem Bogen zusammen, den die Karte ohne Fugen zeichnet.
 use super::{GridKind, auto::compose};
 use crate::{Atlas, Paper};
 use anyhow::{Result, ensure};
 
 const PAD: u32 = 4;
 
-/// Sammelt die Bilder aller Kacheln in einer Reihe
 pub(super) struct Press<'a> {
     pub src: &'a [Option<Paper>; 3],
     pub out: Vec<[Option<Paper>; 3]>,
     pub size: [u32; 2],
-    /// Punkte vor dem ersten Bild und zwischen zweien
     pub gaps: [u32; 2],
     pub kind: GridKind,
 }
@@ -51,7 +48,6 @@ impl Press<'_> {
     }
 }
 
-/// Alle Bilder in einen Bogen, mit fortgesetztem Rand gegen Fugen
 pub(super) fn glue(all: Vec<[Option<Paper>; 3]>, [w, h]: [u32; 2]) -> Atlas {
     let row = |i: usize| {
         all.first().and_then(|f| f[i].as_ref()).map(|_| {

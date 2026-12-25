@@ -1,12 +1,8 @@
-"""Rechnet Plätze für Fackeln, Schänke und Wasserfall aus der Landschaft und druckt sie als TOML
-python art/lab/klang/orte.py"""
-
 import numpy as np
 from welt import F, GANG, boden, fest, hohl
 
 
 def wand(p, d):
-    """Vom Punkt in der Luft in Richtung d bis zum Fels"""
     p, d = np.array(p, F), np.array(d, F) / np.linalg.norm(d)
     for t in np.arange(0, 20, 0.02):
         if fest((p + d * t)[None].astype(F))[0] < 0.02:

@@ -1,8 +1,5 @@
-// Haare dieses Bildes: aussortieren, was niemand sieht, und die Punkte der übrigen ausrechnen. Danach entsteht der
-// Befehl zum Zeichnen.
 #include "hair_shape.slang"
 
-/// Liegt die Kugel außerhalb des Blickfelds oder ganz hinter etwas? Wie `occluded` in geometry_test.slang
 bool unseen(float3 c, float r) {
     Frame* f = pc.f;
     for (int k = 0; k < 5; k++)
@@ -36,7 +33,6 @@ void hair_grow(uint3 id: SV_DispatchThreadID) {
     bool shadow = h->sun != NONE;
     float3 up = skin_normal(h, t.v, t.w);
     if (!shadow && unseen(t.at + up * len * .4, len * .75 + .002)) return;
-    // Was der Kamera zu nahe kommt, wäre nur ein Balken vor dem Bild
     if (!shadow && dot(t.at - pc.f->cam, t.at - pc.f->cam) < sq(.05)) return;
     uint slot;
     InterlockedAdd(h->args[0], 1, slot);
@@ -48,9 +44,7 @@ void hair_grow(uint3 id: SV_DispatchThreadID) {
     float3 share = float3(s.shares & 255, s.shares >> 8 & 255, 0) / 255;
     share.z = max(1 - share.x - share.y, 0);
     uint segs = h->segs, stride = SEGS / segs;
-    // Ein kurzes Haar bewegt sich wie das erste Stück einer langen Führung
     float reach = saturate(me.length / g.length);
-    // Das Strahlennetz ist gröber als die gezeichnete Haut: Die Wurzel sitzt etwas tiefer
     float sink = min(.0015, len * .1);
     float3 now = t.at - up * sink, was = t.was - up * sink, first = now, before = was;
     Bead* o = nth(h->beads, slot * (segs + 1));
@@ -69,7 +63,6 @@ void hair_grow(uint3 id: SV_DispatchThreadID) {
             }
             float3 aim = first + turned(t.rest, t.now, shape[k]) * h->scale + bend;
             float3 aim0 = before + turned(t.rest, t.old, shape[k]) * h->scale + bent;
-            // Weit ausgelenkt behält es seine Länge
             float span = length(shape[k] - shape[k - 1]) * h->scale;
             now += normalize(aim - now + 1e-7) * min(length(aim - now), span * 1.05);
             was += normalize(aim0 - was + 1e-7) * min(length(aim0 - was), span * 1.05);
@@ -83,7 +76,6 @@ void hair_grow(uint3 id: SV_DispatchThreadID) {
     }
 }
 
-/// Aus der Zahl der Haare einen Befehl für die Mesh-Shader machen
 [shader("compute")] [numthreads(1, 1, 1)]
 void hair_args(uint3 id: SV_GroupID) {
     Hair* h = pc.all + id.x;

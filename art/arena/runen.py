@@ -1,5 +1,3 @@
-"""Runen: Striche in einem Feld von -1..1"""
-
 import numpy as np
 
 from sdf import V
@@ -27,7 +25,6 @@ def strich(u, v, s):
 
 
 def rune(u, v, k, sx, sy):
-    """Abstand zur Rune k, sx/sy halbe Breite und Höhe in Metern"""
     return np.minimum.reduce(
         [strich(u, v, (s[0] * sx, s[1] * sy, s[2] * sx, s[3] * sy)) for s in GLYPH[k % len(GLYPH)]]
     )

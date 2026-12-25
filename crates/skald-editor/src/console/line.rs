@@ -1,4 +1,3 @@
-//! Eingabezeile der Konsole: Luau in der Welt, die gerade zu sehen ist.
 use crate::{
     editor::Cx,
     log::{Level, Line, Origin},
@@ -10,7 +9,6 @@ use std::time::SystemTime;
 #[derive(Default)]
 pub struct Input {
     text: String,
-    /// Früheres, mit den Pfeiltasten erreichbar
     past: Vec<String>,
     at: usize,
 }
@@ -50,7 +48,6 @@ impl Input {
         self.text = self.past.get(self.at).cloned().unwrap_or_default();
     }
 }
-/// `1 + 1` geht auch ohne `return`
 fn run(cx: &mut Cx, code: &str) {
     let Some(l) = &mut cx.live else { return };
     let r = l.game.eval(&format!("return {code}")).or_else(|_| l.game.eval(code));

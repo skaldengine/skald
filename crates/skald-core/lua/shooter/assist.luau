@@ -1,12 +1,7 @@
--- Zielhilfe für den Stick (Einstellung access.aim_assist, 0 bis 100): Über einem Gegner dreht er langsamer, und wer
--- geht oder dreht, dessen Blick folgt dem Gegner ein Stück. Wer nichts tut, dem hilft sie nicht. Sie kennt niemanden,
--- den der Server verbirgt, und eine Maus bleibt, wie sie ist.
 local ride = require("skald/shooter/ride")
 local shooter = require("skald/shooter")
 local A = {
-    -- Bei voller Hilfe: so viel langsamer, so viel von der Bewegung des Gegners mit, höchstens Grad je Bild
     slow = 0.55, follow = 0.45, most = 3,
-    -- So weit und so breit in Metern
     range = 60, width = 0.5,
 }
 
@@ -20,8 +15,6 @@ local function target(s)
     end
     return nil
 end
--- `seat`: merkt sich in `aid`, wo der Gegner zuletzt war. Gibt zurück, womit die Drehung malgenommen wird, und die
--- Grade, um die sich der Blick mitdreht, zur Seite und nach oben
 function A.help(seat, s, input)
     local k = if input.pad then settings:get("access.aim_assist") else 0
     local was = seat.aid

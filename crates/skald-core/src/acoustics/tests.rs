@@ -14,7 +14,6 @@ fn wall(p: &mut Phys, id: u32, at: Vec3, half: Vec3) {
         ColliderDesc { shape: "box".into(), size: half.to_array().to_vec(), offset: Vec3::ZERO, ..Default::default() };
     p.fixed(id, &d, "", at, Quat::IDENTITY, Vec3::ONE).unwrap();
 }
-/// Raum mit den Kanten `s`, in der Wand bei +x eine Tür von 1 m
 fn room(s: Vec3, door: bool) -> Phys {
     let mut p = Phys::default();
     let h = s * 0.5;
@@ -57,7 +56,6 @@ fn the_same_model_of_another_material_is_another_wall() {
     });
     let mut a = acoustics(SceneSound { walls: "metal".into(), ..Default::default() });
     let name = |a: &Acoustics, s: u16| a.surfaces.get(s as usize).name.clone();
-    // Noch nie getroffen: eine Wand wie jede, nicht der Boden
     assert_eq!(name(&a, a.surface_known(&w, ids[0])), "metal");
     let all = ids.map(|id| a.surface(&w, id)).map(|s| name(&a, s));
     assert_eq!(all, ["wood", "stone", "wood"]);
@@ -72,7 +70,6 @@ fn a_box_rings_as_long_as_eyring_says() {
     for _ in 0..60 {
         a.step(&w);
     }
-    // 0,161 V / (-S ln(1-α) + 4mV)
     let (v, f) = (s.x * s.y * s.z, 2.0 * (s.x * s.y + s.y * s.z + s.x * s.z));
     let want = 0.161 * v / (-f * (1.0f32 - 0.05).ln() + AIR[1] * v);
     println!("{:?}, expected {want} s, path {}", a.here.room, 4.0 * v / f);
@@ -107,7 +104,6 @@ fn open_air_has_no_reverb() {
 #[test]
 fn sound_comes_through_the_door() {
     let mut w = world(room(Vec3::new(8.0, 4.0, 8.0), true));
-    // Der Hörer steht draußen neben der Tür, die Quelle drinnen in der Ecke
     w.cam.pos = Vec3::new(7.0, 0.0, 4.0);
     let mut a = acoustics(SceneSound::default());
     let src = Vec3::new(0.0, 0.0, -2.5);
@@ -121,12 +117,9 @@ fn sound_comes_through_the_door() {
     println!("{h:?}");
     assert!(h.hidden > 0.9 && h.direct[1] < 0.02);
     let door = (Vec3::new(4.1, 0.0, 0.4) - w.cam.pos).normalize();
-    // Auf zwanzig Grad, der Weg darf auch flach über den Boden führen
     assert!(dir.dot(door) > 0.94, "comes from {dir}, the door is at {door}");
     assert!(way > w.cam.pos.distance(src) && way < 11.0);
-    // Hohe Töne biegen schlechter ab
     assert!(g[0] > g[1] && g[1] > g[2] && g[0] > 0.2);
-    // Von vor der Tür ist die Quelle frei
     w.cam.pos = Vec3::new(9.0, 0.0, 2.7);
     let src = Vec3::new(0.0, 0.0, -2.0);
     let mut r = Route::default();
@@ -145,7 +138,6 @@ fn a_cliff_answers_after_the_right_time() {
     let t = a.echoes(&w, None, Vec3::new(1.0, 0.0, 0.0), &|d| 1.0 / d.max(1.0));
     let secs = t[0].delay / skald_sound::RATE as f32;
     println!("{t:?}");
-    // Hin und zurück 120 m, der direkte Schall braucht 1 m
     assert!((secs - 119.0 / 343.0).abs() < 0.004, "{secs}");
     assert!(t[0].dir.dot(Vec3::NEG_Z) > 0.99 && t[0].gain > 0.003);
 }

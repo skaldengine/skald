@@ -247,40 +247,40 @@ key = [
 base = "guard"              # begins with the first pose of guard
 key = [
   { t = 0.0 },
-  { t = 0.16, ease = "raus", hips_rot = [-38, -2, 0], chest = [-8, -2, 0], head = [30, 2, 0], hand_r = [0.26, -0.14, -0.08], elbow_r = 24 },
-  { t = 0.28, ease = "rein", hips = [0, -0.09, -0.10], hips_rot = [12, -8, 0], spine = [14, -6, 0], chest = [16, -6, 0], head = [-26, 6, 0], hand_r = [0.02, -0.06, -0.60], elbow_r = 8, foot_l = [-0.14, 0, -0.30, 8], move = [0, 0.30] },
+  { t = 0.16, ease = "out", hips_rot = [-38, -2, 0], chest = [-8, -2, 0], head = [30, 2, 0], hand_r = [0.26, -0.14, -0.08], elbow_r = 24 },
+  { t = 0.28, ease = "in", hips = [0, -0.09, -0.10], hips_rot = [12, -8, 0], spine = [14, -6, 0], chest = [16, -6, 0], head = [-26, 6, 0], hand_r = [0.02, -0.06, -0.60], elbow_r = 8, foot_l = [-0.14, 0, -0.30, 8], move = [0, 0.30] },
   { t = 0.38, ease = "linear", hand_r = [0.00, -0.09, -0.58], move = [0, 0.34] },
   { t = 0.72, hips = [0, -0.07, 0], hips_rot = [-24, -4, 0], spine = [6, -5, 0], chest = [6, -4, 0], head = [12, 4, 0], hand_r = [0.16, -0.18, -0.26], elbow_r = 12, foot_l = [-0.14, 0, -0.18, 8] },
 ]
-event = [{ t = 0.18, name = "drehen_aus" }, { t = 0.20, name = "an" }, { t = 0.38, name = "aus" }, { t = 0.50, name = "frei" }]
+event = [{ t = 0.18, name = "turn_off" }, { t = 0.20, name = "on" }, { t = 0.38, name = "off" }, { t = 0.50, name = "free" }]
 
 [reel]                      # hit hard: the trunk goes back, one step back
 base = "guard"
 key = [
   { t = 0.0 },
-  { t = 0.10, ease = "raus", hips = [0, -0.12, 0.10], hips_rot = [-14, 12, 5], spine = [6, 14, 4], chest = [6, 10, 0], head = [4, -20, -6], hand_l = [-0.36, -0.22, -0.20], hand_r = [0.40, -0.26, -0.12], move = [0, -0.18] },
+  { t = 0.10, ease = "out", hips = [0, -0.12, 0.10], hips_rot = [-14, 12, 5], spine = [6, 14, 4], chest = [6, 10, 0], head = [4, -20, -6], hand_l = [-0.36, -0.22, -0.20], hand_r = [0.40, -0.26, -0.12], move = [0, -0.18] },
   { t = 0.32, hips = [0, -0.15, 0.06], hips_rot = [-18, -8, 0], spine = [6, -8, 0], chest = [6, -6, 0], head = [6, 8, 0], move = [0, -0.35] },
   { t = 0.75, hips = [0, -0.07, 0], hips_rot = [-24, -4, 0], spine = [6, -5, 0], chest = [6, -4, 0], head = [12, 4, 0], hand_l = [-0.12, -0.16, -0.36], hand_r = [0.16, -0.18, -0.26] },
 ]
-event = [{ t = 0.55, name = "frei" }]
+event = [{ t = 0.55, name = "free" }]
 
 [fall]                      # onto the back
 key = [
   { t = 0.0 },
-  { t = 0.22, ease = "raus", hips = [0, -0.12, 0.12], hips_rot = [0, 10, 0], spine = [0, 12, 0], chest = [6, 14, 0], head = [0, -12, 0], hand_l = [-0.42, -0.10, -0.16], hand_r = [0.44, -0.06, -0.12] },
-  { t = 0.62, ease = "rein", hips = [0, -0.76, 0.30], hips_rot = [8, 78, 0], spine = [0, 4, 0], chest = [4, 4, 0], head = [14, -4, 0], hand_l = [-0.52, -0.08, 0.02], hand_r = [0.56, -0.08, 0.04], exact = 1, foot_l = [-0.16, 0.05, -0.52, 14], foot_r = [0.20, 0.03, -0.46, -20] },
+  { t = 0.22, ease = "out", hips = [0, -0.12, 0.12], hips_rot = [0, 10, 0], spine = [0, 12, 0], chest = [6, 14, 0], head = [0, -12, 0], hand_l = [-0.42, -0.10, -0.16], hand_r = [0.44, -0.06, -0.12] },
+  { t = 0.62, ease = "in", hips = [0, -0.76, 0.30], hips_rot = [8, 78, 0], spine = [0, 4, 0], chest = [4, 4, 0], head = [14, -4, 0], hand_l = [-0.52, -0.08, 0.02], hand_r = [0.56, -0.08, 0.04], exact = 1, foot_l = [-0.16, 0.05, -0.52, 14], foot_r = [0.20, 0.03, -0.46, -20] },
   { t = 0.74, hips = [0, -0.79, 0.32] },
 ]
 ```
 
-`raus` and `rein` say how a pose is reached: slowing down, and speeding up. That is what gives the blow its weight. They are two of the [German words](getting-started.md#german-words-you-will-meet) in the formats, and so are the markers under `event`:
+`out` and `in` say how a pose is reached: slowing down, and speeding up. That is what gives the blow its weight. The markers under `event`:
 
 | Marker | At | Means |
 |---|---|---|
-| `drehen_aus` | 0.18 s | From here the figure no longer turns after its opponent: time to dodge |
-| `an` | 0.20 s | The fist hurts from here |
-| `aus` | 0.38 s | and no longer from here |
-| `frei` | 0.50 s | The next blow may begin, before this one has ended |
+| `turn_off` | 0.18 s | From here the figure no longer turns after its opponent: time to dodge |
+| `on` | 0.20 s | The fist hurts from here |
+| `off` | 0.38 s | and no longer from here |
+| `free` | 0.50 s | The next blow may begin, before this one has ended |
 
 `move` is the way forward in metres since the start of the clip, 0.34 m in the end. The figure stops before an opponent instead of walking through them.
 
@@ -326,7 +326,7 @@ local JAB = { clip = "jab", damage = 20, poise = 12, bone = "hand_r", radius = 0
 local function again() world:load("yard") end
 
 on("damage", function(ev) -- somebody was hit: splinters fly
-    fx:burst({ kind = "funke", pos = ev.pos, count = 14, vel = ev.dir * 2, spread = 2, size = 0.01, life = 0.4,
+    fx:burst({ kind = "sparks", pos = ev.pos, count = 14, vel = ev.dir * 2, spread = 2, size = 0.01, life = 0.4,
         gravity = 6, color = { 6, 3, 1, 1 } })
 end)
 on("stagger", function(ev) -- too many blows in a short time
@@ -480,7 +480,7 @@ skald check       # is everything there, and does every scene start?
 skald test yard   # let the bot play, without a window
 ```
 
-`skald check` may give the hint that `skald/combat` plays a sound `hieb` where a script names no other. Here every blow names its own under `swing`, so there is nothing to do. `skald test` without a name also runs the two bots of the meadow.
+`skald check` may give the hint that `skald/combat` plays a sound `swing` where a script names no other. Here every blow names its own under `swing`, so there is nothing to do. `skald test` without a name also runs the two bots of the meadow.
 
 ## When something is wrong
 
@@ -489,8 +489,8 @@ skald test yard   # let the bot play, without a window
 | `the idle clip 'stand' is missing in anims/wanderer.toml` | The name in `idle` and the name in square brackets are not the same |
 | `times must ascend` | A `t` is smaller than the one before it |
 | The figure leans back where it should lean forward | The middle number of the angle has the wrong sign: negative is forward |
-| The blow goes through the opponent | `hurt` is missing in its file in `characters/`, or the clip has no marker `an`, or both have the same `team` |
-| After one blow no other is possible | The clip has no marker `frei` and does not end, for example because it has `loop = true` |
+| The blow goes through the opponent | `hurt` is missing in its file in `characters/`, or the clip has no marker `on`, or both have the same `team` |
+| After one blow no other is possible | The clip has no marker `free` and does not end, for example because it has `loop = true` |
 | The rival stands and does nothing | The scene has no `[nav]`, `range` is smaller than the distance, or it looks the other way. `skald ai why rival` says which |
 | Feet float or sink in | `ground = true` is missing at the entity. See [What characters walk on](scene-format.md#what-characters-walk-on) |
 

@@ -1,8 +1,6 @@
-// Regen auf dem Wasser: In jedem Feld eines Gitters fällt immer wieder ein Tropfen und schickt einen Ring hinaus.
 #pragma once
 #include "noise.slang"
 
-/// Neigung durch Tropfen. rain: 0 bis 1
 float2 rain_slope(float2 p, float t, float rain, float px) {
     float2 g = 0;
     if (rain <= 0 || px > .05) return g;

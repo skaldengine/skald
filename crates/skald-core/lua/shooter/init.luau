@@ -1,5 +1,3 @@
--- Schützen: Figuren, die laufen, zielen, schießen, werfen und Fähigkeiten benutzen, in Ich- und Verfolgeransicht.
--- Wer sie steuert, ist gleich: Jeder bekommt in jedem Schritt einen Befehl. Beschreibung in docs/en/weapons.md
 local arms = require("skald/arms")
 local combat = require("skald/combat")
 local ability = require("skald/ability")
@@ -17,9 +15,7 @@ M.NOTHING = { x = 0, y = 0, yaw = 0, pitch = 0 }
 local DEFAULT = { hp = 100, armour = 0, speed = 3.8, run = 5.6, sneak = 1.9, jump = 4.4, eye = 1.62, low = 1.08 }
 local KNOWN = { team = true, weapons = true, abilities = true, seed = true, name = true, pools = true, quiet = true }
 
--- Ein Platz vor dem Bildschirm wird frei
 function M.stand(seat)
-    -- Die Nummer ist das Bild: Die anderen Plätze behalten ihre
     for n, p in M.seats do
         if p == seat then M.seats[n] = nil end
     end
@@ -28,7 +24,6 @@ function M.stand(seat)
 end
 function M.of(e) return e and by_id[e.id] end
 
--- Aus einer Figur einen Schützen machen
 function M.new(e, o)
     o = o or {}
     for k in o do
@@ -56,7 +51,6 @@ function M.new(e, o)
     return s
 end
 function M.remove(s)
-    -- Wer noch von ihm weiß, hält ihn ab jetzt für gefallen
     s.gone = true
     ride.leave(s, 0)
     if s.seat then M.stand(s.seat) end
@@ -69,7 +63,6 @@ function M.remove(s)
     if i then table.remove(combat.list, i) end
 end
 
--- Stellen und Richtungen --------------------------------------------------
 function S:eye()
     if self.ride then return ride.eye(self) end
     return self.e.smooth_pos + v3(0, lerp(self.eye_height, self.low, smooth(self.s.duck)) * self.e.scale, 0)
@@ -78,7 +71,6 @@ function M.ahead(yaw, pitch)
     local y, p = math.rad(yaw), math.rad(pitch)
     return v3(-math.sin(y) * math.cos(p), math.sin(p), -math.cos(y) * math.cos(p))
 end
--- Wohin die Waffe zeigt, mit Rückstoß
 function S:aim() return M.ahead(self.s.yaw + self.arms.rx, self.s.pitch + self.arms.ry) end
 function S:muzzle() return show.muzzle(self) end
 function S:weapon() return arms.now(self.arms) end
@@ -86,11 +78,9 @@ function S:dead() return self.gone or self.f:dead() end
 function S:spread() return arms.spread(self.arms) end
 function S:tempo() return dist(self.e.vel, v3()) end
 
--- Ausrüstung --------------------------------------------------------------
 function S:give(name) return arms.give(self.arms, name) end
 function S:drop(name) arms.drop(self.arms, name) end
 function S:take(slot) self.take_slot = slot end
--- Andere Ausrüstung: { weapons, abilities, armour, hp, speed … }
 function S:equip(o)
     self.arms = arms.hold(o.weapons or {}, self.arms.seed)
     for n in self.u.s.cool do
@@ -106,7 +96,6 @@ function S:equip(o)
     show.changed(self)
 end
 function S:respawn(pos, yaw)
-    -- Ohne Stelle: Der Server hat sie schon hingestellt, hier fehlt nur der Rest
     if pos then
         ride.leave(self, 0)
         self.e.solid, self.e.hurtable, self.e.frozen, self.e.visible = true, true, false, true
@@ -125,7 +114,6 @@ function S:respawn(pos, yaw)
     emit("rise", { s = self })
 end
 
--- Schaden -----------------------------------------------------------------
 local function helpers(s, by)
     local out = {}
     for who, h in s.harm do
@@ -134,10 +122,8 @@ local function helpers(s, by)
     table.sort(out, function(a, b) return a.e.id < b.e.id end)
     return out
 end
--- o: { by, zone, pos, dir, weapon, armour (Anteil, der sie umgeht), dist, type, push }
 function S:hurt(amount, o)
     o = o or {}
-    -- Gerade steht die Welt dort, wo ein Mitspieler sie sah: Schaden kommt danach
     if M.later then
         table.insert(M.later, function() self:hurt(amount, o) end)
         return 0
@@ -148,7 +134,6 @@ function S:hurt(amount, o)
         amount *= M.friendly
         if amount <= 0 then return 0 end
     end
-    -- Fähigkeiten haben Werte und Widerstand schon eingerechnet
     if by and not o.ready then amount = by.u:stat("damage", amount) end
     if not o.ready then amount = self.u:soften(amount, o.type) end
     local plate = math.min(self.s.armour, amount * (1 - (o.armour or 0.5)))
@@ -174,7 +159,6 @@ function S:hurt(amount, o)
             s = self, by = by, weapon = o.weapon, zone = o.zone, dist = d, assists = helpers(self, by), dir = dir,
             pos = pos,
         })
-        -- Wer darauf hört, darf die Figur wegräumen
         if self.gone or not self.e.alive then return through + plate end
         self.u:reset()
         ride.leave(self, 0)
@@ -182,9 +166,7 @@ function S:hurt(amount, o)
     end
     return through + plate
 end
--- Ein Schritt --------------------------------------------------------------
-local use -- aus `skills`
--- Einen Schützen einen Schritt weiterrechnen. Alles hängt nur an Zustand, Befehl und Zeit
+local use
 function S:step(c, dt)
     if dt <= 0 then return end
     local s = self.s
@@ -198,10 +180,8 @@ function S:step(c, dt)
         return
     end
     if self.held then
-        -- Vor der Runde: umsehen ja, sonst nichts
         c = { x = 0, y = 0, yaw = c.yaw, pitch = c.pitch, slot = c.slot, aim = false }
     end
-    -- Ein leerer Befehl heißt: stehen und weiter dorthin schauen
     if not (c.x and c.y and c.yaw and c.pitch) then
         c = table.clone(c)
         c.x, c.y, c.yaw, c.pitch = c.x or 0, c.y or 0, c.yaw or s.yaw, c.pitch or s.pitch
@@ -217,7 +197,6 @@ function S:step(c, dt)
         use(self, c)
         walk.step(self, c, dt)
     end
-    -- Fähigkeit oder Zustand kann ihn entfernt haben
     if self.gone or not self.e.alive then return end
     if self.take_slot then
         c = table.clone(c)
@@ -229,7 +208,6 @@ function S:step(c, dt)
     }
     if (c.fire or c.aim) and s.shield > 0 and c.fire then s.shield = 0 end
     for _, ev in arms.step(self.arms, c, dt, body) do
-        -- Der eigene Schuss kann ihn getroffen haben
         if self.gone or not self.e.alive then return end
         ev.s, ev.weapon = self, arms.now(self.arms)
         if ev.kind == "fire" then
@@ -243,16 +221,13 @@ function S:step(c, dt)
     fire.step(self, dt)
     show.tick(self, dt)
 end
--- Alle: der Spieler, Testspieler und wer sonst einen Befehl hat
 function M.update(dt)
     ride.clean()
     for _, s in table.clone(M.list) do
-        -- Seine Figur hat jemand entfernt
         if not s.e.alive then
             M.remove(s)
             continue
         end
-        -- `true`: `skald/match/drive` hat ihn schon bewegt. "far": Das rechnet der Server
         if s.led then
             if s.led == "far" then far.step(s, dt) end
             continue
@@ -269,12 +244,9 @@ function M.update(dt)
     end
 end
 function M.draw() end
--- Wer mitfährt, sieht von dort, wo das Fahrzeug nach diesem Schritt ist
 on_draw(function()
     for _, p in M.seats do p.late() end
 end, -100)
--- Diese Figur gehört dem Spieler dieses Rechners. o: { view = "first" oder "third", fov }. Auf einem geteilten
--- Bildschirm dazu `pane`, sein Bild, und `input`, sein Gerät
 function M.play(s, o)
     o = o or {}
     local n = o.pane or 1

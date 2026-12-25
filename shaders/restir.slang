@@ -1,15 +1,12 @@
-// Vorrat einer Lampe je Bildpunkt (ReSTIR): welche Lampe, und wie viel sie wert ist. Nachbarn und das letzte Bild geben
-// ihre Wahl weiter, so findet jeder Punkt mit wenigen Losen die Lampen, die bei ihm wirklich ankommen.
-// Bitterli u. a. 2020, paarweise Gewichte nach Bitterli 2022.
 #pragma once
 #include "brdf.slang"
 #include "lights.slang"
 
 struct Reservoir {
-    uint light; // Platz der Lampe, darüber das Vertrauen M (0 bis 255)
-    uint u; // Stelle auf der Lampe
-    float w; // Beitrag = Licht der Lampe × w
-    uint dark; // zwei Lampen, die zuletzt verdeckt waren
+    uint light;
+    uint u;
+    float w;
+    uint dark;
 };
 static const uint NO_LAMP = 0xffff;
 
@@ -19,25 +16,22 @@ uint pack_spot(float2 u) {
     return v.x | v.y << 16;
 }
 
-/// Eine Fläche, auf die Licht fällt
 struct LampSurf {
-    float3 p, n, v; // Ort, Normale, zur Kamera
-    float3 nd; // Normale für gestreutes Licht: beim Auge die der Iris
-    float a; // Rauheit²
-    float matt, blank; // wie viel sie matt und spiegelnd zurückwirft
+    float3 p, n, v;
+    float3 nd;
+    float a;
+    float matt, blank;
     bool leaf, eye, paint;
-    float metal, base; // nur Lack: Anteil Metall und Rauheit² des Grundlacks
+    float metal, base;
     uint channels;
 };
-/// Glanz der Lampe selbst: Glatte Flächen überlassen ihn dem Spiegelstrahl, der die Lampe scharf sieht
 float gloss_share(Light l, float a) { return l.kind > L_SPOT && l.shine > 0 ? smoothstep(.015, .10, a) : 1; }
 
-/// Matter und spiegelnder Anteil, ohne die Farbe der Fläche
 void lamp_on(LampSurf s, Light l, Ray2Lamp r, out float3 diff, out float3 spec) {
     diff = 0;
     spec = 0;
     float k = facing(l, s.p, s.n, r.dir);
-    if (s.leaf) k = k * .8 + .45 * saturate(-dot(s.n, r.dir)) + .04; // Licht scheint durchs Blatt
+    if (s.leaf) k = k * .8 + .45 * saturate(-dot(s.n, r.dir)) + .04;
     if (k <= 0) return;
     float3 e = r.e * k;
     float nl = saturate(dot(s.n, r.dir));
@@ -47,16 +41,13 @@ void lamp_on(LampSurf s, Light l, Ray2Lamp r, out float3 diff, out float3 spec) 
     float3 h = normalize(s.v + r.dir);
     float nv = max(dot(s.n, s.v), .02);
     if (s.paint) {
-        // Metall im Grundlack wirft weich gebündelt zurück statt nach überall
         float ab = saturate(s.base + (l.kind <= L_SPOT ? l.radius / (2.5 * r.dist) : 0));
         diff *= lerp(1, PI * d_ggx(saturate(dot(s.n, h)), ab) * v_smith(nv, nl, ab), s.metal);
     }
     float aw = l.kind <= L_SPOT ? saturate(s.a + l.radius / (2.5 * r.dist)) : max(s.a, .01);
-    // Auf dem nassen Auge zählt die Lampe selbst
     float share = s.eye ? 1 : sq(s.a / aw) * gloss_share(l, s.a);
     spec = e * d_ggx(saturate(dot(s.n, h)), aw) * v_smith(nv, nl, aw) * share;
 }
-/// Wie sehr sich ein Los lohnt: die Helligkeit, die ohne Schatten herauskäme
 float worth(LampSurf s, Light l, Ray2Lamp r) {
     float3 d, g;
     if ((l.flags & s.channels) == 0) return 0;
@@ -68,10 +59,8 @@ float worth(Frame* f, LampSurf s, uint light, uint u) {
     Light l = f->lights[light];
     return worth(s, l, to_lamp(l, s.p, spot_of(u)));
 }
-/// Kugeln: Die Stelle ist egal, sie bekommt jedes Bild neues, gleichmäßig verteiltes Rauschen
 bool any_spot(Light l) { return l.kind <= L_SPOT; }
 
-/// Fläche eines Bildpunkts. alb: seine Farbe, m: Rauheit, Metall, Durchscheinen, Sonderform
 LampSurf face_of(float3 p, float3 n, float3 v, float3 alb, float4 m) {
     LampSurf s;
     s.p = p;

@@ -1,4 +1,3 @@
-//! Ein Bild Stoff: mit dem Körper mitgehen, fallen, Fäden spannen, aus dem Körper heraus.
 use super::{
     ClothDesc, Cone, Net, air,
     body::Part,
@@ -7,79 +6,53 @@ use super::{
 };
 use glam::{Quat, Vec3, Vec3A};
 
-/// Länge eines Teilschritts, Sekunden
 const STEP: f32 = 1.0 / 240.0;
-/// Weiter als so kommt ein Körperteil in einem Bild nicht heran, Meter bei 1,80 m
 const NEAR: f32 = 0.22;
-/// So viel Luft bleibt dabei auch, wenn sich nichts bewegt
 const SPARE: f32 = 0.04;
 
-/// Nur was tiefer hängt als so weit über dem Boden unter dem Knochen, kann ihn berühren. Meter bei 1,80 m
 const LOW: f32 = 0.6;
-/// So weit schiebt ein Arm den Rock in einem Teilschritt höchstens unter sich, Meter bei 1,80 m
 const PRESS: f32 = 0.012;
-/// Windschatten: So viel der Luft hinter und neben einem Körper läuft mit ihm mit
 const WAKE: f32 = 0.32;
-/// Bis zu dieser Genauigkeit spüren nur die Punkte selbst den Körper, nicht auch die Fäden und Flächen dazwischen
 const PLAIN: f32 = 0.45;
 
-/// Was in diesem Bild rundherum ist
 pub struct Env<'a> {
     pub dt: f32,
-    /// Knochen, an dem der Stoff hängt: Drehung und Ort in der Welt
     pub at: (Quat, Vec3),
-    /// Größe des Modells in der Welt
     pub scale: f32,
-    /// Meter in der Welt je Meter bei 1,80 m
     pub unit: f32,
-    /// Mitte des erlaubten Bereichs: Drehung, mit der die Ruhelage unter der Naht hängt
     pub drape: Quat,
-    /// Um so viel verschieben Arme, auf denen er liegt, die Ruhelage jedes Punkts. Leer, wenn keine ihn tragen
     pub lifted: &'a [Vec3A],
     pub body: &'a [Cone],
     pub wind: Vec3,
     pub gravity: Vec3,
-    /// Zusätzliche Bremse, etwa unter Wasser, je Sekunde
     pub drag: f32,
-    /// Höhe und Normale des Bodens
     pub ground: &'a dyn Fn(f32, f32) -> (f32, Vec3),
-    /// 1 = alles, kleiner = gröber für ferne Figuren
     pub detail: f32,
 }
 
-/// Der bewegte Stoff
 #[derive(Clone, Debug, Default)]
 pub struct Cloth {
     pub p: Vec<Vec3A>,
     v: Vec<Vec3A>,
-    /// Wie sich die Luft um den Stoff bewegt: Wind und was der Körper mitreißt
     air: Vec3A,
-    /// Wie weit die Wirbel an ihm hinabgelaufen sind
     flap: f32,
-    /// Ihr Druck auf jede Fläche in diesem Bild
     wave: Vec<f32>,
     was: Vec<Vec3A>,
     at: (Quat, Vec3),
-    /// `Env::lifted` im letzten Bild und jetzt gerade
     raised: Vec<Vec3A>,
     lift: Vec<Vec3A>,
-    /// Körper im letzten Bild
     body: Vec<Cone>,
     now: Vec<Part>,
-    /// Welche Körperteile eine Stelle in diesem Bild erreichen kann
     near: Vec<u32>,
-    /// Dasselbe je Punkt
     close: Vec<u32>,
 }
 impl Cloth {
     fn goal(net: &Net, e: &Env, at: (Quat, Vec3), i: usize) -> Vec3A {
         (at.1 + at.0 * (net.rest[i] * e.scale)).into()
     }
-    /// In die Ruhelage hängen, ohne Schwung
     pub fn reset(&mut self) {
         self.p.clear();
     }
-    /// Alles um `by` versetzen, ohne Schwung daraus zu machen
     pub fn shift(&mut self, by: Vec3) {
         self.p.iter_mut().for_each(|p| *p += Vec3A::from(by));
         self.at.1 += by;
@@ -119,7 +92,6 @@ impl Cloth {
         self.raised.extend_from_slice(e.lifted);
         self.body.copy_from_slice(e.body);
     }
-    /// Ein Teil der Körperbewegung nimmt den Stoff mit, nur der Rest wird Schwung
     fn follow(&mut self, e: &Env, share: f32) {
         let turn = Quat::IDENTITY.slerp(e.at.0 * self.at.0.inverse(), share);
         let (from, by) = (Vec3A::from(self.at.1), Vec3A::from((e.at.1 - self.at.1) * share));
@@ -128,7 +100,6 @@ impl Cloth {
             *v = turn * *v;
         }
     }
-    /// Was die Punkte erreichen können, gilt auch für die Stellen zwischen ihnen
     fn look_around(&mut self, net: &Net, e: &Env, thick: f32) {
         let quick = self.v.iter().map(|v| v.length_squared()).fold(0.0, f32::max).sqrt() * e.dt;
         self.close.clear();
@@ -148,7 +119,6 @@ impl Cloth {
             if fine || f.n == 1 { bits } else { 0 }
         }));
     }
-    /// `from`, `to`: Anteil des Bildes am Anfang und Ende dieses Schritts
     fn small_step(&mut self, net: &Net, d: &ClothDesc, e: &Env, h: f32, from: f32, to: f32) {
         air::blow(net, &self.p, &mut self.v, (self.air, &self.wave), (d.weight, d.air), h);
         let slow = (-(0.25 + e.drag) * h).exp();
@@ -181,7 +151,6 @@ impl Cloth {
             *v = ((*p - *was) * per).clamp_length_max(most);
         }
     }
-    /// Kein Punkt weiter von der Naht weg, als der Stoff lang ist, und keiner weit aus seinem Bereich
     fn hold_back(&mut self, net: &Net, d: &ClothDesc, e: &Env, bone: (Quat, Vec3)) {
         for c in 0..net.cols {
             let top = c * net.rows;
@@ -195,7 +164,6 @@ impl Cloth {
             }
         }
     }
-    /// Körper und Boden: hinausschieben, dabei reibt er
     fn touch(&mut self, net: &Net, d: &ClothDesc, e: &Env, (from, to): (f32, f32)) {
         let thick = d.thick * e.unit;
         self.now.clear();
@@ -219,7 +187,6 @@ impl Cloth {
                 p = middle(&self.p, f);
             }
         }
-        // Der Boden ist teurer zu fragen und selten nah: am Ende des Bildes genügt
         if to < 1.0 {
             return;
         }
@@ -235,7 +202,6 @@ impl Cloth {
             }
         }
     }
-    /// Reibung im Stoff: Nachbarn bewegen sich ähnlich. Das Schwingen des Ganzen bremst sie nicht.
     fn calm(&mut self, net: &Net, dt: f32) {
         let k = (3.0 * dt).min(0.25);
         for t in net.threads.iter().filter(|t| t.tie != Tie::Bend) {
@@ -254,7 +220,6 @@ fn middle(p: &[Vec3A], f: &Feel) -> Vec3A {
         _ => (at(0) + at(1) + at(2) + at(3)) * 0.25,
     }
 }
-/// Die Stelle um `by` verschieben, verteilt auf ihre losen Punkte
 fn push(p: &mut [Vec3A], f: &Feel, by: Vec3A) {
     let by = by * f.share;
     (0..f.n).filter(|k| f.free >> k & 1 == 1).for_each(|k| p[f.at[k as usize] as usize] += by);

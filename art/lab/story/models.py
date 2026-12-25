@@ -1,7 +1,3 @@
-"""Modelle und Texturen des Lagers für die Geschichte, unter eigenem Namen `story_…`, damit sich keine zwei Themen in
-die Quere kommen. Die Stoffe stehen in materials/story.toml.
-python art/lab/story/models.py      vorher: python art/lab/lager.py"""
-
 import os
 import sys
 

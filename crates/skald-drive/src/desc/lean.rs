@@ -1,18 +1,13 @@
-//! `[lean]`: Was auf einer Spur fährt und sich in die Kurve legt.
 use anyhow::{Result, ensure};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Copy, Deserialize, Serialize, Debug, PartialEq)]
 #[serde(default, deny_unknown_fields)]
 pub struct LeanDesc {
-    /// Größte Schräglage in Grad. Etwas darüber setzen die Rasten auf
     pub most: f32,
-    /// So schnell legt der Fahrer es um, Grad je Sekunde
     pub quick: f32,
-    /// Anteil des Fahrers am ganzen Gewicht, und so weit hängt er sich in der Kurve zur Seite, m
     pub rider: f32,
     pub reach: f32,
-    /// Ab diesem Aufprall fliegt er ab, m/s. 0 = nie
     pub throws: f32,
 }
 impl Default for LeanDesc {

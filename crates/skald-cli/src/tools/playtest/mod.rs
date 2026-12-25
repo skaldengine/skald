@@ -1,5 +1,3 @@
-//! `skald playtest`: Testspieler verschiedener Art spielen das Spiel, ein Aufpasser sammelt, was dabei schiefgeht.
-//! `player` entscheidet, `way` sucht Wege, `fight` kämpft, `detect` passt auf, `report` und `page` fassen zusammen.
 mod aim;
 mod cover;
 mod detect;
@@ -32,39 +30,33 @@ use skald_core::files::Workspace;
 use skald_core::scene::SceneDesc;
 use std::{collections::BTreeSet, path::Path, time::Instant};
 
-/// So viele Läufe wissen voneinander nichts. Fest, damit die Zahl der Threads nichts am Ergebnis ändert
 const WAVE: usize = 8;
 
 #[derive(clap::Args, Clone)]
 pub struct Opts {
-    /// Number of runs
-    #[arg(long, default_value_t = 10)]
+    #[arg(long, default_value_t = 10, help = "Number of runs")]
     runs: usize,
-    /// Styles that take turns: careful, rushing, exploring, clumsy, lost
-    #[arg(long, value_delimiter = ',')]
+    #[arg(long, value_delimiter = ',', help = "Styles that take turns: careful, rushing, exploring, clumsy, lost")]
     styles: Vec<String>,
-    /// Longest run in seconds of game time
-    #[arg(long, default_value_t = 600.0)]
+    #[arg(long, default_value_t = 600.0, help = "Longest run in seconds of game time")]
     time: f32,
-    /// First seed. The same seed gives the same runs
-    #[arg(long, default_value_t = 1)]
+    #[arg(long, default_value_t = 1, help = "First seed. The same seed gives the same runs")]
     seed: u64,
-    /// Scene to start in, default is the start scene of the game
-    #[arg(long)]
+    #[arg(long, help = "Scene to start in, default is the start scene of the game")]
     scene: Option<String>,
-    /// Play every style with different values, for example boss.hp=0.8,1,1.2. Names are in [vary] of playtest.toml
-    #[arg(long, value_name = "NAME=VALUES")]
+    #[arg(
+        long,
+        value_name = "NAME=VALUES",
+        help = "Play every style with different values, for example boss.hp=0.8,1,1.2. Names are in [vary] of playtest.toml"
+    )]
     vary: Option<String>,
-    /// Runs at the same time
-    #[arg(long, default_value_t = 8)]
+    #[arg(long, default_value_t = 8, help = "Runs at the same time")]
     threads: usize,
-    /// Pictures of the most important findings. 0 needs no graphics card
-    #[arg(long, default_value_t = 12)]
+    #[arg(long, default_value_t = 12, help = "Pictures of the most important findings. 0 needs no graphics card")]
     pictures: usize,
 }
 
 impl Opts {
-    /// Dieselben Angaben, wie sie über MCP kommen
     pub fn from_json(v: &serde_json::Map<String, Value>) -> Result<Self> {
         #[derive(clap::Parser)]
         struct Line {
@@ -77,7 +69,6 @@ impl Opts {
         Ok(<Line as clap::Parser>::try_parse_from(line)?.opts)
     }
 }
-/// Varianten: Name und Luau davor
 fn variants(o: &Opts, plan: &Plan) -> Result<Vec<(String, Option<String>)>> {
     let Some(v) = &o.vary else { return Ok(vec![(String::new(), None)]) };
     let (name, values) = v.split_once('=').context("--vary: expected NAME=VALUES, for example boss.hp=0.8,1,1.2")?;
@@ -98,7 +89,6 @@ fn variants(o: &Opts, plan: &Plan) -> Result<Vec<(String, Option<String>)>> {
     };
     values.split(',').map(one).collect()
 }
-/// Gibt das Ergebnis als JSON zurück. Die Seite liegt danach in `cache/playtest/<spiel>/report.html`
 pub fn playtest(root: &Workspace, game: &str, o: &Opts) -> Result<Value> {
     let begun = Instant::now();
     ensure!(o.runs > 0, "--runs must be at least 1");
@@ -121,7 +111,6 @@ pub fn playtest(root: &Workspace, game: &str, o: &Opts) -> Result<Value> {
     let numbers: Vec<usize> = (0..o.runs).collect();
     for wave in numbers.chunks(WAVE) {
         let one = |k: &usize, seat: &mut Seat| {
-            // Jede Variante bekommt dieselben Spieler mit demselben Zufall
             let (var, who) = (k % vars.len(), k / vars.len());
             let order = Order {
                 number: k + 1,
@@ -154,7 +143,6 @@ pub fn playtest(root: &Workspace, game: &str, o: &Opts) -> Result<Value> {
         }
     }
     all.settle(&|n| reached.contains(n), &plan.known, &dir);
-    // Eingebaute Fehler, die keiner gefunden hat
     let lost = plan.known.iter().filter(|k| k.must && !all.items.iter().any(|i| k.is(&i.finding)));
     let lost: Vec<_> = lost.map(|k| json!({ "kind": k.kind, "scene": k.scene, "at": k.at, "why": k.why })).collect();
     let gone = report::compare(&mut all.items, old);
@@ -168,7 +156,6 @@ pub fn playtest(root: &Workspace, game: &str, o: &Opts) -> Result<Value> {
     std::fs::write(dir.join("report.html"), page::html(&r))?;
     Ok(short(&r, &dir))
 }
-/// Alte Aufzeichnungen und Bilder weg, sie gehören zum letzten Bericht
 fn tidy(dir: &Path) -> Result<()> {
     std::fs::create_dir_all(dir)?;
     for f in std::fs::read_dir(dir)?.flatten() {
@@ -178,7 +165,6 @@ fn tidy(dir: &Path) -> Result<()> {
     }
     Ok(())
 }
-/// Das Wichtigste für die Kommandozeile
 fn short(r: &Value, dir: &Path) -> Value {
     let list = r["findings"].as_array().map_or(&[][..], |f| f);
     let line = |f: &Value| {
@@ -198,7 +184,6 @@ fn short(r: &Value, dir: &Path) -> Value {
         "missing": r["coverage"]["missing"],
     })
 }
-/// Gibt es etwas, womit man nicht ausliefern kann?
 pub fn bad(r: &Value) -> usize {
     let worst = |f: &&Value| f["weight"] == 3 && f["known"].is_null();
     let n = |k: &str| r[k].as_array().map_or(&[][..], |v| v);

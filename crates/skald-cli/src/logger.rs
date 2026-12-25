@@ -1,9 +1,6 @@
-//! Meldungen der Engine mit der Zeit seit dem Start auf die Fehlerausgabe schreiben. Die letzten bleiben im Speicher,
-//! damit ein Absturzbericht sie zeigen kann.
 use log::{Level, LevelFilter, Metadata, Record};
 use std::{collections::VecDeque, sync::Mutex, time::Instant};
 
-/// So viele Zeilen bleiben
 const KEEP: usize = 200;
 static LAST: Mutex<VecDeque<String>> = Mutex::new(VecDeque::new());
 
@@ -31,13 +28,11 @@ impl log::Log for Log {
     }
     fn flush(&self) {}
 }
-/// Mit `SKALD_LOG=debug` kommt mehr: Stürzt ein Treiber ab, nennt die letzte Zeile, woran er gerade arbeitete
 pub fn start() {
     log::set_boxed_logger(Box::new(Log(Instant::now()))).ok();
     let more = std::env::var("SKALD_LOG").is_ok_and(|v| v.trim() == "debug");
     log::set_max_level(if more { LevelFilter::Debug } else { LevelFilter::Info });
 }
-/// Die letzten Meldungen. Wartet nicht: Der Absturz kann mitten in einer Meldung geschehen sein
 pub fn last() -> String {
     LAST.try_lock().map(|l| l.iter().map(|l| format!("{l}\n")).collect()).unwrap_or_default()
 }

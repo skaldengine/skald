@@ -1,10 +1,3 @@
-"""Die Laborszene `stoffe_lack`: glatte Formen wie die Musterkörper, an denen Autohersteller Lacke beurteilen, vor einer
-Halle mit geraden Kanten und Lichtbändern, die sich darin spiegeln.
-python art/lab/stoffe/lack.py schreibt nach tests/lab/models/ (unversioniert)
-Texturen, ebenso unversioniert:
-skald --game lab material new stoffe_platten --like concrete_panels --wear 0.55
-skald --game lab material new stoffe_putz --like plaster --wear 0.6"""
-
 import os
 import sys
 
@@ -15,9 +8,7 @@ from bauen import ZIEL, Part, quader, st, write  # noqa: E402
 
 
 def ort(t, a):
-    """Punkt der Form: t von vorn nach hinten 0..1, a rundum 0..2π, 0 = rechts, π/2 = oben"""
     lang = 4.3 * (t - 0.5)
-    # Grundriss und Höhe: vorn stumpf, hinten abgeschnitten, dazwischen das Dach
     breit = 0.93 * np.sqrt(np.clip(1 - np.abs(2 * t - 1) ** 5, 0, 1)) * (1 + 0.05 * np.sin(t * 9.5 - 0.6))
     haube = (0.50 + 0.16 * st(0.0, 0.7, t)) * np.sqrt(np.clip(1 - np.abs(2 * t - 1) ** 7, 0, 1))
     dach = 0.50 * st(0.26, 0.52, t) * st(0.99, 0.62, t)
@@ -27,7 +18,6 @@ def ort(t, a):
     oben = (haube + dach * kuppel) * np.abs(s) ** 0.62
     unten = 0.20 * np.abs(s) ** 0.62
     y = np.where(s >= 0, 0.38 + oben, 0.38 - unten)
-    # Sicke entlang der Flanke: eine Falte im Blech, an der das Spiegelbild springt
     falte = np.exp(-(((y - 0.66) / 0.085) ** 2)) * st(0.35, 0.8, np.abs(x)) * st(0.08, 0.2, t) * st(0.94, 0.8, t)
     x = x * (1 - 0.034 * falte)
     return np.stack([x, y, lang], -1)
@@ -43,20 +33,17 @@ def form():
     nrm = np.cross(ort(tt, aa + e) - ort(tt, aa - e), ort(tt + e, aa) - ort(tt - e, aa))
     lang = np.linalg.norm(nrm, axis=-1, keepdims=True)
     nrm = np.where(lang > 1e-12, nrm / np.maximum(lang, 1e-12), [0, 1, 0])
-    # Nach außen
     aussen = np.sum(nrm * (p - [0, 0.45, 0]), -1, keepdims=True)
     nrm = np.where(np.median(aussen) < 0, -nrm, nrm)
     i = np.arange(n * m).reshape(n, m)
     q = np.stack([i[:-1, :-1], i[1:, :-1], i[1:, 1:], i[:-1, 1:]], -1).reshape(-1, 4)
     tris = np.concatenate([q[:, [0, 1, 2]], q[:, [0, 2, 3]]])
     p, nrm = p.reshape(-1, 3), nrm.reshape(-1, 3)
-    # Reihenfolge der Ecken passend zur Normale
     f = np.cross(p[tris[:, 1]] - p[tris[:, 0]], p[tris[:, 2]] - p[tris[:, 0]])
     if np.median(np.sum(f * nrm[tris[:, 0]], -1)) < 0:
         tris = tris[:, ::-1]
     col = np.tile([1.0, 0.0, 0.5, 0.0], (len(p), 1))
     uv = np.stack([p[:, 2] / 4.3 + 0.5, p[:, 1] / 1.3], -1)
-    # Dunkler Sockel statt Rädern
     s, st_ = quader(3)
     s = s * [0.62, 0.11, 1.5] + [0, 0.11, 0]
     sn = np.repeat(np.repeat(np.eye(3), 2, 0) * np.tile([[-1], [1]], (3, 1)), 9, 0)

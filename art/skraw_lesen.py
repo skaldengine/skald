@@ -1,5 +1,3 @@
-"""Liest eine .skraw-Datei zurück in Felder: Kopf, Ecken, Dreiecke und Werkstoff je Dreieck"""
-
 import json
 import struct
 
@@ -7,7 +5,6 @@ import numpy as np
 
 
 def lies(f):
-    """h Kopf, P Lage, N Normale, uv, col Farbe, J und W Knochen und Gewichte, T Dreiecke, M Werkstoff, tan Tangente"""
     with open(f, "rb") as d:
         b = d.read()
     n = struct.unpack("<I", b[4:8])[0]

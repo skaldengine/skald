@@ -1,5 +1,3 @@
-//! Die Welt eines laufenden Spiels: was der [`Maker`] rechnet, und darüber alles, was sich seitdem änderte. Viele
-//! Threads lesen, während einer setzt. Behalten wird nur die Änderung, nie das Stück.
 use crate::{
     cell::{AIR, CELLS, Cell, EDGE, Key, SIDES, index, inside, place},
     make::{Body, Maker},
@@ -11,12 +9,9 @@ use std::{
     sync::{Arc, PoisonError, RwLock, RwLockReadGuard},
 };
 
-/// Geänderte Zellen eines feinen Stücks
 pub type Marks = BTreeMap<u16, Cell>;
-/// Alles, was jemand änderte. Eine Kopie kostet fast nichts, solange niemand weiterbaut
 pub type Edits = Arc<BTreeMap<Key, Arc<Marks>>>;
 
-/// Ein Block wurde ein anderer
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub struct Change {
     pub at: IVec3,
@@ -26,9 +21,7 @@ pub struct Change {
 #[derive(Default)]
 struct Inner {
     edits: Edits,
-    /// Feine Stücke mit ihren Änderungen
     bodies: HashMap<Key, Arc<Body>>,
-    /// Wann ein feines Stück zuletzt anders aussah, auch weil sich nebenan etwas tat
     turns: BTreeMap<Key, u64>,
     turn: u64,
 }
@@ -43,7 +36,6 @@ impl Stand {
     fn read(&self) -> RwLockReadGuard<'_, Inner> {
         self.inner.read().unwrap_or_else(PoisonError::into_inner)
     }
-    /// Wie dieses feine oder grobe Stück jetzt aussieht
     pub fn body(&self, key: Key) -> Arc<Body> {
         let edits = {
             let r = self.read();
@@ -61,15 +53,12 @@ impl Stand {
     pub fn get(&self, p: IVec3) -> Cell {
         self.body(Key::of(p)).get(index(inside(p)))
     }
-    /// Zum Nachsehen an vielen Stellen dicht beieinander
     pub fn near(&self) -> Near<'_> {
         Near { stand: self, last: RefCell::default() }
     }
-    /// Liegt diese Stelle in der Welt?
     pub fn holds(&self, p: IVec3) -> bool {
         (0..self.maker.desc.height).contains(&p.y)
     }
-    /// Rückgabe: was sich änderte, `None` wenn dort schon dasselbe stand oder die Welt da zu Ende ist
     pub fn set(&self, p: IVec3, to: Cell) -> Option<Change> {
         if !self.holds(p) {
             return None;
@@ -86,7 +75,6 @@ impl Stand {
         let all = Arc::make_mut(&mut w.edits);
         let marks = Arc::make_mut(all.entry(key).or_default());
         if base.get(i) == to {
-            // Wieder wie am ersten Tag: nichts zu merken
             marks.remove(&(i as u16));
         } else {
             marks.insert(i as u16, to);
@@ -98,11 +86,9 @@ impl Stand {
         w.touch(p);
         Some(Change { at: p, from, to })
     }
-    /// Stand der Änderungen
     pub fn turn(&self) -> u64 {
         self.read().turn
     }
-    /// Feine Stücke, die seit diesem Stand anders aussehen, und der Stand jetzt
     pub fn since(&self, turn: u64) -> (u64, Vec<Key>) {
         let r = self.read();
         if r.turn == turn {
@@ -110,15 +96,12 @@ impl Stand {
         }
         (r.turn, r.turns.iter().filter(|t| *t.1 > turn).map(|t| *t.0).collect())
     }
-    /// Wann dieses feine Stück zuletzt anders wurde, 0 = nie
     pub fn turn_of(&self, key: Key) -> u64 {
         self.read().turns.get(&key).copied().unwrap_or(0)
     }
-    /// Zum Merken und Speichern
     pub fn edits(&self) -> Edits {
         self.read().edits.clone()
     }
-    /// Alles wieder so wie damals
     pub fn restore(&self, new: Edits) {
         let old = self.edits();
         let same = |k: &Key| match (old.get(k), new.get(k)) {
@@ -149,7 +132,6 @@ impl Stand {
     }
 }
 impl Inner {
-    /// Auch Nachbarn sehen anders aus: ihre Seiten und Ecken
     fn touch(&mut self, p: IVec3) {
         self.turn += 1;
         let q = inside(p);
@@ -166,14 +148,10 @@ fn around(k: Key, lo: IVec3, hi: IVec3) -> impl Iterator<Item = Key> {
     (lo.y..=hi.y).flat_map(move |y| (lo.z..=hi.z).flat_map(move |z| (lo.x..=hi.x).map(move |x| one(x, y, z))))
 }
 
-/// Änderungen in einem groben Stück: Eine Zelle füllt sich, wenn darin eine Wand Platz fände, und leert sich, wenn die
-/// Hälfte fehlt
 fn coarse(m: &Maker, key: Key, base: Arc<Body>, edits: &Edits) -> Arc<Body> {
     let n = 1 << key.level;
     let (a, b) = (key.at() * n, key.at() * n + n - 1);
-    // Zu jeder Zelle: Block, so viele kamen dazu und so viele gehen ab
     let mut touched: BTreeMap<usize, (Cell, i32, i32)> = BTreeMap::new();
-    // Nach x geordnet, dahinter wird gefiltert
     let first = Key { level: 0, x: a.x, y: i32::MIN, z: i32::MIN };
     let last = Key { level: 0, x: b.x, y: i32::MAX, z: i32::MAX };
     for (k, marks) in edits.range(first..=last) {
@@ -205,7 +183,6 @@ fn coarse(m: &Maker, key: Key, base: Arc<Body>, edits: &Edits) -> Arc<Body> {
     Arc::new(body)
 }
 
-/// Merkt sich das letzte Stück: Wer eine Bahn oder einen Kasten absucht, fragt fast immer dasselbe
 pub struct Near<'a> {
     pub stand: &'a Stand,
     last: RefCell<Option<(Key, Arc<Body>)>>,
@@ -227,7 +204,6 @@ impl Near<'_> {
     pub fn is_solid(&self, p: IVec3) -> bool {
         self.stand.maker.stock.is_solid(self.get(p))
     }
-    /// Hat sich etwas geändert, gilt das Gemerkte nicht mehr
     pub fn forget(&self) {
         self.last.take();
     }
@@ -237,14 +213,12 @@ impl Near<'_> {
     }
 }
 
-/// Ein Stück samt dem Rand seiner Nachbarn, damit jede Zelle weiß, was neben ihr steht
 pub struct Piece {
     pub key: Key,
     cells: Vec<Cell>,
 }
 const SIDE: i32 = EDGE + 2;
 impl Piece {
-    /// `None`: Darin ist sicher nichts zu sehen
     pub fn new(s: &Stand, key: Key) -> Option<Self> {
         let own = s.body(key);
         let hides = |b: &Body| matches!(b, Body::Same(c) if s.maker.stock.kind(*c).hides);
@@ -255,7 +229,6 @@ impl Piece {
         let mut cells = vec![AIR; (SIDE * SIDE * SIDE) as usize];
         for k in around(key, IVec3::NEG_ONE, IVec3::ONE) {
             let b = if k == key { own.clone() } else { s.body(k) };
-            // Von jedem Nachbarn nur die Schicht, die anliegt
             let off = (k.at() - key.at()) * EDGE;
             let (lo, hi) = (off.max(IVec3::NEG_ONE), (off + EDGE - 1).min(IVec3::splat(EDGE)));
             for y in lo.y..=hi.y {
@@ -273,7 +246,6 @@ impl Piece {
     fn at(p: IVec3) -> usize {
         ((p.x + 1) + (p.z + 1) * SIDE + (p.y + 1) * SIDE * SIDE) as usize
     }
-    /// Von −1 bis [`EDGE`] auf jeder Achse
     pub fn get(&self, p: IVec3) -> Cell {
         self.cells[Self::at(p)]
     }

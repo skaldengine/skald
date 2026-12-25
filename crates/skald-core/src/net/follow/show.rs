@@ -1,4 +1,3 @@
-//! Der Spiegel wird zur Welt: Dinge bewegen, anziehen, Werte und Nachrichten melden.
 use super::super::{
     Deed, FINE, Net,
     cells::{F, Playing, Seat, Seen, is_solid},
@@ -18,7 +17,6 @@ use skald_net::{
 use std::sync::Arc;
 
 impl Net {
-    /// Vor dem Skript: alles hinstellen, wie es im gezeigten Augenblick war
     pub(in crate::net) fn mirror(&mut self, w: &mut World) {
         self.bury_dead(w);
         let now = self.now;
@@ -32,7 +30,6 @@ impl Net {
         self.values();
         self.talk();
     }
-    /// Gemischten Stand auf alle Dinge außer der eigenen Figur legen
     fn show(&mut self, w: &mut World) {
         let (dt, ease, mine) = (w.dt, (-10.0 * w.dt).exp(), self.own_things());
         let Some(f) = self.role.follow() else { return };
@@ -48,7 +45,6 @@ impl Net {
                 continue;
             }
             let nets = |n: u16| self.stage.nets.get(&n).copied();
-            // Was hängt, hängt
             let on = s.thing(F::On).flatten().and_then(nets);
             let look = s.look(nets);
             let clip = (!own && sort.make == Make::Figure).then(|| s.clip(f.shown / FINE)).flatten();
@@ -56,7 +52,6 @@ impl Net {
             let base = s.text(F::Base).filter(|_| !own).and_then(|b| w.clip(ent, &b).ok());
             let at = s.vector(F::Pos).map(|p| {
                 let v = s.vector(F::Vel).unwrap_or(Vec3::ZERO);
-                // Kurz weiterschätzen, falls der nächste Stand auf sich warten lässt
                 (p + v * span.over.min(0.12), if span.over > 0.12 { Vec3::ZERO } else { v })
             });
             let (yaw, air, lean) = (s.yaw(), s.flag(F::Air).unwrap_or(false), s.lean());
@@ -86,7 +81,6 @@ impl Net {
                 if let Some(p) = clip {
                     play(c, p, f.shown / FINE);
                 }
-                // Die eigene weiß selbst, wie sie liegt, wenn sie hier klettern kann
                 if !own || c.travel.is_none() || c.marks.far != 0 {
                     if c.marks.lean.is_some() != lean.is_some() {
                         c.anim.glide();
@@ -99,7 +93,6 @@ impl Net {
                     let yaw = yaw.unwrap_or(c.yaw);
                     c.slip *= ease;
                     let (seen, guess) = (e.pos + c.slip, span.over > 0.0 && v != Vec3::ZERO);
-                    // Es kam anders als vermutet: hingleiten statt springen
                     let was = self.stage.live.get_mut(&ent).is_some_and(|l| std::mem::replace(&mut l.guess, guess));
                     let off = seen + v * dt - p;
                     if was && !guess && off.length() < 2.0 {
@@ -121,7 +114,6 @@ impl Net {
             }
         }
     }
-    /// Eigene Felder, gemeinsame Werte und wem was gehört. Hier gilt das Neueste, nicht das Gezeigte
     fn values(&mut self) {
         let mine = self.own_things();
         let Some(f) = self.role.follow() else { return };
@@ -140,7 +132,6 @@ impl Net {
             let Some(l) = self.stage.live.get_mut(&ent) else { continue };
             l.owner = if let Value::Player(k) = f.mirror.value(c, 0) { (k as usize).checked_sub(1) } else { None };
             l.figure = f.mirror.value(c, 1) == Value::Bool(true);
-            // Die Werte der eigenen Figur kommen mit ihrem Stand
             if mine.contains(&ent) {
                 continue;
             }
@@ -160,7 +151,6 @@ impl Net {
             }
         }
     }
-    /// Nachrichten, deren Dinge alle da sind
     fn talk(&mut self) {
         let now = self.now;
         let Some(f) = self.role.follow() else { return };
@@ -191,7 +181,6 @@ fn fasten(w: &mut World, ent: u32, on: u32, scale: Vec3, s: &Seen) {
         log::debug!("{e:#}");
     }
 }
-/// Aussehen
 fn dress(e: &mut Entity, s: &Seen) {
     if let Some(v) = s.flag(F::Shown) {
         e.visible = v;
@@ -217,7 +206,6 @@ fn dress(e: &mut Entity, s: &Seen) {
         c.solid = v;
     }
 }
-/// Dieselbe Animation an derselben Stelle wie beim Server. `t`: gezeigter Augenblick in Sekunden
 fn play(c: &mut Char, want: Option<(Arc<Clip>, Playing)>, t: f64) {
     let now = c.anim.running().map(|r| (r.name.to_string(), r.t));
     let Some((clip, p)) = want else {
@@ -231,14 +219,12 @@ fn play(c: &mut Char, want: Option<(Arc<Clip>, Playing)>, t: f64) {
     let at = if looped { at.rem_euclid(clip.len) } else { at };
     let over = !looped && !p.hold && at >= clip.len;
     let off = now.as_ref().map_or(f32::MAX, |n| {
-        // Am Ende stehen geblieben ist es überall dasselbe Bild
         let d = if p.hold { n.1.min(clip.len) - at.min(clip.len) } else { n.1 - at }.abs();
         if looped { d.min(clip.len - d) } else { d }
     });
     match now {
         Some((n, _)) if n == p.name => {
             c.anim.set_speed(p.rate);
-            // Von vorn begonnen
             if off > 0.35 && !over && !p.hold {
                 c.anim.play(clip, 0.12, p.rate, at, p.hold);
             } else if off > 0.08 && !over {

@@ -1,4 +1,3 @@
-//! Griffe zeichnen: farbige Achsen, der gegriffene in Laternengelb, alles mit feinem dunklem Rand.
 use super::{Frame, Handle, SIZE, hit, sheet};
 use crate::{
     theme::{self, ACCENT, AXES},
@@ -55,7 +54,6 @@ fn square(g: &Painter, at: Pos2, size: f32, c: Color32) {
     g.rect_filled(r.expand(1.2), 2.5, theme::shade(150));
     g.rect_filled(r, 2.0, c);
 }
-/// Beim Ziehen tritt alles andere zurück
 fn tint(h: Handle, base: Color32, over: Option<Handle>) -> Color32 {
     if over == Some(h) { ACCENT } else { base }
 }
@@ -118,7 +116,6 @@ fn rings(g: &Painter, p: &Proj, f: &Frame, over: Option<Handle>) {
         g.add(Shape::line(pts, Stroke::new(w, c)));
     }
 }
-/// Was näher am Auge liegt, kommt zuletzt
 fn far_first(p: &Proj, f: &Frame) -> [usize; 3] {
     let mut o = [0, 1, 2];
     let depth = |i: &usize| f.axis(*i).dot(p.cam.forward());
@@ -133,7 +130,6 @@ fn dot(g: &Painter, at: Pos2, r: f32, c: Color32) {
     g.circle_filled(at, r + 1.4, theme::shade(150));
     g.circle_filled(at, r, c);
 }
-/// Pfeilspitze, auf einer Seite dunkler, damit sie rund wirkt
 fn cone(g: &Painter, a: Pos2, b: Pos2, c: Color32) {
     let d = (b - a).normalized();
     let (tip, side) = (b + d * 7.0, d.rot90() * 5.6);

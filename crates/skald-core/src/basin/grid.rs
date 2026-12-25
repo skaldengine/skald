@@ -1,38 +1,26 @@
-//! Das Raster eines Beckens: Grund, Wasserstand und Strömung je Zelle, und was man an einer Stelle abliest.
 use glam::{Vec2, Vec3};
 
-/// Dünner zählt eine Zelle als trocken, in Metern
 pub const DRY: f32 = 0.002;
-/// Hier steht eine Wand
 pub const WALL: f32 = 1e5;
 
-/// Alle Felder zeilenweise, `j * nx + i`. Strömung steht auf den Kanten: `u[k]` zwischen der Zelle und ihrer Nachbarin
-/// in x, `w[k]` zu der in z.
 #[derive(Default)]
 pub struct Grid {
     pub nx: usize,
     pub nz: usize,
     pub cell: f32,
     pub corner: Vec2,
-    /// Höhe des Grundes
     pub bed: Vec<f32>,
-    /// Unterkante dessen, was darüber hängt: Tore, Decken, Stürze
     pub lid: Vec<f32>,
-    /// Wassertiefe
     pub h: Vec<f32>,
     pub u: Vec<f32>,
     pub w: Vec<f32>,
-    /// Durchfluss je Meter Kante im letzten Schritt
     pub qx: Vec<f32>,
     pub qz: Vec<f32>,
 }
-/// Was an einer Stelle der Oberfläche gilt
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Surface {
-    /// Höhe des Spiegels
     pub y: f32,
     pub depth: f32,
-    /// Geschwindigkeit des Wassers, y: wie schnell der Spiegel steigt
     pub flow: Vec3,
     pub normal: Vec3,
 }
@@ -54,17 +42,14 @@ impl Grid {
             qz: f(0.0),
         }
     }
-    /// Mitte einer Zelle
     pub fn at(&self, i: usize, j: usize) -> Vec2 {
         self.corner + Vec2::new(i as f32 + 0.5, j as f32 + 0.5) * self.cell
     }
-    /// Zelle unter einem Ort, falls er im Raster liegt
     pub fn cell_of(&self, p: Vec2) -> Option<(usize, usize)> {
         let u = (p - self.corner) / self.cell;
         (u.x >= 0.0 && u.y >= 0.0 && u.x < self.nx as f32 && u.y < self.nz as f32)
             .then_some((u.x as usize, u.y as usize))
     }
-    /// Zellen im Rechteck, abgeschnitten am Rand
     pub fn cells(&self, lo: Vec2, hi: Vec2) -> impl Iterator<Item = (usize, usize)> + use<> {
         let a = ((lo - self.corner) / self.cell).floor();
         let b = ((hi - self.corner) / self.cell).floor();
@@ -77,11 +62,9 @@ impl Grid {
     pub fn level(&self, k: usize) -> f32 {
         self.bed[k] + self.h[k]
     }
-    /// Kubikmeter im ganzen Becken
     pub fn volume(&self) -> f64 {
         self.h.iter().map(|h| *h as f64).sum::<f64>() * (self.cell * self.cell) as f64
     }
-    /// Oberfläche über einem Ort. Trockene Zellen zählen nicht mit: Bis an die Wand steht das Wasser waagrecht.
     pub fn surface(&self, p: Vec2) -> Option<Surface> {
         let (i, j) = self.cell_of(p)?;
         let k = j * self.nx + i;
@@ -117,13 +100,11 @@ impl Grid {
             normal: Vec3::new(-dx, 1.0, -dz).normalize(),
         })
     }
-    /// Strömung in der Mitte einer Zelle
     pub fn flow(&self, k: usize) -> Vec2 {
         let (l, b) =
             (if k % self.nx > 0 { self.u[k - 1] } else { 0.0 }, if k >= self.nx { self.w[k - self.nx] } else { 0.0 });
         Vec2::new(self.u[k] + l, self.w[k] + b) * 0.5
     }
-    /// Meter je Sekunde, um die der Spiegel steigt
     pub fn rise(&self, k: usize) -> f32 {
         let (i, j) = (k % self.nx, k / self.nx);
         if i == 0 || j == 0 {
@@ -131,7 +112,6 @@ impl Grid {
         }
         (self.qx[k - 1] - self.qx[k] + self.qz[k - self.nx] - self.qz[k]) / self.cell
     }
-    /// Steht der Grund hier steiler als 55 Grad? Wände daneben zählen nicht
     pub fn steep(&self, k: usize) -> bool {
         let (i, j, limit) = (k % self.nx, k / self.nx, self.cell * 1.4);
         let inside = i > 0 && j > 0 && i + 1 < self.nx && j + 1 < self.nz;
@@ -140,13 +120,11 @@ impl Grid {
                 .iter()
                 .any(|n| self.bed[*n] < WALL && (self.bed[*n] - self.bed[k]).abs() > limit)
     }
-    /// Hängt das Wasser hier an der Wand, weit über dem Spiegel daneben? Es ist dort gerade hinaufgespritzt
     pub fn clings(&self, k: usize) -> bool {
         let near = [k - 1, k + 1, k - self.nx, k + self.nx];
         let low = near.iter().filter(|n| self.h[**n] > DRY).map(|n| self.bed[*n] + self.h[*n]).fold(f32::MAX, f32::min);
         self.bed[k] > low + 0.2
     }
-    /// Spiegel des Wassers, das an diese trockene Zelle stößt, falls sie wie eine Wand daraus aufragt
     pub fn beside(&self, k: usize) -> Option<f32> {
         let (i, j) = (k % self.nx, k / self.nx);
         if i == 0 || j == 0 || i + 1 >= self.nx || j + 1 >= self.nz {
@@ -157,7 +135,6 @@ impl Grid {
         let y = near.filter(|n| self.h[*n] > DRY).map(|n| self.level(n)).fold(f32::MIN, f32::max);
         (y > f32::MIN && self.bed[k] > y + self.cell.max(0.3)).then_some(y)
     }
-    /// Steht hier ein Tor oder eine dünne Wand zwischen zwei verschieden hohen Spiegeln?
     pub fn bars(&self, k: usize) -> bool {
         let (i, j) = (k % self.nx, k / self.nx);
         if i < 2 || j < 2 || i + 2 >= self.nx || j + 2 >= self.nz {
@@ -173,7 +150,6 @@ impl Grid {
             })
         })
     }
-    /// Bis zum Spiegel `y` füllen, ausgehend von einer Zelle und nur so weit, wie es zusammenhängt
     pub fn fill_from(&mut self, from: (usize, usize), y: f32) {
         let mut seen = vec![false; self.h.len()];
         let mut open = vec![from.1 * self.nx + from.0];

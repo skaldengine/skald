@@ -1,10 +1,8 @@
-// Worin ein Blick gerade steckt: Körper aus Glas, auch ineinander.
 #pragma once
 #include "common.slang"
 
-/// Körper, in denen der Weg gerade steckt. Der dichteste gilt: So darf Wein in der Wand der Flasche beginnen
 struct Media {
-    uint2 e[4]; // Material + 1, Ding
+    uint2 e[4];
     uint top(Frame* f) {
         uint b = 0;
         float ior = 1;

@@ -1,5 +1,3 @@
-"""Kleine Kachelsätze für alles Künstliche am Auto: glatt, Lack mit Flocken, Kohlefaser, Gummi, Stoff."""
-
 import os
 import numpy as np
 from PIL import Image
@@ -9,7 +7,6 @@ TO = os.path.join(HERE, "..", "..", "..", "tests", "lab", "textures")
 
 
 def save(name, base, slope, rough, metal=None, ao=None, height=None):
-    """base und rough 0–1, slope = Neigung in x und y"""
     n = rough.shape[0]
     one = np.ones((n, n))
     v = np.dstack([-slope[0], -slope[1], one])
@@ -47,7 +44,6 @@ def slope(h, k):
 
 
 def flakes(n=1024, count=60000, seed=5):
-    """Jede Flocke liegt etwas anders: Voronoi auf dem Ring"""
     r = np.random.default_rng(seed)
     best, tilt = np.full((n, n), 1e9), np.zeros((n, n, 2))
     p, a = r.random((count, 2)) * n, r.normal(0, 0.085, (count, 2))
@@ -66,7 +62,6 @@ if __name__ == "__main__":
     save("glatt", one, (one * 0, one * 0), one)
     dust = noise(1024, 6, 1, 6)
     save("lack", np.ones((1024, 1024)), flakes(), 0.92 + 0.16 * (dust - 0.5))
-    # Köperbindung 2/2: Bündel gehen über zwei und unter zwei
     n, c = 512, 16
     y, x = np.mgrid[0:n, 0:n] / n * c
     i, j = np.floor(x).astype(int), np.floor(y).astype(int)

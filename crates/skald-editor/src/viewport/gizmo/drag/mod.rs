@@ -1,4 +1,3 @@
-//! An einem Griff ziehen: Die Dinge der Welt folgen sofort, der Text bekommt am Ende einen einzigen Schritt.
 mod measure;
 
 use super::{
@@ -22,26 +21,18 @@ use std::collections::HashSet;
 pub struct Drag {
     pub handle: Handle,
     frame: Frame,
-    /// Wo gegriffen wurde: Stelle in der Welt, Maß entlang des Griffs, Maus
     point: Vec3,
     value: f32,
     mouse: Pos2,
-    /// Lage im Text vor dem Ziehen
     items: Vec<(Item, Pose)>,
-    /// Lage der Dinge in der Welt vor dem Ziehen, in den Achsen, in denen gearbeitet wird
     ents: Vec<(u32, Pose)>,
     own: HashSet<u32>,
-    /// Manches steht nicht als Ding in der Welt: Lichter, Dunst. Dafür ändert sich der Text schon beim Ziehen
     bare: bool,
-    /// Gesamter Winkel, auch über mehrere Umdrehungen
     angle: f32,
-    /// Eigene Ecke, die an fremden Ecken einrastet, und die fremde
     corner: Option<Vec3>,
     onto: Option<Vec3>,
-    /// Nachbarn, an deren Seiten es einrastet
     sides: Option<Sides>,
     pub change: Change,
-    /// Das Vorbild bleibt am Ende stehen, eine Kopie steht am neuen Ort
     copy: bool,
 }
 impl Drag {
@@ -54,7 +45,6 @@ impl Drag {
         {
             let w = cx.live.as_ref()?.game.world.borrow();
             for (i, _) in &items {
-                // Ein Tuch rechnet in der Welt, es hängt sich an jeder Stelle neu auf
                 let soft = cx.ed.docs.p.sort(i.thing).is_some_and(|x| x.key == "cloth");
                 let ids = if soft { vec![] } else { cx.ed.docs.map.ids(*i) };
                 bare |= ids.is_empty();
@@ -86,7 +76,6 @@ impl Drag {
         };
         (d.point, d.value) = d.measure(p, mouse)?;
         d.corner = surface::vertex(cx, p, mouse, |id| d.own.contains(&id), 60.0);
-        // Gedrehte Achsen haben mit den Seiten der Nachbarn nichts gemein
         if cx.ed.prefs.snap_sides && matches!(handle, Handle::Move(_) | Handle::Plane(_)) && d.straight() {
             let items: Vec<Item> = d.items.iter().map(|i| i.0).collect();
             d.sides = Sides::around(cx, &items, &d.own, copy);
@@ -106,7 +95,6 @@ impl Drag {
             all => format!("{verb} {} things", all.len()),
         }
     }
-    /// `mods`: Strg schaltet das Raster um, Umschalt lehnt an die Fläche an. `corner`: an Ecken einrasten
     pub fn go(&mut self, cx: &mut Cx, p: &Proj, m: Pos2, mods: Modifiers, corner: bool) {
         let prefs = &cx.ed.prefs;
         let (on, moves, turns, scales) =
@@ -162,13 +150,11 @@ impl Drag {
         self.change = c;
         self.show(cx);
     }
-    /// Winkel ohne Sprung bei 180 Grad weiterzählen
     fn wind(&mut self, now: f32) {
         use std::f32::consts::{PI, TAU};
         self.angle += (now - self.value + PI).rem_euclid(TAU) - PI;
         self.value = now;
     }
-    /// In den Achsen der Welt gilt das Raster der Welt, sonst eins, das beim Ding beginnt
     fn on_grid(&self, by: Vec3, s: f32) -> Vec3 {
         let f = &self.frame;
         let own = f.axes.inverse() * by;
@@ -178,7 +164,6 @@ impl Drag {
     fn straight(&self) -> bool {
         self.frame.axes.abs_diff_eq(Quat::IDENTITY, 1e-5)
     }
-    /// Achsen, an denen dieser Griff bewegt
     fn free(&self) -> [bool; 3] {
         match self.handle {
             Handle::Move(i) => [i == 0, i == 1, i == 2],
@@ -186,7 +171,6 @@ impl Drag {
             _ => [true; 3],
         }
     }
-    /// Woran es gerade einrastet. `corner`: Es geht um Ecken
     pub fn draw(&self, g: &Painter, p: &Proj, corner: bool) {
         if let Some(s) = &self.sides {
             s.draw(g, p);
@@ -198,7 +182,6 @@ impl Drag {
             }
         }
     }
-    /// Welt und, wo nötig, Text dem Griff nachführen
     fn show(&self, cx: &mut Cx) {
         if let Some(l) = &cx.live {
             let mut w = l.game.world.borrow_mut();
@@ -247,7 +230,6 @@ impl Drag {
             cx.ed.docs.p.commit();
         }
     }
-    /// Von jetzt an geht es um die Kopien
     fn twice(&mut self, cx: &mut Cx) {
         let old: Vec<Item> = self.items.iter().map(|i| i.0).collect();
         match cx.ed.docs.p.duplicate(&old) {
@@ -259,7 +241,6 @@ impl Drag {
         }
     }
 }
-/// Nie auf null oder umgestülpt
 fn positive(v: f32, s: f32) -> f32 {
     v.max(s.clamp(0.01, 0.1))
 }

@@ -1,15 +1,10 @@
-//! Unruhe zählen: Der Fehler gegen das Vergleichsbild wird entlang der Bewegung aus dem Bild davor herübergezogen.
-//! Bleibt er gleich, ist das Bild nur unscharf oder anders. Was sich an ihm ändert, flackert.
 use crate::engine::Img;
 use rayon::prelude::*;
 use serde_json::{Value, json};
 
-/// Helligkeit je Bildpunkt, 0 bis 1
 pub type Field = Vec<f32>;
-/// Woher jeder Bildpunkt kommt: in Teilen des Bildes
 pub type Way = Vec<[f32; 2]>;
 
-/// Ab dieser Änderung in einem Bild springt ein Punkt sichtbar
 const POP: f32 = 0.06;
 
 pub fn r3(v: f64) -> f64 {
@@ -20,7 +15,6 @@ pub fn luma(i: &Img) -> Field {
     i.px.par_chunks_exact(4).map(one).collect()
 }
 
-/// Bild `f` entlang der Bewegung: Was lag vorher dort, wo jetzt dieser Punkt ist? NaN: außerhalb
 fn pulled(f: &[f32], way: &[[f32; 2]], w: usize) -> Field {
     let h = f.len() / w;
     let at = |i: usize| {
@@ -36,8 +30,6 @@ fn pulled(f: &[f32], way: &[[f32; 2]], w: usize) -> Field {
     (0..f.len()).into_par_iter().map(at).collect()
 }
 
-/// Leicht verwischt, zwei Punkte weit: So sieht man ein Bild aus normalem Abstand. Ohne das zählte jede Kante, die ein
-/// wenig weicher ist als im Vergleich und sich bewegt, als Flackern
 fn blurred(f: &[f32], w: usize) -> Field {
     const K: [f32; 5] = [0.0625, 0.25, 0.375, 0.25, 0.0625];
     let h = f.len() / w;
@@ -51,27 +43,21 @@ fn blurred(f: &[f32], w: usize) -> Field {
     pass(&pass(f, 1, w, |i, w| i % w), w, h, |i, w| i / w)
 }
 
-/// Summen über eine Fahrt
 #[derive(Default)]
 pub struct Unrest {
     n: f64,
-    /// Mittlere Änderung des Fehlers, und die Hälfte davon, die das nächste Bild zurücknimmt
     flicker: f64,
     blink: f64,
     pops: f64,
-    /// Kontrast zwischen Nachbarn, im Bild und im Vergleichsbild
     detail: [f64; 2],
-    /// Summe der quadrierten Fehler
     wrong: f64,
     worst: (f64, usize),
     frames: usize,
     last: Option<Field>,
     change: Option<Field>,
-    /// Summe der Änderung je Bildpunkt, für die Karte
     pub heat: Field,
 }
 impl Unrest {
-    /// `a`: Bild, `b`: Vergleichsbild, `way`: Bewegung seit dem Bild davor
     pub fn add(&mut self, a: &[f32], b: &[f32], way: &[[f32; 2]], w: usize) {
         let err: Field = a.par_iter().zip(b).map(|(a, b)| a - b).collect();
         let edges = |f: &[f32]| f.par_windows(2).map(|p| (p[1] - p[0]).abs() as f64).sum::<f64>();
@@ -113,13 +99,11 @@ impl Unrest {
             "worst_frame": [self.worst.1, r3(self.worst.0 * 100.0)],
         })
     }
-    /// Unruhe im Mittel über alle Bildpunkte, die nicht zu dieser Gruppe gehören
     pub fn apart(&self, group: &[u16], not: u16) -> f64 {
         let v = group.iter().zip(&self.heat).filter(|v| *v.0 != not);
         let (n, sum) = v.fold((0u32, 0.0f64), |(n, s), (_, h)| (n + 1, s + *h as f64));
         sum / n.max(1) as f64 / self.n.max(1.0) * 100.0
     }
-    /// Je Gruppe: Name, Anteil am Bild, Anteil an der ganzen Unruhe
     pub fn by(&self, group: &[u16], names: &[String]) -> Value {
         let mut sum = vec![(0u32, 0.0f64); names.len()];
         for (g, h) in group.iter().zip(&self.heat) {
@@ -133,7 +117,6 @@ impl Unrest {
         let one = |(n, s): (&String, (u32, f64))| json!([n, p(s.0 as f64 / group.len() as f64), p(s.1 / all)]);
         v.into_iter().take(8).map(one).collect()
     }
-    /// Karte der Unruhe über dem abgedunkelten Bild
     pub fn map(&self, under: &Img) -> Img {
         let k = 6.0 / self.n.max(1.0) as f32;
         let px = under
@@ -159,7 +142,6 @@ mod tests {
     #[test]
     fn a_moving_picture_that_is_only_brighter_is_calm() {
         let mut u = Unrest::default();
-        // Der Inhalt wandert je Bild einen Punkt nach links: Er war vorher einen Punkt weiter rechts
         let way = vec![[1.0 / W as f32, 0.0]; W * W];
         (0..5).for_each(|k| u.add(&stripes(k, 0.1), &stripes(k, 0.0), &way, W));
         assert!(u.flicker() < 1e-3, "{}", u.flicker());

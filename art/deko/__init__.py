@@ -1,7 +1,4 @@
-"""Was die Welt von Weltenflug füllt: Klippen, Eisfall, Windmühle, Dorftor, Drachenmasten, Lichterketten, Boot,
-Schlitten, Fischgestell, Tiere."""
-
-import figure  # zuerst: stellt ein, wie viel gerechnet wird, bevor numpy geladen ist
+import figure
 
 from .fels import eisfall, klippe
 from .windmuehle import fluegel, muehle

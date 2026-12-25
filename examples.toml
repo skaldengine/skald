@@ -1,5 +1,3 @@
-# Whole games made with Skald, each in a repository of its own. 'skald example' prints this list. The engine needs none.
-
 [[example]]
 name = "winterwacht"
 about = "A short story with one boss fight in the snow"

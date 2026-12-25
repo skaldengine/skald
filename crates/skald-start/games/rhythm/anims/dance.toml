@@ -10,25 +10,25 @@ key = [
 base = "sway"
 key = [
   { t = 0.0 },
-  { t = 0.13, ease = "raus", hips = [-0.09, -0.09, 0], hips_rot = [10, 0, 0], spine = [-4, 4, 0], chest = [-14, 4, 0], head = [8, 4, 0], hand_l = [-0.40, -0.10, -0.20], hand_r = [0.30, -0.36, -0.26], elbow_l = 34, elbow_r = 26 },
+  { t = 0.13, ease = "out", hips = [-0.09, -0.09, 0], hips_rot = [10, 0, 0], spine = [-4, 4, 0], chest = [-14, 4, 0], head = [8, 4, 0], hand_l = [-0.40, -0.10, -0.20], hand_r = [0.30, -0.36, -0.26], elbow_l = 34, elbow_r = 26 },
   { t = 0.46, hips = [0, -0.03, 0], hips_rot = [-4, 0, 0], spine = [2, 0, 0], chest = [2, 0, 0], head = [0, 0, 0], hand_l = [-0.27, -0.48, -0.10], hand_r = [0.27, -0.48, -0.10], elbow_l = 14, elbow_r = 14 },
 ]
 [right]
 base = "sway"
 key = [
   { t = 0.0 },
-  { t = 0.13, ease = "raus", hips = [0.09, -0.09, 0], hips_rot = [-16, 0, 0], spine = [6, 4, 0], chest = [16, 4, 0], head = [-8, 4, 0], hand_r = [0.40, -0.10, -0.20], hand_l = [-0.30, -0.36, -0.26], elbow_r = 34, elbow_l = 26 },
+  { t = 0.13, ease = "out", hips = [0.09, -0.09, 0], hips_rot = [-16, 0, 0], spine = [6, 4, 0], chest = [16, 4, 0], head = [-8, 4, 0], hand_r = [0.40, -0.10, -0.20], hand_l = [-0.30, -0.36, -0.26], elbow_r = 34, elbow_l = 26 },
   { t = 0.46, hips = [0, -0.03, 0], hips_rot = [-4, 0, 0], spine = [2, 0, 0], chest = [2, 0, 0], head = [0, 0, 0], hand_l = [-0.27, -0.48, -0.10], hand_r = [0.27, -0.48, -0.10], elbow_l = 14, elbow_r = 14 },
 ]
 [clap]                      # above the head, for a long row without a mistake
 base = "sway"
 key = [
   { t = 0.0 },
-  { t = 0.12, ease = "raus", hips = [0, 0.0, 0], chest = [0, 8, 0], head = [0, 10, 0], hand_l = [-0.05, 0.50, -0.20], hand_r = [0.05, 0.50, -0.20], elbow_l = 40, elbow_r = 40 },
+  { t = 0.12, ease = "out", hips = [0, 0.0, 0], chest = [0, 8, 0], head = [0, 10, 0], hand_l = [-0.05, 0.50, -0.20], hand_r = [0.05, 0.50, -0.20], elbow_l = 40, elbow_r = 40 },
   { t = 0.46, hips = [0, -0.03, 0], chest = [2, 0, 0], head = [0, 0, 0], hand_l = [-0.27, -0.48, -0.10], hand_r = [0.27, -0.48, -0.10], elbow_l = 14, elbow_r = 14 },
 ]
 [droop]                     # the song broke off
 key = [
   { t = 0.0 },
-  { t = 0.7, ease = "raus", hips = [0, -0.10, 0.02], hips_rot = [0, 0, 0], spine = [0, -22, 0], chest = [0, -20, 0], head = [0, -24, 0], hand_l = [-0.20, -0.52, -0.16], hand_r = [0.20, -0.52, -0.16], elbow_l = 8, elbow_r = 8 },
+  { t = 0.7, ease = "out", hips = [0, -0.10, 0.02], hips_rot = [0, 0, 0], spine = [0, -22, 0], chest = [0, -20, 0], head = [0, -24, 0], hand_l = [-0.20, -0.52, -0.16], hand_r = [0.20, -0.52, -0.16], elbow_l = 8, elbow_r = 8 },
 ]

@@ -1,4 +1,3 @@
-//! Licht, Wetter und Bild der Szene. Alles wirkt sofort.
 mod lamps;
 mod sun;
 

@@ -1,5 +1,3 @@
-"""Falten als Bögen in der Vorderansicht: bleibende, die immer zu sehen sind, und solche, die erst die Mimik wirft."""
-
 import numpy as np
 from scipy.spatial import cKDTree
 
@@ -8,13 +6,12 @@ from kopf import bogen, weich
 
 
 def stirn(rng, tief):
-    """Querfalten der Stirn: ungleich lang, gewellt, in der Mitte leicht gesenkt"""
     out = []
     for k, y in enumerate((6.95, 7.55, 8.2, 8.9, 9.6)):
         x = np.linspace(-5.3 + rng.uniform(0, 1.3), 5.3 - rng.uniform(0, 1.3), 9)
         b = y + 0.20 * np.cos(x * 0.75 + rng.uniform(-0.4, 0.4)) - 0.035 * (x * 0.62) ** 2 + rng.normal(0, 0.06, 9)
         out.append((np.c_[x, b], tief * (1.0, 1.15, 1, 0.75, 0.5)[k], 0.055))
-        if k < 4:  # kurze Nebenfalten dazwischen
+        if k < 4:
             for _ in range(5):
                 a = rng.uniform(-4.6, 3.6)
                 q = np.linspace(a, a + rng.uniform(0.8, 1.9), 4)
@@ -39,7 +36,6 @@ def beide(liste, rng, streu=0.05):
 
 
 def kraehen(rng, tief, n=9):
-    """Fächer am äußeren Augenwinkel"""
     out = []
     for k in range(n):
         w = np.radians(np.linspace(38, -52, n)[k] + rng.normal(0, 4))
@@ -60,7 +56,6 @@ def unterlid(rng, tief):
 
 
 def wange(rng, tief):
-    """Bögen, die das Lächeln in die Wange drückt"""
     out = [([(1.55, 0.1), (2.05, -0.9), (2.75, -2.0), (3.2, -3.2), (3.3, -4.2)], tief * 1.3, 0.09)]
     for k, x in enumerate((3.75, 4.35, 5.0)):
         out.append(([(x - 0.3, -0.7), (x + 0.1, -1.7), (x + 0.15, -2.8), (x, -3.7)], tief * (0.8, 0.6, 0.4)[k], 0.06))
@@ -76,7 +71,7 @@ def kinn(rng, tief):
         )
     ]
     out += beide([([(2.75, -4.1), (3.0, -5.0), (2.9, -6.0)], tief * 0.9, 0.08)], rng)
-    for _ in range(26):  # Pflasterstein-Haut am Kinn
+    for _ in range(26):
         c, w = rng.uniform([-1.5, -7.0], [1.5, -5.6]), rng.uniform(0, 3.1)
         d = np.array([np.cos(w), np.sin(w)]) * rng.uniform(0.12, 0.26)
         out.append((np.array([c - d, c + rng.normal(0, 0.03, 2), c + d]), tief * 0.5, 0.05))
@@ -102,7 +97,6 @@ def nase(rng, tief):
 
 
 def mund(rng, tief):
-    """Strahlen um die Lippen"""
     out = []
     for x in np.linspace(-2.1, 2.1, 17) + rng.normal(0, 0.09, 17):
         l = rng.uniform(0.25, 0.9)
@@ -128,17 +122,13 @@ def hals(rng, tief):
 
 
 class Relief:
-    """Rechnet Bögen in ein Höhenbild um. m: Karte, f: Front, p: Orte der Karte als Baum"""
-
     def __init__(s, m, f):
         s.m, s.f = m, f
         s.near = np.flatnonzero((m.p[..., 2] > 1).ravel())
-        # Keine Falte ist glatt gezogen: Orte leicht verrauschen
         w = [rausch(m.p, 1.5, 3, 200 + k) * 0.10 + rausch(m.p, 7, 2, 210 + k) * 0.018 for k in range(3)]
         s.q = (m.p + np.stack(w, 2)).reshape(-1, 3)[s.near]
 
     def __call__(s, liste, seed=0):
-        """Tiefe (negativ = Furche) in Zentimetern: scharfe Rinne, daneben aufgeworfene Haut"""
         rng = np.random.default_rng(seed)
         h = np.zeros(s.m.p.shape[:2], np.float32).ravel()
         for pts, tief, breit in liste:

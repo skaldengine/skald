@@ -1,4 +1,3 @@
-//! Eine Karte: Schummerung, Höhenlinien, Wasser, Straßen, Wald, Namen, Maßstab.
 use super::letters::{stroke, width, write};
 use crate::{
     desc::SplineKind,
@@ -25,12 +24,10 @@ pub enum Show {
 #[derive(Clone, Copy, Debug)]
 pub struct MapDesc {
     pub at: Vec2,
-    /// Kante in Metern
     pub size: f32,
     pub pixels: u32,
     pub show: Show,
 }
-/// Farben der acht Böden
 const GROUND: [[f32; 3]; 8] = [
     [112.0, 138.0, 82.0],
     [140.0, 136.0, 130.0],
@@ -41,7 +38,6 @@ const GROUND: [[f32; 3]; 8] = [
     [122.0, 92.0, 74.0],
     [176.0, 164.0, 110.0],
 ];
-/// Höhenfarben: Tal grün, Hang ocker, Gipfel weiß
 fn tint(t: f32) -> Vec3 {
     const C: [[f32; 3]; 5] = [
         [122.0, 156.0, 104.0],
@@ -53,7 +49,6 @@ fn tint(t: f32) -> Vec3 {
     let u = t.clamp(0.0, 0.9999) * 4.0;
     Vec3::from(C[u as usize]).lerp(C[u as usize + 1].into(), u.fract())
 }
-/// Abstand der Höhenlinien, sodass man sie zählen kann
 fn spacing(range: f32) -> f32 {
     [0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 50.0, 100.0].into_iter().find(|s| range / s < 30.0).unwrap_or(200.0)
 }
@@ -79,7 +74,6 @@ pub fn map(l: &Land, flora: Option<&Flora>, d: &MapDesc) -> RgbImage {
             let p = at(i, j);
             let f = l.setting().facts_on(p, y, g);
             let mut c = color(l, flora, d.show, p, &f, (y - low) / range, step);
-            // Licht von Nordwest, wie auf Karten üblich
             let light = Vec3::new(-g.x, 1.0, -g.y).normalize().dot(Vec3::new(-0.55, 0.65, -0.55).normalize());
             c *= 0.45 + 0.75 * light.max(0.0);
             if d.show == Show::Map || d.show == Show::Plants {
@@ -141,7 +135,6 @@ fn lines(l: &Land, out: &mut RgbImage, d: &MapDesc, step: f32, put: &dyn Fn(Vec2
             }
             for w in p.windows(2).filter(|w| on(w[0].0)) {
                 let wide = w[0].1.max(if edge { 3.0 } else { 1.0 }) + if border { 2.0 } else { 0.0 };
-                // Breite Flüsse zeichnet schon das Wasser
                 if line.river.is_none() || w[0].1 < 1.5 {
                     stroke(out, w[0].0, w[1].0, wide - 1.0, if border { [90, 70, 50] } else { c });
                 }
@@ -178,7 +171,6 @@ fn names(l: &Land, out: &mut RgbImage, d: &MapDesc, put: &dyn Fn(Vec2) -> Vec2) 
     let mut all: Vec<(Vec2, &str, [u8; 3])> = vec![];
     for line in l.lines.iter().filter(|l| !l.bare() && l.way.length() * d.pixels as f32 / d.size > 60.0) {
         let c = if line.river.is_some() { [170, 220, 250] } else { [255, 244, 214] };
-        // In der Mitte dessen, was zu sehen ist
         let seen: Vec<Vec2> = line
             .way
             .points()
@@ -191,7 +183,6 @@ fn names(l: &Land, out: &mut RgbImage, d: &MapDesc, put: &dyn Fn(Vec2) -> Vec2) 
         }
     }
     all.extend(l.lakes.iter().map(|l| ((l.lo + l.hi) * 0.5, l.name.as_str(), [170, 220, 250])));
-    // Gegenden, die nur Höhe oder Steigung nennen, liegen überall und haben keine Mitte
     for r in l.desc.region.iter().filter(|r| r.place.at.is_some() || !r.place.area.is_empty()) {
         let w = &r.place;
         let mid =
@@ -204,7 +195,6 @@ fn names(l: &Land, out: &mut RgbImage, d: &MapDesc, put: &dyn Fn(Vec2) -> Vec2) 
         write(out, q.x as i32 - width(name, 1) / 2, q.y as i32 - 12, name, c, 1);
     }
 }
-/// Maßstab, Abstand der Linien, Koordinaten am Rand
 fn legend(out: &mut RgbImage, d: &MapDesc, line: f32, step: f32) {
     let n = out.width() as i32;
     let raw = d.size * 0.2;

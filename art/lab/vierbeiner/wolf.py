@@ -1,6 +1,3 @@
-"""Der Wolf: Haut, Kopf, Augen, Zähne, Krallen, Fell.
-LAUT=1 python art/lab/vierbeiner/wolf.py [haare]      schreibt tests/lab/models/vierbeiner_wolf.skraw"""
-
 import os
 import sys
 
@@ -24,29 +21,24 @@ def kopfort(p):
 
 
 def fellart(p, n, kopf):
-    """Zeichnung: 0 Creme, 0.2 Ocker, 0.4 grau gebändert, 0.6 dunkel, 0.8 schwarz"""
     x, y, z = np.abs(p[:, 0]), p[:, 1], p[:, 2]
     r = noise(p, 7, 3, 0.55, 3)
-    # Sattel dunkel, Flanken grau, Bauch und Beine hell
     a = 0.42 + 0.27 * st(0.64, 0.77, y + 0.04 * r) - 0.27 * st(0.60, 0.47, y + 0.03 * r)
     a = np.where(y < 0.47, 0.17 - 0.06 * st(0.40, 0.15, y), a)
-    # Vorderseite der Vorderbeine trägt einen dunkleren Strich
     a += 0.12 * st(0.05, 0.0, np.abs(x - 0.10)) * st(-0.33, -0.36, z) * st(0.52, 0.42, y) * st(0.14, 0.2, y)
-    # Brust und Kehle hell, darüber dunkle Mähne
     kehle = st(-0.30, -0.48, z) * st(0.05, 0.75, -n[:, 1] - 0.6 * n[:, 2])
     a = a * (1 - 0.75 * kehle) + 0.05 * kehle
     a += 0.10 * st(0.10, 0.02, x) * st(-0.60, -0.40, z) * st(-0.05, -0.30, z) * st(0.70, 0.78, y)
-    # Schwanz oben dunkel, Spitze schwarz
     s = st(0.52, 0.60, z)
     a = a * (1 - s) + s * (0.38 + 0.16 * st(-0.2, 0.7, n[:, 2]) + 0.30 * st(0.44, 0.36, y))
     if kopf:
         q = kopfort(p)
         b = 0.42 + 0.10 * st(0.02, 0.06, q[:, 1])
-        b = b - 0.40 * st(0.004, -0.022, q[:, 1]) * st(-0.02, 0.04, q[:, 2])  # Wangen und Lefzen weiß
-        b = b - 0.12 * st(0.10, 0.16, q[:, 2])  # Fang ocker
+        b = b - 0.40 * st(0.004, -0.022, q[:, 1]) * st(-0.02, 0.04, q[:, 2])
+        b = b - 0.12 * st(0.10, 0.16, q[:, 2])
         b = b + 0.22 * st(0.014, 0.004, q[:, 0]) * st(0.09, 0.15, q[:, 2]) * st(-0.01, 0.005, q[:, 1])
         fleck = S.ln((q - V(0.022, 0.040, 0.100)) / V(1, 1, 1.4))
-        b = b - 0.20 * st(0.018, 0.006, fleck)  # heller Fleck über dem Auge
+        b = b - 0.20 * st(0.018, 0.006, fleck)
         ohr = st(0.052, 0.066, q[:, 1]) * st(0.02, 0.03, q[:, 0])
         b = b * (1 - ohr) + ohr * (0.30 + 0.22 * st(0.08, 0.11, q[:, 1]))
         w = st(-0.05, -0.01, q[:, 2])
@@ -57,7 +49,7 @@ def fellart(p, n, kopf):
 def felllaenge(p, n, kopf):
     y, z = p[:, 1], p[:, 2]
     l = 0.052 + 0.012 * st(0.70, 0.79, y) + 0.004 * st(0.55, 0.45, y)
-    l = l + 0.036 * st(-0.22, -0.40, z) * st(0.50, 0.62, y)  # Halskrause
+    l = l + 0.036 * st(-0.22, -0.40, z) * st(0.50, 0.62, y)
     bein = st(0.50, 0.40, y)
     l = l * (1 - bein) + bein * (0.021 + 0.022 * st(0.05, 0.4, n[:, 2]) * st(0.18, 0.34, y))
     l = np.where(y < 0.075, 0.013, l)
@@ -66,7 +58,7 @@ def felllaenge(p, n, kopf):
     if kopf:
         q = kopfort(p)
         b = 0.026 - 0.0150 * st(0.045, 0.125, q[:, 2])
-        b = b + 0.046 * st(0.026, 0.055, q[:, 0]) * st(0.08, 0.01, q[:, 2]) * st(0.03, -0.01, q[:, 1])  # Backenbart
+        b = b + 0.046 * st(0.026, 0.055, q[:, 0]) * st(0.08, 0.01, q[:, 2]) * st(0.03, -0.01, q[:, 1])
         b = b + 0.012 * st(-0.03, -0.05, q[:, 1]) * st(0.10, 0.02, q[:, 2])
         ohr = st(0.050, 0.064, q[:, 1]) * st(0.02, 0.03, q[:, 0])
         b = b * (1 - ohr) + ohr * 0.011
@@ -79,13 +71,11 @@ def netz(f, lo, hi, h, stoff, nur=None, nicht=(), weite=0.022):
     p, n, t = S.mesh(f, lo, hi, h)
     j, w, strich = SK.haut(p, weite, nur, nicht)
     col = np.tile(np.array([1, 0, 0.5, 0], F), (len(p), 1))
-    # Haut unter dem Fell liegt im Dunkeln, wird aber nicht schwarz: durch die Haare fällt Licht
     col[:, 2] = 0.5 + 0.35 * noise(p, 60, 2, 0.6, 5)
     return Part(stoff, p, n, t, None, col, j, w), strich
 
 
 def kegel(a, b, r, stoff, knochen, n=10, art=0.5, krumm=(0, 0, 0)):
-    """Zahn oder Kralle"""
     a, b, krumm = V(*a), V(*b), V(*krumm)
     ach = S.look(b - a)
     P, N, T = [], [], []
@@ -106,7 +96,6 @@ def kegel(a, b, r, stoff, knochen, n=10, art=0.5, krumm=(0, 0, 0)):
     T += [[(ringe - 1) * n + k, len(P) - 1, (ringe - 1) * n + (k + 1) % n] for k in range(n)]
     P = np.array(P, F)
     T = np.array(T)
-    # Umlaufsinn nach außen
     m = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])
     aus = (m * np.array(N, F)[T].mean(1)).sum(1) < 0
     T[aus] = T[aus][:, ::-1]
@@ -124,7 +113,6 @@ def augapfel_an(SK, ort, r, vor, stoff, knochen):
     th, al = np.meshgrid(np.linspace(0, np.pi, m), np.linspace(0, 2 * np.pi, n + 1), indexing="ij")
     R = S.look(V(*vor))
     d = np.stack([np.sin(th) * np.cos(al), np.cos(th), np.sin(th) * np.sin(al)], -1).reshape(-1, 3).astype(F) @ R.T
-    # Hornhaut wölbt sich vor
     beule = 1 + 0.10 * np.exp(-((th.reshape(-1) / 0.55) ** 2))
     P = V(*ort) + d * r * beule[:, None].astype(F)
     i = np.arange((m - 1) * (n + 1)).reshape(m - 1, n + 1)[:, :-1].reshape(-1)
@@ -148,7 +136,6 @@ def bau(zahl):
     for t, kk in ((leib, False), (kopf, True), (kiefer, True)):
         a = fellart(t.pos, t.nrm, kk)
         t.uv[:] = np.stack([0.30 + 0.20 * noise(t.pos, 90, 2, 0.6, 8), a], 1)
-    # Nackte Stellen: Lider, Lefzen, Ballen, Maul innen, Ohrmuschel
     q = kopfort(kopf.pos)
     aug = S.ln((q - W.AUGE) / V(1.45, 1.05, 1.1))
     nackt = st(0.0185, 0.0160, aug) * (q[:, 2] > 0.09)
@@ -175,7 +162,7 @@ def bau(zahl):
         z = lambda a, b, r, k, m=(0, 0, 0): teile.append(
             kegel(ok(a[0] * v, *a[1:]), ok(b[0] * v, *b[1:]), r * W.GROSS, "vierbeiner_zahn", k, krumm=m)
         )
-        z((0.0155, -0.033, 0.212), (0.0158, -0.057, 0.216), 0.0042, "head")  # Fangzähne
+        z((0.0155, -0.033, 0.212), (0.0158, -0.057, 0.216), 0.0042, "head")
         z((0.0135, -0.041, 0.206), (0.0142, -0.0205, 0.219), 0.0038, "jaw")
         for i in range(3):
             z(
@@ -213,7 +200,6 @@ def bau(zahl):
 
 def fell(leib, ls, kopf, ks, kiefer, us, kahl, unten, sohle, zahl):
     out = []
-    # Leib: dichter, wo das Haar kurz ist
     l = felllaenge(leib.pos, leib.nrm, False)
     q = kopfort(leib.pos)
     im_kopf = (S.ln((q - V(0, 0, 0.02)) / V(0.058, 0.056, 0.055)) < 1).astype(F)
@@ -221,7 +207,6 @@ def fell(leib, ls, kopf, ks, kiefer, us, kahl, unten, sohle, zahl):
     heb = 0.42 + 0.12 * st(0.05, 0.075, l) + 0.10 * st(0.55, 0.62, leib.pos[:, 2])
     heb = np.where(leib.pos[:, 1] < 0.45, 0.42, heb)
     out.append(haare(leib, ls, l, d, int(zahl * 0.64), leib.uv[:, 1], FELL, 0.0015, heb, seed=2))
-    # Kopf: kurz und fein, Strich vom Fang nach hinten, um Auge und Ohr herum
     l = felllaenge(kopf.pos, kopf.nrm, True)
     q = kopfort(kopf.pos)
     ohr = st(0.050, 0.062, q[:, 1]) * st(0.02, 0.03, q[:, 0])

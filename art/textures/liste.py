@@ -1,5 +1,3 @@
-"""Welche Oberflächen es gibt"""
-
 from .boden import ash, snow_fresh, snow_packed, soil
 from .gestein import granit, ice, rock, ruin
 from .gewebe import cloth_banner, cloth_boss, cloth_cloak, cloth_tunic, fur, leather

@@ -1,7 +1,3 @@
-//! Auszeichnungen im Text: `<gold>Wort</gold>` wechselt den Stil, `<icon:kompass>` und `<key:use>` setzen Zeichen ein,
-//! `<<` steht für eine spitze Klammer.
-
-/// Ein Stück Text mit den Stilen, die dort gelten, die innersten zuletzt
 #[derive(Clone, Debug, PartialEq)]
 pub enum Piece {
     Text { text: String, styles: Vec<String> },
@@ -21,14 +17,12 @@ pub fn parse(t: &str) -> Vec<Piece> {
             continue;
         }
         let Some((tag, after)) = rest.split_once('>').filter(|(t, _)| is_tag(t)) else {
-            // Eine einzelne Klammer bleibt stehen
             text.push('<');
             continue;
         };
         flush(&mut out, &mut text, &open);
         rest = after;
         if let Some(name) = tag.strip_prefix('/') {
-            // `</>` schließt den innersten Stil
             let k = if name.is_empty() { open.len().checked_sub(1) } else { open.iter().rposition(|o| o == name) };
             open.truncate(k.unwrap_or(open.len()));
         } else if let Some(n) = tag.strip_prefix("icon:") {
@@ -52,7 +46,6 @@ fn flush(out: &mut Vec<Piece>, text: &mut String, open: &[String]) {
         out.push(Piece::Text { text: std::mem::take(text), styles: open.to_vec() });
     }
 }
-/// Nur der Text, ohne Auszeichnungen
 pub fn plain(t: &str) -> String {
     parse(t).into_iter().map(|p| if let Piece::Text { text, .. } = p { text } else { String::new() }).collect()
 }

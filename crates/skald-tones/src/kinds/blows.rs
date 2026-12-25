@@ -1,18 +1,15 @@
-//! Hiebe durch die Luft und was sie treffen.
 use crate::{
     buf::{Buf, bump, hit, hold},
     kit::Kit,
 };
 use skald_sound::dsp::Shape;
 
-/// Luft, die ein Schlag verdrängt: `lo` bis `hi` Hz, am lautesten in der Mitte
 fn air(k: &mut Kit, secs: f32, lo: f32, hi: f32, whistle: f32) -> Buf {
     let mut o = k.still(secs);
     let mid = secs * k.rnd(0.42, 0.55);
     let arc = move |t: f32| bump(t, mid, secs * 0.24);
     let body = k.noise(secs).sweep(Shape::Bandpass, 1.3, |t| lo + (hi - lo) * arc(t));
     o.lay(0.0, 1.0, body.env(|t| arc(t).powf(1.4)));
-    // Die Schneide pfeift, eine stumpfe Waffe rauscht nur
     let edge = k.noise(secs).sweep(Shape::Bandpass, 7.0, |t| 2.1 * (lo + (hi - lo) * arc(t)));
     o.lay(0.0, whistle * (0.4 + 1.2 * k.hard), edge.env(|t| arc(t).powi(2)));
     o.lay(0.0, 0.35, k.noise(secs).band(lo * 0.45, 0.8).env(arc));
@@ -28,14 +25,12 @@ pub fn swing_heavy(k: &mut Kit) -> Buf {
 pub fn swing_stick(k: &mut Kit) -> Buf {
     air(k, 0.26, 300.0, 1300.0, 0.1)
 }
-/// Peitsche: Zischen, dann der Knall der Spitze
 pub fn whip(k: &mut Kit) -> Buf {
     let mut o = air(k, 0.34, 500.0, 3600.0, 0.3);
     o.lay(0.23, 1.6, k.slap(4200.0, 0.5, 0.006));
     o.lay(0.231, 0.6, k.noise(0.2).band(1500.0, 0.6).env(|t| hit(t, 0.0005, 0.03)));
     o
 }
-/// Bogen: Die Sehne schlägt an, der Pfeil geht davon
 pub fn bow(k: &mut Kit) -> Buf {
     let mut o = k.still(0.6);
     let string = k.near(148.0, 0.05);
@@ -46,7 +41,6 @@ pub fn bow(k: &mut Kit) -> Buf {
     o.lay(0.012, 0.5, fly.env(|t| hit(t, 0.02, 0.09)));
     o
 }
-/// Schwert aus der Scheide: Schaben, das heller wird, am Ende klingt die Klinge
 pub fn draw(k: &mut Kit) -> Buf {
     let mut o = k.still(1.0);
     let rough = k.drift(0.42, 70.0);
@@ -56,10 +50,8 @@ pub fn draw(k: &mut Kit) -> Buf {
     o.lay(0.36, 0.55, k.ring(tick, 2150.0, 0.22, 0.5, BLADE));
     o
 }
-/// Eigentöne eines freien Stabs, leicht verstimmt
 const BLADE: &[f32] = &[1.0, 1.31, 1.83, 2.24, 2.76, 3.48, 4.33, 5.4, 6.3];
 
-/// Klinge auf Klinge
 pub fn clash(k: &mut Kit) -> Buf {
     let mut o = k.still(1.1);
     for (at, loud, base) in [(0.0, 1.0, 1750.0), (0.004, 0.7, 2320.0)] {
@@ -68,11 +60,9 @@ pub fn clash(k: &mut Kit) -> Buf {
     }
     o.lay(0.0, 0.8, k.slap(5200.0, 0.4, 0.004));
     o.lay(0.0, 0.35, k.thump(190.0, 0.02));
-    // Die Schneiden rutschen aneinander ab
     o.lay(0.02, 0.18, k.noise(0.25).band(6200.0, 1.6).env(|t| hit(t, 0.02, 0.05)));
     o
 }
-/// Schild hält stand
 pub fn block(k: &mut Kit) -> Buf {
     let mut o = k.still(0.7);
     o.lay(0.0, 1.0, k.strike("wood", 0.9, 0.6, 0.55, 0.6));
@@ -88,7 +78,6 @@ pub fn punch(k: &mut Kit) -> Buf {
     o.lay(0.004, 0.25, k.slap(3200.0, 0.8, 0.006));
     o
 }
-/// Klinge in Fleisch: dumpf, dann nass
 pub fn flesh(k: &mut Kit) -> Buf {
     let mut o = k.still(0.45);
     o.lay(0.0, 0.9, k.thump(88.0, 0.045));
@@ -113,7 +102,6 @@ pub fn stone(k: &mut Kit) -> Buf {
     o.lay(0.0, 1.0, k.strike("stone", 1.0, tone, 0.6, 0.9));
     o.lay(0.0, 0.7, k.slap(3600.0, 0.5, 0.004));
     o.lay(0.0, 0.35, k.thump(120.0, 0.02));
-    // Splitter fallen
     o.lay(0.05, 0.25, k.grains(24, 0.4, [2000.0, 7000.0], [1.0, 4.0], |u| u));
     o
 }
@@ -125,7 +113,6 @@ pub fn metal(k: &mut Kit) -> Buf {
     o.lay(0.0, 0.3, k.thump(160.0, 0.02));
     o.env(|t| 1.0 - (t / 1.2).clamp(0.0, 1.0))
 }
-/// Rüstung: Blech und Ringe
 pub fn armour(k: &mut Kit) -> Buf {
     let mut o = k.still(0.6);
     o.lay(0.0, 0.9, k.strike("metal", 0.9, 0.55, 0.0, 0.6).env(|t| (-t / 0.09).exp()));

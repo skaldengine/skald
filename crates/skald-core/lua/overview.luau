@@ -1,16 +1,10 @@
--- Kamera von oben für Städte, Herden und Armeen: schieben, drehen, zum Zeiger zoomen, jemandem folgen, mit einem
--- Kasten auswählen, Befehle geben. Dazu Knöpfe, die Klicks der Welt vorenthalten.
---   local view = require("skald/overview")
---   view.start({ pos = v3(0, 0, 0), dist = 120 })
---   function tick(dt) view.tick(dt) end      -- und view.draw() in draw()
--- Mit dem Controller schiebt der linke Stick die Ansicht und der rechte den Zeiger aus skald/pointer.
 local P = require("skald/pointer")
 local V = {
     on = false,
-    at = nil, -- Boden unter dem Zeiger
-    picked = {}, -- ausgewählte Kennungen
+    at = nil,
+    picked = {},
     follow = nil,
-    clicked = nil, -- Klick dieses Bildes auf die Welt: { x, y }
+    clicked = nil,
     keys = {
         select = "attack",
         order = "heavy",
@@ -18,19 +12,17 @@ local V = {
         fast = "sprint",
         left = "menu_prev",
         right = "menu_next",
-        near = nil, -- Handlungen zum Zoomen ohne Mausrad, freiwillig
+        near = nil,
         far = nil,
     },
     range = { 16, 480 },
-    pitch = { 24, 66 }, -- nah und fern
-    edge = 0, -- so breit ist der Rand, an dem der Zeiger schiebt, 0 = aus
-    select = true, -- Klick und Kasten wählen aus
-    orders = true, -- rechte Taste schickt Ausgewählte
-    area = nil, -- { x0, z0, x1, z1 }
+    pitch = { 24, 66 },
+    edge = 0,
+    select = true,
+    orders = true,
+    area = nil,
 }
--- Diese gehen nicht auf Befehl
 local STAY = { "people", "buildings", "carts", "belts", "arms", "machines", "links", "wagons" }
--- Wo die Kamera hin will und wo sie ist
 local want, now = { pos = v3(0, 0, 0), dist = 120, yaw = 0 }, { pos = v3(0, 0, 0), dist = 120, yaw = 0 }
 local box, last, press, areas, shown = nil, nil, nil, {}, {}
 local travel = nil
@@ -48,7 +40,6 @@ local function inside(p)
     return v3(clamp(p.x, a[1], a[3]), p.y, clamp(p.z, a[2], a[4]))
 end
 local function place()
-    -- `range = { 50, 50 }` heißt: immer gleich weit weg
     local span = math.log(V.range[2] / V.range[1])
     local k = if span > 1e-3 then clamp(math.log(now.dist / V.range[1]) / span, 0, 1) else 0
     local pitch = math.rad(V.pitch[1] + (V.pitch[2] - V.pitch[1]) * k)
@@ -60,7 +51,6 @@ local function place()
     cam.pos, cam.target = pos, target
     cam.focus = vector.magnitude(target - pos)
 end
--- { pos, dist, yaw, range, area, edge }: ab jetzt führt dieser Baustein die Kamera
 function V.start(o)
     o = o or {}
     for _, k in { "range", "area", "edge", "pitch", "select", "orders" } do
@@ -79,19 +69,16 @@ function V.stop()
     V.on = false
     P.show(false)
 end
--- Dorthin fliegen
 function V.go(pos, dist, yaw, secs)
     local to = { pos = inside(pos), dist = dist or want.dist, yaw = yaw or want.yaw }
     travel = { from = table.clone(now), to = to, t = 0, secs = math.max(secs or 1.2, 1e-3) }
     V.follow = nil
 end
--- Wohin gezeigt wird, nil ohne Maus und Controller
 function V.pointer()
     if input.pointer_x then return input.pointer_x, input.pointer_y end
     if input.pad then return P.x, P.y end
     return nil, nil
 end
--- Boden unter einem Punkt des Bildes
 function V.ground(x, y)
     local from, dir = ui:ray(x, y)
     local hit = world:ray(from, dir, 4000)
@@ -105,21 +92,17 @@ local function covered(x, y)
     end
     return false
 end
--- Diese Fläche gehört der Oberfläche: Klicks darauf meinen nicht die Welt. In draw() rufen
 function V.cover(x, y, w, h) table.insert(areas, { x, y, w, h }) end
--- So breit ist ein Knopf, in den sein Text gut passt. `o` wie bei button
 function V.wide(text, o)
     local size = o and o.size or 19
     local sub = if o and o.sub then ui:measure(o.sub, size * 0.84, 0) else 0
     return math.max(ui:measure(text, size, 0), sub, 34) + 26
 end
--- Eine Zeile in der Mitte. Was nicht hineinpasst, wird kleiner, statt über den Rand zu stehen
 local function write(x, y, w, text, size, color)
     local long = ui:measure(text, size, 0)
     if long > w - 6 then size *= math.max(w - 6, 1) / long end
     ui:text(x + w / 2, y + size * 0.34, text, { size = size, color = color, align = 0.5, spacing = 0 })
 end
--- Knopf: true in dem Bild, in dem er gedrückt wurde. In draw() rufen. `o.sub`: kleine Zeile darunter, etwa ein Preis
 function V.button(x, y, w, h, text, o)
     o = o or {}
     V.cover(x, y, w, h)
@@ -173,7 +156,6 @@ local function steer(dt)
         travel = nil
         local before = want.dist
         want.dist = clamp(before * 0.84 ^ wheel, V.range[1], V.range[2])
-        -- Was unter dem Zeiger liegt, bleibt dort
         if V.at and not V.follow then
             local k = want.dist / before
             local p = v3(V.at.x, 0, V.at.z)
@@ -232,7 +214,6 @@ function V.tick(dt)
         travel.t += dt / travel.secs
         local k = smooth(math.min(travel.t, 1))
         local a, b = travel.from, travel.to
-        -- Weite Wege steigen dabei auf
         local far = vector.magnitude(b.pos - a.pos)
         local rise = 1 + math.min(far / (a.dist + b.dist), 2) * 4 * k * (1 - k)
         now.pos = a.pos + (b.pos - a.pos) * k
@@ -248,7 +229,6 @@ function V.tick(dt)
     end
     place()
 end
--- Kasten, Ziel des letzten Befehls und Hinweis am Knopf
 function V.draw()
     if not V.on then return end
     local px, py = V.pointer()

@@ -1,4 +1,3 @@
-//! Häute der Datei: wo jede Ecke in der gezeigten Haltung liegt und an welchen Knochen sie hängt.
 use super::{fields::Fields, part::Scene};
 use crate::skin::weights;
 use anyhow::{Context, Result, ensure};
@@ -7,12 +6,10 @@ use skald_asset::Skin;
 use skald_read::gltf::{Doc, Node, index};
 use std::collections::{BTreeSet, HashMap};
 
-/// Gelenke einer Haut als Knoten der Szene, dazu ihre inversen Grundhaltungen
 type Joints = (Vec<usize>, Vec<Mat4>);
 
 pub struct Skins {
     pub all: HashMap<usize, Joints>,
-    /// Gelenke aller Häute, die in der Szene vorkommen
     pub used: BTreeSet<usize>,
 }
 impl Skins {
@@ -39,14 +36,11 @@ impl Skins {
     }
 }
 
-/// Lage und Knochen aller Ecken eines Netzteils
 pub struct Pose {
     pub place: Vec<Mat4>,
-    /// Leer ohne Skelett
     pub skin: Vec<Skin>,
 }
 impl Scene<'_> {
-    /// Lage jeder Ecke: vom Knoten `at` und dem Abzug `by` oder aus den Gelenken in ihrer Haltung
     pub fn pose(&self, at: usize, by: &Mat4, f: &Fields) -> Result<Pose> {
         let node = &self.nodes[at];
         let rest = Skin { joints: [self.holder(at), 0, 0, 0], weights: [255, 0, 0, 0] };
@@ -68,7 +62,6 @@ impl Scene<'_> {
         }
         Ok(p)
     }
-    /// Starre Teile an einem Knochen gehen mit ihm mit
     fn holder(&self, at: usize) -> u8 {
         let mut hold = Some(at);
         while let Some(h) = hold.filter(|h| !self.bone.contains_key(h)) {
@@ -77,7 +70,6 @@ impl Scene<'_> {
         hold.map_or(0, |h| self.bone[&h] as u8)
     }
 }
-/// Je Ecke alle Gelenke mit Gewicht, bis zu 16
 fn influences(f: &Fields, joints: usize) -> Result<Vec<Vec<(usize, f32)>>> {
     let mut w = vec![vec![]; f.n];
     for s in 0..4 {

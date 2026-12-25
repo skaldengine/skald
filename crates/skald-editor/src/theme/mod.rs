@@ -1,4 +1,3 @@
-//! Aussehen des Editors: Farben, Schriften, Abstände und die kleinen Bausteine, aus denen alle Bereiche bestehen.
 mod colors;
 mod fonts;
 pub mod icons;
@@ -10,10 +9,8 @@ pub use fonts::{bold, icon, small, solid, strong};
 
 use egui::{CornerRadius, Margin, Shadow, Stroke, Style, TextStyle, Visuals, style::WidgetVisuals, vec2};
 
-/// Höhe einer Zeile in Listen, Bäumen und im Inspektor
 pub const ROW: f32 = 22.0;
 
-/// Einmal je Fenster
 pub fn apply(ctx: &egui::Context) {
     fonts::install(ctx);
     ctx.set_theme(egui::Theme::Dark);

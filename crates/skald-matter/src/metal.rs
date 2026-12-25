@@ -1,4 +1,3 @@
-//! Metalle, blank bis verrostet.
 use crate::Look;
 use glam::{Vec2, Vec3};
 use skald_asset::make::{Surface, Texel, Tile, mix, st};
@@ -8,7 +7,6 @@ const V: fn(f32, f32, f32) -> Vec3 = Vec3::new;
 pub(super) fn metal(col: Vec3, h: f32, rough: f32) -> Texel {
     Texel { metal: 1.0, ..Texel::new(col, h, rough) }
 }
-/// Rost: krümelig, von Orange bis fast Schwarz
 pub(super) fn rust(t: Tile, p: Vec2) -> Texel {
     let (big, fine) = (t.fbm(p, [6; 2], 6, 0.62, 71), t.billow(p, [70; 2], 4, 0.62, 72));
     let c = mix(V(0.045, 0.020, 0.013), V(0.245, 0.085, 0.024), 0.5 + 0.8 * big + 0.4 * fine);
@@ -25,10 +23,8 @@ pub(super) fn blend(a: Texel, b: Texel, k: f32) -> Texel {
         mask: l(a.mask, b.mask),
     }
 }
-/// Kratzer in allen Richtungen
 pub(super) fn scratches(t: Tile, p: Vec2, l: &Look) -> f32 {
     let one = |a: i32, b: i32, s: u32| {
-        // Ganzzahlige Scherung kachelt
         let q = Vec2::new(p.x + p.y * a as f32, p.y + p.x * b as f32);
         st(0.90, 0.99, t.ridge(q, [3, 90], 1, 0.5, s)) * st(0.15, 0.4, t.fbm(p, [7; 2], 3, 0.6, s + 1))
     };
@@ -68,7 +64,6 @@ pub fn painted(l: &Look) -> Surface {
         let gone = st(cut, cut + 0.012, k);
         let primer = st(cut - 0.035, cut - 0.028, k);
         let peel = 0.005 * t.billow(p, [210; 2], 2, 0.5, 4);
-        // Rostfahnen laufen von den Löchern herab
         let run = st(cut - 0.32, cut, t.fbm(q, [16, 2], 5, 0.6, 5)) * l.wear;
         let c = tone * (0.95 + 0.14 * t.fbm(p, [4; 2], 5, 0.6, 6));
         let c = mix(c, c * V(1.0, 0.62, 0.42) + V(0.05, 0.018, 0.004), 0.55 * run);
@@ -86,7 +81,6 @@ pub fn corrugated(l: &Look) -> Surface {
         let on = st(0.36 - 0.6 * l.wear, 0.56 - 0.6 * l.wear, k);
         let zinc = metal(tone * (0.85 + 0.25 * t.cells(p, 40, 3).2), 0.0, 0.42 + 0.12 * t.fbm(p, [8; 2], 4, 0.6, 4));
         let mut o = blend(zinc, r, on);
-        // Alle halbe Kachel stoßen zwei Tafeln aneinander, darunter sitzen Nägel
         let y = (p.y * 2.0).fract();
         let lap = st(0.0, 0.004, y) * 0.06 * (1.0 - y);
         let d = Vec2::new((p.x * 5.0).fract() - 0.5, (y - 0.06) * 0.5 / 0.2);
@@ -101,7 +95,6 @@ pub fn tread_plate(l: &Look) -> Surface {
     Surface::new(l.px, 0.6, 0.0035, |p| {
         let q = p * 12.0;
         let (i, f) = (q.floor(), q - q.floor() - 0.5);
-        // Linsen, abwechselnd nach links und rechts geneigt
         let s = if (i.x + i.y) as i32 & 1 == 0 { 1.0 } else { -1.0 };
         let r = Vec2::new(f.x + s * f.y, f.y - s * f.x) * std::f32::consts::FRAC_1_SQRT_2;
         let lens = (r.x / 0.56).powi(2) + (r.y.abs() / 0.13).powf(1.6);
@@ -118,7 +111,6 @@ pub fn galvanized(l: &Look) -> Surface {
     Surface::new(l.px, 1.0, 0.0004, |p| {
         let q = t.warp(p, 12, 0.025, 1);
         let ((a, b, id), (_, _, id2)) = (t.cells(q, 16, 2), t.cells(q, 37, 3));
-        // Zinkblumen: jede glänzt anders
         let fern = t.ridge(q, [24, 60], 3, 0.6, 4) * 0.5;
         let tint = 0.72 + 0.34 * id + 0.14 * id2 + 0.08 * fern;
         let white = st(0.22, 0.6, t.fbm(p, [5, 3], 6, 0.6, 5)) * l.wear;
@@ -163,7 +155,6 @@ pub fn cast_iron(l: &Look) -> Surface {
 #[cfg(test)]
 mod tests {
     use super::*;
-    /// Neu ist fast alles blank, am Ende fast alles Rost
     #[test]
     fn wear_brings_rust() {
         let share = |wear| {

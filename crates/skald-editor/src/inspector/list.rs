@@ -1,5 +1,3 @@
-//! Tabellen in einer Liste, die zu einem Ding gehören: Räder eines Wagens, Nadeln eines Tuchs, Straßen des Verkehrs.
-//! Jede ist ein Klappfeld.
 use super::{
     form,
     hints::Hint::{self, *},
@@ -16,7 +14,6 @@ use skald_edit::{Item, Value, json};
 const EDGES: &[&str] = &["top", "bottom", "left", "right", "front", "back", "corners"];
 const METRES: Hint = Step(0.01, " m");
 
-/// Felder eines Eintrags: Schlüssel, Name, Abschnitt, Aussehen, Vorgabe, Erklärung
 fn rows(kind: &str) -> Vec<Row> {
     match kind {
         "wheel" => vec![
@@ -64,14 +61,12 @@ fn rows(kind: &str) -> Vec<Row> {
         ],
     }
 }
-/// Ein neuer Eintrag: das Gegenstück zum letzten, damit vier Räder vier Klicks sind
 fn fresh(kind: &str, all: &[Value]) -> Value {
     match (kind, all.last()) {
         ("wheel", None) => json!({ "at": [-0.8, 0.35, -1.1], "steer": true }),
         ("wheel", Some(last)) => {
             let mut v = last.clone();
             let n = |k: usize| last["at"][k].as_f64().unwrap_or(0.0);
-            // Links, rechts, dann die nächste Achse
             v["at"] = if n(0) < 0.0 { json!([-n(0), n(1), n(2)]) } else { json!([-n(0), n(1), -n(2)]) };
             if n(0) < 0.0 {
                 v["turn"] = json!(180);
@@ -86,7 +81,6 @@ fn fresh(kind: &str, all: &[Value]) -> Value {
         _ => json!({ "edge": "top" }),
     }
 }
-/// Womit man die Einträge auseinanderhält
 fn title(kind: &str, i: usize, v: &Value) -> String {
     let t = |k: &str| v[k].as_str().unwrap_or_default().to_string();
     match kind {

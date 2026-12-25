@@ -1,24 +1,17 @@
-//! Oberflächen von Modellen, auf denen Bewuchs stehen kann.
 use super::Rng;
 use glam::{Mat4, Vec3};
 use rayon::prelude::*;
 use std::sync::Arc;
 
-/// Ein Modell an seinem Platz. Seine Dreiecke gehören allen, die es zeigen
 struct Part {
     tris: Arc<Vec<[Vec3; 3]>>,
     at: Mat4,
-    /// Nummer seines ersten Dreiecks in der ganzen Oberfläche
     first: u32,
 }
-/// Flächen von Modellen in der Welt, auf denen etwas stehen kann. Eine Felswand hat Millionen Dreiecke, deshalb merkt
-/// sie sich nur die Nummern der flachen
 #[derive(Default)]
 pub struct Surface {
     parts: Vec<Part>,
-    /// Flache Dreiecke
     flat: Vec<u32>,
-    /// Aufsummierte Fläche bis einschließlich dieses Dreiecks
     area: Vec<f32>,
 }
 impl Surface {
@@ -42,7 +35,6 @@ impl Surface {
         }
         s
     }
-    /// Zufälliger Punkt und seine Normale
     pub(super) fn pick(&self, r: &mut Rng) -> Option<(Vec3, Vec3)> {
         let x = r.f() * self.area.last()?;
         let k = self.flat[self.area.partition_point(|a| *a < x).min(self.flat.len() - 1)];
@@ -59,7 +51,6 @@ impl Part {
     fn triangle(&self, k: usize) -> [Vec3; 3] {
         self.tris[k].map(|p| self.at.transform_point3(p))
     }
-    /// Nummer und Fläche der Dreiecke, die flach genug liegen
     fn flat(&self, min: f32) -> Vec<(u32, f32)> {
         let one = |k: usize| {
             let t = self.triangle(k);
@@ -76,7 +67,6 @@ mod tests {
     use super::*;
     use glam::Quat;
 
-    /// Gezogen wird genau wie aus einer ausgeschriebenen Liste aller Dreiecke, auch über ein leeres Modell hinweg
     #[test]
     fn picks_like_a_plain_list() {
         let hill = |n: usize, h: f32| -> Arc<Vec<[Vec3; 3]>> {

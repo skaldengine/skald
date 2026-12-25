@@ -1,5 +1,3 @@
-"""Textur der Haarkarten: python art/lab/gesichter/haartextur.py → tests/lab/textures/gesichter_haar_*.png"""
-
 import numpy as np
 
 from haut import png, zu_srgb
@@ -9,7 +7,6 @@ rng = np.random.default_rng(21)
 
 
 def textur(n=2048):
-    """Acht Spalten: links dichte Strähnen, rechts einzelne Haare; die letzte ist ein einziges volles Haar"""
     ss, b = 2, n // 8
     A, C, X, O = (np.zeros((n, n), np.float32) for _ in range(4))
     y = (np.arange(n) + 0.5) / n

@@ -71,7 +71,7 @@ on("died", function(ev) spawn.back(ev.who, 0.8) end)
 on("moved", function(ev)
     if ev.what ~= "land" then return end
     fx:burst({
-        kind = "staub",
+        kind = "dust",
         pos = ev.who.pos,
         count = 7,
         spread = 1.1,

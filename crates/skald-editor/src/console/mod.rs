@@ -1,4 +1,3 @@
-//! Die Konsole: alle Meldungen, mit Suche. Ein Klick auf `datei:zeile` öffnet die Stelle.
 mod line;
 mod pick;
 
@@ -160,7 +159,6 @@ pub fn watch(cx: &mut Cx) {
         cx.ed.bring(&["console"]);
     }
 }
-/// Rückgabe: Stelle, die jemand sehen will
 fn row(ui: &mut Ui, l: &Line, times: u32, odd: bool) -> Option<String> {
     let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), HIGH), Sense::click());
     let (icon, ink, level) = match l.level {
@@ -198,7 +196,6 @@ fn row(ui: &mut Ui, l: &Line, times: u32, odd: bool) -> Option<String> {
     }
     place.filter(|_| hit)
 }
-/// Eine Zeile, die Stelle darin farbig
 fn job(l: &Line, times: u32, place: Option<&str>, body: Color32) -> LayoutJob {
     let text = l.text.replace('\n', "  ");
     let mut job = LayoutJob::default();
@@ -217,7 +214,6 @@ fn job(l: &Line, times: u32, place: Option<&str>, body: Color32) -> LayoutJob {
     job.wrap = egui::text::TextWrapping::no_max_width();
     job
 }
-/// `scripts/boss.luau:12` irgendwo im Text
 pub fn place(t: &str) -> Option<String> {
     const ENDS: [&str; 3] = [".luau", ".toml", ".slang"];
     let (at, end) = ENDS.iter().filter_map(|e| t.find(e).map(|i| (i, e))).min_by_key(|x| x.0)?;

@@ -1,4 +1,3 @@
-//! Felder für eine Haltung, einen Marker und die Animation selbst.
 use super::read::Clip;
 use crate::inspector::{
     hints::Hint::*,
@@ -6,9 +5,8 @@ use crate::inspector::{
 };
 use serde_json::json;
 
-const EASE: &[&str] = &["weich", "rein", "raus", "linear", "halt"];
+const EASE: &[&str] = &["smooth", "in", "out", "linear", "hold"];
 
-/// Haltung Nummer `nr`. Was sie nicht nennt, zeigt der Wert davor
 pub fn pose(c: &Clip, nr: usize) -> Vec<Field> {
     let (m, deg, u) = (Step(0.005, " m"), Step(0.5, "°"), Range(0.0, 1.0, ""));
     let up = Range(-90.0, 120.0, "°");
@@ -23,8 +21,8 @@ pub fn pose(c: &Clip, nr: usize) -> Vec<Field> {
             "Way to get here",
             "Moment",
             Choice(EASE),
-            json!("weich"),
-            "weich: smooth. rein: speeds up. raus: slows down. linear: constant. halt: stays, then jumps",
+            json!("smooth"),
+            "smooth: gently at both ends. in: speeds up. out: slows down. linear: constant. hold: stays, then jumps",
         ),
     ];
     let human: Vec<Row> = vec![
@@ -73,8 +71,8 @@ pub fn pose(c: &Clip, nr: usize) -> Vec<Field> {
     v
 }
 pub fn event(nr: usize) -> Vec<Field> {
-    let names = "The script gets it as an anim event. an: the blade does damage from here. aus: and stops here. \
-                 frei: the next action may begin. drehen_aus: stops turning towards the target. step and sound: \
+    let names = "The script gets it as an anim event. on: the blade does damage from here. off: and stops here. \
+                 free: the next action may begin. turn_off: stops turning towards the target. step and sound: \
                  usual names for a foot that comes down and for a noise, the script plays them";
     let v: Vec<Row> = vec![
         ("t", "At", "", Step(0.005, " s"), json!(0), "Seconds from the start"),

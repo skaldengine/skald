@@ -1,12 +1,9 @@
-//! Mehrere Dinge ordnen: aneinander ausrichten, gleichmäßig verteilen, stapeln, drehen. Gerechnet wird mit den
-//! wirklichen Umrissen der Modelle, nicht mit ihren Nullpunkten.
 use crate::{
     action::Action, dice::Dice, editor::Cx, edits::count, pose, theme::icons, toast::Tone, viewport::place_of,
 };
 use glam::{Affine3A, Quat, Vec3};
 use skald_edit::Item;
 
-/// Kasten in der Welt
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Bounds {
     pub lo: Vec3,
@@ -41,7 +38,6 @@ pub enum Edge {
     High,
 }
 
-/// Umriss in den Achsen, in denen gearbeitet wird: ein Ding mit all seinen Teilen. Was kein Bild hat, ist ein Punkt
 pub fn bounds(cx: &Cx, i: Item) -> Option<Bounds> {
     within(cx, i, Affine3A::IDENTITY)
 }
@@ -61,12 +57,10 @@ pub fn within(cx: &Cx, i: Item, into: Affine3A) -> Option<Bounds> {
     Bounds::of(all.iter().flat_map(|b| [b.lo, b.hi])).or_else(one)
 }
 
-/// Verschiebungen, die alle an die Kante des letzten bringen
 fn line_up(all: &[Bounds], axis: usize, edge: Edge) -> Vec<Vec3> {
     let to = all.last().map_or(0.0, |b| b.at(axis, edge));
     all.iter().map(|b| unit(axis) * (to - b.at(axis, edge))).collect()
 }
-/// Gleiche Lücken zwischen allen. Die beiden äußeren bleiben stehen
 fn spread(all: &[Bounds], axis: usize) -> Vec<Vec3> {
     let mut order: Vec<usize> = (0..all.len()).collect();
     order.sort_by(|a, b| all[*a].mid()[axis].total_cmp(&all[*b].mid()[axis]));
@@ -81,7 +75,6 @@ fn spread(all: &[Bounds], axis: usize) -> Vec<Vec3> {
     }
     out
 }
-/// Jedes auf das vorige, in der Reihenfolge der Auswahl
 fn stack(all: &[Bounds]) -> Vec<Vec3> {
     let Some(first) = all.first() else { return vec![] };
     let mut top = first.hi.y;
@@ -96,7 +89,6 @@ fn unit(axis: usize) -> Vec3 {
     Vec3::AXES[axis]
 }
 
-/// Jedes Ding für sich bewegen, alles zusammen ein Schritt
 fn go(cx: &mut Cx, label: &str, f: impl Fn(&[Bounds]) -> Vec<Vec3>) {
     let items: Vec<(Item, Bounds)> =
         cx.ed.select.items().to_vec().into_iter().filter_map(|i| Some((i, bounds(cx, i)?))).collect();
@@ -107,7 +99,6 @@ fn go(cx: &mut Cx, label: &str, f: impl Fn(&[Bounds]) -> Vec<Vec3>) {
         .map(|((i, b), shift)| (i, pose::Change { shift, ..pose::Change::at(b.mid(), Quat::IDENTITY) }));
     change(cx, label, moves.collect());
 }
-/// Verschiedene Bewegungen, ein Schritt
 pub fn change(cx: &mut Cx, label: &str, moves: Vec<(Item, pose::Change)>) {
     let moves: Vec<_> = moves.into_iter().filter(|m| !m.1.is_none()).collect();
     if moves.is_empty() {
@@ -124,7 +115,6 @@ pub fn change(cx: &mut Cx, label: &str, moves: Vec<(Item, pose::Change)>) {
         Ok(())
     });
 }
-/// Zufall, der bei gleicher Auswahl gleich bleibt, aber mit jedem Schritt ein anderer ist
 fn dice(cx: &Cx) -> Dice {
     Dice::new(cx.ed.docs.p.revision())
 }
@@ -148,7 +138,6 @@ fn size(cx: &mut Cx) {
     let moves = moves.collect();
     change(cx, "Size at random", moves);
 }
-/// Alle anderen mit demselben Modell, Prefab oder derselben Figur
 fn same(cx: &mut Cx) {
     let list = cx.ed.docs.list();
     let what = |i: Item| ["model", "prefab", "character"].iter().find_map(|k| Some((*k, cx.ed.docs.p.get(i, k)?)));
@@ -215,7 +204,6 @@ mod tests {
         let all = [b(9.0, 1.0), b(0.0, 2.0), b(2.5, 3.0)];
         let m = spread(&all, 0);
         assert_eq!((m[0], m[1]), (Vec3::ZERO, Vec3::ZERO));
-        // 2 bis 9, davon füllt das mittlere 3: Lücken von 2
         assert!((all[2].lo.x + m[2].x - 4.0).abs() < 1e-5);
     }
     #[test]

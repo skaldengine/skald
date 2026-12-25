@@ -1,4 +1,3 @@
-//! Streifen, Fächer, flache Normalen und Eckenfarben.
 use super::*;
 use crate::import::tones::palette;
 use skald_asset::unpack_normal;

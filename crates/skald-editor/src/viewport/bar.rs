@@ -1,4 +1,3 @@
-//! Werkzeuge über dem Bild: links Auswählen, Bewegen, Raster, rechts Kamera, Ansicht und Anzeige.
 use super::{Pivot, Shade, Side, Space, Tool};
 use crate::{
     action,
@@ -71,7 +70,6 @@ fn face(t: Tool) -> (&'static str, &'static str) {
         Tool::Tiles => ("tool.tiles", icons::GRID_FOUR),
     }
 }
-/// Dunkle, leicht durchsichtige Unterlage
 fn plate(ui: &mut Ui, cx: &mut Cx, f: impl FnOnce(&mut Ui, &mut Cx)) {
     let fill = theme::PANEL.gamma_multiply(0.92);
     let look = Frame::new().fill(fill).stroke(Stroke::new(1.0, theme::LINE)).corner_radius(6);

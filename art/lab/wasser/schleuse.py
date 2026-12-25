@@ -1,16 +1,9 @@
-"""Schleuse und Hafen der Szene `wasser`: Mauern, Pflaster, Tore, Gerüste, Steg, Gelände.
-python art/lab/wasser/schleuse.py -> tests/lab/models/wasser_*.skraw, tests/lab/wasser.hgt
-
-Maße, an die sich auch scenes/wasser.toml hält: Kammer x ±3, z −22 bis −8. Hafen x ±18, z −8 bis 34. Sohle −2,6,
-Kai 0,9, Schleusenplatz 3,3. Der obere Kanal steht auf 2,6."""
-
 from geraete import *
 
 KAI, PLATZ = 0.9, 3.3
 
 
 def mauer(a, b, y0, y1, dick=0.5, seed=1, krone=True, lage=0.42):
-    """Quadermauer von a nach b (x, z). Ihre Schauseite liegt links von der Richtung a -> b"""
     r = np.random.default_rng(seed)
     a, b = np.array(a, float), np.array(b, float)
     lang = np.linalg.norm(b - a)
@@ -53,7 +46,6 @@ def mauer(a, b, y0, y1, dick=0.5, seed=1, krone=True, lage=0.42):
             A.append(1)
             s += l
     steine = quader("wasser_quader", M, H, 0.022, np.array(R), V, A, 0.007, seed)
-    # Dahinter der Mörtel, damit durch keine Fuge Licht fällt
     m = (a + b) / 2 - n * (dick / 2 + 0.05)
     hinten = quader(
         "wasser_moertel",
@@ -67,14 +59,12 @@ def mauer(a, b, y0, y1, dick=0.5, seed=1, krone=True, lage=0.42):
 
 
 def pflaster(x, z, y, seed=0, dx=0.4):
-    """Platten auf einem Rechteck, leicht wellig. Das Bild der Platten liefert die Textur"""
     f = lambda X, Z: y + 0.02 * fbm(np.stack([X * 0.4, Z * 0.4, X * 0 + seed], -1).reshape(-1, 3), 3).reshape(X.shape)
     g = lambda a: np.linspace(a[0], a[1], max(int((a[1] - a[0]) / dx), 2) + 1)
     return boden("wasser_pflaster", f, g(x), g(z))
 
 
 def treppe():
-    """Vom Kai (z = −1) hinauf auf den Platz (z = −8). Ursprung am Fuß in der Mitte"""
     n, t = 14, []
     tritt, stufe = 7 / n, (PLATZ - KAI) / n
     for k in range(n):
@@ -99,30 +89,24 @@ def treppe():
 
 
 def gelaende(X, Z):
-    """Höhen: Hafenbecken mit Rampe im Süden, Kai, Schleusenplatz im Norden, Hügel ringsum"""
     P = np.stack([X * 0.09, Z * 0.09, X * 0], -1).reshape(-1, 3)
     r = fbm(P, 5).reshape(X.shape)
     fein = fbm(P * 7, 4, 9).reshape(X.shape)
     s = lambda a, b, v: np.clip((v - a) / (b - a), 0, 1) ** 2 * (3 - 2 * np.clip((v - a) / (b - a), 0, 1))
-    # Land: Kai unten, Platz oben, weiter draußen Hügel
     oben = s(-7.6, -8.4, Z)
     land = KAI - 0.05 + (PLATZ - KAI) * oben
     aussen = np.maximum(np.abs(X) - 24, 0)
     nord, sued = np.maximum(-30 - Z, 0), np.maximum(Z - 33, 0)
     weg = np.hypot(np.hypot(aussen, nord), sued)
     huegel = weg * 0.16 + s(4, 40, weg) * (9 + 11 * r) + s(0, 6, weg) * fein * 0.7
-    # Zwischen den beiden Höhen läuft draußen ein Hang statt einer Mauer
     sanft = KAI + (PLATZ - KAI) * s(6, -16, Z)
     land = land + (sanft - land) * s(24.5, 28, np.abs(X)) + huegel
-    # Hafen
     rampe = SOHLE + (KAI + 0.6 - SOHLE) * np.clip((Z - 15.5) / 18.5, 0, 1) ** 1.25
     grund = np.maximum(SOHLE + 0.10 * r + 0.05 * fein, rampe + 0.12 * fein + 0.10 * r)
     im = (np.abs(X) < 18.55) & (Z > -8.5) & (Z < 34)
     h = np.where(im, np.minimum(grund, land + 5), land)
-    # Rampe und Land gehen im Süden ineinander über
     k = s(30, 35, Z) * (np.abs(X) < 18.55)
     h = h + (land - h) * np.where(Z > 30, k, 0)
-    # Kammer und Kanal
     h = np.where((np.abs(X) < 3.45) & (Z > -22.6) & (Z < -8.2), SOHLE, h)
     kanal = np.clip((np.abs(X) - 4.2) / 2.4, 0, 1)
     k = (Z <= -22.6) & (Z > -47) & (np.abs(X) < 6.8)
@@ -133,7 +117,6 @@ def gelaende(X, Z):
 
 
 def alles():
-    # Schauseite links der Richtung: Kammer von innen, Hafen von innen
     schleuse = mauer([3, -8.0], [3, -22.2], SOHLE, PLATZ, 0.8, 2) + mauer([-3, -22.2], [-3, -8.0], SOHLE, PLATZ, 0.8, 3)
     schleuse += mauer([3, -22.2], [-3, -22.2], SOHLE, 0.62, 0.8, 4, krone=True)
     schleuse += mauer([18, -8], [3.0, -8], SOHLE, PLATZ, 0.8, 5) + mauer([-3.0, -8], [-18, -8], SOHLE, PLATZ, 0.8, 6)
@@ -188,7 +171,6 @@ def alles():
         n = fbm(P, 4, 5).reshape(X.shape)
         im = (np.abs(X) < 18.6) & (Z > -8.6) & (Z < 36)
         kahl = np.where(im, 1.0, 0.0)
-        # Am Rand des Hafens und um das Pflaster ist der Boden ausgetreten
         rand = np.clip(1.4 - (np.maximum(np.abs(X) - 23, 0) + np.maximum(-26 - Z, 0) + np.maximum(Z - 34, 0)) / 3, 0, 1)
         kahl = np.maximum(kahl, np.clip(rand + n * 0.5, 0, 1))
         k = (np.abs(X) < 6.5) & (Z < -22) & (Z > -48)

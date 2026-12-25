@@ -1,5 +1,3 @@
-//! `skald balance`: Testspieler gegeneinander, viele Welten gleichzeitig und ohne Bild. Wer gewinnt womit, wie schnell?
-//! Die Kämpfe selbst stehen in `skald/match/trials`, hier werden sie verteilt, gezählt und beurteilt.
 mod count;
 mod plan;
 mod print;
@@ -15,33 +13,26 @@ use std::time::Instant;
 
 #[derive(clap::Args)]
 pub struct Opts {
-    /// Name of a file in balance/. Without it: all of them
+    #[arg(help = "Name of a file in balance/. Without it: all of them")]
     pub plan: Option<String>,
-    /// Rounds per pair and distance, instead of the number in the file
-    #[arg(long)]
+    #[arg(long, help = "Rounds per pair and distance, instead of the number in the file")]
     pub rounds: Option<usize>,
-    /// Only with these weapons, separated by commas
-    #[arg(long, value_delimiter = ',')]
+    #[arg(long, value_delimiter = ',', help = "Only with these weapons, separated by commas")]
     pub only: Vec<String>,
-    /// Try other values without touching the file: smg.damage=19,20,21 or smg.spread.aim=0.3
-    #[arg(long)]
+    #[arg(long, help = "Try other values without touching the file: smg.damage=19,20,21 or smg.spread.aim=0.3")]
     pub weapon: Option<String>,
-    /// Only from the files, without a fight: seconds to win at several distances if every shot hits
-    #[arg(long)]
+    #[arg(long, help = "Only from the files, without a fight: seconds to win at several distances if every shot hits")]
     pub table: bool,
-    /// Another starting number for chance
-    #[arg(long, default_value_t = 1)]
+    #[arg(long, default_value_t = 1, help = "Another starting number for chance")]
     pub seed: u64,
     #[arg(long)]
     pub json: bool,
 }
 
-/// Ergebnis eines Auftrags
 pub struct Report {
     pub name: String,
     pub text: String,
     pub data: Value,
-    /// Was außerhalb der Wünsche liegt
     pub wrong: Vec<String>,
     pub secs: f32,
 }
@@ -77,7 +68,6 @@ pub fn run(root: &Workspace, game: &str, o: &Opts) -> Result<()> {
 fn wrap(c: Vec<Change>) -> Vec<Option<Change>> {
     c.into_iter().map(Some).collect()
 }
-/// Für `skald test`: alle Pläne, jeder ein Ergebnis
 pub fn all(root: &Workspace, game: &str) -> Result<Vec<Report>> {
     let a = open(root, game)?;
     let o = Opts { plan: None, rounds: None, only: vec![], weapon: None, table: false, seed: 1, json: false };
@@ -101,9 +91,7 @@ fn plans(a: &Assets, only: Option<&str>) -> Result<Vec<String>> {
     }
 }
 
-/// Auf so viele Welten verteilen sich die Runden
 const WORLDS: usize = 12;
-/// Eine Welt mit einem Auftrag, bis sie fertig ist
 fn world(a: &Assets, scene: &str, task: Value, seed: u64, loaded: impl FnOnce()) -> Result<(Value, f32)> {
     let store = Map::from_iter([("trial".to_string(), task)]);
     let mut g = Game::drill(a, scene, "skald/match/trials", store, seed)?;
@@ -122,9 +110,7 @@ fn world(a: &Assets, scene: &str, task: Value, seed: u64, loaded: impl FnOnce())
 }
 fn play(a: &Assets, p: &Plan, c: Option<&Change>, seed: u64) -> Result<Report> {
     let t = Instant::now();
-    // Immer gleich viele Welten, sonst hinge das Ergebnis vom Rechner ab
     let worlds = WORLDS.min(if p.duels() { p.rounds.div_ceil(2) } else { p.rounds }).max(1);
-    // Die Runden gerecht verteilt
     let shares: Vec<_> = (0..worlds).map(|k| (k, p.rounds / worlds + usize::from(k < p.rounds % worlds))).collect();
     let parts: Vec<_> = crew::all(&shares, crew::usual(), |(k, n), seat| {
         world(a, &p.scene, p.task(*n, c), seed * 1000 + *k as u64, || seat.loaded())
