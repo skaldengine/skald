@@ -80,7 +80,9 @@ void place(Frame* f, Instance* i, float3 p, float3 pp, uint color, out float3 w,
             w += wind(f, w, k * far, time);
             wp += wind(f, wp, k * far, time - f->dt);
         }
-        if (f->treads_n > 0) {
+        // Hinter dem letzten Tritt steht ein Kreis um alle: Weiter weg fragt niemand die einzelnen
+        float4 all = *(float4*)(f->treads + f->treads_n);
+        if (k > 0 && sq(w.x - all.x) + sq(w.z - all.z) < sq(all.w)) {
             w += yield(f, w, k, time, 0);
             wp += yield(f, wp, k, time - f->dt, f->dt);
         }

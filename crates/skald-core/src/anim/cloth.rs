@@ -20,6 +20,8 @@ pub(super) struct SheetSim {
 pub(super) struct Drape {
     pub desc: ClothDesc,
     pub cloth: Cloth,
+    /// Siehe `Env::lifted`
+    lifted: Vec<Vec3A>,
 }
 /// Körperteile, an denen Stoff anliegt
 const PARTS: usize = 10;
@@ -40,14 +42,23 @@ impl Sheet {
         };
         let rest: Vec<Vec3> =
             (0..self.cols).flat_map(|c| (0..=self.rows).map(move |r| (c, r))).map(|(c, r)| at(c, r)).collect();
-        // Liegt der Stoff in Ruhe enger an, als der Körper hier dick geschätzt ist, gilt der Stoff
-        self.slim = body.map(|b| {
-            let gap = rest.iter().map(|p| b.gap(*p)).fold(f32::MAX, f32::min) - 0.01;
-            (1.0 + gap.min(0.0) / b.ra.max(b.rb).max(1e-3)).max(0.45)
-        });
+        self.snug = body.map(|b| rest.iter().map(|p| b.gap(*p)).fold(f32::MAX, f32::min));
+        let near = |b: &Cone, p: Vec3| {
+            let t = ((0.12 - b.gap(p)) / 0.10).clamp(0.0, 1.0);
+            t * t * (3.0 - 2.0 * t)
+        };
+        self.on_arm = rest.iter().map(|p| [ARMS, ARMS + 2].map(|k| near(&body[k], *p))).collect();
+        if self.closed || self.on_arm.iter().flatten().all(|w| *w == 0.0) {
+            self.on_arm.clear();
+        }
         let rest = rest.into_iter().map(|p| p - bind[self.parent]).collect();
         self.net = Net::new(rest, self.cols, self.rows + 1, self.closed).into();
     }
+}
+/// Liegt der Stoff in Ruhe enger an, als der Körper hier dick geschätzt ist, gilt der Stoff: So viel dünner ist der Teil
+/// mit dem Radius `r`, wenn in Ruhe `gap` Meter Luft bleiben. Auch ein dicker Stoff steht dann nicht von ihm ab.
+fn slimmer(r: f32, gap: f32, thick: f32) -> f32 {
+    (1.0 + (gap - 0.01 - (thick - 0.015).max(0.0)).min(0.0) / r.max(1e-3)).max(0.45)
 }
 /// Rumpf, Beine und Arme. `at`: Ort und Drehung eines Knochens, `u`: Meter je Meter bei 1,80 m
 pub(super) fn body(rig: &Rig, at: impl Fn(usize) -> (Quat, Vec3), u: f32) -> [Cone; PARTS] {
@@ -87,6 +98,31 @@ fn write(s: &Sheet, p: &[Vec3A], global: &mut [(Quat, Vec3)]) {
     }
 }
 
+/// Wohin die Oberarme die Ruhelage der Punkte tragen, die auf ihnen liegen, gegenüber dem Knochen, an dem alles hängt
+fn lift(s: &Sheet, rig: &Rig, global: &[(Quat, Vec3)], (scale, share): (f32, f32), out: &mut Vec<Vec3A>) {
+    out.clear();
+    if share <= 0.0 {
+        return;
+    }
+    let (at, home) = (global[s.parent], rig.bind[s.parent]);
+    // Dreht sich der Arm nur um sich selbst, dreht sich der Stoff nicht mit
+    let turned = [0, 1].map(|k| {
+        let Limb { a, b, .. } = rig.arm[k];
+        let dir = at.0.inverse() * (global[b].1 - global[a].1);
+        let swing = (rig.bind[b] - rig.bind[a]).try_normalize().zip(dir.try_normalize());
+        (a, at.0 * swing.map_or(Quat::IDENTITY, |(was, now)| Quat::from_rotation_arc(was, now)))
+    });
+    out.extend(s.on_arm.iter().zip(&s.net.rest).map(|(w, rest)| {
+        let own = at.1 + at.0 * (*rest * scale);
+        let arm = |k: usize| {
+            let (a, q) = turned[k];
+            global[a].1 + q * ((*rest + home - rig.bind[a]) * scale) - own
+        };
+        let by = [0, 1].map(|k| if w[k] > 0.0 { arm(k) * w[k] } else { Vec3::ZERO });
+        Vec3A::from((by[0] + by[1]) * share.min(1.0))
+    }));
+}
+
 impl Animator {
     /// `[cloth.<name>]` aus der Datei der Figur, ein Eintrag je Bahn
     pub fn dress(&mut self, desc: &std::collections::BTreeMap<String, ClothDesc>) {
@@ -111,15 +147,21 @@ impl Animator {
             }
             let at = self.global[s.parent];
             let mut body = parts;
-            body.iter_mut().zip(&s.slim).for_each(|(b, k)| (b.ra, b.rb) = (b.ra * k, b.rb * k));
+            let (big, thick) = (f.i.scale.max(1e-3), d.desc.thick * f.u);
+            for (b, gap) in body.iter_mut().zip(&s.snug) {
+                let k = slimmer(b.ra.max(b.rb) / big, *gap, thick / big);
+                (b.ra, b.rb) = (b.ra * k, b.rb * k);
+            }
             // Arme hängen neben einem Rock, nie darunter
             body[ARMS..].iter_mut().for_each(|b| b.outside = s.closed);
+            lift(s, f.rig, &self.global, (f.i.scale, d.desc.arms), &mut d.lifted);
             let e = Env {
                 dt: f.dt,
                 at,
                 scale: f.i.scale,
                 unit: f.u,
                 drape: if !s.closed && f.rig.spine.contains(&s.parent) { half_upright(at.0) } else { at.0 },
+                lifted: &d.lifted,
                 body: &body,
                 wind: f.i.wind * (0.75 + 0.25 * (self.time * 2.3).sin()),
                 gravity: Vec3::NEG_Y * (9.81 - 9.3 * calm),

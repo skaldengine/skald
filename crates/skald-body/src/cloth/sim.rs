@@ -34,6 +34,8 @@ pub struct Env<'a> {
     pub unit: f32,
     /// Mitte des erlaubten Bereichs: Drehung, mit der die Ruhelage unter der Naht hängt
     pub drape: Quat,
+    /// Um so viel verschieben Arme, auf denen er liegt, die Ruhelage jedes Punkts. Leer, wenn keine ihn tragen
+    pub lifted: &'a [Vec3A],
     pub body: &'a [Cone],
     pub wind: Vec3,
     pub gravity: Vec3,
@@ -58,6 +60,9 @@ pub struct Cloth {
     wave: Vec<f32>,
     was: Vec<Vec3A>,
     at: (Quat, Vec3),
+    /// `Env::lifted` im letzten Bild und jetzt gerade
+    raised: Vec<Vec3A>,
+    lift: Vec<Vec3A>,
     /// Körper im letzten Bild
     body: Vec<Cone>,
     now: Vec<Part>,
@@ -83,7 +88,9 @@ impl Cloth {
     pub fn step(&mut self, net: &Net, d: &ClothDesc, e: &Env) {
         let n = net.rest.len();
         if self.p.len() != n {
-            self.p = (0..n).map(|i| Self::goal(net, e, e.at, i)).collect();
+            let up = |i: usize| e.lifted.get(i).copied().unwrap_or_default();
+            self.p = (0..n).map(|i| Self::goal(net, e, e.at, i) + up(i)).collect();
+            self.raised = e.lifted.to_vec();
             self.v = vec![Vec3A::ZERO; n];
             self.was = self.p.clone();
             self.at = e.at;
@@ -108,6 +115,8 @@ impl Cloth {
             self.calm(net, e.dt);
         }
         self.at = e.at;
+        self.raised.clear();
+        self.raised.extend_from_slice(e.lifted);
         self.body.copy_from_slice(e.body);
     }
     /// Ein Teil der Körperbewegung nimmt den Stoff mit, nur der Rest wird Schwung
@@ -146,9 +155,13 @@ impl Cloth {
         let bone = (self.at.0.slerp(e.at.0, to), self.at.1.lerp(e.at.1, to));
         let fall = Vec3A::from(e.gravity) * h;
         self.was.copy_from_slice(&self.p);
+        self.lift.clear();
+        let both = e.lifted.iter().zip(&self.raised);
+        self.lift.extend(both.map(|(now, was)| was.lerp(*now, to)));
+        self.lift.resize(net.rest.len(), Vec3A::ZERO);
         for c in 0..net.cols {
             let top = c * net.rows;
-            self.p[top] = Self::goal(net, e, bone, top);
+            self.p[top] = Self::goal(net, e, bone, top) + self.lift[top];
             for i in top + 1..top + net.rows {
                 self.v[i] = (self.v[i] + fall) * slow;
                 self.p[i] += self.v[i] * h;
@@ -157,8 +170,9 @@ impl Cloth {
         let long = (net.drop.last().copied().unwrap_or(1.0) * e.scale).max(0.05);
         let soft = d.stretch / long / 9.81 / (h * h);
         let bend = 1.0 / (8.0 * 600f32.powf(d.stiff.clamp(0.0, 1.0))) / (h * h);
+        let wide = d.wide.clamp(0.0, 1.0);
         for q in &net.quads {
-            pull(&mut self.p, q, e.scale, if q.tie == Tie::Bend { bend } else { soft });
+            pull(&mut self.p, q, e.scale, if q.tie == Tie::Bend { bend } else { soft }, wide);
         }
         self.hold_back(net, d, e, bone);
         self.touch(net, d, e, (from, to));
@@ -171,11 +185,12 @@ impl Cloth {
     fn hold_back(&mut self, net: &Net, d: &ClothDesc, e: &Env, bone: (Quat, Vec3)) {
         for c in 0..net.cols {
             let top = c * net.rows;
-            let seam = Self::goal(net, e, bone, top);
+            let seam = Self::goal(net, e, bone, top) + self.lift[top];
             for i in top + 1..top + net.rows {
                 let long = net.drop[i] * e.scale;
                 let p = seam + (self.p[i] - seam).clamp_length_max(long * (1.0 + d.stretch));
                 let mid = seam + Vec3A::from(e.drape * ((net.rest[i] - net.rest[top]) * e.scale));
+                let mid = mid + self.lift[i] - self.lift[top];
                 self.p[i] = mid + (p - mid).clamp_length_max(long * d.room);
             }
         }

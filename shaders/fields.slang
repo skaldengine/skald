@@ -121,7 +121,8 @@ void grow(uint row, Field* f, Copy s, Copy old, Kind kind, float shrink, float f
     i.flags = kind.flags;
     Mesh* m = pc.f->meshes + kind.mesh;
     float near = length(xform(i.m0, i.m1, i.m2, m->sphere.xyz) - pc.f->cam) - m->sphere.w * size * max(s.girth, 1);
-    if (pc.f->see_through > 0 && near < max(pc.f->see_through, 6)) i.flags |= I_HOLES;
+    float far = seen_through(pc.f, i.flags);
+    if (far > 0 && near < max(far, 6)) i.flags |= I_HOLES;
     i.scale = size * max(s.girth, 1);
     i.snow = max(f->snow * (.55 + .6 * s.v), f->least);
     i.glow = 1;

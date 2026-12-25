@@ -17,6 +17,7 @@ fn env<'a>(at: Vec3, body: &'a [Cone]) -> Env<'a> {
         scale: 1.0,
         unit: 1.0,
         drape: Quat::IDENTITY,
+        lifted: &[],
         body,
         wind: Vec3::ZERO,
         gravity: Vec3::NEG_Y * 9.81,
@@ -168,4 +169,39 @@ fn a_skirt_does_not_stay_on_a_hanging_arm() {
     let (over, under) = (far(false), far(true));
     println!("skirt beside the arm: {under:.3} m, on it: {over:.3} m");
     assert!(over > 0.24 && under < 0.19, "{over} {under}");
+}
+/// Ein Druck von beiden Seiten: Wer seine Breite behalten soll, wird nicht zusammengeschoben
+#[test]
+fn keeps_its_width_when_it_should() {
+    let narrow = |wide: f32| {
+        let (n, mut c) = (cape(), Cloth::default());
+        let d = ClothDesc { wide, ..Default::default() };
+        let mut least = 1.0f32;
+        for k in 0..90 {
+            let x = 0.45 - 0.25 * (k as f32 / 60.0).min(1.0);
+            let arm = |x: f32| Cone::new(Vec3::new(x, 1.4, 0.2), Vec3::new(x, 0.2, 0.2), 0.08, 0.08);
+            c.step(&n, &d, &env(Vec3::Y * 1.5, &[arm(x), arm(-x)]));
+            let weft = n.threads.iter().filter(|t| t.tie == net::Tie::Weft);
+            let part = |t: &net::Thread| c.p[t.a as usize].distance(c.p[t.b as usize]) / t.len;
+            least = weft.map(part).fold(least, f32::min);
+        }
+        least
+    };
+    let (folds, keeps) = (narrow(0.5), narrow(0.95));
+    println!("narrowest thread {folds:.2} with folds, {keeps:.2} without");
+    assert!(folds < 0.5 && keeps > 0.7, "{folds} {keeps}");
+}
+/// Was ein Arm trägt, geht mit ihm, der Rest bleibt hängen
+#[test]
+fn an_arm_takes_its_part_along() {
+    let (n, mut c) = (cape(), Cloth::default());
+    let up: Vec<_> =
+        (0..n.rest.len()).map(|i| Vec3::Y * if i / n.rows > 4 { 0.3 } else { 0.0 }).map(Into::into).collect();
+    for k in 0..120 {
+        let e = Env { lifted: if k < 60 { &[] } else { &up }, ..env(Vec3::Y * 1.5, &[]) };
+        c.step(&n, &ClothDesc { room: 0.2, ..Default::default() }, &e);
+    }
+    let high = |col: usize| c.p[col * n.rows + 2].y - (1.5 + n.rest[col * n.rows + 2].y);
+    println!("far column {:.2} m, lifted column {:.2} m", high(0), high(6));
+    assert!(high(0) < 0.05 && high(6) > 0.2);
 }

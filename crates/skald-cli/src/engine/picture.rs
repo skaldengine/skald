@@ -90,7 +90,7 @@ impl Engine {
         eye.turn(&mut v.cam);
         if eye.free() {
             v.cam.aperture = 0.0;
-            v.cam.see_through = 0.0;
+            (v.cam.see_through, v.cam.see_plants) = (0.0, 0.0);
             // Freie Ansichten zeigen die Szene auch, wenn das Spiel gerade abgeblendet hat
             v.fade = 1.0;
             v.cam.roll = 0.0;

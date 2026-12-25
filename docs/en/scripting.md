@@ -495,6 +495,7 @@ Exists in every script, does something in [2D scenes](2d.md): the view, layers, 
 | `cam:focus_on(who, secs)` | Keep an entity, `"entity"` or `"entity:bone"` in focus, `nil` = no longer |
 | `cam.sway`, `cam.squeeze` | Shake of a camera on the shoulder (0 to 1), anamorphic lens (1 = off, 1.6 = oval blur and streaks). `cam.squeeze` is the same as `cam.lens.squeeze`. |
 | `cam.see_through` | Fixed things closer than this distance dissolve in the middle of the image. 0 = off. |
+| `cam.see_plants` | The same only for what sways in the wind: trees, bushes, grass. It can reach further, up to an opponent, without walls and rocks giving way |
 | `cam:mirror{ x, y, w, h }` | A second picture, reversed like a mirror, at this place as shares of the screen. Returns its camera; set `pos`, `target` and `fov` every step. `cam:mirror(nil)` takes it down. `cam.views` does not count it, and there is room for 4 pictures in all |
 | `cam:split(n, …)`, `cam:view(n)`, `cam:hide(e, on)`, `cam.views` | [Split screen](building-blocks.md#skaldplayers): up to 4 pictures, the camera of one of them, what it does not show, and how many there are |
 | `cam:cut()` | A hard cut. Clears the image history. Call it after every jump. |

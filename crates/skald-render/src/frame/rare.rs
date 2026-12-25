@@ -13,6 +13,8 @@ pub struct Rare {
     pub contact: bool,
     /// Stoff, Lack, Haut mit Poren, Lagen
     pub rich: bool,
+    /// Dasselbe zusammen mit einem Shader des Spiels
+    pub own_rich: bool,
     /// Glas und Schleier
     pub clear: bool,
     pub water: bool,
@@ -24,6 +26,7 @@ impl Rare {
         Self {
             decals: any(|d| d.decal.is_some()),
             rich: any(MaterialDesc::may_be_rich),
+            own_rich: any(MaterialDesc::may_be_own_rich),
             clear: any(|d| d.glass.is_some() || d.veil.is_some()),
             ..Self::default()
         }
@@ -55,6 +58,7 @@ impl Renderer {
             decals: res.has_decals() || !v.decals.is_empty() || v.instances.iter().any(|i| i.decals.is_some()),
             contact: v.env.contact.is_some(),
             rich: res.rich,
+            own_rich: res.own_rich,
             clear: self.t.as_ref().is_some_and(|t| t.glass.is_some()),
             water: self.passes.water.is_wet(),
         };
@@ -83,5 +87,8 @@ fn materials_tell_what_a_game_can_show() {
     assert!(!of(r#"{"a": {"set": "wall", "depth": 0.03, "uv": true}}"#).rich);
     // Was ein Shader des Spiels ausrechnet, zeichnet ein eigener Schritt
     assert!(!of(r#"{"a": {"set": "wall"}, "fabric": {}, "shader": "x"}"#).rich);
+    assert!(of(r#"{"a": {"set": "wall"}, "fabric": {}, "shader": "x"}"#).own_rich);
+    // Ohne Texturen rechnet er alles selbst, dafür genügt die kleine Fassung
+    assert!(!of(r#"{"a": {"set": ""}, "shader": "x"}"#).own_rich);
     assert!(of(r#"{"a": {"set": "moss"}, "decal": {}}"#).decals);
 }

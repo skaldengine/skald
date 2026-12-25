@@ -74,7 +74,7 @@ void ms(uint3 g: SV_GroupID, uint t: SV_GroupIndex, out OutputVertices<Solid, 64
 /// mit, was der Fragment-Shader sonst über sechs Zeiger nacheinander sucht, für jeden Punkt neu
 uint2 only_leaf(Frame* f, Instance* i, Cluster c, uint2 v) {
     bool fades = c.grow == 0 && level_of(v) != 0;
-    bool aside = f->see_through > 0 && i->skinned == nullptr && (i->flags & I_TERRAIN) == 0;
+    bool aside = seen_through(f, i->flags) > 0 && i->skinned == nullptr && (i->flags & I_TERRAIN) == 0;
     if (!saves(f, T_GEOMETRY_LEAF) || fades || aside || i->dissolve != 0 || (i->flags & I_LAND) != 0) return NONE;
     Material* m = f->materials + i->materials[c.counts >> 16];
     if ((m->flags & (M_CUT | M_PIERCED)) != M_CUT) return NONE;
@@ -121,10 +121,11 @@ bool dissolved(Frame* f, Instance* i, float3 local, float2 px) {
 }
 /// Was zwischen Kamera und Spielfigur steht, wird aufgelöst statt sie zu verdecken
 bool see_through(Frame* f, Instance* i, bool both, float3 world, float2 px, bool front) {
-    if (f->see_through <= 0 || i->skinned != nullptr || (i->flags & I_TERRAIN) != 0) return false;
+    float far = seen_through(f, i->flags);
+    if (far <= 0 || i->skinned != nullptr || (i->flags & I_TERRAIN) != 0) return false;
     float3 fw = -f->view[2].xyz, o = world - f->cam;
     float along = dot(o, fw), side = length(o - fw * along);
-    float gone = smoothstep(1.15, .55, side) * smoothstep(f->see_through - .8, f->see_through - 1.3, along) * .94;
+    float gone = smoothstep(1.15, .55, side) * smoothstep(far - .8, far - 1.3, along) * .94;
     // Nie von innen in eine Mauer sehen
     bool innen = !front && !both && along < 6;
     gone = max(gone, innen ? 1 : smoothstep(1.5, .8, length(o)));

@@ -144,13 +144,13 @@ impl Geometry {
         let [[_, stuck], [large, both]] = self.resolve;
         [(marked, stuck), (rich, large), (marked && rich, both)].into_iter().filter(|p| p.0).map(|p| p.1)
     }
-    /// Was sonst erst gebaut wird, wenn es zu sehen ist: Aufkleber mit einem Shader des Spiels, und mit `land` alle
-    /// Böden von Landschaften
-    pub fn sleepers(&self, land: bool) -> impl Iterator<Item = Pipe> + use<> {
+    /// Was sonst erst entsteht, wenn es zu sehen ist: Aufkleber mit einem Shader des Spiels, große Fassung, Böden
+    pub fn sleepers(&self, land: bool, r: super::Rare) -> impl Iterator<Item = Pipe> + use<> {
+        let large = self.own.filter(|_| r.own_rich || r.decals || r.contact);
+        let rest = [self.stuck.filter(|_| r.decals), large.map(|o| o[2])];
         let ground = [Some(self.land[0]), Some(self.land[1]), self.land_own].into_iter().filter(move |_| land);
-        ground.chain([self.stuck, self.own.map(|o| o[2])]).flatten()
+        ground.chain(rest).flatten()
     }
-
     /// Das Spiel hat inzwischen eigene Shader bekommen. `large`: Es braucht die große Fassung
     pub fn want_own(&mut self, pl: &mut Pipelines, large: bool) -> Result<()> {
         if self.own.is_none() {

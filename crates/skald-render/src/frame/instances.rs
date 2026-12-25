@@ -11,7 +11,7 @@ use crate::{
     land::LandGpu,
     own::{Rows, flags as own_flags},
     res::{Clear, GpuMesh, Once, Resources, looks},
-    view::{DECALS_AT, I_CLEAR, I_CUT, I_GLASS, I_HOLES, I_LAND, I_OWN, I_UNSEEN},
+    view::{DECALS_AT, I_CLEAR, I_CUT, I_GLASS, I_HOLES, I_LAND, I_OWN, I_UNSEEN, I_WIND},
 };
 use anyhow::Result;
 use bytemuck::Zeroable;
@@ -152,15 +152,16 @@ fn note(to: &AtomicBool, on: bool) {
 
 fn flags(i: &Instance, m: &GpuMesh, c: &Camera) -> u32 {
     // Zwischen Kamera und Spielfigur wird Störendes aufgelöst
+    let far = if i.flags & I_WIND != 0 { c.see_through.max(c.see_plants) } else { c.see_through };
     let near = || {
         i.skinned.is_none()
             && i.flags & I_TERRAIN == 0
             && i.xform.transform_point3(Vec3::from_slice(&m.gpu.sphere[..3])).distance(c.pos)
                 - m.gpu.sphere[3] * i.xform.x_axis.truncate().length()
-                < c.see_through.max(6.0)
+                < far.max(6.0)
     };
     i.flags
-        | if i.dissolve != 0.0 || c.see_through > 0.0 && near() { I_HOLES } else { 0 }
+        | if i.dissolve != 0.0 || far > 0.0 && near() { I_HOLES } else { 0 }
         | if m.cut || i.paint.is_some() { I_CUT } else { 0 }
 }
 

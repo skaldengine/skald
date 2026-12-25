@@ -99,7 +99,7 @@ impl Renderer {
             self.effects = Some(Effects::new(&self.gpu, pl)?);
             pl.soon(p.rare(side.rare).chain(p.lighting.wanted(&side.quality, side.rare.decals || side.rare.clear)));
             if skald_files::finished() {
-                pl.soon(p.geometry.sleepers(side.land));
+                pl.soon(p.geometry.sleepers(side.land, side.rare));
             }
             self.set_3d(p);
         }

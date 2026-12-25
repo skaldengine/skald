@@ -192,6 +192,15 @@ At the first start a game measures the graphics card with a few pictures of its 
 
 Whoever changes one of these options has the quality `custom`. The other options stay with the quality chosen before.
 
+A game can say what a quality means for it, in its [`settings.toml`](#a-games-own-options-settingstoml). If its scenes look the same with fewer rays, the time goes into a higher resolution:
+
+```toml
+[presets.high]
+"graphics.indirect" = "medium"
+```
+
+The player then still has the quality `high`. Only options from the table above can stand there.
+
 ### How weak cards are helped
 
 `low` does not switch ray tracing off, it spends fewer rays. A ray is traced for every second or fourth pixel, in a pattern that changes with every frame, and the others take the light of their neighbours that lie on the same surface. The denoiser then has several frames to fill in the rest. In a snowy forest the light alone takes 1.6 ms at `low`, 2.7 at `medium`, 4.3 at `high` and 10.1 at `ultra`, each at its own resolution (Arc A750, 1080p). Lamps cast no shadow inside a reflection, fog uses a coarser volume, and waterfalls are sampled in fewer steps.
@@ -216,6 +225,8 @@ use = ["access.aim_assist"]              # the game makes these built-in options
 hide = ["picture.fov"]                   # these do not appear
 [defaults]                               # other defaults for built-in options
 "picture.motion_blur" = 30
+[presets.high]                           # what a quality sets in this game, see Quality
+"graphics.reflections" = "medium"
 
 [[group]]                                # a page of its own
 name = "game"
