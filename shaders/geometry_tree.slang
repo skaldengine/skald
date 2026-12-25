@@ -4,6 +4,7 @@
 #include "geometry_test.slang"
 #include "levels.slang"
 
+#ifndef RASTER
 [shader("compute")] [numthreads(1, 1, 1)]
 void reset(uint3 id: SV_DispatchThreadID) {
     for (int k = 0; k < 41; k++) {
@@ -12,6 +13,7 @@ void reset(uint3 id: SV_DispatchThreadID) {
     }
     for (int b = 0; b < 64; b++) pc.w->l->bins[b] = 0;
 }
+#endif
 
 uint queue_index(uint3 g) { return g.y * WIDE + g.x; }
 bool second() { return (pc.phase & 1) != 0; }
@@ -26,11 +28,12 @@ struct Found {
     float next; // Fehler der gröberen Stufe von der Kamera aus, in erlaubten Bildpunkten
 };
 
+#ifndef RASTER
 /// Seite der Gruppe anfordern oder als benutzt melden. Liefert ihre Zeile in der Tabelle
-uint page_slot(Mesh* m, uint page, float need) {
+uint page_slot(MeshView m, uint page, float need) {
     if (page == HERE) return HERE;
     Pages* p = pc.f->pages;
-    uint id = m->page_first + page, old;
+    uint id = m.page_first + page, old;
     InterlockedMax(p->feed[id], asuint(max(need, 1e-3)), old);
     if (old == 0) {
         uint at;
@@ -41,28 +44,29 @@ uint page_slot(Mesh* m, uint page, float need) {
     }
     return p->table[id];
 }
+#endif
 
 /// `known`: Der Knoten war schon an der Reihe, nur die Verdeckung ist noch offen
-uint judge(Instance* i, Mesh* m, Node* n, bool known, out Found x) {
+uint judge(InstanceView i, MeshView m, NodeView n, bool known, out Found x) {
     x.slot = HERE;
     x.ends = AT_BOTH;
     x.next = 1e6;
-    if (n->error < 1e29) {
-        x.ends = too_coarse(i, n->lod_sphere, n->error);
-        x.next = i->skinned != nullptr ? 0 : err_px(i, n->lod_sphere, n->error);
+    if (n.error < 1e29) {
+        x.ends = too_coarse(i, n.lod_sphere, n.error);
+        x.next = given(i.skinned) ? 0 : err_px(i, n.lod_sphere, n.error);
         if (x.ends == 0 && x.next <= 1) return GONE;
     }
-    float3 c = obj_center(i, n->sphere);
-    float r = n->sphere.w * i->scale + slack(i, m);
+    float3 c = obj_center(i, n.sphere);
+    float r = n.sphere.w * i.scale + slack(i, m);
     // Eine Figur dreht und biegt sich, ihre Knoten liegen nicht dort, wo sie im Netz stehen: Der Kopf eines Wolfs, der
     // aus dem Bild ins Bild läuft, fehlte sonst. Für sie gilt nur die Hülle des Ganzen, siehe cull_things
-    if (!known && i->skinned == nullptr && !in_frustum(c, r)) return GONE;
+    if (!known && !given(i.skinned) && !in_frustum(c, r)) return GONE;
     if (!second()) {
-        if (was_hidden(i, n->sphere, r)) return LATER;
-    } else if (i->skinned == nullptr && occluded(c, r, false))
+        if (was_hidden(i, n.sphere, r)) return LATER;
+    } else if (!given(i.skinned) && occluded(c, r, false))
         return GONE;
-    if ((n->count & GROUP) == 0) return DOWN;
-    uint entry = page_slot(m, n->page, x.next);
+    if ((n.count & GROUP) == 0) return DOWN;
+    uint entry = page_slot(m, n.page, x.next);
     // Fehlt die Seite, zeichnen sich die gröberen Cluster darüber
     if (entry == NONE) return GONE;
     x.ends &= page_ends(entry);
@@ -73,20 +77,20 @@ uint judge(Instance* i, Mesh* m, Node* n, bool known, out Found x) {
 /// Urteil ausführen. `level`: Schlange für Knoten, die weiter hinab führen
 /// Bei Clustern stehen über dem Ding in zwei Bits die Enden, von denen aus die Gruppe gilt, darüber in neun der
 /// Kehrwert von `next`
-void follow(uint what, uint thing, uint node, Node* n, Found x, uint level) {
+void follow(uint what, uint thing, uint node, NodeView n, Found x, uint level) {
     if (what == DOWN) {
         uint at = append(Q_NODES + level, 1, 1);
-        if (at < pc.w->max_nodes) pc.w->nodes[level & 1][at] = uint2(thing, node);
+        if (at < node_room()) put_node(level & 1, at, uint2(thing, node));
     }
     if (what == LATER) {
         uint at = append(Q_LATE_NODES, 1, 64);
-        if (at < pc.w->max_nodes) pc.w->late_nodes[at] = uint2(thing, node);
+        if (at < node_room()) put_late_node(at, uint2(thing, node));
     }
     if (what == DRAW) {
-        uint count = n->count & ~GROUP, at = append(Q_CLUSTERS + (second() ? 1 : 0), count, 64);
-        uint first = (x.slot == HERE ? ROOT : x.slot << 8) + n->first;
-        for (uint k = 0; k < count && at + k < pc.w->max_clusters; k++)
-            pc.w->clusters[at + k] = uint2(thing | x.ends << 21 | uint(511 / max(x.next, 1)) << 23, first + k);
+        uint count = n.count & ~GROUP, at = append(Q_CLUSTERS + (second() ? 1 : 0), count, 64);
+        uint first = (x.slot == HERE ? ROOT : x.slot << 8) + n.first;
+        for (uint k = 0; k < count && at + k < cluster_room(); k++)
+            put_cluster(at + k, uint2(thing | x.ends << 21 | uint(511 / max(x.next, 1)) << 23, first + k));
     }
 }
 
@@ -95,23 +99,23 @@ void follow(uint what, uint thing, uint node, Node* n, Found x, uint level) {
 void cull_things(uint3 id: SV_DispatchThreadID, uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     uint k = queue_index(g) * 64 + t;
     if (second()) {
-        if (k >= min(pc.w->l->q[Q_LATE_THINGS].n, pc.w->max_nodes)) return;
-        k = pc.w->late_things[k];
-    } else if (k >= pc.f->instance_count)
+        if (k >= min(count_of(Q_LATE_THINGS), node_room())) return;
+        k = late_thing_at(k);
+    } else if (k >= here().instance_count)
         return;
-    Instance* i = pc.f->instances + k;
-    Mesh* m = pc.f->meshes + i->mesh;
-    if (m->node_count == 0 || (i->flags & (I_UNSEEN | I_CLEAR)) != 0) return;
-    float3 c = obj_center(i, m->sphere);
-    float r = m->sphere.w * i->scale + slack(i, m);
+    InstanceView i = instance(here(), k);
+    MeshView m = mesh(here(), i.mesh);
+    if (m.node_count == 0 || (i.flags & (I_UNSEEN | I_CLEAR)) != 0) return;
+    float3 c = obj_center(i, m.sphere);
+    float r = m.sphere.w * i.scale + slack(i, m);
     if (second() ? occluded(c, r, false) : !in_frustum(c, r)) return;
-    bool later = !second() && was_hidden(i, m->sphere, r);
+    bool later = !second() && was_hidden(i, m.sphere, r);
     if (later) {
         uint at = append(Q_LATE_THINGS, 1, 64);
-        if (at < pc.w->max_nodes) pc.w->late_things[at] = k;
+        if (at < node_room()) put_late_thing(at, k);
     } else {
         uint level = second() ? 8 : 0, at = append(Q_NODES + level, 1, 1);
-        if (at < pc.w->max_nodes) pc.w->nodes[0][at] = uint2(k, 0);
+        if (at < node_room()) put_node(0, at, uint2(k, 0));
     }
 }
 
@@ -119,14 +123,14 @@ void cull_things(uint3 id: SV_DispatchThreadID, uint3 g: SV_GroupID, uint t: SV_
 [shader("compute")] [numthreads(32, 1, 1)]
 void cull_nodes(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     uint k = queue_index(g);
-    if (k >= min(pc.w->l->q[Q_NODES + pc.level].n, pc.w->max_nodes)) return;
-    uint2 w = pc.w->nodes[pc.level & 1][k];
-    Instance* i = pc.f->instances + w.x;
-    Mesh* m = pc.f->meshes + i->mesh;
-    Node* n = m->nodes + w.y;
-    if (t >= n->count) return;
-    uint kid = n->first + t;
-    Node* c = m->nodes + kid;
+    if (k >= min(count_of(Q_NODES + pc.level), node_room())) return;
+    uint2 w = node_at(pc.level & 1, k);
+    InstanceView i = instance(here(), w.x);
+    MeshView m = mesh(here(), i.mesh);
+    NodeView n = view(m.nodes, w.y);
+    if (t >= n.count) return;
+    uint kid = n.first + t;
+    NodeView c = view(m.nodes, kid);
     Found x;
     uint what = judge(i, m, c, false, x);
     follow(what, w.x, kid, c, x, pc.level + 1);
@@ -136,16 +140,17 @@ void cull_nodes(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
 [shader("compute")] [numthreads(64, 1, 1)]
 void cull_late(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     uint k = queue_index(g) * 64 + t;
-    if (k >= min(pc.w->l->q[Q_LATE_NODES].n, pc.w->max_nodes)) return;
-    uint2 w = pc.w->late_nodes[k];
-    Instance* i = pc.f->instances + w.x;
-    Mesh* m = pc.f->meshes + i->mesh;
-    Node* n = m->nodes + w.y;
+    if (k >= min(count_of(Q_LATE_NODES), node_room())) return;
+    uint2 w = late_node_at(k);
+    InstanceView i = instance(here(), w.x);
+    MeshView m = mesh(here(), i.mesh);
+    NodeView n = view(m.nodes, w.y);
     Found x;
     uint what = judge(i, m, n, true, x);
     follow(what, w.x, w.y, n, x, 8);
 }
 
+#ifndef RASTER
 /// Benötigte Seiten für die CPU zusammentragen und den Merkzettel leeren
 [shader("compute")] [numthreads(64, 1, 1)]
 void gather(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
@@ -155,3 +160,4 @@ void gather(uint3 g: SV_GroupID, uint t: SV_GroupIndex) {
     if (k < pc.w->max_answer) pc.w->answer[k] = uint2(id, pc.f->pages->feed[id]);
     pc.f->pages->feed[id] = 0;
 }
+#endif
