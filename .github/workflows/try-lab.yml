@@ -1,0 +1,29 @@
+name: Try the lab
+on:
+  push:
+    branches: [try-lab-bots]
+permissions:
+  contents: read
+concurrency:
+  group: try-lab
+jobs:
+  keep:
+    name: Keep the program from before the tree
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/cache/restore@v6
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            target
+          key: tests-Linux-1.101.0-7013893a045cb772fdba62b500c7773b4b638549afdec8d0fc9076b95bbf3b8d-a2d1386506c19f442482feab1d3e3f093b55a81a
+          fail-on-cache-miss: true
+      - run: ls -la target/fast | head -40
+      - uses: actions/upload-artifact@v7
+        with:
+          name: skald-a2d138650
+          path: target/fast/skald
+          if-no-files-found: error
+          retention-days: 14
